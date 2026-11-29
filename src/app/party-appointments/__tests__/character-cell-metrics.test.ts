@@ -1,5 +1,5 @@
 // 캐릭터 칸의 가장 작은 폭과, 이웃한 두 칸이 반 칸에 들면 한 줄에 둘을 놓는 규칙.
-import { characterCellMinWidth, characterSlotBasis, PAIR_GAP } from '../character-cell-metrics'
+import { characterCellMinWidth, characterSlotBasis, PAIR_GAP, type CellSize } from '../character-cell-metrics'
 
 /** Figma 의 이름 칸(Noto Sans KR 한글 네 글자) */
 const FIGMA_NAME_CELL = 37
@@ -10,18 +10,18 @@ const APP_NAME_CELL = 4 * 10 * (1770 / 2048)
  * 줄바꿈 상자가 칸 자리를 줄에 놓는 차례. 자리마다 `clamp(basis, 반, 한 줄)` 를 차지하고, 줄에 남은 폭에 안 들면 다음 줄로 간다.
  * 상자는 좌우로 간격의 반씩 넓고 자리는 그만큼 안쪽 여백을 둔다.
  */
-function rowsOf(bossCounts: number[], innerWidth: number, nameCell: number): number[][] {
+function rowsOf(bossCounts: number[], innerWidth: number, nameCell: number, size: CellSize = 'regular'): number[][] {
   const box = innerWidth + PAIR_GAP
   const rows: number[][] = []
   let used = Infinity
   bossCounts.forEach((count, index) => {
-    const size = Math.min(Math.max(characterSlotBasis(count, nameCell), box / 2), box)
-    if (used + size > box) {
+    const slot = Math.min(Math.max(characterSlotBasis(count, nameCell, size), box / 2), box)
+    if (used + slot > box) {
       rows.push([index])
-      used = size
+      used = slot
     } else {
       rows[rows.length - 1].push(index)
-      used += size
+      used += slot
     }
   })
   return rows
@@ -32,6 +32,11 @@ describe('characterCellMinWidth', () => {
     expect(characterCellMinWidth(1, FIGMA_NAME_CELL)).toBe(137)
     expect(characterCellMinWidth(2, FIGMA_NAME_CELL) - characterCellMinWidth(1, FIGMA_NAME_CELL)).toBe(56)
     expect(characterCellMinWidth(4, FIGMA_NAME_CELL) - characterCellMinWidth(1, FIGMA_NAME_CELL)).toBe(56 * 3)
+  })
+
+  it('보드의 작은 칸은 보스가 하나면 117 이고, 하나 늘 때마다 48 이 는다', () => {
+    expect(characterCellMinWidth(1, FIGMA_NAME_CELL, 'compact')).toBe(117)
+    expect(characterCellMinWidth(4, FIGMA_NAME_CELL, 'compact') - characterCellMinWidth(1, FIGMA_NAME_CELL, 'compact')).toBe(48 * 3)
   })
 
   // 머리 폭은 이름 길이가 아니라 글자 크기가 정한다. 글자 크기 설정이 커지면 이름 칸과 함께 넓어진다.
@@ -56,8 +61,13 @@ describe.each([
     expect(rowsOf([1, 2, 1], 334, nameCell)).toEqual([[0], [1], [2]])
   })
 
-  it('보드 열의 카드(안 224)와 폭 320 화면의 today 위젯(안 264)은 한 줄에 하나다', () => {
-    expect(rowsOf([1, 1], 224, nameCell)).toEqual([[0], [1]])
+  // 열 292 의 카드 안은 268 이다.
+  it('보드 카드(안 268)의 작은 칸은 보스가 하나인 이웃끼리 둘씩 서고, 보스 넷까지 한 줄에 든다', () => {
+    expect(rowsOf([1, 1, 4, 1], 268, nameCell, 'compact')).toEqual([[0, 1], [2], [3]])
+    expect(characterCellMinWidth(4, nameCell, 'compact')).toBeLessThanOrEqual(268)
+  })
+
+  it('폭 320 화면의 today 위젯(안 264)은 한 줄에 하나다', () => {
     expect(rowsOf([1, 1], 264, nameCell)).toEqual([[0], [1]])
   })
 
