@@ -18,12 +18,17 @@ export interface CellMetrics {
   ringHeight: number
   /** 고리 안 보스 초상의 지름 */
   portraitSize: number
+  /** 난이도 배지 글자 배수의 상한. 넘으면 옆 고리의 배지와 겹친다 */
+  badgeMaxScale: number
 }
 
 export const CELL_SIZES: Record<CellSize, CellMetrics> = {
-  regular: { paddingX: 10, headGap: 10, ringWidth: 52, ringHeight: 58, portraitSize: 40 },
-  compact: { paddingX: 6, headGap: 6, ringWidth: 44, ringHeight: 50, portraitSize: 32 },
+  regular: { paddingX: 10, headGap: 10, ringWidth: 52, ringHeight: 58, portraitSize: 40, badgeMaxScale: Infinity },
+  compact: { paddingX: 6, headGap: 6, ringWidth: 44, ringHeight: 50, portraitSize: 32, badgeMaxScale: 1.1 },
 }
+
+/** 난이도 배지 자리가 고리 좌우로 넘는 폭. 고리 폭에 묶으면 작은 칸의 `익스트림` 이 두 줄이 된다 */
+export const BADGE_SPILL = 4
 
 /** 칸의 위아래 안쪽 여백 */
 export const CELL_PADDING_Y = 8

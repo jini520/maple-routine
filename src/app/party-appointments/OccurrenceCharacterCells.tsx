@@ -27,6 +27,7 @@ import { useTextScale } from '../../theme/text-scale'
 import type { BossDifficulty } from '../../types'
 import type { PartyAppointmentBoss } from '../../types/party-appointment'
 import {
+  BADGE_SPILL,
   CELL_PADDING_Y,
   CELL_SIZES,
   characterHeadWidth,
@@ -154,7 +155,7 @@ function CharacterHead(props: {
 /** 보스 고리. 초상에 난이도 배지의 테두리색 · 칠과 같은 고리를 두르고 아래쪽에 난이도 배지를 걸친다 */
 function BossRing(props: { boss: PartyAppointmentBoss; size: CellSize }): React.JSX.Element {
   const { boss } = props
-  const { ringWidth, ringHeight, portraitSize } = CELL_SIZES[props.size]
+  const { ringWidth, ringHeight, portraitSize, badgeMaxScale } = CELL_SIZES[props.size]
   const center = ringWidth / 2
   const radius = portraitSize / 2 + RING_OFFSET
   const difficulty = boss.difficulty as BadgeDifficulty
@@ -178,10 +179,11 @@ function BossRing(props: { boss: PartyAppointmentBoss; size: CellSize }): React.
         <Circle cx={center} cy={center} r={radius} fill="none" stroke={`url(#${fillId})`} strokeWidth={RING_FILL_WIDTH} />
       </Svg>
       <View
-        style={{ position: 'absolute', left: 0, right: 0, top: PORTRAIT_INSET + portraitSize - BADGE_OVERLAP }}
+        testID="boss-ring-badge"
+        style={{ position: 'absolute', left: -BADGE_SPILL, right: -BADGE_SPILL, top: PORTRAIT_INSET + portraitSize - BADGE_OVERLAP }}
         className="items-center"
       >
-        <Badge variant={difficulty} size="xs">
+        <Badge variant={difficulty} size="xs" maxScale={badgeMaxScale}>
           {DIFFICULTY_NAME[boss.difficulty as BossDifficulty] ?? boss.difficulty}
         </Badge>
       </View>
