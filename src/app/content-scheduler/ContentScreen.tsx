@@ -34,10 +34,14 @@ import {
 
 import { ListChecksIcon, Text } from '../../components/atoms'
 import { dailyContentProgress, weeklyContentProgress, weeklyLimitClosedKeys } from '../../features/content-scheduler/content-completion'
+import { contentGroupsOf, type ContentGroup, type ScheduledContent } from '../../features/content-scheduler/content-groups'
+import { weeklyCategoryOrder } from '../../lib/scheduler/content-categories'
+import { sharedCategoryOrder } from '../../lib/scheduler/scheduler-content-scope'
 
 import { CharacterRail, type CharacterRailEntry } from '../../components/organisms/CharacterRail/CharacterRail'
 import { CharacterUnavailableNotice } from '../../components/organisms/CharacterUnavailable/CharacterUnavailableNotice'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
+import { GroupHeader } from '../../components/molecules/GroupHeader/GroupHeader'
 import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
@@ -169,6 +173,64 @@ export function ContentScreen(): React.JSX.Element {
     rings: [],
   }))
   const isSharedTab = activeTab === 'shared'
+
+  // 목록은 카테고리 묶음으로 나눈다. 묶음 제목 옆 수는 링과 같은 함수로 세어 묶음 수를 더하면 링의 수와 같다.
+  const dailyGroups = contentGroupsOf({
+    items: displayDailyContents.map((content): ScheduledContent => ({ section: 'daily', content })),
+    characterLevel: selected?.level ?? null,
+    closedKeys: selectedClosedKeys,
+    limitContents: selected?.weeklyContents ?? [],
+  })
+  const weeklyGroups = contentGroupsOf({
+    items: displayWeeklyContents.map((content): ScheduledContent => ({ section: 'weekly', content })),
+    characterLevel: selected?.level ?? null,
+    closedKeys: selectedClosedKeys,
+    limitContents: selected?.weeklyContents ?? [],
+    categoryOrder: weeklyCategoryOrder(),
+  })
+  // 공유 탭은 일일과 주간이 한 카테고리에 함께 선다. 요구 레벨로 진행 불가를 달지 않는다. 그 메이플 ID 의 어느 캐릭터든 진행할 수 있다.
+  const sharedGroups =
+    sharedContents === null
+      ? []
+      : contentGroupsOf({
+          items: [
+            ...sharedContents.daily.map((content): ScheduledContent => ({ section: 'daily', content })),
+            ...sharedContents.weekly.map((content): ScheduledContent => ({ section: 'weekly', content })),
+          ],
+          characterLevel: null,
+          closedKeys: sharedContents.closedKeys,
+          limitContents: sharedContents.limitContents,
+          categoryOrder: sharedCategoryOrder(),
+        })
+
+  /**
+   * 묶음 제목과 그 아래 카드. 묶음 사이 16 은 감싸는 목록(`gap-4`)이 든다.
+   *
+   * @param closedKeys 카드의 `마감` 을 정한 값. 링 · 묶음 수와 같은 값이다
+   */
+  function renderGroups(groups: ContentGroup[], characterLevel: number | null, closedKeys: ReadonlySet<string>): React.JSX.Element[] {
+    return groups.map((group) => (
+      <View key={group.category ?? 'uncategorized'} className="gap-2">
+        <GroupHeader
+          label={group.label}
+          count={group.count === null ? null : `${group.count.completed}/${group.count.total}`}
+        />
+        {group.items.map((item) => (
+          <View key={`${item.section}:${item.content.contentKey ?? item.content.apiName}`}>
+            {item.section === 'daily' ? (
+              <DailyContentCard content={item.content} characterLevel={characterLevel} />
+            ) : (
+              <WeeklyContentCard
+                content={item.content}
+                characterLevel={characterLevel}
+                isWeeklyLimitClosed={item.content.contentKey !== null && closedKeys.has(item.content.contentKey)}
+              />
+            )}
+          </View>
+        ))}
+      </View>
+    ))
+  }
 
   // 링 **하나를 좌·우 반원으로 가른다**. 왼쪽 일일, 오른쪽 주간. 둘 다 12시에서
   // 시작해 아래로 차므로 두 반원을 나란히 읽을 수 있다.
@@ -340,7 +402,7 @@ export function ContentScreen(): React.JSX.Element {
         {/* 조회할 수 없는 캐릭터를 고르면 내용 자리가 통째로 이 안내다. 그 캐릭터의 목록은
             **빈 것이 아니라 모르는 것**이라, 빈 상태로 그리면 다 했다 로 읽힌다. */}
         {characters.length > 0 && isSelectedUnavailable && !isSharedTab && (
-          <View className="px-4 pt-7">
+          <View className="px-4">
             <CharacterUnavailableNotice
               onOpenCharacterManage={() => openTab('Settings', { openPicker: true })}
             />
@@ -350,89 +412,32 @@ export function ContentScreen(): React.JSX.Element {
         {characters.length > 0 && selected !== null && isSharedTab && (
           <View testID="pull-content" className="gap-4 px-4 pb-4">
             {/* 소속을 아직 못 읽었으면 빈 것이 아니라 모르는 것이다. 빈 상태로 그리면 할 일이 없다로 읽힌다. */}
-            {mapleIds === null && (
-              <View className="pt-7">
-                <LoadingState size="page" message="불러오고 있어요" />
-              </View>
-            )}
+            {mapleIds === null && <LoadingState size="page" message="불러오고 있어요" />}
 
-            {/* 공유 탭은 요구 레벨로 진행 불가를 달지 않는다. 그 메이플 ID 의 어느 캐릭터든 진행할 수 있다. */}
-            {mapleIds !== null && (sharedContents === null || sharedContents.daily.length + sharedContents.weekly.length === 0) && (
-              <View className="pt-7">
-                <EmptyState {...contentEmptyProps('shared')} />
-              </View>
-            )}
+            {mapleIds !== null && sharedGroups.length === 0 && <EmptyState {...contentEmptyProps('shared')} />}
 
-            {sharedContents !== null && sharedContents.daily.length + sharedContents.weekly.length > 0 && (
-              <View className="gap-2 pt-7">
-                {sharedContents.daily.map((content) => (
-                  <View key={content.contentKey ?? content.apiName}>
-                    <DailyContentCard content={content} characterLevel={null} />
-                  </View>
-                ))}
-                {sharedContents.weekly.map((content) => (
-                  <View key={content.contentKey ?? content.apiName}>
-                    <WeeklyContentCard
-                      content={content}
-                      characterLevel={null}
-                      isWeeklyLimitClosed={content.contentKey !== null && sharedContents.closedKeys.has(content.contentKey)}
-                    />
-                  </View>
-                ))}
-              </View>
-            )}
+            {renderGroups(sharedGroups, null, sharedContents?.closedKeys ?? new Set())}
           </View>
         )}
 
         {characters.length > 0 && selected !== null && !isSelectedUnavailable && !isSharedTab && (
           <View testID="pull-content" className="gap-4 px-4 pb-4">
+            {/* 목록이 묶음 제목으로 시작해서 위에 비워 둘 높이가 없다. 빈 상태도 그 제목이 서는 자리에 선다. */}
             {activeTab === 'daily' && (
               <>
-                {/* 위 여백은 아래 카드 목록이 드는 것과 같은 값이다. 목록이 있을 때와 없을 때
-                    첫 줄이 같은 높이에 서야 한다. */}
                 {displayDailyContents.length === 0 && (mode === 'manual' || !selected.isStale) && (
-                  <View className="pt-7">
-                    <EmptyState {...contentEmptyProps('daily')} />
-                  </View>
+                  <EmptyState {...contentEmptyProps('daily')} />
                 )}
-
-                {/* 위 여백은 보스 스케줄러의 무리 제목(`월간`)이 차지하는 높이다
-                    (제목 20 + 그 아래 간격 8). 이 화면은 제목 없이 바로 카드라, 두 화면을 오갈 때
-                    첫 카드가 뛰지 않으려면 그만큼 비워 둬야 한다. 주기는 머리의 탭이 말하므로
-                    여기 세울 제목이 없다. */}
-                {displayDailyContents.length > 0 && (
-                  <View className="gap-2 pt-7">
-                    {displayDailyContents.map((content) => (
-                      <View key={content.contentKey ?? content.apiName}>
-                        <DailyContentCard content={content} characterLevel={selected.level ?? null} />
-                      </View>
-                    ))}
-                  </View>
-                )}
+                {renderGroups(dailyGroups, selected.level ?? null, selectedClosedKeys)}
               </>
             )}
 
             {activeTab === 'weekly' && (
               <>
                 {displayWeeklyContents.length === 0 && (mode === 'manual' || !selected.isStale) && (
-                  <View className="pt-7">
-                    <EmptyState {...contentEmptyProps('weekly')} />
-                  </View>
+                  <EmptyState {...contentEmptyProps('weekly')} />
                 )}
-
-                {displayWeeklyContents.length > 0 && (
-                  <View className="gap-2 pt-7">
-                    {displayWeeklyContents.map((content) => (
-                      <View key={content.contentKey ?? content.apiName}>
-                        <WeeklyContentCard
-                          content={content}
-                          characterLevel={selected.level ?? null}
-                          isWeeklyLimitClosed={content.contentKey !== null && selectedClosedKeys.has(content.contentKey)}
-                        />
-                      </View>
-                    ))}
-                  </View>
-                )}
+                {renderGroups(weeklyGroups, selected.level ?? null, selectedClosedKeys)}
               </>
             )}
           </View>

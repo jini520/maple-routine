@@ -21,9 +21,11 @@ API 동기화와 진입 재조회는 [[ADR-021]], 실패를 알리는 방법은 
 |---|---|
 | `app/content-scheduler/ContentScreen.tsx` | 스케줄러 화면. 헤더 · 초상화 레일 · 카드 목록 |
 | `app/content-scheduler/DailyContentCards.tsx` · `WeeklyContentCards.tsx` | 일일 · 주간 카드와 카드 고르기 |
+| `app/content-scheduler/ContentCardFrame.tsx` · `content-art.ts` | 카드 틀(높이 56, 이름 · 진행률 바 · 오른쪽 배지 한 줄)과 컨텐츠 표 줄의 그림. 컨텐츠 관리 줄도 같은 틀과 그림을 쓴다 |
 | `app/content-scheduler/content-badges.tsx` | 주간 퀘스트 카드의 상태 배지(`WeeklyQuestStatus`). 무릉도장 · 성실한 조사의 예외를 가른다 |
 | `app/content-scheduler/quest-state.ts` | `quest_state` 배지 글자와 색 |
 | `features/content-scheduler/content-completion.ts` | 완료 판정과 링 진행률. 카드의 완료 배지, today 의 남은 스케줄, 미완료 스케줄 알림도 이 파일을 쓴다 |
+| `features/content-scheduler/content-groups.ts` | 목록의 카테고리 묶음과 묶음 제목 옆 수. 수는 링과 같은 함수로 세고 에픽 던전만 주간 한도가 분모다 |
 | `app/content-scheduler/ContentManageScreen.tsx` | 컨텐츠 관리 화면(`ContentManage`) |
 | `components/molecules/GroupHeader/` | 목록 묶음 제목. 보스 스케줄러와 보스 관리도 쓴다 |
 | `features/content-scheduler/manage-draft.ts` | 컨텐츠 관리의 초안. 저장된 목록에 얹기, 바꾼 것 고르기. 화면과 저장 함수가 같이 쓴다 |

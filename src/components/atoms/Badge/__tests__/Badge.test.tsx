@@ -1,4 +1,4 @@
-// 배지 하나가 열세 가지 모양을 낸다. 여기서 지키는 것은 **풀린 값**이다.
+// 배지 하나가 열다섯 가지 모양을 낸다. 여기서 지키는 것은 **풀린 값**이다.
 // NativeWind 가 렌더 시점에 `className` 을 style 로 바꿔 먹어 트리에 문자열이 안 남는다.
 //
 // 토큰 색 기대값은 손으로 적지 않고 `job-themes.json` 에서 읽는다. 난이도 색은 테마
@@ -16,28 +16,12 @@ function boxOf(label: AtomElement): AtomElement {
 }
 
 describe('평면 variant: 색만 갈리고 상자는 같다', () => {
-  // 컨텐츠 카테고리 색은 테마 토큰이 아니라 리터럴 hex 에 `/20` 알파다. 알파가 조용히 사라지는
-  // 종류의 실패라 배경이 실제로 붙는지 본다.
-  it.each([
-    ['epicDungeon', '4dd2ff'],
-    ['mapleUnion', 'ffc93c'],
-    ['guild', 'ff5c5c'],
-  ] as const)('%s 는 글자가 불투명하고 배경만 알파를 갖는다', async (variant, hex) => {
-    const { getByText } = await renderAtom(<Badge variant={variant}>라벨</Badge>)
-
-    const style = flattenStyle(getByText('라벨').props.style)
-    // 같은 색이 글자는 진하게, 배경은 옅게 깔린다. `33` 이 20% 알파다. 이것이 조용히 사라지면
-    // 배경이 글자와 같은 진하기가 되어 라벨을 못 읽는다.
-    expect(style.color).toBe(`#${hex}`)
-    expect(style.backgroundColor).toBe(`#${hex}33`)
-  })
-
   it('모든 평면 variant 의 상자가 한 치도 다르지 않다', async () => {
     const 기준 = flattenStyle(
       (await renderAtom(<Badge variant="primary">기준</Badge>)).getByText('기준').props.style,
     )
 
-    for (const variant of ['third', 'secondary', 'muted', 'neutral', 'guild'] as const) {
+    for (const variant of ['third', 'secondary', 'muted', 'neutral', 'error'] as const) {
       const { getByText } = await renderAtom(<Badge variant={variant}>칸</Badge>)
       expect(flattenStyle(getByText('칸').props.style)).toMatchObject({
         paddingHorizontal: 기준.paddingHorizontal,
@@ -112,7 +96,7 @@ describe('높이는 variant 를 안 탄다', () => {
       ) as Record<string, number>,
     )
 
-    for (const variant of ['primary', 'secondary', 'third', 'guild'] as const) {
+    for (const variant of ['primary', 'secondary', 'third', 'error'] as const) {
       const s = flattenStyle(
         (await renderAtom(<Badge variant={variant}>칸</Badge>)).getByText('칸').props.style,
       ) as Record<string, number>

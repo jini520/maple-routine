@@ -135,6 +135,13 @@ function sectionOrder(): string[] {
     .map((node) => String(node.props.testID).replace('boss-section-header-', ''))
 }
 
+/** 그 무리 묶음 제목 안의 글자들을 앞에서부터. 제목과 수가 따로 선다. */
+function headerTexts(cycle: 'weekly' | 'monthly'): string[] {
+  return within(screen.getByTestId(`boss-section-header-${cycle}`))
+    .queryAllByText(/.+/)
+    .map((node) => String(node.props.children))
+}
+
 function character(overrides: Partial<BossCharacterView> = {}): BossCharacterView {
   return {
     ocid: 'ocid-1',
@@ -805,21 +812,18 @@ describe('BossManageScreen: 주간 12개 한도', () => {
 
     await renderScreen()
 
-    expect(screen.getByText(`1/${WEEKLY_BOSS_CLEAR_LIMIT}`)).toBeTruthy()
+    expect(screen.getByText(`추적 1/${WEEKLY_BOSS_CLEAR_LIMIT}`)).toBeTruthy()
   })
 
-  // 탭이 없어져 **이 수치는 주간 것** 을 말할 자리가 `주간` 헤더로 옮겨왔다.
-  it('카운터는 `주간` 헤더에만 붙는다. 12는 주간 한도다', async () => {
+  // 12 는 주간 한도라 이 수가 주간 것임을 `주간` 묶음 제목이 대신 말한다. 스케줄러의 처치 수와 갈리게 `추적` 을 붙인다.
+  it('카운터는 `주간` 묶음 제목 옆의 흐린 `추적 n/12` 이고 `월간` 에는 없다', async () => {
     mockSchedule({ characters: [character()] })
     mockStore({ manualTrackedByOcid: { 'ocid-1': [trackedBoss('자쿰', 'chaos')] } })
 
     await renderScreen()
 
-    const weekly = screen.getByTestId('boss-section-header-weekly')
-    expect(within(weekly).getByText(`1/${WEEKLY_BOSS_CLEAR_LIMIT}`)).toBeTruthy()
-    expect(
-      within(screen.getByTestId('boss-section-header-monthly')).queryByText(`1/${WEEKLY_BOSS_CLEAR_LIMIT}`),
-    ).toBeNull()
+    expect(headerTexts('weekly')).toEqual(['주간', `추적 1/${WEEKLY_BOSS_CLEAR_LIMIT}`])
+    expect(headerTexts('monthly')).toEqual(['월간'])
   })
 
   it('자동 모드에는 카운터를 표시하지 않는다. 선택 자체가 없다', async () => {
@@ -829,7 +833,8 @@ describe('BossManageScreen: 주간 12개 한도', () => {
 
     await renderScreen()
 
-    expect(screen.queryByText(`1/${WEEKLY_BOSS_CLEAR_LIMIT}`)).toBeNull()
+    expect(screen.queryByText(`추적 1/${WEEKLY_BOSS_CLEAR_LIMIT}`)).toBeNull()
+    expect(headerTexts('weekly')).toEqual(['주간'])
   })
 
   // 비활성 버튼은 클릭 이벤트가 나지 않아 이유를 알릴 수 없다.
@@ -862,7 +867,7 @@ describe('BossManageScreen: 주간 12개 한도', () => {
     await press(rowToggle(TWELVE[11]))
 
     expect(
-      within(screen.getByTestId('boss-section-header-weekly')).getByText(`${WEEKLY_BOSS_CLEAR_LIMIT}/${WEEKLY_BOSS_CLEAR_LIMIT}`),
+      within(screen.getByTestId('boss-section-header-weekly')).getByText(`추적 ${WEEKLY_BOSS_CLEAR_LIMIT}/${WEEKLY_BOSS_CLEAR_LIMIT}`),
     ).toBeTruthy()
     await press(rowToggle(WEEKLY_NAMES[WEEKLY_BOSS_CLEAR_LIMIT]))
     expect(stateOf(rowToggle(WEEKLY_NAMES[WEEKLY_BOSS_CLEAR_LIMIT])).selected).toBe(false)

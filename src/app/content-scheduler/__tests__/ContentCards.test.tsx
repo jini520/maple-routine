@@ -9,8 +9,10 @@
 // 그림이 실재하는지를 묻는 질문이다.
 import type { DailyContent, WeeklyContent } from '../../../types'
 
+import { within } from '@testing-library/react-native'
+
 import { assetUri } from '../../../assets/__tests__/asset-uri'
-import { findAllOfType, renderAtom, type AtomElement } from '../../../components/__tests__/render-atom'
+import { findAllOfType, flattenStyle, renderAtom, type AtomElement } from '../../../components/__tests__/render-atom'
 import { DailyContentCard } from '../DailyContentCards'
 import { WeeklyContentCard } from '../WeeklyContentCards'
 import { weeklyContentCompletion, weeklyLimitClosedKeys } from '../../../features/content-scheduler/content-completion'
@@ -103,20 +105,51 @@ describe('일일 카드', () => {
     expect(artUri(view)).toBeNull()
   })
 
-  it('그 밖의 항목은 기본 카드(이름 · now/max)다', async () => {
-    const view = await renderAtom(<DailyContentCard content={daily({ apiName: '기타', nowCount: 1, maxCount: 3 })} characterLevel={300} />)
+  it('그 밖의 항목은 기본 카드(이름 · 진행률 바 · now/max 배지)다', async () => {
+    const view = await renderAtom(<DailyContentCard content={daily({ apiName: '새 컨텐츠', nowCount: 1, maxCount: 3 })} characterLevel={300} />)
 
-    expect(view.getByText('기타 · 1/3')).toBeTruthy()
+    expect(view.getByText('새 컨텐츠')).toBeTruthy()
+    expect(view.getByText('1/3')).toBeTruthy()
+    expect(progressNow(view)).toBe(1)
+  })
+})
+
+// 카드는 모두 같은 높이다. 진행률 바가 있는 카드도 늘지 않고, 바는 이름과 상태 배지 사이 한 줄에 선다.
+describe('카드 틀', () => {
+  it('진행률 바가 있는 카드도 다른 카드와 같은 틀이고, 바는 이름 · 배지와 한 줄이다', async () => {
+    const quest = await renderAtom(
+      <DailyContentCard content={daily({ contentKey: 'daily_quest_lacheln', apiName: '레헬른', kind: 'quest', questState: 0 })} characterLevel={300} />,
+    )
+    const park = await renderAtom(
+      <DailyContentCard content={daily({ contentKey: 'monster_park', apiName: '몬스터파크', nowCount: 7, maxCount: 14 })} characterLevel={300} />,
+    )
+    const points = await renderAtom(
+      <WeeklyContentCard content={weekly({ contentKey: 'guild_weekly_mission_points', apiName: '[길드] 주간 미션 포인트', nowCount: 3, maxCount: 10 })} characterLevel={300} isWeeklyLimitClosed={false} />,
+    )
+
+    // 클래스는 테스트에서 스타일로 풀린다. 카드 틀(높이 · 모서리)은 그 스타일로 견준다.
+    const frameOf = (view: Awaited<ReturnType<typeof renderAtom>>): unknown => flattenStyle(view.getByTestId('content-card').props.style)
+    expect(frameOf(quest)).toEqual(expect.objectContaining({ height: 56 }))
+    expect(frameOf(park)).toEqual(frameOf(quest))
+    expect(frameOf(points)).toEqual(frameOf(quest))
+
+    const row = within(park.getByTestId('content-card-row'))
+    expect(row.getByText('몬스터파크')).toBeTruthy()
+    expect(row.getByText('7/14')).toBeTruthy()
+    expect(
+      findAllOfType(park.getByTestId('content-card-row'), 'View').some((node) => node.props.accessibilityRole === 'progressbar'),
+    ).toBe(true)
   })
 })
 
 describe('주간 카드', () => {
   // 넥슨은 다 깨면 `5/0` 으로 주고, 병합이 최대 횟수를 표의 5 로 덮는다.
-  it('에픽 던전은 카테고리 배지 + 접두어 뗀 이름이고 횟수가 최대 횟수에 닿으면 완료다', async () => {
+  // 카테고리는 묶음 제목이 말한다. 카드마다 같은 이름을 또 달지 않는다.
+  it('에픽 던전은 카테고리 배지 없이 접두어 뗀 이름이고 횟수가 최대 횟수에 닿으면 완료다', async () => {
     const done = await renderAtom(
       <WeeklyContentCard content={weekly({ contentKey: 'epic_dungeon_angler_company', apiName: '에픽 던전 : 앵글러 컴퍼니', nowCount: 5, maxCount: 5 })} characterLevel={300} isWeeklyLimitClosed={false} />,
     )
-    expect(done.getByText('에픽 던전')).toBeTruthy()
+    expect(done.queryByText('에픽 던전')).toBeNull()
     expect(done.getByText('앵글러 컴퍼니')).toBeTruthy()
     expect(done.getByText('완료')).toBeTruthy()
     expect(artUri(done)).toContain('senya')
@@ -190,7 +223,7 @@ describe('주간 카드', () => {
     expect(finished.getByText('완료')).toBeTruthy()
   })
 
-  it('메이플 유니온은 접두어를 떼고 드래곤 배경의 카테고리 카드가 된다', async () => {
+  it('메이플 유니온은 접두어를 떼고 드래곤 배경의 카드가 된다. 카테고리 배지는 없다', async () => {
     const view = await renderAtom(
       <WeeklyContentCard content={weekly({
           contentKey: 'maple_union_weekly_dragon',
@@ -199,7 +232,7 @@ describe('주간 카드', () => {
         })} characterLevel={300} isWeeklyLimitClosed={false} />,
     )
 
-    expect(view.getByText('유니온')).toBeTruthy()
+    expect(view.queryByText('유니온')).toBeNull()
     expect(view.getByText('주간 드래곤 퇴치')).toBeTruthy()
     expect(artUri(view)).toContain('armorDragon')
   })
@@ -211,24 +244,28 @@ describe('주간 카드', () => {
     )
     expect(waterway.getByText('지하 수로')).toBeTruthy()
     expect(waterway.getByText('1200점')).toBeTruthy()
+    expect(waterway.queryByText('길드')).toBeNull()
 
     const points = await renderAtom(
       <WeeklyContentCard content={weekly({ contentKey: 'guild_weekly_mission_points', apiName: '[길드] 주간 미션 포인트', nowCount: 3, maxCount: 10 })} characterLevel={300} isWeeklyLimitClosed={false} />,
     )
     expect(points.getByText('3/10')).toBeTruthy()
     expect(progressNow(points)).toBe(3)
+    expect(points.queryByText('길드')).toBeNull()
 
     const flag = await renderAtom(
       <WeeklyContentCard content={weekly({ contentKey: 'guild_flag_race', apiName: '[길드] 플래그 레이스', nowCount: 1 })} characterLevel={300} isWeeklyLimitClosed={false} />,
     )
     expect(flag.getByText('플래그 레이스')).toBeTruthy()
     expect(flag.getByText('완료')).toBeTruthy()
+    expect(flag.queryByText('길드')).toBeNull()
   })
 
   it('그 밖의 항목은 기본 카드다', async () => {
-    const view = await renderAtom(<WeeklyContentCard content={weekly({ apiName: '기타', nowCount: 1, maxCount: 3 })} characterLevel={300} isWeeklyLimitClosed={false} />)
+    const view = await renderAtom(<WeeklyContentCard content={weekly({ apiName: '새 컨텐츠', nowCount: 1, maxCount: 3 })} characterLevel={300} isWeeklyLimitClosed={false} />)
 
-    expect(view.getByText('기타 · 1/3')).toBeTruthy()
+    expect(view.getByText('새 컨텐츠')).toBeTruthy()
+    expect(view.getByText('1/3')).toBeTruthy()
   })
 
   // 카드는 이름이 아니라 컨텐츠 key 로 고른다. 이름이 에픽 던전처럼 생겨도 표에 없으면 에픽 던전 카드가 아니다.
@@ -237,7 +274,8 @@ describe('주간 카드', () => {
       <WeeklyContentCard content={weekly({ apiName: '에픽 던전 : 새 던전', nowCount: 1, maxCount: 5 })} characterLevel={300} isWeeklyLimitClosed={false} />,
     )
 
-    expect(view.getByText('에픽 던전 : 새 던전 · 1/5')).toBeTruthy()
+    expect(view.getByText('에픽 던전 : 새 던전')).toBeTruthy()
+    expect(view.getByText('1/5')).toBeTruthy()
     expect(view.queryByText('에픽 던전')).toBeNull()
     expect(artUri(view)).toBeNull()
   })

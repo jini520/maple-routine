@@ -23,6 +23,20 @@ describe('CheckBox', () => {
     expect(on.backgroundColor).toBe(definition.primary)
   })
 
+  // 그림 카드는 라이트 테마에서도 바탕이 어둡다. 화면 글자색(라이트는 짙은 색)으로 채우면 꺼진 상자가 카드에 묻힌다.
+  it.each(['머쉬맘', '혼테일'] as const)('%s: 그림 카드 위(`onMedia`)의 꺼진 상자는 카드 글자색 반투명이다', async (name) => {
+    const definition = getThemeDefinition(name)
+    rnThemeAppearancePort.apply(name, definition)
+
+    const off = flattenStyle(
+      (await renderAtom(<CheckBox checked={false} onMedia />)).getByTestId('checkbox-box').props.style,
+    )
+    const on = flattenStyle((await renderAtom(<CheckBox checked onMedia />)).getByTestId('checkbox-box').props.style)
+
+    expect(off.backgroundColor).toBe(withAlpha(definition.mediaInk, 0.14))
+    expect(on.backgroundColor).toBe(definition.primary)
+  })
+
   // 줄 높이가 16 인 자리(today 공유 컨텐츠)에 18 을 넣으면 줄마다 높아져 타일이 길어진다.
   it('`sm` 은 14 상자이고 기본값은 18 이다', async () => {
     const sm = flattenStyle((await renderAtom(<CheckBox checked size="sm" />)).getByTestId('checkbox-box').props.style)

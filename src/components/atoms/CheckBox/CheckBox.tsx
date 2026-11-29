@@ -20,15 +20,21 @@ const SIZES = {
   md: { box: 'h-[18px] w-[18px] rounded-md', check: 'h-3 w-3' },
 } as const
 
-export function CheckBox(props: { checked: boolean; size?: keyof typeof SIZES }): React.JSX.Element {
+export function CheckBox(props: {
+  checked: boolean
+  size?: keyof typeof SIZES
+  /** 그림 카드(`IllustratedCard`) 위. 카드 바탕은 라이트에서도 어두워 화면 글자색으로 채우면 꺼진 상자가 묻힌다. */
+  onMedia?: boolean
+}): React.JSX.Element {
   const { definition } = useThemeAppearance()
   const size = SIZES[props.size ?? 'md']
+  const ink = props.onMedia === true ? definition.mediaInk : definition.text
 
   return (
     <View
       testID="checkbox-box"
       className={`${size.box} items-center justify-center${props.checked ? ' bg-primary' : ''}`}
-      style={props.checked ? undefined : { backgroundColor: withAlpha(definition.text, 0.14) }}
+      style={props.checked ? undefined : { backgroundColor: withAlpha(ink, 0.14) }}
     >
       {props.checked && (
         // (`&& ( … )` 안은 JS 표현식 자리라 `{/* */}` 이 아니라 `//` 다.)

@@ -51,6 +51,7 @@ import { CharacterUnavailableNotice } from '../../components/organisms/Character
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '../../features/faq/use-faq-sheet'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
+import { GroupHeader } from '../../components/molecules/GroupHeader/GroupHeader'
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
 import { IllustratedCard, FadedIllustration } from '../../components/molecules/FadedIllustration/FadedIllustration'
@@ -97,7 +98,7 @@ function BossCard(props: {
   // bleed·페이드·text-shadow 가 어두운 배경을 전제로 맞춰져 있어서다.
   // 페이지 토큰(`bg-surface`)을 쓰면 대비가 깨진다. `IllustratedCard` 가 기준 표면을 바꾸므로 그
   // 안에서는 앱 전역 레시피(`bg-surface-2`·`text-text`)를 그대로 쓴다.
-  // 카드 전면(80px)이 버튼이다. 어포던스 표식을 두지 않고 눌림 피드백만 준다.
+  // 카드 전면(56px)이 버튼이다. 어포던스 표식을 두지 않고 눌림 피드백만 준다.
   return (
     <Pressable
       role={editable ? 'button' : undefined}
@@ -107,7 +108,7 @@ function BossCard(props: {
       // NativeWind 가 `brightness-*` 를 안 내보내 축소만 남는다.
       className="rounded-[14px] active:scale-[.985]"
     >
-      <IllustratedCard className="relative h-20 overflow-hidden">
+      <IllustratedCard className="relative h-14 overflow-hidden">
         <FadedIllustration source={portraitUrl} crop={crop} />
 
         <View className="h-full flex-row items-center justify-between px-[14px]">
@@ -540,7 +541,7 @@ export function BossScreen(): React.JSX.Element {
         {/* 조회할 수 없는 캐릭터를 고르면 내용 자리가 통째로 이 안내다. 그 캐릭터의 보스 목록은
             **빈 것이 아니라 모르는 것**이라, 빈 상태로 그리면 다 잡았다 로 읽힌다. */}
         {characters.length > 0 && isSelectedUnavailable && (
-          <View className="px-4 pt-7">
+          <View className="px-4">
             <CharacterUnavailableNotice
               onOpenCharacterManage={() => openTab('Settings', { openPicker: true })}
             />
@@ -551,47 +552,36 @@ export function BossScreen(): React.JSX.Element {
           <View testID="pull-content" className="gap-4 px-4 pb-4">
             {/* 빈 상태 둘은 **목록 하나**를 보고 판정한다. 무리별로 물으면 검마를 안 잡는
                 캐릭터마다 추적할 월간 보스가 없습니다 가 뜬다. */}
-            {/* 위 여백은 무리 제목(`월간`)이 차지하는 높이다. 목록이 있을 때와 없을 때 첫 줄이
-                같은 자리에 서야 한다. 컨텐츠 스케줄러의 카드 목록과 같은 값이다. */}
-            {displayedCount === 0 && (mode === 'manual' || !selected.isStale) && (
-              <View className="pt-7">
-                <EmptyState {...bossEmptyProps()} />
-              </View>
-            )}
+            {/* 목록이 무리 제목으로 시작해서 위에 비워 둘 높이가 없다. 빈 상태도 그 제목이 서는 자리에 선다.
+                컨텐츠 스케줄러와 같은 규칙이다. */}
+            {displayedCount === 0 && (mode === 'manual' || !selected.isStale) && <EmptyState {...bossEmptyProps()} />}
 
-            {displayedCount > 0 && filteredCount === 0 && (
-              <View className="pt-7">
-                <EmptyState {...filterEmptyProps()} />
-              </View>
-            )}
+            {displayedCount > 0 && filteredCount === 0 && <EmptyState {...filterEmptyProps()} />}
 
             {/* 순서는 `displayedBossSections` 것이고 **비어 있는 무리는 이미 걷혔다**
                 (`visibleSections`). 헤더만 남아 여기 뭔가 있었다로 읽히지 않게 한다. */}
             {visibleSections.map((section) => (
               <View key={section.cycle} className="gap-2">
-                <View
+                {/* 컨텐츠 스케줄러와 같은 묶음 제목이다. 넥슨이 주는 처치 수는 주간 한도뿐이라 `월간` 에는 수가 없다.
+                    시즌 배지는 진행 수가 아니라 시즌 보스를 잡았는지라 흐린 수로 바꾸지 않고 줄 끝에 배지로 둔다. */}
+                <GroupHeader
                   testID={`boss-section-header-${section.cycle}`}
-                  className="flex-row items-center justify-between gap-2"
-                >
-                  <Text className="text-sm font-normal text-text">
-                    {section.cycle === 'weekly' ? '주간' : '월간'}
-                  </Text>
-                  {section.cycle === 'weekly' && (
-                    <View className="flex-row items-center gap-2">
-                      {weeklySeasonState !== null && (
-                        <Badge variant={weeklySeasonState === 'complete' ? 'secondary' : 'primary'}>
-                          {`season ${weeklySeasonState === 'complete' ? '완료' : '미완료'}`}
-                        </Badge>
-                      )}
-                      {selected.weeklyBossClearCount !== null &&
-                        selected.weeklyBossClearLimitCount !== null && (
-                          <Badge variant="primary">
-                            {selected.weeklyBossClearCount}/{selected.weeklyBossClearLimitCount}
-                          </Badge>
-                        )}
-                    </View>
-                  )}
-                </View>
+                  label={section.cycle === 'weekly' ? '주간' : '월간'}
+                  count={
+                    section.cycle === 'weekly' &&
+                    selected.weeklyBossClearCount !== null &&
+                    selected.weeklyBossClearLimitCount !== null
+                      ? `${selected.weeklyBossClearCount}/${selected.weeklyBossClearLimitCount}`
+                      : null
+                  }
+                  trailing={
+                    section.cycle === 'weekly' && weeklySeasonState !== null ? (
+                      <Badge variant={weeklySeasonState === 'complete' ? 'secondary' : 'primary'}>
+                        {`season ${weeklySeasonState === 'complete' ? '완료' : '미완료'}`}
+                      </Badge>
+                    ) : null
+                  }
+                />
                 {section.bosses.length > 0 && renderBossCards(section.bosses, selected.ocid)}
               </View>
             ))}

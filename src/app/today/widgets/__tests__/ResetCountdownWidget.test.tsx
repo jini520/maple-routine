@@ -5,7 +5,7 @@
 
 import { act } from '@testing-library/react-native'
 
-import { renderAtom } from '../../../../components/__tests__/render-atom'
+import { flattenStyle, renderAtom } from '../../../../components/__tests__/render-atom'
 import { ResetCountdownWidget } from '../ResetCountdownWidget'
 import { 뷰모델, 초기화 } from './widget-fixture'
 import type { TodayViewModel } from '../../view-model'
@@ -100,9 +100,10 @@ describe('임박을 색으로 말하지 않는다', () => {
     const 여유 = await 위젯()
     const 임박 = await 위젯(뷰모델({ resets: 초기화(20 * 1000, DAY_MS, DAY_MS) }))
 
-    expect(임박.getByTestId('reset-value-daily').props.className).toBe(
-      여유.getByTestId('reset-value-daily').props.className,
-    )
+    // 클래스는 테스트에서 스타일로 풀린다. 클래스를 견주면 둘 다 `undefined` 라 언제나 같다.
+    const 스타일 = (view: typeof 여유): Record<string, unknown> => flattenStyle(view.getByTestId('reset-value-daily').props.style)
+    expect(스타일(여유).color).toBeDefined()
+    expect(스타일(임박)).toEqual(스타일(여유))
   })
 })
 
