@@ -3,7 +3,8 @@ import { fireEvent, type RenderResult } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 
 import { renderAtom } from '../../../components/__tests__/render-atom'
-import { CELL_SIZES, characterSlotBasis } from '../character-cell-metrics'
+import { __resetTextScaleForTest, setTextScale } from '../../../theme/text-scale'
+import { BADGE_SPILL, CELL_SIZES, characterSlotBasis } from '../character-cell-metrics'
 import { __resetNameWidthsForTest } from '../name-widths'
 import type { OccurrenceCharacter } from '../occurrence-characters'
 import { OccurrenceCharacterCells } from '../OccurrenceCharacterCells'
@@ -38,6 +39,7 @@ function 이름글자(view: RenderResult): string[] {
 
 beforeEach(() => {
   __resetNameWidthsForTest()
+  __resetTextScaleForTest()
 })
 
 describe('OccurrenceCharacterCells', () => {
@@ -130,5 +132,21 @@ describe('OccurrenceCharacterCells', () => {
     expect(StyleSheet.flatten(view.getByTestId('boss-ring').props.style).width).toBe(CELL_SIZES.compact.ringWidth)
     const slot = view.getByTestId('occurrence-character-slot')
     expect(StyleSheet.flatten(slot.props.style).flexBasis).toBe(characterSlotBasis(1, widthOf('가나다라'), 'compact'))
+  })
+
+  // 배지 자리를 고리 폭에 묶으면 작은 칸의 `익스트림` 이 두 줄이 된다(사용자 지적). 넓힌 대신 옆 배지와 겹치지 않게 글자
+  // 배수를 묶는다.
+  it('난이도 배지 자리는 고리보다 넓고, 작은 칸의 배지 글자는 크게 단계까지만 커진다', async () => {
+    setTextScale(1.2)
+    const view = await renderAtom(
+      <OccurrenceCharacterCells
+        compact
+        characters={[캐릭터('낟낟', { bosses: [{ bossKey: 'limbo', difficulty: 'extreme', ocid: 'ocid-낟낟' }] })]}
+      />,
+    )
+
+    const badgeSlot = StyleSheet.flatten(view.getByTestId('boss-ring-badge').props.style)
+    expect([badgeSlot.left, badgeSlot.right]).toEqual([-BADGE_SPILL, -BADGE_SPILL])
+    expect(StyleSheet.flatten(view.getByText('익스트림').props.style).fontSize).toBeCloseTo(9 * 1.1)
   })
 })
