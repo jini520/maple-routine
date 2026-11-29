@@ -15,6 +15,7 @@ import type { TimelineDay, TimelineTone } from '../../features/party-appointment
 import { WEEKDAY_LABELS } from '../../lib/calendar'
 import type { PartyAppointmentOccurrence } from '../../types/party-appointment'
 import { OccurrenceCard } from './OccurrenceCard'
+import type { OccurrenceCharacterInfo } from './occurrence-characters'
 
 export interface AppointmentBoardProps {
   /** 보는 주의 일곱 줄(목 → 수). 카드는 시작한 날 열에만 선다 */
@@ -23,8 +24,8 @@ export interface AppointmentBoardProps {
   /** 보는 주의 이름(`이번 주` · `9월 1주차`). 빈 상태 제목에 쓴다 */
   weekLabel: string
   nowMs: number
-  /** 캐릭터 `ocid → 이름` */
-  names: ReadonlyMap<string, string>
+  /** 캐릭터 `ocid → 이름 · 얼굴 · 월드` */
+  characters: ReadonlyMap<string, OccurrenceCharacterInfo>
   onPressOccurrence: (occurrence: PartyAppointmentOccurrence) => void
 }
 
@@ -107,7 +108,7 @@ function Lane(props: AppointmentBoardProps & { day: TimelineDay }): React.JSX.El
           <OccurrenceCard
             key={`${occurrence.appointment.id}:${occurrence.dateKey}`}
             occurrence={occurrence}
-            names={props.names}
+            characters={props.characters}
             nowMs={props.nowMs}
             todayKey={props.todayKey}
             onPress={() => props.onPressOccurrence(occurrence)}

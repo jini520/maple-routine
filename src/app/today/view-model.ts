@@ -43,7 +43,7 @@ import { dropPayoutMeso } from '../../lib/drop/drop-price'
 import { getCurrentKstDateKey, getMostRecentWeeklyResetKst } from '../../lib/scheduler/reset-clock'
 import { endClockOf } from '../../features/party-appointments/agenda'
 import { groupBossesByCharacter } from '../../features/party-appointments/boss-groups'
-import { runningOccurrences, upcomingOccurrences } from '../../features/party-appointments/upcoming'
+import { nextPartyOccurrences } from '../../features/party-appointments/upcoming'
 import type { PartyAppointment, PartyAppointmentBoss } from '../../types/party-appointment'
 import type { QuickLinksConfig } from '../../types/quick-links'
 import type { FigureMotion } from '../../types/figure-motion'
@@ -338,6 +338,8 @@ export interface NextPartyGroupView {
   ocid: string
   name: string
   imageUrl: string | null
+  /** 월드 key. 칸 머리의 엠블럼을 위젯이 `worldEmblemUrl` 로 푼다 */
+  worldKey: string | null
   bosses: PartyAppointmentBoss[]
 }
 
@@ -354,6 +356,8 @@ export interface NextPartyView {
   groups: NextPartyGroupView[]
   leadMinutes: number | null
   repeats: boolean
+  /** 약속의 메모. 없으면 칸째 없다 */
+  memo?: string
 }
 
 export interface TodayViewModel {
@@ -418,27 +422,26 @@ export function buildTodayViewModel(input: TodayViewModelInput): TodayViewModel 
 
 /** 이름 · 얼굴은 스케줄러 캐릭터에서 읽는다. 남은 스케줄 위젯과 같은 두 출처다 */
 function buildNextParty(input: TodayViewModelInput): NextPartyView[] {
-  const nameOf = (ocid: string): { name: string; imageUrl: string | null } => {
+  const characterOf = (ocid: string): Pick<NextPartyGroupView, 'name' | 'imageUrl' | 'worldKey'> => {
     const content = input.contentCharacters.find((character) => character.ocid === ocid)
     const boss = input.bossCharacters.find((character) => character.ocid === ocid)
     return {
       name: content?.characterName ?? boss?.characterName ?? '',
       imageUrl: content?.imageUrl ?? boss?.imageUrl ?? null,
+      worldKey: content?.worldKey ?? boss?.worldKey ?? input.profilesByOcid[ocid]?.worldKey ?? null,
     }
   }
-  return [
-    ...runningOccurrences(input.partyAppointments, input.now),
-    ...upcomingOccurrences(input.partyAppointments, input.now),
-  ].map((occurrence) => ({
+  return nextPartyOccurrences(input.partyAppointments, input.now).map((occurrence) => ({
     appointmentId: occurrence.appointment.id,
     dateKey: occurrence.dateKey,
     timeKst: occurrence.timeKst,
     endClock: endClockOf(occurrence),
     startsAtMs: occurrence.startsAt.getTime(),
     endsAtMs: occurrence.endsAt.getTime(),
-    groups: groupBossesByCharacter(occurrence.bosses).map((group) => ({ ...group, ...nameOf(group.ocid) })),
+    groups: groupBossesByCharacter(occurrence.bosses).map((group) => ({ ...group, ...characterOf(group.ocid) })),
     leadMinutes: occurrence.leadMinutes,
     repeats: occurrence.appointment.schedule.type === 'weekly',
+    ...(occurrence.appointment.memo === undefined ? {} : { memo: occurrence.appointment.memo }),
   }))
 }
 

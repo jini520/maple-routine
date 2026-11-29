@@ -1,11 +1,12 @@
 /**
- * 위젯 10. 진행 중인 파티 스케줄 회차 하나. 없으면 시작 전인 가장 가까운 회차 하나.
+ * 위젯 10. 진행 중이거나 오늘 시작할 파티 스케줄 회차를 모두 그린다. 없으면 시작 전인 가장 가까운 회차 하나다.
  *
- * 캐릭터마다 `card-inset` 칸 하나를 두고 칸 머리 줄에 닉네임만 적는다. 초상화를 곁들인 폭 40 의 열에 두면
- * 네 글자가 넘는 닉네임이 잘린다. 보스 줄과 알림 · 반복 줄은 파티 스케줄 목록 카드와 같은 부품이다.
+ * 회차마다 맨 위에 D-day 줄(`D-n` 과 남은 시간 · 요일과 날짜 · `진행 중`)을 두고, 그 아래는 파티 스케줄 회차 카드와 같은
+ * 시각 줄 · 캐릭터 칸 · 메모다. 남은 시간은 D-day 줄에 있어서 시각 줄에 다시 붙이지 않는다.
  *
- * 분마다 스스로 시계를 읽는다. 남은 시간이 갈리고, 끝난 회차는 다음으로 넘어가야 해서다.
- * 누르면 파티 스케줄 탭으로 가서 그 회차의 상세 시트를 연다(알림을 눌렀을 때와 같은 길).
+ * 분마다 스스로 시계를 읽는다. 남은 시간이 갈리고, 끝난 회차는 빠져야 해서다. 회차를 누르면 파티 스케줄 탭으로 가서 그 회차의
+ * 상세 시트를 연다(알림을 눌렀을 때와 같은 길). 회차가 여럿이어도 누른 회차를 열어야 해서 회차마다 누르는 영역이 따로 있다.
+ * 제목 줄의 `파티 스케줄 ›` 은 상세 없이 탭만 연다.
  *
  * @see docs/features/today.md 10. 다음 파티 스케줄
  */
@@ -14,23 +15,16 @@ import { Pressable, View } from 'react-native'
 
 import { CalendarPlusIcon, ChevronRightIcon, IconBadge, RepeatIcon, Text } from '../../../components/atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import { remainingLabelOf } from '../../../features/party-appointments/agenda'
 import { usePartyAppointmentOpenStore, type PartyAppointmentCreateKind } from '../../../features/party-appointments/open-request'
-import { shiftDateKey, WEEKDAY_LABELS } from '../../../lib/calendar'
-import { getCurrentKstDateKey } from '../../../lib/scheduler/reset-clock'
-import { OccurrenceBossLine, OccurrenceExtras } from '../../party-appointments/OccurrenceBossGroups'
+import { useOpenTab } from '../../../hooks/useOpenTab'
+import { OccurrenceMemo, OccurrenceTimeRow } from '../../party-appointments/OccurrenceCard'
+import { OccurrenceCharacterCells } from '../../party-appointments/OccurrenceCharacterCells'
+import type { NextPartyView } from '../view-model'
+import { dDayLabelOf, shownOccurrences, whenLabelOf } from './next-party'
 import type { WidgetProps } from './types'
 
 const TITLE = '다음 파티 스케줄'
 const MINUTE_MS = 60_000
-
-/** `오늘` · `내일` · 그 밖은 `일 10/4` */
-function dayLabel(dateKey: string, todayKey: string): string {
-  if (dateKey === todayKey) return '오늘'
-  if (dateKey === shiftDateKey(todayKey, 1)) return '내일'
-  const date = new Date(`${dateKey}T00:00:00Z`)
-  return `${WEEKDAY_LABELS[date.getUTCDay()]} ${date.getUTCMonth() + 1}/${date.getUTCDate()}`
-}
 
 /** 등록 칸 둘. 파티 스케줄 탭 ＋ 메뉴와 같은 이름 · 설명 · 아이콘이다 */
 const CREATE_KINDS = [
@@ -74,66 +68,73 @@ function CreateCells(): React.JSX.Element {
   )
 }
 
+/** 회차 하나. D-day 줄 · 시각 줄 · 캐릭터 칸 · 메모 */
+function OccurrenceBlock(props: { occurrence: NextPartyView; nowMs: number }): React.JSX.Element {
+  const { occurrence } = props
+  return (
+    <Pressable
+      testID="next-party-occurrence"
+      role="button"
+      aria-label={`${occurrence.timeKst} 파티 스케줄 상세`}
+      onPress={() =>
+        usePartyAppointmentOpenStore.getState().open({ appointmentId: occurrence.appointmentId, dateKey: occurrence.dateKey })
+      }
+      // 누르는 동안 흐리게 하지 않는다. 위젯 안의 한 덩어리만 흐려지면 다른 타일과 따로 논다.
+      className="gap-2"
+    >
+      <View className="flex-row items-baseline gap-1.5">
+        <Text className="text-base font-bold text-text" style={TABULAR_NUMS}>
+          {dDayLabelOf(occurrence, props.nowMs)}
+        </Text>
+        <Text className="text-11 font-bold text-primary-ink" style={TABULAR_NUMS}>
+          {whenLabelOf(occurrence, props.nowMs)}
+        </Text>
+      </View>
+      <OccurrenceTimeRow
+        testID="next-party-time-row"
+        timeKst={occurrence.timeKst}
+        endClock={occurrence.endClock}
+        leadMinutes={occurrence.leadMinutes}
+        repeats={occurrence.repeats}
+      />
+      <OccurrenceCharacterCells characters={occurrence.groups} />
+      {occurrence.memo !== undefined && <OccurrenceMemo memo={occurrence.memo} />}
+    </Pressable>
+  )
+}
+
 export function NextPartyScheduleWidget({ data }: WidgetProps): React.JSX.Element {
   const [nowMs, setNowMs] = useState(() => Date.now())
+  const openTab = useOpenTab()
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), MINUTE_MS)
     return () => clearInterval(timer)
   }, [])
 
-  const next = data.nextParty.find((occurrence) => occurrence.endsAtMs > nowMs)
+  const shown = shownOccurrences(data.nextParty, nowMs)
   // 회차가 없거나, 마지막 회차가 화면을 띄워 둔 사이 끝났다. 다음 렌더에서 격자가 맨 아래 줄로 내린다.
-  if (next === undefined) return <CreateCells />
+  if (shown.length === 0) return <CreateCells />
 
-  const todayKey = getCurrentKstDateKey(new Date(nowMs))
-  // 진행 중이면 날짜를 적지 않는다. 자정을 넘긴 회차의 시작 날짜는 어제다.
-  const whenLabel = next.startsAtMs <= nowMs
-    ? '진행 중'
-    : `${dayLabel(next.dateKey, todayKey)} · ${remainingLabelOf(next.startsAtMs - nowMs)}`
   return (
-    <Pressable
-      testID="widget-next-party-schedule"
-      role="button"
-      aria-label={`${TITLE} 열기`}
-      onPress={() => usePartyAppointmentOpenStore.getState().open({ appointmentId: next.appointmentId, dateKey: next.dateKey })}
-      // 누르는 동안 흐리게 하지 않는다. 위젯 카드 하나가 통째로 흐려지면 다른 카드와 따로 논다.
-      className="gap-2 p-3"
-    >
+    <View testID="widget-next-party-schedule" className="gap-2 p-3">
       <View className="flex-row items-center justify-between">
-        <Text className="text-11 font-bold text-text-muted">
-          {TITLE}
-        </Text>
-        <View className="flex-row items-center">
-          <Text className="text-11 text-text-muted">
-            파티 스케줄
-          </Text>
+        <Text className="text-11 font-bold text-text-muted">{TITLE}</Text>
+        <Pressable
+          role="button"
+          aria-label="파티 스케줄 열기"
+          onPress={() => openTab('Appointments')}
+          hitSlop={8}
+          className="flex-row items-center"
+        >
+          <Text className="text-11 text-text-muted">파티 스케줄</Text>
           <ChevronRightIcon className="h-3 w-3 text-text-muted" strokeWidth={2} aria-hidden />
-        </View>
+        </Pressable>
       </View>
-      <View className="flex-row items-baseline">
-        <Text className="text-base font-bold text-text" style={TABULAR_NUMS}>
-          {next.timeKst}
-        </Text>
-        <Text className="text-xs text-text-muted" style={TABULAR_NUMS}>
-          {` ~ ${next.endClock} `}
-        </Text>
-        <Text className="text-11 font-bold text-primary-ink" style={TABULAR_NUMS}>
-          {whenLabel}
-        </Text>
-      </View>
-      <View className="gap-1.5">
-        {next.groups.map((group) => (
-          <View key={group.ocid} testID="next-party-group" className="rounded-[10px] bg-card-inset px-2.5 py-2">
-            <Text numberOfLines={1} className="text-xs text-text-muted">
-              {group.name}
-            </Text>
-            {group.bosses.map((boss) => (
-              <OccurrenceBossLine key={`${boss.ocid}:${boss.bossKey}`} boss={boss} />
-            ))}
-          </View>
+      <View className="gap-4">
+        {shown.map((occurrence) => (
+          <OccurrenceBlock key={`${occurrence.appointmentId}:${occurrence.dateKey}`} occurrence={occurrence} nowMs={nowMs} />
         ))}
       </View>
-      <OccurrenceExtras leadMinutes={next.leadMinutes} repeats={next.repeats} />
-    </Pressable>
+    </View>
   )
 }

@@ -15,6 +15,7 @@ import { occurrenceKeyOf } from '../../features/party-appointments/timeline'
 import { WEEKDAY_LABELS } from '../../lib/calendar'
 import type { PartyAppointmentOccurrence } from '../../types/party-appointment'
 import { OccurrenceCard } from './OccurrenceCard'
+import type { OccurrenceCharacterInfo } from './occurrence-characters'
 
 export interface AppointmentAgendaProps {
   days: AgendaDay[]
@@ -23,8 +24,8 @@ export interface AppointmentAgendaProps {
   weekLabel: string
   /** 끝난 약속을 흐리게 가르는 지금 */
   nowMs: number
-  /** 캐릭터 `ocid → 이름` */
-  names: ReadonlyMap<string, string>
+  /** 캐릭터 `ocid → 이름 · 얼굴 · 월드` */
+  characters: ReadonlyMap<string, OccurrenceCharacterInfo>
   /** 시간표 막대를 눌러 온 회차. 그 카드만 잠깐 강조한다 */
   highlightedKey?: string | null
   /** 카드의 세로 자리(이 목록 맨 위부터). 막대를 누르면 화면이 이 자리로 스크롤한다 */
@@ -94,7 +95,7 @@ export function AppointmentAgenda(props: AppointmentAgendaProps): React.JSX.Elem
               >
                 <OccurrenceCard
                   occurrence={occurrence}
-                  names={props.names}
+                  characters={props.characters}
                   nowMs={props.nowMs}
                   todayKey={props.todayKey}
                   highlighted={props.highlightedKey === key}

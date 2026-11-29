@@ -125,6 +125,16 @@ export function AppointmentsScreen(): React.JSX.Element {
     () => new Map(characters.map((character) => [character.ocid, character.characterName])),
     [characters],
   )
+  const cardCharacters = useMemo(
+    () =>
+      new Map(
+        characters.map((character) => [
+          character.ocid,
+          { name: character.characterName, imageUrl: character.imageUrl ?? null, worldKey: character.worldKey ?? null },
+        ]),
+      ),
+    [characters],
+  )
   const occurrences = useMemo(() => occurrencesInWeek(appointments, weekStart), [appointments, weekStart])
   const days = useMemo(() => agendaDays(occurrences), [occurrences])
   const accentKeys = useMemo(
@@ -221,7 +231,7 @@ export function AppointmentsScreen(): React.JSX.Element {
                   todayKey={todayKey}
                   weekLabel={periodLabel.primary}
                   nowMs={nowMs}
-                  names={names}
+                  characters={cardCharacters}
                   highlightedKey={highlightedKey}
                   onMeasureCard={(key, y) => cardYs.current.set(key, y)}
                   onPressOccurrence={(occurrence) => setSheet({ occurrence, weekStart })}
@@ -235,7 +245,7 @@ export function AppointmentsScreen(): React.JSX.Element {
               todayKey={todayKey}
               weekLabel={periodLabel.primary}
               nowMs={nowMs}
-              names={names}
+              characters={cardCharacters}
               onPressOccurrence={(occurrence) => setSheet({ occurrence, weekStart })}
             />
           )}

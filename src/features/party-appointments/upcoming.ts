@@ -11,7 +11,7 @@ import { occurrencesInWeek } from './occurrences'
 /**
  * 지금 뒤에 시작하는 회차를 시작 순으로 `limit` 개까지.
  *
- * @param limit 위젯이 분마다 다음으로 넘어갈 몫까지 넉넉히
+ * @param limit 낼 회차 수
  */
 export function upcomingOccurrences(
   appointments: readonly PartyAppointment[],
@@ -51,6 +51,26 @@ export function runningOccurrences(
   return [shiftDateKey(thisWeek, -7), thisWeek]
     .flatMap((week) => occurrencesInWeek(appointments, week))
     .filter((occurrence) => occurrence.startsAt.getTime() <= nowMs && nowMs < occurrence.endsAt.getTime())
+}
+
+/**
+ * today 의 다음 파티 스케줄 위젯이 고를 회차. 진행 중인 회차와 오늘(KST) 시작할 회차를 모두 담고, 그 뒤 회차를 더 담는다.
+ *
+ * 위젯은 오늘 남은 회차를 모두 그린다. 다음 회차 몫만 담으면 오늘 회차가 그보다 많을 때 뒤의 것이 빠진다.
+ *
+ * @param after 오늘 회차 뒤로 더 담을 개수. 띄워 둔 사이 오늘 회차가 모두 끝나면 위젯이 다음으로 넘어갈 몫이다
+ */
+export function nextPartyOccurrences(
+  appointments: readonly PartyAppointment[],
+  now: Date,
+  after = 5,
+): PartyAppointmentOccurrence[] {
+  const todayKey = getCurrentKstDateKey(now)
+  const nowMs = now.getTime()
+  const todayLeft = occurrencesInWeek(appointments, resetWeekStartOf(todayKey)).filter(
+    (occurrence) => occurrence.dateKey === todayKey && occurrence.startsAt.getTime() > nowMs,
+  ).length
+  return [...runningOccurrences(appointments, now), ...upcomingOccurrences(appointments, now, todayLeft + after)]
 }
 
 /** 시간표와 보드가 주황으로 칠할 회차. 진행 중인 회차가 있으면 전부, 없으면 다음 회차 하나 */
