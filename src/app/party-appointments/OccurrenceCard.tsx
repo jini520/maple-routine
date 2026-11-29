@@ -2,7 +2,8 @@
  * 회차 카드. 목록 보기와 보드 보기가 함께 쓴다. today 의 다음 파티 스케줄 위젯과 같은 시각 줄 · 캐릭터 칸 · 메모다.
  *
  * 맨 위 줄이 시각이고, 오늘 아직 시작 전이면 남은 시간을 붙인다. 알림 · 반복은 시각에 딸린 정보라 같은 줄에 이어 적고, 좁은
- * 카드에서는 다음 줄로 넘긴다. 그 아래에 캐릭터마다 칸 하나를 두고, 메모는 맨 아래에 두 줄까지다.
+ * 카드에서는 다음 줄로 넘긴다. 그 아래에 캐릭터마다 칸 하나를 두고, 메모는 맨 아래에 두 줄까지다. 보드 열에서는 좌우 안쪽
+ * 여백만 좁힌다.
  */
 import { Pressable, View } from 'react-native'
 
@@ -23,6 +24,8 @@ export interface OccurrenceCardProps {
   todayKey: string
   /** 시간표 막대를 눌러 이 카드로 왔을 때 잠깐 켠다 */
   highlighted?: boolean
+  /** 좌우 안쪽 여백을 12 에서 6 으로. 보드 열에서 캐릭터 칸이 쓰는 폭을 넓힌다 */
+  narrowSides?: boolean
   onPress: () => void
 }
 
@@ -84,9 +87,9 @@ export function OccurrenceCard(props: OccurrenceCardProps): React.JSX.Element {
       aria-label={`${occurrence.timeKst} 스케줄 상세`}
       onPress={props.onPress}
       // 누르는 동안 흐리게 하지 않는다. 카드 하나가 통째로 흐려지면 다른 카드와 따로 논다.
-      className={`gap-2 rounded-[14px] p-3 ${props.highlighted === true ? 'bg-primary-tint' : 'bg-surface'} ${
-        ended ? 'opacity-50' : ''
-      }`}
+      className={`gap-2 rounded-[14px] ${props.narrowSides === true ? 'px-1.5 py-3' : 'p-3'} ${
+        props.highlighted === true ? 'bg-primary-tint' : 'bg-surface'
+      } ${ended ? 'opacity-50' : ''}`}
     >
       <OccurrenceTimeRow
         testID="occurrence-card-time-row"

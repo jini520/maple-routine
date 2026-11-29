@@ -4,7 +4,8 @@
  * 열 폭은 `board-metrics.ts` 가 정한다. 일곱 열을 한 화면에 넣으면 세로 간트처럼 글자가 안 읽혀서 가로로 넘긴다.
  * 이번 주면 오늘 열이 왼쪽에 오고 앞 열이 조금 비쳐 왼쪽에도 열이 있다는 것을 보인다.
  *
- * 열 머리 아래 얇은 줄은 목록 보기 시간표와 같은 0 ~ 24시 줄이다. 카드는 목록 보기와 같은 `OccurrenceCard` 다.
+ * 열 머리 아래 얇은 줄은 목록 보기 시간표와 같은 0 ~ 24시 줄이다. 카드는 목록 보기와 같은 `OccurrenceCard` 이고 좌우 안쪽
+ * 여백만 좁다.
  */
 import { ScrollView, View } from 'react-native'
 
@@ -53,7 +54,7 @@ function LaneStrip(props: { day: TimelineDay }): React.JSX.Element {
         <View
           key={`${segment.key}:${segment.from}`}
           testID="board-strip-bar"
-          // 30분짜리 회차는 열 폭 292 에서 6px 이 안 된다. 그보다 짧아도 보이게 바닥 폭을 둔다.
+          // 30분짜리 회차는 열 폭 316 에서 6px 남짓이다. 그보다 짧아도 보이게 바닥 폭을 둔다.
           style={{ left: percent(segment.from), width: percent(segment.to - segment.from), minWidth: 3 }}
           className={`absolute bottom-0.5 top-0.5 rounded-full ${STRIP_TONE_CLASS[segment.tone]}`}
         />
@@ -107,6 +108,7 @@ function Lane(props: AppointmentBoardProps & { day: TimelineDay; width: number }
             characters={props.characters}
             nowMs={props.nowMs}
             todayKey={props.todayKey}
+            narrowSides
             onPress={() => props.onPressOccurrence(occurrence)}
           />
         ))
