@@ -1,4 +1,4 @@
-import { fireEvent } from '@testing-library/react-native'
+import { fireEvent, within } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 
 import { renderAtom, 기본테마 } from '../../../components/__tests__/render-atom'
@@ -21,7 +21,10 @@ function appointment(overrides: Partial<PartyAppointment>): PartyAppointment {
 }
 
 const WEEK = '2026-10-01'
-const NAMES = new Map([['ocid-1', '낟낟'], ['ocid-2', '낟넘']])
+const CHARACTERS = new Map([
+  ['ocid-1', { name: '낟낟', imageUrl: null, worldKey: 'scania' }],
+  ['ocid-2', { name: '낟넘', imageUrl: null, worldKey: 'scania' }],
+])
 
 function props(appointments: PartyAppointment[], overrides: Partial<AppointmentAgendaProps> = {}): AppointmentAgendaProps {
   return {
@@ -29,7 +32,7 @@ function props(appointments: PartyAppointment[], overrides: Partial<AppointmentA
     todayKey: '2026-10-02',
     weekLabel: '이번 주',
     nowMs: Date.parse('2026-10-01T20:00:00Z'),
-    names: NAMES,
+    characters: CHARACTERS,
     onPressOccurrence: jest.fn(),
     ...overrides,
   }
@@ -57,15 +60,18 @@ describe('AppointmentAgenda', () => {
     expect(view.getByText('낟낟')).toBeTruthy()
   })
 
-  it('알림 · 반복이 있으면 맨 아래 줄에 글자로 적는다', async () => {
+  // 알림 · 반복은 시각에 딸린 정보라 시각 줄에 둔다(사용자 지정).
+  it('알림 · 반복이 있으면 시각 줄에 이어 글자로 적는다', async () => {
     const weekly = appointment({
       leadMinutes: 10,
       schedule: { type: 'weekly', weekday: 4, fromWeek: WEEK, untilWeek: null },
     })
     const view = await renderAtom(<AppointmentAgenda {...props([weekly])} />)
 
-    expect(view.getByText('10분 전')).toBeTruthy()
-    expect(view.getByText('매주')).toBeTruthy()
+    const timeRow = within(view.getByTestId('occurrence-card-time-row'))
+    expect(timeRow.getByText('21:00')).toBeTruthy()
+    expect(timeRow.getByText('10분 전')).toBeTruthy()
+    expect(timeRow.getByText('매주')).toBeTruthy()
   })
 
   it('알림 · 반복이 없으면 그 줄이 없다', async () => {
@@ -121,8 +127,8 @@ describe('AppointmentAgenda', () => {
     expect(view.queryByRole('button')).toBeNull()
   })
 
-  // 보스는 캐릭터별로 묶여 선다. 캐릭터 이름은 묶음 머리에 한 번만 적고 보스 줄에는 없다.
-  it('보스를 캐릭터를 처음 고른 순서로 묶고, 캐릭터 이름은 묶음마다 한 번 적는다', async () => {
+  // 보스는 캐릭터별로 묶여 선다. 캐릭터 이름은 칸 머리에 한 번만 적고, 보스는 이름 없이 초상 고리로 선다.
+  it('보스를 캐릭터를 처음 고른 순서로 묶고, 캐릭터 칸마다 이름을 한 번 적는다', async () => {
     const view = await renderAtom(
       <AppointmentAgenda
         {...props([
@@ -137,9 +143,9 @@ describe('AppointmentAgenda', () => {
       />,
     )
 
-    expect(view.getAllByText('낟낟')).toHaveLength(1)
-    expect(view.getAllByText('낟넘')).toHaveLength(1)
-    const order = view.getAllByText(/^(낟낟|낟넘|림보|유피테르|카링)$/).map((node) => node.props.children)
-    expect(order).toEqual(['낟낟', '림보', '카링', '낟넘', '유피테르'])
+    const cells = view.getAllByTestId('occurrence-character-cell')
+    expect(cells.map((cell) => within(cell).getByTestId('character-name').props.children)).toEqual(['낟낟', '낟넘'])
+    expect(within(cells[0]).getAllByTestId('boss-portrait').map((ring) => ring.props.accessibilityLabel)).toEqual(['림보', '카링'])
+    expect(within(cells[1]).getAllByTestId('boss-portrait').map((ring) => ring.props.accessibilityLabel)).toEqual(['유피테르'])
   })
 })

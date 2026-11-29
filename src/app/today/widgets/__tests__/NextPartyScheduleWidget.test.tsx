@@ -1,14 +1,18 @@
-// 위젯 10 다음 파티 스케줄. 캐릭터마다 칸 하나에 닉네임과 보스 줄을 담는다.
-import { act, fireEvent } from '@testing-library/react-native'
+// 위젯 10 다음 파티 스케줄. 회차마다 D-day 줄 · 시각 줄 · 캐릭터 칸 · 메모를 그리고, 오늘 남은 회차는 모두 그린다.
+import { act, fireEvent, within } from '@testing-library/react-native'
 
 import { renderAtom } from '../../../../components/__tests__/render-atom'
+import { useOpenTab } from '../../../../hooks/useOpenTab'
 import { usePartyAppointmentOpenStore } from '../../../../features/party-appointments/open-request'
 import { getCurrentKstDateKey } from '../../../../lib/scheduler/reset-clock'
 import type { NextPartyView } from '../../view-model'
 import { NextPartyScheduleWidget } from '../NextPartyScheduleWidget'
 import { 뷰모델 } from './widget-fixture'
 
+jest.mock('../../../../hooks/useOpenTab', () => ({ useOpenTab: jest.fn() }))
+
 const MINUTE_MS = 60_000
+const openTab = jest.fn()
 
 function 회차(startsInMs: number, overrides: Partial<NextPartyView> = {}): NextPartyView {
   const startsAtMs = Date.now() + startsInMs
@@ -24,12 +28,13 @@ function 회차(startsInMs: number, overrides: Partial<NextPartyView> = {}): Nex
         ocid: 'a',
         name: '낟낟',
         imageUrl: null,
+        worldKey: 'scania',
         bosses: [
           { bossKey: 'limbo', difficulty: 'hard', ocid: 'a' },
           { bossKey: 'bardrix', difficulty: 'hard', ocid: 'a' },
         ],
       },
-      { ocid: 'b', name: '낟넘', imageUrl: null, bosses: [{ bossKey: 'jupiter', difficulty: 'normal', ocid: 'b' }] },
+      { ocid: 'b', name: '낟넘', imageUrl: null, worldKey: 'scania', bosses: [{ bossKey: 'jupiter', difficulty: 'normal', ocid: 'b' }] },
     ],
     leadMinutes: 30,
     repeats: true,
@@ -41,10 +46,12 @@ async function 위젯(nextParty: NextPartyView[]) {
   return renderAtom(<NextPartyScheduleWidget data={뷰모델({ nextParty })} />)
 }
 
-// 시계를 낮(KST 12:00)에 고정한다. 실제 시각을 쓰면 밤에는 몇 시간 뒤 회차가 `내일` 로 넘어가 `오늘` 을 묻는 케이스가 깨진다.
+// 시계를 낮(KST 12:00)에 고정한다. 실제 시각을 쓰면 밤에는 몇 시간 뒤 회차가 내일로 넘어가 오늘을 묻는 케이스가 깨진다.
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2026-10-23T03:00:00.000Z') })
   usePartyAppointmentOpenStore.setState({ request: null, create: null })
+  openTab.mockClear()
+  jest.mocked(useOpenTab).mockReturnValue(openTab)
 })
 
 afterEach(() => {
@@ -52,73 +59,99 @@ afterEach(() => {
 })
 
 describe('NextPartyScheduleWidget', () => {
-  it('제목 · 시각 줄 · 캐릭터 묶음 · 알림 · 반복을 그린다', async () => {
-    const view = await 위젯([회차(3 * 60 * MINUTE_MS + 25 * MINUTE_MS + 30_000)])
+  it('제목 · D-day 줄 · 시각 줄 · 캐릭터 칸 · 메모를 그린다', async () => {
+    const view = await 위젯([회차(3 * 60 * MINUTE_MS + 25 * MINUTE_MS + 30_000, { memo: '세렌 연습' })])
 
     expect(view.getByText('다음 파티 스케줄')).toBeTruthy()
-    expect(view.getByText('21:00')).toBeTruthy()
-    expect(view.getByText('오늘 · 3시간 25분 뒤')).toBeTruthy()
-    expect(view.getByText('낟낟')).toBeTruthy()
-    expect(view.getByText('낟넘')).toBeTruthy()
-    expect(view.getByText('30분 전')).toBeTruthy()
-    expect(view.getByText('매주')).toBeTruthy()
+    expect(view.getByText('D-0')).toBeTruthy()
+    expect(view.getByText('3시간 25분 뒤')).toBeTruthy()
+    const timeRow = within(view.getByTestId('next-party-time-row'))
+    expect(timeRow.getByText('21:00')).toBeTruthy()
+    expect(timeRow.getByText('30분 전')).toBeTruthy()
+    expect(timeRow.getByText('매주')).toBeTruthy()
+    expect(view.getAllByTestId('occurrence-character-cell')).toHaveLength(2)
+    expect(view.getByText('세렌 연습')).toBeTruthy()
   })
 
-  // 끝나면 다음으로 넘어간다.
-  it('끝난 회차는 건너뛰고 그 다음을 그린다', async () => {
-    const view = await 위젯([
-      회차(-2 * 60 * MINUTE_MS, { appointmentId: 'gone', timeKst: '17:00' }),
-      회차(10 * MINUTE_MS + 30_000, { appointmentId: 'next', timeKst: '18:00' }),
-    ])
+  // 남은 시간은 D-day 줄에 있어서 시각 줄에 다시 붙이지 않는다.
+  it('남은 시간을 한 번만 적는다', async () => {
+    const view = await 위젯([회차(90 * MINUTE_MS + 30_000)])
 
-    expect(view.queryByText('17:00')).toBeNull()
-    expect(view.getByText('18:00')).toBeTruthy()
-    expect(view.getByText('오늘 · 10분 뒤')).toBeTruthy()
+    expect(view.getAllByText(/뒤$/)).toHaveLength(1)
   })
 
-  // 지금 하고 있는 약속이 다음 약속보다 먼저다. 날짜는 적지 않는다. 자정을 넘긴 회차의 시작 날짜는 어제다.
-  it('진행 중인 회차를 시작 전인 회차보다 먼저 그리고 `진행 중` 으로 적는다', async () => {
+  it('오늘이 아니면 날 수와 요일 · 날짜를 적는다', async () => {
+    // 2026-10-23 은 금요일이다. 사흘 뒤는 월요일이다.
+    const view = await 위젯([회차(3 * 24 * 60 * MINUTE_MS, { dateKey: '2026-10-26' })])
+
+    expect(view.getByText('D-3')).toBeTruthy()
+    expect(view.getByText('월 10/26')).toBeTruthy()
+  })
+
+  // 오늘 파티가 여럿이면 한 번에 보여야 한다(사용자 지정).
+  it('진행 중인 회차와 오늘 시작할 회차를 모두 시작 순으로 그린다', async () => {
     const view = await 위젯([
-      회차(-10 * MINUTE_MS, { timeKst: '17:00' }),
-      회차(30 * MINUTE_MS, { appointmentId: 'next', timeKst: '18:00' }),
+      회차(-10 * MINUTE_MS, { appointmentId: 'running', timeKst: '11:50' }),
+      회차(2 * 60 * MINUTE_MS, { appointmentId: 'today', timeKst: '14:00' }),
+      회차(24 * 60 * MINUTE_MS, { appointmentId: 'tomorrow', timeKst: '12:00' }),
     ])
 
-    expect(view.getByText('17:00')).toBeTruthy()
+    expect(view.getAllByTestId('next-party-occurrence')).toHaveLength(2)
+    expect(view.getByText('11:50')).toBeTruthy()
     expect(view.getByText('진행 중')).toBeTruthy()
-    expect(view.queryByText('18:00')).toBeNull()
+    expect(view.getByText('14:00')).toBeTruthy()
+    expect(view.queryByText('12:00')).toBeNull()
   })
 
-  it('띄워 둔 사이 진행 중인 회차가 끝나면 다음 회차로 넘어간다', async () => {
+  it('오늘 끝난 회차는 건너뛰고, 오늘 남은 회차가 없으면 다음 회차 하나를 그린다', async () => {
     const view = await 위젯([
-      회차(-59 * MINUTE_MS, { timeKst: '17:00' }),
-      회차(30 * MINUTE_MS + 30_000, { appointmentId: 'next', timeKst: '18:00' }),
+      회차(-2 * 60 * MINUTE_MS, { appointmentId: 'gone', timeKst: '10:00' }),
+      회차(24 * 60 * MINUTE_MS, { appointmentId: 'next', timeKst: '12:00' }),
+      회차(48 * 60 * MINUTE_MS, { appointmentId: 'later', timeKst: '13:00' }),
+    ])
+
+    expect(view.queryByText('10:00')).toBeNull()
+    expect(view.getAllByTestId('next-party-occurrence')).toHaveLength(1)
+    expect(view.getByText('D-1')).toBeTruthy()
+  })
+
+  it('띄워 둔 사이 진행 중인 회차가 끝나면 그 회차를 뺀다', async () => {
+    const view = await 위젯([
+      회차(-59 * MINUTE_MS, { timeKst: '11:01' }),
+      회차(30 * MINUTE_MS + 30_000, { appointmentId: 'next', timeKst: '12:30' }),
     ])
 
     await act(async () => {
       jest.advanceTimersByTime(2 * MINUTE_MS)
     })
 
-    expect(view.getByText('18:00')).toBeTruthy()
-    expect(view.getByText('오늘 · 28분 뒤')).toBeTruthy()
+    expect(view.queryByText('11:01')).toBeNull()
+    expect(view.getByText('12:30')).toBeTruthy()
+    expect(view.getByText('28분 뒤')).toBeTruthy()
   })
 
-  // 폭 40 의 열에 초상화와 닉네임을 쌓으면 네 글자가 넘는 닉네임이 잘린다. 닉네임만 칸 머리에 적는다.
-  it('캐릭터 초상화 없이 캐릭터마다 칸 하나에 닉네임을 적는다', async () => {
-    const view = await 위젯([회차(60 * MINUTE_MS)])
-
-    expect(view.getAllByTestId('next-party-group')).toHaveLength(2)
-    expect(view.queryByTestId('character-group-face')).toBeNull()
-  })
-
-  it('누르면 그 회차를 열 약속으로 남긴다', async () => {
-    const next = 회차(60 * MINUTE_MS)
-    const view = await 위젯([next])
+  // 회차가 여럿이어도 누른 회차를 열어야 한다.
+  it('회차를 누르면 그 회차를 열 약속으로 남긴다', async () => {
+    const first = 회차(60 * MINUTE_MS, { appointmentId: 'first', timeKst: '13:00' })
+    const second = 회차(2 * 60 * MINUTE_MS, { appointmentId: 'second', timeKst: '14:00' })
+    const view = await 위젯([first, second])
 
     await act(async () => {
-      fireEvent.press(view.getByLabelText('다음 파티 스케줄 열기'))
+      fireEvent.press(view.getByLabelText('14:00 파티 스케줄 상세'))
     })
 
-    expect(usePartyAppointmentOpenStore.getState().request).toEqual({ appointmentId: 'p1', dateKey: next.dateKey })
+    expect(usePartyAppointmentOpenStore.getState().request).toEqual({ appointmentId: 'second', dateKey: second.dateKey })
+  })
+
+  it('제목 줄의 `파티 스케줄` 은 상세 없이 탭만 연다', async () => {
+    const view = await 위젯([회차(60 * MINUTE_MS)])
+
+    await act(async () => {
+      fireEvent.press(view.getByLabelText('파티 스케줄 열기'))
+    })
+
+    expect(openTab).toHaveBeenCalledWith('Appointments')
+    expect(usePartyAppointmentOpenStore.getState().request).toBeNull()
   })
 })
 

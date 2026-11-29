@@ -1536,7 +1536,7 @@ describe('요구 레벨 미달은 남은 개수에서 빠진다', () => {
   })
 })
 
-// 위젯 10 다음 파티 스케줄. 지금 뒤에 시작하는 회차를 시각 순으로, 캐릭터 묶음에 이름 · 얼굴을 붙여 낸다.
+// 위젯 10 다음 파티 스케줄. 지금 뒤에 시작하는 회차를 시각 순으로, 캐릭터 묶음에 이름 · 얼굴 · 월드를 붙여 낸다.
 describe('다음 파티 스케줄', () => {
   const 약속 = {
     id: 'p1',
@@ -1553,11 +1553,14 @@ describe('다음 파티 스케줄', () => {
     exceptions: {},
   }
 
-  it('지금 뒤의 회차를 캐릭터 묶음과 함께 낸다', () => {
+  it('지금 뒤의 회차를 캐릭터 묶음 · 메모와 함께 낸다', () => {
     const model = buildTodayViewModel(
       input({
-        partyAppointments: [약속],
-        bossCharacters: [bossView('a', { characterName: '낟낟', imageUrl: 'face-a' }), bossView('b', { characterName: '낟넘' })],
+        partyAppointments: [{ ...약속, memo: '세렌 연습' }],
+        bossCharacters: [
+          bossView('a', { characterName: '낟낟', imageUrl: 'face-a', worldKey: 'scania' }),
+          bossView('b', { characterName: '낟넘' }),
+        ],
       }),
     )
     const [next] = model.nextParty
@@ -1567,7 +1570,9 @@ describe('다음 파티 스케줄', () => {
       ['낟낟', ['limbo', 'bardrix']],
       ['낟넘', ['jupiter']],
     ])
-    expect(next!.groups[0]!.imageUrl).toBe('face-a')
+    expect(next!.groups[0]).toMatchObject({ imageUrl: 'face-a', worldKey: 'scania' })
+    expect(next!.groups[1]!.worldKey).toBeNull()
+    expect(next!.memo).toBe('세렌 연습')
   })
 
   it('진행 중인 회차가 시작 전인 회차보다 앞에 오고 종료 시각을 함께 낸다', () => {
