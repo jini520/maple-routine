@@ -1,5 +1,14 @@
 // 캐릭터 칸의 가장 작은 폭과, 이웃한 두 칸이 반 칸에 들면 한 줄에 둘을 놓는 규칙.
-import { characterCellMinWidth, characterSlotBasis, PAIR_GAP, type CellSize } from '../character-cell-metrics'
+import { TEXT_SIZE_SCALE, TEXT_SIZES } from '../../../lib/text-size'
+import {
+  BADGE_SPILL,
+  CELL_SIZES,
+  characterCellMinWidth,
+  characterSlotBasis,
+  PAIR_GAP,
+  RING_GAP,
+  type CellSize,
+} from '../character-cell-metrics'
 
 /** Figma 의 이름 칸(Noto Sans KR 한글 네 글자) */
 const FIGMA_NAME_CELL = 37
@@ -74,5 +83,20 @@ describe.each([
   // 고리가 넘치면 칸 안에서 다음 줄로 넘기므로, 고리가 많아도 칸이 카드 밖으로 넘치지 않는다.
   it('고리가 한 줄에 다 안 드는 칸도 한 줄 폭을 넘지 않는다', () => {
     expect(rowsOf([8, 1], 334, nameCell)).toEqual([[0], [1]])
+  })
+})
+
+describe('난이도 배지', () => {
+  // 가장 넓은 `익스트림` 배지. 앱 글꼴(Pretendard Bold) 9 의 네 글자 32.2 에 좌우 여백 · 테두리 12 를 더한다. 기본 크기의 44.2 가
+  // 작은 칸의 고리 44 보다 넓어서, 배지 자리를 고리 폭에 묶으면 두 줄이 된다.
+  const extremeBadgeWidth = (scale: number) => 32.2 * scale + 12
+
+  it.each(['regular', 'compact'] as const)('%s 칸의 배지는 어느 글자 크기에서도 한 줄이고 옆 배지와 겹치지 않는다', (size) => {
+    const { ringWidth, badgeMaxScale } = CELL_SIZES[size]
+    for (const textSize of TEXT_SIZES) {
+      const width = extremeBadgeWidth(Math.min(TEXT_SIZE_SCALE[textSize], badgeMaxScale))
+      expect(width).toBeLessThanOrEqual(ringWidth + 2 * BADGE_SPILL)
+      expect(width).toBeLessThanOrEqual(ringWidth + RING_GAP)
+    }
   })
 })
