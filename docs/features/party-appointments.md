@@ -27,7 +27,7 @@
 | `features/party-appointments/timeline.ts` | 한 주를 0 ~ 24시 줄 일곱 개로 나누기 · 칠할 회차 · 끝난 톤 · 지금 선 |
 | `app/party-appointments/AppointmentsScreen.tsx` | 세그먼트 · 주 이동 줄 · 보기 고르기 · 막대에서 카드로 스크롤 · ＋ |
 | `app/party-appointments/ScheduleTimeline.tsx` · `AppointmentAgenda.tsx` | 목록 보기의 시간표 카드 · 요일별 목록 |
-| `app/party-appointments/AppointmentBoard.tsx` | 보드 보기의 요일 일곱 열 |
+| `app/party-appointments/AppointmentBoard.tsx` · `board-metrics.ts` | 보드 보기의 요일 일곱 열 · 열 폭 |
 | `app/party-appointments/OccurrenceCard.tsx` · `OccurrenceExtras.tsx` | 두 보기와 today 위젯이 함께 쓰는 회차 카드 · 시각 줄 · 알림 · 반복 · 메모 줄 |
 | `app/party-appointments/OccurrenceCharacterCells.tsx` · `occurrence-characters.ts` · `character-cell-metrics.ts` · `name-lines.ts` · `name-widths.ts` | 캐릭터 칸(얼굴 · 월드 · 이름 머리와 보스 고리) · 한 줄에 둘 놓기 · 잰 폭으로 이름 나누기 |
 | `app/party-appointments/AppointmentMemoField.tsx` | 시트의 메모 칸(`components/molecules/MemoField/`, 누르면 여러 줄 입력 카드) · 상세의 메모 타일 |
@@ -76,7 +76,8 @@
 
 ### 보드 보기
 
-요일 일곱 열(`목 → 수`)의 칸반이다. 폭 260 의 열을 가로로 넘기고, 이번 주면 오늘 열부터 보인다.
+요일 일곱 열(`목 → 수`)의 칸반이다. 폭 292 의 열(좁은 화면은 `화면 폭 − 36`)을 가로로 넘기고, 이번 주면 오늘 열부터 보인다.
+열 안 카드의 캐릭터 칸에는 보스 고리가 한 줄에 셋까지 든다([[ADR-051]] 결정 6).
 
 | 부분 | 내용 | 누르면 |
 |---|---|---|
