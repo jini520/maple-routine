@@ -29,7 +29,7 @@ function props(appointments: PartyAppointment[], overrides: Partial<AppointmentB
     todayKey: '2026-10-24',
     weekLabel: '이번 주',
     nowMs: NOW,
-    names: new Map([['ocid-1', '낟낟']]),
+    characters: new Map([['ocid-1', { name: '낟낟', imageUrl: null, worldKey: 'scania' }]]),
     onPressOccurrence: jest.fn(),
     ...overrides,
   }

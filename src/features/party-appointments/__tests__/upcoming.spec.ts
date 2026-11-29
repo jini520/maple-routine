@@ -1,5 +1,5 @@
 // 진행 중인 회차와 지금 뒤에 시작하는 회차. today 위젯과 시간표 · 보드가 쓴다.
-import { accentOccurrences, runningOccurrences, upcomingOccurrences } from '../upcoming'
+import { accentOccurrences, nextPartyOccurrences, runningOccurrences, upcomingOccurrences } from '../upcoming'
 import type { PartyAppointment } from '../../../types/party-appointment'
 
 function appointment(id: string, schedule: PartyAppointment['schedule'], timeKst = '21:00'): PartyAppointment {
@@ -86,5 +86,29 @@ describe('accentOccurrences', () => {
     const items = accentOccurrences([once('later', '22:00'), once('next', '21:00')], NOW)
 
     expect(items.map((item) => item.appointment.id)).toEqual(['next'])
+  })
+})
+
+// today 의 다음 파티 스케줄 위젯이 고를 회차. 오늘 남은 회차를 모두 그리고, 띄워 둔 사이 끝나면 다음으로 넘어간다.
+describe('nextPartyOccurrences', () => {
+  const once = (id: string, dateKey: string, timeKst: string) => appointment(id, { type: 'once', dateKey }, timeKst)
+
+  it('진행 중인 회차 뒤에 시작 전인 회차를 시작 순으로 잇는다', () => {
+    const items = nextPartyOccurrences(
+      [once('next', '2026-10-07', '21:00'), once('running', '2026-10-07', '18:50'), once('ended', '2026-10-07', '18:00')],
+      NOW,
+    )
+
+    expect(items.map((item) => item.appointment.id)).toEqual(['running', 'next'])
+  })
+
+  // 다음 회차 몫(5개)만 담으면 오늘 회차가 여섯 이상일 때 뒤의 것이 빠진다.
+  it('오늘 시작할 회차는 몇 개든 모두 담고 그 뒤 회차를 더 담는다', () => {
+    const today = ['19:10', '19:20', '19:30', '19:40', '19:50', '20:00', '20:10'].map((time, index) =>
+      once(`today-${index}`, '2026-10-07', time),
+    )
+    const items = nextPartyOccurrences([...today, once('tomorrow', '2026-10-08', '21:00')], NOW)
+
+    expect(items.map((item) => item.appointment.id)).toEqual([...today.map((one) => one.id), 'tomorrow'])
   })
 })

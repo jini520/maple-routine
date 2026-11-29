@@ -13,6 +13,7 @@
 | `app/today/widgets/registry.ts` | 위젯마다 그리는 폭 · 누르면 갈 곳 · 숨김 조건 |
 | `app/today/widgets/layout.ts` | 기본 배치 좌표(`TILE_LAYOUT`)와 결정석 위젯을 넓힌 배치(`WIDE_CRYSTAL_LAYOUT`) |
 | `app/today/widgets/crystal-cells.ts` | 넓힌 결정석 위젯의 칸 폭 고르기 · 차례 · 줄 나누기 |
+| `app/today/widgets/next-party.ts` | 다음 파티 스케줄 위젯이 그릴 회차 고르기 · D-day 줄 글자. 회차 카드 부품은 `app/party-appointments/` 것을 쓴다 |
 | `components/organisms/WidgetSelect/` | 위젯 제목 줄의 메이플 ID 드롭다운 버튼 |
 | `features/maple-id/owners.ts` · `hooks/useMapleIdOwners.ts` | 캐릭터마다의 메이플 ID 와 메이플 ID 의 차례(넥슨 계정 차례) |
 | `features/today/shared-maple-id.ts` · `storage/today-shared-maple-id.ts` | 공유 컨텐츠 위젯에서 마지막에 고른 메이플 ID(Preferences `todaySharedMapleId`) |
