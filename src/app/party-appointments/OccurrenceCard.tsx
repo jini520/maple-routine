@@ -3,7 +3,7 @@
  *
  * 맨 위 줄이 시각이고, 오늘 아직 시작 전이면 남은 시간을 붙인다. 알림 · 반복은 시각에 딸린 정보라 같은 줄에 이어 적고, 좁은
  * 카드에서는 다음 줄로 넘긴다. 그 아래에 캐릭터마다 칸 하나를 두고, 메모는 맨 아래에 두 줄까지다. 보드 열에서는 좌우 안쪽
- * 여백만 좁힌다.
+ * 여백을 좁히고 작은 캐릭터 칸을 쓴다.
  */
 import { Pressable, View } from 'react-native'
 
@@ -24,8 +24,8 @@ export interface OccurrenceCardProps {
   todayKey: string
   /** 시간표 막대를 눌러 이 카드로 왔을 때 잠깐 켠다 */
   highlighted?: boolean
-  /** 좌우 안쪽 여백을 12 에서 6 으로. 보드 열에서 캐릭터 칸이 쓰는 폭을 넓힌다 */
-  narrowSides?: boolean
+  /** 좌우 안쪽 여백을 12 에서 6 으로 줄이고 작은 캐릭터 칸을 쓴다. 좁은 보드 열용 */
+  compact?: boolean
   onPress: () => void
 }
 
@@ -87,7 +87,7 @@ export function OccurrenceCard(props: OccurrenceCardProps): React.JSX.Element {
       aria-label={`${occurrence.timeKst} 스케줄 상세`}
       onPress={props.onPress}
       // 누르는 동안 흐리게 하지 않는다. 카드 하나가 통째로 흐려지면 다른 카드와 따로 논다.
-      className={`gap-2 rounded-[14px] ${props.narrowSides === true ? 'px-1.5 py-3' : 'p-3'} ${
+      className={`gap-2 rounded-[14px] ${props.compact === true ? 'px-1.5 py-3' : 'p-3'} ${
         props.highlighted === true ? 'bg-primary-tint' : 'bg-surface'
       } ${ended ? 'opacity-50' : ''}`}
     >
@@ -99,7 +99,10 @@ export function OccurrenceCard(props: OccurrenceCardProps): React.JSX.Element {
         leadMinutes={occurrence.leadMinutes}
         repeats={occurrence.appointment.schedule.type === 'weekly'}
       />
-      <OccurrenceCharacterCells characters={occurrenceCharactersOf(occurrence.bosses, props.characters)} />
+      <OccurrenceCharacterCells
+        characters={occurrenceCharactersOf(occurrence.bosses, props.characters)}
+        compact={props.compact}
+      />
       {memo !== undefined && <OccurrenceMemo memo={memo} testID="occurrence-card-memo" />}
     </Pressable>
   )

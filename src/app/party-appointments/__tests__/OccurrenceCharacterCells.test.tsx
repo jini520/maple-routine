@@ -3,6 +3,7 @@ import { fireEvent, type RenderResult } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 
 import { renderAtom } from '../../../components/__tests__/render-atom'
+import { CELL_SIZES, characterSlotBasis } from '../character-cell-metrics'
 import { __resetNameWidthsForTest } from '../name-widths'
 import type { OccurrenceCharacter } from '../occurrence-characters'
 import { OccurrenceCharacterCells } from '../OccurrenceCharacterCells'
@@ -119,5 +120,15 @@ describe('OccurrenceCharacterCells', () => {
       expect(style.minWidth).toBe('50%')
       expect(style.maxWidth).toBe('100%')
     }
+  })
+
+  // 보드 열에서는 고리와 칸 좌우 여백을 줄인 작은 칸을 쓴다(사용자 선택).
+  it('작은 칸은 작은 고리를 그리고 그 치수로 칸 자리의 폭을 정한다', async () => {
+    const view = await renderAtom(<OccurrenceCharacterCells compact characters={[캐릭터('낟낟')]} />)
+    await 재기(view)
+
+    expect(StyleSheet.flatten(view.getByTestId('boss-ring').props.style).width).toBe(CELL_SIZES.compact.ringWidth)
+    const slot = view.getByTestId('occurrence-character-slot')
+    expect(StyleSheet.flatten(slot.props.style).flexBasis).toBe(characterSlotBasis(1, widthOf('가나다라'), 'compact'))
   })
 })

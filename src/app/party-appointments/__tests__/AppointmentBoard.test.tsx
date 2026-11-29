@@ -8,7 +8,7 @@ import { capTextScale, TEXT_SIZE_SCALE, TEXT_SIZES } from '../../../lib/text-siz
 import type { PartyAppointment } from '../../../types/party-appointment'
 import { AppointmentBoard, type AppointmentBoardProps } from '../AppointmentBoard'
 import { boardLaneWidthOf } from '../board-metrics'
-import { characterCellMinWidth, characterSlotBasis, PAIR_GAP } from '../character-cell-metrics'
+import { CELL_SIZES, characterCellMinWidth, characterSlotBasis, PAIR_GAP } from '../character-cell-metrics'
 
 function once(id: string, dateKey: string, timeKst: string): PartyAppointment {
   return {
@@ -80,6 +80,12 @@ describe('AppointmentBoard', () => {
     expect(view.getByTestId('board-scroll').props.contentOffset).toEqual({ x: 2 * (laneWidth + 8) - 20, y: 0 })
   })
 
+  it('보드의 캐릭터 칸은 작은 고리를 쓴다', async () => {
+    const view = await renderAtom(<AppointmentBoard {...props([once('a', '2026-10-24', '21:00')])} />)
+
+    expect(StyleSheet.flatten(view.getByTestId('boss-ring').props.style)?.width).toBe(CELL_SIZES.compact.ringWidth)
+  })
+
   it('카드를 누르면 그 회차로 부른다', async () => {
     const onPressOccurrence = jest.fn()
     const view = await renderAtom(<AppointmentBoard {...props([once('a', '2026-10-24', '21:00')], { onPressOccurrence })} />)
@@ -118,26 +124,17 @@ function nameCellsOf(screen: number): number[] {
 }
 
 describe('보드 열 폭', () => {
-  // 320 은 안드로이드의 가장 좁은 폭, 744 는 태블릿이다.
+  // 320 은 안드로이드의 가장 좁은 폭, 744 는 태블릿이다. 두 칸이 한 줄에 서려면 칸 자리가 바라는 폭 둘이 줄바꿈 상자(카드 안
+  // 폭 + 간격)에 들어야 한다.
   it.each([320, 360, 375, 390, 402, 440, 744])(
-    '폭 %i 화면에서 글자 크기가 무엇이든 보스 셋이 한 줄에 들고 오늘 열이 잘리지 않는다',
+    '폭 %i 화면에서 글자 크기가 무엇이든 보스 넷이 한 줄에 들고, 보스 하나인 캐릭터 둘이 한 줄에 서고, 오늘 열이 잘리지 않는다',
     async (screen) => {
       const inner = boardLaneWidthOf(screen) - (await sidePaddingOf())
       for (const nameCell of nameCellsOf(screen)) {
-        expect(characterCellMinWidth(3, nameCell)).toBeLessThanOrEqual(inner)
+        expect(characterCellMinWidth(4, nameCell, 'compact')).toBeLessThanOrEqual(inner)
+        expect(2 * characterSlotBasis(1, nameCell, 'compact')).toBeLessThanOrEqual(inner + PAIR_GAP)
       }
       expect(TODAY_LEFT + boardLaneWidthOf(screen)).toBeLessThanOrEqual(screen)
-    },
-  )
-
-  // 두 칸이 한 줄에 서려면 칸 자리가 바라는 폭 둘이 줄바꿈 상자(카드 안 폭 + 간격)에 들어야 한다. 320 폭은 열이 좁아져 하나씩 선다.
-  it.each([360, 375, 390, 402, 440, 744])(
-    '폭 %i 화면에서 글자 크기가 무엇이든 보스 하나인 캐릭터 둘이 한 줄에 든다',
-    async (screen) => {
-      const box = boardLaneWidthOf(screen) - (await sidePaddingOf()) + PAIR_GAP
-      for (const nameCell of nameCellsOf(screen)) {
-        expect(2 * characterSlotBasis(1, nameCell)).toBeLessThanOrEqual(box)
-      }
     },
   )
 })
