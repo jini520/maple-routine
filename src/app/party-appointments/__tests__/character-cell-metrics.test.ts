@@ -56,8 +56,8 @@ describe.each([
     expect(rowsOf([1, 2, 1], 334, nameCell)).toEqual([[0], [1], [2]])
   })
 
-  it('보드 열의 카드(안 224)와 폭 320 화면의 today 위젯(안 264)은 한 줄에 하나다', () => {
-    expect(rowsOf([1, 1], 224, nameCell)).toEqual([[0], [1]])
+  it('보드 열의 카드(안 256)와 폭 320 화면의 today 위젯(안 264)은 한 줄에 하나다', () => {
+    expect(rowsOf([1, 1], 256, nameCell)).toEqual([[0], [1]])
     expect(rowsOf([1, 1], 264, nameCell)).toEqual([[0], [1]])
   })
 

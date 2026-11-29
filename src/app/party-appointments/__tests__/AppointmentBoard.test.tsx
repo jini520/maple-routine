@@ -4,8 +4,11 @@ import { StyleSheet } from 'react-native'
 import { renderAtom } from '../../../components/__tests__/render-atom'
 import { occurrencesInWeek } from '../../../features/party-appointments/occurrences'
 import { weekTimeline } from '../../../features/party-appointments/timeline'
+import { capTextScale, TEXT_SIZE_SCALE, TEXT_SIZES } from '../../../lib/text-size'
 import type { PartyAppointment } from '../../../types/party-appointment'
 import { AppointmentBoard, type AppointmentBoardProps } from '../AppointmentBoard'
+import { boardLaneWidthOf } from '../board-metrics'
+import { characterCellMinWidth } from '../character-cell-metrics'
 
 function once(id: string, dateKey: string, timeKst: string): PartyAppointment {
   return {
@@ -69,6 +72,14 @@ describe('AppointmentBoard', () => {
     expect(view.getByText('이번 주 파티 스케줄이 없어요')).toBeTruthy()
   })
 
+  // 열 폭이 화면 폭을 따르므로, 처음 자리도 그린 열 폭으로 계산해야 오늘 열이 왼쪽에 온다.
+  it('이번 주를 열면 그린 열 폭만큼 넘겨 오늘 열 앞에서 연다', async () => {
+    const view = await renderAtom(<AppointmentBoard {...props([once('a', '2026-10-24', '21:00')])} />)
+
+    const laneWidth = StyleSheet.flatten(view.getAllByTestId('board-lane')[0]!.props.style)?.width as number
+    expect(view.getByTestId('board-scroll').props.contentOffset).toEqual({ x: 2 * (laneWidth + 8) - 20, y: 0 })
+  })
+
   it('카드를 누르면 그 회차로 부른다', async () => {
     const onPressOccurrence = jest.fn()
     const view = await renderAtom(<AppointmentBoard {...props([once('a', '2026-10-24', '21:00')], { onPressOccurrence })} />)
@@ -87,4 +98,25 @@ describe('AppointmentBoard', () => {
       expect(StyleSheet.flatten(piece.props.style)?.borderRadius).toBe(9999)
     }
   })
+})
+
+// 열 폭에서 열 여백(6)과 카드 여백(12)을 양쪽에서 뺀 것이 캐릭터 칸이 쓰는 폭이다.
+const CARD_CHROME = 36
+/** 오늘 열로 열 때 그 열의 왼쪽에 서는 폭. 화면 여백 16 과 앞 열이 비치는 20 */
+const TODAY_LEFT = 36
+
+describe('보드 열 폭', () => {
+  // 320 은 안드로이드의 가장 좁은 폭, 744 는 태블릿이다. 글자 크기는 화면 폭으로 상한이 걸린 값이 실제로 쓰인다.
+  it.each([320, 360, 375, 390, 402, 440, 744])(
+    '폭 %i 화면에서 글자 크기가 무엇이든 보스 셋이 한 줄에 들고 오늘 열이 잘리지 않는다',
+    (screen) => {
+      const lane = boardLaneWidthOf(screen)
+      for (const size of TEXT_SIZES) {
+        // 앱의 이름 칸은 Pretendard SemiBold 10 의 한글 네 글자다. 한 글자 1770/2048 em.
+        const nameCell = 4 * 10 * (1770 / 2048) * capTextScale(TEXT_SIZE_SCALE[size], screen)
+        expect(characterCellMinWidth(3, nameCell)).toBeLessThanOrEqual(lane - CARD_CHROME)
+      }
+      expect(TODAY_LEFT + lane).toBeLessThanOrEqual(screen)
+    },
+  )
 })

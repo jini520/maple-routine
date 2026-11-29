@@ -1,7 +1,7 @@
 /**
  * 파티 스케줄의 보드 보기. 요일 일곱 열(목 → 수)을 가로로 넘긴다.
  *
- * 열 폭은 260 이다. 일곱 열을 한 화면에 넣으면 세로 간트처럼 글자가 안 읽히고, 260 이면 두 열 가까이 보여 이웃한 날과 견줄 수 있다.
+ * 열 폭은 `board-metrics.ts` 가 정한다. 일곱 열을 한 화면에 넣으면 세로 간트처럼 글자가 안 읽혀서 가로로 넘긴다.
  * 이번 주면 오늘 열이 왼쪽에 오고 앞 열이 조금 비쳐 왼쪽에도 열이 있다는 것을 보인다.
  *
  * 열 머리 아래 얇은 줄은 목록 보기 시간표와 같은 0 ~ 24시 줄이다. 카드는 목록 보기와 같은 `OccurrenceCard` 다.
@@ -13,7 +13,9 @@ import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import type { TimelineDay, TimelineTone } from '../../features/party-appointments/timeline'
 import { WEEKDAY_LABELS } from '../../lib/calendar'
+import { useScreenLayout } from '../../lib/screen-layout'
 import type { PartyAppointmentOccurrence } from '../../types/party-appointment'
+import { boardLaneWidthOf, LANE_GAP, LEFT_PEEK, SIDE_PADDING } from './board-metrics'
 import { OccurrenceCard } from './OccurrenceCard'
 import type { OccurrenceCharacterInfo } from './occurrence-characters'
 
@@ -28,12 +30,6 @@ export interface AppointmentBoardProps {
   characters: ReadonlyMap<string, OccurrenceCharacterInfo>
   onPressOccurrence: (occurrence: PartyAppointmentOccurrence) => void
 }
-
-const LANE_WIDTH = 260
-const LANE_GAP = 8
-const SIDE_PADDING = 16
-/** 오늘 열로 열 때 앞 열이 비치는 폭 */
-const LEFT_PEEK = 20
 
 const STRIP_TONE_CLASS: Record<TimelineTone, string> = {
   accent: 'bg-primary',
@@ -57,7 +53,7 @@ function LaneStrip(props: { day: TimelineDay }): React.JSX.Element {
         <View
           key={`${segment.key}:${segment.from}`}
           testID="board-strip-bar"
-          // 30분짜리 회차는 260 폭에서 5px 남짓이다. 그보다 짧아도 보이게 바닥 폭을 둔다.
+          // 30분짜리 회차는 열 폭 292 에서 6px 이 안 된다. 그보다 짧아도 보이게 바닥 폭을 둔다.
           style={{ left: percent(segment.from), width: percent(segment.to - segment.from), minWidth: 3 }}
           className={`absolute bottom-0.5 top-0.5 rounded-full ${STRIP_TONE_CLASS[segment.tone]}`}
         />
@@ -73,7 +69,7 @@ function LaneStrip(props: { day: TimelineDay }): React.JSX.Element {
   )
 }
 
-function Lane(props: AppointmentBoardProps & { day: TimelineDay }): React.JSX.Element {
+function Lane(props: AppointmentBoardProps & { day: TimelineDay; width: number }): React.JSX.Element {
   const { day } = props
   const today = day.dateKey === props.todayKey
   const occurrences = startedOn(day)
@@ -81,7 +77,7 @@ function Lane(props: AppointmentBoardProps & { day: TimelineDay }): React.JSX.El
   return (
     <View
       testID="board-lane"
-      style={{ width: LANE_WIDTH }}
+      style={{ width: props.width }}
       className={`gap-1.5 rounded-2xl p-1.5 ${today ? 'bg-primary-tint' : 'bg-control-track'}`}
     >
       <View className="flex-row items-center gap-1 px-1.5 pb-0.5 pt-1">
@@ -120,6 +116,7 @@ function Lane(props: AppointmentBoardProps & { day: TimelineDay }): React.JSX.El
 }
 
 export function AppointmentBoard(props: AppointmentBoardProps): React.JSX.Element {
+  const laneWidth = boardLaneWidthOf(useScreenLayout().contentWidthPx)
   if (props.days.every((day) => startedOn(day).length === 0)) {
     return (
       <View className="px-4">
@@ -133,9 +130,10 @@ export function AppointmentBoard(props: AppointmentBoardProps): React.JSX.Elemen
     )
   }
   const todayIndex = props.days.findIndex((day) => day.dateKey === props.todayKey)
-  const startX = todayIndex <= 0 ? 0 : todayIndex * (LANE_WIDTH + LANE_GAP) - LEFT_PEEK
+  const startX = todayIndex <= 0 ? 0 : todayIndex * (laneWidth + LANE_GAP) - LEFT_PEEK
   return (
     <ScrollView
+      testID="board-scroll"
       // 주를 옮기면 새로 세워 그 주의 처음 자리(오늘 열 또는 목요일)에서 연다. `contentOffset` 은 처음에만 읽힌다.
       key={props.days[0]?.dateKey}
       horizontal
@@ -144,7 +142,7 @@ export function AppointmentBoard(props: AppointmentBoardProps): React.JSX.Elemen
       contentContainerStyle={{ paddingHorizontal: SIDE_PADDING, gap: LANE_GAP, alignItems: 'flex-start' }}
     >
       {props.days.map((day) => (
-        <Lane key={day.dateKey} {...props} day={day} />
+        <Lane key={day.dateKey} {...props} day={day} width={laneWidth} />
       ))}
     </ScrollView>
   )
