@@ -4,8 +4,8 @@
 // ① **스택은 테스트용 껍데기다**(`ScreenStack`). 뒤로는 대개 `goBack` 이 불렸는가로 본다. 나가는 이동을 확인 창이 막는지는
 //    `useScreenNavigation` 을 진짜로 돌려 실제 스택에서 본다
 //
-// ② `aria-pressed` → **`aria-selected` → `accessibilityState.selected`**(RN 접근성 상태에
-//    *pressed* 가 없다. 설정·온보딩의 선택 카드가 이미 밟은 자리).
+// ② 행은 체크박스다. `aria-checked` 는 `Pressable` 이 **`accessibilityState.checked`** 로 접어 넣는다. 레일의 초상은
+//    여전히 `aria-selected` → `accessibilityState.selected` 다(RN 접근성 상태에 *pressed* 가 없다).
 // ③ 잠금 행의 **스크림에서 블러가 빠진다**(`backdrop-filter` 가 RN 에 없다). 검사 대상은 흐림이
 //    아니라 *"눌리지 않고, 사유가 행 위에 뜬다"* 라 그대로 남는다.
 import { useCharacterSelectionStore } from '../../../features/character-selection/store'
@@ -24,7 +24,7 @@ import {
 } from '../../../features/content-scheduler/use-content-schedule'
 import { useTrackingModeStore } from '../../../features/tracking-mode/store'
 
-import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
+import { flattenStyle, renderOverlay, 기본테마, type AtomElement } from '../../../components/__tests__/render-atom'
 import { ScreenStack } from '../../../navigation/__tests__/screen-stack'
 import { ContentManageScreen } from '../ContentManageScreen'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
@@ -135,23 +135,37 @@ function saveButton(): AtomElement {
 }
 
 /**
- * 그 이름의 **행**(누를 수 있는 조상). 같은 글자가 그룹 헤더에도 있어(단독 항목 그룹) 매칭이
- * 여럿이므로, 버튼 조상이 있는 쪽을 고른다.
+ * 그 이름의 **행**(누를 수 있는 조상). 같은 글자가 묶음 제목에도 있어(단독 항목 묶음) 매칭이
+ * 여럿이므로, 누를 수 있는 조상이 있는 쪽을 고른다. 컨텐츠 행은 체크박스, 주기 탭은 버튼이다.
  *
- * 상태는 프롭이 아니라 `accessibilityState` 에서 읽는다. `Pressable` 이 `aria-selected`·`disabled`
+ * 상태는 프롭이 아니라 `accessibilityState` 에서 읽는다. `Pressable` 이 `aria-checked`·`aria-selected`·`disabled`
  * 를 호스트 `View` 로 그대로 넘기지 않고 거기에 접어 넣는다.
  */
 function row(label: string): AtomElement {
   for (const found of screen.getAllByText(label)) {
     let node: AtomElement | null = found
-    while (node !== null && node.props.role !== 'button') node = node.parent
+    while (node !== null && node.props.role !== 'button' && node.props.role !== 'checkbox') node = node.parent
     if (node !== null) return node
   }
   throw new Error(`행을 찾지 못했다: ${label}`)
 }
 
-function stateOf(node: AtomElement): { selected?: boolean; disabled?: boolean } {
-  return (node.props.accessibilityState ?? {}) as { selected?: boolean; disabled?: boolean }
+function stateOf(node: AtomElement): { selected?: boolean; checked?: boolean; disabled?: boolean } {
+  return (node.props.accessibilityState ?? {}) as { selected?: boolean; checked?: boolean; disabled?: boolean }
+}
+
+/** 그 행의 체크박스가 켜졌는가. */
+function isChecked(label: string): boolean {
+  return stateOf(row(label)).checked === true
+}
+
+/** 그 이름의 묶음 제목 안 글자들. 제목과 수가 따로 선다. */
+function headerTexts(label: string): string[] {
+  const header = screen.getAllByTestId('group-header').find((node) => within(node).queryByText(label) !== null)
+  if (header === undefined) throw new Error(`묶음 제목을 찾지 못했다: ${label}`)
+  return within(header)
+    .queryAllByText(/.+/)
+    .map((node) => String(node.props.children))
 }
 
 async function press(element: AtomElement): Promise<void> {
@@ -205,11 +219,42 @@ describe('ContentManageScreen', () => {
     await renderScreen()
 
     expect(screen.getByText('컨텐츠 관리')).toBeTruthy()
-    expect(stateOf(row('소멸의 여로 조사')).selected).toBe(true)
+    expect(isChecked('소멸의 여로 조사')).toBe(true)
   })
 
-  // 분류 이름을 그룹 헤더로 한 번만 말하고 행에는 표의 `displayName` 만 남긴다.
-  it('분류는 그룹 헤더가 되고 행에는 접두사 없는 이름만 남는다', async () => {
+  // 묶음 제목은 스케줄러와 같은 부품이다. 수는 저장된 값이 아니라 초안을 따라야 `저장` 전에 무엇을 켰는지 보인다.
+  it('묶음 제목 옆 수가 `추적 n/항목 수` 이고 초안을 따라 바뀐다', async () => {
+    mockSchedule({ characters: [character()] })
+    mockStore({ manualTrackedByOcid: { 'ocid-1': [{ contentKey: 'daily_quest_road_of_vanishing', kind: 'daily' }] } })
+    await renderScreen()
+
+    const [, before] = headerTexts('일일 퀘스트')
+    const total = Number(before.split('/')[1])
+    expect(before).toBe(`추적 1/${total}`)
+
+    await press(row('레헬른의 평온한 밤'))
+
+    expect(headerTexts('일일 퀘스트')).toEqual(['일일 퀘스트', `추적 2/${total}`])
+  })
+
+  // 켜진 것은 체크박스 하나로 읽힌다. 행 바탕까지 바꾸면 그림 카드의 색이 테마 면에 덮인다.
+  it('추적을 켜도 행 바탕은 그대로이고 체크박스만 켜진다', async () => {
+    mockSchedule({ characters: [character()] })
+    await renderScreen()
+    const cardStyle = (): unknown => flattenStyle(within(row('소멸의 여로 조사')).getByTestId('content-card').props.style)
+    const before = cardStyle()
+
+    await press(row('소멸의 여로 조사'))
+
+    expect(isChecked('소멸의 여로 조사')).toBe(true)
+    expect(cardStyle()).toEqual(before)
+    expect(flattenStyle(within(row('소멸의 여로 조사')).getByTestId('checkbox-box').props.style).backgroundColor).toBe(
+      기본테마.primary,
+    )
+  })
+
+  // 분류 이름을 묶음 제목으로 한 번만 말하고 행에는 표의 `displayName` 만 남긴다.
+  it('분류는 묶음 제목이 되고 행에는 접두사 없는 이름만 남는다', async () => {
     mockSchedule({ characters: [character()] })
 
     await renderScreen()
@@ -244,7 +289,7 @@ describe('ContentManageScreen', () => {
 
     await press(row('주간'))
 
-    // `무릉도장`은 그룹 헤더와 행 양쪽에 있다(단독 항목 그룹). 행이 있다는 것으로 본다.
+    // `무릉도장`은 묶음 제목과 행 양쪽에 있다(단독 항목 묶음). 행이 있다는 것으로 본다.
     expect(row('무릉도장')).toBeTruthy()
   })
 
@@ -256,7 +301,7 @@ describe('ContentManageScreen', () => {
 
     await press(row('소멸의 여로 조사'))
 
-    expect(stateOf(row('소멸의 여로 조사')).selected).toBe(true)
+    expect(isChecked('소멸의 여로 조사')).toBe(true)
     expect(store.saveManualContentDraft).not.toHaveBeenCalled()
   })
 
@@ -283,7 +328,7 @@ describe('ContentManageScreen', () => {
     await press(row('무릉도장'))
     await press(row('일일'))
 
-    expect(stateOf(row('소멸의 여로 조사')).selected).toBe(false)
+    expect(isChecked('소멸의 여로 조사')).toBe(false)
     await press(saveButton())
 
     expect(store.saveManualContentDraft).toHaveBeenCalledTimes(1)
@@ -306,7 +351,7 @@ describe('ContentManageScreen', () => {
     await press(saveButton())
 
     expect(stateOf(saveButton()).disabled).toBe(true)
-    expect(stateOf(row('소멸의 여로 조사')).selected).toBe(true)
+    expect(isChecked('소멸의 여로 조사')).toBe(true)
     expect(goBack).not.toHaveBeenCalled()
     expect(screen.getByTestId('screen-ContentManage')).toBeTruthy()
   })
@@ -325,7 +370,7 @@ describe('ContentManageScreen', () => {
     await press(saveButton())
 
     expect(mockShowError).toHaveBeenCalledWith('추적 목록을 저장하지 못했습니다')
-    expect(stateOf(row('소멸의 여로 조사')).selected).toBe(true)
+    expect(isChecked('소멸의 여로 조사')).toBe(true)
     expect(stateOf(saveButton()).disabled).toBe(false)
   })
 
@@ -338,7 +383,7 @@ describe('ContentManageScreen', () => {
     await press(row('소멸의 여로 조사'))
     await receive({ manualTrackedByOcid: { 'ocid-1': [{ contentKey: 'daily_quest_lacheln', kind: 'daily' }] } })
 
-    expect(stateOf(row('레헬른의 평온한 밤')).selected).toBe(true)
+    expect(isChecked('레헬른의 평온한 밤')).toBe(true)
     await press(saveButton())
     expect(store.saveManualContentDraft).toHaveBeenCalledWith('ocid-1', { daily: { daily_quest_road_of_vanishing: true }, weekly: {} })
   })
@@ -353,7 +398,7 @@ describe('ContentManageScreen', () => {
       useCharacterSelectionStore.setState({ selectedOcid: 'ocid-2' })
     })
 
-    expect(stateOf(row('소멸의 여로 조사')).selected).toBe(false)
+    expect(isChecked('소멸의 여로 조사')).toBe(false)
     expect(stateOf(saveButton()).disabled).toBe(true)
   })
 
@@ -569,7 +614,7 @@ describe('저장하지 않고 나갈 때', () => {
     expect(screen.queryByText(확인창)).toBeNull()
     expect(mockShowError).toHaveBeenCalledWith('추적 목록을 저장하지 못했습니다')
     expect(isOpen()).toBe(true)
-    expect(stateOf(row('소멸의 여로 조사')).selected).toBe(true)
+    expect(isChecked('소멸의 여로 조사')).toBe(true)
   })
 
   // 두 버튼 중 아무것도 고르지 않았으니 아무것도 하지 않는다.
@@ -582,7 +627,7 @@ describe('저장하지 않고 나갈 때', () => {
 
     expect(screen.queryByText(확인창)).toBeNull()
     expect(isOpen()).toBe(true)
-    expect(stateOf(row('소멸의 여로 조사')).selected).toBe(true)
+    expect(isChecked('소멸의 여로 조사')).toBe(true)
   })
 
   // 모드는 서버 동기화가 다른 기기의 값을 받아 바꿀 수 있다. 이 화면이 스스로 뒤로 가는 것도 나가는 이동이다.
@@ -626,7 +671,7 @@ describe('바꾼 것이 있을 때 캐릭터 바꾸기', () => {
     expect(useCharacterSelectionStore.getState().selectedOcid).toBe('ocid-2')
     expect(store.saveManualContentDraft).not.toHaveBeenCalled()
     await press(screen.getAllByTestId('character-portrait')[0])
-    expect(stateOf(row('소멸의 여로 조사')).selected).toBe(false)
+    expect(isChecked('소멸의 여로 조사')).toBe(false)
   })
 
   it('`저장` 은 저장한 뒤 캐릭터를 바꾼다', async () => {
@@ -705,7 +750,7 @@ describe('공유 탭', () => {
     mockStore({ activeTab: 'shared', manualTrackedByOcid: { a2: [{ contentKey: 'monster_park', kind: 'daily' }] } })
     await renderScreen()
 
-    expect(stateOf(row('몬스터파크')).selected).toBe(true)
+    expect(isChecked('몬스터파크')).toBe(true)
   })
 
   it('저장은 그 메이플 ID 의 추적 캐릭터 모두에 넘긴다', async () => {

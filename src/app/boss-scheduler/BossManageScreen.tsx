@@ -39,11 +39,12 @@ import { useRealtimeFetchedAt } from '../../features/refresh/freshness'
 import { orderByTracked } from '../../lib/scheduler/tracked-order'
 import type { BossDifficulty } from '../../types'
 
-import { Badge, Button, CheckIcon, Switch, Text } from '../../components/atoms'
+import { Button, CheckIcon, Switch, Text } from '../../components/atoms'
 import { BossPortrait } from '../../components/molecules/BossPortrait/BossPortrait'
 import { CharacterRail, type CharacterRailEntry } from '../../components/organisms/CharacterRail/CharacterRail'
 import { CharacterUnavailableNotice } from '../../components/organisms/CharacterUnavailable/CharacterUnavailableNotice'
 import { DifficultyExpander } from '../../components/molecules/DifficultyExpander/DifficultyExpander'
+import { GroupHeader } from '../../components/molecules/GroupHeader/GroupHeader'
 import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
 import { useOpenTab } from '../../hooks/useOpenTab'
@@ -442,24 +443,21 @@ export function BossManageScreen(): React.JSX.Element {
               />
             </View>
           ) : (
-            <View className="gap-2 px-4 pb-4">
+            // 묶음 사이 16 은 네 목록 화면이 같다. 카드 사이와 같으면 제목이 위 묶음의 끝에 붙어 보인다.
+            <View className="gap-4 px-4 pb-4">
               {visibleSections.map((section) => (
                 <View key={section.cycle} className="gap-2">
-                  {/* 스케줄러 헤더와 같은 모양을 쓴다. 두 화면의 섹션 머리가 갈리면 같은 목록으로
-                      안 읽힌다. 시즌 배지는 없다. 그것은 진행이고 이 화면은 편집이다. */}
-                  <View
+                  {/* 스케줄러와 같은 묶음 제목이다. 두 화면의 섹션 머리가 갈리면 같은 목록으로 안 읽힌다.
+                      시즌 배지는 없다. 그것은 진행이고 이 화면은 편집이다. 수에 `추적` 을 붙여 스케줄러의 처치 수와 가른다. */}
+                  <GroupHeader
                     testID={`boss-section-header-${section.cycle}`}
-                    className="flex-row items-center justify-between gap-2"
-                  >
-                    <Text className="text-sm font-normal text-text">
-                      {section.cycle === 'weekly' ? '주간' : '월간'}
-                    </Text>
-                    {mode === 'manual' && section.cycle === 'weekly' && (
-                      <Badge variant="primary">
-                        {weeklyTrackedCount}/{WEEKLY_BOSS_CLEAR_LIMIT}
-                      </Badge>
-                    )}
-                  </View>
+                    label={section.cycle === 'weekly' ? '주간' : '월간'}
+                    count={
+                      mode === 'manual' && section.cycle === 'weekly'
+                        ? `추적 ${weeklyTrackedCount}/${WEEKLY_BOSS_CLEAR_LIMIT}`
+                        : null
+                    }
+                  />
                   {section.entries.map((entry) => {
                 const trackedDifficulty = mode === 'manual' ? trackedDifficultyOf(entry.key) : null
                 const isTracked = trackedDifficulty !== null

@@ -3,7 +3,6 @@
  */
 import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
-import type { LucideIcon } from 'lucide-react-native'
 
 import { contentTemplate, effectiveTemplateEntries } from '../../lib/scheduler/scheduler-content-template'
 import { getCurrentBossProfitPeriod } from '../../lib/boss/boss-profit-period'
@@ -13,7 +12,6 @@ import {
   isGuildContent,
   weeklyCategoryOrder,
 } from '../../lib/scheduler/content-category'
-import type { ContentCategoryKey } from '../../lib/scheduler/content-categories'
 import type { ContentEntry } from '../../lib/scheduler/contents'
 import {
   applyContentManageDraft,
@@ -45,54 +43,32 @@ import { useCharacterSelectionStore } from '../../features/character-selection/s
 import { useTrackingModeStore } from '../../features/tracking-mode/store'
 import { useToastStore } from '../../features/toast/store'
 
-import {
-  Badge,
-  Button,
-  CastleIcon,
-  FlagIcon,
-  LayoutGridIcon,
-  MapPinIcon,
-  MedalIcon,
-  SparklesIcon,
-  SwordsIcon,
-  Text,
-} from '../../components/atoms'
+import { Badge, Button, CheckBox, Text } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '../../features/faq/use-faq-sheet'
 import { CharacterRail, type CharacterRailEntry } from '../../components/organisms/CharacterRail/CharacterRail'
 import { CharacterUnavailableNotice } from '../../components/organisms/CharacterUnavailable/CharacterUnavailableNotice'
+import { GroupHeader } from '../../components/molecules/GroupHeader/GroupHeader'
 import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
-import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { useOpenTab } from '../../hooks/useOpenTab'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { useUnsavedChangesGuard, type DraftSaveOutcome } from '../../hooks/useUnsavedChangesGuard'
 import { SettingsActionBar } from '../settings/SettingsActionBar'
-
-// 카테고리 → 아이콘은 표현 계층 결정이라 여기 둔다(카테고리 자체는 lib/content-category가 데이터에서 도출).
-const CATEGORY_ICON: Record<ContentCategoryKey, LucideIcon> = {
-  daily_quest: MapPinIcon,
-  weekly_quest: MapPinIcon,
-  epic_dungeon: CastleIcon,
-  maple_union: LayoutGridIcon,
-  monster_park: SwordsIcon,
-  // 아케인리버 지역 퀘스트는 그룹화 전 단독 항목이 쓰던 기본 아이콘(Sparkles)을 그대로 유지한다.
-  arcane_river_quest: SparklesIcon,
-  mu_lung_dojo: MedalIcon,
-  guild: FlagIcon,
-}
+import { contentArtOf } from './content-art'
+import { ContentCardFrame } from './ContentCardFrame'
 
 // 컨텐츠 관리 페이지(수동 추적 항목 편집). 템플릿 전체를 일일 · 주간 · 공유 탭 체크리스트로 항상
-// 보여주고 추적 중인 항목만 선택 상태로 그린다. 추가·삭제가 행 탭(토글) 하나로 통일되고,
+// 보여주고 추적 중인 항목만 체크박스를 켠다. 추가·삭제가 행 탭(토글) 하나로 통일되고,
 // 토글은 초안에만 들고 아래 `저장` 이 한 번에 저장한다. 누를 때마다 저장하면 그만큼 서버 동기화가
 // 깨어난다. 대상 캐릭터는 컨텐츠 스케줄러에서 선택된 캐릭터를 승계한다. 수동 모드 전용.
-// 리디자인(와이어프레임 리뷰): 템플릿 줄의 `category`(lib/scheduler/content-category)로
-// 카테고리 그룹핑. 카테고리 이름을 헤더로 한 번만 묶고 행에는 표의 `displayName` 만 표시한다.
+// 행은 스케줄러에서 보던 그 컨텐츠의 그림 카드라 무엇을 켜는지 알아보기 쉽다. 템플릿 줄의 `category` 로 묶고,
+// 카테고리 이름은 묶음 제목으로 한 번만 말한다. 행에는 표의 `displayName` 만 표시한다.
 /** 주기 탭. 값은 스케줄러가 쓰는 주기이고 화면에는 라벨이 선다. */
 const CONTENT_TABS = ['daily', 'weekly', 'shared'] as const
 const CONTENT_TAB_LABELS: Record<(typeof CONTENT_TABS)[number], string> = {
@@ -399,74 +375,54 @@ export function ContentManageScreen(): React.JSX.Element {
                 ),
                 isSharedTab ? sharedCategoryOrder() : activeTab === 'weekly' ? weeklyCategoryOrder() : undefined,
               ).map((group) => {
-                const GroupIcon = CATEGORY_ICON[group.category]
                 const trackedCount = group.items.filter((item) => trackedKeys.has(item.entry.key)).length
                 return (
-                  <View key={group.category}>
-                    <View className="flex-row items-center gap-2 px-1 pb-2 pt-1">
-                      <View className="h-6 w-6 items-center justify-center rounded-lg bg-third-tint">
-                        <GroupIcon className="h-3.5 w-3.5 text-third-ink" strokeWidth={2} aria-hidden />
-                      </View>
-                      <Text className="text-xs font-bold text-text">{group.label}</Text>
-                      <Badge variant="muted" style={TABULAR_NUMS} className="ml-auto">
-                        {trackedCount}/{group.items.length}
-                      </Badge>
-                    </View>
-                    <View className="gap-2">
-                      {group.items.map(({ entry, displayName }) => {
-                        const isTracked = trackedKeys.has(entry.key)
-                        const isLocked = isGuildBlocked(entry)
-                        const tag = contentCountTag(entry)
-                        // 사유는 오른쪽 뱃지가 아니라 흐려진 행 위에 얹는 한 줄로 알린다.
-                        // 보스 관리 화면과 같은 규칙(사용자 피드백).
-                        return (
-                          <View key={entry.key}>
-                            <Pressable
-                              role="button"
-                              aria-selected={isTracked}
-                              disabled={isLocked}
-                              onPress={() => handleToggle(entry.key)}
-                              className={
-                                // 테두리 없이 면으로 고른 줄을 가린다. 고른 줄은 테마 면, 나머지는 카드 바탕이다.
-                                isTracked
-                                  ? 'w-full flex-row items-center gap-3 rounded-[10px] bg-primary-tint px-4 py-3'
-                                  : 'w-full flex-row items-center gap-3 rounded-[10px] bg-surface px-4 py-3'
+                  <View key={group.category} className="gap-2">
+                    {/* 수는 저장된 값이 아니라 초안을 따른다. `저장` 전에 무엇을 켰는지 보인다. */}
+                    <GroupHeader label={group.label} count={`추적 ${trackedCount}/${group.items.length}`} />
+                    {group.items.map(({ entry, displayName }) => {
+                      const isTracked = trackedKeys.has(entry.key)
+                      const isLocked = isGuildBlocked(entry)
+                      const tag = contentCountTag(entry)
+                      // 사유는 오른쪽 뱃지가 아니라 흐려진 행 위에 얹는 한 줄로 알린다.
+                      // 보스 관리 화면과 같은 규칙(사용자 피드백).
+                      return (
+                        <View key={entry.key}>
+                          {/* 켜진 것은 체크박스 하나로 읽힌다. 행 바탕까지 바꾸면 그림 카드의 색이 테마 면에 덮인다. */}
+                          <Pressable
+                            role="checkbox"
+                            aria-checked={isTracked}
+                            disabled={isLocked}
+                            onPress={() => handleToggle(entry.key)}
+                            // NativeWind 가 `brightness-*` 를 안 내보내 축소만 남는다. 스케줄러 카드와 같은 눌림이다.
+                            className="rounded-[14px] active:scale-[.985]"
+                          >
+                            <ContentCardFrame
+                              name={displayName}
+                              art={contentArtOf(entry.key)}
+                              trailing={
+                                <>
+                                  {tag !== null && <Badge variant="muted">{tag}</Badge>}
+                                  {/* 그림 카드는 라이트에서도 바탕이 어두워 꺼진 상자를 카드 글자색으로 채운다. */}
+                                  <CheckBox checked={isTracked} onMedia />
+                                </>
                               }
-                            >
-                              <GroupIcon
-                                className={
-                                  isTracked
-                                    ? 'h-[18px] w-[18px] shrink-0 text-primary-ink'
-                                    : 'h-[18px] w-[18px] shrink-0 text-text-muted'
-                                }
-                                strokeWidth={2}
-                                aria-hidden
-                              />
-                              <Text numberOfLines={1} className="min-w-0 flex-1 text-sm font-semibold text-text">
-                                {displayName}
-                              </Text>
-                              {tag !== null && (
-                                <Badge variant="muted" className="shrink-0">
-                                  {tag}
-                                </Badge>
-                              )}
-                            </Pressable>
+                            />
+                          </Pressable>
 
-                            {/* 보스 관리 화면과 같은 규칙. 흐림은 콘텐츠 opacity 가 아니라 그 위를
-                                덮는 스크림이다. 이 행은 자체 배경이 없어 페이지 배경색(bg)으로
-                                덮는다. `backdrop-blur` 는 RN 에 없어 빠진다. */}
-                            {isLocked && (
-                              <View
-                                pointerEvents="none"
-                                className="absolute inset-0 items-center justify-center rounded-[10px] bg-scrim px-4"
-                              >
-                                <Text className="text-sm font-semibold text-text">길드 가입 시 진행 가능</Text>
-                              </View>
-                            )}
-                          </View>
-                        )
-                      })}
-                    </View>
+                          {/* 보스 관리 화면과 같은 규칙. 흐림은 콘텐츠 opacity 가 아니라 그 위를
+                              덮는 스크림이다. `backdrop-blur` 는 RN 에 없어 빠진다. */}
+                          {isLocked && (
+                            <View
+                              pointerEvents="none"
+                              className="absolute inset-0 items-center justify-center rounded-[14px] bg-scrim px-4"
+                            >
+                              <Text className="text-sm font-semibold text-text">길드 가입 시 진행 가능</Text>
+                            </View>
+                          )}
+                        </View>
+                      )
+                    })}
                   </View>
                 )
               })}

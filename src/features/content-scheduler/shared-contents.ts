@@ -87,6 +87,8 @@ export interface SharedContents {
   daily: DailyContent[]
   weekly: WeeklyContent[]
   closedKeys: ReadonlySet<string>
+  /** 한도를 센 주간 목록. 표시 목록이 아니라 그 메이플 ID 의 캐릭터 목록 전체다. 묶음 제목의 에픽 던전 수가 같은 목록으로 센다. */
+  limitContents: WeeklyContent[]
 }
 
 export interface SharedContentsInput {
@@ -151,10 +153,12 @@ export function sharedContentsOf(
     })
   }
 
+  // 한도는 표시 목록이 아니라 그 메이플 ID 의 캐릭터 목록 전체로 센다. 등록 안 한 던전의 완료도 한도를 채운다.
+  const limitContents = members.flatMap((character) => character.weeklyContents)
   return {
     daily: listOf('daily', (character) => character.dailyContents),
     weekly: listOf('weekly', (character) => character.weeklyContents),
-    // 한도는 표시 목록이 아니라 그 메이플 ID 의 캐릭터 목록 전체로 센다. 등록 안 한 던전의 완료도 한도를 채운다.
-    closedKeys: weeklyLimitClosedKeys(members.flatMap((character) => character.weeklyContents)),
+    closedKeys: weeklyLimitClosedKeys(limitContents),
+    limitContents,
   }
 }

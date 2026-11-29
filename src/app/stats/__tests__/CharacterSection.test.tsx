@@ -89,7 +89,8 @@ describe('CharacterSection', () => {
       within(view.getByTestId('stats-character-row-ocid:a')).getByTestId('stats-character-value')
 
     expect(within(줄()).getByTestId('stats-character-amount')).toBeTruthy()
-    const netClass = 줄().props.className
+    // 클래스는 테스트에서 스타일로 풀린다. 클래스를 견주면 둘 다 `undefined` 라 언제나 같다.
+    const netStyle = flattenStyle(줄().props.style)
 
     await act(async () => {
       fireEvent.press(view.getByLabelText('수입'))
@@ -97,7 +98,7 @@ describe('CharacterSection', () => {
 
     expect(within(줄()).getByTestId('stats-character-percent')).toBeTruthy()
     expect(within(줄()).getByTestId('stats-character-amount')).toBeTruthy()
-    expect(줄().props.className).toBe(netClass)
+    expect(flattenStyle(줄().props.style)).toEqual(netStyle)
   })
 
   it('단상은 그 탭의 상위 셋이고 그림이 있으면 세운다', async () => {

@@ -1,5 +1,5 @@
 /**
- * 배지의 **외형 표** 16종과 크기·두께 계단. 난이도 색은 게임 안의 값이다.
+ * 배지의 **외형 표** 15종과 크기·두께 계단. 난이도 색은 게임 안의 값이다.
  *
  * `Badge.tsx` 와 파일이 나뉘어 있다. 스타일 표와 컴포넌트 코드를 섞지 않는다.
  * 표가 한 곳이라 같은 자리에 서는 배지의 크기가 어긋날 수 없다.
@@ -55,7 +55,7 @@ function difficulty(
   return { gradient, border: { borderWidth, borderColor }, textStyle, weight: 'bold', text: 'text-chip-sm' }
 }
 
-/** 색·테두리·그림자 16종. 난이도 key 가 그대로 키라 `variant={boss.difficulty}` 로 쓴다. 글자는 `DIFFICULTY_NAME` 이다. */
+/** 색·테두리·그림자 15종. 난이도 key 가 그대로 키라 `variant={boss.difficulty}` 로 쓴다. 글자는 `DIFFICULTY_NAME` 이다. */
 export const BADGE_VARIANT = {
   primary: { className: 'bg-primary-tint text-primary-ink' },
   third: { className: 'bg-third-tint text-third-ink' },
@@ -69,9 +69,6 @@ export const BADGE_VARIANT = {
   neutral: { className: 'bg-surface-2 text-text' },
   disabled: { className: 'bg-surface-2 text-text-disabled' },
   error: { className: 'bg-error-tint text-error-ink' },
-  epicDungeon: { className: 'bg-[#4DD2FF]/20 text-[#4DD2FF]' },
-  mapleUnion: { className: 'bg-[#FFC93C]/20 text-[#FFC93C]' },
-  guild: { className: 'bg-[#FF5C5C]/20 text-[#FF5C5C]' },
   easy: difficulty(['#aab4bc', '#7d8891'], '#67717a', { color: '#f5f6f7', ...dropShadow('rgba(0,0,0,0.3)') }),
   normal: difficulty(['#5cc2dd', '#2b93b0'], '#1f7690', { color: '#ffffff', ...dropShadow('rgba(0,0,0,0.25)') }),
   hard: difficulty(['#e784a6', '#c04b74'], '#9c3a5c', { color: '#ffffff', ...dropShadow('rgba(0,0,0,0.25)') }),

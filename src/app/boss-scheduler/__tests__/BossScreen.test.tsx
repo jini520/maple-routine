@@ -142,6 +142,13 @@ function sectionOrder(): string[] {
     .map((node) => String(node.props.testID).replace('boss-section-header-', ''))
 }
 
+/** 그 무리 묶음 제목 안의 글자들을 앞에서부터. 제목 · 수 · 배지가 따로 선다. */
+function headerTexts(cycle: 'weekly' | 'monthly'): string[] {
+  return within(screen.getByTestId(`boss-section-header-${cycle}`))
+    .queryAllByText(/.+/)
+    .map((node) => String(node.props.children))
+}
+
 function character(overrides: Partial<BossCharacterView> = {}): BossCharacterView {
   return {
     ocid: 'ocid-1',
@@ -332,16 +339,15 @@ describe('BossScreen: 목록', () => {
     expect(sectionOrder()).toEqual(['monthly', 'weekly'])
   })
 
-  // 탭이 사라지며 갈 곳을 잃는 표시가 `주간` 헤더에 붙는다. 12 는 주간
-  // 한도이므로 그 수치가 어느 무리의 것인지 헤더가 대신 말한다.
-  it('n/12 배지는 `주간` 섹션 헤더에 붙는다', async () => {
+  // 12 는 주간 한도라 그 수가 어느 무리의 것인지 제목이 대신 말한다. 컨텐츠 스케줄러의 묶음 수와 같은 자리 · 같은 모양이다.
+  // 넥슨이 주는 처치 수는 주간 한도뿐이라 `월간` 에는 수가 없다.
+  it('`주간` 묶음 제목 옆에 넥슨이 준 처치 수/한도가 서고 `월간` 에는 수가 없다', async () => {
     withBosses()
 
     await renderScreen()
 
-    expect(screen.getByTestId('boss-section-header-weekly')).toBeTruthy()
-    expect(within(screen.getByTestId('boss-section-header-weekly')).getByText('3/12')).toBeTruthy()
-    expect(within(screen.getByTestId('boss-section-header-monthly')).queryByText('3/12')).toBeNull()
+    expect(headerTexts('weekly')).toEqual(['주간', '3/12'])
+    expect(headerTexts('monthly')).toEqual(['월간'])
   })
 
   it('완료된 보스에만 완료 배지가 붙는다', async () => {
@@ -451,12 +457,13 @@ describe('BossScreen: 챌린저스 시즌 보스 배지', () => {
     expect(screen.queryByText('시즌 보스 메이린')).toBeNull()
   })
 
-  it('챌린저스 월드면 등록 여부와 무관하게 season 배지를 보여준다', async () => {
+  // 시즌 배지는 진행 수가 아니라 시즌 보스를 잡았는지라 흐린 수로 바꾸지 않고 제목 줄 끝에 배지로 남는다.
+  it('챌린저스 월드면 등록 여부와 무관하게 season 배지를 `주간` 제목 줄에 보여준다', async () => {
     withWorld('challengers_2', [seasonBoss()])
 
     await renderScreen()
 
-    expect(screen.getByText('season 미완료')).toBeTruthy()
+    expect(within(screen.getByTestId('boss-section-header-weekly')).getByText('season 미완료')).toBeTruthy()
   })
 
   // 빈 무리는 헤더도 걷는다. 배지가 있어도 예외를 안 둔다. 검마만 등록한 챌린저스 캐릭터가 그

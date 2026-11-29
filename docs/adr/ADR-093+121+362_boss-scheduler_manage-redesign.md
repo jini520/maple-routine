@@ -1,4 +1,4 @@
-# ADR-093+121 보스 관리 화면 리디자인과 난이도 고르개 통일
+# ADR-093+121+362 보스 관리 화면 리디자인과 난이도 고르개 통일
 
 > 🟢 유효
 > 관련 소스: `app/boss-scheduler/BossManageScreen.tsx` · `app/boss-scheduler/BossScreen.tsx` · `components/organisms/CharacterRail/` · `components/organisms/CharacterPortrait/` · `app/content-scheduler/ContentManageScreen.tsx` · `app/utility/BossProfitCalculatorScreen.tsx` · `components/molecules/DifficultyExpander/` · `components/molecules/PartyShareSummary/` · `components/atoms/Badge/variants.ts` · `components/organisms/BossPicker/BossDifficultyPopover.tsx` · `components/organisms/PartySizeModal/PartySizeModal.tsx` · `app/boss-profit/ManualCompletionSheet.tsx`
@@ -83,13 +83,14 @@
 - `PartyShareSummary` 가 붙는 쪽(`side`)을 받아 그리는 차례를 바꾼다. `flex-row-reverse` 로 뒤집지 않는다. 스크린리더가 읽는 차례도
   보이는 차례와 같아야 하기 때문이다.
 
-### 결정 6. 섹션 머리는 지금 모양에서 `월간` · `주간` 글자만 레귤러로 바꾼다
+### 결정 6. 섹션 머리는 컨텐츠 스케줄러와 같은 묶음 제목이다
 
-제목(`text-sm`)과 오른쪽 primary 배지 `n/12` 는 그대로 두고, 제목 굵기만 `font-semibold` 에서 `font-normal` 로 바꾼다(사용자 지정,
-시안 7번 판 `H1 확정`).
+`월간` · `주간` 머리는 컨텐츠 스케줄러 · 컨텐츠 관리와 같은 묶음 제목(`GroupHeader`)이다. 제목은 `text-xs font-bold` 이고, 수동 모드의
+`주간` 에만 제목 옆에 흐린 수 `추적 n/12` 를 둔다([[ADR-035]] 결정 2). 전에는 `text-sm` 레귤러 제목에 오른쪽 primary 배지 `n/12` 였다
+(시안 7번 판 `H1 확정`). 웹과 네 화면을 맞추면서 바꿨다(#1303, 사용자 선택 2026-11-29).
 
-- 보스 스케줄러 화면(`BossScreen`)의 섹션 머리도 같이 바꾼다(사용자 지정). 두 화면의 머리가 같은 모양이어야 같은 목록으로 읽힌다.
-  시즌 배지와 `n/12` 배지는 그대로다.
+- 보스 스케줄러 화면(`BossScreen`)의 섹션 머리도 같은 부품이다. `주간` 옆 수는 넥슨이 준 처치 수와 한도이고, 시즌 배지는 제목 줄
+  오른쪽 끝에 배지 그대로 둔다. 두 화면의 머리가 같은 모양이어야 같은 목록으로 읽힌다.
 
 ### 결정 7. 캐릭터 레일의 빈 링은 두께 2 다
 
@@ -128,3 +129,4 @@
 
 - ADR-093 (2026-10-24): 보스 관리 화면 리디자인(수동 · 자동 모드 행, 섹션 머리, 빈 링 두께, `모든 보스 보기` 줄), 난이도 고르개 통일, 난이도 배지 정식 디자인 유지를 처음 작성
 - ADR-121 (2026-10-29): 결정 2 의 고르개 화살표를 펼쳐지는 쪽에 두고, 펼친 줄 뒤의 바탕 판을 걷었다
+- ADR-362 (2026-11-29): 결정 6 의 섹션 머리를 컨텐츠 스케줄러와 같은 묶음 제목(`GroupHeader`)으로 바꿨다(#1303)

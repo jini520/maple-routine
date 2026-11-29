@@ -1,6 +1,6 @@
 // 컨텐츠 스케줄러 화면이 지키는 것을 적는다.
 import { useCharacterSelectionStore } from '../../../features/character-selection/store'
-import { act, fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { useState } from 'react'
 
 import {
@@ -255,7 +255,7 @@ describe('ContentScreen: 목록', () => {
 
     await renderScreen()
 
-    expect(screen.getByText('일일항목 · 1/3')).toBeTruthy()
+    expect(screen.getByText('일일항목')).toBeTruthy()
     expect(screen.queryByText(/미등록/)).toBeNull()
     expect(screen.queryByText(/주간항목/)).toBeNull()
   })
@@ -266,7 +266,7 @@ describe('ContentScreen: 목록', () => {
 
     await press(button('주간'))
 
-    expect(screen.getByText('주간항목 · 2/4')).toBeTruthy()
+    expect(screen.getByText('주간항목')).toBeTruthy()
     expect(screen.queryByText(/일일항목/)).toBeNull()
   })
 
@@ -286,7 +286,7 @@ describe('ContentScreen: 목록', () => {
 
     await renderScreen()
 
-    expect(screen.getByText('캐시항목 · 1/2')).toBeTruthy()
+    expect(screen.getByText('캐시항목')).toBeTruthy()
     expect(screen.queryByText('불러오고 있어요')).toBeNull()
   })
 
@@ -373,6 +373,87 @@ describe('ContentScreen: 목록', () => {
 })
 
 // 에픽 던전 주 3회 한도. 카드와 링이 같은 판정을 본다. 원천은 표시 목록이 아니라 병합된 목록 전체다.
+// 목록은 카테고리 묶음 제목으로 나눈다. 제목 옆 수는 링과 같은 함수로 센다.
+describe('ContentScreen: 묶음 제목', () => {
+  const quest = (key: string, questState: 0 | 1 | 2) => ({
+    contentKey: key,
+    apiName: key,
+    kind: 'quest' as const,
+    isRegistered: true,
+    nowCount: 0,
+    maxCount: 0,
+    questState,
+  })
+
+  /** 그 이름의 묶음 제목 줄에 선 글자들. */
+  function headerTexts(label: string): string[] {
+    const header = screen.getAllByTestId('group-header').find((node) => within(node).queryByText(label) !== null)
+    if (header === undefined) throw new Error(`묶음 제목을 찾지 못했다: ${label}`)
+    return within(header)
+      .queryAllByText(/.+/)
+      .map((node) => String(node.props.children))
+  }
+
+  it('묶음마다 카테고리 이름과 완료 수/항목 수가 서고, 수를 더하면 링의 수와 같다', async () => {
+    mockSchedule({
+      status: 'loaded',
+      trackedOcids: ['ocid-1'],
+      characters: [
+        character({
+          level: 300,
+          weeklyContents: [
+            { contentKey: 'erda_spectrum', apiName: '에르다', kind: 'contents', isRegistered: true, nowCount: 1, maxCount: 1, questState: null },
+            { contentKey: 'hungry_muto', apiName: '무토', kind: 'contents', isRegistered: true, nowCount: 0, maxCount: 1, questState: null },
+            quest('weekly_quest_critias', 2),
+          ],
+        }),
+      ],
+    })
+    await renderScreen()
+
+    await press(button('주간'))
+
+    expect(headerTexts('아케인리버 지역 퀘스트')).toEqual(['아케인리버 지역 퀘스트', '1/2'])
+    expect(headerTexts('주간 퀘스트')).toEqual(['주간 퀘스트', '1/1'])
+    expect(screen.getByTestId('character-portrait').props.accessibilityLabel).toContain('주간 2/3')
+  })
+
+  it('요구 레벨에 못 미치는 항목만 있는 묶음은 수가 없다', async () => {
+    mockSchedule({
+      status: 'loaded',
+      trackedOcids: ['ocid-1'],
+      // 기어드락 조사는 295 부터다.
+      characters: [character({ level: 200, dailyContents: [quest('daily_quest_geardrak', 0)] })],
+    })
+
+    await renderScreen()
+
+    expect(headerTexts('일일 퀘스트')).toEqual(['일일 퀘스트'])
+  })
+
+  it('컨텐츠 표에 없는 컨텐츠는 맨 뒤의 기타 묶음에 선다', async () => {
+    mockSchedule({
+      status: 'loaded',
+      trackedOcids: ['ocid-1'],
+      characters: [
+        character({
+          level: 300,
+          dailyContents: [
+            { contentKey: null, apiName: '[일일 퀘스트] 새 지역', kind: 'quest', isRegistered: true, nowCount: 0, maxCount: 0, questState: 2 },
+            quest('daily_quest_cernium', 0),
+          ],
+        }),
+      ],
+    })
+
+    await renderScreen()
+
+    const labels = screen.getAllByTestId('group-header').map((node) => within(node).queryAllByText(/.+/)[0].props.children)
+    expect(labels).toEqual(['일일 퀘스트', '기타'])
+    expect(headerTexts('기타')).toEqual(['기타', '1/1'])
+  })
+})
+
 describe('ContentScreen: 공유 탭', () => {
   /** 다 깬 던전은 5, 안 깬 던전은 0 이다. 최대 횟수는 병합이 덮은 표의 5 다. */
   const epic = (key: string, name: string, nowCount: number, isRegistered = true) => ({
@@ -483,6 +564,22 @@ describe('ContentScreen: 공유 탭', () => {
     await press(button('공유'))
 
     expect(screen.getAllByText('마감')).toHaveLength(1)
+  })
+
+  // 네 곳 가운데 세 곳만 돈다. 등록하지 않은 던전의 완료도 한도를 채운다.
+  it('에픽 던전 묶음의 수는 그 메이플 ID 의 완료 수/주간 한도다', async () => {
+    withMapleIds([
+      character({ ocid: 'a1', characterName: '가', weeklyContents: [epic('high_mountain', '하이마운틴', 5), epic('aurum_regis', '아우룸 레기스', 0)] }),
+      character({ ocid: 'a2', characterName: '다', weeklyContents: [epic('nightmare_paradise', '악몽선경', 5, false)] }),
+    ])
+    useCharacterSelectionStore.setState({ selectedOcid: 'a1' })
+    await renderScreen()
+
+    await press(button('공유'))
+
+    const header = screen.getAllByTestId('group-header').find((node) => within(node).queryByText('에픽 던전') !== null)
+    expect(header).toBeDefined()
+    expect(within(header!).getByText('2/3')).toBeTruthy()
   })
 
   it('링은 공유 컨텐츠를 세지 않는다', async () => {
@@ -711,7 +808,8 @@ describe('ContentScreen: 수동 트래킹 모드', () => {
     expect(screen.queryByText('무릉도장')).toBeNull()
 
     await press(button('주간'))
-    expect(screen.getByText('무릉도장')).toBeTruthy()
+    // 묶음 제목과 카드 이름이 같은 글자다.
+    expect(screen.getAllByText('무릉도장')).toHaveLength(2)
   })
 
   // 머리 글자는 `관리` 로 짧고, 스크린 리더는 버튼 이름만 읽으므로 이름에 무엇의 관리인지 남는다.
