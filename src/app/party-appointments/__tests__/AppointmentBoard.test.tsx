@@ -4,8 +4,11 @@ import { StyleSheet } from 'react-native'
 import { renderAtom } from '../../../components/__tests__/render-atom'
 import { occurrencesInWeek } from '../../../features/party-appointments/occurrences'
 import { weekTimeline } from '../../../features/party-appointments/timeline'
+import { capTextScale, TEXT_SIZE_SCALE, TEXT_SIZES } from '../../../lib/text-size'
 import type { PartyAppointment } from '../../../types/party-appointment'
 import { AppointmentBoard, type AppointmentBoardProps } from '../AppointmentBoard'
+import { boardLaneWidthOf } from '../board-metrics'
+import { CELL_SIZES, characterCellMinWidth, characterSlotBasis, PAIR_GAP } from '../character-cell-metrics'
 
 function once(id: string, dateKey: string, timeKst: string): PartyAppointment {
   return {
@@ -69,6 +72,20 @@ describe('AppointmentBoard', () => {
     expect(view.getByText('이번 주 파티 스케줄이 없어요')).toBeTruthy()
   })
 
+  // 열 폭이 화면 폭을 따르므로, 처음 자리도 그린 열 폭으로 계산해야 오늘 열이 왼쪽에 온다.
+  it('이번 주를 열면 그린 열 폭만큼 넘겨 오늘 열 앞에서 연다', async () => {
+    const view = await renderAtom(<AppointmentBoard {...props([once('a', '2026-10-24', '21:00')])} />)
+
+    const laneWidth = StyleSheet.flatten(view.getAllByTestId('board-lane')[0]!.props.style)?.width as number
+    expect(view.getByTestId('board-scroll').props.contentOffset).toEqual({ x: 2 * (laneWidth + 8) - 20, y: 0 })
+  })
+
+  it('보드의 캐릭터 칸은 작은 고리를 쓴다', async () => {
+    const view = await renderAtom(<AppointmentBoard {...props([once('a', '2026-10-24', '21:00')])} />)
+
+    expect(StyleSheet.flatten(view.getByTestId('boss-ring').props.style)?.width).toBe(CELL_SIZES.compact.ringWidth)
+  })
+
   it('카드를 누르면 그 회차로 부른다', async () => {
     const onPressOccurrence = jest.fn()
     const view = await renderAtom(<AppointmentBoard {...props([once('a', '2026-10-24', '21:00')], { onPressOccurrence })} />)
@@ -87,4 +104,37 @@ describe('AppointmentBoard', () => {
       expect(StyleSheet.flatten(piece.props.style)?.borderRadius).toBe(9999)
     }
   })
+})
+
+/** 오늘 열로 열 때 그 열의 왼쪽에 서는 폭. 화면 여백 16 과 앞 열이 비치는 20 */
+const TODAY_LEFT = 36
+
+/** 그려진 열과 카드의 좌우 안쪽 여백 합. 열 폭에서 이것을 빼면 캐릭터 칸이 쓰는 폭이다 */
+async function sidePaddingOf(): Promise<number> {
+  const view = await renderAtom(<AppointmentBoard {...props([once('a', '2026-10-24', '21:00')])} />)
+  const lane = StyleSheet.flatten(view.getAllByTestId('board-lane')[0]!.props.style)
+  const card = StyleSheet.flatten(view.getByTestId('occurrence-card').props.style)
+  // 좌우와 위아래 여백이 다르면 방향별 값으로 풀린다.
+  return 2 * (lane.padding as number) + ((card.paddingLeft ?? card.padding) as number) + ((card.paddingRight ?? card.padding) as number)
+}
+
+// 앱의 이름 칸은 Pretendard SemiBold 10 의 한글 네 글자다. 한 글자 1770/2048 em. 글자 크기는 화면 폭으로 상한이 걸린 값이 쓰인다.
+function nameCellsOf(screen: number): number[] {
+  return TEXT_SIZES.map((size) => 4 * 10 * (1770 / 2048) * capTextScale(TEXT_SIZE_SCALE[size], screen))
+}
+
+describe('보드 열 폭', () => {
+  // 320 은 안드로이드의 가장 좁은 폭, 744 는 태블릿이다. 두 칸이 한 줄에 서려면 칸 자리가 바라는 폭 둘이 줄바꿈 상자(카드 안
+  // 폭 + 간격)에 들어야 한다.
+  it.each([320, 360, 375, 390, 402, 440, 744])(
+    '폭 %i 화면에서 글자 크기가 무엇이든 보스 넷이 한 줄에 들고, 보스 하나인 캐릭터 둘이 한 줄에 서고, 오늘 열이 잘리지 않는다',
+    async (screen) => {
+      const inner = boardLaneWidthOf(screen) - (await sidePaddingOf())
+      for (const nameCell of nameCellsOf(screen)) {
+        expect(characterCellMinWidth(4, nameCell, 'compact')).toBeLessThanOrEqual(inner)
+        expect(2 * characterSlotBasis(1, nameCell, 'compact')).toBeLessThanOrEqual(inner + PAIR_GAP)
+      }
+      expect(TODAY_LEFT + boardLaneWidthOf(screen)).toBeLessThanOrEqual(screen)
+    },
+  )
 })
