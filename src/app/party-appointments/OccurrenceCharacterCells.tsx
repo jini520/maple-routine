@@ -160,6 +160,8 @@ function BossRing(props: { boss: PartyAppointmentBoss }): React.JSX.Element {
   const difficulty = boss.difficulty as BadgeDifficulty
   const { gradient, border } = difficultyBadgeStyle(difficulty)
   const name = bossShortNameOf(boss.bossKey, boss.bossKey)
+  // 그라데이션 id 를 난이도로 짓는다. 같은 id 를 다른 고리와 나눠 써도 칠이 같아서 어긋날 일이 없다.
+  const fillId = `ring-fill-${boss.difficulty}`
   return (
     <View testID="boss-ring" style={{ width: RING_WIDTH, height: RING_HEIGHT }}>
       <View style={{ position: 'absolute', left: PORTRAIT_INSET, top: PORTRAIT_INSET }}>
@@ -167,7 +169,7 @@ function BossRing(props: { boss: PartyAppointmentBoss }): React.JSX.Element {
       </View>
       <Svg width={RING_BOX} height={RING_BOX} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
         <Defs>
-          <LinearGradient id="ring-fill" x1="0" y1="0" x2="0" y2="1">
+          <LinearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={gradient[0]} />
             <Stop offset="1" stopColor={gradient[1]} />
           </LinearGradient>
@@ -180,7 +182,7 @@ function BossRing(props: { boss: PartyAppointmentBoss }): React.JSX.Element {
           stroke={border.borderColor as string}
           strokeWidth={RING_BORDER_WIDTH}
         />
-        <Circle cx={RING_CENTER} cy={RING_CENTER} r={RING_RADIUS} fill="none" stroke="url(#ring-fill)" strokeWidth={RING_FILL_WIDTH} />
+        <Circle cx={RING_CENTER} cy={RING_CENTER} r={RING_RADIUS} fill="none" stroke={`url(#${fillId})`} strokeWidth={RING_FILL_WIDTH} />
       </Svg>
       <View style={{ position: 'absolute', left: 0, right: 0, top: BADGE_TOP }} className="items-center">
         <Badge variant={difficulty} size="xs">
