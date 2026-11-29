@@ -1,7 +1,7 @@
 /**
- * **일일** 컨텐츠 카드(화면에서 분리). 일일 퀘스트와 몬스터파크.
+ * 일일 컨텐츠 카드. 일일 퀘스트 · 몬스터파크 · 그 밖의 횟수 컨텐츠.
  *
- * 일일 퀘스트는 지역 배경 일러스트를 깔고, 몬스터파크는 진행 카운트를 진행률 바로 보여준다.
+ * 일일 퀘스트는 지역 그림 위에 상태 배지를 달고, 횟수 컨텐츠는 진행률 바와 `now/max` 배지를 단다.
  * 어느 카드를 그릴지는 `DailyContentCard` 가 종류로 가른다. 틀은 `ContentCardFrame` 하나다.
  */
 import { isContentBlocked } from '../../lib/scheduler/required-level'
@@ -13,9 +13,8 @@ import { contentArtOf, type ContentArt } from './content-art'
 import { ContentCardFrame } from './ContentCardFrame'
 import { QUEST_STATE_LABELS, QUEST_STATE_VARIANT } from './quest-state'
 
-// "몬스터파크"만 배경+아이콘 카드로 확장한다. 다른 kind: 'contents' 항목이 생기면 그때
-// 매핑 테이블로 일반화할지 재검토한다(현재는 인스턴스가 하나뿐이라 과설계 방지).
-export const MONSTER_PARK_KEY = 'monster_park'
+/** 그림을 까는 유일한 일일 횟수 컨텐츠. 다른 일일 횟수 컨텐츠는 그림 없는 카드다. */
+const MONSTER_PARK_KEY = 'monster_park'
 
 /** 진행 불가면 상태 배지를 **대체**한다(늘리지 않는다). */
 const BLOCKED_BADGE = (

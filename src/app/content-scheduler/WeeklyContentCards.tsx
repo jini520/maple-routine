@@ -25,8 +25,6 @@ import {
   isWeeklyRegionalContent,
 } from '../../lib/scheduler/content-kinds'
 
-export { GUILD_FLAG_RACE_KEY, GUILD_MISSION_POINTS_KEY, GUILD_UNDERGROUND_WATERWAY_KEY, MONSTER_PARK_EXTREME_KEY }
-
 /** 진행 불가면 상태 배지를 **대체**한다(늘리지 않는다). */
 const BLOCKED_BADGE = (
   <Badge variant="muted" className="shrink-0">
