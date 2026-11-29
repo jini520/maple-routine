@@ -11,7 +11,7 @@
     },
     "atoms/Badge": {
       "node": "86:255",
-      "hash": "7b4b5cf79ea640ec"
+      "hash": "715780bfce43a5dc"
     },
     "atoms/Button": {
       "node": "83:106",
@@ -23,7 +23,7 @@
     },
     "atoms/CheckBox": {
       "node": "85:47",
-      "hash": "bdfb0def1abf66fb"
+      "hash": "11e3a6c35882374e"
     },
     "atoms/Icon": {
       "node": "17:3",
@@ -124,6 +124,10 @@
     "molecules/FadedIllustration": {
       "node": "97:255",
       "hash": "0453af7902573155"
+    },
+    "molecules/GroupHeader": {
+      "node": "1046:9561",
+      "hash": "dd599d08742fb488"
     },
     "molecules/InfoStrip": {
       "node": "93:61",
