@@ -371,8 +371,6 @@ JSON 안의 칸 이름과 값은 서버 `party_appointments` 와 같다([[ADR-09
 
 회차 카드(결정 6)와 today 의 `다음 파티 스케줄` 위젯([[ADR-058]] 결정 29)이 같은 캐릭터 칸을 쓴다. 웹 회차 카드의 칸을 앱
 폭에 맞춘 것이다(#1297). Figma `App/파티 스케줄` 의 `OccurrenceGroup` · `OccurrenceGroupHead` · `BossRingPortrait` 가 이 모양이다.
-보스 고리는 공용 부품 `components/molecules/BossRingPortrait` 다. 통계 보스별 수입 타일([[ADR-002]] 결정 10)도 초상 48 로
-같은 고리를 쓴다. 두 화면이 따로 그리면 한쪽만 고쳐 고리 모양이 갈린다.
 
 **칸의 짜임**
 

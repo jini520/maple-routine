@@ -128,7 +128,8 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | ADR | 상태 | 카테고리 | 제목 |
 |---|---|---|---|
 | [ADR-001+084+235+241+247+338](./adr/ADR-001+084+235+241+247+338_utility_item-split.md) | 🟢 | utility | 판매 분배금 계산기 · 정산 금액 복사 · 비율 % 입력 · 유틸리티 도구 분류 · 웹 모양 도구 카드 |
-| [ADR-002+094+165+237+365](./adr/ADR-002+094+165+237+365_stats_overview.md) | 🟢 | stats | 통계 화면 |
+| [ADR-002+094+165+237](./adr/ADR-002+094+165+237_stats_overview.md) | 🟢 | stats | 통계 화면 |
+| [ADR-365](./adr/ADR-365_stats_sections.md) | ⚪ | stats | 통계 카드를 웹 통계 시안에 맞추기 |
 | [ADR-003+273+283](./adr/ADR-003+273+283_docs_writing-rules.md) | 🟢 | docs | 문서 · 주석 · 앱 문구 쓰는 규칙 |
 | [ADR-004+065](./adr/ADR-004+065_architecture_local-first-adapters.md) | 🟢 | architecture | 기기 저장소와 네이티브 어댑터 경계 |
 | [ADR-005+308+334](./adr/ADR-005+308+334_architecture_react-native.md) | ⚪ | architecture | React Native 앱 하나로 만들고, 웹과 한 저장소에 둔다 |
