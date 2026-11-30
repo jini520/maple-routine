@@ -4,7 +4,7 @@
 //
 // 종료 코드: 0 겹침 없음 · 1 서로 다른 파일이 같은 번호를 씀 · 2 출처를 다 읽지 못함(일부만 보고 고른 번호는 겹칠 수 있다)
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
 const SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*'
@@ -45,6 +45,23 @@ export function planAdrNumber(sources) {
   return { next: max.number + 1, max, collisions }
 }
 
+/**
+ * 워크트리마다의 `docs/adr/` 파일 이름. 하나라도 못 읽으면 던진다. 외장 SSD 가 안 열려 폴더가 없는 워크트리를 건너뛰면
+ * 그 안의 커밋 안 한 번호를 안 본 채 겹침 없음으로 끝난다.
+ * @param paths `git worktree list` 의 경로
+ * @param readDir 폴더의 파일 이름을 읽는 함수
+ */
+export function readWorktreeSources(paths, readDir = readdirSync) {
+  return paths.map((path) => {
+    const dir = join(path, 'docs', 'adr')
+    try {
+      return { name: path, files: readDir(dir) }
+    } catch (error) {
+      throw new Error(`워크트리 ${path} 의 docs/adr 를 읽지 못했다(${error.code ?? error.message})`)
+    }
+  })
+}
+
 const run = (command, args) => execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 const lines = (text) => text.split('\n').filter(Boolean)
 const pad = (number) => String(number).padStart(3, '0')
@@ -73,11 +90,7 @@ function collectSources() {
   const worktrees = lines(run('git', ['worktree', 'list', '--porcelain']))
     .filter((line) => line.startsWith('worktree '))
     .map((line) => line.slice('worktree '.length))
-  for (const path of worktrees) {
-    const dir = join(path, 'docs', 'adr')
-    if (existsSync(dir)) sources.push({ name: path, files: readdirSync(dir) })
-  }
-  return sources
+  return [...sources, ...readWorktreeSources(worktrees)]
 }
 
 function main() {

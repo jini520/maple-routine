@@ -107,7 +107,6 @@ export function WorldLeapNoticeModal(props: WorldLeapNoticeModalProps): React.JS
       description={DESCRIPTION[notice.kind]}
       action={action}
       onClose={dismiss}
-      showCloseButton
       testId="world-leap-notice-overlay"
     />
   )

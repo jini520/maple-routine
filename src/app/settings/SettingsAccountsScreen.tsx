@@ -187,7 +187,6 @@ export function SettingsAccountsScreen(props: { route?: { params?: AccountsParam
           description={`${replacing.label}의 키를 새로 입력한 키로 바꿀까요?`}
           action={{ label: '바꾸기', onPress: () => void confirmReplace(), busy: replaceBusy, disabled: replaceBusy }}
           onClose={() => setReplacing(null)}
-          showCloseButton
           closeDisabled={replaceBusy}
           testId="replace-existing-key"
         />
