@@ -20,7 +20,7 @@ Figma 파일을 고치거나 Figma 에 시안을 그릴 때 이 문서를 따른
 |---|---|
 | `Foundations` | 색 변수(테마 여섯이 모드) · 텍스트 스타일 · 모서리 · 간격 · 아이콘. 아이콘 묶음 `Icon set` 이 `atoms/Icon` 의 사본이다 |
 | `App/Atoms` · `App/Molecules` · `App/Organisms` · `App/Templates` | 앱 부품. 코드의 `components/` 계층과 같다 |
-| `Web/Atoms` | 웹 부품. 웹 코드가 생기면 같은 방식으로 나눈다 |
+| `Web/Atoms` · `Web/Molecules` · `Web/Organisms` · `Web/Templates` | 웹 부품. 두 페이지 이상이 쓰는 부품만 `공통` 섹션에 둔다. 한 페이지만 쓰는 부품은 그 화면 페이지의 `<화면> · 부품` 섹션에 둔다 |
 | `App/<화면>` · `Web/<화면>` | 화면 하나마다 페이지 하나. `<화면> · 부품` 섹션에 그 화면에서만 쓰는 부품, `<화면> · 화면` 섹션에 화면을 둔다. 바꿀 UI 의 시안도 이 페이지에 그린다 |
 
 ## 이름
