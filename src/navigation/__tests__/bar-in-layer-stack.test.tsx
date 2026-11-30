@@ -7,7 +7,7 @@
 // 모듈을 아무도 import 하지 않으므로 그 단언은 배선이 되살아나도 초록이다. 지금 그 자리를 지키는
 // 것은 소스를 훑는 `src/__tests__/interstitial-policy.test.ts` 다.
 import { act, fireEvent, render as renderNow, screen, within } from '@testing-library/react-native'
-import { Dimensions, StyleSheet } from 'react-native'
+import { Dimensions, Platform, StyleSheet } from 'react-native'
 import { isLiquidGlassAvailable } from 'expo-glass-effect'
 import { getAnimatedStyle } from 'react-native-reanimated'
 import { useAppEntryStore } from '../../features/app-entry/store'
@@ -371,26 +371,47 @@ describe('바의 스타일이 플랫폼을 안 가린다', () => {
   // 콘텐츠 인셋(`ScreenScroll`)이 서로 다른 값을 믿는 상태가 조용히 만들어진다.
   it('바의 폭·높이가 창 폭에서 나온다', async () => {
     await render(<NavigationHarness />)
-    const metrics = resolveBottomBarMetrics(Dimensions.get('window').width, false)
+    const metrics = resolveBottomBarMetrics(Dimensions.get('window').width, {
+      platform: 'ios',
+      bottomSafeAreaPx: 34,
+      buttonNavigation: false,
+    })
 
     expect(styleOf('bottom-bar').height).toBe(metrics.heightPx)
     expect(styleOf('bar-content').left).toBe(metrics.sideMarginPx)
     expect(styleOf('bar-content').width).toBe(metrics.widthPx)
   })
 
-  // 3버튼 내비게이션 바는 버튼 줄 전체가 인셋이라, 안전영역 바로 위에 서면 바가 버튼 줄에 붙는다(#984).
-  // 띄우는 높이는 좌우 최소 여백과 같아 바가 세 방향에서 같은 간격으로 뜬다.
-  it('3버튼 내비게이션 바가 있으면 안전영역 위 21 에 선다', async () => {
-    setSystemBarsPort(buttonNavigationSystemBarsPort)
+  // iOS 시스템 탭 바는 아래 끝이 화면 아래에서 좌우 여백과 같은 21 이고, 홈 인디케이터 자리 안으로 내려간다.
+  it('iOS 는 화면 아래에서 21 에 선다', async () => {
     await render(<NavigationHarness />)
 
-    expect(styleOf('bottom-bar').bottom).toBe(34 + BAR_SIDE_MARGIN)
+    expect(styleOf('bottom-bar').bottom).toBe(BAR_SIDE_MARGIN)
   })
 
-  it('3버튼 내비게이션 바가 없으면 안전영역 바로 위에 선다', async () => {
-    await render(<NavigationHarness />)
+  describe('안드로이드', () => {
+    const 원래플랫폼 = Platform.OS
+    beforeEach(() => {
+      Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true, writable: true })
+    })
+    afterEach(() => {
+      Object.defineProperty(Platform, 'OS', { value: 원래플랫폼, configurable: true, writable: true })
+    })
 
-    expect(styleOf('bottom-bar').bottom).toBe(34)
+    // 3버튼 내비게이션 바는 버튼 줄 전체가 인셋이라, 안전영역 바로 위에 서면 바가 버튼 줄에 붙는다(#984).
+    // 띄우는 높이는 좌우 최소 여백과 같아 바가 세 방향에서 같은 간격으로 뜬다.
+    it('3버튼 내비게이션 바가 있으면 안전영역 위 21 에 선다', async () => {
+      setSystemBarsPort(buttonNavigationSystemBarsPort)
+      await render(<NavigationHarness />)
+
+      expect(styleOf('bottom-bar').bottom).toBe(34 + BAR_SIDE_MARGIN)
+    })
+
+    it('3버튼 내비게이션 바가 없으면 안전영역 바로 위에 선다', async () => {
+      await render(<NavigationHarness />)
+
+      expect(styleOf('bottom-bar').bottom).toBe(34)
+    })
   })
 
  // 큰 화면에서 캡슐이 계속 늘어나지 않는다. 테스트 창(750pt)이 이미 상한 밖이라

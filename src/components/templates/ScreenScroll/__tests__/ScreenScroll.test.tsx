@@ -16,7 +16,7 @@
 
 import { getThemeDefinition } from '../../../../lib/theme/theme-registry'
 import { act, within } from '@testing-library/react-native'
-import { Dimensions, Text, View } from 'react-native'
+import { Dimensions, Platform, Text, View } from 'react-native'
 import { NavigationRouteContext } from '@react-navigation/native'
 import { createRef } from 'react'
 import type { ScrollView as ScrollViewType } from 'react-native'
@@ -43,13 +43,25 @@ import {
  * 바가 먹는 몫은 **창 폭의 함수**다. 여기서 숫자를 적지 않고 같은 함수를
  * 부르는 것이 이 파일이 지키는 것이다. 셸이 창 폭을 안 보면 이 값이 안 맞는다.
  */
-const 바_몫 = resolveBottomBarMetrics(Dimensions.get('window').width, false).spacePx
+const 아이폰_바 = resolveBottomBarMetrics(Dimensions.get('window').width, {
+  platform: 'ios',
+  bottomSafeAreaPx: 테스트_안전영역.insets.bottom,
+  buttonNavigation: false,
+})
+const 바_몫 = 아이폰_바.spacePx
 import { ScreenScroll } from '../ScreenScroll'
+
+const 원래플랫폼 = Platform.OS
+
+function setPlatform(os: string): void {
+  Object.defineProperty(Platform, 'OS', { value: os, configurable: true, writable: true })
+}
 
 beforeEach(__resetThemeAppearanceForTest)
 afterEach(() => {
   __resetThemeAppearanceForTest()
   setSystemBarsPort(noopSystemBarsPort)
+  setPlatform(원래플랫폼)
 })
 
 const 목록 = <Text>목록</Text>
@@ -165,11 +177,16 @@ describe('하단 인셋이 들어가는 자리', () => {
     )
   })
 
-  // 3버튼 내비게이션 바 위에서는 바가 더 뜬다. 콘텐츠 끝 여백과 페이드가 바와 같은 함수를 봐야 마지막 카드가
+  // 안드로이드 3버튼 내비게이션 바 위에서는 바가 더 뜬다. 콘텐츠 끝 여백과 페이드가 바와 같은 함수를 봐야 마지막 카드가
   // 캡슐 뒤로 안 들어가고, 페이드가 캡슐 한가운데에서 0 이 된다.
   it('3버튼 내비게이션 바가 있으면 콘텐츠 끝 여백과 페이드가 띄운 높이를 따라간다', async () => {
+    setPlatform('android')
     setSystemBarsPort(buttonNavigationSystemBarsPort)
-    const 바 = resolveBottomBarMetrics(Dimensions.get('window').width, true)
+    const 바 = resolveBottomBarMetrics(Dimensions.get('window').width, {
+      platform: 'android',
+      bottomSafeAreaPx: 테스트_안전영역.insets.bottom,
+      buttonNavigation: true,
+    })
     const { getByTestId } = await renderOverlay(
       <ScreenScroll header={<View testID="header" />}>{목록}</ScreenScroll>,
     )
@@ -276,10 +293,10 @@ describe('안전영역 페이드', () => {
     insets: { top: 0, left: 0, right: 0, bottom: 0 },
   }
 
-  // 하단이 안전영역 위로 올라간다. 안전영역까지만 깎으면 콘텐츠가 선명한 채로 캡슐 밑에
-  // 들어가고 녹는 것은 이미 바가 가린 뒤가 된다. 올리는 양은 바 몫의 절반이다. 전부 올리면
+  // 하단이 바 쪽으로 올라간다. 안전영역까지만 깎으면 콘텐츠가 선명한 채로 캡슐 밑에
+  // 들어가고 녹는 것은 이미 바가 가린 뒤가 된다. 끝은 캡슐 한가운데다. 바 윗변까지 올리면
   // 너무 높다.
-  it('헤더가 있는 탭 화면은 위아래를 둘 다 깎는다. 하단은 바의 절반까지', async () => {
+  it('헤더가 있는 탭 화면은 위아래를 둘 다 깎는다. 하단은 바의 한가운데까지', async () => {
     const { getByTestId } = await renderOverlay(
       <ScreenScroll header={<View testID="header" />}>{목록}</ScreenScroll>,
     )
@@ -288,7 +305,7 @@ describe('안전영역 페이드', () => {
       테스트_안전영역.insets.top,
     )
     expect(flattenStyle(getByTestId('screen-fade-bottom').props.style).height).toBe(
-      테스트_안전영역.insets.bottom + 바_몫 / 2,
+      테스트_안전영역.insets.bottom + 아이폰_바.liftPx + 아이폰_바.heightPx / 2,
     )
   })
 

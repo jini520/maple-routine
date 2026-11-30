@@ -12,7 +12,7 @@ import {
 } from '../../../__tests__/render-atom'
 import { fireEvent } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
-import { Dimensions } from 'react-native'
+import { Dimensions, Platform } from 'react-native'
 
 import { useToastStore, type ToastItem } from '../../../../features/toast/store'
 import { resolveBottomBarMetrics } from '../../../../lib/bottom-bar-metrics'
@@ -65,9 +65,16 @@ async function 그리기(ui: ReactElement): ReturnType<typeof renderOverlay> {
   return view
 }
 
+const 원래플랫폼 = Platform.OS
+
+function setPlatform(os: string): void {
+  Object.defineProperty(Platform, 'OS', { value: os, configurable: true, writable: true })
+}
+
 afterEach(() => {
   jest.clearAllMocks()
   setSystemBarsPort(noopSystemBarsPort)
+  setPlatform(원래플랫폼)
 })
 
 /** 토스트가 하단바 윗변에서 띄우는 간격. */
@@ -105,17 +112,26 @@ describe('ToastStack', () => {
     mockStore([toast('t1', '첫째')])
     const { getByTestId } = await 그리기(<ToastStack />)
 
-    const 바_몫 = resolveBottomBarMetrics(Dimensions.get('window').width, false).spacePx
+    const 바_몫 = resolveBottomBarMetrics(Dimensions.get('window').width, {
+      platform: 'ios',
+      bottomSafeAreaPx: 34,
+      buttonNavigation: false,
+    }).spacePx
     expect(flattenStyle(getByTestId('toast-stack').props.style).bottom).toBe(34 + 바_몫 + 간격)
   })
 
-  // 3버튼 내비게이션 바 위에서는 하단바가 21 더 뜬다. 토스트만 그대로면 바에 겹친다.
+  // 안드로이드 3버튼 내비게이션 바 위에서는 하단바가 21 더 뜬다. 토스트만 그대로면 바에 겹친다.
   it('3버튼 내비게이션 바가 있으면 하단바를 띄운 높이만큼 함께 오른다', async () => {
+    setPlatform('android')
     setSystemBarsPort(buttonNavigationSystemBarsPort)
     mockStore([toast('t1', '첫째')])
     const { getByTestId } = await 그리기(<ToastStack />)
 
-    const 바 = resolveBottomBarMetrics(Dimensions.get('window').width, true)
+    const 바 = resolveBottomBarMetrics(Dimensions.get('window').width, {
+      platform: 'android',
+      bottomSafeAreaPx: 34,
+      buttonNavigation: true,
+    })
     expect(바.liftPx).toBeGreaterThan(0)
     expect(flattenStyle(getByTestId('toast-stack').props.style).bottom).toBe(
       34 + 바.liftPx + 바.heightPx + 간격,

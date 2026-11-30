@@ -10,7 +10,7 @@
  *
  * 하단바의 몫은 여기 없다. `ScreenScroll` 이 이미 콘텐츠 끝에 준다.
  */
-import { useButtonNavigation } from '../hooks/useButtonNavigation'
+import { useBarBottomEdge } from '../hooks/useBarBottomEdge'
 import { resolveBottomBarSpace } from './bottom-bar-metrics'
 import { useBottomSafeAreaPx } from './safe-area'
 import { useScreenLayout, type ScreenLayout } from './screen-layout'
@@ -85,11 +85,11 @@ export function resolveFabPlacement(options: {
 export function useFabPlacement(): FabPlacement {
   const layout = useScreenLayout()
   const bottomSafeAreaPx = useBottomSafeAreaPx()
-  const buttonNavigation = useButtonNavigation()
+  const barEdge = useBarBottomEdge()
 
   return resolveFabPlacement({
     layout,
     bottomSafeAreaPx,
-    barSpacePx: resolveBottomBarSpace(layout, buttonNavigation).spacePx,
+    barSpacePx: resolveBottomBarSpace(layout, barEdge).spacePx,
   })
 }

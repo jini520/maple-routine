@@ -53,7 +53,6 @@ export function useLensRowImages(
   pillH: number,
   accent: string,
   muted: string,
-  edgeColor: string,
   signature: string,
   ext: number,
   plateColor: string,
@@ -253,16 +252,3 @@ export function useLensBackdrop(options: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, image, enabled, windowWidthPx, windowHeightPx])
 }
-
-/** `rgba(r, g, b, a)` 나 `#rrggbb` 를 셰이더 uniform 값(0~1 네 개)으로. */
-export function colorToUniform(color: string): number[] {
-  const rgba = /rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+))?\)/.exec(color)
-  if (rgba) return [Number(rgba[1]) / 255, Number(rgba[2]) / 255, Number(rgba[3]) / 255, rgba[4] === undefined ? 1 : Number(rgba[4])]
-  const hex = /^#([0-9a-f]{6})$/i.exec(color)
-  if (hex) {
-    const n = parseInt(hex[1], 16)
-    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, 1]
-  }
-  return [0, 0, 0, 0]
-}
-

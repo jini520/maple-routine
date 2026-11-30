@@ -171,6 +171,6 @@ describe('떠 있는 바의 색', () => {
 
   // 시스템 라이트 탭 바는 렌즈 안 판이 밖과 같은 밝기다. 라이트에 흰빛을 얹으면 렌즈 안만 뿌옇게 뜬다.
   it.each(THEMES)('%s: 렌즈 안 흰빛은 다크에만 있다', (_name, theme) => {
-    expect(resolveBarColors(theme).lensLift > 0).toBe(theme.mode === 'dark')
+    expect(resolveBarColors(theme).lens.lift > 0).toBe(theme.mode === 'dark')
   })
 })

@@ -25,7 +25,8 @@
 | `navigation/LedgerLoadingModal.tsx` | 수입·지출 레이어가 데이터를 오래 불러올 때 띄우는 모달 |
 | `components/organisms/BottomBar/BottomBar.tsx` | 하단바 그리기와 누르기 · 끌기 처리 |
 | `components/organisms/BottomBar/bar-motion.ts` | 누르기 · 끌기 · 놓기 판정과 스프링 값 |
-| `components/organisms/BottomBar/BarLens.tsx` | iOS 의 렌즈 캔버스(Skia 셰이더) |
+| `components/organisms/BottomBar/BarLens.tsx` | iOS 의 렌즈 캔버스 |
+| `components/organisms/BottomBar/lens-shader.ts` | 렌즈의 Skia 셰이더와, 테마 바 색을 그 uniform 값으로 바꾸는 함수. 테스트가 같은 셰이더를 CanvasKit 으로 그린다 |
 | `components/organisms/BottomBar/lens-images.tsx` | 렌즈가 휘는 그림(항목 줄 · 테마로 그린 렌즈 뒤 그림)을 만드는 훅 |
 | `components/organisms/BottomBar/lens-snapshot.ts` | 렌즈 그림을 언제 만들고 언제 쓰는지의 판정 |
 | `components/organisms/BottomBar/bar-symbol.ios.tsx` · `bar-symbol.android.tsx` | 일곱 칸의 플랫폼 그림. iOS 는 SF Symbols(`assets/bar-sf/`), 안드로이드는 lucide 와 직접 그린 아이콘 |
@@ -33,12 +34,13 @@
 | `components/organisms/BottomBar/BarPreview.tsx` | 설정의 하단 탭 순서 페이지가 그리는 바 한 행의 그림 |
 | `components/organisms/BottomBar/bar-shape.ts` | 바와 미리보기가 같이 쓰는 알약 그림자 |
 | `lib/theme/floating-plate.ts` | 바 판의 색 · 유리 색 · 그림자와 ← 원의 누름 값(커지는 몫 · 누름 바탕 · 스프링). 화면 머리의 원 버튼(`HeaderButton`)과 같이 쓴다. 머리 원은 커지는 몫의 절반을 쓴다 |
-| `components/organisms/BottomBar/bar-colors.ts` | 테마에서 바 색을 계산한다 |
+| `components/organisms/BottomBar/bar-colors.ts` | 테마에서 바 색과 렌즈 모양 값(판 끝선 · 렌즈 끝선 · 그림자 등)을 계산한다 |
 | `components/organisms/BottomBar/bar-store.ts` | 그룹마다 마지막으로 보던 하위(`lastSub`) |
 | `features/bar-order/config.ts` · `features/bar-order/store.ts` | 사용자가 정한 바 순서를 표에 맞춰 읽고 저장한다([[ADR-152]]) |
 | `components/organisms/BottomBar/double-tap.ts` | 두 번 누름 판정(`isSecondTap`, 300ms) |
 | `components/organisms/BottomBar/BottomBarOverlay.tsx` | 화면이 띄우는 것을 바 위에 그리는 포털([[ADR-062]]) |
-| `lib/bottom-bar-metrics.ts` | 창 폭과 3버튼 내비게이션 바 여부에서 바 치수를 계산한다. 행의 칸 · 알약 배치와 오른쪽 레일 화면의 세로 막대 치수도 여기서 계산한다 |
+| `lib/bottom-bar-metrics.ts` | 창 폭과 바 아래 끝의 자리(플랫폼 · 하단 안전영역 · 3버튼 내비게이션 바 여부)에서 바 치수를 계산한다. 행의 칸 · 알약 배치와 오른쪽 레일 화면의 세로 막대 치수도 여기서 계산한다 |
+| `hooks/useBarBottomEdge.ts` | 바 아래 끝의 자리를 정하는 기기 값을 모은다. 바와 콘텐츠 끝 여백 · 페이드 · 토스트 · FAB · 팝오버가 같은 값을 본다 |
 | `patches/expo-glass-effect+57.0.5.patch` | 유리의 색 · 명암을 애니메이션 없이 바꾸는 패치. 테마를 고르는 순간 바도 바뀐다 |
 | `hooks/useButtonNavigation.ts` | 아래에 3버튼 내비게이션 바가 있는지 낸다. 로컬 모듈 `app-system-bars` 가 안드로이드에 묻는다 |
 | `hooks/useOpenTab.ts` | 화면이 페이지 이름으로 탭을 연다 |
@@ -150,7 +152,7 @@ RootStack
 |---|---|
 | 폭 | `min(창 폭 − 42, 420)`, 남는 폭은 좌우로 나눈다 |
 | 높이 | 62 |
-| 위치 | 하단 안전영역 바로 위. 안드로이드는 안전영역 최소 34. 3버튼 내비게이션 바 위에서는 좌우 최소 여백과 같은 21 을 더 띄운다 |
+| 위치 | iOS 는 바 아래 끝이 화면 아래에서 좌우 최소 여백과 같은 21(시스템 탭 바와 같은 자리). 안드로이드는 하단 안전영역(최소 34) 바로 위이고, 3버튼 내비게이션 바 위에서는 21 을 더 띄운다 |
 | 안쪽 여백 · 알약 | 여백 4, 알약 높이 54, 알약 폭은 그룹 행 칸 폭 + 9. 칸 폭은 `(폭 − 17) ÷ 5` |
 | 하위 행 | ← 원(지름 54)이 바 왼쪽에 간격 8 로 따로 서고, 바는 남은 폭을 네 칸으로 나눈다 |
 | 아이콘 · 라벨 | 아이콘 칸 25, 간격 3, 라벨 10pt · 600(시스템 글자 크기를 따르지 않는다) |
