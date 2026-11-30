@@ -35,7 +35,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 
 | 배지 | 뜻 |
 |---|---|
-| 🟢 유효 | 지금 앱이 이 결정대로 돈다 |
+| 🟢 유효 | 지금 코드가 이 결정대로 돈다 |
 | ⚪ 미구현 | 결정만 있고 코드가 없다. 착수 전에 다시 읽을 것 |
 
 상태는 이 둘뿐이다. 결정 일부가 뒤집히면 죽은 결정을 본문에서 지우고, 남은 결정만으로 다시 쓴다.
@@ -129,7 +129,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 |---|---|---|---|
 | [ADR-001+084+235+241+247+338](./adr/ADR-001+084+235+241+247+338_utility_item-split.md) | 🟢 | utility | 판매 분배금 계산기 · 정산 금액 복사 · 비율 % 입력 · 유틸리티 도구 분류 · 웹 모양 도구 카드 |
 | [ADR-002+094+165+237+365+368](./adr/ADR-002+094+165+237+365+368_stats_overview.md) | 🟢 | stats | 통계 화면 |
-| [ADR-003+273+283](./adr/ADR-003+273+283_docs_writing-rules.md) | 🟢 | docs | 문서 · 주석 · 앱 문구 쓰는 규칙 |
+| [ADR-003+273+283+381](./adr/ADR-003+273+283+381_docs_writing-rules.md) | 🟢 | docs | 문서 · 주석 · 앱 문구 쓰는 규칙 |
 | [ADR-004+065](./adr/ADR-004+065_architecture_local-first-adapters.md) | 🟢 | architecture | 기기 저장소와 네이티브 어댑터 경계 |
 | [ADR-005+308+334+380](./adr/ADR-005+308+334+380_architecture_react-native.md) | ⚪ | architecture | React Native 앱 하나로 만들고, 웹과 한 저장소에 둔다 |
 | [ADR-006+069+154+271+284+303+318](./adr/ADR-006+069+154+271+284+303+318_architecture_testing.md) | 🟢 | architecture | 테스트 러너 · 검증 명령 · 네이티브 빌드 캐시 |
