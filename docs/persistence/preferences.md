@@ -77,7 +77,7 @@
 | `theme` | 테마 이름(`job-themes.json` 의 키) | `theme.ts` | 남긴다 | |
 | `textSize` | `'small'` · `'default'` · `'large'` · `'xlarge'` | `text-size.ts` | 남긴다 | 없거나 모르는 값이면 `기본` |
 | `mapleIdNames` | JSON `{ [메이플 ID]: 이름 }`. 깨진 값은 빈 값으로 읽는다 | `maple-id-names.ts` | 남긴다 | 사용자가 바꾼 메이플 ID 이름만 든다. 없는 ID 는 기본 이름(`메이플ID-` 와 ID 앞 8자)이다([[ADR-101]] 결정 8) |
-| `todaySharedMapleId` | 메이플 ID 글자 | `today-shared-maple-id.ts` | 남긴다 | today 공유 컨텐츠 위젯에서 마지막에 고른 메이플 ID. 고를 목록에 없으면 첫 메이플 ID 를 보인다([[ADR-101]] 결정 9) |
+| `todaySharedMapleId` | 메이플 ID 글자 | `today-shared-maple-id.ts` | 남긴다 | 옛 키. 아무도 쓰지 않고, 앱을 켤 때 지운다(`removeLegacySharedMapleId`). today 공유 컨텐츠 위젯에서 고른 메이플 ID 는 메모리에만 둔다([[ADR-101]] 결정 9) |
 | `quickLinks` | JSON `{ rowCount, keys }`. `rowCount` 는 1 · 2, `keys` 는 위젯에 놓이는 화면 이름의 차례 그대로 | `quick-links.ts` | 남긴다 | today 빠른 이동의 구성. 깨졌으면 기본 구성이다 |
 | `figureMotions` | JSON `{ [ocid]: { actions, emotions, durationMs, restsBetweenActions } }`. 행동은 `A00`~`A41` 3개까지, 표정은 깜빡임(`E06`)을 뺀 `E00`~`E24` 5개까지 | `figure-motions.ts` | 남긴다 | today 대표 캐릭터가 할 행동 · 표정. 모르는 값은 버리고, 행동이나 표정이 안 남는 캐릭터 몫은 고르지 않은 것으로 본다([[ADR-147]] 결정 9) |
 | `barOrder` | JSON `{ groupKeys, subPageKeys }`. 그룹 다섯과, 하위가 있는 그룹마다 하위 페이지의 차례 | `bar-order.ts` | 남긴다 | 하단바 순서. 읽을 때 표에 맞추고, 깨졌으면 기본 순서다([[ADR-152]] 결정 5). 기기 변환 전의 `{ groups, subs }` 도 읽는다 |
@@ -145,9 +145,9 @@
 | `scheduleProbe:{ocid}` | JSON `{ unavailable?, dates, version: 2 }` | `schedule-probe-ledger.ts` | 캐릭터 · 날짜별 조회 기록. 조회할 수 없는 캐릭터 표시(`unavailable`)도 여기 있다 |
 | `mesoRateCache:{ocid}` | 숫자 문자열(%) | `legacy-cleanup.ts` | 1.0.12 까지의 메소 획득량 마지막 성공값. 첫 실행이 쿼리 `mesoRate(ocid)` 로 옮긴 뒤 지운다([[ADR-142]] 결정 11) |
 | `trackedCharacters` | JSON ocid 배열 | `character-selection.ts` | 추적 캐릭터. 배열 순서가 표시 순서다. `null`(설정 전)과 `[]`(모두 해제)은 다르다 |
-| `lastSelectedCharacter` | ocid | `character-selection.ts` | 드롭다운에서 마지막으로 고른 캐릭터 |
+| `lastSelectedCharacter` | ocid | `character-selection.ts` | 옛 키. 아무도 쓰지 않고, 앱을 켤 때 지운다(`removeLegacySelection`). 스케줄러에서 고른 캐릭터는 메모리에만 둔다([[ADR-030]] 결정 6) |
 | `representativeCharacter` | ocid | `character-selection.ts` | 사용자가 고른 대표 캐릭터. 고르지 않았으면 키가 없다 |
-| `trackedCharacters:content` · `:boss` · `:daily` · `:weekly` · `lastSelectedCharacter:content` · `:boss` | | `character-selection.ts` | 옛 키. `trackedCharacters` 가 없을 때 합쳐 옮기고 지운다 |
+| `trackedCharacters:content` · `:boss` · `:daily` · `:weekly` · `lastSelectedCharacter:content` · `:boss` | | `character-selection.ts` | 옛 키. `trackedCharacters` 가 없을 때 추적 목록은 합쳐 옮기고, 고른 캐릭터 키는 옮기지 않고 함께 지운다 |
 | `manualTrackedContent:{ocid}` | JSON `{ type, targetId }[]`. `targetId` 는 일일 · 주간이면 컨텐츠 줄 id, 보스면 난이도 줄 id | `manual-tracked-content.ts` | 수동 모드에서 그 캐릭터가 추적할 항목([[ADR-034]] 결정 3) |
 | `worldSharedProgress:{accountId}:{월드 줄 id}` | JSON `{ [컨텐츠 줄 id]: { isRegistered, nowCount, maxCount, questState, periodCode } }` | `shared-progress-cache.ts` | 월드 단위로 완료가 공유되는 컨텐츠의 진행. 같은 월드라도 메이플 ID 마다 따로다. 기간 값은 일일 `D20261119` · 주간 `W202647` 이다([[ADR-032]] 결정 9). 월드로만 묶던 옛 키(`worldSharedProgress:{worldKey}` · 월드 이름)는 추적 캐릭터가 있는 메이플 ID 마다 한 번 베끼고 지운다([[ADR-101]] 결정 23) |
 | `accountSharedProgress:{accountId}` | JSON. 월드 원장과 같은 모양 | `shared-progress-cache.ts` | 계정 단위로 공유되는 컨텐츠의 진행. `accountId` 는 그 캐릭터가 속한 계정이다 |

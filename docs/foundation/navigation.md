@@ -11,7 +11,9 @@
 | `navigation/RootNavigator.tsx` | 루트 스택. 진입 전에는 온보딩 화면 넷, 진입 뒤에는 `Main`(`LayerStack`)과 하위 페이지 스물둘 |
 | `navigation/LayerStack.tsx` | 그룹 행과 하위 행을 레이어로 하나씩 쌓는 스택. `layout` 에서 하단바와 `BottomBarOverlayHost` 를 그린다 |
 | `navigation/bar-focus.ts` | 바가 다시 보일 때 렌즈 항목 줄을 다시 뜨게 하려고 `LayerStack` 과 바가 나눠 쓰는 자리 |
-| `navigation/tab-layer-props.tsx` | 레이어 안 탭 내비게이터 셋이 함께 쓰는 props(`backBehavior="none"`, 바 숨김, 배경) |
+| `navigation/tab-layer-props.tsx` | 레이어 안 탭 내비게이터 셋이 함께 쓰는 props(`backBehavior="none"`, 바 숨김, 배경). 탭 화면마다 `PageVisitBoundary` 를 둔다 |
+| `navigation/current-page.ts` | 층 스택이 지금 보여 주는 탭 페이지. 하위 페이지가 쌓여도 바뀌지 않는다. `LayerStack` 의 바가 쓰고, 탭 화면 감싸개와 관리 화면이 읽는다 |
+| `navigation/PageVisitBoundary.tsx` | 탭 페이지를 떠나면 그 화면을 새로 마운트하는 감싸개 |
 | `navigation/push-screen-options.ts` | `PUSH_SCREEN_OPTIONS`. 두 스택이 같은 전환과 제스처를 쓰게 하는 상수 |
 | `navigation/routes.ts` | `ROUTE_TABLE` 과 라우트 이름 타입, `INITIAL_TAB_ROUTE`, `LAYER_STACK_ID` |
 | `navigation/bar-groups.ts` | `BAR_GROUPS` 표(칸과 기본 순서) · `BarOrder` 와, 누름을 `BarIntent` 로 바꾸는 순수 함수 |
@@ -115,6 +117,29 @@ RootStack
 
 하위 페이지를 더할 때 고칠 곳은 `routes.ts` 의 `ROUTE_TABLE` 한 줄과 `RootNavigator.tsx` 의 `STACK_SCREENS` 한
 줄이다. `STACK_SCREENS` 가 `Record<StackRouteName, …>` 이어서 하나만 고치면 컴파일이 안 된다.
+
+## 페이지를 떠나면
+
+← 로 돌아가면 들어오기 전의 페이지가 다시 보이지만, 그 페이지의 세부 상태는 처음으로 돌아가 있다. 방문 기록만 남고
+페이지 안에서 고른 것은 남지 않는다([[ADR-059]] 결정 16).
+
+| 남는 것 | 처음으로 돌아가는 것 |
+|---|---|
+| 층 스택(어느 페이지를 거쳐 왔는지) · 그룹마다 마지막으로 보던 하위(`lastSub`) | 고른 캐릭터 · 탭 · 기간 · 필터 · 펼친 행 · 스크롤 |
+
+- 떠난다는 것은 층 스택이 보여 주는 탭 페이지(`navigation/current-page.ts`)가 다른 페이지로 바뀌는 것이다. 옆 탭으로
+  옮기기, 다른 그룹으로 가기, ← 로 층을 빼기가 모두 그렇다.
+- 하위 페이지(컨텐츠 관리 · 드롭 히스토리 · 테마 등)는 루트 스택에 쌓여서 아래 페이지를 떠난 것이 아니다. 하위 페이지에서
+  돌아오면 보던 그대로다.
+- 떠난 탭 화면은 `PageVisitBoundary` 가 새 키로 다시 마운트한다. 화면 안 상태는 이것만으로 처음으로 돌아간다. 화면 밖
+  스토어에 든 상태(컨텐츠 탭 · 보스 필터 · 보스 수익 기간 · 고른 캐릭터 · today 공유 메이플 ID)는 그 화면이 언마운트될 때
+  비운다.
+- 이미 가려진 탭은 바로 새로 그리고, 위에 층이 밀려 들어와 가려지는 페이지는 전환이 끝난 뒤에 새로 그린다. 빠지는 층의
+  페이지는 곧 버려지므로 새로 그리지 않는다.
+- 새로 그린 화면은 이미 알린 실패 토스트를 다시 띄우지 않는다. 안 보이는 채로 마운트되므로 다시 띄우면 다른 페이지 위에
+  뜬다. 실패 토스트 훅은 알린 실패를 모듈에 기억한다.
+- 앱을 완전히 끄고 다시 켜면 내비게이션 상태와 `lastSub` 를 저장하지 않으므로 today 에서 시작하고 방문 기록이 없다.
+  위의 세부 상태도 저장하지 않는다.
 
 ## 하단바 치수
 

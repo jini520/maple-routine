@@ -102,6 +102,7 @@ function mockStore(overrides: Partial<Store> = {}): Store {
     setActiveTab: jest.fn(),
     selectedMapleId: null,
     setSelectedMapleId: jest.fn(),
+    resetView: jest.fn(),
     ...overrides,
   } as Store
 
@@ -173,10 +174,10 @@ beforeEach(() => {
   mockStore()
 })
 
-// 선택은 이제 화면 스토어가 아니라 `useCharacterSelectionStore` 가 갖는다.
+// 고른 캐릭터는 `useCharacterSelectionStore` 의 컨텐츠 칸이 갖는다.
 // 실물 스토어라 값이 파일 안에서 넘어가므로 테스트마다 되돌린다.
 beforeEach(() => {
-  useCharacterSelectionStore.setState({ selectedOcid: null })
+  useCharacterSelectionStore.setState({ selectedOcidByPage: { content: null, boss: null } })
   useMapleIdNamesStore.setState({ names: {} })
   mockedMapleIdOwners.mockReturnValue(null)
 })
@@ -228,6 +229,44 @@ describe('ContentScreen: 빈 상태와 마운트', () => {
     // 가장자리 스와이프는 뒤로 가는 어긋난 프레임이 된다.
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'POP_TO_TOP' }))
     expect(screen.queryByTestId('character-tracking-picker-modal')).toBeNull()
+  })
+})
+
+// 고른 캐릭터와 탭은 컨텐츠 스케줄러에 있는 동안만 남는다. 페이지를 떠나면 탭 화면을 새로 마운트하므로 언마운트가 곧 떠날 때다.
+describe('ContentScreen: 페이지를 떠날 때', () => {
+  const twoCharacters = (): void => {
+    mockSchedule({
+      status: 'loaded',
+      trackedOcids: ['ocid-1', 'ocid-2'],
+      characters: [character(), character({ ocid: 'ocid-2', characterName: '캐릭터2' })],
+    })
+  }
+
+  // 컨텐츠와 보스는 서로 캐릭터를 넘기지 않는다. 옆 하위로 옮기는 것도 페이지를 떠나는 것이다.
+  it('보스에서 고른 캐릭터와 상관없이 첫 캐릭터로 열린다', async () => {
+    twoCharacters()
+    useCharacterSelectionStore.setState({ selectedOcidByPage: { content: null, boss: 'ocid-2' } })
+
+    await renderScreen()
+
+    expect(screen.getAllByTestId('character-portrait').map((one) => one.props.accessibilityState?.selected)).toEqual([true, false])
+  })
+
+  it('언마운트하면 컨텐츠 칸을 비우고 탭과 공유 탭의 메이플 ID 를 처음으로 돌린다. 보스 칸은 둔다', async () => {
+    twoCharacters()
+    const store = mockStore()
+    useCharacterSelectionStore.setState({ selectedOcidByPage: { content: null, boss: 'ocid-2' } })
+    const view = await renderScreen()
+    await press(screen.getAllByTestId('character-portrait')[1])
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.content).toBe('ocid-2')
+    expect(store.resetView).not.toHaveBeenCalled()
+
+    await act(async () => {
+      view.unmount()
+    })
+
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage).toEqual({ content: null, boss: 'ocid-2' })
+    expect(store.resetView).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -312,7 +351,7 @@ describe('ContentScreen: 목록', () => {
 
     await press(screen.getAllByTestId('character-portrait')[1])
 
-    expect(useCharacterSelectionStore.getState().selectedOcid).toBe('ocid-2')
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.content).toBe('ocid-2')
   })
 
   // 링이 세는 것과 카드 목록이 **같은 함수**에서 나온다. 등록 안 된 항목은 둘 다에서 빠진다.
@@ -509,7 +548,7 @@ describe('ContentScreen: 공유 탭', () => {
       character({ ocid: 'b1', characterName: '나', level: 260 }),
       character({ ocid: 'a2', characterName: '다', level: 280 }),
     ])
-    useCharacterSelectionStore.setState({ selectedOcid: 'b1' })
+    useCharacterSelectionStore.setState({ selectedOcidByPage: { content: 'b1', boss: null } })
     await renderScreen()
 
     await press(button('공유'))
@@ -525,13 +564,13 @@ describe('ContentScreen: 공유 탭', () => {
       character({ ocid: 'a1', characterName: '가', level: 200 }),
       character({ ocid: 'b1', characterName: '나', level: 260 }),
     ])
-    useCharacterSelectionStore.setState({ selectedOcid: 'a1' })
+    useCharacterSelectionStore.setState({ selectedOcidByPage: { content: 'a1', boss: null } })
     await renderScreen()
     await press(button('공유'))
 
     await press(screen.getByLabelText('부계정'))
 
-    expect(useCharacterSelectionStore.getState().selectedOcid).toBe('a1')
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.content).toBe('a1')
   })
 
   it('고른 메이플 ID 의 캐릭터 가운데 가장 앞선 값을 그린다. 다른 메이플 ID 의 값은 섞지 않는다', async () => {
@@ -540,7 +579,7 @@ describe('ContentScreen: 공유 탭', () => {
       character({ ocid: 'a2', characterName: '다', dailyContents: [monsterPark(5)] }),
       character({ ocid: 'b1', characterName: '나', dailyContents: [monsterPark(6)] }),
     ])
-    useCharacterSelectionStore.setState({ selectedOcid: 'a1' })
+    useCharacterSelectionStore.setState({ selectedOcidByPage: { content: 'a1', boss: null } })
     await renderScreen()
 
     await press(button('공유'))
@@ -558,7 +597,7 @@ describe('ContentScreen: 공유 탭', () => {
         weeklyContents: [epic('angler_company', '앵글러 컴퍼니', 5), epic('nightmare_paradise', '악몽선경', 5, false)],
       }),
     ])
-    useCharacterSelectionStore.setState({ selectedOcid: 'a1' })
+    useCharacterSelectionStore.setState({ selectedOcidByPage: { content: 'a1', boss: null } })
     await renderScreen()
 
     await press(button('공유'))
@@ -572,7 +611,7 @@ describe('ContentScreen: 공유 탭', () => {
       character({ ocid: 'a1', characterName: '가', weeklyContents: [epic('high_mountain', '하이마운틴', 5), epic('aurum_regis', '아우룸 레기스', 0)] }),
       character({ ocid: 'a2', characterName: '다', weeklyContents: [epic('nightmare_paradise', '악몽선경', 5, false)] }),
     ])
-    useCharacterSelectionStore.setState({ selectedOcid: 'a1' })
+    useCharacterSelectionStore.setState({ selectedOcidByPage: { content: 'a1', boss: null } })
     await renderScreen()
 
     await press(button('공유'))

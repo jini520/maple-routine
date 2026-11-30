@@ -215,7 +215,7 @@ beforeEach(() => {
     saveTrackedOcids: jest.fn(async () => {}),
   } as unknown as ContentSchedulerStore)
   useCharacterSelectionStore.setState({
-    selectedOcid: null,
+    selectedOcidByPage: { content: null, boss: null },
     representativeOcid: null,
     isRepresentativeHydrated: false,
   })

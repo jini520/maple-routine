@@ -2,11 +2,9 @@
 // 앞 로그인의 목록이 한 번 그려진다.
 import { installFakePreferences } from '../../../storage/__tests__/fake-preferences'
 import {
-  getLastSelectedCharacter,
   getRepresentativeCharacter,
   getTrackedCharacterOcids,
   setCharacterSelection,
-  setLastSelectedCharacter,
 } from '../../../storage/character-selection'
 import { queryClient } from '../../query/client'
 import { queryKeys } from '../../query/keys'
@@ -17,19 +15,24 @@ beforeEach(async () => {
   installFakePreferences()
   queryClient.clear()
   await setCharacterSelection(['o1', 'o2'], 'o2')
-  await setLastSelectedCharacter('o1')
   queryClient.setQueryData(queryKeys.trackedOcids(), ['o1', 'o2'])
-  useCharacterSelectionStore.setState({ selectedOcid: 'o1', representativeOcid: 'o2', isRepresentativeHydrated: true })
+  useCharacterSelectionStore.setState({
+    selectedOcidByPage: { content: 'o1', boss: 'o2' },
+    representativeOcid: 'o2',
+    isRepresentativeHydrated: true,
+  })
 })
 
-it('저장소 · 쿼리 캐시 · 메모리의 추적 목록, 대표, 마지막에 고른 캐릭터를 모두 비운다', async () => {
+it('저장소 · 쿼리 캐시 · 메모리의 추적 목록, 대표, 고른 캐릭터를 모두 비운다', async () => {
   await forgetTrackedSelection()
 
   expect(await getTrackedCharacterOcids()).toBeNull()
   expect(await getRepresentativeCharacter()).toBeNull()
-  expect(await getLastSelectedCharacter()).toBeNull()
   expect(queryClient.getQueryData(queryKeys.trackedOcids())).toBeNull()
-  expect(useCharacterSelectionStore.getState()).toMatchObject({ selectedOcid: null, representativeOcid: null })
+  expect(useCharacterSelectionStore.getState()).toMatchObject({
+    selectedOcidByPage: { content: null, boss: null },
+    representativeOcid: null,
+  })
 })
 
 // 비우는 동안 저장소를 읽던 조회가 늦게 끝나면 앞 목록을 캐시에 다시 넣는다.

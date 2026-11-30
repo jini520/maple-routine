@@ -19,6 +19,7 @@
  */
 
 import { TodayLoadingModal } from './TodayLoadingModal'
+import { useEffect } from 'react'
 import { View } from 'react-native'
 
 import { queryKeys } from '../../features/query/keys'
@@ -114,6 +115,10 @@ export function TodayScreen(): React.JSX.Element {
   // 공유 컨텐츠 · 결정석 한도는 메이플 ID 마다 따로다. 소속을 읽기 전에는 메이플 ID 를 가르지 않는다.
   const mapleIds = useMapleIdOwners(orderedOcids)
   const selectedSharedMapleId = useTodaySharedMapleIdStore((state) => state.mapleId)
+  const resetSharedMapleId = useTodaySharedMapleIdStore((state) => state.reset)
+  // 페이지를 떠나면 이 화면이 새로 마운트되므로 언마운트가 곧 떠날 때다. 고른 메이플 ID 는 화면 밖 스토어에 있어 새로
+  // 마운트하는 것만으로는 첫 메이플 ID 로 돌아가지 않는다.
+  useEffect(() => resetSharedMapleId, [resetSharedMapleId])
   const mapleIdNames = useMapleIdNamesStore((state) => state.names)
 
   const fetchedAt = useRealtimeFetchedAt()

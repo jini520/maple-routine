@@ -57,6 +57,20 @@ function toMap<T>(ocids: readonly string[], values: readonly (T | undefined)[]):
   return map
 }
 
+/**
+ * 회차 쿼리의 실패 하나에 `ScheduleSyncError` 하나. 토스트와 키 알림이 이미 알린 실패를 객체로 기억하므로, 렌더나 마운트마다 새
+ * 객체를 만들면 떠났다가 새로 마운트된 페이지가 같은 실패를 다시 알린다.
+ */
+const syncErrorOfRoundError = new WeakMap<Error, ScheduleSyncError>()
+
+function syncErrorOf(roundError: Error): ScheduleSyncError {
+  const known = syncErrorOfRoundError.get(roundError)
+  if (known !== undefined) return known
+  const converted = toScheduleSyncError(roundError)
+  syncErrorOfRoundError.set(roundError, converted)
+  return converted
+}
+
 export function useScheduleQueries(): ScheduleQueries {
   const trackedOcids = useTrackedOcids()
   const ocids = useMemo(() => trackedOcids ?? [], [trackedOcids])
@@ -97,7 +111,7 @@ export function useScheduleQueries(): ScheduleQueries {
   return {
     snapshot,
     status,
-    error: round.status === 'error' ? toScheduleSyncError(round.error) : null,
+    error: round.status === 'error' ? syncErrorOf(round.error) : null,
     trackedOcids,
   }
 }

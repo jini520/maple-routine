@@ -16,7 +16,7 @@
 | `app/today/widgets/next-party.ts` | 다음 파티 스케줄 위젯이 그릴 회차 고르기 · D-day 줄 글자. 회차 카드 부품은 `app/party-appointments/` 것을 쓴다 |
 | `components/organisms/WidgetSelect/` | 위젯 제목 줄의 메이플 ID 드롭다운 버튼 |
 | `features/maple-id/owners.ts` · `hooks/useMapleIdOwners.ts` | 캐릭터마다의 메이플 ID 와 메이플 ID 의 차례(넥슨 계정 차례) |
-| `features/today/shared-maple-id.ts` · `storage/today-shared-maple-id.ts` | 공유 컨텐츠 위젯에서 마지막에 고른 메이플 ID(Preferences `todaySharedMapleId`) |
+| `features/today/shared-maple-id.ts` | 공유 컨텐츠 위젯에서 고른 메이플 ID. 메모리에만 들고 today 화면이 언마운트되면 비운다 |
 | `app/today/widgets/types.ts` | 위젯 id 와 프롭 형식 |
 | `app/today/widgets/*Widget.tsx` | 위젯 열 개 |
 | `app/today/quick-links.ts` | 빠른 이동 칸마다 가는 화면 · 아이콘과, 칸을 칠하는 색. 서버 분류 표에 없는 가계부 분류의 칸을 가린다 |
@@ -125,7 +125,7 @@ WidgetGrid            px-4 pt-2
 | `reset-countdown` | 일일 · 주간 초기화까지 남은 시간. 일일은 초까지 1초마다 | 2. 결정석 위젯을 넓히면 4 | 없음 | 뷰모델의 `resets` |
 | `crystal-limit` | 한도 줄마다 링(반시계) 하나. 한도 줄은 2026-11-19 주부터 메이플 ID 마다 `일반 월드` 와 챌린저스 월드다([[ADR-042]] 결정 3). 메이플 ID 가 하나면 첫 한도 줄의 링과 `N개 남음`, 줄이 둘이면 첫 줄 이름 옆에 `외 N`(`일반 월드 외 1`). 줄이 하나면 줄 이름을 적지 않는다. 줄에 안 들어가면 `외 N` 이 다음 줄로. 메이플 ID 가 둘 이상이면 위 `넓힌 결정석 위젯` | 2 · 4 | 보스 수익 탭 | 쿼리 `bossProfitPeriod('weekly', 이번 주)`(키가 없는 부계정의 캐릭터 행은 뺀다) · 추적 캐릭터 프로필의 월드 · 캐릭터의 메이플 ID(`character_accounts`) |
 | `next-party-schedule` | 진행 중이거나 오늘 시작할 파티 회차를 모두. 없으면 시작 전인 가장 가까운 회차 하나. 회차마다 D-day 줄(`D-1 금 11/27` · `D-0 1시간 30분 뒤` · `D-0 진행 중`) · 시각과 알림 · 반복 · 캐릭터 칸(얼굴 · 월드 · 이름과 보스 고리) · 메모. 회차가 없으면 맨 아래 줄에서 `매주 반복` · `한 번만` 등록 칸 | 4 | 누른 회차의 상세, 제목 줄의 `파티 스케줄 ›` 은 탭만, 또는 고른 종류의 새 스케줄 시트 | 쿼리 `partyAppointments()` |
-| `shared-contents` | 고른 메이플 ID 의 추적 캐릭터만 모은 몬스터파크 · 에픽 던전의 공유 진행(횟수를 확인하는 공유 컨텐츠만). 추적 캐릭터가 있는 메이플 ID 가 둘 이상이면 제목 줄 오른쪽 드롭다운 버튼으로 고르고, 마지막에 고른 것을 기억한다 | 4 | 없음 | 컨텐츠 스케줄러 스토어 · 캐릭터의 메이플 ID · Preferences `todaySharedMapleId` |
+| `shared-contents` | 고른 메이플 ID 의 추적 캐릭터만 모은 몬스터파크 · 에픽 던전의 공유 진행(횟수를 확인하는 공유 컨텐츠만). 추적 캐릭터가 있는 메이플 ID 가 둘 이상이면 제목 줄 오른쪽 드롭다운 버튼으로 고른다. today 를 떠났다 오거나 앱을 다시 켜면 첫 메이플 ID 로 돌아간다([[ADR-101]] 결정 9) | 4 | 없음 | 컨텐츠 스케줄러 스토어 · 캐릭터의 메이플 ID · 공유 메이플 ID 스토어 |
 | `remaining-schedule` | 캐릭터별 남은 퀘스트 · 보스. 일일 · 주간 · 월간 탭 | 4 | 없음(행마다 펼침) | 컨텐츠 · 보스 스케줄러 스토어. 세는 함수는 `features/remaining-schedule/` 이고 미완료 스케줄 알림과 같다 |
 | `weekly-income` | 이번 주 순수익 · 수입 · 지출(세그먼트), 반원 도넛과 분류, 캐릭터 상위 셋(메이플 ID 기록은 순위에 서지 않는다). 캐릭터 줄을 누르면 분류별 금액 팝오버 | 4 | 없음 | 쿼리 `ledgerDays(이번 주)` 와 통계의 집계 함수 |
 | `top-valuable-item` | 이번 주 기록한 판매가 중 가장 큰 아이템의 아이콘과 금액 | 2 | 아이템 가격 입력 | 쿼리 `dropHistory()`. 이 기기에 쓸 수 있는 키가 없는 부계정의 드롭은 뺀다(`usableDropGroups`, [[ADR-099]] 결정 68) |

@@ -5,6 +5,7 @@ import { useEffect, useMemo } from 'react'
 import { View } from 'react-native'
 
 import { barFocus } from './bar-focus'
+import { setCurrentPage } from './current-page'
 
 import { BossProfitScreen } from '../app/boss-profit/BossProfitScreen'
 import { AppointmentsScreen } from '../app/party-appointments/AppointmentsScreen'
@@ -162,6 +163,8 @@ interface ConnectedBottomBarProps {
  */
 function ConnectedBottomBar({ state, navigation }: ConnectedBottomBarProps): React.JSX.Element | null {
   const page = pageFromLayerState(state)
+  // 탭 화면들이 페이지를 떠났는지 이 값으로 가른다(`PageVisitBoundary`). 바와 같은 값을 읽어야 둘이 다른 페이지를 말하지 않는다.
+  useEffect(() => setCurrentPage(page), [page])
 
   const layerNames = state.routes.map((route) => route.name)
   const topLayer = layerNames[state.index ?? layerNames.length - 1]

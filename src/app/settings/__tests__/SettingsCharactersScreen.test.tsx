@@ -250,7 +250,7 @@ beforeEach(() => {
   mockedSaveTracked.mockResolvedValue(undefined)
   mockTrackedOcids()
   useCharacterSelectionStore.setState({
-    selectedOcid: null,
+    selectedOcidByPage: { content: null, boss: null },
     representativeOcid: null,
     isRepresentativeHydrated: false,
   })

@@ -35,8 +35,8 @@ export interface ContentSchedulerState {
   // 수동 모드에서 캐릭터별 추적 항목(멤버십). 값 필드는 여기 두지 않고 표시 시점에 캐시의
   // 동기화 값 또는 템플릿에서 조회한다.
   manualTrackedByOcid: Record<string, ManualTrackedItem[]>
-  // 화면 로컬 state 가 아니라 스토어가 소유한다. 화면이 언마운트돼도 살아남고, 관리 페이지가
-  // 같은 값을 읽어 보던 탭 그대로 열린다. 영속화하지 않는다. 앱을 다시 켜면 기본값으로 돌아온다.
+  // 화면 로컬 state 가 아니라 스토어가 소유한다. 관리 페이지가 같은 값을 읽어 보던 탭 그대로 열린다. 컨텐츠 스케줄러를
+  // 떠나면 화면이 `resetView` 로 돌린다. 영속화하지 않는다.
   activeTab: ContentTab
   /**
    * 공유 탭이 보여 주는 메이플 ID. `null` 이면 지금 고른 캐릭터의 메이플 ID 로 연다. 고른 캐릭터와 따로 든다. 별칭을 골라도
@@ -60,6 +60,8 @@ export interface ContentSchedulerStore extends ContentSchedulerState {
   // 이미 받아 둔 데이터를 갈라 보여줄 뿐이라 네트워크가 없다.
   setActiveTab(tab: ContentTab): void
   setSelectedMapleId(mapleId: string): void
+  /** 탭과 공유 탭의 메이플 ID 를 처음 값으로 돌리는 자리. 컨텐츠 스케줄러 화면이 언마운트될 때 부른다. */
+  resetView(): void
   /**
    * 공유 탭의 초안을 그 메이플 ID 의 추적 캐릭터 모두에 저장하는 함수. 쓰기 알림은 끝날 때 한 번이다. 실패하면 던진다.
    *
@@ -98,6 +100,10 @@ export const useContentSchedulerStore = create<ContentSchedulerStore>()((set, ge
 
   setSelectedMapleId(mapleId) {
     set({ selectedMapleId: mapleId })
+  },
+
+  resetView() {
+    set({ activeTab: initialState.activeTab, selectedMapleId: initialState.selectedMapleId })
   },
 
   // 캐릭터 초안 저장과 같이 저장소의 지금 배열에 얹어 쓴다. 공유 컨텐츠에는 길드 컨텐츠가 없어 잠글 것이 없다.

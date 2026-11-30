@@ -27,7 +27,7 @@ import { displayedBosses } from '../../features/boss-scheduler/displayed-bosses'
 import { useBossSchedulerStore } from '../../features/boss-scheduler/store'
 import { useBossSchedule } from '../../features/boss-scheduler/use-boss-schedule'
 import { resolveSelectedCharacter } from '../../features/character-selection/selected-character'
-import { useCharacterSelectionStore } from '../../features/character-selection/store'
+import { useCharacterSelection } from '../../features/character-selection/use-selection'
 import { autoFeeFrom, useMvpGradeContext, type AutoFee } from '../../features/mvp-grade/store'
 import type { PickerTile } from '../../features/party-appointments/boss-picker'
 import { useToastStore } from '../../features/toast/store'
@@ -74,7 +74,8 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
   // 보스 관리 값이 첫 값이 될 수 있어 캐시의 스케줄을 함께 본다. 자동 진입은 이 훅이 한다.
   const schedule = useBossSchedule()
   const { mode } = useTrackingModeStore()
-  const { selectedOcid, select } = useCharacterSelectionStore()
+  // 고른 캐릭터는 화면 안에만 둔다. 스케줄러의 페이지 안 선택을 이어받지도 바꾸지도 않는다.
+  const { selectedOcid, select } = useCharacterSelection(null)
   const calculator = useBossProfitCalculatorStore()
   const [now] = useState(() => new Date())
   const [barHeight, setBarHeight] = useState(0)

@@ -1,4 +1,5 @@
 // `BossManageScreen.test.tsx` 574줄의 **명세를 읽어 다시 쓴 것**이다.
+import { resetCurrentPageForTests, setCurrentPage } from '../../../navigation/current-page'
 import { useCharacterSelectionStore } from '../../../features/character-selection/store'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { create, type StoreApi, type UseBoundStore } from 'zustand'
@@ -236,10 +237,12 @@ beforeEach(() => {
   mockStore()
 })
 
-// 선택은 이제 화면 스토어가 아니라 `useCharacterSelectionStore` 가 갖는다.
+// 보스 스케줄러 위에 열린 보스 관리는 `useCharacterSelectionStore` 의 보스 칸을 함께 쓴다. 따로 적지 않은 케이스는 그 경우다.
 // 실물 스토어라 값이 파일 안에서 넘어가므로 테스트마다 되돌린다.
 beforeEach(() => {
-  useCharacterSelectionStore.setState({ selectedOcid: null })
+  resetCurrentPageForTests()
+  setCurrentPage('Boss')
+  useCharacterSelectionStore.setState({ selectedOcidByPage: { content: null, boss: null } })
 })
 
 describe('BossManageScreen: 공통', () => {
@@ -291,11 +294,8 @@ describe('BossManageScreen: 공통', () => {
     expect(sectionOrder()).toEqual(['monthly', 'weekly'])
   })
 
-  // 선택 캐릭터는 스케줄러와 **공유**한다(탭과 달리 양방향).
-  // 드롭다운은 눌러도 안 열렸다. 레일은 **실제로 바뀐다**. 로 그 **같은 선택**
-  // 이 두 스토어의 우연이 아니라 **스토어 하나**가 됐고, 그래서 여기서 보는 값이 컨텐츠 스케줄러가
-  // 보는 값과 같은 것이다.
-  it('레일에서 다른 초상화를 누르면 고른 캐릭터가 그 ocid 가 된다', async () => {
+  // 보스 스케줄러 위에 열렸으면 고른 캐릭터를 스케줄러와 함께 쓴다. 여기서 바꾼 캐릭터는 돌아가도 스케줄러에 남는다.
+  it('레일에서 다른 초상화를 누르면 보스 칸이 그 ocid 가 된다', async () => {
     mockSchedule({
       characters: [character(), character({ ocid: 'ocid-2', characterName: '캐릭터2' })],
     })
@@ -303,7 +303,7 @@ describe('BossManageScreen: 공통', () => {
 
     await press(screen.getAllByTestId('character-portrait')[1])
 
-    expect(useCharacterSelectionStore.getState().selectedOcid).toBe('ocid-2')
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.boss).toBe('ocid-2')
   })
 
   // 훅이 내는 것은 레벨 내림차순이고, 그 위에 캐릭터 관리에서 정한 저장 배열 순서를 얹는다.
@@ -648,11 +648,48 @@ describe('BossManageScreen: 수동 모드', () => {
 
     await press(rowToggle('스우'))
     await act(async () => {
-      useCharacterSelectionStore.setState({ selectedOcid: 'ocid-2' })
+      useCharacterSelectionStore.setState({ selectedOcidByPage: { content: null, boss: 'ocid-2' } })
     })
 
     expect(stateOf(rowToggle('스우')).checked).toBe(false)
     expect(stateOf(saveButton()).disabled).toBe(true)
+  })
+})
+
+// 보스 수입 · 설정 · today 빠른 이동에서 연 보스 관리는 보스 스케줄러를 떠난 자리에서 열린 것이다.
+describe('BossManageScreen: 다른 페이지에서 열 때', () => {
+  const twoCharacters = (): void => {
+    mockSchedule({ characters: [character(), character({ ocid: 'ocid-2', characterName: '캐릭터2' })] })
+  }
+
+  it('보스 스케줄러가 지금 페이지면 그 선택으로 열린다', async () => {
+    twoCharacters()
+    useCharacterSelectionStore.setState({ selectedOcidByPage: { content: null, boss: 'ocid-2' } })
+
+    await renderScreen()
+
+    expect(screen.getAllByTestId('character-portrait').map((one) => one.props.accessibilityState?.selected)).toEqual([false, true])
+  })
+
+  it('다른 페이지에서 열면 보스 스케줄러의 선택과 상관없이 첫 캐릭터로 열린다', async () => {
+    twoCharacters()
+    setCurrentPage('Profit')
+    useCharacterSelectionStore.setState({ selectedOcidByPage: { content: 'ocid-2', boss: 'ocid-2' } })
+
+    await renderScreen()
+
+    expect(screen.getAllByTestId('character-portrait').map((one) => one.props.accessibilityState?.selected)).toEqual([true, false])
+  })
+
+  it('다른 페이지에서 연 화면에서 고른 캐릭터는 보스 칸에 쓰지 않는다', async () => {
+    twoCharacters()
+    setCurrentPage('Today')
+    await renderScreen()
+
+    await press(screen.getAllByTestId('character-portrait')[1])
+
+    expect(screen.getAllByTestId('character-portrait').map((one) => one.props.accessibilityState?.selected)).toEqual([false, true])
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.boss).toBeNull()
   })
 })
 
@@ -1066,11 +1103,11 @@ describe('BossManageScreen: 저장하지 않고 나갈 때 · 캐릭터를 바�
     await press(screen.getAllByTestId('character-portrait')[1])
 
     expect(screen.getByText('저장하지 않은 변경이 있어요')).toBeTruthy()
-    expect(useCharacterSelectionStore.getState().selectedOcid).toBeNull()
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.boss).toBeNull()
 
     await press(screen.getByText('버리기'))
 
-    expect(useCharacterSelectionStore.getState().selectedOcid).toBe('ocid-2')
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.boss).toBe('ocid-2')
     expect(store.saveBossManageDraft).not.toHaveBeenCalled()
   })
 })

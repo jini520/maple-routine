@@ -7,7 +7,7 @@ jest.mock('../../toast/store', () => {
 })
 const showErrorMock = jest.requireMock('../../toast/store').useToastStore.getState().showError as jest.Mock
 
-import { usePeriodLoadErrorToast } from '../use-period-error-toast'
+import { resetPeriodLoadErrorToastForTests, usePeriodLoadErrorToast } from '../use-period-error-toast'
 
 function Harness(props: {
   isFailed: boolean
@@ -26,6 +26,7 @@ function Harness(props: {
 
 beforeEach(() => {
   showErrorMock.mockClear()
+  resetPeriodLoadErrorToastForTests()
 })
 
 afterEach(() => {
@@ -82,6 +83,17 @@ describe('usePeriodLoadErrorToast', () => {
     rerender(<Harness isFailed={true} isLoading={false} periodKey="2026-W31" />)
 
     expect(showErrorMock).toHaveBeenCalledTimes(2)
+  })
+
+  // 떠난 페이지는 보이지 않는 채로 새로 마운트된다. 기간 값은 쿼리 캐시에 남아 새 화면도 같은 실패를 받으므로, 가드가 화면의
+  // 수명을 따르면 사용자가 닫은 실패를 다른 페이지 위에 다시 띄운다.
+  it('화면을 새로 마운트해도 이미 알린 기간의 실패는 다시 띄우지 않는다', async () => {
+    const { unmount } = render(<Harness isFailed={true} isLoading={false} periodKey="2026-W31" />)
+    unmount()
+
+    render(<Harness isFailed={true} isLoading={false} periodKey="2026-W31" />)
+
+    expect(showErrorMock).toHaveBeenCalledTimes(1)
   })
 
   it('실패했다가 성공하면 그 뒤 재렌더에는 아무것도 띄우지 않는다', async () => {

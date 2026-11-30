@@ -33,11 +33,8 @@ import { useCharacterProfiles } from '../../../features/schedule-sync/use-schedu
 import { useTrackingModeStore } from '../../../features/tracking-mode/store'
 import type { MatchedBoss } from '../../../lib/boss/boss-matching'
 import type { DropHistoryPeriodGroup, DropHistoryRecord } from '../../../lib/drop/drop-history'
-import {
-  getLastSelectedCharacter,
-  getRepresentativeCharacter,
-  setRepresentativeCharacter,
-} from '../../../storage/character-selection'
+import { useTodaySharedMapleIdStore } from '../../../features/today/shared-maple-id'
+import { getRepresentativeCharacter, setRepresentativeCharacter } from '../../../storage/character-selection'
 import type { CharacterBasicProfile, DailyContent, WeeklyContent } from '../../../types'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
@@ -91,7 +88,6 @@ jest.mock('@react-navigation/native', () => ({
 // 이 하네스에서 실물 저장소를 부르면 던진다.
 jest.mock('../../../storage/character-selection', () => ({
   ...jest.requireActual('../../../storage/character-selection'),
-  getLastSelectedCharacter: jest.fn(),
   getRepresentativeCharacter: jest.fn(),
   setRepresentativeCharacter: jest.fn() }))
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
@@ -121,7 +117,6 @@ const mockedRound = jest.mocked(useBossProfitRound)
 const mockedDropHistory = jest.mocked(useDropHistory)
 const mockedLedgerDays = jest.mocked(useLedgerDays)
 const mockedGetRepresentative = jest.mocked(getRepresentativeCharacter)
-const mockedGetLastSelected = jest.mocked(getLastSelectedCharacter)
 const mockedSetRepresentative = jest.mocked(setRepresentativeCharacter)
 const mockedNavigation = jest.mocked(useScreenNavigation)
 
@@ -396,13 +391,13 @@ beforeEach(() => {
   mockedFetchedAt.mockReturnValue(null)
   mockedProfiles.mockReturnValue({})
   mockedGetRepresentative.mockResolvedValue(null)
-  mockedGetLastSelected.mockResolvedValue(null)
   mockedSetRepresentative.mockResolvedValue(undefined)
   // 스토어는 모듈 수명이라 앞 테스트가 쓴 대표가 남는다.
   useCharacterSelectionStore.setState({
-    selectedOcid: null,
+    selectedOcidByPage: { content: null, boss: null },
     representativeOcid: null,
     isRepresentativeHydrated: false })
+  useTodaySharedMapleIdStore.setState({ mapleId: null })
   mockedNavigation.mockReturnValue({ navigate: jest.fn(), goBack: jest.fn() } as never)
   useTrackingModeStore.setState({ mode: 'auto' })
   setStores()
@@ -553,6 +548,23 @@ describe('TodayScreen: 대표 표식', () => {
     })
 
     expect(mockedGetRepresentative).not.toHaveBeenCalled()
+  })
+})
+
+// 공유 컨텐츠 위젯에서 고른 메이플 ID 는 today 에 있는 동안만 남는다. 페이지를 떠나면 탭 화면을 새로 마운트하므로
+// 언마운트가 곧 떠날 때다.
+describe('TodayScreen: 페이지를 떠날 때', () => {
+  it('언마운트하면 공유 컨텐츠 위젯에서 고른 메이플 ID 를 비운다', async () => {
+    const view = await renderScreen()
+    await act(async () => {
+      useTodaySharedMapleIdStore.getState().select('maple-2')
+    })
+
+    await act(async () => {
+      view.unmount()
+    })
+
+    expect(useTodaySharedMapleIdStore.getState().mapleId).toBeNull()
   })
 })
 

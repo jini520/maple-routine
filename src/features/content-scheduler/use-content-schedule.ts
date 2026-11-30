@@ -32,7 +32,7 @@ export function useContentSchedule(): ContentSchedule {
   // 배열 자체는 매 렌더 새 참조일 수 있어 deps 로 쓸 수 없다. 목록이 실제로 바뀌었을 때만 다시 읽는다.
   const ocidsKey = snapshot.ocids.join(',')
 
-  // 고른 캐릭터와 대표 표식은 선택 스토어가 읽는다. 이 훅이 읽어 자기 상태에 넣으면 출처가 두 벌이 된다.
+  // 대표 표식은 선택 스토어가 읽는다. 이 훅이 읽어 자기 상태에 넣으면 출처가 두 벌이 된다.
   useEffect(() => {
     void useCharacterSelectionStore.getState().hydrate()
   }, [])
