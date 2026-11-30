@@ -60,7 +60,6 @@ describe('NoticeModal: 영역', () => {
     expect(queryByTestId('notice-description')).toBeNull()
     expect(queryByTestId('notice-option')).toBeNull()
     expect(queryByTestId('notice-link')).toBeNull()
-    expect(queryByTestId('notice-close')).toBeNull()
     expect(queryByText('자세히 보기')).toBeNull()
   })
 
@@ -193,7 +192,7 @@ describe('NoticeModal: 배선', () => {
     })
   })
 
-  // 닫을 수 있는가는 틀이 안 본다. `onClose` 가 정한다. 못 닫는 모달은 no-op 을 넘긴다.
+  // 닫을 수 있는가는 `onClose` 하나가 정한다. 못 닫는 잠금은 `onClose` 를 넘기지 않는다.
   it('오버레이를 누르면 onClose 로 간다', async () => {
     const onClose = jest.fn()
     const { getByTestId } = await renderOverlay(<NoticeModal {...기본프롭()} onClose={onClose} />)
@@ -214,15 +213,43 @@ describe('NoticeModal: 배선', () => {
 })
 
 describe('NoticeModal: 닫기 X', () => {
-  // 물러나기만 하는 길(`나중에` · `취소`)은 글자 버튼이 아니라 패널 오른쪽 위 X 다. 켜지 않은 모달에는 없다.
-  it('켤 때만 서고, 카드가 굴러도 남게 구르는 칸 밖에 선다', async () => {
-    const 켬 = await renderOverlay(<NoticeModal {...기본프롭()} showCloseButton />)
-    const 끔 = await renderOverlay(<NoticeModal {...기본프롭()} />)
+  // 닫을 수 있는 모달은 모두 오른쪽 위 X 가 있다. 닫을 수 있는가와 X 를 한 프롭이 정해서, 닫히는데 X 가 없는 모달이 생기지 않는다.
+  it('onClose 를 주면 서고, 카드가 굴러도 남게 구르는 칸 밖에 선다', async () => {
+    const { getByTestId } = await renderOverlay(<NoticeModal {...기본프롭()} />)
 
-    const 닫기 = 켬.getByTestId('notice-close')
+    const 닫기 = getByTestId('notice-close')
     expect(닫기.props.accessibilityLabel ?? 닫기.props['aria-label']).toBe('닫기')
-    expect(within(켬.getByTestId('modal-card-scroll')).queryByTestId('notice-close')).toBeNull()
-    expect(끔.queryByTestId('notice-close')).toBeNull()
+    expect(within(getByTestId('modal-card-scroll')).queryByTestId('notice-close')).toBeNull()
+  })
+
+  // 큰 버튼이 `취소` 인 삭제 확인도 같다. 큰 버튼과 X 가 같은 일을 해도 닫는 자리는 모달마다 같아야 한다.
+  it('주 버튼이 취소인 삭제 확인에도 선다', async () => {
+    const { getByTestId } = await renderOverlay(
+      <NoticeModal
+        {...기본프롭()}
+        title="계정을 삭제할까요?"
+        action={{ label: '취소', onPress: noop }}
+        secondaryAction={{ label: '계정 삭제', onPress: noop, danger: true }}
+      />,
+    )
+
+    expect(getByTestId('notice-close')).toBeTruthy()
+  })
+
+  // 잠금은 닫으면 앱을 쓸 수 없다. `onClose` 를 안 주면 X 가 없고 바깥 탭 · 뒤로 가기도 닫지 않는다.
+  it('onClose 를 안 주면 X 가 없고 오버레이 · 뒤로가기도 닫지 않는다', async () => {
+    const 프롭 = 기본프롭()
+    delete 프롭.onClose
+    const onPress = jest.fn()
+    const { getByTestId, queryByTestId } = await renderOverlay(
+      <NoticeModal {...프롭} action={{ label: '스토어로 이동', onPress }} />,
+    )
+
+    expect(queryByTestId('notice-close')).toBeNull()
+    await fireEvent.press(getByTestId('notice'))
+    await fireEvent(getByTestId('notice-modal'), 'requestClose')
+    expect(onPress).not.toHaveBeenCalled()
+    expect(queryByTestId('notice-modal')).toBeTruthy()
   })
 
   // X 는 바깥 탭 · 뒤로 가기와 같은 길이다. 다른 핸들러를 받으면 세 길이 서로 다른 일을 할 수 있다.
@@ -230,7 +257,7 @@ describe('NoticeModal: 닫기 X', () => {
     const onClose = jest.fn()
     const onPress = jest.fn()
     const { getByTestId } = await renderOverlay(
-      <NoticeModal {...기본프롭()} action={{ label: '확인', onPress }} onClose={onClose} showCloseButton />,
+      <NoticeModal {...기본프롭()} action={{ label: '확인', onPress }} onClose={onClose} />,
     )
 
     await fireEvent.press(getByTestId('notice-close'))
@@ -243,7 +270,7 @@ describe('NoticeModal: 닫기 X', () => {
   it('closeDisabled 면 X · 오버레이 · 뒤로가기가 모두 닫지 않는다', async () => {
     const onClose = jest.fn()
     const { getByTestId } = await renderOverlay(
-      <NoticeModal {...기본프롭()} onClose={onClose} showCloseButton closeDisabled />,
+      <NoticeModal {...기본프롭()} onClose={onClose} closeDisabled />,
     )
 
     expect(getByTestId('notice-close').props.accessibilityState).toMatchObject({ disabled: true })

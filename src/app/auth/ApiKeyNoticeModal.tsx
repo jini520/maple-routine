@@ -141,8 +141,7 @@ export function ApiKeyNoticeModal(): React.JSX.Element | null {
           title={NOTICE_COPY[apiKeyNotice.kind].title}
           description={destination !== null ? INVALID_KEY_BODY[destination] : NOTICE_COPY[apiKeyNotice.kind].body}
           action={{ label: '확인', onPress: () => void confirmApiKeyNotice() }}
-          // 닫을 수 없다. 뒤에 있는 화면이 이미 제 기능을 못 해 닫아서 돌아갈 곳이 없다.
-          onClose={() => {}}
+          // 닫을 수 없어 `onClose` 를 넘기지 않는다. 뒤에 있는 화면이 이미 제 기능을 못 해 닫아서 돌아갈 곳이 없다.
           testId="api-key-notice-overlay"
         />
       )}
