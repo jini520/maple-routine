@@ -77,6 +77,7 @@
 | `Badge` | 상태 · 난이도 배지. 크기는 `xs` · `sm` · `md`, 아이콘을 받는다. 시세 등락은 `rise`(빨강) · `fall`(파랑) · `muted`(같음) |
 | `Card` | 카드 껍데기(반경 14 · 표면색). 테두리는 없다([[ADR-060]] 결정 16) |
 | `IconBadge` | 옅은 원 안에 아이콘 하나를 둔 배지. 지름 32 · 40 · 48 · 64, 아이콘은 지름의 절반 · 선 1.75. 대기 중이면 스피너, 빈 상태는 단풍잎([[ADR-060]] 결정 20) |
+| `HeaderButton` | 화면 머리의 뒤로 · 설정 원(지름 44). iOS 26 이상은 하단바와 같은 유리, 그 밖은 하단바와 같은 판에 그림자. 기호는 iOS 가 SF Symbols(`chevron.backward` · `gear`), 안드로이드가 lucide(`chevron-left` · `settings`). 누르면 `tapFeedback()` 을 낸다([[ADR-060]] 결정 21) |
 | `CheckBox` | 체크박스 네모. 꺼진 상자는 글자색 14% 로 채운다. 그림 카드(`IllustratedCard`) 위에서는 `onMedia` 로 카드 글자색을 쓴다. 그림 카드는 라이트 테마에서도 바탕이 어두워 화면 글자색으로 채우면 꺼진 상자가 묻힌다 |
 | `Switch` | 스위치. 크기 `sm` · `lg`. iOS 는 시스템 스위치를 줄여 쓴다 |
 | `ProgressBar` | 결정형 진행률 바. 두께 기본(`h-1.5`) · `thin`(`h-1`) |
@@ -84,7 +85,7 @@
 | `Skeleton` | 결과가 들어올 곳과 같은 크기의 회색 펄스 상자 |
 | `Spinner` | 트랙 있는 링 하나. 크기만 쓰는 곳마다 다르고(버튼 안 16 · 모달 18~20 · 영역과 화면 24 · 32), 버튼 안에서는 트랙도 라벨 색의 30% 다([[ADR-061]] 결정 13) |
 | `AnimatedNumber` | 값이 바뀌면 목표까지 굴러가는 숫자 |
-| `Icon` | 커스텀 아이콘(`ProfitIcon` · `GearIcon` · `MapleLeaf` · `BackpackIcon`)과 lucide 아이콘 등록(`lucide.ts`). `KakaoTalkIcon` 은 카카오 공식 파일 그대로라 색을 받지 않는다. 상표 변형이 금지돼서다([[ADR-052]] 결정 9) |
+| `Icon` | 커스텀 아이콘(`ProfitIcon` · `GearIcon` · `MapleLeaf` · `BackpackIcon` · `QuestionMarkIcon`)과 lucide 아이콘 등록(`lucide.ts`). `KakaoTalkIcon` 은 카카오 공식 파일 그대로라 색을 받지 않는다. 상표 변형이 금지돼서다([[ADR-052]] 결정 9) |
 
 ### molecules
 
@@ -96,7 +97,7 @@
 | `InfoStrip` | 화면 머리글 아래의 안내 띠(결산 · 넥슨 점검 · 직접 완료). 아이콘 · 두 줄 문구 · 닫기, 색 묶음은 `settlement` · `primary`([[ADR-061]] 결정 14) |
 | `DataFreshness` | 제목 아래 `hh:mm:ss 기준` 줄. 하루 한 번 나오는 값은 시각 대신 값의 날짜(`11/14 기준`)를 적는다 |
 | `UnavailableBadge` | 값 대신 보이는 `조회 불가` 알약 |
-| `Segment` | 테두리 없는 세그먼트(크기 `sm` 26 · `md` 28 · 화면 헤더 탭 `lg` 32). `fill` 이면 조각이 트랙 폭을 똑같이 나눈다 |
+| `Segment` | 테두리 없는 세그먼트(크기 `sm` 26 · `md` 28 · 화면 헤더 탭 `lg` 32. 스케줄러 그룹의 머리 탭은 `md`). `fill` 이면 조각이 트랙 폭을 똑같이 나눈다 |
 | `Fab` · `FabAnchor` | 떠 있는 ＋ 의 원(지름 56 · `bg-primary` · 바깥 뷰의 그림자 · 누를 때 촉각) · 홀로 뜨는 ＋ 의 위치 상자. 하단바 위 슬롯은 부르는 쪽이 감싼다([[ADR-062]] 결정 18) |
 | `Popover` | `PopoverLayer` · `AnchoredPopover` · 상자 네 변 어디에나 붙는 꼬리 `PopoverCaret`([[ADR-062]] 결정 9) |
 | `ModalHeader` | 가운데 모달의 머리 줄. 왼쪽 40 원 배지 옆에 제목 · 설명([[ADR-062]] 결정 8) |
@@ -106,7 +107,7 @@
 | `AmountFigure` | 시트의 큰 숫자. 칠 수 없다 |
 | `MemoField` | 시트의 메모 칸. 비어 있으면 `메모 추가` 칸, 적으면 `메모` 라벨 아래 본문 전체. 누르면 부르는 쪽이 여러 줄 입력 카드를 연다([[ADR-051]] 결정 14 · [[ADR-048]] 결정 19). `onPress` 가 없으면 누를 수 없는 읽기 전용이다([[ADR-228]] 결정 7) |
 | `SearchField` | 목록을 좁히는 입력 칸. 돋보기와 한 줄 입력이 선 `card-inset` 칸이고, 칸 카드 안 칸과 높이 · 바탕이 같다([[ADR-228]] 결정 9) |
-| `BackButton` | 헤더의 `←`. 크기는 하나(28px · 흐린 화살표) |
+| `BackButton` | 화면 머리의 뒤로. `HeaderButton` 의 뒤로 원에 이름 `뒤로` 를 붙인 것이고, 크기는 하나다([[ADR-060]] 결정 21) |
 | `CalendarGrid` · `DateSelect` · `TimeWheel` | 달력 격자 · 날짜 선택 버튼 · 시각 휠. `DateSelect` 의 `readOnly` 는 화살표를 빼고 누르지 못하게 한 바꿀 수 없는 날짜다([[ADR-228]] 결정 9) |
 | `PartyShareSummary` | 분배 요약 줄([[ADR-038]]) |
 | `Stepper` | `−` · 숫자 · `+` 고르개. 크기 `sm` · `md`. 색은 세그먼트와 같아 어디에 놓여도 같다([[ADR-060]] 결정 14). 값이 바뀌면 `selectionFeedback()` 햅틱을 낸다([[ADR-059]] 결정 10) |
@@ -184,7 +185,7 @@
 | 항목 | 동작 |
 |---|---|
 | 스크롤 | 화면마다 `ScreenScroll` 하나. 헤더도 함께 스크롤되고 고정 영역이 없다. 화면 아래의 저장 · 적용 버튼 바(`SettingsActionBar` · `EntryScroll` 의 `footer`)만 예외다([[ADR-063]] 결정 1) |
-| 헤더 | 제목 줄 + 갱신 시각 줄 + 다른 페이지로 가는 것. 주기 · 필터 탭은 제목 덩어리 오른쪽(`trailing`) |
+| 헤더 | 제목 줄 + 갱신 시각 줄 + 다른 페이지로 가는 것. 주기 · 필터 탭은 제목 덩어리 오른쪽(`trailing`). 뒤로 · 설정 원(44)이 서는 제목 줄은 44 다 |
 | 간격 | 헤더와 콘텐츠, 블록끼리 `gap-2`(8). 헤더는 아래 여백이 없다 |
 | 상단 안전영역 | 헤더가 패딩으로 차지한다. `ScreenScroll` 은 헤더를 반드시 받는다 |
 | 안전영역 페이드 | 위는 상단 안전영역에서, 아래는 하단바 캡슐의 한가운데에서 콘텐츠가 투명해진다 |

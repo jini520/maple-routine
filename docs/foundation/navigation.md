@@ -28,7 +28,8 @@
 | `components/organisms/BottomBar/bar-symbol.ios.tsx` · `bar-symbol.android.tsx` | 일곱 칸의 플랫폼 그림. iOS 는 SF Symbols(`assets/bar-sf/`), 안드로이드는 lucide 와 직접 그린 아이콘 |
 | `components/organisms/BottomBar/BarGlyph.tsx` | 칸 하나의 아이콘 · 라벨. 바와 미리보기가 같이 쓴다 |
 | `components/organisms/BottomBar/BarPreview.tsx` | 설정의 하단 탭 순서 페이지가 그리는 바 한 행의 그림 |
-| `components/organisms/BottomBar/bar-shape.ts` | 바와 미리보기가 같이 쓰는 그림자 |
+| `components/organisms/BottomBar/bar-shape.ts` | 바와 미리보기가 같이 쓰는 알약 그림자 |
+| `lib/theme/floating-plate.ts` | 바 판의 색 · 유리 색 · 그림자. 화면 머리의 원 버튼(`HeaderButton`)과 같이 쓴다 |
 | `components/organisms/BottomBar/bar-colors.ts` | 테마에서 바 색을 계산한다 |
 | `components/organisms/BottomBar/bar-store.ts` | 그룹마다 마지막으로 보던 하위(`lastSub`) |
 | `features/bar-order/config.ts` · `features/bar-order/store.ts` | 사용자가 정한 바 순서를 표에 맞춰 읽고 저장한다([[ADR-152]]) |
