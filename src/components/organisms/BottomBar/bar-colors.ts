@@ -62,11 +62,8 @@ export interface BarColors {
   readonly glassPill: string
   /** ← 원을 누르는 동안 까는 바탕. 머리 원 버튼과 같은 값이다. */
   readonly pressFill: string
-  /**
-   * 렌즈 안 바 판에 얹는 흰빛의 세기(0 ~ 1). 시스템 다크 탭 바는 렌즈 안 판이 렌즈 밖보다 밝다(녹화 밝기 약 80 대 43).
-   * 라이트는 그 차이가 없어 0 이다.
-   */
-  readonly lensLift: number
+  /** iOS 에서 누르고 끄는 동안 렌즈(`BarLens.tsx`)가 그리는 렌즈 안 바 판과 렌즈 테. */
+  readonly lens: BarLensLook
 
   /**
    * 활성 항목의 아이콘과 라벨이 함께 쓰는 색. 강조색을 읽힐 때까지 민 값.
@@ -89,6 +86,66 @@ export interface BarColors {
    * 그대로 쓴다. 그쪽까지 바꾸면 테마 정체성을 건드리게 된다.
    */
   readonly muted: string
+}
+
+/**
+ * 렌즈 안에 비친 바 판과 렌즈 테. 시스템 탭 바를 재서 맞춘 값이다.
+ *
+ * 렌즈 안 판이 판 밖 띠와 또렷하게 갈려야 렌즈 뒤에 바가 비쳐 보인다. 라이트는 시스템 화면(3 배)을 픽셀로 쟀고,
+ * 다크는 판 밝기를 시스템 녹화로, 선을 시스템 다크 화면으로 맞췄다.
+ */
+export interface BarLensLook {
+  /**
+   * 흐린 렌즈 뒤 그림 위에 얹는 바 색의 세기(0 ~ 1).
+   *
+   * 라이트 유리 바는 렌즈 밖에서 바 색으로 보이고 시스템은 렌즈 안 판도 같은 색이라 1 이다. 낮추면 페이지 바탕색이 섞여
+   * 판이 밖보다 어두워지고 판 밖 띠와 갈리지 않는다(60% 에서 렌은 판 251 · 띠 246).
+   */
+  readonly plateAlpha: number
+  /** 렌즈 안 바 판에 얹는 흰빛의 세기(0 ~ 1). 시스템 다크 탭 바는 렌즈 안 판이 렌즈 밖보다 밝다(녹화 밝기 약 80 대 43). */
+  readonly lift: number
+  /** 렌즈 안 바 판의 끝선. 진짜 유리 바의 가는 끝선이 렌즈에 비친 것이다. */
+  readonly plateLine: string
+  /** 판 밖 띠를 판 끝에서 어둡게 하는 세기(0 ~ 1). 바깥으로 6 에 걸쳐 옅어진다. */
+  readonly bandShade: number
+  /** 렌즈 바깥 끝의 가는 선. 렌즈 가장자리의 흰 반사광 바깥에 서서 렌즈가 흰 바 · 페이지에 묻히지 않는다. */
+  readonly rimLine: string
+  /** 렌즈가 바 밖 화면에 드리우는 그림자의 세기(0 ~ 1). */
+  readonly dropShadow: number
+  /** 렌즈 위아래 곧은 테 안쪽의 부드러운 흰 반사광 세기(0 ~ 1). 양 끝 둥근 테에는 두지 않는다. */
+  readonly rimGlow: number
+  /** 렌즈 위아래 곧은 테 안쪽, 끝선 바로 안의 가는 밝은 선. */
+  readonly rimLight: string
+}
+
+/**
+ * 라이트 렌즈. 시스템 라이트 탭 바 화면(3 배) 기준: 렌즈 안 판 255 · 판 끝선 229 · 판 밖 띠는 테 쪽 255 에서 판 쪽 238 ~ 243 ·
+ * 렌즈 끝선 216 ~ 225(양 끝은 186) · 렌즈 아래 그림자 약 −12.
+ */
+const LIGHT_LENS: BarLensLook = {
+  plateAlpha: 1,
+  lift: 0,
+  plateLine: 'rgba(0,0,0,0.11)',
+  bandShade: 0.03,
+  rimLine: 'rgba(0,0,0,0.14)',
+  dropShadow: 0.05,
+  rimGlow: 0.18,
+  rimLight: 'rgba(255,255,255,0)',
+}
+
+/**
+ * 다크 렌즈. 시스템 다크 탭 바 화면 기준: 렌즈 안 판 끝과 렌즈 위아래 테 안쪽에 가는 밝은 선이 있고, 렌즈 바깥 끝은 어두운
+ * 선이다(양 끝은 더 진하다). 판 밖 띠 그늘과 그림자는 어두운 화면에서 보이지 않아 두지 않는다.
+ */
+const DARK_LENS: BarLensLook = {
+  plateAlpha: 0.6,
+  lift: 0.17,
+  plateLine: 'rgba(255,255,255,0.15)',
+  bandShade: 0,
+  rimLine: 'rgba(0,0,0,0.3)',
+  dropShadow: 0,
+  rimGlow: 0.06,
+  rimLight: 'rgba(255,255,255,0.3)',
 }
 
 /**
@@ -169,7 +226,7 @@ export function resolveBarColors(theme: ThemeDefinition): BarColors {
       pillOnGlass: 'rgba(255,255,255,0.1)',
       glassPill: 'rgba(255,255,255,0.14)',
       pressFill: plate.pressFill,
-      lensLift: 0.17,
+      lens: DARK_LENS,
       accent: liftAboveMuted(theme.primaryInk, theme.textMuted),
       muted: withChroma(theme.textMuted, 0),
       bar: plate.color,
@@ -185,7 +242,7 @@ export function resolveBarColors(theme: ThemeDefinition): BarColors {
     pillOnGlass: withHexAlpha(theme.text, 0.05),
     glassPill: 'rgba(0,0,0,0.06)',
     pressFill: plate.pressFill,
-    lensLift: 0,
+    lens: LIGHT_LENS,
     accent: theme.primaryInk,
     muted: withChroma(theme.textMuted, 0),
     bar: plate.color,

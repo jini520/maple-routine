@@ -10,6 +10,15 @@ import { FLOATING_PRESS_SPRING, FLOATING_RELEASE_SPRING } from '../../../lib/the
 /** 처음 누른 자리에서 이만큼 넘게 움직여야 끌기다. 그 안의 떨림은 누름이다. */
 export const DRAG_THRESHOLD = 3
 
+/** 끝 칸 밖으로 밀 때 알약이 끝 칸 가운데를 넘어 따라가는 거리의 상한. 멀리 밀수록 이 값에 다가간다. */
+export const END_PULL_MAX = 6
+
+/** 끝 칸 밖으로 민 거리에서 알약이 끝 칸을 넘어 따라가는 거리. 처음에는 손가락의 0.55 배로 따라가다 점점 덜 따라간다. */
+function endPull(over: number): number {
+  'worklet'
+  return (over * 0.55 * END_PULL_MAX) / (over * 0.55 + END_PULL_MAX)
+}
+
 /** 시스템 탭 바를 녹화해 맞춘 스프링. mass 1. */
 export const TRAVEL_SPRING = { stiffness: 410, damping: 36, mass: 1 }
 /** 누를 때 바 부풀기 · ← 누름. 머리 원 버튼과 같은 값이다. */
@@ -134,6 +143,7 @@ export interface PressMove {
 
 /**
  * 손가락이 움직임. 처음 자리에서 `DRAG_THRESHOLD` 를 넘으면 끌기이고, 그 뒤 알약은 손가락이 움직인 만큼만 따라간다.
+ * 첫 칸 · 끝 칸 밖으로는 `endPull` 만큼만 넘어간다.
  *
  * @param translation 처음 누른 자리에서 움직인 거리
  * @param pillPos 지금 알약 가운데
@@ -151,7 +161,9 @@ export function movePress(press: PressState, pos: number, translation: number, p
   if (!next.dragging) return { press: next, pillPos: null, startedDrag, startedLens }
   const min = slotCenter(0, slots)
   const max = slotCenter(slots.count - 1, slots)
-  return { press: next, pillPos: Math.max(min, Math.min(max, pos + next.dragOffset)), startedDrag, startedLens }
+  const want = pos + next.dragOffset
+  const pulled = want < min ? min - endPull(min - want) : want > max ? max + endPull(want - max) : want
+  return { press: next, pillPos: pulled, startedDrag, startedLens }
 }
 
 export interface PressEnd {

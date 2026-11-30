@@ -14,7 +14,7 @@ import { placePopover } from '../lib/place-dropdown'
 import { useBottomSafeAreaPx } from '../lib/safe-area'
 import { useScreenLayout } from '../lib/screen-layout'
 import type { PopoverAnchorRect } from './useAnchoredPopover'
-import { useButtonNavigation } from './useButtonNavigation'
+import { useBarBottomEdge } from './useBarBottomEdge'
 
 /** 상자가 화면 위아래 안전영역에서 띄우는 여백. 드롭다운과 같은 값이다. */
 const EDGE_GAP_PX = 12
@@ -33,7 +33,7 @@ export function usePopoverPlacement(anchor: PopoverAnchorRect | null, gap: numbe
   const layout = useScreenLayout()
   const insets = useSafeAreaInsets()
   const bottomSafeAreaPx = useBottomSafeAreaPx()
-  const buttonNavigation = useButtonNavigation()
+  const barEdge = useBarBottomEdge()
   const [height, setHeight] = useState<number | null>(null)
 
   function onLayout(event: LayoutChangeEvent): void {
@@ -54,7 +54,7 @@ export function usePopoverPlacement(anchor: PopoverAnchorRect | null, gap: numbe
     edgeGap: EDGE_GAP_PX,
     gap,
     // 하단바 윗변. 토스트가 서는 자리와 같은 계산이다
-    coveredBottomPx: bottomSafeAreaPx + resolveBottomBarSpace(layout, buttonNavigation).spacePx,
+    coveredBottomPx: bottomSafeAreaPx + resolveBottomBarSpace(layout, barEdge).spacePx,
   })
   return { ...placed, measured: true, onLayout }
 }

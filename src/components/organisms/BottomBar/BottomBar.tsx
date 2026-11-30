@@ -30,7 +30,7 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { useBarOrderStore } from '../../../features/bar-order/store'
-import { useButtonNavigation } from '../../../hooks/useButtonNavigation'
+import { useBarBottomEdge } from '../../../hooks/useBarBottomEdge'
 import { useKeyboardShown } from '../../../hooks/useKeyboardShown'
 import {
   BACK_CIRCLE,
@@ -67,7 +67,8 @@ import { scrollPageToTop } from '../../../navigation/scroll-to-top'
 import type { LayerRouteName, TabRouteName } from '../../../navigation/routes'
 import { useThemeAppearance } from '../../../theme/context'
 import { LensCanvas } from './BarLens'
-import { colorToUniform, useLensBackdrop, useLensRowImages, type LensRowSpec } from './lens-images'
+import { useLensBackdrop, useLensRowImages, type LensRowSpec } from './lens-images'
+import { colorToUniform, lensLookUniforms, premultiplied } from './lens-shader'
 import { BarBackGlyph, BarGlyph } from './BarGlyph'
 import { resolveBarColors } from './bar-colors'
 import {
@@ -165,7 +166,7 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
   const order = useBarOrderStore((state) => state.order)
   const isKeyboardShown = useKeyboardShown()
   const screenLayout = useScreenLayout()
-  const buttonNavigation = useButtonNavigation()
+  const barEdge = useBarBottomEdge()
   const colors = resolveBarColors(definition)
   const glass = isLiquidGlassAvailable()
   const useLens = Platform.OS === 'ios'
@@ -196,7 +197,7 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
   // 값은 칸이 늘어선 방향(main)과 가로지르는 방향(cross)으로 적는다. 오른쪽 레일 화면은 바를 세로 막대로 세우고
   // main 이 세로다.
   const vertical = screenLayout.kind === 'side-rail'
-  const metrics = resolveBottomBarMetrics(screenLayout.contentWidthPx, buttonNavigation)
+  const metrics = resolveBottomBarMetrics(screenLayout.contentWidthPx, barEdge)
   const rail = resolveRailBarMetrics({ layout: screenLayout, bottomSafeAreaPx, itemCount: BAR_GROUPS.length })
   /** 바 두께(cross). */
   const thickness = vertical ? rail.widthPx : BAR_HEIGHT
@@ -543,7 +544,6 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
       }
     }),
   ]
-  const lensEdge = definition.mode === 'dark' ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.28)'
   const themeKey = [definition.mode, definition.bg, colors.bar].join('|')
   const lensSignature = [
     screenLayout.windowWidthPx,
@@ -552,7 +552,6 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
     themeKey,
     colors.accent,
     colors.muted,
-    lensEdge,
     JSON.stringify(order),
   ].join('|')
   // 위 화면이나 백그라운드에서 돌아올 때 줄 그림도 다시 뜬다(가려진 동안 뜬 그림이 비어 있을 수 있다).
@@ -564,7 +563,6 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
     pillThickness,
     colors.accent,
     colors.muted,
-    lensEdge,
     lensSignature,
     LENS_EXT,
     colors.bar,
@@ -741,7 +739,6 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
                     rowKey={rowKey}
                     currentRow={currentRowSV}
                     enterFrom={ENTER_FROM}
-                    lensLift={colors.lensLift}
                     holdW={HOLD_GROW_W}
                     holdH={HOLD_GROW_H}
                     zoom={LENS_ZOOM}
@@ -752,7 +749,7 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
                     originY={lensCrossStart}
                     barW={barLengthSV}
                     barH={thickness}
-                    glassTint={[...colorToUniform(colors.bar).slice(0, 3), 0.6]}
+                    look={lensLookUniforms(colors)}
                     pillFill={premultiplied(colors.glassPill)}
                   />
                 </SwapLayer>
@@ -808,12 +805,6 @@ function useBackGesture(press: SharedValue<number>, goBack: () => void): ReturnT
     .onFinalize(() => {
       press.set(withSpring(0, RELEASE_SPRING))
     })
-}
-
-/** 셰이더에 넘기는 premultiplied rgba(0 ~ 1 네 개). */
-function premultiplied(color: string): number[] {
-  const [r, g, b, a] = colorToUniform(color)
-  return [r * a, g * a, b * a, a]
 }
 
 /**
