@@ -1,6 +1,6 @@
 // `BossManageScreen.test.tsx` 574줄의 **명세를 읽어 다시 쓴 것**이다.
 import { useCharacterSelectionStore } from '../../../features/character-selection/store'
-import { act, fireEvent, screen, within } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { create, type StoreApi, type UseBoundStore } from 'zustand'
 
 import { bossesInSection, bossKeyOfApiName } from '../../../lib/boss/bosses'
@@ -200,9 +200,14 @@ async function press(element: AtomElement): Promise<void> {
   })
 }
 
-/** 수동 모드 행의 추적 토글. 이 버튼에 보스명이 `aria-label` 로 박혀 있다. */
+/** 수동 모드 행의 추적 토글. 이 체크박스 역할의 누르개에 보스명이 `aria-label` 로 박혀 있다. */
 function rowToggle(bossName: string): AtomElement {
   return screen.getByLabelText(bossName)
+}
+
+/** 보스 행의 카드 */
+function row(bossName: string): AtomElement {
+  return screen.getByTestId(`boss-manage-row-${keyOf(bossName)}`)
 }
 
 function stateOf(node: AtomElement): { selected?: boolean; disabled?: boolean; checked?: boolean } {
@@ -369,8 +374,8 @@ describe('BossManageScreen: 수동 모드', () => {
 
     await renderScreen()
 
-    expect(stateOf(rowToggle('자쿰')).selected).toBe(true)
-    expect(stateOf(rowToggle('매그너스')).selected).toBe(false)
+    expect(stateOf(rowToggle('자쿰')).checked).toBe(true)
+    expect(stateOf(rowToggle('매그너스')).checked).toBe(false)
   })
 
   it('추적 중인 행에만 난이도 고르개와 파티 줄이 선다', async () => {
@@ -385,17 +390,38 @@ describe('BossManageScreen: 수동 모드', () => {
     expect(screen.queryByLabelText('자쿰 파티 인원과 비율 변경')).toBeNull()
   })
 
-  // 추적은 초상화의 링과 체크로만 보인다. 행 테두리 · 바탕색으로 가르지 않는다. 초상은 꾸밈이라 읽히지 않는다.
-  it('추적 중인 행의 초상화에만 추적 표시가 붙는다', async () => {
+  // 추적은 카드 오른쪽 끝의 체크박스가 보인다. 컨텐츠 관리와 같다. 상자는 꾸밈이라 읽히지 않고, 읽는 것은 카드 토글의 체크 상태다.
+  it('모든 행에 체크박스가 서고, 추적 중인 행만 켜진다', async () => {
     mockSchedule({ characters: [character()] })
     mockStore({ manualTrackedByOcid: { 'ocid-1': [trackedBoss('스우', 'hard'), trackedBoss('자쿰', 'chaos')] } })
 
     await renderScreen()
 
-    const row = (bossName: string): AtomElement => screen.getByTestId(`boss-manage-row-${keyOf(bossName)}`)
-    expect(within(row('스우')).getByTestId('boss-tracked-mark', HIDDEN)).toBeTruthy()
-    expect(within(row('자쿰')).getByTestId('boss-tracked-mark', HIDDEN)).toBeTruthy()
-    expect(within(row('매그너스')).queryByTestId('boss-tracked-mark', HIDDEN)).toBeNull()
+    const box = (bossName: string): AtomElement => within(row(bossName)).getByTestId('checkbox-box', HIDDEN)
+    // 켜진 상자만 체크를 그린다.
+    expect(box('스우').children).not.toHaveLength(0)
+    expect(box('자쿰').children).not.toHaveLength(0)
+    expect(box('매그너스').children).toHaveLength(0)
+  })
+
+  // 바탕 판이 없어 펼친 배지가 바로 오른쪽 이름 위에 겹치고, 난이도가 넷이면 파티 요약까지 닿는다.
+  it('고르개를 펼친 동안 그 행의 이름과 파티 요약을 감추고, 다 접히면 다시 세운다', async () => {
+    mockSchedule({ characters: [character()] })
+    mockStore({ manualTrackedByOcid: { 'ocid-1': [trackedBoss('스우', 'hard'), trackedBoss('자쿰', 'chaos')] } })
+    await renderScreen()
+
+    await press(screen.getByLabelText('스우 난이도 하드, 눌러서 바꾸기'))
+
+    expect(within(row('스우')).queryByText('스우')).toBeNull()
+    expect(screen.queryByLabelText('스우 파티 인원과 비율 변경')).toBeNull()
+    // 다른 행은 그대로다.
+    expect(within(row('자쿰')).getByText('자쿰')).toBeTruthy()
+    expect(screen.getByLabelText('자쿰 파티 인원과 비율 변경')).toBeTruthy()
+
+    await press(screen.getByLabelText('스우 익스트림'))
+
+    await waitFor(() => expect(within(row('스우')).getByText('스우')).toBeTruthy())
+    expect(screen.getByLabelText('스우 파티 인원과 비율 변경')).toBeTruthy()
   })
 
   // 누를 때마다 저장하면 그만큼 서버 동기화가 깨어난다. 누른 것은 초안에 들고 화면은 초안을 얹어 그린다.
@@ -412,8 +438,7 @@ describe('BossManageScreen: 수동 모드', () => {
 
     await press(rowToggle('스우'))
 
-    expect(stateOf(rowToggle('스우')).selected).toBe(true)
-    expect(within(screen.getByTestId('boss-manage-row-lotus')).getByTestId('boss-tracked-mark', HIDDEN)).toBeTruthy()
+    expect(stateOf(rowToggle('스우')).checked).toBe(true)
     expect(screen.getByLabelText('스우 난이도 익스트림, 눌러서 바꾸기')).toBeTruthy()
     expect(store.saveBossManageDraft).not.toHaveBeenCalled()
 
@@ -441,7 +466,7 @@ describe('BossManageScreen: 수동 모드', () => {
 
     await press(rowToggle('스우'))
 
-    expect(stateOf(rowToggle('스우')).selected).toBe(false)
+    expect(stateOf(rowToggle('스우')).checked).toBe(false)
     await press(saveButton())
     expect(store.saveBossManageDraft).toHaveBeenCalledWith('ocid-1', { tracking: { lotus: null }, party: {} })
   })
@@ -476,7 +501,7 @@ describe('BossManageScreen: 수동 모드', () => {
   })
 
   // 행에는 스테퍼가 없다. 수 하나만 올리고 내릴 수 있어 비율이 들어갈 자리가 없다.
-  it('파티 줄은 결정석 몫을 적고 변경으로 모달을 연다', async () => {
+  it('파티 줄은 결정석 몫을 적고, 연필 · 배지 버튼으로 모달을 연다', async () => {
     mockSchedule({ characters: [character()] })
     mockStore({
       manualTrackedByOcid: { 'ocid-1': [trackedBoss('스우', 'extreme')] },
@@ -491,9 +516,12 @@ describe('BossManageScreen: 수동 모드', () => {
     })
     await renderScreen()
 
-    // 이 화면은 소수 첫째 자리까지다. 보스 수익 카드만 줄이 좁아 소수를 뗀다.
+    // 소수 셋째 자리까지다. 보스 수익 카드와 같은 수를 적는다.
     expect(screen.getByText('66.667%')).toBeTruthy()
     expect(screen.queryByText('결정석')).toBeNull()
+    // 보스 관리는 `변경` 글자 대신 연필이다. 보스 수익 행은 `변경` 그대로다.
+    expect(screen.queryByText('변경')).toBeNull()
+    expect(within(screen.getByLabelText('스우 파티 인원과 비율 변경')).getByTestId('party-share-pencil')).toBeTruthy()
 
     await press(screen.getByLabelText('스우 파티 인원과 비율 변경'))
 
@@ -550,7 +578,7 @@ describe('BossManageScreen: 수동 모드', () => {
     await press(saveButton())
 
     expect(mockShowError).toHaveBeenCalledWith('추적 목록을 저장하지 못했습니다')
-    expect(stateOf(rowToggle('자쿰')).selected).toBe(true)
+    expect(stateOf(rowToggle('자쿰')).checked).toBe(true)
     expect(stateOf(saveButton()).disabled).toBe(false)
   })
 
@@ -594,7 +622,7 @@ describe('BossManageScreen: 수동 모드', () => {
     await press(saveButton())
 
     expect(stateOf(saveButton()).disabled).toBe(true)
-    expect(stateOf(rowToggle('스우')).selected).toBe(true)
+    expect(stateOf(rowToggle('스우')).checked).toBe(true)
     expect(mockShowSuccess).not.toHaveBeenCalled()
     expect(goBack).not.toHaveBeenCalled()
   })
@@ -608,7 +636,7 @@ describe('BossManageScreen: 수동 모드', () => {
     await press(rowToggle('스우'))
     await receive({ manualTrackedByOcid: { 'ocid-1': [trackedBoss('자쿰', 'chaos')] } })
 
-    expect(stateOf(rowToggle('자쿰')).selected).toBe(true)
+    expect(stateOf(rowToggle('자쿰')).checked).toBe(true)
     await press(saveButton())
     expect(store.saveBossManageDraft).toHaveBeenCalledWith('ocid-1', { tracking: { lotus: 'normal' }, party: {} })
   })
@@ -623,13 +651,13 @@ describe('BossManageScreen: 수동 모드', () => {
       useCharacterSelectionStore.setState({ selectedOcid: 'ocid-2' })
     })
 
-    expect(stateOf(rowToggle('스우')).selected).toBe(false)
+    expect(stateOf(rowToggle('스우')).checked).toBe(false)
     expect(stateOf(saveButton()).disabled).toBe(true)
   })
 })
 
 describe('BossManageScreen: 자동 모드', () => {
-  // 상단 안내 한 줄을 없앤다. 체크가 없고 스테퍼만 있다는 것을 화면이 이미
+  // 상단 안내 한 줄을 없앤다. 체크박스가 없고 파티 요약만 있다는 것을 화면이 이미
   // 보여 준다. 설명은 보스 관리 FAQ(`boss-manage` 묶음)가 진다.
   it('안내 문구 없이 등록 보스만 나오고 체크 토글이 없다', async () => {
     mockSchedule({ characters: [character({ weeklyBosses: [registeredBoss()] })] })
@@ -639,9 +667,9 @@ describe('BossManageScreen: 자동 모드', () => {
     expect(screen.queryByText(/자동 모드에서는 목록이 게임 등록 기준이에요/)).toBeNull()
     expect(screen.getByText('자쿰')).toBeTruthy()
     expect(screen.queryByText('매그너스')).toBeNull()
-    // 수동 모드의 행 토글 버튼과 추적 표시가 없다.
+    // 수동 모드의 행 토글 버튼과 체크박스가 없다.
     expect(screen.queryByLabelText('자쿰')).toBeNull()
-    expect(screen.queryByTestId('boss-tracked-mark', HIDDEN)).toBeNull()
+    expect(screen.queryByTestId('checkbox-box', HIDDEN)).toBeNull()
   })
 
   it('토글을 켜면 전체 보스가 나와 미등록 보스도 파티를 미리 설정할 수 있다', async () => {
@@ -846,13 +874,23 @@ describe('BossManageScreen: 주간 12개 한도', () => {
     expect(stateOf(blocked).disabled).not.toBe(true)
   })
 
+  // 그림 카드에서 글자만 흐리면 그림이 그대로 밝아 흐린 행으로 안 읽힌다. 컨텐츠 관리의 잠긴 행처럼 카드째 덮는다.
+  it('한도가 찬 상태에서는 고르지 못하는 행에만 스크림을 덮는다', async () => {
+    atLimit()
+    await renderScreen()
+
+    expect(within(row(WEEKLY_NAMES[WEEKLY_BOSS_CLEAR_LIMIT])).getByTestId('boss-manage-limit-scrim', HIDDEN)).toBeTruthy()
+    expect(within(row(TWELVE[0])).queryByTestId('boss-manage-limit-scrim', HIDDEN)).toBeNull()
+    expect(within(row(MONTHLY_NAME)).queryByTestId('boss-manage-limit-scrim', HIDDEN)).toBeNull()
+  })
+
   it('한도가 찬 상태에서 미선택 보스를 누르면 켜지 않고 정보 톤 토스트로 이유를 알린다', async () => {
     atLimit()
     await renderScreen()
 
     await press(rowToggle(WEEKLY_NAMES[WEEKLY_BOSS_CLEAR_LIMIT]))
 
-    expect(stateOf(rowToggle(WEEKLY_NAMES[WEEKLY_BOSS_CLEAR_LIMIT])).selected).toBe(false)
+    expect(stateOf(rowToggle(WEEKLY_NAMES[WEEKLY_BOSS_CLEAR_LIMIT])).checked).toBe(false)
     // 실패가 아니라 규칙 안내라 `showError` 가 아니다(그쪽은 자동 소멸이 없다).
     expect(mockShowInfo).toHaveBeenCalledWith(`주간 ${WEEKLY_BOSS_CLEAR_LIMIT}개를 모두 선택했어요`)
     expect(mockShowError).not.toHaveBeenCalled()
@@ -870,7 +908,7 @@ describe('BossManageScreen: 주간 12개 한도', () => {
       within(screen.getByTestId('boss-section-header-weekly')).getByText(`추적 ${WEEKLY_BOSS_CLEAR_LIMIT}/${WEEKLY_BOSS_CLEAR_LIMIT}`),
     ).toBeTruthy()
     await press(rowToggle(WEEKLY_NAMES[WEEKLY_BOSS_CLEAR_LIMIT]))
-    expect(stateOf(rowToggle(WEEKLY_NAMES[WEEKLY_BOSS_CLEAR_LIMIT])).selected).toBe(false)
+    expect(stateOf(rowToggle(WEEKLY_NAMES[WEEKLY_BOSS_CLEAR_LIMIT])).checked).toBe(false)
     expect(mockShowInfo).toHaveBeenCalledWith(`주간 ${WEEKLY_BOSS_CLEAR_LIMIT}개를 모두 선택했어요`)
   })
 
@@ -884,7 +922,7 @@ describe('BossManageScreen: 주간 12개 한도', () => {
     await press(saveButton())
 
     expect(mockShowInfo).toHaveBeenCalledWith(`주간 ${WEEKLY_BOSS_CLEAR_LIMIT}개를 모두 선택했어요`)
-    expect(stateOf(rowToggle('자쿰')).selected).toBe(true)
+    expect(stateOf(rowToggle('자쿰')).checked).toBe(true)
     expect(stateOf(saveButton()).disabled).toBe(false)
   })
 
@@ -903,7 +941,7 @@ describe('BossManageScreen: 주간 12개 한도', () => {
 
     await press(rowToggle(TWELVE[0]))
 
-    expect(stateOf(rowToggle(TWELVE[0])).selected).toBe(false)
+    expect(stateOf(rowToggle(TWELVE[0])).checked).toBe(false)
   })
 
   it.each([
@@ -915,7 +953,7 @@ describe('BossManageScreen: 주간 12개 한도', () => {
 
     await press(rowToggle(name))
 
-    expect(stateOf(rowToggle(name)).selected).toBe(true)
+    expect(stateOf(rowToggle(name)).checked).toBe(true)
     expect(mockShowInfo).not.toHaveBeenCalled()
   })
 })

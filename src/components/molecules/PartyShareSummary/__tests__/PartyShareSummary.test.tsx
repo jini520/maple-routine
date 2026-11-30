@@ -1,7 +1,9 @@
 // 파티 분배를 적고 모달로 보내는 줄.
 //
-// 배지 하나가 상태를 말한다. `솔로` · `파티 3인` · `67%` 셋 중 하나이고 `67%` 는 결정석 몫이다.
+// 배지 하나가 상태를 말한다. `솔로` · `파티 3인` · `67%` · `제외` 넷 중 하나이고 `67%` 는 결정석 몫이다.
 // 비율이 결정석에만 있어 무엇의 비율인가를 물을 일이 없다.
+
+import { fireEvent, within } from '@testing-library/react-native'
 
 import { flattenStyle, renderAtom } from '../../../__tests__/render-atom'
 import { PartyShareSummary } from '../PartyShareSummary'
@@ -39,7 +41,7 @@ describe('PartyShareSummary', () => {
   })
 
   // 두 크기가 같은 수를 말한다. 카드만 반올림하면 같은 비율이 화면마다 다른 수로 보인다(사용자 지정).
-  it('sm 도 소수 첫째 자리까지 적는다', async () => {
+  it('sm 도 소수 셋째 자리까지 적는다', async () => {
     const 작은 = await renderAtom(
       <PartyShareSummary
         label="스우"
@@ -94,6 +96,51 @@ describe('PartyShareSummary', () => {
 
     expect(차례(오른쪽)).toEqual(['변경', '배지'])
     expect(차례(왼쪽)).toEqual(['배지', '변경'])
+  })
+})
+
+// 보스 관리 카드. `변경` 글자 옆의 배지는 눌러야 할 것으로 안 보였다(사용자). 연필이 배지를 고칠 수 있다는 표시다.
+describe('PartyShareSummary: 연필', () => {
+  it('`변경` 글자 없이 연필과 배지가 한 버튼이고, 배지를 눌러도 연다', async () => {
+    const onPress = jest.fn()
+    const view = await renderAtom(
+      <PartyShareSummary label="스우" partySize={3} crystal={EVEN} side="end" editMark="pencil" onPress={onPress} />,
+    )
+
+    expect(view.queryByText('변경')).toBeNull()
+    const button = view.getByLabelText('스우 파티 인원과 비율 변경')
+    expect(within(button).getByTestId('party-share-pencil')).toBeTruthy()
+    expect(within(button).getByTestId('party-share-badge')).toHaveTextContent('파티 3인')
+
+    fireEvent.press(within(button).getByText('파티 3인'))
+    expect(onPress).toHaveBeenCalledTimes(1)
+  })
+
+  // 배지가 가장자리에 붙고 연필은 그 안쪽이다. `변경` 과 같은 규칙이다.
+  it('오른쪽에 붙으면 연필이 배지 왼쪽에, 왼쪽에 붙으면 배지 오른쪽에 선다', async () => {
+    const 차례 = (view: Awaited<ReturnType<typeof renderAtom>>): string[] =>
+      view
+        .getByLabelText('스우 파티 인원과 비율 변경')
+        .children.map((node) => (typeof node !== 'string' && node.props.testID === 'party-share-pencil' ? '연필' : '배지'))
+
+    const 오른쪽 = await renderAtom(
+      <PartyShareSummary label="스우" partySize={2} crystal={EVEN} side="end" editMark="pencil" onPress={jest.fn()} />,
+    )
+    const 왼쪽 = await renderAtom(
+      <PartyShareSummary label="스우" partySize={2} crystal={EVEN} editMark="pencil" onPress={jest.fn()} />,
+    )
+
+    expect(차례(오른쪽)).toEqual(['연필', '배지'])
+    expect(차례(왼쪽)).toEqual(['배지', '연필'])
+  })
+
+  it('고칠 수 없는 행에는 연필도 버튼도 없다', async () => {
+    const view = await renderAtom(
+      <PartyShareSummary label="스우" partySize={2} crystal={EVEN} editMark="pencil" disabled onPress={jest.fn()} />,
+    )
+
+    expect(view.queryByTestId('party-share-pencil')).toBeNull()
+    expect(view.queryByLabelText('스우 파티 인원과 비율 변경')).toBeNull()
   })
 })
 
