@@ -1,10 +1,7 @@
-import { Pressable } from 'react-native'
-
-import { ArrowLeftIcon } from '../../atoms'
-import { tapFeedback } from '../../../native/haptics'
+import { HeaderButton } from '../../atoms'
 
 /**
- * 페이지 헤더의 `←`. 누르면 두드림을 내고 `onPress` 를 부른다.
+ * 페이지 머리의 뒤로. 머리 원 버튼(`HeaderButton`)의 뒤로 기호에 이름 `뒤로` 를 붙인 것이다.
  *
  * **새 페이지의 뒤로 버튼은 이것을 쓴다.** 호출부마다 `Pressable` 을 세우면 다음 페이지가
  * 두드림을 빠뜨리고, 그 페이지에서만 손끝이 조용한 것을 아무도 못 본다.
@@ -15,22 +12,5 @@ import { tapFeedback } from '../../../native/haptics'
  * <BackButton onPress={() => navigation.goBack()} />
  */
 export function BackButton(props: { onPress: () => void }): React.JSX.Element {
-  // 화면 머리의 뒤로가기는 어디서나 같은 역할이라 모양이 하나다(28px · 흐린 화살표).
-  return (
-    <Pressable
-      role="button"
-      aria-label="뒤로"
-      onPress={() => {
-        tapFeedback()
-        props.onPress()
-      }}
-      className="-ml-1 p-1"
-    >
-      <ArrowLeftIcon
-        className="h-5 w-5 text-text-muted"
-        strokeWidth={2}
-        aria-hidden
-      />
-    </Pressable>
-  )
+  return <HeaderButton symbol="back" label="뒤로" onPress={props.onPress} />
 }

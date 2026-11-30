@@ -1,12 +1,10 @@
 /**
- * 바와 그 미리보기가 같이 쓰는 그림자. 치수는 `lib/bottom-bar-metrics.ts` 에 있다.
+ * 바와 그 미리보기가 같이 쓰는 알약 그림자. 치수는 `lib/bottom-bar-metrics.ts` 에, 바 판의 그림자는
+ * 화면 머리의 원 버튼과 함께 `lib/theme/floating-plate.ts` 에 있다.
  *
  * 컴포넌트 파일이 아닌 것은 값을 내보내면 fast refresh 가 깨지기 때문이다.
  */
 import type { ShadowLayer } from '../../../lib/shadow'
-
-/** 바 자신의 그림자. 페이지와 바를 가르는 유일한 장치라 선을 걷은 만큼 조금 진하다. 층은 알약 쪽에서 만든다. */
-export const BAR_SHADOW: ShadowLayer = { opacity: 0.3, radius: 16, y: 6 }
 
 /**
  * 유리가 없는 곳(iOS 26 미만 · 안드로이드)에서 쉬는 알약의 판 그림자. 설정의 미리보기도 같은 값이다.

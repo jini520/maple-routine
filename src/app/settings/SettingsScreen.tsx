@@ -21,7 +21,7 @@ import { useRoute, type RouteProp } from '@react-navigation/native'
 
 import { useRunningAppVersion } from '../../features/live-update/use-running-app-version'
 import { useToastStore } from '../../features/toast/store'
-import { Card, GearIcon, Text } from '../../components/atoms'
+import { Card, HeaderButton, Text } from '../../components/atoms'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
@@ -29,7 +29,6 @@ import { useFaqSheet } from '../../features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import type { TabParamList } from '../../navigation/routes'
 import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
-import { tapFeedback } from '../../native/haptics'
 import { emptyNoticeText } from '../../features/notice/notice-display'
 import { refreshNoticeKinds, useNotices } from '../../features/notice/notice-query'
 import { queryKeys } from '../../features/query/keys'
@@ -174,24 +173,14 @@ export function SettingsScreen(): React.JSX.Element {
         onRefresh={refresh}
         header={
           <PageHeader>
-            {/* 설정은 머리의 아이콘 뒤에 산다. 본문에 두면 매일 보는 소식이 가끔 쓰는 설정에
-                밀려 내려간다. 톱니바퀴가 하단 바에서 여기로 옮겨 온 그림이다. */}
+            {/* 설정은 머리의 톱니 원 뒤에 산다. 본문에 두면 매일 보는 소식이 가끔 쓰는 설정에
+                밀려 내려간다. 원이 서서 이 줄은 44 라, 제목이 다른 탭보다 6 낮다. */}
             <PageHeaderTitleRow>
               <Text className="text-lg font-bold text-text">더보기</Text>
               <FaqButton sheet={faq} />
-              <Pressable
-                role="button"
-                aria-label="설정"
-                onPress={() => {
-                  tapFeedback()
-                  navigation.navigate('AppSettings')
-                }}
-                className="ml-auto p-1"
-              >
-                {/* 제목 글자(18)보다 크다. 이 화면에서 유일하게 누를 수 있는 머리 요소라 뒤로
-                    가기(20)와 같은 크기면 눈에 안 걸린다. */}
-                <GearIcon className="h-6 w-6 text-text-muted" strokeWidth={2} aria-hidden />
-              </Pressable>
+              <View className="ml-auto">
+                <HeaderButton symbol="settings" label="설정" onPress={() => navigation.navigate('AppSettings')} />
+              </View>
             </PageHeaderTitleRow>
           </PageHeader>
         }

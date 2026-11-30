@@ -43,6 +43,7 @@ import {
 import { useBottomSafeAreaPx } from '../../../lib/safe-area'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import { boxShadowOf } from '../../../lib/shadow'
+import { FLOATING_PLATE_SHADOW } from '../../../lib/theme/floating-plate'
 import { tapFeedback } from '../../../native/haptics'
 import { barFocus } from '../../../navigation/bar-focus'
 import {
@@ -89,7 +90,7 @@ import {
   type PressState,
   type Slots,
 } from './bar-motion'
-import { BAR_SHADOW, PLATE_SHADOW } from './bar-shape'
+import { PLATE_SHADOW } from './bar-shape'
 import { setLastSub, useLastSub } from './bar-store'
 import { isSecondTap, type TapRecord } from './double-tap'
 import { ROW_REFRESH_AFTER_FOCUS_MS, lensBackdropStrip } from './lens-snapshot'
@@ -590,7 +591,7 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
   const opaquePlate: ViewStyle = {
     borderRadius: 999,
     backgroundColor: colors.bar,
-    boxShadow: boxShadowOf(definition.shadowColor, BAR_SHADOW),
+    boxShadow: boxShadowOf(definition.shadowColor, FLOATING_PLATE_SHADOW),
   }
   // 유리가 없으면 쉬는 알약이 옅은 판으로는 안 보인다. 테마 알약 색에 판 그림자를 준다.
   const restPill: ViewStyle = glass
