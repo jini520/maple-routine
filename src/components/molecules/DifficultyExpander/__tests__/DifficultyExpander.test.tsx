@@ -1,5 +1,5 @@
 // 보스 줄의 난이도 고르개. 고른 배지 하나가 펼쳐져 모든 난이도가 된다.
-import { fireEvent } from '@testing-library/react-native'
+import { fireEvent, waitFor } from '@testing-library/react-native'
 
 import { flattenStyle, renderAtom } from '../../../__tests__/render-atom'
 import { BADGE_VARIANT } from '../../../atoms/Badge/variants'
@@ -105,6 +105,29 @@ describe('DifficultyExpander', () => {
     const lane = flattenStyle(view.getByTestId('difficulty-expander-lane').props.style)
     expect(lane.right).toBe(0)
     expect(lane.left).toBeUndefined()
+  })
+
+  // 바탕 판이 없어 펼친 배지가 옆 글자 위에 겹친다. 옆에 글자를 둔 자리(보스 관리 카드)는 이 알림으로 글자를 감춘다.
+  // 접힐 때는 고른 배지가 제자리로 돌아온 뒤에 알린다. 먼저 알리면 돌아오는 배지가 다시 선 글자 위를 지난다.
+  it('펼칠 때와 다 접힌 뒤에 알린다', async () => {
+    const onOpenChange = jest.fn()
+    const view = await renderAtom(
+      <DifficultyExpander
+        label="스우"
+        difficulties={['normal', 'hard', 'extreme']}
+        value="hard"
+        onChange={jest.fn()}
+        onOpenChange={onOpenChange}
+      />,
+    )
+
+    await fireEvent.press(view.getByLabelText('스우 난이도 하드, 눌러서 바꾸기'))
+    expect(onOpenChange).toHaveBeenLastCalledWith(true)
+
+    await fireEvent.press(view.getByLabelText('스우 익스트림'))
+    await waitFor(() => expect(view.queryByTestId('difficulty-expander-lane')).toBeNull())
+    expect(onOpenChange).toHaveBeenLastCalledWith(false)
+    expect(onOpenChange).toHaveBeenCalledTimes(2)
   })
 })
 
