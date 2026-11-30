@@ -91,10 +91,9 @@ export function useUnsavedChangesGuard(options: {
                 blocked.proceed()
               },
             },
-            // 두 버튼 중 아무것도 고르지 않았으니 아무것도 하지 않는다.
-            onClose: () => {
-              if (!saving) setBlocked(null)
-            },
+            // 두 버튼 중 아무것도 고르지 않았으니 아무것도 하지 않는다. 저장하는 동안은 X · 바깥 탭이 막힌다.
+            onClose: () => setBlocked(null),
+            closeDisabled: saving,
           },
   }
 }

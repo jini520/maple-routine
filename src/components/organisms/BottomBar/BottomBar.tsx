@@ -36,6 +36,7 @@ import {
   BACK_CIRCLE,
   BAR_HEIGHT,
   BAR_PADDING,
+  SUB_ROW_SLOTS,
   resolveBarRowLayout,
   resolveBottomBarMetrics,
   resolveRailBarMetrics,
@@ -43,6 +44,7 @@ import {
 import { useBottomSafeAreaPx } from '../../../lib/safe-area'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import { boxShadowOf } from '../../../lib/shadow'
+import { FLOATING_CIRCLE_PRESS_GROW, FLOATING_PLATE_SHADOW } from '../../../lib/theme/floating-plate'
 import { tapFeedback } from '../../../native/haptics'
 import { barFocus } from '../../../navigation/bar-focus'
 import {
@@ -85,11 +87,13 @@ import {
   endPress,
   lensStrength,
   movePress,
+  restPosition,
   slotCenter,
+  spreadOffset,
   type PressState,
   type Slots,
 } from './bar-motion'
-import { BAR_SHADOW, PLATE_SHADOW } from './bar-shape'
+import { PLATE_SHADOW } from './bar-shape'
 import { setLastSub, useLastSub } from './bar-store'
 import { isSecondTap, type TapRecord } from './double-tap'
 import { ROW_REFRESH_AFTER_FOCUS_MS, lensBackdropStrip } from './lens-snapshot'
@@ -209,6 +213,8 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
   const pillLength = row.pillLengthPx
   const slots: Slots = { first: row.firstCenterPx, spacing: row.spacingPx, count: items.length }
   const centerOf = (index: number) => slotCenter(index, slots)
+  /** 이 행의 칸 격자 수. 하위가 셋인 행도 네 칸이다. */
+  const gridSlots = layer === 'sub' ? SUB_ROW_SLOTS : BAR_GROUPS.length
 
   const barStartSV = useSharedValue(barStart)
   const barLengthSV = useSharedValue(row.lengthPx)
@@ -231,6 +237,9 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
   // 제스처 워크릿이 보는 값.
   const slotsSV = useSharedValue(slots)
   const activeSV = useSharedValue(activeIndex)
+  /** 지금 행이 다 펼쳐졌을 때의 바 길이와 칸 격자 수. 행 밖에 사는 알약(안드로이드 · 렌즈 그림이 없을 때)과 누른 자리 판정이 본다. */
+  const rowLengthSV = useSharedValue(row.lengthPx)
+  const gridSlotsSV = useSharedValue(gridSlots)
   /** 칸마다 누르면 하위 행으로 넘어가는지(1). */
   const opensRowSV = useSharedValue<number[]>([])
   const pressSV = useSharedValue<PressState>(IDLE_PRESS)
@@ -244,6 +253,8 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
   useEffect(() => {
     slotsSV.set(slots)
     activeSV.set(activeIndex)
+    rowLengthSV.set(row.lengthPx)
+    gridSlotsSV.set(gridSlots)
     opensRowSV.set(
       items.map((item) => (layer === 'group' && !item.active && groupById(item.key as GroupId).subs.length > 0 ? 1 : 0)),
     )
@@ -268,7 +279,7 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
     if (pressSV.get().index < 0) pillX.set(withSpring(centerOf(activeIndex), TRAVEL_SPRING))
     // slots 는 아래 값들의 함수다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [barStart, row.lengthPx, row.firstCenterPx, row.spacingPx, items.length, activeIndex, rowKey, layer])
+  }, [barStart, row.lengthPx, row.firstCenterPx, row.spacingPx, items.length, activeIndex, rowKey, layer, gridSlots])
 
   // ← 원은 늘 마운트돼 있다. 그룹 행에서는 작게 줄어 바 판 밑에 숨는다. 마운트와 언마운트를 오가면 빠른 왕복에서
   // 나갈 때의 끝 콜백이 다시 들어온 원을 지웠다.
@@ -360,9 +371,15 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
     body.set(0)
   }
 
+  /** 바 폭이 바뀌는 동안 펼쳐져 그려진 칸 위의 손가락 자리를 다 펼쳐진 칸 자리로 옮긴다. */
+  const atRest = (pos: number) => {
+    'worklet'
+    return restPosition(pos, slotsSV.get(), barLengthSV.get(), rowLengthSV.get(), gridSlotsSV.get())
+  }
+
   const onPressBegin = (pos: number) => {
     'worklet'
-    const begin = beginPress(pos, slotsSV.get(), opensRowSV.get(), activeSV.get())
+    const begin = beginPress(atRest(pos), slotsSV.get(), opensRowSV.get(), activeSV.get())
     pressSV.set(begin.press)
     lensAmt.set(lensStrength(begin.press))
     if (begin.pillTarget === null) return
@@ -375,7 +392,7 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
 
   const onPressMove = (pos: number, translation: number) => {
     'worklet'
-    const move = movePress(pressSV.get(), pos, translation, pillX.get(), slotsSV.get())
+    const move = movePress(pressSV.get(), atRest(pos), translation, pillX.get(), slotsSV.get())
     pressSV.set(move.press)
     lensAmt.set(lensStrength(move.press))
     if (move.startedDrag && !PLAIN) {
@@ -453,27 +470,36 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
     ...(vertical
       ? { left: (thickness - BACK_CIRCLE) / 2, top: backStartSV.get() }
       : { top: (BAR_HEIGHT - BACK_CIRCLE) / 2, left: backStartSV.get() }),
-    transform: [{ scale: backScaleSV.get() * (1 + 0.14 * backPress.get()) }],
+    transform: [{ scale: backScaleSV.get() * (1 + FLOATING_CIRCLE_PRESS_GROW * backPress.get()) }],
   }))
+  /** 행 밖에 사는 알약이 행이 바뀌는 동안 그 행의 칸과 함께 펼쳐지는 거리. */
+  const pillSpread = () => {
+    'worklet'
+    return spreadOffset(activeSV.get(), barLengthSV.get(), rowLengthSV.get(), gridSlotsSV.get())
+  }
   /** 안드로이드 알약의 움직이는 층. transform 과 opacity 만 둔다. 배치 값이 섞이면 매 프레임 메인 스레드가 끊겼다. */
-  const plainPillStyle = useAnimatedStyle(() => ({
-    opacity: enter.get(),
-    transform: [
-      vertical ? { translateY: pillX.get() - pillLength / 2 } : { translateX: pillX.get() - pillLength / 2 },
-      { scale: ENTER_FROM + (1 - ENTER_FROM) * enter.get() },
-    ],
-  }))
+  const plainPillStyle = useAnimatedStyle(() => {
+    const main = pillX.get() + pillSpread() - pillLength / 2
+    return {
+      opacity: enter.get(),
+      transform: [
+        vertical ? { translateY: main } : { translateX: main },
+        { scale: ENTER_FROM + (1 - ENTER_FROM) * enter.get() },
+      ],
+    }
+  })
   /** iOS 에서 렌즈 그림이 없을 때 알약. 배치 값까지 이 스타일 안에 둔다. */
   const pillStyle = useAnimatedStyle(() => {
     const w = pillLength * (1 + HOLD_GROW_W * hold.get() + wobW.get())
     const h = pillThickness * (1 + HOLD_GROW_H * hold.get() + wobH.get())
+    const center = pillX.get() + pillSpread()
     return {
       position: 'absolute',
       borderRadius: 999,
       overflow: 'hidden',
       ...(vertical
-        ? { height: w, width: h, top: pillX.get() - w / 2, left: thickness / 2 - h / 2 }
-        : { width: w, height: h, left: pillX.get() - w / 2, top: thickness / 2 - h / 2 }),
+        ? { height: w, width: h, top: center - w / 2, left: thickness / 2 - h / 2 }
+        : { width: w, height: h, left: center - w / 2, top: thickness / 2 - h / 2 }),
     }
   })
   const pillFillStyle = useAnimatedStyle(() => ({
@@ -486,6 +512,7 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
   }))
 
   const itemSize: LensBox = { pillLength, pillThickness, vertical }
+  const spread: RowSpread = { barLength: barLengthSV, finalLength: row.lengthPx, gridSlots }
 
   // 렌즈가 휠 항목 줄 그림. 그룹 행과 하위가 있는 그룹마다 한 줄.
   const subRow = resolveBarRowLayout({ fullLengthPx: fullLength, groupSlots: BAR_GROUPS.length, sub: true, paddingPx: BAR_PADDING })
@@ -590,7 +617,7 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
   const opaquePlate: ViewStyle = {
     borderRadius: 999,
     backgroundColor: colors.bar,
-    boxShadow: boxShadowOf(definition.shadowColor, BAR_SHADOW),
+    boxShadow: boxShadowOf(definition.shadowColor, FLOATING_PLATE_SHADOW),
   }
   // 유리가 없으면 쉬는 알약이 옅은 판으로는 안 보인다. 테마 알약 색에 판 그림자를 준다.
   const restPill: ViewStyle = glass
@@ -686,18 +713,9 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
                 {/* 쉬는 바는 앱 뷰로 테마 값에서 바로 그린다. 렌즈 캔버스는 누르고 끄는 동안(몸통이 빠진 동안)에만 보인다.
                     쉬는 동안까지 캔버스로 그리면 테마를 바꿀 때 옛 그림이 남는다. */}
                 <SwapLayer body={body} rest>
-                  <View
-                    testID="bar-pill"
-                    style={
-                      vertical
-                        ? { position: 'absolute', top: centerOf(activeIndex) - pillLength / 2, left: BAR_PADDING, height: pillLength, width: pillThickness }
-                        : { position: 'absolute', left: centerOf(activeIndex) - pillLength / 2, top: BAR_PADDING, width: pillLength, height: pillThickness }
-                    }
-                  >
-                    <View testID="bar-pill-plate" style={[StyleSheet.absoluteFill, restPill]} />
-                  </View>
+                  <RowPill index={activeIndex} center={centerOf(activeIndex)} lens={itemSize} spread={spread} plate={restPill} />
                   {items.map((item, index) => (
-                    <BarItem key={item.key} index={index} item={item} layer={layer} center={centerOf(index)} lens={itemSize} accent={colors.accent} muted={colors.muted} onActivate={commit} />
+                    <BarItem key={item.key} index={index} item={item} layer={layer} center={centerOf(index)} lens={itemSize} spread={spread} accent={colors.accent} muted={colors.muted} onActivate={commit} />
                   ))}
                 </SwapLayer>
                 <SwapLayer body={body} rest={false}>
@@ -739,7 +757,7 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
               </>
             ) : (
               items.map((item, index) => (
-                <BarItem key={item.key} index={index} item={item} layer={layer} center={centerOf(index)} lens={itemSize} accent={colors.accent} muted={colors.muted} onActivate={commit} />
+                <BarItem key={item.key} index={index} item={item} layer={layer} center={centerOf(index)} lens={itemSize} spread={spread} accent={colors.accent} muted={colors.muted} onActivate={commit} />
               ))
             )}
           </Animated.View>
@@ -824,6 +842,38 @@ interface LensBox {
   vertical: boolean
 }
 
+/** 행이 바뀌는 동안 그 행의 칸이 바 길이를 따라 펼쳐지는 데 쓰는 값(`spreadOffset`). */
+interface RowSpread {
+  /** 그 순간의 바 길이. */
+  barLength: SharedValue<number>
+  /** 이 행이 다 펼쳐졌을 때의 바 길이. */
+  finalLength: number
+  /** 이 행의 칸 격자 수. */
+  gridSlots: number
+}
+
+/**
+ * 칸 상자에 바 길이를 따라 펼쳐지는 거리를 더한 애니메이션 스타일. 행마다 따로 마운트되므로 값은 그 행의 것이다.
+ * 빠지는 행은 언마운트돼 더 움직이지 않고 바 시작점에 붙은 채 빠진다.
+ */
+function useSpreadSlotStyle(index: number, box: ViewStyle, spread: RowSpread, vertical: boolean) {
+  const { barLength, finalLength, gridSlots } = spread
+  return useAnimatedStyle(() => {
+    const shift = spreadOffset(index, barLength.get(), finalLength, gridSlots)
+    return { ...box, transform: [vertical ? { translateY: shift } : { translateX: shift }] }
+  })
+}
+
+/** 렌즈 그림이 있을 때 쉬는 바의 알약. 행의 일부라 행과 함께 나타나고 빠진다. */
+function RowPill(props: { index: number; center: number; lens: LensBox; spread: RowSpread; plate: ViewStyle }): React.JSX.Element {
+  const style = useSpreadSlotStyle(props.index, itemBox(props.center, props.lens), props.spread, props.lens.vertical)
+  return (
+    <Animated.View testID="bar-pill" style={style}>
+      <View testID="bar-pill-plate" style={[StyleSheet.absoluteFill, props.plate]} />
+    </Animated.View>
+  )
+}
+
 /** 항목 한 칸의 상자. 가로 바는 가로로, 세로 막대는 세로로 늘어선다. */
 function itemBox(center: number, lens: LensBox): ViewStyle {
   return lens.vertical
@@ -838,13 +888,16 @@ function BarItem(props: {
   layer: 'group' | 'sub'
   center: number
   lens: LensBox
+  spread: RowSpread
   accent: string
   muted: string
   onActivate: (index: number) => void
 }): React.JSX.Element {
   const { item } = props
+  const box: ViewStyle = { ...itemBox(props.center, props.lens), alignItems: 'center', justifyContent: 'center' }
+  const style = useSpreadSlotStyle(props.index, box, props.spread, props.lens.vertical)
   return (
-    <View
+    <Animated.View
       testID={`bar-${props.layer}-${item.key}`}
       accessible
       accessibilityRole="tab"
@@ -852,9 +905,9 @@ function BarItem(props: {
       accessibilityLabel={item.label}
       accessibilityActions={[{ name: 'activate' }]}
       onAccessibilityAction={() => props.onActivate(props.index)}
-      style={[itemBox(props.center, props.lens), { alignItems: 'center', justifyContent: 'center' }]}
+      style={style}
     >
       <BarGlyph id={item.key} label={item.label} active={item.active} accent={props.accent} muted={props.muted} />
-    </View>
+    </Animated.View>
   )
 }

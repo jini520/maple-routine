@@ -462,7 +462,6 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
           // 저장할 때만 알림을 끄고 저장하는 길이 있다. 닫기 X 는 켤 때 체크 상자를 켠 채, 저장할 때 저장하지 않고 닫는다.
           secondaryAction={alarmBlock.atSave ? saveWithoutAlarm : undefined}
           onClose={() => setAlarmBlock(null)}
-          showCloseButton
           testId="appointment-alarm-permission-modal"
         />
       )}
@@ -482,7 +481,6 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
           }}
           secondaryAction={alarmBlock.atSave ? saveWithoutAlarm : undefined}
           onClose={() => setAlarmBlock(null)}
-          showCloseButton
           testId="appointment-alarm-switch-modal"
         />
       )}

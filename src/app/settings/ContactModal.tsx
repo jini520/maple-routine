@@ -1,7 +1,7 @@
 /**
  * `문의 · 버그 제보` 모달. 메일과 카카오톡 오픈채팅 중 하나를 고르면 그 앱으로 보낸다.
  *
- * 버튼 줄이 없다. 칸을 누르는 것이 곧 고르는 것이라 확인할 것이 없고, 바깥을 누르면 닫힌다.
+ * 버튼 줄이 없다. 칸을 누르는 것이 곧 고르는 것이라 확인할 것이 없고, 오른쪽 위 X 나 바깥을 누르면 닫힌다.
  */
 import type { ReactNode } from 'react'
 import { Linking, Pressable, View } from 'react-native'
@@ -41,9 +41,12 @@ export function ContactModal(props: ContactModalProps): React.JSX.Element {
 
   return (
     <Modal onClose={props.onClose} testId="contact-modal-overlay" align="center">
-      <Modal.Card>
+      <Modal.Card close={{ onPress: props.onClose, testID: 'contact-modal-close' }}>
         <View className="gap-4">
-          <ModalHeader icon={HeadsetIcon} tone="primary" title="문의 · 버그 제보" />
+          {/* 제목이 닫기 X 밑으로 들어가지 않게 X 자리만큼 비운다. */}
+          <View className="pr-6">
+            <ModalHeader icon={HeadsetIcon} tone="primary" title="문의 · 버그 제보" />
+          </View>
           <View className="gap-1.5">
             <ContactCell
               label="메일"

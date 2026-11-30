@@ -5,18 +5,19 @@
  * 함수는 제스처 워크릿(UI 스레드)에서 불리므로 모두 `'worklet'` 이다. 그리기와 공유값은 `BottomBar` 가 맡는다.
  * 좌표는 칸이 늘어선 방향 하나(가로 바는 x, 세로 막대는 y)다.
  */
+import { FLOATING_PRESS_SPRING, FLOATING_RELEASE_SPRING } from '../../../lib/theme/floating-plate'
 
 /** 처음 누른 자리에서 이만큼 넘게 움직여야 끌기다. 그 안의 떨림은 누름이다. */
 export const DRAG_THRESHOLD = 3
 
 /** 시스템 탭 바를 녹화해 맞춘 스프링. mass 1. */
 export const TRAVEL_SPRING = { stiffness: 410, damping: 36, mass: 1 }
-/** 누를 때 바 부풀기 · ← 누름. */
-export const LIFT_SPRING = { stiffness: 470, damping: 28, mass: 1 }
+/** 누를 때 바 부풀기 · ← 누름. 머리 원 버튼과 같은 값이다. */
+export const LIFT_SPRING = FLOATING_PRESS_SPRING
 /** 알약 들림. */
 export const HOLD_SPRING = { stiffness: 900, damping: 50, mass: 1 }
-/** 떼고 돌아오기. */
-export const RELEASE_SPRING = { stiffness: 520, damping: 30, mass: 1 }
+/** 떼고 돌아오기. 머리 원 버튼과 같은 값이다. */
+export const RELEASE_SPRING = FLOATING_RELEASE_SPRING
 /** 칸 수가 바뀔 때 바 폭과 자리. */
 export const RESIZE_SPRING = { stiffness: 362, damping: 38, mass: 1 }
 
@@ -161,6 +162,40 @@ export function endPress(press: PressState, pillPos: number, slots: Slots): Pres
   if (press.quiet) return { commitIndex: press.index, pillTarget: null }
   const index = press.dragging ? slotAt(pillPos, slots) : press.index
   return { commitIndex: index, pillTarget: slotCenter(index, slots) }
+}
+
+/**
+ * 칸 수 스프링으로 바 길이가 바뀌는 동안 칸이 최종 자리에서 벗어나 있는 거리(칸 방향). 칸 간격을 그 순간의 바 길이로 나눈 값이다.
+ *
+ * 바 끝은 서 있으므로 격자의 끝 칸은 창에서 제자리이고, 나머지 칸이 바를 따라 펼쳐지거나 모인다. 칸을 최종 자리에 두고 바
+ * 시작점만 따라가게 하면 그룹 행으로 돌아올 때 끝 칸이 ← 원 자리만큼 오른쪽, 바와 화면 밖에서 출발한다.
+ *
+ * @param index 칸 번호
+ * @param barLength 그 순간의 바 길이
+ * @param finalLength 이 행이 다 펼쳐졌을 때의 바 길이
+ * @param gridSlots 이 행의 칸 격자 수. 하위가 셋인 행도 네 칸 격자다
+ */
+export function spreadOffset(index: number, barLength: number, finalLength: number, gridSlots: number): number {
+  'worklet'
+  if (gridSlots <= 1) return 0
+  return (index * (barLength - finalLength)) / (gridSlots - 1)
+}
+
+/**
+ * 행이 바뀌는 동안 누른 자리를 다 펼쳐진 행의 자리로 옮기는 함수. 칸은 그 순간의 바 길이로 펼쳐져 그려지고(`spreadOffset`)
+ * 칸 판정(`slotAt`)과 알약 자리는 다 펼쳐진 칸 간격으로 하므로, 옮기지 않으면 바 폭이 바뀌는 동안 누른 칸 옆 칸이 골라진다.
+ * 바 폭이 다 바뀐 뒤에는 받은 자리 그대로다.
+ *
+ * @param pos 바 상자 시작에서 손가락까지
+ * @param barLength 그 순간의 바 길이
+ * @param finalLength 이 행이 다 펼쳐졌을 때의 바 길이
+ * @param gridSlots 이 행의 칸 격자 수
+ */
+export function restPosition(pos: number, slots: Slots, barLength: number, finalLength: number, gridSlots: number): number {
+  'worklet'
+  const live = slots.spacing + spreadOffset(1, barLength, finalLength, gridSlots)
+  if (live <= 0 || slots.spacing <= 0) return pos
+  return slots.first + ((pos - slots.first) * slots.spacing) / live
 }
 
 /**

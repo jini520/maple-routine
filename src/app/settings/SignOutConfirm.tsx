@@ -30,7 +30,6 @@ export function SignOutConfirm(props: SignOutConfirmProps): React.JSX.Element | 
       content={<InsetNote>로그인만 풀려요. 이 기기의 기록과 서버의 기록은 그대로 남아요.</InsetNote>}
       action={{ label: '로그아웃', onPress: props.onConfirm, busy: props.isSigningOut, disabled: props.isSigningOut }}
       onClose={props.onCancel}
-      showCloseButton
       closeDisabled={props.isSigningOut}
       testId="sign-out-confirm-overlay"
     />

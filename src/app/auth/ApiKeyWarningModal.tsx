@@ -18,16 +18,19 @@ import { Modal } from '../../components/organisms/Modal/Modal'
 import { keepWords } from '../../lib/keep-words'
 
 export function ApiKeyWarningModal(props: {
-  /** 스크림 · 뒤로가기. 첫 화면으로 돌아간다 */
+  /** 닫기 X · 스크림 · 뒤로가기. 첫 화면으로 돌아간다 */
   onClose: () => void
   onNexonLogin: () => void
   onContinueWithApiKey: () => void
 }): React.JSX.Element {
   return (
     <Modal testId="api-key-warning" align="center" onClose={props.onClose}>
-      <Modal.Card>
+      <Modal.Card close={{ onPress: props.onClose, testID: 'api-key-warning-close' }}>
         <View className="gap-4">
-          <ModalHeader icon={AlertTriangleIcon} tone="error" title="API 키로 시작할까요?" />
+          {/* 제목이 닫기 X 밑으로 들어가지 않게 X 자리만큼 비운다. */}
+          <View className="pr-6">
+            <ModalHeader icon={AlertTriangleIcon} tone="error" title="API 키로 시작할까요?" />
+          </View>
 
           <View className="gap-1.5">
             {/* 자물쇠인 것은 머리 줄의 경고 삼각형과 겹치지 않게 하려는 것이다. 칸이 말하는 것은 잠긴 기능이다. */}

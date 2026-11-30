@@ -127,6 +127,7 @@ export function CacheClearConfirm(props: CacheClearConfirmProps): React.JSX.Elem
         disabled: props.isClearing || !hasSelection,
       }}
       onClose={props.onCancel}
+      closeDisabled={props.isClearing}
       testId="cache-clear-confirm-overlay"
     />
   )

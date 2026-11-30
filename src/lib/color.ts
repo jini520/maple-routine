@@ -217,6 +217,19 @@ export function mixOklab(base: string, other: string, ratio: number): string {
   )
 }
 
+/**
+ * `#rrggbb` 끝에 알파 두 자리를 붙인 `#rrggbbaa`. 알파는 0 ~ 1 로 자른다.
+ *
+ * @param hex 알파가 없는 6자리 hex
+ * @param alpha 불투명도
+ */
+export function withHexAlpha(hex: string, alpha: number): string {
+  const value = Math.round(Math.min(1, Math.max(0, alpha)) * 255)
+    .toString(16)
+    .padStart(2, '0')
+  return `${hex}${value}`
+}
+
 /** `#rrggbb` 를 `rgba()` 로. 네이티브 그라데이션은 알파를 값으로 받아야 한다. */
 export function withAlpha(hex: string, alpha: number): string {
   const { r, g, b } = parseHex(hex)

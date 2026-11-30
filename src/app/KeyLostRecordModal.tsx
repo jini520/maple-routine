@@ -50,7 +50,6 @@ export function KeyLostRecordModal(props: { mapleId: string; onClose: () => void
       action={{ label: 'API 키 등록', onPress: () => void register(), disabled: busy }}
       secondaryAction={{ label: '기록 삭제', onPress: () => void discard(), danger: true, busy, disabled: busy }}
       onClose={props.onClose}
-      showCloseButton
       closeDisabled={busy}
       testId="key-lost-record-modal"
     />

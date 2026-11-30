@@ -59,7 +59,6 @@ export function RateLimitNoticeModal(props: {
       }
       action={otherKeyFirst ? otherKey : retry}
       secondaryAction={!props.canEnterOtherKey ? undefined : otherKeyFirst ? retry : otherKey}
-      onClose={() => {}}
       testId="rate-limit-notice"
     />
   )

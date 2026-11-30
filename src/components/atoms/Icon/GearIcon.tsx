@@ -4,8 +4,8 @@
  * lucide 의 `Settings` 는 톱니 패스와 안쪽 원 두 요소라 `fill` 이 둘 다에 상속돼 가운데가 메워진다.
  * 그래서 두 모양을 한 패스의 두 서브패스로 합치고 `fillRule="evenodd"` 를 준다.
  *
- * **하단바에서만 쓴다.** 설정 화면들은 lucide `Settings` 를 그대로 쓰므로 좌표가 갈리면 같은 앱
- * 안에서 톱니가 두 가지가 된다.
+ * today 바로가기의 설정 칸과 더보기 머리의 설정 원이 쓴다. 선 그림은 lucide `Settings` 와 같아야 한다. 좌표가 갈리면 lucide
+ * 톱니를 쓰는 자리와 같은 앱 안에서 톱니가 두 가지가 된다.
  */
 import { Path } from 'react-native-svg'
 
@@ -31,18 +31,17 @@ const HOLE_STROKE = 3
 const HOLE_FILLED = 4.5
 
 /**
- * 하단바의 설정 톱니.
+ * 설정 톱니.
  *
  * `fill` 을 주면 **톱니 몸통만** 면이 되고 가운데는 빈다. 안 주면 lucide `Settings` 와 같은 선
  * 그림이다.
  *
  * @example
- * // 하단바. 활성일 때만 채우고, 안 채울 때도 문자열 `'none'` 을 넘긴다
- * <GearIcon color={color} size={22} fill={active ? color : 'none'} />
+ * <GearIcon color={ink} size={21} strokeWidth={1.9} aria-hidden />
  */
 export function GearIcon(props: IconProps): React.JSX.Element {
-  // 판정은 프롭이 있나가 아니라 **칠이 들어가나** 다. 하단바가 안 채울 때 `undefined` 가 아니라
-  // 문자열 `'none'` 을 넘기는데, 그것을 채움으로 세면 선 상태인데도 구멍이 커진다.
+  // 판정은 프롭이 있나가 아니라 **칠이 들어가나** 다. 안 채우는 쪽이 `undefined` 가 아니라 문자열 `'none'` 을
+  // 넘길 수 있는데, 그것을 채움으로 세면 선 상태인데도 구멍이 커진다.
   const filled = props.fill !== undefined && props.fill !== 'none'
 
   return (

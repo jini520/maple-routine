@@ -35,7 +35,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 
 | 배지 | 뜻 |
 |---|---|
-| 🟢 유효 | 지금 앱이 이 결정대로 돈다 |
+| 🟢 유효 | 지금 코드가 이 결정대로 돈다 |
 | ⚪ 미구현 | 결정만 있고 코드가 없다. 착수 전에 다시 읽을 것 |
 
 상태는 이 둘뿐이다. 결정 일부가 뒤집히면 죽은 결정을 본문에서 지우고, 남은 결정만으로 다시 쓴다.
@@ -129,9 +129,9 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 |---|---|---|---|
 | [ADR-001+084+235+241+247+338](./adr/ADR-001+084+235+241+247+338_utility_item-split.md) | 🟢 | utility | 판매 분배금 계산기 · 정산 금액 복사 · 비율 % 입력 · 유틸리티 도구 분류 · 웹 모양 도구 카드 |
 | [ADR-002+094+165+237+365+368](./adr/ADR-002+094+165+237+365+368_stats_overview.md) | 🟢 | stats | 통계 화면 |
-| [ADR-003+273+283](./adr/ADR-003+273+283_docs_writing-rules.md) | 🟢 | docs | 문서 · 주석 · 앱 문구 쓰는 규칙 |
+| [ADR-003+273+283+381](./adr/ADR-003+273+283+381_docs_writing-rules.md) | 🟢 | docs | 문서 · 주석 · 앱 문구 쓰는 규칙 |
 | [ADR-004+065](./adr/ADR-004+065_architecture_local-first-adapters.md) | 🟢 | architecture | 기기 저장소와 네이티브 어댑터 경계 |
-| [ADR-005+308+334](./adr/ADR-005+308+334_architecture_react-native.md) | ⚪ | architecture | React Native 앱 하나로 만들고, 웹과 한 저장소에 둔다 |
+| [ADR-005+308+334+380](./adr/ADR-005+308+334+380_architecture_react-native.md) | ⚪ | architecture | React Native 앱 하나로 만들고, 웹과 한 저장소에 둔다 |
 | [ADR-006+069+154+271+284+303+318](./adr/ADR-006+069+154+271+284+303+318_architecture_testing.md) | 🟢 | architecture | 테스트 러너 · 검증 명령 · 네이티브 빌드 캐시 |
 | [ADR-007+077+323](./adr/ADR-007+077+323_persistence_sqlite.md) | 🟢 | persistence | SQLite 커넥션 · 스키마 진화 · 기본키 |
 | [ADR-008](./adr/ADR-008_release_android-signing.md) | 🟢 | release | Android 릴리스 서명 |
@@ -190,10 +190,10 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-057+125+198+227+262+282](./adr/ADR-057+125+198+227+262+282_notice_feed.md) | 🟢 | notice | 운영자 공지와 넥슨 공지 |
 | [ADR-058+087+176+179+248+355](./adr/ADR-058+087+176+179+248+355_today_widgets.md) | 🟢 | today | today 위젯 격자 · MASPI 위젯 |
 | [ADR-089+218+249](./adr/ADR-089+218+249_today_quick-links.md) | 🟢 | today | today 빠른 이동 · 가계부 분류 칸 · MASPI · 거래 내역 칸 |
-| [ADR-059+136+224+346+348+370](./adr/ADR-059+136+224+346+348+370_navigation_stack.md) | 🟢 | navigation | 화면 스택과 하단바 |
-| [ADR-060+073+079+085+088+107+109+130+133+314](./adr/ADR-060+073+079+085+088+107+109+130+133+314_design-system_components.md) | 🟢 | design-system | 공용 부품의 계층과 기본 부품 |
+| [ADR-059+136+224+346+348+370+377](./adr/ADR-059+136+224+346+348+370+377_navigation_stack.md) | 🟢 | navigation | 화면 스택과 하단바 |
+| [ADR-060+073+079+085+088+107+109+130+133+314+376](./adr/ADR-060+073+079+085+088+107+109+130+133+314+376_design-system_components.md) | 🟢 | design-system | 공용 부품의 계층과 기본 부품 |
 | [ADR-061+149+315](./adr/ADR-061+149+315_design-system_states.md) | 🟢 | design-system | 빈 상태 · 로딩 · 실패 · 갱신 시각 · 토스트 · 안내 띠 표시 |
-| [ADR-062+082+091+106+119+123+129+131+134+141+148+240+316+332+352](./adr/ADR-062+082+091+106+119+123+129+131+134+141+148+240+316+332+352_design-system_sheets.md) | 🟢 | design-system | 시트 · 상단 시트 · 모달 · 팝오버 · 입력 카드 · ＋ 버튼 · 드롭다운 |
+| [ADR-062+082+091+106+119+123+129+131+134+141+148+240+316+332+352+379](./adr/ADR-062+082+091+106+119+123+129+131+134+141+148+240+316+332+352+379_design-system_sheets.md) | 🟢 | design-system | 시트 · 상단 시트 · 모달 · 팝오버 · 입력 카드 · ＋ 버튼 · 드롭다운 |
 | [ADR-063+080+113+116+146+184+223+268](./adr/ADR-063+080+113+116+146+184+223+268_design-system_layout.md) | 🟢 | design-system | 화면 틀 · 헤더 · 안전영역 · 글자 체계 · 화면 배율 · 글자 크기 페이지 |
 | [ADR-064](./adr/ADR-064_design-system_refresh.md) | 🟢 | design-system | 당겨서 새로고침 |
 | [ADR-071+205+243+251](./adr/ADR-071+205+243+251_server_drop-price-market.md) | 🟢 | server | 드롭 시세 · 일일 기준가 · MASPI 지수와 도구 · 잘못 적은 값 빼기 · 드롭 가격 · 시세 관리 화면 |
@@ -224,4 +224,4 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-261+306](./adr/ADR-261+306_error-resilience_server-maintenance.md) | 🟢 | error-resilience | 서버 점검 잠금 |
 | [ADR-286](./adr/ADR-286_persistence_device-conversion.md) | 🟢 | persistence | 1.0.15 기기 변환 |
 | [ADR-307+325+337+344](./adr/ADR-307+325+337+344_architecture_web.md) | ⚪ | architecture | PC 웹 버전 |
-| [ADR-335+341+342+350+353+356+364+366+369](./adr/ADR-335+341+342+350+353+356+364+366+369_design-system_web-screens.md) | ⚪ | design-system | PC 웹 화면 디자인 |
+| [ADR-335+341+342+350+353+356+364+366+369+378](./adr/ADR-335+341+342+350+353+356+364+366+369+378_design-system_web-screens.md) | ⚪ | design-system | PC 웹 화면 디자인 |
