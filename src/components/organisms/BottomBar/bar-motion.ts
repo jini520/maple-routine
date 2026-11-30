@@ -165,6 +165,40 @@ export function endPress(press: PressState, pillPos: number, slots: Slots): Pres
 }
 
 /**
+ * 칸 수 스프링으로 바 길이가 바뀌는 동안 칸이 최종 자리에서 벗어나 있는 거리(칸 방향). 칸 간격을 그 순간의 바 길이로 나눈 값이다.
+ *
+ * 바 끝은 서 있으므로 격자의 끝 칸은 창에서 제자리이고, 나머지 칸이 바를 따라 펼쳐지거나 모인다. 칸을 최종 자리에 두고 바
+ * 시작점만 따라가게 하면 그룹 행으로 돌아올 때 끝 칸이 ← 원 자리만큼 오른쪽, 바와 화면 밖에서 출발한다.
+ *
+ * @param index 칸 번호
+ * @param barLength 그 순간의 바 길이
+ * @param finalLength 이 행이 다 펼쳐졌을 때의 바 길이
+ * @param gridSlots 이 행의 칸 격자 수. 하위가 셋인 행도 네 칸 격자다
+ */
+export function spreadOffset(index: number, barLength: number, finalLength: number, gridSlots: number): number {
+  'worklet'
+  if (gridSlots <= 1) return 0
+  return (index * (barLength - finalLength)) / (gridSlots - 1)
+}
+
+/**
+ * 행이 바뀌는 동안 누른 자리를 다 펼쳐진 행의 자리로 옮기는 함수. 칸은 그 순간의 바 길이로 펼쳐져 그려지고(`spreadOffset`)
+ * 칸 판정(`slotAt`)과 알약 자리는 다 펼쳐진 칸 간격으로 하므로, 옮기지 않으면 바 폭이 바뀌는 동안 누른 칸 옆 칸이 골라진다.
+ * 바 폭이 다 바뀐 뒤에는 받은 자리 그대로다.
+ *
+ * @param pos 바 상자 시작에서 손가락까지
+ * @param barLength 그 순간의 바 길이
+ * @param finalLength 이 행이 다 펼쳐졌을 때의 바 길이
+ * @param gridSlots 이 행의 칸 격자 수
+ */
+export function restPosition(pos: number, slots: Slots, barLength: number, finalLength: number, gridSlots: number): number {
+  'worklet'
+  const live = slots.spacing + spreadOffset(1, barLength, finalLength, gridSlots)
+  if (live <= 0 || slots.spacing <= 0) return pos
+  return slots.first + ((pos - slots.first) * slots.spacing) / live
+}
+
+/**
  * 화면 이동을 다음 프레임으로 미루는 함수. 같은 틱에 바 행 갱신과 화면 마운트가 한 커밋에 묶이면, JS 가 새 화면을 그리는
  * 동안(실기기 100~190ms) 행 전환의 첫 프레임도 함께 기다린다.
  */

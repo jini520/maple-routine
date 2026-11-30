@@ -2,7 +2,7 @@
  * 알리거나 확인을 받는 모달의 골격. 영역의 자리와 값을 갖는다.
  *
  * ```
- * [배지 40] 제목    [X]  머리 줄. 설명은 제목 아래 text-xs. X 는 켤 때만 카드 오른쪽 위
+ * [배지 40] 제목    [X]  머리 줄. 설명은 제목 아래 text-xs. X 는 닫을 수 있을 때 카드 오른쪽 위
  *           설명
  *   ↕ 16
  * 내용                   card-inset 칸. 버전 · 크기 · 단계
@@ -17,19 +17,21 @@
  * 호출부는 무엇을 넣을지만 정하고 자리와 간격은 못 바꾼다. 골격이 문장으로만 있고 코드에 없던
  * 동안 값이 이미 갈렸다. 아이콘 굵기 1.7 대 1.75 · 설명 `text-xs` 대 `text-sm` · 묶는 폭 8 대 20.
  *
- * **닫을 수 있는가는 이 파일이 안 본다.** `onClose` 가 정한다. 뒤 화면이 이미 제 기능을 못 하는
- * 모달은 no-op 을 넘겨 못 닫는 채로 남는다.
+ * **닫을 수 있는가는 `onClose` 하나가 정한다.** 주면 오른쪽 위 X 가 서고 바깥 탭 · 뒤로 가기도 닫는다.
+ * 닫으면 앱을 쓸 수 없는 잠금은 `onClose` 를 넘기지 않는다. X 를 따로 켜는 프롭을 두면 닫히는데 X 가 없는
+ * 모달이 생긴다.
  *
  * @example
  * <NoticeModal
- *   icon={StoreIcon}
- *   tone="third"
- *   title="스토어 업데이트가 필요해요"
- *   description="이 업데이트는 앱 스토어에서 업데이트해야 받을 수 있어요."
- *   content={<InsetRow label="최소 앱 버전" value={`${minNativeVersion} 이상 필요`} />}
- *   action={{ label: '스토어로 이동', onPress: openStore }}
- *   onClose={dismiss}
- *   testId="update-prompt-overlay"
+ *   icon={TrashIcon}
+ *   tone="error"
+ *   title="데이터를 삭제할까요?"
+ *   content={<View className="gap-1.5">{rows}</View>}
+ *   action={{ label: '취소', onPress: props.onCancel, disabled: props.isClearing }}
+ *   secondaryAction={{ label: '삭제', onPress: () => props.onConfirm(selection), danger: true, busy: props.isClearing }}
+ *   onClose={props.onCancel}
+ *   closeDisabled={props.isClearing}
+ *   testId="cache-clear-confirm-overlay"
  * />
  */
 import type { ReactNode } from 'react'
@@ -66,7 +68,7 @@ export interface NoticeModalProps {
   action: NoticeAction
   /**
    * 주 버튼 아래 글자 버튼. 하는 일(`기록 삭제` · `알림 없이 저장` · `자세히 보기`)의 자리. 물러나기만 하는
-   * `나중에` · `취소` 는 여기 두지 않고 `showCloseButton` 을 켠다.
+   * `나중에` · `취소` 는 여기 두지 않는다. 오른쪽 위 X 가 그 길이다.
    *
    * `danger` 는 **크기를 안 바꾸고 글자색만** `error` 로 만든다(사용자 지정). 되돌릴 수 없는
    * 동작이 주 버튼보다 커 보이면 안 되고, 위험하다는 신호는 색 하나로 충분하다.
@@ -74,12 +76,11 @@ export interface NoticeModalProps {
   secondaryAction?: NoticeAction & { danger?: boolean }
   /** 주 버튼 아래 인라인 링크. 앱 밖으로 나가는 도움말이 여기 선다. */
   link?: { label: string; onPress: () => void }
-  onClose: () => void
   /**
-   * 카드 오른쪽 위 닫기 X. 누르면 `onClose` 다. 물러나기만 하는 길(`나중에` · `취소`)은 글자 버튼이 아니라 이것이다.
-   * 주 버튼이 `취소` 인 되돌릴 수 없는 확인은 켜지 않는다. 같은 일을 하는 버튼이 둘이 된다.
+   * 닫는 길. 주면 카드 오른쪽 위 닫기 X 가 서고, X · 바깥 탭 · 뒤로 가기가 모두 이것을 부른다. 주 버튼이 `취소` 인
+   * 되돌릴 수 없는 확인도 넘긴다. 닫으면 앱을 쓸 수 없는 잠금만 비운다.
    */
-  showCloseButton?: boolean
+  onClose?: () => void
   /** 처리 중이라 닫지 못함. X 를 흐리게 막고 바깥 탭 · 뒤로 가기도 닫지 않는다. 닫혀도 하던 일은 끝까지 돈다. */
   closeDisabled?: boolean
   /**
@@ -94,14 +95,16 @@ export interface NoticeModalProps {
 const noop = (): void => {}
 
 export function NoticeModal(props: NoticeModalProps): React.JSX.Element {
-  const { testId } = props
-  const showsClose = props.showCloseButton === true
+  const { testId, onClose } = props
+  const closesOutside = onClose === undefined || props.closeDisabled === true ? noop : onClose
 
   return (
-    <Modal onClose={props.closeDisabled === true ? noop : props.onClose} testId={testId} align="center">
+    <Modal onClose={closesOutside} testId={testId} align="center">
       <Modal.Card
         close={
-          showsClose ? { onPress: props.onClose, disabled: props.closeDisabled, testID: `${testId}-close` } : undefined
+          onClose === undefined
+            ? undefined
+            : { onPress: onClose, disabled: props.closeDisabled, testID: `${testId}-close` }
         }
         footer={
           <View className="mt-4 gap-1">
@@ -144,7 +147,7 @@ export function NoticeModal(props: NoticeModalProps): React.JSX.Element {
       >
         <View className="gap-4">
           {/* 제목이 닫기 X 밑으로 들어가지 않게 X 자리만큼 비운다. */}
-          <View testID={`${testId}-header`} className={showsClose ? 'pr-6' : undefined}>
+          <View testID={`${testId}-header`} className={onClose === undefined ? undefined : 'pr-6'}>
             <ModalHeader
               icon={props.icon}
               bare={props.icon === undefined}

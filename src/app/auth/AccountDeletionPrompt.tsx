@@ -59,7 +59,6 @@ export function AccountDeletionPrompt(): React.JSX.Element | null {
         },
         disabled: busy,
       }}
-      onClose={() => {}}
       testId="account-deletion-prompt-overlay"
     />
   )

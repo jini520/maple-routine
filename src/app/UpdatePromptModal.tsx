@@ -161,10 +161,10 @@ export function UpdatePromptModal(props: UpdatePromptModalProps): React.JSX.Elem
     props.onOpenReleaseNotes()
   }
 
-  /** 일곱 상태가 쓰는 공통값. 상태마다 주 동작만 갈리고 물러나는 길은 같다. `updated` 와 `store-required` 만 `onClose` 를 덮는다. */
-  const 공통 = { onClose: actions.dismiss, testId: 'update-prompt-overlay' } as const
+  /** 일곱 상태가 쓰는 공통값. 닫는 길은 상태마다 따로 붙인다. 잠금인 `store-required` 는 닫는 길이 없다. */
+  const 공통 = { testId: 'update-prompt-overlay' } as const
   /** 물러나는 다섯 상태. 지금 버전을 그대로 쓰는 길은 오른쪽 위 닫기 X 다. */
-  const 물러나기 = { ...공통, showCloseButton: true } as const
+  const 물러나기 = { ...공통, onClose: actions.dismiss } as const
 
   // 적용 성공 경로에는 상태 전환 코드가 없으므로 이 안내는 **재시작 뒤 부팅에서** 뜬다.
   // 여기서만 `자세히 보기` 가 화면을 옮긴다.
@@ -296,15 +296,14 @@ export function UpdatePromptModal(props: UpdatePromptModalProps): React.JSX.Elem
         }
         action={{ label: '스토어로 이동', onPress: actions.openStore }}
         // 물러나는 길이 없다. 네이티브가 낡아 새 번들을 못 받는 상태라 닫아도 돌아갈 곳이 없고,
-        // 닫히는 동안 그 기기는 옛 번들에 붙잡혀 있었다. 배경 탭과 안드로이드 뒤로가기를 함께
-        // 막으려고 `공통` 의 `onClose` 를 덮는다.
+        // 닫히는 동안 그 기기는 옛 번들에 붙잡혀 있었다. `onClose` 를 넘기지 않아 닫기 X · 배경 탭 ·
+        // 안드로이드 뒤로가기가 함께 막힌다.
         //
         // 종료 버튼은 두지 않는다. iOS 에는 앱이 스스로 끝나는 길이 없어(`BackHandler.exitApp` 의
         // iOS 구현이 빈 함수) 한쪽만 종료하면 같은 화면이 플랫폼마다 다른 말을 한다.
         //
         // 버전 칸도 없다. 잠금이 켜질 때 이 번들은 스토어 바이너리와 같은 버전이라, 그리면
         // 이미 쓰고 있는 버전으로 업데이트하라고 말하게 된다.
-        onClose={() => {}}
       />
     )
   }

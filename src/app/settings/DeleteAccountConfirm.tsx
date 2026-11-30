@@ -40,6 +40,7 @@ export function DeleteAccountConfirm(props: DeleteAccountConfirmProps): React.JS
         disabled: props.isDeleting,
       }}
       onClose={props.onCancel}
+      closeDisabled={props.isDeleting}
       testId="delete-account-confirm-overlay"
     />
   )
