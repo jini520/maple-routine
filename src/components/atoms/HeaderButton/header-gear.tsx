@@ -8,8 +8,8 @@ import { View } from 'react-native'
 import { GearIcon } from '../Icon/GearIcon'
 import { HEADER_BUTTON_SIZE } from './header-button-size'
 
-/** 톱니의 크기. 원 지름에서 위아래 · 좌우로 6 씩 남긴다 */
-const GEAR_SIZE = 20
+/** 톱니의 크기. 지름의 28/44 라, 실제 선 굵기가 안드로이드 뒤로 화살(지름의 32/44, 선 1.75)과 같다 */
+const GEAR_SIZE = (HEADER_BUTTON_SIZE * 28) / 44
 
 /**
  * 원 가운데에 놓는 톱니.
