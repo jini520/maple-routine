@@ -39,7 +39,7 @@ beforeEach(() => {
   getRepresentativeCharacterMock.mockReset().mockResolvedValue(null)
   resetWorldLeapStoreForTests()
   useCharacterSelectionStore.setState({
-    selectedOcid: null,
+    selectedOcidByPage: { content: null, boss: null },
     representativeOcid: null,
     isRepresentativeHydrated: false,
   })

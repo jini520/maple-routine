@@ -521,3 +521,14 @@ describe('setPartyFilter', () => {
     expect(getBossPartySettingsMock).not.toHaveBeenCalled()
   })
 })
+
+// 보스 스케줄러를 떠나면 화면이 부른다.
+describe('resetPartyFilter', () => {
+  it('필터를 전체로 돌리고 파티 설정은 둔다', () => {
+    useBossSchedulerStore.setState({ partyFilter: 'solo', partySizes: { 'ocid-1:lotus:hard': 2 } })
+
+    useBossSchedulerStore.getState().resetPartyFilter()
+
+    expect(useBossSchedulerStore.getState()).toMatchObject({ partyFilter: 'all', partySizes: { 'ocid-1:lotus:hard': 2 } })
+  })
+})

@@ -23,7 +23,9 @@ import { partySizeKey, useBossSchedulerStore } from '../../features/boss-schedul
 import { useBossSchedule } from '../../features/boss-scheduler/use-boss-schedule'
 import { BOSS_SECTION_ORDER } from '../../features/boss-scheduler/displayed-bosses'
 import { resolveSelectedCharacter } from '../../features/character-selection/selected-character'
-import { useCharacterSelectionStore } from '../../features/character-selection/store'
+import type { SelectionPage } from '../../features/character-selection/store'
+import { useCharacterSelection } from '../../features/character-selection/use-selection'
+import { getCurrentPage } from '../../navigation/current-page'
 import { useToastStore } from '../../features/toast/store'
 import { useGameTable } from '../../features/game-data/sync'
 import { useTrackingModeStore } from '../../features/tracking-mode/store'
@@ -83,11 +85,12 @@ export function BossManageScreen(): React.JSX.Element {
     partyShares,
     manualTrackedByOcid,
     saveBossManageDraft,
-    // 선택 캐릭터는 스케줄러와 공유한다. 두 화면이 갈라지면 안 된다.
   } = useBossSchedulerStore()
   const gradeContext = useMvpGradeContext()
-  // 선택한 캐릭터는 앱 전체가 한 벌로 든다.
-  const { selectedOcid, select } = useCharacterSelectionStore()
+  // 보스 스케줄러 위에 열렸으면 그 칸을 함께 쓴다. 보스 수입 · 설정 · today 빠른 이동에서 열면 화면 안에만 들어 첫
+  // 캐릭터로 연다. 칸은 열릴 때 한 번 정한다. 이 화면은 루트 스택에 쌓여서 그동안 지금 페이지가 바뀌지 않는다.
+  const [selectionPage] = useState<SelectionPage | null>(() => (getCurrentPage() === 'Boss' ? 'boss' : null))
+  const { selectedOcid, select } = useCharacterSelection(selectionPage)
   const { mode } = useTrackingModeStore()
   // 스위치는 `모든 보스 보기`(기본 꺼짐)다. `거른다` 를 뜻하는 스위치는 끄면 더 보인다가 되어
   // 방향이 뒤집혀 읽힌다.
@@ -121,7 +124,7 @@ export function BossManageScreen(): React.JSX.Element {
   // 스케줄러와 같은 실시간 원천을 그린다. 값도 같아야 한다.
   const fetchedAt = useRealtimeFetchedAt()
 
-  // 화면 넷이 **같은 규칙**으로 고른다. 폴백을 화면마다 두면 공유했는데 화면마다 다른 캐릭터가 된다.
+  // 칸을 함께 쓰는 스케줄러와 **같은 규칙**으로 고른다. 폴백을 화면마다 두면 같은 칸인데 화면마다 다른 캐릭터가 된다.
   // 넘기는 목록이 화면 순서여야 한다. 폴백이 그 첫 번째다.
   const selected = resolveSelectedCharacter(selectedOcid, characters)
   // 조회 불가 안내가 캐릭터 관리로 보내는 길. 빈 상태 CTA 와 같은 목적지다.
@@ -395,7 +398,7 @@ export function BossManageScreen(): React.JSX.Element {
             entries={railEntries}
             selectedOcid={selected.ocid}
             onSelect={(ocid) => {
-              // 고른 캐릭터는 앱 전체가 함께 쓴다. 답을 받기 전에 바꾸면 스케줄러까지 다른 캐릭터로 넘어간다.
+              // 고른 캐릭터는 스케줄러와 함께 쓴다. 답을 받기 전에 바꾸면 스케줄러까지 다른 캐릭터로 넘어간다.
               if (ocid === selected.ocid) return
               guard.confirm(() => {
                 void select(ocid)

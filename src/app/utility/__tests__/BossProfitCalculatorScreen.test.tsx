@@ -86,7 +86,7 @@ beforeEach(() => {
     typeof useScreenNavigation
   >)
   useTrackingModeStore.setState({ mode: 'auto' })
-  useCharacterSelectionStore.setState({ selectedOcid: 'ocid-1' })
+  useCharacterSelectionStore.setState({ selectedOcidByPage: { content: null, boss: null } })
   const characters = [
     character('ocid-1', '단풍전사', [registered('루시드', 'hard'), registered('카링', 'normal')]),
     character('ocid-2', '도토리법사', [registered('윌', 'hard')]),
@@ -124,6 +124,22 @@ describe('BossProfitCalculatorScreen', () => {
     expect(view.getByText('이 캐릭터가 잡을 보스를 선택하세요')).toBeTruthy()
     expect(view.getByLabelText('보스 선택')).toBeTruthy()
     expect(view.getByTestId('calculator-character-total').props.children).toBe('0')
+  })
+
+  // 계산기는 유틸리티에서 여는 하위 페이지다. 스케줄러의 페이지 안 선택을 이어받지도 바꾸지도 않는다.
+  it('스케줄러에서 고른 캐릭터와 상관없이 첫 캐릭터로 열리고, 고른 것을 스케줄러에 넘기지 않는다', async () => {
+    useCharacterSelectionStore.setState({ selectedOcidByPage: { content: 'ocid-2', boss: 'ocid-2' } })
+    const view = await renderOverlay(<BossProfitCalculatorScreen />)
+    const selected = (): boolean[] =>
+      view.getAllByTestId('character-portrait').map((one) => one.props.accessibilityState?.selected === true)
+    expect(selected()).toEqual([true, false])
+
+    await press(view.getAllByTestId('character-portrait')[1])
+    await act(async () => {
+      useCharacterSelectionStore.setState({ selectedOcidByPage: { content: null, boss: null } })
+    })
+
+    expect(selected()).toEqual([false, true])
   })
 
   it('스케줄러 데이터 가져오기는 고른 캐릭터만 채우고, 바닥에 그 캐릭터의 수익이 선다', async () => {

@@ -9,6 +9,7 @@ const LEGACY_TRACKED_KEYS = [
   'trackedCharacters:weekly',
 ] as const
 
+// 화면마다 따로 적던 옛 고른 캐릭터. 고른 캐릭터는 이제 저장하지 않으므로 옮기지 않고 함께 지운다.
 const LEGACY_LAST_SELECTED_CONTENT_KEY = 'lastSelectedCharacter:content'
 const LEGACY_LAST_SELECTED_BOSS_KEY = 'lastSelectedCharacter:boss'
 
@@ -49,15 +50,6 @@ async function runUnifyMigration(): Promise<void> {
   const merged = dedupeByOcid(legacyLists.flatMap((list) => list ?? []))
   await preferences.set(trackedCharactersKey(), JSON.stringify(merged))
 
-  const [legacyContentSelected, legacyBossSelected] = await Promise.all([
-    preferences.get(LEGACY_LAST_SELECTED_CONTENT_KEY),
-    preferences.get(LEGACY_LAST_SELECTED_BOSS_KEY),
-  ])
-  const lastSelected = legacyContentSelected ?? legacyBossSelected
-  if (lastSelected !== null) {
-    await preferences.set(lastSelectedCharacterKey(), lastSelected)
-  }
-
   await Promise.all(
     [
       ...LEGACY_TRACKED_KEYS,
@@ -67,7 +59,7 @@ async function runUnifyMigration(): Promise<void> {
   )
 }
 
-// 마이그레이션은 읽고-수정하고-쓰는 구간이라, 스토어가 추적 목록과 마지막 선택을 Promise.all로
+// 마이그레이션은 읽고-수정하고-쓰는 구간이라, 여러 화면이 추적 목록을 Promise.all로
 // 동시에 조회하면 락 없이 겹쳐 돌다가 한쪽이 레거시 키를 지운 뒤 다른 쪽이 더 작은 합집합으로
 // 덮어쓸 수 있다(character-basic-cache의 인덱스 락과 동일한 문제·동일한 해법).
 let migrationLock: Promise<void> = Promise.resolve()
@@ -165,7 +157,7 @@ export async function setCharacterSelection(
  *
  * 사용자가 확인 모달에서 그렇다고 답할 때만 불린다. 앱이 스스로 부르는 자리는 없다.
  *
- * 바뀌는 것은 **추적 목록의 그 자리와, 옛 ocid 를 가리키던 포인터 둘**뿐이다. 기록
+ * 바뀌는 것은 **추적 목록의 그 자리와, 옛 ocid 를 가리키던 대표 표식**뿐이다. 기록
  * (`boss_profit_records`)·프로필 스냅샷·조회 원장은 안 건드린다. 챌린저스에서 만들어진 기록은
  * 챌린저스 기록으로 남아야 하고, 보스 수익 화면은 `추적 목록 ∪ 기록을 남긴 캐릭터` 를 그리므로
  * 추적에서 빠져도 과거 카드가 안 사라진다.
@@ -189,11 +181,10 @@ export async function replaceTrackedCharacter(
     return null
   }
 
-  // **포인터를 목록보다 먼저 읽는다.** `setTrackedCharacterOcids` 안의
+  // **대표를 목록보다 먼저 읽는다.** `setTrackedCharacterOcids` 안의
   // `pruneDanglingRepresentative` 가 새 목록에 없는 대표를 지우므로, 쓰고 나서 읽으면 옛 대표가
   // 이미 `null` 이라 옮길 대상을 잃는다.
   const wasRepresentative = (await getRepresentativeCharacter()) === oldOcid
-  const wasLastSelected = (await getLastSelectedCharacter()) === oldOcid
 
   const replaced = [...new Set(tracked.map((ocid) => (ocid === oldOcid ? newOcid : ocid)))]
   // 쓰기는 목록이 먼저다. 대표를 앞세우면 목록 저장이 실패했을 때 목록에 없는 대표가 남는다
@@ -202,9 +193,6 @@ export async function replaceTrackedCharacter(
 
   if (wasRepresentative) {
     await setRepresentativeCharacter(newOcid)
-  }
-  if (wasLastSelected) {
-    await setLastSelectedCharacter(newOcid)
   }
   return replaced
 }
@@ -249,17 +237,7 @@ export async function clearRepresentativeCharacter(): Promise<void> {
   await withTrackedRecords(() => preferences.remove(representativeCharacterKey()))
 }
 
-export async function getLastSelectedCharacter(): Promise<string | null> {
-  await migrateLegacyCharacterSelection()
-
-  const value = await preferences.get(lastSelectedCharacterKey())
-  return value
-}
-
-export async function setLastSelectedCharacter(ocid: string): Promise<void> {
-  await preferences.set(lastSelectedCharacterKey(), ocid)
-}
-
-export async function clearLastSelectedCharacter(): Promise<void> {
+/** 옛 설치본이 남긴 고른 캐릭터를 지우는 함수. 고른 캐릭터는 메모리에만 두므로 아무도 읽지 않는다. */
+export async function removeLegacyLastSelectedCharacter(): Promise<void> {
   await preferences.remove(lastSelectedCharacterKey())
 }

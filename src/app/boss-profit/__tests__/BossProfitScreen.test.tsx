@@ -302,8 +302,8 @@ describe('빈 상태', () => {
     expect(jest.mocked(useRefetchStaleOnFocus)).toHaveBeenCalledWith(queryKeys.scheduleRound())
   })
 
-  // 이 화면은 보스 수익과 가계부가 함께 사는 층이 층 스택에서 빠질 때만 언마운트된다. 곧 수익·지출을
-  // 떠날 때다. 옆 탭인 가계부가 떠나면 주간 · 이번 주로 돌아오므로 같게 맞춘다.
+  // 페이지를 떠나면 탭 화면을 새로 마운트하므로 이 화면이 언마운트된다. 가계부로 옮길 때도 수익·지출을 나갈 때도 그렇다.
+  // 탭과 기간은 스토어에 있어 새로 마운트하는 것만으로는 돌아가지 않는다.
   it('언마운트하면 보는 기간을 주간 · 이번 주로 돌린다', async () => {
     const resetToCurrentWeek = jest.fn()
     mockStore({ resetToCurrentWeek })

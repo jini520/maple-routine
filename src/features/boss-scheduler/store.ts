@@ -49,7 +49,7 @@ export interface BossSchedulerState {
   // 수동 모드에서 캐릭터별 추적 항목(멤버십). 값 필드는 여기 두지 않고 표시 시점에 캐시의
   // 동기화 값 또는 참조 테이블에서 조회한다.
   manualTrackedByOcid: Record<string, ManualTrackedItem[]>
-  // 화면 로컬 state 가 아니라 스토어가 소유한다. 화면이 언마운트돼도 살아남는다. 영속화하지 않는다.
+  // 화면 로컬 state 가 아니라 스토어가 소유한다. 보스 스케줄러를 떠나면 화면이 `resetPartyFilter` 로 돌린다. 영속화하지 않는다.
   //
   // `activeTab` 은 여기 없다. 주간/월간 탭이 두 화면에서 함께 걷혔다. 되살리지 말 것. 공유할
   // 상대가 없는 공유 상태가 된다. 필터도 하나다. 두 축이 서로 독립 은 탭이 있을 때만 뜻이
@@ -88,6 +88,8 @@ export interface BossSchedulerStore extends BossSchedulerState {
   setManualBossDifficulty(ocid: string, bossKey: string, to: BossDifficulty): Promise<void>
   // 필터 전환에 네트워크가 없어 동기 세터다(보스 수익 setTab과 다른 점).
   setPartyFilter(filter: PartyFilter): void
+  /** 필터를 `전체` 로 돌리는 자리. 보스 스케줄러 화면이 언마운트될 때 부른다. */
+  resetPartyFilter(): void
 }
 
 const initialState: BossSchedulerState = {
@@ -130,6 +132,10 @@ export const useBossSchedulerStore = create<BossSchedulerStore>()((set, get) => 
 
   setPartyFilter(filter) {
     set({ partyFilter: filter })
+  },
+
+  resetPartyFilter() {
+    set({ partyFilter: initialState.partyFilter })
   },
 
   async loadPartySizes(ocids) {

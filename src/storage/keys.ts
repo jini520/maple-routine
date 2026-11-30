@@ -125,7 +125,7 @@ export const STORAGE_KEYS = {
   quickLinks: 'quickLinks',
   // 대표 캐릭터가 할 행동 · 표정(JSON `{ [ocid]: { actions, emotions, durationMs, restsBetweenActions } }`). 사용자가 고른 것이라 데이터 삭제 그룹에 넣지 말 것.
   figureMotions: 'figureMotions',
-  // today 공유 컨텐츠 위젯에서 마지막에 고른 메이플 ID. 사용자가 고른 것이라 데이터 삭제 그룹에 넣지 말 것.
+  // 옛 설치본이 남긴 today 공유 컨텐츠 위젯의 메이플 ID. 고른 것은 메모리에만 두므로 앱을 켤 때 지우기만 한다.
   todaySharedMapleId: 'todaySharedMapleId',
   // 사용자가 바꾼 메이플 ID 이름(JSON `{ [메이플 ID]: 이름 }`). 사용자가 지은 것이라 데이터 삭제 그룹에 넣지 말 것.
   mapleIdNames: 'mapleIdNames',
@@ -203,18 +203,19 @@ export function scheduleProbeKey(ocid: string): string {
   return `scheduleProbe:${ocid}`
 }
 
-// 컨텐츠/보스로 갈려 있던 추적 목록·현재 선택을 앱 전역 단일 키로 통합했다.
+// 컨텐츠/보스로 갈려 있던 추적 목록을 앱 전역 단일 키로 통합했다.
 export function trackedCharactersKey(): string {
   return 'trackedCharacters'
 }
 
+/** 옛 설치본이 남긴 고른 캐릭터의 키. 고른 캐릭터는 저장하지 않으므로 앱을 켤 때 지우기만 한다. */
 export function lastSelectedCharacterKey(): string {
   return 'lastSelectedCharacter'
 }
 
 // 사용자가 "대표"라고 말한 캐릭터(ocid 하나). 미지정이면 키 자체가 없다.
 // "첫 번째가 임시 대표"는 읽는 쪽의 규칙이고, 그 파생값을 여기 적어두면 사용자가 고른 대표와
-// 앱이 계산한 대표 두 진실이 갈린다. `lastSelectedCharacter`(앱이 쓰는 값)와는 다른 축이다.
+// 앱이 계산한 대표 두 진실이 갈린다.
 export function representativeCharacterKey(): string {
   return 'representativeCharacter'
 }

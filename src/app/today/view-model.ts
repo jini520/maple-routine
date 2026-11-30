@@ -327,7 +327,7 @@ export interface TodayViewModelInput {
   maspi: MaspiResponse | null
   /** 캐릭터마다의 메이플 ID 와 그 차례. 못 읽었으면 `null` 이고, 그때는 메이플 ID 를 가르지 않는다 */
   mapleIds: MapleIdOwners | null
-  /** 공유 컨텐츠 위젯에서 마지막에 고른 메이플 ID */
+  /** 공유 컨텐츠 위젯에서 고른 메이플 ID. today 를 떠나면 비워진다 */
   selectedSharedMapleId: string | null
   /** 사용자가 바꾼 메이플 ID 이름. 없으면 기본 이름이다 */
   mapleIdNames?: Readonly<Record<string, string>>

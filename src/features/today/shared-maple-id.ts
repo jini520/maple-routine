@@ -1,31 +1,33 @@
 /**
- * today 공유 컨텐츠 위젯에서 고른 메이플 ID. 고르면 바로 바꾸고 기기에 적는다.
+ * today 공유 컨텐츠 위젯에서 고른 메이플 ID 를 드는 스토어.
  *
- * 마지막에 고른 것을 기억한다. today 를 열 때마다 처음 것으로 돌아가면 보던 메이플 ID 를 매번 다시 골라야 한다.
+ * today 에 있는 동안만 남는다. 페이지를 떠났다 들어오거나 앱을 다시 켜면 첫 메이플 ID 다. 그래서 저장하지 않고, today 화면이
+ * 언마운트될 때 `reset` 으로 비운다.
  */
 import { create } from 'zustand'
 
-import { getTodaySharedMapleId, setTodaySharedMapleId } from '../../storage/today-shared-maple-id'
+import { removeTodaySharedMapleId } from '../../storage/today-shared-maple-id'
 
 export interface TodaySharedMapleIdStore {
   /** 고른 메이플 ID. 고른 적이 없으면 `null` */
   mapleId: string | null
-  restoreFromStorage(): Promise<void>
   select(mapleId: string): void
+  reset(): void
 }
 
 export const useTodaySharedMapleIdStore = create<TodaySharedMapleIdStore>()((set) => ({
   mapleId: null,
 
-  async restoreFromStorage() {
-    const saved = await getTodaySharedMapleId().catch(() => null)
-    // 복원을 기다리는 동안 사용자가 이미 골랐으면 그것이 이긴다.
-    set((state) => (state.mapleId === null ? { mapleId: saved } : state))
-  },
-
-  // 화면은 고른 즉시 바뀐다. 적기가 실패하면 다음에 켰을 때 처음 것으로 돌아갈 뿐이다.
   select(mapleId: string) {
     set({ mapleId })
-    void setTodaySharedMapleId(mapleId).catch(() => undefined)
+  },
+
+  reset() {
+    set({ mapleId: null })
   },
 }))
+
+/** 옛 설치본이 저장해 둔 메이플 ID 를 지우는 함수. 앱을 켤 때 셸이 부른다. 못 지우면 다음에 켤 때 다시 지운다. */
+export async function removeLegacySharedMapleId(): Promise<void> {
+  await removeTodaySharedMapleId().catch(() => undefined)
+}
