@@ -147,7 +147,7 @@ export function BossProfitScreen(): React.JSX.Element {
   // 불러오는 중은 둘이다. 이 기간을 아직 한 번도 못 읽었거나, 창 동기화를 기다린다.
   const isPeriodLoading = snapshot === null || period.isWindowSyncing
 
-  // 이 화면은 층 안에 살아 탭을 오가도 마운트가 남는다. 돌아올 때 회차가 만료됐으면 다시 받는다.
+  // 이 화면은 안 보여도 마운트돼 있어 돌아올 때는 마운트가 아니라 포커스만 온다. 돌아올 때 회차가 만료됐으면 다시 받는다.
   useRefetchStaleOnFocus(queryKeys.scheduleRound())
   // 직접 완료를 열어 둔 보스. 이 화면의 단추가 그 목록을 본다. 들어올 때마다 서버에 묻는다. today 와 같은 쿼리라 두 화면을
   // 빠르게 오가도 서버는 한 번만 부른다.
@@ -186,8 +186,8 @@ export function BossProfitScreen(): React.JSX.Element {
   }, [trackedOcids, loadPartyPlans])
 
   useEffect(() => {
-    // 이 화면은 가계부와 함께 사는 층이 층 스택에서 빠질 때만 언마운트된다. 곧 수익·지출을 떠날
-    // 때다. 가계부는 떠나면 주간 · 이번 주로 돌아오므로 보는 기간을 같게 맞춘다.
+    // 페이지를 떠나면 이 화면이 새로 마운트되므로 언마운트가 곧 떠날 때다. 탭과 기간은 화면 밖 스토어에 있어 새로
+    // 마운트하는 것만으로는 주간 · 이번 주로 돌아가지 않는다.
     return () => {
       resetToCurrentWeek()
       // 총 수익 키에는 기간이 없어서, 기억을 남기면 다시 들어올 때 떠나기 전 기간의 금액에서 이번 주 금액으로 굴러간다.

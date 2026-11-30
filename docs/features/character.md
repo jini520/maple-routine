@@ -6,7 +6,7 @@
 |---|---|---|
 | 추적 캐릭터 | 앱 전체가 함께 쓰는 추적 목록. 후보 자격 판정 · 조회 불가 표시 · 월드 이전 처리 | [[ADR-028]] |
 | 캐릭터 관리 | 추적 목록 · 순서 · 대표를 고치는 화면과 today 헤더 버튼 | [[ADR-029]] |
-| 캐릭터 선택 | 스케줄러 네 화면이 함께 쓰는 고른 캐릭터와 초상화 레일 | [[ADR-030]] |
+| 캐릭터 선택 | 스케줄러 · 관리 화면이 고른 캐릭터와 초상화 레일 | [[ADR-030]] |
 | 초상화 | 얼굴 원 · 진행 링 · 곡선 글자로 만든 캐릭터 초상화 부품 | [[ADR-031]] |
 
 처음 켰을 때의 캐릭터 설정 화면은 [[ADR-026]], 캐릭터를 고르는 계정의 인증 수단은 [[ADR-024]] 에 있다.
@@ -15,7 +15,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `storage/character-selection.ts` | 추적 목록(`trackedCharacters`) · 마지막 선택(`lastSelectedCharacter`) · 대표 저장, 옛 키 이관 |
+| `storage/character-selection.ts` | 추적 목록(`trackedCharacters`) · 대표 저장, 옛 키 이관 · 옛 `lastSelectedCharacter` 지우기 |
 | `storage/schedule-probe-ledger.ts` | (ocid, 날짜) 조회 원장(`scheduleProbe:{ocid}`)과 조회 불가 표식 |
 | `storage/character-profiles.ts` | 지워지지 않는 이름 · 얼굴 표(`character_profiles`) |
 | `features/schedule-sync/character-roster.ts` | 후보 목록을 단계마다 나눠 내보낸다(`getCharacterPickerRoster`). 메이플 ID 의 캐릭터(`resolveRegisteredCharacters`)와 추적 캐릭터의 메이플 ID(`resolveTrackedCharacterContext`)는 넥슨 계정마다 받은 `character/list` 응답에서 찾는다. 캐릭터는 그 캐릭터가 속한 넥슨 계정의 자격으로 부른다([[ADR-101]] 결정 4) |
@@ -36,7 +36,7 @@
 | `features/maple-id/names.ts` | 사용자가 바꾼 메이플 ID 이름을 든 스토어와 화면이 쓰는 이름 훅(`useMapleIdNameOf`) |
 | `app/today/CharacterManageButton.tsx` | today 헤더의 초상화 버튼 |
 | `app/settings/reload-tab-stores.ts` | 저장 뒤 보스 · 보스 수익 탭 스토어를 다시 읽힌다 |
-| `features/character-selection/store.ts` | 고른 캐릭터와 대표 표식을 갖는 스토어 |
+| `features/character-selection/store.ts` · `use-selection.ts` | 페이지마다 고른 캐릭터와 대표 표식을 갖는 스토어, 화면이 고른 캐릭터를 읽고 쓰는 훅(`useCharacterSelection`) |
 | `features/character-selection/untrack.ts` | 추적 캐릭터 일부를 뺀다. 하나도 남지 않으면 진입 단계를 다시 판정한다. 부계정 삭제와 무효가 된 부계정 키가 부른다 |
 | `features/character-selection/selected-character.ts` | 고른 캐릭터가 목록에 없을 때 대신 보여 줄 캐릭터 |
 | `lib/scheduler/tracked-order.ts` | 추적 목록 저장 순서로 정렬(`orderByTracked`) |
@@ -83,8 +83,15 @@ today 헤더의 버튼은 지름 48 원 안에 대표 캐릭터 얼굴 한 장�
 
 ## 캐릭터 선택
 
-컨텐츠 스케줄러 · 컨텐츠 관리 · 보스 스케줄러 · 보스 관리 네 화면이 위쪽의 초상화 레일에서 캐릭터를 고른다.
-고른 캐릭터는 네 화면이 함께 쓰고 `lastSelectedCharacter` 에 저장된다.
+컨텐츠 스케줄러 · 컨텐츠 관리 · 보스 스케줄러 · 보스 관리 · 주간 보스 수입 계산기가 위쪽의 초상화 레일에서 캐릭터를 고른다.
+고른 캐릭터는 그 페이지에 있는 동안만 남고 저장하지 않는다. 페이지를 떠났다 오거나 앱을 다시 켜면 첫 번째 캐릭터로 연다
+([[ADR-059]] 결정 16).
+
+| 화면 | 고른 캐릭터 |
+|---|---|
+| 컨텐츠 스케줄러 · 보스 스케줄러 | 페이지마다 따로 든다(`useCharacterSelection(page)`). 컨텐츠에서 고른 캐릭터는 보스로 가져가지 않는다 |
+| 컨텐츠 관리 · 보스 관리 | 그 스케줄러에서 열면 스케줄러의 캐릭터로 열고, 관리에서 바꾼 것은 돌아가도 남는다 |
+| 다른 곳에서 연 보스 관리 · 주간 보스 수입 계산기 | 화면 안에만 든다. 열 때마다 첫 번째 캐릭터다 |
 
 | 항목 | 동작 |
 |---|---|

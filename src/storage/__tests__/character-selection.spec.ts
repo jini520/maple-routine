@@ -1,12 +1,11 @@
 import { installFakePreferences } from './fake-preferences'
 import {
-  getLastSelectedCharacter,
   getRepresentativeCharacter,
   getTrackedCharacterOcids,
+  removeLegacyLastSelectedCharacter,
   removeTrackedCharacter,
   replaceTrackedCharacter,
   setCharacterSelection,
-  setLastSelectedCharacter,
   setRepresentativeCharacter,
   setTrackedCharacterOcids,
 } from '../character-selection'
@@ -65,19 +64,15 @@ describe('통합 마이그레이션', () => {
     await expect(getTrackedCharacterOcids()).resolves.toEqual([])
   })
 
-  it('마지막 선택 캐릭터는 content 값을 우선해 이관한다', async () => {
+  // 고른 캐릭터는 저장하지 않는다. 페이지를 떠나거나 앱을 다시 켜면 첫 캐릭터로 연다.
+  it('화면별 마지막 선택은 옮기지 않는다', async () => {
     await prefs.set('trackedCharacters:content', JSON.stringify(['a']))
     await prefs.set('lastSelectedCharacter:content', 'ocid-content')
     await prefs.set('lastSelectedCharacter:boss', 'ocid-boss')
 
-    await expect(getLastSelectedCharacter()).resolves.toBe('ocid-content')
-  })
+    await getTrackedCharacterOcids()
 
-  it('content 쪽 마지막 선택이 없으면 boss 값을 이관한다', async () => {
-    await prefs.set('trackedCharacters:boss', JSON.stringify(['a']))
-    await prefs.set('lastSelectedCharacter:boss', 'ocid-boss')
-
-    await expect(getLastSelectedCharacter()).resolves.toBe('ocid-boss')
+    await expect(prefs.get('lastSelectedCharacter')).resolves.toBeNull()
   })
 
   it('이관 후 레거시 키를 전부 삭제한다', async () => {
@@ -109,20 +104,11 @@ describe('통합 마이그레이션', () => {
     await expect(getTrackedCharacterOcids()).resolves.toEqual([])
   })
 
-  it('getLastSelectedCharacter만 호출해도 이관이 수행된다', async () => {
-    await prefs.set('trackedCharacters:content', JSON.stringify(['a']))
-    await prefs.set('lastSelectedCharacter:content', 'ocid-content')
-
-    await getLastSelectedCharacter()
-
-    await expect(prefs.get('trackedCharacters')).resolves.toBe(JSON.stringify(['a']))
-  })
-
-  it('추적 목록과 마지막 선택을 동시에 조회해도(스토어의 Promise.all) 합집합이 유실되지 않는다', async () => {
+  it('추적 목록을 동시에 조회해도 합집합이 유실되지 않는다', async () => {
     await prefs.set('trackedCharacters:content', JSON.stringify(['a']))
     await prefs.set('trackedCharacters:boss', JSON.stringify(['b']))
 
-    const [ocids] = await Promise.all([getTrackedCharacterOcids(), getLastSelectedCharacter()])
+    const [ocids] = await Promise.all([getTrackedCharacterOcids(), getTrackedCharacterOcids()])
 
     expect(ocids).toEqual(['a', 'b'])
     await expect(getTrackedCharacterOcids()).resolves.toEqual(['a', 'b'])
@@ -137,11 +123,17 @@ describe('대표 캐릭터', () => {
     await expect(getRepresentativeCharacter()).resolves.toBeNull()
   })
 
-  it('lastSelectedCharacter와 다른 축이라 서로를 건드리지 않는다', async () => {
-    await setLastSelectedCharacter('ocid-last')
+})
+
+// 옛 설치본이 남긴 고른 캐릭터. 아무도 읽지 않으므로 지우기만 한다.
+describe('removeLegacyLastSelectedCharacter', () => {
+  it('옛 lastSelectedCharacter 를 지우고 대표는 그대로 둔다', async () => {
+    await prefs.set('lastSelectedCharacter', 'ocid-last')
     await setRepresentativeCharacter('ocid-rep')
 
-    await expect(getLastSelectedCharacter()).resolves.toBe('ocid-last')
+    await removeLegacyLastSelectedCharacter()
+
+    await expect(prefs.get('lastSelectedCharacter')).resolves.toBeNull()
     await expect(getRepresentativeCharacter()).resolves.toBe('ocid-rep')
   })
 })
@@ -212,13 +204,6 @@ describe('replaceTrackedCharacter', () => {
     await setRepresentativeCharacter('a')
     await replaceTrackedCharacter('old', 'new')
     await expect(getRepresentativeCharacter()).resolves.toBe('a')
-  })
-
-  it('마지막 선택이 옛 ocid 였으면 새 ocid 로 옮긴다', async () => {
-    await setTrackedCharacterOcids(['old'])
-    await setLastSelectedCharacter('old')
-    await replaceTrackedCharacter('old', 'new')
-    await expect(getLastSelectedCharacter()).resolves.toBe('new')
   })
 
   // 화면이 한 번 더 부르거나 두 기기가 겹쳐 도는 경우. 이미 바뀐 목록을 망가뜨리면 안 된다.

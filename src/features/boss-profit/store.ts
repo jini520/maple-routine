@@ -68,8 +68,7 @@ export interface BossProfitStore extends BossProfitState {
    */
   followCurrentPeriod(now: Date): void
   /**
-   * 주간 탭의 현재 기간으로 돌린다. 보스 수익 화면이 언마운트될 때, 곧 수익·지출을 떠날 때 부른다. 옆 탭인 가계부가
-   * 떠나면 주간 · 이번 주로 돌아오는 것과 맞춘다.
+   * 주간 탭의 현재 기간으로 돌리는 자리. 보스 수익 화면이 언마운트될 때, 곧 보스 수익 페이지를 떠날 때 부른다.
    */
   resetToCurrentWeek(): void
   goToPreviousPeriod(): Promise<void>

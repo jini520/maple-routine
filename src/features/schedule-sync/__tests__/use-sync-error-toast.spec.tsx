@@ -147,6 +147,17 @@ describe('useScheduleSyncErrorToast', () => {
 
     expect(showErrorMock).toHaveBeenCalledTimes(2)
   })
+
+  // 떠난 페이지는 보이지 않는 채로 새로 마운트된다. 사용자가 닫은 실패를 그때 다시 띄우면 다른 페이지 위에 뜬다.
+  it('화면을 새로 마운트해도 이미 알린 실패는 다시 띄우지 않는다', async () => {
+    const error: ScheduleSyncError = { kind: 'network' }
+    const { unmount } = render(<Harness error={error} />)
+    unmount()
+
+    render(<Harness error={error} />)
+
+    expect(showErrorMock).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('useStaleCharactersToast', () => {
@@ -161,5 +172,15 @@ describe('useStaleCharactersToast', () => {
     render(<StaleHarness names={['루디', '보니']} hasNetworkFailure />)
 
     expect(showErrorMock.mock.calls[0][0]).toBe('네트워크 오류가 발생했습니다')
+  })
+
+  it('화면을 새로 마운트해도 이미 알린 이름 배열은 다시 띄우지 않는다', async () => {
+    const names = ['루디', '보니']
+    const { unmount } = render(<StaleHarness names={names} hasNetworkFailure={false} />)
+    unmount()
+
+    render(<StaleHarness names={names} hasNetworkFailure={false} />)
+
+    expect(showErrorMock).toHaveBeenCalledTimes(1)
   })
 })

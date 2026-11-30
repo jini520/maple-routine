@@ -4,6 +4,7 @@
  * **이 화면에 걸린 ADR 이 스물하나다.** 대부분은 화면에 안 보이는 판단이라(캐시 우선 표시 · 실패의
  * 목적지 · 빈 상태의 판정 시점) 아래 주석이 그 자리를 지목한다.
  */
+import { useEffect } from 'react'
 import { Pressable, View } from 'react-native'
 
 import type { DailyContent, WeeklyContent } from '../../types'
@@ -16,6 +17,7 @@ import { useResetBoundaryTick } from '../../features/query/reset-timer'
 import { useRefetchStaleOnFocus } from '../../hooks/useRefetchStaleOnFocus'
 import { resolveSelectedCharacter } from '../../features/character-selection/selected-character'
 import { useCharacterSelectionStore } from '../../features/character-selection/store'
+import { useCharacterSelection } from '../../features/character-selection/use-selection'
 import { useRealtimeFetchedAt } from '../../features/refresh/freshness'
 import { useTrackingModeStore } from '../../features/tracking-mode/store'
 import { useScheduleSyncErrorToast } from '../../features/schedule-sync/use-sync-error-toast'
@@ -70,15 +72,25 @@ export function ContentScreen(): React.JSX.Element {
   const { status, characters: storeCharacters, error, trackedOcids, refresh } = useContentSchedule()
   const {
     manualTrackedByOcid,
-    // 탭은 스토어 소유다. 이 화면이 언마운트돼도 살아남고, 관리 페이지가
-    // 같은 값을 읽어 보던 탭 그대로 열린다.
+    // 탭은 스토어 소유다. 관리 페이지가 같은 값을 읽어 보던 탭 그대로 열린다.
     activeTab,
     setActiveTab,
     selectedMapleId,
     setSelectedMapleId,
+    resetView,
   } = useContentSchedulerStore()
-  // 선택은 화면·스토어가 아니라 **여기 한 벌**이다.
-  const { selectedOcid, select } = useCharacterSelectionStore()
+  // 고른 캐릭터는 컨텐츠 칸에 둔다. 컨텐츠 관리가 같은 칸을 쓴다.
+  const { selectedOcid, select } = useCharacterSelection('content')
+  const clearSelection = useCharacterSelectionStore((state) => state.clearSelection)
+  // 페이지를 떠나면 이 화면이 새로 마운트되므로 언마운트가 곧 떠날 때다. 화면 밖 스토어에 든 고른 캐릭터와 탭은 새로
+  // 마운트하는 것만으로는 처음으로 돌아가지 않아 여기서 돌린다.
+  useEffect(
+    () => () => {
+      clearSelection('content')
+      resetView()
+    },
+    [clearSelection, resetView],
+  )
   // **당김이 시작한 회차에만** 인디케이터가 돈다. 헤더 버튼·자동 조회는 같은
   // 재조회를 부르지만 인디케이터는 안 연다. 버튼은 자기 스피너와 **조회 중...** 을 이미 갖고 있고
   // 자동 조회는 원래 조용해야 하는 것이다.
@@ -115,8 +127,7 @@ export function ContentScreen(): React.JSX.Element {
    */
   const fetchedAt = useRealtimeFetchedAt()
 
-  // 화면 넷이 **같은 규칙**으로 고른다. 선택만 합치고 폴백을 화면마다 두면
-  // **공유했는데 화면마다 다른 캐릭터** 가 다시 생긴다.
+  // 칸을 함께 쓰는 관리 화면과 **같은 규칙**으로 고른다. 폴백을 화면마다 두면 같은 칸인데 화면마다 다른 캐릭터가 된다.
   const selected = resolveSelectedCharacter(selectedOcid, characters)
 
   // 캐릭터별 실패도 인라인 문단이 아니라 토스트다(보스 스케줄러와 동일한 배선).

@@ -8,6 +8,7 @@
 //    여전히 `aria-selected` → `accessibilityState.selected` 다(RN 접근성 상태에 *pressed* 가 없다).
 // ③ 잠금 행의 **스크림에서 블러가 빠진다**(`backdrop-filter` 가 RN 에 없다). 검사 대상은 흐림이
 //    아니라 *"눌리지 않고, 사유가 행 위에 뜬다"* 라 그대로 남는다.
+import { resetCurrentPageForTests, setCurrentPage } from '../../../navigation/current-page'
 import { useCharacterSelectionStore } from '../../../features/character-selection/store'
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { useState } from 'react'
@@ -184,10 +185,12 @@ beforeEach(() => {
   mockStore()
 })
 
-// 선택은 이제 화면 스토어가 아니라 `useCharacterSelectionStore` 가 갖는다.
+// 고른 캐릭터는 컨텐츠 스케줄러 위에 열렸을 때 `useCharacterSelectionStore` 의 컨텐츠 칸을 함께 쓴다.
 // 실물 스토어라 값이 파일 안에서 넘어가므로 테스트마다 되돌린다.
 beforeEach(() => {
-  useCharacterSelectionStore.setState({ selectedOcid: null })
+  resetCurrentPageForTests()
+  setCurrentPage('Content')
+  useCharacterSelectionStore.setState({ selectedOcidByPage: { content: null, boss: null } })
   useMapleIdNamesStore.setState({ names: {} })
   mockedMapleIdOwners.mockReturnValue(null)
 })
@@ -395,7 +398,7 @@ describe('ContentManageScreen', () => {
 
     await press(row('소멸의 여로 조사'))
     await act(async () => {
-      useCharacterSelectionStore.setState({ selectedOcid: 'ocid-2' })
+      useCharacterSelectionStore.setState({ selectedOcidByPage: { content: 'ocid-2', boss: null } })
     })
 
     expect(isChecked('소멸의 여로 조사')).toBe(false)
@@ -644,7 +647,7 @@ describe('저장하지 않고 나갈 때', () => {
   })
 })
 
-// 고른 캐릭터는 앱 전체가 함께 쓴다. 답을 받기 전에 바꾸면 스케줄러까지 다른 캐릭터로 넘어간다.
+// 고른 캐릭터는 컨텐츠 스케줄러와 함께 쓴다. 답을 받기 전에 바꾸면 스케줄러까지 다른 캐릭터로 넘어간다.
 describe('바꾼 것이 있을 때 캐릭터 바꾸기', () => {
   beforeEach(() => {
     mockSchedule({ characters: [character(), character({ ocid: 'ocid-2', characterName: '캐릭터2' })] })
@@ -657,7 +660,7 @@ describe('바꾼 것이 있을 때 캐릭터 바꾸기', () => {
     await press(screen.getAllByTestId('character-portrait')[1])
 
     expect(screen.getByText('저장하지 않은 변경이 있어요')).toBeTruthy()
-    expect(useCharacterSelectionStore.getState().selectedOcid).toBeNull()
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.content).toBeNull()
   })
 
   it('`버리기` 는 초안을 버리고 캐릭터를 바꾼다', async () => {
@@ -668,7 +671,7 @@ describe('바꾼 것이 있을 때 캐릭터 바꾸기', () => {
     await press(screen.getAllByTestId('character-portrait')[1])
     await press(screen.getByText('버리기'))
 
-    expect(useCharacterSelectionStore.getState().selectedOcid).toBe('ocid-2')
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.content).toBe('ocid-2')
     expect(store.saveManualContentDraft).not.toHaveBeenCalled()
     await press(screen.getAllByTestId('character-portrait')[0])
     expect(isChecked('소멸의 여로 조사')).toBe(false)
@@ -683,7 +686,7 @@ describe('바꾼 것이 있을 때 캐릭터 바꾸기', () => {
     await press(screen.getByTestId('unsaved-changes-primary'))
 
     expect(store.saveManualContentDraft).toHaveBeenCalledWith('ocid-1', { daily: { daily_quest_road_of_vanishing: true }, weekly: {} })
-    expect(useCharacterSelectionStore.getState().selectedOcid).toBe('ocid-2')
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.content).toBe('ocid-2')
   })
 
   it('창의 `저장` 이 실패하면 그 캐릭터에 남는다', async () => {
@@ -699,7 +702,7 @@ describe('바꾼 것이 있을 때 캐릭터 바꾸기', () => {
     await press(screen.getByTestId('unsaved-changes-primary'))
 
     expect(mockShowError).toHaveBeenCalledWith('추적 목록을 저장하지 못했습니다')
-    expect(useCharacterSelectionStore.getState().selectedOcid).toBeNull()
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.content).toBeNull()
   })
 
   it('바꾼 것이 없으면 확인 없이 바꾼다', async () => {
@@ -708,7 +711,7 @@ describe('바꾼 것이 있을 때 캐릭터 바꾸기', () => {
     await press(screen.getAllByTestId('character-portrait')[1])
 
     expect(screen.queryByText('저장하지 않은 변경이 있어요')).toBeNull()
-    expect(useCharacterSelectionStore.getState().selectedOcid).toBe('ocid-2')
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.content).toBe('ocid-2')
   })
 })
 

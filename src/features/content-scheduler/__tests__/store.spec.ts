@@ -246,3 +246,19 @@ describe('setSelectedMapleId', () => {
     expect(getManualTrackedContentMock).not.toHaveBeenCalled()
   })
 })
+
+// 컨텐츠 스케줄러를 떠나면 화면이 부른다. 수동 추적 멤버십은 보는 방식이 아니라 기록이라 두어야 한다.
+describe('resetView', () => {
+  it('탭과 공유 탭의 메이플 ID 를 처음 값으로 돌리고 멤버십은 둔다', () => {
+    const tracked = { 'ocid-1': [{ contentKey: 'monster_park', kind: 'daily' as const }] }
+    useContentSchedulerStore.setState({ manualTrackedByOcid: tracked, activeTab: 'shared', selectedMapleId: 'A' })
+
+    useContentSchedulerStore.getState().resetView()
+
+    expect(useContentSchedulerStore.getState()).toMatchObject({
+      activeTab: 'daily',
+      selectedMapleId: null,
+      manualTrackedByOcid: tracked,
+    })
+  })
+})
