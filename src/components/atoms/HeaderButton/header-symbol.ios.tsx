@@ -1,26 +1,26 @@
 /**
- * 화면 머리 원 버튼의 iOS 기호. SF Symbols @3x PNG 에 테마 글자색을 입힌 그림.
+ * 화면 머리 원 버튼의 iOS 기호. 뒤로는 SF Symbols @3x PNG 에 테마 글자색을 입힌 그림, 설정은 앱 톱니.
  *
  * SF Symbols 는 라이선스가 Apple 플랫폼 밖에서 쓰는 것을 막는다. 그래서 그림은 이 iOS 전용 파일만 가져오고, 안드로이드는
  * `header-symbol.android.tsx` 를 쓴다.
  */
-import { Image, type ImageSourcePropType } from 'react-native'
+import { Image } from 'react-native'
 
 import chevronBackward from '../../../assets/header-sf/chevron_backward.png'
-import gear from '../../../assets/header-sf/gear.png'
 
+import { HEADER_BUTTON_SIZE } from './header-button-size'
+import { headerGear } from './header-gear'
 import type { HeaderSymbol } from './header-symbol-name'
 
 /**
- * 그림과 원 안 자리. 값은 모두 @3x 픽셀이라 포인트는 3 으로 나눈다.
+ * `chevron.backward`(17pt · semibold · large) 그림의 크기와 자리. 지름 44 원 기준의 @3x 픽셀이다.
  *
- * 뒤로는 `chevron.backward`(17pt · semibold · large), 톱니는 바 버튼과 같은 `gear`(17pt · medium · large)다. 자리는
- * 시스템 버튼의 기호 자리라 원 한가운데가 아니다. 뒤로 기호를 가운데로 옮기면 시스템 버튼과 1.5 어긋난다.
+ * 원 크기에 맞춰 같은 비율로 줄인다. 자리는 시스템 버튼의 기호 자리라 원 한가운데보다 왼쪽으로 치우친다.
  */
-const SYMBOLS: Readonly<Record<HeaderSymbol, { src: ImageSourcePropType; w: number; h: number; x: number; y: number }>> = {
-  back: { src: chevronBackward, w: 33, h: 57, x: 45, y: 38 },
-  settings: { src: gear, w: 71, h: 70, x: 30, y: 32 },
-}
+const BACK = { w: 33, h: 57, x: 45, y: 38 }
+
+/** @3x 픽셀을 지금 원의 포인트로 바꾸는 비율 */
+const SCALE = HEADER_BUTTON_SIZE / (44 * 3)
 
 /**
  * 원 안에 놓을 기호 하나.
@@ -29,13 +29,20 @@ const SYMBOLS: Readonly<Record<HeaderSymbol, { src: ImageSourcePropType; w: numb
  * @param color 기호 색. 테마 `text`
  */
 export function headerSymbol(symbol: HeaderSymbol, color: string): React.JSX.Element {
-  const { src, w, h, x, y } = SYMBOLS[symbol]
+  if (symbol === 'settings') return headerGear(color)
 
   return (
     <Image
-      testID={`header-symbol-${symbol}`}
-      source={src}
-      style={{ position: 'absolute', left: x / 3, top: y / 3, width: w / 3, height: h / 3, tintColor: color }}
+      testID="header-symbol-back"
+      source={chevronBackward}
+      style={{
+        position: 'absolute',
+        left: BACK.x * SCALE,
+        top: BACK.y * SCALE,
+        width: BACK.w * SCALE,
+        height: BACK.h * SCALE,
+        tintColor: color,
+      }}
     />
   )
 }

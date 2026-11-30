@@ -174,7 +174,7 @@ export function SettingsScreen(): React.JSX.Element {
         header={
           <PageHeader>
             {/* 설정은 머리의 톱니 원 뒤에 산다. 본문에 두면 매일 보는 소식이 가끔 쓰는 설정에
-                밀려 내려간다. 원이 서서 이 줄은 44 라, 제목이 다른 탭보다 6 낮다. */}
+                밀려 내려간다. */}
             <PageHeaderTitleRow>
               <Text className="text-lg font-bold text-text">더보기</Text>
               <FaqButton sheet={faq} />

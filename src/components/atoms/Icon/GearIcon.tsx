@@ -4,8 +4,8 @@
  * lucide 의 `Settings` 는 톱니 패스와 안쪽 원 두 요소라 `fill` 이 둘 다에 상속돼 가운데가 메워진다.
  * 그래서 두 모양을 한 패스의 두 서브패스로 합치고 `fillRule="evenodd"` 를 준다.
  *
- * today 바로가기의 설정 칸이 쓴다. 안드로이드 머리의 설정 원은 lucide `Settings` 를 그대로 쓰므로, 톱니 좌표가
- * 갈리면 같은 앱 안에서 톱니가 두 가지가 된다.
+ * today 바로가기의 설정 칸과 더보기 머리의 설정 원이 쓴다. 선 그림은 lucide `Settings` 와 같아야 한다. 좌표가 갈리면 lucide
+ * 톱니를 쓰는 자리와 같은 앱 안에서 톱니가 두 가지가 된다.
  */
 import { Path } from 'react-native-svg'
 
