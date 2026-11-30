@@ -1,12 +1,21 @@
 // 누르기 · 끌기 · 놓기의 판정. 제스처는 jest 에서 실제 손가락으로 움직일 수 없어서, 제스처 워크릿이 부르는 순수 함수를
 // 손가락 경로대로 차례로 불러 본다.
 import {
+  BAR_PADDING,
+  SUB_ROW_SLOTS,
+  resolveBarRowLayout,
+  resolveBottomBarMetrics,
+  type BarRowLayout,
+} from '../../../../lib/bottom-bar-metrics'
+import {
   DRAG_THRESHOLD,
   beginPress,
   deferNavigation,
   endPress,
   movePress,
+  restPosition,
   slotCenter,
+  spreadOffset,
   type PressState,
   type Slots,
 } from '../bar-motion'
@@ -110,6 +119,65 @@ describe('하위가 있는 그룹에서 시작한 끌기', () => {
     const { end } = 따라가기(start, [start + 10, start + 10 + 69])
 
     expect(end.commitIndex).toBe(1)
+  })
+})
+
+describe('행이 바뀌는 동안 칸은 바 안에서 펼쳐지고 모인다', () => {
+  // 칸 수 스프링이 바 시작점과 길이를 함께 옮긴다. 칸을 최종 자리에 두고 바 시작점만 따라가게 하면, 그룹 행으로 돌아올 때
+  // 끝 칸이 ← 원 자리(62)만큼 오른쪽, 바와 화면 밖에서 출발했다.
+  const 바폭 = resolveBottomBarMetrics(402, false).widthPx
+  const 그룹 = resolveBarRowLayout({ fullLengthPx: 바폭, groupSlots: 5, sub: false, paddingPx: BAR_PADDING })
+  const 하위 = resolveBarRowLayout({ fullLengthPx: 바폭, groupSlots: 5, sub: true, paddingPx: BAR_PADDING })
+  const 진행 = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1]
+
+  /** 바가 옛 행에서 새 행으로 p 만큼 갔을 때 바와 새 행 칸 가운데의 자리. 그룹 행 바 시작이 0 이다. */
+  function 칸자리(옛: BarRowLayout, 새: BarRowLayout, 격자: number, 칸수: number, p: number) {
+    const start = 옛.offsetPx + (새.offsetPx - 옛.offsetPx) * p
+    const length = 옛.lengthPx + (새.lengthPx - 옛.lengthPx) * p
+    const centers = Array.from(
+      { length: 칸수 },
+      (_, index) => start + 새.firstCenterPx + index * 새.spacingPx + spreadOffset(index, length, 새.lengthPx, 격자),
+    )
+    return { start, length, centers }
+  }
+
+  it.each([
+    ['하위 행 → 그룹 행', 하위, 그룹, 5, 5],
+    ['그룹 행 → 하위 행 네 칸', 그룹, 하위, SUB_ROW_SLOTS, 4],
+    ['그룹 행 → 하위 행 세 칸', 그룹, 하위, SUB_ROW_SLOTS, 3],
+  ])('%s: 어느 순간에도 칸의 알약 자리가 바 안쪽 여백 안에 있다', (_, 옛, 새, 격자, 칸수) => {
+    for (const p of 진행) {
+      const { start, length, centers } = 칸자리(옛, 새, 격자, 칸수, p)
+      for (const center of centers) {
+        expect(center - 새.pillLengthPx / 2).toBeGreaterThanOrEqual(start + BAR_PADDING - 1e-6)
+        expect(center + 새.pillLengthPx / 2).toBeLessThanOrEqual(start + length - BAR_PADDING + 1e-6)
+      }
+    }
+  })
+
+  // 바 끝이 서 있는데 끝 칸이 움직이면 칸이 바 끝을 넘나든다.
+  it('바 끝은 서 있으므로 그룹 행의 끝 칸도 창에서 제자리다', () => {
+    const ends = 진행.map((p) => 칸자리(하위, 그룹, 5, 5, p).centers[4])
+
+    for (const end of ends) expect(end).toBeCloseTo(ends[ends.length - 1], 6)
+  })
+
+  // 칸 판정은 다 펼쳐진 칸 간격으로 한다. 그려진 자리를 그대로 넘기면 바 폭이 바뀌는 동안 누른 칸 옆 칸이 골라진다.
+  it.each([
+    ['하위 행 → 그룹 행', 하위, 그룹, 5, 5],
+    ['그룹 행 → 하위 행', 그룹, 하위, SUB_ROW_SLOTS, 4],
+  ])('%s: 어느 순간에 눌러도 그려진 칸이 골라진다', (_, 옛, 새, 격자, 칸수) => {
+    const 칸: Slots = { first: 새.firstCenterPx, spacing: 새.spacingPx, count: 칸수 }
+    for (const p of 진행) {
+      const { start, length, centers } = 칸자리(옛, 새, 격자, 칸수, p)
+      centers.forEach((center, index) => {
+        // 손가락 자리는 바 상자(시작점이 움직인다) 기준이다. 칸 가운데에서 알약 폭의 1/4 비껴 눌러도 그 칸이다.
+        for (const nudge of [-새.pillLengthPx / 4, 0, 새.pillLengthPx / 4]) {
+          const pos = restPosition(center - start + nudge, 칸, length, 새.lengthPx, 격자)
+          expect(beginPress(pos, 칸, [0, 0, 0, 0, 0], -1).press.index).toBe(index)
+        }
+      })
+    }
   })
 })
 
