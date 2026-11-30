@@ -10,7 +10,7 @@ import type { ThemeDefinition } from '../../types/theme'
 /** 판의 그림자. 페이지와 판을 가르는 유일한 장치라 선을 걷은 만큼 조금 진하다. */
 export const FLOATING_PLATE_SHADOW: ShadowLayer = { opacity: 0.3, radius: 16, y: 6 }
 
-/** 떠 있는 원(하단바의 ← 원 · 머리 원 버튼)이 누르는 동안 커지는 몫. 1 에 더한다 */
+/** 하단바 ← 원이 누르는 동안 커지는 몫. 1 에 더한다. 머리 원 버튼은 원이 작아 그 절반 */
 export const FLOATING_CIRCLE_PRESS_GROW = 0.14
 
 /** 누를 때 판이 부푸는 스프링. 시스템 탭 바를 녹화해 맞춘 값 */

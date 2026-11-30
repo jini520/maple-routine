@@ -3,8 +3,7 @@
 // 여기서 보는 것은 하단바와 갈리지 않는 조건이다. 원은 한 화면에 하단바와 함께 떠서, 판이나 유리 값이 하단바와 다르면 같은
 // 앱 안에 두 판이 생긴다. 그래서 기대값을 손으로 적지 않고 하단바의 색 표(`resolveBarColors`)에서 읽는다.
 //
-// 유리는 버튼을 품어야 한다. 유리가 손가락을 받아야 시스템이 유리를 부풀리고, 거꾸로 버튼 안에 두면 iOS 가 그
-// `GlassView` 를 그리지 않는다. jest 에서는 둘 다 안 보여서 트리의 자리로 묻는다.
+// 유리는 버튼 밖의 형제다. 버튼 안에 두면 iOS 가 그 `GlassView` 를 그리지 않는다. jest 에서는 안 보여서 트리의 자리로 묻는다.
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { isLiquidGlassAvailable } from 'expo-glass-effect'
 import { getAnimatedStyle } from 'react-native-reanimated'
@@ -48,25 +47,16 @@ describe('HeaderButton', () => {
   })
 
   // 원을 손가락보다 작게 그려도 누르는 자리는 한 변 44 를 남긴다. `hitSlop` 은 부모 상자 밖으로 못 나가서, 상자를 44 로
-  // 키우고 바깥 여백을 빼 배치만 원 크기로 둔다.
-  it('누르는 자리는 한 변 44 이고, 배치는 원 크기 그대로다', async () => {
+  // 키우고 바깥 여백을 빼 배치만 원 크기로 둔다. 버튼은 그 상자를 채워 원 둘레까지 받는다.
+  it.each([true, false])('누르는 자리는 한 변 44 이고, 배치는 원 크기 그대로다(유리 %s)', async (유리) => {
+    유리있음.mockReturnValue(유리)
     await renderAtom(<HeaderButton symbol="back" label="뒤로" onPress={() => {}} />)
 
     const box = flattenStyle(screen.getByTestId('header-button').props.style) as Record<'width' | 'height' | 'margin', number>
     expect([box.width, box.height]).toEqual([HEADER_BUTTON_TOUCH, HEADER_BUTTON_TOUCH])
     expect(box.width + 2 * box.margin).toBe(HEADER_BUTTON_SIZE)
-    expect(flattenStyle(screen.getByTestId('header-button-ring').props.style)).toMatchObject(가득)
-  })
-
-  it('원 둘레를 눌러도 원을 누른 것과 같다. 스크린 리더에는 버튼 하나만 보인다', async () => {
-    const onPress = jest.fn()
-    await renderAtom(<HeaderButton symbol="back" label="뒤로" onPress={onPress} />)
-
-    await fireEvent.press(screen.getByTestId('header-button-ring'))
-
-    expect(tap).toHaveBeenCalledTimes(1)
-    expect(onPress).toHaveBeenCalledTimes(1)
     expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(flattenStyle(screen.getByRole('button').props.style)).toMatchObject(가득)
   })
 
   // 기호의 크기와 자리는 원 크기에서 나온다. 원만 줄고 기호가 그대로면 기호가 원 밖으로 삐져나온다.
@@ -82,33 +72,31 @@ describe('HeaderButton', () => {
     expect(top + height).toBeLessThan(HEADER_BUTTON_SIZE)
   })
 
-  it('유리가 없으면 하단바와 같은 판에 하단바와 같은 그림자를 깐다. 누르는 자리는 상자 전체다', async () => {
+  it('유리가 없으면 하단바와 같은 판에 하단바와 같은 그림자를 깐다', async () => {
     유리있음.mockReturnValue(false)
     await renderAtom(<HeaderButton symbol="back" label="뒤로" onPress={() => {}} />)
 
     expect(screen.queryByTestId('header-button-glass')).toBeNull()
-    expect(flattenStyle(screen.getByRole('button').props.style)).toMatchObject(가득)
     const plate = flattenStyle(screen.getByTestId('header-button-plate').props.style)
     expect(plate.backgroundColor).toBe(바색.bar)
     expect(plate.boxShadow).toBe(boxShadowOf(기본테마.shadowColor, FLOATING_PLATE_SHADOW))
     expect(plate.borderRadius).toBe(HEADER_BUTTON_SIZE / 2)
   })
 
-  // 누르는 동안의 반응은 시스템 유리가 낸다. 유리가 버튼을 품어야 손가락이 유리에 닿는다.
-  it('유리가 있으면 하단바 판과 같은 유리에 시스템 누름 반응을 켜고, 버튼을 그 안에 둔다', async () => {
+  // 시스템 유리의 누름 반응(`isInteractive`)은 켜지 않는다. 부푸는 크기를 정할 수 없고, 36 원에서는 너무 컸다.
+  it('유리가 있으면 하단바 판과 같은 유리를 버튼 밖에 깔고, 시스템 누름 반응은 끈다', async () => {
     await renderAtom(<HeaderButton symbol="back" label="뒤로" onPress={() => {}} />)
 
     const glass = screen.getByTestId('header-button-glass')
-    expect(glass.props).toMatchObject({ glassEffectStyle: 'regular', isInteractive: true, colorScheme: 기본테마.mode, tintColor: 바색.glassTint })
+    expect(glass.props).toMatchObject({ glassEffectStyle: 'regular', colorScheme: 기본테마.mode, tintColor: 바색.glassTint })
+    expect(glass.props.isInteractive).toBeFalsy()
     expect(screen.queryByTestId('header-button-plate')).toBeNull()
-    expect(within(glass).getByRole('button', { name: '뒤로' })).toBeTruthy()
     expect(within(screen.getByRole('button')).queryByTestId('header-button-glass')).toBeNull()
   })
 
-  describe('유리가 없을 때 누르는 동안', () => {
+  describe('누르는 동안', () => {
     beforeEach(() => {
       jest.useFakeTimers()
-      유리있음.mockReturnValue(false)
     })
 
     afterEach(() => {
@@ -116,27 +104,34 @@ describe('HeaderButton', () => {
       jest.useRealTimers()
     })
 
-    /** 스프링을 끝까지 돌린 뒤 원의 배율 */
-    async function 원배율(): Promise<number> {
+    /** 스프링을 끝까지 돌린 뒤 `testID` 뷰의 배율 */
+    async function 배율(testID: string): Promise<number> {
       await act(async () => {
         jest.advanceTimersByTime(1000)
       })
-      const style = getAnimatedStyle(screen.getByTestId('header-button-circle') as never) as {
+      const style = getAnimatedStyle(screen.getByTestId(testID) as never) as {
         transform?: [{ scale: number | { toValue?: number } }]
       }
       const scale = style.transform?.[0].scale
       return typeof scale === 'number' ? scale : (scale?.toValue ?? Number.NaN)
     }
 
-    // 유리의 시스템 반응을 대신한다. 하단바의 ← 원과 같은 몫만큼 커져야 한 화면의 두 원이 같게 눌린다.
-    it('원이 하단바의 ← 원과 같은 몫만큼 커지고, 떼면 돌아온다', async () => {
+    // 하단바의 ← 원(54)만큼 커지면 36 원에서는 너무 컸다(사용자 지적). 절반만 커진다. 판(유리)과 그 위의 기호 · 누름 바탕이
+    // 함께 커져야 기호가 판 안에 남는다.
+    it.each([
+      [true, 'header-button-glass'],
+      [false, 'header-button-plate-circle'],
+    ])('원이 하단바 ← 원의 절반만큼 커지고, 떼면 돌아온다(유리 %s)', async (유리, 판) => {
+      유리있음.mockReturnValue(유리)
       await renderAtom(<HeaderButton symbol="back" label="뒤로" onPress={() => {}} />)
 
       await fireEvent(screen.getByRole('button'), 'pressIn')
-      expect(await 원배율()).toBeCloseTo(1 + FLOATING_CIRCLE_PRESS_GROW)
+      expect(await 배율(판)).toBeCloseTo(1 + FLOATING_CIRCLE_PRESS_GROW / 2)
+      expect(await 배율('header-button-circle')).toBeCloseTo(1 + FLOATING_CIRCLE_PRESS_GROW / 2)
 
       await fireEvent(screen.getByRole('button'), 'pressOut')
-      expect(await 원배율()).toBeCloseTo(1)
+      expect(await 배율(판)).toBeCloseTo(1)
+      expect(await 배율('header-button-circle')).toBeCloseTo(1)
     })
   })
 
