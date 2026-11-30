@@ -4,7 +4,7 @@
  *
  * 팝오버가 아니다. 펼친 줄은 부모 줄 위에 겹쳐 서고, 뒤에 바탕을 깔지 않아 옆의 것(인원 스테퍼)은 그대로 보인다. 그래서
  * 부모는 이 부품을 줄의 끝에 두고, 오른쪽 끝에 두면 `align="end"` 로 왼쪽을 향해 펼친다. 오른쪽으로 펼치면 화면 밖으로
- * 넘친다. 화살표는 펼쳐지는 쪽에 선다.
+ * 넘친다. 화살표는 펼쳐지는 쪽에 선다. 바로 옆에 글자를 둔 부모(보스 관리 카드)는 `onOpenChange` 로 펼친 동안 그 글자를 감춘다.
  * 고르지 않은 난이도도 제 색을 흐리게 띤다. 회색으로 두면 어느 난이도가 무엇인지 글자를 읽어야 안다.
  */
 import { useEffect, useRef, useState } from 'react'
@@ -183,12 +183,31 @@ export function DifficultyExpander(props: {
   onChange: (next: BossDifficulty) => void
   /** 붙은 쪽. 기본 `start` 는 오른쪽으로, `end` 는 왼쪽으로 펼친다 */
   align?: 'start' | 'end'
+  /**
+   * 펼친 줄이 서고 사라지는 때. 펼칠 때 `true`, 고른 배지가 접힌 자리로 다 돌아온 뒤 `false` 다.
+   *
+   * 접기 시작할 때 알리면 돌아오는 배지가 다시 선 옆 글자 위를 지난다. 펼친 채 사라져도(행이 접혀 빠질 때) `false` 를 알린다.
+   * 안 알리면 부모가 감춘 글자가 다시 서지 않는다.
+   */
+  onOpenChange?: (open: boolean) => void
 }): React.JSX.Element {
   const end = props.align === 'end'
   const side: ChevronSide = end ? 'left' : 'right'
   const [open, setOpen] = useState(false)
   const [shown, setShown] = useState(false)
   const [widths, setWidths] = useState<readonly number[]>([])
+  // 렌더마다 새로 오는 콜백이라 ref 로 든다. 사라질 때의 정리에서 마지막 콜백을 불러야 한다.
+  const onOpenChange = useRef(props.onOpenChange)
+  const shownNow = useRef(false)
+  useEffect(() => {
+    onOpenChange.current = props.onOpenChange
+  }, [props.onOpenChange])
+  useEffect(
+    () => () => {
+      if (shownNow.current) onOpenChange.current?.(false)
+    },
+    [],
+  )
 
   const xs = widths.reduce<number[]>((acc, _, index) => {
     acc.push(index === 0 ? 0 : acc[index - 1]! + widths[index - 1]! + PILL_GAP)
@@ -205,6 +224,14 @@ export function DifficultyExpander(props: {
   function expand(): void {
     setShown(true)
     setOpen(true)
+    shownNow.current = true
+    onOpenChange.current?.(true)
+  }
+
+  function closed(): void {
+    setShown(false)
+    shownNow.current = false
+    onOpenChange.current?.(false)
   }
 
   function collapse(): void {
@@ -264,7 +291,7 @@ export function DifficultyExpander(props: {
                   from={from}
                   order={index}
                   selected={on}
-                  onClosed={on ? () => setShown(false) : undefined}
+                  onClosed={on ? closed : undefined}
                 >
                   {(progress) => (
                   <Pressable
