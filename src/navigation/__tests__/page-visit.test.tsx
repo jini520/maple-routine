@@ -8,6 +8,7 @@ import { createNavigationContainerRef } from '@react-navigation/native'
 import { useAppEntryStore } from '../../features/app-entry/store'
 import { __resetThemeAppearanceForTest } from '../../theme/appearance-store'
 import { resetBarStoreForTests } from '../../components/organisms/BottomBar/bar-store'
+import { BAR_SETTLE_MS } from '../../components/organisms/BottomBar/bar-motion'
 import { resetCurrentPageForTests } from '../current-page'
 import { NavigationHarness } from './harness'
 import { installMemoryPreferences } from './memory-preferences'
@@ -66,17 +67,22 @@ async function 기다린다(ms: number): Promise<void> {
   })
 }
 
-describe('옆 탭으로 옮기면 떠난 페이지를 새로 그린다', () => {
+describe('옆 탭으로 옮기면 바 움직임이 끝난 뒤 떠난 페이지를 새로 그린다', () => {
   it('유틸리티 → 더보기 → 유틸리티 로 돌아오면 유틸리티는 처음 상태다', async () => {
     await 앱을_켠다()
     await press('bar-group-utility')
     expect(mountsOf('Utility')).toBe(1)
 
     await press('bar-group-settings')
-    // 가려지자마자 새로 그려 둔다. 돌아올 때 옛 상태가 비치지 않는다.
+    // 알약이 새 칸에 앉고 판이 다시 차는 동안 다시 마운트하면 바가 끊긴다.
+    expect(mountsOf('Utility')).toBe(1)
+
+    await 기다린다(BAR_SETTLE_MS)
+    // 돌아오기 전에 새로 그려 둔다. 돌아올 때 옛 상태가 비치지 않는다.
     expect(mountsOf('Utility')).toBe(2)
 
     await press('bar-group-utility')
+    await 기다린다(BAR_SETTLE_MS)
     expect(screen.getByTestId('probe-Utility')).toHaveTextContent('Utility 2')
     // 돌아왔다고 또 그리지는 않는다.
     expect(mountsOf('Utility')).toBe(2)
@@ -91,8 +97,23 @@ describe('옆 탭으로 옮기면 떠난 페이지를 새로 그린다', () => {
     const before = mountsOf('Content')
 
     await press('bar-sub-Boss')
+    expect(mountsOf('Content')).toBe(before)
+
+    await 기다린다(BAR_SETTLE_MS)
     expect(mountsOf('Content')).toBe(before + 1)
     expect(mountsOf('Boss')).toBe(1)
+  })
+
+  it('바 움직임이 끝나기 전에 돌아오면 새로 그리지 않는다', async () => {
+    await 앱을_켠다()
+    await press('bar-group-utility')
+    await press('bar-group-settings')
+    await press('bar-group-utility')
+    await 기다린다(BAR_SETTLE_MS)
+
+    // 돌아온 뒤에 새로 그리면 보던 화면이 처음으로 돌아가는 것이 보인다.
+    expect(screen.getByTestId('probe-Utility')).toHaveTextContent('Utility 1')
+    expect(mountsOf('Utility')).toBe(1)
   })
 })
 

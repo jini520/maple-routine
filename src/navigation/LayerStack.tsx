@@ -6,6 +6,13 @@ import { View } from 'react-native'
 
 import { barFocus } from './bar-focus'
 import { setCurrentPage } from './current-page'
+import {
+  barPagesOf,
+  layerGestureCancelled,
+  layerTransitionStarted,
+  useClosingLayerKey,
+  type LayerStateLike,
+} from './layer-swipe'
 
 import { BossProfitScreen } from '../app/boss-profit/BossProfitScreen'
 import { AppointmentsScreen } from '../app/party-appointments/AppointmentsScreen'
@@ -91,6 +98,22 @@ function LedgerLayer(): React.JSX.Element {
   )
 }
 
+/**
+ * 층이 가장자리 스와이프로 닫히기 시작하고 취소되는 것을 바에 알리는 리스너. 네이티브는 화면이 다 빠진 뒤에야 층을 상태에서
+ * 빼므로, 이 알림이 없으면 바는 화면 전환이 끝난 뒤에야 아래 층의 행으로 바뀐다.
+ */
+const LAYER_SWIPE_LISTENERS = ({
+  navigation,
+  route,
+}: {
+  navigation: { isFocused: () => boolean }
+  route: { key: string }
+}) => ({
+  transitionStart: (event: { data?: { closing: boolean } }) =>
+    layerTransitionStarted(route.key, event.data?.closing === true, navigation.isFocused()),
+  gestureCancel: () => layerGestureCancelled(route.key),
+})
+
 const LAYER_SCREENS = {
   Groups: GroupLayer,
   ScheduleSubs: ScheduleLayer,
@@ -138,6 +161,7 @@ export function LayerStack(): React.JSX.Element {
       )}
       // 루트 스택과 **같은 상수**다. 그래서 **다른 하위 페이지처럼 열린다** 가 우연이 아니다.
       screenOptions={PUSH_SCREEN_OPTIONS}
+      screenListeners={LAYER_SWIPE_LISTENERS}
     >
       {(Object.keys(LAYER_SCREENS) as LayerRouteName[]).map((name) => (
         <Layer.Screen key={name} name={name} component={LAYER_SCREENS[name]} />
@@ -147,7 +171,7 @@ export function LayerStack(): React.JSX.Element {
 }
 
 interface ConnectedBottomBarProps {
-  state: { index?: number; routes: readonly { name: string }[] }
+  state: LayerStateLike
   navigation: {
     navigate: (...args: never[]) => void
     dispatch: (action: ReturnType<typeof StackActions.popTo>) => void
@@ -163,6 +187,8 @@ interface ConnectedBottomBarProps {
  */
 function ConnectedBottomBar({ state, navigation }: ConnectedBottomBarProps): React.JSX.Element | null {
   const page = pageFromLayerState(state)
+  // 바는 스와이프로 닫히는 층 아래를 그린다. 지금 페이지는 층이 실제로 빠질 때 바뀐다.
+  const bar = barPagesOf(state, useClosingLayerKey())
   // 탭 화면들이 페이지를 떠났는지 이 값으로 가른다(`PageVisitBoundary`). 바와 같은 값을 읽어야 둘이 다른 페이지를 말하지 않는다.
   useEffect(() => setCurrentPage(page), [page])
 
@@ -194,8 +220,5 @@ function ConnectedBottomBar({ state, navigation }: ConnectedBottomBarProps): Rea
     [navigation, topLayer, layerKey],
   )
 
-  const index = state.index ?? state.routes.length - 1
-  const pageBelow = index > 0 ? pageFromLayerState({ index: index - 1, routes: state.routes }) : null
-
-  return <BottomBar page={page} pageBelow={pageBelow} navigation={barNavigation} />
+  return <BottomBar page={bar.page} pageBelow={bar.pageBelow} navigation={barNavigation} />
 }
