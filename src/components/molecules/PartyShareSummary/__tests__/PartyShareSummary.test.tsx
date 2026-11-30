@@ -10,6 +10,8 @@ import { PartyShareSummary } from '../PartyShareSummary'
 
 const EVEN = { myShare: null, sharesTotal: null, splitFeePercent: null }
 const 이대일 = { myShare: 2, sharesTotal: 3, splitFeePercent: 3 }
+// 연필은 꾸밈이라 읽히지 않는다. 찾을 때 숨은 요소까지 본다.
+const HIDDEN = { includeHiddenElements: true }
 
 describe('PartyShareSummary', () => {
   it('균등이고 둘 이상이면 파티 n인 배지다', async () => {
@@ -109,7 +111,7 @@ describe('PartyShareSummary: 연필', () => {
 
     expect(view.queryByText('변경')).toBeNull()
     const button = view.getByLabelText('스우 파티 인원과 비율 변경')
-    expect(within(button).getByTestId('party-share-pencil')).toBeTruthy()
+    expect(within(button).getByTestId('party-share-pencil', HIDDEN)).toBeTruthy()
     expect(within(button).getByTestId('party-share-badge')).toHaveTextContent('파티 3인')
 
     fireEvent.press(within(button).getByText('파티 3인'))
@@ -139,7 +141,7 @@ describe('PartyShareSummary: 연필', () => {
       <PartyShareSummary label="스우" partySize={2} crystal={EVEN} editMark="pencil" disabled onPress={jest.fn()} />,
     )
 
-    expect(view.queryByTestId('party-share-pencil')).toBeNull()
+    expect(view.queryByTestId('party-share-pencil', HIDDEN)).toBeNull()
     expect(view.queryByLabelText('스우 파티 인원과 비율 변경')).toBeNull()
   })
 })

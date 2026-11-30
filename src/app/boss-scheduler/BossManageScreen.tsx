@@ -1,7 +1,7 @@
 /**
  * 보스 관리 화면. 추적 편집(수동)과 파티 인원 설정을 하는 푸시 화면.
  *
- * 행의 원형 `BossPortrait` 에는 프롭을 그대로 넘기기만 하고 계산을 갖지 않는다.
+ * 행은 보스 스케줄러 카드와 같은 그림 카드다. 그림과 크롭은 스케줄러 카드와 같은 조회에서 받고 계산을 갖지 않는다.
  */
 import { useMemo, useState } from 'react'
 import { autoFeeFrom, useMvpGradeContext } from '../../features/mvp-grade/store'
@@ -35,12 +35,14 @@ import { countManualWeeklyBosses, WEEKLY_BOSS_CLEAR_LIMIT } from '../../lib/boss
 import { bossCycleOf, isSeasonBoss, type BossEntry } from '../../lib/boss/bosses'
 import { currentCrystalPriceMeso } from '../../lib/boss/boss-crystal-prices'
 import { isChallengersWorld } from '../../lib/world/worlds'
+import { getBossPortraitCrop, getBossPortraitUrl } from '../../lib/assets/asset-lookup'
+import { ILLUSTRATION_TEXT_SHADOW_STYLE } from '../../constants/style/text-styles'
 import { useRealtimeFetchedAt } from '../../features/refresh/freshness'
 import { orderByTracked } from '../../lib/scheduler/tracked-order'
 import type { BossDifficulty } from '../../types'
 
-import { Button, CheckIcon, Switch, Text } from '../../components/atoms'
-import { BossPortrait } from '../../components/molecules/BossPortrait/BossPortrait'
+import { Button, CheckBox, Switch, Text } from '../../components/atoms'
+import { FadedIllustration, IllustratedCard } from '../../components/molecules/FadedIllustration/FadedIllustration'
 import { CharacterRail, type CharacterRailEntry } from '../../components/organisms/CharacterRail/CharacterRail'
 import { CharacterUnavailableNotice } from '../../components/organisms/CharacterUnavailable/CharacterUnavailableNotice'
 import { DifficultyExpander } from '../../components/molecules/DifficultyExpander/DifficultyExpander'
@@ -70,7 +72,7 @@ const NO_DRAFT: OwnedBossManageDraft = { ocid: null, ...EMPTY_BOSS_MANAGE_DRAFT 
 // 수동 모드는 행 탭이 추적 토글이다. 추적 중인 행에만 난이도 고르개와 파티 요약이 선다.
 // 자동 모드는 추적 없이 파티만 설정하고, 미등록 보스도 미리 설정할 수 있다.
 // 누른 것은 초안에 들고 아래 `저장` 이 한 번에 저장한다. 누를 때마다 저장하면 그만큼 서버 동기화가 깨어난다.
-// 초상 옆에 보스명과, 그 아래 고르개 · 파티 요약 한 줄을 쌓는다.
+// 카드 한 줄에 왼쪽부터 고르개 · 보스명, 오른쪽 끝에 파티 요약 · 체크박스를 둔다.
 
 export function BossManageScreen(): React.JSX.Element {
   const faq = useFaqSheet('boss-manage')
@@ -90,8 +92,10 @@ export function BossManageScreen(): React.JSX.Element {
   // 스위치는 `모든 보스 보기`(기본 꺼짐)다. `거른다` 를 뜻하는 스위치는 끄면 더 보인다가 되어
   // 방향이 뒤집혀 읽힌다.
   const [showAllBosses, setShowAllBosses] = useState(false)
-  // 행의 `변경` 으로 여는 파티 모달. 인원과 비율을 함께 고친다.
+  // 행의 파티 요약(연필 · 배지)으로 여는 파티 모달. 인원과 비율을 함께 고친다.
   const [partyModal, setPartyModal] = useState<{ entry: BossEntry; difficulty: BossDifficulty } | null>(null)
+  // 고르개를 펼친 행. 펼친 배지가 바로 오른쪽 이름 위에 겹치므로 그동안 그 행의 이름과 파티 요약을 감춘다.
+  const [expandedBossKey, setExpandedBossKey] = useState<string | null>(null)
   /**
    * 자동 모드에서 행마다 어느 난이도의 파티 인원을 편집 중인지. 멤버십이 아니라 저장하지 않는다.
    *
@@ -357,6 +361,7 @@ export function BossManageScreen(): React.JSX.Element {
           excluded: columns.crystalExcluded === true,
         }}
         side="end"
+        editMark="pencil"
         onPress={() => setPartyModal({ entry, difficulty })}
       />
     )
@@ -478,37 +483,31 @@ export function BossManageScreen(): React.JSX.Element {
                 // 고르개 · 파티 요약이 서는 난이도: 수동은 추적 난이도, 자동은 행 난이도.
                 const activeDifficulty = mode === 'manual' ? trackedDifficulty : autoDifficulty
 
-                return (
-                  <View key={entry.key} testID={`boss-manage-row-${entry.key}`} className="rounded-[14px] bg-surface">
-                    {/* 수동 모드는 카드 전체가 추적 토글이다. 내용 뒤에 깔고, 내용은 고르개 · 파티 요약 밖의 누름을
-                        이 토글로 흘려보낸다. 고르개를 토글 안에 넣으면 스크린리더가 둘을 한 덩어리로 읽는다. */}
-                    {mode === 'manual' && (
-                      <Pressable
-                        role="button"
-                        aria-selected={isTracked}
-                        aria-label={entry.name}
-                        onPress={() => handleToggleTracked(entry.key, difficulties)}
-                        className="absolute inset-0 rounded-[14px]"
-                      />
-                    )}
+                const expanded = expandedBossKey === entry.key
 
-                    {/* 흐림은 카드가 아니라 안쪽 내용에만 건다. 카드에 걸면 위에 얹는 안내까지 함께 흐려진다. */}
-                    <View
-                      pointerEvents="box-none"
-                      className={`flex-row items-center gap-3 px-3.5 py-4${isLimitBlocked ? ' opacity-40' : ''}`}
-                    >
-                      <View aria-hidden pointerEvents="none">
-                        <BossPortrait portraitAssetId={entry.portraitAssetId} label={entry.name} size={44} />
-                        {isTracked && <TrackedMark />}
-                      </View>
-                      {activeDifficulty !== null ? (
-                        <View pointerEvents="box-none" className="min-w-0 flex-1 gap-2.5">
-                          <View pointerEvents="none">
-                            <Text numberOfLines={1} className="text-sm font-semibold text-text">
-                              {entry.name}
-                            </Text>
-                          </View>
-                          <View pointerEvents="box-none" className="flex-row items-center justify-between gap-2">
+                return (
+                  <View key={entry.key} testID={`boss-manage-row-${entry.key}`}>
+                    <IllustratedCard className="h-14 overflow-hidden">
+                      <FadedIllustration
+                        source={getBossPortraitUrl(entry.portraitAssetId)}
+                        crop={getBossPortraitCrop(entry.portraitAssetId)}
+                      />
+
+                      {/* 수동 모드는 카드 전체가 추적 토글이다. 내용 뒤에 깔고, 내용은 고르개 · 파티 요약 밖의 누름을
+                          이 토글로 흘려보낸다. 고르개를 토글 안에 넣으면 스크린리더가 둘을 한 덩어리로 읽는다. */}
+                      {mode === 'manual' && (
+                        <Pressable
+                          role="checkbox"
+                          aria-checked={isTracked}
+                          aria-label={entry.name}
+                          onPress={() => handleToggleTracked(entry.key, difficulties)}
+                          className="absolute inset-0"
+                        />
+                      )}
+
+                      <View pointerEvents="box-none" className="h-full flex-row items-center justify-between gap-2 px-[14px]">
+                        <View pointerEvents="box-none" className="min-w-0 flex-1 flex-row items-center gap-2">
+                          {activeDifficulty !== null && (
                             <DifficultyExpander
                               label={entry.name}
                               difficulties={difficulties}
@@ -521,18 +520,48 @@ export function BossManageScreen(): React.JSX.Element {
                                       byBoss: { ...autoDifficultyByBoss, [entry.key]: difficulty },
                                     })
                               }
+                              onOpenChange={(open) =>
+                                setExpandedBossKey((current) =>
+                                  open ? entry.key : current === entry.key ? null : current,
+                                )
+                              }
                             />
-                            {renderPartySummary(entry, activeDifficulty)}
-                          </View>
+                          )}
+                          {!expanded && (
+                            <View pointerEvents="none" className="min-w-0 shrink">
+                              <Text
+                                numberOfLines={1}
+                                className="text-sm font-semibold text-text"
+                                style={ILLUSTRATION_TEXT_SHADOW_STYLE}
+                              >
+                                {entry.name}
+                              </Text>
+                            </View>
+                          )}
                         </View>
-                      ) : (
-                        <View pointerEvents="none" className="min-w-0 flex-1">
-                          <Text numberOfLines={1} className="text-sm text-text-muted">
-                            {entry.name}
-                          </Text>
+                        <View pointerEvents="box-none" className="shrink-0 flex-row items-center gap-2">
+                          {activeDifficulty !== null && !expanded && renderPartySummary(entry, activeDifficulty)}
+                          {/* 켜졌는지는 토글의 체크 상태가 읽힌다. 상자는 보이기만 한다. 그림 카드는 라이트에서도 바탕이
+                              어두워 꺼진 상자를 카드 글자색으로 채운다. */}
+                          {mode === 'manual' && (
+                            <View aria-hidden pointerEvents="none">
+                              <CheckBox checked={isTracked} onMedia />
+                            </View>
+                          )}
                         </View>
-                      )}
-                    </View>
+                      </View>
+                    </IllustratedCard>
+
+                    {/* 컨텐츠 관리의 잠긴 행과 같은 흐림이다. 글자만 흐리면 그림이 그대로 밝아 흐린 행으로 안 읽힌다.
+                        누름은 아래 토글로 지나가 한도 안내를 띄운다. */}
+                    {isLimitBlocked && (
+                      <View
+                        testID="boss-manage-limit-scrim"
+                        aria-hidden
+                        pointerEvents="none"
+                        className="absolute inset-0 rounded-[14px] bg-scrim"
+                      />
+                    )}
                   </View>
                 )
                   })}
@@ -584,21 +613,5 @@ export function BossManageScreen(): React.JSX.Element {
 
       {guard.dialog !== null && <NoticeModal {...guard.dialog} />}
     </View>
-  )
-}
-
-/**
- * 추적 중인 보스의 초상 표시. 초상을 primary 링으로 두르고 오른쪽 아래에 체크를 얹는다.
- *
- * 링은 초상에서 2 떨어진다. 붙이면 초상 그림의 가장자리와 섞여 링으로 안 읽힌다.
- */
-function TrackedMark(): React.JSX.Element {
-  return (
-    <>
-      <View testID="boss-tracked-mark" className="absolute -inset-1 rounded-full border-2 border-primary" />
-      <View className="absolute -bottom-[5px] -right-[5px] h-[18px] w-[18px] items-center justify-center rounded-full border-2 border-surface bg-primary">
-        <CheckIcon className="h-[9px] w-[9px] text-on-primary" strokeWidth={3.5} />
-      </View>
-    </>
   )
 }

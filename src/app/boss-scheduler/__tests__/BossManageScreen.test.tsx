@@ -521,7 +521,7 @@ describe('BossManageScreen: 수동 모드', () => {
     expect(screen.queryByText('결정석')).toBeNull()
     // 보스 관리는 `변경` 글자 대신 연필이다. 보스 수익 행은 `변경` 그대로다.
     expect(screen.queryByText('변경')).toBeNull()
-    expect(within(screen.getByLabelText('스우 파티 인원과 비율 변경')).getByTestId('party-share-pencil')).toBeTruthy()
+    expect(within(screen.getByLabelText('스우 파티 인원과 비율 변경')).getByTestId('party-share-pencil', HIDDEN)).toBeTruthy()
 
     await press(screen.getByLabelText('스우 파티 인원과 비율 변경'))
 
