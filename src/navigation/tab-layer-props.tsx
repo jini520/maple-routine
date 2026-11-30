@@ -8,6 +8,7 @@
 import type { ReactNode } from 'react'
 
 import { ScreenBackdrop } from '../components/templates/ThemeBackdrop/ScreenBackdrop'
+import { PageVisitBoundary, type PageVisitNavigation } from './PageVisitBoundary'
 import { ScreenQuerySubscription } from './ScreenQuerySubscription'
 
 /**
@@ -21,17 +22,30 @@ import { ScreenQuerySubscription } from './ScreenQuerySubscription'
  *
  * iOS 에서는 `ScreenBackdrop` 이 자식을 그대로 통과시켜 뷰가 안 는다.
  */
-/** `screenLayout` 이 받는 화면 내비게이션 가운데 포커스를 묻고 듣는 부분. */
-type ScreenNavigation = React.ComponentProps<typeof ScreenQuerySubscription>['navigation']
+/** `screenLayout` 이 받는 화면 내비게이션 가운데 포커스 · 상태 · 전환을 묻고 듣는 부분. */
+type ScreenNavigation = React.ComponentProps<typeof ScreenQuerySubscription>['navigation'] & PageVisitNavigation
 
 export const TAB_LAYER_PROPS = {
   backBehavior: 'none',
   tabBar: () => null,
   screenOptions: { headerShown: false },
   // 화면마다 포커스를 기기 DB 쿼리의 구독으로 내린다. 탭 화면은 안 보여도 마운트된 채라 끊지 않으면 다시 읽는다.
-  screenLayout: ({ children, navigation }: { children: ReactNode; navigation: ScreenNavigation }) => (
+  // 페이지를 떠나면 그 화면을 새로 그려 둔다. 탭 화면은 마운트된 채라 두면 고른 캐릭터 · 기간 · 스크롤이 남는다.
+  screenLayout: ({
+    children,
+    navigation,
+    route,
+  }: {
+    children: ReactNode
+    navigation: ScreenNavigation
+    route: { key: string; name: string }
+  }) => (
     <ScreenBackdrop>
-      <ScreenQuerySubscription navigation={navigation}>{children}</ScreenQuerySubscription>
+      <ScreenQuerySubscription navigation={navigation}>
+        <PageVisitBoundary navigation={navigation} route={route}>
+          {children}
+        </PageVisitBoundary>
+      </ScreenQuerySubscription>
     </ScreenBackdrop>
   ),
 } as const
