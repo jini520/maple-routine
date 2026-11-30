@@ -4,7 +4,7 @@
 // react-navigation 상태의 맨 위에 남는다. 바가 상태만 보면 화면 전환이 다 끝난 뒤에야 바뀐다.
 //
 // jest 에는 네이티브 제스처가 없다. 그래서 react-native-screens 가 스와이프 동안 그 화면에 보내는 이벤트를 차례대로
-// 직접 보낸다. 시작할 때 `onWillDisappear`, 취소하면 `onGestureCancel`, 다 빠지면 `onDismissed` 다(`RNSScreen.mm`).
+// 직접 보낸다. 시작할 때 `onWillDisappear`, 취소하면 `onGestureCancel`, 다 빠지면 `onDismissed` 다.
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { createNavigationContainerRef } from '@react-navigation/native'
 
