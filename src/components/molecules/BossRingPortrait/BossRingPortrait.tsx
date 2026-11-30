@@ -25,7 +25,7 @@ const BADGE_OVERLAP = 5
  * 난이도 고리를 두른 보스 초상. 난이도가 없으면 같은 자리에 초상만 그린다.
  *
  * @example
- * <BossRingPortrait portraitAssetId={bossPortraitAssetIdOf(row.bossKey)} label={row.name} difficulty={row.difficulty} portraitSize={PORTRAIT_SIZE} />
+ * <BossRingPortrait portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)} label={bossShortNameOf(boss.bossKey, boss.bossKey)} difficulty={boss.difficulty as BossDifficulty} portraitSize={portraitSize} badgeMaxScale={badgeMaxScale} />
  */
 export function BossRingPortrait(props: {
   portraitAssetId: string | null

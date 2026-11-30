@@ -91,7 +91,7 @@ export interface SideBubbleGeometry {
  *
  * @example
  * sideBubble({ containerWidth: width, containerHeight: CHART_HEIGHT, anchorLeft: pointX - POINT_RADIUS, anchorRight: pointX + POINT_RADIUS,
- *   anchorY: y(points[selected]), bubbleWidth: bubbleSize?.width ?? 0, bubbleHeight: bubbleSize?.height ?? 0, gap: BUBBLE_GAP, caretInset: BUBBLE_CARET_INSET })
+ *   anchorY: y(selected === null ? 0 : points[selected]), bubbleWidth: bubbleSize?.width ?? 0, bubbleHeight: bubbleSize?.height ?? 0, gap: BUBBLE_GAP, caretInset: BUBBLE_CARET_INSET })
  */
 export function sideBubble(input: {
   containerWidth: number
