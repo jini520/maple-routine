@@ -60,7 +60,6 @@ export function TaskResumeModal(props: {
       }
       description="앱이 중간에 닫혀 멈춘 작업이에요. 멈춘 곳부터 이어서 진행해요."
       action={{ label: '이어서 진행하기', onPress: props.onResume, busy: props.busy }}
-      onClose={() => {}}
       testId="task-resume"
     />
   )

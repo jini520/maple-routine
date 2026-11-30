@@ -145,6 +145,7 @@ export function SettingsAccountDetailScreen(props: { route?: { params?: Partial<
             disabled: deleting,
           }}
           onClose={() => setConfirmingDelete(false)}
+          closeDisabled={deleting}
           testId="delete-api-key-confirm"
         />
       )}
