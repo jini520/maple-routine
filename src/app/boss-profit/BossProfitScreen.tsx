@@ -147,7 +147,7 @@ export function BossProfitScreen(): React.JSX.Element {
   // 불러오는 중은 둘이다. 이 기간을 아직 한 번도 못 읽었거나, 창 동기화를 기다린다.
   const isPeriodLoading = snapshot === null || period.isWindowSyncing
 
-  // 이 화면은 층 안에 살아 탭을 오가도 마운트가 남는다. 돌아올 때 회차가 만료됐으면 다시 받는다.
+  // 이 화면은 안 보여도 마운트돼 있어 돌아올 때는 마운트가 아니라 포커스만 온다. 돌아올 때 회차가 만료됐으면 다시 받는다.
   useRefetchStaleOnFocus(queryKeys.scheduleRound())
   // 직접 완료를 열어 둔 보스. 이 화면의 단추가 그 목록을 본다. 들어올 때마다 서버에 묻는다. today 와 같은 쿼리라 두 화면을
   // 빠르게 오가도 서버는 한 번만 부른다.
