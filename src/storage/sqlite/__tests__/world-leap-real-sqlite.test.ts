@@ -229,7 +229,7 @@ describe('월드 리프 옮기기', () => {
       saleFeePercent: null,
       saleFeeMeso: null,
       saleFeeAuto: false,
-      hunt: { mode: 'manual', typedMeso: 100_000_000, fragments: 30, fragmentPrice: null },
+      hunt: { mode: 'manual', typedMeso: 100_000_000, sojae: 1, fragments: 30, fragmentPrice: null },
       recordedAt: '2026-09-05T01:00:00.000Z',
     })
     const 헥사: SpendRecord = {

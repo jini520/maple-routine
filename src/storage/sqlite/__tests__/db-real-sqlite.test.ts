@@ -1031,7 +1031,7 @@ describe('버전 이관: 사냥 기록의 조각 가격 0 을 안 적은 가격�
     pointPer100mMeso: null,
     cashAmount: null,
     quantity: null,
-    hunt: { mode: 'manual', typedMeso: 1_000_000_000, fragments: 80, fragmentPrice: 0 },
+    hunt: { mode: 'manual', typedMeso: 1_000_000_000, sojae: 1, fragments: 80, fragmentPrice: 0 },
     itemKind: null,
     recordedAt: '2026-09-10T05:00:00.000Z',
   }

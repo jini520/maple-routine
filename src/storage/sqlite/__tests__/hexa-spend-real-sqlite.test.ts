@@ -182,7 +182,7 @@ describe('보관에서 가져온 조각', () => {
       saleFeePercent: null,
       saleFeeMeso: null,
       saleFeeAuto: false,
-      hunt: { mode: 'manual', typedMeso: 100_000_000, fragments, fragmentPrice: null },
+      hunt: { mode: 'manual', typedMeso: 100_000_000, sojae: 1, fragments, fragmentPrice: null },
       recordedAt: `${earnedOn}T01:00:00.000Z`,
     }
   }

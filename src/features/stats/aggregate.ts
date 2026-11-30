@@ -348,9 +348,9 @@ export function categoryTotalsBetween(
 export interface HuntTotals {
   /** 사냥 · 정산 · 사냥 전리품 판매 기록이 하나라도 있나. 없으면 카드가 빈 문구를 적는다 */
   recorded: boolean
-  /** 계산기 기록의 소재 수 합 */
+  /** 사냥 기록의 소재 수 합. 계산기 전 기록은 1소재다 */
   sojae: number
-  /** 소재 수가 없는 사냥 기록의 수. 직접 입력 기록과 계산기 전 기록 */
+  /** 계산기로 적지 않은 사냥 기록의 수. 직접 입력 기록과 계산기 전 기록이고, 이 기록의 소재도 `sojae` 에 든다 */
   manualCount: number
   /** 사냥 기록의 조각 수 합. 그 자리에서 판 조각과 보관한 조각 모두 */
   fragments: number
@@ -401,8 +401,9 @@ export function huntTotalsBetween(
     if (record.category !== 'hunting') continue
     totals.recorded = true
     const { hunt } = record
-    if (hunt?.mode === 'calculator') totals.sojae += hunt.sojae
-    else totals.manualCount += 1
+    // 계산기 전 기록은 소재 수를 몰라 하루 목록처럼 1소재로 센다.
+    totals.sojae += hunt?.sojae ?? 1
+    if (hunt?.mode !== 'calculator') totals.manualCount += 1
     totals.fragments += hunt?.fragments ?? 0
     const { huntMeso, fragmentSaleMeso } = huntSplitOf(record, recordMesoOf(entry))
     totals.huntMeso += huntMeso

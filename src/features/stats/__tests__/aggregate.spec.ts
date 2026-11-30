@@ -269,13 +269,13 @@ describe('categoryTotalsBetween', () => {
         income(null, '', {
           category: 'hunting',
           mesoAmount: 1000,
-          hunt: { mode: 'manual', typedMeso: 700, fragments: 3, fragmentPrice: 100 },
+          hunt: { mode: 'manual', typedMeso: 700, sojae: 1, fragments: 3, fragmentPrice: 100 },
         }),
         // 조각 가격을 안 적은 사냥은 조각 값이 합계에 없다
         income(null, '', {
           category: 'hunting',
           mesoAmount: 400,
-          hunt: { mode: 'manual', typedMeso: 400, fragments: 5, fragmentPrice: null },
+          hunt: { mode: 'manual', typedMeso: 400, sojae: 1, fragments: 5, fragmentPrice: null },
         }),
         // 계산기 도입 전의 사냥 행은 합계가 곧 사냥 메소다
         income(null, '', { category: 'hunting', mesoAmount: 50 }),
@@ -623,7 +623,7 @@ describe('사냥 기록의 조각 판매 대금', () => {
           mesoAmount: 1650,
           saleFeePercent: 5,
           saleFeeMeso: 50,
-          hunt: { mode: 'manual', typedMeso: 700, fragments: 10, fragmentPrice: 100 },
+          hunt: { mode: 'manual', typedMeso: 700, sojae: 1, fragments: 10, fragmentPrice: 100 },
         }),
       ],
     }
@@ -662,7 +662,7 @@ describe('huntTotalsBetween', () => {
       income('b', '', {
         category: 'hunting',
         mesoAmount: 7_000,
-        hunt: { mode: 'manual', typedMeso: 7_000, fragments: 10, fragmentPrice: null },
+        hunt: { mode: 'manual', typedMeso: 7_000, sojae: 3, fragments: 10, fragmentPrice: null },
       }),
       // 계산기 전 기록
       income('b', '', { category: 'hunting', mesoAmount: 500 }),
@@ -683,9 +683,12 @@ describe('huntTotalsBetween', () => {
     { ocid: 'a', date: '2026-10-02', delta: -20 },
   ]
 
-  it('소재는 계산기 기록만 세고, 소재가 없는 기록은 직접 입력 건수로 센다', () => {
+  // 직접 입력 기록도 소재 줄이 있다. 계산기 전 기록은 소재 수를 몰라 업데이트 전 직접 입력 기록처럼 1소재로 센다.
+  // 직접 입력 건수는 그 합 가운데 계산기로 적지 않은 기록의 수다(사용자 선택 2026-11-30).
+  it('소재는 모든 사냥 기록을 더하고 계산기 전 기록은 1소재이며, 직접 입력 건수는 계산기가 아닌 기록의 수다', () => {
     const totals = huntTotalsBetween(byDate, WEEK, moves)
-    expect(totals.sojae).toBe(5)
+    // 계산기 3 + 2, 직접 입력 3, 계산기 전 1
+    expect(totals.sojae).toBe(9)
     expect(totals.manualCount).toBe(2)
   })
 
