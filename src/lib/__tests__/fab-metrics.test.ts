@@ -5,13 +5,14 @@ import { FAB_LIFT_PX, resolveFabPlacement } from '../fab-metrics'
 import { resolveScreenLayout } from '../screen-layout'
 
 const 아래_안전영역 = 34
+const 바_아래 = { platform: 'ios', bottomSafeAreaPx: 아래_안전영역, buttonNavigation: false }
 
 function placementOf(window: { windowWidthPx: number; windowHeightPx: number; insetRightPx: number; platform: string }) {
   const layout = resolveScreenLayout(window)
   return resolveFabPlacement({
     layout,
     bottomSafeAreaPx: 아래_안전영역,
-    barSpacePx: resolveBottomBarSpace(layout, false).spacePx,
+    barSpacePx: resolveBottomBarSpace(layout, 바_아래).spacePx,
   })
 }
 
@@ -34,7 +35,7 @@ describe('바형 폰은 지금 자리 그대로다', () => {
   const layout = resolveScreenLayout(window)
 
   it('가로 바 위로 12 띄우고 창 오른쪽 끝에서 16 이다', () => {
-    expect(placement.bottomPx).toBe(아래_안전영역 + resolveBottomBarSpace(layout, false).spacePx + FAB_LIFT_PX)
+    expect(placement.bottomPx).toBe(아래_안전영역 + resolveBottomBarSpace(layout, 바_아래).spacePx + FAB_LIFT_PX)
     expect(placement.rightPx).toBe(16)
   })
 })

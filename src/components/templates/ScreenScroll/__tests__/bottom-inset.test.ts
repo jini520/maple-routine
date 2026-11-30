@@ -127,7 +127,7 @@ describe('오른쪽 레일 화면', () => {
   const 듀오_외부 = resolveScreenLayout({ platform: 'ios', windowWidthPx: 466, windowHeightPx: 678, insetRightPx: 84 })
   const 레일_화면 = (hasTabBar: boolean): Parameters<typeof resolveScreenBottomInset>[0] => ({
     ...화면(hasTabBar, 'ios', 홈인디케이터),
-    barSpacePx: resolveBottomBarSpace(듀오_외부, false).spacePx,
+    barSpacePx: resolveBottomBarSpace(듀오_외부, { platform: 'ios', bottomSafeAreaPx: 홈인디케이터, buttonNavigation: false }).spacePx,
     edgeGapPx: 듀오_외부.edgeGapPx,
   })
 

@@ -5,7 +5,7 @@ import { View } from 'react-native'
 
 import { useToastStore } from '../../../features/toast/store'
 
-import { useButtonNavigation } from '../../../hooks/useButtonNavigation'
+import { useBarBottomEdge } from '../../../hooks/useBarBottomEdge'
 import { resolveBottomBarSpace } from '../../../lib/bottom-bar-metrics'
 import { useBottomSafeAreaPx } from '../../../lib/safe-area'
 import { useScreenLayout } from '../../../lib/screen-layout'
@@ -28,8 +28,7 @@ export function ToastStack(props: ToastStackProps): React.JSX.Element | null {
   // 바 높이는 창 폭에 따라 바뀌고 3버튼 내비게이션 바 위에서는 더 뜬다. 바와 같은 함수를 봐야 토스트가 바에 겹치지 않는다.
   // 오른쪽 레일 화면은 바가 옆에 서서 몫이 0 이고, 토스트는 콘텐츠 폭 안에 선다.
   const layout = useScreenLayout()
-  const buttonNavigation = useButtonNavigation()
-  const barSpacePx = resolveBottomBarSpace(layout, buttonNavigation).spacePx
+  const barSpacePx = resolveBottomBarSpace(layout, useBarBottomEdge()).spacePx
   const { toasts, dismiss } = useToastStore()
 
   if (toasts.length === 0) return null

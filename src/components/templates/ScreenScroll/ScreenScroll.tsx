@@ -23,7 +23,7 @@ import { resolveBottomBarSpace } from '../../../lib/bottom-bar-metrics'
 import { resolvePullIndicatorOffset } from './pull-indicator-offset'
 import { resolveScreenBottomInset } from './bottom-inset'
 import { useCallback, useRef } from 'react'
-import { useButtonNavigation } from '../../../hooks/useButtonNavigation'
+import { useBarBottomEdge } from '../../../hooks/useBarBottomEdge'
 import { usePullRefresh } from '../../../hooks/usePullRefresh'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useScrollToTopTarget } from '../../../hooks/useScrollToTop'
@@ -177,8 +177,7 @@ export function ScreenScroll({
   // 콘텐츠가 바 뒤로 들어가거나 바닥에 빈 띠를 남기지 않는다. 오른쪽 레일 화면은 바가 옆에 서서 몫이 0 이고,
   // 대신 위아래 여백(`edgeGapPx`)을 콘텐츠 끝과 페이드에 더한다.
   const layout = useScreenLayout()
-  const buttonNavigation = useButtonNavigation()
-  const bar = resolveBottomBarSpace(layout, buttonNavigation)
+  const bar = resolveBottomBarSpace(layout, useBarBottomEdge())
   const bottom = resolveScreenBottomInset({
     hasTabBar,
     insetBottomPx: insets.bottom,
