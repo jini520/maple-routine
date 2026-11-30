@@ -77,6 +77,8 @@ import {
   HOLD_SPRING,
   IDLE_PRESS,
   LIFT_SPRING,
+  PILL_SEAT_WAIT_MS,
+  PLATE_REFILL_MS,
   RELEASE_SPRING,
   RESIZE_SPRING,
   TRAVEL_SHAPE_H,
@@ -418,12 +420,12 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
         }
         hold.set(withTiming(0, { duration: 170, easing: EASE_OUT }))
         lift.set(withSpring(0, RELEASE_SPRING))
-        // 탭으로 옆 칸에 갔으면 알약이 앉을 때까지(최대 300ms) 기다렸다 판을 채운다.
+        // 탭으로 옆 칸에 갔으면 알약이 앉을 때까지 기다렸다 판을 채운다.
         const elapsed = nowMs() - beganAt.get()
-        const wait = traveling.get() && !press.dragging ? Math.max(0, 300 - elapsed) : 0
-        const fill = withTiming(1, { duration: wait > 0 ? 380 : 170, easing: EASE_OUT })
-        tint.set(withDelay(wait, fill))
-        body.set(withDelay(wait, withTiming(1, { duration: wait > 0 ? 380 : 170, easing: EASE_OUT })))
+        const wait = traveling.get() && !press.dragging ? Math.max(0, PILL_SEAT_WAIT_MS - elapsed) : 0
+        const refill = { duration: wait > 0 ? PLATE_REFILL_MS : 170, easing: EASE_OUT }
+        tint.set(withDelay(wait, withTiming(1, refill)))
+        body.set(withDelay(wait, withTiming(1, refill)))
         traveling.set(false)
       }
     }
