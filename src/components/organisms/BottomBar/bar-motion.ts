@@ -181,6 +181,23 @@ export function spreadOffset(index: number, barLength: number, finalLength: numb
 }
 
 /**
+ * 행이 바뀌는 동안 누른 자리를 다 펼쳐진 행의 자리로 옮기는 함수. 칸은 그 순간의 바 길이로 펼쳐져 그려지고(`spreadOffset`)
+ * 칸 판정(`slotAt`)과 알약 자리는 다 펼쳐진 칸 간격으로 하므로, 옮기지 않으면 바 폭이 바뀌는 동안 누른 칸 옆 칸이 골라진다.
+ * 바 폭이 다 바뀐 뒤에는 받은 자리 그대로다.
+ *
+ * @param pos 바 상자 시작에서 손가락까지
+ * @param barLength 그 순간의 바 길이
+ * @param finalLength 이 행이 다 펼쳐졌을 때의 바 길이
+ * @param gridSlots 이 행의 칸 격자 수
+ */
+export function restPosition(pos: number, slots: Slots, barLength: number, finalLength: number, gridSlots: number): number {
+  'worklet'
+  const live = slots.spacing + spreadOffset(1, barLength, finalLength, gridSlots)
+  if (live <= 0 || slots.spacing <= 0) return pos
+  return slots.first + ((pos - slots.first) * slots.spacing) / live
+}
+
+/**
  * 화면 이동을 다음 프레임으로 미루는 함수. 같은 틱에 바 행 갱신과 화면 마운트가 한 커밋에 묶이면, JS 가 새 화면을 그리는
  * 동안(실기기 100~190ms) 행 전환의 첫 프레임도 함께 기다린다.
  */

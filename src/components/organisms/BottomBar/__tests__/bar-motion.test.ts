@@ -13,6 +13,7 @@ import {
   deferNavigation,
   endPress,
   movePress,
+  restPosition,
   slotCenter,
   spreadOffset,
   type PressState,
@@ -159,6 +160,24 @@ describe('행이 바뀌는 동안 칸은 바 안에서 펼쳐지고 모인다', 
     const ends = 진행.map((p) => 칸자리(하위, 그룹, 5, 5, p).centers[4])
 
     for (const end of ends) expect(end).toBeCloseTo(ends[ends.length - 1], 6)
+  })
+
+  // 칸 판정은 다 펼쳐진 칸 간격으로 한다. 그려진 자리를 그대로 넘기면 바 폭이 바뀌는 동안 누른 칸 옆 칸이 골라진다.
+  it.each([
+    ['하위 행 → 그룹 행', 하위, 그룹, 5, 5],
+    ['그룹 행 → 하위 행', 그룹, 하위, SUB_ROW_SLOTS, 4],
+  ])('%s: 어느 순간에 눌러도 그려진 칸이 골라진다', (_, 옛, 새, 격자, 칸수) => {
+    const 칸: Slots = { first: 새.firstCenterPx, spacing: 새.spacingPx, count: 칸수 }
+    for (const p of 진행) {
+      const { start, length, centers } = 칸자리(옛, 새, 격자, 칸수, p)
+      centers.forEach((center, index) => {
+        // 손가락 자리는 바 상자(시작점이 움직인다) 기준이다. 칸 가운데에서 알약 폭의 1/4 비껴 눌러도 그 칸이다.
+        for (const nudge of [-새.pillLengthPx / 4, 0, 새.pillLengthPx / 4]) {
+          const pos = restPosition(center - start + nudge, 칸, length, 새.lengthPx, 격자)
+          expect(beginPress(pos, 칸, [0, 0, 0, 0, 0], -1).press.index).toBe(index)
+        }
+      })
+    }
   })
 })
 

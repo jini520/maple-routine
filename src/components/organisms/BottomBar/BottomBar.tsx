@@ -86,6 +86,7 @@ import {
   endPress,
   lensStrength,
   movePress,
+  restPosition,
   slotCenter,
   spreadOffset,
   type PressState,
@@ -235,7 +236,7 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
   // 제스처 워크릿이 보는 값.
   const slotsSV = useSharedValue(slots)
   const activeSV = useSharedValue(activeIndex)
-  /** 행 밖에 사는 알약(안드로이드 · 렌즈 그림이 없을 때)이 행과 함께 펼쳐지는 데 쓰는 지금 행의 바 길이와 칸 격자 수. */
+  /** 지금 행이 다 펼쳐졌을 때의 바 길이와 칸 격자 수. 행 밖에 사는 알약(안드로이드 · 렌즈 그림이 없을 때)과 누른 자리 판정이 본다. */
   const rowLengthSV = useSharedValue(row.lengthPx)
   const gridSlotsSV = useSharedValue(gridSlots)
   /** 칸마다 누르면 하위 행으로 넘어가는지(1). */
@@ -369,9 +370,15 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
     body.set(0)
   }
 
+  /** 바 폭이 바뀌는 동안 펼쳐져 그려진 칸 위의 손가락 자리를 다 펼쳐진 칸 자리로 옮긴다. */
+  const atRest = (pos: number) => {
+    'worklet'
+    return restPosition(pos, slotsSV.get(), barLengthSV.get(), rowLengthSV.get(), gridSlotsSV.get())
+  }
+
   const onPressBegin = (pos: number) => {
     'worklet'
-    const begin = beginPress(pos, slotsSV.get(), opensRowSV.get(), activeSV.get())
+    const begin = beginPress(atRest(pos), slotsSV.get(), opensRowSV.get(), activeSV.get())
     pressSV.set(begin.press)
     lensAmt.set(lensStrength(begin.press))
     if (begin.pillTarget === null) return
@@ -384,7 +391,7 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
 
   const onPressMove = (pos: number, translation: number) => {
     'worklet'
-    const move = movePress(pressSV.get(), pos, translation, pillX.get(), slotsSV.get())
+    const move = movePress(pressSV.get(), atRest(pos), translation, pillX.get(), slotsSV.get())
     pressSV.set(move.press)
     lensAmt.set(lensStrength(move.press))
     if (move.startedDrag && !PLAIN) {
