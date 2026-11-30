@@ -21,6 +21,16 @@ export const RELEASE_SPRING = FLOATING_RELEASE_SPRING
 /** 칸 수가 바뀔 때 바 폭과 자리. */
 export const RESIZE_SPRING = { stiffness: 362, damping: 38, mass: 1 }
 
+/** 탭으로 옆 칸에 갔을 때 판을 다시 채우기 전에 알약이 앉기를 기다리는 가장 긴 시간(ms). */
+export const PILL_SEAT_WAIT_MS = 300
+/** 알약이 옆 칸에 앉은 뒤 판과 선택 색이 다시 차는 시간(ms). */
+export const PLATE_REFILL_MS = 380
+/**
+ * 손을 뗀 뒤 바 움직임이 모두 끝나는 가장 긴 시간(ms). 알약이 앉기를 기다린 뒤 판이 다 찬다.
+ * 페이지를 다시 마운트하는 무거운 일은 이 뒤로 미룬다. 그 사이에 하면 메인 스레드에서 도는 바 움직임이 끊긴다.
+ */
+export const BAR_SETTLE_MS = PILL_SEAT_WAIT_MS + PLATE_REFILL_MS
+
 /** 누르는 동안 바가 부푸는 배율. */
 export const BAR_PRESS_SCALE = 0.035
 /** 들린 알약의 가로 · 세로 배율. */
