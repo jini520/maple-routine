@@ -684,9 +684,12 @@ describe('huntTotalsBetween', () => {
   ]
 
   // 직접 입력 기록도 소재 줄이 있다. 계산기 전 기록은 소재 수를 몰라 업데이트 전 직접 입력 기록처럼 1소재로 센다.
-  it('소재는 모든 사냥 기록을 더하고, 계산기 전 기록은 1소재다', () => {
+  // 직접 입력 건수는 그 합 가운데 계산기로 적지 않은 기록의 수다(사용자 선택 2026-11-30).
+  it('소재는 모든 사냥 기록을 더하고 계산기 전 기록은 1소재이며, 직접 입력 건수는 계산기가 아닌 기록의 수다', () => {
+    const totals = huntTotalsBetween(byDate, WEEK, moves)
     // 계산기 3 + 2, 직접 입력 3, 계산기 전 1
-    expect(huntTotalsBetween(byDate, WEEK, moves).sojae).toBe(9)
+    expect(totals.sojae).toBe(9)
+    expect(totals.manualCount).toBe(2)
   })
 
   it('조각은 그 기간 사냥 기록에서 얻은 것을 판 것과 보관한 것 모두 센다', () => {

@@ -2213,13 +2213,14 @@ describe('사냥 수동 입력', () => {
   })
 
   // 계산기와 같은 소재 스테퍼다. 직접 입력 기록도 소재로 세야 하루 목록과 통계가 계산기 기록과 같은 말로 센다(사용자 지시 2026-11-30).
-  it('소재 스테퍼가 캐릭터 줄 위, 폼 맨 위에 서고 1 에서 시작해 1 에서 멈춘다', async () => {
+  it('소재 스테퍼가 캐릭터 줄 바로 아래, 획득 메소 줄 위에 서고 1 에서 시작해 1 에서 멈춘다', async () => {
     const view = await 그리기({}, 'hunting')
     await 직접입력켜기(view)
 
     const tree = JSON.stringify(view.toJSON())
-    expect(tree.indexOf('"income-sheet-sojae"')).toBeGreaterThan(-1)
-    expect(tree.indexOf('"income-sheet-sojae"')).toBeLessThan(tree.indexOf('"income-sheet-chain'))
+    expect(tree.indexOf('"income-sheet-chain')).toBeGreaterThan(-1)
+    expect(tree.indexOf('"income-sheet-chain')).toBeLessThan(tree.indexOf('"income-sheet-sojae"'))
+    expect(tree.indexOf('"income-sheet-sojae"')).toBeLessThan(tree.indexOf('"income-sheet-hunt-meso"'))
     expect(view.getByTestId('income-sheet-sojae')).toHaveTextContent('1')
     expect(view.getByLabelText('소재 감소').props.accessibilityState?.disabled).toBe(true)
 

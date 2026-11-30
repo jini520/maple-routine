@@ -25,7 +25,7 @@ import {
 } from '../../../lib/meso-input/meso-pad'
 import { Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
-import { solErdaFragmentIcon } from '../../../lib/assets/asset-lookup'
+import { mesoBoostIconOf, solErdaFragmentIcon } from '../../../lib/assets/asset-lookup'
 import { fragmentSaleFeeOf, huntTotalOf } from '../../../lib/cashbook/hunting-meso'
 import { FeeRow } from '../../../components/organisms/FeeRow/FeeRow'
 import { useSaleFeeChoice } from './sale-fee'
@@ -72,6 +72,8 @@ export function HuntManualForm(
 
   /** 조각 줄의 그림. 계산기와 같은 파일을 본다. */
   const fragmentIcon = solErdaFragmentIcon()
+  /** 소재 줄의 그림. 1소재가 이 비약 하나를 쓴다. */
+  const potionIcon = mesoBoostIconOf('potion')
 
   const typedMeso = mesoValueOf(typedMesoText)
   const sojae = mesoValueOf(sojaeText)
@@ -130,18 +132,6 @@ export function HuntManualForm(
   return (
     <>
       <FieldCard>
-        {/* 계산기의 소재 스테퍼 그대로이고 폼 맨 위에 둔다(사용자 지시 2026-11-30). 빈 칸은 저장이 꺼진다. */}
-        <FieldRow label="소재">
-          <QuantityStepper
-            testID="income-sheet-sojae"
-            label="소재"
-            context="하나가 30분"
-            value={sojaeText}
-            pristine={sojaePristine}
-            onChange={setSojaeText}
-          />
-        </FieldRow>
-
         {/*
           계산에 안 들고 **기록을 누구에게 붙일지**만 정한다. 조각 보관이 캐릭터별이라 `선택 안함` 이
           없다. 고르는 자리의 모양은 계산기와 같다. 자리표시자가 이름을 말하고 고른 것은 알약이 된다.
@@ -156,6 +146,29 @@ export function HuntManualForm(
           onSelect={setOcid}
           decorOf={characterDecorOf(props.characters, { level: true })}
         />
+
+        {/*
+          캐릭터 줄 바로 아래다(사용자 선택 2026-11-30). 조각 줄처럼 이름은 그림이 지고, 스테퍼와 단위는 계산기의 메소 획득량
+          줄 오른쪽 그대로 줄 끝에 붙는다. 그림은 통계 사냥 수입 카드의 소재 줄과 같은 소형 재물 획득의 비약이다.
+        */}
+        <View className={FIELD_CELL_CLASS}>
+          {potionIcon !== null && (
+            // (`&& ( … )` 안은 JS 표현식 자리라 `{/* */}` 이 아니라 `//` 다.)
+            <Image source={potionIcon} className="h-6 w-6 shrink-0" resizeMode="contain" aria-label="소재" />
+          )}
+          <View className="ml-auto flex-row items-center">
+            {/* 빈 칸은 저장이 꺼진다. 0 소재를 돌았다는 말은 성립하지 않는다. */}
+            <QuantityStepper
+              testID="income-sheet-sojae"
+              label="소재"
+              context="하나가 30분"
+              value={sojaeText}
+              pristine={sojaePristine}
+              onChange={setSojaeText}
+            />
+            <Text className="ml-2 shrink-0 text-xs text-text-muted">소재</Text>
+          </View>
+        </View>
 
         {/* 계산기에서는 앱이 세어 못 치는 줄이다. 여기서는 그 줄이 치는 칸이 된다. 같은 자리·
             같은 라벨이라 두 폼을 오갈 때 눈이 안 미끄러진다. */}

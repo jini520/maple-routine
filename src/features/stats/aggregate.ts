@@ -350,7 +350,7 @@ export interface HuntTotals {
   recorded: boolean
   /** 사냥 기록의 소재 수 합. 계산기 전 기록은 1소재다 */
   sojae: number
-  /** 소재 수가 없는 사냥 기록의 수. 직접 입력 기록과 계산기 전 기록 */
+  /** 계산기로 적지 않은 사냥 기록의 수. 직접 입력 기록과 계산기 전 기록이고, 이 기록의 소재도 `sojae` 에 든다 */
   manualCount: number
   /** 사냥 기록의 조각 수 합. 그 자리에서 판 조각과 보관한 조각 모두 */
   fragments: number
