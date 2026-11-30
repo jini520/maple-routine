@@ -60,7 +60,7 @@ export interface BarColors {
    * 알약만 늦게 바뀌었다. 렌즈 셰이더의 쉬는 몸통도 이 값이다.
    */
   readonly glassPill: string
-  /** ← 원을 누르는 동안 까는 바탕. 다크는 흰색 13% · 라이트는 검정 7% 다. */
+  /** ← 원을 누르는 동안 까는 바탕. 머리 원 버튼과 같은 값이다. */
   readonly pressFill: string
   /**
    * 렌즈 안 바 판에 얹는 흰빛의 세기(0 ~ 1). 시스템 다크 탭 바는 렌즈 안 판이 렌즈 밖보다 밝다(녹화 밝기 약 80 대 43).
@@ -168,7 +168,7 @@ export function resolveBarColors(theme: ThemeDefinition): BarColors {
       glassTint: plate.glassTint,
       pillOnGlass: 'rgba(255,255,255,0.1)',
       glassPill: 'rgba(255,255,255,0.14)',
-      pressFill: 'rgba(255,255,255,0.13)',
+      pressFill: plate.pressFill,
       lensLift: 0.17,
       accent: liftAboveMuted(theme.primaryInk, theme.textMuted),
       muted: withChroma(theme.textMuted, 0),
@@ -184,7 +184,7 @@ export function resolveBarColors(theme: ThemeDefinition): BarColors {
     glassTint: plate.glassTint,
     pillOnGlass: withHexAlpha(theme.text, 0.05),
     glassPill: 'rgba(0,0,0,0.06)',
-    pressFill: 'rgba(0,0,0,0.07)',
+    pressFill: plate.pressFill,
     lensLift: 0,
     accent: theme.primaryInk,
     muted: withChroma(theme.textMuted, 0),

@@ -43,7 +43,7 @@ import {
 import { useBottomSafeAreaPx } from '../../../lib/safe-area'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import { boxShadowOf } from '../../../lib/shadow'
-import { FLOATING_PLATE_SHADOW } from '../../../lib/theme/floating-plate'
+import { FLOATING_CIRCLE_PRESS_GROW, FLOATING_PLATE_SHADOW } from '../../../lib/theme/floating-plate'
 import { tapFeedback } from '../../../native/haptics'
 import { barFocus } from '../../../navigation/bar-focus'
 import {
@@ -454,7 +454,7 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
     ...(vertical
       ? { left: (thickness - BACK_CIRCLE) / 2, top: backStartSV.get() }
       : { top: (BAR_HEIGHT - BACK_CIRCLE) / 2, left: backStartSV.get() }),
-    transform: [{ scale: backScaleSV.get() * (1 + 0.14 * backPress.get()) }],
+    transform: [{ scale: backScaleSV.get() * (1 + FLOATING_CIRCLE_PRESS_GROW * backPress.get()) }],
   }))
   /** 안드로이드 알약의 움직이는 층. transform 과 opacity 만 둔다. 배치 값이 섞이면 매 프레임 메인 스레드가 끊겼다. */
   const plainPillStyle = useAnimatedStyle(() => ({
