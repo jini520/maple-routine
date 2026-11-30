@@ -1,5 +1,6 @@
 /**
- * 통계의 사냥 수입 카드. 소재 · 조각 타일 둘과, `사냥 메소 · 조각 판매 · 전리품 판매` 설명 줄 아래의 메소 합계.
+ * 통계의 사냥 수입 카드. 메소 합계와 그 아래 `사냥 메소 · 조각 판매 · 전리품 판매` 설명 줄, 그 아래 카드 폭을 다 쓰는 소재 ·
+ * 조각 줄 둘. 다른 카드처럼 큰 금액이 제목 바로 아래에 오고, 설명 줄은 그 금액을 나눈 것이라 바로 아래에 둔다.
  *
  * 기간을 옮겨도 높이가 같다. 0 인 줄은 글자만 숨기고, 기록이 없는 기간도 본문을 보이지 않게 그려 높이를 잡는다.
  *
@@ -61,8 +62,8 @@ function FitLine(props: {
   )
 }
 
-/** 큰 값 한 줄과 둘째 줄의 타일. 둘째 줄은 0 이면 글자만 숨긴다 */
-function Tile(props: {
+/** 왼쪽에 그림과 큰 값, 오른쪽 끝에 작은 글자를 두는 줄. 오른쪽 글자는 0 이면 숨긴다 */
+function HuntRow(props: {
   icon: React.ReactNode
   valueTestID: string
   value: React.ReactNode
@@ -71,13 +72,15 @@ function Tile(props: {
   noteHidden: boolean
 }): React.JSX.Element {
   return (
-    <View className="min-w-0 flex-1 flex-row items-center gap-2 rounded-xl bg-card-inset px-3 py-2.5">
+    <View className="flex-row items-center gap-2 rounded-xl bg-card-inset px-3 py-2">
       {props.icon}
-      <View className="min-w-0 flex-1 gap-0.5">
+      <View className="min-w-0 flex-1">
         <FitLine testID={props.valueTestID} className="text-base font-bold text-text">
           {props.value}
         </FitLine>
-        <FitLine testID={props.noteTestID} className="text-11 text-text-muted" hidden={props.noteHidden}>
+      </View>
+      <View className="min-w-0 flex-1">
+        <FitLine testID={props.noteTestID} className="text-right text-11 text-text-muted" hidden={props.noteHidden}>
           {props.note}
         </FitLine>
       </View>
@@ -105,8 +108,17 @@ export function HuntSection(props: { totals: HuntTotals }): React.JSX.Element {
           style={totals.recorded ? undefined : HIDDEN}
           aria-hidden={!totals.recorded}
         >
-          <View className="flex-row gap-2">
-            <Tile
+          <View className="gap-0.5">
+            <Text testID="stats-hunt-total" className="text-lg font-bold text-rise-ink" style={TABULAR_NUMS}>
+              {formatMesoCompact(totals.totalMeso)}
+              <Text className={unit}> 메소</Text>
+            </Text>
+            <Text testID="stats-hunt-breakdown" className="text-11 text-text-muted" style={TABULAR_NUMS}>
+              {breakdownOf(totals)}
+            </Text>
+          </View>
+          <View className="gap-2">
+            <HuntRow
               icon={<ItemIcon testID="stats-hunt-icon-potion" icon={mesoBoostIconOf('potion')} />}
               valueTestID="stats-hunt-sojae"
               value={
@@ -119,7 +131,7 @@ export function HuntSection(props: { totals: HuntTotals }): React.JSX.Element {
               note={`직접 입력 ${totals.manualCount.toLocaleString()}건`}
               noteHidden={totals.manualCount === 0}
             />
-            <Tile
+            <HuntRow
               icon={<ItemIcon testID="stats-hunt-icon-fragment" icon={solErdaFragmentIcon()} />}
               valueTestID="stats-hunt-fragments"
               value={
@@ -133,15 +145,6 @@ export function HuntSection(props: { totals: HuntTotals }): React.JSX.Element {
               note={`보유 조각 ${totals.heldFragments.toLocaleString()}개`}
               noteHidden={totals.heldFragments === 0}
             />
-          </View>
-          <View className="items-end gap-0.5">
-            <Text testID="stats-hunt-breakdown" className="text-11 text-text-muted" style={TABULAR_NUMS}>
-              {breakdownOf(totals)}
-            </Text>
-            <Text testID="stats-hunt-total" className="text-lg font-bold text-rise-ink" style={TABULAR_NUMS}>
-              {formatMesoCompact(totals.totalMeso)}
-              <Text className={unit}> 메소</Text>
-            </Text>
           </View>
         </View>
         {!totals.recorded && (

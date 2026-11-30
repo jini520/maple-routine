@@ -81,6 +81,10 @@
       "node": "95:67",
       "hash": "b776f34ebbc2299f"
     },
+    "molecules/BossRingPortrait": {
+      "node": "899:13901",
+      "hash": "96f762a319a99100"
+    },
     "molecules/CalendarGrid": {
       "node": "97:90",
       "hash": "1852f7ed3fb29456"
@@ -175,7 +179,7 @@
     },
     "molecules/Popover": {
       "node": "98:125",
-      "hash": "d2291532a1db1c4e"
+      "hash": "36e88cea090aaaa7"
     },
     "molecules/SearchField": {
       "node": "93:100",

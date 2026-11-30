@@ -1,7 +1,9 @@
 /**
- * 누적 순수익 섹션. 시작 날짜부터 고른 기간까지 순수익을 더해 큰 숫자와 선으로 그린다. 시작 날짜는 알약을
- * 눌러 달력에서 고르고, 고르지 않으면 기록이 처음 있는 날부터다. 기간을 누르면 그 기간까지의 누적을 말풍선으로 띄우고,
- * 다시 누르면 닫는다. 처음에는 말풍선이 없다.
+ * 누적 순수익 섹션. 시작 날짜부터 고른 기간까지 순수익을 더해 큰 숫자와 선으로 그린다. 시작 날짜는 큰 숫자 줄 오른쪽의
+ * 알약을 눌러 달력에서 고르고, 고르지 않으면 기록이 처음 있는 날부터다. 기간을 누르면 그 기간까지의 누적을 말풍선으로
+ * 띄우고, 다시 누르면 닫는다. 처음에는 말풍선이 없다.
+ *
+ * 말풍선은 빈칸 없이 점 옆에 띄운다. 차트가 낮아 점 위에 띄울 자리가 거의 없고, 많이 누르는 끝 점 위는 늘 차트 밖이다.
  */
 import { memo, useState } from 'react'
 import { vars } from 'nativewind'
@@ -17,9 +19,10 @@ import { monthKeyOf } from '../../lib/calendar'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { buildPopoverScopeVariables } from '../../theme/theme-vars'
 import { PopoverCaret } from '../../components/molecules/Popover/Popover'
-import { CARET_WIDTH, centerBubble } from '../../lib/popover-anchor'
+import { sideBubble } from '../../lib/popover-anchor'
 import { cumulativeNet, totalsSeries, type DaysByDate } from '../../features/stats/aggregate'
 import { cumulativeRanges } from '../../features/stats/periods'
+import { weekOfMonthLabel } from '../../lib/boss/boss-profit-period'
 import { formatMesoCompact } from '../../lib/cashbook/meso-compact'
 import { useThemeAppearance } from '../../theme/context'
 import type { BossCycle } from '../../types'
@@ -32,11 +35,12 @@ import { StatsSection } from './StatsSection'
  */
 const AnimatedBox = Animated.createAnimatedComponent(View)
 
-const BUBBLE_SPACE = 42
-/** 말풍선이 카드 여백으로 나갈 수 있는 폭. 꼬리 여백 8 과 꼬리 폭의 반 6 이라 꼬리가 차트 끝의 첫 점 · 끝 점까지 닿는다 */
-const BUBBLE_OVERHANG = 14
+/** 꼬리 끝과 고른 점 사이 */
+const BUBBLE_GAP = 4
 /** 꼬리가 말풍선 끝에서 띄우는 거리. 말풍선 모서리 반경 10 의 둥근 곳을 피한다 */
 const BUBBLE_CARET_INSET = 8
+/** 고른 점의 반지름 */
+const POINT_RADIUS = 4
 const CHART_HEIGHT = 96
 const TOP_PAD = 8
 const BOTTOM_PAD = 8
@@ -45,9 +49,9 @@ function signed(meso: number): string {
   return `${meso > 0 ? '+' : meso < 0 ? '−' : ''}${formatMesoCompact(Math.abs(meso))}`
 }
 
+/** 기간 이름. 추이 막대 · 기간 줄과 같은 `n월 m주차` · `n월` 이다 */
 function periodTitle(cycle: BossCycle, periodKey: string): string {
-  const month = Number(periodKey.slice(5, 7))
-  return cycle === 'monthly' ? `${month}월` : `${month}월 ${Number(periodKey.slice(8, 10))}일 주`
+  return cycle === 'monthly' ? `${Number(periodKey.slice(5, 7))}월` : weekOfMonthLabel(periodKey)
 }
 
 export const CumulativeSection = memo(function CumulativeSection(props: {
@@ -66,7 +70,7 @@ export const CumulativeSection = memo(function CumulativeSection(props: {
   const { definition } = useThemeAppearance()
   const progress = useRevealProgress(props.revealed ?? true, `${props.periodKey}|${props.startDateKey ?? ''}`)
   const [width, setWidth] = useState(312)
-  const [bubbleWidth, setBubbleWidth] = useState<number | null>(null)
+  const [bubbleSize, setBubbleSize] = useState<{ width: number; height: number } | null>(null)
   /** 고른 점. 어느 기간 · 시작 날짜에서 골랐는지 함께 들어, 그것이 바뀌면 고름이 풀린다 */
   const [picked, setPicked] = useState<{ scope: string; index: number } | null>(null)
 
@@ -90,37 +94,41 @@ export const CumulativeSection = memo(function CumulativeSection(props: {
   const area = `${line} L${x(points.length - 1).toFixed(1)} ${y(0).toFixed(1)} L${x(0).toFixed(1)} ${y(0).toFixed(1)} Z`
   const zeroY = y(0)
   const pointColor = selected !== null && points[selected] < 0 ? definition.fallInk : definition.riseInk
-  const bubble = centerBubble({
+  const pointX = x(selected ?? 0)
+  const bubble = sideBubble({
     containerWidth: width,
-    anchorCenterX: x(selected ?? 0),
-    bubbleWidth: bubbleWidth ?? 0,
-    caretSize: CARET_WIDTH,
-    edgeGap: -BUBBLE_OVERHANG,
+    containerHeight: CHART_HEIGHT,
+    anchorLeft: pointX - POINT_RADIUS,
+    anchorRight: pointX + POINT_RADIUS,
+    anchorY: y(selected === null ? 0 : points[selected]),
+    bubbleWidth: bubbleSize?.width ?? 0,
+    bubbleHeight: bubbleSize?.height ?? 0,
+    gap: BUBBLE_GAP,
     caretInset: BUBBLE_CARET_INSET,
   })
   const revealStyle = useAnimatedStyle(() => ({ width: width * progress.value }))
 
   return (
     <StatsSection title="누적 순수익" testID="stats-cumulative">
-      <View className="flex-row items-end gap-2">
+      <View testID="stats-cumulative-total-row" className="flex-row items-center justify-between gap-2">
         <Text testID="stats-cumulative-total" className={`text-2xl font-bold ${total >= 0 ? 'text-rise-ink' : 'text-fall-ink'}`} style={TABULAR_NUMS}>
           {signed(total)}{' '}
           <Text className="text-xs font-normal text-text-muted">메소</Text>
         </Text>
-      </View>
-      <View className="flex-row items-center gap-2">
-        <DateSelect
-          ref={startRef}
-          dateKey={start}
-          label="누적 시작 날짜"
-          testID="stats-cumulative-start"
-          onPress={() => {
-            // 달력은 늘 지금 시작 날짜가 든 달로 열린다.
-            setCalendarMonth(monthKeyOf(start))
-            toggle()
-          }}
-        />
-        <Text className="text-11 text-text-muted">부터</Text>
+        <View className="flex-row items-center gap-2">
+          <DateSelect
+            ref={startRef}
+            dateKey={start}
+            label="누적 시작 날짜"
+            testID="stats-cumulative-start"
+            onPress={() => {
+              // 달력은 늘 지금 시작 날짜가 든 달로 열린다.
+              setCalendarMonth(monthKeyOf(start))
+              toggle()
+            }}
+          />
+          <Text className="text-11 text-text-muted">부터</Text>
+        </View>
       </View>
       {isOpen && (
         <CalendarPopover
@@ -138,7 +146,7 @@ export const CumulativeSection = memo(function CumulativeSection(props: {
         />
       )}
 
-      <View style={{ paddingTop: BUBBLE_SPACE }} onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}>
+      <View onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}>
         <AnimatedBox style={[{ height: CHART_HEIGHT, overflow: 'hidden' }, revealStyle]}>
         <Svg width={width} height={CHART_HEIGHT}>
           {/* 0 선을 경계로 같은 선을 두 번 그려 자른다. 위는 수익 색, 아래(누적이 음수인 구간)는 지출 색이다 */}
@@ -174,13 +182,13 @@ export const CumulativeSection = memo(function CumulativeSection(props: {
           {selected !== null && (
             <>
               <Line x1={x(selected)} x2={x(selected)} y1={TOP_PAD} y2={y(0)} stroke={definition.textDisabled} strokeDasharray="2 3" />
-              <Circle cx={x(selected)} cy={y(points[selected])} r={4} fill={definition.surface} stroke={pointColor} strokeWidth={2} />
+              <Circle cx={x(selected)} cy={y(points[selected])} r={POINT_RADIUS} fill={definition.surface} stroke={pointColor} strokeWidth={2} />
             </>
           )}
         </Svg>
         </AnimatedBox>
 
-        <View className="absolute bottom-0 left-0 right-0 flex-row" style={{ top: BUBBLE_SPACE }}>
+        <View className="absolute inset-0 flex-row">
           {ranges.map((range, index) => (
             <Pressable
               key={range.periodKey}
@@ -197,15 +205,22 @@ export const CumulativeSection = memo(function CumulativeSection(props: {
             testID="stats-cumulative-bubble"
             pointerEvents="none"
             // 팝오버와 같은 면이다. 테두리 없이 그림자로 뜨고, 다크에서는 한 단 더 올린다.
-            className="absolute top-0 rounded-[10px] bg-surface px-2 py-1 shadow-lg"
+            className="absolute rounded-[10px] bg-surface px-2 py-1 shadow-lg"
             style={[
               vars(buildPopoverScopeVariables(definition)),
-              // 폭을 재기 전에는 안 보이게 그린다. 폭을 알아야 점 가운데에 맞출 수 있다.
-              { left: bubble.left, opacity: bubbleWidth === null ? 0 : undefined },
+              // 크기를 재기 전에는 안 보이게 그린다. 크기를 알아야 점 옆에 맞출 수 있다.
+              { left: bubble.left, top: bubble.top, opacity: bubbleSize === null ? 0 : undefined },
             ]}
-            onLayout={(event: LayoutChangeEvent) => setBubbleWidth(event.nativeEvent.layout.width)}
+            onLayout={(event: LayoutChangeEvent) => {
+              const { width: measuredWidth, height } = event.nativeEvent.layout
+              setBubbleSize({ width: measuredWidth, height })
+            }}
           >
-            <PopoverCaret testID="stats-cumulative-bubble-caret" edge="bottom" left={bubble.caretLeft} />
+            <PopoverCaret
+              testID="stats-cumulative-bubble-caret"
+              edge={bubble.side === 'left' ? 'right' : 'left'}
+              top={bubble.caretTop}
+            />
             <Text testID="stats-cumulative-bubble-title" className="text-10 text-text-muted">
               {`${periodTitle(props.cycle, ranges[selected].periodKey)}까지`}
             </Text>

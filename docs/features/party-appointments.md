@@ -30,6 +30,7 @@
 | `app/party-appointments/AppointmentBoard.tsx` · `board-metrics.ts` | 보드 보기의 요일 일곱 열 · 열 폭 |
 | `app/party-appointments/OccurrenceCard.tsx` · `OccurrenceExtras.tsx` | 두 보기와 today 위젯이 함께 쓰는 회차 카드 · 시각 줄 · 알림 · 반복 · 메모 줄 |
 | `app/party-appointments/OccurrenceCharacterCells.tsx` · `occurrence-characters.ts` · `character-cell-metrics.ts` · `name-lines.ts` · `name-widths.ts` | 캐릭터 칸(얼굴 · 월드 · 이름 머리와 보스 고리) · 한 줄에 둘 놓기 · 잰 폭으로 이름 나누기 |
+| `components/molecules/BossRingPortrait/` | 보스 고리(난이도 고리 · 배지를 두른 초상). 통계 보스별 수입 타일도 쓴다 |
 | `app/party-appointments/AppointmentMemoField.tsx` | 시트의 메모 칸(`components/molecules/MemoField/`, 누르면 여러 줄 입력 카드) · 상세의 메모 타일 |
 | `app/party-appointments/AppointmentSheet.tsx` | 추가 · 상세 · 수정 시트와 보스 추가 단계 |
 | `app/party-appointments/AppointmentTimeBand.tsx` · `AppointmentWeekdayTile.tsx` | 날짜 · 요일 · 시작 · 종료 타일 |

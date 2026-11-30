@@ -1,4 +1,4 @@
-import { act, fireEvent } from '@testing-library/react-native'
+import { act, fireEvent, within } from '@testing-library/react-native'
 import { processColor } from 'react-native'
 
 import { flattenStyle, renderOverlay, 기본테마 } from '../../../components/__tests__/render-atom'
@@ -30,24 +30,37 @@ beforeEach(() => {
 })
 
 describe('CumulativeSection', () => {
-  it('처음 기록부터 고른 기간까지 더한 값이 크게 서고 시작일을 적는다', async () => {
+  // 알약을 한 줄에 따로 두면 그만큼 카드가 높아진다. 웹 통계도 같은 자리다(사용자 선택 2026-11-30).
+  it('처음 기록부터 고른 기간까지 더한 값이 크게 서고, 같은 줄 오른쪽에 시작일을 적는다', async () => {
     const view = await renderOverlay(<CumulativeSection days={days} cycle="weekly" periodKey="2026-09-24" startDateKey={null} earliest="2025-03-27" latest="2026-09-29" onChangeStart={jest.fn()} />)
 
-    expect(view.getByTestId('stats-cumulative-total').props.children.join('')).toContain('+6억')
-    expect(view.getByTestId('stats-cumulative-start').props.children).toBe('9월 5일 (토)')
+    const row = view.getByTestId('stats-cumulative-total-row')
+    expect(within(row).getByTestId('stats-cumulative-total').props.children.join('')).toContain('+6억')
+    expect(within(row).getByTestId('stats-cumulative-start').props.children).toBe('9월 5일 (토)')
+  })
+
+  // 추이 막대 · 기간 줄과 같은 주 이름이다. `9월 17일 주` 는 같은 주를 다르게 불렀다.
+  it('월간은 n월까지로 부른다', async () => {
+    const view = await renderOverlay(<CumulativeSection days={days} cycle="monthly" periodKey="2026-09" startDateKey={null} earliest="2025-03-27" latest="2026-09-29" onChangeStart={jest.fn()} />)
+
+    await act(async () => {
+      fireEvent.press(view.getByLabelText('9월까지 보기'))
+    })
+
+    expect(view.getByTestId('stats-cumulative-bubble-title').props.children).toBe('9월까지')
   })
 
   it('기간을 누르면 그 기간까지의 누적이 뜨고, 다시 누르면 닫힌다', async () => {
     const view = await renderOverlay(<CumulativeSection days={days} cycle="weekly" periodKey="2026-09-24" startDateKey={null} earliest="2025-03-27" latest="2026-09-29" onChangeStart={jest.fn()} />)
     const 누르기 = async (): Promise<void> => {
       await act(async () => {
-        fireEvent.press(view.getByLabelText('9월 17일 주까지 보기'))
+        fireEvent.press(view.getByLabelText('9월 3주차까지 보기'))
       })
     }
 
     await 누르기()
 
-    expect(view.getByTestId('stats-cumulative-bubble-title').props.children).toBe('9월 17일 주까지')
+    expect(view.getByTestId('stats-cumulative-bubble-title').props.children).toBe('9월 3주차까지')
     expect(view.getByTestId('stats-cumulative-bubble-value').props.children).toBe('+3억')
     // 말풍선은 팝오버와 같은 면이다. 테두리 없이 그림자로 뜬다.
     expect(flattenStyle(view.getByTestId('stats-cumulative-bubble').props.style).borderWidth ?? 0).toBe(0)
@@ -127,18 +140,29 @@ describe('CumulativeSection 시작 날짜', () => {
     expect(view.getByTestId('stats-cumulative-start').props.children).toBe('9월 5일 (토)')
   })
 
-  // 첫 점은 차트 왼쪽 끝(0)에 선다. 말풍선이 카드 여백으로 나가야 꼬리가 그 점에 닿는다.
-  it('말풍선의 꼬리가 고른 점을 가리키고, 차트 끝의 첫 점에도 닿는다', async () => {
+  // 누적 차트는 높이가 96 이라 점 위에 말풍선을 띄울 자리가 거의 없다. 많이 누르는 끝 점의 오른쪽에는 자리가 없어 왼쪽이 먼저다.
+  // 점 넷(1억 · 1억 · 3억 · 6억)이 폭 312 에 고르게 서고, 높이는 위아래 여백 8 을 뺀 80 에 0 부터 6억까지다.
+  it('말풍선은 점 옆에 서서 꼬리가 점을 가리킨다. 끝 점은 왼쪽, 첫 점은 오른쪽이다', async () => {
     const view = await renderOverlay(<CumulativeSection days={days} cycle="weekly" periodKey="2026-09-24" startDateKey={null} earliest="2025-03-27" latest="2026-09-29" onChangeStart={jest.fn()} />)
-    const points = view.getAllByLabelText(/까지 보기$/)
-    for (const index of [0, points.length - 1]) {
+    const 고르기 = async (index: number): Promise<{ box: Record<string, unknown>; caret: Record<string, unknown> }> => {
       await act(async () => {
         fireEvent.press(view.getAllByLabelText(/까지 보기$/)[index])
       })
       await fireEvent(view.getByTestId('stats-cumulative-bubble'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 90, height: 36 } } })
-      const left = flattenStyle(view.getByTestId('stats-cumulative-bubble').props.style).left as number
-      const caret = flattenStyle(view.getByTestId('stats-cumulative-bubble-caret', { includeHiddenElements: true }).props.style)
-      expect(left + (caret.left as number) + 6).toBeCloseTo((index / (points.length - 1)) * 312)
+      return {
+        box: flattenStyle(view.getByTestId('stats-cumulative-bubble').props.style),
+        caret: flattenStyle(view.getByTestId('stats-cumulative-bubble-caret', { includeHiddenElements: true }).props.style),
+      }
     }
+
+    // 꼬리 끝(상자 밖 6)과 점(반지름 4) 사이를 4 띄운다.
+    const last = await 고르기(3)
+    expect((last.box.left as number) + 90 + 6 + 4 + 4).toBeCloseTo(312)
+    expect(last.caret.right).toBe(-6)
+
+    const first = await 고르기(0)
+    expect((first.box.left as number) - 6 - 4 - 4).toBeCloseTo(0)
+    expect(first.caret.left).toBe(-6)
+    expect((first.box.top as number) + (first.caret.top as number) + 6).toBeCloseTo(8 + 80 - 80 / 6)
   })
 })

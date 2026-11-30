@@ -42,25 +42,26 @@ export function anchorPopover(input: PopoverAnchorInput): PopoverAnchorGeometry 
   // 트리거가 팝오버 왼쪽에서 살짝 안쪽에 오도록 두고(왼쪽 정렬보다 자연스럽다) 범위로 자른다.
   const left = Math.min(Math.max(anchorCenterX - 24, edgeGap), maxLeft)
 
-  return { left, caretLeft: caretLeftOf(anchorCenterX - left, popoverWidth, caretSize, CARET_INSET) }
+  return { left, caretLeft: caretOffsetOf(anchorCenterX - left, popoverWidth, caretSize, CARET_INSET) }
 }
 
-function caretLeftOf(anchorInBox: number, boxWidth: number, caretSize: number, inset: number): number {
-  return Math.min(Math.max(anchorInBox - caretSize / 2, inset), boxWidth - inset - caretSize)
+/** 상자 한 변을 따라 꼬리가 서는 자리. 앵커를 가리키되 상자 끝의 둥근 곳(`inset`) 안쪽에서 멈춘다 */
+function caretOffsetOf(anchorInBox: number, boxLength: number, caretSize: number, inset: number): number {
+  return Math.min(Math.max(anchorInBox - caretSize / 2, inset), boxLength - inset - caretSize)
 }
 
 /**
  * 앵커 가운데에 맞춰 뜨는 말풍선과 꼬리 위치. 차트 밖으로 나가면 상자만 안쪽으로 밀고 꼬리는 앵커를 따라간다.
  *
  * @example
- * centerBubble({ containerWidth: width, anchorCenterX: x(selected), bubbleWidth, caretSize: CARET_WIDTH, edgeGap: -BUBBLE_OVERHANG, caretInset: 8 })
+ * centerBubble({ containerWidth: width, anchorCenterX: x, bubbleWidth: tipWidth ?? 0, caretSize: CARET_WIDTH, caretInset: TIP_CARET_INSET })
  */
 export function centerBubble(input: {
   containerWidth: number
   anchorCenterX: number
   bubbleWidth: number
   caretSize: number
-  /** 컨테이너 끝에서 띄울 거리. 음수면 그만큼 밖으로 나간다 */
+  /** 컨테이너 끝에서 띄울 거리 */
   edgeGap?: number
   /** 꼬리가 상자 끝에서 띄우는 최소 거리. 상자 모서리 반경에 맞춘다 */
   caretInset?: number
@@ -70,6 +71,54 @@ export function centerBubble(input: {
   const left = Math.max(edgeGap, Math.min(input.anchorCenterX - input.bubbleWidth / 2, maxLeft))
   return {
     left,
-    caretLeft: caretLeftOf(input.anchorCenterX - left, input.bubbleWidth, input.caretSize, input.caretInset ?? CARET_INSET),
+    caretLeft: caretOffsetOf(input.anchorCenterX - left, input.bubbleWidth, input.caretSize, input.caretInset ?? CARET_INSET),
+  }
+}
+
+/** 옆에 뜬 말풍선의 자리. `side` 는 상자가 앵커의 어느 쪽에 섰는지이고, 꼬리는 그 반대 변에 붙는다 */
+export interface SideBubbleGeometry {
+  side: 'left' | 'right'
+  /** 컨테이너 기준 상자 left · top */
+  left: number
+  top: number
+  /** 상자 기준 꼬리 top */
+  caretTop: number
+}
+
+/**
+ * 앵커 옆에 뜨는 말풍선과 꼬리 위치. 왼쪽을 먼저 쓰고, 왼쪽에 안 들어가면 오른쪽이다. 둘 다 모자라면 넓은 쪽에 서서
+ * 컨테이너 안으로 민다. 상자는 앵커 높이의 가운데에 서되 컨테이너 위아래를 넘지 않게 밀고, 꼬리만 앵커 높이를 따라간다.
+ *
+ * @example
+ * sideBubble({ containerWidth: width, containerHeight: CHART_HEIGHT, anchorLeft: pointX - POINT_RADIUS, anchorRight: pointX + POINT_RADIUS,
+ *   anchorY: y(selected === null ? 0 : points[selected]), bubbleWidth: bubbleSize?.width ?? 0, bubbleHeight: bubbleSize?.height ?? 0, gap: BUBBLE_GAP, caretInset: BUBBLE_CARET_INSET })
+ */
+export function sideBubble(input: {
+  containerWidth: number
+  containerHeight: number
+  /** 앵커의 왼쪽 · 오른쪽 변 x. 컨테이너 왼쪽 변 기준 */
+  anchorLeft: number
+  anchorRight: number
+  /** 꼬리가 가리킬 높이. 컨테이너 위 변 기준 */
+  anchorY: number
+  bubbleWidth: number
+  bubbleHeight: number
+  /** 꼬리 끝과 앵커 사이 */
+  gap: number
+  /** 꼬리가 상자 위아래 끝에서 띄우는 최소 거리. 상자 모서리 반경에 맞춘다 */
+  caretInset?: number
+}): SideBubbleGeometry {
+  const reach = CARET_HEIGHT - CARET_OVERLAP + input.gap
+  const leftRoom = input.anchorLeft - reach
+  const rightRoom = input.containerWidth - input.anchorRight - reach
+  const side = leftRoom >= input.bubbleWidth || (rightRoom < input.bubbleWidth && leftRoom >= rightRoom) ? 'left' : 'right'
+  const preferred = side === 'left' ? input.anchorLeft - reach - input.bubbleWidth : input.anchorRight + reach
+  const left = Math.max(0, Math.min(preferred, input.containerWidth - input.bubbleWidth))
+  const top = Math.max(0, Math.min(input.anchorY - input.bubbleHeight / 2, input.containerHeight - input.bubbleHeight))
+  return {
+    side,
+    left,
+    top,
+    caretTop: caretOffsetOf(input.anchorY - top, input.bubbleHeight, CARET_WIDTH, input.caretInset ?? CARET_INSET),
   }
 }

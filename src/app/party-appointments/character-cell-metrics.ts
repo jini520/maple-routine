@@ -4,6 +4,7 @@
  * 머리 폭은 이름 길이가 아니라 이름 칸 폭(같은 글자 크기의 한글 네 글자)이 정한다. 이름 길이에 따라 머리 폭이 바뀌면 고리가
  * 시작하는 자리가 칸마다 갈린다.
  */
+import { bossRingBox } from '../../components/molecules/BossRingPortrait/boss-ring-box'
 
 /** 칸의 크기. 목록 카드와 today 위젯은 `regular`, 보드 열은 `compact` */
 export type CellSize = 'regular' | 'compact'
@@ -13,22 +14,22 @@ export interface CellMetrics {
   paddingX: number
   /** 머리와 고리 사이 */
   headGap: number
-  /** 보스 고리 하나가 차지하는 자리(배지 포함) */
+  /** 보스 고리 하나가 차지하는 폭 */
   ringWidth: number
-  ringHeight: number
   /** 고리 안 보스 초상의 지름 */
   portraitSize: number
   /** 난이도 배지 글자 배수의 상한. 넘으면 옆 고리의 배지와 겹친다 */
   badgeMaxScale: number
 }
 
-export const CELL_SIZES: Record<CellSize, CellMetrics> = {
-  regular: { paddingX: 10, headGap: 10, ringWidth: 52, ringHeight: 58, portraitSize: 40, badgeMaxScale: Infinity },
-  compact: { paddingX: 6, headGap: 6, ringWidth: 44, ringHeight: 50, portraitSize: 32, badgeMaxScale: 1.1 },
+function cellMetrics(paddingX: number, headGap: number, portraitSize: number, badgeMaxScale: number): CellMetrics {
+  return { paddingX, headGap, ringWidth: bossRingBox(portraitSize).width, portraitSize, badgeMaxScale }
 }
 
-/** 난이도 배지 자리가 고리 좌우로 넘는 폭. 고리 폭에 묶으면 작은 칸의 `익스트림` 이 두 줄이 된다 */
-export const BADGE_SPILL = 4
+export const CELL_SIZES: Record<CellSize, CellMetrics> = {
+  regular: cellMetrics(10, 10, 40, Infinity),
+  compact: cellMetrics(6, 6, 32, 1.1),
+}
 
 /** 칸의 위아래 안쪽 여백 */
 export const CELL_PADDING_Y = 8

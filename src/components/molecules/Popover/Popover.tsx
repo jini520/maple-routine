@@ -21,26 +21,45 @@ const EDGE_GAP = 12
 /** 앵커 밑변과 상자 윗변 사이. 꼬리(상자 밖으로 6 나온다)가 앵커에 닿아 보이는 최소값 */
 const POPOVER_GAP = 8
 
-/** 위를 가리키는 꼬리. 끝만 둥근 삼각형이고 Figma 꼬리와 같은 경로 */
-const CARET_UP = 'M0 7 L4.6 1.4 Q6 -0.3 7.4 1.4 L12 7 Z'
-const CARET_DOWN = 'M0 0 L4.6 5.6 Q6 7.3 7.4 5.6 L12 0 Z'
+/** 끝만 둥근 삼각형 꼬리. Figma 꼬리와 같은 경로이고, 위 · 아래는 12 × 7, 왼쪽 · 오른쪽은 7 × 12 다 */
+const CARET_PATH = {
+  top: 'M0 7 L4.6 1.4 Q6 -0.3 7.4 1.4 L12 7 Z',
+  bottom: 'M0 0 L4.6 5.6 Q6 7.3 7.4 5.6 L12 0 Z',
+  left: 'M7 0 L1.4 4.6 Q-0.3 6 1.4 7.4 L7 12 Z',
+  right: 'M0 0 L5.6 4.6 Q7.3 6 5.6 7.4 L0 12 Z',
+} as const
 
 /**
- * 상자 위 · 아래 변에 붙어 앵커를 가리키는 꼬리. 상자와 같은 팝오버 표면색이고 선이 없다.
+ * 상자 한 변에 붙어 앵커를 가리키는 꼬리. 상자와 같은 팝오버 표면색이고 선이 없다.
+ *
+ * 위 · 아래 변이면 `left`, 왼쪽 · 오른쪽 변이면 `top` 으로 변을 따라 선 자리를 준다.
  *
  * @example
- * <PopoverCaret testID="stats-trend-bubble-caret" edge="bottom" left={geometry.caretLeft} />
+ * <PopoverCaret testID="market-chart-tip-caret" edge="bottom" left={tipAt(xOf(pressed, bounds)).caretLeft} />
+ * <PopoverCaret testID="stats-cumulative-bubble-caret" edge={bubble.side === 'left' ? 'right' : 'left'} top={bubble.caretTop} />
  */
-export function PopoverCaret(props: {
-  /** 꼬리가 붙는 상자 변. `top` 이면 위를 가리킨다 */
-  edge: 'top' | 'bottom'
-  /** 상자 왼쪽 변에서 꼬리 왼쪽 끝까지 */
-  left: number
-  testID?: string
-}): React.JSX.Element {
+export function PopoverCaret(
+  props: (
+    | {
+        /** 꼬리가 붙는 상자 변. `top` 이면 위를 가리킨다 */
+        edge: 'top' | 'bottom'
+        /** 상자 왼쪽 변에서 꼬리 왼쪽 끝까지 */
+        left: number
+      }
+    | {
+        /** 꼬리가 붙는 상자 변. `left` 면 왼쪽을 가리킨다 */
+        edge: 'left' | 'right'
+        /** 상자 위 변에서 꼬리 위 끝까지 */
+        top: number
+      }
+  ) & { testID?: string },
+): React.JSX.Element {
   const { definition } = useThemeAppearance()
   const fill = buildPopoverScopeVariables(definition)[toColorVariableName('surface')]
   const outside = CARET_OVERLAP - CARET_HEIGHT
+  const vertical = props.edge === 'left' || props.edge === 'right'
+  const width = vertical ? CARET_HEIGHT : CARET_WIDTH
+  const height = vertical ? CARET_WIDTH : CARET_HEIGHT
   return (
     <View
       testID={props.testID}
@@ -48,14 +67,14 @@ export function PopoverCaret(props: {
       pointerEvents="none"
       style={{
         position: 'absolute',
-        left: props.left,
-        width: CARET_WIDTH,
-        height: CARET_HEIGHT,
-        ...(props.edge === 'top' ? { top: outside } : { bottom: outside }),
+        width,
+        height,
+        ...('left' in props ? { left: props.left } : { top: props.top }),
+        [props.edge]: outside,
       }}
     >
-      <Svg width={CARET_WIDTH} height={CARET_HEIGHT}>
-        <Path d={props.edge === 'top' ? CARET_UP : CARET_DOWN} fill={fill} />
+      <Svg width={width} height={height}>
+        <Path d={CARET_PATH[props.edge]} fill={fill} />
       </Svg>
     </View>
   )

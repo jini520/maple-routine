@@ -98,7 +98,7 @@
 | `UnavailableBadge` | 값 대신 보이는 `조회 불가` 알약 |
 | `Segment` | 테두리 없는 세그먼트(크기 `sm` 26 · `md` 28 · 화면 헤더 탭 `lg` 32). `fill` 이면 조각이 트랙 폭을 똑같이 나눈다 |
 | `Fab` · `FabAnchor` | 떠 있는 ＋ 의 원(지름 56 · `bg-primary` · 바깥 뷰의 그림자 · 누를 때 촉각) · 홀로 뜨는 ＋ 의 위치 상자. 하단바 위 슬롯은 부르는 쪽이 감싼다([[ADR-062]] 결정 18) |
-| `Popover` | `PopoverLayer` · `AnchoredPopover` |
+| `Popover` | `PopoverLayer` · `AnchoredPopover` · 상자 네 변 어디에나 붙는 꼬리 `PopoverCaret`([[ADR-062]] 결정 9) |
 | `ModalHeader` | 가운데 모달의 머리 줄. 왼쪽 40 원 배지 옆에 제목 · 설명([[ADR-062]] 결정 8) |
 | `InsetRow` | 가운데 모달의 `card-inset` 칸 한 줄. 앞 표시 · 이름 · 값([[ADR-062]] 결정 8) |
 | `InsetNote` | 가운데 모달의 `card-inset` 칸에 든 설명 문단. `text-xs` 흐린 색([[ADR-017]] 결정 8) |
@@ -111,6 +111,7 @@
 | `PartyShareSummary` | 분배 요약 줄([[ADR-038]]) |
 | `Stepper` | `−` · 숫자 · `+` 고르개. 크기 `sm` · `md`. 색은 세그먼트와 같아 어디에 놓여도 같다([[ADR-060]] 결정 14). 값이 바뀌면 `selectionFeedback()` 햅틱을 낸다([[ADR-059]] 결정 10) |
 | `BossPortrait` · `CharacterAvatar` · `UnknownCharacterFace` | 보스 얼굴 · 캐릭터 얼굴 원. 링을 두른 초상화(캐릭터 레일 · 보스 수입 카드 머리) 말고는 머리를 원 밖으로 그린다(오버 프레임, [[ADR-219]] 결정 12 · 13). `UnknownCharacterFace` 는 그림을 모르는 캐릭터의 얼굴이다. 남색 원에 흰 실루엣이다 |
+| `BossRingPortrait` | 보스 초상에 난이도 배지와 같은 색의 고리를 두르고 아래에 난이도 배지를 걸친 것. 난이도가 없으면 같은 자리에 초상만 그린다. 파티 스케줄 캐릭터 칸 · 통계 보스별 수입 타일([[ADR-051]] 결정 16 · [[ADR-002]] 결정 10) |
 | `CharacterGroupLabel` | 캐릭터별 묶음 왼쪽의 얼굴 · 이름 열 |
 | `GroupHeader` | 목록 묶음 위의 제목 줄. 묶음 이름(`text-xs font-bold`), 6 띄운 흐린 수(`text-xs`), 줄 오른쪽 끝에 붙일 것(시즌 배지). 수가 없으면 이름만 선다. 컨텐츠 · 보스 스케줄러와 두 관리 화면이 쓴다([[ADR-035]] 결정 2) |
 | `DonutRing` | 비중 도넛. 조각 사이 틈 · 둥근 모서리, 조각이 없으면 회색 링. 조각 색은 `donut-steps.ts` 가 테마 `primary` 로 만드는 다섯 단계([[ADR-074]] 결정 6) |

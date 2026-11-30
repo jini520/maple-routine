@@ -115,6 +115,16 @@ describe('CharacterSection', () => {
     expect(칸(2).getByTestId('stats-podium-image-unknown', 숨김포함)).toBeTruthy()
   })
 
+  // 웹 통계의 단상과 같은 방향이다(사용자 지정 2026-11-30). today 대표 캐릭터는 뒤집지 않는다.
+  it('단상 그림은 넥슨 그림도 흰 실루엣도 좌우를 뒤집는다', async () => {
+    const view = await 그리기()
+    await 블록재기(view, { 1: 74, 2: 60, 3: 50 })
+
+    const images = view.getAllByTestId(/^stats-podium-image/, 숨김포함)
+    expect(images.map((image) => image.props.testID).sort()).toEqual(['stats-podium-image', 'stats-podium-image-unknown', 'stats-podium-image-unknown'])
+    for (const image of images) expect(flattenStyle(image.props.style).transform).toEqual([{ scaleX: -1 }])
+  })
+
   // 단상은 전신 그림이 서는 자리인데 메이플 ID 에는 그림이 없다(사용자 지정 2026-11-04).
   it('메이플 ID 줄은 막대에는 금액 순서대로 서고, 단상에는 서지 않는다', async () => {
     const account: CharacterTotals = {

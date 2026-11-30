@@ -1,13 +1,14 @@
 /**
  * 보스별 수입 섹션. 파티 분배 뒤의 내 몫 결정석을 보스 초상 타일로 줄 세운다.
  *
- * 난이도별은 초상 아래 테두리에 작은 난이도 배지를 반쯤 걸치고, 보스별은 난이도를 합쳐 배지가 없다.
+ * 난이도별은 파티 스케줄과 같은 난이도 고리를 초상에 두르고 아래에 난이도 배지를 걸친다. 보스별은 난이도를 합쳐 고리와
+ * 배지가 없지만 같은 크기의 자리를 둔다. 자리를 줄이면 두 보기를 오갈 때마다 카드 높이가 바뀐다.
  */
 import { memo, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 
-import { Badge, Text } from '../../components/atoms'
-import { BossPortrait } from '../../components/molecules/BossPortrait/BossPortrait'
+import { Text } from '../../components/atoms'
+import { BossRingPortrait } from '../../components/molecules/BossRingPortrait/BossRingPortrait'
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { DIFFICULTY_NAME } from '../../constants/domain/boss-difficulty'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
@@ -21,8 +22,6 @@ type Mode = (typeof MODES)[number]
 
 const TILE_WIDTH = 88
 const PORTRAIT_SIZE = 48
-/** 작은 배지 높이의 반. 배지가 초상 아래 테두리에 반쯤 걸치고, 배지가 없는 보스별도 이만큼 비워 두 보기의 카드 높이를 같게 둔다 */
-const BADGE_HALF = 7
 
 export const BossSection = memo(function BossSection(props: {
   days: DaysByDate
@@ -59,24 +58,13 @@ export const BossSection = memo(function BossSection(props: {
                 className="items-center gap-1.5 rounded-xl bg-card-inset p-2"
                 style={{ width: TILE_WIDTH }}
               >
-                <View
+                <BossRingPortrait
                   testID="stats-boss-portrait-slot"
-                  className="items-center"
-                  style={{ marginBottom: BADGE_HALF }}
-                >
-                  <BossPortrait
-                    portraitAssetId={bossPortraitAssetIdOf(row.bossKey)}
-                    label={row.difficulty === null ? row.name : `${DIFFICULTY_NAME[row.difficulty]} ${row.name}`}
-                    size={PORTRAIT_SIZE}
-                  />
-                  {row.difficulty !== null && (
-                    <View className="absolute" style={{ bottom: -BADGE_HALF }}>
-                      <Badge variant={row.difficulty} size="xs">
-                        {DIFFICULTY_NAME[row.difficulty]}
-                      </Badge>
-                    </View>
-                  )}
-                </View>
+                  portraitAssetId={bossPortraitAssetIdOf(row.bossKey)}
+                  label={row.difficulty === null ? row.name : `${DIFFICULTY_NAME[row.difficulty]} ${row.name}`}
+                  difficulty={row.difficulty}
+                  portraitSize={PORTRAIT_SIZE}
+                />
                 <View className="items-center">
                   <Text numberOfLines={2} className="text-center text-11 text-text">
                     {row.name}
