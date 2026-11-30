@@ -1,5 +1,5 @@
 /**
- * 떠 있는 하단바의 치수. 창 폭과 3버튼 내비게이션 바 여부에서 나오는 계산.
+ * 떠 있는 하단바의 치수. 창 폭과 바 아래 끝의 자리(플랫폼 · 하단 안전영역 · 3버튼 내비게이션 바 여부)에서 나오는 계산.
  *
  * **재지 않고 계산한다.** 측정은 첫 프레임에 0 이라 알약이 한 프레임 접혀 있었다. 전제는 하나,
  * 바의 부모가 창 전체를 덮는다는 것이다.
@@ -9,7 +9,10 @@
  */
 import type { ScreenLayout } from './screen-layout'
 
-/** 바가 창 좌우 가장자리에서 남기는 **최소** 여백. 3버튼 내비게이션 바 위에서 띄우는 높이도 이 값이라 세 방향 간격이 같다. */
+/**
+ * 바가 창 좌우 가장자리에서 남기는 **최소** 여백. iOS 에서 화면 아래 끝부터 바 아래 끝까지, 안드로이드 3버튼 내비게이션 바
+ * 위에서 띄우는 높이도 이 값이라 세 방향 간격이 같다.
+ */
 export const BAR_SIDE_MARGIN = 21
 
 /** 바 폭의 상한. 태블릿에서 캡슐이 계속 늘어나지 않게 한다. 휴대폰은 하나도 안 걸린다. */
@@ -44,22 +47,36 @@ export interface BottomBarMetrics {
   /** 바의 높이. */
   heightPx: number
   /**
-   * 안전영역 위로 바를 띄우는 높이. 3버튼 내비게이션 바 위에서만 `BAR_SIDE_MARGIN` 이고 그 밖에는 0 이다.
-   * 3버튼 바는 버튼 줄 전체가 인셋이라 바로 위에 서면 바가 버튼 줄에 붙는다.
+   * 안전영역 위로 바를 띄우는 높이. 바 아래 끝은 화면 아래에서 `안전영역 + 이 값` 에 선다.
+   *
+   * iOS 는 바 아래 끝이 화면 아래에서 `BAR_SIDE_MARGIN` 이 되는 값이라, 홈 인디케이터가 있는 기기에서는 음수다. 시스템 탭 바가
+   * 그 자리에 서서, 안전영역 위에 세우면 시스템 바보다 떠 보인다. 안드로이드는 3버튼 내비게이션 바 위에서만
+   * `BAR_SIDE_MARGIN` 이고 그 밖에는 0 이다. 3버튼 바는 버튼 줄 전체가 인셋이라 바로 위에 서면 바가 버튼 줄에 붙는다.
    */
   liftPx: number
   /** 콘텐츠가 아래에 남겨야 하는 세로 몫(높이 + 띄운 높이). `bottom-inset.ts` 와 안전영역 페이드가 본다. */
   spacePx: number
 }
 
+/** 바 아래 끝의 자리를 정하는 기기 값. `useBarBottomEdge()` 가 모아 준다. */
+export interface BarBottomEdge {
+  /** `Platform.OS`. */
+  platform: string
+  /** `useBottomSafeAreaPx()`. 인셋이 아니다. 안드로이드는 하한 34 다. */
+  bottomSafeAreaPx: number
+  /** 아래에 3버튼 내비게이션 바가 있는가(`useButtonNavigation()`). */
+  buttonNavigation: boolean
+}
+
 /**
- * 창 폭과 `useButtonNavigation()` 으로 정하는 가로 바의 치수 전부.
+ * 창 폭과 바 아래 끝의 자리로 정하는 가로 바의 치수 전부.
  *
- * @param buttonNavigation 아래에 3버튼 내비게이션 바가 있는가
+ * @param edge `useBarBottomEdge()`
  */
-export function resolveBottomBarMetrics(windowWidthPx: number, buttonNavigation: boolean): BottomBarMetrics {
+export function resolveBottomBarMetrics(windowWidthPx: number, edge: BarBottomEdge): BottomBarMetrics {
   const widthPx = Math.min(windowWidthPx - BAR_SIDE_MARGIN * 2, BAR_MAX_WIDTH)
-  const liftPx = buttonNavigation ? BAR_SIDE_MARGIN : 0
+  const liftPx =
+    edge.platform === 'ios' ? BAR_SIDE_MARGIN - edge.bottomSafeAreaPx : edge.buttonNavigation ? BAR_SIDE_MARGIN : 0
 
   return {
     widthPx,
@@ -120,14 +137,14 @@ export interface BottomBarSpace {
 }
 
 /**
- * 지금 구간에서 하단바가 화면 아래에서 차지하는 세로. 세로 막대는 옆에 서서 0 이다.
+ * 지금 구간에서 하단바가 화면 아래에서 차지하는 세로(안전영역 위로). 세로 막대는 옆에 서서 0 이다.
  *
- * @param buttonNavigation 아래에 3버튼 내비게이션 바가 있는가
+ * @param edge `useBarBottomEdge()`
  */
-export function resolveBottomBarSpace(layout: ScreenLayout, buttonNavigation: boolean): BottomBarSpace {
+export function resolveBottomBarSpace(layout: ScreenLayout, edge: BarBottomEdge): BottomBarSpace {
   if (layout.kind === 'side-rail') return { heightPx: 0, liftPx: 0, spacePx: 0 }
 
-  const { heightPx, liftPx, spacePx } = resolveBottomBarMetrics(layout.contentWidthPx, buttonNavigation)
+  const { heightPx, liftPx, spacePx } = resolveBottomBarMetrics(layout.contentWidthPx, edge)
   return { heightPx, liftPx, spacePx }
 }
 

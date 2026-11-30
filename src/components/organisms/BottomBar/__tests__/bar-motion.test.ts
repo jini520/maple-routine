@@ -9,6 +9,7 @@ import {
 } from '../../../../lib/bottom-bar-metrics'
 import {
   DRAG_THRESHOLD,
+  END_PULL_MAX,
   beginPress,
   deferNavigation,
   endPress,
@@ -80,11 +81,32 @@ describe('3 을 넘게 움직여야 끌기다', () => {
     expect(pills[1]).toBe(slotCenter(0, 그룹행) + 46)
   })
 
-  it('끌어도 알약은 첫 칸과 끝 칸 가운데 밖으로 나가지 않는다', () => {
-    const start = slotCenter(4, 그룹행)
-    const { pill } = 따라가기(start, [start + 10, start + 200])
+  // 시스템 탭 바는 끝 칸 밖으로 밀면 렌즈가 끝 칸을 조금 넘어 따라가다 멈춘다. 끝 칸 가운데에서 딱 멈추면 손가락을 더 밀어도
+  // 렌즈가 그 자리에 붙어 있어 시스템보다 덜 움직여 보인다.
+  it.each([
+    ['끝 칸', 4, 1],
+    ['첫 칸', 0, -1],
+  ] as const)('%s 밖으로 밀면 알약이 끝 칸을 넘어 손가락보다 덜 따라가고, 멀리 밀어도 END_PULL_MAX 를 넘지 않는다', (_name, index, sign) => {
+    const start = slotCenter(index, 그룹행)
+    const 넘은거리 = (path: number[]) => sign * (따라가기(start, path).pill - start)
 
-    expect(pill).toBe(slotCenter(4, 그룹행))
+    const 조금 = 넘은거리([start + sign * 10, start + sign * 20])
+    const 많이 = 넘은거리([start + sign * 10, start + sign * 60])
+    const 끝까지 = 넘은거리([start + sign * 10, start + sign * 2000])
+
+    expect(조금).toBeGreaterThan(0)
+    expect(조금).toBeLessThan(20)
+    expect(많이).toBeGreaterThan(조금)
+    expect(끝까지).toBeGreaterThan(많이)
+    expect(끝까지).toBeLessThan(END_PULL_MAX)
+  })
+
+  it('끝 칸 밖에서 놓으면 끝 칸으로 돌아온다', () => {
+    const start = slotCenter(4, 그룹행)
+    const { pill, end } = 따라가기(start, [start + 10, start + 60])
+
+    expect(pill).toBeGreaterThan(slotCenter(4, 그룹행))
+    expect(end).toEqual({ commitIndex: 4, pillTarget: slotCenter(4, 그룹행) })
   })
 
   it('놓으면 알약이 있는 자리에서 가장 가까운 칸으로 간다', () => {
@@ -125,7 +147,7 @@ describe('하위가 있는 그룹에서 시작한 끌기', () => {
 describe('행이 바뀌는 동안 칸은 바 안에서 펼쳐지고 모인다', () => {
   // 칸 수 스프링이 바 시작점과 길이를 함께 옮긴다. 칸을 최종 자리에 두고 바 시작점만 따라가게 하면, 그룹 행으로 돌아올 때
   // 끝 칸이 ← 원 자리(62)만큼 오른쪽, 바와 화면 밖에서 출발했다.
-  const 바폭 = resolveBottomBarMetrics(402, false).widthPx
+  const 바폭 = resolveBottomBarMetrics(402, { platform: 'ios', bottomSafeAreaPx: 34, buttonNavigation: false }).widthPx
   const 그룹 = resolveBarRowLayout({ fullLengthPx: 바폭, groupSlots: 5, sub: false, paddingPx: BAR_PADDING })
   const 하위 = resolveBarRowLayout({ fullLengthPx: 바폭, groupSlots: 5, sub: true, paddingPx: BAR_PADDING })
   const 진행 = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1]
