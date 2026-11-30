@@ -1,4 +1,4 @@
-import { anchorPopover, centerBubble } from '../popover-anchor'
+import { CARET_HEIGHT, CARET_OVERLAP, CARET_WIDTH, anchorPopover, centerBubble, sideBubble } from '../popover-anchor'
 
 // 팝오버는 트리거(실패 아이콘) x에 맞춰 열려야 하는데, 그 아이콘은 금액 위에
 // 붙어 있고 금액은 자릿수에 따라 폭이 변해 x를 고정값으로 알 수 없다. jsdom은 레이아웃을 계산하지
@@ -58,13 +58,62 @@ describe('centerBubble', () => {
     }
   })
 
-  it('밖으로 나갈 수 있으면 차트 끝의 점까지 꼬리가 닿는다', () => {
-    expect(caretCenter({ ...base, anchorCenterX: 0, edgeGap: -14, caretInset: 8 })).toBe(0)
-    expect(caretCenter({ ...base, anchorCenterX: 312, edgeGap: -14, caretInset: 8 })).toBe(312)
+  it('끝 여백을 주면 상자는 그 안쪽에서 멈추고 꼬리는 앵커를 가리킨다', () => {
+    const { left } = centerBubble({ ...base, anchorCenterX: 280, edgeGap: 12 })
+    expect(left + base.bubbleWidth).toBe(base.containerWidth - 12)
+    expect(caretCenter({ ...base, anchorCenterX: 280, edgeGap: 12 })).toBe(280)
   })
 
   it('꼬리는 둥근 모서리 안쪽에서 멈춘다', () => {
     expect(centerBubble({ ...base, anchorCenterX: 0 }).caretLeft).toBe(10)
     expect(centerBubble({ ...base, anchorCenterX: 0, caretInset: 18 }).caretLeft).toBe(18)
+  })
+})
+
+// 말풍선이 앵커 위에 설 자리가 없으면 옆에 선다. 맨 오른쪽 막대 · 끝 점을 가장 자주 누르는데 그 오른쪽에는 자리가 없어 왼쪽이 먼저다.
+describe('sideBubble', () => {
+  const base = { containerWidth: 312, containerHeight: 162, bubbleWidth: 120, bubbleHeight: 48, gap: 4 }
+  const caretCenterY = (input: Parameters<typeof sideBubble>[0]): number => {
+    const { top, caretTop } = sideBubble(input)
+    return top + caretTop + CARET_WIDTH / 2
+  }
+
+  it('왼쪽에 자리가 있으면 앵커 왼쪽에 서고, 꼬리 끝이 앵커에서 간격만큼 떨어진다', () => {
+    const { side, left } = sideBubble({ ...base, anchorLeft: 250, anchorRight: 266, anchorY: 80 })
+    expect(side).toBe('left')
+    expect(left + base.bubbleWidth + CARET_HEIGHT - CARET_OVERLAP + base.gap).toBe(250)
+  })
+
+  it('왼쪽에 안 들어가면 오른쪽에 선다', () => {
+    const { side, left } = sideBubble({ ...base, anchorLeft: 54, anchorRight: 70, anchorY: 80 })
+    expect(side).toBe('right')
+    expect(left - (CARET_HEIGHT - CARET_OVERLAP) - base.gap).toBe(70)
+  })
+
+  it('상자는 앵커 높이의 가운데에 서고 꼬리가 그 높이를 가리킨다', () => {
+    const { top } = sideBubble({ ...base, anchorLeft: 250, anchorRight: 266, anchorY: 80 })
+    expect(top).toBe(56)
+    expect(caretCenterY({ ...base, anchorLeft: 250, anchorRight: 266, anchorY: 80 })).toBe(80)
+  })
+
+  it('위아래로 넘치면 상자만 컨테이너 안으로 밀고 꼬리는 앵커 높이를 따라간다', () => {
+    for (const anchorY of [20, 140]) {
+      const input = { ...base, anchorLeft: 250, anchorRight: 266, anchorY }
+      const { top } = sideBubble(input)
+      expect(top).toBeGreaterThanOrEqual(0)
+      expect(top + base.bubbleHeight).toBeLessThanOrEqual(base.containerHeight)
+      expect(caretCenterY(input)).toBe(anchorY)
+    }
+  })
+
+  it('꼬리는 둥근 모서리 안쪽에서 멈춘다', () => {
+    const { caretTop } = sideBubble({ ...base, anchorLeft: 250, anchorRight: 266, anchorY: 0, caretInset: 8 })
+    expect(caretTop).toBe(8)
+  })
+
+  it('양쪽 모두 모자라면 넓은 쪽에 서고 컨테이너 밖으로 나가지 않는다', () => {
+    const { side, left } = sideBubble({ ...base, bubbleWidth: 200, anchorLeft: 140, anchorRight: 156, anchorY: 80 })
+    expect(side).toBe('right')
+    expect(left + 200).toBeLessThanOrEqual(base.containerWidth)
   })
 })

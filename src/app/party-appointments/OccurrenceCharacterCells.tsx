@@ -13,21 +13,16 @@
  */
 import { useState } from 'react'
 import { Image, View, type LayoutChangeEvent } from 'react-native'
-import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg'
 
-import { Badge, difficultyBadgeStyle, Text } from '../../components/atoms'
-import type { BadgeDifficulty } from '../../components/atoms/Badge/Badge'
-import { BossPortrait } from '../../components/molecules/BossPortrait/BossPortrait'
+import { Text } from '../../components/atoms'
+import { BossRingPortrait } from '../../components/molecules/BossRingPortrait/BossRingPortrait'
 import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
-import { DIFFICULTY_NAME } from '../../constants/domain/boss-difficulty'
 import { worldEmblemUrl } from '../../lib/assets/asset-lookup'
 import { bossPortraitAssetIdOf, bossShortNameOf } from '../../lib/boss/bosses'
 import { worldNameOf } from '../../lib/world/worlds'
 import { useTextScale } from '../../theme/text-scale'
 import type { BossDifficulty } from '../../types'
-import type { PartyAppointmentBoss } from '../../types/party-appointment'
 import {
-  BADGE_SPILL,
   CELL_PADDING_Y,
   CELL_SIZES,
   characterHeadWidth,
@@ -49,15 +44,6 @@ const NAME_CLASS = 'text-10 font-semibold text-text'
 const TWO_LINE_HEIGHT = 11
 /** 재는 상자의 폭. 가장 넓은 이름도 한 줄로 재도록 넉넉히 */
 const PROBE_WIDTH = 1000
-
-/** 초상을 고리 자리 안쪽에 두는 여백. 그 둘레에 테두리와 칠 두 겹을 두른다 */
-const PORTRAIT_INSET = 6
-/** 초상 가장자리에서 고리 중심선까지 */
-const RING_OFFSET = 3.75
-const RING_BORDER_WIDTH = 3.5
-const RING_FILL_WIDTH = 2
-/** 배지가 초상 아래쪽에 걸치는 높이 */
-const BADGE_OVERLAP = 5
 
 /**
  * 폭을 잴 글자들을 그리는 보이지 않는 상자. 크기가 0 인 상자가 잘라서 화면과 배치에 아무것도 남기지 않는다.
@@ -152,52 +138,13 @@ function CharacterHead(props: {
   )
 }
 
-/** 보스 고리. 초상에 난이도 배지의 테두리색 · 칠과 같은 고리를 두르고 아래쪽에 난이도 배지를 걸친다 */
-function BossRing(props: { boss: PartyAppointmentBoss; size: CellSize }): React.JSX.Element {
-  const { boss } = props
-  const { ringWidth, ringHeight, portraitSize, badgeMaxScale } = CELL_SIZES[props.size]
-  const center = ringWidth / 2
-  const radius = portraitSize / 2 + RING_OFFSET
-  const difficulty = boss.difficulty as BadgeDifficulty
-  const { gradient, border } = difficultyBadgeStyle(difficulty)
-  const name = bossShortNameOf(boss.bossKey, boss.bossKey)
-  // 그라데이션 id 를 난이도로 짓는다. 같은 id 를 다른 고리와 나눠 써도 칠이 같아서 어긋날 일이 없다.
-  const fillId = `ring-fill-${boss.difficulty}`
-  return (
-    <View testID="boss-ring" style={{ width: ringWidth, height: ringHeight }}>
-      <View style={{ position: 'absolute', left: PORTRAIT_INSET, top: PORTRAIT_INSET }}>
-        <BossPortrait portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)} label={name} size={portraitSize} />
-      </View>
-      <Svg width={ringWidth} height={ringWidth} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
-        <Defs>
-          <LinearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={gradient[0]} />
-            <Stop offset="1" stopColor={gradient[1]} />
-          </LinearGradient>
-        </Defs>
-        <Circle cx={center} cy={center} r={radius} fill="none" stroke={border.borderColor as string} strokeWidth={RING_BORDER_WIDTH} />
-        <Circle cx={center} cy={center} r={radius} fill="none" stroke={`url(#${fillId})`} strokeWidth={RING_FILL_WIDTH} />
-      </Svg>
-      <View
-        testID="boss-ring-badge"
-        style={{ position: 'absolute', left: -BADGE_SPILL, right: -BADGE_SPILL, top: PORTRAIT_INSET + portraitSize - BADGE_OVERLAP }}
-        className="items-center"
-      >
-        <Badge variant={difficulty} size="xs" maxScale={badgeMaxScale}>
-          {DIFFICULTY_NAME[boss.difficulty as BossDifficulty] ?? boss.difficulty}
-        </Badge>
-      </View>
-    </View>
-  )
-}
-
 function CharacterCell(props: {
   character: OccurrenceCharacter
   lines: NameLines | null
   cellWidth: number
   size: CellSize
 }): React.JSX.Element {
-  const { paddingX, headGap } = CELL_SIZES[props.size]
+  const { paddingX, headGap, portraitSize, badgeMaxScale } = CELL_SIZES[props.size]
   return (
     <View
       testID="occurrence-character-cell"
@@ -207,7 +154,14 @@ function CharacterCell(props: {
       <CharacterHead character={props.character} lines={props.lines} cellWidth={props.cellWidth} />
       <View className="flex-1 flex-row flex-wrap" style={{ gap: RING_GAP }}>
         {props.character.bosses.map((boss) => (
-          <BossRing key={`${boss.ocid}:${boss.bossKey}`} boss={boss} size={props.size} />
+          <BossRingPortrait
+            key={`${boss.ocid}:${boss.bossKey}`}
+            portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)}
+            label={bossShortNameOf(boss.bossKey, boss.bossKey)}
+            difficulty={boss.difficulty as BossDifficulty}
+            portraitSize={portraitSize}
+            badgeMaxScale={badgeMaxScale}
+          />
         ))}
       </View>
     </View>

@@ -23,7 +23,7 @@ function opacityOf(element: { props: { style?: unknown } }): unknown {
   return StyleSheet.flatten(element.props.style as StyleProp<ViewStyle>)?.opacity
 }
 
-/** 글자에서 위로 올라가 처음 만나는 바탕색. 타일에 바탕이 없으면 카드의 바탕색이 나온다 */
+/** 글자에서 위로 올라가 처음 만나는 바탕색. 줄에 바탕이 없으면 카드의 바탕색이 나온다 */
 function backgroundOf(element: AtomElement): unknown {
   let node: AtomElement | null = element
   while (node !== null) {
@@ -46,7 +46,7 @@ afterEach(() => {
 })
 
 describe('HuntSection', () => {
-  it('타일 둘과 설명 줄 · 합계를 적는다', async () => {
+  it('소재 · 조각 줄 둘과 설명 줄 · 합계를 적는다', async () => {
     const view = await renderOverlay(<HuntSection totals={기본} />)
 
     expect(view.getByTestId('stats-hunt-sojae')).toHaveTextContent('112소재')
@@ -59,8 +59,17 @@ describe('HuntSection', () => {
     expect(view.getByTestId('stats-hunt-total')).toHaveTextContent('131.2억 메소')
   })
 
+  // 순수익 · 보스별 수입 · 누적 순수익처럼 카드의 큰 금액이 제목 바로 아래에 오고, 설명 줄은 그 금액을 나눈 것이라 바로
+  // 아래에 둔다(사용자 선택 2026-11-30).
+  it('합계 · 설명 줄이 소재 · 조각 줄보다 앞에 선다', async () => {
+    const view = await renderOverlay(<HuntSection totals={기본} />)
+
+    const order = view.getAllByTestId(/^stats-hunt-(total|breakdown|sojae|fragments)$/).map((node) => node.props.testID)
+    expect(order).toEqual(['stats-hunt-total', 'stats-hunt-breakdown', 'stats-hunt-sojae', 'stats-hunt-fragments'])
+  })
+
   // 카드 안 칸은 앱 어디서나 card-inset 이다. card-body 는 다크에서 카드보다 어두워 칸이 파여 보인다
-  it('소재 · 조각 타일은 card-inset 칸이다', async () => {
+  it('소재 · 조각 줄은 card-inset 칸이다', async () => {
     const view = await renderOverlay(<HuntSection totals={기본} />)
 
     for (const testID of ['stats-hunt-sojae', 'stats-hunt-fragments']) {
@@ -69,7 +78,7 @@ describe('HuntSection', () => {
   })
 
   // 줄이 생기고 사라지면 기간을 옮길 때마다 아래 카드가 움직인다
-  it('0 인 둘째 줄은 글자를 숨기고 자리는 남긴다', async () => {
+  it('0 인 오른쪽 글자는 숨기고 자리는 남긴다', async () => {
     const view = await renderOverlay(<HuntSection totals={{ ...기본, manualCount: 0, heldFragments: 0 }} />)
 
     expect(opacityOf(view.getByTestId('stats-hunt-manual', HIDDEN_TOO))).toBe(0)
@@ -103,8 +112,8 @@ describe('HuntSection', () => {
     expect(opacityOf(view.getByTestId('stats-hunt-body', HIDDEN_TOO))).toBe(0)
   })
 
-  // 폭 375 에서 둘째 줄이 쓸 수 있는 폭은 93.5 라서 개수가 크면 넘친다
-  it('타일의 큰 값과 둘째 줄은 한 줄이고 넘치면 글자를 줄인다', async () => {
+  // 줄이 카드 폭을 다 써서 넘칠 일은 드물지만 개수가 아주 크면 넘친다
+  it('줄의 큰 값과 오른쪽 글자는 한 줄이고 넘치면 글자를 줄인다', async () => {
     const view = await renderOverlay(<HuntSection totals={기본} />)
 
     for (const testID of ['stats-hunt-sojae', 'stats-hunt-manual', 'stats-hunt-fragments', 'stats-hunt-held']) {

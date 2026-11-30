@@ -1,8 +1,8 @@
 /**
  * 통계의 조회 중 자리. 읽기 전에 `0 메소` 와 빈 그래프로 기록이 없다고 말하지 않으려고 둔다.
  *
- * 카드 제목은 그대로 세우고 본문만 막대로 채운다. 본문 높이는 각 카드의 상수(그래프 높이 · 말풍선 자리 ·
- * 단상 블록 · 도넛 비율)와 글자 줄 높이에서 온다. 카드 모양을 고치면 여기 높이도 함께 고칠 것.
+ * 카드 제목은 그대로 세우고 본문만 막대로 채운다. 본문 높이는 각 카드의 상수(그래프 높이 · 단상 블록 · 도넛 비율 ·
+ * 사냥 줄 · 보스 타일)와 글자 줄 높이에서 온다. 카드 모양을 고치면 여기 높이도 함께 고칠 것.
  */
 import { useState } from 'react'
 import { View, type LayoutChangeEvent } from 'react-native'
@@ -15,20 +15,20 @@ import { StatsSection } from './StatsSection'
 /** `typography.cjs` 의 줄 높이(px). 막대가 아니라 그 글자가 설 상자의 높이다 */
 const LINE = { 10: 15, 11: 16, xs: 17, base: 23, lg: 25, '2xl': 31 } as const
 
-/** `TrendSection` 의 말풍선 자리 · 그래프 높이 · 왼쪽 눈금 폭 · 아래 축 높이 · 위 여백 */
-const TREND = { bubble: 54, chart: 162, axisLeft: 46, axisBottom: 32, topPad: 8 } as const
+/** `TrendSection` 의 그래프 높이 · 왼쪽 눈금 폭 · 아래 축 높이 · 위 여백 */
+const TREND = { chart: 162, axisLeft: 46, axisBottom: 32, topPad: 8 } as const
 /** 추이 막대 여덟의 높이. 0 선에서 위(+) · 아래(−)로 뻗는 비율이라 순수익 그래프로 읽힌다 */
 const TREND_BARS = [0.35, 0.6, -0.25, 0.5, 0.8, -0.4, 0.55, 0.7] as const
-/** `CumulativeSection` 의 말풍선 자리 · 그래프 높이 · 위아래 여백 */
-const CUMULATIVE = { bubble: 42, chart: 96, pad: 8 } as const
+/** `CumulativeSection` 의 그래프 높이 · 위아래 여백 */
+const CUMULATIVE = { chart: 96, pad: 8 } as const
 /** 누적 곡선을 잇는 점 수 */
 const CUMULATIVE_POINTS = 32
 /** `CharacterSection` 의 단상. 그림 자리 높이와 2 · 1 · 3 위 블록 높이 */
 const PODIUM = { figure: 62, blocks: [60, 74, 50] } as const
 /** `CategorySection` 의 반원 도넛. 폭 300 기준 좌표다 */
 const DONUT = { width: 300, cx: 116, cy: 122, outer: 108, inner: 52 } as const
-/** `HuntSection` 타일의 위아래 여백 · 큰 값과 둘째 줄 사이 */
-const HUNT_TILE = { padY: 20, gap: 2 } as const
+/** `HuntSection` 줄의 위아래 여백 · 그림 높이 */
+const HUNT_ROW = { padY: 16, icon: 26 } as const
 
 /** 글자 한 줄의 자리. 막대는 줄 높이보다 낮게 세워야 글자로 읽힌다 */
 function LineBar(props: { height: number; className: string }): React.JSX.Element {
@@ -158,13 +158,8 @@ export function StatsSkeleton(): React.JSX.Element {
         </View>
       </StatsSection>
 
-      <StatsSection title="추이" trailing={<SegmentPill />}>
-        <View style={{ paddingTop: TREND.bubble }}>
-          <TrendChart />
-        </View>
-        <View className="self-end">
-          <LineBar height={LINE[11]} className="h-2.5 w-32" />
-        </View>
+      <StatsSection title="추이" aside={<LineBar height={LINE[11]} className="h-2.5 w-28" />} trailing={<SegmentPill />}>
+        <TrendChart />
       </StatsSection>
 
       <StatsSection title="캐릭터별" trailing={<SegmentPill />}>
@@ -194,19 +189,14 @@ export function StatsSkeleton(): React.JSX.Element {
       </StatsSection>
 
       <StatsSection title="사냥 수입">
-        <View className="flex-row gap-2">
-          {[0, 1].map((index) => (
-            <Skeleton
-              key={index}
-              className="flex-1"
-              style={{ height: HUNT_TILE.padY + LINE.base + HUNT_TILE.gap + LINE[11] }}
-              fillClassName="rounded-xl"
-            />
-          ))}
-        </View>
-        <View className="items-end gap-0.5">
-          <LineBar height={LINE[11]} className="h-2 w-48" />
+        <View className="gap-0.5">
           <LineBar height={LINE.lg} className="h-5 w-28" />
+          <LineBar height={LINE[11]} className="h-2 w-48" />
+        </View>
+        <View className="gap-2">
+          {[0, 1].map((index) => (
+            <Skeleton key={index} style={{ height: HUNT_ROW.padY + HUNT_ROW.icon }} fillClassName="rounded-xl" />
+          ))}
         </View>
       </StatsSection>
 
@@ -215,17 +205,17 @@ export function StatsSkeleton(): React.JSX.Element {
         <View className="flex-row gap-2 overflow-hidden">
           {[0, 1, 2, 3].map((index) => (
             // 폭은 `BossSection` 의 `TILE_WIDTH` 와 같다.
-            <Skeleton key={index} className="h-[128px] w-[88px]" fillClassName="rounded-xl" />
+            <Skeleton key={index} className="h-[139px] w-[88px]" fillClassName="rounded-xl" />
           ))}
         </View>
       </StatsSection>
 
       <StatsSection title="누적 순수익">
-        <LineBar height={LINE['2xl']} className="h-6 w-36" />
-        <Skeleton className="h-[26px] w-32" fillClassName="rounded-full" />
-        <View style={{ paddingTop: CUMULATIVE.bubble }}>
-          <CumulativeChart />
+        <View className="flex-row items-center justify-between">
+          <LineBar height={LINE['2xl']} className="h-6 w-36" />
+          <Skeleton className="h-[26px] w-32" fillClassName="rounded-full" />
         </View>
+        <CumulativeChart />
       </StatsSection>
     </View>
   )
