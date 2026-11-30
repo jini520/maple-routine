@@ -172,7 +172,7 @@ export function spendRecordOf(entry: StoredEntry): SpendRecord {
  * 행이라 `null` 이고, 그 행은 수동 입력 폼이 합계를 그대로 받아 연다.
  *
  * **친 메소가 `0` 이어도 수동이다.** 조각만 먹은 사냥이 그렇다. `0` 과 `NULL` 이 갈리는 자리라 `??` 로 접으면 그
- * 행이 계산기 행으로 둔갑한다. 소재 수는 품목의 수량 칸이 든다.
+ * 행이 계산기 행으로 둔갑한다. 소재 수는 품목의 수량 칸이 든다. 수동 행의 빈 수량 칸은 소재 줄이 생기기 전 행이라 1 로 읽는다.
  */
 function huntOf(hunt: EntryHunt | null, sojae: number | null): HuntingIncomeDetail | null {
   if (hunt === null) return null
@@ -180,6 +180,7 @@ function huntOf(hunt: EntryHunt | null, sojae: number | null): HuntingIncomeDeta
     return {
       mode: 'manual',
       typedMeso: hunt.typedMeso,
+      sojae: sojae ?? 1,
       fragments: hunt.fragments ?? 0,
       fragmentPrice: hunt.fragmentPrice,
     }
@@ -232,7 +233,7 @@ function huntRowOf(hunt: HuntingIncomeDetail | null): EntryHunt | null {
 }
 
 export function incomeEntryOf(record: IncomeRecord): StoredEntry {
-  const sojae = record.hunt?.mode === 'calculator' ? record.hunt.sojae : null
+  const sojae = record.hunt?.sojae ?? null
   return {
     head: {
       id: record.id,

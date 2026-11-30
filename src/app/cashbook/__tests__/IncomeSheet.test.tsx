@@ -2212,6 +2212,33 @@ describe('사냥 수동 입력', () => {
     expect(view.getByTestId('income-sheet-hunt-meso').props.editable).not.toBe(false)
   })
 
+  // 계산기와 같은 소재 스테퍼다. 직접 입력 기록도 소재로 세야 하루 목록과 통계가 계산기 기록과 같은 말로 센다(사용자 지시 2026-11-30).
+  it('소재 스테퍼가 캐릭터 줄 위, 폼 맨 위에 서고 1 에서 시작해 1 에서 멈춘다', async () => {
+    const view = await 그리기({}, 'hunting')
+    await 직접입력켜기(view)
+
+    const tree = JSON.stringify(view.toJSON())
+    expect(tree.indexOf('"income-sheet-sojae"')).toBeGreaterThan(-1)
+    expect(tree.indexOf('"income-sheet-sojae"')).toBeLessThan(tree.indexOf('"income-sheet-chain'))
+    expect(view.getByTestId('income-sheet-sojae')).toHaveTextContent('1')
+    expect(view.getByLabelText('소재 감소').props.accessibilityState?.disabled).toBe(true)
+
+    await act(async () => {
+      fireEvent.press(view.getByLabelText('소재 증가'))
+    })
+
+    expect(view.getByTestId('income-sheet-sojae')).toHaveTextContent('2')
+  })
+
+  it('수정으로 연 직접 입력 기록은 저장된 소재 수로 선다', async () => {
+    const view = await 그리기({
+      editing: { ...옛사냥행, ocid: 'ocid-1', hunt: { mode: 'manual', typedMeso: 1_200_000_000, sojae: 4, fragments: 0, fragmentPrice: null } },
+      onDelete: jest.fn(),
+    })
+
+    expect(view.getByTestId('income-sheet-sojae')).toHaveTextContent('4')
+  })
+
   it('합계는 친 메소 + 조각 × 가격이다', async () => {
     const view = await 그리기({}, 'hunting')
     await 직접입력켜기(view)
@@ -2262,6 +2289,7 @@ describe('사냥 수동 입력', () => {
     await 직접입력켜기(view)
 
     await 사슬고르기(view, 'ocid-1')
+    await 칸에치기(view, 'income-sheet-sojae', '4')
     await 아이디로치기(view, 'income-sheet-hunt-meso', '1000000000')
     await 칸에치기(view, 'income-sheet-fragments', '83')
     await 칸에치기(view, 'income-sheet-fragment-price', '8000000')
@@ -2278,9 +2306,12 @@ describe('사냥 수동 입력', () => {
         saleFeeMeso: 19_920_000,
         saleFeeAuto: true,
         itemKind: null,
+        // 소재 수는 기록의 수량이 아니라 사냥 입력에 든다. 계산기 기록과 같다.
+        quantity: null,
         hunt: {
           mode: 'manual',
           typedMeso: 1_000_000_000,
+          sojae: 4,
           fragments: 83,
           fragmentPrice: 8_000_000,
         },
@@ -2317,7 +2348,8 @@ describe('사냥 수동 입력', () => {
         item: '엘리시움',
         itemKey: null,
         mesoAmount: 900_000_000,
-        hunt: { mode: 'manual', typedMeso: 900_000_000, fragments: 0, fragmentPrice: null },
+        // 소재 줄을 안 건드리면 1소재다. 목록이 이 기록을 1소재로 적던 것과 같다.
+        hunt: { mode: 'manual', typedMeso: 900_000_000, sojae: 1, fragments: 0, fragmentPrice: null },
       }),
     )
   })
@@ -2422,7 +2454,7 @@ describe('조각 가격을 비우면 보관', () => {
     await 이름으로누르기(view, '저장')
     expect(onSave.mock.calls[0][0]).toMatchObject({
       mesoAmount: 1_000_000_000,
-      hunt: { mode: 'manual', typedMeso: 1_000_000_000, fragments: 83, fragmentPrice: null },
+      hunt: { mode: 'manual', typedMeso: 1_000_000_000, sojae: 1, fragments: 83, fragmentPrice: null },
     })
   })
 
@@ -2479,7 +2511,7 @@ describe('조각 가격을 비우면 보관', () => {
   it('판 가격이 적힌 기록을 열어 가격을 지우면 보관으로 저장된다', async () => {
     const onSave = jest.fn()
     const view = await 그리기({
-      editing: 사냥기록({ mode: 'manual', typedMeso: 500_000_000, fragments: 10, fragmentPrice: 7_000_000 }, 570_000_000),
+      editing: 사냥기록({ mode: 'manual', typedMeso: 500_000_000, sojae: 1, fragments: 10, fragmentPrice: 7_000_000 }, 570_000_000),
       onDelete: jest.fn(),
       onSave,
     })
@@ -2490,7 +2522,7 @@ describe('조각 가격을 비우면 보관', () => {
 
     expect(onSave.mock.calls[0][0]).toMatchObject({
       mesoAmount: 500_000_000,
-      hunt: { mode: 'manual', typedMeso: 500_000_000, fragments: 10, fragmentPrice: null },
+      hunt: { mode: 'manual', typedMeso: 500_000_000, sojae: 1, fragments: 10, fragmentPrice: null },
     })
   })
   /**
@@ -2498,7 +2530,7 @@ describe('조각 가격을 비우면 보관', () => {
    * 넘기고, 조각 개수 카드가 그것을 보이고 막는다. 저장을 누른 뒤에야 막힌 것을 알지 않게 하려는 것이다.
    */
   describe('최소 개수', () => {
-    const 수동 = { mode: 'manual', typedMeso: 500_000_000, fragments: 100, fragmentPrice: null } as const
+    const 수동 = { mode: 'manual', typedMeso: 500_000_000, sojae: 1, fragments: 100, fragmentPrice: null } as const
 
     async function 조각카드열기(view: Rendered): Promise<void> {
       await 아이디로누르기(view, 'income-sheet-fragments')

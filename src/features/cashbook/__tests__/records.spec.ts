@@ -318,7 +318,7 @@ describe('캐릭터별 마지막 사냥을 기억한다', () => {
         ocid: 'ocid-1',
         item: null,
         itemKey: null,
-        hunt: { mode: 'manual', typedMeso: 41_760_000, fragments: 0, fragmentPrice: null },
+        hunt: { mode: 'manual', typedMeso: 41_760_000, sojae: 1, fragments: 0, fragmentPrice: null },
       },
       지금,
     )
@@ -912,7 +912,7 @@ describe('하루 목록 카드의 두 줄', () => {
     expect(카드({ kind: 'spend', record: { ...기타, item: null }, characterName: '' })).toEqual(['기타', null])
   })
 
-  it('사냥은 소재 수이고, 조각 가격을 적었으면 판 개수를 잇는다. 계산기가 아니면 직접 입력이다', () => {
+  it('사냥은 소재 수이고, 조각 가격을 적었으면 판 개수를 잇는다. 계산기 전 기록은 1소재다', () => {
     const 계산기 = {
       ...수입행,
       itemKey: 'tallahart_road_of_night_3',
@@ -933,7 +933,7 @@ describe('하루 목록 카드의 두 줄', () => {
     expect(
       카드({ kind: 'income', record: { ...계산기, hunt: { ...계산기.hunt, fragmentPrice: 5_000_000 } }, characterName: '' }),
     ).toEqual(['사냥', '8소재, 솔 에르다 조각 30개 판매'])
-    expect(카드({ kind: 'income', record: 수입행, characterName: '' })).toEqual(['사냥', '직접 입력'])
+    expect(카드({ kind: 'income', record: 수입행, characterName: '' })).toEqual(['사냥', '1소재'])
   })
 
   it('솔 에르다 조각 정산은 사냥 제목과 판 개수다', () => {
@@ -1471,30 +1471,30 @@ describe('사냥 줄의 이름과 셈', () => {
     expect(detailOf(rows[0])).toBe('2소재')
   })
 
-  // 수동으로 적은 행에는 소재 줄이 없다. 셀 것이 없으니 칸도 안 선다.
-  it('수동으로 적은 행은 직접 입력이라고 적는다', async () => {
+  // 직접 입력 폼에도 소재 줄이 있어 계산기 행과 같은 글자다. 소재 줄이 생기기 전 행은 저장소가 1소재로 읽는다.
+  it('직접 입력한 행도 적은 소재 수를 센다', async () => {
     income.getIncomeRecordsBetween.mockResolvedValue([
       {
         ...사냥기록,
         item: null,
-        hunt: { mode: 'manual' as const, typedMeso: 41_760_000, fragments: 0, fragmentPrice: 0 },
+        hunt: { mode: 'manual' as const, typedMeso: 41_760_000, sojae: 4, fragments: 0, fragmentPrice: 0 },
       },
     ])
 
     const rows = await loadDayRecords('2026-08-21')
 
     expect(titleOf(rows[0])).toBe('루디 · 사냥')
-    expect(detailOf(rows[0])).toBe('직접 입력')
+    expect(detailOf(rows[0])).toBe('4소재')
   })
 
-  //  이전에 적힌 사냥 행은 계산 입력이 없다. 셀 것이 없으니 칸도 안 선다.
-  it('계산기 이전 행도 직접 입력이라고 적는다', async () => {
+  // 계산기 이전에 적힌 사냥 행은 계산 입력이 없어 소재 수를 모른다. 업데이트 전 직접 입력 행과 같이 1소재로 센다.
+  it('계산기 이전 행은 1소재다', async () => {
     income.getIncomeRecordsBetween.mockResolvedValue([{ ...사냥기록, hunt: null }])
 
     const rows = await loadDayRecords('2026-08-21')
 
     expect(titleOf(rows[0])).toBe('루디 · 사냥')
-    expect(detailOf(rows[0])).toBe('직접 입력')
+    expect(detailOf(rows[0])).toBe('1소재')
   })
 })
 

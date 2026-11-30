@@ -58,7 +58,7 @@ function hunt(id: string, ocid: string, earnedOn: string, fragments: number): In
     saleFeePercent: null,
     saleFeeMeso: null,
     saleFeeAuto: false,
-    hunt: { mode: 'manual', typedMeso: 100_000_000, fragments, fragmentPrice: null },
+    hunt: { mode: 'manual', typedMeso: 100_000_000, sojae: 1, fragments, fragmentPrice: null },
     recordedAt: `${earnedOn}T01:00:00.000Z`,
   }
 }
@@ -267,7 +267,7 @@ describe('getHuntFragmentFloor: 사냥 기록의 최소 개수', () => {
   it('가져간 개수가 최소 개수이고, 보관이 아닌 기록과 새 기록은 0 이다', async () => {
     await insertIncomeRecord(hunt('hunt-a', 'a', '2026-09-17', 60))
     await insertIncomeRecord(settle('settle-18', 'a', '2026-09-18', 20))
-    const sold: IncomeRecord = { ...hunt('hunt-sold', 'a', '2026-09-01', 50), hunt: { mode: 'manual', typedMeso: 100_000_000, fragments: 50, fragmentPrice: 7_000_000 } }
+    const sold: IncomeRecord = { ...hunt('hunt-sold', 'a', '2026-09-01', 50), hunt: { mode: 'manual', typedMeso: 100_000_000, sojae: 1, fragments: 50, fragmentPrice: 7_000_000 } }
     await insertIncomeRecord(sold)
 
     await expect(getHuntFragmentFloor((await incomeOf('hunt-a'))!, ONLY_SELF)).resolves.toBe(20)
@@ -342,7 +342,7 @@ describe('무작위 차례의 쓰기(fast-check)', () => {
               try {
                 if (step.op === 'edit') {
                   const record = (await incomeOf(target))!
-                  const hunted = { mode: 'manual', typedMeso: 0, fragments: step.n, fragmentPrice: null } as const
+                  const hunted = { mode: 'manual', typedMeso: 0, sojae: 1, fragments: step.n, fragmentPrice: null } as const
                   await updateIncomeRecord({ ...record, earnedOn: dateOf(step.day), hunt: hunted }, { candidatesOf })
                 } else {
                   await deleteIncomeRecord(target, { candidatesOf })

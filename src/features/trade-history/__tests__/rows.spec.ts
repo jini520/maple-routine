@@ -106,6 +106,7 @@ const drop = (over: Partial<BossDropRecord> & { dateKey: string }): DatedSoldDro
 const hunt = (fragments: number, fragmentPrice: number | null): IncomeRecord['hunt'] => ({
   mode: 'manual',
   typedMeso: 300_000_000,
+  sojae: 1,
   fragments,
   fragmentPrice,
 })

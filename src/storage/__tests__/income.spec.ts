@@ -96,7 +96,7 @@ describe('넣은 수입을 같은 모양으로 되읽는다', () => {
     [
       // 조각만 먹은 사냥은 친 메소가 0 이어도 수동이다. 0 과 빈 칸이 갈리는 자리다.
       '친 메소가 0 인 수동 사냥',
-      { ...calculatorHunt, id: idOf(), mesoAmount: 0, hunt: { mode: 'manual', typedMeso: 0, fragments: 12, fragmentPrice: 0 } },
+      { ...calculatorHunt, id: idOf(), mesoAmount: 0, hunt: { mode: 'manual', typedMeso: 0, sojae: 3, fragments: 12, fragmentPrice: 0 } },
     ],
     ['계산 입력이 없던 옛 사냥', { ...calculatorHunt, id: idOf(), itemKey: null, item: '츄츄 아일랜드', hunt: null }],
     ['메이플 ID 에 붙은 기타', { ...sale, id: idOf(), ocid: null, accountId: 'maple-a', category: 'etc', itemKind: null }],
@@ -139,6 +139,29 @@ describe('넣은 수입을 같은 모양으로 되읽는다', () => {
       all('SELECT missed_mob_quantity, uses_wealth_potion, uses_union_wealth, typed_meso, union_wealth_tier FROM cashbook_entry_hunt_inputs'),
     ).toEqual([{ missed_mob_quantity: 2, uses_wealth_potion: 1, uses_union_wealth: 1, typed_meso: null, union_wealth_tier: 2 }])
   })
+
+  it('수동 사냥도 소재 수를 품목의 수량에 둔다', async () => {
+    await insertIncomeRecord({
+      ...calculatorHunt,
+      hunt: { mode: 'manual', typedMeso: 800_000_000, sojae: 4, fragments: 0, fragmentPrice: null },
+    })
+
+    expect(all('SELECT quantity FROM cashbook_entry_items')).toEqual([{ quantity: 4 }])
+  })
+
+  // 소재 줄이 생기기 전에 적은 수동 사냥은 수량 칸이 비어 있다. 칸을 1 로 고쳐 쓰지 않고 읽을 때 1 로 본다.
+  // 고쳐 쓰면 옛 기록 전부가 바뀐 기록이 되어 서버로 다시 올라간다.
+  it('수량 칸이 빈 옛 수동 사냥은 1소재로 읽는다', async () => {
+    await insertIncomeRecord({
+      ...calculatorHunt,
+      hunt: { mode: 'manual', typedMeso: 800_000_000, sojae: 4, fragments: 0, fragmentPrice: null },
+    })
+    real.inspect((db) => db.prepare('UPDATE cashbook_entry_items SET quantity = NULL').run())
+
+    const [read] = await getIncomeRecordsBetween(calculatorHunt.earnedOn, calculatorHunt.earnedOn)
+
+    expect(read!.hunt).toEqual({ mode: 'manual', typedMeso: 800_000_000, sojae: 1, fragments: 0, fragmentPrice: null })
+  })
 })
 
 describe('고치기 · 지우기', () => {
@@ -148,7 +171,7 @@ describe('고치기 · 지우기', () => {
     const edited: IncomeRecord = {
       ...calculatorHunt,
       earnedOn: '2026-08-21',
-      hunt: { mode: 'manual', typedMeso: 800_000_000, fragments: 0, fragmentPrice: null },
+      hunt: { mode: 'manual', typedMeso: 800_000_000, sojae: 2, fragments: 0, fragmentPrice: null },
     }
     await updateIncomeRecord(edited)
 
@@ -188,7 +211,7 @@ describe('getFragmentStorage: 캐릭터별 솔 에르다 조각 보관', () => {
     await insertIncomeRecord({
       ...calculatorHunt,
       id: idOf(),
-      hunt: { mode: 'manual', typedMeso: 0, fragments: 20, fragmentPrice: 5_000_000 },
+      hunt: { mode: 'manual', typedMeso: 0, sojae: 1, fragments: 20, fragmentPrice: 5_000_000 },
     })
     await insertIncomeRecord({ ...calculatorHunt, id: idOf(), ocid: 'ocid-2' })
     await insertIncomeRecord({ ...calculatorHunt, id: idOf(), earnedOn: '2026-08-25' })

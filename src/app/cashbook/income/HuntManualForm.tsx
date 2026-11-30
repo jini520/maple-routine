@@ -3,7 +3,8 @@
  *
  * 계산기(`HuntCalculatorForm`)는 사냥터 하나에 머무는 것을 전제하고 그 사냥터가 참조표 408개
  * 안에 있어야 한다. 그 밖의 사냥은 앱이 셀 근거가 없어 여기서 받는다. 그래서 지역·사냥터·사냥
- * 효율·메소 획득량·시간 다섯 줄이 안 선다.
+ * 효율·메소 획득량 네 줄이 안 선다. 소재는 계산기와 같은 스테퍼로 받는다. 하루 목록과 통계가 계산기 기록과
+ * 같은 소재로 센다.
  *
  * 계산기 도입 전에 적힌 사냥 행도 이 폼으로 연다. 그 행은 조각이 없어 합계가 곧 획득 메소이므로
  * 지어내는 값이 하나도 없다.
@@ -30,12 +31,13 @@ import { FeeRow } from '../../../components/organisms/FeeRow/FeeRow'
 import { useSaleFeeChoice } from './sale-fee'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { characterDecorOf, requiredCharacterOptions } from '../character-options'
-import { AmountInput, FIELD_CELL_CLASS, FieldCard, FieldRow, SelectRow } from '../sheet-fields'
+import { AmountInput, FIELD_CELL_CLASS, FieldCard, FieldRow, QuantityStepper, SelectRow } from '../sheet-fields'
 import { openInputCard } from '../../../features/input-card/store'
 import { COUNT_QUICK_ADDS } from '../../../constants/domain/quick-adds'
 import { FRAGMENT_PRICE_QUICK_ADDS } from '../../../constants/domain/meso-quick-adds'
 import { type IncomeFormProps } from './form-shared'
 import { useSaveSlot } from './form-slots'
+import { useCountField } from '../use-count-field'
 import { fragmentCountContextOf, useHuntFragmentFloor, type LoadHuntFragmentFloor } from './hunt-fragment-floor'
 import { useSheetSubmit } from '../../../hooks/useSheetSubmit'
 
@@ -63,6 +65,7 @@ export function HuntManualForm(
     mesoTextOf(detail?.typedMeso ?? props.editing?.mesoAmount ?? 0),
   )
   const [fragmentsText, setFragmentsText] = useState(mesoTextOf(detail?.fragments ?? 0))
+  const { text: sojaeText, pristine: sojaePristine, set: setSojaeText } = useCountField(detail?.sojae)
   /** 빈 칸은 가격을 안 적은 것이라 0 과 따로 든다. 옛 행은 조각 칸이 없어 빈 칸이다. */
   const [fragmentPriceText, setFragmentPriceText] = useState(optionalMesoTextOf(detail?.fragmentPrice ?? null))
   const { saving, submit, remove } = useSheetSubmit(props)
@@ -71,6 +74,7 @@ export function HuntManualForm(
   const fragmentIcon = solErdaFragmentIcon()
 
   const typedMeso = mesoValueOf(typedMesoText)
+  const sojae = mesoValueOf(sojaeText)
   const fragments = mesoValueOf(fragmentsText)
   const fragmentPrice = optionalMesoValueOf(fragmentPriceText)
   const fragmentFloor = useHuntFragmentFloor(props.editing, props.loadHuntFragmentFloor, {
@@ -88,7 +92,8 @@ export function HuntManualForm(
     editing,
     // 본체는 사람이 치는 획득 메소다. 조각은 곁다리라 그것만으로는 못 적는다(사용자 지시).
     // 캐릭터도 있어야 한다. 조각 보관이 캐릭터별이다.
-    canSave: typedMeso > 0 && ocid !== null && (fragmentPrice === null || fee.ready),
+    // 0 소재를 돌았다는 말은 성립하지 않는다. 계산기에서는 메소가 0 이 되어 저장이 꺼지는 자리다.
+    canSave: typedMeso > 0 && sojae > 0 && ocid !== null && (fragmentPrice === null || fee.ready),
     saving,
     onSave: () =>
       void submit({
@@ -108,11 +113,12 @@ export function HuntManualForm(
         pointAmount: null,
         pointPer100mMeso: null,
         cashAmount: null,
-        // 수량은 `기타`만 쓴다.
+        // 소재 수는 사냥 입력에 든다. 계산기와 같다.
         quantity: null,
         hunt: {
           mode: 'manual',
           typedMeso,
+          sojae,
           fragments,
           fragmentPrice,
         },
@@ -123,12 +129,24 @@ export function HuntManualForm(
 
   return (
     <>
-      {/*
-        계산에 안 들고 **기록을 누구에게 붙일지**만 정한다. 조각 보관이 캐릭터별이라 `선택 안함` 이
-        없다. 고르는 자리의 모양은 계산기와 같다. 자리표시자가 이름을 말하고 고른 것은 알약이 된다.
-        단계가 하나라 알약도 하나다.
-      */}
       <FieldCard>
+        {/* 계산기의 소재 스테퍼 그대로이고 폼 맨 위에 둔다(사용자 지시 2026-11-30). 빈 칸은 저장이 꺼진다. */}
+        <FieldRow label="소재">
+          <QuantityStepper
+            testID="income-sheet-sojae"
+            label="소재"
+            context="하나가 30분"
+            value={sojaeText}
+            pristine={sojaePristine}
+            onChange={setSojaeText}
+          />
+        </FieldRow>
+
+        {/*
+          계산에 안 들고 **기록을 누구에게 붙일지**만 정한다. 조각 보관이 캐릭터별이라 `선택 안함` 이
+          없다. 고르는 자리의 모양은 계산기와 같다. 자리표시자가 이름을 말하고 고른 것은 알약이 된다.
+          단계가 하나라 알약도 하나다.
+        */}
         <SelectRow
           testID="income-sheet-chain"
           label="캐릭터"

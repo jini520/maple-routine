@@ -72,7 +72,7 @@ describe('tradeDetailOf', () => {
   // 사냥 기록의 조각 판매는 조각의 개당 가격만 보이고 금액도 조각 몫이다.
   it('사냥 기록의 조각 판매는 개당 가격과 조각 몫 금액이다', () => {
     const detail = tradeDetailOf(
-      only([income({ id: 'hunt', category: 'hunting', mesoAmount: 471_000_000, hunt: { mode: 'manual', typedMeso: 300_000_000, fragments: 30, fragmentPrice: 5_700_000 } })]),
+      only([income({ id: 'hunt', category: 'hunting', mesoAmount: 471_000_000, hunt: { mode: 'manual', typedMeso: 300_000_000, sojae: 1, fragments: 30, fragmentPrice: 5_700_000 } })]),
     )
 
     expect(detail.cells).toEqual([{ label: '개당 가격', value: '5,700,000', unit: '메소' }])
