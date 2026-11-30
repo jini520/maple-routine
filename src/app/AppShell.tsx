@@ -5,7 +5,8 @@ import { useOverFrameStore } from '../features/over-frame/store'
 import { useBarOrderStore } from '../features/bar-order/store'
 import { useQuickLinksStore } from '../features/quick-links/store'
 import { useFigureMotionStore } from '../features/figure-motion/store'
-import { useTodaySharedMapleIdStore } from '../features/today/shared-maple-id'
+import { removeLegacySharedMapleId } from '../features/today/shared-maple-id'
+import { removeLegacySelection } from '../features/character-selection/store'
 import { useMapleIdNamesStore } from '../features/maple-id/names'
 import { startKeyboardHeightRecorder } from '../features/input-card/keyboard-height'
 import { loadMesoUnits } from '../features/input-card/meso-unit'
@@ -103,7 +104,6 @@ function ReadyShell(): React.JSX.Element {
   const restoreOverFrame = useOverFrameStore((state) => state.restoreFromStorage)
   const restoreQuickLinks = useQuickLinksStore((state) => state.restoreFromStorage)
   const restoreFigureMotions = useFigureMotionStore((state) => state.restoreFromStorage)
-  const restoreSharedMapleId = useTodaySharedMapleIdStore((state) => state.restoreFromStorage)
   const restoreMapleIdNames = useMapleIdNamesStore((state) => state.restoreFromStorage)
   const restoreNotice = useNoticeStore((state) => state.restore)
   const resubscribeNotice = useNoticeStore((state) => state.resubscribe)
@@ -145,7 +145,9 @@ function ReadyShell(): React.JSX.Element {
   useEffect(() => {
     void restoreQuickLinks()
     void restoreFigureMotions()
-    void restoreSharedMapleId()
+    // 페이지 안에서 고른 것은 저장하지 않는다. 옛 설치본이 남긴 값만 지운다.
+    void removeLegacySharedMapleId()
+    void removeLegacySelection()
     void restoreMapleIdNames()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

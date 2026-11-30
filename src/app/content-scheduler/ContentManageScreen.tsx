@@ -39,7 +39,9 @@ import { useContentSchedule } from '../../features/content-scheduler/use-content
 import { useGameTable } from '../../features/game-data/sync'
 import { orderByTracked } from '../../lib/scheduler/tracked-order'
 import { resolveSelectedCharacter } from '../../features/character-selection/selected-character'
-import { useCharacterSelectionStore } from '../../features/character-selection/store'
+import type { SelectionPage } from '../../features/character-selection/store'
+import { useCharacterSelection } from '../../features/character-selection/use-selection'
+import { getCurrentPage } from '../../navigation/current-page'
 import { useTrackingModeStore } from '../../features/tracking-mode/store'
 import { useToastStore } from '../../features/toast/store'
 
@@ -95,11 +97,11 @@ export function ContentManageScreen(): React.JSX.Element {
     // 공유 탭의 메이플 ID 는 스케줄러와 함께 쓴다. 고른 캐릭터와 같은 이유로 두 화면이 갈라지면 안 된다.
     selectedMapleId,
     setSelectedMapleId,
-    // 선택 캐릭터는 스케줄러와 공유한다. 탭과 달리 "지금 누구를 보고 있는가"는
-    // 두 화면이 갈라지면 안 되는 값이다.
   } = useContentSchedulerStore()
-  // 선택은 화면·스토어가 아니라 **여기 한 벌**이다.
-  const { selectedOcid, select } = useCharacterSelectionStore()
+  // 컨텐츠 스케줄러 위에 열렸으면 그 칸을 함께 쓴다. 탭과 달리 지금 누구를 보고 있는가는 두 화면이 갈라지면 안 된다.
+  // 칸은 열릴 때 한 번 정한다. 이 화면은 루트 스택에 쌓여서 그동안 지금 페이지가 바뀌지 않는다.
+  const [selectionPage] = useState<SelectionPage | null>(() => (getCurrentPage() === 'Content' ? 'content' : null))
+  const { selectedOcid, select } = useCharacterSelection(selectionPage)
   const { mode } = useTrackingModeStore()
   const navigation = useScreenNavigation()
   // 이어받는 것은 **진입 시점 한 번뿐**이고, 이 화면에서의 탭 전환은 스케줄러로
@@ -128,8 +130,7 @@ export function ContentManageScreen(): React.JSX.Element {
     if (mode !== 'manual') navigation.goBack()
   }, [mode, navigation])
 
-  // 화면 넷이 **같은 규칙**으로 고른다. 선택만 합치고 폴백을 화면마다 두면
-  // **공유했는데 화면마다 다른 캐릭터** 가 다시 생긴다.
+  // 칸을 함께 쓰는 스케줄러와 **같은 규칙**으로 고른다. 폴백을 화면마다 두면 같은 칸인데 화면마다 다른 캐릭터가 된다.
   const selected = resolveSelectedCharacter(selectedOcid, characters)
   // 조회 불가 안내가 캐릭터 관리로 보내는 길. 빈 상태 CTA 와 같은 목적지다.
   const openTab = useOpenTab()
@@ -326,7 +327,7 @@ export function ContentManageScreen(): React.JSX.Element {
             entries={railEntries}
             selectedOcid={selected.ocid}
             onSelect={(ocid) => {
-              // 고른 캐릭터는 앱 전체가 함께 쓴다. 답을 받기 전에 바꾸면 스케줄러까지 다른 캐릭터로 넘어간다.
+              // 고른 캐릭터는 스케줄러와 함께 쓴다. 답을 받기 전에 바꾸면 스케줄러까지 다른 캐릭터로 넘어간다.
               if (ocid === selected.ocid) return
               guard.confirm(() => {
                 void select(ocid)

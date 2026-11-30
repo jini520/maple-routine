@@ -6,6 +6,7 @@
 import { useMemo } from 'react'
 
 import { isMaintenanceSyncError } from '../schedule-sync/errors'
+import type { ScheduleRoundResult } from '../schedule-sync/schedule-query'
 import type { ScheduleSyncError } from '../schedule-sync/schedule-sync'
 import { useScheduleQueries, type ScheduleSnapshot, type ScheduleStatus } from '../schedule-sync/use-schedule-queries'
 
@@ -21,6 +22,21 @@ export interface BossProfitRoundView {
   staleCharacterNames: string[]
   /** 실패한 캐릭터 중 네트워크로 실패한 캐릭터가 있는가. 토스트 문구를 스케줄 화면과 맞추는 데 쓴다. */
   hasNetworkFailure: boolean
+}
+
+/**
+ * 회차마다 실패 캐릭터 이름 배열 하나. 토스트가 이미 알린 배열을 기억하므로, 마운트마다 새 배열을 만들면 떠났다가 새로 마운트된
+ * 페이지가 같은 회차의 실패를 다시 알린다. 이름이 바뀌면(프로필이 늦게 도착) 새 배열이다.
+ */
+const staleNamesOfRound = new WeakMap<ScheduleRoundResult, string[]>()
+
+function sameNamesOf(round: ScheduleRoundResult, names: string[]): string[] {
+  const known = staleNamesOfRound.get(round)
+  if (known !== undefined && known.length === names.length && known.every((name, index) => name === names[index])) {
+    return known
+  }
+  staleNamesOfRound.set(round, names)
+  return names
 }
 
 export function buildRoundView(snapshot: ScheduleSnapshot): BossProfitRoundView {
@@ -40,7 +56,7 @@ export function buildRoundView(snapshot: ScheduleSnapshot): BossProfitRoundView 
   }
   // 동기화가 한 번도 답하지 않은 캐릭터. 실패한 캐릭터와 같은 표를 쓴다. 처방이 같다(해제하거나 바꾼다).
   for (const one of round.stranded) characterIssues[one.ocid] = 'unavailable'
-  return { characterIssues, staleCharacterNames, hasNetworkFailure }
+  return { characterIssues, staleCharacterNames: sameNamesOf(round, staleCharacterNames), hasNetworkFailure }
 }
 
 export interface BossProfitRound extends BossProfitRoundView {

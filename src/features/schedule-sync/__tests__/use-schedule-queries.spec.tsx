@@ -146,6 +146,24 @@ describe('useScheduleQueries', () => {
     expect(result.current.snapshot.schedules.get('a')).toEqual(entry('캐릭터'))
   })
 
+  // 토스트와 키 알림은 이미 알린 실패를 객체로 기억한다. 떠난 페이지는 새로 마운트되므로, 마운트마다 새 객체면 같은 실패를
+  // 보이지 않는 페이지에서 다시 알린다.
+  it('같은 회차 실패는 다시 렌더해도, 새로 마운트해도 같은 객체다', async () => {
+    queryClient.setQueryData(queryKeys.trackedOcids(), ['a'])
+    syncSchedulesMock.mockRejectedValue(new Error('offline'))
+
+    const first = await renderHook(() => useScheduleQueries(), { wrapper })
+    await waitFor(() => expect(first.result.current.status).toBe('error'))
+    const shown = first.result.current.error
+    await first.rerender(undefined)
+    expect(first.result.current.error).toBe(shown)
+    await first.unmount()
+
+    const second = await renderHook(() => useScheduleQueries(), { wrapper })
+
+    expect(second.result.current.error).toBe(shown)
+  })
+
   it('밖에서 schedule(ocid) 를 넣으면 스냅샷이 그 자리에서 바뀐다', async () => {
     queryClient.setQueryData(queryKeys.trackedOcids(), ['a', 'b'])
 

@@ -10,7 +10,7 @@
  * 찾기 때문이다. 중간값이 쓰이는 자리가 없어 두 단계를 한 번에 돌려준다.
  */
 export function resolveSelectedCharacter<T extends { readonly ocid: string }>(
-  /** `useCharacterSelectionStore` 의 값. 아직 아무것도 안 골랐으면 `null`. */
+  /** `useCharacterSelection` 의 값. 아직 아무것도 안 골랐으면 `null`. */
   selectedOcid: string | null,
   /** 이 화면이 실제로 그릴 수 있는 캐릭터들. **화면 순서 그대로** 넘길 것(첫 번째가 폴백이다). */
   characters: readonly T[],

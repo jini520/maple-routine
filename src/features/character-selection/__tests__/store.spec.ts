@@ -1,36 +1,31 @@
-// 선택 캐릭터의 **단일 진실 원천**.
+// 고른 캐릭터와 대표 표식을 드는 스토어.
 //
-// 정정 전에는 저장 키가 하나(`lastSelectedCharacter`)인데 메모리가 두 벌이었다. 컨텐츠 스토어와
-// 보스 스토어가 각자 `selectedOcid` 를 들고, 저장소에서 그 값을 읽는 것은 **하이드레이션 한
-// 회차뿐**이었다(**동시에 하나만** 이고 끝나면 잊는다). 그래서 컨텐츠에서
-// 캐릭터를 바꾸면 저장소는 갱신되는데 이미 하이드레이션이 끝난 보스 스토어는 옛 값 그대로였다.
+// 고른 캐릭터는 페이지마다 따로 들고 저장하지 않는다. 페이지를 떠났다 들어오거나 앱을 다시 켜면 첫 캐릭터로 연다. 컨텐츠에서
+// 고른 캐릭터가 보스로 넘어가지 않는 것도 칸이 따로라서다.
 
 jest.mock('../../../storage/character-selection', () => ({
-  getLastSelectedCharacter: jest.fn(),
-  setLastSelectedCharacter: jest.fn(),
+  removeLegacyLastSelectedCharacter: jest.fn(),
   getRepresentativeCharacter: jest.fn(),
   setRepresentativeCharacter: jest.fn(),
   clearRepresentativeCharacter: jest.fn(),
 }))
 const {
-  getLastSelectedCharacter: getLastSelectedCharacterMock,
-  setLastSelectedCharacter: setLastSelectedCharacterMock,
+  removeLegacyLastSelectedCharacter: removeLegacyLastSelectedCharacterMock,
   getRepresentativeCharacter: getRepresentativeCharacterMock,
   setRepresentativeCharacter: setRepresentativeCharacterMock,
   clearRepresentativeCharacter: clearRepresentativeCharacterMock,
 } = jest.requireMock('../../../storage/character-selection') as Record<string, jest.Mock>
 
-import { useCharacterSelectionStore } from '../store'
+import { removeLegacySelection, useCharacterSelectionStore } from '../store'
 
 beforeEach(() => {
   jest.clearAllMocks()
-  getLastSelectedCharacterMock.mockResolvedValue(null)
-  setLastSelectedCharacterMock.mockResolvedValue(undefined)
+  removeLegacyLastSelectedCharacterMock.mockResolvedValue(undefined)
   getRepresentativeCharacterMock.mockResolvedValue(null)
   setRepresentativeCharacterMock.mockResolvedValue(undefined)
   clearRepresentativeCharacterMock.mockResolvedValue(undefined)
   useCharacterSelectionStore.setState({
-    selectedOcid: null,
+    selectedOcidByPage: { content: null, boss: null },
     representativeOcid: null,
     isRepresentativeHydrated: false,
   })
@@ -46,42 +41,44 @@ function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
 }
 
 describe('select', () => {
-  it('메모리와 저장소를 함께 갱신한다', async () => {
-    await useCharacterSelectionStore.getState().select('ocid-2')
+  it('그 페이지의 칸만 바꾸고 저장소에는 쓰지 않는다', () => {
+    useCharacterSelectionStore.getState().select('content', 'ocid-2')
 
-    expect(useCharacterSelectionStore.getState().selectedOcid).toBe('ocid-2')
-    expect(setLastSelectedCharacterMock).toHaveBeenCalledWith('ocid-2')
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage).toEqual({ content: 'ocid-2', boss: null })
+    expect(setRepresentativeCharacterMock).not.toHaveBeenCalled()
   })
 
-  // 한 화면에서 고른 값이 다른 화면의 구독에 그대로 보여야 한다. 스토어가 하나이므로 전파라는
-  // 단계가 아예 없다.
-  it('고른 값은 구독자 전원이 같은 것을 본다', async () => {
-    const 본_값: (string | null)[] = []
-    const 구독_해제 = useCharacterSelectionStore.subscribe((state) => 본_값.push(state.selectedOcid))
+  // 컨텐츠에서 고른 캐릭터로 보스를 열면 보스도 그 캐릭터였다. 옆 하위로 옮기는 것은 페이지를 떠나는 것이라 넘기지 않는다.
+  it('컨텐츠와 보스는 서로의 선택을 바꾸지 않는다', () => {
+    useCharacterSelectionStore.getState().select('content', 'ocid-2')
+    useCharacterSelectionStore.getState().select('boss', 'ocid-3')
 
-    await useCharacterSelectionStore.getState().select('ocid-2')
-    await useCharacterSelectionStore.getState().select('ocid-3')
-    구독_해제()
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage).toEqual({ content: 'ocid-2', boss: 'ocid-3' })
+  })
+})
 
-    expect(본_값).toEqual(['ocid-2', 'ocid-3'])
+describe('clearSelection', () => {
+  it('그 페이지의 칸만 비운다', () => {
+    useCharacterSelectionStore.getState().select('content', 'ocid-2')
+    useCharacterSelectionStore.getState().select('boss', 'ocid-3')
+
+    useCharacterSelectionStore.getState().clearSelection('content')
+
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage).toEqual({ content: null, boss: 'ocid-3' })
   })
 })
 
 describe('hydrate', () => {
-  // **이것이 두 벌 재발을 막는 자리다.** 화면 넷이 각자 진입할 때마다 이 문을 지나는데, 매번
-  // 저장소를 다시 읽어 덮으면 늦게 도착한 하이드레이션이 방금 고른 값을 되돌린다.
-  it('이미 고른 값이 있으면 저장소를 읽지 않는다', async () => {
-    await useCharacterSelectionStore.getState().select('ocid-2')
-    getLastSelectedCharacterMock.mockClear()
+  it('고른 캐릭터를 저장소에서 채우지 않는다', async () => {
+    getRepresentativeCharacterMock.mockResolvedValue('ocid-3')
 
     await useCharacterSelectionStore.getState().hydrate()
 
-    expect(getLastSelectedCharacterMock).not.toHaveBeenCalled()
-    expect(useCharacterSelectionStore.getState().selectedOcid).toBe('ocid-2')
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage).toEqual({ content: null, boss: null })
   })
 
   it('여러 화면이 동시에 들어와도 결과가 같다', async () => {
-    getLastSelectedCharacterMock.mockResolvedValue('ocid-9')
+    getRepresentativeCharacterMock.mockResolvedValue('ocid-9')
 
     await Promise.all([
       useCharacterSelectionStore.getState().hydrate(),
@@ -89,7 +86,41 @@ describe('hydrate', () => {
       useCharacterSelectionStore.getState().hydrate(),
     ])
 
-    expect(useCharacterSelectionStore.getState().selectedOcid).toBe('ocid-9')
+    expect(useCharacterSelectionStore.getState().representativeOcid).toBe('ocid-9')
+  })
+})
+
+// 옛 설치본이 남긴 값은 아무도 읽지 않는다. 앱을 켤 때 셸이 부른다.
+describe('removeLegacySelection', () => {
+  it('옛 lastSelectedCharacter 를 지운다', async () => {
+    await removeLegacySelection()
+
+    expect(removeLegacyLastSelectedCharacterMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('못 지워도 던지지 않는다. 다음에 켤 때 다시 지운다', async () => {
+    removeLegacyLastSelectedCharacterMock.mockRejectedValue(new Error('native'))
+
+    await expect(removeLegacySelection()).resolves.toBeUndefined()
+  })
+})
+
+describe('forget', () => {
+  it('두 칸과 대표를 비우고 저장된 대표를 지운다', async () => {
+    useCharacterSelectionStore.setState({
+      selectedOcidByPage: { content: 'ocid-2', boss: 'ocid-3' },
+      representativeOcid: 'ocid-3',
+      isRepresentativeHydrated: true,
+    })
+
+    await useCharacterSelectionStore.getState().forget()
+
+    expect(useCharacterSelectionStore.getState()).toMatchObject({
+      selectedOcidByPage: { content: null, boss: null },
+      representativeOcid: null,
+      isRepresentativeHydrated: true,
+    })
+    expect(clearRepresentativeCharacterMock).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -117,7 +148,7 @@ describe('대표 표식', () => {
   })
 
   it('고른 캐릭터가 이미 있어도 대표는 읽는다', async () => {
-    await useCharacterSelectionStore.getState().select('ocid-2')
+    useCharacterSelectionStore.getState().select('boss', 'ocid-2')
     getRepresentativeCharacterMock.mockResolvedValue('ocid-3')
 
     await useCharacterSelectionStore.getState().hydrate()
@@ -185,12 +216,10 @@ describe('대표 표식', () => {
   // `hydrate` 는 스케줄러 스토어의 `loadTrackedOcids` 가 `Promise.all` 로 기다린다. 표식 하나를 못
   // 읽었다고 추적 목록 적재까지 실패하면 안 된다.
   it('표식을 못 읽으면 던지지 않고 안 읽음으로 남는다', async () => {
-    getLastSelectedCharacterMock.mockResolvedValue('ocid-9')
     getRepresentativeCharacterMock.mockRejectedValue(new Error('native'))
 
     await expect(useCharacterSelectionStore.getState().hydrate()).resolves.toBeUndefined()
 
-    expect(useCharacterSelectionStore.getState().selectedOcid).toBe('ocid-9')
     expect(useCharacterSelectionStore.getState().representativeOcid).toBeNull()
     expect(useCharacterSelectionStore.getState().isRepresentativeHydrated).toBe(false)
   })

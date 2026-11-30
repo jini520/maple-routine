@@ -6,7 +6,7 @@
 import { isBossBlocked } from '../../lib/scheduler/required-level'
 import { autoFeeFrom, useMvpGradeContext } from '../../features/mvp-grade/store'
 import { getCurrentKstDateKey } from '../../lib/scheduler/reset-clock'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import type { BossDifficulty } from '../../types'
@@ -22,6 +22,7 @@ import {
 } from '../../features/boss-scheduler/displayed-bosses'
 import { resolveSelectedCharacter } from '../../features/character-selection/selected-character'
 import { useCharacterSelectionStore } from '../../features/character-selection/store'
+import { useCharacterSelection } from '../../features/character-selection/use-selection'
 import { useScheduleSyncErrorToast } from '../../features/schedule-sync/use-sync-error-toast'
 import { useBossSchedule } from '../../features/boss-scheduler/use-boss-schedule'
 import { queryKeys } from '../../features/query/keys'
@@ -169,13 +170,24 @@ export function BossScreen(): React.JSX.Element {
     // 카드 탭 모달이 쓰는 두 액션. 난이도 교체는 수동 모드에서만 멤버십을 바꾼다.
     setPartySetting,
     setManualBossDifficulty,
-    // 탭과 필터는 스토어 소유다. 이 화면이 언마운트돼도 살아남고, 관리 페이지가 같은 탭 값을 읽는다.
+    // 필터는 스토어 소유다. 보스 관리에 다녀와도 그대로다.
     partyFilter,
     setPartyFilter,
+    resetPartyFilter,
   } = useBossSchedulerStore()
   const gradeContext = useMvpGradeContext()
-  // 선택한 캐릭터는 앱 전체가 한 벌로 든다.
-  const { selectedOcid, select } = useCharacterSelectionStore()
+  // 고른 캐릭터는 보스 칸에 둔다. 이 화면 위에 연 보스 관리가 같은 칸을 쓴다.
+  const { selectedOcid, select } = useCharacterSelection('boss')
+  const clearSelection = useCharacterSelectionStore((state) => state.clearSelection)
+  // 페이지를 떠나면 이 화면이 새로 마운트되므로 언마운트가 곧 떠날 때다. 화면 밖 스토어에 든 고른 캐릭터와 필터는 새로
+  // 마운트하는 것만으로는 처음으로 돌아가지 않아 여기서 돌린다.
+  useEffect(
+    () => () => {
+      clearSelection('boss')
+      resetPartyFilter()
+    },
+    [clearSelection, resetPartyFilter],
+  )
   // **당김이 시작한 회차에만** 인디케이터가 돈다. 헤더 버튼과 자동 조회는 안 연다.
   const { mode } = useTrackingModeStore()
   const openTab = useOpenTab()
@@ -221,7 +233,7 @@ export function BossScreen(): React.JSX.Element {
    */
   const fetchedAt = useRealtimeFetchedAt()
 
-  // 화면 넷이 **같은 규칙**으로 고른다. 폴백을 화면마다 두면 공유했는데 화면마다 다른 캐릭터가 된다.
+  // 칸을 함께 쓰는 보스 관리와 **같은 규칙**으로 고른다. 폴백을 화면마다 두면 같은 칸인데 화면마다 다른 캐릭터가 된다.
   const selected = resolveSelectedCharacter(selectedOcid, characters)
 
   // 반환하므로 실패의 대부분이 전역 error 가 아니라 이 값으로 온다. 둘이 동시에 울릴 조합은 없다.

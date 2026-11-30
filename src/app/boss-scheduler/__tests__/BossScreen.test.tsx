@@ -121,6 +121,7 @@ function mockStore(overrides: Partial<Store> = {}): Store {
     setManualBossDifficulty: jest.fn(),
     partyFilter: 'all' as const,
     setPartyFilter: jest.fn(),
+    resetPartyFilter: jest.fn(),
     ...overrides,
   } as Store
 
@@ -227,10 +228,10 @@ beforeEach(() => {
   mockStore()
 })
 
-// 선택은 이제 화면 스토어가 아니라 `useCharacterSelectionStore` 가 갖는다.
+// 고른 캐릭터는 `useCharacterSelectionStore` 의 보스 칸이 갖는다.
 // 실물 스토어라 값이 파일 안에서 넘어가므로 테스트마다 되돌린다.
 beforeEach(() => {
-  useCharacterSelectionStore.setState({ selectedOcid: null })
+  useCharacterSelectionStore.setState({ selectedOcidByPage: { content: null, boss: null } })
 })
 
 /** 비율을 안 쓰는 파티. 스테퍼만 눌렀을 때 함께 실려 가는 값이다. */
@@ -756,6 +757,30 @@ describe('BossScreen: 솔로/파티 필터', () => {
 
 // `주간` 헤더는 카드가 한 장이라도 설 때만 선다. 헤더가 없으면 거기 얹히는 `n/12`·시즌 배지도 없다.
 // 필터가 비운 자리에 헤더만 서면 걸러진 카드가 아직 거기 있는 것으로 읽힌다.
+// 고른 캐릭터와 필터는 보스 스케줄러에 있는 동안만 남는다. 페이지를 떠나면 탭 화면을 새로 마운트하므로 언마운트가 곧 떠날 때다.
+describe('BossScreen: 페이지를 떠날 때', () => {
+  it('언마운트하면 보스 칸을 비우고 필터를 전체로 돌린다. 컨텐츠 칸은 둔다', async () => {
+    mockSchedule({
+      status: 'loaded',
+      trackedOcids: ['ocid-1', 'ocid-2'],
+      characters: [character(), character({ ocid: 'ocid-2', characterName: '캐릭터2' })],
+    })
+    const store = mockStore()
+    useCharacterSelectionStore.setState({ selectedOcidByPage: { content: 'ocid-1', boss: null } })
+    const view = await renderScreen()
+    await press(screen.getAllByTestId('character-portrait')[1])
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.boss).toBe('ocid-2')
+    expect(store.resetPartyFilter).not.toHaveBeenCalled()
+
+    await act(async () => {
+      view.unmount()
+    })
+
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage).toEqual({ content: 'ocid-1', boss: null })
+    expect(store.resetPartyFilter).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('BossScreen: 주간 헤더가 서는 조건', () => {
   const 검마 = boss({
     apiName: '검은 마법사',

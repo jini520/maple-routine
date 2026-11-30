@@ -15,9 +15,13 @@ import type { ScheduleSyncError } from './schedule-sync'
 // 스토어가 아니라 화면(훅)에서 띄우는 것은 남은 종류들의 재시도 액션이 화면의 refresh 를
 // 필요로 하기 때문이다.
 //
-// 중복 방지는 스토어가 실패마다 새 객체·새 배열을 set 하는 성질을 쓴다. 그 값 자체를 dep 과
-// 가드 키로 삼는다. 같은 종류가 연달아 실패해도 새 객체라 다시 알리고, 같은 값으로 재렌더될
-// 때는 띄우지 않는다. ref 가드는 StrictMode 의 effect 이중 호출까지 막는다.
+// 중복 방지는 실패마다 새 객체·새 배열이 오는 성질을 쓴다. 그 값 자체를 dep 과 가드 키로 삼는다.
+// 같은 종류가 연달아 실패해도 새 객체라 다시 알리고, 같은 값으로 재렌더될 때는 띄우지 않는다.
+// 가드는 훅 인스턴스의 ref 가 아니라 아래 모듈의 WeakSet 이다. 떠난 페이지는 보이지 않는 채로 새로
+// 마운트되는데, ref 는 그 수명이 화면과 같아 사용자가 닫은 실패를 다른 페이지 위에 다시 띄운다.
+// 같은 실패를 받는 여러 화면도 한 번만 알린다. StrictMode 의 effect 이중 호출까지 막는다.
+const announcedErrors = new WeakSet<ScheduleSyncError>()
+const announcedStaleNames = new WeakSet<string[]>()
 
 // 콜백은 매 렌더 새로 만들어지는 클로저라 dep에 넣지 않는다. 토스트 액션은 한참 뒤(사용자 클릭)에
 // 실행되므로 그때의 최신 값을 써야 한다. 렌더 중 ref 쓰기는 금지(react-hooks/refs)라 effect에서 갱신한다.
@@ -33,7 +37,6 @@ export function useScheduleSyncErrorToast(
   error: ScheduleSyncError | null,
   actions: { onRetry: () => void },
 ): void {
-  const lastShownRef = useRef<ScheduleSyncError | null>(null)
   const actionsRef = useLatestRef(actions)
 
   // 무효 키(401/403·400 00005)·429·로그인 만료는 이 훅이 처리하지 않고 알림 모달로 넘긴다
@@ -41,10 +44,10 @@ export function useScheduleSyncErrorToast(
   useApiKeyNotice(error)
 
   useEffect(() => {
-    if (error === null || lastShownRef.current === error) {
+    if (error === null || announcedErrors.has(error)) {
       return
     }
-    lastShownRef.current = error
+    announcedErrors.add(error)
 
     // 이 훅은 저장된 수단으로는 앞으로 갈 수 없는 세 원인에 아무 토스트도 띄우지 않는다. 그
     // 원인은 닫을 수 없는 모달로 알린다(`useApiKeyNotice` → `ApiKeyNoticeModal`). 토스트는 스스로
@@ -87,20 +90,19 @@ export function useScheduleSyncErrorToast(
 // 네트워크 실패가 섞이면 스케줄러 두 화면과 같은 문구를 쓴다. 문구가 같아야 토스트 스토어가 한 장으로
 // 합치고, 탭의 실행 순서에도 기대지 않는다.
 //
-// 기간 이동(loadPeriod)은 staleCharacterNames 를 건드리지 않아 다시 뜨지 않는다.
+// 같은 회차의 같은 이름이면 같은 배열(`buildRoundView`)이라 기간을 옮기거나 새로 마운트해도 다시 뜨지 않는다.
 export function useStaleCharactersToast(
   staleCharacterNames: string[],
   hasNetworkFailure: boolean,
   onRetry: () => void,
 ): void {
-  const lastShownRef = useRef<string[] | null>(null)
   const onRetryRef = useLatestRef(onRetry)
 
   useEffect(() => {
-    if (staleCharacterNames.length === 0 || lastShownRef.current === staleCharacterNames) {
+    if (staleCharacterNames.length === 0 || announcedStaleNames.has(staleCharacterNames)) {
       return
     }
-    lastShownRef.current = staleCharacterNames
+    announcedStaleNames.add(staleCharacterNames)
 
     const message = hasNetworkFailure
       ? formatScheduleSyncError({ kind: 'network' })
