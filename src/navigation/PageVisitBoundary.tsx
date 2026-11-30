@@ -9,6 +9,7 @@
  */
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 
+import { BAR_SETTLE_MS } from '../components/organisms/BottomBar/bar-motion'
 import { runAfterTransitionEnd, type TransitionSource } from '../hooks/useRunAfterTransition'
 import { layerOfPage } from './bar-groups'
 import { getCurrentPage, subscribeCurrentPage } from './current-page'
@@ -43,6 +44,7 @@ export function PageVisitBoundary(props: {
     const page = route.name as TabRouteName
     let mounted = true
     let wasCurrent = getCurrentPage() === page
+    let sideways: ReturnType<typeof setTimeout> | null = null
 
     /** 아직 떠나 있고 이 페이지의 층이 스택에 남아 있을 때만 새로 그린다. 빠지는 층을 다시 그리면 곧 버릴 화면이 조회를 부른다. */
     const renew = (): void => {
@@ -55,16 +57,21 @@ export function PageVisitBoundary(props: {
     const unsubscribe = subscribeCurrentPage(() => {
       const isCurrent = getCurrentPage() === page
       if (wasCurrent && !isCurrent) {
-        // 옆 탭으로 옮겼으면 이미 가려졌으니 바로 그린다. 이 탭이 그대로 보이는 채라면 위에 층이 밀려 들어오는 중이고,
-        // 지금 그리면 밀려 나가는 화면이 처음으로 돌아가는 것이 보이므로 전환이 끝난 뒤에 그린다.
+        // 옆 탭으로 옮겼으면 이미 가려졌지만 바 알약이 새 칸에 앉고 판이 다시 차는 중이다. 페이지 한 장을 다시 마운트하는 일이
+        // 그 움직임과 겹치면 바가 끊기므로 바 움직임이 끝난 뒤에 그린다. 이 탭이 그대로 보이는 채라면 위에 층이 밀려 들어오는
+        // 중이고, 지금 그리면 밀려 나가는 화면이 처음으로 돌아가는 것이 보이므로 전환이 끝난 뒤에 그린다.
         const state = navigation.getState()
         if (state.routes[state.index]?.key === route.key) runAfterTransitionEnd(navigation, renew, COVERED_FALLBACK_MS)
-        else renew()
+        else {
+          if (sideways !== null) clearTimeout(sideways)
+          sideways = setTimeout(renew, BAR_SETTLE_MS)
+        }
       }
       wasCurrent = isCurrent
     })
     return () => {
       mounted = false
+      if (sideways !== null) clearTimeout(sideways)
       unsubscribe()
     }
   }, [navigation, route.key, route.name])
