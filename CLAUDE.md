@@ -13,7 +13,7 @@
 
 ## 문서
 - 설계 문서는 기능 단위로 계층화됨. `docs/README.md`가 인덱스(기능→문서→소스 파일)다. 작업 전 여기서 read/write 대상 문서를 판단할 것
-- `docs/features/*`(기능마다 지금 하는 일) · `docs/foundation/*`(공통 토대: product·architecture·navigation·design-system(규칙 문서는 `design-system/` 아래)·nexon-api·error-resilience·game-data·server·server-sync·release·writing) · `docs/persistence/*`(기기 저장소)
+- `docs/features/*`(기능마다 지금 하는 일. 앱과 웹이 한 문서를 함께 쓰고, 화면과 UX 가 갈리는 곳은 문서 안에서 `## 앱` · `## 웹` 으로 나눈다([[ADR-003]] 결정 11)) · `docs/foundation/*`(공통 토대: product·architecture·navigation·design-system(규칙 문서는 `design-system/` 아래)·nexon-api·error-resilience·game-data·server·server-sync·release·writing) · `docs/persistence/*`(기기 저장소)
 - ADR: `docs/ADR.md` 가 인덱스이고 전문은 `docs/adr/` 에 파일 하나씩 있다. 필요한 ADR만 열고 **ADR 전체를 컨텍스트에 로드하지 말 것**. 파일 이름 규칙 · 카테고리 표 · 문서 형식은 `docs/ADR.md` 머리에 있다
 - CRITICAL: ADR 파일 이름은 `ADR-{번호목록}_{카테고리}_{기능}.md` 다(예: `ADR-001+010_boss-profit_drop-records.md`). 번호는 세 자리이고 여러 개면 `+` 로 잇는다. 카테고리는 카테고리 표의 slug 만 쓰고, 기능은 코드에 있는 이름을 영어 slug 로 쓴다. 대괄호 · 쉼표 · 공백 · 한글은 넣지 않는다. 대괄호는 zsh 의 패턴 문자이고, 한글은 macOS 와 GitHub 의 유니코드 정규화가 달라 같은 파일이 다른 이름으로 잡히기 때문이다
 - CRITICAL: **한 기능의 결정은 한 파일에 둔다.** 그 기능의 결정이 바뀌면 새 파일을 만들지 말고, 새 번호를 파일 이름에 `+NNN` 으로 덧붙인 뒤 같은 파일에 이어 쓸 것. 문서끼리는 경로가 아니라 번호(`[[ADR-NNN]]`)로 가리킨다. 파일 이름은 바뀌어도 번호는 남기 때문이다
