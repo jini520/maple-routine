@@ -32,7 +32,7 @@
 | `features/auth/key-problem.ts` | 무효가 된 부계정 키의 처리. 뺄 추적 캐릭터와 확인 뒤 가는 곳을 가르고, 키에 무효 표시를 붙인다 |
 | `features/auth/nexon-login.ts` | 넥슨 로그인 한 번(`signInWithNexon`) |
 | `features/auth/prune-covered-keys.ts` | 로그인을 저장하기 전과 로그인한 채 앱을 켤 때, 메이플 ID 가 같은 키를 거둔다. 서버는 부르지 않는다. 로그인은 그 키의 계정 id 를 이어받고, 거둔 키가 없으면 메이플 ID 가 속했던 옛 계정 id 를 잇는다 |
-| `features/character-selection/forget.ts` | 새 로그인이 저장하기 전에 추적 목록 · 대표 · 마지막에 고른 캐릭터를 저장소와 쿼리 캐시에서 비운다(`forgetTrackedSelection`). 추적 캐릭터의 대기 줄도 지운다 |
+| `features/character-selection/forget.ts` | 새 로그인이 저장하기 전에 추적 목록 · 대표를 저장소와 쿼리 캐시에서, 고른 캐릭터를 메모리에서 비운다(`forgetTrackedSelection`). 추적 캐릭터의 대기 줄도 지운다 |
 | `features/server-sync/owner-switch.ts` | 로그인 화면의 로그인과 메인 키 바꾸기가 저장하기 전에, 앞 사람의 올리지 못한 기록을 묻고 앞 사람의 기록을 비운다 |
 | `app/auth/UnsyncedRecordsModal.tsx` | `동기화하지 못한 기록이 있습니다` 모달. 셸이 그린다 |
 | `features/auth/nexon-login-enabled.ts` | `NEXON_LOGIN_ENABLED`. 넥슨 로그인 입구를 켜고 끈다 |

@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-142 · ADR-143 결정 3 · ADR-159
-> 관련 소스: `components/organisms/CharacterRail/` · `features/character-selection/` · `lib/scheduler/tracked-order.ts` · `features/content-scheduler/content-completion.ts`
+> 관련 소스: `components/organisms/CharacterRail/` · `features/character-selection/` · `lib/scheduler/tracked-order.ts` · `features/content-scheduler/content-completion.ts` · `app/content-scheduler/` · `app/boss-scheduler/` · `app/utility/BossProfitCalculatorScreen.tsx`
 
 ## 배경
 
@@ -11,8 +11,9 @@
 캐릭터마다 얼마나 남았는지 보려면 하나씩 열어 봐야 했다. 그래서 추적 캐릭터 전부를 초상화로 한 줄에
 늘어놓고, 초상화를 눌러 고르게 했다.
 
-고른 캐릭터는 네 화면이 함께 쓴다. 컨텐츠 스케줄러에서 고른 캐릭터로 보스 스케줄러에 가면 거기서도 같은
-캐릭터가 골라져 있어야 한다.
+고른 캐릭터는 그 페이지에 있는 동안만 남는다. 페이지를 떠났다 다시 들어오면 첫 번째 캐릭터로 연다([[ADR-059]]
+결정 16). 관리 화면은 그것을 연 스케줄러의 캐릭터로 열린다. 관리 화면에서 고친 추적 목록이 어느 캐릭터의 것인지
+헷갈리면 안 되기 때문이다.
 
 ## 결정
 
@@ -79,26 +80,34 @@
 `characterBasic(ocid)` 을 캐릭터마다 이미 읽는다. 그때 레벨과 `imageUrl` 도 함께 꺼내 캐릭터 정보에 넣으므로 조회가
 늘지 않는다. 레벨을 모르면 레벨 글자를 비운다. `Lv.-` 처럼 적으면 모르는 값을 아는 것처럼 보인다.
 
-### 결정 6. 고른 캐릭터는 스토어 하나에 둔다
+### 결정 6. 고른 캐릭터는 페이지마다 따로 들고, 관리 화면은 연 스케줄러의 것을 함께 쓴다
 
-`features/character-selection/store.ts` 의 `useCharacterSelectionStore` 가 `selectedOcid` 와 `select(ocid)` 를
-갖고, 네 화면이 이 스토어를 직접 구독한다. 저장 키는 Preferences `lastSelectedCharacter` 하나다.
-`select` 는 메모리를 먼저 바꾸고 저장소에 쓴다.
+`features/character-selection/store.ts` 의 `useCharacterSelectionStore` 가 페이지마다 고른 캐릭터(`selectedOcidByPage`)를
+든다. 칸은 컨텐츠 스케줄러(`content`)와 보스 스케줄러(`boss`) 둘이다. 화면은 `useCharacterSelection(page)` 로 읽고 쓴다.
 
-스토어가 하나라서 한 화면에서 고른 값을 다른 화면에 옮겨 주는 코드가 따로 없다. 예전에는 컨텐츠
-스토어와 보스 스토어가 각자 고른 캐릭터를 따로 갖고 있었다. 저장소는 처음 불러올 때 한 번만 읽었기 때문에,
-컨텐츠에서 캐릭터를 바꿔도 이미 불러온 보스 스토어는 옛 값을 그대로 보여 줬다. 화면에 들어갈 때마다
-저장소를 다시 읽게 하면 값은 맞지만 값을 두 곳에 따로 두는 구조가 그대로 남고, 첫 프레임이 한 번 늦게 그려진다.
-그래서 이 방법은 쓰지 않았다.
+| 화면 | 쓰는 칸 |
+|---|---|
+| 컨텐츠 스케줄러 · 보스 스케줄러 | 자기 칸 |
+| 컨텐츠 관리 · 보스 관리 | 그 스케줄러가 지금 페이지일 때 열면 그 칸. 관리 화면에서 바꾼 캐릭터는 돌아와도 이어진다 |
+| 그 밖에서 연 보스 관리(보스 수입 · 설정 · today 빠른 이동) · 주간 보스 수입 계산기 | 화면 안에만 든다. 열 때마다 첫 캐릭터다 |
 
-같은 스토어가 대표 캐릭터 표식도 갖는다. 대표 규칙은 [[ADR-029]] 에 있다.
+- 관리 화면이 어느 칸을 쓸지는 열릴 때 층 스택의 지금 페이지로 정한다(`navigation/current-page.ts`). 관리 화면은 루트
+  스택에 쌓여서 그 아래 페이지가 지금 페이지로 남는다. 연 화면이 파라미터를 넘기지 않아도 되므로 여는 곳이 늘어도 고칠
+  곳이 없다.
+- 컨텐츠와 보스는 서로 캐릭터를 넘기지 않는다. 옆 하위로 옮기는 것은 페이지를 떠나는 것이라 들어간 페이지는 첫
+  캐릭터로 연다.
+- 스케줄러 화면은 언마운트될 때 자기 칸을 비운다. 페이지를 떠나면 화면을 새로 마운트하므로([[ADR-059]] 결정 16) 그때
+  비워진다.
+- 저장하지 않는다. 앱을 다시 켜면 첫 캐릭터다. 옛 설치본이 남긴 `lastSelectedCharacter` 는 `hydrate()` 가 처음 불릴 때
+  지운다.
+- 같은 스토어가 대표 캐릭터 표식도 갖는다. 대표 규칙은 [[ADR-029]] 에 있다.
 
-### 결정 7. 저장된 선택은 아직 고른 값이 없을 때만 불러온다
+### 결정 7. 저장된 대표는 아직 읽지 않았을 때만 불러온다
 
 두 스케줄러 훅(`useContentSchedule` · `useBossSchedule`)이 마운트될 때와 부팅 예열(`features/prehydrate.ts`)이
-`hydrate()` 를 부른다. 화면 넷이 들어올 때마다 이 함수를 거치므로, 매번 저장소를 읽어 덮으면 늦게 도착한 읽기
-결과가 방금 고른 값을 되돌린다. 그래서 이미 고른 값이 있으면 저장소를 읽지 않는다. 읽는 동안 사용자가 캐릭터를 골랐다면 그
-값을 남긴다. 저장소에 있는 것은 지난 값이고, 방금 고른 것이 지금 값이기 때문이다.
+`hydrate()` 를 부른다. 화면이 들어올 때마다 이 함수를 거치므로, 매번 저장소를 읽어 덮으면 늦게 도착한 읽기 결과가
+방금 바꾼 대표를 되돌린다. 그래서 이미 읽었거나 사용자가 바꿨으면 저장소를 읽지 않는다. 대표를 못 읽으면 던지지
+않고 안 읽은 것으로 남긴다. 추적 목록 적재가 이것을 기다리므로 던지면 목록까지 함께 실패한다.
 
 ### 결정 8. 고른 캐릭터가 목록에 없으면 첫 번째 캐릭터를 보여 준다
 
@@ -113,8 +122,8 @@
 
 ocid 대신 캐릭터를 돌려준다. 네 화면 모두 고른 ocid 를 구하자마자 그 캐릭터를 찾았기 때문이다.
 
-추적 목록에서 고른 캐릭터를 빼도 `lastSelectedCharacter` 는 지우지 않는다. 화면은 이 규칙에 따라 첫
-번째 캐릭터를 보여 주므로 문제가 드러나지 않는다.
+추적 목록에서 고른 캐릭터를 빼도 고른 칸은 지우지 않는다. 화면은 이 규칙에 따라 첫 번째 캐릭터를 보여 주므로
+문제가 드러나지 않는다.
 
 ### 결정 9. 레일 순서는 추적 목록의 저장 순서다
 
@@ -138,17 +147,20 @@ today 다. 결정 8 의 첫 번째 캐릭터도 이렇게 정렬한 목록에서
 
 | 파일 | 확인하는 것 |
 |---|---|
-| `features/character-selection/__tests__/store.spec.ts` | 결정 6: `select` 가 메모리와 저장소를 함께 바꾸는지, 구독하는 쪽이 모두 같은 값을 보는지 본다. 결정 7: 이미 고른 값이 있으면 저장소를 읽지 않는지, 여러 화면이 동시에 불러와도 결과가 같은지 본다 |
+| `features/character-selection/__tests__/store.spec.ts` | 결정 6: 칸마다 따로 고르고 비우는지, 고른 캐릭터를 저장소에 쓰지 않는지, 옛 `lastSelectedCharacter` 를 지우는지 본다. 결정 7: 이미 읽은 대표를 다시 읽지 않는지, 여러 화면이 동시에 불러와도 결과가 같은지 본다 |
+| `features/character-selection/__tests__/use-selection.spec.tsx` | 결정 6: 칸을 준 화면끼리 같은 캐릭터를 보는지, 칸이 없는 화면은 다른 화면의 선택과 따로 들고 첫 캐릭터에서 시작하는지 본다 |
 | `features/character-selection/__tests__/selected-character.spec.ts` | 결정 8: 고른 캐릭터가 목록에 있을 때, 없을 때, 고른 적이 없을 때, 목록이 비었을 때 무엇을 돌려주는지 본다 |
 | `lib/__tests__/tracked-order.test.ts` | 결정 9: 저장 순서가 스토어 순서보다 우선하는지, 저장 목록에 없는 항목이 뒤에 남는지, 저장 목록에만 있는 ocid 가 칸을 만들지 않는지, 겹친 ocid 가 개수를 줄이지 않는지, 원본 배열과 항목 객체를 그대로 두는지 본다 |
 | `components/organisms/CharacterRail/__tests__/CharacterRail.test.tsx` | 결정 1 · 2: 칸을 누르면 그 ocid 로 `onSelect` 를 부르는지, 고른 칸만 또렷한지, 다른 캐릭터를 누를 때만 햅틱이 나는지 본다 |
 | `features/content-scheduler/__tests__/content-completion.test.ts` | 결정 4: `checkType` 마다 완료 판정과 점수 컨텐츠가 분모에 드는지 본다 |
-| `app/content-scheduler/__tests__/ContentScreen.test.tsx` | 결정 1 · 4 · 9: 레일에서 누르면 고른 캐릭터가 바뀌는지, 링이 표시 목록과 같은 것을 세는지, 레일이 저장 순서대로 보이고 저장 목록에 없는 캐릭터가 사라지지 않는지 본다 |
-| `app/boss-scheduler/__tests__/BossScreen.test.tsx` | 결정 4: 처치 한도로 마감된 보스를 다 한 것으로 세는지 본다. 결정 9: 레일 순서를 본다 |
-| `app/boss-scheduler/__tests__/BossManageScreen.test.tsx` | 결정 8 · 9: 고른 적이 없으면 저장 순서의 첫 캐릭터가 열리는지, 레일 순서를 본다 |
+| `app/content-scheduler/__tests__/ContentScreen.test.tsx` | 결정 1 · 4 · 9: 레일에서 누르면 고른 캐릭터가 바뀌는지, 링이 표시 목록과 같은 것을 세는지, 레일이 저장 순서대로 보이고 저장 목록에 없는 캐릭터가 사라지지 않는지 본다. 결정 6: 보스에서 고른 캐릭터와 상관없이 첫 캐릭터로 열리는지, 언마운트하면 자기 칸을 비우는지 본다 |
+| `app/boss-scheduler/__tests__/BossScreen.test.tsx` | 결정 4: 처치 한도로 마감된 보스를 다 한 것으로 세는지 본다. 결정 6: 언마운트하면 자기 칸을 비우는지 본다. 결정 9: 레일 순서를 본다 |
+| `app/boss-scheduler/__tests__/BossManageScreen.test.tsx` | 결정 6: 보스 스케줄러가 지금 페이지면 그 선택으로 열리고 여기서 바꾼 캐릭터가 그 칸에 남는지, 다른 페이지에서 열면 보스의 선택과 상관없이 첫 캐릭터로 열리는지 본다. 결정 8 · 9: 고른 적이 없으면 저장 순서의 첫 캐릭터가 열리는지, 레일 순서를 본다 |
+| `app/utility/__tests__/BossProfitCalculatorScreen.test.tsx` | 결정 6: 스케줄러에서 고른 캐릭터와 상관없이 첫 캐릭터로 열리는지 본다 |
 | `app/content-scheduler/__tests__/ContentManageScreen.test.tsx` | 결정 8 · 9: 저장 순서가 레벨 순서와 다를 때 레일이 저장 순서로 서는지, 고른 적이 없으면 저장 순서의 첫 캐릭터가 열리는지 본다 |
 
 ## 번호 기록
 
 - ADR-030 (2026-10-19): 옛 ADR-142 · ADR-143 결정 3 · ADR-159 를 합쳐 처음 작성
 - (2026-11-04) 결정 9 에서 컨텐츠 관리가 레벨 순으로 보인다는 문장을 걷었다. 결정을 어긴 코드를 사실로 적어 둔 문장이었고, 컨텐츠 관리도 저장 순서를 따르게 고쳤다(#858)
+- ADR-371 (2026-11-30): 결정 6 · 7 을 다시 썼다. 고른 캐릭터를 앱 전체 한 벌로 저장하던 것을 페이지마다 메모리에만 들게 했다. 컨텐츠와 보스는 서로 넘기지 않고, 관리 화면은 연 스케줄러의 것을 함께 쓴다. 페이지를 떠나거나 앱을 다시 켜면 첫 캐릭터다(#1317)
