@@ -1,5 +1,5 @@
 /**
- * 화면 머리 원 버튼의 iOS 기호. 맥에서 래스터로 뽑은 SF Symbols @3x PNG 에 색을 입힌다.
+ * 화면 머리 원 버튼의 iOS 기호. SF Symbols @3x PNG 에 테마 글자색을 입힌 그림.
  *
  * SF Symbols 는 라이선스가 Apple 플랫폼 밖에서 쓰는 것을 막는다. 그래서 그림은 이 iOS 전용 파일만 가져오고, 안드로이드는
  * `header-symbol.android.tsx` 를 쓴다.
@@ -15,7 +15,7 @@ import type { HeaderSymbol } from './header-symbol-name'
  * 그림과 원 안 자리. 값은 모두 @3x 픽셀이라 포인트는 3 으로 나눈다.
  *
  * 뒤로는 `chevron.backward`(17pt · semibold · large), 톱니는 바 버튼과 같은 `gear`(17pt · medium · large)다. 자리는
- * 시뮬레이터의 시스템 버튼에서 잰 기호 자리다. 원 한가운데가 아니다. 뒤로 기호는 왼쪽으로 1.5 치우쳐 있다.
+ * 시스템 버튼의 기호 자리라 원 한가운데가 아니다. 뒤로 기호를 가운데로 옮기면 시스템 버튼과 1.5 어긋난다.
  */
 const SYMBOLS: Readonly<Record<HeaderSymbol, { src: ImageSourcePropType; w: number; h: number; x: number; y: number }>> = {
   back: { src: chevronBackward, w: 33, h: 57, x: 45, y: 38 },
