@@ -133,7 +133,7 @@ describe('일괄 적용 대상', () => {
     await insertIncomeRecord({ ...empty, id: 'fragment', category: 'sol_erda_fragment' })
     await insertIncomeRecord({ ...empty, id: 'etc', category: 'etc' })
     await insertIncomeRecord({ ...sale, id: 'already' })
-    const hunt = { mode: 'manual' as const, typedMeso: 500_000_000, fragments: 20 }
+    const hunt = { mode: 'manual' as const, typedMeso: 500_000_000, sojae: 1, fragments: 20 }
     await insertIncomeRecord({ ...empty, id: 'hunt-priced', category: 'hunting', hunt: { ...hunt, fragmentPrice: 5_000_000 } })
     await insertIncomeRecord({ ...empty, id: 'hunt-kept', category: 'hunting', hunt: { ...hunt, fragmentPrice: null } })
 

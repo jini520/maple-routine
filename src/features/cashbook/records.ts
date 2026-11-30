@@ -1135,7 +1135,8 @@ function incomeCard(record: IncomeRecord): RecordCard {
   switch (record.category) {
     case 'hunting': {
       const hunt = record.hunt
-      const done = hunt?.mode === 'calculator' ? quantityText(hunt.sojae, category?.unit) : '직접 입력'
+      // 계산기 전 기록은 소재 수를 몰라 1소재다. 통계의 소재 합과 같은 셈이다.
+      const done = quantityText(hunt?.sojae ?? 1, category?.unit)
       return { title, detail: joined([done, fragmentSaleText(record)], ', ') }
     }
     case 'sol_erda_fragment':

@@ -142,7 +142,7 @@ describe('버전 15: 가계부 손입력 두 표를 기록 표 셋으로 옮긴�
           unionTier: 2,
         },
       }),
-      expect.objectContaining({ category: 'hunting', mesoAmount: 0, hunt: { mode: 'manual', typedMeso: 0, fragments: 12, fragmentPrice: 0 } }),
+      expect.objectContaining({ category: 'hunting', mesoAmount: 0, hunt: { mode: 'manual', typedMeso: 0, sojae: 1, fragments: 12, fragmentPrice: 0 } }),
       expect.objectContaining({
         category: 'item_sale',
         item: '루즈 컨트롤 머신 마크',

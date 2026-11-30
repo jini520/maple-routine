@@ -529,6 +529,8 @@ function legacyHuntOf(row: Row): HuntingIncomeDetail | null {
     return {
       mode: 'manual',
       typedMeso,
+      // 옛 표의 수동 행은 소재 칸을 안 썼다. 새 표에서 빈 칸을 읽는 것과 같이 1소재다.
+      sojae: numberOrNull(row.hunt_sojae) ?? 1,
       fragments: numberOrNull(row.hunt_fragments) ?? 0,
       fragmentPrice: numberOrNull(row.hunt_fragment_price),
     }

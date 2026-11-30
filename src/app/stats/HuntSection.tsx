@@ -122,8 +122,9 @@ export function HuntSection(props: { totals: HuntTotals }): React.JSX.Element {
               icon={<ItemIcon testID="stats-hunt-icon-potion" icon={mesoBoostIconOf('potion')} />}
               valueTestID="stats-hunt-sojae"
               value={
+                // 큰 값과 단위 사이를 큰 글자의 띄어쓰기만큼 뗀다. 작은 글자의 띄어쓰기는 좁아 붙어 보였다(사용자 지적 2026-11-30).
                 <>
-                  {totals.sojae.toLocaleString()}
+                  {`${totals.sojae.toLocaleString()} `}
                   <Text className={unit}>소재</Text>
                 </>
               }
@@ -135,9 +136,10 @@ export function HuntSection(props: { totals: HuntTotals }): React.JSX.Element {
               icon={<ItemIcon testID="stats-hunt-icon-fragment" icon={solErdaFragmentIcon()} />}
               valueTestID="stats-hunt-fragments"
               value={
+                // 앞말과 큰 값 사이도 같다. 단위 `개` 는 붙인다(사용자 지정 `조각 n개`).
                 <>
-                  <Text className={unit}>조각 </Text>
-                  {totals.fragments.toLocaleString()}
+                  <Text className={unit}>조각</Text>
+                  {` ${totals.fragments.toLocaleString()}`}
                   <Text className={unit}>개</Text>
                 </>
               }
