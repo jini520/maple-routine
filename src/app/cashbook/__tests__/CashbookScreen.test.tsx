@@ -1423,7 +1423,7 @@ describe('줄을 누르면 고칠 수 있다', () => {
       mesoAmount: 100_000_000,
       quantity: null,
       itemKind: null,
-      hunt: { mode: 'manual', typedMeso: 100_000_000, fragments: 100, fragmentPrice: null },
+      hunt: { mode: 'manual', typedMeso: 100_000_000, sojae: 1, fragments: 100, fragmentPrice: null },
     }
     const 막힘 = new FragmentShortageError([{ ocid: 'ocid-1', days: [{ date: 고른날, missing: 10 }] }])
 

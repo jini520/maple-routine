@@ -49,7 +49,7 @@ describe('HuntSection', () => {
   it('소재 · 조각 줄 둘과 설명 줄 · 합계를 적는다', async () => {
     const view = await renderOverlay(<HuntSection totals={기본} />)
 
-    expect(view.getByTestId('stats-hunt-sojae')).toHaveTextContent('112소재')
+    expect(view.getByTestId('stats-hunt-sojae')).toHaveTextContent('112 소재')
     expect(view.getByTestId('stats-hunt-manual').props.children).toBe('직접 입력 12건')
     expect(view.getByTestId('stats-hunt-fragments')).toHaveTextContent('조각 10,512개')
     expect(view.getByTestId('stats-hunt-held').props.children).toBe('보유 조각 7,512개')
