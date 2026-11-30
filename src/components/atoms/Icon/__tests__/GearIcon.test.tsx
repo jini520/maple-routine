@@ -45,7 +45,7 @@ describe('GearIcon', () => {
         .d as string
 
     expect(await pathOf()).toContain('3 3 0 1 1')
-    // **호출부는 안 채움 을 `undefined` 가 아니라 `'none'` 으로 넘긴다**(하단바가 그렇다).
+    // **호출부는 안 채움 을 `undefined` 가 아니라 `'none'` 으로 넘길 수 있다**(하단바에 있던 때 그렇게 넘겼다).
     // 이걸 **채움** 으로 세는 바람에 선 상태의 구멍이 커져 설정 화면의 톱니와 갈렸다(사용자가 잡았다).
     expect(await pathOf('none')).toContain('3 3 0 1 1')
     expect(await pathOf('#FF0000')).toContain('4.5 4.5 0 1 1')

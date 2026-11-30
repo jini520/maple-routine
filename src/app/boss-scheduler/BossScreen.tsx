@@ -504,8 +504,10 @@ export function BossScreen(): React.JSX.Element {
                     <Text className="text-xs font-semibold text-text-muted">관리</Text>
                   </Pressable>
                   {characters.length > 0 && selected !== null && (
+                    // 컨텐츠 스케줄러와 같은 중간 크기다. 같은 그룹의 하위 탭이라 바로 오가는데, 크기가 다르면 오갈 때 탭이 커졌다 작아진다.
                     <Segment
-                      size="lg" className="self-start"
+                      size="md"
+                      className="self-start"
                       options={PARTY_FILTERS}
                       selected={partyFilter}
                       onSelect={setPartyFilter}

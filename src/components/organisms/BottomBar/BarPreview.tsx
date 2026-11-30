@@ -9,12 +9,13 @@ import { View } from 'react-native'
 
 import { BACK_CIRCLE, BAR_HEIGHT, BAR_PADDING, PILL_HEIGHT, resolveBarRowLayout } from '../../../lib/bottom-bar-metrics'
 import { boxShadowOf } from '../../../lib/shadow'
+import { FLOATING_PLATE_SHADOW } from '../../../lib/theme/floating-plate'
 import { BAR_GROUPS, type GroupId } from '../../../navigation/bar-groups'
 import type { TabRouteName } from '../../../navigation/routes'
 import { useThemeAppearance } from '../../../theme/context'
 import { resolveBarColors } from './bar-colors'
 import { BarBackGlyph, BarGlyph } from './BarGlyph'
-import { BAR_SHADOW, PLATE_SHADOW } from './bar-shape'
+import { PLATE_SHADOW } from './bar-shape'
 
 export interface BarPreviewProps {
   items: readonly { id: GroupId | TabRouteName; label: string }[]
@@ -35,7 +36,7 @@ export function BarPreview(props: BarPreviewProps): React.JSX.Element {
     sub: props.hasBack,
     paddingPx: BAR_PADDING,
   })
-  const barShadow = boxShadowOf(definition.shadowColor, BAR_SHADOW)
+  const barShadow = boxShadowOf(definition.shadowColor, FLOATING_PLATE_SHADOW)
   const plate = { borderRadius: 999, backgroundColor: colors.bar, boxShadow: barShadow }
 
   return (

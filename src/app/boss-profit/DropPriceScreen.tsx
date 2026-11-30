@@ -314,7 +314,7 @@ export function DropPriceScreen(): React.JSX.Element {
         hasTabBar={false}
         header={
           <PageHeader>
-            <PageHeaderTitleRow className="gap-1">
+            <PageHeaderTitleRow className="gap-2">
               <BackButton onPress={() => navigation.goBack()} />
               <View className="flex-row items-center">
                 <Text className="text-lg font-bold text-text">아이템 가격 입력</Text>

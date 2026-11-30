@@ -18,15 +18,9 @@
  * 테마 이름이 아니라 `mode` 로 분기한다.
  */
 
-import { hexToOklch, mixOklab, oklchToHex, withChroma } from '../../../lib/color'
+import { hexToOklch, mixOklab, oklchToHex, withChroma, withHexAlpha } from '../../../lib/color'
+import { resolveFloatingPlate } from '../../../lib/theme/floating-plate'
 import type { ThemeDefinition } from '../../../types/theme'
-
-function withAlpha(hex: string, alpha: number): string {
-  const value = Math.round(Math.min(1, Math.max(0, alpha)) * 255)
-    .toString(16)
-    .padStart(2, '0')
-  return `${hex}${value}`
-}
 
 export interface BarColors {
   /** 캡슐 바탕. 그 모드에서 가장 밝은 표면. */
@@ -66,7 +60,7 @@ export interface BarColors {
    * 알약만 늦게 바뀌었다. 렌즈 셰이더의 쉬는 몸통도 이 값이다.
    */
   readonly glassPill: string
-  /** ← 원을 누르는 동안 까는 바탕. 다크는 흰색 13% · 라이트는 검정 7% 다. */
+  /** ← 원을 누르는 동안 까는 바탕. 머리 원 버튼과 같은 값이다. */
   readonly pressFill: string
   /**
    * 렌즈 안 바 판에 얹는 흰빛의 세기(0 ~ 1). 시스템 다크 탭 바는 렌즈 안 판이 렌즈 밖보다 밝다(녹화 밝기 약 80 대 43).
@@ -164,18 +158,21 @@ function neutralPlate(bar: string, text: string): string {
 }
 
 export function resolveBarColors(theme: ThemeDefinition): BarColors {
+  // 바 판과 그 유리 색은 화면 머리의 원 버튼과 같은 판이라 한 곳에서 받는다.
+  const plate = resolveFloatingPlate(theme)
+
   if (theme.mode === 'dark') {
     const pill = theme.border
 
     return {
-      glassTint: withAlpha(theme.surface2, 0.28),
+      glassTint: plate.glassTint,
       pillOnGlass: 'rgba(255,255,255,0.1)',
       glassPill: 'rgba(255,255,255,0.14)',
-      pressFill: 'rgba(255,255,255,0.13)',
+      pressFill: plate.pressFill,
       lensLift: 0.17,
       accent: liftAboveMuted(theme.primaryInk, theme.textMuted),
       muted: withChroma(theme.textMuted, 0),
-      bar: theme.surface2,
+      bar: plate.color,
       // 다크에는 밝은 틴트가 없다. `primaryTint` 가 어두운 wash 라 알약으로 쓰면 오히려 가라앉는다.
       // `border` 를 면으로 쓴다. 그 모드에서 표면보다 한 단 밝은 중립값이 그것뿐이고, 조금만
       // 섞으면 레테처럼 표면과 테두리가 가까운 테마에서 분리가 1.16 까지 내려간다.
@@ -184,16 +181,16 @@ export function resolveBarColors(theme: ThemeDefinition): BarColors {
   }
 
   return {
-    glassTint: withAlpha(theme.surface, 0.3),
-    pillOnGlass: withAlpha(theme.text, 0.05),
+    glassTint: plate.glassTint,
+    pillOnGlass: withHexAlpha(theme.text, 0.05),
     glassPill: 'rgba(0,0,0,0.06)',
-    pressFill: 'rgba(0,0,0,0.07)',
+    pressFill: plate.pressFill,
     lensLift: 0,
     accent: theme.primaryInk,
     muted: withChroma(theme.textMuted, 0),
-    bar: theme.surface,
+    bar: plate.color,
     // 유리가 그리는 그 판이다. `pillOnGlass` 와 같은 방향(바에서 `text` 쪽으로 아주 조금)이고,
     // 유리 재질이 덤으로 빼 주는 채도까지 여기서 직접 뺀다.
-    pill: neutralPlate(theme.surface, theme.text),
+    pill: neutralPlate(plate.color, theme.text),
   }
 }

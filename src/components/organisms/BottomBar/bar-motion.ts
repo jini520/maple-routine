@@ -5,18 +5,19 @@
  * 함수는 제스처 워크릿(UI 스레드)에서 불리므로 모두 `'worklet'` 이다. 그리기와 공유값은 `BottomBar` 가 맡는다.
  * 좌표는 칸이 늘어선 방향 하나(가로 바는 x, 세로 막대는 y)다.
  */
+import { FLOATING_PRESS_SPRING, FLOATING_RELEASE_SPRING } from '../../../lib/theme/floating-plate'
 
 /** 처음 누른 자리에서 이만큼 넘게 움직여야 끌기다. 그 안의 떨림은 누름이다. */
 export const DRAG_THRESHOLD = 3
 
 /** 시스템 탭 바를 녹화해 맞춘 스프링. mass 1. */
 export const TRAVEL_SPRING = { stiffness: 410, damping: 36, mass: 1 }
-/** 누를 때 바 부풀기 · ← 누름. */
-export const LIFT_SPRING = { stiffness: 470, damping: 28, mass: 1 }
+/** 누를 때 바 부풀기 · ← 누름. 머리 원 버튼과 같은 값이다. */
+export const LIFT_SPRING = FLOATING_PRESS_SPRING
 /** 알약 들림. */
 export const HOLD_SPRING = { stiffness: 900, damping: 50, mass: 1 }
-/** 떼고 돌아오기. */
-export const RELEASE_SPRING = { stiffness: 520, damping: 30, mass: 1 }
+/** 떼고 돌아오기. 머리 원 버튼과 같은 값이다. */
+export const RELEASE_SPRING = FLOATING_RELEASE_SPRING
 /** 칸 수가 바뀔 때 바 폭과 자리. */
 export const RESIZE_SPRING = { stiffness: 362, damping: 38, mass: 1 }
 

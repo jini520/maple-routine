@@ -24,6 +24,7 @@ import {
   Text,
 } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
+import { HEADER_BUTTON_SIZE } from '../../components/atoms/HeaderButton/header-button-size'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
@@ -38,6 +39,10 @@ import { openInAppBrowser } from '../../native/browser'
 import { NoticeBlocks } from './NoticeBlocks'
 import { fetchNoticeDetail } from '../../features/notice/notice-feed'
 import type { Notice } from '../../types/notice'
+import { useTextScale } from '../../theme/text-scale'
+
+/** 제목 글자 `text-lg` 의 줄 높이(px). `typography.cjs` 와 같아야 한다 */
+const TITLE_LINE_HEIGHT = 25
 
 function isArtKind(notice: Notice): boolean {
   return notice.kind === 'event' || notice.kind === 'cashshop'
@@ -151,6 +156,8 @@ export function SettingsNoticeDetailScreen(props: {
   }, [noticeId])
 
   const found = notice === undefined || notice === null ? null : notice
+  // 글자 크기 설정이 줄 높이에도 배수를 곱해서, 첫 줄의 자리도 그 배수로 잡는다.
+  const titleLineHeight = TITLE_LINE_HEIGHT * useTextScale()
 
   return (
     <ScreenScroll
@@ -158,16 +165,20 @@ export function SettingsNoticeDetailScreen(props: {
       header={
         <PageHeader>
           <PageHeaderTitleRow className="gap-2">
-            {/* 긴 제목은 줄을 바꾼다. 화살표는 첫 줄 높이에 둔다. */}
-            <View className="mt-0.5 self-start">
+            {/* 긴 제목은 줄을 바꾼다. 원은 줄 맨 위에 두고, 제목은 첫 줄이 원의 가운데에 오게 내린다.
+                한 줄 제목도 같은 자리다. */}
+            <View className="self-start">
               <BackButton onPress={() => navigation.goBack()} />
             </View>
-            <View className="min-w-0 flex-1 flex-row items-start">
+            <View
+              className="min-w-0 flex-1 flex-row items-start self-start"
+              style={{ marginTop: (HEADER_BUTTON_SIZE - titleLineHeight) / 2 }}
+            >
               <Text testID="notice-title" className="min-w-0 shrink text-lg font-bold text-text">
                 {found === null ? '공지사항' : noticeDisplayTitle(found)}
               </Text>
-              {/* 물음표도 첫 줄 높이에 둔다. 25 는 `text-lg` 의 줄 높이다. */}
-              <View className="h-[25px] justify-center">
+              {/* 물음표도 첫 줄 높이에 둔다. */}
+              <View className="justify-center" style={{ height: titleLineHeight }}>
                 <FaqButton sheet={faq} />
               </View>
             </View>
