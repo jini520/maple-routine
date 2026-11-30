@@ -205,7 +205,7 @@ export function StatsSkeleton(): React.JSX.Element {
         <View className="flex-row gap-2 overflow-hidden">
           {[0, 1, 2, 3].map((index) => (
             // 폭은 `BossSection` 의 `TILE_WIDTH` 와 같다.
-            <Skeleton key={index} className="h-[139px] w-[88px]" fillClassName="rounded-xl" />
+            <Skeleton key={index} className="h-[142px] w-[88px]" fillClassName="rounded-xl" />
           ))}
         </View>
       </StatsSection>
