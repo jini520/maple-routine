@@ -51,8 +51,11 @@ beforeAll(async () => {
 
 type Rgb = readonly [number, number, number]
 
-/** 첫 칸 렌즈의 세로줄 · 가로줄, 그리고 가운데 칸 렌즈의 판 밖 띠를 지나는 가로줄(`band`, 바 윗변에서 1 아래, 테 빛 · 끝선은 끈다). */
-type Line = 'column' | 'row' | 'band'
+/**
+ * 첫 칸 렌즈의 세로줄 · 가로줄, 그리고 가운데 칸 렌즈의 가로줄 둘. `band` 는 판 밖 띠를 지나고(바 윗변에서 2 아래),
+ * `overBar` 는 바 윗변 위 렌즈 안을 지난다(바 윗변에서 1 위). 두 줄은 띠 모양만 보려고 테 빛 · 끝선 · 판 끝선 · 띠 그늘을 끈다.
+ */
+type Line = 'column' | 'row' | 'band' | 'overBar'
 
 const drawn = new Map<ThemeDefinition, Partial<Record<Line, (pt: number) => Rgb>>>()
 
@@ -80,7 +83,8 @@ function drawLine(theme: ThemeDefinition, line: Line): (pt: number) => Rgb {
   const effect = ck.RuntimeEffect.Make(LENS_SKSL)
   if (effect === null) throw new Error('SkSL')
   const look = lensLookUniforms(colors)
-  const lensX = line === 'band' ? MID_LENS_X : LENS_X
+  const bandShape = line === 'band' || line === 'overBar'
+  const lensX = bandShape ? MID_LENS_X : LENS_X
   const values: Record<string, number | number[]> = {
     center: [lensX, CANVAS_H / 2],
     size: [PILL_W * (1 + HOLD_GROW_W), PILL_H * (1 + HOLD_GROW_H)],
@@ -95,8 +99,8 @@ function drawLine(theme: ThemeDefinition, line: Line): (pt: number) => Rgb {
     vertical: 0,
     pageBg: colorToUniform(theme.bg),
     ...look,
-    // 띠 가로줄은 판 끝선이 어디로 가는지만 본다. 테 반사광 · 끝선은 띠 끝 가까이에서 띠를 밝히거나 어둡게 해 끈다.
-    ...(line === 'band' ? { rimGlow: 0, rimLight: [0, 0, 0, 0], rimLine: [0, 0, 0, 0] } : {}),
+    // 띠 모양을 보는 줄은 띠 끝 가까이에서 띠를 밝히거나 어둡게 하는 선 · 빛 · 그늘을 끈다.
+    ...(bandShape ? { rimGlow: 0, rimLight: [0, 0, 0, 0], rimLine: [0, 0, 0, 0], plateLine: [0, 0, 0, 0], bandShade: 0 } : {}),
   }
   const uniforms: number[] = []
   for (let i = 0; i < effect.getUniformCount(); i++) {
@@ -118,7 +122,8 @@ function drawLine(theme: ThemeDefinition, line: Line): (pt: number) => Rgb {
   const paint = new ck.Paint()
   paint.setShader(lens)
   const column = line === 'column'
-  const at = Math.round((column ? LENS_X : line === 'band' ? BAND_ROW_Y : CANVAS_H / 2) * SCALE)
+  const rowY = line === 'band' ? EXT_Y + 2 : line === 'overBar' ? EXT_Y - 1 : CANVAS_H / 2
+  const at = Math.round((column ? LENS_X : rowY) * SCALE)
   canvas.drawRect(column ? ck.XYWHRect(at / SCALE, 0, 1 / SCALE, CANVAS_H) : ck.XYWHRect(0, at / SCALE, CANVAS_W, 1 / SCALE), paint)
   const pixels = canvas.readPixels(column ? at : 0, column ? 0 : at, {
     width: column ? 1 : CANVAS_W * SCALE,
@@ -152,13 +157,12 @@ function brightestBetween(at: (pt: number) => Rgb, from: number, to: number): nu
   return brightest
 }
 
-const BAND_ROW_Y = EXT_Y + 1
 const center = CANVAS_H / 2
 const plateEdge = center - PLATE_HALF_H
 const lensTop = center - LENS_HALF_H
 const lensLeft = LENS_X - LENS_HALF_W
-/** 렌즈 둥근 끝 테가 바 윗변을 지나는 자리(렌즈 가운데에서 가로로). 렌즈 밖 유리 바가 이 자리에서 렌즈로 들어온다. */
-const RIM_MEETS_BAR = LENS_HALF_W - LENS_HALF_H + Math.sqrt(LENS_HALF_H ** 2 - (BAR_HEIGHT / 2) ** 2)
+/** 렌즈 가운데에서 가로로, 렌즈 둥근 끝 테가 바 윗변에서 1 위 높이를 지나는 자리. */
+const RIM_OVER_BAR = LENS_HALF_W - LENS_HALF_H + Math.sqrt(LENS_HALF_H ** 2 - (BAR_HEIGHT / 2 + 1) ** 2)
 
 describe('렌즈 안에 비친 바 판', () => {
   // 시스템 라이트 탭 바는 렌즈 안 판이 렌즈 밖 유리 바와 같은 색이다. 페이지 바탕색이 섞이면 판이 밖보다 어두워져
@@ -199,19 +203,22 @@ describe('렌즈 안에 비친 바 판', () => {
     expect(brightestBetween(at, plateEdge - 1.2, plateEdge + 1.2)).toBeGreaterThan(lightness(at(center + 8)) + 0.03)
   })
 
-  // 시스템은 판 밖 띠가 렌즈 둥근 끝 테가 바 윗변을 지나는 자리까지 이어지다 거기서 테에 붙어 끝난다. 띠가 그보다 앞에서
-  // 끝나면 렌즈 안에 판 끝선이 바 윗변으로 돌아간 토막이 남아, 띠가 얇아졌다 돌아오는 자리가 턱처럼 보인다.
-  it.each(THEMES)('%s: 판 밖 띠가 렌즈 테가 바를 지나는 자리까지 이어진다', (_name, theme) => {
-    const at = drawLens(theme, 'band')
-    const band = lightness(at(MID_LENS_X))
+  // 시스템은 판 밖 띠가 테에 닿지 않고 알약 끝처럼 둥글게 끝난다. 띠가 테에 붙은 채 끝나면 테와 판 끝선 사이에 화면이
+  // 바늘처럼 좁아지며 남아, 렌즈 테가 바를 지나는 자리에 뾰족한 끝이 보인다. 바 윗변 위 렌즈 안 줄에서 가운데는 띠이고
+  // 테 바로 안쪽에는 판이 흐리게라도 비쳐야 한다.
+  it.each(THEMES)('%s: 판 밖 띠는 테에 닿지 않고 끝난다', (_name, theme) => {
+    const at = drawLens(theme, 'overBar')
+    const band = lightness(drawLens(theme, 'band')(MID_LENS_X))
     const plate = lightness(drawLens(theme)(center + 8))
-    let end = 0
-    while (end < LENS_HALF_W && Math.abs(lightness(at(MID_LENS_X + end)) - band) < Math.abs(lightness(at(MID_LENS_X + end)) - plate)) end += 1 / SCALE
+    const toward = (x: number) => (lightness(at(MID_LENS_X + x)) - band) / (plate - band)
+    let nearRim = 0
+    for (let x = RIM_OVER_BAR - 2.5; x <= RIM_OVER_BAR - 0.5; x += 1 / SCALE) nearRim = Math.max(nearRim, toward(x))
 
-    expect(end).toBeGreaterThan(RIM_MEETS_BAR - 1.2)
+    expect(toward(0)).toBeLessThan(0.1)
+    expect(nearRim).toBeGreaterThan(0.4)
   })
 
-  // 시스템은 띠 끝이 테에 붙는 모서리를 흐리게 번지게 해 판과 자연스럽게 잇는다. 또렷하면 띠 끝이 뾰족한 모서리로 보인다.
+  // 시스템은 띠 끝 모서리를 흐리게 번지게 해 판과 자연스럽게 잇는다. 또렷하면 띠 끝이 뾰족한 모서리로 보인다.
   it.each(THEMES)('%s: 판 밖 띠 끝은 흐리게 번진다', (_name, theme) => {
     const at = drawLens(theme, 'band')
     const band = lightness(at(MID_LENS_X))
