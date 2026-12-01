@@ -1,14 +1,19 @@
 import { ChevronRight, ExternalLink } from 'lucide-react'
 
-/** 행의 오른쪽 표시. 창을 여는 행은 셰브런, 사이트를 떠나는 행은 바깥 링크 아이콘이다 */
-export type SettingsRowKind = 'chevron' | 'link'
+/** 행의 오른쪽 표시. 창을 여는 행은 셰브런, 사이트를 떠나는 행은 바깥 링크 아이콘, 값만 보이는 행(`none`)은 없다 */
+export type SettingsRowKind = 'chevron' | 'link' | 'none'
+
+const ROW_CLASS = 'flex min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-field p-3.5 text-left'
 
 /**
  * 더보기 · 설정 카드 안의 행 하나. `field` 칸에 굵은 14 이름, 오른쪽에 현재값 배지 · 대표값 · 표시 아이콘이다. 앱 설정 행의 오른쪽 표시와
  * 같은 뜻으로 쓴다.
  *
+ * `none` 은 누를 것이 없는 행(앱 정보의 현재 버전)이라 단추가 아니다. `onClick` 이 없는 행은 아직 열 창이 없는 행이라 꺼진 단추다.
+ *
  * @example <SettingsRow label="개발 노트" kind="chevron" onClick={openReleaseNotes} />
  * @example <SettingsRow label="테마" kind="chevron" value="라이트" onClick={openTheme} />
+ * @example <SettingsRow label="현재 버전" kind="none" summary={version} />
  */
 export function SettingsRow({
   label,
@@ -23,21 +28,32 @@ export function SettingsRow({
   readonly value?: string
   /** 대표값. 배지 없이 흐린 글자로 선다(`1.0.14`) */
   readonly summary?: string
-  readonly onClick: () => void
+  readonly onClick?: () => void
 }) {
-  const Icon = kind === 'chevron' ? ChevronRight : ExternalLink
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-field p-3.5 text-left hover:bg-hover"
-    >
+  const content = (
+    <>
       <span className="min-w-0 flex-1 truncate text-sm font-bold text-text">{label}</span>
       {value === undefined ? null : (
         <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-[3px] text-xs font-bold text-accent-ink">{value}</span>
       )}
       {summary === undefined ? null : <span className="shrink-0 text-sm text-text-muted tabular-nums">{summary}</span>}
-      <Icon size={16} strokeWidth={2} aria-hidden="true" className="shrink-0 text-text" />
+      {kind === 'none' ? null : <SettingsRowIcon kind={kind} />}
+    </>
+  )
+  if (kind === 'none') return <div className={ROW_CLASS}>{content}</div>
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={onClick === undefined}
+      className={`${ROW_CLASS} enabled:hover:bg-hover disabled:cursor-default`}
+    >
+      {content}
     </button>
   )
+}
+
+function SettingsRowIcon({ kind }: { readonly kind: 'chevron' | 'link' }) {
+  const Icon = kind === 'chevron' ? ChevronRight : ExternalLink
+  return <Icon size={16} strokeWidth={2} aria-hidden="true" className="shrink-0 text-text" />
 }

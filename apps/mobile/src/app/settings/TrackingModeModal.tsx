@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 
 import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { TRACKING_MODE_SEED_FAILED_TOAST } from '@maple-routine/core/features/tracking-mode/copy'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
 
@@ -46,7 +47,7 @@ export function TrackingModeModal(props: TrackingModeModalProps): React.JSX.Elem
     reloadTabStores(['content', 'boss'])
     props.onClose()
     // 모달이 열려 있으면 토스트가 그 뒤에 가린다. 닫은 뒤에 띄운다.
-    if (failed) useToastStore.getState().showError('컨텐츠를 불러오지 못한 캐릭터가 있습니다')
+    if (failed) useToastStore.getState().showError(TRACKING_MODE_SEED_FAILED_TOAST)
   }
 
   return (

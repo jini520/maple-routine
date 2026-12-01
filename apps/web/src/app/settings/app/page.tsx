@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
 
+import { SettingsHost } from './settings-host'
+
 export const metadata: Metadata = { title: '설정' }
 
-/** 본문은 이 페이지를 만들 때 채운다. 지금은 상단 바 · footer 틀만 보인다 */
+/** 설정. 로그인해야 연다. 행마다의 지금 값을 보이고 설정의 창을 연다 */
 export default function AppSettingsPage() {
-  return null
+  return <SettingsHost />
 }

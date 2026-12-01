@@ -10,6 +10,7 @@
 import { CircleUserRoundIcon } from '../../components/atoms'
 import { InsetNote } from '../../components/molecules/InsetRow/InsetRow'
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
+import { SIGN_OUT_CONFIRM_NOTE } from '@maple-routine/core/features/settings/account-copy'
 
 export interface SignOutConfirmProps {
   isOpen: boolean
@@ -27,7 +28,7 @@ export function SignOutConfirm(props: SignOutConfirmProps): React.JSX.Element | 
       tone="primary"
       title="로그아웃할까요?"
       // 무엇이 남는지 먼저 말한다. 계정 삭제와 헷갈리는 자리라 지우는 범위를 분명히 한다.
-      content={<InsetNote>로그인만 풀려요. 이 기기의 기록과 서버의 기록은 그대로 남아요.</InsetNote>}
+      content={<InsetNote>{SIGN_OUT_CONFIRM_NOTE}</InsetNote>}
       action={{ label: '로그아웃', onPress: props.onConfirm, busy: props.isSigningOut, disabled: props.isSigningOut }}
       onClose={props.onCancel}
       closeDisabled={props.isSigningOut}

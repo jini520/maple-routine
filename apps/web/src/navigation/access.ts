@@ -1,8 +1,8 @@
 /**
  * 웹 주소마다 누가 열 수 있는지와, 열 수 없을 때 보낼 곳.
  *
- * 로그인해야 쓰는 주소는 상단 바의 자물쇠 묶음(스케줄러 · 수입·지출)과 today 다. 셋 다 기기에 쌓인 기록을 본다. 유틸리티와 더보기는
- * 로그인 없이 연다.
+ * 로그인해야 쓰는 주소는 상단 바의 자물쇠 묶음(스케줄러 · 수입·지출)과 today, 설정(`/settings/app`)이다. 모두 기기에 쌓인 기록이나
+ * 로그인한 계정을 본다. 유틸리티와 더보기(`/settings`)는 로그인 없이 연다.
  */
 import type { EntryStage } from '@maple-routine/core/features/app-entry/stage'
 
@@ -26,6 +26,7 @@ function within(pathname: string, path: string): boolean {
 
 const SIGN_IN_PATHS: readonly string[] = [
   '/today',
+  '/settings/app',
   ...WEB_MENU.filter((group) => group.locked).flatMap((group) => [group.path, ...group.subs.map((one) => one.path)]),
 ]
 
