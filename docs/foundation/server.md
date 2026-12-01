@@ -24,6 +24,7 @@
 | `server/account-deletion.ts` | 계정 삭제 예약 · 예약 확인 · 취소 |
 | `server/nexon-auth.ts` | 넥슨 로그인 시작 · 세션 받기 · 세션 거두기 |
 | `server/friends-stream.ts` | 로그인 사용자의 프렌즈 조회 스트림 |
+| `server/nexon-proxy.ts` | 웹의 로그인 사용자 대신 서버가 넥슨을 부르는 길. 웹 부팅이 core 의 넥슨 요청(`nexon/http.ts`)에 꽂는다 |
 | `server/accounts.ts` | 메이플 ID 알리기 · 부계정 등록과 해제 |
 | `server/usage-events.ts` · `server/enhancement-anomalies.ts` | 사용 로그 · 강화 합계에서 빠진 줄 보내기 |
 | `server/write.ts` | 쓰기 호출의 공용 부분. 결과를 `sent` · `no-response` · `rejected` 로 나눈다 |
@@ -55,6 +56,7 @@
 | `POST /v1/auth/nexon/session` | 없음 | `{ redeemKey, receipt }` | `{ status: 'ok', session }` · `{ status: 'pending' }` · 404 | 15초 |
 | `DELETE /v1/auth/nexon/session` | 세션 | | | 15초 |
 | `POST /v1/friends/stream` | 세션 | `{ tasks: [{ kind, date?, ocid? }] }` | gzip NDJSON 줄. 상한을 넘으면 503 · 세션이 죽었으면 401 | 130초 |
+| `POST /v1/nexon/request` | 세션 | `{ path }`. 넥슨 경로와 쿼리(`ocid` · `date`). 웹만 부른다 | 넥슨의 상태와 본문 그대로. 우리 키가 거절되면 502, 넥슨에 닿지 못하면 504, 줄이 밀리면 503, 정해 둔 경로 밖이면 400, 세션이 죽었으면 401 | 10초 |
 
 쓰기 요청의 신원은 넥슨으로 로그인한 사용자는 세션, API 키 사용자는 메인 키의 메이플 ID 해시다. 1.0.15 서버는 키 해시를 받지
 않는다. 키 사용자가 로그인하면 앱은 같은 메이플 ID 의 키를 서버에 알리지 않고 기기에서 거둔다. 로그인 세션으로 메이플 ID 를
@@ -62,6 +64,10 @@
 
 1.0.15 서버에는 기기 간 동기화의 받기 · 올리기 · 데이터 삭제 경로(`POST /v1/sync/pull` · `/v1/sync/push` · `/v1/sync/clear`)가 있다.
 앱은 셋을 모두 부른다(`foundation/server-sync.md` 의 `올리기` · `받기` · `데이터 삭제`). 요청과 응답의 모양은 [[ADR-099]] 결정 66 에 있다.
+
+웹의 넥슨 로그인 사용자는 프렌즈 밖 경로(`character/basic` · 메소 획득량의 경로들)를 `POST /v1/nexon/request` 로 부른다. 앱은 같은
+경로를 번들의 개발자 키로 넥슨에 직접 부른다. 웹 번들에는 개발자 키를 넣지 않기 때문이다. 서버가 부르는 경로와 응답을 바꾸는 규칙은
+[[ADR-307]] 결정 4 에 있다.
 
 ## 신원 헤더
 

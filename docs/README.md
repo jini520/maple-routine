@@ -36,8 +36,8 @@ docs/
 | `utility` | [features/utility.md](./features/utility.md) | 도구 목록 · MASPI · 판매 분배금 계산기 · 주간 보스 수입 계산기 | [[ADR-001]] · [[ADR-074]] · [[ADR-071]] |
 | `mvp-grade` | [features/mvp-grade.md](./features/mvp-grade.md) | MVP 등급과 수수료 | [[ADR-050]] |
 | `character` | [features/character.md](./features/character.md) | 추적 캐릭터 · 캐릭터 관리 · 선택 · 초상화 | [[ADR-028]] · [[ADR-029]] · [[ADR-030]] · [[ADR-031]] |
-| `auth` | [features/auth.md](./features/auth.md) | API 키 · 넥슨 로그인 | [[ADR-024]] · [[ADR-025]] |
-| `app-entry` | [features/app-entry.md](./features/app-entry.md) | 온보딩 · 첫 화면 · 웹 비로그인 홈 | [[ADR-026]] · [[ADR-027]] · [[ADR-335]] |
+| `auth` | [features/auth.md](./features/auth.md) | API 키 · 넥슨 로그인 · 웹 로그인 창 · 인증 알림 창 | [[ADR-024]] · [[ADR-025]] · [[ADR-307]] · [[ADR-335]] |
+| `app-entry` | [features/app-entry.md](./features/app-entry.md) | 온보딩 · 첫 화면 · 웹 비로그인 홈 · 웹 부팅 · 주소 막기 · 온보딩 창 | [[ADR-026]] · [[ADR-027]] · [[ADR-307]] · [[ADR-335]] |
 | `settings` | [features/settings.md](./features/settings.md) | 더보기 · 설정 · 데이터 삭제 | [[ADR-052]] · [[ADR-053]] |
 | `theme` | [features/theme.md](./features/theme.md) | 테마 · 색 토큰 · 배경 그림 | [[ADR-054]] · [[ADR-055]] |
 | `notice` | [features/notice.md](./features/notice.md) | 운영자 공지 · 넥슨 공지 · 웹 공지 줄 · 소식 창 | [[ADR-057]] · [[ADR-335]] |
@@ -60,7 +60,7 @@ docs/
 | `game-data` | [foundation/game-data.md](./foundation/game-data.md) | 보스 · 드롭 · 지출 목록 같은 게임 수치와 화면 FAQ 문구 | [[ADR-019]] · [[ADR-020]] · [[ADR-150]] · [[ADR-187]] |
 | `server` | [foundation/server.md](./foundation/server.md) | 우리 서버의 경로와 인증 · 드롭 시세 · MASPI | [[ADR-016]] · [[ADR-017]] · [[ADR-071]] |
 | `server-sync` | [foundation/server-sync.md](./foundation/server-sync.md) | 앱이 서버로 올리는 값 · 신원 · 부계정 등록 · 기록이 바뀌면 대기 표에 넣기 · 처음 동기화 · 올리기 · 거절 알림 · 받기와 받은 줄 넣기 · 주인의 기록 비우기 · 키 없는 부계정의 기록 · 데이터 삭제 · 로그인과 로그아웃 · 부계정 해제 | [[ADR-018]] · [[ADR-099]] · [[ADR-102]] · [[ADR-158]] |
-| `persistence` | [persistence/README.md](./persistence/README.md) | 기기 저장소 · SQLite 스키마 · 데이터 수명 · 1.0.15 기기 변환 | [[ADR-007]] · [[ADR-078]] · [[ADR-096]] · [[ADR-286]] |
+| `persistence` | [persistence/README.md](./persistence/README.md) | 기기 저장소 · SQLite 스키마 · 데이터 수명 · 1.0.15 기기 변환 · 웹의 브라우저 저장소 | [[ADR-007]] · [[ADR-078]] · [[ADR-096]] · [[ADR-286]] · [[ADR-307]] |
 | `release` | [foundation/release.md](./foundation/release.md) | 스토어 빌드 · 서명 · 버전 · 브랜치 | [[ADR-008]] · [[ADR-009]] · [[ADR-010]] · [[ADR-188]] |
 | `docs` | [foundation/writing.md](./foundation/writing.md) | 문서 · 주석 · 앱 문구 쓰는 규칙 | [[ADR-003]] |
 
