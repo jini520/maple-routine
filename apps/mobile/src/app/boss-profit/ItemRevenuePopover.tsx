@@ -21,6 +21,7 @@ import { formatMesoShort } from '@maple-routine/core/lib/boss/boss-profit-delta'
 import { sortDropsForDisplay, takeTopDropsByPayout } from '@maple-routine/core/lib/drop/drop-order'
 import { dropPayoutMeso, dropSplitLabel } from '@maple-routine/core/lib/drop/drop-price'
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
+import type { WeeklyItemLine } from '@maple-routine/core/features/boss-profit/profit-view'
 import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 import { dropItemNameOf } from '@maple-routine/core/lib/drop/drop-items'
 
@@ -50,7 +51,7 @@ export function ItemRevenuePopover(props: {
   monthlyCrystalMeso?: number
   itemMeso: number
   /** 주차마다 한 줄씩 서는 아이템 몫. 월간 탭의 캐릭터 카드에서만 쓴다. */
-  weeklyLines?: { periodKey: string; label: string; meso: number }[]
+  weeklyLines?: readonly WeeklyItemLine[]
   /**
    * 목록에 실을 건수. 주면 몫이 큰 순 상위 N 건과 나머지 한 줄이고, 안 주면 전부를
    * `sortDropsForDisplay` 차례로 싣는다.

@@ -15,6 +15,12 @@ import {
 import { kickServerSync } from './kick'
 import { refreshAfterServerSync } from './refresh'
 
+/** 올리지 못한 기록이 남아 지우지 않았을 때의 토스트. 원본을 지우면 서버와 다른 기기의 기록까지 지워져서 지우지 않는다. 앱과 웹이 같은 말이다 */
+export const KEY_LOST_DISCARD_PENDING_MESSAGE = '아직 서버에 올리지 못한 기록이 있어 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.'
+
+/** 지우다 실패했을 때의 토스트. 대기 줄이 남은 것과 갈라야 다시 시도할 까닭을 맞게 말한다 */
+export const KEY_LOST_DISCARD_FAILED_MESSAGE = '기록을 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.'
+
 /** `기록 삭제` 가 밖에 맡기는 일. 테스트가 갈아 끼운다. */
 export interface DiscardDeps {
   sync(): Promise<void>

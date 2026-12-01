@@ -76,6 +76,47 @@
     sans-serif;
 }
 
+/*
+ * 고가 드롭 빛(`HologramSheen`)의 두 띠가 5초에 한 바퀴 도는 길. 앱의 `holo-motion` 경로(끝 0.7)에 띠마다 미끄러지는 거리(금속 150 · 30,
+ * 오로라 20 · 180)를 곱한 자리다. 금속은 좌우로, 오로라는 위아래로 주로 움직여 서로 엇갈린다.
+ */
+@theme {
+  --animate-holo-metal: holo-metal 5s ease-in-out infinite;
+  --animate-holo-aurora: holo-aurora 5s ease-in-out infinite;
+
+  @keyframes holo-metal {
+    0%,
+    100% {
+      transform: translate(-105px, -8.4px);
+    }
+    25% {
+      transform: translate(31.5px, -21px);
+    }
+    50% {
+      transform: translate(105px, 8.4px);
+    }
+    75% {
+      transform: translate(-21px, 21px);
+    }
+  }
+
+  @keyframes holo-aurora {
+    0%,
+    100% {
+      transform: translate(-14px, -50.4px);
+    }
+    25% {
+      transform: translate(4.2px, -126px);
+    }
+    50% {
+      transform: translate(14px, 50.4px);
+    }
+    75% {
+      transform: translate(-2.8px, 126px);
+    }
+  }
+}
+
 :root {
   color-scheme: light;
 }

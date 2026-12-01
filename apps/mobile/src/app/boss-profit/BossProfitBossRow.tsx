@@ -21,7 +21,7 @@ import { dropShareSeedOf } from '@maple-routine/core/features/boss-profit/rows'
 import { PartySizeModal, type PartyModalShares } from '../../components/organisms/PartySizeModal/PartySizeModal'
 import { activeDifficultiesOf, withOwnDifficulty } from '@maple-routine/core/lib/boss/bosses'
 import { partySizeForShares } from '@maple-routine/core/lib/boss/party-shares'
-import { SOLO_PARTY_PLAN, partyPlanKey } from '@maple-routine/core/features/boss-profit/party-plans'
+import { bossRowParty } from '@maple-routine/core/features/boss-profit/profit-view'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
@@ -136,39 +136,9 @@ export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Elem
       cycle: row.cycle,
       periodKey: row.periodKey,
     })
-  /**
-   * 완료 행은 가격을 알 때만 고칠 수 있다. 그 자리는 기록을 다시 세는 곳이라 가격이 없으면 셀
-   * 수가 없다. 미완료 행은 금액이 아니라 나누는 약속을 적는 곳이라 가격을 안 본다.
-   */
-  const isEditable = row.isComplete ? !isPriceUnknown : true
-  // 아직 안 잡은 보스는 파티 관리 값을 그린다. 그 기간에 손으로 고쳤으면 그 값이 이미 이겨 있다.
-  const plan = row.isComplete
-    ? null
-    : partyPlans[partyPlanKey(row.ocid, row.bossKey, row.difficulty, row.periodKey)] ?? SOLO_PARTY_PLAN
-  const partySize = plan === null ? row.partySize ?? 1 : plan.partySize
-  // 이 줄이 말하는 분배. 완료 행은 그 기록이 굳힌 값이고, 미완료 행은 아직 굳지 않은 약속이다.
-  const rowShares =
-    plan === null
-      ? {
-          myShare: row.crystalMyShare,
-          sharesTotal: row.crystalSharesTotal,
-          splitFeePercent: row.splitFeePercent,
-          splitFeeAuto: row.splitFeeAuto,
-          excluded: row.crystalExcluded === true,
-        }
-      : {
-          myShare: plan.crystalMyShare,
-          sharesTotal: plan.crystalSharesTotal,
-          splitFeePercent: plan.splitFeePercent,
-          splitFeeAuto: plan.splitFeeAuto,
-          excluded: plan.crystalExcluded === true,
-        }
+  // 완료 줄은 가격을 알 때만 고친다. 미완료 줄은 파티 계획을 보이고 늘 고친다. 웹 보스 수입 줄과 같은 core 함수다.
+  const { partySize, shares: rowShares, editable: isEditable } = bossRowParty(row, partyPlans)
 
-  // 금액 마크업은 한 벌이다. 칩이 붙든 안 붙든 같은 `Text` 라 두 경우가 서로 어긋날 수 없다.
-  //
-  // 카운트업 identity 는 행 자신의 (ocid, 보스, 난이도, 기간)이다. 기간이 키에 들어 있으므로
-  // 기간을 옮기면 값이 변한 것이 아니라 다른 값을 보게 된 것이라 굴러가지 않는다. 기간 이동에
-  // 굴러가는 것은 총 수익 헤드라인 하나뿐이다.
   const amount = (
     <Text
       className={

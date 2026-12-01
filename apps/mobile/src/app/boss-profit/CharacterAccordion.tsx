@@ -11,17 +11,12 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
-import { bossesInSection } from '@maple-routine/core/lib/boss/bosses'
-import { sumDropPayout } from '@maple-routine/core/lib/drop/drop-price'
-import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
-
-
 import { AnimatedNumber, ChevronDownIcon, ChevronUpIcon, Text } from '../../components/atoms'
 import { AuroraText } from '../../components/molecules/AuroraText/AuroraText'
 import { ValuableDropMark } from '../../components/molecules/ValuableDropMark/ValuableDropMark'
 import { HologramSheen } from '../../components/organisms/HologramSheen/HologramSheen'
 import { useHoloMotion } from '../../components/organisms/HologramSheen/holo-motion'
-import { AURORA_TEXT } from '../../constants/style/aurora'
+import { AURORA_TEXT } from '@maple-routine/tokens/aurora'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { useThemeMode } from '../../theme/context'
 import { MonthlyAccordionBody, WeeklyAccordionBody } from './AccordionBody'
@@ -29,16 +24,9 @@ import { ItemRevenueTrigger } from './ItemRevenueTrigger'
 import { useBossProfitContext } from './boss-profit-context'
 import { CharacterPortrait } from '../../components/organisms/CharacterPortrait/CharacterPortrait'
 import { CharacterIssueAmount, CharacterIssueBadge, CharacterIssuePopover } from './CharacterIssue'
-import type { CharacterIssue } from './character-issue-text'
-import {
-  collectRevenueDrops,
-  collectGroupValuableDrops,
-  countGroupClearedMonthlyBosses,
-  countGroupClearedWeeklyBosses,
-  groupTotalMeso,
-  monthlyCrystalMesoOf,
-  type CharacterGroup,
-} from '@maple-routine/core/features/boss-profit/character-groups'
+import type { CharacterIssue } from '@maple-routine/core/features/boss-profit/character-issue-text'
+import { monthlyCrystalMesoOf, type CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
+import { characterCardFacts } from '@maple-routine/core/features/boss-profit/profit-view'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { ItemRevenuePopover } from './ItemRevenuePopover'
 
@@ -150,19 +138,11 @@ export function CharacterAccordion(props: {
   } = useAnchoredPopover()
 
   const { group } = props
-  const totalMeso = groupTotalMeso(group, dropsByRowKey)
-  /**
-   * 금액을 **말할 수 없는** 카드인가. 그러면 그 자리를 `조회 불가` 배지가 채운다.
-   *
-   * 조건이 둘 다 필요하다.
-   *
-   * - **조회 불가**여야 한다. `failed` 는 마지막으로 확인한 기록을 보여주는 상태라 이 자리가 아니다
-   * - **금액이 0** 이어야 한다. 0 이 아니면 그 돈은 기록에서 온 **아는 사실**이라 덮으면 안 된다.
-   *   행 수로 보지 않는 이유는 스케줄 캐시가 남은 캐릭터다. 조회는 못 하는데 낡은 캐시가 행을
-   *   만들어, 행이 있는데 금액은 `0 메소` 인 자리가 실제로 생긴다
-   */
   const keyLost = props.onKeyLost !== undefined
-  const cannotStateAmount = props.issue === 'unavailable' && totalMeso === 0
+  // 금액 · 금액을 말할 수 없는 카드 · 금액 위 배지 · 고가 드롭 강조 · 내역 상자의 값은 웹 보스 수입 카드와 같은 core 함수가 센다.
+  // 고가 드롭 강조는 머리가 실패를 말하는 카드에서 꺼진다(사용자 지정). 배지와 아이템 그림이 같은 칸에 서기 때문이다.
+  const facts = characterCardFacts(group, dropsByRowKey, { tab, issue: props.issue, keyLost })
+  const { totalMeso, cannotStateAmount, badgeIssue, valuableDrops, hasValuable, hasItemRevenue, weeklyItemLines } = facts
   /**
    * 실제로 펼쳐진 상태. **금액을 말할 수 없는 카드는 펼치지 않는다**(사용자 지정).
    *
@@ -173,53 +153,15 @@ export function CharacterAccordion(props: {
    * 금액이 0 으로 떨어지면 본문이 닫히고, 값이 다시 생기면 열어 둔 그대로 돌아온다.
    */
   const isExpanded = isOpenedByUser && !cannotStateAmount && !keyLost
-  /**
-   * 금액 위 칸의 배지가 말할 것. `undefined` 면 안 선다.
-   *
-   * 둘을 뺀다. 금액 칸에 `조회 불가` 알약이 서면 그것이 같은 말을 한다. 월간의 조회 불가는 펼치면
-   * 주차 줄마다 `조회 불가` 를 적어 같은 말을 한 번 더 하게 된다(사용자 지정). `failed` 는 월간에도
-   * 남는다. 그것은 한 주가 아니라 카드 전체의 사실이라 주차 줄이 대신 말해 주지 않는다.
-   */
-  const badgeIssue =
-    cannotStateAmount || (tab === 'monthly' && props.issue === 'unavailable') ? undefined : props.issue
-  // 이 기간에 고가 아이템을 먹었을 때: 홀로그램 빛 + 머리 오른쪽 위 아이템 표시 + 오로라 금액.
-  // 머리가 실패를 말하는 카드는 드롭이 있어도 강조하지 않는다(사용자 지정). 배지와 아이템 그림이
-  // 같은 칸에 서고, 실패를 말하는 카드가 빛나면 앞뒤가 안 맞는다.
-  const valuableDrops = collectGroupValuableDrops(group, dropsByRowKey)
-  const hasValuable = !keyLost && !cannotStateAmount && badgeIssue === undefined && valuableDrops.length > 0
   const holoMotion = useHoloMotion(hasValuable)
   const themeMode = useThemeMode()
-  // 카드 금액(`groupTotalMeso`)과 같은 원천이어야 상자의 목록 · 아이템 줄 · 합계가 맞는다.
-  const groupDrops = collectRevenueDrops(group, dropsByRowKey)
-  const itemTotal = sumDropPayout(groupDrops)
-  const hasItemRevenue = !keyLost && itemTotal > 0
-  // 낱개가 없는 몫은 주차 한 줄씩 말한다. 라벨을 `N주차` 로 고정하는 것은
-  // `formatBossProfitPeriodLabel` 이 최근 두 주만 이번 주·지난 주로 불러 줄이 어긋나기 때문이다.
-  const weeklyItemLines = group.weeklySubtotals
-    .map((subtotal, index) => ({
-      periodKey: subtotal.periodKey,
-      label: `${index + 1}주차`,
-      meso: sumDropPayout(subtotal.drops),
-    }))
-    .filter((line) => line.meso > 0)
 
-  // 처치 진행 링은 두 탭 · 모든 기간에 그리고 무엇을 세는지는 탭이 정한다. 월간 탭은 주간 처치
-  // 수를 끌어오지 않는다. 월간 rows 에 주간 행 자체가 없고, 12 는 주 단위로 초기화되는 한도라
-  // 월 단위로 곱한 분모는 게임에 없다.
-  //
-  // 월간 분모는 리터럴 1 이 아니라 보스 표의 월간 보스 종류 수다. 표는 켜는 동안 서버 응답으로 덮일 수
-  // 있어 그릴 때 읽는다.
   const amountText = (
     <>
       <AnimatedNumber identity={`character|${group.ocid}|${loadedTab}|${loadedPeriodKey}`} value={totalMeso} />
       {' 메소'}
     </>
   )
-
-  const clearProgress =
-    tab === 'weekly'
-      ? { cleared: countGroupClearedWeeklyBosses(group), total: WEEKLY_BOSS_CLEAR_LIMIT, cycle: tab }
-      : { cleared: countGroupClearedMonthlyBosses(group), total: bossesInSection('monthly').length, cycle: tab }
 
   return (
     // 형제 순서가 곧 그리는 순서이고 `zIndex` 도 부모 안에서만 겨루므로 그 격리가 기본값이다.
@@ -244,12 +186,12 @@ export function CharacterAccordion(props: {
           컴포넌트다. 카드 셸의 클리핑을 피하는 것이 그 선택의 이유다. */}
       {isItemPopoverOpen && (
         <ItemRevenuePopover
-          drops={groupDrops}
+          drops={facts.revenueDrops}
           limit={CARD_REVENUE_LIST_LIMIT}
           weeklyLines={weeklyItemLines}
-          crystalMeso={totalMeso - itemTotal}
+          crystalMeso={totalMeso - facts.itemMeso}
           monthlyCrystalMeso={monthlyCrystalMesoOf(group)}
-          itemMeso={itemTotal}
+          itemMeso={facts.itemMeso}
           anchor={itemAnchor}
           onClose={closeItemPopover}
         />
@@ -282,9 +224,9 @@ export function CharacterAccordion(props: {
             imageUrl={group.imageUrl}
             unavailable={props.issue === 'unavailable'}
             clears={{
-              cleared: clearProgress.cleared,
-              total: clearProgress.total,
-              label: clearProgress.cycle === 'weekly' ? '주간' : '월간',
+              cleared: facts.clears.cleared,
+              total: facts.clears.total,
+              label: facts.clears.label,
             }}
           />
           <Text numberOfLines={1} className="flex-1 text-sm font-semibold text-text">

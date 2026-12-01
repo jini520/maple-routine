@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { Image, View } from 'react-native'
 import { Circle, Defs, RadialGradient, Stop } from 'react-native-svg'
 
-import { AURORA } from '../../../constants/style/aurora'
+import { AURORA } from '@maple-routine/tokens/aurora'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 import { Svg } from '../../../lib/nativewind-interop'

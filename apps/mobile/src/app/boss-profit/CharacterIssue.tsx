@@ -10,7 +10,7 @@ import { Badge, Button, Text } from '../../components/atoms'
 import { AnchoredPopover } from '../../components/molecules/Popover/Popover'
 import { UnavailableBadge } from '../../components/molecules/UnavailableBadge/UnavailableBadge'
 import type { PopoverAnchorRect } from '../../hooks/useAnchoredPopover'
-import { CHARACTER_ISSUE_EXPLANATION, CHARACTER_ISSUE_LABEL, type CharacterIssue } from './character-issue-text'
+import { CHARACTER_ISSUE_EXPLANATION, CHARACTER_ISSUE_LABEL, type CharacterIssue } from '@maple-routine/core/features/boss-profit/character-issue-text'
 
 
 /** 설명 팝오버의 폭. 날짜 팝오버 · 아이템 수익 상자와 같다. */

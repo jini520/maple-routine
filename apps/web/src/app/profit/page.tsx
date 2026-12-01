@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 
 import { menuTitle } from '../../navigation/menu'
+import { ProfitHost } from './profit-host'
 
 export const metadata: Metadata = { title: menuTitle('/profit') }
 
-/** 본문은 이 페이지를 만들 때 채운다. 지금은 상단 바 · footer 틀만 보인다 */
+/** 보스 수입. 본문은 브라우저의 기록과 넥슨 조회를 읽어 그린다 */
 export default function ProfitPage() {
-  return null
+  return <ProfitHost />
 }
