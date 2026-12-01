@@ -2,7 +2,11 @@ import type { ManualTrackedItem } from '../../../storage/manual-tracked-content'
 import {
   applySharedManageDraft,
   changedSharedManageDraft,
+  EMPTY_CONTENT_MANAGE_DRAFT,
   isSharedContentTracked,
+  isSharedDraftTracked,
+  toggledContentManageDraft,
+  toggledSharedManageDraft,
 } from '../manage-draft'
 
 const 에픽 = 'epic_dungeon_high_mountain'
@@ -50,5 +54,25 @@ describe('changedSharedManageDraft', () => {
       [에픽]: false,
       monster_park: true,
     })
+  })
+})
+
+// 앱의 관리 화면과 웹의 관리 창이 같은 함수로 초안을 고친다. 되돌린 줄이 초안에 남으면 바꾼 것이 없는데 저장을 묻는다.
+describe('줄 누르기', () => {
+  const stored: ManualTrackedItem[] = [{ contentKey: 'monster_park', kind: 'daily' }]
+
+  it('캐릭터 초안은 누를 때마다 켜고 끄고, 저장된 값으로 돌아오면 초안에서 빠진다', () => {
+    const off = toggledContentManageDraft(EMPTY_CONTENT_MANAGE_DRAFT, stored, 'daily', 'monster_park')
+    expect(off.daily).toEqual({ monster_park: false })
+    expect(toggledContentManageDraft(off, stored, 'daily', 'monster_park')).toEqual(EMPTY_CONTENT_MANAGE_DRAFT)
+    expect(toggledContentManageDraft(EMPTY_CONTENT_MANAGE_DRAFT, stored, 'weekly', 'mu_lung_dojo').weekly).toEqual({ mu_lung_dojo: true })
+  })
+
+  it('공유 초안은 한 명이라도 추적하면 켜진 줄이고, 되돌리면 초안에서 빠진다', () => {
+    const lists = [stored, []]
+    const off = toggledSharedManageDraft({}, lists, 'monster_park')
+    expect(off).toEqual({ monster_park: false })
+    expect(isSharedDraftTracked(off, lists, 'monster_park')).toBe(false)
+    expect(toggledSharedManageDraft(off, lists, 'monster_park')).toEqual({})
   })
 })

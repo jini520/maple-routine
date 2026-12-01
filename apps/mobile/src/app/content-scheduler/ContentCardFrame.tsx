@@ -8,7 +8,7 @@ import { Image, View } from 'react-native'
 import { Card, ProgressBar, Text } from '../../components/atoms'
 import { FadedIllustration, IllustratedCard } from '../../components/molecules/FadedIllustration/FadedIllustration'
 import { ILLUSTRATION_TEXT_SHADOW_STYLE } from '../../constants/style/text-styles'
-import type { ContentArt } from './content-art'
+import type { ContentArt } from '@maple-routine/core/features/content-scheduler/content-art'
 
 /** 카드 높이 56. 그림 없는 기본 카드도 같은 높이라 목록의 줄이 고르다. `overflow-hidden` 은 그림을 카드 모서리에 맞춰 자른다. */
 const FRAME_CLASS = 'h-14 overflow-hidden'

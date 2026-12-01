@@ -48,6 +48,10 @@
   --color-media-ink-muted: #a4a4ab;
   --color-media-done: #e7f6ec;
   --color-media-done-ink: #2e9e5b;
+  /* 컨텐츠 카드의 횟수 · 점수 배지와 진행률 바. 어두운 그림 카드 위에만 서서 라이트 · 다크가 같다 */
+  --color-third: #ca763a;
+  --color-third-tint: #f7e8da;
+  --color-third-ink: #ca763a;
   --color-stats-slice-rise-0: #d02b2d;
   --color-stats-slice-rise-1: #c0141f;
   --color-stats-slice-rise-2: #ad0015;

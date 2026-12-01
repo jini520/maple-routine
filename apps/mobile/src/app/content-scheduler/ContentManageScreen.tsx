@@ -4,14 +4,9 @@
 import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 
-import { contentTemplate, effectiveTemplateEntries } from '@maple-routine/core/lib/scheduler/scheduler-content-template'
 import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
-import {
-  categorizeContentEntries,
-  contentCountTag,
-  isGuildContent,
-  weeklyCategoryOrder,
-} from '@maple-routine/core/lib/scheduler/content-category'
+import { contentCountTag, isGuildContent } from '@maple-routine/core/lib/scheduler/content-category'
+import { contentManageGroups } from '@maple-routine/core/features/content-scheduler/content-lists'
 import type { ContentEntry } from '@maple-routine/core/lib/scheduler/contents'
 import {
   applyContentManageDraft,
@@ -19,7 +14,9 @@ import {
   EMPTY_CONTENT_MANAGE_DRAFT,
   hasContentManageChanges,
   isContentTracked,
-  isSharedContentTracked,
+  isSharedDraftTracked,
+  toggledContentManageDraft,
+  toggledSharedManageDraft,
   changedSharedManageDraft,
   withoutSavedContentManageDraft,
   type ContentManageDraft,
@@ -31,7 +28,6 @@ import {
   sharedMapleIdsOf,
   sharedTemplate,
 } from '@maple-routine/core/features/content-scheduler/shared-contents'
-import { getShareScope, sharedCategoryOrder } from '@maple-routine/core/lib/scheduler/scheduler-content-scope'
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
 import { useContentSchedulerStore, type ContentTab } from '@maple-routine/core/features/content-scheduler/store'
@@ -62,7 +58,7 @@ import { useOpenTab } from '../../hooks/useOpenTab'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { useUnsavedChangesGuard, type DraftSaveOutcome } from '../../hooks/useUnsavedChangesGuard'
 import { SettingsActionBar } from '../settings/SettingsActionBar'
-import { contentArtOf } from './content-art'
+import { contentArtOf } from '@maple-routine/core/features/content-scheduler/content-art'
 import { ContentCardFrame } from './ContentCardFrame'
 
 // 컨텐츠 관리 페이지(수동 추적 항목 편집). 템플릿 전체를 일일 · 주간 · 공유 탭 체크리스트로 항상
@@ -174,7 +170,7 @@ export function ContentManageScreen(): React.JSX.Element {
   const trackedKeys = new Set(
     isSharedTab
       ? sharedTemplate().flatMap((entry) =>
-          (ownSharedDraft[entry.key] ?? isSharedContentTracked(sharedLists, entry.key)) ? [entry.key] : [],
+          isSharedDraftTracked(ownSharedDraft, sharedLists, entry.key) ? [entry.key] : [],
         )
       : applyContentManageDraft(storedItems, ownDraft).flatMap((item) => (item.kind === activeTab ? [item.contentKey] : [])),
   )
@@ -184,32 +180,21 @@ export function ContentManageScreen(): React.JSX.Element {
     if (activeTab === 'shared') {
       if (shownMapleId === null) return
       const mapleId = shownMapleId
-      const tracked = !trackedKeys.has(contentKey)
-      const isStored = tracked === isSharedContentTracked(sharedLists, contentKey)
-      setSharedDraft((current) => {
-        const base = current.mapleId === mapleId ? { ...current.tracked } : {}
-        if (isStored) delete base[contentKey]
-        else base[contentKey] = tracked
-        return { mapleId, tracked: base }
-      })
+      setSharedDraft((current) => ({
+        mapleId,
+        tracked: toggledSharedManageDraft(current.mapleId === mapleId ? current.tracked : {}, sharedLists, contentKey),
+      }))
       return
     }
     if (selected === null) return
     const ocid = selected.ocid
     const kind = activeTab
-    const tracked = !trackedKeys.has(contentKey)
-    const isStored = tracked === isContentTracked(storedItems, kind, contentKey)
-    // 렌더 사이에 두 행을 이어 누르면 앞의 것이 덮이지 않게 지금 초안에 얹는다.
-    setDraft((current) => {
-      const base = current.ocid === ocid ? current.tracked : EMPTY_CONTENT_MANAGE_DRAFT
-      const kindDraft = { ...base[kind] }
-      if (isStored) delete kindDraft[contentKey]
-      else kindDraft[contentKey] = tracked
-      return { ocid, tracked: { ...base, [kind]: kindDraft } }
-    })
+    setDraft((current) => ({
+      ocid,
+      tracked: toggledContentManageDraft(current.ocid === ocid ? current.tracked : EMPTY_CONTENT_MANAGE_DRAFT, storedItems, kind, contentKey),
+    }))
   }
 
-  // 캐릭터 초안과 공유 초안을 함께 저장한다. 한 번의 `저장` 이 두 탭에서 바꾼 것을 모두 적는다.
   async function saveDraft(): Promise<DraftSaveOutcome> {
     const failed: DraftSaveOutcome = {
       saved: false,
@@ -365,17 +350,7 @@ export function ContentManageScreen(): React.JSX.Element {
             </View>
           ) : (
             <View className="gap-4 px-4 pb-4">
-              {categorizeContentEntries(
-                // 출시 전인 컨텐츠는 고를 수 없다. 이미 추적 중이어도 목록에서만 빠지고 저장은 그대로다.
-                // 일일 · 주간 탭은 공유 범위가 캐릭터인 줄만, 공유 탭은 나머지 줄만 든다.
-                effectiveTemplateEntries(
-                  isSharedTab
-                    ? sharedTemplate()
-                    : contentTemplate()[activeTab].filter((entry) => getShareScope(entry.key) === 'character'),
-                  getCurrentBossProfitPeriod('weekly', new Date()).periodKey,
-                ),
-                isSharedTab ? sharedCategoryOrder() : activeTab === 'weekly' ? weeklyCategoryOrder() : undefined,
-              ).map((group) => {
+              {contentManageGroups(activeTab, getCurrentBossProfitPeriod('weekly', new Date()).periodKey).map((group) => {
                 const trackedCount = group.items.filter((item) => trackedKeys.has(item.entry.key)).length
                 return (
                   <View key={group.category} className="gap-2">

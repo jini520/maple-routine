@@ -45,6 +45,24 @@ export function changedContentManageDraft(draft: ContentManageDraft, items: read
   return changed
 }
 
+/**
+ * 한 줄을 누른 뒤의 초안. 저장된 값으로 되돌린 줄은 초안에서 지운다. 남기면 바꾼 것이 없는데 저장을 묻는다.
+ *
+ * @example setDraft(toggledContentManageDraft(draft, storedItems, 'daily', entry.key))
+ */
+export function toggledContentManageDraft(
+  draft: ContentManageDraft,
+  items: readonly ManualTrackedItem[],
+  kind: 'daily' | 'weekly',
+  contentKey: string,
+): ContentManageDraft {
+  const tracked = !isContentTracked(applyContentManageDraft(items, draft), kind, contentKey)
+  const kindDraft = { ...draft[kind] }
+  if (tracked === isContentTracked(items, kind, contentKey)) delete kindDraft[contentKey]
+  else kindDraft[contentKey] = tracked
+  return { ...draft, [kind]: kindDraft }
+}
+
 /** 초안에 든 것이 있는가. */
 export function hasContentManageChanges(draft: ContentManageDraft): boolean {
   return KINDS.some((kind) => Object.keys(draft[kind]).length > 0)
@@ -84,6 +102,24 @@ export function applySharedManageDraft(items: readonly ManualTrackedItem[], draf
     const kind = contentSectionOf(contentKey)
     if (tracked === true && kind !== null && !isContentTracked(next, kind, contentKey)) next.push({ contentKey, kind })
   }
+  return next
+}
+
+/** 공유 탭의 행이 초안을 얹어 켜져 있나. 초안에 없으면 저장된 값이다 */
+export function isSharedDraftTracked(draft: SharedManageDraft, lists: readonly (readonly ManualTrackedItem[])[], contentKey: string): boolean {
+  return draft[contentKey] ?? isSharedContentTracked(lists, contentKey)
+}
+
+/** 공유 탭에서 한 줄을 누른 뒤의 초안. 저장된 값으로 되돌린 줄은 초안에서 지운다 */
+export function toggledSharedManageDraft(
+  draft: SharedManageDraft,
+  lists: readonly (readonly ManualTrackedItem[])[],
+  contentKey: string,
+): SharedManageDraft {
+  const tracked = !isSharedDraftTracked(draft, lists, contentKey)
+  const next = { ...draft }
+  if (tracked === isSharedContentTracked(lists, contentKey)) delete next[contentKey]
+  else next[contentKey] = tracked
   return next
 }
 
