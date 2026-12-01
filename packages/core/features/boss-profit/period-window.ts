@@ -7,8 +7,6 @@
  * 곧 갈 수 있는 곳이다.
  *
  * 두 목록 다 **보는 기간이 맨 앞**이다. 그것이 늦게 채워지면 옮긴 화면이 빈 채로 남는다.
- *
- * @see docs/features/boss-profit.md 의 `기간을 미리 들고 있는다`
  */
 import {
   getAdjacentPeriodKey,

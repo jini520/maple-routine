@@ -27,7 +27,7 @@ docs/
 | `content-scheduler` | [features/content-scheduler.md](./features/content-scheduler.md) | 일일 · 주간 컨텐츠와 메이플 ID 마다의 공유 컨텐츠 진행 · 웹 컨텐츠 스케줄러 페이지 | [[ADR-032]] · [[ADR-033]] · [[ADR-034]] · [[ADR-035]] · [[ADR-331]] · [[ADR-335]] |
 | `boss-scheduler` | [features/boss-scheduler.md](./features/boss-scheduler.md) | 보스 진행 · 파티 인원 · 보스 관리 · 웹 보스 스케줄러 페이지 | [[ADR-036]] · [[ADR-037]] · [[ADR-038]] · [[ADR-039]] · [[ADR-093]] · [[ADR-335]] |
 | `boss-profit` | [features/boss-profit.md](./features/boss-profit.md) | 보스 수익 기록과 기간 · 웹 보스 수입 페이지 | [[ADR-040]] · [[ADR-041]] · [[ADR-042]] · [[ADR-043]] · [[ADR-092]] · [[ADR-335]] |
-| `item-drop` | [features/item-drop.md](./features/item-drop.md) | 드롭 기록 · 판매 가격 · 연출 | [[ADR-044]] · [[ADR-045]] |
+| `item-drop` | [features/item-drop.md](./features/item-drop.md) | 드롭 기록 · 판매 가격 · 연출 · 웹 드롭 기록 창 · 아이템 가격 입력 창 | [[ADR-044]] · [[ADR-045]] · [[ADR-335]] |
 | `cashbook` | [features/cashbook.md](./features/cashbook.md) | 수입 · 지출 캘린더와 손입력 | [[ADR-046]] · [[ADR-047]] · [[ADR-048]] · [[ADR-049]] · [[ADR-095]] · [[ADR-100]] · [[ADR-117]] · [[ADR-137]] · [[ADR-160]] · [[ADR-161]] |
 | `stats` | [features/stats.md](./features/stats.md) | 기간별 수익 · 지출 통계 | [[ADR-002]] |
 | `inventory` | [features/inventory.md](./features/inventory.md) | 팔지 않고 가진 아이템 · 판매 · 수정 · 삭제 · 넣기 | [[ADR-209]] |

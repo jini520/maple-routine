@@ -3,7 +3,7 @@
  *
  * 쓰기마다 알리면 수익·지출 탭의 첫 수집에서 판을 구독하는 화면이 수백 번 다시 그려진다.
  *
- * @see docs/features/boss-profit.md `판 갈이는 stamp 하나`
+ * @see docs/foundation/error-resilience.md 의 `기록 판 알림`
  */
 
 let openBatches = 0

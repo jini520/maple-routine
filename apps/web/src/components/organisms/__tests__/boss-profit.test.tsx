@@ -76,6 +76,7 @@ const HEAD: ProfitHeadView = {
   tab: 'weekly',
   onSelectTab: noop,
   period: { primary: '이번 주', secondary: '11.26 ~ 12.2', prev: STEP, next: { ...STEP, label: '다음' }, jumpForward: { ...STEP, label: '이번 주로' } },
+  dropPrice: null,
   onManage: noop,
 }
 

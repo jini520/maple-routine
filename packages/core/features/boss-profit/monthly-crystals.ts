@@ -4,7 +4,7 @@
  * 주간 탭의 행에는 그 주에 선 월간 보스만 있어 누적을 셀 재료가 없다. 그래서 그 달의 월간 기록을
  * 따로 읽어 센다. 월간 탭은 행이 곧 그 달의 월간 보스라 이것을 안 쓴다(`summarizeWorldCrystals`).
  *
- * @see docs/features/boss-profit.md 의 `결정석 판매 현황 칩`
+ * @see docs/features/boss-profit.md 의 `결정석 칸`
  */
 import { useEffect, useState, useSyncExternalStore } from 'react'
 

@@ -7,32 +7,41 @@
  */
 import { SheetActionButton } from '../../components/organisms/BottomSheet/SheetActionButton'
 import type { FeesValue, ShareValue } from '../../components/organisms/InputCard/InputCard'
-import { dropFeeFields, dropFeeSeeds } from '@maple-routine/core/features/boss-profit/drop-fees'
-import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
-import { periodStartDateKey } from '@maple-routine/core/lib/boss/boss-profit-period'
+import {
+  EXCLUDED_PRICE_FIELDS,
+  chainConfirmLabels,
+  dropPriceCardRequest,
+  enteredPriceFields,
+  replaceAt,
+  type PriceEdit,
+} from '@maple-routine/core/features/boss-profit/drop-price-card'
+import { useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
 import { useEffect, useState } from 'react'
 import { Image, Pressable, View } from 'react-native'
 
+import { getAccessoryBoxContents, getRingBoxContents, isBoxItem } from '@maple-routine/core/lib/boss/boss-drops'
 import {
-  dropTileKey,
-  getAccessoryBoxContents,
-  getBossDifficulties,
-  getBossDropCandidates,
-  getBossFixedDrops,
-  getObtainableTileKeys,
-  getRingBoxContents,
-  isBoxItem,
-} from '@maple-routine/core/lib/boss/boss-drops'
+  NO_BOX_PICK,
+  boxPickStatus,
+  dropDifficultyOptionsOf,
+  dropTilesOf,
+  findBoxDrop as findBoxDropIn,
+  findNormalDrop as findNormalDropIn,
+  keepObtainableDrops,
+  toggleNormalDrop,
+  withBoxResult,
+  withoutBoxResult,
+  type BoxPick,
+} from '@maple-routine/core/features/boss-profit/drop-picks'
 import { useDropEffectStore } from '@maple-routine/core/features/drop-effect/store'
 import { holdReviewRequest } from '@maple-routine/core/features/app-review/request'
 import { getFixedDropIcons, type FixedDropIconSpec } from '@maple-routine/core/lib/drop/fixed-drops'
 import { appImage, dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 import { dropItemNameOf, isValuableDropItem } from '@maple-routine/core/lib/drop/drop-items'
 import { dropPromptOf } from '@maple-routine/core/lib/drop/drop-prompt'
-import { confirmLabels } from '@maple-routine/core/lib/drop/price-card-labels'
-import { cardPayoutMeso, dropPayoutMeso, dropShareFieldsOf, formatMesoCompact } from '@maple-routine/core/lib/drop/drop-price'
-import { bossNameOf, getMaxPartySize } from '@maple-routine/core/lib/boss/bosses'
-import { BOSS_DIFFICULTIES, type BossDifficulty } from '@maple-routine/core/types'
+import { dropPayoutMeso, formatMesoCompact } from '@maple-routine/core/lib/drop/drop-price'
+import { bossNameOf } from '@maple-routine/core/lib/boss/bosses'
+import type { BossDifficulty } from '@maple-routine/core/types'
 import type { DropCandidate, DropCategory, RecordedDrop, SelectableDropCategory } from '@maple-routine/core/types/drops'
 
 import {
@@ -52,9 +61,8 @@ import { BottomSheet } from '../../components/organisms/BottomSheet/BottomSheet'
 import { DropEffectOverlay } from '../../components/organisms/DropEffectOverlay/DropEffectOverlay'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
-import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { closeInputCard, openInputCard } from '@maple-routine/core/features/input-card/store'
-import { mesoTextOf, mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
+import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { useThemeAppearance } from '../../theme/context'
 import { DropTileRow } from './DropTileRow'
 import { pickedTileColor } from './drop-tile-row'
@@ -68,8 +76,6 @@ const CATEGORY_META: Record<
   equipment: { label: '장비', Icon: SwordIcon },
   consumable: { label: '소비', Icon: FlaskConicalIcon },
 }
-// 값나가는 장비를 소비보다 먼저 노출한다.
-const DISPLAY_ORDER: SelectableDropCategory[] = ['equipment', 'consumable']
 
 interface BossDropSheetProps {
   /** 보스 key. 드롭 표를 찾고, 머리의 이름은 보스 표에서 찾는다. */
@@ -128,13 +134,6 @@ function TileLabel(props: { drop: RecordedDrop | undefined }): React.JSX.Element
       </Text>
     </View>
   )
-}
-
-/** 한 연쇄 안에서 매긴 값. 상태가 갈아 끼워져도 이전으로 돌아가면 이 값이 보인다. */
-interface PriceEdit {
-  meso: number
-  share: ShareValue
-  fees?: FeesValue
 }
 
 function ItemThumb(props: { itemKey: string | null; level?: number }): React.JSX.Element {
@@ -216,70 +215,29 @@ export function BossDropSheet(props: BossDropSheetProps): React.JSX.Element {
   const isEffectShown = effect !== null
   useEffect(() => (isEffectShown ? holdReviewRequest() : undefined), [isEffectShown])
 
-  // 난이도별 표시: 장비·소비는 아이템 key 로 통합된 후보에서 현재 난이도만 필터, 고정은 현재
-  // 난이도 그룹만. 통합 후보는 등장 난이도(difficulties)를 담고 있어 그대로 필터에 쓴다.
-  // 패치가 기간 첫날 안에서 적용되는 날이 있어 시계를 넘긴다. 09-17 패치는 오전 10시다.
-  const now = new Date()
-  const allCandidates = getBossDropCandidates(props.bossKey, props.periodKey, now)
-  const allFixedGroups = getBossFixedDrops(props.bossKey, props.periodKey, now)
-  // 난이도 토글 후보 = 드롭 테이블에 있는 난이도 + 행 난이도(테이블에 없어도 기본값은 항상 노출).
-  const tableDifficulties = getBossDifficulties(props.bossKey)
-  const difficultyOptions = BOSS_DIFFICULTIES.filter(
-    (difficulty) => tableDifficulties.includes(difficulty) || difficulty === props.difficulty,
-  )
+  // 난이도별 표시. 장비 · 소비 · 고정 모두 지금 고른 난이도의 것만 선다. 고르는 규칙은 웹의 드롭 기록 창과 함께 쓴다.
+  const tiles = dropTilesOf(props.bossKey, selectedDifficulty, props.periodKey, new Date())
+  const difficultyOptions = dropDifficultyOptionsOf(props.bossKey, props.difficulty)
+  const fixedGroups = tiles.fixedGroups
+  const isEmpty = tiles.isEmpty
 
-  const candidates = allCandidates.filter((candidate) => candidate.difficulties.includes(selectedDifficulty))
-  const fixedGroups = allFixedGroups.filter((group) => group.difficulty === selectedDifficulty)
-  const byCategory = new Map<SelectableDropCategory, DropCandidate[]>()
-  for (const candidate of candidates) {
-    const list = byCategory.get(candidate.category) ?? []
-    list.push(candidate)
-    byCategory.set(candidate.category, list)
-  }
-  const isEmpty = candidates.length === 0 && fixedGroups.length === 0
-
-  // 드롭 결과 하나가 이 후보(일반 아이템/상자)와 일치하는지. 아이템 key 로 맞춘다.
-  function isNormalDropOf(drop: RecordedDrop, key: string): boolean {
-    return drop.itemKey === key && drop.boxOrigin === undefined
-  }
   function findNormalDrop(key: string): RecordedDrop | undefined {
-    return selected.find((drop) => isNormalDropOf(drop, key))
+    return findNormalDropIn(selected, key)
   }
   function findBoxDrop(boxKey: string): RecordedDrop | undefined {
-    return selected.find((drop) => drop.boxOrigin !== undefined && drop.boxOriginKey === boxKey)
+    return findBoxDropIn(selected, boxKey)
   }
 
-  // 난이도 변경(미완료 전용). 이미 선택된 드롭 중 새 난이도에 존재하는 것만 유지하고 나머지는
-  // 초기화한다. 상자 결과는 상자가 새 난이도 후보에 있으면 유지(타일 기준이 상자 key 라).
-  // 타일 key 가 없는 옛 기록은 판정하지 않고 남긴다. 못 찾은 것이 못 먹은 것은 아니다.
+  // 난이도 변경(미완료 전용). 새 난이도에서도 나오는 것만 남긴다. 저장 키는 늘 행 난이도다.
   function selectDifficulty(next: BossDifficulty): void {
     if (next === selectedDifficulty) return
-    const availableTileKeys = getObtainableTileKeys(props.bossKey, next, props.periodKey)
-    setSelected((prev) =>
-      prev.filter((drop) => {
-        const tileKey = dropTileKey(drop)
-        return tileKey === null || availableTileKeys.has(tileKey)
-      }),
-    )
+    setSelected((prev) => keepObtainableDrops(prev, props.bossKey, next, props.periodKey))
     setSelectedDifficulty(next)
   }
 
   function toggleNormal(candidate: DropCandidate): void {
     const isAdding = findNormalDrop(candidate.key) === undefined
-    const added: RecordedDrop = {
-      // 새로 고른 드롭이다. 저장이 그 자리에서 식별자를 만든다.
-      dropRecordId: null,
-      category: candidate.category,
-      itemKey: candidate.key,
-      itemName: candidate.name,
-      quantity: 1,
-    }
-    setSelected((prev) => {
-      if (!isAdding) {
-        return prev.filter((drop) => !isNormalDropOf(drop, candidate.key))
-      }
-      return [...prev, added]
-    })
+    setSelected((prev) => toggleNormalDrop(prev, candidate))
     if (isAdding && effectEnabled && isValuableDropItem(candidate.key)) {
       setEffect({ itemKey: candidate.key })
     }
@@ -291,32 +249,26 @@ export function BossDropSheet(props: BossDropSheetProps): React.JSX.Element {
     itemKey: string,
     ringLevel?: number,
   ): void {
-    const added: RecordedDrop = {
-      dropRecordId: null,
-      category,
-      itemKey,
-      itemName: dropItemNameOf(itemKey, itemKey),
-      boxOriginKey: box.key,
-      boxOrigin: box.name,
-      ringLevel,
-      quantity: 1,
-    }
-    setSelected((prev) => [...prev.filter((drop) => !(drop.boxOrigin !== undefined && drop.boxOriginKey === box.key)), added])
+    setSelected((prev) => withBoxResult(prev, box, category, itemKey, ringLevel))
     setActiveBox(null)
     if (effectEnabled && isValuableDropItem(itemKey)) {
       setEffect({ itemKey })
     }
   }
   function removeBoxResult(boxKey: string): void {
-    setSelected((prev) => prev.filter((drop) => !(drop.boxOrigin !== undefined && drop.boxOriginKey === boxKey)))
+    setSelected((prev) => withoutBoxResult(prev, boxKey))
   }
 
   /**
    * 가격 필드만 갈아 끼우는 수정. 객체 정체(===)로 찾는다. 같은 보스에 같은 아이템을 두 개 먹은
    * 경우를 기록이 구분하지 않으므로 이름으로 찾으면 둘 다 바뀐다.
+   *
+   * 갈아 끼운 새 기록을 돌려준다. 연쇄가 든 목록도 그것으로 바꿔야, 그 자리로 돌아와 다시 고친 값이 기록을 찾는다.
    */
-  function applyPrice(target: RecordedDrop, patch: Partial<RecordedDrop>): void {
-    setSelected((prev) => prev.map((drop) => (drop === target ? { ...drop, ...patch } : drop)))
+  function applyPrice(target: RecordedDrop, patch: Partial<RecordedDrop>): RecordedDrop {
+    const next = { ...target, ...patch }
+    setSelected((prev) => prev.map((drop) => (drop === target ? next : drop)))
+    return next
   }
 
   /**
@@ -337,86 +289,52 @@ export function BossDropSheet(props: BossDropSheetProps): React.JSX.Element {
     }
     const { defaultShare, characterName, ocid } = props.pricing
     const edit = edits.get(index)
-    const 마지막 = index === items.length - 1
-    /** 값이 매겨질 개수. 지금 칸이 빈 채로 끝나는 경우와 채워 끝나는 경우가 다르다. */
-    const 매긴것 = items.filter(
-      (drop, at) => at !== index && (edits.has(at) || drop.priceState === 'entered'),
-    ).length
-    const 지금매김 = edit !== undefined || target.priceState === 'entered'
 
     /** 값을 쓰고 자리를 옮긴다. 빈 칸이나 0 이면 아무것도 안 쓴다. 0메소는 매긴 것이 아니다. */
     function move(to: number, next: string, share?: ShareValue, fees?: FeesValue): void {
       const 다음편집 = new Map(edits)
       const meso = next === '' ? 0 : mesoValueOf(next)
-      if (meso > 0) {
-        const 비율 = share ?? defaultShare
-        applyPrice(target, {
-          priceState: 'entered',
-          priceMeso: meso,
-          ...dropShareFieldsOf(비율),
-          ...dropFeeFields(fees),
-        })
-        다음편집.set(index, { meso, share: 비율, fees })
+      if (meso === 0) {
+        openPriceCard(items, to, 다음편집)
+        return
       }
-      openPriceCard(items, to, 다음편집)
+      const 비율 = share ?? defaultShare
+      const priced = applyPrice(target, enteredPriceFields(meso, 비율, fees))
+      다음편집.set(index, { meso, share: 비율, fees })
+      openPriceCard(replaceAt(items, index, priced), to, 다음편집)
     }
 
-    const [saleSeed, splitSeed] = dropFeeSeeds(target, edit?.fees)
-
-    openInputCard({
-      // 머리가 그 아이템을 말한다. `판매 가격` 이라는 말은 이미 누른 버튼이 했다.
-      label: dropItemNameOf(target.itemKey, target.itemName),
-      context: `${characterName} · ${bossNameOf(props.bossKey, props.bossKey)}`,
-      icon: dropItemIconOf(target.itemKey) ?? 'meso',
-      unit: '메소',
-      reading: true,
-      unitKey: 'dropPrice',
-      chips: MESO_QUICK_ADDS,
-      value: mesoTextOf(edit?.meso ?? target.priceMeso ?? 0),
-      share: {
-        label: '분배 비율',
-        // 열 때의 자리는 **적힌 방식**이 정한다. 숫자로 되짚으면 비율 33.3% 가 기본 3인으로 열린다.
-        mode: edit?.share.mode ?? target.priceSplitMode ?? defaultShare.mode,
-        // 인원과 비율은 **칸이 다르다**. 한 칸에서 둘을 뿌리면 비율에서 고친 합이 인원을 덮는다.
-        partySize: edit?.share.partySize ?? target.pricePartySize ?? defaultShare.partySize,
-        myShare: edit?.share.myShare ?? target.priceMyShare ?? defaultShare.myShare,
-        sharesTotal: edit?.share.sharesTotal ?? target.priceShare ?? defaultShare.sharesTotal,
-        maxPartySize: getMaxPartySize(props.bossKey, selectedDifficulty),
-      },
-      fees: {
-        // 드롭에는 날짜 칸이 없어 기간 첫날의 등급으로 센다(다시 계산도 같은 날을 본다).
-        autoFee: gradeContext === null ? null : autoFeeFrom(gradeContext, ocid, periodStartDateKey(props.periodKey)),
-        sale: saleSeed,
-        split: splitSeed,
-      },
-      // 저장 뒤 타일 알약에 적힐 값과 같은 셈이다.
-      payout: { label: '받는 금액', of: cardPayoutMeso },
-      // 버튼 글자가 **지금 누르면 무슨 일이 나는가**를 말한다. 저장과 다음을 두 버튼으로
-      // 두었더니 어느 쪽이 값을 쓰는지가 안 읽혔다(사용자 지적).
-      ...confirmLabels({ 하나: items.length === 1, 마지막, 자리: index, 전체: items.length, 매긴것, 지금매김 }),
-      exclude: {
-        label: '기록 안함',
-        onPress: () => {
-          applyPrice(target, {
-            priceState: 'excluded',
-            priceMeso: undefined,
-            priceSplitMode: undefined,
-            pricePartySize: undefined,
-            priceShare: undefined,
-            priceMyShare: undefined,
-            ...dropFeeFields(undefined),
-          })
+    openInputCard(
+      dropPriceCardRequest({
+        // 고르는 중인 드롭이라 목록의 줄이 아직 없다. 그 줄과 같은 모양을 만들어 가격 입력 화면과 같은 카드를 연다.
+        target: {
+          ocid,
+          bossKey: props.bossKey,
+          bossName: bossNameOf(props.bossKey, props.bossKey),
+          difficulty: selectedDifficulty,
+          periodKey: props.periodKey,
+          drop: target,
+          defaultShare,
+        },
+        characterName,
+        edit,
+        gradeContext,
+        // 버튼 글자가 **지금 누르면 무슨 일이 나는가**를 말한다. 저장과 다음을 두 버튼으로
+        // 두었더니 어느 쪽이 값을 쓰는지가 안 읽혔다(사용자 지적).
+        labels: chainConfirmLabels(items, index, edits, (drop) => drop.priceState === 'entered'),
+        onExclude: () => {
+          const excluded = applyPrice(target, EXCLUDED_PRICE_FIELDS)
           const 다음편집 = new Map(edits)
           다음편집.delete(index)
-          openPriceCard(items, index + 1, 다음편집)
+          openPriceCard(replaceAt(items, index, excluded), index + 1, 다음편집)
         },
-      },
-      prev:
-        index > 0
-          ? { label: `이전(${index}/${items.length})`, onPress: (next, share, fees) => move(index - 1, next, share, fees) }
-          : undefined,
-      onConfirm: (next, share, fees) => move(index + 1, next, share, fees),
-    })
+        prev:
+          index > 0
+            ? { label: `이전(${index}/${items.length})`, onPress: (next, share, fees) => move(index - 1, next, share, fees) }
+            : undefined,
+        onConfirm: (next, share, fees) => move(index + 1, next, share, fees),
+      }),
+    )
   }
 
   /** 아직 값도 기록 안함도 안 정한 것. `가격 입력` 이 여는 차례이고 카드의 확인이 잇는다. */
@@ -559,7 +477,7 @@ export function BossDropSheet(props: BossDropSheetProps): React.JSX.Element {
               </View>
             ) : (
               <>
-                {DISPLAY_ORDER.filter((category) => byCategory.has(category)).map((category) => {
+                {tiles.categories.map(({ category, candidates }) => {
                   const { label, Icon } = CATEGORY_META[category]
                   return (
                     <View key={category} className="px-4 pb-3">
@@ -571,7 +489,7 @@ export function BossDropSheet(props: BossDropSheetProps): React.JSX.Element {
                       </View>
                       {/* 한 줄로 굴린다. 계열마다 몇 개인지가 시트 높이를 안 정하게 하려는 것이다. */}
                       <DropTileRow testID={`drop-tile-row-${category}`}>
-                        {(byCategory.get(category) ?? []).map((candidate) => {
+                        {candidates.map((candidate) => {
                           const box = isBoxItem(candidate.key)
                           const boxDrop = box ? findBoxDrop(candidate.key) : undefined
                           const normalDrop = box ? undefined : findNormalDrop(candidate.key)
@@ -701,29 +619,6 @@ export function BossDropSheet(props: BossDropSheetProps): React.JSX.Element {
       )}
     </>
   )
-}
-
-/** 상자 결과 고르기에서 고른 아이템과 레벨. */
-interface BoxPick {
-  item: string | null
-  level: number | null
-}
-
-const NO_BOX_PICK: BoxPick = { item: null, level: null }
-
-/**
- * 고른 것으로 기록할 수 있는지와 레벨이 필요한지. 연마석처럼 레벨이 없는 결과를 고르면 레벨을 못 고르고 레벨 없이 기록한다.
- * 반지 상자가 아니면(칠흑 장신구) 레벨이 없다.
- */
-function boxPickStatus(boxKey: string, pick: BoxPick): { canConfirm: boolean; needsLevel: boolean; levelDisabled: boolean } {
-  const ring = getRingBoxContents(boxKey)
-  const option = ring?.rings.find((entry) => entry.key === pick.item) ?? null
-  const needsLevel = option?.hasLevel ?? false
-  return {
-    canConfirm: pick.item !== null && (!needsLevel || pick.level !== null),
-    needsLevel,
-    levelDisabled: option !== null && !option.hasLevel,
-  }
 }
 
 /** 상자 결과 고르기의 바닥 줄 버튼. 고른 것이 모자라면 꺼져 있다. */

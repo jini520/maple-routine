@@ -4,7 +4,7 @@
  * 서버는 보스 줄 id 와 여는 날만 든다. 그 날이 주차인지 달인지, 지금 보는 기간이 그 뒤인지는 앱이
  * 판정한다. 서버가 앱의 기간 축을 알 필요가 없고, 알게 하면 같은 규칙이 두 저장소에 생긴다.
  *
- * @see docs/features/boss-profit.md 직접 완료로 기록한다
+ * @see docs/features/boss-scheduler.md 의 `직접 완료`
  */
 import type { BossCycle } from '../../types'
 import type { ManualCompletionPeriod } from '../../types/manual-completion'
