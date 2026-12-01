@@ -46,7 +46,7 @@ jest.mock('../../server-sync/owner-switch', () => ({ switchServerSyncOwner: jest
 jest.mock('../../server-sync/sign-in-pull', () => ({ pullAfterSignIn: jest.fn() }))
 const { pullAfterSignIn: pullAfterSignInMock } = jest.requireMock('../../server-sync/sign-in-pull') as Record<string, jest.Mock>
 const { switchServerSyncOwner: switchServerSyncOwnerMock } = jest.requireMock('../../server-sync/owner-switch') as Record<string, jest.Mock>
-jest.mock('../nexon-login', () => ({ signInWithNexon: jest.fn() }))
+jest.mock('../nexon-login', () => ({ signInWithNexon: jest.fn(), finishNexonSignIn: jest.fn() }))
 jest.mock('../current-credential', () => ({ currentCredential: jest.fn() }))
 jest.mock('../reentry-account-id', () => ({ reusableNexonAccountId: jest.fn() }))
 jest.mock('../prune-covered-keys', () => ({ pruneCoveredApiKeys: jest.fn() }))
@@ -65,7 +65,10 @@ const { recordCharacterAccounts: recordCharacterAccountsMock } = jest.requireMoc
   jest.Mock
 >
 const { pruneCoveredApiKeys: pruneCoveredApiKeysMock } = jest.requireMock('../prune-covered-keys') as Record<string, jest.Mock>
-const { signInWithNexon: signInWithNexonMock } = jest.requireMock('../nexon-login') as Record<string, jest.Mock>
+const { signInWithNexon: signInWithNexonMock, finishNexonSignIn: finishNexonSignInMock } = jest.requireMock('../nexon-login') as Record<
+  string,
+  jest.Mock
+>
 const { currentCredential: currentCredentialMock } = jest.requireMock('../current-credential') as Record<string, jest.Mock>
 const { revokeNexonSession: revokeNexonSessionMock } = jest.requireMock('../../../server/nexon-auth') as Record<string, jest.Mock>
 
@@ -1149,6 +1152,45 @@ describe('useAuthStore.signInWithNexonAccount', () => {
     // 끝나면 다시 누를 수 있다.
     await useAuthStore.getState().signInWithNexonAccount()
     expect(signInWithNexonMock).toHaveBeenCalledTimes(2)
+  })
+})
+
+// 웹은 넥슨 페이지에 갔다가 돌아온 페이지에서 로그인을 마친다. 세션을 받은 뒤의 일은 앱의 넥슨 로그인과 한 벌이어야 한다.
+describe('useAuthStore.finishNexonAccount', () => {
+  beforeEach(() => {
+    finishNexonSignInMock.mockReset().mockResolvedValue({ kind: 'signedIn', accounts: [account('acc-1')] })
+    currentCredentialMock.mockResolvedValue({ type: 'login', value: '토큰', accountId: 'login-id' })
+  })
+
+  it('시작한 탭의 열쇠와 돌아온 receipt 로 마무리하고, 앱의 로그인과 같이 진입 단계를 다시 판정한다', async () => {
+    const ok = await useAuthStore.getState().finishNexonAccount('열쇠', '영수증', { fresh: true })
+
+    expect(ok).toBe(true)
+    expect(finishNexonSignInMock).toHaveBeenCalledWith('열쇠', '영수증', { fresh: true })
+    expect(useAuthStore.getState().status).toBe('signedIn')
+    expect(showSuccessMock).toHaveBeenCalledWith('넥슨 계정을 연결했어요')
+    expect(resolveAfterSignInMock).toHaveBeenCalledWith([account('acc-1')])
+    expect(pullAfterSignInMock).toHaveBeenCalled()
+  })
+
+  it.each([
+    ['실패', { kind: 'failed' }, '넥슨 로그인에 실패했습니다'],
+    ['메이플 ID 없음', { kind: 'noMapleId' }, '이 넥슨 ID 에 연결된 메이플 ID 를 찾지 못했어요'],
+  ])('%s 은 앱과 같은 말을 한다', async (_label, result, message) => {
+    finishNexonSignInMock.mockResolvedValue(result)
+
+    expect(await useAuthStore.getState().finishNexonAccount('열쇠', '영수증')).toBe(false)
+    expect(showErrorMock).toHaveBeenCalledWith(message)
+    expect(resolveAfterSignInMock).not.toHaveBeenCalled()
+  })
+
+  // 앞 사람의 기록을 묻는 창에서 `그만두기` 를 고른 것이다. 스스로 그만둔 것이라 알리지 않는다.
+  it('그만두면 아무 말도 하지 않는다', async () => {
+    finishNexonSignInMock.mockResolvedValue({ kind: 'cancelled' })
+
+    expect(await useAuthStore.getState().finishNexonAccount('열쇠', '영수증', { fresh: true })).toBe(false)
+    expect(showErrorMock).not.toHaveBeenCalled()
+    expect(showSuccessMock).not.toHaveBeenCalled()
   })
 })
 

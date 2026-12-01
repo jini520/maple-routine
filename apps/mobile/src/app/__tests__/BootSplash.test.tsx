@@ -10,7 +10,7 @@ import { markBootSplashCovering, useBootSplashDone } from '../../hooks/useBootSp
 import { hideSplashScreen } from '@maple-routine/core/native/splash-screen'
 import { BOOT_SPLASH_HOLD_MS, BootSplash } from '../BootSplash'
 import { entranceEndMs } from '../splash/animations'
-import { WORDMARK_GLYPHS } from '../splash/wordmark'
+import { WORDMARK_GLYPHS } from '@maple-routine/tokens/splash-wordmark'
 
 jest.mock('@maple-routine/core/native/splash-screen', () => ({
   hideSplashScreen: jest.fn(async () => {}),

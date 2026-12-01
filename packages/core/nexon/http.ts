@@ -1,5 +1,6 @@
 import {
   isInvalidApiKeyError,
+  isSharedKeyFailure,
   NexonApiError,
   NexonAuthError,
   NexonBadRequestError,
@@ -10,7 +11,7 @@ import {
   type NexonMaintenanceScope,
 } from './errors'
 import { markDeveloperKeyDead, nextDeveloperKey } from './developer-keys'
-import { waitForKeySlot } from './key-rate-limit'
+import { waitForKeySlot, waitForServerProxySlot } from './key-rate-limit'
 import { recordKeySuccess } from './key-success'
 import type { StreamLine, StreamTask } from '../server/friends-stream'
 import type { NexonCredential } from '../types/auth'
@@ -53,29 +54,38 @@ const FRIENDS_PATHS: readonly string[] = [
   '/maplestory/v1/scheduler/character-state',
 ]
 
-/** 어디로 보내고 무엇을 실을지 정해진 한 벌. `developerKey` 는 그 키로 실패했을 때 뺄 값이다. */
-interface Route {
-  url: string
-  headers: Record<string, string>
-  /** 개발자 키로 부르는 회차면 그 키. 아니면 `null`. */
-  developerKey: string | null
-}
+/**
+ * 어디로 보내고 무엇을 실을지 정해진 한 벌. 넥슨으로 직접 가거나, 우리 서버의 대리 경로로 간다.
+ * `developerKey` 는 그 키로 실패했을 때 뺄 값이다.
+ */
+type Route =
+  | {
+      kind: 'nexon'
+      url: string
+      headers: Record<string, string>
+      /** 개발자 키로 부르는 회차면 그 키. 아니면 `null`. */
+      developerKey: string | null
+    }
+  | { kind: 'server'; session: string; proxy: NexonProxy }
 
 /**
  * 어디로 보내고 무엇을 실을까. **전송이 갈리는 자리는 여기 하나다.**
  *
  * client 파일들은 이것을 모른다. 갈림이 그쪽으로 흩어지면 새는 자리를 못 센다.
  *
- * 넥슨으로 가는 둘은 주소가 같고 **무엇을 싣는가**만 다르다. 로그인 + 프렌즈는 넥슨이 아니라
- * 우리 서버의 스트림으로 가므로 여기 없다(`requestViaStream`).
- *   API 키 자격        `x-nxopen-api-key`  사용자 키
- *   로그인 + 그 밖      `x-nxopen-api-key`  개발자 키
+ * 로그인 + 프렌즈는 넥슨이 아니라 우리 서버의 스트림으로 가므로 여기 없다(`requestViaStream`).
+ *   API 키 자격        넥슨에 `x-nxopen-api-key`  사용자 키
+ *   로그인 + 그 밖      대리 경로가 꽂혔으면(웹) 우리 서버가 서버의 키로 대신 부른다
+ *                      안 꽂혔으면(앱) 넥슨에 `x-nxopen-api-key`  개발자 키
  */
 function routeOf(path: string, credential: NexonCredential): Route {
   const url = `${API_BASE_URL}${path}`
   if (credential.type === 'key') {
-    return { url, headers: { 'x-nxopen-api-key': credential.value }, developerKey: null }
+    return { kind: 'nexon', url, headers: { 'x-nxopen-api-key': credential.value }, developerKey: null }
   }
+
+  // 웹 번들에는 개발자 키가 없다. 누구나 개발자 도구로 번들을 열어 볼 수 있어서다.
+  if (nexonProxy !== null) return { kind: 'server', session: credential.value, proxy: nexonProxy }
 
   // Open ID 가 안 여는 경로다. 로그인 사용자는 자기 키가 없으니 번들에 박은 키로 부른다.
   const developerKey = nextDeveloperKey()
@@ -84,7 +94,7 @@ function routeOf(path: string, credential: NexonCredential): Route {
     throw new NexonNetworkError(`넥슨 로그인으로는 부를 수 없는 경로입니다: ${bareOf(path)}`)
   }
 
-  return { url, headers: { 'x-nxopen-api-key': developerKey }, developerKey }
+  return { kind: 'nexon', url, headers: { 'x-nxopen-api-key': developerKey }, developerKey }
 }
 
 /** 물음표 앞. 확률 기록이 날짜로, 스케줄러가 ocid 로 걸러 와서 경로만 떼야 프렌즈인지 가려진다. */
@@ -130,9 +140,9 @@ export function setRetryWaitForTest(wait: ((ms: number) => Promise<void>) | null
   retryWait = wait ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
 }
 
-/** 번들 개발자 키로 부른 요청이 429 를 받았나. 사용자 키의 429 는 다시 부르지 않고 모달로 사용자가 고른다. */
+/** 함께 쓰는 키(번들 개발자 키 · 서버의 키)로 부른 요청이 429 를 받았나. 사용자 키의 429 는 다시 부르지 않고 모달로 사용자가 고른다. */
 function isDeveloperKeyRateLimit(error: unknown): boolean {
-  return error instanceof NexonRateLimitError && error.developerKey !== undefined
+  return error instanceof NexonRateLimitError && isSharedKeyFailure(error)
 }
 
 /**
@@ -190,6 +200,20 @@ export type FriendsStream = (
 ) => Promise<StreamLine[]>
 
 let friendsStream: FriendsStream | null = null
+
+/**
+ * 로그인 사용자의 프렌즈 밖 경로를 우리 서버가 서버의 키로 대신 부르는 함수. **웹이 부팅 때 꽂는다.**
+ *
+ * 넥슨의 답(상태와 본문)을 그대로 돌려받는다. 앱은 꽂지 않아 번들 개발자 키로 넥슨을 직접 부른다.
+ */
+export type NexonProxy = (session: string, path: string, signal: AbortSignal) => Promise<Response>
+
+let nexonProxy: NexonProxy | null = null
+
+/** 웹 부팅이 한 번 부른다. 테스트는 `null` 로 걷는다. */
+export function setNexonProxy(proxy: NexonProxy | null): void {
+  nexonProxy = proxy
+}
 
 /** 부팅이 한 번 부른다. 앞 스트림의 묶음 · 요청 간격 · 쉼은 잇지 않는다. */
 export function setFriendsStream(stream: FriendsStream | null): void {
@@ -497,34 +521,37 @@ function deadDeveloperKeyOf(error: unknown): string | null {
 }
 
 async function requestOnce<T>(path: string, credential: NexonCredential, options?: RequestOptions): Promise<T> {
-  const { url, headers, developerKey } = routeOf(path, credential)
-  // 사용자 키만 센다. 기다린 뒤에 시간 제한을 건다. 기다린 시간이 응답 시간으로 잡히면 안 된다.
+  const route = routeOf(path, credential)
+  const developerKey = route.kind === 'nexon' ? route.developerKey : null
+  // 사용자 키와 대리 경로만 센다. 기다린 뒤에 시간 제한을 건다. 기다린 시간이 응답 시간으로 잡히면 안 된다.
   if (credential.type === 'key' && options?.skipKeyRateLimit !== true) await waitForKeySlot(credential.value)
+  if (route.kind === 'server') await waitForServerProxySlot()
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
 
   let response: Response
   try {
-    response = await fetch(url, {
-      headers,
-      signal: controller.signal,
-    })
+    response =
+      route.kind === 'server'
+        ? await route.proxy(route.session, path, controller.signal)
+        : await fetch(route.url, { headers: route.headers, signal: controller.signal })
   } catch (error) {
     throw new NexonNetworkError('Nexon API 요청에 실패했습니다', { cause: error })
   } finally {
     clearTimeout(timeoutId)
   }
 
-  // 어느 개발자 키로 난 실패인지 실어 보낸다. 부르는 쪽이 그 키를 뺄지 정한다.
+  // 어느 개발자 키로, 또는 서버가 대신 부르다 난 실패인지 실어 보낸다. 부르는 쪽이 그 키를 뺄지, 사용자의 키 탓인지 정한다.
   const 실어서 = <E extends NexonApiError>(error: E): E => {
     if (developerKey !== null) error.developerKey = developerKey
+    if (route.kind === 'server') error.viaServer = true
     return error
   }
 
   if (response.status === 401 || response.status === 403) {
-    // 자격의 종류가 처방을 가른다. **액세스 토큰으로 부르다 받은 401** 은 그 토큰이 죽은 것이라
-    // 탓할 키가 없고, 사용자가 할 일은 키 재입력이 아니라 재로그인이다. 개발자 키로 부른 회차는
-    // **키가 죽은 것**이라 이쪽이 아니다.
+    // 자격의 종류가 처방을 가른다. **세션으로 부르다 받은 401** 은 그 세션이 죽은 것이라
+    // 탓할 키가 없고, 사용자가 할 일은 키 재입력이 아니라 재로그인이다. 대리 경로도 세션이 죽었을 때만 401 이다.
+    // 개발자 키로 부른 회차는 **키가 죽은 것**이라 이쪽이 아니다.
     throw 실어서(
       credential.type === 'login' && developerKey === null
         ? new NexonSignInRequiredError('넥슨 로그인이 만료되었습니다')

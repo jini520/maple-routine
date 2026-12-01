@@ -7,7 +7,7 @@
 
 import {
   isInvalidApiKeyError,
-  NexonApiError,
+  isSharedKeyFailure,
   NexonBadRequestError,
   NexonMaintenanceError,
   NexonNoCharacterError,
@@ -76,8 +76,8 @@ export function toScheduleSyncError(error: unknown, apiKey?: string): ScheduleSy
   if (error instanceof NexonMaintenanceError) {
     return { kind: error.scope === 'game' ? 'gameMaintenance' : 'apiMaintenance' }
   }
-  // 앱에 든 개발자 키의 실패는 사용자가 고칠 수 없다. 키 탓으로 접으면 확인이 사용자의 API 키를 지운다.
-  if (error instanceof NexonApiError && error.developerKey !== undefined && isDeveloperKeyProblem(error)) {
+  // 앱에 든 개발자 키나 서버의 키로 부른 실패는 사용자가 고칠 수 없다. 키 탓으로 접으면 확인이 사용자의 API 키를 지운다.
+  if (isSharedKeyFailure(error) && isDeveloperKeyProblem(error)) {
     return { kind: 'network' }
   }
   // 401/403 만이 아니라 400 OPENAPI00005 도 무효 키다. 판정은 nexon/errors 한 곳.

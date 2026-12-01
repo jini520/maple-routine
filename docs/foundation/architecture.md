@@ -61,22 +61,25 @@ apps/mobile/      앱
     ├── types/        직업 테마 타입
     ├── boot.ts       포트 주입(installPorts) · 게임 데이터 덮어쓰기(loadGameData)
     └── boot-splash.ts  첫 렌더까지 스플래시를 유지하는 실패 안전 타이머
-apps/web/         웹(Next.js). 비로그인 홈(/) 밖의 페이지는 틀만 있고 본문은 페이지마다 채운다(ADR-307)
+apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무리(/auth/nexon) 밖의 페이지는 틀만 있고 본문은 페이지마다 채운다(ADR-307)
 ├── next.config.ts  정적 내보내기(out/) · core 와 tokens 를 함께 컴파일 · Turbopack 루트
 ├── tailwind.config.cjs · postcss.config.mjs  Tailwind CSS v4. 글자 계단만 tokens 에서 읽고 나머지 테마는 globals.css
 ├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
 ├── scripts/      내보낸 파일 검사(check-export.mjs). pnpm build:web 이 빌드 뒤에 돌린다
 ├── public/       주소 그대로 내는 파일. landing/ 은 비로그인 홈의 그림이다
 └── src/
-    ├── app/          페이지(App Router). 폴더 경로가 주소이고, layout.tsx 가 모든 페이지의 틀 · 테마 스크립트 · 색을 건다
+    ├── app/          페이지(App Router). 폴더 경로가 주소이고, layout.tsx 가 모든 페이지의 틀 · 테마 스크립트 · 색을 건다.
+    │                 web-shell.tsx 가 부팅 · 잠금 창 · 토스트 · 주소 막기를 맡고, onboarding/ 은 온보딩 창을 세운다
     ├── components/   공용 UI. 앱처럼 atoms · molecules · organisms · templates 네 단계
-    ├── navigation/   상단 바의 메뉴 표와 주소로 지금 칸을 찾는 함수
+    ├── navigation/   상단 바의 메뉴 표와 주소로 지금 칸을 찾는 함수(menu.ts) · 로그인 상태로 주소를 막는 함수(access.ts)
     ├── theme/        첫 그림 전에 라이트 · 다크를 거는 스크립트
-    ├── features/     웹만 쓰는 기능. 지금은 notices/(서버에서 받은 공지를 나눠 주는 자리 · 소식 창의 상태 · 그릴 글을 고르는 함수)
-    ├── lib/          범용 함수. 지금은 꺾은선 경로(spark-path.ts)
-    ├── storage/      기기 저장소의 웹 어댑터(adapters/). SQLite 는 전용 워커에서 OPFS 에 연다
+    ├── features/     웹만 쓰는 기능. notices/(서버에서 받은 공지를 나눠 주는 자리 · 소식 창의 상태 · 그릴 글을 고르는 함수) ·
+    │                 auth/(넥슨 로그인으로 탭을 보냈다 돌아오는 왕복) · session/(로그인 창의 열림과 단계)
+    ├── lib/          범용 함수. 꺾은선 경로(spark-path.ts) · 게임 데이터 그림의 주소(image-ref.ts)
+    ├── storage/      기기 저장소의 웹 어댑터(adapters/). SQLite 는 전용 워커에서 OPFS 에 연다. 넥슨 로그인의 짝을 탭에 두는 곳(nexon-sign-in.ts)
+    ├── native/       네이티브 포트의 웹 어댑터(adapters/). 브라우저에 없는 기능은 아무 일도 하지 않는 포트(web-absent.ts)다
     ├── types/        타입을 내지 않는 패키지의 선언
-    └── boot.ts       포트 주입(installPorts). 저장소를 처음 쓰기 전에 부른다
+    └── boot.ts       포트 주입(installPorts) · 게임 데이터 열기(startWebData) · 셸이 첫 렌더에서 부르는 한 번의 부팅(bootWebOnce)
 packages/core/    앱과 웹이 함께 쓰는 로직. src 없이 폴더를 바로 둔다. 앱과 웹은 @maple-routine/core/<경로> 로 가져온다
 ├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
 ├── __tests__/    core 의 경계 검사(플랫폼 패키지 · 앱을 가져오지 않는지)
@@ -93,7 +96,9 @@ packages/core/    앱과 웹이 함께 쓰는 로직. src 없이 폴더를 바�
 packages/tokens/  앱과 웹이 함께 쓰는 디자인 값. @maple-routine/tokens/<파일> 로 가져온다
 ├── package.json
 ├── typography.cjs  글자 크기 · 줄 높이 · 굵기 표. 역할마다 고르는 표는 design-system/typography.md
-└── icon-paths.ts   lucide 에 없는 그림 아이콘 셋(단풍잎 · 배낭 · 카카오톡)의 좌표
+├── icon-paths.ts   lucide 에 없는 그림 아이콘 셋(단풍잎 · 배낭 · 카카오톡)의 좌표
+├── splash-leaf.ts  스플래시의 모서리를 둥글린 단풍잎 경로. 앱 로그인 화면과 웹 로그인 창의 이름 묶음도 쓴다
+└── splash-wordmark.ts  `메이플 루틴` 글자의 SVG 패스. apps/mobile/scripts/make-splash-wordmark.py 가 만든다
 ```
 
 ## 레이어

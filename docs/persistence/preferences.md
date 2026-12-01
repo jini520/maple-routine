@@ -1,7 +1,7 @@
 # Preferences
 
-키 하나에 문자열 하나를 저장하는 저장소다. iOS 는 `UserDefaults`, Android 는 SharedPreferences 이고 암호화하지
-않는다. 구조가 있는 값은 저장하는 쪽이 `JSON.stringify` 해서 넣는다.
+키 하나에 문자열 하나를 저장하는 저장소다. iOS 는 `UserDefaults`, Android 는 SharedPreferences, 웹은 브라우저의 `localStorage` 이고
+암호화하지 않는다. 구조가 있는 값은 저장하는 쪽이 `JSON.stringify` 해서 넣는다.
 
 ## 관련 소스
 
@@ -11,6 +11,7 @@
 | `storage/ports.ts` | `PreferencesPort`(`get` · `set` · `remove` · `keys`)와 호출용 `preferences` |
 | `storage/adapters/rn-preferences.ts` | 포트 구현. 로컬 모듈 `apps/mobile/modules/capacitor-storage` 를 부른다 |
 | `storage/adapters/capacitor-storage-keys.ts` | iOS 키 접두사 규칙(`capacitor-storage.md`) |
+| `apps/web/src/storage/adapters/web-preferences.ts` | 웹의 포트 구현. `localStorage` 에 core 의 키 앞에 `pref:` 를 붙여 둔다. `keys()` 는 이 접두사의 키만 접두사를 떼고 돌려준다 |
 | `storage/cache-data.ts` | 데이터 삭제가 그룹마다 지우는 키 목록 |
 | `storage/legacy-cleanup.ts` | 부팅 때 옛 키를 한 번 지우는 정리와 옛 값 읽기([[ADR-142]] 결정 12) |
 | `storage/*.ts` | 키마다 읽고 쓰는 어댑터 |

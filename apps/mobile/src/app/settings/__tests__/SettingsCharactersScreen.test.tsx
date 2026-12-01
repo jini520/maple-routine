@@ -42,7 +42,7 @@ import {
   renderOverlay,
   type AtomElement,
 } from '../../../components/__tests__/render-atom'
-import { moveOcid } from '../../../hooks/useSelectionDraft'
+import { moveOcid } from '@maple-routine/core/features/character-manage/use-selection-draft'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { setHapticsPort } from '@maple-routine/core/native/ports'
 import { SettingsCharactersScreen } from '../SettingsCharactersScreen'

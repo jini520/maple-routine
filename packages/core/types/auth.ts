@@ -54,9 +54,9 @@ export interface NexonApiKeyMethod {
 /**
  * 앱이 도는 플랫폼. **넥슨 애플리케이션이 플랫폼마다 따로 등록된다.**
  *
- * `client_id` 와 secret 이 쌍으로 갈려서, 서버가 요청마다 어느 쌍을 쓸지 골라야 한다.
+ * `client_id` 와 secret 이 쌍으로 갈려서, 서버가 요청마다 어느 쌍을 쓸지 골라야 한다. 웹은 웹 애플리케이션의 쌍이다.
  */
-export type Platform = 'ios' | 'android'
+export type Platform = 'ios' | 'android' | 'web'
 
 /**
  * 넥슨 로그인 하나. **앱이 드는 것은 서버 세션뿐이다.**

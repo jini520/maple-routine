@@ -17,9 +17,9 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { resolveRepresentative } from '@maple-routine/core/features/character-manage/derivations'
-import { getRepresentativeCharacter } from '@maple-routine/core/storage/character-selection'
-import { useWorldLeapStore } from '@maple-routine/core/features/character-manage/world-leap-store'
+import { resolveRepresentative } from './derivations'
+import { getRepresentativeCharacter } from '../../storage/character-selection'
+import { useWorldLeapStore } from './world-leap-store'
 
 export interface SelectionDraft {
   selectedOcids: string[]

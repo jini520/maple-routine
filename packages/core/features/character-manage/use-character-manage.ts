@@ -1,5 +1,5 @@
 /**
- * 캐릭터 관리 화면의 상태 한 벌. 설정 하위 페이지와 온보딩 단계가 함께 쓰는 훅.
+ * 캐릭터 관리 화면의 상태 한 벌. 앱의 설정 하위 페이지 · 캐릭터 설정 화면과 웹의 온보딩 창이 함께 쓰는 훅.
  *
  * 이 파일은 **조립만** 한다. 일은 셋으로 갈려 있다.
  *
@@ -19,15 +19,15 @@ import {
   buildSelectedCharacterViews,
   type AccountSummaryView,
   type SelectedCharacterView,
-} from '@maple-routine/core/features/character-manage/derivations'
-import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
-import type { ScheduleSyncError } from '@maple-routine/core/features/schedule-sync/schedule-sync'
-import type { CharacterPickerEntry } from '@maple-routine/core/types'
-import type { NexonCredential } from '@maple-routine/core/types/auth'
+} from './derivations'
+import { useTrackedOcids } from '../schedule-sync/use-schedule-queries'
+import type { ScheduleSyncError } from '../schedule-sync/schedule-sync'
+import type { CharacterPickerEntry } from '../../types'
+import type { NexonCredential } from '../../types/auth'
 
-import { useAccountRosters } from './useAccountRosters'
-import { useKnownProfiles } from './useKnownProfiles'
-import { useSelectionDraft } from './useSelectionDraft'
+import { useAccountRosters } from './use-account-rosters'
+import { useKnownProfiles } from './use-known-profiles'
+import { useSelectionDraft } from './use-selection-draft'
 
 export interface CharacterManageController {
   // 아래 층의 머리

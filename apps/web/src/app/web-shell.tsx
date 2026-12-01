@@ -1,0 +1,213 @@
+'use client'
+
+import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
+import { useAuthStore } from '@maple-routine/core/features/auth/store'
+import { useDeviceConversionStatus } from '@maple-routine/core/features/device-conversion/run'
+import { refreshGameData, retryGameData, useGameDataStatus } from '@maple-routine/core/features/game-data/sync'
+import { queryClient } from '@maple-routine/core/features/query/client'
+import { createQueryPersistOptions, markQueryCacheRestored } from '@maple-routine/core/features/query/persist'
+import {
+  checkServerMaintenance,
+  shownMaintenanceUntil,
+  useServerMaintenanceStore,
+  watchServerMaintenance,
+} from '@maple-routine/core/features/server-maintenance/store'
+import { startServerSyncAfterWrites } from '@maple-routine/core/features/server-sync/after-write'
+import { kickServerSync } from '@maple-routine/core/features/server-sync/kick'
+import { focusManager } from '@tanstack/react-query'
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
+import { usePathname, useRouter } from 'next/navigation'
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+
+import { bootWebOnce } from '../boot'
+import { AccountDeletionHost, ApiKeyNoticeHost, DevelopmentStageKeyHost, UnsyncedRecordsHost } from './auth/auth-notices'
+import { SignInHost } from './auth/sign-in-host'
+import { OnboardingHost } from './onboarding/onboarding-host'
+import { GameDataFailedLock } from '../components/organisms/GameDataFailedLock'
+import { ServerMaintenanceLock } from '../components/organisms/ServerMaintenanceLock'
+import { ToastStack } from '../components/organisms/ToastStack'
+import { useSignInWindow } from '../features/session/sign-in-window'
+import { guardRoute, webAccessOf, type WebAccess } from '../navigation/access'
+
+export interface WebSession {
+  readonly access: WebAccess
+  /** 로그인 창을 연다. 상단 바의 `로그인` · 자물쇠 묶음 · 홈의 `로그인하고 시작하기` 가 부른다 */
+  readonly openSignIn: () => void
+}
+
+const WebSessionContext = createContext<WebSession>({ access: 'unknown', openSignIn: () => {} })
+
+/** 지금 접근과 로그인 창 열기. 셸 안의 어디서든 읽는다 */
+export function useWebSession(): WebSession {
+  return useContext(WebSessionContext)
+}
+
+const persistOptions = createQueryPersistOptions()
+
+/**
+ * 모든 페이지를 감싸는 셸. 앱 `AppShell` 의 웹판이고, 부팅 순서가 이 파일의 실질이다.
+ *
+ * 1. 첫 렌더에서 포트를 꽂고 게임 데이터를 연다(`bootWebOnce`). 서버에서 굽는 HTML 에는 부팅이 없다.
+ * 2. 페이지는 늘 그린다. 비로그인 홈 · 공지 · 유틸리티는 로그인과 게임 데이터 없이 보여야 하고, 정적 HTML 로 구워 검색에 나간다.
+ * 3. 서버 점검이면 점검 잠금 창을, 게임 데이터를 받지 못했으면 실패 잠금 창을 페이지 위에 세운다.
+ * 4. 게임 데이터가 준비되고 기기 변환이 끝나고 점검이 아니면 로그인을 복원하는 층(`SessionLayer`)을 붙인다. 앱과 같이, 빈 표를 읽은
+ *    일이 엉뚱한 일을 하지 않게 하려는 것이다.
+ * 5. 복원한 접근으로 주소를 막는다(`guardRoute`).
+ *
+ * 잠금 창 · 로그인 층 · 토스트는 마운트 뒤에만 그린다. 셋이 읽는 상태는 브라우저에만 있어서, 구운 HTML 과 첫 렌더가 달라지면 React 가
+ * 하이드레이션을 버린다.
+ *
+ * @example
+ * <WebShell>{page}</WebShell>
+ */
+export function WebShell({ children }: { readonly children: ReactNode }) {
+  useState(() => {
+    if (typeof window !== 'undefined') bootWebOnce()
+    return true
+  })
+  const mounted = useIsClient()
+  const signInOpen = useSignInWindow((state) => state.open)
+  const resolved = useAppEntryStore((state) => state.resolved)
+  const stage = useAppEntryStore((state) => state.stage)
+  const access = webAccessOf(resolved, stage)
+  const pathname = usePathname()
+  const router = useRouter()
+
+  // 로그인하면 열려 있던 로그인 창의 상태도 닫는다. 남겨 두면 로그아웃하는 순간 그 창이 다시 선다.
+  useEffect(() => {
+    if (access === 'ready' || access === 'onboarding') useSignInWindow.getState().close()
+  }, [access])
+
+  useEffect(() => {
+    const redirect = guardRoute(pathname, access)
+    if (redirect === null) return
+    router.replace(redirect.to)
+    if (redirect.openSignIn) useSignInWindow.getState().show()
+  }, [pathname, access, router])
+
+  const session = useMemo<WebSession>(() => ({ access, openSignIn: useSignInWindow.getState().show }), [access])
+
+  return (
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={persistOptions}
+      onSuccess={markQueryCacheRestored}
+      onError={markQueryCacheRestored}
+    >
+      <WebSessionContext.Provider value={session}>
+        {children}
+        {mounted ? (
+          <ShellLayers
+            // 온보딩 중에도 연다. 캐릭터 설정의 뒤로가 로그인 창을 연다.
+            signInOpen={signInOpen && (access === 'signedOut' || access === 'onboarding')}
+            onCloseSignIn={useSignInWindow.getState().close}
+            // 로그인 창이 서 있는 동안은 내린다. 닫으면 다시 선다.
+            showOnboarding={access === 'onboarding' && pathname === '/' && !signInOpen}
+          />
+        ) : null}
+      </WebSessionContext.Provider>
+    </PersistQueryClientProvider>
+  )
+}
+
+const subscribeNothing = () => () => {}
+
+/** 브라우저에서 하이드레이션을 마쳤는가. 구운 HTML 과 하이드레이션 렌더에서는 거짓이다 */
+function useIsClient(): boolean {
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  )
+}
+
+interface ShellLayersProps {
+  readonly signInOpen: boolean
+  readonly onCloseSignIn: () => void
+  readonly showOnboarding: boolean
+}
+
+/** 마운트 뒤에 붙는 것. 잠금 창 · 로그인 층 · 토스트다. 토스트가 마지막이라 창 위에 선다 */
+function ShellLayers(props: ShellLayersProps) {
+  const gameData = useGameDataStatus()
+  const conversion = useDeviceConversionStatus()
+  const maintenanceLocked = useServerMaintenanceStore((state) => state.locked)
+  const maintenanceUntil = useServerMaintenanceStore(shownMaintenanceUntil)
+
+  // 서버가 점검 중인지 켜자마자 묻고 주기로 다시 묻는다. 페이지는 이 답을 기다리지 않는다.
+  useEffect(() => watchServerMaintenance(), [])
+  // 탭을 가렸다 돌아오면 게임 데이터가 바뀌었는지와 점검 중인지 묻는다. 주기만 믿으면 점검을 최대 5분 늦게 안다.
+  useReturnToTab(returnToTab)
+
+  return (
+    <>
+      {/* 덮지 않고 로그인 층을 내린다. 덮기만 하면 아래의 조회와 쓰기가 점검 중에도 나간다. */}
+      {!maintenanceLocked && gameData.phase === 'ready' && conversion === 'done' ? <SessionLayer {...props} /> : null}
+      {maintenanceLocked ? (
+        <ServerMaintenanceLock until={maintenanceUntil} />
+      ) : gameData.phase === 'failed' ? (
+        <GameDataFailedLock onRetry={() => void retryGameData()} />
+      ) : null}
+      <ToastStack />
+    </>
+  )
+}
+
+function returnToTab(): void {
+  void refreshGameData()
+  void checkServerMaintenance()
+}
+
+/** 탭이 가려졌다가 다시 보일 때 부르는 훅. 쿼리의 복귀 재조회와 같은 신호(`focusManager`)를 받는다 */
+function useReturnToTab(onReturn: () => void): void {
+  useEffect(
+    () =>
+      focusManager.subscribe((focused) => {
+        if (focused) onReturn()
+      }),
+    [onReturn],
+  )
+}
+
+/**
+ * 저장된 로그인을 읽고, 로그인했으면 기록을 서버와 맞추는 층. 로그인 창 · 온보딩 창 · 인증 알림 창이 여기 선다.
+ *
+ * 인증과 진입 단계를 각자 읽는다. 둘 다 저장된 키를 보지만 묻는 것이 달라서(로그인했는가 · 어느 창이 서는가) 한쪽이 다른 쪽에서
+ * 나오지 않는다.
+ *
+ * 창은 그리는 차례대로 위에 선다. 개발 단계 키 창이 마지막인 것은 로그인 창과 키 바꾸기 창에서 넣은 키에 답하는 창이라서다.
+ */
+function SessionLayer(props: ShellLayersProps) {
+  const isReady = useAppEntryStore((state) => state.stage === 'ready')
+
+  useEffect(() => {
+    void useAuthStore.getState().restoreFromStorage()
+  }, [])
+
+  useEffect(() => {
+    void useAppEntryStore.getState().resolveFromStorage()
+  }, [])
+
+  // 서버가 이 브라우저의 넥슨 계정을 알게 한 뒤 대기 표를 올린다. 페이지를 막지 않는다. 로그인 전에 돌면 신원이 없어 헛돈다.
+  useEffect(() => {
+    if (!isReady) return
+    void kickServerSync()
+  }, [isReady])
+
+  // 기록을 쓰면 회차를 깨워 쓴 직후에 올린다.
+  useEffect(() => {
+    if (!isReady) return
+    return startServerSyncAfterWrites()
+  }, [isReady])
+
+  return (
+    <>
+      {props.signInOpen ? <SignInHost onClose={props.onCloseSignIn} /> : null}
+      {props.showOnboarding ? <OnboardingHost onBackToSignIn={useSignInWindow.getState().show} /> : null}
+      <ApiKeyNoticeHost />
+      <AccountDeletionHost />
+      <UnsyncedRecordsHost />
+      <DevelopmentStageKeyHost />
+    </>
+  )
+}

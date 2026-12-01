@@ -212,6 +212,11 @@ function download(locked: boolean): Promise<void> {
   return running
 }
 
+export interface StartGameDataOptions {
+  /** 거짓이면 받기 전 용량 확인을 건너뛴다. 웹은 그림을 내려받지 않고 서버 주소를 그대로 써서 물을 용량이 없다. 기본은 참 */
+  askBeforeDownload?: boolean
+}
+
 /**
  * 켤 때 한 번. 포트 주입 뒤에 부른다. **던지지 않는다.**
  *
@@ -219,8 +224,13 @@ function download(locked: boolean): Promise<void> {
  * 받는다. 새 번들이 계약 판을 바꾸면 먼저 받은 게임 데이터를 재시작 뒤 또 받게 된다. 열 때는 기다리지 않는다.
  *
  * @param onBoot 부팅 때의 OTA 확인. 게임 데이터 받기를 시작해도 될 때 끝난다
+ * @param options 받기 전 확인을 할지
  */
-export async function startGameData(onBoot?: (context: GameDataBootContext) => Promise<void>): Promise<void> {
+export async function startGameData(
+  onBoot?: (context: GameDataBootContext) => Promise<void>,
+  options?: StartGameDataOptions,
+): Promise<void> {
+  if (options?.askBeforeDownload === false) confirmed = true
   setAssetBaseUri(getAssetFilesPort().directoryUri())
   const copy = await loadGameDataCopy().catch(() => null)
   const data = copy?.contract === GAME_DATA_CONTRACT ? parseAll(copy.sections) : null

@@ -21,6 +21,8 @@ const GROUP_ICONS: Record<GroupId, LucideIcon> = {
 export interface WebTopBarProps {
   readonly pathname: string
   readonly signedIn: boolean
+  /** 저장된 로그인을 아직 읽지 않았다. 오른쪽 단추 자리를 비운다 */
+  readonly restoring?: boolean
   /** 비로그인이 로그인 단추나 잠긴 묶음을 눌렀을 때. 둘 다 같은 로그인 창을 연다 */
   readonly onSignInPress: () => void
   /** 로그인했을 때 오른쪽에 두는 단추(인벤토리 · 캐릭터 관리) */
@@ -36,7 +38,7 @@ export interface WebTopBarProps {
  * @example
  * <WebTopBar pathname={pathname} signedIn={false} onSignInPress={openSignIn} />
  */
-export function WebTopBar({ pathname, signedIn, onSignInPress, accountActions }: WebTopBarProps) {
+export function WebTopBar({ pathname, signedIn, restoring = false, onSignInPress, accountActions }: WebTopBarProps) {
   const [hovered, setHovered] = useState<WebMenuGroup | null>(null)
   const location = locateMenu(pathname)
   const row = subMenuRow(location, hovered, signedIn)
@@ -68,7 +70,7 @@ export function WebTopBar({ pathname, signedIn, onSignInPress, accountActions }:
           </ul>
         </nav>
         <div className="flex w-[280px] items-center justify-end gap-1.5">
-          {signedIn ? (
+          {restoring ? null : signedIn ? (
             accountActions
           ) : (
             <button

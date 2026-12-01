@@ -24,7 +24,7 @@ import { revokeNexonSession } from '../../server/nexon-auth'
 import { useToastStore } from '../toast/store'
 import { formatAuthError, toAuthError } from './format'
 import { apiKeyCredential, credentialOf } from '../../lib/nexon-credential'
-import { signInWithNexon } from './nexon-login'
+import { finishNexonSignIn, signInWithNexon, type NexonSignInResult } from './nexon-login'
 import { pruneCoveredApiKeys } from './prune-covered-keys'
 import { currentCredential } from './current-credential'
 import { reusableNexonAccountId } from './reentry-account-id'
@@ -82,6 +82,13 @@ export interface AuthStore extends AuthState {
    */
   signInWithNexonAccount(options?: { fresh?: boolean }): Promise<boolean>
   /**
+   * 웹의 넥슨 로그인 마무리. 넥슨 페이지에 갔다가 돌아온 페이지가 시작한 탭의 `redeemKey` 와 돌아온 `receipt` 로 부른다.
+   * 세션을 받은 뒤의 일과 결과는 `signInWithNexonAccount` 와 같다.
+   *
+   * @param options 로그인 창에서 시작했으면 `{ fresh: true }`
+   */
+  finishNexonAccount(redeemKey: string, receipt: string, options?: { fresh?: boolean }): Promise<boolean>
+  /**
    * 메이플 ID 가 없는 넥슨 로그인을 떼는 출구. 서버 세션을 거두고 API 키는 남긴다.
    *
    * 남은 수단이 있으면 `true` 이고 화면이 그 수단으로 목록을 다시 받는다. 없으면 로그인 화면으로 보내고 `false`.
@@ -115,6 +122,53 @@ function rateLimitAttemptOf(apiKey: string | null): number {
 
 export function resetRateLimitNoticesForTest(): void {
   rateLimitNotices.clear()
+}
+
+/**
+ * 넥슨 로그인 한 번을 돌리고 그 끝을 앱에 잇는다. 앱의 인증 창 로그인과 웹의 돌아온 페이지 마무리가 같은 끝을 낸다.
+ *
+ * 앱으로 넘어갈 수 있으면 `true`.
+ */
+async function settleNexonSignIn(run: () => Promise<NexonSignInResult>, options: { fresh?: boolean } | undefined): Promise<boolean> {
+  if (nexonSignInRunning) return false
+  nexonSignInRunning = true
+  try {
+    const result = await run()
+    // 사용자가 창을 닫거나 동의 화면에서 취소한 것이라 아무 일도 안 일어난 것이다. 안내를 띄우면
+    // 자기가 그만둬 놓고 무엇이 잘못됐나 찾게 된다.
+    if (result.kind === 'cancelled') return false
+    if (result.kind === 'failed') {
+      useToastStore.getState().showError('넥슨 로그인에 실패했습니다')
+      return false
+    }
+    // 로그인은 저장되지 않았다. 로그인 화면이면 그 자리에, 연동 시트면 앱에 그대로 남는다.
+    if (result.kind === 'noMapleId') {
+      useToastStore.getState().showError('이 넥슨 ID 에 연결된 메이플 ID 를 찾지 못했어요')
+      return false
+    }
+
+    // 세션은 이미 적혔다. 여기서부터는 **앱을 여는 일**이다.
+    const credential = await currentCredential()
+    if (credential === null) return false
+
+    // 목록은 로그인이 저장 전에 받아 왔다. 소속은 계정 id 가 정해진 지금 적는다.
+    const { accounts } = result
+    primeCharacterList(credential, accounts)
+    if (options?.fresh === true) {
+      // 받기가 이 소속으로 받은 해시를 원문으로 바꾼다. 비운 추적 목록을 서버 것으로 채운다.
+      await recordCharacterListNow(accounts, credential.accountId)
+      await pullAfterSignIn()
+    } else {
+      recordCharacterList(accounts, credential.accountId)
+    }
+
+    useToastStore.getState().showSuccess('넥슨 계정을 연결했어요')
+    useAuthStore.setState((state) => authReducer(state, { type: 'API_KEY_VERIFIED', accounts }))
+    await useAppEntryStore.getState().resolveAfterSignIn(accounts)
+    return true
+  } finally {
+    nexonSignInRunning = false
+  }
 }
 
 export const useAuthStore = create<AuthStore>()((set, get) => ({
@@ -331,46 +385,12 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
   },
 
   // 로그인 화면과 today 의 연동 시트가 함께 쓴다. 두 자리가 같은 끝을 내야 한다.
-  async signInWithNexonAccount(options) {
-    if (nexonSignInRunning) return false
-    nexonSignInRunning = true
-    try {
-      const result = await signInWithNexon({ fresh: options?.fresh === true })
-      // 사용자가 창을 닫거나 동의 화면에서 취소한 것이라 아무 일도 안 일어난 것이다. 안내를 띄우면
-      // 자기가 그만둬 놓고 무엇이 잘못됐나 찾게 된다.
-      if (result.kind === 'cancelled') return false
-      if (result.kind === 'failed') {
-        useToastStore.getState().showError('넥슨 로그인에 실패했습니다')
-        return false
-      }
-      // 로그인은 저장되지 않았다. 로그인 화면이면 그 자리에, 연동 시트면 앱에 그대로 남는다.
-      if (result.kind === 'noMapleId') {
-        useToastStore.getState().showError('이 넥슨 ID 에 연결된 메이플 ID 를 찾지 못했어요')
-        return false
-      }
+  signInWithNexonAccount(options) {
+    return settleNexonSignIn(() => signInWithNexon({ fresh: options?.fresh === true }), options)
+  },
 
-      // 세션은 이미 적혔다. 여기서부터는 **앱을 여는 일**이다.
-      const credential = await currentCredential()
-      if (credential === null) return false
-
-      // 목록은 로그인이 저장 전에 받아 왔다. 소속은 계정 id 가 정해진 지금 적는다.
-      const { accounts } = result
-      primeCharacterList(credential, accounts)
-      if (options?.fresh === true) {
-        // 받기가 이 소속으로 받은 해시를 원문으로 바꾼다. 비운 추적 목록을 서버 것으로 채운다.
-        await recordCharacterListNow(accounts, credential.accountId)
-        await pullAfterSignIn()
-      } else {
-        recordCharacterList(accounts, credential.accountId)
-      }
-
-      useToastStore.getState().showSuccess('넥슨 계정을 연결했어요')
-      set((state) => authReducer(state, { type: 'API_KEY_VERIFIED', accounts }))
-      await useAppEntryStore.getState().resolveAfterSignIn(accounts)
-      return true
-    } finally {
-      nexonSignInRunning = false
-    }
+  finishNexonAccount(redeemKey, receipt, options) {
+    return settleNexonSignIn(() => finishNexonSignIn(redeemKey, receipt, { fresh: options?.fresh === true }), options)
   },
 
   async leaveEmptyNexonLogin() {

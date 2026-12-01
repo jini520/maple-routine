@@ -25,7 +25,7 @@ const NAME_PX_AT_390 = 44
 const LEAF_TO_NAME = 1.17
 const GAP_PX_AT_390 = 8
 
-/** 잎 경로의 격자 비율. `splash/leaf.ts` 의 viewBox 와 같다. */
+/** 잎 경로의 격자 비율. `packages/tokens/splash-leaf.ts` 의 viewBox 와 같다. */
 const LEAF_ASPECT = 127 / 130
 
 /** 짧은 변이 390 보다 긴 만큼의 6할만 키운다. 폭을 따르면 가로로 펼친 화면에서 이름이 그림보다 넓어진다. */
