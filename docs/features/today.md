@@ -13,10 +13,12 @@ core 소스(`packages/core/`)
 | `features/today/view-model.ts` | `buildTodayViewModel`. 위젯이 읽는 값을 한 번에 만드는 순수 함수 |
 | `features/today/next-party.ts` | 다음 파티 스케줄 위젯이 그릴 회차 고르기 · D-day 줄 글자 |
 | `features/remaining-schedule/remaining-schedule.ts` | 캐릭터 하나의 체크리스트(끝낸 것 포함)와 거기서 고른 남은 것. 미완료 스케줄 알림과 같은 함수다 |
-| `features/remaining-schedule/order.ts` | 남은 스케줄 탭마다의 캐릭터 차례 |
+| `features/remaining-schedule/order.ts` | 남은 스케줄 탭마다의 캐릭터 차례(`orderScheduleRows`)와, 웹이 그리는 탭마다의 체크리스트 묶음(`cycleChecklistOf`) |
+| `features/today/weekly-income.ts` | 이번 주 수익의 세그먼트(`순수익` · `수입` · `지출`)마다의 값 · 캐릭터 상위 셋 · 순수익 글자. 앱과 웹 위젯이 함께 쓴다 |
 | `features/maple-id/owners.ts` · `features/maple-id/use-maple-id-owners.ts` | 캐릭터마다의 메이플 ID 와 메이플 ID 의 차례(넥슨 계정 차례) |
 | `features/today/shared-maple-id.ts` | 앱 공유 컨텐츠 위젯에서 고른 메이플 ID. 메모리에만 들고 today 화면이 언마운트되면 비운다 |
 | `features/stats/aggregate.ts` | 이번 주 수익의 집계(통계와 같은 함수) |
+| `features/stats/slices.ts` | 도넛 조각 고르기(`categorySlices`). 넷을 넘으면 작은 조각을 `그 외 n` 으로 묶는다. 통계 도넛과 같은 함수다 |
 | `features/cashbook/ledger-query.ts` | 이번 주 가계부 줄 쿼리 `ledgerDays(from, to)`. 가계부 · 통계와 같은 열쇠다 |
 | `features/boss-profit/period-query.ts` · `round-view.ts` | 이번 주 보스 수익 쿼리 `bossProfitPeriod('weekly', 이번 주)` · 회차의 실패 표식 |
 | `features/boss-profit/drop-history-query.ts` | 드롭 기록 쿼리 `dropHistory()`. 최고가 · 미입력 위젯이 읽는다 |
@@ -59,14 +61,21 @@ core 소스(`packages/core/`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/today/page.tsx` | 페이지. 본문 템플릿 `TodayBody` 를 그린다 |
-| `app/today/today-host.tsx` | 쿼리 캐시와 스토어를 읽어 core 뷰모델을 만들고, 페이지에 들어올 때 · 탭이 다시 보일 때 조회를 건다 |
-| `components/templates/TodayBody.tsx` | 인사 줄과 위젯 네 줄을 16 간격으로 쌓는다 |
+| `app/today/page.tsx` | 페이지. 브라우저에서만 그리는 `TodayHost` 를 놓는다 |
+| `app/today/today-host.tsx` | 로그인을 마친 뒤에만 본문을 그린다. 앱 `TodayScreen` 과 같은 쿼리 · 스토어를 읽어 core 뷰모델을 만들고, 처음 불러오는 동안 불러오는 창을 띄운다 |
+| `components/templates/TodayBody.tsx` | 인사 줄과 위젯 네 줄을 16 간격으로 쌓는다. 2/3 · 1/3 줄은 칸 폭을 비율로 못 박은 격자다 |
 | `components/organisms/TodayGreeting.tsx` | 인사 줄. 대표 캐릭터와 초기화까지의 숫자 타일 |
 | `components/organisms/SharedContentWidget.tsx` · `CrystalSalesWidget.tsx` | 메이플 ID 마다의 공유 컨텐츠 · 결정석 판매. 두 위젯이 같은 쪽을 넘긴다 |
 | `components/organisms/RemainingScheduleWidget.tsx` | 캐릭터마다의 체크리스트. 셋부터 세로 열, 하나 · 둘은 가로 줄 |
 | `components/organisms/NextPartyWidget.tsx` | 다음 파티 스케줄 회차와 회차가 없을 때의 등록 칸 |
 | `components/organisms/WeeklyIncomeWidget.tsx` · `TopPriceWidget.tsx` · `UnpricedWidget.tsx` | 이번 주 수입 · 이번 주 최고가 · 가격 미입력 |
+| `components/organisms/LoadingWindow.tsx` | 처음 불러오는 동안의 400 창. 받은 수와 전체 수의 막대 |
+| `components/molecules/OccurrenceGroup.tsx` | 파티 회차의 캐릭터 칸. 열 폭 227 · 사이 6 으로 보스 수만큼 열을 차지한다 |
+| `components/molecules/BossRingPortrait.tsx` · `CrystalRing.tsx` | 난이도 색 고리를 두른 보스 초상 · 결정석 판 수 고리 |
+| `components/molecules/MapleIdBlock.tsx` · `PageButtons.tsx` | 메이플 ID 이름과 그 칸 · 메이플 ID 쪽을 넘기는 이전 · 다음 단추 |
+| `components/molecules/BossIcon.tsx` · `QuestIcon.tsx` | 남은 스케줄 줄 앞의 보스 초상 · 지역 아이콘 |
+| `lib/countdown.ts` · `lib/use-now.ts` | 초기화까지의 숫자 타일 글자 · 정한 간격마다 바뀌는 지금 시각 |
+| `lib/paging.ts` · `lib/name-lines.ts` · `lib/content-icon.ts` | 메이플 ID 쪽 나누기 · 칸 머리 이름을 두 줄로 나누기 · 컨텐츠 줄 앞의 그림 |
 
 ## 값
 
@@ -276,6 +285,7 @@ WidgetGrid            px-4 pt-2
 - 공유 컨텐츠와 결정석 판매는 메이플 ID 를 한 쪽에 셋까지 놓는다. 넘치면 제목 줄 오른쪽의 이전 · 다음 단추와 아래 점으로 쪽을 넘기고, 두 위젯이
   같은 쪽을 함께 넘긴다. 같은 줄에 같은 메이플 ID 가 서게 하려는 것이다. 공유 컨텐츠의 메이플 ID 는 추적 캐릭터가 있는 것이다.
 - 빈 상태의 글은 앱 `#### 빈 상태` 와 같다.
+- 캐릭터 설정을 마치고 처음 들어와 캐시가 없는 동안은 앱과 같은 때(400 밀리초 넘게 걸릴 때)에 `체크리스트를 불러오고 있어요` 창(폭 400)을 띄운다.
 
 ### 조회
 
