@@ -76,6 +76,9 @@ function toNotice(value: unknown): Notice | null {
     publishedAt: n.publishedAt,
     ...(typeof n.link === 'string' ? { link: n.link } : {}),
     ...(blocks === undefined ? {} : { blocks }),
+    ...(typeof n.thumbnailUrl === 'string' ? { thumbnailUrl: n.thumbnailUrl } : {}),
+    ...(typeof n.startsAt === 'string' ? { startsAt: n.startsAt } : {}),
+    ...(typeof n.endsAt === 'string' ? { endsAt: n.endsAt } : {}),
   }
 }
 
