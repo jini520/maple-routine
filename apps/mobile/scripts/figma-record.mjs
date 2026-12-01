@@ -17,7 +17,7 @@ export const FOUNDATIONS = 'Foundations'
 /** 부품 계층. `components/` 바로 아래의 디렉터리 */
 export const LAYERS = ['atoms', 'molecules', 'organisms', 'templates']
 
-/** 앱 폴더 기준 경로. 글자 계단은 앱과 웹이 함께 쓰는 `packages/tokens` 에 있다. */
+/** 토큰 파일의 앱 폴더 기준 경로. 글자 계단은 앱 밖(`packages/tokens`)의 파일 */
 const FOUNDATION_FILES = ['src/data/job-themes.json', '../../packages/tokens/typography.cjs', 'tailwind-v4-axes.cjs']
 
 const RECORD_PATH = join('scripts', 'figma-record.json')
