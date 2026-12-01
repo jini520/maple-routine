@@ -1,7 +1,7 @@
 # ADR-331 컨텐츠 스케줄러의 공유 탭과 `일일` 이름
 
 > 🟢 유효
-> 관련 소스: `app/content-scheduler/ContentScreen.tsx` · `app/content-scheduler/ContentManageScreen.tsx` · `features/content-scheduler/store.ts` · `features/content-scheduler/displayed-contents.ts` · `features/content-scheduler/shared-contents.ts` · `features/content-scheduler/manage-draft.ts` · `features/remaining-schedule/remaining-schedule.ts` · `lib/scheduler/scheduler-content-scope.ts` · `features/today/view-model.ts` · `app/today/widgets/RemainingScheduleWidget.tsx` · `features/schedule-alert/notification-text.ts` · `components/organisms/CharacterPortrait/PortraitRing.tsx`
+> 관련 소스: `app/content-scheduler/ContentScreen.tsx` · `app/content-scheduler/ContentManageScreen.tsx` · `features/content-scheduler/store.ts` · `features/content-scheduler/displayed-contents.ts` · `features/content-scheduler/shared-contents.ts` · `features/content-scheduler/manage-draft.ts` · `features/remaining-schedule/remaining-schedule.ts` · `lib/scheduler/scheduler-content-scope.ts` · `features/today/view-model.ts` · `app/today/widgets/RemainingScheduleWidget.tsx` · 웹 `apps/web/src/components/organisms/RemainingScheduleWidget.tsx` · `features/schedule-alert/notification-text.ts` · `components/organisms/CharacterPortrait/PortraitRing.tsx`
 
 ## 배경
 
@@ -14,12 +14,13 @@ ID 가 함께 쓰는 컨텐츠도 캐릭터마다 한 번씩 나와서, 캐릭�
 
 ## 결정
 
-### 결정 1. 탭은 `일일 · 주간 · 공유` 셋이고, `일간` 이라는 말은 앱에 남기지 않는다
+### 결정 1. 탭은 `일일 · 주간 · 공유` 셋이고, `일간` 이라는 말은 앱과 웹에 남기지 않는다
 
 컨텐츠 스케줄러와 컨텐츠 관리의 탭은 `일일 · 주간 · 공유` 다. 탭 값은 `'daily' · 'weekly' · 'shared'` 이고, 처음 값은 지금처럼
 일일이다([[ADR-034]] 결정 8).
 
-`일간` 은 앱 문구에서 모두 `일일` 로 바꾼다(사용자 지정). 바꾸는 곳은 다음과 같다.
+`일간` 은 앱과 웹 문구에서 모두 `일일` 로 바꾼다(사용자 지정, 웹은 2026-12-02 에 다시 확인). 웹만 `일간` 이면 앱과 웹을 함께
+쓰는 사람이 같은 탭을 두 이름으로 읽는다. 바꾸는 곳은 다음과 같다.
 
 | 곳 | 바뀌는 글자 |
 |---|---|
@@ -27,6 +28,7 @@ ID 가 함께 쓰는 컨텐츠도 캐릭터마다 한 번씩 나와서, 캐릭�
 | 컨텐츠 스케줄러 빈 상태 | `추적할 일일 컨텐츠가 없습니다` · `등록된 일일 컨텐츠가 없습니다` · `캐릭터를 선택하면 일일·주간 컨텐츠를 확인할 수 있습니다` |
 | 초상화 링의 스크린 리더 이름 | `일일` |
 | today 남은 스케줄 탭 | `일일 · 주간 · 월간` |
+| 웹 today 남은 스케줄 탭 | `일일 · 주간 · 월간`. 앱과 같은 `CYCLE_LABEL` 을 가져다 쓴다 |
 | 미완료 스케줄 알림 제목 | `일일 스케줄이 남은 것 같아요` 처럼 주기 이름(`CYCLE_LABEL`) |
 | 서버 게임 데이터 | 몬스터파크 짧은 이름 `일일`, 스케줄러 결산 FAQ 답의 `일일, 주간`, 지출 항목 `일일 퀘스트`(key `daily_quest_quick_pass`) |
 
@@ -126,6 +128,7 @@ ID 가 함께 쓰는 컨텐츠도 캐릭터마다 한 번씩 나와서, 캐릭�
 | `features/content-scheduler/__tests__/shared-manage-draft.test.ts` | 결정 6: 공유 탭의 켜짐이 `하나라도` 기준인지, 켠 항목이 컨텐츠의 주기로 들어가는지, 끈 항목만 빠지는지 본다 |
 | `features/content-scheduler/__tests__/store.spec.ts` | 결정 3 · 6: 저장이 그 메이플 ID 의 추적 캐릭터 모두에 넣고 빼는지, 넘기지 않은 캐릭터의 목록을 건드리지 않는지, 고른 메이플 ID 를 드는지 본다 |
 | `app/content-scheduler/__tests__/ContentScreen.test.tsx` | 결정 1 · 2 · 3 · 4 · 5 · 7: 탭 셋의 이름과 크기, 공유 컨텐츠가 일일 탭과 링에 없는지, 공유 탭에서 레일 대신 별칭이 서고 처음 값이 고른 캐릭터의 메이플 ID 인지, 별칭을 골라도 고른 캐릭터가 그대로인지, 가장 앞선 값과 메이플 ID 단위 `마감`, 빈 상태를 본다 |
+| `apps/web/src/components/organisms/__tests__/today-widgets.test.tsx` | 결정 1: 웹 남은 스케줄의 주기 탭이 앱과 같은 `일일 · 주간 · 월간` 인지 본다 |
 | `app/content-scheduler/__tests__/ContentManageScreen.test.tsx` | 결정 6: 일일 · 주간 탭에 공유 행이 없는지, 공유 탭의 별칭 레일과 켜짐, 저장이 그 메이플 ID 의 캐릭터 모두를 넘기는지, 다른 별칭을 고를 때 확인 창이 뜨는지 본다 |
 
 ## 번호 기록
