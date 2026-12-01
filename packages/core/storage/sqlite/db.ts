@@ -525,10 +525,6 @@ let dbPromise: Promise<SqliteDbConnection> | null = null
 async function openBossProfitDb(): Promise<SqliteDbConnection> {
   const connection = getSqlitePort()
 
-  if (connection.isWebPlatform()) {
-    await connection.initWebStore()
-  }
-
   // 리로드되면 이전 로드의 네이티브 SQLite 연결이 남는다. dbPromise 는 로드마다 초기화되므로
   // isConnection 이 true 라는 건 그 stale 연결이라는 뜻이다. 그대로 retrieve + open 하면 첫
   // 쿼리가 막히므로 닫고 새로 만든다.
