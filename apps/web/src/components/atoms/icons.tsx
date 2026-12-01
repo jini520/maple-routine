@@ -1,5 +1,5 @@
 /**
- * lucide 에 없는 그림 아이콘 넷. 좌표는 앱과 같은 `@maple-routine/tokens/icon-paths` 다.
+ * lucide 에 없는 그림 아이콘. 단풍잎 · 배낭 · 카카오톡 · 수익 · 원 없는 물음표의 좌표는 앱과 같은 `@maple-routine/tokens/icon-paths` 다.
  *
  * 화면 읽기 도구가 읽지 않는 꾸밈 그림이라 모두 `aria-hidden` 이다. 뜻은 곁의 글자가 전한다.
  */
@@ -11,6 +11,7 @@ import {
   LEAF_VIEW_BOX,
   MAPLE_LEAF_PATH,
   PROFIT_ICON,
+  QUESTION_MARK_ICON,
 } from '@maple-routine/tokens/icon-paths'
 import type { CSSProperties } from 'react'
 
@@ -107,6 +108,33 @@ export function KakaoTalkIcon({ size }: Pick<IconProps, 'size'>) {
     <svg width={size} height={size} viewBox={KAKAOTALK_ICON.viewBox} aria-hidden="true" focusable="false">
       <rect width={48} height={48} rx={24} fill={KAKAOTALK_ICON.circle} />
       <path d={KAKAOTALK_ICON.bubblePath} fill={KAKAOTALK_ICON.bubble} />
+    </svg>
+  )
+}
+
+/**
+ * 원 없는 물음표. 앱의 `QuestionMarkIcon` 과 같은 좌표다. 격자가 물음표에 맞춰 12 라 선이 굵게 그려져 lucide 아이콘과 같은 줄에 세우지 않는다.
+ *
+ * @example <QuestionMarkGlyph size={8} className="text-accent-ink" />
+ */
+export function QuestionMarkGlyph({ size, className }: Pick<IconProps, 'size' | 'className'>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={QUESTION_MARK_ICON.viewBox}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+    >
+      {QUESTION_MARK_ICON.paths.map((d) => (
+        <path key={d} d={d} />
+      ))}
     </svg>
   )
 }

@@ -6,8 +6,9 @@ import { useBossProfitPeriod } from '@maple-routine/core/features/boss-profit/pe
 import type { BossProfitWeeklySubtotal, CharacterCardStub } from '@maple-routine/core/features/boss-profit/period-snapshot'
 import { bossRowParty, characterCardFacts, crystalBreakdown, periodSummaryFacts } from '@maple-routine/core/features/boss-profit/profit-view'
 import { useBossProfitRound } from '@maple-routine/core/features/boss-profit/round-view'
-import { dropRowKey, type BossProfitRow } from '@maple-routine/core/features/boss-profit/rows'
+import { dropRowKey, dropShareSeedOf, type BossProfitRow } from '@maple-routine/core/features/boss-profit/rows'
 import { useBossProfitStore } from '@maple-routine/core/features/boss-profit/store'
+import { useUnpricedDropCount } from '@maple-routine/core/features/boss-profit/use-unpriced-drop-count'
 import { usePeriodLoadErrorToast } from '@maple-routine/core/features/boss-profit/use-period-error-toast'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
@@ -33,8 +34,11 @@ import type { BossPartyShareColumns } from '@maple-routine/core/storage/boss-par
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
 import { useEffect, useState } from 'react'
 
+import { DropPriceButton } from '../../components/molecules/DropPriceButton'
+import { BossDropModal } from '../../components/organisms/BossDropModal'
 import { BossManageModal } from '../../components/organisms/BossManageModal'
 import { BossProfitRow as BossProfitRowView, MonthlyBossViewRow, WeeklySubtotalRow } from '../../components/organisms/BossProfitRows'
+import { DropPriceModal } from '../../components/organisms/DropPriceModal'
 import { KeyLostRecordModal } from '../../components/organisms/KeyLostRecordModal'
 import { PartySizeModal } from '../../components/organisms/PartySizeModal'
 import { ProfitDetailCard, ProfitRailCard, ProfitRowGrid, SectionHeader } from '../../components/organisms/ProfitCards'
@@ -56,6 +60,11 @@ function rowKeyOf(row: BossProfitRow): string {
   return `${row.bossKey}-${row.difficulty}-${row.cycle}-${row.periodKey}`
 }
 
+/** 제목 줄의 아이템 가격 입력 버튼. 주간 탭에만 서서, 보는 주의 미입력 건수를 그 주 키로만 센다 */
+function DropPriceEntry({ periodKey, onOpen }: { readonly periodKey: string; readonly onOpen: () => void }) {
+  return <DropPriceButton unpriced={useUnpricedDropCount(periodKey)} onClick={onOpen} />
+}
+
 /**
  * 보스 수입의 배선. 앱의 `BossProfitScreen` 과 같은 스토어 · 쿼리 · core 계산으로 레일 · 상세 · 요약을 채운다. 카드 · 줄의 값은 core
  * `profit-view` 가 정하고 여기 남는 것은 배선과 고른 캐릭터다.
@@ -73,6 +82,7 @@ function BossProfitContent() {
     goToNextPeriod,
     retryPeriod,
     setRowParty,
+    setBossDrops,
     partyPlans,
     loadPartyPlans,
   } = useBossProfitStore()
@@ -95,6 +105,8 @@ function BossProfitContent() {
   const [managing, setManaging] = useState<string | null>(null)
   const [partyRow, setPartyRow] = useState<BossProfitRow | null>(null)
   const [keyLostMapleId, setKeyLostMapleId] = useState<string | null>(null)
+  const [dropRow, setDropRow] = useState<BossProfitRow | null>(null)
+  const [dropPriceOpen, setDropPriceOpen] = useState(false)
 
   useScheduleSyncErrorToast(round.error, { onRetry: () => void refreshSchedules() })
   // 일부 캐릭터만 실패한 경우도 토스트다. 어느 카드인지는 카드의 배지가 말한다.
@@ -193,7 +205,14 @@ function BossProfitContent() {
     }
     const weeklyRows = group.bossRows.filter((row) => row.cycle !== 'monthly')
     const bossRow = (row: BossProfitRow) => (
-      <BossProfitRowView key={rowKeyOf(row)} row={row} drops={rowDrops(dropsByRowKey, row)} party={bossRowParty(row, partyPlans)} onEditParty={() => setPartyRow(row)} />
+      <BossProfitRowView
+        key={rowKeyOf(row)}
+        row={row}
+        drops={rowDrops(dropsByRowKey, row)}
+        party={bossRowParty(row, partyPlans)}
+        onEditParty={() => setPartyRow(row)}
+        onOpenDrops={() => setDropRow(row)}
+      />
     )
     return (
       <>
@@ -261,7 +280,17 @@ function BossProfitContent() {
     }
   }
 
+  /** 드롭 기록 창의 `추가 완료`. 창은 곧바로 닫히므로 실패는 토스트가 알린다. 조용히 삼키면 저장된 줄 안다 */
+  async function saveDrops(row: BossProfitRow, drops: RecordedDrop[]): Promise<void> {
+    try {
+      await setBossDrops(row, drops)
+    } catch {
+      useToastStore.getState().showError('드롭 기록을 저장하지 못했습니다')
+    }
+  }
+
   const party = partyRow === null ? null : bossRowParty(partyRow, partyPlans)
+  const dropParty = dropRow === null ? null : bossRowParty(dropRow, partyPlans)
 
   return (
     <>
@@ -278,12 +307,28 @@ function BossProfitContent() {
             next: { label: '다음 기간', disabled: isLatestPeriod(tab, periodKey, now), onClick: goToNextPeriod },
             jumpForward: { label: weeklyTab ? '이번 주로 이동' : '이번 달로 이동', disabled: isOnCurrentPeriod, onClick: () => void goToCurrentPeriod() },
           },
+          dropPrice: weeklyTab ? <DropPriceEntry periodKey={periodKey} onOpen={() => setDropPriceOpen(true)} /> : null,
           onManage: shownCard === null ? null : () => setManaging(shownCard.group.ocid),
         }}
         state={state}
       />
       {managing === null ? null : <BossManageModal ocid={managing} onClose={() => setManaging(null)} />}
       {keyLostMapleId === null ? null : <KeyLostRecordModal mapleId={keyLostMapleId} onClose={() => setKeyLostMapleId(null)} />}
+      {dropRow === null || dropParty === null ? null : (
+        <BossDropModal
+          bossKey={dropRow.bossKey}
+          difficulty={dropRow.difficulty}
+          periodKey={dropRow.periodKey}
+          isComplete={dropRow.isComplete}
+          // 기록된 순서 그대로다. 저장 계층이 드롭 표의 차례로 늘어놓은 순서다.
+          initialDrops={rowDrops(dropsByRowKey, dropRow)}
+          onSave={(drops) => void saveDrops(dropRow, drops)}
+          onClose={() => setDropRow(null)}
+          // 분배의 처음 값은 이 줄의 파티 인원과 결정석 비율이다. 매긴 값은 그 뒤 파티 설정을 고쳐도 흔들리지 않는다.
+          pricing={{ defaultShare: dropShareSeedOf(dropParty.partySize, dropParty.shares), characterName: dropRow.characterName, ocid: dropRow.ocid }}
+        />
+      )}
+      {dropPriceOpen ? <DropPriceModal periodKey={periodKey} onClose={() => setDropPriceOpen(false)} /> : null}
       {partyRow === null || party === null ? null : (
         <PartySizeModal
           bossKey={partyRow.bossKey}

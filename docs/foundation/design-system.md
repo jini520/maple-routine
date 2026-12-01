@@ -66,7 +66,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `packages/tokens/typography.cjs` | 글자 크기 · 줄 높이 · 굵기 표. 앱은 `apps/mobile/tailwind.config.js`, 웹은 `apps/web/tailwind.config.cjs` 가 Tailwind 의 글자 계단으로 읽는다. 어떤 역할에 어떤 값을 쓰는지는 [글자 체계](./design-system/typography.md) 에 있다 |
-| `packages/tokens/icon-paths.ts` | lucide 에 없는 그림 아이콘 넷(단풍잎 · 배낭 · 카카오톡 · 수익)의 좌표. 앱의 `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` 과 웹의 `components/atoms/icons.tsx` 가 같은 좌표로 그린다 |
+| `packages/tokens/icon-paths.ts` | lucide 에 없는 그림 아이콘 다섯(단풍잎 · 배낭 · 카카오톡 · 수익 · 원 없는 물음표)의 좌표. 앱의 `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkIcon` 과 웹의 `components/atoms/icons.tsx` 가 같은 좌표로 그린다 |
 | `packages/tokens/splash-leaf.ts` · `splash-wordmark.ts` | 스플래시의 잎 경로와 `메이플 루틴` 글자 패스. 앱의 스플래시 · 로그인 화면과 웹 로그인 창의 이름 묶음(`NameLockup`)이 같은 그림을 그린다 |
 | `packages/tokens/difficulty-badge.ts` | 보스 난이도 배지(이지 · 노말 · 하드 · 카오스 · 익스트림)의 칠 · 테두리 · 글자 · 글자 그림자 색. 앱의 `Badge` 와 웹의 `DifficultyBadge` 가 같은 값으로 그린다. 테마와 상관없이 같은 색이다 |
 | `packages/tokens/aurora.ts` | 고가 드롭의 오로라 색(`AURORA`) · 오로라 글자 그라디언트(`AURORA_TEXT`) · 홀로그램 금속 띠 색(`HOLO_METAL`). 앱과 웹의 `HologramSheen` · `ValuableDropMark` · `AuroraText` 가 같은 값으로 그린다. 고가라는 뜻이 테마마다 다른 색이 되면 안 되어 테마와 상관없다 |
@@ -345,7 +345,7 @@
 | `apps/web/src/app/globals.css` | 색 변수의 라이트 · 다크 값 · 글꼴 · 문서 바탕. Tailwind 기본 색과 글꼴은 지운다 |
 | `apps/web/tailwind.config.cjs` | `packages/tokens/typography.cjs` 의 글자 계단을 Tailwind 에 넘긴다. `globals.css` 가 `@config` 로 읽는다 |
 | `apps/web/src/theme/theme-boot.ts` | 첫 그림 전에 `<html data-theme>` 을 거는 스크립트(`THEME_BOOT_SCRIPT`)와 고른 테마의 저장 키 |
-| `apps/web/src/components/atoms/icons.tsx` | `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon`. 좌표는 앱과 같은 `packages/tokens/icon-paths.ts` 다 |
+| `apps/web/src/components/atoms/icons.tsx` | `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkGlyph`(동그라미 없는 물음표. 드롭 기록 창의 상자 표식). 좌표는 앱과 같은 `packages/tokens/icon-paths.ts` 다 |
 | `apps/web/src/components/atoms/InventoryButton.tsx` | 상단 바의 인벤토리 창 단추 |
 | `apps/web/src/components/molecules/BrandLogo.tsx` | 단풍잎과 `메이플 루틴` 글자. 상단 바와 footer 가 같이 쓴다 |
 | `apps/web/src/components/molecules/SubTabs.tsx` | 상단 바 둘째 줄의 2차 메뉴 |
@@ -360,6 +360,8 @@
 | `apps/web/src/components/molecules/DifficultyExpander.tsx` | 난이도 고르개. 앱 `DifficultyExpander` 와 같다. 접힌 배지를 누르면 난이도 배지가 옆으로 펼쳐지고 고르지 않은 것은 흐리다. 창 밖 누르기 · Esc 로 접는다. 난이도가 하나면 배지만 선다 |
 | `apps/web/src/components/molecules/PartyShareSummary.tsx` · `NumberStepper.tsx` | 파티 요약(연필 · `솔로` · `파티 n인` · 비율 · `제외` 배지)과 `−` · 수 · `＋` 스테퍼. 앱 부품과 같다 |
 | `apps/web/src/components/organisms/PartySizeModal.tsx` | 파티 인원 창(400). 앱 `PartySizeModal` 과 같은 분배 방식 · 인원 · 비율 · 수수료 · 받는 금액 · `적용` 이다 |
+| `apps/web/src/components/molecules/FeeRow.tsx` | 수수료 줄. 앱 `FeeRow` 와 같은 이름 · `자동` 체크 · 값이고, 자동이면 MVP 명패와 요율, 끄면 요율 세그먼트다 |
+| `apps/web/src/components/atoms/CountBadge.tsx` | 버튼 오른쪽 위의 빨간 건수 배지. 9 를 넘으면 `9+` 다 |
 | `apps/web/src/components/atoms/ClearBadge.tsx` · `Fraction.tsx` | 다 끝낸 묶음의 `CLEAR` 배지 · 굵은 지금 값과 흐린 `/최대` |
 | `apps/web/src/components/atoms/CropImage.tsx` · `apps/web/src/lib/image-crop.ts` | 게임 데이터 그림을 크롭 표대로 자른 상자. 표의 숫자를 CSS 배경 크기 · 자리로 옮긴다 |
 | `apps/web/src/components/atoms/WorldEmblem.tsx` | 월드 엠블럼. 엠블럼이 없는 월드는 그리지 않거나, 폭을 주면 빈 자리를 남긴다 |

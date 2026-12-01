@@ -1023,6 +1023,42 @@ describe('BossDropSheet: 시트 안 가격 입력', () => {
 
         expect(view.getByTestId('input-card-value').props.value).toBe('200')
       })
+
+      /** 저장한 자리로 돌아와 고친 값도 기록에 닿는다. 첫 저장이 기록을 새 객체로 갈아 끼운 뒤에도 그 자리를 찾아야 한다. */
+      it('값을 매긴 자리로 돌아와 고치면 고친 값이 저장된다', async () => {
+        const { view, onSave } = await 둘찍기()
+
+        await act(async () => {
+          fireEvent.press(view.getByText('가격 입력'))
+        })
+        await act(async () => {
+          fireEvent.changeText(view.getByTestId('input-card-value'), '100')
+        })
+        await act(async () => {
+          fireEvent.press(view.getByTestId('input-card-confirm'))
+        })
+        await act(async () => {
+          fireEvent.press(view.getByTestId('input-card-prev'))
+        })
+        await act(async () => {
+          fireEvent.changeText(view.getByTestId('input-card-value'), '300')
+        })
+        await act(async () => {
+          fireEvent.press(view.getByTestId('input-card-confirm'))
+        })
+        await act(async () => {
+          fireEvent.press(view.getByTestId('input-card-close'))
+        })
+        await act(async () => {
+          fireEvent.press(view.getByText('추가 완료 · 2개'))
+        })
+
+        const saved = onSave.mock.calls[0]?.[0] as { itemName: string; priceMeso?: number }[]
+        expect(saved.map((drop) => [drop.itemName, drop.priceMeso])).toEqual([
+          ['거대한 공포', 300],
+          ['에스텔라 이어링', undefined],
+        ])
+      })
     })
 
     it('하나뿐이면 이전이 없고 버튼이 닫기다', async () => {
