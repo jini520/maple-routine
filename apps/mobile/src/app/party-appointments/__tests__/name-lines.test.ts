@@ -74,3 +74,30 @@ describe('반으로 나눠도 넘칠 때', () => {
     expect(nameLinesOf('MMMMMMMMMMMM', CELL, wide).lines[0]).toBe('M')
   })
 })
+
+// Yoga 는 글자 상자의 폭을 오른쪽 끝과 왼쪽 끝을 각각 픽셀에 맞춘 float 의 차로 낸다. 그래서 같은 픽셀 수의 폭도 상자가
+// 놓인 가로 자리에 따라 소수 끝자리가 다르다. 기준 글자를 목록에서, 이름을 보드 뒤쪽 열에서 처음 재면 이름이 조금 넓게 나온다.
+describe('잰 자리에 따라 소수 끝자리만 다를 때', () => {
+  /** 3배 화면의 10pt 한글 네 글자(104px)를 x=25 에서 잰 폭 */
+  const CELL_AT_LIST = 34.66666793823242
+  /** 같은 104px 를 보드 넷째 열(x=925)에서 잰 폭 */
+  const FOUR_AT_BOARD = 34.66668701171875
+  /** 3배 화면의 한 픽셀 */
+  const PIXEL = 1 / 3
+
+  /** 네 글자는 `fourWidth`, 그보다 짧은 앞부분 · 뒷부분은 한글 한 글자 폭씩 */
+  function measuredAt(fourWidth: number): (text: string) => number {
+    return (text) => {
+      const length = Array.from(text).length
+      return length === 4 ? fourWidth : (CELL_AT_LIST / 4) * length
+    }
+  }
+
+  it('칸과 같은 픽셀 수인 한글 네 글자 이름은 한 줄이다', () => {
+    expect(nameLinesOf('지내우시', CELL_AT_LIST, measuredAt(FOUR_AT_BOARD))).toEqual({ lines: ['지내우시'], clipped: false })
+  })
+
+  it('칸보다 한 픽셀 넓으면 반에서 나눈다', () => {
+    expect(nameLinesOf('지내우시', CELL_AT_LIST, measuredAt(CELL_AT_LIST + PIXEL)).lines).toEqual(['지내', '우시'])
+  })
+})
