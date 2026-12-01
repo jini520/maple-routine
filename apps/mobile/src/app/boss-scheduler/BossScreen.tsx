@@ -3,42 +3,42 @@
  *
  * @see docs/features/boss-scheduler.md 완료 승격 · 시즌 판정 · 빈 상태 정책
  */
-import { isBossBlocked } from '../../lib/scheduler/required-level'
-import { autoFeeFrom, useMvpGradeContext } from '../../features/mvp-grade/store'
-import { getCurrentKstDateKey } from '../../lib/scheduler/reset-clock'
+import { isBossBlocked } from '@maple-routine/core/lib/scheduler/required-level'
+import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
+import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 
-import type { BossDifficulty } from '../../types'
+import type { BossDifficulty } from '@maple-routine/core/types'
 import {
   partySizeKey,
   useBossSchedulerStore,
   type PartyFilter,
-} from '../../features/boss-scheduler/store'
+} from '@maple-routine/core/features/boss-scheduler/store'
 import {
   displayedBosses,
   displayedBossSections,
   type DisplayedBoss,
-} from '../../features/boss-scheduler/displayed-bosses'
-import { resolveSelectedCharacter } from '../../features/character-selection/selected-character'
-import { useCharacterSelectionStore } from '../../features/character-selection/store'
-import { useCharacterSelection } from '../../features/character-selection/use-selection'
-import { useScheduleSyncErrorToast } from '../../features/schedule-sync/use-sync-error-toast'
-import { useBossSchedule } from '../../features/boss-scheduler/use-boss-schedule'
-import { queryKeys } from '../../features/query/keys'
-import { useResetBoundaryTick } from '../../features/query/reset-timer'
+} from '@maple-routine/core/features/boss-scheduler/displayed-bosses'
+import { resolveSelectedCharacter } from '@maple-routine/core/features/character-selection/selected-character'
+import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
+import { useCharacterSelection } from '@maple-routine/core/features/character-selection/use-selection'
+import { useScheduleSyncErrorToast } from '@maple-routine/core/features/schedule-sync/use-sync-error-toast'
+import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
+import { queryKeys } from '@maple-routine/core/features/query/keys'
+import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useRefetchStaleOnFocus } from '../../hooks/useRefetchStaleOnFocus'
-import { useToastStore } from '../../features/toast/store'
-import { useRealtimeFetchedAt } from '../../features/refresh/freshness'
-import { useTrackingModeStore } from '../../features/tracking-mode/store'
-import { getBossPortraitCrop, getBossPortraitUrl } from '../../lib/assets/asset-lookup'
-import { getCurrentBossProfitPeriod } from '../../lib/boss/boss-profit-period'
-import { isChallengersWorld } from '../../lib/world/worlds'
-import type { ImageCrop } from '../../lib/image-crop'
-import type { MatchedBoss } from '../../lib/boss/boss-matching'
-import { activeDifficultiesNow, bossNameOf, getMaxPartySize, isBossActiveIn } from '../../lib/boss/bosses'
-import { currentCrystalPriceMeso } from '../../lib/boss/boss-crystal-prices'
-import { partySizeForShares } from '../../lib/boss/party-shares'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
+import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { getBossPortraitCrop, getBossPortraitUrl } from '@maple-routine/core/lib/assets/asset-lookup'
+import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
+import { isChallengersWorld } from '@maple-routine/core/lib/world/worlds'
+import type { ImageCrop } from '@maple-routine/core/lib/image-crop'
+import type { MatchedBoss } from '@maple-routine/core/lib/boss/boss-matching'
+import { activeDifficultiesNow, bossNameOf, getMaxPartySize, isBossActiveIn } from '@maple-routine/core/lib/boss/bosses'
+import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
+import { partySizeForShares } from '@maple-routine/core/lib/boss/party-shares'
 
 import {
   Badge,
@@ -50,7 +50,7 @@ import {
 import { CharacterRail, type CharacterRailEntry } from '../../components/organisms/CharacterRail/CharacterRail'
 import { CharacterUnavailableNotice } from '../../components/organisms/CharacterUnavailable/CharacterUnavailableNotice'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
-import { useFaqSheet } from '../../features/faq/use-faq-sheet'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { GroupHeader } from '../../components/molecules/GroupHeader/GroupHeader'
 import { Segment } from '../../components/molecules/Segment/Segment'
@@ -64,9 +64,9 @@ import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { ILLUSTRATION_TEXT_SHADOW_STYLE } from '../../constants/style/text-styles'
-import { DIFFICULTY_NAME } from '../../constants/domain/boss-difficulty'
+import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { useTopSafeAreaPx } from '../../lib/safe-area'
-import { orderByTracked } from '../../lib/scheduler/tracked-order'
+import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import { useOpenTab } from '../../hooks/useOpenTab'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'

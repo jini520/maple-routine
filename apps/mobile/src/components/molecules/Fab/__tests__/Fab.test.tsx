@@ -5,9 +5,9 @@ import { Text } from 'react-native'
 
 import { flattenStyle, renderAtom, renderOverlay, 기본테마 } from '../../../__tests__/render-atom'
 import { FAB_DIAMETER_PX, FAB_SHADOW, useFabPlacement, type FabPlacement } from '../../../../lib/fab-metrics'
-import { boxShadowOf } from '../../../../lib/shadow'
-import { installNoopNativePorts } from '../../../../native/__tests__/fake-native-ports'
-import { setHapticsPort } from '../../../../native/ports'
+import { boxShadowOf } from '@maple-routine/core/lib/shadow'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { setHapticsPort } from '@maple-routine/core/native/ports'
 import { Fab, FabAnchor } from '../Fab'
 
 afterEach(installNoopNativePorts)

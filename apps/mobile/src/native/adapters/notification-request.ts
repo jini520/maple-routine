@@ -15,7 +15,7 @@ import {
   type TimestampTrigger,
 } from '@notifee/react-native'
 
-import type { LocalNotificationRequest } from '../ports'
+import type { LocalNotificationRequest } from '@maple-routine/core/native/ports'
 
 /**
  * 그대로 써야 하는 Capacitor 시절 채널 ID.

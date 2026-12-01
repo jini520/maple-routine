@@ -33,11 +33,11 @@ import { flattenStyle, renderOverlay, 테스트_안전영역 } from '../../../__
 import { rnThemeAppearancePort } from '../../../../native/adapters/rn-theme-appearance'
 import { __resetThemeAppearanceForTest } from '../../../../theme/appearance-store'
 import { resolveBottomBarMetrics } from '../../../../lib/bottom-bar-metrics'
-import { setSystemBarsPort } from '../../../../native/ports'
+import { setSystemBarsPort } from '@maple-routine/core/native/ports'
 import {
   buttonNavigationSystemBarsPort,
   noopSystemBarsPort,
-} from '../../../../native/__tests__/fake-native-ports'
+} from '@maple-routine/core/native/__tests__/fake-native-ports'
 
 /**
  * 바가 먹는 몫은 **창 폭의 함수**다. 여기서 숫자를 적지 않고 같은 함수를

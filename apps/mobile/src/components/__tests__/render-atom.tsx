@@ -21,7 +21,7 @@ import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context'
 
 import { BottomBarOverlayHost } from '../organisms/BottomBar/BottomBarOverlay'
 import { InputCardHost } from '../organisms/InputCard/InputCardHost'
-import { useInputCardStore } from '../../features/input-card/store'
+import { useInputCardStore } from '@maple-routine/core/features/input-card/store'
 import { ThemeProvider } from '../../theme/ThemeProvider'
 
 /** 테스트가 보는 테마. `appearance-store` 의 초기값(`DEFAULT_THEME`)과 같아야 한다. */

@@ -10,8 +10,8 @@ import {
   buildCalendarMonth,
   buildResetWeek,
   monthIncomeMax,
-} from '../../../../lib/calendar'
-import { __resetNativePortsForTest, setHapticsPort } from '../../../../native/ports'
+} from '@maple-routine/core/lib/calendar'
+import { __resetNativePortsForTest, setHapticsPort } from '@maple-routine/core/native/ports'
 import { CalendarGrid } from '../CalendarGrid'
 
 const 팔월 = buildCalendarMonth('2026-08')

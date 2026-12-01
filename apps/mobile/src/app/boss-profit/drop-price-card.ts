@@ -3,19 +3,19 @@
  * 갈리면 안 된다.
  */
 import type { FeesValue, ShareValue } from '../../components/organisms/InputCard/InputCard'
-import { MESO_QUICK_ADDS } from '../../constants/domain/meso-quick-adds'
-import { mesoTextOf } from '../../lib/meso-input/meso-pad'
-import type { DropPriceEntry } from '../../features/boss-profit/drop-price-store'
-import { dropFeeSeeds } from '../../features/boss-profit/drop-fees'
-import type { InputCardRequest } from '../../features/input-card/store'
-import type { LoadedFeeContext } from '../../features/mvp-grade/fee-context'
-import { autoFeeFrom } from '../../features/mvp-grade/store'
-import { dropItemIconOf } from '../../lib/assets/asset-lookup'
-import { periodStartDateKey } from '../../lib/boss/boss-profit-period'
-import { getMaxPartySize } from '../../lib/boss/bosses'
-import { dropItemNameOf } from '../../lib/drop/drop-items'
-import { cardPayoutMeso } from '../../lib/drop/drop-price'
-import type { confirmLabels } from '../../lib/drop/price-card-labels'
+import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
+import { mesoTextOf } from '@maple-routine/core/lib/meso-input/meso-pad'
+import type { DropPriceEntry } from '@maple-routine/core/features/boss-profit/drop-price-store'
+import { dropFeeSeeds } from '@maple-routine/core/features/boss-profit/drop-fees'
+import type { InputCardRequest } from '@maple-routine/core/features/input-card/store'
+import type { LoadedFeeContext } from '@maple-routine/core/features/mvp-grade/fee-context'
+import { autoFeeFrom } from '@maple-routine/core/features/mvp-grade/store'
+import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
+import { periodStartDateKey } from '@maple-routine/core/lib/boss/boss-profit-period'
+import { getMaxPartySize } from '@maple-routine/core/lib/boss/bosses'
+import { dropItemNameOf } from '@maple-routine/core/lib/drop/drop-items'
+import { cardPayoutMeso } from '@maple-routine/core/lib/drop/drop-price'
+import type { confirmLabels } from '@maple-routine/core/lib/drop/price-card-labels'
 
 /** 한 연쇄 안에서 매긴 값. 스토어를 다시 읽어도 이전으로 돌아가면 이 값이 보인다. */
 export interface PriceEdit {

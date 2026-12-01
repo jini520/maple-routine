@@ -7,7 +7,7 @@
 import { fireEvent } from '@testing-library/react-native'
 
 import { flattenStyle, renderAtom, 기본테마 } from '../../../__tests__/render-atom'
-import { __resetNativePortsForTest, setHapticsPort } from '../../../../native/ports'
+import { __resetNativePortsForTest, setHapticsPort } from '@maple-routine/core/native/ports'
 import { resolveControlColors } from '../../../../theme/theme-vars'
 import { Segment } from '../Segment'
 

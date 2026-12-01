@@ -15,7 +15,7 @@ import { INSET_ROW_CLASS } from '../../components/molecules/InsetRow/InsetRow'
 import { ModalHeader } from '../../components/molecules/ModalHeader/ModalHeader'
 import { NexonLoginButton } from '../../components/molecules/NexonLoginButton/NexonLoginButton'
 import { Modal } from '../../components/organisms/Modal/Modal'
-import { keepWords } from '../../lib/keep-words'
+import { keepWords } from '@maple-routine/core/lib/keep-words'
 
 export function ApiKeyWarningModal(props: {
   /** 닫기 X · 스크림 · 뒤로가기. 첫 화면으로 돌아간다 */

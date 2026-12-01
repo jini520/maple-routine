@@ -1,6 +1,6 @@
-import { useBossSchedulerStore } from '../../features/boss-scheduler/store'
-import { useContentSchedulerStore } from '../../features/content-scheduler/store'
-import { prefetchSchedules } from '../../features/schedule-sync/schedule-query'
+import { useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
+import { useContentSchedulerStore } from '@maple-routine/core/features/content-scheduler/store'
+import { prefetchSchedules } from '@maple-routine/core/features/schedule-sync/schedule-query'
 
 /**
  * 설정에서 무언가 바뀐 뒤 탭이 그릴 것을 다시 읽히는 한 자리.

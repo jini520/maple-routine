@@ -4,8 +4,8 @@ import { act, fireEvent, within } from '@testing-library/react-native'
 jest.mock('../../../hooks/useScreenNavigation', () => ({
   useScreenNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack }),
 }))
-jest.mock('../../../lib/scheduler/reset-clock', () => ({
-  ...jest.requireActual('../../../lib/scheduler/reset-clock'),
+jest.mock('@maple-routine/core/lib/scheduler/reset-clock', () => ({
+  ...jest.requireActual('@maple-routine/core/lib/scheduler/reset-clock'),
   getCurrentKstDateKey: () => '2026-09-22',
 }))
 
@@ -15,9 +15,9 @@ mockNavigate = jest.fn()
 mockGoBack = jest.fn()
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { useAppEntryStore } from '../../../features/app-entry/store'
-import { useMvpAskStore, type MvpAskAccount } from '../../../features/mvp-grade/flow-store'
-import { useMvpOnboardingDraft } from '../../../features/mvp-grade/onboarding-draft'
+import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
+import { useMvpAskStore, type MvpAskAccount } from '@maple-routine/core/features/mvp-grade/flow-store'
+import { useMvpOnboardingDraft } from '@maple-routine/core/features/mvp-grade/onboarding-draft'
 import { MvpGradeConfirmScreen, MvpGradePickScreen } from '../MvpGradeOnboarding'
 
 const A: MvpAskAccount = {

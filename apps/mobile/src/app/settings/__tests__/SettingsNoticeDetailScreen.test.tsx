@@ -7,25 +7,25 @@
 import { fireEvent, waitFor } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { fetchNoticeDetail } from '../../../features/notice/notice-feed'
-import { findCachedNotice, forgetNotice } from '../../../features/notice/notice-query'
+import { fetchNoticeDetail } from '@maple-routine/core/features/notice/notice-feed'
+import { findCachedNotice, forgetNotice } from '@maple-routine/core/features/notice/notice-query'
 import { useSettingsNavigation } from '../../../hooks/useSettingsNavigation'
-import { openInAppBrowser } from '../../../native/browser'
+import { openInAppBrowser } from '../../../native/in-app-browser'
 import { SettingsNoticeDetailScreen } from '../SettingsNoticeDetailScreen'
-import type { Notice } from '../../../types/notice'
+import type { Notice } from '@maple-routine/core/types/notice'
 
 // 캐시에서 찾기와 빼기는 쿼리 쪽 테스트(`notice-query.spec`)가 본다. 여기서는 화면이 그 둘을 언제 부르는지만 본다.
-jest.mock('../../../features/notice/notice-query', () => ({
+jest.mock('@maple-routine/core/features/notice/notice-query', () => ({
   __esModule: true,
   findCachedNotice: jest.fn(),
   forgetNotice: jest.fn(async () => {}),
 }))
 // 앱 공지는 서버, 넥슨 공지는 넥슨 상세다. 어디서 받는지는 받는 쪽 테스트가 본다.
-jest.mock('../../../features/notice/notice-feed', () => ({
+jest.mock('@maple-routine/core/features/notice/notice-feed', () => ({
   __esModule: true,
   fetchNoticeDetail: jest.fn(async () => ({ status: 'failed' })),
 }))
-jest.mock('../../../native/browser', () => ({ openInAppBrowser: jest.fn() }))
+jest.mock('../../../native/in-app-browser', () => ({ openInAppBrowser: jest.fn() }))
 jest.mock('../../../hooks/useSettingsNavigation', () => ({
   __esModule: true,
   useSettingsNavigation: jest.fn(),

@@ -10,8 +10,8 @@
  */
 import { View } from 'react-native'
 
-import type { LiveUpdateStatus, LiveUpdateStore } from '../../features/live-update/store'
-import { formatAppVersion } from '../../lib/app-version'
+import type { LiveUpdateStatus, LiveUpdateStore } from '@maple-routine/core/features/live-update/store'
+import { formatAppVersion } from '@maple-routine/core/lib/app-version'
 
 import { Badge, Button, Card, Text } from '../../components/atoms'
 import { SETTINGS_CARD_CLASS, SETTINGS_ROW_CLASS } from './row-class'

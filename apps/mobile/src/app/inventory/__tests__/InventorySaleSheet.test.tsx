@@ -24,7 +24,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
 })
 
 // 자동 수수료가 읽는 등급 기록. 칸 얼굴(ocid-1)이 다이아 ID 라 자동 요율이 서고 저장이 켜진다.
-jest.mock('../../../features/mvp-grade/fee-context', () => ({
+jest.mock('@maple-routine/core/features/mvp-grade/fee-context', () => ({
   loadFeeContext: jest.fn(async () => ({
     histories: new Map([['A', [{ startDate: '2026-06-11', grade: 'diamond' }]]]),
     sightings: [{ ocid: 'ocid-1', name: '루디', accountId: 'A', firstSeenOn: '2026-06-01', lastSeenOn: '2099-12-31' }],
@@ -32,14 +32,14 @@ jest.mock('../../../features/mvp-grade/fee-context', () => ({
   })),
 }))
 
-jest.mock('../../../features/cashbook/records', () => ({ recordIncome: jest.fn(async () => undefined) }))
+jest.mock('@maple-routine/core/features/cashbook/records', () => ({ recordIncome: jest.fn(async () => undefined) }))
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import type { InventoryCell } from '../../../features/inventory/cells'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
+import type { InventoryCell } from '@maple-routine/core/features/inventory/cells'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { InventorySaleSheet } from '../InventorySaleSheet'
 
-const { recordIncome } = jest.requireMock('../../../features/cashbook/records') as { recordIncome: jest.Mock }
+const { recordIncome } = jest.requireMock('@maple-routine/core/features/cashbook/records') as { recordIncome: jest.Mock }
 
 const 넣은벨트 = {
   id: 'item-belt',

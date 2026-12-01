@@ -9,7 +9,7 @@
 import { useEffect } from 'react'
 import { BackHandler } from 'react-native'
 
-import { useInputCardStore } from '../../../features/input-card/store'
+import { useInputCardStore } from '@maple-routine/core/features/input-card/store'
 import { InputCardLayer } from './InputCardLayer'
 
 export function InputCardHost(): React.JSX.Element | null {

@@ -7,8 +7,8 @@
 import { act, fireEvent } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../../__tests__/render-atom'
-import { installFakePreferences } from '../../../../storage/__tests__/fake-preferences'
-import { __resetMesoUnitsForTest, mesoUnitOf, rememberMesoUnit } from '../../../../features/input-card/meso-unit'
+import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
+import { __resetMesoUnitsForTest, mesoUnitOf, rememberMesoUnit } from '@maple-routine/core/features/input-card/meso-unit'
 import { InputCard, type InputCardProps } from '../InputCard'
 
 beforeEach(() => {

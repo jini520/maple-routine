@@ -1,18 +1,18 @@
 // 삭제를 예약한 계정으로 다시 들어온 사람에게 묻는 모달. 스토어는 `setState` 로 몰고, 서버에 묻는 함수만 갈아 끼운다.
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
 
-import { useAuthStore } from '../../../features/auth/store'
-import { initialAuthState } from '../../../features/auth/state'
+import { useAuthStore } from '@maple-routine/core/features/auth/store'
+import { initialAuthState } from '@maple-routine/core/features/auth/state'
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { AccountDeletionPrompt } from '../AccountDeletionPrompt'
 
-jest.mock('../../../features/auth/account-deletion', () => ({
-  ...jest.requireActual('../../../features/auth/account-deletion'),
+jest.mock('@maple-routine/core/features/auth/account-deletion', () => ({
+  ...jest.requireActual('@maple-routine/core/features/auth/account-deletion'),
   pendingAccountDeletion: jest.fn(),
   cancelPendingAccountDeletion: jest.fn(),
 }))
 const { pendingAccountDeletion, cancelPendingAccountDeletion } = jest.requireMock(
-  '../../../features/auth/account-deletion',
+  '@maple-routine/core/features/auth/account-deletion',
 ) as Record<string, jest.Mock>
 
 const DELETES_AT = new Date(2026, 11, 4, 12)

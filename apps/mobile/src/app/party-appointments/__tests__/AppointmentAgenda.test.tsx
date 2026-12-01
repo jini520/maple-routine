@@ -2,9 +2,9 @@ import { fireEvent, within } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 
 import { renderAtom, 기본테마 } from '../../../components/__tests__/render-atom'
-import { agendaDays } from '../../../features/party-appointments/agenda'
-import { occurrencesInWeek } from '../../../features/party-appointments/occurrences'
-import type { PartyAppointment } from '../../../types/party-appointment'
+import { agendaDays } from '@maple-routine/core/features/party-appointments/agenda'
+import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
+import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
 import { AppointmentAgenda, type AppointmentAgendaProps } from '../AppointmentAgenda'
 
 function appointment(overrides: Partial<PartyAppointment>): PartyAppointment {

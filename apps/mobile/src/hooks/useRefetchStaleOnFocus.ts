@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { useFocusEffect } from '@react-navigation/native'
 
-import { queryClient } from '../features/query/client'
+import { queryClient } from '@maple-routine/core/features/query/client'
 
 /**
  * 화면에 포커스가 올 때 만료된 쿼리만 다시 받는 훅. 탭 화면은 한 번 마운트되면 살아 있어 마운트의 자동 조회가 다시

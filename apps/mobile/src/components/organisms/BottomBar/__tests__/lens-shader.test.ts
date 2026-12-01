@@ -9,7 +9,7 @@ import { TextDecoder as NodeTextDecoder } from 'node:util'
 import CanvasKitInit, { type CanvasKit, type Image as CkImage } from 'canvaskit-wasm'
 
 import jobThemes from '../../../../data/job-themes.json'
-import { hexToOklch, parseHex, toHex } from '../../../../lib/color'
+import { hexToOklch, parseHex, toHex } from '@maple-routine/core/lib/color'
 import { BAR_HEIGHT, BAR_PADDING, PILL_OVERHANG } from '../../../../lib/bottom-bar-metrics'
 import type { ThemeDefinition } from '../../../../types/theme'
 import { resolveBarColors } from '../bar-colors'

@@ -11,9 +11,9 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
-import { bossesInSection } from '../../lib/boss/bosses'
-import { sumDropPayout } from '../../lib/drop/drop-price'
-import { WEEKLY_BOSS_CLEAR_LIMIT } from '../../lib/boss/boss-matching'
+import { bossesInSection } from '@maple-routine/core/lib/boss/bosses'
+import { sumDropPayout } from '@maple-routine/core/lib/drop/drop-price'
+import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
 
 
 import { AnimatedNumber, ChevronDownIcon, ChevronUpIcon, Text } from '../../components/atoms'

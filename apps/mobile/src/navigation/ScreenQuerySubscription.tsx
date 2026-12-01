@@ -4,7 +4,7 @@
  */
 import { useCallback, useSyncExternalStore, type ReactNode } from 'react'
 
-import { QuerySubscribedContext } from '../features/query/subscription'
+import { QuerySubscribedContext } from '@maple-routine/core/features/query/subscription'
 
 /** 포커스를 묻고 듣는 화면. `screenLayout` 이 받는 `navigation` 이다. */
 interface FocusSource {

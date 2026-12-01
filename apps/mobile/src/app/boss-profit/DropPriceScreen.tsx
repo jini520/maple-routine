@@ -16,7 +16,7 @@
  * @see docs/features/boss-profit.md 정책
  */
 import type { FeesValue, ShareValue } from '../../components/organisms/InputCard/InputCard'
-import { useMvpGradeContext } from '../../features/mvp-grade/store'
+import { useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
 import { useEffect, useState } from 'react'
 import { Image, Pressable, View } from 'react-native'
 import { useRoute, type RouteProp } from '@react-navigation/native'
@@ -25,22 +25,22 @@ import {
   useDropPriceStore,
   type DropPriceEntry,
   type DropPriceGroup,
-} from '../../features/boss-profit/drop-price-store'
-import { useToastStore } from '../../features/toast/store'
-import { formatMesoShort } from '../../lib/boss/boss-profit-delta'
+} from '@maple-routine/core/features/boss-profit/drop-price-store'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { formatMesoShort } from '@maple-routine/core/lib/boss/boss-profit-delta'
 import {
   formatBossProfitPeriodLabel,
   getAdjacentPeriodKey,
   getCurrentBossProfitPeriod,
   isEarliestNavigablePeriod,
   isLatestPeriod,
-} from '../../lib/boss/boss-profit-period'
-import { dropPayoutMeso, dropSplitLabel } from '../../lib/drop/drop-price'
-import { appImage, dropItemIconOf } from '../../lib/assets/asset-lookup'
-import { dropItemNameOf } from '../../lib/drop/drop-items'
+} from '@maple-routine/core/lib/boss/boss-profit-period'
+import { dropPayoutMeso, dropSplitLabel } from '@maple-routine/core/lib/drop/drop-price'
+import { appImage, dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
+import { dropItemNameOf } from '@maple-routine/core/lib/drop/drop-items'
 import type { RootStackParamList } from '../../navigation/routes'
-import type { RecordedDrop } from '../../types/drops'
-import type { BossCycle } from '../../types/scheduler'
+import type { RecordedDrop } from '@maple-routine/core/types/drops'
+import type { BossCycle } from '@maple-routine/core/types/scheduler'
 
 import {
   Badge,
@@ -56,16 +56,16 @@ import { PeriodStepper } from '../../components/molecules/PeriodStepper/PeriodSt
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
-import { useFaqSheet } from '../../features/faq/use-faq-sheet'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import { DIFFICULTY_NAME } from '../../constants/domain/boss-difficulty'
+import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
 import { PORTRAIT_COMPACT } from '../../components/organisms/CharacterPortrait/portrait-metrics'
-import { closeInputCard, openInputCard } from '../../features/input-card/store'
-import { mesoValueOf } from '../../lib/meso-input/meso-pad'
-import { confirmLabels } from '../../lib/drop/price-card-labels'
+import { closeInputCard, openInputCard } from '@maple-routine/core/features/input-card/store'
+import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
+import { confirmLabels } from '@maple-routine/core/lib/drop/price-card-labels'
 import { dropPriceCardRequest, type PriceEdit } from './drop-price-card'
 
 

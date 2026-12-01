@@ -1,9 +1,9 @@
 import { Image, View } from 'react-native'
 
 import { Text } from '../../atoms'
-import { mvpPlateAsset } from '../../../lib/assets/asset-lookup'
+import { mvpPlateAsset } from '@maple-routine/core/lib/assets/asset-lookup'
 import { naturalAspectStyle } from '../../../lib/image-aspect'
-import { findMvpGrade, type MvpGradeKey } from '../../../lib/mvp/grades'
+import { findMvpGrade, type MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
 
 /**
  * MVP 등급 명패. 폭은 그림이 정하고, 그림이 없는 일반은 그림과 같은 높이 · 모서리의 `일반` 글자 판이고, 폭은 글자가 정한다.

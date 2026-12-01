@@ -3,7 +3,7 @@
  */
 import { View } from 'react-native'
 
-import { useToastStore } from '../../../features/toast/store'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
 
 import { useBarBottomEdge } from '../../../hooks/useBarBottomEdge'
 import { resolveBottomBarSpace } from '../../../lib/bottom-bar-metrics'

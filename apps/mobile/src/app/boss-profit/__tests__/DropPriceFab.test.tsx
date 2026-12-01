@@ -8,18 +8,18 @@ import { act, fireEvent, within } from '@testing-library/react-native'
 import { flattenStyle, renderOverlay, 기본테마 } from '../../../components/__tests__/render-atom'
 import { getThemeDefinition } from '../../../lib/theme/theme-registry'
 import { __resetThemeAppearanceForTest, setThemeAppearance } from '../../../theme/appearance-store'
-import { boxShadowOf } from '../../../lib/shadow'
+import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { FAB_SHADOW } from '../../../lib/fab-metrics'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
-import { setHapticsPort } from '../../../native/ports'
-import { useUnpricedDropCount } from '../../../features/boss-profit/use-unpriced-drop-count'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { setHapticsPort } from '@maple-routine/core/native/ports'
+import { useUnpricedDropCount } from '@maple-routine/core/features/boss-profit/use-unpriced-drop-count'
 import { TAG_SWING_PIVOT } from '../drop-price-fab-motion'
 import { DropPriceFab } from '../DropPriceFab'
 
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 // 배지 수의 원천(창 채우기 · 판 구독)은 그 훅의 테스트가 본다. 여기서는 받은 수를 어떻게 그리는가다.
-jest.mock('../../../features/boss-profit/use-unpriced-drop-count', () => ({ useUnpricedDropCount: jest.fn() }))
+jest.mock('@maple-routine/core/features/boss-profit/use-unpriced-drop-count', () => ({ useUnpricedDropCount: jest.fn() }))
 
 const navigate = jest.fn()
 const PERIOD = '2026-08-06'

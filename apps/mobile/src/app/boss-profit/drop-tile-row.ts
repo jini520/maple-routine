@@ -3,7 +3,7 @@
  *
  * UI 스레드의 스크롤 콜백에서 부르므로 셈은 worklet 이다.
  */
-import { withAlpha } from '../../lib/color'
+import { withAlpha } from '@maple-routine/core/lib/color'
 import type { ThemeDefinition } from '../../types/theme'
 
 /** 카드 바탕이 늘어나는 최대 폭. 시트 좌우 여백과 같아서, 다 늘면 시트 끝에 닿는다. */

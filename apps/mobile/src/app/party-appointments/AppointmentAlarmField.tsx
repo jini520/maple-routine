@@ -8,7 +8,7 @@ import { Pressable, View } from 'react-native'
 
 import { CheckBox, Text } from '../../components/atoms'
 import { TimePopover } from '../../components/organisms/TimePopover/TimePopover'
-import { LEAD_PRESETS, MINUTE_STEP, formatLead } from '../../features/party-appointments/draft'
+import { LEAD_PRESETS, MINUTE_STEP, formatLead } from '@maple-routine/core/features/party-appointments/draft'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 
 export interface AppointmentAlarmFieldProps {

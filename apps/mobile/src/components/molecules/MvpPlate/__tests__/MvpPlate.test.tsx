@@ -2,7 +2,7 @@
 import { Dimensions } from 'react-native'
 
 import { flattenStyle, renderAtom } from '../../../__tests__/render-atom'
-import { __resetTextScaleForTest, setTextScale } from '../../../../theme/text-scale'
+import { __resetTextScaleForTest, setTextScale } from '@maple-routine/core/features/text-size/scale'
 import { MvpPlate } from '../MvpPlate'
 
 describe('MvpPlate', () => {

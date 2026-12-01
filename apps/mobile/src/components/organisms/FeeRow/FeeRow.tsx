@@ -4,7 +4,7 @@ import { CheckBox, Text } from '../../atoms'
 import { MvpPlate } from '../../molecules/MvpPlate/MvpPlate'
 import { Segment } from '../../molecules/Segment/Segment'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import type { MvpGradeKey } from '../../../lib/mvp/grades'
+import type { MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
 
 /**
  * 수수료 줄. `자동` 체크박스를 켜면 값 자리에 등급 명패와 요율, 끄면 세그먼트가 선다.

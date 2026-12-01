@@ -12,32 +12,15 @@
  */
 
 import type { NavigatorScreenParams } from '@react-navigation/native'
+import type { LayerRouteName, TabRouteName } from '@maple-routine/core/navigation/route-names'
 
-import type { CashbookTradeTarget } from '../features/trade-history/target'
-import type { IncomeCategoryKey } from '../lib/cashbook/categories'
-import type { NoticeKind } from '../types/notice'
-import type { BossCycle } from '../types/scheduler'
+import type { CashbookTradeTarget } from '@maple-routine/core/features/trade-history/target'
+import type { IncomeCategoryKey } from '@maple-routine/core/lib/cashbook/categories'
+import type { NoticeKind } from '@maple-routine/core/types/notice'
+import type { BossCycle } from '@maple-routine/core/types/scheduler'
 
-/**
- * 탭 내비게이터의 화면 아홉. 그룹이 아니라 페이지다.
- *
- * 바에 보이는 그룹(스케줄·가계부…)은 내비게이션 구조가 아니라 바의 표현이라 여기 없다. 그
- * 묶음은 `bar-groups.ts` 의 표가 갖는다. 중첩 내비게이터를 두지 않은 이유도 같다. 하위
- * 페이지들은 서로 형제이고 전환에 스택도 애니메이션도 없다.
- *
- * 순서는 그룹 순서 → 그룹 안 순서다. 표 둘이 같은 순서를 가지면 대조하기 쉽다.
- */
-export type TabRouteName =
-  | 'Today'
-  | 'Content'
-  | 'Boss'
-  | 'Appointments'
-  | 'Profit'
-  | 'Cashbook'
-  | 'Stats'
-  | 'Inventory'
-  | 'Utility'
-  | 'Settings'
+// 바의 상태 계산(`bar-groups.ts`)이 쓰는 이름이라 core 에 있다. 화면 쪽은 이 파일에서 가져온다.
+export type { LayerRouteName, TabRouteName }
 
 export type TabParamList = {
   Today: undefined
@@ -59,16 +42,6 @@ export type TabParamList = {
   Settings: { openPicker?: boolean } | undefined
 }
 
-/**
- * 층 스택의 화면. 그룹 층 하나 + 하위를 가진 그룹마다 하나.
- *
- * 이 이름들이 곧 층이다. 그룹 행에 서 있으면 `Groups` 한 단이고, 하위로 내려가면 그 그룹의
- * 화면이 그 위에 push 된다. 그래서 전환 애니메이션과 가장자리 스와이프가 공짜로 붙는다.
- *
- * 어느 그룹이 어느 층 화면을 갖는지는 `bar-groups.ts` 의 `BAR_GROUPS` 가 든다. 여기 두면 두
- * 벌이 된다. 이름만 여기 있는 것은 `bar-groups` 가 `routes` 를 읽지 그 반대가 아니어서다.
- */
-export type LayerRouteName = 'Groups' | 'ScheduleSubs' | 'LedgerSubs'
 
 /** 그룹 층에 서는 화면. 하위가 없는 그룹의 페이지들이다. */
 export type GroupLayerParamList = {
@@ -244,7 +217,7 @@ export type StackRouteName = Exclude<
  *
  * - `initial`. 처음 서 있는 탭.
  * - `root`. 루트 스택의 화면이되 탭이 아닌 것(로그인 · 캐릭터 설정). 탭과 배타로 그려진다.
- * - `tab`. 탭 아홉.
+ * - `tab`. 탭 열.
  * - `push`. 탭 위로 밀려 들어오는 하위 페이지. 루트 스택에 쌓인다.
  */
 export type RouteTarget =
@@ -430,7 +403,7 @@ export const STACK_ROUTE_NAMES: readonly StackRouteName[] = ROUTE_TABLE.flatMap(
 )
 
 /**
- * 탭 내비게이터가 그리는 화면 이름 아홉. 표에서 파생한다.
+ * 탭 내비게이터가 그리는 화면 이름 열. 표에서 파생한다.
  *
  * 라벨은 여기 없다. 라벨은 그룹과 함께 `bar-groups.ts` 의 `BAR_GROUPS` 가 갖는다. 바가 라벨을
  * 두 층(그룹 이름 · 하위 이름)으로 쓰기 때문에 여기에도 두면 같은 문구가 두 벌이 된다.
@@ -442,7 +415,7 @@ export const TAB_ROUTE_NAMES: readonly TabRouteName[] = ROUTE_TABLE.flatMap((row
 /**
  * 처음 서 있는 탭. 표의 `/` 행과 갈렸다.
  *
- * 타입이 `TabRouteName` 이 아니라 `keyof GroupLayerParamList` 다. 앱은 탭 아홉 중 하나가
+ * 타입이 `TabRouteName` 이 아니라 `keyof GroupLayerParamList` 다. 앱은 탭 열 중 하나가
  * 아니라 그룹 층의 첫 화면에서 시작한다. 하위 층은 push 로만 열리므로, 여기에 하위 페이지를
  * 적을 수 있으면 앱을 켰는데 스택이 한 단 깊은 상태가 표현돼 버린다.
  *

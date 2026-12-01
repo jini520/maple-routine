@@ -7,7 +7,7 @@
  */
 import Svg, { Circle, Path, Rect } from 'react-native-svg'
 
-import type { GroupId } from '../../../navigation/bar-groups'
+import type { GroupId } from '@maple-routine/core/navigation/bar-groups'
 import type { TabRouteName } from '../../../navigation/routes'
 
 /** SF 22pt regular 의 선 굵기에 맞춘 값(24 격자). */

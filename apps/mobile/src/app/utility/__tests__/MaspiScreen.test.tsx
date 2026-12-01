@@ -2,16 +2,16 @@
 import { act, fireEvent, within } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { useMarketItems, useMaspi } from '../../../features/market/query'
-import { useRepresentativeWorldKey } from '../../../features/market/representative'
+import { useMarketItems, useMaspi } from '@maple-routine/core/features/market/query'
+import { useRepresentativeWorldKey } from '@maple-routine/core/features/market/representative'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
-import { worldEmblemUrl } from '../../../lib/assets/asset-lookup'
-import type { MarketEntry, MarketItemsResponse } from '../../../server/market'
+import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
+import type { MarketEntry, MarketItemsResponse } from '@maple-routine/core/server/market'
 import { MARKET_EMPTY_TITLE, MaspiScreen } from '../MaspiScreen'
 
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
-jest.mock('../../../features/market/query', () => ({ useMaspi: jest.fn(), useMarketItems: jest.fn() }))
-jest.mock('../../../features/market/representative', () => ({ useRepresentativeWorldKey: jest.fn() }))
+jest.mock('@maple-routine/core/features/market/query', () => ({ useMaspi: jest.fn(), useMarketItems: jest.fn() }))
+jest.mock('@maple-routine/core/features/market/representative', () => ({ useRepresentativeWorldKey: jest.fn() }))
 
 const navigate = jest.fn()
 

@@ -8,9 +8,9 @@
 import { View } from 'react-native'
 
 import { BACK_CIRCLE, BAR_HEIGHT, BAR_PADDING, PILL_HEIGHT, resolveBarRowLayout } from '../../../lib/bottom-bar-metrics'
-import { boxShadowOf } from '../../../lib/shadow'
+import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { FLOATING_PLATE_SHADOW } from '../../../lib/theme/floating-plate'
-import { BAR_GROUPS, type GroupId } from '../../../navigation/bar-groups'
+import { BAR_GROUPS, type GroupId } from '@maple-routine/core/navigation/bar-groups'
 import type { TabRouteName } from '../../../navigation/routes'
 import { useThemeAppearance } from '../../../theme/context'
 import { resolveBarColors } from './bar-colors'

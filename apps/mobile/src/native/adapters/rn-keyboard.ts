@@ -1,6 +1,6 @@
 import { Keyboard } from 'react-native'
 
-import type { KeyboardPort } from '../ports'
+import type { KeyboardPort } from '@maple-routine/core/native/ports'
 
 /**
  * `KeyboardPort` 의 RN 구현.

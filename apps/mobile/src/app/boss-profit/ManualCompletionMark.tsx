@@ -9,10 +9,10 @@ import { Pressable } from 'react-native'
 import { AlertCircleIcon, Text } from '../../components/atoms'
 import { AnchoredPopover } from '../../components/molecules/Popover/Popover'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import { DIFFICULTY_NAME } from '../../constants/domain/boss-difficulty'
+import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
-import { formatDayLabel } from '../../lib/calendar'
-import type { BossProfitRow } from '../../features/boss-profit/rows'
+import { formatDayLabel } from '@maple-routine/core/lib/calendar'
+import type { BossProfitRow } from '@maple-routine/core/features/boss-profit/rows'
 
 /** 아이템 수익 팝오버와 같은 값들. 한 화면에서 팝오버 폭이 갈리면 안 된다. */
 const POPOVER_WIDTH = 248

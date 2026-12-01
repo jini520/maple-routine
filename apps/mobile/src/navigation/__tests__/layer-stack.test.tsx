@@ -9,7 +9,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { createNavigationContainerRef, StackActions } from '@react-navigation/native'
 
-import { useAppEntryStore } from '../../features/app-entry/store'
+import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
 import { __resetThemeAppearanceForTest } from '../../theme/appearance-store'
 import { resetBarStoreForTests } from '../../components/organisms/BottomBar/bar-store'
 import { needsPopToGroupLayer, tabNavigateArgs } from '../tab-navigate'

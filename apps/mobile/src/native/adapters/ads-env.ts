@@ -1,7 +1,7 @@
 /**
  * 테스트 광고 판정에 넣을 값을 `EXPO_PUBLIC_*` 환경 변수에서 채우는 어댑터.
  *
- * 판정 자체는 `src/native/ads` 의 `shouldUseTestAds` 한 곳이고 여기는 인자만 채운다. 반환 키가
+ * 판정 자체는 core `native/ads` 의 `shouldUseTestAds` 한 곳이고 여기는 인자만 채운다. 반환 키가
  * `VITE_` 인 것은 그 함수의 인자 이름이라서다.
  *
  * ⚠️ **테스트 빌드는 캐시를 비우고 만들 것**(`--clear` · `--reset-cache`). Metro 트랜스폼 캐시가
@@ -14,7 +14,7 @@
  * @see docs/features/ads.md 테스트 광고 정책
  */
 
-import type { shouldUseTestAds } from '../ads'
+import type { shouldUseTestAds } from '@maple-routine/core/native/ads'
 
 /**
  * `shouldUseTestAds` 가 읽는 모양. 손으로 베끼지 않고 그 함수에서 뽑아 오므로, core 가 키 이름을

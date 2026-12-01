@@ -25,8 +25,8 @@ jest.mock('@gorhom/bottom-sheet', () => {
 })
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import type { CalculatorBoss } from '../../../lib/boss/boss-profit-calculator'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
+import type { CalculatorBoss } from '@maple-routine/core/lib/boss/boss-profit-calculator'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { CalculatorBossPickerSheet } from '../boss-profit-calculator/CalculatorBossPickerSheet'
 
 const EVEN = { myShare: null, sharesTotal: null, splitFeePercent: null }

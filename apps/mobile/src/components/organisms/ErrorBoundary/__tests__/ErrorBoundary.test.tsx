@@ -7,7 +7,7 @@
 // `mock` 접두 이름만 예외다.
 const mockHideSplashScreen = jest.fn()
 
-jest.mock('../../../../native/splash-screen', () => ({
+jest.mock('@maple-routine/core/native/splash-screen', () => ({
   hideSplashScreen: (): Promise<void> => mockHideSplashScreen() as Promise<void>,
 }))
 

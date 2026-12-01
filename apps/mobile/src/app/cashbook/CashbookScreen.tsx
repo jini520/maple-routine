@@ -41,33 +41,33 @@ import {
   Text,
 } from '../../components/atoms'
 import { CalendarGrid } from '../../components/molecules/CalendarGrid/CalendarGrid'
-import { DIFFICULTY_NAME } from '../../constants/domain/boss-difficulty'
+import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { BossPortrait } from '../../components/molecules/BossPortrait/BossPortrait'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { PeriodStepper } from '../../components/molecules/PeriodStepper/PeriodStepper'
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { SpeedDial } from '../../components/organisms/SpeedDial/SpeedDial'
 import { FAB_SPACE_PX } from '../../lib/fab-metrics'
-import { AMOUNT_COLUMN_MAX_SCALE } from '../../lib/text-size'
-import { PORTRAIT_SHADOW, boxShadowOf } from '../../lib/shadow'
+import { AMOUNT_COLUMN_MAX_SCALE } from '@maple-routine/core/lib/text-size'
+import { PORTRAIT_SHADOW, boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../theme/context'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
-import { useFaqSheet } from '../../features/faq/use-faq-sheet'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
-import { useMvpGradeContext } from '../../features/mvp-grade/store'
-import { tapFeedback } from '../../native/haptics'
+import { useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
+import { tapFeedback } from '@maple-routine/core/native/haptics'
 import { useRunAfterTransition } from '../../hooks/useRunAfterTransition'
 import { openDropPriceCardOf } from './open-drop-price-card'
-import type { IncomeCategoryKey } from '../../lib/cashbook/categories'
+import type { IncomeCategoryKey } from '@maple-routine/core/lib/cashbook/categories'
 import type { TabParamList } from '../../navigation/routes'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import {
   formatBossProfitPeriodLabel,
   getAdjacentPeriodKey,
   isLatestPeriod,
-} from '../../lib/boss/boss-profit-period'
+} from '@maple-routine/core/lib/boss/boss-profit-period'
 import {
   WEEKDAY_LABELS_RESET,
   buildCalendarMonth,
@@ -79,18 +79,18 @@ import {
   monthKeyOf,
   periodTotals,
   resetWeekStartOf,
-} from '../../lib/calendar'
+} from '@maple-routine/core/lib/calendar'
 import {
   apiWindowRange,
   floorMonthKey,
   floorWeekStartKey,
   historyFloorDateKey,
   monthWindow,
-} from '../../features/cashbook/range'
-import { enhancedItemIconOf, recordIconOf } from '../../features/cashbook/row-icon'
-import { loadSheetAccounts, type SheetAccount } from '../../features/cashbook/account-names'
-import { formatMesoCompact, formatMesoSigned } from '../../lib/cashbook/meso-compact'
-import { getCurrentKstDateKey } from '../../lib/scheduler/reset-clock'
+} from '@maple-routine/core/features/cashbook/range'
+import { enhancedItemIconOf, recordIconOf } from '@maple-routine/core/features/cashbook/row-icon'
+import { loadSheetAccounts, type SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
+import { formatMesoCompact, formatMesoSigned } from '@maple-routine/core/lib/cashbook/meso-compact'
+import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import {
   dayTotalsOf,
@@ -130,8 +130,8 @@ import {
   type RecordCard,
   type SoldItem,
   type SpendSheetState,
-} from '../../features/cashbook/records'
-import { loadWeekCrystalMeso } from '../../features/cashbook/week-crystal'
+} from '@maple-routine/core/features/cashbook/records'
+import { loadWeekCrystalMeso } from '@maple-routine/core/features/cashbook/week-crystal'
 import {
   mergeDayRows,
   mergedRowCardOf,
@@ -140,26 +140,26 @@ import {
   mergedRowMesoOf,
   type MergedDayRow,
   type SpendDayRecord,
-} from '../../features/cashbook/merged-rows'
-import type { ImageAssetRef } from '../../types/image-asset'
-import type { HexaStorageChecks } from '../../storage/hexa-storage-checks'
-import type { LastHunts } from '../../storage/last-hunts'
-import type { LastBossIncomeTransfers } from '../../storage/last-boss-income-transfers'
-import type { LastEpicDungeonRewards } from '../../storage/last-epic-dungeon-rewards'
-import { useLedgerDays } from '../../features/cashbook/ledger-query'
-import { loadMesoRate } from '../../features/cashbook/meso-rate'
-import { loadRememberedLevels } from '../../features/cashbook/remembered-levels'
+} from '@maple-routine/core/features/cashbook/merged-rows'
+import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
+import type { HexaStorageChecks } from '@maple-routine/core/storage/hexa-storage-checks'
+import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
+import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-boss-income-transfers'
+import type { LastEpicDungeonRewards } from '@maple-routine/core/storage/last-epic-dungeon-rewards'
+import { useLedgerDays } from '@maple-routine/core/features/cashbook/ledger-query'
+import { loadMesoRate } from '@maple-routine/core/features/cashbook/meso-rate'
+import { loadRememberedLevels } from '@maple-routine/core/features/cashbook/remembered-levels'
 // 보스 수익 탭의 행이 초상을 찾는 그 함수다. 같은 보스가 두 화면에서 다른 그림이면 안 된다.
-import { bossPortraitAssetIdOf } from '../../lib/boss/bosses'
-import { dropItemIconOf } from '../../lib/assets/asset-lookup'
-import { useRealtimeFetchedAt } from '../../features/refresh/freshness'
-import { useResetBoundaryTick } from '../../features/query/reset-timer'
-import { useLedgerData } from '../../features/ledger/useLedgerData'
-import { useToastStore } from '../../features/toast/store'
-import { SETTLEMENT_BANNER_DETAIL_LEDGER } from '../../features/settlement/banner-text'
+import { bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
+import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
+import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
+import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
+import { useLedgerData } from '@maple-routine/core/features/ledger/useLedgerData'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { SETTLEMENT_BANNER_DETAIL_LEDGER } from '@maple-routine/core/features/settlement/banner-text'
 import { SettlementBanner } from '../SettlementBanner'
 import { IncomeSheet, type IncomeDraft } from './IncomeSheet'
-import type { SpendRecord } from '../../storage/spend'
+import type { SpendRecord } from '@maple-routine/core/storage/spend'
 import { SpendSheet, type SpendDraft } from './SpendSheet'
 import { useMonthDays } from './useMonthDays'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'

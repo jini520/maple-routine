@@ -4,9 +4,9 @@
  * 일일 퀘스트는 지역 그림 위에 상태 배지를 달고, 횟수 컨텐츠는 진행률 바와 `now/max` 배지를 단다.
  * 어느 카드를 그릴지는 `DailyContentCard` 가 종류로 가른다. 틀은 `ContentCardFrame` 하나다.
  */
-import { isContentBlocked } from '../../lib/scheduler/required-level'
-import { contentDisplayNameOf } from '../../lib/scheduler/contents'
-import type { DailyContent, WeeklyContent } from '../../types'
+import { isContentBlocked } from '@maple-routine/core/lib/scheduler/required-level'
+import { contentDisplayNameOf } from '@maple-routine/core/lib/scheduler/contents'
+import type { DailyContent, WeeklyContent } from '@maple-routine/core/types'
 
 import { Badge } from '../../components/atoms'
 import { contentArtOf, type ContentArt } from './content-art'

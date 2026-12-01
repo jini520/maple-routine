@@ -8,12 +8,12 @@
 // 것이고, 마지막 묶음은 그 함수가 라이브러리와 같은 규칙인지 맞대 본다.
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 
-import { getRepresentativeCharacter } from '../../storage/character-selection'
+import { getRepresentativeCharacter } from '@maple-routine/core/storage/character-selection'
 import { moveOcid, useSelectionDraft, type SelectionDraft } from '../useSelectionDraft'
 import {
   resetWorldLeapStoreForTests,
   useWorldLeapStore,
-} from '../../features/character-manage/world-leap-store'
+} from '@maple-routine/core/features/character-manage/world-leap-store'
 
 // 라이브러리가 끌기 중에 쓰는 재배열 함수. 패키지 얼굴에 없어 깊은 경로로 가져오고, 그쪽에는
 // 타입이 안 딸려 오므로 **우리가 부르는 모양만** 여기 적는다(넷째 인자 `fixedItemKeys` 는 안 쓴다).
@@ -25,7 +25,7 @@ const { reorderInsert } = require('react-native-sortables/dist/module/utils/layo
   reorderInsert: (indexToKey: string[], fromIndex: number, toIndex: number) => string[]
 }
 
-jest.mock('../../storage/character-selection', () => ({
+jest.mock('@maple-routine/core/storage/character-selection', () => ({
   getRepresentativeCharacter: jest.fn(),
 }))
 

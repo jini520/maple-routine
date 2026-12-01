@@ -11,15 +11,15 @@ import { Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
 import { SelectChevron, SelectField, type SelectOption } from '../../../components/organisms/SelectField/SelectField'
 import { useSpendSubmit } from '../../../hooks/useSpendSubmit'
-import { getAssetImage } from '../../../lib/assets/asset-lookup'
-import { spendCategoryNameOf } from '../../../lib/cashbook/categories'
+import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
+import { spendCategoryNameOf } from '@maple-routine/core/lib/cashbook/categories'
 import {
   findSymbol,
   symbolCostsFrom,
   symbolMenu,
   symbolRecordName,
   symbolUpgradeCost,
-} from '../../../lib/cashbook/symbol-costs'
+} from '@maple-routine/core/lib/cashbook/symbol-costs'
 import { FIELD_CELL_CLASS, FieldCard, OwnerField } from '../sheet-fields'
 import { type SpendFormProps } from './form-shared'
 import { useHeaderSlot, useSaveSlot } from './form-slots'

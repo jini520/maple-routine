@@ -8,14 +8,14 @@
 // 그대로 통과해야 한다. 그러라고 옮기기 전에 먼저 썼다.
 import { fireEvent } from '@testing-library/react-native'
 
-import { useAuthStore } from '../../../features/auth/store'
-import { openInAppBrowser } from '../../../native/browser'
+import { useAuthStore } from '@maple-routine/core/features/auth/store'
+import { openInAppBrowser } from '../../../native/in-app-browser'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { DevelopmentStageKeyModal } from '../DevelopmentStageKeyModal'
 import { GUIDE_URL } from '../api-key-links'
 
-jest.mock('../../../native/browser', () => ({ openInAppBrowser: jest.fn() }))
+jest.mock('../../../native/in-app-browser', () => ({ openInAppBrowser: jest.fn() }))
 
 let acknowledgeDevelopmentStageKey: jest.Mock
 

@@ -5,8 +5,8 @@
 import { act, render } from '@testing-library/react-native'
 import { Text } from 'react-native'
 
-import { setSystemBarsPort } from '../../native/ports'
-import { noopSystemBarsPort } from '../../native/__tests__/fake-native-ports'
+import { setSystemBarsPort } from '@maple-routine/core/native/ports'
+import { noopSystemBarsPort } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { useButtonNavigation } from '../useButtonNavigation'
 
 /** 내비게이션 방식을 바꿔 볼 수 있는 가짜 기기. */

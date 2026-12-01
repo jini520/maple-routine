@@ -51,7 +51,8 @@
 | `storage/api-key.ts` | 인증 수단 목록 저장(`getAuthConfig` · `setApiKey` · `setNexonLogin` · `removeApiKey` · `clearNexonLogin` · `clearAuthConfig`). 수단마다 넥슨 계정 id 를 든다 |
 | `storage/nexon-account-ids.ts` | 옛 행의 빈 계정 칸을 메인 계정 id 로 채운다. 로그인이 키의 id 를 이어받을 때 옛 id 의 줄을 옮긴다 |
 | `components/molecules/NexonLoginButton/` | 넥슨이 준 이미지 한 장으로 만든 로그인 버튼 |
-| `native/browser.ts` | 앱이 여는 웹 주소를 인앱 브라우저로 연다. 못 열면 시스템 브라우저로 넘긴다 |
+| `native/browser.ts` | 넥슨 로그인 창(`openAuthSession`)을 연다 |
+| `native/in-app-browser.ts` | 앱이 여는 웹 주소를 인앱 브라우저로 연다. 못 열면 시스템 브라우저로 넘긴다 |
 | `app/today/NexonLinkButton.tsx` | today 머리의 `넥슨 ID 연동하기`. 누르면 연동 시트를 연다 |
 | `app/auth/NexonLinkSheet.tsx` | 연동 시트. 제목 · 설명 · 넥슨 버튼 · 소개 링크 |
 | `app/auth/DataUtilLoginLink.tsx` | `게임 데이터 활용 로그인이란?` 링크. 로그인 화면과 연동 시트가 함께 쓴다 |

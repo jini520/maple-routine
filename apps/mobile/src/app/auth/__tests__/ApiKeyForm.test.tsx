@@ -13,10 +13,10 @@
 import { fireEvent } from '@testing-library/react-native'
 
 import { renderAtom, type AtomElement } from '../../../components/__tests__/render-atom'
-import { openInAppBrowser } from '../../../native/browser'
+import { openInAppBrowser } from '../../../native/in-app-browser'
 import { ApiKeyForm } from '../ApiKeyForm'
 
-jest.mock('../../../native/browser', () => ({ openInAppBrowser: jest.fn() }))
+jest.mock('../../../native/in-app-browser', () => ({ openInAppBrowser: jest.fn() }))
 
 const openBrowser = jest.mocked(openInAppBrowser)
 

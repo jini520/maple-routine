@@ -9,7 +9,7 @@
 // ③ 잠금 행의 **스크림에서 블러가 빠진다**(`backdrop-filter` 가 RN 에 없다). 검사 대상은 흐림이
 //    아니라 *"눌리지 않고, 사유가 행 위에 뜬다"* 라 그대로 남는다.
 import { resetCurrentPageForTests, setCurrentPage } from '../../../navigation/current-page'
-import { useCharacterSelectionStore } from '../../../features/character-selection/store'
+import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { useState } from 'react'
 import { create, type StoreApi, type UseBoundStore } from 'zustand'
@@ -18,34 +18,34 @@ import {
   useContentSchedulerStore,
   type ContentCharacterView,
   type ContentSchedulerStore,
-} from '../../../features/content-scheduler/store'
+} from '@maple-routine/core/features/content-scheduler/store'
 import {
   useContentSchedule,
   type ContentSchedule,
-} from '../../../features/content-scheduler/use-content-schedule'
-import { useTrackingModeStore } from '../../../features/tracking-mode/store'
+} from '@maple-routine/core/features/content-scheduler/use-content-schedule'
+import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 
 import { flattenStyle, renderOverlay, 기본테마, type AtomElement } from '../../../components/__tests__/render-atom'
 import { ScreenStack } from '../../../navigation/__tests__/screen-stack'
 import { ContentManageScreen } from '../ContentManageScreen'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { useMapleIdOwners } from '../../../hooks/useMapleIdOwners'
-import { useMapleIdNamesStore } from '../../../features/maple-id/names'
+import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 
 const mockShowError = jest.fn()
 const goBack = jest.fn()
 
-jest.mock('../../../features/toast/store', () => ({
+jest.mock('@maple-routine/core/features/toast/store', () => ({
   useToastStore: { getState: () => ({ showError: mockShowError, showSuccess: jest.fn(), showInfo: jest.fn() }) },
 }))
 
 // 넥슨에서 받은 스케줄은 스토어가 아니라 `useContentSchedule` 이 낸다. 스토어에는 기기 값(수동 추적)과
 // 탭만 남는다. 출처가 둘이라 목도 둘이다.
-jest.mock('../../../features/content-scheduler/use-content-schedule', () => ({
+jest.mock('@maple-routine/core/features/content-scheduler/use-content-schedule', () => ({
   useContentSchedule: jest.fn(),
 }))
 
-jest.mock('../../../features/content-scheduler/store', () => ({
+jest.mock('@maple-routine/core/features/content-scheduler/store', () => ({
   useContentSchedulerStore: jest.fn(),
 }))
 

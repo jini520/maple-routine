@@ -20,7 +20,7 @@ jest.mock('../../app/party-appointments/AppointmentSheet', () => {
   }
 })
 
-jest.mock('../../server/notices', () => ({
+jest.mock('@maple-routine/core/server/notices', () => ({
   __esModule: true,
   fetchNotices: jest.fn(async () => []),
   fetchNotice: jest.fn(async () => null),
@@ -31,14 +31,14 @@ import { PortalProvider } from '@gorhom/portal'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context'
 
-import { useAppEntryStore } from '../../features/app-entry/store'
-import { usePartyAppointmentOpenStore } from '../../features/party-appointments/open-request'
-import { queryClient } from '../../features/query/client'
-import { usageTracker } from '../../features/usage-log/record'
-import { setPartyAppointments } from '../../storage/party-appointments'
-import { useTrackingModeStore } from '../../features/tracking-mode/store'
-import { installNoopNativePorts } from '../../native/__tests__/fake-native-ports'
-import { setPushPort } from '../../native/ports'
+import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
+import { usePartyAppointmentOpenStore } from '@maple-routine/core/features/party-appointments/open-request'
+import { queryClient } from '@maple-routine/core/features/query/client'
+import { usageTracker } from '@maple-routine/core/features/usage-log/record'
+import { setPartyAppointments } from '@maple-routine/core/storage/party-appointments'
+import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { setPushPort } from '@maple-routine/core/native/ports'
 import { ThemeProvider } from '../../theme/ThemeProvider'
 import { AppNavigation } from '../AppNavigation'
 import { installMemoryPreferences } from './memory-preferences'

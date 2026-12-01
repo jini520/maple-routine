@@ -1,10 +1,10 @@
 // 하단 탭 순서 페이지. 끌어서 놓은 순서는 이 페이지에만 보이고, `적용` 을 눌러야 저장되고 바에 반영된다.
 import { act, fireEvent } from '@testing-library/react-native'
 
-import { useBarOrderStore } from '../../../features/bar-order/store'
-import { DEFAULT_BAR_ORDER, type BarOrder } from '../../../navigation/bar-groups'
-import { getBarOrder } from '../../../storage/bar-order'
-import { installFakePreferences } from '../../../storage/__tests__/fake-preferences'
+import { useBarOrderStore } from '@maple-routine/core/features/bar-order/store'
+import { DEFAULT_BAR_ORDER, type BarOrder } from '@maple-routine/core/navigation/bar-groups'
+import { getBarOrder } from '@maple-routine/core/storage/bar-order'
+import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
 
 import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { SettingsBarOrderScreen } from '../SettingsBarOrderScreen'

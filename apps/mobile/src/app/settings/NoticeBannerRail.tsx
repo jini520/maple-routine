@@ -16,9 +16,9 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { Text } from '../../components/atoms'
-import { noticeBannerRatio, noticeDisplayTitle } from '../../features/notice/notice-display'
+import { noticeBannerRatio, noticeDisplayTitle } from '@maple-routine/core/features/notice/notice-display'
 import { useScreenLayout } from '../../lib/screen-layout'
-import type { Notice } from '../../types/notice'
+import type { Notice } from '@maple-routine/core/types/notice'
 import { NoticeBannerArt } from './NoticeBannerArt'
 import {
   BANNER_DOT_SIZE,

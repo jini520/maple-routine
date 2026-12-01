@@ -10,7 +10,7 @@
  */
 import { Platform } from 'react-native'
 
-import type { ShadowLayer } from './shadow'
+import type { ShadowLayer } from '@maple-routine/core/lib/shadow'
 
 /** 키 하나의 높이. 권장 터치 타깃과 같다. */
 export const NUMBER_PAD_KEY_PX = 44

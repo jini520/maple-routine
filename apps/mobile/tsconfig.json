@@ -4,7 +4,7 @@
   "compilerOptions": {
     "strict": true,
     "resolveJsonModule": true,
-    // `src/types/image-asset.native.ts` 처럼 RN 에서만 갈리는 파일을 tsc 가 고르게 한다.
+    // core 의 `types/image-asset.native.ts` 처럼 RN 에서만 갈리는 파일을 tsc 가 고르게 한다.
     "moduleSuffixes": [".native", ""],
     "types": ["jest", "expo/types"]
   },

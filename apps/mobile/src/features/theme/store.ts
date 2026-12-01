@@ -1,11 +1,11 @@
 import { create } from 'zustand'
 import { DEFAULT_THEME, getThemeDefinition } from '../../lib/theme/theme-registry'
-import type { ThemeName } from '../../types'
+import type { ThemeName } from '../../types/theme'
 import { getTheme, setTheme } from '../../storage/theme'
-import { getThemeAppearancePort } from '../../native/ports'
+import { getThemeAppearancePort } from '../../native/theme-appearance-port'
 import { resolveSystemTheme } from './system-theme'
-import { setStatusBarStyle } from '../../native/status-bar'
-import { setNavigationBarStyle } from '../../native/system-bars'
+import { setStatusBarStyle } from '@maple-routine/core/native/status-bar'
+import { setNavigationBarStyle } from '@maple-routine/core/native/system-bars'
 
 export interface ThemeStore {
   theme: ThemeName

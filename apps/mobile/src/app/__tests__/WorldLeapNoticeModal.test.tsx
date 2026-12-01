@@ -5,13 +5,13 @@
 // 저장 `saveTrackedCharacters` 만 갈아 끼운다.
 import { fireEvent } from '@testing-library/react-native'
 
-import { useWorldLeapStore } from '../../features/character-manage/world-leap-store'
-import type { WorldLeapNotice } from '../../features/character-manage/world-leap'
+import { useWorldLeapStore } from '@maple-routine/core/features/character-manage/world-leap-store'
+import type { WorldLeapNotice } from '@maple-routine/core/features/character-manage/world-leap'
 
 import { renderOverlay } from '../../components/__tests__/render-atom'
 
-jest.mock('../../features/schedule-sync/save-tracked', () => ({ saveTrackedCharacters: jest.fn() }))
-const { saveTrackedCharacters } = jest.requireMock('../../features/schedule-sync/save-tracked') as { saveTrackedCharacters: jest.Mock }
+jest.mock('@maple-routine/core/features/schedule-sync/save-tracked', () => ({ saveTrackedCharacters: jest.fn() }))
+const { saveTrackedCharacters } = jest.requireMock('@maple-routine/core/features/schedule-sync/save-tracked') as { saveTrackedCharacters: jest.Mock }
 import { WorldLeapNoticeModal } from '../WorldLeapNoticeModal'
 
 const 옛것 = { ocid: 'old', name: '지내우시', world: '챌린저스2', worldKey: 'challengers_2', jobClass: '레테', level: 285 }

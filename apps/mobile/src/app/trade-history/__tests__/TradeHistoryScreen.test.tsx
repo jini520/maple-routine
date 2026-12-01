@@ -2,20 +2,20 @@
 import type { ReactNode } from 'react'
 import { act, fireEvent } from '@testing-library/react-native'
 
-import type { ManualDayRecord } from '../../../features/cashbook/records'
-import type { IncomeRecord } from '../../../storage/income'
-import type { SpendRecord } from '../../../storage/spend'
+import type { ManualDayRecord } from '@maple-routine/core/features/cashbook/records'
+import type { IncomeRecord } from '@maple-routine/core/storage/income'
+import type { SpendRecord } from '@maple-routine/core/storage/spend'
 
 const mockOpenTab = jest.fn()
 jest.mock('../../../hooks/useOpenTab', () => ({ useOpenTab: () => mockOpenTab }))
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: () => ({ goBack: jest.fn() }) }))
-jest.mock('../../../features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
-jest.mock('../../../features/cashbook/records', () => ({
-  ...jest.requireActual('../../../features/cashbook/records'),
+jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
+jest.mock('@maple-routine/core/features/cashbook/records', () => ({
+  ...jest.requireActual('@maple-routine/core/features/cashbook/records'),
   loadTrackedCharacters: jest.fn(async () => []),
 }))
 let mockData: unknown = null
-jest.mock('../../../features/trade-history/query', () => ({ useTradeHistory: () => mockData }))
+jest.mock('@maple-routine/core/features/trade-history/query', () => ({ useTradeHistory: () => mockData }))
 
 // 시트 껍데기는 `CashbookScreen.test.tsx` 와 같은 방식으로 세운다.
 jest.mock('@gorhom/bottom-sheet', () => {
@@ -38,7 +38,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
 })
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { tradeOwnerOptionsOf, tradeRowsOf } from '../../../features/trade-history/rows'
+import { tradeOwnerOptionsOf, tradeRowsOf } from '@maple-routine/core/features/trade-history/rows'
 import { TradeHistoryScreen } from '../TradeHistoryScreen'
 
 type Rendered = Awaited<ReturnType<typeof renderOverlay>>

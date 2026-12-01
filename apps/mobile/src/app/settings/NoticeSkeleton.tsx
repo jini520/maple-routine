@@ -8,8 +8,8 @@
 import { View } from 'react-native'
 
 import { Card, Skeleton } from '../../components/atoms'
-import { noticeBannerRatio } from '../../features/notice/notice-display'
-import type { NoticeKind } from '../../types/notice'
+import { noticeBannerRatio } from '@maple-routine/core/features/notice/notice-display'
+import type { NoticeKind } from '@maple-routine/core/types/notice'
 import { NOTICE_LINE_CLASS, SETTINGS_CARD_CLASS } from './row-class'
 
 /**

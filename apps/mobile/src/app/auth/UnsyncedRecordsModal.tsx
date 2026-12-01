@@ -7,7 +7,7 @@
 import { AlertTriangleIcon } from '../../components/atoms'
 import { InsetNote } from '../../components/molecules/InsetRow/InsetRow'
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
-import { useUnsyncedPromptStore } from '../../features/auth/unsynced-prompt'
+import { useUnsyncedPromptStore } from '@maple-routine/core/features/auth/unsynced-prompt'
 
 export function UnsyncedRecordsModal(): React.JSX.Element | null {
   const count = useUnsyncedPromptStore((state) => state.count)

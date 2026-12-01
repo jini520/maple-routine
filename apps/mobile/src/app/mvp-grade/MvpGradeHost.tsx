@@ -6,12 +6,12 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 
-import { useAppEntryStore } from '../../features/app-entry/store'
-import { useMvpAskStore, type MvpAskResult } from '../../features/mvp-grade/flow-store'
-import { useTaskRunnerStore } from '../../features/resumable-task/store'
-import { useToastStore } from '../../features/toast/store'
+import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
+import { useMvpAskStore, type MvpAskResult } from '@maple-routine/core/features/mvp-grade/flow-store'
+import { useTaskRunnerStore } from '@maple-routine/core/features/resumable-task/store'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useReturnToForeground } from '../../hooks/useReturnToForeground'
-import { getCurrentKstDateKey } from '../../lib/scheduler/reset-clock'
+import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { MvpGradeModal } from './MvpGradeModal'
 
 export function MvpGradeHost(): React.JSX.Element | null {

@@ -3,8 +3,8 @@
  *
  * 두 곳이 값을 따로 들면 한쪽만 고쳐져, 한 화면에 뜬 두 판의 색이나 그림자가 갈린다.
  */
-import { withHexAlpha } from '../color'
-import type { ShadowLayer } from '../shadow'
+import { withHexAlpha } from '@maple-routine/core/lib/color'
+import type { ShadowLayer } from '@maple-routine/core/lib/shadow'
 import type { ThemeDefinition } from '../../types/theme'
 
 /** 판의 그림자. 페이지와 판을 가르는 유일한 장치라 선을 걷은 만큼 조금 진하다. */

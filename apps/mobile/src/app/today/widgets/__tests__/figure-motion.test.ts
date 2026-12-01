@@ -1,6 +1,6 @@
 // 대표 캐릭터가 무엇을 언제 하는가. 무작위는 밖에서 받아 값으로 확인한다.
-import { lookFrameKey, type LookAction } from '../../../../lib/character-look'
-import type { FigureMotion } from '../../../../types/figure-motion'
+import { lookFrameKey, type LookAction } from '@maple-routine/core/lib/character-look'
+import type { FigureMotion } from '@maple-routine/core/types/figure-motion'
 import {
   BLINK_GAP_MAX_MS,
   BLINK_GAP_MIN_MS,

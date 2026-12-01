@@ -22,10 +22,10 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { ChevronLeftIcon, ChevronRightIcon, difficultyBadgeStyle, Text } from '../../atoms'
-import { DIFFICULTY_NAME } from '../../../constants/domain/boss-difficulty'
+import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { LinearGradient } from '../../../lib/nativewind-interop'
-import { selectionFeedback } from '../../../native/haptics'
-import type { BossDifficulty } from '../../../types'
+import { selectionFeedback } from '@maple-routine/core/native/haptics'
+import type { BossDifficulty } from '@maple-routine/core/types'
 
 /** 배지 높이와 사이 */
 const PILL_HEIGHT = 22

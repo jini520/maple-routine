@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useScreenLayout } from '../../../lib/screen-layout'
 import { ChevronDownIcon, Text } from '../../atoms'
-import { boxShadowOf } from '../../../lib/shadow'
+import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../../theme/context'
 import {
   itemDelay,
@@ -27,8 +27,8 @@ import {
   listShadowOf,
   listStartOffset,
   type DropdownSide,
-} from '../../../lib/dropdown-motion'
-import { placeDropdown, placeDropdownX } from '../../../lib/place-dropdown'
+} from '@maple-routine/core/lib/dropdown-motion'
+import { placeDropdown, placeDropdownX } from '@maple-routine/core/lib/place-dropdown'
 
 /** 목록이 화면 가장자리에 붙지 않게 남기는 여백. */
 const EDGE_GAP_PX = 12

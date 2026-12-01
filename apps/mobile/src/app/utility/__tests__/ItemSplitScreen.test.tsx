@@ -9,11 +9,11 @@ import { act, fireEvent, within } from '@testing-library/react-native'
 import { flattenStyle, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { ItemSplitScreen } from '../ItemSplitScreen'
-import { transferPerMember } from '../../../lib/cashbook/item-split'
-import { installFakePreferences } from '../../../storage/__tests__/fake-preferences'
-import { __resetMesoUnitsForTest, mesoUnitOf } from '../../../features/input-card/meso-unit'
-import { useToastStore } from '../../../features/toast/store'
-import { setClipboardPort } from '../../../native/ports'
+import { transferPerMember } from '@maple-routine/core/lib/cashbook/item-split'
+import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
+import { __resetMesoUnitsForTest, mesoUnitOf } from '@maple-routine/core/features/input-card/meso-unit'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { setClipboardPort } from '@maple-routine/core/native/ports'
 
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 

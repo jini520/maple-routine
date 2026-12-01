@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react'
 import { type Animated, View } from 'react-native'
 
 import { Text } from '../../atoms'
-import { selectionFeedback } from '../../../native/haptics'
+import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import { useThemeAppearance } from '../../../theme/context'
 import { useTextScale } from '../../../theme/text-scale'
 import { DayColumn, ScrollOffsetBridge } from './DayColumn'

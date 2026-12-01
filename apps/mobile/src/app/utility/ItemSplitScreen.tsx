@@ -19,21 +19,21 @@ import { Stepper } from '../../components/molecules/Stepper/Stepper'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
-import { useFaqSheet } from '../../features/faq/use-faq-sheet'
-import { useToastStore } from '../../features/toast/store'
-import { copyText, systemAnnouncesCopy } from '../../native/clipboard'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { copyText, systemAnnouncesCopy } from '@maple-routine/core/native/clipboard'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
-import { formatMesoUnits } from '../../lib/drop/drop-price'
-import { acceptSharePercentText, sharesFromPercentText } from '../../lib/boss/party-shares'
+import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
+import { acceptSharePercentText, sharesFromPercentText } from '@maple-routine/core/lib/boss/party-shares'
 import {
   MAX_PARTY_SIZE,
   MAX_SALE_PRICE_MESO,
   transferPerMember,
   type FeePercent,
-} from '../../lib/cashbook/item-split'
-import { MESO_QUICK_ADDS } from '../../constants/domain/meso-quick-adds'
+} from '@maple-routine/core/lib/cashbook/item-split'
+import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { Segment } from '../../components/molecules/Segment/Segment'
-import { mesoTextOf, mesoValueOf } from '../../lib/meso-input/meso-pad'
+import { mesoTextOf, mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import {
   MESO_UNITS,
   MESO_UNIT_LABELS,
@@ -41,9 +41,9 @@ import {
   mesoTextOfUnit,
   shownUnitText,
   unitTextOf,
-} from '../../lib/meso-input/meso-unit'
-import { mesoUnitOf, rememberMesoUnit } from '../../features/input-card/meso-unit'
-import type { MesoUnit } from '../../types/meso-unit'
+} from '@maple-routine/core/lib/meso-input/meso-unit'
+import { mesoUnitOf, rememberMesoUnit } from '@maple-routine/core/features/input-card/meso-unit'
+import type { MesoUnit } from '@maple-routine/core/types/meso-unit'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { ITEM_SPLIT_TOOL_NAME } from './tool-names'

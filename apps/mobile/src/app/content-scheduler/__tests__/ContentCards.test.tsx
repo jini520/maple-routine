@@ -7,7 +7,7 @@
 // **그림은 서버 경로로 본다.** `assetUri` 가 받은 그림의 파일 이름을 그림 목록에서 경로로 되짚는다.
 // *"어느 파일로 해석됐는가"* 를 그 문자열로 묻는다.
 // 그림이 실재하는지를 묻는 질문이다.
-import type { DailyContent, WeeklyContent } from '../../../types'
+import type { DailyContent, WeeklyContent } from '@maple-routine/core/types'
 
 import { within } from '@testing-library/react-native'
 
@@ -15,7 +15,7 @@ import { assetUri } from '../../../assets/__tests__/asset-uri'
 import { findAllOfType, flattenStyle, renderAtom, type AtomElement } from '../../../components/__tests__/render-atom'
 import { DailyContentCard } from '../DailyContentCards'
 import { WeeklyContentCard } from '../WeeklyContentCards'
-import { weeklyContentCompletion, weeklyLimitClosedKeys } from '../../../features/content-scheduler/content-completion'
+import { weeklyContentCompletion, weeklyLimitClosedKeys } from '@maple-routine/core/features/content-scheduler/content-completion'
 
 const HIDDEN = { includeHiddenElements: true } as const
 

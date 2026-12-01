@@ -10,9 +10,9 @@ import { Pressable } from 'react-native'
 import { useFocusEffect } from '@react-navigation/native'
 
 import { Text } from '../../components/atoms'
-import { NEXON_LOGIN_ENABLED } from '../../features/auth/nexon-login-enabled'
-import { hasNexonLogin } from '../../features/auth/saved-key'
-import { useAuthStore } from '../../features/auth/store'
+import { NEXON_LOGIN_ENABLED } from '@maple-routine/core/features/auth/nexon-login-enabled'
+import { hasNexonLogin } from '@maple-routine/core/features/auth/saved-key'
+import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { NexonLinkSheet } from '../auth/NexonLinkSheet'
 
 const LABEL = '넥슨 ID 연동하기'

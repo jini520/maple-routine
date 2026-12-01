@@ -1,7 +1,7 @@
 // 도넛 조각 색 단계를 등록된 테마 전부에 대고 본다. 라이트는 primary 에서 바탕 쪽으로 옅어지고, 다크는 셋째가 primary 다.
 // 테마를 더하면 그 테마도 여기서 걸린다. 연한 primary 를 가진 테마는 작은 조각이 바탕에 묻힐 수 있다.
 import jobThemes from '../../../../data/job-themes.json'
-import { contrastHex, hexToOklch } from '../../../../lib/color'
+import { contrastHex, hexToOklch } from '@maple-routine/core/lib/color'
 import type { ThemeDefinition } from '../../../../types/theme'
 import { donutStepColors } from '../donut-steps'
 

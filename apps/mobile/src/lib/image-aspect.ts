@@ -8,11 +8,11 @@
  * 그것을 앞의 값을 지우는 값으로 읽어서, 지워진 축이 auto 가 되고 그제야 `aspectRatio` 가 그 자리를
  * 채운다. NativeWind 도 그 키를 보존한다.
  *
- * @see src/lib/image-crop.ts 크롭 표의 퍼센트 기하를 풀 때 `imageNaturalSize` 를 그대로 쓴다
+ * @see lib/image-crop-layout.ts 크롭 표의 퍼센트 기하를 풀 때 `imageNaturalSize` 를 그대로 쓴다
  */
 import { Image, type ImageStyle } from 'react-native'
 
-import type { ImageAssetRef } from '../types/image-asset'
+import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 
 /** 그림의 고유 픽셀 크기. */
 export interface ImageNaturalSize {

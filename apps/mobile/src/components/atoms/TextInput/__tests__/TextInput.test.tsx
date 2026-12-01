@@ -12,7 +12,7 @@ import { fireEvent } from '@testing-library/react-native'
 import { Dimensions, Platform } from 'react-native'
 
 import { flattenStyle, renderAtom, 기본테마 } from '../../../__tests__/render-atom'
-import { __resetTextScaleForTest, setTextScale } from '../../../../theme/text-scale'
+import { __resetTextScaleForTest, setTextScale } from '@maple-routine/core/features/text-size/scale'
 import { setNativeText } from '../set-native-text'
 import { TextInput } from '../TextInput'
 

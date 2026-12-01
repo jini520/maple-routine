@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-009 · ADR-064 · ADR-087 결정 5 · ADR-088 결정 1 · 2 · ADR-089 결정 1 · 2 · 4 · ADR-104 · ADR-105 결정 1 · 2 · ADR-122 · ADR-179 결정 1 · 2 · 3
-> 관련 소스: `apps/mobile/src/data/job-themes.json` · `types/theme.ts` · `lib/theme/` · `lib/color.ts` · `apps/mobile/src/theme/` · `features/theme/store.ts` · `storage/theme.ts` · `apps/mobile/tailwind.config.js` · `app/settings/SettingsThemeScreen.tsx` · `app/settings/ThemeSelector.tsx` · `app/settings/SettingsActionBar.tsx`
+> 관련 소스: `apps/mobile/src/data/job-themes.json` · `types/theme.ts` · `lib/theme/` · `lib/color.ts` · `apps/mobile/src/theme/` · `features/theme/store.ts` · `storage/theme.ts` · `native/theme-appearance-port.ts` · `apps/mobile/tailwind.config.js` · `app/settings/SettingsThemeScreen.tsx` · `app/settings/ThemeSelector.tsx` · `app/settings/SettingsActionBar.tsx`
 
 ## 배경
 
@@ -139,7 +139,7 @@ OS 가 그리는 부분의 명암이 이 값을 따른다. 이 부분들은 기�
 - 변수 이름은 `mediaInkMuted` → `--color-media-ink-muted` 규칙이다. 한 글자라도 다르면 NativeWind 가 못 찾은 변수를 버려 색이
   조용히 사라진다. `apps/mobile/tailwind.config.js` 의 토큰 색은 값이 아니라 `var()` 를 가리키고, v3 기본 팔레트는 남기지 않는다.
 - 루트 `View` 는 테마의 `bg` 로 칠한다. 화면 밖으로 흰 바탕이 보이지 않게 하려는 것이다.
-- 테마를 고르면 `features/theme/store.ts` 가 저장하고, `ThemeAppearancePort` 가 그 값을 `theme/appearance-store.ts` 에 전달한다.
+- 테마를 고르면 `features/theme/store.ts` 가 저장하고, `ThemeAppearancePort`(`native/theme-appearance-port.ts`)가 그 값을 `theme/appearance-store.ts` 에 전달한다.
   `ThemeProvider` 가 그것을 구독한다. 상태바와 하단 내비 명암도 이때 `mode` 로 바꾼다.
 - 테마 컨텍스트가 없으면 기본 테마로 대신하지 않고 던진다. 대신하면 색이 틀린 화면이 조용히 그려진다.
 

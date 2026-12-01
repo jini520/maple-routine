@@ -18,7 +18,7 @@ import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import { marketItemFace } from '../../features/market/catalog'
+import { marketItemFace } from '@maple-routine/core/features/market/catalog'
 import {
   formatBasisDate,
   formatChangePct,
@@ -27,13 +27,13 @@ import {
   sliceSeries,
   toneOf,
   type MarketPeriod,
-} from '../../features/market/format'
-import { useMarketItem } from '../../features/market/query'
-import { useFaqSheet } from '../../features/faq/use-faq-sheet'
+} from '@maple-routine/core/features/market/format'
+import { useMarketItem } from '@maple-routine/core/features/market/query'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
-import { formatMesoUnits } from '../../lib/drop/drop-price'
+import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import type { MarketItemParams } from '../../navigation/routes'
-import type { MarketGrade } from '../../server/market'
+import type { MarketGrade } from '@maple-routine/core/server/market'
 import { MarketChart } from './maspi/MarketChart'
 import { MarketItemIcon } from './maspi/MarketRow'
 import { TONE_BADGE } from './maspi/tone'

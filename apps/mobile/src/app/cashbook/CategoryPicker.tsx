@@ -15,8 +15,8 @@
 import { Image, Pressable, View } from 'react-native'
 
 import { Text } from '../../components/atoms'
-import { getAssetImage } from '../../lib/assets/asset-lookup'
-import type { CashbookCategory } from '../../lib/cashbook/categories'
+import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
+import type { CashbookCategory } from '@maple-routine/core/lib/cashbook/categories'
 
 /** 카드 그림의 한 변. 이름과 나란히 한 줄에 선다. */
 const CARD_ICON_SIZE = 28

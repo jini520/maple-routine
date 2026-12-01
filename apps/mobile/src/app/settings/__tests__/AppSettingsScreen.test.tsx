@@ -11,14 +11,14 @@
 import { act, fireEvent, within } from '@testing-library/react-native'
 
 import { useThemeStore } from '../../../features/theme/store'
-import { useTrackingModeStore } from '../../../features/tracking-mode/store'
-import { getCharacterPickerRoster } from '../../../features/schedule-sync/schedule-sync'
-import { useTrackedOcids } from '../../../features/schedule-sync/use-schedule-queries'
+import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { getCharacterPickerRoster } from '@maple-routine/core/features/schedule-sync/schedule-sync'
+import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
 import { THEME_NAMES } from '../../../lib/theme/theme-registry'
 
-import { useLiveUpdateStore } from '../../../features/live-update/store'
+import { useLiveUpdateStore } from '@maple-routine/core/features/live-update/store'
 import packageJson from '../../../../package.json'
-import { formatAppVersion } from '../../../lib/app-version'
+import { formatAppVersion } from '@maple-routine/core/lib/app-version'
 import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { AppSettingsScreen } from '../AppSettingsScreen'
 import { topLinesIn } from './row-lines'
@@ -32,30 +32,30 @@ const mockReloadContentLocal = jest.fn()
 const mockReloadBossLocal = jest.fn()
 
 jest.mock('../../../features/theme/store', () => ({ useThemeStore: jest.fn() }))
-jest.mock('../../../features/tracking-mode/store', () => ({ useTrackingModeStore: jest.fn() }))
+jest.mock('@maple-routine/core/features/tracking-mode/store', () => ({ useTrackingModeStore: jest.fn() }))
 jest.mock('../../../hooks/useSettingsNavigation', () => ({ useSettingsNavigation: jest.fn() }))
 
 // 배지의 추적 캐릭터 수는 쿼리 캐시에서 온다. 이 하네스에는 쿼리 클라이언트가 없어 훅을 세운다.
-jest.mock('../../../features/schedule-sync/use-schedule-queries', () => ({ useTrackedOcids: jest.fn() }))
+jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () => ({ useTrackedOcids: jest.fn() }))
 
 // 스케줄 관리 방법을 바꾼 뒤 `reloadTabStores` 가 부르는 것. 스케줄러 둘은 회차를 미리 받고 기기 값을 다시 읽는다.
 // 보스 수익은 회차와 기록 판에 매인 쿼리라 여기서 할 일이 없다. 화면은 `getState` 로만 만진다(구독하지 않는다).
-jest.mock('../../../features/schedule-sync/schedule-query', () => ({
+jest.mock('@maple-routine/core/features/schedule-sync/schedule-query', () => ({
   prefetchSchedules: (...args: unknown[]) => mockPrefetchSchedules(...args),
 }))
-jest.mock('../../../features/content-scheduler/store', () => ({
+jest.mock('@maple-routine/core/features/content-scheduler/store', () => ({
   useContentSchedulerStore: { getState: () => ({ reloadLocal: mockReloadContentLocal }) },
 }))
-jest.mock('../../../features/boss-scheduler/store', () => ({
+jest.mock('@maple-routine/core/features/boss-scheduler/store', () => ({
   useBossSchedulerStore: { getState: () => ({ reloadLocal: mockReloadBossLocal }) },
 }))
 
 // 이 화면은 로스터를 **부르지 않는 것**이 계약이라 그것을 단언하려면 감시할
 // 대상이 필요하다. `...requireActual` 을 통째로 쓰면 순환 참조가 아직 구성 중인 모듈을 `undefined`
 // 로 만난다. 스케줄러 화면 테스트와 같은 처방으로 부분 모킹한다.
-jest.mock('../../../features/schedule-sync/schedule-sync', () => ({
-  toScheduleSyncError: jest.requireActual<typeof import('../../../features/schedule-sync/errors')>(
-    '../../../features/schedule-sync/errors',
+jest.mock('@maple-routine/core/features/schedule-sync/schedule-sync', () => ({
+  toScheduleSyncError: jest.requireActual<typeof import('@maple-routine/core/features/schedule-sync/errors')>(
+    '@maple-routine/core/features/schedule-sync/errors',
   ).toScheduleSyncError,
   getCharacterPickerRoster: (...args: unknown[]) => mockGetRoster(...args),
 }))

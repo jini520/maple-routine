@@ -22,16 +22,16 @@ import type { AnimatedRef, SharedValue } from 'react-native-reanimated'
 import Sortable, { useCommonValuesContext } from 'react-native-sortables'
 import { runOnJS, useFrameCallback } from 'react-native-reanimated'
 
-import type { SelectedCharacterView } from '../../../features/character-manage/derivations'
-import { SEPARATOR_KEY, selectedFromOrder } from '../../../features/character-manage/grid-split'
-import { selectionFeedback, tapFeedback } from '../../../native/haptics'
-import type { CharacterPickerEntry } from '../../../types'
+import type { SelectedCharacterView } from '@maple-routine/core/features/character-manage/derivations'
+import { SEPARATOR_KEY, selectedFromOrder } from '@maple-routine/core/features/character-manage/grid-split'
+import { selectionFeedback, tapFeedback } from '@maple-routine/core/native/haptics'
+import type { CharacterPickerEntry } from '@maple-routine/core/types'
 
-import { AddMark } from '../../organisms/CharacterRow/AddMark'
-import { CharacterRow } from '../../organisms/CharacterRow/CharacterRow'
-import { DragHandle } from '../../organisms/CharacterRow/DragHandle'
-import { RemoveButton } from '../../organisms/CharacterRow/RemoveButton'
-import { RepresentativeStar } from '../../organisms/CharacterRow/RepresentativeStar'
+import { AddMark } from '../CharacterRow/AddMark'
+import { CharacterRow } from '../CharacterRow/CharacterRow'
+import { DragHandle } from '../CharacterRow/DragHandle'
+import { RemoveButton } from '../CharacterRow/RemoveButton'
+import { RepresentativeStar } from '../CharacterRow/RepresentativeStar'
 
 /**
  * 행이 어느 층인지 밝히는 표식. 두 층이 한 격자의 형제라 상자로는 못 가른다.

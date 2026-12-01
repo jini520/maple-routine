@@ -8,8 +8,8 @@ import { Image } from 'expo-image'
 import { useState } from 'react'
 import { View } from 'react-native'
 
-import { noticeBannerRatio } from '../../features/notice/notice-display'
-import type { Notice } from '../../types/notice'
+import { noticeBannerRatio } from '@maple-routine/core/features/notice/notice-display'
+import type { Notice } from '@maple-routine/core/types/notice'
 
 /** 그림이 없거나 못 받으면 빈 자리만 남는다. 제목은 부르는 쪽(배너 칸의 캡슐 · 카드의 제목 줄)이 적는다. */
 export function NoticeBannerArt(props: { notice: Notice }): React.JSX.Element {

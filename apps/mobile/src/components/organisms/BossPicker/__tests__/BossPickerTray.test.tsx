@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Pressable } from 'react-native'
 
 import { flattenStyle, renderAtom } from '../../../__tests__/render-atom'
-import type { PartyAppointmentBoss } from '../../../../types/party-appointment'
+import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
 import { BossPickerTray, type BossPickerTrayProps } from '../BossPickerTray'
 
 let mock줄프롭: Record<string, unknown> | null = null

@@ -4,7 +4,7 @@
 // 그래서 치수를 여기에 손으로 적지 않고 **결과가 쓰는 값에서 읽어 와** 대조한다. 배너는
 // `noticeBannerRatio`, 글 줄은 `typography.cjs` 의 줄 높이다. 값이 바뀌면 이 테스트가 먼저 깨진다.
 import { renderAtom } from '../../../components/__tests__/render-atom'
-import { noticeBannerRatio } from '../../../features/notice/notice-display'
+import { noticeBannerRatio } from '@maple-routine/core/features/notice/notice-display'
 import { NoticeBannerCardSkeleton, NoticeBannerSkeleton, NoticeLinesSkeleton } from '../NoticeSkeleton'
 import { topLinesIn } from './row-lines'
 

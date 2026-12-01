@@ -1,4 +1,4 @@
-import type { BackGesturePort } from '../ports'
+import type { BackGesturePort } from '@maple-routine/core/native/ports'
 
 import AppBackground from '../../../modules/app-background'
 

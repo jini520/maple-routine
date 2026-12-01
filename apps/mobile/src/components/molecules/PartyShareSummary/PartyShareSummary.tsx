@@ -12,7 +12,7 @@
 import { Pressable, View } from 'react-native'
 
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import { formatShareRatio, type PartyShares } from '../../../lib/boss/party-shares'
+import { formatShareRatio, type PartyShares } from '@maple-routine/core/lib/boss/party-shares'
 import { Badge, PencilIcon, Text } from '../../atoms'
 
 /**

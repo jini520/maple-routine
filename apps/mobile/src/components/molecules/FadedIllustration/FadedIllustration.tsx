@@ -1,20 +1,21 @@
 /**
- * 일러스트 카드의 두 부품. 크롭 기하는 `lib/image-crop.ts` 가 갖는다.
+ * 일러스트 카드의 두 부품. 크롭 기하는 `lib/image-crop-layout.ts` 가 갖는다.
  *
  * @see. bleed 레시피(38%/76% 페이드 · 블러 없음).
  * @see. 카드 안은 색 기준이 `media-scope` 로 갈린다.
  */
-import type { ImageAssetRef } from '../../../types/image-asset'
+import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import { Image, View } from 'react-native'
 import { vars } from 'nativewind'
 
-import { withAlpha } from '../../../lib/color'
+import { withAlpha } from '@maple-routine/core/lib/color'
 import { LinearGradient } from '../../../lib/nativewind-interop'
 import { useThemeAppearance } from '../../../theme/context'
 import { buildMediaScopeVariables } from '../../../theme/theme-vars'
 import { Card } from '../../atoms'
 import { imageNaturalSize } from '../../../lib/image-aspect'
-import { imageCropStyle, resolveImageCropLayout, type ImageCrop } from '../../../lib/image-crop'
+import type { ImageCrop } from '@maple-routine/core/lib/image-crop'
+import { imageCropStyle, resolveImageCropLayout } from '../../../lib/image-crop-layout'
 /**
  * 그림을 눌러 위의 글자가 읽히게 하는 값 둘.
  *

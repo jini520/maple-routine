@@ -9,8 +9,8 @@ import { Pressable, View } from 'react-native'
 
 import { ChevronDownIcon, ChevronUpIcon, Text } from '../../components/atoms'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import type { TimelineDay, TimelineTone } from '../../features/party-appointments/timeline'
-import { WEEKDAY_LABELS } from '../../lib/calendar'
+import type { TimelineDay, TimelineTone } from '@maple-routine/core/features/party-appointments/timeline'
+import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
 
 export interface ScheduleTimelineProps {
   /** 보는 주의 일곱 줄(목 → 수) */

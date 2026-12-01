@@ -7,12 +7,12 @@ const mockSchedule = {
   snapshot: { schedules: new Map<string, unknown>() },
   trackedOcids: ['o1', 'o2'] as string[] | null,
 }
-jest.mock('../../../features/schedule-sync/use-schedule-queries', () => ({
+jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () => ({
   useScheduleQueries: () => mockSchedule,
 }))
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { useRefreshProgress } from '../../../features/refresh/progress'
+import { useRefreshProgress } from '@maple-routine/core/features/refresh/progress'
 import { TodayLoadingModal } from '../TodayLoadingModal'
 
 /** 문턱을 넘겨 세운다. 문턱 자체는 아래 별도 케이스가 본다. */

@@ -14,11 +14,11 @@
  */
 import { useEffect, useState } from 'react'
 
-import { accountKeyOfApiKey, useAccountManageOpenStore } from '../../features/account-manage/open-request'
-import type { InvalidKeyDestination } from '../../features/auth/key-problem'
-import { useAuthStore } from '../../features/auth/store'
-import type { ApiKeyNotice, ApiKeyNoticeKind } from '../../features/auth/state'
-import { pullRefresh } from '../../features/refresh/pull'
+import { accountKeyOfApiKey, useAccountManageOpenStore } from '@maple-routine/core/features/account-manage/open-request'
+import type { InvalidKeyDestination } from '@maple-routine/core/features/auth/key-problem'
+import { useAuthStore } from '@maple-routine/core/features/auth/store'
+import type { ApiKeyNotice, ApiKeyNoticeKind } from '@maple-routine/core/features/auth/state'
+import { pullRefresh } from '@maple-routine/core/features/refresh/pull'
 
 import { CircleUserRoundIcon, KeyRoundIcon } from '../../components/atoms'
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'

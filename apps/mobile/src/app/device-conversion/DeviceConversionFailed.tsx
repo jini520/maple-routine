@@ -7,7 +7,7 @@ import { View } from 'react-native'
 
 import { ErrorState } from '../../components/molecules/ErrorState/ErrorState'
 import { ModalSurface } from '../../components/organisms/Modal/Modal'
-import { retryDeviceConversion } from '../../features/device-conversion/run'
+import { retryDeviceConversion } from '@maple-routine/core/features/device-conversion/run'
 
 export function DeviceConversionFailed(): React.JSX.Element {
   return (

@@ -30,24 +30,24 @@ import {
   weekdayOf,
   withStart,
   type AppointmentDraft,
-} from '../../features/party-appointments/draft'
+} from '@maple-routine/core/features/party-appointments/draft'
 import {
   applyDelete,
   applyEdit,
   draftFromOccurrence,
   isPastWeek,
   repeatWeekdayOf,
-} from '../../features/party-appointments/edit'
-import { orderByCharacter } from '../../features/party-appointments/boss-groups'
-import { checkAlarmGate, ensureNotificationPermission, type AlarmGateResult } from '../../features/party-appointments/alarm-gate'
-import { usePartyAlarmSettingsStore } from '../../features/party-appointments/alarm-settings'
-import { withHiddenBosses } from '../../features/party-appointments/hidden-bosses'
-import { savePartyAppointments, usePartyAppointments } from '../../features/party-appointments/query'
-import { bossShortNameOf } from '../../lib/boss/bosses'
-import { WEEKDAY_LABELS } from '../../lib/calendar'
-import { getCurrentKstDateKey } from '../../lib/scheduler/reset-clock'
-import type { PartyAppointment, PartyAppointmentOccurrence } from '../../types/party-appointment'
-import { openInputCard } from '../../features/input-card/store'
+} from '@maple-routine/core/features/party-appointments/edit'
+import { orderByCharacter } from '@maple-routine/core/features/party-appointments/boss-groups'
+import { checkAlarmGate, ensureNotificationPermission, type AlarmGateResult } from '@maple-routine/core/features/party-appointments/alarm-gate'
+import { usePartyAlarmSettingsStore } from '@maple-routine/core/features/party-appointments/alarm-settings'
+import { withHiddenBosses } from '@maple-routine/core/features/party-appointments/hidden-bosses'
+import { savePartyAppointments, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
+import { bossShortNameOf } from '@maple-routine/core/lib/boss/bosses'
+import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
+import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
+import type { PartyAppointment, PartyAppointmentOccurrence } from '@maple-routine/core/types/party-appointment'
+import { openInputCard } from '@maple-routine/core/features/input-card/store'
 import { openNotificationSettings } from '../settings/notification-settings-link'
 import { AppointmentAlarmField } from './AppointmentAlarmField'
 import { AppointmentBossList } from './AppointmentBossList'
@@ -56,7 +56,7 @@ import { AppointmentSummaryTiles } from './AppointmentSummaryTiles'
 import { AppointmentTimeBand } from './AppointmentTimeBand'
 import { BossDifficultyPopover } from '../../components/organisms/BossPicker/BossDifficultyPopover'
 import { BossPickerBody } from '../../components/organisms/BossPicker/BossPickerBody'
-import { isPicked, scheduledBossKeys } from '../../features/party-appointments/boss-picker'
+import { isPicked, scheduledBossKeys } from '@maple-routine/core/features/party-appointments/boss-picker'
 import { PickerCharacterSelect } from './PickerCharacterSelect'
 import { BossPickerTray } from '../../components/organisms/BossPicker/BossPickerTray'
 import { useBossPicker } from './useBossPicker'

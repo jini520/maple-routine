@@ -1,9 +1,9 @@
 /**
  * 다음 파티 스케줄 위젯이 그릴 회차와 회차마다의 D-day 줄 글자. 위젯이 분마다 읽는 시계로 다시 고른다.
  */
-import { remainingLabelOf } from '../../../features/party-appointments/agenda'
-import { WEEKDAY_LABELS } from '../../../lib/calendar'
-import { getCurrentKstDateKey } from '../../../lib/scheduler/reset-clock'
+import { remainingLabelOf } from '@maple-routine/core/features/party-appointments/agenda'
+import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
+import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

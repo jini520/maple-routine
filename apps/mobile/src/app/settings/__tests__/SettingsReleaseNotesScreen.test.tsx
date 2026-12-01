@@ -9,11 +9,11 @@
 //    화면이 렌더할 때 `.map`/`.length` 를 읽으므로 같은 효과이고, 방식은 오히려 단순해진다.
 import { act, fireEvent } from '@testing-library/react-native'
 
-import type { ReleaseNote } from '../../../types'
+import type { ReleaseNote } from '@maple-routine/core/types'
 
-import { useLiveUpdateStore } from '../../../features/live-update/store'
+import { useLiveUpdateStore } from '@maple-routine/core/features/live-update/store'
 import packageJson from '../../../../package.json'
-import { baseAppVersion } from '../../../lib/app-version'
+import { baseAppVersion } from '@maple-routine/core/lib/app-version'
 import { flattenStyle, renderOverlay, 기본테마, type AtomElement } from '../../../components/__tests__/render-atom'
 import { resolveCardInset } from '../../../theme/theme-vars'
 import { SettingsReleaseNotesScreen } from '../SettingsReleaseNotesScreen'

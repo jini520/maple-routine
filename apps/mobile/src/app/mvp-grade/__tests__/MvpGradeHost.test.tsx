@@ -3,9 +3,9 @@ import { focusManager } from '@tanstack/react-query'
 import { act, fireEvent } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { useAppEntryStore } from '../../../features/app-entry/store'
-import { useMvpAskStore } from '../../../features/mvp-grade/flow-store'
-import { useTaskRunnerStore } from '../../../features/resumable-task/store'
+import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
+import { useMvpAskStore } from '@maple-routine/core/features/mvp-grade/flow-store'
+import { useTaskRunnerStore } from '@maple-routine/core/features/resumable-task/store'
 import { MvpGradeHost } from '../MvpGradeHost'
 
 let evaluate: jest.Mock

@@ -10,8 +10,7 @@
 | `docs/adr/` | ADR 본문. 파일 하나에 기능 하나 |
 | `docs/features/` · `docs/foundation/` · `docs/persistence/` | 기능 문서. 무엇을 하는지를 적는다 |
 | `__tests__/adr-policy.test.ts` | ADR 파일 이름 · 번호 · 배지 · 인용 검사, 소스가 ADR 번호를 적지 않는지 검사 |
-| `apps/mobile/src/__tests__/comment-style-policy.test.ts` | 앱 소스의 장식 기호와 파일 머리 주석 형태 검사 |
-| `__tests__/comment-style-policy.test.ts` | 패키지의 `src/` 밖의 소스(설정 · 스크립트 · 네이티브 모듈)의 장식 기호 검사 |
+| `__tests__/comment-style-policy.test.ts` | 패키지 소스 폴더(`apps/mobile/src` · `packages/core`)의 장식 기호 · 비유 · 파일 머리 주석 형태 검사와, 그 밖의 소스(설정 · 스크립트 · 네이티브 모듈)의 장식 기호 검사 |
 
 ## 문서의 종류
 

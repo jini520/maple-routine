@@ -23,7 +23,7 @@
 | `boot.ts` 의 `loadGameData` | 게임 데이터 사본을 읽은 뒤 `checkOnBoot()` 호출 |
 | `app/AppShell.tsx` · `hooks/useReturnToForeground.ts` | 앱이 백그라운드에서 돌아오면 나가 있던 시간을 넘겨 `checkOnReturn(awayMs)` 호출 |
 | `app/BootSplash.tsx` · `hooks/useBootSplashDone.ts` | 처음 실행에서 OTA 를 적용하는 동안 스플래시를 붙들고, 다 걷힌 뒤에야 모달을 그리게 한다 |
-| `lib/native-modal-gate.ts` | 재시작 직전에 떠 있는 RN `Modal` 을 모두 닫고 iOS 가 다 닫을 때까지 기다린다. 실패하면 되돌린다 |
+| `native/modal-gate.ts` · `lib/native-modal-gate.ts` | 재시작 직전에 떠 있는 RN `Modal` 을 모두 닫고 iOS 가 다 닫을 때까지 기다린다. 실패하면 되돌린다. core 의 함수가 `ModalGatePort` 로 앱의 게이트를 부른다 |
 | `lib/app-version.ts` | 버전 형식 읽기(`x.y.z` · `x.y.z+n`) · 화면 표기 `x.y.z(n)` |
 | `storage/last-run-bundle-version.ts` | 마지막으로 실행한 번들 버전(Preferences `lastRunBundleVersion`). 완료 안내 판정에 쓴다 |
 | `storage/sqlite/db.ts` 의 `closeBossProfitDb` | 적용 전에 SQLite 를 닫는다. 5초 타임아웃 |

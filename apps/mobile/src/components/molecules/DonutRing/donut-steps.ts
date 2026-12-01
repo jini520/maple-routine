@@ -4,7 +4,7 @@
  * `base` 의 OKLCH 색상 · 채도는 두고 명도만 옮긴다. 라이트는 첫째가 `base` 이고 바탕 쪽으로 옅어진다.
  * 다크는 셋째가 `base` 이고 앞이 밝고 뒤가 어둡다. 다크에서 바탕 쪽으로만 옮기면 작은 조각이 바탕에 묻힌다.
  */
-import { hexToOklch, oklchToHex } from '../../../lib/color'
+import { hexToOklch, oklchToHex } from '@maple-routine/core/lib/color'
 import type { ThemeMode } from '../../../types/theme'
 
 /** 라이트: `base` 에서 바탕까지의 명도 거리 중 옮기는 몫 */

@@ -8,7 +8,7 @@
  */
 import { Pressable, View } from 'react-native'
 
-import { selectionFeedback } from '../../../native/haptics'
+import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import { Text } from '../../atoms'
 import {
   WEEKDAY_LABELS,
@@ -16,8 +16,8 @@ import {
   heatLevel,
   type CalendarAmounts,
   type CalendarWeek,
-} from '../../../lib/calendar'
-import { formatMesoCompact } from '../../../lib/cashbook/meso-compact'
+} from '@maple-routine/core/lib/calendar'
+import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 
 export interface CalendarGridProps {

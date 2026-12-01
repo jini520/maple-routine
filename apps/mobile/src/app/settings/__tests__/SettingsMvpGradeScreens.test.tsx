@@ -24,8 +24,8 @@ jest.mock('../../../hooks/useSettingsNavigation', () => ({
   __esModule: true,
   useSettingsNavigation: () => ({ navigate: mockNavigate, goBack: jest.fn() }),
 }))
-jest.mock('../../../lib/scheduler/reset-clock', () => ({
-  ...jest.requireActual('../../../lib/scheduler/reset-clock'),
+jest.mock('@maple-routine/core/lib/scheduler/reset-clock', () => ({
+  ...jest.requireActual('@maple-routine/core/lib/scheduler/reset-clock'),
   getCurrentKstDateKey: () => '2026-09-22',
 }))
 
@@ -35,7 +35,7 @@ mockNavigate = jest.fn()
 import { flattenStyle, renderOverlay, 기본테마 } from '../../../components/__tests__/render-atom'
 import { resolveCardInset } from '../../../theme/theme-vars'
 import { topLinesIn } from './row-lines'
-import { useMvpGradeSettingsStore, type MvpGradeAccountView } from '../../../features/mvp-grade/settings-store'
+import { useMvpGradeSettingsStore, type MvpGradeAccountView } from '@maple-routine/core/features/mvp-grade/settings-store'
 import { SettingsMvpGradeScreen } from '../SettingsMvpGradeScreen'
 import { SettingsMvpGradeHistoryScreen } from '../SettingsMvpGradeHistoryScreen'
 

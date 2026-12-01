@@ -1,5 +1,5 @@
 import jobThemesData from '../job-themes.json'
-import { contrastHex, hexToOklch } from '../../lib/color'
+import { contrastHex, hexToOklch } from '@maple-routine/core/lib/color'
 import { THEME_TOKEN_KEYS, measureThemeContrast } from '../../lib/theme/theme-derive'
 import type { JobThemes, ThemeName } from '../../types/theme'
 

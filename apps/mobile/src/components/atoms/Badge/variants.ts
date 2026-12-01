@@ -6,7 +6,7 @@
  */
 import { type ColorValue, type TextStyle, type ViewStyle } from 'react-native'
 
-import type { BossDifficulty } from '../../../types'
+import type { BossDifficulty } from '@maple-routine/core/types'
 
 /** variant 하나가 쥐는 것. 평면 배지는 `className` 만 쓰고, 그라디언트 배지가 나머지를 쓴다. */
 export interface BadgeVariantStyle {

@@ -8,12 +8,12 @@ import { act, fireEvent } from '@testing-library/react-native'
 import { Linking } from 'react-native'
 
 import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
-import { __resetToastsForTest, useToastStore } from '../../../features/toast/store'
-import { openInAppBrowser } from '../../../native/browser'
+import { __resetToastsForTest, useToastStore } from '@maple-routine/core/features/toast/store'
+import { openInAppBrowser } from '../../../native/in-app-browser'
 import { ContactModal } from '../ContactModal'
 import { OPEN_CHAT_APP_URL, OPEN_CHAT_WEB_URL } from '../contact-open-chat'
 
-jest.mock('../../../native/browser', () => ({ openInAppBrowser: jest.fn() }))
+jest.mock('../../../native/in-app-browser', () => ({ openInAppBrowser: jest.fn() }))
 
 const openURL = jest.spyOn(Linking, 'openURL')
 const MAIL_URL = 'mailto:support.mapleroutine@gmail.com?subject=a&body=b'

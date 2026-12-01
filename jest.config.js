@@ -1,6 +1,6 @@
 // 저장소 전체의 jest 설정. 저장소 루트에서 `pnpm test`(또는 `pnpm exec jest <경로>`)로 돌린다.
 //
-// 패키지마다 project 를 하나씩 둔다. 앱은 자기 폴더의 `jest.config.js` 를 쓰고, 저장소 규칙 테스트(`__tests__/`)와
+// 패키지마다 project 를 하나씩 둔다. 앱과 core 는 자기 폴더의 `jest.config.js` 를 쓰고, 저장소 규칙 테스트(`__tests__/`)와
 // 루트 스크립트 · `ota/` 의 테스트는 아래 `repo` project 가 돈다.
 const path = require('node:path')
 
@@ -11,6 +11,7 @@ module.exports = {
   workerIdleMemoryLimit: '512MB',
   projects: [
     '<rootDir>/apps/mobile',
+    '<rootDir>/packages/core',
     {
       displayName: 'repo',
       rootDir: __dirname,

@@ -22,7 +22,7 @@ import notifee, {
 } from '@notifee/react-native'
 import { Platform } from 'react-native'
 
-import type { NotificationData, NotificationsPort } from '../ports'
+import type { NotificationData, NotificationsPort } from '@maple-routine/core/native/ports'
 
 import { channelFor, toNotificationId, toTriggerNotification } from './notification-request'
 

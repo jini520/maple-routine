@@ -3,7 +3,7 @@ import { fireEvent, waitFor } from '@testing-library/react-native'
 
 import { flattenStyle, renderAtom } from '../../../__tests__/render-atom'
 import { BADGE_VARIANT } from '../../../atoms/Badge/variants'
-import { __resetNativePortsForTest, setHapticsPort } from '../../../../native/ports'
+import { __resetNativePortsForTest, setHapticsPort } from '@maple-routine/core/native/ports'
 import { DifficultyExpander } from '../DifficultyExpander'
 
 function render(onChange = jest.fn(), align?: 'start' | 'end') {

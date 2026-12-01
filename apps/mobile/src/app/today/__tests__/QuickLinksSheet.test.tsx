@@ -8,11 +8,11 @@ import type { ReactNode } from 'react'
 import { act, fireEvent, waitFor, within } from '@testing-library/react-native'
 
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
-import { DEFAULT_QUICK_LINKS } from '../../../features/quick-links/config'
-import { useQuickLinksStore } from '../../../features/quick-links/store'
-import type { QuickLinksConfig } from '../../../types/quick-links'
+import { DEFAULT_QUICK_LINKS } from '@maple-routine/core/features/quick-links/config'
+import { useQuickLinksStore } from '@maple-routine/core/features/quick-links/store'
+import type { QuickLinksConfig } from '@maple-routine/core/types/quick-links'
 import { QuickLinksSheet } from '../QuickLinksSheet'
-import { cashbookCategoriesTable } from '../../../lib/cashbook/categories'
+import { cashbookCategoriesTable } from '@maple-routine/core/lib/cashbook/categories'
 
 // 시트 라이브러리를 맨 뷰로 바꾼다. 여기서 보는 것은 시트 안에 무엇이 서는가다.
 jest.mock('@gorhom/bottom-sheet', () => {

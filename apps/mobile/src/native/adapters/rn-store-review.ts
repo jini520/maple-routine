@@ -1,6 +1,6 @@
 import { isAvailableAsync, requestReview } from 'expo-store-review'
 
-import type { StoreReviewPort } from '../ports'
+import type { StoreReviewPort } from '@maple-routine/core/native/ports'
 
 /**
  * `StoreReviewPort` 의 RN 구현. iOS 는 `SKStoreReviewController`, 안드로이드는 Play In-App Review API.

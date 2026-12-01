@@ -25,10 +25,10 @@ import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import { loadTrackedCharacters } from '../../features/cashbook/records'
-import { useFaqSheet } from '../../features/faq/use-faq-sheet'
-import { useRealtimeFetchedAt } from '../../features/refresh/freshness'
-import { useTradeHistory } from '../../features/trade-history/query'
+import { loadTrackedCharacters } from '@maple-routine/core/features/cashbook/records'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
+import { useTradeHistory } from '@maple-routine/core/features/trade-history/query'
 import {
   defaultTradePeriod,
   filterTradeRows,
@@ -37,13 +37,13 @@ import {
   tradeSectionsOf,
   type TradeFilter,
   type TradeRow,
-} from '../../features/trade-history/rows'
-import { tradeTargetOf } from '../../features/trade-history/target'
+} from '@maple-routine/core/features/trade-history/rows'
+import { tradeTargetOf } from '@maple-routine/core/features/trade-history/target'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { useOpenTab } from '../../hooks/useOpenTab'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
-import { monthKeyOf } from '../../lib/calendar'
-import { getCurrentKstDateKey } from '../../lib/scheduler/reset-clock'
+import { monthKeyOf } from '@maple-routine/core/lib/calendar'
+import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { characterDecorOf } from '../cashbook/character-options'
 import { SelectRow } from '../cashbook/sheet-fields'
 import { TradeDetailSheet } from './TradeDetailSheet'

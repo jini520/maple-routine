@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-158 · ADR-194 · ADR-206
-> 관련 소스: `docs/ADR.md` · `__tests__/adr-policy.test.ts` · `__tests__/comment-style-policy.test.ts` · `apps/mobile/src/__tests__/comment-style-policy.test.ts`
+> 관련 소스: `docs/ADR.md` · `__tests__/adr-policy.test.ts` · `__tests__/comment-style-policy.test.ts`
 
 ## 배경
 
@@ -53,7 +53,7 @@ ADR 의 테스트 표에는 그 결정을 지키는 테스트만 적는다. 값 
 분류, 지출 카탈로그의 `group` 은 묶음, ＋ 메뉴의 `SpeedDialAction` 은 항목, 플랫폼이나 결과에 따라 나뉘는 코드는
 분기나 경우라고 쓴다.
 
-앱의 `comment-style-policy.test.ts` 가 `apps/mobile/src/` 의 `.ts` · `.tsx` 에 `갈래` · `벽지` 가 없는지 본다. 규칙이 문서에만
+`__tests__/comment-style-policy.test.ts` 가 패키지마다의 소스 폴더(`apps/mobile/src` · `packages/core`)의 `.ts` · `.tsx` 에 `갈래` · `벽지` 가 없는지 본다. 규칙이 문서에만
 있는 동안 `갈래` 가 800줄 넘게 쌓였다. 게임 사냥터 이름(`세 갈래길`)은 데이터 `.json` 에만 있어 검사 대상이 아니다.
 
 ### 결정 4. 결론과 이유를 함께 쓰고, 한 문장에 개념을 셋 넣지 않는다
@@ -96,13 +96,14 @@ ADR 의 테스트 표에는 그 결정을 지키는 테스트만 적는다. 값 
 곡선 따옴표를 쓰는 이유는 소스 문자열 안에서도 안전하기 때문이다. 홑따옴표는 `text: '...'` 의 구분자와
 겹쳐 리터럴을 깨뜨린다.
 
-앱의 `comment-style-policy.test.ts` 가 `apps/mobile/src/` 를 검사한다. `«»` · `「」` 는 `.ts` · `.tsx` 와 함께 `src/` 안의
+저장소 루트의 `__tests__/comment-style-policy.test.ts` 가 패키지마다의 소스 폴더를 검사한다. 소스 폴더는 `src` 가 있으면 그 폴더
+(`apps/mobile/src`), 없으면 패키지 폴더(`packages/core`)다. `«»` · `「」` 는 `.ts` · `.tsx` 와 함께 소스 폴더 안의
 `.json` · `.md` 설명 글까지 본다. `—` 는 `.ts` · `.tsx` 에서만 막는다. `.json` 설명 글의 `—` 는 거의 전부 날짜와
 설명을 잇는 목록 구분자라서, 마침표로 바꾸면 한 줄로 읽히던 기록이 끊어진다. `—` 를 허용하는 파일은
-`lib/boss/boss-profit-period.ts`(표의 빈 칸) 하나다. 허용 목록의 파일에서 `—` 가 사라지면 그 테스트도 실패해서 목록이 낡지 않는다.
+core 의 `lib/boss/boss-profit-period.ts`(표의 빈 칸) 하나다. 허용 목록의 파일에서 `—` 가 사라지면 그 테스트도 실패해서 목록이 낡지 않는다.
 
-패키지의 `src/` 밖의 소스(설정 파일 · `scripts/` · `ota/` · `workers/` · `apps/mobile/modules/` · 네이티브 프로젝트)는 저장소 루트의
-`__tests__/comment-style-policy.test.ts` 가 보고, 세 기호를 모두 막는다. `src/` 만 보는 동안 그쪽에 `—` 가 백 줄 가까이 쌓였다. 문서
+소스 폴더 밖의 소스(설정 파일 · `scripts/` · `ota/` · `workers/` · `apps/mobile/modules/` · 네이티브 프로젝트)와 소스 폴더 안의
+설정 파일(`packages/core/jest.config.js` 등)은 같은 테스트가 세 기호를 모두 막는다. `src/` 만 보는 동안 그쪽에 `—` 가 백 줄 가까이 쌓였다. 문서
 (`docs/` · `*.md`)는 표의 빈 칸과 넥슨 가이드 원문이 있어 뺀다.
 
 ### 결정 7. 범위는 문서 · 소스 주석 · 앱 문구 전부다
@@ -188,10 +189,10 @@ ADR 의 테스트 표에는 그 결정을 지키는 테스트만 적는다. 값 
 | 파일 | 확인하는 것 |
 |---|---|
 | `__tests__/adr-policy.test.ts` | 결정 1: ADR 파일 이름이 규칙대로인지, 한 번호가 한 파일에만 있는지, 제목 · 배지 · 번호 기록이 파일 이름과 맞는지, 인덱스 행과 파일이 일대일인지, 문서의 `[[ADR-NNN]] 결정 N` 인용이 실제 결정을 가리키는지 본다 |
-| `__tests__/adr-policy.test.ts` 의 `소스는 ADR 번호도 번호만 남은 결정 인용도 적지 않는다` · `패키지 src 밖의 소스도 ADR 번호를 적지 않는다` | 결정 8: 패키지마다의 `src/` 에 있는 `.ts` · `.tsx` 와 그 밖의 소스에 대괄호가 있든 없든 ADR 번호가 없는지 본다. `src/` 에 번호만 남은 `(결정 N)` · `(정정 N)` 이 없는지 본다 |
-| `apps/mobile/src/__tests__/comment-style-policy.test.ts` | 결정 6: `«»` · `「」` 가 없는지, `—` 가 허용 목록의 파일에만 있는지, 허용 목록이 낡지 않았는지 본다 |
-| `__tests__/comment-style-policy.test.ts` | 결정 6: 패키지의 `src/` 밖의 소스(설정 · 스크립트 · 네이티브 모듈)에 세 기호가 없는지 본다 |
-| | 결정 3: `src/` 의 `.ts` · `.tsx` 에 비유 `갈래` · `벽지` 가 없는지 본다 |
+| `__tests__/adr-policy.test.ts` 의 `소스는 ADR 번호도 번호만 남은 결정 인용도 적지 않는다` · `패키지 소스 폴더의 TS 파일 밖의 소스도 ADR 번호를 적지 않는다` | 결정 8: 패키지마다의 소스 폴더에 있는 `.ts` · `.tsx` 와 그 밖의 소스에 대괄호가 있든 없든 ADR 번호가 없는지 본다. 소스 폴더의 `.ts` · `.tsx` 에 번호만 남은 `(결정 N)` · `(정정 N)` 이 없는지 본다 |
+| `__tests__/comment-style-policy.test.ts` 의 `패키지 소스 폴더의 주석 문체` | 결정 6: 소스 폴더(`apps/mobile/src` · `packages/core`)에 `«»` · `「」` 가 없는지, `—` 가 허용 목록의 파일에만 있는지, 허용 목록이 낡지 않았는지 본다 |
+| `__tests__/comment-style-policy.test.ts` 의 `패키지 소스 폴더 밖의 소스 문체` | 결정 6: 소스 폴더 밖의 소스(설정 · 스크립트 · 네이티브 모듈)에 세 기호가 없는지 본다 |
+| | 결정 3: 소스 폴더의 `.ts` · `.tsx` 에 비유 `갈래` · `벽지` 가 없는지 본다 |
 | | 결정 9: 테스트가 아닌 소스 파일의 머리 주석이 JSDoc 인지 본다 |
 
 ## 번호 기록

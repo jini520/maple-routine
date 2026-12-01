@@ -9,10 +9,10 @@ import { Pressable } from 'react-native'
 
 import { Text } from '../../../components/atoms'
 import { AmountInput, FieldRow } from '../sheet-fields'
-import { COUNT_QUICK_ADDS } from '../../../constants/domain/quick-adds'
-import { FRAGMENT_PRICE_QUICK_ADDS } from '../../../constants/domain/meso-quick-adds'
-import type { SheetAccount } from '../../../features/cashbook/account-names'
-import type { IncomeRecord } from '../../../storage/income'
+import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
+import { FRAGMENT_PRICE_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
+import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
+import type { IncomeRecord } from '@maple-routine/core/storage/income'
 
 export type IncomeDraft = Omit<IncomeRecord, 'id' | 'recordedAt'>
 

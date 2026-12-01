@@ -2,24 +2,24 @@
 //
 // 스토어를 모킹하지 않고 `setState` 로 몬다. 동작 셋(`retryRateLimitNotice` · `rateLimitedKeyRole` · `replaceMainApiKey`)만
 // 갈아 끼운다. 실물은 저장소를 만지고, 여기서는 불렸는가와 무엇을 그리는가가 계약이다.
-jest.mock('../../../native/browser', () => ({ openInAppBrowser: jest.fn() }))
-jest.mock('../../../features/refresh/pull', () => ({ pullRefresh: jest.fn(async () => undefined) }))
-jest.mock('../../../features/account-manage/open-request', () => ({
-  ...jest.requireActual('../../../features/account-manage/open-request'),
+jest.mock('../../../native/in-app-browser', () => ({ openInAppBrowser: jest.fn() }))
+jest.mock('@maple-routine/core/features/refresh/pull', () => ({ pullRefresh: jest.fn(async () => undefined) }))
+jest.mock('@maple-routine/core/features/account-manage/open-request', () => ({
+  ...jest.requireActual('@maple-routine/core/features/account-manage/open-request'),
   accountKeyOfApiKey: jest.fn(async () => 'k-sub'),
 }))
 
 import { fireEvent, waitFor } from '@testing-library/react-native'
 
-import { useAccountManageOpenStore } from '../../../features/account-manage/open-request'
-import { useAuthStore } from '../../../features/auth/store'
+import { useAccountManageOpenStore } from '@maple-routine/core/features/account-manage/open-request'
+import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { ApiKeyNoticeModal } from '../ApiKeyNoticeModal'
 import { GUIDE_URL } from '../api-key-links'
-import { keepWords } from '../../../lib/keep-words'
+import { keepWords } from '@maple-routine/core/lib/keep-words'
 
-const { openInAppBrowser } = jest.requireMock('../../../native/browser') as Record<string, jest.Mock>
-const { pullRefresh } = jest.requireMock('../../../features/refresh/pull') as Record<string, jest.Mock>
+const { openInAppBrowser } = jest.requireMock('../../../native/in-app-browser') as Record<string, jest.Mock>
+const { pullRefresh } = jest.requireMock('@maple-routine/core/features/refresh/pull') as Record<string, jest.Mock>
 
 let retryRateLimitNotice: jest.Mock
 let rateLimitedKeyRole: jest.Mock

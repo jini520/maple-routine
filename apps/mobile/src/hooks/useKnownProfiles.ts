@@ -15,11 +15,11 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 
-import type { KnownCharacterProfile } from '../features/character-manage/derivations'
-import { readCharacterBasic } from '../features/schedule-sync/read-schedule'
-import type { CachedCharacterBasicEntry } from '../storage/character-basic-cache'
-import { getScheduleProbeLedger } from '../storage/schedule-probe-ledger'
-import type { CharacterPickerEntry } from '../types'
+import type { KnownCharacterProfile } from '@maple-routine/core/features/character-manage/derivations'
+import { readCharacterBasic } from '@maple-routine/core/features/schedule-sync/read-schedule'
+import type { CachedCharacterBasicEntry } from '@maple-routine/core/storage/character-basic-cache'
+import { getScheduleProbeLedger } from '@maple-routine/core/storage/schedule-probe-ledger'
+import type { CharacterPickerEntry } from '@maple-routine/core/types'
 
 export interface KnownProfiles {
   /** ocid → 프로필. 값이 `null` 이면 **아직 모른다**. */

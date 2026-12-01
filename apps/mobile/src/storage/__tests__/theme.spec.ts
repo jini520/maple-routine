@@ -1,4 +1,4 @@
-import { installFakePreferences } from './fake-preferences'
+import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
 import { getTheme } from '../theme'
 
 let prefs = installFakePreferences()

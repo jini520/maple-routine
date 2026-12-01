@@ -14,15 +14,15 @@ import { act, fireEvent, render } from '@testing-library/react-native'
 import { processColor } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
-import { useDropHistory } from '../../../features/boss-profit/drop-history-query'
-import { bossesInSection } from '../../../lib/boss/bosses'
-import { formatBossProfitPeriodLabel } from '../../../lib/boss/boss-profit-period'
+import { useDropHistory } from '@maple-routine/core/features/boss-profit/drop-history-query'
+import { bossesInSection } from '@maple-routine/core/lib/boss/bosses'
+import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
 import {
   formatValuableDroughtHeadline,
   valuableDroughtHeadlineCount,
   WORD_JOINER,
   type DropHistoryRecord,
-} from '../../../lib/drop/drop-history'
+} from '@maple-routine/core/lib/drop/drop-history'
 
 import {
   flattenStyle,
@@ -34,7 +34,7 @@ import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { DropHistoryScreen } from '../DropHistoryScreen'
 
 // 쿼리는 훅 하나로 막는다. 이 화면은 읽기만 하고 읽는 규칙은 `drop-history-query.spec` 이 본다.
-jest.mock('../../../features/boss-profit/drop-history-query', () => ({ useDropHistory: jest.fn() }))
+jest.mock('@maple-routine/core/features/boss-profit/drop-history-query', () => ({ useDropHistory: jest.fn() }))
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 
 const mockedHistory = jest.mocked(useDropHistory)

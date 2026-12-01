@@ -33,10 +33,10 @@
  */
 import { View } from 'react-native'
 
-import type { WorldLeapNotice } from '../features/character-manage/world-leap'
-import { useWorldLeapStore } from '../features/character-manage/world-leap-store'
-import { saveTrackedCharacters } from '../features/schedule-sync/save-tracked'
-import { worldNameOf } from '../lib/world/worlds'
+import type { WorldLeapNotice } from '@maple-routine/core/features/character-manage/world-leap'
+import { useWorldLeapStore } from '@maple-routine/core/features/character-manage/world-leap-store'
+import { saveTrackedCharacters } from '@maple-routine/core/features/schedule-sync/save-tracked'
+import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
 
 import { ArrowRightIcon, Text } from '../components/atoms'
 import { INSET_ROW_CLASS } from '../components/molecules/InsetRow/InsetRow'

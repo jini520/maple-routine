@@ -10,6 +10,6 @@
  * 여기 있으면 테스트가 이 모듈만 목으로 갈아 끼운다.
  */
 export async function prehydrateTabStores(): Promise<void> {
-  const module = await import('../features/prehydrate')
+  const module = await import('@maple-routine/core/features/prehydrate')
   await module.prehydrateTabStores()
 }

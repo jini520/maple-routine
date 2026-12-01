@@ -12,30 +12,30 @@
 // ④ **어느 열쇠를 읽는가**. 이번 주 수입은 이번 주 범위의 가계부 쿼리이고, 주가 바뀌면 다음 범위를 읽는다.
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 
-import { useDropHistory, type DropHistory } from '../../../features/boss-profit/drop-history-query'
-import { useBossProfitPeriod } from '../../../features/boss-profit/period-query'
-import type { PeriodSnapshot } from '../../../features/boss-profit/period-snapshot'
-import { useBossProfitRound, type BossProfitRound } from '../../../features/boss-profit/round-view'
-import type { BossProfitRow } from '../../../features/boss-profit/store'
-import { refreshNoticeKinds } from '../../../features/notice/notice-query'
-import { useSettlementBanner } from '../../../features/settlement/query'
-import { useBossSchedulerStore, type BossCharacterView } from '../../../features/boss-scheduler/store'
-import { useBossSchedule, type BossSchedule } from '../../../features/boss-scheduler/use-boss-schedule'
-import { useLedgerDays } from '../../../features/cashbook/ledger-query'
-import { useCharacterSelectionStore } from '../../../features/character-selection/store'
-import { useContentSchedulerStore, type ContentCharacterView } from '../../../features/content-scheduler/store'
-import { useContentSchedule, type ContentSchedule } from '../../../features/content-scheduler/use-content-schedule'
-import { queryKeys } from '../../../features/query/keys'
-import { useResetBoundaryTick } from '../../../features/query/reset-timer'
-import { useRealtimeFetchedAt } from '../../../features/refresh/freshness'
-import { pullRefresh } from '../../../features/refresh/pull'
-import { useCharacterProfiles } from '../../../features/schedule-sync/use-schedule-queries'
-import { useTrackingModeStore } from '../../../features/tracking-mode/store'
-import type { MatchedBoss } from '../../../lib/boss/boss-matching'
-import type { DropHistoryPeriodGroup, DropHistoryRecord } from '../../../lib/drop/drop-history'
-import { useTodaySharedMapleIdStore } from '../../../features/today/shared-maple-id'
-import { getRepresentativeCharacter, setRepresentativeCharacter } from '../../../storage/character-selection'
-import type { CharacterBasicProfile, DailyContent, WeeklyContent } from '../../../types'
+import { useDropHistory, type DropHistory } from '@maple-routine/core/features/boss-profit/drop-history-query'
+import { useBossProfitPeriod } from '@maple-routine/core/features/boss-profit/period-query'
+import type { PeriodSnapshot } from '@maple-routine/core/features/boss-profit/period-snapshot'
+import { useBossProfitRound, type BossProfitRound } from '@maple-routine/core/features/boss-profit/round-view'
+import type { BossProfitRow } from '@maple-routine/core/features/boss-profit/store'
+import { refreshNoticeKinds } from '@maple-routine/core/features/notice/notice-query'
+import { useSettlementBanner } from '@maple-routine/core/features/settlement/query'
+import { useBossSchedulerStore, type BossCharacterView } from '@maple-routine/core/features/boss-scheduler/store'
+import { useBossSchedule, type BossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
+import { useLedgerDays } from '@maple-routine/core/features/cashbook/ledger-query'
+import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
+import { useContentSchedulerStore, type ContentCharacterView } from '@maple-routine/core/features/content-scheduler/store'
+import { useContentSchedule, type ContentSchedule } from '@maple-routine/core/features/content-scheduler/use-content-schedule'
+import { queryKeys } from '@maple-routine/core/features/query/keys'
+import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
+import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
+import { pullRefresh } from '@maple-routine/core/features/refresh/pull'
+import { useCharacterProfiles } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
+import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import type { MatchedBoss } from '@maple-routine/core/lib/boss/boss-matching'
+import type { DropHistoryPeriodGroup, DropHistoryRecord } from '@maple-routine/core/lib/drop/drop-history'
+import { useTodaySharedMapleIdStore } from '@maple-routine/core/features/today/shared-maple-id'
+import { getRepresentativeCharacter, setRepresentativeCharacter } from '@maple-routine/core/storage/character-selection'
+import type { CharacterBasicProfile, DailyContent, WeeklyContent } from '@maple-routine/core/types'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { useRefetchStaleOnFocus } from '../../../hooks/useRefetchStaleOnFocus'
@@ -45,10 +45,10 @@ import { TodayScreen } from '../TodayScreen'
 // 스케줄 · 프로필 · 이번 주 보스 수익 · 드롭 기록 · 이번 주 가계부는 쿼리 캐시에서 온다. 이 하네스에는 쿼리 클라이언트가
 // 없어 캐시를 보는 훅을 전부 세우고, 신선해도 받는 `pullRefresh` 도 세운다. 포커스의 만료 재조회도 훅이라 무엇으로
 // 불렸는가만 본다.
-jest.mock('../../../features/content-scheduler/use-content-schedule', () => ({ useContentSchedule: jest.fn() }))
-jest.mock('../../../features/boss-scheduler/use-boss-schedule', () => ({ useBossSchedule: jest.fn() }))
+jest.mock('@maple-routine/core/features/content-scheduler/use-content-schedule', () => ({ useContentSchedule: jest.fn() }))
+jest.mock('@maple-routine/core/features/boss-scheduler/use-boss-schedule', () => ({ useBossSchedule: jest.fn() }))
 // `useScheduleQueries` 는 로딩 모달이 캐시가 비었는지 볼 때만 쓴다. 이 스위트는 모달을 띄우지 않으므로 찬 캐시로 둔다.
-jest.mock('../../../features/schedule-sync/use-schedule-queries', () => ({
+jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () => ({
   useCharacterProfiles: jest.fn(),
   useScheduleQueries: () => ({
     status: 'loaded',
@@ -57,24 +57,24 @@ jest.mock('../../../features/schedule-sync/use-schedule-queries', () => ({
     snapshot: { ocids: [], schedules: new Map(), basics: new Map(), round: undefined },
   }),
 }))
-jest.mock('../../../features/refresh/pull', () => ({ pullRefresh: jest.fn() }))
-jest.mock('../../../features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
-jest.mock('../../../features/boss-profit/period-query', () => ({ useBossProfitPeriod: jest.fn() }))
-jest.mock('../../../features/boss-profit/round-view', () => ({ useBossProfitRound: jest.fn() }))
-jest.mock('../../../features/boss-profit/drop-history-query', () => ({
+jest.mock('@maple-routine/core/features/refresh/pull', () => ({ pullRefresh: jest.fn() }))
+jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
+jest.mock('@maple-routine/core/features/boss-profit/period-query', () => ({ useBossProfitPeriod: jest.fn() }))
+jest.mock('@maple-routine/core/features/boss-profit/round-view', () => ({ useBossProfitRound: jest.fn() }))
+jest.mock('@maple-routine/core/features/boss-profit/drop-history-query', () => ({
   useDropHistory: jest.fn(),
-  usableDropGroups: jest.requireActual('../../../features/boss-profit/drop-history-query').usableDropGroups,
+  usableDropGroups: jest.requireActual('@maple-routine/core/features/boss-profit/drop-history-query').usableDropGroups,
 }))
-jest.mock('../../../features/cashbook/ledger-query', () => ({ useLedgerDays: jest.fn() }))
+jest.mock('@maple-routine/core/features/cashbook/ledger-query', () => ({ useLedgerDays: jest.fn() }))
 jest.mock('../../../hooks/useRefetchStaleOnFocus', () => ({ useRefetchStaleOnFocus: jest.fn() }))
 // **훅만 갈아끼우고 나머지는 실물을 남긴다.** 스토어 모듈은 훅 말고도 순수 헬퍼를 내보내는데
 // (`partySizeKey`) 그것을 이 화면이 아니라 **뷰모델이 부르는 계산기**가 쓴다.
 // 통째로 목으로 덮으면 그 헬퍼가 `undefined` 가 되어 조립이 렌더 도중 죽는다(실제로 그렇게 갔다).
-jest.mock('../../../features/content-scheduler/store', () => ({
-  ...jest.requireActual('../../../features/content-scheduler/store'),
+jest.mock('@maple-routine/core/features/content-scheduler/store', () => ({
+  ...jest.requireActual('@maple-routine/core/features/content-scheduler/store'),
   useContentSchedulerStore: jest.fn() }))
-jest.mock('../../../features/boss-scheduler/store', () => ({
-  ...jest.requireActual('../../../features/boss-scheduler/store'),
+jest.mock('@maple-routine/core/features/boss-scheduler/store', () => ({
+  ...jest.requireActual('@maple-routine/core/features/boss-scheduler/store'),
   useBossSchedulerStore: jest.fn() }))
 // `useFocusEffect` 는 내비게이션 컨텍스트를 요구한다. 이 하네스는 화면 하나만 띄우므로
 // **포커스를 이펙트로 흉내 낸다**(마운트 = 첫 포커스, 실제 동작과 같은 순서다).
@@ -86,23 +86,23 @@ jest.mock('@react-navigation/native', () => ({
   } }))
 // 대표 표식은 선택 스토어가 든다. 스토어는 실물이고 그 밑의 저장소만 막는다. 포트가 주입되지 않은
 // 이 하네스에서 실물 저장소를 부르면 던진다.
-jest.mock('../../../storage/character-selection', () => ({
-  ...jest.requireActual('../../../storage/character-selection'),
+jest.mock('@maple-routine/core/storage/character-selection', () => ({
+  ...jest.requireActual('@maple-routine/core/storage/character-selection'),
   getRepresentativeCharacter: jest.fn(),
   setRepresentativeCharacter: jest.fn() }))
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 // 배너 셋과 파티 약속은 쿼리 훅을 본다. 이 하네스에는 쿼리 클라이언트가 없어 훅을 세운다. 배너 자체의 동작은
 // `NoticeBanner.test.tsx` · `SettlementBanner.test.tsx` · `ManualCompletionBanner.test.tsx` 가 본다.
-jest.mock('../../../features/notice/notice-query', () => ({
+jest.mock('@maple-routine/core/features/notice/notice-query', () => ({
   useNoticeBanner: jest.fn(() => ({ notice: null, dismiss: jest.fn() })),
   refreshNoticeKinds: jest.fn(async () => ({ allFailed: false })) }))
-jest.mock('../../../features/settlement/query', () => ({
+jest.mock('@maple-routine/core/features/settlement/query', () => ({
   useSettlementBanner: jest.fn(() => ({ visible: false, dismiss: jest.fn() })) }))
-jest.mock('../../../features/manual-completion/query', () => ({
+jest.mock('@maple-routine/core/features/manual-completion/query', () => ({
   useManualCompletionBanner: jest.fn(() => ({ visible: false, dismiss: jest.fn() })) }))
-jest.mock('../../../features/party-appointments/query', () => ({
+jest.mock('@maple-routine/core/features/party-appointments/query', () => ({
   usePartyAppointments: jest.fn(() => ({ appointments: [], loaded: true })) }))
-jest.mock('../../../features/market/query', () => ({ useMaspi: jest.fn(() => undefined) }))
+jest.mock('@maple-routine/core/features/market/query', () => ({ useMaspi: jest.fn(() => undefined) }))
 
 const mockedContent = jest.mocked(useContentSchedule)
 const mockedBoss = jest.mocked(useBossSchedule)

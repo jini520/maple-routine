@@ -13,8 +13,8 @@ import { Platform } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 
 import { flattenStyle, renderAtom } from '../../../__tests__/render-atom'
-import { installNoopNativePorts } from '../../../../native/__tests__/fake-native-ports'
-import { setHapticsPort } from '../../../../native/ports'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { setHapticsPort } from '@maple-routine/core/native/ports'
 import { Text } from '../../Text/Text'
 import { Switch } from '../Switch'
 

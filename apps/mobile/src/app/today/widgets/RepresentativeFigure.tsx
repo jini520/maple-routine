@@ -6,10 +6,10 @@
 import { Image as CachedImage } from 'expo-image'
 import { Image, View } from 'react-native'
 
-import { unknownCharacterAsset } from '../../../lib/assets/asset-lookup'
-import { lookFrameKey, lookFrameUrl } from '../../../lib/character-look'
-import { FIGURE_BOX, figureCropStyle } from '../../../lib/figure-crop'
-import type { FigureMotion, LookFrame } from '../../../types/figure-motion'
+import { unknownCharacterAsset } from '@maple-routine/core/lib/assets/asset-lookup'
+import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
+import { FIGURE_BOX, figureCropStyle } from '@maple-routine/core/lib/figure-crop'
+import type { FigureMotion, LookFrame } from '@maple-routine/core/types/figure-motion'
 import { FIGURE_CACHE_POLICY, useFigureSteps } from './useFigureStep'
 
 /** 전신 그림 높이. 오른쪽 열이 세 줄(닉네임 · 레벨 · EXP 칸)이라 그 높이에 맞춘다 */

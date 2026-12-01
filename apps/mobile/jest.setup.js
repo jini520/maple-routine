@@ -41,8 +41,17 @@ beforeEach(() => {
 })
 
 // 포트의 테스트 기본값. 이것이 없으면 앱을 렌더하기만 하는 테스트가 `…가 주입되지 않았습니다` 에러를 던진다.
-require('./src/storage/__tests__/fake-preferences').installFakePreferences()
-require('./src/native/__tests__/fake-native-ports').installNoopNativePorts()
+require('@maple-routine/core/storage/__tests__/fake-preferences').installFakePreferences()
+require('@maple-routine/core/native/__tests__/fake-native-ports').installNoopNativePorts()
+// 앱 신원 · 앱 상태 · 모달 닫기 포트에는 RN 어댑터를 꽂는다. 테스트가 RN 목(`Platform` · `AppState`)과 앱의 모달 게이트로
+// 이 값들을 정하기 때문이다. 테마 표면 포트는 앱에 있어 아무것도 안 하는 구현을 꽂는다.
+{
+  const ports = require('@maple-routine/core/native/ports')
+  ports.setAppInfoPort(require('./src/native/adapters/rn-app-info').rnAppInfoPort)
+  ports.setAppStatePort(require('./src/native/adapters/rn-app-state').rnAppStatePort)
+  ports.setModalGatePort(require('./src/native/adapters/rn-modal-gate').rnModalGatePort)
+  require('./src/native/theme-appearance-port').setThemeAppearancePort({ apply: () => {} })
+}
 
 // keyboard-controller 는 네이티브 모듈이라 jest 에서는 링크가 안 된다. 라이브러리가 내주는 목을 건다.
 // 안 걸면 입력 카드를 그리는 스위트가 import 단계에서 통째로 죽는다.
@@ -175,7 +184,7 @@ require('@tanstack/react-query').notifyManager.setScheduler((callback) => {
 // 옵셔널 호출이 조용히 지나간다.
 afterEach(() => {
   try {
-    require('./src/features/toast/store').__resetToastsForTest?.()
+    require('@maple-routine/core/features/toast/store').__resetToastsForTest?.()
   } catch {
     // 이 스위트가 스토어를 아예 안 쓰는 경우다. 걷을 것도 없다.
   }

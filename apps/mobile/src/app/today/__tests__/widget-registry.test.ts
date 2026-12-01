@@ -7,7 +7,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { validateWidgetLayout } from '../../../lib/today/widget-layout'
+import { validateWidgetLayout } from '@maple-routine/core/lib/today/widget-layout'
 import { TILE_LAYOUT } from '../widgets/layout'
 import { WIDGETS, WIDGET_WIDTH_BY_ID } from '../widgets/registry'
 

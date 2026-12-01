@@ -15,9 +15,9 @@ import { SelectChevron } from '../../components/organisms/SelectField/SelectFiel
 import { CalendarPopover } from '../../components/organisms/CalendarPopover/CalendarPopover'
 import { TimePopover } from '../../components/organisms/TimePopover/TimePopover'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import { MINUTE_STEP, formatClock, weekdayOf } from '../../features/party-appointments/draft'
+import { MINUTE_STEP, formatClock, weekdayOf } from '@maple-routine/core/features/party-appointments/draft'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
-import { WEEKDAY_LABELS, monthKeyOf, shiftDateKey } from '../../lib/calendar'
+import { WEEKDAY_LABELS, monthKeyOf, shiftDateKey } from '@maple-routine/core/lib/calendar'
 import { AppointmentWeekdayTile } from './AppointmentWeekdayTile'
 
 /** 날짜 달력이 열어 두는 가장 먼 날. 약속은 길어야 몇 주 앞이다 */

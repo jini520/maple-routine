@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { focusManager } from '@tanstack/react-query'
-import { backgroundedAt } from '../features/query/app-focus'
+import { backgroundedAt } from '@maple-routine/core/features/query/app-focus'
 
 /**
  * 앱이 백그라운드에서 포그라운드로 돌아올 때 부르는 훅. 마운트 순간에는 안 부른다.

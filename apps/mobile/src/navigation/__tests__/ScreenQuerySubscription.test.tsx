@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { act, render } from '@testing-library/react-native'
 import { Text } from 'react-native'
 
-import { useQuerySubscribed } from '../../features/query/subscription'
+import { useQuerySubscribed } from '@maple-routine/core/features/query/subscription'
 import { 초점가짜 } from '../../hooks/__tests__/screen-focus-fake'
 import { ScreenQuerySubscription } from '../ScreenQuerySubscription'
 

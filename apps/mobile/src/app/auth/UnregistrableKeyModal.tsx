@@ -8,8 +8,8 @@ import { View } from 'react-native'
 import { KeyRoundIcon } from '../../components/atoms'
 import { InsetNote, InsetRow } from '../../components/molecules/InsetRow/InsetRow'
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
-import type { UnregistrableReason } from '../../features/account-manage/store'
-import { openInAppBrowser } from '../../native/browser'
+import type { UnregistrableReason } from '@maple-routine/core/features/account-manage/store'
+import { openInAppBrowser } from '../../native/in-app-browser'
 import { GUIDE_URL } from './api-key-links'
 
 const NOTES: Record<Exclude<UnregistrableReason, 'developmentStage'>, string> = {

@@ -12,7 +12,7 @@ import { flattenStyle, renderAtom } from '../../../__tests__/render-atom'
 import { useAnimatedRef, useSharedValue } from 'react-native-reanimated'
 import type { ScrollView } from 'react-native'
 
-import { __resetNativePortsForTest, setHapticsPort } from '../../../../native/ports'
+import { __resetNativePortsForTest, setHapticsPort } from '@maple-routine/core/native/ports'
 import { CharacterLayerGrid } from '../CharacterLayerGrid'
 
 interface GridProps {

@@ -4,7 +4,7 @@
 import { View } from 'react-native'
 
 import { BellIcon, RepeatIcon, Text } from '../../components/atoms'
-import { formatLead } from '../../features/party-appointments/draft'
+import { formatLead } from '@maple-routine/core/features/party-appointments/draft'
 
 /** 알림 · 반복. 둘 다 없으면 아무것도 안 그린다 */
 export function OccurrenceExtras(props: { leadMinutes: number | null; repeats: boolean }): React.JSX.Element | null {

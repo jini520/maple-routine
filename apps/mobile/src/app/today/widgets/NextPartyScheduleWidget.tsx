@@ -15,7 +15,7 @@ import { Pressable, View } from 'react-native'
 
 import { CalendarPlusIcon, ChevronRightIcon, IconBadge, RepeatIcon, Text } from '../../../components/atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import { usePartyAppointmentOpenStore, type PartyAppointmentCreateKind } from '../../../features/party-appointments/open-request'
+import { usePartyAppointmentOpenStore, type PartyAppointmentCreateKind } from '@maple-routine/core/features/party-appointments/open-request'
 import { useOpenTab } from '../../../hooks/useOpenTab'
 import { OccurrenceMemo, OccurrenceTimeRow } from '../../party-appointments/OccurrenceCard'
 import { OccurrenceCharacterCells } from '../../party-appointments/OccurrenceCharacterCells'

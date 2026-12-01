@@ -35,7 +35,7 @@ import {
   unsubscribeFromTopic,
 } from '@react-native-firebase/messaging'
 
-import type { PushData, PushPort } from '../ports'
+import type { PushData, PushPort } from '@maple-routine/core/native/ports'
 
 /** APNs 토큰을 기다리는 총 시간. 이 안에 안 오면 기다려도 안 온다. */
 const APNS_WAIT_MS = 5_000

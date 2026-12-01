@@ -15,7 +15,7 @@ import { View } from 'react-native'
 
 import { CheckBox, Text } from '../../../components/atoms'
 import { WidgetSelect } from '../../../components/organisms/WidgetSelect/WidgetSelect'
-import { useTodaySharedMapleIdStore } from '../../../features/today/shared-maple-id'
+import { useTodaySharedMapleIdStore } from '@maple-routine/core/features/today/shared-maple-id'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import type { SharedContentGroupView, SharedContentItemView } from '../view-model'
 import type { WidgetProps } from './types'

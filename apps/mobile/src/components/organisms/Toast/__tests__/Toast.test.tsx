@@ -27,7 +27,7 @@ jest.mock('react-native-reanimated', () => {
 import { fireEvent, within } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
 
-import type { ToastItem } from '../../../../features/toast/store'
+import type { ToastItem } from '@maple-routine/core/features/toast/store'
 
 import { mockReducedMotion } from '../../../__tests__/reduced-motion'
 import { flushAnimationFrame, renderAtom, type AtomElement } from '../../../__tests__/render-atom'

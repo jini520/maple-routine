@@ -9,7 +9,7 @@
  * NativeWind 는 못 찾은 변수를 버린다.
  */
 
-import { hexToOklch, oklchToHex, parseHex, toHex, withAlpha, withLightness } from '../lib/color'
+import { hexToOklch, oklchToHex, parseHex, toHex, withAlpha, withLightness } from '@maple-routine/core/lib/color'
 import { THEME_TOKEN_KEYS, deriveMediaScope } from '../lib/theme/theme-derive'
 import type { ThemeDefinition } from '../types/theme'
 

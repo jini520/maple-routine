@@ -31,12 +31,12 @@ jest.mock('@gorhom/bottom-sheet', () => {
 })
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { cashbookCategoriesTable, type SpendCategoryKey, type SpendFormKey } from '../../../lib/cashbook/categories'
-import { spendCatalogTable } from '../../../lib/cashbook/spend-catalog'
+import { cashbookCategoriesTable, type SpendCategoryKey, type SpendFormKey } from '@maple-routine/core/lib/cashbook/categories'
+import { spendCatalogTable } from '@maple-routine/core/lib/cashbook/spend-catalog'
 import { SpendSheet } from '../SpendSheet'
-import type { SpendRecord } from '../../../storage/spend'
-import { COUNT_QUICK_ADDS } from '../../../constants/domain/quick-adds'
-import { MESO_QUICK_ADDS } from '../../../constants/domain/meso-quick-adds'
+import type { SpendRecord } from '@maple-routine/core/storage/spend'
+import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
+import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 
 // 시트는 단계가 바뀌면 `StepVeil` 의 흐림을 300ms 동안 걷는다. 진짜 시계면 그 끝이 케이스가 끝나고
 // 언마운트하기 전에 `act` 밖에서 와서 시트를 다시 그린다.

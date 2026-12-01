@@ -9,7 +9,7 @@ import { act } from '@testing-library/react-native'
 import { Dimensions } from 'react-native'
 
 import { flattenStyle, renderAtom } from '../../../__tests__/render-atom'
-import { __resetTextScaleForTest, setTextScale } from '../../../../theme/text-scale'
+import { __resetTextScaleForTest, setTextScale } from '@maple-routine/core/features/text-size/scale'
 import { Text } from '../Text'
 
 /** 시스템 글자 크기가 `fontScale` 로 설정된 기기. */

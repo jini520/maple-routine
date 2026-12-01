@@ -4,8 +4,8 @@ import type { ReactNode } from 'react'
 import { act, fireEvent, within } from '@testing-library/react-native'
 
 // 화면은 `storage/` 를 직접 안 부른다(CLAUDE.md CRITICAL). 그 층을 목으로 갈아 끼운다.
-jest.mock('../../../features/cashbook/records', () => {
-  const actual = jest.requireActual('../../../features/cashbook/records')
+jest.mock('@maple-routine/core/features/cashbook/records', () => {
+  const actual = jest.requireActual('@maple-routine/core/features/cashbook/records')
   return {
     // **순수 함수는 진짜를 쓴다**. 줄에 무엇이 적히나는 그 함수들이 정하고, 목으로 덮으면
     // 화면 테스트가 **화면이 무엇을 그리나** 를 못 본다.
@@ -51,7 +51,7 @@ const mockWindow = {
 }
 const mockRequestDateRange = jest.fn()
 
-jest.mock('../../../features/ledger/useLedgerData', () => ({
+jest.mock('@maple-routine/core/features/ledger/useLedgerData', () => ({
   useLedgerData: () => ({
     status: mockWindow.status,
     collecting: mockWindow.collecting,
@@ -61,11 +61,11 @@ jest.mock('../../../features/ledger/useLedgerData', () => ({
 }))
 
 // 머리 아래 `hh:mm:ss 기준` 은 회차 쿼리를 읽는다. 이 화면의 일이 아니라 비워 둔다.
-jest.mock('../../../features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
+jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
 // 메이플 ID 보기는 시트 테스트가 본다. 여기서는 기기 저장소를 안 읽게 빈 목록을 준다.
-jest.mock('../../../features/cashbook/account-names', () => ({ loadSheetAccounts: jest.fn(async () => []) }))
+jest.mock('@maple-routine/core/features/cashbook/account-names', () => ({ loadSheetAccounts: jest.fn(async () => []) }))
 // 결산 안내 줄은 서버 쿼리를 본다. 줄 자체의 동작은 `SettlementBanner.test.tsx` 가 보고, 여기서는 선 자리와 둘째 줄만 본다.
-jest.mock('../../../features/settlement/query', () => ({
+jest.mock('@maple-routine/core/features/settlement/query', () => ({
   useSettlementBanner: jest.fn(() => ({ visible: false, dismiss: jest.fn() })),
 }))
 
@@ -89,9 +89,9 @@ jest.mock('../../../hooks/useScreenNavigation', () => ({
 const mockRunAfterTransition = jest.fn((task: () => void) => task())
 jest.mock('../../../hooks/useRunAfterTransition', () => ({ useRunAfterTransition: () => mockRunAfterTransition }))
 // 드롭의 가격 입력 카드는 인벤토리 · 가격 입력 화면과 같은 카드라 그 테스트가 본다. 여기서는 무엇을 열었나만 본다.
-jest.mock('../../../features/server-sync/discard', () => ({ discardKeyLostMapleId: jest.fn() }))
-jest.mock('../../../features/server-sync/keyless', () => ({
-  ...jest.requireActual('../../../features/server-sync/keyless'),
+jest.mock('@maple-routine/core/features/server-sync/discard', () => ({ discardKeyLostMapleId: jest.fn() }))
+jest.mock('@maple-routine/core/features/server-sync/keyless', () => ({
+  ...jest.requireActual('@maple-routine/core/features/server-sync/keyless'),
   loadKeyRegisterTarget: jest.fn(),
 }))
 
@@ -123,20 +123,20 @@ jest.mock('@gorhom/bottom-sheet', () => {
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-import { useToastStore } from '../../../features/toast/store'
-import { useAccountManageOpenStore } from '../../../features/account-manage/open-request'
-import { FragmentShortageError } from '../../../storage/fragment-ledger'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { useAccountManageOpenStore } from '@maple-routine/core/features/account-manage/open-request'
+import { FragmentShortageError } from '@maple-routine/core/storage/fragment-ledger'
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
-import { useResetBoundaryTick } from '../../../features/query/reset-timer'
-import { useSettlementBanner } from '../../../features/settlement/query'
+import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
+import { useSettlementBanner } from '@maple-routine/core/features/settlement/query'
 import { clearCountUpMemory } from '../../../hooks/useCountUp'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
-import { setHapticsPort } from '../../../native/ports'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { setHapticsPort } from '@maple-routine/core/native/ports'
 import { BOSS_SLOT_GAP_PX, BOSS_SLOT_PX, CashbookScreen } from '../CashbookScreen'
 
-const records = jest.requireMock('../../../features/cashbook/records') as Record<string, jest.Mock>
-const discard = jest.requireMock('../../../features/server-sync/discard') as Record<string, jest.Mock>
-const keyless = jest.requireMock('../../../features/server-sync/keyless') as Record<string, jest.Mock>
+const records = jest.requireMock('@maple-routine/core/features/cashbook/records') as Record<string, jest.Mock>
+const discard = jest.requireMock('@maple-routine/core/features/server-sync/discard') as Record<string, jest.Mock>
+const keyless = jest.requireMock('@maple-routine/core/features/server-sync/keyless') as Record<string, jest.Mock>
 
 type Rendered = Awaited<ReturnType<typeof renderOverlay>>
 

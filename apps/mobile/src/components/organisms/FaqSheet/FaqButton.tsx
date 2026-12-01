@@ -17,7 +17,7 @@
 import { useState } from 'react'
 import { Pressable } from 'react-native'
 
-import type { FaqSheetContent } from '../../../types/faq'
+import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import { Button, CircleQuestionMarkIcon } from '../../atoms'
 import { FaqSheet } from './FaqSheet'
 

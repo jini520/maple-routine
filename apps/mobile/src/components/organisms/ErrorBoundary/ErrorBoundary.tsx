@@ -17,7 +17,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { View } from 'react-native'
 
-import { hideSplashScreen } from '../../../native/splash-screen'
+import { hideSplashScreen } from '@maple-routine/core/native/splash-screen'
 
 import { AlertTriangleIcon, Button, RotateCcwIcon, Text } from '../../atoms'
 

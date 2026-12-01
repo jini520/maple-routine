@@ -14,7 +14,7 @@ import { useBarBottomEdge } from '../hooks/useBarBottomEdge'
 import { resolveBottomBarSpace } from './bottom-bar-metrics'
 import { useBottomSafeAreaPx } from './safe-area'
 import { useScreenLayout, type ScreenLayout } from './screen-layout'
-import type { ShadowLayer } from './shadow'
+import type { ShadowLayer } from '@maple-routine/core/lib/shadow'
 
 /** FAB 의 지름. 버튼의 `h-14 w-14` 와 같아야 하고, 그 약속은 테스트가 잰다. */
 export const FAB_DIAMETER_PX = 56

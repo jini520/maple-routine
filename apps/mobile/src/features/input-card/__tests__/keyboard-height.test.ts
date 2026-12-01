@@ -1,6 +1,6 @@
-import { setKeyboardPort } from '../../../native/ports'
-import { installFakePreferences } from '../../../storage/__tests__/fake-preferences'
-import { getKeyboardHeight } from '../../../storage/keyboard-height'
+import { setKeyboardPort } from '@maple-routine/core/native/ports'
+import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
+import { getKeyboardHeight } from '@maple-routine/core/storage/keyboard-height'
 import { defaultKeyboardPx } from '../../../lib/number-pad-metrics'
 import { __resetKeyboardHeightForTest, keyboardHeightPx, startKeyboardHeightRecorder } from '../keyboard-height'
 

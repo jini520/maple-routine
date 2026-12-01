@@ -3,8 +3,8 @@
  *
  * 배지 자체는 `components/atoms/Badge` 하나가 그리고, 글자와 색 표는 `quest-state.ts` 에 있다.
  */
-import type { WeeklyContent } from '../../types'
-import { FAITHFUL_INVESTIGATION_KEY, MU_LUNG_DOJO_KEY } from '../../lib/scheduler/content-kinds'
+import type { WeeklyContent } from '@maple-routine/core/types'
+import { FAITHFUL_INVESTIGATION_KEY, MU_LUNG_DOJO_KEY } from '@maple-routine/core/lib/scheduler/content-kinds'
 
 import { Badge } from '../../components/atoms'
 import { QUEST_STATE_LABELS, QUEST_STATE_VARIANT } from './quest-state'

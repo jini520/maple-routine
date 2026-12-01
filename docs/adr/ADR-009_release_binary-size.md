@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-093 · ADR-129 · ADR-269
-> 관련 소스: `apps/mobile/src/assets/` · `apps/mobile/src/assets/asset-groups.ts` · `apps/mobile/src/assets/generated/` · `apps/mobile/scripts/generate-asset-manifest.mjs` · `apps/mobile/src/types/image-asset.ts` · `apps/mobile/src/types/image-asset.native.ts` · `apps/mobile/asset-modules.d.ts` · `apps/mobile/android/gradle.properties` · `apps/mobile/android/app/build.gradle` · `apps/mobile/ios/app.xcodeproj/project.pbxproj`
+> 관련 소스: `apps/mobile/src/assets/` · `apps/mobile/src/assets/asset-groups.ts` · `apps/mobile/src/assets/generated/` · `apps/mobile/scripts/generate-asset-manifest.mjs` · `packages/core/types/image-asset.ts` · `packages/core/types/image-asset.native.ts` · `apps/mobile/asset-modules.d.ts` · `apps/mobile/android/gradle.properties` · `apps/mobile/android/app/build.gradle` · `apps/mobile/ios/app.xcodeproj/project.pbxproj`
 
 ## 배경
 
@@ -53,7 +53,7 @@ export const THEME_BACKGROUND_ASSETS: Record<string, ImageAssetRef> = { "blackma
 
 ### 결정 3. 에셋 참조의 타입은 `ImageAssetRef` 하나를 플랫폼마다 다르게 적는다
 
-같은 import 가 Metro 에서는 에셋 id(숫자)가 된다. 그래서 `apps/mobile/src/types/image-asset.native.ts` 에서는 `number` 로,
+같은 import 가 Metro 에서는 에셋 id(숫자)가 된다. 그래서 `packages/core/types/image-asset.native.ts` 에서는 `number` 로,
 `image-asset.ts` 에서는 `string` 으로 적고, tsc 는 `moduleSuffixes` 로 `.native` 쪽을 먼저 고른다.
 `apps/mobile/asset-modules.d.ts` 가 `*.png` · `*.webp` · `*.jpg` 를 `number` 로 선언한다.
 
@@ -120,7 +120,7 @@ R8 은 리플렉션으로만 호출되는 코드를 지울 수 있고, 그런 �
 | 파일 | 확인하는 것 |
 |---|---|
 | `apps/mobile/src/assets/generated/__tests__/asset-manifest.spec.ts` | 결정 2: `asset-groups.ts` 의 그룹이 모두 생성물로 있는지, 각 생성물의 키 집합이 지금 디렉터리의 파일과 같은지 본다 |
-| `apps/mobile/src/__tests__/vite-only-api-policy.test.ts` | 결정 2: 제품 코드에 `import.meta.glob` 이 남아 있지 않은지 본다. 되살아나면 Metro 에서 모듈을 읽는 순간 죽는다 |
+| `apps/mobile/src/__tests__/vite-only-api-policy.test.ts` | 결정 2: 앱과 core 의 제품 코드에 `import.meta.glob` 이 남아 있지 않은지 본다. 되살아나면 Metro 에서 모듈을 읽는 순간 죽는다 |
 
 결정 5 ~ 8 은 빌드 설정이라 테스트가 없다. 릴리스마다 산출물로 확인한다(`foundation/release.md`).
 

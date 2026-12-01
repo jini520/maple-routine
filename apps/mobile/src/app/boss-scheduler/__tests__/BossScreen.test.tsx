@@ -1,6 +1,6 @@
 // 보스 스케줄러 화면이 지키는 것을 적는다.
 // **명세를 읽어 다시 쓴 것**이다.
-import { useCharacterSelectionStore } from '../../../features/character-selection/store'
+import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { useState } from 'react'
 
@@ -8,14 +8,14 @@ import {
   useBossSchedulerStore,
   type BossCharacterView,
   type BossSchedulerStore,
-} from '../../../features/boss-scheduler/store'
-import { useBossSchedule, type BossSchedule } from '../../../features/boss-scheduler/use-boss-schedule'
-import { useTrackingModeStore } from '../../../features/tracking-mode/store'
-import { bossesInSection, bossKeyOfApiName } from '../../../lib/boss/bosses'
-import { currentCrystalPriceMeso } from '../../../lib/boss/boss-crystal-prices'
-import { INITIAL_BOSS_CATALOG, setBossCatalog } from '../../../lib/boss/catalog'
-import type { BossCatalog } from '../../../types/boss-catalog'
-import { WEEKLY_BOSS_CLEAR_LIMIT, type MatchedBoss } from '../../../lib/boss/boss-matching'
+} from '@maple-routine/core/features/boss-scheduler/store'
+import { useBossSchedule, type BossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
+import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { bossesInSection, bossKeyOfApiName } from '@maple-routine/core/lib/boss/bosses'
+import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
+import { INITIAL_BOSS_CATALOG, setBossCatalog } from '@maple-routine/core/lib/boss/catalog'
+import type { BossCatalog } from '@maple-routine/core/types/boss-catalog'
+import { WEEKLY_BOSS_CLEAR_LIMIT, type MatchedBoss } from '@maple-routine/core/lib/boss/boss-matching'
 
 import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { useRefetchStaleOnFocus } from '../../../hooks/useRefetchStaleOnFocus'
@@ -50,27 +50,27 @@ const navigate = jest.fn()
 const dispatch = jest.fn()
 
 // 머리의 받은 시각은 회차 쿼리의 `dataUpdatedAt` 에서 온다. 이 하네스에는 쿼리 클라이언트가 없어 훅을 세운다.
-jest.mock('../../../features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
+jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
 
 // 동기화 실패·파티원 수 저장 실패는 인라인 문단이 아니라 토스트다.
-jest.mock('../../../features/toast/store', () => ({
+jest.mock('@maple-routine/core/features/toast/store', () => ({
   useToastStore: {
     getState: () => ({ showError: mockShowError, showSuccess: jest.fn(), showInfo: mockShowInfo }),
   },
 }))
 
 // 401·429 는 토스트가 아니라 키 재입력 진입점으로 간다.
-jest.mock('../../../features/auth/store', () => ({
+jest.mock('@maple-routine/core/features/auth/store', () => ({
   useAuthStore: { getState: () => ({ noticeApiKeyIssue: mockNoticeApiKeyIssue }) },
 }))
 
 // 넥슨에서 받은 스케줄과 직접 적은 완료는 스토어가 아니라 `useBossSchedule` 이 낸다. 스토어에는 기기 값(파티
 // 인원 · 수동 추적)과 필터만 남는다. 출처가 둘이라 목도 둘이다.
-jest.mock('../../../features/boss-scheduler/use-boss-schedule', () => ({
+jest.mock('@maple-routine/core/features/boss-scheduler/use-boss-schedule', () => ({
   useBossSchedule: jest.fn(),
 }))
 
-jest.mock('../../../features/boss-scheduler/store', () => ({
+jest.mock('@maple-routine/core/features/boss-scheduler/store', () => ({
   useBossSchedulerStore: jest.fn(),
   partySizeKey: (ocid: string, boss: string, difficulty: string) => `${ocid}:${boss}:${difficulty}`,
 }))

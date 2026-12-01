@@ -13,7 +13,7 @@ import {
   type TextInputProps as RNTextInputProps,
 } from 'react-native'
 
-import { fitToBytes } from '../../../lib/text-bytes'
+import { fitToBytes } from '@maple-routine/core/lib/text-bytes'
 import { useThemeAppearance } from '../../../theme/context'
 import { useTextScale } from '../../../theme/text-scale'
 import { BASE_TEXT_STYLE } from '../Text/app-font'

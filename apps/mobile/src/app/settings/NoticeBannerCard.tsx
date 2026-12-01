@@ -6,8 +6,8 @@
 import { Pressable, View } from 'react-native'
 
 import { CalendarCheckIcon, Card, Text } from '../../components/atoms'
-import { noticeDisplayTitle, noticePeriodLabel } from '../../features/notice/notice-display'
-import type { Notice } from '../../types/notice'
+import { noticeDisplayTitle, noticePeriodLabel } from '@maple-routine/core/features/notice/notice-display'
+import type { Notice } from '@maple-routine/core/types/notice'
 import { NoticeBannerArt } from './NoticeBannerArt'
 
 export function NoticeBannerCard(props: { notice: Notice; onPress: () => void }): React.JSX.Element {

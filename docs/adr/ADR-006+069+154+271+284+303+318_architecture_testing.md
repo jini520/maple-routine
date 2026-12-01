@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-156 · ADR-157 · ADR-179 정정 1
-> 관련 소스: `jest.config.js` · `apps/mobile/jest.config.js` · `apps/mobile/jest.setup.js` · `apps/mobile/jest.global-setup.js` · `apps/mobile/nativewind.config.js` · `apps/mobile/jest.resolver.js` · `apps/mobile/jest-extensions.d.ts` · `apps/mobile/babel.config.js` · `apps/mobile/.oxlintrc.json` · `.watchmanconfig` · `apps/mobile/ios/Podfile.properties.json` · `apps/mobile/src/storage/__tests__/fake-preferences.ts` · `apps/mobile/src/native/__tests__/fake-native-ports.ts`
+> 관련 소스: `jest.config.js` · `apps/mobile/jest.config.js` · `packages/core/jest.config.js` · `packages/core/.oxlintrc.json` · `apps/mobile/jest.setup.js` · `apps/mobile/jest.global-setup.js` · `apps/mobile/nativewind.config.js` · `apps/mobile/jest.resolver.js` · `apps/mobile/jest-extensions.d.ts` · `apps/mobile/babel.config.js` · `apps/mobile/.oxlintrc.json` · `.watchmanconfig` · `apps/mobile/ios/Podfile.properties.json` · `packages/core/storage/__tests__/fake-preferences.ts` · `packages/core/native/__tests__/fake-native-ports.ts`
 
 ## 배경
 
@@ -44,7 +44,8 @@ vitest 였다. 앱이 하나로 합쳐진 뒤에도 러너가 둘이면 매처 �
 타입은 `apps/mobile/jest-extensions.d.ts` 에 함께 적는다. 런타임만 고치면 tsc 가 실패한다.
 
 `apps/mobile/jest.setup.js` 는 그 밖에 세 가지를 모든 테스트에 적용한다. 가짜 Preferences 와 아무것도 안 하는 네이티브
-포트를 주입하고(포트가 없으면 앱을 렌더하기만 해도 던진다, [[ADR-004]] 결정 2), NativeWind 스타일을
+포트를 주입하고(포트가 없으면 앱을 렌더하기만 해도 던진다, [[ADR-004]] 결정 2), 앱 정보 · 앱 상태 · 모달 닫기 포트에는 앱의 RN
+어댑터를 꽂는다. RN 의 jest 프리셋이 `Platform` · `AppState` 를 목으로 주므로 그 목을 바꾸던 테스트가 그대로 돈다. NativeWind 스타일을
 등록하고, 매 테스트 뒤에 토스트 자동 소멸 타이머를 지운다. 토스트를 띄운 채 끝난 테스트가 실제
 `setTimeout` 을 남기면 jest 가 끝나지 않기 때문이다.
 `act()` 경고를 그 케이스의 실패로 만드는 일도 `apps/mobile/jest.setup.js` 가 한다(결정 14).
@@ -115,10 +116,12 @@ jsdom 은 Node 의 `TextEncoder` 를 지우므로 `apps/mobile/jest.setup.js` �
 배선 누락은 `pnpm typecheck` 이 전역으로 잡는다(결정 11).
 
 ```bash
-pnpm exec jest apps/mobile/src/lib apps/mobile/src/app/utility
+pnpm exec jest packages/core/lib apps/mobile/src/app/utility
 ```
 
-- 저장소 루트에서 돌린다. 루트 `jest.config.js` 가 앱과 저장소 project 를 함께 돌려서, 경로 하나로 둘 다 고를 수 있다.
+- 저장소 루트에서 돌린다. 루트 `jest.config.js` 가 앱 · core · 저장소 project 를 함께 돌려서, 경로 하나로 셋 다 고를 수 있다.
+  core 의 project(`packages/core/jest.config.js`)는 앱의 설정을 그대로 가져와 `rootDir` · `roots` 만 core 로 바꾼다. core 의 테스트도
+  jest-expo 프리셋과 앱의 setup 으로 돈다([[ADR-005]] 결정 8).
   앱 설정은 Tailwind 의 `content` 와 babel 옵션을 앱 폴더 기준의 절대 경로로 적어서, 어느 폴더에서 돌려도 스타일이 같다([[ADR-005]]
   결정 4). 스타일 단언이 한꺼번에 실패하고 "No utility classes were detected" 경고가 보이면 이 경로가 어긋난 것이다.
 - 전체 실행(`pnpm test`)에서 테스트 몇 개가 "Test suite failed to run" 으로 실패하면 먼저 Node 버전을 본다.
@@ -140,9 +143,9 @@ web 과 native 는 같은 클래스를 다른 값으로 만든다. `invisible` �
 
 ### 결정 10. jest 는 테스트가 있는 곳만 훑는다
 
-project 마다 `roots` 를 둔다. 앱은 `apps/mobile/src` · `apps/mobile/scripts` 둘이고, 저장소 project 는 루트의 `__tests__` · `scripts` · `ota`
-셋이다. 기본값은 각자의 폴더 전체인데, 그 아래에는 `apps/mobile/ios/build`(10만 파일)와 `.claude/worktrees`(20만 파일)가 있어 jest 가
-시작할 때마다 33만 파일을 훑느라 10초를 썼다. 테스트가 있는 곳만 훑으면 0.4초다. 테스트 파일은 이 다섯 곳에만 있다.
+project 마다 `roots` 를 둔다. 앱은 `apps/mobile/src` · `apps/mobile/scripts` 둘이고, core 는 `packages/core` 하나, 저장소 project 는 루트의
+`__tests__` · `scripts` · `ota` 셋이다. 기본값은 각자의 폴더 전체인데, 그 아래에는 `apps/mobile/ios/build`(10만 파일)와 `.claude/worktrees`(20만 파일)가 있어 jest 가
+시작할 때마다 33만 파일을 훑느라 10초를 썼다. 테스트가 있는 곳만 훑으면 0.4초다. 테스트 파일은 이 여섯 곳에만 있다.
 
 `.claude/worktrees` 의 사본 테스트가 함께 돌던 문제도 같이 사라져서, 경로를 지정할 때
 `--testPathIgnorePatterns` 를 붙일 필요가 없다. `modulePathIgnorePatterns` 로는 안 된다. 그것은 훑은 뒤에
@@ -160,13 +163,13 @@ TypeScript 7 패키지는 그 API 를 내지 않는다. 6 과 7 을 alias 로 �
 고정했다. `typescript-eslint` 가 7 을 받으면 `typescript` 를 7 로 올리고 이 패키지를 지운다. 그때부터
 `tsc --noEmit` 이 네이티브다.
 
-저장소 루트의 `pnpm typecheck` 가 루트 `tsconfig.json`(저장소 규칙 테스트)과 `apps/mobile/tsconfig.json` 을 `tsgo --noEmit` 으로 차례로 검사한다.
+저장소 루트의 `pnpm typecheck` 가 루트 `tsconfig.json`(저장소 규칙 테스트) · `packages/core/tsconfig.json` · `apps/mobile/tsconfig.json` 을 `tsgo --noEmit` 으로 차례로 검사한다.
 루트 `package.json` 은 지문 재료가 아니라 여기서 `tsgo` 를 부른다. 앱 `package.json` 의 `typecheck` 는 그대로 `tsc` 다. 앱의 `scripts` 는 지문
 재료라 바꾸지 않는다(`release.md` 의 빌드하기 전에 2).
 
 ### 결정 12. 작업 중 린트는 oxlint, 최종 린트는 `pnpm lint`(ESLint)다
 
-작업 중에는 저장소 루트에서 `pnpm exec oxlint apps/mobile/src` 를 돌린다. `apps/mobile/.oxlintrc.json` 이 `apps/mobile/eslint.config.mjs` 와 같은 규칙을 켠다. hooks 규칙 둘, `only-export-components`,
+작업 중에는 저장소 루트에서 `pnpm exec oxlint apps/mobile/src packages/core` 를 돌린다. `apps/mobile/.oxlintrc.json` 이 `apps/mobile/eslint.config.mjs` 와 같은 규칙을 켠다. core 는 `packages/core/.oxlintrc.json` 이 `packages/core/eslint.config.mjs` 와 같은 규칙(hooks 규칙 둘, 테스트 파일 예외)을 켠다. oxlint 는 파일마다 가장 가까운 설정을 쓴다. hooks 규칙 둘, `only-export-components`,
 `react-native` 의 `Text` · `TextInput` 금지, 테스트 파일 예외다. 같은 소스에서 oxlint 는 0.9초, eslint 는 8.8초다.
 
 eslint 를 최종으로 남기는 이유는 둘이다. 앱 `package.json` 의 `lint` 스크립트는 지문 재료라 바꾸지 않는다. oxlint 의 규칙은

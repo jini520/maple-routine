@@ -9,9 +9,11 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { SERVER_ORIGIN } from '../server/base-url'
+import { SERVER_ORIGIN } from '@maple-routine/core/server/base-url'
 
 const ROOT = join(__dirname, '../..')
+/** core 를 앱 폴더 기준 경로로 적는다. 아래 함수가 모두 앱 폴더 기준이라서다. */
+const CORE = '../../packages/core'
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8')
 
 /** 루트 주소. 앞의 `//` 로 하위 도메인(`api.` · `info.`)과 갈린다. */
@@ -21,8 +23,9 @@ function textFiles(dir: string): string[] {
   const out: string[] = []
   for (const entry of readdirSync(join(ROOT, dir))) {
     const rel = `${dir}/${entry}`
-    if (statSync(join(ROOT, rel)).isDirectory()) out.push(...textFiles(rel))
-    else if (/\.(m?[jt]sx?|cjs|json|py|sh|md|snap)$/.test(entry)) out.push(rel)
+    if (statSync(join(ROOT, rel)).isDirectory()) {
+      if (entry !== 'node_modules') out.push(...textFiles(rel))
+    } else if (/\.(m?[jt]sx?|cjs|json|py|sh|md|snap)$/.test(entry)) out.push(rel)
   }
   return out
 }
@@ -39,16 +42,19 @@ function rootAddressLines(files: readonly string[]): string[] {
 
 describe('앱이 부르는 서버 주소', () => {
   const src = textFiles('src')
+  const core = textFiles(CORE)
   const scripts = textFiles('scripts')
 
   it('훑을 파일을 실제로 찾았다', () => {
     // 경로가 틀려 0개를 훑고도 통과하는 것이 이런 가드의 흔한 실패다.
     expect(src.length).toBeGreaterThan(600)
+    expect(core.length).toBeGreaterThan(600)
     expect(scripts).toContain('scripts/publish-rn-ota.mjs')
   })
 
-  it('src 에 루트 주소가 없다', () => {
+  it('src 와 core 에 루트 주소가 없다', () => {
     expect(rootAddressLines(src)).toEqual([])
+    expect(rootAddressLines(core)).toEqual([])
   })
 
   // 안내 사이트를 만들고 올리는 스크립트는 저장소 루트의 `scripts/` 에 있고 앱 폴더에는 없다. 그 둘은 아직 루트 주소를

@@ -9,7 +9,7 @@ import { Linking, Pressable, View } from 'react-native'
 import { ExternalLinkIcon, HeadsetIcon, IconBadge, KakaoTalkIcon, MailIcon, Text } from '../../components/atoms'
 import { ModalHeader } from '../../components/molecules/ModalHeader/ModalHeader'
 import { Modal } from '../../components/organisms/Modal/Modal'
-import { useToastStore } from '../../features/toast/store'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { openContactOpenChat } from './contact-open-chat'
 
 export interface ContactModalProps {

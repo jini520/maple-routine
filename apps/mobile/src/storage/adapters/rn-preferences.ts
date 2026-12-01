@@ -1,6 +1,6 @@
 import { Platform } from 'react-native'
 
-import type { PreferencesPort } from '../ports'
+import type { PreferencesPort } from '@maple-routine/core/storage/ports'
 
 import CapacitorStorage from '../../../modules/capacitor-storage'
 import { toAppKeys, toNativeKey, type PreferencesPlatform } from './capacitor-storage-keys'

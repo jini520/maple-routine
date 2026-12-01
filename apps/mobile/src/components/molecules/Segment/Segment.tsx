@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import { useSlidingThumb } from '../../../hooks/useSlidingThumb'
-import { selectionFeedback } from '../../../native/haptics'
+import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import { Text } from '../../atoms'
 
 /**

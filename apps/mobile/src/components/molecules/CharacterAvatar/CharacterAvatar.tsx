@@ -10,8 +10,8 @@
 import MaskedView from '@react-native-masked-view/masked-view'
 import { Image, View, type ImageStyle } from 'react-native'
 
-import { useOverFrameStore } from '../../../features/over-frame/store'
-import { faceCropStyle, overFrameCropStyle, overFrameMask } from '../../../lib/face-crop'
+import { useOverFrameStore } from '@maple-routine/core/features/over-frame/store'
+import { faceCropStyle, overFrameCropStyle, overFrameMask } from '@maple-routine/core/lib/face-crop'
 import { UnavailableFaceMark } from './UnavailableFaceMark'
 
 /** 마스크 조각의 색. 마스크는 알파만 읽는다. 3자리 hex 는 안드로이드가 거부한다. */

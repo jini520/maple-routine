@@ -6,7 +6,7 @@ import { getThemeDefinition } from '../../../../lib/theme/theme-registry'
 import { __resetThemeAppearanceForTest, setThemeAppearance } from '../../../../theme/appearance-store'
 import { buildSheetScopeVariables } from '../../../../theme/theme-vars'
 import { flattenStyle, renderOverlay, 기본테마, type AtomElement } from '../../../__tests__/render-atom'
-import { crystalPayoutMeso } from '../../../../lib/boss/party-shares'
+import { crystalPayoutMeso } from '@maple-routine/core/lib/boss/party-shares'
 import { PartySizeModal } from '../PartySizeModal'
 
 type Props = React.ComponentProps<typeof PartySizeModal>

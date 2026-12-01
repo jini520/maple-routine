@@ -13,14 +13,14 @@ import { BottomSheet } from '../../../components/organisms/BottomSheet/BottomShe
 import { BossDifficultyPopover } from '../../../components/organisms/BossPicker/BossDifficultyPopover'
 import { BossPickerBody } from '../../../components/organisms/BossPicker/BossPickerBody'
 import { BossPickerTray, type Flight } from '../../../components/organisms/BossPicker/BossPickerTray'
-import { calculatorPickerSections, isPickLocked, toggleCalculatorPick } from '../../../features/boss-profit-calculator/picker'
-import { bossWithPartySetting } from '../../../features/boss-profit-calculator/store'
-import type { PickerTile } from '../../../features/party-appointments/boss-picker'
+import { calculatorPickerSections, isPickLocked, toggleCalculatorPick } from '@maple-routine/core/features/boss-profit-calculator/picker'
+import { bossWithPartySetting } from '@maple-routine/core/features/boss-profit-calculator/store'
+import type { PickerTile } from '@maple-routine/core/features/party-appointments/boss-picker'
 import type { PopoverAnchorRect } from '../../../hooks/useAnchoredPopover'
-import type { CalculatorBoss } from '../../../lib/boss/boss-profit-calculator'
-import { getMaxPartySize, isSeasonBoss, WEEKLY_BOSS_CLEAR_LIMIT } from '../../../lib/boss/bosses'
-import type { BossDifficulty } from '../../../types'
-import type { PartyAppointmentBoss } from '../../../types/party-appointment'
+import type { CalculatorBoss } from '@maple-routine/core/lib/boss/boss-profit-calculator'
+import { getMaxPartySize, isSeasonBoss, WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/bosses'
+import type { BossDifficulty } from '@maple-routine/core/types'
+import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
 
 /** 시트 높이 하한. 파티 스케줄의 보스 추가 단계와 같다 */
 const MIN_HEIGHT_RATIO = 0.65

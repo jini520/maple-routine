@@ -10,10 +10,10 @@ import { Image, View } from 'react-native'
 
 import { Text } from '../../components/atoms'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import type { HuntTotals } from '../../features/stats/aggregate'
-import { mesoBoostIconOf, solErdaFragmentIcon } from '../../lib/assets/asset-lookup'
-import { formatMesoCompact } from '../../lib/cashbook/meso-compact'
-import type { ImageAssetRef } from '../../types/image-asset'
+import type { HuntTotals } from '@maple-routine/core/features/stats/aggregate'
+import { mesoBoostIconOf, solErdaFragmentIcon } from '@maple-routine/core/lib/assets/asset-lookup'
+import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact'
+import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import { StatsSection } from './StatsSection'
 
 /** 가계부 사냥 전리품 블록의 아이템 그림과 같은 크기 */

@@ -5,14 +5,14 @@ import { act, fireEvent, render } from '@testing-library/react-native'
 import { StyleSheet, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
-import { FIRST_RUN_HOLD_MS } from '../../features/live-update/store'
+import { FIRST_RUN_HOLD_MS } from '@maple-routine/core/features/live-update/store'
 import { markBootSplashCovering, useBootSplashDone } from '../../hooks/useBootSplashDone'
-import { hideSplashScreen } from '../../native/splash-screen'
+import { hideSplashScreen } from '@maple-routine/core/native/splash-screen'
 import { BOOT_SPLASH_HOLD_MS, BootSplash } from '../BootSplash'
 import { entranceEndMs } from '../splash/animations'
 import { WORDMARK_GLYPHS } from '../splash/wordmark'
 
-jest.mock('../../native/splash-screen', () => ({
+jest.mock('@maple-routine/core/native/splash-screen', () => ({
   hideSplashScreen: jest.fn(async () => {}),
 }))
 

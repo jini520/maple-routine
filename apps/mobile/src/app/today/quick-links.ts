@@ -28,14 +28,14 @@ import {
   WalletIcon,
 } from '../../components/atoms'
 import type { IconProps } from '../../components/atoms/Icon/icon-base'
-import { useGameTable } from '../../features/game-data/sync'
+import { useGameTable } from '@maple-routine/core/features/game-data/sync'
 import { useOpenTab } from '../../hooks/useOpenTab'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
-import { cashbookCategoryOf, type IncomeCategoryKey } from '../../lib/cashbook/categories'
-import { withAlpha } from '../../lib/color'
+import { cashbookCategoryOf, type IncomeCategoryKey } from '@maple-routine/core/lib/cashbook/categories'
+import { withAlpha } from '@maple-routine/core/lib/color'
 import type { RootStackParamList, StackRouteName, TabRouteName } from '../../navigation/routes'
 import { useThemeAppearance } from '../../theme/context'
-import type { QuickLinkId } from '../../types/quick-links'
+import type { QuickLinkId } from '@maple-routine/core/types/quick-links'
 
 /** 인자 없이 열리는 하위 페이지. 칸 하나가 늘 같은 화면을 열어야 해서 인자가 필요한 화면은 고를 수 없다 */
 type ParamlessRoute = { [K in StackRouteName]: undefined extends RootStackParamList[K] ? K : never }[StackRouteName]

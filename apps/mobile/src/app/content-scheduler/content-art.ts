@@ -1,16 +1,16 @@
 /**
  * 컨텐츠 카드에 까는 그림. 스케줄러 카드와 컨텐츠 관리 줄이 같은 그림을 쓴다.
  */
-import type { ImageAssetRef } from '../../types/image-asset'
+import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import {
   getBossPortraitCrop,
   getBossPortraitUrl,
   getDailyQuestBackgroundUrl,
   getDailyQuestRegionCrop,
   getDailyQuestRegionIconUrl,
-} from '../../lib/assets/asset-lookup'
-import type { ImageCrop } from '../../lib/image-crop'
-import { findContent } from '../../lib/scheduler/contents'
+} from '@maple-routine/core/lib/assets/asset-lookup'
+import type { ImageCrop } from '@maple-routine/core/lib/image-crop'
+import { findContent } from '@maple-routine/core/lib/scheduler/contents'
 
 export interface ContentArt {
   /** 배경 그림. 표에 없거나 그림을 못 찾으면 `null` 이다. */

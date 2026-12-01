@@ -13,8 +13,8 @@ import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 
 import { ExternalLinkIcon, Skeleton, Text } from '../../components/atoms'
-import { openInAppBrowser } from '../../native/browser'
-import type { NoticeBlock } from '../../types/notice'
+import { openInAppBrowser } from '../../native/in-app-browser'
+import type { NoticeBlock } from '@maple-routine/core/types/notice'
 
 /**
  * 원격 이미지 한 장. **비율을 받아 오기 전까지 자리를 잡아 둔다.**

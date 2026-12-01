@@ -9,7 +9,7 @@ import { act, fireEvent, within } from '@testing-library/react-native'
 import { Dimensions } from 'react-native'
 
 import { renderAtom, flattenStyle, type AtomElement } from '../../../components/__tests__/render-atom'
-import { resolveWidgetGridMetrics } from '../../../lib/today/widget-grid-metrics'
+import { resolveWidgetGridMetrics } from '@maple-routine/core/lib/today/widget-grid-metrics'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { 빈_뷰모델 } from '../widgets/__tests__/widget-fixture'
 import { WidgetGrid } from '../WidgetGrid'

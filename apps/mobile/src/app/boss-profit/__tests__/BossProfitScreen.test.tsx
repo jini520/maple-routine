@@ -12,35 +12,35 @@ import { render } from '@testing-library/react-native'
 import { ScrollView } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
-import itemsData from '../../../__fixtures__/game-data/items.json'
-import { useBossProfitPeriod, type BossProfitPeriod } from '../../../features/boss-profit/period-query'
-import type { PeriodSnapshot } from '../../../features/boss-profit/period-snapshot'
-import { useBossProfitRound, type BossProfitRound } from '../../../features/boss-profit/round-view'
+import itemsData from '@maple-routine/core/__fixtures__/game-data/items.json'
+import { useBossProfitPeriod, type BossProfitPeriod } from '@maple-routine/core/features/boss-profit/period-query'
+import type { PeriodSnapshot } from '@maple-routine/core/features/boss-profit/period-snapshot'
+import { useBossProfitRound, type BossProfitRound } from '@maple-routine/core/features/boss-profit/round-view'
 import {
   useBossProfitStore,
   type BossProfitRow,
   type BossProfitStore,
-  type BossProfitWeeklySubtotal } from '../../../features/boss-profit/store'
-import { queryKeys } from '../../../features/query/keys'
-import { useResetBoundaryTick } from '../../../features/query/reset-timer'
+  type BossProfitWeeklySubtotal } from '@maple-routine/core/features/boss-profit/store'
+import { queryKeys } from '@maple-routine/core/features/query/keys'
+import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useRefetchStaleOnFocus } from '../../../hooks/useRefetchStaleOnFocus'
-import { useRealtimeFetchedAt } from '../../../features/refresh/freshness'
-import { useTrackedOcids } from '../../../features/schedule-sync/use-schedule-queries'
-import { getAdjacentPeriodKey, getCurrentBossProfitPeriod } from '../../../lib/boss/boss-profit-period'
-import { bossesInSection, bossNameOf } from '../../../lib/boss/bosses'
+import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
+import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
+import { getAdjacentPeriodKey, getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
+import { bossesInSection, bossNameOf } from '@maple-routine/core/lib/boss/bosses'
 import { clearCountUpMemory } from '../../../hooks/useCountUp'
-import type { RecordedDrop } from '../../../types/drops'
+import type { RecordedDrop } from '@maple-routine/core/types/drops'
 
 import { PortalProvider } from '@gorhom/portal'
 
 import { flattenStyle, 테스트_안전영역 } from '../../../components/__tests__/render-atom'
 import { BottomBarOverlayHost } from '../../../components/organisms/BottomBar/BottomBarOverlay'
 import { FAB_CONTENT_GAP_PX, FAB_SPACE_PX } from '../../../lib/fab-metrics'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
-import { setHapticsPort } from '../../../native/ports'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { setHapticsPort } from '@maple-routine/core/native/ports'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
-import { useUnpricedDropCount } from '../../../features/boss-profit/use-unpriced-drop-count'
+import { useUnpricedDropCount } from '@maple-routine/core/features/boss-profit/use-unpriced-drop-count'
 import { BossProfitScreen } from '../BossProfitScreen'
 
 // 이름이 `mock` 으로 시작해야 한다. babel-jest 가 `jest.mock` 팩토리 밖 변수 참조를 막는데 그
@@ -54,8 +54,8 @@ const dispatch = jest.fn()
 // 당김은 층의 다시 불러오기에 부탁한다. 층은 진행률만 들고 기록은 쿼리가 든다.
 const mockLedgerReload = jest.fn()
 // 직접 완료를 연 보스는 쿼리 캐시에서 온다. 이 테스트는 프로바이더 없이 그리므로 값만 돌려준다.
-jest.mock('../../../features/manual-completion/query', () => ({ useManualCompletionBosses: jest.fn(() => null) }))
-jest.mock('../../../features/ledger/useLedgerData', () => ({
+jest.mock('@maple-routine/core/features/manual-completion/query', () => ({ useManualCompletionBosses: jest.fn(() => null) }))
+jest.mock('@maple-routine/core/features/ledger/useLedgerData', () => ({
   useLedgerData: () => ({
     status: 'ready',
     collecting: false,
@@ -64,36 +64,36 @@ jest.mock('../../../features/ledger/useLedgerData', () => ({
   }),
 }))
 
-jest.mock('../../../features/toast/store', () => ({
+jest.mock('@maple-routine/core/features/toast/store', () => ({
   useToastStore: {
     getState: () => ({ showError: mockShowError, showSuccess: jest.fn(), showInfo: jest.fn() }) } }))
 
 // 401 은 토스트가 아니라 키 무효화 진입점으로 간다(이 화면에는 로스터 조회가
 // 없어 동기화 경로 하나뿐이다).
-jest.mock('../../../features/auth/store', () => ({
+jest.mock('@maple-routine/core/features/auth/store', () => ({
   useAuthStore: { getState: () => ({ noticeApiKeyIssue: mockNoticeApiKeyIssue }) } }))
 
 // 스토어에는 보던 탭 · 기간과 쓰기만 남았다. `dropRowKey` 는 본문(`AccordionBody`)이 쓰는 순수 함수라 실물과
 // 같은 문자열을 낸다.
-jest.mock('../../../features/boss-profit/store', () => ({
+jest.mock('@maple-routine/core/features/boss-profit/store', () => ({
   useBossProfitStore: jest.fn(),
   dropRowKey: (ocid: string, bossKey: string, difficulty: string, periodKey: string) =>
     `${ocid}|${bossKey}|${difficulty}|${periodKey}` }))
 
 // 기간의 값 · 회차의 실패 · 추적 목록은 쿼리 캐시에서 온다. 셋 다 훅째 세운다. 쿼리가 값을 만드는 규칙은
 // `period-query.spec` · `round-view` 가 본다.
-jest.mock('../../../features/boss-profit/period-query', () => ({ useBossProfitPeriod: jest.fn() }))
-jest.mock('../../../features/boss-profit/round-view', () => ({ useBossProfitRound: jest.fn() }))
-jest.mock('../../../features/schedule-sync/use-schedule-queries', () => ({ useTrackedOcids: jest.fn() }))
+jest.mock('@maple-routine/core/features/boss-profit/period-query', () => ({ useBossProfitPeriod: jest.fn() }))
+jest.mock('@maple-routine/core/features/boss-profit/round-view', () => ({ useBossProfitRound: jest.fn() }))
+jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () => ({ useTrackedOcids: jest.fn() }))
 // 포커스 효과는 내비게이션 컨테이너가 있어야 돈다. 어느 열쇠를 거는지만 본다.
 jest.mock('../../../hooks/useRefetchStaleOnFocus', () => ({ useRefetchStaleOnFocus: jest.fn() }))
-jest.mock('../../../features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
+jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
 // 토스트의 다시 시도가 부른다. 실물은 넥슨을 친다.
-jest.mock('../../../features/schedule-sync/schedule-query', () => ({ refreshSchedules: jest.fn(async () => undefined) }))
+jest.mock('@maple-routine/core/features/schedule-sync/schedule-query', () => ({ refreshSchedules: jest.fn(async () => undefined) }))
 
 // 떠 있는 버튼이 가격 입력 창을 채우고 미입력 건수를 센다. 여기서 재는 것은 화면이지 그 창이
 // 아니라 훅째 목으로 세운다(실물은 SQLite 를 친다).
-jest.mock('../../../features/boss-profit/use-unpriced-drop-count', () => ({
+jest.mock('@maple-routine/core/features/boss-profit/use-unpriced-drop-count', () => ({
   useUnpricedDropCount: jest.fn(() => null),
 }))
 

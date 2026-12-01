@@ -6,20 +6,20 @@
  */
 import { useMemo, useState } from 'react'
 
-import { displayedBosses } from '../../features/boss-scheduler/displayed-bosses'
-import { useBossSchedulerStore } from '../../features/boss-scheduler/store'
-import { useBossSchedule } from '../../features/boss-scheduler/use-boss-schedule'
-import { resolveDisplayRepresentative } from '../../features/character-manage/derivations'
-import { useCharacterSelectionStore } from '../../features/character-selection/store'
+import { displayedBosses } from '@maple-routine/core/features/boss-scheduler/displayed-bosses'
+import { useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
+import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
+import { resolveDisplayRepresentative } from '@maple-routine/core/features/character-manage/derivations'
+import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import {
   bossPickerSections,
   togglePick,
   type BossPickerSections,
   type PickerTile,
-} from '../../features/party-appointments/boss-picker'
-import { useTrackingModeStore } from '../../features/tracking-mode/store'
+} from '@maple-routine/core/features/party-appointments/boss-picker'
+import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import type { PopoverAnchorRect } from '../../hooks/useAnchoredPopover'
-import type { PartyAppointmentBoss } from '../../types/party-appointment'
+import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
 import type { PickerCharacter } from './PickerCharacterSelect'
 import type { Flight } from '../../components/organisms/BossPicker/BossPickerTray'
 

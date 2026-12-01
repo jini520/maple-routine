@@ -10,8 +10,8 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepea
 
 import { Text } from '../../../components/atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import { boxShadowOf } from '../../../lib/shadow'
-import { selectionFeedback } from '../../../native/haptics'
+import { boxShadowOf } from '@maple-routine/core/lib/shadow'
+import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import { useThemeAppearance } from '../../../theme/context'
 import { canPick, gridColumns, pickLevel, type LevelRange, type RangeEnd } from './level-range'
 

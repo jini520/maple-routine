@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-088 결정 3 · 4 · 6 · ADR-089 결정 3 · ADR-105 결정 3 · ADR-106 · ADR-108 · ADR-109 · ADR-133 · ADR-193
-> 관련 소스: `apps/mobile/src/data/job-themes.json` · `types/theme.ts` · `components/templates/ThemeBackdrop/` · `lib/theme/theme-backdrop-layout.ts` · `theme/screen-backdrop-policy.ts` · `navigation/navigation-theme.ts` · `navigation/tab-layer-props.tsx` · `navigation/RootNavigator.tsx` · `lib/assets/asset-lookup.ts` · `apps/mobile/src/assets/themes/`
+> 관련 소스: `apps/mobile/src/data/job-themes.json` · `types/theme.ts` · `components/templates/ThemeBackdrop/` · `lib/theme/theme-backdrop-layout.ts` · `theme/screen-backdrop-policy.ts` · `navigation/navigation-theme.ts` · `navigation/tab-layer-props.tsx` · `navigation/RootNavigator.tsx` · `lib/assets/theme-backgrounds.ts` · `apps/mobile/src/assets/themes/`
 
 ## 배경
 

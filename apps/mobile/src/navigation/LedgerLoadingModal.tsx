@@ -7,8 +7,8 @@
 import { useEffect, useState } from 'react'
 
 import { LoadingModal } from '../components/organisms/LoadingModal/LoadingModal'
-import { useLedgerData } from '../features/ledger/useLedgerData'
-import { useRefreshProgress } from '../features/refresh/progress'
+import { useLedgerData } from '@maple-routine/core/features/ledger/useLedgerData'
+import { useRefreshProgress } from '@maple-routine/core/features/refresh/progress'
 
 /**
  * 이만큼 끌고 나서야 띄운다.

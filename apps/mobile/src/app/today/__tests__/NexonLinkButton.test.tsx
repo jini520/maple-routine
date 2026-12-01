@@ -5,20 +5,20 @@ import type { ReactNode } from 'react'
 import { act, fireEvent, waitFor, within } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { hasNexonLogin } from '../../../features/auth/saved-key'
-import { openInAppBrowser } from '../../../native/browser'
+import { hasNexonLogin } from '@maple-routine/core/features/auth/saved-key'
+import { openInAppBrowser } from '../../../native/in-app-browser'
 import { NexonLinkButton } from '../NexonLinkButton'
 
-jest.mock('../../../features/auth/saved-key', () => ({ hasNexonLogin: jest.fn() }))
-jest.mock('../../../native/browser', () => ({ openInAppBrowser: jest.fn() }))
+jest.mock('@maple-routine/core/features/auth/saved-key', () => ({ hasNexonLogin: jest.fn() }))
+jest.mock('../../../native/in-app-browser', () => ({ openInAppBrowser: jest.fn() }))
 var mockNexonLoginEnabled = true
-jest.mock('../../../features/auth/nexon-login-enabled', () => ({
+jest.mock('@maple-routine/core/features/auth/nexon-login-enabled', () => ({
   get NEXON_LOGIN_ENABLED() {
     return mockNexonLoginEnabled
   },
 }))
 var mockSignIn = jest.fn()
-jest.mock('../../../features/auth/store', () => ({
+jest.mock('@maple-routine/core/features/auth/store', () => ({
   useAuthStore: (selector: (s: unknown) => unknown) => selector({ signInWithNexonAccount: mockSignIn }),
 }))
 // 포커스를 이펙트로 흉내 낸다. 마운트가 첫 포커스다.

@@ -10,9 +10,9 @@ import { useEffect } from 'react'
 import { CrownIcon, UsersIcon } from '../../components/atoms'
 import { TaskProgressModal } from '../../components/organisms/TaskProgressModal/TaskProgressModal'
 import { TaskResumeModal } from '../../components/organisms/TaskResumeModal/TaskResumeModal'
-import { useAppEntryStore } from '../../features/app-entry/store'
-import { useTaskRunnerStore } from '../../features/resumable-task/store'
-import type { TaskIcon } from '../../features/resumable-task/task'
+import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
+import { useTaskRunnerStore } from '@maple-routine/core/features/resumable-task/store'
+import type { TaskIcon } from '@maple-routine/core/features/resumable-task/task'
 import { findResumableTask } from './registry'
 
 const ICONS: Record<TaskIcon, typeof CrownIcon> = {

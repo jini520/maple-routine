@@ -1,8 +1,8 @@
 import { act, fireEvent, within } from '@testing-library/react-native'
 
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
-import type { CharacterTotals } from '../../../features/stats/aggregate'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import type { CharacterTotals } from '@maple-routine/core/features/stats/aggregate'
 import { CharacterSection } from '../CharacterSection'
 
 const rows: CharacterTotals[] = [

@@ -2,30 +2,30 @@
 import { act, fireEvent, within } from '@testing-library/react-native'
 
 import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
-import { useBossProfitCalculatorStore } from '../../../features/boss-profit-calculator/store'
-import { partySizeKey, useBossSchedulerStore } from '../../../features/boss-scheduler/store'
-import { useBossSchedule } from '../../../features/boss-scheduler/use-boss-schedule'
-import { readBossCharacters, type BossCharacterView } from '../../../features/boss-scheduler/views'
-import { useCharacterSelectionStore } from '../../../features/character-selection/store'
-import { useTrackingModeStore } from '../../../features/tracking-mode/store'
+import { useBossProfitCalculatorStore } from '@maple-routine/core/features/boss-profit-calculator/store'
+import { partySizeKey, useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
+import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
+import { readBossCharacters, type BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
+import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
+import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
-import { bossPayoutMeso, formatEok } from '../../../lib/boss/boss-profit-calculator'
-import { matchBossContent, type MatchedBoss } from '../../../lib/boss/boss-matching'
-import { bossKeyOfApiName } from '../../../lib/boss/bosses'
-import { formatMesoUnits } from '../../../lib/drop/drop-price'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
-import { getBossProfitCalculatorRecords } from '../../../storage/boss-profit-calculator-records'
-import { installFakePreferences } from '../../../storage/__tests__/fake-preferences'
-import type { BossDifficulty } from '../../../types'
+import { bossPayoutMeso, formatEok } from '@maple-routine/core/lib/boss/boss-profit-calculator'
+import { matchBossContent, type MatchedBoss } from '@maple-routine/core/lib/boss/boss-matching'
+import { bossKeyOfApiName } from '@maple-routine/core/lib/boss/bosses'
+import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { getBossProfitCalculatorRecords } from '@maple-routine/core/storage/boss-profit-calculator-records'
+import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
+import type { BossDifficulty } from '@maple-routine/core/types'
 import { BossProfitCalculatorScreen } from '../BossProfitCalculatorScreen'
 
 const mockShowSuccess = jest.fn()
-jest.mock('../../../features/toast/store', () => ({
+jest.mock('@maple-routine/core/features/toast/store', () => ({
   useToastStore: { getState: () => ({ showSuccess: mockShowSuccess, showError: jest.fn(), showInfo: jest.fn() }) },
 }))
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 // 자동 수수료가 읽는 등급 기록. ocid-1 은 다이아(3%) 메이플 ID 이고, ocid-2 는 등급을 고르지 않은 메이플 ID 라 일반(5%)이다.
-jest.mock('../../../features/mvp-grade/fee-context', () => ({
+jest.mock('@maple-routine/core/features/mvp-grade/fee-context', () => ({
   loadFeeContext: jest.fn(async () => ({
     histories: new Map([['A', [{ startDate: '2026-06-01', grade: 'diamond' }]]]),
     sightings: [
@@ -37,8 +37,8 @@ jest.mock('../../../features/mvp-grade/fee-context', () => ({
 }))
 // 캐릭터는 쿼리 캐시에서 온다. 화면은 훅으로, 계산기 스토어는 `readBossCharacters` 로 같은 캐시를 보므로
 // 둘을 같은 목록으로 세운다. 보스 스토어(파티 인원 · 수동 추적)는 실물이다.
-jest.mock('../../../features/boss-scheduler/use-boss-schedule', () => ({ useBossSchedule: jest.fn() }))
-jest.mock('../../../features/boss-scheduler/views', () => ({ readBossCharacters: jest.fn() }))
+jest.mock('@maple-routine/core/features/boss-scheduler/use-boss-schedule', () => ({ useBossSchedule: jest.fn() }))
+jest.mock('@maple-routine/core/features/boss-scheduler/views', () => ({ readBossCharacters: jest.fn() }))
 
 const mockedUseBossSchedule = jest.mocked(useBossSchedule)
 const mockedReadBossCharacters = jest.mocked(readBossCharacters)

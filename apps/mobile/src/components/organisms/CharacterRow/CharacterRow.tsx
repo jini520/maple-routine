@@ -16,10 +16,10 @@
  */
 import { Image, Pressable, View } from 'react-native'
 
-import { worldEmblemUrl } from '../../../lib/assets/asset-lookup'
-import { worldNameOf } from '../../../lib/world/worlds'
+import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
+import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
 
-import { FACE_AVATAR_SIZE } from '../../../lib/face-crop'
+import { FACE_AVATAR_SIZE } from '@maple-routine/core/lib/face-crop'
 import { CharacterAvatar } from '../../molecules/CharacterAvatar/CharacterAvatar'
 import { UnknownCharacterFace } from '../../molecules/CharacterAvatar/UnknownCharacterFace'
 import { naturalAspectStyle } from '../../../lib/image-aspect'

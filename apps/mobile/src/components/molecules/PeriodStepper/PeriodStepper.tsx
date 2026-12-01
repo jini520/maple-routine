@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native'
 
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import { tapFeedback } from '../../../native/haptics'
+import { tapFeedback } from '@maple-routine/core/native/haptics'
 import {
   ChevronLeftIcon,
   ChevronRightIcon,

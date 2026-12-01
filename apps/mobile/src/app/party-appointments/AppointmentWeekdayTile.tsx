@@ -16,8 +16,8 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { IconBadge, RepeatIcon, Text } from '../../components/atoms'
-import { RESET_WEEKDAYS } from '../../features/party-appointments/draft'
-import { WEEKDAY_LABELS } from '../../lib/calendar'
+import { RESET_WEEKDAYS } from '@maple-routine/core/features/party-appointments/draft'
+import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
 import { useThemeAppearance } from '../../theme/context'
 
 /** 상자는 정적 스타일과 애니메이션 스타일을 한 배열로 받는다. NativeWind 의 Animated.View 에 주면 정적 쪽이 사라진다 */

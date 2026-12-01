@@ -1,6 +1,6 @@
-import assetPaths from '../../__fixtures__/asset-paths.json'
-import { assetFilesTable, assetImage } from '../../lib/assets/asset-files'
-import type { ImageAssetRef } from '../../types/image-asset'
+import assetPaths from '@maple-routine/core/__fixtures__/asset-paths.json'
+import { assetFilesTable, assetImage } from '@maple-routine/core/lib/assets/asset-files'
+import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 
 /**
  * 그림 id 의 옛 서버 경로(`bosses/lucid.webp`). 1.0.15 응답에는 경로가 없어, 1.0.14 응답의 경로를 테스트만 쓰게 떠 둔 표다.

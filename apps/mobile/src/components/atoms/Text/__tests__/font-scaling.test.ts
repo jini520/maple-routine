@@ -2,7 +2,7 @@
 //
 // 표의 모든 칸과 네 단계를 다 돌린다. 지키는 것은 "곱한다" 가 아니라 **줄 높이와 글자 크기의 비율이
 // 어느 단계에서도 그대로인가** 다. 줄 높이만 빠지면 큰 단계에서 글자가 줄 상자에 잘린다.
-import { TEXT_SIZES, TEXT_SIZE_SCALE } from '../../../../lib/text-size'
+import { TEXT_SIZES, TEXT_SIZE_SCALE } from '@maple-routine/core/lib/text-size'
 import { scaleTextStyle } from '../font-scaling'
 
 const { fontSize: 글자표 } = require('../../../../../typography.cjs') as {

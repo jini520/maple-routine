@@ -3,9 +3,9 @@
  */
 import { useState } from 'react'
 
-import { catalogEntryOf, type CatalogItem } from '../features/inventory/catalog'
-import type { ItemKindKey } from '../lib/cashbook/categories'
-import { findItem, withRingLevel } from '../lib/item-catalog'
+import { catalogEntryOf, type CatalogItem } from '@maple-routine/core/features/inventory/catalog'
+import type { ItemKindKey } from '@maple-routine/core/lib/cashbook/categories'
+import { findItem, withRingLevel } from '@maple-routine/core/lib/item-catalog'
 
 interface PickedRecord {
   item: string | null

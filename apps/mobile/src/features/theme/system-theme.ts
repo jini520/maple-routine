@@ -8,8 +8,8 @@
  * 달라 포트가 답한다.
  */
 import { DEFAULT_DARK_THEME, DEFAULT_THEME } from '../../lib/theme/theme-registry'
-import { getColorSchemePort } from '../../native/ports'
-import type { ThemeName } from '../../types'
+import { getColorSchemePort } from '@maple-routine/core/native/ports'
+import type { ThemeName } from '../../types/theme'
 
 export function resolveSystemTheme(): ThemeName {
   return getColorSchemePort().get() === 'dark' ? DEFAULT_DARK_THEME : DEFAULT_THEME

@@ -2,8 +2,8 @@
 import { act, fireEvent } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { useAppEntryStore } from '../../../features/app-entry/store'
-import { useTaskRunnerStore } from '../../../features/resumable-task/store'
+import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
+import { useTaskRunnerStore } from '@maple-routine/core/features/resumable-task/store'
 import { findResumableTask } from '../registry'
 import { TaskHost } from '../TaskHost'
 

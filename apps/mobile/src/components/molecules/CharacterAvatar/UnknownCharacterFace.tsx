@@ -6,7 +6,7 @@
  */
 import { Image } from 'react-native'
 
-import { unknownCharacterAsset } from '../../../lib/assets/asset-lookup'
+import { unknownCharacterAsset } from '@maple-routine/core/lib/assets/asset-lookup'
 import { LinearGradient } from '../../../lib/nativewind-interop'
 
 /** 180×180 실루엣에서 머리와 어깨까지 잡는 박스 */

@@ -12,7 +12,7 @@
 import { act, fireEvent } from '@testing-library/react-native'
 
 import { renderAtom, flattenStyle } from '../../../../components/__tests__/render-atom'
-import { useScheduleAlertOpenStore } from '../../../../features/schedule-alert/open-request'
+import { useScheduleAlertOpenStore } from '@maple-routine/core/features/schedule-alert/open-request'
 import { RemainingScheduleWidget } from '../RemainingScheduleWidget'
 import { 뷰모델, 스케줄목록, 스케줄행, 빈_뷰모델 } from './widget-fixture'
 import type { ScheduleRowView } from '../../view-model'

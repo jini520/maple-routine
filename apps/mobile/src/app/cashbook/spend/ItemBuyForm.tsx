@@ -18,9 +18,9 @@ import { Pressable } from 'react-native'
 
 import { CheckBox, Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
-import { mesoTextOf, mesoValueOf } from '../../../lib/meso-input/meso-pad'
+import { mesoTextOf, mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { Segment } from '../../../components/molecules/Segment/Segment'
-import { spendTariffPercent, withTariffMeso } from '../../../lib/cashbook/spend-catalog'
+import { spendTariffPercent, withTariffMeso } from '@maple-routine/core/lib/cashbook/spend-catalog'
 import {
   countsQuantity,
   hasTariff as kindHasTariff,
@@ -28,13 +28,13 @@ import {
   spendCategoryNameOf,
   itemKindNameOf,
   type ItemKindKey,
-} from '../../../lib/cashbook/categories'
+} from '@maple-routine/core/lib/cashbook/categories'
 import { ownerFieldsOf, ownerValueOf } from '../character-options'
 import { ItemPickField } from '../item-pick-field'
 import { useItemPick } from '../../../hooks/useItemPick'
 import { AmountInput, FieldCard, FieldRow, MemoInput, OwnerField } from '../sheet-fields'
 import { useCountField } from '../use-count-field'
-import { COUNT_QUICK_ADDS } from '../../../constants/domain/quick-adds'
+import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { type SpendFormProps } from './form-shared'
 import { useHeaderSlot, useSaveSlot } from './form-slots'
 import { useSpendSubmit } from '../../../hooks/useSpendSubmit'

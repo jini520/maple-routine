@@ -7,8 +7,8 @@
 import { Pressable } from 'react-native'
 
 import { Card, Text } from '../../components/atoms'
-import { formatNoticeDate } from '../../features/notice/format'
-import type { Notice } from '../../types/notice'
+import { formatNoticeDate } from '@maple-routine/core/features/notice/format'
+import type { Notice } from '@maple-routine/core/types/notice'
 import { NOTICE_LINE_CLASS, SETTINGS_CARD_CLASS } from './row-class'
 
 /**

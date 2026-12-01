@@ -8,8 +8,8 @@
 //   확인이 안 불리고 화면이 그대로다).
 import { fireEvent, waitFor } from '@testing-library/react-native'
 
-import { useAuthStore } from '../../../features/auth/store'
-import type { ApiKeyNoticeKind } from '../../../features/auth/state'
+import { useAuthStore } from '@maple-routine/core/features/auth/store'
+import type { ApiKeyNoticeKind } from '@maple-routine/core/features/auth/state'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { ApiKeyNoticeModal } from '../ApiKeyNoticeModal'

@@ -47,6 +47,6 @@ export const ASSET_GROUPS: AssetGroup[] = [
     key: 'slug',
     dirs: ['themes'],
     extensions: ['webp', 'jpg', 'png'],
-    purpose: '테마 배경 이미지. `lib/theme-backgrounds.ts`',
+    purpose: '테마 배경 이미지. `lib/assets/theme-backgrounds.ts`',
   },
 ]

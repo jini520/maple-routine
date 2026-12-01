@@ -6,10 +6,10 @@
  */
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 
-import { queryClient } from '../features/query/client'
-import { dropLegacyCharacterLists } from '../features/mvp-grade/character-list'
-import { createQueryPersistOptions, markQueryCacheRestored } from '../features/query/persist'
-import { onQueryCacheRestored } from '../features/schedule-sync/schedule-query'
+import { queryClient } from '@maple-routine/core/features/query/client'
+import { dropLegacyCharacterLists } from '@maple-routine/core/features/mvp-grade/character-list'
+import { createQueryPersistOptions, markQueryCacheRestored } from '@maple-routine/core/features/query/persist'
+import { onQueryCacheRestored } from '@maple-routine/core/features/schedule-sync/schedule-query'
 
 const persistOptions = createQueryPersistOptions()
 

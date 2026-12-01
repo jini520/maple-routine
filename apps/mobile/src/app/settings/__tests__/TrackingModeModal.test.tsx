@@ -7,15 +7,15 @@
 // ③ 누른 뒤 화면을 보려면 `act` 로 흘려보낸다(`CacheClearConfirm` 테스트).
 import { act, fireEvent } from '@testing-library/react-native'
 
-import { __resetToastsForTest, useToastStore } from '../../../features/toast/store'
-import { TRACKING_MODE_OPTIONS } from '../../../features/tracking-mode/copy'
-import { useTrackingModeStore } from '../../../features/tracking-mode/store'
-import type { TrackingMode } from '../../../storage/tracking-mode'
+import { __resetToastsForTest, useToastStore } from '@maple-routine/core/features/toast/store'
+import { TRACKING_MODE_OPTIONS } from '@maple-routine/core/features/tracking-mode/copy'
+import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
 
 import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { TrackingModeModal } from '../TrackingModeModal'
 
-jest.mock('../../../features/tracking-mode/store', () => ({
+jest.mock('@maple-routine/core/features/tracking-mode/store', () => ({
   useTrackingModeStore: jest.fn(),
 }))
 

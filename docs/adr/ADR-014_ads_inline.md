@@ -100,13 +100,13 @@ Metro 의 변환 캐시는 `EXPO_PUBLIC_*` 값이 바뀌어도 비워지지 않�
 
 | 파일 | 확인하는 것 |
 |---|---|
-| `__tests__/interstitial-policy.test.ts` | 결정 1: 소스에 전면광고 import · 표시 · 미리 받기 · 게이트 판정이 없는지 본다 |
+| `__tests__/interstitial-policy.test.ts` | 결정 1: 앱과 core 의 소스에 전면광고 import · 표시 · 미리 받기 · 게이트 판정이 없는지 본다 |
 | | 결정 2: 어댑터와 `setAdsPort(rnAdsPort)` 배선이 그대로 있는지 본다 |
 | `native/adapters/__tests__/rn-ads.test.ts` | 결정 3: 받기에 실패하거나 광고 생성이 오류를 던져도 `false` 인지, 띄우기에 실패해도 오류 없이 `false` 이고 광고가 소진되는지, 같은 광고를 두 번 띄우지 않는지, 결과가 오면 리스너를 정리하는지 본다 |
 | | 결정 5 · 8: 환경 변수의 실제 ID 로 광고를 만드는지, 개발 번들은 실제 ID 가 있어도 테스트 광고를 쓰는지, ID 가 없거나 광고를 쓸 수 없는 플랫폼이면 SDK 를 건드리지 않는지, 한 플랫폼 값만 넣으면 그 플랫폼에서만 광고가 나가는지 본다 |
 | | 결정 7: 커밋된 네이티브 파일에 앱 ID 가 있는지, 두 플랫폼 값이 다른지, Google 샘플 앱 ID 가 아닌지, `apps/mobile/app.config.js` 가 환경 변수를 네이티브 설정으로 넘기는지 본다 |
 | `native/__tests__/interstitial-ad-id.test.ts` | 결정 5: 테스트 광고가 실제 ID 보다 우선하는지, 실제 ID 가 없거나 빈 문자열이면 `null` 인지, `native/ads.ts` 에 Google 테스트 ID 말고 다른 ID 가 없는지 본다 |
-| `__tests__/ads-id-not-committed.test.ts` | 결정 5 · 6: 소스 전체에 실제 광고 단위 ID 가 없는지, 어댑터가 환경 변수를 `process.env.EXPO_PUBLIC_이름` 형태로 읽는지 본다 |
+| `__tests__/ads-id-not-committed.test.ts` | 결정 5 · 6: 앱과 core 의 소스 전체에 실제 광고 단위 ID 가 없는지, 어댑터가 환경 변수를 `process.env.EXPO_PUBLIC_이름` 형태로 읽는지 본다 |
 | `__tests__/app-config-ads.test.ts` | 결정 7: 환경 변수 값을 그대로 넣는지, 값이 없거나 빈 문자열이면 테스트 앱 ID 가 들어가는지, 다른 플러그인은 건드리지 않는지, `apps/mobile/app.json` 에 실제 앱 ID 가 없는지 본다 |
 | `native/adapters/__tests__/ads-env.test.ts` | 결정 8: 스토어 빌드는 실제 광고를 쓰는지, `ADS_TEST=1` · 베타 채널 · 개발 번들이면 테스트 광고를 쓰는지, `'1'` 이 아닌 값으로는 켜지지 않는지, 개발 번들에서는 환경 변수로 실제 광고를 되돌릴 수 없는지 본다 |
 

@@ -6,8 +6,8 @@ import { fireEvent } from '@testing-library/react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 
 import { flattenStyle, renderOverlay, 기본테마 } from '../../../__tests__/render-atom'
-import { setHapticsPort } from '../../../../native/ports'
-import { installNoopNativePorts } from '../../../../native/__tests__/fake-native-ports'
+import { setHapticsPort } from '@maple-routine/core/native/ports'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { getThemeDefinition } from '../../../../lib/theme/theme-registry'
 import {
   __resetThemeAppearanceForTest,
@@ -16,7 +16,7 @@ import {
 import { ProfitIcon, ShoppingCartIcon } from '../../../atoms'
 import { SpeedDial, type SpeedDialAction } from '../SpeedDial'
 import { pillWidth } from '../speed-dial-motion'
-import { boxShadowOf } from '../../../../lib/shadow'
+import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import {
   FAB_DIAMETER_PX,
   FAB_SHADOW,

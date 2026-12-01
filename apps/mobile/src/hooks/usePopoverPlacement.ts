@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { resolveBottomBarSpace } from '../lib/bottom-bar-metrics'
 import { overlayWindowHeightPx } from '../lib/modal-metrics'
-import { placePopover } from '../lib/place-dropdown'
+import { placePopover } from '@maple-routine/core/lib/place-dropdown'
 import { useBottomSafeAreaPx } from '../lib/safe-area'
 import { useScreenLayout } from '../lib/screen-layout'
 import type { PopoverAnchorRect } from './useAnchoredPopover'
