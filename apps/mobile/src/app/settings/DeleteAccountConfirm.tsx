@@ -9,6 +9,7 @@
 import { AlertTriangleIcon } from '../../components/atoms'
 import { InsetNote } from '../../components/molecules/InsetRow/InsetRow'
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
+import { DELETE_ACCOUNT_CONFIRM_NOTE } from '@maple-routine/core/features/settings/account-copy'
 
 export interface DeleteAccountConfirmProps {
   isOpen: boolean
@@ -25,12 +26,7 @@ export function DeleteAccountConfirm(props: DeleteAccountConfirmProps): React.JS
       icon={AlertTriangleIcon}
       tone="error"
       title="계정을 삭제할까요?"
-      content={
-        <InsetNote>
-          30일 뒤 서버의 계정과 서버에 둔 기록이 지워져요. 그 전에 다시 로그인하면 취소할 수 있어요. 사용 기록과 드롭
-          판매가는 익명 기록으로 남고, 이 기기의 기록은 지워지지 않아요.
-        </InsetNote>
-      }
+      content={<InsetNote>{DELETE_ACCOUNT_CONFIRM_NOTE}</InsetNote>}
       action={{ label: '취소', onPress: props.onCancel, disabled: props.isDeleting }}
       secondaryAction={{
         label: '계정 삭제',

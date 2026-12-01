@@ -36,7 +36,7 @@
 | `components/organisms/LandingHero.tsx` · `LandingFeatures.tsx` · `LandingTools.tsx` | 머리 · 기능 셋 · 유틸리티 카드 셋. 카드는 유틸리티 홈과 같은 `molecules/ToolCard.tsx` 이고, 이름 · 설명 · 색은 앱 유틸리티 탭과 함께 쓰는 `packages/core/constants/tool-cards.ts` 다 |
 | `components/organisms/LandingNotices.tsx` · `LandingBanners.tsx` | 공지 세 칸 · 이벤트 · 캐시샵 배너([features/notice.md](./notice.md) 의 `## 웹`) |
 | `public/landing/` | 머리 그림 · 기능 그림 · 도구 그림 · 스토어 배지. 그린 크기의 2배 WebP 다 |
-| `boot.ts` | 첫 렌더에 한 번 하는 부팅(`bootWebOnce`). 포트를 꽂고, 쿼리 캐시를 탭이 보이는지에 잇고, 기기 변환과 게임 데이터를 연다. 금액 칸의 단위와 드롭 연출 켜기를 미리 읽는다 |
+| `boot.ts` | 첫 렌더에 한 번 하는 부팅(`bootWebOnce`). 포트를 꽂고, 쿼리 캐시를 탭이 보이는지에 잇고, 기기 변환과 게임 데이터를 연다. 금액 칸의 단위 · 드롭 연출 켜기 · 스케줄 관리 방법 · 오버 프레임 · 대표 캐릭터 모션 · 메이플 ID 이름을 미리 읽는다 |
 | `app/web-shell.tsx` | 잠금 창 · 로그인 층 · 토스트를 그리고 주소를 막는다. 페이지가 접근을 읽는 `useWebSession` |
 | `navigation/access.ts` | 저장된 로그인과 진입 단계로 정하는 접근(`webAccessOf`), 주소마다 보낼 곳(`guardRoute`) |
 | `components/organisms/ServerMaintenanceLock.tsx` · `GameDataFailedLock.tsx` | 서버 점검 · 게임 데이터를 받지 못했을 때의 400 잠금 창 |
@@ -169,7 +169,8 @@ signIn → characterSetup → mvpGrade → ready
 | 온보딩(`onboarding`) | 진입 단계 `characterSetup` · `mvpGrade` | 홈 위에 온보딩 창 | `/` 로 보낸다 | `/` 로 보낸다 |
 | 열림(`ready`) | 진입 단계 `ready` | `/today` 로 보낸다 | 머문다 | 머문다 |
 
-- 로그인해야 쓰는 주소는 today 와 상단 바의 자물쇠 묶음(스케줄러 · 수입·지출)의 주소다. 셋 다 기기에 쌓인 기록을 본다.
+- 로그인해야 쓰는 주소는 today 와 상단 바의 자물쇠 묶음(스케줄러 · 수입·지출)의 주소, 설정(`/settings/app`)이다. today 와 두 묶음은
+  기기에 쌓인 기록을 보고, 설정은 행 거의 전부가 로그인한 계정의 값이다. 더보기(`/settings`)는 로그인 없이 연다.
 - 넥슨 로그인에서 돌아오는 `/auth/nexon` 은 막지 않는다.
 - 접근이 온보딩이나 열림으로 바뀌면 열려 있던 로그인 창을 닫는다.
 - 진입 단계를 정하는 규칙은 앱과 같다(`## 앱` 의 `진입 단계`).

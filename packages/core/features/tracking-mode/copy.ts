@@ -35,3 +35,6 @@ export const TRACKING_MODE_LABELS: Record<TrackingMode, string> = {
   auto: '자동',
   manual: '수동',
 }
+
+// 수동으로 바꾸며 추적 캐릭터의 컨텐츠를 채우다 못 채운 캐릭터가 있을 때의 토스트. 모드는 이미 수동으로 남아 있다.
+export const TRACKING_MODE_SEED_FAILED_TOAST = '컨텐츠를 불러오지 못한 캐릭터가 있습니다'

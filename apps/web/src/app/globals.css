@@ -87,6 +87,22 @@
 }
 
 /*
+ * 설정 테마 창의 라이트 · 다크 칸이 그리는 작은 화면 색. 지금 테마와 상관없이 그 테마의 bg · panel · text · accent 와 같은 값이다.
+ * 다크 값이 `:root[data-theme='dark']` 에만 걸려 칸 하나만 다른 테마로 그릴 수 없어서 따로 둔다. 다크에서 라이트 칸이 어둡게 그려지면
+ * 고를 테마를 미리 볼 수 없다. 위 표와 같은지는 `theme/__tests__/web-theme.test.ts` 가 본다.
+ */
+@theme {
+  --color-theme-preview-light-bg: #ffffff;
+  --color-theme-preview-light-panel: #fbfbfc;
+  --color-theme-preview-light-text: #16161b;
+  --color-theme-preview-light-accent: #ee7a0c;
+  --color-theme-preview-dark-bg: #0f0f12;
+  --color-theme-preview-dark-panel: #141418;
+  --color-theme-preview-dark-text: #f3f3f6;
+  --color-theme-preview-dark-accent: #ff9a3d;
+}
+
+/*
  * 고가 드롭 빛(`HologramSheen`)의 두 띠가 5초에 한 바퀴 도는 길. 앱의 `holo-motion` 경로(끝 0.7)에 띠마다 미끄러지는 거리(금속 150 · 30,
  * 오로라 20 · 180)를 곱한 자리다. 금속은 좌우로, 오로라는 위아래로 주로 움직여 서로 엇갈린다.
  */

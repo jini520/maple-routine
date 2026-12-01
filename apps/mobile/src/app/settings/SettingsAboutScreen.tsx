@@ -20,6 +20,11 @@ import { reloadAppAsync } from 'expo'
 
 import type { CacheDataCounts } from '@maple-routine/core/features/settings/cache-data'
 import { loadCacheDataCounts } from '@maple-routine/core/features/settings/cache-data'
+import {
+  ACCOUNT_DELETED_TOAST,
+  ACCOUNT_DELETE_FAILED_TOAST,
+  CLEAR_DATA_FAILED_TOAST,
+} from '@maple-routine/core/features/settings/account-copy'
 import { clearRecordGroupsAndReload } from '@maple-routine/core/features/server-sync/clear'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
@@ -85,7 +90,7 @@ export function SettingsAboutScreen(props: SettingsAboutScreenProps = {}): React
     if (cleared) return
     setIsClearing(false)
     setIsCacheClearOpen(false)
-    useToastStore.getState().showError('데이터를 삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.')
+    useToastStore.getState().showError(CLEAR_DATA_FAILED_TOAST)
   }
 
   async function handleDeleteConfirm(): Promise<void> {
@@ -93,12 +98,12 @@ export function SettingsAboutScreen(props: SettingsAboutScreenProps = {}): React
     const deleted = await deleteAccount()
     // 성공하면 로그아웃으로 로그인 화면이 서서 이 화면이 사라진다. 실패면 키가 남아 다시 누를 수 있다.
     if (deleted) {
-      useToastStore.getState().showSuccess('30일 뒤 계정이 삭제돼요')
+      useToastStore.getState().showSuccess(ACCOUNT_DELETED_TOAST)
       return
     }
     setIsDeleting(false)
     setIsDeleteOpen(false)
-    useToastStore.getState().showError('계정을 삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.')
+    useToastStore.getState().showError(ACCOUNT_DELETE_FAILED_TOAST)
   }
 
   return (
