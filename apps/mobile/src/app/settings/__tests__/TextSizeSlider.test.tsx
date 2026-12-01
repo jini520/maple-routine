@@ -3,12 +3,12 @@ import { act, fireEvent } from '@testing-library/react-native'
 import { State } from 'react-native-gesture-handler'
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
 
-jest.mock('../../../native/haptics', () => ({ selectionFeedback: jest.fn() }))
-const { selectionFeedback } = jest.requireMock('../../../native/haptics') as { selectionFeedback: jest.Mock }
+jest.mock('@maple-routine/core/native/haptics', () => ({ selectionFeedback: jest.fn() }))
+const { selectionFeedback } = jest.requireMock('@maple-routine/core/native/haptics') as { selectionFeedback: jest.Mock }
 
 import { renderAtom } from '../../../components/__tests__/render-atom'
-import { TEXT_SIZE_LABELS } from '../../../lib/text-size'
-import type { TextSize } from '../../../types/text-size'
+import { TEXT_SIZE_LABELS } from '@maple-routine/core/lib/text-size'
+import type { TextSize } from '@maple-routine/core/types/text-size'
 import { TextSizeSlider } from '../TextSizeSlider'
 
 type Rendered = Awaited<ReturnType<typeof renderAtom>>

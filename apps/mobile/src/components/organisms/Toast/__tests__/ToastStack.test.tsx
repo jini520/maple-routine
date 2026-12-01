@@ -14,17 +14,17 @@ import { fireEvent } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
 import { Dimensions, Platform } from 'react-native'
 
-import { useToastStore, type ToastItem } from '../../../../features/toast/store'
+import { useToastStore, type ToastItem } from '@maple-routine/core/features/toast/store'
 import { resolveBottomBarMetrics } from '../../../../lib/bottom-bar-metrics'
-import { setSystemBarsPort } from '../../../../native/ports'
+import { setSystemBarsPort } from '@maple-routine/core/native/ports'
 import {
   buttonNavigationSystemBarsPort,
   noopSystemBarsPort,
-} from '../../../../native/__tests__/fake-native-ports'
+} from '@maple-routine/core/native/__tests__/fake-native-ports'
 
 import { ToastStack } from '../ToastStack'
 
-jest.mock('../../../../features/toast/store', () => ({ useToastStore: jest.fn() }))
+jest.mock('@maple-routine/core/features/toast/store', () => ({ useToastStore: jest.fn() }))
 
 const mockedStore = jest.mocked(useToastStore)
 

@@ -2,13 +2,13 @@
 import { within } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { useMarketItem } from '../../../features/market/query'
+import { useMarketItem } from '@maple-routine/core/features/market/query'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { MaspiItemScreen } from '../MaspiItemScreen'
 import { MARKET_EMPTY_TITLE } from '../MaspiScreen'
 
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
-jest.mock('../../../features/market/query', () => ({ useMarketItem: jest.fn() }))
+jest.mock('@maple-routine/core/features/market/query', () => ({ useMarketItem: jest.fn() }))
 
 const 열기 = { params: { itemKey: 'magic_eyepatch', world: 'general' } }
 

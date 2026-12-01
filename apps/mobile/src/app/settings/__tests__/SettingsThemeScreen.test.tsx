@@ -4,14 +4,14 @@
 // 지금 테마도 첫 테마로 둔다.
 import { act, fireEvent } from '@testing-library/react-native'
 
-import { useOverFrameStore } from '../../../features/over-frame/store'
+import { useOverFrameStore } from '@maple-routine/core/features/over-frame/store'
 import { useThemeStore } from '../../../features/theme/store'
 import { THEME_NAMES, getThemeDefinition } from '../../../lib/theme/theme-registry'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
-import { setStatusBarPort } from '../../../native/ports'
-import { getOverFrameEnabled } from '../../../storage/over-frame'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { setStatusBarPort } from '@maple-routine/core/native/ports'
+import { getOverFrameEnabled } from '@maple-routine/core/storage/over-frame'
 import { getTheme } from '../../../storage/theme'
-import { installFakePreferences } from '../../../storage/__tests__/fake-preferences'
+import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
 
 import { flattenStyle, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { SettingsThemeScreen } from '../SettingsThemeScreen'

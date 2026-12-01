@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { NavigationContainer, useNavigationContainerRef } from '@react-navigation/native'
 
-import { useAccountManageOpenStore } from '../features/account-manage/open-request'
-import { useAppEntryStore } from '../features/app-entry/store'
-import { useNoticeDelivery } from '../features/notice/use-notice-delivery'
-import { useLocalNotificationPress } from '../features/local-notifications/use-notification-press'
-import { usePartyAppointmentOpenStore } from '../features/party-appointments/open-request'
-import { useScheduleAlertOpenStore } from '../features/schedule-alert/open-request'
+import { useAccountManageOpenStore } from '@maple-routine/core/features/account-manage/open-request'
+import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
+import { useNoticeDelivery } from '@maple-routine/core/features/notice/use-notice-delivery'
+import { useLocalNotificationPress } from '@maple-routine/core/features/local-notifications/use-notification-press'
+import { usePartyAppointmentOpenStore } from '@maple-routine/core/features/party-appointments/open-request'
+import { useScheduleAlertOpenStore } from '@maple-routine/core/features/schedule-alert/open-request'
 
-import { useLiveUpdateStore } from '../features/live-update/store'
+import { useLiveUpdateStore } from '@maple-routine/core/features/live-update/store'
 
 import { useRootBackToBackground } from '../hooks/useRootBackToBackground'
 import { UpdatePromptModal } from '../app/UpdatePromptModal'
@@ -17,7 +17,7 @@ import { RootNavigator } from './RootNavigator'
 import { useNavigationTheme } from './navigation-theme'
 import type { RootStackParamList } from './routes'
 import { tabNavigateArgs, type TabNavigateParams } from './tab-navigate'
-import { usageTracker } from '../features/usage-log/record'
+import { usageTracker } from '@maple-routine/core/features/usage-log/record'
 
 /** 알림 탭의 목적지. 문자열을 두 번 적으면 한쪽 오타가 조용히 안 미는 상태를 만든다. */
 const NOTICE_DETAIL = 'SettingsNoticeDetail'

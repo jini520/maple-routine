@@ -17,11 +17,11 @@ import {
 } from '@shopify/react-native-skia'
 
 import { BarGlyph } from './BarGlyph'
-import { getThemeBackgroundUrl } from '../../../lib/assets/asset-lookup'
+import { getThemeBackgroundUrl } from '../../../lib/assets/theme-backgrounds'
 import { resolveThemeBackdropLayout } from '../../../lib/theme/theme-backdrop-layout'
 import type { ThemeDefinition } from '../../../types/theme'
 import { backdropKey, hasInk, rowRetryDelay, usableSnapshot, type Snapshot, type StripRect } from './lens-snapshot'
-import type { GroupId } from '../../../navigation/bar-groups'
+import type { GroupId } from '@maple-routine/core/navigation/bar-groups'
 import type { TabRouteName } from '../../../navigation/routes'
 
 export interface LensRowItem {

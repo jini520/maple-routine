@@ -6,7 +6,7 @@ import { fireEvent } from '@testing-library/react-native'
 
 import { getThemeDefinition } from '../../../../lib/theme/theme-registry'
 import { rnThemeAppearancePort } from '../../../../native/adapters/rn-theme-appearance'
-import { __resetNativePortsForTest, setHapticsPort } from '../../../../native/ports'
+import { __resetNativePortsForTest, setHapticsPort } from '@maple-routine/core/native/ports'
 import { __resetThemeAppearanceForTest } from '../../../../theme/appearance-store'
 import { resolveControlColors } from '../../../../theme/theme-vars'
 import { flattenStyle, renderAtom } from '../../../__tests__/render-atom'

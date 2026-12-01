@@ -6,11 +6,11 @@
 import { act, fireEvent } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { openInAppBrowser } from '../../../native/browser'
-import type { NoticeBlock } from '../../../types/notice'
+import { openInAppBrowser } from '../../../native/in-app-browser'
+import type { NoticeBlock } from '@maple-routine/core/types/notice'
 import { NoticeBlocks } from '../NoticeBlocks'
 
-jest.mock('../../../native/browser', () => ({ openInAppBrowser: jest.fn() }))
+jest.mock('../../../native/in-app-browser', () => ({ openInAppBrowser: jest.fn() }))
 
 describe('공지 본문 블록', () => {
   // 넥슨이 실제 크기를 알려 주기 전에는 비율을 모른다. 높이가 0이면 이미지가 안 보인다.

@@ -16,11 +16,11 @@
  */
 import { useQueries } from '@tanstack/react-query'
 
-import { monthBounds, monthKeyOf, type CalendarAmounts } from '../../lib/calendar'
-import { ledgerDaysOptions, type LedgerDays } from '../../features/cashbook/ledger-query'
-import { amountsOfDays, type DayRecord } from '../../features/cashbook/records'
-import { monthWindow } from '../../features/cashbook/range'
-import { useQuerySubscribed } from '../../features/query/subscription'
+import { monthBounds, monthKeyOf, type CalendarAmounts } from '@maple-routine/core/lib/calendar'
+import { ledgerDaysOptions, type LedgerDays } from '@maple-routine/core/features/cashbook/ledger-query'
+import { amountsOfDays, type DayRecord } from '@maple-routine/core/features/cashbook/records'
+import { monthWindow } from '@maple-routine/core/features/cashbook/range'
+import { useQuerySubscribed } from '@maple-routine/core/features/query/subscription'
 
 const NO_RECORDS: readonly DayRecord[] = []
 

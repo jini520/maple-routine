@@ -15,22 +15,22 @@ import { Image, Pressable, View } from 'react-native'
 import {
   useDropHistory,
   type DropHistoryCharacter,
-} from '../../features/boss-profit/drop-history-query'
-import { formatBossProfitPeriodLabel } from '../../lib/boss/boss-profit-period'
+} from '@maple-routine/core/features/boss-profit/drop-history-query'
+import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
 import {
   formatDropHistoryLine,
   formatValuableDroughtHeadline,
   formatValuableDroughtItems,
   getValuableDroughtTier,
   valuableDroughtHeadlineCount,
-} from '../../lib/drop/drop-history'
+} from '@maple-routine/core/lib/drop/drop-history'
 import type {
   DropHistoryPeriodGroup,
   DropHistoryRecord,
   ValuableDroughtSummary,
-} from '../../lib/drop/drop-history'
-import { dropItemIconOf } from '../../lib/assets/asset-lookup'
-import { isValuableDropItem } from '../../lib/drop/drop-items'
+} from '@maple-routine/core/lib/drop/drop-history'
+import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
+import { isValuableDropItem } from '@maple-routine/core/lib/drop/drop-items'
 
 import { MapleLeaf, ScrollTextIcon, Text } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
@@ -40,7 +40,7 @@ import { LoadingState } from '../../components/molecules/LoadingState/LoadingSta
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
-import { useFaqSheet } from '../../features/faq/use-faq-sheet'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { DROUGHT_GLOW_FILTER, DROUGHT_TIER_STYLES } from '../../constants/style/drought-tier-styles'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'

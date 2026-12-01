@@ -3,12 +3,12 @@
  */
 import { Image, Pressable, View } from 'react-native'
 
-import { appImage, worldEmblemUrl } from '../../lib/assets/asset-lookup'
-import { WEEKLY_CRYSTAL_SALE_LIMIT } from '../../lib/boss/boss-matching'
-import { countsCrystalLimitPerMapleId } from '../../lib/boss/crystal-limit'
-import type { MonthlyCrystalsByWorld } from '../../features/boss-profit/monthly-crystals'
-import type { MapleIdOwners } from '../../features/maple-id/owners'
-import { useMapleIdNameOf } from '../../features/maple-id/names'
+import { appImage, worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
+import { WEEKLY_CRYSTAL_SALE_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
+import { countsCrystalLimitPerMapleId } from '@maple-routine/core/lib/boss/crystal-limit'
+import type { MonthlyCrystalsByWorld } from '@maple-routine/core/features/boss-profit/monthly-crystals'
+import type { MapleIdOwners } from '@maple-routine/core/features/maple-id/owners'
+import { useMapleIdNameOf } from '@maple-routine/core/features/maple-id/names'
 
 import { ChevronDownIcon, ChevronUpIcon, Text } from '../../components/atoms'
 import { AnchoredPopover } from '../../components/molecules/Popover/Popover'

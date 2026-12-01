@@ -25,7 +25,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
 
 // 보스 추가 단계의 캐릭터는 쿼리 캐시에서 온다. 이 하네스에는 쿼리 클라이언트가 없고, 여기서 보는 것은
 // 시트의 칸이라 추적 캐릭터가 없는 상태로 둔다.
-jest.mock('../../../features/boss-scheduler/use-boss-schedule', () => ({
+jest.mock('@maple-routine/core/features/boss-scheduler/use-boss-schedule', () => ({
   useBossSchedule: () => ({
     status: 'idle',
     characters: [],
@@ -40,9 +40,9 @@ jest.mock('../../../features/boss-scheduler/use-boss-schedule', () => ({
 // 렌더의 목록이다.
 let mockAppointments: PartyAppointment[] = []
 // 화면의 목록은 숨은 캐릭터(`#`)의 보스를 뺀 것이고 저장은 기기에 저장된 그대로의 목록으로 한다.
-jest.mock('../../../features/party-appointments/query', () => ({
+jest.mock('@maple-routine/core/features/party-appointments/query', () => ({
   usePartyAppointments: () => {
-    const { hiddenOcidOf, visibleAppointments } = jest.requireActual('../../../features/party-appointments/hidden-bosses')
+    const { hiddenOcidOf, visibleAppointments } = jest.requireActual('@maple-routine/core/features/party-appointments/hidden-bosses')
     const hidden = hiddenOcidOf({ mapleIds: new Set(), ocids: new Map() })
     return { appointments: visibleAppointments(mockAppointments, hidden), stored: mockAppointments, hidden, loaded: true }
   },
@@ -52,13 +52,13 @@ jest.mock('../../../features/party-appointments/query', () => ({
 }))
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { usePartyAlarmSettingsStore } from '../../../features/party-appointments/alarm-settings'
-import { __resetNativePortsForTest, setNotificationsPort } from '../../../native/ports'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
-import { installFakePreferences } from '../../../storage/__tests__/fake-preferences'
-import { setNotificationPermissionAsked } from '../../../storage/notice-settings'
-import { occurrencesInWeek } from '../../../features/party-appointments/occurrences'
-import type { PartyAppointment } from '../../../types/party-appointment'
+import { usePartyAlarmSettingsStore } from '@maple-routine/core/features/party-appointments/alarm-settings'
+import { __resetNativePortsForTest, setNotificationsPort } from '@maple-routine/core/native/ports'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
+import { setNotificationPermissionAsked } from '@maple-routine/core/storage/notice-settings'
+import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
+import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
 import { AppointmentSheet } from '../AppointmentSheet'
 
 const NAMES = new Map([['ocid-1', '낟낟']])

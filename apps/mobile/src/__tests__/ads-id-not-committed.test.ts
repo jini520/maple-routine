@@ -15,6 +15,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const SRC = join(__dirname, '..')
+const CORE = join(__dirname, '../../../../packages/core')
+const REPO = join(__dirname, '../../../..')
 
 /** Google이 공개한 테스트 광고 발행자. 계정과 무관한 고정값이라 코드에 있어도 된다. */
 const GOOGLE_TEST_PUBLISHER = 'ca-app-pub-3940256099942544'
@@ -27,7 +29,7 @@ function sourceFiles(dir: string): string[] {
   for (const entry of readdirSync(dir)) {
     const path = join(dir, entry)
     if (statSync(path).isDirectory()) {
-      if (entry !== '__snapshots__') out.push(...sourceFiles(path))
+      if (entry !== '__snapshots__' && entry !== 'node_modules') out.push(...sourceFiles(path))
     } else if (/\.tsx?$/.test(entry)) {
       out.push(path)
     }
@@ -36,7 +38,8 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('실 광고 단위 ID는 소스에 없다', () => {
-  const files = sourceFiles(SRC)
+  // 광고 ID 를 고르는 함수(`native/ads.ts`)는 core 에, 어댑터는 앱에 있어 둘 다 본다.
+  const files = [...sourceFiles(SRC), ...sourceFiles(CORE)]
 
   it('훑을 파일을 실제로 찾았다', () => {
     // 경로가 틀려 0개를 훑고도 통과하는 것이 이런 가드의 흔한 실패다.
@@ -50,7 +53,7 @@ describe('실 광고 단위 ID는 소스에 없다', () => {
       for (const match of readFileSync(file, 'utf8').matchAll(/ca-app-pub-[\w-]+/g)) {
         const id = match[0]
         if (id === GOOGLE_TEST_PUBLISHER || FIXTURE.test(id)) continue
-        offenders.push(`${file.slice(SRC.length + 1)}: ${id}`)
+        offenders.push(`${file.slice(REPO.length + 1)}: ${id}`)
       }
     }
 

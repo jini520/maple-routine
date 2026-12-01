@@ -14,7 +14,7 @@ import checklist from '../../../assets/bar-sf/checklist.png'
 import bookClosed from '../../../assets/bar-sf/book_closed.png'
 import chartBar from '../../../assets/bar-sf/chart_bar.png'
 
-import type { GroupId } from '../../../navigation/bar-groups'
+import type { GroupId } from '@maple-routine/core/navigation/bar-groups'
 import type { TabRouteName } from '../../../navigation/routes'
 
 /** 그림의 픽셀 크기(@3x). 포인트는 3 으로 나눈다. */

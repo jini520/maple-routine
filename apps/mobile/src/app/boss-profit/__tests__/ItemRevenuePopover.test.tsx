@@ -6,10 +6,10 @@
 import { fireEvent, render, within } from '@testing-library/react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
-import type { RecordedDrop } from '../../../types/drops'
+import type { RecordedDrop } from '@maple-routine/core/types/drops'
 
-import itemsData from '../../../__fixtures__/game-data/items.json'
-import { dropItemNameOf } from '../../../lib/drop/drop-items'
+import itemsData from '@maple-routine/core/__fixtures__/game-data/items.json'
+import { dropItemNameOf } from '@maple-routine/core/lib/drop/drop-items'
 import { findAllOfType, flattenStyle, 테스트_안전영역 } from '../../../components/__tests__/render-atom'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
 import { ItemRevenuePopover } from '../ItemRevenuePopover'

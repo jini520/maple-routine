@@ -1,7 +1,7 @@
-import { preferences } from './ports'
+import { preferences } from '@maple-routine/core/storage/ports'
 import { isThemeName } from '../lib/theme/theme-registry'
-import type { ThemeName } from '../types'
-import { STORAGE_KEYS } from './keys'
+import type { ThemeName } from '../types/theme'
+import { STORAGE_KEYS } from '@maple-routine/core/storage/keys'
 
 export async function getTheme(): Promise<ThemeName | null> {
   const value = await preferences.get(STORAGE_KEYS.theme)

@@ -33,28 +33,28 @@ jest.mock('@gorhom/bottom-sheet', () => {
   }
 })
 
-import { bossesInSection } from '../../../lib/boss/bosses'
-import { useDropPriceStore, type DropPriceEntry } from '../../../features/boss-profit/drop-price-store'
-import { useBossProfitStore } from '../../../features/boss-profit/store'
-import { getCurrentBossProfitPeriod } from '../../../lib/boss/boss-profit-period'
-import type { RecordedDrop } from '../../../types/drops'
+import { bossesInSection } from '@maple-routine/core/lib/boss/bosses'
+import { useDropPriceStore, type DropPriceEntry } from '@maple-routine/core/features/boss-profit/drop-price-store'
+import { useBossProfitStore } from '@maple-routine/core/features/boss-profit/store'
+import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
+import type { RecordedDrop } from '@maple-routine/core/types/drops'
 
 import { flattenStyle, renderOverlay, 테스트_안전영역 } from '../../../components/__tests__/render-atom'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
-import { setHapticsPort } from '../../../native/ports'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { setHapticsPort } from '@maple-routine/core/native/ports'
 import { DropPriceScreen } from '../DropPriceScreen'
 
 const mockShowError = jest.fn()
 const goBack = jest.fn()
 
-jest.mock('../../../features/toast/store', () => ({
+jest.mock('@maple-routine/core/features/toast/store', () => ({
   useToastStore: { getState: () => ({ showError: mockShowError, showSuccess: jest.fn(), showInfo: jest.fn() }) },
 }))
-jest.mock('../../../features/boss-profit/store', () => ({ useBossProfitStore: jest.fn() }))
-jest.mock('../../../features/boss-profit/drop-price-store', () => ({ useDropPriceStore: jest.fn() }))
+jest.mock('@maple-routine/core/features/boss-profit/store', () => ({ useBossProfitStore: jest.fn() }))
+jest.mock('@maple-routine/core/features/boss-profit/drop-price-store', () => ({ useDropPriceStore: jest.fn() }))
 // 가격 카드의 자동 수수료가 읽는 등급 기록. ocid-1 은 다이아 ID 다.
-jest.mock('../../../features/mvp-grade/fee-context', () => ({
+jest.mock('@maple-routine/core/features/mvp-grade/fee-context', () => ({
   loadFeeContext: jest.fn(async () => ({
     histories: new Map([['A', [{ startDate: '2026-06-11', grade: 'diamond' }]]]),
     sightings: [{ ocid: 'ocid-1', name: '루디', accountId: 'A', firstSeenOn: '2026-06-01', lastSeenOn: '2026-09-22' }],

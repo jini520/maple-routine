@@ -7,7 +7,7 @@
 import * as BackgroundTask from 'expo-background-task'
 import * as TaskManager from 'expo-task-manager'
 
-import type { BackgroundTaskPort } from '../ports'
+import type { BackgroundTaskPort } from '@maple-routine/core/native/ports'
 
 /** OS 에 거는 태스크 이름. 등록 · 해제 · 정의가 같은 이름을 본다 */
 export const BACKGROUND_REFRESH_TASK = 'schedule-refresh'

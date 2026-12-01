@@ -20,14 +20,14 @@ import { View } from 'react-native'
 
 import { Text } from '../../components/atoms'
 import { BottomSheet } from '../../components/organisms/BottomSheet/BottomSheet'
-import type { SheetAccount } from '../../features/cashbook/account-names'
+import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
 import {
   ACCOUNT_SPEND_CATEGORY_KEYS,
   SPEND_CATEGORY_KEYS,
   spendCategories,
   type SpendCategoryKey,
-} from '../../lib/cashbook/categories'
-import type { SpendRecord } from '../../storage/spend'
+} from '@maple-routine/core/lib/cashbook/categories'
+import type { SpendRecord } from '@maple-routine/core/storage/spend'
 import { CategoryPicker } from './CategoryPicker'
 import { BossIncomeTransferForm } from './spend/BossIncomeTransferForm'
 import { CatalogForm } from './spend/CatalogForm'

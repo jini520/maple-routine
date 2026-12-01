@@ -50,22 +50,22 @@ jest.mock('react-native-google-mobile-ads', () => ({
 }))
 
 // 게임 데이터 표 덮기는 네트워크와 저장소를 만지는 곁가지다. 여기서 보는 것은 배선뿐이라 몸통을 비운다.
-jest.mock('../features/game-data/sync', () => ({
+jest.mock('@maple-routine/core/features/game-data/sync', () => ({
   __esModule: true,
   startGameData: jest.fn(async () => {}),
 }))
 
 const mockCheckOnBoot = jest.fn(async () => {})
-jest.mock('../features/live-update/store', () => ({
+jest.mock('@maple-routine/core/features/live-update/store', () => ({
   __esModule: true,
   useLiveUpdateStore: { getState: () => ({ checkOnBoot: mockCheckOnBoot }) },
 }))
 
-import * as nativePorts from '../native/ports'
-import * as storagePorts from '../storage/ports'
+import * as nativePorts from '@maple-routine/core/native/ports'
+import * as storagePorts from '@maple-routine/core/storage/ports'
 
 import { installPorts, loadGameData } from '../boot'
-import { startGameData } from '../features/game-data/sync'
+import { startGameData } from '@maple-routine/core/features/game-data/sync'
 import { rnBrowserPort } from '../native/adapters/rn-browser'
 import { rnUuidPort } from '../native/adapters/rn-uuid'
 import { rnLiveUpdatePort } from '../native/adapters/rn-live-update'
@@ -84,6 +84,11 @@ import { rnStatusBarPort } from '../native/adapters/rn-status-bar'
 import { rnSystemBarsPort } from '../native/adapters/rn-system-bars'
 import { rnPushPort } from '../native/adapters/rn-push'
 import { rnThemeAppearancePort } from '../native/adapters/rn-theme-appearance'
+import { rnAppInfoPort } from '../native/adapters/rn-app-info'
+import { rnAppStatePort } from '../native/adapters/rn-app-state'
+import { rnModalGatePort } from '../native/adapters/rn-modal-gate'
+import { rnStreamingFetchPort } from '../native/adapters/rn-streaming-fetch'
+import * as themeAppearancePorts from '../native/theme-appearance-port'
 import { rnPreferencesPort } from '../storage/adapters/rn-preferences'
 import { rnSqlitePort } from '../storage/adapters/rn-sqlite'
 import { rnAssetFilesPort } from '../storage/adapters/rn-asset-files'
@@ -103,7 +108,7 @@ const WIRED: [string, () => unknown, unknown][] = [
   ['getSplashScreenPort', nativePorts.getSplashScreenPort, rnSplashScreenPort],
   ['getStatusBarPort', nativePorts.getStatusBarPort, rnStatusBarPort],
   ['getSystemBarsPort', nativePorts.getSystemBarsPort, rnSystemBarsPort],
-  ['getThemeAppearancePort', nativePorts.getThemeAppearancePort, rnThemeAppearancePort],
+  ['getThemeAppearancePort', themeAppearancePorts.getThemeAppearancePort, rnThemeAppearancePort],
   ['getBackGesturePort', nativePorts.getBackGesturePort, rnBackGesturePort],
   ['getLiveUpdatePort', nativePorts.getLiveUpdatePort, rnLiveUpdatePort],
   ['getBrowserPort', nativePorts.getBrowserPort, rnBrowserPort],
@@ -111,25 +116,32 @@ const WIRED: [string, () => unknown, unknown][] = [
   ['getStoreReviewPort', nativePorts.getStoreReviewPort, rnStoreReviewPort],
   ['getClipboardPort', nativePorts.getClipboardPort, rnClipboardPort],
   ['getBackgroundTaskPort', nativePorts.getBackgroundTaskPort, rnBackgroundTaskPort],
+  ['getAppInfoPort', nativePorts.getAppInfoPort, rnAppInfoPort],
+  ['getAppStatePort', nativePorts.getAppStatePort, rnAppStatePort],
+  ['getModalGatePort', nativePorts.getModalGatePort, rnModalGatePort],
+  ['getStreamingFetchPort', nativePorts.getStreamingFetchPort, rnStreamingFetchPort],
 ]
 
 function resetPorts(): void {
   nativePorts.__resetNativePortsForTest()
   storagePorts.__resetStoragePortsForTest()
+  themeAppearancePorts.__resetThemeAppearancePortForTest()
 }
 
 beforeEach(resetPorts)
 afterEach(resetPorts)
 
 describe('installPorts()', () => {
-  // 손으로 적은 목록과 대조하면 core 에 포트가 늘었을 때 이 파일도 같이 잊는다. core 의 export 를
+  // 손으로 적은 목록과 대조하면 core 에 포트가 늘었을 때 이 파일도 같이 잊는다. core 의 export 와 앱에 있는 테마 표면 포트를
   // 진실 원천으로 삼아야 "배선이 전부인가"를 실제로 묻게 된다.
-  it('core 가 내보내는 get*Port 전부가 배선표에 있다', () => {
-    const declared = [...Object.keys(nativePorts), ...Object.keys(storagePorts)].filter((key) =>
-      /^get[A-Za-z]+Port$/.test(key),
-    )
+  it('core 와 앱이 내보내는 get*Port 전부가 배선표에 있다', () => {
+    const declared = [
+      ...Object.keys(nativePorts),
+      ...Object.keys(storagePorts),
+      ...Object.keys(themeAppearancePorts),
+    ].filter((key) => /^get[A-Za-z]+Port$/.test(key))
 
-    expect(declared.length).toBe(21)
+    expect(declared.length).toBe(25)
     expect([...declared].sort()).toEqual(WIRED.map(([name]) => name).sort())
   })
 

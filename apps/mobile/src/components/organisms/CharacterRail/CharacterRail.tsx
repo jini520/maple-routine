@@ -12,7 +12,7 @@
  */
 import { ScrollView, View } from 'react-native'
 
-import { selectionFeedback } from '../../../native/haptics'
+import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import { CharacterPortrait } from '../CharacterPortrait/CharacterPortrait'
 import { PORTRAIT_RAIL } from '../CharacterPortrait/portrait-metrics'
 import type { PortraitRingProgress } from '../CharacterPortrait/PortraitRing'

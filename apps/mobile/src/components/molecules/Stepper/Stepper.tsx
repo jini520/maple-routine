@@ -1,8 +1,8 @@
 import { Pressable, View } from 'react-native'
 
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import { boxShadowOf, type ShadowLayer } from '../../../lib/shadow'
-import { selectionFeedback } from '../../../native/haptics'
+import { boxShadowOf, type ShadowLayer } from '@maple-routine/core/lib/shadow'
+import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import { useThemeAppearance } from '../../../theme/context'
 import { MinusIcon, PlusIcon, Text } from '../../atoms'
 

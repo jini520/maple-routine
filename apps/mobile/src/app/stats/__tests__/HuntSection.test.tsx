@@ -1,9 +1,9 @@
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native'
 
 import { flattenStyle, renderOverlay, 기본테마, type AtomElement } from '../../../components/__tests__/render-atom'
-import type { HuntTotals } from '../../../features/stats/aggregate'
-import * as assetLookup from '../../../lib/assets/asset-lookup'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
+import type { HuntTotals } from '@maple-routine/core/features/stats/aggregate'
+import * as assetLookup from '@maple-routine/core/lib/assets/asset-lookup'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { resolveCardInset } from '../../../theme/theme-vars'
 import { HuntSection } from '../HuntSection'
 

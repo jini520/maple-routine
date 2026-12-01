@@ -8,9 +8,9 @@ import { act, fireEvent } from '@testing-library/react-native'
 import {
   summarizeAccount,
   type AccountSummaryView,
-} from '../../../../features/character-manage/derivations'
-import type { MapleCharacter } from '../../../../types'
-import { worldKeyOfApiName } from '../../../../lib/world/worlds'
+} from '@maple-routine/core/features/character-manage/derivations'
+import type { MapleCharacter } from '@maple-routine/core/types'
+import { worldKeyOfApiName } from '@maple-routine/core/lib/world/worlds'
 
 import { flattenStyle, renderOverlay, 기본테마, type TreeNode } from '../../../__tests__/render-atom'
 import { AccountSelect } from '../AccountSelect'

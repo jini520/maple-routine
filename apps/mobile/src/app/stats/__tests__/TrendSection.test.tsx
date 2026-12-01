@@ -1,8 +1,8 @@
 import { act, fireEvent, within } from '@testing-library/react-native'
 
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
-import { statsRanges } from '../../../features/stats/periods'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { statsRanges } from '@maple-routine/core/features/stats/periods'
 import { TrendSection } from '../TrendSection'
 
 function 수입(dateKey: string, meso: number): unknown {

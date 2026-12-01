@@ -10,10 +10,10 @@ import { useState } from 'react'
 
 import { KeyRoundIcon } from '../components/atoms'
 import { NoticeModal } from '../components/organisms/NoticeModal/NoticeModal'
-import { useAccountManageOpenStore } from '../features/account-manage/open-request'
-import { discardKeyLostMapleId } from '../features/server-sync/discard'
-import { loadKeyRegisterTarget } from '../features/server-sync/keyless'
-import { useToastStore } from '../features/toast/store'
+import { useAccountManageOpenStore } from '@maple-routine/core/features/account-manage/open-request'
+import { discardKeyLostMapleId } from '@maple-routine/core/features/server-sync/discard'
+import { loadKeyRegisterTarget } from '@maple-routine/core/features/server-sync/keyless'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
 
 /** 올리지 못한 기록이 남아 지우지 않았을 때의 토스트. 원본을 지우면 서버와 다른 기기의 기록까지 지워져서 지우지 않는다 */
 export const KEY_LOST_DISCARD_PENDING_MESSAGE = '아직 서버에 올리지 못한 기록이 있어 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.'

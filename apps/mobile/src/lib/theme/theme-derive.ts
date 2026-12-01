@@ -10,7 +10,7 @@
  */
 
 import type { ThemeMode, ThemeTokens } from '../../types/theme'
-import { contrastHex, hexToOklch, mixOklab, oklchToHex, withLightness } from '../color'
+import { contrastHex, hexToOklch, mixOklab, oklchToHex, withLightness } from '@maple-routine/core/lib/color'
 
 /**
  * 38토큰 스키마는 `types/theme.ts` 가 단일 진실 공급원이다(프로젝트 규칙: 타입은 `types/`).

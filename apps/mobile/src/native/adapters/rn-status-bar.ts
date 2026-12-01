@@ -1,6 +1,6 @@
 import { StatusBar } from 'react-native'
 
-import type { StatusBarPort } from '../ports'
+import type { StatusBarPort } from '@maple-routine/core/native/ports'
 
 /**
  * `StatusBarPort` 의 RN 구현.

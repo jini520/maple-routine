@@ -4,9 +4,9 @@
  * **지금 이것을 부르는 곳은 없다.** 앱이 전면광고를 걷었다. 인라인 광고가 그대로 물려받을 배선이라
  * 남겨 두었고, 붙일 때 `initialize()` 를 부를 자리를 새로 정해야 한다.
  *
- * ⚠️ **광고 단위 ID 문자열이 이 저장소 `src/` 에 한 글자도 없다**(주석에도 없다). 실 ID 로 자기
+ * ⚠️ **광고 단위 ID 문자열이 이 저장소의 소스에 한 글자도 없다**(주석에도 없다). 실 ID 로 자기
  * 광고를 누르면 무효 트래픽으로 AdMob 계정이 정지되고 되돌리기가 매우 어렵다. 그것을 막는 것은
- * `src/native/ads` 의 순수 함수 둘(`shouldUseTestAds` · `resolveInterstitialAdId`)뿐이라, 판정을
+ * core `native/ads` 의 순수 함수 둘(`shouldUseTestAds` · `resolveInterstitialAdId`)뿐이라, 판정을
  * 플랫폼 구현마다 복제하지 말 것.
  *
  * 로드 완료를 **이벤트로** 안다. `load()` 가 즉시 반환하고 결과가 `LOADED`·`ERROR` 로 오므로 그
@@ -18,8 +18,8 @@
 import { Platform } from 'react-native'
 import mobileAds, { AdEventType, InterstitialAd } from 'react-native-google-mobile-ads'
 
-import { resolveInterstitialAdId, shouldUseTestAds } from '../ads'
-import type { AdsPort } from '../ports'
+import { resolveInterstitialAdId, shouldUseTestAds } from '@maple-routine/core/native/ads'
+import type { AdsPort } from '@maple-routine/core/native/ports'
 
 import { toAdsEnv } from './ads-env'
 

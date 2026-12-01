@@ -22,7 +22,7 @@ import {
   type DropEffectOrigin,
   type DropEffectPhase,
 } from './drop-effect-layout'
-import type { ImageAssetRef } from '../../../types/image-asset'
+import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 
 export interface FrameBitmapSize {
   width: number

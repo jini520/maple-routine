@@ -13,8 +13,8 @@
  * `python3 scripts/measure-drop-effect-origins.py` 가 아래 테이블을 그대로 찍어 준다.
  */
 
-import { appImageFrames } from '../../../lib/assets/asset-lookup'
-import type { ImageAssetRef } from '../../../types/image-asset'
+import { appImageFrames } from '@maple-routine/core/lib/assets/asset-lookup'
+import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 
 /**
  * 연출 프레임 목록. 앱 그림 표(`appImages` 칸)의 `drop_effect_<단계>_<번호>` 를 번호 차례로 모은다.

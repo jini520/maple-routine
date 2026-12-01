@@ -7,7 +7,8 @@
 // LogBox 배너(사용자가 **하단 warning toast** 로 신고한 그것)와, 언젠가 누가 그 심볼을 모듈
 // 최상위로 끌어올렸을 때의 `undefined`.
 //
-// 이 경고를 내는 것은 Metro 뿐이라, 훑는 범위도 Metro 가 실제로 번들하는 그래프(`src/`)다.
+// 이 경고를 내는 것은 Metro 뿐이라, 훑는 범위도 Metro 가 실제로 번들하는 그래프다. 앱의 `src/` 와, 앱이 패키지 이름
+// (`@maple-routine/core/...`)으로 가져오는 `packages/core` 를 함께 본다.
 //
 // ## `import type` 을 세지 않는 이유
 //
@@ -18,13 +19,15 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
 const SRC = join(__dirname, '..')
+const CORE = join(__dirname, '../../../../packages/core')
+const CORE_PACKAGE = '@maple-routine/core/'
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = []
   for (const entry of readdirSync(dir)) {
     const path = join(dir, entry)
     if (statSync(path).isDirectory()) {
-      if (entry !== '__tests__' && entry !== '__mocks__' && entry !== '__snapshots__') {
+      if (entry !== '__tests__' && entry !== '__mocks__' && entry !== '__snapshots__' && entry !== 'node_modules') {
         out.push(...sourceFiles(path))
       }
     } else if (/\.tsx?$/.test(entry) && !/\.(test|d)\.tsx?$/.test(entry)) {
@@ -34,10 +37,12 @@ function sourceFiles(dir: string): string[] {
   return out
 }
 
-/** 상대 경로만 푸는 해석기. 패키지 의존은 사이클을 만들 수 없다(이후 alias 가 없다). */
+/** 상대 경로와 core 패키지 경로를 푸는 해석기. 다른 바깥 패키지는 우리 파일을 가져오지 않아 사이클을 만들 수 없다. */
 function resolveSpecifier(fromFile: string, specifier: string): string | null {
-  if (!specifier.startsWith('.')) return null
-  const base = resolve(dirname(fromFile), specifier)
+  let base: string
+  if (specifier.startsWith(CORE_PACKAGE)) base = join(CORE, specifier.slice(CORE_PACKAGE.length))
+  else if (specifier.startsWith('.')) base = resolve(dirname(fromFile), specifier)
+  else return null
 
   for (const candidate of [
     `${base}.ts`,
@@ -110,11 +115,11 @@ function findCycles(graph: Map<string, string[]>): string[][] {
 
 describe('런타임 import 사이클', () => {
   it('Metro 가 번들하는 그래프에 사이클이 없다', () => {
-    const files = sourceFiles(SRC)
+    const files = [...sourceFiles(SRC), ...sourceFiles(CORE)]
     const graph = new Map(files.map((file) => [file, runtimeDependencies(file)]))
 
     const readable = findCycles(graph).map((cycle) =>
-      cycle.map((path) => path.replace(resolve(__dirname, '../..'), '')).join('\n  → '),
+      cycle.map((path) => path.replace(resolve(__dirname, '../../../..'), '')).join('\n  → '),
     )
 
     expect(readable).toEqual([])
@@ -122,12 +127,13 @@ describe('런타임 import 사이클', () => {
 
   // 그래프를 못 읽고 있으면 위 테스트는 **사이클 0건** 으로 조용히 통과한다. 해석이 실제로
   // 도는지 하나로 붙든다. 화면(`app/`)에서 로직 층(`features/`)까지 건너가는 것을 고르는 이유는
-  // 앱과 로직이 한 트리가 됐어도 **그 방향의 의존이 여전히 이 그래프의 본론**이라서다.
+  // **그 방향의 의존이 이 그래프의 본론**이라서다. 로직 층은 앱과 core 에 모두 있어서 둘 다 붙든다.
   it('그래프를 실제로 읽는다', () => {
     const entry = join(SRC, 'app/AppShell.tsx')
     const deps = runtimeDependencies(entry)
 
     expect(deps).toContain(join(SRC, 'features/theme/store.ts'))
+    expect(deps).toContain(join(CORE, 'features/auth/store.ts'))
     expect(deps).toContain(join(SRC, 'app/prehydrate.ts'))
   })
 })

@@ -11,11 +11,11 @@ import { BossPortrait } from '../../../components/molecules/BossPortrait/BossPor
 import { DifficultyExpander } from '../../../components/molecules/DifficultyExpander/DifficultyExpander'
 import { Stepper } from '../../../components/molecules/Stepper/Stepper'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import type { CalculatorBoss } from '../../../lib/boss/boss-profit-calculator'
-import { activeDifficultiesNow, bossShortNameOf, bossNameOf, bossPortraitAssetIdOf, getMaxPartySize } from '../../../lib/boss/bosses'
-import { formatMesoUnits } from '../../../lib/drop/drop-price'
-import { formatShareRatio } from '../../../lib/boss/party-shares'
-import type { BossDifficulty } from '../../../types'
+import type { CalculatorBoss } from '@maple-routine/core/lib/boss/boss-profit-calculator'
+import { activeDifficultiesNow, bossShortNameOf, bossNameOf, bossPortraitAssetIdOf, getMaxPartySize } from '@maple-routine/core/lib/boss/bosses'
+import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
+import { formatShareRatio } from '@maple-routine/core/lib/boss/party-shares'
+import type { BossDifficulty } from '@maple-routine/core/types'
 
 export function BossRow(props: {
   boss: CalculatorBoss

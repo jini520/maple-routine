@@ -14,8 +14,8 @@ import { useState } from 'react'
 import { CheckCircle2Icon } from '../../components/atoms'
 import { InfoStrip } from '../../components/molecules/InfoStrip/InfoStrip'
 import { FaqSheet } from '../../components/organisms/FaqSheet/FaqSheet'
-import { useFaqSheet } from '../../features/faq/use-faq-sheet'
-import { useManualCompletionBanner } from '../../features/manual-completion/query'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { useManualCompletionBanner } from '@maple-routine/core/features/manual-completion/query'
 
 export function ManualCompletionBanner(): React.JSX.Element | null {
   const { visible, dismiss } = useManualCompletionBanner()

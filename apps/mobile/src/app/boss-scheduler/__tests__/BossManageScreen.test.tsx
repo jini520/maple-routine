@@ -1,28 +1,28 @@
 // `BossManageScreen.test.tsx` 574줄의 **명세를 읽어 다시 쓴 것**이다.
 import { resetCurrentPageForTests, setCurrentPage } from '../../../navigation/current-page'
-import { useCharacterSelectionStore } from '../../../features/character-selection/store'
+import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { create, type StoreApi, type UseBoundStore } from 'zustand'
 
-import { bossesInSection, bossKeyOfApiName } from '../../../lib/boss/bosses'
-import { INITIAL_BOSS_CATALOG, setBossCatalog } from '../../../lib/boss/catalog'
-import type { BossCatalog } from '../../../types/boss-catalog'
+import { bossesInSection, bossKeyOfApiName } from '@maple-routine/core/lib/boss/bosses'
+import { INITIAL_BOSS_CATALOG, setBossCatalog } from '@maple-routine/core/lib/boss/catalog'
+import type { BossCatalog } from '@maple-routine/core/types/boss-catalog'
 import {
   useBossSchedulerStore,
   type BossCharacterView,
   type BossSchedulerStore,
-} from '../../../features/boss-scheduler/store'
-import { useBossSchedule, type BossSchedule } from '../../../features/boss-scheduler/use-boss-schedule'
-import { useTrackingModeStore } from '../../../features/tracking-mode/store'
-import { WEEKLY_BOSS_CLEAR_LIMIT } from '../../../lib/boss/boss-matching'
-import type { MatchedBoss } from '../../../lib/boss/boss-matching'
-import type { BossDifficulty, ManualTrackedItem } from '../../../types'
+} from '@maple-routine/core/features/boss-scheduler/store'
+import { useBossSchedule, type BossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
+import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
+import type { MatchedBoss } from '@maple-routine/core/lib/boss/boss-matching'
+import type { BossDifficulty, ManualTrackedItem } from '@maple-routine/core/types'
 
 import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { ScreenStack } from '../../../navigation/__tests__/screen-stack'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
-import { setHapticsPort } from '../../../native/ports'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { setHapticsPort } from '@maple-routine/core/native/ports'
 import { BossManageScreen } from '../BossManageScreen'
 
 /** 시즌이 끝난 메이린을 다시 연 표. 번들은 서버가 적은 시즌 끝(2026-09-16)을 들어 지금 기간에는 안 선다. */
@@ -49,9 +49,9 @@ const mockShowSuccess = jest.fn()
 const goBack = jest.fn()
 
 // 머리의 `hh:mm:ss 기준` 은 쿼리 캐시를 읽는다. 이 화면 테스트는 프로바이더 없이 그리므로 값만 돌려준다.
-jest.mock('../../../features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
+jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
 
-jest.mock('../../../features/toast/store', () => ({
+jest.mock('@maple-routine/core/features/toast/store', () => ({
   useToastStore: {
     getState: () => ({ showError: mockShowError, showSuccess: mockShowSuccess, showInfo: mockShowInfo }),
   },
@@ -59,11 +59,11 @@ jest.mock('../../../features/toast/store', () => ({
 
 // 넥슨에서 받은 스케줄은 스토어가 아니라 `useBossSchedule` 이 낸다. 스토어에는 기기 값(파티 인원 · 수동
 // 추적)만 남는다. 출처가 둘이라 목도 둘이다.
-jest.mock('../../../features/boss-scheduler/use-boss-schedule', () => ({
+jest.mock('@maple-routine/core/features/boss-scheduler/use-boss-schedule', () => ({
   useBossSchedule: jest.fn(),
 }))
 
-jest.mock('../../../features/boss-scheduler/store', () => ({
+jest.mock('@maple-routine/core/features/boss-scheduler/store', () => ({
   useBossSchedulerStore: jest.fn(),
   partySizeKey: (ocid: string, boss: string, difficulty: string) => `${ocid}:${boss}:${difficulty}`,
 }))

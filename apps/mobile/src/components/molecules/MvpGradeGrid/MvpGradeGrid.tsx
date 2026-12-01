@@ -1,9 +1,9 @@
 import { Image, Pressable, View } from 'react-native'
 
 import { Text } from '../../atoms'
-import { mvpPlateAsset } from '../../../lib/assets/asset-lookup'
+import { mvpPlateAsset } from '@maple-routine/core/lib/assets/asset-lookup'
 import { naturalAspectStyle } from '../../../lib/image-aspect'
-import { mvpGrades, type MvpGradeKey } from '../../../lib/mvp/grades'
+import { mvpGrades, type MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
 
 /** 문양의 한 변. 명패 높이를 이 수로 맞추면 왼쪽 정사각이 문양이다. */
 const TILE = 30

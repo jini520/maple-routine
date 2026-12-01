@@ -4,7 +4,7 @@
 import { fireEvent } from '@testing-library/react-native'
 
 import { renderAtom } from '../../../__tests__/render-atom'
-import { __resetNativePortsForTest, setHapticsPort } from '../../../../native/ports'
+import { __resetNativePortsForTest, setHapticsPort } from '@maple-routine/core/native/ports'
 import { PeriodStepper } from '../PeriodStepper'
 
 const BASE = {

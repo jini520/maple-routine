@@ -1,7 +1,7 @@
 import * as SplashScreen from 'expo-splash-screen'
 
 import { markBootSplashCovering } from './hooks/useBootSplashDone'
-import { hideSplashScreen } from './native/splash-screen'
+import { hideSplashScreen } from '@maple-routine/core/native/splash-screen'
 
 /**
  * 스플래시를 React 트리 밖에서 다루는 셋. 붙들기, 퇴장 길이, 실패 안전 타이머.

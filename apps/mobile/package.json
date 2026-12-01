@@ -31,6 +31,7 @@
   "dependencies": {
     "@gorhom/bottom-sheet": "^5.2.14",
     "@gorhom/portal": "^1.0.14",
+    "@maple-routine/core": "workspace:*",
     "@noble/hashes": "^2.4.0",
     "@notifee/react-native": "^9.1.8",
     "@op-engineering/op-sqlite": "^19.0.6",

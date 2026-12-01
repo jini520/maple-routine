@@ -3,9 +3,9 @@ import { Pressable, View } from 'react-native'
 import { ChevronRightIcon, Text } from '../../components/atoms'
 import { MvpPlate } from '../../components/molecules/MvpPlate/MvpPlate'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import { formatDayLabel } from '../../lib/calendar'
-import { findMvpGrade } from '../../lib/mvp/grades'
-import type { MvpGradeEntry } from '../../lib/mvp/history'
+import { formatDayLabel } from '@maple-routine/core/lib/calendar'
+import { findMvpGrade } from '@maple-routine/core/lib/mvp/grades'
+import type { MvpGradeEntry } from '@maple-routine/core/lib/mvp/history'
 
 /**
  * 등급 이력 타임라인의 한 줄. 점 · `시작 날짜 부터` · 명패. 지금 기록은 채운 점과 `지금` 칩이다.

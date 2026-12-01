@@ -17,8 +17,8 @@ import { Image, Modal, Pressable, View, useWindowDimensions } from 'react-native
 import { useReducedMotion } from 'react-native-reanimated'
 import { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
 
-import { dropItemIconOf } from '../../../lib/assets/asset-lookup'
-import { findDropItem } from '../../../lib/drop/drop-items'
+import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
+import { findDropItem } from '@maple-routine/core/lib/drop/drop-items'
 import { dropEffectFrames, screenEffectScale } from './drop-effect-layout'
 
 import { AnimatedView, Svg } from '../../../lib/nativewind-interop'

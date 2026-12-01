@@ -15,10 +15,10 @@ jest.mock('../../../hooks/useSettingsNavigation', () => ({
   __esModule: true,
   useSettingsNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack }),
 }))
-jest.mock('../../../native/browser', () => ({ openInAppBrowser: jest.fn() }))
+jest.mock('../../../native/in-app-browser', () => ({ openInAppBrowser: jest.fn() }))
 // jest 의 RN `TextInput` 은 목 컴포넌트라 넘는 입력을 되돌리는 네이티브 명령을 받을 칸이 없다.
 jest.mock('../../../components/atoms/TextInput/set-native-text', () => ({ setNativeText: jest.fn() }))
-jest.mock('../../../storage/maple-id-names', () => ({
+jest.mock('@maple-routine/core/storage/maple-id-names', () => ({
   getMapleIdNames: jest.fn(async () => ({})),
   setMapleIdNames: jest.fn(async () => undefined),
 }))
@@ -29,9 +29,9 @@ mockNavigate = jest.fn()
 mockGoBack = jest.fn()
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import type { AccountManageView, ManagedAccount } from '../../../features/account-manage/accounts'
-import { useAccountManageStore } from '../../../features/account-manage/store'
-import { useMapleIdNamesStore } from '../../../features/maple-id/names'
+import type { AccountManageView, ManagedAccount } from '@maple-routine/core/features/account-manage/accounts'
+import { useAccountManageStore } from '@maple-routine/core/features/account-manage/store'
+import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 import { SettingsAccountDetailScreen } from '../SettingsAccountDetailScreen'
 import { SettingsAccountsScreen } from '../SettingsAccountsScreen'
 

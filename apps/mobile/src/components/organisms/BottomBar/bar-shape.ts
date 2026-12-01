@@ -4,7 +4,7 @@
  *
  * 컴포넌트 파일이 아닌 것은 값을 내보내면 fast refresh 가 깨지기 때문이다.
  */
-import type { ShadowLayer } from '../../../lib/shadow'
+import type { ShadowLayer } from '@maple-routine/core/lib/shadow'
 
 /**
  * 유리가 없는 곳(iOS 26 미만 · 안드로이드)에서 쉬는 알약의 판 그림자. 설정의 미리보기도 같은 값이다.

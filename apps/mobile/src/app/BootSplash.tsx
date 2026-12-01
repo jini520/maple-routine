@@ -13,11 +13,11 @@ import snow3 from '../../assets/splash/snow-3.png'
 import snow4 from '../../assets/splash/snow-4.png'
 import snow5 from '../../assets/splash/snow-5.png'
 import snow6 from '../../assets/splash/snow-6.png'
-import { FIRST_RUN_HOLD_MS } from '../features/live-update/store'
+import { FIRST_RUN_HOLD_MS } from '@maple-routine/core/features/live-update/store'
 import { resolveSystemTheme } from '../features/theme/system-theme'
 import { markBootSplashDone } from '../hooks/useBootSplashDone'
 import { getThemeDefinition } from '../lib/theme/theme-registry'
-import { hideSplashScreen } from '../native/splash-screen'
+import { hideSplashScreen } from '@maple-routine/core/native/splash-screen'
 import {
   entranceEndMs,
   fallAnimation,

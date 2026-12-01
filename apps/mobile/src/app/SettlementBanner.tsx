@@ -24,9 +24,9 @@ import { useState } from 'react'
 import { ClockIcon } from '../components/atoms'
 import { InfoStrip } from '../components/molecules/InfoStrip/InfoStrip'
 import { FaqSheet } from '../components/organisms/FaqSheet/FaqSheet'
-import { SETTLEMENT_BANNER_TITLE } from '../features/settlement/banner-text'
-import { useFaqSheet } from '../features/faq/use-faq-sheet'
-import { useSettlementBanner } from '../features/settlement/query'
+import { SETTLEMENT_BANNER_TITLE } from '@maple-routine/core/features/settlement/banner-text'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { useSettlementBanner } from '@maple-routine/core/features/settlement/query'
 
 export function SettlementBanner(props: {
   testID: string

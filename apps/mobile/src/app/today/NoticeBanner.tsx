@@ -23,8 +23,8 @@ import {
   MegaphoneIcon,
   Text,
 } from '../../components/atoms'
-import { useNoticeBanner } from '../../features/notice/notice-query'
-import { formatNoticeDate } from '../../features/notice/format'
+import { useNoticeBanner } from '@maple-routine/core/features/notice/notice-query'
+import { formatNoticeDate } from '@maple-routine/core/features/notice/format'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 
 /** 32px 버튼을 권장 타깃 44px 로 되돌린다. 좌우는 안 넓힌다 - 나란히 선 둘이 겹친다. */

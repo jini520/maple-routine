@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
-import type { CharacterIssueKind } from '../../features/boss-profit/round-view'
-import type { BossProfitStore } from '../../features/boss-profit/store'
-import type { RecordedDrop } from '../../types/drops'
+import type { CharacterIssueKind } from '@maple-routine/core/features/boss-profit/round-view'
+import type { BossProfitStore } from '@maple-routine/core/features/boss-profit/store'
+import type { RecordedDrop } from '@maple-routine/core/types/drops'
 
 // 보스 수익 화면의 기간·탭 맥락과 스토어 바인딩을 자손에게 내리는 컨텍스트.
 //

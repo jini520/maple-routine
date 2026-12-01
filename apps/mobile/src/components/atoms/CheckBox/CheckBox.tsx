@@ -1,6 +1,6 @@
 import { View } from 'react-native'
 
-import { withAlpha } from '../../../lib/color'
+import { withAlpha } from '@maple-routine/core/lib/color'
 import { useThemeAppearance } from '../../../theme/context'
 import { CheckIcon } from '../Icon'
 

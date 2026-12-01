@@ -2,11 +2,11 @@
 import { act, fireEvent } from '@testing-library/react-native'
 import { Dimensions } from 'react-native'
 
-import { useTextSizeStore } from '../../../features/text-size/store'
-import { TEXT_REFERENCE_WIDTH, TEXT_SIZE_LABELS } from '../../../lib/text-size'
-import { getTextSize } from '../../../storage/text-size'
-import { installFakePreferences } from '../../../storage/__tests__/fake-preferences'
-import { __resetTextScaleForTest, getTextScale } from '../../../theme/text-scale'
+import { useTextSizeStore } from '@maple-routine/core/features/text-size/store'
+import { TEXT_REFERENCE_WIDTH, TEXT_SIZE_LABELS } from '@maple-routine/core/lib/text-size'
+import { getTextSize } from '@maple-routine/core/storage/text-size'
+import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
+import { __resetTextScaleForTest, getTextScale } from '@maple-routine/core/features/text-size/scale'
 
 import { flattenStyle, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { SettingsTextSizeScreen } from '../SettingsTextSizeScreen'

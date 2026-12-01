@@ -21,7 +21,7 @@
  * 이 배열은 코드 상수다. 저장 스키마도 마이그레이션도 만들지 않는다.
  */
 
-import type { WidgetPlacement } from '../../../lib/today/widget-layout'
+import type { WidgetPlacement } from '@maple-routine/core/lib/today/widget-layout'
 import type { WidgetId } from './types'
 
 /** `WidgetPlacement` 의 `id` 를 레지스트리에 있는 것으로 좁힌다. 오타가 타입에서 걸린다. */

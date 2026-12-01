@@ -1,4 +1,4 @@
-// 에셋 목록 생성기. `npm run assets:gen`
+// 에셋 목록 생성기. 저장소 루트에서 `pnpm assets:gen`
 //
 // `src/assets/` 아래 그림 파일을 훑어 **슬러그 → 에셋** 목록을
 // `src/assets/generated/*.ts` 로 낸다. **빌드 타임이 아니라 커밋 타임**에 하므로 번들러를 안 거치고도
@@ -6,7 +6,7 @@
 //
 // 파일 안에는 평범한 ESM 에셋 import 만 있고, 그 값이 무엇이 되는지는 번들러가 정한다(Metro 는
 // 에셋 id). 그래서 플랫폼별 생성물이 필요 없고, 갈리는 것은 값의 **타입 한 줄**뿐이다
-// (`src/types/image-asset.ts` ↔ `.native.ts`).
+// (core 의 `types/image-asset.ts` ↔ `.native.ts`).
 //
 // 무엇을 훑을지는 이 파일이 아니라 `src/assets/asset-groups.ts` 가 정한다.
 // 같은 표를 생성물 검사 테스트도 읽는다(표가 두 벌이면 검사가 통과하는데 목록이 틀릴 수 있다).
@@ -62,7 +62,7 @@ function header(group, note) {
     '/**',
     ' * ⚠️ 이 파일은 생성물이다. **손으로 고치지 마라.** 고쳐도 다음 생성에서 사라진다.',
     ' *',
-    ` * 만드는 법: \`npm run assets:gen\` (scripts/generate-asset-manifest.mjs)`,
+    ` * 만드는 법: 저장소 루트에서 \`pnpm assets:gen\` (scripts/generate-asset-manifest.mjs)`,
     ` * 무엇: ${group.purpose}`,
     ` * 원본: ${group.dirs.map((dir) => `src/assets/${dir}/*.{${group.extensions.join(',')}}`).join(' · ')}`,
     ' *',
@@ -80,7 +80,7 @@ function renderRecord(group, entries) {
   return [
     header(group),
     '',
-    "import type { ImageAssetRef } from '../../types/image-asset'",
+    "import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'",
     '',
     ...imports,
     '',
@@ -102,7 +102,7 @@ function renderFrames(group, framesByDir) {
   return [
     header(group, '순서가 곧 재생 순서다. 파일 이름 앞의 숫자로 정렬해 둔다(렉시코 정렬은 10 < 2).'),
     '',
-    "import type { ImageAssetRef } from '../../types/image-asset'",
+    "import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'",
     '',
     ...imports,
     '',

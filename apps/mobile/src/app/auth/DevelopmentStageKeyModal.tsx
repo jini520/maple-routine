@@ -17,8 +17,8 @@
  */
 import { View } from 'react-native'
 
-import { useAuthStore } from '../../features/auth/store'
-import { openInAppBrowser } from '../../native/browser'
+import { useAuthStore } from '@maple-routine/core/features/auth/store'
+import { openInAppBrowser } from '../../native/in-app-browser'
 
 import { KeyRoundIcon } from '../../components/atoms'
 import { InsetRow } from '../../components/molecules/InsetRow/InsetRow'

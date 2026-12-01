@@ -26,7 +26,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
 import { act, fireEvent, screen } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../../__tests__/render-atom'
-import type { FaqSheetContent } from '../../../../types/faq'
+import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import { FaqButton } from '../FaqButton'
 
 const 묶음: FaqSheetContent = {

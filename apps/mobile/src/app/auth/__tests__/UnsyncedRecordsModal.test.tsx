@@ -1,7 +1,7 @@
 // 다른 사람으로 로그인할 때 앞 사람의 올리지 못한 기록을 버릴지 묻는 모달. 문구는 사용자가 골랐다.
 import { act, fireEvent } from '@testing-library/react-native'
 
-import { useUnsyncedPromptStore } from '../../../features/auth/unsynced-prompt'
+import { useUnsyncedPromptStore } from '@maple-routine/core/features/auth/unsynced-prompt'
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { UnsyncedRecordsModal } from '../UnsyncedRecordsModal'
 

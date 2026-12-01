@@ -22,7 +22,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
 })
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import type { MvpGradeEntry } from '../../../lib/mvp/history'
+import type { MvpGradeEntry } from '@maple-routine/core/lib/mvp/history'
 import { GradeChangeSheet, GradeEditSheet } from '../MvpGradeSheets'
 
 const TODAY = '2026-09-22'

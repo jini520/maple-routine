@@ -17,11 +17,11 @@ import { Image, View, type LayoutChangeEvent } from 'react-native'
 import { Text } from '../../components/atoms'
 import { BossRingPortrait } from '../../components/molecules/BossRingPortrait/BossRingPortrait'
 import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
-import { worldEmblemUrl } from '../../lib/assets/asset-lookup'
-import { bossPortraitAssetIdOf, bossShortNameOf } from '../../lib/boss/bosses'
-import { worldNameOf } from '../../lib/world/worlds'
+import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitAssetIdOf, bossShortNameOf } from '@maple-routine/core/lib/boss/bosses'
+import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
 import { useTextScale } from '../../theme/text-scale'
-import type { BossDifficulty } from '../../types'
+import type { BossDifficulty } from '@maple-routine/core/types'
 import {
   CELL_PADDING_Y,
   CELL_SIZES,

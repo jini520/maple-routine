@@ -1,6 +1,6 @@
 import { openAuthSessionAsync, openBrowserAsync, WebBrowserPresentationStyle } from 'expo-web-browser'
 
-import type { BrowserPort } from '../ports'
+import type { BrowserPort } from '@maple-routine/core/native/ports'
 
 /**
  * `BrowserPort` 의 RN 구현. iOS 는 SFSafariViewController, 안드로이드는 Chrome Custom Tabs 다.

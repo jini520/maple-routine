@@ -13,7 +13,7 @@
 
 import { THEME_NAMES, getThemeDefinition } from '../../lib/theme/theme-registry'
 import { THEME_TOKEN_KEYS } from '../../lib/theme/theme-derive'
-import { hexToOklch } from '../../lib/color'
+import { hexToOklch } from '@maple-routine/core/lib/color'
 import type { ThemeDefinition, ThemeName } from '../../types/theme'
 
 import {

@@ -1,6 +1,6 @@
 import { Appearance } from 'react-native'
 
-import type { ColorSchemePort } from '../ports'
+import type { ColorSchemePort } from '@maple-routine/core/native/ports'
 
 /**
  * `ColorSchemePort` 의 RN 구현.

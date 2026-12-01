@@ -2,9 +2,9 @@ import { fireEvent, within } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 
 import { renderAtom } from '../../../components/__tests__/render-atom'
-import { occurrencesInWeek } from '../../../features/party-appointments/occurrences'
-import { weekTimeline } from '../../../features/party-appointments/timeline'
-import type { PartyAppointment } from '../../../types/party-appointment'
+import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
+import { weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
+import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
 import { ScheduleTimeline, type ScheduleTimelineProps } from '../ScheduleTimeline'
 
 function once(id: string, dateKey: string, timeKst: string): PartyAppointment {

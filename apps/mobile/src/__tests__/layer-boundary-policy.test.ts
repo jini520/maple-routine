@@ -10,18 +10,26 @@
  * `native/` 의 포트를 거친다. 그래야 테스트가 포트만 바꿔 끼워 기능을 돌릴 수 있다.
  * 여기서는 허용하는 패키지만 적는다. 새 패키지를 막는 쪽이 기본이어야 네이티브 라이브러리가
  * 모르는 사이에 들어오지 않는다.
+ *
+ * `features/` 와 `storage/` 는 대부분 `packages/core` 에 있고 앱에는 테마처럼 앱만 쓰는 것이 남아서, 두 곳을 함께 본다.
+ * 앱은 core 를 `@maple-routine/core/<경로>` 로 가져오므로 그 지정자도 core 의 그 폴더로 푼다.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 const SRC = path.resolve(__dirname, '..')
+const REPO = path.resolve(__dirname, '../../../..')
+const CORE = path.join(REPO, 'packages/core')
+const CORE_PACKAGE = '@maple-routine/core'
 
 /**
- * `features/` 가 가져와도 되는 바깥 패키지. 네이티브 코드가 없는 JS 라이브러리만 둔다.
+ * `features/` 가 가져와도 되는 바깥 패키지. 네이티브 코드가 없는 JS 라이브러리와 core 만 둔다.
  *
- * `react-native` 는 `Platform` 같은 범용 API 때문에 남겨 둔다.
+ * `react-native` 는 `Platform` 같은 범용 API 때문에 남겨 둔다. core 의 `features/` 는 그것도 못 가져오는데, 그 검사는
+ * core 의 `package-boundary-policy.test.ts` 가 맡는다.
  */
 const FEATURE_ALLOWED_PACKAGES = [
+  CORE_PACKAGE,
   'react',
   'react-native',
   'zustand',
@@ -89,14 +97,26 @@ function packageName(specifier: string): string {
 }
 
 function relative(file: string): string {
-  return path.relative(SRC, file)
+  return path.relative(REPO, file)
 }
+
+/** 지정자가 가리키는 절대 경로. 상대 경로와 core 패키지 경로만 풀고, 다른 바깥 패키지는 `null`. */
+function targetOf(file: string, specifier: string): string | null {
+  if (specifier.startsWith('.')) return path.resolve(path.dirname(file), specifier)
+  if (specifier === CORE_PACKAGE || specifier.startsWith(`${CORE_PACKAGE}/`)) {
+    return path.join(CORE, specifier.slice(CORE_PACKAGE.length))
+  }
+  return null
+}
+
+const FEATURE_DIRS = [path.join(SRC, 'features'), path.join(CORE, 'features')]
+const STORAGE_DIRS = [path.join(SRC, 'storage'), path.join(CORE, 'storage')]
 
 describe('화면과 기능 코드의 import 경계', () => {
   it('검사할 파일이 실제로 있다', () => {
     // 경로가 틀려 0개를 훑고도 통과하는 일을 막는다.
     expect(productSourceFiles(path.join(SRC, 'app')).length).toBeGreaterThan(50)
-    expect(productSourceFiles(path.join(SRC, 'features')).length).toBeGreaterThan(50)
+    expect(productSourceFiles(path.join(CORE, 'features')).length).toBeGreaterThan(50)
   })
 
   it('import 절을 타입 전용과 값으로 가른다', () => {
@@ -108,13 +128,12 @@ describe('화면과 기능 코드의 import 경계', () => {
   })
 
   it('app/ 은 storage/ 에서 값을 가져오지 않는다', () => {
-    const storageDir = path.join(SRC, 'storage')
     const violations = productSourceFiles(path.join(SRC, 'app')).flatMap((file) =>
       importsOf(file)
         .filter(({ specifier, typeOnly }) => {
-          if (typeOnly || !specifier.startsWith('.')) return false
-          const target = path.resolve(path.dirname(file), specifier)
-          return target === storageDir || target.startsWith(storageDir + path.sep)
+          const target = typeOnly ? null : targetOf(file, specifier)
+          if (target === null) return false
+          return STORAGE_DIRS.some((dir) => target === dir || target.startsWith(dir + path.sep))
         })
         .map(({ specifier }) => `${relative(file)}: ${specifier}`),
     )
@@ -123,7 +142,7 @@ describe('화면과 기능 코드의 import 경계', () => {
   })
 
   it('features/ 는 허용 목록 밖의 패키지를 가져오지 않는다', () => {
-    const violations = productSourceFiles(path.join(SRC, 'features')).flatMap((file) =>
+    const violations = FEATURE_DIRS.flatMap(productSourceFiles).flatMap((file) =>
       importsOf(file)
         .filter(({ specifier, typeOnly }) => {
           if (typeOnly || specifier.startsWith('.')) return false

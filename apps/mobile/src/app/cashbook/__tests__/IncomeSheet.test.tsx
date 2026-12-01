@@ -29,7 +29,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
 })
 
 // 자동 수수료가 읽는 등급 기록. 루디(ocid-1)는 다이아 ID, 아델(ocid-2)은 등급이 없는 ID 다.
-jest.mock('../../../features/mvp-grade/fee-context', () => ({
+jest.mock('@maple-routine/core/features/mvp-grade/fee-context', () => ({
   loadFeeContext: jest.fn(async () => ({
     histories: new Map([['A', [{ startDate: '2026-06-11', grade: 'diamond' }]]]),
     sightings: [
@@ -42,9 +42,9 @@ jest.mock('../../../features/mvp-grade/fee-context', () => ({
 
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
 import { IncomeSheet } from '../IncomeSheet'
-import { cashbookCategoriesTable } from '../../../lib/cashbook/categories'
-import { huntingGroundsTable } from '../../../lib/cashbook/hunting-grounds'
-import type { IncomeRecord } from '../../../storage/income'
+import { cashbookCategoriesTable } from '@maple-routine/core/lib/cashbook/categories'
+import { huntingGroundsTable } from '@maple-routine/core/lib/cashbook/hunting-grounds'
+import type { IncomeRecord } from '@maple-routine/core/storage/income'
 
 // 시트는 단계가 바뀌면 `StepVeil` 의 흐림을 300ms 동안 걷는다. 진짜 시계면 그 끝이 케이스가 끝나고
 // 언마운트하기 전에 `act` 밖에서 와서 시트를 다시 그린다.

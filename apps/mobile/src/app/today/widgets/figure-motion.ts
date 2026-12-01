@@ -3,15 +3,15 @@
  *
  * 무작위를 인자로 받는다. 안에서 `Math.random` 을 부르면 경계값을 테스트로 고를 수 없다.
  */
-import { BLINK_EMOTION, PICKABLE_EMOTIONS } from '../../../features/figure-motion/config'
+import { BLINK_EMOTION, PICKABLE_EMOTIONS } from '@maple-routine/core/features/figure-motion/config'
 import {
   DEFAULT_EMOTION,
   LOOK_ACTION_FRAMES,
   LOOK_ACTIONS,
   LOOK_EMOTION_FRAMES,
   lookFrameKey,
-} from '../../../lib/character-look'
-import type { FigureMotion, LookAction, LookEmotion, LookFrame } from '../../../types/figure-motion'
+} from '@maple-routine/core/lib/character-look'
+import type { FigureMotion, LookAction, LookEmotion, LookFrame } from '@maple-routine/core/types/figure-motion'
 
 /** 그림 한 칸. `liftPx` 는 땅에서 뜬 높이(화면 px)다. */
 export interface FigureStep {

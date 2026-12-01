@@ -6,13 +6,13 @@
  */
 import { Pressable, View } from 'react-native'
 
-import type { WeeklySubtotalState } from '../../features/boss-profit/store'
-import { dropRowKey } from '../../features/boss-profit/store'
-import type { BossProfitRow, BossProfitWeeklySubtotal } from '../../features/boss-profit/store'
-import { formatBossProfitPeriodLabel } from '../../lib/boss/boss-profit-period'
-import { sumDropPayout } from '../../lib/drop/drop-price'
+import type { WeeklySubtotalState } from '@maple-routine/core/features/boss-profit/store'
+import { dropRowKey } from '@maple-routine/core/features/boss-profit/store'
+import type { BossProfitRow, BossProfitWeeklySubtotal } from '@maple-routine/core/features/boss-profit/store'
+import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
+import { sumDropPayout } from '@maple-routine/core/lib/drop/drop-price'
 
-import { WEEKLY_BOSS_CLEAR_LIMIT } from '../../lib/boss/boss-matching'
+import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
 
 import { AnimatedNumber, Badge, BanIcon, RefreshCwIcon, Text } from '../../components/atoms'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'

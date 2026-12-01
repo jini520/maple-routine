@@ -50,7 +50,7 @@ import { nextScrimOpacity } from './scrim-opacity'
 import { useStepDissolve } from './step-dissolve'
 import { floatingLayerHeight, SHEET_SIDE_GAP_PX, SHEET_RADIUS, sheetShape } from './bottom-sheet-drag'
 import { sheetDragHandlers, type FixedRows } from './sheet-drag-handlers'
-import { screenCornerRadius } from '../../../native/screen-corners'
+import { screenCornerRadius } from '@maple-routine/core/native/screen-corners'
 import { SheetFooterInset } from './sheet-footer-inset'
 
 /**

@@ -25,8 +25,8 @@ import {
   formatRosterError,
   formatStaleRosterError,
   type RosterErrorPlace,
-} from '../../../features/schedule-sync/format'
-import { useAuthStore } from '../../../features/auth/store'
+} from '@maple-routine/core/features/schedule-sync/format'
+import { useAuthStore } from '@maple-routine/core/features/auth/store'
 
 import { Spinner, Text } from '../../atoms'
 import { CardBackdrop } from './CardBackdrop'

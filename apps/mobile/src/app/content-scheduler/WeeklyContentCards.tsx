@@ -4,10 +4,10 @@
  * 카드마다 배지 구성이 다르고, 어느 것을 그릴지는 `WeeklyContentCard` 가 컨텐츠 key 와 표의 `category` 로 가른다.
  * 틀과 그림은 일일 카드와 같은 `ContentCardFrame` · `contentArtOf` 다. 카테고리는 묶음 제목이 말해 카드에 카테고리 배지를 달지 않는다.
  */
-import { weeklyContentCompletion } from '../../features/content-scheduler/content-completion'
-import { isContentBlocked } from '../../lib/scheduler/required-level'
-import { contentDisplayNameOf, findContent } from '../../lib/scheduler/contents'
-import type { WeeklyContent } from '../../types'
+import { weeklyContentCompletion } from '@maple-routine/core/features/content-scheduler/content-completion'
+import { isContentBlocked } from '@maple-routine/core/lib/scheduler/required-level'
+import { contentDisplayNameOf, findContent } from '@maple-routine/core/lib/scheduler/contents'
+import type { WeeklyContent } from '@maple-routine/core/types'
 
 import { Badge } from '../../components/atoms'
 import { WeeklyQuestStatus } from './content-badges'
@@ -23,7 +23,7 @@ import {
   MONSTER_PARK_EXTREME_KEY,
   isWeeklyQuestContent,
   isWeeklyRegionalContent,
-} from '../../lib/scheduler/content-kinds'
+} from '@maple-routine/core/lib/scheduler/content-kinds'
 
 /** 진행 불가면 상태 배지를 **대체**한다(늘리지 않는다). */
 const BLOCKED_BADGE = (

@@ -43,7 +43,7 @@ jest.mock('react-native-gesture-handler', () => {
   }
 })
 
-jest.mock('../../../features/app-review/request', () => ({ holdReviewRequest: jest.fn() }))
+jest.mock('@maple-routine/core/features/app-review/request', () => ({ holdReviewRequest: jest.fn() }))
 
 jest.mock('@gorhom/bottom-sheet', () => {
   const ReactNative = jest.requireActual<typeof import('react-native')>('react-native')
@@ -67,14 +67,14 @@ jest.mock('@gorhom/bottom-sheet', () => {
   }
 })
 
-import { useDropEffectStore } from '../../../features/drop-effect/store'
+import { useDropEffectStore } from '@maple-routine/core/features/drop-effect/store'
 
 import { installMemoryPreferences } from '../../../navigation/__tests__/memory-preferences'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { BossDropSheet } from '../BossDropSheet'
-import { dropPayoutMeso } from '../../../lib/drop/drop-price'
-import type { RecordedDrop } from '../../../types/drops'
+import { dropPayoutMeso } from '@maple-routine/core/lib/drop/drop-price'
+import type { RecordedDrop } from '@maple-routine/core/types/drops'
 
 // 연출 토글은 전역 스토어라 케이스 사이 오염을 막기 위해 매번 기본값(연출 표시)으로 되돌린다.
 // 토글은 저장소까지 내려가므로 포트도 함께 주입한다.
@@ -291,7 +291,7 @@ describe('BossDropSheet: 드롭 연출', () => {
 
   // 연출 위에 리뷰 팝업이 뜨면 연출을 가린다. 연출이 서 있는 동안만 미루고, 시트가 닫히면 풀어 준다.
   it('연출이 서 있는 동안 리뷰 요청을 미루고, 시트가 닫히면 푼다', async () => {
-    const { holdReviewRequest } = jest.requireMock('../../../features/app-review/request') as { holdReviewRequest: jest.Mock }
+    const { holdReviewRequest } = jest.requireMock('@maple-routine/core/features/app-review/request') as { holdReviewRequest: jest.Mock }
     const release = jest.fn()
     holdReviewRequest.mockReset().mockReturnValue(release)
     const { result } = renderSheet()

@@ -28,20 +28,20 @@ jest.mock('@gorhom/bottom-sheet', () => {
 })
 
 // 파티 관리의 인원은 기기 저장소에서 온다. 시트가 그 값으로 열리는지를 이 목으로 가른다.
-jest.mock('../../../features/manual-completion/record', () => ({
-  ...jest.requireActual('../../../features/manual-completion/record'),
+jest.mock('@maple-routine/core/features/manual-completion/record', () => ({
+  ...jest.requireActual('@maple-routine/core/features/manual-completion/record'),
   loadConfiguredPartySize: jest.fn(),
 }))
 // 서버가 연 보스는 쿼리 훅이 낸다. 이 하네스에는 쿼리 클라이언트가 없어 훅을 세운다.
-jest.mock('../../../features/manual-completion/query', () => ({ useManualCompletionBosses: jest.fn() }))
+jest.mock('@maple-routine/core/features/manual-completion/query', () => ({ useManualCompletionBosses: jest.fn() }))
 
 import { act, fireEvent } from '@testing-library/react-native'
 import type { render } from '@testing-library/react-native'
 
-import { useBossProfitStore } from '../../../features/boss-profit/store'
-import { useManualCompletionBosses } from '../../../features/manual-completion/query'
+import { useBossProfitStore } from '@maple-routine/core/features/boss-profit/store'
+import { useManualCompletionBosses } from '@maple-routine/core/features/manual-completion/query'
 import { BossProfitBossRow } from '../BossProfitBossRow'
-import { loadConfiguredPartySize } from '../../../features/manual-completion/record'
+import { loadConfiguredPartySize } from '@maple-routine/core/features/manual-completion/record'
 import { 보스행, 컨텍스트값, renderProfit, 주간보스, 주간보스이름, 주간보스줄, PERIOD, NOW } from './harness'
 
 const saveManualCompletion = jest.fn().mockResolvedValue(undefined)

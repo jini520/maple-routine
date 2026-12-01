@@ -1,7 +1,7 @@
 /**
  * 시세 등락의 색. 오르면 빨강(`rise-ink`) · 내리면 파랑(`fall-ink`) · 같으면 회색이다. 수입 · 지출의 두 색과 같다.
  */
-import type { MarketTone } from '../../../features/market/format'
+import type { MarketTone } from '@maple-routine/core/features/market/format'
 import type { ThemeTokens } from '../../../types/theme'
 
 /** 글자 클래스. */

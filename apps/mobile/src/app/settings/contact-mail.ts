@@ -6,7 +6,7 @@
  *
  * 플랫폼 분기를 화면에 인라인으로 적지 않고 여기 두는 이유는 두 분기를 다 재기 위해서다.
  */
-import { formatAppVersion } from '../../lib/app-version'
+import { formatAppVersion } from '@maple-routine/core/lib/app-version'
 
 export const CONTACT_EMAIL = 'support.mapleroutine@gmail.com'
 

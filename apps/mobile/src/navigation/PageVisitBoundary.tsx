@@ -11,7 +11,7 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react'
 
 import { BAR_SETTLE_MS } from '../components/organisms/BottomBar/bar-motion'
 import { runAfterTransitionEnd, type TransitionSource } from '../hooks/useRunAfterTransition'
-import { layerOfPage } from './bar-groups'
+import { layerOfPage } from '@maple-routine/core/navigation/bar-groups'
 import { getCurrentPage, subscribeCurrentPage } from './current-page'
 import { LAYER_STACK_ID, type TabRouteName } from './routes'
 

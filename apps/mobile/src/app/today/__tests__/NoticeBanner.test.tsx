@@ -5,16 +5,16 @@
 // ④ 버튼 둘이 각자 제 일을 한다.
 //
 // 고르는 규칙은 `pick-banner-notice.spec.ts`, 앱 공지 쿼리와 닫은 기록은 `notice-query.spec.tsx` 가 본다.
-jest.mock('../../../features/notice/notice-query', () => ({ useNoticeBanner: jest.fn() }))
+jest.mock('@maple-routine/core/features/notice/notice-query', () => ({ useNoticeBanner: jest.fn() }))
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 
 import { act, fireEvent, screen } from '@testing-library/react-native'
 
 import { renderAtom } from '../../../components/__tests__/render-atom'
-import { useNoticeBanner } from '../../../features/notice/notice-query'
+import { useNoticeBanner } from '@maple-routine/core/features/notice/notice-query'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
-import type { Notice } from '../../../types/notice'
+import type { Notice } from '@maple-routine/core/types/notice'
 import { NoticeBanner } from '../NoticeBanner'
 
 const mockedBanner = jest.mocked(useNoticeBanner)

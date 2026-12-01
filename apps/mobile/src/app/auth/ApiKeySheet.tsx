@@ -12,7 +12,7 @@ import { View } from 'react-native'
 
 import { AlertTriangleIcon, Badge, IconBadge, KeyRoundIcon, Text } from '../../components/atoms'
 import { TopSheet } from '../../components/organisms/TopSheet/TopSheet'
-import { NEXON_LOGIN_ENABLED } from '../../features/auth/nexon-login-enabled'
+import { NEXON_LOGIN_ENABLED } from '@maple-routine/core/features/auth/nexon-login-enabled'
 import { ApiKeyForm } from './ApiKeyForm'
 
 export type ApiKeySheetPurpose = 'start' | 'replace' | 'add' | 'change'

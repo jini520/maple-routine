@@ -12,7 +12,7 @@ import Svg, { Path } from 'react-native-svg'
 
 import type { PopoverAnchorRect } from '../../../hooks/useAnchoredPopover'
 import { usePopoverPlacement } from '../../../hooks/usePopoverPlacement'
-import { CARET_HEIGHT, CARET_OVERLAP, CARET_WIDTH, anchorPopover } from '../../../lib/popover-anchor'
+import { CARET_HEIGHT, CARET_OVERLAP, CARET_WIDTH, anchorPopover } from '@maple-routine/core/lib/popover-anchor'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import { useThemeAppearance } from '../../../theme/context'
 import { buildPopoverScopeVariables, toColorVariableName } from '../../../theme/theme-vars'

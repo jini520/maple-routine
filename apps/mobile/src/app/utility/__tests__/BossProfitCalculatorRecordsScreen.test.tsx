@@ -2,18 +2,18 @@
 import { act, fireEvent } from '@testing-library/react-native'
 
 import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
-import { useBossProfitCalculatorStore } from '../../../features/boss-profit-calculator/store'
+import { useBossProfitCalculatorStore } from '@maple-routine/core/features/boss-profit-calculator/store'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
-import { bossPayoutMeso } from '../../../lib/boss/boss-profit-calculator'
-import { formatMesoUnits } from '../../../lib/drop/drop-price'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
-import { getBossProfitCalculatorRecords, setBossProfitCalculatorRecords, type BossProfitCalculatorRecord } from '../../../storage/boss-profit-calculator-records'
-import { installFakePreferences } from '../../../storage/__tests__/fake-preferences'
+import { bossPayoutMeso } from '@maple-routine/core/lib/boss/boss-profit-calculator'
+import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { getBossProfitCalculatorRecords, setBossProfitCalculatorRecords, type BossProfitCalculatorRecord } from '@maple-routine/core/storage/boss-profit-calculator-records'
+import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
 import { BossProfitCalculatorRecordsScreen } from '../BossProfitCalculatorRecordsScreen'
 
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 // 자동 수수료가 읽는 등급 기록. ocid-1 은 다이아(3%) 메이플 ID 이고, ocid-2 는 등급을 고르지 않은 메이플 ID 라 일반(5%)이다.
-jest.mock('../../../features/mvp-grade/fee-context', () => ({
+jest.mock('@maple-routine/core/features/mvp-grade/fee-context', () => ({
   loadFeeContext: jest.fn(async () => ({
     histories: new Map([['A', [{ startDate: '2026-06-01', grade: 'diamond' }]]]),
     sightings: [
@@ -25,7 +25,7 @@ jest.mock('../../../features/mvp-grade/fee-context', () => ({
 }))
 // 캐릭터는 쿼리 캐시에서 온다. 기록 줄의 이름을 보는 테스트만 채우고 나머지는 추적 캐릭터가 없는 상태로 둔다.
 const mockCharacters: { ocid: string; characterName: string; imageUrl: string }[] = []
-jest.mock('../../../features/boss-scheduler/use-boss-schedule', () => ({
+jest.mock('@maple-routine/core/features/boss-scheduler/use-boss-schedule', () => ({
   useBossSchedule: () => ({ status: 'loaded', characters: mockCharacters, error: null, trackedOcids: [], refresh: jest.fn() }),
 }))
 

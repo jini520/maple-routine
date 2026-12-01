@@ -30,7 +30,7 @@ const mockResubscribe = jest.fn(async () => {
   mockCalls.push('resubscribe:notice')
 })
 
-jest.mock('../features/app-entry/store', () => ({
+jest.mock('@maple-routine/core/features/app-entry/store', () => ({
   __esModule: true,
   useAppEntryStore: (selector: (state: unknown) => unknown) =>
     selector({
@@ -43,7 +43,7 @@ jest.mock('../features/app-entry/store', () => ({
 
 // 인증과 진입 단계가 **각각** 저장소를 읽는다. 둘 다 apiKey 를 보지만 묻는 것이 달라서
 // (로그인했는가 · 어느 화면이 서는가) 한쪽이 다른 쪽에서 파생되지 않는다.
-jest.mock('../features/auth/store', () => ({
+jest.mock('@maple-routine/core/features/auth/store', () => ({
   __esModule: true,
   useAuthStore: (selector: (state: unknown) => unknown) =>
     selector({
@@ -66,7 +66,7 @@ jest.mock('../features/theme/store', () => ({
     }),
 }))
 
-jest.mock('../features/tracking-mode/store', () => ({
+jest.mock('@maple-routine/core/features/tracking-mode/store', () => ({
   __esModule: true,
   useTrackingModeStore: (selector: (state: unknown) => unknown) =>
     selector({
@@ -76,7 +76,7 @@ jest.mock('../features/tracking-mode/store', () => ({
     }),
 }))
 
-jest.mock('../features/drop-effect/store', () => ({
+jest.mock('@maple-routine/core/features/drop-effect/store', () => ({
   __esModule: true,
   useDropEffectStore: (selector: (state: unknown) => unknown) =>
     selector({
@@ -86,7 +86,7 @@ jest.mock('../features/drop-effect/store', () => ({
     }),
 }))
 
-jest.mock('../features/over-frame/store', () => ({
+jest.mock('@maple-routine/core/features/over-frame/store', () => ({
   __esModule: true,
   useOverFrameStore: (selector: (state: unknown) => unknown) =>
     selector({
@@ -98,7 +98,7 @@ jest.mock('../features/over-frame/store', () => ({
 
 // 공지 구독. 복원이 **끝난 뒤에** 재구독이 도는지를 본다. 복원을 한 틱 늦게 끝내서, 복원을 기다리지
 // 않고 부르는 배선이면 재구독이 복원 끝보다 앞에 찍힌다.
-jest.mock('../features/notice/store', () => ({
+jest.mock('@maple-routine/core/features/notice/store', () => ({
   __esModule: true,
   useNoticeStore: (selector: (state: unknown) => unknown) =>
     selector({
@@ -137,7 +137,7 @@ const mockLiveUpdate = {
     mockCalls.push('check:liveUpdate')
   },
 }
-jest.mock('../features/live-update/store', () => {
+jest.mock('@maple-routine/core/features/live-update/store', () => {
   const useLiveUpdateStore = (selector?: (value: typeof mockLiveUpdate) => unknown) =>
     selector ? selector(mockLiveUpdate) : mockLiveUpdate
   useLiveUpdateStore.getState = () => mockLiveUpdate
@@ -146,13 +146,13 @@ jest.mock('../features/live-update/store', () => {
 
 // 키보드 구독은 포트를 거친다(`hooks/useKeyboardVisible.ts`). 주입 없이 렌더하면 슬롯이 던지고,
 // 그 던짐이 이 파일에서는 배선 문제가 아니라 **관측 대상이 아닌 것**이다(어댑터는 자기 테스트가 있다).
-jest.mock('../native/keyboard', () => ({
+jest.mock('@maple-routine/core/native/keyboard', () => ({
   __esModule: true,
   addKeyboardVisibilityListener: async () => () => {},
   addKeyboardHeightListener: async () => () => {},
 }))
 
-jest.mock('../native/splash-screen', () => ({
+jest.mock('@maple-routine/core/native/splash-screen', () => ({
   __esModule: true,
   hideSplashScreen: async () => {
     mockCalls.push('hideSplash')
@@ -177,7 +177,7 @@ jest.mock('../app/resumable-task/TaskHost', () => ({ __esModule: true, TaskHost:
 // 게임 데이터 받기는 자기 테스트가 따로 있다. 여기서는 준비 상태와 진행만 바꿔 끼운다.
 const NO_PROGRESS = { dataBytes: null as number | null, imageBytes: 0, imageTotal: 0 }
 const mockGameData = { phase: 'ready', progress: NO_PROGRESS }
-jest.mock('../features/game-data/sync', () => ({
+jest.mock('@maple-routine/core/features/game-data/sync', () => ({
   __esModule: true,
   useGameDataStatus: () => ({ phase: mockGameData.phase, progress: mockGameData.progress }),
   refreshGameData: jest.fn(async () => {
@@ -188,7 +188,7 @@ jest.mock('../features/game-data/sync', () => ({
 
 // 기기 변환은 자기 테스트가 따로 있다. 여기서는 단계만 바꿔 끼운다.
 const mockConversion = { phase: 'done' }
-jest.mock('../features/device-conversion/run', () => ({
+jest.mock('@maple-routine/core/features/device-conversion/run', () => ({
   __esModule: true,
   useDeviceConversionStatus: () => mockConversion.phase,
   retryDeviceConversion: jest.fn(async () => {
@@ -198,7 +198,7 @@ jest.mock('../features/device-conversion/run', () => ({
 
 // 점검 잠금은 자기 테스트가 따로 있다. 여기서는 잠겼는지만 바꿔 끼운다.
 const mockMaintenance = { locked: false, until: null, checkedAt: 0 }
-jest.mock('../features/server-maintenance/store', () => ({
+jest.mock('@maple-routine/core/features/server-maintenance/store', () => ({
   __esModule: true,
   useServerMaintenanceStore: (selector: (state: typeof mockMaintenance) => unknown) => selector(mockMaintenance),
   shownMaintenanceUntil: () => null,
@@ -211,7 +211,7 @@ jest.mock('../features/server-maintenance/store', () => ({
 import { AppShell } from '../app/AppShell'
 import { BOOT_SPLASH_HOLD_MS } from '../app/BootSplash'
 import { renderOverlay } from '../components/__tests__/render-atom'
-import { installAppStateFocus } from '../features/query/app-focus'
+import { installAppStateFocus } from '@maple-routine/core/features/query/app-focus'
 
 const RN_ROOT = path.resolve(__dirname, '../..')
 
@@ -493,7 +493,7 @@ describe('③ OTA 배선. live-update 스토어를 import 할 수 있고 업데�
   // 자리는 이 모듈을 쓰는 화면 하나가 아니라 여기다.
   it('live-update 스토어에 `import.meta` 가 없다', () => {
     const store = readFileSync(
-      path.join(RN_ROOT, 'src', 'features', 'live-update', 'store.ts'),
+      path.join(RN_ROOT, '..', '..', 'packages', 'core', 'features', 'live-update', 'store.ts'),
       'utf8',
     )
 

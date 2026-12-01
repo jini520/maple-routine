@@ -13,8 +13,8 @@
 
 import { Image, View } from 'react-native'
 
-import { formatMesoShort } from '../../../lib/boss/boss-profit-delta'
-import { dropItemIconOf } from '../../../lib/assets/asset-lookup'
+import { formatMesoShort } from '@maple-routine/core/lib/boss/boss-profit-delta'
+import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 
 import { Text } from '../../../components/atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'

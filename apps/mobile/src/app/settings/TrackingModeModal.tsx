@@ -4,9 +4,9 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 
-import { useToastStore } from '../../features/toast/store'
-import { useTrackingModeStore } from '../../features/tracking-mode/store'
-import type { TrackingMode } from '../../storage/tracking-mode'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
 
 import { Button, ListChecksIcon } from '../../components/atoms'
 import { ModalHeader } from '../../components/molecules/ModalHeader/ModalHeader'

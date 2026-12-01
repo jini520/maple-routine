@@ -13,9 +13,9 @@ import {
   cancelPendingAccountDeletion,
   deletionDateText,
   pendingAccountDeletion,
-} from '../../features/auth/account-deletion'
-import { useAuthStore } from '../../features/auth/store'
-import { useToastStore } from '../../features/toast/store'
+} from '@maple-routine/core/features/auth/account-deletion'
+import { useAuthStore } from '@maple-routine/core/features/auth/store'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
 
 export function AccountDeletionPrompt(): React.JSX.Element | null {
   const status = useAuthStore((state) => state.status)

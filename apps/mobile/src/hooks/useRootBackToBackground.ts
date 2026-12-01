@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { BackHandler } from 'react-native'
-import { moveAppToBackground } from '../native/back-gesture'
+import { moveAppToBackground } from '@maple-routine/core/native/back-gesture'
 
 /**
  * 스택이 비었을 때의 뒤로가기. 묻지 않고 백그라운드로.

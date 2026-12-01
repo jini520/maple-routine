@@ -8,7 +8,7 @@
 import { within } from '@testing-library/react-native'
 
 import { flattenStyle, renderOverlay, 기본테마 } from '../../../../components/__tests__/render-atom'
-import { withAlpha } from '../../../../lib/color'
+import { withAlpha } from '@maple-routine/core/lib/color'
 import { SharedContentsWidget } from '../SharedContentsWidget'
 import { 공유계열, 공유항목, 공유컨텐츠, 뷰모델 } from './widget-fixture'
 import type { SharedContentGroupView } from '../../view-model'

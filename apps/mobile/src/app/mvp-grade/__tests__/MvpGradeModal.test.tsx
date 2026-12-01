@@ -2,8 +2,8 @@
 import { fireEvent, within } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import type { MvpAsk } from '../../../features/mvp-grade/ask'
-import type { MvpAskAccount } from '../../../features/mvp-grade/flow-store'
+import type { MvpAsk } from '@maple-routine/core/features/mvp-grade/ask'
+import type { MvpAskAccount } from '@maple-routine/core/features/mvp-grade/flow-store'
 import { MvpGradeModal } from '../MvpGradeModal'
 
 const TODAY = '2026-09-22'

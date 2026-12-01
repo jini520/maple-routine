@@ -16,26 +16,26 @@
 // 여기서는 **화면이 그 규칙에 닿는 두 번째 경로**인 접근성 액션으로 본다(끌기와 같은 문을 쓰므로,
 // 결과가 `moveOcid` 와 같은지는 그쪽으로 확인된다).
 import { act, fireEvent, within } from '@testing-library/react-native'
-import { worldKeyOfApiName } from '../../../lib/world/worlds'
+import { worldKeyOfApiName } from '@maple-routine/core/lib/world/worlds'
 
-import { getCharacterPickerRoster } from '../../../features/schedule-sync/schedule-sync'
-import { fetchCharacterList } from '../../../nexon/character'
-import { NexonAuthError, NexonRateLimitError } from '../../../nexon/errors'
-import { getAuthConfig } from '../../../storage/api-key'
+import { getCharacterPickerRoster } from '@maple-routine/core/features/schedule-sync/schedule-sync'
+import { fetchCharacterList } from '@maple-routine/core/nexon/character'
+import { NexonAuthError, NexonRateLimitError } from '@maple-routine/core/nexon/errors'
+import { getAuthConfig } from '@maple-routine/core/storage/api-key'
 import {
   clearRepresentativeCharacter,
   getRepresentativeCharacter,
   setRepresentativeCharacter,
-} from '../../../storage/character-selection'
-import { getScheduleProbeLedger } from '../../../storage/schedule-probe-ledger'
-import { queryClient } from '../../../features/query/client'
-import { queryKeys } from '../../../features/query/keys'
-import { useCharacterSelectionStore } from '../../../features/character-selection/store'
-import { CHARACTER_BASIC_TTL_MS } from '../../../features/schedule-sync/character-basic-fetch'
-import { saveTrackedCharacters } from '../../../features/schedule-sync/save-tracked'
-import { useTrackedOcids } from '../../../features/schedule-sync/use-schedule-queries'
-import type { CachedCharacterBasicEntry } from '../../../storage/character-basic-cache'
-import type { CharacterPickerEntry, MapleAccount, MapleCharacter } from '../../../types'
+} from '@maple-routine/core/storage/character-selection'
+import { getScheduleProbeLedger } from '@maple-routine/core/storage/schedule-probe-ledger'
+import { queryClient } from '@maple-routine/core/features/query/client'
+import { queryKeys } from '@maple-routine/core/features/query/keys'
+import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
+import { CHARACTER_BASIC_TTL_MS } from '@maple-routine/core/features/schedule-sync/character-basic-fetch'
+import { saveTrackedCharacters } from '@maple-routine/core/features/schedule-sync/save-tracked'
+import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
+import type { CachedCharacterBasicEntry } from '@maple-routine/core/storage/character-basic-cache'
+import type { CharacterPickerEntry, MapleAccount, MapleCharacter } from '@maple-routine/core/types'
 
 import {
   flattenStyle,
@@ -43,8 +43,8 @@ import {
   type AtomElement,
 } from '../../../components/__tests__/render-atom'
 import { moveOcid } from '../../../hooks/useSelectionDraft'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
-import { setHapticsPort } from '../../../native/ports'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { setHapticsPort } from '@maple-routine/core/native/ports'
 import { SettingsCharactersScreen } from '../SettingsCharactersScreen'
 import { useSettingsNavigation } from '../../../hooks/useSettingsNavigation'
 
@@ -55,34 +55,34 @@ const mockLeaveEmptyNexonLogin = jest.fn()
 const mockEvaluateMvpAsk = jest.fn()
 
 jest.mock('../../../hooks/useSettingsNavigation', () => ({ useSettingsNavigation: jest.fn() }))
-jest.mock('../../../nexon/character', () => ({ fetchCharacterList: jest.fn() }))
-jest.mock('../../../storage/api-key', () => ({ getAuthConfig: jest.fn() }))
-jest.mock('../../../storage/character-selection', () => ({
+jest.mock('@maple-routine/core/nexon/character', () => ({ fetchCharacterList: jest.fn() }))
+jest.mock('@maple-routine/core/storage/api-key', () => ({ getAuthConfig: jest.fn() }))
+jest.mock('@maple-routine/core/storage/character-selection', () => ({
   getRepresentativeCharacter: jest.fn(),
   setRepresentativeCharacter: jest.fn(),
   clearRepresentativeCharacter: jest.fn(),
 }))
-jest.mock('../../../storage/schedule-probe-ledger', () => ({ getScheduleProbeLedger: jest.fn() }))
+jest.mock('@maple-routine/core/storage/schedule-probe-ledger', () => ({ getScheduleProbeLedger: jest.fn() }))
 
 // `toScheduleSyncError` 는 실물을 쓴다(문구가 원인에서 나온다). `...requireActual` 을
 // 통째로 쓰면 순환 참조가 아직 구성 중인 모듈을 `undefined` 로 만난다. 부분 모킹이 그 처방이다.
-jest.mock('../../../features/schedule-sync/schedule-sync', () => ({
-  toScheduleSyncError: jest.requireActual<typeof import('../../../features/schedule-sync/errors')>(
-    '../../../features/schedule-sync/errors',
+jest.mock('@maple-routine/core/features/schedule-sync/schedule-sync', () => ({
+  toScheduleSyncError: jest.requireActual<typeof import('@maple-routine/core/features/schedule-sync/errors')>(
+    '@maple-routine/core/features/schedule-sync/errors',
   ).toScheduleSyncError,
   getCharacterPickerRoster: (...args: unknown[]) => mockGetRoster(...args),
 }))
 
 // 추적 목록은 쿼리 캐시에서 온다. 이 하네스에는 쿼리 클라이언트가 없어 훅을 세운다. 저장은 `saveTrackedCharacters`
 // 하나이고 무엇으로 불렸는가만 본다. 보스 수익은 회차와 기록 판에 매인 쿼리라 저장 뒤 따로 읽히지 않는다.
-jest.mock('../../../features/schedule-sync/use-schedule-queries', () => ({ useTrackedOcids: jest.fn() }))
-jest.mock('../../../features/schedule-sync/save-tracked', () => ({ saveTrackedCharacters: jest.fn() }))
+jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () => ({ useTrackedOcids: jest.fn() }))
+jest.mock('@maple-routine/core/features/schedule-sync/save-tracked', () => ({ saveTrackedCharacters: jest.fn() }))
 // 저장 뒤 새 메이플 ID 의 등급을 묻는다.
-jest.mock('../../../features/mvp-grade/flow-store', () => ({
+jest.mock('@maple-routine/core/features/mvp-grade/flow-store', () => ({
   useMvpAskStore: { getState: () => ({ evaluate: mockEvaluateMvpAsk }) },
 }))
 // 401·429 는 키 재입력 진입점으로 간다.
-jest.mock('../../../features/auth/store', () => ({
+jest.mock('@maple-routine/core/features/auth/store', () => ({
   useAuthStore: {
     getState: () => ({ noticeApiKeyIssue: mockNoticeApiKeyIssue, leaveEmptyNexonLogin: mockLeaveEmptyNexonLogin }),
   },

@@ -24,17 +24,17 @@ import {
   mesoTextOf,
   mesoValueOf,
   settleMesoText,
-} from '../../lib/meso-input/meso-pad'
-import { MESO_QUICK_ADDS } from '../../constants/domain/meso-quick-adds'
-import { openInputCard } from '../../features/input-card/store'
+} from '@maple-routine/core/lib/meso-input/meso-pad'
+import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
+import { openInputCard } from '@maple-routine/core/features/input-card/store'
 import type { InputCardChip, InputCardIcon } from '../../components/organisms/InputCard/InputCard'
-import type { SheetAccount } from '../../features/cashbook/account-names'
+import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
 import { characterDecorOf, characterOptions, ownerOptions } from './character-options'
 import { SelectValue, type SelectDecor } from './select-value'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
-import { monthKeyOf } from '../../lib/calendar'
+import { monthKeyOf } from '@maple-routine/core/lib/calendar'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import type { MesoUnitKey } from '../../types/meso-unit'
+import type { MesoUnitKey } from '@maple-routine/core/types/meso-unit'
 
 /**
  * 머리의 날짜 고르개. 두 시트가 함께 쓰고, 보스 직접 완료 시트와 같은 부품이다(`DateSelect` +

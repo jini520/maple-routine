@@ -23,7 +23,7 @@ import {
   getAdjacentMonthKey,
   monthKeyOf,
   WEEKDAY_LABELS,
-} from '../../../lib/calendar'
+} from '@maple-routine/core/lib/calendar'
 import type { PopoverAnchorRect } from '../../../hooks/useAnchoredPopover'
 
 /** 아이템 수익 팝오버와 같은 폭. 한 화면에서 팝오버 폭이 갈리면 안 된다. */

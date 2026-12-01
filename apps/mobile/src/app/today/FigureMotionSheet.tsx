@@ -21,12 +21,12 @@ import {
   PICKABLE_EMOTIONS,
   toggleFigureAction,
   toggleFigureEmotion,
-} from '../../features/figure-motion/config'
-import { useFigureMotionStore } from '../../features/figure-motion/store'
-import { lookFrameKey, lookFrameUrl } from '../../lib/character-look'
-import { boxShadowOf, type ShadowLayer } from '../../lib/shadow'
+} from '@maple-routine/core/features/figure-motion/config'
+import { useFigureMotionStore } from '@maple-routine/core/features/figure-motion/store'
+import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
+import { boxShadowOf, type ShadowLayer } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../theme/context'
-import type { FigureDurationMs, FigureMotion, LookAction, LookEmotion } from '../../types/figure-motion'
+import type { FigureDurationMs, FigureMotion, LookAction, LookEmotion } from '@maple-routine/core/types/figure-motion'
 import { tileSteps, type FigureStep } from './widgets/figure-motion'
 import { RepresentativeFigure } from './widgets/RepresentativeFigure'
 import { FIGURE_CACHE_POLICY, useFigureReady } from './widgets/useFigureStep'

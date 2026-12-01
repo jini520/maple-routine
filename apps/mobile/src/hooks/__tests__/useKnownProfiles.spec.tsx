@@ -5,14 +5,14 @@
 // 굳는다. 캐시는 쿼리 캐시 `characterBasic(ocid)` 라 `setQueryData` 로 심는다.
 import { renderHook, waitFor } from '@testing-library/react-native'
 
-import { queryClient } from '../../features/query/client'
-import { queryKeys } from '../../features/query/keys'
-import type { CachedCharacterBasicEntry } from '../../storage/character-basic-cache'
-import { getScheduleProbeLedger } from '../../storage/schedule-probe-ledger'
-import type { CharacterPickerEntry } from '../../types'
+import { queryClient } from '@maple-routine/core/features/query/client'
+import { queryKeys } from '@maple-routine/core/features/query/keys'
+import type { CachedCharacterBasicEntry } from '@maple-routine/core/storage/character-basic-cache'
+import { getScheduleProbeLedger } from '@maple-routine/core/storage/schedule-probe-ledger'
+import type { CharacterPickerEntry } from '@maple-routine/core/types'
 import { useKnownProfiles, type KnownProfiles } from '../useKnownProfiles'
 
-jest.mock('../../storage/schedule-probe-ledger', () => ({
+jest.mock('@maple-routine/core/storage/schedule-probe-ledger', () => ({
   getScheduleProbeLedger: jest.fn(),
 }))
 

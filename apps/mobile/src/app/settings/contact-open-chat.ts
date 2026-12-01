@@ -3,7 +3,7 @@
  */
 import { Linking } from 'react-native'
 
-import { openInAppBrowser } from '../../native/browser'
+import { openInAppBrowser } from '../../native/in-app-browser'
 
 /** 방의 웹 주소. 카카오톡이 없는 기기가 보는 안내 페이지이고, 거기에 카카오톡 설치 버튼이 있다 */
 export const OPEN_CHAT_WEB_URL = 'https://open.kakao.com/o/sbxo2RHi'

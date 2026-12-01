@@ -1,13 +1,13 @@
 // 보스 추가 단계가 처음 여는 캐릭터. 대표 캐릭터이고, 마지막으로 고른 캐릭터가 아니다.
 import { renderHook } from '@testing-library/react-native'
 
-import { useBossSchedule } from '../../../features/boss-scheduler/use-boss-schedule'
-import type { BossCharacterView } from '../../../features/boss-scheduler/views'
-import { useCharacterSelectionStore } from '../../../features/character-selection/store'
+import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
+import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
+import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { useBossPicker } from '../useBossPicker'
 
 // 캐릭터는 쿼리 캐시에서 온다. 훅 하나만 갈아 끼우고 보스 스토어(파티 인원 · 수동 추적)는 실물이다.
-jest.mock('../../../features/boss-scheduler/use-boss-schedule', () => ({ useBossSchedule: jest.fn() }))
+jest.mock('@maple-routine/core/features/boss-scheduler/use-boss-schedule', () => ({ useBossSchedule: jest.fn() }))
 
 const mockedUseBossSchedule = jest.mocked(useBossSchedule)
 

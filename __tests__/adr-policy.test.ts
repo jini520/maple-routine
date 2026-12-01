@@ -19,12 +19,13 @@ const ADR_DIR = join(ROOT, 'adr')
 /** 이 파일의 경로. 검사하려면 인용을 패턴으로 적어야 해서 소스 검사에서 뺀다. */
 const SELF = '__tests__/adr-policy.test.ts'
 
-/** 패키지마다의 `src/`(`apps/mobile/src` 등). 저장소 루트 기준 경로다. */
+/** 패키지마다의 소스 폴더. `src` 가 있으면 그 폴더(`apps/mobile/src`), 없으면 패키지 폴더(`packages/core`)다. 저장소 루트 기준 경로다. */
 function sourceDirs(): string[] {
   return ['apps', 'packages']
     .filter((group) => existsSync(join(REPO_ROOT, group)))
-    .flatMap((group) => readdirSync(join(REPO_ROOT, group)).map((name) => `${group}/${name}/src`))
-    .filter((rel) => existsSync(join(REPO_ROOT, rel)))
+    .flatMap((group) => readdirSync(join(REPO_ROOT, group)).map((name) => `${group}/${name}`))
+    .filter((pkg) => existsSync(join(REPO_ROOT, pkg, 'package.json')))
+    .map((pkg) => (existsSync(join(REPO_ROOT, pkg, 'src')) ? `${pkg}/src` : pkg))
 }
 const INDEX = join(ROOT, 'ADR.md')
 
@@ -230,9 +231,9 @@ describe('소스의 ADR 인용', () => {
   // 인용을 패턴으로 적어야 한다.
   // 번호를 걷고 `(결정 N)` 만 남긴 인용도 막는다. 어느 문서의 결정인지 안 적혀 있어 아무것도 가리키지 않는데,
   // 인용이 붙어 있으니 이유를 적은 것처럼 보인다. 이렇게 남은 것이 마흔여섯 곳이었다.
-  it('패키지마다의 src 를 실제로 찾았다', () => {
+  it('패키지마다의 소스 폴더를 실제로 찾았다', () => {
     // 경로가 틀려 0개를 훑고도 통과하는 것이 이런 가드의 흔한 실패다.
-    expect(sourceDirs()).toContain('apps/mobile/src')
+    expect(sourceDirs()).toEqual(expect.arrayContaining(['apps/mobile/src', 'packages/core']))
   })
 
   it('소스는 ADR 번호도 번호만 남은 결정 인용도 적지 않는다', () => {
@@ -251,9 +252,11 @@ describe('소스의 ADR 인용', () => {
   // 설정 · 스크립트 · 네이티브 모듈도 소스다. 이 검사가 `src/` 만 보는 동안 그쪽에 옛 번호가 백 줄 넘게 쌓였고,
   // 문서를 다시 쓰며 번호가 바뀌자 그 인용은 엉뚱한 문서를 가리켰다. 문서(`docs/` · `*.md`)는 번호로 가리키는
   // 것이 규칙이라 뺀다. 번호를 받는 스크립트와 그 테스트, 이 파일은 번호를 다루는 코드라 뺀다.
-  it('패키지 src 밖의 소스도 ADR 번호를 적지 않는다', () => {
+  // 소스 폴더 안이라도 위 검사가 보지 않는 파일(`.json` · 설정 `.js`)은 여기서 본다.
+  it('패키지 소스 폴더의 TS 파일 밖의 소스도 ADR 번호를 적지 않는다', () => {
     const exempt = new Set(['scripts/adr-number.mjs', 'scripts/__tests__/adr-number.test.mjs', SELF])
-    const inSourceDir = (rel: string) => sourceDirs().some((dir) => rel.startsWith(`${dir}/`))
+    const inSourceDir = (rel: string) =>
+      /\.tsx?$/.test(rel) && sourceDirs().some((dir) => rel.startsWith(`${dir}/`))
     const tracked = execFileSync('git', ['ls-files'], { cwd: REPO_ROOT, encoding: 'utf8' }).split('\n')
     const sources = tracked.filter(
       (rel) =>

@@ -9,8 +9,8 @@ import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg'
 
 import { Badge, difficultyBadgeStyle } from '../../atoms'
 import type { BadgeDifficulty } from '../../atoms/Badge/Badge'
-import { DIFFICULTY_NAME } from '../../../constants/domain/boss-difficulty'
-import type { BossDifficulty } from '../../../types'
+import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
+import type { BossDifficulty } from '@maple-routine/core/types'
 import { BossPortrait } from '../BossPortrait/BossPortrait'
 import { BADGE_SPILL, PORTRAIT_INSET, bossRingBox } from './boss-ring-box'
 

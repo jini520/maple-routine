@@ -4,12 +4,12 @@ import notifee from '@notifee/react-native'
 
 import App from './App'
 import { installPorts, loadGameData } from './src/boot'
-import { startQueryRuntime } from './src/features/query/client'
-import { startSettlementRecheck } from './src/features/settlement/query'
+import { startQueryRuntime } from '@maple-routine/core/features/query/client'
+import { startSettlementRecheck } from '@maple-routine/core/features/settlement/query'
 import { holdSplashUntilAppReady } from './src/boot-splash'
 import { handleBackgroundNotificationEvent } from './src/native/adapters/rn-notifications'
 import { defineBackgroundRefreshTask } from './src/native/adapters/rn-background-task'
-import { runBackgroundRefresh } from './src/features/schedule-alert/background-refresh'
+import { runBackgroundRefresh } from '@maple-routine/core/features/schedule-alert/background-refresh'
 
 // 포트 주입은 **저장소 · 네이티브를 건드리는 어떤 코드보다 먼저** 와야 한다. 주입 전 접근은 조용히
 // 넘어가지 않고 던지므로, 순서가 틀리면 무음 실패가 아니라 에러로 드러난다.

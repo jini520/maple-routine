@@ -2,7 +2,7 @@ import { act, fireEvent, within } from '@testing-library/react-native'
 import { processColor } from 'react-native'
 
 import { flattenStyle, renderOverlay, 기본테마 } from '../../../components/__tests__/render-atom'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { CumulativeSection } from '../CumulativeSection'
 
 function 수입(dateKey: string, meso: number): unknown {

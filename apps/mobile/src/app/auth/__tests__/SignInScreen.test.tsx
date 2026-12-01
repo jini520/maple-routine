@@ -7,14 +7,14 @@
 // 쓰임을 다 받아야 한다.
 import { act, fireEvent } from '@testing-library/react-native'
 
-import { useAuthStore } from '../../../features/auth/store'
-import { keepWords } from '../../../lib/keep-words'
+import { useAuthStore } from '@maple-routine/core/features/auth/store'
+import { keepWords } from '@maple-routine/core/lib/keep-words'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { openInAppBrowser } from '../../../native/browser'
+import { openInAppBrowser } from '../../../native/in-app-browser'
 import { SignInScreen } from '../SignInScreen'
 
-jest.mock('../../../native/browser', () => ({ openInAppBrowser: jest.fn() }))
+jest.mock('../../../native/in-app-browser', () => ({ openInAppBrowser: jest.fn() }))
 
 // FAQ 시트는 바텀시트다. 열린 내용을 재려고 모달을 평범한 View 로 바꾼다.
 jest.mock('@gorhom/bottom-sheet', () => {
@@ -39,22 +39,22 @@ jest.mock('@gorhom/bottom-sheet', () => {
   }
 })
 
-jest.mock('../../../features/auth/store', () => ({
+jest.mock('@maple-routine/core/features/auth/store', () => ({
   useAuthStore: jest.fn(),
 }))
-jest.mock('../../../features/auth/saved-key', () => ({ loadSavedApiKey: jest.fn(async () => mockSavedKey) }))
+jest.mock('@maple-routine/core/features/auth/saved-key', () => ({ loadSavedApiKey: jest.fn(async () => mockSavedKey) }))
 jest.mock('../../../hooks/useScreenNavigation', () => ({
   useScreenNavigation: () => ({ navigate: mockNavigate, goBack: jest.fn() }),
 }))
 // 온보딩 스택의 진입 단계. 셀렉터 훅과 `getState` 를 한 상태로 받는다.
-jest.mock('../../../features/app-entry/store', () => {
+jest.mock('@maple-routine/core/features/app-entry/store', () => {
   const hook = (selector: (state: unknown) => unknown) => selector(mockEntry)
   hook.getState = () => mockEntry
   return { useAppEntryStore: hook }
 })
 
 // 스토어 빌드는 꺼진 값으로 나간다. 켜진 화면과 꺼진 화면을 둘 다 잰다.
-jest.mock('../../../features/auth/nexon-login-enabled', () => ({
+jest.mock('@maple-routine/core/features/auth/nexon-login-enabled', () => ({
   get NEXON_LOGIN_ENABLED() {
     return mockNexonLoginEnabled
   },

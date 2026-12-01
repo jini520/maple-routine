@@ -1,7 +1,7 @@
 // 강화 전 · 강화 후 레벨 격자. 탭이 고르는 쪽을 정하고 칸이 그 값을 바꾼다.
 import { fireEvent } from '@testing-library/react-native'
 
-jest.mock('../../../../native/haptics', () => ({ selectionFeedback: jest.fn() }))
+jest.mock('@maple-routine/core/native/haptics', () => ({ selectionFeedback: jest.fn() }))
 
 import { renderAtom } from '../../../../components/__tests__/render-atom'
 import { LevelRangeGrid } from '../LevelRangeGrid'

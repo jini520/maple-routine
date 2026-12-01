@@ -1,7 +1,7 @@
 /**
  * 고가 드롭 표시. 그림은 셋까지이고 `+N` 은 그림으로 못 보인 나머지 개수다(사용자 지정).
  */
-import type { RecordedDrop } from '../../../../types/drops'
+import type { RecordedDrop } from '@maple-routine/core/types/drops'
 
 import { renderAtom } from '../../../__tests__/render-atom'
 import { ValuableDropMark } from '../ValuableDropMark'

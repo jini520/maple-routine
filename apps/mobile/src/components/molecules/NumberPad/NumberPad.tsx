@@ -28,7 +28,7 @@ import {
   NUMBER_PAD_PADDING_PX,
   NUMBER_PAD_SHADOW,
 } from '../../../lib/number-pad-metrics'
-import { boxShadowOf } from '../../../lib/shadow'
+import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../../theme/context'
 import { buildPopoverScopeVariables } from '../../../theme/theme-vars'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'

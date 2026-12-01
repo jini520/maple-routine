@@ -17,12 +17,12 @@ import { Image, ScrollView, View } from 'react-native'
 
 import { type PopoverAnchorRect } from '../../hooks/useAnchoredPopover'
 
-import { formatMesoShort } from '../../lib/boss/boss-profit-delta'
-import { sortDropsForDisplay, takeTopDropsByPayout } from '../../lib/drop/drop-order'
-import { dropPayoutMeso, dropSplitLabel } from '../../lib/drop/drop-price'
-import type { RecordedDrop } from '../../types/drops'
-import { dropItemIconOf } from '../../lib/assets/asset-lookup'
-import { dropItemNameOf } from '../../lib/drop/drop-items'
+import { formatMesoShort } from '@maple-routine/core/lib/boss/boss-profit-delta'
+import { sortDropsForDisplay, takeTopDropsByPayout } from '@maple-routine/core/lib/drop/drop-order'
+import { dropPayoutMeso, dropSplitLabel } from '@maple-routine/core/lib/drop/drop-price'
+import type { RecordedDrop } from '@maple-routine/core/types/drops'
+import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
+import { dropItemNameOf } from '@maple-routine/core/lib/drop/drop-items'
 
 import { Text } from '../../components/atoms'
 import { AnchoredPopover } from '../../components/molecules/Popover/Popover'

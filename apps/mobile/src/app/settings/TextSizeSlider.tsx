@@ -9,9 +9,9 @@ import { useState } from 'react'
 import { Pressable, View, type AccessibilityActionEvent } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 
-import { TEXT_SIZES, TEXT_SIZE_LABELS } from '../../lib/text-size'
-import { selectionFeedback } from '../../native/haptics'
-import type { TextSize } from '../../types/text-size'
+import { TEXT_SIZES, TEXT_SIZE_LABELS } from '@maple-routine/core/lib/text-size'
+import { selectionFeedback } from '@maple-routine/core/native/haptics'
+import type { TextSize } from '@maple-routine/core/types/text-size'
 
 import { Text } from '../../components/atoms'
 

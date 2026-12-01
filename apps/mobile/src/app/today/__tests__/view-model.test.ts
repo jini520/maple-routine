@@ -1,7 +1,7 @@
-import { WEEKLY_BOSS_CLEAR_LIMIT } from '../../../lib/boss/boss-matching'
-import { DEFAULT_QUICK_LINKS } from '../../../features/quick-links/config'
-import { DEFAULT_FIGURE_MOTION } from '../../../features/figure-motion/config'
-import { bossesInSection, bossKeyOfApiName } from '../../../lib/boss/bosses'
+import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
+import { DEFAULT_QUICK_LINKS } from '@maple-routine/core/features/quick-links/config'
+import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motion/config'
+import { bossesInSection, bossKeyOfApiName } from '@maple-routine/core/lib/boss/bosses'
 // today 뷰모델의 **조립 규칙**. 위젯이 스토어를 모르므로 화면이 값을 한
 // 번 모으는데, 그 조립을 순수 함수로 두면 **위젯이 한 줄도 없는 지금 로직 전부를 검증할 수 있다.**
 //
@@ -9,18 +9,18 @@ import { bossesInSection, bossKeyOfApiName } from '../../../lib/boss/bosses'
 // `displayedBosses` 가, 수익은 `groupTotalMeso` 가, 한도 분모는 `WEEKLY_CRYSTAL_SALE_LIMIT` 가
 // 판정한다. 판정이 두 벌이 되면 today 와 원래 화면이 **다른 수를 말한다.**
 
-import { WEEKLY_CRYSTAL_SALE_LIMIT } from '../../../lib/boss/boss-matching'
-import type { MatchedBoss } from '../../../lib/boss/boss-matching'
-import type { DropHistoryPeriodGroup, DropHistoryRecord } from '../../../lib/drop/drop-history'
-import type { BossProfitRow } from '../../../features/boss-profit/store'
-import type { ContentCharacterView } from '../../../features/content-scheduler/store'
-import type { BossCharacterView } from '../../../features/boss-scheduler/store'
-import type { CharacterBasicProfile, DailyContent, WeeklyContent } from '../../../types'
-import { findContent } from '../../../lib/scheduler/contents'
+import { WEEKLY_CRYSTAL_SALE_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
+import type { MatchedBoss } from '@maple-routine/core/lib/boss/boss-matching'
+import type { DropHistoryPeriodGroup, DropHistoryRecord } from '@maple-routine/core/lib/drop/drop-history'
+import type { BossProfitRow } from '@maple-routine/core/features/boss-profit/store'
+import type { ContentCharacterView } from '@maple-routine/core/features/content-scheduler/store'
+import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/store'
+import type { CharacterBasicProfile, DailyContent, WeeklyContent } from '@maple-routine/core/types'
+import { findContent } from '@maple-routine/core/lib/scheduler/contents'
 
 import { buildTodayViewModel, type TodayViewModelInput } from '../view-model'
-import { statsRanges } from '../../../features/stats/periods'
-import type { DayRecord } from '../../../features/cashbook/records'
+import { statsRanges } from '@maple-routine/core/features/stats/periods'
+import type { DayRecord } from '@maple-routine/core/features/cashbook/records'
 
 // 2026-08-17(월) 12:00 KST. 이 시점의 주간 기간 키는 직전 목요일인 2026-08-13 이다.
 const NOW = new Date('2026-08-17T03:00:00.000Z')

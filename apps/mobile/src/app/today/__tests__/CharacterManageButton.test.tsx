@@ -5,7 +5,7 @@
 import { act, fireEvent } from '@testing-library/react-native'
 
 import { flattenStyle, renderAtom } from '../../../components/__tests__/render-atom'
-import { faceCropStyle } from '../../../lib/face-crop'
+import { faceCropStyle } from '@maple-routine/core/lib/face-crop'
 import { getThemeDefinition } from '../../../lib/theme/theme-registry'
 import {
   __resetThemeAppearanceForTest,
@@ -13,7 +13,7 @@ import {
 } from '../../../theme/appearance-store'
 import { PORTRAIT_HEADER } from '../../../components/organisms/CharacterPortrait/portrait-metrics'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
-import { setHapticsPort, __resetNativePortsForTest } from '../../../native/ports'
+import { setHapticsPort, __resetNativePortsForTest } from '@maple-routine/core/native/ports'
 import { CharacterManageButton } from '../CharacterManageButton'
 
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))

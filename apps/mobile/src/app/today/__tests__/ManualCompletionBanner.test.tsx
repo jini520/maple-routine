@@ -26,12 +26,12 @@ jest.mock('@gorhom/bottom-sheet', () => {
     BottomSheetModalProvider: (props: { children: ReactNode }) => props.children,
   }
 })
-jest.mock('../../../features/manual-completion/query', () => ({ useManualCompletionBanner: jest.fn() }))
+jest.mock('@maple-routine/core/features/manual-completion/query', () => ({ useManualCompletionBanner: jest.fn() }))
 
 import { act, fireEvent, screen } from '@testing-library/react-native'
 
 import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
-import { useManualCompletionBanner } from '../../../features/manual-completion/query'
+import { useManualCompletionBanner } from '@maple-routine/core/features/manual-completion/query'
 import { ManualCompletionBanner } from '../ManualCompletionBanner'
 
 const dismiss = jest.fn().mockResolvedValue(undefined)

@@ -23,14 +23,14 @@ jest.mock('@gorhom/bottom-sheet', () => {
   }
 })
 
-jest.mock('../../../features/inventory/query', () => ({ useInventory: jest.fn() }))
-jest.mock('../../../features/inventory/load', () => ({
+jest.mock('@maple-routine/core/features/inventory/query', () => ({ useInventory: jest.fn() }))
+jest.mock('@maple-routine/core/features/inventory/load', () => ({
   loadInventoryOwners: jest.fn(async () => [
     { accountId: 'maple-a', worldKey: 'scania', mapleIdName: '메이플ID-maple-a', characterName: '낮잠곰', label: '메이플ID-maple-a · 스카니아' },
     { accountId: 'maple-a', worldKey: 'bera', mapleIdName: '메이플ID-maple-a', characterName: '단풍줍기', label: '메이플ID-maple-a · 베라' },
   ]),
 }))
-jest.mock('../../../features/inventory/actions', () => ({
+jest.mock('@maple-routine/core/features/inventory/actions', () => ({
   loadDropForSale: jest.fn(),
   sellDrop: jest.fn(async () => undefined),
   skipDrop: jest.fn(async () => undefined),
@@ -40,14 +40,14 @@ jest.mock('../../../features/inventory/actions', () => ({
 }))
 
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
-import type { BossDropRecord } from '../../../storage/boss-drops'
-import type { InventoryCell } from '../../../features/inventory/cells'
-import type { InventoryView } from '../../../features/inventory/load'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
+import type { BossDropRecord } from '@maple-routine/core/storage/boss-drops'
+import type { InventoryCell } from '@maple-routine/core/features/inventory/cells'
+import type { InventoryView } from '@maple-routine/core/features/inventory/load'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { InventoryScreen } from '../InventoryScreen'
 
-const { useInventory } = jest.requireMock('../../../features/inventory/query') as { useInventory: jest.Mock }
-const actions = jest.requireMock('../../../features/inventory/actions') as Record<string, jest.Mock>
+const { useInventory } = jest.requireMock('@maple-routine/core/features/inventory/query') as { useInventory: jest.Mock }
+const actions = jest.requireMock('@maple-routine/core/features/inventory/actions') as Record<string, jest.Mock>
 
 const 드롭 = { dropRecordId: 'drop-1', ocid: 'ocid-a', itemKey: 'stone', category: 'consumable', quantity: 1 } as BossDropRecord
 const 넣은것 = { id: 'item-1', accountId: 'maple-a', worldKey: 'scania', itemKey: 'stone', itemKindKey: 'consumable', quantity: 3, used: 0, purchased: 0, remaining: 3, ringLevel: null }

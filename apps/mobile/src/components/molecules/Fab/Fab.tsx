@@ -17,8 +17,8 @@ import type { ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { FAB_SHADOW, useFabPlacement } from '../../../lib/fab-metrics'
-import { boxShadowOf } from '../../../lib/shadow'
-import { tapFeedback } from '../../../native/haptics'
+import { boxShadowOf } from '@maple-routine/core/lib/shadow'
+import { tapFeedback } from '@maple-routine/core/native/haptics'
 import { useThemeAppearance } from '../../../theme/context'
 
 export interface FabProps {

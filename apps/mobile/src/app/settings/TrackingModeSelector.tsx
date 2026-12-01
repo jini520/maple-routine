@@ -7,10 +7,10 @@
  */
 import { Pressable, View } from 'react-native'
 
-import { TRACKING_MODE_OPTIONS } from '../../features/tracking-mode/copy'
-import type { TrackingMode } from '../../storage/tracking-mode'
+import { TRACKING_MODE_OPTIONS } from '@maple-routine/core/features/tracking-mode/copy'
+import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
 
-import { withAlpha } from '../../lib/color'
+import { withAlpha } from '@maple-routine/core/lib/color'
 import { useThemeAppearance } from '../../theme/context'
 
 import { CheckIcon, Gamepad2Icon, InfoIcon, ListChecksIcon, Text } from '../../components/atoms'

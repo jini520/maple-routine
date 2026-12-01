@@ -1,4 +1,4 @@
-jest.mock('../../../features/game-data/sync', () => ({
+jest.mock('@maple-routine/core/features/game-data/sync', () => ({
   __esModule: true,
   retryGameData: jest.fn(async () => {}),
   confirmGameData: jest.fn(),
@@ -7,7 +7,7 @@ jest.mock('../../../features/game-data/sync', () => ({
 import { fireEvent } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { confirmGameData, retryGameData, type GameDataStatus } from '../../../features/game-data/sync'
+import { confirmGameData, retryGameData, type GameDataStatus } from '@maple-routine/core/features/game-data/sync'
 import { GameDataLock } from '../GameDataLock'
 
 const status = (phase: GameDataStatus['phase'], progress: Partial<GameDataStatus['progress']> = {}): GameDataStatus => ({

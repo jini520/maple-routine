@@ -19,10 +19,10 @@ import { Badge, ChevronDownIcon, ChevronUpIcon, Text } from '../../../components
 import { Segment } from '../../../components/molecules/Segment/Segment'
 import { CharacterAvatar } from '../../../components/molecules/CharacterAvatar/CharacterAvatar'
 import { UnknownCharacterFace } from '../../../components/molecules/CharacterAvatar/UnknownCharacterFace'
-import { DIFFICULTY_NAME } from '../../../constants/domain/boss-difficulty'
+import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import { CYCLE_LABEL } from '../../../features/schedule-alert/notification-text'
-import { useScheduleAlertOpenStore } from '../../../features/schedule-alert/open-request'
+import { CYCLE_LABEL } from '@maple-routine/core/features/schedule-alert/notification-text'
+import { useScheduleAlertOpenStore } from '@maple-routine/core/features/schedule-alert/open-request'
 import type { RemainingBossView, ScheduleRowView } from '../view-model'
 import type { WidgetProps } from './types'
 

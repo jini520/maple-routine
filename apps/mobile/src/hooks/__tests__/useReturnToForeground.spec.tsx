@@ -9,7 +9,7 @@ import { focusManager } from '@tanstack/react-query'
 import { act, render } from '@testing-library/react-native'
 import { AppState, type AppStateStatus } from 'react-native'
 
-import { installAppStateFocus } from '../../features/query/app-focus'
+import { installAppStateFocus } from '@maple-routine/core/features/query/app-focus'
 import { useReturnToForeground } from '../useReturnToForeground'
 
 const originalCurrentState = Object.getOwnPropertyDescriptor(AppState, 'currentState')

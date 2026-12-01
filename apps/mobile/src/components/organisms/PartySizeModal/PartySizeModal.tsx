@@ -21,18 +21,18 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { vars } from 'nativewind'
 
-import type { BossDifficulty } from '../../../types'
+import type { BossDifficulty } from '@maple-routine/core/types'
 
 import { Badge, Button, Text, TextInput, XIcon } from '../../atoms'
-import { DIFFICULTY_NAME } from '../../../constants/domain/boss-difficulty'
+import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import { auctionFeePercentOf } from '../../../lib/mvp/grades'
+import { auctionFeePercentOf } from '@maple-routine/core/lib/mvp/grades'
 import {
   acceptSharePercentText,
   crystalPayoutMeso,
   sharePercentText,
   sharesFromPercentText,
-} from '../../../lib/boss/party-shares'
+} from '@maple-routine/core/lib/boss/party-shares'
 import { useThemeAppearance } from '../../../theme/context'
 import { buildSheetScopeVariables } from '../../../theme/theme-vars'
 import { BossPortrait } from '../../molecules/BossPortrait/BossPortrait'
@@ -41,7 +41,7 @@ import { Stepper } from '../../molecules/Stepper/Stepper'
 import { Segment } from '../../molecules/Segment/Segment'
 import { FeeRow } from '../FeeRow/FeeRow'
 import { Modal } from '../Modal/Modal'
-import type { MvpGradeKey } from '../../../lib/mvp/grades'
+import type { MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
 
 /** 모달이 다루는 비율 칸 다섯. 저장 칸과 같은 모양이라 옮겨 담을 것이 없다. */
 export interface PartyModalShares {

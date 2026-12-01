@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Pressable, View, type GestureResponderEvent } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 
-import type { ToastItem, ToastVariant } from '../../../features/toast/store'
+import type { ToastItem, ToastVariant } from '@maple-routine/core/features/toast/store'
 import { shouldDismissFromSwipe } from './swipe-dismiss'
 
 import {
@@ -25,7 +25,7 @@ import {
   XIcon,
 } from '../../atoms'
 import { AnimatedView } from '../../../lib/nativewind-interop'
-import { boxShadowOf, DROPDOWN_SHADOW } from '../../../lib/shadow'
+import { boxShadowOf, DROPDOWN_SHADOW } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../../theme/context'
 import { ENTER_TRANSITION } from './enter-transition'
 import { TimerRing } from './TimerRing'

@@ -1,4 +1,4 @@
-import type { SystemBarsPort } from '../ports'
+import type { SystemBarsPort } from '@maple-routine/core/native/ports'
 
 import AppSystemBars from '../../../modules/app-system-bars'
 

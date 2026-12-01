@@ -9,7 +9,7 @@ import { CircleUserRoundIcon } from '../../components/atoms'
 import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
 import { PORTRAIT_HEADER } from '../../components/organisms/CharacterPortrait/portrait-metrics'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
-import { tapFeedback } from '../../native/haptics'
+import { tapFeedback } from '@maple-routine/core/native/haptics'
 import { useThemeMode } from '../../theme/context'
 import type { RepresentativeView } from './view-model'
 

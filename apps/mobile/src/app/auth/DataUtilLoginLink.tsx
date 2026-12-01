@@ -6,7 +6,7 @@
 import { Pressable } from 'react-native'
 
 import { ExternalLinkIcon, Text } from '../../components/atoms'
-import { openInAppBrowser } from '../../native/browser'
+import { openInAppBrowser } from '../../native/in-app-browser'
 
 /**
  * 넥슨이 `게임 데이터 활용 로그인` 을 설명하는 곳. 그 다섯 문장을 앱이 싣지 않고 여기로 보낸다.

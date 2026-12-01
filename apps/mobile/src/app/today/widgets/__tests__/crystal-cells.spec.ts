@@ -1,5 +1,5 @@
 // 넓힌 결정석 위젯의 칸. 메이플 ID 마다 칸 하나이고, 한도 줄 수가 칸의 폭을 정한다.
-import { WEEKLY_CRYSTAL_SALE_LIMIT } from '../../../../lib/boss/bosses'
+import { WEEKLY_CRYSTAL_SALE_LIMIT } from '@maple-routine/core/lib/boss/bosses'
 import type { CrystalMapleIdView } from '../../view-model'
 import { crystalCellRows } from '../crystal-cells'
 

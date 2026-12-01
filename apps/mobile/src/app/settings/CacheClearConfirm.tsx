@@ -13,7 +13,7 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
-import type { CacheDataCounts, CacheDataGroupId, CacheDataSelection } from '../../storage/cache-data'
+import type { CacheDataCounts, CacheDataGroupId, CacheDataSelection } from '@maple-routine/core/storage/cache-data'
 
 import { CheckBox, Text, TrashIcon } from '../../components/atoms'
 import { INSET_ROW_CLASS } from '../../components/molecules/InsetRow/InsetRow'

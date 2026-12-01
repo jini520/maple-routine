@@ -7,12 +7,12 @@ const mockLedger = {
   revision: 1,
   reload: jest.fn(),
 }
-jest.mock('../../features/ledger/useLedgerData', () => ({
+jest.mock('@maple-routine/core/features/ledger/useLedgerData', () => ({
   useLedgerData: () => mockLedger,
 }))
 
 import { renderOverlay } from '../../components/__tests__/render-atom'
-import { useRefreshProgress } from '../../features/refresh/progress'
+import { useRefreshProgress } from '@maple-routine/core/features/refresh/progress'
 import { LedgerLoadingModal } from '../LedgerLoadingModal'
 
 beforeEach(() => {

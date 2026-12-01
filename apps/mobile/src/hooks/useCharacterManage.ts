@@ -19,11 +19,11 @@ import {
   buildSelectedCharacterViews,
   type AccountSummaryView,
   type SelectedCharacterView,
-} from '../features/character-manage/derivations'
-import { useTrackedOcids } from '../features/schedule-sync/use-schedule-queries'
-import type { ScheduleSyncError } from '../features/schedule-sync/schedule-sync'
-import type { CharacterPickerEntry } from '../types'
-import type { NexonCredential } from '../types/auth'
+} from '@maple-routine/core/features/character-manage/derivations'
+import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
+import type { ScheduleSyncError } from '@maple-routine/core/features/schedule-sync/schedule-sync'
+import type { CharacterPickerEntry } from '@maple-routine/core/types'
+import type { NexonCredential } from '@maple-routine/core/types/auth'
 
 import { useAccountRosters } from './useAccountRosters'
 import { useKnownProfiles } from './useKnownProfiles'

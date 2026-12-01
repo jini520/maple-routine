@@ -12,7 +12,7 @@
  * 그 방향은 계층 테스트가 막는다.
  */
 import { Text } from '../../atoms'
-import { formatFetchedAt } from '../../../lib/data-freshness'
+import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
 
 export interface DataFreshnessProps {
   /** 마지막으로 데이터를 부른 시각(ISO 8601). */

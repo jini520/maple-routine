@@ -1,8 +1,8 @@
 /**
  * 회차의 캐릭터 칸이 그리는 캐릭터. 회차 카드는 보스를 캐릭터별로 묶어 여기서 만들고, today 위젯은 뷰모델이 같은 모양으로 넘긴다.
  */
-import { groupBossesByCharacter } from '../../features/party-appointments/boss-groups'
-import type { PartyAppointmentBoss } from '../../types/party-appointment'
+import { groupBossesByCharacter } from '@maple-routine/core/features/party-appointments/boss-groups'
+import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
 
 /** 칸 하나가 그리는 캐릭터 */
 export interface OccurrenceCharacter {

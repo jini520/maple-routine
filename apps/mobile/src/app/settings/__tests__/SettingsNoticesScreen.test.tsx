@@ -7,16 +7,16 @@
 import { act, fireEvent, within } from '@testing-library/react-native'
 
 import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
-import { refreshNoticeKinds, useNotices, type NoticesByKind } from '../../../features/notice/notice-query'
-import { queryKeys } from '../../../features/query/keys'
-import { __resetToastsForTest, useToastStore } from '../../../features/toast/store'
+import { refreshNoticeKinds, useNotices, type NoticesByKind } from '@maple-routine/core/features/notice/notice-query'
+import { queryKeys } from '@maple-routine/core/features/query/keys'
+import { __resetToastsForTest, useToastStore } from '@maple-routine/core/features/toast/store'
 import { useRefetchStaleOnFocus } from '../../../hooks/useRefetchStaleOnFocus'
 import { useSettingsNavigation } from '../../../hooks/useSettingsNavigation'
 import { SettingsNoticesScreen } from '../SettingsNoticesScreen'
-import type { Notice, NoticeKind } from '../../../types/notice'
+import type { Notice, NoticeKind } from '@maple-routine/core/types/notice'
 
 // 소식은 쿼리 캐시에 든 목록을 그린다. 쿼리가 받고 실패에 든 값을 지키는 것은 `notice-query.spec` 이 본다.
-jest.mock('../../../features/notice/notice-query', () => ({
+jest.mock('@maple-routine/core/features/notice/notice-query', () => ({
   __esModule: true,
   useNotices: jest.fn(),
   refreshNoticeKinds: jest.fn(),

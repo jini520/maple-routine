@@ -9,7 +9,7 @@
  */
 import { Image, Pressable, View } from 'react-native'
 
-import type { ImageAssetRef } from '../../../types/image-asset'
+import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import { Text } from '../../atoms'
 import { SelectChevron, SelectField } from '../SelectField/SelectField'
 

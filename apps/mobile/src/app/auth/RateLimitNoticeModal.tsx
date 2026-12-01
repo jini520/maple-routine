@@ -14,8 +14,8 @@ import { Pressable, View } from 'react-native'
 import { ExternalLinkIcon, GaugeIcon, KeyRoundIcon, Text } from '../../components/atoms'
 import { INSET_ROW_CLASS } from '../../components/molecules/InsetRow/InsetRow'
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
-import { keepWords } from '../../lib/keep-words'
-import { openInAppBrowser } from '../../native/browser'
+import { keepWords } from '@maple-routine/core/lib/keep-words'
+import { openInAppBrowser } from '../../native/in-app-browser'
 import { GUIDE_URL } from './api-key-links'
 
 export function RateLimitNoticeModal(props: {

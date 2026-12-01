@@ -13,8 +13,8 @@ import { useState } from 'react'
 import { WrenchIcon } from '../components/atoms'
 import { InfoStrip } from '../components/molecules/InfoStrip/InfoStrip'
 import { FaqSheet } from '../components/organisms/FaqSheet/FaqSheet'
-import { useFaqSheet } from '../features/faq/use-faq-sheet'
-import { useNexonMaintenanceStore } from '../features/nexon-maintenance/store'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 
 const TITLE = {
   game: '메이플스토리 API 점검 중입니다.',

@@ -5,7 +5,7 @@
 //
 // 그래서 목으로 흉내 내는 것은 SQLite 의 동작이 아니라 **op-sqlite 가 우리에게 주는 모양**뿐이다
 // (`open` 이 받는 옵션, `execute` 가 돌려주는 `{ rows }`). 상상한 DB 엔진을 검증하지 않도록
-// 실제 계약 검사는 아래 **db.ts 와 맞물리는가** 가 `src/storage/sqlite` 의 진짜 코드로 한다.
+// 실제 계약 검사는 아래 **db.ts 와 맞물리는가** 가 core `storage/sqlite` 의 진짜 코드로 한다.
 //
 // jest 기본 플랫폼은 ios 다(`jest-expo`). data.md 가 유일하게 미검증으로 남긴 쪽, 즉 틀리면
 // 데이터가 안 보이는 쪽이 검사된다. android 경로 선택은 순수 테스트가 덮는다.
@@ -42,9 +42,9 @@ jest.mock('@op-engineering/op-sqlite', () => ({
 }))
 
 import { IOS_DOCUMENT_PATH } from '@op-engineering/op-sqlite'
-import { closeBossProfitDb, getBossProfitDb, tableNamesOf } from '../../sqlite/db'
-import { LEGACY_TABLE_NAMES } from '../../sqlite/legacy-tables'
-import { __resetStoragePortsForTest, setSqlitePort } from '../../ports'
+import { closeBossProfitDb, getBossProfitDb, tableNamesOf } from '@maple-routine/core/storage/sqlite/db'
+import { LEGACY_TABLE_NAMES } from '@maple-routine/core/storage/sqlite/legacy-tables'
+import { __resetStoragePortsForTest, setSqlitePort } from '@maple-routine/core/storage/ports'
 
 import { rnSqlitePort } from '../rn-sqlite'
 

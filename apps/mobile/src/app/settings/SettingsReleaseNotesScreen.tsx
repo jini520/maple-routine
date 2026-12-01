@@ -10,8 +10,8 @@
  */
 import { View } from 'react-native'
 
-import { useRunningAppVersion } from '../../features/live-update/use-running-app-version'
-import { baseAppVersion } from '../../lib/app-version'
+import { useRunningAppVersion } from '@maple-routine/core/features/live-update/use-running-app-version'
+import { baseAppVersion } from '@maple-routine/core/lib/app-version'
 import {
   RELEASE_NOTES,
   RELEASE_NOTE_CATEGORY_LABELS,
@@ -28,7 +28,7 @@ import { BackButton } from '../../components/molecules/BackButton/BackButton'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
-import { useFaqSheet } from '../../features/faq/use-faq-sheet'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'

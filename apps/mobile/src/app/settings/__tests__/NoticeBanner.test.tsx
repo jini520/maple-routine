@@ -6,7 +6,7 @@
 import { act, fireEvent } from '@testing-library/react-native'
 
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
-import type { Notice } from '../../../types/notice'
+import type { Notice } from '@maple-routine/core/types/notice'
 import { NoticeBannerCard } from '../NoticeBannerCard'
 import { NoticeBannerRail } from '../NoticeBannerRail'
 import { NoticeLines } from '../NoticeLines'

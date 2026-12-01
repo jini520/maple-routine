@@ -15,7 +15,7 @@ import { Pressable, View } from 'react-native'
 
 import { CalendarIcon, ChevronDownIcon, Text } from '../../atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import { formatDayLabel } from '../../../lib/calendar'
+import { formatDayLabel } from '@maple-routine/core/lib/calendar'
 
 export interface DateSelectProps {
   /** 고른 날(KST `YYYY-MM-DD`). */

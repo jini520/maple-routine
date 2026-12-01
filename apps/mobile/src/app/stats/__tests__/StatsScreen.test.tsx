@@ -1,18 +1,18 @@
 import { act, fireEvent } from '@testing-library/react-native'
 
-jest.mock('../../../features/stats/load', () => ({
+jest.mock('@maple-routine/core/features/stats/load', () => ({
   loadStatsImages: jest.fn().mockResolvedValue(new Map()),
   loadCumulativeStart: jest.fn().mockResolvedValue(null),
   saveCumulativeStart: jest.fn().mockResolvedValue(undefined),
 }))
 // 날짜별 줄은 쿼리가 든다. 화면은 그 결과만 받으므로 쿼리 쪽을 통째로 갈아 끼운다.
-jest.mock('../../../features/cashbook/ledger-query', () => ({ useLedgerDays: jest.fn() }))
+jest.mock('@maple-routine/core/features/cashbook/ledger-query', () => ({ useLedgerDays: jest.fn() }))
 // 사냥 수입 카드의 보유 조각은 조각 장부 쿼리가 든다. 날짜별 줄과 같은 까닭으로 갈아 끼운다.
-jest.mock('../../../features/stats/fragment-query', () => ({ useFragmentMoves: jest.fn() }))
+jest.mock('@maple-routine/core/features/stats/fragment-query', () => ({ useFragmentMoves: jest.fn() }))
 // 머리 아래 `hh:mm:ss 기준` 은 회차 쿼리를 읽는다. 이 화면의 일이 아니라 비워 둔다.
-jest.mock('../../../features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
+jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
 // 결산 안내 줄은 서버 쿼리를 본다. 줄 자체의 동작은 `SettlementBanner.test.tsx` 가 보고, 여기서는 선 자리와 둘째 줄만 본다.
-jest.mock('../../../features/settlement/query', () => ({
+jest.mock('@maple-routine/core/features/settlement/query', () => ({
   useSettlementBanner: jest.fn(() => ({ visible: false, dismiss: jest.fn() })),
 }))
 
@@ -20,7 +20,7 @@ const mockReload = jest.fn()
 const mockRequestDateRange = jest.fn()
 let mockCollecting = false
 let mockStatus: 'idle' | 'filling' | 'ready' = 'ready'
-jest.mock('../../../features/ledger/useLedgerData', () => ({
+jest.mock('@maple-routine/core/features/ledger/useLedgerData', () => ({
   useLedgerData: () => ({
     status: mockStatus,
     collecting: mockCollecting,
@@ -30,13 +30,13 @@ jest.mock('../../../features/ledger/useLedgerData', () => ({
 }))
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { useSettlementBanner } from '../../../features/settlement/query'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
-import { apiWindowRange, historyFloorDateKey } from '../../../features/cashbook/range'
+import { useSettlementBanner } from '@maple-routine/core/features/settlement/query'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { apiWindowRange, historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import { StatsScreen } from '../StatsScreen'
 
-const { useLedgerDays } = jest.requireMock('../../../features/cashbook/ledger-query') as { useLedgerDays: jest.Mock }
-const { useFragmentMoves } = jest.requireMock('../../../features/stats/fragment-query') as { useFragmentMoves: jest.Mock }
+const { useLedgerDays } = jest.requireMock('@maple-routine/core/features/cashbook/ledger-query') as { useLedgerDays: jest.Mock }
+const { useFragmentMoves } = jest.requireMock('@maple-routine/core/features/stats/fragment-query') as { useFragmentMoves: jest.Mock }
 
 const 지금 = Date.parse('2026-09-29T05:00:00Z')
 

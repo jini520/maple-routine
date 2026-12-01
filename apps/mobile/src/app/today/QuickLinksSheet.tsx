@@ -21,12 +21,12 @@ import {
   onlyOpenable,
   toggleQuickLink,
   withRows,
-} from '../../features/quick-links/config'
-import { useQuickLinksStore } from '../../features/quick-links/store'
-import { boxShadowOf, type ShadowLayer } from '../../lib/shadow'
-import { selectionFeedback } from '../../native/haptics'
+} from '@maple-routine/core/features/quick-links/config'
+import { useQuickLinksStore } from '@maple-routine/core/features/quick-links/store'
+import { boxShadowOf, type ShadowLayer } from '@maple-routine/core/lib/shadow'
+import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import { useThemeAppearance } from '../../theme/context'
-import type { QuickLinkId, QuickLinkRows, QuickLinksConfig } from '../../types/quick-links'
+import type { QuickLinkId, QuickLinkRows, QuickLinksConfig } from '@maple-routine/core/types/quick-links'
 import { QuickLinkBetaBadge } from './QuickLinkBetaBadge'
 import { QUICK_LINK_ICONS, useCanOpenQuickLink, useQuickLinkColors } from './quick-links'
 

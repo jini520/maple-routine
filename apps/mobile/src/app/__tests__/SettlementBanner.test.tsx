@@ -26,13 +26,13 @@ jest.mock('@gorhom/bottom-sheet', () => {
     BottomSheetModalProvider: (props: { children: ReactNode }) => props.children,
   }
 })
-jest.mock('../../features/settlement/query', () => ({ useSettlementBanner: jest.fn() }))
+jest.mock('@maple-routine/core/features/settlement/query', () => ({ useSettlementBanner: jest.fn() }))
 
 import { act, fireEvent, screen } from '@testing-library/react-native'
 
 import { renderOverlay, type AtomElement } from '../../components/__tests__/render-atom'
-import { useSettlementBanner } from '../../features/settlement/query'
-import { faqsTable } from '../../lib/faq/faqs'
+import { useSettlementBanner } from '@maple-routine/core/features/settlement/query'
+import { faqsTable } from '@maple-routine/core/lib/faq/faqs'
 import { SettlementBanner } from '../SettlementBanner'
 
 const dismiss = jest.fn().mockResolvedValue(undefined)

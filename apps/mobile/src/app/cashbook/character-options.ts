@@ -4,8 +4,8 @@
  * 두 시트가 같은 목록을 그리므로 그 규칙을 한 자리에 둔다. 라벨이 갈리면 같은 뜻이 화면마다 다르게 읽힌다.
  */
 import type { SelectOption } from '../../components/organisms/SelectField/SelectField'
-import type { SheetAccount } from '../../features/cashbook/account-names'
-import { worldEmblemUrl } from '../../lib/assets/asset-lookup'
+import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
+import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { SelectDecor } from './select-value'
 
 /** 안 고른 상태의 이름. 헥사 매트릭스의 캐릭터 칸에만 남은 보기다. */

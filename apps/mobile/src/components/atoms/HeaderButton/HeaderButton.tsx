@@ -2,7 +2,7 @@ import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect'
 import { Pressable, View, type ViewStyle } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
 
-import { boxShadowOf } from '../../../lib/shadow'
+import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import {
   FLOATING_CIRCLE_PRESS_GROW,
   FLOATING_PLATE_SHADOW,
@@ -11,7 +11,7 @@ import {
   resolveFloatingPlate,
   type FloatingPlate,
 } from '../../../lib/theme/floating-plate'
-import { tapFeedback } from '../../../native/haptics'
+import { tapFeedback } from '@maple-routine/core/native/haptics'
 import { useThemeAppearance } from '../../../theme/context'
 import { HEADER_BUTTON_SIZE, HEADER_BUTTON_TOUCH } from './header-button-size'
 import { headerSymbol } from './header-symbol'

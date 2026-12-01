@@ -15,16 +15,19 @@ import {
   setSplashScreenPort,
   setStatusBarPort,
   setSystemBarsPort,
-  setThemeAppearancePort,
   setUuidPort,
-} from './native/ports'
-import { setAssetFilesPort, setPreferencesPort, setSqlitePort } from './storage/ports'
-import { startGameData } from './features/game-data/sync'
-import { startDeviceConversion } from './features/device-conversion/run'
-import { useLiveUpdateStore } from './features/live-update/store'
-import { nexonMaintenanceReporter } from './features/nexon-maintenance/store'
-import { setFriendsStream, setMaintenanceReporter } from './nexon/http'
-import { streamFriends } from './server/friends-stream'
+  setAppInfoPort,
+  setAppStatePort,
+  setModalGatePort,
+  setStreamingFetchPort,
+} from '@maple-routine/core/native/ports'
+import { setAssetFilesPort, setPreferencesPort, setSqlitePort } from '@maple-routine/core/storage/ports'
+import { startGameData } from '@maple-routine/core/features/game-data/sync'
+import { startDeviceConversion } from '@maple-routine/core/features/device-conversion/run'
+import { useLiveUpdateStore } from '@maple-routine/core/features/live-update/store'
+import { nexonMaintenanceReporter } from '@maple-routine/core/features/nexon-maintenance/store'
+import { setFriendsStream, setMaintenanceReporter } from '@maple-routine/core/nexon/http'
+import { streamFriends } from '@maple-routine/core/server/friends-stream'
 
 import { rnAdsPort } from './native/adapters/rn-ads'
 import { rnBackGesturePort } from './native/adapters/rn-back-gesture'
@@ -41,6 +44,11 @@ import { rnSplashScreenPort } from './native/adapters/rn-splash-screen'
 import { rnStatusBarPort } from './native/adapters/rn-status-bar'
 import { rnSystemBarsPort } from './native/adapters/rn-system-bars'
 import { rnThemeAppearancePort } from './native/adapters/rn-theme-appearance'
+import { setThemeAppearancePort } from './native/theme-appearance-port'
+import { rnAppInfoPort } from './native/adapters/rn-app-info'
+import { rnAppStatePort } from './native/adapters/rn-app-state'
+import { rnModalGatePort } from './native/adapters/rn-modal-gate'
+import { rnStreamingFetchPort } from './native/adapters/rn-streaming-fetch'
 import { rnBrowserPort } from './native/adapters/rn-browser'
 import { rnUuidPort } from './native/adapters/rn-uuid'
 import { rnLiveUpdatePort } from './native/adapters/rn-live-update'
@@ -49,9 +57,10 @@ import { rnSqlitePort } from './storage/adapters/rn-sqlite'
 import { rnAssetFilesPort } from './storage/adapters/rn-asset-files'
 
 /**
- * 저장소 · 네이티브 포트 스물하나를 한 번에 주입하는 함수. 진입점 `index.ts` 가 `registerRootComponent(App)` 앞에서 부른다.
+ * 저장소 · 네이티브 포트 스물다섯을 한 번에 주입하는 함수. 진입점 `index.ts` 가 `registerRootComponent(App)` 앞에서 부른다.
  *
- * 저장소 · 네이티브를 처음 만지는 코드보다 먼저 불러야 한다. 주입 전 접근은 슬롯(`storage/ports.ts` · `native/ports.ts`)이 던져서,
+ * 저장소 · 네이티브를 처음 만지는 코드보다 먼저 불러야 한다. 주입 전 접근은 슬롯(core 의 `storage/ports.ts` · `native/ports.ts`, 앱의
+ * `native/theme-appearance-port.ts`)이 던져서,
  * 순서가 틀리면 조용히 넘어가지 않고 에러로 드러난다. 세터를 한 함수에 모으는 것은 하나라도 빠지면 그 기능만 던지고 나머지는 돌아
  * 늦게 발견되기 때문이다. 주입 순서는 서로 상관없다.
  *
@@ -87,6 +96,10 @@ export function installPorts(): void {
   setLiveUpdatePort(rnLiveUpdatePort)
   setBrowserPort(rnBrowserPort)
   setUuidPort(rnUuidPort)
+  setAppInfoPort(rnAppInfoPort)
+  setAppStatePort(rnAppStatePort)
+  setModalGatePort(rnModalGatePort)
+  setStreamingFetchPort(rnStreamingFetchPort)
 
   // 포트는 아니지만 방향을 뒤집는 것은 같다. `nexon/` 이 우리 서버를 직접 부르면 계층이
   // 거꾸로 선다. 로그인 자격의 프렌즈 조회는 이 함수를 거쳐 서버가 넥슨을 대신 부른다.

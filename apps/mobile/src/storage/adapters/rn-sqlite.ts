@@ -8,7 +8,7 @@ import {
 import { File } from 'expo-file-system'
 import { Platform } from 'react-native'
 
-import type { SqliteDbConnection, SqlitePort } from '../ports'
+import type { SqliteDbConnection, SqlitePort } from '@maple-routine/core/storage/ports'
 
 import { toOpenOptions, type SqlitePlatform } from './capacitor-sqlite-open'
 
@@ -22,7 +22,7 @@ import { toOpenOptions, type SqlitePlatform } from './capacitor-sqlite-open'
  * (`ANDROID_DATABASE_PATH`·`IOS_DOCUMENT_PATH`).
  *
  * 스키마 생성·컬럼 보강·메이린 키 이관·stale 커넥션 복구·타임아웃은 전부
- * `src/storage/sqlite/db.ts` 에 있다. 이 파일이 맡는 것은 플러그인 호출 그 자체뿐이다.
+ * core `storage/sqlite/db.ts` 에 있다. 이 파일이 맡는 것은 플러그인 호출 그 자체뿐이다.
  */
 const platform: SqlitePlatform = Platform.OS === 'ios' ? 'ios' : 'android'
 

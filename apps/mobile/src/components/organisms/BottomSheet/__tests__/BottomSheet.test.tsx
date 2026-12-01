@@ -61,8 +61,8 @@ import {
 } from '../../../../theme/appearance-store'
 import { buildSheetScopeVariables } from '../../../../theme/theme-vars'
 import { BottomSheet } from '../BottomSheet'
-import { setScreenCornersPort } from '../../../../native/ports'
-import { installNoopNativePorts } from '../../../../native/__tests__/fake-native-ports'
+import { setScreenCornersPort } from '@maple-routine/core/native/ports'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 
 // 동심원 경우가 꽂은 반경을 다음 케이스가 물려받지 않게 기본값(모름)으로 되돌린다.
 afterEach(() => {

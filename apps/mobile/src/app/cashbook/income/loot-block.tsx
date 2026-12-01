@@ -7,7 +7,7 @@
 import { Image, View } from 'react-native'
 
 import { Text } from '../../../components/atoms'
-import { getAssetImage } from '../../../lib/assets/asset-lookup'
+import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 
 /** 블록 머리의 그림 한 변. */

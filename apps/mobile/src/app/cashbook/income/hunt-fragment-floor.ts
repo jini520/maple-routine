@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react'
 
-import type { IncomeRecord } from '../../../storage/income'
+import type { IncomeRecord } from '@maple-routine/core/storage/income'
 
 /** 수정으로 연 사냥 기록의 조각을 이보다 적게 저장할 수 없는 개수를 읽는 콜백. 화면이 넘긴다. */
 export type LoadHuntFragmentFloor = (record: IncomeRecord) => Promise<number>

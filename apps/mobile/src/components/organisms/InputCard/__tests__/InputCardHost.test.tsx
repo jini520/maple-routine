@@ -8,7 +8,7 @@ import { act, fireEvent } from '@testing-library/react-native'
 import { BackHandler } from 'react-native'
 
 import { renderOverlay } from '../../../__tests__/render-atom'
-import { openInputCard, useInputCardStore } from '../../../../features/input-card/store'
+import { openInputCard, useInputCardStore } from '@maple-routine/core/features/input-card/store'
 
 // 카드가 서는 자리는 **하네스가 앱 셸처럼 세워 둔다**. 여기서 또 세우면 카드가 둘이 된다.
 async function 열기() {

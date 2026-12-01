@@ -3,8 +3,9 @@ import { Dimensions } from 'react-native'
 
 import { flattenStyle, renderAtom, renderOverlay } from '../../components/__tests__/render-atom'
 import { Text } from '../../components/atoms'
-import { TEXT_REFERENCE_WIDTH } from '../../lib/text-size'
-import { TextScaleScope, __resetTextScaleForTest, setTextScale } from '../text-scale'
+import { TEXT_REFERENCE_WIDTH } from '@maple-routine/core/lib/text-size'
+import { TextScaleScope } from '../text-scale'
+import { __resetTextScaleForTest, setTextScale } from '@maple-routine/core/features/text-size/scale'
 
 /** 화면 폭. 넓으면 상한이 걸리지 않는다. */
 function useWidth(width: number): void {

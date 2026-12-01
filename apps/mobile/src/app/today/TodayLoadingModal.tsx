@@ -7,8 +7,8 @@
 import { useEffect, useState } from 'react'
 
 import { LoadingModal } from '../../components/organisms/LoadingModal/LoadingModal'
-import { useScheduleQueries } from '../../features/schedule-sync/use-schedule-queries'
-import { useRefreshProgress } from '../../features/refresh/progress'
+import { useScheduleQueries } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
+import { useRefreshProgress } from '@maple-routine/core/features/refresh/progress'
 
 /**
  * 이만큼 끌고 나서야 띄운다. 수익·지출 층의 모달과 같은 값이다.

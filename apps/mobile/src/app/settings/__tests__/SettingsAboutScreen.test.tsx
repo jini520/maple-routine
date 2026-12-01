@@ -11,15 +11,15 @@
 //    본다. 순서 자체는 `features/server-sync/__tests__/clear.spec.ts` 와 `storage/__tests__/cache-data.spec.ts` 가 지킨다.
 import { act, fireEvent } from '@testing-library/react-native'
 
-import { clearRecordGroupsAndReload } from '../../../features/server-sync/clear'
-import { loadCacheDataCounts } from '../../../features/settings/cache-data'
+import { clearRecordGroupsAndReload } from '@maple-routine/core/features/server-sync/clear'
+import { loadCacheDataCounts } from '@maple-routine/core/features/settings/cache-data'
 
-import { useLiveUpdateStore } from '../../../features/live-update/store'
-import { openInAppBrowser } from '../../../native/browser'
-import { setLiveUpdatePort, type LiveUpdatePort } from '../../../native/ports'
+import { useLiveUpdateStore } from '@maple-routine/core/features/live-update/store'
+import { openInAppBrowser } from '../../../native/in-app-browser'
+import { setLiveUpdatePort, type LiveUpdatePort } from '@maple-routine/core/native/ports'
 
 import packageJson from '../../../../package.json'
-import { formatAppVersion } from '../../../lib/app-version'
+import { formatAppVersion } from '@maple-routine/core/lib/app-version'
 import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { PRIVACY_URL, SettingsAboutScreen } from '../SettingsAboutScreen'
 import { useSettingsNavigation } from '../../../hooks/useSettingsNavigation'
@@ -46,21 +46,21 @@ function installLiveUpdatePort(overrides: Partial<LiveUpdatePort> = {}): void {
 }
 
 jest.mock('../../../hooks/useSettingsNavigation', () => ({ useSettingsNavigation: jest.fn() }))
-jest.mock('../../../native/browser', () => ({ openInAppBrowser: jest.fn() }))
-jest.mock('../../../features/settings/cache-data', () => ({ loadCacheDataCounts: jest.fn() }))
-jest.mock('../../../features/server-sync/clear', () => ({ clearRecordGroupsAndReload: jest.fn(async () => true) }))
-jest.mock('../../../features/auth/store', () => {
+jest.mock('../../../native/in-app-browser', () => ({ openInAppBrowser: jest.fn() }))
+jest.mock('@maple-routine/core/features/settings/cache-data', () => ({ loadCacheDataCounts: jest.fn() }))
+jest.mock('@maple-routine/core/features/server-sync/clear', () => ({ clearRecordGroupsAndReload: jest.fn(async () => true) }))
+jest.mock('@maple-routine/core/features/auth/store', () => {
   const actions = { signOut: jest.fn(), deleteAccount: jest.fn() }
   return { useAuthStore: (selector: (s: typeof actions) => unknown) => selector(actions), actions }
 })
-jest.mock('../../../features/toast/store', () => {
+jest.mock('@maple-routine/core/features/toast/store', () => {
   const toast = { showSuccess: jest.fn(), showError: jest.fn() }
   return { useToastStore: { getState: () => toast }, toast }
 })
-const { actions: authActions } = jest.requireMock('../../../features/auth/store') as {
+const { actions: authActions } = jest.requireMock('@maple-routine/core/features/auth/store') as {
   actions: { signOut: jest.Mock; deleteAccount: jest.Mock }
 }
-const { toast } = jest.requireMock('../../../features/toast/store') as {
+const { toast } = jest.requireMock('@maple-routine/core/features/toast/store') as {
   toast: { showSuccess: jest.Mock; showError: jest.Mock }
 }
 const mockedLoadCounts = jest.mocked(loadCacheDataCounts)

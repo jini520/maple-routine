@@ -30,7 +30,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
 import { act, fireEvent, screen } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../components/__tests__/render-atom'
-import { useNexonMaintenanceStore } from '../../features/nexon-maintenance/store'
+import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 
 const dismiss = jest.fn()

@@ -6,16 +6,16 @@
 import { act, fireEvent } from '@testing-library/react-native'
 
 import { clearCountUpMemory } from '../../../hooks/useCountUp'
-import type { BossProfitRow, WeeklySubtotalState } from '../../../features/boss-profit/store'
-import { useManualCompletionBosses } from '../../../features/manual-completion/query'
+import type { BossProfitRow, WeeklySubtotalState } from '@maple-routine/core/features/boss-profit/store'
+import { useManualCompletionBosses } from '@maple-routine/core/features/manual-completion/query'
 
 import { findAllOfType, flattenStyle, 기본테마 } from '../../../components/__tests__/render-atom'
 import { MonthlyAccordionBody, WeeklyAccordionBody, WeeklySubtotalRow } from '../AccordionBody'
-import { WEEKLY_BOSS_CLEAR_LIMIT } from '../../../lib/boss/boss-matching'
+import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
 import { 다른주간보스, 월간보스, 월간보스줄, 보스행, 주차소계, 컨텍스트값, renderProfit } from './harness'
 
 // 서버가 연 보스는 쿼리 훅이 낸다. 이 하네스에는 쿼리 클라이언트가 없어 훅을 세운다.
-jest.mock('../../../features/manual-completion/query', () => ({ useManualCompletionBosses: jest.fn() }))
+jest.mock('@maple-routine/core/features/manual-completion/query', () => ({ useManualCompletionBosses: jest.fn() }))
 
 beforeEach(() => {
   clearCountUpMemory()

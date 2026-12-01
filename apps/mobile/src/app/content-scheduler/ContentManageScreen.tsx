@@ -4,15 +4,15 @@
 import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 
-import { contentTemplate, effectiveTemplateEntries } from '../../lib/scheduler/scheduler-content-template'
-import { getCurrentBossProfitPeriod } from '../../lib/boss/boss-profit-period'
+import { contentTemplate, effectiveTemplateEntries } from '@maple-routine/core/lib/scheduler/scheduler-content-template'
+import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
 import {
   categorizeContentEntries,
   contentCountTag,
   isGuildContent,
   weeklyCategoryOrder,
-} from '../../lib/scheduler/content-category'
-import type { ContentEntry } from '../../lib/scheduler/contents'
+} from '@maple-routine/core/lib/scheduler/content-category'
+import type { ContentEntry } from '@maple-routine/core/lib/scheduler/contents'
 import {
   applyContentManageDraft,
   changedContentManageDraft,
@@ -24,31 +24,31 @@ import {
   withoutSavedContentManageDraft,
   type ContentManageDraft,
   type SharedManageDraft,
-} from '../../features/content-scheduler/manage-draft'
+} from '@maple-routine/core/features/content-scheduler/manage-draft'
 import {
   ocidsOfMapleId,
   resolveSelectedMapleId,
   sharedMapleIdsOf,
   sharedTemplate,
-} from '../../features/content-scheduler/shared-contents'
-import { getShareScope, sharedCategoryOrder } from '../../lib/scheduler/scheduler-content-scope'
-import { useMapleIdNamesStore } from '../../features/maple-id/names'
+} from '@maple-routine/core/features/content-scheduler/shared-contents'
+import { getShareScope, sharedCategoryOrder } from '@maple-routine/core/lib/scheduler/scheduler-content-scope'
+import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 import { useMapleIdOwners } from '../../hooks/useMapleIdOwners'
-import { useContentSchedulerStore, type ContentTab } from '../../features/content-scheduler/store'
-import { useContentSchedule } from '../../features/content-scheduler/use-content-schedule'
-import { useGameTable } from '../../features/game-data/sync'
-import { orderByTracked } from '../../lib/scheduler/tracked-order'
-import { resolveSelectedCharacter } from '../../features/character-selection/selected-character'
-import type { SelectionPage } from '../../features/character-selection/store'
-import { useCharacterSelection } from '../../features/character-selection/use-selection'
+import { useContentSchedulerStore, type ContentTab } from '@maple-routine/core/features/content-scheduler/store'
+import { useContentSchedule } from '@maple-routine/core/features/content-scheduler/use-content-schedule'
+import { useGameTable } from '@maple-routine/core/features/game-data/sync'
+import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
+import { resolveSelectedCharacter } from '@maple-routine/core/features/character-selection/selected-character'
+import type { SelectionPage } from '@maple-routine/core/features/character-selection/store'
+import { useCharacterSelection } from '@maple-routine/core/features/character-selection/use-selection'
 import { getCurrentPage } from '../../navigation/current-page'
-import { useTrackingModeStore } from '../../features/tracking-mode/store'
-import { useToastStore } from '../../features/toast/store'
+import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
 
 import { Badge, Button, CheckBox, Text } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
-import { useFaqSheet } from '../../features/faq/use-faq-sheet'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { CharacterRail, type CharacterRailEntry } from '../../components/organisms/CharacterRail/CharacterRail'
 import { CharacterUnavailableNotice } from '../../components/organisms/CharacterUnavailable/CharacterUnavailableNotice'
 import { GroupHeader } from '../../components/molecules/GroupHeader/GroupHeader'

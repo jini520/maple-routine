@@ -1,6 +1,6 @@
 import { Appearance, Platform } from 'react-native'
 
-import type { ThemeAppearancePort } from '../ports'
+import type { ThemeAppearancePort } from '../theme-appearance-port'
 
 import { setThemeAppearance } from '../../theme/appearance-store'
 

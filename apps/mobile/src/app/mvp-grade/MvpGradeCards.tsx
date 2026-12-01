@@ -14,13 +14,13 @@ import { DateSelect } from '../../components/molecules/DateSelect/DateSelect'
 import { MvpGradeGrid } from '../../components/molecules/MvpGradeGrid/MvpGradeGrid'
 import { MvpPlate } from '../../components/molecules/MvpPlate/MvpPlate'
 import { AccountRow } from '../../components/organisms/AccountSelect/AccountSelect'
-import { useMapleIdNameOf } from '../../features/maple-id/names'
+import { useMapleIdNameOf } from '@maple-routine/core/features/maple-id/names'
 import { CalendarPopover } from '../../components/organisms/CalendarPopover/CalendarPopover'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import type { MvpAskAccount } from '../../features/mvp-grade/flow-store'
+import type { MvpAskAccount } from '@maple-routine/core/features/mvp-grade/flow-store'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
-import { formatDayLabel, monthKeyOf } from '../../lib/calendar'
-import { mvpBenefitText, type MvpGradeKey } from '../../lib/mvp/grades'
+import { formatDayLabel, monthKeyOf } from '@maple-routine/core/lib/calendar'
+import { mvpBenefitText, type MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
 
 /** ID 카드의 머리. 목록을 못 받은 ID 는 대표 캐릭터 없이 이름만 선다. */
 function Identity(props: { account: MvpAskAccount }): React.JSX.Element {

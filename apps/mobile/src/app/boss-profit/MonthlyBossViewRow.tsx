@@ -10,16 +10,16 @@
  */
 import { View } from 'react-native'
 
-import type { BossProfitRow } from '../../features/boss-profit/store'
-import { sumDropPayout } from '../../lib/drop/drop-price'
-import { sortDropsForDisplay } from '../../lib/drop/drop-order'
-import type { RecordedDrop } from '../../types/drops'
+import type { BossProfitRow } from '@maple-routine/core/features/boss-profit/store'
+import { sumDropPayout } from '@maple-routine/core/lib/drop/drop-price'
+import { sortDropsForDisplay } from '@maple-routine/core/lib/drop/drop-order'
+import type { RecordedDrop } from '@maple-routine/core/types/drops'
 
 import { AnimatedNumber, Badge, Text } from '../../components/atoms'
 import { BossPortrait } from '../../components/molecules/BossPortrait/BossPortrait'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import { DIFFICULTY_NAME } from '../../constants/domain/boss-difficulty'
-import { bossPortraitAssetIdOf } from '../../lib/boss/bosses'
+import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
+import { bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
 import { BOSS_PORTRAIT_SIZE, DropIndicator } from './BossProfitBossRow'
 import { rowHasValuableDrop } from './character-groups'
 import { InsetCell } from './InsetCell'

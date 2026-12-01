@@ -8,7 +8,7 @@
     "android": "pnpm --filter @maple-routine/mobile android",
     "test": "jest",
     "lint": "eslint .",
-    "typecheck": "tsgo --noEmit && tsgo --noEmit -p apps/mobile",
+    "typecheck": "tsgo --noEmit && tsgo --noEmit -p packages/core && tsgo --noEmit -p apps/mobile",
     "assets:gen": "pnpm --filter @maple-routine/mobile assets:gen",
     "build:site": "node scripts/build-site.mjs",
     "deploy:site": "bash scripts/deploy-site.sh"

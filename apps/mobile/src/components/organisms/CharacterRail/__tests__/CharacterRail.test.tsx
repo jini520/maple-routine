@@ -3,7 +3,7 @@ import { act, fireEvent } from '@testing-library/react-native'
 
 import { renderAtom } from '../../../__tests__/render-atom'
 import { PORTRAIT_RAIL } from '../../CharacterPortrait/portrait-metrics'
-import { __resetNativePortsForTest, setHapticsPort } from '../../../../native/ports'
+import { __resetNativePortsForTest, setHapticsPort } from '@maple-routine/core/native/ports'
 import { CharacterRail, type CharacterRailEntry } from '../CharacterRail'
 
 const onSelect = jest.fn()

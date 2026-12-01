@@ -8,7 +8,7 @@ import { Image, View } from 'react-native'
 
 import { Text } from '../../components/atoms'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import type { ImageAssetRef } from '../../types/image-asset'
+import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 
 /** 값 하나에 붙는 것. 드롭다운마다 호출부가 값에서 찾아 준다. */
 export interface SelectDecor {

@@ -1,6 +1,6 @@
 /** 체크박스 상자. 테두리 없이 채움으로 켜짐과 꺼짐을 가른다. */
 import { getThemeDefinition } from '../../../../lib/theme/theme-registry'
-import { withAlpha } from '../../../../lib/color'
+import { withAlpha } from '@maple-routine/core/lib/color'
 import { rnThemeAppearancePort } from '../../../../native/adapters/rn-theme-appearance'
 import { __resetThemeAppearanceForTest } from '../../../../theme/appearance-store'
 import { flattenStyle, renderAtom } from '../../../__tests__/render-atom'

@@ -3,7 +3,7 @@ import { PortalProvider } from '@gorhom/portal'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context'
 
-import { queryClient } from '../../features/query/client'
+import { queryClient } from '@maple-routine/core/features/query/client'
 import { ThemeProvider } from '../../theme/ThemeProvider'
 import { RootNavigator } from '../RootNavigator'
 import type { RootStackParamList } from '../routes'

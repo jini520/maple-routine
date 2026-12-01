@@ -55,6 +55,7 @@ const APP_BABEL_JEST = [
 ]
 
 module.exports = {
+  displayName: 'mobile',
   preset: 'jest-expo',
   // 앱 폴더 전체를 훑으면 ios/build · android 의 빌드 산출물까지 수십만 파일을 읽어 시작이 느리다. 테스트와 소스가
   // 있는 두 곳만 훑는다.
@@ -77,7 +78,7 @@ module.exports = {
   // 앱은 게임 데이터 표를 빈 값으로 켜고 서버에서 받는다. 테스트는 이 모듈을 fixture 판으로 바꿔 실제 값으로 돈다.
   moduleNameMapper: {
     ...expoPreset.moduleNameMapper,
-    '/game-data/initial$': '<rootDir>/src/__fixtures__/game-data/initial.ts',
+    '/game-data/initial$': path.join(__dirname, '../../packages/core/__fixtures__/game-data/initial.ts'),
   },
   transformIgnorePatterns: expoPreset.transformIgnorePatterns.map((pattern) =>
     pattern.includes(NEGATIVE_LOOKAHEAD)

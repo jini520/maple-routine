@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-import { addButtonNavigationListener, isButtonNavigation } from '../native/system-bars'
+import { addButtonNavigationListener, isButtonNavigation } from '@maple-routine/core/native/system-bars'
 
 /**
  * 아래에 3버튼 내비게이션 바가 있는가. 하단바를 더 띄울지 정하는 값.

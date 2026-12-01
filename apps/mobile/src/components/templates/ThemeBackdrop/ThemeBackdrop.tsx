@@ -11,7 +11,7 @@
  */
 import { Image, View, useWindowDimensions } from 'react-native'
 
-import { getThemeBackgroundUrl } from '../../../lib/assets/asset-lookup'
+import { getThemeBackgroundUrl } from '../../../lib/assets/theme-backgrounds'
 import { resolveThemeBackdropLayout } from '../../../lib/theme/theme-backdrop-layout'
 import { useThemeAppearance } from '../../../theme/context'
 

@@ -12,26 +12,26 @@ import { act, fireEvent, within } from '@testing-library/react-native'
 import { Linking, Platform } from 'react-native'
 
 import { useThemeStore } from '../../../features/theme/store'
-import { useTrackingModeStore } from '../../../features/tracking-mode/store'
-import { useNexonMaintenanceStore } from '../../../features/nexon-maintenance/store'
-import { useContentSchedulerStore, type ContentSchedulerStore } from '../../../features/content-scheduler/store'
-import { getCharacterPickerRoster } from '../../../features/schedule-sync/schedule-sync'
+import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
+import { useContentSchedulerStore, type ContentSchedulerStore } from '@maple-routine/core/features/content-scheduler/store'
+import { getCharacterPickerRoster } from '@maple-routine/core/features/schedule-sync/schedule-sync'
 import { THEME_NAMES } from '../../../lib/theme/theme-registry'
 
-import { __resetToastsForTest, useToastStore } from '../../../features/toast/store'
+import { __resetToastsForTest, useToastStore } from '@maple-routine/core/features/toast/store'
 import packageJson from '../../../../package.json'
-import { formatAppVersion } from '../../../lib/app-version'
-import { installNoopNativePorts } from '../../../native/__tests__/fake-native-ports'
-import { setHapticsPort } from '../../../native/ports'
+import { formatAppVersion } from '@maple-routine/core/lib/app-version'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { setHapticsPort } from '@maple-routine/core/native/ports'
 import { flattenStyle, renderOverlay, 기본테마, type AtomElement } from '../../../components/__tests__/render-atom'
 import { resolveCardInset } from '../../../theme/theme-vars'
 import { topLinesIn } from './row-lines'
 import { SettingsScreen } from '../SettingsScreen'
 import { useSettingsNavigation } from '../../../hooks/useSettingsNavigation'
-import { refreshNoticeKinds, useNotices, type NoticesByKind } from '../../../features/notice/notice-query'
-import { queryKeys } from '../../../features/query/keys'
+import { refreshNoticeKinds, useNotices, type NoticesByKind } from '@maple-routine/core/features/notice/notice-query'
+import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { useRefetchStaleOnFocus } from '../../../hooks/useRefetchStaleOnFocus'
-import type { Notice, NoticeKind } from '../../../types/notice'
+import type { Notice, NoticeKind } from '@maple-routine/core/types/notice'
 
 // 이름이 `mock` 으로 시작해야 한다. babel-jest 가 `jest.mock` 팩토리 밖 변수 참조를 막는데
 // 그 접두사만 예외로 통과시킨다(스케줄러 화면 테스트와 같은 규칙).
@@ -40,10 +40,10 @@ const mockLoadContentTracked = jest.fn()
 const mockLoadBossTracked = jest.fn()
 
 jest.mock('../../../features/theme/store', () => ({ useThemeStore: jest.fn() }))
-jest.mock('../../../features/tracking-mode/store', () => ({ useTrackingModeStore: jest.fn() }))
+jest.mock('@maple-routine/core/features/tracking-mode/store', () => ({ useTrackingModeStore: jest.fn() }))
 jest.mock('../../../hooks/useSettingsNavigation', () => ({ useSettingsNavigation: jest.fn() }))
 // 소식은 쿼리 캐시에 든 목록을 그린다. 쿼리가 받고 실패에 든 값을 지키는 것은 `notice-query.spec` 이 본다.
-jest.mock('../../../features/notice/notice-query', () => ({
+jest.mock('@maple-routine/core/features/notice/notice-query', () => ({
   __esModule: true,
   useNotices: jest.fn(),
   refreshNoticeKinds: jest.fn(),
@@ -52,7 +52,7 @@ jest.mock('../../../features/notice/notice-query', () => ({
 jest.mock('../../../hooks/useRefetchStaleOnFocus', () => ({ useRefetchStaleOnFocus: jest.fn() }))
 // 저장은 컨텐츠 스케줄러 스토어의 액션을 그대로 부른다(세 번째 사본 금지).
 // 훅으로도(배지·저장) `getState` 로도 만지므로 둘 다 세운다.
-jest.mock('../../../features/content-scheduler/store', () => {
+jest.mock('@maple-routine/core/features/content-scheduler/store', () => {
   const hook = jest.fn()
   return {
     useContentSchedulerStore: Object.assign(hook, {
@@ -61,16 +61,16 @@ jest.mock('../../../features/content-scheduler/store', () => {
   }
 })
 // 저장 뒤 다시 읽히는 보스 스케줄러. 화면은 `getState` 로만 만진다(구독하지 않는다).
-jest.mock('../../../features/boss-scheduler/store', () => ({
+jest.mock('@maple-routine/core/features/boss-scheduler/store', () => ({
   useBossSchedulerStore: { getState: () => ({ loadTrackedOcids: mockLoadBossTracked }) },
 }))
 
 // 이 화면은 로스터를 **부르지 않는 것**이 계약이라 그것을 단언하려면 감시할
 // 대상이 필요하다. `...requireActual` 을 통째로 쓰면 순환 참조가 아직 구성 중인 모듈을 `undefined`
 // 로 만난다. 스케줄러 화면 테스트와 같은 처방으로 부분 모킹한다.
-jest.mock('../../../features/schedule-sync/schedule-sync', () => ({
-  toScheduleSyncError: jest.requireActual<typeof import('../../../features/schedule-sync/errors')>(
-    '../../../features/schedule-sync/errors',
+jest.mock('@maple-routine/core/features/schedule-sync/schedule-sync', () => ({
+  toScheduleSyncError: jest.requireActual<typeof import('@maple-routine/core/features/schedule-sync/errors')>(
+    '@maple-routine/core/features/schedule-sync/errors',
   ).toScheduleSyncError,
   getCharacterPickerRoster: (...args: unknown[]) => mockGetRoster(...args),
 }))

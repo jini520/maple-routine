@@ -18,7 +18,7 @@
  * 테마 이름이 아니라 `mode` 로 분기한다.
  */
 
-import { hexToOklch, mixOklab, oklchToHex, withChroma, withHexAlpha } from '../../../lib/color'
+import { hexToOklch, mixOklab, oklchToHex, withChroma, withHexAlpha } from '@maple-routine/core/lib/color'
 import { resolveFloatingPlate } from '../../../lib/theme/floating-plate'
 import type { ThemeDefinition } from '../../../types/theme'
 

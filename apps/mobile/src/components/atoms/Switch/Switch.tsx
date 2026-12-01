@@ -18,7 +18,7 @@ import { Platform, Pressable, Switch as NativeSwitch, View } from 'react-native'
 import { cubicBezier, useReducedMotion } from 'react-native-reanimated'
 
 import { AnimatedView } from '../../../lib/nativewind-interop'
-import { selectionFeedback } from '../../../native/haptics'
+import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import { useThemeAppearance } from '../../../theme/context'
 
 /**

@@ -1,8 +1,8 @@
 // 총 수익 헤드라인 옆 결정석 칩.
 import { act, fireEvent, within } from '@testing-library/react-native'
 
-import { WEEKLY_CRYSTAL_SALE_LIMIT } from '../../../lib/boss/boss-matching'
-import type { BossProfitRow } from '../../../features/boss-profit/store'
+import { WEEKLY_CRYSTAL_SALE_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
+import type { BossProfitRow } from '@maple-routine/core/features/boss-profit/store'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { CrystalSummaryChip } from '../HeadlineChips'

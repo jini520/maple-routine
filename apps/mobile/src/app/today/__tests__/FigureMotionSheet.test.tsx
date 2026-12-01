@@ -19,9 +19,9 @@ import { act, fireEvent, waitFor } from '@testing-library/react-native'
 import { Image } from 'expo-image'
 
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
-import { useFigureMotionStore } from '../../../features/figure-motion/store'
-import { lookFrameUrl } from '../../../lib/character-look'
-import type { FigureMotion } from '../../../types/figure-motion'
+import { useFigureMotionStore } from '@maple-routine/core/features/figure-motion/store'
+import { lookFrameUrl } from '@maple-routine/core/lib/character-look'
+import type { FigureMotion } from '@maple-routine/core/types/figure-motion'
 import { FigureMotionSheet } from '../FigureMotionSheet'
 import { figureFrames } from '../widgets/figure-motion'
 

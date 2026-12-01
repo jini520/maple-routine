@@ -20,7 +20,7 @@ import {
   retryGameData,
   type GameDataProgress,
   type GameDataStatus,
-} from '../../features/game-data/sync'
+} from '@maple-routine/core/features/game-data/sync'
 
 type StepState = 'done' | 'run' | 'wait'
 

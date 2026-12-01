@@ -6,7 +6,7 @@
 import { View } from 'react-native'
 
 import { BellIcon, IconBadge, RepeatIcon, Text } from '../../components/atoms'
-import { formatLead } from '../../features/party-appointments/draft'
+import { formatLead } from '@maple-routine/core/features/party-appointments/draft'
 
 function Tile(props: {
   icon: typeof BellIcon

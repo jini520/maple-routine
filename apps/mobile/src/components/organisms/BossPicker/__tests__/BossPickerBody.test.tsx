@@ -3,7 +3,7 @@ import { fireEvent, within } from '@testing-library/react-native'
 import { Text } from 'react-native'
 
 import { flattenStyle, renderAtom } from '../../../__tests__/render-atom'
-import type { PickerTile } from '../../../../features/party-appointments/boss-picker'
+import type { PickerTile } from '@maple-routine/core/features/party-appointments/boss-picker'
 import { BossPickerBody, type BossPickerBodyProps } from '../BossPickerBody'
 
 const 슬라임: PickerTile = { bossKey: 'guardian_angel_slime', difficulty: 'chaos' }

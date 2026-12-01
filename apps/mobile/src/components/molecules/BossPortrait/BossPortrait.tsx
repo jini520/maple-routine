@@ -1,7 +1,7 @@
 /**
  * 보스 얼굴 하나. 줄 안의 아바타이거나(보스 관리 · 보스 수익) 격자의 타일이다(가계부 처치 타일).
  *
- * 크롭 기하를 **여기서 다시 계산하지 않는다**(`lib/image-crop`). 카드 bleed 와 크롭 표만 다르고
+ * 크롭 기하를 **여기서 다시 계산하지 않는다**(`lib/image-crop-layout`). 카드 bleed 와 크롭 표만 다르고
  * 값의 형태가 같아, 변환이 두 벌이 되면 한쪽만 고쳐지는 사고가 열린다.
  *
  * `FadedIllustration` 과 달리 필터·투명도·베일이 없다. 이 그림은 글자 뒤로 안 깔린다.
@@ -10,9 +10,10 @@
  */
 import { Image, View } from 'react-native'
 
-import { getBossPortraitIconCrop, getBossPortraitUrl } from '../../../lib/assets/asset-lookup'
+import { getBossPortraitIconCrop, getBossPortraitUrl } from '@maple-routine/core/lib/assets/asset-lookup'
 import { imageNaturalSize } from '../../../lib/image-aspect'
-import { imageCropStyle, resolveImageCropLayout, type ImageCrop } from '../../../lib/image-crop'
+import type { ImageCrop } from '@maple-routine/core/lib/image-crop'
+import { imageCropStyle, resolveImageCropLayout } from '../../../lib/image-crop-layout'
 
 import { Text } from '../../atoms'
 

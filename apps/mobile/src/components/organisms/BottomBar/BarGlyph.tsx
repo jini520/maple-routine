@@ -23,7 +23,7 @@ import {
   WrenchIcon,
 } from '../../atoms'
 import { barSymbol } from './bar-symbol'
-import type { GroupId } from '../../../navigation/bar-groups'
+import type { GroupId } from '@maple-routine/core/navigation/bar-groups'
 import type { TabRouteName } from '../../../navigation/routes'
 
 /**

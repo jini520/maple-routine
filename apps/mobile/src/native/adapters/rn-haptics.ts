@@ -7,7 +7,7 @@ import {
 } from 'expo-haptics'
 import { Platform } from 'react-native'
 
-import type { HapticsPort } from '../ports'
+import type { HapticsPort } from '@maple-routine/core/native/ports'
 
 /**
  * `HapticsPort` 의 RN 구현. 두 플랫폼이 서로 다른 API 를 쓴다.

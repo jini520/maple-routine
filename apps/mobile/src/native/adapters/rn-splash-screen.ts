@@ -1,6 +1,6 @@
 import * as SplashScreen from 'expo-splash-screen'
 
-import type { SplashScreenPort } from '../ports'
+import type { SplashScreenPort } from '@maple-routine/core/native/ports'
 
 /**
  * `SplashScreenPort` 의 RN 구현.

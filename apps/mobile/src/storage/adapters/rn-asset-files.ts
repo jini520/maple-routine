@@ -1,7 +1,7 @@
 import { CryptoDigestAlgorithm, digest } from 'expo-crypto'
 import { Directory, File, Paths } from 'expo-file-system'
 
-import type { AssetFilesPort } from '../ports'
+import type { AssetFilesPort } from '@maple-routine/core/storage/ports'
 
 /**
  * `AssetFilesPort` 의 RN 구현. 문서 디렉터리 아래 `game-assets/` 에 둔다.

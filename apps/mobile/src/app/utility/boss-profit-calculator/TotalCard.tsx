@@ -14,8 +14,8 @@ import { donutStepColors } from '../../../components/molecules/DonutRing/donut-s
 import { AnchoredPopover } from '../../../components/molecules/Popover/Popover'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import type { PopoverAnchorRect } from '../../../hooks/useAnchoredPopover'
-import { formatEok } from '../../../lib/boss/boss-profit-calculator'
-import { formatMesoUnits } from '../../../lib/drop/drop-price'
+import { formatEok } from '@maple-routine/core/lib/boss/boss-profit-calculator'
+import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { useThemeAppearance } from '../../../theme/context'
 
 /** 제 이름으로 적는 캐릭터 수의 상한. 이보다 많으면 앞의 `NAMED_WHEN_GROUPED` 만 적고 나머지를 묶는다 */

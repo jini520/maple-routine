@@ -1,6 +1,6 @@
 import { getCornerRadiusSync } from 'expo-screen-corner-radius'
 
-import type { ScreenCornersPort } from '../ports'
+import type { ScreenCornersPort } from '@maple-routine/core/native/ports'
 
 /**
  * `ScreenCornersPort` 의 RN 구현. iOS 는 기기 모델별 표에서, 안드로이드 12+ 는 `RoundedCorner` 로 읽는다.

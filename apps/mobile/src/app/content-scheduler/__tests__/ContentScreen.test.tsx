@@ -1,5 +1,5 @@
 // 컨텐츠 스케줄러 화면이 지키는 것을 적는다.
-import { useCharacterSelectionStore } from '../../../features/character-selection/store'
+import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { useState } from 'react'
 
@@ -7,19 +7,19 @@ import {
   useContentSchedulerStore,
   type ContentCharacterView,
   type ContentSchedulerStore,
-} from '../../../features/content-scheduler/store'
+} from '@maple-routine/core/features/content-scheduler/store'
 import {
   useContentSchedule,
   type ContentSchedule,
-} from '../../../features/content-scheduler/use-content-schedule'
-import { useTrackingModeStore } from '../../../features/tracking-mode/store'
+} from '@maple-routine/core/features/content-scheduler/use-content-schedule'
+import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 
 import { flattenStyle, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { ContentScreen } from '../ContentScreen'
 import { useRefetchStaleOnFocus } from '../../../hooks/useRefetchStaleOnFocus'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { useMapleIdOwners } from '../../../hooks/useMapleIdOwners'
-import { useMapleIdNamesStore } from '../../../features/maple-id/names'
+import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 
 // 이름이 `mock` 으로 시작해야 한다. babel-jest 가 `jest.mock` 팩토리 밖 변수 참조를 막는데
 // 그 접두사만 예외로 통과시킨다(안 지키면 트랜스폼 단계에서 죽는다).
@@ -30,25 +30,25 @@ const navigate = jest.fn()
 const dispatch = jest.fn()
 
 // 머리의 받은 시각은 회차 쿼리의 `dataUpdatedAt` 에서 온다. 이 하네스에는 쿼리 클라이언트가 없어 훅을 세운다.
-jest.mock('../../../features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
+jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
 
 // 동기화 실패는 인라인 문단이 아니라 토스트다.
-jest.mock('../../../features/toast/store', () => ({
+jest.mock('@maple-routine/core/features/toast/store', () => ({
   useToastStore: { getState: () => ({ showError: mockShowError, showSuccess: jest.fn(), showInfo: jest.fn() }) },
 }))
 
 // 401·429 는 토스트가 아니라 키 재입력 진입점으로 간다.
-jest.mock('../../../features/auth/store', () => ({
+jest.mock('@maple-routine/core/features/auth/store', () => ({
   useAuthStore: { getState: () => ({ noticeApiKeyIssue: mockNoticeApiKeyIssue }) },
 }))
 
 // 넥슨에서 받은 스케줄은 스토어가 아니라 `useContentSchedule` 이 낸다. 스토어에는 기기 값(수동 추적)과
 // 탭만 남는다. 출처가 둘이라 목도 둘이다.
-jest.mock('../../../features/content-scheduler/use-content-schedule', () => ({
+jest.mock('@maple-routine/core/features/content-scheduler/use-content-schedule', () => ({
   useContentSchedule: jest.fn(),
 }))
 
-jest.mock('../../../features/content-scheduler/store', () => ({
+jest.mock('@maple-routine/core/features/content-scheduler/store', () => ({
   useContentSchedulerStore: jest.fn(),
 }))
 

@@ -14,24 +14,24 @@
 // **429 만 넘기는 배선** 다섯과 헤더 줄의 FAQ 입구다.
 import { act, fireEvent } from '@testing-library/react-native'
 
-import { getCharacterPickerRoster } from '../../../features/schedule-sync/schedule-sync'
-import { fetchCharacterList } from '../../../nexon/character'
-import { NexonAuthError, NexonRateLimitError } from '../../../nexon/errors'
-import { getAuthConfig } from '../../../storage/api-key'
+import { getCharacterPickerRoster } from '@maple-routine/core/features/schedule-sync/schedule-sync'
+import { fetchCharacterList } from '@maple-routine/core/nexon/character'
+import { NexonAuthError, NexonRateLimitError } from '@maple-routine/core/nexon/errors'
+import { getAuthConfig } from '@maple-routine/core/storage/api-key'
 import {
   clearRepresentativeCharacter,
   getRepresentativeCharacter,
   setRepresentativeCharacter,
-} from '../../../storage/character-selection'
-import { getScheduleProbeLedger } from '../../../storage/schedule-probe-ledger'
-import { queryClient } from '../../../features/query/client'
-import { queryKeys } from '../../../features/query/keys'
-import { useTrackedOcids } from '../../../features/schedule-sync/use-schedule-queries'
-import { useContentSchedulerStore, type ContentSchedulerStore } from '../../../features/content-scheduler/store'
-import { useCharacterSelectionStore } from '../../../features/character-selection/store'
-import { faqsTable } from '../../../lib/faq/faqs'
-import type { CachedCharacterBasicEntry } from '../../../storage/character-basic-cache'
-import type { CharacterPickerEntry, MapleAccount, MapleCharacter } from '../../../types'
+} from '@maple-routine/core/storage/character-selection'
+import { getScheduleProbeLedger } from '@maple-routine/core/storage/schedule-probe-ledger'
+import { queryClient } from '@maple-routine/core/features/query/client'
+import { queryKeys } from '@maple-routine/core/features/query/keys'
+import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
+import { useContentSchedulerStore, type ContentSchedulerStore } from '@maple-routine/core/features/content-scheduler/store'
+import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
+import { faqsTable } from '@maple-routine/core/lib/faq/faqs'
+import type { CachedCharacterBasicEntry } from '@maple-routine/core/storage/character-basic-cache'
+import type { CharacterPickerEntry, MapleAccount, MapleCharacter } from '@maple-routine/core/types'
 
 import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { CharacterSetupScreen } from '../CharacterSetupScreen'
@@ -44,8 +44,8 @@ const mockCompleteCharacterSetup = jest.fn()
 const mockNavigate = jest.fn()
 const mockGoBack = jest.fn()
 
-jest.mock('../../../nexon/character', () => ({ fetchCharacterList: jest.fn() }))
-jest.mock('../../../storage/api-key', () => ({ getAuthConfig: jest.fn() }))
+jest.mock('@maple-routine/core/nexon/character', () => ({ fetchCharacterList: jest.fn() }))
+jest.mock('@maple-routine/core/storage/api-key', () => ({ getAuthConfig: jest.fn() }))
 
 // FAQ 시트는 바텀시트다. 열린 내용을 재려고 모달을 평범한 View 로 바꾼다.
 jest.mock('@gorhom/bottom-sheet', () => {
@@ -69,31 +69,31 @@ jest.mock('@gorhom/bottom-sheet', () => {
     BottomSheetModalProvider: (props: { children: React.ReactNode }) => props.children,
   }
 })
-jest.mock('../../../storage/character-selection', () => ({
+jest.mock('@maple-routine/core/storage/character-selection', () => ({
   getRepresentativeCharacter: jest.fn(),
   setRepresentativeCharacter: jest.fn(),
   clearRepresentativeCharacter: jest.fn(),
 }))
-jest.mock('../../../storage/schedule-probe-ledger', () => ({ getScheduleProbeLedger: jest.fn() }))
+jest.mock('@maple-routine/core/storage/schedule-probe-ledger', () => ({ getScheduleProbeLedger: jest.fn() }))
 // 추적 목록은 쿼리 캐시에서 온다. 이 하네스에는 쿼리 클라이언트가 없어 훅을 세운다. 이름 · 레벨 · 얼굴은 같은 캐시를
 // `queryClient` 로 직접 읽으므로 `setQueryData` 로 심는다.
-jest.mock('../../../features/schedule-sync/use-schedule-queries', () => ({ useTrackedOcids: jest.fn() }))
+jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () => ({ useTrackedOcids: jest.fn() }))
 
 // `toScheduleSyncError` 는 실물을 쓴다(문구가 원인에서 나온다). `...requireActual` 을
 // 통째로 쓰면 순환 참조가 아직 구성 중인 모듈을 `undefined` 로 만난다. 부분 모킹이 그 처방이다.
-jest.mock('../../../features/schedule-sync/schedule-sync', () => ({
-  toScheduleSyncError: jest.requireActual<typeof import('../../../features/schedule-sync/errors')>(
-    '../../../features/schedule-sync/errors',
+jest.mock('@maple-routine/core/features/schedule-sync/schedule-sync', () => ({
+  toScheduleSyncError: jest.requireActual<typeof import('@maple-routine/core/features/schedule-sync/errors')>(
+    '@maple-routine/core/features/schedule-sync/errors',
   ).toScheduleSyncError,
   getCharacterPickerRoster: (...args: unknown[]) => mockGetRoster(...args),
 }))
 
-jest.mock('../../../features/content-scheduler/store', () => ({ useContentSchedulerStore: jest.fn() }))
+jest.mock('@maple-routine/core/features/content-scheduler/store', () => ({ useContentSchedulerStore: jest.fn() }))
 
 // 429 는 키 재입력 진입점으로 간다.
 // **`useApiKeyNotice` 는 실물을 쓴다**. 이 파일이 보려는 것이 "무엇을 그 훅에 넘기는가"라,
 // 훅을 목으로 세우면 검사 대상이 사라진다. 그래서 그 끝인 스토어만 세운다.
-jest.mock('../../../features/auth/store', () => ({
+jest.mock('@maple-routine/core/features/auth/store', () => ({
   useAuthStore: {
     getState: () => ({ noticeApiKeyIssue: mockNoticeApiKeyIssue, leaveEmptyNexonLogin: mockLeaveEmptyNexonLogin }),
   },
@@ -101,7 +101,7 @@ jest.mock('../../../features/auth/store', () => ({
 
 // 진입 게이트는 저장의 끝이다. 이 파일이 보는 것은 **무엇을 넘기는가** 라 그 함수만 세운다
 // (저장·시드·단계 전이의 계약은 `features/app-entry/__tests__/store.spec.ts` 가 본다).
-jest.mock('../../../features/app-entry/store', () => ({
+jest.mock('@maple-routine/core/features/app-entry/store', () => ({
   useAppEntryStore: (selector: (state: unknown) => unknown) =>
     selector({ completeCharacterSetup: mockCompleteCharacterSetup }),
 }))

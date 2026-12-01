@@ -5,9 +5,9 @@
 import { Image, Pressable } from 'react-native'
 
 import { Text } from '../../components/atoms'
-import { openInputCard } from '../../features/input-card/store'
-import { catalogMatches, inventoryCatalog, type CatalogItem } from '../../features/inventory/catalog'
-import { getAssetImage } from '../../lib/assets/asset-lookup'
+import { openInputCard } from '@maple-routine/core/features/input-card/store'
+import { catalogMatches, inventoryCatalog, type CatalogItem } from '@maple-routine/core/features/inventory/catalog'
+import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
 
 /** @param props.onPick 목록의 한 줄을 고르면 그 줄 */
 export function ItemPickField(props: {

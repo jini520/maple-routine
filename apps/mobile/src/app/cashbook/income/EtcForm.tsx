@@ -12,7 +12,7 @@ import { Pressable, View } from 'react-native'
 
 import { Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
-import { mesoTextOf, mesoValueOf } from '../../../lib/meso-input/meso-pad'
+import { mesoTextOf, mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { Segment } from '../../../components/molecules/Segment/Segment'
 import {
   FREE_CURRENCY_LABELS,
@@ -20,14 +20,14 @@ import {
   labelOfCurrency,
   unitOfCurrency,
   type FreeCurrency,
-} from '../../../lib/cashbook/free-currency'
-import { pointToMeso } from '../../../lib/cashbook/spend-catalog'
+} from '@maple-routine/core/lib/cashbook/free-currency'
+import { pointToMeso } from '@maple-routine/core/lib/cashbook/spend-catalog'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { ownerFieldsOf, ownerValueOf } from '../character-options'
 import { AmountInput, FIELD_CELL_CLASS, FieldCard, FieldRow, OwnerField, TextField } from '../sheet-fields'
 import { useCountField } from '../use-count-field'
-import { openInputCard } from '../../../features/input-card/store'
-import { POINT_QUICK_ADDS } from '../../../constants/domain/quick-adds'
+import { openInputCard } from '@maple-routine/core/features/input-card/store'
+import { POINT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { type IncomeFormProps } from './form-shared'
 import { useSaveSlot } from './form-slots'
 import { useSheetSubmit } from '../../../hooks/useSheetSubmit'

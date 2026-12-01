@@ -12,7 +12,7 @@ jest.mock('expo-splash-screen', () => ({
   setOptions: (options: unknown) => mockSetOptions(options),
 }))
 
-jest.mock('../native/splash-screen', () => ({
+jest.mock('@maple-routine/core/native/splash-screen', () => ({
   hideSplashScreen: () => mockHideSplashScreen(),
 }))
 

@@ -2,8 +2,8 @@ import { Image } from 'expo-image'
 import { useEffect, useMemo, useState } from 'react'
 import { useReducedMotion } from 'react-native-reanimated'
 
-import { lookFrameKey, lookFrameUrl } from '../../../lib/character-look'
-import type { FigureMotion, LookAction, LookFrame } from '../../../types/figure-motion'
+import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
+import type { FigureMotion, LookAction, LookFrame } from '@maple-routine/core/types/figure-motion'
 import { figureFrames, planFigureSteps, type FigureStep } from './figure-motion'
 
 /**

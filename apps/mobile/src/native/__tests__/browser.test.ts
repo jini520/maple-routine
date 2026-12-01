@@ -4,8 +4,9 @@ import { Linking } from 'react-native'
 
 import { getThemeDefinition } from '../../lib/theme/theme-registry'
 import { __resetThemeAppearanceForTest, setThemeAppearance } from '../../theme/appearance-store'
-import { openAuthSession, openInAppBrowser } from '../browser'
-import { __resetNativePortsForTest, setBrowserPort } from '../ports'
+import { openAuthSession } from '@maple-routine/core/native/browser'
+import { openInAppBrowser } from '../in-app-browser'
+import { __resetNativePortsForTest, setBrowserPort } from '@maple-routine/core/native/ports'
 
 afterEach(() => {
   __resetNativePortsForTest()

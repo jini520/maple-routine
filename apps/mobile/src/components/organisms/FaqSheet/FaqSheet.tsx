@@ -13,7 +13,7 @@
  */
 import { View } from 'react-native'
 
-import type { FaqItem } from '../../../types/faq'
+import type { FaqItem } from '@maple-routine/core/types/faq'
 import { Text } from '../../atoms'
 import { BottomSheet } from '../BottomSheet/BottomSheet'
 
