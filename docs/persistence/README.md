@@ -27,7 +27,7 @@
 `storage/adapters/rn-preferences.ts` · `rn-sqlite.ts` 에 닿는다.
 
 ```
-features/* · app/*  →  storage/*.ts  →  storage/ports.ts  →  storage/adapters/rn-*.ts  →  modules/capacitor-storage · op-sqlite
+features/* · app/*  →  storage/*.ts  →  storage/ports.ts  →  storage/adapters/rn-*.ts  →  apps/mobile/modules/capacitor-storage · op-sqlite
 ```
 
 ## 데이터의 성격

@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-007 · ADR-067 결정 1 · 4 · ADR-097 · ADR-111 결정 5 · ADR-113 결정 1 · ADR-148 · ADR-218 결정 1 · 2 · ADR-222 결정 1 ~ 4 · 8 · 정정 2 · 6 · ADR-226 결정 2 ~ 4 · 정정 1 · 3
-> 관련 소스: `nexon/` · `features/schedule-sync/` · `features/schedule-window/` · `features/refresh/progress.ts` · `features/refresh/pull.ts` · `features/ledger/LedgerDataProvider.tsx` · `useLedgerData.ts` · `lib/scheduler/sync-freshness.ts` · `storage/schedule-probe-ledger.ts` · `features/settlement/query.ts` · `index.ts`
+> 관련 소스: `nexon/` · `features/schedule-sync/` · `features/schedule-window/` · `features/refresh/progress.ts` · `features/refresh/pull.ts` · `features/ledger/LedgerDataProvider.tsx` · `useLedgerData.ts` · `lib/scheduler/sync-freshness.ts` · `storage/schedule-probe-ledger.ts` · `features/settlement/query.ts` · `apps/mobile/index.ts`
 
 ## 배경
 
@@ -328,7 +328,7 @@ advance(slot, done, total?) 그 몫의 진척. 실제 분모가 오면 고친다
   `refreshSettlement` 를 부른다. 결산 아님 · 모름 · 실패가 모두 여기에 든다. 첫 확인이 늦은 밤에도 늦어야 1분 뒤 줄이 선다.
   1분은 결정 14 의 재사용 시간과 같은 값이라 회차의 조회와 겹쳐도 호출이 늘지 않는다. 2시가 지나면 묻지 않아 낮에는 호출이
   늘지 않는다. 배경에서는 묻지 않는다. 돌아올 때 복귀 재조회가 한 번 묻기 때문이다. 타이머는 앱에 하나이고 부팅 때 건다
-  (`startSettlementRecheck`, `index.ts`).
+  (`startSettlementRecheck`, `apps/mobile/index.ts`).
 - **당김은 답부터.** 당겨서 새로고침 · 다시 시도 · 헤더 버튼(`refreshSchedules`)은 KST 0시 ~ 2시이면 결산 답을 먼저 한 번 받고(최대 4초) 회차를
   시작한다(`readSettlementBeforeRound`). 회차를 먼저 시작하면 회차 · 13일 창 · 강화 내역이 단계마다 진행 중인 결산 조회를 기다린다. 먼저 받아 두면
   뒤 단계는 1분 재사용으로 기다리지 않고, 결산 중이면 처음부터 어제를 뺀다. 2시 밖에서는 기다리지 않는다. 결산 답을 쓰지 않는

@@ -8,7 +8,7 @@
 - `features/*` 는 로컬 저장소와 네이티브 라이브러리를 직접 부르지 않고 `storage/` · `native/` 를 거친다
   ([[ADR-004]] 결정 1).
 - `app/` 은 `storage/` 에서 타입만 가져온다. 저장된 값은 `features/` 의 함수나 스토어로 읽고 쓴다([[ADR-065]] 결정 8).
-- 게임 수치(`src/data/`)는 짐작해서 적지 않고 사용자 확인을 받아 넣는다([[ADR-019]]).
+- 게임 수치(`apps/mobile/src/data/`)는 짐작해서 적지 않고 사용자 확인을 받아 넣는다([[ADR-019]]).
 - 화면은 `app/`, 기능의 상태와 로직은 `features/`, 공용 UI 는 `components/`, 타입은 `types/`, 범용 함수는
   `lib/` 에 둔다.
 - 한 파일이 관심사를 둘 이상 다루면 나눈다. 줄 수는 기준이 아니다([[ADR-004]] 결정 7).
@@ -16,34 +16,44 @@
 
 ## 디렉터리
 
+저장소는 pnpm 작업 공간이다. 앱은 `apps/mobile` 에 있고, 저장소 루트에는 앱 밖의 것(문서 · 안내 사이트 · 저장소 스크립트)이
+남는다. 루트에서 `pnpm install` 한 번으로 작업 공간 전체의 패키지를 깔고, `node_modules` 는 루트 하나에 모인다([[ADR-005]] 결정 4).
+
 ```
-index.ts          진입점. 포트 주입 → 게임 데이터 덮어쓰기 → 스플래시 유지 → 백그라운드 핸들러 등록 → registerRootComponent
-App.tsx           루트 컴포넌트
-app.json · app.config.js · metro.config.js · babel.config.js · jest.config.js · tsconfig.json
-modules/          로컬 Expo 모듈 셋(capacitor-storage · app-background · app-system-bars)
-android/ · ios/   커밋된 네이티브 프로젝트. expo prebuild 를 돌리지 않는다
+package.json · pnpm-workspace.yaml · pnpm-lock.yaml   작업 공간. 설치 설정(nodeLinker · 패치 · 설치 스크립트)은 pnpm-workspace.yaml
+jest.config.js · tsconfig.json · eslint.config.mjs    저장소 전체의 테스트 · 타입 · 린트. 앱은 자기 설정을 따로 둔다
+__tests__/        저장소 규칙 테스트(ADR · 소스 문체)
+docs/             설계 문서
 ota/              Capacitor 앱 사용자를 스토어로 보내는 매니페스트(ADR-005 결정 6)
-scripts/          에셋 목록 생성 · OTA 발행 · 게임 데이터 동기화 · 안내 사이트 빌드 · Figma 기록
+scripts/          ADR 번호 받기 · 안내 사이트 빌드와 배포 · 넥슨 API 계측 · Harness 실행기
 workers/          Cloudflare Worker(OTA 매니페스트)
 site/             안내 사이트(mapleroutine.store · info.mapleroutine.store)
-src/
-├── app/          화면. 기능별 디렉터리와 AppShell · prehydrate
-├── navigation/   react-navigation 배선. 루트 스택 · 탭 · 하단바 그룹 표 · 라우트 표
-├── features/     기능별 상태(zustand 스토어)와 로직
-├── components/   공용 UI. atoms · molecules · organisms · templates 네 단계
-├── hooks/        화면이 같이 쓰는 훅
-├── theme/        ThemeProvider · NativeWind 변수
-├── constants/    domain(게임 규칙 상수) · style(스타일 상수)
-├── lib/          범용 함수. 화면 상태를 갖지 않는다
-├── nexon/        넥슨 Open API 클라이언트와 응답 정규화
-├── server/       우리 서버(api.mapleroutine.store/v1) 클라이언트
-├── storage/      기기 저장소 어댑터. ports.ts · adapters/ · sqlite/
-├── native/       네이티브 기능 어댑터. ports.ts · adapters/
-├── data/         게임 레퍼런스 데이터(JSON) · 릴리스 노트
-├── assets/       그림. generated/ 에 커밋된 목록이 있다(ADR-009)
-├── types/        공용 타입
-├── boot.ts       포트 주입(installPorts) · 게임 데이터 덮어쓰기(loadGameData)
-└── boot-splash.ts  첫 렌더까지 스플래시를 유지하는 실패 안전 타이머
+apps/mobile/      앱
+├── index.ts      진입점. 포트 주입 → 게임 데이터 덮어쓰기 → 스플래시 유지 → 백그라운드 핸들러 등록 → registerRootComponent
+├── App.tsx       루트 컴포넌트
+├── app.json · app.config.js · metro.config.js · babel.config.js · jest.config.js · tsconfig.json
+├── modules/      로컬 Expo 모듈 셋(capacitor-storage · app-background · app-system-bars)
+├── android/ · ios/  커밋된 네이티브 프로젝트. expo prebuild 를 돌리지 않는다
+├── patches/      설치하면서 고쳐 쓰는 패키지의 패치(pnpm-workspace.yaml 의 patchedDependencies)
+├── scripts/      에셋 목록 생성 · OTA 발행 · 앱 그림 만들기 · Figma 기록
+└── src/
+    ├── app/          화면. 기능별 디렉터리와 AppShell · prehydrate
+    ├── navigation/   react-navigation 배선. 루트 스택 · 탭 · 하단바 그룹 표 · 라우트 표
+    ├── features/     기능별 상태(zustand 스토어)와 로직
+    ├── components/   공용 UI. atoms · molecules · organisms · templates 네 단계
+    ├── hooks/        화면이 같이 쓰는 훅
+    ├── theme/        ThemeProvider · NativeWind 변수
+    ├── constants/    domain(게임 규칙 상수) · style(스타일 상수)
+    ├── lib/          범용 함수. 화면 상태를 갖지 않는다
+    ├── nexon/        넥슨 Open API 클라이언트와 응답 정규화
+    ├── server/       우리 서버(api.mapleroutine.store/v1) 클라이언트
+    ├── storage/      기기 저장소 어댑터. ports.ts · adapters/ · sqlite/
+    ├── native/       네이티브 기능 어댑터. ports.ts · adapters/
+    ├── data/         게임 레퍼런스 데이터(JSON) · 릴리스 노트
+    ├── assets/       그림. generated/ 에 커밋된 목록이 있다(ADR-009)
+    ├── types/        공용 타입
+    ├── boot.ts       포트 주입(installPorts) · 게임 데이터 덮어쓰기(loadGameData)
+    └── boot-splash.ts  첫 렌더까지 스플래시를 유지하는 실패 안전 타이머
 ```
 
 ## 레이어
@@ -58,7 +68,7 @@ src/
 
 ## 부팅 순서
 
-`index.ts` 가 모듈 최상위에서 이 순서로 부른다.
+`apps/mobile/index.ts` 가 모듈 최상위에서 이 순서로 부른다.
 
 1. `installPorts()` 가 포트 스물(저장소 셋 · 네이티브 열일곱)을 주입한다. 주입 전에 포트를 쓰면 던지므로 가장
    먼저 부른다([[ADR-004]] 결정 2).
@@ -86,7 +96,7 @@ src/
 
 | 기능 | 라이브러리 | 감싸는 곳 |
 |---|---|---|
-| Key-Value 저장소 | 로컬 모듈 `modules/capacitor-storage` | `storage/adapters/rn-preferences.ts` |
+| Key-Value 저장소 | 로컬 모듈 `apps/mobile/modules/capacitor-storage` | `storage/adapters/rn-preferences.ts` |
 | SQLite | `@op-engineering/op-sqlite` | `storage/adapters/rn-sqlite.ts` |
 | OTA | `expo-updates` | `native/adapters/rn-live-update.ts`([[ADR-011]]) |
 | 로컬 알림 · 원격 푸시 | `@notifee/react-native` · `@react-native-firebase/messaging` | `native/adapters/rn-notifications.ts` · `rn-push.ts`([[ADR-056]]) |
@@ -103,7 +113,7 @@ src/
 
 값은 그 값을 정의한 파일에서 바로 가져온다. 재수출(`index.ts`)을 거쳐 가져오면 자기 자신으로 돌아오는 고리가
 생기기 쉽다. 타입만 필요할 때는 `import type` 이 빌드에서 지워지므로 재수출을 거쳐도 된다. 이유는 [[ADR-005]] 결정 7 에
-있고, `src/__tests__/require-cycle-policy.test.ts` 가 `src/` 전체를 검사한다.
+있고, `apps/mobile/src/__tests__/require-cycle-policy.test.ts` 가 `apps/mobile/src/` 전체를 검사한다.
 
 ## 테스트
 
@@ -112,9 +122,9 @@ src/
 저장소 루트에서 돌린다.
 
 ```bash
-npx jest src/lib src/app/utility   # 테스트. 바꾼 경로만
-npx tsgo --noEmit                  # 타입. 전역, 1~2초
-npx oxlint src                     # 린트. 최종은 npm run lint
+pnpm exec jest apps/mobile/src/lib apps/mobile/src/app/utility   # 테스트. 바꾼 경로만
+pnpm typecheck                                                  # 타입. 전역, 3초
+pnpm exec oxlint apps/mobile/src                                # 린트. 최종은 pnpm lint
 ```
 
 규칙과 이유는 [[ADR-006]] 에 있다. 빌드 캐시(ccache · Gradle · watchman)는 `release.md` 의 빌드 캐시에 있다.

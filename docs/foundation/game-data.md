@@ -13,7 +13,7 @@
 |---|---|
 | `types/game-data.ts` | 칸 이름(`GAME_DATA_SECTIONS`)과 칸마다의 형식 |
 | `lib/game-data/table.ts` | 칸 하나의 현재 값(`gameTable` · `createTable` · `derive`) |
-| `lib/game-data/initial.ts` | 표의 첫 값. 앱은 빈 표이고, jest 는 `src/__fixtures__/game-data/initial.ts` 로 바꿔 fixture 로 시작한다 |
+| `lib/game-data/initial.ts` | 표의 첫 값. 앱은 빈 표이고, jest 는 `apps/mobile/src/__fixtures__/game-data/initial.ts` 로 바꿔 fixture 로 시작한다 |
 | `lib/game-data/sections.ts` | 칸 스물의 표와 계약 검사(`SECTIONS`) · 사본 계약 판(`GAME_DATA_CONTRACT`) |
 | `lib/assets/asset-files.ts` | 그림 목록(`assets` 칸)과 받은 그림의 `{ uri, width, height }` |
 | `lib/assets/image-crops.ts` | 크롭 표(`imageCrops` 칸) |
@@ -26,7 +26,7 @@
 | `server/game-data.ts` | `GET /v1/game-data` 를 ETag 와 함께 받고 칸마다 검사한다 |
 | `storage/game-data-copy.ts` | 기기 사본(SQLite `game_data_sections` · `game_data_meta`) |
 | `storage/adapters/rn-asset-files.ts` | 그림 파일(문서 디렉터리 `game-assets/`) |
-| `src/__fixtures__/game-data/` | 테스트가 쓰는 칸 스물. DB 박스 서버(운영 DB 사본)의 응답을 2026-11-21 에 떠 둔 것이다 |
+| `apps/mobile/src/__fixtures__/game-data/` | 테스트가 쓰는 칸 스물. DB 박스 서버(운영 DB 사본)의 응답을 2026-11-21 에 떠 둔 것이다 |
 | `lib/boss/boss-profit-period.ts` | 줄의 유효 기간 판정(`isEffectiveIn` · `isEffectiveAnytimeIn`) |
 
 ## 칸 스물
@@ -47,7 +47,7 @@
 | `mvpGrades` | MVP 등급 7개(`mvpGrades`. 줄 id · key · 경매장 수수료 · 스타포스 할인 · 명패 그림). 순서가 등급의 높낮이다. MVP 등급 기록은 기기 변환까지 등급 key 를 적는다 | `lib/mvp/grades` | `/mvp-grades` |
 | `huntingGrounds` | 사냥 지역 21(`huntingRegions`) · 사냥터 408(`huntingGrounds`. 지역 줄 id · 포스 요구치 `requiredForce` · 몬스터 수 `mobQuantity` · 인기 여부 `isPopular`) · 몬스터 레벨 줄 460(`huntingGroundLevels`. 사냥터 줄 id · `mobLevel`). 계산 상수는 `lib/cashbook/hunting-meso.ts` 에 있다. 지역 안에 사냥터, 사냥터 안에 레벨을 묶는 일은 조회 모듈이 한다 | `lib/cashbook/hunting-grounds` | `/hunting-grounds` |
 | `huntLoot` | 가계부 사냥 전리품 판매의 아이템 5줄(`huntLootItems`. 조각 1 · 소비 2 · 이벤트 2). 아이템 줄 id · 분류 `type` · NPC 개당 가격 · 유효 기간이고, 이름 · 그림은 아이템 표에서 읽는다 | `lib/cashbook/hunt-loot` | `/hunt-loot` |
-| `assets` | 앱이 받는 그림 약 1,500장의 id · 파일 이름 · 내용 해시 · 바이트(`sizeBytes`) · 가로 · 세로. 내용이 같은 그림이 여러 줄일 수 있다. 1.0.15 응답에는 서버 경로가 없어, 테스트가 경로로 그림을 찾을 때는 1.0.14 응답에서 뜬 `src/__fixtures__/asset-paths.json` 을 쓴다 | `lib/assets/asset-files` | `/images` |
+| `assets` | 앱이 받는 그림 약 1,500장의 id · 파일 이름 · 내용 해시 · 바이트(`sizeBytes`) · 가로 · 세로. 내용이 같은 그림이 여러 줄일 수 있다. 1.0.15 응답에는 서버 경로가 없어, 테스트가 경로로 그림을 찾을 때는 1.0.14 응답에서 뜬 `apps/mobile/src/__fixtures__/asset-paths.json` 을 쓴다 | `lib/assets/asset-files` | `/images` |
 | `imageCrops` | 보스 초상(카드 · 원형 아이콘)과 컨텐츠 지역 지도의 크롭 82줄(`imageCrops`. 종류 `type` · 그림 id · 폭 `widthPercent` · 위치 `positionXPercent` · `positionYPercent`). 표에 없는 그림은 상자를 덮는다 | `lib/assets/image-crops` | `/images` |
 | `faqs` | 화면 FAQ 의 묶음(`faqSheets`. key · 제목)과 문항(`faqItems`. 묶음 줄 id · 질문 · 답 글). 묶음 하나가 시트 하나다([[ADR-150]]). 답 글은 빈 줄로 문단을 나누고, 조회 모듈이 문단 블록으로 바꿔 시트에 넘긴다 | `lib/faq/faqs` | `/faqs` |
 | `gameRules` | 게임 규칙 아홉(주간 보스 선택 한도 · 주간 결정석 판매 한도 · 기본 파티 인원 상한 · 관세율 · 세라자르 주화 가격 · 메소마켓 수수료율 · 감정비용 무료 상한 · 감정비용 계수 · 파괴 방지 추가분)의 한 줄. 1.0.14 까지는 `bosses` · `spendCatalog` · `enhancementCosts` 의 `rules` 에 나뉘어 있었다([[ADR-099]] 결정 65) | `lib/game-rules` | 규칙을 쓰는 화면(보스 · 지출 카탈로그 · 강화 비용) |
@@ -70,7 +70,7 @@
   만들어 둔다(`derive`). key 가 없는 보스 난이도 줄은 보스 key 와 난이도 글자로 찾는다(`bossDifficultyIdOf`).
 - 계약 판(`GAME_DATA_CONTRACT`)은 칸의 모양이 바뀔 때 올린다. 판이 다른 사본은 켤 때 쓰지 않고, 잠금 화면이 새 모양을 처음부터
   받는다(아래 `값이 기기에 반영되는 순서`). 지금 판은 `2026-11-24` 다.
-- 테스트 fixture(`src/__fixtures__/game-data/`)는 DB 박스 서버의 응답을 떠서 칸마다 나눠 둔다. 운영 DB 를 옮긴 사본의 값이라 게임
+- 테스트 fixture(`apps/mobile/src/__fixtures__/game-data/`)는 DB 박스 서버의 응답을 떠서 칸마다 나눠 둔다. 운영 DB 를 옮긴 사본의 값이라 게임
   수치를 지어 넣지 않는다. 칸마다 계약을 통과한 값이 서버 응답과 같은지는 `lib/game-data/__tests__/sections.spec.ts` 가 본다.
 - 컨텐츠의 완료 조건은 앱 코드가 컨텐츠 key 로 가르지 않고 `contents.checkType` 으로 읽는다([[ADR-099]] 결정 34, [[ADR-033]] 결정 5).
   공유 컨텐츠 위젯은 공유 범위가 캐릭터가 아니고 `checkType` 이 `count_only` · `both` 인 컨텐츠만 그린다. 최근 활동 판정은
@@ -83,9 +83,9 @@
 
 | 파일 | 담는 것 |
 |---|---|
-| `src/data/job-themes.json` · `src/assets/themes/` | 테마 색 토큰과 배경. 잠금 화면도 테마로 그린다 |
-| `src/data/release-notes.ts` | 업데이트 노트 |
-| `src/assets/utility/` · `src/assets/nexon/` | 도구 아이콘 · 넥슨 로그인 단추 |
+| `apps/mobile/src/data/job-themes.json` · `apps/mobile/src/assets/themes/` | 테마 색 토큰과 배경. 잠금 화면도 테마로 그린다 |
+| `apps/mobile/src/data/release-notes.ts` | 업데이트 노트 |
+| `apps/mobile/src/assets/utility/` · `apps/mobile/src/assets/nexon/` | 도구 아이콘 · 넥슨 로그인 단추 |
 
 ## 값이 기기에 반영되는 순서
 

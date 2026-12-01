@@ -69,7 +69,7 @@
 
 ### 결정 7. 배포는 사람이 손으로 한다
 
-`npm run deploy:site`(`scripts/deploy-site.sh`)가 빌드하고, `rsync --delete` 로 Oracle 에 올린 뒤 다섯 경로의
+`pnpm deploy:site`(`scripts/deploy-site.sh`)가 빌드하고, `rsync --delete` 로 Oracle 에 올린 뒤 다섯 경로의
 응답 코드를 출력한다. `--delete` 를 쓰므로 지운 페이지가 서버에 남아 계속 열리는 일이 없다.
 
 GitHub Actions 로 자동화하지 않는다. 자동화하려면 GitHub 에 Oracle 접속 키를 맡겨야 하는데, 그 키로는 정적
@@ -179,7 +179,7 @@ App Store 부터 놓으라고 정한다. Google Play 배지는 검정 바탕뿐�
 
 | 파일 | 확인하는 것 |
 |---|---|
-| `__tests__/server-domain-policy.test.ts` | 결정 11: 앱 소스(`src/`)에 루트 주소가 없는지 본다. 앱이 여는 처리방침 · 키 가이드 주소가 루트로 돌아가면 실패한다 |
+| `apps/mobile/src/__tests__/server-domain-policy.test.ts` | 결정 11: 앱 소스(`apps/mobile/src/`)에 루트 주소가 없는지 본다. 앱이 여는 처리방침 · 키 가이드 주소가 루트로 돌아가면 실패한다 |
 
 ## 번호 기록
 

@@ -438,8 +438,8 @@ MASPI 는 드롭 아이템 시세 전체가 오르는지 내리는지 보이는 
 - 그래프는 victory-native(Skia)로 그린다(#665 에서 사용자 지정). 목록의 작은 꺾은선 · MASPI 카드 · today 위젯도 같은 것으로
   그린다. 네이티브 모듈이라 지문이 바뀌어 스토어 바이너리로 낸다. 판은 Expo 57 이 맞춘 `@shopify/react-native-skia` 2.6.2 와
   그 판을 받는 victory-native 42.0.1 이다. victory-native 43 은 이름을 바꾼 `react-native-skia` 2.15 이상을 요구해 Expo 가 맞춘
-  판과 어긋난다. Skia 는 설치 스크립트가 함께 받은 플랫폼 패키지에서 미리 빌드된 라이브러리를 `libs/` 로 복사한다. npm 11 은
-  설치 스크립트를 기본으로 막으므로 `package.json` 의 `allowScripts` 에 Skia 를 넣었다. 빼면 iOS · 안드로이드 빌드가
+  판과 어긋난다. Skia 는 설치 스크립트가 함께 받은 플랫폼 패키지에서 미리 빌드된 라이브러리를 `libs/` 로 복사한다. pnpm 은
+  설치 스크립트를 기본으로 막으므로 `pnpm-workspace.yaml` 의 `onlyBuiltDependencies` 에 Skia 를 넣었다. 빼면 iOS · 안드로이드 빌드가
   라이브러리를 찾지 못한다.
 - 앱은 서버의 공개 조회 경로로 값을 받는다(결정 14). 관리 화면의 시세 경로는 admin 주소의 nginx basic auth 뒤라 앱이 부를 수 없다.
 

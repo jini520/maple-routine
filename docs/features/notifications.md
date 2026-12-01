@@ -9,7 +9,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `index.ts` | 꺼진 앱을 깨우는 핸들러 셋(`setBackgroundMessageHandler` · `notifee.onBackgroundEvent` · `defineBackgroundRefreshTask`)을 최상위에서 등록 |
+| `apps/mobile/index.ts` | 꺼진 앱을 깨우는 핸들러 셋(`setBackgroundMessageHandler` · `notifee.onBackgroundEvent` · `defineBackgroundRefreshTask`)을 최상위에서 등록 |
 | `native/ports.ts` 의 `NotificationsPort` · `PushPort` | 로컬 알림(권한 · 예약 · 취소 · 탭) · 푸시(토픽 구독 · 해제 · 수신) 포트 |
 | `native/notifications.ts` · `native/push.ts` | 포트를 부르는 함수 |
 | `native/adapters/rn-notifications.ts` | notifee 로 예약 · 취소 · 권한 · 탭 처리 |

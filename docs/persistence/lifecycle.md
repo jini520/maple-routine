@@ -25,7 +25,7 @@
 | 테마 · 추적 모드 · 드롭 연출 | `theme` · `trackingType` · `dropEffect` |
 | 공지(`useNoticeStore.restore`) | 구독 상태. 읽은 뒤 켜 둔 토픽을 다시 구독한다 |
 
-그보다 먼저 `index.ts` 의 `loadGameData()` 가 SQLite 의 게임 데이터 사본을 읽어 표를 세운다. 사본이 없으면 잠금 화면 뒤에서 받고,
+그보다 먼저 `apps/mobile/index.ts` 의 `loadGameData()` 가 SQLite 의 게임 데이터 사본을 읽어 표를 세운다. 사본이 없으면 잠금 화면 뒤에서 받고,
 위의 복원은 다 받은 뒤에 마운트되는 `ReadyShell` 에서 돈다(테마는 잠금 화면도 그려야 해서 먼저 돈다). 쿼리 캐시는
 `QueryCacheProvider` 가 SQLite `query_cache`(스케줄 · 캐릭터 기본 정보 · 회차 · 공지 다섯 분류 · 메소 획득량 · 이벤트 월드 이름)에서 올리고, 그 전에는
 화면의 쿼리가 기다린다. 다 올리면 옛 키 정리가 한 번 돈다(`runLegacyCleanupOnce`, [[ADR-142]] 결정 12). 옛 Preferences 캐시를

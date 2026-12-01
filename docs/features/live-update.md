@@ -28,12 +28,12 @@
 | `storage/last-run-bundle-version.ts` | 마지막으로 실행한 번들 버전(Preferences `lastRunBundleVersion`). 완료 안내 판정에 쓴다 |
 | `storage/sqlite/db.ts` 의 `closeBossProfitDb` | 적용 전에 SQLite 를 닫는다. 5초 타임아웃 |
 | 서버 `modules/ota/` | 매니페스트와 `latest` 를 `/srv/maple-routine-ota` 에서 읽어 준다 |
-| `scripts/ota-retention.mjs` | 발행 뒤 서버에 남길 파일 고르기(최근 세 번의 발행과 지금 매니페스트) |
+| `apps/mobile/scripts/ota-retention.mjs` | 발행 뒤 서버에 남길 파일 고르기(최근 세 번의 발행과 지금 매니페스트) |
 | `workers/ota-manifest/` | 1.0.12 바이너리 전용 매니페스트 Worker(`/manifest` · `/latest`). 얼려 두었다 |
-| `scripts/publish-rn-ota.mjs` | 발행 스크립트 |
-| `scripts/ota-runtime-version.mjs` | `IN_REVIEW_RUNTIME_VERSIONS` · `PINNED_RUNTIME_VERSIONS` · 플랫폼 인자 해석 |
-| `scripts/release-note-gap.mjs` | 노트가 없으면 발행을 막는 검사 |
-| `app.json` 의 `runtimeVersion` · `updates` | `fingerprint` 정책 · 매니페스트 주소 · 자동 확인 끔(`checkAutomatically: NEVER`) |
+| `apps/mobile/scripts/publish-rn-ota.mjs` | 발행 스크립트 |
+| `apps/mobile/scripts/ota-runtime-version.mjs` | `IN_REVIEW_RUNTIME_VERSIONS` · `PINNED_RUNTIME_VERSIONS` · 플랫폼 인자 해석 |
+| `apps/mobile/scripts/release-note-gap.mjs` | 노트가 없으면 발행을 막는 검사 |
+| `apps/mobile/app.json` 의 `runtimeVersion` · `updates` | `fingerprint` 정책 · 매니페스트 주소 · 자동 확인 끔(`checkAutomatically: NEVER`) |
 
 ## 앱이 하는 일
 
@@ -106,10 +106,10 @@ OTA 부팅 확인은 `boot.ts` 의 `loadGameData()` 가 게임 데이터 사본�
 
 | 바꾼 것 | OTA |
 |---|---|
-| JS 코드 · 에셋 이미지 · `src/data/` JSON | 나간다 |
-| 네이티브 의존성 · 권한 · `AndroidManifest.xml` · `Info.plist` · `app.json` 의 네이티브 설정 | 나가지 않는다. 스토어 바이너리를 새로 빌드한다 |
-| `package.json` 의 `version` | 지문이 안 바뀐다. OTA 버전은 여기서 올린다 |
-| `package.json` 의 `scripts` · `app.json` 의 어떤 값이든 | 지문이 바뀐다. 스토어 바이너리가 그 번들을 받지 못한다 |
+| JS 코드 · 에셋 이미지 · `apps/mobile/src/data/` JSON | 나간다 |
+| 네이티브 의존성 · 권한 · `AndroidManifest.xml` · `Info.plist` · `apps/mobile/app.json` 의 네이티브 설정 | 나가지 않는다. 스토어 바이너리를 새로 빌드한다 |
+| `apps/mobile/package.json` 의 `version` | 지문이 안 바뀐다. OTA 버전은 여기서 올린다 |
+| `apps/mobile/package.json` 의 `scripts` · `apps/mobile/app.json` 의 어떤 값이든 | 지문이 바뀐다. 스토어 바이너리가 그 번들을 받지 못한다 |
 
 ## OTA 발행 절차
 
@@ -122,7 +122,7 @@ OTA 부팅 확인은 `boot.ts` 의 `loadGameData()` 가 게임 데이터 사본�
 메모나 이전 대화에 적힌 버전을 믿지 않는다. 발행할 때마다 아래 세 가지를 직접 확인한다.
 
 1. 지금 서버에 발행돼 있는 것. 캐시를 피하려고 `t=` 를 붙인다. 두 값이 `null` 이면 아직 서버로 발행된 적이 없다.
-   주소는 발행할 트리의 `app.json` 에 있는 매니페스트 주소의 서버다(아래 `서버와 Worker` 의 주소 표). develop 은 api 이고,
+   주소는 발행할 트리의 `apps/mobile/app.json` 에 있는 매니페스트 주소의 서버다(아래 `서버와 Worker` 의 주소 표). develop 은 api 이고,
    1.0.14 까지의 바이너리에 내는 patch · hotfix 트리는 루트다.
 
    ```bash
@@ -154,10 +154,10 @@ OTA 번들은 스토어 바이너리와 지문이 같은 트리에서만 받힌�
    박스의 `/srv/maple-routine-ota` 에 올린다.
    디렉터리가 없으면 서버 README 의 OTA 절대로 만든다. macOS 의 기본 rsync 는 openrsync 라 GNU rsync 의 옵션 일부를
    모른다(`--chmod=F644` 가 그랬다). 그래서 스크립트는 올릴 파일의 권한을 로컬에서 644 로 맞추고 rsync 에는 `-a` 만 준다.
-2. `package.json` 의 `version` 을 올린다. 새 버전이면 `x.y.z`, 같은 버전의 버그 수정이면 `x.y.z+n`
-   (`n` 은 1 부터)이다. `app.json` 의 `expo.version` 은 건드리지 않는다. 그 값은 스토어 버전이고 지문
+2. `apps/mobile/package.json` 의 `version` 을 올린다. 새 버전이면 `x.y.z`, 같은 버전의 버그 수정이면 `x.y.z+n`
+   (`n` 은 1 부터)이다. `apps/mobile/app.json` 의 `expo.version` 은 건드리지 않는다. 그 값은 스토어 버전이고 지문
    재료다.
-3. `src/data/release-notes.ts` 에 노트를 쓴다. 기본 버전(`1.0.12+5` 면 `1.0.12`)의 노트에 `items` 와
+3. `apps/mobile/src/data/release-notes.ts` 에 노트를 쓴다. 기본 버전(`1.0.12+5` 면 `1.0.12`)의 노트에 `items` 와
    `highlights` 가 둘 다 있어야 한다. 패치면 기본 버전 노트의 `highlights` 는 그대로 두고, `items` 끝에 그 패치의
    줄을 더하며 문장 끝에 `(1.0.13(6) 추가)` 처럼 화면 표기의 패치 버전을 붙인다(사용자 지정 2026-11-09). 5MB 이하
    OTA 는 묻지 않고 받아 `highlights` 를 펼치는 모달이 뜨지 않고, 사용자는 업데이트를 마친 뒤 노트 화면의 `items`
@@ -168,8 +168,9 @@ OTA 번들은 스토어 바이너리와 지문이 같은 트리에서만 받힌�
    모달에 막힌다.
 
    ```bash
-   npx expo-updates runtimeversion:resolve --platform ios
-   npx expo-updates runtimeversion:resolve --platform android
+   cd apps/mobile
+   pnpm exec expo-updates runtimeversion:resolve --platform ios
+   pnpm exec expo-updates runtimeversion:resolve --platform android
    ```
 
    비교할 값은 스토어 바이너리 안의 `EXUpdates.bundle/fingerprint`(iOS 아카이브)와
@@ -184,32 +185,31 @@ OTA 번들은 스토어 바이너리와 지문이 같은 트리에서만 받힌�
 
    | 파일 | 바뀌는 지문 |
    |---|---|
-   | `.env` | 둘 다. `app.config.js` 가 읽는다 |
-   | `android/keystore.properties` | android |
-   | `ios/.xcode.env.local` | ios |
-   | `ios/app.xcodeproj/project.xcworkspace/` | ios |
+   | `apps/mobile/.env` | 둘 다. `apps/mobile/app.config.js` 가 읽는다 |
+   | `apps/mobile/android/keystore.properties` | android |
+   | `apps/mobile/ios/.xcode.env.local` | ios |
+   | `apps/mobile/ios/app.xcodeproj/project.xcworkspace/` | ios |
 
-   옛 커밋으로 워크트리를 만들어 `npm ci` 로 node_modules 를 새로 깔았다면
+   옛 커밋으로 워크트리를 만들어 node_modules 를 새로 깔았다면
    `node_modules/@react-native-masked-view/masked-view/android/src/main/AndroidManifest.xml` 도 원래 체크아웃에서
    복사한다. 새로 깐 파일에는 `package` 속성이 있고 원래 체크아웃의 파일에는 없다. 스토어 바이너리는 속성이 없는
    쪽으로 빌드됐고, 이 파일 하나로 두 지문이 함께 바뀐다(1.0.12+6 에서 확인).
 
-   node_modules 를 원래 체크아웃(develop)에서 복제했다면, develop 에만 있는 `patches/` 가 그 사본에 적용돼 있다. 패치가
-   네이티브 파일을 고치면 그 플랫폼의 지문이 달라진다. 지문이 다르면 `git diff --stat <발행 트리> origin/develop -- patches`
-   로 develop 에만 있는 패치를 찾고, 그 사본에서만 `patch -R -p1` 로 되돌린다. 1.0.13+8 에서
-   `expo-web-browser+57.0.3.patch`(#977) 때문에 안드로이드 지문이 `c9816a1b` 로 나왔고, 되돌린 뒤 `9184e5a7` 로 맞았다.
+   node_modules 는 발행하는 트리에서 저장소 루트의 `pnpm install --frozen-lockfile` 로 깐다. 다른 체크아웃의 node_modules 를
+   복제하면 그 체크아웃의 패치(`apps/mobile/patches/`)와 패키지 버전이 함께 따라와, 패치가 고친 네이티브 파일 때문에 그 플랫폼의
+   지문이 달라진다. 같은 디스크의 pnpm 패키지 저장소에서 파일을 가져와 깔아서 새로 까는 데 30초가 안 걸린다(이 맥에서 23초).
 
 6. 업로드했지만 아직 게시되지 않은 스토어 바이너리가 있으면 그 지문이 `IN_REVIEW_RUNTIME_VERSIONS` 에 있는지 본다
    ([[ADR-011]] 결정 6). 없이 발행하면 발행이 서버 목록을 다시 쓰면서 그 지문을 지워 TestFlight 와 심사 담당자의 앱이 잠긴다.
 7. `PINNED_RUNTIME_VERSIONS` 는 비어 있어야 한다. 값이 있으면 스크립트가 멈춘다([[ADR-011]] 결정 7).
-8. `.env` 의 `EXPO_PUBLIC_ENHANCEMENT_RECOMPUTE` 에 `foundation/release.md` 의 `빌드하기 전에` 4 의 표에 있는 요청이
+8. `apps/mobile/.env` 의 `EXPO_PUBLIC_ENHANCEMENT_RECOMPUTE` 에 `foundation/release.md` 의 `빌드하기 전에` 4 의 표에 있는 요청이
    모두 있는지 본다. OTA 번들에도 이 값이 구워진다. 빠지면 그 OTA 를 받은 기기가 지난 날을 다시 받지 않는다.
 
 ### 실행
 
 ```bash
-node scripts/publish-rn-ota.mjs                    # 두 플랫폼
-node scripts/publish-rn-ota.mjs --platform ios     # 한 플랫폼만. --platform=android 도 된다
+node apps/mobile/scripts/publish-rn-ota.mjs                    # 두 플랫폼
+node apps/mobile/scripts/publish-rn-ota.mjs --platform ios     # 한 플랫폼만. --platform=android 도 된다
 ```
 
 `--platform` 을 주면 빌드, 지문 계산, 매니페스트와 `latest-<platform>.json` 쓰기, 왕복 확인이 모두 그
@@ -219,7 +219,7 @@ node scripts/publish-rn-ota.mjs --platform ios     # 한 플랫폼만. --platfor
 
 | 단계 | 하는 일 | 멈추는 경우 |
 |---|---|---|
-| 빌드 전 | `package.json` 버전 형식 확인, 노트 확인, 고정한 지문 확인 | 형식이 틀림 · 노트나 `highlights` 가 없음 · `PINNED_RUNTIME_VERSIONS` 에 값이 있음 |
+| 빌드 전 | `apps/mobile/package.json` 버전 형식 확인, 노트 확인, 고정한 지문 확인 | 형식이 틀림 · 노트나 `highlights` 가 없음 · `PINNED_RUNTIME_VERSIONS` 에 값이 있음 |
 | `[1/5]` | `npx expo export --platform … --output-dir dist` | |
 | `[2/5]` | `npx expo-updates runtimeversion:resolve` 로 플랫폼별 지문 계산 | 지문이 파일 이름으로 쓸 수 없는 값임 |
 | `[3/5]` | 서버 `files/` 에 이미 있는 파일 이름 조회 | 디렉터리를 읽지 못함 |
@@ -233,7 +233,7 @@ node scripts/publish-rn-ota.mjs --platform ios     # 한 플랫폼만. --platfor
 
 - 실기기에서 업데이트를 받고 그림이 제대로 나오는지 본다. 정적 검사를 다 통과했는데 안드로이드
   이미지가 모두 빈칸으로 나온 적이 있다([[ADR-011]] 결정 7).
-- `[6/6]` 에서 멈췄고 메시지가 지문을 가리키면, 발행 도중이나 뒤에 `android/` · `ios/` · `app.json` 이
+- `[6/6]` 에서 멈췄고 메시지가 지문을 가리키면, 발행 도중이나 뒤에 `apps/mobile/android/` · `apps/mobile/ios/` · `apps/mobile/app.json` 이
   바뀌지 않았는지 본다. 네이티브를 바꾼 것이라면 그 변경은 OTA 로 나가지 않는다. 스토어 바이너리를 새로
   빌드해야 한다.
 - 스토어 심사에서 반려돼 네이티브를 고쳐 다시 빌드했다면 지문이 바뀐다. 새 바이너리를 빌드한 트리에서 다시
@@ -290,9 +290,9 @@ v1.0.13 은 이 절차를 건너뛰었다. 서버의 `latest-<platform>.json` �
 `latest-<platform>.json` 이 v1.0.13 의 지문만 받는다). Worker 나 릴리스를 지우면 1.0.12 의 잠금이 풀리므로, Worker 요청이
 끊긴 뒤에 걷는다([[ADR-011]] 결정 2, 이슈 #810 2단계).
 
-매니페스트 주소(`app.json` 의 `expo.updates.url`)는 네이티브 설정이라, 바꾸면 스토어 바이너리를 새로 빌드해야 한다.
-`ios/app/Supporting/Expo.plist` 의 `EXUpdatesURL` 과 `AndroidManifest.xml` 의 `EXPO_UPDATE_URL` 도 같은 값이어야 한다.
-`src/__tests__/server-domain-policy.test.ts` 가 셋이 같은지와, 발행 스크립트의 `FILES_BASE` 가 같은 서버인지 본다.
+매니페스트 주소(`apps/mobile/app.json` 의 `expo.updates.url`)는 네이티브 설정이라, 바꾸면 스토어 바이너리를 새로 빌드해야 한다.
+`apps/mobile/ios/app/Supporting/Expo.plist` 의 `EXUpdatesURL` 과 `AndroidManifest.xml` 의 `EXPO_UPDATE_URL` 도 같은 값이어야 한다.
+`apps/mobile/src/__tests__/server-domain-policy.test.ts` 가 셋이 같은지와, 발행 스크립트의 `FILES_BASE` 가 같은 서버인지 본다.
 
 | 바이너리 | 매니페스트 주소 | 번들 · 에셋 주소(`FILES_BASE`) | 올리는 박스(`OTA_HOST`) | 발행하는 트리 |
 |---|---|---|---|---|
@@ -301,8 +301,8 @@ v1.0.13 은 이 절차를 건너뛰었다. 서버의 `latest-<platform>.json` �
 
 - 1.0.15 의 주소는 도메인을 나누며 api 로 바꿨다([[ADR-016]] 결정 14). 매니페스트 주소는 지문 재료라서 develop 의 지문이 1.0.14
   와 달라졌다. 1.0.15 는 새 스토어 바이너리이므로 그래야 맞다. 그래서 develop 에서 발행한 번들은 1.0.14 바이너리가 받지 못하고,
-  1.0.14 의 OTA 는 지금처럼 patch · hotfix 트리의 스크립트로 낸다. 그 트리의 `app.json` 과 `FILES_BASE` 는 루트 그대로다.
-- 발행 스크립트의 왕복 확인(`[6/6]`)은 그 트리의 `app.json` 에 있는 매니페스트 주소로 묻는다. develop 에서 내면 api 로 묻는다.
+  1.0.14 의 OTA 는 지금처럼 patch · hotfix 트리의 스크립트로 낸다. 그 트리의 `apps/mobile/app.json` 과 `FILES_BASE` 는 루트 그대로다.
+- 발행 스크립트의 왕복 확인(`[6/6]`)은 그 트리의 `apps/mobile/app.json` 에 있는 매니페스트 주소로 묻는다. develop 에서 내면 api 로 묻는다.
 - 1.0.15 의 OTA 는 전환까지 DB 박스에 둔다([[ADR-099]] 결정 43). 매니페스트가 읽는 `latest-<platform>.json` 과 받는 지문
   목록, 번들과 에셋이다. api 의 `/v1/ota/` · `/ota/files/` 가 upstream `maple_api` 를 따라 DB 박스로 가기 때문이다. 그래서
   develop 의 `OTA_HOST` 는 DB 박스이고, 1.0.15 바이너리(TestFlight 포함)를 업로드하면 지문도 DB 박스의 목록에 넣는다

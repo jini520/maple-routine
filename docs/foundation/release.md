@@ -10,38 +10,38 @@ Play 와 App Store 에 올릴 바이너리를 만드는 절차다. 서명 · 버
 
 | 파일 | 하는 일 |
 |---|---|
-| `app.json` | 스토어 버전 `expo.version` · `ios.buildNumber` · `android.versionCode`. 두 플랫폼이 같이 쓰는 지문 재료 |
-| `package.json` | OTA 버전 `version`. 스토어 버전과 따로 올린다([[ADR-011]]) |
-| `.fingerprintignore` | 지문 계산에서 빼는 경로. 빌드 중에만 생기는 Kotlin 세션 파일(아래 Android 산출물 확인) |
-| `android/app/build.gradle` | `versionCode` · `versionName`(빌드가 실제로 읽는 값) · 릴리스 서명 · 축소 설정 |
-| `android/gradle.properties` | R8 · 리소스 축소 켜기 · 기본 ABI 넷 |
-| `android/keystore.properties` | 업로드 키 경로와 비밀번호. 커밋하지 않는다 |
-| `android/app/src/main/AndroidManifest.xml` | 세로 잠금 · 권한 |
-| `ios/app/Info.plist` | `CFBundleShortVersionString` · `CFBundleVersion`(빌드가 실제로 읽는 값) · 씬 매니페스트 · 방향 · 백그라운드 모드(`processing` 과 허용 태스크 식별자, [[ADR-056]] 결정 20) |
-| `ios/app.xcodeproj/project.pbxproj` | 서명 설정 · `Strip Embedded Frameworks` 빌드 단계 |
-| `ios/app/AppDelegate.swift` · `SceneDelegate.swift` | 회전 제한 · 창 만들기 |
-| `ios/app/app.entitlements` | `aps-environment` |
-| `scripts/__tests__/ios-signing-settings.test.mjs` | iOS 서명 설정이 남아 있는지 검사 |
-| `src/__tests__/orientation-policy.test.ts` · `ios-scene-policy.test.ts` | 회전 잠금과 씬 설정이 남아 있는지 검사 |
+| `apps/mobile/app.json` | 스토어 버전 `expo.version` · `ios.buildNumber` · `android.versionCode`. 두 플랫폼이 같이 쓰는 지문 재료 |
+| `apps/mobile/package.json` | OTA 버전 `version`. 스토어 버전과 따로 올린다([[ADR-011]]) |
+| `apps/mobile/.fingerprintignore` | 지문 계산에서 빼는 경로. 빌드 중에만 생기는 Kotlin 세션 파일(아래 Android 산출물 확인) |
+| `apps/mobile/android/app/build.gradle` | `versionCode` · `versionName`(빌드가 실제로 읽는 값) · 릴리스 서명 · 축소 설정 |
+| `apps/mobile/android/gradle.properties` | R8 · 리소스 축소 켜기 · 기본 ABI 넷 |
+| `apps/mobile/android/keystore.properties` | 업로드 키 경로와 비밀번호. 커밋하지 않는다 |
+| `apps/mobile/android/app/src/main/AndroidManifest.xml` | 세로 잠금 · 권한 |
+| `apps/mobile/ios/app/Info.plist` | `CFBundleShortVersionString` · `CFBundleVersion`(빌드가 실제로 읽는 값) · 씬 매니페스트 · 방향 · 백그라운드 모드(`processing` 과 허용 태스크 식별자, [[ADR-056]] 결정 20) |
+| `apps/mobile/ios/app.xcodeproj/project.pbxproj` | 서명 설정 · `Strip Embedded Frameworks` 빌드 단계 |
+| `apps/mobile/ios/app/AppDelegate.swift` · `SceneDelegate.swift` | 회전 제한 · 창 만들기 |
+| `apps/mobile/ios/app/app.entitlements` | `aps-environment` |
+| `apps/mobile/scripts/__tests__/ios-signing-settings.test.mjs` | iOS 서명 설정이 남아 있는지 검사 |
+| `apps/mobile/src/__tests__/orientation-policy.test.ts` · `ios-scene-policy.test.ts` | 회전 잠금과 씬 설정이 남아 있는지 검사 |
 
 ## 네이티브 프로젝트는 커밋돼 있고, `expo prebuild` 를 돌리지 않는다
 
-`android/` 와 `ios/` 는 저장소에 커밋돼 있다. `expo prebuild` 를 돌리면 이 디렉터리를 다시 만들면서 손으로 넣은
+`apps/mobile/android/` 와 `apps/mobile/ios/` 는 저장소에 커밋돼 있다. `expo prebuild` 를 돌리면 이 디렉터리를 다시 만들면서 손으로 넣은
 값이 지워진다. Android 릴리스 서명 연결, iOS 서명 설정, `Strip Embedded Frameworks` 단계, 씬
-대리자, 회전 잠금이 지워진다. 그래서 `app.json` 의 네이티브 설정(예: `orientation`)은 네이티브 파일과 다를 수 있다.
-네이티브 설정을 바꿀 때는 `android/` · `ios/` 의 파일을 직접 고친다.
+대리자, 회전 잠금이 지워진다. 그래서 `apps/mobile/app.json` 의 네이티브 설정(예: `orientation`)은 네이티브 파일과 다를 수 있다.
+네이티브 설정을 바꿀 때는 `apps/mobile/android/` · `apps/mobile/ios/` 의 파일을 직접 고친다.
 
 ## 버전
 
 | 값 | 어디 | 지금 | 규칙 |
 |---|---|---|---|
-| 스토어 버전 | `app.json` `expo.version` · `build.gradle` `versionName` · `Info.plist` `CFBundleShortVersionString` | 1.0.14 | `x.y.z` 세 자리 |
-| Android `versionCode` | `build.gradle` · `app.json` | 26 · 26 | 올리기만 한다. 한 번 올린 번호는 다시 못 쓴다 |
-| iOS 빌드 번호 | `Info.plist` `CFBundleVersion` · `app.json` `ios.buildNumber` | 18 · 18 | 올리기만 한다 |
-| OTA 버전 | `package.json` `version` | `features/live-update.md` 참고 | 스토어 버전과 따로 올린다 |
+| 스토어 버전 | `apps/mobile/app.json` `expo.version` · `build.gradle` `versionName` · `Info.plist` `CFBundleShortVersionString` | 1.0.14 | `x.y.z` 세 자리 |
+| Android `versionCode` | `build.gradle` · `apps/mobile/app.json` | 26 · 26 | 올리기만 한다. 한 번 올린 번호는 다시 못 쓴다 |
+| iOS 빌드 번호 | `Info.plist` `CFBundleVersion` · `apps/mobile/app.json` `ios.buildNumber` | 18 · 18 | 올리기만 한다 |
+| OTA 버전 | `apps/mobile/package.json` `version` | `features/live-update.md` 참고 | 스토어 버전과 따로 올린다 |
 
-빌드 번호는 두 파일에 있다. 빌드가 실제로 읽는 것은 `build.gradle` 과 `Info.plist` 이고, `app.json` 만 고치면
-옛 번호로 나간다. `app.json` 은 두 플랫폼이 같이 쓰는 지문 재료라서, 한 플랫폼의 번호만 올려도 다른 플랫폼의
+빌드 번호는 두 파일에 있다. 빌드가 실제로 읽는 것은 `build.gradle` 과 `Info.plist` 이고, `apps/mobile/app.json` 만 고치면
+옛 번호로 나간다. `apps/mobile/app.json` 은 두 플랫폼이 같이 쓰는 지문 재료라서, 한 플랫폼의 번호만 올려도 다른 플랫폼의
 지문이 바뀐다.
 
 ## 브랜치
@@ -60,20 +60,21 @@ release 를 따면 그 자리에서 새 버전의 마일스톤을 만든다. 그
 
 1. `release/x.y.z` 에서 버전과 빌드 번호를 먼저 올리고 커밋한다. 그 트리에서 두 플랫폼을 빌드한다. 빌드하고 나서 번호를
    올리면 지문이 바뀌어 두 바이너리를 모두 다시 빌드해야 한다.
-2. 스토어 게시 뒤에는 `package.json` 의 `scripts` 에 줄을 더하지 않는다. `scripts` 도 지문 재료다. 스크립트는
-   `node scripts/<이름>.mjs` 로 부른다.
+2. 스토어 게시 뒤에는 `apps/mobile/package.json` 의 `scripts` 에 줄을 더하지 않는다. `scripts` 도 지문 재료다. 앱 스크립트는
+   `apps/mobile` 에서 `node scripts/<이름>.mjs` 로 부른다. 저장소 루트의 `package.json` 은 지문 재료가 아니다.
 3. 빌드하는 트리의 지문을 적어 둔다. 업로드 직전에 바이너리 안의 지문과 같은지 본다(아래 산출물 확인).
 
 ```bash
-npx expo-updates runtimeversion:resolve --platform ios
-npx expo-updates runtimeversion:resolve --platform android
+cd apps/mobile
+pnpm exec expo-updates runtimeversion:resolve --platform ios
+pnpm exec expo-updates runtimeversion:resolve --platform android
 ```
 
 두 값이 다르면 그 바이너리는 OTA 를 받지 못하고, 다음 OTA 발행이 그 스토어 사용자에게 닫을 수 없는 스토어
 업데이트 모달을 띄운다([[ADR-011]]). 심사에 올린 바이너리의 지문은 `IN_REVIEW_RUNTIME_VERSIONS` 에 넣는다.
 그 절차는 `features/live-update.md` 의 `스토어 게시 뒤 옛 바이너리 잠그기` 에 있다.
 
-4. 본 체크아웃 `.env` 의 `EXPO_PUBLIC_ENHANCEMENT_RECOMPUTE` 에 아래 표의 요청이 모두 있는지 본다. 이 값은 빌드할 때
+4. 본 체크아웃 `apps/mobile/.env` 의 `EXPO_PUBLIC_ENHANCEMENT_RECOMPUTE` 에 아래 표의 요청이 모두 있는지 본다. 이 값은 빌드할 때
    JS 번들에 구워진다. 빠진 채로 빌드하면 그 바이너리로 업데이트한 기기가 지난 날을 다시 받지 않는다. 이 값은 지문
    재료가 아니다(2026-11-05 에 넣기 전후로 두 플랫폼 지문을 재서 같았다).
 
@@ -91,20 +92,20 @@ npx expo-updates runtimeversion:resolve --platform android
 
 ccache · Gradle 빌드 캐시 · watchman 을 켜 둔다. 이유와 확인 방법은 [[ADR-006]] 결정 13 에 있다.
 
-이 맥에서는 Gradle · npm · CocoaPods 캐시와 Xcode DerivedData 가 외장 SSD(`/Volumes/MapleDev`)로 가는 링크다. 경로는 그대로지만
+이 맥에서는 Gradle · pnpm · CocoaPods 캐시와 Xcode DerivedData 가 외장 SSD(`/Volumes/MapleDev`)로 가는 링크다. 경로는 그대로지만
 MapleDev 가 안 열려 있으면 링크가 끊겨 `pod install` · Gradle · Xcode 빌드가 실패한다. 빌드하기 전에
 `mount | grep " on /Volumes/MapleDev "` 로 열려 있는지 본다([[ADR-188]] 결정 18).
 
 | 무엇 | 어디 | 켜는 법 |
 |---|---|---|
-| ccache(iOS) | `ios/Podfile.properties.json` 의 `apple.ccacheEnabled` | `brew install ccache` 뒤 `pod install`. 래퍼가 `/opt/homebrew/bin/ccache` 를 그대로 부르므로 ccache 가 없으면 빌드가 안 된다 |
+| ccache(iOS) | `apps/mobile/ios/Podfile.properties.json` 의 `apple.ccacheEnabled` | `brew install ccache` 뒤 `pod install`. 래퍼가 `/opt/homebrew/bin/ccache` 를 그대로 부르므로 ccache 가 없으면 빌드가 안 된다 |
 | Gradle 빌드 캐시 | `~/.gradle/gradle.properties` 의 `org.gradle.caching=true` | 저장소 밖이라 지문이 안 움직인다 |
 | watchman | `.watchmanconfig` | `brew install watchman`. Metro 와 jest 가 쓴다 |
 
 개발용 Android 빌드는 ABI 하나만 굽는다. 릴리스는 아래 `릴리스마다` 의 ABI 둘을 그대로 쓴다.
 
 ```bash
-ORG_GRADLE_PROJECT_reactNativeArchitectures=arm64-v8a npx expo run:android
+ORG_GRADLE_PROJECT_reactNativeArchitectures=arm64-v8a pnpm android
 ```
 
 ## Android
@@ -127,7 +128,7 @@ keytool -genkeypair -v \
 - 인증서 소유자 정보는 `CN=MapleRoutine, O=Maple Routine, L=Seoul, ST=Seoul, C=KR` 을 썼다. 한글은 넣지 않는다.
 - 마지막 확인 질문의 기본값이 `아니오` 라서, 엔터만 치면 처음부터 다시 묻는다. `y` 를 입력한다.
 
-그 다음 `android/keystore.properties` 를 만든다. `storeFile` 은 절대 경로이고, PKCS12 라 두 비밀번호는 같은 값이다.
+그 다음 `apps/mobile/android/keystore.properties` 를 만든다. `storeFile` 은 절대 경로이고, PKCS12 라 두 비밀번호는 같은 값이다.
 
 ```properties
 storeFile=/Users/<user>/keys/maple-routine-upload.jks
@@ -139,6 +140,9 @@ keyPassword=<같은 비밀번호>
 ### 릴리스마다
 
 ```bash
+# 앱 폴더에서 돌린다.
+cd apps/mobile
+
 # 1. expo-updates 의 임베드 에셋 목록을 지워 다시 만들게 한다.
 #    이 Gradle 태스크는 입력을 선언하지 않아서, 한 번 만들어지면 UP-TO-DATE 로 건너뛴다.
 #    목록이 오래되면 새 그림이 오류도 로그도 없이 빈칸으로 나온다.
@@ -156,6 +160,7 @@ cd android && ./gradlew bundleRelease -PreactNativeArchitectures=armeabi-v7a,arm
 ### 산출물 확인
 
 ```bash
+# 앱 폴더(apps/mobile)에서 돌린다.
 # 서명. 키스토어 설정을 못 읽어도 빌드는 성공하므로 직접 본다(ADR-008 결정 4).
 keytool -printcert -jarfile android/app/build/outputs/bundle/release/app-release.aab
 
@@ -167,16 +172,16 @@ unzip -p android/app/build/outputs/bundle/release/app-release.aab base/assets/fi
 안 나오면 `keystore.properties` 를 못 읽은 것이다.
 
 Android 빌드를 한 번도 하지 않은 트리(새 워크트리 등)에서는 첫 빌드가 다른 지문을 넣는다. 지문은 빌드 초반에
-계산되는데, 그 뒤 빌드가 `android/` 와 `node_modules/expo-updates/expo-updates-gradle-plugin/` 안에 산출물을
+계산되는데, 그 뒤 빌드가 `apps/mobile/android/` 와 `node_modules/expo-updates/expo-updates-gradle-plugin/` 안에 산출물을
 만들고, 그 산출물도 지문 재료다. 스토어 바이너리는 산출물이 이미 있는 트리에서 빌드됐다. 첫 빌드의 지문이 다르면
 `createReleaseUpdatesResources` 를 지우고 한 번 더 빌드한다(1.0.12+6 에서 확인).
 
 본 체크아웃에서도 첫 `bundleRelease` 가 다른 지문을 넣은 적이 있다(v1.0.13, 2026-11-06). Gradle 로그의
 `createReleaseUpdatesResources` 다음 줄에 지문 재료가 JSON 으로 찍힌다. 이것과 CLI 의 `fingerprintSources` 를
 `(type, filePath)` 로 맞대면 `android` 디렉터리 해시 하나만 달랐다. 원인은 Kotlin 데몬이 빌드하는 동안만
-`android/.kotlin/sessions/` 에 두는 세션 파일이다. 빌드가 끝나면 지워져서 CLI 로는 재현되지 않는다. 그래서 루트의
-`.fingerprintignore` 가 `android/.kotlin/**` 를 지문에서 뺀다. 세션 파일을 하나 만들어 두고 재면 빼기 전에는 지문이
-바뀌고 뺀 뒤에는 그대로다. 이 줄을 넣어도 v1.0.13 의 두 지문은 바뀌지 않았다. `.fingerprintignore` 는 줄마다 경로
+`android/.kotlin/sessions/` 에 두는 세션 파일이다. 빌드가 끝나면 지워져서 CLI 로는 재현되지 않는다. 그래서 앱 폴더의
+`apps/mobile/.fingerprintignore` 가 `android/.kotlin/**` 를 지문에서 뺀다. 세션 파일을 하나 만들어 두고 재면 빼기 전에는 지문이
+바뀌고 뺀 뒤에는 그대로다. 이 줄을 넣어도 v1.0.13 의 두 지문은 바뀌지 않았다. `apps/mobile/.fingerprintignore` 는 줄마다 경로
 하나이고 주석을 읽지 않으므로, 이유는 이 문서에 적는다.
 
 R8 이 켜져 있으므로 릴리스 빌드를 실기기에 깔고 주요 화면을 모두 눌러 본 뒤에 올린다([[ADR-009]] 결정 7).
@@ -201,10 +206,10 @@ Release 의 `CODE_SIGN_IDENTITY` 를 `"Apple Distribution"` 으로 바꾸면 안
 서명한다.
 
 이 값들은 `pbxproj` 에만 있어서 `expo prebuild` 가 지우고, 다음 아카이브 때까지 아무 증상이 없다.
-`scripts/__tests__/ios-signing-settings.test.mjs` 가 팀과 자동 서명이 두 구성에 있는지, 옛 문자열이 돌아오지
+`apps/mobile/scripts/__tests__/ios-signing-settings.test.mjs` 가 팀과 자동 서명이 두 구성에 있는지, 옛 문자열이 돌아오지
 않았는지 본다.
 
-`ios/app/app.entitlements` 의 `aps-environment` 는 `development` 로 둔다. App Store 용 export 가 배포 프로파일로
+`apps/mobile/ios/app/app.entitlements` 의 `aps-environment` 는 `development` 로 둔다. App Store 용 export 가 배포 프로파일로
 다시 서명하면서 `production` 으로 바꿔 넣는다. 손으로 `production` 으로 고치면 개발 빌드가 깨진다.
 
 ### 아카이브
@@ -222,7 +227,7 @@ for a in ~/Library/Developer/Xcode/Archives/*/*.xcarchive; do
 done
 
 # 2. 아카이브
-cd ios
+cd apps/mobile/ios
 xcodebuild -workspace app.xcworkspace -scheme app \
   -configuration Release -destination 'generic/platform=iOS' \
   -archivePath "$HOME/Library/Developer/Xcode/Archives/$(date +%Y-%m-%d)/MapleRoutine-<버전>-<빌드>.xcarchive" \
@@ -245,7 +250,7 @@ xcodebuild -exportArchive -archivePath <위 경로> \
 ```
 
 - `destination` 을 `upload` 로 바꿔 한 번 더 돌리면 Xcode 에 로그인된 계정으로 업로드된다.
-- `ExportOptions.plist` 는 저장소 안에 두지 않는다. `ios/` 안의 추적되지 않는 파일도 지문 재료라서, 거기 두면
+- `ExportOptions.plist` 는 저장소 안에 두지 않는다. `apps/mobile/ios/` 안의 추적되지 않는 파일도 지문 재료라서, 거기 두면
   바이너리의 지문과 트리 계산값이 달라진다.
 - `-allowProvisioningUpdates` 가 없으면 오래된 프로파일 그대로 진행해 실패한다(Push Notifications capability 가 없다는
   오류). 이 플래그를 주면 xcodebuild 가 프로파일을 새로 받는다.
@@ -291,7 +296,7 @@ iOS 는 로컬 아카이브로 낸다. Xcode Cloud 워크플로는 꺼 두었다
 
    ```bash
    cat <아카이브>/Products/Applications/app.app/EXUpdates.bundle/fingerprint
-   unzip -p android/app/build/outputs/bundle/release/app-release.aab base/assets/fingerprint
+   unzip -p apps/mobile/android/app/build/outputs/bundle/release/app-release.aab base/assets/fingerprint
    ```
 
 2. 서버 목록 끝에 더한다. 원본을 먼저 백업하고, 임시 파일에 쓴 뒤 바꿔 끼워 중간 상태가 읽히지 않게 한다. 아직 올리지
@@ -324,8 +329,8 @@ iOS 는 로컬 아카이브로 낸다. Xcode Cloud 워크플로는 꺼 두었다
    1.0.15 를 올렸으면 주소를 `https://api.mapleroutine.store` 로 바꿔 묻는다. DB 박스의 목록에는 1.0.14 의 지문이 앞의 지문으로
    들어 있다. 1.0.14 는 api 를 묻지 않으므로 그 지문은 남아도 된다.
 
-4. 같은 값을 `scripts/ota-runtime-version.mjs` 의 `IN_REVIEW_RUNTIME_VERSIONS` 에 넣고, 그 테스트
-   (`scripts/__tests__/ota-runtime-version.test.mjs`)도 고친다. 발행 스크립트가 발행할 때마다 목록을 통째로 다시 쓰므로,
+4. 같은 값을 `apps/mobile/scripts/ota-runtime-version.mjs` 의 `IN_REVIEW_RUNTIME_VERSIONS` 에 넣고, 그 테스트
+   (`apps/mobile/scripts/__tests__/ota-runtime-version.test.mjs`)도 고친다. 발행 스크립트가 발행할 때마다 목록을 통째로 다시 쓰므로,
    상수에 없으면 다음 OTA 발행이 2번에서 더한 값을 지운다. 이 커밋은 다음 OTA 를 발행할 트리에 들어가야 해서 그 버전의
    핫픽스 기준 트리에서 딴 `hotfix/<slug>` 로 main 에 넣고, 곧바로 main 을 develop 에 머지한다. 기준 트리가 main 의 끝이
    아니면 핫픽스 기준 커밋을 이 커밋으로 옮긴다(`CLAUDE.md` · [[ADR-188]] 결정 6). 1.0.15 를 올렸으면 DB 박스에 발행하는
@@ -418,12 +423,12 @@ API 키도 없으면 로그인 화면밖에 볼 수 없어 `일부 기능이 제
 
 ### 스토어 아이콘
 
-Play 스토어 아이콘(512×512)은 `assets/icon.png` 를 정확히 절반으로 줄인 32비트 PNG 로 만든다. Android 런처
+Play 스토어 아이콘(512×512)은 `apps/mobile/assets/icon.png` 를 정확히 절반으로 줄인 32비트 PNG 로 만든다. Android 런처
 아이콘은 전경에 여백이 들어가 있어 스토어 아이콘으로 쓰면 안 된다. 모서리는 Play 가 마스크를 씌우므로 미리
 둥글리지 않는다.
 
 ```bash
-python3 -c "from PIL import Image; Image.open('assets/icon.png').convert('RGBA').resize((512,512), Image.LANCZOS).save('play-store-icon-512.png')"
+python3 -c "from PIL import Image; Image.open('apps/mobile/assets/icon.png').convert('RGBA').resize((512,512), Image.LANCZOS).save('play-store-icon-512.png')"
 ```
 
 ## 스토어 등록정보 문구
@@ -445,7 +450,7 @@ python3 -c "from PIL import Image; Image.open('assets/icon.png').convert('RGBA')
 - 비제휴 고지는 앱 설정 화면 · 안내 사이트 · `PRIVACY.md` 와 같은 영문 문구를 쓴다.
 - 출시 노트는 `■ 변경 사항` · `■ 새로운 기능` · `■ 개선 사항` 묶음이고, 버그 수정은 개선 사항 마지막 줄에 둔다. 변경 항목이 없는
   버전은 `■ 변경 사항` 을 뺀다. 순서와 내용은
-  `src/data/release-notes.ts` 의 그 버전 노트를 따른다.
+  `apps/mobile/src/data/release-notes.ts` 의 그 버전 노트를 따른다.
 - 심사용 테스트 키는 저장소에 적지 않는다. App Store Connect 에 직접 붙이고, 붙이기 전에 그 키로 앱이 열리는지
   본다. 개발 단계 키면 `DevelopmentStageKeyModal` 이 막아 심사가 첫 화면에서 끝난다.
 

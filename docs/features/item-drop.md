@@ -37,7 +37,7 @@
 | `constants/style/drought-tier-styles.ts` | 미획득 단계의 단풍잎 색 · 기울기 |
 | `components/organisms/DropEffectOverlay/` | 전체화면 연출. 재생 상태(`drop-effect-player.ts`) · 기준점 표(`drop-effect-layout.ts`) · 장 위치(`frame-layout.ts`) |
 | `components/molecules/ValuableDropMark/` · `components/molecules/AuroraText/` | 고가 드롭 표시(그림 셋과 나머지 `+N`) · 오로라 글자 |
-| `scripts/measure-drop-effect-origins.py` | 빛기둥 기준점 표를 다시 재는 스크립트 |
+| `apps/mobile/scripts/measure-drop-effect-origins.py` | 빛기둥 기준점 표를 다시 재는 스크립트 |
 
 ## 드롭 기록 시트
 

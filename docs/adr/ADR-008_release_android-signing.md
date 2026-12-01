@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-091
-> 관련 소스: `android/app/build.gradle` · `android/keystore.properties`(커밋하지 않는다) · `.gitignore` · `app.json`
+> 관련 소스: `apps/mobile/android/app/build.gradle` · `apps/mobile/android/keystore.properties`(커밋하지 않는다) · `apps/mobile/.gitignore` · `apps/mobile/app.json`
 
 ## 배경
 
@@ -23,12 +23,13 @@ Play 는 서명된 AAB 만 받는다. iOS 는 Xcode 자동 서명이 인증서�
 ### 결정 2. 키스토어 파일은 저장소 밖에 둔다
 
 `~/keys/maple-routine-upload.jks` 처럼 워킹 트리 밖에 둔다. 파일이 저장소 안에 있으면 `git add -f`, 저장소를
-통째로 압축하는 백업, 에디터의 파일 동기화 같은 경로로 새어 나갈 수 있다. 지금 `.gitignore` 에는 `*.jks` 를
+통째로 압축하는 백업, 에디터의 파일 동기화 같은 경로로 새어 나갈 수 있다. 지금 두 `.gitignore`(저장소 루트 · `apps/mobile`)에는 `*.jks` 를
 무시하는 줄이 없어서, 저장소 밖에 두는 것이 유일한 방어다.
 
-### 결정 3. 비밀번호는 `android/keystore.properties` 에 적는다
+### 결정 3. 비밀번호는 `apps/mobile/android/keystore.properties` 에 적는다
 
-`build.gradle` 에는 값을 적지 않는다. `android/keystore.properties` 는 `.gitignore` 에 들어 있다.
+`build.gradle` 에는 값을 적지 않는다. `apps/mobile/android/keystore.properties` 는 `apps/mobile/.gitignore` 에 들어 있다.
+경로가 든 무시 줄은 그 `.gitignore` 가 있는 폴더를 기준으로 풀려서, 저장소 루트의 `.gitignore` 에 두면 `apps/mobile` 아래에는 걸리지 않는다.
 
 ```properties
 storeFile=/Users/<user>/keys/maple-routine-upload.jks
@@ -54,8 +55,8 @@ keyPassword=...
 Play 는 한 번 받은 `versionCode` 를 다시 받지 않는다. 내부 테스트에 올렸다 내린 번호도 쓴 번호로 친다.
 번호는 `applicationId` 마다 하나라서 Capacitor 앱(19까지)에 이어 React Native 앱이 20 부터 썼다.
 
-`versionCode` 는 `android/app/build.gradle` 과 `app.json` 두 곳에 있다. 빌드가 실제로 읽는 것은
-`build.gradle` 이고, `app.json` 은 두 플랫폼이 같이 쓰는 지문 재료다([[ADR-011]]).
+`versionCode` 는 `apps/mobile/android/app/build.gradle` 과 `apps/mobile/app.json` 두 곳에 있다. 빌드가 실제로 읽는 것은
+`build.gradle` 이고, `apps/mobile/app.json` 은 두 플랫폼이 같이 쓰는 지문 재료다([[ADR-011]]).
 
 ## 테스트
 
