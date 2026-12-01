@@ -92,6 +92,7 @@
 | `components/organisms/FaqModal.tsx` | 창마다의 `자주 묻는 질문` 창 |
 | `features/session/sign-in-window.ts` | 로그인 창이 열렸는지(`useSignInWindow`). 상단 바 · 비로그인 홈 · 주소 막기 · 온보딩 창의 뒤로가 연다 |
 | `features/auth/nexon-redirect.ts` | 넥슨 로그인 시작(`startNexonRedirect`) · 돌아온 주소 읽기(`readNexonReturn`) · 마무리(`finishNexonReturn`) |
+| `storage/nexon-sign-in.ts` | 넥슨 로그인을 시작한 탭의 짝을 그 탭의 `sessionStorage` 에 두고 꺼낸다 |
 | `app/auth/nexon/page.tsx` · `nexon-return.tsx` | `/auth/nexon`. 비로그인 홈 위에 마무리 창을 띄우고, 마친 뒤 갈 주소로 간다 |
 | `app/auth/auth-notices.tsx` | 인증 알림 창을 스토어에 잇는다(`ApiKeyNoticeHost` · `DevelopmentStageKeyHost` · `UnsyncedRecordsHost` · `AccountDeletionHost`) |
 | `components/organisms/AuthNotices.tsx` | 400 알림 창 다섯 |

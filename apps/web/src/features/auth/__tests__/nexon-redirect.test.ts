@@ -1,5 +1,6 @@
 // 웹 넥슨 로그인의 두 끝. 시작한 탭만 짝을 들고 넥슨으로 가는지, 돌아온 페이지가 주소의 receipt 를 지우고 짝을 꺼내 한 번만 쓰는지,
 // 넥슨 화면에서 그만둔 것 · 짝이 없는 것 · 끝난 로그인을 갈라 갈 곳을 정하는지 본다.
+import { nexonPendingStore, type NexonPendingStore } from '../../../storage/nexon-sign-in'
 import { finishNexonReturn, readNexonReturn, startNexonRedirect, type RedirectEnv } from '../nexon-redirect'
 
 jest.mock('@maple-routine/core/features/auth/nexon-login', () => ({ startNexonSignIn: jest.fn() }))
@@ -20,19 +21,20 @@ const { showError } = (
   jest.requireMock('@maple-routine/core/features/toast/store') as { useToastStore: { getState: () => { showError: jest.Mock } } }
 ).useToastStore.getState()
 
-function memoryStorage(): RedirectEnv['session'] {
+/** 한 탭의 `sessionStorage` 대신 */
+function tabPending(): NexonPendingStore {
   const values = new Map<string, string>()
-  return {
+  return nexonPendingStore(() => ({
     getItem: (key) => values.get(key) ?? null,
     setItem: (key, value) => void values.set(key, value),
     removeItem: (key) => void values.delete(key),
-  }
+  }))
 }
 
-function env(href: string, session = memoryStorage()): RedirectEnv & { readonly visited: string[]; readonly replaced: string[] } {
+function env(href: string, pending = tabPending()): RedirectEnv & { readonly visited: string[]; readonly replaced: string[] } {
   const visited: string[] = []
   const replaced: string[] = []
-  return { session, href: () => href, assign: (url) => visited.push(url), replaceUrl: (url) => replaced.push(url), visited, replaced }
+  return { pending, href: () => href, assign: (url) => visited.push(url), replaceUrl: (url) => replaced.push(url), visited, replaced }
 }
 
 beforeEach(() => {
@@ -48,7 +50,7 @@ describe('startNexonRedirect', () => {
     expect(await startNexonRedirect({ fresh: true, returnTo: '/' }, start)).toBe(true)
     expect(start.visited).toEqual(['https://auth.nexon.com/authorize?x=1'])
 
-    const back = readNexonReturn(env('https://mapleroutine.store/auth/nexon?receipt=영수증', start.session))
+    const back = readNexonReturn(env('https://mapleroutine.store/auth/nexon?receipt=영수증', start.pending))
     expect(back).toEqual({ kind: 'finish', redeemKey: '열쇠', receipt: '영수증', fresh: true, returnTo: '/' })
   })
 
@@ -63,10 +65,10 @@ describe('startNexonRedirect', () => {
 })
 
 describe('readNexonReturn', () => {
-  async function started(returnTo = '/today'): Promise<RedirectEnv['session']> {
+  async function started(returnTo = '/today'): Promise<NexonPendingStore> {
     const start = env('https://mapleroutine.store/today')
     await startNexonRedirect({ fresh: false, returnTo }, start)
-    return start.session
+    return start.pending
   }
 
   // 방문 기록과 화면 공유에 receipt 가 남지 않게 한다.
@@ -80,10 +82,10 @@ describe('readNexonReturn', () => {
 
   // 짝은 한 번만 쓴다. 남기면 새로 고침이 끝난 짝으로 다시 마무리한다.
   it('짝을 꺼내면 지운다', async () => {
-    const session = await started()
-    readNexonReturn(env('https://mapleroutine.store/auth/nexon?receipt=영수증', session))
+    const pending = await started()
+    readNexonReturn(env('https://mapleroutine.store/auth/nexon?receipt=영수증', pending))
 
-    expect(readNexonReturn(env('https://mapleroutine.store/auth/nexon?receipt=영수증', session))).toEqual({ kind: 'failed', returnTo: '/' })
+    expect(readNexonReturn(env('https://mapleroutine.store/auth/nexon?receipt=영수증', pending))).toEqual({ kind: 'failed', returnTo: '/' })
   })
 
   it('receipt 없이 error_name 만 오면 넥슨 화면에서 그만둔 것이다', async () => {
@@ -114,7 +116,7 @@ describe('finishNexonReturn', () => {
     const start = env('https://mapleroutine.store/')
     await startNexonRedirect({ fresh: true, returnTo: '/utility' }, start)
 
-    const to = await finishNexonReturn(env('https://mapleroutine.store/auth/nexon?receipt=영수증', start.session))
+    const to = await finishNexonReturn(env('https://mapleroutine.store/auth/nexon?receipt=영수증', start.pending))
 
     expect(finishNexonAccount).toHaveBeenCalledWith('열쇠', '영수증', { fresh: true })
     expect(to).toBe('/')
@@ -124,7 +126,7 @@ describe('finishNexonReturn', () => {
     const start = env('https://mapleroutine.store/today')
     await startNexonRedirect({ fresh: false, returnTo: '/today' }, start)
 
-    expect(await finishNexonReturn(env('https://mapleroutine.store/auth/nexon?receipt=영수증', start.session))).toBe('/today')
+    expect(await finishNexonReturn(env('https://mapleroutine.store/auth/nexon?receipt=영수증', start.pending))).toBe('/today')
   })
 
   it('마무리가 실패하면 시작한 주소로 돌아간다. 알림은 core 가 띄운다', async () => {
@@ -132,7 +134,7 @@ describe('finishNexonReturn', () => {
     const start = env('https://mapleroutine.store/utility')
     await startNexonRedirect({ fresh: true, returnTo: '/utility' }, start)
 
-    expect(await finishNexonReturn(env('https://mapleroutine.store/auth/nexon?receipt=영수증', start.session))).toBe('/utility')
+    expect(await finishNexonReturn(env('https://mapleroutine.store/auth/nexon?receipt=영수증', start.pending))).toBe('/utility')
     expect(showError).not.toHaveBeenCalled()
   })
 
@@ -146,7 +148,7 @@ describe('finishNexonReturn', () => {
     const start = env('https://mapleroutine.store/')
     await startNexonRedirect({ fresh: true, returnTo: '/' }, start)
 
-    expect(await finishNexonReturn(env('https://mapleroutine.store/auth/nexon?error_name=access_denied', start.session))).toBe('/')
+    expect(await finishNexonReturn(env('https://mapleroutine.store/auth/nexon?error_name=access_denied', start.pending))).toBe('/')
     expect(showError).not.toHaveBeenCalled()
     expect(finishNexonAccount).not.toHaveBeenCalled()
   })
