@@ -1,0 +1,239 @@
+'use client'
+
+import {
+  cycleChecklistOf,
+  orderScheduleRows,
+  type ChecklistSection,
+  type CycleChecklist,
+  type ScheduleCycle,
+} from '@maple-routine/core/features/remaining-schedule/order'
+import type { ChecklistBoss, ChecklistQuest } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
+import type { ScheduleRowView } from '@maple-routine/core/features/today/view-model'
+import { Check } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+
+import { ClearBadge } from '../atoms/ClearBadge'
+import { DifficultyBadge } from '../atoms/DifficultyBadge'
+import { Fraction } from '../atoms/Fraction'
+import { WorldEmblem } from '../atoms/WorldEmblem'
+import { BossIcon } from '../molecules/BossIcon'
+import { CharacterFace } from '../molecules/CharacterFace'
+import { QuestIcon } from '../molecules/QuestIcon'
+import { Segment } from '../molecules/Segment'
+import { WidgetPanel } from '../molecules/WidgetPanel'
+
+const CYCLES: readonly ScheduleCycle[] = ['daily', 'weekly', 'monthly']
+const CYCLE_LABEL: Record<ScheduleCycle, string> = { daily: '일간', weekly: '주간', monthly: '월간' }
+const ISSUE_LABEL = { unavailable: '조회 불가', failed: '동기화 실패' } as const
+/** 이만큼부터 캐릭터마다 세로 열이다. 하나 · 둘은 가로 줄로 넓게 쓴다 */
+const COLUMN_FROM = 3
+
+function IssueBadge({ issue }: { readonly issue: keyof typeof ISSUE_LABEL }) {
+  return <span className="shrink-0 rounded-full bg-rise-soft px-2 py-px text-xs font-bold whitespace-nowrap text-rise">{ISSUE_LABEL[issue]}</span>
+}
+
+function DoneCheck() {
+  return (
+    <span role="img" aria-label="모두 끝냄" className="flex size-5 shrink-0 items-center justify-center rounded-full bg-success">
+      <Check size={14} strokeWidth={2.5} className="text-white" aria-hidden="true" />
+    </span>
+  )
+}
+
+/** 묶음 머리. 이름과 `남은 수/전체`, 다 끝냈으면 `CLEAR` 다 */
+function SectionLabel<T>({ label, section, spread }: { readonly label: string; readonly section: ChecklistSection<T>; readonly spread: boolean }) {
+  return (
+    <div className={`flex items-center ${spread ? '' : 'gap-1.5'}`}>
+      <span className="text-xs font-bold text-text-muted">{label}</span>
+      {spread ? <span className="flex-1" /> : null}
+      {section.remaining.length === 0 ? <ClearBadge /> : <Fraction now={section.remaining.length} max={section.total} />}
+    </div>
+  )
+}
+
+function ColumnQuests({ section }: { readonly section: ChecklistSection<ChecklistQuest> }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <SectionLabel label="퀘스트" section={section} spread />
+      {[...section.remaining, ...section.done].map((quest) => (
+        <div key={`${quest.contentKey ?? quest.name}`} className="flex min-w-0 items-center gap-1.5">
+          <QuestIcon contentKey={quest.contentKey} size={20} faded={quest.done} />
+          <span className={`min-w-0 flex-1 truncate text-xs ${quest.done ? 'text-text-subtle line-through' : 'font-bold text-text'}`}>{quest.name}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function bossKeyOf(boss: ChecklistBoss): string {
+  return `${boss.bossKey ?? boss.name}:${boss.difficulty}`
+}
+
+function ColumnBosses({ section }: { readonly section: ChecklistSection<ChecklistBoss> }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <SectionLabel label="보스" section={section} spread />
+      {section.remaining.map((boss) => (
+        <div key={bossKeyOf(boss)} className="flex h-[34px] min-w-0 items-center gap-1.5">
+          <BossIcon bossKey={boss.bossKey} size={30} />
+          <span className="flex min-w-0 flex-1 flex-col items-start gap-px">
+            <DifficultyBadge difficulty={boss.difficulty} size="sm" />
+            <span className="w-full truncate text-xs font-bold text-text">{boss.name}</span>
+          </span>
+        </div>
+      ))}
+      {section.done.length === 0 ? null : (
+        <>
+          <span className="text-xs text-text-subtle">{`완료 ${section.done.length}`}</span>
+          <div className="grid grid-cols-[repeat(4,35px)] gap-[5px]">
+            {section.done.map((boss) => (
+              <BossIcon key={bossKeyOf(boss)} bossKey={boss.bossKey} size={35} label={boss.name} faded />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** 캐릭터가 셋 이상일 때의 세로 열 */
+function CharacterColumn({ row, checklist }: { readonly row: ScheduleRowView; readonly checklist: CycleChecklist }) {
+  const done = row.syncIssue === null && checklist.remainingCount === 0
+  return (
+    <article
+      aria-label={row.characterName}
+      className={`flex min-w-0 flex-1 flex-col gap-[11px] self-stretch rounded-2xl px-2.5 pt-2.5 pb-[11px] ${done ? 'bg-success-soft' : 'bg-field'}`}
+    >
+      <div className="flex items-center gap-[5px]">
+        <CharacterFace imageUrl={row.imageUrl} name={row.characterName} size={32} overFrame mirrored unavailable={row.syncIssue === 'unavailable'} />
+        <span className="flex min-w-0 items-center gap-[3px]">
+          <WorldEmblem worldKey={row.worldKey} height={15} width={14} />
+          <span className="truncate text-xs font-bold text-text">{row.characterName}</span>
+        </span>
+        <span className="flex-1" />
+        {row.syncIssue !== null ? <IssueBadge issue={row.syncIssue} /> : done ? <DoneCheck /> : null}
+      </div>
+      {row.syncIssue !== null ? null : (
+        <>
+          {checklist.quests === null ? null : <ColumnQuests section={checklist.quests} />}
+          {checklist.bosses === null ? null : <ColumnBosses section={checklist.bosses} />}
+        </>
+      )}
+    </article>
+  )
+}
+
+/** 가로 줄의 끝낸 것. `완료 n` 뒤에 흐린 아이콘을 늘어놓는다 */
+function DoneStrip({ count, children }: { readonly count: number; readonly children: ReactNode }) {
+  if (count === 0) return null
+  return (
+    <div className="flex items-center gap-2">
+      <span className="shrink-0 text-xs text-text-subtle">{`완료 ${count}`}</span>
+      <div className="flex flex-wrap gap-[5px]">{children}</div>
+    </div>
+  )
+}
+
+function RowQuests({ section }: { readonly section: ChecklistSection<ChecklistQuest> }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <SectionLabel label="퀘스트" section={section} spread={false} />
+      {section.remaining.length === 0 ? null : (
+        <div className="flex flex-wrap gap-x-1.5 gap-y-2">
+          {section.remaining.map((quest) => (
+            <div key={quest.contentKey ?? quest.name} className="flex w-[156px] min-w-0 items-center gap-2">
+              <QuestIcon contentKey={quest.contentKey} size={28} />
+              <span className="min-w-0 flex-1 truncate text-xs font-bold text-text">{quest.name}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <DoneStrip count={section.done.length}>
+        {section.done.map((quest) => (
+          <QuestIcon key={quest.contentKey ?? quest.name} contentKey={quest.contentKey} size={26} label={quest.name} faded />
+        ))}
+      </DoneStrip>
+    </div>
+  )
+}
+
+function RowBosses({ section }: { readonly section: ChecklistSection<ChecklistBoss> }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <SectionLabel label="보스" section={section} spread={false} />
+      {section.remaining.length === 0 ? null : (
+        <div className="flex flex-wrap gap-x-1.5 gap-y-2">
+          {section.remaining.map((boss) => (
+            <div key={bossKeyOf(boss)} className="flex w-[156px] min-w-0 items-center gap-2">
+              <BossIcon bossKey={boss.bossKey} size={36} />
+              <span className="flex h-[35px] min-w-0 flex-1 flex-col items-start gap-0.5">
+                <DifficultyBadge difficulty={boss.difficulty} size="sm" />
+                <span className="w-full truncate text-xs font-bold text-text">{boss.name}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      <DoneStrip count={section.done.length}>
+        {section.done.map((boss) => (
+          <BossIcon key={bossKeyOf(boss)} bossKey={boss.bossKey} size={34} label={boss.name} faded />
+        ))}
+      </DoneStrip>
+    </div>
+  )
+}
+
+/** 캐릭터가 하나 · 둘일 때의 가로 줄. 왼쪽에 큰 얼굴, 오른쪽에 묶음을 넓게 늘어놓는다 */
+function CharacterRow({ row, checklist }: { readonly row: ScheduleRowView; readonly checklist: CycleChecklist }) {
+  const done = row.syncIssue === null && checklist.remainingCount === 0
+  return (
+    <article
+      aria-label={row.characterName}
+      className={`flex items-center gap-[22px] rounded-[18px] py-3.5 pr-[13px] pl-4 ${done ? 'bg-success-soft' : 'bg-field'}`}
+    >
+      <div className="flex w-28 shrink-0 flex-col items-center gap-1.5">
+        <CharacterFace imageUrl={row.imageUrl} name={row.characterName} size={64} overFrame mirrored unavailable={row.syncIssue === 'unavailable'} />
+        <span className="flex max-w-full items-center gap-[3px]">
+          <WorldEmblem worldKey={row.worldKey} height={15} width={14} />
+          <span className="truncate text-xs font-bold text-text">{row.characterName}</span>
+        </span>
+        {row.syncIssue !== null ? <IssueBadge issue={row.syncIssue} /> : done ? <DoneCheck /> : null}
+      </div>
+      {row.syncIssue !== null ? null : (
+        <div className="flex min-w-0 flex-1 flex-col gap-[13px]">
+          {checklist.quests === null ? null : <RowQuests section={checklist.quests} />}
+          {checklist.bosses === null ? null : <RowBosses section={checklist.bosses} />}
+        </div>
+      )}
+    </article>
+  )
+}
+
+/**
+ * 남은 스케줄. `일간` · `주간` · `월간` 탭마다 캐릭터의 퀘스트와 보스를 끝낸 것까지 그린다. 캐릭터가 셋 이상이면 세로 열, 하나 · 둘이면
+ * 가로 줄이다. 차례는 앱 위젯과 같다(실패가 맨 뒤 · 남은 수가 많은 순 · 캐릭터 관리 순서).
+ *
+ * @example <RemainingScheduleWidget rows={view.schedule} />
+ */
+export function RemainingScheduleWidget({ rows, initialCycle = 'daily' }: { readonly rows: readonly ScheduleRowView[]; readonly initialCycle?: ScheduleCycle }) {
+  const [cycle, setCycle] = useState<ScheduleCycle>(initialCycle)
+  const ordered = orderScheduleRows(rows, cycle)
+  const columns = ordered.length >= COLUMN_FROM
+  return (
+    <WidgetPanel
+      title="남은 스케줄"
+      trailing={<Segment label="남은 스케줄 주기" options={CYCLES} selected={cycle} onSelect={setCycle} labelOf={(one) => CYCLE_LABEL[one]} />}
+    >
+      {ordered.length === 0 ? <p className="text-xs text-text-muted">추적 중인 캐릭터가 없습니다</p> : null}
+      <div className={columns ? 'flex items-stretch gap-2.5' : 'flex flex-col gap-2'}>
+        {ordered.map((row) =>
+          columns ? (
+            <CharacterColumn key={row.ocid} row={row} checklist={cycleChecklistOf(row.checklist, cycle)} />
+          ) : (
+            <CharacterRow key={row.ocid} row={row} checklist={cycleChecklistOf(row.checklist, cycle)} />
+          ),
+        )}
+      </div>
+    </WidgetPanel>
+  )
+}

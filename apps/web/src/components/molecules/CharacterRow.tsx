@@ -2,19 +2,11 @@
 
 import type { AccountSummaryView } from '@maple-routine/core/features/character-manage/derivations'
 import { useMapleIdNameOf } from '@maple-routine/core/features/maple-id/names'
-import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
 import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
 import type { ReactNode } from 'react'
 
-import { imageSrc, widthAtHeight } from '../../lib/image-ref'
+import { WorldEmblem } from '../atoms/WorldEmblem'
 import { CharacterFace } from './CharacterFace'
-
-/** 월드 엠블럼. 높이 17 에 폭은 그림의 비율이다 */
-function WorldEmblem({ worldKey, worldName }: { readonly worldKey: string | null | undefined; readonly worldName: string }) {
-  const emblem = worldEmblemUrl(worldKey)
-  if (emblem === null) return null
-  return <img src={imageSrc(emblem)} alt={worldName} className="shrink-0 object-contain" style={{ height: 17, width: widthAtHeight(emblem, 17) }} />
-}
 
 /** 둘째 줄의 글자. 아무것도 모르면 `null` 이고 그 줄을 그리지 않는다. 빈 줄을 남기면 행 높이만 들쭉날쭉해진다 */
 function captionText(level: number | null, jobClass: string | undefined): string | null {
@@ -54,7 +46,7 @@ export function CharacterRow({
       <CharacterFace imageUrl={imageUrl} name={name} overFrame mirrored unavailable={unavailable} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
         <span className="flex items-center gap-1">
-          <WorldEmblem worldKey={worldKey} worldName={worldNameOf(worldKey, '')} />
+          <WorldEmblem worldKey={worldKey} height={17} />
           <span className="min-w-0 flex-1 truncate text-sm font-semibold text-text">{name}</span>
         </span>
         {unavailable ? (
@@ -91,7 +83,7 @@ export function AccountRow({
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
         <span className="truncate text-sm font-semibold text-text">{nameOf(summary.accountId)}</span>
         <span className="flex items-center gap-1">
-          <WorldEmblem worldKey={representative.worldKey} worldName={worldName} />
+          <WorldEmblem worldKey={representative.worldKey} height={17} />
           <span className="min-w-0 flex-1 truncate text-xs text-text-muted">{`${worldName} Lv.${representative.level} ${representative.name}`}</span>
         </span>
       </span>
