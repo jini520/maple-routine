@@ -4,6 +4,7 @@
  * 한 번에 하나만 돈다. 도는 중에 다시 깨우면 끝난 뒤 한 번 더 돈다. 두 동기화가 겹치면 같은 줄을 두 번 보내고, 받은 줄을 넣는 사이에
  * 다른 받기가 번호를 앞질러 적는다.
  */
+import { resumeFirstSyncLock } from './first-sync-lock'
 import { runServerSync } from './run'
 
 let running: Promise<void> | null = null
@@ -38,6 +39,15 @@ export function kickServerSync(): Promise<void> {
   again = true
   if (running === null && holds === 0) start()
   return done
+}
+
+/**
+ * 처음 동기화 잠금 패널의 `다시 시도`. 못 함을 걷고 동기화를 깨운다. 동기화가 시작하기까지 계정 알리기를 기다리므로, 걷지 않으면
+ * 그동안 눌러도 아무 일이 없는 것처럼 보인다.
+ */
+export function retryFirstServerSync(): Promise<void> {
+  resumeFirstSyncLock()
+  return kickServerSync()
 }
 
 /**

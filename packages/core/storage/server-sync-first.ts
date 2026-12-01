@@ -2,7 +2,7 @@
  * 처음 동기화가 기기의 기록을 모두 대기 표에 넣는 자리와 그 표시(Preferences `firstServerSync`).
  *
  * 기기 변환이 옮긴 줄은 트리거를 거치지 않아 대기 표에 없다. 대기 표는 앱이 꺼져도 남아서, 어디까지 올렸는지는 적지 않고 넣기를
- * 마친 시각과 받기를 끝냈는지만 적는다.
+ * 마친 시각과 받기를 끝냈는지, 처음 동기화를 마쳤는지만 적는다.
  *
  * @see docs/foundation/server-sync.md `처음 동기화`
  */
@@ -27,22 +27,24 @@ export interface FirstServerSync {
   queuedAt: string
   /** 넣은 뒤 `hasMore` 가 꺼질 때까지 받았나. 받기 전에 올리면 유일 기준이 같은 기기 줄이 서버 id 로 바뀌지 않은 채 올라간다 */
   pulled: boolean
+  /** 받기 · 처음 올리기 · 다시 받기를 마쳤나. 마치기 전에는 앱을 잠근다 */
+  done: boolean
 }
 
 /**
  * 깨진 표시는 마친 것으로 읽는다. 다시 넣으면 받은 기록까지 서버로 되돌아가고, 마친 것으로 읽으면 처음 올리기의 거절이 알려질 뿐이다.
+ * 마치지 않은 것으로 읽으면 실행마다 앱을 잠근다.
  */
-const BROKEN: FirstServerSync = { queuedAt: '', pulled: true }
+const BROKEN: FirstServerSync = { queuedAt: '', pulled: true, done: true }
 
 /** 처음 동기화의 표시. 아직 넣지 않았으면 `null` 이다. */
 export async function getFirstServerSync(): Promise<FirstServerSync | null> {
   const raw = await preferences.get(STORAGE_KEYS.firstServerSync)
   if (raw === null) return null
   try {
-    const parsed = JSON.parse(raw) as { queuedAt?: unknown; pulled?: unknown }
-    return typeof parsed.queuedAt === 'string' && typeof parsed.pulled === 'boolean'
-      ? { queuedAt: parsed.queuedAt, pulled: parsed.pulled }
-      : BROKEN
+    const parsed = JSON.parse(raw) as { queuedAt?: unknown; pulled?: unknown; done?: unknown }
+    if (typeof parsed.queuedAt !== 'string' || typeof parsed.pulled !== 'boolean') return BROKEN
+    return { queuedAt: parsed.queuedAt, pulled: parsed.pulled, done: parsed.done === true }
   } catch {
     return BROKEN
   }
@@ -85,7 +87,7 @@ export async function enqueueAllServerSyncRecords(): Promise<FirstServerSync> {
     await enqueueAllRecordRows(db, queuedAt)
     await enqueueServerSyncRecords(db, records, queuedAt)
   })
-  const first: FirstServerSync = { queuedAt, pulled: false }
+  const first: FirstServerSync = { queuedAt, pulled: false, done: false }
   await setFirstServerSync(first)
   return first
 }
@@ -93,4 +95,9 @@ export async function enqueueAllServerSyncRecords(): Promise<FirstServerSync> {
 /** 처음 동기화의 받기를 끝냈다. 그 뒤의 동기화는 평소처럼 올린 뒤 받는다. */
 export async function markFirstServerSyncPulled(first: FirstServerSync): Promise<void> {
   await setFirstServerSync({ ...first, pulled: true })
+}
+
+/** 처음 동기화를 마쳤다. 그 뒤로는 앱을 잠그지 않는다. */
+export async function markFirstServerSyncDone(first: FirstServerSync): Promise<void> {
+  await setFirstServerSync({ ...first, pulled: true, done: true })
 }

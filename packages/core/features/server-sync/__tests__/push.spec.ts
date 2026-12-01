@@ -6,11 +6,13 @@
  */
 import { nexonIdHashHex } from '../../../lib/crypto/nexon-id-hash'
 import { utf8ToBytes } from '@noble/hashes/utils.js'
-import type { SyncPushOutcome, SyncPushRecord, SyncPushResult } from '../../../server/sync'
+import type { SyncImportOutcome, SyncPushOutcome, SyncPushRecord, SyncPushResult } from '../../../server/sync'
 import type { SyncQueueEntry } from '../../../storage/server-sync-queue'
 import { pushServerSync, type PushDeps } from '../push'
 
 const HEADERS = { 'x-maple-id-hash': 'a'.repeat(64) }
+/** 기다림이 끝나는 시각을 셀 때의 지금 */
+const NOW = 1_800_000_000_000
 
 let seq = 0
 function entry(recordType: string, recordId: string, attempts = 0, createdAt = '2026-11-23T00:00:00.000Z'): SyncQueueEntry {
@@ -70,6 +72,26 @@ function sourceOf(table: string, id: string): Record<string, unknown> {
       }
     case 'mvpGradeHistory':
       return { id, account_id: 'maple-1', from_date: '2026-11-01', grade_id: 'g' }
+    case 'enhancementTotals':
+      return {
+        id,
+        ocid: 'ocid-1',
+        history_date: '2026-10-20',
+        category: 'cube_reset',
+        item_name: '아케인셰이드 클로',
+        attempt_count: 2,
+        attempt_cost_meso: 900_000,
+        destroy_defence_cost_meso: 0,
+        world_id: null,
+        superior_cost_meso: null,
+        from_star: null,
+        to_star: null,
+        is_event_world: 0,
+      }
+    case 'enhancementSettledDays':
+      return { id, nexon_account_id: 'account-1', enhancement_type: 'cube', history_date: '2026-10-20' }
+    case 'rememberedLevels':
+      return { id, ocid: 'ocid-1', type: 'symbol', target_id: 'symbol-1', level: 5 }
     case 'mapleIdNames':
       return { mapleId: 'maple-1', name: '본캐' }
     default:
@@ -81,6 +103,8 @@ interface Harness {
   deps: PushDeps
   queue: SyncQueueEntry[]
   sent: SyncPushRecord[][]
+  /** 처음 올리기 경로로 보낸 요청 */
+  imported: { table: string; rows: Record<string, unknown>[] }[]
   removed: string[]
   counted: { recordId: string; error: string }[]
   replaced: [string, string, string][]
@@ -97,11 +121,14 @@ function harness(options: {
   entries: SyncQueueEntry[]
   identity?: Record<string, string> | null
   answer?: (records: SyncPushRecord[]) => SyncPushOutcome
+  /** 처음 올리기 경로의 답. 없으면 모두 받는다 */
+  importAnswer?: (rows: Record<string, unknown>[]) => SyncImportOutcome
   names?: Record<string, string | null | 'silent'>
 }): Harness {
   const h: Harness = {
     queue: [...options.entries],
     sent: [],
+    imported: [],
     removed: [],
     counted: [],
     replaced: [],
@@ -122,13 +149,18 @@ function harness(options: {
     read: async (table, recordId) => (h.sources.has(recordId) ? (h.sources.get(recordId) ?? null) : sourceOf(table, recordId)),
     owners: {
       mapleIdOfOcid: async (ocid) => (ocid === 'ocid-1' ? 'maple-1' : null),
-      mapleIdOfNexonAccount: async () => null,
+      mapleIdOfNexonAccount: async (id) => (id === 'account-1' ? 'maple-1' : null),
       mapleIdOfProfitEntry: async () => 'maple-1',
     },
     send: async (_headers, records) => {
       h.sent.push(records)
       h.events.push(`send ${records.length}`)
       return (options.answer ?? ok)(records)
+    },
+    sendImport: async (_headers, table, rows) => {
+      h.imported.push({ table, rows })
+      h.events.push(`import ${table} ${rows.length}`)
+      return options.importAnswer?.(rows) ?? { outcome: 'answered', results: rows.map(() => ({ ok: true, id: null })) }
     },
     remove: async (recordId) => {
       h.removed.push(recordId)
@@ -158,6 +190,7 @@ function harness(options: {
     wait: async (ms) => {
       h.events.push(`wait ${ms}`)
     },
+    now: () => NOW,
   }
   return h
 }
@@ -410,6 +443,135 @@ describe('처음 올리기', () => {
     await pushServerSync({}, h.deps)
 
     expect(h.events).toEqual(['send 100', 'send 50'])
+  })
+})
+
+// 처음 올리기 줄의 대부분이 이 세 표다. 서버는 이 경로로 여러 줄을 한 번에 넣고, 동시에 도는 요청 수를 넘으면 차례를 미룬다.
+describe('처음 올리기 경로', () => {
+  const QUEUED_AT = '2026-11-24T00:00:00.000Z'
+  const AFTER = '2026-11-24T00:00:01.000Z'
+  const busy = (retryAfterSeconds: number | null): SyncImportOutcome => ({ outcome: 'busy', retryAfterSeconds })
+  const accepted = (rows: unknown[]): SyncImportOutcome => ({ outcome: 'answered', results: rows.map(() => ({ ok: true, id: null })) })
+
+  afterEach(() => jest.restoreAllMocks())
+
+  // 표 차례를 지켜야 리프가 옛 ocid 의 줄을 먼저 옮긴다. 평소 줄을 이 경로로 보내면 사용자가 방금 고친 값이 덮이지 않고 남는다.
+  it('세 표의 처음 올리기 줄은 표 차례의 자리에서 표마다 이 경로로 보내고, 그 뒤에 넣은 줄과 다른 표는 올리기로 보낸다', async () => {
+    const h = harness({
+      entries: [
+        entry('mvpGradeHistory', 'mvp-1', 0, QUEUED_AT),
+        entry('enhancementTotals', 'total-1', 0, QUEUED_AT),
+        entry('rememberedLevels', 'level-1', 0, QUEUED_AT),
+        entry('characterWorldLeaps', 'leap-1', 0, QUEUED_AT),
+        entry('enhancementTotals', 'total-2', 0, QUEUED_AT),
+        entry('enhancementSettledDays', 'day-1', 0, QUEUED_AT),
+        entry('enhancementTotals', 'total-new', 0, AFTER),
+      ],
+    })
+
+    await pushServerSync({ firstQueuedAt: QUEUED_AT }, h.deps)
+
+    // 이 경로의 요청은 1초 띄우지 않는다. 몰림은 서버의 동시 상한이 다스린다.
+    expect(h.events).toEqual([
+      'send 1',
+      'import enhancementTotals 2',
+      'send 1',
+      'import enhancementSettledDays 1',
+      'import rememberedLevels 1',
+      'wait 1000',
+      'send 1',
+    ])
+    expect(h.sent.map(ids)).toEqual([['leap-1'], ['total-new'], ['mvp-1']])
+    expect(h.imported[1]!.rows).toEqual([{ mapleId: nexonIdHashHex('maple-1'), apiType: 'cube', historyDate: '2026-10-20' }])
+    expect(h.removed).toHaveLength(7)
+  })
+
+  it('한 요청에 한 표의 줄을 1,000줄 · 본문 256KB 까지 싣는다', async () => {
+    // 굳은 날의 줄은 짧아 1,000줄이 256KB 안에 든다. 합계의 줄은 길어 본문 한도에서 먼저 끊긴다.
+    const many = harness({ entries: Array.from({ length: 1500 }, (_, i) => entry('enhancementSettledDays', `day-${i}`, 0, QUEUED_AT)) })
+    const large = harness({ entries: Array.from({ length: 10 }, (_, i) => entry('enhancementTotals', `total-${i}`, 0, QUEUED_AT)) })
+    for (let i = 0; i < 10; i++) large.sources.set(`total-${i}`, { ...sourceOf('enhancementTotals', `total-${i}`), item_name: '가'.repeat(30_000) })
+
+    await pushServerSync({ firstQueuedAt: QUEUED_AT }, many.deps)
+    await pushServerSync({ firstQueuedAt: QUEUED_AT }, large.deps)
+
+    expect(many.imported.map(({ rows }) => rows.length)).toEqual([1000, 500])
+    expect(large.imported.length).toBeGreaterThan(1)
+    expect(large.imported.flatMap(({ rows }) => rows)).toHaveLength(10)
+    for (const body of large.imported) expect(utf8ToBytes(JSON.stringify(body)).length).toBeLessThanOrEqual(256 * 1024)
+  })
+
+  // 함께 밀린 기기가 같은 때 다시 몰리지 않게 서버가 준 초를 따르고, 없으면 기다림을 늘리며 흩는다.
+  it('503 이면 Retry-After 만큼 기다려 같은 줄을 다시 보내고, 없으면 5초부터 두 배씩 60초까지의 폭에서 무작위로 기다리며, 다시 보낼 시각을 알린다', async () => {
+    jest.spyOn(Math, 'random').mockReturnValue(0.9999)
+    const answers = [busy(12), busy(null), busy(null), busy(null), busy(null), busy(null)]
+    const h = harness({ entries: [entry('enhancementTotals', 'total-1', 0, QUEUED_AT)], importAnswer: (rows) => answers.shift() ?? accepted(rows) })
+    const waits: (number | null)[] = []
+
+    await pushServerSync({ firstQueuedAt: QUEUED_AT, onWait: (retryAt) => waits.push(retryAt) }, h.deps)
+
+    const delays = [12_000, 5_000, 10_000, 20_000, 40_000, 60_000]
+    expect(h.events).toEqual([...delays.flatMap((ms) => ['import enhancementTotals 1', `wait ${ms}`]), 'import enhancementTotals 1'])
+    expect(waits).toEqual([...delays.map((ms) => NOW + ms), null])
+    expect(h.removed).toEqual(['total-1'])
+  })
+
+  it('응답이 없거나 요청 전체가 거절되면 아무것도 세지 않고 멈춘다', async () => {
+    for (const answer of [{ outcome: 'no-response' }, { outcome: 'refused', status: 400 }] as const) {
+      const h = harness({
+        entries: [entry('enhancementTotals', 'total-1', 0, QUEUED_AT), entry('mvpGradeHistory', 'mvp-1', 0, QUEUED_AT)],
+        importAnswer: () => answer,
+      })
+
+      const summary = await pushServerSync({ firstQueuedAt: QUEUED_AT }, h.deps)
+
+      expect(summary.stopped).toBe(true)
+      expect([h.sent, h.removed, h.counted]).toEqual([[], [], []])
+    }
+  })
+
+  it('결과는 올리기와 같이 다룬다. 다른 id 면 기기 줄을 바꾸고, 두 거절은 알리지 않고 지우며, 다른 거절은 센다', async () => {
+    const h = harness({
+      entries: ['total-1', 'total-2', 'total-3'].map((id) => entry('enhancementTotals', id, 0, QUEUED_AT)),
+      importAnswer: () => ({
+        outcome: 'answered',
+        results: [
+          { ok: true, id: 'total-server' },
+          { ok: false, code: 'duplicate_record', reason: 'r' },
+          { ok: false, code: null, reason: '가리키는 줄이 표에 없다' },
+        ],
+      }),
+      names: { 'total-2': '강화 기록' },
+    })
+
+    await pushServerSync({ firstQueuedAt: QUEUED_AT }, h.deps)
+
+    expect(h.replaced).toEqual([['enhancementTotals', 'total-1', 'total-server']])
+    expect(h.deleted).toEqual([['enhancementTotals', 'total-2']])
+    expect(h.counted).toEqual([{ recordId: 'total-3', error: 'rejected: 가리키는 줄이 표에 없다' }])
+    expect(h.notices).toEqual([])
+  })
+
+  // 잠금 패널의 막대가 이 수로 찬다. 메이플 ID 를 몰라 둔 줄은 이 동기화에서 다시 보내지 않아, 세지 않으면 막대가 끝에 닿지 않는다.
+  it('처음 올리기 줄의 수와 그 가운데 다룬 수를 시작할 때와 요청마다 알리고, 메이플 ID 를 몰라 둔 줄도 다룬 것으로 센다', async () => {
+    const h = harness({
+      entries: [
+        entry('enhancementTotals', 'total-1', 0, QUEUED_AT),
+        entry('enhancementTotals', 'total-held', 0, QUEUED_AT),
+        entry('enhancementTotals', 'total-2', 0, QUEUED_AT),
+        entry('mvpGradeHistory', 'mvp-new', 0, AFTER),
+      ],
+    })
+    h.sources.set('total-held', { ...sourceOf('enhancementTotals', 'total-held'), ocid: 'ocid-unknown' })
+    const progress: { sent: number; total: number }[] = []
+
+    await pushServerSync({ firstQueuedAt: QUEUED_AT, onProgress: (one) => progress.push(one) }, h.deps)
+
+    expect(progress).toEqual([
+      { sent: 0, total: 3 },
+      { sent: 3, total: 3 },
+      { sent: 3, total: 3 },
+    ])
   })
 })
 

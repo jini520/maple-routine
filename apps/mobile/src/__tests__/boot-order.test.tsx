@@ -208,6 +208,16 @@ jest.mock('@maple-routine/core/features/server-maintenance/store', () => ({
   },
 }))
 
+// 처음 동기화 잠금은 자기 테스트가 따로 있다. 여기서는 잠겼는지만 바꿔 끼운다.
+const mockFirstSync = { phase: 'idle', step: 'pull', pulled: null, sent: 0, total: null, retryAt: null, dismissed: false }
+const mockRestoreFirstSync = jest.fn(async () => {})
+jest.mock('@maple-routine/core/features/server-sync/first-sync-lock', () => ({
+  __esModule: true,
+  ...jest.requireActual('@maple-routine/core/features/server-sync/first-sync-lock'),
+  useFirstSyncLockStore: () => mockFirstSync,
+  restoreFirstSyncLock: () => mockRestoreFirstSync(),
+}))
+
 import { AppShell } from '../app/AppShell'
 import { BOOT_SPLASH_HOLD_MS } from '../app/BootSplash'
 import { renderOverlay } from '../components/__tests__/render-atom'
@@ -223,6 +233,8 @@ describe('① 셸이 무엇을 언제 하는가', () => {
     mockGameData.progress = NO_PROGRESS
     mockConversion.phase = 'done'
     mockMaintenance.locked = false
+    mockFirstSync.phase = 'idle'
+    mockRestoreFirstSync.mockClear()
     jest.useFakeTimers()
   })
 
@@ -388,6 +400,38 @@ describe('① 셸이 무엇을 언제 하는가', () => {
     const locked = await renderOverlay(<AppShell />)
     expect(locked.getByTestId('server-maintenance-lock')).toBeTruthy()
     expect(locked.queryByTestId('game-data-lock')).toBeNull()
+  })
+
+  // 잠근 동안 화면과 모달이 있으면 그 아래에서 기록을 고쳐 처음 올리기와 섞인다. 동기화를 깨우는 셸은 남아야 잠금이 풀린다.
+  // 동기화가 깨운 뒤에야 잠그면 게임 데이터 잠금 화면이 끝난 자리에서 앱이 잠깐 열린다.
+  it('처음 동기화를 마치지 않았으면 앱이 열린 자리에 동기화 잠금과 업데이트 모달만 서고, 잠글지는 게임 데이터를 기다리지 않고 읽는다', async () => {
+    mockGameData.phase = 'downloading'
+    await renderOverlay(<AppShell />)
+    await act(async () => {})
+    expect(mockRestoreFirstSync).toHaveBeenCalledTimes(1)
+
+    mockGameData.phase = 'ready'
+    mockFirstSync.phase = 'running'
+    mockLiveUpdate.status = 'ready-to-apply'
+    const view = await renderOverlay(<AppShell />)
+    await act(async () => {})
+
+    expect(view.getByTestId('first-sync-lock')).toBeTruthy()
+    expect(view.getByText('업데이트 준비 완료')).toBeTruthy()
+    expect(view.queryByText('navigation')).toBeNull()
+    expect(mockCalls).toEqual(expect.arrayContaining(['restore:auth', 'resolve:entry', 'prehydrate']))
+    mockLiveUpdate.status = 'idle'
+  })
+
+  // 로그인 · 캐릭터 설정 화면을 가리면 신원을 세울 수 없어 처음 동기화가 시작하지 못한다.
+  it('앱이 열리기 전의 진입 화면은 처음 동기화 잠금이 가리지 않는다', async () => {
+    mockFirstSync.phase = 'running'
+    mockEntry.stage = 'signIn'
+    const view = await renderOverlay(<AppShell />)
+    await act(async () => {})
+
+    expect(view.queryByTestId('first-sync-lock')).toBeNull()
+    expect(view.getByText('navigation')).toBeTruthy()
   })
 
   // 점검 잠금이 안 풀리는 결함도 OTA 로 고칠 수 있어야 한다. 스토어 업데이트가 필요하다는 모달도 이 위에 선다.
