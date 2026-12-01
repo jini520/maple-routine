@@ -187,7 +187,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-054+115+132](./adr/ADR-054+115+132_theme_tokens.md) | 🟢 | theme | 테마와 색 토큰 · 테마 페이지 |
 | [ADR-055](./adr/ADR-055_theme_backdrops.md) | 🟢 | theme | 테마 배경 그림 |
 | [ADR-056+072+164+182](./adr/ADR-056+072+164+182_notifications_local.md) | 🟢 | notifications | 알림 예약과 공지 구독 |
-| [ADR-057+125+198+227+262+282](./adr/ADR-057+125+198+227+262+282_notice_feed.md) | 🟢 | notice | 운영자 공지와 넥슨 공지 |
+| [ADR-057+125+198+227+262+282+391](./adr/ADR-057+125+198+227+262+282+391_notice_feed.md) | 🟢 | notice | 운영자 공지와 넥슨 공지 |
 | [ADR-058+087+176+179+248+355](./adr/ADR-058+087+176+179+248+355_today_widgets.md) | 🟢 | today | today 위젯 격자 · MASPI 위젯 |
 | [ADR-089+218+249](./adr/ADR-089+218+249_today_quick-links.md) | 🟢 | today | today 빠른 이동 · 가계부 분류 칸 · MASPI · 거래 내역 칸 |
 | [ADR-059+136+224+346+348+370+377+384+385](./adr/ADR-059+136+224+346+348+370+377+384+385_navigation_stack.md) | 🟢 | navigation | 화면 스택과 하단바 |
@@ -201,7 +201,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-078+254+287](./adr/ADR-078+254+287_persistence_boss-tables.md) | 🟢 | persistence | 보스 기록 테이블 재설계 |
 | [ADR-096+290](./adr/ADR-096+290_persistence_cashbook-tables.md) | 🟢 | persistence | 가계부 기록 테이블 재설계 |
 | [ADR-098+173](./adr/ADR-098+173_persistence_record-keys.md) | 🟢 | persistence | 남은 표의 기본키 · 파티 약속 id · 넥슨 계정 id |
-| [ADR-099+143+258+279+302+305+310+319+326+328](./adr/ADR-099+143+258+279+302+305+310+319+326+328_server-sync_records.md) | ⚪ | server-sync | 사용자가 만든 기록을 서버에 두고 기기끼리 맞추기 · 과거 드롭 올리기 · 키 없는 부계정의 기록과 파티 스케줄 |
+| [ADR-099+143+258+279+302+305+310+319+326+328+392](./adr/ADR-099+143+258+279+302+305+310+319+326+328+392_server-sync_records.md) | ⚪ | server-sync | 사용자가 만든 기록을 서버에 두고 기기끼리 맞추기 · 과거 드롭 올리기 · 키 없는 부계정의 기록과 파티 스케줄 |
 | [ADR-100+174+189+234+295+327](./adr/ADR-100+174+189+234+295+327_cashbook_enhancement-totals.md) | 🟢 | cashbook | 강화 합계 저장과 재계산 요청 · 스타포스 첫 성과 끝 성 · 이벤트 월드 판정과 월드 기간 · 슈페리얼 장비 스타포스 비용 |
 | [ADR-101+186+193+201+259+277+285+294+297+375](./adr/ADR-101+186+193+201+259+277+285+294+297+375_auth_multi-account.md) | 🟢 | auth | 다계정 |
 | [ADR-102](./adr/ADR-102_server-sync_anomaly-reports.md) | 🟢 | server-sync | 예상하지 못한 상황의 서버 로그 |
