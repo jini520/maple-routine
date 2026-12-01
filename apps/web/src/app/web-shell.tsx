@@ -20,6 +20,9 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 
 import { bootWebOnce } from '../boot'
+import { AccountDeletionHost, ApiKeyNoticeHost, DevelopmentStageKeyHost, UnsyncedRecordsHost } from './auth/auth-notices'
+import { SignInHost } from './auth/sign-in-host'
+import { OnboardingHost } from './onboarding/onboarding-host'
 import { GameDataFailedLock } from '../components/organisms/GameDataFailedLock'
 import { ServerMaintenanceLock } from '../components/organisms/ServerMaintenanceLock'
 import { ToastStack } from '../components/organisms/ToastStack'
@@ -70,6 +73,11 @@ export function WebShell({ children }: { readonly children: ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
 
+  // 로그인하면 열려 있던 로그인 창의 상태도 닫는다. 남겨 두면 로그아웃하는 순간 그 창이 다시 선다.
+  useEffect(() => {
+    if (access === 'ready' || access === 'onboarding') useSignInWindow.getState().close()
+  }, [access])
+
   useEffect(() => {
     const redirect = guardRoute(pathname, access)
     if (redirect === null) return
@@ -90,9 +98,11 @@ export function WebShell({ children }: { readonly children: ReactNode }) {
         {children}
         {mounted ? (
           <ShellLayers
-            signInOpen={signInOpen && access === 'signedOut'}
+            // 온보딩 중에도 연다. 캐릭터 설정의 뒤로가 로그인 창을 연다.
+            signInOpen={signInOpen && (access === 'signedOut' || access === 'onboarding')}
             onCloseSignIn={useSignInWindow.getState().close}
-            showOnboarding={access === 'onboarding' && pathname === '/'}
+            // 로그인 창이 서 있는 동안은 내린다. 닫으면 다시 선다.
+            showOnboarding={access === 'onboarding' && pathname === '/' && !signInOpen}
           />
         ) : null}
       </WebSessionContext.Provider>
@@ -164,8 +174,10 @@ function useReturnToTab(onReturn: () => void): void {
  *
  * 인증과 진입 단계를 각자 읽는다. 둘 다 저장된 키를 보지만 묻는 것이 달라서(로그인했는가 · 어느 창이 서는가) 한쪽이 다른 쪽에서
  * 나오지 않는다.
+ *
+ * 창은 그리는 차례대로 위에 선다. 개발 단계 키 창이 마지막인 것은 로그인 창과 키 바꾸기 창에서 넣은 키에 답하는 창이라서다.
  */
-function SessionLayer(_props: ShellLayersProps) {
+function SessionLayer(props: ShellLayersProps) {
   const isReady = useAppEntryStore((state) => state.stage === 'ready')
 
   useEffect(() => {
@@ -188,5 +200,14 @@ function SessionLayer(_props: ShellLayersProps) {
     return startServerSyncAfterWrites()
   }, [isReady])
 
-  return null
+  return (
+    <>
+      {props.signInOpen ? <SignInHost onClose={props.onCloseSignIn} /> : null}
+      {props.showOnboarding ? <OnboardingHost onBackToSignIn={useSignInWindow.getState().show} /> : null}
+      <ApiKeyNoticeHost />
+      <AccountDeletionHost />
+      <UnsyncedRecordsHost />
+      <DevelopmentStageKeyHost />
+    </>
+  )
 }

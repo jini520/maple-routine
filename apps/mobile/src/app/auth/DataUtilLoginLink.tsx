@@ -5,14 +5,10 @@
  */
 import { Pressable } from 'react-native'
 
+import { DATA_UTIL_LOGIN_URL } from '@maple-routine/core/constants/links'
+
 import { ExternalLinkIcon, Text } from '../../components/atoms'
 import { openInAppBrowser } from '../../native/in-app-browser'
-
-/**
- * 넥슨이 `게임 데이터 활용 로그인` 을 설명하는 곳. 그 다섯 문장을 앱이 싣지 않고 여기로 보낸다.
- * 넥슨이 문구를 고치면 앱을 안 고쳐도 따라간다.
- */
-const DATA_UTIL_LOGIN_URL = 'https://openapi.nexon.com/ko/data-util/introduction/'
 
 export function DataUtilLoginLink(): React.JSX.Element {
   return (

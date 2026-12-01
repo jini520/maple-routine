@@ -1,6 +1,6 @@
-// 내보낸 정적 파일 검사. 외부 스크립트가 없는지(브라우저 저장소의 로그인 정보를 다른 스크립트가 읽지 못하게)와 테마 스크립트가
-// 본문보다 먼저 도는지 본다.
-import { checkCss, checkHtml } from '../check-export.mjs'
+// 내보낸 정적 파일 검사. 외부 스크립트가 없는지(브라우저 저장소의 로그인 정보를 다른 스크립트가 읽지 못하게), 테마 스크립트가
+// 본문보다 먼저 도는지, 앱의 개발자 키가 웹 번들에 들지 않았는지 본다.
+import { checkCss, checkHtml, checkSecrets, developerKeys } from '../check-export.mjs'
 
 const THEME = '<script>(function () { var root = document.documentElement; root.dataset.theme = "dark"; })();</script>'
 const page = (head, body = '<div>본문</div>') => `<!DOCTYPE html><html lang="ko"><head>${head}</head><body>${body}</body></html>`
@@ -49,5 +49,23 @@ describe('내보낸 CSS', () => {
       'CSS 가 다른 출처를 부른다: https://fonts.googleapis.com/css2?family=Noto',
       'CSS 가 다른 출처를 부른다: https://cdn.example.com/a.woff2',
     ])
+  })
+})
+
+describe('개발자 키', () => {
+  it('앱의 .env 와 셸 환경에서 개발자 키 이름의 값만 모으고, 빈 값과 겹친 값은 뺀다', () => {
+    const dotEnv = ['EXPO_PUBLIC_NEXON_API_KEY_1="live_aaa"', 'EXPO_PUBLIC_NEXON_API_KEY_2=', 'EXPO_PUBLIC_ADMOB_ID=ca-app-pub'].join('\n')
+    const env = { EXPO_PUBLIC_NEXON_API_KEY_1: 'live_aaa', EXPO_PUBLIC_NEXON_API_KEY_3: 'live_ccc', PATH: '/usr/bin' }
+
+    expect(developerKeys(env, dotEnv)).toEqual(['live_aaa', 'live_ccc'])
+  })
+
+  it('번들에 든 키를 잡고, 검사 기록에는 키 값 대신 몇 번째 키인지만 적는다', () => {
+    const bundle = 'var a="x";fetch(u,{headers:{"x-nxopen-api-key":"live_ccc"}})'
+
+    const problems = checkSecrets(bundle, ['live_aaa', 'live_ccc'])
+
+    expect(problems).toEqual(['개발자 키 2 이 들어 있다'])
+    expect(problems.join('')).not.toContain('live_ccc')
   })
 })

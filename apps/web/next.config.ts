@@ -15,6 +15,8 @@ const config: NextConfig = {
   transpilePackages: ['@maple-routine/core', '@maple-routine/tokens', '@noble/hashes'],
   // 작업 공간 루트. core 와 루트로 끌어올린 node_modules 가 이 폴더 밖에 있어서, 루트를 여기로 두면 Turbopack 이 그 파일을 못 읽는다.
   turbopack: { root: path.join(__dirname, '../..') },
+  // `next dev` 가 켤 때마다 이 폴더에 `AGENTS.md` 를 만든다. 이 저장소의 에이전트 규칙은 루트 `CLAUDE.md` 에 있어, 두면 커밋하지 않은 파일만 남는다.
+  agentRules: false,
 }
 
 export default config
