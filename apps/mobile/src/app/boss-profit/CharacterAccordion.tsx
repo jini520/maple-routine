@@ -6,7 +6,7 @@
  *
  * 고가 드롭을 먹은 카드는 테두리 대신 카드 전면의 오로라 금속빛(`HologramSheen`)으로 강조한다. 빛만 저절로 흐르고 카드는 고정이다.
  *
- * @see docs/features/boss-profit.md 정책
+ * @see docs/features/boss-profit.md 의 `보스 수익 화면`
  */
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'

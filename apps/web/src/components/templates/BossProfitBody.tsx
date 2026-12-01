@@ -16,7 +16,7 @@ import { PageTitleRow } from '../organisms/PageTitleRow'
 const TABS: readonly BossCycle[] = ['weekly', 'monthly']
 const TAB_LABELS: Record<BossCycle, string> = { weekly: '주간', monthly: '월간' }
 
-/** 제목 줄의 값. 기간 스테퍼 · 보스 관리 · 주간/월간 탭이다 */
+/** 제목 줄의 값. 기간 스테퍼 · 아이템 가격 입력 · 보스 관리 · 주간/월간 탭이다 */
 export interface ProfitHeadView {
   readonly tab: BossCycle
   readonly onSelectTab: (tab: BossCycle) => void
@@ -27,6 +27,8 @@ export interface ProfitHeadView {
     readonly next: StepperAction
     readonly jumpForward: StepperAction
   }
+  /** 아이템 가격 입력 창을 여는 버튼(`DropPriceButton`) 자리. 주간 탭에만 서고 월간 탭이면 `null` 이다 */
+  readonly dropPrice: ReactNode
   /** 고른 캐릭터의 보스 관리 창을 여는 일. 고를 수 있는 캐릭터가 없으면 `null` 이고 버튼이 서지 않는다 */
   readonly onManage: (() => void) | null
 }
@@ -119,7 +121,7 @@ function StateBody({ state }: { readonly state: Exclude<BossProfitBodyState, { k
  * 보스 수입 본문. 앱의 `BossProfitScreen` 과 같은 값 · 같은 흐름이다. 앱은 캐릭터 카드를 펼쳐 보스 줄을 보지만, 웹은 넓은 화면을 살려 왼쪽
  * 레일에서 캐릭터를 고르고 오른쪽 상세에 그 캐릭터의 줄을 두 열로 펼친다.
  *
- * 제목 줄은 제목 · 기간 스테퍼 · (빈자리) · 보스 관리 · 주간/월간 탭이다. 추적 캐릭터가 없으면 제목만 선다. 고를 기간이 없다.
+ * 제목 줄은 제목 · 기간 스테퍼 · (빈자리) · 아이템 가격 입력 · 보스 관리 · 주간/월간 탭이다. 추적 캐릭터가 없으면 제목만 선다. 고를 기간이 없다.
  *
  * @example <BossProfitBody faq={faq} caption={caption} head={head} state={state} />
  */
@@ -147,6 +149,7 @@ export function BossProfitBody({
           caption={caption}
           lead={<PeriodStepper size="sm" {...head.period} />}
         >
+          {head.dropPrice}
           {head.onManage === null ? null : (
             <button type="button" onClick={head.onManage} className="shrink-0 text-11 font-bold whitespace-nowrap text-text-muted hover:text-text">
               보스 관리

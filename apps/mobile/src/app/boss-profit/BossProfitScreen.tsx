@@ -13,7 +13,7 @@
  * - 당겨서 새로고침은 `ScreenScroll` 이 진다. 이 화면은 부를 함수만 준다.
  * - 하위 페이지가 덮어 아래 화면의 당김에 손가락이 안 닿는다.
  *
- * @see docs/features/boss-profit.md 정책
+ * @see docs/features/boss-profit.md 의 `보스 수익 화면`
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ScrollView } from 'react-native'

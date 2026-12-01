@@ -13,9 +13,22 @@ import type { RecordedDrop } from '@maple-routine/core/types/drops'
 import { BossProfitBossRow } from '../BossProfitBossRow'
 import { PERIOD, 보스행, 주간보스, 컨텍스트값, renderProfit, 주간보스이름 } from './harness'
 import { partyPlanKey } from '@maple-routine/core/features/boss-profit/party-plans'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
 
 // 직접 완료를 연 보스는 쿼리 캐시에서 온다. 이 테스트는 프로바이더 없이 그리므로 값만 돌려준다.
 jest.mock('@maple-routine/core/features/manual-completion/query', () => ({ useManualCompletionBosses: jest.fn(() => null) }))
+
+// 드롭 시트는 바텀시트 라이브러리를 세워야 그려진다. 이 파일은 줄이 시트에 넘기는 저장만 보므로 `추가 완료` 하나만 든 가짜로 둔다.
+jest.mock('../BossDropSheet', () => {
+  const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native')
+  return {
+    BossDropSheet: (props: { onSave: (drops: RecordedDrop[]) => void }) => (
+      <Pressable role="button" onPress={() => props.onSave([])}>
+        <Text>추가 완료</Text>
+      </Pressable>
+    ),
+  }
+})
 
 // 카운트업은 모듈 수준 기억을 갖는다. 케이스 사이로 새지 않게 비운다.
 beforeEach(() => {
@@ -220,6 +233,24 @@ describe('BossProfitBossRow: 드롭 지시자', () => {
 
     expect(getByText('+2')).toBeTruthy()
     expect(queryByText('＋ 드롭 추가')).toBeNull()
+  })
+})
+
+describe('BossProfitBossRow: 드롭 저장 실패', () => {
+  // 시트는 `추가 완료` 를 누르는 순간 닫힌다. 저장이 실패한 것을 아무도 말하지 않으면 기록된 줄 알고 떠난다.
+  it('드롭 기록을 저장하지 못하면 오류 토스트를 띄운다', async () => {
+    useToastStore.setState({ toasts: [], queue: [] })
+    const context = 컨텍스트값({ setBossDrops: jest.fn().mockRejectedValue(new Error('저장 실패')) })
+    const { getByLabelText, getByText } = await renderProfit(<BossProfitBossRow row={보스행()} drops={[]} />, context)
+
+    await act(async () => {
+      fireEvent.press(getByLabelText(/드롭 아이템 관리$/))
+    })
+    await act(async () => {
+      fireEvent.press(getByText('추가 완료'))
+    })
+
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain('드롭 기록을 저장하지 못했습니다')
   })
 })
 

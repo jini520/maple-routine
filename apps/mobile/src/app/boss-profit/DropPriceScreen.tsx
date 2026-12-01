@@ -13,7 +13,7 @@
  * **미입력은 0원이 아니다.** 상태 표시가 색이 아니라 형태로 가르고(tint 알약 · surface 알약 · 바탕 없는
  * 글자) 미입력 행의 금액 자리는 비운다.
  *
- * @see docs/features/boss-profit.md 정책
+ * @see docs/features/item-drop.md 의 `아이템 가격 입력`
  */
 import type { FeesValue, ShareValue } from '../../components/organisms/InputCard/InputCard'
 import { useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
@@ -65,8 +65,7 @@ import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/Char
 import { PORTRAIT_COMPACT } from '../../components/organisms/CharacterPortrait/portrait-metrics'
 import { closeInputCard, openInputCard } from '@maple-routine/core/features/input-card/store'
 import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
-import { confirmLabels } from '@maple-routine/core/lib/drop/price-card-labels'
-import { dropPriceCardRequest, type PriceEdit } from './drop-price-card'
+import { chainConfirmLabels, dropPriceCardRequest, type PriceEdit } from '@maple-routine/core/features/boss-profit/drop-price-card'
 
 
 function characterTotal(group: DropPriceGroup): number {
@@ -247,10 +246,6 @@ export function DropPriceScreen(): React.JSX.Element {
     }
     const characterName = groups.find((group) => group.ocid === target.ocid)?.characterName ?? ''
     const edit = edits.get(index)
-    const 매긴것 = items.filter(
-      (entry, at) => at !== index && (edits.has(at) || entry.drop.priceState === 'entered'),
-    ).length
-    const 지금매김 = edit !== undefined || target.drop.priceState === 'entered'
 
     /** 값을 쓰고 자리를 옮긴다. 빈 칸이나 0 이면 쓰지 않고 옮기기만 한다. 0메소는 매긴 것이 아니다. */
     function move(to: number, next: string, share?: ShareValue, fees?: FeesValue): void {
@@ -270,14 +265,7 @@ export function DropPriceScreen(): React.JSX.Element {
         characterName,
         edit,
         gradeContext,
-        labels: confirmLabels({
-          하나: items.length === 1,
-          마지막: index === items.length - 1,
-          자리: index,
-          전체: items.length,
-          매긴것,
-          지금매김,
-        }),
+        labels: chainConfirmLabels(items, index, edits, (entry) => entry.drop.priceState === 'entered'),
         onExclude: () => {
           const 다음편집 = new Map(edits)
           다음편집.delete(index)

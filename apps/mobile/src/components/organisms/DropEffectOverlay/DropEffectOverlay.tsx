@@ -10,7 +10,7 @@
  * 비트맵 크기가 달라서 origin 을 그 크기 위에서 해석해야 하고, 크기는 `Image.resolveAssetSource`
  * 가 준다.
  *
- * @see docs/features/item-drop.md 연출 정책
+ * @see docs/features/item-drop.md 의 `고가 드롭 연출`
  */
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Image, Modal, Pressable, View, useWindowDimensions } from 'react-native'

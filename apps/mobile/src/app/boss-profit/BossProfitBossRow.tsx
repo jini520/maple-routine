@@ -383,7 +383,10 @@ export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Elem
           isComplete={row.isComplete}
           // 시트에는 **기록된 순서**를 넘긴다. 저장 계층이 드롭 표의 차례로 늘어놓은 순서다.
           initialDrops={props.drops}
-          onSave={(drops) => setBossDrops(row, drops)}
+          // 시트는 곧바로 닫히므로 실패는 토스트가 알린다. 조용히 삼키면 저장된 줄 안다.
+          onSave={(drops) => {
+            setBossDrops(row, drops).catch(() => useToastStore.getState().showError('드롭 기록을 저장하지 못했습니다'))
+          }}
           onClose={() => setIsDropSheetOpen(false)}
           // 기록한 자리에서 바로 값을 매긴다. 분배 기본값은 이 행의 파티 인원과 결정석 비율이고,
           // 저장하면 그 값과 독립한다. 나중에 파티 설정을 고쳐도 이미 매긴 금액이 흔들리지 않는다.

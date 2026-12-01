@@ -10,7 +10,7 @@
  * 원 오른쪽 위에 보고 있는 주의 가격 미입력 건수가 선다. 수익 내역 상자가 미입력 줄을 안 싣는
  * 대신 이 배지가 그 신호를 받는다.
  *
- * @see docs/features/boss-profit.md 정책
+ * @see docs/features/item-drop.md 의 `떠 있는 버튼`
  */
 import { View } from 'react-native'
 import Animated, { Easing, useAnimatedStyle } from 'react-native-reanimated'

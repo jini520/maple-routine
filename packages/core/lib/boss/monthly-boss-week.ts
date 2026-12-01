@@ -13,8 +13,6 @@
  *    것이 할 일이었던 것으로 굳는다.
  * 3. 잡았으면 **잡은 주에** 선다. 날짜를 모르면 `resolveUndatedWeek` 이 고른다(그 달에서
  *    기록이 있는 가장 빠른 주차).
- *
- * @see docs/features/boss-profit.md 월간 보스
  */
 import {
   getCurrentBossProfitPeriod,

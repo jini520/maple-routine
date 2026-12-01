@@ -8,7 +8,7 @@ import { closeInputCard, openInputCard } from '@maple-routine/core/features/inpu
 import type { LoadedFeeContext } from '@maple-routine/core/features/mvp-grade/fee-context'
 import { confirmLabels } from '@maple-routine/core/lib/drop/price-card-labels'
 import type { BossDropRecord } from '@maple-routine/core/storage/boss-drops'
-import { dropPriceCardRequest } from '../boss-profit/drop-price-card'
+import { dropPriceCardRequest } from '@maple-routine/core/features/boss-profit/drop-price-card'
 
 const SINGLE_CARD = confirmLabels({ 하나: true, 마지막: true, 자리: 0, 전체: 1, 매긴것: 0, 지금매김: false })
 

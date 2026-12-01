@@ -1,7 +1,7 @@
 /**
  * 보고 있는 주의 가격 미입력 건수. 아이템 가격 입력 버튼의 배지가 읽는다.
  *
- * @see docs/features/boss-profit.md 의 `아이템 가격 입력으로 가는 문은 떠 있는 버튼이다`
+ * @see docs/features/item-drop.md 의 `떠 있는 버튼` · `아이템 가격 입력 버튼`
  */
 import { useEffect, useSyncExternalStore } from 'react'
 
