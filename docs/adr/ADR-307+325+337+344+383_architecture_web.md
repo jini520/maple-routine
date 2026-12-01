@@ -16,7 +16,7 @@
 | 묶음 | 양 | 플랫폼 라이브러리 |
 |---|---|---|
 | 화면 `apps/mobile/src/app` · 공용 UI `apps/mobile/src/components` | 3.7만 줄 · 1.7만 줄 | RN 컴포넌트로 그린다 |
-| 로직 `features` · `lib` · `storage` · `nexon` · `server` | 파일 244 · 114 · 109 · 21 · 16 | 저장소와 네이티브 기능은 포트로만 부른다([[ADR-004]] 결정 1). RN · Expo 를 직접 가져오는 파일은 `features` 5개(`AppState` · 로그인 창) · `lib` 8개(화면 치수 계산) · `storage` 3개(어댑터)다 |
+| 로직 `features` · `lib` · `storage` · `nexon` · `server` | 파일 244 · 114 · 109 · 21 · 16 | `packages/core` 에 있다. 저장소와 네이티브 기능은 포트로만 부르고 RN · Expo 를 가져오지 않는다([[ADR-004]] 결정 1 · [[ADR-005]] 결정 8). 화면 치수 계산과 어댑터는 앱에 남았다 |
 
 웹에서 할 수 없는 것도 있다. 배경 실행(`native/background-task.ts`, 새벽의 미완료 스케줄 알림)은 브라우저에서 돌 수 없다. 파티 약속 알림과
 공지 푸시는 웹 푸시로 옮길 수 있지만, 아이폰은 사이트를 홈 화면에 추가한 경우에만 받는다.

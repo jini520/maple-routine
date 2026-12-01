@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-341 · ADR-349 결정 1 · 2 · 5 · 6 · 정정 1 · 2 · 3 · 4 · ADR-350
-> 관련 소스: `lib/game-data/` · `lib/assets/asset-files.ts` · `lib/assets/image-crops.ts` · `lib/assets/asset-lookup.ts` · `features/game-data/sync.ts` · `app/game-data/GameDataLock.tsx` · `app/AppShell.tsx` · `server/game-data.ts` · `storage/game-data-copy.ts` · `storage/sqlite/game-data-tables.ts` · `storage/adapters/rn-asset-files.ts` · `types/game-data.ts` · `apps/mobile/src/__fixtures__/game-data/` · 서버 `modules/game-data/` · `modules/assets/` · `modules/admin/` · 이슈 #741 · #1033 · #1100
+> 관련 소스: `lib/game-data/` · `lib/assets/asset-files.ts` · `lib/assets/image-crops.ts` · `lib/assets/asset-lookup.ts` · `features/game-data/sync.ts` · `app/game-data/GameDataLock.tsx` · `app/AppShell.tsx` · `server/game-data.ts` · `storage/game-data-copy.ts` · `storage/sqlite/game-data-tables.ts` · `storage/adapters/rn-asset-files.ts` · `types/game-data.ts` · `packages/core/__fixtures__/game-data/` · 서버 `modules/game-data/` · `modules/assets/` · `modules/admin/` · 이슈 #741 · #1033 · #1100
 
 ## 배경
 
@@ -110,7 +110,7 @@ GET /v1/game-data
 `lib/drop/drop-items` · `lib/cashbook/spend-catalog` 등)은 이 표를 읽고, 부르는 쪽은 값이 사본인지 서버 응답인지 모른다.
 
 - 앱에서 표는 빈 값으로 시작한다. 첫 값은 `lib/game-data/initial.ts` 가 정하고, jest 는 `moduleNameMapper` 로 그 모듈을
-  `apps/mobile/src/__fixtures__/game-data/initial.ts` 로 바꿔 끼운다. 그래서 테스트는 fixture(운영 서버 응답을 칸마다 떠 둔 JSON)의
+  `packages/core/__fixtures__/game-data/initial.ts` 로 바꿔 끼운다. 그래서 테스트는 fixture(운영 서버 응답을 칸마다 떠 둔 JSON)의
   실제 값으로 돈다. fixture 는 서버가 바뀌어도 따라 바꾸지 않는다. 값을 고정한 테스트가 많기 때문이다.
 - 모듈 꼭대기에서 한 번 만들던 Map 과 정렬 목록은 `derive` 가 만든다. 표 객체가 바뀐 뒤 처음 읽을 때 다시 만든다.
   상수로 두면 모듈을 처음 불러온 순간의 값으로 굳는다.
@@ -328,7 +328,7 @@ key 를 번호 차례로 모은다(`appImageFrames`). 글자 차례면 `10 < 2` 
 | `lib/assets/__tests__/asset-files.spec.ts` | 결정 5: 파일 이름이 해시와 다르거나 크기가 없거나 경로가 겹치면 목록을 버리는지, NFD 경로도 찾는지 본다 |
 | `lib/assets/__tests__/image-crops.spec.ts` | 결정 15: 크롭 계산이 못 읽는 문법을 버리는지, 종류마다 다른 줄을 읽고 없으면 기본 크롭인지 본다 |
 | `lib/assets/__tests__/code-referenced-assets.spec.ts` | 결정 7: 코드가 이름으로 가리키는 그림이 그림 목록에 있는지 본다 |
-| `__tests__/game-data-module-scope-policy.test.ts` | 결정 4: `lib/` 의 표 조회 함수를 다른 파일이 모듈 최상위에서 부르지 않는지 구문 트리로 본다. jest 는 fixture 로 표를 처음부터 채워 기능 테스트로는 이 결함이 안 보인다 |
+| `__tests__/game-data-module-scope-policy.test.ts` | 결정 4: `lib/` 의 표 조회 함수를 앱과 core 의 다른 파일이 모듈 최상위에서 부르지 않는지 구문 트리로 본다. jest 는 fixture 로 표를 처음부터 채워 기능 테스트로는 이 결함이 안 보인다 |
 | `lib/game-data/__tests__/table.spec.ts` | 결정 4: 표를 바꾸면 구독자에게 알리고, 같은 객체면 알리지 않고, 구독을 풀면 더 알리지 않는지, `derive` 가 표가 바뀐 뒤에만 다시 만드는지 본다 |
 | `lib/game-data/__tests__/sections.spec.ts` | 결정 4: 칸이 `GAME_DATA_SECTIONS` 와 같은 순서인지, fixture 가 계약을 통과하고 다시 통과시켜도 같은지, 표를 덮으면 그 칸이 바뀌는지 본다 |
 | `app/game-data/__tests__/GameDataLock.test.tsx` | 결정 16: 확인 패널의 두 칸 크기와 합계, 크기를 모를 때 막힌 확인 단추, 받는 단계 · 대기 단계, 두 데이터를 합친 MB 와 퍼센트, 받을 그림이 없을 때 끝난 단계, 실패 상태와 다시 시도를 본다 |

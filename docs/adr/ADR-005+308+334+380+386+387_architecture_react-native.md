@@ -2,7 +2,7 @@
 
 > ⚪ 미구현
 > 옛 번호: ADR-128 · ADR-154 · ADR-155
-> 관련 소스: `package.json` · `pnpm-workspace.yaml` · `jest.config.js` · `tsconfig.json` · `apps/mobile/package.json` · `apps/mobile/app.json` · `apps/mobile/index.ts` · `apps/mobile/src/` · `apps/mobile/modules/capacitor-storage/` · `apps/mobile/src/storage/adapters/` · `ota/` · `apps/mobile/tailwind-v4-axes.cjs`
+> 관련 소스: `package.json` · `pnpm-workspace.yaml` · `jest.config.js` · `tsconfig.json` · `apps/mobile/package.json` · `apps/mobile/app.json` · `apps/mobile/index.ts` · `apps/mobile/src/` · `apps/mobile/modules/capacitor-storage/` · `apps/mobile/src/storage/adapters/` · `packages/core/` · `ota/` · `apps/mobile/tailwind-v4-axes.cjs`
 
 ## 배경
 
@@ -53,10 +53,10 @@ PlatformView 를 거쳐 성능이 떨어지며, 화면에 나오기 전에 노�
 `capacitor` 는 프레임워크가 아니라 기존 사용자 데이터가 있는 저장소의 이름이다. Capacitor 를 정리한다고
 이 파일들을 지우면 기존 사용자의 데이터가 아무 오류 없이 읽히지 않게 된다.
 
-### 결정 4. 저장소는 pnpm 작업 공간이고, 앱은 `apps/mobile` 에 있다
+### 결정 4. 저장소는 pnpm 작업 공간이고, 앱은 `apps/mobile` 에, 공용 로직은 `packages/core` 에 있다
 
 앱(`app.json` · `index.ts` · `App.tsx` · `android/` · `ios/` · `modules/` · `patches/` · `src/` · 앱 설정)은 `apps/mobile` 에 있다.
-저장소 루트에는 앱 밖의 것이 남는다. `docs/` · `site/` · `ota/` · `workers/` · `__tests__/`(저장소 규칙 테스트)와, 저장소 전체를 보는
+앱과 웹이 함께 쓰는 로직은 `packages/core` 에 있다(결정 8). 저장소 루트에는 그 밖의 것이 남는다. `docs/` · `site/` · `ota/` · `workers/` · `__tests__/`(저장소 규칙 테스트)와, 저장소 전체를 보는
 스크립트(`scripts/adr-number.mjs` · `build-site.mjs` · `deploy-site.sh` · `probe-nexon-api.mjs` · `execute.py`)다. 앱을 발행하고 그림을
 만드는 스크립트는 `apps/mobile/scripts/` 에 있다. 결정 8 의 1번 PR 로 옮겼다.
 
@@ -73,16 +73,17 @@ PlatformView 를 거쳐 성능이 떨어지며, 화면에 나오기 전에 노�
   `package-lock.json` 을 `pnpm-lock.yaml` 로 옮길 때 pnpm 이 같은 범위의 여러 버전을 가장 새 것 하나로 합쳤는데, 앱 번들에 들어가는
   것 가운데 버전이 바뀐 것이 이것 하나였다. 번들 밖(빌드 · 개발 도구)에서 합쳐진 것은 앱이 싣는 것이 같아서 두었다.
 
-import 경로에 alias 를 두지 않고 모두 상대 경로로 쓴다. 그래서 tsc · Metro · jest 가 같은 경로를 보고, 설정 사이에 경로 매핑이 어긋날
-일이 없다.
+import 경로에 alias 를 두지 않는다. 한 패키지 안에서는 상대 경로로 쓰고, 앱은 core 를 패키지 이름(`@maple-routine/core/<경로>`)으로
+가져온다. 패키지 이름은 pnpm 이 `node_modules/@maple-routine/core` 에 `packages/core` 로 가는 링크를 두어 풀린다. 그래서 tsc · Metro ·
+jest 가 같은 경로를 보고, 설정 사이에 경로 매핑이 어긋날 일이 없다.
 
 도구는 모두 저장소 루트에서 돌린다.
 
 | 명령 | 하는 일 |
 |---|---|
-| `pnpm typecheck` | 루트 `tsconfig.json`(저장소 규칙 테스트)과 `apps/mobile/tsconfig.json` 을 `tsgo` 로 검사한다 |
-| `pnpm test` | 루트 `jest.config.js` 가 project 둘을 돌린다. 앱(`apps/mobile/jest.config.js`)과 저장소(`__tests__/` · `scripts/` · `ota/`)다 |
-| `pnpm lint` | `eslint .`. ESLint 는 파일마다 가장 가까운 설정을 써서 앱 파일은 `apps/mobile/eslint.config.mjs` 로, 나머지는 루트 설정으로 린트된다 |
+| `pnpm typecheck` | 루트 `tsconfig.json`(저장소 규칙 테스트) · `packages/core/tsconfig.json` · `apps/mobile/tsconfig.json` 을 `tsgo` 로 검사한다 |
+| `pnpm test` | 루트 `jest.config.js` 가 project 셋을 돌린다. 앱(`apps/mobile/jest.config.js`) · core(`packages/core/jest.config.js`) · 저장소(`__tests__/` · `scripts/` · `ota/`)다 |
+| `pnpm lint` | `eslint .`. ESLint 는 파일마다 가장 가까운 설정을 써서 앱 파일은 `apps/mobile/eslint.config.mjs` 로, core 파일은 `packages/core/eslint.config.mjs` 로, 나머지는 루트 설정으로 린트된다. oxlint 도 패키지마다 `.oxlintrc.json` 을 둔다 |
 | `pnpm start` · `pnpm ios` · `pnpm android` | 앱의 같은 이름 스크립트(Expo CLI)를 부른다 |
 
 앱의 설정은 jest 를 어느 폴더에서 돌려도 같은 결과가 나오게 앱 폴더를 기준으로 경로를 적는다. Tailwind 는 `content` 의 상대 경로를
@@ -136,7 +137,8 @@ Metro 는 사이클을 찾으면 `Require cycle: …` 경고를 내고, 그 경�
 ### 결정 8. 저장소를 모노레포로 바꾸고 앱을 `apps/mobile` 로 옮긴다 (사용자 선택 2026-11-24 · 2026-11-27 · 2026-11-30)
 
 웹을 Next.js 로 따로 만들고 로직은 앱과 함께 쓰기로 했다([[ADR-307]] 결정 1). 로직을 두 앱이 함께 쓰려면 패키지로 빼야 한다.
-1번 PR(앱을 `apps/mobile` 로 옮기고 pnpm 으로 바꾸기)은 구현했고 지금 구조는 결정 4 에 있다. 2 ~ 4번 PR 은 아직이다.
+1번 PR(앱을 `apps/mobile` 로 옮기고 pnpm 으로 바꾸기)과 2번 PR(`packages/core` 를 빼기)은 구현했고 지금 구조는 결정 4 에 있다.
+3 · 4번 PR 은 아직이다.
 
 모노레포는 git 저장소 하나 안에서 폴더마다 `package.json` 을 따로 두는 구조다. 브랜치 · PR · 이슈는 지금처럼 하나다. 앱과 웹이 로직을
 한 트리에서 함께 고쳐야 같은 로직을 쓴다. 웹이 다른 저장소에 있으면 core 를 패키지로 내고 버전을 올려야 해서, 두 앱이 다른 버전의
@@ -166,43 +168,50 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
   `alias 를 두지 않는다` 는 그대로다. 패키지 이름은 tsc · Metro · jest 가 모두 `node_modules` 에서 같은 방법으로 찾으므로 도구마다
   매핑을 적을 일이 없다. 한 패키지 안에서는 지금처럼 상대 경로로 쓴다.
 - React 는 두 앱이 같은 버전 하나를 쓴다. 버전이 둘이면 core 의 훅이 앱마다 다른 React 를 불러 깨진다.
-- `packages/core` 에는 플랫폼 라이브러리를 들이지 않는다. 웹 번들에 RN 이 딸려 오면 웹에서 돌지 않기 때문이다. 2026-11-27 에 core 로 갈
-  파일 가운데 RN · Expo 를 직접 가져오는 것은 8개다. `features` 5개(`AppState` · `Platform`) · `server/friends-stream.ts`(`expo/fetch`) ·
-  `native/browser.ts`(`Linking`) · `constants/style/text-styles.ts`(`TextStyle` 타입)다. 포트로 바꾸거나 타입을 core 의 것으로 바꾼다.
-  `lib` 의 화면 치수 계산 8개는 화면이 쓰는 계산이라 `apps/mobile` 에 둔다.
-- `native/` 는 둘로 나뉜다. `native/ports.ts` 와 그 앞 함수(`native/notifications.ts` 등, `features` 가 부르는 것)는 core 로, RN 구현인
-  `native/adapters/` 는 `apps/mobile` 로 간다. 저장소도 같다. `storage/` 는 core 로, `storage/adapters/` 는 `apps/mobile` 로 간다.
-- 화면 쪽 코드를 가져오는 로직 파일 8개는 그 타입과 표를 core 로 옮긴다. `features/bar-order` 둘과 `storage/bar-order.ts` 가
-  `navigation/bar-groups` 를, `features/boss-profit` 둘 · `features/inventory` · `features/input-card` 가 `components/organisms/InputCard`
-  의 타입을, `features/text-size/store.ts` 가 `theme/text-scale` 을 가져온다. `lib/fab-metrics.ts` 도 화면 훅을 가져오지만 화면 치수
-  계산이라 위 8개와 함께 `apps/mobile` 에 둔다.
-- 2026-12-01 에 2번 PR 을 앞두고 develop(919a917)에서 다시 쟀다. 위의 8 + 8 말고도 core 로 갈 파일이 앱 쪽에 기대는 곳이 더 있어서
-  이렇게 나눈다.
-  - **직업 테마는 앱에 남긴다.** 색은 앱만 쓰는 것이라([[ADR-307]] 결정 1) `features/theme` · `storage/theme` · `lib/theme` ·
-    `types/theme` 와 `data/job-themes.json` 은 `apps/mobile` 에 둔다. 테마 색을 시스템 바에 거는 `ThemeAppearancePort` 도 테마 타입을
-    쓰므로 앱으로 옮기고, core 의 `types/index.ts` 는 테마 타입을 다시 내보내지 않는다.
-  - **앱 버전은 포트로 받는다.** `features/live-update` 와 `features/usage-log` 가 앱 `package.json` 의 `version` 을 읽는다. core 는 앱의
-    파일을 가져올 수 없어서, 앱이 부팅 때 다른 포트와 함께 넣는다.
-  - **iOS 의 열린 모달 닫기도 포트로 부른다.** `features/live-update/store.ts` · `features/settings/cache-data.ts` · `native/live-update.ts` 가
-    `lib/native-modal-gate.ts`(`Platform`)의 `closeNativeModals` · `reopenNativeModals` 를 부른다. 그 파일은 화면이 쓰는 훅과 한 파일이라
-    앱에 두고, core 는 포트로 부른다.
-  - **인앱 브라우저의 색은 브라우저 포트가 정한다.** `native/browser.ts` 가 `Linking` 과 함께 앱의 `theme/appearance-store` 를 읽는다. 둘 다
-    앱의 브라우저 어댑터로 옮긴다.
-  - **그림 표는 core 로, 앱 번들에 든 테마 배경 그림만 앱에 남긴다.** `lib/assets` 의 `asset-files` · `app-images` · `image-crops` 는 서버 표를
-    읽는 코드라 core 로 간다. `asset-lookup.ts` 가운데 앱 번들의 테마 배경 그림(`assets/generated/themes`)을 찾는 함수만 앱으로 뗀다. 자르기
-    값의 타입이 든 `lib/image-crop.ts` 는 RN 의 타입을 core 의 타입으로 바꿔 core 로 간다.
-  - **화면 치수는 앱에 남긴다.** `lib` 의 `image-aspect` · `modal-metrics` · `native-modal-gate` · `nativewind-interop` ·
-    `number-pad-metrics` · `safe-area` · `screen-layout` · `bottom-bar-metrics` · `fab-metrics` 와, 숫자 패드 치수로 키보드 높이를 정하는
-    `features/input-card/keyboard-height.ts` 다.
+- `packages/core` 에는 플랫폼 라이브러리를 들이지 않는다. 웹 번들에 RN 이 딸려 오면 웹에서 돌지 않기 때문이다. core 의 소스는 core
+  `package.json` 의 `dependencies` 에 적은 패키지만 가져온다. 2번 PR 에서 RN · Expo 를 직접 가져오던 곳은 이렇게 바꿨다.
+  - `features` 와 `features/auth/nexon-login.ts` 가 `Platform` 으로 읽던 플랫폼 이름 · 앱 버전은 `AppInfoPort` 로 받는다. 앱 버전은 앱
+    `package.json` 의 `version` 이라 core 가 읽을 수 없어서, 앱이 부팅 때 다른 포트와 함께 넣는다.
+  - `features/query/app-focus.ts` · `features/usage-log` 가 쓰던 `AppState` 는 `AppStatePort` 로 받는다.
+  - `server/friends-stream.ts` 의 `expo/fetch` 는 `StreamingFetchPort` 로 받는다. 응답 본문을 조각으로 읽는 fetch 가 RN 에는 Expo 의 것뿐이다.
+  - iOS 의 열린 모달 닫기는 `ModalGatePort` 로 부른다. `features/live-update/store.ts` · `features/settings/cache-data.ts` ·
+    `native/live-update.ts` 가 core 의 `native/modal-gate.ts` 를 부르고, 어느 모달이 떠 있는지는 화면이 쓰는 훅과 함께 앱
+    `lib/native-modal-gate.ts` 가 든다.
+  - `native/browser.ts` 에는 로그인 창(`openAuthSession`)만 남겼다. 링크를 여는 인앱 브라우저(`openInAppBrowser`)는 `Linking` 과 앱의
+    테마 색을 읽어서 앱 `native/in-app-browser.ts` 로 옮겼다.
+  - `constants/style` 은 화면만 쓰므로 앱에 남겼다.
+- `native/` 는 둘로 나뉜다. `native/ports.ts` 와 그 앞 함수(`native/notifications.ts` 등, `features` 가 부르는 것)는 core 에, RN 구현인
+  `native/adapters/` 는 `apps/mobile` 에 있다. 저장소도 같다. `storage/` 는 core 에, `storage/adapters/` 는 `apps/mobile` 에 있다.
+- 화면 쪽 코드를 가져오던 로직 파일은 그 타입과 표를 core 로 옮겼다. 하단바 그룹 표(`navigation/bar-groups.ts`)와 라우트 이름 타입
+  (`navigation/route-names.ts`)은 core 에 있고 앱 `navigation/routes.ts` 가 그 타입을 다시 내보낸다. 입력 카드가 주고받는 값의 타입은 core
+  `types/input-card.ts` 에 있고, 앱의 `InputCard` 는 그 타입에 화면 스타일 프롭만 더한다. 글자 배율 값은 core
+  `features/text-size/scale.ts` 가 들고, 화면 범위(`TextScaleScope`)는 앱 `theme/text-scale.ts` 에 있다.
+- **직업 테마는 앱에 남긴다.** 색은 앱만 쓰는 것이라([[ADR-307]] 결정 1) `features/theme` · `storage/theme` · `lib/theme` ·
+  `types/theme` 와 `data/job-themes.json` 은 `apps/mobile` 에 있다. 테마 색을 시스템 바에 거는 `ThemeAppearancePort` 도 테마 타입을
+  쓰므로 앱 `native/theme-appearance-port.ts` 에 있고, core 의 `types/index.ts` 는 테마 타입을 다시 내보내지 않는다.
+- **그림 표는 core 에, 앱 번들에 든 테마 배경 그림만 앱에 있다.** `lib/assets` 의 `asset-files` · `app-images` · `image-crops` ·
+  `asset-lookup` 은 서버 표를 읽는 코드라 core 에 있다. 앱 번들의 테마 배경 그림(`assets/generated/themes`)을 찾는 함수는 앱
+  `lib/assets/theme-backgrounds.ts` 에 있다. 자르기 값의 타입과 기본값은 core `lib/image-crop.ts` 에, 그 값을 RN 스타일로 바꾸는 계산은 앱
+  `lib/image-crop-layout.ts` 에 있다.
+- **화면 치수는 앱에 남긴다.** `lib` 의 `image-aspect` · `modal-metrics` · `native-modal-gate` · `nativewind-interop` ·
+  `number-pad-metrics` · `safe-area` · `screen-layout` · `bottom-bar-metrics` · `fab-metrics` 와, 숫자 패드 치수로 키보드 높이를 정하는
+  `features/input-card/keyboard-height.ts` 다.
 - **core 는 `packages/core/<폴더>` 에 바로 둔다.** `src/` 와 `package.json` 의 `exports` 를 두지 않는다. `exports` 의 `./*` 패턴으로 `src/` 를
   가리키면 tsgo 가 확장자 없는 대상을 못 찾고, 확장자마다의 후보 배열을 주면 jest 가 첫 후보만 본다(2026-12-01 시험). 패키지 폴더를 바로
   가리키면 tsc · Metro · jest 가 확장자 · 폴더의 `index` · `.native` 접미사를 같은 규칙으로 찾는다. 그래서 앱은
   `@maple-routine/core/features/auth/store` 처럼 가져온다.
-- core 의 테스트는 코드와 함께 옮기고, 앱과 같은 jest-expo 환경과 setup 으로 돈다. 테스트 몇 개가 RN 으로 훅을 그리거나 앱의 그림 목록을
-  쓰는데, 이번 PR 은 동작을 바꾸지 않고 옮기는 것이라 그대로 둔다. core 의 소스(테스트 밖)가 RN · Expo · 플랫폼 라이브러리를 가져오지
-  않는지는 테스트가 import 를 읽어 본다.
+- core 의 테스트는 코드와 함께 옮겼고, 앱의 jest 설정과 setup 을 그대로 쓴다(`packages/core/jest.config.js`). 테스트 412개 가운데 18개가
+  RN(`react-native` · `@testing-library/react-native` · `@gorhom/portal`)을 가져와 훅을 그리거나 목으로 바꾸고, 14개가 앱의 파일(테스트
+  도구 · 그림 경로 표 · 앱 `package.json` · 하단바 부품 · 라우트 표)을 가져온다. 겹치는 2개를 빼면 30개다. 2번 PR 은 동작을 바꾸지 않고
+  옮기는 것이라 그대로 두었다. 이 테스트들을 RN 없이 돌게 하고 core 의 jest 설정을 앱에서 떼는 일이 남았다(#1208).
+- core 의 소스(테스트 밖)가 core `package.json` 밖의 패키지와 앱의 파일을 가져오지 않는지는 `packages/core/__tests__/package-boundary-policy.test.ts`
+  가 import 를 읽어 본다. 타입 전용 import 도 센다. 웹이 타입을 검사할 때 RN 의 타입이 없기 때문이다.
+- core 에 남은 플랫폼 접미사 파일은 `types/image-asset.native.ts` 하나다. 번들 그림의 참조가 Metro 에서는 에셋 id(`number`), 웹 번들러에서는
+  주소(`string`)라 타입이 갈린다. 타입만 담아 번들에 실리는 코드가 없다. 위 테스트가 접미사 파일에 타입 밖의 문장이 없는지 본다.
 - 루트와 앱에 무엇을 두는지, jest · 타입 검사 · 린트를 어떻게 돌리는지는 결정 4 에 있다. 패키지를 더하면 루트 `jest.config.js` 의
-  `projects` 와 `pnpm typecheck` 에 그 패키지를 더한다. 저장소 규칙 테스트는 앱의 `src/` 와 `packages/` 아래 패키지 폴더를 소스로 본다.
+  `projects` 와 `pnpm typecheck` 에 그 패키지를 더한다. 저장소 규칙 테스트(`__tests__/`)는 패키지마다의 소스 폴더를 본다. `src` 가 있으면
+  그 폴더(`apps/mobile/src`), 없으면 패키지 폴더(`packages/core`)다. 앱의 정책 테스트 가운데 로직을 보는 것(import 사이클 · 계층 경계 ·
+  게임 데이터 표 · 광고 · 서버 주소 · Vite 전용 API)은 core 도 함께 훑는다.
 
 옮기는 때와 순서는 이렇다.
 
@@ -224,8 +233,9 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
      `Podfile.lock` 의 pod 버전, `expo config --type introspect` 가 내는 Info.plist · AndroidManifest · entitlements 값을 견줘 같은 것을
      확인했다. 맥에서 iOS · Android 개발 빌드와 Release 설정 빌드도 돌렸다. 1.0.15 를 출시할 때 새 경로로 처음 돌리는 빌드의 문제를 미리
      찾으려는 것이다.
-  2. `packages/core` 를 뺀다. 위의 플랫폼 라이브러리 8개와 화면 코드 8개, 2026-12-01 에 더 찾은 곳을 고치고, core 가 플랫폼 라이브러리를
-     가져오지 않는지 보는 테스트를 더한다. 1번처럼 앞뒤 JS 번들의 모듈 · 버전을 견주고, JS 만 옮기므로 지문이 그대로인지 본다.
+  2. `packages/core` 를 뺀다. 구현했다(#1208). 위의 플랫폼 라이브러리와 화면 코드에 기대던 곳을 포트 · core 의 타입으로 바꾸고, core 가
+     플랫폼 라이브러리를 가져오지 않는지 보는 테스트를 더했다. 1번처럼 앞뒤 JS 번들의 모듈 · 버전을 견주고, JS 만 옮기므로 지문이
+     그대로인지 확인했다.
   3. `packages/tokens` 를 뺀다.
   4. `apps/web` 시험 빌드. core 를 Next.js 에서 불러 첫 로딩 크기와 브라우저 SQLite 를 잰다(#1206).
 - 1번 PR 을 머지하면 열려 있는 워크트리는 develop 을 받은 뒤 `node_modules` 를 지우고 `pnpm install` 을 다시 한다. 맥의 DEV 빌드
@@ -240,13 +250,12 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
 | `apps/mobile/src/storage/adapters/__tests__/rn-preferences.test.ts` | 결정 2: 어댑터의 네 연산이 모두 같은 접두사 규칙으로 저장소를 읽고 쓰는지, `keys()` 가 앱 키만 돌려주는지 본다 |
 | `apps/mobile/src/storage/adapters/__tests__/rn-sqlite.test.ts` | 결정 2: Capacitor 가 쓰던 파일 경로로 여는지 본다 |
 | `apps/mobile/src/__tests__/tailwind-axes.test.ts` 의 `v4 축 파생` | 결정 5: 간격 값 · `max-w-2xs`(288) · 모서리 계단이 v4 값 그대로인지 본다 |
-| `apps/mobile/src/__tests__/require-cycle-policy.test.ts` | 결정 7: Metro 가 번들하는 `src/` 그래프에 런타임 import 사이클이 없는지, 그래프를 실제로 읽었는지 본다 |
+| `apps/mobile/src/__tests__/require-cycle-policy.test.ts` | 결정 7: Metro 가 번들하는 앱 `src/` 와 core 의 그래프에 런타임 import 사이클이 없는지, `@maple-routine/core/...` 를 풀어 그래프를 실제로 읽었는지 본다 |
 | `ota/__tests__/latest.spec.ts` | 결정 6: `latest.json` 이 동결한 파서를 통과하는지(문자열로 와도), 목록에 `android` 만 있는지, `highlights` 에 스토어 이야기가 없는지(iOS 도 같은 문구를 읽는다), `url` · `checksum` · `size` 형식이 맞는지 본다 |
-
-| `__tests__/adr-policy.test.ts` 의 `패키지마다의 src 를 실제로 찾았다` | 결정 4 · 8: 저장소 규칙 테스트가 `apps/` · `packages/` 아래 패키지마다의 `src/` 를 찾는지, 그 가운데 `apps/mobile/src` 가 있는지 본다 |
+| `__tests__/adr-policy.test.ts` 의 `패키지마다의 소스 폴더를 실제로 찾았다` | 결정 4 · 8: 저장소 규칙 테스트가 `apps/` · `packages/` 아래 패키지마다의 소스 폴더를 찾는지, 그 가운데 `apps/mobile/src` 와 `packages/core` 가 있는지 본다 |
+| `packages/core/__tests__/package-boundary-policy.test.ts` | 결정 8: core 의 소스가 core `package.json` 의 `dependencies` 밖의 패키지(타입 전용 포함)와 core 밖의 상대 경로를 가져오지 않는지, 플랫폼 접미사 파일이 타입만 담는지 본다 |
 | `apps/mobile/src/__tests__/mask-policy.test.ts` 의 `pnpm 이 설치하면서 패치를 적용한다` · `설치된 라이브러리에 패치가 걸려 있다` | 결정 4: `pnpm-workspace.yaml` 의 `patchedDependencies` 가 앱의 패치 파일을 가리키는지, 실제로 깔린 파일에 패치가 걸렸는지 본다 |
 
-`packages/core` 가 RN · Expo 와 플랫폼 라이브러리를 가져오지 않는지 보는 테스트는 2번 PR 에서 적는다.
 
 ## 열린 질문
 
@@ -266,5 +275,6 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
 - ADR-386 (2026-12-01): 결정 8 의 1번 PR 을 구현해 결정 4 를 옮긴 구조로 다시 썼다. 패치를 pnpm `patchedDependencies` 로, 설치
   스크립트를 `onlyBuiltDependencies` 로 옮기고 `nodeLinker` 를 `pnpm-workspace.yaml` 에 두었다. lock 을 옮길 때 번들의 `semver` 버전이
   바뀌어 7.8.5 로 못박았다(#1208)
-- ADR-387 (2026-12-01): 결정 8 의 2번 PR 경계를 다시 재어 적었다. 직업 테마 · 화면 치수는 앱에 남기고, 앱 버전 · iOS 모달 닫기는 포트로
-  받고, 그림 표는 core 로 옮긴다. core 는 `src/` 와 `exports` 없이 패키지 폴더에 바로 둔다(#1208)
+- ADR-387 (2026-12-01): 결정 8 의 2번 PR 을 구현했다. 직업 테마 · 화면 치수 · 스타일 상수는 앱에 남기고, 앱 버전 · 앱 상태 · iOS 모달
+  닫기 · 스트리밍 fetch 는 포트로 받고, 그림 표는 core 로 옮겼다. core 는 `src/` 와 `exports` 없이 패키지 폴더에 바로 둔다. 결정 4 에
+  core 의 자리와 도구를 더했다(#1208)

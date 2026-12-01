@@ -131,7 +131,7 @@ KST 자정에는 공용 타이머 하나(`features/query/reset-timer.ts`)가 `me
 | 계기 | 규칙 | 묶는 곳 |
 |---|---|---|
 | 앱 시작 | 저장된 캐시를 복원한 뒤 회차를 만료로 표시한다. 앱을 켜는 것은 지금 상태를 보겠다는 뜻이다 | `onQueryCacheRestored` |
-| 앱 복귀(배경 → 활성) | **신선해도 한 번 받는다**(사용자 지정). `focusManager` 를 `AppState` 에 잇고 넥슨 · 서버 쿼리에 `refetchOnWindowFocus: 'always'` 를 준다 | `features/query/app-focus.ts` |
+| 앱 복귀(배경 → 활성) | **신선해도 한 번 받는다**(사용자 지정). `focusManager` 를 앱 상태(`AppStatePort`, RN 의 `AppState`)에 잇고 넥슨 · 서버 쿼리에 `refetchOnWindowFocus: 'always'` 를 준다 | `features/query/app-focus.ts` |
 | 화면 포커스 | 만료된 쿼리만 받는다. 탭을 오가는 동선은 5분 안이라 캐시로 끝난다. 컨텐츠 · 보스 · 보스 수익 · today 가 건다 | `hooks/useRefetchStaleOnFocus.ts` |
 | 당겨서 새로고침 · 다시 시도 | 신선해도 받는다. KST 0시 ~ 2시에는 결산 답을 먼저 받고 회차를 시작한다([[ADR-021]] 결정 15) | `refreshSchedules`. 화면이 `ScreenScroll` 의 `onRefresh` 와 토스트의 다시 시도에 넘긴다 |
 | 0시 ~ 2시 1분마다(결산만) | 포그라운드에서 결산 중이라는 답이 없으면 다시 묻는다. 서버가 첫 확인에 성공하기 전의 결산 아님을 다음 복귀까지 들고 있지 않게 한다([[ADR-021]] 결정 15) | `startSettlementRecheck`(`features/settlement/query.ts`) |

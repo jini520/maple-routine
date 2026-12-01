@@ -2,15 +2,16 @@
 
 ## 기술 스택
 - React Native(Expo · Hermes · Metro) 앱 하나로 Android 와 iOS 를 낸다 ([[ADR-005]])
-- pnpm 작업 공간. 앱은 `apps/mobile` 에 있다. 패키지는 루트에서 `pnpm install` 로 한 번에 깐다 ([[ADR-005]] 결정 4)
+- pnpm 작업 공간. 앱은 `apps/mobile` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에 있다. 앱은 core 를 `@maple-routine/core/<경로>` 로 가져온다. 패키지는 루트에서 `pnpm install` 로 한 번에 깐다 ([[ADR-005]] 결정 4)
 - TypeScript
 - NativeWind (Tailwind v3 문법을 RN 스타일로 컴파일)
 
 ## 아키텍처 규칙
 - CRITICAL: `features/*` 코드에서 로컬 저장소·네이티브 API(알림 · 푸시 · 클립보드 등)에 직접 접근하지 말 것. 반드시 `storage/`·`native/` 어댑터 레이어를 거칠 것. `app/` 은 `storage/` 에서 타입만 가져오고 저장된 값은 `features/` 를 거칠 것 ([[ADR-004]] 결정 1 · 8)
-- CRITICAL: 게임 레퍼런스 수치 데이터(보스 목록·결정 가격·드랍 테이블. 원본은 서버 표이고 앱 번들에는 없다. 테스트 fixture 는 `apps/mobile/src/__fixtures__/game-data/`)는 AI가 임의로 추정해 하드코딩하지 말 것. 반드시 사용자(도메인 전문가) 확인을 거쳐 반영할 것 ([[ADR-019]] 결정 1)
+- CRITICAL: 게임 레퍼런스 수치 데이터(보스 목록·결정 가격·드랍 테이블. 원본은 서버 표이고 앱 번들에는 없다. 테스트 fixture 는 `packages/core/__fixtures__/game-data/`)는 AI가 임의로 추정해 하드코딩하지 말 것. 반드시 사용자(도메인 전문가) 확인을 거쳐 반영할 것 ([[ADR-019]] 결정 1)
 - CRITICAL: **넥슨 Open API 를 부르거나 그 응답을 다루는 코드를 쓰기 전에 `docs/foundation/nexon-api/agent-guide.md` 를 읽고 따를 것.** 넥슨이 AI 에이전트용으로 낸 가이드의 원문이다. 재시도하면 안 되는 에러 코드나 식별자(ocid)를 다루는 법처럼, 코드만 봐서는 알 수 없는 넥슨 쪽 규칙이 거기 있다. 가이드가 우선이지만, 메이플스토리 경로를 직접 불러 잰 `docs/foundation/nexon-api.md` 의 실측이 더 맞을 수 있다. 둘이 다르면 어느 쪽을 따를지 스스로 정하지 말고 사용자에게 물을 것
 - 화면은 `app/`, 기능별 상태·로직은 `features/`, 공용 UI는 `components/`, 타입은 `types/`, 범용 유틸은 `lib/`에 분리
+- CRITICAL: `packages/core` 는 `react-native` · Expo 같은 플랫폼 패키지를 가져오지 말 것. 웹도 core 를 쓰기 때문이다. 플랫폼 기능은 `native/ports.ts` 에 포트를 두고 앱의 어댑터를 꽂는다. `packages/core/__tests__/package-boundary-policy.test.ts` 가 검사한다 ([[ADR-005]] 결정 8)
 
 ## 문서
 - 설계 문서는 기능 단위로 계층화됨. `docs/README.md`가 인덱스(기능→문서→소스 파일)다. 작업 전 여기서 read/write 대상 문서를 판단할 것
@@ -19,7 +20,7 @@
 - CRITICAL: ADR 파일 이름은 `ADR-{번호목록}_{카테고리}_{기능}.md` 다(예: `ADR-001+010_boss-profit_drop-records.md`). 번호는 세 자리이고 여러 개면 `+` 로 잇는다. 카테고리는 카테고리 표의 slug 만 쓰고, 기능은 코드에 있는 이름을 영어 slug 로 쓴다. 대괄호 · 쉼표 · 공백 · 한글은 넣지 않는다. 대괄호는 zsh 의 패턴 문자이고, 한글은 macOS 와 GitHub 의 유니코드 정규화가 달라 같은 파일이 다른 이름으로 잡히기 때문이다
 - CRITICAL: **한 기능의 결정은 한 파일에 둔다.** 그 기능의 결정이 바뀌면 새 파일을 만들지 말고, 새 번호를 파일 이름에 `+NNN` 으로 덧붙인 뒤 같은 파일에 이어 쓸 것. 문서끼리는 경로가 아니라 번호(`[[ADR-NNN]]`)로 가리킨다. 파일 이름은 바뀌어도 번호는 남기 때문이다
 - CRITICAL: ADR 상태는 **🟢 유효 · ⚪ 미구현 둘뿐**이다. 결정 일부가 뒤집히면 죽은 결정을 본문에서 지우고 남은 결정만으로 다시 쓸 것(옛 내용은 git 히스토리에 있다). 결정이 전부 죽으면 파일을 지우고, 인덱스 행과 문서의 `[[…]]` 인용도 걷는다. 죽은 정책이 파일에 남아 있으면 다음 세션이 그것을 읽고 되살리기 때문이다
-- CRITICAL: 문서·주석·앱 문구를 **읽히게 쓸 것** ([[ADR-003]] 결정 3~6). 셋을 지킨다. ① **코드에 실제로 있는 것의 이름**을 쓴다(그 말로 `apps/mobile/src/` 를 검색해 안 나오면 바꾼다. `벽지`·`층`·`갈래` 같은 비유 금지). ② **결론만 쓰지 말고 이유를 같은 자리에** 쓴다. 한 문장에 개념을 셋 넣지 말고 문장을 나눈다. ③ **장식 기호를 쓰지 않는다**. `—`(문장을 끊거나 괄호로) · `«»`(없애고 볼드로) · `「」`(앱 문구는 곡선 따옴표 `‘’`, 문서는 백틱). 가운뎃점 `·` 은 그대로 쓴다
+- CRITICAL: 문서·주석·앱 문구를 **읽히게 쓸 것** ([[ADR-003]] 결정 3~6). 셋을 지킨다. ① **코드에 실제로 있는 것의 이름**을 쓴다(그 말로 `apps/mobile/src/` · `packages/core/` 를 검색해 안 나오면 바꾼다. `벽지`·`층`·`갈래` 같은 비유 금지). ② **결론만 쓰지 말고 이유를 같은 자리에** 쓴다. 한 문장에 개념을 셋 넣지 말고 문장을 나눈다. ③ **장식 기호를 쓰지 않는다**. `—`(문장을 끊거나 괄호로) · `«»`(없애고 볼드로) · `「」`(앱 문구는 곡선 따옴표 `‘’`, 문서는 백틱). 가운뎃점 `·` 은 그대로 쓴다
 - CRITICAL: **소스 주석에 `[[ADR-NNN]]` 을 쓰지 말 것** ([[ADR-003]] 결정 8). 참조는 한 방향이다. ADR 이 파일 경로·심볼을 가리키는 것은 결정이 코드를 관리하는 일이고, 그 반대에는 권한이 없다. 인용 대신 **이유를 그 자리에 한 줄로** 적고, 적을 이유가 없으면 주석째 지울 것. 찾는 길은 `docs/README.md` 가 기능→문서→소스로 낸다.
 - 주석은 JSDoc(`/** */`)으로 **역할만** 쓸 것 ([[ADR-003]] 결정 9 · 10). 태그는 `@param`(위치 인자) · `@example`(쓰는 법, 실제 호출부에서) · `@returns`(자명하지 않을 때) · `@see` 넷. `@use` 는 JSDoc 태그가 아니다. 경위·계측값·라이브러리 소스 인용은 안 적고, **어기면 버그가 나는 값만** 한 줄로 남긴다. 문장은 `~한다` 보다 **명사로 끝낼 것**(`무한 반복시키는 훅`)
 - ADR 규칙은 `__tests__/adr-policy.test.ts` 가 검사한다. 파일 이름 · 카테고리 · 번호 중복 · 배지 · 번호 기록 · 인덱스 · `[[ADR-NNN]] 결정 N` 인용, 그리고 소스(`docs/` · `*.md` 밖의 저장소 파일)에 ADR 번호가 없는지 본다. 결정은 **`### 결정 N.` 제목**으로 쓸 것(그래야 `결정 N` 인용을 검사할 수 있다)
@@ -68,8 +69,8 @@ pnpm ios         # 개발 빌드를 시뮬레이터 · 기기에 올림(안드�
 pnpm lint        # ESLint (저장소 전체)
 pnpm test        # 테스트 (전체, 최종 확인용)
 
-pnpm typecheck                                  # 타입 (전역, 3초. 저장소 루트와 앱을 tsgo 로)
-pnpm exec oxlint apps/mobile/src                # 린트 (작업 중, 1초). 최종은 pnpm lint
-pnpm exec jest apps/mobile/src/lib apps/mobile/src/app/utility # 테스트. **영향 범위만** 지정하는 것이 기본
+pnpm typecheck                                  # 타입 (전역, 3초. 저장소 루트 · core · 앱을 tsgo 로)
+pnpm exec oxlint apps/mobile/src packages/core  # 린트 (작업 중, 1초). 최종은 pnpm lint
+pnpm exec jest packages/core/lib apps/mobile/src/app/utility # 테스트. **영향 범위만** 지정하는 것이 기본
 
 스토어 빌드는 `docs/foundation/release.md` 를 따른다. `build` 스크립트는 없다.

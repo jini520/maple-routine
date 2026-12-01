@@ -11,13 +11,20 @@
 - 게임 수치(`apps/mobile/src/data/`)는 짐작해서 적지 않고 사용자 확인을 받아 넣는다([[ADR-019]]).
 - 화면은 `app/`, 기능의 상태와 로직은 `features/`, 공용 UI 는 `components/`, 타입은 `types/`, 범용 함수는
   `lib/` 에 둔다.
+- 앱과 웹이 함께 쓰는 로직(`features/` · `lib/` · `storage/` · `nexon/` · `server/` · `native/` 의 포트)은 `packages/core` 에 둔다.
+  core 는 플랫폼 패키지(`react-native` · `expo-*` 등)를 가져오지 않고, 플랫폼 기능은 포트로 받는다([[ADR-005]] 결정 8).
 - 한 파일이 관심사를 둘 이상 다루면 나눈다. 줄 수는 기준이 아니다([[ADR-004]] 결정 7).
 - 런타임 import 사이클을 만들지 않는다. 값은 정의한 파일에서 바로 가져온다([[ADR-005]] 결정 7).
 
 ## 디렉터리
 
-저장소는 pnpm 작업 공간이다. 앱은 `apps/mobile` 에 있고, 저장소 루트에는 앱 밖의 것(문서 · 안내 사이트 · 저장소 스크립트)이
-남는다. 루트에서 `pnpm install` 한 번으로 작업 공간 전체의 패키지를 깔고, `node_modules` 는 루트 하나에 모인다([[ADR-005]] 결정 4).
+저장소는 pnpm 작업 공간이다. 앱은 `apps/mobile` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에 있다. 저장소 루트에는 그 밖의 것
+(문서 · 안내 사이트 · 저장소 스크립트)이 남는다. 루트에서 `pnpm install` 한 번으로 작업 공간 전체의 패키지를 깔고, `node_modules` 는
+루트 하나에 모인다([[ADR-005]] 결정 4).
+
+문서에 적는 소스 경로는 그 파일이 든 패키지의 소스 폴더 기준이다. 앱은 `apps/mobile/src`, core 는 `src` 가 없어 `packages/core` 자체다.
+`app/` · `components/` · `hooks/` · `navigation/` 은 앱에, `features/` · `lib/` · `storage/` · `nexon/` · `server/` · `native/` · `types/` 는
+대부분 core 에 있다. 같은 경로가 두 패키지에 함께 있지 않아서 경로 하나로 파일 하나를 찾는다. 패키지 밖의 파일은 저장소 루트 기준으로 적는다.
 
 ```
 package.json · pnpm-workspace.yaml · pnpm-lock.yaml   작업 공간. 설치 설정(nodeLinker · 패치 · 설치 스크립트)은 pnpm-workspace.yaml
@@ -38,22 +45,33 @@ apps/mobile/      앱
 ├── scripts/      에셋 목록 생성 · OTA 발행 · 앱 그림 만들기 · Figma 기록
 └── src/
     ├── app/          화면. 기능별 디렉터리와 AppShell · prehydrate
-    ├── navigation/   react-navigation 배선. 루트 스택 · 탭 · 하단바 그룹 표 · 라우트 표
-    ├── features/     기능별 상태(zustand 스토어)와 로직
+    ├── navigation/   react-navigation 배선. 루트 스택 · 탭 · 라우트 표
+    ├── features/     앱만 쓰는 기능 상태. 직업 테마 · 키보드 높이
     ├── components/   공용 UI. atoms · molecules · organisms · templates 네 단계
     ├── hooks/        화면이 같이 쓰는 훅
-    ├── theme/        ThemeProvider · NativeWind 변수
-    ├── constants/    domain(게임 규칙 상수) · style(스타일 상수)
-    ├── lib/          범용 함수. 화면 상태를 갖지 않는다
-    ├── nexon/        넥슨 Open API 클라이언트와 응답 정규화
-    ├── server/       우리 서버(api.mapleroutine.store/v1) 클라이언트
-    ├── storage/      기기 저장소 어댑터. ports.ts · adapters/ · sqlite/
-    ├── native/       네이티브 기능 어댑터. ports.ts · adapters/
-    ├── data/         게임 레퍼런스 데이터(JSON) · 릴리스 노트
+    ├── theme/        ThemeProvider · NativeWind 변수 · 글자 배율 범위
+    ├── constants/    style(스타일 상수)
+    ├── lib/          화면 치수 계산 · 직업 테마 · 테마 배경 그림 · 그림 자르기 배치
+    ├── storage/      기기 저장소의 RN 어댑터(adapters/) · 직업 테마 저장
+    ├── native/       네이티브 기능의 RN 어댑터(adapters/) · 인앱 브라우저 · 테마 색 포트
+    ├── data/         직업 테마 · 릴리스 노트
     ├── assets/       그림. generated/ 에 커밋된 목록이 있다(ADR-009)
-    ├── types/        공용 타입
+    ├── types/        직업 테마 타입
     ├── boot.ts       포트 주입(installPorts) · 게임 데이터 덮어쓰기(loadGameData)
     └── boot-splash.ts  첫 렌더까지 스플래시를 유지하는 실패 안전 타이머
+packages/core/    앱과 웹이 함께 쓰는 로직. src 없이 폴더를 바로 둔다. 앱은 @maple-routine/core/<경로> 로 가져온다
+├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
+├── __tests__/    core 의 경계 검사(플랫폼 패키지 · 앱을 가져오지 않는지)
+├── features/     기능별 상태(zustand 스토어)와 로직
+├── lib/          범용 함수. 화면 상태를 갖지 않는다
+├── constants/    domain(게임 규칙 상수)
+├── nexon/        넥슨 Open API 클라이언트와 응답 정규화
+├── server/       우리 서버(api.mapleroutine.store/v1) 클라이언트
+├── storage/      기기 저장소. ports.ts · sqlite/ 와 키마다의 읽고 쓰는 함수
+├── native/       네이티브 기능의 포트(ports.ts)와 그 앞 함수
+├── navigation/   하단바 그룹 표 · 라우트 이름 타입
+├── types/        공용 타입
+└── __fixtures__/ 테스트가 쓰는 게임 데이터 표와 그림 경로
 ```
 
 ## 레이어
@@ -62,7 +80,7 @@ apps/mobile/      앱
 |---|---|---|
 | `app/` | `features/` · `components/` · `hooks/` · `navigation/` | 화면을 그린다. `storage/` 에서는 타입만, 햅틱 같은 네이티브 기능은 `native/` 에서 가져온다 |
 | `features/` | `storage/` · `native/` · `nexon/` · `server/` · `lib/` | 기능 상태와 흐름. 플랫폼 라이브러리를 모른다 |
-| `storage/` · `native/` | 자기 `ports.ts` | 저장소 · 네이티브 기능을 감싼다. 플랫폼 라이브러리는 `adapters/rn-*` 만 부른다 |
+| `storage/` · `native/` | 자기 `ports.ts` | 저장소 · 네이티브 기능을 감싼다. 포트와 그 앞 함수는 core 에, 플랫폼 라이브러리를 부르는 `adapters/rn-*` 는 앱에 있다 |
 | `nexon/` · `server/` | `lib/` | 외부 API 를 감싼다. 응답을 앱 타입으로 정규화한다 |
 | `lib/` · `types/` · `data/` | 없음 | 순수 함수 · 타입 · 정적 데이터 |
 
@@ -70,7 +88,7 @@ apps/mobile/      앱
 
 `apps/mobile/index.ts` 가 모듈 최상위에서 이 순서로 부른다.
 
-1. `installPorts()` 가 포트 스물(저장소 셋 · 네이티브 열일곱)을 주입한다. 주입 전에 포트를 쓰면 던지므로 가장
+1. `installPorts()` 가 포트 스물다섯(저장소 셋 · 네이티브 스물둘)을 주입한다. 주입 전에 포트를 쓰면 던지므로 가장
    먼저 부른다([[ADR-004]] 결정 2).
 2. `loadGameData()` 가 기기 사본과 서버 응답으로 게임 데이터 표를 덮어쓴다. Preferences 를 읽으므로 포트 주입 뒤다.
    결과는 기다리지 않는다([[ADR-020]]). 1.0.15 기기 변환도 여기서 건다. 저장소를 건드리기 전에 기록 접근을 막고, 게임 데이터가
@@ -113,18 +131,18 @@ apps/mobile/      앱
 
 값은 그 값을 정의한 파일에서 바로 가져온다. 재수출(`index.ts`)을 거쳐 가져오면 자기 자신으로 돌아오는 고리가
 생기기 쉽다. 타입만 필요할 때는 `import type` 이 빌드에서 지워지므로 재수출을 거쳐도 된다. 이유는 [[ADR-005]] 결정 7 에
-있고, `apps/mobile/src/__tests__/require-cycle-policy.test.ts` 가 `apps/mobile/src/` 전체를 검사한다.
+있고, `apps/mobile/src/__tests__/require-cycle-policy.test.ts` 가 `apps/mobile/src/` 와 `packages/core` 전체를 한 그래프로 검사한다.
 
 ## 테스트
 
 러너는 jest 하나다. `*.test.ts(x)` 는 RN 을 렌더하거나 RN 모듈을 목으로 바꾸는 테스트다. `*.spec.ts(x)` 는 vitest
-시절의 이름이라 대부분 RN 을 렌더하지 않는 로직 테스트지만, RN 을 렌더하는 것도 있다. 작업 중에는 바꾼 경로만
-저장소 루트에서 돌린다.
+시절의 이름이라 대부분 RN 을 렌더하지 않는 로직 테스트지만, RN 을 렌더하는 것도 있다. core 의 테스트도 앱과 같은 jest-expo
+환경과 setup 으로 돈다. 작업 중에는 바꾼 경로만 저장소 루트에서 돌린다.
 
 ```bash
-pnpm exec jest apps/mobile/src/lib apps/mobile/src/app/utility   # 테스트. 바꾼 경로만
-pnpm typecheck                                                  # 타입. 전역, 3초
-pnpm exec oxlint apps/mobile/src                                # 린트. 최종은 pnpm lint
+pnpm exec jest packages/core/lib apps/mobile/src/app/utility   # 테스트. 바꾼 경로만
+pnpm typecheck                                                # 타입. 전역, 3초
+pnpm exec oxlint apps/mobile/src packages/core                # 린트. 최종은 pnpm lint
 ```
 
 규칙과 이유는 [[ADR-006]] 에 있다. 빌드 캐시(ccache · Gradle · watchman)는 `release.md` 의 빌드 캐시에 있다.

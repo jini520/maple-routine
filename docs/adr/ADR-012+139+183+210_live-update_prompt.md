@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-026 · ADR-027 결정 1 · 4 · 6 · 7 · ADR-065 결정 2 · ADR-117 결정 1 · 5 · 7 · ADR-268 결정 1 · 5
-> 관련 소스: `features/live-update/store.ts` · `app/UpdatePromptModal.tsx` · `app/settings/AppUpdateSection.tsx` · `app/AppShell.tsx` · `hooks/useReturnToForeground.ts` · `native/live-update.ts` · `storage/sqlite/db.ts` · `lib/native-modal-gate.ts` · `components/organisms/Modal/Modal.tsx`
+> 관련 소스: `features/live-update/store.ts` · `app/UpdatePromptModal.tsx` · `app/settings/AppUpdateSection.tsx` · `app/AppShell.tsx` · `hooks/useReturnToForeground.ts` · `native/live-update.ts` · `storage/sqlite/db.ts` · `native/modal-gate.ts` · `lib/native-modal-gate.ts` · `components/organisms/Modal/Modal.tsx`
 
 ## 배경
 
@@ -229,8 +229,9 @@ iOS 의 RN `Modal` 은 루트 뷰 컨트롤러 위에 `RCTFabricModalHostViewCon
 `Attempt to present … which is already presenting <RCTFabricModalHostViewController>` 를 남겼고, 메인 스레드와 JS 스레드는
 멈추지 않고 쉬고 있었다.
 
-그래서 앱을 다시 띄우는 두 자리가 다시 띄우기 직전에 `lib/native-modal-gate.ts` 의 `closeNativeModals()` 를 부른다.
-OTA 적용(`applyLiveUpdate`, 결정 6)과 데이터 삭제(`clearCacheDataAndReload`, [[ADR-053]] 결정 5)다. 이 함수는 떠 있는
+그래서 앱을 다시 띄우는 두 자리가 다시 띄우기 직전에 `native/modal-gate.ts` 의 `closeNativeModals()` 를 부른다.
+OTA 적용(`applyLiveUpdate`, 결정 6)과 데이터 삭제(`clearCacheDataAndReload`, [[ADR-053]] 결정 5)다. 이 함수는 `ModalGatePort` 를 거쳐
+앱의 `lib/native-modal-gate.ts` 를 부른다. 어느 모달이 떠 있는지는 화면이 쓰는 훅과 함께 앱이 들기 때문이다. 앱 쪽은 떠 있는
 RN `Modal` 을 모두 `visible={false}` 로 바꾸고, iOS 가 닫았다고 알릴 때(`onDismiss`)까지 기다린다. 시간을 정해 두고 기다리는
 대신 알림을 기다리는 것은, 닫는 데 걸리는 시간을 앱이 정할 수 없기 때문이다.
 

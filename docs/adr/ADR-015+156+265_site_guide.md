@@ -179,7 +179,7 @@ App Store 부터 놓으라고 정한다. Google Play 배지는 검정 바탕뿐�
 
 | 파일 | 확인하는 것 |
 |---|---|
-| `apps/mobile/src/__tests__/server-domain-policy.test.ts` | 결정 11: 앱 소스(`apps/mobile/src/`)에 루트 주소가 없는지 본다. 앱이 여는 처리방침 · 키 가이드 주소가 루트로 돌아가면 실패한다 |
+| `apps/mobile/src/__tests__/server-domain-policy.test.ts` | 결정 11: 앱 소스(`apps/mobile/src/` · `packages/core`)에 루트 주소가 없는지 본다. 앱이 여는 처리방침 · 키 가이드 주소가 루트로 돌아가면 실패한다 |
 
 ## 번호 기록
 
