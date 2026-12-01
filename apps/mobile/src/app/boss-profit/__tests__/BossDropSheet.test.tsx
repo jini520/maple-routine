@@ -11,6 +11,7 @@
 // 아니라 그림이라 육안 대조 목록).
 import type { ReactNode } from 'react'
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 
 // **드랍 연출도 세워 둔다.** 그 오버레이는 `requestAnimationFrame` 루프로 스프라이트를 돌리고
 // loop 단계가 **설계상 무한**이라, jest 의 `requestAnimationFrame`
@@ -164,6 +165,59 @@ describe('BossDropSheet: 타일 선택', () => {
 
     expect(getByTestId('gesture-drop-tile-row-equipment')).toBeTruthy()
     expect(getByTestId('gesture-drop-tile-row-consumable')).toBeTruthy()
+  })
+})
+
+// jest 는 글자 폭을 재지 않으므로 배지가 실제로 몇 줄인지 대신 그 폭을 무엇이 정하는지 본다.
+describe('BossDropSheet: 배지 자리', () => {
+  const HIDDEN = { includeHiddenElements: true }
+
+  // 왼쪽이나 오른쪽 하나만 정한 absolute 배지는 Yoga 가 그림 폭(32)까지로 묶어 `240개` 가 두 줄로 나뉘었다.
+  it('고정 보상의 수량 배지는 그림 아래 가운데에 걸치고, 폭이 그림 폭에 묶이지 않는다', async () => {
+    const { result } = renderSheet()
+    const { getAllByTestId } = await result
+    const slots = getAllByTestId('fixed-drop-count', HIDDEN)
+
+    expect(slots.length).toBeGreaterThan(0)
+    for (const slot of slots) {
+      const { left, right } = StyleSheet.flatten(slot.props.style) as { left: number; right: number }
+      expect(left).toBe(right)
+      expect(left).toBeLessThan(0)
+      expect(slot).toHaveStyle({ position: 'absolute', alignItems: 'center' })
+      expect(within(slot).getByText(/^\d+개$/, HIDDEN).props.numberOfLines).toBe(1)
+    }
+  })
+
+  it('고정 보상의 난이도 배지는 칸 위에 떠서 아이템 목록 폭을 차지하지 않는다', async () => {
+    const { result } = renderSheet()
+    const { getByTestId } = await result
+
+    expect(getByTestId('fixed-drop-badge-hard', HIDDEN)).toHaveStyle({ position: 'absolute' })
+  })
+
+  // 아래쪽은 값을 매기면 금액 알약이 덮는다.
+  it('반지 레벨 배지는 그림 위쪽에 붙는다', async () => {
+    const { result } = renderSheet({
+      bossKey: 'gloom',
+      difficulty: 'chaos',
+      initialDrops: [
+        { dropRecordId: null,
+          category: 'consumable',
+          itemKey: 'restraint_ring',
+          itemName: '리스트레인트 링',
+          boxOriginKey: 'black_boss_ring_box',
+          boxOrigin: '흑옥의 보스 반지 상자',
+          ringLevel: 4,
+          quantity: 1,
+        },
+      ],
+    })
+    const { getByTestId } = await result
+    const badge = getByTestId('drop-tile-ring-level', HIDDEN)
+
+    expect(within(badge).getByText('lv4', HIDDEN)).toBeTruthy()
+    expect(StyleSheet.flatten(badge.props.style)).toEqual(expect.objectContaining({ position: 'absolute', top: expect.any(Number) }))
+    expect(StyleSheet.flatten(badge.props.style)).not.toHaveProperty('bottom')
   })
 })
 
