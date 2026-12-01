@@ -21,11 +21,12 @@ import {
   replaceAt,
   type PriceEdit,
 } from '@maple-routine/core/features/boss-profit/drop-price-card'
+import { useDropEffectStore } from '@maple-routine/core/features/drop-effect/store'
 import { useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
 import { appImage, dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 import { getAccessoryBoxContents, getRingBoxContents, isBoxItem } from '@maple-routine/core/lib/boss/boss-drops'
 import { bossNameOf } from '@maple-routine/core/lib/boss/bosses'
-import { dropItemNameOf } from '@maple-routine/core/lib/drop/drop-items'
+import { dropItemNameOf, isValuableDropItem } from '@maple-routine/core/lib/drop/drop-items'
 import { dropPayoutMeso, formatMesoCompact } from '@maple-routine/core/lib/drop/drop-price'
 import { dropPromptOf } from '@maple-routine/core/lib/drop/drop-prompt'
 import { getFixedDropIcons, type FixedDropIconSpec } from '@maple-routine/core/lib/drop/fixed-drops'
@@ -34,15 +35,17 @@ import type { BossDifficulty } from '@maple-routine/core/types'
 import type { DropCandidate, DropCategory, FixedDropGroup, RecordedDrop, SelectableDropCategory } from '@maple-routine/core/types/drops'
 import type { FeesValue, ShareValue } from '@maple-routine/core/types/input-card'
 import { ChevronLeft, FlaskConical, PackageOpen, Pin, Sword, type LucideIcon } from 'lucide-react'
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 
 import { imageSrc } from '../../lib/image-ref'
 import { Button } from '../atoms/Button'
 import { DifficultyBadge } from '../atoms/DifficultyBadge'
 import { IconButton } from '../atoms/IconButton'
+import { Switch } from '../atoms/Switch'
 import { QuestionMarkGlyph } from '../atoms/icons'
 import { DifficultyExpander } from '../molecules/DifficultyExpander'
 import { EmptyState } from '../molecules/EmptyState'
+import { DropEffectOverlay, preloadDropEffectFrames } from './DropEffectOverlay'
 import { ModalFrame } from './ModalFrame'
 import { PriceEntryStep } from './PriceEntryStep'
 
@@ -56,6 +59,15 @@ const FRAME = 'h-[619px]'
 
 /** 고른 타일의 바탕. 강조색을 옅게 깐다. 다크에서는 22% 가 바탕에 묻혀 30% 다 */
 const PICKED_TILE = 'bg-accent/22 dark:bg-accent/30'
+
+/** 이 타일에서 고가 아이템이 나올 수 있는지. 상자는 나오는 결과로 본다. 고가가 아닌 반지 상자에서 고가인 연마석이 나온다 */
+function mayDropValuable(candidates: readonly DropCandidate[]): boolean {
+  return candidates.some(({ key }) => {
+    if (isValuableDropItem(key)) return true
+    const results = [...(getRingBoxContents(key)?.rings ?? []), ...(getAccessoryBoxContents(key) ?? [])]
+    return results.some((result) => isValuableDropItem(result.key))
+  })
+}
 
 /** 가격 연쇄. `items` 는 이 연쇄가 도는 전부, `index` 는 지금 자리, `edits` 는 이 연쇄 안에서 매긴 값이다. `seq` 가 바뀌면 가격 단계를 새로 세운다 */
 interface PriceChain {
@@ -100,12 +112,22 @@ export function BossDropModal({
   const [activeBox, setActiveBox] = useState<{ key: string; name: string; category: SelectableDropCategory } | null>(null)
   const [boxPick, setBoxPick] = useState<BoxPick>(NO_BOX_PICK)
   const [chain, setChain] = useState<PriceChain | null>(null)
+  // 고가 아이템을 새로 고르면 띄우는 연출. 켜고 끄는 값은 앱과 같은 설정이다.
+  const [effect, setEffect] = useState<string | null>(null)
+  const effectEnabled = useDropEffectStore((state) => state.enabled)
+  const setEffectEnabled = useDropEffectStore((state) => state.setEnabled)
   const gradeContext = useMvpGradeContext()
   const bossName = bossNameOf(bossKey, bossKey)
 
   const tiles = dropTilesOf(bossKey, shownDifficulty, periodKey, new Date())
   const unpriced = selected.filter((drop) => drop.priceState === undefined)
   const prompt = pricing === undefined ? null : dropPromptOf(selected)
+  const mayShowEffect = effectEnabled && mayDropValuable(tiles.categories.flatMap((group) => group.candidates))
+
+  // 연출 그림은 서버 주소라 처음에는 받는 시간이 든다. 띄울 수 있는 창이 열리면 미리 받아 둔다.
+  useEffect(() => {
+    if (mayShowEffect) preloadDropEffectFrames()
+  }, [mayShowEffect])
 
   function selectDifficulty(next: BossDifficulty): void {
     if (next === shownDifficulty) return
@@ -115,7 +137,10 @@ export function BossDropModal({
 
   function tapTile(candidate: DropCandidate): void {
     if (!isBoxItem(candidate.key)) {
+      const adding = findNormalDrop(selected, candidate.key) === undefined
       setSelected((prev) => toggleNormalDrop(prev, candidate))
+      // 푸는 것과 이미 있던 것에는 띄우지 않는다. 새로 먹은 순간만 연출이다.
+      if (adding && effectEnabled && isValuableDropItem(candidate.key)) setEffect(candidate.key)
       return
     }
     // 결과가 든 상자를 다시 누르면 고르기를 열지 않고 결과를 뺀다. 일반 아이템을 다시 눌러 푸는 것과 같다.
@@ -130,6 +155,8 @@ export function BossDropModal({
   function recordBoxResult(box: { key: string; name: string }, category: DropCategory, itemKey: string, ringLevel?: number): void {
     setSelected((prev) => withBoxResult(prev, box, category, itemKey, ringLevel))
     setActiveBox(null)
+    // 상자는 상자가 아니라 나온 결과로 고가를 본다.
+    if (effectEnabled && isValuableDropItem(itemKey)) setEffect(itemKey)
   }
 
   /**
@@ -233,77 +260,91 @@ export function BossDropModal({
   }
 
   return (
-    <ModalFrame width={480} labelledBy={titleId} onClose={back} className={`${FRAME} gap-4 rounded-[28px] p-[22px]`}>
-      <div className="flex items-center gap-2.5">
-        <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text">
-          {bossName}
-        </h2>
-        <IconButton label="닫기" icon="x" onClick={onClose} />
-      </div>
-      {/* 고르는 동안 무슨 난이도를 고르는지가 늘 보인다. 완료한 줄은 그 난이도로 굳어 배지만 선다 */}
-      <div className="flex min-h-5 items-center gap-2">
-        <p className="min-w-0 flex-1 text-xs text-text-muted">획득한 아이템을 선택하세요</p>
-        {isComplete ? (
-          <DifficultyBadge difficulty={difficulty} size="card" />
-        ) : (
-          <DifficultyExpander label={bossName} difficulties={dropDifficultyOptionsOf(bossKey, difficulty)} value={shownDifficulty} onChange={selectDifficulty} />
-        )}
-      </div>
-
-      {tiles.isEmpty ? (
-        <div className="min-h-0 flex-1">
-          <EmptyState icon={PackageOpen} title="이 보스의 드롭 데이터가 아직 없습니다" description="드롭 목록이 준비되면 여기에서 바로 입력할 수 있습니다" />
+    <>
+      <ModalFrame width={480} labelledBy={titleId} onClose={back} className={`${FRAME} gap-4 rounded-[28px] p-[22px]`}>
+        <div className="flex items-center gap-2.5">
+          <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text">
+            {bossName}
+          </h2>
+          {/* 켜면 연출이 나온다. 앱과 같이 긍정형 이름이라 저장된 값을 뒤집지 않고 그린다 */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={effectEnabled}
+            onClick={() => void setEffectEnabled(!effectEnabled)}
+            className="flex shrink-0 items-center gap-1.5 text-xs text-text-muted"
+          >
+            드롭 연출
+            <Switch on={effectEnabled} />
+          </button>
+          <IconButton label="닫기" icon="x" onClick={onClose} />
         </div>
-      ) : (
-        // 타일이 많으면 이 칸만 굴린다. 저장 줄이 내용 끝에 실리면 다 고르고 저장하러 또 내려가야 한다.
-        <div className="-mx-[22px] flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px]">
-          {tiles.categories.map(({ category, candidates }) => (
-            <TileSection key={category} icon={CATEGORY_META[category].icon} label={CATEGORY_META[category].label}>
-              <div className="flex flex-wrap gap-[3px] rounded-[14px] bg-field p-[5px]">
-                {candidates.map((candidate) => (
-                  <DropTile key={candidate.key} candidate={candidate} selected={selected} showPrice={pricing !== undefined} onPress={() => tapTile(candidate)} />
-                ))}
-              </div>
-            </TileSection>
-          ))}
-          {tiles.fixedGroups.length === 0 ? null : (
-            <TileSection icon={Pin} label="고정">
-              <FixedDrops groups={tiles.fixedGroups} />
-            </TileSection>
+        {/* 고르는 동안 무슨 난이도를 고르는지가 늘 보인다. 완료한 줄은 그 난이도로 굳어 배지만 선다 */}
+        <div className="flex min-h-5 items-center gap-2">
+          <p className="min-w-0 flex-1 text-xs text-text-muted">획득한 아이템을 선택하세요</p>
+          {isComplete ? (
+            <DifficultyBadge difficulty={difficulty} size="card" />
+          ) : (
+            <DifficultyExpander label={bossName} difficulties={dropDifficultyOptionsOf(bossKey, difficulty)} value={shownDifficulty} onChange={selectDifficulty} />
           )}
         </div>
-      )}
 
-      <div className="flex flex-col gap-4">
-        {/* 기록 직후 값을 매길지 묻는다. 막지 않고, 고른 것이 있는 한 선다. 치우면 남은 미입력 건으로 돌아갈 길이 창 안에 없어진다 */}
-        {prompt === null ? null : (
-          <div className="flex items-center gap-1.5 rounded-[14px] bg-field px-2.5 py-1.5">
-            <div className="flex min-w-0 flex-1 flex-col text-xs">
-              <p className="truncate font-bold text-text">{prompt.title}</p>
-              {prompt.detail === '' ? null : <p className="truncate text-text-muted">{prompt.detail}</p>}
-            </div>
-            {/* 다 정했으면 여는 차례가 고른 것 전체다. 남은 것이 없으니 고치러 들어간다 */}
-            <button
-              type="button"
-              onClick={() => openPriceStep(unpriced.length > 0 ? unpriced : selected, 0)}
-              className="shrink-0 rounded-full bg-accent px-2.5 py-[5px] text-xs font-bold text-on-accent hover:brightness-95"
-            >
-              {unpriced.length > 0 ? '가격 입력' : '가격 수정'}
-            </button>
+        {tiles.isEmpty ? (
+          <div className="min-h-0 flex-1">
+            <EmptyState icon={PackageOpen} title="이 보스의 드롭 데이터가 아직 없습니다" description="드롭 목록이 준비되면 여기에서 바로 입력할 수 있습니다" />
+          </div>
+        ) : (
+          // 타일이 많으면 이 칸만 굴린다. 저장 줄이 내용 끝에 실리면 다 고르고 저장하러 또 내려가야 한다.
+          <div className="-mx-[22px] flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px]">
+            {tiles.categories.map(({ category, candidates }) => (
+              <TileSection key={category} icon={CATEGORY_META[category].icon} label={CATEGORY_META[category].label}>
+                <div className="flex flex-wrap gap-[3px] rounded-[14px] bg-field p-[5px]">
+                  {candidates.map((candidate) => (
+                    <DropTile key={candidate.key} candidate={candidate} selected={selected} showPrice={pricing !== undefined} onPress={() => tapTile(candidate)} />
+                  ))}
+                </div>
+              </TileSection>
+            ))}
+            {tiles.fixedGroups.length === 0 ? null : (
+              <TileSection icon={Pin} label="고정">
+                <FixedDrops groups={tiles.fixedGroups} />
+              </TileSection>
+            )}
           </div>
         )}
-        <Button
-          variant="primary"
-          onClick={() => {
-            onSave(selected)
-            onClose()
-          }}
-          className="w-full"
-        >
-          {`추가 완료${selected.length > 0 ? ` · ${selected.length}개` : ''}`}
-        </Button>
-      </div>
-    </ModalFrame>
+
+        <div className="flex flex-col gap-4">
+          {/* 기록 직후 값을 매길지 묻는다. 막지 않고, 고른 것이 있는 한 선다. 치우면 남은 미입력 건으로 돌아갈 길이 창 안에 없어진다 */}
+          {prompt === null ? null : (
+            <div className="flex items-center gap-1.5 rounded-[14px] bg-field px-2.5 py-1.5">
+              <div className="flex min-w-0 flex-1 flex-col text-xs">
+                <p className="truncate font-bold text-text">{prompt.title}</p>
+                {prompt.detail === '' ? null : <p className="truncate text-text-muted">{prompt.detail}</p>}
+              </div>
+              {/* 다 정했으면 여는 차례가 고른 것 전체다. 남은 것이 없으니 고치러 들어간다 */}
+              <button
+                type="button"
+                onClick={() => openPriceStep(unpriced.length > 0 ? unpriced : selected, 0)}
+                className="shrink-0 rounded-full bg-accent px-2.5 py-[5px] text-xs font-bold text-on-accent hover:brightness-95"
+              >
+                {unpriced.length > 0 ? '가격 입력' : '가격 수정'}
+              </button>
+            </div>
+          )}
+          <Button
+            variant="primary"
+            onClick={() => {
+              onSave(selected)
+              onClose()
+            }}
+            className="w-full"
+          >
+            {`추가 완료${selected.length > 0 ? ` · ${selected.length}개` : ''}`}
+          </Button>
+        </div>
+      </ModalFrame>
+      {effect !== null ? <DropEffectOverlay itemKey={effect} onClose={() => setEffect(null)} /> : null}
+    </>
   )
 }
 

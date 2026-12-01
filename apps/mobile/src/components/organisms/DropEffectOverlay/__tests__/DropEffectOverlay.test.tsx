@@ -1,18 +1,11 @@
-// **재생을 보는 케이스는 이 파일이 아니라 `drop-effect-player.test.ts` 에 있다.**
-// `useEffect` 클로저 + DOM 변이와 한 덩어리라 단위로 검사할 수 없었는데, RN 으로 옮기며 상태 전이를
-// 순수 함수로 떼어내면서 **시간을 인자로 받는 검사**가 가능해졌다(8프레임 등장·pre→loop·end 종료…).
+// 앱 연출 오버레이에서 렌더가 아니면 못 보는 것. 네이티브 윈도우로 뜨는지, 레이어 순서, 가산 합성이 걸린 자리, 닫기 배선이다.
 //
-// 여기 남는 것은 **렌더가 아니면 못 보는 것들**이다. 레이어 순서, 가산 합성이 걸린 자리, 닫기 배선.
-// 프레임 **그림** 은 여기서 못 본다: jest 의 에셋 대역이 크기를 안 줘서 좌표가 안 잡히고, 그러면
-// `frame-layout.ts` 계약대로 아예 안 그린다.
-//
-// 남는 것은 구조·레이어·닫기 계약이다. 그 둘은 **RN 에 없는
-// 문제**라(Radix `dismissable-layer` 가 만든 웹 전용 결함) 케이스도 뒤집힌다. `pointer-events-auto`
-// 와 `data-sheet-keep-open` 대신 **네이티브 윈도우로 뜬다**를 지킨다.
+// 재생 순서는 시간을 인자로 넣는 core `drop-effect-player.test.ts` 가 본다. 프레임 그림은 여기서 못 본다. jest 의 에셋 대역이 크기를
+// 주지 않아 좌표가 안 잡히고, 그러면 `frame-layout.ts` 계약대로 아예 안 그린다.
 import { fireEvent } from '@testing-library/react-native'
 import { Dimensions } from 'react-native'
 
-import { dropEffectFrames } from '../drop-effect-layout'
+import { dropEffectFrames } from '@maple-routine/core/features/drop-effect/drop-effect-layout'
 
 import { renderOverlay } from '../../../__tests__/render-atom'
 import { DropEffectOverlay } from '../DropEffectOverlay'

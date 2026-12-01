@@ -6,7 +6,7 @@
  * 프레임은 **전부 마운트해 두고 보이는 것만 바꾼다**. `source` 를 갈아끼우면 아직 안 그려 본 프레임
  * 에서 디코드가 비동기라 한 장이 통째로 빈다.
  *
- * 배치는 `frame-layout.ts` 가 레이아웃 값(`left` · `top` · `width` · `height`)으로 낸다. 프레임마다
+ * 배치는 core `frame-layout.ts` 가 레이아웃 값(`left` · `top` · `width` · `height`)으로 낸다. 프레임마다
  * 비트맵 크기가 달라서 origin 을 그 크기 위에서 해석해야 하고, 크기는 `Image.resolveAssetSource`
  * 가 준다.
  *
@@ -17,43 +17,37 @@ import { Image, Modal, Pressable, View, useWindowDimensions } from 'react-native
 import { useReducedMotion } from 'react-native-reanimated'
 import { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
 
-import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
-import { findDropItem } from '@maple-routine/core/lib/drop/drop-items'
-import { dropEffectFrames, screenEffectScale } from './drop-effect-layout'
-
-import { AnimatedView, Svg } from '../../../lib/nativewind-interop'
-import { Text } from '../../atoms'
+import { dropEffectFrames, screenEffectScale } from '@maple-routine/core/features/drop-effect/drop-effect-layout'
 import {
   advanceDropEffect,
   createDropEffectState,
   requestDropEffectClose,
   rendersDifferently,
   type DropEffectFrameCounts,
-} from './drop-effect-player'
-import { FLOAT_ANIMATION, POP_IN_ANIMATION } from './float-animation'
+} from '@maple-routine/core/features/drop-effect/drop-effect-player'
 import {
   buildPillarFrames,
   buildScreenFrames,
   type FrameBitmapSize,
   type SpriteFrame,
-} from './frame-layout'
+} from '@maple-routine/core/features/drop-effect/frame-layout'
+import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
+import { findDropItem } from '@maple-routine/core/lib/drop/drop-items'
+import { DROP_EFFECT_BACKDROP, DROP_EFFECT_ITEM } from '@maple-routine/tokens/drop-effect'
+
+import { AnimatedView, Svg } from '../../../lib/nativewind-interop'
+import { Text } from '../../atoms'
+import { FLOAT_ANIMATION, POP_IN_ANIMATION } from './float-animation'
 
 /** 중앙 아이템 세로 위치(값 ↑ = 아래로). DropEff 지면 앵커도 이 값 기준으로 계산한다. */
-const ITEM_CENTER_TOP = '66%'
-const ITEM_SIZE_PX = 72
+const ITEM_CENTER_TOP = DROP_EFFECT_ITEM.centerTop
+const ITEM_SIZE_PX = DROP_EFFECT_ITEM.size
 /** DropEff 기둥만 아이템과 무관하게 세로 이동(양수 = 아래로). */
-const DROP_OFFSET_Y_PX = 8
+const DROP_OFFSET_Y_PX = DROP_EFFECT_ITEM.pillarOffsetY
 
-/**
- * 배경. 테마 밖 고정색인 바탕 위에 아래 청록 · 위 보라 타원 두 겹을 깐다.
- *
- * 빛기둥이 하늘 · 청록이 주색이고 위로 갈수록 코발트 · 보라가 섞여서, 배경도 그 결을 따른다.
- */
-const BACKDROP_BASE = '#04050b'
-const BACKDROP_GLOWS = [
-  { key: 'low', cy: '72%', color: '#0e2a3a' },
-  { key: 'high', cy: '28%', color: '#22163a' },
-] as const
+/** 배경. 테마 밖 고정색인 바탕 위에 아래 청록 · 위 보라 타원 두 겹을 깐다. 색은 웹 연출과 함께 읽는다. */
+const BACKDROP_BASE = DROP_EFFECT_BACKDROP.base
+const BACKDROP_GLOWS = DROP_EFFECT_BACKDROP.glows
 
 interface DropEffectOverlayProps {
   /** 드롭 아이템 key. 그림과 스크린리더 이름을 마스터 표에서 찾는다. */
@@ -236,9 +230,16 @@ export function DropEffectOverlay(props: DropEffectOverlayProps): React.JSX.Elem
         >
           <Defs>
             {BACKDROP_GLOWS.map((glow) => (
-              <RadialGradient key={glow.key} id={`${gradientId}-${glow.key}`} cx="50%" cy={glow.cy} rx="70%" ry="45%">
+              <RadialGradient
+                key={glow.key}
+                id={`${gradientId}-${glow.key}`}
+                cx="50%"
+                cy={glow.cy}
+                rx={DROP_EFFECT_BACKDROP.rx}
+                ry={DROP_EFFECT_BACKDROP.ry}
+              >
                 <Stop offset="0%" stopColor={glow.color} />
-                <Stop offset="70%" stopColor={glow.color} stopOpacity={0} />
+                <Stop offset={DROP_EFFECT_BACKDROP.fade} stopColor={glow.color} stopOpacity={0} />
               </RadialGradient>
             ))}
           </Defs>

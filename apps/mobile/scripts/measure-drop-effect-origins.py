@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """고가 드롭 연출(DropEff) 프레임 origin 계측 스크립트.
 
-`src/components/organisms/DropEffectOverlay/drop-effect-layout.ts` 의 DROP_EFFECT_ORIGINS 테이블을
+`packages/core/features/drop-effect/drop-effect-layout.ts` 의 DROP_EFFECT_ORIGINS 테이블을
 만들어 낸 도구다.
 
 왜 필요한가:
@@ -192,7 +192,7 @@ def report_metrics(frames, origins):
 
 
 def emit_table(frames, origins):
-    print("\n// ↓ src/components/organisms/DropEffectOverlay/drop-effect-layout.ts 의 DROP_EFFECT_ORIGINS 를 통째로 교체\n")
+    print("\n// ↓ packages/core/features/drop-effect/drop-effect-layout.ts 의 DROP_EFFECT_ORIGINS 를 통째로 교체\n")
     print("export const DROP_EFFECT_ORIGINS: Record<DropEffectPhase, readonly DropEffectOrigin[]> = {")
     for phase in PHASES:
         print(f"  {phase}: [")

@@ -2,7 +2,7 @@
 
 ## 기술 스택
 - React Native(Expo · Hermes · Metro) 앱 하나로 Android 와 iOS 를 낸다 ([[ADR-005]])
-- pnpm 작업 공간. 앱은 `apps/mobile` 에, 웹(Next.js, 아직 내지 않음)은 `apps/web` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단(`typography.cjs`) · 아이콘 좌표(`icon-paths.ts`) · 스플래시의 잎과 이름 글자(`splash-leaf.ts` · `splash-wordmark.ts`) · 보스 난이도 배지 색(`difficulty-badge.ts`) · 고가 드롭의 오로라 색(`aurora.ts`)은 `packages/tokens` 에 있다. 앱과 웹은 core 를 `@maple-routine/core/<경로>` 로 가져온다. 패키지는 루트에서 `pnpm install` 로 한 번에 깐다 ([[ADR-005]] 결정 4)
+- pnpm 작업 공간. 앱은 `apps/mobile` 에, 웹(Next.js, 아직 내지 않음)은 `apps/web` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단(`typography.cjs`) · 아이콘 좌표(`icon-paths.ts`) · 스플래시의 잎과 이름 글자(`splash-leaf.ts` · `splash-wordmark.ts`) · 보스 난이도 배지 색(`difficulty-badge.ts`) · 고가 드롭의 오로라 색(`aurora.ts`) · 고가 드롭 연출의 배경색과 아이템 자리(`drop-effect.ts`)는 `packages/tokens` 에 있다. 앱과 웹은 core 를 `@maple-routine/core/<경로>` 로 가져온다. 패키지는 루트에서 `pnpm install` 로 한 번에 깐다 ([[ADR-005]] 결정 4)
 - TypeScript
 - NativeWind (Tailwind v3 문법을 RN 스타일로 컴파일)
 
