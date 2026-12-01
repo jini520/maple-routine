@@ -147,7 +147,7 @@ function ItemThumb(props: { itemKey: string | null; level?: number }): React.JSX
       )}
       {/* 그림 **위쪽**이다. 아래는 금액 띠가 덮는다. */}
       {props.level !== undefined && (
-        <View className="absolute -right-1 -top-1 rounded-full bg-primary px-1 py-px">
+        <View testID="drop-tile-ring-level" className="absolute -right-1 -top-1 rounded-full bg-primary px-1 py-px">
           <Text className="text-9 font-bold leading-none text-on-primary">lv{props.level}</Text>
         </View>
       )}
@@ -155,8 +155,7 @@ function ItemThumb(props: { itemKey: string | null; level?: number }): React.JSX
   )
 }
 
-// 고정 드롭 아이콘 하나(일반 아이템 1개 또는 솔 에르다 단위 1개). 읽기 전용 표시라 버튼이
-// 아니다. 수량은 이미지 우측 하단 배지(`N개`)로 표시한다.
+/** 고정 보상 그림 하나(일반 아이템 또는 솔 에르다 단위 하나)와 그 아래 가운데의 `N개` 배지. 읽기 전용이라 버튼이 아니다 */
 function FixedDropIcon(props: { icon: FixedDropIconSpec }): React.JSX.Element {
   const { icon } = props
   const url = icon.imageKey !== null ? appImage(icon.imageKey) : dropItemIconOf(icon.itemKey)
@@ -168,10 +167,13 @@ function FixedDropIcon(props: { icon: FixedDropIconSpec }): React.JSX.Element {
       ) : (
         <View className="h-8 w-8 rounded-md bg-surface-2" role="img" aria-label={name} />
       )}
-      <View className="absolute -bottom-1 -right-1 rounded-full bg-primary px-1 py-px">
-        <Text className="text-9 font-bold leading-none text-on-primary" style={TABULAR_NUMS}>
-          {icon.count}개
-        </Text>
+      {/* 왼쪽 · 오른쪽을 함께 정해 그림보다 넓은 자리를 준다. 한쪽만 정하면 배지 폭이 그림 폭(32)으로 묶여 `240개` 가 두 줄로 나뉜다. */}
+      <View testID="fixed-drop-count" className="absolute -bottom-1 -left-4 -right-4 items-center">
+        <View className="rounded-full bg-primary px-1 py-px">
+          <Text numberOfLines={1} className="text-9 font-bold leading-none text-on-primary" style={TABULAR_NUMS}>
+            {icon.count}개
+          </Text>
+        </View>
       </View>
     </View>
   )
