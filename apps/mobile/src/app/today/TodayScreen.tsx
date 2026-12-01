@@ -61,8 +61,8 @@ import { useQuickLinksStore } from '@maple-routine/core/features/quick-links/sto
 import { useFigureMotionStore } from '@maple-routine/core/features/figure-motion/store'
 import { useTodaySharedMapleIdStore } from '@maple-routine/core/features/today/shared-maple-id'
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
-import { useMapleIdOwners } from '../../hooks/useMapleIdOwners'
-import { buildTodayViewModel } from './view-model'
+import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
+import { buildTodayViewModel } from '@maple-routine/core/features/today/view-model'
 import { WidgetGrid } from './WidgetGrid'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 

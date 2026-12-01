@@ -28,7 +28,7 @@
 | `app/boss-profit/HeadlineChips.tsx` | 총 수익 카드의 결정석 칸 |
 | `app/boss-profit/ItemRevenuePopover.tsx` · `ItemRevenueTrigger.tsx` | 수익 내역 상자와 그것을 여는 금액 |
 | `app/boss-profit/CharacterIssue.tsx` | 금액 위 칸의 조회 불가 · 동기화 실패 배지, 금액 칸의 조회 불가 알약, 설명 팝오버 |
-| `app/boss-profit/character-groups.ts` | 행을 캐릭터로 묶고 금액 · 처치 수 · 결정석 수 · 고가 드롭을 센다. 월드별 결정석 수를 한도 줄로 묶는다 |
+| `features/boss-profit/character-groups.ts` | 행을 캐릭터로 묶고 금액 · 처치 수 · 결정석 수 · 고가 드롭을 센다. 월드별 결정석 수를 한도 줄로 묶는다 |
 | `app/boss-profit/DropPriceFab.tsx` | 아이템 가격 입력 버튼과 미입력 배지 |
 | `features/boss-profit/store.ts` | 보던 탭 · 기간 · 이번 기간을 따라가는지 · 파티 계획과 기록을 쓰는 액션(파티 · 직접 완료 · 드롭) |
 | `features/manual-completion/query.ts` | 직접 완료를 연 보스 쿼리 `manualCompletion()`. `BossProfitBossRow` 가 `useManualCompletionBosses` 로 단추를 세울지 가른다. 화면 포커스 · 앱 복귀마다 다시 받는다 |

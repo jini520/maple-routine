@@ -25,7 +25,7 @@ import { Svg } from '../../../lib/nativewind-interop'
 import { restSliceColor, SLICE_LIMIT, sliceColor } from '@maple-routine/core/lib/stats/slice-steps'
 import { semiDonutGeometry } from '@maple-routine/core/lib/today/semi-donut'
 import { useThemeAppearance } from '../../../theme/context'
-import type { WeeklyIncomeCharacterView, WeeklyIncomeView } from '../view-model'
+import type { WeeklyIncomeCharacterView, WeeklyIncomeView } from '@maple-routine/core/features/today/view-model'
 import type { WidgetProps } from './types'
 
 const MODES = ['순수익', '수입', '지출'] as const

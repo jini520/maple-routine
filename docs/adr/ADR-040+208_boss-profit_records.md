@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-017 결정 1 · 4 · ADR-032 결정 3 · 4 · 7 · ADR-035 결정 21 · ADR-067 결정 7 · ADR-069 · ADR-111 · ADR-172 결정 1~6 · 9 · 정정 6 · 7 · 9 · ADR-189 결정 2 · ADR-219 결정 5 · ADR-237 · ADR-253 정정 7 · ADR-274 · ADR-335 · ADR-336
-> 관련 소스: `features/boss-profit/round-record.ts` · `features/schedule-sync/schedule-query.ts` · `features/schedule-sync/schedule-sync.ts` · `features/boss-profit/store.ts` · `features/boss-profit/auto-record.ts` · `features/boss-profit/rows.ts` · `features/boss-profit/period-snapshot.ts` · `features/boss-profit/defeat-dates.ts` · `features/boss-profit/world-leap-records.ts` · `features/boss-profit/world-leap-link.ts` · `features/boss-profit/drops-loader.ts` · `storage/boss-profit.ts` · `app/boss-profit/character-groups.ts`
+> 관련 소스: `features/boss-profit/round-record.ts` · `features/schedule-sync/schedule-query.ts` · `features/schedule-sync/schedule-sync.ts` · `features/boss-profit/store.ts` · `features/boss-profit/auto-record.ts` · `features/boss-profit/rows.ts` · `features/boss-profit/period-snapshot.ts` · `features/boss-profit/defeat-dates.ts` · `features/boss-profit/world-leap-records.ts` · `features/boss-profit/world-leap-link.ts` · `features/boss-profit/drops-loader.ts` · `storage/boss-profit.ts` · `features/boss-profit/character-groups.ts`
 
 ## 배경
 

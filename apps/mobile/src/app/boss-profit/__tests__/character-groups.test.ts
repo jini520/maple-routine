@@ -21,8 +21,8 @@ import {
   monthlyCrystalMesoOf,
   sumPayout,
   summarizeWorldCrystals,
-} from '../character-groups'
-import type { CharacterGroup } from '../character-groups'
+} from '@maple-routine/core/features/boss-profit/character-groups'
+import type { CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
 import { 다른주간보스, PERIOD, 월간보스, 보스행, 주간보스, 주차소계 } from './harness'
 
 function group(rows: BossProfitRow[]): CharacterGroup {

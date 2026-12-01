@@ -8,7 +8,7 @@
  */
 
 import type { TabRouteName } from '../../../navigation/routes'
-import type { TodayViewModel } from '../view-model'
+import type { TodayViewModel } from '@maple-routine/core/features/today/view-model'
 
 export type WidgetId =
   | 'representative-character'

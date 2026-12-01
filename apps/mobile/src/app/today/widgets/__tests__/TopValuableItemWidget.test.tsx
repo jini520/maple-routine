@@ -5,7 +5,7 @@
 import { renderAtom } from '../../../../components/__tests__/render-atom'
 import { TopValuableItemWidget } from '../TopValuableItemWidget'
 import { 뷰모델, 드롭, 빈_뷰모델 } from './widget-fixture'
-import type { TodayViewModel } from '../../view-model'
+import type { TodayViewModel } from '@maple-routine/core/features/today/view-model'
 
 const 있음 = 뷰모델({ topItem: 드롭() })
 

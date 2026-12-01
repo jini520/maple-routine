@@ -22,7 +22,7 @@ import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/fresh
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { useScheduleSyncErrorToast } from '@maple-routine/core/features/schedule-sync/use-sync-error-toast'
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
-import { useMapleIdOwners } from '../../hooks/useMapleIdOwners'
+import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
 import {
   resolveSelectedMapleId,
   sharedContentsOf,

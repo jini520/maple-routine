@@ -5,7 +5,7 @@ import { renderAtom } from '../../../../components/__tests__/render-atom'
 import { useOpenTab } from '../../../../hooks/useOpenTab'
 import { usePartyAppointmentOpenStore } from '@maple-routine/core/features/party-appointments/open-request'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
-import type { NextPartyView } from '../../view-model'
+import type { NextPartyView } from '@maple-routine/core/features/today/view-model'
 import { NextPartyScheduleWidget } from '../NextPartyScheduleWidget'
 import { 뷰모델 } from './widget-fixture'
 

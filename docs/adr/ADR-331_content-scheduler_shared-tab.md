@@ -1,7 +1,7 @@
 # ADR-331 컨텐츠 스케줄러의 공유 탭과 `일일` 이름
 
 > 🟢 유효
-> 관련 소스: `app/content-scheduler/ContentScreen.tsx` · `app/content-scheduler/ContentManageScreen.tsx` · `features/content-scheduler/store.ts` · `features/content-scheduler/displayed-contents.ts` · `features/content-scheduler/shared-contents.ts` · `features/content-scheduler/manage-draft.ts` · `features/remaining-schedule/remaining-schedule.ts` · `lib/scheduler/scheduler-content-scope.ts` · `app/today/view-model.ts` · `app/today/widgets/RemainingScheduleWidget.tsx` · `features/schedule-alert/notification-text.ts` · `components/organisms/CharacterPortrait/PortraitRing.tsx`
+> 관련 소스: `app/content-scheduler/ContentScreen.tsx` · `app/content-scheduler/ContentManageScreen.tsx` · `features/content-scheduler/store.ts` · `features/content-scheduler/displayed-contents.ts` · `features/content-scheduler/shared-contents.ts` · `features/content-scheduler/manage-draft.ts` · `features/remaining-schedule/remaining-schedule.ts` · `lib/scheduler/scheduler-content-scope.ts` · `features/today/view-model.ts` · `app/today/widgets/RemainingScheduleWidget.tsx` · `features/schedule-alert/notification-text.ts` · `components/organisms/CharacterPortrait/PortraitRing.tsx`
 
 ## 배경
 

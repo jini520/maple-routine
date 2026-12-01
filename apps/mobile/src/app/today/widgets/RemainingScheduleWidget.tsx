@@ -23,7 +23,7 @@ import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-diffi
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { CYCLE_LABEL } from '@maple-routine/core/features/schedule-alert/notification-text'
 import { useScheduleAlertOpenStore } from '@maple-routine/core/features/schedule-alert/open-request'
-import type { RemainingBossView, ScheduleRowView } from '../view-model'
+import type { RemainingBossView, ScheduleRowView } from '@maple-routine/core/features/today/view-model'
 import type { WidgetProps } from './types'
 
 /** 행 초상화 지름. 목록 밀도(행 45px)에 맞춘 값이라 `FACE_AVATAR_SIZE`(36)보다 작다. */

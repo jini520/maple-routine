@@ -11,7 +11,7 @@ import { flattenStyle, renderOverlay, 기본테마 } from '../../../../component
 import { withAlpha } from '@maple-routine/core/lib/color'
 import { SharedContentsWidget } from '../SharedContentsWidget'
 import { 공유계열, 공유항목, 공유컨텐츠, 뷰모델 } from './widget-fixture'
-import type { SharedContentGroupView } from '../../view-model'
+import type { SharedContentGroupView } from '@maple-routine/core/features/today/view-model'
 
 async function 위젯(
   sharedContents: SharedContentGroupView[],

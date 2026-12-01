@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from 'react'
 
-import { loadMapleIdOwners, type MapleIdOwners } from '@maple-routine/core/features/maple-id/owners'
+import { loadMapleIdOwners, type MapleIdOwners } from './owners'
 
 export function useMapleIdOwners(trackedOcids: readonly string[]): MapleIdOwners | null {
   const [owners, setOwners] = useState<MapleIdOwners | null>(null)

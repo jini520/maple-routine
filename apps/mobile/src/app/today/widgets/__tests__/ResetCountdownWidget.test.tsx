@@ -8,7 +8,7 @@ import { act } from '@testing-library/react-native'
 import { flattenStyle, renderAtom } from '../../../../components/__tests__/render-atom'
 import { ResetCountdownWidget } from '../ResetCountdownWidget'
 import { 뷰모델, 초기화 } from './widget-fixture'
-import type { TodayViewModel } from '../../view-model'
+import type { TodayViewModel } from '@maple-routine/core/features/today/view-model'
 
 const MINUTE_MS = 60 * 1000
 const HOUR_MS = 60 * MINUTE_MS

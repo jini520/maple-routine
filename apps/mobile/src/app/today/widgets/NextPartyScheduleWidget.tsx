@@ -19,8 +19,8 @@ import { usePartyAppointmentOpenStore, type PartyAppointmentCreateKind } from '@
 import { useOpenTab } from '../../../hooks/useOpenTab'
 import { OccurrenceMemo, OccurrenceTimeRow } from '../../party-appointments/OccurrenceCard'
 import { OccurrenceCharacterCells } from '../../party-appointments/OccurrenceCharacterCells'
-import type { NextPartyView } from '../view-model'
-import { dDayLabelOf, shownOccurrences, whenLabelOf } from './next-party'
+import type { NextPartyView } from '@maple-routine/core/features/today/view-model'
+import { dDayLabelOf, shownOccurrences, whenLabelOf } from '@maple-routine/core/features/today/next-party'
 import type { WidgetProps } from './types'
 
 const TITLE = '다음 파티 스케줄'

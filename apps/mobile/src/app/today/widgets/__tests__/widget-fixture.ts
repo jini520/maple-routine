@@ -23,7 +23,7 @@ import type {
   TodayViewModel,
   WeeklyIncomeCharacterView,
   WeeklyIncomeView,
-} from '../../view-model'
+} from '@maple-routine/core/features/today/view-model'
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS

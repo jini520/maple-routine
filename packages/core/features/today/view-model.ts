@@ -13,52 +13,52 @@
  * 감수한다.
  */
 
-import { resolveDisplayRepresentative } from '@maple-routine/core/features/character-manage/derivations'
-import { remainingScheduleOf, type RemainingBossView } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
-import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/store'
-import type { ContentCharacterView } from '@maple-routine/core/features/content-scheduler/store'
-import type { BossProfitRow } from '@maple-routine/core/features/boss-profit/store'
-import { dropRowKey } from '@maple-routine/core/features/boss-profit/store'
-import { WEEKLY_CRYSTAL_SALE_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
-import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
-import type { MaspiResponse } from '@maple-routine/core/server/market'
-import { mapleIdNameOf } from '@maple-routine/core/lib/maple-id-name'
-import type { MapleIdOwners } from '@maple-routine/core/features/maple-id/owners'
-import { getSharedContentGroups } from '@maple-routine/core/lib/scheduler/scheduler-content-scope'
-import { contentCategoryNameOf, type ContentCategoryKey } from '@maple-routine/core/lib/scheduler/content-categories'
-import { groupWeeklyLimitOf, isClosedByWeeklyLimit } from '@maple-routine/core/lib/scheduler/group-weekly-limit'
+import { resolveDisplayRepresentative } from '../character-manage/derivations'
+import { remainingScheduleOf, type RemainingBossView } from '../remaining-schedule/remaining-schedule'
+import type { BossCharacterView } from '../boss-scheduler/store'
+import type { ContentCharacterView } from '../content-scheduler/store'
+import type { BossProfitRow } from '../boss-profit/store'
+import { dropRowKey } from '../boss-profit/store'
+import { WEEKLY_CRYSTAL_SALE_LIMIT } from '../../lib/boss/boss-matching'
+import { worldNameOf } from '../../lib/world/worlds'
+import type { MaspiResponse } from '../../server/market'
+import { mapleIdNameOf } from '../../lib/maple-id-name'
+import type { MapleIdOwners } from '../maple-id/owners'
+import { getSharedContentGroups } from '../../lib/scheduler/scheduler-content-scope'
+import { contentCategoryNameOf, type ContentCategoryKey } from '../../lib/scheduler/content-categories'
+import { groupWeeklyLimitOf, isClosedByWeeklyLimit } from '../../lib/scheduler/group-weekly-limit'
 import {
   getAdjacentPeriodKey,
   getCurrentBossProfitPeriod,
   isEffectiveIn,
-} from '@maple-routine/core/lib/boss/boss-profit-period'
+} from '../../lib/boss/boss-profit-period'
 import {
   getPeriodStartUtcMs,
   type DropHistoryPeriodGroup,
   type DropHistoryRecord,
-} from '@maple-routine/core/lib/drop/drop-history'
-import { dropItemNameOf } from '@maple-routine/core/lib/drop/drop-items'
-import { bossNameOf } from '@maple-routine/core/lib/boss/bosses'
-import { dropPayoutMeso } from '@maple-routine/core/lib/drop/drop-price'
-import { getCurrentKstDateKey, getMostRecentWeeklyResetKst } from '@maple-routine/core/lib/scheduler/reset-clock'
-import { endClockOf } from '@maple-routine/core/features/party-appointments/agenda'
-import { groupBossesByCharacter } from '@maple-routine/core/features/party-appointments/boss-groups'
-import { nextPartyOccurrences } from '@maple-routine/core/features/party-appointments/upcoming'
-import type { PartyAppointment, PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
-import type { QuickLinksConfig } from '@maple-routine/core/types/quick-links'
-import type { FigureMotion } from '@maple-routine/core/types/figure-motion'
-import { figureMotionOf } from '@maple-routine/core/features/figure-motion/config'
-import type { ManualTrackedItem } from '@maple-routine/core/storage/manual-tracked-content'
-import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
+} from '../../lib/drop/drop-history'
+import { dropItemNameOf } from '../../lib/drop/drop-items'
+import { bossNameOf } from '../../lib/boss/bosses'
+import { dropPayoutMeso } from '../../lib/drop/drop-price'
+import { getCurrentKstDateKey, getMostRecentWeeklyResetKst } from '../../lib/scheduler/reset-clock'
+import { endClockOf } from '../party-appointments/agenda'
+import { groupBossesByCharacter } from '../party-appointments/boss-groups'
+import { nextPartyOccurrences } from '../party-appointments/upcoming'
+import type { PartyAppointment, PartyAppointmentBoss } from '../../types/party-appointment'
+import type { QuickLinksConfig } from '../../types/quick-links'
+import type { FigureMotion } from '../../types/figure-motion'
+import { figureMotionOf } from '../figure-motion/config'
+import type { ManualTrackedItem } from '../../storage/manual-tracked-content'
+import type { TrackingMode } from '../../storage/tracking-mode'
 import type {
   CharacterBasicProfile,
   DailyContent,
   DropCategory,
   WeeklyContent,
-} from '@maple-routine/core/types'
-import type { RecordedDrop } from '@maple-routine/core/types/drops'
+} from '../../types'
+import type { RecordedDrop } from '../../types/drops'
 
-import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
+import { orderByTracked } from '../../lib/scheduler/tracked-order'
 import { buildCharacterGroups, crystalLimitLines, summarizeWorldCrystals } from '../boss-profit/character-groups'
 import {
   categoryTotalsBetween,
@@ -68,11 +68,11 @@ import {
   type CategoryTotal,
   type DaysByDate,
   type StatsTotals,
-} from '@maple-routine/core/features/stats/aggregate'
-import { statsRanges } from '@maple-routine/core/features/stats/periods'
+} from '../stats/aggregate'
+import { statsRanges } from '../stats/periods'
 
-import { dailyContentCompletion, weeklyContentCompletion } from '@maple-routine/core/features/content-scheduler/content-completion'
-import { mergeSharedProgress } from '@maple-routine/core/features/content-scheduler/shared-contents'
+import { dailyContentCompletion, weeklyContentCompletion } from '../content-scheduler/content-completion'
+import { mergeSharedProgress } from '../content-scheduler/shared-contents'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

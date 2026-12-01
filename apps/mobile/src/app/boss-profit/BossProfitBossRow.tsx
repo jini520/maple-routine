@@ -40,7 +40,7 @@ import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mv
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
 import { AlertTriangleIcon } from '../../components/atoms'
 import { ItemRevenuePopover } from './ItemRevenuePopover'
-import { rowHasValuableDrop } from './character-groups'
+import { rowHasValuableDrop } from '@maple-routine/core/features/boss-profit/character-groups'
 import { InsetCell } from './InsetCell'
 
 // BossPortrait의 size prop 기본값(40px, 기존 h-10 관례)과 동일하게 시작값을 맞춘다.

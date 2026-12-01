@@ -14,7 +14,7 @@ import { WEEKLY_CRYSTAL_SALE_LIMIT } from '@maple-routine/core/lib/boss/boss-mat
 import { renderAtom } from '../../../../components/__tests__/render-atom'
 import { CrystalLimitWidget } from '../CrystalLimitWidget'
 import { 뷰모델, 빈_뷰모델, 메이플ID한도, 한도줄, 한도줄목록 } from './widget-fixture'
-import type { TodayViewModel } from '../../view-model'
+import type { TodayViewModel } from '@maple-routine/core/features/today/view-model'
 import { flattenStyle } from '../../../../components/__tests__/render-atom'
 
 const 한줄 = 뷰모델({ crystalLimits: [메이플ID한도([한도줄()])] })

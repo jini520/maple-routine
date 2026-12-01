@@ -6,7 +6,7 @@ import type { BossProfitRow } from '@maple-routine/core/features/boss-profit/sto
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { CrystalSummaryChip } from '../HeadlineChips'
-import type { CharacterGroup } from '../character-groups'
+import type { CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
 import { 다른주간보스, 보스행, 월간보스 } from './harness'
 
 function group(rows: BossProfitRow[]): CharacterGroup {

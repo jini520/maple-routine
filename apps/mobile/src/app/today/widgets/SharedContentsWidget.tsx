@@ -17,7 +17,7 @@ import { CheckBox, Text } from '../../../components/atoms'
 import { WidgetSelect } from '../../../components/organisms/WidgetSelect/WidgetSelect'
 import { useTodaySharedMapleIdStore } from '@maple-routine/core/features/today/shared-maple-id'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import type { SharedContentGroupView, SharedContentItemView } from '../view-model'
+import type { SharedContentGroupView, SharedContentItemView } from '@maple-routine/core/features/today/view-model'
 import type { WidgetProps } from './types'
 
 /** 한 줄의 **고정 높이**. 위젯 2 의 수치 줄과 같은 이유다(빈 오른쪽 칸이 행을 접으면 안 된다). */
