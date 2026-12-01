@@ -17,7 +17,7 @@ docs/
 - **기능 문서**(`features/` · `foundation/`)에는 지금 앱과 웹이 무엇을 하는지만 적는다. 문서 하나를 앱과 웹이 함께 쓰고, 화면과 UX 가 갈리는 곳은 문서 안에서 `## 앱` · `## 웹` 으로 나눈다([[ADR-003]] 결정 11). 관련 소스 표와 동작 표가 중심이다. 왜 그렇게 만들었는지는 `[[ADR-NNN]]` 으로 ADR 에 넘긴다.
 - **ADR**(`adr/`)에는 결정과 그 이유, 그리고 그 결정을 지키는 테스트를 적는다. 결정이 바뀌면 같은 파일에 새 번호를 덧붙여 다시 쓴다. 규칙은 [ADR.md](./ADR.md) 머리에 있다.
 - 두 종류 모두 **지금 구현된 것만** 적는다. 바뀌기 전 내용은 git 히스토리에 있다.
-- 문서의 소스 경로(`features/auth/store.ts` 등)는 그 파일이 든 패키지의 소스 폴더 기준이다. 앱은 `apps/mobile/src`, core 는 `packages/core` 다. 어느 폴더가 어느 패키지에 있는지는 [architecture.md](./foundation/architecture.md) 의 디렉터리에 있다.
+- 문서의 소스 경로(`features/auth/store.ts` 등)는 그 파일이 든 패키지의 소스 폴더 기준이다. 앱은 `apps/mobile/src`, core 는 `packages/core`, 글자 계단은 `packages/tokens` 다. 웹의 파일은 앱과 겹치는 폴더가 있어 `apps/web/src/` 부터 적는다. 어느 폴더가 어느 패키지에 있는지는 [architecture.md](./foundation/architecture.md) 의 디렉터리에 있다.
 
 ## 기능
 

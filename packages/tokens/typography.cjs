@@ -1,4 +1,5 @@
-// 앱의 글자 계단. **크기·줄 높이·굵기를 한 곳에서 못박는다**.
+// 글자 계단. **크기·줄 높이·굵기를 한 곳에서 못박는다**. 앱과 웹이 같은 표를 쓰려고 `packages/tokens` 에 둔다. 앱은
+// `apps/mobile/tailwind.config.js` 가 Tailwind 의 글자 계단으로 읽는다. 색은 앱(직업 테마)과 웹(라이트 · 다크)이 따로라 여기 없다.
 //
 // ## 왜 값으로 적나
 //
@@ -14,7 +15,7 @@
 //
 // Tailwind 기본 계단을 `extend` 로 더하지 않고 **교체한다**. 더하면 여기 없는 이름
 // (`text-4xl` 등)이 살아남아 줄 높이 없는 자리가 다시 생긴다. 이름이 표에 있는지는
-// `src/__tests__/typography-policy.test.ts` 가 검사한다.
+// `apps/mobile/src/__tests__/typography-policy.test.ts` 가 검사한다.
 //
 // ## 비율
 //

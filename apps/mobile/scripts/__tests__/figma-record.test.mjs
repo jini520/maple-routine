@@ -132,10 +132,16 @@ describe('부품 해시', () => {
 })
 
 describe('기록 대조', () => {
+  // 글자 계단은 앱 폴더 밖(`packages/tokens`)에 있어, 임시 폴더에 저장소 모양(`apps/mobile` · `packages/tokens`)을 세운다.
+  let base
   let root
+  let typography
 
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'figma-record-'))
+    base = mkdtempSync(join(tmpdir(), 'figma-record-'))
+    root = join(base, 'apps', 'mobile')
+    typography = join(base, 'packages', 'tokens', 'typography.cjs')
+    mkdirSync(dirname(typography), { recursive: true })
     const component = join(root, 'src', 'components', 'atoms', 'Chip')
     mkdirSync(join(component, '__tests__'), { recursive: true })
     writeFileSync(join(component, 'Chip.tsx'), 'export const Chip = 1\n')
@@ -144,12 +150,12 @@ describe('기록 대조', () => {
     mkdirSync(join(root, 'src', 'components', '__tests__'), { recursive: true })
     mkdirSync(join(root, 'src', 'data'), { recursive: true })
     writeFileSync(join(root, 'src', 'data', 'job-themes.json'), '{"a":1}')
-    writeFileSync(join(root, 'typography.cjs'), 'module.exports = {}\n')
+    writeFileSync(typography, 'module.exports = {}\n')
     writeFileSync(join(root, 'tailwind-v4-axes.cjs'), 'module.exports = {}\n')
   })
 
   afterEach(() => {
-    rmSync(root, { recursive: true, force: true })
+    rmSync(base, { recursive: true, force: true })
   })
 
   it('계층 폴더 아래의 부품 폴더를 계층/이름 으로 센다', () => {
@@ -188,7 +194,7 @@ describe('기록 대조', () => {
     expect(at('{"a":2}')).not.toBe(before)
 
     writeFileSync(join(root, 'src', 'data', 'job-themes.json'), '{"a":1}')
-    writeFileSync(join(root, 'typography.cjs'), 'module.exports = { a: 1 }\n')
+    writeFileSync(typography, 'module.exports = { a: 1 }\n')
     expect(hashComponent(root, FOUNDATIONS)).not.toBe(before)
   })
 })

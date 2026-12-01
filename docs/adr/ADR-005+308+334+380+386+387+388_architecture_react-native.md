@@ -2,7 +2,7 @@
 
 > ⚪ 미구현
 > 옛 번호: ADR-128 · ADR-154 · ADR-155
-> 관련 소스: `package.json` · `pnpm-workspace.yaml` · `jest.config.js` · `tsconfig.json` · `apps/mobile/package.json` · `apps/mobile/app.json` · `apps/mobile/index.ts` · `apps/mobile/src/` · `apps/mobile/modules/capacitor-storage/` · `apps/mobile/src/storage/adapters/` · `packages/core/` · `apps/web/` · `ota/` · `apps/mobile/tailwind-v4-axes.cjs`
+> 관련 소스: `package.json` · `pnpm-workspace.yaml` · `jest.config.js` · `tsconfig.json` · `apps/mobile/package.json` · `apps/mobile/app.json` · `apps/mobile/index.ts` · `apps/mobile/src/` · `apps/mobile/modules/capacitor-storage/` · `apps/mobile/src/storage/adapters/` · `packages/core/` · `packages/tokens/` · `apps/web/` · `ota/` · `apps/mobile/tailwind-v4-axes.cjs`
 
 ## 배경
 
@@ -53,10 +53,11 @@ PlatformView 를 거쳐 성능이 떨어지며, 화면에 나오기 전에 노�
 `capacitor` 는 프레임워크가 아니라 기존 사용자 데이터가 있는 저장소의 이름이다. Capacitor 를 정리한다고
 이 파일들을 지우면 기존 사용자의 데이터가 아무 오류 없이 읽히지 않게 된다.
 
-### 결정 4. 저장소는 pnpm 작업 공간이고, 앱은 `apps/mobile` 에, 공용 로직은 `packages/core` 에 있다
+### 결정 4. 저장소는 pnpm 작업 공간이고, 앱은 `apps/mobile` 에, 웹은 `apps/web` 에, 공용 로직은 `packages/core` 에, 글자 계단은 `packages/tokens` 에 있다
 
 앱(`app.json` · `index.ts` · `App.tsx` · `android/` · `ios/` · `modules/` · `patches/` · `src/` · 앱 설정)은 `apps/mobile` 에 있다.
-앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 웹(Next.js)은 `apps/web` 에 있다(결정 8). 저장소 루트에는 그 밖의 것이 남는다. `docs/` · `site/` · `ota/` · `workers/` · `__tests__/`(저장소 규칙 테스트)와, 저장소 전체를 보는
+앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단(`typography.cjs`)은 `packages/tokens` 에, 웹(Next.js)은 `apps/web` 에 있다(결정 8).
+저장소 루트에는 그 밖의 것이 남는다. `docs/` · `site/` · `ota/` · `workers/` · `__tests__/`(저장소 규칙 테스트)와, 저장소 전체를 보는
 스크립트(`scripts/adr-number.mjs` · `build-site.mjs` · `deploy-site.sh` · `probe-nexon-api.mjs` · `execute.py`)다. 앱을 발행하고 그림을
 만드는 스크립트는 `apps/mobile/scripts/` 에 있다. 결정 8 의 1번 PR 로 옮겼다.
 
@@ -138,8 +139,8 @@ Metro 는 사이클을 찾으면 `Require cycle: …` 경고를 내고, 그 경�
 ### 결정 8. 저장소를 모노레포로 바꾸고 앱을 `apps/mobile` 로 옮긴다 (사용자 선택 2026-11-24 · 2026-11-27 · 2026-11-30)
 
 웹을 Next.js 로 따로 만들고 로직은 앱과 함께 쓰기로 했다([[ADR-307]] 결정 1). 로직을 두 앱이 함께 쓰려면 패키지로 빼야 한다.
-1번 PR(앱을 `apps/mobile` 로 옮기고 pnpm 으로 바꾸기)과 2번 PR(`packages/core` 를 빼기), 4번 PR(`apps/web` 시험 빌드)은 구현했고 지금
-구조는 결정 4 에 있다. 3번 PR 은 아직이다.
+1번 PR(앱을 `apps/mobile` 로 옮기고 pnpm 으로 바꾸기) · 2번 PR(`packages/core` 를 빼기) · 3번 PR(`packages/tokens` 를 빼기) · 4번 PR(`apps/web`
+시험 빌드)은 구현했고 지금 구조는 결정 4 에 있다.
 
 모노레포는 git 저장소 하나 안에서 폴더마다 `package.json` 을 따로 두는 구조다. 브랜치 · PR · 이슈는 지금처럼 하나다. 앱과 웹이 로직을
 한 트리에서 함께 고쳐야 같은 로직을 쓴다. 웹이 다른 저장소에 있으면 core 를 패키지로 내고 버전을 올려야 해서, 두 앱이 다른 버전의
@@ -149,7 +150,7 @@ Metro 는 사이클을 찾으면 `Require cycle: …` 경고를 내고, 그 경�
 apps/mobile/      RN 앱. app.json · index.ts · ios/ · android/ · modules/ · 화면 · 저장소와 네이티브 어댑터
 apps/web/         Next.js 웹
 packages/core/    features · lib · storage · nexon · server · native 의 포트와 그 앞 함수, 이들이 쓰는 타입 · 상수
-packages/tokens/  글자 역할표. 색은 앱(직업 테마)과 웹(라이트 · 다크)이 따로다
+packages/tokens/  글자 계단(크기 · 줄 높이 · 굵기). 색은 앱(직업 테마)과 웹(라이트 · 다크)이 따로다
 ```
 
 **서버 저장소(`maple-routine-server`)는 합치지 않는다**(사용자 선택 2026-11-27). 서버 main 은 운영 박스에 배포된 코드를, 앱 main 은 스토어
@@ -237,7 +238,10 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
   2. `packages/core` 를 뺀다. 구현했다(#1208). 위의 플랫폼 라이브러리와 화면 코드에 기대던 곳을 포트 · core 의 타입으로 바꾸고, core 가
      플랫폼 라이브러리를 가져오지 않는지 보는 테스트를 더했다. 1번처럼 앞뒤 JS 번들의 모듈 · 버전을 견주고, JS 만 옮기므로 지문이
      그대로인지 확인했다.
-  3. `packages/tokens` 를 뺀다.
+  3. `packages/tokens` 를 뺀다. 구현했다(#1208). 글자 계단(`typography.cjs`)만 옮겼다. 역할마다 어느 칸을 고르는지는
+     `foundation/design-system/typography.md` 의 역할표에 있다. 앱은 `tailwind.config.js` 가 `@maple-routine/tokens/typography.cjs` 로
+     읽는다. 색과 Tailwind v4 축(`tailwind-v4-axes.cjs`)은 앱에 둔다. 색은 앱과 웹이 따로이고, 축은 NativeWind 가 쓰는 Tailwind v3 에 v4 값을
+     옮겨 적은 파일이라 Tailwind v4 를 쓰는 웹에는 필요 없다. JS 만 옮기므로 앞뒤 번들 · 지문이 같은지 확인했다.
   4. `apps/web` 시험 빌드. 구현했다(#1208). Next.js 16 의 정적 내보내기로 core 를 불러 첫 로딩 크기와 브라우저 SQLite 를 쟀다.
      고른 SQLite 와 잰 값은 [[ADR-307]] 결정 3 에 있다. 웹도 core 를 패키지 이름으로 가져오고, core 의 TS 원본은 Next 가
      `transpilePackages` 로 함께 컴파일한다. core 와 끌어올린 `node_modules` 가 `apps/web` 밖에 있어서 Turbopack 의 루트를 작업 공간
@@ -280,8 +284,8 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
 - ADR-386 (2026-12-01): 결정 8 의 1번 PR 을 구현해 결정 4 를 옮긴 구조로 다시 썼다. 패치를 pnpm `patchedDependencies` 로, 설치
   스크립트를 `onlyBuiltDependencies` 로 옮기고 `nodeLinker` 를 `pnpm-workspace.yaml` 에 두었다. lock 을 옮길 때 번들의 `semver` 버전이
   바뀌어 7.8.5 로 못박았다(#1208)
-- ADR-387 (2026-12-01): 결정 8 의 2번 PR 을 구현했다. 직업 테마 · 화면 치수 · 스타일 상수는 앱에 남기고, 앱 버전 · 앱 상태 · iOS 모달
-  닫기 · 스트리밍 fetch 는 포트로 받고, 그림 표는 core 로 옮겼다. core 는 `src/` 와 `exports` 없이 패키지 폴더에 바로 둔다. 결정 4 에
-  core 의 자리와 도구를 더했다(#1208)
+- ADR-387 (2026-12-01): 결정 8 의 2 · 3번 PR 을 구현했다. 직업 테마 · 화면 치수 · 스타일 상수는 앱에 남기고, 앱 버전 · 앱 상태 · iOS 모달
+  닫기 · 스트리밍 fetch 는 포트로 받고, 그림 표는 core 로 옮겼다. core 는 `src/` 와 `exports` 없이 패키지 폴더에 바로 둔다. 글자 계단은
+  `packages/tokens` 로 옮기고 색 · Tailwind v4 축은 앱에 두었다. 결정 4 에 core · tokens 의 자리와 도구를 더했다(#1208)
 - ADR-388 (2026-12-01): 결정 8 의 4번 PR 을 구현했다. `apps/web` 에 Next.js 시험 빌드를 두고, 결정 4 의 도구(타입 검사 · jest ·
   린트 · 웹 명령)에 웹을 더했다(#1208)

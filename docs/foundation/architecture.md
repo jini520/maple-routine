@@ -18,14 +18,15 @@
 
 ## 디렉터리
 
-저장소는 pnpm 작업 공간이다. 앱은 `apps/mobile` 에, 웹은 `apps/web` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에 있다. 저장소 루트에는 그 밖의 것
+저장소는 pnpm 작업 공간이다. 앱은 `apps/mobile` 에, 웹은 `apps/web` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단은 `packages/tokens` 에 있다. 저장소 루트에는 그 밖의 것
 (문서 · 안내 사이트 · 저장소 스크립트)이 남는다. 루트에서 `pnpm install` 한 번으로 작업 공간 전체의 패키지를 깔고, `node_modules` 는
 루트 하나에 모인다([[ADR-005]] 결정 4).
 
 문서에 적는 소스 경로는 그 파일이 든 패키지의 소스 폴더 기준이다. 앱은 `apps/mobile/src`, core 는 `src` 가 없어 `packages/core` 자체다.
 `app/` · `components/` · `hooks/` · `navigation/` 은 앱에, `features/` · `lib/` · `storage/` · `nexon/` · `server/` · `native/` · `types/` 는
 대부분 core 에 있다. 같은 경로가 앱과 core 에 함께 있지 않아서 경로 하나로 파일 하나를 찾는다. 웹의 파일은 `apps/web/src/` 부터 적는다.
-웹에도 `app/` · `storage/adapters/` 가 있어 앱의 경로와 겹치기 때문이다. 패키지 밖의 파일은 저장소 루트 기준으로 적는다.
+웹에도 `app/` · `storage/adapters/` 가 있어 앱의 경로와 겹치기 때문이다. 글자 계단은 파일 하나라 `packages/tokens/typography.cjs` 로 적고,
+패키지 밖의 파일은 저장소 루트 기준으로 적는다.
 
 ```
 package.json · pnpm-workspace.yaml · pnpm-lock.yaml   작업 공간. 설치 설정(nodeLinker · 패치 · 설치 스크립트)은 pnpm-workspace.yaml
@@ -82,6 +83,9 @@ packages/core/    앱과 웹이 함께 쓰는 로직. src 없이 폴더를 바�
 ├── navigation/   하단바 그룹 표 · 라우트 이름 타입
 ├── types/        공용 타입
 └── __fixtures__/ 테스트가 쓰는 게임 데이터 표와 그림 경로
+packages/tokens/  앱과 웹이 함께 쓰는 글자 계단. 앱은 @maple-routine/tokens/typography.cjs 로 가져온다
+├── package.json
+└── typography.cjs  글자 크기 · 줄 높이 · 굵기 표. 역할마다 고르는 표는 design-system/typography.md
 ```
 
 ## 레이어

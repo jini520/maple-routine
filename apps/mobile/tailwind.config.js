@@ -20,7 +20,7 @@ const path = require('node:path')
 
 const jobThemes = require('./src/data/job-themes.json')
 const { theme } = require('./tailwind-v4-axes.cjs')
-const { fontSize, fontWeight } = require('./typography.cjs')
+const { fontSize, fontWeight } = require('@maple-routine/tokens/typography.cjs')
 
 /** `job-themes.json` 항목에서 색 토큰이 **아닌** 필드. 나머지는 전부 38토큰이다. */
 const NON_TOKEN_FIELDS = new Set(['mode', 'category', 'background'])
@@ -76,6 +76,6 @@ module.exports = {
   // v4 와 다른 값이 그대로 산다. 색도 같은 이유로 교체다: v3 기본 팔레트(`red-500` 등)를 남겨 두면
   // 테마를 안 따라가는 색을 쓰고도 빌드가 성공한다.
   // 글자 계단도 **교체**다. `extend` 로 더하면 줄 높이 없는 기본 이름이 살아남는다
-  // (`typography.cjs` 머리말).
+  // (`packages/tokens/typography.cjs` 머리말).
   theme: { ...theme, colors, fontSize, fontWeight },
 }

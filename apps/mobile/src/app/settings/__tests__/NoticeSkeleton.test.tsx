@@ -11,7 +11,7 @@ import { topLinesIn } from './row-lines'
 const HIDDEN = { includeHiddenElements: true } as const
 
 /** `NoticeLines` 의 제목·날짜가 쓰는 글자 계단. 줄 높이는 그 표가 든다. */
-const { fontSize } = require('../../../../typography.cjs') as {
+const { fontSize } = require('@maple-routine/tokens/typography.cjs') as {
   fontSize: Record<string, [string, { lineHeight: string }]>
 }
 

@@ -58,7 +58,7 @@ Figma 의 글꼴은 Noto Sans KR 이고 Pretendard 로 바꾸지 않는다. Figm
 
 ## 코드와 맞추기
 
-부품(`apps/mobile/src/components/`)이나 토큰(`apps/mobile/src/data/job-themes.json` · `apps/mobile/typography.cjs` · `apps/mobile/tailwind-v4-axes.cjs`)의 코드를 바꾸면 같은 작업에서
+부품(`apps/mobile/src/components/`)이나 토큰(`apps/mobile/src/data/job-themes.json` · `packages/tokens/typography.cjs` · `apps/mobile/tailwind-v4-axes.cjs`)의 코드를 바꾸면 같은 작업에서
 Figma 의 같은 부품도 맞춘다. 맞추지 않으면 정책 테스트가 실패한다.
 
 1. 코드를 고친다.

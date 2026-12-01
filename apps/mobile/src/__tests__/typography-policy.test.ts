@@ -1,4 +1,4 @@
-// 글자 계단은 `typography.cjs` 한 표가 쥔다.
+// 글자 계단은 `packages/tokens/typography.cjs` 한 표가 쥔다.
 //
 // Tailwind 기본 계단을 **교체**했기 때문에, 표에 없는 이름을 쓰면 그 클래스가 **조용히 사라진다**
 // (NativeWind 는 못 만든 유틸리티를 그냥 안 낸다. 에러가 아니다). 화면에서만 드러나는 종류의
@@ -9,7 +9,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
-const { fontSize, fontWeight } = require('../../typography.cjs') as {
+const { fontSize, fontWeight } = require('@maple-routine/tokens/typography.cjs') as {
   fontSize: Record<string, unknown>
   fontWeight: Record<string, unknown>
 }
