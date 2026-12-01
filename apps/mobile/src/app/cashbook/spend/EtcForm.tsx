@@ -14,17 +14,17 @@ import { mesoTextOf, mesoValueOf } from '@maple-routine/core/lib/meso-input/meso
 import { Segment } from '../../../components/molecules/Segment/Segment'
 import {
   FREE_CURRENCY_LABELS,
+  amountChipsOf,
   currencyOfLabel,
   labelOfCurrency,
   unitOfCurrency,
   type FreeCurrency,
 } from '@maple-routine/core/lib/cashbook/free-currency'
-import { CASH_QUICK_ADDS, POINT_AMOUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { spendCategoryNameOf } from '@maple-routine/core/lib/cashbook/categories'
 import { mesoMarketFeeOf, spentPointToMeso } from '@maple-routine/core/lib/cashbook/spend-catalog'
-import { ownerFieldsOf, ownerValueOf } from '../character-options'
+import { ownerFieldsOf, ownerValueOf } from '@maple-routine/core/features/cashbook/owner-value'
 import { AmountInput, FieldCard, FieldRow, OwnerField, TextField } from '../sheet-fields'
-import { useCountField } from '../use-count-field'
+import { useCountField } from '@maple-routine/core/features/cashbook/use-count-field'
 import { RateRow, type SpendFormProps } from './form-shared'
 import { useHeaderSlot, useSaveSlot } from './form-slots'
 import { useSpendSubmit } from '../../../hooks/useSpendSubmit'
@@ -151,7 +151,7 @@ export function EtcForm(props: SpendFormProps): React.JSX.Element {
             icon={currency === 'meso' ? 'meso' : undefined}
             unit={unitOfCurrency(currency)}
             reading={currency === 'meso'}
-            chips={currency === 'cash' ? CASH_QUICK_ADDS : currency === 'point' ? POINT_AMOUNT_QUICK_ADDS : undefined}
+            chips={amountChipsOf(currency)}
             value={typedText}
             onChange={setTypedText}
           />

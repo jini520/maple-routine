@@ -1,8 +1,8 @@
 import { useState } from 'react'
 
-import { autoFeeFrom, useAutoFee, useMvpGradeContext, type AutoFee } from '@maple-routine/core/features/mvp-grade/store'
-import type { FeePercent } from '@maple-routine/core/lib/cashbook/item-split'
-import type { IncomeRecord } from '@maple-routine/core/storage/income'
+import { autoFeeFrom, useAutoFee, useMvpGradeContext, type AutoFee } from '../mvp-grade/store'
+import type { FeePercent } from '../../lib/cashbook/item-split'
+import type { IncomeRecord } from '../../storage/income'
 
 /**
  * `자동` 을 끄면 서는 수수료 조각 셋.

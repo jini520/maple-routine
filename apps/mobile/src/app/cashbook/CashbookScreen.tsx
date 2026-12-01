@@ -62,6 +62,7 @@ import { WEEKDAY_LABELS_RESET, formatDayLabel, monthIncomeMax, monthKeyOf, perio
 import { apiWindowRange, historyFloorDateKey, monthWindow } from '@maple-routine/core/features/cashbook/range'
 import { enhancedItemIconOf, recordIconOf } from '@maple-routine/core/features/cashbook/row-icon'
 import { loadSheetAccounts, type SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
+import { removeManualRecord, saveIncomeRecord, saveIncomeRecords, saveRecordEdit, saveSpendRecord } from '@maple-routine/core/features/cashbook/record-actions'
 import { formatMesoCompact, formatMesoSigned } from '@maple-routine/core/lib/cashbook/meso-compact'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import {
@@ -75,19 +76,11 @@ import {
   nextLastEpicDungeonRewards,
   loadFragmentStorage,
   loadHuntFragmentFloor,
-  isFragmentShortage,
   loadHexaStorageChecks,
   loadHexaStorages,
   loadHexaOwnerOf,
   loadTrackedCharacters,
-  recordIncome,
-  recordIncomes,
-  recordSpend,
-  editIncome,
-  editMesoMarketExchange,
-  editSpend,
   exchangeSpendViewOf,
-  removeRecord,
   isManualRecord,
   rowKeyOf,
   spendMesoOf,
@@ -895,41 +888,18 @@ export function CashbookScreen(): React.JSX.Element {
   }, [])
 
   /**
-   * 저장 둘. 던지면 다시 던진다.
-   *
-   * 삼키면 시트가 닫히고, 닫힌 뒤에는 친 것이 사라져 화면에 적혔다 와 구분되지 않는 그림만
-   * 남는다. 토스트는 여기서 띄우고(저장소 실패는 화면의 몫이다) 자리를 지키는 일은 시트가 한다.
-   *
-   * 저장 뒤 다시 읽지 않는다. 쓰기가 표의 판을 올리면 그 표를 읽는 쿼리가 무효화된다.
+   * 새 기록의 저장. 토스트와 다시 던지기는 core `record-actions` 가 한다. 저장한 값은 다음 새 기록의 기본값으로 든다.
+   * 다시 읽지 않고 저장과 같은 규칙으로 든다.
    */
   async function saveIncome(draft: IncomeDraft): Promise<void> {
-    try {
-      await recordIncome(draft, new Date())
-    } catch (error) {
-      useToastStore.getState().showError('수입을 적지 못했습니다')
-      throw error
-    }
-    // 방금 적은 사냥이 그 캐릭터의 다음 기본값이다. 다시 읽지 않고 저장과 같은 규칙으로 든다.
+    await saveIncomeRecord(draft)
+    // 방금 적은 사냥이 그 캐릭터의 다음 기본값이다.
     setLastHunts((current) => nextLastHunts(draft, current))
   }
 
-  async function saveIncomes(drafts: readonly IncomeDraft[]): Promise<void> {
-    try {
-      await recordIncomes(drafts, new Date())
-    } catch (error) {
-      useToastStore.getState().showError('수입을 적지 못했습니다')
-      throw error
-    }
-  }
-
   async function saveSpend(draft: SpendDraft, sheet: SpendSheetState = {}): Promise<void> {
-    try {
-      await recordSpend(draft, new Date(), sheet)
-    } catch (error) {
-      useToastStore.getState().showError('지출을 적지 못했습니다')
-      throw error
-    }
-    // 시세는 방금 저장한 값이 다음 기본값이다. 다시 읽지 않고 그대로 든다.
+    await saveSpendRecord(draft, sheet)
+    // 시세는 방금 저장한 값이 다음 기본값이다.
     if (draft.pointPer100mMeso !== null) setLastPointRate(draft.pointPer100mMeso)
     // 헥사 체크도 같다. 다음 새 헥사 폼이 이 상태로 열린다.
     const hexa = draft.hexa
@@ -937,44 +907,6 @@ export function CashbookScreen(): React.JSX.Element {
     // 수입 이전 · 에픽던전도 저장과 같은 규칙으로 든다.
     setLastBossIncomeTransfers((current) => nextLastBossIncomeTransfers(draft, sheet, current))
     setLastEpicDungeonRewards((current) => nextLastEpicDungeonRewards(draft, current))
-  }
-
-  /**
-   * 고치기. `id` 와 `recordedAt` 을 그대로 얹는다. 시트는 그 둘을 모르므로(초안만 만든다)
-   * 여기서 원본과 합쳐야 고친 시각이 적은 시각을 덮지 않는다.
-   */
-  async function saveEdit(entry: ManualDayRecord, draft: IncomeDraft | SpendDraft): Promise<void> {
-    try {
-      // 메소마켓 환전 수수료는 금액의 부호로 지출 · 수입을 다시 고른다. 원본이 수입이어도 지출 시트에서 고친다.
-      if ('exchange' in draft && draft.exchange !== undefined) {
-        await editMesoMarketExchange(entry, draft as SpendDraft)
-      } else if (entry.kind === 'spend') {
-        // 메소마켓 수수료율도 원본의 것을 얹는다. 시트는 요율을 모르고, 적힌 요율은 고쳐도 그대로다.
-        await editSpend({
-          ...(draft as SpendDraft),
-          id: entry.record.id,
-          recordedAt: entry.record.recordedAt,
-          mesoMarketFeePercent: entry.record.mesoMarketFeePercent,
-        })
-      } else {
-        await editIncome({ ...(draft as IncomeDraft), id: entry.record.id, recordedAt: entry.record.recordedAt })
-      }
-    } catch (error) {
-      // 사냥 기록의 조각을 정산 · 헥사 강화가 가져갔으면 다시 저장해도 막힌다. 그 기록을 먼저 고쳐야 해서 까닭을 말한다.
-      const blocked = entry.kind === 'income' && entry.record.category === 'hunting' && isFragmentShortage(error)
-      useToastStore.getState().showError(blocked ? '조각을 사용한 기록이 있어 고칠 수 없습니다' : '기록을 고치지 못했습니다')
-      throw error
-    }
-  }
-
-  async function deleteEntry(entry: ManualDayRecord): Promise<void> {
-    try {
-      await removeRecord(entry)
-    } catch (error) {
-      const blocked = entry.kind === 'income' && entry.record.category === 'hunting' && isFragmentShortage(error)
-      useToastStore.getState().showError(blocked ? '조각을 사용한 기록이 있어 지울 수 없습니다' : '기록을 지우지 못했습니다')
-      throw error
-    }
   }
 
   /**
@@ -1280,10 +1212,10 @@ export function CashbookScreen(): React.JSX.Element {
           editing={typeof sheet === 'object' ? sheet.record : undefined}
           startCategory={startCategory}
           onSave={
-            typeof sheet === 'object' ? (draft) => saveEdit(sheet, draft) : saveIncome
+            typeof sheet === 'object' ? (draft) => saveRecordEdit(sheet, draft) : saveIncome
           }
-          onSaveMany={saveIncomes}
-          onDelete={typeof sheet === 'object' ? () => deleteEntry(sheet) : undefined}
+          onSaveMany={saveIncomeRecords}
+          onDelete={typeof sheet === 'object' ? () => removeManualRecord(sheet) : undefined}
           onClose={() => setSheet(null)}
         />
       )}
@@ -1308,8 +1240,8 @@ export function CashbookScreen(): React.JSX.Element {
           // 주간 보스 수입 이전의 체크 박스가 그 주 결정석 몫을 읽을 때 부른다.
           loadWeekCrystalMeso={loadWeekCrystal}
           editing={typeof sheet === 'object' ? spendViewOf(sheet) : undefined}
-          onSave={typeof sheet === 'object' ? (draft) => saveEdit(sheet, draft) : saveSpend}
-          onDelete={typeof sheet === 'object' ? () => deleteEntry(sheet) : undefined}
+          onSave={typeof sheet === 'object' ? (draft) => saveRecordEdit(sheet, draft) : saveSpend}
+          onDelete={typeof sheet === 'object' ? () => removeManualRecord(sheet) : undefined}
           onClose={() => setSheet(null)}
         />
       )}

@@ -14,7 +14,7 @@ import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { openInputCard } from '@maple-routine/core/features/input-card/store'
 import { POINT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
-import type { SpendSheetState } from '@maple-routine/core/features/cashbook/records'
+import type { SpendDraft, SpendSheetState } from '@maple-routine/core/features/cashbook/records'
 import type { SpendCategoryKey } from '@maple-routine/core/lib/cashbook/categories'
 import type { HexaStorages } from '@maple-routine/core/lib/cashbook/hexa-matrix'
 import type { HexaStorageChecks } from '@maple-routine/core/storage/hexa-storage-checks'
@@ -22,11 +22,7 @@ import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-b
 import type { LastEpicDungeonRewards } from '@maple-routine/core/storage/last-epic-dungeon-rewards'
 import { type SpendRecord } from '@maple-routine/core/storage/spend'
 
-/**
- * 저장할 값에서 **어댑터가 아니라 화면이 정하는 것 둘**(`id`·`recordedAt`)과, 저장할 때 붙는 메소마켓 수수료율을 뺀
- * 나머지.
- */
-export type SpendDraft = Omit<SpendRecord, 'id' | 'recordedAt' | 'mesoMarketFeePercent'>
+export type { SpendDraft }
 
 /** 저장 줄이 그리는 값과 누를 때 부를 것. 시트가 이것을 받아 바닥에 세운다. */
 export interface SpendSaveSlot {

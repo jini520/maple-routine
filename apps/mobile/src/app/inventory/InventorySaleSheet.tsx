@@ -22,7 +22,7 @@ import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { netProceedsMeso } from '@maple-routine/core/lib/cashbook/item-split'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
-import { useSaleFeeChoice } from '../cashbook/income/sale-fee'
+import { useSaleFeeChoice } from '@maple-routine/core/features/cashbook/sale-fee-choice'
 import { SaveRow } from '../cashbook/income/form-shared'
 import { AmountInput, FieldCard, FieldRow, MemoInput, SheetDateField } from '../cashbook/sheet-fields'
 

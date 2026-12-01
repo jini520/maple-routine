@@ -13,25 +13,21 @@
  *
  * 상태가 이 컴포넌트에 매여 있으므로 다른 분류로 옮기면 함께 사라진다.
  */
-import { useState } from 'react'
 import { Pressable } from 'react-native'
 
 import { Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
-import { mesoTextOf, mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
+import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { Segment } from '../../../components/molecules/Segment/Segment'
 import { FeeRow } from '../../../components/organisms/FeeRow/FeeRow'
-import { netProceedsMeso } from '@maple-routine/core/lib/cashbook/item-split'
 import { characterDecorOf, requiredCharacterOptions } from '../character-options'
-import { countsQuantity, itemKindNameOf, itemKinds, type ItemKindKey } from '@maple-routine/core/lib/cashbook/categories'
+import { itemKindNameOf, itemKinds } from '@maple-routine/core/lib/cashbook/categories'
 import { ItemPickField } from '../item-pick-field'
-import { useItemPick } from '../../../hooks/useItemPick'
+import { useItemSaleForm } from '@maple-routine/core/features/cashbook/item-sale-form'
 import { AmountInput, FieldCard, FieldRow, MemoInput, SelectRow } from '../sheet-fields'
-import { useCountField } from '../use-count-field'
 import { type IncomeFormProps } from './form-shared'
 import { useSaveSlot } from './form-slots'
-import { useSaleFeeChoice } from './sale-fee'
-import { useSheetSubmit } from '../../../hooks/useSheetSubmit'
+import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
 import { openInputCard } from '@maple-routine/core/features/input-card/store'
 import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
@@ -40,75 +36,16 @@ import { acceptMesoText, settleMesoText } from '@maple-routine/core/lib/meso-inp
 
 export function ItemSaleForm(props: IncomeFormProps): React.JSX.Element {
   const editing = props.editing !== undefined
-  const [ocid, setOcid] = useState<string | null>(props.editing?.ocid ?? null)
-  /** `null` 은 종류 칸이 생기기 전 행이고 장비다. */
-  const [itemKind, setItemKind] = useState<ItemKindKey>(props.editing?.itemKind ?? itemKinds()[0]?.key ?? 'equipment')
-  const { text: quantityText, pristine: quantityPristine, set: setQuantityText, reset: resetQuantity } =
-    useCountField(props.editing?.quantity)
-  /**
-   * 치는 값은 판매 대금(장비)이나 단가(소비 · 기타)다. 행에 남는 것은 수수료를 뗀 합계라 되짚을 때
-   * 뗀 몫을 되돌리고 수량으로 나눈다. 요율만 들고 역산하면 내림 때문에 1 메소가 어긋난다.
-   */
-  const [typedText, setTypedText] = useState(() => {
-    if (props.editing === undefined) return mesoTextOf(0)
-    const total = (props.editing.mesoAmount ?? 0) + (props.editing.saleFeeMeso ?? 0)
-    return mesoTextOf(Math.round(total / (props.editing.quantity ?? 1)))
-  })
-  const [memo, setMemo] = useState(props.editing?.memo ?? '')
-  const fee = useSaleFeeChoice(props.editing, ocid, props.dateKey)
-  const { saving, submit, remove } = useSheetSubmit(props)
-  // 목록에서 고르면 그 아이템의 종류로 바꾼다. 종류를 바꿀 때처럼 수량은 1 로 돌아간다.
-  const item = useItemPick(props.editing, (kind) => {
-    if (kind === itemKind) return
-    setItemKind(kind)
-    resetQuantity()
-  })
+  const form = useItemSaleForm(props.editing, props.dateKey)
+  const { item, typedText, amountLabel } = form
   const name = item.name
-
-  const feePercent = fee.percent
-  const counts = countsQuantity(itemKind)
-  const quantity = mesoValueOf(quantityText)
-  const amountLabel = counts ? '단가' : '판매 대금'
-  /** 수수료를 떼기 전 합계. */
-  const gross = counts ? mesoValueOf(typedText) * quantity : mesoValueOf(typedText)
-  /** 분배 계산기의 계산을 **그대로 부른다**. 수수료 쪽을 내림한다(= 손에 남는 쪽이 커진다). */
-  const net = feePercent === null ? gross : netProceedsMeso(gross, feePercent)
-  // 요율을 캐릭터가 속한 ID 의 등급에서 찾아 캐릭터를 골라야 저장된다.
-  const canSave = gross > 0 && ocid !== null && fee.ready
-
-  /** 종류를 바꾸면 수량은 1 로 돌아가고 친 금액은 남는다. 수량 1 이면 판매 대금과 단가가 같은 값이다. */
-  function selectItemKind(name: string): void {
-    const next = itemKinds().find((each) => each.name === name)?.key
-    if (next === undefined) return
-    setItemKind(next)
-    resetQuantity()
-  }
+  const { saving, submit, remove } = useSheetSubmit(props)
 
   useSaveSlot(props.setSave, {
     editing,
-    canSave,
+    canSave: form.canSave,
     saving,
-    onSave: () =>
-      void submit({
-        ocid,
-        earnedOn: props.dateKey,
-        category: 'item_sale',
-        // 빈 칸은 `null` 이다. 빈 문자열을 넣으면 **적었는데 비어 있다** 와 **안 적었다** 가 같아진다.
-        ...item.fields,
-        // 수수료를 뗀 값이다. 집계가 보는 칸이 이것 하나다.
-        mesoAmount: net,
-        saleFeePercent: feePercent,
-        saleFeeMeso: feePercent === null ? null : gross - net,
-        saleFeeAuto: fee.auto,
-        pointAmount: null,
-        pointPer100mMeso: null,
-        cashAmount: null,
-        // 곱했을 때만 싣는다. 장비 행의 `null` 이 곧 하나를 판 행이다.
-        quantity: counts ? quantity : null,
-        itemKind,
-        hunt: null,
-        memo,
-      }),
+    onSave: () => void submit(form.draft),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })
 
@@ -120,8 +57,8 @@ export function ItemSaleForm(props: IncomeFormProps): React.JSX.Element {
           label="캐릭터"
           placeholder="캐릭터 선택"
           options={requiredCharacterOptions(props.characters)}
-          selected={ocid}
-          onSelect={setOcid}
+          selected={form.ocid}
+          onSelect={form.setOcid}
           decorOf={characterDecorOf(props.characters)}
         />
 
@@ -138,12 +75,12 @@ export function ItemSaleForm(props: IncomeFormProps): React.JSX.Element {
         </FieldRow>
 
         {/* 목록에서 고른 아이템은 종류가 정해져 있어 칸이 없고, 목록에 없는 이름을 쳤을 때만 선다. */}
-        {item.picked === null && name !== '' && (
+        {form.showsKind && (
           <FieldRow label="종류" testID="income-sheet-item-kind">
             <Segment size="sm"
               options={itemKinds().map((each) => each.name)}
-              selected={itemKindNameOf(itemKind)}
-              onSelect={selectItemKind}
+              selected={itemKindNameOf(form.itemKind)}
+              onSelect={form.selectItemKind}
             />
           </FieldRow>
         )}
@@ -165,7 +102,7 @@ export function ItemSaleForm(props: IncomeFormProps): React.JSX.Element {
                 unitKey: 'itemSale',
                 chips: MESO_QUICK_ADDS,
                 value: typedText,
-                onConfirm: (next) => setTypedText(settleMesoText(acceptMesoText(typedText, next))),
+                onConfirm: (next) => form.setTypedText(settleMesoText(acceptMesoText(typedText, next))),
               })
             }
             className="h-5 flex-1"
@@ -189,7 +126,7 @@ export function ItemSaleForm(props: IncomeFormProps): React.JSX.Element {
           </Text>
         </FieldRow>
 
-        {counts && (
+        {form.counts && (
           // 스테퍼가 아니라 치는 칸이다. 아이템 구매의 수량 칸과 같은 모양이다.
           <FieldRow label="수량">
             <AmountInput
@@ -198,22 +135,22 @@ export function ItemSaleForm(props: IncomeFormProps): React.JSX.Element {
               context={name === '' ? undefined : name}
               unit="개"
               chips={COUNT_QUICK_ADDS}
-              value={quantityText}
-              pristine={quantityPristine}
-              onChange={setQuantityText}
+              value={form.quantity.text}
+              pristine={form.quantity.pristine}
+              onChange={form.quantity.set}
             />
             <Text className="ml-1.5 shrink-0 text-xs text-text-muted">개</Text>
           </FieldRow>
         )}
 
-        <FeeRow testID="income-sheet-fee" label="수수료" {...fee.row} />
+        <FeeRow testID="income-sheet-fee" label="수수료" {...form.fee.row} />
       </FieldCard>
 
-      <MemoInput testID="income-sheet-memo" memo={memo} context={name === '' ? undefined : name} onChange={setMemo} />
+      <MemoInput testID="income-sheet-memo" memo={form.memo} context={name === '' ? undefined : name} onChange={form.setMemo} />
 
       <AmountFigure
         // 아이템 판매의 큰 숫자는 합계다. 수수료를 뗀 값이고 앱이 세므로 못 친다.
-        value={net}
+        value={form.net}
         unit="메소"
         testID="income-sheet-amount"
       />

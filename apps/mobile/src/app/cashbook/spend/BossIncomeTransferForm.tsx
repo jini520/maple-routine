@@ -16,7 +16,7 @@ import { spendCategoryNameOf } from '@maple-routine/core/lib/cashbook/categories
 import type { FeePercent } from '@maple-routine/core/lib/cashbook/item-split'
 import { useSpendSubmit } from '../../../hooks/useSpendSubmit'
 import { characterDecorOf, requiredCharacterOptions } from '../character-options'
-import { useSaleFeeChoice } from '../income/sale-fee'
+import { useSaleFeeChoice } from '@maple-routine/core/features/cashbook/sale-fee-choice'
 import { AmountInput, FieldCard, FieldRow, SelectRow } from '../sheet-fields'
 import { type SpendFormProps } from './form-shared'
 import { useHeaderSlot, useSaveSlot } from './form-slots'

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { mesoTextOf } from '@maple-routine/core/lib/meso-input/meso-pad'
+import { mesoTextOf } from '../../lib/meso-input/meso-pad'
 
 /**
  * 기본값 1 로 서는 수를 드는 훅. 수량 다섯과 사냥 두 폼(계산기 · 직접 입력)의 `소재` 가 쓴다.
