@@ -19,7 +19,7 @@ import type { IncomeCategoryKey } from '@maple-routine/core/lib/cashbook/categor
 import type { NoticeKind } from '@maple-routine/core/types/notice'
 import type { BossCycle } from '@maple-routine/core/types/scheduler'
 
-// 바의 상태 계산(`bar-groups.ts`)이 쓰는 이름이라 core 에 있다. 화면 쪽은 지금처럼 이 파일에서 가져온다.
+// 바의 상태 계산(`bar-groups.ts`)이 쓰는 이름이라 core 에 있다. 화면 쪽은 이 파일에서 가져온다.
 export type { LayerRouteName, TabRouteName }
 
 export type TabParamList = {

@@ -87,7 +87,7 @@ import type {
   ShareValue,
 } from '@maple-routine/core/types/input-card'
 
-// 값의 타입은 core 에 있다. 화면 쪽은 지금처럼 이 파일에서 가져온다.
+// 값의 타입은 카드를 여는 로직도 써서 core 에 있다. 화면 쪽은 이 파일에서 가져온다.
 export type {
   FeeSeed,
   FeesSpec,

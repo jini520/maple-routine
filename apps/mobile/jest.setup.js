@@ -43,8 +43,8 @@ beforeEach(() => {
 // 포트의 테스트 기본값. 이것이 없으면 앱을 렌더하기만 하는 테스트가 `…가 주입되지 않았습니다` 에러를 던진다.
 require('@maple-routine/core/storage/__tests__/fake-preferences').installFakePreferences()
 require('@maple-routine/core/native/__tests__/fake-native-ports').installNoopNativePorts()
-// core 로 옮기며 포트로 바꾼 셋(앱 신원 · 앱 상태 · 모달 닫기)은 RN 어댑터를 꽂는다. 옮기기 전에는 core 코드가 RN 을
-// 직접 불렀으므로, 같은 RN 목을 거쳐야 테스트가 옮기기 전과 같은 값을 본다. 테마 표면 포트는 앱에 있어 여기서 비워 둔다.
+// 앱 신원 · 앱 상태 · 모달 닫기 포트에는 RN 어댑터를 꽂는다. 테스트가 RN 목(`Platform` · `AppState`)과 앱의 모달 게이트로
+// 이 값들을 정하기 때문이다. 테마 표면 포트는 앱에 있어 아무것도 안 하는 구현을 꽂는다.
 {
   const ports = require('@maple-routine/core/native/ports')
   ports.setAppInfoPort(require('./src/native/adapters/rn-app-info').rnAppInfoPort)
