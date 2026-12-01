@@ -81,7 +81,7 @@ export function WebModal({
             onClick={onClose}
             className="flex size-7 shrink-0 items-center justify-center rounded-full text-text-muted hover:bg-field"
           >
-            <X size={18} strokeWidth={2} aria-hidden="true" />
+            <X size={16} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
         <div className="-mr-4 min-h-0 overflow-y-auto pr-4">{children}</div>
