@@ -61,7 +61,7 @@
 ## 함께 쓰는 값
 
 앱과 웹이 같은 값을 써야 하는 것은 `packages/tokens` 에 둔다. 한쪽에만 적으면 그쪽만 고쳐져 두 화면이 갈린다. 화면 색은 앱(직업 테마)과
-웹(라이트 · 다크)이 따로라 여기 없다([[ADR-086]] 결정 6). 보스 난이도 배지 색과 고가 드롭의 오로라 색만 테마와 상관없는 색이라 여기 둔다.
+웹(라이트 · 다크)이 따로라 여기 없다([[ADR-086]] 결정 6). 보스 난이도 배지 색 · 고가 드롭의 오로라 색 · 고가 드롭 연출의 배경색만 테마와 상관없는 색이라 여기 둔다.
 
 | 파일 | 하는 일 |
 |---|---|
@@ -70,6 +70,7 @@
 | `packages/tokens/splash-leaf.ts` · `splash-wordmark.ts` | 스플래시의 잎 경로와 `메이플 루틴` 글자 패스. 앱의 스플래시 · 로그인 화면과 웹 로그인 창의 이름 묶음(`NameLockup`)이 같은 그림을 그린다 |
 | `packages/tokens/difficulty-badge.ts` | 보스 난이도 배지(이지 · 노말 · 하드 · 카오스 · 익스트림)의 칠 · 테두리 · 글자 · 글자 그림자 색. 앱의 `Badge` 와 웹의 `DifficultyBadge` 가 같은 값으로 그린다. 테마와 상관없이 같은 색이다 |
 | `packages/tokens/aurora.ts` | 고가 드롭의 오로라 색(`AURORA`) · 오로라 글자 그라디언트(`AURORA_TEXT`) · 홀로그램 금속 띠 색(`HOLO_METAL`). 앱과 웹의 `HologramSheen` · `ValuableDropMark` · `AuroraText` 가 같은 값으로 그린다. 고가라는 뜻이 테마마다 다른 색이 되면 안 되어 테마와 상관없다 |
+| `packages/tokens/drop-effect.ts` | 고가 드롭 연출의 배경(바탕색과 아래 청록 · 위 보라 타원 두 겹, `DROP_EFFECT_BACKDROP`)과 가운데 아이템의 자리 · 크기 · 빛기둥 바닥까지의 거리(`DROP_EFFECT_ITEM`). 앱과 웹의 `DropEffectOverlay` 가 같은 값으로 그린다([[ADR-092]] 결정 8) |
 
 ## 시안
 

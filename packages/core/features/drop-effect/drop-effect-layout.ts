@@ -1,27 +1,22 @@
 /**
- * 고가 드롭 연출의 프레임 배치 기하. DropEff 프레임별 origin·기둥 배율, ScreenEff 고정 배율.
+ * 고가 드롭 연출의 프레임 배치 기하. DropEff 프레임별 origin · 기둥 배율, ScreenEff 고정 배율. 앱과 웹의 `DropEffectOverlay` 가 같이 쓴다.
  *
- * DropEff origin 은 그 프레임 비트맵 자신의 픽셀 좌표로 표현한 빛 기둥의 지면 접점 [x, y] 이고,
- * `DropEffectOverlay` 는 이 점을 화면의 고정 앵커에 맞춰 프레임을 배치한다.
+ * DropEff origin 은 그 프레임 비트맵 자신의 픽셀 좌표로 표현한 빛 기둥의 지면 접점 [x, y] 이고, 오버레이는 이 점을 화면의 고정
+ * 앵커에 맞춰 프레임을 놓는다. 압축본에는 게임의 origin 이 없어 비트맵에서 잰 값이다.
  *
- * 원본 PNG 시퀀스를 검은 배경 JPEG 로 최적화하면서 origin 메타데이터가 유실됐다. 그래서 값을
- * 추정하지 않고 커밋된 비트맵에서 재서 복원했다. x 는 loop 평균을 템플릿으로 한 matched
- * filter 정합(수렴 후 서브픽셀 보간), y 는 전 프레임 비트맵 하단.
- *
- * 프레임 에셋을 다시 export 하면 이 테이블도 함께 다시 재야 한다. 프레임 수가 어긋나는
- * 것만 테스트가 잡고 값의 드리프트는 잡지 못한다. 다시 재는 것은
- * `python3 scripts/measure-drop-effect-origins.py` 가 아래 테이블을 그대로 찍어 준다.
+ * 프레임 에셋을 바꾸면 이 표도 `python3 apps/mobile/scripts/measure-drop-effect-origins.py` 로 다시 잰다. 프레임 수가 어긋나는 것만
+ * 테스트가 잡고 값이 틀어지는 것은 잡지 못한다.
  */
 
-import { appImageFrames } from '@maple-routine/core/lib/assets/asset-lookup'
-import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
+import type { DownloadedImage } from '../../types/image-asset'
+import { appImageFrames } from '../../lib/assets/app-images'
 
 /**
  * 연출 프레임 목록. 앱 그림 표(`appImages` 칸)의 `drop_effect_<단계>_<번호>` 를 번호 차례로 모은다.
  *
  * 상수가 아니라 함수다. 그림 목록은 받은 뒤에 채워지고 서버에서 바뀔 수 있다.
  */
-export function dropEffectFrames(): Record<DropEffectPhase | 'screen', ImageAssetRef[]> {
+export function dropEffectFrames(): Record<DropEffectPhase | 'screen', DownloadedImage[]> {
   return {
     screen: appImageFrames('screen'),
     pre: appImageFrames('pre'),
@@ -34,7 +29,7 @@ export type DropEffectPhase = 'pre' | 'loop' | 'end'
 
 export type DropEffectOrigin = readonly [x: number, y: number]
 
-// 주석의 WxH 는 그 origin 을 잰 비트맵 크기(최적화본 JPEG 기준).
+// 주석의 WxH 는 그 origin 을 잰 비트맵 크기(압축본 기준).
 export const DROP_EFFECT_ORIGINS: Record<DropEffectPhase, readonly DropEffectOrigin[]> = {
   pre: [
     [58.8, 288], // 0 (125x288)
