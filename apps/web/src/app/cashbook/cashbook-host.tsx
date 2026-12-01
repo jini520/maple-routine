@@ -11,6 +11,8 @@ import {
   exchangeSpendViewOf,
   loadFragmentStorage,
   loadHexaOwnerOf,
+  loadHexaStorageChecks,
+  loadHexaStorages,
   loadHuntFragmentFloor,
   loadLastBossIncomeTransfers,
   loadLastEpicDungeonRewards,
@@ -26,6 +28,7 @@ import {
   type SpendDraft,
   type SpendSheetState,
 } from '@maple-routine/core/features/cashbook/records'
+import { loadRememberedLevels } from '@maple-routine/core/features/cashbook/remembered-levels'
 import { useCashbookPeriod } from '@maple-routine/core/features/cashbook/use-cashbook-period'
 import { useMonthDays } from '@maple-routine/core/features/cashbook/use-month-days'
 import { loadWeekCrystalMeso } from '@maple-routine/core/features/cashbook/week-crystal'
@@ -37,6 +40,7 @@ import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/fresh
 import { useRefreshProgress } from '@maple-routine/core/features/refresh/progress'
 import { WEEKDAY_LABELS_RESET, formatDayLabel, monthIncomeMax, monthKeyOf, periodTotals } from '@maple-routine/core/lib/calendar'
 import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
+import type { HexaStorageChecks } from '@maple-routine/core/storage/hexa-storage-checks'
 import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-boss-income-transfers'
 import type { LastEpicDungeonRewards } from '@maple-routine/core/storage/last-epic-dungeon-rewards'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
@@ -145,6 +149,8 @@ function CashbookContent() {
   const [lastBossIncomeTransfers, setLastBossIncomeTransfers] = useState<LastBossIncomeTransfers>({})
   /** 던전마다 마지막 에픽던전 리워드. 사냥과 같은 까닭으로 저장과 같은 규칙으로 든다 */
   const [lastEpicDungeonRewards, setLastEpicDungeonRewards] = useState<LastEpicDungeonRewards>({})
+  /** 새 헥사 폼의 두 체크(보관 사용 · 보관 몫도 지출). 사냥과 같은 까닭으로 저장한 값을 든다 */
+  const [hexaStorageChecks, setHexaStorageChecks] = useState<HexaStorageChecks>({ useStorage: false, storageAsSpend: false })
   /** 제목 줄의 `＋ 기록 추가`. 이것이 화면 밖으로 굴러 나가면 오른쪽 아래 ＋ 가 선다 */
   const addRef = useRef<HTMLSpanElement>(null)
 
@@ -155,6 +161,7 @@ function CashbookContent() {
     void loadLastHunts().then(setLastHunts)
     void loadLastBossIncomeTransfers().then(setLastBossIncomeTransfers)
     void loadLastEpicDungeonRewards().then(setLastEpicDungeonRewards)
+    void loadHexaStorageChecks().then(setHexaStorageChecks)
   }, [])
 
   /** 새 수입 기록의 저장. 토스트와 다시 던지기는 core `record-actions` 가 한다. 방금 적은 사냥이 그 캐릭터의 다음 기본값이다 */
@@ -163,10 +170,11 @@ function CashbookContent() {
     setLastHunts((current) => nextLastHunts(draft, current))
   }
 
-  /** 새 지출 기록의 저장. 메포 시세 · 수입 이전 · 에픽던전 리워드는 방금 저장한 값이 다음 새 기록의 기본값이다 */
+  /** 새 지출 기록의 저장. 메포 시세 · 헥사 체크 · 수입 이전 · 에픽던전 리워드는 방금 저장한 값이 다음 새 기록의 기본값이다 */
   async function saveSpend(draft: SpendDraft, sheet: SpendSheetState = {}): Promise<void> {
     await saveSpendRecord(draft, sheet)
     if (draft.pointPer100mMeso !== null) setLastPointRate(draft.pointPer100mMeso)
+    if (draft.hexa !== null) setHexaStorageChecks({ useStorage: draft.hexa.useStorage, storageAsSpend: draft.hexa.storageAsSpend })
     setLastBossIncomeTransfers((current) => nextLastBossIncomeTransfers(draft, sheet, current))
     setLastEpicDungeonRewards((current) => nextLastEpicDungeonRewards(draft, current))
   }
@@ -280,6 +288,9 @@ function CashbookContent() {
           loadHuntFragmentFloor={loadHuntFragmentFloor}
           loadStoreOwnerOf={loadHexaOwnerOf}
           loadWeekCrystalMeso={loadWeekCrystal}
+          loadRememberedLevels={loadRememberedLevels}
+          loadHexaStorages={loadHexaStorages}
+          hexaStorageChecks={hexaStorageChecks}
           onSave={recordWindow.kind === 'edit' ? (draft: IncomeDraft) => saveRecordEdit(recordWindow.entry, draft) : saveIncome}
           onSaveMany={saveIncomeRecords}
           onSaveSpend={recordWindow.kind === 'edit' ? (draft: SpendDraft) => saveRecordEdit(recordWindow.entry, draft) : saveSpend}

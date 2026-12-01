@@ -1,7 +1,7 @@
 # ADR-137+168+292 헥사 강화 지출과 강화 레벨 기억
 
 > 🟢 유효
-> 관련 소스: `app/cashbook/spend/HexaMatrixForm.tsx` · `app/cashbook/spend/LevelRangeGrid.tsx` · `app/cashbook/spend/level-range.ts` · `app/cashbook/spend/SymbolForm.tsx` · `lib/cashbook/hexa-matrix.ts` · `features/cashbook/remembered-levels.ts` · `storage/remembered-levels.ts` · `nexon/hexamatrix/` · `features/cashbook/records.ts` · `storage/cashbook-entries.ts` · `storage/income.ts` · `storage/fragment-ledger.ts` · `storage/hexa-storage-checks.ts`
+> 관련 소스: `app/cashbook/spend/HexaMatrixForm.tsx` · `app/cashbook/spend/LevelRangeGrid.tsx` · `app/cashbook/spend/SymbolForm.tsx` · 웹 `components/organisms/HexaMatrixForm.tsx` · `SymbolForm.tsx` · `components/molecules/LevelRangeGrid.tsx` · core `features/cashbook/hexa-matrix-form.ts` · `features/cashbook/symbol-spend-form.ts` · `lib/cashbook/level-range.ts` · `lib/cashbook/hexa-matrix.ts` · `features/cashbook/remembered-levels.ts` · `storage/remembered-levels.ts` · `nexon/hexamatrix/` · `features/cashbook/records.ts` · `storage/cashbook-entries.ts` · `storage/income.ts` · `storage/fragment-ledger.ts` · `storage/hexa-storage-checks.ts`
 
 ## 배경
 
@@ -251,12 +251,14 @@
 
 ## 테스트
 
-앞의 열 줄은 앱, 뒤의 두 줄은 서버 저장소(`maple-routine-server`)의 테스트다.
+앞의 열두 줄은 앱 · core, 뒤의 두 줄은 서버 저장소(`maple-routine-server`)의 테스트다.
 
 | 파일 | 확인하는 것 |
 |---|---|
 | `lib/__tests__/hexa-matrix.test.ts` | 결정 5 · 6 · 7: 렌의 코어 열넷이 종류의 차례로 서고 코어마다 종류가 붙는지, `전직업` 의 공용 코어가 직업마다 서는지, 호영의 3rd 스킬 코어가 스킬 코어 둘 뒤에 서는지, 레벨 범위 조각이 사용자 표의 합계와 같은지, 없는 직업 · 종류를 가리키는 표를 버리는지 본다 |
-| `app/cashbook/spend/__tests__/LevelRangeGrid.test.tsx` | 결정 2: 강화 전을 고르면 탭이 강화 후로 넘어가고, 강화 전을 강화 후 위로 올리면 강화 후를 밀고, 못 고르는 칸은 눌러도 안 바뀌는지 본다. 고르지 않은 칸의 원 자리도 네이티브 뷰로 남는지(`collapsable={false}`) 본다 |
+| `lib/__tests__/level-range.test.ts` (core) | 결정 2: 강화 전을 고르면 탭이 강화 후로 넘어가고, 강화 전을 강화 후 위로 올리면 강화 후를 밀며, 강화 전은 만렙을 · 강화 후는 강화 전 이하를 못 고르는지, 범위 띠가 줄 끝에서 끊겨 둥글고 잠긴 격자에 끝 · 띠가 없는지 본다 |
+| `app/cashbook/spend/__tests__/LevelRangeGrid.test.tsx` | 결정 2: 탭을 누르면 고르는 쪽이 바뀌고 못 고르는 칸은 눌러도 안 바뀌는지, 고르지 않은 칸의 원 자리도 네이티브 뷰로 남는지(`collapsable={false}`) 본다 |
+| `features/cashbook/__tests__/upgrade-spend-forms.spec.ts` (core) | 결정 3 · 13 · 14: 앱 시트와 웹 창이 함께 쓰는 폼 상태가 늦게 온 기억으로도 강화 전을 맞추는지, 늦게 온 앞 캐릭터의 보관을 쓰지 않는지, 보관이 필요 조각을 다 채우면 가격 없이 0 메소로 저장하는지, 활성화를 포함한 헥사 스탯 기록을 고쳐 열고 그대로 저장하면 값이 그대로인지 본다 |
 | `app/cashbook/__tests__/SpendSheet.test.tsx` (`헥사 매트릭스` · `심볼 강화`) | 결정 3 · 6 · 8 · 9 · 10: 직업의 코어가 종류별로 묶이는지, 강화 전이 기억한 레벨인지, 조각 · 금액 · 저장 값, 개당 가격이 비면 저장이 꺼지는지, 교환 불가가 더 많으면 0 메소로 저장하는지, 헥사 스탯 활성화와 수정 되살리기, 심볼의 기억 레벨 · 만렙 묶음을 본다 |
 | `features/cashbook/__tests__/remembered-levels.spec.ts` | 결정 3: 추적 시작 때 기억이 없을 때만 넥슨 값으로 채우는지, 폼은 기억이 있으면 넥슨을 안 부르는지, 저장 · 지우기가 가장 최근 기록일 때만 기억을 옮기는지 본다 |
 | `storage/sqlite/__tests__/hexa-spend-real-sqlite.test.ts` | 결정 3 · 9: 조각 칸 넷이 그대로 돌아오는지, 칸이 없는 변환 전 품목 표에 칸이 붙는지, 가장 최근 기록 조회와 기억의 fill · overwrite 를 진짜 SQLite 로 본다. 결정 3: 표에 없는 코어와 그 직업에 없는 코어의 레벨은 적지 않고 나머지만 적는지 본다 |

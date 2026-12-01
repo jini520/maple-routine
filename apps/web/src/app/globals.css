@@ -147,6 +147,23 @@
   }
 }
 
+/*
+ * 레벨 격자(`LevelRangeGrid`)의 고른 탭 뒤 주색 그림자가 숨쉬는 길. 1.1초에 0.25 까지 옅어졌다 돌아온다. 앱의 `BreathingGlow` 와 같은
+ * 값이다. 모션 줄이기를 켜면 돌지 않고 가장 진한 채 멈춘다.
+ */
+@theme {
+  --animate-tab-breath: tab-breath 1.1s ease-in-out infinite alternate;
+
+  @keyframes tab-breath {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.25;
+    }
+  }
+}
+
 :root {
   color-scheme: light;
 }
