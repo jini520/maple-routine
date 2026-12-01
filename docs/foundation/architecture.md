@@ -62,7 +62,7 @@ apps/mobile/      앱
     ├── types/        직업 테마 타입
     ├── boot.ts       포트 주입(installPorts) · 게임 데이터 덮어쓰기(loadGameData)
     └── boot-splash.ts  첫 렌더까지 스플래시를 유지하는 실패 안전 타이머
-apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무리(/auth/nexon) · today · 파티 스케줄 · 컨텐츠 스케줄러 · 보스 스케줄러 · 보스 수입 · 가계부 · 거래 내역 밖의 페이지는 틀만 있고 본문은 페이지마다 채운다(ADR-307)
+apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무리(/auth/nexon) · today · 파티 스케줄 · 컨텐츠 스케줄러 · 보스 스케줄러 · 보스 수입 · 가계부 · 거래 내역 · 통계 밖의 페이지는 틀만 있고 본문은 페이지마다 채운다(ADR-307)
 ├── next.config.ts  정적 내보내기(out/) · core 와 tokens 를 함께 컴파일 · Turbopack 루트
 ├── tailwind.config.cjs · postcss.config.mjs  Tailwind CSS v4. 글자 계단만 tokens 에서 읽고 나머지 테마는 globals.css
 ├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json

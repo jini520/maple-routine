@@ -1,7 +1,7 @@
 /**
  * 단상 블록에 적는 닉네임의 줄. 네 자까지는 한 줄, 그보다 길면 반으로 나눠 앞줄을 하나 더 길게 둔다.
  *
- * 줄바꿈을 RN 에 맡기면 블록 폭에 따라 `또뽀메/르` 처럼 한 자만 다음 줄로 넘어간다.
+ * 줄바꿈을 화면에 맡기면 블록 폭에 따라 `또뽀메/르` 처럼 한 자만 다음 줄로 넘어간다. 앱 단상과 웹 단상이 같은 자리에서 꺾는다.
  */
 export function podiumNameLines(name: string): string[] {
   const chars = Array.from(name)
@@ -36,6 +36,6 @@ export function podiumBlockPadding(lineCounts: readonly number[], rank: number, 
 export function podiumAmountScale(naturalWidths: readonly number[], available: number): number {
   if (available <= 0) return 1
   const ratio = Math.min(1, ...naturalWidths.map((width) => available / width))
-  // 소수 둘째 자리에서 내린다. 올림 오차로 몇 분의 1px 넘치면 RN 이 그 금액만 다시 줄인다.
+  // 소수 둘째 자리에서 내린다. 올림 오차로 몇 분의 1px 넘치면 앱(RN)이 그 금액만 다시 줄인다.
   return Math.floor(ratio * 100) / 100
 }

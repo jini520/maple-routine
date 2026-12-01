@@ -1,4 +1,4 @@
-// 단상 닉네임을 어디서 꺾는가(사용자 지정). 줄바꿈을 RN 에 맡기면 폭에 따라 `또뽀메/르` 처럼 한 자만 넘어간다.
+// 단상 닉네임을 어디서 꺾는가(사용자 지정). 줄바꿈을 화면에 맡기면 폭에 따라 `또뽀메/르` 처럼 한 자만 넘어간다.
 import { podiumAmountScale, podiumBlockPadding, podiumNameLines } from '../podium-name'
 
 describe('podiumNameLines', () => {

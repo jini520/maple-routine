@@ -84,3 +84,11 @@ export function formatMesoCompact(meso: number): string {
 export function formatMesoSigned(meso: number, sign: '+' | '−'): string {
   return meso === 0 ? '0' : `${sign}${formatMesoCompact(meso)}`
 }
+
+/**
+ * 부호를 값에서 정하는 `formatMesoSigned`. 순수익처럼 양 · 음이 다 오는 값의 글자다. 0 은 부호 없이 `0` 이다.
+ * 번 것도 잃은 것도 아닌 값에 부호를 붙이면 한쪽으로 읽힌다.
+ */
+export function formatMesoNet(meso: number): string {
+  return formatMesoSigned(Math.abs(meso), meso < 0 ? '−' : '+')
+}

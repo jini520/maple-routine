@@ -3,14 +3,13 @@
 import { categorySlices } from '@maple-routine/core/features/stats/slices'
 import type { WeeklyIncomeView } from '@maple-routine/core/features/today/view-model'
 import {
-  netMesoText,
   WEEKLY_INCOME_MODES,
   WEEKLY_INCOME_RANK_LABELS,
   weeklyIncomeRanks,
   weeklyIncomeValue,
   type WeeklyIncomeMode,
 } from '@maple-routine/core/features/today/weekly-income'
-import { formatMesoCompact, formatMesoSigned } from '@maple-routine/core/lib/cashbook/meso-compact'
+import { formatMesoCompact, formatMesoNet, formatMesoSigned } from '@maple-routine/core/lib/cashbook/meso-compact'
 import { semiDonutGeometry } from '@maple-routine/core/lib/today/semi-donut'
 import { useState } from 'react'
 
@@ -60,7 +59,7 @@ function signColor(meso: number): string {
 
 function centerOf(view: WeeklyIncomeView, mode: WeeklyIncomeMode): { text: string; color: string } {
   const { totals } = view
-  if (mode === '순수익') return { text: netMesoText(totals.netMeso), color: signColor(totals.netMeso) }
+  if (mode === '순수익') return { text: formatMesoNet(totals.netMeso), color: signColor(totals.netMeso) }
   if (mode === '수입') return { text: formatMesoSigned(totals.incomeMeso, '+'), color: RISE }
   return { text: formatMesoSigned(totals.expenseMeso, '−'), color: FALL }
 }
@@ -139,7 +138,7 @@ export function WeeklyIncomeWidget({ view, className }: { readonly view: WeeklyI
         <ol className="flex min-w-0 flex-1 flex-col gap-1.5">
           {ranks.map((character, index) => {
             const value = weeklyIncomeValue(character, mode)
-            const amount = mode === '순수익' ? netMesoText(value) : formatMesoSigned(value, mode === '수입' ? '+' : '−')
+            const amount = mode === '순수익' ? formatMesoNet(value) : formatMesoSigned(value, mode === '수입' ? '+' : '−')
             const ink = mode === '수입' ? RISE : mode === '지출' ? FALL : value >= 0 ? RISE : FALL
             return (
               <li key={character.key} className="flex items-center gap-[11px] rounded-2xl bg-field py-1.5 pr-3.5 pl-[13px]">

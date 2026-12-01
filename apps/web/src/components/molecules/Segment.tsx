@@ -24,7 +24,7 @@ export function Segment<T extends string>({
   readonly onSelect: (option: T) => void
   /** 칸 글자. 값이 글자와 다를 때 준다 */
   readonly labelOf?: (option: T) => string
-  /** `sm` 은 위젯 제목 줄(12), `lg` 는 페이지 제목 줄(14), `md` 는 `lg` 칸에 12 글자, `xs` 는 가계부 금액 팝오버의 단위(11) */
+  /** `sm` 은 위젯 제목 줄(12), `lg` 는 페이지 제목 줄(14), `md` 는 `lg` 칸에 12 글자, `xs` 는 가계부 금액 팝오버의 단위와 통계 카드 제목 줄(11) */
   readonly size?: 'xs' | 'sm' | 'md' | 'lg'
   /** 아직 고를 수 없는 묶음. 없애지 않고 40% 로 흐리게 잠근다. 사냥터를 고르기 전의 사냥 효율 */
   readonly disabled?: boolean

@@ -25,6 +25,8 @@
   --color-accent-soft: #fff2e5;
   --color-accent-ink: #c25e08;
   --color-on-accent: #ffffff;
+  /* 진한 칠 위의 흰 글자 · 아이콘(통계 도넛 조각 · 알림 숫자 배지 · 완료 체크). 칠이 진해 라이트 · 다크가 같다 */
+  --color-white: #ffffff;
   --color-rise: #d6343c;
   --color-rise-soft: #fdecec;
   --color-fall: #2f6bdb;
@@ -52,6 +54,19 @@
   --color-third: #ca763a;
   --color-third-tint: #f7e8da;
   --color-third-ink: #ca763a;
+
+  --font-*: initial;
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic',
+    sans-serif;
+}
+
+/*
+ * 도넛 조각 색. 통계 도넛 · today 주간 수입(`stats-slice-*`)과 유틸리티 합계 카드(`donut-slice-*`)다. 조각 차례로 이름을 지어
+ * `var(--color-stats-slice-rise-1)` 처럼 코드에서 부른다. `static` 이라 쓰는 클래스가 없어도 내보낸다. 빼면 Tailwind 가 클래스로 쓰지
+ * 않은 변수를 지워 라이트에서 조각이 검게 칠해진다.
+ */
+@theme static {
   --color-stats-slice-rise-0: #d02b2d;
   --color-stats-slice-rise-1: #c0141f;
   --color-stats-slice-rise-2: #ad0015;
@@ -69,11 +84,6 @@
   --color-donut-slice-2: #ff9e5b;
   --color-donut-slice-3: #ffb483;
   --color-donut-slice-4: #ffc8a5;
-
-  --font-*: initial;
-  --font-sans:
-    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic',
-    sans-serif;
 }
 
 /*
@@ -160,6 +170,22 @@
     }
     to {
       opacity: 0.25;
+    }
+  }
+}
+
+/*
+ * 조회 중 막대(`Skeleton`)의 펄스. 0.9초에 0.45 까지 옅어졌다 돌아온다. 앱 `Skeleton` 과 같은 값이다. 모션 줄이기를 켜면 돌지 않는다.
+ */
+@theme {
+  --animate-skeleton-pulse: skeleton-pulse 0.9s ease-in-out infinite alternate;
+
+  @keyframes skeleton-pulse {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.45;
     }
   }
 }

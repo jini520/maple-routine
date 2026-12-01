@@ -29,7 +29,7 @@ docs/
 | `boss-profit` | [features/boss-profit.md](./features/boss-profit.md) | 보스 수익 기록과 기간 · 웹 보스 수입 페이지 | [[ADR-040]] · [[ADR-041]] · [[ADR-042]] · [[ADR-043]] · [[ADR-092]] · [[ADR-335]] |
 | `item-drop` | [features/item-drop.md](./features/item-drop.md) | 드롭 기록 · 판매 가격 · 연출 · 웹 드롭 기록 창 · 아이템 가격 입력 창 | [[ADR-044]] · [[ADR-045]] · [[ADR-335]] |
 | `cashbook` | [features/cashbook.md](./features/cashbook.md) | 수입 · 지출 캘린더와 손입력 · 웹 가계부 페이지 | [[ADR-046]] · [[ADR-047]] · [[ADR-048]] · [[ADR-049]] · [[ADR-095]] · [[ADR-100]] · [[ADR-117]] · [[ADR-137]] · [[ADR-160]] · [[ADR-161]] · [[ADR-335]] |
-| `stats` | [features/stats.md](./features/stats.md) | 기간별 수익 · 지출 통계 | [[ADR-002]] |
+| `stats` | [features/stats.md](./features/stats.md) | 기간별 수익 · 지출 통계 · 웹 통계 페이지 | [[ADR-002]] · [[ADR-335]] |
 | `inventory` | [features/inventory.md](./features/inventory.md) | 팔지 않고 가진 아이템 · 판매 · 수정 · 삭제 · 넣기 | [[ADR-209]] |
 | `trade-history` | [features/trade-history.md](./features/trade-history.md) | 아이템을 사고판 기록의 목록 · 필터 · 상세 시트 · 웹 거래 내역 페이지 | [[ADR-228]] · [[ADR-335]] |
 | `party-appointments` | [features/party-appointments.md](./features/party-appointments.md) | 파티 일정과 알림 · 웹 파티 스케줄 페이지 | [[ADR-051]] · [[ADR-335]] |

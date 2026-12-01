@@ -1,6 +1,6 @@
-// 이번 주 수입 위젯의 순위와 순수익 글자. 앱과 웹이 같은 함수로 순위를 세워 같은 캐릭터가 같은 자리에 서는지 본다.
+// 이번 주 수입 위젯의 순위. 앱과 웹이 같은 함수로 순위를 세워 같은 캐릭터가 같은 자리에 서는지 본다.
 import type { WeeklyIncomeCharacterView } from '../view-model'
-import { netMesoText, weeklyIncomeRanks } from '../weekly-income'
+import { weeklyIncomeRanks } from '../weekly-income'
 
 function character(key: string, incomeMeso: number, expenseMeso: number): WeeklyIncomeCharacterView {
   return { key, name: key, imageUrl: null, income: [], expense: [], incomeMeso, expenseMeso, netMeso: incomeMeso - expenseMeso }
@@ -16,11 +16,3 @@ describe('weeklyIncomeRanks', () => {
   })
 })
 
-describe('netMesoText', () => {
-  // 0 에 부호를 붙이면 번 것도 잃은 것도 아닌 값이 한쪽으로 읽힌다.
-  it('0 은 부호 없이, 나머지는 부호를 붙인다', () => {
-    expect(netMesoText(0)).toBe('0')
-    expect(netMesoText(1_500_000_000)).toMatch(/^\+/)
-    expect(netMesoText(-1_500_000_000)).toMatch(/^−/)
-  })
-})

@@ -37,7 +37,7 @@ import {
   isLatestPeriod,
 } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { monthKeyOf } from '@maple-routine/core/lib/calendar'
-import { formatMesoCompact, formatMesoSigned } from '@maple-routine/core/lib/cashbook/meso-compact'
+import { formatMesoNet, formatMesoSigned } from '@maple-routine/core/lib/cashbook/meso-compact'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { useScreenLayout } from '../../lib/screen-layout'
 import { AMOUNT_COLUMN_MAX_SCALE } from '@maple-routine/core/lib/text-size'
@@ -58,10 +58,6 @@ const CYCLE_LABELS: Record<BossCycle, string> = { weekly: '주간', monthly: '�
 const NO_DAYS: DaysByDate = {}
 const NO_MOVES: readonly never[] = []
 const NO_IMAGES: ReadonlyMap<string, string> = new Map()
-
-function signed(meso: number): string {
-  return `${meso > 0 ? '+' : meso < 0 ? '−' : ''}${formatMesoCompact(Math.abs(meso))}`
-}
 
 export function StatsScreen(): React.JSX.Element {
   const faq = useFaqSheet('stats')
@@ -239,7 +235,7 @@ export function StatsScreen(): React.JSX.Element {
                       className={`text-2xl font-bold ${current.netMeso > 0 ? 'text-rise-ink' : current.netMeso < 0 ? 'text-fall-ink' : 'text-text'}`}
                       style={TABULAR_NUMS}
                     >
-                      {signed(current.netMeso)}{' '}
+                      {formatMesoNet(current.netMeso)}{' '}
                       <Text className="text-xs font-normal text-text-muted">메소</Text>
                     </Text>
                   </View>
