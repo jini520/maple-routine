@@ -354,7 +354,7 @@
 | `apps/web/src/components/organisms/WebFooter.tsx` | 모든 페이지 끝의 footer |
 | `apps/web/src/components/templates/PageFrame.tsx` | 상단 바 · 공지 줄 · 본문 · footer 를 쌓는 페이지 틀 |
 | `apps/web/src/components/organisms/WebNoticeBar.tsx` | 상단 바 아래의 공지 줄(MASPI 칩 · 최근 앱 공지). 동작은 [공지](../features/notice.md) 의 `## 웹` 에 있다 |
-| `apps/web/src/components/organisms/WebModal.tsx` | 가운데 모달의 틀. 폭 400 · 480 · 720, 오른쪽 위 X · 창 밖 누르기 · Esc 로 닫는다([[ADR-335]] 결정 4). 버튼 줄(`footer`)은 스크롤 밖 맨 아래에 남는다 |
+| `apps/web/src/components/organisms/WebModal.tsx` | 가운데 모달의 틀. 폭 400 · 480 · 720, 오른쪽 위 X · 창 밖 누르기 · Esc 로 닫는다([[ADR-335]] 결정 4). 버튼 줄(`footer`)은 스크롤 밖 맨 아래에 남는다. `onOpenFaq` 를 주면 제목 옆에 그 자리의 FAQ 를 여는 물음표가 선다 |
 | `apps/web/src/components/molecules/ModalActions.tsx` | 창 아래 버튼 줄. 창 폭의 주 버튼과 그 아래 글자 한 줄(빨간 `danger` · 흐린 글자 · 바깥 링크)이다. 알림 창도 같은 글자 줄을 쓴다 |
 | `apps/web/src/components/molecules/WidgetPanel.tsx` | 위젯 판. `panel` 색 · 모서리 24 에 왼쪽 위 제목(굵은 12, `text-muted`)과 오른쪽 끝 자리를 둔다([[ADR-335]] 결정 26) |
 | `apps/web/src/components/molecules/Segment.tsx` · `PageDots.tsx` | 앱 세그먼트와 같은 모양의 고르개(글자 11 의 `xs` · 글자 12 의 `sm` · 글자 12 에 큰 칸인 `md` · `lg` · 앱 `md` 와 같은 칸에 글자 12 인 `card`. `xs` 는 가계부 금액 팝오버의 단위와 통계 카드 제목 줄, `card` 는 판매 분배금 계산기 카드 안의 줄과 MASPI 의 장비 · 소비 · 기간이다. `fill` 이면 칸이 판 폭을 똑같이 나눈다) · 쪽 점(한 쪽이면 그리지 않는다) |

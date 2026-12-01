@@ -22,6 +22,7 @@ import { createContext, useContext, useEffect, useMemo, useState, useSyncExterna
 import { bootWebOnce } from '../boot'
 import { AccountDeletionHost, ApiKeyNoticeHost, DevelopmentStageKeyHost, UnsyncedRecordsHost } from './auth/auth-notices'
 import { SignInHost } from './auth/sign-in-host'
+import { MvpGradeHost } from './mvp-grade/mvp-grade-host'
 import { OnboardingHost } from './onboarding/onboarding-host'
 import { GameDataFailedLock } from '../components/organisms/GameDataFailedLock'
 import { ServerMaintenanceLock } from '../components/organisms/ServerMaintenanceLock'
@@ -170,7 +171,7 @@ function useReturnToTab(onReturn: () => void): void {
 }
 
 /**
- * 저장된 로그인을 읽고, 로그인했으면 기록을 서버와 맞추는 층. 로그인 창 · 온보딩 창 · 인증 알림 창이 여기 선다.
+ * 저장된 로그인을 읽고, 로그인했으면 기록을 서버와 맞추는 층. 로그인 창 · 온보딩 창 · MVP 등급 묻는 창 · 인증 알림 창이 여기 선다.
  *
  * 인증과 진입 단계를 각자 읽는다. 둘 다 저장된 키를 보지만 묻는 것이 달라서(로그인했는가 · 어느 창이 서는가) 한쪽이 다른 쪽에서
  * 나오지 않는다.
@@ -204,6 +205,7 @@ function SessionLayer(props: ShellLayersProps) {
     <>
       {props.signInOpen ? <SignInHost onClose={props.onCloseSignIn} /> : null}
       {props.showOnboarding ? <OnboardingHost onBackToSignIn={useSignInWindow.getState().show} /> : null}
+      <MvpGradeHost />
       <ApiKeyNoticeHost />
       <AccountDeletionHost />
       <UnsyncedRecordsHost />

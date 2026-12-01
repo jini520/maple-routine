@@ -1,7 +1,7 @@
 /**
  * 온보딩 MVP 등급 화면 둘(고르기 · 확인)이 함께 드는 고르던 값. 두 화면이 스택의 다른 자리라 컴포넌트 상태로는 못 나눈다.
  *
- * @see docs/features/mvp-grade.md 묻는 자리
+ * @see docs/features/mvp-grade.md 묻는 때와 화면
  */
 import { create } from 'zustand'
 

@@ -18,6 +18,7 @@ import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode
 import { formatAppVersion } from '@maple-routine/core/lib/app-version'
 import type { CacheDataSelection } from '@maple-routine/core/storage/cache-data'
 import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
+import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import { AboutModal } from '../../../components/organisms/AboutModal'
@@ -27,18 +28,22 @@ import { TrackingModeModal } from '../../../components/organisms/TrackingModeMod
 import { AppSettingsBody } from '../../../components/templates/AppSettingsBody'
 import { webAppInfoPort } from '../../../native/adapters/web-native'
 import { applyWebTheme, useDocumentTheme } from '../../../theme/web-theme'
+import { CharactersHost } from './characters-host'
 
 /** 지금 열린 창. 로그아웃 · 데이터 삭제 · 계정 삭제는 앱 정보 및 계정 창에서 열고, 닫으면 그 창으로 돌아간다 */
-type SettingsWindow = 'theme' | 'trackingMode' | 'about' | 'signOut' | 'clearData' | 'deleteAccount'
+type SettingsWindow = 'characters' | 'theme' | 'trackingMode' | 'about' | 'signOut' | 'clearData' | 'deleteAccount'
 
 /**
  * 설정 페이지의 배선. 행마다의 지금 값(추적 캐릭터 수 · 스케줄 관리 방법 · 문서의 테마 · 웹 버전)을 읽고 설정의 창을 연다.
  *
  * 로그아웃 · 계정 삭제 · 데이터 삭제는 앱과 같은 core 함수를 부른다. 로그아웃하면 로그인해야 여는 이 주소에서 셸이 비로그인 홈으로
  * 보내고 로그인 창을 연다.
+ *
+ * `보스 관리` 는 창이 아니라 보스 스케줄러 페이지로 간다. 웹의 보스 관리 창은 그 페이지의 캐릭터 카드마다 있다.
  */
 export function SettingsHost() {
   const faq = useFaqSheet('app-settings')
+  const router = useRouter()
   const trackedOcids = useTrackedOcids()
   const mode = useTrackingModeStore((state) => state.mode)
   const setMode = useTrackingModeStore((state) => state.setMode)
@@ -120,10 +125,13 @@ export function SettingsHost() {
         trackingLabel={TRACKING_MODE_LABELS[mode]}
         themeLabel={WEB_THEME_LABELS[theme]}
         version={version}
+        onOpenCharacters={() => setOpen('characters')}
+        onOpenBosses={() => router.push('/boss')}
         onOpenTrackingMode={() => setOpen('trackingMode')}
         onOpenTheme={() => setOpen('theme')}
         onOpenAbout={() => setOpen('about')}
       />
+      {open === 'characters' ? <CharactersHost onClose={close} /> : null}
       {open === 'theme' ? <ThemeModal current={theme} overFrame={overFrame} onApply={applyTheme} onClose={close} /> : null}
       {open === 'trackingMode' ? <TrackingModeModal mode={mode} onApply={applyTrackingMode} onClose={close} /> : null}
       {open === 'about' ? (

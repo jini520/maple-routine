@@ -1,6 +1,7 @@
 'use client'
 
 import { useMapleIdNameOf } from '@maple-routine/core/features/maple-id/names'
+import { MVP_WEEKLY_OFF_CHECK } from '@maple-routine/core/features/mvp-grade/ask-copy'
 import type { MvpAskAccount } from '@maple-routine/core/features/mvp-grade/flow-store'
 import { formatDayLabel } from '@maple-routine/core/lib/calendar'
 import { mvpBenefitText, type MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
@@ -66,7 +67,7 @@ function StartDateRow({
 
 /**
  * MVP 등급 고르기 카드. 앱의 `MvpPickCard` 와 같은 내용(메이플 ID · 일곱 칸 격자 · 혜택 · 적용 시작일)이고, 넓은 창이라 격자 오른쪽에
- * 혜택과 시작일을 놓는다.
+ * 혜택과 시작일을 놓는다. 주간 확인에서 바꾸지 않은 ID 는 시작일을 받지 않아 `start` 가 `null` 이고 시작일 줄이 없다.
  *
  * @example <MvpPickCard account={account} grade={grade} onGrade={setGrade} start={start} ... />
  */
@@ -83,7 +84,7 @@ export function MvpPickCard({
   readonly account: MvpAskAccount
   readonly grade: MvpGradeKey
   readonly onGrade: (grade: MvpGradeKey) => void
-  readonly start: string
+  readonly start: string | null
   readonly startLabel: string
   /** 고를 수 있는 가장 이른 날 */
   readonly floorDate: string
@@ -101,7 +102,7 @@ export function MvpPickCard({
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2.5">
           <p className="px-1 text-xs text-text-muted">{mvpBenefitText(grade)}</p>
-          <StartDateRow label={startLabel} dateKey={start} min={floorDate} max={today} onChange={onStart} />
+          {start === null ? null : <StartDateRow label={startLabel} dateKey={start} min={floorDate} max={today} onChange={onStart} />}
         </div>
       </div>
     </section>
@@ -118,7 +119,8 @@ function ConfirmRow({ label, children }: { readonly label: string; readonly chil
 }
 
 /**
- * MVP 등급 확인 카드. 앱의 `MvpConfirmCard` 와 같다. 메이플 ID 아래 칸 하나에 등급 · 혜택 · 적용 시작일을 둔다.
+ * MVP 등급 확인 카드. 앱의 `MvpConfirmCard` 와 같다. 메이플 ID 아래 칸 하나에 등급 · 혜택 · 적용 시작일을 둔다. `start` 가 `null` 이면
+ * 시작일 줄이 없다.
  *
  * @example <MvpConfirmCard account={account} grade={grade} start={start} startLabel="적용 시작일" />
  */
@@ -130,7 +132,7 @@ export function MvpConfirmCard({
 }: {
   readonly account: MvpAskAccount
   readonly grade: MvpGradeKey
-  readonly start: string
+  readonly start: string | null
   readonly startLabel: string
 }) {
   return (
@@ -145,34 +147,57 @@ export function MvpConfirmCard({
         <ConfirmRow label="혜택">
           <span className="text-xs text-text-muted">{mvpBenefitText(grade)}</span>
         </ConfirmRow>
-        <ConfirmRow label={startLabel}>
-          <span className="text-xs text-text tabular-nums">{formatDayLabel(start)}</span>
-        </ConfirmRow>
+        {start === null ? null : (
+          <ConfirmRow label={startLabel}>
+            <span className="text-xs text-text tabular-nums">{formatDayLabel(start)}</span>
+          </ConfirmRow>
+        )}
       </div>
     </section>
   )
 }
 
 /**
- * 확인 자리의 `앞으로 등급은 직접 바꿀게요` 체크 줄. 앱의 `MvpWeeklyOffRow` 와 같은 문구다.
+ * 확인 자리의 체크 줄 하나. 앱의 `MvpCheckRow` 와 같다. 체크 옆에 이름과 그 아래 흐린 설명이다.
  *
- * @example <MvpWeeklyOffRow checked={weeklyOff} onChange={setWeeklyOff} />
+ * @example <MvpCheckRow label={MVP_BULK_APPLY_CHECK.label} hint={MVP_BULK_APPLY_CHECK.hint} checked={bulkApply} onChange={setBulkApply} />
  */
-export function MvpWeeklyOffRow({ checked, onChange }: { readonly checked: boolean; readonly onChange: (checked: boolean) => void }) {
+export function MvpCheckRow({
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  readonly label: string
+  readonly hint: string
+  readonly checked: boolean
+  readonly onChange: (checked: boolean) => void
+}) {
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={checked}
-      aria-label="앞으로 등급은 직접 바꿀게요"
+      aria-label={label}
       onClick={() => onChange(!checked)}
       className="flex w-full items-start gap-2 text-left"
     >
       <CheckBox checked={checked} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-xs text-text">앞으로 등급은 직접 바꿀게요</span>
-        <span className="text-11 text-text-muted">매주 등급 변경 여부를 확인하지 않아요. 설정에서 바꿀 수 있어요.</span>
+        <span className="text-xs text-text">{label}</span>
+        <span className="text-11 text-text-muted">{hint}</span>
       </span>
     </button>
+  )
+}
+
+/**
+ * 확인 자리의 `앞으로 등급은 직접 바꿀게요` 체크 줄. 앱의 `MvpWeeklyOffRow` 와 같은 core 문구다.
+ *
+ * @example <MvpWeeklyOffRow checked={weeklyOff} onChange={setWeeklyOff} />
+ */
+export function MvpWeeklyOffRow({ checked, onChange }: { readonly checked: boolean; readonly onChange: (checked: boolean) => void }) {
+  return (
+    <MvpCheckRow label={MVP_WEEKLY_OFF_CHECK.label} hint={MVP_WEEKLY_OFF_CHECK.hint} checked={checked} onChange={onChange} />
   )
 }

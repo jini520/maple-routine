@@ -2,7 +2,7 @@
  * 온보딩의 MVP 등급 화면 둘. 캐릭터 설정 다음에 고르기(`다음`) → 확인(`시작하기`)으로 선다. 확인에 `수정` 이 없고 고르기로
  * 돌아가는 길은 뒤로가기(기기 · 머리 줄 버튼)다. 카드와 문구는 today 위 모달과 같다.
  *
- * @see docs/features/mvp-grade.md 묻는 자리
+ * @see docs/features/mvp-grade.md 묻는 때와 화면
  */
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
