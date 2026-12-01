@@ -12,6 +12,8 @@ import { FaqModal } from './FaqModal'
  *
  * 물음표는 문항 묶음이 없으면 그리지 않는다. 문항이 아직 없는 페이지에도 미리 달아 두는 입구라서다.
  *
+ * `badge` 는 제목과 물음표 사이의 배지(MASPI 의 `beta`)다.
+ *
  * `caption` 은 제목 아래 작은 한 줄(`12:34:56 기준`)이다. 있으면 오른쪽 할 일이 두 줄의 가운데가 아니라 제목 줄에 선다.
  *
  * `lead` 는 제목 묶음 바로 오른쪽에 붙는 조작(보스 수입의 기간 스테퍼)이다. 있으면 제목 묶음 · `lead` · 할 일이 모두 제목 묶음 두 줄의
@@ -24,12 +26,15 @@ import { FaqModal } from './FaqModal'
 export function PageTitleRow({
   title,
   faq,
+  badge,
   caption = '',
   lead,
   children,
 }: {
   readonly title: string
   readonly faq: FaqSheetContent | null
+  /** 제목 바로 오른쪽의 배지 */
+  readonly badge?: ReactNode
   /** 제목 아래 한 줄. 빈 글자면 줄을 두지 않는다 */
   readonly caption?: string
   /** 제목 묶음 오른쪽에 붙는 조작 */
@@ -40,6 +45,7 @@ export function PageTitleRow({
   const heading = (
     <div className="flex min-w-0 items-center gap-[5px]">
       <h1 className="truncate text-2xl font-bold text-text">{title}</h1>
+      {badge}
       {faq === null ? null : (
         <button
           type="button"

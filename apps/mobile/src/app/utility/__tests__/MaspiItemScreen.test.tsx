@@ -5,7 +5,7 @@ import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { useMarketItem } from '@maple-routine/core/features/market/query'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { MaspiItemScreen } from '../MaspiItemScreen'
-import { MARKET_EMPTY_TITLE } from '../MaspiScreen'
+import { MARKET_EMPTY_TITLE } from '@maple-routine/core/features/market/format'
 
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 jest.mock('@maple-routine/core/features/market/query', () => ({ useMarketItem: jest.fn() }))

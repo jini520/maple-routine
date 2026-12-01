@@ -1,5 +1,6 @@
 import {
   bandSegments,
+  chartDateIndexes,
   formatBasisDate,
   formatChangePct,
   formatIndex,
@@ -133,5 +134,13 @@ describe('formatTick', () => {
     expect([170_000_000, 175_000_000].map((tick) => formatTick(tick, 5_000_000))).toEqual(['1.70억', '1.75억'])
     expect([76_000_000, 77_000_000].map((tick) => formatTick(tick, 1_000_000))).toEqual(['7,600만', '7,700만'])
     expect(formatTick(0, 1_000_000)).toBe('0')
+  })
+})
+
+describe('그래프 아래 날짜', () => {
+  // 처음과 끝이 빠지면 그래프가 언제부터 언제까지인지 읽을 수 없다. 앱 그래프와 웹 그래프가 같은 자리에 적는다.
+  it('처음과 끝을 넣어 다섯 자리를 고르게 나누고, 날이 다섯 이하면 모든 날에 적는다', () => {
+    expect(chartDateIndexes(30)).toEqual([0, 7, 15, 22, 29])
+    expect(chartDateIndexes(3)).toEqual([0, 1, 2])
   })
 })

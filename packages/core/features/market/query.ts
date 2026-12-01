@@ -93,9 +93,12 @@ export function useMarketItems(world: string | null): MarketItemsResponse | null
   return query.isError ? null : undefined
 }
 
-/** 시세 하나. `undefined` · `null` 의 뜻은 `useMarketItems` 와 같다. */
-export function useMarketItem(target: MarketItemTarget): MarketItemResponse | null | undefined {
-  const query = useQuery(marketItemOptions(target))
+/**
+ * 시세 하나. `undefined` · `null` 의 뜻은 `useMarketItems` 와 같다. 대상이 `null` 이면 부르지 않고 `undefined` 다. 웹 상세 열은 목록을
+ * 받기 전에 고른 아이템이 없다.
+ */
+export function useMarketItem(target: MarketItemTarget | null): MarketItemResponse | null | undefined {
+  const query = useQuery({ ...marketItemOptions(target ?? { itemKey: '', world: '' }), enabled: target !== null })
   if (query.data !== undefined) return query.data.body
   return query.isError ? null : undefined
 }

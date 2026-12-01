@@ -7,7 +7,8 @@ import { useRepresentativeWorldKey } from '@maple-routine/core/features/market/r
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { MarketEntry, MarketItemsResponse } from '@maple-routine/core/server/market'
-import { MARKET_EMPTY_TITLE, MaspiScreen } from '../MaspiScreen'
+import { MARKET_EMPTY_TITLE } from '@maple-routine/core/features/market/format'
+import { MaspiScreen } from '../MaspiScreen'
 
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 jest.mock('@maple-routine/core/features/market/query', () => ({ useMaspi: jest.fn(), useMarketItems: jest.fn() }))
