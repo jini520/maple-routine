@@ -13,8 +13,8 @@ import { useMapleIdNameOf } from '@maple-routine/core/features/maple-id/names'
 import { ChevronDownIcon, ChevronUpIcon, Text } from '../../components/atoms'
 import { AnchoredPopover } from '../../components/molecules/Popover/Popover'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import { crystalLimitLines, summarizeWorldCrystals } from './character-groups'
-import type { CharacterGroup, CrystalLimitLine, WorldCrystalSummary } from './character-groups'
+import { crystalLimitLines, summarizeWorldCrystals } from '@maple-routine/core/features/boss-profit/character-groups'
+import type { CharacterGroup, CrystalLimitLine, WorldCrystalSummary } from '@maple-routine/core/features/boss-profit/character-groups'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 
 

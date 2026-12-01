@@ -19,7 +19,7 @@ import { View } from 'react-native'
 import { ProgressRing, Text } from '../../../components/atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { useThemeAppearance } from '../../../theme/context'
-import type { CrystalLimitView, CrystalMapleIdView } from '../view-model'
+import type { CrystalLimitView, CrystalMapleIdView } from '@maple-routine/core/features/today/view-model'
 import { crystalCellRows } from './crystal-cells'
 import type { WidgetProps } from './types'
 

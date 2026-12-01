@@ -38,7 +38,7 @@ import {
   groupTotalMeso,
   monthlyCrystalMesoOf,
   type CharacterGroup,
-} from './character-groups'
+} from '@maple-routine/core/features/boss-profit/character-groups'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { ItemRevenuePopover } from './ItemRevenuePopover'
 

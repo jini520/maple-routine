@@ -1,52 +1,101 @@
 # today
 
-앱을 켜면 처음 보이는 화면이다. 4열 격자 위에 위젯 열 개를 놓아, 지금 할 일과 이번 주 결과를 요약해
-보여 준다. 왜 이렇게 만들었는지는 [[ADR-058]] 에, 빠른 이동 위젯은 [[ADR-089]] 에 있다.
+로그인한 사람이 처음 보는 화면이다. 지금 할 일과 이번 주 결과를 위젯으로 요약해 보여 준다. 앱은 4열 격자에 위젯 열 개를
+놓고(`## 앱`), 웹은 넓은 본문에 인사 줄과 위젯 일곱 개를 놓는다(`## 웹`). 두 화면의 값은 core 의 같은 뷰모델이 낸다. 왜 이렇게
+만들었는지는 [[ADR-058]] 에, 빠른 이동 위젯은 [[ADR-089]] 에, 웹 화면은 [[ADR-335]] 결정 25 에 있다.
 
 ## 관련 소스
 
+core 소스(`packages/core/`)
+
 | 파일 | 하는 일 |
 |---|---|
-| `app/today/TodayScreen.tsx` | 화면. 쿼리 캐시와 스토어를 읽어 뷰모델을 만들고, 조회를 건다 |
-| `app/today/view-model.ts` | `buildTodayViewModel`. 위젯이 읽는 값을 한 번에 만드는 순수 함수 |
-| `app/today/WidgetGrid.tsx` | 격자. 배치를 줄로 묶어 줄마다 `flex-row` 로 그리고, 같은 줄의 타일을 가장 높은 것에 맞춘다 |
-| `app/today/widgets/registry.ts` | 위젯마다 그리는 폭 · 누르면 갈 곳 · 숨김 조건 |
-| `app/today/widgets/layout.ts` | 기본 배치 좌표(`TILE_LAYOUT`)와 결정석 위젯을 넓힌 배치(`WIDE_CRYSTAL_LAYOUT`) |
-| `app/today/widgets/crystal-cells.ts` | 넓힌 결정석 위젯의 칸 폭 고르기 · 차례 · 줄 나누기 |
-| `app/today/widgets/next-party.ts` | 다음 파티 스케줄 위젯이 그릴 회차 고르기 · D-day 줄 글자. 회차 카드 부품은 `app/party-appointments/` 것을 쓴다 |
-| `components/organisms/WidgetSelect/` | 위젯 제목 줄의 메이플 ID 드롭다운 버튼 |
-| `features/maple-id/owners.ts` · `hooks/useMapleIdOwners.ts` | 캐릭터마다의 메이플 ID 와 메이플 ID 의 차례(넥슨 계정 차례) |
-| `features/today/shared-maple-id.ts` | 공유 컨텐츠 위젯에서 고른 메이플 ID. 메모리에만 들고 today 화면이 언마운트되면 비운다 |
-| `app/today/widgets/types.ts` | 위젯 id 와 프롭 형식 |
-| `app/today/widgets/*Widget.tsx` | 위젯 열 개 |
-| `app/today/quick-links.ts` | 빠른 이동 칸마다 가는 화면 · 아이콘과, 칸을 칠하는 색. 서버 분류 표에 없는 가계부 분류의 칸을 가린다 |
-| `app/today/QuickLinksSheet.tsx` | 빠른 이동 편집 시트 |
-| `features/quick-links/config.ts` · `store.ts` | 빠른 이동의 화면 목록 · 기본 구성 · 구성을 바꾸는 함수와 스토어 |
-| `storage/quick-links.ts` | 빠른 이동 구성(Preferences `quickLinks`) |
-| `app/today/TodayLoadingModal.tsx` | 처음 불러오는 동안 띄우는 모달 |
-| `lib/today/widget-grid-metrics.ts` | 창 폭에서 열 폭 · 간격을 계산한다 |
-| `lib/today/widget-layout.ts` | 배치 검증(`validateWidgetLayout`) · 줄 묶기(`groupWidgetRows`) · 숨김(`omitHiddenTiles`) |
+| `features/today/view-model.ts` | `buildTodayViewModel`. 위젯이 읽는 값을 한 번에 만드는 순수 함수 |
+| `features/today/next-party.ts` | 다음 파티 스케줄 위젯이 그릴 회차 고르기 · D-day 줄 글자 |
+| `features/remaining-schedule/remaining-schedule.ts` | 캐릭터 하나의 체크리스트(끝낸 것 포함)와 거기서 고른 남은 것. 미완료 스케줄 알림과 같은 함수다 |
+| `features/remaining-schedule/order.ts` | 남은 스케줄 탭마다의 캐릭터 차례(`orderScheduleRows`)와, 웹이 그리는 탭마다의 체크리스트 묶음(`cycleChecklistOf`) |
+| `features/today/weekly-income.ts` | 이번 주 수익의 세그먼트(`순수익` · `수입` · `지출`)마다의 값 · 캐릭터 상위 셋 · 순수익 글자. 앱과 웹 위젯이 함께 쓴다 |
+| `features/maple-id/owners.ts` · `features/maple-id/use-maple-id-owners.ts` | 캐릭터마다의 메이플 ID 와 메이플 ID 의 차례(넥슨 계정 차례) |
+| `features/today/shared-maple-id.ts` | 앱 공유 컨텐츠 위젯에서 고른 메이플 ID. 메모리에만 들고 today 화면이 언마운트되면 비운다 |
 | `features/stats/aggregate.ts` | 이번 주 수익의 집계(통계와 같은 함수) |
+| `features/stats/slices.ts` | 도넛 조각 고르기(`categorySlices`). 넷을 넘으면 작은 조각을 `그 외 n` 으로 묶는다. 통계 도넛과 같은 함수다 |
 | `features/cashbook/ledger-query.ts` | 이번 주 가계부 줄 쿼리 `ledgerDays(from, to)`. 가계부 · 통계와 같은 열쇠다 |
 | `features/boss-profit/period-query.ts` · `round-view.ts` | 이번 주 보스 수익 쿼리 `bossProfitPeriod('weekly', 이번 주)` · 회차의 실패 표식 |
 | `features/boss-profit/drop-history-query.ts` | 드롭 기록 쿼리 `dropHistory()`. 최고가 · 미입력 위젯이 읽는다 |
 | `features/refresh/pull.ts` · `freshness.ts` | 당김 하나(`pullRefresh`) · 갱신 시각(`useRealtimeFetchedAt`) |
-| `app/SettlementBanner.tsx` | 결산 안내 줄. 가계부 · 통계도 같이 쓴다 |
-| `features/settlement/query.ts` | 결산 쿼리 `settlement()`. 줄을 세울지 정하는 `useSettlementBanner`, 회차가 함께 묻는 `refreshSettlement`. 앱 복귀마다 다시 받는다 |
-| `features/settlement/store.ts` · `banner-text.ts` | 닫은 결산의 시작 시각 스토어(`useSettlementDismissal`) · 안내 문구 |
-| `storage/settlement-banner.ts` | 닫은 결산의 시작 시각(Preferences `dismissedSettlement`) |
-| `server/settlement.ts` | `/v1/settlement` 조회 |
-| `app/today/NoticeBanner.tsx` | 공지 배너([[ADR-057]]). `features/notice/notice-query.ts` 의 `useNoticeBanner` 가 앱 공지 쿼리에서 하나를 고른다 |
-| `app/today/ManualCompletionBanner.tsx` | 직접 완료 안내 줄([[ADR-037]]) |
-| `features/manual-completion/query.ts` | 직접 완료를 연 보스 쿼리 `manualCompletion()`. 줄을 세울지 정하는 `useManualCompletionBanner`. 포커스 · 복귀마다 다시 받는다 |
 | `features/party-appointments/query.ts` | 파티 약속 쿼리 `partyAppointments()`. 다음 파티 스케줄 위젯이 `usePartyAppointments` 로 읽는다 |
-| `app/today/CharacterManageButton.tsx` | 제목 줄 오른쪽의 캐릭터 관리 버튼([[ADR-029]]) |
-| `app/today/NexonLinkButton.tsx` | 캐릭터 관리 버튼 왼쪽의 `넥슨 ID 연동하기`. 넥슨 로그인이 없을 때만 보이고, 누르면 연동 시트를 연다([[ADR-025]] 결정 6) |
-| `app/today/widgets/figure-motion.ts` · `useFigureStep.ts` · `RepresentativeFigure.tsx` · `lib/character-look.ts` | 대표 캐릭터 위젯의 전신 그림이 움직이는 값 · 받을 그림 · 프레임 주소([[ADR-147]]) |
-| `app/today/FigureMotionSheet.tsx` · `features/figure-motion/` · `storage/figure-motions.ts` | 대표 캐릭터 동작 시트와 캐릭터마다 고른 행동 · 표정([[ADR-147]] 결정 7 ~ 9) |
+| `features/quick-links/config.ts` · `store.ts` · `storage/quick-links.ts` | 빠른 이동의 화면 목록 · 기본 구성 · 구성을 바꾸는 함수와 스토어, 저장(Preferences `quickLinks`). 앱만 쓴다 |
+| `lib/today/widget-grid-metrics.ts` | 앱 창 폭에서 열 폭 · 간격을 계산한다 |
+| `lib/today/widget-layout.ts` | 앱 배치 검증(`validateWidgetLayout`) · 줄 묶기(`groupWidgetRows`) · 숨김(`omitHiddenTiles`) |
+| `features/settlement/query.ts` | 결산 쿼리 `settlement()`. 줄을 세울지 정하는 `useSettlementBanner`, 회차가 함께 묻는 `refreshSettlement`. 앱 복귀마다 다시 받는다 |
+| `features/settlement/store.ts` · `banner-text.ts` · `storage/settlement-banner.ts` | 닫은 결산의 시작 시각 스토어(`useSettlementDismissal`) · 안내 문구 · 닫은 결산의 시작 시각(Preferences `dismissedSettlement`) |
+| `server/settlement.ts` | `/v1/settlement` 조회 |
+| `features/manual-completion/query.ts` | 직접 완료를 연 보스 쿼리 `manualCompletion()`. 줄을 세울지 정하는 `useManualCompletionBanner`. 포커스 · 복귀마다 다시 받는다 |
+| `lib/character-look.ts` · `features/figure-motion/` · `storage/figure-motions.ts` | 대표 캐릭터 전신 그림의 프레임 주소, 캐릭터마다 고른 행동 · 표정과 그 저장([[ADR-147]] 결정 7 ~ 9) |
 | `features/faq/` | 제목 옆 물음표와 안내 줄이 여는 FAQ 묶음(`useFaqSheet`). 문구는 서버의 게임 데이터 칸 `faqs` 다([[ADR-150]]) |
 
-## 화면 구성
+앱 소스(`apps/mobile/src/`)
+
+| 파일 | 하는 일 |
+|---|---|
+| `app/today/TodayScreen.tsx` | 화면. 쿼리 캐시와 스토어를 읽어 뷰모델을 만들고, 조회를 건다 |
+| `app/today/WidgetGrid.tsx` | 격자. 배치를 줄로 묶어 줄마다 `flex-row` 로 그리고, 같은 줄의 타일을 가장 높은 것에 맞춘다 |
+| `app/today/widgets/registry.ts` | 위젯마다 그리는 폭 · 누르면 갈 곳 · 숨김 조건 |
+| `app/today/widgets/layout.ts` | 기본 배치 좌표(`TILE_LAYOUT`)와 결정석 위젯을 넓힌 배치(`WIDE_CRYSTAL_LAYOUT`) |
+| `app/today/widgets/crystal-cells.ts` | 넓힌 결정석 위젯의 칸 폭 고르기 · 차례 · 줄 나누기 |
+| `components/organisms/WidgetSelect/` | 위젯 제목 줄의 메이플 ID 드롭다운 버튼 |
+| `app/today/widgets/types.ts` | 위젯 id 와 프롭 형식 |
+| `app/today/widgets/*Widget.tsx` | 위젯 열 개. 다음 파티 스케줄의 회차 카드 부품은 `app/party-appointments/` 것을 쓴다 |
+| `app/today/quick-links.ts` | 빠른 이동 칸마다 가는 화면 · 아이콘과, 칸을 칠하는 색. 서버 분류 표에 없는 가계부 분류의 칸을 가린다 |
+| `app/today/QuickLinksSheet.tsx` | 빠른 이동 편집 시트 |
+| `app/today/TodayLoadingModal.tsx` | 처음 불러오는 동안 띄우는 모달 |
+| `app/SettlementBanner.tsx` | 결산 안내 줄. 가계부 · 통계도 같이 쓴다 |
+| `app/today/NoticeBanner.tsx` | 공지 배너([[ADR-057]]). `features/notice/notice-query.ts` 의 `useNoticeBanner` 가 앱 공지 쿼리에서 하나를 고른다 |
+| `app/today/ManualCompletionBanner.tsx` | 직접 완료 안내 줄([[ADR-037]]) |
+| `app/today/CharacterManageButton.tsx` | 제목 줄 오른쪽의 캐릭터 관리 버튼([[ADR-029]]) |
+| `app/today/NexonLinkButton.tsx` | 캐릭터 관리 버튼 왼쪽의 `넥슨 ID 연동하기`. 넥슨 로그인이 없을 때만 보이고, 누르면 연동 시트를 연다([[ADR-025]] 결정 6) |
+| `app/today/widgets/figure-motion.ts` · `useFigureStep.ts` · `RepresentativeFigure.tsx` | 대표 캐릭터 위젯의 전신 그림이 움직이는 값 · 받을 그림([[ADR-147]]) |
+| `app/today/FigureMotionSheet.tsx` | 대표 캐릭터 동작 시트([[ADR-147]] 결정 7 ~ 9) |
+
+웹 소스(`apps/web/src/`)
+
+| 파일 | 하는 일 |
+|---|---|
+| `app/today/page.tsx` | 페이지. 브라우저에서만 그리는 `TodayHost` 를 놓는다 |
+| `app/today/today-host.tsx` | 로그인을 마친 뒤에만 본문을 그린다. 앱 `TodayScreen` 과 같은 쿼리 · 스토어를 읽어 core 뷰모델을 만들고, 처음 불러오는 동안 불러오는 창을 띄운다 |
+| `components/templates/TodayBody.tsx` | 인사 줄과 위젯 네 줄을 16 간격으로 쌓는다. 2/3 · 1/3 줄은 칸 폭을 비율로 못 박은 격자다 |
+| `components/organisms/TodayGreeting.tsx` | 인사 줄. 대표 캐릭터와 초기화까지의 숫자 타일 |
+| `components/organisms/SharedContentWidget.tsx` · `CrystalSalesWidget.tsx` | 메이플 ID 마다의 공유 컨텐츠 · 결정석 판매. 두 위젯이 같은 쪽을 넘긴다 |
+| `components/organisms/RemainingScheduleWidget.tsx` | 캐릭터마다의 체크리스트. 셋부터 세로 열, 하나 · 둘은 가로 줄 |
+| `components/organisms/NextPartyWidget.tsx` | 다음 파티 스케줄 회차와 회차가 없을 때의 등록 칸 |
+| `components/organisms/WeeklyIncomeWidget.tsx` · `TopPriceWidget.tsx` · `UnpricedWidget.tsx` | 이번 주 수입 · 이번 주 최고가 · 가격 미입력 |
+| `components/organisms/LoadingWindow.tsx` | 처음 불러오는 동안의 400 창. 받은 수와 전체 수의 막대 |
+| `components/molecules/OccurrenceGroup.tsx` | 파티 회차의 캐릭터 칸. 열 폭 227 · 사이 6 으로 보스 수만큼 열을 차지한다 |
+| `components/molecules/BossRingPortrait.tsx` · `CrystalRing.tsx` | 난이도 색 고리를 두른 보스 초상 · 결정석 판 수 고리 |
+| `components/molecules/MapleIdBlock.tsx` · `PageButtons.tsx` | 메이플 ID 이름과 그 칸 · 메이플 ID 쪽을 넘기는 이전 · 다음 단추 |
+| `components/molecules/BossIcon.tsx` · `QuestIcon.tsx` | 남은 스케줄 줄 앞의 보스 초상 · 지역 아이콘 |
+| `lib/countdown.ts` · `lib/use-now.ts` | 초기화까지의 숫자 타일 글자 · 정한 간격마다 바뀌는 지금 시각 |
+| `lib/paging.ts` · `lib/name-lines.ts` · `lib/content-icon.ts` | 메이플 ID 쪽 나누기 · 칸 머리 이름을 두 줄로 나누기 · 컨텐츠 줄 앞의 그림 |
+
+## 값
+
+앱과 웹은 위젯의 값을 `buildTodayViewModel` 하나로 만든다. 같은 날 같은 캐릭터를 두 화면이 다르게 세지 않게 하려는 것이다.
+어느 쿼리 · 스토어를 읽는지는 앱 `### 위젯` 표의 `값의 출처` 와 같다.
+
+- 남은 스케줄은 캐릭터마다 체크리스트(`scheduleChecklistOf`)를 먼저 만든다. 체크리스트는 그 캐릭터에게 보이는 일일 · 주간 퀘스트와
+  주간 · 월간 보스를 끝낸 것까지 담고, 남은 것(`remainingScheduleOf`)은 그중 끝내지 않은 것이다. 미완료 스케줄 알림도 같은 함수를 부른다.
+  보이는지 · 끝냈는지는 스케줄러 화면의 함수로 판정한다. 요구 레벨이 모자란 항목은 담지 않고, 주간 한도로 막힌 보스는 끝낸 것으로 친다.
+  보스 스케줄러가 진행 수를 셀 때 막힌 보스를 끝낸 것으로 세기 때문이다.
+- 남은 스케줄의 캐릭터 차례는 탭마다 다시 세운다(`orderScheduleRows`). 실패한 캐릭터가 맨 뒤, 그 탭에 남은 수가 많은 순, 같으면 캐릭터
+  관리 순서다. 실패한 캐릭터는 남은 수를 모르므로 수로 견주지 않는다.
+- 공유 컨텐츠는 메이플 ID 마다 그 메이플 ID 의 추적 캐릭터만 모아 센다. 에픽 던전 · 메이플 유니온의 한도가 메이플 ID 마다 따로라, 다른
+  메이플 ID 의 진행이 섞이면 틀린다. 앱은 고른 메이플 ID 하나(`sharedContents`)를, 웹은 모든 메이플 ID(`sharedContentsByMapleId`)를 읽는다.
+- 이번 주 수익은 통계와 같이 처치 날짜가 있는 기록만 센다. 결정석 판매는 보스 수익 기간으로 세므로, 넥슨이 결산하는 동안이나 처치 날짜를
+  아직 못 받은 주에는 두 위젯의 기준이 다를 수 있다([[ADR-058]] 결정 27).
+
+## 앱
+
+### 화면 구성
 
 ```
 PageHeader            today · FAQ 물음표 · 갱신 시각 · [넥슨 ID 연동하기] · 캐릭터 관리 버튼
@@ -59,7 +108,7 @@ WidgetGrid            px-4 pt-2
 세 줄은 격자 래퍼 밖에 전폭으로 놓인다. 보여 줄 내용이 없으면 아무것도 그리지 않는다. 갱신 시각 줄은
 [[ADR-061]], 당김 인디케이터는 [[ADR-064]] 에 있다.
 
-## 격자
+### 격자
 
 | 값 | 크기 |
 |---|---|
@@ -72,7 +121,7 @@ WidgetGrid            px-4 pt-2
 카드는 테두리 없이 카드 색만 칠하고, 위젯 안에서 묶이는 내용은 `card-inset` 칸에 담는다([[ADR-058]] 결정 28).
 위젯을 눌러도 흐려지지 않는다([[ADR-058]] 결정 11).
 
-## 기본 배치
+### 기본 배치
 
 ```
 0  4칸  대표 캐릭터
@@ -96,7 +145,7 @@ WidgetGrid            px-4 pt-2
 그 아래 위젯은 한 줄씩 내려간다. 결정석 위젯만 넓히면 카운트다운이 그 줄에 혼자 남는다.
 넓힌 카운트다운의 내용은 2칸일 때와 같고 폭만 넓다(사용자 확인 2026-11-11). 그 줄에 다른 위젯이 들어오기 전에는 넓은 폭에 더 넣을 것이 없다.
 
-### 넓힌 결정석 위젯
+#### 넓힌 결정석 위젯
 
 메이플 ID 마다 `card-inset` 칸 하나이고, 칸 맨 위에 메이플 ID 이름을 적는다. 칸 안에는 한도 줄마다 링 하나와 그 오른쪽의 줄 이름 ·
 `N개 남음` 을 둔다. 막대는 쓰지 않는다. 칸 폭은 그 메이플 ID 의 한도 줄 수로 정한다([[ADR-101]] 결정 10).
@@ -115,7 +164,7 @@ WidgetGrid            px-4 pt-2
 위젯을 더할 때는 `types.ts` 의 `WidgetId`, `registry.ts` 의 한 줄, `layout.ts` 의 좌표 한 줄을 고친다.
 셋이 어긋나면 `widget-registry.test.ts` 가 잡는다.
 
-## 위젯
+### 위젯
 
 | id | 내용 | 폭 | 누르면 | 값의 출처 |
 |---|---|---|---|---|
@@ -131,7 +180,7 @@ WidgetGrid            px-4 pt-2
 | `top-valuable-item` | 이번 주 기록한 판매가 중 가장 큰 아이템의 아이콘과 금액 | 2 | 아이템 가격 입력 | 쿼리 `dropHistory()`. 이 기기에 쓸 수 있는 키가 없는 부계정의 드롭은 뺀다(`usableDropGroups`, [[ADR-099]] 결정 68) |
 | `unpriced-drops` | 가격을 아직 안 적은 드롭 건수와 `기록하기` 줄 | 2 | 아이템 가격 입력 | 쿼리 `dropHistory()`. 키가 없는 부계정의 드롭은 뺀다 |
 
-### 빈 상태
+#### 빈 상태
 
 | 위젯 | 그리는 것 |
 |---|---|
@@ -150,10 +199,7 @@ WidgetGrid            px-4 pt-2
 
 대표 캐릭터 위젯의 전신 그림은 그 캐릭터에 고른 행동과 표정을 무작위로 짝지어 잇는다. 행동 하나는 고른 동작 시간 동안 되풀이하고, 쉬는 시간 체크박스를 켜면 행동 사이마다 동작 시간만큼 대기 동작을 한다. 점프는 서기나 걷기 가운데 무작위로 고른 바탕 동작 사이사이에 끼운다. 기본 표정일 때는 2~5초마다 깜빡임을 빠르게(두 장을 0.05초씩) 넣는다. 아직 고르지 않은 캐릭터는 서기 1 과 기본 표정을 계속한다. 넥슨 그림은 머리 위치를 되돌리지 않고 그대로 그린다. 고르는 시트 `대표 캐릭터 동작` 은 그림 칸을 눌러 연다. 조회 불가로 흰 실루엣이 서 있으면 열지 않는다. 후보는 넥슨이 주는 행동 42개와 깜빡임을 뺀 표정 24개이고, 시트 제목 아래의 `행동 · 표정` 세그먼트로 한쪽씩 고르고, 세그먼트 글자에 고른 수와 최대 수(`행동 2/3`)가 보인다. 칸은 높이 76 의 상자 4열이고, 칸마다 그 캐릭터가 그 동작을 하는 그림이 선다. 이름이 칸보다 길면 글자를 줄인다. 바닥 트레이에서 동작 시간(`3초 · 5초 · 10초 · 20초`)과 쉬는 시간을 고르고 위젯 크기의 미리보기를 본다. 행동이나 표정을 하나도 고르지 않으면 `적용` 이 눌리지 않는다. 고를 수 있는 수는 행동 3개 · 표정 5개이고, 고르는 그때 그 조합의 그림을 받아 둔다. 시트의 칸 그림은 미리 다 받아 두고, 위젯은 움직이는 동안 그림을 새로 받지 않는다. 고른 값은 캐릭터마다 저장하고 데이터 삭제가 지우지 않는다. 프레임을 다 받지 못했거나 조회 불가 · 움직임 줄이기 · 화면이나 앱이 보이지 않는 때는 움직이지 않는다([[ADR-147]]).
 
-이번 주 수익은 통계와 같이 처치 날짜가 있는 기록만 센다. 결정석 판매는 보스 수익 기간으로 세므로, 넥슨이 결산하는
-동안이나 처치 날짜를 아직 못 받은 주에는 두 위젯의 기준이 다를 수 있다([[ADR-058]] 결정 27).
-
-### 남은 스케줄과 공유 컨텐츠
+#### 남은 스케줄과 공유 컨텐츠
 
 남은 스케줄은 공유 컨텐츠를 세지 않는다. 공유 컨텐츠는 캐릭터 수와 관계없이 항목마다 한 줄이다.
 남은 스케줄의 행을 누르면 그 탭의 항목 이름이 타일 안에서 펼쳐지고, 한 번에 한 행만 열린다.
@@ -168,7 +214,7 @@ WidgetGrid            px-4 pt-2
 | 수치 | `퀘스트 N개` · `보스 N개`. 합계는 없다 | 진행 횟수 `n/max`. 에픽 던전 제목 줄에 주간 한도 `n/3` |
 | 누르면 | 그 행이 펼쳐진다 | 아무 일도 없다 |
 
-## 조회
+### 조회
 
 | 언제 | 무엇을 |
 |---|---|
@@ -184,7 +230,7 @@ WidgetGrid            px-4 pt-2
 캐릭터 설정을 마치고 처음 들어와 캐시가 하나도 없는 동안에는, 동기화가 400ms 넘게 걸리면
 `체크리스트를 불러오고 있어요` 모달과 진행률을 띄운다([[ADR-058]] 결정 26).
 
-## 결산 안내 줄
+### 결산 안내 줄
 
 넥슨이 스케줄러 기록을 결산하는 동안 머리글 바로 아래에 띠 한 줄이 보인다. 결산 중인지는 서버가 정하고,
 스케줄러 데이터를 갱신할 때 함께 묻는다(`refreshSettlement`). 앱 복귀에도 다시 묻는다(`settlement()` 쿼리,
@@ -204,3 +250,54 @@ WidgetGrid            px-4 pt-2
 
 가계부와 통계에도 같은 줄이 보이고, 둘째 줄만 `오늘 잡은 보스 수익은 결산이 끝난 뒤 반영됩니다.` 로
 다르다. 한 화면에서 닫으면 세 화면 모두 그 결산 동안 보이지 않는다. 서버 값을 못 받아도 보이지 않는다.
+
+## 웹
+
+시안은 Figma `Web/today` 이고, 무엇을 정했는지는 [[ADR-335]] 결정 25 에 있다. 앱의 격자 · 배치 좌표 · 위젯 등록 표는 쓰지 않고
+줄을 고정해 놓는다. 값은 앱과 같고, 넓은 폭이라 앱이 고르게 하거나 접어 둔 것(메이플 ID · 끝낸 항목)을 펼쳐 보인다.
+
+### 화면 구성
+
+```
+인사 줄                                    높이 210. 대표 캐릭터와 초기화까지 남은 시간
+공유 컨텐츠(2/3)        결정석 판매(1/3)
+남은 스케줄(전체)
+다음 파티 스케줄(전체)                     그릴 회차가 없으면 맨 아래 줄로 간다
+이번 주 수입(2/3)       이번 주 최고가 · 가격 미입력(1/3, 위아래)
+```
+
+- 줄 사이와 위젯 사이는 16 이다. 위젯 판은 `panel` 색 · 모서리 24, 안쪽 칸은 `field` 색 · 모서리 16 이고 테두리 선이 없다([[ADR-335]] 결정 26).
+- 위젯 제목은 판 왼쪽 위의 굵은 12 글자(`text-muted`)다. 앱의 FAQ 물음표 · 캐릭터 관리 버튼 · 안내 줄은 없다([[ADR-335]] 결정 25).
+
+### 위젯
+
+| 위젯 | 그리는 것 | 누르면 |
+|---|---|---|
+| 인사 줄 | 왼쪽에 전신 그림(128 × 116, 좌우를 뒤집는다) · `today · HH:MM:SS 기준` · 월드 엠블럼과 이름 · 길드 · `Lv. 298  직업` · EXP 알약. 오른쪽에 일일 초기화까지(시간 · 분 · 초)와 주간 초기화까지(일 · 시간 · 분)의 숫자 타일. 일일은 1초마다 바뀐다. 조회 불가면 흰 실루엣이 서고 EXP 알약 대신 `조회 불가` 알약이다 | 없음 |
+| 공유 컨텐츠 | 메이플 ID 마다 이름과 칸 둘(몬스터파크 · 에픽 던전). 줄마다 아이콘과 이름, 남은 횟수가 있으면 `n/max`. 끝낸 줄은 흐린 아이콘과 취소선이다. 칸의 줄을 모두 끝내면 칸이 옅은 초록에 `CLEAR` 다. 에픽 던전 머리에 주간 한도 `n/3` | 없음 |
+| 결정석 판매 | 메이플 ID 마다 이름과 칸 하나. 한도 줄이 하나면 가운데 링(60) 하나와 줄 이름 · `N개 남음`, 둘이면 칸을 반으로 나눠 링(46) 둘. 링 안은 판 수와 한도 | 보스 수입 |
+| 남은 스케줄 | `일간` · `주간` · `월간` 세그먼트. 캐릭터가 셋 이상이면 캐릭터마다 세로 열, 하나 · 둘이면 가로 줄이다. 머리는 얼굴 · 월드 엠블럼 · 이름이고, 퀘스트 · 보스 묶음마다 `남은 수/전체` 를, 다 끝냈으면 `CLEAR` 를 단다. 남은 퀘스트는 지역 아이콘과 이름, 끝낸 퀘스트는 흐린 아이콘과 취소선이다. 남은 보스는 초상 · 난이도 배지 · 이름, 끝낸 보스는 `완료 n` 아래 흐린 초상이다. 그 탭을 모두 끝낸 캐릭터는 열이 옅은 초록이고 머리에 체크가 선다. 실패한 캐릭터는 머리에 `조회 불가` · `동기화 실패` 배지를 달고 본문이 없다 | 없음 |
+| 다음 파티 스케줄 | 회차마다 왼쪽(220)에 D-day 와 날짜 또는 남은 시간, 메모. 오른쪽은 시각 · 알림 · 반복 줄과 캐릭터 칸(파티 스케줄 회차 카드와 같은 부품, 네 열). 그릴 회차는 앱과 같다. 회차가 없으면 `매주 반복` · `한 번만` 등록 칸 | 제목 줄 · 회차 · 등록 칸 모두 파티 스케줄 |
+| 이번 주 수입 | `순수익` · `수입` · `지출` 세그먼트, 반원 도넛과 범례, 캐릭터 상위 셋 | 없음 |
+| 이번 주 최고가 | 아이템 아이콘과 실수령액 | 보스 수입 |
+| 가격 미입력 | 제목 줄 오른쪽에 건수, 아래 `기록하기` 줄 | 보스 수입 |
+
+- 공유 컨텐츠와 결정석 판매는 메이플 ID 를 한 쪽에 셋까지 놓는다. 넘치면 제목 줄 오른쪽의 이전 · 다음 단추와 아래 점으로 쪽을 넘기고, 두 위젯이
+  같은 쪽을 함께 넘긴다. 같은 줄에 같은 메이플 ID 가 서게 하려는 것이다. 공유 컨텐츠의 메이플 ID 는 추적 캐릭터가 있는 것이다.
+- 빈 상태의 글은 앱 `#### 빈 상태` 와 같다.
+- 캐릭터 설정을 마치고 처음 들어와 캐시가 없는 동안은 앱과 같은 때(400 밀리초 넘게 걸릴 때)에 `체크리스트를 불러오고 있어요` 창(폭 400)을 띄운다.
+
+### 조회
+
+| 언제 | 무엇을 |
+|---|---|
+| 페이지에 들어올 때 | 스케줄 회차(만료됐을 때만, [[ADR-142]] 결정 5) |
+| 탭이 다시 보일 때 | 스케줄 회차(신선해도 한 번). 앱 복귀와 같다 |
+| 기록이 바뀔 때 · 다음 KST 자정 | 앱과 같다. 쿼리 캐시를 탭이 보이는지에 이어 두었다(`boot.ts`) |
+
+당겨서 새로 고침은 없다. 웹에는 당기는 몸짓이 없다. 인사 줄의 갱신 시각은 앱 머리와 같은 `useRealtimeFetchedAt` 이다.
+
+### 웹에 없는 것
+
+빠른 이동 · MASPI 위젯(상단에 MASPI 칩이 있다) · 공지 배너(상단 공지 줄이 있다) · `넥슨 ID 연동하기` · 캐릭터 관리 버튼 · 직접 완료 안내 줄 ·
+FAQ 물음표 · 대표 캐릭터 동작 시트는 웹 today 에 없다. 전신 그림은 움직이지 않는다. 결산 안내 줄은 아직 웹에 없다.

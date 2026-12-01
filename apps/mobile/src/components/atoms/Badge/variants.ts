@@ -1,5 +1,5 @@
 /**
- * 배지의 **외형 표** 15종과 크기·두께 계단. 난이도 색은 게임 안의 값이다.
+ * 배지의 **외형 표** 15종과 크기·두께 계단. 난이도 색은 게임 안의 값이고, 웹과 함께 쓰려고 `@maple-routine/tokens` 에 둔다.
  *
  * `Badge.tsx` 와 파일이 나뉘어 있다. 스타일 표와 컴포넌트 코드를 섞지 않는다.
  * 표가 한 곳이라 같은 자리에 서는 배지의 크기가 어긋날 수 없다.
@@ -7,6 +7,7 @@
 import { type ColorValue, type TextStyle, type ViewStyle } from 'react-native'
 
 import type { BossDifficulty } from '@maple-routine/core/types'
+import { DIFFICULTY_BADGE_COLORS, type DifficultyBadgeKey } from '@maple-routine/tokens/difficulty-badge'
 
 /** variant 하나가 쥐는 것. 평면 배지는 `className` 만 쓰고, 그라디언트 배지가 나머지를 쓴다. */
 export interface BadgeVariantStyle {
@@ -34,25 +35,23 @@ function dropShadow(color: string): TextStyle {
 }
 
 /**
- * 난이도 다섯은 그라디언트·테두리·그림자를 함께 갖고 글자가 한 단 작다.
- *
- * 넷 다 위치 인자라 호출부만 보면 무엇이 무엇인지 안 보인다. 그래서 여기 적는다.
- *
- * @param gradient 위에서 아래로 흐르는 두 색. 상자가 `LinearGradient` 가 된다
- * @param borderColor 테두리 색. 그라디언트보다 밝게 둬 상자 경계를 세운다
- * @param textStyle 글자색과 그림자. `dropShadow` 를 펼쳐 넣는다
- * @param borderWidth 테두리 폭(기본 1). 익스트림만 1.5 다. 이 값만큼 여백에서 뺀다
+ * 난이도 다섯은 그라디언트·테두리·그림자를 함께 갖고 글자가 한 단 작다. 색은 웹과 같은 표에서 읽는다.
  *
  * @example
- * normal: difficulty(['#5cc2dd', '#2b93b0'], '#1f7690', { color: '#ffffff' })
+ * normal: difficulty('normal')
  */
 function difficulty(
-  gradient: readonly [string, string],
-  borderColor: string,
-  textStyle: TextStyle,
-  borderWidth = 1,
+  key: DifficultyBadgeKey,
 ): BadgeVariantStyle & Required<Pick<BadgeVariantStyle, 'gradient' | 'border' | 'textStyle'>> {
-  return { gradient, border: { borderWidth, borderColor }, textStyle, weight: 'bold', text: 'text-chip-sm' }
+  const colors = DIFFICULTY_BADGE_COLORS[key]
+  const textStyle: TextStyle = { color: colors.ink, ...(colors.shadow === null ? {} : dropShadow(colors.shadow)) }
+  return {
+    gradient: colors.gradient,
+    border: { borderWidth: colors.borderWidth, borderColor: colors.border },
+    textStyle,
+    weight: 'bold',
+    text: 'text-chip-sm',
+  }
 }
 
 /** 색·테두리·그림자 15종. 난이도 key 가 그대로 키라 `variant={boss.difficulty}` 로 쓴다. 글자는 `DIFFICULTY_NAME` 이다. */
@@ -69,11 +68,11 @@ export const BADGE_VARIANT = {
   neutral: { className: 'bg-surface-2 text-text' },
   disabled: { className: 'bg-surface-2 text-text-disabled' },
   error: { className: 'bg-error-tint text-error-ink' },
-  easy: difficulty(['#aab4bc', '#7d8891'], '#67717a', { color: '#f5f6f7', ...dropShadow('rgba(0,0,0,0.3)') }),
-  normal: difficulty(['#5cc2dd', '#2b93b0'], '#1f7690', { color: '#ffffff', ...dropShadow('rgba(0,0,0,0.25)') }),
-  hard: difficulty(['#e784a6', '#c04b74'], '#9c3a5c', { color: '#ffffff', ...dropShadow('rgba(0,0,0,0.25)') }),
-  chaos: difficulty(['#3c3c3c', '#221f1f'], '#caa87f', { color: '#f0d8b8' }),
-  extreme: difficulty(['#3c3c3c', '#1c1414'], '#ef5d78', { color: '#f4794f' }, 1.5),
+  easy: difficulty('easy'),
+  normal: difficulty('normal'),
+  hard: difficulty('hard'),
+  chaos: difficulty('chaos'),
+  extreme: difficulty('extreme'),
 } as const satisfies Record<string, BadgeVariantStyle>
 
 /**

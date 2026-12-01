@@ -23,7 +23,7 @@ import type {
   TodayViewModel,
   WeeklyIncomeCharacterView,
   WeeklyIncomeView,
-} from '../../view-model'
+} from '@maple-routine/core/features/today/view-model'
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
@@ -33,6 +33,7 @@ export const 빈_뷰모델: TodayViewModel = {
   sharedContents: [],
   sharedMapleIds: [],
   selectedSharedMapleId: null,
+  sharedContentsByMapleId: [],
   schedule: [],
   weeklyIncome: {
     loading: false,
@@ -82,6 +83,9 @@ export function 스케줄행(부분: Partial<ScheduleRowView> = {}): ScheduleRow
     ocid: 'ocid-1',
     characterName: '야간비행',
     imageUrl: 'https://open.api.nexon.com/static/maplestory/character/look/one',
+    worldKey: null,
+    // 앱 위젯은 남은 것 넷만 읽는다. 체크리스트는 웹이 그린다
+    checklist: { daily: [], weekly: [], weeklyBosses: [], monthlyBosses: [] },
     dailyNames: ['소멸의 여로', '츄츄 아일랜드', '레헬른', '아르카나'],
     weeklyNames: ['에르다 스펙트럼', '크리티아스', '헤이븐'],
     weeklyBosses: [

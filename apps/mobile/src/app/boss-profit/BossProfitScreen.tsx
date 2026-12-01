@@ -32,7 +32,7 @@ import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-t
 import { refreshSchedules } from '@maple-routine/core/features/schedule-sync/schedule-query'
 import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
 import { useRefetchStaleOnFocus } from '../../hooks/useRefetchStaleOnFocus'
-import { useMapleIdOwners } from '../../hooks/useMapleIdOwners'
+import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
 import { useMonthlyCrystalsUpToWeek } from '@maple-routine/core/features/boss-profit/monthly-crystals'
 import {
@@ -83,7 +83,7 @@ import {
   collectRevenueDrops,
   groupTotalMeso,
   monthlyCrystalMesoOf,
-} from './character-groups'
+} from '@maple-routine/core/features/boss-profit/character-groups'
 import { CrystalSummaryChip } from './HeadlineChips'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { forgetCountUp } from '../../hooks/useCountUp'

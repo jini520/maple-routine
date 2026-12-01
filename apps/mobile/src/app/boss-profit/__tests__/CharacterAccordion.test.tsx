@@ -21,7 +21,7 @@ import { dropRowKey } from '@maple-routine/core/features/boss-profit/store'
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
 
 import { CharacterAccordion } from '../CharacterAccordion'
-import { buildCharacterGroups } from '../character-groups'
+import { buildCharacterGroups } from '@maple-routine/core/features/boss-profit/character-groups'
 import { 다른주간보스, 월간보스, PERIOD, renderProfit, 보스행, 주간보스, 주차소계, 컨텍스트값, 주간보스이름 } from './harness'
 
 // 모션 줄이기는 분기로만 관측된다(`components/__tests__/reduced-motion.ts`).

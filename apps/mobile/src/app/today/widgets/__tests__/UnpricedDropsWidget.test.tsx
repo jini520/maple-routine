@@ -7,7 +7,7 @@
 import { renderAtom, findAllOfType, flattenStyle } from '../../../../components/__tests__/render-atom'
 import { UnpricedDropsWidget } from '../UnpricedDropsWidget'
 import { 뷰모델, 빈_뷰모델 } from './widget-fixture'
-import type { TodayViewModel } from '../../view-model'
+import type { TodayViewModel } from '@maple-routine/core/features/today/view-model'
 
 const 있음 = 뷰모델({ unpricedCount: 5 })
 

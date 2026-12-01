@@ -19,7 +19,7 @@ import { resolveWidgetGridMetrics, tileWidthPx } from '@maple-routine/core/lib/t
 import { groupWidgetRows, moveTilesToEnd } from '@maple-routine/core/lib/today/widget-layout'
 import { useOpenTab } from '../../hooks/useOpenTab'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
-import type { TodayViewModel } from './view-model'
+import type { TodayViewModel } from '@maple-routine/core/features/today/view-model'
 import { TILE_LAYOUT, WIDE_CRYSTAL_LAYOUT } from './widgets/layout'
 import { WIDGETS, WIDGET_BY_ID } from './widgets/registry'
 import type { WidgetTarget } from './widgets/types'

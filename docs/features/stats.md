@@ -15,6 +15,7 @@
 | `lib/popover-anchor.ts` 의 `centerBubble` · `sideBubble` | 차트 말풍선이 막대 위 · 막대와 점 옆에 서는 자리 |
 | `lib/figure-crop.ts` | 단상 전신 그림의 크기 · 자리 · 좌우 뒤집기 |
 | `lib/stats/slice-steps.ts` | 도넛 조각의 명도 단계 · `그 외` 색 · 조각 안 글자색과 조각 수 상한. today 이번 주 수익 도넛도 쓴다 |
+| `features/stats/slices.ts` | 도넛 조각 고르기(`categorySlices`). 넷을 넘는 분류가 둘 이상이면 작은 것을 `그 외 n` 한 조각으로 묶고 묶인 분류를 상세로 든다. today 이번 주 수익 도넛(앱 · 웹)도 쓴다 |
 | `app/stats/StatsSkeleton.tsx` | 값을 읽는 동안의 스켈레톤 |
 | `app/stats/reveal.ts` | 화면에 들어온 카드의 그래프를 자라게 하는 진행값 |
 | `features/stats/aggregate.ts` | 합계 · 추이 · 누적 · 캐릭터별 · 항목별 · 사냥 · 보스별 집계. 사냥 기록을 사냥 메소와 조각 판매 대금으로 나누는 `huntSplitOf` |

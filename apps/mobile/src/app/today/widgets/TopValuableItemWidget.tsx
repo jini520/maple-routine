@@ -18,7 +18,7 @@ import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 
 import { Text } from '../../../components/atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import type { PricedDropView } from '../view-model'
+import type { PricedDropView } from '@maple-routine/core/features/today/view-model'
 import type { WidgetProps } from './types'
 
 const EMPTY_NOTE = '가격이 입력된 아이템이 없습니다'

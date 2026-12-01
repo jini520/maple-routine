@@ -15,7 +15,7 @@ import { renderAtom, flattenStyle } from '../../../../components/__tests__/rende
 import { useScheduleAlertOpenStore } from '@maple-routine/core/features/schedule-alert/open-request'
 import { RemainingScheduleWidget } from '../RemainingScheduleWidget'
 import { 뷰모델, 스케줄목록, 스케줄행, 빈_뷰모델 } from './widget-fixture'
-import type { ScheduleRowView } from '../../view-model'
+import type { ScheduleRowView } from '@maple-routine/core/features/today/view-model'
 
 type 위젯화면 = Awaited<ReturnType<typeof renderAtom>>
 

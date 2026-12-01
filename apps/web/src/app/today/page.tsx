@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 
 import { menuTitle } from '../../navigation/menu'
+import { TodayHost } from './today-host'
 
 export const metadata: Metadata = { title: menuTitle('/today') }
 
-/** 본문은 이 페이지를 만들 때 채운다. 지금은 상단 바 · footer 틀만 보인다 */
+/** today. 로그인한 사람의 첫 페이지다. 본문은 브라우저의 기록을 읽어 그린다 */
 export default function TodayPage() {
-  return null
+  return <TodayHost />
 }

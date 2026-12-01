@@ -5,15 +5,15 @@
  * 뷰가 한 줄도 없고 `react-native` 를 import 하지 않는다.
  */
 
-import { dropRowKey } from '@maple-routine/core/features/boss-profit/store'
-import type { BossProfitRow, BossProfitWeeklySubtotal } from '@maple-routine/core/features/boss-profit/store'
-import { crystalPairKey, type MonthlyCrystalsByWorld } from '@maple-routine/core/features/boss-profit/monthly-crystals'
-import { isSeasonBoss } from '@maple-routine/core/lib/boss/bosses'
-import { countsCrystalLimitPerMapleId, crystalLimitLineKey, GENERAL_LIMIT_LINE } from '@maple-routine/core/lib/boss/crystal-limit'
-import { isValuableDropItem } from '@maple-routine/core/lib/drop/drop-items'
-import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
-import { sumDropPayout } from '@maple-routine/core/lib/drop/drop-price'
-import type { RecordedDrop } from '@maple-routine/core/types/drops'
+import { dropRowKey } from './store'
+import type { BossProfitRow, BossProfitWeeklySubtotal } from './store'
+import { crystalPairKey, type MonthlyCrystalsByWorld } from './monthly-crystals'
+import { isSeasonBoss } from '../../lib/boss/bosses'
+import { countsCrystalLimitPerMapleId, crystalLimitLineKey, GENERAL_LIMIT_LINE } from '../../lib/boss/crystal-limit'
+import { isValuableDropItem } from '../../lib/drop/drop-items'
+import { worldNameOf } from '../../lib/world/worlds'
+import { sumDropPayout } from '../../lib/drop/drop-price'
+import type { RecordedDrop } from '../../types/drops'
 
 export interface CharacterGroup {
   ocid: string

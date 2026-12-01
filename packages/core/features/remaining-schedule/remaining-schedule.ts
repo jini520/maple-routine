@@ -1,5 +1,5 @@
 /**
- * 캐릭터 하나의 남은 스케줄을 세는 함수. today 의 남은 스케줄 타일과 미완료 스케줄 알림이 같이 부른다.
+ * 캐릭터 하나의 체크리스트와 남은 스케줄을 세는 함수. today 의 남은 스케줄(앱 · 웹)과 미완료 스케줄 알림이 같이 부른다.
  *
  * 판정은 새로 쓰지 않고 스케줄러 화면의 함수를 부른다. 표시 대상 · 완료 · 요구 레벨 · 주간 보스 한도가 화면과 한 글자라도
  * 다르면 알림이 말하는 것과 화면이 말하는 것이 갈린다.
@@ -49,39 +49,87 @@ export interface RemainingSchedule {
   monthlyBosses: RemainingBossView[]
 }
 
-export function remainingScheduleOf(input: RemainingScheduleInput): RemainingSchedule {
+/** 체크리스트의 퀘스트 한 줄 */
+export interface ChecklistQuest {
+  /** 컨텐츠 key. 표에 없는 컨텐츠는 `null` 이다. 화면이 지역 아이콘을 찾는다 */
+  contentKey: string | null
+  /** 표의 짧은 이름. 표에 없으면 API 원문 */
+  name: string
+  done: boolean
+}
+
+/** 체크리스트의 보스 한 줄. 주간 한도로 막힌 보스는 끝낸 것이다 */
+export interface ChecklistBoss extends RemainingBossView {
+  done: boolean
+}
+
+/** 캐릭터 하나에게 보이는 일일 · 주간 퀘스트와 주간 · 월간 보스. 끝낸 것까지 든다 */
+export interface ScheduleChecklist {
+  daily: ChecklistQuest[]
+  weekly: ChecklistQuest[]
+  weeklyBosses: ChecklistBoss[]
+  monthlyBosses: ChecklistBoss[]
+}
+
+/**
+ * 캐릭터 하나의 체크리스트. 남은 것을 세는 `remainingScheduleOf` 도 이것에서 고른다.
+ *
+ * 표시 대상으로 먼저 거른다. `dailyContents` 는 등록 여부와 무관하게 게임에 있는 항목 전부라 그냥 담으면 모든 캐릭터가 카탈로그 길이로
+ * 같아진다. 공유 항목은 표시 대상 판정이 이미 뺀다. 요구 레벨 미달은 이 캐릭터로는 못 하므로 담지 않는다.
+ */
+export function scheduleChecklistOf(input: RemainingScheduleInput): ScheduleChecklist {
   const { content, boss } = input
-  // 표시 대상으로 먼저 거른다. `dailyContents` 는 등록 여부와 무관하게 게임에 있는 항목 전부라 그냥 세면 모든 캐릭터가
-  // 카탈로그 길이로 같아진다. 공유 항목은 표시 대상 판정이 이미 뺀다. 요구 레벨 미달은 이 캐릭터로는 못 하므로 남은 것이 아니다.
   const contentsInput = {
     dailyContents: content?.dailyContents ?? [],
     weeklyContents: content?.weeklyContents ?? [],
     manualItems: input.manualContentItems,
   }
   const characterLevel = content?.level ?? boss?.level ?? null
-  const dailyNames = displayedDailyContents(contentsInput, input.trackingMode, input.weeklyPeriodKey)
+  const daily = displayedDailyContents(contentsInput, input.trackingMode, input.weeklyPeriodKey)
     .filter((item) => !isContentBlocked(characterLevel, item.contentKey))
-    .filter((item) => dailyContentCompletion(item) === 'incomplete')
-    .map((item) => contentShortNameOf(item.contentKey, item.apiName))
-  const weeklyNames = displayedWeeklyContents(contentsInput, input.trackingMode, input.weeklyPeriodKey)
+    .map((item) => questOf(item, dailyContentCompletion(item) === 'complete'))
+  const weekly = displayedWeeklyContents(contentsInput, input.trackingMode, input.weeklyPeriodKey)
     .filter((item) => !isContentBlocked(characterLevel, item.contentKey))
-    .filter((item) => weeklyContentCompletion(item) === 'incomplete')
-    .map((item) => contentShortNameOf(item.contentKey, item.apiName))
+    .map((item) => questOf(item, weeklyContentCompletion(item) === 'complete'))
 
   return {
-    dailyNames,
-    weeklyNames,
-    weeklyBosses: remainingBosses(input, 'weekly', characterLevel),
-    monthlyBosses: remainingBosses(input, 'monthly', characterLevel),
+    daily,
+    weekly,
+    weeklyBosses: checklistBosses(input, 'weekly', characterLevel),
+    monthlyBosses: checklistBosses(input, 'monthly', characterLevel),
   }
 }
 
-function remainingBosses(input: RemainingScheduleInput, cycle: BossCycle, characterLevel: number | null): RemainingBossView[] {
+/** 캐릭터 하나의 남은 스케줄. 체크리스트에서 끝내지 않은 것만 고른다 */
+export function remainingScheduleOf(input: RemainingScheduleInput): RemainingSchedule {
+  return remainingOfChecklist(scheduleChecklistOf(input))
+}
+
+/** 체크리스트에서 끝내지 않은 것. 뷰모델이 체크리스트를 한 번 만들고 남은 것도 함께 낼 때 쓴다 */
+export function remainingOfChecklist(checklist: ScheduleChecklist): RemainingSchedule {
+  const left = <T extends { done: boolean }>(items: readonly T[]): T[] => items.filter((item) => !item.done)
+  const boss = ({ bossKey, name, difficulty }: ChecklistBoss): RemainingBossView => ({ bossKey, name, difficulty })
+  return {
+    dailyNames: left(checklist.daily).map((item) => item.name),
+    weeklyNames: left(checklist.weekly).map((item) => item.name),
+    weeklyBosses: left(checklist.weeklyBosses).map(boss),
+    monthlyBosses: left(checklist.monthlyBosses).map(boss),
+  }
+}
+
+function questOf(item: { contentKey: string | null; apiName: string }, done: boolean): ChecklistQuest {
+  return { contentKey: item.contentKey, name: contentShortNameOf(item.contentKey, item.apiName), done }
+}
+
+function checklistBosses(input: RemainingScheduleInput, cycle: BossCycle, characterLevel: number | null): ChecklistBoss[] {
   if (input.boss === undefined) return []
   return displayedBosses(input.boss, cycle, input.trackingMode, input.manualBossByOcid, input.manualCompletedByOcid, input.now)
     .filter((matched) => !isBossBlocked(characterLevel, matched.bossKey, matched.difficulty))
-    .filter((matched) => !matched.isComplete)
-    // 주간 한도를 채우면 남은 것이 아니다. 판정은 `displayedBosses` 가 실어 보낸다.
-    .filter((matched) => !matched.isWeeklyLimitClosed)
-    .map((matched) => ({ bossKey: matched.bossKey, name: bossNameOf(matched.bossKey, matched.apiName), difficulty: matched.difficulty }))
+    .map((matched) => ({
+      bossKey: matched.bossKey,
+      name: bossNameOf(matched.bossKey, matched.apiName),
+      difficulty: matched.difficulty,
+      // 주간 한도를 채우면 이번 주엔 더 잡을 수 없다. 보스 스케줄러의 진행 수도 끝낸 것으로 센다.
+      done: matched.isComplete || matched.isWeeklyLimitClosed,
+    }))
 }

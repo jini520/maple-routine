@@ -60,14 +60,15 @@
 
 ## 함께 쓰는 값
 
-앱과 웹이 같은 값을 써야 하는 것은 `packages/tokens` 에 둔다. 한쪽에만 적으면 그쪽만 고쳐져 두 화면이 갈린다. 색은 앱(직업 테마)과
-웹(라이트 · 다크)이 따로라 여기 없다([[ADR-086]] 결정 6).
+앱과 웹이 같은 값을 써야 하는 것은 `packages/tokens` 에 둔다. 한쪽에만 적으면 그쪽만 고쳐져 두 화면이 갈린다. 화면 색은 앱(직업 테마)과
+웹(라이트 · 다크)이 따로라 여기 없다([[ADR-086]] 결정 6). 보스 난이도 배지 색만 테마와 상관없는 게임의 색이라 여기 둔다.
 
 | 파일 | 하는 일 |
 |---|---|
 | `packages/tokens/typography.cjs` | 글자 크기 · 줄 높이 · 굵기 표. 앱은 `apps/mobile/tailwind.config.js`, 웹은 `apps/web/tailwind.config.cjs` 가 Tailwind 의 글자 계단으로 읽는다. 어떤 역할에 어떤 값을 쓰는지는 [글자 체계](./design-system/typography.md) 에 있다 |
 | `packages/tokens/icon-paths.ts` | lucide 에 없는 그림 아이콘 셋(단풍잎 · 배낭 · 카카오톡)의 좌표. 앱의 `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` 과 웹의 `components/atoms/icons.tsx` 가 같은 좌표로 그린다 |
 | `packages/tokens/splash-leaf.ts` · `splash-wordmark.ts` | 스플래시의 잎 경로와 `메이플 루틴` 글자 패스. 앱의 스플래시 · 로그인 화면과 웹 로그인 창의 이름 묶음(`NameLockup`)이 같은 그림을 그린다 |
+| `packages/tokens/difficulty-badge.ts` | 보스 난이도 배지(이지 · 노말 · 하드 · 카오스 · 익스트림)의 칠 · 테두리 · 글자 · 글자 그림자 색. 앱의 `Badge` 와 웹의 `DifficultyBadge` 가 같은 값으로 그린다. 테마와 상관없이 같은 색이다 |
 
 ## 시안
 
@@ -352,6 +353,12 @@
 | `apps/web/src/components/templates/PageFrame.tsx` | 상단 바 · 공지 줄 · 본문 · footer 를 쌓는 페이지 틀 |
 | `apps/web/src/components/organisms/WebNoticeBar.tsx` | 상단 바 아래의 공지 줄(MASPI 칩 · 최근 앱 공지). 동작은 [공지](../features/notice.md) 의 `## 웹` 에 있다 |
 | `apps/web/src/components/organisms/WebModal.tsx` | 가운데 모달의 틀. 폭 400 · 480 · 720, 오른쪽 위 X · 창 밖 누르기 · Esc 로 닫는다([[ADR-335]] 결정 4) |
+| `apps/web/src/components/molecules/WidgetPanel.tsx` | 위젯 판. `panel` 색 · 모서리 24 에 왼쪽 위 제목(굵은 12, `text-muted`)과 오른쪽 끝 자리를 둔다([[ADR-335]] 결정 26) |
+| `apps/web/src/components/molecules/Segment.tsx` · `PageDots.tsx` | 앱 세그먼트와 같은 모양의 고르개 · 쪽 점(한 쪽이면 그리지 않는다) |
+| `apps/web/src/components/atoms/DifficultyBadge.tsx` | 보스 난이도 배지. 색은 앱 `Badge` 와 같은 `packages/tokens/difficulty-badge.ts` 다 |
+| `apps/web/src/components/atoms/ClearBadge.tsx` · `Fraction.tsx` | 다 끝낸 묶음의 `CLEAR` 배지 · 굵은 지금 값과 흐린 `/최대` |
+| `apps/web/src/components/atoms/CropImage.tsx` · `apps/web/src/lib/image-crop.ts` | 게임 데이터 그림을 크롭 표대로 자른 상자. 표의 숫자를 CSS 배경 크기 · 자리로 옮긴다 |
+| `apps/web/src/components/atoms/WorldEmblem.tsx` | 월드 엠블럼. 엠블럼이 없는 월드는 그리지 않거나, 폭을 주면 빈 자리를 남긴다 |
 | `apps/web/scripts/check-export.mjs` | 내보낸 HTML · CSS 가 다른 출처를 부르지 않는지, 테마 스크립트가 `<head>` 에 있는지 본다. `pnpm build:web` 이 빌드 뒤에 돌린다 |
 
 부품 폴더는 앱처럼 `atoms` · `molecules` · `organisms` · `templates` 넷이고, Figma `Web/Atoms` · `Web/Molecules` · `Web/Organisms` ·

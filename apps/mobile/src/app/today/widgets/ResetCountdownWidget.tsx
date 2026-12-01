@@ -18,7 +18,7 @@ import { View } from 'react-native'
 
 import { Text } from '../../../components/atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import type { ResetCountdown } from '../view-model'
+import type { ResetCountdown } from '@maple-routine/core/features/today/view-model'
 import type { WidgetProps } from './types'
 
 const TITLE = '초기화까지'

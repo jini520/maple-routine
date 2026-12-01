@@ -3,7 +3,7 @@
  *
  * 한도 줄이 하나면 반 폭이고, 둘 이상이면 링을 옆으로 나란히 두는 넓은 칸이다.
  */
-import type { CrystalMapleIdView } from '../view-model'
+import type { CrystalMapleIdView } from '@maple-routine/core/features/today/view-model'
 
 export type CrystalCellKind = 'half' | 'wide'
 

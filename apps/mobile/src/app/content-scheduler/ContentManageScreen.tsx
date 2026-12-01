@@ -33,7 +33,7 @@ import {
 } from '@maple-routine/core/features/content-scheduler/shared-contents'
 import { getShareScope, sharedCategoryOrder } from '@maple-routine/core/lib/scheduler/scheduler-content-scope'
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
-import { useMapleIdOwners } from '../../hooks/useMapleIdOwners'
+import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
 import { useContentSchedulerStore, type ContentTab } from '@maple-routine/core/features/content-scheduler/store'
 import { useContentSchedule } from '@maple-routine/core/features/content-scheduler/use-content-schedule'
 import { useGameTable } from '@maple-routine/core/features/game-data/sync'

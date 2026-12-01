@@ -1,7 +1,7 @@
 # ADR-161+202+293 가계부 메이플 ID 기록
 
 > 🟢 유효
-> 관련 소스: `app/cashbook/character-options.ts` · `app/cashbook/sheet-fields.tsx` · `app/cashbook/income/EtcForm.tsx` · `app/cashbook/spend/CatalogForm.tsx` · `app/cashbook/spend/SymbolForm.tsx` · `app/cashbook/spend/ItemBuyForm.tsx` · `app/cashbook/spend/EtcForm.tsx` · `features/cashbook/account-names.ts` · `lib/maple-id-name.ts` · `storage/sqlite/convert-cashbook-tables.ts` · `storage/sqlite/legacy-cashbook-entries.ts` · `features/device-conversion/run.ts` · `features/cashbook/records.ts` · `lib/cashbook/categories.ts` · `storage/cashbook-entries.ts` · `storage/income.ts` · `storage/spend.ts` · `storage/sqlite/migrations.ts` · `features/mvp-grade/character-list.ts` · `features/stats/aggregate.ts` · `app/stats/CharacterSection.tsx` · `app/today/view-model.ts`
+> 관련 소스: `app/cashbook/character-options.ts` · `app/cashbook/sheet-fields.tsx` · `app/cashbook/income/EtcForm.tsx` · `app/cashbook/spend/CatalogForm.tsx` · `app/cashbook/spend/SymbolForm.tsx` · `app/cashbook/spend/ItemBuyForm.tsx` · `app/cashbook/spend/EtcForm.tsx` · `features/cashbook/account-names.ts` · `lib/maple-id-name.ts` · `storage/sqlite/convert-cashbook-tables.ts` · `storage/sqlite/legacy-cashbook-entries.ts` · `features/device-conversion/run.ts` · `features/cashbook/records.ts` · `lib/cashbook/categories.ts` · `storage/cashbook-entries.ts` · `storage/income.ts` · `storage/spend.ts` · `storage/sqlite/migrations.ts` · `features/mvp-grade/character-list.ts` · `features/stats/aggregate.ts` · `app/stats/CharacterSection.tsx` · `features/today/view-model.ts`
 
 ## 배경
 
@@ -137,7 +137,7 @@
 | `features/device-conversion/__tests__/run.spec.ts` | 결정 5: 메인 넥슨 계정과 화면이 대표로 세우는 캐릭터(고르지 않았으면 첫 추적 캐릭터)를 변환에 넘기는지 본다 |
 | `features/stats/__tests__/aggregate.spec.ts` | 결정 6: 메이플 ID 기록이 ID 마다 한 줄이고, 캐릭터도 메이플 ID 도 없는 옛 기록은 빠지는지 본다 |
 | `app/stats/__tests__/CharacterSection.test.tsx` | 결정 6: 막대에는 메이플 ID 줄이 서고 단상에는 서지 않는지 본다 |
-| `app/today/__tests__/view-model.test.ts` | 결정 6: 이번 주 수익 순위에 메이플 ID 줄이 서지 않는지 본다 |
+| `features/today/__tests__/view-model.test.ts` | 결정 6: 이번 주 수익 순위에 메이플 ID 줄이 서지 않는지 본다 |
 
 ## 번호 기록
 

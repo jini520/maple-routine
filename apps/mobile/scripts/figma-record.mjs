@@ -20,8 +20,11 @@ export const LAYERS = ['atoms', 'molecules', 'organisms', 'templates']
 /** 토큰 파일의 앱 폴더 기준 경로. 글자 계단은 앱 밖(`packages/tokens`)의 파일 */
 const FOUNDATION_FILES = ['src/data/job-themes.json', '../../packages/tokens/typography.cjs', 'tailwind-v4-axes.cjs']
 
-/** 부품 폴더 밖에 있지만 그 부품의 모양을 정하는 파일. 앱 폴더 기준 경로. 아이콘 좌표는 웹과 함께 쓰려고 `packages/tokens` 에 있다 */
-const SHARED_FILES = { 'atoms/Icon': ['../../packages/tokens/icon-paths.ts'] }
+/** 부품 폴더 밖에 있지만 그 부품의 모양을 정하는 파일. 앱 폴더 기준 경로. 아이콘 좌표와 난이도 배지 색은 웹과 함께 쓰려고 `packages/tokens` 에 있다 */
+const SHARED_FILES = {
+  'atoms/Icon': ['../../packages/tokens/icon-paths.ts'],
+  'atoms/Badge': ['../../packages/tokens/difficulty-badge.ts'],
+}
 
 const RECORD_PATH = join('scripts', 'figma-record.json')
 

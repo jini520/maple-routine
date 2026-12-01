@@ -11,7 +11,7 @@ import { PORTRAIT_HEADER } from '../../components/organisms/CharacterPortrait/po
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { tapFeedback } from '@maple-routine/core/native/haptics'
 import { useThemeMode } from '../../theme/context'
-import type { RepresentativeView } from './view-model'
+import type { RepresentativeView } from '@maple-routine/core/features/today/view-model'
 
 /**
  * 원 안의 여백이 드러내는 바탕. **순백과 순검정**이다(사용자 지시).

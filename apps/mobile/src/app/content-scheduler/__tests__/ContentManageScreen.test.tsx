@@ -29,7 +29,7 @@ import { flattenStyle, renderOverlay, 기본테마, type AtomElement } from '../
 import { ScreenStack } from '../../../navigation/__tests__/screen-stack'
 import { ContentManageScreen } from '../ContentManageScreen'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
-import { useMapleIdOwners } from '../../../hooks/useMapleIdOwners'
+import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 
 const mockShowError = jest.fn()
@@ -52,7 +52,7 @@ jest.mock('@maple-routine/core/features/content-scheduler/store', () => ({
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 
 // 메이플 ID 소속은 기기 저장소에서 읽는다. 이 하네스에는 저장소가 없어 훅째 세운다.
-jest.mock('../../../hooks/useMapleIdOwners', () => ({ useMapleIdOwners: jest.fn(() => null) }))
+jest.mock('@maple-routine/core/features/maple-id/use-maple-id-owners', () => ({ useMapleIdOwners: jest.fn(() => null) }))
 
 const mockedSchedule = jest.mocked(useContentSchedule)
 const mockedStore = jest.mocked(useContentSchedulerStore)

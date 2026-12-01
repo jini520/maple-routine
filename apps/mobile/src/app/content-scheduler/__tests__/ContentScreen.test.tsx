@@ -18,7 +18,7 @@ import { flattenStyle, renderOverlay, type AtomElement } from '../../../componen
 import { ContentScreen } from '../ContentScreen'
 import { useRefetchStaleOnFocus } from '../../../hooks/useRefetchStaleOnFocus'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
-import { useMapleIdOwners } from '../../../hooks/useMapleIdOwners'
+import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 
 // 이름이 `mock` 으로 시작해야 한다. babel-jest 가 `jest.mock` 팩토리 밖 변수 참조를 막는데
@@ -62,7 +62,7 @@ jest.mock('../../../hooks/useRefetchStaleOnFocus', () => ({ useRefetchStaleOnFoc
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 
 // 메이플 ID 소속은 기기 저장소에서 읽는다. 이 하네스에는 저장소가 없어 훅째 세운다.
-jest.mock('../../../hooks/useMapleIdOwners', () => ({ useMapleIdOwners: jest.fn(() => null) }))
+jest.mock('@maple-routine/core/features/maple-id/use-maple-id-owners', () => ({ useMapleIdOwners: jest.fn(() => null) }))
 
 const mockedSchedule = jest.mocked(useContentSchedule)
 const mockedStore = jest.mocked(useContentSchedulerStore)

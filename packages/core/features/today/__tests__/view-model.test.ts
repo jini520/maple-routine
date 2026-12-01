@@ -1,7 +1,7 @@
-import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
-import { DEFAULT_QUICK_LINKS } from '@maple-routine/core/features/quick-links/config'
-import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motion/config'
-import { bossesInSection, bossKeyOfApiName } from '@maple-routine/core/lib/boss/bosses'
+import { WEEKLY_BOSS_CLEAR_LIMIT } from '../../../lib/boss/boss-matching'
+import { DEFAULT_QUICK_LINKS } from '../../quick-links/config'
+import { DEFAULT_FIGURE_MOTION } from '../../figure-motion/config'
+import { bossesInSection, bossKeyOfApiName } from '../../../lib/boss/bosses'
 // today 뷰모델의 **조립 규칙**. 위젯이 스토어를 모르므로 화면이 값을 한
 // 번 모으는데, 그 조립을 순수 함수로 두면 **위젯이 한 줄도 없는 지금 로직 전부를 검증할 수 있다.**
 //
@@ -9,18 +9,18 @@ import { bossesInSection, bossKeyOfApiName } from '@maple-routine/core/lib/boss/
 // `displayedBosses` 가, 수익은 `groupTotalMeso` 가, 한도 분모는 `WEEKLY_CRYSTAL_SALE_LIMIT` 가
 // 판정한다. 판정이 두 벌이 되면 today 와 원래 화면이 **다른 수를 말한다.**
 
-import { WEEKLY_CRYSTAL_SALE_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
-import type { MatchedBoss } from '@maple-routine/core/lib/boss/boss-matching'
-import type { DropHistoryPeriodGroup, DropHistoryRecord } from '@maple-routine/core/lib/drop/drop-history'
-import type { BossProfitRow } from '@maple-routine/core/features/boss-profit/store'
-import type { ContentCharacterView } from '@maple-routine/core/features/content-scheduler/store'
-import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/store'
-import type { CharacterBasicProfile, DailyContent, WeeklyContent } from '@maple-routine/core/types'
-import { findContent } from '@maple-routine/core/lib/scheduler/contents'
+import { WEEKLY_CRYSTAL_SALE_LIMIT } from '../../../lib/boss/boss-matching'
+import type { MatchedBoss } from '../../../lib/boss/boss-matching'
+import type { DropHistoryPeriodGroup, DropHistoryRecord } from '../../../lib/drop/drop-history'
+import type { BossProfitRow } from '../../boss-profit/store'
+import type { ContentCharacterView } from '../../content-scheduler/store'
+import type { BossCharacterView } from '../../boss-scheduler/store'
+import type { CharacterBasicProfile, DailyContent, WeeklyContent } from '../../../types'
+import { findContent } from '../../../lib/scheduler/contents'
 
 import { buildTodayViewModel, type TodayViewModelInput } from '../view-model'
-import { statsRanges } from '@maple-routine/core/features/stats/periods'
-import type { DayRecord } from '@maple-routine/core/features/cashbook/records'
+import { statsRanges } from '../../stats/periods'
+import type { DayRecord } from '../../cashbook/records'
 
 // 2026-08-17(월) 12:00 KST. 이 시점의 주간 기간 키는 직전 목요일인 2026-08-13 이다.
 const NOW = new Date('2026-08-17T03:00:00.000Z')
@@ -344,6 +344,27 @@ describe('남은 스케줄. 분류 넷', () => {
     )
 
     expect(model.schedule).toHaveLength(6)
+  })
+})
+
+// 웹은 끝낸 것까지 그린다. 같은 체크리스트에서 남은 것을 골라야 앱 줄과 웹 열이 같은 수를 낸다.
+describe('남은 스케줄. 체크리스트', () => {
+  it('끝낸 것까지 든 체크리스트와 월드를 싣고, 남은 것은 그 체크리스트의 끝내지 않은 것이다', () => {
+    const model = buildTodayViewModel(
+      input({
+        orderedOcids: ['a'],
+        profilesByOcid: { a: profile({ worldKey: 'scania' }) },
+        contentCharacters: [contentView('a', { dailyContents: [daily({ apiName: 'd1', questState: 2 }), daily({ apiName: 'd2' })] })],
+        bossCharacters: [bossView('a', { weeklyBosses: [boss({ isComplete: true }), boss({ bossKey: 'damien', apiName: '데미안' })] })],
+      }),
+    )
+    const [row] = model.schedule
+
+    expect(row.worldKey).toBe('scania')
+    expect(row.checklist.daily.map((item) => [item.name, item.done])).toEqual([['d1', true], ['d2', false]])
+    expect(row.checklist.weeklyBosses.map((item) => [item.bossKey, item.done])).toEqual([['lotus', true], ['damien', false]])
+    expect(row.dailyNames).toEqual(['d2'])
+    expect(row.weeklyBosses.map((item) => item.bossKey)).toEqual(['damien'])
   })
 })
 
@@ -1347,6 +1368,31 @@ describe('공유 컨텐츠. 메이플 ID 마다 따로 보인다', () => {
     )
 
     expect(model.sharedMapleIds.map((one) => one.accountId)).toEqual(['da9b2f21-main'])
+  })
+
+  // 웹은 넓어서 메이플 ID 를 고르지 않고 모두 나란히 놓는다. 앱이 고른 하나와 같은 함수로 센다.
+  it('웹이 읽는 메이플 ID 마다의 공유 컨텐츠는 고른 것과 상관없이 모든 메이플 ID 를 메이플 ID 차례로 낸다', () => {
+    const model = buildTodayViewModel(
+      input({ orderedOcids: ['sub', 'main'], contentCharacters: characters, mapleIds, selectedSharedMapleId: '4f1c08ab-sub' }),
+    )
+    const parkOf = (groups: (typeof model.sharedContentsByMapleId)[number]['groups']) =>
+      groups.find((group) => group.category === 'monster_park')?.items[0]?.count
+
+    expect(model.sharedContentsByMapleId.map((one) => [one.accountId, one.name, parkOf(one.groups)])).toEqual([
+      ['da9b2f21-main', '메이플ID-da9b2f21', { now: 2, max: 14 }],
+      ['4f1c08ab-sub', '메이플ID-4f1c08ab', { now: 9, max: 14 }],
+    ])
+  })
+
+  // 메이플 ID 가 하나뿐이거나 소속을 못 읽었으면 앱처럼 모든 캐릭터를 한 칸에 모은다.
+  it('나눌 메이플 ID 가 둘 미만이면 모든 캐릭터를 한 칸에 모은다', () => {
+    const single = buildTodayViewModel(input({ orderedOcids: ['main'], contentCharacters: characters, mapleIds, selectedSharedMapleId: null }))
+    const unknown = buildTodayViewModel(input({ orderedOcids: ['sub', 'main'], contentCharacters: characters, mapleIds: null }))
+
+    expect(single.sharedContentsByMapleId.map((one) => [one.accountId, one.name])).toEqual([['da9b2f21-main', '메이플ID-da9b2f21']])
+    expect(single.sharedContentsByMapleId[0].groups).toEqual(single.sharedContents)
+    expect(unknown.sharedContentsByMapleId.map((one) => [one.accountId, one.name])).toEqual([[null, '']])
+    expect(unknown.sharedContentsByMapleId[0].groups).toEqual(unknown.sharedContents)
   })
 })
 
