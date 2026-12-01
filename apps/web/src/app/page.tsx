@@ -1,6 +1,12 @@
-import { SqliteCheckPanel } from './sqlite-check-panel'
+'use client'
 
-/** 비로그인 홈. 본문은 비로그인 홈을 만들 때 채우고, 그때까지는 브라우저 SQLite 를 재는 칸만 둔다 */
+import { LandingBody } from '../components/templates/LandingBody'
+import { useNoticeFeed } from '../features/notices/NoticeFeedProvider'
+import { useNoticeModal } from '../features/notices/NoticeModalProvider'
+
+/** 비로그인 홈. 소식은 레이아웃이 받아 둔 것을 쓰고, 소식 창도 레이아웃의 창을 연다 */
 export default function HomePage() {
-  return <SqliteCheckPanel />
+  const feed = useNoticeFeed()
+  const { openDetail, openList } = useNoticeModal()
+  return <LandingBody feed={feed} onOpenDetail={openDetail} onOpenList={openList} />
 }

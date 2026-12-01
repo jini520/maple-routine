@@ -39,13 +39,16 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `features/notices/NoticeFeedProvider.tsx` | 다섯 분류를 서버에서 한 번 받아 모든 페이지가 함께 읽는 `useNoticeFeed` |
+| `features/notices/NoticeFeedProvider.tsx` | 다섯 분류를 서버에서 한 번 받아 모든 페이지가 함께 읽는 `useNoticeFeed`. 이벤트 · 캐시샵은 끝난 글을 빼고 넘긴다 |
 | `features/notices/NoticeModalProvider.tsx` | 목록 · 상세 창 하나를 여닫는 `useNoticeModal` |
-| `features/notices/notice-open.ts` | 공지를 누르면 상세 창을 열지 넥슨 페이지를 열지 고르는 `noticeOpenTarget`, 최근순 `latestNotices` |
+| `features/notices/notice-feed.ts` | 분류마다의 받는 중 · 받음 · 실패(`KindFeed`), 최근순 `latestNotices`, 끝난 이벤트를 빼는 `ongoingBanners` |
+| `features/notices/notice-open.ts` | 공지를 누르면 상세 창을 열지 넥슨 페이지를 열지 고르는 `noticeOpenTarget` |
+| `features/notices/notice-detail.ts` | 상세 창이 그릴 본문(블록 · 평문 · 안내)을 고르는 `detailBody`, 이어진 그림을 두 장씩 묶는 `groupNoticeBlocks` |
 | `app/site-notice-bar.tsx` · `components/organisms/WebNoticeBar.tsx` | 모든 페이지의 공지 줄(MASPI 칩 · 최근 앱 공지) |
+| `components/atoms/SparkLine.tsx` · `lib/spark-path.ts` | MASPI 칩의 작은 꺾은선과 그 경로 |
 | `components/organisms/LandingNotices.tsx` · `LandingBanners.tsx` | 비로그인 홈의 공지 세 칸 · 이벤트 · 캐시샵 배너 |
-| `components/organisms/NoticeListModal.tsx` · `NoticeDetailModal.tsx` | 분류별 목록 창 · 앱 공지 상세 창 |
-| `components/molecules/NoticeBlocks.tsx` · `NoticeLine.tsx` · `NoticeBannerCard.tsx` | 상세 본문 블록 · 목록 줄 · 목록 카드 |
+| `components/organisms/WebModal.tsx` · `NoticeListModal.tsx` · `NoticeDetailModal.tsx` | 가운데 창의 틀 · 분류별 목록 창 · 앱 공지 상세 창 |
+| `components/molecules/NoticeLink.tsx` · `NoticeBlocks.tsx` · `NoticeLine.tsx` · `NoticeBannerCard.tsx` | 공지를 누르는 자리(상세 창 단추 · 넥슨 페이지 링크) · 상세 본문 블록 · 목록 줄 · 목록 카드 |
 
 서버(`maple-routine-server`)
 
@@ -219,6 +222,8 @@ today 의 다른 위젯은 [[ADR-058]] 에 있다.
 | 진행 중인 이벤트 · 캐시샵 업데이트 | 배너 한 장과 그 제목 · 기간. 머리의 `‹` · `›` 로 넘긴다 | 배너는 넥슨 페이지를 새 탭으로, `전체` 는 목록 창 |
 
 - 배너는 서버가 준 차례(최근 게시순)로 한 장씩 보인다. 첫 장에서는 `‹`, 끝 장에서는 `›` 를 누를 수 없고 바탕을 칠하지 않는다.
+- 끝난 이벤트는 배너와 목록 창에서 뺀다(`ongoingBanners`). 서버 목록에는 넥슨 목록에서 내려간 옛 글이 30일까지 남아, 빼지 않으면
+  `진행 중인 이벤트` 에 끝난 이벤트가 선다. 기간이 없는 글(캐시샵 상시 판매)은 끝나지 않은 것으로 본다.
 - 배너 그림은 높이 203 이고, 폭은 분류의 비율(이벤트 285:120 · 캐시샵 443:130)대로 이벤트 482 · 캐시샵 692 다. 두 블록이 한 줄에서
   같은 높이로 서게 하려는 것이다.
 - 기간은 `2026.11.19 ~ 2026.12.16` 이고 캐시샵 상시 판매는 `상시 판매` 다. 캐시샵 제목은 날짜 머리를 뗀다(`notice-display.ts`).

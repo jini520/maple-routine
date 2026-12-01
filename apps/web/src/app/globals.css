@@ -2,6 +2,9 @@
 @import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 @config '../../tailwind.config.cjs';
 
+/* `dark:` 는 브라우저 설정이 아니라 문서의 테마를 따른다. 사용자가 고른 테마가 브라우저 설정과 다를 수 있기 때문이다. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /*
  * 웹의 색 · 글꼴. 글자 크기와 굵기는 앱과 같은 표를 `tailwind.config.cjs` 로 읽는다.
  * 색은 Figma 변수 컬렉션 `Web 후보 색` 의 라이트 · 다크 값이고, 이름은 앱과 같은 `--color-*` 규칙이다.

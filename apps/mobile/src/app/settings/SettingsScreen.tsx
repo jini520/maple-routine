@@ -29,7 +29,7 @@ import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import type { TabParamList } from '../../navigation/routes'
 import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
-import { emptyNoticeText } from '@maple-routine/core/features/notice/notice-display'
+import { emptyNoticeText, NOTICE_KIND_LABELS } from '@maple-routine/core/features/notice/notice-display'
 import { refreshNoticeKinds, useNotices } from '@maple-routine/core/features/notice/notice-query'
 import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { useRefetchStaleOnFocus } from '../../hooks/useRefetchStaleOnFocus'
@@ -62,15 +62,13 @@ interface NoticeSection {
 }
 
 const NOTICE_SECTIONS: readonly NoticeSection[] = [
-  // 앱 공지 분류의 이름은 영문 `NOTICE` 다(사용자 지정).
-  { label: 'NOTICE', kind: 'app', lines: 3 },
+  { label: NOTICE_KIND_LABELS.app, kind: 'app', lines: 3 },
   // 넥슨 이벤트 목록은 지금 게시 중인 글만 준다.
-  { label: '진행 중인 이벤트', kind: 'event' },
+  { label: NOTICE_KIND_LABELS.event, kind: 'event' },
   // 넥슨 캐시샵 공지는 캐시아이템 업데이트 소식이다.
-  { label: '캐시샵 업데이트', kind: 'cashshop' },
-  // 넥슨 게임 공지. 이름에 `게임` 을 안 붙인다(사용자 지정).
-  { label: '공지 사항', kind: 'game', lines: 3 },
-  { label: '업데이트', kind: 'update', lines: 2 },
+  { label: NOTICE_KIND_LABELS.cashshop, kind: 'cashshop' },
+  { label: NOTICE_KIND_LABELS.game, kind: 'game', lines: 3 },
+  { label: NOTICE_KIND_LABELS.update, kind: 'update', lines: 2 },
 ]
 
 /** 분류 제목 줄. 이름과 그 분류의 목록 화면을 여는 `전체` 다. */

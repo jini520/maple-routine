@@ -33,7 +33,7 @@
 |---|---|
 | `app/page.tsx` | 비로그인 홈. 본문 템플릿 `LandingBody` 를 그린다 |
 | `components/templates/LandingBody.tsx` | 머리 · 기능 · 소식 · 유틸리티 블록을 56 간격으로 쌓는다 |
-| `components/organisms/LandingHero.tsx` · `LandingFeatures.tsx` · `LandingTools.tsx` | 머리 · 기능 셋 · 유틸리티 카드 셋 |
+| `components/organisms/LandingHero.tsx` · `LandingFeatures.tsx` · `LandingTools.tsx` | 머리 · 기능 셋 · 유틸리티 카드 셋. 카드의 이름 · 설명 · 색은 앱 유틸리티 탭과 함께 쓰는 `packages/core/constants/tool-cards.ts` 다 |
 | `components/organisms/LandingNotices.tsx` · `LandingBanners.tsx` | 공지 세 칸 · 이벤트 · 캐시샵 배너([features/notice.md](./notice.md) 의 `## 웹`) |
 | `public/landing/` | 머리 그림 · 기능 그림 · 도구 그림 · 스토어 배지. 그린 크기의 2배 WebP 다 |
 

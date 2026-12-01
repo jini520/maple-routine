@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-168 · ADR-305 결정 12
-> 관련 소스: `app/utility/` · `assets/utility/` · `lib/cashbook/item-split.ts` · `constants/domain/meso-quick-adds.ts` · `native/clipboard.ts` · `native/adapters/rn-clipboard.ts`
+> 관련 소스: `app/utility/` · `assets/utility/` · core `constants/tool-cards.ts`(도구 이름 · 카드 색 · 설명) · `lib/cashbook/item-split.ts` · `constants/domain/meso-quick-adds.ts` · `native/clipboard.ts` · `native/adapters/rn-clipboard.ts`
 
 ## 배경
 
@@ -136,7 +136,7 @@ MASPI([[ADR-071]] 결정 13)가, `계산기` 에는 판매 분배금 계산기�
 몬스터가 쓴 왕관의 금빛이다(사용자 지정). 값은 결정 13 의 표에 있다. MASPI 카드에는 이름 오른쪽에 `beta` 배지가 붙는다.
 MASPI 가 베타 기능이라서다([[ADR-071]] 결정 13).
 
-도구 이름 `판매 분배금 계산기` 는 `tool-names.ts` 에만 적고, 카드와 화면 제목이 이 값을 함께 쓴다.
+도구 이름 `판매 분배금 계산기` 는 core `constants/tool-cards.ts` 에만 적고, 앱 카드 · 화면 제목과 웹 카드가 이 값을 함께 쓴다(앱은 `tool-names.ts` 로 가져온다).
 두 화면에 따로 적어 두면 한쪽만 고쳐지는 일이 생긴다. 코드 이름(`UtilityItemSplit` · `item-split`)은
 화면에 보이는 이름이 바뀌어도 그대로 둔다.
 

@@ -10,7 +10,7 @@
  * 도구는 분류로 묶는다. 위가 `데이터`(MASPI), 아래가 `계산기` 다. MASPI 는 금액을 따지는 도구가 아니라 시세를 보는
  * 도구라 두 계산기와 하는 일이 다르다.
  *
- * 도구를 더할 때는 그 분류에 카드를 형제로 하나 더 놓고 `TOOLS` 에 색 · 설명 · 그림을 더한다. 그리고
+ * 도구를 더할 때는 그 분류에 카드를 형제로 하나 더 놓고 core `TOOL_CARDS` 에 이름 · 색 · 설명을, `TOOLS` 에 그림을 더한다. 그리고
  * `routes.ts` 한 줄, `RootNavigator` 의 `STACK_SCREENS` 한 줄, `docs/features/utility.md`.
  */
 
@@ -31,25 +31,14 @@ import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { LinearGradient, Svg } from '../../lib/nativewind-interop'
 import { useThemeMode } from '../../theme/context'
 import type { ThemeMode } from '../../types/theme'
-import { BOSS_PROFIT_CALCULATOR_TOOL_NAME, ITEM_SPLIT_TOOL_NAME, MASPI_TOOL_NAME } from './tool-names'
-
-/** 밝게 카드의 색. 바탕은 왼쪽 위가 밝은 선형 그라데이션이고, 오른쪽 위에 흰 빛을 얹는다. */
-interface LightPalette {
-  /** 바탕 그라데이션. 왼쪽 위 → 오른쪽 아래 */
-  backdrop: readonly [string, string]
-  /** 이름. 바탕과 같은 계열의 진한 색이고, 설명은 이 색의 72% */
-  ink: string
-}
-
-/** 어둡게 카드의 색. 바탕은 가운데가 밝은 방사 그라데이션이고 빛은 없다. */
-interface DarkPalette {
-  /** 바탕 그라데이션. 가운데 → 가장자리, 정지점은 `DARK_STOPS` */
-  backdrop: readonly [string, string, string, string]
-  /** 이름. 바탕과 같은 계열의 연한 색 */
-  ink: string
-  /** 설명. 72% 로 흐리면 어두운 바탕에서 묻혀 따로 고른 색 */
-  description: string
-}
+import {
+  TOOL_CARD_DARK_STOPS,
+  TOOL_CARD_LIGHT_DESCRIPTION_OPACITY,
+  TOOL_CARDS,
+  type ToolCard as ToolCardData,
+  type ToolCardDarkPalette,
+  type ToolCardId,
+} from '@maple-routine/core/constants/tool-cards'
 
 interface ToolArt {
   source: ImageSourcePropType
@@ -59,17 +48,10 @@ interface ToolArt {
 }
 
 interface Tool {
-  light: LightPalette
-  dark: DarkPalette
-  /** 줄마다 하나. 줄은 여기서만 바뀐다 */
-  description: readonly string[]
+  card: ToolCardData
   art: ToolArt
 }
 
-/** 어둡게 바탕 그라데이션의 정지점 */
-const DARK_STOPS = ['0%', '22%', '50%', '100%'] as const
-/** 밝게에서 설명 글자의 불투명도 */
-const LIGHT_DESCRIPTION_OPACITY = 0.72
 /** 카드 높이. 그림을 세로 가운데에 둘 때 쓴다. */
 const CARD_HEIGHT = 108
 /** 그림이 들어가는 오른쪽 상자. 그림은 이 안에 비율을 지켜 맞추고 오른쪽 끝에 붙인다. */
@@ -79,33 +61,12 @@ const TEXT_RIGHT_GAP = ART_BOX.right + ART_BOX.width + 8
 /** 밝게 카드 오른쪽 위의 흰 빛. 카드 오른쪽 끝에서 10 안쪽, 위로 20 나간 원이다. */
 const GLOW = { size: 160, right: 10, top: -20 } as const
 
-/**
- * 도구별 카드 색 · 설명 · 그림. 색은 테마가 아니라 밝게 · 어둡게만 따른다.
- *
- * 그림은 색이 정해진 그림이라, 테마 색을 따르면 그림과 바탕이 어긋난다. 색은 PC 웹 카드와 같다.
- */
+/** 도구별 카드 색 · 설명(core `TOOL_CARDS`)과 그림. 그림은 앱이 번들에서 불러와 여기 둔다 */
 const TOOLS = {
-  // 그림의 보라 막대 · 분홍 선과 겹치지 않는 청록이다.
-  maspi: {
-    light: { backdrop: ['#F2FBF9', '#D5F2EC'], ink: '#0E5E52' },
-    dark: { backdrop: ['#365E57', '#22453F', '#183833', '#102522'], ink: '#9FE3D5', description: '#7CB5AA' },
-    description: ['드롭 아이템 시세와', 'MASPI 지수를 매일 확인해요'],
-    art: { source: maspiIllustration, width: 99, height: 92 },
-  },
-  itemSplit: {
-    light: { backdrop: ['#F6F2FF', '#E3DAFC'], ink: '#4A3A9A' },
-    dark: { backdrop: ['#50496F', '#383154', '#2B2546', '#1E1A30'], ink: '#D2C7FF', description: '#A69DCD' },
-    description: ['수수료를 떼고도 똑같이 나누려면', '얼마를 보낼지 알려 줘요'],
-    art: { source: itemSplitIllustration, width: 102, height: 92 },
-  },
-  // 몬스터도 보라라 계산기 카드와 갈리도록 왕관의 금빛이다.
-  bossProfit: {
-    light: { backdrop: ['#FFF9EA', '#FFEFC7'], ink: '#7A5300' },
-    dark: { backdrop: ['#635430', '#493D1F', '#3B3016', '#2A2210'], ink: '#F3D58A', description: '#C2A96C' },
-    description: ['캐릭터마다 보스를 골라', '한 주 수입을 미리 따져 봐요'],
-    art: { source: bossProfitIllustration, width: 112, height: 83 },
-  },
-} as const satisfies Record<string, Tool>
+  maspi: { card: TOOL_CARDS.maspi, art: { source: maspiIllustration, width: 99, height: 92 } },
+  itemSplit: { card: TOOL_CARDS.itemSplit, art: { source: itemSplitIllustration, width: 102, height: 92 } },
+  bossProfit: { card: TOOL_CARDS.bossProfit, art: { source: bossProfitIllustration, width: 112, height: 83 } },
+} as const satisfies Record<ToolCardId, Tool>
 
 /** SVG `url(#id)` 에 넣을 id. `useId` 의 콜론 같은 기호가 들어가면 그라데이션을 찾지 못하는 기기가 있어 영숫자만 남긴다. */
 function useGradientId(): string {
@@ -144,7 +105,7 @@ function WordWrapRow(props: {
  *
  * 카드를 다 덮는 틀 안에 둔다. 절대 위치 자식의 `100%` 는 카드의 안쪽 여백을 뺀 폭이라, SVG 에 바로 주면 글자 자리만 칠해진다.
  */
-function DarkBackdrop(props: { colors: DarkPalette['backdrop'] }): React.JSX.Element {
+function DarkBackdrop(props: { colors: ToolCardDarkPalette['backdrop'] }): React.JSX.Element {
   const id = useGradientId()
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -152,7 +113,7 @@ function DarkBackdrop(props: { colors: DarkPalette['backdrop'] }): React.JSX.Ele
         <Defs>
           <RadialGradient id={id} cx="50%" cy="50%" r="50%">
             {props.colors.map((color, index) => (
-              <Stop key={DARK_STOPS[index]} offset={DARK_STOPS[index]} stopColor={color} />
+              <Stop key={TOOL_CARD_DARK_STOPS[index]} offset={`${TOOL_CARD_DARK_STOPS[index]}%`} stopColor={color} />
             ))}
           </RadialGradient>
         </Defs>
@@ -186,35 +147,33 @@ function LightGlow(): React.JSX.Element {
 
 /** 도구 카드 하나. 왼쪽에 이름과 설명, 오른쪽에 그림. */
 function ToolCard(props: {
-  name: string
   tool: Tool
   mode: ThemeMode
-  /** 베타 기능이면 이름 오른쪽에 `beta` 배지 */
-  beta?: boolean
   onPress: () => void
 }): React.JSX.Element {
   const { tool, mode } = props
-  const ink = mode === 'dark' ? tool.dark.ink : tool.light.ink
-  const descriptionColor = mode === 'dark' ? tool.dark.description : tool.light.ink
-  const descriptionOpacity = mode === 'dark' ? undefined : LIGHT_DESCRIPTION_OPACITY
+  const { card } = tool
+  const ink = mode === 'dark' ? card.dark.ink : card.light.ink
+  const descriptionColor = mode === 'dark' ? card.dark.description : card.light.ink
+  const descriptionOpacity = mode === 'dark' ? undefined : TOOL_CARD_LIGHT_DESCRIPTION_OPACITY
 
   return (
     <Pressable
       role="button"
       // 이름과 설명이 단어별 `Text` 로 쪼개져 있으므로(WordWrapRow) 접근성 이름 · 힌트는 여기서 한 벌로 준다.
       // 그러지 않으면 스크린리더가 **판매** **분배금** **계산기** 를 따로 읽는다.
-      aria-label={props.name}
-      accessibilityHint={tool.description.join(' ')}
+      aria-label={card.name}
+      accessibilityHint={card.description.join(' ')}
       onPress={props.onPress}
       className="h-[108px] justify-center overflow-hidden rounded-3xl pl-5"
       style={{ paddingRight: TEXT_RIGHT_GAP }}
     >
       {mode === 'dark' ? (
-        <DarkBackdrop colors={tool.dark.backdrop} />
+        <DarkBackdrop colors={card.dark.backdrop} />
       ) : (
         <>
           <LinearGradient
-            colors={tool.light.backdrop}
+            colors={card.light.backdrop}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={StyleSheet.absoluteFill}
@@ -233,15 +192,15 @@ function ToolCard(props: {
           height: tool.art.height,
         }}
       />
-      <WordWrapRow text={props.name} className="text-base font-bold" color={ink}>
-        {props.beta === true && (
+      <WordWrapRow text={card.name} className="text-base font-bold" color={ink}>
+        {card.beta && (
           <Badge variant="primary" size="sm" className="ml-0.5">
             beta
           </Badge>
         )}
       </WordWrapRow>
       <View className="mt-1.5">
-        {tool.description.map((line) => (
+        {card.description.map((line) => (
           <WordWrapRow
             key={line}
             testID="tool-description-line"
@@ -286,22 +245,18 @@ export function UtilityScreen(): React.JSX.Element {
         <View className="gap-4 px-4 pb-4">
           <ToolGroup title="데이터">
             <ToolCard
-              name={MASPI_TOOL_NAME}
               tool={TOOLS.maspi}
               mode={mode}
-              beta
               onPress={() => navigation.navigate('UtilityMaspi')}
             />
           </ToolGroup>
           <ToolGroup title="계산기">
             <ToolCard
-              name={ITEM_SPLIT_TOOL_NAME}
               tool={TOOLS.itemSplit}
               mode={mode}
               onPress={() => navigation.navigate('UtilityItemSplit')}
             />
             <ToolCard
-              name={BOSS_PROFIT_CALCULATOR_TOOL_NAME}
               tool={TOOLS.bossProfit}
               mode={mode}
               onPress={() => navigation.navigate('UtilityBossProfitCalculator')}

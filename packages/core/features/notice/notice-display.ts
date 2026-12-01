@@ -8,6 +8,19 @@ import type { Notice, NoticeKind } from '../../types/notice'
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000
 
 /**
+ * 분류의 이름. 소식 섹션 제목이자 그 분류의 목록 제목이다. 앱 더보기와 웹 비로그인 홈이 같은 이름을 쓴다.
+ *
+ * 앱 공지는 영문 `NOTICE`, 넥슨 게임 공지는 `게임` 을 붙이지 않은 `공지 사항` 이다(사용자 지정).
+ */
+export const NOTICE_KIND_LABELS: Readonly<Record<NoticeKind, string>> = {
+  app: 'NOTICE',
+  game: '공지 사항',
+  update: '업데이트',
+  event: '진행 중인 이벤트',
+  cashshop: '캐시샵 업데이트',
+}
+
+/**
  * 배너 칸의 가로 ÷ 세로. 넥슨 썸네일은 분류마다 크기가 하나다(이벤트 285×120 · 캐시샵 443×130 실측).
  *
  * 그림을 받은 뒤 비율을 재면 목록이 그림마다 한 번씩 흔들려 미리 정한다.

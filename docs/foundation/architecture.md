@@ -61,17 +61,19 @@ apps/mobile/      앱
     ├── types/        직업 테마 타입
     ├── boot.ts       포트 주입(installPorts) · 게임 데이터 덮어쓰기(loadGameData)
     └── boot-splash.ts  첫 렌더까지 스플래시를 유지하는 실패 안전 타이머
-apps/web/         웹(Next.js). 페이지는 틀만 있고 본문은 페이지마다 채운다(ADR-307)
+apps/web/         웹(Next.js). 비로그인 홈(/) 밖의 페이지는 틀만 있고 본문은 페이지마다 채운다(ADR-307)
 ├── next.config.ts  정적 내보내기(out/) · core 와 tokens 를 함께 컴파일 · Turbopack 루트
 ├── tailwind.config.cjs · postcss.config.mjs  Tailwind CSS v4. 글자 계단만 tokens 에서 읽고 나머지 테마는 globals.css
 ├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
 ├── scripts/      내보낸 파일 검사(check-export.mjs). pnpm build:web 이 빌드 뒤에 돌린다
+├── public/       주소 그대로 내는 파일. landing/ 은 비로그인 홈의 그림이다
 └── src/
     ├── app/          페이지(App Router). 폴더 경로가 주소이고, layout.tsx 가 모든 페이지의 틀 · 테마 스크립트 · 색을 건다
     ├── components/   공용 UI. 앱처럼 atoms · molecules · organisms · templates 네 단계
     ├── navigation/   상단 바의 메뉴 표와 주소로 지금 칸을 찾는 함수
     ├── theme/        첫 그림 전에 라이트 · 다크를 거는 스크립트
-    ├── features/     웹만 쓰는 기능. 지금은 / 가 부르는 SQLite 재기
+    ├── features/     웹만 쓰는 기능. 지금은 notices/(서버에서 받은 공지를 나눠 주는 자리 · 소식 창 · 고르는 함수)
+    ├── lib/          범용 함수. 지금은 꺾은선 경로(spark-path.ts)
     ├── storage/      기기 저장소의 웹 어댑터(adapters/). SQLite 는 전용 워커에서 OPFS 에 연다
     ├── types/        타입을 내지 않는 패키지의 선언
     └── boot.ts       포트 주입(installPorts). 저장소를 처음 쓰기 전에 부른다

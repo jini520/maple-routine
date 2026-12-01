@@ -7,10 +7,11 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/utility/UtilityScreen.tsx` | 도구 목록(한 줄에 하나인 카드), 도구별 카드 색 |
+| `app/utility/UtilityScreen.tsx` | 도구 목록(한 줄에 하나인 카드)과 카드 그림 크기 |
+| core `constants/tool-cards.ts` | 도구 이름 · 카드 색 · 카드 설명. 앱 카드와 웹 카드가 같이 쓴다 |
 | `assets/utility/` | 도구 카드의 그림(웹 유틸리티 카드와 같은 그림) |
 | `app/utility/ItemSplitScreen.tsx` | 판매 분배금 계산기 화면 |
-| `app/utility/tool-names.ts` | 도구 이름. 카드와 화면 제목이 같이 쓴다 |
+| `app/utility/tool-names.ts` | 도구 이름을 core 에서 가져와 카드와 화면 제목이 같이 쓴다 |
 | `lib/cashbook/item-split.ts` | 보낼 금액 계산 |
 | `constants/domain/meso-quick-adds.ts` | 금액 단위 칩. 드롭 가격 입력과 같이 쓴다 |
 | `lib/boss/party-shares.ts` | 친 비율 % 를 계산에 쓰는 정수로 옮기기 · 백분율 글자. 보스 파티 설정 · 드롭 가격 카드와 같이 쓴다 |
@@ -46,7 +47,7 @@
 
 1. `routes.ts` 의 `ROUTE_TABLE` 에 한 줄(`origin: 'rn'`)
 2. `RootNavigator.tsx` 의 `STACK_SCREENS` 에 한 줄
-3. `UtilityScreen.tsx` 에 카드 하나와 그 도구의 색 · 설명 · 그림 크기(`TOOLS`), `assets/utility/` 에 그림
+3. core `constants/tool-cards.ts` 에 이름 · 색 · 설명, `UtilityScreen.tsx` 에 카드 하나와 그림 크기(`TOOLS`), `assets/utility/` 에 그림
 4. 이 문서와 ADR
 
 ## MASPI
