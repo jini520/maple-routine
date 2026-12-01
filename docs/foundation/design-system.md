@@ -67,6 +67,7 @@
 |---|---|
 | `packages/tokens/typography.cjs` | 글자 크기 · 줄 높이 · 굵기 표. 앱은 `apps/mobile/tailwind.config.js`, 웹은 `apps/web/tailwind.config.cjs` 가 Tailwind 의 글자 계단으로 읽는다. 어떤 역할에 어떤 값을 쓰는지는 [글자 체계](./design-system/typography.md) 에 있다 |
 | `packages/tokens/icon-paths.ts` | lucide 에 없는 그림 아이콘 셋(단풍잎 · 배낭 · 카카오톡)의 좌표. 앱의 `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` 과 웹의 `components/atoms/icons.tsx` 가 같은 좌표로 그린다 |
+| `packages/tokens/splash-leaf.ts` · `splash-wordmark.ts` | 스플래시의 잎 경로와 `메이플 루틴` 글자 패스. 앱의 스플래시 · 로그인 화면과 웹 로그인 창의 이름 묶음(`NameLockup`)이 같은 그림을 그린다 |
 
 ## 시안
 

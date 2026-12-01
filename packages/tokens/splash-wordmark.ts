@@ -1,5 +1,5 @@
 /**
- * 스플래시 이름 `메이플 루틴` 의 글자 패스. `scripts/make-splash-wordmark.py` 가 만든다. 손으로 고치지 않는다.
+ * 스플래시 이름 `메이플 루틴` 의 글자 패스. `apps/mobile/scripts/make-splash-wordmark.py` 가 만든다. 손으로 고치지 않는다.
  *
  * 좌표는 em 상자 기준이다. 왼쪽 위가 (0, 0) 이고 아래가 y 양수다. 상자 높이는 `emHeight` 다.
  */

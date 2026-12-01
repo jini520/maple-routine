@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-025 · ADR-117 결정 3 · 4 · ADR-138 · ADR-216
-> 관련 소스: `apps/mobile/app.json` 의 `expo-splash-screen` · `apps/mobile/app.config.js` · `apps/mobile/index.ts` · `boot-splash.ts` · `app/BootSplash.tsx` · `app/splash/layout.ts` · `app/splash/animations.ts` · `app/splash/leaf.ts` · `app/splash/wordmark.ts` · `app/splash/colors.ts` · `features/theme/system-theme.ts` · `apps/mobile/assets/splash/` · `apps/mobile/scripts/make-splash-wordmark.py` · `native/splash-screen.ts` · `native/adapters/rn-splash-screen.ts` · `apps/mobile/scripts/make-app-icons.py`
+> 관련 소스: `apps/mobile/app.json` 의 `expo-splash-screen` · `apps/mobile/app.config.js` · `apps/mobile/index.ts` · `boot-splash.ts` · `app/BootSplash.tsx` · `app/splash/layout.ts` · `app/splash/animations.ts` · `packages/tokens/splash-leaf.ts` · `packages/tokens/splash-wordmark.ts` · `app/splash/colors.ts` · `features/theme/system-theme.ts` · `apps/mobile/assets/splash/` · `apps/mobile/scripts/make-splash-wordmark.py` · `native/splash-screen.ts` · `native/adapters/rn-splash-screen.ts` · `apps/mobile/scripts/make-app-icons.py`
 
 ## 배경
 
@@ -248,7 +248,7 @@ SE 2 도 그림이 화면 폭의 110% 에서 104% 로 조금 작아진다. 사�
 
 글꼴은 넥슨이 배포하는 메이플스토리 서체의 Light 다(Bold 는 무거워서 한 단계 낮췄다). 서체 파일은
 앱에 싣지 않는다. `apps/mobile/scripts/make-splash-wordmark.py` 가 TTF 에서 `메 · 이 · 플 · 루 · 틴` 다섯 글자의 윤곽을
-em 상자 좌표(왼쪽 위가 0, 아래가 양수)로 뽑아 `app/splash/wordmark.ts` 에 쓰고, `BootSplash` 가 글자마다
+em 상자 좌표(왼쪽 위가 0, 아래가 양수)로 뽑아 `packages/tokens/splash-wordmark.ts` 에 쓰고, `BootSplash` 가 글자마다
 `react-native-svg` 의 `Path` 하나로 그린다. 글자마다 따로 뛰어야 하므로 글자 하나가 `Svg` 하나다.
 
 넥슨의 서체 안내는 수정 · 편집 금지, 배포 형태 그대로 사용, 저작권 안내를 포함하면 번들 · 임베디드
@@ -266,7 +266,7 @@ em 상자 좌표(왼쪽 위가 0, 아래가 양수)로 뽑아 `app/splash/wordma
 
 앱 안의 `MAPLE_LEAF_PATH` 는 꼭짓점이 뾰족해서 사용자가 `뾰족뾰족하다` 고 했다. 그 경로의 꼭짓점 27개를
 그대로 두고, 볼록 모서리는 반지름 5, 오목 모서리는 반지름 2.5 로 2차 곡선으로 깎은 경로가
-`app/splash/leaf.ts` 의 `SPLASH_LEAF_PATH` 다(시안의 `c`).
+`packages/tokens/splash-leaf.ts` 의 `SPLASH_LEAF_PATH` 다(시안의 `c`).
 
 이 경로는 스플래시와 로그인 화면 머리([[ADR-025]] 결정 7)에만 쓴다. 로그인 화면은 같은 잎과 이름 묶음을 그린다.
 앱 안의 `MapleLeaf` 아이콘은 원래 경로 그대로다.

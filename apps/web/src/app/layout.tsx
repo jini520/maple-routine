@@ -7,6 +7,7 @@ import { THEME_BOOT_SCRIPT } from '../theme/theme-boot'
 import { SiteNoticeBar } from './site-notice-bar'
 import { NoticeModalProvider } from './site-notice-modals'
 import { SiteTopBar } from './site-top-bar'
+import { WebShell } from './web-shell'
 
 import './globals.css'
 
@@ -16,6 +17,8 @@ export const metadata: Metadata = {
 
 /**
  * 모든 페이지의 문서. 테마 스크립트를 `<head>` 에 그대로 구워 본문을 그리기 전에 라이트 · 다크를 건다.
+ *
+ * 셸(`WebShell`)이 브라우저 부팅 · 잠금 창 · 로그인 복원 · 주소 막기를 맡는다.
  *
  * 공지는 여기서 한 번 받아 공지 줄 · 비로그인 홈 · 소식 창이 함께 쓴다. 레이아웃은 페이지를 옮겨도 다시 그려지지 않아 다시 받지 않는다.
  *
@@ -29,13 +32,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>
-        <NoticeFeedProvider>
-          <NoticeModalProvider>
-            <PageFrame topBar={<SiteTopBar />} noticeBar={<SiteNoticeBar />}>
-              {children}
-            </PageFrame>
-          </NoticeModalProvider>
-        </NoticeFeedProvider>
+        <WebShell>
+          <NoticeFeedProvider>
+            <NoticeModalProvider>
+              <PageFrame topBar={<SiteTopBar />} noticeBar={<SiteNoticeBar />}>
+                {children}
+              </PageFrame>
+            </NoticeModalProvider>
+          </NoticeFeedProvider>
+        </WebShell>
       </body>
     </html>
   )

@@ -1,0 +1,34 @@
+import type { LucideIcon } from 'lucide-react'
+
+/** 바탕 · 아이콘 색의 짝. 옅은 바탕에 진한 아이콘이다 */
+export type IconBadgeTone = 'accent' | 'rise'
+
+const TONE_CLASS: Record<IconBadgeTone, string> = {
+  accent: 'bg-accent-soft text-accent-ink',
+  rise: 'bg-rise-soft text-rise',
+}
+
+/**
+ * 옅은 원 안의 아이콘 하나. 지름은 32 · 40 · 48 · 64 이고 아이콘은 지름의 절반 · 선 1.75 다.
+ *
+ * @example
+ * <IconBadge icon={KeyRound} tone="accent" size={48} />
+ */
+export function IconBadge({
+  icon: Icon,
+  tone,
+  size,
+}: {
+  readonly icon: LucideIcon
+  readonly tone: IconBadgeTone
+  readonly size: 32 | 40 | 48 | 64
+}) {
+  return (
+    <span
+      className={`flex shrink-0 items-center justify-center rounded-full ${TONE_CLASS[tone]}`}
+      style={{ width: size, height: size }}
+    >
+      <Icon size={size / 2} strokeWidth={1.75} aria-hidden="true" />
+    </span>
+  )
+}

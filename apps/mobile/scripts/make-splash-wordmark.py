@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""스플래시 이름 `메이플 루틴` 의 글자를 SVG 패스로 뽑아 `src/app/splash/wordmark.ts` 를 쓴다.
+"""스플래시 이름 `메이플 루틴` 의 글자를 SVG 패스로 뽑아 `packages/tokens/splash-wordmark.ts` 를 쓴다. 앱의 스플래시 · 로그인
+화면과 웹의 로그인 창이 같은 글자를 그린다.
 
     uv run --with fonttools python scripts/make-splash-wordmark.py "<Maplestory Light.ttf 경로>"
 
@@ -18,7 +19,8 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 
 TEXT = '메이플 루틴'
-OUT = Path(__file__).resolve().parent.parent / 'src' / 'app' / 'splash' / 'wordmark.ts'
+REPO = Path(__file__).resolve().parents[3]
+OUT = REPO / 'packages' / 'tokens' / 'splash-wordmark.ts'
 
 
 def main(font_path: str) -> None:
@@ -41,7 +43,7 @@ def main(font_path: str) -> None:
 
     lines = [
         '/**',
-        ' * 스플래시 이름 `메이플 루틴` 의 글자 패스. `scripts/make-splash-wordmark.py` 가 만든다. 손으로 고치지 않는다.',
+        ' * 스플래시 이름 `메이플 루틴` 의 글자 패스. `apps/mobile/scripts/make-splash-wordmark.py` 가 만든다. 손으로 고치지 않는다.',
         ' *',
         ' * 좌표는 em 상자 기준이다. 왼쪽 위가 (0, 0) 이고 아래가 y 양수다. 상자 높이는 `emHeight` 다.',
         ' */',
@@ -64,7 +66,7 @@ def main(font_path: str) -> None:
     lines.append(']')
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text('\n'.join(lines) + '\n', encoding='utf-8')
-    print(f'wrote {OUT.relative_to(OUT.parents[3])}: {len(glyphs)} glyphs, upm {upm}, em height {asc - desc}')
+    print(f'wrote {OUT.relative_to(REPO)}: {len(glyphs)} glyphs, upm {upm}, em height {asc - desc}')
 
 
 if __name__ == '__main__':

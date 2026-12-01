@@ -9,9 +9,9 @@ const SIGN_IN_STEPS = ['넥슨 계정으로 로그인', 'OPEN API 로 기록 연
  *
  * 그림이 글 뒤로 조금 들어가므로 그림을 먼저 그리고 글을 위에 얹는다. 그림과 App Store 배지는 라이트 · 다크가 따로라 `dark:` 로 바꾼다.
  *
- * @example <LandingHero />
+ * @example <LandingHero onSignInPress={openSignIn} />
  */
-export function LandingHero() {
+export function LandingHero({ onSignInPress }: { readonly onSignInPress: () => void }) {
   return (
     <section aria-label="소개" className="relative h-[540px]">
       <ThemedImage
@@ -32,11 +32,14 @@ export function LandingHero() {
           <br />
           결정석 수입과 강화 지출을 자동으로 기록해요.
         </p>
-        {/* 로그인 창을 붙이기 전이라 누를 수 없다. 단추로 두면 눌러도 아무 일이 없는 단추가 된다. */}
-        <span className="mt-8 flex items-center gap-[5px] rounded-full bg-accent py-2.5 pr-3.5 pl-[19px] text-base font-bold text-on-accent">
+        <button
+          type="button"
+          onClick={onSignInPress}
+          className="mt-8 flex items-center gap-[5px] rounded-full bg-accent py-2.5 pr-3.5 pl-[19px] text-base font-bold text-on-accent"
+        >
           로그인하고 시작하기
           <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
-        </span>
+        </button>
         <ol className="mt-[22px] flex items-center gap-[18px]">
           {SIGN_IN_STEPS.map((step, index) => (
             <li key={step} className="flex items-center gap-2.5 text-sm font-bold text-text">

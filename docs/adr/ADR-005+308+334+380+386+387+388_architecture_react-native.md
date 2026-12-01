@@ -56,7 +56,7 @@ PlatformView 를 거쳐 성능이 떨어지며, 화면에 나오기 전에 노�
 ### 결정 4. 저장소는 pnpm 작업 공간이고, 앱은 `apps/mobile` 에, 웹은 `apps/web` 에, 공용 로직은 `packages/core` 에, 공용 디자인 값은 `packages/tokens` 에 있다
 
 앱(`app.json` · `index.ts` · `App.tsx` · `android/` · `ios/` · `modules/` · `patches/` · `src/` · 앱 설정)은 `apps/mobile` 에 있다.
-앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단(`typography.cjs`)과 아이콘 좌표(`icon-paths.ts`)는 `packages/tokens` 에, 웹(Next.js)은
+앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단(`typography.cjs`) · 아이콘 좌표(`icon-paths.ts`) · 스플래시의 잎과 이름 글자는 `packages/tokens` 에, 웹(Next.js)은
 `apps/web` 에 있다(결정 8).
 저장소 루트에는 그 밖의 것이 남는다. `docs/` · `site/` · `ota/` · `workers/` · `__tests__/`(저장소 규칙 테스트)와, 저장소 전체를 보는
 스크립트(`scripts/adr-number.mjs` · `build-site.mjs` · `deploy-site.sh` · `probe-nexon-api.mjs` · `execute.py`)다. 앱을 발행하고 그림을
@@ -151,7 +151,7 @@ Metro 는 사이클을 찾으면 `Require cycle: …` 경고를 내고, 그 경�
 apps/mobile/      RN 앱. app.json · index.ts · ios/ · android/ · modules/ · 화면 · 저장소와 네이티브 어댑터
 apps/web/         Next.js 웹
 packages/core/    features · lib · storage · nexon · server · native 의 포트와 그 앞 함수, 이들이 쓰는 타입 · 상수
-packages/tokens/  글자 계단(크기 · 줄 높이 · 굵기)과 아이콘 좌표. 색은 앱(직업 테마)과 웹(라이트 · 다크)이 따로다
+packages/tokens/  글자 계단(크기 · 줄 높이 · 굵기) · 아이콘 좌표 · 스플래시의 잎과 이름 글자. 색은 앱(직업 테마)과 웹(라이트 · 다크)이 따로다
 ```
 
 **서버 저장소(`maple-routine-server`)는 합치지 않는다**(사용자 선택 2026-11-27). 서버 main 은 운영 박스에 배포된 코드를, 앱 main 은 스토어

@@ -28,8 +28,8 @@ import {
 } from './splash/animations'
 import { SPLASH_COLORS } from './splash/colors'
 import { splashLayout } from './splash/layout'
-import { SPLASH_LEAF_PATH, SPLASH_LEAF_VIEW_BOX } from './splash/leaf'
-import { WORDMARK_EM_HEIGHT, WORDMARK_GLYPHS } from './splash/wordmark'
+import { SPLASH_LEAF_PATH, SPLASH_LEAF_VIEW_BOX } from '@maple-routine/tokens/splash-leaf'
+import { WORDMARK_EM_HEIGHT, WORDMARK_GLYPHS } from '@maple-routine/tokens/splash-wordmark'
 
 /**
  * 스플래시의 두 번째 겹. 앱이 그리는 브랜드 화면.

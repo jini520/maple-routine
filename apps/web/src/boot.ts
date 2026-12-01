@@ -1,12 +1,130 @@
-import { setSqlitePort } from '@maple-routine/core/storage/ports'
+import { startDeviceConversion } from '@maple-routine/core/features/device-conversion/run'
+import { startGameData } from '@maple-routine/core/features/game-data/sync'
+import { startQueryRuntime } from '@maple-routine/core/features/query/client'
+import { nexonMaintenanceReporter } from '@maple-routine/core/features/nexon-maintenance/store'
+import {
+  setAdsPort,
+  setAppInfoPort,
+  setAppStatePort,
+  setBackGesturePort,
+  setBackgroundTaskPort,
+  setBrowserPort,
+  setClipboardPort,
+  setColorSchemePort,
+  setHapticsPort,
+  setKeyboardPort,
+  setLiveUpdatePort,
+  setModalGatePort,
+  setNotificationsPort,
+  setPushPort,
+  setScreenCornersPort,
+  setSplashScreenPort,
+  setStatusBarPort,
+  setStoreReviewPort,
+  setStreamingFetchPort,
+  setSystemBarsPort,
+  setUuidPort,
+} from '@maple-routine/core/native/ports'
+import { setFriendsStream, setMaintenanceReporter, setNexonProxy } from '@maple-routine/core/nexon/http'
+import { streamFriends } from '@maple-routine/core/server/friends-stream'
+import { requestNexonViaServer } from '@maple-routine/core/server/nexon-proxy'
+import { setAssetFilesPort, setPreferencesPort, setSqlitePort } from '@maple-routine/core/storage/ports'
 
+import {
+  webAdsPort,
+  webBackGesturePort,
+  webBackgroundTaskPort,
+  webHapticsPort,
+  webKeyboardPort,
+  webLiveUpdatePort,
+  webNotificationsPort,
+  webPushPort,
+  webScreenCornersPort,
+  webSplashScreenPort,
+  webStatusBarPort,
+  webStoreReviewPort,
+  webSystemBarsPort,
+} from './native/adapters/web-absent'
+import { webAppStatePort } from './native/adapters/web-app-state'
+import {
+  webAppInfoPort,
+  webBrowserPort,
+  webClipboardPort,
+  webColorSchemePort,
+  webModalGatePort,
+  webStreamingFetchPort,
+  webUuidPort,
+} from './native/adapters/web-native'
+import { webAssetFilesPort } from './storage/adapters/web-asset-files'
+import { webPreferencesPort } from './storage/adapters/web-preferences'
 import { browserSqlitePort } from './storage/adapters/web-sqlite'
 
 /**
- * core 의 포트에 웹 어댑터를 꽂는 일. 저장소를 처음 쓰기 전에 한 번 부른다. 꽂기 전에 core 의 저장소를 부르면 던진다.
+ * core 의 저장소 · 네이티브 포트에 웹 어댑터를 모두 꽂는 일. 저장소를 처음 쓰기 전에 한 번 부른다.
  *
- * 지금은 SQLite 포트 하나다. 설정 저장소와 네이티브 기능의 포트는 그 기능을 웹에 만들 때 더한다.
+ * 앱의 `installPorts` 와 같이 한 함수에 모은다. 하나라도 빠지면 그 기능만 던지고 나머지는 돌아 늦게 발견되기 때문이다. 브라우저에
+ * 없는 기능은 아무 일도 하지 않는 포트(`web-absent.ts`)를 꽂는다.
+ *
+ * 포트는 아니지만 방향을 뒤집는 셋도 여기서 꽂는다. 로그인 자격의 프렌즈 조회는 서버의 스트림으로, 프렌즈 밖 조회는 서버가 대신
+ * 부르는 길로 간다. 웹에는 앱의 개발자 키를 두지 않기 때문이다. 점검 응답을 받으면 점검 배너를 세운다.
  */
 export function installPorts(): void {
+  setPreferencesPort(webPreferencesPort())
   setSqlitePort(browserSqlitePort())
+  setAssetFilesPort(webAssetFilesPort)
+
+  setAdsPort(webAdsPort)
+  setAppInfoPort(webAppInfoPort)
+  setAppStatePort(webAppStatePort())
+  setBackGesturePort(webBackGesturePort)
+  setBackgroundTaskPort(webBackgroundTaskPort)
+  setBrowserPort(webBrowserPort)
+  setClipboardPort(webClipboardPort)
+  setColorSchemePort(webColorSchemePort)
+  setHapticsPort(webHapticsPort)
+  setKeyboardPort(webKeyboardPort)
+  setLiveUpdatePort(webLiveUpdatePort)
+  setModalGatePort(webModalGatePort)
+  setNotificationsPort(webNotificationsPort)
+  setPushPort(webPushPort)
+  setScreenCornersPort(webScreenCornersPort)
+  setSplashScreenPort(webSplashScreenPort)
+  setStatusBarPort(webStatusBarPort)
+  setStoreReviewPort(webStoreReviewPort)
+  setStreamingFetchPort(webStreamingFetchPort)
+  setSystemBarsPort(webSystemBarsPort)
+  setUuidPort(webUuidPort)
+
+  setFriendsStream(streamFriends)
+  setNexonProxy(requestNexonViaServer)
+  setMaintenanceReporter(nexonMaintenanceReporter)
+}
+
+/**
+ * 게임 데이터 사본을 열고, 없으면 받는 부팅 곁가지. 포트를 꽂은 뒤에 부른다. 결과를 기다리지 않는다.
+ *
+ * 앱과 같이 기기 변환의 기록 막기를 먼저 건다. 웹은 받기 전 용량을 묻지 않는다. 그림을 내려받지 않아 물을 용량이 없고, OTA 도 없어
+ * 기다릴 부팅 확인이 없다.
+ */
+export function startWebData(): void {
+  startDeviceConversion()
+  void startGameData(undefined, { askBeforeDownload: false })
+}
+
+let booted = false
+
+/**
+ * 브라우저에서 한 번 하는 부팅. 포트를 꽂고, 쿼리 캐시를 탭이 보이는지에 잇고, 게임 데이터를 연다. 두 번째 부름은 아무 일도 하지
+ * 않는다.
+ *
+ * 셸이 첫 렌더에서 부른다. 이펙트에서 부르면 자식 이펙트(공지 받기 등)가 먼저 돌아 꽂히지 않은 포트를 부른다.
+ *
+ * @example bootWebOnce()
+ */
+export function bootWebOnce(): void {
+  if (booted) return
+  booted = true
+  installPorts()
+  startQueryRuntime()
+  startWebData()
 }

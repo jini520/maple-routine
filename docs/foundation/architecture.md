@@ -93,7 +93,9 @@ packages/core/    앱과 웹이 함께 쓰는 로직. src 없이 폴더를 바�
 packages/tokens/  앱과 웹이 함께 쓰는 디자인 값. @maple-routine/tokens/<파일> 로 가져온다
 ├── package.json
 ├── typography.cjs  글자 크기 · 줄 높이 · 굵기 표. 역할마다 고르는 표는 design-system/typography.md
-└── icon-paths.ts   lucide 에 없는 그림 아이콘 셋(단풍잎 · 배낭 · 카카오톡)의 좌표
+├── icon-paths.ts   lucide 에 없는 그림 아이콘 셋(단풍잎 · 배낭 · 카카오톡)의 좌표
+├── splash-leaf.ts  스플래시의 모서리를 둥글린 단풍잎 경로. 앱 로그인 화면과 웹 로그인 창의 이름 묶음도 쓴다
+└── splash-wordmark.ts  `메이플 루틴` 글자의 SVG 패스. apps/mobile/scripts/make-splash-wordmark.py 가 만든다
 ```
 
 ## 레이어
