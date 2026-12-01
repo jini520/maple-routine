@@ -13,7 +13,7 @@
 |---|---|
 | `types/game-data.ts` | 칸 이름(`GAME_DATA_SECTIONS`)과 칸마다의 형식 |
 | `lib/game-data/table.ts` | 칸 하나의 현재 값(`gameTable` · `createTable` · `derive`) |
-| `lib/game-data/initial.ts` | 표의 첫 값. 앱은 빈 표이고, jest 는 `packages/core/__fixtures__/game-data/initial.ts` 로 바꿔 fixture 로 시작한다 |
+| `lib/game-data/initial.ts` | 표의 첫 값. 앱과 웹은 빈 표이고, jest 는 앱 · core · 웹 모두 `packages/core/__fixtures__/game-data/initial.ts` 로 바꿔 fixture 로 시작한다 |
 | `lib/game-data/sections.ts` | 칸 스물의 표와 계약 검사(`SECTIONS`) · 사본 계약 판(`GAME_DATA_CONTRACT`) |
 | `lib/assets/asset-files.ts` | 그림 목록(`assets` 칸)과 받은 그림의 `{ uri, width, height }` |
 | `lib/assets/image-crops.ts` | 크롭 표(`imageCrops` 칸) |

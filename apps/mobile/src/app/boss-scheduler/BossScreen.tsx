@@ -17,9 +17,15 @@ import {
 } from '@maple-routine/core/features/boss-scheduler/store'
 import {
   displayedBosses,
-  displayedBossSections,
   type DisplayedBoss,
 } from '@maple-routine/core/features/boss-scheduler/displayed-bosses'
+import {
+  BOSS_CARD_STATUS_LABEL,
+  bossCardList,
+  bossCardStatus,
+  bossPartySize,
+  type BossCardStatus,
+} from '@maple-routine/core/features/boss-scheduler/boss-cards'
 import { resolveSelectedCharacter } from '@maple-routine/core/features/character-selection/selected-character'
 import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { useCharacterSelection } from '@maple-routine/core/features/character-selection/use-selection'
@@ -32,11 +38,9 @@ import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { getBossPortraitCrop, getBossPortraitUrl } from '@maple-routine/core/lib/assets/asset-lookup'
-import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
-import { isChallengersWorld } from '@maple-routine/core/lib/world/worlds'
 import type { ImageCrop } from '@maple-routine/core/lib/image-crop'
 import type { MatchedBoss } from '@maple-routine/core/lib/boss/boss-matching'
-import { activeDifficultiesNow, bossNameOf, getMaxPartySize, isBossActiveIn } from '@maple-routine/core/lib/boss/bosses'
+import { activeDifficultiesNow, bossNameOf, getMaxPartySize } from '@maple-routine/core/lib/boss/bosses'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
 import { partySizeForShares } from '@maple-routine/core/lib/boss/party-shares'
 
@@ -83,8 +87,8 @@ function BossCard(props: {
   boss: DisplayedBoss
   crop?: ImageCrop
   partySize?: number
-  /** 요구 레벨 미달 여부. 참이면 완료 자리를 진행 불가 배지가 대신한다. */
-  isBlocked?: boolean
+  /** 완료 자리의 배지. 차례(진행 불가 → 마감 → 완료)는 `bossCardStatus` 가 정한다. */
+  status: BossCardStatus | null
   /** 없으면 누를 수 없는 카드다. 보스 표에 없는 보스는 파티 설정을 저장할 key 가 없다. */
   onEdit?: () => void
 }): React.JSX.Element {
@@ -128,22 +132,16 @@ function BossCard(props: {
             )}
           </View>
           <View className="flex-row items-center gap-1.5">
-            {/* 진행할 수 없는 보스의 완료 여부는 게임이 준 스냅샷이지 이 캐릭터가 잡을 수 있다는
-                뜻이 아니다. 주간 한도를 채운 보스는 `마감`이고 **완료로 칠하지 않는다.** 안 잡은
-                보스를 완료로 두면 그 거짓이 보스 수익의 결정석 금액이 된다.
-                우선순위는 `진행 불가` → `마감` → `완료` 다. */}
-            {props.isBlocked === true ? (
-              <Badge variant="muted" className="shrink-0">진행 불가</Badge>
-            ) : boss.isWeeklyLimitClosed ? (
-              // **완료와 같은 상자다.** 자리를 대신하는 배지라 크기가 다르면 카드 오른쪽 끝이
-              // 흔들린다. 갈리는 것은 색뿐이다.
+            {/* 진행 불가 · 마감 · 완료는 **같은 상자다.** 자리를 대신하는 배지라 크기가 다르면 카드 오른쪽 끝이
+                흔들린다. 갈리는 것은 색뿐이다. 마감을 완료로 칠하면 안 잡은 보스가 보스 수익의 결정석 금액이 된다. */}
+            {props.status === 'blocked' ? (
+              <Badge variant="muted" className="shrink-0">{BOSS_CARD_STATUS_LABEL.blocked}</Badge>
+            ) : props.status === 'closed' ? (
               <Badge variant="muted" weight="bold">
-                마감
+                {BOSS_CARD_STATUS_LABEL.closed}
               </Badge>
             ) : (
-              boss.isComplete && (
-                <Badge variant="secondary">완료</Badge>
-              )
+              props.status === 'complete' && <Badge variant="secondary">{BOSS_CARD_STATUS_LABEL.complete}</Badge>
             )}
           </View>
         </View>
@@ -246,14 +244,6 @@ export function BossScreen(): React.JSX.Element {
     onRetry: () => void refresh(),
   })
 
-  // 카드로 그릴 목록. 판정은 `displayed-bosses` 가 갖는다. today 가 세는 남은 보스와 한 글자도
-  //
-  // **순서는 여기서 정하지 않는다.** `displayedBossSections` 가 정한 순서대로 그린다.
-  const sections =
-    selected === null
-      ? []
-      : displayedBossSections(selected, mode, manualTrackedByOcid, manualCompletedByOcid)
-
   // 솔로·파티 필터는 안 탄다. 필터는 지금 보고 싶은 것이지 진행이 아니다.
   //
   //
@@ -292,53 +282,15 @@ export function BossScreen(): React.JSX.Element {
     ],
   }))
 
-  // 월드 표의 `isChallengersWorld` 가 월드 key 로 하고 화면이 월드 이름을 다시 뜯지 않는다. 관리 페이지와 같은 함수다.
-  // 챌린저스 월드면 등록 여부와 무관하게 시즌 보스 완료를 배지로 보인다. 판정은
-  const seasonBosses =
-    selected !== null && isChallengersWorld(selected.worldKey)
-      ? selected.weeklyBosses.filter(
-          (boss) =>
-            boss.isSeasonBoss &&
-            isBossActiveIn(boss.bossKey, getCurrentBossProfitPeriod('weekly', new Date()).periodKey, new Date(), boss.difficulty),
-        )
-      : []
-  const isSeasonBossComplete = seasonBosses.some((boss) => boss.isComplete)
-
-  function getPartySize(ocid: string, boss: MatchedBoss): number | undefined {
-    // 보스 표에 없는 보스는 파티 설정이 없다(저장할 key 가 없다).
-    return boss.bossKey === null ? undefined : partySizes[partySizeKey(ocid, boss.bossKey, boss.difficulty)]
-  }
-
-  // `boss_party_settings` 에 없는 조합은 솔로(1인)로 본다.
-  // 이미 로드된 `partySizes` 맵으로만 거른다.
-  // 원소 타입을 안 좁힌다. 거르기만 하는 함수라 `DisplayedBoss` 가 들어오면 그대로 나가야 한다.
-  function filterByPartySize<T extends MatchedBoss>(bosses: T[], ocid: string, filter: PartyFilter): T[] {
-    if (filter === 'all') return bosses
-    return bosses.filter((boss) => {
-      const size = getPartySize(ocid, boss) ?? 1
-      return filter === 'party' ? size >= 2 : size <= 1
-    })
-  }
-
-  // 필터를 건 뒤에야 **비었다** 가 성립한다. 그래서 빈 무리를 걷는 것이 여기다.
-  const filteredSections =
+  // 카드 목록. 묶음 · 솔로 · 파티 필터 · 빈 묶음 걷기 · 시즌 배지는 웹 보스 스케줄러와 같은 `bossCardList` 가 정한다.
+  // 필터를 건 뒤에야 비었다 가 성립하므로 빈 무리도 거기서 걷는다. 헤더가 걷히면 거기 얹힌 `n/12`·시즌 배지도 함께 사라진다.
+  const cardList =
     selected === null
-      ? []
-      : sections.map((section) => ({
-          ...section,
-          bosses: filterByPartySize(section.bosses, selected.ocid, partyFilter),
-        }))
-  // `주간` 헤더가 싣는 배지.
-  const weeklySeasonState =
-    seasonBosses.length === 0 ? null : isSeasonBossComplete ? ('complete' as const) : ('incomplete' as const)
+      ? { sections: [], displayedCount: 0, filteredCount: 0 }
+      : bossCardList(selected, { mode, manualTrackedByOcid, manualCompletedByOcid, partySizes, filter: partyFilter })
+  const { displayedCount, filteredCount } = cardList
 
-  // 빈 무리의 헤더는 걷는다. 이름만 남으면 **여기 뭔가 있었다** 로 읽힌다. 필터가 그 무리를 전부
-  // 가렸을 때도 같다. 헤더가 걷히면 거기 얹힌 `n/12`·시즌 배지도 함께 사라진다.
-  const visibleSections = filteredSections.filter((section) => section.bosses.length > 0)
-  const displayedCount = sections.reduce((sum, section) => sum + section.bosses.length, 0)
-  const filteredCount = filteredSections.reduce((sum, section) => sum + section.bosses.length, 0)
-
-  function renderBossCards(bosses: DisplayedBoss[], ocid: string): React.JSX.Element {
+  function renderBossCards(bosses: readonly DisplayedBoss[], ocid: string): React.JSX.Element {
     const characterLevel = selected?.level ?? null
 
     return (
@@ -347,8 +299,8 @@ export function BossScreen(): React.JSX.Element {
           <BossCard
             key={`${boss.bossKey ?? boss.apiName}-${boss.difficulty}`}
             boss={boss}
-            partySize={getPartySize(ocid, boss)}
-            isBlocked={isBossBlocked(characterLevel, boss.bossKey, boss.difficulty)}
+            partySize={bossPartySize(partySizes, ocid, boss)}
+            status={bossCardStatus(boss, characterLevel)}
             onEdit={boss.bossKey === null ? undefined : () => openPartyModal(boss)}
           />
         ))}
@@ -573,25 +525,19 @@ export function BossScreen(): React.JSX.Element {
             {displayedCount > 0 && filteredCount === 0 && <EmptyState {...filterEmptyProps()} />}
 
             {/* 순서는 `displayedBossSections` 것이고 **비어 있는 무리는 이미 걷혔다**
-                (`visibleSections`). 헤더만 남아 여기 뭔가 있었다로 읽히지 않게 한다. */}
-            {visibleSections.map((section) => (
+                (`bossCardList`). 헤더만 남아 여기 뭔가 있었다로 읽히지 않게 한다. */}
+            {cardList.sections.map((section) => (
               <View key={section.cycle} className="gap-2">
                 {/* 컨텐츠 스케줄러와 같은 묶음 제목이다. 넥슨이 주는 처치 수는 주간 한도뿐이라 `월간` 에는 수가 없다.
                     시즌 배지는 진행 수가 아니라 시즌 보스를 잡았는지라 흐린 수로 바꾸지 않고 줄 끝에 배지로 둔다. */}
                 <GroupHeader
                   testID={`boss-section-header-${section.cycle}`}
-                  label={section.cycle === 'weekly' ? '주간' : '월간'}
-                  count={
-                    section.cycle === 'weekly' &&
-                    selected.weeklyBossClearCount !== null &&
-                    selected.weeklyBossClearLimitCount !== null
-                      ? `${selected.weeklyBossClearCount}/${selected.weeklyBossClearLimitCount}`
-                      : null
-                  }
+                  label={section.label}
+                  count={section.count}
                   trailing={
-                    section.cycle === 'weekly' && weeklySeasonState !== null ? (
-                      <Badge variant={weeklySeasonState === 'complete' ? 'secondary' : 'primary'}>
-                        {`season ${weeklySeasonState === 'complete' ? '완료' : '미완료'}`}
+                    section.season !== null ? (
+                      <Badge variant={section.season === 'complete' ? 'secondary' : 'primary'}>
+                        {`season ${section.season === 'complete' ? '완료' : '미완료'}`}
                       </Badge>
                     ) : null
                   }

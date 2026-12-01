@@ -148,3 +148,35 @@ export function withoutSavedBossManageDraft(
   }
   return { tracking, party }
 }
+
+/**
+ * 추적 난이도를 바꾼 초안. `null` 은 추적 안 함이다.
+ *
+ * 저장된 값과 같아진 보스는 초안에서 뺀다. 남겨 두면 나중에 받은 값이 그 보스를 바꿨을 때 옛 초안이 바꾼 것으로 다시 잡힌다. 바꾸기 전 난이도를
+ * 받지 않는다. 렌더할 때의 낡은 값과 견주면 칩을 연달아 누를 때 변경이 조용히 사라진다.
+ *
+ * @example setDraft((current) => withBossTrackingDraft(current, stored.items, 'swoo', 'hard'))
+ */
+export function withBossTrackingDraft<T extends BossManageDraft>(
+  draft: T,
+  storedItems: readonly ManualTrackedItem[],
+  bossKey: string,
+  difficulty: BossDifficulty | null,
+): T {
+  const tracking = { ...draft.tracking }
+  if (difficulty === trackedBossDifficulty(storedItems, bossKey)) delete tracking[bossKey]
+  else tracking[bossKey] = difficulty
+  return { ...draft, tracking }
+}
+
+/**
+ * 파티 창의 `적용` 을 넣은 초안. 저장된 값과 같은 약속이면 초안에서 뺀다.
+ *
+ * @example setDraft((current) => withBossPartyDraft(current, stored, partySizeKey(ocid, bossKey, difficulty), setting))
+ */
+export function withBossPartyDraft<T extends BossManageDraft>(draft: T, stored: BossManageStored, key: string, setting: BossPartyDraft): T {
+  const party = { ...draft.party }
+  if (samePartySetting(setting, storedPartySetting(stored, key))) delete party[key]
+  else party[key] = setting
+  return { ...draft, party }
+}
