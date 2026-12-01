@@ -83,7 +83,14 @@ describe('남은 스케줄', () => {
     expect(failed).not.toContain('퀘스트')
   })
 
-  // 일간 탭에 보스 묶음이 서면 그 탭에 없는 일이 `CLEAR` 로 읽힌다.
+  // 웹만 `일간` 이면 앱과 웹을 함께 쓰는 사람이 같은 탭을 두 이름으로 읽는다.
+  it('주기 탭은 앱과 같은 `일일 · 주간 · 월간` 이다', () => {
+    const html = renderToStaticMarkup(<RemainingScheduleWidget rows={rows} />)
+    const tabs = [...html.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((match) => match[1])
+    expect(tabs).toEqual(['일일', '주간', '월간'])
+  })
+
+  // 일일 탭에 보스 묶음이 서면 그 탭에 없는 일이 `CLEAR` 로 읽힌다.
   it('그 탭에 없는 묶음은 그리지 않고, 하나 · 둘이면 가로 줄이다', () => {
     const boss = { bossKey: null, name: '스우', difficulty: 'hard' as const, done: false }
     const html = renderToStaticMarkup(<RemainingScheduleWidget rows={[row('하나', { daily: [quest('가', false)], weeklyBosses: [boss] })]} />)

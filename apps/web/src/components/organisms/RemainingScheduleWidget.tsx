@@ -8,6 +8,7 @@ import {
   type ScheduleCycle,
 } from '@maple-routine/core/features/remaining-schedule/order'
 import type { ChecklistBoss, ChecklistQuest } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
+import { CYCLE_LABEL } from '@maple-routine/core/features/schedule-alert/notification-text'
 import type { ScheduleRowView } from '@maple-routine/core/features/today/view-model'
 import { Check } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -23,7 +24,6 @@ import { Segment } from '../molecules/Segment'
 import { WidgetPanel } from '../molecules/WidgetPanel'
 
 const CYCLES: readonly ScheduleCycle[] = ['daily', 'weekly', 'monthly']
-const CYCLE_LABEL: Record<ScheduleCycle, string> = { daily: '일간', weekly: '주간', monthly: '월간' }
 const ISSUE_LABEL = { unavailable: '조회 불가', failed: '동기화 실패' } as const
 /** 이만큼부터 캐릭터마다 세로 열이다. 하나 · 둘은 가로 줄로 넓게 쓴다 */
 const COLUMN_FROM = 3
@@ -210,7 +210,7 @@ function CharacterRow({ row, checklist }: { readonly row: ScheduleRowView; reado
 }
 
 /**
- * 남은 스케줄. `일간` · `주간` · `월간` 탭마다 캐릭터의 퀘스트와 보스를 끝낸 것까지 그린다. 캐릭터가 셋 이상이면 세로 열, 하나 · 둘이면
+ * 남은 스케줄. `일일` · `주간` · `월간` 탭마다 캐릭터의 퀘스트와 보스를 끝낸 것까지 그린다. 캐릭터가 셋 이상이면 세로 열, 하나 · 둘이면
  * 가로 줄이다. 차례는 앱 위젯과 같다(실패가 맨 뒤 · 남은 수가 많은 순 · 캐릭터 관리 순서).
  *
  * @example <RemainingScheduleWidget rows={view.schedule} />
