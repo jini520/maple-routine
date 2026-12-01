@@ -44,7 +44,6 @@ import {
   getCurrentBossProfitPeriod,
   isLatestPeriod,
 } from '@maple-routine/core/lib/boss/boss-profit-period'
-import { sumDropPayout } from '@maple-routine/core/lib/drop/drop-price'
 import { FAB_CONTENT_GAP_PX, FAB_SPACE_PX } from '../../lib/fab-metrics'
 
 import {
@@ -77,13 +76,8 @@ import type { BossProfitContextValue } from './boss-profit-context'
 import { BossProfitContextProvider } from './boss-profit-context'
 import { CharacterAccordion } from './CharacterAccordion'
 import { DropPriceFab } from './DropPriceFab'
-import {
-  buildCharacterGroups,
-  collectAllValuableDrops,
-  collectRevenueDrops,
-  groupTotalMeso,
-  monthlyCrystalMesoOf,
-} from '@maple-routine/core/features/boss-profit/character-groups'
+import { buildCharacterGroups } from '@maple-routine/core/features/boss-profit/character-groups'
+import { periodSummaryFacts } from '@maple-routine/core/features/boss-profit/profit-view'
 import { CrystalSummaryChip } from './HeadlineChips'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { forgetCountUp } from '../../hooks/useCountUp'
@@ -266,10 +260,15 @@ export function BossProfitScreen(): React.JSX.Element {
   // 이 기기에 쓸 수 있는 키가 없는 부계정의 카드는 흐리게 서고, 총 수익 · 결정석 칩 · 내역에서 빠진다.
   const countedGroups = characterGroups.filter((group) => keyLostMapleIdByOcid[group.ocid] === undefined)
 
-  const totalMeso = countedGroups.reduce(
-    (sum, group) => sum + groupTotalMeso(group, dropsByRowKey),
-    0,
-  )
+  // 총 수익과 그 내역. 아이템 몫은 카드 금액과 같은 원천이라 결정석과 정확히 갈리고, 결정석 합 안에 월간 보스 몫이 든다.
+  const {
+    totalMeso,
+    revenueDrops: periodRevenueDrops,
+    itemMeso: periodItemMeso,
+    crystalMeso: crystalTotalMeso,
+    monthlyCrystalMeso,
+    valuableDrops: periodValuableDrops,
+  } = periodSummaryFacts(countedGroups, dropsByRowKey)
 
   // 주간 탭 칩의 월간 몫은 **그 주가 끝날 때까지의 그 달 누적**이다. 행에는 그 주에 선 월간 보스만
   // 있어 기록에서 따로 센다. 세는 캐릭터는 카드가 선 캐릭터 - 칩의 주간 몫과 같은 범위다.
@@ -313,14 +312,6 @@ export function BossProfitScreen(): React.JSX.Element {
   // 이전 이동 가능 여부는 스토어가 매 기간 로드 시 계산해 둔 값으로 판단한다. 조회 불가능하고
   // 캐시 기록도 없는 기간에 착지하지 않도록 막는다.
   const isPrevDisabled = !canGoPreviousPeriod
-  // 이 기간의 아이템 드롭. 카드 금액과 같은 원천이라 결정석과 정확히 갈린다.
-  const periodRevenueDrops = countedGroups.flatMap((group) => collectRevenueDrops(group, dropsByRowKey))
-  const periodItemMeso = sumDropPayout(periodRevenueDrops)
-  const crystalTotalMeso = totalMeso - periodItemMeso
-  // 결정석 총합 안의 월간 보스 몫. 두 탭 모두 한 기간에 두 주기가 섞인다.
-  const monthlyCrystalMeso = countedGroups.reduce((sum, group) => sum + monthlyCrystalMesoOf(group), 0)
-  // 총 수익 헤드라인 우측 뱃지용. 이 기간 전체 고가 드롭.
-  const periodValuableDrops = collectAllValuableDrops(countedGroups, dropsByRowKey)
 
   const showsDropPriceFab = tab === 'weekly'
 

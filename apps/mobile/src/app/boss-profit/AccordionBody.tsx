@@ -6,11 +6,10 @@
  */
 import { Pressable, View } from 'react-native'
 
-import type { WeeklySubtotalState } from '@maple-routine/core/features/boss-profit/store'
 import { dropRowKey } from '@maple-routine/core/features/boss-profit/store'
 import type { BossProfitRow, BossProfitWeeklySubtotal } from '@maple-routine/core/features/boss-profit/store'
 import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
-import { sumDropPayout } from '@maple-routine/core/lib/drop/drop-price'
+import { weeklySubtotalFacts } from '@maple-routine/core/features/boss-profit/profit-view'
 
 import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
 
@@ -31,9 +30,8 @@ import { ItemRevenuePopover } from './ItemRevenuePopover'
 //
 // `조회` 버튼이 사라진 것은 사용자가 조회를 트는 개념이 없어졌기 때문이다. 창이 진입할 때
 // 창 안 기간을 다 채우므로 누를 자리가 없다.
-const SUBTOTAL_ACTION_LABEL: Partial<Record<WeeklySubtotalState, string>> = {
-  failed: '다시 시도',
-}
+/** 불러오지 못한 주차 줄의 할 일 */
+const SUBTOTAL_RETRY_LABEL = '다시 시도'
 
 /**
  * 펼친 카드의 본문. 행마다 칸 하나(`InsetCell`)에 담아 칸 색이 행 사이 경계가 되므로 선을 긋지 않는다.
@@ -41,12 +39,6 @@ const SUBTOTAL_ACTION_LABEL: Partial<Record<WeeklySubtotalState, string>> = {
  * 본문에 따로 바탕을 칠하지 않는다. 카드 셸 하나가 머리와 본문을 감싸고, 고가 드롭 카드는 그 바탕까지 빛난다.
  */
 export const ACCORDION_BODY_CLASS = 'gap-1.5 px-3 pb-3'
-
-const SUBTOTAL_STATIC_LABEL: Partial<Record<WeeklySubtotalState, string>> = {
-  upcoming: '예정',
-  outOfRange: '조회 불가',
-  notCollected: '집계 전',
-}
 
 /**
  * 무리의 머리. 이름 하나와 오른쪽 값 하나인 작은 라벨 줄.
@@ -114,20 +106,12 @@ export function WeeklySubtotalRow(props: {
   const { subtotal } = props
   const { now, onRetryPeriod } = useBossProfitContext()
   const label = formatBossProfitPeriodLabel('weekly', subtotal.periodKey, now)
-  const actionLabel = SUBTOTAL_ACTION_LABEL[subtotal.state]
-  const staticLabel = SUBTOTAL_STATIC_LABEL[subtotal.state]
   // 조회 불가 캐릭터에서 금액을 말할 수 있는 주는 **기록이 있는 주뿐**이다. 그 값은 이미 받아
   // 둔 사실이라 조회가 막혀도 안 변한다. 나머지는 조회로만 알 수 있어 영영 모른다.
-  const cannotStateWeek = props.unavailable === true && subtotal.state !== 'recorded'
-
-  // 금액을 말할 수 있는 상태. 기록이 있거나(recorded), 조회해서 0건을 확인했거나, 진행 중.
-  const showsMeso =
-    !cannotStateWeek &&
-    (subtotal.state === 'recorded' ||
-      subtotal.state === 'confirmedEmpty' ||
-      subtotal.state === 'inProgress')
-
-  const itemMeso = sumDropPayout(subtotal.drops)
+  const { cannotStateWeek, showsMeso, staticLabel, retry, inProgress, itemMeso } = weeklySubtotalFacts(
+    subtotal,
+    props.unavailable === true,
+  )
   // 구조 분해가 필수다. 이유는 `BossProfitBossRow` 의 같은 자리 주석 참고.
   const { ref: itemChipRef, isOpen: isItemPopoverOpen, anchor: itemAnchor, toggle: toggleItemPopover, close: closeItemPopover } =
     useAnchoredPopover()
@@ -162,9 +146,7 @@ export function WeeklySubtotalRow(props: {
         </Text>
       </View>
 
-      {subtotal.state === 'inProgress' && !cannotStateWeek && (
-        <Badge variant="primary">진행 중</Badge>
-      )}
+      {inProgress && <Badge variant="primary">진행 중</Badge>}
 
       {/* 금액 자리를 대신한다. 이 주에 무엇을 벌었는지 모르므로 숫자도 `진행 중` 도 안 적는다.
           상자는 걷는다. 카드 금액 칸의 알약은 그대로 둔다(사용자 지정).
@@ -185,16 +167,16 @@ export function WeeklySubtotalRow(props: {
       {/* 한 주를 누르면 그 달의 미확인 주를 함께 채운다. 같은 백필이 그 달 전체를 대상으로 돌기
           때문이고, 탭 수를 늘릴 이유가 없다. 다시 시도는 진행하는 동작이라 `primary` 다. 상자가 없어
           글자만큼만 눌리므로 `hitSlop` 으로 넓힌다. */}
-      {actionLabel !== undefined && (
+      {retry && (
         <Pressable
           role="button"
-          aria-label={`${label.primary} ${actionLabel}`}
+          aria-label={`${label.primary} ${SUBTOTAL_RETRY_LABEL}`}
           onPress={onRetryPeriod}
           hitSlop={8}
           className="flex-row items-center gap-1"
         >
           <RefreshCwIcon className="h-3 w-3 text-primary-ink" strokeWidth={2} aria-hidden />
-          <Text className="text-xs font-semibold text-primary-ink">{actionLabel}</Text>
+          <Text className="text-xs font-semibold text-primary-ink">{SUBTOTAL_RETRY_LABEL}</Text>
         </Pressable>
       )}
 

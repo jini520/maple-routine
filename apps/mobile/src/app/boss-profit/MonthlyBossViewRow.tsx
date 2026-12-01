@@ -22,6 +22,7 @@ import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-diffi
 import { bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
 import { BOSS_PORTRAIT_SIZE, DropIndicator } from './BossProfitBossRow'
 import { rowHasValuableDrop } from '@maple-routine/core/features/boss-profit/character-groups'
+import { monthlyCompletionLabel } from '@maple-routine/core/features/boss-profit/profit-view'
 import { InsetCell } from './InsetCell'
 import { ItemRevenueTrigger } from './ItemRevenueTrigger'
 import { ItemRevenuePopover } from './ItemRevenuePopover'
@@ -80,7 +81,7 @@ export function MonthlyBossViewRow(props: {
           <View className="mt-2 flex-row items-center justify-between gap-2">
             {row.isComplete ? (
               <Text className="shrink-0 text-xs text-text-muted" style={TABULAR_NUMS}>
-                {completionLabel(row)}
+                {monthlyCompletionLabel(row)}
               </Text>
             ) : (
               <View />
@@ -122,18 +123,4 @@ export function MonthlyBossViewRow(props: {
       )}
     </>
   )
-}
-
-/**
- * `2인 · 9월 2일 완료`. 처치일을 모르면 날짜를 뺀다. 분배 방식 `제외` 면 인원 대신 `제외` 다.
- *
- * 그 값은 그 달 앞 2주 안에 앱을 열었을 때만 채워진다. 없는 값을 지어내지 않는다.
- */
-function completionLabel(row: BossProfitRow): string {
-  const party = row.crystalExcluded === true ? '제외' : `${row.partySize ?? 1}인`
-  if (row.defeatedOn === null) {
-    return `${party} · 완료`
-  }
-  const [, month, day] = row.defeatedOn.split('-')
-  return `${party} · ${Number(month)}월 ${Number(day)}일 완료`
 }

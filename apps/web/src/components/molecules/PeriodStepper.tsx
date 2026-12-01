@@ -7,25 +7,37 @@ export interface StepperAction {
   readonly disabled?: boolean
 }
 
-function StepButton({ icon: Icon, action }: { readonly icon: LucideIcon; readonly action: StepperAction }) {
+/**
+ * 두 벌. `md` 는 파티 스케줄의 본문 위 줄이고, `sm` 은 보스 수입처럼 페이지 제목 줄 안에 서는 작은 스테퍼다. 제목 줄의 `panel` 판 위라
+ * 버튼이 `panel` 이다.
+ */
+const SIZES = {
+  md: { button: 'h-7 w-[34px] bg-field disabled:opacity-35', icon: 16, row: 'gap-1.5', label: 'items-center gap-1.5 px-1.5', primary: 'text-base', secondary: 'text-sm' },
+  sm: { button: 'h-[30px] w-9 bg-panel disabled:opacity-30', icon: 18, row: 'gap-[3px]', label: 'items-baseline gap-1.5 px-1.5', primary: 'text-sm', secondary: 'text-xs' },
+} as const
+
+function StepButton({ icon: Icon, action, size }: { readonly icon: LucideIcon; readonly action: StepperAction; readonly size: keyof typeof SIZES }) {
   return (
     <button
       type="button"
       aria-label={action.label}
       disabled={action.disabled === true}
       onClick={action.onClick}
-      className="flex h-7 w-[34px] shrink-0 items-center justify-center rounded-full bg-field text-text enabled:hover:bg-hover disabled:opacity-35"
+      className={`flex shrink-0 items-center justify-center rounded-full text-text enabled:hover:bg-hover ${SIZES[size].button}`}
     >
-      <Icon size={16} strokeWidth={2} aria-hidden="true" />
+      <Icon size={SIZES[size].icon} strokeWidth={2} aria-hidden="true" />
     </button>
   )
 }
 
 /**
- * 기간 스테퍼. 앱의 `PeriodStepper` 와 같은 차례(이번으로 · 이전 · 이름 · 다음 · 이번으로)이고, 미래로도 갈 수 있어 이번으로 돌아오는
- * 겹화살표가 양쪽에 있다. 쓸 수 없는 쪽은 흐리게 막힌다.
+ * 기간 스테퍼. 앱의 `PeriodStepper` 와 같은 차례(이번으로 · 이전 · 이름 · 다음 · 이번으로)다. 쓸 수 없는 쪽은 흐리게 막힌다.
+ *
+ * 왼쪽 겹화살표(`jumpBack`)는 미래로도 갈 수 있는 기간에만 준다(파티 스케줄). 보스 수입처럼 지난 기간만 보는 곳은 이번으로 돌아오는 쪽이
+ * 오른쪽뿐이라 안 준다.
  *
  * @example <PeriodStepper primary="이번 주" secondary="11월 26일 ~ 12월 2일" jumpBack={…} prev={…} next={…} jumpForward={…} />
+ * @example <PeriodStepper size="sm" primary="이번 주" secondary="11월 26일 ~ 12월 2일" prev={…} next={…} jumpForward={…} />
  */
 export function PeriodStepper({
   primary,
@@ -34,26 +46,29 @@ export function PeriodStepper({
   prev,
   next,
   jumpForward,
+  size = 'md',
 }: {
   /** 기간 이름(`이번 주` · `9월 1주차`) */
   readonly primary: string
   /** 날짜 범위 */
   readonly secondary: string
-  readonly jumpBack: StepperAction
+  readonly jumpBack?: StepperAction
   readonly prev: StepperAction
   readonly next: StepperAction
   readonly jumpForward: StepperAction
+  readonly size?: keyof typeof SIZES
 }) {
+  const sized = SIZES[size]
   return (
-    <div className="flex items-center gap-1.5">
-      <StepButton icon={ChevronsLeft} action={jumpBack} />
-      <StepButton icon={ChevronLeft} action={prev} />
-      <p className="flex items-center gap-1.5 px-1.5 whitespace-nowrap tabular-nums" aria-live="polite">
-        <span className="text-base font-bold text-text">{primary}</span>
-        <span className="text-sm text-text-muted">{secondary}</span>
+    <div className={`flex items-center ${sized.row}`}>
+      {jumpBack === undefined ? null : <StepButton icon={ChevronsLeft} action={jumpBack} size={size} />}
+      <StepButton icon={ChevronLeft} action={prev} size={size} />
+      <p className={`flex whitespace-nowrap tabular-nums ${sized.label}`} aria-live="polite">
+        <span className={`font-bold text-text ${sized.primary}`}>{primary}</span>
+        <span className={`text-text-muted ${sized.secondary}`}>{secondary}</span>
       </p>
-      <StepButton icon={ChevronRight} action={next} />
-      <StepButton icon={ChevronsRight} action={jumpForward} />
+      <StepButton icon={ChevronRight} action={next} size={size} />
+      <StepButton icon={ChevronsRight} action={jumpForward} size={size} />
     </div>
   )
 }

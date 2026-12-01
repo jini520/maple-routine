@@ -1,7 +1,7 @@
 import MaskedView from '@react-native-masked-view/masked-view'
 import type { TextStyle } from 'react-native'
 
-import { AURORA_TEXT } from '../../../constants/style/aurora'
+import { AURORA_TEXT } from '@maple-routine/tokens/aurora'
 import { LinearGradient } from '../../../lib/nativewind-interop'
 import { useThemeMode } from '../../../theme/context'
 import { Text } from '../../atoms'

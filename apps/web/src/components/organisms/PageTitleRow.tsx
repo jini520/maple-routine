@@ -14,19 +14,26 @@ import { FaqModal } from './FaqModal'
  *
  * `caption` 은 제목 아래 작은 한 줄(`12:34:56 기준`)이다. 있으면 오른쪽 할 일이 두 줄의 가운데가 아니라 제목 줄에 선다.
  *
+ * `lead` 는 제목 묶음 바로 오른쪽에 붙는 조작(보스 수입의 기간 스테퍼)이다. 있으면 제목 묶음 · `lead` · 할 일이 모두 제목 묶음 두 줄의
+ * 가운데에 선다. 그 조작은 기간이라 제목 묶음과 한 덩어리로 읽혀야 하고, 할 일과는 가운데 빈자리로 떨어진다.
+ *
  * @example <PageTitleRow title="파티 스케줄" faq={useFaqSheet('appointments')}><Segment … /><AddMenu … /></PageTitleRow>
  * @example <PageTitleRow title="컨텐츠 스케줄러" faq={faq} caption={formatFetchedAt(fetchedAt)}><Segment … /></PageTitleRow>
+ * @example <PageTitleRow title="보스 수입" faq={faq} caption={caption} lead={<PeriodStepper size="sm" … />}><Segment … /></PageTitleRow>
  */
 export function PageTitleRow({
   title,
   faq,
   caption = '',
+  lead,
   children,
 }: {
   readonly title: string
   readonly faq: FaqSheetContent | null
   /** 제목 아래 한 줄. 빈 글자면 줄을 두지 않는다 */
   readonly caption?: string
+  /** 제목 묶음 오른쪽에 붙는 조작 */
+  readonly lead?: ReactNode
   readonly children?: ReactNode
 }) {
   const [faqOpen, setFaqOpen] = useState(false)
@@ -45,6 +52,23 @@ export function PageTitleRow({
       )}
     </div>
   )
+  const faqModal = faqOpen && faq !== null ? <FaqModal faq={faq} onClose={() => setFaqOpen(false)} /> : null
+  if (lead !== undefined) {
+    return (
+      <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 flex-col gap-0.5">
+          {heading}
+          {caption === '' ? null : <p className="text-xs text-text-subtle tabular-nums">{caption}</p>}
+        </div>
+        {/* 제목 묶음과 기간 사이. 줄 간격 10 에 12 를 더 띄운다 */}
+        <span aria-hidden="true" className="w-3 shrink-0" />
+        {lead}
+        <span aria-hidden="true" className="min-w-0 flex-1" />
+        {children}
+        {faqModal}
+      </div>
+    )
+  }
   return (
     <div className={`flex gap-2.5 ${caption === '' ? 'items-center' : 'items-start'}`}>
       {caption === '' ? (
@@ -56,7 +80,7 @@ export function PageTitleRow({
         </div>
       )}
       {caption === '' ? children : <div className="flex shrink-0 items-center gap-2.5 pt-[3px]">{children}</div>}
-      {faqOpen && faq !== null ? <FaqModal faq={faq} onClose={() => setFaqOpen(false)} /> : null}
+      {faqModal}
     </div>
   )
 }
