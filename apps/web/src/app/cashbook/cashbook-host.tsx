@@ -1,9 +1,18 @@
 'use client'
 
+import { loadSheetAccounts, type SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
 import { dayColumnsOf } from '@maple-routine/core/features/cashbook/day-rows'
 import { useLedgerDays } from '@maple-routine/core/features/cashbook/ledger-query'
-import { apiWindowRange, monthWindow } from '@maple-routine/core/features/cashbook/range'
-import { dayTotalsOf, type DayRecord } from '@maple-routine/core/features/cashbook/records'
+import { apiWindowRange, historyFloorDateKey, monthWindow } from '@maple-routine/core/features/cashbook/range'
+import { removeManualRecord, saveIncomeRecord, saveRecordEdit } from '@maple-routine/core/features/cashbook/record-actions'
+import {
+  dayTotalsOf,
+  loadLastPointRate,
+  loadTrackedCharacters,
+  type DayRecord,
+  type IncomeDraft,
+  type ManualDayRecord,
+} from '@maple-routine/core/features/cashbook/records'
 import { useCashbookPeriod } from '@maple-routine/core/features/cashbook/use-cashbook-period'
 import { useMonthDays } from '@maple-routine/core/features/cashbook/use-month-days'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
@@ -14,13 +23,19 @@ import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/fresh
 import { useRefreshProgress } from '@maple-routine/core/features/refresh/progress'
 import { WEEKDAY_LABELS_RESET, formatDayLabel, monthIncomeMax, monthKeyOf, periodTotals } from '@maple-routine/core/lib/calendar'
 import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
-import { useEffect, useState } from 'react'
+import { ShoppingCart } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 
+import { ProfitIcon } from '../../components/atoms/icons'
+import { AddMenu, type AddMenuItem } from '../../components/organisms/AddMenu'
 import { CalendarGrid } from '../../components/organisms/CalendarGrid'
+import type { CashbookCharacter } from '../../components/organisms/CashbookFields'
+import { CashbookModal, isWebIncomeKey } from '../../components/organisms/CashbookModal'
 import { KeyLostRecordModal } from '../../components/organisms/KeyLostRecordModal'
 import { LedgerDayColumns } from '../../components/organisms/LedgerDayColumns'
 import { LoadingWindow } from '../../components/organisms/LoadingWindow'
 import { PeriodSummary } from '../../components/organisms/PeriodSummary'
+import { SpeedDial } from '../../components/organisms/SpeedDial'
 import { CashbookBody } from '../../components/templates/CashbookBody'
 import { useWebSession } from '../web-shell'
 
@@ -29,6 +44,22 @@ const NO_RECORDS: readonly DayRecord[] = []
 const SHOW_AFTER_MS = 400
 /** 빈 열 안내의 둘째 줄. 웹은 머리 줄의 버튼이 기록을 더하는 곳이다. 떠 있는 ＋ 는 머리 줄이 안 보일 때만 선다 */
 const EMPTY_HINT = '‘＋ 기록 추가’ 를 눌러 적어 보세요'
+
+/** 기록 추가 메뉴. 앱의 떠 있는 ＋ 와 같은 두 항목이다 */
+const RECORD_ITEMS: readonly AddMenuItem<'income' | 'spend'>[] = [
+  { key: 'income', label: '수입', description: '사냥 · 아이템 판매 등을 기록', icon: ProfitIcon },
+  { key: 'spend', label: '지출', description: '컨텐츠 · 아이템 구매 등을 기록', icon: ShoppingCart },
+]
+
+/** 고치는 창을 열 수 있는 손입력 기록. 웹에 폼이 있는 수입 분류만이다. 메소마켓 교환의 수입 쪽은 지출 창이 고친다 */
+type EditableIncome = Extract<ManualDayRecord, { kind: 'income' }>
+
+function canOpenOnWeb(entry: ManualDayRecord): entry is EditableIncome {
+  return entry.kind === 'income' && entry.record.exchange === undefined && isWebIncomeKey(entry.record.category)
+}
+
+/** 열린 기록 창. 새 기록은 수입 · 지출 가운데 무엇인지, 고치기는 그 기록이다 */
+type RecordWindow = { readonly kind: 'income' | 'spend' } | { readonly kind: 'edit'; readonly entry: EditableIncome }
 
 /**
  * 수익 · 지출 회차가 지난 날을 채우는 동안의 불러오는 창. 앱의 `LedgerLoadingModal` 과 같은 때에 선다. 길이를 모르는 회차는 400ms 를 끌고
@@ -68,6 +99,19 @@ function CashbookContent() {
   /** 펼친 줄. 한 번에 하나다. 줄의 신원이 날짜를 안 들어 날 · 기간을 바꿀 때 접는다 */
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [keyLostMapleId, setKeyLostMapleId] = useState<string | null>(null)
+  const [recordWindow, setRecordWindow] = useState<RecordWindow | null>(null)
+  /** 창의 캐릭터 고르개 · 메이플 ID 보기 · 메포 시세 기본값. 들어올 때 한 번 읽는다. 추적 목록이 창을 여는 사이에 바뀌지 않는다 */
+  const [characters, setCharacters] = useState<readonly CashbookCharacter[]>([])
+  const [accounts, setAccounts] = useState<readonly SheetAccount[]>([])
+  const [lastPointRate, setLastPointRate] = useState<number | null>(null)
+  /** 제목 줄의 `＋ 기록 추가`. 이것이 화면 밖으로 굴러 나가면 오른쪽 아래 ＋ 가 선다 */
+  const addRef = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    void loadTrackedCharacters().then(setCharacters)
+    void loadSheetAccounts().then(setAccounts, () => undefined)
+    void loadLastPointRate().then(setLastPointRate)
+  }, [])
 
   // 창 전체를 층에 알린다. 그 범위의 강화 사용 내역을 층이 넥슨에서 받는다. 보이는 격자만 알리면 이웃 달로 옮겼을 때 그릴 것이 없다.
   const { requestDateRange } = ledger
@@ -110,6 +154,11 @@ function CashbookContent() {
       <CashbookBody
         faq={faq}
         caption={formatFetchedAt(fetchedAt)}
+        actions={
+          <span ref={addRef} className="flex">
+            <AddMenu label="기록 추가" triggerLabel="기록 추가" items={RECORD_ITEMS} onSelect={(kind) => setRecordWindow({ kind })} />
+          </span>
+        }
         head={{
           view: isWeekly ? 'weekly' : 'monthly',
           onSelectView: (view) => (view === 'weekly' ? period.showWeekly() : period.showMonthly()),
@@ -145,10 +194,31 @@ function CashbookContent() {
               emptyHint={EMPTY_HINT}
               onToggle={(key) => setExpandedKey((current) => (current === key ? null : key))}
               onKeyLost={setKeyLostMapleId}
+              onOpenRecord={(entry) => {
+                if (canOpenOnWeb(entry)) setRecordWindow({ kind: 'edit', entry })
+              }}
+              canOpenRecord={canOpenOnWeb}
             />
           )
         }
       />
+      <SpeedDial label="기록 추가" items={RECORD_ITEMS} watch={addRef} onSelect={(kind) => setRecordWindow({ kind })} />
+      {recordWindow === null ? null : (
+        <CashbookModal
+          kind={recordWindow.kind === 'spend' ? 'spend' : 'income'}
+          editing={recordWindow.kind === 'edit' ? recordWindow.entry.record : undefined}
+          // 고치는 것이면 그 기록의 날짜로 연다. 고른 날이 아니다.
+          dateKey={recordWindow.kind === 'edit' ? recordWindow.entry.record.earnedOn : selectedDateKey}
+          todayDateKey={todayDateKey}
+          floorDateKey={historyFloorDateKey(todayDateKey)}
+          characters={characters}
+          accounts={accounts}
+          lastPointRate={lastPointRate}
+          onSave={recordWindow.kind === 'edit' ? (draft: IncomeDraft) => saveRecordEdit(recordWindow.entry, draft) : saveIncomeRecord}
+          onDelete={recordWindow.kind === 'edit' ? () => removeManualRecord(recordWindow.entry) : undefined}
+          onClose={() => setRecordWindow(null)}
+        />
+      )}
       {keyLostMapleId === null ? null : <KeyLostRecordModal mapleId={keyLostMapleId} onClose={() => setKeyLostMapleId(null)} />}
     </>
   )

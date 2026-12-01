@@ -7,7 +7,7 @@
  */
 import { useState } from 'react'
 
-import type { SpendDraft } from '../app/cashbook/spend/form-shared'
+import type { SpendDraft } from '@maple-routine/core/features/cashbook/records'
 import type { SpendSheetState } from '@maple-routine/core/features/cashbook/records'
 
 export function useSpendSubmit(props: {

@@ -109,6 +109,10 @@ describe('하루 목록 줄', () => {
   it('손으로 적은 줄은 고치는 창이 있을 때만 누를 수 있다', () => {
     expect(html(<LedgerRow row={spend('etc-1')} expanded={false} onToggle={noop} onKeyLost={noop} />)).not.toContain('<button')
     expect(html(<LedgerRow row={spend('etc-1')} expanded={false} onToggle={noop} onKeyLost={noop} onOpenRecord={noop} />)).toContain(' 고치기"')
+    // 웹에 아직 폼이 없는 분류의 줄도 같다.
+    expect(
+      html(<LedgerRow row={spend('etc-1')} expanded={false} onToggle={noop} onKeyLost={noop} onOpenRecord={noop} canOpenRecord={() => false} />),
+    ).not.toContain('<button')
   })
 
   it('캐시로 낸 지출은 메소가 아니라 원으로 적는다', () => {

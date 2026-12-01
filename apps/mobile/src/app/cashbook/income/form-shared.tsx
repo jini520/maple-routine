@@ -12,9 +12,10 @@ import { AmountInput, FieldRow } from '../sheet-fields'
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { FRAGMENT_PRICE_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
+import type { IncomeDraft } from '@maple-routine/core/features/cashbook/records'
 import type { IncomeRecord } from '@maple-routine/core/storage/income'
 
-export type IncomeDraft = Omit<IncomeRecord, 'id' | 'recordedAt'>
+export type { IncomeDraft }
 
 /** 고를 수 있는 캐릭터. `level` 은 사냥 계산기와 사냥 캐릭터 드롭다운이, `worldKey` 는 드롭다운의 월드 엠블럼이 쓴다. */
 export interface SheetCharacter {

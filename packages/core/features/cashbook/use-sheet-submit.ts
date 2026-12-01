@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { IncomeDraft } from '../app/cashbook/income/form-shared'
+import type { IncomeDraft } from './records'
 
 /**
  * 저장·삭제의 **공통 계약**. 셋이 같은 말을 하므로 한 자리에 둔다.

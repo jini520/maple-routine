@@ -1130,6 +1130,17 @@ describe('통화', () => {
     expect(within(view.getByTestId('income-sheet-amount-unit')).getByText('원')).toBeTruthy()
   })
 
+  // 지출 기타와 같은 칩이다. 메소 눈금을 그대로 두면 1만 원짜리를 치는 카드에 `+100억` 이 뜬다.
+  it('캐시 금액 카드는 원 눈금 칩을 든다', async () => {
+    const view = await 그리기({}, 'etc')
+    await 이름으로누르기(view, '캐시')
+    await 아이디로누르기(view, 'income-sheet-unit-price')
+
+    const card = within(view.getByTestId('input-card'))
+    expect(card.getByText('+1만')).toBeTruthy()
+    expect(card.queryByText('+100억')).toBeNull()
+  })
+
   it('캐시는 캐시 칸에 담기고 **환산하지 않는다** 고 말한다', async () => {
     const onSave = jest.fn()
     const view = await 그리기({ onSave }, 'etc')

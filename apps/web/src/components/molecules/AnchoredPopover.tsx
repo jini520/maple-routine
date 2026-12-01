@@ -41,15 +41,24 @@ export function placePopover(
   return { left, top: above ? anchor.top - GAP - box.height : below, caretX, above }
 }
 
-/** 끝만 둥근 삼각형 꼬리. 판과 같은 색이다 */
-function Caret({ x, above }: { readonly x: number; readonly above: boolean }) {
+/** 끝만 둥근 삼각형 꼬리. 판과 같은 색이다. 가계부 칸 아래에 붙는 판(`AmountPopover` · `ItemSuggest`)도 같은 꼬리를 쓴다 */
+export function PopoverCaret({
+  x,
+  above = false,
+  fill = 'fill-popover',
+}: {
+  readonly x: number
+  readonly above?: boolean
+  /** 판의 바탕색 클래스(`fill-popover` · `fill-panel`) */
+  readonly fill?: string
+}) {
   return (
     <svg
       aria-hidden="true"
       width={CARET_WIDTH}
       height={CARET_HEIGHT}
       viewBox={`0 0 ${CARET_WIDTH} ${CARET_HEIGHT}`}
-      className={`absolute fill-popover ${above ? 'rotate-180' : ''}`}
+      className={`absolute ${fill} ${above ? 'rotate-180' : ''}`}
       style={{ left: x - CARET_WIDTH / 2, ...(above ? { bottom: -CARET_HEIGHT + 0.5 } : { top: -CARET_HEIGHT + 0.5 }) }}
     >
       <path d="M0 7 L4.7 1.3 Q6 -0.3 7.3 1.3 L12 7 Z" />
@@ -134,7 +143,7 @@ export function AnchoredPopover({
       className={`fixed z-[55] bg-popover drop-shadow-[0_8px_12px_rgba(0,0,0,0.18)] ${className}`}
       style={placement === null ? { left: 0, top: 0, visibility: 'hidden' } : { left: placement.left, top: placement.top }}
     >
-      {placement === null ? null : <Caret x={placement.caretX} above={placement.above} />}
+      {placement === null ? null : <PopoverCaret x={placement.caretX} above={placement.above} />}
       {children}
     </div>
   )

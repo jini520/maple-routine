@@ -16,6 +16,7 @@ export function FeeRow<T extends string>({
   auto,
   onAutoChange,
   autoFee,
+  autoPlaceholder,
   options,
   selected,
   onSelect,
@@ -26,13 +27,15 @@ export function FeeRow<T extends string>({
   readonly onAutoChange: (auto: boolean) => void
   /** 자동의 명패와 요율. 등급을 모르면 `null` 이고 값 자리가 빈다 */
   readonly autoFee: { readonly grade: MvpGradeKey; readonly percent: number } | null
+  /** 자동인데 등급을 모를 때 값 자리의 글자(`캐릭터를 선택해 주세요`). 없으면 값 자리가 빈다 */
+  readonly autoPlaceholder?: string
   readonly options: readonly T[]
   readonly selected: T
   readonly onSelect: (option: T) => void
   readonly disabled?: boolean
 }) {
   return (
-    <div aria-disabled={disabled} className={`flex items-center gap-2.5 ${disabled ? 'pointer-events-none opacity-40' : ''}`}>
+    <div aria-disabled={disabled} className={`flex min-w-0 flex-1 items-center gap-2.5 ${disabled ? 'pointer-events-none opacity-40' : ''}`}>
       <span className="text-xs whitespace-nowrap text-text-muted">{label}</span>
       <button
         type="button"
@@ -49,7 +52,9 @@ export function FeeRow<T extends string>({
       {/* 값 줄 높이를 못박는다. 자동을 켜고 끌 때 명패와 세그먼트를 오가며 줄이 흔들리지 않게 한다 */}
       <span className="flex h-[26px] min-w-0 flex-1 items-center justify-end gap-1.5">
         {auto ? (
-          autoFee === null ? null : (
+          autoFee === null ? (
+            autoPlaceholder === undefined ? null : <span className="truncate text-sm text-text-subtle">{autoPlaceholder}</span>
+          ) : (
             <>
               <MvpPlate grade={autoFee.grade} height={18} />
               <span className="text-sm font-semibold text-text tabular-nums">{`${autoFee.percent}%`}</span>

@@ -1,3 +1,6 @@
+import { MESO_QUICK_ADDS } from '../../constants/domain/meso-quick-adds'
+import { CASH_QUICK_ADDS, POINT_AMOUNT_QUICK_ADDS } from '../../constants/domain/quick-adds'
+
 /**
  * 손입력이 고르는 **통화 셋**. 지출의 기타와 수입의 기타가 같이 쓴다.
  *
@@ -35,4 +38,14 @@ export function currencyOfLabel(label: string): FreeCurrency {
 /** 큰 숫자 옆에 서는 단위. 캐시만 원이다. */
 export function unitOfCurrency(id: FreeCurrency): string {
   return FREE_CURRENCIES.find((each) => each.id === id)?.unit ?? '메소'
+}
+
+/**
+ * 금액 칸의 빠른 칩. 통화마다 눈금이 다르다. 메소 눈금을 그대로 두면 1만 원짜리를 치는 칸에 `+100억` 이 뜬다. 수입 기타와 지출 기타가
+ * 같은 칩을 쓴다.
+ */
+export function amountChipsOf(id: FreeCurrency): readonly { readonly label: string; readonly value: number }[] {
+  if (id === 'cash') return CASH_QUICK_ADDS
+  if (id === 'point') return POINT_AMOUNT_QUICK_ADDS
+  return MESO_QUICK_ADDS
 }

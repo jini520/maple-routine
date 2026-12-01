@@ -23,9 +23,9 @@ import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-add
 import { FRAGMENT_PRICE_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { type IncomeDraft, type IncomeFormProps } from './form-shared'
 import { useSaveSlot } from './form-slots'
-import { useSaleFeeChoice } from './sale-fee'
+import { useSaleFeeChoice } from '@maple-routine/core/features/cashbook/sale-fee-choice'
 import { LootBlock, LootLine } from './loot-block'
-import { useSheetSubmit } from '../../../hooks/useSheetSubmit'
+import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
 
 /** 보관 개수를 읽는 함수. 못 읽으면 `null` 이다. 뺄 기록 id 는 수정 중인 정산 기록이다. */
 export type LoadFragmentStorage = (

@@ -5,6 +5,7 @@
  */
 import type { SelectOption } from '../../components/organisms/SelectField/SelectField'
 import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
+import { accountOwnerValue } from '@maple-routine/core/features/cashbook/owner-value'
 import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { SelectDecor } from './select-value'
 
@@ -28,9 +29,6 @@ export function requiredCharacterOptions(
   return characters.map((character) => ({ value: character.ocid, label: character.name }))
 }
 
-/** 메이플 ID 보기의 값 머리. ocid 와 같은 목록에 서도 갈리게 붙인다. */
-const ACCOUNT_VALUE_PREFIX = 'account:'
-
 /**
  * 기록을 붙일 곳의 보기. 추적 캐릭터 뒤에 메이플 ID 가 선다. `선택 안함` 이 없다.
  *
@@ -42,20 +40,8 @@ export function ownerOptions(
 ): SelectOption[] {
   return [
     ...requiredCharacterOptions(characters),
-    ...accounts.map((account) => ({ value: `${ACCOUNT_VALUE_PREFIX}${account.accountId}`, label: account.label })),
+    ...accounts.map((account) => ({ value: accountOwnerValue(account.accountId), label: account.label })),
   ]
-}
-
-/** 기록의 주인을 보기 값으로. 새 기록은 `null` 이라 빈 칸으로 열린다. */
-export function ownerValueOf(record: { ocid: string | null; accountId?: string } | undefined): string | null {
-  if (record?.accountId !== undefined) return `${ACCOUNT_VALUE_PREFIX}${record.accountId}`
-  return record?.ocid ?? null
-}
-
-/** 고른 보기 값을 기록의 칸으로. 메이플 ID 를 고르면 `ocid` 가 빈다. */
-export function ownerFieldsOf(value: string | null): { ocid: string | null; accountId?: string } {
-  if (value?.startsWith(ACCOUNT_VALUE_PREFIX) === true) return { ocid: null, accountId: value.slice(ACCOUNT_VALUE_PREFIX.length) }
-  return { ocid: value }
 }
 
 /** 월드 엠블럼의 크기. 닫힌 줄과 목록 줄이 같다. */

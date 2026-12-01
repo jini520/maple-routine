@@ -1,11 +1,11 @@
 /**
- * 아이템 구매 · 판매 폼이 고른 아이템과 친 이름을 함께 드는 훅. 칸은 `app/cashbook/item-pick-field.tsx` 가 그린다.
+ * 아이템 구매 · 판매 폼이 고른 아이템과 친 이름을 함께 드는 훅. 앱과 웹의 아이템 칸이 같은 규칙으로 고르고 친다.
  */
 import { useState } from 'react'
 
-import { catalogEntryOf, type CatalogItem } from '@maple-routine/core/features/inventory/catalog'
-import type { ItemKindKey } from '@maple-routine/core/lib/cashbook/categories'
-import { findItem, withRingLevel } from '@maple-routine/core/lib/item-catalog'
+import { catalogEntryOf, type CatalogItem } from '../inventory/catalog'
+import type { ItemKindKey } from '../../lib/cashbook/categories'
+import { findItem, withRingLevel } from '../../lib/item-catalog'
 
 interface PickedRecord {
   item: string | null
