@@ -40,7 +40,8 @@
 | 파일 | 하는 일 |
 |---|---|
 | `features/notices/NoticeFeedProvider.tsx` | 다섯 분류를 서버에서 한 번 받아 모든 페이지가 함께 읽는 `useNoticeFeed`. 이벤트 · 캐시샵은 끝난 글을 빼고 넘긴다 |
-| `features/notices/NoticeModalProvider.tsx` | 목록 · 상세 창 하나를 여닫는 `useNoticeModal` |
+| `app/site-notice-modals.tsx` | 목록 · 상세 창 하나를 여닫는 `useNoticeModal`. 공지 줄과 비로그인 홈이 같은 창을 연다 |
+| `features/notices/notice-modal.ts` | 열린 창의 상태. 늦게 온 본문은 그 공지의 상세 창이 열려 있을 때만 넣는다(`withDetailLookup`) |
 | `features/notices/notice-feed.ts` | 분류마다의 받는 중 · 받음 · 실패(`KindFeed`), 최근순 `latestNotices`, 끝난 이벤트를 빼는 `ongoingBanners` |
 | `features/notices/notice-open.ts` | 공지를 누르면 상세 창을 열지 넥슨 페이지를 열지 고르는 `noticeOpenTarget` |
 | `features/notices/notice-detail.ts` | 상세 창이 그릴 본문(블록 · 평문 · 안내)을 고르는 `detailBody`, 이어진 그림을 두 장씩 묶는 `groupNoticeBlocks` |

@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 
 import { WebNoticeBar } from '../components/organisms/WebNoticeBar'
 import { useNoticeFeed } from '../features/notices/NoticeFeedProvider'
-import { useNoticeModal } from '../features/notices/NoticeModalProvider'
+import { useNoticeModal } from './site-notice-modals'
 
 /**
  * 모든 페이지의 공지 줄. MASPI 는 사이트를 열 때 한 번 받고, 공지는 레이아웃이 받아 둔 앱 공지에서 가장 최근 것을 고른다.

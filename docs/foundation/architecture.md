@@ -72,7 +72,7 @@ apps/web/         웹(Next.js). 비로그인 홈(/) 밖의 페이지는 틀만 �
     ├── components/   공용 UI. 앱처럼 atoms · molecules · organisms · templates 네 단계
     ├── navigation/   상단 바의 메뉴 표와 주소로 지금 칸을 찾는 함수
     ├── theme/        첫 그림 전에 라이트 · 다크를 거는 스크립트
-    ├── features/     웹만 쓰는 기능. 지금은 notices/(서버에서 받은 공지를 나눠 주는 자리 · 소식 창 · 고르는 함수)
+    ├── features/     웹만 쓰는 기능. 지금은 notices/(서버에서 받은 공지를 나눠 주는 자리 · 소식 창의 상태 · 그릴 글을 고르는 함수)
     ├── lib/          범용 함수. 지금은 꺾은선 경로(spark-path.ts)
     ├── storage/      기기 저장소의 웹 어댑터(adapters/). SQLite 는 전용 워커에서 OPFS 에 연다
     ├── types/        타입을 내지 않는 패키지의 선언

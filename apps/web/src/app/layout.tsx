@@ -3,9 +3,9 @@ import type { ReactNode } from 'react'
 
 import { PageFrame } from '../components/templates/PageFrame'
 import { NoticeFeedProvider } from '../features/notices/NoticeFeedProvider'
-import { NoticeModalProvider } from '../features/notices/NoticeModalProvider'
 import { THEME_BOOT_SCRIPT } from '../theme/theme-boot'
 import { SiteNoticeBar } from './site-notice-bar'
+import { NoticeModalProvider } from './site-notice-modals'
 import { SiteTopBar } from './site-top-bar'
 
 import './globals.css'

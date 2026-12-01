@@ -1,8 +1,9 @@
 // 웹의 공지 고르기. 빈 목록과 실패를 가르는 것, 넥슨 공지를 넥슨 페이지로 보내는 것, 끝난 이벤트를 빼는 것을 본다.
-import type { Notice } from '@maple-routine/core/types/notice'
+import type { Notice, NoticeLookup } from '@maple-routine/core/types/notice'
 
 import { detailBody, groupNoticeBlocks } from '../notice-detail'
 import { kindFeedOf, latestNotices, ongoingBanners } from '../notice-feed'
+import { CLOSED_NOTICE_MODAL, openedDetail, withDetailLookup } from '../notice-modal'
 import { noticeOpenTarget } from '../notice-open'
 
 function notice(patch: Partial<Notice> & Pick<Notice, 'id'>): Notice {
@@ -101,5 +102,22 @@ describe('groupNoticeBlocks', () => {
       { kind: 'block', block: { type: 'text', text: '글' } },
       { kind: 'images', srcs: ['d'] },
     ])
+  })
+})
+
+describe('withDetailLookup', () => {
+  const first = notice({ id: 'first', body: '목록의 평문' })
+  const found: NoticeLookup = { status: 'found', notice: { ...first, blocks: [{ type: 'text', text: '본문' }] } }
+
+  it('그 공지의 상세 창이 열려 있으면 받은 본문을 넣는다', () => {
+    expect(withDetailLookup(openedDetail(first), 'first', found)).toEqual({ kind: 'detail', notice: first, lookup: found })
+  })
+
+  // 본문을 받는 사이에 다른 공지를 열었는데 늦게 온 본문이 그 창을 덮으면 제목과 본문이 다른 공지가 된다.
+  it('다른 공지를 열었거나 창을 닫았으면 늦게 온 본문을 버린다', () => {
+    const second = openedDetail(notice({ id: 'second' }))
+
+    expect(withDetailLookup(second, 'first', found)).toBe(second)
+    expect(withDetailLookup(CLOSED_NOTICE_MODAL, 'first', found)).toBe(CLOSED_NOTICE_MODAL)
   })
 })
