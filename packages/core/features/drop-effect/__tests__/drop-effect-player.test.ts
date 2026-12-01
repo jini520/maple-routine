@@ -1,11 +1,6 @@
-// 드롭 연출 재생 순서.
+// 드롭 연출 재생 순서. 앱과 웹의 오버레이가 같은 상태 기계를 돌려 시간을 인자로 넣어 본다.
 //
-// 이 로직이 `useEffect` 안의 클로저 + DOM 변이와 한 덩어리면 단위로 못 검사하고, 그래서
-// `DropEffectOverlay.test.tsx` 머리에 *"재생을 보는 아홉은 여기 없다"* 고 적혀 있었다. 상태 전이를
-// 순수 함수로 떼어내면서 그 아홉 중 **화면 없이 검사할 수 있는 것들**이 여기로 왔다.
-//
-// 여기서 못 보는 것은 그대로 남는다. 프레임이 **같아 보이는가**, origin 정합이 눈에 맞는가,
-// 재생 속도가 적당한가. 그것들은 실기기에서 사람이 본다.
+// 여기서 못 보는 것은 프레임이 같아 보이는가, origin 정합이 눈에 맞는가, 재생 속도가 적당한가다. 그것들은 실기기에서 사람이 본다.
 import {
   DROP_EFFECT_FPS,
   DROP_START_FRAME,
@@ -17,7 +12,7 @@ import {
   type DropEffectFrameCounts,
 } from '../drop-effect-player'
 
-/** 웹 원본과 같은 프레임 수(ScreenEff 16· pre 8· loop 24· end 7). */
+/** 서버 앱 그림 표의 프레임 수(ScreenEff 16 · pre 8 · loop 24 · end 7). */
 const COUNTS: DropEffectFrameCounts = { screen: 16, pre: 8, loop: 24, end: 7 }
 
 const MS = (fps: number, frames: number): number => (1000 / fps) * frames

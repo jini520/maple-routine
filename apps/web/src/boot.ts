@@ -1,4 +1,5 @@
 import { startDeviceConversion } from '@maple-routine/core/features/device-conversion/run'
+import { useDropEffectStore } from '@maple-routine/core/features/drop-effect/store'
 import { startGameData } from '@maple-routine/core/features/game-data/sync'
 import { loadMesoUnits } from '@maple-routine/core/features/input-card/meso-unit'
 import { startQueryRuntime } from '@maple-routine/core/features/query/client'
@@ -105,12 +106,14 @@ export function installPorts(): void {
  * 게임 데이터 사본을 열고, 없으면 받는 부팅 곁가지. 포트를 꽂은 뒤에 부른다. 결과를 기다리지 않는다.
  *
  * 앱과 같이 기기 변환의 기록 막기를 먼저 건다. 웹은 받기 전 용량을 묻지 않는다. 그림을 내려받지 않아 물을 용량이 없고, OTA 도 없어
- * 기다릴 부팅 확인이 없다. 금액 칸마다 고른 단위도 미리 읽는다. 가격 단계가 열릴 때 동기로 읽기 때문이다.
+ * 기다릴 부팅 확인이 없다. 금액 칸마다 고른 단위도 미리 읽는다. 가격 단계가 열릴 때 동기로 읽기 때문이다. 드롭 연출 켜기도 읽는다. 드롭
+ * 기록 창의 스위치가 처음부터 저장된 값으로 서야 한다.
  */
 export function startWebData(): void {
   startDeviceConversion()
   void startGameData(undefined, { askBeforeDownload: false })
   void loadMesoUnits()
+  void useDropEffectStore.getState().restoreFromStorage()
 }
 
 let booted = false

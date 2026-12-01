@@ -1,6 +1,6 @@
 // 웹 보스 수입의 드롭 기록 창 · 아이템 가격 입력 창 · 가격 입력 버튼. 고르는 규칙과 가격 카드는 앱과 같은 core 함수라 앱 테스트가 지키고,
-// 여기서는 웹 창이 그 결과를 어떻게 세우는지를 본다. 상자 타일의 물음표, 타일 알약이 적는 몫, 완료 줄의 굳은 난이도, 미입력 배지,
-// 미입력을 0 으로 적지 않는 목록, 다른 기간의 `ready` 를 이 기간으로 읽지 않는 것, 가격 단계의 빈 칸 글자다.
+// 여기서는 웹 창이 그 결과를 어떻게 세우는지를 본다. 상자 타일의 물음표, 타일 알약이 적는 몫, 완료 줄의 굳은 난이도, `드롭 연출` 스위치의
+// 방향, 미입력 배지, 미입력을 0 으로 적지 않는 목록, 다른 기간의 `ready` 를 이 기간으로 읽지 않는 것, 가격 단계의 빈 칸 글자다.
 import { dropPriceCardRequest } from '@maple-routine/core/features/boss-profit/drop-price-card'
 import type { DropPriceEntry, DropPriceGroup } from '@maple-routine/core/features/boss-profit/drop-price-store'
 import { dropPayoutMeso, formatMesoCompact } from '@maple-routine/core/lib/drop/drop-price'
@@ -20,6 +20,13 @@ jest.mock('@maple-routine/core/features/faq/use-faq-sheet', () => ({ useFaqSheet
 let mockPriceState: { status: string; periodKey: string | null; groups: DropPriceGroup[] } = { status: 'idle', periodKey: null, groups: [] }
 jest.mock('@maple-routine/core/features/boss-profit/drop-price-store', () => ({
   useDropPriceStore: () => ({ ...mockPriceState, load: async () => {}, savePrice: async () => {}, excludePrice: async () => {} }),
+}))
+
+// 드롭 연출 켜기는 저장소에서 읽은 값이다. 창의 스위치가 읽을 값을 테스트가 정한다.
+let mockEffectEnabled = true
+jest.mock('@maple-routine/core/features/drop-effect/store', () => ({
+  useDropEffectStore: (select: (state: { enabled: boolean; setEnabled: () => Promise<void> }) => unknown) =>
+    select({ enabled: mockEffectEnabled, setEnabled: async () => {} }),
 }))
 
 const noop = () => {}
@@ -93,6 +100,15 @@ describe('드롭 기록 창', () => {
     expect(plain).not.toContain('aria-label="가격 입력됨"')
     expect(plain).not.toContain('aria-label="기록 안함"')
     expect(plain).not.toContain('가격 수정')
+  })
+
+  // 앱에서 이 스위치가 거꾸로 그려져, 켠 사람에게 연출이 뜨지 않고 끈 사람에게 뜬 적이 있다.
+  it('머리의 `드롭 연출` 스위치는 저장된 켜기 값을 거꾸로 그리지 않는다', () => {
+    for (const enabled of [true, false]) {
+      mockEffectEnabled = enabled
+      expect(dropModal([])).toMatch(new RegExp(`role="switch" aria-checked="${enabled}"[^>]*>드롭 연출<`))
+    }
+    mockEffectEnabled = true
   })
 
   it('완료한 줄은 그 난이도 배지로 굳고, 미완료 줄은 펼치는 난이도 고르개다', () => {

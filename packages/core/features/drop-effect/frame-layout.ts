@@ -1,28 +1,25 @@
 /**
- * 스프라이트 프레임 한 장을 화면 어디에 얼마나 크게 놓을지 내는 계산.
+ * 스프라이트 프레임 한 장을 화면 어디에 얼마나 크게 놓을지 내는 계산. 앱과 웹의 `DropEffectOverlay` 가 같이 쓴다.
  *
- * CSS `transform` 문자열이 아니라 레이아웃 값(`left` · `top` · `width` · `height`)으로 낸다.
- * 퍼센트나 `transformOrigin` 은 되는지 확실치 않아 조용히 안 그려질 수 있다. 계산은 곱셈 두
- * 번이고 안 그려질 자리가 없다.
+ * CSS `transform` 문자열이 아니라 레이아웃 값(`left` · `top` · `width` · `height`)으로 낸다. RN 에서 퍼센트나 `transformOrigin` 은
+ * 조용히 안 그려질 수 있어서다.
  *
  * ```
  * left = -originX * scale,  top = -originY * scale,  size = 비트맵 크기 * scale
  * ```
  *
- * 비트맵 크기를 인자로 받는 것은 origin 이 그 프레임 좌표계의 점이라 되밀 거리를 구하려면 크기가
- * 필요해서다. RN 의 `<Image>` 는 명시 크기가 없으면 0 이고, 번들 에셋의 크기는
- * `Image.resolveAssetSource` 가 준다. 그 조회는 컴포넌트가 해서 여기로 넘긴다. 이 파일이
- * 순수해야 검사할 수 있다.
+ * 비트맵 크기를 인자로 받는 것은 origin 이 그 프레임 좌표계의 점이라 되밀 거리를 구하려면 크기가 필요해서다. 크기를 어디서 읽는지는
+ * 앱(`Image.resolveAssetSource`)과 웹(그림 표의 크기)이 달라 부르는 쪽이 넘긴다.
  */
 
-import { dropEffectFrames } from './drop-effect-layout'
+import type { ImageAssetRef } from '../../types/image-asset'
 import {
   DROP_EFFECT_ORIGINS,
   DROP_PILLAR_SCALE,
+  dropEffectFrames,
   type DropEffectOrigin,
   type DropEffectPhase,
 } from './drop-effect-layout'
-import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 
 export interface FrameBitmapSize {
   width: number

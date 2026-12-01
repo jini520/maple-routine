@@ -3,7 +3,8 @@
 보스에서 먹은 아이템을 기록하고 판매 가격을 매기는 기능이다. 앱은 보스 수익 화면의 보스 행에서 드롭 기록 시트를
 열어 기록하고, 가격은 시트 안이나 `아이템 가격 입력` 화면에서 넣는다. 전 기간의 기록은 히스토리 화면에서 본다.
 고가 아이템을 먹으면 전체화면 연출이 나오고, 보스 수익 카드에 골드 강조가 붙는다(`## 앱`). 웹은 보스 수입 페이지의 보스 줄이
-드롭 기록 창을, 머리 줄의 버튼이 아이템 가격 입력 창을 연다(`## 웹`). 고르는 규칙과 가격 카드는 둘이 같은 core 함수를 쓴다.
+드롭 기록 창을, 머리 줄의 버튼이 아이템 가격 입력 창을 열고, 드롭 기록 창에서도 같은 연출이 뜬다(`## 웹`). 고르는 규칙 · 가격 카드 ·
+연출의 재생과 배치는 둘이 같은 core 함수를 쓴다.
 
 이렇게 만든 이유는 [[ADR-044]](기록 · 가격 · 히스토리)와 [[ADR-045]](연출 · 강조)에 있다. 기록한 금액이
 보스 수익 합계에 들어가는 방식은 [[ADR-040]], 드롭 표 · 상자 표 · 드롭 아이템 표의 데이터 규약은
@@ -24,6 +25,7 @@ core 소스(`packages/core/`)
 | `features/boss-profit/drop-history-query.ts` | 히스토리의 전 기간 쿼리 `dropHistory()`. today 위젯도 같은 열쇠를 본다. 드롭 · 보스 기록의 판이 오르면 다시 읽는다 |
 | `features/boss-profit/drop-fees.ts` | 가격 카드의 판매 · 분배 수수료 처음 값. 가격을 고치는 패치가 저장된 받는 메소를 비운다(`dropFeeFields`) |
 | `features/drop-effect/store.ts` · `storage/drop-effect.ts` | 연출 켜기 · 끄기(Preferences `dropEffect`) |
+| `features/drop-effect/drop-effect-player.ts` · `drop-effect-layout.ts` · `frame-layout.ts` | 연출의 재생 상태 · 빛기둥 기준점 표와 버스트 배율 · 장 위치. 앱과 웹의 연출이 같이 쓴다. 배경색과 아이템 자리는 `packages/tokens/drop-effect.ts` 에 있다 |
 | `storage/boss-drops.ts` | SQLite `boss_drops` 읽기 · 쓰기. 드롭 표의 차례로 늘어놓고 받는 메소를 이어 받는다 |
 | `lib/boss/drop-item-ids.ts` | 드롭의 아이템 줄 id 와 아이템 key · 반지 레벨 · 나온 상자를 오가는 함수 |
 | `lib/boss/boss-drops.ts` | 드롭 후보 · 고정 보상 · 표시할 난이도 · 획득 가능 판정 · 상자 내용 · 이관 계획 |
@@ -45,7 +47,7 @@ core 소스(`packages/core/`)
 | `app/boss-profit/DropHistoryScreen.tsx` | 히스토리 화면(`DropHistory`, `/profit/drops`) |
 | `app/boss-profit/CharacterAccordion.tsx` · `components/organisms/HologramSheen/` | 고가 드롭 카드 강조(홀로그램 빛 · 아이템 표시 · 오로라 금액) |
 | `constants/style/drought-tier-styles.ts` | 미획득 단계의 단풍잎 색 · 기울기 |
-| `components/organisms/DropEffectOverlay/` | 전체화면 연출. 재생 상태(`drop-effect-player.ts`) · 기준점 표(`drop-effect-layout.ts`) · 장 위치(`frame-layout.ts`) |
+| `components/organisms/DropEffectOverlay/` | 전체화면 연출(RN `Modal`). 아이템이 떠 있는 움직임과 튀어나오는 움직임(`float-animation.ts`) |
 | `components/molecules/ValuableDropMark/` · `components/molecules/AuroraText/` | 고가 드롭 표시(그림 셋과 나머지 `+N`) · 오로라 글자 |
 | `apps/mobile/scripts/measure-drop-effect-origins.py` | 빛기둥 기준점 표를 다시 재는 스크립트 |
 
@@ -53,7 +55,8 @@ core 소스(`packages/core/`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `components/organisms/BossDropModal.tsx` | 드롭 기록 창(480). 타일 · 고정 보상 · 확인 줄, 같은 창 안의 상자 결과 고르기와 가격 입력 단계 |
+| `components/organisms/BossDropModal.tsx` | 드롭 기록 창(480). 머리의 `드롭 연출` 토글 · 타일 · 고정 보상 · 확인 줄, 같은 창 안의 상자 결과 고르기와 가격 입력 단계, 고가 드롭 연출 띄우기 |
+| `components/organisms/DropEffectOverlay.tsx` | 고가 드롭 연출. 브라우저 창 전체를 덮는다. 연출 그림 미리 받기(`preloadDropEffectFrames`) |
 | `components/organisms/DropPriceModal.tsx` | 아이템 가격 입력 창(480 × 558). 기간 이동 · 요약 · 이어서 입력 · 캐릭터별 목록, 같은 창 안의 가격 입력 단계 |
 | `components/organisms/PriceEntryStep.tsx` · `components/molecules/FeeRow.tsx` | 가격 입력 단계(금액 칸 · 빠른 칩 · 분배 · 수수료 · 받는 금액 · `기록 안함` · 확인)와 수수료 줄 |
 | `components/molecules/DropPriceButton.tsx` · `components/atoms/CountBadge.tsx` | 보스 수입 머리 줄의 `아이템 가격 입력` 버튼과 미입력 건수 배지 |
@@ -212,7 +215,7 @@ OS 숫자 키보드 위에 뜬다. 금액 아래에 억 · 만 환산이 붙고,
 보스 수입 주간 탭의 보스 줄에서 `＋ 드롭 추가` 칩이나 줄 이름을 누르면 열린다.
 
 ```
-진 힐라                                          ×
+진 힐라                            드롭 연출 (●)   ×
 획득한 아이템을 선택하세요                     [하드]
 [장비] [타일][타일]
 [소비] [타일][타일][타일][타일]
@@ -224,7 +227,7 @@ OS 숫자 키보드 위에 뜬다. 금액 아래에 억 · 만 환산이 붙고,
 
 | 부분 | 내용 | 누르면 |
 |---|---|---|
-| 머리 | 보스 이름(굵은 18)과 닫기 X | X · 창 밖 · Esc 로 저장 없이 닫는다 |
+| 머리 | 보스 이름(굵은 18), `드롭 연출` 글자와 작은 스위치, 닫기 X | 스위치는 연출을 켜고 끈다. X · 창 밖 · Esc 로 저장 없이 닫는다 |
 | 안내 줄 | `획득한 아이템을 선택하세요` 와 난이도. 완료 줄은 배지, 미완료 줄은 펼치는 난이도 고르개 | |
 | 타일 | 분류마다 `field` 판에 72 폭 타일을 줄 바꿈으로 놓는다. 가로 스크롤이 없다 | 앱과 같다 |
 | 고정 | 난이도별 칸. 하나면 한 줄 전체, 둘이면 반씩, 셋이면 둘 · 하나 | |
@@ -278,14 +281,28 @@ X · Esc · 창 밖은 이 단계만 닫고 앞 화면(타일 목록 · 가격 �
 보스 수입 주간 탭 머리 줄의 `보스 관리` 앞에 선다. 강조색 알약에 태그 그림과 `아이템 가격 입력` 이고, 오른쪽 위 빨간 배지가 보고
 있는 주의 미입력 건수(10건부터 `9+`)다. 미입력이 없으면 배지가 없다. 앱의 떠 있는 버튼과 달리 그림이 번갈아 나오거나 흔들리지 않는다.
 
-- 웹에는 아직 고가 드롭 연출 · `드롭 연출` 토글과 히스토리가 없다.
+### 고가 드롭 연출
+
+드롭 기록 창에서 고가 아이템을 새로 고르거나 상자 결과로 고르면 창 위에 뜬다. 머리의 `드롭 연출` 이 꺼져 있으면 뜨지 않는다. 켜기 값은
+앱과 같은 설정 키(`dropEffect`)이고 브라우저를 열 때 `boot.ts` 가 읽는다.
+
+순서 · 장 수 · fps · 배경 · 아이템 자리 · 아래 문구는 앱과 같다. 다른 것은 아래다.
+
+| 부분 | 웹 |
+|---|---|
+| 덮는 곳 | 브라우저 창 전체. 버스트 배율은 창 크기로 정하고, 창 크기가 바뀌면 다시 정한다 |
+| 닫기 | 누르면 `end` 뒤 닫힘, 닫히는 중에 또 누르면 바로 닫힘. Esc 는 바로 닫고 뒤의 드롭 기록 창은 그대로다 |
+| 그림 받기 | 고가 아이템이 나오는 보스의 드롭 기록 창을 열면 토글이 켜져 있을 때 연출 그림을 미리 받는다. 버스트를 다 받기 전에는 배경만 서고, 그때 누르면 바로 닫힌다 |
+| 움직임 줄이기 | 아이템의 떠 있는 움직임과 튀어나오는 움직임이 없다 |
+
+- 웹에는 아직 히스토리가 없다.
 
 ## 저장
 
 | 저장소 | 내용 |
 |---|---|
 | SQLite `boss_drops` | 드롭 기록 한 건이 한 행. 묶음은 수익 건(`profit_entry_id`)이고 행 식별자는 uuid `id` 다. 아이템 줄 id(`item_id`, 반지는 레벨 줄 · 상자에서 나온 연마석은 상자용 줄), 상태(`price_status`) · 판매가 · 받는 메소 · 가격을 매긴 시각 · 분배 방식 · 인원 · 내 % · 수수료. 판매가부터 분배까지는 `entered` 일 때만 있다. 캐릭터 · 보스 · 난이도 · 기간 · 월드는 수익 건(`boss_profit_entries`)에서 읽는다. 차례 · 나온 상자 · 이름은 저장하지 않고 읽을 때 드롭 표와 게임 데이터에서 찾는다 |
-| Preferences `dropEffect` | 연출 켜기(`on`) · 끄기(`off`). 없으면 켜짐 |
+| Preferences `dropEffect` | 연출 켜기(`on`) · 끄기(`off`). 없으면 켜짐. 웹은 브라우저의 같은 키다 |
 
 기록이 지워지는 경우는 넷이다. 시트에서 고칠 때, 완료 행에서 처치 난이도로 못 얻는 기록을 정리할 때([[ADR-044]] 결정 8),
 처치 난이도 확정 이관에서 빠질 때([[ADR-040]] 결정 7), 잡지 않은 보스에 남았을 때다. 앞의 둘은 서버도 같은 규칙으로

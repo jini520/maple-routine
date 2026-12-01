@@ -36,6 +36,8 @@
 닫은 기록은 그 줄을 그리는 훅이 처음 돌 때 한 번 읽는다(`useSettlementDismissal` · `useManualCompletionDismissal` ·
 `useNoticeDismissal` 의 `restore`).
 
+웹은 셸이 인증 · 진입 단계를 읽고, 부팅(`apps/web/src/boot.ts` 의 `startWebData`)이 금액 칸의 단위와 드롭 연출을 읽는다.
+
 ## 삭제: 로그아웃과 데이터 삭제
 
 설정에 지우는 동작이 둘 있다. 둘이 지우는 범위는 겹치지 않는다.
