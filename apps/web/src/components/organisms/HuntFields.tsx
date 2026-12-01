@@ -12,7 +12,7 @@ import { useRef, type ReactNode, type RefObject } from 'react'
 
 import { imageSrc } from '../../lib/image-ref'
 import { CheckBox } from '../atoms/CheckBox'
-import { AmountInput, INPUT_ROW_CLASS, ROW_CLASS, type AmountInputProps } from './CashbookFields'
+import { AmountInput, CheckLine, INPUT_ROW_CLASS, ROW_CLASS, type AmountInputProps } from './CashbookFields'
 
 /** 치는 칸의 초점 표시. 줄 하나에 칸이 둘 이상이라 줄이 아닌 묶음이 그림자를 진다 */
 const FOCUS_RING = 'focus-within:shadow-[0_0_0_2px_var(--color-accent)]'
@@ -372,10 +372,5 @@ export function NpcLootRow({
  * @example <HuntModeToggle manual={mode === 'manual'} onToggle={toggle} />
  */
 export function HuntModeToggle({ manual, onToggle }: { readonly manual: boolean; readonly onToggle: () => void }) {
-  return (
-    <button type="button" role="checkbox" aria-checked={manual} onClick={onToggle} className="flex items-center gap-2 self-start">
-      <CheckBox checked={manual} />
-      <span className="text-xs text-text-muted">획득 메소 직접 입력</span>
-    </button>
-  )
+  return <CheckLine label="획득 메소 직접 입력" checked={manual} onToggle={onToggle} />
 }

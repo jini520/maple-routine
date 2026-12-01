@@ -12,7 +12,7 @@ import { ItemSuggest } from '../../molecules/ItemSuggest'
 import { AddMenu } from '../AddMenu'
 import { CashbookCategoryPicker } from '../CashbookCategoryPicker'
 import { WEB_INCOME_KEYS } from '../CashbookModal'
-import { EtcIncomeForm } from '../EtcIncomeForm'
+import { EtcIncomeForm } from '../EtcForms'
 import { ItemSaleForm } from '../ItemSaleForm'
 
 const noop = () => {}
