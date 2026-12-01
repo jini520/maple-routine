@@ -5,7 +5,7 @@
 import { TEXT_SIZES, TEXT_SIZE_SCALE } from '@maple-routine/core/lib/text-size'
 import { scaleTextStyle } from '../font-scaling'
 
-const { fontSize: 글자표 } = require('../../../../../typography.cjs') as {
+const { fontSize: 글자표 } = require('@maple-routine/tokens/typography.cjs') as {
   fontSize: Record<string, [string, { lineHeight: string }]>
 }
 
