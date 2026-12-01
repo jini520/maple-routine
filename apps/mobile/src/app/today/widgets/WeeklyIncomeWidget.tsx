@@ -18,20 +18,25 @@ import { UnknownCharacterFace } from '../../../components/molecules/CharacterAva
 import { AnchoredPopover } from '../../../components/molecules/Popover/Popover'
 import { Segment } from '../../../components/molecules/Segment/Segment'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import type { CategoryTotal, StatsTotals } from '@maple-routine/core/features/stats/aggregate'
+import type { CategoryTotal } from '@maple-routine/core/features/stats/aggregate'
+import { categorySlices } from '@maple-routine/core/features/stats/slices'
 import { useAnchoredPopover } from '../../../hooks/useAnchoredPopover'
 import { formatMesoCompact, formatMesoSigned } from '@maple-routine/core/lib/cashbook/meso-compact'
 import { Svg } from '../../../lib/nativewind-interop'
-import { restSliceColor, SLICE_LIMIT, sliceColor } from '@maple-routine/core/lib/stats/slice-steps'
+import { restSliceColor, sliceColor } from '@maple-routine/core/lib/stats/slice-steps'
 import { semiDonutGeometry } from '@maple-routine/core/lib/today/semi-donut'
 import { useThemeAppearance } from '../../../theme/context'
 import type { WeeklyIncomeCharacterView, WeeklyIncomeView } from '@maple-routine/core/features/today/view-model'
+import {
+  netMesoText,
+  WEEKLY_INCOME_MODES,
+  WEEKLY_INCOME_RANK_LABELS,
+  weeklyIncomeRanks,
+  weeklyIncomeValue,
+  type WeeklyIncomeMode,
+} from '@maple-routine/core/features/today/weekly-income'
 import type { WidgetProps } from './types'
 
-const MODES = ['순수익', '수입', '지출'] as const
-type Mode = (typeof MODES)[number]
-
-const RANK_LABELS = ['1st', '2nd', '3rd'] as const
 const FACE_PX = 32
 
 const DONUT = { width: 168, thickness: 30 } as const
@@ -54,44 +59,14 @@ function signedMeso(meso: number, sign: Sign): string {
   return formatMesoSigned(meso, sign)
 }
 
-/** 순수익은 부호가 값에서 나온다. 0 은 부호가 없다 */
-function netText(meso: number): string {
-  if (meso === 0) return '0'
-  return formatMesoSigned(Math.abs(meso), meso > 0 ? '+' : '−')
-}
-
-/** 분류를 조각으로. 다섯을 넘으면 앞 넷 뒤를 `그 외 n` 한 조각으로 묶는다 */
+/** 분류를 조각으로. 묶는 규칙은 통계 도넛과 같은 `categorySlices` 다 */
 function slicesOf(items: readonly CategoryTotal[], color: string): Slice[] {
-  const cut = items.length === SLICE_LIMIT + 1 ? items.length : SLICE_LIMIT
-  const slices = items.slice(0, cut).map((item, index) => ({
-    key: item.key,
-    name: item.name,
-    meso: item.meso,
-    color: sliceColor(color, index),
+  return categorySlices(items).map((slice) => ({
+    key: slice.key,
+    name: slice.name,
+    meso: slice.meso,
+    color: slice.rest ? restSliceColor(color) : sliceColor(color, slice.step),
   }))
-  const rest = items.slice(cut)
-  if (rest.length > 0) {
-    slices.push({
-      key: 'rest',
-      name: `그 외 ${rest.length}`,
-      meso: rest.reduce((sum, item) => sum + item.meso, 0),
-      color: restSliceColor(color),
-    })
-  }
-  return slices
-}
-
-function modeValue(totals: StatsTotals, mode: Mode): number {
-  if (mode === '순수익') return totals.netMeso
-  return mode === '수입' ? totals.incomeMeso : totals.expenseMeso
-}
-
-/** 순위. 그 세그먼트의 값이 0 인 캐릭터는 안 선다. 0 을 세우면 없다 가 아니라 꼴찌 로 읽힌다 */
-function rankOf(characters: readonly WeeklyIncomeCharacterView[], mode: Mode): WeeklyIncomeCharacterView[] {
-  return characters
-    .filter((character) => modeValue(character, mode) !== 0)
-    .sort((left, right) => modeValue(right, mode) - modeValue(left, mode))
-    .slice(0, RANK_LABELS.length)
 }
 
 /**
@@ -232,7 +207,7 @@ function RankRow(props: {
 
 export function WeeklyIncomeWidget({ data }: WidgetProps): React.JSX.Element {
   const { definition } = useThemeAppearance()
-  const [mode, setMode] = useState<Mode>('순수익')
+  const [mode, setMode] = useState<WeeklyIncomeMode>('순수익')
   const view: WeeklyIncomeView = data.weeklyIncome
   const rise = definition.riseInk
   const fall = definition.fallInk
@@ -267,7 +242,7 @@ export function WeeklyIncomeWidget({ data }: WidgetProps): React.JSX.Element {
       { slice: slices[0], amount: formatMesoSigned(totals.incomeMeso, '+'), ink: rise },
       { slice: slices[1], amount: formatMesoSigned(totals.expenseMeso, '−'), ink: fall },
     ]
-    centerText = netText(totals.netMeso)
+    centerText = netMesoText(totals.netMeso)
     centerColor = netColor
   } else {
     const income = mode === '수입'
@@ -277,13 +252,13 @@ export function WeeklyIncomeWidget({ data }: WidgetProps): React.JSX.Element {
     centerColor = income ? rise : fall
   }
 
-  const ranks = rankOf(view.characters, mode)
+  const ranks = weeklyIncomeRanks(view.characters, mode)
 
   return (
     <View testID="widget-weekly-income" className="gap-3 p-3.5">
       <View className="flex-row items-center justify-between">
         <Text className="text-11 font-bold text-text-muted">이번 주 수입</Text>
-        <Segment size="sm" options={MODES} selected={mode} onSelect={setMode} />
+        <Segment size="sm" options={WEEKLY_INCOME_MODES} selected={mode} onSelect={setMode} />
       </View>
 
       <View className="flex-row items-center gap-3.5">
@@ -315,13 +290,13 @@ export function WeeklyIncomeWidget({ data }: WidgetProps): React.JSX.Element {
           {ranks.map((character, index) => (
             <RankRow
               key={character.key}
-              rank={RANK_LABELS[index]}
+              rank={WEEKLY_INCOME_RANK_LABELS[index]}
               first={index === 0}
               character={character}
               amount={
                 mode === '순수익'
-                  ? netText(character.netMeso)
-                  : signedMeso(modeValue(character, mode), mode === '수입' ? '+' : '−')
+                  ? netMesoText(character.netMeso)
+                  : signedMeso(weeklyIncomeValue(character, mode), mode === '수입' ? '+' : '−')
               }
               ink={mode === '지출' ? fall : mode === '수입' ? rise : character.netMeso >= 0 ? rise : fall}
               groups={

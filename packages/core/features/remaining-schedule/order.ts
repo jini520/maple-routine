@@ -1,7 +1,7 @@
 /**
- * 남은 스케줄의 캐릭터 차례. 앱 today 위젯과 웹 today 위젯이 탭을 바꿀 때마다 이 함수로 다시 세운다.
+ * 남은 스케줄의 캐릭터 차례와 탭마다의 체크리스트. 앱 today 위젯과 웹 today 위젯이 탭을 바꿀 때마다 이 함수로 다시 세운다.
  */
-import type { RemainingBossView } from './remaining-schedule'
+import type { ChecklistBoss, ChecklistQuest, RemainingBossView, ScheduleChecklist } from './remaining-schedule'
 
 /** 남은 스케줄의 탭 */
 export type ScheduleCycle = 'daily' | 'weekly' | 'monthly'
@@ -56,4 +56,36 @@ export function orderScheduleRows<T extends OrderableScheduleRow>(rows: readonly
       return a.index - b.index
     })
     .map((entry) => entry.row)
+}
+
+/** 체크리스트 묶음 하나. 남은 것과 끝낸 것을 갈라 둔다 */
+export interface ChecklistSection<T> {
+  readonly total: number
+  readonly remaining: readonly T[]
+  readonly done: readonly T[]
+}
+
+/** 한 탭의 체크리스트. 그 탭에 없는 묶음(일일의 보스 · 월간의 퀘스트)과 하나도 없는 묶음은 `null` 이다 */
+export interface CycleChecklist {
+  readonly quests: ChecklistSection<ChecklistQuest> | null
+  readonly bosses: ChecklistSection<ChecklistBoss> | null
+  /** 그 탭에 남은 수. 0 이면 그 탭을 모두 끝낸 것이다 */
+  readonly remainingCount: number
+}
+
+function sectionOf<T extends { readonly done: boolean }>(items: readonly T[]): ChecklistSection<T> | null {
+  if (items.length === 0) return null
+  return { total: items.length, remaining: items.filter((item) => !item.done), done: items.filter((item) => item.done) }
+}
+
+/**
+ * 한 탭의 체크리스트. 웹 today 의 남은 스케줄이 끝낸 것까지 그린다. 탭과 묶음의 짝은 `cycleRemainingOf` 와 같다.
+ *
+ * @param checklist 캐릭터 하나의 체크리스트
+ * @param cycle 지금 고른 탭
+ */
+export function cycleChecklistOf(checklist: ScheduleChecklist, cycle: ScheduleCycle): CycleChecklist {
+  const quests = sectionOf(cycle === 'daily' ? checklist.daily : cycle === 'weekly' ? checklist.weekly : [])
+  const bosses = sectionOf(cycle === 'weekly' ? checklist.weeklyBosses : cycle === 'monthly' ? checklist.monthlyBosses : [])
+  return { quests, bosses, remainingCount: (quests?.remaining.length ?? 0) + (bosses?.remaining.length ?? 0) }
 }

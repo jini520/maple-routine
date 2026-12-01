@@ -16,7 +16,8 @@ import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import type { CategoryTotal } from '@maple-routine/core/features/stats/aggregate'
 import type { PopoverAnchorRect } from '../../hooks/useAnchoredPopover'
 import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact'
-import { restSliceColor, SLICE_LABEL_INK, SLICE_LIMIT, sliceColor } from '@maple-routine/core/lib/stats/slice-steps'
+import { restSliceColor, SLICE_LABEL_INK, sliceColor } from '@maple-routine/core/lib/stats/slice-steps'
+import { categorySlices, type CategorySlice } from '@maple-routine/core/features/stats/slices'
 import { arcPath, semiDonutSpans, type SemiDonutSpan } from '@maple-routine/core/lib/today/semi-donut'
 import { useThemeAppearance } from '../../theme/context'
 import { useRevealProgress } from './reveal'
@@ -37,42 +38,6 @@ const LABEL_HEIGHT = 30
 const CORNER = 8
 /** 조각 사이 틈(px) */
 const SLICE_GAP = 3
-
-interface Slice {
-  key: string
-  name: string
-  meso: number
-  /** 큰 순서. 조각 색의 명도 단계다 */
-  step: number
-  rest: boolean
-  /** 누르면 팝오버에 뜨는 줄. 없으면 안 눌린다 */
-  details: readonly CategoryTotal[]
-}
-
-function slicesOf(items: readonly CategoryTotal[]): Slice[] {
-  const cut = items.length === SLICE_LIMIT + 1 ? items.length : SLICE_LIMIT
-  const top = items.slice(0, cut)
-  const rest = items.slice(cut)
-  const slices: Slice[] = top.map((item, index) => ({
-    key: item.key,
-    name: item.name,
-    meso: item.meso,
-    step: index,
-    rest: false,
-    details: item.parts ?? [],
-  }))
-  if (rest.length > 0) {
-    slices.push({
-      key: 'rest',
-      name: `그 외 ${rest.length}`,
-      meso: rest.reduce((sum, item) => sum + item.meso, 0),
-      step: slices.length,
-      rest: true,
-      details: rest,
-    })
-  }
-  return slices
-}
 
 /**
  * 왼쪽 끝에서 진행값만큼 자라는 조각. 쓸기를 `ClipPath` 로 내면 안드로이드에서 안 보인다. react-native-svg 가
@@ -115,7 +80,7 @@ function SweepSlice(props: {
 }
 
 interface DrawnSlice extends SemiDonutSpan {
-  slice: Slice
+  slice: CategorySlice
   mid: number
   span: number
 }
@@ -131,7 +96,7 @@ interface OutsideLabel extends DrawnSlice {
  * 민 뒤 바닥을 넘으면 통째로 올린다.
  */
 function layoutSlices(
-  slices: readonly Slice[],
+  slices: readonly CategorySlice[],
   box: { cx: number; cy: number; outer: number; inner: number; height: number },
 ): { drawn: DrawnSlice[]; outside: OutsideLabel[] } {
   const spans = semiDonutSpans(
@@ -213,7 +178,7 @@ export const CategorySection = memo(function CategorySection(props: {
     )
   }
 
-  const slices = slicesOf(props.items)
+  const slices = categorySlices(props.items)
   const opened = slices.find((slice) => slice.key === openKey) ?? null
   const scale = width / BASE.width
   const cx = BASE.cx * scale
@@ -227,7 +192,7 @@ export const CategorySection = memo(function CategorySection(props: {
 
   const percent = (meso: number): string => `${Math.round((meso / total) * 100)}%`
 
-  function labelText(slice: Slice, inside: boolean, ink: string): React.JSX.Element {
+  function labelText(slice: CategorySlice, inside: boolean, ink: string): React.JSX.Element {
     const body = (
       <>
         <Text className={`text-10 ${inside ? '' : 'text-text'}`} style={inside ? { color: ink } : undefined}>
