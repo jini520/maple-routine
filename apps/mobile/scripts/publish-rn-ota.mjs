@@ -26,9 +26,9 @@ import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
-// 릴리스 노트는 개발 노트 화면이 읽는 `src/data/release-notes.ts` 를 **그대로** 읽는다.
+// 릴리스 노트는 개발 노트 화면이 읽는 core `constants/release-notes.ts` 를 **그대로** 읽는다.
 // 노트가 두 벌이 되면 갈라진 순간 어느 쪽이 사실인지 알 방법이 없다.
-import { findReleaseNote } from '../src/data/release-notes.ts'
+import { findReleaseNote } from '@maple-routine/core/constants/release-notes.ts'
 import { baseAppVersion, parseAppVersion } from '@maple-routine/core/lib/app-version.ts'
 // 노트 가드. **캐패시터 스크립트에 살던 것을 옮겨 왔다.** 캐패시터 앱을 지우면서(2026-08-21)
 // 이 import 가 고아가 됐고, 옮기기 전까지 이 파일은 첫 줄에서 죽어 있었다.
@@ -184,7 +184,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const note = findReleaseNote(noteVersion)
   const gap = describeReleaseNoteGap(note)
   if (gap !== null) {
-    console.error(`src/data/release-notes.ts 의 ${noteVersion}: ${gap}`)
+    console.error(`packages/core/constants/release-notes.ts 의 ${noteVersion}: ${gap}`)
     process.exit(1)
   }
 

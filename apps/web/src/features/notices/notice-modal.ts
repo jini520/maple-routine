@@ -1,5 +1,5 @@
 /**
- * 소식 창의 상태. 목록 창과 앱 공지 상세 창 가운데 하나만 열린다.
+ * 소식 창의 상태. 목록 창 · 앱 공지 상세 창 · 개발 노트 창 가운데 하나만 열린다.
  *
  * 상세 창은 목록에서 받은 공지로 먼저 열리고 본문은 뒤에 따로 온다. 그사이 창을 닫거나 다른 공지를 열 수 있어, 온 본문을 지금 창에
  * 넣을지 이 파일이 가린다.
@@ -12,6 +12,7 @@ export type NoticeModalState =
   | { readonly kind: 'none' }
   | { readonly kind: 'list'; readonly noticeKind: NoticeKind }
   | { readonly kind: 'detail'; readonly notice: Notice; readonly lookup: DetailLookup }
+  | { readonly kind: 'releaseNotes' }
 
 export const CLOSED_NOTICE_MODAL: NoticeModalState = { kind: 'none' }
 

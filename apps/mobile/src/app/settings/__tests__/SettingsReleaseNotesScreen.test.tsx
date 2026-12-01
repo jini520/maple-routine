@@ -20,17 +20,17 @@ import { SettingsReleaseNotesScreen } from '../SettingsReleaseNotesScreen'
 import { useSettingsNavigation } from '../../../hooks/useSettingsNavigation'
 
 // 노트 데이터는 **화면이 아니라 데이터 파일이 소유한다**. 여러 건이 필요한
-// 케이스(순서·항목 단위 표식)를 위해 `src/data/release-notes.ts` 를 늘리지 않고 여기서 픽스처를
+// 케이스(순서·항목 단위 표식)를 위해 core `constants/release-notes.ts` 를 늘리지 않고 여기서 픽스처를
 // 주입한다. 아무것도 안 넣으면 `beforeEach` 가 진짜 데이터를 되돌려 놓는다.
 // **배열은 팩토리가 만든다.** 바깥에 `const` 로 두면 팩토리가 먼저 돌아(테스트 파일의 import 시점)
 // 아직 초기화되지 않은 값을 실어 보낸다. 화면이 `undefined.length` 에서 죽는다.
-jest.mock('../../../data/release-notes', () => ({
-  ...jest.requireActual('../../../data/release-notes'),
+jest.mock('@maple-routine/core/constants/release-notes', () => ({
+  ...jest.requireActual('@maple-routine/core/constants/release-notes'),
   RELEASE_NOTES: [],
 }))
 
-const mockNotes = jest.requireMock<typeof import('../../../data/release-notes')>(
-  '../../../data/release-notes',
+const mockNotes = jest.requireMock<typeof import('@maple-routine/core/constants/release-notes')>(
+  '@maple-routine/core/constants/release-notes',
 ).RELEASE_NOTES as ReleaseNote[]
 
 jest.mock('../../../hooks/useSettingsNavigation', () => ({ useSettingsNavigation: jest.fn() }))
@@ -62,8 +62,8 @@ function textsIn(node: AtomElement): string[] {
   return texts
 }
 
-const 진짜노트 = jest.requireActual<typeof import('../../../data/release-notes')>(
-  '../../../data/release-notes',
+const 진짜노트 = jest.requireActual<typeof import('@maple-routine/core/constants/release-notes')>(
+  '@maple-routine/core/constants/release-notes',
 ).RELEASE_NOTES
 
 beforeEach(() => {

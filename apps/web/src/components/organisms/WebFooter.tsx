@@ -63,12 +63,12 @@ function LinkColumn({ title, children }: { readonly title: string; readonly chil
 /**
  * 모든 페이지 끝에 붙는 footer. 로고 · 안내와 문의 링크 · 저작 고지와 흩뿌린 단풍잎이다.
  *
- * 개발 노트는 페이지가 아니라 창이라, 그 창을 만들기 전까지는 누를 수 없는 단추로 둔다.
+ * 개발 노트는 페이지가 아니라 창이라 링크가 아닌 단추다. 더보기의 행과 같은 창을 연다.
  *
  * @example
- * <WebFooter />
+ * <WebFooter onOpenReleaseNotes={openReleaseNotes} />
  */
-export function WebFooter() {
+export function WebFooter({ onOpenReleaseNotes }: { readonly onOpenReleaseNotes: () => void }) {
   return (
     <footer className="flex w-[1200px] flex-col gap-6">
       <div className="h-px bg-line" />
@@ -79,7 +79,7 @@ export function WebFooter() {
         </div>
         <div className="flex items-start gap-16">
           <LinkColumn title="안내">
-            <button type="button" disabled className="text-sm whitespace-nowrap text-text-muted">
+            <button type="button" onClick={onOpenReleaseNotes} className="text-sm whitespace-nowrap text-text-muted hover:text-text">
               개발 노트
             </button>
             <FooterLink href={GUIDE_URL}>API 키 발급</FooterLink>

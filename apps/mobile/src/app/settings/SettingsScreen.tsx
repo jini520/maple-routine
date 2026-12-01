@@ -34,6 +34,7 @@ import { refreshNoticeKinds, useNotices } from '@maple-routine/core/features/not
 import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { useRefetchStaleOnFocus } from '../../hooks/useRefetchStaleOnFocus'
 import { NOTICE_KINDS, type Notice, type NoticeKind } from '@maple-routine/core/types/notice'
+import { contactDeviceLine, contactDeviceOf, contactMailUrl } from '@maple-routine/core/lib/contact-mail'
 import { NoticeBannerRail } from './NoticeBannerRail'
 import { NoticeBannerSkeleton, NoticeLinesSkeleton } from './NoticeSkeleton'
 import { NoticeLines } from './NoticeLines'
@@ -42,7 +43,6 @@ import { SettingsLinkRow } from './SettingsLinkRow'
 import { SettingsRow } from './SettingsRow'
 import { SETTINGS_CARD_CLASS } from './row-class'
 import { ContactModal } from './ContactModal'
-import { contactDeviceOf, contactMailUrl } from './contact-mail'
 import { storeReviewUrl } from './store-review-link'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 
@@ -232,7 +232,7 @@ export function SettingsScreen(): React.JSX.Element {
       {/* 모달은 화면 위에 뜨므로 카드 안도 스크롤 안도 아니다. */}
       {showContact && (
         <ContactModal
-          mailUrl={contactMailUrl(contactDeviceOf(Platform, displayedVersion))}
+          mailUrl={contactMailUrl(contactDeviceLine(contactDeviceOf(Platform, displayedVersion)))}
           onClose={() => setShowContact(false)}
         />
       )}

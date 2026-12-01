@@ -57,12 +57,12 @@ apps/mobile/      앱
     ├── lib/          화면 치수 계산 · 직업 테마 · 테마 배경 그림 · 그림 자르기 배치
     ├── storage/      기기 저장소의 RN 어댑터(adapters/) · 직업 테마 저장
     ├── native/       네이티브 기능의 RN 어댑터(adapters/) · 인앱 브라우저 · 테마 색 포트
-    ├── data/         직업 테마 · 릴리스 노트
+    ├── data/         직업 테마
     ├── assets/       그림. generated/ 에 커밋된 목록이 있다(ADR-009)
     ├── types/        직업 테마 타입
     ├── boot.ts       포트 주입(installPorts) · 게임 데이터 덮어쓰기(loadGameData)
     └── boot-splash.ts  첫 렌더까지 스플래시를 유지하는 실패 안전 타이머
-apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무리(/auth/nexon) · today · 파티 스케줄 · 컨텐츠 스케줄러 · 보스 스케줄러 · 보스 수입 · 가계부 · 거래 내역 · 통계 밖의 페이지는 틀만 있고 본문은 페이지마다 채운다(ADR-307)
+apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무리(/auth/nexon) · today · 파티 스케줄 · 컨텐츠 스케줄러 · 보스 스케줄러 · 보스 수입 · 가계부 · 거래 내역 · 통계 · 유틸리티 · 더보기 밖의 페이지는 틀만 있고 본문은 페이지마다 채운다(ADR-307)
 ├── next.config.ts  정적 내보내기(out/) · core 와 tokens 를 함께 컴파일 · Turbopack 루트
 ├── tailwind.config.cjs · postcss.config.mjs  Tailwind CSS v4. 글자 계단만 tokens 에서 읽고 나머지 테마는 globals.css
 ├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
@@ -89,7 +89,7 @@ packages/core/    앱과 웹이 함께 쓰는 로직. src 없이 폴더를 바�
 ├── __tests__/    core 의 경계 검사(플랫폼 패키지 · 앱을 가져오지 않는지)
 ├── features/     기능별 상태(zustand 스토어)와 로직
 ├── lib/          범용 함수. 화면 상태를 갖지 않는다
-├── constants/    domain(게임 규칙 상수) · links.ts(앱과 웹이 내보내는 바깥 주소)
+├── constants/    domain(게임 규칙 상수) · links.ts(앱과 웹이 내보내는 바깥 주소) · tool-cards.ts(유틸리티 도구 카드) · release-notes.ts(개발 노트와 OTA 노트의 원본)
 ├── nexon/        넥슨 Open API 클라이언트와 응답 정규화
 ├── server/       우리 서버(api.mapleroutine.store/v1) 클라이언트
 ├── storage/      기기 저장소. ports.ts · sqlite/ 와 키마다의 읽고 쓰는 함수

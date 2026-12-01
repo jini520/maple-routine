@@ -43,7 +43,7 @@ describe('contactDeviceLine', () => {
 })
 
 describe('contactMailUrl', () => {
-  const url = contactMailUrl({ platform: 'android', appVersion: '1.0.10', osVersion: '15', model: 'SM-F711N' })
+  const url = contactMailUrl(contactDeviceLine({ platform: 'android', appVersion: '1.0.10', osVersion: '15', model: 'SM-F711N' }))
   const query = new URLSearchParams(url.slice(url.indexOf('?') + 1))
 
   // 본문에는 문의 자리 · 버그 신고 안내 · 기기 정보 줄만 넣는다. API 키 · 캐릭터 정보는 안 넣는다.

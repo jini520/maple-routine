@@ -167,7 +167,7 @@ Play 상세 페이지의 버전으로 확인한다. 지금은 비었다. 2026-11
 | 필드 | 쓰는 곳 |
 |---|---|
 | `appVersion` | 화면에 보이는 버전. 프로토콜은 번들을 UUID `id` 로만 구분한다 |
-| `highlights` | 업데이트 모달의 `자세히 보기`. `apps/mobile/src/data/release-notes.ts` 에서 가져온다([[ADR-052]]) |
+| `highlights` | 업데이트 모달의 `자세히 보기`. `packages/core/constants/release-notes.ts` 에서 가져온다([[ADR-052]]) |
 | `sizeBytes` | 모달의 다운로드 크기와 자동 받기 판정([[ADR-012]] 결정 2). 기기에 이미 있는 에셋은 안 받으므로 gzip 으로 압축한 번들의 크기를 쓴다(결정 13) |
 | `storeUrl` | 스토어로 보낼 주소 |
 

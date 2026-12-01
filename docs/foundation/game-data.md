@@ -85,7 +85,7 @@
 | 파일 | 담는 것 |
 |---|---|
 | `apps/mobile/src/data/job-themes.json` · `apps/mobile/src/assets/themes/` | 테마 색 토큰과 배경. 잠금 화면도 테마로 그린다 |
-| `apps/mobile/src/data/release-notes.ts` | 업데이트 노트 |
+| `packages/core/constants/release-notes.ts` | 업데이트 노트 |
 | `apps/mobile/src/assets/utility/` · `apps/mobile/src/assets/nexon/` | 도구 아이콘 · 넥슨 로그인 단추 |
 
 ## 값이 기기에 반영되는 순서

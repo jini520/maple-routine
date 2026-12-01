@@ -1,4 +1,4 @@
-import type { ReleaseNote, ReleaseNoteCategory } from '@maple-routine/core/types'
+import type { ReleaseNote, ReleaseNoteCategory } from '../types'
 
 /** 묶음 제목·매니페스트 머리표에 쓰는 이름. 기능 · 개선 · 버그는 이슈 접두사와 **글자까지 같다**. */
 export const RELEASE_NOTE_CATEGORY_LABELS: Record<ReleaseNoteCategory, string> = {

@@ -157,7 +157,7 @@ OTA 번들은 스토어 바이너리와 지문이 같은 트리에서만 받힌�
 2. `apps/mobile/package.json` 의 `version` 을 올린다. 새 버전이면 `x.y.z`, 같은 버전의 버그 수정이면 `x.y.z+n`
    (`n` 은 1 부터)이다. `apps/mobile/app.json` 의 `expo.version` 은 건드리지 않는다. 그 값은 스토어 버전이고 지문
    재료다.
-3. `apps/mobile/src/data/release-notes.ts` 에 노트를 쓴다. 기본 버전(`1.0.12+5` 면 `1.0.12`)의 노트에 `items` 와
+3. `packages/core/constants/release-notes.ts` 에 노트를 쓴다. 기본 버전(`1.0.12+5` 면 `1.0.12`)의 노트에 `items` 와
    `highlights` 가 둘 다 있어야 한다. 패치면 기본 버전 노트의 `highlights` 는 그대로 두고, `items` 끝에 그 패치의
    줄을 더하며 문장 끝에 `(1.0.13(6) 추가)` 처럼 화면 표기의 패치 버전을 붙인다(사용자 지정 2026-11-09). 5MB 이하
    OTA 는 묻지 않고 받아 `highlights` 를 펼치는 모달이 뜨지 않고, 사용자는 업데이트를 마친 뒤 노트 화면의 `items`
