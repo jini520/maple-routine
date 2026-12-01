@@ -1,6 +1,9 @@
 'use client'
 
 import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
+import type { LoadHuntFragmentFloor } from '@maple-routine/core/features/cashbook/hunt-fragments'
+import type { LoadFragmentStorage } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
+import type { MesoRateLoad } from '@maple-routine/core/features/cashbook/meso-rate'
 import type { IncomeDraft } from '@maple-routine/core/features/cashbook/records'
 import {
   ACCOUNT_INCOME_CATEGORY_KEYS,
@@ -11,6 +14,7 @@ import {
   type SpendCategoryKey,
 } from '@maple-routine/core/lib/cashbook/categories'
 import type { IncomeRecord } from '@maple-routine/core/storage/income'
+import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
 import { ChevronLeft } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 
@@ -20,11 +24,16 @@ import { CalendarPopover } from './CalendarPopover'
 import { CashbookCategoryPicker } from './CashbookCategoryPicker'
 import type { CashbookCharacter } from './CashbookFields'
 import { EtcIncomeForm } from './EtcIncomeForm'
+import { HuntIncomeForm } from './HuntIncomeForm'
+import { HuntLootSaleForm } from './HuntLootSaleForm'
 import { ItemSaleForm } from './ItemSaleForm'
 import { ModalFrame } from './ModalFrame'
 
-/** 웹이 폼을 여는 수입 분류. 나머지는 분류 고르기에서 흐리게 잠긴다 */
-export const WEB_INCOME_KEYS = ['item_sale', 'etc'] as const satisfies readonly IncomeCategoryKey[]
+/**
+ * 웹이 폼을 여는 수입 분류. 나머지는 분류 고르기에서 흐리게 잠긴다. 솔 에르다 조각은 분류 고르기에 없고 옛 조각 정산 기록을 고칠 때만 열린다.
+ * 사냥 전리품 판매의 조각 칸이 그 자리를 이었다.
+ */
+export const WEB_INCOME_KEYS = ['hunting', 'hunt_loot_sale', 'sol_erda_fragment', 'item_sale', 'etc'] as const satisfies readonly IncomeCategoryKey[]
 type WebIncomeKey = (typeof WEB_INCOME_KEYS)[number]
 /** 웹이 폼을 여는 지출 분류 */
 const WEB_SPEND_KEYS: readonly SpendCategoryKey[] = []
@@ -55,7 +64,17 @@ export function CashbookModal(props: {
   readonly characters: readonly CashbookCharacter[]
   readonly accounts: readonly SheetAccount[]
   readonly lastPointRate: number | null
+  /** 캐릭터별 마지막 사냥. 사냥 계산기가 캐릭터를 고르면 그 몫이 선다 */
+  readonly lastHunts: LastHunts
+  /** 캐릭터의 메소 획득량 조회 */
+  readonly loadMesoRate: (ocid: string) => Promise<MesoRateLoad>
+  /** 캐릭터의 조각 보관 개수 조회 */
+  readonly loadFragmentStorage: LoadFragmentStorage
+  /** 고쳐 연 사냥 기록의 조각 최소 개수 조회 */
+  readonly loadHuntFragmentFloor: LoadHuntFragmentFloor
   readonly onSave: (draft: IncomeDraft) => void | Promise<void>
+  /** 여러 줄을 한 번에. 사냥 전리품 판매가 아이템마다 · 캐릭터마다 한 줄씩 적는다 */
+  readonly onSaveMany: (drafts: readonly IncomeDraft[]) => void | Promise<void>
   readonly onDelete?: () => void | Promise<void>
   readonly onClose: () => void
 }) {
@@ -119,6 +138,22 @@ export function CashbookModal(props: {
             <CashbookCategoryPicker categories={spendCategories()} openKeys={WEB_SPEND_KEYS} onSelect={() => {}} />
           )}
         </div>
+      ) : category === 'hunting' ? (
+        <HuntIncomeForm
+          key={category}
+          {...formProps}
+          lastHunts={props.lastHunts}
+          loadMesoRate={props.loadMesoRate}
+          loadHuntFragmentFloor={props.loadHuntFragmentFloor}
+        />
+      ) : category === 'hunt_loot_sale' || category === 'sol_erda_fragment' ? (
+        <HuntLootSaleForm
+          key={category}
+          {...formProps}
+          category={category}
+          loadFragmentStorage={props.loadFragmentStorage}
+          onSaveMany={props.onSaveMany}
+        />
       ) : category === 'etc' ? (
         <EtcIncomeForm
           key={category}

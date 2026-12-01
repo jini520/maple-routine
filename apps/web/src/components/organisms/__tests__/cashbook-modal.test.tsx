@@ -11,6 +11,7 @@ import { AmountPopover } from '../../molecules/AmountPopover'
 import { ItemSuggest } from '../../molecules/ItemSuggest'
 import { AddMenu } from '../AddMenu'
 import { CashbookCategoryPicker } from '../CashbookCategoryPicker'
+import { WEB_INCOME_KEYS } from '../CashbookModal'
 import { EtcIncomeForm } from '../EtcIncomeForm'
 import { ItemSaleForm } from '../ItemSaleForm'
 
@@ -64,6 +65,12 @@ describe('분류 고르기', () => {
     expect(tile(markup, 'item_sale')).not.toContain('disabled')
     expect(tile(markup, 'hunting')).toContain('disabled')
     expect(tile(markup, 'hunting')).toContain('opacity-40')
+  })
+
+  // 수입은 분류마다 웹 폼이 있다. 고르기에 서는 분류가 하나라도 잠기면 그 수입은 웹에서 못 적는다.
+  it('수입 분류 고르기의 분류는 모두 웹에서 열린다', () => {
+    const markup = html(<CashbookCategoryPicker categories={incomePickerCategories()} openKeys={WEB_INCOME_KEYS} onSelect={noop} />)
+    for (const category of incomePickerCategories()) expect(tile(markup, category.key)).not.toContain('disabled')
   })
 })
 

@@ -5,8 +5,9 @@ import { catalogMatches, inventoryCatalog, type CatalogItem } from '@maple-routi
 import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { caretAfterDigits, digitsBefore } from '@maple-routine/core/lib/meso-input/meso-caret'
-import { MAX_MESO, mesoTextOf, mesoValueOf, settleMesoText } from '@maple-routine/core/lib/meso-input/meso-pad'
+import { MAX_MESO, mesoTextOf, mesoValueOf, optionalMesoTextOf, optionalMesoValueOf, settleMesoText } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { acceptUnitText, mesoTextOfUnit, shownUnitText, unitTextOf } from '@maple-routine/core/lib/meso-input/meso-unit'
+import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import type { MesoUnit, MesoUnitKey } from '@maple-routine/core/types/meso-unit'
 import { ChevronDown, StickyNote } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
@@ -26,12 +27,13 @@ const POPOVER_GAP = 8
 /** 아이템 이름 칸 아래 목록에 세우는 줄 수. 더 맞는 것은 수만 적는다 */
 const SUGGEST_ROWS = 5
 
-/** 칸 줄의 바탕 */
-const ROW_CLASS = 'flex items-center gap-3 rounded-[10px] bg-field px-3'
+/** 칸 줄의 바탕. 사냥 폼의 줄(`HuntFields`)도 같은 바탕이다 */
+export const ROW_CLASS = 'flex items-center gap-3 rounded-[10px] bg-field px-3'
 /** 치는 칸의 줄. 초점을 든 칸은 `accent` 2px 그림자다. 테두리를 쓰지 않는 원칙이라 그림자로 그린다. 고르는 줄(세그먼트 · 목록)은 눌러도 칠하지 않는다 */
-const INPUT_ROW_CLASS = `${ROW_CLASS} focus-within:shadow-[0_0_0_2px_var(--color-accent)]`
+export const INPUT_ROW_CLASS = `${ROW_CLASS} focus-within:shadow-[0_0_0_2px_var(--color-accent)]`
 const LABEL_CLASS = 'shrink-0 text-xs whitespace-nowrap text-text-muted'
-const INPUT_CLASS =
+/** 치는 칸의 글자. 줄 오른쪽 끝까지 차고 숫자는 오른쪽에 붙는다 */
+export const INPUT_CLASS =
   'min-w-0 flex-1 bg-transparent text-right text-sm font-bold text-text tabular-nums outline-none placeholder:font-normal placeholder:text-text-subtle'
 
 /**
@@ -44,7 +46,7 @@ export function FieldCard({ children }: { readonly children: ReactNode }) {
 }
 
 /** 칸 이름. 꼭 채워야 하는 칸은 이름 뒤에 빨간 `*` 이 붙는다 */
-function RowLabel({ label, required = false }: { readonly label: string; readonly required?: boolean }) {
+export function RowLabel({ label, required = false }: { readonly label: string; readonly required?: boolean }) {
   return (
     <span className={LABEL_CLASS}>
       {label}
@@ -131,10 +133,16 @@ export function FeeFieldRow<T extends string>(props: Omit<Parameters<typeof FeeR
 }
 
 /** 고르개의 보기 하나. 캐릭터는 월드 엠블럼이 이름 앞에 선다 */
-export interface SelectRowOption {
-  readonly value: string
+export interface SelectRowOption<V extends string | null = string> {
+  readonly value: V
   readonly label: string
   readonly worldKey?: string | null
+  /** 이름 앞의 `Lv.n`. 사냥 폼의 캐릭터 고르개다 */
+  readonly level?: number | null
+  /** 이름 앞의 그림. 사냥 폼의 지역 아이콘이다 */
+  readonly icon?: ImageAssetRef | null
+  /** 목록 줄 오른쪽 끝의 글자. 조각 칸 캐릭터의 `보유 n개` 다. 닫힌 줄에는 적지 않는다 */
+  readonly note?: string | null
 }
 
 /** 가계부 폼이 받는 캐릭터. 캐릭터 고르개에 이름과 월드 엠블럼이 선다 */
@@ -145,63 +153,102 @@ export interface CashbookCharacter {
   readonly level?: number | null
 }
 
-/** 캐릭터 고르개의 보기. 추적 캐릭터를 모두 세운다. 앱의 `requiredCharacterOptions` 처럼 `선택 안함` 이 없다 */
-export function characterSelectOptions(characters: readonly CashbookCharacter[]): SelectRowOption[] {
-  return characters.map((character) => ({ value: character.ocid, label: character.name, worldKey: character.worldKey }))
+/**
+ * 캐릭터 고르개의 보기. 추적 캐릭터를 모두 세운다. 앱의 `requiredCharacterOptions` 처럼 `선택 안함` 이 없다.
+ *
+ * @param extra `level` 은 사냥 폼의 `Lv.n`, `notes` 는 조각 칸의 `보유 n개`(ocid 별)
+ */
+export function characterSelectOptions(
+  characters: readonly CashbookCharacter[],
+  extra: { readonly level?: boolean; readonly notes?: Readonly<Record<string, string>> } = {},
+): SelectRowOption[] {
+  return characters.map((character) => ({
+    value: character.ocid,
+    label: character.name,
+    worldKey: character.worldKey,
+    level: extra.level === true ? (character.level ?? null) : null,
+    note: extra.notes?.[character.ocid] ?? null,
+  }))
+}
+
+/** 보기의 그림 · 레벨 · 이름. 닫힌 줄과 목록 줄이 같은 모양이다. 둘이 갈리면 지금 고른 것과 고를 수 있는 것이 다른 종류로 보인다 */
+function OptionValue({ option, ink, sub }: { readonly option: SelectRowOption<string | null>; readonly ink: string; readonly sub: string }) {
+  return (
+    <>
+      {option.worldKey === undefined ? null : <WorldEmblem worldKey={option.worldKey} height={16} width={16} />}
+      {option.icon == null ? null : <img src={imageSrc(option.icon)} alt="" className="size-5 shrink-0 object-contain" />}
+      {option.level == null ? null : <span className={`shrink-0 text-11 tabular-nums ${sub}`}>{`Lv.${option.level}`}</span>}
+      <span className={`truncate text-sm ${ink}`}>{option.label}</span>
+    </>
+  )
 }
 
 /**
  * 목록에서 하나를 고르는 줄. 앱의 `SelectRow` 다. 누르면 줄 아래에 목록이 펴진다.
  *
+ * 값이 `null` 인 보기(`선택 안함`)를 고르면 닫힌 줄에 자리표시자가 선다. 사냥터 칸은 줄 안 둘째 줄(`below`)에 포스 · 레벨 · 마릿수 캡슐을
+ * 두고, 목록 줄을 따로 그린다(`renderOption`).
+ *
  * @example <SelectRow label="캐릭터" placeholder="캐릭터 선택" options={options} selected={form.ocid} onSelect={form.setOcid} />
  */
-export function SelectRow({
+export function SelectRow<V extends string | null = string>({
   label,
   placeholder,
   options,
   selected,
   onSelect,
+  renderOption,
+  below,
 }: {
   readonly label: string
   readonly placeholder: string
-  readonly options: readonly SelectRowOption[]
+  readonly options: readonly SelectRowOption<V>[]
   readonly selected: string | null
-  readonly onSelect: (value: string) => void
+  readonly onSelect: (value: V) => void
+  /** 목록 줄의 내용. 없으면 그림 · 레벨 · 이름 · 오른쪽 글자다 */
+  readonly renderOption?: (option: SelectRowOption<V>, selected: boolean) => ReactNode
+  /** 줄 안 둘째 줄 */
+  readonly below?: ReactNode
 }) {
-  const { ref, rect, toggle, close } = usePopoverAnchor<HTMLButtonElement>()
-  const current = options.find((option) => option.value === selected)
+  const { ref, rect, toggle, close } = usePopoverAnchor<HTMLDivElement>()
+  const current = selected === null ? undefined : options.find((option) => option.value === selected)
+  const list = useRef<HTMLDivElement>(null)
+  const open = rect !== null
+  // 열 때 고른 줄을 보인다. 사냥터 목록은 레벨이 가까운 차례라 고른 맵이 첫 화면 밖에 있곤 하다.
+  useEffect(() => {
+    if (open) list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [open])
   return (
     <>
-      <button
-        ref={ref}
-        type="button"
-        aria-label={`${label} 고르기`}
-        aria-haspopup="listbox"
-        aria-expanded={rect !== null}
-        onClick={toggle}
-        className={`${ROW_CLASS} h-11 w-full hover:bg-hover`}
-      >
-        <RowLabel label={label} />
-        <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
-          {current === undefined ? (
-            <span className="text-sm text-text-subtle">{placeholder}</span>
-          ) : (
-            <>
-              {current.worldKey === undefined ? null : <WorldEmblem worldKey={current.worldKey} height={16} />}
-              <span className="truncate text-sm font-bold text-text">{current.label}</span>
-            </>
-          )}
-        </span>
-        <ChevronDown size={16} strokeWidth={2} aria-hidden="true" className={`shrink-0 text-text transition-transform ${rect !== null ? 'rotate-180' : ''}`} />
-      </button>
+      <div ref={ref} className="flex flex-col gap-2 rounded-[10px] bg-field px-3 py-2 has-[>button:hover]:bg-hover">
+        <button
+          type="button"
+          aria-label={`${label} 고르기`}
+          aria-haspopup="listbox"
+          aria-expanded={rect !== null}
+          onClick={toggle}
+          className="flex h-7 w-full items-center gap-3"
+        >
+          <RowLabel label={label} />
+          <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
+            {current === undefined ? (
+              <span className="text-sm text-text-subtle">{placeholder}</span>
+            ) : (
+              <OptionValue option={current} ink="font-bold text-text" sub="text-text-muted" />
+            )}
+          </span>
+          <ChevronDown size={16} strokeWidth={2} aria-hidden="true" className={`shrink-0 text-text transition-transform ${rect !== null ? 'rotate-180' : ''}`} />
+        </button>
+        {below}
+      </div>
       {rect === null ? null : (
         <AnchoredPopover anchor={ref} anchorRect={rect} align="end" label={label} onClose={close} className="rounded-[16px] p-1.5">
-          <div role="listbox" aria-label={label} className="flex max-h-[300px] flex-col gap-0.5 overflow-y-auto" style={{ width: rect.width - 12 }}>
+          <div ref={list} role="listbox" aria-label={label} className="flex max-h-[300px] flex-col gap-0.5 overflow-y-auto" style={{ width: rect.width - 12 }}>
             {options.map((option) => {
               const on = option.value === selected
               return (
                 <button
-                  key={option.value}
+                  key={option.value ?? ''}
                   type="button"
                   role="option"
                   aria-selected={on}
@@ -209,10 +256,22 @@ export function SelectRow({
                     onSelect(option.value)
                     close()
                   }}
-                  className={`flex h-10 shrink-0 items-center gap-2 rounded-[10px] px-2.5 text-left hover:bg-hover ${on ? 'bg-field' : ''}`}
+                  className={`flex min-h-10 shrink-0 items-center gap-2 rounded-[10px] px-2.5 py-2 text-left hover:bg-hover ${on ? 'bg-field' : ''}`}
                 >
-                  {option.worldKey === undefined ? null : <WorldEmblem worldKey={option.worldKey} height={16} width={16} />}
-                  <span className={`truncate text-sm font-bold ${on ? 'text-accent-ink' : 'text-text'}`}>{option.label}</span>
+                  {renderOption === undefined ? (
+                    <>
+                      <OptionValue
+                        option={option}
+                        ink={on ? 'font-bold text-accent-ink' : option.value === null ? 'text-text-subtle' : 'font-bold text-text'}
+                        sub={on ? 'text-accent-ink' : 'text-text-muted'}
+                      />
+                      {option.note == null ? null : (
+                        <span className={`ml-auto shrink-0 text-11 tabular-nums ${on ? 'text-accent-ink' : 'text-text-muted'}`}>{option.note}</span>
+                      )}
+                    </>
+                  ) : (
+                    renderOption(option, on)
+                  )}
                 </button>
               )
             })}
@@ -256,48 +315,64 @@ function FloatBelow({ rect, children }: { readonly rect: DOMRect; readonly child
   )
 }
 
-/**
- * 수를 치는 줄. 칸에서 바로 치고, 초점을 든 동안 칸 아래에 `AmountPopover` 가 뜬다. 치는 대로 값이 바뀌어 큰 숫자가 따라 움직인다.
- * Enter 는 넣고 칸을 떠나며, Esc 는 칸에 들어올 때의 값으로 되돌린다.
- *
- * 개수 칸을 비운 채 떠나면 들어올 때의 값으로 돌아간다. 앱의 입력 카드에서 빈 채로 확인한 것과 같다. 수량 1 이 사라지면 합계가 0 이 된다.
- * 아직 안 건드린 기본값(`pristine`)은 칸에 들어올 때 모두 골라 둔다. 앱의 입력 카드가 그 값을 빈 칸으로 여는 자리다.
- *
- * @example <AmountRow label="판매 대금" value={form.typedText} onChange={form.setTypedText} unitWord="메소" reading unitKey="itemSale" chips={MESO_QUICK_ADDS} />
- */
-export function AmountRow({
-  label,
-  value,
-  onChange,
-  unitWord,
-  reading = false,
-  unitKey,
-  chips,
-  placeholder = '0',
-  required = false,
-  pristine = false,
-  count = false,
-}: {
+/** 숫자 칸 하나의 설정. 줄(`AmountRow`)과 사냥 폼의 칸이 같이 쓴다 */
+export interface AmountInputProps {
+  /** 판을 붙일 상자. 판이 이 상자 아래에 같은 폭으로 뜬다. 칸이 아니라 줄이라 판이 줄 폭을 갖는다 */
+  readonly anchor: RefObject<HTMLElement | null>
   readonly label: string
   /** 메소 글자(숫자만, 빈 칸은 `''`) */
   readonly value: string
   readonly onChange: (value: string) => void
-  /** 값 오른쪽의 단위(`메소` · `메포` · `원` · `개`). 없으면 안 선다 */
-  readonly unitWord?: string
   /** 판에 한국어 단위 읽기(`34억 7400만`)를 세운다. 메소 금액에만 뜻이 있다 */
   readonly reading?: boolean
+  /** 읽기 옆의 통화(`메소`) */
+  readonly unitWord?: string
   /** 판에 금액 단위(기본 · 만 · 억)를 세우고 고른 단위를 이 이름으로 기억한다 */
   readonly unitKey?: MesoUnitKey
   readonly chips: readonly AmountChip[]
   readonly placeholder?: string
-  readonly required?: boolean
+  /** 아직 안 건드린 기본값. 칸에 들어올 때 모두 골라 둔다. 앱의 입력 카드가 그 값을 빈 칸으로 여는 자리다 */
   readonly pristine?: boolean
-  /** 개수 칸. 비운 채 떠나면 들어올 때의 값으로 돌아간다 */
+  /** 개수 칸. 비운 채 떠나면 들어올 때의 값으로 돌아간다. 앱의 입력 카드에서 빈 채로 확인한 것과 같다 */
   readonly count?: boolean
-}) {
-  const row = useRef<HTMLLabelElement>(null)
+  /** 빈 칸과 0 을 가르는 칸. 조각 가격의 빈 칸은 안 판 조각이고 0 은 0 메소에 판 것이라 0 을 빈 칸으로 접지 않는다 */
+  readonly optional?: boolean
+  /** 이보다 적은 값으로 떠나면 들어올 때의 값으로 돌아간다. 앱의 입력 카드가 확인을 막는 자리다 */
+  readonly min?: number
+  /** 판 머리의 설명 줄. 앱 입력 카드의 머리 아래 줄이다 */
+  readonly note?: string
+  /** 떠나 있는 동안 칸에 보이는 글자. 메소 획득량은 친 값이 아니라 아이템까지 더한 결과를 보인다 */
+  readonly idleText?: string
+  /** 칸의 글자 모양. 없으면 줄 오른쪽 끝까지 차는 칸이다 */
+  readonly className?: string
+}
+
+/**
+ * 수를 치는 칸. 칸에서 바로 치고, 초점을 든 동안 `anchor` 아래에 `AmountPopover` 가 뜬다. 치는 대로 값이 바뀌어 큰 숫자가 따라 움직인다.
+ * Enter 는 넣고 칸을 떠나며, Esc 는 칸에 들어올 때의 값으로 되돌린다.
+ *
+ * @example <AmountInput anchor={row} label="조각 가격" value={fragment.fragmentPriceText} onChange={fragment.setFragmentPrice} chips={FRAGMENT_PRICE_QUICK_ADDS} optional />
+ */
+export function AmountInput({
+  anchor,
+  label,
+  value,
+  onChange,
+  reading = false,
+  unitWord,
+  unitKey,
+  chips,
+  placeholder = '0',
+  pristine = false,
+  count = false,
+  optional = false,
+  min,
+  note,
+  idleText,
+  className = INPUT_CLASS,
+}: AmountInputProps) {
   const field = useRef<HTMLInputElement>(null)
-  const floating = useFloatingRect(row)
+  const floating = useFloatingRect(anchor)
   const focused = floating.rect !== null
   const [unit, setUnit] = useState<MesoUnit>(() => (unitKey === undefined ? 'base' : mesoUnitOf(unitKey)))
   /** 초점을 든 동안의 글자. 고른 단위의 글자다(`34.74`) */
@@ -308,7 +383,7 @@ export function AmountRow({
   const caretDigits = useRef<number | null>(null)
   const { rect } = floating
 
-  const shown = focused ? shownUnitText(draft) : value === '' ? '' : mesoValueOf(value).toLocaleString()
+  const shown = focused ? shownUnitText(draft) : (idleText ?? (value === '' ? '' : mesoValueOf(value).toLocaleString()))
   useLayoutEffect(() => {
     if (caretDigits.current === null || field.current === null) return
     const at = caretAfterDigits(shown, caretDigits.current)
@@ -318,7 +393,8 @@ export function AmountRow({
 
   function give(unitText: string, nextUnit: MesoUnit): void {
     setDraft(unitText)
-    onChange(settleMesoText(mesoTextOfUnit(unitText, nextUnit)))
+    const meso = mesoTextOfUnit(unitText, nextUnit)
+    onChange(optional ? optionalMesoTextOf(optionalMesoValueOf(meso)) : settleMesoText(meso))
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
@@ -335,8 +411,7 @@ export function AmountRow({
   }
 
   return (
-    <label ref={row} className={`${INPUT_ROW_CLASS} min-h-9 cursor-text py-2`}>
-      <RowLabel label={label} required={required} />
+    <>
       <input
         ref={field}
         aria-label={label}
@@ -351,21 +426,21 @@ export function AmountRow({
         }}
         onBlur={() => {
           floating.stop()
-          if (count && value === '') onChange(entered.current)
+          if ((count && value === '') || (min !== undefined && mesoValueOf(value) < min)) onChange(entered.current)
         }}
         onChange={(event) => {
           caretDigits.current = digitsBefore(event.target.value, event.target.selectionStart ?? event.target.value.length)
           give(acceptUnitText(draft, event.target.value, unit), unit)
         }}
         onKeyDown={onKeyDown}
-        className={INPUT_CLASS}
+        className={className}
       />
-      {unitWord === undefined ? null : <span className="-ml-1.5 shrink-0 text-xs text-text-muted">{unitWord}</span>}
-      {rect === null || (chips.length === 0 && !reading && unitKey === undefined) ? null : (
+      {rect === null || (chips.length === 0 && !reading && unitKey === undefined && note === undefined) ? null : (
         <FloatBelow rect={rect}>
           <AmountPopover
             reading={reading ? formatMesoUnits(mesoValueOf(value)) : null}
             unitWord={reading ? unitWord : undefined}
+            note={note}
             unit={
               unitKey === undefined
                 ? undefined
@@ -379,10 +454,38 @@ export function AmountRow({
                   }
             }
             chips={chips}
-            onChip={(step) => give(unitTextOf(mesoTextOf(Math.min(MAX_MESO, mesoValueOf(value) + step)), unit), unit)}
+            onChip={(chip) => {
+              const next = Math.min(MAX_MESO, chip.set === true ? chip.value : mesoValueOf(value) + chip.value)
+              give(unitTextOf(optional ? optionalMesoTextOf(next) : mesoTextOf(next), unit), unit)
+            }}
           />
         </FloatBelow>
       )}
+    </>
+  )
+}
+
+/**
+ * 수를 치는 줄. 이름 · `AmountInput` · 단위이고, 판은 줄 아래에 뜬다. 줄 어디를 눌러도 칸이 초점을 받는다.
+ *
+ * @example <AmountRow label="판매 대금" value={form.typedText} onChange={form.setTypedText} unitWord="메소" reading unitKey="itemSale" chips={MESO_QUICK_ADDS} />
+ */
+export function AmountRow({
+  label,
+  unitWord,
+  required = false,
+  ...input
+}: Omit<AmountInputProps, 'anchor' | 'className'> & {
+  /** 값 오른쪽의 단위(`메소` · `메포` · `원` · `개`). 없으면 안 선다 */
+  readonly unitWord?: string
+  readonly required?: boolean
+}) {
+  const row = useRef<HTMLLabelElement>(null)
+  return (
+    <label ref={row} className={`${INPUT_ROW_CLASS} min-h-9 cursor-text py-2`}>
+      <RowLabel label={label} required={required} />
+      <AmountInput anchor={row} label={label} unitWord={unitWord} {...input} />
+      {unitWord === undefined ? null : <span className="-ml-1.5 shrink-0 text-xs text-text-muted">{unitWord}</span>}
     </label>
   )
 }

@@ -14,6 +14,7 @@ export function Segment<T extends string>({
   onSelect,
   labelOf = (option) => option,
   size = 'sm',
+  disabled = false,
 }: {
   /** 묶음을 읽어 줄 이름 */
   readonly label: string
@@ -24,9 +25,11 @@ export function Segment<T extends string>({
   readonly labelOf?: (option: T) => string
   /** `sm` 은 위젯 제목 줄(12), `lg` 는 페이지 제목 줄(14), `md` 는 `lg` 칸에 12 글자, `xs` 는 가계부 금액 팝오버의 단위(11) */
   readonly size?: 'xs' | 'sm' | 'md' | 'lg'
+  /** 아직 고를 수 없는 묶음. 없애지 않고 40% 로 흐리게 잠근다. 사냥터를 고르기 전의 사냥 효율 */
+  readonly disabled?: boolean
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex shrink-0 rounded-full bg-control-track p-0.5">
+    <div role="radiogroup" aria-label={label} aria-disabled={disabled} className={`flex shrink-0 rounded-full bg-control-track p-0.5 ${disabled ? 'opacity-40' : ''}`}>
       {options.map((option) => {
         const on = option === selected
         return (
@@ -35,11 +38,12 @@ export function Segment<T extends string>({
             type="button"
             role="radio"
             aria-checked={on}
+            disabled={disabled}
             onClick={() => onSelect(option)}
             className={`rounded-full whitespace-nowrap ${SIZE_CLASS[size]} ${
               on
                 ? `bg-control-thumb text-text shadow-[0_1px_3px_rgba(0,0,0,0.12)] ${size === 'sm' ? 'font-semibold' : 'font-bold'}`
-                : `hover:text-text ${size === 'sm' || size === 'xs' ? 'text-control-ink-off' : 'text-text-muted'}`
+                : `${disabled ? '' : 'hover:text-text'} ${size === 'sm' || size === 'xs' ? 'text-control-ink-off' : 'text-text-muted'}`
             }`}
           >
             {labelOf(option)}

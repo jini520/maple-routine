@@ -9,15 +9,19 @@ const AMOUNT_UNIT = /([조억만천])/
  *
  * 한국어 단위로 접어(`33억 6978만`) 단위 글자만 한 단계 작게 얹고, 오른쪽에 통화를 둔다. 0 이면 숫자가 흐리다.
  *
+ * 사냥 계산기의 합계는 앞에 `≈` 가 붙는다(`approximate`). 젠 주기 · 마릿수 · 레벨로 미리 센 값이지 실제로 받은 액수가 아니라서다. 0 에는
+ * 붙이지 않는다. 센 것이 없다.
+ *
  * @example <AmountFigure value={form.net} unit="메소" />
  */
-export function AmountFigure({ value, unit }: { readonly value: number; readonly unit: string }) {
+export function AmountFigure({ value, unit, approximate = false }: { readonly value: number; readonly unit: string; readonly approximate?: boolean }) {
   const parts = formatMesoUnits(value)
     .split(AMOUNT_UNIT)
     .filter((part) => part !== '')
   return (
     <div className="flex items-start gap-1.5">
       <p className={`flex-1 text-right text-2xl font-bold tracking-[-0.03em] tabular-nums ${value === 0 ? 'text-text-subtle' : 'text-text'}`}>
+        {approximate && value !== 0 ? '≈ ' : null}
         {parts.map((part, index) =>
           AMOUNT_UNIT.test(part) ? (
             <span key={index} className="text-lg">
