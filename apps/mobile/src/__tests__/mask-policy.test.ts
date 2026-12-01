@@ -9,20 +9,21 @@
 // (실기기). 스냅샷은 초록인 채로 화면이 검다.
 //
 // 그래서 계약을 **화면이 어떻게 보이는가** 가 아니라 **패치가 걸려 있는가** 로 적는다. 회귀는
-// 깨지는 모양이 아니라 **조용히 빠지는** 모양으로 온다. `patches/` 를 지우거나 루트 `postinstall`
-// 을 건드리면 설치는 그대로 성공하고 화면만 다시 검어진다.
+// 깨지는 모양이 아니라 **조용히 빠지는** 모양으로 온다. `patches/` 를 지우거나 저장소 루트
+// `pnpm-workspace.yaml` 의 `patchedDependencies` 줄을 건드리면 설치는 그대로 성공하고 화면만 다시 검어진다.
 //
 // **`@expo/ui` 의 `MaskedView` 로 갈아타는 길도 막는다.** 그쪽은 검정을 없애지만 안드로이드에서
 // 자식을 Compose interop(`RNHostView`)로 감싸 **마스크 안의 탭이 통째로 죽는다**(마스크 안 탭
 // 0.00% 대 마스크를 끈 대조군 34.91%).
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 const SRC = join(__dirname, '..')
-const REPO_ROOT = join(__dirname, '..', '..')
+const APP_ROOT = join(__dirname, '..', '..')
+const REPO_ROOT = join(APP_ROOT, '..', '..')
 
 /** 패치 파일. 버전이 오르면 이름이 바뀌므로 **디렉터리에서 찾는다**(그래야 업그레이드가 시끄럽다). */
-const PATCH_DIR = join(REPO_ROOT, 'patches')
+const PATCH_DIR = join(APP_ROOT, 'patches')
 const PATCH_TARGET = '@react-native-masked-view+masked-view'
 
 /** 검정을 없애지만 마스크 안 터치를 죽이는 대체재. 되돌아오면 안 된다. */
@@ -71,14 +72,21 @@ describe('마스크는 인덱스가 아니라 참조로 잡힌다', () => {
     expect(body).toContain('View maskView = resolveMaskView();')
   })
 
-  it('루트 `postinstall` 이 패치를 적용한다', () => {
-    const manifest = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as {
-      scripts?: Record<string, string>
-      devDependencies?: Record<string, string>
-    }
+  it('pnpm 이 설치하면서 패치를 적용한다', () => {
+    const file = readdirSync(PATCH_DIR).find((f) => f.startsWith(PATCH_TARGET))
+    const workspace = readFileSync(join(REPO_ROOT, 'pnpm-workspace.yaml'), 'utf8')
+    const section = workspace.slice(workspace.indexOf('patchedDependencies:'))
 
-    expect(manifest.scripts?.postinstall).toContain('patch-package')
-    expect(Object.keys(manifest.devDependencies ?? {})).toContain('patch-package')
+    const line = section.split('\n').find((l) => l.trimStart().startsWith("'@react-native-masked-view/masked-view@"))
+    expect(line?.trim().endsWith(`: apps/mobile/patches/${file}`)).toBe(true)
+  })
+
+  it('설치된 라이브러리에 패치가 걸려 있다', () => {
+    // 설정만 보면 pnpm 이 패치를 못 적용하고 넘어간 설치를 놓친다. 실제로 깔린 파일을 본다.
+    const pkg = dirname(require.resolve('@react-native-masked-view/masked-view/package.json'))
+    const java = readFileSync(join(pkg, 'android/src/main/java/org/reactnative/maskedview/RNCMaskedView.java'), 'utf8')
+
+    expect(java).toContain('private View resolveMaskView() {')
   })
 
   it(`대체재(${FORBIDDEN_MODULE})를 쓰지 않는다. 마스크 안 터치가 죽는다`, () => {

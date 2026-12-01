@@ -1,7 +1,7 @@
-diff --git a/node_modules/expo-web-browser/android/build.gradle b/node_modules/expo-web-browser/android/build.gradle
+diff --git a/android/build.gradle b/android/build.gradle
 index 5f54acd..2a21031 100644
---- a/node_modules/expo-web-browser/android/build.gradle
-+++ b/node_modules/expo-web-browser/android/build.gradle
+--- a/android/build.gradle
++++ b/android/build.gradle
 @@ -15,7 +15,7 @@ android {
  }
  
@@ -11,10 +11,10 @@ index 5f54acd..2a21031 100644
  
    implementation "androidx.core:core-ktx:1.17.0"
  
-diff --git a/node_modules/expo-web-browser/android/src/main/java/expo/modules/webbrowser/CustomTabsActivitiesHelper.kt b/node_modules/expo-web-browser/android/src/main/java/expo/modules/webbrowser/CustomTabsActivitiesHelper.kt
+diff --git a/android/src/main/java/expo/modules/webbrowser/CustomTabsActivitiesHelper.kt b/android/src/main/java/expo/modules/webbrowser/CustomTabsActivitiesHelper.kt
 index c1169b2..1f9147f 100644
---- a/node_modules/expo-web-browser/android/src/main/java/expo/modules/webbrowser/CustomTabsActivitiesHelper.kt
-+++ b/node_modules/expo-web-browser/android/src/main/java/expo/modules/webbrowser/CustomTabsActivitiesHelper.kt
+--- a/android/src/main/java/expo/modules/webbrowser/CustomTabsActivitiesHelper.kt
++++ b/android/src/main/java/expo/modules/webbrowser/CustomTabsActivitiesHelper.kt
 @@ -12,6 +12,9 @@ import expo.modules.kotlin.AppContext
  
  private const val DUMMY_URL = "https://expo.dev"
@@ -46,10 +46,10 @@ index c1169b2..1f9147f 100644
    fun startCustomTabs(tabsIntent: CustomTabsIntent, options: OpenBrowserOptions) {
      val url = tabsIntent.intent.data ?: throw NoUrlProvidedException()
  
-diff --git a/node_modules/expo-web-browser/android/src/main/java/expo/modules/webbrowser/WebBrowserModule.kt b/node_modules/expo-web-browser/android/src/main/java/expo/modules/webbrowser/WebBrowserModule.kt
+diff --git a/android/src/main/java/expo/modules/webbrowser/WebBrowserModule.kt b/android/src/main/java/expo/modules/webbrowser/WebBrowserModule.kt
 index 1193713..9755a99 100644
---- a/node_modules/expo-web-browser/android/src/main/java/expo/modules/webbrowser/WebBrowserModule.kt
-+++ b/node_modules/expo-web-browser/android/src/main/java/expo/modules/webbrowser/WebBrowserModule.kt
+--- a/android/src/main/java/expo/modules/webbrowser/WebBrowserModule.kt
++++ b/android/src/main/java/expo/modules/webbrowser/WebBrowserModule.kt
 @@ -128,10 +128,17 @@ class WebBrowserModule : Module() {
  
      builder.setUrlBarHidingEnabled(options.enableBarCollapsing)
@@ -68,10 +68,10 @@ index 1193713..9755a99 100644
        }
      }
    }
-diff --git a/node_modules/expo-web-browser/android/src/main/java/expo/modules/webbrowser/WebBrowserOptions.kt b/node_modules/expo-web-browser/android/src/main/java/expo/modules/webbrowser/WebBrowserOptions.kt
+diff --git a/android/src/main/java/expo/modules/webbrowser/WebBrowserOptions.kt b/android/src/main/java/expo/modules/webbrowser/WebBrowserOptions.kt
 index e906e82..9756834 100644
---- a/node_modules/expo-web-browser/android/src/main/java/expo/modules/webbrowser/WebBrowserOptions.kt
-+++ b/node_modules/expo-web-browser/android/src/main/java/expo/modules/webbrowser/WebBrowserOptions.kt
+--- a/android/src/main/java/expo/modules/webbrowser/WebBrowserOptions.kt
++++ b/android/src/main/java/expo/modules/webbrowser/WebBrowserOptions.kt
 @@ -14,5 +14,7 @@ internal data class OpenBrowserOptions(
    @Field val enableBarCollapsing: Boolean = false,
    @Field val showInRecents: Boolean = false,

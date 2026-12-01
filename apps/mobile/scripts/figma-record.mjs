@@ -1,7 +1,7 @@
 // Figma 를 어느 소스에 맞췄는지 적는 기록(`scripts/figma-record.json`)을 다룬다. 부품 폴더와 토큰 파일의 해시를 계산하고,
 // 정책 테스트(`scripts/__tests__/figma-record.test.mjs`)가 같은 함수로 지금 소스와 기록을 견준다.
 //
-// 저장소 루트에서 돌린다. 쓰는 법은 `docs/foundation/design-system/figma.md` 의 `코드와 맞추기` 에 있다.
+// 앱 폴더(`apps/mobile`)에서 돌린다. 경로를 실행한 폴더 기준으로 푼다. 쓰는 법은 `docs/foundation/design-system/figma.md` 의 `코드와 맞추기` 에 있다.
 //   node scripts/figma-record.mjs record atoms/Button 123:45
 //   node scripts/figma-record.mjs remove molecules/OldPart
 //   node scripts/figma-record.mjs status

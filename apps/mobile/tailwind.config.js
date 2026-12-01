@@ -16,6 +16,8 @@
 // 이름 규칙(camelCase → kebab)이 `src/theme/theme-vars.ts` 에도 있는 것은 CJS 가 TS 를 못 읽기
 // 때문이고, 두 벌이 갈라지는 것은 `src/theme/__tests__/theme-vars.test.ts` 가 막는다(이 파일의
 // `theme.colors` 키와 그쪽이 내는 변수 이름을 직접 대조한다).
+const path = require('node:path')
+
 const jobThemes = require('./src/data/job-themes.json')
 const { theme } = require('./tailwind-v4-axes.cjs')
 const { fontSize, fontWeight } = require('./typography.cjs')
@@ -66,7 +68,9 @@ const colors = {
 module.exports = {
   // `global.css` 의 `@source` 가 아니라 여기서 스캔 범위를 정한다(v3 방식). `android/`·`ios/` 를
   // 안 훑도록 두 경로만 적는다.
-  content: ['./App.tsx', './src/**/*.{ts,tsx}'],
+  // 이 파일 기준의 절대 경로로 적는다. Tailwind 는 상대 경로를 실행한 폴더 기준으로 풀어서, 저장소 루트에서 jest 를
+  // 돌리면 `./src/**` 가 아무 파일도 못 잡고 스타일이 통째로 빈다.
+  content: [path.join(__dirname, 'App.tsx'), path.join(__dirname, 'src/**/*.{ts,tsx}')],
   presets: [require('nativewind/preset')],
   // `extend` 가 아니라 **교체**다. `extend` 로 더하면 v3 의 옛 계단(`rounded-sm` = 2px)이 남아
   // v4 와 다른 값이 그대로 산다. 색도 같은 이유로 교체다: v3 기본 팔레트(`red-500` 등)를 남겨 두면

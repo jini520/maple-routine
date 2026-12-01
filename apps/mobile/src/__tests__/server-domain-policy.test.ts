@@ -17,13 +17,6 @@ const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8')
 /** 루트 주소. 앞의 `//` 로 하위 도메인(`api.` · `info.`)과 갈린다. */
 const ROOT_ORIGIN = /\/\/mapleroutine\.store\b/
 
-/**
- * 루트 주소가 남아도 되는 스크립트. 안내 사이트를 만들고 올리는 둘이다.
- *
- * 사이트의 대표 주소를 info 로 옮기는 일은 사용자가 하자고 할 때 한다. 그때까지는 루트가 사이트의 대표 주소다.
- */
-const SITE_SCRIPTS: readonly string[] = ['scripts/build-site.mjs', 'scripts/deploy-site.sh']
-
 function textFiles(dir: string): string[] {
   const out: string[] = []
   for (const entry of readdirSync(join(ROOT, dir))) {
@@ -51,20 +44,17 @@ describe('앱이 부르는 서버 주소', () => {
   it('훑을 파일을 실제로 찾았다', () => {
     // 경로가 틀려 0개를 훑고도 통과하는 것이 이런 가드의 흔한 실패다.
     expect(src.length).toBeGreaterThan(600)
-    expect(scripts).toEqual(expect.arrayContaining(['scripts/publish-rn-ota.mjs', ...SITE_SCRIPTS]))
+    expect(scripts).toContain('scripts/publish-rn-ota.mjs')
   })
 
   it('src 에 루트 주소가 없다', () => {
     expect(rootAddressLines(src)).toEqual([])
   })
 
-  it('scripts 에는 안내 사이트 스크립트에만 루트 주소가 있다', () => {
-    expect(rootAddressLines(scripts.filter((rel) => !SITE_SCRIPTS.includes(rel)))).toEqual([])
-  })
-
-  it('안내 사이트 스크립트의 예외가 낡지 않았다', () => {
-    // 사이트를 info 로 옮겨 루트 주소가 사라졌으면 예외에서도 뺀다. 안 그러면 루트 주소가 다시 들어와도 못 잡는다.
-    expect(SITE_SCRIPTS.filter((rel) => !ROOT_ORIGIN.test(read(rel)))).toEqual([])
+  // 안내 사이트를 만들고 올리는 스크립트는 저장소 루트의 `scripts/` 에 있고 앱 폴더에는 없다. 그 둘은 아직 루트 주소를
+  // 사이트의 대표 주소로 쓴다. 앱 폴더의 스크립트에는 예외가 없다.
+  it('scripts 에 루트 주소가 없다', () => {
+    expect(rootAddressLines(scripts)).toEqual([])
   })
 
   it('OTA 매니페스트 주소는 네이티브 설정 세 곳이 같고, 앱이 부르는 서버의 것이다', () => {

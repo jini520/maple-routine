@@ -1,6 +1,6 @@
 // Metro 설정. Expo 기본 설정에 NativeWind 만 씌운다.
-// `watchFolders` · `resolveRequest` 같은 해석 설정은 두지 않는다. 앱이 저장소 루트에 있고 모든 import 가
-// 상대 경로라 기본 해석으로 충분하다.
+// `watchFolders` · `resolveRequest` 같은 해석 설정은 두지 않는다. Expo 의 기본 설정이 `pnpm-workspace.yaml` 을 보고
+// 저장소 루트를 지켜볼 폴더와 `node_modules` 찾는 자리에 넣고, 앱 안의 import 는 모두 상대 경로라 그것으로 충분하다.
 const { getDefaultConfig } = require('expo/metro-config')
 const { withNativeWind } = require('nativewind/metro')
 

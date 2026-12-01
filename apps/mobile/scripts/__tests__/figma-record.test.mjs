@@ -6,7 +6,9 @@ import { dirname, join } from 'node:path'
 
 import { FOUNDATIONS, checkRecord, hashComponent, listComponentKeys } from '../figma-record.mjs'
 
-const ROOT = process.cwd()
+// 실행한 폴더가 아니라 이 파일 기준으로 앱 폴더를 잡는다. 저장소 루트에서 jest 를 돌려도 같은 폴더를 본다.
+// jest 가 이 파일을 CJS 로 바꿔 돌려서 `__dirname` 이 있다.
+const ROOT = join(__dirname, '..', '..')
 
 describe('Figma 기록 정책', () => {
   const record = JSON.parse(readFileSync(join(ROOT, 'scripts', 'figma-record.json'), 'utf8'))

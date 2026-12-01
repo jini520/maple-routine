@@ -1,7 +1,7 @@
-diff --git a/node_modules/expo-screen-corner-radius/ios/ExpoScreenCornerRadiusModule.swift b/node_modules/expo-screen-corner-radius/ios/ExpoScreenCornerRadiusModule.swift
+diff --git a/ios/ExpoScreenCornerRadiusModule.swift b/ios/ExpoScreenCornerRadiusModule.swift
 index a0ba47e..eff89eb 100644
---- a/node_modules/expo-screen-corner-radius/ios/ExpoScreenCornerRadiusModule.swift
-+++ b/node_modules/expo-screen-corner-radius/ios/ExpoScreenCornerRadiusModule.swift
+--- a/ios/ExpoScreenCornerRadiusModule.swift
++++ b/ios/ExpoScreenCornerRadiusModule.swift
 @@ -24,7 +24,7 @@ public class ExpoScreenCornerRadiusModule: Module {
      let idiom = UIDevice.current.userInterfaceIdiom
  

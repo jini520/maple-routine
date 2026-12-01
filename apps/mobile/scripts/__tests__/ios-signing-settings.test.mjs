@@ -14,7 +14,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const PBXPROJ = join(process.cwd(), 'ios/app.xcodeproj/project.pbxproj')
+// 실행한 폴더가 아니라 이 파일 기준으로 잡는다. jest 가 이 파일을 CJS 로 바꿔 돌려서 `__dirname` 이 있다.
+const PBXPROJ = join(__dirname, '..', '..', 'ios/app.xcodeproj/project.pbxproj')
 
 describe('iOS 서명 설정', () => {
   const source = readFileSync(PBXPROJ, 'utf-8')

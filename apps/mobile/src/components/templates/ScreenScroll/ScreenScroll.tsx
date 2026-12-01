@@ -10,7 +10,7 @@ import { useBottomSafeAreaPx, useTopSafeAreaPx } from '../../../lib/safe-area'
 
 import { LinearGradient } from '../../../lib/nativewind-interop'
 /**
- * **이 라이브러리는 패치해서 쓴다**(`patches/` + 루트 `postinstall`).
+ * **이 라이브러리는 패치해서 쓴다**(`patches/` + 저장소 루트 `pnpm-workspace.yaml` 의 `patchedDependencies`).
  * 안드로이드 구현은 마스크를 `getChildAt(0)` 으로 찾는데, 하위 페이지에서 **뒤로가기**를 하면
  * React 가 서브트리를 언마운트해 자식이 `mChildren` 에서 빠지고 `getChildAt(0)` 이 **null** 이
  * 된다. 화면은 아직 밀려 나가는 중이라 Android 는 그 자식들을 **disappearing child** 로 계속

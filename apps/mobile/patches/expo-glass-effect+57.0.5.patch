@@ -1,7 +1,7 @@
-diff --git a/node_modules/expo-glass-effect/ios/GlassView.swift b/node_modules/expo-glass-effect/ios/GlassView.swift
+diff --git a/ios/GlassView.swift b/ios/GlassView.swift
 index 862c16a..9aab8ea 100644
---- a/node_modules/expo-glass-effect/ios/GlassView.swift
-+++ b/node_modules/expo-glass-effect/ios/GlassView.swift
+--- a/ios/GlassView.swift
++++ b/ios/GlassView.swift
 @@ -325,15 +325,21 @@ public final class GlassView: ExpoView {
      if #available(iOS 26.0, tvOS 26.0, macOS 26.0, *) {
        #if compiler(>=6.2) // Xcode 26
