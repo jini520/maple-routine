@@ -1,7 +1,7 @@
 /**
  * MVP 등급을 묻는 흐름의 상태. 무엇을 물을지 정하고(`evaluate`), 모달의 답을 받아 적는다(`complete`).
  *
- * @see docs/features/mvp-grade.md 묻는 자리
+ * @see docs/features/mvp-grade.md 묻는 때와 화면
  */
 import { create } from 'zustand'
 

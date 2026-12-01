@@ -2,7 +2,7 @@
  * MVP 등급 목록. 메이플 ID 마다 카드 하나에 ID 표시 · `변경` · 지금 등급 한 줄 · `이력 N건 보기` 가 서고, 맨 아래가
  * `매주 등급 확인` 스위치다. 이력을 다 펼치지 않는 것은 이력이 쌓이면 페이지가 끝없이 길어져서다.
  *
- * @see docs/features/mvp-grade.md 묻는 자리
+ * @see docs/features/mvp-grade.md 설정
  */
 import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'

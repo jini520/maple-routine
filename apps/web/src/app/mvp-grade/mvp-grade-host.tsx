@@ -1,0 +1,62 @@
+'use client'
+
+import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
+import { useMvpAskStore, type MvpAskResult } from '@maple-routine/core/features/mvp-grade/flow-store'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
+import { focusManager } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+
+import { MvpAskModal } from '../../components/organisms/MvpAskModal'
+
+function evaluateNow(): void {
+  void useMvpAskStore.getState().evaluate(new Date())
+}
+
+/**
+ * MVP 등급을 물을 것이 있으면 묻는 창을 세우는 자리. 앱의 `MvpGradeHost` 와 같이 진입 단계를 마쳤을 때와 탭으로 돌아왔을 때 잰다.
+ * 돌아올 때도 재는 것은 탭을 열어 둔 채 목요일을 넘긴 사용자에게 주간 확인이 서게 하려는 것이다. 캐릭터 관리의 저장도 잰다.
+ *
+ * @example {isReady ? <MvpGradeHost /> : null}
+ */
+export function MvpGradeHost() {
+  const isReady = useAppEntryStore((state) => state.stage === 'ready')
+  const ask = useMvpAskStore((state) => state.ask)
+  const accounts = useMvpAskStore((state) => state.accounts)
+  const weeklyOff = useMvpAskStore((state) => state.weeklyOff)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (!isReady) return
+    evaluateNow()
+    return focusManager.subscribe((focused) => {
+      if (focused) evaluateNow()
+    })
+  }, [isReady])
+
+  if (!isReady || ask === null) return null
+
+  const done = async (result: MvpAskResult) => {
+    setBusy(true)
+    try {
+      await useMvpAskStore.getState().complete(result, new Date())
+    } catch {
+      useToastStore.getState().showError('저장하지 못했습니다')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <MvpAskModal
+      // 물음이 바뀌면 고르던 값을 새로 세운다.
+      key={`${ask.kind}:${ask.accountIds.join(',')}`}
+      ask={ask}
+      accounts={accounts}
+      weeklyOff={weeklyOff}
+      today={getCurrentKstDateKey(new Date())}
+      busy={busy}
+      onDone={(result) => void done(result)}
+    />
+  )
+}

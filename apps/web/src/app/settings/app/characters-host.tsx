@@ -1,0 +1,51 @@
+'use client'
+
+import { useApiKeyNotice } from '@maple-routine/core/features/auth/use-api-key-notice'
+import { useCharacterManage } from '@maple-routine/core/features/character-manage/use-character-manage'
+import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { useMvpAskStore } from '@maple-routine/core/features/mvp-grade/flow-store'
+import { saveTrackedCharacters } from '@maple-routine/core/features/schedule-sync/save-tracked'
+import { useState } from 'react'
+
+import { CharacterManageModal } from '../../../components/organisms/CharacterManageModal'
+import { LoadingWindow } from '../../../components/organisms/LoadingWindow'
+
+/**
+ * 설정의 캐릭터 관리 창과 저장. 앱의 캐릭터 관리 화면과 같은 core 훅 · 저장 순서다. 창이 열린 동안만 붙어 메이플 ID 목록을 그때 받는다.
+ *
+ * 저장하는 동안은 창 대신 진행 창이 선다. 새 캐릭터마다 넥슨을 불러 길어지기 때문이다. 대표는 목록을 저장한 뒤에 적는다. 먼저 적으면 목록
+ * 저장이 아직 목록에 없는 대표를 지운다. 저장을 마치면 다른 메이플 ID 를 더했는지 재서 MVP 등급을 묻는다.
+ *
+ * @example {open ? <CharactersHost onClose={close} /> : null}
+ */
+export function CharactersHost({ onClose }: { readonly onClose: () => void }) {
+  const faq = useFaqSheet('settings-characters')
+  const manage = useCharacterManage()
+  const [progress, setProgress] = useState<{ readonly done: number; readonly total: number } | null>(null)
+
+  // 두 조회가 맞는 401 · 429 도 키 다시 입력 창으로 간다. 두 번 부르는 것은 훅이 값 하나를 지켜봐서고, 같은 알림을 두 번 띄우지는 않는다.
+  useApiKeyNotice(manage.rosterError)
+  useApiKeyNotice(manage.accountsError)
+
+  const save = async () => {
+    const ocids = manage.selectedOcids
+    const representative = manage.representativeOcid
+    setProgress({ done: 0, total: ocids.length })
+    try {
+      await saveTrackedCharacters(ocids, (done, total) => setProgress({ done, total }))
+      // 대표는 표식뿐이라 적지 못해도 저장을 실패로 두지 않는다.
+      await useCharacterSelectionStore
+        .getState()
+        .setRepresentative(representative)
+        .catch(() => {})
+    } finally {
+      setProgress(null)
+      onClose()
+    }
+    void useMvpAskStore.getState().evaluate(new Date())
+  }
+
+  if (progress !== null) return <LoadingWindow title="캐릭터 정보를 저장하고 있어요" done={progress.done} total={progress.total} />
+  return <CharacterManageModal manage={manage} faq={faq} onSave={() => void save()} onClose={onClose} />
+}

@@ -2,7 +2,7 @@
  * 메이플 ID 하나의 MVP 등급 이력. 위 카드가 지금 등급과 `등급 변경` 이고, 아래가 이력 전체의 타임라인이다.
  * 해가 바뀌는 자리에 연도 줄이 서서 길어져도 어디쯤인지 읽힌다. 줄을 누르면 그 기록을 고친다.
  *
- * @see docs/features/mvp-grade.md 묻는 자리
+ * @see docs/features/mvp-grade.md 설정
  */
 import { Fragment, useState } from 'react'
 import { Pressable, View } from 'react-native'

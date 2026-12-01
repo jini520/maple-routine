@@ -1,7 +1,7 @@
 /**
  * 설정의 MVP 등급 목록과 ID 이력 상세가 함께 읽는 상태. 두 페이지가 같은 이력을 보여야 해서 스토어에 둔다.
  *
- * @see docs/features/mvp-grade.md 묻는 자리
+ * @see docs/features/mvp-grade.md 설정
  */
 import { create } from 'zustand'
 

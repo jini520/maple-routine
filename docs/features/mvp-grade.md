@@ -21,6 +21,7 @@
 | `storage/mvp-grade-prefs.ts` | `isMvpWeeklyCheckOff` · `mvpLastCheckedWeekCode` · `isMvpBulkApplyAsked` · `mvpOnboardingPending` |
 | `features/mvp-grade/character-list.ts` | `character/list` 를 받고 소속을 기록한다(`fetchAndRecordCharacterList`). 목록을 받는 곳은 모두 이것을 거친다. 화면이 그리는 목록은 `fetchCharacterListCached` 가 쿼리 `characterList(credentialKey)` 로 5분 안에 같은 응답을 나눠 쓰고, 그 안에서도 이 함수를 부른다. 로그인 · 키 검증처럼 지금 답이 필요한 자리만 매번 받는다 |
 | `features/mvp-grade/ask.ts` · `flow-store.ts` | 묻는 규칙 · 모달의 답을 저장하는 흐름 |
+| `features/mvp-grade/ask-copy.ts` | 묻는 모달의 제목 · 설명과 확인 자리의 체크 줄 문구. 앱과 웹이 같이 쓴다 |
 | `features/mvp-grade/accounts.ts` | 추적 캐릭터의 ID · ID 표시(대표 캐릭터 · 초상) |
 | `features/mvp-grade/store.ts` · `fee-context.ts` · `auto-fee.ts` | 화면이 읽는 등급 정보 · 폼마다의 자동 요율 |
 | `features/mvp-grade/bulk-apply.ts` · `recalculate-fees.ts` · `tasks.ts` | 일괄 적용과 다시 계산의 대상 목록, 이어서 하는 작업 둘 |
@@ -113,13 +114,18 @@
 
 ## 웹
 
-웹에는 온보딩 창의 MVP 등급 고르기 · 확인만 있다. 창의 모양은 `features/app-entry.md` 의 `### 온보딩 창` 에 있다. 묻는 메이플 ID ·
-고르던 값 · 저장은 앱과 같은 `flow-store.ts` · `onboarding-draft.ts` 를 쓴다.
+웹은 온보딩 창의 MVP 등급 고르기 · 확인과, 앱의 모달 자리에 서는 묻는 창이 있다. 온보딩 창의 모양은 `features/app-entry.md` 의
+`### 온보딩 창` 에 있다. 묻는 메이플 ID · 고르던 값 · 저장은 앱과 같은 `flow-store.ts` · `onboarding-draft.ts` 를 쓴다.
 
 | 파일 | 하는 일 |
 |---|---|
-| `apps/web/src/components/organisms/MvpGradeCards.tsx` | 고르기 · 확인 카드와 `앞으로 등급은 직접 바꿀게요` 줄 |
+| `apps/web/src/components/organisms/MvpGradeCards.tsx` | 고르기 · 확인 카드와 체크 줄(`앞으로 등급은 직접 바꿀게요` · `지난 기록에도 수수료 적용하기`) |
+| `apps/web/src/components/organisms/MvpAskModal.tsx` | 묻는 창. 고르기와 확인을 오간다 |
+| `apps/web/src/app/mvp-grade/mvp-grade-host.tsx` | 물을 것을 재고 묻는 창을 세우는 자리 |
 | `apps/web/src/app/onboarding/onboarding-host.tsx` | 온보딩 창의 단계와 저장 |
 
-업데이트 뒤 처음 · 새 메이플 ID · 주간 확인 모달과 설정의 MVP 등급 페이지는 웹에 아직 없다. 웹에는 캐릭터 관리가 없어 온보딩 밖에서
-새 메이플 ID 가 생기지 않는다.
+- 묻는 창은 720 창이다. 온보딩 창과 같은 고르기 카드를 쓰기 때문이다. 머리는 왕관 배지 · 제목 · 설명이고, 제목 · 설명과 체크 줄 문구는 앱
+  모달과 같은 core `features/mvp-grade/ask-copy.ts` 다. 답을 받아야 끝나는 흐름이라 X 가 없고 창 밖을 눌러도 닫히지 않는다.
+- 업데이트 뒤 처음 · 새 메이플 ID · 주간 확인을 앱과 같은 규칙으로 묻는다. 재는 때는 로그인 뒤 진입 단계를 마쳤을 때, 탭으로 돌아왔을 때,
+  설정의 캐릭터 관리에서 저장한 뒤다.
+- 설정의 MVP 등급 목록 · 이력은 웹에 아직 없다.

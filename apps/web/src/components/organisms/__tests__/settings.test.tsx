@@ -1,6 +1,10 @@
-// 웹 설정. 행이 부르는 일(로그아웃 · 데이터 삭제 · 스케줄 관리 방법 바꾸기)은 앱과 같은 core 가 하고 그쪽 시험이 본다. 여기서는 웹이
-// 정한 것을 본다. 로그인 전 더보기의 톱니, 읽기 전의 캐릭터 수 배지, 창의 `적용` 이 바뀐 것이 없을 때 꺼지는지, 테마 칸의 그림 색,
-// 데이터 삭제 창의 처음 상태다.
+// 웹 설정. 행이 부르는 일(로그아웃 · 데이터 삭제 · 스케줄 관리 방법 바꾸기 · 캐릭터 저장)은 앱과 같은 core 가 하고 그쪽 시험이 본다.
+// 여기서는 웹이 정한 것을 본다. 로그인 전 더보기의 톱니, 읽기 전의 캐릭터 수 배지, 창의 `적용` · `저장` 이 바뀐 것이 없을 때 꺼지는지,
+// 테마 칸의 그림 색, 데이터 삭제 창의 처음 상태, 캐릭터 관리 창의 두 열, MVP 등급 묻는 창의 처음 화면이다.
+import type { CharacterManageController } from '@maple-routine/core/features/character-manage/use-character-manage'
+import type { MvpAsk } from '@maple-routine/core/features/mvp-grade/ask'
+import type { MvpAskAccount } from '@maple-routine/core/features/mvp-grade/flow-store'
+import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -8,6 +12,8 @@ import { LOADING_FEED } from '../../../features/notices/notice-feed'
 import { AppSettingsBody } from '../../templates/AppSettingsBody'
 import { MoreBody } from '../../templates/MoreBody'
 import { ClearDataModal } from '../AccountConfirms'
+import { CharacterManageModal } from '../CharacterManageModal'
+import { MvpAskModal } from '../MvpAskModal'
 import { ThemeModal } from '../ThemeModal'
 import { TrackingModeModal } from '../TrackingModeModal'
 
@@ -109,5 +115,93 @@ describe('데이터 삭제 창', () => {
     expect(markup.match(/role="checkbox"/g)).toHaveLength(5)
     expect(markup).not.toContain('aria-checked="true"')
     expect(buttonTagWith(markup, '삭제</')).toContain('disabled=""')
+  })
+})
+
+/** 고른 캐릭터 하나 · 후보 없는 메이플 ID 하나의 캐릭터 관리 */
+function manageOf(overrides: Partial<CharacterManageController> = {}): CharacterManageController {
+  return {
+    accounts: [],
+    accountGroups: {},
+    portraitByAccountId: {},
+    selectedAccountId: null,
+    isAccountsLoading: true,
+    accountsError: null,
+    accountsCredentialType: 'key',
+    selectedOcids: ['ocid-a'],
+    selectedViews: [{ ocid: 'ocid-a', name: '아델', level: 298, jobClass: '아델', worldKey: null, imageUrl: null, unavailable: false }],
+    representativeOcid: 'ocid-a',
+    candidates: [],
+    selectableCount: 0,
+    isRosterLoading: false,
+    rosterError: null,
+    isDirty: false,
+    selectAccount: noop,
+    addCharacter: noop,
+    replaceSelection: noop,
+    removeCharacter: noop,
+    moveCharacter: noop,
+    setRepresentative: noop,
+    retryAccounts: noop,
+    retryRoster: noop,
+    ...overrides,
+  }
+}
+
+const FAQ: FaqSheetContent = { title: '캐릭터 관리', items: [{ question: '어떤 캐릭터를 골라야 하나요?', answer: [{ kind: 'paragraph', text: '관리할 캐릭터를 고른다.' }] }] }
+
+describe('캐릭터 관리 창', () => {
+  // 온보딩 캐릭터 설정과 같은 일을 하는 창이라 같은 두 열이어야 한다. 다르면 어느 쪽이 맞는지 헷갈린다.
+  it('온보딩과 같은 두 열이고 제목 옆에 FAQ 물음표가 선다', () => {
+    const markup = html(<CharacterManageModal manage={manageOf()} faq={FAQ} onSave={noop} onClose={noop} />)
+
+    expect(markup).toContain('w-[720px]')
+    expect(markup).toContain('aria-label="선택된 캐릭터"')
+    expect(markup).toContain('aria-label="자주 묻는 질문"')
+  })
+
+  it('바꾼 것이 없거나 고른 캐릭터가 없으면 저장이 꺼진다', () => {
+    const save = (manage: CharacterManageController) =>
+      buttonTagWith(html(<CharacterManageModal manage={manage} faq={null} onSave={noop} onClose={noop} />), '저장</')
+
+    expect(save(manageOf())).toContain('disabled=""')
+    expect(save(manageOf({ isDirty: true, selectedOcids: [], selectedViews: [] }))).toContain('disabled=""')
+    expect(save(manageOf({ isDirty: true }))).not.toContain('disabled=""')
+  })
+})
+
+describe('MVP 등급 묻는 창', () => {
+  const accounts: MvpAskAccount[] = [{ accountId: 'id-1', summary: null, portraitUrl: null, currentGrade: 'gold' }]
+  const askWindow = (ask: MvpAsk) =>
+    html(<MvpAskModal ask={ask} accounts={accounts} weeklyOff={false} today="2026-12-03" busy={false} onDone={noop} />)
+
+  // 답을 받아야 끝나는 흐름이다. 닫으면 등급이 정해지지 않은 채 같은 물음이 다음에 다시 선다.
+  it('X 가 없는 720 창이다', () => {
+    const markup = askWindow({ kind: 'newId', accountIds: ['id-1'], bulk: false })
+
+    expect(markup).toContain('w-[720px]')
+    expect(markup).not.toContain('aria-label="닫기"')
+  })
+
+  it('주간 확인은 확인 화면부터, 처음 고르는 흐름은 고르기 화면부터 선다', () => {
+    const weekly = askWindow({ kind: 'weekly', accountIds: ['id-1'] })
+    const select = askWindow({ kind: 'select', accountIds: ['id-1'], bulk: false })
+
+    expect(weekly).toContain('이번 주 MVP 등급이 맞나요?')
+    expect(weekly).not.toContain('role="radiogroup"')
+    expect(buttonTagWith(weekly, '수정</')).not.toContain('disabled=""')
+    expect(select).toContain('role="radiogroup"')
+    expect(select).toContain('다음</')
+  })
+
+  it('새 메이플 ID 는 방금 등록한 ID 를 묻는 말로 묻는다', () => {
+    expect(askWindow({ kind: 'newId', accountIds: ['id-1'], bulk: false })).toContain('새 메이플 ID의 MVP 등급을 알려주세요')
+    expect(askWindow({ kind: 'select', accountIds: ['id-1'], bulk: false })).not.toContain('새 메이플 ID')
+  })
+
+  // 주간 확인은 바꾼 ID 만 시작일을 받는다. 바꾸지 않은 ID 에 시작일이 서면 그날부터 이력이 새로 생긴 것처럼 읽힌다.
+  it('주간 확인에서 바꾸지 않은 ID 에는 시작일 줄이 없다', () => {
+    expect(askWindow({ kind: 'weekly', accountIds: ['id-1'] })).not.toContain('적용 시작일')
+    expect(askWindow({ kind: 'select', accountIds: ['id-1'], bulk: false })).toContain('적용 시작일')
   })
 })

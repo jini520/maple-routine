@@ -3,7 +3,7 @@
  *
  * 머리는 `NoticeModal` 과 같은 규격(배지 40 · 제목 · 설명)이고 폭도 같은 `max-w-sm` 이다.
  *
- * @see docs/features/mvp-grade.md 묻는 자리
+ * @see docs/features/mvp-grade.md 묻는 때와 화면
  */
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -13,6 +13,12 @@ import { ModalHeader } from '../../components/molecules/ModalHeader/ModalHeader'
 import { Modal } from '../../components/organisms/Modal/Modal'
 import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import type { MvpAsk } from '@maple-routine/core/features/mvp-grade/ask'
+import {
+  MVP_BULK_APPLY_CHECK,
+  mvpAskCopyOf,
+  mvpAskStartLabelOf,
+  type MvpAskScreen,
+} from '@maple-routine/core/features/mvp-grade/ask-copy'
 import type { MvpAskAccount, MvpAskResult } from '@maple-routine/core/features/mvp-grade/flow-store'
 import type { MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
 import { MvpCheckRow, MvpConfirmCard, MvpPickCard, MvpWeeklyOffRow } from './MvpGradeCards'
@@ -29,19 +35,6 @@ export interface MvpGradeModalProps {
   onDone: (result: MvpAskResult) => void
 }
 
-type Screen = 'pick' | 'confirm'
-
-const COPY = {
-  select: { title: 'MVP 등급을 알려주세요', description: '고른 캐릭터의 메이플 ID마다 골라 주세요. 고르지 않으면 일반으로 계산해요.' },
-  newId: {
-    title: '새 메이플 ID의 MVP 등급을 알려주세요',
-    description: '방금 등록한 캐릭터가 이 메이플 ID에 있어요. 고르지 않으면 일반으로 계산해요.',
-  },
-  weeklyPick: { title: '바뀐 등급을 골라 주세요', description: '바꾼 메이플 ID는 그 등급이 시작된 날을 함께 받아요.' },
-  confirm: { title: '이 등급이 맞나요?', description: '경매장 수수료와 스타포스 비용을 이 등급으로 계산해요.' },
-  weeklyConfirm: { title: '이번 주 MVP 등급이 맞나요?', description: '등급이 바뀌었으면 수정을 눌러 주세요.' },
-} as const
-
 function initialGradeOf(account: MvpAskAccount): MvpGradeKey {
   return account.currentGrade ?? 'normal'
 }
@@ -52,7 +45,7 @@ export function MvpGradeModal(props: MvpGradeModalProps): React.JSX.Element {
   const today = props.todayDateKey
   const floorDate = historyFloorDateKey(today)
 
-  const [screen, setScreen] = useState<Screen>(weekly ? 'confirm' : 'pick')
+  const [screen, setScreen] = useState<MvpAskScreen>(weekly ? 'confirm' : 'pick')
   const [grades, setGrades] = useState<Record<string, MvpGradeKey>>(() =>
     Object.fromEntries(accounts.map((account) => [account.accountId, initialGradeOf(account)])),
   )
@@ -66,18 +59,8 @@ export function MvpGradeModal(props: MvpGradeModalProps): React.JSX.Element {
   const startOf = (account: MvpAskAccount): string => starts[account.accountId] ?? today
   // 주간 확인은 바꾼 ID 만 시작일을 받는다. 처음 고르는 흐름은 모든 ID 가 새 기록이다.
   const changedOf = (account: MvpAskAccount): boolean => !weekly || gradeOf(account) !== initialGradeOf(account)
-  const startLabel = weekly ? '바뀐 등급 적용 시작일' : '적용 시작일'
-
-  const copy =
-    screen === 'confirm'
-      ? weekly
-        ? COPY.weeklyConfirm
-        : COPY.confirm
-      : weekly
-        ? COPY.weeklyPick
-        : ask.kind === 'newId'
-          ? COPY.newId
-          : COPY.select
+  const startLabel = mvpAskStartLabelOf(ask.kind)
+  const copy = mvpAskCopyOf(ask.kind, screen)
 
   function done(): void {
     props.onDone({
@@ -157,8 +140,8 @@ export function MvpGradeModal(props: MvpGradeModalProps): React.JSX.Element {
               <MvpWeeklyOffRow checked={weeklyOff} onChange={setWeeklyOff} />
               {ask.kind !== 'weekly' && ask.bulk && (
                 <MvpCheckRow
-                  label="지난 기록에도 수수료 적용하기"
-                  hint="적용 시작일부터의 판매 기록에 수수료를 반영해요. 직거래 기록은 나중에 없음으로 고칠 수 있어요."
+                  label={MVP_BULK_APPLY_CHECK.label}
+                  hint={MVP_BULK_APPLY_CHECK.hint}
                   checked={bulkApply}
                   onChange={setBulkApply}
                 />

@@ -21,6 +21,7 @@ import type { MvpAskAccount } from '@maple-routine/core/features/mvp-grade/flow-
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { formatDayLabel, monthKeyOf } from '@maple-routine/core/lib/calendar'
 import { mvpBenefitText, type MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
+import { MVP_WEEKLY_OFF_CHECK } from '@maple-routine/core/features/mvp-grade/ask-copy'
 
 /** ID 카드의 머리. 목록을 못 받은 ID 는 대표 캐릭터 없이 이름만 선다. */
 function Identity(props: { account: MvpAskAccount }): React.JSX.Element {
@@ -196,8 +197,8 @@ export function MvpCheckRow(props: {
 export function MvpWeeklyOffRow(props: { checked: boolean; onChange: (checked: boolean) => void }): React.JSX.Element {
   return (
     <MvpCheckRow
-      label="앞으로 등급은 직접 바꿀게요"
-      hint="매주 등급 변경 여부를 확인하지 않아요. 설정에서 바꿀 수 있어요."
+      label={MVP_WEEKLY_OFF_CHECK.label}
+      hint={MVP_WEEKLY_OFF_CHECK.hint}
       checked={props.checked}
       onChange={props.onChange}
     />
