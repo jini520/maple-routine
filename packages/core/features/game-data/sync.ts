@@ -98,11 +98,14 @@ export function useGameDataStatus(): GameDataStatus {
  *
  * 값은 조회 모듈이 읽는 표와 같은 객체다. 화면은 대개 값을 쓰지 않고 다시 그릴 때를 알기 위해 부른다.
  *
+ * 구운 HTML 과 그 하이드레이션은 받기 전의 처음 표로 그린다. 웹은 로그인 없는 페이지(유틸리티)를 서버에서 굽는데, 서버에는 받은 표가 없다.
+ * 하이드레이션이 끝나면 지금 표로 다시 그린다.
+ *
  * @example const catalog = useGameTable('bosses')
  */
 export function useGameTable<K extends GameDataSection>(section: K): GameData[K] {
   const table = SECTIONS[section].table
-  return useSyncExternalStore(table.subscribe, table.get)
+  return useSyncExternalStore(table.subscribe, table.get, () => INITIAL_GAME_DATA[section])
 }
 
 /** 칸 열아홉이 전부 계약을 지키면 그 값, 하나라도 어기거나 빠지면 `null`. 표 하나가 빈 채로 화면을 열 수 없다. */

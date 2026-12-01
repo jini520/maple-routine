@@ -18,6 +18,8 @@
  */
 
 import { parseShares } from '../boss/party-shares'
+import { acceptUnitText, mesoTextOfUnit, unitTextOf } from '../meso-input/meso-unit'
+import type { MesoUnit } from '../../types/meso-unit'
 
 /**
  * 수수료율(%). MVP 실버 등급 이상이면 경매장 수수료가 5% → 3% 로 내려간다.
@@ -40,6 +42,23 @@ export const MAX_SALE_PRICE_MESO = 9_999_999_999_999
  * 파티원 수 상한. 보스 표(서버 게임 데이터 `bosses` 칸)의 `rules.defaultMaxPartySize`(사용자 확인값)와 같은 값이다.
  */
 export const MAX_PARTY_SIZE = 6
+
+/**
+ * 판매가 칸에 남길 글자. 숫자와 소수점만 흘리고, **상한을 넘으면 상한에서 멈춘다.** 글자는 고른 단위의 글자다(`99.9`).
+ *
+ * 입력 카드처럼 앞 글자로 되돌리지 않는 것은 이 칸이 붙여넣기도 받기 때문이다. 상한을 넘으면 `N × 100` 이 안전 정수를 벗어나 계산이
+ * 조용히 틀린다.
+ *
+ * @example acceptSalePriceText('', '99999999999999999', 'base') // '9999999999999'
+ */
+export function acceptSalePriceText(prev: string, text: string, unit: MesoUnit): string {
+  const accepted = acceptUnitText(prev, text, unit)
+  const int = text.replace(/[^0-9.]/g, '').split('.')[0] ?? ''
+  if (accepted === prev && int !== '' && Number(mesoTextOfUnit(int, unit)) > MAX_SALE_PRICE_MESO) {
+    return unitTextOf(String(MAX_SALE_PRICE_MESO), unit)
+  }
+  return accepted
+}
 
 export interface ItemSplitInput {
   salePriceMeso: number
@@ -72,10 +91,11 @@ export function transferPerMember(input: ItemSplitInput): number | null {
   if (input.partySize < 2) return null
 
   const netProceeds = netProceedsMeso(input.salePriceMeso, input.saleFeePercent)
+  // 분배 수수료는 고른 값을 넘긴다. 비우면 MVP 등급 표에서 일반 요율을 찾는데, 웹은 게임 데이터를 받기 전에도 이 계산기를 그린다.
   const { myShare, sharesTotal, isEven } = parseShares({
     myShare: input.myShare ?? null,
     sharesTotal: input.sharesTotal ?? null,
-    splitFeePercent: null,
+    splitFeePercent: input.splitFeePercent,
   })
   if (isEven) return Math.floor((netProceeds * 100) / (input.partySize * 100 - input.splitFeePercent))
 
