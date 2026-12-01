@@ -28,7 +28,7 @@ import { useApiKeyNotice } from '@maple-routine/core/features/auth/use-api-key-n
 import { Button, Text, UsersIcon } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
 import { CharacterManageBody } from '../../components/organisms/CharacterManage/CharacterManageBody'
-import { useCharacterManage } from '../../hooks/useCharacterManage'
+import { useCharacterManage } from '@maple-routine/core/features/character-manage/use-character-manage'
 import { TaskProgressModal } from '../../components/organisms/TaskProgressModal/TaskProgressModal'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'

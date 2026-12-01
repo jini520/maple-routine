@@ -30,7 +30,7 @@
 | `components/organisms/CharacterManage/` | 캐릭터 관리 본문. 고른 목록과 후보를 한 격자에 그린다 |
 | `components/organisms/CharacterRow/` | 캐릭터 관리의 카드 한 장 |
 | `components/organisms/AccountSelect/` | 메이플 ID 드롭다운 |
-| `hooks/useCharacterManage.ts` · `useAccountRosters.ts` · `useKnownProfiles.ts` · `useSelectionDraft.ts` | 캐릭터 관리 화면 로직 |
+| `features/character-manage/use-character-manage.ts` · `use-account-rosters.ts` · `use-known-profiles.ts` · `use-selection-draft.ts` | 캐릭터 관리 화면 로직. 앱의 캐릭터 관리 · 캐릭터 설정과 웹의 온보딩 창이 함께 쓴다 |
 | `features/character-manage/derivations.ts` · `grid-split.ts` | 계정 요약 · 넥슨 계정 묶음(`groupAccountSummaries`) · 위 목록 뷰 · 격자 순서에서 고른 목록 자르기 |
 | `lib/maple-id-name.ts` | 메이플 ID 의 이름. 사용자가 바꾼 이름이 있으면 그것, 없으면 `메이플ID-` 와 ID 앞 8자다. 앱 전체가 이 이름을 쓴다([[ADR-101]] 결정 8) |
 | `features/maple-id/names.ts` | 사용자가 바꾼 메이플 ID 이름을 든 스토어와 화면이 쓰는 이름 훅(`useMapleIdNameOf`) |

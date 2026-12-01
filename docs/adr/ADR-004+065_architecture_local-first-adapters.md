@@ -130,8 +130,7 @@ autolinking 으로 바이너리에 들어간다.
 | `TodayScreen` | `storage/character-basic-cache` 의 `getCachedCharacterBasic` | `features/schedule-sync/use-schedule-queries.ts` 의 `useCharacterProfiles`. 쿼리 캐시 `characterBasic(ocid)` 을 읽는다 |
 | `TodayScreen` | `storage/boss-drops` 의 `getBossDropRecordsRevision` | `features/boss-profit/drop-history-query.ts` 의 `useDropHistory`. 드롭 기록의 판은 화면이 아니라 쿼리 무효화가 본다([[ADR-142]] 결정 6) |
 
-`hooks/` 와 `components/` 는 이 검사에 들지 않는다. `hooks/useKnownProfiles.ts` 도 저장소가 아니라
-`features/schedule-sync/read-schedule.ts` 의 `readCharacterBasic` 으로 쿼리 캐시를 읽는다.
+`hooks/` 와 `components/` 는 이 검사에 들지 않는다.
 
 ## 테스트
 

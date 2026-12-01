@@ -36,7 +36,7 @@ import { EmptyState } from '../../molecules/EmptyState/EmptyState'
 import { ErrorState } from '../../molecules/ErrorState/ErrorState'
 import { StaleBanner } from '../../molecules/ErrorState/StaleBanner'
 import { AccountSelect } from '../AccountSelect/AccountSelect'
-import type { CharacterManageController } from '../../../hooks/useCharacterManage'
+import type { CharacterManageController } from '@maple-routine/core/features/character-manage/use-character-manage'
 
 export interface CharacterManageBodyProps {
   manage: CharacterManageController

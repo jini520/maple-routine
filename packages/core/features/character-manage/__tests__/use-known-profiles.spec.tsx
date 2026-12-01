@@ -1,18 +1,19 @@
+/** @jest-environment jsdom */
 // 이름·레벨·얼굴 표를 어디서 모으는가.
 //
 // 가르기 전에는 이 규칙 둘이 컨트롤러 안에 있어서 직접 물을 자리가 없었다. **캐시가 이긴다**와
 // **miss 는 적지 않는다**가 그것이고, 뒤엣것은 어기면 **아직 모른다** 가 **그런 것은 없다** 로
 // 굳는다. 캐시는 쿼리 캐시 `characterBasic(ocid)` 라 `setQueryData` 로 심는다.
-import { renderHook, waitFor } from '@testing-library/react-native'
+import { renderHook, waitFor } from '@testing-library/react'
 
-import { queryClient } from '@maple-routine/core/features/query/client'
-import { queryKeys } from '@maple-routine/core/features/query/keys'
-import type { CachedCharacterBasicEntry } from '@maple-routine/core/storage/character-basic-cache'
-import { getScheduleProbeLedger } from '@maple-routine/core/storage/schedule-probe-ledger'
-import type { CharacterPickerEntry } from '@maple-routine/core/types'
-import { useKnownProfiles, type KnownProfiles } from '../useKnownProfiles'
+import { queryClient } from '../../query/client'
+import { queryKeys } from '../../query/keys'
+import type { CachedCharacterBasicEntry } from '../../../storage/character-basic-cache'
+import { getScheduleProbeLedger } from '../../../storage/schedule-probe-ledger'
+import type { CharacterPickerEntry } from '../../../types'
+import { useKnownProfiles, type KnownProfiles } from '../use-known-profiles'
 
-jest.mock('@maple-routine/core/storage/schedule-probe-ledger', () => ({
+jest.mock('../../../storage/schedule-probe-ledger', () => ({
   getScheduleProbeLedger: jest.fn(),
 }))
 

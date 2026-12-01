@@ -6,10 +6,12 @@
 // 파일 끝의 두 묶음은 `moveOcid` 를 직접 묻는다. 끌기 자체는 jest 가 한 줄도 못 보므로(제스처는
 // 네이티브가 인식하고 레이아웃도 계산되지 않는다) **어떤 배열이 되는가** 만 순수 함수로 내려 둔
 // 것이고, 마지막 묶음은 그 함수가 라이브러리와 같은 규칙인지 맞대 본다.
+//
+// 훅은 웹 온보딩도 쓰여 core 에 있지만 이 테스트는 앱에 남는다. 맞대 보는 끌기 라이브러리(`react-native-sortables`)가 앱의 의존성이다.
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 
 import { getRepresentativeCharacter } from '@maple-routine/core/storage/character-selection'
-import { moveOcid, useSelectionDraft, type SelectionDraft } from '../useSelectionDraft'
+import { moveOcid, useSelectionDraft, type SelectionDraft } from '@maple-routine/core/features/character-manage/use-selection-draft'
 import {
   resetWorldLeapStoreForTests,
   useWorldLeapStore,

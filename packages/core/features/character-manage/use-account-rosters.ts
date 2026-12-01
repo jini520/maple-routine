@@ -17,21 +17,21 @@
  * @example
  * const roster = useAccountRosters()
  */
-import { currentCredentials } from '@maple-routine/core/features/auth/current-credential'
+import { currentCredentials } from '../auth/current-credential'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { groupAccountSummaries, type AccountSummaryView } from '@maple-routine/core/features/character-manage/derivations'
-import { CHARACTER_BASIC_TTL_MS } from '@maple-routine/core/features/schedule-sync/character-basic-fetch'
+import { groupAccountSummaries, type AccountSummaryView } from './derivations'
+import { CHARACTER_BASIC_TTL_MS } from '../schedule-sync/character-basic-fetch'
 import {
   getCharacterPickerRoster,
   toScheduleSyncError,
   type ScheduleSyncError,
-} from '@maple-routine/core/features/schedule-sync/schedule-sync'
-import { fetchCharacterListsCached } from '@maple-routine/core/features/mvp-grade/character-list'
-import { CredentialFailure } from '@maple-routine/core/features/schedule-sync/errors'
-import type { CharacterPickerEntry } from '@maple-routine/core/types'
-import type { NexonCredential } from '@maple-routine/core/types/auth'
-import { apiKeyValueOf } from '@maple-routine/core/lib/nexon-credential'
+} from '../schedule-sync/schedule-sync'
+import { fetchCharacterListsCached } from '../mvp-grade/character-list'
+import { CredentialFailure } from '../schedule-sync/errors'
+import type { CharacterPickerEntry } from '../../types'
+import type { NexonCredential } from '../../types/auth'
+import { apiKeyValueOf } from '../../lib/nexon-credential'
 
 /** 계정 하나의 후보 목록 + **성공 도장**. 도장이 없으면 TTL 판정에서 아직 이다. */
 interface AccountRoster {

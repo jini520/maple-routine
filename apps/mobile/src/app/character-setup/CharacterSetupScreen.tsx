@@ -35,7 +35,7 @@ import { Button, Spinner, Text } from '../../components/atoms'
 import { CharacterManageBody } from '../../components/organisms/CharacterManage/CharacterManageBody'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { EntryScroll } from '../../components/templates/EntryScroll/EntryScroll'
-import { useCharacterManage } from '../../hooks/useCharacterManage'
+import { useCharacterManage } from '@maple-routine/core/features/character-manage/use-character-manage'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 
 /** 대기의 두 단. `saving` 은 CTA 스피너, `seeding` 은 화면 전체 스피너. */
