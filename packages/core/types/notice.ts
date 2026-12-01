@@ -59,9 +59,9 @@ export interface Notice {
    * 된다. `fetchNotice` 로 한 건을 받을 때만 온다.
    */
   blocks?: NoticeBlock[]
-  /** 이벤트 · 캐시샵 배너 그림. 넥슨 목록에서 읽는 앱 쪽 값이라 서버 계약에는 없다. */
+  /** 이벤트 · 캐시샵 배너 그림. 앱은 넥슨 목록에서, 키 없는 웹은 서버 목록에서 읽는다. */
   thumbnailUrl?: string
-  /** 이벤트 · 판매 기간(ISO UTC). 넥슨 목록에서 읽고, 캐시샵 상시 판매는 둘 다 없다. */
+  /** 이벤트 · 판매 기간(ISO UTC). 넥슨 목록이나 서버 목록에서 읽고, 캐시샵 상시 판매는 둘 다 없다. */
   startsAt?: string
   endsAt?: string
 }

@@ -50,7 +50,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | slug | 다루는 것 | 기능 문서 |
 |---|---|---|
 | `auth` | API 키 입력 · 검증 · 넥슨 로그인 | `features/auth.md` |
-| `app-entry` | 앱을 켜면 서는 화면 · 캐릭터 설정 | `features/app-entry.md` |
+| `app-entry` | 앱을 켜면 서는 화면 · 캐릭터 설정 · 웹 비로그인 홈 | `features/app-entry.md` |
 | `character` | 추적 캐릭터 · 캐릭터 관리 · 캐릭터 선택 · 초상화 | (재작성 때 정한다) |
 | `content-scheduler` | 일일 · 주간 컨텐츠 진행 | `features/content-scheduler.md` |
 | `boss-scheduler` | 보스 진행 · 파티 인원 · 분배 비율 | `features/boss-scheduler.md` |

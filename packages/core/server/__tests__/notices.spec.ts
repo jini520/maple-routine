@@ -105,6 +105,23 @@ describe('계약을 어긴 응답', () => {
     })
   })
 
+  // 키 없는 웹이 이벤트 · 캐시샵 배너를 이 값으로 그린다. 글자가 아닌 값까지 넘기면 그림 주소 자리에 숫자가 들어간다.
+  it('배너 그림 주소와 기간은 글자일 때만 싣는다', async () => {
+    const 배너 = {
+      ...응답.items[0],
+      kind: 'event',
+      thumbnailUrl: 'https://img.test/7.png',
+      startsAt: '2026-10-15T01:00:00.000Z',
+      endsAt: 7,
+    }
+    jest.spyOn(global, 'fetch').mockResolvedValue(ok({ items: [배너], nextCursor: null }))
+
+    const [notice] = (await fetchNotices(20, ['event'])) ?? []
+
+    expect(notice).toMatchObject({ thumbnailUrl: 'https://img.test/7.png', startsAt: '2026-10-15T01:00:00.000Z' })
+    expect(notice).not.toHaveProperty('endsAt')
+  })
+
   it('분류를 주면 주소에 싣는다', async () => {
     const spy = jest.spyOn(global, 'fetch').mockResolvedValue(ok(응답))
 
