@@ -6,9 +6,11 @@
     "start": "pnpm --filter @maple-routine/mobile start",
     "ios": "pnpm --filter @maple-routine/mobile ios",
     "android": "pnpm --filter @maple-routine/mobile android",
+    "web": "pnpm --filter @maple-routine/web dev",
+    "build:web": "pnpm --filter @maple-routine/web build",
     "test": "jest",
     "lint": "eslint .",
-    "typecheck": "tsgo --noEmit && tsgo --noEmit -p packages/core && tsgo --noEmit -p apps/mobile",
+    "typecheck": "tsgo --noEmit && tsgo --noEmit -p packages/core && tsgo --noEmit -p apps/mobile && tsgo --noEmit -p apps/web",
     "assets:gen": "pnpm --filter @maple-routine/mobile assets:gen",
     "build:site": "node scripts/build-site.mjs",
     "deploy:site": "bash scripts/deploy-site.sh"

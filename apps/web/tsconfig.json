@@ -1,0 +1,33 @@
+{
+  // 웹의 타입 검사 설정. 저장소 루트의 `pnpm typecheck` 가 이 파일도 함께 돌린다. `next build` 도 이 파일로 검사한다.
+  // 모듈 해석은 core 와 같은 `bundler` 다. core 의 원본을 웹 번들러가 그대로 읽으므로 타입 검사도 같은 규칙으로 찾아야 한다.
+  // 앱과 달리 `react-native` 조건과 `.native` 접미사를 두지 않는다. 웹은 core 의 기본 파일을 쓴다.
+  // `next build` 는 빠진 권장 값과 `include` 경로를 이 파일에 써 넣으면서 주석을 지운다. 그래서 Next 가 넣는 값은 미리 모두 적어 둔다.
+  "compilerOptions": {
+    "strict": true,
+    "target": "es2022",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "module": "esnext",
+    "moduleDetection": "force",
+    "moduleResolution": "bundler",
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowJs": false,
+    "incremental": true,
+    "plugins": [{ "name": "next" }],
+    "types": ["jest", "node"]
+  },
+  "include": [
+    "next-env.d.ts",
+    "next.config.ts",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": ["node_modules", "out"]
+}
