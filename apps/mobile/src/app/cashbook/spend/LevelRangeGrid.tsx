@@ -13,7 +13,7 @@ import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import { useThemeAppearance } from '../../../theme/context'
-import { canPick, gridColumns, pickLevel, type LevelRange, type RangeEnd } from './level-range'
+import { levelCellsOf, pickLevel, type LevelRange, type RangeEnd } from '@maple-routine/core/lib/cashbook/level-range'
 
 /** 고른 탭의 그림자. 세그먼트의 고른 칸과 같다. 트랙에서 떠 보이게 하는 몫이다. */
 const TAB_SHADOW = {
@@ -24,7 +24,7 @@ const TAB_SHADOW = {
   elevation: 2,
 } as const
 
-/** 숨쉬는 그림자가 내려가는 바닥과 한 방향 시간(ms). 왕복이라 한 주기는 두 배다. 모션 줄이기를 켜면 바닥에 멈춘다. */
+/** 숨쉬는 그림자가 내려가는 바닥과 한 방향 시간(ms). 왕복이라 한 주기는 두 배다. 모션 줄이기를 켜면 돌지 않고 가장 진한 채 멈춘다. */
 const BREATH_DIM = 0.25
 const BREATH_MS = 1100
 
@@ -80,9 +80,8 @@ export function LevelRangeGrid(props: {
   testID: string
 }): React.JSX.Element {
   const { range, editing } = props
-  const columns = gridColumns(props.min, props.max)
-  const levels = Array.from({ length: props.max - props.min + 1 }, (_, index) => props.min + index)
   const disabled = props.disabled === true
+  const { columns, cells } = levelCellsOf({ min: props.min, max: props.max, range, editing, disabled })
 
   function tab(end: RangeEnd, caption: string, level: number): React.JSX.Element {
     const on = !disabled && editing === end
@@ -115,14 +114,7 @@ export function LevelRangeGrid(props: {
       </View>
 
       <View className="flex-row flex-wrap">
-        {levels.map((level, index) => {
-          const column = index % columns
-          const inside = !disabled && level >= range.from && level <= range.to
-          const end = !disabled && (level === range.from || level === range.to)
-          const pickable = !disabled && canPick(range, editing, level, props.max)
-          // 띠는 줄 끝 · 범위 끝에서만 둥글다. 칸 사이를 틈 없이 이어야 한 범위로 읽힌다.
-          const roundLeft = level === range.from || column === 0
-          const roundRight = level === range.to || column === columns - 1 || level === props.max
+        {cells.map(({ level, inside, end, pickable, band }) => {
           return (
             <Pressable
               key={level}
@@ -138,16 +130,16 @@ export function LevelRangeGrid(props: {
               className="items-center justify-center"
               style={{ width: `${100 / columns}%`, height: CELL_HEIGHT }}
             >
-              {inside && range.from !== range.to && (
+              {band !== null && (
                 <View
                   className="absolute bottom-[3px] top-[3px] bg-primary-tint"
                   style={{
-                    left: level === range.from ? '50%' : 0,
-                    right: level === range.to ? '50%' : 0,
-                    borderTopLeftRadius: roundLeft ? 999 : 0,
-                    borderBottomLeftRadius: roundLeft ? 999 : 0,
-                    borderTopRightRadius: roundRight ? 999 : 0,
-                    borderBottomRightRadius: roundRight ? 999 : 0,
+                    left: band.halfStart ? '50%' : 0,
+                    right: band.halfEnd ? '50%' : 0,
+                    borderTopLeftRadius: band.roundStart ? 999 : 0,
+                    borderBottomLeftRadius: band.roundStart ? 999 : 0,
+                    borderTopRightRadius: band.roundEnd ? 999 : 0,
+                    borderBottomRightRadius: band.roundEnd ? 999 : 0,
                   }}
                 />
               )}

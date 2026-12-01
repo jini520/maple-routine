@@ -13,7 +13,7 @@ import { acceptUnitText, mesoTextOfUnit, shownUnitText, unitTextOf } from '@mapl
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import type { MesoUnit, MesoUnitKey } from '@maple-routine/core/types/meso-unit'
 import { ChevronDown, Minus, Plus, StickyNote } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 
 import { imageSrc } from '../../lib/image-ref'
 import { usePopoverAnchor } from '../../lib/use-popover-anchor'
@@ -151,6 +151,8 @@ export interface SelectRowOption<V extends string | null = string> {
   readonly icon?: ImageAssetRef | null
   /** 목록 줄 오른쪽 끝의 글자. 조각 칸 캐릭터의 `보유 n개` 다. 닫힌 줄에는 적지 않는다 */
   readonly note?: string | null
+  /** 목록의 묶음 이름. 앞 보기와 다르면 그 앞에 묶음 머리가 선다. 심볼(아케인 · 어센틱 · 만렙)과 헥사 코어 종류다 */
+  readonly group?: string
 }
 
 /** 가계부 폼이 받는 캐릭터. 캐릭터 고르개에 이름과 월드 엠블럼이 선다 */
@@ -159,6 +161,8 @@ export interface CashbookCharacter {
   readonly name: string
   readonly worldKey: string | null
   readonly level?: number | null
+  /** 직업. 헥사 매트릭스 폼이 직업의 코어 목록을 고른다. 모르면 코어를 못 고른다 */
+  readonly jobClass?: string | null
 }
 
 /**
@@ -204,7 +208,7 @@ function OptionValue({ option, ink, sub }: { readonly option: SelectRowOption<st
  * 목록에서 하나를 고르는 줄. 앱의 `SelectRow` 다. 누르면 줄 아래에 목록이 펴진다.
  *
  * 값이 `null` 인 보기(`선택 안함`)를 고르면 닫힌 줄에 자리표시자가 선다. 사냥터 칸은 줄 안 둘째 줄(`below`)에 포스 · 레벨 · 마릿수 캡슐을
- * 두고, 목록 줄을 따로 그린다(`renderOption`).
+ * 두고, 목록 줄을 따로 그린다(`renderOption`). 보기가 묶음(`group`)을 들면 묶음마다 머리가 선다. 앱 `SelectField` 의 묶음 머리와 같다.
  *
  * @example <SelectRow label="캐릭터" placeholder="캐릭터 선택" options={options} selected={form.ocid} onSelect={form.setOcid} />
  */
@@ -215,7 +219,9 @@ export function SelectRow<V extends string | null = string>({
   selected,
   onSelect,
   renderOption,
+  value,
   below,
+  disabled = false,
 }: {
   readonly label: string
   readonly placeholder: string
@@ -224,8 +230,12 @@ export function SelectRow<V extends string | null = string>({
   readonly onSelect: (value: V) => void
   /** 목록 줄의 내용. 없으면 그림 · 레벨 · 이름 · 오른쪽 글자다 */
   readonly renderOption?: (option: SelectRowOption<V>, selected: boolean) => ReactNode
+  /** 닫힌 줄의 값. 없으면 고른 보기의 그림 · 이름이다. 헥사 코어는 종류와 이름을 한 줄에 둔다 */
+  readonly value?: ReactNode
   /** 줄 안 둘째 줄 */
   readonly below?: ReactNode
+  /** 고를 보기가 아직 없다. 헥사 코어는 캐릭터를 고르기 전이다. 자리표시자가 그 까닭을 말한다 */
+  readonly disabled?: boolean
 }) {
   const { ref, rect, toggle, close } = usePopoverAnchor<HTMLDivElement>()
   const current = selected === null ? undefined : options.find((option) => option.value === selected)
@@ -237,18 +247,21 @@ export function SelectRow<V extends string | null = string>({
   }, [open])
   return (
     <>
-      <div ref={ref} className="flex flex-col gap-2 rounded-[10px] bg-field px-3 py-2 has-[>button:hover]:bg-hover">
+      <div ref={ref} className="flex flex-col gap-2 rounded-[10px] bg-field px-3 py-2 has-[>button:enabled:hover]:bg-hover">
         <button
           type="button"
           aria-label={`${label} 고르기`}
           aria-haspopup="listbox"
           aria-expanded={rect !== null}
+          disabled={disabled}
           onClick={toggle}
           className="flex h-7 w-full items-center gap-3"
         >
           <RowLabel label={label} />
           <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
-            {current === undefined ? (
+            {value !== undefined ? (
+              value
+            ) : current === undefined ? (
               <span className="text-sm text-text-subtle">{placeholder}</span>
             ) : (
               <OptionValue option={current} ink="font-bold text-text" sub="text-text-muted" />
@@ -261,35 +274,43 @@ export function SelectRow<V extends string | null = string>({
       {rect === null ? null : (
         <AnchoredPopover anchor={ref} anchorRect={rect} align="end" label={label} onClose={close} className="rounded-[16px] p-1.5">
           <div ref={list} role="listbox" aria-label={label} className="flex max-h-[300px] flex-col gap-0.5 overflow-y-auto" style={{ width: rect.width - 12 }}>
-            {options.map((option) => {
+            {options.map((option, index) => {
               const on = option.value === selected
+              // 묶음 머리는 첫 묶음 말고는 위를 더 띄운다. 머리만 붙어 있으면 앞 묶음의 끝이 안 보인다. 선은 긋지 않는다.
+              const opensGroup = option.group !== undefined && option.group !== options[index - 1]?.group
               return (
-                <button
-                  key={option.value ?? ''}
-                  type="button"
-                  role="option"
-                  aria-selected={on}
-                  onClick={() => {
-                    onSelect(option.value)
-                    close()
-                  }}
-                  className={`flex min-h-10 shrink-0 items-center gap-2 rounded-[10px] px-2.5 py-2 text-left hover:bg-hover ${on ? 'bg-field' : ''}`}
-                >
-                  {renderOption === undefined ? (
-                    <>
-                      <OptionValue
-                        option={option}
-                        ink={on ? 'font-bold text-accent-ink' : option.value === null ? 'text-text-subtle' : 'font-bold text-text'}
-                        sub={on ? 'text-accent-ink' : 'text-text-muted'}
-                      />
-                      {option.note == null ? null : (
-                        <span className={`ml-auto shrink-0 text-11 tabular-nums ${on ? 'text-accent-ink' : 'text-text-muted'}`}>{option.note}</span>
-                      )}
-                    </>
-                  ) : (
-                    renderOption(option, on)
-                  )}
-                </button>
+                <Fragment key={option.value ?? ''}>
+                  {opensGroup ? (
+                    <p aria-hidden="true" className={`px-2.5 pb-1 text-11 font-bold text-text-subtle ${index === 0 ? 'pt-1' : 'pt-3'}`}>
+                      {option.group}
+                    </p>
+                  ) : null}
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={on}
+                    onClick={() => {
+                      onSelect(option.value)
+                      close()
+                    }}
+                    className={`flex min-h-10 shrink-0 items-center gap-2 rounded-[10px] px-2.5 py-2 text-left hover:bg-hover ${on ? 'bg-field' : ''}`}
+                  >
+                    {renderOption === undefined ? (
+                      <>
+                        <OptionValue
+                          option={option}
+                          ink={on ? 'font-bold text-accent-ink' : option.value === null ? 'text-text-subtle' : 'font-bold text-text'}
+                          sub={on ? 'text-accent-ink' : 'text-text-muted'}
+                        />
+                        {option.note == null ? null : (
+                          <span className={`ml-auto shrink-0 text-11 tabular-nums ${on ? 'text-accent-ink' : 'text-text-muted'}`}>{option.note}</span>
+                        )}
+                      </>
+                    ) : (
+                      renderOption(option, on)
+                    )}
+                  </button>
+                </Fragment>
               )
             })}
           </div>
@@ -362,6 +383,8 @@ export interface AmountInputProps {
   readonly idleText?: string
   /** 칸의 글자 모양. 없으면 줄 오른쪽 끝까지 차는 칸이다 */
   readonly className?: string
+  /** 지금은 칠 수 없는 칸. 헥사의 개당 가격은 곱할 개수가 없으면 잠긴다. 흐리게 하는 것은 줄의 몫이다 */
+  readonly disabled?: boolean
 }
 
 /**
@@ -387,6 +410,7 @@ export function AmountInput({
   note,
   idleText,
   className = INPUT_CLASS,
+  disabled = false,
 }: AmountInputProps) {
   const field = useRef<HTMLInputElement>(null)
   const floating = useFloatingRect(anchor)
@@ -432,6 +456,7 @@ export function AmountInput({
       <input
         ref={field}
         aria-label={label}
+        disabled={disabled}
         inputMode={unit === 'base' ? 'numeric' : 'decimal'}
         placeholder={placeholder}
         value={shown}

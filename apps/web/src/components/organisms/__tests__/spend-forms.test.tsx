@@ -58,19 +58,14 @@ function tile(markup: string, key: string): string {
 }
 
 describe('지출 분류 고르기', () => {
-  // 웹에 폼이 있는 지출만 눌린다. 나머지 분류를 누르면 아무 일이 없어 흐리게 잠근다.
-  it('웹이 여는 지출 분류만 눌리고 나머지는 흐리다', () => {
+  // 지출 분류는 모두 웹에 폼이 있다. 서버 표에 분류가 늘면 웹에 그 폼이 없어 칸이 흐리게 잠기므로 여기서 먼저 걸린다.
+  it('지출 분류 고르기의 칸이 모두 눌리고, 어느 분류의 기록이든 고쳐 열 수 있다', () => {
     const markup = html(<CashbookCategoryPicker categories={spendCategories()} openKeys={WEB_SPEND_KEYS} onSelect={noop} />)
-    for (const key of WEB_SPEND_KEYS) expect(tile(markup, key)).not.toContain('disabled')
-    expect(tile(markup, 'symbol')).toContain('disabled')
-  })
-
-  // 수입 이전 · 환전은 `기타` 로 저장된다. 분류만 보고 열면 그 기록이 웹에 없는 폼이거나 기타 폼으로 열린다.
-  it('웹에 그 폼이 있는 지출 기록만 고쳐 열 수 있다', () => {
+    for (const { key } of spendCategories()) expect(tile(markup, key)).not.toContain('disabled')
+    for (const category of ['symbol', 'hexa_matrix'] as const) expect(isWebSpendRecord(spend({ category }))).toBe(true)
+    // 수입 이전 · 환전은 `기타` 로 저장된다. 분류만 보고 열면 기타 폼으로 열려 그 기록을 적은 폼으로 연다.
     const transfer = { receiverOcid: 'ocid-sena', transferMeso: 1, feePercent: 3, feeAuto: true }
     expect(isWebSpendRecord(spend({ transfer }))).toBe(true)
-    expect(isWebSpendRecord(spend({ category: 'content' }))).toBe(true)
-    expect(isWebSpendRecord(spend({ category: 'hexa_matrix' }))).toBe(false)
   })
 })
 

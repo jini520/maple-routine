@@ -6,6 +6,7 @@ import type { LoadFragmentStorage } from '@maple-routine/core/features/cashbook/
 import type { MesoRateLoad } from '@maple-routine/core/features/cashbook/meso-rate'
 import type { IncomeDraft, SpendDraft, SpendSheetState } from '@maple-routine/core/features/cashbook/records'
 import { spendFormCategoryOf } from '@maple-routine/core/features/cashbook/spend-form-category'
+import { symbolEarliestDateKey } from '@maple-routine/core/features/cashbook/symbol-spend-form'
 import {
   ACCOUNT_INCOME_CATEGORY_KEYS,
   ACCOUNT_SPEND_CATEGORY_KEYS,
@@ -16,6 +17,8 @@ import {
   type IncomeCategoryKey,
   type SpendCategoryKey,
 } from '@maple-routine/core/lib/cashbook/categories'
+import type { HexaStorages } from '@maple-routine/core/lib/cashbook/hexa-matrix'
+import type { HexaStorageChecks } from '@maple-routine/core/storage/hexa-storage-checks'
 import type { IncomeRecord } from '@maple-routine/core/storage/income'
 import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-boss-income-transfers'
 import type { LastEpicDungeonRewards } from '@maple-routine/core/storage/last-epic-dungeon-rewards'
@@ -32,22 +35,26 @@ import { CashbookCategoryPicker } from './CashbookCategoryPicker'
 import type { CashbookCharacter } from './CashbookFields'
 import { CATALOG_SPEND_KEYS, CatalogSpendForm, type CatalogSpendKey } from './CatalogSpendForm'
 import { EtcIncomeForm, EtcSpendForm } from './EtcForms'
+import { HexaMatrixForm } from './HexaMatrixForm'
 import { HuntIncomeForm } from './HuntIncomeForm'
 import { HuntLootSaleForm } from './HuntLootSaleForm'
 import { ItemBuyForm } from './ItemBuyForm'
 import { ItemSaleForm } from './ItemSaleForm'
 import { MesoMarketExchangeForm } from './MesoMarketExchangeForm'
 import { ModalFrame } from './ModalFrame'
+import { SymbolForm } from './SymbolForm'
 
 /**
- * 웹이 폼을 여는 수입 분류. 나머지는 분류 고르기에서 흐리게 잠긴다. 솔 에르다 조각은 분류 고르기에 없고 옛 조각 정산 기록을 고칠 때만 열린다.
- * 사냥 전리품 판매의 조각 칸이 그 자리를 이었다.
+ * 웹이 폼을 여는 수입 분류. 분류 고르기의 분류 모두다. 서버 표에 분류가 늘면 웹에 폼이 생길 때까지 흐리게 잠긴다. 솔 에르다 조각은 분류
+ * 고르기에 없고 옛 조각 정산 기록을 고칠 때만 열린다. 사냥 전리품 판매의 조각 칸이 그 자리를 이었다.
  */
 export const WEB_INCOME_KEYS = ['hunting', 'hunt_loot_sale', 'sol_erda_fragment', 'item_sale', 'etc'] as const satisfies readonly IncomeCategoryKey[]
 type WebIncomeKey = (typeof WEB_INCOME_KEYS)[number]
-/** 웹이 폼을 여는 지출 분류. 나머지는 분류 고르기에서 흐리게 잠긴다 */
+/** 웹이 폼을 여는 지출 분류. 분류 고르기의 분류 모두다. 서버 표에 분류가 늘면 웹에 폼이 생길 때까지 흐리게 잠긴다 */
 export const WEB_SPEND_KEYS = [
   ...CATALOG_SPEND_KEYS,
+  'symbol',
+  'hexa_matrix',
   'item_purchase',
   'etc',
   'boss_income_transfer',
@@ -123,6 +130,12 @@ export function CashbookModal(props: {
   readonly loadStoreOwnerOf?: () => Promise<(ocid: string) => { accountId: string; worldKey: string } | null>
   /** 한 캐릭터의 그 주 결정석 몫 조회. 주간 보스 수입 이전의 체크가 쓴다 */
   readonly loadWeekCrystalMeso?: (ocid: string, dateKey: string) => Promise<number>
+  /** 캐릭터의 기억한 심볼 · 헥사 코어 레벨 조회. 심볼 강화 · 헥사 스킬의 강화 전이 그 레벨로 선다 */
+  readonly loadRememberedLevels: (ocid: string, kind: 'symbol' | 'hexa') => Promise<Readonly<Record<string, number>>>
+  /** 캐릭터의 솔 에르다 조각 보관 조회. 헥사 매트릭스가 보관에서 가져올 몫을 센다 */
+  readonly loadHexaStorages: (ocid: string, dateKey: string, excludeRecordId: string | undefined) => Promise<HexaStorages | null>
+  /** 새 헥사 폼의 두 체크. 직전에 새 헥사 기록을 저장한 때의 상태다 */
+  readonly hexaStorageChecks: HexaStorageChecks
   readonly onSave: (draft: IncomeDraft) => void | Promise<void>
   /** 여러 줄을 한 번에. 사냥 전리품 판매가 아이템마다 · 캐릭터마다 한 줄씩 적는다 */
   readonly onSaveMany: (drafts: readonly IncomeDraft[]) => void | Promise<void>
@@ -192,7 +205,6 @@ export function CashbookModal(props: {
             {income ? (
               <CashbookCategoryPicker categories={incomePickerCategories()} openKeys={WEB_INCOME_KEYS} onSelect={setCategory} />
             ) : (
-              // 웹에 폼이 없는 지출 분류는 보이되 흐리게 잠근다.
               <CashbookCategoryPicker categories={spendCategories()} openKeys={WEB_SPEND_KEYS} onSelect={setCategory} />
             )}
           </div>
@@ -224,7 +236,8 @@ export function CashbookModal(props: {
           anchor={dateAnchor}
           anchorRect={dateRect}
           selected={dateKey}
-          min={props.floorDateKey}
+          // 심볼 강화는 비용 표가 서는 첫날 전으로 못 간다. 그 전에는 단계 비용이 없다.
+          min={category === 'symbol' ? symbolEarliestDateKey(props.floorDateKey) : props.floorDateKey}
           max={props.todayDateKey}
           onConfirm={(next) => {
             setDateKey(next)
@@ -287,6 +300,17 @@ function SpendForm({
   }
   if (category === 'meso_market_exchange') {
     return <MesoMarketExchangeForm {...formProps} accounts={modal.accounts} lastPointRate={modal.lastPointRate} />
+  }
+  if (category === 'symbol') return <SymbolForm {...formProps} loadRememberedLevels={modal.loadRememberedLevels} />
+  if (category === 'hexa_matrix') {
+    return (
+      <HexaMatrixForm
+        {...formProps}
+        hexaStorageChecks={modal.hexaStorageChecks}
+        loadRememberedLevels={modal.loadRememberedLevels}
+        loadHexaStorages={modal.loadHexaStorages}
+      />
+    )
   }
   // 메이플 ID 에 붙일 수 있는 분류만 ID 보기가 선다.
   return <EtcSpendForm {...formProps} accounts={ACCOUNT_SPEND_CATEGORY_KEYS.includes(category) ? modal.accounts : []} lastPointRate={modal.lastPointRate} />
