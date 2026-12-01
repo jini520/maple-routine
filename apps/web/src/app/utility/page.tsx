@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 
 import { menuTitle } from '../../navigation/menu'
+import { UtilityHomeHost } from './utility-home-host'
 
 export const metadata: Metadata = { title: menuTitle('/utility') }
 
-/** 본문은 이 페이지를 만들 때 채운다. 지금은 상단 바 · footer 틀만 보인다 */
+/** 유틸리티 홈. 도구 카드 셋이다 */
 export default function UtilityPage() {
-  return null
+  return <UtilityHomeHost />
 }
