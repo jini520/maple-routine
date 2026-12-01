@@ -7,6 +7,9 @@ export class NexonApiError extends Error {
    */
   developerKey?: string
 
+  /** 우리 서버가 서버의 키로 대신 부른 회차면 참. 개발자 키처럼 사용자가 고칠 수 없는 실패다. */
+  viaServer?: boolean
+
   constructor(message: string, options?: ErrorOptions) {
     super(message, options)
     this.name = 'NexonApiError'
@@ -132,4 +135,12 @@ export function isInvalidApiKeyError(error: unknown): boolean {
     return true
   }
   return error instanceof NexonBadRequestError && (error.code === 'OPENAPI00005' || error.code === 'OPENAPI00006')
+}
+
+/**
+ * 모든 로그인 사용자가 함께 쓰는 키(앱에 든 개발자 키 · 서버가 대신 부를 때의 서버 키)로 부른 회차의 실패인가.
+ * 사용자의 키 탓이 아니라서, 키를 지우거나 키 입력으로 보내면 안 된다.
+ */
+export function isSharedKeyFailure(error: unknown): boolean {
+  return error instanceof NexonApiError && (error.developerKey !== undefined || error.viaServer === true)
 }

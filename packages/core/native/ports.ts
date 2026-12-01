@@ -14,6 +14,8 @@
  * 안 걷히거나 광고가 안 뜨는 것이 정상 동작처럼 보인다.
  */
 
+import type { Platform } from '../types/auth'
+
 /**
  * OS 라이트/다크 설정 (2026-07-14).
  *
@@ -337,7 +339,7 @@ export interface UuidPort {
  * 버전은 앱 `package.json` 의 `version`(OTA 버전)이다. core 는 앱의 파일을 가져올 수 없어 앱이 넣는다.
  */
 export interface AppInfoPort {
-  platform(): 'ios' | 'android'
+  platform(): Platform
   version(): string
 }
 

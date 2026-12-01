@@ -8,8 +8,8 @@ import {
   NexonSignInRequiredError,
 } from '../errors'
 import { __setDeveloperKeysForTest } from '../developer-keys'
-import { requestJson, setFriendsStreamForTest, setMaintenanceReporter, setRetryWaitForTest } from '../http'
-import { KEY_REQUESTS_PER_SECOND, resetKeySlotsForTest } from '../key-rate-limit'
+import { requestJson, setFriendsStreamForTest, setMaintenanceReporter, setNexonProxy, setRetryWaitForTest } from '../http'
+import { KEY_REQUESTS_PER_SECOND, resetKeySlotsForTest, SERVER_PROXY_REQUESTS_PER_SECOND } from '../key-rate-limit'
 import type { StreamLine } from '../../server/friends-stream'
 import type { NexonCredential } from '../../types/auth'
 
@@ -438,6 +438,104 @@ describe('requestJson: 로그인은 프렌즈 밖 경로를 개발자 키로 부
 
     const headers = fetcher.mock.calls[0]?.[1]?.headers as Record<string, string>
     expect(headers['x-nxopen-api-key']).toBe('내키')
+  })
+})
+
+// 웹 번들에는 개발자 키가 없다. 누구나 개발자 도구로 번들을 열어 볼 수 있어서, 서버가 서버의 키로 대신 부른다.
+describe('requestJson: 대리 경로가 꽂혀 있으면 로그인의 프렌즈 밖 경로를 서버가 대신 부른다', () => {
+  const 로그인 = { type: 'login', value: '내세션', accountId: null } as const
+  const 밖 = '/maplestory/v1/character/basic?ocid=x'
+  const 대리 = jest.fn<Promise<Response>, [string, string, AbortSignal]>()
+
+  beforeEach(() => {
+    대리.mockReset()
+    setNexonProxy(대리)
+  })
+
+  afterEach(() => {
+    setNexonProxy(null)
+    setFriendsStreamForTest(null)
+    __setDeveloperKeysForTest([])
+  })
+
+  it('개발자 키 없이 세션과 경로를 대리 경로에 넘기고 넥슨에 직접 가지 않는다', async () => {
+    __setDeveloperKeysForTest([])
+    대리.mockResolvedValue(response(200, { character_name: '데모' }))
+    const fetcher = jest.fn()
+    stubGlobal('fetch', fetcher)
+
+    await expect(requestJson(밖, 로그인)).resolves.toEqual({ character_name: '데모' })
+
+    expect(대리).toHaveBeenCalledWith('내세션', 밖, expect.any(AbortSignal))
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
+  it('프렌즈 경로는 대리 경로가 아니라 스트림으로 가고, API 키 자격은 넥슨에 직접 간다', async () => {
+    setFriendsStreamForTest(async (_session, tasks) => [
+      { t: 'page', n: 1, body: { character_list: [] }, ...tasks[0] },
+      { t: 'done', pages: 1, ...tasks[0] },
+    ] as StreamLine[])
+    const fetcher = jest.fn(async () => response(200, {}))
+    stubGlobal('fetch', fetcher)
+
+    await requestJson('/maplestory/v1/character/list', 로그인)
+    await requestJson(밖, 자격('내키'))
+
+    expect(대리).not.toHaveBeenCalled()
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  })
+
+  it('서버가 세션을 거절하면(401) 재로그인이고, 사용자의 키 무효가 아니다', async () => {
+    대리.mockResolvedValue(response(401, undefined))
+
+    const error = await requestJson(밖, 로그인).catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(NexonSignInRequiredError)
+    expect(isInvalidApiKeyError(error)).toBe(false)
+  })
+
+  it('넥슨의 400 코드와 점검은 직접 부른 것과 같이 가른다', async () => {
+    대리.mockResolvedValueOnce(response(400, { error: { name: 'OPENAPI00004' } }))
+    await expect(requestJson(밖, 로그인)).rejects.toMatchObject({ code: 'OPENAPI00004' })
+
+    대리.mockResolvedValueOnce(response(503, { error: { name: 'OPENAPI00011' } }))
+    await expect(requestJson(밖, 로그인)).rejects.toBeInstanceOf(NexonMaintenanceError)
+  })
+
+  it('서버의 502 · 504 와 코드 없는 503 은 못 닿은 것이다', async () => {
+    for (const status of [502, 503, 504]) {
+      대리.mockResolvedValueOnce(response(status, undefined))
+      await expect(requestJson(밖, 로그인)).rejects.toBeInstanceOf(NexonNetworkError)
+    }
+  })
+
+  it('429 는 번들 개발자 키처럼 기다렸다가 다시 부르고, 그래도 429 면 서버가 부른 실패로 올린다', async () => {
+    대리.mockResolvedValue(response(429, { error: { name: 'OPENAPI00007' } }))
+
+    const error = await requestJson(밖, 로그인).catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(NexonRateLimitError)
+    expect(error).toMatchObject({ viaServer: true })
+    expect(대리).toHaveBeenCalledTimes(3)
+    expect(기다림).toHaveLength(2)
+  })
+
+  // nginx 가 IP 마다 초당 10건(몰림 20건)까지 받고, 프렌즈 조회 · 공지 · 사용 로그가 같은 몫을 쓴다.
+  it('한꺼번에 불러도 1초에 상한까지만 서버로 나간다', async () => {
+    jest.useFakeTimers()
+    try {
+      대리.mockResolvedValue(response(200, {}))
+
+      const calls = Array.from({ length: SERVER_PROXY_REQUESTS_PER_SECOND + 1 }, () => requestJson(밖, 로그인))
+      await jest.advanceTimersByTimeAsync(0)
+      expect(대리).toHaveBeenCalledTimes(SERVER_PROXY_REQUESTS_PER_SECOND)
+
+      await jest.advanceTimersByTimeAsync(1_000)
+      expect(대리).toHaveBeenCalledTimes(SERVER_PROXY_REQUESTS_PER_SECOND + 1)
+      await Promise.all(calls)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 })
 

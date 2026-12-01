@@ -131,6 +131,13 @@ describe('개발자 키로 난 실패는 사용자의 키 탓이 아니다', () 
   ])('%s 는 network 이고 키를 싣지 않는다', (_label, make) => {
     expect(toScheduleSyncError(make())).toEqual({ kind: 'network' })
   })
+
+  // 웹의 로그인 사용자는 서버가 서버의 키로 대신 부른다. 그 키의 한도 초과도 사용자가 고칠 수 없다.
+  it('서버가 대신 부르다 받은 429 도 network 이고 키를 싣지 않는다', () => {
+    const error = Object.assign(new NexonRateLimitError('x'), { viaServer: true })
+
+    expect(toScheduleSyncError(error, '키')).toEqual({ kind: 'network' })
+  })
 })
 
 describe('toScheduleSyncError: Open API 점검', () => {

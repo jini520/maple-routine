@@ -249,6 +249,21 @@ describe('부팅 때 OTA 와의 순서', () => {
     expect(getGameDataStatus().phase).toBe('confirm')
   })
 
+  // 웹은 그림을 내려받지 않고 서버 주소를 그대로 써서, 받기 전에 물을 용량이 없다.
+  it('묻지 말라고 하면 처음 켤 때도 확인 없이 받아 연다', async () => {
+    fetchRemote.mockResolvedValue(응답([file('bosses/a.webp', SHA_A, 10_000_000)]))
+    const phases: string[] = []
+
+    const started = startGameData(undefined, { askBeforeDownload: false })
+    while (getGameDataStatus().phase !== 'ready') {
+      phases.push(getGameDataStatus().phase)
+      await new Promise((resolve) => setImmediate(resolve))
+    }
+    await started
+
+    expect(phases).not.toContain('confirm')
+  })
+
   it('잠근 채 켜지면 OTA 확인이 끝난 뒤에 받는다', async () => {
     fetchRemote.mockResolvedValue(응답([file('bosses/a.webp', SHA_A)]))
     let release: () => void = () => {}

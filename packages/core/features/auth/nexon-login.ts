@@ -19,12 +19,15 @@
  * URL 이 그 세션에만 돌아오기 때문이다. 안드로이드는 스킴 인텐트로 돌아온다. 이 호출은 브라우저
  * 어댑터(`native/adapters/rn-browser.ts`)가 한다.
  *
+ * **시작과 마무리가 나뉜다.** 앱은 인증 창을 사이에 두고 둘을 잇고(`signInWithNexon`), 웹은 지금 탭을 넥슨으로 옮겼다가
+ * 돌아온 페이지에서 마무리한다. 세션을 받은 뒤의 일(목록 받기 · 메이플 ID 없는 로그인 버리기 · 앞 사람 기록 묻기 · 저장)은 둘이 한 벌이다.
+ *
  * **던지지 않는다.** 부르는 쪽이 화면이라, 실패를 예외로 내면 그 자리마다 try 가 선다.
  */
 import { appPlatform } from '../../native/app-info'
 
 import { openAuthSession } from '../../native/browser'
-import { redeemNexonSession, revokeNexonSession, startNexonLogin } from '../../server/nexon-auth'
+import { type NexonLoginStart, redeemNexonSession, revokeNexonSession, startNexonLogin } from '../../server/nexon-auth'
 import type { MapleAccount } from '../../types'
 import type { Platform as NexonPlatform } from '../../types/auth'
 import { forgetTrackedSelection } from '../character-selection/forget'
@@ -81,23 +84,31 @@ export interface NexonSignInOptions {
   fresh?: boolean
 }
 
-export async function signInWithNexon(options?: NexonSignInOptions): Promise<NexonSignInResult> {
+/**
+ * 로그인 시작. 서버가 짝을 만들어 넥슨 주소(`authorizeUrl`)와 마무리에 낼 `redeemKey` 를 준다. 실패하면 `null`.
+ *
+ * @example const started = await startNexonSignIn()
+ */
+export async function startNexonSignIn(): Promise<NexonLoginStart | null> {
   try {
-    const started = await startNexonLogin(platformOf())
+    return await startNexonLogin(platformOf())
+  } catch {
+    return null
+  }
+}
 
-    const callbackUrl = await openAuthSession(started.authorizeUrl, REDIRECT_URI)
-    // 사용자가 창을 닫았다.
-    if (callbackUrl === null) return { kind: 'cancelled' }
-
-    // 동의 화면에서 취소한 것도 창을 닫은 것과 같이 스스로 그만둔 것이다.
-    const params = new URL(callbackUrl).searchParams
-    if (params.get('error_name') === CONSENT_CANCELLED) return { kind: 'cancelled' }
-
-    // 서버가 짝을 못 집었거나 교환이 실패하면 receipt 없이 돌아온다.
-    const receipt = params.get('receipt')
-    if (receipt === null || receipt === '') return { kind: 'failed' }
-
-    const session = await redeemUntilSettled(started.redeemKey, receipt)
+/**
+ * 로그인 마무리. 시작한 쪽만 든 `redeemKey` 와 돌아오는 길에 실린 `receipt` 로 세션을 받아 저장한다.
+ *
+ * @example await finishNexonSignIn(saved.redeemKey, receipt, { fresh: saved.fresh })
+ */
+export async function finishNexonSignIn(
+  redeemKey: string,
+  receipt: string,
+  options?: NexonSignInOptions,
+): Promise<NexonSignInResult> {
+  try {
+    const session = await redeemUntilSettled(redeemKey, receipt)
     if (session === null) return { kind: 'failed' }
 
     // 저장하기 전에 목록을 받는다. 메이플 ID 가 없는 로그인을 저장하면 조회가 늘 그 로그인으로 가서, API 키로도 다른
@@ -128,6 +139,30 @@ export async function signInWithNexon(options?: NexonSignInOptions): Promise<Nex
       return { kind: 'cancelled' }
     }
     return { kind: 'signedIn', accounts }
+  } catch {
+    return { kind: 'failed' }
+  }
+}
+
+/** 앱의 넥슨 로그인 한 번. 시작한 뒤 인증 창으로 넥슨 화면을 열고, 돌아온 주소의 receipt 로 마무리한다. */
+export async function signInWithNexon(options?: NexonSignInOptions): Promise<NexonSignInResult> {
+  try {
+    const started = await startNexonSignIn()
+    if (started === null) return { kind: 'failed' }
+
+    const callbackUrl = await openAuthSession(started.authorizeUrl, REDIRECT_URI)
+    // 사용자가 창을 닫았다.
+    if (callbackUrl === null) return { kind: 'cancelled' }
+
+    // 동의 화면에서 취소한 것도 창을 닫은 것과 같이 스스로 그만둔 것이다.
+    const params = new URL(callbackUrl).searchParams
+    if (params.get('error_name') === CONSENT_CANCELLED) return { kind: 'cancelled' }
+
+    // 서버가 짝을 못 집었거나 교환이 실패하면 receipt 없이 돌아온다.
+    const receipt = params.get('receipt')
+    if (receipt === null || receipt === '') return { kind: 'failed' }
+
+    return await finishNexonSignIn(started.redeemKey, receipt, options)
   } catch {
     return { kind: 'failed' }
   }

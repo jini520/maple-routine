@@ -2,7 +2,7 @@
 // 실패로 접는 것이다. 돌아오는 길에 실린 receipt 와 앱이 든 redeemKey 를 둘 다 서버에 내야 세션이 온다.
 import { Platform } from 'react-native'
 
-import { REDEEM_MAX_TRIES, REDEEM_RETRY_MS, signInWithNexon } from '../nexon-login'
+import { finishNexonSignIn, REDEEM_MAX_TRIES, REDEEM_RETRY_MS, signInWithNexon, startNexonSignIn } from '../nexon-login'
 
 jest.mock('../../../native/browser', () => ({ openAuthSession: jest.fn() }))
 jest.mock('../../../server/nexon-auth', () => ({
@@ -281,5 +281,42 @@ describe('주인 바꾸기', () => {
     await signInWithNexon()
 
     expect(switchServerSyncOwner).not.toHaveBeenCalled()
+  })
+})
+
+// 웹은 인증 창이 아니라 지금 탭을 넥슨으로 옮겼다가 돌아온 페이지에서 마무리한다. 그래서 시작과 마무리를 따로 부른다.
+describe('시작과 마무리를 따로 부르기', () => {
+  it('시작은 이 플랫폼으로 서버에 짝을 만들고 넥슨 주소와 redeemKey 를 돌려준다', async () => {
+    Platform.OS = 'android'
+
+    await expect(startNexonSignIn()).resolves.toEqual(시작값)
+    expect(startNexonLogin).toHaveBeenCalledWith('android')
+  })
+
+  it('시작이 실패하면 던지지 않고 null 이다', async () => {
+    startNexonLogin.mockRejectedValue(new Error('서버가 죽었다'))
+
+    await expect(startNexonSignIn()).resolves.toBeNull()
+  })
+
+  it('마무리는 열쇠 둘로 세션을 받아 앱과 같이 목록을 받고 저장한다', async () => {
+    await expect(finishNexonSignIn('되찾기열쇠', '영수증', { fresh: true })).resolves.toEqual({
+      kind: 'signedIn',
+      accounts: 메이플ID목록,
+    })
+
+    expect(redeemNexonSession).toHaveBeenCalledWith({ redeemKey: '되찾기열쇠', receipt: '영수증' })
+    expect(switchServerSyncOwner).toHaveBeenCalledWith({ mapleIds: ['메이플ID'], login: true, fresh: true }, expect.any(Function))
+    expect(saveNexonLogin).toHaveBeenCalledWith('받은세션', { fresh: true })
+    expect(openAuthSession).not.toHaveBeenCalled()
+  })
+
+  it('마무리에서 메이플 ID 가 없으면 세션을 거두고, 무엇이 던져도 실패로 접는다', async () => {
+    fetchUnsavedCharacterList.mockResolvedValueOnce([])
+    await expect(finishNexonSignIn('되찾기열쇠', '영수증')).resolves.toEqual({ kind: 'noMapleId' })
+    expect(revokeNexonSession).toHaveBeenCalledWith('받은세션')
+
+    redeemNexonSession.mockRejectedValueOnce(new Error('끊김'))
+    await expect(finishNexonSignIn('되찾기열쇠', '영수증')).resolves.toEqual({ kind: 'failed' })
   })
 })
