@@ -32,9 +32,10 @@ import { Button } from '../atoms/Button'
 import { IconButton } from '../atoms/IconButton'
 import { ContentRow } from '../molecules/ContentRow'
 import { Segment } from '../molecules/Segment'
-import { CharacterCardHead, CharacterUnavailableNotice, ContentGroupHeader, MapleIdCardHead, type ContentCardHeadView } from './ContentScheduleCard'
+import { MapleIdCardHead, type ContentCardHeadView } from './ContentScheduleCard'
 import { ModalFrame } from './ModalFrame'
 import { NoticeModal } from './NoticeModal'
+import { CharacterCardHead, CharacterUnavailableNotice, GroupHeader } from './ScheduleCard'
 
 const TAB_LABELS: Record<ContentTab, string> = { daily: '일일', weekly: '주간', shared: '공유' }
 
@@ -146,7 +147,7 @@ export function ContentManageWindow({
               <div key={index} className="flex min-w-0 flex-1 flex-col gap-[27px]">
                 {column.map((group) => (
                   <section key={group.key} className="flex flex-col gap-1.5">
-                    <ContentGroupHeader label={group.label} count={`추적 ${group.rows.filter((row) => row.checked).length}/${group.rows.length}`} />
+                    <GroupHeader label={group.label} count={`추적 ${group.rows.filter((row) => row.checked).length}/${group.rows.length}`} />
                     {group.rows.map((row) => (
                       <ManageRow key={row.key} row={row} onToggle={onToggle} />
                     ))}

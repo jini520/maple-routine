@@ -355,12 +355,17 @@
 | `apps/web/src/components/organisms/WebModal.tsx` | 가운데 모달의 틀. 폭 400 · 480 · 720, 오른쪽 위 X · 창 밖 누르기 · Esc 로 닫는다([[ADR-335]] 결정 4) |
 | `apps/web/src/components/molecules/WidgetPanel.tsx` | 위젯 판. `panel` 색 · 모서리 24 에 왼쪽 위 제목(굵은 12, `text-muted`)과 오른쪽 끝 자리를 둔다([[ADR-335]] 결정 26) |
 | `apps/web/src/components/molecules/Segment.tsx` · `PageDots.tsx` | 앱 세그먼트와 같은 모양의 고르개 · 쪽 점(한 쪽이면 그리지 않는다) |
-| `apps/web/src/components/atoms/DifficultyBadge.tsx` | 보스 난이도 배지. 색은 앱 `Badge` 와 같은 `packages/tokens/difficulty-badge.ts` 다 |
+| `apps/web/src/components/atoms/DifficultyBadge.tsx` | 보스 난이도 배지. 색은 앱 `Badge` 와 같은 `packages/tokens/difficulty-badge.ts` 다. 그림 카드 줄에는 `card` 크기를 쓰고, 난이도 고르개의 접힌 배지는 끝에 `>` 를 단다 |
+| `apps/web/src/components/molecules/DifficultyExpander.tsx` | 난이도 고르개. 앱 `DifficultyExpander` 와 같다. 접힌 배지를 누르면 난이도 배지가 옆으로 펼쳐지고 고르지 않은 것은 흐리다. 창 밖 누르기 · Esc 로 접는다. 난이도가 하나면 배지만 선다 |
+| `apps/web/src/components/molecules/PartyShareSummary.tsx` · `NumberStepper.tsx` | 파티 요약(연필 · `솔로` · `파티 n인` · 비율 · `제외` 배지)과 `−` · 수 · `＋` 스테퍼. 앱 부품과 같다 |
+| `apps/web/src/components/organisms/PartySizeModal.tsx` | 파티 인원 창(400). 앱 `PartySizeModal` 과 같은 분배 방식 · 인원 · 비율 · 수수료 · 받는 금액 · `적용` 이다 |
 | `apps/web/src/components/atoms/ClearBadge.tsx` · `Fraction.tsx` | 다 끝낸 묶음의 `CLEAR` 배지 · 굵은 지금 값과 흐린 `/최대` |
 | `apps/web/src/components/atoms/CropImage.tsx` · `apps/web/src/lib/image-crop.ts` | 게임 데이터 그림을 크롭 표대로 자른 상자. 표의 숫자를 CSS 배경 크기 · 자리로 옮긴다 |
 | `apps/web/src/components/atoms/WorldEmblem.tsx` | 월드 엠블럼. 엠블럼이 없는 월드는 그리지 않거나, 폭을 주면 빈 자리를 남긴다 |
 | `apps/web/src/components/organisms/PageTitleRow.tsx` | 페이지 본문 맨 위의 제목 줄. 굵은 24 제목과 FAQ 물음표(문항 묶음이 없으면 그리지 않는다), 그 아래에 값을 받은 시각 같은 흐린 한 줄(주지 않으면 두지 않는다), 오른쪽에 세그먼트 · ＋ 같은 할 일을 둔다 |
 | `apps/web/src/components/organisms/MasonryGrid.tsx` · `apps/web/src/lib/masonry.ts` | 캐릭터마다 카드를 두는 페이지의 벽돌 격자. 본문 폭 1000 이상 세 열 · 640 이상 두 열 · 그보다 좁으면 한 열이고, 카드 높이를 재어 차례대로 가장 짧은 자리에 놓는다. 두 열 카드는 두 열 가운데 높은 쪽 아래에 선다([[ADR-335]] 결정 7 · 13) |
+| `apps/web/src/components/organisms/ScheduleCard.tsx` | 스케줄러 페이지의 캐릭터 카드 판. 머리(얼굴 44 · 월드 · 이름 · `Lv.n`)와 오른쪽 관리 단추, 묶음 제목, 카드 안 안내 · 조회 불가 안내. 컨텐츠 · 보스 스케줄러가 같이 쓴다 |
+| `apps/web/src/components/atoms/RowArt.tsx` | 56 높이 그림 줄의 왼쪽에 반투명(50%, 흐린 줄은 20%)으로 깔고 오른쪽으로 흐려지는 그림 |
 | `apps/web/src/components/atoms/CheckBox.tsx` | 체크 네모. 앱 `CheckBox` 와 같다. 켜면 `accent`, 꺼진 칸은 글자색 14%. 그림 카드 위(`onMedia`)는 그림 위 글자색 14% 이고, 56 높이 그림 줄에는 22 로 크게 쓴다 |
 | `apps/web/src/components/organisms/NoticeModal.tsx` | 알림 창(400). 아이콘 원 · 제목 · 설명 · 주 버튼과 그 아래 글자 한 줄. 아이콘을 주지 않으면 원 없이 제목부터 선다 |
 | `apps/web/src/components/organisms/AddMenu.tsx` | 제목 줄 오른쪽 끝의 ＋ 와 그 아래로 펴지는 메뉴. 앱의 떠 있는 ＋ 자리다. 웹은 페이지 아래에 떠 있는 단추가 없다 |
@@ -368,7 +373,7 @@
 | `apps/web/src/components/molecules/EmptyState.tsx` | 빈 목록의 `panel` 판. 아이콘 원 48 · 굵은 제목 · 설명이고, 만드는 단추는 같은 페이지 제목 줄에 있어 두지 않는다 |
 | `apps/web/src/components/molecules/AnchoredPopover.tsx` · `apps/web/src/lib/use-popover-anchor.ts` | 누른 자리에 붙는 팝오버 틀과 여닫는 훅. `popover` 색 · 그림자 한 겹 · 둥근 꼬리이고 앵커에서 12 떨어진다. 화면 아래로 넘치면 앵커 위로 올리고, 창 밖 누르기 · Esc · 바깥 스크롤로 닫는다([[ADR-335]] 결정 6) |
 | `apps/web/src/components/organisms/TimePopover.tsx` · `CalendarPopover.tsx` | 시각 휠 팝오버 · 달력 팝오버. 휠은 위아래 화살표 · 마우스 휠 · 이웃 칸 누르기로 돌리고 `확인` 으로 정한다. 시 · 분 값은 앱 `TimeWheel` 과 같은 `packages/core/lib/time-wheel-values.ts` 다 |
-| `apps/web/src/components/atoms/Switch.tsx` | 켜고 끄는 작은 스위치(28 × 16). 앱 `Switch` 의 작은 크기(`sm`)와 같다 |
+| `apps/web/src/components/atoms/Switch.tsx` | 켜고 끄는 스위치. 앱 `Switch` 와 같은 두 크기(`sm` 28 × 16 · `md` 44 × 24)다 |
 | `apps/web/scripts/check-export.mjs` | 내보낸 HTML · CSS 가 다른 출처를 부르지 않는지, 테마 스크립트가 `<head>` 에 있는지 본다. `pnpm build:web` 이 빌드 뒤에 돌린다 |
 
 부품 폴더는 앱처럼 `atoms` · `molecules` · `organisms` · `templates` 넷이고, Figma `Web/Atoms` · `Web/Molecules` · `Web/Organisms` ·

@@ -1,12 +1,9 @@
 import type { ContentArt } from '@maple-routine/core/features/content-scheduler/content-art'
 import type { ContentBadge, ContentBadgeTone } from '@maple-routine/core/features/content-scheduler/content-status'
 
-import { cropBackground } from '../../lib/image-crop'
 import { imageSrc } from '../../lib/image-ref'
 import { CheckBox } from '../atoms/CheckBox'
-
-/** 그림은 왼쪽에서 보이고 이름 뒤에서 흐려져 배지 자리에서 사라진다. 앱 카드의 덧칠 끝점과 같다 */
-const ART_FADE = 'linear-gradient(to right, #000 0%, #000 38%, transparent 76%, transparent 100%)'
+import { RowArt } from '../atoms/RowArt'
 
 /** 상태의 뜻을 그림 카드 위의 배지 색으로. 완료는 today 의 `완료` 와 같은 초록이다 */
 const BADGE_CLASS: Record<ContentBadgeTone, string> = {
@@ -56,13 +53,7 @@ export function ContentRow({
   const percent = progress === null || progress.max <= 0 ? null : Math.min((progress.now / progress.max) * 100, 100)
   return (
     <div className="relative h-14 overflow-hidden rounded-xl bg-media-surface">
-      {art?.source == null ? null : (
-        <span
-          aria-hidden="true"
-          className={`absolute inset-0 ${dim ? 'opacity-20' : 'opacity-50'}`}
-          style={{ backgroundImage: `url("${imageSrc(art.source)}")`, ...cropBackground(art.crop), maskImage: ART_FADE, WebkitMaskImage: ART_FADE }}
-        />
-      )}
+      {art === null ? null : <RowArt image={art.source} crop={art.crop} dim={dim} />}
       <div className={`relative flex h-full items-center px-[11px] ${managing ? 'gap-2' : 'gap-2.5'}`}>
         <div className={`flex min-w-0 items-center gap-1.5 ${managing ? 'flex-1' : ''}`}>
           {art?.iconUrl == null ? null : (

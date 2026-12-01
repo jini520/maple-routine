@@ -1,0 +1,209 @@
+// 웹 보스 스케줄러. 앱과 같은 목록 계산(core `boss-cards` · `manage-list`)을 카드 격자와 720 관리 창에 펼칠 때 웹에서 정한 것을 본다. 보스
+// 줄의 파티 알약과 상태 배지, 카드의 세 가지 안내, 관리 창의 고른 수 배지 · 흐린 줄 · 자동 모드의 `모든 보스 보기`, 파티 인원 창의 분배
+// 방식마다 서는 줄이다.
+import type { PartyShares } from '@maple-routine/core/lib/boss/party-shares'
+import type { BossPartyShareColumns } from '@maple-routine/core/storage/boss-party-settings'
+import type { ReactElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+import { Switch } from '../../atoms/Switch'
+import { BossRow } from '../../molecules/BossRow'
+import { BossSchedulerBody, type BossCardBodyView, type BossSchedulerState } from '../../templates/BossSchedulerBody'
+import { BossManageWindow, type BossManageRowView, type BossManageSectionView } from '../BossManageModal'
+import { PartySizeModal } from '../PartySizeModal'
+
+const noop = () => {}
+const html = (element: ReactElement) => renderToStaticMarkup(element)
+
+const HEAD = { name: '아델', level: 298, imageUrl: null, worldKey: null, unavailable: false }
+const EQUAL: PartyShares = { myShare: null, sharesTotal: null, splitFeePercent: null, excluded: false }
+const NO_SHARES: BossPartyShareColumns = { crystalMyShare: null, crystalSharesTotal: null, splitFeePercent: null }
+
+function body(state: BossSchedulerState): string {
+  return html(<BossSchedulerBody faq={null} caption="12:34:56 기준" filter="all" onSelectFilter={noop} state={state} onManage={noop} onEditBoss={noop} />)
+}
+
+function card(cardBody: BossCardBodyView): BossSchedulerState {
+  return { kind: 'cards', cards: [{ key: 'a', head: HEAD, body: cardBody }] }
+}
+
+describe('보스 줄', () => {
+  it('파티 알약은 둘 이상일 때만 선다. 혼자는 세지 않는다', () => {
+    const party = html(<BossRow name="스우" difficulty="hard" portraitAssetId={null} partySize={2} status={null} onEdit={noop} />)
+    const solo = html(<BossRow name="스우" difficulty="hard" portraitAssetId={null} partySize={1} status={null} onEdit={noop} />)
+    expect(party).toContain('2인')
+    expect(solo).not.toContain('1인')
+  })
+
+  it('마감은 완료와 다른 흐린 배지다. 초록으로 칠하면 잡은 것으로 읽힌다', () => {
+    const closed = html(<BossRow name="스우" difficulty="hard" portraitAssetId={null} partySize={undefined} status="closed" onEdit={noop} />)
+    const complete = html(<BossRow name="스우" difficulty="hard" portraitAssetId={null} partySize={undefined} status="complete" onEdit={noop} />)
+    expect(closed).toContain('마감')
+    expect(complete).toContain('완료')
+    expect(closed).not.toContain('bg-media-done')
+    expect(complete).toContain('bg-media-done')
+  })
+
+  it('보스 표에 없는 보스의 줄은 누를 수 없다. 파티 설정을 저장할 key 가 없다', () => {
+    const markup = html(<BossRow name="알 수 없는 보스" difficulty="normal" portraitAssetId={null} partySize={undefined} status={null} />)
+    expect(markup).toContain('disabled=""')
+    expect(markup).not.toContain('파티 설정')
+  })
+})
+
+describe('본문', () => {
+  it('카드가 있으면 전체 · 솔로 · 파티 필터가 서고, 캐릭터가 없으면 필터 없이 고르러 가는 안내다', () => {
+    expect(body(card({ kind: 'pending' }))).toContain('role="radiogroup"')
+    const empty = body({ kind: 'no-characters' })
+    expect(empty).toContain('href="/settings"')
+    expect(empty).not.toContain('role="radiogroup"')
+  })
+
+  it('조회할 수 없는 캐릭터는 빈 안내가 아니라 조회 불가 안내다. 목록은 빈 것이 아니라 모르는 것이다', () => {
+    const markup = body(card({ kind: 'unavailable' }))
+    expect(markup).not.toContain('추적할 보스가 없습니다')
+    expect(markup).toContain('보스 관리')
+  })
+
+  it('주간 제목 끝에 처치 수와 시즌 배지가 선다', () => {
+    const markup = body(
+      card({
+        kind: 'list',
+        sections: [
+          {
+            cycle: 'weekly',
+            label: '주간',
+            count: '3/12',
+            season: 'incomplete',
+            rows: [{ key: 'lotus-hard', name: '스우', difficulty: 'hard', portraitAssetId: null, partySize: undefined, status: null, editable: true }],
+          },
+        ],
+      }),
+    )
+    expect(markup).toContain('3/12')
+    expect(markup).toContain('season 미완료')
+    expect(markup.indexOf('3/12')).toBeLessThan(markup.indexOf('season 미완료'))
+  })
+})
+
+function manageRow(overrides: Partial<BossManageRowView> = {}): BossManageRowView {
+  return {
+    key: 'lotus',
+    name: '스우',
+    portraitAssetId: null,
+    tracked: true,
+    dimmed: false,
+    difficulty: 'hard',
+    difficulties: ['normal', 'hard', 'extreme'],
+    party: { partySize: 1, crystal: EQUAL },
+    ...overrides,
+  }
+}
+
+function manage(sections: readonly BossManageSectionView[], showAll: { on: boolean; onToggle: () => void } | null = null, canSave = false): string {
+  return html(
+    <BossManageWindow
+      head={HEAD}
+      showAll={showAll}
+      sections={sections}
+      onToggle={noop}
+      onSelectDifficulty={noop}
+      onEditParty={noop}
+      canSave={canSave}
+      saving={false}
+      onSave={noop}
+      onClose={noop}
+    />,
+  )
+}
+
+describe('보스 관리 창', () => {
+  it('수동 모드 주간 제목에 고른 수가 서고, 다 고른 뒤의 꺼진 주간 줄은 흐리다', () => {
+    const markup = manage([
+      {
+        cycle: 'weekly',
+        label: '주간',
+        count: '12/12',
+        rows: [manageRow(), manageRow({ key: 'lucid', name: '루시드', tracked: false, difficulty: null, dimmed: true })],
+      },
+    ])
+    expect(markup).toContain('12/12')
+    expect(markup.match(/[" ]opacity-40/g)).toHaveLength(1)
+    expect(markup).toContain('aria-checked="false" aria-label="루시드"')
+  })
+
+  it('꺼진 줄에는 난이도 고르개와 파티 요약이 없다', () => {
+    const markup = manage([{ cycle: 'weekly', label: '주간', count: '0/12', rows: [manageRow({ tracked: false, difficulty: null })] }])
+    expect(markup).not.toContain('스우 난이도')
+    expect(markup).not.toContain('스우 파티 인원과 비율 변경')
+  })
+
+  it('자동 모드는 체크 없이 줄마다 고르개 · 파티 요약이 서고, 대상 캐릭터 오른쪽에 `모든 보스 보기` 스위치가 선다', () => {
+    const markup = manage([{ cycle: 'weekly', label: '주간', count: null, rows: [manageRow({ tracked: undefined })] }], { on: false, onToggle: noop })
+    expect(markup).toContain('role="switch" aria-checked="false"')
+    expect(markup).toContain('모든 보스 보기')
+    expect(markup).not.toContain('role="checkbox"')
+    expect(markup).toContain('스우 파티 인원과 비율 변경')
+  })
+
+  it('수동 모드에는 `모든 보스 보기` 가 없다', () => {
+    expect(manage([{ cycle: 'weekly', label: '주간', count: '1/12', rows: [manageRow()] }])).not.toContain('모든 보스 보기')
+  })
+
+  it('바꾼 것이 없으면 `저장` 이 꺼져 있다', () => {
+    const save = (markup: string) => /<button[^>]*>(?:(?!<button).)*저장<\/span><\/button>/s.exec(markup)?.[0] ?? ''
+    expect(save(manage([], null, false))).toContain('disabled=""')
+    expect(save(manage([], null, true))).not.toContain('disabled=""')
+  })
+})
+
+function partyModal(shares: BossPartyShareColumns, selectable = false): string {
+  return html(
+    <PartySizeModal
+      bossKey="lotus"
+      bossName="스우"
+      difficulties={['normal', 'hard', 'extreme']}
+      difficulty="hard"
+      partySize={2}
+      maxPartySize={6}
+      shares={shares}
+      onSelectDifficulty={selectable ? noop : undefined}
+      onApply={noop}
+      onClose={noop}
+    />,
+  )
+}
+
+describe('파티 인원 창', () => {
+  it('기본은 최대 인원 배지와 인원 스테퍼다', () => {
+    const markup = partyModal(NO_SHARES)
+    expect(markup).toContain('최대 6명')
+    expect(markup).toContain('스우 파티원 수')
+    expect(markup).not.toContain('결정석 내 몫')
+  })
+
+  it('비율은 인원 대신 결정석 % 와 수수료다', () => {
+    const markup = partyModal({ crystalMyShare: 2, crystalSharesTotal: 3, splitFeePercent: 3 })
+    expect(markup).toContain('결정석 내 몫')
+    expect(markup).toContain('수수료')
+    expect(markup).not.toContain('스우 파티원 수')
+  })
+
+  it('제외는 인원도 비율도 없다', () => {
+    const markup = partyModal({ ...NO_SHARES, crystalExcluded: true })
+    expect(markup).not.toContain('스우 파티원 수')
+    expect(markup).not.toContain('결정석 내 몫')
+  })
+
+  it('카드 줄에서 연 창은 난이도를 고르고, 보스 관리에서 연 창은 줄이 난이도를 정해 배지만 선다', () => {
+    expect(partyModal(NO_SHARES, true)).toContain('스우 난이도')
+    expect(partyModal(NO_SHARES, false)).not.toContain('스우 난이도')
+  })
+})
+
+describe('스위치', () => {
+  it('`md` 는 앱의 `md` 와 같은 44 × 24 다', () => {
+    expect(html(<Switch on size="md" />)).toContain('h-6 w-11')
+    expect(html(<Switch on />)).toContain('h-4 w-7')
+  })
+})

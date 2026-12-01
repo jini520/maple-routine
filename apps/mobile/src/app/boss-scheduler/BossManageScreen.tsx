@@ -3,7 +3,7 @@
  *
  * 행은 보스 스케줄러 카드와 같은 그림 카드다. 그림과 크롭은 스케줄러 카드와 같은 조회에서 받고 계산을 갖지 않는다.
  */
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { Pressable, View } from 'react-native'
@@ -13,15 +13,21 @@ import {
   changedBossManageDraft,
   EMPTY_BOSS_MANAGE_DRAFT,
   hasBossManageChanges,
-  samePartySetting,
   storedPartySetting,
   trackedBossDifficulty,
+  withBossPartyDraft,
+  withBossTrackingDraft,
   withoutSavedBossManageDraft,
   type BossManageDraft,
 } from '@maple-routine/core/features/boss-scheduler/manage-draft'
+import {
+  bossManageSections,
+  countsTowardWeeklyLimit,
+  registeredBossDifficulties,
+  toggledBossTracking,
+} from '@maple-routine/core/features/boss-scheduler/manage-list'
 import { partySizeKey, useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
 import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
-import { BOSS_SECTION_ORDER } from '@maple-routine/core/features/boss-scheduler/displayed-bosses'
 import { resolveSelectedCharacter } from '@maple-routine/core/features/character-selection/selected-character'
 import type { SelectionPage } from '@maple-routine/core/features/character-selection/store'
 import { useCharacterSelection } from '@maple-routine/core/features/character-selection/use-selection'
@@ -32,11 +38,10 @@ import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode
 import { partySizeForShares } from '@maple-routine/core/lib/boss/party-shares'
 import type { BossPartyShareColumns } from '@maple-routine/core/storage/boss-party-settings'
 import { PartySizeModal } from '../../components/organisms/PartySizeModal/PartySizeModal'
-import { activeBossesInSection, activeDifficultiesNow, bossPortraitAssetIdOf, getMaxPartySize } from '@maple-routine/core/lib/boss/bosses'
+import { activeDifficultiesNow, bossPortraitAssetIdOf, getMaxPartySize } from '@maple-routine/core/lib/boss/bosses'
 import { countManualWeeklyBosses, WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
-import { bossCycleOf, isSeasonBoss, type BossEntry } from '@maple-routine/core/lib/boss/bosses'
+import { bossCycleOf, type BossEntry } from '@maple-routine/core/lib/boss/bosses'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
-import { isChallengersWorld } from '@maple-routine/core/lib/world/worlds'
 import { getBossPortraitCrop, getBossPortraitUrl } from '@maple-routine/core/lib/assets/asset-lookup'
 import { ILLUSTRATION_TEXT_SHADOW_STYLE } from '../../constants/style/text-styles'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
@@ -152,16 +157,9 @@ export function BossManageScreen(): React.JSX.Element {
     rings: [],
   }))
 
-  // 등록 난이도 조회(보스 key → 난이도). 난이도 기본 선택(등록 난이도 우선)과 자동 모드의 "등록된 보스만
-  // 보기"에 쓴다. 보스 표에 없는 보스는 이 목록에 행이 없어 넣지 않는다.
-  const registeredDifficultyByBoss = new Map<string, BossDifficulty>()
-  if (selected !== null) {
-    for (const boss of [...selected.weeklyBosses, ...selected.monthlyBosses]) {
-      if (boss.isRegistered && boss.bossKey !== null) {
-        registeredDifficultyByBoss.set(boss.bossKey, boss.difficulty)
-      }
-    }
-  }
+  // 등록 난이도(보스 key → 난이도). 난이도 기본 선택(등록 난이도 우선)에 쓴다.
+  const registeredDifficultyByBoss =
+    selected === null ? new Map<string, BossDifficulty>() : registeredBossDifficulties(selected)
 
   const stored = {
     items: selected !== null ? (manualTrackedByOcid?.[selected.ocid] ?? []) : [],
@@ -189,54 +187,11 @@ export function BossManageScreen(): React.JSX.Element {
   const weeklyTrackedCount = countManualWeeklyBosses(trackedBossItems)
   const isWeeklyLimitReached = mode === 'manual' && weeklyTrackedCount >= WEEKLY_BOSS_CLEAR_LIMIT
 
-  function countsTowardWeeklyLimit(bossKey: string): boolean {
-    return bossCycleOf(bossKey) === 'weekly' && !isSeasonBoss(bossKey)
-  }
-
-  // 시즌 보스는 챌린저스 월드 전용이라 그 월드 캐릭터에게만 보인다. 월드를 모르는 구버전 캐시는
-  // 비-챌린저스로 본다. 판정은 스케줄러 화면과 같은 함수여야 한다.
-  const showsSeasonBosses = isChallengersWorld(selected?.worldKey)
-  // 목록은 보스 표에서 지금 기간에 유효한 것이다. 시즌이 끝난 시즌 보스는 빠진다. 주간 섹션은 주간(챌린저스
-  // 월드는 시즌 주간까지), 월간 섹션은 월간이다. 난이도
-  // 후보도 같은 표의 `difficulties` 를 쓴다. 표는 켜는 동안 서버 응답으로 덮일 수 있어 칸을 구독하고,
-  // 덮이면 목록을 다시 만든다.
-  const catalog = useGameTable('bosses')
-  const listed = useMemo<Record<'weekly' | 'eventWeekly' | 'monthly', BossEntry[]>>(
-    () => ({
-      weekly: activeBossesInSection('weekly'),
-      eventWeekly: activeBossesInSection('eventWeekly'),
-      monthly: activeBossesInSection('monthly'),
-    }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 표가 바뀌었다는 신호다. 값은 `bossesInSection` 이 같은 표에서 읽는다.
-    [catalog],
-  )
-  // **섹션 둘이고 월간이 위다.** 스케줄러 목록과 같은 순서여야 보는 화면과 편집 화면이 같아진다.
-  const allSections = BOSS_SECTION_ORDER.map((cycle) => ({
-    cycle,
-    entries:
-      cycle === 'monthly'
-        ? listed.monthly
-        : showsSeasonBosses
-          ? [...listed.weekly, ...listed.eventWeekly]
-          : listed.weekly,
-  }))
-  // 자동 모드 기본은 등록된 보스만이다. 등록이 하나도 없으면(신규 캐릭터) 전체 목록으로
-  // 대체해 미등록 보스의 파티 인원을 미리 설정할 수 있게 한다.
-  //
-  // **판정은 섹션별이 아니라 목록 전체로 한다.** `registeredDifficultyByBoss.size` 가 두 섹션을
-  // 합쳐 센 값이라, 검마만 등록한 캐릭터의 주간 섹션이 등록 0이니 전체 목록으로 부풀지 않는다.
-  const showsRegisteredOnly =
-    mode === 'auto' && !showAllBosses && registeredDifficultyByBoss.size > 0
-  const visibleSections = allSections
-    .map((section) => ({
-      ...section,
-      entries: showsRegisteredOnly
-        ? section.entries.filter((entry) => registeredDifficultyByBoss.has(entry.key))
-        : section.entries,
-    }))
-    // 섹션이 비면 헤더도 안 선다. `주간` 헤더의 `n/12` 는 수동 모드에서 고른 개수라, 고를 행이
-    // 없으면 보여 줄 이유도 없다.
-    .filter((section) => section.entries.length > 0)
+  // 목록은 보스 표에서 지금 기간에 유효한 것이다. 월간 위 주간 · 시즌 보스는 챌린저스 월드만 · 자동 모드의 등록한 보스만 보기는
+  // 웹 보스 관리 창과 같은 `bossManageSections` 가 정한다. 표는 켜는 동안 서버 응답으로 덮일 수 있어 칸을 구독해 다시 그린다.
+  useGameTable('bosses')
+  const visibleSections =
+    selected === null ? [] : bossManageSections(selected, { mode, showAllBosses })
 
   /**
    * 초안의 추적 난이도를 바꾸는 함수. `null` 은 추적 안 함이다.
@@ -247,31 +202,23 @@ export function BossManageScreen(): React.JSX.Element {
   function setTrackingDraft(bossKey: string, difficulty: BossDifficulty | null): void {
     if (selected === null) return
     const ocid = selected.ocid
-    const isStored = difficulty === trackedBossDifficulty(stored.items, bossKey)
-    setDraft((current) => {
-      const base = current.ocid === ocid ? current : { ...NO_DRAFT, ocid }
-      const tracking = { ...base.tracking }
-      if (isStored) delete tracking[bossKey]
-      else tracking[bossKey] = difficulty
-      return { ...base, tracking }
-    })
+    const storedItems = stored.items
+    setDraft((current) => withBossTrackingDraft(current.ocid === ocid ? current : { ...NO_DRAFT, ocid }, storedItems, bossKey, difficulty))
   }
 
   function handleToggleTracked(bossKey: string, difficulties: BossDifficulty[]): void {
-    if (trackedDifficultyOf(bossKey) !== null) {
-      setTrackingDraft(bossKey, null)
-      return
-    }
-    // 초안에서 끈 보스를 다시 켜면 저장된 난이도로 돌아간다. 그래야 `저장` 도 다시 꺼진다.
-    const difficulty = trackedBossDifficulty(stored.items, bossKey) ?? defaultDifficultyFor(bossKey, difficulties)
-    if (difficulty === null) return
+    const next = toggledBossTracking({
+      bossKey,
+      tracked: trackedDifficultyOf(bossKey),
+      stored: trackedBossDifficulty(stored.items, bossKey),
+      registered: registeredDifficultyByBoss.get(bossKey) ?? null,
+      difficulties,
+      trackedCount: weeklyTrackedCount,
+    })
     // 한도 초과는 행을 막지 않고 눌렀을 때 토스트로 알린다. `showInfo` 다. 실패가 아니라 규칙
     // 안내이고, `error` 는 자동 소멸이 없어 사용자가 직접 닫아야 한다.
-    if (countsTowardWeeklyLimit(bossKey) && weeklyTrackedCount >= WEEKLY_BOSS_CLEAR_LIMIT) {
-      useToastStore.getState().showInfo(`주간 ${WEEKLY_BOSS_CLEAR_LIMIT}개를 모두 선택했어요`)
-      return
-    }
-    setTrackingDraft(bossKey, difficulty)
+    if (next.kind === 'limit') useToastStore.getState().showInfo(`주간 ${WEEKLY_BOSS_CLEAR_LIMIT}개를 모두 선택했어요`)
+    if (next.kind === 'set') setTrackingDraft(bossKey, next.difficulty)
   }
 
   /** 지금 보이는 파티 설정. 초안에 있으면 초안이다. 고친 값이 어디에도 안 보이면 `적용` 이 먹지 않은 것으로 읽힌다. */
@@ -305,14 +252,7 @@ export function BossManageScreen(): React.JSX.Element {
       ),
       shares: next.shares,
     }
-    const isStored = samePartySetting(setting, storedPartySetting(stored, key))
-    setDraft((current) => {
-      const base = current.ocid === ocid ? current : { ...NO_DRAFT, ocid }
-      const party = { ...base.party }
-      if (isStored) delete party[key]
-      else party[key] = setting
-      return { ...base, party }
-    })
+    setDraft((current) => withBossPartyDraft(current.ocid === ocid ? current : { ...NO_DRAFT, ocid }, stored, key, setting))
   }
 
   /** 바꾼 것을 한 번에 저장하는 함수. 실패하면 쓰지 못한 것만 초안에 남는다. */

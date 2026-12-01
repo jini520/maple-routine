@@ -9,19 +9,10 @@ import Link from 'next/link'
 import { IconBadge } from '../atoms/IconBadge'
 import { Spinner } from '../atoms/Spinner'
 import { Segment } from '../molecules/Segment'
-import {
-  CharacterCardHead,
-  CharacterUnavailableNotice,
-  ContentCardNotice,
-  ContentGroups,
-  ContentScheduleCard,
-  MapleIdCardHead,
-  contentCardSpan,
-  estimateContentCardHeight,
-  type ContentCardHeadView,
-} from '../organisms/ContentScheduleCard'
+import { ContentGroups, MapleIdCardHead, contentCardSpan, estimateContentCardHeight, type ContentCardHeadView } from '../organisms/ContentScheduleCard'
 import { MasonryGrid } from '../organisms/MasonryGrid'
 import { PageTitleRow } from '../organisms/PageTitleRow'
+import { CardNotice, CharacterCardHead, CharacterUnavailableNotice, ScheduleCard } from '../organisms/ScheduleCard'
 
 const TABS: readonly ContentTab[] = ['daily', 'weekly', 'shared']
 const TAB_LABELS: Record<ContentTab, string> = { daily: '일일', weekly: '주간', shared: '공유' }
@@ -87,7 +78,7 @@ function CardBody({ body, span }: { readonly body: ContentCardBodyView; readonly
     case 'list':
       return <ContentGroups list={body.list} columns={span} />
     case 'empty':
-      return <ContentCardNotice icon={ListChecks} title={body.title} description={body.description} />
+      return <CardNotice icon={ListChecks} title={body.title} description={body.description} />
     case 'unavailable':
       return <CharacterUnavailableNotice />
     case 'pending':
@@ -137,12 +128,13 @@ export function ContentSchedulerBody({
               span,
               estimate: estimateContentCardHeight(list, span, card.head.kind === 'character' ? 44 : 37),
               render: (shownSpan: number) => (
-                <ContentScheduleCard
+                <ScheduleCard
                   head={card.head.kind === 'character' ? <CharacterCardHead {...card.head} /> : <MapleIdCardHead {...card.head} />}
+                  manageLabel="컨텐츠 관리"
                   onManage={onManage === undefined ? undefined : () => onManage(card.key)}
                 >
                   <CardBody body={card.body} span={shownSpan} />
-                </ContentScheduleCard>
+                </ScheduleCard>
               ),
             }
           })}
