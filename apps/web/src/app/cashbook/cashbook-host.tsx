@@ -4,11 +4,16 @@ import { loadSheetAccounts, type SheetAccount } from '@maple-routine/core/featur
 import { dayColumnsOf } from '@maple-routine/core/features/cashbook/day-rows'
 import { useLedgerDays } from '@maple-routine/core/features/cashbook/ledger-query'
 import { apiWindowRange, historyFloorDateKey, monthWindow } from '@maple-routine/core/features/cashbook/range'
-import { removeManualRecord, saveIncomeRecord, saveRecordEdit } from '@maple-routine/core/features/cashbook/record-actions'
+import { loadMesoRate } from '@maple-routine/core/features/cashbook/meso-rate'
+import { removeManualRecord, saveIncomeRecord, saveIncomeRecords, saveRecordEdit } from '@maple-routine/core/features/cashbook/record-actions'
 import {
   dayTotalsOf,
+  loadFragmentStorage,
+  loadHuntFragmentFloor,
+  loadLastHunts,
   loadLastPointRate,
   loadTrackedCharacters,
+  nextLastHunts,
   type DayRecord,
   type IncomeDraft,
   type ManualDayRecord,
@@ -23,6 +28,7 @@ import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/fresh
 import { useRefreshProgress } from '@maple-routine/core/features/refresh/progress'
 import { WEEKDAY_LABELS_RESET, formatDayLabel, monthIncomeMax, monthKeyOf, periodTotals } from '@maple-routine/core/lib/calendar'
 import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
+import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
 import { ShoppingCart } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -104,6 +110,8 @@ function CashbookContent() {
   const [characters, setCharacters] = useState<readonly CashbookCharacter[]>([])
   const [accounts, setAccounts] = useState<readonly SheetAccount[]>([])
   const [lastPointRate, setLastPointRate] = useState<number | null>(null)
+  /** 캐릭터별 마지막 사냥. 저장한 사냥이 다음 새 사냥의 기본값이라 저장할 때 다시 읽지 않고 저장과 같은 규칙으로 든다 */
+  const [lastHunts, setLastHunts] = useState<LastHunts>({})
   /** 제목 줄의 `＋ 기록 추가`. 이것이 화면 밖으로 굴러 나가면 오른쪽 아래 ＋ 가 선다 */
   const addRef = useRef<HTMLSpanElement>(null)
 
@@ -111,7 +119,14 @@ function CashbookContent() {
     void loadTrackedCharacters().then(setCharacters)
     void loadSheetAccounts().then(setAccounts, () => undefined)
     void loadLastPointRate().then(setLastPointRate)
+    void loadLastHunts().then(setLastHunts)
   }, [])
+
+  /** 새 수입 기록의 저장. 토스트와 다시 던지기는 core `record-actions` 가 한다. 방금 적은 사냥이 그 캐릭터의 다음 기본값이다 */
+  async function saveIncome(draft: IncomeDraft): Promise<void> {
+    await saveIncomeRecord(draft)
+    setLastHunts((current) => nextLastHunts(draft, current))
+  }
 
   // 창 전체를 층에 알린다. 그 범위의 강화 사용 내역을 층이 넥슨에서 받는다. 보이는 격자만 알리면 이웃 달로 옮겼을 때 그릴 것이 없다.
   const { requestDateRange } = ledger
@@ -214,7 +229,12 @@ function CashbookContent() {
           characters={characters}
           accounts={accounts}
           lastPointRate={lastPointRate}
-          onSave={recordWindow.kind === 'edit' ? (draft: IncomeDraft) => saveRecordEdit(recordWindow.entry, draft) : saveIncomeRecord}
+          lastHunts={lastHunts}
+          loadMesoRate={loadMesoRate}
+          loadFragmentStorage={loadFragmentStorage}
+          loadHuntFragmentFloor={loadHuntFragmentFloor}
+          onSave={recordWindow.kind === 'edit' ? (draft: IncomeDraft) => saveRecordEdit(recordWindow.entry, draft) : saveIncome}
+          onSaveMany={saveIncomeRecords}
           onDelete={recordWindow.kind === 'edit' ? () => removeManualRecord(recordWindow.entry) : undefined}
           onClose={() => setRecordWindow(null)}
         />

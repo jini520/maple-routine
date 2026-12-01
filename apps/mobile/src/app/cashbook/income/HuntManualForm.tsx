@@ -11,24 +11,13 @@
  *
  * 어느 폼이 서는지는 `IncomeSheet` 가 정하고 수정 중에는 안 바뀐다.
  */
-import { useState } from 'react'
-
 import { Image, Pressable, View } from 'react-native'
 
-import {
-  acceptMesoText,
-  mesoTextOf,
-  mesoValueOf,
-  optionalMesoTextOf,
-  optionalMesoValueOf,
-  settleMesoText,
-} from '@maple-routine/core/lib/meso-input/meso-pad'
+import { acceptMesoText, mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
 import { mesoBoostIconOf, solErdaFragmentIcon } from '@maple-routine/core/lib/assets/asset-lookup'
-import { fragmentSaleFeeOf, huntTotalOf } from '@maple-routine/core/lib/cashbook/hunting-meso'
 import { FeeRow } from '../../../components/organisms/FeeRow/FeeRow'
-import { useSaleFeeChoice } from '@maple-routine/core/features/cashbook/sale-fee-choice'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { characterDecorOf, requiredCharacterOptions } from '../character-options'
 import { AmountInput, FIELD_CELL_CLASS, FieldCard, FieldRow, QuantityStepper, SelectRow } from '../sheet-fields'
@@ -37,8 +26,8 @@ import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-add
 import { FRAGMENT_PRICE_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { type IncomeFormProps } from './form-shared'
 import { useSaveSlot } from './form-slots'
-import { useCountField } from '@maple-routine/core/features/cashbook/use-count-field'
-import { fragmentCountContextOf, useHuntFragmentFloor, type LoadHuntFragmentFloor } from './hunt-fragment-floor'
+import { fragmentCountContextOf, type LoadHuntFragmentFloor } from '@maple-routine/core/features/cashbook/hunt-fragments'
+import { useHuntManualForm } from '@maple-routine/core/features/cashbook/hunt-manual-form'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
 
 export function HuntManualForm(
@@ -48,26 +37,11 @@ export function HuntManualForm(
   },
 ): React.JSX.Element {
   const editing = props.editing !== undefined
-  /**
-   * 되살릴 입력. 수동으로 적힌 행일 때만 값이 있다.
-   *
-   * 계산기로 적힌 행은 이 폼으로 안 열리지만(`IncomeSheet` 가 갈라 준다) 타입이 그 사실을 모른다.
-   */
-  const detail = props.editing?.hunt?.mode === 'manual' ? props.editing.hunt : null
-  const [ocid, setOcid] = useState<string | null>(props.editing?.ocid ?? null)
-  /**
-   * 친 획득 메소. 옛 행에서는 합계가 곧 이 값이다. 그 행은 조각이 없어 더한 것이 없고,
-   * 그러므로 되짚는 것이지 지어내는 것이 아니다.
-   *
-   * `??` 라 `0` 은 안 흘러간다. 조각만 먹은 사냥은 친 메소가 0 이면서 수동으로 적힌 행이다.
-   */
-  const [typedMesoText, setTypedMesoText] = useState(
-    mesoTextOf(detail?.typedMeso ?? props.editing?.mesoAmount ?? 0),
-  )
-  const [fragmentsText, setFragmentsText] = useState(mesoTextOf(detail?.fragments ?? 0))
-  const { text: sojaeText, pristine: sojaePristine, set: setSojaeText } = useCountField(detail?.sojae)
-  /** 빈 칸은 가격을 안 적은 것이라 0 과 따로 든다. 옛 행은 조각 칸이 없어 빈 칸이다. */
-  const [fragmentPriceText, setFragmentPriceText] = useState(optionalMesoTextOf(detail?.fragmentPrice ?? null))
+  // 값 · 저장할 기록은 웹의 창과 같은 core 훅이 낸다.
+  const form = useHuntManualForm(props.editing, { dateKey: props.dateKey, loadHuntFragmentFloor: props.loadHuntFragmentFloor })
+  const { ocid, setOcid, typedMesoText, setTypedMesoText, fragment, total } = form
+  const { text: sojaeText, pristine: sojaePristine, set: setSojaeText } = form.sojae
+  const { fragmentsText, fragmentPriceText, floor: fragmentFloor, fee } = fragment
   const { saving, submit, remove } = useSheetSubmit(props)
 
   /** 조각 줄의 그림. 계산기와 같은 파일을 본다. */
@@ -75,57 +49,11 @@ export function HuntManualForm(
   /** 소재 줄의 그림. 1소재가 이 비약 하나를 쓴다. */
   const potionIcon = mesoBoostIconOf('potion')
 
-  const typedMeso = mesoValueOf(typedMesoText)
-  const sojae = mesoValueOf(sojaeText)
-  const fragments = mesoValueOf(fragmentsText)
-  const fragmentPrice = optionalMesoValueOf(fragmentPriceText)
-  const fragmentFloor = useHuntFragmentFloor(props.editing, props.loadHuntFragmentFloor, {
-    ocid,
-    dateKey: props.dateKey,
-    fragmentPrice,
-  })
-  const fee = useSaleFeeChoice(props.editing, ocid, props.dateKey)
-  /** 조각을 그 자리에서 판 몫에만 붙는 판매 수수료. 가격을 안 적었으면 0 이다. */
-  const fragmentFee = fragmentSaleFeeOf({ fragments, fragmentPrice }, fee.percent)
-  /** 계산기와 **같은 식**이고 메소의 출처만 다르다(거기서는 앱이 센다). */
-  const total = huntTotalOf(typedMeso, { fragments, fragmentPrice }) - fragmentFee
-
   useSaveSlot(props.setSave, {
     editing,
-    // 본체는 사람이 치는 획득 메소다. 조각은 곁다리라 그것만으로는 못 적는다(사용자 지시).
-    // 캐릭터도 있어야 한다. 조각 보관이 캐릭터별이다.
-    // 0 소재를 돌았다는 말은 성립하지 않는다. 계산기에서는 메소가 0 이 되어 저장이 꺼지는 자리다.
-    canSave: typedMeso > 0 && sojae > 0 && ocid !== null && (fragmentPrice === null || fee.ready),
+    canSave: form.canSave,
     saving,
-    onSave: () =>
-      void submit({
-        ocid,
-        earnedOn: props.dateKey,
-        category: 'hunting',
-        // 사냥터 이름 칸이 없다. 새 기록은 비고, 옛 행의 이름은 그대로 들고 간다. 칸이
-        // 없다는 것과 값을 지운다는 것은 다르다.
-        item: props.editing?.item ?? null,
-        // 수동 입력에는 사냥터 칸이 없다. 옛 행이 들고 있던 사냥터는 그대로 들고 간다.
-        itemKey: props.editing?.itemKey ?? null,
-        mesoAmount: total,
-        // 조각 가격을 안 적었으면 판 것이 없어 수수료 칸이 빈다.
-        saleFeePercent: fragmentPrice === null ? null : fee.percent,
-        saleFeeMeso: fragmentPrice === null || fee.percent === null ? null : fragmentFee,
-        saleFeeAuto: fee.auto,
-        pointAmount: null,
-        pointPer100mMeso: null,
-        cashAmount: null,
-        // 소재 수는 사냥 입력에 든다. 계산기와 같다.
-        quantity: null,
-        hunt: {
-          mode: 'manual',
-          typedMeso,
-          sojae,
-          fragments,
-          fragmentPrice,
-        },
-        itemKind: null,
-      }),
+    onSave: () => void submit(form.draft),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })
 
@@ -209,7 +137,7 @@ export function HuntManualForm(
                 unit: '개',
                 chips: COUNT_QUICK_ADDS,
                 value: fragmentsText,
-                onConfirm: (next) => setFragmentsText(settleMesoText(acceptMesoText(fragmentsText, next))),
+                onConfirm: (next) => fragment.setFragments(acceptMesoText(fragmentsText, next)),
               })
             }
             className="shrink-0 flex-row items-baseline gap-1"
@@ -239,10 +167,7 @@ export function HuntManualForm(
                 placeholder: '미입력 시 보관',
                 value: fragmentPriceText,
                 // 0 을 빈 칸으로 접지 않는다. 빈 칸은 보관이고 0 은 0 메소에 판 것이다.
-                onConfirm: (next) =>
-                  setFragmentPriceText(
-                    optionalMesoTextOf(optionalMesoValueOf(acceptMesoText(fragmentPriceText, next))),
-                  ),
+                onConfirm: (next) => fragment.setFragmentPrice(acceptMesoText(fragmentPriceText, next)),
               })
             }
             className="ml-auto min-w-0 flex-1 flex-row items-baseline justify-end gap-1.5"

@@ -10,32 +10,17 @@
  * 금액은 `개수 × 개당 가격` 에서 판매 수수료를 뗀 값이다. 개수는 `quantity` 칸에 담아 수정으로 열 때
  * 단가를 `(받은 돈 + 뗀 몫) ÷ 개수` 로 되짚는다. 기록의 분류는 `sol_erda_fragment` 그대로라 이미 적힌 정산 기록과 같다.
  */
-import { useEffect, useMemo, useState } from 'react'
-
 import { Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
-import { mesoTextOf, mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { FeeRow } from '../../../components/organisms/FeeRow/FeeRow'
-import { netProceedsMeso, type FeePercent } from '@maple-routine/core/lib/cashbook/item-split'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { AmountInput, FieldCard } from '../sheet-fields'
-import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { FRAGMENT_PRICE_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { type IncomeDraft, type IncomeFormProps } from './form-shared'
 import { useSaveSlot } from './form-slots'
-import { useSaleFeeChoice } from '@maple-routine/core/features/cashbook/sale-fee-choice'
+import { useFragmentSettleForm, type LoadFragmentStorage } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import { LootBlock, LootLine } from './loot-block'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
-
-/** 보관 개수를 읽는 함수. 못 읽으면 `null` 이다. 뺄 기록 id 는 수정 중인 정산 기록이다. */
-export type LoadFragmentStorage = (
-  ocid: string,
-  dateKey: string,
-  excludeRecordId: string | undefined,
-) => Promise<number | null>
-
-/** 캐릭터 고르개의 `모든 캐릭터` 값. ocid 와 겹치지 않는다. */
-export const ALL_CHARACTERS = 'all'
 
 export function FragmentSettleForm(
   props: IncomeFormProps & {
@@ -52,99 +37,26 @@ export function FragmentSettleForm(
   },
 ): React.JSX.Element {
   const editing = props.editing !== undefined
-  const { ocid } = props
-  const all = ocid === ALL_CHARACTERS
-  const [countText, setCountText] = useState(mesoTextOf(props.editing?.quantity ?? 0))
-  /** 친 단가를 되짚는다. 받은 돈은 수수료를 뗀 값이라 뗀 몫을 더해 나눈다. `quantity` 가 없으면 빈 칸이다. */
-  const [priceText, setPriceText] = useState(() => {
-    const quantity = props.editing?.quantity ?? null
-    if (quantity === null || quantity <= 0) return ''
-    return mesoTextOf(Math.round(((props.editing?.mesoAmount ?? 0) + (props.editing?.saleFeeMeso ?? 0)) / quantity))
+  // 보유 개수 · 금액 · 저장할 기록은 웹의 창과 같은 core 훅이 낸다.
+  const form = useFragmentSettleForm(props.editing, {
+    ocid: props.ocid,
+    dateKey: props.dateKey,
+    characters: props.characters,
+    loadFragmentStorage: props.loadFragmentStorage,
   })
-  /**
-   * 읽어 온 보관. 어느 캐릭터들 · 날짜로 읽은 값인지 함께 든다.
-   *
-   * 캐릭터를 빠르게 바꾸면 먼저 부른 응답이 늦게 올 수 있다. 지금 고른 것과 열쇠가 다른 값은 안 쓴다.
-   */
-  const [loaded, setLoaded] = useState<{ key: string; counts: readonly (number | null)[] } | null>(null)
+  const { all, countText, setCountText, priceText, setPriceText, storage, count, countChips, fee } = form
   const { saving, submit, submitMany, remove } = useSheetSubmit(props)
-
-  const { loadFragmentStorage, dateKey, characters } = props
-  const editingId = props.editing?.id
-  /** 보관을 셀 캐릭터. 모든 캐릭터면 시트가 받은 캐릭터 전부다. */
-  const targets = useMemo(
-    () => (ocid === null ? [] : ocid === ALL_CHARACTERS ? characters.map((each) => each.ocid) : [ocid]),
-    [ocid, characters],
-  )
-  const storageKey = `${targets.join(',')}:${dateKey}`
-
-  useEffect(() => {
-    if (targets.length === 0) return
-    const key = `${targets.join(',')}:${dateKey}`
-    let live = true
-    void Promise.all(targets.map((each) => loadFragmentStorage(each, dateKey, editingId))).then((counts) => {
-      if (live) setLoaded({ key, counts })
-    })
-    return () => {
-      live = false
-    }
-  }, [targets, dateKey, editingId, loadFragmentStorage])
-
-  /** 캐릭터마다 센 보관. 안 골랐거나 읽는 중이거나 한 캐릭터라도 못 읽었으면 `null` 이다. */
-  const counts = loaded !== null && loaded.key === storageKey && !loaded.counts.includes(null) ? loaded.counts : null
-  /** 모든 캐릭터에서 정산할 캐릭터와 개수. 보관이 0 이하인 캐릭터는 팔 것이 없다. */
-  const sellers = all && counts !== null
-    ? targets.map((each, index) => ({ ocid: each, count: counts[index] ?? 0 })).filter((each) => each.count > 0)
-    : []
-  /** 보유 줄의 수. 모든 캐릭터면 정산할 보관의 합이다. */
-  const storage = counts === null ? null : all ? sellers.reduce((sum, each) => sum + each.count, 0) : (counts[0] ?? null)
-  const fee = useSaleFeeChoice(props.editing, all ? null : ocid, dateKey, all ? sellers.map((each) => each.ocid) : undefined)
-  const count = all ? (storage ?? 0) : mesoValueOf(countText)
-  const price = mesoValueOf(priceText)
-  /** 저장할 줄. 모든 캐릭터면 캐릭터마다 그 캐릭터의 요율로 뗀다. */
-  const lineOf = (lineOcid: string | null, lineCount: number, percent: FeePercent | null) => {
-    const gross = lineCount * price
-    return { ocid: lineOcid, count: lineCount, percent, gross, amount: percent === null ? gross : netProceedsMeso(gross, percent) }
-  }
-  const lines = all
-    ? sellers.map((each) => lineOf(each.ocid, each.count, fee.percentOf(each.ocid)))
-    : [lineOf(ocid, count, fee.percent)]
-  const amount = lines.reduce((sum, line) => sum + line.amount, 0)
-  /** 개수 칩. `모두` 는 보관 개수로 바꾸고, 보관을 모르거나 0 이하면 넣을 값이 없어 안 선다. */
-  const countChips =
-    storage !== null && storage > 0 ? [{ label: '모두', value: storage, set: true }, ...COUNT_QUICK_ADDS] : COUNT_QUICK_ADDS
-  /** 보관이 있어야 하고 개수는 1 부터 보관까지다. 개당 가격은 0 이어도 된다. 직접 쓴 조각을 보관에서 덜어 낸다. */
-  const canSave = storage !== null && count >= 1 && count <= storage && fee.ready
-
-  const draftOf = (line: (typeof lines)[number]): IncomeDraft => ({
-    ocid: line.ocid,
-    earnedOn: dateKey,
-    category: 'sol_erda_fragment',
-    item: null,
-    itemKey: null,
-    mesoAmount: line.amount,
-    saleFeePercent: line.percent,
-    saleFeeMeso: line.percent === null ? null : line.gross - line.amount,
-    saleFeeAuto: fee.auto,
-    pointAmount: null,
-    pointPer100mMeso: null,
-    cashAmount: null,
-    // 판 개수. 보관 조회가 이 칸을 빼고, 수정으로 열 때 단가를 되짚는다.
-    quantity: line.count,
-    hunt: null,
-    itemKind: null,
-  })
 
   useSaveSlot(props.setSave, {
     editing,
-    canSave,
+    canSave: form.canSave,
     saving,
     onSave: () => {
       if (all) {
-        void submitMany(lines.map(draftOf))
+        void submitMany(form.drafts)
         return
       }
-      if (lines[0] !== undefined) void submit(draftOf(lines[0]))
+      if (form.drafts[0] !== undefined) void submit(form.drafts[0])
     },
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })
@@ -212,7 +124,7 @@ export function FragmentSettleForm(
         <FeeRow testID="income-sheet-fee" label="수수료" {...fee.row} />
       </FieldCard>
 
-      <AmountFigure value={amount} unit="메소" testID="income-sheet-amount" />
+      <AmountFigure value={form.amount} unit="메소" testID="income-sheet-amount" />
     </>
   )
 }

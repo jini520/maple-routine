@@ -8,15 +8,14 @@
  * 사냥의 다른 한 모양은 `HuntManualForm` 이다. 그쪽은 계산기가 못 세는 사냥에 쓰고, 어느 폼이
  * 서는지는 기록에 박힌 값이 정한다.
  *
- * 계산은 한 자리에 있다(`lib/cashbook/hunting-meso`). 이 파일은 고른 것을 넘기고 받은 숫자를
- * 그린다. 캐릭터의 메소 획득량은 `features/cashbook/meso-rate` 가 읽어 준다.
+ * 계산은 한 자리에 있다(`lib/cashbook/hunting-meso`). 폼의 값과 저장할 기록은 웹의 창과 같은 core
+ * `features/cashbook/hunt-calculator-form` 이 내고, 이 파일은 카드를 열고 받은 숫자를 그린다.
  */
-import { useRef, useState } from 'react'
 import { Image, Pressable, View } from 'react-native'
 
 import { CheckBox, CrownIcon, Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
-import { mesoTextOf, mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
+import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { Segment } from '../../../components/molecules/Segment/Segment'
 import type { SelectOption } from '../../../components/organisms/SelectField/SelectField'
 import type { MesoRateLoad } from '@maple-routine/core/features/cashbook/meso-rate'
@@ -27,43 +26,25 @@ import {
   mesoBoostIconOf,
   solErdaFragmentIcon,
 } from '@maple-routine/core/lib/assets/asset-lookup'
-import {
-  optionalMesoTextOf,
-  optionalMesoValueOf,
-  settleMesoText,
-} from '@maple-routine/core/lib/meso-input/meso-pad'
-import {
-  findHuntingGround,
-  findHuntingRegion,
-  huntingGroundsFor,
-  huntingRegionsForLevel,
-} from '@maple-routine/core/lib/cashbook/hunting-grounds'
+import { findHuntingRegion } from '@maple-routine/core/lib/cashbook/hunting-grounds'
 import {
   MESO_BOOSTS,
   MISSED_MOB_OPTIONS,
   UNION_TIERS,
-  type UnionTier,
-  appliedMesoRatePercent,
-  boostMultiplierOf,
-  boostPercentOf,
   efficiencyPercentOf,
-  fragmentSaleFeeOf,
-  huntingMesoOf,
-  huntingTotalOf,
   killedMobsOf,
 } from '@maple-routine/core/lib/cashbook/hunting-meso'
 import { FeeRow } from '../../../components/organisms/FeeRow/FeeRow'
-import { useSaleFeeChoice } from '@maple-routine/core/features/cashbook/sale-fee-choice'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import type { HuntingGround, HuntingRegion } from '@maple-routine/core/types/hunting-grounds'
-import type { LastHunt, LastHunts } from '@maple-routine/core/storage/last-hunts'
+import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
 import { FIELD_CELL_CLASS, FieldCard, FieldRow, QuantityStepper, SelectRow } from '../sheet-fields'
-import { useCountField } from '@maple-routine/core/features/cashbook/use-count-field'
 import { characterDecorOf, requiredCharacterOptions } from '../character-options'
 import { type IncomeFormProps } from './form-shared'
 import { useSaveSlot } from './form-slots'
-import { fragmentCountContextOf, useHuntFragmentFloor, type LoadHuntFragmentFloor } from './hunt-fragment-floor'
+import { fragmentCountContextOf, type LoadHuntFragmentFloor } from '@maple-routine/core/features/cashbook/hunt-fragments'
+import { useHuntCalculatorForm } from '@maple-routine/core/features/cashbook/hunt-calculator-form'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
 import type { InputCardProps } from '../../../components/organisms/InputCard/InputCard'
 import { openInputCard } from '@maple-routine/core/features/input-card/store'
@@ -186,28 +167,6 @@ function GroundSummary(props: {
   )
 }
 
-/** 참조표에 있는 아이템 id 만. 지우거나 바꾼 id 를 세우면 화면에 없는 체크가 기록에 박힌다. */
-function knownBoostsOf(ids: readonly string[]): string[] {
-  return ids.filter((id) => MESO_BOOSTS.some((each) => each.id === id))
-}
-
-/**
- * 그 캐릭터의 기억을 되살릴 수 있으면 그 사냥터. 없으면 `null` 이다.
- *
- * 참조표에서 사라진 사냥터와 그 레벨로 못 가는 지역은 되살리지 않는다. 목록에 없는 값을 고르개에
- * 세우면 알약도 자리표시자도 안 서는 줄이 된다.
- */
-function restorableGroundOf(
-  remembered: LastHunt | undefined,
-  level: number | null,
-  dateKey: string,
-): { region: HuntingRegion; ground: HuntingGround } | null {
-  if (remembered === undefined) return null
-  const found = findHuntingGround(remembered.groundKey)
-  if (found === null) return null
-  return huntingRegionsForLevel(level, dateKey).some((each) => each.key === found.region.key) ? found : null
-}
-
 /** 지역 드롭다운의 지역 아이콘 크기. 닫힌 줄과 목록 줄이 같다. */
 const REGION_ICON_SIZE = 20
 
@@ -315,9 +274,6 @@ function BoostToggle(props: {
   )
 }
 
-/** 사냥터를 고르기 전 효율 줄의 글자를 셀 마릿수(사용자 지정). */
-const EFFICIENCY_PLACEHOLDER_MOBS = 40
-
 /** 메소 획득량 값 자리의 바닥 폭. `0%` 와 `258%` 의 글자 폭 차이가 줄을 밀지 않게. */
 const MESO_RATE_SLOT = { minWidth: 56 }
 
@@ -332,57 +288,44 @@ export function HuntCalculatorForm(
   },
 ): React.JSX.Element {
   const editing = props.editing !== undefined
-  /**
-   * 이 폼이 되살릴 수 있는 입력. **계산기로 적힌 행일 때만** 값이 있다.
-   *
-   * 수동으로 적힌 행은 이 폼으로 안 열리지만(`IncomeSheet` 가 갈라 준다) 타입이 그 사실을 모르므로
-   * 여기서 한 번 좁힌다. 아래 상태들은 이 값 하나만 본다.
-   */
-  const detail = props.editing?.hunt?.mode === 'calculator' ? props.editing.hunt : null
-  const [ocid, setOcid] = useState<string | null>(props.editing?.ocid ?? null)
-  /**
-   * 캐릭터 레벨을 상태로 드는 것은 그때의 값이어야 하기 때문이다. 캐릭터는 레벨업하므로 지금
-   * 레벨을 다시 읽으면 옛 기록의 금액이 열 때마다 달라진다. 대신 사용자가 고르개로 캐릭터를
-   * 바꾸면 그 캐릭터의 지금 레벨로 갈아 끼운다.
-   */
-  const [huntLevel, setHuntLevel] = useState<number | null>(
-    detail?.characterLevel ??
-      props.characters.find((each) => each.ocid === props.editing?.ocid)?.level ??
-      null,
-  )
-  /** 고른 사냥터 key. 지역은 여기서 따라온다. */
-  const [groundKey, setGroundKey] = useState<string | null>(
-    detail === null ? null : (props.editing?.itemKey ?? null),
-  )
-  /** 고른 지역 key. 사냥터를 아직 안 골랐어도 지역만 골라 둔 상태가 있다. */
-  const [regionKey, setRegionKey] = useState<string | null>(() => {
-    const key = detail === null ? null : (props.editing?.itemKey ?? null)
-    return key === null ? null : (findHuntingGround(key)?.region.key ?? null)
+  // 값 · 계산 · 저장할 기록은 웹의 창과 같은 core 훅이 낸다. 이 파일은 카드를 열고 줄을 그린다.
+  const form = useHuntCalculatorForm(props.editing, {
+    dateKey: props.dateKey,
+    characters: props.characters,
+    lastHunts: props.lastHunts,
+    loadMesoRate: props.loadMesoRate,
+    loadHuntFragmentFloor: props.loadHuntFragmentFloor,
   })
-  /**
-   * 고르는 것은 놓치는 마릿수(0~4)이지 퍼센트가 아니다. 효율 % 는 맵이 정하는 라벨이라 맵을
-   * 바꾸면 같은 조각의 글자가 달라진다.
-   */
-  const [missedMobs, setMissedMobs] = useState(detail?.missedMobs ?? 0)
-  /** 켠 메소 획득률 아이템. 수정으로 열면 기록이 정하고, 캐릭터를 고르면 그 캐릭터의 기억이 선다. */
-  const [boosts, setBoosts] = useState<readonly string[]>(detail?.boosts ?? [])
-  /** 유니온의 부 단계. 안 켰어도 고른 단계를 들고 있다가 켜면 그대로 선다. */
-  const [unionTier, setUnionTier] = useState<UnionTier>(detail?.unionTier ?? 3)
-  const { text: sojaeText, pristine: sojaePristine, set: setSojaeText } = useCountField(detail?.sojae)
-  const sojae = mesoValueOf(sojaeText)
-  const [fragmentsText, setFragmentsText] = useState(mesoTextOf(detail?.fragments ?? 0))
-  /** 빈 칸은 가격을 안 적은 것이라 0 과 따로 든다. */
-  const [fragmentPriceText, setFragmentPriceText] = useState(optionalMesoTextOf(detail?.fragmentPrice ?? null))
-  /**
-   * 캐릭터의 메소 획득량. 읽었으면 못 치고, 못 읽었으면 치는 칸이 된다.
-   *
-   * 수정으로 열면 그때의 값이 자동값으로 선다. 레벨과 같은 이유다.
-   */
-  const [mesoRate, setMesoRate] = useState<MesoRateLoad | { kind: 'loading' }>(
-    detail === null ? { kind: 'fallback', percent: null } : { kind: 'read', percent: detail.mesoRate },
-  )
-  /** 폴백 칸에 친 글자. 지우는 중간 상태가 있어 숫자가 아니라 글자로 든다. */
-  const [mesoRateText, setMesoRateText] = useState('')
+  const {
+    ocid,
+    selectCharacter,
+    regions: huntRegions,
+    regionKey,
+    region: huntRegion,
+    selectRegion,
+    grounds: huntGrounds,
+    groundKey,
+    ground: huntGround,
+    setGroundKey,
+    missedMobs,
+    setMissedMobs,
+    efficiencyMobs,
+    boosts,
+    toggleBoost,
+    unionTier,
+    setUnionTier,
+    mesoRate,
+    mesoRateText,
+    setMesoRateText,
+    appliedRate,
+    fragment,
+    huntMeso,
+    total: huntTotal,
+  } = form
+  const { text: sojaeText, pristine: sojaePristine, set: setSojaeText } = form.sojae
+  const { fragmentsText, fragmentPriceText, floor: fragmentFloor, fee } = fragment
+  const { saving, submit, remove } = useSheetSubmit(props)
+
   /** 카드에 넘길 씨앗. 칸마다 폼이 든 글자가 다르다. */
   function cardValueOf(field: EditingField): string {
     if (field === 'mesoRate') return mesoRateText
@@ -414,178 +357,20 @@ export function HuntCalculatorForm(
       return
     }
     if (field === 'fragments') {
-      setFragmentsText(settleMesoText(next))
+      fragment.setFragments(next)
       return
     }
-    setFragmentPriceText(optionalMesoTextOf(optionalMesoValueOf(next)))
+    fragment.setFragmentPrice(next)
   }
-  /**
-   * 마지막으로 요청한 캐릭터. 캐릭터를 빠르게 두 번 바꾸면 먼저 부른 응답이 늦게 도착해 남의
-   * 메획이 박힐 수 있다. 그 값은 곧 금액이라 조용히 틀리면 안 된다.
-   */
-  const mesoRateRequest = useRef<string | null>(props.editing?.ocid ?? null)
-  const { saving, submit, remove } = useSheetSubmit(props)
-
-  const huntRegions = huntingRegionsForLevel(huntLevel, props.dateKey)
-  const huntRegion = regionKey === null ? null : findHuntingRegion(regionKey)
-  /**
-   * 목록에 서는 차례. **레벨 차이가 적은 순, 같으면 마릿수가 많은 순**.
-   * 거르는 것이 아니라 줄 세우는 것이라 지역 안의 맵은 전부 든다.
-   */
-  const huntGrounds = huntRegion === null ? [] : huntingGroundsFor(huntRegion, huntLevel)
-  const huntGround =
-    groundKey === null || huntRegion === null
-      ? null
-      : (huntRegion.grounds.find((each) => each.key === groundKey) ?? null)
-
-  /** 효율 글자를 셀 마릿수. 사냥터 전에는 40마리 기준으로 흐리게 적는다. */
-  const efficiencyMobs = huntGround?.mobs ?? EFFICIENCY_PLACEHOLDER_MOBS
-
-  /** 폴백 칸의 값. 못 읽었을 때만 쓰인다. 비어 있으면 0 이고, 그때 곱은 ×1 이다. */
-  const typedMesoRate = /^\d+$/.test(mesoRateText) ? Number(mesoRateText) : 0
-  /**
-   * 계산에 드는 메획(%). **읽은 값이면 그것, 못 읽었으면 친 값**이다. 읽는 중(`loading`)에는 0 이라
-   * 값이 잠깐 낮게 섰다가 올라간다: 없는 숫자를 미리 확신 있게 적는 것보다 낫다.
-   */
-  const mesoRatePercent =
-    mesoRate.kind === 'read' ? mesoRate.percent : mesoRate.kind === 'fallback' ? typedMesoRate : 0
-  /**
-   * **캐릭터 메획과 가산 아이템이 한 통**이다. 더해서 한 번 곱한다.
-   */
-  const boostPercent = boostPercentOf(boosts, unionTier) + mesoRatePercent
-  /** 통 **밖**에서 곱하는 배율. 재획비다. 합산이 끝난 값 전체에 걸린다. */
-  const boostMultiplier = boostMultiplierOf(boosts)
-  /**
-   * 줄에 적히는 수. 켠 아이템까지 반영한 증가량이고 소수점은 버린다. 이 값으로 돈을 세지
-   * 않는다. 셈은 내림 전의 값으로 돈다.
-   */
-  const appliedRate = appliedMesoRatePercent(boostPercent, boostMultiplier)
 
   /** 조각 줄의 그림. 이름을 그림이 지므로 못 찾으면 그 자리를 비운다. */
   const fragmentIcon = solErdaFragmentIcon()
 
-  const huntInput = { characterLevel: huntLevel, missedMobs, boostPercent, boostMultiplier, sojae, earnedOn: props.dateKey }
-  /** 사냥터를 안 골랐으면 0 이다. 계산기가 반쯤 찬 상태이고, 그때도 조각 값은 선다. */
-  const huntMeso = huntGround === null ? 0 : huntingMesoOf({ ...huntInput, ground: huntGround })
-  const fragments = mesoValueOf(fragmentsText)
-  const fragmentPrice = optionalMesoValueOf(fragmentPriceText)
-  const fragmentFloor = useHuntFragmentFloor(props.editing, props.loadHuntFragmentFloor, {
-    ocid,
-    dateKey: props.dateKey,
-    fragmentPrice,
-  })
-  const fee = useSaleFeeChoice(props.editing, ocid, props.dateKey)
-  /** 조각을 그 자리에서 판 몫에만 붙는 판매 수수료. 가격을 안 적었으면 0 이다. */
-  const fragmentFee = fragmentSaleFeeOf({ fragments, fragmentPrice }, fee.percent)
-  const huntTotal = huntingTotalOf({ ...huntInput, ground: huntGround, fragments, fragmentPrice }) - fragmentFee
-  /**
-   * 저장 가능 여부. **사냥터가 세는 메소와 캐릭터가 있어야 한다.**
-   *
-   * 이 기록의 본체는 획득 메소이고 계산기에서 그것은 사냥터가 정한다. 조각은 곁다리라
-   * 그것만 적힌 행은 사냥 기록이 아니다(사용자 지시). 캐릭터는 조각 보관이 캐릭터별이라 필요하다.
-   */
-  const canSave = huntMeso > 0 && ocid !== null && (fragmentPrice === null || fee.ready)
-
-  /**
-   * 캐릭터를 고르면 레벨이 따라 바뀌고 **그 캐릭터의 마지막 사냥이 선다**. 수정으로 연 기록도 같다.
-   *
-   * 기억이 있으면 고른 지역 · 사냥터 · 아이템을 덮어쓰고, 없거나 되살릴 수 없으면 셋을 비운다
-   * (사용자 결정). 같은 캐릭터를 다시 고르면 손으로 고친 것이 덮이지 않게 아무것도 안 한다.
-   */
-  function selectCharacter(next: string | null): void {
-    if (next === ocid) return
-    setOcid(next)
-    const level =
-      next === null ? null : (props.characters.find((each) => each.ocid === next)?.level ?? null)
-    setHuntLevel(level)
-    const remembered = next === null ? undefined : props.lastHunts[next]
-    const restored = restorableGroundOf(remembered, level, props.dateKey)
-    setRegionKey(restored?.region.key ?? null)
-    setGroundKey(restored?.ground.key ?? null)
-    setBoosts(restored === null || remembered === undefined ? [] : knownBoostsOf(remembered.boosts))
-    setUnionTier(restored === null || remembered === undefined ? 3 : remembered.unionTier)
-    loadMesoRateFor(next)
-  }
-
-  /**
-   * 캐릭터의 메획을 읽어 오는 조회. 고르는 그 순간이 계기다. 선택 안함 이면 읽을 대상이 없어
-   * 줄이 걷히고 곱이 ×1 로 돌아간다.
-   */
-  function loadMesoRateFor(next: string | null): void {
-    mesoRateRequest.current = next
-    setMesoRateText('')
-    if (next === null) {
-      setMesoRate({ kind: 'fallback', percent: null })
-      return
-    }
-    setMesoRate({ kind: 'loading' })
-    void props.loadMesoRate(next).then(
-      (loaded) => {
-        // 늦게 온 남의 응답은 버린다. 그 값은 곧 금액이다.
-        if (mesoRateRequest.current !== next) return
-        setMesoRate(loaded)
-        if (loaded.kind === 'fallback') {
-          setMesoRateText(loaded.percent === null ? '' : String(loaded.percent))
-        }
-      },
-      () => {
-        if (mesoRateRequest.current !== next) return
-        setMesoRate({ kind: 'fallback', percent: null })
-      },
-    )
-  }
-
-  /** 지역을 옮기면 **사냥터가 풀린다**. 그 지역에 없는 맵이 남으면 계산이 남의 맵으로 돈다. */
-  function selectRegion(next: string | null): void {
-    setRegionKey(next)
-    setGroundKey(null)
-  }
-
-  function toggleBoost(id: string): void {
-    setBoosts((current) =>
-      current.includes(id) ? current.filter((each) => each !== id) : [...current, id],
-    )
-  }
-
   useSaveSlot(props.setSave, {
     editing,
-    canSave,
+    canSave: form.canSave,
     saving,
-    onSave: () =>
-      void submit({
-        ocid,
-        earnedOn: props.dateKey,
-        category: 'hunting',
-        // 고른 사냥터의 key 가 그 자리다(지역이 따라온다). 이름 칸에는 그때 이름을 함께 남긴다.
-        item: huntGround?.name ?? null,
-        itemKey: huntGround?.key ?? null,
-        // **합계**다(메소 + 조각 × 가격). 큰 숫자에 서는 그 값이다.
-        mesoAmount: huntTotal,
-        // 조각 가격을 안 적었으면 판 것이 없어 수수료 칸이 빈다.
-        saleFeePercent: fragmentPrice === null ? null : fee.percent,
-        saleFeeMeso: fragmentPrice === null || fee.percent === null ? null : fragmentFee,
-        saleFeeAuto: fee.auto,
-        pointAmount: null,
-        pointPer100mMeso: null,
-        cashAmount: null,
-        // 수량은 `기타`만 쓴다.
-        quantity: null,
-        // 계산 입력을 함께 남긴다. 없으면 수정 시트가 빈 계산기로 열려 만지는 순간 금액이
-        // 덮인다.
-        hunt: {
-          mode: 'calculator',
-          characterLevel: huntLevel,
-          missedMobs,
-          boosts: [...boosts],
-          sojae,
-          fragments,
-          fragmentPrice,
-          // **그때의** 메획이다. 장비를 갈아입어도 이 기록은 안 흔들린다.
-          mesoRate: mesoRatePercent,
-          unionTier,
-        },
-        itemKind: null,
-      }),
+    onSave: () => void submit(form.draft),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })
 
