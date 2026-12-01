@@ -1,5 +1,5 @@
 {
-  // 저장소 루트가 곧 Expo 프로젝트라, 검사할 파일을 이 파일이 직접 `include` 한다.
+  // 앱 폴더의 타입 검사 설정. 검사할 파일을 이 파일이 직접 `include` 한다. 저장소 루트의 `pnpm typecheck` 가 이 파일도 함께 돌린다.
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,

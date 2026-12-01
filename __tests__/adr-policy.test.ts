@@ -16,7 +16,7 @@ import { join } from 'node:path'
 const REPO_ROOT = join(__dirname, '..')
 const ROOT = join(REPO_ROOT, 'docs')
 const ADR_DIR = join(ROOT, 'adr')
-/** 이 파일 자리. 검사하려면 인용을 패턴으로 적어야 해서 소스 검사에서 뺀다. */
+/** 이 파일의 경로. 검사하려면 인용을 패턴으로 적어야 해서 소스 검사에서 뺀다. */
 const SELF = '__tests__/adr-policy.test.ts'
 
 /** 패키지마다의 `src/`(`apps/mobile/src` 등). 저장소 루트 기준 경로다. */

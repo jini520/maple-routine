@@ -152,7 +152,7 @@ function contentTypeFor(ext) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  // 저장소 루트가 곧 앱 프로젝트다.
+  // 이 스크립트가 든 폴더의 한 단계 위(apps/mobile)가 Expo 프로젝트다.
   const appDir = join(import.meta.dirname, '..')
   const distDir = join(appDir, 'dist')
 

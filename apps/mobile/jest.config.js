@@ -39,9 +39,8 @@ const ESM_ONLY_DEPS = ['lucide-react-native', '@noble/hashes']
 const NEGATIVE_LOOKAHEAD = '(?!('
 
 /**
- * 우리 소스를 바꾸는 babel-jest. jest-expo 프리셋은 babel 설정을 **jest 를 실행한 폴더**에서 찾아서, 저장소 루트에서
- * 돌리면 이 폴더의 `babel.config.js` 를 못 찾는다. 그러면 NativeWind 변환이 빠져 `className` 이 조용히 무시된다.
- * 프리셋이 이 폴더에서 실행됐을 때 만드는 옵션을 이 폴더 기준으로 그대로 적는다.
+ * 앱 소스를 바꾸는 babel-jest. jest-expo 프리셋이 이 폴더에서 만드는 옵션을 그대로 적은 것.
+ * 프리셋은 babel 설정을 jest 를 실행한 폴더에서 찾아서, 저장소 루트에서 돌리면 NativeWind 변환이 빠져 `className` 이 무시된다.
  */
 const APP_BABEL_JEST = [
   'babel-jest',

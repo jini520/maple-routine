@@ -62,13 +62,13 @@ PlatformView 를 거쳐 성능이 떨어지며, 화면에 나오기 전에 노�
 
 패키지는 루트에서 `pnpm install` 한 번으로 작업 공간 전체를 깐다. 설치 설정은 모두 `pnpm-workspace.yaml` 에 있다.
 
-- `nodeLinker: hoisted` 로 `node_modules` 를 npm 과 같은 평평한 모양으로 루트 하나에 만든다. RN 자동 연결 · Metro · Podfile 이 패키지를
+- `nodeLinker: hoisted` 로 `node_modules` 를 npm 처럼 패키지를 끌어올린 평평한 폴더로 루트 하나에 만든다. RN 자동 연결 · Metro · Podfile 이 패키지를
   `node_modules` 아래 실제 폴더로 찾기 때문이다. `.npmrc` 에 두지 않는 이유는 npm(npx)이 모르는 설정이라며 부를 때마다 경고하기 때문이다.
 - 패치는 `patchedDependencies` 로 적용한다. 패치 파일은 `apps/mobile/patches/` 에 있고 경로는 패키지 폴더 기준이다. pnpm 이 패치한
   패키지를 따로 저장해 두므로 설치한 폴더의 파일을 고쳐 쓰지 않는다. 새 패치는 `pnpm patch <패키지>@<버전>` 이 내준 사본을 고친 뒤
   `pnpm patch-commit --patches-dir apps/mobile/patches <사본 경로>` 로 적는다.
 - 설치 스크립트는 `onlyBuiltDependencies` 에 적은 것만 돌린다. 지금은 `@shopify/react-native-skia` 하나다. 설치 때 네이티브 라이브러리를
-  제자리에 놓아서, 빼면 iOS · Android 빌드가 실패한다.
+  정해진 폴더로 복사해서, 빼면 iOS · Android 빌드가 실패한다.
 - `overrides` 에는 버전을 못박는 의존을 적는다. 지금은 reanimated 가 번들에 싣는 `semver` 하나를 7.8.5 로 못박았다. npm 의
   `package-lock.json` 을 `pnpm-lock.yaml` 로 옮길 때 pnpm 이 같은 범위의 여러 버전을 가장 새 것 하나로 합쳤는데, 앱 번들에 들어가는
   것 가운데 버전이 바뀐 것이 이것 하나였다. 번들 밖(빌드 · 개발 도구)에서 합쳐진 것은 앱이 싣는 것이 같아서 두었다.
@@ -89,8 +89,8 @@ import 경로에 alias 를 두지 않고 모두 상대 경로로 쓴다. 그래�
 실행한 폴더 기준으로 풀고, jest-expo 프리셋은 babel 설정을 실행한 폴더에서 찾는다. 둘 다 루트에서 돌리면 스타일이 통째로 비거나
 NativeWind 변환이 빠져서, `tailwind.config.js` 의 `content` 와 `jest.config.js` 의 babel 옵션을 앱 폴더 기준의 절대 경로로 적었다.
 
-경로가 든 `.gitignore` 줄은 그 `.gitignore` 가 있는 폴더를 기준으로 풀린다. 그래서 앱의 네이티브 자리(`android/keystore.properties`
-등)는 `apps/mobile/.gitignore` 가 가리고, 저장소 어디에 있어도 가려야 하는 것(`node_modules` · `.env` · 비밀 키)은 루트 `.gitignore`
+경로가 든 `.gitignore` 줄은 그 `.gitignore` 가 있는 폴더를 기준으로 풀린다. 그래서 앱의 네이티브 파일(`android/keystore.properties`
+등)은 `apps/mobile/.gitignore` 가 가리고, 저장소 어디에 있어도 가려야 하는 것(`node_modules` · `.env` · 비밀 키)은 루트 `.gitignore`
 가 가린다.
 
 ### 결정 5. Tailwind v4 기준 치수는 값을 고정해 둔다

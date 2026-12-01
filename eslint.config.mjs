@@ -25,7 +25,7 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
     },
   },
-  // 테스트는 jest 의 CJS 관례를 따른다. 이유는 apps/mobile/eslint.config.mjs 의 같은 자리에 있다.
+  // 테스트는 jest 의 CJS 관례를 따른다. 이유는 apps/mobile/eslint.config.mjs 의 같은 규칙 위 주석에 있다.
   {
     files: ['**/__tests__/**/*.{ts,tsx}', '**/*.spec.{ts,tsx}', '**/*.test.{ts,tsx}'],
     rules: {
