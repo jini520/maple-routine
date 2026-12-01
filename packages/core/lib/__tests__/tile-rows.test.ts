@@ -1,7 +1,7 @@
 // 묶음을 줄로 묶는 규칙.
 //
 // 배치 규칙이 렌더러 안에 있으면 시뮬레이터를 띄워야만 검증된다. 그래서 판정만 따로 본다.
-import { rowsOfGroups } from '../tile-rows'
+import { rowsOfGroups } from '../cashbook/tile-rows'
 
 const 하나 = (name: string) => ({ group: name, choices: [{ label: name }] })
 const 여럿 = (name: string, n: number) => ({
