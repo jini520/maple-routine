@@ -5,6 +5,16 @@
  */
 import { shiftDateKey } from '../../lib/calendar'
 import { formatMesoCompact } from '../../lib/cashbook/meso-compact'
+import type { MarketGrade } from '../../server/market'
+
+/** 고른 목록이나 아이템에 신뢰 시세가 없을 때의 글자. 지금은 에오스 · 핼리오스의 소비가 그렇다 */
+export const MARKET_EMPTY_TITLE = '신뢰 범위의 데이터가 수집되지 않았습니다'
+
+/** 상세 `거래` 칸의 글자. 서버가 판 사람 수로 매긴 등급이라 숫자 대신 세 단계로 적는다 */
+export const MARKET_GRADE_LABELS: Readonly<Record<MarketGrade, string>> = { many: '많음', normal: '보통', few: '적음' }
+
+/** 그래프 아래 날짜의 수. 처음과 끝을 넣어 고르게 나눈다 */
+const CHART_DATE_LABELS = 5
 
 /** 등락의 색. 오르면 빨강 · 내리면 파랑 · 같으면 회색 */
 export type MarketTone = 'rise' | 'fall' | 'flat'
@@ -93,6 +103,22 @@ export function formatBasisDate(date: string | null): string {
   if (date === null) return ''
   const [, month, day] = date.split('-').map(Number)
   return `${month}/${day} 기준`
+}
+
+/** 그래프 날짜 `11/5`. 아래 날짜 줄과 고른 날의 말풍선이 같이 쓴다 */
+export function chartDateLabel(date: string): string {
+  const [, month, day] = date.split('-').map(Number)
+  return `${month}/${day}`
+}
+
+/**
+ * 그래프 아래 날짜를 적을 자리. 처음과 끝을 넣어 다섯 자리를 고르게 나누고, 날이 다섯 이하면 모든 날이다.
+ *
+ * @param count 그리는 날의 수
+ */
+export function chartDateIndexes(count: number): number[] {
+  if (count <= CHART_DATE_LABELS) return Array.from({ length: count }, (_, index) => index)
+  return Array.from({ length: CHART_DATE_LABELS }, (_, k) => Math.round((k * (count - 1)) / (CHART_DATE_LABELS - 1)))
 }
 
 /** 달을 옮긴 날짜. 옮긴 달에 그 날이 없으면 그 달의 마지막 날이다(5/31 의 석 달 전은 2/28). */

@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 
 import { menuTitle } from '../../../navigation/menu'
+import { MaspiHost } from './maspi-host'
 
 export const metadata: Metadata = { title: menuTitle('/utility/maspi') }
 
-/** 본문은 이 페이지를 만들 때 채운다. 지금은 상단 바 · footer 틀만 보인다 */
+/** MASPI. 로그인 없이 연다 */
 export default function MaspiPage() {
-  return null
+  return <MaspiHost />
 }

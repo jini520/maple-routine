@@ -16,7 +16,7 @@ import { Text } from '../../../components/atoms'
 import { PopoverCaret } from '../../../components/molecules/Popover/Popover'
 import { NO_AXIS_LINES } from '../../../components/molecules/SparkLine/axis'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import { bandSegments, formatTick, niceScale, trendOf } from '@maple-routine/core/features/market/format'
+import { bandSegments, chartDateIndexes, chartDateLabel, formatTick, niceScale, trendOf } from '@maple-routine/core/features/market/format'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { CARET_WIDTH, centerBubble } from '@maple-routine/core/lib/popover-anchor'
 import type { MarketSeriesPoint } from '@maple-routine/core/server/market'
@@ -29,24 +29,10 @@ const PLOT_HEIGHT = 190
 const DATE_ROW_HEIGHT = 18
 /** 오른쪽 눈금 글자의 자리 */
 const TICK_LANE = 34
-/** 아래 날짜의 수. 처음과 끝을 넣어 고르게 나눈다 */
-const DATE_LABELS = 5
 /** 날짜 글자를 가운데에 맞추는 상자의 폭 */
 const LABEL_BOX = 120
 /** 상자 꼬리가 상자 끝에서 띄우는 거리. 상자 모서리 반경 10 의 둥근 곳을 피한다 */
 const TIP_CARET_INSET = 8
-
-/** `11/5`. 그래프 날짜와 누른 날 상자가 같이 쓴다 */
-function shortDate(date: string): string {
-  const [, month, day] = date.split('-').map(Number)
-  return `${month}/${day}`
-}
-
-/** 날짜를 적을 자리. 날이 적으면 모든 날이다 */
-function dateLabelIndexes(count: number): number[] {
-  if (count <= DATE_LABELS) return Array.from({ length: count }, (_, index) => index)
-  return Array.from({ length: DATE_LABELS }, (_, k) => Math.round((k * (count - 1)) / (DATE_LABELS - 1)))
-}
 
 export function MarketChart(props: { series: readonly MarketSeriesPoint[] }): React.JSX.Element {
   const { definition } = useThemeAppearance()
@@ -163,7 +149,7 @@ export function MarketChart(props: { series: readonly MarketSeriesPoint[] }): Re
           >
             <PopoverCaret testID="market-chart-tip-caret" edge="bottom" left={tipAt(xOf(pressed, bounds)).caretLeft} />
             <Text className="text-11 text-text-muted" style={TABULAR_NUMS}>
-              {shortDate(pressedPoint.date)}
+              {chartDateLabel(pressedPoint.date)}
             </Text>
             <Text className="text-xs font-bold text-text" style={TABULAR_NUMS}>
               {formatMesoUnits(pressedPoint.price)}
@@ -173,7 +159,7 @@ export function MarketChart(props: { series: readonly MarketSeriesPoint[] }): Re
       </View>
 
       {bounds !== null &&
-        dateLabelIndexes(props.series.length).map((index, k, all) => {
+        chartDateIndexes(props.series.length).map((index, k, all) => {
           // 처음과 끝 날짜는 그림 영역의 양 끝에 붙인다. 가운데에 맞추면 반이 그림 밖으로 나가거나 점에서 멀어진다.
           const edge = k === 0 ? 'start' : k === all.length - 1 ? 'end' : 'center'
           const left =
@@ -185,7 +171,7 @@ export function MarketChart(props: { series: readonly MarketSeriesPoint[] }): Re
               style={[TABULAR_NUMS, { top: PLOT_HEIGHT + 3, left, width: LABEL_BOX }]}
               maxScale={1}
             >
-              {shortDate(props.series[index].date)}
+              {chartDateLabel(props.series[index].date)}
             </Text>
           )
         })}

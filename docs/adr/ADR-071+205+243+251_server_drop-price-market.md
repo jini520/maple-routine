@@ -1,7 +1,7 @@
 # ADR-071+205+243+251 드롭 시세 · 일일 기준가 · MASPI 지수와 도구 · 드롭 가격 관리 화면
 
 > 🟢 유효
-> 관련 소스: 서버 `modules/drop-market/` · `database/migrations/0013_drop_market.sql` · `database/migrations/0044_market_daily.sql` · `database/migrations/0045_market_range_nullable.sql` · `cli/market-backfill.ts` · `cli/market-range-recompute.ts` · `modules/drop-prices/drop-prices.repository.ts` · `modules/worlds/worlds.repository.ts` · `modules/drop-items/drop-items.repository.ts` · `modules/admin/admin.controller.ts` · `modules/admin/views/layout.ts` · `modules/admin/views/drop-market.ts` · `modules/admin/views/drop-market-item.ts` · `modules/admin/views/drop-prices.ts` · `database/schema.ts`(`drop_prices.priced_at` · `drop_prices.box_origin_item_id` · `worlds.price_group` · `items.world_bound`) · 앱 `server/market.ts` · `features/market/` · `app/utility/MaspiScreen.tsx` · `app/utility/MaspiItemScreen.tsx` · `app/utility/maspi/` · `app/utility/UtilityScreen.tsx` · `components/molecules/SparkLine/` · `app/today/widgets/MaspiWidget.tsx` · `app/today/widgets/QuickLinksWidget.tsx` · `app/today/QuickLinksSheet.tsx`
+> 관련 소스: 서버 `modules/drop-market/` · `database/migrations/0013_drop_market.sql` · `database/migrations/0044_market_daily.sql` · `database/migrations/0045_market_range_nullable.sql` · `cli/market-backfill.ts` · `cli/market-range-recompute.ts` · `modules/drop-prices/drop-prices.repository.ts` · `modules/worlds/worlds.repository.ts` · `modules/drop-items/drop-items.repository.ts` · `modules/admin/admin.controller.ts` · `modules/admin/views/layout.ts` · `modules/admin/views/drop-market.ts` · `modules/admin/views/drop-market-item.ts` · `modules/admin/views/drop-prices.ts` · `database/schema.ts`(`drop_prices.priced_at` · `drop_prices.box_origin_item_id` · `worlds.price_group` · `items.world_bound`) · core `server/market.ts` · `features/market/` · 앱 `app/utility/MaspiScreen.tsx` · `app/utility/MaspiItemScreen.tsx` · `app/utility/maspi/` · `app/utility/UtilityScreen.tsx` · `components/molecules/SparkLine/` · `app/today/widgets/MaspiWidget.tsx` · `app/today/widgets/QuickLinksWidget.tsx` · `app/today/QuickLinksSheet.tsx` · 웹 `app/utility/maspi/` · `components/templates/MaspiBody.tsx` · `components/organisms/MaspiCards.tsx` · `components/organisms/MarketChart.tsx`
 
 ## 배경
 
@@ -480,12 +480,12 @@ MASPI 는 드롭 아이템 시세 전체가 오르는지 내리는지 보이는 
 
 | 파일 | 확인하는 것 |
 |---|---|
-| 앱 `server/__tests__/market.spec.ts` | 결정 14: 가진 ETag 를 보내 304 면 바뀐 것이 없다고 주는지, 404 는 그 월드 · 아이템의 시세가 없다는 답인지, 목록에서 계약을 어긴 줄만 빠지는지, 상세를 아이템 key · 월드로 부르는지, 범위가 `null` 인 줄과 그래프 값을 받는지 본다 |
-| 앱 `features/market/__tests__/query.test.tsx` | 결정 14: 쿼리가 기기에 저장되고 포커스마다 다시 묻는지, 304 면 가진 응답을 그대로 쓰는지, 받지 못하면 가진 응답을 지키는지, 404 면 빈 목록으로 보는지 본다 |
-| 앱 `features/market/__tests__/format.test.ts` | 결정 13: 지수 · 부호 · 화살표 · 전일 대비(%) · 짧은 범위 · 값의 날짜 표기, 꺾은선 색이 처음과 끝을 견주는지, 기간을 마지막 날부터 자르는지, 눈금 간격과 이웃한 눈금 글자가 겹치지 않는지, 범위가 없으면 `-` 인지 본다 |
+| core `server/__tests__/market.spec.ts` | 결정 14: 가진 ETag 를 보내 304 면 바뀐 것이 없다고 주는지, 404 는 그 월드 · 아이템의 시세가 없다는 답인지, 목록에서 계약을 어긴 줄만 빠지는지, 상세를 아이템 key · 월드로 부르는지, 범위가 `null` 인 줄과 그래프 값을 받는지 본다 |
+| core `features/market/__tests__/query.test.tsx` | 결정 14: 쿼리가 기기에 저장되고 포커스마다 다시 묻는지, 304 면 가진 응답을 그대로 쓰는지, 받지 못하면 가진 응답을 지키는지, 404 면 빈 목록으로 보는지 본다 |
+| core `features/market/__tests__/format.test.ts` | 결정 13: 지수 · 부호 · 화살표 · 전일 대비(%) · 짧은 범위 · 값의 날짜 · 그래프 날짜 표기, 그래프 아래 날짜가 처음과 끝을 넣어 다섯인지, 꺾은선 색이 처음과 끝을 견주는지, 기간을 마지막 날부터 자르는지, 눈금 간격과 이웃한 눈금 글자가 겹치지 않는지, 범위가 없으면 `-` 인지 본다 |
 | | 결정 8: 그래프 띠를 범위가 있는 날끼리 이어진 구간으로 나누는지 본다 |
-| 앱 `features/market/__tests__/catalog.test.ts` | 결정 13: 줄이 기준가 높은 차례이고 같으면 이름 차례인지, 이름 · 그림을 아이템 표에서 찾고 반지 레벨 줄이면 원래 반지 이름에 레벨을 붙이는지, 모르는 아이템은 key 를 이름 자리에 적는지, 고르개가 열린 월드만 넣는지, 처음 월드가 대표 캐릭터의 월드이고 없으면 첫 월드인지 본다 |
-| 앱 `app/utility/__tests__/MaspiScreen.test.tsx` | 결정 13: MASPI 카드의 종가 · 전일 대비 · 값의 날짜, 서버 차례대로 선 줄의 이름 · 기준가 · 전일 대비 · 범위, 소비가 대표 캐릭터의 월드로 열리고 신뢰 시세가 없으면 빈 상태인지, 월드 드롭다운의 닫힌 칸과 목록 줄에 월드 엠블럼이 서는지, 줄을 누르면 장비는 `general` 로 상세를 여는지, 범위가 없는 줄은 `범위 -` 인지 본다 |
+| core `features/market/__tests__/catalog.test.ts` | 결정 13: 줄이 기준가 높은 차례이고 같으면 이름 차례인지, 이름 · 그림을 아이템 표에서 찾고 반지 레벨 줄이면 원래 반지 이름에 레벨을 붙이는지, 모르는 아이템은 key 를 이름 자리에 적는지, 고르개가 열린 월드만 넣는지, 처음 월드가 대표 캐릭터의 월드이고 없으면 첫 월드인지 본다 |
+| 앱 `app/utility/__tests__/MaspiScreen.test.tsx` · core `features/market/__tests__/use-market-board.test.tsx` | 결정 13: MASPI 카드의 종가 · 전일 대비 · 값의 날짜, 기준가 차례대로 선 줄의 이름 · 기준가 · 전일 대비 · 범위, 소비가 대표 캐릭터의 월드로 열리고 신뢰 시세가 없으면 빈 상태인지, 월드 드롭다운의 닫힌 칸과 목록 줄에 월드 엠블럼이 서는지, 줄을 누르면 장비는 `general` 로 상세를 여는지, 범위가 없는 줄은 `범위 -` 인지 본다 |
 | 앱 `app/utility/__tests__/MaspiItemScreen.test.tsx` | 결정 12 · 13: 상세의 기준가 · 전일 대비 칩 · 범위 · 거래 등급, 처음 기간이 30일인지, 신뢰 시세가 아니게 되면 빈 상태인지, 범위가 없으면 `범위` 칸이 `-` 인지 본다 |
 | 앱 `app/utility/__tests__/UtilityScreen.test.tsx` · `MaspiScreen.test.tsx` · `MaspiItemScreen.test.tsx` · `app/today/widgets/__tests__/MaspiWidget.test.tsx` | 결정 13: 도구 카드 · 목록과 상세 머리 · today 위젯의 `MASPI` 옆에 `beta` 배지가 서는지, 두 계산기 카드에는 서지 않는지 본다 |
 | 앱 `app/today/widgets/__tests__/QuickLinksWidget.test.tsx` · `app/today/__tests__/QuickLinksSheet.test.tsx` | 결정 13: 위젯 · 트레이 · 묶음 카드에서 MASPI 칸의 동그라미에만 `beta` 배지가 서는지 본다 |

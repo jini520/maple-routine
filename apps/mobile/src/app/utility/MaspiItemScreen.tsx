@@ -23,6 +23,8 @@ import {
   formatBasisDate,
   formatChangePct,
   formatMarketRange,
+  MARKET_EMPTY_TITLE,
+  MARKET_GRADE_LABELS,
   MARKET_PERIODS,
   sliceSeries,
   toneOf,
@@ -33,14 +35,10 @@ import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import type { MarketItemParams } from '../../navigation/routes'
-import type { MarketGrade } from '@maple-routine/core/server/market'
 import { MarketChart } from './maspi/MarketChart'
 import { MarketItemIcon } from './maspi/MarketRow'
 import { TONE_BADGE } from './maspi/tone'
 import { MASPI_TOOL_NAME } from './tool-names'
-import { MARKET_EMPTY_TITLE } from './MaspiScreen'
-
-const GRADE_LABEL: Readonly<Record<MarketGrade, string>> = { many: '많음', normal: '보통', few: '적음' }
 
 export function MaspiItemScreen(props: { route?: { params?: Partial<MarketItemParams> } }): React.JSX.Element {
   const navigation = useScreenNavigation()
@@ -101,7 +99,7 @@ export function MaspiItemScreen(props: { route?: { params?: Partial<MarketItemPa
             </View>
             <View className="gap-1 rounded-[14px] bg-surface p-1.5">
               <InsetRow label="범위" value={formatMarketRange(market.low, market.high)} />
-              <InsetRow label="거래" value={GRADE_LABEL[market.grade]} />
+              <InsetRow label="거래" value={MARKET_GRADE_LABELS[market.grade]} />
             </View>
           </>
         )}

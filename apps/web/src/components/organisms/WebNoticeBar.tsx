@@ -1,18 +1,12 @@
-import { formatIndex, formatIndexArrow, toneOf, trendOf, type MarketTone } from '@maple-routine/core/features/market/format'
+import { formatIndex, formatIndexArrow, toneOf, trendOf } from '@maple-routine/core/features/market/format'
 import { formatNoticeDate } from '@maple-routine/core/features/notice/format'
 import type { MaspiResponse } from '@maple-routine/core/server/market'
 import type { Notice } from '@maple-routine/core/types/notice'
 import { ChevronRight, Megaphone } from 'lucide-react'
 import Link from 'next/link'
 
+import { TONE_TEXT } from '../../lib/market-tone'
 import { SparkLine } from '../atoms/SparkLine'
-
-/** 등락의 글자 색. 오르면 빨강 · 내리면 파랑 · 같으면 회색이다 */
-const TONE_TEXT: Readonly<Record<MarketTone, string>> = {
-  rise: 'text-rise',
-  fall: 'text-fall',
-  flat: 'text-text-muted',
-}
 
 export interface WebNoticeBarProps {
   /** 받지 못했으면 `null`. 칩은 사라지지 않고 `0.00` 과 평평한 선을 그린다 */
