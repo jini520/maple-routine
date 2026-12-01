@@ -24,8 +24,7 @@ import { useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { ITEM_KIND_KEYS, itemKindNameOf, type ItemKindKey } from '@maple-routine/core/lib/cashbook/categories'
-import { confirmLabels } from '@maple-routine/core/lib/drop/price-card-labels'
-import { dropPriceCardRequest } from '@maple-routine/core/features/boss-profit/drop-price-card'
+import { SINGLE_DROP_LABELS, dropPriceCardRequest } from '@maple-routine/core/features/boss-profit/drop-price-card'
 import { HuntFragmentSaleSheet } from './HuntFragmentSaleSheet'
 import { InventoryAddFab } from './InventoryAddFab'
 import { InventoryAddSheet } from './InventoryAddSheet'
@@ -40,8 +39,6 @@ const TABS: readonly Tab[] = ['all', ...ITEM_KIND_KEYS]
 type ItemCell = Extract<InventoryCell, { kind: 'item' }>
 
 type Sheet = { kind: 'huntSale' } | { kind: 'itemSale'; cell: ItemCell } | { kind: 'edit'; cell: ItemCell } | { kind: 'add' }
-
-const SINGLE_CARD = confirmLabels({ 하나: true, 마지막: true, 자리: 0, 전체: 1, 매긴것: 0, 지금매김: false })
 
 export function InventoryScreen(): React.JSX.Element {
   const faq = useFaqSheet('inventory')
@@ -71,7 +68,7 @@ export function InventoryScreen(): React.JSX.Element {
         characterName: data?.faces[cell.drop.ocid]?.name ?? '',
         edit: undefined,
         gradeContext,
-        labels: SINGLE_CARD,
+        labels: SINGLE_DROP_LABELS,
         onExclude: () => {
           closeInputCard()
           void skipDrop(cell.drop).catch(() => fail('가격을 저장하지 못했습니다'))

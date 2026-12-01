@@ -31,7 +31,7 @@ docs/
 | `cashbook` | [features/cashbook.md](./features/cashbook.md) | 수입 · 지출 캘린더와 손입력 · 웹 가계부 페이지 | [[ADR-046]] · [[ADR-047]] · [[ADR-048]] · [[ADR-049]] · [[ADR-095]] · [[ADR-100]] · [[ADR-117]] · [[ADR-137]] · [[ADR-160]] · [[ADR-161]] · [[ADR-335]] |
 | `stats` | [features/stats.md](./features/stats.md) | 기간별 수익 · 지출 통계 | [[ADR-002]] |
 | `inventory` | [features/inventory.md](./features/inventory.md) | 팔지 않고 가진 아이템 · 판매 · 수정 · 삭제 · 넣기 | [[ADR-209]] |
-| `trade-history` | [features/trade-history.md](./features/trade-history.md) | 아이템을 사고판 기록의 목록 · 필터 · 상세 시트 | [[ADR-228]] |
+| `trade-history` | [features/trade-history.md](./features/trade-history.md) | 아이템을 사고판 기록의 목록 · 필터 · 상세 시트 · 웹 거래 내역 페이지 | [[ADR-228]] · [[ADR-335]] |
 | `party-appointments` | [features/party-appointments.md](./features/party-appointments.md) | 파티 일정과 알림 · 웹 파티 스케줄 페이지 | [[ADR-051]] · [[ADR-335]] |
 | `utility` | [features/utility.md](./features/utility.md) | 도구 목록 · MASPI · 판매 분배금 계산기 · 주간 보스 수입 계산기 | [[ADR-001]] · [[ADR-074]] · [[ADR-071]] |
 | `mvp-grade` | [features/mvp-grade.md](./features/mvp-grade.md) | MVP 등급과 수수료 | [[ADR-050]] |

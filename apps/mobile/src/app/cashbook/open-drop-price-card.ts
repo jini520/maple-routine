@@ -6,11 +6,8 @@ import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { excludeDropPriceOf, loadDropPriceEntry, saveDropPriceOf } from '@maple-routine/core/features/boss-profit/drop-price-store'
 import { closeInputCard, openInputCard } from '@maple-routine/core/features/input-card/store'
 import type { LoadedFeeContext } from '@maple-routine/core/features/mvp-grade/fee-context'
-import { confirmLabels } from '@maple-routine/core/lib/drop/price-card-labels'
 import type { BossDropRecord } from '@maple-routine/core/storage/boss-drops'
-import { dropPriceCardRequest } from '@maple-routine/core/features/boss-profit/drop-price-card'
-
-const SINGLE_CARD = confirmLabels({ 하나: true, 마지막: true, 자리: 0, 전체: 1, 매긴것: 0, 지금매김: false })
+import { SINGLE_DROP_LABELS, dropPriceCardRequest } from '@maple-routine/core/features/boss-profit/drop-price-card'
 
 export async function openDropPriceCardOf(input: {
   drop: BossDropRecord
@@ -30,7 +27,7 @@ export async function openDropPriceCardOf(input: {
       characterName: input.characterName,
       edit: undefined,
       gradeContext: input.gradeContext,
-      labels: SINGLE_CARD,
+      labels: SINGLE_DROP_LABELS,
       onExclude: () => {
         closeInputCard()
         void excludeDropPriceOf(drop).catch(() => onError('가격을 저장하지 못했습니다'))
