@@ -58,7 +58,7 @@ import { RateRow, type SpendFormProps } from './form-shared'
 import { useHeaderSlot, useSaveSlot } from './form-slots'
 import type { SpendRecord } from '@maple-routine/core/storage/spend'
 import { rowsOfGroups } from './tile-rows'
-import { useSpendSubmit } from '../../../hooks/useSpendSubmit'
+import { useSpendSubmit } from '@maple-routine/core/features/cashbook/use-spend-submit'
 
 /**
  * 타일에 적는 값. 단위를 붙이고, 단계가 여럿이면 나란히 적는다.

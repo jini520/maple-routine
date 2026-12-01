@@ -1,5 +1,5 @@
 /**
- * 저장·삭제의 **공통 계약**. 분류별 폼이 모두 같은 말을 하므로 한 자리에 둔다.
+ * 지출 폼의 저장·삭제. 분류별 폼이 모두 같은 말을 하므로 한 자리에 두고, 앱 시트와 웹 창이 함께 쓴다.
  *
  * **던지면 시트를 지킨다**: 실패해도 안 닫고 저장 중 만 푼다. 무엇이 잘못됐는지는 화면이 띄운
  * 토스트가 말한다. 저장이 도는 동안 다시 못 누르게 막는 것도 여기다. 손입력은 두 번 눌리면
@@ -7,8 +7,7 @@
  */
 import { useState } from 'react'
 
-import type { SpendDraft } from '@maple-routine/core/features/cashbook/records'
-import type { SpendSheetState } from '@maple-routine/core/features/cashbook/records'
+import type { SpendDraft, SpendSheetState } from './records'
 
 export function useSpendSubmit(props: {
   onSave: (draft: SpendDraft, sheet?: SpendSheetState) => void | Promise<void>

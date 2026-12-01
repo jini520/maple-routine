@@ -10,7 +10,7 @@ import { Image, Pressable, View } from 'react-native'
 import { Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
 import { SelectChevron, SelectField, type SelectOption } from '../../../components/organisms/SelectField/SelectField'
-import { useSpendSubmit } from '../../../hooks/useSpendSubmit'
+import { useSpendSubmit } from '@maple-routine/core/features/cashbook/use-spend-submit'
 import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
 import { spendCategoryNameOf } from '@maple-routine/core/lib/cashbook/categories'
 import {

@@ -5,21 +5,28 @@ import { dayColumnsOf } from '@maple-routine/core/features/cashbook/day-rows'
 import { useLedgerDays } from '@maple-routine/core/features/cashbook/ledger-query'
 import { apiWindowRange, historyFloorDateKey, monthWindow } from '@maple-routine/core/features/cashbook/range'
 import { loadMesoRate } from '@maple-routine/core/features/cashbook/meso-rate'
-import { removeManualRecord, saveIncomeRecord, saveIncomeRecords, saveRecordEdit } from '@maple-routine/core/features/cashbook/record-actions'
+import { removeManualRecord, saveIncomeRecord, saveIncomeRecords, saveRecordEdit, saveSpendRecord } from '@maple-routine/core/features/cashbook/record-actions'
 import {
   dayTotalsOf,
+  exchangeSpendViewOf,
   loadFragmentStorage,
+  loadHexaOwnerOf,
   loadHuntFragmentFloor,
+  loadLastBossIncomeTransfers,
   loadLastHunts,
   loadLastPointRate,
   loadTrackedCharacters,
+  nextLastBossIncomeTransfers,
   nextLastHunts,
   type DayRecord,
   type IncomeDraft,
   type ManualDayRecord,
+  type SpendDraft,
+  type SpendSheetState,
 } from '@maple-routine/core/features/cashbook/records'
 import { useCashbookPeriod } from '@maple-routine/core/features/cashbook/use-cashbook-period'
 import { useMonthDays } from '@maple-routine/core/features/cashbook/use-month-days'
+import { loadWeekCrystalMeso } from '@maple-routine/core/features/cashbook/week-crystal'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { LedgerDataProvider } from '@maple-routine/core/features/ledger/LedgerDataProvider'
 import { useLedgerData } from '@maple-routine/core/features/ledger/useLedgerData'
@@ -28,6 +35,7 @@ import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/fresh
 import { useRefreshProgress } from '@maple-routine/core/features/refresh/progress'
 import { WEEKDAY_LABELS_RESET, formatDayLabel, monthIncomeMax, monthKeyOf, periodTotals } from '@maple-routine/core/lib/calendar'
 import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
+import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-boss-income-transfers'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
 import { ShoppingCart } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -36,7 +44,7 @@ import { ProfitIcon } from '../../components/atoms/icons'
 import { AddMenu, type AddMenuItem } from '../../components/organisms/AddMenu'
 import { CalendarGrid } from '../../components/organisms/CalendarGrid'
 import type { CashbookCharacter } from '../../components/organisms/CashbookFields'
-import { CashbookModal, isWebIncomeKey } from '../../components/organisms/CashbookModal'
+import { CashbookModal, isWebIncomeKey, isWebSpendRecord, type CashbookEditing } from '../../components/organisms/CashbookModal'
 import { KeyLostRecordModal } from '../../components/organisms/KeyLostRecordModal'
 import { LedgerDayColumns } from '../../components/organisms/LedgerDayColumns'
 import { LoadingWindow } from '../../components/organisms/LoadingWindow'
@@ -57,15 +65,33 @@ const RECORD_ITEMS: readonly AddMenuItem<'income' | 'spend'>[] = [
   { key: 'spend', label: '지출', description: '컨텐츠 · 아이템 구매 등을 기록', icon: ShoppingCart },
 ]
 
-/** 고치는 창을 열 수 있는 손입력 기록. 웹에 폼이 있는 수입 분류만이다. 메소마켓 교환의 수입 쪽은 지출 창이 고친다 */
-type EditableIncome = Extract<ManualDayRecord, { kind: 'income' }>
+/**
+ * 고치는 창이 여는 기록. 수입으로 저장된 메소마켓 환전은 그 기록을 적은 지출 폼으로 열도록 지출 모양으로 바꾼다. 앱의 시트와 같은 규칙이다.
+ */
+function editingOf(entry: ManualDayRecord): CashbookEditing {
+  if (entry.kind === 'spend') return { kind: 'spend', record: entry.record }
+  if (entry.record.exchange !== undefined) return { kind: 'spend', record: exchangeSpendViewOf(entry.record) }
+  return { kind: 'income', record: entry.record }
+}
 
-function canOpenOnWeb(entry: ManualDayRecord): entry is EditableIncome {
-  return entry.kind === 'income' && entry.record.exchange === undefined && isWebIncomeKey(entry.record.category)
+/** 고치는 창을 열 수 있는 손입력 기록. 웹에 그 기록을 여는 폼이 있어야 한다 */
+function canOpenOnWeb(entry: ManualDayRecord): boolean {
+  const editing = editingOf(entry)
+  return editing.kind === 'income' ? isWebIncomeKey(editing.record.category) : isWebSpendRecord(editing.record)
+}
+
+/** 기록이 적힌 날 */
+function recordDateKeyOf(entry: ManualDayRecord): string {
+  return entry.kind === 'spend' ? entry.record.spentOn : entry.record.earnedOn
+}
+
+/** 주간 보스 수입 이전의 체크가 부르는 그 주 결정석 몫. 모듈에 두어야 폼의 조회가 렌더마다 다시 돌지 않는다 */
+function loadWeekCrystal(ocid: string, dateKey: string): Promise<number> {
+  return loadWeekCrystalMeso(ocid, dateKey, new Date())
 }
 
 /** 열린 기록 창. 새 기록은 수입 · 지출 가운데 무엇인지, 고치기는 그 기록이다 */
-type RecordWindow = { readonly kind: 'income' | 'spend' } | { readonly kind: 'edit'; readonly entry: EditableIncome }
+type RecordWindow = { readonly kind: 'income' | 'spend' } | { readonly kind: 'edit'; readonly entry: ManualDayRecord }
 
 /**
  * 수익 · 지출 회차가 지난 날을 채우는 동안의 불러오는 창. 앱의 `LedgerLoadingModal` 과 같은 때에 선다. 길이를 모르는 회차는 400ms 를 끌고
@@ -112,6 +138,8 @@ function CashbookContent() {
   const [lastPointRate, setLastPointRate] = useState<number | null>(null)
   /** 캐릭터별 마지막 사냥. 저장한 사냥이 다음 새 사냥의 기본값이라 저장할 때 다시 읽지 않고 저장과 같은 규칙으로 든다 */
   const [lastHunts, setLastHunts] = useState<LastHunts>({})
+  /** 보내는 캐릭터별 마지막 주간 보스 수입 이전. 사냥과 같은 까닭으로 저장과 같은 규칙으로 든다 */
+  const [lastBossIncomeTransfers, setLastBossIncomeTransfers] = useState<LastBossIncomeTransfers>({})
   /** 제목 줄의 `＋ 기록 추가`. 이것이 화면 밖으로 굴러 나가면 오른쪽 아래 ＋ 가 선다 */
   const addRef = useRef<HTMLSpanElement>(null)
 
@@ -120,12 +148,20 @@ function CashbookContent() {
     void loadSheetAccounts().then(setAccounts, () => undefined)
     void loadLastPointRate().then(setLastPointRate)
     void loadLastHunts().then(setLastHunts)
+    void loadLastBossIncomeTransfers().then(setLastBossIncomeTransfers)
   }, [])
 
   /** 새 수입 기록의 저장. 토스트와 다시 던지기는 core `record-actions` 가 한다. 방금 적은 사냥이 그 캐릭터의 다음 기본값이다 */
   async function saveIncome(draft: IncomeDraft): Promise<void> {
     await saveIncomeRecord(draft)
     setLastHunts((current) => nextLastHunts(draft, current))
+  }
+
+  /** 새 지출 기록의 저장. 메포 시세와 수입 이전은 방금 저장한 값이 다음 새 기록의 기본값이다 */
+  async function saveSpend(draft: SpendDraft, sheet: SpendSheetState = {}): Promise<void> {
+    await saveSpendRecord(draft, sheet)
+    if (draft.pointPer100mMeso !== null) setLastPointRate(draft.pointPer100mMeso)
+    setLastBossIncomeTransfers((current) => nextLastBossIncomeTransfers(draft, sheet, current))
   }
 
   // 창 전체를 층에 알린다. 그 범위의 강화 사용 내역을 층이 넥슨에서 받는다. 보이는 격자만 알리면 이웃 달로 옮겼을 때 그릴 것이 없다.
@@ -220,21 +256,25 @@ function CashbookContent() {
       <SpeedDial label="기록 추가" items={RECORD_ITEMS} watch={addRef} onSelect={(kind) => setRecordWindow({ kind })} />
       {recordWindow === null ? null : (
         <CashbookModal
-          kind={recordWindow.kind === 'spend' ? 'spend' : 'income'}
-          editing={recordWindow.kind === 'edit' ? recordWindow.entry.record : undefined}
+          kind={recordWindow.kind === 'edit' ? editingOf(recordWindow.entry).kind : recordWindow.kind}
+          editing={recordWindow.kind === 'edit' ? editingOf(recordWindow.entry) : undefined}
           // 고치는 것이면 그 기록의 날짜로 연다. 고른 날이 아니다.
-          dateKey={recordWindow.kind === 'edit' ? recordWindow.entry.record.earnedOn : selectedDateKey}
+          dateKey={recordWindow.kind === 'edit' ? recordDateKeyOf(recordWindow.entry) : selectedDateKey}
           todayDateKey={todayDateKey}
           floorDateKey={historyFloorDateKey(todayDateKey)}
           characters={characters}
           accounts={accounts}
           lastPointRate={lastPointRate}
           lastHunts={lastHunts}
+          lastBossIncomeTransfers={lastBossIncomeTransfers}
           loadMesoRate={loadMesoRate}
           loadFragmentStorage={loadFragmentStorage}
           loadHuntFragmentFloor={loadHuntFragmentFloor}
+          loadStoreOwnerOf={loadHexaOwnerOf}
+          loadWeekCrystalMeso={loadWeekCrystal}
           onSave={recordWindow.kind === 'edit' ? (draft: IncomeDraft) => saveRecordEdit(recordWindow.entry, draft) : saveIncome}
           onSaveMany={saveIncomeRecords}
+          onSaveSpend={recordWindow.kind === 'edit' ? (draft: SpendDraft) => saveRecordEdit(recordWindow.entry, draft) : saveSpend}
           onDelete={recordWindow.kind === 'edit' ? () => removeManualRecord(recordWindow.entry) : undefined}
           onClose={() => setRecordWindow(null)}
         />
