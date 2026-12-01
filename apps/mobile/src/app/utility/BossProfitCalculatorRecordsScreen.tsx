@@ -16,31 +16,17 @@ import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
+import { recordCharactersLabel, recordTitle, recordTotalMeso } from '@maple-routine/core/features/boss-profit-calculator/records-view'
 import { useBossProfitCalculatorStore } from '@maple-routine/core/features/boss-profit-calculator/store'
 import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
 import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
-import { totalPayoutMeso } from '@maple-routine/core/lib/boss/boss-profit-calculator'
-import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../theme/context'
 import type { BossProfitCalculatorRecord } from '@maple-routine/core/storage/boss-profit-calculator-records'
-
-const KST_OFFSET_MS = 9 * 60 * 60 * 1000
-
-/** 기록 제목. 저장한 날짜와 시간(KST)이다(`10월 20일 (화)` · `14:32`) */
-function recordTitle(savedAt: string): { date: string; time: string } {
-  const kst = new Date(new Date(savedAt).getTime() + KST_OFFSET_MS)
-  const hours = String(kst.getUTCHours()).padStart(2, '0')
-  const minutes = String(kst.getUTCMinutes()).padStart(2, '0')
-  return {
-    date: `${kst.getUTCMonth() + 1}월 ${kst.getUTCDate()}일 (${WEEKDAY_LABELS[kst.getUTCDay()]})`,
-    time: `${hours}:${minutes}`,
-  }
-}
 
 export function BossProfitCalculatorRecordsScreen(): React.JSX.Element {
   const faq = useFaqSheet('utility-boss-profit-calculator-records')
@@ -52,28 +38,12 @@ export function BossProfitCalculatorRecordsScreen(): React.JSX.Element {
   const gradeContext = useMvpGradeContext()
   // 계산기와 같이 오늘을 센다. 수수료 자동은 캐릭터마다의 오늘 등급 요율이다.
   const todayKey = getCurrentKstDateKey(now)
-  const totalOf = (record: BossProfitCalculatorRecord): number =>
-    record.characters.reduce((sum, character) => {
-      const autoFeePercent = gradeContext === null ? null : autoFeeFrom(gradeContext, character.ocid, todayKey).percent
-      return sum + totalPayoutMeso(character.bosses, now, autoFeePercent)
-    }, 0)
+  const autoFeePercentOf = (ocid: string): number | null =>
+    gradeContext === null ? null : autoFeeFrom(gradeContext, ocid, todayKey).percent
   const lift = [
     boxShadowOf(definition.shadowColor, { opacity: 0.14, radius: 1, y: 1 }),
     boxShadowOf(definition.shadowColor, { opacity: 0.17, radius: 12, y: 8 }),
   ].join(', ')
-
-  /**
-   * 기록 줄의 캐릭터 글자. 추적 캐릭터 가운데 기록 순서로 첫 이름이고, 나머지 캐릭터 수를 `외 n` 으로 단다.
-   * 아는 이름이 없으면 비운다.
-   */
-  function charactersLabel(record: BossProfitCalculatorRecord): string {
-    const first = record.characters
-      .map((one) => characters.find((character) => character.ocid === one.ocid)?.characterName)
-      .find((name) => name !== undefined)
-    if (first === undefined) return ''
-    const others = record.characters.length - 1
-    return others === 0 ? first : `${first} 외 ${others}`
-  }
 
   async function remove(record: BossProfitCalculatorRecord): Promise<void> {
     try {
@@ -137,10 +107,10 @@ export function BossProfitCalculatorRecordsScreen(): React.JSX.Element {
                     <View className="flex-row items-center justify-between gap-2">
                       {/* 얼굴을 늘어놓지 않는다. 캐릭터가 여럿이면 날짜와 금액 사이에 얼굴이 설 폭이 모자란다. */}
                       <Text numberOfLines={1} className="min-w-0 shrink text-xs text-text-muted">
-                        {charactersLabel(record)}
+                        {recordCharactersLabel(record, characters)}
                       </Text>
                       <Text className="text-lg font-bold text-text" style={TABULAR_NUMS}>
-                        {formatMesoUnits(totalOf(record))}
+                        {formatMesoUnits(recordTotalMeso(record, now, autoFeePercentOf))}
                       </Text>
                     </View>
                   </Pressable>

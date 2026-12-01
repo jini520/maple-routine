@@ -22,7 +22,7 @@ const FOUNDATION_FILES = ['src/data/job-themes.json', '../../packages/tokens/typ
 
 /**
  * 부품 폴더 밖에 있지만 그 부품의 모양을 정하는 파일. 앱 폴더 기준 경로. 아이콘 좌표 · 난이도 배지 색 · 오로라 색은 `packages/tokens` 에, 시각
- * 휠의 시 · 분 값은 `packages/core` 에 있다. 웹과 함께 쓰려고 옮긴 것이다
+ * 휠의 시 · 분 값과 도넛 조각 경로는 `packages/core` 에 있다. 웹과 함께 쓰려고 옮긴 것이다
  */
 const SHARED_FILES = {
   'atoms/Icon': ['../../packages/tokens/icon-paths.ts'],
@@ -31,6 +31,7 @@ const SHARED_FILES = {
   'molecules/ValuableDropMark': ['../../packages/tokens/aurora.ts'],
   'organisms/HologramSheen': ['../../packages/tokens/aurora.ts'],
   'molecules/TimeWheel': ['../../packages/core/lib/time-wheel-values.ts'],
+  'molecules/DonutRing': ['../../packages/core/lib/donut-paths.ts'],
 }
 
 const RECORD_PATH = join('scripts', 'figma-record.json')

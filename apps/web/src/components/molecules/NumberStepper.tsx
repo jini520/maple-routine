@@ -1,9 +1,13 @@
 import { Minus, Plus } from 'lucide-react'
 
-/** 크기마다 단추 · 수 칸 · 아이콘. `lg` 는 창 안의 줄, `md` 는 앱 `Stepper` 의 `md` 와 같은 100 × 36 이다 */
+/**
+ * 크기마다 단추 · 수 칸 · 아이콘. `lg` 는 창 안의 줄, `md` 는 앱 `Stepper` 의 `md` 와 같은 100 × 36, `sm` 은 앱 `sm` 과 같은 76 × 28 이고
+ * 계산기 보스 줄이 쓴다
+ */
 const SIZES = {
-  lg: { button: 'h-[30px] w-9 text-text', value: 'w-10', icon: 14, stroke: 2 },
-  md: { button: 'size-8 text-text-muted', value: 'w-8', icon: 12, stroke: 1.25 },
+  lg: { button: 'h-[30px] w-9 text-text', value: 'w-10 text-sm', icon: 14, stroke: 2 },
+  md: { button: 'size-8 text-text-muted', value: 'w-8 text-sm', icon: 12, stroke: 1.25 },
+  sm: { button: 'size-6 text-text-muted', value: 'w-6 text-xs', icon: 10, stroke: 1.25 },
 } as const
 
 /**
@@ -35,7 +39,7 @@ export function NumberStepper({
       <button type="button" aria-label="하나 줄이기" disabled={value <= min} onClick={() => onChange(value - 1)} className={button}>
         <Minus aria-hidden="true" size={shape.icon} strokeWidth={shape.stroke} />
       </button>
-      <span aria-live="polite" className={`${shape.value} text-center text-sm font-bold text-text tabular-nums`}>
+      <span aria-live="polite" className={`${shape.value} text-center font-bold text-text tabular-nums`}>
         {value}
       </span>
       <button type="button" aria-label="하나 늘리기" disabled={value >= max} onClick={() => onChange(value + 1)} className={button}>

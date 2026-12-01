@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 
 import { menuTitle } from '../../../navigation/menu'
+import { BossProfitCalculatorHost } from './boss-profit-calculator-host'
 
 export const metadata: Metadata = { title: menuTitle('/utility/boss-profit-calculator') }
 
-/** 본문은 이 페이지를 만들 때 채운다. 지금은 상단 바 · footer 틀만 보인다 */
+/** 주간 보스 수입 계산기. 유틸리티라 로그인 없이 열고, 본문은 로그인한 뒤에 선다 */
 export default function BossProfitCalculatorPage() {
-  return null
+  return <BossProfitCalculatorHost />
 }

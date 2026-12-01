@@ -1,4 +1,4 @@
-/** 도넛 조각의 경로 계산. 부품 파일에 두면 그 파일이 부품만 내보내지 않아 빠른 새로 고침이 끊긴다 */
+/** 비중 도넛의 조각 경로 계산. 앱 `DonutRing` 과 웹 `DonutRing` 이 같은 조각을 그리게 같이 쓴다 */
 
 export interface DonutGeometry {
   size: number
