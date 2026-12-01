@@ -3,7 +3,7 @@ import { Text } from 'react-native'
 
 import { renderAtom } from '../../../__tests__/render-atom'
 import { DonutRing } from '../DonutRing'
-import { donutSlicePaths } from '../donut-paths'
+import { donutSlicePaths } from '@maple-routine/core/lib/donut-paths'
 
 /** svg 가 색을 바꿔 담는 값(ARGB 정수) */
 const argb = (hex: string): number => parseInt(`ff${hex.slice(1)}`, 16)

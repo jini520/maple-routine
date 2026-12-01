@@ -1,9 +1,8 @@
 /**
  * 계산기 맨 위의 합계 카드. 도넛은 캐릭터별 금액의 비중이고, 옆에 캐릭터별 이름 · 비율 · 금액, 아래 면에 합계가 있다.
  *
- * 조각 색은 테마 `primary` 한 색의 다섯 단계라 테마를 바꾸면 함께 바뀐다. 금액이 큰 캐릭터부터 늘어놓고 0 인 캐릭터는 그리지 않는다.
- * 다섯 캐릭터까지는 모두 적고, 그보다 많으면 큰 넷 뒤에 나머지를
- * `그 외 n캐릭터` 한 줄로 묶어 누르면 팝오버로 보인다. 색만으로 캐릭터를 가르지 않도록 이름을 늘 함께 적는다.
+ * 조각 색은 테마 `primary` 한 색의 다섯 단계라 테마를 바꾸면 함께 바뀐다. 범례 줄은 웹과 같은 core `totalLegendRows` 가 세우고,
+ * `그 외 n캐릭터` 줄을 누르면 묶인 캐릭터가 팝오버로 보인다.
  */
 import { useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
@@ -14,56 +13,12 @@ import { donutStepColors } from '../../../components/molecules/DonutRing/donut-s
 import { AnchoredPopover } from '../../../components/molecules/Popover/Popover'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import type { PopoverAnchorRect } from '../../../hooks/useAnchoredPopover'
+import { legendPercent, totalLegendRows, type TotalCharacter } from '@maple-routine/core/features/boss-profit-calculator/total-legend'
 import { formatEok } from '@maple-routine/core/lib/boss/boss-profit-calculator'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { useThemeAppearance } from '../../../theme/context'
 
-/** 제 이름으로 적는 캐릭터 수의 상한. 이보다 많으면 앞의 `NAMED_WHEN_GROUPED` 만 적고 나머지를 묶는다 */
-const MAX_NAMED = 5
-const NAMED_WHEN_GROUPED = 4
-
-export interface TotalCardCharacter {
-  ocid: string
-  name: string
-  meso: number
-}
-
-interface LegendRow {
-  key: string
-  name: string
-  meso: number
-  color: string
-  /** 묶음 줄이 품은 캐릭터 */
-  grouped?: readonly TotalCardCharacter[]
-}
-
-/** 금액이 큰 캐릭터부터 늘어놓고 금액이 0 인 캐릭터는 예외 없이 뺀다(사용자 지정). 모두 0 이면 빈 목록이고, 묶음 줄은 마지막 색이다 */
-function legendRows(all: readonly TotalCardCharacter[], colors: readonly string[]): LegendRow[] {
-  const characters = all.filter((character) => character.meso > 0).sort((a, b) => b.meso - a.meso)
-  const namedCount = characters.length <= MAX_NAMED ? characters.length : NAMED_WHEN_GROUPED
-  const named = characters.slice(0, namedCount).map((character, index) => ({
-    key: character.ocid,
-    name: character.name,
-    meso: character.meso,
-    color: colors[index]!,
-  }))
-  const rest = characters.slice(namedCount)
-  if (rest.length === 0) return named
-  return [
-    ...named,
-    {
-      key: 'other',
-      name: `그 외 ${rest.length}캐릭터`,
-      meso: rest.reduce((sum, one) => sum + one.meso, 0),
-      color: colors[colors.length - 1]!,
-      grouped: rest,
-    },
-  ]
-}
-
-function percentOf(meso: number, total: number): string {
-  return `${Math.round((meso / total) * 100)}%`
-}
+export type TotalCardCharacter = TotalCharacter
 
 export function TotalCard(props: {
   /** 레일 순서. 범례는 금액 순서로 다시 늘어놓는다 */
@@ -74,7 +29,8 @@ export function TotalCard(props: {
   style?: { boxShadow: string }
 }): React.JSX.Element {
   const { definition } = useThemeAppearance()
-  const rows = legendRows(props.characters, donutStepColors(definition.primary, definition.surface, definition.mode))
+  const colors = donutStepColors(definition.primary, definition.surface, definition.mode)
+  const rows = totalLegendRows(props.characters).map((row) => ({ ...row, color: colors[row.step]! }))
   const otherRef = useRef<View>(null)
   const [otherAnchor, setOtherAnchor] = useState<PopoverAnchorRect | null>(null)
   const [otherOpen, setOtherOpen] = useState(false)
@@ -93,7 +49,7 @@ export function TotalCard(props: {
           label={
             empty
               ? '캐릭터별 수입 분포. 고른 보스가 없습니다'
-              : `캐릭터별 수입 분포. ${rows.map((row) => `${row.name} ${percentOf(row.meso, total)}`).join(', ')}`
+              : `캐릭터별 수입 분포. ${rows.map((row) => `${row.name} ${legendPercent(row.meso, total)}`).join(', ')}`
           }
         >
           <Text className="text-11 font-bold text-text-muted">캐릭터</Text>
@@ -116,7 +72,7 @@ export function TotalCard(props: {
                 {row.grouped !== undefined && <ChevronRightIcon className="h-3 w-3 text-text-muted" strokeWidth={2.5} aria-hidden />}
                 {!empty && (
                   <Text className="text-10 text-text-muted" style={TABULAR_NUMS}>
-                    {percentOf(row.meso, total)}
+                    {legendPercent(row.meso, total)}
                   </Text>
                 )}
                 {/* 금액은 이름보다 한 단계만 굵다. 크게 강조할 값이 아니다. */}
@@ -183,7 +139,7 @@ export function TotalCard(props: {
               <Text className="text-xs font-semibold text-text">{character.name}</Text>
               {!empty && (
                 <Text className="text-11 text-text-muted" style={TABULAR_NUMS}>
-                  {percentOf(character.meso, total)}
+                  {legendPercent(character.meso, total)}
                 </Text>
               )}
               <Text className="ml-auto pl-3 text-xs font-bold text-text" style={TABULAR_NUMS}>

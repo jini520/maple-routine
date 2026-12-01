@@ -2,10 +2,10 @@
  * 주간 보스 수입 계산기. 캐릭터마다 주간 보스를 골라 한 주에 얼마를 버는지 따져 본다.
  *
  * 보스 수익 화면은 실제로 잡은 보스만 세서 아직 안 잡은 주에는 0 이다. 그래서 유틸리티에 따로 둔 도구다.
- * 상태와 기록은 `features/boss-profit-calculator` 가 들고, 여기서 고친 값은 보스 관리에 쓰지 않는다.
- * 금액은 값을 고칠 때마다 바로 다시 세므로 계산 버튼이 없다.
+ * 화면의 값은 웹 페이지와 같은 core `useCalculatorBoard` 가 내고, 상태와 기록은 `features/boss-profit-calculator` 가 든다.
+ * 여기서 고친 값은 보스 관리에 쓰지 않는다.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { Badge, EllipsisIcon, FileTextIcon, HistoryIcon, Text } from '../../components/atoms'
@@ -23,18 +23,11 @@ import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { useBossProfitCalculatorStore, type CalculatorSaveMode } from '@maple-routine/core/features/boss-profit-calculator/store'
-import { displayedBosses } from '@maple-routine/core/features/boss-scheduler/displayed-bosses'
-import { useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
-import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
-import { resolveSelectedCharacter } from '@maple-routine/core/features/character-selection/selected-character'
-import { useCharacterSelection } from '@maple-routine/core/features/character-selection/use-selection'
-import { autoFeeFrom, useMvpGradeContext, type AutoFee } from '@maple-routine/core/features/mvp-grade/store'
-import type { PickerTile } from '@maple-routine/core/features/party-appointments/boss-picker'
+import { useCalculatorBoard } from '@maple-routine/core/features/boss-profit-calculator/use-calculator-board'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
-import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import type { PopoverAnchorRect } from '../../hooks/useAnchoredPopover'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
-import { bossPayoutMeso, totalPayoutMeso, type CalculatorBoss } from '@maple-routine/core/lib/boss/boss-profit-calculator'
+import { bossPayoutMeso } from '@maple-routine/core/lib/boss/boss-profit-calculator'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
 import {
   activeDifficultiesNow,
@@ -42,14 +35,11 @@ import {
   bossNameOf,
   bossPortraitAssetIdOf,
   getMaxPartySize,
-  isSeasonBoss,
   WEEKLY_BOSS_CLEAR_LIMIT,
 } from '@maple-routine/core/lib/boss/bosses'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { useBottomSafeAreaPx } from '../../lib/safe-area'
 import { boxShadowOf, type ShadowLayer } from '@maple-routine/core/lib/shadow'
-import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
-import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import { useThemeAppearance } from '../../theme/context'
 import { BossRow } from './boss-profit-calculator/BossRow'
 import { CalculatorBossPickerSheet } from './boss-profit-calculator/CalculatorBossPickerSheet'
@@ -70,14 +60,9 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
   const navigation = useScreenNavigation()
   const { definition } = useThemeAppearance()
   const bottomSafeAreaPx = useBottomSafeAreaPx()
-  const scheduler = useBossSchedulerStore()
-  // 보스 관리 값이 첫 값이 될 수 있어 캐시의 스케줄을 함께 본다. 자동 진입은 이 훅이 한다.
-  const schedule = useBossSchedule()
-  const { mode } = useTrackingModeStore()
-  // 고른 캐릭터는 화면 안에만 둔다. 스케줄러의 페이지 안 선택을 이어받지도 바꾸지도 않는다.
-  const { selectedOcid, select } = useCharacterSelection(null)
+  const board = useCalculatorBoard()
+  const { now, characters, selected, select, autoFeeOf, autoFeePercentOf, selectedBosses, selectedTotal, countedBosses } = board
   const calculator = useBossProfitCalculatorStore()
-  const [now] = useState(() => new Date())
   const [barHeight, setBarHeight] = useState(0)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [partyBossKey, setPartyBossKey] = useState<string | null>(null)
@@ -86,41 +71,9 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuAnchor, setMenuAnchor] = useState<PopoverAnchorRect | null>(null)
 
-  // 화면에 들어올 때마다 모든 캐릭터가 빈 상태로 연다. 계산 기록 화면은 이 화면 위에 쌓여 다녀와도 다시 열리지 않는다.
-  // 캐릭터를 읽은 뒤에 연다. 동기화가 실패해도(`error`) 스토어는 마지막으로 본 캐릭터를 들고 있다.
-  const schedulerSettled =
-    schedule.status === 'loaded' || schedule.status === 'error' || schedule.characters.length > 0
-  const openedHere = useRef(false)
-  const { open } = calculator
-  useEffect(() => {
-    if (!schedulerSettled || openedHere.current) return
-    openedHere.current = true
-    void open()
-  }, [schedulerSettled, open])
-
-  const characters = orderByTracked(schedule.characters, schedule.trackedOcids ?? [])
-  const selected = resolveSelectedCharacter(selectedOcid, characters)
-  const gradeContext = useMvpGradeContext()
-  // 계산기는 저장한 날이 아니라 오늘을 센다. 수수료 자동도 가격처럼 그 캐릭터의 오늘 등급 요율이다.
-  const todayKey = getCurrentKstDateKey(now)
-  const autoFeeOf = (ocid: string): AutoFee | null => (gradeContext === null ? null : autoFeeFrom(gradeContext, ocid, todayKey))
-  const autoFeePercentOf = (ocid: string): number | null => autoFeeOf(ocid)?.percent ?? null
   const cardShadow = { boxShadow: CARD_LIFT.map((layer) => boxShadowOf(definition.shadowColor, layer)).join(', ') }
 
-  const bossesOf = (ocid: string): CalculatorBoss[] => calculator.bossesByOcid[ocid] ?? []
-  const selectedBosses = selected === null ? [] : bossesOf(selected.ocid)
   const partyBoss = selectedBosses.find((boss) => boss.bossKey === partyBossKey) ?? null
-
-  // 보스 관리에 등록한 주간 보스. 보스 선택 시트의 `스케줄러` 묶음이다.
-  const seen = new Set<string>()
-  const registered: PickerTile[] =
-    selected === null
-      ? []
-      : displayedBosses(selected, 'weekly', mode, scheduler.manualTrackedByOcid, null, now).flatMap((boss) => {
-          if (boss.bossKey === null || seen.has(boss.bossKey)) return []
-          seen.add(boss.bossKey)
-          return [{ bossKey: boss.bossKey, difficulty: boss.difficulty }]
-        })
 
   const railEntries: CharacterRailEntry[] = characters.map((character) => ({
     ocid: character.ocid,
@@ -141,9 +94,6 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
   }
 
   const selectedName = selected === null ? '' : selected.characterName
-  const selectedTotal = selected === null ? 0 : totalPayoutMeso(selectedBosses, now, autoFeePercentOf(selected.ocid))
-  // 시즌 보스는 주간 12개 한도에 세지 않는다.
-  const countedBosses = selectedBosses.filter((boss) => !isSeasonBoss(boss.bossKey)).length
 
   return (
     <View className="flex-1">
@@ -174,7 +124,7 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
         }
       >
         <View testID="screen-UtilityBossProfitCalculator" style={{ paddingBottom: barHeight }}>
-          {!calculator.loaded ? (
+          {!board.loaded ? (
             <View className="px-4 pb-4">
               <LoadingState size="page" message="불러오고 있어요" />
             </View>
@@ -187,12 +137,8 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
           ) : (
             <>
               <TotalCard
-                characters={characters.map((character) => ({
-                  ocid: character.ocid,
-                  name: character.characterName,
-                  meso: totalPayoutMeso(bossesOf(character.ocid), now, autoFeePercentOf(character.ocid)),
-                }))}
-                bossCount={characters.reduce((sum, character) => sum + bossesOf(character.ocid).length, 0)}
+                characters={board.characterTotals}
+                bossCount={board.bossCount}
                 selectedOcid={selected.ocid}
                 style={cardShadow}
               />
@@ -260,7 +206,7 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
       </ScreenScroll>
 
       {/* 스크롤 뷰의 형제이자 절대 배치라 굴러가지 않는다. 잰 높이만큼 내용 아래를 비운다. */}
-      {calculator.loaded && selected !== null && (
+      {board.loaded && selected !== null && (
         <View
           testID="calculator-save-bar"
           className="absolute inset-x-0 bottom-0 gap-2.5 bg-bg px-4 pt-3"
@@ -302,7 +248,7 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
             imageUrl: selected.imageUrl ?? null,
             worldKey: selected.worldKey,
           }}
-          registered={registered}
+          registered={board.registered}
           initial={selectedBosses}
           onApply={(bosses) => {
             calculator.setBosses(selected.ocid, bosses)

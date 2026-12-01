@@ -175,7 +175,7 @@
 | `BossRingPortrait` | 보스 초상에 난이도 배지와 같은 색의 고리를 두르고 아래에 난이도 배지를 걸친 것. 난이도가 없으면 같은 자리에 초상만 그린다. 파티 스케줄 캐릭터 칸 · 통계 보스별 수입 타일([[ADR-051]] 결정 16 · [[ADR-002]] 결정 10) |
 | `CharacterGroupLabel` | 캐릭터별 묶음 왼쪽의 얼굴 · 이름 열 |
 | `GroupHeader` | 목록 묶음 위의 제목 줄. 묶음 이름(`text-xs font-bold`), 6 띄운 흐린 수(`text-xs`), 줄 오른쪽 끝에 붙일 것(시즌 배지). 수가 없으면 이름만 선다. 컨텐츠 · 보스 스케줄러와 두 관리 화면이 쓴다([[ADR-035]] 결정 2) |
-| `DonutRing` | 비중 도넛. 조각 사이 틈 · 둥근 모서리, 조각이 없으면 회색 링. 조각 색은 `donut-steps.ts` 가 테마 `primary` 로 만드는 다섯 단계([[ADR-074]] 결정 6) |
+| `DonutRing` | 비중 도넛. 조각 사이 틈 · 둥근 모서리, 조각이 없으면 회색 링. 조각 경로는 웹 도넛과 같은 core `lib/donut-paths.ts` 이고, 조각 색은 `donut-steps.ts` 가 테마 `primary` 로 만드는 다섯 단계([[ADR-074]] 결정 6) |
 | `SparkLine` | 눈금 없는 작은 꺾은선과 옅은 채움 · 끝 점. 값이 둘 미만이면 가운데 평평한 선. MASPI 카드 · 시세 줄 · today 위젯([[ADR-071]] 결정 13) |
 | `DifficultyExpander` | 난이도를 고르는 곳 모두가 쓰는 고르개. 고른 난이도 배지가 펼쳐져 모든 난이도가 된다. 오른쪽 끝에 붙으면 `align="end"` 로 왼쪽으로 펼치고 화살표도 왼쪽에 선다. 펼친 줄 뒤에 바탕을 깔지 않는다([[ADR-074]] 결정 8, [[ADR-093]] 결정 2 · 3) |
 | `FadedIllustration` · `IllustratedCard` | 카드 안 일러스트와 베일 · 그림을 까는 카드 껍데기. 카드 안 글자의 색 기준을 그림 위 색(`media-*`)으로 바꾼다 |
@@ -359,7 +359,7 @@
 | `apps/web/src/components/molecules/Segment.tsx` · `PageDots.tsx` | 앱 세그먼트와 같은 모양의 고르개(글자 11 의 `xs` · 글자 12 의 `sm` · 글자 12 에 큰 칸인 `md` · `lg` · 앱 `md` 와 같은 칸에 글자 12 인 `card`. `xs` 는 가계부 금액 팝오버의 단위와 통계 카드 제목 줄, `card` 는 판매 분배금 계산기 카드 안의 줄과 MASPI 의 장비 · 소비 · 기간이다. `fill` 이면 칸이 판 폭을 똑같이 나눈다) · 쪽 점(한 쪽이면 그리지 않는다) |
 | `apps/web/src/components/atoms/DifficultyBadge.tsx` | 보스 난이도 배지. 색은 앱 `Badge` 와 같은 `packages/tokens/difficulty-badge.ts` 다. 그림 카드 줄에는 `card` 크기를 쓰고, 난이도 고르개의 접힌 배지는 끝에 `>` 를 단다 |
 | `apps/web/src/components/molecules/DifficultyExpander.tsx` | 난이도 고르개. 앱 `DifficultyExpander` 와 같다. 접힌 배지를 누르면 난이도 배지가 옆으로 펼쳐지고 고르지 않은 것은 흐리다. 창 밖 누르기 · Esc 로 접는다. 난이도가 하나면 배지만 선다 |
-| `apps/web/src/components/molecules/PartyShareSummary.tsx` · `NumberStepper.tsx` | 파티 요약(연필 · `솔로` · `파티 n인` · 비율 · `제외` 배지)과 `−` · 수 · `＋` 스테퍼. 앱 부품과 같다. 스테퍼는 창 안의 `lg`(단추 36 × 30)와 앱 `Stepper` `md` 와 같은 `md`(100 × 36) 둘이다 |
+| `apps/web/src/components/molecules/PartyShareSummary.tsx` · `NumberStepper.tsx` | 파티 요약(연필 · `솔로` · `파티 n인` · 비율 · `제외` 배지)과 `−` · 수 · `＋` 스테퍼. 앱 부품과 같다. 스테퍼는 창 안의 `lg`(단추 36 × 30), 앱 `Stepper` `md` 와 같은 `md`(100 × 36), 앱 `sm` 과 같은 `sm`(76 × 28, 계산기 보스 줄) 셋이다 |
 | `apps/web/src/components/molecules/ToolCard.tsx` | 유틸리티 도구 카드. 비로그인 홈과 유틸리티 홈이 같이 쓴다. 이름 · 설명 · 색은 앱 카드와 같은 core `constants/tool-cards.ts` 이고, 라이트는 선형 그라데이션 · 흰 빛 · 그림자, 다크는 불투명한 방사 그라데이션이다 |
 | `apps/web/src/components/organisms/PartySizeModal.tsx` | 파티 인원 창(400). 앱 `PartySizeModal` 과 같은 분배 방식 · 인원 · 비율 · 수수료 · 받는 금액 · `적용` 이다 |
 | `apps/web/src/components/molecules/FeeRow.tsx` | 수수료 줄. 앱 `FeeRow` 와 같은 이름 · `자동` 체크 · 값이고, 자동이면 MVP 명패와 요율, 끄면 요율 세그먼트다 |
@@ -383,6 +383,8 @@
 | `apps/web/src/components/molecules/WidgetSelect.tsx` | 제목 줄 오른쪽의 드롭다운. 앱 `WidgetSelect` 와 같이 고른 보기의 그림 · 이름과 ▾ 이고, 누르면 오른쪽 끝을 맞춰 목록이 뜬다. MASPI 의 소비 월드 고르개다 |
 | `apps/web/src/components/atoms/SparkLine.tsx` | 눈금 없는 작은 꺾은선. 앱 `SparkLine` 과 같이 옅은 채움과 끝 점을 고를 수 있다. 공지 줄의 MASPI 칩 · MASPI 카드 · 아이템 줄이 쓴다 |
 | `apps/web/src/components/molecules/AnchoredPopover.tsx` · `apps/web/src/lib/use-popover-anchor.ts` | 누른 자리에 붙는 팝오버 틀과 여닫는 훅. `popover` 색 · 그림자 한 겹 · 둥근 꼬리이고 앵커에서 12 떨어진다. 화면 아래로 넘치면 앵커 위로 올리고, 창 밖 누르기 · Esc · 바깥 스크롤로 닫는다([[ADR-335]] 결정 6). 가둘 가로 범위(`bounds`)를 주면 판을 그 안으로 밀고 꼬리는 그대로 앵커를 가리킨다 |
+| `apps/web/src/components/atoms/DonutRing.tsx` | 비중 도넛. 앱 `DonutRing` 과 같은 core `lib/donut-paths.ts` 로 조각 사이 틈 · 둥근 모서리를 그리고, 조각이 없으면 `hover` 색 링이다. 계산기 합계 카드는 `--color-donut-slice-*` 로 칠한다 |
+| `apps/web/src/components/molecules/CharacterRail.tsx` | 초상화 레일. 앱 레일과 같은 칸(68 × 70 · 얼굴 40 · 빈 링 2 · 얼굴 아래를 도는 레벨과 이름)이고 고른 칸만 `accent` 링, 나머지는 30% 로 흐리다. 옆으로 굴리지 않고 줄을 바꿔 쌓는다 |
 | `apps/web/src/components/atoms/Skeleton.tsx` | 값을 읽는 동안의 `field` 막대. 앱 `Skeleton` 과 같이 0.9초에 0.45 까지 옅어졌다 돌아오고(`globals.css` 의 `skeleton-pulse`), 모션 줄이기를 켜면 멈춘다 |
 | `apps/web/src/components/organisms/TimePopover.tsx` · `CalendarPopover.tsx` | 시각 휠 팝오버 · 달력 팝오버. 휠은 위아래 화살표 · 마우스 휠 · 이웃 칸 누르기로 돌리고 `확인` 으로 정한다. 시 · 분 값은 앱 `TimeWheel` 과 같은 `packages/core/lib/time-wheel-values.ts` 다 |
 | `apps/web/src/components/atoms/Switch.tsx` | 켜고 끄는 스위치. 앱 `Switch` 와 같은 두 크기(`sm` 28 × 16 · `md` 44 × 24)다 |

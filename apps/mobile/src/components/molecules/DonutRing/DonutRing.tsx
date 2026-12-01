@@ -9,7 +9,7 @@ import { View } from 'react-native'
 import { Circle, Path } from 'react-native-svg'
 
 import { Svg } from '../../../lib/nativewind-interop'
-import { donutSlicePaths } from './donut-paths'
+import { donutSlicePaths } from '@maple-routine/core/lib/donut-paths'
 
 export interface DonutSlice {
   key: string
