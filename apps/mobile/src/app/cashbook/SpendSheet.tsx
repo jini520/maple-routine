@@ -21,6 +21,7 @@ import { View } from 'react-native'
 import { Text } from '../../components/atoms'
 import { BottomSheet } from '../../components/organisms/BottomSheet/BottomSheet'
 import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
+import { spendFormCategoryOf } from '@maple-routine/core/features/cashbook/spend-form-category'
 import {
   ACCOUNT_SPEND_CATEGORY_KEYS,
   SPEND_CATEGORY_KEYS,
@@ -87,13 +88,6 @@ export interface SpendSheetProps {
   onClose: () => void
 }
 
-/** 수정으로 연 기록의 폼. 주간 보스 수입 이전 · 메소마켓 환전 수수료는 `기타` 로 저장하므로 시트 입력이 있는지로 가른다 */
-function formCategoryOf(record: SpendRecord): SpendCategoryKey {
-  if (record.transfer !== undefined) return 'boss_income_transfer'
-  if (record.exchange !== undefined) return 'meso_market_exchange'
-  return record.category
-}
-
 export function SpendSheet(props: SpendSheetProps): React.JSX.Element {
   /**
    * 무엇을 적나. `null` 이면 **아직 안 골랐다**이고 그때 이 시트는 분류 고르개다.
@@ -102,7 +96,7 @@ export function SpendSheet(props: SpendSheetProps): React.JSX.Element {
    * 되고, 무엇이었는지는 제목이 이미 말한다.
    */
   const [category, setCategory] = useState<SpendCategoryKey | null>(
-    props.editing === undefined ? null : formCategoryOf(props.editing),
+    props.editing === undefined ? null : spendFormCategoryOf(props.editing),
   )
   /**
    * 스크롤을 되돌릴 열쇠. 목록 분류가 단계를 오갈 때 채운다. 분류가 바뀌거나 단계를 오가면

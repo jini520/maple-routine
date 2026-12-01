@@ -22,7 +22,7 @@ import { SelectChevron, SelectField, type SelectOption } from '../../../componen
 import { FRAGMENT_PRICE_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import { useSpendSubmit } from '../../../hooks/useSpendSubmit'
+import { useSpendSubmit } from '@maple-routine/core/features/cashbook/use-spend-submit'
 import { getAssetImage, solErdaFragmentIcon } from '@maple-routine/core/lib/assets/asset-lookup'
 import { spendCategoryNameOf } from '@maple-routine/core/lib/cashbook/categories'
 import {
