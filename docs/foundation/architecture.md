@@ -19,7 +19,7 @@
 
 ## 디렉터리
 
-저장소는 pnpm 작업 공간이다. 앱은 `apps/mobile` 에, 웹은 `apps/web` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단 · 아이콘 좌표 · 스플래시 그림 · 보스 난이도 배지 색 · 고가 드롭의 오로라 색은 `packages/tokens` 에 있다. 저장소 루트에는 그 밖의 것
+저장소는 pnpm 작업 공간이다. 앱은 `apps/mobile` 에, 웹은 `apps/web` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단 · 아이콘 좌표 · 스플래시 그림 · 보스 난이도 배지 색 · 고가 드롭의 오로라 색 · 고가 드롭 연출의 배경색과 아이템 자리는 `packages/tokens` 에 있다. 저장소 루트에는 그 밖의 것
 (문서 · 안내 사이트 · 저장소 스크립트)이 남는다. 루트에서 `pnpm install` 한 번으로 작업 공간 전체의 패키지를 깔고, `node_modules` 는
 루트 하나에 모인다([[ADR-005]] 결정 4).
 
@@ -62,7 +62,7 @@ apps/mobile/      앱
     ├── types/        직업 테마 타입
     ├── boot.ts       포트 주입(installPorts) · 게임 데이터 덮어쓰기(loadGameData)
     └── boot-splash.ts  첫 렌더까지 스플래시를 유지하는 실패 안전 타이머
-apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무리(/auth/nexon) · today · 파티 스케줄 밖의 페이지는 틀만 있고 본문은 페이지마다 채운다(ADR-307)
+apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무리(/auth/nexon) · today · 파티 스케줄 · 컨텐츠 스케줄러 · 보스 스케줄러 · 보스 수입 · 가계부 밖의 페이지는 틀만 있고 본문은 페이지마다 채운다(ADR-307)
 ├── next.config.ts  정적 내보내기(out/) · core 와 tokens 를 함께 컴파일 · Turbopack 루트
 ├── tailwind.config.cjs · postcss.config.mjs  Tailwind CSS v4. 글자 계단만 tokens 에서 읽고 나머지 테마는 globals.css
 ├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json

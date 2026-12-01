@@ -4,17 +4,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { createElement, type ReactNode } from 'react'
 
-import type { DayRecord } from '@maple-routine/core/features/cashbook/records'
+import type { DayRecord } from '../records'
 
 // 달 읽기만 목이다. 칸 금액으로 접는 `amountsOfDays` 는 진짜라야 줄이 금액이 되는 길을 본다.
-jest.mock('@maple-routine/core/features/cashbook/records', () => {
-  const actual = jest.requireActual('@maple-routine/core/features/cashbook/records')
+jest.mock('../records', () => {
+  const actual = jest.requireActual('../records')
   return { amountsOfDays: actual.amountsOfDays, loadMonthDays: jest.fn() }
 })
 
-import { useMonthDays } from '../useMonthDays'
+import { useMonthDays } from '../use-month-days'
 
-const { loadMonthDays } = jest.requireMock('@maple-routine/core/features/cashbook/records') as { loadMonthDays: jest.Mock }
+const { loadMonthDays } = jest.requireMock('../records') as { loadMonthDays: jest.Mock }
 
 let client: QueryClient
 
