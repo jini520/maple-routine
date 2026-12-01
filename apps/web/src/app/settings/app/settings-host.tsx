@@ -27,11 +27,14 @@ import { ThemeModal, WEB_THEME_LABELS, type ThemeChoice } from '../../../compone
 import { TrackingModeModal } from '../../../components/organisms/TrackingModeModal'
 import { AppSettingsBody } from '../../../components/templates/AppSettingsBody'
 import { webAppInfoPort } from '../../../native/adapters/web-native'
+import { clearLocationHash, useLocationHash } from '../../../navigation/location-hash'
+import { CHARACTER_MANAGE_HASH } from '../../../navigation/settings-links'
 import { applyWebTheme, useDocumentTheme } from '../../../theme/web-theme'
 import { CharactersHost } from './characters-host'
+import { MvpGradeSettingsHost } from './mvp-grade-settings-host'
 
 /** 지금 열린 창. 로그아웃 · 데이터 삭제 · 계정 삭제는 앱 정보 및 계정 창에서 열고, 닫으면 그 창으로 돌아간다 */
-type SettingsWindow = 'characters' | 'theme' | 'trackingMode' | 'about' | 'signOut' | 'clearData' | 'deleteAccount'
+type SettingsWindow = 'characters' | 'theme' | 'trackingMode' | 'mvpGrade' | 'about' | 'signOut' | 'clearData' | 'deleteAccount'
 
 /**
  * 설정 페이지의 배선. 행마다의 지금 값(추적 캐릭터 수 · 스케줄 관리 방법 · 문서의 테마 · 웹 버전)을 읽고 설정의 창을 연다.
@@ -56,6 +59,10 @@ export function SettingsHost() {
   const [busy, setBusy] = useState(false)
   const [counts, setCounts] = useState<CacheDataCounts | null>(null)
 
+  // 다른 페이지가 `#characters` 로 보내면 캐릭터 관리 창이 선다. 닫을 때 꼬리를 지운다. 남기면 새로 고칠 때마다 창이 다시 선다.
+  const hash = useLocationHash()
+  const shown: SettingsWindow | null = open ?? (hash === CHARACTER_MANAGE_HASH ? 'characters' : null)
+
   // 데이터 삭제 창을 열 때마다 건수를 다시 센다. 세는 동안은 숫자 자리에 `-` 가 선다.
   useEffect(() => {
     if (open !== 'clearData') return
@@ -70,7 +77,10 @@ export function SettingsHost() {
     }
   }, [open])
 
-  const close = () => setOpen(null)
+  const close = () => {
+    if (hash !== '') clearLocationHash()
+    setOpen(null)
+  }
   const backToAbout = () => setOpen('about')
 
   function applyTheme(choice: ThemeChoice): void {
@@ -129,12 +139,14 @@ export function SettingsHost() {
         onOpenBosses={() => router.push('/boss')}
         onOpenTrackingMode={() => setOpen('trackingMode')}
         onOpenTheme={() => setOpen('theme')}
+        onOpenMvpGrade={() => setOpen('mvpGrade')}
         onOpenAbout={() => setOpen('about')}
       />
-      {open === 'characters' ? <CharactersHost onClose={close} /> : null}
-      {open === 'theme' ? <ThemeModal current={theme} overFrame={overFrame} onApply={applyTheme} onClose={close} /> : null}
-      {open === 'trackingMode' ? <TrackingModeModal mode={mode} onApply={applyTrackingMode} onClose={close} /> : null}
-      {open === 'about' ? (
+      {shown === 'characters' ? <CharactersHost onClose={close} /> : null}
+      {shown === 'mvpGrade' ? <MvpGradeSettingsHost onClose={close} /> : null}
+      {shown === 'theme' ? <ThemeModal current={theme} overFrame={overFrame} onApply={applyTheme} onClose={close} /> : null}
+      {shown === 'trackingMode' ? <TrackingModeModal mode={mode} onApply={applyTrackingMode} onClose={close} /> : null}
+      {shown === 'about' ? (
         <AboutModal
           version={version}
           onOpenPrivacy={() => window.open(PRIVACY_URL, '_blank', 'noopener,noreferrer')}
@@ -144,11 +156,11 @@ export function SettingsHost() {
           onClose={close}
         />
       ) : null}
-      {open === 'signOut' ? <SignOutConfirm busy={busy} onConfirm={signOut} onClose={backToAbout} /> : null}
-      {open === 'clearData' ? (
+      {shown === 'signOut' ? <SignOutConfirm busy={busy} onConfirm={signOut} onClose={backToAbout} /> : null}
+      {shown === 'clearData' ? (
         <ClearDataModal counts={counts} busy={busy} onConfirm={(selection) => void clearData(selection)} onClose={backToAbout} />
       ) : null}
-      {open === 'deleteAccount' ? <DeleteAccountConfirm busy={busy} onConfirm={() => void deleteAccount()} onClose={backToAbout} /> : null}
+      {shown === 'deleteAccount' ? <DeleteAccountConfirm busy={busy} onConfirm={() => void deleteAccount()} onClose={backToAbout} /> : null}
     </>
   )
 }

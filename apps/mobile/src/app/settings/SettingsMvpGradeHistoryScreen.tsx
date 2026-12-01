@@ -18,10 +18,11 @@ import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHe
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
+import { MVP_GRADE_DELETE_COPY, mvpGradeDeleteNoteOf } from '@maple-routine/core/features/mvp-grade/settings-copy'
 import { useMvpGradeSettingsStore } from '@maple-routine/core/features/mvp-grade/settings-store'
 import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
 import { formatDayLabel } from '@maple-routine/core/lib/calendar'
-import { findMvpGrade, mvpBenefitText } from '@maple-routine/core/lib/mvp/grades'
+import { mvpBenefitText } from '@maple-routine/core/lib/mvp/grades'
 import { removeGradeEntry, type MvpGradeEntry } from '@maple-routine/core/lib/mvp/history'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { GradeChangeSheet, GradeEditSheet } from '../mvp-grade/MvpGradeSheets'
@@ -155,11 +156,11 @@ export function SettingsMvpGradeHistoryScreen(props: {
           testId="mvp-grade-delete"
           icon={AlertTriangleIcon}
           tone="error"
-          title="등급 기록을 지울까요?"
-          description={`${formatDayLabel(deleting.startDate)}부터의 ${findMvpGrade(deleting.grade)?.name ?? ''} 기록을 지워요. 되돌릴 수 없어요.`}
-          action={{ label: '그대로 두기', onPress: () => setDeleting(null) }}
+          title={MVP_GRADE_DELETE_COPY.title}
+          description={mvpGradeDeleteNoteOf(deleting)}
+          action={{ label: MVP_GRADE_DELETE_COPY.keep, onPress: () => setDeleting(null) }}
           secondaryAction={{
-            label: '기록 지우기',
+            label: MVP_GRADE_DELETE_COPY.remove,
             danger: true,
             onPress: () => {
               setDeleting(null)

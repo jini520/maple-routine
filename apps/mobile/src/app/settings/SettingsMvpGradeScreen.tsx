@@ -18,6 +18,7 @@ import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHe
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
+import { MVP_GRADE_LOAD_FAILED } from '@maple-routine/core/features/mvp-grade/settings-copy'
 import { useMvpGradeSettingsStore, type MvpGradeAccountView } from '@maple-routine/core/features/mvp-grade/settings-store'
 import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
@@ -57,8 +58,8 @@ export function SettingsMvpGradeScreen(): React.JSX.Element {
           {(status === 'idle' || status === 'loading') && <LoadingState size="page" message="불러오고 있어요" />}
           {status === 'failed' && (
             <ErrorState
-              title="MVP 등급을 불러오지 못했습니다"
-              description="저장된 기록을 읽지 못했습니다. 다시 시도해주세요."
+              title={MVP_GRADE_LOAD_FAILED.title}
+              description={MVP_GRADE_LOAD_FAILED.description}
               action={{ label: '다시 시도', onClick: () => void useMvpGradeSettingsStore.getState().load() }}
             />
           )}

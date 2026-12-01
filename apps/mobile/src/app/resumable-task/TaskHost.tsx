@@ -3,7 +3,7 @@
  *
  * 내비게이터 밖(`AppShell`)이라 어느 화면에서든 뜬다.
  *
- * @see docs/foundation/error-resilience.md 앱이 중간에 닫혀도 끝나는 작업
+ * @see docs/foundation/error-resilience.md 이어서 하는 작업
  */
 import { useEffect } from 'react'
 
@@ -13,7 +13,7 @@ import { TaskResumeModal } from '../../components/organisms/TaskResumeModal/Task
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
 import { useTaskRunnerStore } from '@maple-routine/core/features/resumable-task/store'
 import type { TaskIcon } from '@maple-routine/core/features/resumable-task/task'
-import { findResumableTask } from './registry'
+import { findResumableTask } from '@maple-routine/core/features/resumable-task/registry'
 
 const ICONS: Record<TaskIcon, typeof CrownIcon> = {
   crown: CrownIcon,

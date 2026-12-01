@@ -2,6 +2,7 @@
 
 import { useMapleIdNameOf } from '@maple-routine/core/features/maple-id/names'
 import { MVP_WEEKLY_OFF_CHECK } from '@maple-routine/core/features/mvp-grade/ask-copy'
+import type { AccountIdentity } from '@maple-routine/core/features/mvp-grade/accounts'
 import type { MvpAskAccount } from '@maple-routine/core/features/mvp-grade/flow-store'
 import { formatDayLabel } from '@maple-routine/core/lib/calendar'
 import { mvpBenefitText, type MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
@@ -13,15 +14,37 @@ import { DateSelect } from '../molecules/DateSelect'
 import { MvpGradeGrid, MvpPlate } from '../molecules/MvpGrade'
 import { CalendarPopover } from './CalendarPopover'
 
-/** 메이플 ID 카드의 머리. 목록을 받지 못한 ID 는 대표 캐릭터 없이 이름만 선다 */
-function Identity({ account }: { readonly account: MvpAskAccount }) {
+/**
+ * 메이플 ID 카드의 머리. 목록을 받지 못한 ID 는 대표 캐릭터 없이 이름만 선다. 묻는 창의 카드와 설정의 MVP 등급 창이 같이 쓴다.
+ *
+ * @example <MvpAccountIdentity account={account} trailing={changeButton} />
+ */
+export function MvpAccountIdentity({
+  account,
+  trailing,
+}: {
+  readonly account: AccountIdentity & { readonly accountId: string }
+  /** 오른쪽 끝의 버튼 */
+  readonly trailing?: ReactNode
+}) {
   const nameOf = useMapleIdNameOf()
-  if (account.summary === null) return <p className="text-sm font-semibold text-text">{nameOf(account.accountId)}</p>
-  return <AccountRow summary={account.summary} portraitUrl={account.portraitUrl} />
+  if (account.summary === null) {
+    return (
+      <div className="flex items-center justify-between gap-2.5">
+        <p className="text-sm font-semibold text-text">{nameOf(account.accountId)}</p>
+        {trailing}
+      </div>
+    )
+  }
+  return <AccountRow summary={account.summary} portraitUrl={account.portraitUrl} trailing={trailing} />
 }
 
-/** 적용 시작일 한 줄. 누르면 달력이 열린다 */
-function StartDateRow({
+/**
+ * 시작일 한 줄. 왼쪽이 이름이고 오른쪽 알약을 누르면 달력이 열린다. 묻는 창의 카드와 설정의 등급 변경 창이 같이 쓴다.
+ *
+ * @example <StartDateRow label="적용 시작일" dateKey={start} min={floorDate} max={today} onChange={setStart} />
+ */
+export function StartDateRow({
   label,
   dateKey,
   min,
@@ -94,7 +117,7 @@ export function MvpPickCard({
   return (
     <section aria-label="메이플 ID" className="flex flex-col gap-2.5 rounded-[14px] bg-field p-3">
       <div className="rounded-[10px] bg-panel px-2.5 py-2">
-        <Identity account={account} />
+        <MvpAccountIdentity account={account} />
       </div>
       <div className="flex items-center gap-5">
         <div className="w-[332px] shrink-0">
@@ -138,7 +161,7 @@ export function MvpConfirmCard({
   return (
     <section aria-label="메이플 ID" className="flex flex-col gap-3 rounded-[14px] bg-field p-3">
       <div className="px-0.5">
-        <Identity account={account} />
+        <MvpAccountIdentity account={account} />
       </div>
       <div className="flex flex-col gap-2 rounded-[10px] bg-panel px-3 py-2.5">
         <ConfirmRow label="등급">

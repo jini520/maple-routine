@@ -1,7 +1,7 @@
 /**
  * 이어서 하는 작업의 러너. 끝나지 않은 작업 표시를 적고 조각씩 처리하며, 앱을 다시 열 때 남은 작업을 묻는다.
  *
- * @see docs/foundation/error-resilience.md 앱이 중간에 닫혀도 끝나는 작업
+ * @see docs/foundation/error-resilience.md 이어서 하는 작업
  */
 import { create } from 'zustand'
 

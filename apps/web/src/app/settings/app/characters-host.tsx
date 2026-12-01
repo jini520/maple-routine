@@ -6,10 +6,11 @@ import { useCharacterSelectionStore } from '@maple-routine/core/features/charact
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useMvpAskStore } from '@maple-routine/core/features/mvp-grade/flow-store'
 import { saveTrackedCharacters } from '@maple-routine/core/features/schedule-sync/save-tracked'
+import { Users } from 'lucide-react'
 import { useState } from 'react'
 
 import { CharacterManageModal } from '../../../components/organisms/CharacterManageModal'
-import { LoadingWindow } from '../../../components/organisms/LoadingWindow'
+import { TaskProgressWindow } from '../../../components/organisms/TaskWindows'
 
 /**
  * 설정의 캐릭터 관리 창과 저장. 앱의 캐릭터 관리 화면과 같은 core 훅 · 저장 순서다. 창이 열린 동안만 붙어 메이플 ID 목록을 그때 받는다.
@@ -46,6 +47,8 @@ export function CharactersHost({ onClose }: { readonly onClose: () => void }) {
     void useMvpAskStore.getState().evaluate(new Date())
   }
 
-  if (progress !== null) return <LoadingWindow title="캐릭터 정보를 저장하고 있어요" done={progress.done} total={progress.total} />
+  if (progress !== null) {
+    return <TaskProgressWindow icon={Users} title="캐릭터 정보를 저장하고 있어요" unit="개" done={progress.done} total={progress.total} />
+  }
   return <CharacterManageModal manage={manage} faq={faq} onSave={() => void save()} onClose={onClose} />
 }

@@ -1,9 +1,11 @@
 // 웹 설정. 행이 부르는 일(로그아웃 · 데이터 삭제 · 스케줄 관리 방법 바꾸기 · 캐릭터 저장)은 앱과 같은 core 가 하고 그쪽 시험이 본다.
 // 여기서는 웹이 정한 것을 본다. 로그인 전 더보기의 톱니, 읽기 전의 캐릭터 수 배지, 창의 `적용` · `저장` 이 바뀐 것이 없을 때 꺼지는지,
-// 테마 칸의 그림 색, 데이터 삭제 창의 처음 상태, 캐릭터 관리 창의 두 열, MVP 등급 묻는 창의 처음 화면이다.
+// 테마 칸의 그림 색, 데이터 삭제 창의 처음 상태, 캐릭터 관리 창의 두 열, MVP 등급 묻는 창의 처음 화면, MVP 등급 창의 읽기 상태와
+// 이력 타임라인이다.
 import type { CharacterManageController } from '@maple-routine/core/features/character-manage/use-character-manage'
 import type { MvpAsk } from '@maple-routine/core/features/mvp-grade/ask'
 import type { MvpAskAccount } from '@maple-routine/core/features/mvp-grade/flow-store'
+import type { MvpGradeAccountView } from '@maple-routine/core/features/mvp-grade/settings-store'
 import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -14,6 +16,7 @@ import { MoreBody } from '../../templates/MoreBody'
 import { ClearDataModal } from '../AccountConfirms'
 import { CharacterManageModal } from '../CharacterManageModal'
 import { MvpAskModal } from '../MvpAskModal'
+import { MvpGradeEditModal, MvpGradeHistoryModal, MvpGradeListModal } from '../MvpGradeSettingsModals'
 import { ThemeModal } from '../ThemeModal'
 import { TrackingModeModal } from '../TrackingModeModal'
 
@@ -203,5 +206,82 @@ describe('MVP 등급 묻는 창', () => {
   it('주간 확인에서 바꾸지 않은 ID 에는 시작일 줄이 없다', () => {
     expect(askWindow({ kind: 'weekly', accountIds: ['id-1'] })).not.toContain('적용 시작일')
     expect(askWindow({ kind: 'select', accountIds: ['id-1'], bulk: false })).toContain('적용 시작일')
+  })
+})
+
+describe('MVP 등급 창', () => {
+  const list = (status: 'loading' | 'ready' | 'failed', weeklyOff = false) =>
+    html(
+      <MvpGradeListModal
+        status={status}
+        accounts={[{ accountId: 'a', summary: null, portraitUrl: null, history: [{ startDate: '2026-06-04', grade: 'black' }] }]}
+        weeklyOff={weeklyOff}
+        faq={null}
+        onRetry={noop}
+        onChange={noop}
+        onOpenHistory={noop}
+        onWeeklyCheck={noop}
+        onClose={noop}
+      />,
+    )
+
+  // 실패를 빈 목록으로 보이면 메이플 ID 가 없는 것처럼 읽힌다.
+  it('읽기 전에는 불러오는 중, 읽지 못하면 다시 시도이고 둘 다 ID 카드가 없다', () => {
+    expect(list('loading')).toContain('불러오고 있어요')
+    expect(list('failed')).toContain('다시 시도')
+    for (const markup of [list('loading'), list('failed')]) expect(markup).not.toContain('이력 1건 보기')
+    expect(list('ready')).toContain('이력 1건 보기')
+  })
+
+  it('매주 등급 확인 스위치는 저장된 직접 바꾸기의 반대다', () => {
+    expect(buttonTagWith(list('ready', true), '매주 등급 확인')).toContain('aria-checked="false"')
+    expect(buttonTagWith(list('ready', false), '매주 등급 확인')).toContain('aria-checked="true"')
+  })
+})
+
+describe('MVP 등급 이력 창', () => {
+  const account: MvpGradeAccountView = {
+    accountId: 'a',
+    summary: null,
+    portraitUrl: null,
+    history: [
+      { startDate: '2025-11-20', grade: 'gold' },
+      { startDate: '2026-01-08', grade: 'diamond' },
+      { startDate: '2026-06-04', grade: 'black' },
+    ],
+  }
+  const markup = html(<MvpGradeHistoryModal account={account} faq={null} onChange={noop} onEdit={noop} onClose={noop} />)
+  const timeline = markup.slice(markup.indexOf('이력 3건'))
+
+  it('최근 기록이 맨 위이고 해가 바뀌는 자리에 연도 줄이 한 번씩 선다', () => {
+    expect(timeline.indexOf('>2026<')).toBeLessThan(timeline.indexOf('>2025<'))
+    expect(timeline.match(/>2026</g)).toHaveLength(1)
+    expect(timeline.indexOf('6월 4일')).toBeLessThan(timeline.indexOf('1월 8일'))
+  })
+
+  it('지금 칩은 맨 위 줄에만 서고, 아래로 잇는 선은 마지막 줄에 없다', () => {
+    expect(timeline.match(/>지금</g)).toHaveLength(1)
+    expect(timeline.match(/-bottom-\[14px\]/g)).toHaveLength(2)
+  })
+})
+
+describe('등급 변경 창', () => {
+  const edit = (onDelete?: () => void) =>
+    html(
+      <MvpGradeEditModal
+        kind={onDelete === undefined ? 'change' : 'edit'}
+        date="2026-06-04"
+        min="2025-12-01"
+        max="2026-12-01"
+        initialGrade="black"
+        onSave={async () => {}}
+        onDelete={onDelete}
+        onClose={noop}
+      />,
+    )
+
+  it('기록 고치기에만 이 기록 지우기가 선다', () => {
+    expect(edit()).not.toContain('이 기록 지우기')
+    expect(edit(noop)).toContain('이 기록 지우기')
   })
 })
