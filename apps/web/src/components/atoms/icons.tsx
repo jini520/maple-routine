@@ -1,5 +1,5 @@
 /**
- * lucide 에 없는 그림 아이콘 셋. 좌표는 앱과 같은 `@maple-routine/tokens/icon-paths` 다.
+ * lucide 에 없는 그림 아이콘 넷. 좌표는 앱과 같은 `@maple-routine/tokens/icon-paths` 다.
  *
  * 화면 읽기 도구가 읽지 않는 꾸밈 그림이라 모두 `aria-hidden` 이다. 뜻은 곁의 글자가 전한다.
  */
@@ -10,6 +10,7 @@ import {
   LEAF_RATIO,
   LEAF_VIEW_BOX,
   MAPLE_LEAF_PATH,
+  PROFIT_ICON,
 } from '@maple-routine/tokens/icon-paths'
 import type { CSSProperties } from 'react'
 
@@ -61,6 +62,36 @@ export function BackpackIcon({ size, className, style }: IconProps) {
     >
       <path d={BACKPACK_BODY_PATH} fill="currentColor" fillRule="evenodd" />
       <path d={BACKPACK_HANDLE_PATH} fill="currentColor" />
+    </svg>
+  )
+}
+
+/**
+ * 수익을 가리키는 동전 더미 선 그림. lucide 와 같은 24 격자 · 둥근 선이라 lucide 아이콘 자리에 그대로 선다. 앱의 `ProfitIcon` 과 같은
+ * 그림이다. lucide `coins` 로 바꾸지 않는다. 사용자가 고른 그림이 lucide 에 없어 직접 그렸다.
+ *
+ * @example <IconBadge icon={ProfitIcon} tone="accent" size={48} />
+ */
+export function ProfitIcon({ size = 24, strokeWidth = 2 }: { readonly size?: number | string; readonly strokeWidth?: number | string }) {
+  const { top, lines, coin } = PROFIT_ICON
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <ellipse cx={top.cx} cy={top.cy} rx={top.rx} ry={top.ry} />
+      {lines.map((d) => (
+        <path key={d} d={d} />
+      ))}
+      <circle cx={coin.cx} cy={coin.cy} r={coin.r} />
     </svg>
   )
 }

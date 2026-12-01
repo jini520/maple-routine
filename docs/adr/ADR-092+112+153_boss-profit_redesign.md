@@ -1,7 +1,7 @@
 # ADR-092+112+153 보스 수익 리디자인과 고가 드롭 홀로그램 강조
 
 > 🟢 유효
-> 관련 소스: `constants/style/aurora.ts` · `components/organisms/HologramSheen/HologramSheen.tsx` · `components/organisms/HologramSheen/holo-motion.ts` · `hooks/useScreenSettled.ts` · `components/molecules/ValuableDropMark/` · `components/molecules/AuroraText/` · `components/molecules/PeriodStepper/` · `components/organisms/DropEffectOverlay/DropEffectOverlay.tsx` · `app/boss-profit/BossProfitScreen.tsx` · `app/boss-profit/HeadlineChips.tsx` · `app/boss-profit/CharacterAccordion.tsx` · `app/boss-profit/AccordionBody.tsx` · `app/boss-profit/InsetCell.tsx` · `app/boss-profit/BossProfitBossRow.tsx` · `app/boss-profit/MonthlyBossViewRow.tsx` · `app/boss-profit/DropPriceScreen.tsx` · `app/cashbook/CashbookScreen.tsx` · `app/stats/StatsScreen.tsx` · `app/party-appointments/AppointmentsScreen.tsx`
+> 관련 소스: `packages/tokens/aurora.ts` · `components/organisms/HologramSheen/HologramSheen.tsx` · `components/organisms/HologramSheen/holo-motion.ts` · `hooks/useScreenSettled.ts` · `components/molecules/ValuableDropMark/` · `components/molecules/AuroraText/` · `components/molecules/PeriodStepper/` · `components/organisms/DropEffectOverlay/DropEffectOverlay.tsx` · `app/boss-profit/BossProfitScreen.tsx` · `app/boss-profit/HeadlineChips.tsx` · `app/boss-profit/CharacterAccordion.tsx` · `app/boss-profit/AccordionBody.tsx` · `app/boss-profit/InsetCell.tsx` · `app/boss-profit/BossProfitBossRow.tsx` · `app/boss-profit/MonthlyBossViewRow.tsx` · `app/boss-profit/DropPriceScreen.tsx` · `app/cashbook/CashbookScreen.tsx` · `app/stats/StatsScreen.tsx` · `app/party-appointments/AppointmentsScreen.tsx`
 
 ## 배경
 

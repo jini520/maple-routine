@@ -11,15 +11,13 @@ import { useState } from 'react'
 import { KeyRoundIcon } from '../components/atoms'
 import { NoticeModal } from '../components/organisms/NoticeModal/NoticeModal'
 import { useAccountManageOpenStore } from '@maple-routine/core/features/account-manage/open-request'
-import { discardKeyLostMapleId } from '@maple-routine/core/features/server-sync/discard'
+import {
+  discardKeyLostMapleId,
+  KEY_LOST_DISCARD_FAILED_MESSAGE,
+  KEY_LOST_DISCARD_PENDING_MESSAGE,
+} from '@maple-routine/core/features/server-sync/discard'
 import { loadKeyRegisterTarget } from '@maple-routine/core/features/server-sync/keyless'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
-
-/** 올리지 못한 기록이 남아 지우지 않았을 때의 토스트. 원본을 지우면 서버와 다른 기기의 기록까지 지워져서 지우지 않는다 */
-export const KEY_LOST_DISCARD_PENDING_MESSAGE = '아직 서버에 올리지 못한 기록이 있어 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.'
-
-/** 지우다 실패했을 때의 토스트. 대기 줄이 남은 것과 갈라야 다시 시도할 까닭을 맞게 말한다 */
-export const KEY_LOST_DISCARD_FAILED_MESSAGE = '기록을 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.'
 
 export function KeyLostRecordModal(props: { mapleId: string; onClose: () => void }): React.JSX.Element {
   const [busy, setBusy] = useState(false)

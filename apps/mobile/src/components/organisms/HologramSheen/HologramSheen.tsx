@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 
-import { AURORA } from '../../../constants/style/aurora'
+import { AURORA, HOLO_METAL } from '@maple-routine/tokens/aurora'
 import { useThemeMode } from '../../../theme/context'
 import { HOLO_REACH, type HoloMotion } from './holo-motion'
 
@@ -18,11 +18,6 @@ const VARIANTS = {
 /** 금속 띠 한 주기(px)와 그 안의 색 자리. 어두운색 → 중간색 → 밝은색 → 중간색 → 어두운색이다. */
 const METAL_PERIOD = 430
 const METAL_STOPS = [0, 110, 200, 290, 400, 430]
-/** 라이트는 `multiply` 로 합성하므로 금속색을 밝게 둔다. 어두운 금속색이면 흰 카드가 탁해진다. */
-const METAL_COLORS = {
-  dark: ['#0E152E', '#8FA3A3', '#A3CCCC', '#8FA3A3', '#0E152E', '#0E152E'],
-  light: ['#919AAC', '#D2D8DA', '#FFFFFF', '#D2D8DA', '#919AAC', '#919AAC'],
-} as const
 /** CSS 133° 방향. 금속 띠가 오른쪽 아래로 비스듬히 지나간다. 가로 그라디언트를 이만큼 돌린다. */
 const METAL_ROTATE_DEG = 133 - 90
 
@@ -85,8 +80,8 @@ function repeatStops(
 
 /** 상자가 고정 크기라 색 자리도 한 번만 편다. */
 const METAL_GRADIENT = {
-  dark: repeatStops(METAL_LENGTH, METAL_PERIOD, METAL_STOPS, METAL_COLORS.dark),
-  light: repeatStops(METAL_LENGTH, METAL_PERIOD, METAL_STOPS, METAL_COLORS.light),
+  dark: repeatStops(METAL_LENGTH, METAL_PERIOD, METAL_STOPS, HOLO_METAL.dark),
+  light: repeatStops(METAL_LENGTH, METAL_PERIOD, METAL_STOPS, HOLO_METAL.light),
 }
 const AURORA_GRADIENT = repeatStops(AURORA_LENGTH, AURORA_PERIOD, AURORA_OFFSETS, AURORA_LOOP)
 

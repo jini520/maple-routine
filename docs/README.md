@@ -17,7 +17,7 @@ docs/
 - **기능 문서**(`features/` · `foundation/`)에는 지금 앱과 웹이 무엇을 하는지만 적는다. 문서 하나를 앱과 웹이 함께 쓰고, 화면과 UX 가 갈리는 곳은 문서 안에서 `## 앱` · `## 웹` 으로 나눈다([[ADR-003]] 결정 11). 관련 소스 표와 동작 표가 중심이다. 왜 그렇게 만들었는지는 `[[ADR-NNN]]` 으로 ADR 에 넘긴다.
 - **ADR**(`adr/`)에는 결정과 그 이유, 그리고 그 결정을 지키는 테스트를 적는다. 결정이 바뀌면 같은 파일에 새 번호를 덧붙여 다시 쓴다. 규칙은 [ADR.md](./ADR.md) 머리에 있다.
 - 두 종류 모두 **지금 구현된 것만** 적는다. 바뀌기 전 내용은 git 히스토리에 있다.
-- 문서의 소스 경로(`features/auth/store.ts` 등)는 그 파일이 든 패키지의 소스 폴더 기준이다. 앱은 `apps/mobile/src`, core 는 `packages/core`, 글자 계단 · 아이콘 좌표 · 스플래시의 잎과 이름 글자 · 보스 난이도 배지 색은 `packages/tokens` 다. 웹의 파일은 앱과 겹치는 폴더가 있어 `apps/web/src/` 부터 적는다. 어느 폴더가 어느 패키지에 있는지는 [architecture.md](./foundation/architecture.md) 의 디렉터리에 있다.
+- 문서의 소스 경로(`features/auth/store.ts` 등)는 그 파일이 든 패키지의 소스 폴더 기준이다. 앱은 `apps/mobile/src`, core 는 `packages/core`, 글자 계단 · 아이콘 좌표 · 스플래시의 잎과 이름 글자 · 보스 난이도 배지 색 · 고가 드롭의 오로라 색은 `packages/tokens` 다. 웹의 파일은 앱과 겹치는 폴더가 있어 `apps/web/src/` 부터 적는다. 어느 폴더가 어느 패키지에 있는지는 [architecture.md](./foundation/architecture.md) 의 디렉터리에 있다.
 
 ## 기능
 
@@ -26,7 +26,7 @@ docs/
 | `today` | [features/today.md](./features/today.md) | 첫 화면 위젯 격자 · 빠른 이동 · MASPI 위젯 · 대표 캐릭터 동작 · 웹 today 페이지 | [[ADR-058]] · [[ADR-089]] · [[ADR-147]] · [[ADR-335]] |
 | `content-scheduler` | [features/content-scheduler.md](./features/content-scheduler.md) | 일일 · 주간 컨텐츠와 메이플 ID 마다의 공유 컨텐츠 진행 · 웹 컨텐츠 스케줄러 페이지 | [[ADR-032]] · [[ADR-033]] · [[ADR-034]] · [[ADR-035]] · [[ADR-331]] · [[ADR-335]] |
 | `boss-scheduler` | [features/boss-scheduler.md](./features/boss-scheduler.md) | 보스 진행 · 파티 인원 · 보스 관리 · 웹 보스 스케줄러 페이지 | [[ADR-036]] · [[ADR-037]] · [[ADR-038]] · [[ADR-039]] · [[ADR-093]] · [[ADR-335]] |
-| `boss-profit` | [features/boss-profit.md](./features/boss-profit.md) | 보스 수익 기록과 기간 | [[ADR-040]] · [[ADR-041]] · [[ADR-042]] · [[ADR-043]] · [[ADR-092]] |
+| `boss-profit` | [features/boss-profit.md](./features/boss-profit.md) | 보스 수익 기록과 기간 · 웹 보스 수입 페이지 | [[ADR-040]] · [[ADR-041]] · [[ADR-042]] · [[ADR-043]] · [[ADR-092]] · [[ADR-335]] |
 | `item-drop` | [features/item-drop.md](./features/item-drop.md) | 드롭 기록 · 판매 가격 · 연출 | [[ADR-044]] · [[ADR-045]] |
 | `cashbook` | [features/cashbook.md](./features/cashbook.md) | 수입 · 지출 캘린더와 손입력 | [[ADR-046]] · [[ADR-047]] · [[ADR-048]] · [[ADR-049]] · [[ADR-095]] · [[ADR-100]] · [[ADR-117]] · [[ADR-137]] · [[ADR-160]] · [[ADR-161]] |
 | `stats` | [features/stats.md](./features/stats.md) | 기간별 수익 · 지출 통계 | [[ADR-002]] |

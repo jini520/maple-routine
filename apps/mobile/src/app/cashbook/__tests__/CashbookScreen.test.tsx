@@ -89,7 +89,10 @@ jest.mock('../../../hooks/useScreenNavigation', () => ({
 const mockRunAfterTransition = jest.fn((task: () => void) => task())
 jest.mock('../../../hooks/useRunAfterTransition', () => ({ useRunAfterTransition: () => mockRunAfterTransition }))
 // 드롭의 가격 입력 카드는 인벤토리 · 가격 입력 화면과 같은 카드라 그 테스트가 본다. 여기서는 무엇을 열었나만 본다.
-jest.mock('@maple-routine/core/features/server-sync/discard', () => ({ discardKeyLostMapleId: jest.fn() }))
+jest.mock('@maple-routine/core/features/server-sync/discard', () => ({
+  ...jest.requireActual('@maple-routine/core/features/server-sync/discard'),
+  discardKeyLostMapleId: jest.fn(),
+}))
 jest.mock('@maple-routine/core/features/server-sync/keyless', () => ({
   ...jest.requireActual('@maple-routine/core/features/server-sync/keyless'),
   loadKeyRegisterTarget: jest.fn(),

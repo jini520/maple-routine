@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react'
+import type { ComponentType } from 'react'
 
 /** 바탕 · 아이콘 색의 짝. 옅은 바탕에 진한 아이콘이다. `muted` 는 꺼진 값(알림 없음 등)이다 */
 export type IconBadgeTone = 'accent' | 'rise' | 'muted'
@@ -20,16 +20,18 @@ export function IconBadge({
   tone,
   size,
 }: {
-  readonly icon: LucideIcon
+  /** lucide 아이콘이나 같은 규격(`size` · `strokeWidth`)의 그림 아이콘(`ProfitIcon`) */
+  readonly icon: ComponentType<{ size?: number | string; strokeWidth?: number | string }>
   readonly tone: IconBadgeTone
   readonly size: 32 | 40 | 48 | 64
 }) {
   return (
     <span
+      aria-hidden="true"
       className={`flex shrink-0 items-center justify-center rounded-full ${TONE_CLASS[tone]}`}
       style={{ width: size, height: size }}
     >
-      <Icon size={size / 2} strokeWidth={1.75} aria-hidden="true" />
+      <Icon size={size / 2} strokeWidth={1.75} />
     </span>
   )
 }
