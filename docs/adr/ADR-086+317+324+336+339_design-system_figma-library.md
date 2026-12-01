@@ -1,7 +1,7 @@
 # ADR-086+317+324+336+339 Figma 디자인 시스템 파일 · 앱과 웹
 
 > ⚪ 미구현
-> 관련 소스: `apps/mobile/src/data/job-themes.json` · `apps/mobile/typography.cjs` · `apps/mobile/tailwind-v4-axes.cjs` · `apps/mobile/src/theme/theme-vars.ts` · `components/` · `apps/mobile/scripts/figma-record.mjs`
+> 관련 소스: `apps/mobile/src/data/job-themes.json` · `packages/tokens/typography.cjs` · `apps/mobile/tailwind-v4-axes.cjs` · `apps/mobile/src/theme/theme-vars.ts` · `components/` · `apps/mobile/scripts/figma-record.mjs`
 
 ## 배경
 
@@ -64,10 +64,10 @@ Figma 의 글꼴을 Pretendard 로 바꾸지 않는다. 바꾸면 그 뒤로 Cla
 `semibold` 는 Bold 로 그린다. 글꼴이 실제와 달라도 모양이 깨지지 않도록 다음을 지킨다.
 
 - 텍스트 상자는 폭을 고정하지 않고 내용에 맞춘다. 부품도 오토 레이아웃으로 짜서 글자 폭을 따라간다.
-- 줄 높이는 `apps/mobile/typography.cjs` 의 픽셀 값으로 고정한다. 글꼴마다 기본 줄 높이가 달라 높이가 바뀌기 때문이다.
+- 줄 높이는 `packages/tokens/typography.cjs` 의 픽셀 값으로 고정한다. 글꼴마다 기본 줄 높이가 달라 높이가 바뀌기 때문이다.
 - 모든 글자는 텍스트 스타일에 연결한다. 노드에서 글꼴을 직접 덮어쓰면 스타일을 고쳐도 따라가지 않는다.
 
-텍스트 스타일은 `apps/mobile/typography.cjs` 의 `fontSize` 와 `fontWeight` 를 곱한 것이고, 이름은
+텍스트 스타일은 `packages/tokens/typography.cjs` 의 `fontSize` 와 `fontWeight` 를 곱한 것이고, 이름은
 `mobile/sm/semibold` 처럼 플랫폼 묶음(결정 7) 뒤에 `className` 의 두 클래스를 쓴다. 난이도 배지의 자간(`tracking-[.03em]`)은
 `chip-sm/bold-tracked` · `chip-xs/bold-tracked` 스타일로 둔다. 노드에서 자간을 덮어쓰면 스타일
 연결이 끊어지기 때문이다. 간격과 radius 는 `apps/mobile/tailwind-v4-axes.cjs` 의 값을 숫자 변수로 옮긴다.
@@ -138,7 +138,7 @@ Figma 의 글꼴을 Pretendard 로 바꾸지 않는다. 바꾸면 그 뒤로 Cla
 ### 결정 9. 부품과 토큰의 소스가 Figma 를 맞춘 뒤 바뀌면 테스트가 실패한다 (사용자 선택 2026-11-24)
 
 - 저장소에 기록 파일(`apps/mobile/scripts/figma-record.json`)을 둔다. 부품 폴더(`components/<계층>/<이름>`)마다 Figma 노드 id 와, Figma 를 맞춘 때의 소스 해시를 적는다.
-  토큰(`apps/mobile/src/data/job-themes.json` · `apps/mobile/typography.cjs` · `apps/mobile/tailwind-v4-axes.cjs`)은 `Foundations` 한 항목이다.
+  토큰(`apps/mobile/src/data/job-themes.json` · `packages/tokens/typography.cjs` · `apps/mobile/tailwind-v4-axes.cjs`)은 `Foundations` 한 항목이다.
 - 정책 테스트가 지금 소스의 해시를 기록과 견준다. 다르면 실패하고, 어느 부품을 Figma 에서 맞춰야 하는지 알려 준다. 해시는 그 폴더의
   `.ts` · `.tsx`(테스트 제외)에서 주석과 공백을 걷어 낸 글자로 계산한다. 주석만 고친 것으로 Figma 작업을 요구하지 않기 위해서다.
 - 기록에 없는 부품 폴더가 있거나, 기록에만 있고 폴더가 없어도 실패한다. 새 부품을 만들면 Figma 에도 그리고, 지운 부품은 Figma

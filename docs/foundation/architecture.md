@@ -18,7 +18,7 @@
 
 ## 디렉터리
 
-저장소는 pnpm 작업 공간이다. 앱은 `apps/mobile` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에 있다. 저장소 루트에는 그 밖의 것
+저장소는 pnpm 작업 공간이다. 앱은 `apps/mobile` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단은 `packages/tokens` 에 있다. 저장소 루트에는 그 밖의 것
 (문서 · 안내 사이트 · 저장소 스크립트)이 남는다. 루트에서 `pnpm install` 한 번으로 작업 공간 전체의 패키지를 깔고, `node_modules` 는
 루트 하나에 모인다([[ADR-005]] 결정 4).
 
@@ -72,6 +72,9 @@ packages/core/    앱과 웹이 함께 쓰는 로직. src 없이 폴더를 바�
 ├── navigation/   하단바 그룹 표 · 라우트 이름 타입
 ├── types/        공용 타입
 └── __fixtures__/ 테스트가 쓰는 게임 데이터 표와 그림 경로
+packages/tokens/  앱과 웹이 함께 쓰는 글자 계단. 앱은 @maple-routine/tokens/typography.cjs 로 가져온다
+├── package.json
+└── typography.cjs  글자 크기 · 줄 높이 · 굵기 표. 역할마다 고르는 표는 design-system/typography.md
 ```
 
 ## 레이어

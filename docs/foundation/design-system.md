@@ -163,7 +163,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `lib/nativewind-interop.ts` | 써드파티 컴포넌트의 `className` 등록(`Svg` · `LinearGradient` · `AnimatedView` · `withIconInterop`) |
-| `apps/mobile/typography.cjs` | 글자 크기 · 줄 높이 · 굵기 표. 어떤 역할에 어떤 값을 쓰는지는 [글자 체계](./design-system/typography.md) 에 있다 |
+| `packages/tokens/typography.cjs` | 글자 크기 · 줄 높이 · 굵기 표. 어떤 역할에 어떤 값을 쓰는지는 [글자 체계](./design-system/typography.md) 에 있다 |
 | `components/atoms/Text/font-scaling.ts` · `app-font.ts` | 글자 크기 · 줄 높이에 앱 배수 곱하기 · 글꼴 이름과 기본 글자 스타일 |
 | `lib/text-size.ts` · `features/text-size/scale.ts` · `theme/text-scale.ts` | 글자 크기 네 단계와 배수 · 지금 배수를 담는 한 칸 저장소 · 그 칸에 상한을 걸어 읽는 훅(`useTextScale`) |
 | `lib/screen-layout.ts` | 화면 크기 구간과 콘텐츠 폭(`resolveScreenLayout` · `useScreenLayout`) |
