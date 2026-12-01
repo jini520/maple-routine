@@ -1,5 +1,5 @@
 // 올리기 · 받기의 서버 경로. 응답을 못 받은 것 · 요청 전체의 거절 · 읽을 수 있는 응답을 갈라야 동기화가 대기 줄과 번호를 맞게 다룬다.
-import { pullSyncRecords, pushSyncRecords } from '../sync'
+import { importSyncRows, pullSyncRecords, pushSyncRecords } from '../sync'
 
 const fetchMock = jest.fn()
 
@@ -110,5 +110,61 @@ describe('받기', () => {
       fetchMock.mockResolvedValueOnce(answer(200, broken))
       await expect(pullSyncRecords({}, CURSORS)).resolves.toEqual({ outcome: 'refused', status: 200 })
     }
+  })
+})
+
+describe('처음 올리기', () => {
+  const ROWS = [{ id: 'total-1' }, { id: 'total-2' }]
+
+  function busy(retryAfter: string | null) {
+    return { ok: false, status: 503, json: async () => null, headers: new Headers(retryAfter === null ? {} : { 'retry-after': retryAfter }) }
+  }
+
+  it('신원 헤더와 표 · 줄을 `POST /sync/import` 의 본문으로 보내고 줄마다의 결과를 보낸 차례로 돌려준다', async () => {
+    fetchMock.mockResolvedValueOnce(
+      answer(200, { results: [{ recordId: 'total-1', ok: true, id: 'total-server' }, { recordId: 'total-2', ok: false, code: null, reason: 'r' }] }),
+    )
+
+    const outcome = await importSyncRows({ authorization: 'Bearer s' }, 'enhancementTotals', ROWS)
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toMatch(/\/sync\/import$/)
+    expect(init.headers).toMatchObject({ authorization: 'Bearer s', 'content-type': 'application/json' })
+    expect(JSON.parse(String(init.body))).toEqual({ table: 'enhancementTotals', rows: ROWS })
+    expect(outcome).toEqual({
+      outcome: 'answered',
+      results: [
+        { ok: true, id: 'total-server' },
+        { ok: false, code: null, reason: 'r' },
+      ],
+    })
+  })
+
+  // 서버는 동시 상한을 넘으면 차례를 미룬다. 요청 전체의 거절로 읽으면 처음 동기화가 멈추고 잠금 패널이 못 함으로 바뀐다.
+  it('503 은 다시 보낼 초를 단 busy 이고, Retry-After 가 없거나 초가 아니면 그 값이 null 이다', async () => {
+    fetchMock.mockResolvedValueOnce(busy('12')).mockResolvedValueOnce(busy(null)).mockResolvedValueOnce(busy('Wed, 21 Oct 2026 07:28:00 GMT'))
+
+    const outcomes = [
+      await importSyncRows({}, 'enhancementTotals', ROWS),
+      await importSyncRows({}, 'enhancementTotals', ROWS),
+      await importSyncRows({}, 'enhancementTotals', ROWS),
+    ]
+
+    expect(outcomes).toEqual([
+      { outcome: 'busy', retryAfterSeconds: 12 },
+      { outcome: 'busy', retryAfterSeconds: null },
+      { outcome: 'busy', retryAfterSeconds: null },
+    ])
+  })
+
+  it('응답이 없으면 no-response, 503 이 아닌 거절과 결과 수가 다른 응답은 refused 다', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('offline'))
+    await expect(importSyncRows({}, 'enhancementTotals', ROWS)).resolves.toEqual({ outcome: 'no-response' })
+
+    fetchMock.mockResolvedValueOnce(answer(400, null))
+    await expect(importSyncRows({}, 'enhancementTotals', ROWS)).resolves.toEqual({ outcome: 'refused', status: 400 })
+
+    fetchMock.mockResolvedValueOnce(answer(200, { results: [{ ok: true, id: null }] }))
+    await expect(importSyncRows({}, 'enhancementTotals', ROWS)).resolves.toEqual({ outcome: 'refused', status: 200 })
   })
 })

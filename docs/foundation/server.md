@@ -52,6 +52,7 @@
 | `POST /v1/usage-events` | 세션 또는 메이플 ID 해시 | 사용 로그 묶음 | `{ ok: true }` | 10초 |
 | `POST /v1/enhancement-anomalies` | 세션 또는 메이플 ID 해시 | `{ items }`. 상황마다 그 내역을 받은 계정의 메이플 ID 해시(`mapleId`) | `{ ok: true }`. 보낸 신원이 쓸 수 없는 메이플 ID 의 상황은 버린다 | 10초 |
 | `POST /v1/sync/push` | 세션 또는 메이플 ID 해시 | `{ records: [{ table, action, row }] }`. 100건 · 256KB 까지 | `{ results }`. 기록마다 받았으면 `{ ok: true, id }`, 거절이면 `{ ok: false, code, reason }` | 10초 |
+| `POST /v1/sync/import` | 세션 또는 메이플 ID 해시 | `{ table, rows }`. 처음 올리기의 굳은 날 · 강화 합계 · 기억한 레벨 가운데 한 표의 줄. 1,000줄 · 256KB 까지 | 올리기와 같은 `{ results }`. 동시 상한(`SYNC_IMPORT_MAX_RUNS`)을 넘으면 503 과 `Retry-After`(5~30초) | 10초 |
 | `POST /v1/auth/nexon/login` | 없음 | `{ platform }` | `{ authorizeUrl, redeemKey }` | 15초 |
 | `POST /v1/auth/nexon/session` | 없음 | `{ redeemKey, receipt }` | `{ status: 'ok', session }` · `{ status: 'pending' }` · 404 | 15초 |
 | `DELETE /v1/auth/nexon/session` | 세션 | | | 15초 |
@@ -62,8 +63,13 @@
 않는다. 키 사용자가 로그인하면 앱은 같은 메이플 ID 의 키를 서버에 알리지 않고 기기에서 거둔다. 로그인 세션으로 메이플 ID 를
 알릴 때 서버가 같은 메이플 ID 의 넥슨 계정 줄을 로그인 줄로 합친다([[ADR-017]] 결정 9, [[ADR-101]] 결정 25).
 
-1.0.15 서버에는 기기 간 동기화의 받기 · 올리기 · 데이터 삭제 경로(`POST /v1/sync/pull` · `/v1/sync/push` · `/v1/sync/clear`)가 있다.
-앱은 셋을 모두 부른다(`foundation/server-sync.md` 의 `올리기` · `받기` · `데이터 삭제`). 요청과 응답의 모양은 [[ADR-099]] 결정 66 에 있다.
+1.0.15 서버에는 기기 간 동기화의 받기 · 올리기 · 데이터 삭제 경로(`POST /v1/sync/pull` · `/v1/sync/push` · `/v1/sync/clear`)와 처음
+올리기 경로(`POST /v1/sync/import`)가 있다. 앱은 넷을 모두 부른다(`foundation/server-sync.md` 의 `처음 동기화` · `올리기` · `받기` ·
+`데이터 삭제`). 요청과 응답의 모양은 [[ADR-099]] 결정 66 · 71 에 있다.
+
+처음 올리기 경로는 한 요청을 트랜잭션 하나로 적고, 주인 잠금을 한 번 잡은 뒤 통과한 줄을 여러 줄 `INSERT` 로 넣는다. 출시
+직후 모든 기기가 처음 동기화로 한꺼번에 올리는 몰림을 이 경로만의 동시 상한으로 다스린다. 상한은 DB 연결 풀(`DATABASE_POOL_MAX`)보다 작아야 하고,
+아니면 서버가 뜨지 않는다. 받기 · 올리기 · 넥슨 로그인의 세션 조회에 연결이 남아야 잠금 밖의 사용자가 막히지 않기 때문이다.
 
 웹의 넥슨 로그인 사용자는 프렌즈 밖 경로(`character/basic` · 메소 획득량의 경로들)를 `POST /v1/nexon/request` 로 부른다. 앱은 같은
 경로를 번들의 개발자 키로 넥슨에 직접 부른다. 웹 번들에는 개발자 키를 넣지 않기 때문이다. 서버가 부르는 경로와 응답을 바꾸는 규칙은

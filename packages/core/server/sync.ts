@@ -1,6 +1,6 @@
 /**
- * 기기 간 기록 동기화의 서버 경로. 올리기(`POST /v1/sync/push`) · 받기(`POST /v1/sync/pull`) · 데이터 삭제(`POST /v1/sync/clear`)를
- * 부른다.
+ * 기기 간 기록 동기화의 서버 경로. 올리기(`POST /v1/sync/push`) · 처음 올리기(`POST /v1/sync/import`) · 받기(`POST /v1/sync/pull`) ·
+ * 데이터 삭제(`POST /v1/sync/clear`)를 부른다.
  *
  * 올리기의 응답은 기록마다의 결과를 올린 차례대로 싣는다. 요청 전체를 거절하는 것은 신원(401 · 403)과 본문의 겉모양(400 · 413)과 서버
  * 오류뿐이다.
@@ -51,6 +51,50 @@ export async function pushSyncRecords(
   if (response.outcome === 'no-response') return response
   const raw = (response.body as { results?: unknown } | null)?.results
   if (!response.ok || !Array.isArray(raw) || raw.length !== records.length) {
+    return { outcome: 'refused', status: response.status }
+  }
+  const results = raw.map(resultOf)
+  if (results.some((one) => one === null)) return { outcome: 'refused', status: response.status }
+  return { outcome: 'answered', results: results as SyncPushResult[] }
+}
+
+/** 처음 올리기가 받는 표. 서버 `sync.dto.ts` 의 `SYNC_IMPORT_TABLES` 와 같다. */
+export type SyncImportTable = 'enhancementSettledDays' | 'enhancementTotals' | 'rememberedLevels'
+
+/**
+ * 처음 올려 본 결과. `busy` 는 서버가 동시 상한에 걸려 차례를 미룬 것이고, `retryAfterSeconds` 는 서버가 적은 다시 보낼 초다.
+ * 요청 전체의 거절(`refused`)과 합치지 않는다. 합치면 몰린 때마다 처음 동기화가 멈춘다.
+ */
+export type SyncImportOutcome =
+  | { outcome: 'answered'; results: SyncPushResult[] }
+  | { outcome: 'busy'; retryAfterSeconds: number | null }
+  | { outcome: 'refused'; status: number }
+  | { outcome: 'no-response' }
+
+function retryAfterSecondsOf(value: string | null): number | null {
+  if (value === null || !/^\d+$/.test(value.trim())) return null
+  return Number(value.trim())
+}
+
+/**
+ * 한 표의 기기 줄을 한 번에 올린다. 결과는 보낸 줄과 같은 차례다.
+ *
+ * @param rows 1,000줄 · 본문 256KB 까지. 넘으면 서버가 요청 전체를 400 · 413 으로 거절한다
+ */
+export async function importSyncRows(
+  headers: Record<string, string>,
+  table: SyncImportTable,
+  rows: readonly Record<string, unknown>[],
+): Promise<SyncImportOutcome> {
+  const response = await jsonCall('/sync/import', {
+    method: 'POST',
+    headers: { ...headers, 'content-type': 'application/json' },
+    body: JSON.stringify({ table, rows }),
+  })
+  if (response.outcome === 'no-response') return response
+  if (response.status === 503) return { outcome: 'busy', retryAfterSeconds: retryAfterSecondsOf(response.headers.get('retry-after')) }
+  const raw = (response.body as { results?: unknown } | null)?.results
+  if (!response.ok || !Array.isArray(raw) || raw.length !== rows.length) {
     return { outcome: 'refused', status: response.status }
   }
   const results = raw.map(resultOf)

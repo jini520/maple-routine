@@ -29,7 +29,7 @@ function setup(first: FirstServerSync | null, pullFails = false) {
 }
 
 it('동기화를 멈춘 채 계정을 알린 뒤 한 쪽만 받는다. 올리지 않는다', async () => {
-  const { deps, order } = setup({ queuedAt: 'Q', pulled: true })
+  const { deps, order } = setup({ queuedAt: 'Q', pulled: true, done: true })
 
   await pullAfterSignIn(deps)
 
@@ -39,7 +39,7 @@ it('동기화를 멈춘 채 계정을 알린 뒤 한 쪽만 받는다. 올리지
 // 받기를 끝냈다는 표시(`pulled`)는 적지 않는다. 끝까지 받지 않아, 켜면 다음 동기화가 받기를 끝내지 않은 채 올린다. 적는 일을 맡지
 // 않아 이 받기는 그 표시를 켤 수 없다.
 it('처음 동기화가 받기를 끝내지 않았으면 넣기를 마친 시각을 넘긴다', async () => {
-  const { deps, order } = setup({ queuedAt: 'Q', pulled: false })
+  const { deps, order } = setup({ queuedAt: 'Q', pulled: false, done: false })
 
   await pullAfterSignIn(deps)
 
@@ -56,7 +56,7 @@ it('처음 동기화가 기록을 넣지 않았으면 받지 않는다', async (
 })
 
 it('받기가 던져도 던지지 않고 멈춤을 푼다. 화면은 캐릭터 설정으로 간다', async () => {
-  const { deps, order } = setup({ queuedAt: 'Q', pulled: true }, true)
+  const { deps, order } = setup({ queuedAt: 'Q', pulled: true, done: true }, true)
 
   await expect(pullAfterSignIn(deps)).resolves.toBeUndefined()
 

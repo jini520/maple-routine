@@ -23,6 +23,7 @@
 | `lib/game-rules.ts` | 게임 규칙(`gameRules` 칸) |
 | `features/game-data/sync.ts` | 켤 때 사본 읽기 · 잠근 채 받기 · 돌아올 때 조용히 받기(`startGameData` · `refreshGameData`) · 칸 구독 훅(`useGameTable`) |
 | `app/game-data/GameDataLock.tsx` | 다 받기 전의 잠금 화면 |
+| `app/LockStepRow.tsx` | 잠금 화면의 단계 줄. 처음 동기화 잠금 화면도 같은 줄을 쓴다 |
 | `server/game-data.ts` | `GET /v1/game-data` 를 ETag 와 함께 받고 칸마다 검사한다 |
 | `storage/game-data-copy.ts` | 기기 사본(SQLite `game_data_sections` · `game_data_meta`) |
 | `storage/adapters/rn-asset-files.ts` | 그림 파일(문서 디렉터리 `game-assets/`) |
@@ -97,6 +98,8 @@
    없는 그림을 받고, 다 받으면 사본을 한 트랜잭션으로 쓰고 표를 바꾼 뒤 풀린다. 실패하면 `다시 시도` 를 기다린다.
    그림이 한 장이라도 실패하면 새 그림을 더 받지 않고, 받고 있던 그림이 끝난 뒤 실패로 남는다. 받던 그림의 진행이
    실패를 덮으면 `다시 시도` 가 사라지고 99% 에서 멈추기 때문이다([[ADR-020]] 결정 12).
+   풀린 뒤 처음 동기화를 마치지 않았으면 같은 자리에 처음 동기화의 잠금 화면이 선다. 앱이 잠깐 열렸다 다시 잠기지 않게
+   하려는 것이다(`server-sync.md` 의 `처음 동기화 잠금`).
 3. 연 뒤에는 켤 때와 백그라운드에서 돌아올 때 사본의 ETag 로 묻는다. 304 면 아무것도 받지 않는다. 바뀌었으면 조용히 받아
    그림까지 받은 뒤 한 번에 바꾸고, 목록에서 빠진 그림 파일을 지운다. 실패하면 가진 사본을 쓴다.
 

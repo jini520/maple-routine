@@ -54,14 +54,20 @@ interface ModalPanelProps {
   maxWidth?: string
 }
 
+/**
+ * 카드 오른쪽 위 닫기 X. 물러나기만 하는 길(`나중에` · `취소`)의 자리. 구르는 칸 밖이라 내용이 굴러도 남는다.
+ * 머리 줄은 제목이 X 밑으로 들어가지 않게 오른쪽을 24 비워야 한다.
+ */
+export interface ModalClose {
+  onPress: () => void
+  disabled?: boolean
+  testID?: string
+}
+
 interface ModalCardProps extends ModalPanelProps {
   /** 카드 바닥에 고정되는 버튼 줄. 카드가 상한에 닿아도 늘 보인다. 없으면 카드 전체가 구른다. */
   footer?: ReactNode
-  /**
-   * 카드 오른쪽 위 닫기 X. 물러나기만 하는 길(`나중에` · `취소`)의 자리. 구르는 칸 밖이라 내용이 굴러도 남는다.
-   * 머리 줄은 제목이 X 밑으로 들어가지 않게 오른쪽을 24 비워야 한다.
-   */
-  close?: { onPress: () => void; disabled?: boolean; testID?: string }
+  close?: ModalClose
 }
 
 /** 터치를 이 요소가 가져가게 하는 responder. 바깥으로 흘러가 모달이 닫히는 것을 막는다. */
@@ -173,8 +179,10 @@ export function ModalSurface(props: {
   testID?: string
   /** 안쪽 터치를 패널이 가져갈지. RN `Modal` 안에서만 켠다. 안 켜면 터치가 오버레이로 떨어져 모달이 닫힌다. */
   claimsTouch?: boolean
+  close?: ModalClose
 }): React.JSX.Element {
   const { definition } = useThemeAppearance()
+  const close = props.close
   return (
     <View style={vars(buildSheetScopeVariables(definition))} className={`w-full ${props.maxWidth ?? 'max-w-sm'}`}>
       <View
@@ -184,6 +192,19 @@ export function ModalSurface(props: {
         style={{ maxHeight: props.maxHeight }}
       >
         {props.children}
+        {/* 아이콘이 카드 위 · 오른쪽 끝에서 20 안쪽에 서도록 누르는 칸 44 를 8 안쪽에 둔다. */}
+        {close !== undefined && (
+          <Pressable
+            testID={close.testID}
+            role="button"
+            aria-label="닫기"
+            onPress={close.onPress}
+            disabled={close.disabled}
+            className={`absolute right-2 top-2 h-11 w-11 items-center justify-center${close.disabled === true ? ' opacity-50' : ''}`}
+          >
+            <XIcon className="h-5 w-5 text-text-muted" aria-hidden />
+          </Pressable>
+        )}
       </View>
     </View>
   )
@@ -194,25 +215,12 @@ function ModalCard(props: ModalCardProps): React.JSX.Element {
   const maxHeight = useContext(MaxHeightContext)
   const { definition } = useThemeAppearance()
   return (
-    <ModalSurface testID="modal-card" claimsTouch maxWidth={props.maxWidth} maxHeight={maxHeight}>
+    <ModalSurface testID="modal-card" claimsTouch maxWidth={props.maxWidth} maxHeight={maxHeight} close={props.close}>
       {/* 페이드는 패널과 같은 색이어야 경계가 안 보인다. 다크에서 올린 표면색을 값으로 넘긴다. */}
       <CapScroll testId="modal-card-scroll" surface={buildSheetScopeVariables(definition)['--color-surface']}>
         {props.children}
       </CapScroll>
       {props.footer}
-      {/* 아이콘이 카드 위 · 오른쪽 끝에서 20 안쪽에 서도록 누르는 칸 44 를 8 안쪽에 둔다. */}
-      {props.close !== undefined && (
-        <Pressable
-          testID={props.close.testID}
-          role="button"
-          aria-label="닫기"
-          onPress={props.close.onPress}
-          disabled={props.close.disabled}
-          className={`absolute right-2 top-2 h-11 w-11 items-center justify-center${props.close.disabled === true ? ' opacity-50' : ''}`}
-        >
-          <XIcon className="h-5 w-5 text-text-muted" aria-hidden />
-        </Pressable>
-      )}
     </ModalSurface>
   )
 }

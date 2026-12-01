@@ -11,7 +11,12 @@ import { pushServerSync, type PushDeps } from '../../../features/server-sync/pus
 import { installFakePreferences, type FakePreferences } from '../../__tests__/fake-preferences'
 import { recordCharacterAccounts } from '../../character-accounts'
 import { __resetStoragePortsForTest, setSqlitePort, type SqliteDbConnection } from '../../ports'
-import { enqueueAllServerSyncRecords, getFirstServerSync, markFirstServerSyncPulled } from '../../server-sync-first'
+import {
+  enqueueAllServerSyncRecords,
+  getFirstServerSync,
+  markFirstServerSyncDone,
+  markFirstServerSyncPulled,
+} from '../../server-sync-first'
 import { countServerSyncAttempt, listServerSyncQueue, preferenceRecordIdOf, removeServerSync } from '../../server-sync-queue'
 import {
   deleteServerSyncRecord,
@@ -240,22 +245,31 @@ describe('Preferences 기록', () => {
 })
 
 describe('처음 동기화의 표시', () => {
-  it('넣기를 마친 시각을 적고, 받기를 끝냈는지를 따로 켠다', async () => {
+  it('넣기를 마친 시각을 적고, 받기를 끝냈는지와 처음 동기화를 마쳤는지를 따로 켠다', async () => {
     await expect(getFirstServerSync()).resolves.toBeNull()
 
     const first = await enqueueAllServerSyncRecords()
 
-    expect(first).toEqual({ queuedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/), pulled: false })
+    expect(first).toEqual({ queuedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/), pulled: false, done: false })
     await expect(getFirstServerSync()).resolves.toEqual(first)
     await markFirstServerSyncPulled(first)
-    await expect(getFirstServerSync()).resolves.toEqual({ queuedAt: first.queuedAt, pulled: true })
+    await expect(getFirstServerSync()).resolves.toEqual({ queuedAt: first.queuedAt, pulled: true, done: false })
+    await markFirstServerSyncDone(first)
+    await expect(getFirstServerSync()).resolves.toEqual({ queuedAt: first.queuedAt, pulled: true, done: true })
+  })
+
+  // 마친 표시가 없던 때 받기까지 끝낸 기기는 마치지 않은 것으로 읽어, 다음 실행이 잠그고 남은 올리기와 받기를 잇는다.
+  it('마친 표시가 없는 표시는 마치지 않은 것으로 읽는다', async () => {
+    await prefs.set('firstServerSync', JSON.stringify({ queuedAt: 'Q', pulled: true }))
+
+    await expect(getFirstServerSync()).resolves.toEqual({ queuedAt: 'Q', pulled: true, done: false })
   })
 
   // 다시 넣으면 받은 기록까지 서버로 되돌아간다. 마친 것으로 읽으면 알림만 평소대로 나간다.
   it('깨진 표시는 처음 동기화를 마친 것으로 읽는다', async () => {
     await prefs.set('firstServerSync', '{깨짐')
 
-    await expect(getFirstServerSync()).resolves.toEqual({ queuedAt: '', pulled: true })
+    await expect(getFirstServerSync()).resolves.toEqual({ queuedAt: '', pulled: true, done: true })
   })
 })
 
@@ -277,8 +291,13 @@ describe('메이플 ID 를 모르는 기록', () => {
       deleteRecord: deleteServerSyncRecord,
       nameOf: async () => null,
       notify: jest.fn(),
+      sendImport: async (_headers, _table, rows) => {
+        sent.push(rows.map((row) => row.id))
+        return { outcome: 'answered', results: rows.map(() => ({ ok: true, id: null })) }
+      },
       afterRecordsChanged: () => {},
       wait: async () => {},
+      now: Date.now,
     }
   }
 

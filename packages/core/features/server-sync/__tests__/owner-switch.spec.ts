@@ -10,7 +10,7 @@ import type { ServerSyncRecordOwner } from '../../../storage/server-sync-owners'
 import { switchServerSyncOwner, type OwnerSwitchDeps } from '../owner-switch'
 
 const h = nexonIdHashHex
-const DONE: FirstServerSync = { queuedAt: '2026-11-24T00:00:00.000Z', pulled: true }
+const DONE: FirstServerSync = { queuedAt: '2026-11-24T00:00:00.000Z', pulled: true, done: true }
 
 interface Setup {
   first?: FirstServerSync | null
