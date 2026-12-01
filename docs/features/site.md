@@ -24,7 +24,7 @@
 | `PRIVACY.md` | 개인정보 처리방침 원본. 저장소 루트에 있다 |
 | `scripts/build-site.mjs` | `pnpm build:site` → `dist-site/` |
 | `scripts/deploy-site.sh` | `pnpm deploy:site`. 빌드하고 Oracle 로 올린다 |
-| `app/auth/api-key-links.ts` | 앱이 여는 가이드 주소와 넥슨 Open API 주소 |
+| `constants/links.ts` | 앱과 웹이 여는 가이드 · 처리방침 주소와 넥슨 Open API 주소 |
 | `app/settings/SettingsAboutScreen.tsx` | 앱에서 `/privacy` 를 인앱 브라우저로 연다 |
 
 ## 페이지

@@ -197,4 +197,16 @@ describe('기록 대조', () => {
     writeFileSync(typography, 'module.exports = { a: 1 }\n')
     expect(hashComponent(root, FOUNDATIONS)).not.toBe(before)
   })
+
+  it('아이콘 부품은 웹과 함께 쓰는 좌표 파일까지 본다. 좌표만 고쳐도 Figma 의 아이콘을 맞추게 한다', () => {
+    const iconPaths = join(base, 'packages', 'tokens', 'icon-paths.ts')
+    writeFileSync(iconPaths, "export const LEAF = 'M0 0'\n")
+    const icon = join(root, 'src', 'components', 'atoms', 'Icon')
+    mkdirSync(icon, { recursive: true })
+    writeFileSync(join(icon, 'MapleLeaf.tsx'), "export { LEAF } from '@maple-routine/tokens/icon-paths'\n")
+    const before = hashComponent(root, 'atoms/Icon')
+
+    writeFileSync(iconPaths, "export const LEAF = 'M1 1'\n")
+    expect(hashComponent(root, 'atoms/Icon')).not.toBe(before)
+  })
 })

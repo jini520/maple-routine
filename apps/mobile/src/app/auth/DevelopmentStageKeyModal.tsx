@@ -23,7 +23,7 @@ import { openInAppBrowser } from '../../native/in-app-browser'
 import { KeyRoundIcon } from '../../components/atoms'
 import { InsetRow } from '../../components/molecules/InsetRow/InsetRow'
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
-import { GUIDE_URL } from './api-key-links'
+import { GUIDE_URL } from '@maple-routine/core/constants/links'
 
 /**
  * 넣은 키와 필요한 키를 마주 세우는 두 칸.

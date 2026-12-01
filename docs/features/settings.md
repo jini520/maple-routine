@@ -16,10 +16,10 @@ MVP 등급 페이지는 `features/mvp-grade.md`([[ADR-050]]), 테마 고르기�
 | `app/settings/NoticeSkeleton.tsx` | 소식을 받기 전의 스켈레톤 |
 | `app/settings/SettingsRow.tsx` · `SettingsLinkRow.tsx` · `row-class.ts` · `ValueBadge.tsx` | 누르는 행 둘과 공통 골격 · 현재값 배지 |
 | `app/settings/CacheClearConfirm.tsx` · `DisconnectConfirm.tsx` · `SignOutConfirm.tsx` | 위험 동작 확인 창 |
-| `app/settings/SettingsAboutScreen.tsx` · `AppUpdateSection.tsx` | 앱 정보 및 계정. 버전 · 상태 · 업데이트 확인 · 개인정보 처리방침 주소(`PRIVACY_URL`) · 로그아웃 · 데이터 삭제 · 계정 삭제 |
+| `app/settings/SettingsAboutScreen.tsx` · `AppUpdateSection.tsx` | 앱 정보 및 계정. 버전 · 상태 · 업데이트 확인 · 개인정보 처리방침(`constants/links.ts` 의 `PRIVACY_URL`) · 로그아웃 · 데이터 삭제 · 계정 삭제 |
 | `app/settings/SettingsReleaseNotesScreen.tsx` | 개발 노트 |
 | `app/settings/ContactModal.tsx` | `문의 · 버그 제보` 모달. 메일 · 카카오톡 오픈채팅 두 칸([[ADR-052]] 결정 9) |
-| `app/settings/contact-mail.ts` · `contact-open-chat.ts` · `store-review-link.ts` | 문의 메일 주소 · 오픈채팅 주소와 여는 순서 · 스토어 리뷰 주소 |
+| `app/settings/contact-mail.ts` · `contact-open-chat.ts` · `store-review-link.ts` | 문의 메일의 제목 · 본문 · 기기 정보 줄 · 오픈채팅을 여는 순서 · 스토어 리뷰 주소. 메일 주소와 오픈채팅 웹 주소는 웹 footer 와 함께 쓰려고 `constants/links.ts` 에 있다 |
 | `components/atoms/Icon/KakaoTalkIcon.tsx` | 카카오 공식 원형 아이콘. 색을 받지 않는다 |
 | `features/app-review/request.ts` · `storage/app-review.ts` · `native/store-review.ts` | 저장 뒤 앱 안 리뷰 요청. 요청 조건 판단 · 기록 칸 · OS 팝업 호출 |
 | `app/settings/SettingsThemeScreen.tsx` · `ThemeSelector.tsx` | 테마 페이지([[ADR-054]] 결정 10) |

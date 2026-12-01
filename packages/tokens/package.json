@@ -2,5 +2,5 @@
   "name": "@maple-routine/tokens",
   "private": true,
   "version": "0.0.0",
-  "description": "앱과 웹이 함께 쓰는 글자 계단. 크기 · 줄 높이 · 굵기 표"
+  "description": "앱과 웹이 함께 쓰는 디자인 값. 글자 계단(크기 · 줄 높이 · 굵기)과 그림 아이콘 좌표"
 }

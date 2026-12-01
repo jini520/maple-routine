@@ -1,9 +1,23 @@
 # 내비게이션
 
-화면이 어떻게 쌓이고 오가는지, 하단바가 무엇을 보여 주는지를 다룬다. 이렇게 만든 이유는 [[ADR-059]] 에 있다.
-화면 안의 스크롤과 하단 여백은 [[ADR-063]], 화면마다 배경을 그리는 방법은 [[ADR-055]] 에 있다.
+화면이 어떻게 쌓이고 오가는지, 메뉴가 무엇을 보여 주는지를 다룬다. 앱과 웹은 같은 묶음 다섯을 같은 이름으로 쓰고, 앱은 하단바로 웹은
+상단 바로 오간다. 앱의 것은 `## 앱`, 웹의 것은 `## 웹` 에 있다([[ADR-003]] 결정 11).
+
+앱을 이렇게 만든 이유는 [[ADR-059]] 에 있다. 화면 안의 스크롤과 하단 여백은 [[ADR-063]], 화면마다 배경을 그리는 방법은 [[ADR-055]] 에
+있다. 웹의 주소는 [[ADR-307]] 결정 9, 상단 바는 [[ADR-335]] 결정 27 에 있다.
 
 ## 관련 소스
+
+앱과 웹이 함께 쓰는 소스다. 파일마다의 패키지는 [architecture.md](./architecture.md) 의 디렉터리에 있다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `navigation/route-names.ts` | 탭 · 레이어 라우트 이름 타입(`TabRouteName` · `LayerRouteName`). 하단바 순서처럼 core 의 로직이 쓴다 |
+| `navigation/bar-groups.ts` | `BAR_GROUPS` 표(칸과 기본 순서) · `BarOrder` 와, 누름을 `BarIntent` 로 바꾸는 순수 함수 |
+
+## 앱
+
+### 관련 소스
 
 | 파일 | 하는 일 |
 |---|---|
@@ -17,8 +31,6 @@
 | `navigation/layer-swipe.ts` | 가장자리 스와이프로 닫히기 시작한 층. `LayerStack` 이 적고, 바가 그 아래 층의 페이지를 그린다(`barPagesOf`) |
 | `navigation/push-screen-options.ts` | `PUSH_SCREEN_OPTIONS`. 두 스택이 같은 전환과 제스처를 쓰게 하는 상수 |
 | `navigation/routes.ts` | `ROUTE_TABLE`, `INITIAL_TAB_ROUTE`, `LAYER_STACK_ID`. 라우트 이름 타입은 `navigation/route-names.ts` 에서 다시 내보낸다 |
-| `navigation/route-names.ts` | 탭 · 레이어 라우트 이름 타입(`TabRouteName` · `LayerRouteName`). 하단바 순서처럼 core 의 로직이 쓴다 |
-| `navigation/bar-groups.ts` | `BAR_GROUPS` 표(칸과 기본 순서) · `BarOrder` 와, 누름을 `BarIntent` 로 바꾸는 순수 함수 |
 | `navigation/page-from-layer-state.ts` | `LayerStack` 상태에서 지금 페이지를 읽는다 |
 | `navigation/tab-navigate.ts` | 페이지 이름을 두 단계로 중첩된 이동 인자로 바꾼다 |
 | `navigation/scroll-to-top.ts` | 라우트 이름별 맨 위 스크롤 함수 표 |
@@ -53,7 +65,7 @@
 | `hooks/useUnsavedChangesGuard.ts` | 저장하지 않은 초안이 있는 동안 이 화면을 빼는 이동을 `usePreventRemove` 로 막고 확인 창을 띄운다. 보스 관리 · 컨텐츠 관리가 쓴다([[ADR-034]] 결정 10) |
 | `native/haptics.ts` | `tapFeedback()` · `selectionFeedback()` |
 
-## 화면 구조
+### 화면 구조
 
 ```
 RootStack
@@ -85,7 +97,7 @@ RootStack
 | 판매 분배금 계산기 | `UtilityItemSplit` |
 | 주간 보스 수입 계산기 · 계산 기록 | `UtilityBossProfitCalculator` · `UtilityBossProfitCalculatorRecords` |
 
-## 하단바
+### 하단바
 
 | 그룹 | 라벨 | 하위 행 |
 |---|---|---|
@@ -111,7 +123,7 @@ RootStack
 
 하위 페이지가 열리면 바는 아래 화면과 함께 왼쪽으로 밀려 나간다. 키보드가 떠 있는 동안에는 바를 그리지 않는다.
 
-## 이동 방법
+### 이동 방법
 
 | 하려는 것 | 쓰는 것 |
 |---|---|
@@ -123,7 +135,7 @@ RootStack
 하위 페이지를 더할 때 고칠 곳은 `routes.ts` 의 `ROUTE_TABLE` 한 줄과 `RootNavigator.tsx` 의 `STACK_SCREENS` 한
 줄이다. `STACK_SCREENS` 가 `Record<StackRouteName, …>` 이어서 하나만 고치면 컴파일이 안 된다.
 
-## 페이지를 떠나면
+### 페이지를 떠나면
 
 ← 로 돌아가면 들어오기 전의 페이지가 다시 보이지만, 그 페이지의 세부 상태는 처음으로 돌아가 있다. 방문 기록만 남고
 페이지 안에서 고른 것은 남지 않는다([[ADR-059]] 결정 16).
@@ -147,7 +159,7 @@ RootStack
 - 앱을 완전히 끄고 다시 켜면 내비게이션 상태와 `lastSub` 를 저장하지 않으므로 today 에서 시작하고 방문 기록이 없다.
   위의 세부 상태도 저장하지 않는다.
 
-## 하단바 치수
+### 하단바 치수
 
 | 값 | 계산 |
 |---|---|
@@ -177,3 +189,55 @@ iOS 가 일곱 자리에 SF Symbols 를, 안드로이드가 같은 자리에 luc
 그룹은 손을 뗄 때 행이 통째로 바뀐다. 행이 바뀌는 동안 칸은 바 길이를 따라 펼쳐지거나 모여 바 밖으로 나가지 않는다. iOS 는
 누르고 끄는 동안 알약을 Skia 렌즈로 그린다. 안드로이드는 렌즈 없이 알약 이동과 행 전환(페이드 · 칸 펼치기)만 있다. 세로
 막대도 같다. 자세한 규칙은 [[ADR-059]] 결정 11 ~ 15 에 있다.
+
+## 웹
+
+### 관련 소스
+
+| 파일 | 하는 일 |
+|---|---|
+| `apps/web/src/navigation/menu.ts` | 상단 바의 묶음 · 2차 칸 표(`WEB_MENU`), 주소로 지금 묶음과 칸을 찾는 `locateMenu`, 둘째 줄에 펼칠 2차 메뉴를 고르는 `subMenuRow`, 페이지 제목(`menuTitle`) |
+| `apps/web/src/components/organisms/WebTopBar.tsx` | 상단 바. 커서를 올린 묶음을 기억한다 |
+| `apps/web/src/app/site-top-bar.tsx` | 지금 주소로 상단 바를 그리는 자리. 모든 페이지의 틀(`app/layout.tsx`)이 쓴다 |
+| `apps/web/src/app/**/page.tsx` | 페이지. 폴더 경로가 주소다 |
+
+### 주소
+
+웹 페이지의 주소는 앱 경로 표(`navigation/routes.ts` 의 `ROUTE_TABLE`)의 `path` 와 같다. 같은 화면을 앱과 웹이 같은 이름으로 부르게
+하려는 것이다. 앱 경로 표에 없는 웹 주소는 비로그인 홈 `/` 하나다. 페이지는 정적 HTML 로 구워 내보낸다([[ADR-307]] 결정 2).
+
+| 묶음 | 1차 칸이 가는 주소 | 2차 칸 |
+|---|---|---|
+| today | `/today` | 없음 |
+| 스케줄러 | `/appointments` | 파티 스케줄 `/appointments` · 컨텐츠 `/content` · 보스 `/boss` |
+| 수입·지출 | `/profit` | 보스 수입 `/profit` · 가계부 `/cashbook` · 거래 내역 `/cashbook/trades` · 통계 `/stats` |
+| 유틸리티 | `/utility` | MASPI `/utility/maspi` · 판매 분배금 계산기 `/utility/item-split` · 주간 보스 수입 계산기 `/utility/boss-profit-calculator` |
+| 더보기 | `/settings` | 없음 |
+
+묶음 이름은 앱 하단바(`BAR_GROUPS`)와 같고, 2차 칸 이름은 today 의 빠른 이동(`QUICK_LINK_NAMES`)과 같다. 2차 칸이 앱 하단바의 하위 행과
+다른 곳은 셋이다. 인벤토리는 페이지가 아니라 떠 있는 창이라 칸이 없고([[ADR-335]] 결정 19), 거래 내역은 가계부 아래가 아니라 따로
+페이지라 칸이 있다([[ADR-335]] 결정 17). 유틸리티 도구는 앱에서 도구 목록 안의 하위 화면이지만 웹은 2차 칸으로 오간다.
+
+페이지 제목은 `<2차 칸 이름> · 메이플 루틴` 이고, 2차 칸이 없으면 묶음 이름을 쓴다. 지금 페이지들은 틀만 있고 본문은 비어 있다.
+`/` 에는 브라우저 SQLite 를 재는 칸만 있다([[ADR-307]] 결정 3).
+
+### 상단 바
+
+| 줄 | 왼쪽 | 가운데 | 오른쪽 |
+|---|---|---|---|
+| 첫 줄(46) | 로고. 누르면 `/` | 1차 메뉴 캡슐. 묶음 다섯이 앱 하단바와 같은 아이콘 · 이름이다 | 로그인했으면 인벤토리 · 캐릭터 관리 단추, 아니면 `로그인` 단추 |
+| 둘째 줄(32) | | 2차 메뉴. 묶음 이름과 `›` 뒤에 2차 칸을 밑줄 메뉴로 둔다 | |
+
+| 상황 | 1차 메뉴 | 둘째 줄 |
+|---|---|---|
+| 2차 칸이 있는 묶음의 페이지 | 그 묶음이 `accent` 알약 | 그 묶음의 2차 메뉴. 지금 칸이 굵은 `accent-ink` 글자에 밑줄 |
+| 2차 칸이 없는 페이지(today · 더보기 · `/`) | 그 묶음이 `accent` 알약. `/` 는 today 를 고른다 | 비운다 |
+| 메뉴에 없는 주소 | 아무 묶음도 고르지 않는다 | 비운다 |
+| 다른 묶음에 커서를 올림 | 올린 칸이 `field` 바탕 | 그 묶음의 2차 메뉴, 고른 칸 없음. 그 묶음에 2차가 없으면 비운다 |
+| 커서가 상단 바를 떠남 | | 지금 묶음으로 돌아온다 |
+
+- 상단 바 높이는 늘 86 이다. 둘째 줄을 비울 때도 자리는 남긴다. 높이가 바뀌면 메뉴를 오갈 때 본문이 위아래로 튄다.
+- 키보드로 칸에 초점을 옮겨도 커서를 올린 것과 같고, 초점이 상단 바를 떠나면 지금 묶음으로 돌아온다.
+- 비로그인에게 스케줄러 · 수입·지출은 자물쇠 아이콘이고, 누르면 페이지로 가지 않는다. 커서를 올려도 2차 메뉴를 펼치지 않는다.
+  기기에 쌓인 기록을 보는 묶음이라 로그인해야 열린다.
+- 로그인을 붙이기 전이라 지금은 늘 비로그인으로 그린다. `로그인` 단추와 잠긴 묶음은 비로그인 홈 `/` 로 보낸다.

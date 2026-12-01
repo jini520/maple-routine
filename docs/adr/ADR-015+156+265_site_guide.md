@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-110 · ADR-229
-> 관련 소스: `site/` · `site/index.html` · `site/home.css` · `site/home.js` · `site/images/home/` · `site/robots.txt` · `site/sitemap.xml` · `PRIVACY.md` · `scripts/build-site.mjs` · `scripts/deploy-site.sh` · `app/auth/api-key-links.ts` · `app/settings/SettingsAboutScreen.tsx`
+> 관련 소스: `site/` · `site/index.html` · `site/home.css` · `site/home.js` · `site/images/home/` · `site/robots.txt` · `site/sitemap.xml` · `PRIVACY.md` · `scripts/build-site.mjs` · `scripts/deploy-site.sh` · `constants/links.ts` · `app/settings/SettingsAboutScreen.tsx`
 
 ## 배경
 
@@ -31,8 +31,8 @@
 가이드를 따라가면 되고, 이미 키가 있는 사용자는 일곱 단계 안내를 거치지 않아도 된다. 개발 단계 키 안내
 모달도 가이드를 연다.
 
-두 주소는 `app/auth/api-key-links.ts` 에만 적고 폼과 모달이 함께 쓴다. 따로 적어 두면 사이트를 옮길 때 한쪽만
-고쳐지고, 고쳐지지 않은 쪽은 키 때문에 막힌 사용자에게만 보이는 링크라 알아채기 어렵다.
+두 주소는 core 의 `constants/links.ts` 에만 적고 앱의 폼과 모달, 웹의 footer 가 함께 쓴다. 따로 적어 두면 사이트를 옮길 때
+한쪽만 고쳐지고, 고쳐지지 않은 쪽은 키 때문에 막힌 사용자에게만 보이는 링크라 알아채기 어렵다.
 
 설정 화면에는 가이드 링크를 두지 않는다. 설정에는 API 키를 다시 입력하는 화면이 없어서, 링크만 두면 따라가도
 할 수 있는 일이 없다.

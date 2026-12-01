@@ -13,7 +13,7 @@ import { openInAppBrowser } from '../../../native/in-app-browser'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { DevelopmentStageKeyModal } from '../DevelopmentStageKeyModal'
-import { GUIDE_URL } from '../api-key-links'
+import { GUIDE_URL } from '@maple-routine/core/constants/links'
 
 jest.mock('../../../native/in-app-browser', () => ({ openInAppBrowser: jest.fn() }))
 

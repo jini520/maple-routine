@@ -26,6 +26,7 @@ import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useLiveUpdateStore } from '@maple-routine/core/features/live-update/store'
 import { openInAppBrowser } from '../../native/in-app-browser'
 import type { CacheDataSelection } from '@maple-routine/core/storage/cache-data'
+import { PRIVACY_URL } from '@maple-routine/core/constants/links'
 
 import packageJson from '../../../package.json'
 import { Card, Text } from '../../components/atoms'
@@ -43,9 +44,6 @@ import { SignOutConfirm } from './SignOutConfirm'
 import { SETTINGS_CARD_CLASS } from './row-class'
 import { SettingsRow } from './SettingsRow'
 import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
-
-/** 개인정보 처리방침 원본. 저장소 루트의 `PRIVACY.md` 를 사이트가 그린 것이다. */
-export const PRIVACY_URL = 'https://info.mapleroutine.store/privacy'
 
 export interface SettingsAboutScreenProps {
   /** 테스트 주입용. 기본은 지금 도는 번들의 재실행. */

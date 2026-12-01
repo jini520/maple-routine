@@ -1,14 +1,31 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 
+import { PageFrame } from '../components/templates/PageFrame'
+import { THEME_BOOT_SCRIPT } from '../theme/theme-boot'
+import { SiteTopBar } from './site-top-bar'
+
+import './globals.css'
+
 export const metadata: Metadata = {
-  title: '메이플 루틴',
+  title: { default: '메이플 루틴', template: '%s · 메이플 루틴' },
 }
 
+/**
+ * 모든 페이지의 문서. 테마 스크립트를 `<head>` 에 그대로 구워 본문을 그리기 전에 라이트 · 다크를 건다.
+ *
+ * `<html>` 의 `suppressHydrationWarning` 은 그 스크립트가 붙인 `data-theme` 때문이다. 구운 HTML 에 없던 속성이라, 두지 않으면 React 가
+ * 하이드레이션 때 서로 다르다고 경고한다.
+ */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ko">
-      <body>{children}</body>
+    <html lang="ko" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
+      <body>
+        <PageFrame topBar={<SiteTopBar />}>{children}</PageFrame>
+      </body>
     </html>
   )
 }

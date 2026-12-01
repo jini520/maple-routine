@@ -6,6 +6,8 @@ const nextJest = require('next/jest')
 module.exports = nextJest({ dir: __dirname })({
   displayName: 'web',
   rootDir: __dirname,
-  roots: ['<rootDir>/src'],
+  roots: ['<rootDir>/src', '<rootDir>/scripts'],
+  // 빌드 뒤에 node 로 바로 도는 `scripts/` 는 `.mjs` 라, 기본 이름 규칙에 없는 `.test.mjs` 를 더한다.
+  testMatch: ['**/*.test.[jt]s?(x)', '**/*.test.mjs'],
   testEnvironment: 'node',
 })

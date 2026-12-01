@@ -1,12 +1,6 @@
 import { SqliteCheckPanel } from './sqlite-check-panel'
 
-/** 시험 빌드의 첫 화면. 브라우저 SQLite 를 재는 칸만 있다 */
+/** 비로그인 홈. 본문은 비로그인 홈을 만들 때 채우고, 그때까지는 브라우저 SQLite 를 재는 칸만 둔다 */
 export default function HomePage() {
-  return (
-    <main>
-      <h1>메이플 루틴</h1>
-      <p>웹 시험 빌드</p>
-      <SqliteCheckPanel />
-    </main>
-  )
+  return <SqliteCheckPanel />
 }

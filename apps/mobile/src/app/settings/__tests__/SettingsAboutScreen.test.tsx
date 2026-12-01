@@ -21,7 +21,9 @@ import { setLiveUpdatePort, type LiveUpdatePort } from '@maple-routine/core/nati
 import packageJson from '../../../../package.json'
 import { formatAppVersion } from '@maple-routine/core/lib/app-version'
 import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
-import { PRIVACY_URL, SettingsAboutScreen } from '../SettingsAboutScreen'
+import { PRIVACY_URL } from '@maple-routine/core/constants/links'
+
+import { SettingsAboutScreen } from '../SettingsAboutScreen'
 import { useSettingsNavigation } from '../../../hooks/useSettingsNavigation'
 
 /**

@@ -14,7 +14,7 @@ import { Pressable, View } from 'react-native'
 import { Button, ExternalLinkIcon, EyeIcon, EyeOffIcon, Text, TextInput } from '../../components/atoms'
 import { openInAppBrowser } from '../../native/in-app-browser'
 
-import { GUIDE_URL, NEXON_OPEN_API_URL } from './api-key-links'
+import { GUIDE_URL, NEXON_OPEN_API_URL } from '@maple-routine/core/constants/links'
 
 export interface ApiKeyFormProps {
   isSubmitting: boolean

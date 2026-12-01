@@ -18,6 +18,7 @@
 
 8단계다. 작은 쪽은 촘촘한 화면에 필요해서 1px 간격으로 두고, 14 부터는 눈으로 갈리도록 2px 이상 벌렸다. 줄 높이는 크기마다
 `packages/tokens/typography.cjs` 가 정한다. 호출부에서 `text-[12px]` 처럼 임의 크기를 쓰지 않는다. 표에 없는 값은 줄 높이가 없어 두 플랫폼의 글자 높이가 갈린다.
+앱은 `apps/mobile/tailwind.config.js`, 웹은 `apps/web/tailwind.config.cjs` 가 같은 파일을 읽어서 두 곳의 클래스 이름과 값이 같다.
 
 | 클래스 | 크기 / 줄 높이 | 쓰는 곳 |
 |---|---|---|

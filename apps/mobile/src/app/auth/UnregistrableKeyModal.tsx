@@ -10,7 +10,7 @@ import { InsetNote, InsetRow } from '../../components/molecules/InsetRow/InsetRo
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
 import type { UnregistrableReason } from '@maple-routine/core/features/account-manage/store'
 import { openInAppBrowser } from '../../native/in-app-browser'
-import { GUIDE_URL } from './api-key-links'
+import { GUIDE_URL } from '@maple-routine/core/constants/links'
 
 const NOTES: Record<Exclude<UnregistrableReason, 'developmentStage'>, string> = {
   invalid: '넥슨 Open API 에서 확인되지 않는 키예요. 키를 다시 확인해 주세요.',

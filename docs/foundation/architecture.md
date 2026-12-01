@@ -18,14 +18,14 @@
 
 ## 디렉터리
 
-저장소는 pnpm 작업 공간이다. 앱은 `apps/mobile` 에, 웹은 `apps/web` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단은 `packages/tokens` 에 있다. 저장소 루트에는 그 밖의 것
+저장소는 pnpm 작업 공간이다. 앱은 `apps/mobile` 에, 웹은 `apps/web` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단과 아이콘 좌표는 `packages/tokens` 에 있다. 저장소 루트에는 그 밖의 것
 (문서 · 안내 사이트 · 저장소 스크립트)이 남는다. 루트에서 `pnpm install` 한 번으로 작업 공간 전체의 패키지를 깔고, `node_modules` 는
 루트 하나에 모인다([[ADR-005]] 결정 4).
 
 문서에 적는 소스 경로는 그 파일이 든 패키지의 소스 폴더 기준이다. 앱은 `apps/mobile/src`, core 는 `src` 가 없어 `packages/core` 자체다.
 `app/` · `components/` · `hooks/` · `navigation/` 은 앱에, `features/` · `lib/` · `storage/` · `nexon/` · `server/` · `native/` · `types/` 는
 대부분 core 에 있다. 같은 경로가 앱과 core 에 함께 있지 않아서 경로 하나로 파일 하나를 찾는다. 웹의 파일은 `apps/web/src/` 부터 적는다.
-웹에도 `app/` · `storage/adapters/` 가 있어 앱의 경로와 겹치기 때문이다. 글자 계단은 파일 하나라 `packages/tokens/typography.cjs` 로 적고,
+웹에도 `app/` · `components/` · `navigation/` · `storage/adapters/` 가 있어 앱의 경로와 겹치기 때문이다. tokens 는 파일 둘이라 `packages/tokens/typography.cjs` 처럼 적고,
 패키지 밖의 파일은 저장소 루트 기준으로 적는다.
 
 ```
@@ -61,12 +61,17 @@ apps/mobile/      앱
     ├── types/        직업 테마 타입
     ├── boot.ts       포트 주입(installPorts) · 게임 데이터 덮어쓰기(loadGameData)
     └── boot-splash.ts  첫 렌더까지 스플래시를 유지하는 실패 안전 타이머
-apps/web/         웹(Next.js). 지금은 시험 빌드다(ADR-307)
-├── next.config.ts  정적 내보내기(out/) · core 를 함께 컴파일 · Turbopack 루트
+apps/web/         웹(Next.js). 페이지는 틀만 있고 본문은 페이지마다 채운다(ADR-307)
+├── next.config.ts  정적 내보내기(out/) · core 와 tokens 를 함께 컴파일 · Turbopack 루트
+├── tailwind.config.cjs · postcss.config.mjs  Tailwind CSS v4. 글자 계단만 tokens 에서 읽고 나머지 테마는 globals.css
 ├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
+├── scripts/      내보낸 파일 검사(check-export.mjs). pnpm build:web 이 빌드 뒤에 돌린다
 └── src/
-    ├── app/          화면(App Router). 지금은 브라우저 SQLite 를 재는 첫 화면뿐이다
-    ├── features/     웹만 쓰는 기능. 지금은 그 첫 화면이 부르는 SQLite 재기
+    ├── app/          페이지(App Router). 폴더 경로가 주소이고, layout.tsx 가 모든 페이지의 틀 · 테마 스크립트 · 색을 건다
+    ├── components/   공용 UI. 앱처럼 atoms · molecules · organisms · templates 네 단계
+    ├── navigation/   상단 바의 메뉴 표와 주소로 지금 칸을 찾는 함수
+    ├── theme/        첫 그림 전에 라이트 · 다크를 거는 스크립트
+    ├── features/     웹만 쓰는 기능. 지금은 / 가 부르는 SQLite 재기
     ├── storage/      기기 저장소의 웹 어댑터(adapters/). SQLite 는 전용 워커에서 OPFS 에 연다
     ├── types/        타입을 내지 않는 패키지의 선언
     └── boot.ts       포트 주입(installPorts). 저장소를 처음 쓰기 전에 부른다
@@ -75,7 +80,7 @@ packages/core/    앱과 웹이 함께 쓰는 로직. src 없이 폴더를 바�
 ├── __tests__/    core 의 경계 검사(플랫폼 패키지 · 앱을 가져오지 않는지)
 ├── features/     기능별 상태(zustand 스토어)와 로직
 ├── lib/          범용 함수. 화면 상태를 갖지 않는다
-├── constants/    domain(게임 규칙 상수)
+├── constants/    domain(게임 규칙 상수) · links.ts(앱과 웹이 내보내는 바깥 주소)
 ├── nexon/        넥슨 Open API 클라이언트와 응답 정규화
 ├── server/       우리 서버(api.mapleroutine.store/v1) 클라이언트
 ├── storage/      기기 저장소. ports.ts · sqlite/ 와 키마다의 읽고 쓰는 함수
@@ -83,9 +88,10 @@ packages/core/    앱과 웹이 함께 쓰는 로직. src 없이 폴더를 바�
 ├── navigation/   하단바 그룹 표 · 라우트 이름 타입
 ├── types/        공용 타입
 └── __fixtures__/ 테스트가 쓰는 게임 데이터 표와 그림 경로
-packages/tokens/  앱과 웹이 함께 쓰는 글자 계단. 앱은 @maple-routine/tokens/typography.cjs 로 가져온다
+packages/tokens/  앱과 웹이 함께 쓰는 디자인 값. @maple-routine/tokens/<파일> 로 가져온다
 ├── package.json
-└── typography.cjs  글자 크기 · 줄 높이 · 굵기 표. 역할마다 고르는 표는 design-system/typography.md
+├── typography.cjs  글자 크기 · 줄 높이 · 굵기 표. 역할마다 고르는 표는 design-system/typography.md
+└── icon-paths.ts   lucide 에 없는 그림 아이콘 셋(단풍잎 · 배낭 · 카카오톡)의 좌표
 ```
 
 ## 레이어
