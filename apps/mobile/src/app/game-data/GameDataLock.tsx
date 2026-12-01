@@ -9,12 +9,13 @@
  */
 import { View } from 'react-native'
 
-import { Button, CheckIcon, CloudDownloadIcon, ProgressBar, Spinner, Text } from '../../components/atoms'
+import { Button, CloudDownloadIcon, ProgressBar, Spinner, Text } from '../../components/atoms'
 import { ErrorState } from '../../components/molecules/ErrorState/ErrorState'
 import { InsetRow } from '../../components/molecules/InsetRow/InsetRow'
 import { ModalHeader } from '../../components/molecules/ModalHeader/ModalHeader'
 import { ModalSurface } from '../../components/organisms/Modal/Modal'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
+import { LockStepRow } from '../LockStepRow'
 import {
   confirmGameData,
   retryGameData,
@@ -22,39 +23,9 @@ import {
   type GameDataStatus,
 } from '@maple-routine/core/features/game-data/sync'
 
-type StepState = 'done' | 'run' | 'wait'
-
 /** 소수 한 자리 MB. 1MB 를 1,000,000 바이트로 센다. */
 function mb(bytes: number): string {
   return (bytes / 1_000_000).toFixed(1)
-}
-
-function StepRow(props: { id: string; label: string; state: StepState; right?: string }): React.JSX.Element {
-  return (
-    <InsetRow
-      testID={`game-data-step-${props.id}-${props.state}`}
-      leading={
-        props.state === 'done' ? (
-          <View className="h-[18px] w-[18px] items-center justify-center rounded-full bg-primary">
-            <CheckIcon className="h-3 w-3 text-on-primary" strokeWidth={2.5} aria-hidden />
-          </View>
-        ) : props.state === 'run' ? (
-          <Spinner size={18} />
-        ) : (
-          <View className="h-[18px] w-[18px] rounded-full border-2 border-border" />
-        )
-      }
-      label={props.label}
-      value={props.right}
-      valueClassName={
-        props.state === 'run'
-          ? 'text-xs font-semibold text-text'
-          : props.state === 'done'
-            ? 'text-xs text-text-muted'
-            : 'text-xs text-text-disabled'
-      }
-    />
-  )
 }
 
 function Header(props: { title: string; description: string }): React.JSX.Element {
@@ -116,14 +87,14 @@ function Progress(props: { progress: GameDataProgress }): React.JSX.Element {
       <Header title="게임 데이터를 받고 있어요" description="처음 한 번만 받아요" />
 
       <View className="gap-1.5">
-        <StepRow
-          id="data"
+        <LockStepRow
+          testID="game-data-step-data"
           label="게임 데이터"
           state={dataKnown ? 'done' : 'run'}
           right={dataKnown ? `${mb(dataBytes)}MB` : undefined}
         />
-        <StepRow
-          id="images"
+        <LockStepRow
+          testID="game-data-step-images"
           label="이미지 데이터"
           state={!dataKnown ? 'wait' : imagesDone ? 'done' : 'run'}
           right={!dataKnown ? '대기' : imagesDone ? `${mb(imageTotal)}MB` : `${mb(imageBytes)} / ${mb(imageTotal)}MB`}

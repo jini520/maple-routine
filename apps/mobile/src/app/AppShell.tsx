@@ -17,6 +17,11 @@ import { dropEmptyMvpGradeRows } from '@maple-routine/core/features/mvp-grade/em
 import { fillLegacyAccountIds } from '@maple-routine/core/features/auth/legacy-account-ids'
 import { startServerSyncAfterWrites } from '@maple-routine/core/features/server-sync/after-write'
 import { kickServerSync } from '@maple-routine/core/features/server-sync/kick'
+import {
+  isFirstSyncLocked,
+  restoreFirstSyncLock,
+  useFirstSyncLockStore,
+} from '@maple-routine/core/features/server-sync/first-sync-lock'
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { useLiveUpdateStore } from '@maple-routine/core/features/live-update/store'
@@ -40,6 +45,7 @@ import {
   watchServerMaintenance,
 } from '@maple-routine/core/features/server-maintenance/store'
 import { ServerMaintenanceLock } from './server-maintenance/ServerMaintenanceLock'
+import { FirstSyncLock } from './server-sync/FirstSyncLock'
 import { ThemeBackdrop } from '../components/templates/ThemeBackdrop/ThemeBackdrop'
 import { ApiKeyNoticeModal } from './auth/ApiKeyNoticeModal'
 import { AccountDeletionPrompt } from './auth/AccountDeletionPrompt'
@@ -70,6 +76,10 @@ import { useUsageLog } from '@maple-routine/core/features/usage-log/useUsageLog'
  *    스플래시를 붙든다. 변환이 점검이 풀리기를 기다리는 동안은 붙들지 않는다. 실패하면 `DeviceConversionFailed` 가 선다.
  * 3-0. **서버 점검 잠금**. 서버가 점검 중이면 게임 데이터가 준비됐어도 `ReadyShell` 을 내리고 `ServerMaintenanceLock` 을
  *    세운다. 게임 데이터 잠금보다 앞이다. 점검 중에는 게임 데이터를 받을 수 없다.
+ * 3-0''. **처음 동기화 잠금**. 앱이 열린 뒤(`stage === 'ready'`)에도 처음 동기화를 마치기 전에는 화면과 모달 대신
+ *    `FirstSyncLock` 을 세운다. 잠근 동안에는 사용자가 기록을 고치지 못해 처음 올리기가 새 입력과 섞이지 않는다. 화면을 덮기만
+ *    하면 아래에서 쓰기가 나간다. `ReadyShell` 은 내리지 않는다. 동기화를 깨우는 이펙트가 그 안에 있다. 잠글지는 셸이 켜자마자
+ *    표시를 읽어 정한다. 동기화가 깨운 뒤에야 잠그면 게임 데이터 잠금 화면이 끝난 자리에서 앱이 잠깐 열렸다 다시 잠긴다.
  * 3-1. **저장소 복원**. 테마 · 글자 크기 · 하단바 순서는 셸이, 인증 · 진입 단계 · 트래킹 모드 · 드롭 연출 · 오버 프레임 ·
  *    바로가기 · 대표 캐릭터 동작 · 오늘 탭의 공유 메이플 ID · 메이플 ID 이름 · 공지 구독은 `ReadyShell` 이 복원한다. 서로 독립이라 순서가
  *    없고, 각자 자기 이펙트를 갖는다. 하나가 던져도 나머지가 돈다.
@@ -108,6 +118,7 @@ function ReadyShell(): React.JSX.Element {
   const restoreNotice = useNoticeStore((state) => state.restore)
   const resubscribeNotice = useNoticeStore((state) => state.resubscribe)
   const isKeyboardVisible = useKeyboardVisible()
+  const firstSync = useFirstSyncLockStore()
 
   const isReady = stage === 'ready'
 
@@ -216,8 +227,8 @@ function ReadyShell(): React.JSX.Element {
     void prehydrateTabStores()
   }, [isReady])
 
-  // 서버가 이 기기의 넥슨 계정을 알게 한 뒤 대기 표를 올린다. **첫 화면을 막지 않는다** - `void` 로 띄우고 결과를 안
-  // 기다린다.
+  // 서버가 이 기기의 넥슨 계정을 알게 한 뒤 대기 표를 올린다. `void` 로 띄우고 결과를 안 기다린다. 처음 동기화를 마치기 전에는
+  // 동기화가 알리는 대로 아래에서 `FirstSyncLock` 이 앱을 가린다.
   //
   // `isReady` 를 기다리는 것은 밝힐 수단이 그때 서기 때문이다. 키도 로그인도 없는 단계에서 돌면
   // 신원이 `null` 이라 한 회차가 통째로 헛돈다.
@@ -249,6 +260,16 @@ function ReadyShell(): React.JSX.Element {
   useEffect(() => {
     void showPendingCacheClearNotice()
   }, [])
+
+  if (isReady && isFirstSyncLocked(firstSync)) {
+    return (
+      <>
+        <FirstSyncLock state={firstSync} />
+        <LockedUpdatePrompt />
+        <ToastStack hasTabBar={false} />
+      </>
+    )
+  }
 
   return (
     <>
@@ -345,6 +366,12 @@ export function AppShell(): React.JSX.Element {
   useEffect(() => {
     void restoreBarOrder()
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // 처음 동기화를 마치지 않았으면 앱이 열리기 전에 잠가 둔다. 게임 데이터 · 기기 변환을 기다리지 않는다. 그동안 읽어 두어야
+  // 앱이 열리는 첫 렌더부터 잠금 화면이 선다.
+  useEffect(() => {
+    void restoreFirstSyncLock()
   }, [])
 
   // 리뷰 요청의 첫 실행 3일은 이 바이너리를 처음 켠 날부터 센다.
