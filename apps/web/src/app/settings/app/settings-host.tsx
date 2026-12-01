@@ -1,6 +1,7 @@
 'use client'
 
 import { PRIVACY_URL } from '@maple-routine/core/constants/links'
+import { useAccountManageOpenStore, type AccountManageOpenRequest } from '@maple-routine/core/features/account-manage/open-request'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useOverFrameStore } from '@maple-routine/core/features/over-frame/store'
@@ -28,13 +29,30 @@ import { TrackingModeModal } from '../../../components/organisms/TrackingModeMod
 import { AppSettingsBody } from '../../../components/templates/AppSettingsBody'
 import { webAppInfoPort } from '../../../native/adapters/web-native'
 import { clearLocationHash, useLocationHash } from '../../../navigation/location-hash'
-import { CHARACTER_MANAGE_HASH } from '../../../navigation/settings-links'
+import { ACCOUNT_MANAGE_HASH, CHARACTER_MANAGE_HASH } from '../../../navigation/settings-links'
 import { applyWebTheme, useDocumentTheme } from '../../../theme/web-theme'
+import { AccountManageHost } from './account-manage-host'
 import { CharactersHost } from './characters-host'
 import { MvpGradeSettingsHost } from './mvp-grade-settings-host'
 
 /** 지금 열린 창. 로그아웃 · 데이터 삭제 · 계정 삭제는 앱 정보 및 계정 창에서 열고, 닫으면 그 창으로 돌아간다 */
-type SettingsWindow = 'characters' | 'theme' | 'trackingMode' | 'mvpGrade' | 'about' | 'signOut' | 'clearData' | 'deleteAccount'
+type SettingsWindow =
+  | 'characters'
+  | 'accounts'
+  | 'theme'
+  | 'trackingMode'
+  | 'mvpGrade'
+  | 'about'
+  | 'signOut'
+  | 'clearData'
+  | 'deleteAccount'
+
+/** 주소의 꼬리로 여는 창. 캐릭터 관리는 다른 페이지의 링크가, 계정 관리는 넥슨 연동에서 돌아오는 주소가 연다 */
+function windowOfHash(hash: string): SettingsWindow | null {
+  if (hash === CHARACTER_MANAGE_HASH) return 'characters'
+  if (hash === ACCOUNT_MANAGE_HASH) return 'accounts'
+  return null
+}
 
 /**
  * 설정 페이지의 배선. 행마다의 지금 값(추적 캐릭터 수 · 스케줄 관리 방법 · 문서의 테마 · 웹 버전)을 읽고 설정의 창을 연다.
@@ -59,9 +77,11 @@ export function SettingsHost() {
   const [busy, setBusy] = useState(false)
   const [counts, setCounts] = useState<CacheDataCounts | null>(null)
 
-  // 다른 페이지가 `#characters` 로 보내면 캐릭터 관리 창이 선다. 닫을 때 꼬리를 지운다. 남기면 새로 고칠 때마다 창이 다시 선다.
+  // 꼬리로 오면 그 창이 선다. 닫을 때 꼬리를 지운다. 남기면 새로 고칠 때마다 창이 다시 선다.
   const hash = useLocationHash()
-  const shown: SettingsWindow | null = open ?? (hash === CHARACTER_MANAGE_HASH ? 'characters' : null)
+  // 다른 페이지의 창이 계정 관리를 맡기면 그것이 남아 있는 동안 계정 관리 창이 선다. 닫을 때 비운다.
+  const accountRequest = useAccountManageOpenStore((state) => state.request)
+  const shown: SettingsWindow | null = accountRequest !== null ? 'accounts' : (open ?? windowOfHash(hash))
 
   // 데이터 삭제 창을 열 때마다 건수를 다시 센다. 세는 동안은 숫자 자리에 `-` 가 선다.
   useEffect(() => {
@@ -82,6 +102,10 @@ export function SettingsHost() {
     setOpen(null)
   }
   const backToAbout = () => setOpen('about')
+  const closeAccounts = () => {
+    useAccountManageOpenStore.getState().clear()
+    close()
+  }
 
   function applyTheme(choice: ThemeChoice): void {
     // 같은 테마를 다시 남기지 않는다. 고른 적 없이 기기 설정을 따르던 브라우저가 오버 프레임만 바꿨는데 테마가 고정되면 안 된다.
@@ -136,6 +160,7 @@ export function SettingsHost() {
         themeLabel={WEB_THEME_LABELS[theme]}
         version={version}
         onOpenCharacters={() => setOpen('characters')}
+        onOpenAccounts={() => setOpen('accounts')}
         onOpenBosses={() => router.push('/boss')}
         onOpenTrackingMode={() => setOpen('trackingMode')}
         onOpenTheme={() => setOpen('theme')}
@@ -143,6 +168,8 @@ export function SettingsHost() {
         onOpenAbout={() => setOpen('about')}
       />
       {shown === 'characters' ? <CharactersHost onClose={close} /> : null}
+      {/* 맡긴 것이 바뀌면 처음 설 창이 달라서 새로 세운다. */}
+      {shown === 'accounts' ? <AccountManageHost key={requestKeyOf(accountRequest)} request={accountRequest} onClose={closeAccounts} /> : null}
       {shown === 'mvpGrade' ? <MvpGradeSettingsHost onClose={close} /> : null}
       {shown === 'theme' ? <ThemeModal current={theme} overFrame={overFrame} onApply={applyTheme} onClose={close} /> : null}
       {shown === 'trackingMode' ? <TrackingModeModal mode={mode} onApply={applyTrackingMode} onClose={close} /> : null}
@@ -163,4 +190,10 @@ export function SettingsHost() {
       {shown === 'deleteAccount' ? <DeleteAccountConfirm busy={busy} onConfirm={() => void deleteAccount()} onClose={backToAbout} /> : null}
     </>
   )
+}
+
+/** 맡긴 요청마다 다른 열쇠. 맡긴 것이 없으면 `none` 이다 */
+function requestKeyOf(request: AccountManageOpenRequest | null): string {
+  if (request === null) return 'none'
+  return `${request.accountKey ?? 'list'}:${request.openKeySheet ? 'key' : 'view'}`
 }

@@ -25,6 +25,7 @@ import { SignInHost } from './auth/sign-in-host'
 import { MvpGradeHost } from './mvp-grade/mvp-grade-host'
 import { OnboardingHost } from './onboarding/onboarding-host'
 import { TaskHost } from './resumable-task/task-host'
+import { AccountManageRequestRoute } from './settings/app/account-request-route'
 import { GameDataFailedLock } from '../components/organisms/GameDataFailedLock'
 import { ServerMaintenanceLock } from '../components/organisms/ServerMaintenanceLock'
 import { ToastStack } from '../components/organisms/ToastStack'
@@ -209,6 +210,7 @@ function SessionLayer(props: ShellLayersProps) {
       <MvpGradeHost />
       <TaskHost />
       <ApiKeyNoticeHost />
+      <AccountManageRequestRoute />
       <AccountDeletionHost />
       <UnsyncedRecordsHost />
       <DevelopmentStageKeyHost />

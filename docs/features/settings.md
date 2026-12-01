@@ -55,10 +55,11 @@ core 소스(`packages/core/`)
 | `components/organisms/AboutModal.tsx` | 앱 정보 및 계정 창 |
 | `components/organisms/AccountConfirms.tsx` | 로그아웃 확인 · 계정 삭제 확인 · 데이터 삭제 창 |
 | `components/organisms/CharacterManageModal.tsx` | 캐릭터 관리 창. 두 열은 온보딩 창과 같은 `CharacterSetupColumns` 다 |
+| `app/settings/app/account-manage-host.tsx` · `components/organisms/AccountManageModals.tsx` | 계정 관리 · 계정 설정 창과 키 입력 · 알림(`features/auth.md` 의 `## 웹`) |
 | `app/settings/app/mvp-grade-settings-host.tsx` · `components/organisms/MvpGradeSettingsModals.tsx` | MVP 등급 · 이력 · 등급 변경 · 기록 고치기 창과 기록 지우기 확인(`features/mvp-grade.md` 의 `## 웹`) |
 | `theme/web-theme.ts` | 지금 문서의 테마를 읽는 훅과 고른 테마를 이 브라우저에 남기는 함수 |
 | `components/templates/MoreBody.tsx` | 더보기 본문. 제목 줄과 톱니, 소식 세 칸 · 배너 둘 · `가이드 및 문의` |
-| `components/molecules/SettingsRow.tsx` · `components/atoms/SectionTitle.tsx` | 설정 행(셰브런 · 바깥 링크, 현재값 배지 · 대표값)과 카드 제목 |
+| `components/molecules/SettingsRow.tsx` · `components/atoms/SectionTitle.tsx` | 설정 행(셰브런 · 바깥 링크, 현재값 배지 · 대표값 · 빨간 경고 글자)과 카드 제목 |
 | `components/organisms/ReleaseNotesModal.tsx` | 개발 노트 창 |
 | `components/organisms/ContactModal.tsx` | 문의 · 버그 제보 창 |
 | `app/site-notice-modals.tsx` | 소식 목록 · 상세 창과 개발 노트 창을 여는 자리. 더보기 · 비로그인 홈 · footer 가 같은 창을 연다 |
@@ -198,7 +199,7 @@ core 소스(`packages/core/`)
 
 | 열 | 카드 제목 | 행 | 오른쪽 | 누르면 |
 |---|---|---|---|---|
-| 왼쪽 | `계정 · 캐릭터 · 보스` | 계정 관리 | › | 아직 창이 없다 |
+| 왼쪽 | `계정 · 캐릭터 · 보스` | 계정 관리 | › | 계정 관리 창 |
 | | | 캐릭터 관리 | `6개` 배지 › | 캐릭터 관리 창 |
 | | | 보스 관리 | › | 보스 스케줄러 페이지 |
 | | `스케줄` | 스케줄 관리 방법 | `자동` · `수동` 배지 › | 스케줄 관리 방법 창 |
@@ -208,7 +209,6 @@ core 소스(`packages/core/`)
 
 - 앱의 `알림` · `글자 크기` · `하단 탭 순서` 는 앱 기기에만 있는 행이라 없다. 맨 아래 고지 네 줄은 모든 페이지의 footer 에 있어 두지 않는다.
 - 캐릭터 관리 배지는 추적 캐릭터 수다. 아직 읽지 못했으면 배지를 그리지 않는다. 0개가 아니기 때문이다.
-- `아직 창이 없다` 인 행은 꺼져 있어 눌리지 않는다.
 - 보스 관리는 창이 아니라 보스 스케줄러 페이지로 간다. 웹의 보스 관리 창은 보스 스케줄러의 캐릭터 카드마다 있고 그 카드의 캐릭터를
   다루기 때문이다. 앱의 보스 관리 화면처럼 창 안에서 캐릭터를 바꾸는 레일이 없다.
 
@@ -216,6 +216,7 @@ core 소스(`packages/core/`)
 
 | 창 | 폭 | 내용 |
 |---|---|---|
+| 계정 관리 · 계정 설정 | 480 | `features/auth.md` 의 `## 웹` 의 `계정 관리` |
 | 캐릭터 관리 | 720 | 제목 옆 FAQ 물음표, 온보딩의 캐릭터 설정과 같은 두 열(선택된 캐릭터 · 메이플 ID 고르개와 캐릭터 추가), `저장`. 바꾼 것이 없거나 고른 캐릭터가 없으면 `저장` 이 꺼진다 |
 | 테마 | 480 | `오버 프레임` 스위치 줄, `라이트` · `다크` 칸 둘, `적용`. 둘 다 지금과 같으면 `적용` 이 꺼진다 |
 | MVP 등급 | 480 | 제목 옆 FAQ 물음표, 메이플 ID 마다 지금 등급 한 줄과 `이력 N건 보기`, 맨 아래 `매주 등급 확인` 스위치. 이력 · 등급 변경 창은 `features/mvp-grade.md` 의 `## 웹` |
@@ -229,8 +230,9 @@ core 소스(`packages/core/`)
   있어요` 진행 창이 선다. 목록을 저장한 뒤 대표를 적고, 다른 메이플 ID 의 캐릭터를 더했으면 그 ID 의 MVP 등급을 묻는 창이 선다
   (`features/mvp-grade.md` 의 `## 웹`). 두 열은 온보딩 창과 같은 부품이다. 앱도 온보딩과 캐릭터 관리가 같은 본문을 쓴다. 진행 창은 앱처럼
   사람 배지와 단위 `개` 의 작업 진행 창이다(`docs/foundation/error-resilience.md` 의 `이어서 하는 작업`).
-- 다른 페이지의 `캐릭터 선택하기` · `캐릭터 관리로 이동` 은 `/settings/app#characters` 로 와서 캐릭터 관리 창을 연다. 창을 닫을 때 꼬리를 지운다. 남기면 새로 고칠 때마다 창이 다시 선다. 꼬리는 하이드레이션 뒤에 읽어(`navigation/location-hash.ts`) 구운 HTML 과 어긋나지 않는다.
-  남기면 새로 고칠 때마다 창이 다시 선다.
+- 다른 페이지의 `캐릭터 선택하기` · `캐릭터 관리로 이동` 은 `/settings/app#characters` 로 와서 캐릭터 관리 창을 연다. 넥슨 연동을
+  다녀온 계정 관리는 `#accounts` 로 와서 계정 관리 창을 연다. 창을 닫을 때 꼬리를 지운다. 남기면 새로 고칠 때마다 창이 다시 선다.
+  꼬리는 하이드레이션 뒤에 읽어(`navigation/location-hash.ts`) 구운 HTML 과 어긋나지 않는다.
 - 테마 칸의 그림은 지금 테마와 상관없이 그 테마의 바탕 · 판 · 글자 · 강조 색으로 그린다. 고른 테마는 이 브라우저에만 남는다
   (`docs/foundation/design-system.md` 의 웹 테마). 오버 프레임도 이 브라우저의 설정 저장소에 남고 사이트를 열 때 읽는다.
 - 스케줄 관리 방법은 앱 모달과 같은 core 스토어와 문구다. 스케줄러 페이지는 열 때 모드에 맞는 목록을 다시 읽는다.

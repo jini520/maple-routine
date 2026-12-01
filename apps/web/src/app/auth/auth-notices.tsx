@@ -1,6 +1,7 @@
 'use client'
 
 import { accountKeyOfApiKey, useAccountManageOpenStore } from '@maple-routine/core/features/account-manage/open-request'
+import { API_KEY_FORM_TITLES } from '@maple-routine/core/features/auth/api-key-titles'
 import { cancelPendingAccountDeletion, deletionDateText, pendingAccountDeletion } from '@maple-routine/core/features/auth/account-deletion'
 import type { InvalidKeyDestination } from '@maple-routine/core/features/auth/key-problem'
 import type { ApiKeyNotice } from '@maple-routine/core/features/auth/state'
@@ -11,7 +12,7 @@ import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useEffect, useState } from 'react'
 
 import { ApiKeyForm } from '../../components/organisms/ApiKeyForm'
-import { ApiKeyReplaceWindow } from '../../components/organisms/ApiKeyReplaceWindow'
+import { ApiKeyWindow } from '../../components/organisms/ApiKeyWindow'
 import {
   AccountDeletionNotice,
   ApiKeyIssueNotice,
@@ -24,7 +25,8 @@ import {
  * 저장된 키로 조회가 막힌 것을 알리는 창. 조회 실패 안내 · 호출 한도 초과와, 한도 알림의 `다른 키 입력` 이 여는 키 바꾸기 창을 든다.
  * 앱의 `ApiKeyNoticeModal` 과 같은 흐름이다.
  *
- * 부계정 키의 `다른 키 입력` 은 계정 관리의 그 계정에서 키를 바꾸게 보낸다. 웹은 계정 관리를 더할 때 그 창을 연다.
+ * 부계정 키의 `다른 키 입력` 은 계정 관리의 그 계정에서 키를 바꾸게 보낸다. 셸이 설정 페이지로 보내고, 설정 페이지가 그 계정의 계정 설정
+ * 창과 키 입력 창을 연다.
  */
 export function ApiKeyNoticeHost() {
   const notice = useAuthStore((state) => state.apiKeyNotice)
@@ -82,7 +84,8 @@ export function ApiKeyNoticeHost() {
         />
       ) : null}
       {replacing ? (
-        <ApiKeyReplaceWindow
+        <ApiKeyWindow
+          title={API_KEY_FORM_TITLES.replace}
           form={<ApiKeyForm submitting={submitting} onSubmit={(apiKey) => void replace(apiKey)} />}
           onClose={() => setReplacing(false)}
         />
