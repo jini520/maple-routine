@@ -5,7 +5,7 @@ import { Image, Pressable, View } from 'react-native'
 
 import { appImage, worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
 import { WEEKLY_CRYSTAL_SALE_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
-import { countsCrystalLimitPerMapleId } from '@maple-routine/core/lib/boss/crystal-limit'
+import { crystalBreakdown } from '@maple-routine/core/features/boss-profit/profit-view'
 import type { MonthlyCrystalsByWorld } from '@maple-routine/core/features/boss-profit/monthly-crystals'
 import type { MapleIdOwners } from '@maple-routine/core/features/maple-id/owners'
 import { useMapleIdNameOf } from '@maple-routine/core/features/maple-id/names'
@@ -13,8 +13,8 @@ import { useMapleIdNameOf } from '@maple-routine/core/features/maple-id/names'
 import { ChevronDownIcon, ChevronUpIcon, Text } from '../../components/atoms'
 import { AnchoredPopover } from '../../components/molecules/Popover/Popover'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import { crystalLimitLines, summarizeWorldCrystals } from '@maple-routine/core/features/boss-profit/character-groups'
-import type { CharacterGroup, CrystalLimitLine, WorldCrystalSummary } from '@maple-routine/core/features/boss-profit/character-groups'
+import { summarizeWorldCrystals } from '@maple-routine/core/features/boss-profit/character-groups'
+import type { CharacterGroup, CrystalLimitLine } from '@maple-routine/core/features/boss-profit/character-groups'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 
 
@@ -60,19 +60,13 @@ export function CrystalSummaryChip(props: {
   const label = monthlyOnly
     ? `월간 결정석 ${monthlyCleared}개`
     : `주간 결정석 판매 ${cleared}개, 월간 결정석 ${monthlyCleared}개`
-  const sections = sectionsByMapleId(worlds, props.mapleIds?.order ?? [])
-  // 메이플 ID 가 하나면 이름으로 가를 것이 없다. 캐릭터 관리 드롭다운의 묶음 라벨과 같은 규칙이다.
-  const namesMapleIds = sections.length > 1
-  // 한도를 메이플 ID 마다 세는 주는 한도 줄마다 칸을 둔다. 그 전 주와 월간 탭은 월드 줄마다 칸이다.
-  const weekKey = monthlyOnly ? null : props.weekKey
-  const lineSections =
-    weekKey !== null && countsCrystalLimitPerMapleId(weekKey)
-      ? sections.map((section) => ({ accountId: section.accountId, lines: crystalLimitLines(section.worlds, weekKey) }))
-      : null
-  // 한도 줄이 하나뿐이고 메이플 ID 이름도 적지 않으면 한도를 둘 머리가 없어 제목 줄에 둔다.
-  const titleLine = lineSections !== null && !namesMapleIds && lineSections.length === 1 && lineSections[0].lines.length === 1
-    ? lineSections[0].lines[0]
-    : null
+  // 메이플 ID 가 하나면 이름으로 가를 것이 없다. 캐릭터 관리 드롭다운의 묶음 라벨과 같은 규칙이다. 한도를 메이플 ID 마다
+  // 세는 주는 한도 줄마다 칸을 두고, 그 전 주와 월간 탭은 월드 줄마다 칸이다.
+  const { sections, namesMapleIds, lineSections, titleLine } = crystalBreakdown(
+    worlds,
+    props.mapleIds?.order ?? [],
+    monthlyOnly ? null : props.weekKey,
+  )
 
   // 칸은 간단히만. 월드 수 · 월드명 같은 부가 표기는 팝오버로 넘긴다. 숫자와 단위 사이는 마진이 아니라 실제
   // 공백 문자로 띄운다. 마진만으론 읽는 문자열이 `34/90` 으로 붙어 스크린리더가 이어 읽는다.
@@ -309,20 +303,4 @@ function LimitFigure(props: { cleared: number; icon: ReturnType<typeof appImage>
       </Text>
     </View>
   )
-}
-
-/** 펼친 줄을 메이플 ID 마다 묶는다. 메이플 ID 차례이고, 차례를 모르는 메이플 ID 와 소속을 가르지 않은 묶음은 뒤에 선다. */
-function sectionsByMapleId(
-  worlds: readonly WorldCrystalSummary[],
-  order: readonly string[],
-): Array<{ accountId: string | null; worlds: WorldCrystalSummary[] }> {
-  const sections = new Map<string | null, WorldCrystalSummary[]>()
-  for (const summary of worlds) sections.set(summary.accountId, [...(sections.get(summary.accountId) ?? []), summary])
-  const rankOf = (accountId: string | null): number => {
-    const index = accountId === null ? -1 : order.indexOf(accountId)
-    return index === -1 ? order.length : index
-  }
-  return [...sections.entries()]
-    .sort(([left], [right]) => rankOf(left) - rankOf(right))
-    .map(([accountId, list]) => ({ accountId, worlds: list }))
 }
