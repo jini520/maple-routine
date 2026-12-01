@@ -26,7 +26,7 @@
 | `storage/legacy-space.ts` | 옛 표를 다 지운 뒤 한 번 사본 파일을 지우고 `VACUUM` 하는 회수([[ADR-078]] 결정 11) |
 | `storage/sqlite/uuid.ts` | 행 식별자를 SQLite 가 만드는 식(`NEW_UUID_SQL`) |
 | `storage/adapters/rn-sqlite.ts` | `SqlitePort` 구현(op-sqlite). DB 옆 파일 지우기(`removeFile`)는 expo-file-system 으로 한다 |
-| `apps/web/src/storage/adapters/web-sqlite.ts` · `sqlite-worker.ts` | 웹의 `SqlitePort` 구현. 커넥션마다 전용 워커를 띄우고 워커가 wa-sqlite 로 OPFS 의 DB 를 연다. 지금은 웹 시험 빌드의 첫 화면만 쓴다([[ADR-307]] 결정 3) |
+| `apps/web/src/storage/adapters/web-sqlite.ts` · `sqlite-worker.ts` | 웹의 `SqlitePort` 구현. 커넥션마다 전용 워커를 띄우고 워커가 wa-sqlite 로 OPFS 의 DB 를 연다. 아직 쓰는 화면이 없고, 웹 로그인을 붙일 때 쓴다([[ADR-307]] 결정 3) |
 | `storage/adapters/capacitor-sqlite-open.ts` | 파일 이름과 디렉터리 규칙 |
 | `storage/sqlite/__tests__/node-sqlite-port.ts` | 테스트용 `SqlitePort`. Node 내장 `node:sqlite` 로 실제 엔진을 돌린다 |
 
