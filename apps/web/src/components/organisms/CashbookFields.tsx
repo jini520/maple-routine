@@ -730,14 +730,30 @@ export function ItemNameRow({
  * 가계부 폼의 메모 칸. 앱 시트의 `MemoInput` 과 같은 모양이다. 칸 판 밖에 서고, 왼쪽 그림 아래로 여러 줄을 바로 쓴다. 약속 창의
  * 메모 칸(`MemoInput`)은 `메모` 머리가 위에 서는 다른 모양이라 따로 둔다.
  *
+ * 읽기 모드(`readOnly`)는 같은 모양의 글자 타일이고, 긴 메모는 칸이 아래로 자란다. 거래 내역 상세 창의 메모다. 가계부 창에서 적은 메모를
+ * 같은 칸으로 보여야 같은 기록으로 읽힌다.
+ *
  * @example <MemoField value={form.memo} onChange={form.setMemo} />
+ * @example <MemoField readOnly value={row.memo} />
  */
-export function MemoField({ value, onChange }: { readonly value: string; readonly onChange: (value: string) => void }) {
+export function MemoField(props: { readonly value: string } & ({ readonly readOnly: true } | { readonly readOnly?: false; readonly onChange: (value: string) => void })) {
+  const icon = (
+    <span aria-hidden="true" className="flex size-[30px] shrink-0 items-center justify-center text-text-muted">
+      <StickyNote size={15} strokeWidth={2} />
+    </span>
+  )
+  if (props.readOnly === true) {
+    return (
+      <div className="flex min-h-[76px] items-start gap-1 rounded-[12px] bg-control-track px-3 py-2.5">
+        {icon}
+        <p className="min-w-0 flex-1 py-[5px] text-sm break-words whitespace-pre-wrap text-text">{props.value}</p>
+      </div>
+    )
+  }
+  const { value, onChange } = props
   return (
     <label className="flex h-[76px] cursor-text items-start gap-1 rounded-[12px] bg-control-track px-3 py-2.5 focus-within:shadow-[0_0_0_2px_var(--color-accent)]">
-      <span aria-hidden="true" className="flex size-[30px] shrink-0 items-center justify-center text-text-muted">
-        <StickyNote size={15} strokeWidth={2} />
-      </span>
+      {icon}
       <textarea
         aria-label="메모"
         placeholder="메모"

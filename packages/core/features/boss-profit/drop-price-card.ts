@@ -105,6 +105,9 @@ export function chainConfirmLabels<T>(
   })
 }
 
+/** 드롭 한 건만 여는 카드의 확인 버튼 글자. 인벤토리 · 가계부(거래 내역의 `거래로 이동`)가 연쇄 없이 그 한 건을 연다 */
+export const SINGLE_DROP_LABELS: PriceCardLabels = confirmLabels({ 하나: true, 마지막: true, 자리: 0, 전체: 1, 매긴것: 0, 지금매김: false })
+
 /** 그 자리만 바꾼 새 목록. 연쇄가 든 목록도 갈아 끼운 기록으로 바꿔야 그 자리로 돌아와 다시 고친 값이 기록을 찾는다 */
 export function replaceAt<T>(items: readonly T[], index: number, item: T): T[] {
   return items.map((each, at) => (at === index ? item : each))

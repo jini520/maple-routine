@@ -52,12 +52,14 @@ import { AddMenu, type AddMenuItem } from '../../components/organisms/AddMenu'
 import { CalendarGrid } from '../../components/organisms/CalendarGrid'
 import type { CashbookCharacter } from '../../components/organisms/CashbookFields'
 import { CashbookModal, isWebIncomeKey, isWebSpendRecord, type CashbookEditing } from '../../components/organisms/CashbookModal'
+import { DropPriceEntryModal } from '../../components/organisms/DropPriceEntryModal'
 import { KeyLostRecordModal } from '../../components/organisms/KeyLostRecordModal'
 import { LedgerDayColumns } from '../../components/organisms/LedgerDayColumns'
 import { LoadingWindow } from '../../components/organisms/LoadingWindow'
 import { PeriodSummary } from '../../components/organisms/PeriodSummary'
 import { SpeedDial } from '../../components/organisms/SpeedDial'
 import { CashbookBody } from '../../components/templates/CashbookBody'
+import { clearTradeHandoff, peekTradeHandoff } from '../../features/cashbook/trade-handoff'
 import { useWebSession } from '../web-shell'
 
 const NO_RECORDS: readonly DayRecord[] = []
@@ -138,7 +140,13 @@ function CashbookContent() {
   /** 펼친 줄. 한 번에 하나다. 줄의 신원이 날짜를 안 들어 날 · 기간을 바꿀 때 접는다 */
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [keyLostMapleId, setKeyLostMapleId] = useState<string | null>(null)
-  const [recordWindow, setRecordWindow] = useState<RecordWindow | null>(null)
+  /** 거래 내역의 `거래로 이동` 이 넘긴 기록. 들어올 때 한 번 본다 */
+  const [arrival] = useState(peekTradeHandoff)
+  // 넘긴 기록이 손입력이면 그 수정 창으로, 드롭이면 그 한 건의 가격 창으로 들어온다.
+  const [recordWindow, setRecordWindow] = useState<RecordWindow | null>(() =>
+    arrival?.kind === 'entry' && canOpenOnWeb(arrival.entry) ? { kind: 'edit', entry: arrival.entry } : null,
+  )
+  const [priceDrop, setPriceDrop] = useState(() => (arrival?.kind === 'drop' ? arrival : null))
   /** 창의 캐릭터 고르개 · 메이플 ID 보기 · 메포 시세 기본값. 들어올 때 한 번 읽는다. 추적 목록이 창을 여는 사이에 바뀌지 않는다 */
   const [characters, setCharacters] = useState<readonly CashbookCharacter[]>([])
   const [accounts, setAccounts] = useState<readonly SheetAccount[]>([])
@@ -153,6 +161,15 @@ function CashbookContent() {
   const [hexaStorageChecks, setHexaStorageChecks] = useState<HexaStorageChecks>({ useStorage: false, storageAsSpend: false })
   /** 제목 줄의 `＋ 기록 추가`. 이것이 화면 밖으로 굴러 나가면 오른쪽 아래 ＋ 가 선다 */
   const addRef = useRef<HTMLSpanElement>(null)
+
+  // 넘긴 기록의 날짜가 든 기간으로 옮겨 그 날을 고르고, 받은 기록은 곧바로 지운다.
+  useEffect(() => {
+    if (arrival === null) return
+    clearTradeHandoff()
+    period.showDate(arrival.dateKey)
+    // 들어올 때 한 번만 돈다. `period` 는 그릴 때마다 새 묶음이라 넣으면 고른 날을 되돌린다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     void loadTrackedCharacters().then(setCharacters)
@@ -298,6 +315,7 @@ function CashbookContent() {
           onClose={() => setRecordWindow(null)}
         />
       )}
+      {priceDrop === null ? null : <DropPriceEntryModal drop={priceDrop.drop} characterName={priceDrop.characterName} onClose={() => setPriceDrop(null)} />}
       {keyLostMapleId === null ? null : <KeyLostRecordModal mapleId={keyLostMapleId} onClose={() => setKeyLostMapleId(null)} />}
     </>
   )
