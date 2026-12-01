@@ -39,8 +39,12 @@ function settings(characterCount: number | null): string {
       trackingLabel="자동"
       themeLabel="라이트"
       version="0.1.0"
+      onOpenAccounts={noop}
+      onOpenCharacters={noop}
+      onOpenBosses={noop}
       onOpenTrackingMode={noop}
       onOpenTheme={noop}
+      onOpenMvpGrade={noop}
       onOpenAbout={noop}
     />,
   )

@@ -12,17 +12,11 @@ import { View } from 'react-native'
 
 import { AlertTriangleIcon, Badge, IconBadge, KeyRoundIcon, Text } from '../../components/atoms'
 import { TopSheet } from '../../components/organisms/TopSheet/TopSheet'
+import { API_KEY_FORM_TITLES, type ApiKeyFormPurpose } from '@maple-routine/core/features/auth/api-key-titles'
 import { NEXON_LOGIN_ENABLED } from '@maple-routine/core/features/auth/nexon-login-enabled'
 import { ApiKeyForm } from './ApiKeyForm'
 
-export type ApiKeySheetPurpose = 'start' | 'replace' | 'add' | 'change'
-
-const SHEET_TITLES: Record<ApiKeySheetPurpose, string> = {
-  start: 'API 키로 시작하기',
-  replace: '다른 API 키로 바꾸기',
-  add: 'API 키 추가',
-  change: 'API 키 변경',
-}
+export type ApiKeySheetPurpose = ApiKeyFormPurpose
 
 export function ApiKeySheet(props: {
   isSubmitting: boolean
@@ -34,7 +28,7 @@ export function ApiKeySheet(props: {
   purpose?: ApiKeySheetPurpose
 }): React.JSX.Element {
   const purpose = props.purpose ?? 'start'
-  const title = SHEET_TITLES[purpose]
+  const title = API_KEY_FORM_TITLES[purpose]
   return (
     <TopSheet label={title} testId="api-key-sheet" onClose={props.onClose}>
       <View className="gap-4">

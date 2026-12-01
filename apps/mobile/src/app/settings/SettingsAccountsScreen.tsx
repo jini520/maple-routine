@@ -22,6 +22,15 @@ import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import type { ManagedAccount } from '@maple-routine/core/features/account-manage/accounts'
+import {
+  ACCOUNT_LIMIT_COPY,
+  ACCOUNT_LOGIN_BLOCK_NOTE,
+  INVALID_KEY_MARK,
+  KEYLESS_SUB_ACCOUNT_LINE,
+  NO_SUB_KEYS_COPY,
+  REPLACE_EXISTING_KEY_COPY,
+  replaceExistingKeyNoteOf,
+} from '@maple-routine/core/features/account-manage/copy'
 import { useAccountManageStore, type UnregistrableReason } from '@maple-routine/core/features/account-manage/store'
 import { NEXON_LOGIN_ENABLED } from '@maple-routine/core/features/auth/nexon-login-enabled'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
@@ -115,7 +124,7 @@ export function SettingsAccountsScreen(props: { route?: { params?: AccountsParam
             <>
               {NEXON_LOGIN_ENABLED && (
                 <Card className={SETTINGS_CARD_CLASS} testID="account-login-block">
-                  <Text className="px-2 pb-1.5 pt-2 text-xs text-text-muted">부계정을 추가하려면 넥슨 로그인이 필요해요.</Text>
+                  <Text className="px-2 pb-1.5 pt-2 text-xs text-text-muted">{ACCOUNT_LOGIN_BLOCK_NOTE}</Text>
                   {/* 카드 모서리(14)와 버튼 그림의 모서리(6)가 붙으면 어긋나 보여 좌우를 줄이고 아래를 띄운다. */}
                   <View className="mx-1 mb-2">
                     <NexonLoginButton onPress={() => void linkNexon()} />
@@ -149,8 +158,8 @@ export function SettingsAccountsScreen(props: { route?: { params?: AccountsParam
                 {subs.length === 0 ? (
                   <EmptyState
                     icon={KeyRoundIcon}
-                    title="등록한 API 키가 없어요"
-                    description="다른 넥슨 계정의 API 키를 추가하면 그 계정의 캐릭터도 함께 관리할 수 있어요."
+                    title={NO_SUB_KEYS_COPY.title}
+                    description={NO_SUB_KEYS_COPY.description}
                   />
                 ) : (
                   <Card className={SETTINGS_CARD_CLASS}>
@@ -161,7 +170,7 @@ export function SettingsAccountsScreen(props: { route?: { params?: AccountsParam
                 )}
                 {view.hasKeylessSubAccount && (
                   <Card className={SETTINGS_CARD_CLASS} testID="account-keyless-sub">
-                    <SettingsRow label="이 기기에 키가 없는 부계정이 있어요" onPress={startAdding} />
+                    <SettingsRow label={KEYLESS_SUB_ACCOUNT_LINE} onPress={startAdding} />
                   </Card>
                 )}
               </View>
@@ -183,9 +192,9 @@ export function SettingsAccountsScreen(props: { route?: { params?: AccountsParam
         <NoticeModal
           icon={KeyRoundIcon}
           tone="primary"
-          title="이미 등록된 계정의 API 키예요"
-          description={`${replacing.label}의 키를 새로 입력한 키로 바꿀까요?`}
-          action={{ label: '바꾸기', onPress: () => void confirmReplace(), busy: replaceBusy, disabled: replaceBusy }}
+          title={REPLACE_EXISTING_KEY_COPY.title}
+          description={replaceExistingKeyNoteOf(replacing.label)}
+          action={{ label: REPLACE_EXISTING_KEY_COPY.action, onPress: () => void confirmReplace(), busy: replaceBusy, disabled: replaceBusy }}
           onClose={() => setReplacing(null)}
           closeDisabled={replaceBusy}
           testId="replace-existing-key"
@@ -195,8 +204,8 @@ export function SettingsAccountsScreen(props: { route?: { params?: AccountsParam
         <NoticeModal
           icon={KeyRoundIcon}
           tone="primary"
-          title="더 추가할 수 없어요"
-          description="넥슨 계정은 넥슨 ID 를 포함해 5개까지 등록할 수 있어요."
+          title={ACCOUNT_LIMIT_COPY.title}
+          description={ACCOUNT_LIMIT_COPY.description}
           action={{ label: '확인', onPress: () => setLimitOpen(false) }}
           onClose={() => setLimitOpen(false)}
           testId="account-limit"
@@ -215,7 +224,7 @@ function AccountRows(props: { account: ManagedAccount; last: boolean; onOpen: (a
       <SettingsRow
         label={`${account.label} 설정`}
         onPress={() => props.onOpen(account)}
-        rightContent={account.invalid ? <Text className="text-xs font-semibold text-error-ink">유효하지 않은 키</Text> : undefined}
+        rightContent={account.invalid ? <Text className="text-xs font-semibold text-error-ink">{INVALID_KEY_MARK}</Text> : undefined}
       />
       {account.mapleIds.length > 0 && (
         <View className={`gap-2.5 px-3.5 pt-2 ${props.last ? 'pb-2.5' : 'pb-3.5'}`}>

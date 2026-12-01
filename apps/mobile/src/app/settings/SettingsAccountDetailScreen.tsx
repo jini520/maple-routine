@@ -19,6 +19,7 @@ import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import type { ManagedAccount } from '@maple-routine/core/features/account-manage/accounts'
+import { API_KEY_DELETE_COPY } from '@maple-routine/core/features/account-manage/copy'
 import { useAccountManageStore, type UnregistrableReason } from '@maple-routine/core/features/account-manage/store'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
@@ -32,10 +33,6 @@ import { UnregistrableKeyModal } from '../auth/UnregistrableKeyModal'
 import { SETTINGS_CARD_CLASS } from './row-class'
 import { SectionTitle } from './SectionTitle'
 import { SettingsRow } from './SettingsRow'
-
-/** `API 키 삭제` 확인 모달의 안내. 삭제가 서버의 부계정 등록까지 해제해 다른 기기에서도 그 계정의 기록이 빠진다 */
-const DELETE_NOTE =
-  '부계정 등록을 해제하고 이 기기에서 키를 지워요. 이 계정의 캐릭터와 보스 수익 · 가계부 기록이 다른 기기에서도 빠져요. 기록은 서버에 남아 다시 등록하면 돌아와요.'
 
 export function SettingsAccountDetailScreen(props: { route?: { params?: Partial<AccountDetailParams> } }): React.JSX.Element {
   // 계정 관리는 앱 설정의 하위 페이지라 그 묶음을 함께 쓴다.
@@ -132,13 +129,13 @@ export function SettingsAccountDetailScreen(props: { route?: { params?: Partial<
         <NoticeModal
           icon={AlertTriangleIcon}
           tone="error"
-          title="API 키를 삭제할까요?"
+          title={API_KEY_DELETE_COPY.title}
           content={
-            <InsetNote>{DELETE_NOTE}</InsetNote>
+            <InsetNote>{API_KEY_DELETE_COPY.note}</InsetNote>
           }
-          action={{ label: '취소', onPress: () => setConfirmingDelete(false), disabled: deleting }}
+          action={{ label: API_KEY_DELETE_COPY.keep, onPress: () => setConfirmingDelete(false), disabled: deleting }}
           secondaryAction={{
-            label: 'API 키 삭제',
+            label: API_KEY_DELETE_COPY.remove,
             onPress: () => void removeAccount(),
             danger: true,
             busy: deleting,

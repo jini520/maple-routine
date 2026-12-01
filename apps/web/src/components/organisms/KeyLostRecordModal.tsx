@@ -9,7 +9,6 @@ import {
 import { loadKeyRegisterTarget } from '@maple-routine/core/features/server-sync/keyless'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { KeyRound } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 import { NoticeModal } from './NoticeModal'
@@ -21,7 +20,6 @@ import { NoticeModal } from './NoticeModal'
  * @example {mapleId === null ? null : <KeyLostRecordModal mapleId={mapleId} onClose={() => setMapleId(null)} />}
  */
 export function KeyLostRecordModal({ mapleId, onClose }: { readonly mapleId: string; readonly onClose: () => void }) {
-  const router = useRouter()
   const [busy, setBusy] = useState(false)
 
   async function register(): Promise<void> {
@@ -29,9 +27,8 @@ export function KeyLostRecordModal({ mapleId, onClose }: { readonly mapleId: str
     const accountKey = await loadKeyRegisterTarget(mapleId).catch(() => null)
     setBusy(false)
     onClose()
-    // 계정 관리는 설정에 있다. 열 계정과 키 창을 먼저 맡기고 간다.
+    // 계정 관리는 설정의 창이다. 열 계정과 키 창을 맡기면 셸이 설정으로 옮긴다.
     useAccountManageOpenStore.getState().open({ accountKey, openKeySheet: true })
-    router.push('/settings')
   }
 
   async function discard(): Promise<void> {
