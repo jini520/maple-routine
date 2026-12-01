@@ -5,7 +5,7 @@ import type { BossCharacterView } from '../../boss-scheduler/store'
 import { weeklyContentProgress, weeklyLimitClosedKeys } from '../../content-scheduler/content-completion'
 import type { ContentCharacterView } from '../../content-scheduler/store'
 import type { DailyContent, WeeklyContent } from '../../../types'
-import { remainingScheduleOf, type RemainingScheduleInput } from '../remaining-schedule'
+import { remainingScheduleOf, scheduleChecklistOf, type RemainingScheduleInput } from '../remaining-schedule'
 
 // 2026-08-17(월) 12:00 KST. 주간 기간 키는 직전 목요일 2026-08-13 이다.
 const NOW = new Date('2026-08-17T03:00:00.000Z')
@@ -171,5 +171,53 @@ describe('카드와 같은 완료 판정', () => {
 
     expect(remaining.weeklyNames).toHaveLength(isComplete ? 0 : 1)
     expect(ring).toEqual({ completed: isComplete ? 1 : 0, total: 1 })
+  })
+})
+
+// 웹은 끝낸 것까지 그린다. 남은 것이 체크리스트에서 나와야 웹 · 앱 · 알림이 같은 수를 낸다.
+describe('scheduleChecklistOf', () => {
+  it('끝낸 것까지 담고, 남은 것은 그중 끝내지 않은 것이다', () => {
+    const schedule = input({
+      content: contentView({
+        dailyContents: [daily({ apiName: 'd1', questState: 2 }), daily({ apiName: 'd2' })],
+        weeklyContents: [weekly({ questState: 2 })],
+      }),
+      boss: bossView({ weeklyBosses: [boss({ isComplete: true }), boss({ bossKey: 'damien', apiName: '데미안' })] }),
+    })
+
+    const checklist = scheduleChecklistOf(schedule)
+    const remaining = remainingScheduleOf(schedule)
+
+    expect(checklist.daily.map((item) => [item.name, item.done])).toEqual([['d1', true], ['d2', false]])
+    expect(checklist.weekly.map((item) => item.done)).toEqual([true])
+    expect(checklist.weeklyBosses.map((item) => [item.bossKey, item.done])).toEqual([['lotus', true], ['damien', false]])
+    expect(remaining.dailyNames).toEqual(checklist.daily.filter((item) => !item.done).map((item) => item.name))
+    expect(remaining.weeklyBosses.map((item) => item.bossKey)).toEqual(['damien'])
+  })
+
+  // 보스 스케줄러가 진행 수를 셀 때 막힌 보스를 끝낸 것으로 센다. 웹 열이 그것과 같아야 한다.
+  it('주간 한도로 막힌 보스는 끝낸 것이다', () => {
+    const cleared = ['zakum', 'magnus', 'papulatus', 'von_bon', 'pierre', 'crimson_queen', 'vellum', 'lotus', 'guardian_angel_slime', 'lucid', 'will', 'gloom']
+    const blocked = bossView({
+      weeklyBosses: [...cleared.map((bossKey) => boss({ bossKey, apiName: bossKey, isComplete: true })), boss({ bossKey: 'damien', apiName: '데미안' })],
+    })
+
+    const checklist = scheduleChecklistOf(input({ boss: blocked }))
+
+    expect(checklist.weeklyBosses.find((item) => item.bossKey === 'damien')?.done).toBe(true)
+    expect(checklist.weeklyBosses.every((item) => item.done)).toBe(true)
+    expect(remainingScheduleOf(input({ boss: blocked })).weeklyBosses).toEqual([])
+  })
+
+  it('요구 레벨에 못 미치는 항목은 끝낸 것으로도 담지 않는다', () => {
+    const contents = [daily({ ...content('daily_quest_road_of_vanishing'), questState: 2 }), daily({ apiName: 'd1' })]
+
+    expect(scheduleChecklistOf(input({ content: contentView({ level: 150, dailyContents: contents }) })).daily.map((item) => item.name)).toEqual(['d1'])
+  })
+
+  it('퀘스트는 아이콘을 찾을 컨텐츠 key 를 든다', () => {
+    const checklist = scheduleChecklistOf(input({ content: contentView({ dailyContents: [daily(content('daily_quest_lacheln'))] }) }))
+
+    expect(checklist.daily).toEqual([{ contentKey: 'daily_quest_lacheln', name: '레헬른', done: false }])
   })
 })

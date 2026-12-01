@@ -14,7 +14,12 @@
  */
 
 import { resolveDisplayRepresentative } from '../character-manage/derivations'
-import { remainingScheduleOf, type RemainingBossView } from '../remaining-schedule/remaining-schedule'
+import {
+  remainingOfChecklist,
+  scheduleChecklistOf,
+  type RemainingBossView,
+  type ScheduleChecklist,
+} from '../remaining-schedule/remaining-schedule'
 import type { BossCharacterView } from '../boss-scheduler/store'
 import type { ContentCharacterView } from '../content-scheduler/store'
 import type { BossProfitRow } from '../boss-profit/store'
@@ -118,6 +123,10 @@ export interface ScheduleRowView {
   ocid: string
   characterName: string
   imageUrl: string | null
+  /** 월드 key. 웹 열 머리의 엠블럼을 위젯이 `worldEmblemUrl` 로 푼다 */
+  worldKey: string | null
+  /** 끝낸 것까지 든 체크리스트. 아래 남은 것 넷은 이것에서 고른 것이다. 웹은 이것을 그린다 */
+  checklist: ScheduleChecklist
   dailyNames: readonly string[]
   weeklyNames: readonly string[]
   weeklyBosses: readonly RemainingBossView[]
@@ -162,6 +171,15 @@ export interface SharedContentGroupView {
   items: SharedContentItemView[]
   /** 계열의 주간 한도. `now` 는 완료한 줄 수다. 한도가 없는 계열이면 `null`. */
   weeklyLimit: { now: number; max: number } | null
+}
+
+/** 메이플 ID 하나의 공유 컨텐츠. 웹은 메이플 ID 를 고르지 않고 모두 나란히 놓는다 */
+export interface SharedMapleIdContentsView {
+  /** 메이플 ID. 나눌 메이플 ID 가 둘 미만이면 하나뿐인 그 ID 이거나, 소속을 못 읽었으면 `null` 이다 */
+  accountId: string | null
+  /** 메이플 ID 이름. 소속을 못 읽었으면 빈 글자다 */
+  name: string
+  groups: SharedContentGroupView[]
 }
 
 /** 이번 주 수익 위젯의 캐릭터 한 줄. 합계와 분류는 통계 화면과 같은 집계 함수가 낸다. */
@@ -368,6 +386,8 @@ export interface TodayViewModel {
   sharedMapleIds: MapleIdOptionView[]
   /** 공유 컨텐츠가 보이는 메이플 ID. 고를 것이 없으면 `null` */
   selectedSharedMapleId: string | null
+  /** 메이플 ID 마다의 공유 컨텐츠. 메이플 ID 차례다. 웹이 읽는다 */
+  sharedContentsByMapleId: SharedMapleIdContentsView[]
   /** **캐릭터 관리 순서**의 목록. 남은 개수 많은 순은 탭을 아는 위젯이 세운다. */
   schedule: ScheduleRowView[]
   weeklyIncome: WeeklyIncomeView
@@ -402,12 +422,18 @@ export function buildTodayViewModel(input: TodayViewModelInput): TodayViewModel 
     ? input.selectedSharedMapleId
     : (sharedMapleIds[0]?.accountId ?? null)
   const sharedContents = buildSharedContents(input, weeklyPeriodKey, sharedMapleIds.length >= 2 ? selectedSharedMapleId : null)
+  // 나눌 메이플 ID 가 둘 미만이면 앱처럼 모든 캐릭터를 모은다. 소속을 모르는 캐릭터가 빠지지 않게 하려는 것이다.
+  const sharedContentsByMapleId: SharedMapleIdContentsView[] =
+    sharedMapleIds.length >= 2
+      ? sharedMapleIds.map((one) => ({ ...one, groups: buildSharedContents(input, weeklyPeriodKey, one.accountId) }))
+      : [{ accountId: sharedMapleIds[0]?.accountId ?? null, name: sharedMapleIds[0]?.name ?? '', groups: sharedContents }]
 
   return {
     representative: buildRepresentative(input),
     sharedContents,
     sharedMapleIds,
     selectedSharedMapleId,
+    sharedContentsByMapleId,
     schedule,
     weeklyIncome: buildWeeklyIncome(input, weeklyPeriodKey),
     topItem: buildTopItem(weeklyDrops, input.profilesByOcid),
@@ -607,21 +633,24 @@ function buildScheduleRows(input: TodayViewModelInput, weeklyPeriodKey: string):
     const content = contentByOcid.get(ocid)
     const boss = bossByOcid.get(ocid)
 
-    // 세는 규칙은 `remainingScheduleOf` 하나다. 미완료 스케줄 알림도 같은 함수를 부른다.
+    // 세는 규칙은 `scheduleChecklistOf` 하나다. 미완료 스케줄 알림도 같은 함수에서 남은 것을 고른다.
+    const checklist = scheduleChecklistOf({
+      content,
+      boss,
+      trackingMode: input.trackingMode,
+      manualContentItems: (content === undefined ? undefined : input.manualContentByOcid?.[content.ocid]) ?? [],
+      manualBossByOcid: input.manualBossByOcid,
+      manualCompletedByOcid: input.manualCompletedByOcid,
+      weeklyPeriodKey,
+      now: input.now,
+    })
     return {
       ocid,
       characterName: content?.characterName ?? boss?.characterName ?? '',
       imageUrl: content?.imageUrl ?? boss?.imageUrl ?? null,
-      ...remainingScheduleOf({
-        content,
-        boss,
-        trackingMode: input.trackingMode,
-        manualContentItems: (content === undefined ? undefined : input.manualContentByOcid?.[content.ocid]) ?? [],
-        manualBossByOcid: input.manualBossByOcid,
-        manualCompletedByOcid: input.manualCompletedByOcid,
-        weeklyPeriodKey,
-        now: input.now,
-      }),
+      worldKey: content?.worldKey ?? boss?.worldKey ?? input.profilesByOcid[ocid]?.worldKey ?? null,
+      checklist,
+      ...remainingOfChecklist(checklist),
       syncIssue: issues[ocid] ?? null,
     }
   })

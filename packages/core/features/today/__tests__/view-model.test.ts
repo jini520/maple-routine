@@ -347,6 +347,27 @@ describe('남은 스케줄. 분류 넷', () => {
   })
 })
 
+// 웹은 끝낸 것까지 그린다. 같은 체크리스트에서 남은 것을 골라야 앱 줄과 웹 열이 같은 수를 낸다.
+describe('남은 스케줄. 체크리스트', () => {
+  it('끝낸 것까지 든 체크리스트와 월드를 싣고, 남은 것은 그 체크리스트의 끝내지 않은 것이다', () => {
+    const model = buildTodayViewModel(
+      input({
+        orderedOcids: ['a'],
+        profilesByOcid: { a: profile({ worldKey: 'scania' }) },
+        contentCharacters: [contentView('a', { dailyContents: [daily({ apiName: 'd1', questState: 2 }), daily({ apiName: 'd2' })] })],
+        bossCharacters: [bossView('a', { weeklyBosses: [boss({ isComplete: true }), boss({ bossKey: 'damien', apiName: '데미안' })] })],
+      }),
+    )
+    const [row] = model.schedule
+
+    expect(row.worldKey).toBe('scania')
+    expect(row.checklist.daily.map((item) => [item.name, item.done])).toEqual([['d1', true], ['d2', false]])
+    expect(row.checklist.weeklyBosses.map((item) => [item.bossKey, item.done])).toEqual([['lotus', true], ['damien', false]])
+    expect(row.dailyNames).toEqual(['d2'])
+    expect(row.weeklyBosses.map((item) => item.bossKey)).toEqual(['damien'])
+  })
+})
+
 describe('남은 스케줄. 순서는 **관리 순서**뿐이다', () => {
   function withRemaining(ocid: string, remaining: number): ContentCharacterView {
     return contentView(ocid, {
@@ -1347,6 +1368,31 @@ describe('공유 컨텐츠. 메이플 ID 마다 따로 보인다', () => {
     )
 
     expect(model.sharedMapleIds.map((one) => one.accountId)).toEqual(['da9b2f21-main'])
+  })
+
+  // 웹은 넓어서 메이플 ID 를 고르지 않고 모두 나란히 놓는다. 앱이 고른 하나와 같은 함수로 센다.
+  it('웹이 읽는 메이플 ID 마다의 공유 컨텐츠는 고른 것과 상관없이 모든 메이플 ID 를 메이플 ID 차례로 낸다', () => {
+    const model = buildTodayViewModel(
+      input({ orderedOcids: ['sub', 'main'], contentCharacters: characters, mapleIds, selectedSharedMapleId: '4f1c08ab-sub' }),
+    )
+    const parkOf = (groups: (typeof model.sharedContentsByMapleId)[number]['groups']) =>
+      groups.find((group) => group.category === 'monster_park')?.items[0]?.count
+
+    expect(model.sharedContentsByMapleId.map((one) => [one.accountId, one.name, parkOf(one.groups)])).toEqual([
+      ['da9b2f21-main', '메이플ID-da9b2f21', { now: 2, max: 14 }],
+      ['4f1c08ab-sub', '메이플ID-4f1c08ab', { now: 9, max: 14 }],
+    ])
+  })
+
+  // 메이플 ID 가 하나뿐이거나 소속을 못 읽었으면 앱처럼 모든 캐릭터를 한 칸에 모은다.
+  it('나눌 메이플 ID 가 둘 미만이면 모든 캐릭터를 한 칸에 모은다', () => {
+    const single = buildTodayViewModel(input({ orderedOcids: ['main'], contentCharacters: characters, mapleIds, selectedSharedMapleId: null }))
+    const unknown = buildTodayViewModel(input({ orderedOcids: ['sub', 'main'], contentCharacters: characters, mapleIds: null }))
+
+    expect(single.sharedContentsByMapleId.map((one) => [one.accountId, one.name])).toEqual([['da9b2f21-main', '메이플ID-da9b2f21']])
+    expect(single.sharedContentsByMapleId[0].groups).toEqual(single.sharedContents)
+    expect(unknown.sharedContentsByMapleId.map((one) => [one.accountId, one.name])).toEqual([[null, '']])
+    expect(unknown.sharedContentsByMapleId[0].groups).toEqual(unknown.sharedContents)
   })
 })
 

@@ -6,8 +6,8 @@
  * ① 목록은 캐릭터 전부다. 접기도 상한도 없다. 타일이 `4×auto` 라 목록이 줄면 아래 위젯이 전부
  *    따라 움직인다.
  * ② 남은 수가 0 이면 `CLEAR` 다. 대상이 애초에 없던 캐릭터도 같은 배지라 뷰모델이 분모를 안 센다.
- * ③ 순서를 여기서 한 번만 세운다. 동기화 실패가 맨 아래, 그다음 남은 개수 많은 순, 동수면 캐릭터
- *    관리 순서다. 뷰모델은 관리 순서까지만 준다.
+ * ③ 순서는 탭을 바꿀 때마다 core 의 `orderScheduleRows` 로 세운다. 동기화 실패가 맨 아래, 그다음 남은 개수 많은 순, 동수면
+ *    캐릭터 관리 순서다. 뷰모델은 관리 순서까지만 준다. 웹 위젯도 같은 함수를 쓴다.
  *
  * @see docs/features/today.md 위젯 정책
  */
@@ -23,6 +23,7 @@ import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-diffi
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { CYCLE_LABEL } from '@maple-routine/core/features/schedule-alert/notification-text'
 import { useScheduleAlertOpenStore } from '@maple-routine/core/features/schedule-alert/open-request'
+import { cycleRemainingOf, orderScheduleRows, type ScheduleCycle } from '@maple-routine/core/features/remaining-schedule/order'
 import type { RemainingBossView, ScheduleRowView } from '@maple-routine/core/features/today/view-model'
 import type { WidgetProps } from './types'
 
@@ -42,50 +43,18 @@ const VALUE_MIN_WIDTH_PX = 14
 const CYCLE_LABELS = ['일일', '주간', '월간'] as const
 type Cycle = (typeof CYCLE_LABELS)[number]
 
-/**
- * 한 주기에 남은 것. 뷰모델의 배열을 고를 뿐 새 판정을 하지 않는다.
- *
- * 월간 보스가 하나뿐이라 월간 탭이 성립한다. 둘이 되면 그때 다시 정한다.
- */
-interface CycleItems {
-  quests: readonly string[]
-  bosses: readonly RemainingBossView[]
-}
+/** 탭 글자에서 core 의 탭 값으로 */
+const CYCLE_OF: Readonly<Record<Cycle, ScheduleCycle>> = { 일일: 'daily', 주간: 'weekly', 월간: 'monthly' }
+
+/** 한 주기에 남은 것. 뷰모델의 배열을 고를 뿐 새 판정을 하지 않는다 */
+type CycleItems = ReturnType<typeof cycleRemainingOf>
 
 function cycleItems(row: ScheduleRowView, cycle: Cycle): CycleItems {
-  if (cycle === '일일') return { quests: row.dailyNames, bosses: [] }
-  if (cycle === '주간') return { quests: row.weeklyNames, bosses: row.weeklyBosses }
-  return { quests: [], bosses: row.monthlyBosses }
+  return cycleRemainingOf(row, CYCLE_OF[cycle])
 }
 
 function itemCount(items: CycleItems): number {
   return items.quests.length + items.bosses.length
-}
-
-/**
- * 그 탭의 순서. 실패는 맨 아래 · 남은 개수 많은 순 · 동수면 관리 순서.
- *
- * 받은 배열이 이미 관리 순서라 그 인덱스가 곧 동수의 기준이다. 인덱스를 얹어 정렬하는 것은
- * 정렬의 안정성에 기대지 않기 위해서다.
- *
- * 실패한 캐릭터는 남은 개수를 모르는 것이라 개수 비교에 참여시키지 않는다. 위로 올리면 제일
- * 밀린 캐릭터 자리를 모르는 값이 거짓으로 차지한다.
- */
-function orderForCycle(rows: readonly ScheduleRowView[], cycle: Cycle): ScheduleRowView[] {
-  return rows
-    .map((row, index) => ({ row, index }))
-    .sort((a, b) => {
-      const aIssue = a.row.syncIssue !== null
-      const bIssue = b.row.syncIssue !== null
-      if (aIssue !== bIssue) return aIssue ? 1 : -1
-
-      const countA = itemCount(cycleItems(a.row, cycle))
-      const countB = itemCount(cycleItems(b.row, cycle))
-      if (countA !== countB) return countB - countA
-
-      return a.index - b.index
-    })
-    .map((entry) => entry.row)
 }
 
 const VALUE_CLASS = 'text-right text-xs font-bold leading-tight text-text'
@@ -356,7 +325,7 @@ export function RemainingScheduleWidget({ data }: WidgetProps): React.JSX.Elemen
         <Text className="pt-2.5 text-11 text-text-muted">추적 중인 캐릭터가 없습니다</Text>
       ) : (
         <View className="gap-1.5 pt-2">
-          {orderForCycle(data.schedule, cycle).map((row) => (
+          {orderScheduleRows(data.schedule, CYCLE_OF[cycle]).map((row) => (
             <ScheduleRow
               key={row.ocid}
               row={row}
