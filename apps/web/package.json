@@ -1,0 +1,22 @@
+{
+  "name": "@maple-routine/web",
+  "private": true,
+  "version": "0.0.0",
+  "description": "PC 웹. Next.js 로 정적 파일을 내보내고 로직은 packages/core 를 앱과 함께 쓴다",
+  "scripts": {
+    "dev": "NEXT_TELEMETRY_DISABLED=1 next dev",
+    "build": "NEXT_TELEMETRY_DISABLED=1 next build"
+  },
+  "dependencies": {
+    "@journeyapps/wa-sqlite": "2.0.10",
+    "@maple-routine/core": "workspace:*",
+    "next": "16.4.6",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.2",
+    "@types/react-dom": "^19.2.3",
+    "typescript": "~6.0.2"
+  }
+}
