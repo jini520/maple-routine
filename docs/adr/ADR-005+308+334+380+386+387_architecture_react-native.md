@@ -1,4 +1,4 @@
-# ADR-005+308+334+380+386 React Native 앱 하나로 만들고, 웹과 한 저장소에 둔다
+# ADR-005+308+334+380+386+387 React Native 앱 하나로 만들고, 웹과 한 저장소에 둔다
 
 > ⚪ 미구현
 > 옛 번호: ADR-128 · ADR-154 · ADR-155
@@ -176,8 +176,33 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
   `navigation/bar-groups` 를, `features/boss-profit` 둘 · `features/inventory` · `features/input-card` 가 `components/organisms/InputCard`
   의 타입을, `features/text-size/store.ts` 가 `theme/text-scale` 을 가져온다. `lib/fab-metrics.ts` 도 화면 훅을 가져오지만 화면 치수
   계산이라 위 8개와 함께 `apps/mobile` 에 둔다.
+- 2026-12-01 에 2번 PR 을 앞두고 develop(919a917)에서 다시 쟀다. 위의 8 + 8 말고도 core 로 갈 파일이 앱 쪽에 기대는 곳이 더 있어서
+  이렇게 나눈다.
+  - **직업 테마는 앱에 남긴다.** 색은 앱만 쓰는 것이라([[ADR-307]] 결정 1) `features/theme` · `storage/theme` · `lib/theme` ·
+    `types/theme` 와 `data/job-themes.json` 은 `apps/mobile` 에 둔다. 테마 색을 시스템 바에 거는 `ThemeAppearancePort` 도 테마 타입을
+    쓰므로 앱으로 옮기고, core 의 `types/index.ts` 는 테마 타입을 다시 내보내지 않는다.
+  - **앱 버전은 포트로 받는다.** `features/live-update` 와 `features/usage-log` 가 앱 `package.json` 의 `version` 을 읽는다. core 는 앱의
+    파일을 가져올 수 없어서, 앱이 부팅 때 다른 포트와 함께 넣는다.
+  - **iOS 의 열린 모달 닫기도 포트로 부른다.** `features/live-update/store.ts` · `features/settings/cache-data.ts` · `native/live-update.ts` 가
+    `lib/native-modal-gate.ts`(`Platform`)의 `closeNativeModals` · `reopenNativeModals` 를 부른다. 그 파일은 화면이 쓰는 훅과 한 파일이라
+    앱에 두고, core 는 포트로 부른다.
+  - **인앱 브라우저의 색은 브라우저 포트가 정한다.** `native/browser.ts` 가 `Linking` 과 함께 앱의 `theme/appearance-store` 를 읽는다. 둘 다
+    앱의 브라우저 어댑터로 옮긴다.
+  - **그림 표는 core 로, 앱 번들에 든 테마 배경 그림만 앱에 남긴다.** `lib/assets` 의 `asset-files` · `app-images` · `image-crops` 는 서버 표를
+    읽는 코드라 core 로 간다. `asset-lookup.ts` 가운데 앱 번들의 테마 배경 그림(`assets/generated/themes`)을 찾는 함수만 앱으로 뗀다. 자르기
+    값의 타입이 든 `lib/image-crop.ts` 는 RN 의 타입을 core 의 타입으로 바꿔 core 로 간다.
+  - **화면 치수는 앱에 남긴다.** `lib` 의 `image-aspect` · `modal-metrics` · `native-modal-gate` · `nativewind-interop` ·
+    `number-pad-metrics` · `safe-area` · `screen-layout` · `bottom-bar-metrics` · `fab-metrics` 와, 숫자 패드 치수로 키보드 높이를 정하는
+    `features/input-card/keyboard-height.ts` 다.
+- **core 는 `packages/core/<폴더>` 에 바로 둔다.** `src/` 와 `package.json` 의 `exports` 를 두지 않는다. `exports` 의 `./*` 패턴으로 `src/` 를
+  가리키면 tsgo 가 확장자 없는 대상을 못 찾고, 확장자마다의 후보 배열을 주면 jest 가 첫 후보만 본다(2026-12-01 시험). 패키지 폴더를 바로
+  가리키면 tsc · Metro · jest 가 확장자 · 폴더의 `index` · `.native` 접미사를 같은 규칙으로 찾는다. 그래서 앱은
+  `@maple-routine/core/features/auth/store` 처럼 가져온다.
+- core 의 테스트는 코드와 함께 옮기고, 앱과 같은 jest-expo 환경과 setup 으로 돈다. 테스트 몇 개가 RN 으로 훅을 그리거나 앱의 그림 목록을
+  쓰는데, 이번 PR 은 동작을 바꾸지 않고 옮기는 것이라 그대로 둔다. core 의 소스(테스트 밖)가 RN · Expo · 플랫폼 라이브러리를 가져오지
+  않는지는 테스트가 import 를 읽어 본다.
 - 루트와 앱에 무엇을 두는지, jest · 타입 검사 · 린트를 어떻게 돌리는지는 결정 4 에 있다. 패키지를 더하면 루트 `jest.config.js` 의
-  `projects` 와 `pnpm typecheck` 에 그 패키지를 더한다. 저장소 규칙 테스트는 `apps/` · `packages/` 아래 패키지마다의 `src/` 를 찾아서 본다.
+  `projects` 와 `pnpm typecheck` 에 그 패키지를 더한다. 저장소 규칙 테스트는 앱의 `src/` 와 `packages/` 아래 패키지 폴더를 소스로 본다.
 
 옮기는 때와 순서는 이렇다.
 
@@ -199,7 +224,8 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
      `Podfile.lock` 의 pod 버전, `expo config --type introspect` 가 내는 Info.plist · AndroidManifest · entitlements 값을 견줘 같은 것을
      확인했다. 맥에서 iOS · Android 개발 빌드와 Release 설정 빌드도 돌렸다. 1.0.15 를 출시할 때 새 경로로 처음 돌리는 빌드의 문제를 미리
      찾으려는 것이다.
-  2. `packages/core` 를 뺀다. 위의 플랫폼 라이브러리 8개와 화면 코드 8개를 고치고, core 가 플랫폼 라이브러리를 가져오지 않는지 보는 테스트를 더한다.
+  2. `packages/core` 를 뺀다. 위의 플랫폼 라이브러리 8개와 화면 코드 8개, 2026-12-01 에 더 찾은 곳을 고치고, core 가 플랫폼 라이브러리를
+     가져오지 않는지 보는 테스트를 더한다. 1번처럼 앞뒤 JS 번들의 모듈 · 버전을 견주고, JS 만 옮기므로 지문이 그대로인지 본다.
   3. `packages/tokens` 를 뺀다.
   4. `apps/web` 시험 빌드. core 를 Next.js 에서 불러 첫 로딩 크기와 브라우저 SQLite 를 잰다(#1206).
 - 1번 PR 을 머지하면 열려 있는 워크트리는 develop 을 받은 뒤 `node_modules` 를 지우고 `pnpm install` 을 다시 한다. 맥의 DEV 빌드
@@ -240,3 +266,5 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
 - ADR-386 (2026-12-01): 결정 8 의 1번 PR 을 구현해 결정 4 를 옮긴 구조로 다시 썼다. 패치를 pnpm `patchedDependencies` 로, 설치
   스크립트를 `onlyBuiltDependencies` 로 옮기고 `nodeLinker` 를 `pnpm-workspace.yaml` 에 두었다. lock 을 옮길 때 번들의 `semver` 버전이
   바뀌어 7.8.5 로 못박았다(#1208)
+- ADR-387 (2026-12-01): 결정 8 의 2번 PR 경계를 다시 재어 적었다. 직업 테마 · 화면 치수는 앱에 남기고, 앱 버전 · iOS 모달 닫기는 포트로
+  받고, 그림 표는 core 로 옮긴다. core 는 `src/` 와 `exports` 없이 패키지 폴더에 바로 둔다(#1208)
