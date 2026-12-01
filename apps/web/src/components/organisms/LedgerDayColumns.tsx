@@ -65,6 +65,7 @@ export function LedgerDayColumns({
   onToggle,
   onKeyLost,
   onOpenRecord,
+  canOpenRecord,
 }: {
   readonly label: string
   readonly columns: { readonly income: DayColumn; readonly spend: DayColumn }
@@ -75,6 +76,8 @@ export function LedgerDayColumns({
   readonly onToggle: (key: string) => void
   readonly onKeyLost: (mapleId: string) => void
   readonly onOpenRecord?: (entry: ManualDayRecord) => void
+  /** 고치는 창을 열 수 있는 기록. 줄(`LedgerRow`)에 그대로 넘긴다 */
+  readonly canOpenRecord?: (entry: ManualDayRecord) => boolean
 }) {
   const column = (tone: Tone, data: DayColumn, amount: number) => (
     <section aria-label={TONE[tone].label} className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -92,6 +95,7 @@ export function LedgerDayColumns({
               onToggle={() => onToggle(key)}
               onKeyLost={onKeyLost}
               onOpenRecord={onOpenRecord}
+              canOpenRecord={canOpenRecord}
             />
           )
         })

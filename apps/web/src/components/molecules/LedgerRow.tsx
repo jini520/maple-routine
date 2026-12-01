@@ -162,7 +162,8 @@ function MergedRecordTile({ entry, onOpen }: { readonly entry: SpendDayRecord; r
  * 말하는 화살촉이 선다. 금액 · 수입 지출 · 그림 · 펼침은 앱과 같은 core `dayRowFacts` 가 정한다.
  *
  * 누르면 셋 중 하나다. 자동 줄과 합친 줄은 그 자리에서 펼치고(`⌄` · `⌃`), 손으로 적은 줄은 고치는 창을 열고(`›`), 키 없는 계정의 줄은
- * 흐리게 서고 키 없는 기록 창을 연다. 고치는 창을 열 수 없으면(`onOpenRecord` 가 없으면) 손입력 줄은 누를 수 없고 화살촉이 없다.
+ * 흐리게 서고 키 없는 기록 창을 연다. 고치는 창을 열 수 없으면(`onOpenRecord` 가 없거나 `canOpenRecord` 가 거짓이면) 손입력 줄은 누를
+ * 수 없고 화살촉이 없다. 웹에 아직 폼이 없는 분류의 줄이 그렇다.
  *
  * @example <LedgerRow row={row} expanded={expanded === key} onToggle={() => toggle(key)} onKeyLost={setKeyLost} />
  */
@@ -172,14 +173,18 @@ export function LedgerRow({
   onToggle,
   onKeyLost,
   onOpenRecord,
+  canOpenRecord = () => true,
 }: {
   readonly row: DayRow
   readonly expanded: boolean
   readonly onToggle: () => void
   readonly onKeyLost: (mapleId: string) => void
   readonly onOpenRecord?: (entry: ManualDayRecord) => void
+  /** 고치는 창을 열 수 있는 기록. 웹에 폼이 있는 분류만 참이다 */
+  readonly canOpenRecord?: (entry: ManualDayRecord) => boolean
 }) {
   const facts = dayRowFacts(row)
+  const openOf = (entry: ManualDayRecord) => (onOpenRecord === undefined || !canOpenRecord(entry) ? null : () => onOpenRecord(entry))
   const keyLost = facts.keyLostMapleId
   const open = expanded && facts.expandable
   const onPress =
@@ -187,8 +192,8 @@ export function LedgerRow({
       ? () => onKeyLost(keyLost)
       : facts.expandable
         ? onToggle
-        : row.kind !== 'merged' && isManualRecord(row) && onOpenRecord !== undefined
-          ? () => onOpenRecord(row)
+        : row.kind !== 'merged' && isManualRecord(row)
+          ? openOf(row)
           : null
   const Chevron = facts.expandable ? (open ? ChevronUp : ChevronDown) : ChevronRight
   const action = keyLost !== null ? '키가 없는 계정의 기록' : facts.expandable ? (open ? '접기' : '펼치기') : '고치기'
@@ -238,7 +243,7 @@ export function LedgerRow({
       {!open ? null : row.kind === 'merged' ? (
         <div className="mx-2.5 mb-2.5 flex flex-col gap-1.5">
           {row.records.map((entry) => (
-            <MergedRecordTile key={entry.record.id} entry={entry} onOpen={onOpenRecord === undefined ? null : () => onOpenRecord(entry)} />
+            <MergedRecordTile key={entry.record.id} entry={entry} onOpen={openOf(entry)} />
           ))}
         </div>
       ) : row.kind === 'bossCrystal' ? (
