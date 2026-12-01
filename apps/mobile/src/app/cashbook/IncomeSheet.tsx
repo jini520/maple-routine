@@ -30,13 +30,13 @@ import type { HuntInputMode, IncomeRecord } from '@maple-routine/core/storage/in
 import { CategoryPicker } from './CategoryPicker'
 import { SheetDateField } from './sheet-fields'
 import { EtcForm } from './income/EtcForm'
-import { type LoadFragmentStorage } from './income/FragmentSettleForm'
+import type { LoadFragmentStorage } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import { HuntLootSaleForm } from './income/HuntLootSaleForm'
 import { HuntCalculatorForm } from './income/HuntCalculatorForm'
 import { ItemSaleForm } from './income/ItemSaleForm'
 import { HuntManualForm } from './income/HuntManualForm'
 import { SaveRow, type IncomeDraft, type IncomeFormProps, type SaveSlot, type SheetCharacter } from './income/form-shared'
-import type { LoadHuntFragmentFloor } from './income/hunt-fragment-floor'
+import type { LoadHuntFragmentFloor } from '@maple-routine/core/features/cashbook/hunt-fragments'
 
 export type { IncomeDraft } from './income/form-shared'
 
