@@ -4,6 +4,7 @@
 //    만들지 않는다.
 // ② 칸을 누르면 모달부터 닫는다. 앱으로 돌아왔을 때 모달이 남아 있으면 다시 고르라는 것처럼 보인다.
 // ③ 오픈채팅은 카카오톡의 그 방을 먼저 열고, 카카오톡이 없어 거절될 때만 안내 페이지로 간다.
+import { OPEN_CHAT_WEB_URL } from '@maple-routine/core/constants/links'
 import { act, fireEvent } from '@testing-library/react-native'
 import { Linking } from 'react-native'
 
@@ -11,7 +12,7 @@ import { renderOverlay, type AtomElement } from '../../../components/__tests__/r
 import { __resetToastsForTest, useToastStore } from '@maple-routine/core/features/toast/store'
 import { openInAppBrowser } from '../../../native/in-app-browser'
 import { ContactModal } from '../ContactModal'
-import { OPEN_CHAT_APP_URL, OPEN_CHAT_WEB_URL } from '../contact-open-chat'
+import { OPEN_CHAT_APP_URL } from '../contact-open-chat'
 
 jest.mock('../../../native/in-app-browser', () => ({ openInAppBrowser: jest.fn() }))
 

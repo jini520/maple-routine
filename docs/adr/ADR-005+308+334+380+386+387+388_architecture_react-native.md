@@ -53,10 +53,11 @@ PlatformView 를 거쳐 성능이 떨어지며, 화면에 나오기 전에 노�
 `capacitor` 는 프레임워크가 아니라 기존 사용자 데이터가 있는 저장소의 이름이다. Capacitor 를 정리한다고
 이 파일들을 지우면 기존 사용자의 데이터가 아무 오류 없이 읽히지 않게 된다.
 
-### 결정 4. 저장소는 pnpm 작업 공간이고, 앱은 `apps/mobile` 에, 웹은 `apps/web` 에, 공용 로직은 `packages/core` 에, 글자 계단은 `packages/tokens` 에 있다
+### 결정 4. 저장소는 pnpm 작업 공간이고, 앱은 `apps/mobile` 에, 웹은 `apps/web` 에, 공용 로직은 `packages/core` 에, 공용 디자인 값은 `packages/tokens` 에 있다
 
 앱(`app.json` · `index.ts` · `App.tsx` · `android/` · `ios/` · `modules/` · `patches/` · `src/` · 앱 설정)은 `apps/mobile` 에 있다.
-앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단(`typography.cjs`)은 `packages/tokens` 에, 웹(Next.js)은 `apps/web` 에 있다(결정 8).
+앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단(`typography.cjs`)과 아이콘 좌표(`icon-paths.ts`)는 `packages/tokens` 에, 웹(Next.js)은
+`apps/web` 에 있다(결정 8).
 저장소 루트에는 그 밖의 것이 남는다. `docs/` · `site/` · `ota/` · `workers/` · `__tests__/`(저장소 규칙 테스트)와, 저장소 전체를 보는
 스크립트(`scripts/adr-number.mjs` · `build-site.mjs` · `deploy-site.sh` · `probe-nexon-api.mjs` · `execute.py`)다. 앱을 발행하고 그림을
 만드는 스크립트는 `apps/mobile/scripts/` 에 있다. 결정 8 의 1번 PR 로 옮겼다.
@@ -150,7 +151,7 @@ Metro 는 사이클을 찾으면 `Require cycle: …` 경고를 내고, 그 경�
 apps/mobile/      RN 앱. app.json · index.ts · ios/ · android/ · modules/ · 화면 · 저장소와 네이티브 어댑터
 apps/web/         Next.js 웹
 packages/core/    features · lib · storage · nexon · server · native 의 포트와 그 앞 함수, 이들이 쓰는 타입 · 상수
-packages/tokens/  글자 계단(크기 · 줄 높이 · 굵기). 색은 앱(직업 테마)과 웹(라이트 · 다크)이 따로다
+packages/tokens/  글자 계단(크기 · 줄 높이 · 굵기)과 아이콘 좌표. 색은 앱(직업 테마)과 웹(라이트 · 다크)이 따로다
 ```
 
 **서버 저장소(`maple-routine-server`)는 합치지 않는다**(사용자 선택 2026-11-27). 서버 main 은 운영 박스에 배포된 코드를, 앱 main 은 스토어
@@ -241,7 +242,9 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
   3. `packages/tokens` 를 뺀다. 구현했다(#1208). 글자 계단(`typography.cjs`)만 옮겼다. 역할마다 어느 칸을 고르는지는
      `foundation/design-system/typography.md` 의 역할표에 있다. 앱은 `tailwind.config.js` 가 `@maple-routine/tokens/typography.cjs` 로
      읽는다. 색과 Tailwind v4 축(`tailwind-v4-axes.cjs`)은 앱에 둔다. 색은 앱과 웹이 따로이고, 축은 NativeWind 가 쓰는 Tailwind v3 에 v4 값을
-     옮겨 적은 파일이라 Tailwind v4 를 쓰는 웹에는 필요 없다. JS 만 옮기므로 앞뒤 번들 · 지문이 같은지 확인했다.
+     옮겨 적은 파일이라 Tailwind v4 를 쓰는 웹에는 필요 없다. JS 만 옮기므로 앞뒤 번들 · 지문이 같은지 확인했다. 웹 상단 바와
+     footer 를 만들면서(#1328) lucide 에 없는 그림 아이콘 셋의 좌표(`icon-paths.ts`)도 옮겼다. 웹은 `tailwind.config.cjs` 로 같은 글자
+     계단을 읽는다.
   4. `apps/web` 시험 빌드. 구현했다(#1208). Next.js 16 의 정적 내보내기로 core 를 불러 첫 로딩 크기와 브라우저 SQLite 를 쟀다.
      고른 SQLite 와 잰 값은 [[ADR-307]] 결정 3 에 있다. 웹도 core 를 패키지 이름으로 가져오고, core 의 TS 원본은 Next 가
      `transpilePackages` 로 함께 컴파일한다. core 와 끌어올린 `node_modules` 가 `apps/web` 밖에 있어서 Turbopack 의 루트를 작업 공간

@@ -16,7 +16,7 @@ import { INSET_ROW_CLASS } from '../../components/molecules/InsetRow/InsetRow'
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
 import { keepWords } from '@maple-routine/core/lib/keep-words'
 import { openInAppBrowser } from '../../native/in-app-browser'
-import { GUIDE_URL } from './api-key-links'
+import { GUIDE_URL } from '@maple-routine/core/constants/links'
 
 export function RateLimitNoticeModal(props: {
   /** 같은 키로 연달아 받은 429 의 차례(1부터) */

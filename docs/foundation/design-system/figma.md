@@ -83,6 +83,8 @@ Figma 의 같은 부품도 맞춘다. 맞추지 않으면 정책 테스트가 �
   `Foundations` 는 페이지, `atoms/Icon` 은 `Icon set` 틀이다.
 - 해시는 폴더 안의 `.ts` · `.tsx`(`__tests__` 와 `*.test.*` 제외)를 파일 경로 순서로 읽고, 주석과 공백을 걷은 토큰으로 계산한다.
   글자 안의 공백(`className` 등)은 그대로 둔다. 화면에 보이는 값이기 때문이다. `job-themes.json` 은 값만 본다.
+- `atoms/Icon` 의 해시에는 폴더 밖의 `packages/tokens/icon-paths.ts` 도 든다. 단풍잎 · 가방 · 카카오톡 그림의 좌표가 웹과 함께 쓰려고
+  그 파일에 있어서, 폴더만 보면 좌표를 고쳐도 해시가 그대로다. 폴더 밖 파일은 `figma-record.mjs` 의 `SHARED_FILES` 에 적는다.
 - 기록 파일을 `apps/mobile/src/components/` 에 두지 않는다. 그 바로 아래에는 계층 디렉터리만 둔다(`layer-dependencies.test.ts`). 해시를 계산하는
   함수를 스크립트와 테스트가 함께 써야 해서 셋을 `scripts/` 에 모았다.
 

@@ -1,12 +1,10 @@
 /**
- * 문의용 카카오톡 오픈채팅방 주소 둘과 여는 순서.
+ * 문의용 카카오톡 오픈채팅방을 여는 순서. 방의 웹 주소는 웹과 함께 쓰려고 core 의 `constants/links.ts` 에 있다.
  */
+import { OPEN_CHAT_WEB_URL } from '@maple-routine/core/constants/links'
 import { Linking } from 'react-native'
 
 import { openInAppBrowser } from '../../native/in-app-browser'
-
-/** 방의 웹 주소. 카카오톡이 없는 기기가 보는 안내 페이지이고, 거기에 카카오톡 설치 버튼이 있다 */
-export const OPEN_CHAT_WEB_URL = 'https://open.kakao.com/o/sbxo2RHi'
 
 /**
  * 카카오톡의 그 방을 바로 여는 주소. 안내 페이지의 참여 버튼이 쓰는 주소를 옮겼다.

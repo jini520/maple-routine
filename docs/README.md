@@ -17,7 +17,7 @@ docs/
 - **기능 문서**(`features/` · `foundation/`)에는 지금 앱과 웹이 무엇을 하는지만 적는다. 문서 하나를 앱과 웹이 함께 쓰고, 화면과 UX 가 갈리는 곳은 문서 안에서 `## 앱` · `## 웹` 으로 나눈다([[ADR-003]] 결정 11). 관련 소스 표와 동작 표가 중심이다. 왜 그렇게 만들었는지는 `[[ADR-NNN]]` 으로 ADR 에 넘긴다.
 - **ADR**(`adr/`)에는 결정과 그 이유, 그리고 그 결정을 지키는 테스트를 적는다. 결정이 바뀌면 같은 파일에 새 번호를 덧붙여 다시 쓴다. 규칙은 [ADR.md](./ADR.md) 머리에 있다.
 - 두 종류 모두 **지금 구현된 것만** 적는다. 바뀌기 전 내용은 git 히스토리에 있다.
-- 문서의 소스 경로(`features/auth/store.ts` 등)는 그 파일이 든 패키지의 소스 폴더 기준이다. 앱은 `apps/mobile/src`, core 는 `packages/core`, 글자 계단은 `packages/tokens` 다. 웹의 파일은 앱과 겹치는 폴더가 있어 `apps/web/src/` 부터 적는다. 어느 폴더가 어느 패키지에 있는지는 [architecture.md](./foundation/architecture.md) 의 디렉터리에 있다.
+- 문서의 소스 경로(`features/auth/store.ts` 등)는 그 파일이 든 패키지의 소스 폴더 기준이다. 앱은 `apps/mobile/src`, core 는 `packages/core`, 글자 계단과 아이콘 좌표는 `packages/tokens` 다. 웹의 파일은 앱과 겹치는 폴더가 있어 `apps/web/src/` 부터 적는다. 어느 폴더가 어느 패키지에 있는지는 [architecture.md](./foundation/architecture.md) 의 디렉터리에 있다.
 
 ## 기능
 
@@ -53,8 +53,8 @@ docs/
 |---|---|---|---|
 | `product` | [foundation/product.md](./foundation/product.md) | 앱이 무엇이고 누구를 위한 것인지 | - |
 | `architecture` | [foundation/architecture.md](./foundation/architecture.md) | 디렉터리 · 계층 · 어댑터 경계 · 쿼리 캐시 · 테스트 | [[ADR-004]] · [[ADR-005]] · [[ADR-006]] · [[ADR-142]] · [[ADR-307]] |
-| `navigation` | [foundation/navigation.md](./foundation/navigation.md) | 화면 스택 · 하단바 · 하단바 순서 | [[ADR-059]] · [[ADR-152]] |
-| `design-system` | [foundation/design-system.md](./foundation/design-system.md) · [글자 체계](./foundation/design-system/typography.md) · [Figma](./foundation/design-system/figma.md) | 디자인 원칙 · 공용 부품 · 시트 · 화면 틀 · 글자 · 시안 규칙 | [[ADR-060]] · [[ADR-061]] · [[ADR-062]] · [[ADR-063]] · [[ADR-064]] · [[ADR-086]] · [[ADR-150]] · [[ADR-335]] · [[ADR-191]] · [[ADR-250]] |
+| `navigation` | [foundation/navigation.md](./foundation/navigation.md) | 앱의 화면 스택 · 하단바 · 하단바 순서, 웹의 주소 · 상단 바 | [[ADR-059]] · [[ADR-152]] · [[ADR-307]] · [[ADR-335]] |
+| `design-system` | [foundation/design-system.md](./foundation/design-system.md) · [글자 체계](./foundation/design-system/typography.md) · [Figma](./foundation/design-system/figma.md) | 디자인 원칙 · 공용 부품 · 시트 · 화면 틀 · 글자 · 시안 규칙, 웹의 색 · 글꼴 · 페이지 틀 | [[ADR-060]] · [[ADR-061]] · [[ADR-062]] · [[ADR-063]] · [[ADR-064]] · [[ADR-086]] · [[ADR-150]] · [[ADR-335]] · [[ADR-191]] · [[ADR-250]] · [[ADR-307]] |
 | `nexon-api` | [foundation/nexon-api.md](./foundation/nexon-api.md) · [넥슨 AI 에이전트 가이드](./foundation/nexon-api/agent-guide.md) | 넥슨 Open API 호출과 동기화 · 넥슨이 낸 호출 규칙 원문 | [[ADR-021]] |
 | `error-resilience` | [foundation/error-resilience.md](./foundation/error-resilience.md) | 실패 처리 · 이어서 하는 작업 · 서버 점검 잠금 | [[ADR-022]] · [[ADR-023]] · [[ADR-261]] |
 | `game-data` | [foundation/game-data.md](./foundation/game-data.md) | 보스 · 드롭 · 지출 목록 같은 게임 수치와 화면 FAQ 문구 | [[ADR-019]] · [[ADR-020]] · [[ADR-150]] · [[ADR-187]] |

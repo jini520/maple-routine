@@ -24,7 +24,7 @@
 | `components/molecules/ApiKeyLoginButton/` | 입구가 꺼져 있을 때 넥슨 버튼 자리에 서는 `API 키로 로그인`. 넥슨 버튼과 같은 모양에 테마색 |
 | `app/auth/DevelopmentStageKeyModal.tsx` | 개발 단계 키를 막았을 때 폼 위에 뜨는 모달 |
 | `app/auth/ApiKeyNoticeModal.tsx` | 저장된 수단으로 조회할 수 없을 때 어느 화면에서든 뜨는 모달 |
-| `app/auth/api-key-links.ts` | 키 발급 안내 주소와 넥슨 오픈 API 주소. 폼과 모달이 함께 쓴다 |
+| `constants/links.ts` | 키 발급 안내 주소(`GUIDE_URL`)와 넥슨 오픈 API 주소(`NEXON_OPEN_API_URL`). 폼과 모달과 웹 footer 가 함께 쓴다 |
 | `features/auth/state.ts` | `AuthStatus` · `AuthError` · `ApiKeyNoticeKind` 와 리듀서 |
 | `features/auth/store.ts` | `signIn` · `noticeApiKeyIssue` · `confirmApiKeyNotice` · `signInWithNexonAccount` · `signOutNexonLogin` · `signOut` |
 | `features/auth/format.ts` | 키 입력 실패 토스트 문구(`formatAuthError`) |

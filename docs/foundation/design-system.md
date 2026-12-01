@@ -1,6 +1,7 @@
 # 디자인 시스템
 
-여러 화면이 함께 쓰는 부품과 화면 틀을 다룬다. 공용 부품은 `components/` 의 계층 디렉터리 넷에 있다.
+여러 화면이 함께 쓰는 부품과 화면 틀을 다룬다. 앱과 웹이 함께 따르는 규칙과 값은 앞쪽에 두고, 앱의 부품과 화면 틀은 `## 앱`, 웹의 것은
+`## 웹` 에 나눠 적는다([[ADR-003]] 결정 11). 두 플랫폼은 그리는 라이브러리가 달라 부품 코드를 함께 쓰지 않고, 같은 모양을 각자 그린다.
 
 ## 디자인 작업 전에
 
@@ -52,228 +53,20 @@
 | [[ADR-150]] | 모든 페이지의 FAQ |
 | [[ADR-250]] | 누름 표시. 누르는 동안 흐려지지 않는다 |
 | [[ADR-191]] | 화면 크기 구간 · 오른쪽 레일 화면 · 태블릿은 바형 폰 배치 그대로 |
+| [[ADR-307]] | 웹의 기술(Next.js · Tailwind CSS v4 · Pretendard) · 주소 · 테마 |
+| [[ADR-335]] | 웹 화면 디자인. 페이지 틀 · 상단 바 · footer 와 페이지마다 정한 것 |
 
 색 토큰과 테마 배경은 [[ADR-054]] · [[ADR-055]], 하단바와 화면 전환은 [[ADR-059]] 에 있다.
 
-## 계층
+## 함께 쓰는 값
 
-| 디렉터리 | 들어가는 것 |
-|---|---|
-| `components/atoms/` | 상태가 없고 도메인을 모르는 부품. `atoms/index.ts` 배럴로 내보낸다 |
-| `components/molecules/` | atoms 만 조합하는 부품. 다른 molecule 을 쓰지 않는다 |
-| `components/organisms/` | 다른 molecule 을 조합하거나 열고 닫기 · 선택 · 애니메이션을 관리하는 부품 |
-| `components/templates/` | 화면 셸(스크롤 · 헤더 · 배경) |
-
-위 계층은 아래 계층만 가져다 쓴다. `components/__tests__/layer-dependencies.test.ts` 가 검사한다.
-
-## 부품 목록
-
-### atoms
-
-| 부품 | 하는 일 |
-|---|---|
-| `Text` · `TextInput` | 글자와 입력 칸. 글꼴, 앱 글자 크기 배수, 입력 칸의 기본 상자를 채운다. 고정 칸의 글자는 `maxScale` 로 배수를 제한한다. 입력 칸에 `maxBytes` 를 주면 그 바이트를 넘는 입력을 칸에서 되돌린다. `react-native` 의 `Text` · `TextInput` 은 이 둘만 가져온다 |
-| `Button` | 외형만 갖는 버튼. 변형은 `primary` · `text` · `tint` · `soft` · `dangerText`, 크기는 `sm` · `md`(기본). `busy` 면 라벨을 가리고 스피너를 겹친다 |
-| `Badge` | 상태 · 난이도 배지. 크기는 `xs` · `sm` · `md`, 아이콘을 받는다. 시세 등락은 `rise`(빨강) · `fall`(파랑) · `muted`(같음) |
-| `Card` | 카드 껍데기(반경 14 · 표면색). 테두리는 없다([[ADR-060]] 결정 16) |
-| `IconBadge` | 옅은 원 안에 아이콘 하나를 둔 배지. 지름 32 · 40 · 48 · 64, 아이콘은 지름의 절반 · 선 1.75. 대기 중이면 스피너, 빈 상태는 단풍잎([[ADR-060]] 결정 20) |
-| `HeaderButton` | 화면 머리의 뒤로 · 설정 원(지름 36, 누르는 자리는 원 밖까지 44). iOS 26 이상은 하단바와 같은 유리, 그 밖은 하단바와 같은 판에 그림자. 뒤로 기호는 iOS 가 SF Symbols `chevron.backward`, 안드로이드가 lucide `chevron-left` 이고, 설정은 두 플랫폼 모두 앱 톱니(`GearIcon`)다. 누르면 `tapFeedback()` 을 내고, 누르는 동안 유리는 시스템 반응으로 부풀고, 판은 1.07 배(하단바 ← 원의 절반)로 커지며 누름 바탕이 깔린다([[ADR-060]] 결정 21) |
-| `CheckBox` | 체크박스 네모. 꺼진 상자는 글자색 14% 로 채운다. 그림 카드(`IllustratedCard`) 위에서는 `onMedia` 로 카드 글자색을 쓴다. 그림 카드는 라이트 테마에서도 바탕이 어두워 화면 글자색으로 채우면 꺼진 상자가 묻힌다 |
-| `Switch` | 스위치. 크기 `sm` · `lg`. iOS 는 시스템 스위치를 줄여 쓴다 |
-| `ProgressBar` | 결정형 진행률 바. 두께 기본(`h-1.5`) · `thin`(`h-1`) |
-| `ProgressRing` | 진행률 링. 캐릭터 초상화가 쓴다([[ADR-031]]) |
-| `Skeleton` | 결과가 들어올 곳과 같은 크기의 회색 펄스 상자 |
-| `Spinner` | 트랙 있는 링 하나. 크기만 쓰는 곳마다 다르고(버튼 안 16 · 모달 18~20 · 영역과 화면 24 · 32), 버튼 안에서는 트랙도 라벨 색의 30% 다([[ADR-061]] 결정 13) |
-| `AnimatedNumber` | 값이 바뀌면 목표까지 굴러가는 숫자 |
-| `Icon` | 커스텀 아이콘(`ProfitIcon` · `GearIcon` · `MapleLeaf` · `BackpackIcon` · `QuestionMarkIcon`)과 lucide 아이콘 등록(`lucide.ts`). `KakaoTalkIcon` 은 카카오 공식 파일 그대로라 색을 받지 않는다. 상표 변형이 금지돼서다([[ADR-052]] 결정 9) |
-
-### molecules
-
-| 부품 | 하는 일 |
-|---|---|
-| `EmptyState` | 빈 상태. 크기 `page` · `inline` |
-| `LoadingState` | 목록이나 카드가 들어올 곳의 대기 카드 |
-| `ErrorState` · `StaleBanner` | 실패 상태 · 낡은 목록 위의 실패 배너 |
-| `InfoStrip` | 화면 머리글 아래의 안내 띠(결산 · 넥슨 점검 · 직접 완료). 아이콘 · 두 줄 문구 · 닫기, 색 묶음은 `settlement` · `primary`([[ADR-061]] 결정 14) |
-| `DataFreshness` | 제목 아래 `hh:mm:ss 기준` 줄. 하루 한 번 나오는 값은 시각 대신 값의 날짜(`11/14 기준`)를 적는다 |
-| `UnavailableBadge` | 값 대신 보이는 `조회 불가` 알약 |
-| `Segment` | 테두리 없는 세그먼트(크기 `sm` 26 · `md` 28 · 화면 헤더 탭 `lg` 32. 스케줄러 그룹의 머리 탭은 `md`). `fill` 이면 조각이 트랙 폭을 똑같이 나눈다 |
-| `Fab` · `FabAnchor` | 떠 있는 ＋ 의 원(지름 56 · `bg-primary` · 바깥 뷰의 그림자 · 누를 때 촉각) · 홀로 뜨는 ＋ 의 위치 상자. 하단바 위 슬롯은 부르는 쪽이 감싼다([[ADR-062]] 결정 18) |
-| `Popover` | `PopoverLayer` · `AnchoredPopover` · 상자 네 변 어디에나 붙는 꼬리 `PopoverCaret`([[ADR-062]] 결정 9) |
-| `ModalHeader` | 가운데 모달의 머리 줄. 왼쪽 40 원 배지 옆에 제목 · 설명([[ADR-062]] 결정 8) |
-| `InsetRow` | 가운데 모달의 `card-inset` 칸 한 줄. 앞 표시 · 이름 · 값([[ADR-062]] 결정 8) |
-| `InsetNote` | 가운데 모달의 `card-inset` 칸에 든 설명 문단. `text-xs` 흐린 색([[ADR-017]] 결정 8) |
-| `NumberPad` | 짧은 화면에서 숫자 칸이 쓰는 앱 판 |
-| `AmountFigure` | 시트의 큰 숫자. 칠 수 없다 |
-| `MemoField` | 시트의 메모 칸. 비어 있으면 `메모 추가` 칸, 적으면 `메모` 라벨 아래 본문 전체. 누르면 부르는 쪽이 여러 줄 입력 카드를 연다([[ADR-051]] 결정 14 · [[ADR-048]] 결정 19). `onPress` 가 없으면 누를 수 없는 읽기 전용이다([[ADR-228]] 결정 7) |
-| `SearchField` | 목록을 좁히는 입력 칸. 돋보기와 한 줄 입력이 선 `card-inset` 칸이고, 칸 카드 안 칸과 높이 · 바탕이 같다([[ADR-228]] 결정 9) |
-| `BackButton` | 화면 머리의 뒤로. `HeaderButton` 의 뒤로 원에 이름 `뒤로` 를 붙인 것이고, 크기는 하나다([[ADR-060]] 결정 21) |
-| `CalendarGrid` · `DateSelect` · `TimeWheel` | 달력 격자 · 날짜 선택 버튼 · 시각 휠. `DateSelect` 의 `readOnly` 는 화살표를 빼고 누르지 못하게 한 바꿀 수 없는 날짜다([[ADR-228]] 결정 9) |
-| `PartyShareSummary` | 분배 요약 줄([[ADR-038]]) |
-| `Stepper` | `−` · 숫자 · `+` 고르개. 크기 `sm` · `md`. 색은 세그먼트와 같아 어디에 놓여도 같다([[ADR-060]] 결정 14). 값이 바뀌면 `selectionFeedback()` 햅틱을 낸다([[ADR-059]] 결정 10) |
-| `BossPortrait` · `CharacterAvatar` · `UnknownCharacterFace` | 보스 얼굴 · 캐릭터 얼굴 원. 링을 두른 초상화(캐릭터 레일 · 보스 수입 카드 머리) 말고는 머리를 원 밖으로 그린다(오버 프레임, [[ADR-219]] 결정 12 · 13). `UnknownCharacterFace` 는 그림을 모르는 캐릭터의 얼굴이다. 남색 원에 흰 실루엣이다 |
-| `BossRingPortrait` | 보스 초상에 난이도 배지와 같은 색의 고리를 두르고 아래에 난이도 배지를 걸친 것. 난이도가 없으면 같은 자리에 초상만 그린다. 파티 스케줄 캐릭터 칸 · 통계 보스별 수입 타일([[ADR-051]] 결정 16 · [[ADR-002]] 결정 10) |
-| `CharacterGroupLabel` | 캐릭터별 묶음 왼쪽의 얼굴 · 이름 열 |
-| `GroupHeader` | 목록 묶음 위의 제목 줄. 묶음 이름(`text-xs font-bold`), 6 띄운 흐린 수(`text-xs`), 줄 오른쪽 끝에 붙일 것(시즌 배지). 수가 없으면 이름만 선다. 컨텐츠 · 보스 스케줄러와 두 관리 화면이 쓴다([[ADR-035]] 결정 2) |
-| `DonutRing` | 비중 도넛. 조각 사이 틈 · 둥근 모서리, 조각이 없으면 회색 링. 조각 색은 `donut-steps.ts` 가 테마 `primary` 로 만드는 다섯 단계([[ADR-074]] 결정 6) |
-| `SparkLine` | 눈금 없는 작은 꺾은선과 옅은 채움 · 끝 점. 값이 둘 미만이면 가운데 평평한 선. MASPI 카드 · 시세 줄 · today 위젯([[ADR-071]] 결정 13) |
-| `DifficultyExpander` | 난이도를 고르는 곳 모두가 쓰는 고르개. 고른 난이도 배지가 펼쳐져 모든 난이도가 된다. 오른쪽 끝에 붙으면 `align="end"` 로 왼쪽으로 펼치고 화살표도 왼쪽에 선다. 펼친 줄 뒤에 바탕을 깔지 않는다([[ADR-074]] 결정 8, [[ADR-093]] 결정 2 · 3) |
-| `FadedIllustration` · `IllustratedCard` | 카드 안 일러스트와 베일 · 그림을 까는 카드 껍데기. 카드 안 글자의 색 기준을 그림 위 색(`media-*`)으로 바꾼다 |
-| `MvpGradeGrid` · `MvpPlate` | MVP 등급 고르기 · 등급 명패([[ADR-050]]) |
-| `NexonLoginButton` | 넥슨 로그인 버튼([[ADR-025]]) |
-| `ApiKeyLoginButton` | 넥슨 로그인 입구가 꺼졌을 때 넥슨 버튼 자리에 서는 `API 키로 로그인`. 넥슨 버튼과 같은 비율 · 모서리 6 · 열쇠 아이콘에 테마 `primary` 바탕이다([[ADR-025]] 결정 9) |
-| `ValuableDropMark` | 고가 드롭 표시. 그림 셋과 나머지 `+N`([[ADR-092]]) |
-| `AuroraText` | 오로라 그라디언트 글자([[ADR-092]]) |
-| `PeriodStepper` | 기간 이동 줄. 다섯 화면이 함께 쓴다([[ADR-092]] 결정 10) |
-
-### organisms
-
-| 부품 | 하는 일 |
-|---|---|
-| `BottomSheet` · `SheetActionButton` | 바텀시트 껍데기. 상단 시트를 뒤집은 떠 있는 모양이고, 다크에서 안쪽 표면을 한 칸 올린다. `SheetActionButton` 은 바닥 줄의 주 버튼이고, 시트 아래 곡률에 맞춘 알약이다 |
-| `TopSheet` | 위에서 내려오는 떠 있는 시트. 끌면 늘어났다 돌아오고, 치는 칸을 직접 품는다([[ADR-062]] 결정 15) |
-| `InputCard` | 키보드 위에 뜨는 입력 카드. `InputCardHost` 는 앱 셸에 한 번만 둔다. 패널은 `ModalSurface` 이고, 값 칸은 `card-inset` 바탕에 커서가 보일 때만 테마색 그림자가 번진다([[ADR-062]] 결정 17). `unitKey` 를 넘기면 금액 단위 세그먼트(`기본` · `만` · `억`)가 선다([[ADR-082]] 결정 13). `multiline` 이면 세 줄로 열려 네 줄까지 자라는 글자 칸이다([[ADR-091]] 결정 14). `suggestions` 를 넘기면 값 칸과 버튼 줄 사이에 높이가 정해진 아이템 목록(세 줄 반)이 서고, `pickOnly` 면 목록의 이름만 받는다([[ADR-209]] 결정 9). `pickOnly` 가 아니고 맞는 아이템이 없으면 `‘친 글자’ 직접 입력` 한 줄이 서고 누르면 `입력` 과 같다([[ADR-048]] 결정 18). 숫자 칸에 `min` 을 넘기면 그보다 적은 값에서 `입력` 이 안 눌린다([[ADR-049]] 결정 17) |
-| `BossPicker` | 보스 고르기의 본문 · 선택 줄 · 난이도 팝오버. 파티 스케줄과 주간 보스 수입 계산기가 쓴다([[ADR-051]] 결정 13) |
-| `Modal` · `NoticeModal` | 가운데 모달(테두리 없는 패널 `Modal.Card` · 껍데기 `ModalSurface`) · 알림 모달 틀([[ADR-062]] 결정 8). `NoticeModal` 은 `icon` 을 비우면 배지 없이 제목만 선다. 아래 칸이 무엇을 다루는지 보여 주는 확인(인벤토리 삭제)이 쓴다([[ADR-209]] 결정 11). 닫을 수 있는 모달은 모두 오른쪽 위 닫기 X 를 둔다. `NoticeModal` 은 `onClose` 를 받으면 X 를 세우고, 잠금은 `onClose` 를 넘기지 않는다. 물러나기만 하는 길(`나중에` · `취소`)은 글자 버튼이 아니라 이 X 다 |
-| `LoadingModal` · `TaskProgressModal` · `TaskResumeModal` | 불러오는 중 모달 · 오래 걸리는 작업 진행률 · 이어서 하기([[ADR-023]]) |
-| `CalendarPopover` · `TimePopover` | 날짜 · 시각 팝오버 |
-| `SelectField` · `AccountSelect` · `WidgetSelect` | 드롭다운 · 메이플 ID 드롭다운 · 위젯 제목 줄 드롭다운. 자리 재기와 목록 오버레이는 `SelectField` 하나가 쥐고, 나머지 둘은 그 위에 칸과 줄 모양만 얹는다([[ADR-062]] 결정 19). `WidgetSelect` 를 카드 밖 화면 바탕에 두면 `onPage` 로 칸을 카드 색으로 칠한다. 보기에 그림(`icon`)을 주면 닫힌 칸과 목록 줄 모두 이름 앞에 16 크기로 선다. 가계부 캐릭터 드롭다운의 월드 엠블럼과 같은 크기다. 보기가 많으면 `listMaxHeight` 로 목록 높이에 상한을 두고 나머지는 스크롤시킨다(MASPI 월드 고르개). 드롭다운은 위로 열리면 펼치는 움직임과 그림자도 뒤집어, 칸에 닿는 쪽에서부터 펼쳐지고 그림자는 칸에서 먼 쪽으로 진다([[ADR-062]] 결정 9) |
-| `SelectChevron` | 드롭다운 칸 끝의 화살표. 열리면 뒤집힌다. 칸 내용을 직접 그리는 드롭다운도 끝에 이것을 둔다 |
-| `FaqSheet` · `FaqButton` | 설명용 바텀시트 · 화면 머리 제목 옆에서 그 화면의 FAQ 시트를 여는 물음표. 진입 전 화면(로그인 · 캐릭터 설정 · MVP 등급 둘)은 같은 부품의 글자 모양 `자주 묻는 질문` 을 쓴다. 글자 모양은 진입 전 화면에서만 쓴다. 묶음에 문항이 없으면 아무것도 그리지 않는다([[ADR-150]]) |
-| `SpeedDial` | 펼치는 ＋. ＋ 는 `Fab` 이다 |
-| `Toast` | 토스트와 쌓기(`ToastStack`). 테두리 없이 그림자로 뜨고, 남은 시간은 닫기 버튼 둘레의 `TimerRing` 이 보인다. 같은 토스트는 한 장만 뜬다([[ADR-061]] 결정 11 · 12) |
-| `ErrorBoundary` | 렌더 예외 폴백([[ADR-022]]) |
-| `BottomBar` | 하단바와 바 위 슬롯(`BottomBarOverlay`)([[ADR-059]]) |
-| `CharacterPortrait` · `CharacterRail` · `CharacterRow` · `CharacterManage` · `CharacterUnavailableNotice` | 캐릭터 초상화 · 레일 · 행 · 관리 격자 · 조회 불가 안내([[ADR-029]] · [[ADR-031]]) |
-| `PartySizeModal` · `FeeRow` | 파티 인원 모달 · 수수료 줄([[ADR-038]] · [[ADR-050]]) |
-| `DropEffectOverlay` | 고가 드롭 연출([[ADR-045]]) |
-| `HologramSheen` | 고가 드롭 카드 · 보스 행 전면에 깔리는 오로라 금속빛. 금속 띠와 오로라 띠가 5초 경로를 따라 엇갈려 흐른다([[ADR-092]] 결정 2) |
-
-### templates
-
-| 부품 | 하는 일 |
-|---|---|
-| `ScreenScroll` | 탭 화면과 하위 페이지의 스크롤 셸. 안전영역 페이드 · 하단 인셋 · 당겨서 새로고침을 맡는다 |
-| `EntryScroll` | 앱 진입 전 화면의 셸. 헤더 줄과 고정 액션 바가 있다. 헤더 줄 오른쪽 끝에 FAQ 입구를 받는다 |
-| `PageHeader` · `PageHeaderTitleRow` | 헤더 셸 · 제목 줄과 갱신 시각 줄 |
-| `ThemeBackdrop` | 화면마다 함께 그리는 배경 이미지([[ADR-055]]) |
-
-## 관련 소스
+앱과 웹이 같은 값을 써야 하는 것은 `packages/tokens` 에 둔다. 한쪽에만 적으면 그쪽만 고쳐져 두 화면이 갈린다. 색은 앱(직업 테마)과
+웹(라이트 · 다크)이 따로라 여기 없다([[ADR-086]] 결정 6).
 
 | 파일 | 하는 일 |
 |---|---|
-| `lib/nativewind-interop.ts` | 써드파티 컴포넌트의 `className` 등록(`Svg` · `LinearGradient` · `AnimatedView` · `withIconInterop`) |
-| `packages/tokens/typography.cjs` | 글자 크기 · 줄 높이 · 굵기 표. 어떤 역할에 어떤 값을 쓰는지는 [글자 체계](./design-system/typography.md) 에 있다 |
-| `components/atoms/Text/font-scaling.ts` · `app-font.ts` | 글자 크기 · 줄 높이에 앱 배수 곱하기 · 글꼴 이름과 기본 글자 스타일 |
-| `lib/text-size.ts` · `features/text-size/scale.ts` · `theme/text-scale.ts` | 글자 크기 네 단계와 배수 · 지금 배수를 담는 한 칸 저장소 · 그 칸에 상한을 걸어 읽는 훅(`useTextScale`) |
-| `lib/screen-layout.ts` | 화면 크기 구간과 콘텐츠 폭(`resolveScreenLayout` · `useScreenLayout`) |
-| `lib/safe-area.ts` | 화면이 쓰는 위아래 안전영역 값(안드로이드 하한 48 · 34, 오른쪽 레일 화면의 위쪽 + 24) |
-| `lib/image-aspect.ts` · `lib/image-crop-layout.ts` | 이미지 두 축 지정 · 크롭 배치 |
-| `lib/modal-metrics.ts` · `lib/number-pad-metrics.ts` · `lib/place-dropdown.ts` · `lib/popover-anchor.ts` | 모달 상한 · 숫자 판 판정 · 드롭다운과 팝오버 위치 · 꼬리 위치 |
-| `lib/shadow.ts` · `lib/fab-metrics.ts` | `boxShadow` 변환 · 떠 있는 원의 위치와 그림자 |
-| `hooks/useLoopedValue.ts` · `useSlidingThumb.ts` · `usePopoverPlacement.ts` · `usePullRefresh.ts` | 반복 모션 · 세그먼트 상자 · 팝오버 위치 · 당긴 회차 |
-| `features/refresh/freshness.ts` | 갱신 시각(`useRealtimeFetchedAt`). 스케줄 회차 쿼리의 `dataUpdatedAt` 과 오늘 강화 쿼리의 시각 중 늦은 쪽 |
-| `features/refresh/progress.ts` | 갱신 진행률(`useRefreshProgress`) |
-| `features/input-card/store.ts` · `keyboard-height.ts` · `storage/keyboard-height.ts` | 입력 카드 열기 · 기기 키보드 높이 저장 |
-| `features/input-card/meso-unit.ts` · `storage/meso-unit.ts` | 금액 칸마다 고른 단위 기억 |
-| `theme/ThemeProvider.tsx` | 앱 루트 바탕색 |
-| `apps/mobile/android/.../AppFeatureFlags.kt` | 안드로이드 RN 플래그(`enablePreparedTextLayout` 켜기 · `enableFontScaleChangesUpdatingLayout` 끄기) |
-| `apps/mobile/android/.../PhysicalDensity.kt` | 안드로이드 화면 배율을 실제 밀도로 다시 계산 |
-
-## 화면 틀
-
-| 항목 | 동작 |
-|---|---|
-| 스크롤 | 화면마다 `ScreenScroll` 하나. 헤더도 함께 스크롤되고 고정 영역이 없다. 화면 아래의 저장 · 적용 버튼 바(`SettingsActionBar` · `EntryScroll` 의 `footer`)만 예외다([[ADR-063]] 결정 1) |
-| 헤더 | 제목 줄 + 갱신 시각 줄 + 다른 페이지로 가는 것. 주기 · 필터 탭은 제목 덩어리 오른쪽(`trailing`). 뒤로 · 설정 원(36)이 서는 제목 줄은 36 이다 |
-| 간격 | 헤더와 콘텐츠, 블록끼리 `gap-2`(8). 헤더는 아래 여백이 없다 |
-| 상단 안전영역 | 헤더가 패딩으로 차지한다. `ScreenScroll` 은 헤더를 반드시 받는다 |
-| 안전영역 페이드 | 위는 상단 안전영역에서, 아래는 하단바 캡슐의 한가운데에서 콘텐츠가 투명해진다 |
-| 하단 인셋 | 탭 화면은 하단바 몫까지 콘텐츠 여백. 안드로이드 하위 페이지와 버튼 줄 없는 진입 화면은 내비 바 위에서 스크롤 상자가 끝난다 |
-| 글자 크기 | 시스템 배수는 끈다. 앱 설정의 배수(0.9 · 1.0 · 1.1 · 1.2)를 모든 글자의 크기와 줄 높이에 곱한다. 배수는 콘텐츠 폭 ÷ 360 을 넘지 않는다 |
-| 화면 배율 | 안드로이드 1dp 의 실제 길이를 아이폰 17 Pro 의 1pt(1인치에 153.33)에 맞춘다. 시스템 확대는 따르되 화면 폭이 320 보다 좁아지지 않는다. 모든 화면은 폭 320 에서 깨지지 않아야 한다 |
-| 글꼴 | Pretendard. 굵기는 400 · 600 · 700 |
-
-## 화면 크기
-
-화면 크기 구간은 `lib/screen-layout.ts` 의 `resolveScreenLayout` 하나가 정한다. 화면마다 따로 판정하면 기준이 갈리기
-때문이다. 왜 이렇게 나눴는지는 [[ADR-191]] 에 있다.
-
-| 구간 | 조건 | 기기 | 콘텐츠 폭 | 하단바 |
-|---|---|---|---|---|
-| `phone` | 아래에 들지 않는다 | 바형 폰 · 태블릿 · 안드로이드 전부(갤럭시 Z 폴드8 외부 · 안쪽 화면 포함) | 창 폭 | 아래에 가로로 뜬다 |
-| `side-rail` | iOS 이고 오른쪽 안전영역이 0 보다 크다. 화면 크기는 보지 않는다. 안드로이드의 옆 안전영역은 화면 구멍 자리라 판정에 안 쓴다 | 아이폰 듀오 외부 화면(창 466) · 안쪽 화면(가로 951). 둘 다 오른쪽 안전영역 84 | 창 폭 − 오른쪽 안전영역 | 오른쪽 안전영역에 세로 막대로 선다 |
-
-태블릿과 접는 폰의 안쪽 화면(짧은 변 600 이상)은 전용 배치를 두지 않고 바형 폰 배치를 그대로 쓴다(사용자 지정 2026-11-15).
-오른쪽 안전영역이 있는 듀오 안쪽 화면만 `side-rail` 이다.
-가로로 돌려도 같은 배치다. 하단바와 넥슨 로그인 버튼은 폭 420 에서 멈춰 가운데에 서고([[ADR-025]] 결정 5), 콘텐츠는 창 폭만큼 늘어난다.
-
-창 폭이 필요하면 `useWindowDimensions` 대신 `useScreenLayout()` 의 콘텐츠 폭을 쓴다. 창 폭으로 계산하면 `side-rail` 에서
-콘텐츠가 오른쪽 안전영역으로 넘친다. 창 전체를 덮는 테마 배경 그림 · 부트 스플래시 · 드롭 연출과 하단바만 창 폭을 쓴다.
-시트 · 모달 · 입력 카드도 본문은 콘텐츠 폭 안에 서고, 스크림만 창 전체를 덮는다.
-
-`side-rail` 에서는 위쪽 안전영역에 24 를 더하고, 화면 틀의 콘텐츠 끝 여백도 아래쪽 안전영역 + 24 다. 위쪽 안전영역이 0
-이라 그대로 두면 헤더가 화면 위 끝에 붙기 때문이다. 세로 막대 · ＋ · 토스트는 아래쪽 안전영역을 그대로 기준으로 삼는다.
-＋ 는 콘텐츠 오른쪽 끝에서 16, 아래쪽 안전영역 위 12 에 뜬다.
-
-## 상태 표시
-
-| 상황 | 부품 | 모습 |
-|---|---|---|
-| 캐릭터를 고르지 않은 화면 | `EmptyState` `page` | 64px 배지에 단풍잎, 카드 없음 |
-| 목록이 비었다 | `EmptyState` `inline` | 카드 안 48px 배지에 내용 아이콘. 갈 곳이 앱 안에 있을 때만 CTA |
-| 목록 · 카드를 기다린다 | `LoadingState` | 결과와 같은 카드 안에 스피너와 `~하고 있어요` |
-| 버튼 동작을 기다린다 | `Button` `busy` | 라벨을 가리고 16px 스피너를 겹친다 |
-| 몇 개 중 몇 개를 끝냈다 | `ProgressBar` | 얇은 바 하나 |
-| 받아 오지 못했다(대신 보여 줄 내용 없음) | `ErrorState` | 경고 아이콘 · 제목 · 설명 · 원인을 푸는 버튼 |
-| 받아 오지 못했다(낡은 목록 있음) | `StaleBanner` | 목록 위 한 줄 |
-| 받아 오지 못했다(다른 내용이 남음) | 토스트 | `2캐릭터를 불러오지 못했습니다` 처럼 한 줄 |
-| 데이터가 언제 것인가 | `DataFreshness` | 제목 아래 `14:03:22 기준`. 넥슨 실시간 조회가 끝날 때만 바뀐다 |
-
-문구는 대기가 `~하고 있어요`, 실패가 `~습니다` 로 끝난다.
-
-## 당겨서 새로고침
-
-| 화면 | 당기면 다시 받는 것 |
-|---|---|
-| today | 컨텐츠 · 보스 · 보스 수익 · 드롭 히스토리 · 공지 배너(`Promise.allSettled`), 끝나면 대표 캐릭터 프로필을 다시 읽는다 |
-| 컨텐츠 · 보스 스케줄러 | `refresh(trackedOcids)` |
-| 보스 수익 | 원장 `live` · `window` |
-| 가계부 · 통계 | 원장 `live` · `window` · `enhancement` |
-| 설정 · 공지 목록 | 그 화면의 재조회 |
-
-인디케이터는 OS 것이고 사용자가 당긴 동안만 돈다. 상단 페이드 아래로 내려 그린다(iOS 페이드 높이 ·
-안드로이드 페이드 높이 − 24). 화면에 그릴 것이 없을 때만 400ms 뒤 로딩 모달이 뜬다.
-
-## 떠 있는 것
-
-| 부품 | 열기 | 닫기 | 높이 |
-|---|---|---|---|
-| `BottomSheet` | 부모가 마운트 | 스크림 탭 · 끌어 내리기 | 내용, 상한은 상단 안전영역 아래 |
-| `TopSheet` | 부모가 마운트 | 스크림 탭 · 위로 밀기 · 뒤로가기 | 내용, 상한은 키보드 위에 남은 높이 |
-| `InputCard` | 시트 칸을 누르면 `openInputCard` | `✕` · 뒤로 가기(값 버림), 확인(값 넘김). 스크림 탭은 키보드만 내림 | 키보드 위 |
-| `NumberPad` | 판 경로에서 값 칸을 누름 | 판 `확인` · 판 바깥 탭(판만 내림) | 104 |
-| `Modal` · `NoticeModal` | 부모가 `visible` | `onClose` 가 정한다. `onClose` 가 있으면 오른쪽 위 닫기 X 가 서고 X 도 `onClose` 다 | 안전영역 안 상한, 버튼 줄 고정 |
-| `Popover` | 앵커를 누름 | 화면 어디든 탭 | 앵커 위아래 중 넓은 쪽, 안 되면 가운데 |
-| `SpeedDial` | ＋ | 스크림 탭 · `×` · 항목 고르기 | ＋ 위로 항목 수만큼 알약 |
-
-그리는 순서는 아래에서 위로 `화면 < 하단바 < 바 위 슬롯 < 안내 · 토스트 < 시트 < 입력 카드` 다.
-
-## 누름 표시
-
-앱의 어떤 것도 누르는 동안 흐려지지 않는다(사용자 지정, [[ADR-250]] 결정 1). 카드 · 버튼 · 글자 링크 · 입력 칸 모두
-같다. `active:opacity-*` · `TouchableOpacity` · `activeOpacity` 를 쓰지 않고, `Pressable` 의 `style` 함수에서 `pressed` 로
-투명도를 바꾸지도 않는다. 카드 하나가 통째로 흐려지면 그 카드만 다른 카드와 따로 놀아서 카드에서 먼저 걷었고, 그 규칙을
-앱 전체로 넓혔다. 흐려짐을 걷은 자리에 다른 누름 표시를 대신 넣지 않는다.
-
-누르는 동안 바탕색이 바뀌는 것(`active:bg-*`), 보스 스케줄러 카드가 살짝 작아지는 것(`active:scale-[.985]`), 머리 원 버튼과
-하단바 ← 원이 커지고 누름 바탕이 깔리는 것은 흐려짐이 아니라 그대로 둔다. 막힌 버튼을 흐리게 그리는 것도 누름 표시가 아니라 그대로 둔다([[ADR-250]] 결정 2).
-
-## 모서리
-
-앱에는 뾰족한 모서리를 되도록 두지 않는다(사용자 지정). 색을 칠한 조각은 작아도 모서리를 둥글게 깎는다.
-띠 · 세로선 · 막대처럼 사각형으로 그리기 쉬운 조각이 특히 그렇다. 시간표의 3시간 띠는 `rounded-md`,
-지금 시각 선은 `rounded-full` 이다.
+| `packages/tokens/typography.cjs` | 글자 크기 · 줄 높이 · 굵기 표. 앱은 `apps/mobile/tailwind.config.js`, 웹은 `apps/web/tailwind.config.cjs` 가 Tailwind 의 글자 계단으로 읽는다. 어떤 역할에 어떤 값을 쓰는지는 [글자 체계](./design-system/typography.md) 에 있다 |
+| `packages/tokens/icon-paths.ts` | lucide 에 없는 그림 아이콘 셋(단풍잎 · 배낭 · 카카오톡)의 좌표. 앱의 `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` 과 웹의 `components/atoms/icons.tsx` 가 같은 좌표로 그린다 |
 
 ## 시안
 
@@ -316,6 +109,299 @@
 네이티브 앱에는 창을 466×678 그대로 주고, 레일은 오른쪽 안전영역 84 로 넘긴다. 위쪽 안전영역은 0, 아래쪽은 34 다(iOS 27.1 시뮬레이터, 2026-11-10).
 시계와 와이파이 표시는 레일 위쪽(x 398 ~ 438, y 87 ~ 151)에서 앱 화면 위에 그려진다.
 
+## 앱
+
+### 계층
+
+| 디렉터리 | 들어가는 것 |
+|---|---|
+| `components/atoms/` | 상태가 없고 도메인을 모르는 부품. `atoms/index.ts` 배럴로 내보낸다 |
+| `components/molecules/` | atoms 만 조합하는 부품. 다른 molecule 을 쓰지 않는다 |
+| `components/organisms/` | 다른 molecule 을 조합하거나 열고 닫기 · 선택 · 애니메이션을 관리하는 부품 |
+| `components/templates/` | 화면 셸(스크롤 · 헤더 · 배경) |
+
+위 계층은 아래 계층만 가져다 쓴다. `components/__tests__/layer-dependencies.test.ts` 가 검사한다.
+
+### 부품 목록
+
+#### atoms
+
+| 부품 | 하는 일 |
+|---|---|
+| `Text` · `TextInput` | 글자와 입력 칸. 글꼴, 앱 글자 크기 배수, 입력 칸의 기본 상자를 채운다. 고정 칸의 글자는 `maxScale` 로 배수를 제한한다. 입력 칸에 `maxBytes` 를 주면 그 바이트를 넘는 입력을 칸에서 되돌린다. `react-native` 의 `Text` · `TextInput` 은 이 둘만 가져온다 |
+| `Button` | 외형만 갖는 버튼. 변형은 `primary` · `text` · `tint` · `soft` · `dangerText`, 크기는 `sm` · `md`(기본). `busy` 면 라벨을 가리고 스피너를 겹친다 |
+| `Badge` | 상태 · 난이도 배지. 크기는 `xs` · `sm` · `md`, 아이콘을 받는다. 시세 등락은 `rise`(빨강) · `fall`(파랑) · `muted`(같음) |
+| `Card` | 카드 껍데기(반경 14 · 표면색). 테두리는 없다([[ADR-060]] 결정 16) |
+| `IconBadge` | 옅은 원 안에 아이콘 하나를 둔 배지. 지름 32 · 40 · 48 · 64, 아이콘은 지름의 절반 · 선 1.75. 대기 중이면 스피너, 빈 상태는 단풍잎([[ADR-060]] 결정 20) |
+| `HeaderButton` | 화면 머리의 뒤로 · 설정 원(지름 36, 누르는 자리는 원 밖까지 44). iOS 26 이상은 하단바와 같은 유리, 그 밖은 하단바와 같은 판에 그림자. 뒤로 기호는 iOS 가 SF Symbols `chevron.backward`, 안드로이드가 lucide `chevron-left` 이고, 설정은 두 플랫폼 모두 앱 톱니(`GearIcon`)다. 누르면 `tapFeedback()` 을 내고, 누르는 동안 유리는 시스템 반응으로 부풀고, 판은 1.07 배(하단바 ← 원의 절반)로 커지며 누름 바탕이 깔린다([[ADR-060]] 결정 21) |
+| `CheckBox` | 체크박스 네모. 꺼진 상자는 글자색 14% 로 채운다. 그림 카드(`IllustratedCard`) 위에서는 `onMedia` 로 카드 글자색을 쓴다. 그림 카드는 라이트 테마에서도 바탕이 어두워 화면 글자색으로 채우면 꺼진 상자가 묻힌다 |
+| `Switch` | 스위치. 크기 `sm` · `lg`. iOS 는 시스템 스위치를 줄여 쓴다 |
+| `ProgressBar` | 결정형 진행률 바. 두께 기본(`h-1.5`) · `thin`(`h-1`) |
+| `ProgressRing` | 진행률 링. 캐릭터 초상화가 쓴다([[ADR-031]]) |
+| `Skeleton` | 결과가 들어올 곳과 같은 크기의 회색 펄스 상자 |
+| `Spinner` | 트랙 있는 링 하나. 크기만 쓰는 곳마다 다르고(버튼 안 16 · 모달 18~20 · 영역과 화면 24 · 32), 버튼 안에서는 트랙도 라벨 색의 30% 다([[ADR-061]] 결정 13) |
+| `AnimatedNumber` | 값이 바뀌면 목표까지 굴러가는 숫자 |
+| `Icon` | 커스텀 아이콘(`ProfitIcon` · `GearIcon` · `MapleLeaf` · `BackpackIcon` · `QuestionMarkIcon`)과 lucide 아이콘 등록(`lucide.ts`). `KakaoTalkIcon` 은 카카오 공식 파일 그대로라 색을 받지 않는다. 상표 변형이 금지돼서다([[ADR-052]] 결정 9) |
+
+#### molecules
+
+| 부품 | 하는 일 |
+|---|---|
+| `EmptyState` | 빈 상태. 크기 `page` · `inline` |
+| `LoadingState` | 목록이나 카드가 들어올 곳의 대기 카드 |
+| `ErrorState` · `StaleBanner` | 실패 상태 · 낡은 목록 위의 실패 배너 |
+| `InfoStrip` | 화면 머리글 아래의 안내 띠(결산 · 넥슨 점검 · 직접 완료). 아이콘 · 두 줄 문구 · 닫기, 색 묶음은 `settlement` · `primary`([[ADR-061]] 결정 14) |
+| `DataFreshness` | 제목 아래 `hh:mm:ss 기준` 줄. 하루 한 번 나오는 값은 시각 대신 값의 날짜(`11/14 기준`)를 적는다 |
+| `UnavailableBadge` | 값 대신 보이는 `조회 불가` 알약 |
+| `Segment` | 테두리 없는 세그먼트(크기 `sm` 26 · `md` 28 · 화면 헤더 탭 `lg` 32. 스케줄러 그룹의 머리 탭은 `md`). `fill` 이면 조각이 트랙 폭을 똑같이 나눈다 |
+| `Fab` · `FabAnchor` | 떠 있는 ＋ 의 원(지름 56 · `bg-primary` · 바깥 뷰의 그림자 · 누를 때 촉각) · 홀로 뜨는 ＋ 의 위치 상자. 하단바 위 슬롯은 부르는 쪽이 감싼다([[ADR-062]] 결정 18) |
+| `Popover` | `PopoverLayer` · `AnchoredPopover` · 상자 네 변 어디에나 붙는 꼬리 `PopoverCaret`([[ADR-062]] 결정 9) |
+| `ModalHeader` | 가운데 모달의 머리 줄. 왼쪽 40 원 배지 옆에 제목 · 설명([[ADR-062]] 결정 8) |
+| `InsetRow` | 가운데 모달의 `card-inset` 칸 한 줄. 앞 표시 · 이름 · 값([[ADR-062]] 결정 8) |
+| `InsetNote` | 가운데 모달의 `card-inset` 칸에 든 설명 문단. `text-xs` 흐린 색([[ADR-017]] 결정 8) |
+| `NumberPad` | 짧은 화면에서 숫자 칸이 쓰는 앱 판 |
+| `AmountFigure` | 시트의 큰 숫자. 칠 수 없다 |
+| `MemoField` | 시트의 메모 칸. 비어 있으면 `메모 추가` 칸, 적으면 `메모` 라벨 아래 본문 전체. 누르면 부르는 쪽이 여러 줄 입력 카드를 연다([[ADR-051]] 결정 14 · [[ADR-048]] 결정 19). `onPress` 가 없으면 누를 수 없는 읽기 전용이다([[ADR-228]] 결정 7) |
+| `SearchField` | 목록을 좁히는 입력 칸. 돋보기와 한 줄 입력이 선 `card-inset` 칸이고, 칸 카드 안 칸과 높이 · 바탕이 같다([[ADR-228]] 결정 9) |
+| `BackButton` | 화면 머리의 뒤로. `HeaderButton` 의 뒤로 원에 이름 `뒤로` 를 붙인 것이고, 크기는 하나다([[ADR-060]] 결정 21) |
+| `CalendarGrid` · `DateSelect` · `TimeWheel` | 달력 격자 · 날짜 선택 버튼 · 시각 휠. `DateSelect` 의 `readOnly` 는 화살표를 빼고 누르지 못하게 한 바꿀 수 없는 날짜다([[ADR-228]] 결정 9) |
+| `PartyShareSummary` | 분배 요약 줄([[ADR-038]]) |
+| `Stepper` | `−` · 숫자 · `+` 고르개. 크기 `sm` · `md`. 색은 세그먼트와 같아 어디에 놓여도 같다([[ADR-060]] 결정 14). 값이 바뀌면 `selectionFeedback()` 햅틱을 낸다([[ADR-059]] 결정 10) |
+| `BossPortrait` · `CharacterAvatar` · `UnknownCharacterFace` | 보스 얼굴 · 캐릭터 얼굴 원. 링을 두른 초상화(캐릭터 레일 · 보스 수입 카드 머리) 말고는 머리를 원 밖으로 그린다(오버 프레임, [[ADR-219]] 결정 12 · 13). `UnknownCharacterFace` 는 그림을 모르는 캐릭터의 얼굴이다. 남색 원에 흰 실루엣이다 |
+| `BossRingPortrait` | 보스 초상에 난이도 배지와 같은 색의 고리를 두르고 아래에 난이도 배지를 걸친 것. 난이도가 없으면 같은 자리에 초상만 그린다. 파티 스케줄 캐릭터 칸 · 통계 보스별 수입 타일([[ADR-051]] 결정 16 · [[ADR-002]] 결정 10) |
+| `CharacterGroupLabel` | 캐릭터별 묶음 왼쪽의 얼굴 · 이름 열 |
+| `GroupHeader` | 목록 묶음 위의 제목 줄. 묶음 이름(`text-xs font-bold`), 6 띄운 흐린 수(`text-xs`), 줄 오른쪽 끝에 붙일 것(시즌 배지). 수가 없으면 이름만 선다. 컨텐츠 · 보스 스케줄러와 두 관리 화면이 쓴다([[ADR-035]] 결정 2) |
+| `DonutRing` | 비중 도넛. 조각 사이 틈 · 둥근 모서리, 조각이 없으면 회색 링. 조각 색은 `donut-steps.ts` 가 테마 `primary` 로 만드는 다섯 단계([[ADR-074]] 결정 6) |
+| `SparkLine` | 눈금 없는 작은 꺾은선과 옅은 채움 · 끝 점. 값이 둘 미만이면 가운데 평평한 선. MASPI 카드 · 시세 줄 · today 위젯([[ADR-071]] 결정 13) |
+| `DifficultyExpander` | 난이도를 고르는 곳 모두가 쓰는 고르개. 고른 난이도 배지가 펼쳐져 모든 난이도가 된다. 오른쪽 끝에 붙으면 `align="end"` 로 왼쪽으로 펼치고 화살표도 왼쪽에 선다. 펼친 줄 뒤에 바탕을 깔지 않는다([[ADR-074]] 결정 8, [[ADR-093]] 결정 2 · 3) |
+| `FadedIllustration` · `IllustratedCard` | 카드 안 일러스트와 베일 · 그림을 까는 카드 껍데기. 카드 안 글자의 색 기준을 그림 위 색(`media-*`)으로 바꾼다 |
+| `MvpGradeGrid` · `MvpPlate` | MVP 등급 고르기 · 등급 명패([[ADR-050]]) |
+| `NexonLoginButton` | 넥슨 로그인 버튼([[ADR-025]]) |
+| `ApiKeyLoginButton` | 넥슨 로그인 입구가 꺼졌을 때 넥슨 버튼 자리에 서는 `API 키로 로그인`. 넥슨 버튼과 같은 비율 · 모서리 6 · 열쇠 아이콘에 테마 `primary` 바탕이다([[ADR-025]] 결정 9) |
+| `ValuableDropMark` | 고가 드롭 표시. 그림 셋과 나머지 `+N`([[ADR-092]]) |
+| `AuroraText` | 오로라 그라디언트 글자([[ADR-092]]) |
+| `PeriodStepper` | 기간 이동 줄. 다섯 화면이 함께 쓴다([[ADR-092]] 결정 10) |
+
+#### organisms
+
+| 부품 | 하는 일 |
+|---|---|
+| `BottomSheet` · `SheetActionButton` | 바텀시트 껍데기. 상단 시트를 뒤집은 떠 있는 모양이고, 다크에서 안쪽 표면을 한 칸 올린다. `SheetActionButton` 은 바닥 줄의 주 버튼이고, 시트 아래 곡률에 맞춘 알약이다 |
+| `TopSheet` | 위에서 내려오는 떠 있는 시트. 끌면 늘어났다 돌아오고, 치는 칸을 직접 품는다([[ADR-062]] 결정 15) |
+| `InputCard` | 키보드 위에 뜨는 입력 카드. `InputCardHost` 는 앱 셸에 한 번만 둔다. 패널은 `ModalSurface` 이고, 값 칸은 `card-inset` 바탕에 커서가 보일 때만 테마색 그림자가 번진다([[ADR-062]] 결정 17). `unitKey` 를 넘기면 금액 단위 세그먼트(`기본` · `만` · `억`)가 선다([[ADR-082]] 결정 13). `multiline` 이면 세 줄로 열려 네 줄까지 자라는 글자 칸이다([[ADR-091]] 결정 14). `suggestions` 를 넘기면 값 칸과 버튼 줄 사이에 높이가 정해진 아이템 목록(세 줄 반)이 서고, `pickOnly` 면 목록의 이름만 받는다([[ADR-209]] 결정 9). `pickOnly` 가 아니고 맞는 아이템이 없으면 `‘친 글자’ 직접 입력` 한 줄이 서고 누르면 `입력` 과 같다([[ADR-048]] 결정 18). 숫자 칸에 `min` 을 넘기면 그보다 적은 값에서 `입력` 이 안 눌린다([[ADR-049]] 결정 17) |
+| `BossPicker` | 보스 고르기의 본문 · 선택 줄 · 난이도 팝오버. 파티 스케줄과 주간 보스 수입 계산기가 쓴다([[ADR-051]] 결정 13) |
+| `Modal` · `NoticeModal` | 가운데 모달(테두리 없는 패널 `Modal.Card` · 껍데기 `ModalSurface`) · 알림 모달 틀([[ADR-062]] 결정 8). `NoticeModal` 은 `icon` 을 비우면 배지 없이 제목만 선다. 아래 칸이 무엇을 다루는지 보여 주는 확인(인벤토리 삭제)이 쓴다([[ADR-209]] 결정 11). 닫을 수 있는 모달은 모두 오른쪽 위 닫기 X 를 둔다. `NoticeModal` 은 `onClose` 를 받으면 X 를 세우고, 잠금은 `onClose` 를 넘기지 않는다. 물러나기만 하는 길(`나중에` · `취소`)은 글자 버튼이 아니라 이 X 다 |
+| `LoadingModal` · `TaskProgressModal` · `TaskResumeModal` | 불러오는 중 모달 · 오래 걸리는 작업 진행률 · 이어서 하기([[ADR-023]]) |
+| `CalendarPopover` · `TimePopover` | 날짜 · 시각 팝오버 |
+| `SelectField` · `AccountSelect` · `WidgetSelect` | 드롭다운 · 메이플 ID 드롭다운 · 위젯 제목 줄 드롭다운. 자리 재기와 목록 오버레이는 `SelectField` 하나가 쥐고, 나머지 둘은 그 위에 칸과 줄 모양만 얹는다([[ADR-062]] 결정 19). `WidgetSelect` 를 카드 밖 화면 바탕에 두면 `onPage` 로 칸을 카드 색으로 칠한다. 보기에 그림(`icon`)을 주면 닫힌 칸과 목록 줄 모두 이름 앞에 16 크기로 선다. 가계부 캐릭터 드롭다운의 월드 엠블럼과 같은 크기다. 보기가 많으면 `listMaxHeight` 로 목록 높이에 상한을 두고 나머지는 스크롤시킨다(MASPI 월드 고르개). 드롭다운은 위로 열리면 펼치는 움직임과 그림자도 뒤집어, 칸에 닿는 쪽에서부터 펼쳐지고 그림자는 칸에서 먼 쪽으로 진다([[ADR-062]] 결정 9) |
+| `SelectChevron` | 드롭다운 칸 끝의 화살표. 열리면 뒤집힌다. 칸 내용을 직접 그리는 드롭다운도 끝에 이것을 둔다 |
+| `FaqSheet` · `FaqButton` | 설명용 바텀시트 · 화면 머리 제목 옆에서 그 화면의 FAQ 시트를 여는 물음표. 진입 전 화면(로그인 · 캐릭터 설정 · MVP 등급 둘)은 같은 부품의 글자 모양 `자주 묻는 질문` 을 쓴다. 글자 모양은 진입 전 화면에서만 쓴다. 묶음에 문항이 없으면 아무것도 그리지 않는다([[ADR-150]]) |
+| `SpeedDial` | 펼치는 ＋. ＋ 는 `Fab` 이다 |
+| `Toast` | 토스트와 쌓기(`ToastStack`). 테두리 없이 그림자로 뜨고, 남은 시간은 닫기 버튼 둘레의 `TimerRing` 이 보인다. 같은 토스트는 한 장만 뜬다([[ADR-061]] 결정 11 · 12) |
+| `ErrorBoundary` | 렌더 예외 폴백([[ADR-022]]) |
+| `BottomBar` | 하단바와 바 위 슬롯(`BottomBarOverlay`)([[ADR-059]]) |
+| `CharacterPortrait` · `CharacterRail` · `CharacterRow` · `CharacterManage` · `CharacterUnavailableNotice` | 캐릭터 초상화 · 레일 · 행 · 관리 격자 · 조회 불가 안내([[ADR-029]] · [[ADR-031]]) |
+| `PartySizeModal` · `FeeRow` | 파티 인원 모달 · 수수료 줄([[ADR-038]] · [[ADR-050]]) |
+| `DropEffectOverlay` | 고가 드롭 연출([[ADR-045]]) |
+| `HologramSheen` | 고가 드롭 카드 · 보스 행 전면에 깔리는 오로라 금속빛. 금속 띠와 오로라 띠가 5초 경로를 따라 엇갈려 흐른다([[ADR-092]] 결정 2) |
+
+#### templates
+
+| 부품 | 하는 일 |
+|---|---|
+| `ScreenScroll` | 탭 화면과 하위 페이지의 스크롤 셸. 안전영역 페이드 · 하단 인셋 · 당겨서 새로고침을 맡는다 |
+| `EntryScroll` | 앱 진입 전 화면의 셸. 헤더 줄과 고정 액션 바가 있다. 헤더 줄 오른쪽 끝에 FAQ 입구를 받는다 |
+| `PageHeader` · `PageHeaderTitleRow` | 헤더 셸 · 제목 줄과 갱신 시각 줄 |
+| `ThemeBackdrop` | 화면마다 함께 그리는 배경 이미지([[ADR-055]]) |
+
+### 관련 소스
+
+| 파일 | 하는 일 |
+|---|---|
+| `lib/nativewind-interop.ts` | 써드파티 컴포넌트의 `className` 등록(`Svg` · `LinearGradient` · `AnimatedView` · `withIconInterop`) |
+| `components/atoms/Text/font-scaling.ts` · `app-font.ts` | 글자 크기 · 줄 높이에 앱 배수 곱하기 · 글꼴 이름과 기본 글자 스타일 |
+| `lib/text-size.ts` · `features/text-size/scale.ts` · `theme/text-scale.ts` | 글자 크기 네 단계와 배수 · 지금 배수를 담는 한 칸 저장소 · 그 칸에 상한을 걸어 읽는 훅(`useTextScale`) |
+| `lib/screen-layout.ts` | 화면 크기 구간과 콘텐츠 폭(`resolveScreenLayout` · `useScreenLayout`) |
+| `lib/safe-area.ts` | 화면이 쓰는 위아래 안전영역 값(안드로이드 하한 48 · 34, 오른쪽 레일 화면의 위쪽 + 24) |
+| `lib/image-aspect.ts` · `lib/image-crop-layout.ts` | 이미지 두 축 지정 · 크롭 배치 |
+| `lib/modal-metrics.ts` · `lib/number-pad-metrics.ts` · `lib/place-dropdown.ts` · `lib/popover-anchor.ts` | 모달 상한 · 숫자 판 판정 · 드롭다운과 팝오버 위치 · 꼬리 위치 |
+| `lib/shadow.ts` · `lib/fab-metrics.ts` | `boxShadow` 변환 · 떠 있는 원의 위치와 그림자 |
+| `hooks/useLoopedValue.ts` · `useSlidingThumb.ts` · `usePopoverPlacement.ts` · `usePullRefresh.ts` | 반복 모션 · 세그먼트 상자 · 팝오버 위치 · 당긴 회차 |
+| `features/refresh/freshness.ts` | 갱신 시각(`useRealtimeFetchedAt`). 스케줄 회차 쿼리의 `dataUpdatedAt` 과 오늘 강화 쿼리의 시각 중 늦은 쪽 |
+| `features/refresh/progress.ts` | 갱신 진행률(`useRefreshProgress`) |
+| `features/input-card/store.ts` · `keyboard-height.ts` · `storage/keyboard-height.ts` | 입력 카드 열기 · 기기 키보드 높이 저장 |
+| `features/input-card/meso-unit.ts` · `storage/meso-unit.ts` | 금액 칸마다 고른 단위 기억 |
+| `theme/ThemeProvider.tsx` | 앱 루트 바탕색 |
+| `apps/mobile/android/.../AppFeatureFlags.kt` | 안드로이드 RN 플래그(`enablePreparedTextLayout` 켜기 · `enableFontScaleChangesUpdatingLayout` 끄기) |
+| `apps/mobile/android/.../PhysicalDensity.kt` | 안드로이드 화면 배율을 실제 밀도로 다시 계산 |
+
+### 화면 틀
+
+| 항목 | 동작 |
+|---|---|
+| 스크롤 | 화면마다 `ScreenScroll` 하나. 헤더도 함께 스크롤되고 고정 영역이 없다. 화면 아래의 저장 · 적용 버튼 바(`SettingsActionBar` · `EntryScroll` 의 `footer`)만 예외다([[ADR-063]] 결정 1) |
+| 헤더 | 제목 줄 + 갱신 시각 줄 + 다른 페이지로 가는 것. 주기 · 필터 탭은 제목 덩어리 오른쪽(`trailing`). 뒤로 · 설정 원(36)이 서는 제목 줄은 36 이다 |
+| 간격 | 헤더와 콘텐츠, 블록끼리 `gap-2`(8). 헤더는 아래 여백이 없다 |
+| 상단 안전영역 | 헤더가 패딩으로 차지한다. `ScreenScroll` 은 헤더를 반드시 받는다 |
+| 안전영역 페이드 | 위는 상단 안전영역에서, 아래는 하단바 캡슐의 한가운데에서 콘텐츠가 투명해진다 |
+| 하단 인셋 | 탭 화면은 하단바 몫까지 콘텐츠 여백. 안드로이드 하위 페이지와 버튼 줄 없는 진입 화면은 내비 바 위에서 스크롤 상자가 끝난다 |
+| 글자 크기 | 시스템 배수는 끈다. 앱 설정의 배수(0.9 · 1.0 · 1.1 · 1.2)를 모든 글자의 크기와 줄 높이에 곱한다. 배수는 콘텐츠 폭 ÷ 360 을 넘지 않는다 |
+| 화면 배율 | 안드로이드 1dp 의 실제 길이를 아이폰 17 Pro 의 1pt(1인치에 153.33)에 맞춘다. 시스템 확대는 따르되 화면 폭이 320 보다 좁아지지 않는다. 모든 화면은 폭 320 에서 깨지지 않아야 한다 |
+| 글꼴 | Pretendard. 굵기는 400 · 600 · 700 |
+
+### 화면 크기
+
+화면 크기 구간은 `lib/screen-layout.ts` 의 `resolveScreenLayout` 하나가 정한다. 화면마다 따로 판정하면 기준이 갈리기
+때문이다. 왜 이렇게 나눴는지는 [[ADR-191]] 에 있다.
+
+| 구간 | 조건 | 기기 | 콘텐츠 폭 | 하단바 |
+|---|---|---|---|---|
+| `phone` | 아래에 들지 않는다 | 바형 폰 · 태블릿 · 안드로이드 전부(갤럭시 Z 폴드8 외부 · 안쪽 화면 포함) | 창 폭 | 아래에 가로로 뜬다 |
+| `side-rail` | iOS 이고 오른쪽 안전영역이 0 보다 크다. 화면 크기는 보지 않는다. 안드로이드의 옆 안전영역은 화면 구멍 자리라 판정에 안 쓴다 | 아이폰 듀오 외부 화면(창 466) · 안쪽 화면(가로 951). 둘 다 오른쪽 안전영역 84 | 창 폭 − 오른쪽 안전영역 | 오른쪽 안전영역에 세로 막대로 선다 |
+
+태블릿과 접는 폰의 안쪽 화면(짧은 변 600 이상)은 전용 배치를 두지 않고 바형 폰 배치를 그대로 쓴다(사용자 지정 2026-11-15).
+오른쪽 안전영역이 있는 듀오 안쪽 화면만 `side-rail` 이다.
+가로로 돌려도 같은 배치다. 하단바와 넥슨 로그인 버튼은 폭 420 에서 멈춰 가운데에 서고([[ADR-025]] 결정 5), 콘텐츠는 창 폭만큼 늘어난다.
+
+창 폭이 필요하면 `useWindowDimensions` 대신 `useScreenLayout()` 의 콘텐츠 폭을 쓴다. 창 폭으로 계산하면 `side-rail` 에서
+콘텐츠가 오른쪽 안전영역으로 넘친다. 창 전체를 덮는 테마 배경 그림 · 부트 스플래시 · 드롭 연출과 하단바만 창 폭을 쓴다.
+시트 · 모달 · 입력 카드도 본문은 콘텐츠 폭 안에 서고, 스크림만 창 전체를 덮는다.
+
+`side-rail` 에서는 위쪽 안전영역에 24 를 더하고, 화면 틀의 콘텐츠 끝 여백도 아래쪽 안전영역 + 24 다. 위쪽 안전영역이 0
+이라 그대로 두면 헤더가 화면 위 끝에 붙기 때문이다. 세로 막대 · ＋ · 토스트는 아래쪽 안전영역을 그대로 기준으로 삼는다.
+＋ 는 콘텐츠 오른쪽 끝에서 16, 아래쪽 안전영역 위 12 에 뜬다.
+
+### 상태 표시
+
+| 상황 | 부품 | 모습 |
+|---|---|---|
+| 캐릭터를 고르지 않은 화면 | `EmptyState` `page` | 64px 배지에 단풍잎, 카드 없음 |
+| 목록이 비었다 | `EmptyState` `inline` | 카드 안 48px 배지에 내용 아이콘. 갈 곳이 앱 안에 있을 때만 CTA |
+| 목록 · 카드를 기다린다 | `LoadingState` | 결과와 같은 카드 안에 스피너와 `~하고 있어요` |
+| 버튼 동작을 기다린다 | `Button` `busy` | 라벨을 가리고 16px 스피너를 겹친다 |
+| 몇 개 중 몇 개를 끝냈다 | `ProgressBar` | 얇은 바 하나 |
+| 받아 오지 못했다(대신 보여 줄 내용 없음) | `ErrorState` | 경고 아이콘 · 제목 · 설명 · 원인을 푸는 버튼 |
+| 받아 오지 못했다(낡은 목록 있음) | `StaleBanner` | 목록 위 한 줄 |
+| 받아 오지 못했다(다른 내용이 남음) | 토스트 | `2캐릭터를 불러오지 못했습니다` 처럼 한 줄 |
+| 데이터가 언제 것인가 | `DataFreshness` | 제목 아래 `14:03:22 기준`. 넥슨 실시간 조회가 끝날 때만 바뀐다 |
+
+문구는 대기가 `~하고 있어요`, 실패가 `~습니다` 로 끝난다.
+
+### 당겨서 새로고침
+
+| 화면 | 당기면 다시 받는 것 |
+|---|---|
+| today | 컨텐츠 · 보스 · 보스 수익 · 드롭 히스토리 · 공지 배너(`Promise.allSettled`), 끝나면 대표 캐릭터 프로필을 다시 읽는다 |
+| 컨텐츠 · 보스 스케줄러 | `refresh(trackedOcids)` |
+| 보스 수익 | 원장 `live` · `window` |
+| 가계부 · 통계 | 원장 `live` · `window` · `enhancement` |
+| 설정 · 공지 목록 | 그 화면의 재조회 |
+
+인디케이터는 OS 것이고 사용자가 당긴 동안만 돈다. 상단 페이드 아래로 내려 그린다(iOS 페이드 높이 ·
+안드로이드 페이드 높이 − 24). 화면에 그릴 것이 없을 때만 400ms 뒤 로딩 모달이 뜬다.
+
+### 떠 있는 것
+
+| 부품 | 열기 | 닫기 | 높이 |
+|---|---|---|---|
+| `BottomSheet` | 부모가 마운트 | 스크림 탭 · 끌어 내리기 | 내용, 상한은 상단 안전영역 아래 |
+| `TopSheet` | 부모가 마운트 | 스크림 탭 · 위로 밀기 · 뒤로가기 | 내용, 상한은 키보드 위에 남은 높이 |
+| `InputCard` | 시트 칸을 누르면 `openInputCard` | `✕` · 뒤로 가기(값 버림), 확인(값 넘김). 스크림 탭은 키보드만 내림 | 키보드 위 |
+| `NumberPad` | 판 경로에서 값 칸을 누름 | 판 `확인` · 판 바깥 탭(판만 내림) | 104 |
+| `Modal` · `NoticeModal` | 부모가 `visible` | `onClose` 가 정한다. `onClose` 가 있으면 오른쪽 위 닫기 X 가 서고 X 도 `onClose` 다 | 안전영역 안 상한, 버튼 줄 고정 |
+| `Popover` | 앵커를 누름 | 화면 어디든 탭 | 앵커 위아래 중 넓은 쪽, 안 되면 가운데 |
+| `SpeedDial` | ＋ | 스크림 탭 · `×` · 항목 고르기 | ＋ 위로 항목 수만큼 알약 |
+
+그리는 순서는 아래에서 위로 `화면 < 하단바 < 바 위 슬롯 < 안내 · 토스트 < 시트 < 입력 카드` 다.
+
+### 누름 표시
+
+앱의 어떤 것도 누르는 동안 흐려지지 않는다(사용자 지정, [[ADR-250]] 결정 1). 카드 · 버튼 · 글자 링크 · 입력 칸 모두
+같다. `active:opacity-*` · `TouchableOpacity` · `activeOpacity` 를 쓰지 않고, `Pressable` 의 `style` 함수에서 `pressed` 로
+투명도를 바꾸지도 않는다. 카드 하나가 통째로 흐려지면 그 카드만 다른 카드와 따로 놀아서 카드에서 먼저 걷었고, 그 규칙을
+앱 전체로 넓혔다. 흐려짐을 걷은 자리에 다른 누름 표시를 대신 넣지 않는다.
+
+누르는 동안 바탕색이 바뀌는 것(`active:bg-*`), 보스 스케줄러 카드가 살짝 작아지는 것(`active:scale-[.985]`), 머리 원 버튼과
+하단바 ← 원이 커지고 누름 바탕이 깔리는 것은 흐려짐이 아니라 그대로 둔다. 막힌 버튼을 흐리게 그리는 것도 누름 표시가 아니라 그대로 둔다([[ADR-250]] 결정 2).
+
+### 모서리
+
+앱에는 뾰족한 모서리를 되도록 두지 않는다(사용자 지정). 색을 칠한 조각은 작아도 모서리를 둥글게 깎는다.
+띠 · 세로선 · 막대처럼 사각형으로 그리기 쉬운 조각이 특히 그렇다. 시간표의 3시간 띠는 `rounded-md`,
+지금 시각 선은 `rounded-full` 이다.
+
+## 웹
+
+웹은 Next.js 와 Tailwind CSS v4 로 그린다([[ADR-307]] 결정 8). 앱 부품의 구조와 모양을 따르고 색만 웹 것을 입힌다([[ADR-335]] 결정 2).
+화면의 디자인 결정은 [[ADR-335]] 에 있다.
+
+### 관련 소스
+
+| 파일 | 하는 일 |
+|---|---|
+| `apps/web/src/app/globals.css` | 색 변수의 라이트 · 다크 값 · 글꼴 · 문서 바탕. Tailwind 기본 색과 글꼴은 지운다 |
+| `apps/web/tailwind.config.cjs` | `packages/tokens/typography.cjs` 의 글자 계단을 Tailwind 에 넘긴다. `globals.css` 가 `@config` 로 읽는다 |
+| `apps/web/src/theme/theme-boot.ts` | 첫 그림 전에 `<html data-theme>` 을 거는 스크립트(`THEME_BOOT_SCRIPT`)와 고른 테마의 저장 키 |
+| `apps/web/src/components/atoms/icons.tsx` | `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon`. 좌표는 앱과 같은 `packages/tokens/icon-paths.ts` 다 |
+| `apps/web/src/components/atoms/InventoryButton.tsx` | 상단 바의 인벤토리 창 단추 |
+| `apps/web/src/components/molecules/BrandLogo.tsx` | 단풍잎과 `메이플 루틴` 글자. 상단 바와 footer 가 같이 쓴다 |
+| `apps/web/src/components/molecules/SubTabs.tsx` | 상단 바 둘째 줄의 2차 메뉴 |
+| `apps/web/src/components/organisms/WebTopBar.tsx` | 상단 바. 동작은 [내비게이션](./navigation.md) 의 `웹` 에 있다 |
+| `apps/web/src/components/organisms/WebFooter.tsx` | 모든 페이지 끝의 footer |
+| `apps/web/src/components/templates/PageFrame.tsx` | 상단 바 · 공지 줄 자리 · 본문 · footer 를 쌓는 페이지 틀 |
+| `apps/web/scripts/check-export.mjs` | 내보낸 HTML · CSS 가 다른 출처를 부르지 않는지, 테마 스크립트가 `<head>` 에 있는지 본다. `pnpm build:web` 이 빌드 뒤에 돌린다 |
+
+부품 폴더는 앱처럼 `atoms` · `molecules` · `organisms` · `templates` 넷이고, Figma `Web/Atoms` · `Web/Molecules` · `Web/Organisms` ·
+`Web/Templates` 와 짝이다. 한 페이지만 쓰는 부품은 그 페이지를 만들 때 더한다.
+
+### 색
+
+웹은 앱의 직업 테마 없이 라이트 · 다크 둘이다([[ADR-086]] 결정 6). 값은 Figma 변수 컬렉션 `Web 후보 색` 의 두 모드이고 `globals.css` 에
+적는다. 이름은 앱과 같은 `--color-*` 규칙이라 `bg-panel` · `text-text-muted` 처럼 앱과 같은 클래스로 칠한다.
+
+| 묶음 | 이름 |
+|---|---|
+| 면 | `bg` · `panel` · `field` · `hover` · `line` · `popover` · `scrim` |
+| 글자 | `text` · `text-muted` · `text-subtle` |
+| 서비스 색 | `accent` · `accent-soft` · `accent-ink` · `on-accent` |
+| 수입 · 지출 · 완료 | `rise` · `rise-soft` · `fall` · `fall-soft` · `success` · `success-soft` |
+| 컨트롤 | `control-track` · `control-thumb` · `control-ink-off` |
+| 차트 | `chart-2` ~ `chart-4` · `donut-slice-0` ~ `4` · `stats-slice-rise-0` ~ `4` · `stats-slice-rise-rest` · `stats-slice-fall-0` ~ `4` · `stats-slice-fall-rest` |
+| 그림 위 | `media-surface` · `media-surface-2` · `media-ink` · `media-ink-muted` · `media-done` · `media-done-ink` |
+
+Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰면 라이트 · 다크 한쪽에서만 맞는 색이 생기기 때문이다. 다크 값은
+`:root[data-theme='dark']` 에 같은 이름으로 다시 적는다.
+
+처음 연 브라우저는 기기 설정(`prefers-color-scheme`)을 따르고, 고른 테마가 `localStorage` 의 `web-theme` 에 있으면 그 값을 쓴다
+([[ADR-307]] 결정 10). `THEME_BOOT_SCRIPT` 가 `<head>` 에서 본문보다 먼저 돌아 첫 화면이 다른 색으로 깜빡이지 않는다. 고른 값이 없는
+동안은 기기 설정이 바뀌면 따라가고, 다른 탭에서 고르면 이 탭도 바뀐다.
+
+### 글자와 글꼴
+
+| 항목 | 값 |
+|---|---|
+| 크기 · 줄 높이 · 굵기 | 앱과 같은 `packages/tokens/typography.cjs` 의 표. 역할마다의 값은 [글자 체계](./design-system/typography.md) 다. Tailwind 기본 계단(`text-4xl` · `font-light` 등)은 생기지 않는다 |
+| 글꼴 | Pretendard Variable. npm `pretendard` 의 동적 서브셋(woff2 92개)을 웹과 함께 낸다. 화면에 나온 글자가 든 조각만 받고, 다른 글꼴 서버를 부르지 않는다 |
+
+### 페이지 틀
+
+모든 페이지는 `PageFrame` 하나로 쌓는다. 본문은 화면 가운데 폭 1200 이다([[ADR-335]] 결정 20).
+
+| 위에서부터 | 높이 · 간격 |
+|---|---|
+| 위 여백 | 24 |
+| 상단 바(`WebTopBar`) | 86. 2차 메뉴가 없는 페이지도 같다([[ADR-335]] 결정 27) |
+| 공지 줄 자리 | 위 13 · 높이 54 · 아래 19. 공지를 그리기 전까지 비워 둔다 |
+| 본문 | 위끝 196. 최소 높이 `calc(100dvh - 472px)` |
+| footer(`WebFooter`) | 본문 아래 48. 단풍잎 칸은 footer 위끝에서 228 아래에 높이 120 이다 |
+
+본문 최소 높이는 화면 높이에서 본문 위끝 196, footer 위 여백 48, 단풍잎 칸 위끝 228 을 뺀 값이다. 내용이 짧아도 스크롤 맨 위에서
+단풍잎 칸이 보이지 않게 하려는 것이다([[ADR-335]] 결정 8). 고정 값으로 두면 더 큰 화면에서 단풍잎 칸이 올라온다.
+
+footer 는 로고와 소개 한 줄, `안내` · `문의 · 버그 제보` · `앱 받기` 링크 열, 저작권과 NEXON 출처 · 비제휴 고지, 흩뿌린 단풍잎 열다섯이다.
+바깥 주소는 앱과 같은 core 의 `constants/links.ts` 에서 가져오고 새 탭에서 연다. `개발 노트` 는 창으로 열 것이라 그 창을 만들 때까지
+누를 수 없다. 단풍잎은 `accent` 색이고 자리 · 크기 · 각도 · 불투명도는 Figma `WebFooter` 와 같다.
+
 ## 테스트
 
 규칙이 문서에만 있으면 다음 화면에서 조용히 어긋난다. 그래서 화면 전체를 훑는 정책 테스트로 지킨다.
@@ -333,5 +419,7 @@
 | `apps/mobile/src/__tests__/{top,bottom}-safe-area-policy.test.ts` | 화면이 인셋을 직접 읽지 않는가 |
 | `apps/mobile/src/__tests__/mask-policy.test.ts` | 마스크 라이브러리 패치 |
 | `apps/mobile/src/__tests__/period-stepper-policy.test.ts` | 기간 이동 줄을 화면이 직접 그리지 않는가 |
+| `apps/web/src/theme/__tests__/theme-boot.test.ts` | 웹: 고른 테마가 없으면 기기 설정을, 있으면 그 값을 거는가. 저장소를 못 읽는 브라우저 · 기기 설정 바뀜 · 다른 탭에서 고름 |
+| `apps/web/scripts/__tests__/check-export.test.mjs` | 웹: 내보낸 파일이 다른 출처의 스크립트 · 스타일시트 · CSS url 을 부르지 않는가, 테마 스크립트가 `<head>` 에 있는가 |
 
 부품마다의 테스트는 각 ADR 의 `테스트` 표에 있다.

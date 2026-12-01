@@ -15,7 +15,7 @@ import { useAccountManageOpenStore } from '@maple-routine/core/features/account-
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { ApiKeyNoticeModal } from '../ApiKeyNoticeModal'
-import { GUIDE_URL } from '../api-key-links'
+import { GUIDE_URL } from '@maple-routine/core/constants/links'
 import { keepWords } from '@maple-routine/core/lib/keep-words'
 
 const { openInAppBrowser } = jest.requireMock('../../../native/in-app-browser') as Record<string, jest.Mock>
