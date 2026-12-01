@@ -1,12 +1,12 @@
 /**
- * 앱이 중간에 닫혀 끝나지 않은 작업을 이어서 할지 묻는 모달. 제목 · 설명 · 버튼은 모든 작업이 같이 쓰고, 작업 줄만 작업이 준다.
- *
- * 작업 이름을 제목에 넣지 않는 것은 이름마다 조사(이/가)가 갈려서다. 미룰 수 없어 버튼이 하나이고 바깥 탭 · 뒤로가기로 안 닫힌다.
+ * 앱이 중간에 닫혀 끝나지 않은 작업을 이어서 할지 묻는 모달. 제목 · 설명 · 버튼은 모든 작업이 같이 쓰는 core 문구이고, 작업 줄만
+ * 작업이 준다. 미룰 수 없어 버튼이 하나이고 바깥 탭 · 뒤로가기로 안 닫힌다.
  *
  * @example <TaskResumeModal tasks={resume} busy={false} onResume={resumePending} />
  */
 import { View } from 'react-native'
 
+import { TASK_RESUME_COPY, TASK_RESUME_DESCRIPTION } from '@maple-routine/core/features/resumable-task/copy'
 import { ProgressBar, RefreshCwIcon, Text } from '../../atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { INSET_ROW_CLASS } from '../../molecules/InsetRow/InsetRow'
@@ -31,7 +31,7 @@ export function TaskResumeModal(props: {
     <NoticeModal
       icon={RefreshCwIcon}
       tone="primary"
-      title="끝나지 않은 작업이 있어요"
+      title={TASK_RESUME_COPY.title}
       content={
         <View className="gap-1.5">
           {props.tasks.map((task, index) => {
@@ -58,8 +58,8 @@ export function TaskResumeModal(props: {
           })}
         </View>
       }
-      description="앱이 중간에 닫혀 멈춘 작업이에요. 멈춘 곳부터 이어서 진행해요."
-      action={{ label: '이어서 진행하기', onPress: props.onResume, busy: props.busy }}
+      description={TASK_RESUME_DESCRIPTION.app}
+      action={{ label: TASK_RESUME_COPY.action, onPress: props.onResume, busy: props.busy }}
       testId="task-resume"
     />
   )

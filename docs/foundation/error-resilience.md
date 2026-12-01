@@ -19,7 +19,9 @@
 | `app/boss-profit/CharacterIssue.tsx` | 동기화에 실패한 캐릭터 카드의 아이콘과 설명 팝오버 |
 | `features/boss-profit/sqlite-guards.ts` | SQLite 호출의 5초 시간 제한(`withSqliteFallback` · `withSqliteTimeout`) |
 | `components/organisms/ErrorBoundary/` | 렌더 중 예외가 나면 그리는 폴백. `apps/mobile/App.tsx` 가 앱 전체를 감싼다 |
-| `features/resumable-task/` · `app/resumable-task/` | 이어서 하는 작업의 러너 · 등록부 · 모달을 띄우는 `TaskHost` |
+| `features/resumable-task/` | 이어서 하는 작업의 러너 · 등록부(`registry.ts`) · 이어서 하기 문구(`copy.ts`). 앱과 웹이 같이 쓴다 |
+| `app/resumable-task/TaskHost.tsx` | 앱의 진행률 · 이어서 하기 모달을 띄우는 자리 |
+| `apps/web/src/app/resumable-task/task-host.tsx` · `apps/web/src/components/organisms/TaskWindows.tsx` | 웹의 작업 진행 창 · 이어서 하기 창과 그 창을 세우는 자리 |
 | `storage/pending-tasks.ts` | 끝나지 않은 작업 표시(Preferences `pendingTasks`) |
 | `storage/record-revision-batch.ts` | 기록을 여러 건 쓰는 반복의 판 알림을 한 번으로 모은다 |
 | `features/query/invalidation.ts` | 표의 판이 오르면 그 표를 읽는 쿼리를 무효화한다. 기록을 쓴 쪽이 화면을 몰라도 된다([[ADR-142]] 결정 6) |
@@ -105,10 +107,14 @@
 | 실패 | 토스트 `작업을 마치지 못했습니다`. 표시는 남는다 |
 | 앱을 다시 엶 | `TaskResumeModal`. 버튼은 `이어서 진행하기` 하나다. MVP 등급 모달보다 먼저 뜬다 |
 
+웹도 같은 러너와 등록부를 쓴다. 표시는 이 브라우저의 설정 저장소에 남는다. 진행률은 400 `TaskProgressWindow`, 다시 열었을 때의
+확인은 400 `TaskResumeWindow` 이고, 둘 다 닫을 수 없다. 확인 창의 설명만 `페이지가 중간에 닫혀 멈춘 작업이에요.` 로 앱과 다르다. 웹에서
+중간에 닫히는 것은 페이지이기 때문이다. 웹의 MVP 등급 묻는 창도 앱처럼 작업이 끝난 뒤에 선다.
+
 새 작업을 붙이는 방법은 다음과 같다.
 
 1. `features/resumable-task/task.ts` 의 `ResumableTask` 로 정의한다. 단계마다 `remaining` 과 `runChunk` 를 둔다.
-2. `app/resumable-task/registry.ts` 에 한 줄을 더한다. 빠뜨리면 그 작업의 표시는 다음에 열 때 묻지 않고 지워진다.
+2. `features/resumable-task/registry.ts` 에 한 줄을 더한다. 빠뜨리면 그 작업의 표시는 다음에 열 때 묻지 않고 지워진다.
 3. `useTaskRunnerStore.getState().run([task])` 로 돌린다.
 
 ## 기록 판 알림

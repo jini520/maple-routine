@@ -4,6 +4,7 @@ import { CHARACTER_ISSUE_EXPLANATION, type CharacterIssue } from '@maple-routine
 import Link from 'next/link'
 import type { RefObject } from 'react'
 
+import { CHARACTER_MANAGE_HREF } from '../../navigation/settings-links'
 import { AnchoredPopover } from '../molecules/AnchoredPopover'
 
 /**
@@ -30,7 +31,7 @@ export function CharacterIssuePopover({
       <p className="text-xs text-text-muted">{copy.body}</p>
       {issue === 'unavailable' ? (
         <span className="flex justify-end pt-[5px]">
-          <Link href="/settings" className="flex h-7 items-center rounded-full bg-accent-soft px-[11px] text-xs font-bold text-accent-ink hover:brightness-95">
+          <Link href={CHARACTER_MANAGE_HREF} className="flex h-7 items-center rounded-full bg-accent-soft px-[11px] text-xs font-bold text-accent-ink hover:brightness-95">
             캐릭터 관리로 이동
           </Link>
         </span>

@@ -6,6 +6,7 @@ import { AlertTriangle, Leaf, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import type { ComponentType, ReactNode } from 'react'
 
+import { CHARACTER_MANAGE_HREF } from '../../navigation/settings-links'
 import { IconBadge, type IconBadgeTone } from '../atoms/IconBadge'
 import { ProfitIcon } from '../atoms/icons'
 import { Spinner } from '../atoms/Spinner'
@@ -85,7 +86,7 @@ function StateBody({ state }: { readonly state: Exclude<BossProfitBodyState, { k
           title="추적 중인 캐릭터가 없습니다"
           description="설정에서 캐릭터를 선택하면 수입 현황을 확인할 수 있습니다"
           action={
-            <Link href="/settings" className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent">
+            <Link href={CHARACTER_MANAGE_HREF} className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent">
               캐릭터 선택하러 가기
             </Link>
           }

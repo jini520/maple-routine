@@ -1,7 +1,7 @@
 /**
  * 이어서 하는 작업의 정의. 앱이 중간에 닫혀도 다시 열 때 남은 것부터 한다.
  *
- * @see docs/foundation/error-resilience.md 앱이 중간에 닫혀도 끝나는 작업
+ * @see docs/foundation/error-resilience.md 이어서 하는 작업
  */
 
 /** 배지 아이콘. 그림은 화면이 고른다(기능 층은 부품을 모른다). */

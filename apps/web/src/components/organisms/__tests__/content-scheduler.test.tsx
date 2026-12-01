@@ -73,7 +73,7 @@ describe('본문', () => {
   it('추적 캐릭터가 없으면 탭 없이 캐릭터를 고르러 가는 안내다', () => {
     const markup = body({ kind: 'no-characters' })
     expect(markup).toContain('표시할 캐릭터가 없습니다')
-    expect(markup).toContain('href="/settings"')
+    expect(markup).toContain('href="/settings/app#characters"')
     expect(markup).not.toContain('role="radiogroup"')
   })
 

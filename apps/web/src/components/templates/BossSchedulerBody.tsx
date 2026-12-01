@@ -7,6 +7,7 @@ import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import { Leaf, ListChecks, SlidersHorizontal } from 'lucide-react'
 import Link from 'next/link'
 
+import { CHARACTER_MANAGE_HREF } from '../../navigation/settings-links'
 import { IconBadge } from '../atoms/IconBadge'
 import { Spinner } from '../atoms/Spinner'
 import { BossRow } from '../molecules/BossRow'
@@ -107,7 +108,7 @@ function NoCharacters() {
         <p className="text-sm font-bold text-text">표시할 캐릭터가 없습니다</p>
         <p className="text-xs text-text-muted">캐릭터를 선택하면 주간·월간 보스 스케줄을 확인할 수 있습니다</p>
       </div>
-      <Link href="/settings" className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent">
+      <Link href={CHARACTER_MANAGE_HREF} className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent">
         캐릭터 선택하기
       </Link>
     </div>

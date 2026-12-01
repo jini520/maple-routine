@@ -199,7 +199,7 @@ describe('요약 띠', () => {
 describe('본문', () => {
   it('추적 캐릭터가 없으면 기간 · 탭 없이 제목과 고르러 가는 안내만 선다', () => {
     const markup = body({ kind: 'no-characters' })
-    expect(markup).toContain('href="/settings"')
+    expect(markup).toContain('href="/settings/app#characters"')
     expect(markup).not.toContain('role="radiogroup"')
     expect(markup).not.toContain('aria-label="이전"')
     expect(markup).not.toContain('보스 관리')

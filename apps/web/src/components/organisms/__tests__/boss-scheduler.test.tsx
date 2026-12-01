@@ -55,7 +55,7 @@ describe('본문', () => {
   it('카드가 있으면 전체 · 솔로 · 파티 필터가 서고, 캐릭터가 없으면 필터 없이 고르러 가는 안내다', () => {
     expect(body(card({ kind: 'pending' }))).toContain('role="radiogroup"')
     const empty = body({ kind: 'no-characters' })
-    expect(empty).toContain('href="/settings"')
+    expect(empty).toContain('href="/settings/app#characters"')
     expect(empty).not.toContain('role="radiogroup"')
   })
 

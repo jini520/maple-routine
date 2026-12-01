@@ -18,6 +18,7 @@ import { CalendarPopover } from '../../components/organisms/CalendarPopover/Cale
 import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { monthKeyOf } from '@maple-routine/core/lib/calendar'
+import { MVP_GRADE_EDIT_COPY, MVP_GRADE_REMOVE_LINE } from '@maple-routine/core/features/mvp-grade/settings-copy'
 import { mvpBenefitText, type MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
 import { editDateBounds, moveGradeEntry, setGradeFrom, type MvpGradeEntry } from '@maple-routine/core/lib/mvp/history'
 
@@ -71,8 +72,8 @@ function GradeSheet(props: {
         <>
           <SheetActionButton label="저장" disabled={disabled} onPress={() => void save()} />
           {props.onDelete !== undefined && (
-            <Pressable role="button" aria-label="이 기록 지우기" onPress={props.onDelete} className="items-center py-2">
-              <Text className="text-xs font-semibold text-error-ink">이 기록 지우기</Text>
+            <Pressable role="button" aria-label={MVP_GRADE_REMOVE_LINE} onPress={props.onDelete} className="items-center py-2">
+              <Text className="text-xs font-semibold text-error-ink">{MVP_GRADE_REMOVE_LINE}</Text>
             </Pressable>
           )}
         </>
@@ -143,7 +144,7 @@ export function GradeChangeSheet(props: SheetBaseProps): React.JSX.Element {
 
   return (
     <GradeSheet
-      title="등급 변경"
+      title={MVP_GRADE_EDIT_COPY.change.title}
       dateSelect={
         <StartDateField
           dateKey={date}
@@ -154,7 +155,7 @@ export function GradeChangeSheet(props: SheetBaseProps): React.JSX.Element {
       }
       grade={grade}
       onGrade={setGrade}
-      description="선택한 날부터 새 등급으로 계산해요."
+      description={MVP_GRADE_EDIT_COPY.change.description}
       canSave
       onSave={() => props.onSave(setGradeFrom(props.history, date, grade))}
       onClose={props.onClose}
@@ -182,11 +183,11 @@ export function GradeEditSheet(
 
   return (
     <GradeSheet
-      title="등급 기록 고치기"
+      title={MVP_GRADE_EDIT_COPY.edit.title}
       dateSelect={<StartDateField dateKey={date} min={bounds.min} max={bounds.max} onChange={setDate} />}
       grade={grade}
       onGrade={setGrade}
-      description="이 날부터 다음 기록 전까지 이 등급으로 계산해요."
+      description={MVP_GRADE_EDIT_COPY.edit.description}
       canSave
       onSave={() => props.onSave(moveGradeEntry(props.history, props.startDate, date, grade))}
       onDelete={props.onDelete}

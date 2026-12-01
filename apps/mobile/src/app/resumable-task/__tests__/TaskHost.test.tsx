@@ -4,7 +4,7 @@ import { act, fireEvent } from '@testing-library/react-native'
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
 import { useTaskRunnerStore } from '@maple-routine/core/features/resumable-task/store'
-import { findResumableTask } from '../registry'
+import { findResumableTask } from '@maple-routine/core/features/resumable-task/registry'
 import { TaskHost } from '../TaskHost'
 
 let checkPending: jest.Mock
