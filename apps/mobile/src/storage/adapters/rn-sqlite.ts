@@ -75,13 +75,6 @@ function createDbConnection(database: string, encryption: string): SqliteDbConne
 }
 
 export const rnSqlitePort: SqlitePort = {
-  // RN 에는 웹 타깃이 없어 `jeep-sqlite`·`sql.js` 폴백을 두지 않는다.
-  isWebPlatform() {
-    return false
-  },
-  // `isWebPlatform()` 이 참일 때만 불리므로 여기까지 오지 않는다. 던지지 않는 이유는 그것이
-  // 이 포트의 계약이기 때문이다. 도달 불가라는 사실을 예외로 표현할 자리가 아니다.
-  async initWebStore() {},
   async isConnection(database) {
     return openDatabases.has(database)
   },

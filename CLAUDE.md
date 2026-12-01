@@ -2,7 +2,7 @@
 
 ## 기술 스택
 - React Native(Expo · Hermes · Metro) 앱 하나로 Android 와 iOS 를 낸다 ([[ADR-005]])
-- pnpm 작업 공간. 앱은 `apps/mobile` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에 있다. 앱은 core 를 `@maple-routine/core/<경로>` 로 가져온다. 패키지는 루트에서 `pnpm install` 로 한 번에 깐다 ([[ADR-005]] 결정 4)
+- pnpm 작업 공간. 앱은 `apps/mobile` 에, 웹(Next.js, 지금은 시험 빌드)은 `apps/web` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에 있다. 앱과 웹은 core 를 `@maple-routine/core/<경로>` 로 가져온다. 패키지는 루트에서 `pnpm install` 로 한 번에 깐다 ([[ADR-005]] 결정 4)
 - TypeScript
 - NativeWind (Tailwind v3 문법을 RN 스타일로 컴파일)
 
@@ -66,11 +66,12 @@
 pnpm install     # 패키지 설치(작업 공간 전체)
 pnpm start       # 개발 서버(Metro)
 pnpm ios         # 개발 빌드를 시뮬레이터 · 기기에 올림(안드로이드는 pnpm android)
+pnpm web         # 웹 개발 서버(next dev). 정적 내보내기는 pnpm build:web
 pnpm lint        # ESLint (저장소 전체)
 pnpm test        # 테스트 (전체, 최종 확인용)
 
-pnpm typecheck                                  # 타입 (전역, 3초. 저장소 루트 · core · 앱을 tsgo 로)
-pnpm exec oxlint apps/mobile/src packages/core  # 린트 (작업 중, 1초). 최종은 pnpm lint
+pnpm typecheck                                  # 타입 (전역, 5초. 저장소 루트 · core · 앱 · 웹을 tsgo 로)
+pnpm exec oxlint apps/mobile/src apps/web/src packages/core  # 린트 (작업 중, 1초). 최종은 pnpm lint
 pnpm exec jest packages/core/lib apps/mobile/src/app/utility # 테스트. **영향 범위만** 지정하는 것이 기본
 
 스토어 빌드는 `docs/foundation/release.md` 를 따른다. `build` 스크립트는 없다.

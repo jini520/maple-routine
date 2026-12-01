@@ -2,8 +2,6 @@
 import { readFileSync } from 'node:fs'
 import { DB_VERSION } from '../migrations'
 
-const isWebPlatformMock = jest.fn()
-const initWebStoreMock = jest.fn()
 const isConnectionMock = jest.fn()
 const createConnectionMock = jest.fn()
 const dbQueryMock = jest.fn()
@@ -21,8 +19,6 @@ const fakeDb = { open: dbOpenMock, execute: dbExecuteMock, query: dbQueryMock, r
 
 beforeEach(async () => {
   jest.resetModules()
-  isWebPlatformMock.mockReset().mockReturnValue(false)
-  initWebStoreMock.mockReset().mockResolvedValue(undefined)
   isConnectionMock.mockReset().mockResolvedValue(false)
   createConnectionMock.mockReset().mockResolvedValue(fakeDb)
   dbQueryMock.mockReset().mockResolvedValue({ values: [{ name: 'world' }] })
@@ -33,8 +29,6 @@ beforeEach(async () => {
   // resetModules 뒤에 주입한다. db.ts가 그때 새로 만들어지는 ports 인스턴스를 읽기 때문이다.
   const { setSqlitePort } = require('../../ports') as typeof import('../../ports')
   setSqlitePort({
-    isWebPlatform: isWebPlatformMock,
-    initWebStore: initWebStoreMock,
     isConnection: isConnectionMock,
     closeConnection: closeConnectionMock,
     createConnection: createConnectionMock,
@@ -43,12 +37,11 @@ beforeEach(async () => {
 })
 
 describe('getBossProfitDb', () => {
-  it('네이티브 플랫폼에서는 initWebStore 없이 커넥션을 생성하고 테이블을 만든다', async () => {
+  it('커넥션을 만들고 테이블을 만든다', async () => {
     const { getBossProfitDb } = require('../db') as typeof import('../db')
 
     const db = await getBossProfitDb()
 
-    expect(initWebStoreMock).not.toHaveBeenCalled()
     expect(createConnectionMock).toHaveBeenCalledWith('boss_profit', 'no-encryption', 1)
     expect(dbOpenMock).toHaveBeenCalled()
     expect(dbExecuteMock).toHaveBeenCalledWith(
@@ -119,16 +112,6 @@ describe('getBossProfitDb', () => {
       'BEGIN',
       'COMMIT',
     ])
-  })
-
-  it('웹 플랫폼에서는 커넥션을 열기 전에 initWebStore를 먼저 호출한다', async () => {
-    isWebPlatformMock.mockReturnValue(true)
-    const { getBossProfitDb } = require('../db') as typeof import('../db')
-
-    await getBossProfitDb()
-
-    expect(initWebStoreMock).toHaveBeenCalled()
-    expect(createConnectionMock).toHaveBeenCalled()
   })
 
   it('이전 페이지 로드의 stale 커넥션이 있으면 닫고 새로 createConnection한다(리로드 대응)', async () => {

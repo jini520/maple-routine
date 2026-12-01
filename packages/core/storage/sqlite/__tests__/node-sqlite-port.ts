@@ -74,8 +74,6 @@ export function createRealSqlite(): RealSqlite {
   return {
     statements,
     port: {
-      isWebPlatform: () => false,
-      async initWebStore() {},
       async isConnection(database) {
         return open.has(database)
       },
