@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-169 · ADR-189 결정 1 · 3 · 4 · ADR-170 결정 10 · 11 · 12 · 정정 1 · 2 · 3 · 8 · ADR-184 · ADR-185 · ADR-235 · ADR-246
-> 관련 소스: `app/cashbook/CashbookScreen.tsx` · `app/cashbook/useMonthDays.ts` · `lib/calendar.ts` · `features/cashbook/range.ts` · `features/cashbook/ledger-query.ts` · `features/cashbook/row-icon.ts` · `components/molecules/CalendarGrid/`
+> 관련 소스: `app/cashbook/CashbookScreen.tsx` · `features/cashbook/use-cashbook-period.ts` · `features/cashbook/use-month-days.ts` · `lib/calendar.ts` · `features/cashbook/range.ts` · `features/cashbook/ledger-query.ts` · `features/cashbook/row-icon.ts` · `components/molecules/CalendarGrid/`
 
 ## 배경
 
@@ -243,7 +243,7 @@ KST 자정을 넘기면(`useResetBoundaryTick`, [[ADR-142]] 결정 4) 보는 기
 | | 결정 5: 열지도가 그 달 최댓값에 비례하고, 1 메소라도 있으면 1 단계이며 0 과 음수는 칠하지 않는지 본다. 결정 6: `periodTotals` 가 앞뒤 달 칸을 빼고 주간 이레는 모두 더하는지 본다 |
 | `lib/__tests__/meso-compact.test.ts` | 결정 4: 칸 금액이 유효숫자 넷을 넘지 않고 억 · 조 경계에서 단위를 바르게 고르는지 본다. 결정 6: 0 에는 부호를 붙이지 않는지 본다 |
 | `features/cashbook/__tests__/range.spec.ts` | 결정 10: 창이 보는 달부터 가까운 순이고 이번 달이 상한이며 이번 달은 창 밖이어도 포함되는지 본다. 결정 11: 데이터 공급자에 알리는 범위가 창과 여섯 달을 덮고 한도에서 잘리는지, 첫 범위가 화면이 알리는 범위와 같은지 본다. 결정 8: 월간과 주간의 바닥이 맞는지 본다 |
-| `app/cashbook/__tests__/useMonthDays.test.ts` | 결정 10: 읽을 달을 창 순서대로 하나씩 고르는지 본다 |
+| `features/cashbook/__tests__/use-month-days.spec.ts` | 결정 10: 읽을 달을 창 순서대로 하나씩 고르는지 본다 |
 | `features/cashbook/__tests__/records.spec.ts` | 결정 10: 날짜별 줄을 칸 금액으로 합칠 때 기록 없는 날을 0 으로 채우지 않는지, 그날 합계와 칸 금액이 같은 수인지 본다 |
 | `features/cashbook/__tests__/ledger-query.spec.ts` | 결정 15: 범위가 열쇠이고, 기록 표의 판이 오르면 다시 읽는지 본다 |
 | `features/cashbook/__tests__/row-icon.spec.ts` | 결정 14: 손입력 줄이 이름을 적어도 분류 key 로 그림을 찾는지, 목록 분류가 고른 타일의 그림을 쓰는지, 그림 없는 타일과 못 찾은 기록은 그림이 없는지 본다 |

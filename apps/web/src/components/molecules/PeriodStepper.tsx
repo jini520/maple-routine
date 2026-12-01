@@ -38,10 +38,13 @@ function StepButton({ icon: Icon, action, size }: { readonly icon: LucideIcon; r
  *
  * @example <PeriodStepper primary="이번 주" secondary="11월 26일 ~ 12월 2일" jumpBack={…} prev={…} next={…} jumpForward={…} />
  * @example <PeriodStepper size="sm" primary="이번 주" secondary="11월 26일 ~ 12월 2일" prev={…} next={…} jumpForward={…} />
+ *
+ * 월간의 지난 달은 이름이 곧 날짜(`2026년 10월`)라 둘째 글자를 두 번 적지 않는다.
  */
 export function PeriodStepper({
   primary,
   secondary,
+  year = null,
   jumpBack,
   prev,
   next,
@@ -52,6 +55,8 @@ export function PeriodStepper({
   readonly primary: string
   /** 날짜 범위 */
   readonly secondary: string
+  /** 이름 앞에 작게 서는 연도. 주간 이름은 연도가 없어 해를 넘겨 거슬러 올라가면 어느 해인지가 사라진다 */
+  readonly year?: string | null
   readonly jumpBack?: StepperAction
   readonly prev: StepperAction
   readonly next: StepperAction
@@ -64,8 +69,9 @@ export function PeriodStepper({
       {jumpBack === undefined ? null : <StepButton icon={ChevronsLeft} action={jumpBack} size={size} />}
       <StepButton icon={ChevronLeft} action={prev} size={size} />
       <p className={`flex whitespace-nowrap tabular-nums ${sized.label}`} aria-live="polite">
+        {year === null ? null : <span className="-mr-0.5 text-11 text-text-muted">{year}</span>}
         <span className={`font-bold text-text ${sized.primary}`}>{primary}</span>
-        <span className={`text-text-muted ${sized.secondary}`}>{secondary}</span>
+        {secondary === primary ? null : <span className={`text-text-muted ${sized.secondary}`}>{secondary}</span>}
       </p>
       <StepButton icon={ChevronRight} action={next} size={size} />
       <StepButton icon={ChevronsRight} action={jumpForward} size={size} />

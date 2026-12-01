@@ -14,17 +14,12 @@
  * 참인지 사라진다. 시트 상태의 타입(`ManualDayRecord`)이 그것을 컴파일 단계에서 막는다.
  *
  * 축이 둘이다. 월간은 달력 월이고 주가 일요일에 시작하며, 주간은 **게임의 주**라 목요일에 시작해
- * 보스 수익 탭과 같은 주가 된다. 대가로 월간 격자의 한 줄이 주간의 한 주와 다르고, 격자에 목요일
- * 경계선을 그어 그것을 드러낸다.
- *
- * 상태도 둘로 갈려 있다(`monthKey` · `weekStartKey`). 하나로 합쳐 파생시키면 두 축의 이동 단위가
- * 하나가 되어 어느 화살표를 눌러도 같은 거리를 움직인다. 모드를 오갈 때만 한 번씩 맞춘다.
- * 화살표는 보는 기간과 **고른 날을 함께** 옮긴다(주간은 그 주의 목요일, 월간은 그 달 1일).
+ * 보스 수익 탭과 같은 주가 된다. 보는 기간 · 고른 날과 그 이동 규칙은 웹 페이지와 함께 쓰는 `useCashbookPeriod` 가 든다.
  *
  * @see docs/features/cashbook.md 정책
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Image, Pressable, View } from 'react-native'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 
@@ -63,34 +58,11 @@ import { openDropPriceCardOf } from './open-drop-price-card'
 import type { IncomeCategoryKey } from '@maple-routine/core/lib/cashbook/categories'
 import type { TabParamList } from '../../navigation/routes'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
-import {
-  formatBossProfitPeriodLabel,
-  getAdjacentPeriodKey,
-  isLatestPeriod,
-} from '@maple-routine/core/lib/boss/boss-profit-period'
-import {
-  WEEKDAY_LABELS_RESET,
-  buildCalendarMonth,
-  buildResetWeek,
-  formatDayLabel,
-  getAdjacentMonthKey,
-  getCurrentMonthKey,
-  monthIncomeMax,
-  monthKeyOf,
-  periodTotals,
-  resetWeekStartOf,
-} from '@maple-routine/core/lib/calendar'
-import {
-  apiWindowRange,
-  floorMonthKey,
-  floorWeekStartKey,
-  historyFloorDateKey,
-  monthWindow,
-} from '@maple-routine/core/features/cashbook/range'
+import { WEEKDAY_LABELS_RESET, formatDayLabel, monthIncomeMax, monthKeyOf, periodTotals } from '@maple-routine/core/lib/calendar'
+import { apiWindowRange, historyFloorDateKey, monthWindow } from '@maple-routine/core/features/cashbook/range'
 import { enhancedItemIconOf, recordIconOf } from '@maple-routine/core/features/cashbook/row-icon'
 import { loadSheetAccounts, type SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
 import { formatMesoCompact, formatMesoSigned } from '@maple-routine/core/lib/cashbook/meso-compact'
-import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import {
   dayTotalsOf,
@@ -116,9 +88,6 @@ import {
   editSpend,
   exchangeSpendViewOf,
   removeRecord,
-  recordCardOf,
-  recordMesoOf,
-  recordCashOf,
   isManualRecord,
   rowKeyOf,
   spendMesoOf,
@@ -134,10 +103,7 @@ import {
 import { loadWeekCrystalMeso } from '@maple-routine/core/features/cashbook/week-crystal'
 import {
   mergeDayRows,
-  mergedRowCardOf,
-  mergedRowIconOf,
   mergedRowKeyOf,
-  mergedRowMesoOf,
   type MergedDayRow,
   type SpendDayRecord,
 } from '@maple-routine/core/features/cashbook/merged-rows'
@@ -147,6 +113,9 @@ import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
 import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-boss-income-transfers'
 import type { LastEpicDungeonRewards } from '@maple-routine/core/storage/last-epic-dungeon-rewards'
 import { useLedgerDays } from '@maple-routine/core/features/cashbook/ledger-query'
+import { useMonthDays } from '@maple-routine/core/features/cashbook/use-month-days'
+import { dayRowFacts } from '@maple-routine/core/features/cashbook/day-rows'
+import { useCashbookPeriod } from '@maple-routine/core/features/cashbook/use-cashbook-period'
 import { loadMesoRate } from '@maple-routine/core/features/cashbook/meso-rate'
 import { loadRememberedLevels } from '@maple-routine/core/features/cashbook/remembered-levels'
 // 보스 수익 탭의 행이 초상을 찾는 그 함수다. 같은 보스가 두 화면에서 다른 그림이면 안 된다.
@@ -161,7 +130,6 @@ import { SettlementBanner } from '../SettlementBanner'
 import { IncomeSheet, type IncomeDraft } from './IncomeSheet'
 import type { SpendRecord } from '@maple-routine/core/storage/spend'
 import { SpendSheet, type SpendDraft } from './SpendSheet'
-import { useMonthDays } from './useMonthDays'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 import { KeyLostRecordModal } from '../KeyLostRecordModal'
 
@@ -637,10 +605,9 @@ function DayRecordRow(props: {
   onPress: () => void
 }): React.JSX.Element {
   const { entry, expanded } = props
-  const rowKey = rowKeyOf(entry)
-  // 나가는 돈은 둘이다. 손으로 적은 지출과 강화 사용 내역. 결정석·판매는 들어오는 돈이다.
-  const income = entry.kind !== 'spend' && entry.kind !== 'enhancement'
-  const cash = recordCashOf(entry)
+  // 금액 글자 · 수입 지출 · 그림 · 펼침은 웹 페이지와 같은 함수가 정한다.
+  const facts = dayRowFacts(entry)
+  const rowKey = facts.key
   /**
    * 펼칠 수 있는 줄은 둘이다. 결정석은 잡은 보스를, 강화는 만진 장비를 편다. 판매 줄은 둘 중
    * 어느 칸도 안 갖는 타입이라(`AutoDayRecord` 가 합집합이다) 분기를 잘못 쓰면 컴파일 단계에서
@@ -650,8 +617,8 @@ function DayRecordRow(props: {
   const items = entry.kind === 'enhancement' ? entry.items : null
   const soldItems = entry.kind === 'dropSale' ? entry.items : null
   // 키가 없는 부계정의 기록은 흐리게 서고, 누르면 펴거나 고치지 않고 키 없는 기록 모달이 뜬다.
-  const keyLost = entry.keyLostMapleId !== undefined
-  const expandable = !keyLost && (bosses !== null || items !== null || soldItems !== null)
+  const keyLost = facts.keyLostMapleId !== null
+  const expandable = facts.expandable
   const isOpen = expanded && expandable
 
   return (
@@ -659,21 +626,15 @@ function DayRecordRow(props: {
     <View testID={`cashbook-row-card-${rowKey}`} className={`rounded-[14px] bg-surface${keyLost ? ' opacity-40' : ''}`}>
       <RowHeader
         rowKey={rowKey}
-        card={recordCardOf(entry)}
-        amountText={
-          cash === null
-            ? formatMesoSigned(recordMesoOf(entry), income ? '+' : '−')
-            : `${cash === 0 ? '' : income ? '+' : '−'}${cash.toLocaleString()}원`
-        }
-        income={income}
-        // 화면 글자가 아니라 줄의 신원으로 찾는다. 손입력 줄은 이름을 적으면 그것이 뜨므로
-        // 보이는 글자로 찾으면 이름을 적은 줄에서만 그림이 사라진다.
-        rowIcon={recordIconOf(entry)}
+        card={facts.card}
+        amountText={facts.amountText}
+        income={facts.income}
+        rowIcon={facts.icon}
         // 무슨 일이 일어날지 미리 말하는 화살촉. 같은 카드 두 줄이 서로 다르게 반응하는데 그림이 같으면 그것이 고장으로 읽힌다.
         Chevron={!expandable ? ChevronRightIcon : isOpen ? ChevronUpIcon : ChevronDownIcon}
         action={keyLost ? '키가 없는 계정의 기록' : !expandable ? '고치기' : isOpen ? '접기' : '펼치기'}
         expanded={expandable ? isOpen : undefined}
-        memo={isManualRecord(entry) && entry.record.memo !== undefined}
+        memo={facts.memo}
         onPress={props.onPress}
       />
       {isOpen && bosses !== null && <DefeatedBossTiles rowKey={rowKey} bosses={bosses} />}
@@ -700,15 +661,16 @@ function MergedRecordRow(props: {
   onOpenRecord: (entry: ManualDayRecord) => void
 }): React.JSX.Element {
   const { row, expanded } = props
-  const rowKey = mergedRowKeyOf(row)
+  const facts = dayRowFacts(row)
+  const rowKey = facts.key
   return (
     <View testID={`cashbook-row-card-${rowKey}`} className="rounded-[14px] bg-surface">
       <RowHeader
         rowKey={rowKey}
-        card={mergedRowCardOf(row)}
-        amountText={formatMesoSigned(mergedRowMesoOf(row), '−')}
+        card={facts.card}
+        amountText={facts.amountText}
         income={false}
-        rowIcon={mergedRowIconOf(row)}
+        rowIcon={facts.icon}
         Chevron={expanded ? ChevronUpIcon : ChevronDownIcon}
         action={expanded ? '접기' : '펼치기'}
         expanded={expanded}
@@ -794,14 +756,9 @@ export function CashbookScreen(): React.JSX.Element {
    * 기간 라벨이 서로 다른 기간을 가리킬 수 있다.
    */
   const now = new Date()
-  const todayDateKey = getCurrentKstDateKey(now)
-  /**
-   * 들어오면 주간이다. 고른 값은 기억하지 않는다. 나갔다 들어오면 다시 주간이다.
-   */
-  const [isWeekly, setIsWeekly] = useState(true)
-  const [monthKey, setMonthKey] = useState(() => getCurrentMonthKey(now))
-  const [weekStartKey, setWeekStartKey] = useState(() => resetWeekStartOf(todayDateKey))
-  const [selectedDateKey, setSelectedDateKey] = useState(todayDateKey)
+  // 보는 기간과 고른 날. 축 둘(주간 · 월간)과 이동 규칙은 웹 페이지와 함께 쓴다.
+  const period = useCashbookPeriod(now)
+  const { isWeekly, selectedDateKey, todayDateKey, todayMonthKey, weeks, heatMonthKey, heatWeeks } = period
   const navigation = useScreenNavigation()
   /**
    * today 빠른 이동의 가계부 분류 칸이 보낸 분류. 있으면 그 분류의 새 수입 폼을 연 채로 그린다. 이 화면은 today 에서
@@ -866,18 +823,6 @@ export function CashbookScreen(): React.JSX.Element {
     if (quickLinkCategory !== undefined) navigation.setParams({ incomeCategory: undefined })
   }, [quickLinkCategory, navigation])
 
-  const monthWeeks = buildCalendarMonth(monthKey)
-  const weeks = isWeekly ? [buildResetWeek(weekStartKey)] : monthWeeks
-  // 기준선은 두 보기가 같다. 그 달이다. 주간에서 받은 이레로 다시 내면 7칸 중 하나는 언제나
-  // 최대가 되어 아무것도 안 한 주도 한 칸이 새까매진다. 걸치는 주는 목요일이 든 달을 기준으로 삼는다.
-  /**
-   * 열지도 기준이자 **미리 읽는 창의 한가운데**인 달. 두 보기가 같은 달을 본다. 걸치는 주는
-   * 목요일이 든 달을 기준으로 삼는다.
-   */
-  const heatMonthKey = isWeekly ? monthKeyOf(weekStartKey) : monthKey
-  const heatWeeks = isWeekly ? buildCalendarMonth(heatMonthKey) : monthWeeks
-  const todayMonthKey = getCurrentMonthKey(now)
-
   /**
    * 데이터의 소유자는 부모 층이다. 이 화면은 **진행 상태를 구독하고 다시 불러 달라고 부탁만** 한다.
    *
@@ -916,22 +861,6 @@ export function CashbookScreen(): React.JSX.Element {
 
   // KST 자정을 넘기면 다시 그린다. `now` 가 렌더의 값이라 안 그리면 오늘이 어제에 머문다.
   useResetBoundaryTick()
-
-  /**
-   * 자정을 넘긴 렌더. **오늘을 보고 있었으면** 고른 날을 새 오늘로 옮기고, 보던 주가 그 오늘의 주였으면 주도 옮긴다.
-   *
-   * 다른 날을 골라 두었으면 아무것도 안 옮긴다. 지난 기록을 보던 자리를 자정이 빼앗으면 안 되고, 주만 옮기면 고른 날이
-   * 격자 밖에 남는다.
-   */
-  const previousTodayKey = useRef(todayDateKey)
-  useEffect(() => {
-    const before = previousTodayKey.current
-    if (before === todayDateKey) return
-    previousTodayKey.current = todayDateKey
-    if (selectedDateKey !== before) return
-    setSelectedDateKey(todayDateKey)
-    if (weekStartKey === resetWeekStartOf(before)) setWeekStartKey(resetWeekStartOf(todayDateKey))
-  }, [todayDateKey, selectedDateKey, weekStartKey])
 
   /**
    * 칸 금액. **달 단위로 다섯 달을 들고 있는다**(보는 달 ± 2). 옮기자마자 그려지도록.
@@ -1077,32 +1006,10 @@ export function CashbookScreen(): React.JSX.Element {
     setExpandedRowKey((current) => (current === key ? null : key))
   }
 
-  // 앞뒤 달로 채운 칸을 누르면 **보는 달도 따라간다**. 아니면 고른 날이 격자 밖에 있게 된다.
-  // 주간에는 그런 칸이 없으므로(이레가 전부 그 주다) 주는 그대로 둔다.
+  /** 날 고르기. 펼친 판은 그 날의 것이라 접는다. 줄의 신원이 날짜를 안 들어 여기서 접지 않으면 다른 날의 줄이 펼쳐진 채로 남는다 */
   function selectDate(dateKey: string): void {
-    setSelectedDateKey(dateKey)
-    // 펼친 판은 그 날의 것이다. 줄의 신원이 날짜를 안 들어 여기서 접지 않으면 다른 날의 줄이
-    // 펼쳐진 채로 남는다.
     setExpandedRowKey(null)
-    /**
-     * 달 동기화는 이번 달까지만. 월간 격자의 꼬리 칸은 다음 달 날짜라 그냥 맞추면 한 번의 탭이
-     * 화살표가 막은 곳에 도착한다.
-     *
-     * 막는 것은 보는 기간이지 고른 날이 아니다. 미래의 날에도 적을 수 있어야 하므로 고른 날은
-     * 그대로 바뀌고 격자만 남는다. `<=` 라 이번 달은 든다.
-     */
-    /**
-     * 양쪽에 천장과 바닥이 있다. 격자는 앞뒤 달 날짜로 빈칸을 채우므로, 안 막으면 **한 번의
-     * 탭이 화살표가 막은 곳에 도착한다**(3월 격자의 앞 칸은 2월 날짜다).
-     */
-    const nextMonthOfDay = monthKeyOf(dateKey)
-    if (
-      !isWeekly &&
-      nextMonthOfDay <= getCurrentMonthKey(now) &&
-      nextMonthOfDay >= floorMonthKey(todayMonthKey)
-    ) {
-      setMonthKey(nextMonthOfDay)
-    }
+    period.selectDate(dateKey)
   }
 
   /**
@@ -1111,15 +1018,14 @@ export function CashbookScreen(): React.JSX.Element {
    * 전환 · 시트가 열리는 때와 겹치면 둘 다 느려진다. 시트는 그 기록의 날짜로 열려 달 데이터가 없어도 된다. 날짜는 조회 한도
    * 안이다. 거래 내역이 가계부 시트와 같은 범위에서만 기록을 읽기 때문이다.
    *
-   * `selectDate` 를 부르므로 그 선언 뒤에 둔다.
    */
   useEffect(() => {
     if (tradeTarget === undefined) return
     navigation.setParams({ trade: undefined })
     // 전환 이벤트가 오지 않는 이동(이미 가계부가 보이던 때)에도 옮기도록 시간 제한을 둔다. 전환은 0.35초쯤이다.
     runAfterTransition(() => {
-      if (isWeekly) setWeekStartKey(resetWeekStartOf(tradeTarget.dateKey))
-      selectDate(tradeTarget.dateKey)
+      setExpandedRowKey(null)
+      period.showDate(tradeTarget.dateKey)
     }, 600)
     if (tradeTarget.kind === 'entry') return
     void openDropPriceCardOf({
@@ -1131,16 +1037,6 @@ export function CashbookScreen(): React.JSX.Element {
     // 받은 기록이 바뀔 때만 돈다. 기간 · 등급이 바뀔 때 다시 열면 닫은 드롭 카드가 되살아난다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tradeTarget])
-
-  function showWeekly(): void {
-    setWeekStartKey(resetWeekStartOf(selectedDateKey))
-    setIsWeekly(true)
-  }
-
-  function showMonthly(): void {
-    setMonthKey(monthKeyOf(weekStartKey))
-    setIsWeekly(false)
-  }
 
   /**
    * 그날 줄이 아직 안 왔나. **아직 안 읽었다** 와 **읽었더니 없더라** 는 다른 사실이라
@@ -1186,84 +1082,16 @@ export function CashbookScreen(): React.JSX.Element {
    */
   const shownAmounts = monthDays.amounts
   const periodSums = periodTotals(weeks, shownAmounts)
-  const periodLabel = isWeekly
-    ? formatBossProfitPeriodLabel('weekly', weekStartKey, now)
-    : formatBossProfitPeriodLabel('monthly', monthKey, now)
 
-  /**
-   * 앞으로 갈 자리가 없는지. 지금 보는 것이 이번 주·이번 달이면 다음이 미래다.
-   *
-   * 판정은 보스 수익 탭이 쓰는 `isLatestPeriod` 그대로다. 두 축의 `periodKey` 가 이미 그쪽과
-   * 같은 모양이라(주간은 목요일 날짜, 월간은 `YYYY-MM`) 같은 그룹의 두 하위가 한 경계를 갖는다.
-   */
-  const isLatest = isLatestPeriod(isWeekly ? 'weekly' : 'monthly', isWeekly ? weekStartKey : monthKey, now)
-
-  /**
-   * 뒤로 갈 자리가 없는지. **조회 한도**가 바닥이다(사용자 지정).
-   *
-   * 그 아래에 기기 DB 의 기록이 남아 있어도 안 간다. 한도 아래는 새로 받을 길이 없어 반쪽만
-   * 채워진 달이 되고, 화면이 그것을 그 달의 전부처럼 말하게 된다.
-   *
-   * **주간이 월간보다 며칠 더 간다.** 월간의 바닥이 3월이어도 주간은 2월 27일에 시작하는 그 한
-   * 주까지 간다. 그 주가 3월 1일을 들고 있어서다.
-   */
-  const isEarliest = isWeekly
-    ? weekStartKey <= floorWeekStartKey(todayMonthKey)
-    : monthKey <= floorMonthKey(todayMonthKey)
-
-  /**
-   * 기간 위에 작게 서는 연도. **올해가 아닐 때만**이고 **주간에만** 뜬다.
-   *
-   * 주간 라벨은 두 줄이 다 연도를 안 든다(`8월 1주차` · `8월 6일 ~ 8월 12일`). 해를 넘겨
-   * 거슬러 올라가면 어느 해의 8월인지가 화면에서 사라진다. 월간은 두 줄이 이미 `2025년 12월`
-   * 이라 여기서 또 적으면 같은 말이 두 번 선다.
-   *
-   * 걸치는 주는 **시작일(목요일)의 해**다. `12월 30일 ~ 1월 5일` 위에 `2025` 가 선다.
-   */
-  const periodYear =
-    isWeekly && weekStartKey.slice(0, 4) !== todayDateKey.slice(0, 4)
-      ? weekStartKey.slice(0, 4)
-      : null
-
-  /**
-   * 겹화살표 버튼. **보는 기간과 고른 날을 함께** 오늘로 옮긴다.
-   *
-   * 화살표가 한 칸씩만 옮기므로 조회 한도(18개월)의 바닥에서 이번 달로 돌아오려면 열여덟 번,
-   * 주간이면 일흔여덟 번을 눌러야 했다.
-   */
-  function goToToday(): void {
+  /** 화살표 · 겹화살표. 기간을 옮기면 고른 날도 옮겨 가므로 펼친 판을 접는다 */
+  function movePeriod(delta: -1 | 1): void {
     setExpandedRowKey(null)
-    setSelectedDateKey(todayDateKey)
-    if (isWeekly) {
-      setWeekStartKey(resetWeekStartOf(todayDateKey))
-      return
-    }
-    setMonthKey(todayMonthKey)
+    period.movePeriod(delta)
   }
 
-  /**
-   * 화살표. **보는 기간과 고른 날을 함께** 옮긴다.
-   *
-   * 고른 날을 두고 오면 격자는 6월인데 아래 상세는 8월 23일이 서서, 한 화면의 두 구역이 서로
-   * 다른 때를 말한다.
-   *
-   * **진행을 안 세운다.** 창의 다섯 달을 미리 들고 있어 옮기면 곧장 그려진다. 아직 안 받아 둔
-   * 달로 갈 때만 층의 진짜 진행이 선다.
-   */
-  function movePeriod(delta: -1 | 1): void {
-    // 펼침의 신원이 날짜를 안 들고 있어(`bossCrystal:{ocid}`) 여기서 안 접으면 다른 날의 줄이
-    // 펼쳐진 채로 남는다.
+  function goToToday(): void {
     setExpandedRowKey(null)
-    if (isWeekly) {
-      const nextWeekStart = getAdjacentPeriodKey('weekly', weekStartKey, delta < 0 ? 'prev' : 'next')
-      setWeekStartKey(nextWeekStart)
-      // 리셋 주의 시작일이 곧 그 주의 목요일이라 요일을 따로 안 센다.
-      setSelectedDateKey(nextWeekStart)
-      return
-    }
-    const nextMonthKey = getAdjacentMonthKey(monthKey, delta)
-    setMonthKey(nextMonthKey)
-    setSelectedDateKey(`${nextMonthKey}-01`)
+    period.goToToday()
   }
 
   return (
@@ -1294,7 +1122,7 @@ export function CashbookScreen(): React.JSX.Element {
                     size="lg" className="self-start"
                     options={PERIOD_TABS}
                     selected={isWeekly ? 'weekly' : 'monthly'}
-                    onSelect={(value) => (value === 'weekly' ? showWeekly() : showMonthly())}
+                    onSelect={(value) => (value === 'weekly' ? period.showWeekly() : period.showMonthly())}
                     labelOf={(value) => PERIOD_TAB_LABELS[value]}
                   />
                 </View>
@@ -1327,14 +1155,14 @@ export function CashbookScreen(): React.JSX.Element {
             labelTestID="cashbook-period-label"
             rangeTestID="cashbook-period-range"
             yearTestID="cashbook-period-year"
-            primary={periodLabel.primary}
-            secondary={periodLabel.secondary}
-            year={periodYear}
-            prev={{ label: isWeekly ? '이전 주' : '이전 달', disabled: isEarliest, onPress: () => movePeriod(-1) }}
-            next={{ label: isWeekly ? '다음 주' : '다음 달', disabled: isLatest, onPress: () => movePeriod(1) }}
+            primary={period.label.primary}
+            secondary={period.label.secondary}
+            year={period.year}
+            prev={{ label: isWeekly ? '이전 주' : '이전 달', disabled: period.isEarliest, onPress: () => movePeriod(-1) }}
+            next={{ label: isWeekly ? '다음 주' : '다음 달', disabled: period.isLatest, onPress: () => movePeriod(1) }}
             jumpForward={{
               label: isWeekly ? '이번 주로 이동' : '이번 달로 이동',
-              disabled: isLatest,
+              disabled: period.isLatest,
               onPress: goToToday,
             }}
           />
