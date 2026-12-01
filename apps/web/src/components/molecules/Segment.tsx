@@ -19,7 +19,8 @@ export function Segment<T extends string>({
   /** 묶음을 읽어 줄 이름 */
   readonly label: string
   readonly options: readonly T[]
-  readonly selected: T
+  /** 고른 칸. 아직 아무것도 안 골랐으면 `null` 이고 손잡이가 없다. 매지컬 주문서의 축 줄이다 */
+  readonly selected: T | null
   readonly onSelect: (option: T) => void
   /** 칸 글자. 값이 글자와 다를 때 준다 */
   readonly labelOf?: (option: T) => string

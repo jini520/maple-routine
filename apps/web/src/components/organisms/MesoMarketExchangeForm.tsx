@@ -1,6 +1,6 @@
 'use client'
 
-import { HUNDRED_MILLION_QUICK_ADDS, POINT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
+import { HUNDRED_MILLION_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
 import { MESO_PER_HUNDRED_MILLION, useMesoMarketExchangeForm } from '@maple-routine/core/features/cashbook/meso-market-exchange-form'
 import type { SpendDraft } from '@maple-routine/core/features/cashbook/records'
@@ -10,7 +10,7 @@ import type { SpendRecord } from '@maple-routine/core/storage/spend'
 import { useRef, useState } from 'react'
 
 import { AmountFigure } from '../molecules/AmountFigure'
-import { AmountInput, AmountRow, FieldCard, INPUT_ROW_CLASS, RowLabel, SaveFooter, SelectRow } from './CashbookFields'
+import { AmountInput, FieldCard, INPUT_ROW_CLASS, RateRow, RowLabel, SaveFooter, SelectRow } from './CashbookFields'
 
 /**
  * 메소마켓의 판매 · 구매 메소 줄. 메소마켓은 1억 단위로만 거래해서 칸은 억 수를 받는다. 떠나 있으면 다른 메소 줄처럼 메소로 보이고, 들어가면
@@ -35,11 +35,6 @@ function HundredMillionRow({ label, value, onChange }: { readonly label: string;
       <span className="-ml-1.5 shrink-0 text-xs text-text-muted">{typing ? '억' : '메소'}</span>
     </label>
   )
-}
-
-/** 시세 줄. 메소마켓에서 1억 메소를 사는 메포다 */
-function RateRow(props: { readonly label: string; readonly value: string; readonly onChange: (next: string) => void; readonly required: boolean }) {
-  return <AmountRow {...props} unitWord="메포" chips={POINT_QUICK_ADDS} placeholder="메소마켓 시세" />
 }
 
 /**
@@ -76,7 +71,7 @@ export function MesoMarketExchangeForm(props: {
             onSelect={form.setAccountId}
           />
           <HundredMillionRow label="판매 메소" value={form.soldText} onChange={form.setSoldText} />
-          <RateRow label="본 월드 시세 · 1억당" value={form.sellRateText} onChange={form.setSellRateText} required />
+          <RateRow label="본 월드 시세 · 1억당" value={form.sellRateText} onChange={form.setSellRateText} />
         </FieldCard>
         <FieldCard>
           <HundredMillionRow label="구매 메소" value={form.boughtText} onChange={form.setBoughtText} />

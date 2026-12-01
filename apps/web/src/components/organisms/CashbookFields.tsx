@@ -1,5 +1,8 @@
 'use client'
 
+import { POINT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
+import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
+import { accountOwnerValue } from '@maple-routine/core/features/cashbook/owner-value'
 import { mesoUnitOf, rememberMesoUnit } from '@maple-routine/core/features/input-card/meso-unit'
 import { catalogMatches, inventoryCatalog, type CatalogItem } from '@maple-routine/core/features/inventory/catalog'
 import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
@@ -9,7 +12,7 @@ import { MAX_MESO, mesoTextOf, mesoValueOf, optionalMesoTextOf, optionalMesoValu
 import { acceptUnitText, mesoTextOfUnit, shownUnitText, unitTextOf } from '@maple-routine/core/lib/meso-input/meso-unit'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import type { MesoUnit, MesoUnitKey } from '@maple-routine/core/types/meso-unit'
-import { ChevronDown, StickyNote } from 'lucide-react'
+import { ChevronDown, Minus, Plus, StickyNote } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 
 import { imageSrc } from '../../lib/image-ref'
@@ -95,7 +98,7 @@ export function TextRow({
 }
 
 /**
- * 셋 중 하나를 고르는 줄. 통화 · 아이템 종류처럼 값의 축을 고른다.
+ * 셋 중 하나를 고르는 줄. 통화 · 아이템 종류 · 에픽던전 단계처럼 값의 축을 고른다.
  *
  * @example <SegmentRow label="통화" options={FREE_CURRENCY_LABELS} selected={labelOfCurrency(currency)} onSelect={pick} />
  */
@@ -103,18 +106,22 @@ export function SegmentRow<T extends string>({
   label,
   options,
   selected,
+  disabled = false,
   onSelect,
 }: {
   readonly label: string
   readonly options: readonly T[]
-  readonly selected: T
+  /** 아직 안 골랐으면 `null` 이다 */
+  readonly selected: T | null
+  /** 지금은 고를 수 없는 줄. 매지컬 주문서에서 남은 항목이 그 축을 안 가지면 잠긴다 */
+  readonly disabled?: boolean
   readonly onSelect: (option: T) => void
 }) {
   return (
     <div className={`${ROW_CLASS} min-h-10 py-2`}>
       <RowLabel label={label} />
       <span className="flex min-w-0 flex-1 justify-end">
-        <Segment label={label} size="xs" options={options} selected={selected} onSelect={onSelect} />
+        <Segment label={label} size="xs" options={options} selected={selected} disabled={disabled} onSelect={onSelect} />
       </span>
     </div>
   )
@@ -170,6 +177,15 @@ export function characterSelectOptions(
     level: extra.level === true ? (character.level ?? null) : null,
     note: extra.notes?.[character.ocid] ?? null,
   }))
+}
+
+/**
+ * 주인 고르개의 보기. 캐릭터 뒤에 메이플 ID 가 선다. 메이플 ID 에 붙일 수 없는 분류는 `accounts` 가 빈 목록이다.
+ *
+ * @example <SelectRow label="캐릭터" placeholder="캐릭터 선택" options={ownerSelectOptions(characters, accounts)} selected={form.owner} onSelect={form.setOwner} />
+ */
+export function ownerSelectOptions(characters: readonly CashbookCharacter[], accounts: readonly SheetAccount[]): SelectRowOption[] {
+  return [...characterSelectOptions(characters), ...accounts.map((account) => ({ value: accountOwnerValue(account.accountId), label: account.label }))]
 }
 
 /** 보기의 그림 · 레벨 · 이름. 닫힌 줄과 목록 줄이 같은 모양이다. 둘이 갈리면 지금 고른 것과 고를 수 있는 것이 다른 종류로 보인다 */
@@ -488,6 +504,82 @@ export function AmountRow({
       <AmountInput anchor={row} label={label} unitWord={unitWord} {...input} />
       {unitWord === undefined ? null : <span className="-ml-1.5 shrink-0 text-xs text-text-muted">{unitWord}</span>}
     </label>
+  )
+}
+
+/**
+ * 메소마켓 시세 줄. 메소마켓에서 1억 메소를 사는 메포다. 메포를 쓰는 폼이 메소 축으로 옮길 때 친다.
+ *
+ * @example <RateRow value={form.rateText} onChange={form.setRateText} />
+ */
+export function RateRow({
+  label = '시세 · 1억당',
+  value,
+  onChange,
+  required = true,
+}: {
+  /** 줄 이름. 메소마켓 환전처럼 시세가 둘인 폼이 월드를 붙인다 */
+  readonly label?: string
+  readonly value: string
+  readonly onChange: (value: string) => void
+  /** 반드시 쳐야 하는 칸인가. 구매를 나중에 적는 칸은 아니다 */
+  readonly required?: boolean
+}) {
+  return <AmountRow label={label} value={value} onChange={onChange} unitWord="메포" chips={POINT_QUICK_ADDS} placeholder="메소마켓 시세" required={required} />
+}
+
+/**
+ * 개수를 하나씩 올리고 내리는 스테퍼. 가운데 수는 치는 칸이라 바로 고쳐 칠 수 있다. 바닥은 1 이다. 0 개는 뜻이 없다. 사냥의 소재와 몬스터
+ * 파크의 수량이 쓴다.
+ *
+ * @example <CountStepper anchor={row} label="수량" field={form.quantity} max={form.maxQuantity} />
+ */
+export function CountStepper({
+  anchor,
+  label,
+  field,
+  max,
+  unitWord,
+}: {
+  readonly anchor: RefObject<HTMLElement | null>
+  readonly label: string
+  readonly field: { readonly text: string; readonly pristine: boolean; readonly set: (next: string) => void }
+  /** 상한. 닿으면 `+` 가 흐리게 막힌다. 없으면 안 막는다 */
+  readonly max?: number
+  /** 스테퍼 뒤의 단위(`소재`). 없으면 안 선다 */
+  readonly unitWord?: string
+}) {
+  const value = mesoValueOf(field.text)
+  const top = max ?? MAX_MESO
+  const button = 'flex size-6 items-center justify-center rounded-full bg-control-thumb text-text disabled:opacity-40'
+  return (
+    <span className="flex shrink-0 items-center gap-2">
+      <span role="group" aria-label={label} className="flex items-center rounded-full bg-control-track p-0.5">
+        <button type="button" aria-label={`${label} 하나 줄이기`} disabled={value <= 1} onClick={() => field.set(mesoTextOf(value - 1))} className={button}>
+          <Minus size={10} strokeWidth={2.5} aria-hidden="true" />
+        </button>
+        <AmountInput
+          anchor={anchor}
+          label={label}
+          value={field.text}
+          onChange={field.set}
+          chips={[]}
+          pristine={field.pristine}
+          count
+          className="w-6 bg-transparent text-center text-xs font-bold text-text tabular-nums outline-none"
+        />
+        <button
+          type="button"
+          aria-label={`${label} 하나 늘리기`}
+          disabled={value >= top}
+          onClick={() => field.set(mesoTextOf(Math.min(top, value + 1)))}
+          className={button}
+        >
+          <Plus size={10} strokeWidth={2.5} aria-hidden="true" />
+        </button>
+      </span>
+      {unitWord === undefined ? null : <span className="text-xs text-text-muted">{unitWord}</span>}
+    </span>
   )
 }
 

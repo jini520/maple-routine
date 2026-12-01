@@ -13,10 +13,12 @@ import {
   loadHexaOwnerOf,
   loadHuntFragmentFloor,
   loadLastBossIncomeTransfers,
+  loadLastEpicDungeonRewards,
   loadLastHunts,
   loadLastPointRate,
   loadTrackedCharacters,
   nextLastBossIncomeTransfers,
+  nextLastEpicDungeonRewards,
   nextLastHunts,
   type DayRecord,
   type IncomeDraft,
@@ -36,6 +38,7 @@ import { useRefreshProgress } from '@maple-routine/core/features/refresh/progres
 import { WEEKDAY_LABELS_RESET, formatDayLabel, monthIncomeMax, monthKeyOf, periodTotals } from '@maple-routine/core/lib/calendar'
 import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
 import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-boss-income-transfers'
+import type { LastEpicDungeonRewards } from '@maple-routine/core/storage/last-epic-dungeon-rewards'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
 import { ShoppingCart } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -140,6 +143,8 @@ function CashbookContent() {
   const [lastHunts, setLastHunts] = useState<LastHunts>({})
   /** 보내는 캐릭터별 마지막 주간 보스 수입 이전. 사냥과 같은 까닭으로 저장과 같은 규칙으로 든다 */
   const [lastBossIncomeTransfers, setLastBossIncomeTransfers] = useState<LastBossIncomeTransfers>({})
+  /** 던전마다 마지막 에픽던전 리워드. 사냥과 같은 까닭으로 저장과 같은 규칙으로 든다 */
+  const [lastEpicDungeonRewards, setLastEpicDungeonRewards] = useState<LastEpicDungeonRewards>({})
   /** 제목 줄의 `＋ 기록 추가`. 이것이 화면 밖으로 굴러 나가면 오른쪽 아래 ＋ 가 선다 */
   const addRef = useRef<HTMLSpanElement>(null)
 
@@ -149,6 +154,7 @@ function CashbookContent() {
     void loadLastPointRate().then(setLastPointRate)
     void loadLastHunts().then(setLastHunts)
     void loadLastBossIncomeTransfers().then(setLastBossIncomeTransfers)
+    void loadLastEpicDungeonRewards().then(setLastEpicDungeonRewards)
   }, [])
 
   /** 새 수입 기록의 저장. 토스트와 다시 던지기는 core `record-actions` 가 한다. 방금 적은 사냥이 그 캐릭터의 다음 기본값이다 */
@@ -157,11 +163,12 @@ function CashbookContent() {
     setLastHunts((current) => nextLastHunts(draft, current))
   }
 
-  /** 새 지출 기록의 저장. 메포 시세와 수입 이전은 방금 저장한 값이 다음 새 기록의 기본값이다 */
+  /** 새 지출 기록의 저장. 메포 시세 · 수입 이전 · 에픽던전 리워드는 방금 저장한 값이 다음 새 기록의 기본값이다 */
   async function saveSpend(draft: SpendDraft, sheet: SpendSheetState = {}): Promise<void> {
     await saveSpendRecord(draft, sheet)
     if (draft.pointPer100mMeso !== null) setLastPointRate(draft.pointPer100mMeso)
     setLastBossIncomeTransfers((current) => nextLastBossIncomeTransfers(draft, sheet, current))
+    setLastEpicDungeonRewards((current) => nextLastEpicDungeonRewards(draft, current))
   }
 
   // 창 전체를 층에 알린다. 그 범위의 강화 사용 내역을 층이 넥슨에서 받는다. 보이는 격자만 알리면 이웃 달로 옮겼을 때 그릴 것이 없다.
@@ -267,6 +274,7 @@ function CashbookContent() {
           lastPointRate={lastPointRate}
           lastHunts={lastHunts}
           lastBossIncomeTransfers={lastBossIncomeTransfers}
+          lastEpicDungeonRewards={lastEpicDungeonRewards}
           loadMesoRate={loadMesoRate}
           loadFragmentStorage={loadFragmentStorage}
           loadHuntFragmentFloor={loadHuntFragmentFloor}
