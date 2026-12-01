@@ -1,11 +1,12 @@
 import type { LucideIcon } from 'lucide-react'
 
-/** 바탕 · 아이콘 색의 짝. 옅은 바탕에 진한 아이콘이다 */
-export type IconBadgeTone = 'accent' | 'rise'
+/** 바탕 · 아이콘 색의 짝. 옅은 바탕에 진한 아이콘이다. `muted` 는 꺼진 값(알림 없음 등)이다 */
+export type IconBadgeTone = 'accent' | 'rise' | 'muted'
 
 const TONE_CLASS: Record<IconBadgeTone, string> = {
   accent: 'bg-accent-soft text-accent-ink',
   rise: 'bg-rise-soft text-rise',
+  muted: 'bg-hover text-text-subtle',
 }
 
 /**

@@ -8,15 +8,7 @@ import { Pressable, View } from 'react-native'
 import { Text } from '../../components/atoms'
 import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
 import { SelectChevron, SelectField } from '../../components/organisms/SelectField/SelectField'
-
-export interface PickerCharacter {
-  ocid: string
-  name: string
-  level: number | null
-  /** 캐릭터 얼굴 그림 URL */
-  imageUrl: string | null
-  registeredCount: number
-}
+import type { PickerCharacter } from '@maple-routine/core/features/party-appointments/picker-source'
 
 /** 드롭다운의 캐릭터 얼굴. 캐릭터가 바뀌면 작아졌다가 넘치듯 커지며 새 얼굴이 든다 */
 function CharacterFace(props: { ocid: string; name: string; imageUrl: string | null }): React.JSX.Element {

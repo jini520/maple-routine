@@ -32,7 +32,7 @@ docs/
 | `stats` | [features/stats.md](./features/stats.md) | 기간별 수익 · 지출 통계 | [[ADR-002]] |
 | `inventory` | [features/inventory.md](./features/inventory.md) | 팔지 않고 가진 아이템 · 판매 · 수정 · 삭제 · 넣기 | [[ADR-209]] |
 | `trade-history` | [features/trade-history.md](./features/trade-history.md) | 아이템을 사고판 기록의 목록 · 필터 · 상세 시트 | [[ADR-228]] |
-| `party-appointments` | [features/party-appointments.md](./features/party-appointments.md) | 파티 일정과 알림 | [[ADR-051]] |
+| `party-appointments` | [features/party-appointments.md](./features/party-appointments.md) | 파티 일정과 알림 · 웹 파티 스케줄 페이지 | [[ADR-051]] · [[ADR-335]] |
 | `utility` | [features/utility.md](./features/utility.md) | 도구 목록 · MASPI · 판매 분배금 계산기 · 주간 보스 수입 계산기 | [[ADR-001]] · [[ADR-074]] · [[ADR-071]] |
 | `mvp-grade` | [features/mvp-grade.md](./features/mvp-grade.md) | MVP 등급과 수수료 | [[ADR-050]] |
 | `character` | [features/character.md](./features/character.md) | 추적 캐릭터 · 캐릭터 관리 · 선택 · 초상화 | [[ADR-028]] · [[ADR-029]] · [[ADR-030]] · [[ADR-031]] |

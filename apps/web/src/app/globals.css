@@ -39,6 +39,9 @@
   --color-chart-4: #e2b33a;
   --color-scrim: #0b0b0e;
   --color-popover: #ffffff;
+  /* 이미 등록한 보스를 알리는 `등록됨` 배지. 앱 기본 테마의 secondary 그대로이고 라이트 · 다크가 같다 */
+  --color-secondary: #f7d00d;
+  --color-on-secondary: #4f4100;
   --color-media-surface: #16161a;
   --color-media-surface-2: #2b2b30;
   --color-media-ink: #e4e4e8;
