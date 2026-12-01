@@ -40,8 +40,9 @@ export function NoticeModal({
   secondary,
   onClose,
 }: {
-  readonly icon: LucideIcon
-  readonly tone: IconBadgeTone
+  /** 아이콘 배지. 저장 확인처럼 묻기만 하는 창은 두지 않는다 */
+  readonly icon?: LucideIcon
+  readonly tone?: IconBadgeTone
   readonly title: string
   readonly description?: string
   readonly content?: ReactNode
@@ -57,7 +58,7 @@ export function NoticeModal({
       onClose={onClose}
       className="items-center gap-1.5 rounded-[24px] px-[19px] pt-[22px] pb-[13px] shadow-[0_8px_12px_rgba(0,0,0,0.18)]"
     >
-      <IconBadge icon={icon} tone={tone} size={48} />
+      {icon === undefined ? null : <IconBadge icon={icon} tone={tone ?? 'accent'} size={48} />}
       <h2 id={titleId} className="text-center text-lg font-bold text-text">
         {title}
       </h2>

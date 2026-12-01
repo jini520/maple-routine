@@ -359,7 +359,10 @@
 | `apps/web/src/components/atoms/ClearBadge.tsx` · `Fraction.tsx` | 다 끝낸 묶음의 `CLEAR` 배지 · 굵은 지금 값과 흐린 `/최대` |
 | `apps/web/src/components/atoms/CropImage.tsx` · `apps/web/src/lib/image-crop.ts` | 게임 데이터 그림을 크롭 표대로 자른 상자. 표의 숫자를 CSS 배경 크기 · 자리로 옮긴다 |
 | `apps/web/src/components/atoms/WorldEmblem.tsx` | 월드 엠블럼. 엠블럼이 없는 월드는 그리지 않거나, 폭을 주면 빈 자리를 남긴다 |
-| `apps/web/src/components/organisms/PageTitleRow.tsx` | 페이지 본문 맨 위의 제목 줄. 굵은 24 제목과 FAQ 물음표(문항 묶음이 없으면 그리지 않는다), 오른쪽에 세그먼트 · ＋ 같은 할 일을 둔다 |
+| `apps/web/src/components/organisms/PageTitleRow.tsx` | 페이지 본문 맨 위의 제목 줄. 굵은 24 제목과 FAQ 물음표(문항 묶음이 없으면 그리지 않는다), 그 아래에 값을 받은 시각 같은 흐린 한 줄(주지 않으면 두지 않는다), 오른쪽에 세그먼트 · ＋ 같은 할 일을 둔다 |
+| `apps/web/src/components/organisms/MasonryGrid.tsx` · `apps/web/src/lib/masonry.ts` | 캐릭터마다 카드를 두는 페이지의 벽돌 격자. 본문 폭 1000 이상 세 열 · 640 이상 두 열 · 그보다 좁으면 한 열이고, 카드 높이를 재어 차례대로 가장 짧은 자리에 놓는다. 두 열 카드는 두 열 가운데 높은 쪽 아래에 선다([[ADR-335]] 결정 7 · 13) |
+| `apps/web/src/components/atoms/CheckBox.tsx` | 체크 네모. 앱 `CheckBox` 와 같다. 켜면 `accent`, 꺼진 칸은 글자색 14%. 그림 카드 위(`onMedia`)는 그림 위 글자색 14% 이고, 56 높이 그림 줄에는 22 로 크게 쓴다 |
+| `apps/web/src/components/organisms/NoticeModal.tsx` | 알림 창(400). 아이콘 원 · 제목 · 설명 · 주 버튼과 그 아래 글자 한 줄. 아이콘을 주지 않으면 원 없이 제목부터 선다 |
 | `apps/web/src/components/organisms/AddMenu.tsx` | 제목 줄 오른쪽 끝의 ＋ 와 그 아래로 펴지는 메뉴. 앱의 떠 있는 ＋ 자리다. 웹은 페이지 아래에 떠 있는 단추가 없다 |
 | `apps/web/src/components/molecules/PeriodStepper.tsx` | 기간 이동 줄. 앱 `PeriodStepper` 와 같은 차례(이번으로 · 이전 · 이름 · 다음 · 이번으로)이고 쓸 수 없는 쪽은 흐리다 |
 | `apps/web/src/components/molecules/EmptyState.tsx` | 빈 목록의 `panel` 판. 아이콘 원 48 · 굵은 제목 · 설명이고, 만드는 단추는 같은 페이지 제목 줄에 있어 두지 않는다 |
@@ -386,6 +389,7 @@
 | 컨트롤 | `control-track` · `control-thumb` · `control-ink-off` |
 | 차트 | `chart-2` ~ `chart-4` · `donut-slice-0` ~ `4` · `stats-slice-rise-0` ~ `4` · `stats-slice-rise-rest` · `stats-slice-fall-0` ~ `4` · `stats-slice-fall-rest` |
 | 그림 위 | `media-surface` · `media-surface-2` · `media-ink` · `media-ink-muted` · `media-done` · `media-done-ink` |
+| 횟수 | `third` · `third-tint` · `third-ink`. 컨텐츠 카드의 `now/max` · `n점` 배지와 진행률 바이고, 앱 `third` 와 같아 라이트 · 다크가 같다 |
 
 Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰면 라이트 · 다크 한쪽에서만 맞는 색이 생기기 때문이다. 다크 값은
 `:root[data-theme='dark']` 에 같은 이름으로 다시 적는다.

@@ -36,9 +36,7 @@ import {
 
 import { ListChecksIcon, Text } from '../../components/atoms'
 import { dailyContentProgress, weeklyContentProgress, weeklyLimitClosedKeys } from '@maple-routine/core/features/content-scheduler/content-completion'
-import { contentGroupsOf, type ContentGroup, type ScheduledContent } from '@maple-routine/core/features/content-scheduler/content-groups'
-import { weeklyCategoryOrder } from '@maple-routine/core/lib/scheduler/content-categories'
-import { sharedCategoryOrder } from '@maple-routine/core/lib/scheduler/scheduler-content-scope'
+import { characterContentList, sharedContentList, type ContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
 
 import { CharacterRail, type CharacterRailEntry } from '../../components/organisms/CharacterRail/CharacterRail'
 import { CharacterUnavailableNotice } from '../../components/organisms/CharacterUnavailable/CharacterUnavailableNotice'
@@ -54,8 +52,7 @@ import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-pr
 import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import { useOpenTab } from '../../hooks/useOpenTab'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
-import { DailyContentCard } from './DailyContentCards'
-import { WeeklyContentCard } from './WeeklyContentCards'
+import { DailyContentCard, WeeklyContentCard } from './ContentCards'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 
 /** 주기 탭. 값은 스케줄러가 쓰는 주기이고 화면에는 라벨이 선다. */
@@ -163,10 +160,10 @@ export function ContentScreen(): React.JSX.Element {
     return displayedWeeklyContents(contentsInputOf(character), mode, weeklyPeriodKey)
   }
 
-  const displayDailyContents: DailyContent[] = selected === null ? [] : dailyContentsOf(selected)
-  const displayWeeklyContents: WeeklyContent[] = selected === null ? [] : weeklyContentsOf(selected)
-  // 한도는 표시 목록이 아니라 병합된 목록 전체로 센다. 등록 안 한 던전의 완료도 한도를 채운다.
-  const selectedClosedKeys = weeklyLimitClosedKeys(selected?.weeklyContents ?? [])
+  // 목록은 카테고리 묶음으로 나눈다. 묶음 제목 옆 수는 링과 같은 함수로 세어 묶음 수를 더하면 링의 수와 같다.
+  const listInput = { manualItems: selected === null ? [] : (manualTrackedByOcid?.[selected.ocid] ?? []), mode, weeklyPeriodKey }
+  const dailyList = selected === null ? null : characterContentList(selected, 'daily', listInput)
+  const weeklyList = selected === null ? null : characterContentList(selected, 'weekly', listInput)
 
   // 공유 탭. 메이플 ID 하나의 공유 컨텐츠를 그 추적 캐릭터 가운데 가장 앞선 값으로 그린다.
   const sharedMapleIds = sharedMapleIdsOf(characters, mapleIds, mapleIdNames)
@@ -185,42 +182,12 @@ export function ContentScreen(): React.JSX.Element {
   }))
   const isSharedTab = activeTab === 'shared'
 
-  // 목록은 카테고리 묶음으로 나눈다. 묶음 제목 옆 수는 링과 같은 함수로 세어 묶음 수를 더하면 링의 수와 같다.
-  const dailyGroups = contentGroupsOf({
-    items: displayDailyContents.map((content): ScheduledContent => ({ section: 'daily', content })),
-    characterLevel: selected?.level ?? null,
-    closedKeys: selectedClosedKeys,
-    limitContents: selected?.weeklyContents ?? [],
-  })
-  const weeklyGroups = contentGroupsOf({
-    items: displayWeeklyContents.map((content): ScheduledContent => ({ section: 'weekly', content })),
-    characterLevel: selected?.level ?? null,
-    closedKeys: selectedClosedKeys,
-    limitContents: selected?.weeklyContents ?? [],
-    categoryOrder: weeklyCategoryOrder(),
-  })
   // 공유 탭은 일일과 주간이 한 카테고리에 함께 선다. 요구 레벨로 진행 불가를 달지 않는다. 그 메이플 ID 의 어느 캐릭터든 진행할 수 있다.
-  const sharedGroups =
-    sharedContents === null
-      ? []
-      : contentGroupsOf({
-          items: [
-            ...sharedContents.daily.map((content): ScheduledContent => ({ section: 'daily', content })),
-            ...sharedContents.weekly.map((content): ScheduledContent => ({ section: 'weekly', content })),
-          ],
-          characterLevel: null,
-          closedKeys: sharedContents.closedKeys,
-          limitContents: sharedContents.limitContents,
-          categoryOrder: sharedCategoryOrder(),
-        })
+  const sharedList = sharedContents === null ? null : sharedContentList(sharedContents)
 
-  /**
-   * 묶음 제목과 그 아래 카드. 묶음 사이 16 은 감싸는 목록(`gap-4`)이 든다.
-   *
-   * @param closedKeys 카드의 `마감` 을 정한 값. 링 · 묶음 수와 같은 값이다
-   */
-  function renderGroups(groups: ContentGroup[], characterLevel: number | null, closedKeys: ReadonlySet<string>): React.JSX.Element[] {
-    return groups.map((group) => (
+  /** 묶음 제목과 그 아래 카드. 묶음 사이 16 은 감싸는 목록(`gap-4`)이 든다. */
+  function renderGroups(list: ContentList): React.JSX.Element[] {
+    return list.groups.map((group) => (
       <View key={group.category ?? 'uncategorized'} className="gap-2">
         <GroupHeader
           label={group.label}
@@ -229,12 +196,12 @@ export function ContentScreen(): React.JSX.Element {
         {group.items.map((item) => (
           <View key={`${item.section}:${item.content.contentKey ?? item.content.apiName}`}>
             {item.section === 'daily' ? (
-              <DailyContentCard content={item.content} characterLevel={characterLevel} />
+              <DailyContentCard content={item.content} characterLevel={list.characterLevel} />
             ) : (
               <WeeklyContentCard
                 content={item.content}
-                characterLevel={characterLevel}
-                isWeeklyLimitClosed={item.content.contentKey !== null && closedKeys.has(item.content.contentKey)}
+                characterLevel={list.characterLevel}
+                isWeeklyLimitClosed={item.content.contentKey !== null && list.closedKeys.has(item.content.contentKey)}
               />
             )}
           </View>
@@ -425,9 +392,9 @@ export function ContentScreen(): React.JSX.Element {
             {/* 소속을 아직 못 읽었으면 빈 것이 아니라 모르는 것이다. 빈 상태로 그리면 할 일이 없다로 읽힌다. */}
             {mapleIds === null && <LoadingState size="page" message="불러오고 있어요" />}
 
-            {mapleIds !== null && sharedGroups.length === 0 && <EmptyState {...contentEmptyProps('shared')} />}
+            {mapleIds !== null && (sharedList?.groups.length ?? 0) === 0 && <EmptyState {...contentEmptyProps('shared')} />}
 
-            {renderGroups(sharedGroups, null, sharedContents?.closedKeys ?? new Set())}
+            {sharedList === null ? null : renderGroups(sharedList)}
           </View>
         )}
 
@@ -436,19 +403,19 @@ export function ContentScreen(): React.JSX.Element {
             {/* 목록이 묶음 제목으로 시작해서 위에 비워 둘 높이가 없다. 빈 상태도 그 제목이 서는 자리에 선다. */}
             {activeTab === 'daily' && (
               <>
-                {displayDailyContents.length === 0 && (mode === 'manual' || !selected.isStale) && (
+                {dailyList?.itemCount === 0 && (mode === 'manual' || !selected.isStale) && (
                   <EmptyState {...contentEmptyProps('daily')} />
                 )}
-                {renderGroups(dailyGroups, selected.level ?? null, selectedClosedKeys)}
+                {dailyList === null ? null : renderGroups(dailyList)}
               </>
             )}
 
             {activeTab === 'weekly' && (
               <>
-                {displayWeeklyContents.length === 0 && (mode === 'manual' || !selected.isStale) && (
+                {weeklyList?.itemCount === 0 && (mode === 'manual' || !selected.isStale) && (
                   <EmptyState {...contentEmptyProps('weekly')} />
                 )}
-                {renderGroups(weeklyGroups, selected.level ?? null, selectedClosedKeys)}
+                {weeklyList === null ? null : renderGroups(weeklyList)}
               </>
             )}
           </View>

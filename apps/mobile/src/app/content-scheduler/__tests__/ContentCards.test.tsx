@@ -13,8 +13,7 @@ import { within } from '@testing-library/react-native'
 
 import { assetUri } from '../../../assets/__tests__/asset-uri'
 import { findAllOfType, flattenStyle, renderAtom, type AtomElement } from '../../../components/__tests__/render-atom'
-import { DailyContentCard } from '../DailyContentCards'
-import { WeeklyContentCard } from '../WeeklyContentCards'
+import { DailyContentCard, WeeklyContentCard } from '../ContentCards'
 import { weeklyContentCompletion, weeklyLimitClosedKeys } from '@maple-routine/core/features/content-scheduler/content-completion'
 
 const HIDDEN = { includeHiddenElements: true } as const

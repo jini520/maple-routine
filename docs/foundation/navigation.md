@@ -220,8 +220,8 @@ iOS 가 일곱 자리에 SF Symbols 를, 안드로이드가 같은 자리에 luc
 페이지라 칸이 있다([[ADR-335]] 결정 17). 유틸리티 도구는 앱에서 도구 목록 안의 하위 화면이지만 웹은 2차 칸으로 오간다.
 
 페이지 제목은 `<2차 칸 이름> · 메이플 루틴` 이고, 2차 칸이 없으면 묶음 이름을 쓴다. `/` 는 비로그인 홈이다(`features/app-entry.md` 의
-`## 웹`). 본문이 있는 페이지는 today(`features/today.md`)와 파티 스케줄(`features/party-appointments.md`)이고, 둘 다 그 문서의
-`## 웹` 에 있다. 나머지 페이지는 아직 틀만 있고 본문은 비어 있다.
+`## 웹`). 본문이 있는 페이지는 today(`features/today.md`) · 파티 스케줄(`features/party-appointments.md`) · 컨텐츠 스케줄러
+(`features/content-scheduler.md`)이고, 모두 그 문서의 `## 웹` 에 있다. 나머지 페이지는 아직 틀만 있고 본문은 비어 있다.
 
 ### 상단 바
 
