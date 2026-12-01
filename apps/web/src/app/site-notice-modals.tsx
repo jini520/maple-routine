@@ -2,6 +2,7 @@
 
 import { fetchNotice } from '@maple-routine/core/server/notices'
 import type { Notice, NoticeKind, NoticeLookup } from '@maple-routine/core/types/notice'
+import dynamic from 'next/dynamic'
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 
 import { NoticeDetailModal } from '../components/organisms/NoticeDetailModal'
@@ -12,12 +13,15 @@ import { useNoticeFeed } from '../features/notices/NoticeFeedProvider'
 export interface NoticeModalActions {
   readonly openList: (kind: NoticeKind) => void
   readonly openDetail: (notice: Notice) => void
+  readonly openReleaseNotes: () => void
 }
 
-const NoticeModalContext = createContext<NoticeModalActions>({ openList: () => {}, openDetail: () => {} })
+const SiteReleaseNotes = dynamic(() => import('./site-release-notes').then((module) => module.SiteReleaseNotes), { ssr: false })
+
+const NoticeModalContext = createContext<NoticeModalActions>({ openList: () => {}, openDetail: () => {}, openReleaseNotes: () => {} })
 
 /**
- * 소식의 목록 창 · 앱 공지 상세 창을 여닫는 자리. 공지 줄과 비로그인 홈이 같은 창을 연다.
+ * 소식의 목록 창 · 앱 공지 상세 창 · 개발 노트 창을 여닫는 자리. 공지 줄 · 비로그인 홈 · 더보기 · footer 가 같은 창을 연다.
  *
  * @example <NoticeModalProvider>{children}</NoticeModalProvider>
  */
@@ -33,7 +37,8 @@ export function NoticeModalProvider({ children }: { readonly children: ReactNode
       .catch((): NoticeLookup => ({ status: 'failed' }))
       .then((lookup) => setOpen((current) => withDetailLookup(current, notice.id, lookup)))
   }, [])
-  const actions = useMemo(() => ({ openList, openDetail }), [openList, openDetail])
+  const openReleaseNotes = useCallback(() => setOpen({ kind: 'releaseNotes' }), [])
+  const actions = useMemo(() => ({ openList, openDetail, openReleaseNotes }), [openList, openDetail, openReleaseNotes])
 
   return (
     <NoticeModalContext.Provider value={actions}>
@@ -42,6 +47,7 @@ export function NoticeModalProvider({ children }: { readonly children: ReactNode
         <NoticeListModal kind={open.noticeKind} feed={feed[open.noticeKind]} onOpenDetail={openDetail} onClose={close} />
       ) : null}
       {open.kind === 'detail' ? <NoticeDetailModal notice={open.notice} lookup={open.lookup} onClose={close} /> : null}
+      {open.kind === 'releaseNotes' ? <SiteReleaseNotes onClose={close} /> : null}
     </NoticeModalContext.Provider>
   )
 }

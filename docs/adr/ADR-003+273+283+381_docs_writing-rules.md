@@ -108,7 +108,7 @@ core 의 `lib/boss/boss-profit-period.ts`(표의 빈 칸) 하나다. 허용 목�
 
 ### 결정 7. 범위는 문서 · 소스 주석 · 앱 문구 전부다
 
-`docs/**/*.md`, `src/**` 의 주석과 테스트 이름, 그리고 앱 화면에 실제로 보이는 문구(`apps/mobile/src/data/release-notes.ts`
+`docs/**/*.md`, `src/**` 의 주석과 테스트 이름, 그리고 앱 화면에 실제로 보이는 문구(`packages/core/constants/release-notes.ts`
 · 에러 문구)가 모두 이 규칙을 따른다. 앱 문구는 사용자가 보는 것이라 뜻이
 조금이라도 바뀌면 안 되므로, 기호만 바꾸고 문장은 그대로 둔다.
 

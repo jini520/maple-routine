@@ -4,7 +4,7 @@
 // `publish-live-update.mjs` 를 캐패시터 앱과 함께 지웠고(2026-08-21), 그것을 import 하던
 // `publish-rn-ota.mjs` 는 첫 줄에서 `ERR_MODULE_NOT_FOUND` 로 죽었다. 그 사이 유일한 발행이
 // 캐패시터 앱을 지우기 전 커밋의 워크트리에서 돌아 아무도 안 밟았다.
-import { RELEASE_NOTES } from '../../src/data/release-notes.ts'
+import { RELEASE_NOTES } from '@maple-routine/core/constants/release-notes.ts'
 import { describeReleaseNoteGap } from '../release-note-gap.mjs'
 
 const 온전한노트 = {

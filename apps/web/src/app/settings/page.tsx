@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 
 import { menuTitle } from '../../navigation/menu'
+import { MoreHost } from './more-host'
 
 export const metadata: Metadata = { title: menuTitle('/settings') }
 
-/** 본문은 이 페이지를 만들 때 채운다. 지금은 상단 바 · footer 틀만 보인다 */
+/** 더보기. 소식 · 배너와 개발 노트 · 문의 행이다. 로그인 없이 연다 */
 export default function SettingsPage() {
-  return null
+  return <MoreHost />
 }

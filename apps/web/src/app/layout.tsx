@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { PageFrame } from '../components/templates/PageFrame'
 import { NoticeFeedProvider } from '../features/notices/NoticeFeedProvider'
 import { THEME_BOOT_SCRIPT } from '../theme/theme-boot'
+import { SiteFooter } from './site-footer'
 import { SiteNoticeBar } from './site-notice-bar'
 import { NoticeModalProvider } from './site-notice-modals'
 import { SiteTopBar } from './site-top-bar'
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
  *
  * 셸(`WebShell`)이 브라우저 부팅 · 잠금 창 · 로그인 복원 · 주소 막기를 맡는다.
  *
- * 공지는 여기서 한 번 받아 공지 줄 · 비로그인 홈 · 소식 창이 함께 쓴다. 레이아웃은 페이지를 옮겨도 다시 그려지지 않아 다시 받지 않는다.
+ * 공지는 여기서 한 번 받아 공지 줄 · 비로그인 홈 · 더보기 · 소식 창이 함께 쓴다. 레이아웃은 페이지를 옮겨도 다시 그려지지 않아 다시 받지 않는다.
  *
  * `<html>` 의 `suppressHydrationWarning` 은 그 스크립트가 붙인 `data-theme` 때문이다. 구운 HTML 에 없던 속성이라, 두지 않으면 React 가
  * 하이드레이션 때 서로 다르다고 경고한다.
@@ -35,7 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <WebShell>
           <NoticeFeedProvider>
             <NoticeModalProvider>
-              <PageFrame topBar={<SiteTopBar />} noticeBar={<SiteNoticeBar />}>
+              <PageFrame topBar={<SiteTopBar />} noticeBar={<SiteNoticeBar />} footer={<SiteFooter />}>
                 {children}
               </PageFrame>
             </NoticeModalProvider>

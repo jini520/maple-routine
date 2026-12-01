@@ -450,7 +450,7 @@ python3 -c "from PIL import Image; Image.open('apps/mobile/assets/icon.png').con
 - 비제휴 고지는 앱 설정 화면 · 안내 사이트 · `PRIVACY.md` 와 같은 영문 문구를 쓴다.
 - 출시 노트는 `■ 변경 사항` · `■ 새로운 기능` · `■ 개선 사항` 묶음이고, 버그 수정은 개선 사항 마지막 줄에 둔다. 변경 항목이 없는
   버전은 `■ 변경 사항` 을 뺀다. 순서와 내용은
-  `apps/mobile/src/data/release-notes.ts` 의 그 버전 노트를 따른다.
+  `packages/core/constants/release-notes.ts` 의 그 버전 노트를 따른다.
 - 심사용 테스트 키는 저장소에 적지 않는다. App Store Connect 에 직접 붙이고, 붙이기 전에 그 키로 앱이 열리는지
   본다. 개발 단계 키면 `DevelopmentStageKeyModal` 이 막아 심사가 첫 화면에서 끝난다.
 

@@ -1,7 +1,7 @@
 /**
  * 설정 하위 페이지 `개발 노트`. 버전별 변경 목록.
  *
- * **데이터는 앱 번들 안에 있다**. `src/data/release-notes.ts` 를 그대로 읽으므로
+ * **데이터는 앱 번들 안에 있다**. core `constants/release-notes.ts` 를 그대로 읽으므로
  * 네트워크 0회이고 오프라인에서도 과거 전체가 보인다. 그래서 이 화면에는 로딩·에러 상태가 없다.
  * 원격 조회는 업데이트 모달의 몫이고 그쪽은 `latest.json` 을 쓴다(원천 하나 + 소비 둘).
  *
@@ -16,7 +16,7 @@ import {
   RELEASE_NOTES,
   RELEASE_NOTE_CATEGORY_LABELS,
   RELEASE_NOTE_CATEGORY_ORDER,
-} from '../../data/release-notes'
+} from '@maple-routine/core/constants/release-notes'
 
 import {
   Badge,
