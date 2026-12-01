@@ -4,11 +4,10 @@ import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-add
 import { FRAGMENT_PRICE_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { fragmentCountContextOf } from '@maple-routine/core/features/cashbook/hunt-fragments'
 import { FORCE_LABELS, forceIconOf, getAssetImage, solErdaFragmentIcon } from '@maple-routine/core/lib/assets/asset-lookup'
-import { MAX_MESO, mesoTextOf, mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import type { HuntingGround, HuntingRegion } from '@maple-routine/core/types/hunting-grounds'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
-import { Crown, Minus, Plus } from 'lucide-react'
-import { useRef, type ReactNode, type RefObject } from 'react'
+import { Crown } from 'lucide-react'
+import { useRef, type ReactNode } from 'react'
 
 import { imageSrc } from '../../lib/image-ref'
 import { CheckBox } from '../atoms/CheckBox'
@@ -152,47 +151,6 @@ export function BoostToggle({
         <img src={imageSrc(icon)} alt="" className={`size-6 object-contain ${selected ? '' : 'opacity-50'}`} />
       )}
     </button>
-  )
-}
-
-/**
- * 소재 스테퍼. `−` · 수 · `+` 이고 가운데 수를 바로 친다. 바닥이 1 이라 1 에서 `−` 가 흐리게 막힌다. 0 소재를 돌았다는 말은 성립하지 않는다.
- * 단위(`소재`)는 알약 밖 오른쪽에 붙는다.
- *
- * @param anchor 가운데 칸의 판을 붙일 줄
- * @example <SojaeStepper anchor={row} field={form.sojae} />
- */
-export function SojaeStepper({
-  anchor,
-  field,
-}: {
-  readonly anchor: RefObject<HTMLElement | null>
-  readonly field: { readonly text: string; readonly pristine: boolean; readonly set: (next: string) => void }
-}) {
-  const value = mesoValueOf(field.text)
-  const button = 'flex size-6 items-center justify-center rounded-full bg-control-thumb text-text disabled:opacity-40'
-  return (
-    <span className="flex shrink-0 items-center gap-2">
-      <span role="group" aria-label="소재" className="flex items-center rounded-full bg-control-track p-0.5">
-        <button type="button" aria-label="소재 하나 줄이기" disabled={value <= 1} onClick={() => field.set(mesoTextOf(value - 1))} className={button}>
-          <Minus size={10} strokeWidth={2.5} aria-hidden="true" />
-        </button>
-        <AmountInput
-          anchor={anchor}
-          label="소재"
-          value={field.text}
-          onChange={field.set}
-          chips={[]}
-          pristine={field.pristine}
-          count
-          className="w-6 bg-transparent text-center text-xs font-bold text-text tabular-nums outline-none"
-        />
-        <button type="button" aria-label="소재 하나 늘리기" onClick={() => field.set(mesoTextOf(Math.min(MAX_MESO, value + 1)))} className={button}>
-          <Plus size={10} strokeWidth={2.5} aria-hidden="true" />
-        </button>
-      </span>
-      <span className="text-xs text-text-muted">소재</span>
-    </span>
   )
 }
 

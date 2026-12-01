@@ -18,10 +18,11 @@ import {
 } from '@maple-routine/core/lib/cashbook/categories'
 import type { IncomeRecord } from '@maple-routine/core/storage/income'
 import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-boss-income-transfers'
+import type { LastEpicDungeonRewards } from '@maple-routine/core/storage/last-epic-dungeon-rewards'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
 import type { SpendRecord } from '@maple-routine/core/storage/spend'
 import { ChevronLeft } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 
 import { IconButton } from '../atoms/IconButton'
 import { DateSelect } from '../molecules/DateSelect'
@@ -29,6 +30,7 @@ import { BossIncomeTransferForm } from './BossIncomeTransferForm'
 import { CalendarPopover } from './CalendarPopover'
 import { CashbookCategoryPicker } from './CashbookCategoryPicker'
 import type { CashbookCharacter } from './CashbookFields'
+import { CATALOG_SPEND_KEYS, CatalogSpendForm, type CatalogSpendKey } from './CatalogSpendForm'
 import { EtcIncomeForm, EtcSpendForm } from './EtcForms'
 import { HuntIncomeForm } from './HuntIncomeForm'
 import { HuntLootSaleForm } from './HuntLootSaleForm'
@@ -44,7 +46,13 @@ import { ModalFrame } from './ModalFrame'
 export const WEB_INCOME_KEYS = ['hunting', 'hunt_loot_sale', 'sol_erda_fragment', 'item_sale', 'etc'] as const satisfies readonly IncomeCategoryKey[]
 type WebIncomeKey = (typeof WEB_INCOME_KEYS)[number]
 /** 웹이 폼을 여는 지출 분류. 나머지는 분류 고르기에서 흐리게 잠긴다 */
-export const WEB_SPEND_KEYS = ['item_purchase', 'etc', 'boss_income_transfer', 'meso_market_exchange'] as const satisfies readonly SpendCategoryKey[]
+export const WEB_SPEND_KEYS = [
+  ...CATALOG_SPEND_KEYS,
+  'item_purchase',
+  'etc',
+  'boss_income_transfer',
+  'meso_market_exchange',
+] as const satisfies readonly SpendCategoryKey[]
 type WebSpendKey = (typeof WEB_SPEND_KEYS)[number]
 
 /** 고쳐 열 수 있는 수입 기록인지. 웹에 폼이 있는 분류만이다 */
@@ -59,6 +67,10 @@ export function isWebSpendRecord(record: SpendRecord): boolean {
 
 function isWebSpendKey(category: string): category is WebSpendKey {
   return WEB_SPEND_KEYS.some((key) => key === category)
+}
+
+function isCatalogSpendKey(category: string): category is CatalogSpendKey {
+  return CATALOG_SPEND_KEYS.some((key) => key === category)
 }
 
 /** 창이 고치는 기록. 수입으로 저장된 메소마켓 환전은 그 기록을 적은 지출 폼이 열도록 지출 모양으로 받는다 */
@@ -77,7 +89,8 @@ function editingCategoryOf(editing: CashbookEditing | undefined): WebIncomeKey |
  * 단계가 바뀌어도 창의 크기와 자리는 그대로다. 높이를 정해 두고 칸이 넘치면 창 안에서 굴린다.
  *
  * 폼 단계의 머리는 `‹ 분류 이름` · 적는 날 · X 다. 앱처럼 분류 이름이 곧 분류 고르기로 돌아가는 길이고, 고치기에는 없다. 고치는 기록의
- * 분류는 정해져 있고 바꾸면 다른 기록이 된다.
+ * 분류는 정해져 있고 바꾸면 다른 기록이 된다. 항목을 고르는 지출(컨텐츠 · 이벤트·BM · 버프 · 주문서)은 항목을 고르면 머리가 그 항목의
+ * 이름이 되고 `‹` 가 항목 격자로 한 걸음 돌아간다.
  *
  * @example <CashbookModal kind="income" dateKey={selectedDateKey} todayDateKey={today} floorDateKey={floor} … onClose={close} />
  */
@@ -104,6 +117,8 @@ export function CashbookModal(props: {
   readonly loadHuntFragmentFloor: LoadHuntFragmentFloor
   /** 보내는 캐릭터마다 마지막 주간 보스 수입 이전 */
   readonly lastBossIncomeTransfers: LastBossIncomeTransfers
+  /** 던전마다 마지막 에픽던전 리워드. 새 컨텐츠 지출이 던전을 고르면 그 주인과 단계로 연다 */
+  readonly lastEpicDungeonRewards: LastEpicDungeonRewards
   /** 아이템 구매를 인벤토리에 보관할 주인 찾기 */
   readonly loadStoreOwnerOf?: () => Promise<(ocid: string) => { accountId: string; worldKey: string } | null>
   /** 한 캐릭터의 그 주 결정석 몫 조회. 주간 보스 수입 이전의 체크가 쓴다 */
@@ -124,21 +139,26 @@ export function CashbookModal(props: {
   const [dateRect, setDateRect] = useState<DOMRect | null>(null)
 
   const income = props.kind === 'income'
-  const head =
-    category === null ? (
-      <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text">
-        {income ? '수입 추가' : '지출 추가'}
-      </h2>
-    ) : (
-      <>
+  /**
+   * 폼 단계의 머리. `back` 이 없으면 `‹` 가 분류 고르기로 돌아간다. 항목을 고르는 폼은 항목을 고른 뒤 이름과 격자로 돌아가는 길을 준다.
+   * 고치기에는 `‹` 가 없다.
+   */
+  function formHead(title: string, back: (() => void) | null): ReactNode {
+    return (
+      <div className="flex shrink-0 items-center gap-2.5 px-[22px] pt-[22px] pb-[19px]">
         <span className="flex min-w-0 items-center gap-1">
           {editing === undefined ? (
-            <button type="button" aria-label="분류 다시 고르기" onClick={() => setCategory(null)} className="shrink-0 rounded-full text-text hover:text-text-muted">
+            <button
+              type="button"
+              aria-label={back === null ? '분류 다시 고르기' : '항목 다시 고르기'}
+              onClick={back ?? (() => setCategory(null))}
+              className="shrink-0 rounded-full text-text hover:text-text-muted"
+            >
               <ChevronLeft size={20} strokeWidth={2} aria-hidden="true" />
             </button>
           ) : null}
           <h2 id={titleId} className="truncate text-lg font-bold text-text">
-            {income && isWebIncomeKey(category) ? incomeCategoryNameOf(category) : spendCategoryNameOf(category)}
+            {title}
           </h2>
         </span>
         <DateSelect
@@ -149,8 +169,10 @@ export function CashbookModal(props: {
           onClick={() => setDateRect(dateRect === null ? (dateAnchor.current?.getBoundingClientRect() ?? null) : null)}
         />
         <span className="flex-1" />
-      </>
+        <IconButton label="닫기" icon="x" onClick={onClose} />
+      </div>
     )
+  }
 
   const shared = { dateKey, characters: props.characters, onDelete: props.onDelete, onClose }
   const incomeProps = { ...shared, editing: editing?.kind === 'income' ? editing.record : undefined, onSave: props.onSave }
@@ -158,23 +180,44 @@ export function CashbookModal(props: {
 
   return (
     <ModalFrame width={480} labelledBy={titleId} onClose={onClose} className="h-[680px] overflow-hidden rounded-[28px]">
-      <div className="flex shrink-0 items-center gap-2.5 px-[22px] pt-[22px] pb-[19px]">
-        {head}
-        <IconButton label="닫기" icon="x" onClick={onClose} />
-      </div>
       {category === null ? (
-        <div className="min-h-0 flex-1 overflow-y-auto px-[22px] pb-[22px]">
-          {income ? (
-            <CashbookCategoryPicker categories={incomePickerCategories()} openKeys={WEB_INCOME_KEYS} onSelect={setCategory} />
-          ) : (
-            // 웹에 폼이 없는 지출 분류는 보이되 흐리게 잠근다.
-            <CashbookCategoryPicker categories={spendCategories()} openKeys={WEB_SPEND_KEYS} onSelect={setCategory} />
-          )}
-        </div>
+        <>
+          <div className="flex shrink-0 items-center gap-2.5 px-[22px] pt-[22px] pb-[19px]">
+            <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text">
+              {income ? '수입 추가' : '지출 추가'}
+            </h2>
+            <IconButton label="닫기" icon="x" onClick={onClose} />
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-[22px] pb-[22px]">
+            {income ? (
+              <CashbookCategoryPicker categories={incomePickerCategories()} openKeys={WEB_INCOME_KEYS} onSelect={setCategory} />
+            ) : (
+              // 웹에 폼이 없는 지출 분류는 보이되 흐리게 잠근다.
+              <CashbookCategoryPicker categories={spendCategories()} openKeys={WEB_SPEND_KEYS} onSelect={setCategory} />
+            )}
+          </div>
+        </>
       ) : income && isWebIncomeKey(category) ? (
-        <IncomeForm key={category} category={category} formProps={incomeProps} modal={props} />
+        <>
+          {formHead(incomeCategoryNameOf(category), null)}
+          <IncomeForm key={category} category={category} formProps={incomeProps} modal={props} />
+        </>
+      ) : isCatalogSpendKey(category) ? (
+        // 머리의 이름과 `‹` 가 고른 항목을 따라 바뀌어 머리를 폼이 세운다.
+        <CatalogSpendForm
+          key={category}
+          {...spendProps}
+          category={category}
+          head={formHead}
+          accounts={ACCOUNT_SPEND_CATEGORY_KEYS.includes(category) ? props.accounts : []}
+          lastPointRate={props.lastPointRate}
+          lastEpicDungeonRewards={props.lastEpicDungeonRewards}
+        />
       ) : isWebSpendKey(category) ? (
-        <SpendForm key={category} category={category} formProps={spendProps} modal={props} />
+        <>
+          {formHead(spendCategoryNameOf(category), null)}
+          <SpendForm key={category} category={category} formProps={spendProps} modal={props} />
+        </>
       ) : null}
       {dateRect === null ? null : (
         <CalendarPopover
@@ -226,13 +269,14 @@ function IncomeForm({
   return <ItemSaleForm {...formProps} />
 }
 
-/** 지출 분류 하나에 폼 하나 */
+/** 지출 분류 하나에 폼 하나. 항목을 고르는 분류(`CatalogSpendForm`)는 빼고 */
 function SpendForm({
   category,
   formProps,
   modal,
 }: {
-  readonly category: WebSpendKey
+  /** 항목을 고르는 분류는 머리를 폼이 세워 여기를 거치지 않는다 */
+  readonly category: Exclude<WebSpendKey, CatalogSpendKey>
   /** 저장이 `sheet` 까지 받는 모양이다. 수입 이전이 체크 상태를 기억으로 넘긴다 */
   readonly formProps: Omit<Parameters<typeof BossIncomeTransferForm>[0], 'lastBossIncomeTransfers' | 'loadWeekCrystalMeso'>
   readonly modal: ModalProps

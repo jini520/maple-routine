@@ -20,6 +20,7 @@ import { Segment } from '../molecules/Segment'
 import {
   AmountInput,
   AmountRow,
+  CountStepper,
   FeeFieldRow,
   FieldCard,
   FieldRow,
@@ -30,7 +31,7 @@ import {
   characterSelectOptions,
   type CashbookCharacter,
 } from './CashbookFields'
-import { BoostToggle, FragmentRow, GroundOption, GroundSummary, HuntMesoLine, HuntModeToggle, SojaeStepper } from './HuntFields'
+import { BoostToggle, FragmentRow, GroundOption, GroundSummary, HuntMesoLine, HuntModeToggle } from './HuntFields'
 
 /** 사냥 폼 둘이 받는 것. 앱 시트의 `IncomeSheet` 가 사냥 폼에 넘기는 값이다 */
 export interface HuntFormProps {
@@ -214,7 +215,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
               <span className="text-sm font-bold text-text tabular-nums">{mesoRate.kind === 'loading' ? '…' : `${form.appliedRate}%`}</span>
             )}
           </span>
-          <SojaeStepper anchor={mesoLine} field={form.sojae} />
+          <CountStepper anchor={mesoLine} label="소재" unitWord="소재" field={form.sojae} />
         </div>
         <FragmentRow fragment={fragment} />
         {/* 조각 가격을 안 적어도 선다. 비면 판 것이 없어 떼는 돈이 0 이다 */}
@@ -261,7 +262,7 @@ function HuntManualForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
         <div ref={sojaeLine} className={`${INPUT_ROW_CLASS} min-h-9 py-2`}>
           {potion === null ? null : <img src={imageSrc(potion)} alt="" className="size-6 shrink-0 object-contain" />}
           <span className="flex-1" />
-          <SojaeStepper anchor={sojaeLine} field={form.sojae} />
+          <CountStepper anchor={sojaeLine} label="소재" unitWord="소재" field={form.sojae} />
         </div>
         {/* 계산기에서 앱이 세는 줄이 여기서는 치는 칸이다. 같은 이름이라 두 모양을 오가도 눈이 안 미끄러진다 */}
         <AmountRow label="획득 메소" value={form.typedMesoText} onChange={form.setTypedMesoText} unitWord="메소" reading chips={MESO_QUICK_ADDS} />
