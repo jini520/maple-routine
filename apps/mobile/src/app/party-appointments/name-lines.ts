@@ -7,6 +7,12 @@
 /** 이름 칸의 폭을 재는 기준 글자. 칸 폭이 같은 글자 크기의 한글 네 글자 폭이다 */
 export const CELL_REFERENCE_TEXT = '가나다라'
 
+/**
+ * 칸보다 넓다고 보는 가장 작은 차이. 같은 픽셀 수의 폭도 글자 상자가 놓인 가로 자리마다 소수 다섯째 자리 아래가 달라서,
+ * 그 차이를 넘친 것으로 보면 한글 네 글자 이름이 두 줄로 나뉜다. 정말로 넓은 글자는 한 픽셀(0.25 이상) 넓다.
+ */
+const WIDTH_TOLERANCE = 0.01
+
 export interface NameLines {
   /** 줄마다의 글자. 한 줄이거나 두 줄이다 */
   lines: string[]
@@ -38,18 +44,19 @@ export function nameMeasureTexts(name: string): string[] {
  * @param widthOf `nameMeasureTexts(name)` 의 글자만 묻는 잣대
  */
 export function nameLinesOf(name: string, cellWidth: number, widthOf: (text: string) => number): NameLines {
+  const fits = (text: string): boolean => widthOf(text) <= cellWidth + WIDTH_TOLERANCE
   const chars = Array.from(name)
-  if (chars.length === 0 || widthOf(name) <= cellWidth) return { lines: [name], clipped: false }
+  if (chars.length === 0 || fits(name)) return { lines: [name], clipped: false }
 
   const half = halfOf(chars.length)
   const first = chars.slice(0, half).join('')
   const second = chars.slice(half).join('')
-  if (widthOf(first) <= cellWidth && (second === '' || widthOf(second) <= cellWidth)) {
+  if (fits(first) && (second === '' || fits(second))) {
     return { lines: [first, second], clipped: false }
   }
 
   // 세 줄로 늘리지 않는다. 첫째 줄에 한 글자는 둔다.
   let fit = 1
-  while (fit < chars.length && widthOf(chars.slice(0, fit + 1).join('')) <= cellWidth) fit += 1
+  while (fit < chars.length && fits(chars.slice(0, fit + 1).join(''))) fit += 1
   return { lines: [chars.slice(0, fit).join(''), chars.slice(fit).join('')], clipped: true }
 }
