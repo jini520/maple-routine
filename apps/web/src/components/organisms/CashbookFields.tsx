@@ -14,6 +14,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 
 import { imageSrc } from '../../lib/image-ref'
 import { usePopoverAnchor } from '../../lib/use-popover-anchor'
+import { CheckBox } from '../atoms/CheckBox'
 import { Spinner } from '../atoms/Spinner'
 import { WorldEmblem } from '../atoms/WorldEmblem'
 import { AmountPopover, type AmountChip } from '../molecules/AmountPopover'
@@ -628,6 +629,42 @@ export function MemoField({ value, onChange }: { readonly value: string; readonl
         className="h-full min-w-0 flex-1 resize-none bg-transparent py-[5px] text-sm text-text outline-none placeholder:text-text-subtle"
       />
     </label>
+  )
+}
+
+/**
+ * 체크 상자와 글자 한 줄. 누름은 줄 전체가 받는다. 못 누르는 동안은 흐린 채 꺼져 있다. 앱 시트의 체크 줄(`인벤토리에 보관` ·
+ * `이번주 보스 수입 옮기기` · `획득 메소 직접 입력`)과 같은 모양이다.
+ *
+ * @example <CheckLine label="인벤토리에 보관" checked={form.stored} disabled={!form.canStore} onToggle={form.toggleStore} />
+ */
+export function CheckLine({
+  label,
+  checked,
+  disabled = false,
+  small = false,
+  onToggle,
+}: {
+  readonly label: string
+  readonly checked: boolean
+  readonly disabled?: boolean
+  /** 칸 이름 옆에 두 줄로 서는 작은 글자. 줄바꿈(`\n`)을 그대로 보인다 */
+  readonly small?: boolean
+  readonly onToggle: () => void
+}) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={label.replace('\n', ' ')}
+      disabled={disabled}
+      onClick={onToggle}
+      className="flex shrink-0 items-center gap-2 self-start text-left disabled:opacity-40"
+    >
+      <CheckBox checked={checked} />
+      <span className={`whitespace-pre-line text-text-muted ${small ? 'text-11 leading-tight' : 'text-xs'}`}>{label}</span>
+    </button>
   )
 }
 
