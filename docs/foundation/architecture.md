@@ -18,13 +18,14 @@
 
 ## 디렉터리
 
-저장소는 pnpm 작업 공간이다. 앱은 `apps/mobile` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에 있다. 저장소 루트에는 그 밖의 것
+저장소는 pnpm 작업 공간이다. 앱은 `apps/mobile` 에, 웹은 `apps/web` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에 있다. 저장소 루트에는 그 밖의 것
 (문서 · 안내 사이트 · 저장소 스크립트)이 남는다. 루트에서 `pnpm install` 한 번으로 작업 공간 전체의 패키지를 깔고, `node_modules` 는
 루트 하나에 모인다([[ADR-005]] 결정 4).
 
 문서에 적는 소스 경로는 그 파일이 든 패키지의 소스 폴더 기준이다. 앱은 `apps/mobile/src`, core 는 `src` 가 없어 `packages/core` 자체다.
 `app/` · `components/` · `hooks/` · `navigation/` 은 앱에, `features/` · `lib/` · `storage/` · `nexon/` · `server/` · `native/` · `types/` 는
-대부분 core 에 있다. 같은 경로가 두 패키지에 함께 있지 않아서 경로 하나로 파일 하나를 찾는다. 패키지 밖의 파일은 저장소 루트 기준으로 적는다.
+대부분 core 에 있다. 같은 경로가 앱과 core 에 함께 있지 않아서 경로 하나로 파일 하나를 찾는다. 웹의 파일은 `apps/web/src/` 부터 적는다.
+웹에도 `app/` · `storage/adapters/` 가 있어 앱의 경로와 겹치기 때문이다. 패키지 밖의 파일은 저장소 루트 기준으로 적는다.
 
 ```
 package.json · pnpm-workspace.yaml · pnpm-lock.yaml   작업 공간. 설치 설정(nodeLinker · 패치 · 설치 스크립트)은 pnpm-workspace.yaml
@@ -59,7 +60,14 @@ apps/mobile/      앱
     ├── types/        직업 테마 타입
     ├── boot.ts       포트 주입(installPorts) · 게임 데이터 덮어쓰기(loadGameData)
     └── boot-splash.ts  첫 렌더까지 스플래시를 유지하는 실패 안전 타이머
-packages/core/    앱과 웹이 함께 쓰는 로직. src 없이 폴더를 바로 둔다. 앱은 @maple-routine/core/<경로> 로 가져온다
+apps/web/         웹(Next.js). 지금은 시험 빌드다(ADR-307)
+├── next.config.ts  정적 내보내기(out/) · core 를 함께 컴파일 · Turbopack 루트
+├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
+└── src/
+    ├── app/          화면(App Router). 지금은 브라우저 SQLite 를 재는 첫 화면뿐이다
+    ├── storage/      기기 저장소의 웹 어댑터(adapters/). SQLite 는 전용 워커에서 OPFS 에 연다
+    └── types/        타입을 내지 않는 패키지의 선언
+packages/core/    앱과 웹이 함께 쓰는 로직. src 없이 폴더를 바로 둔다. 앱과 웹은 @maple-routine/core/<경로> 로 가져온다
 ├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
 ├── __tests__/    core 의 경계 검사(플랫폼 패키지 · 앱을 가져오지 않는지)
 ├── features/     기능별 상태(zustand 스토어)와 로직
@@ -80,7 +88,7 @@ packages/core/    앱과 웹이 함께 쓰는 로직. src 없이 폴더를 바�
 |---|---|---|
 | `app/` | `features/` · `components/` · `hooks/` · `navigation/` | 화면을 그린다. `storage/` 에서는 타입만, 햅틱 같은 네이티브 기능은 `native/` 에서 가져온다 |
 | `features/` | `storage/` · `native/` · `nexon/` · `server/` · `lib/` | 기능 상태와 흐름. 플랫폼 라이브러리를 모른다 |
-| `storage/` · `native/` | 자기 `ports.ts` | 저장소 · 네이티브 기능을 감싼다. 포트와 그 앞 함수는 core 에, 플랫폼 라이브러리를 부르는 `adapters/rn-*` 는 앱에 있다 |
+| `storage/` · `native/` | 자기 `ports.ts` | 저장소 · 네이티브 기능을 감싼다. 포트와 그 앞 함수는 core 에, 플랫폼 라이브러리를 부르는 `adapters/rn-*` 는 앱에, `adapters/web-*` 는 웹에 있다 |
 | `nexon/` · `server/` | `lib/` | 외부 API 를 감싼다. 응답을 앱 타입으로 정규화한다 |
 | `lib/` · `types/` · `data/` | 없음 | 순수 함수 · 타입 · 정적 데이터 |
 
@@ -137,12 +145,12 @@ packages/core/    앱과 웹이 함께 쓰는 로직. src 없이 폴더를 바�
 
 러너는 jest 하나다. `*.test.ts(x)` 는 RN 을 렌더하거나 RN 모듈을 목으로 바꾸는 테스트다. `*.spec.ts(x)` 는 vitest
 시절의 이름이라 대부분 RN 을 렌더하지 않는 로직 테스트지만, RN 을 렌더하는 것도 있다. core 의 테스트도 앱과 같은 jest-expo
-환경과 setup 으로 돈다. 작업 중에는 바꾼 경로만 저장소 루트에서 돌린다.
+환경과 setup 으로 돈다. 웹의 테스트는 `next/jest` 로 Next 와 같은 변환을 써서 Node 환경에서 돈다. 작업 중에는 바꾼 경로만 저장소 루트에서 돌린다.
 
 ```bash
 pnpm exec jest packages/core/lib apps/mobile/src/app/utility   # 테스트. 바꾼 경로만
 pnpm typecheck                                                # 타입. 전역, 3초
-pnpm exec oxlint apps/mobile/src packages/core                # 린트. 최종은 pnpm lint
+pnpm exec oxlint apps/mobile/src apps/web/src packages/core   # 린트. 최종은 pnpm lint
 ```
 
 규칙과 이유는 [[ADR-006]] 에 있다. 빌드 캐시(ccache · Gradle · watchman)는 `release.md` 의 빌드 캐시에 있다.
