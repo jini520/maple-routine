@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""앱 아이콘 한 장에서 iOS·안드로이드 산출물을 낸다. `python3 scripts/make-app-icons.py`
+"""앱 아이콘 한 장에서 iOS·안드로이드 산출물을 낸다. `python3 apps/mobile/scripts/make-app-icons.py`
 
-바꾸려면 원본 경로를 인자로 준다(`python3 scripts/make-app-icons.py assets/belona_app_icon.png`). 배경색(`values/colors.xml` 의
+어느 폴더에서 돌려도 이 파일 기준으로 앱 폴더(`apps/mobile`)에 쓴다. 바꾸려면 원본 경로를 인자로 준다
+(`python3 apps/mobile/scripts/make-app-icons.py apps/mobile/assets/belona_app_icon.png`). 인자의 경로는 실행한 폴더 기준이다. 배경색(`values/colors.xml` 의
 `iconBackground` 와 `app.json` 의 `adaptiveIcon.backgroundColor`)은 **손으로** 맞춘다 - 그림
 가장자리에서 뽑은 색이라 그림이 바뀌면 함께 바뀐다.
 
@@ -13,12 +14,14 @@
 작은 사각형이 떠 있는 꼴이 된다.
 """
 import sys
+from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-SRC = sys.argv[1] if len(sys.argv) > 1 else 'assets/pinkbeen_app_icon.png'
-IOS = 'ios/app/Images.xcassets/AppIcon.appiconset/App-Icon-1024x1024@1x.png'
-RES = 'android/app/src/main/res'
+APP = Path(__file__).resolve().parent.parent
+SRC = sys.argv[1] if len(sys.argv) > 1 else APP / 'assets/pinkbeen_app_icon.png'
+IOS = APP / 'ios/app/Images.xcassets/AppIcon.appiconset/App-Icon-1024x1024@1x.png'
+RES = APP / 'android/app/src/main/res'
 DENSITIES = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
 SAFE = 2 / 3
 
@@ -43,9 +46,9 @@ def adaptive(canvas):
     return out
 
 # 1024 원본 두 장. `icon.png` 은 알파가 없어야 한다(App Store 가 거부한다).
-square(1024).save('assets/icon.png')
+square(1024).save(APP / 'assets/icon.png')
 square(1024).save(IOS)
-adaptive(1024).save('assets/adaptive-icon.png')
+adaptive(1024).save(APP / 'assets/adaptive-icon.png')
 print('assets/icon.png · assets/adaptive-icon.png · iOS 1024 썼다')
 
 for name, scale in DENSITIES.items():

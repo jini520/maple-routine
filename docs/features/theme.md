@@ -7,7 +7,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `src/data/job-themes.json` | 테마마다 토큰 38개 · `mode` · `category` · 선택 `background`. 값의 원본 |
+| `apps/mobile/src/data/job-themes.json` | 테마마다 토큰 38개 · `mode` · `category` · 선택 `background`. 값의 원본 |
 | `types/theme.ts` | 테마 이름(JSON 키에서 만든다) · 토큰 · 배경 형식 |
 | `lib/theme/theme-registry.ts` | 테마 목록과 표시 순서 · 분류 묶음 · 기본 테마 |
 | `lib/theme/theme-derive.ts` | 시드에서 토큰을 만드는 규칙 · 미디어 스코프 · 대비 측정 |
@@ -19,9 +19,9 @@
 | `theme/ThemeScope.tsx` | 테마 페이지 안만 고른 테마로 그리기(변수 · 컨텍스트) |
 | `theme/screen-backdrop-policy.ts` | 화면이 배경을 직접 그리는지(안드로이드) |
 | `components/templates/ThemeBackdrop/` | 배경 그림 · 좌표 계산 · 화면별 배경 |
-| `tailwind.config.js` | 토큰 이름과 `var(--color-*)` 연결 |
+| `apps/mobile/tailwind.config.js` | 토큰 이름과 `var(--color-*)` 연결 |
 | `app/settings/SettingsThemeScreen.tsx` · `ThemeSelector.tsx` | 테마 페이지와 그 안의 분류별 칸 목록 |
-| `src/assets/themes/` · `src/assets/generated/themes.ts` | 배경 그림과 그 목록 |
+| `apps/mobile/src/assets/themes/` · `apps/mobile/src/assets/generated/themes.ts` | 배경 그림과 그 목록 |
 
 ## 등록된 테마
 
@@ -62,7 +62,7 @@
 1. 사용자에게 시드 세 색(`primary` · `secondary` · `third`)과 모드, 분류를 확인받는다.
 2. `deriveTheme` 로 38개를 만들고, `measureThemeContrast` 결과와 실제 화면을 함께 본다. 규칙이 맞지 않는 토큰만 `overrides` 로 바꾼다.
 3. `job-themes.json` 의 그 분류 블록 끝에 테마를 더한다. 새 `primary` 는 휴 26~27 을 피한다.
-4. 배경 그림이 있으면 하늘을 알파로 비운 webp 를 `src/assets/themes/<슬러그>.webp` 로 넣고 `npm run assets:gen` 을 돌린 뒤
+4. 배경 그림이 있으면 하늘을 알파로 비운 webp 를 `apps/mobile/src/assets/themes/<슬러그>.webp` 로 넣고 `pnpm assets:gen` 을 돌린 뒤
    `background` 블록을 적는다. `position` 과 `dim` 은 화면을 보며 정한다.
 
 다른 파일은 고치지 않는다. 테스트는 값이 아니라 형식과 규칙을 검사하므로 테마가 늘어도 늘지 않는다.

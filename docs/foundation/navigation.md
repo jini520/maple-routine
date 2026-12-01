@@ -41,7 +41,7 @@
 | `components/organisms/BottomBar/BottomBarOverlay.tsx` | 화면이 띄우는 것을 바 위에 그리는 포털([[ADR-062]]) |
 | `lib/bottom-bar-metrics.ts` | 창 폭과 바 아래 끝의 자리(플랫폼 · 하단 안전영역 · 3버튼 내비게이션 바 여부)에서 바 치수를 계산한다. 행의 칸 · 알약 배치와 오른쪽 레일 화면의 세로 막대 치수도 여기서 계산한다 |
 | `hooks/useBarBottomEdge.ts` | 바 아래 끝의 자리를 정하는 기기 값을 모은다. 바와 콘텐츠 끝 여백 · 페이드 · 토스트 · FAB · 팝오버가 같은 값을 본다 |
-| `patches/expo-glass-effect+57.0.5.patch` | 유리의 색 · 명암을 애니메이션 없이 바꾸는 패치. 테마를 고르는 순간 바도 바뀐다 |
+| `apps/mobile/patches/expo-glass-effect+57.0.5.patch` | 유리의 색 · 명암을 애니메이션 없이 바꾸는 패치. 테마를 고르는 순간 바도 바뀐다 |
 | `hooks/useButtonNavigation.ts` | 아래에 3버튼 내비게이션 바가 있는지 낸다. 로컬 모듈 `app-system-bars` 가 안드로이드에 묻는다 |
 | `hooks/useOpenTab.ts` | 화면이 페이지 이름으로 탭을 연다 |
 | `hooks/useScreenNavigation.ts` · `hooks/useSettingsNavigation.ts` | 화면이 하위 페이지를 열고 닫는다(둘은 같은 훅) |

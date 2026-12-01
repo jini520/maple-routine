@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-025 · ADR-117 결정 3 · 4 · ADR-138 · ADR-216
-> 관련 소스: `app.json` 의 `expo-splash-screen` · `app.config.js` · `index.ts` · `boot-splash.ts` · `app/BootSplash.tsx` · `app/splash/layout.ts` · `app/splash/animations.ts` · `app/splash/leaf.ts` · `app/splash/wordmark.ts` · `app/splash/colors.ts` · `features/theme/system-theme.ts` · `assets/splash/` · `scripts/make-splash-wordmark.py` · `native/splash-screen.ts` · `native/adapters/rn-splash-screen.ts` · `scripts/make-app-icons.py`
+> 관련 소스: `apps/mobile/app.json` 의 `expo-splash-screen` · `apps/mobile/app.config.js` · `apps/mobile/index.ts` · `boot-splash.ts` · `app/BootSplash.tsx` · `app/splash/layout.ts` · `app/splash/animations.ts` · `app/splash/leaf.ts` · `app/splash/wordmark.ts` · `app/splash/colors.ts` · `features/theme/system-theme.ts` · `apps/mobile/assets/splash/` · `apps/mobile/scripts/make-splash-wordmark.py` · `native/splash-screen.ts` · `native/adapters/rn-splash-screen.ts` · `apps/mobile/scripts/make-app-icons.py`
 
 ## 배경
 
@@ -28,7 +28,7 @@ https://claude.ai/artifact/1S24c2LymtgqkfmzqpcoXG 다. 11-02 에 고른 보드�
 
 | | 그리는 쪽 | 정하는 곳 |
 |---|---|---|
-| 1겹 | OS 의 시작 창 | `app.json` 의 `expo-splash-screen` 블록 |
+| 1겹 | OS 의 시작 창 | `apps/mobile/app.json` 의 `expo-splash-screen` 블록 |
 | 2겹 | 앱(`BootSplash`) | `app/BootSplash.tsx`. `AppShell` 이 앱 화면 위에 그린다 |
 
 1겹은 앱 프로세스가 뜨기 전에 그려지므로 없앨 수 없다. 애니메이션을 넣을 수 있는 곳은 2겹뿐이다.
@@ -39,16 +39,16 @@ https://claude.ai/artifact/1S24c2LymtgqkfmzqpcoXG 다. 11-02 에 고른 보드�
 위쪽은 그대로이고, 아래쪽에 밝은 땅과 일러스트가 채워지는 것으로 보인다. 로고는 넣지 않는다. 잎과 이름이 나타나는
 순간을 2겹 등장의 시작으로 쓰기 위해서다.
 
-값은 네 곳에 같이 있다. `app.json` 의 `expo-splash-screen` 블록(`backgroundColor` · `dark.backgroundColor`),
+값은 네 곳에 같이 있다. `apps/mobile/app.json` 의 `expo-splash-screen` 블록(`backgroundColor` · `dark.backgroundColor`),
 안드로이드 `values/colors.xml` · `values-night/colors.xml` 의 `splashscreen_background`, iOS
-`ios/app/Images.xcassets/SplashScreenBackground.colorset`(라이트 · 다크 appearance 둘), 그리고
-`ios/app/SplashScreen.storyboard` 의 `namedColor` 대체값이다. `app.json` 만 고치면 앱은 안 바뀐다. 앱이 실제로
+`apps/mobile/ios/app/Images.xcassets/SplashScreenBackground.colorset`(라이트 · 다크 appearance 둘), 그리고
+`apps/mobile/ios/app/SplashScreen.storyboard` 의 `namedColor` 대체값이다. `apps/mobile/app.json` 만 고치면 앱은 안 바뀐다. 앱이 실제로
 읽는 것은 커밋된 네이티브 파일이고 prebuild 를 돌리지 않기 때문이다. 네 곳이 `app/splash/colors.ts` 의 `sky` 와 같은지는
 `app/splash/__tests__/colors.test.ts` 가 본다. 2026-11-02 까지 iOS 네이티브 파일만 옛 주황 바탕 · 흰 로고로 남아 있던
 일이 있어서다.
 
 플러그인이 아이콘 항목을 `@drawable/splashscreen_logo` 로 고정해 넣기 때문에 항목 자체는 지울 수 없다.
-그래서 `image` 에 완전히 투명한 그림(`assets/splash-icon-none.png`)을 넣어 비워 둔다. iOS 의
+그래서 `image` 에 완전히 투명한 그림(`apps/mobile/assets/splash-icon-none.png`)을 넣어 비워 둔다. iOS 의
 `SplashScreenLogo.imageset` 세 장도 같은 투명 그림이다.
 
 네이티브 파일이 바뀌면 OTA 지문이 바뀌므로 스토어 빌드를 새로 내야 한다. 그 전에 2겹만 OTA 로 내보내면 사용자는
@@ -75,10 +75,10 @@ https://claude.ai/artifact/1S24c2LymtgqkfmzqpcoXG 다. 11-02 에 고른 보드�
 
 일러스트는 `핑크빈과 함께하는 눈꽃 겨울 축제` PNG 다. 원본은 알파가 없고 체크무늬가 박혀 있어서,
 채도 14 이하 · 밝기 160 ~ 234 인 픽셀을 체크무늬로 보고 테두리에서 flood fill 한 바깥만 투명하게
-만들었다. 거기서 본체와 떨어진 눈 조각 일곱을 뺀 것이 `assets/splash/body.png`(1145×1178)이고, 뺀
-조각이 `assets/splash/snow-0.png` ~ `snow-6.png` 다.
+만들었다. 거기서 본체와 떨어진 눈 조각 일곱을 뺀 것이 `apps/mobile/assets/splash/body.png`(1145×1178)이고, 뺀
+조각이 `apps/mobile/assets/splash/snow-0.png` ~ `snow-6.png` 다.
 
-앱이 까는 그림은 본체 양옆을 같은 그림체로 이어 그린 `assets/splash/body-wide.png`(3600×1113)다(결정 12). 가운데 1145 폭은
+앱이 까는 그림은 본체 양옆을 같은 그림체로 이어 그린 `apps/mobile/assets/splash/body-wide.png`(3600×1113)다(결정 12). 가운데 1145 폭은
 `body.png` 의 픽셀 그대로다. `body.png` 는 확장 그림을 다시 만들 때의 원본이라 남겨 두고, 앱은 읽지 않는다.
 2026-11-15 에 이렇게 만들었다.
 
@@ -131,7 +131,7 @@ iOS 는 처음부터 페이드가 꺼져 있지만, 켜질 때를 대비해 같�
 
 ### 결정 7. 스플래시를 붙드는 호출은 진입점의 전역 스코프에서 한다
 
-`index.ts` 는 다음 순서로 부른다.
+`apps/mobile/index.ts` 는 다음 순서로 부른다.
 
 ```
 installPorts() → loadGameData() → holdSplashUntilAppReady() → registerRootComponent(App)
@@ -173,7 +173,7 @@ installPorts() → loadGameData() → holdSplashUntilAppReady() → registerRoot
 
 ### 결정 10. 안드로이드는 1겹이 걷힌 아래를 1겹과 같은 색으로 칠한다
 
-`app.config.js` 의 `withSplashWindowBackground` 가 `AppTheme` 의 `android:windowBackground` 를
+`apps/mobile/app.config.js` 의 `withSplashWindowBackground` 가 `AppTheme` 의 `android:windowBackground` 를
 `@color/splashscreen_background` 로 정한다. 1겹과 같은 색이라 라이트에서는 흰색, 다크에서는 검정이다.
 
 안드로이드는 시작 창을 앱에 넘기는 데 제한 시간이 있고, 앱이 그 안에 받지 못하면 시스템이 시작 창을
@@ -185,8 +185,8 @@ config plugin 으로 넣었다.
 
 ### 결정 11. 앱 아이콘은 그림 한 장에서 스크립트로 만든다
 
-원본은 `assets/pinkbeen_app_icon.png`(1024px) 한 장이다. 후보 셋 중에서 사용자가 골랐다.
-`python3 scripts/make-app-icons.py` 가 이 그림으로 `assets/icon.png` · `assets/adaptive-icon.png`, iOS 1024
+원본은 `apps/mobile/assets/pinkbeen_app_icon.png`(1024px) 한 장이다. 후보 셋 중에서 사용자가 골랐다.
+`python3 apps/mobile/scripts/make-app-icons.py` 가 이 그림으로 `apps/mobile/assets/icon.png` · `apps/mobile/assets/adaptive-icon.png`, iOS 1024
 아이콘, 안드로이드 `mipmap-*` 의 정사각 · 원형 · 어댑티브 전경 아이콘을 만든다. 원본 경로를 인자로 넘기면
 다른 그림으로도 만들 수 있다.
 
@@ -194,11 +194,11 @@ config plugin 으로 넣었다.
 파일과 릴리스 서명 설정까지 지우기 때문이다.
 
 어댑티브 아이콘 전경은 108dp 캔버스 가운데에 그림을 66.7% 크기로 놓는다. 런처가 실제로 보여 주는 부분은
-가운데 72dp 이고, 이렇게 놓으면 그림이 그 부분을 꼭 맞게 채운다. 배경색(`app.json` 의
+가운데 72dp 이고, 이렇게 놓으면 그림이 그 부분을 꼭 맞게 채운다. 배경색(`apps/mobile/app.json` 의
 `adaptiveIcon.backgroundColor` 와 `values/colors.xml` 의 `iconBackground`, 지금은 `#F0DAD6`)은 그림
 가장자리에서 뽑은 색이라, 그림을 바꾸면 손으로 함께 맞춘다.
 
-나머지 두 후보(`belona_app_icon.png` · `malefic_star_app_icon.png`)는 `assets/` 에 그림만 있고 빌드에는
+나머지 두 후보(`belona_app_icon.png` · `malefic_star_app_icon.png`)는 `apps/mobile/assets/` 에 그림만 있고 빌드에는
 들어가지 않는다. 사용자가 아이콘을 골라 바꾸는 기능은 넣지 않기로 했다.
 
 ### 결정 12. 일러스트는 화면 높이의 60% 까지 키우고, 양옆은 이어 그린 그림이 채운다
@@ -247,7 +247,7 @@ SE 2 도 그림이 화면 폭의 110% 에서 104% 로 조금 작아진다. 사�
 ### 결정 14. 이름은 메이플스토리 서체 Light 를 글자마다 SVG 패스로 바꿔 넣는다
 
 글꼴은 넥슨이 배포하는 메이플스토리 서체의 Light 다(Bold 는 무거워서 한 단계 낮췄다). 서체 파일은
-앱에 싣지 않는다. `scripts/make-splash-wordmark.py` 가 TTF 에서 `메 · 이 · 플 · 루 · 틴` 다섯 글자의 윤곽을
+앱에 싣지 않는다. `apps/mobile/scripts/make-splash-wordmark.py` 가 TTF 에서 `메 · 이 · 플 · 루 · 틴` 다섯 글자의 윤곽을
 em 상자 좌표(왼쪽 위가 0, 아래가 양수)로 뽑아 `app/splash/wordmark.ts` 에 쓰고, `BootSplash` 가 글자마다
 `react-native-svg` 의 `Path` 하나로 그린다. 글자마다 따로 뛰어야 하므로 글자 하나가 `Svg` 하나다.
 
@@ -333,7 +333,7 @@ em 상자 좌표(왼쪽 위가 0, 아래가 양수)로 뽑아 `app/splash/wordma
 | | 결정 5: 1겹이 사라진 뒤 `BOOT_SPLASH_HOLD_MS` 가 지나야 걷히는지, 그 값이 등장이 끝나는 시각보다 긴지, 넘겨받기 전에는 시간이 흘러도 걷히지 않는지, 1겹이 아직 안 사라졌으면 시간을 세지 않는지, 1겹이 끝내 안 사라져도 상한이 지나면 걷히는지 본다 |
 | | 결정 16: 잎과 이름이 1겹이 사라지기 전에는 투명하고 사라진 뒤에 보이는지 본다 |
 | `app/splash/__tests__/layout.test.ts` | 결정 12 · 13 · 17 · 18: 결정 18 의 화면 일곱에서 본체 높이가 화면 높이의 60% 를 넘지 않고 폭이 125% 를 넘지 않는지, 확장 그림이 화면 폭을 덮고 바닥에 붙는지, 본체가 확장 그림 가운데에 오는지, 묶음이 그림 윗변에 앉되 깃발과 상태바에 안 닿는지, 짧은 변이 긴 화면이 조금 크고 화면을 돌려도 크기가 같은지, 눈 조각이 가로로도 세로 시작 자리로도 화면에 골고루 퍼지고 그림 비율보다 작게 줄어드는지 본다 |
-| `app/splash/__tests__/colors.test.ts` | 결정 2: 1겹 색 네 곳(`app.json` · 안드로이드 `colors.xml` 둘 · iOS colorset · storyboard)이 2겹 하늘 색 `sky` 와 같은지 본다 |
+| `app/splash/__tests__/colors.test.ts` | 결정 2: 1겹 색 네 곳(`apps/mobile/app.json` · 안드로이드 `colors.xml` 둘 · iOS colorset · storyboard)이 2겹 하늘 색 `sky` 와 같은지 본다 |
 | `__tests__/boot-splash.test.ts` | 결정 6: 페이드를 끄는지, 붙든 뒤에 설정하는지 본다 |
 | | 결정 8: 부팅 렌더가 오지 않으면 8초 뒤 타이머가 내리는지 본다 |
 | `native/adapters/__tests__/rn-splash-screen.test.ts` | 결정 9: `show()` 가 스플래시 API 를 하나도 건드리지 않는지 본다 |

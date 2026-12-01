@@ -39,7 +39,7 @@
 
 | 파일 | 확인하는 것 |
 |---|---|
-| `src/__tests__/press-dim-policy.test.ts` | 결정 1: `src/` 의 소스 파일(테스트 제외)에 `active:opacity` · `TouchableOpacity` · `activeOpacity` 가 없는지 본다. NativeWind 가 렌더 뒤 `className` 을 지워 렌더 결과로는 물을 수 없어서 소스로 묻는다 |
+| `apps/mobile/src/__tests__/press-dim-policy.test.ts` | 결정 1: `src/` 의 소스 파일(테스트 제외)에 `active:opacity` · `TouchableOpacity` · `activeOpacity` 가 없는지 본다. NativeWind 가 렌더 뒤 `className` 을 지워 렌더 결과로는 물을 수 없어서 소스로 묻는다 |
 
 ## 번호 기록
 

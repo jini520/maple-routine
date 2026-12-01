@@ -18,7 +18,7 @@
 | `lib/boss/boss-profit-period.ts` | 기간 데이터 상태 판정(`resolvePeriodDataState` · `resolvePagePeriodState`) |
 | `app/boss-profit/CharacterIssue.tsx` | 동기화에 실패한 캐릭터 카드의 아이콘과 설명 팝오버 |
 | `features/boss-profit/sqlite-guards.ts` | SQLite 호출의 5초 시간 제한(`withSqliteFallback` · `withSqliteTimeout`) |
-| `components/organisms/ErrorBoundary/` | 렌더 중 예외가 나면 그리는 폴백. `App.tsx` 가 앱 전체를 감싼다 |
+| `components/organisms/ErrorBoundary/` | 렌더 중 예외가 나면 그리는 폴백. `apps/mobile/App.tsx` 가 앱 전체를 감싼다 |
 | `features/resumable-task/` · `app/resumable-task/` | 이어서 하는 작업의 러너 · 등록부 · 모달을 띄우는 `TaskHost` |
 | `storage/pending-tasks.ts` | 끝나지 않은 작업 표시(Preferences `pendingTasks`) |
 | `storage/record-revision-batch.ts` | 기록을 여러 건 쓰는 반복의 판 알림을 한 번으로 모은다 |

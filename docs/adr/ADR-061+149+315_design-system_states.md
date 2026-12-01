@@ -229,8 +229,8 @@ CTA 버튼은 문구가 가리키는 목적지가 앱 안에 있을 때만 단�
 | `hooks/__tests__/useLoopedValue.spec.tsx` | 결정 10: 보일 때만 돌고, 초점을 잃으면 멈추고, 되찾으면 다시 도는지, 내비게이터 밖에서는 보이는 것으로 보는지, 모션 줄이기면 돌지 않는지 본다 |
 | `components/molecules/InfoStrip/__tests__/InfoStrip.test.tsx` | 결정 14: 두 문장을 각자의 글자로 그리는지, 두 색 묶음 모두 본문과 닫기를 그리는지, 본문은 안내를 열고 닫기는 닫기만 하는지, 안내가 없으면 본문이 안 눌리는지, 닫기의 누르는 영역이 44 이상인지 본다 |
 | `components/atoms/Spinner/__tests__/Spinner.test.tsx` | 결정 13: 바탕 위에서는 호가 주 색이고 트랙이 다른 색인지, 버튼 안에서는 트랙이 호와 같은 색의 30% 인지, 호가 그려진 원 둘레의 4분의 1 인지, 모션 줄이기면 돌지 않고 아니면 되감기 없이 계속 도는지 본다 |
-| `src/__tests__/spinner-policy.test.ts` | 결정 13: 이름이 `Spinner` 로 끝나는 컴포넌트가 `atoms/Spinner` 의 `Spinner` 하나뿐인지 본다 |
-| `src/__tests__/info-strip-policy.test.ts` | 결정 14: `settlement-*` 색 클래스를 `InfoStrip` 밖에서 쓰지 않는지 본다 |
+| `apps/mobile/src/__tests__/spinner-policy.test.ts` | 결정 13: 이름이 `Spinner` 로 끝나는 컴포넌트가 `atoms/Spinner` 의 `Spinner` 하나뿐인지 본다 |
+| `apps/mobile/src/__tests__/info-strip-policy.test.ts` | 결정 14: `settlement-*` 색 클래스를 `InfoStrip` 밖에서 쓰지 않는지 본다 |
 
 
 ## 번호 기록

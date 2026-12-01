@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-003 · ADR-005 · ADR-267 · ADR-094 결정 7
-> 관련 소스: `src/storage/` · `src/native/` · `src/boot.ts` · `index.ts` · `app.json` · `package.json` · `src/__tests__/layer-boundary-policy.test.ts`
+> 관련 소스: `apps/mobile/src/storage/` · `apps/mobile/src/native/` · `apps/mobile/src/boot.ts` · `apps/mobile/index.ts` · `apps/mobile/app.json` · `apps/mobile/package.json` · `apps/mobile/src/__tests__/layer-boundary-policy.test.ts`
 
 ## 배경
 
@@ -42,7 +42,7 @@
 `rn-*` 구현뿐이다. 이렇게 하면 어댑터 함수가 라이브러리를 몰라서, 테스트에서는 포트 하나만 가짜로 바꿔
 끼우면 된다.
 
-포트 구현 열다섯 개(저장소 둘 · 네이티브 열셋)는 `installPorts()`(`boot.ts`)가 한 번에 주입한다. `index.ts` 가
+포트 구현 열다섯 개(저장소 둘 · 네이티브 열셋)는 `installPorts()`(`boot.ts`)가 한 번에 주입한다. `apps/mobile/index.ts` 가
 이 함수를 `registerRootComponent` 보다 먼저 부른다. 하나라도 빠지면 그 기능만 실패하고 나머지는 정상으로
 동작해서 늦게 발견된다. 그래서 모든 주입을 이 함수 하나에 모았다.
 
@@ -80,7 +80,7 @@ v1.0.14 에서 expo SDK 57 패치(`expo` 57.0.33)를 올리면서 57.0.7 로 옮
 
 ### 결정 5. 사진 권한은 앨범 저장 하나만 연다
 
-`app.json` 의 `expo-media-library` 플러그인 설정이 권한을 정한다.
+`apps/mobile/app.json` 의 `expo-media-library` 플러그인 설정이 권한을 정한다.
 
 - `savePhotosPermission` 에 저장 권한 문구를 적는다. 이 문구는 iOS `Info.plist` 에 들어가고 OTA 로는 못 바꿔서,
   기능보다 먼저 바이너리에 실었다.
@@ -132,11 +132,11 @@ autolinking 으로 바이너리에 들어간다.
 
 | 파일 | 확인하는 것 |
 |---|---|
-| `src/__tests__/boot.test.ts` | 결정 2: `storage/ports` · `native/ports` 가 내보내는 `get*Port` 열다섯이 모두 배선표에 있는지, 주입 전에는 던지고 주입 후에는 정해진 `rn-*` 어댑터를 그대로 주는지, 두 번 주입해도 같은지 본다 |
-| `src/native/__tests__/haptics.test.ts` · `browser.test.ts` | 결정 2: 포트가 주입되지 않았으면 던지는지, 포트가 거절해도 부른 쪽으로 예외가 새지 않는지 본다 |
-| `src/storage/adapters/__tests__/rn-preferences.test.ts` · `rn-sqlite.test.ts` | 결정 2: 어댑터가 포트 계약대로 라이브러리를 부르는지 본다. 자세한 내용은 [[ADR-005]] · [[ADR-007]] |
-| `src/__tests__/layer-boundary-policy.test.ts` | 결정 1 · 8: import 문을 정적으로 읽어 `features/` 가 허용 목록 밖의 패키지를, `app/` 이 `storage/` 의 값을 가져오는 곳이 있으면 실패한다. `__tests__` 아래 파일은 보지 않는다 |
-| `src/native/adapters/__tests__/rn-browser.test.ts` | 결정 1: 인증 창의 결과가 성공이면 돌아온 주소를, `cancel` · `dismiss` 면 `null` 을 돌려주는지 본다 |
+| `apps/mobile/src/__tests__/boot.test.ts` | 결정 2: `storage/ports` · `native/ports` 가 내보내는 `get*Port` 열다섯이 모두 배선표에 있는지, 주입 전에는 던지고 주입 후에는 정해진 `rn-*` 어댑터를 그대로 주는지, 두 번 주입해도 같은지 본다 |
+| `apps/mobile/src/native/__tests__/haptics.test.ts` · `browser.test.ts` | 결정 2: 포트가 주입되지 않았으면 던지는지, 포트가 거절해도 부른 쪽으로 예외가 새지 않는지 본다 |
+| `apps/mobile/src/storage/adapters/__tests__/rn-preferences.test.ts` · `rn-sqlite.test.ts` | 결정 2: 어댑터가 포트 계약대로 라이브러리를 부르는지 본다. 자세한 내용은 [[ADR-005]] · [[ADR-007]] |
+| `apps/mobile/src/__tests__/layer-boundary-policy.test.ts` | 결정 1 · 8: import 문을 정적으로 읽어 `features/` 가 허용 목록 밖의 패키지를, `app/` 이 `storage/` 의 값을 가져오는 곳이 있으면 실패한다. `__tests__` 아래 파일은 보지 않는다 |
+| `apps/mobile/src/native/adapters/__tests__/rn-browser.test.ts` | 결정 1: 인증 창의 결과가 성공이면 돌아온 주소를, `cancel` · `dismiss` 면 `null` 을 돌려주는지 본다 |
 
 결정 7 을 검사하는 테스트는 없다. 결정 4 ~ 6 의 네이티브 설정도 테스트가 없어서, 바꿀 때는 빌드한
 `AndroidManifest.xml` 과 `Info.plist` 를 직접 확인한다.

@@ -13,7 +13,7 @@
 2. **기술 스택 준수**: 관련 ADR(`docs/adr/`)에 정의된 기술 선택을 벗어나지 않았는가?
 3. **테스트 존재**: 새로운 기능에 대한 테스트가 작성되어 있는가?
 4. **CRITICAL 규칙**: CLAUDE.md의 CRITICAL 규칙을 위반하지 않았는가?
-5. **빌드 가능**: 타입 검사(`npx tsgo --noEmit`)와 린트(`npx oxlint src`, 최종은 `npm run lint`)가 에러 없이 통과하는가?
+5. **빌드 가능**: 타입 검사(`pnpm typecheck`)와 린트(`pnpm exec oxlint apps/mobile/src`, 최종은 `pnpm lint`)가 저장소 루트에서 에러 없이 통과하는가?
 
 ## 출력 형식
 

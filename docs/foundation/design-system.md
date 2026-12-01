@@ -32,7 +32,7 @@
 - **기능을 알려 주는 아이콘을 장식으로 바꾸지 않는다.** 새로고침 아이콘처럼 모양이 기능을 설명하는 것은 그대로 둔다.
 - **난이도 배지는 정식 디자인이다.** `Badge` 의 값을 그대로 쓰고 배치만 바꾼다.
 - **수입은 빨강 `rise-ink`, 지출은 파랑 `fall-ink` 다.** 진하기로 순위를 나타내는 한 색 표현도 그대로 둔다.
-- **게임 연출의 색은 `src/assets/` 의 그림을 분석해 뽑는다.** 웹에서 찾지 않는다.
+- **게임 연출의 색은 `apps/mobile/src/assets/` 의 그림을 분석해 뽑는다.** 웹에서 찾지 않는다.
 - **누르는 동안 흐려지게 하지 않는다.** 카드 · 버튼 · 글자 링크 · 입력 칸 모두 같다. 아래 `누름 표시` 절에 있다.
 
 옛 디자인을 따라 할 필요는 없다. 새 안이 낫다고 보면 옛 디자인을 바꾼다. 다만 `CharacterRail` 은 기존 모양을 그대로 쓴다.
@@ -163,7 +163,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `lib/nativewind-interop.ts` | 써드파티 컴포넌트의 `className` 등록(`Svg` · `LinearGradient` · `AnimatedView` · `withIconInterop`) |
-| `typography.cjs` | 글자 크기 · 줄 높이 · 굵기 표. 어떤 역할에 어떤 값을 쓰는지는 [글자 체계](./design-system/typography.md) 에 있다 |
+| `apps/mobile/typography.cjs` | 글자 크기 · 줄 높이 · 굵기 표. 어떤 역할에 어떤 값을 쓰는지는 [글자 체계](./design-system/typography.md) 에 있다 |
 | `components/atoms/Text/font-scaling.ts` · `app-font.ts` | 글자 크기 · 줄 높이에 앱 배수 곱하기 · 글꼴 이름과 기본 글자 스타일 |
 | `lib/text-size.ts` · `theme/text-scale.ts` | 글자 크기 네 단계와 배수 · 지금 배수를 담는 한 칸 저장소(`useTextScale`) |
 | `lib/screen-layout.ts` | 화면 크기 구간과 콘텐츠 폭(`resolveScreenLayout` · `useScreenLayout`) |
@@ -177,8 +177,8 @@
 | `features/input-card/store.ts` · `keyboard-height.ts` · `storage/keyboard-height.ts` | 입력 카드 열기 · 기기 키보드 높이 저장 |
 | `features/input-card/meso-unit.ts` · `storage/meso-unit.ts` | 금액 칸마다 고른 단위 기억 |
 | `theme/ThemeProvider.tsx` | 앱 루트 바탕색 |
-| `android/.../AppFeatureFlags.kt` | 안드로이드 RN 플래그(`enablePreparedTextLayout` 켜기 · `enableFontScaleChangesUpdatingLayout` 끄기) |
-| `android/.../PhysicalDensity.kt` | 안드로이드 화면 배율을 실제 밀도로 다시 계산 |
+| `apps/mobile/android/.../AppFeatureFlags.kt` | 안드로이드 RN 플래그(`enablePreparedTextLayout` 켜기 · `enableFontScaleChangesUpdatingLayout` 끄기) |
+| `apps/mobile/android/.../PhysicalDensity.kt` | 안드로이드 화면 배율을 실제 밀도로 다시 계산 |
 
 ## 화면 틀
 
@@ -281,7 +281,7 @@
 
 - **시안은 Figma `maple-routine` 에서 그 화면의 페이지(`App/<화면>` · `Web/<화면>`)에 부품 인스턴스로 그린다**([[ADR-086]] 결정 8). 지금 화면 바로 옆에서 견주어 보고, 고른 안이 그대로 그 페이지의 화면이 되게 하려는 것이다. 움직임이나 실제 웹 동작을 봐야 하는 시안만 아티팩트로 만든다. 그리는 법은 [Figma](./design-system/figma.md) 에 있다.
 
-- **앱 부품을 베껴 그린다.** `src/components/` 의 실제 부품과 `src/assets/` 의 그림을 먼저 확인하고 그린다.
+- **앱 부품을 베껴 그린다.** `apps/mobile/src/components/` 의 실제 부품과 `apps/mobile/src/assets/` 의 그림을 먼저 확인하고 그린다.
 - **글자는 Pretendard 로 그린다.** 크기와 두께는 [글자 체계](./design-system/typography.md) 의 값을 쓴다.
 - **시안은 변형이다.** 이미 정한 방식은 고정하고 모양만 여러 가지로 그린다. 방식을 새로 늘어놓지 않는다.
 - **말한 것만 바꾼다.** 색 체계처럼 짚지 않은 요소는 그대로 둔다. 결과가 어색해 보여도 고치지 말고 말로 짚는다.
@@ -292,14 +292,14 @@
 넓은 폭에 맞게 다시 놓는다([[ADR-335]] 결정 1, 사용자 지정). 웹은 앱의 직업 테마를 쓰지 않는다. 디자인 원칙(테두리 없음 등)과
 앱 부품의 모양(세그먼트 · 버튼 · 스테퍼 등)은 웹에도 그대로 쓴다([[ADR-086]] 결정 6, 사용자 지정). 아래 테마 이야기는 앱 시안의 것이다.
 
-앱 시안은 앱의 테마를 전부 함께 보여 준다. Figma 에서는 같은 틀을 여섯 번 놓고 틀마다 테마 모드를 고른다. 지금은 `src/data/job-themes.json` 의
+앱 시안은 앱의 테마를 전부 함께 보여 준다. Figma 에서는 같은 틀을 여섯 번 놓고 틀마다 테마 모드를 고른다. 지금은 `apps/mobile/src/data/job-themes.json` 의
 여섯(머쉬맘 · 혼테일 · 레테 · 렌 · 엔젤릭버스터 · 검은마법사)이다. 테마가 늘면 시안에도 더한다.
 
 테마마다 라이트 · 다크와 색이 달라서, 한 테마에서 괜찮던 대비가 다른 테마에서 깨질 수 있다.
 고르기 전에 그것을 보이려고 전부 놓는다. 색은 추정하지 않고 `job-themes.json` 의 토큰 값을 그대로 쓴다.
 
 배경 그림이 있는 테마(혼테일 · 검은마법사)는 그 그림을 깔고 그 위에 시안을 놓는다. 그림은
-`src/assets/themes/` 의 파일을 그대로 쓴다. 카드와 글자는 앱에서 그림 위에 보이므로, 색만 놓고
+`apps/mobile/src/assets/themes/` 의 파일을 그대로 쓴다. 카드와 글자는 앱에서 그림 위에 보이므로, 색만 놓고
 보면 그림 위에서의 대비를 확인할 수 없다.
 
 낮은 화면에서 어떻게 보이는지 다루는 시안이면 아래 세 기기를 함께 그린다(사용자 지정). 셋 다 키보드가
@@ -322,16 +322,16 @@
 
 | 파일 | 지키는 규칙 |
 |---|---|
-| `src/__tests__/press-dim-policy.test.ts` | 앱의 어떤 것도 누르는 동안 흐려지지 않는가 |
+| `apps/mobile/src/__tests__/press-dim-policy.test.ts` | 앱의 어떤 것도 누르는 동안 흐려지지 않는가 |
 | `components/__tests__/layer-dependencies.test.ts` | 계층 의존 방향 |
-| `src/__tests__/require-cycle-policy.test.ts` | 배럴을 거친 순환 import |
-| `src/__tests__/font-scaling-policy.test.ts` | `Text` · `TextInput` 직접 import 금지, SVG 글자의 배수 |
-| `src/__tests__/typography-policy.test.ts` | 글자 크기 · 굵기가 표에 있는가, 임의 크기를 쓰지 않는가 |
-| `src/__tests__/text-input-height-policy.test.ts` | 치는 칸의 높이 |
-| `src/__tests__/sticky-policy.test.ts` | 고정 영역 금지 |
-| `src/__tests__/page-header-title-row-policy.test.ts` | 제목 줄과 헤더 경계 |
-| `src/__tests__/{top,bottom}-safe-area-policy.test.ts` | 화면이 인셋을 직접 읽지 않는가 |
-| `src/__tests__/mask-policy.test.ts` | 마스크 라이브러리 패치 |
-| `src/__tests__/period-stepper-policy.test.ts` | 기간 이동 줄을 화면이 직접 그리지 않는가 |
+| `apps/mobile/src/__tests__/require-cycle-policy.test.ts` | 배럴을 거친 순환 import |
+| `apps/mobile/src/__tests__/font-scaling-policy.test.ts` | `Text` · `TextInput` 직접 import 금지, SVG 글자의 배수 |
+| `apps/mobile/src/__tests__/typography-policy.test.ts` | 글자 크기 · 굵기가 표에 있는가, 임의 크기를 쓰지 않는가 |
+| `apps/mobile/src/__tests__/text-input-height-policy.test.ts` | 치는 칸의 높이 |
+| `apps/mobile/src/__tests__/sticky-policy.test.ts` | 고정 영역 금지 |
+| `apps/mobile/src/__tests__/page-header-title-row-policy.test.ts` | 제목 줄과 헤더 경계 |
+| `apps/mobile/src/__tests__/{top,bottom}-safe-area-policy.test.ts` | 화면이 인셋을 직접 읽지 않는가 |
+| `apps/mobile/src/__tests__/mask-policy.test.ts` | 마스크 라이브러리 패치 |
+| `apps/mobile/src/__tests__/period-stepper-policy.test.ts` | 기간 이동 줄을 화면이 직접 그리지 않는가 |
 
 부품마다의 테스트는 각 ADR 의 `테스트` 표에 있다.

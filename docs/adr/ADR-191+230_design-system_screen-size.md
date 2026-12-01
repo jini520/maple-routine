@@ -158,7 +158,7 @@ OS 막대에 가린다. 스크림이 레일을 덮지 않으면 시트가 열린
 | `components/organisms/BottomSheet/__tests__/BottomSheet.test.tsx` | `side-rail` 에서 시트 몸통의 오른쪽 간격에 레일 폭이 더해지고, 높이 상한이 위 여백 24 를 남긴다 |
 | `lib/__tests__/fab-metrics.test.ts` | `side-rail` 에서 ＋ 의 아래가 아래쪽 안전영역 + 12, 오른쪽이 콘텐츠 오른쪽 끝에서 16 이다 |
 | `theme/__tests__/text-scale.test.tsx` | `side-rail` 에서 글자 배수 상한이 창 폭이 아니라 콘텐츠 폭으로 걸린다 |
-| `src/__tests__/window-width-policy.test.ts` | `useWindowDimensions` 를 읽는 파일이 `lib/screen-layout.ts` 와 창 전체를 덮는 셋(`ThemeBackdrop` · `BootSplash` · `DropEffectOverlay`)뿐이다. 새 화면이 창 폭을 읽으면 레일로 넘치기 때문이다 |
+| `apps/mobile/src/__tests__/window-width-policy.test.ts` | `useWindowDimensions` 를 읽는 파일이 `lib/screen-layout.ts` 와 창 전체를 덮는 셋(`ThemeBackdrop` · `BootSplash` · `DropEffectOverlay`)뿐이다. 새 화면이 창 폭을 읽으면 레일로 넘치기 때문이다 |
 | 기기 확인 | 갤럭시 Z 폴드8 은 안드로이드 에뮬레이터에서, 아이폰 듀오는 iOS 시뮬레이터(`iPhone Duo`)에서 외부 화면과 안쪽 화면을 모두 본다. 안쪽 화면을 돌렸을 때와 접고 펼 때 하단바가 사라지지 않는지 본다. 폴드8 안쪽 화면을 세로로 돌려도(오른쪽 안전영역 약 52dp) 레일 배치가 켜지지 않는지 본다 |
 | | 폴드8 에뮬레이터는 Samsung 공식 스킨(`Galaxy_Z_Fold8.zip`)을 씌운 두 대다. 외부 화면은 1248×1972 · 밀도 428, 안쪽 화면은 2448×1848 · 밀도 403 이다. 에뮬레이터는 `xdpi` 를 이 밀도로 알려 준다. 그 값을 `PhysicalDensity.kt` 의 계산에 넣으면 외부 화면은 약 447×706dp, 안쪽 화면은 약 930×702dp 다. 앱을 올려 잰 값은 아니다. 스킨은 화면마다 따로라서 한 에뮬레이터에서 접고 펴는 전환은 볼 수 없다 |
 

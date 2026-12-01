@@ -1,8 +1,8 @@
-# ADR-005+308+334+380 React Native 앱 하나로 만들고, 웹과 한 저장소에 둔다
+# ADR-005+308+334+380+386 React Native 앱 하나로 만들고, 웹과 한 저장소에 둔다
 
 > ⚪ 미구현
 > 옛 번호: ADR-128 · ADR-154 · ADR-155
-> 관련 소스: `package.json` · `app.json` · `index.ts` · `src/` · `modules/capacitor-storage/` · `src/storage/adapters/` · `ota/` · `tailwind-v4-axes.cjs`
+> 관련 소스: `package.json` · `pnpm-workspace.yaml` · `jest.config.js` · `tsconfig.json` · `apps/mobile/package.json` · `apps/mobile/app.json` · `apps/mobile/index.ts` · `apps/mobile/src/` · `apps/mobile/modules/capacitor-storage/` · `apps/mobile/src/storage/adapters/` · `ota/` · `apps/mobile/tailwind-v4-axes.cjs`
 
 ## 배경
 
@@ -36,8 +36,8 @@ PlatformView 를 거쳐 성능이 떨어지며, 화면에 나오기 전에 노�
 
 | 저장소 | 위치 | 여는 코드 |
 |---|---|---|
-| Preferences (Android) | `CapacitorStorage` 라는 이름의 SharedPreferences 파일. 키에 접두사가 없다 | `modules/capacitor-storage/` |
-| Preferences (iOS) | `UserDefaults.standard`. 키 앞에 `CapacitorStorage.` 가 붙는다 | `modules/capacitor-storage/` · `storage/adapters/capacitor-storage-keys.ts` |
+| Preferences (Android) | `CapacitorStorage` 라는 이름의 SharedPreferences 파일. 키에 접두사가 없다 | `apps/mobile/modules/capacitor-storage/` |
+| Preferences (iOS) | `UserDefaults.standard`. 키 앞에 `CapacitorStorage.` 가 붙는다 | `apps/mobile/modules/capacitor-storage/` · `storage/adapters/capacitor-storage-keys.ts` |
 | SQLite | `boss_profitSQLite.db`. 암호화하지 않은 표준 SQLite 파일. Android 는 앱의 `databases/`, iOS 는 앱 컨테이너의 `Documents/` | `storage/adapters/capacitor-sqlite-open.ts` · `rn-sqlite.ts` |
 
 데이터를 한 번 복사해 옮기는 방법은 고르지 않았다. 옮기는 코드는 첫 실행에서 한 번에 성공해야 하는데,
@@ -49,28 +49,55 @@ PlatformView 를 거쳐 성능이 떨어지며, 화면에 나오기 전에 노�
 
 ### 결정 3. 이름에 `capacitor` 가 붙은 저장소 코드는 지우지 않는다
 
-`modules/capacitor-storage/` · `storage/adapters/capacitor-storage-keys.ts` · `capacitor-sqlite-open.ts` 의
+`apps/mobile/modules/capacitor-storage/` · `storage/adapters/capacitor-storage-keys.ts` · `capacitor-sqlite-open.ts` 의
 `capacitor` 는 프레임워크가 아니라 기존 사용자 데이터가 있는 저장소의 이름이다. Capacitor 를 정리한다고
 이 파일들을 지우면 기존 사용자의 데이터가 아무 오류 없이 읽히지 않게 된다.
 
-### 결정 4. 저장소 루트가 곧 Expo 앱이고, 소스는 `src/` 한 곳에 있다
+### 결정 4. 저장소는 pnpm 작업 공간이고, 앱은 `apps/mobile` 에 있다
 
-`app.json` · `index.ts` · `App.tsx` · `android/` · `ios/` 가 저장소 루트에 있고, 앱 코드는 전부 `src/` 아래에
-있다. `package.json` 도 하나이고 workspaces 를 쓰지 않는다. 앱이 하나뿐이라 패키지를 나눌 이유가 없다.
+앱(`app.json` · `index.ts` · `App.tsx` · `android/` · `ios/` · `modules/` · `patches/` · `src/` · 앱 설정)은 `apps/mobile` 에 있다.
+저장소 루트에는 앱 밖의 것이 남는다. `docs/` · `site/` · `ota/` · `workers/` · `__tests__/`(저장소 규칙 테스트)와, 저장소 전체를 보는
+스크립트(`scripts/adr-number.mjs` · `build-site.mjs` · `deploy-site.sh` · `probe-nexon-api.mjs` · `execute.py`)다. 앱을 발행하고 그림을
+만드는 스크립트는 `apps/mobile/scripts/` 에 있다. 결정 8 의 1번 PR 로 옮겼다.
 
-import 경로에 alias 를 두지 않고 모두 상대 경로로 쓴다. 그래서 tsc · Metro · jest 가 같은 경로를 보고,
-설정 사이에 경로 매핑이 어긋날 일이 없다.
+패키지는 루트에서 `pnpm install` 한 번으로 작업 공간 전체를 깐다. 설치 설정은 모두 `pnpm-workspace.yaml` 에 있다.
 
-타입 검사는 `npm run typecheck`(`tsc --noEmit`) 하나다. 루트 `tsconfig.json` 이 앱 전체를 검사하므로 따로
-나눈 프로그램이 없다.
+- `nodeLinker: hoisted` 로 `node_modules` 를 npm 과 같은 평평한 모양으로 루트 하나에 만든다. RN 자동 연결 · Metro · Podfile 이 패키지를
+  `node_modules` 아래 실제 폴더로 찾기 때문이다. `.npmrc` 에 두지 않는 이유는 npm(npx)이 모르는 설정이라며 부를 때마다 경고하기 때문이다.
+- 패치는 `patchedDependencies` 로 적용한다. 패치 파일은 `apps/mobile/patches/` 에 있고 경로는 패키지 폴더 기준이다. pnpm 이 패치한
+  패키지를 따로 저장해 두므로 설치한 폴더의 파일을 고쳐 쓰지 않는다. 새 패치는 `pnpm patch <패키지>@<버전>` 이 내준 사본을 고친 뒤
+  `pnpm patch-commit --patches-dir apps/mobile/patches <사본 경로>` 로 적는다.
+- 설치 스크립트는 `onlyBuiltDependencies` 에 적은 것만 돌린다. 지금은 `@shopify/react-native-skia` 하나다. 설치 때 네이티브 라이브러리를
+  제자리에 놓아서, 빼면 iOS · Android 빌드가 실패한다.
+- `overrides` 에는 버전을 못박는 의존을 적는다. 지금은 reanimated 가 번들에 싣는 `semver` 하나를 7.8.5 로 못박았다. npm 의
+  `package-lock.json` 을 `pnpm-lock.yaml` 로 옮길 때 pnpm 이 같은 범위의 여러 버전을 가장 새 것 하나로 합쳤는데, 앱 번들에 들어가는
+  것 가운데 버전이 바뀐 것이 이것 하나였다. 번들 밖(빌드 · 개발 도구)에서 합쳐진 것은 앱이 싣는 것이 같아서 두었다.
 
-웹이 앱의 로직을 함께 쓰게 되면서 이 결정은 결정 8 의 모노레포로 바뀐다. 결정 8 을 구현하면 이 결정을 지운다.
+import 경로에 alias 를 두지 않고 모두 상대 경로로 쓴다. 그래서 tsc · Metro · jest 가 같은 경로를 보고, 설정 사이에 경로 매핑이 어긋날
+일이 없다.
+
+도구는 모두 저장소 루트에서 돌린다.
+
+| 명령 | 하는 일 |
+|---|---|
+| `pnpm typecheck` | 루트 `tsconfig.json`(저장소 규칙 테스트)과 `apps/mobile/tsconfig.json` 을 `tsgo` 로 검사한다 |
+| `pnpm test` | 루트 `jest.config.js` 가 project 둘을 돌린다. 앱(`apps/mobile/jest.config.js`)과 저장소(`__tests__/` · `scripts/` · `ota/`)다 |
+| `pnpm lint` | `eslint .`. ESLint 는 파일마다 가장 가까운 설정을 써서 앱 파일은 `apps/mobile/eslint.config.mjs` 로, 나머지는 루트 설정으로 린트된다 |
+| `pnpm start` · `pnpm ios` · `pnpm android` | 앱의 같은 이름 스크립트(Expo CLI)를 부른다 |
+
+앱의 설정은 jest 를 어느 폴더에서 돌려도 같은 결과가 나오게 앱 폴더를 기준으로 경로를 적는다. Tailwind 는 `content` 의 상대 경로를
+실행한 폴더 기준으로 풀고, jest-expo 프리셋은 babel 설정을 실행한 폴더에서 찾는다. 둘 다 루트에서 돌리면 스타일이 통째로 비거나
+NativeWind 변환이 빠져서, `tailwind.config.js` 의 `content` 와 `jest.config.js` 의 babel 옵션을 앱 폴더 기준의 절대 경로로 적었다.
+
+경로가 든 `.gitignore` 줄은 그 `.gitignore` 가 있는 폴더를 기준으로 풀린다. 그래서 앱의 네이티브 자리(`android/keystore.properties`
+등)는 `apps/mobile/.gitignore` 가 가리고, 저장소 어디에 있어도 가려야 하는 것(`node_modules` · `.env` · 비밀 키)은 루트 `.gitignore`
+가 가린다.
 
 ### 결정 5. Tailwind v4 기준 치수는 값을 고정해 둔다
 
 NativeWind 는 Tailwind v3 만 받는다. 그런데 화면 코드는 웹 시절 Tailwind v4 의 간격 · 컨테이너 · 모서리
-값을 기준으로 쓰여 있다. `tailwind-v4-axes.cjs` 가 그 세 축의 값(tailwindcss 4.3.3 의 `--spacing` 0.25rem,
-`--container-*` 13개, `--radius-*` 8개)을 담고 있고, `tailwind.config.js` 가 그것으로 v3 설정을 만든다.
+값을 기준으로 쓰여 있다. `apps/mobile/tailwind-v4-axes.cjs` 가 그 세 축의 값(tailwindcss 4.3.3 의 `--spacing` 0.25rem,
+`--container-*` 13개, `--radius-*` 8개)을 담고 있고, `apps/mobile/tailwind.config.js` 가 그것으로 v3 설정을 만든다.
 
 예전에는 웹 앱이 설치한 v4 의 `theme.css` 를 읽어 왔다. 웹 앱이 없어진 지금은 읽어 올 원본이 없으므로
 값을 파일에 고정했다.
@@ -108,15 +135,15 @@ Metro 는 사이클을 찾으면 `Require cycle: …` 경고를 내고, 그 경�
 
 ### 결정 8. 저장소를 모노레포로 바꾸고 앱을 `apps/mobile` 로 옮긴다 (사용자 선택 2026-11-24 · 2026-11-27 · 2026-11-30)
 
-웹을 Next.js 로 따로 만들고 로직은 앱과 함께 쓰기로 했다([[ADR-307]] 결정 1). 로직을 두 앱이 함께 쓰려면 패키지로 빼야 해서, 결정 4 의
-`앱이 하나뿐이라 패키지를 나눌 이유가 없다` 가 더는 맞지 않는다.
+웹을 Next.js 로 따로 만들고 로직은 앱과 함께 쓰기로 했다([[ADR-307]] 결정 1). 로직을 두 앱이 함께 쓰려면 패키지로 빼야 한다.
+1번 PR(앱을 `apps/mobile` 로 옮기고 pnpm 으로 바꾸기)은 구현했고 지금 구조는 결정 4 에 있다. 2 ~ 4번 PR 은 아직이다.
 
 모노레포는 git 저장소 하나 안에서 폴더마다 `package.json` 을 따로 두는 구조다. 브랜치 · PR · 이슈는 지금처럼 하나다. 앱과 웹이 로직을
 한 트리에서 함께 고쳐야 같은 로직을 쓴다. 웹이 다른 저장소에 있으면 core 를 패키지로 내고 버전을 올려야 해서, 두 앱이 다른 버전의
 로직을 쓰는 때가 생긴다. 동기화는 앱과 웹이 같은 표와 트리거를 써야 맞물리므로 그 어긋남이 특히 위험하다.
 
 ```
-apps/mobile/      지금 RN 앱. app.json · index.ts · ios/ · android/ · modules/ · 화면 · 저장소와 네이티브 어댑터
+apps/mobile/      RN 앱. app.json · index.ts · ios/ · android/ · modules/ · 화면 · 저장소와 네이티브 어댑터
 apps/web/         Next.js 웹
 packages/core/    features · lib · storage · nexon · server · native 의 포트와 그 앞 함수, 이들이 쓰는 타입 · 상수
 packages/tokens/  글자 역할표. 색은 앱(직업 테마)과 웹(라이트 · 다크)이 따로다
@@ -126,12 +153,12 @@ packages/tokens/  글자 역할표. 색은 앱(직업 테마)과 웹(라이트 �
 바이너리를 따라가서 브랜치 흐름이 다르다(서버에는 patch 가 없다, [[ADR-188]] 결정 9). 한 저장소에 넣으면 서버 핫픽스에도 앱 브랜치 규칙이
 얽히고, 운영 박스가 앱 전체를 받아 빌드해야 한다. 합쳐서 얻는 것은 동기화 요청과 응답의 타입을 함께 쓰는 것뿐이다.
 
-**패키지 관리자는 pnpm 이고, `node-linker=hoisted` 로 쓴다**(사용자 선택 2026-11-27). pnpm 은 패키지를 디스크마다 한 벌만 두고 같은
-디스크의 워크트리마다 하드링크로 잇는다. 이 맥에서는 워크트리가 모두 외장 SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다.
-npm 은 워크트리마다 `node_modules` 를 통째로 복사해서, 워크트리를 여럿 두는 이 저장소에서 디스크를 많이 쓴다.
-`hoisted` 는 `node_modules` 를 npm 과 같은 모양으로 만든다. RN 자동 연결 · Metro · `ios/Podfile.lock` 이 npm 때와 같은 경로를 보게 하려는
-것이다. `package-lock.json` 은 `pnpm-lock.yaml` 로 바뀌고, `CLAUDE.md` 와 문서의 `npm` 명령은 `pnpm` 으로 바뀐다. Turborepo 같은 작업
-실행기는 두지 않는다. core 는 빌드하지 않고 TS 원본을 그대로 가져다 쓰므로 순서를 맞출 빌드 단계가 없다.
+**패키지 관리자는 pnpm 이고, `nodeLinker: hoisted` 로 쓴다**(사용자 선택 2026-11-27). pnpm 은 패키지를 디스크마다 한 벌만 두고 같은
+디스크의 워크트리에는 그 파일을 복제해 깐다. APFS 의 복제는 고치기 전까지 디스크를 따로 쓰지 않는다. 이 맥에서는 워크트리가 모두 외장
+SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm 은 워크트리마다 `node_modules` 를 통째로 내려받아 깔아서, 워크트리를
+여럿 두는 이 저장소에서 디스크와 시간을 많이 쓴다(이 맥에서 `npm ci` 7분, `pnpm install` 23초).
+`hoisted` 는 `node_modules` 를 npm 과 같은 모양으로 만든다. RN 자동 연결 · Metro · Podfile 이 npm 때와 같은 방법으로 패키지를 찾게
+하려는 것이다. Turborepo 같은 작업 실행기는 두지 않는다. core 는 빌드하지 않고 TS 원본을 그대로 가져다 쓰므로 순서를 맞출 빌드 단계가 없다.
 
 패키지와 도구는 이렇게 둔다.
 
@@ -149,19 +176,18 @@ npm 은 워크트리마다 `node_modules` 를 통째로 복사해서, 워크트�
   `navigation/bar-groups` 를, `features/boss-profit` 둘 · `features/inventory` · `features/input-card` 가 `components/organisms/InputCard`
   의 타입을, `features/text-size/store.ts` 가 `theme/text-scale` 을 가져온다. `lib/fab-metrics.ts` 도 화면 훅을 가져오지만 화면 치수
   계산이라 위 8개와 함께 `apps/mobile` 에 둔다.
-- 루트에는 `docs/` · `CLAUDE.md` · `README.md` · `site/` · `ota/` · `workers/` 와 저장소 전체를 보는 스크립트(`adr-number.mjs` ·
-  `build-site.mjs`)를 둔다. 앱을 발행하고 그리는 스크립트(`publish-rn-ota.mjs` · `ota-runtime-version.mjs` · 그림 만드는 스크립트)는
-  `apps/mobile` 로 간다. 저장소 규칙을 보는 `adr-policy.test.ts` 는 루트로 옮기고, `src/` 밖을 고르는 조건을 `apps/` · `packages/` 로 넓힌다.
-- jest 는 루트 설정 하나에 패키지마다 project 를 둔다. 타입 검사도 패키지마다 `tsconfig.json` 을 두고 루트에서 한 번에 돌린다.
+- 루트와 앱에 무엇을 두는지, jest · 타입 검사 · 린트를 어떻게 돌리는지는 결정 4 에 있다. 패키지를 더하면 루트 `jest.config.js` 의
+  `projects` 와 `pnpm typecheck` 에 그 패키지를 더한다. 저장소 규칙 테스트는 `apps/` · `packages/` 아래 패키지마다의 `src/` 를 찾아서 본다.
 
 옮기는 때와 순서는 이렇다.
 
 - 옮기는 일은 지금 develop 에서 한다(사용자 선택 2026-11-30, #1208). 처음에는 `release/1.0.15` 를 딴 직후로 정했는데, 1.0.15 출시
   계획이 정해지지 않아 그때를 기다리면 웹(#1206)을 시작할 수 없었다. 웹 코드는 `apps/web` 과 `packages/core` 가 있어야 쓸 수 있다.
-- 옮긴 트리는 1.0.15 스토어 바이너리로 낸다. `ios/Podfile.lock` 의 `../node_modules/...` 상대 경로 255곳이 바뀌어 iOS 지문이 바뀌고, 지문이
-  다른 트리에서는 지금 스토어 바이너리에 OTA 를 낼 수 없다([[ADR-011]]). develop 은 옮기기 전에 이미 네이티브가 바뀌어 있어서(op-sqlite
-  메이저 버전 · `modules/` · `patches/`) 1.0.15 는 어차피 새 스토어 바이너리다. 옮긴다고 바이너리가 하나 더 생기지는 않는다. 옮길 때 앞뒤
-  지문을 잰다.
+- 옮긴 트리는 1.0.15 스토어 바이너리로 낸다. 옮기면서 두 플랫폼의 지문이 바뀌었고(iOS `87fb2b83` → `303588e2`, Android `086102c3` →
+  `ed7dc23f`), 지문이 다른 트리에서는 지금 스토어 바이너리에 OTA 를 낼 수 없다([[ADR-011]]). 바뀐 재료는 `node_modules` 경로의 깊이,
+  `Podfile.lock` 의 상대 경로 255곳과 `project.pbxproj` 의 `REACT_NATIVE_PATH`(iOS), 앱 `.gitignore`, 패치 파일 형식, 앱 `package.json` 의
+  `scripts` 다. 네이티브 모듈 폴더의 파일 내용은 두 플랫폼 모두 같다. develop 은 옮기기 전에 이미 네이티브가 바뀌어 있어서(op-sqlite
+  메이저 버전 · 로컬 모듈 · 패치) 1.0.15 는 어차피 새 스토어 바이너리다. 옮긴다고 바이너리가 하나 더 생기지는 않는다.
 - 1.0.15 는 기기 간 동기화([[ADR-099]])와 옮기기를 한 바이너리에 싣는다. 출시 뒤 문제가 나면 어느 쪽 탓인지 가리기 어렵다. 그래서 1번 PR
   에서 옮기기가 앱의 동작을 바꾸지 않았음을 앞뒤로 견준다.
 - 2026-11-30 에는 열린 PR 이 없었다. 옮기는 동안 열려 있던 작업 브랜치는 1번 PR 을 머지한 뒤 develop 을 받아 이어 간다.
@@ -169,10 +195,10 @@ npm 은 워크트리마다 `node_modules` 를 통째로 복사해서, 워크트�
   git 이 이름이 바뀐 파일을 찾아 맞춘다. 핫픽스가 새로 더한 파일은 git 이 옮긴 폴더에 넣으면서 충돌로 알리므로 자리를 확인한다. `docs/` ·
   `site/` 는 루트에 남아서 문서와 안내 사이트의 핫픽스는 해당이 없다.
 - PR 은 넷으로 나눈다. 한 PR 에 이동과 로직 변경을 섞으면 리뷰에서 무엇이 바뀌었는지 가려낼 수 없다.
-  1. 동작은 그대로 두고 앱을 `apps/mobile` 로 옮기고 pnpm 으로 바꾼다. 앞뒤 지문을 재고 전체 테스트를 돌린다. 앞뒤로 JS 번들에 든 모듈과
-     그 버전, `Podfile.lock` 의 pod 버전이 같은지 견준다. lock 파일을 `pnpm-lock.yaml` 로 바꾸면서 다른 버전의 패키지가 들어오면 옮기기만으로
-     동작이 바뀌기 때문이다. 맥에서 iOS · Android 개발 빌드와 함께 스토어 빌드와 같은 Release 설정 빌드도 돌린다. 1.0.15 를 출시할 때 새
-     경로로 처음 돌리는 빌드의 문제를 미리 찾으려는 것이다. 문서의 경로와 명령도 함께 고친다.
+  1. 동작은 그대로 두고 앱을 `apps/mobile` 로 옮기고 pnpm 으로 바꾼다. 구현했다(#1208). 앞뒤로 JS 번들에 든 모듈과 그 버전,
+     `Podfile.lock` 의 pod 버전, `expo config --type introspect` 가 내는 Info.plist · AndroidManifest · entitlements 값을 견줘 같은 것을
+     확인했다. 맥에서 iOS · Android 개발 빌드와 Release 설정 빌드도 돌렸다. 1.0.15 를 출시할 때 새 경로로 처음 돌리는 빌드의 문제를 미리
+     찾으려는 것이다.
   2. `packages/core` 를 뺀다. 위의 플랫폼 라이브러리 8개와 화면 코드 8개를 고치고, core 가 플랫폼 라이브러리를 가져오지 않는지 보는 테스트를 더한다.
   3. `packages/tokens` 를 뺀다.
   4. `apps/web` 시험 빌드. core 를 Next.js 에서 불러 첫 로딩 크기와 브라우저 SQLite 를 잰다(#1206).
@@ -183,15 +209,18 @@ npm 은 워크트리마다 `node_modules` 를 통째로 복사해서, 워크트�
 
 | 파일 | 확인하는 것 |
 |---|---|
-| `src/storage/adapters/__tests__/capacitor-storage-keys.test.ts` | 결정 2: iOS 키에 `CapacitorStorage.` 가 붙고 떼어지는지, 붙였다 뗀 키 목록이 원래와 같은지, 시스템이 같이 쓰는 `UserDefaults` 의 남의 키(접두사와 비슷한 키 포함)가 섞이지 않는지, Android 는 키를 그대로 두는지 본다 |
-| `src/storage/adapters/__tests__/capacitor-sqlite-open.test.ts` | 결정 2: 파일 이름이 `boss_profitSQLite.db` 인지, iOS 는 `Library/CapacitorDatabase` 가 아니라 `Documents` 인지, 암호화 키를 넘기지 않는지, `no-encryption` 이 아니면 던지는지 본다 |
-| `src/storage/adapters/__tests__/rn-preferences.test.ts` | 결정 2: 어댑터의 네 연산이 모두 같은 접두사 규칙으로 저장소를 읽고 쓰는지, `keys()` 가 앱 키만 돌려주는지 본다 |
-| `src/storage/adapters/__tests__/rn-sqlite.test.ts` | 결정 2: Capacitor 가 쓰던 파일 경로로 여는지 본다 |
-| `src/__tests__/tailwind-axes.test.ts` 의 `v4 축 파생` | 결정 5: 간격 값 · `max-w-2xs`(288) · 모서리 계단이 v4 값 그대로인지 본다 |
-| `src/__tests__/require-cycle-policy.test.ts` | 결정 7: Metro 가 번들하는 `src/` 그래프에 런타임 import 사이클이 없는지, 그래프를 실제로 읽었는지 본다 |
+| `apps/mobile/src/storage/adapters/__tests__/capacitor-storage-keys.test.ts` | 결정 2: iOS 키에 `CapacitorStorage.` 가 붙고 떼어지는지, 붙였다 뗀 키 목록이 원래와 같은지, 시스템이 같이 쓰는 `UserDefaults` 의 남의 키(접두사와 비슷한 키 포함)가 섞이지 않는지, Android 는 키를 그대로 두는지 본다 |
+| `apps/mobile/src/storage/adapters/__tests__/capacitor-sqlite-open.test.ts` | 결정 2: 파일 이름이 `boss_profitSQLite.db` 인지, iOS 는 `Library/CapacitorDatabase` 가 아니라 `Documents` 인지, 암호화 키를 넘기지 않는지, `no-encryption` 이 아니면 던지는지 본다 |
+| `apps/mobile/src/storage/adapters/__tests__/rn-preferences.test.ts` | 결정 2: 어댑터의 네 연산이 모두 같은 접두사 규칙으로 저장소를 읽고 쓰는지, `keys()` 가 앱 키만 돌려주는지 본다 |
+| `apps/mobile/src/storage/adapters/__tests__/rn-sqlite.test.ts` | 결정 2: Capacitor 가 쓰던 파일 경로로 여는지 본다 |
+| `apps/mobile/src/__tests__/tailwind-axes.test.ts` 의 `v4 축 파생` | 결정 5: 간격 값 · `max-w-2xs`(288) · 모서리 계단이 v4 값 그대로인지 본다 |
+| `apps/mobile/src/__tests__/require-cycle-policy.test.ts` | 결정 7: Metro 가 번들하는 `src/` 그래프에 런타임 import 사이클이 없는지, 그래프를 실제로 읽었는지 본다 |
 | `ota/__tests__/latest.spec.ts` | 결정 6: `latest.json` 이 동결한 파서를 통과하는지(문자열로 와도), 목록에 `android` 만 있는지, `highlights` 에 스토어 이야기가 없는지(iOS 도 같은 문구를 읽는다), `url` · `checksum` · `size` 형식이 맞는지 본다 |
 
-결정 8 의 테스트는 옮길 때 적는다. `packages/core` 가 RN · Expo 와 플랫폼 라이브러리를 가져오지 않는지, `adr-policy.test.ts` 가 `apps/` · `packages/` 의 소스도 보는지 본다.
+| `__tests__/adr-policy.test.ts` 의 `패키지마다의 src 를 실제로 찾았다` | 결정 4 · 8: 저장소 규칙 테스트가 `apps/` · `packages/` 아래 패키지마다의 `src/` 를 찾는지, 그 가운데 `apps/mobile/src` 가 있는지 본다 |
+| `apps/mobile/src/__tests__/mask-policy.test.ts` 의 `pnpm 이 설치하면서 패치를 적용한다` · `설치된 라이브러리에 패치가 걸려 있다` | 결정 4: `pnpm-workspace.yaml` 의 `patchedDependencies` 가 앱의 패치 파일을 가리키는지, 실제로 깔린 파일에 패치가 걸렸는지 본다 |
+
+`packages/core` 가 RN · Expo 와 플랫폼 라이브러리를 가져오지 않는지 보는 테스트는 2번 PR 에서 적는다.
 
 ## 열린 질문
 
@@ -208,3 +237,6 @@ npm 은 워크트리마다 `node_modules` 를 통째로 복사해서, 워크트�
 - ADR-380 (2026-11-30): 결정 8 의 옮기는 때를 `release/1.0.15` 를 딴 직후 · 1.0.16 바이너리에서 지금 develop · 1.0.15 바이너리로 바꿨다(사용자
   선택). 1.0.15 출시 계획이 정해지지 않아 웹을 시작할 수 없었다. 1번 PR 에서 앞뒤 번들 · pod 버전을 견주고 Release 설정 빌드를 돌리는 것을
   더했다(#1208)
+- ADR-386 (2026-12-01): 결정 8 의 1번 PR 을 구현해 결정 4 를 옮긴 구조로 다시 썼다. 패치를 pnpm `patchedDependencies` 로, 설치
+  스크립트를 `onlyBuiltDependencies` 로 옮기고 `nodeLinker` 를 `pnpm-workspace.yaml` 에 두었다. lock 을 옮길 때 번들의 `semver` 버전이
+  바뀌어 7.8.5 로 못박았다(#1208)

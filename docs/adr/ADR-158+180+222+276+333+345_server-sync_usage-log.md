@@ -42,7 +42,7 @@
   하나 더한다(사용자 지정. 처음에는 드롭 · 판매가 저장과 가계부 기록만 센다). 드롭은 시트 저장(`setBossDrops`, 드롭을 전부 뺀
   저장은 빼고)과 가격 화면 저장(`writePrice`)에서, 가계부는 `recordIncome` · `recordIncomes` · `recordSpend` 에서 센다.
 - 묶음마다 플랫폼(`ios` · `android`)과 앱 버전을 싣는다. 앱 버전은 앱 정보 화면이 보여 주는 번들 버전이다
-  (`useLiveUpdateStore` 의 `currentVersion`, 없으면 `package.json`). OTA 가 얼마나
+  (`useLiveUpdateStore` 의 `currentVersion`, 없으면 `apps/mobile/package.json`). OTA 가 얼마나
   퍼졌는지 함께 보려는 것이다.
 - 캐릭터 · 월드 · 기록의 값은 싣지 않는다. 화면 이름과 동작 이름만으로 어느 기능을 쓰는지는 보인다.
 

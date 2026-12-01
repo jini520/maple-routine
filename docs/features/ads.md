@@ -12,14 +12,14 @@
 | `native/adapters/rn-ads.ts` | `AdsPort` 구현. 환경 변수를 읽고 `react-native-google-mobile-ads` 를 부른다 |
 | `native/adapters/ads-env.ts` | `__DEV__` 와 환경 변수를 테스트 광고 판정에 넘길 값으로 바꾼다 |
 | `boot.ts` | `setAdsPort(rnAdsPort)` |
-| `app.config.js` | 광고 플러그인의 앱 ID 를 환경 변수 값으로 바꾼다 |
-| `android/app/src/main/AndroidManifest.xml` · `ios/app/Info.plist` | 커밋된 앱 ID |
-| `.env.example` | 광고 환경 변수 목록 |
+| `apps/mobile/app.config.js` | 광고 플러그인의 앱 ID 를 환경 변수 값으로 바꾼다 |
+| `apps/mobile/android/app/src/main/AndroidManifest.xml` · `apps/mobile/ios/app/Info.plist` | 커밋된 앱 ID |
+| `apps/mobile/.env.example` | 광고 환경 변수 목록 |
 | `site/app-ads.txt` | AdMob 판매 권한 선언([[ADR-015]]) |
 
 ## 환경 변수
 
-`.env.example` 을 `.env` 로 복사해 채운다. `.env` 는 커밋하지 않는다.
+`apps/mobile/.env.example` 을 `apps/mobile/.env` 로 복사해 채운다. `apps/mobile/.env` 는 커밋하지 않는다.
 
 | 환경 변수 | 값 | 비었을 때 |
 |---|---|---|
@@ -30,7 +30,7 @@
 | `EXPO_PUBLIC_ADS_TEST` | `1` 이면 테스트 광고 | 아래 표대로 |
 
 앱 ID 는 네이티브 설정 파일에 들어가는 값이라 OTA 로 바꿀 수 없다. 바꾸려면 스토어 빌드를 새로 낸다.
-릴리스 빌드는 반드시 `.env` 를 채우고 만든다. 비우면 테스트 앱 ID 가 들어가고 OTA 지문도 달라진다.
+릴리스 빌드는 반드시 `apps/mobile/.env` 를 채우고 만든다. 비우면 테스트 앱 ID 가 들어가고 OTA 지문도 달라진다.
 
 ## 어떤 빌드에 어떤 광고가 나가는가
 

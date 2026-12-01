@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-341 · ADR-349 결정 1 · 2 · 5 · 6 · 정정 1 · 2 · 3 · 4 · ADR-350
-> 관련 소스: `lib/game-data/` · `lib/assets/asset-files.ts` · `lib/assets/image-crops.ts` · `lib/assets/asset-lookup.ts` · `features/game-data/sync.ts` · `app/game-data/GameDataLock.tsx` · `app/AppShell.tsx` · `server/game-data.ts` · `storage/game-data-copy.ts` · `storage/sqlite/game-data-tables.ts` · `storage/adapters/rn-asset-files.ts` · `types/game-data.ts` · `src/__fixtures__/game-data/` · 서버 `modules/game-data/` · `modules/assets/` · `modules/admin/` · 이슈 #741 · #1033 · #1100
+> 관련 소스: `lib/game-data/` · `lib/assets/asset-files.ts` · `lib/assets/image-crops.ts` · `lib/assets/asset-lookup.ts` · `features/game-data/sync.ts` · `app/game-data/GameDataLock.tsx` · `app/AppShell.tsx` · `server/game-data.ts` · `storage/game-data-copy.ts` · `storage/sqlite/game-data-tables.ts` · `storage/adapters/rn-asset-files.ts` · `types/game-data.ts` · `apps/mobile/src/__fixtures__/game-data/` · 서버 `modules/game-data/` · `modules/assets/` · `modules/admin/` · 이슈 #741 · #1033 · #1100
 
 ## 배경
 
@@ -110,7 +110,7 @@ GET /v1/game-data
 `lib/drop/drop-items` · `lib/cashbook/spend-catalog` 등)은 이 표를 읽고, 부르는 쪽은 값이 사본인지 서버 응답인지 모른다.
 
 - 앱에서 표는 빈 값으로 시작한다. 첫 값은 `lib/game-data/initial.ts` 가 정하고, jest 는 `moduleNameMapper` 로 그 모듈을
-  `src/__fixtures__/game-data/initial.ts` 로 바꿔 끼운다. 그래서 테스트는 fixture(운영 서버 응답을 칸마다 떠 둔 JSON)의
+  `apps/mobile/src/__fixtures__/game-data/initial.ts` 로 바꿔 끼운다. 그래서 테스트는 fixture(운영 서버 응답을 칸마다 떠 둔 JSON)의
   실제 값으로 돈다. fixture 는 서버가 바뀌어도 따라 바꾸지 않는다. 값을 고정한 테스트가 많기 때문이다.
 - 모듈 꼭대기에서 한 번 만들던 Map 과 정렬 목록은 `derive` 가 만든다. 표 객체가 바뀐 뒤 처음 읽을 때 다시 만든다.
   상수로 두면 모듈을 처음 불러온 순간의 값으로 굳는다.
@@ -276,7 +276,7 @@ jsonb 칸 두 개에 나눠 두면 두 칸의 순서가 어긋나도 DB 가 잡�
 | MVP 명패(`mvp/`) · 포스(`force/`) · 모르는 캐릭터 그림(`characters/`) | 도구 아이콘(`utility/`) |
 | 고가 드롭 연출 프레임(`drop-effect/<단계>/<번호>`) | 넥슨 로그인 단추(`nexon/`) |
 
-서버 경로는 앱 저장소 `src/assets/` 기준의 옛 경로 그대로다. 디렉터리 · 확장자 목록은 서버 `modules/assets/asset-paths.ts` 에 있다.
+서버 경로는 앱 저장소 `apps/mobile/src/assets/` 기준의 옛 경로 그대로다. 디렉터리 · 확장자 목록은 서버 `modules/assets/asset-paths.ts` 에 있다.
 앱은 경로가 아니라 그림 id 로 그림을 찾는다. 게임 데이터 표의 그림 칸이 id 를 들고, 붙일 표가 없는 그림(포스 · 모르는 캐릭터 ·
 연출 프레임 등)은 `appImages` 칸의 key 가 id 를 가리킨다([[ADR-187]] 결정 4 · 8). 연출 프레임은 `drop_effect_<단계>_<번호>`
 key 를 번호 차례로 모은다(`appImageFrames`). 글자 차례면 `10 < 2` 라 프레임이 뒤섞인다.

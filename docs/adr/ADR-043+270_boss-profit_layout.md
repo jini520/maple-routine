@@ -86,7 +86,7 @@
 | `app/boss-profit/__tests__/CharacterAccordion.test.tsx` | 결정 4: 처음에 접혀 있고 머리로 여닫는지 본다 |
 | `app/boss-profit/__tests__/AccordionBody.test.tsx` | 결정 7: 행을 순서대로 칸에 담고 행 사이에 선이 없는지, 라벨 줄 둘이 보이는 조건과 오른쪽 글자를 본다 |
 | `app/boss-profit/__tests__/BossProfitBossRow.test.tsx` | 결정 7: 연출 아이템이 먼저이고 그다음 비싼 순인지 본다 |
-| `src/__tests__/sticky-policy.test.ts` | 화면 어디에도 고정 헤더 수단이 없는지 본다([[ADR-063]]) |
+| `apps/mobile/src/__tests__/sticky-policy.test.ts` | 화면 어디에도 고정 헤더 수단이 없는지 본다([[ADR-063]]) |
 
 ## 번호 기록
 

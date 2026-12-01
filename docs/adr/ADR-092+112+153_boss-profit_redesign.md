@@ -181,7 +181,7 @@
 | `app/boss-profit/__tests__/BossProfitScreen.test.tsx` | 결정 7: 총 수익의 금액 · 결정석 · `자세히` 가 한 카드에 있는지 본다 |
 | `app/boss-profit/__tests__/AccordionBody.test.tsx` | 결정 9: 행 사이에 선이 없는지 본다 |
 | `components/molecules/PeriodStepper/__tests__/PeriodStepper.test.tsx` | 결정 10: 쓸 수 없는 화살표가 숨지 않고 막히는지, 연도 · 겹화살표가 받은 값이 있을 때만 서는지, 같은 글자를 한 번만 적는지 본다 |
-| `src/__tests__/period-stepper-policy.test.ts` | 결정 10: 다섯 화면이 `PeriodStepper` 를 쓰고 화살표를 직접 그리지 않는지 본다 |
+| `apps/mobile/src/__tests__/period-stepper-policy.test.ts` | 결정 10: 다섯 화면이 `PeriodStepper` 를 쓰고 화살표를 직접 그리지 않는지 본다 |
 | `hooks/__tests__/useScreenSettled.spec.tsx` | 결정 2: 초점을 잃거나 부모 스택의 전환이 진행 중이면 자리 잡지 않은 것으로, 전환이 끝나면 자리 잡은 것으로 내는지, 내비게이터 밖에서는 늘 자리 잡은 것으로 두는지 본다 |
 | `components/organisms/HologramSheen/__tests__/holo-motion.spec.tsx` | 결정 2: 화면이 자리 잡았을 때만 반복을 걸고 떠나면 멈추는지, 다시 돌 때 멈춘 자리에서 한 바퀴를 거는지 본다 |
 | `components/organisms/HologramSheen/__tests__/HologramSheen.test.tsx` | 결정 2: 경로의 양 끝에서도 두 띠가 `HOLO_COVER` 크기의 카드를 다 덮는지, 레이아웃을 재기 전에도 두 띠가 서는지, 띠 비트맵이 가는지 본다 |
