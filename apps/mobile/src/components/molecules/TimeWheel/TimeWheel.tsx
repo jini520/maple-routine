@@ -12,7 +12,7 @@ import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import { useThemeAppearance } from '../../../theme/context'
 import { useTextScale } from '../../../theme/text-scale'
 import { DayColumn, ScrollOffsetBridge } from './DayColumn'
-import { HOUR_VALUES, hoursFrom, minuteValues, snapMinute } from './time-wheel-values'
+import { HOUR_VALUES, hoursFrom, minuteValues, snapMinute } from '@maple-routine/core/lib/time-wheel-values'
 
 /** 가운데 칸 높이. 위아래로 한 칸씩 더 보인다 */
 const ITEM_HEIGHT = 32

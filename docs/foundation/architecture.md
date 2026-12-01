@@ -8,7 +8,8 @@
 - `features/*` 는 로컬 저장소와 네이티브 라이브러리를 직접 부르지 않고 `storage/` · `native/` 를 거친다
   ([[ADR-004]] 결정 1).
 - `app/` 은 `storage/` 에서 타입만 가져온다. 저장된 값은 `features/` 의 함수나 스토어로 읽고 쓴다([[ADR-065]] 결정 8).
-- 게임 수치(`apps/mobile/src/data/`)는 짐작해서 적지 않고 사용자 확인을 받아 넣는다([[ADR-019]]).
+- 게임 수치(보스 목록 · 결정 가격 · 드랍 테이블)는 짐작해서 적지 않고 사용자 확인을 받아 넣는다([[ADR-019]]). 원본은 서버 표이고 앱
+  번들에는 없다. 테스트 fixture 는 `packages/core/__fixtures__/game-data/` 에 있다.
 - 화면은 `app/`, 기능의 상태와 로직은 `features/`, 공용 UI 는 `components/`, 타입은 `types/`, 범용 함수는
   `lib/` 에 둔다.
 - 앱과 웹이 함께 쓰는 로직(`features/` · `lib/` · `storage/` · `nexon/` · `server/` · `native/` 의 포트)은 `packages/core` 에 둔다.
@@ -61,7 +62,7 @@ apps/mobile/      앱
     ├── types/        직업 테마 타입
     ├── boot.ts       포트 주입(installPorts) · 게임 데이터 덮어쓰기(loadGameData)
     └── boot-splash.ts  첫 렌더까지 스플래시를 유지하는 실패 안전 타이머
-apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무리(/auth/nexon) 밖의 페이지는 틀만 있고 본문은 페이지마다 채운다(ADR-307)
+apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무리(/auth/nexon) · today · 파티 스케줄 밖의 페이지는 틀만 있고 본문은 페이지마다 채운다(ADR-307)
 ├── next.config.ts  정적 내보내기(out/) · core 와 tokens 를 함께 컴파일 · Turbopack 루트
 ├── tailwind.config.cjs · postcss.config.mjs  Tailwind CSS v4. 글자 계단만 tokens 에서 읽고 나머지 테마는 globals.css
 ├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
@@ -75,7 +76,8 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
     ├── theme/        첫 그림 전에 라이트 · 다크를 거는 스크립트
     ├── features/     웹만 쓰는 기능. notices/(서버에서 받은 공지를 나눠 주는 자리 · 소식 창의 상태 · 그릴 글을 고르는 함수) ·
     │                 auth/(넥슨 로그인으로 탭을 보냈다 돌아오는 왕복) · session/(로그인 창의 열림과 단계)
-    ├── lib/          범용 함수. 꺾은선 경로(spark-path.ts) · 게임 데이터 그림의 주소(image-ref.ts)
+    ├── lib/          범용 함수와 훅. 꺾은선 경로(spark-path.ts) · 게임 데이터 그림의 주소(image-ref.ts) · 그림 자르기(image-crop.ts) ·
+    │                 남은 시간 숫자(countdown.ts) · 쪽 나누기(paging.ts) · 일정 간격으로 도는 시계(use-now.ts) · 팝오버를 붙일 자리(use-popover-anchor.ts)
     ├── storage/      기기 저장소의 웹 어댑터(adapters/). SQLite 는 전용 워커에서 OPFS 에 연다. 넥슨 로그인의 짝을 탭에 두는 곳(nexon-sign-in.ts)
     ├── native/       네이티브 포트의 웹 어댑터(adapters/). 브라우저에 없는 기능은 아무 일도 하지 않는 포트(web-absent.ts)다
     ├── types/        타입을 내지 않는 패키지의 선언

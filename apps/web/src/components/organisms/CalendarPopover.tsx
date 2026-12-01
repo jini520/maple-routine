@@ -24,24 +24,27 @@ export function CalendarPopover({
   selected,
   min,
   max,
+  align = 'end',
   onConfirm,
   onClose,
 }: {
   /** 바깥 누르기를 가를 알약 */
   readonly anchor: RefObject<HTMLElement | null>
   /** 연 순간의 알약 자리. 연 쪽이 누를 때 잰다 */
-  readonly anchorRect: Pick<DOMRect, 'right' | 'bottom'>
+  readonly anchorRect: Pick<DOMRect, 'left' | 'right' | 'bottom'>
   readonly selected: string
   readonly min: string
   readonly max: string
+  /** 알약의 어느 끝에 맞추는가. 넓은 타일 아래에서는 왼쪽 끝(`start`)이다 */
+  readonly align?: 'start' | 'end'
   readonly onConfirm: (dateKey: string) => void
   readonly onClose: () => void
 }) {
   const [pending, setPending] = useState(selected)
   const [monthKey, setMonthKey] = useState(() => monthKeyOf(selected))
   const box = useRef<HTMLDivElement>(null)
-  // 알약의 오른쪽 끝에 맞추고, 화면 왼쪽 밖으로 나가지 않게 한다.
-  const left = Math.max(8, anchorRect.right - WIDTH)
+  // 알약의 끝에 맞추고, 화면 밖으로 나가지 않게 한다.
+  const left = Math.max(8, align === 'start' ? anchorRect.left : anchorRect.right - WIDTH)
   const top = anchorRect.bottom + GAP
 
   useEffect(() => {

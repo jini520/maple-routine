@@ -1,0 +1,149 @@
+'use client'
+
+import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { agendaDays, thisWeekJumpOf } from '@maple-routine/core/features/party-appointments/agenda'
+import {
+  findNotifiedOccurrence,
+  usePartyAppointmentOpenStore,
+  type PartyAppointmentCreateKind,
+} from '@maple-routine/core/features/party-appointments/open-request'
+import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
+import { loadPartyAppointments, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
+import { occurrenceKeyOf, weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
+import { accentOccurrences } from '@maple-routine/core/features/party-appointments/upcoming'
+import { usePartyScheduleViewStore } from '@maple-routine/core/features/party-appointments/view-preference'
+import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
+import { resetWeekStartOf, shiftDateKey } from '@maple-routine/core/lib/calendar'
+import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
+import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+
+import type { AppointmentCharacter } from '../../components/organisms/AppointmentBossList'
+import { AppointmentModal, type AppointmentModalTarget } from '../../components/organisms/AppointmentModal'
+import { PartyScheduleBody } from '../../components/templates/PartyScheduleBody'
+import { useNowMs } from '../../lib/use-now'
+import { useWebSession } from '../web-shell'
+
+/** 지난 회차를 가르는 시계가 한 번씩 도는 간격. 앱과 같다 */
+const NOW_TICK_MS = 60_000
+
+/** 열린 창. 추가는 ＋ 메뉴에서 고른 항목, 상세는 누른 회차다 */
+type OpenModal = PartyAppointmentCreateKind | AppointmentModalTarget
+
+/**
+ * 파티 스케줄의 배선. 앱의 `AppointmentsScreen` 과 같은 쿼리와 계산으로 본 주의 회차 · 시간표 · 목록을 만들어 본문에 넘긴다.
+ *
+ * today 위젯에서 회차나 등록 칸을 눌러 오면 열기 요청 스토어에 든 것을 읽어 그 회차가 든 주로 가서 상세를 열거나 그 종류의 추가 창을 연다.
+ * 이 페이지에 있는 채로 요청이 들어와도 같다.
+ */
+function AppointmentsContent() {
+  const faq = useFaqSheet('appointments')
+  const { appointments, loaded } = usePartyAppointments()
+  const { characters } = useBossSchedule()
+  const [modal, setModal] = useState<OpenModal | null>(null)
+
+  const nowMs = useNowMs(NOW_TICK_MS)
+  const todayKey = getCurrentKstDateKey(new Date(nowMs))
+  const thisWeek = resetWeekStartOf(todayKey)
+  const [weekStart, setWeekStart] = useState(thisWeek)
+
+  // 시계가 목요일 자정을 넘긴 렌더. 이번 주를 보고 있었으면 새 이번 주로 옮기고, 다른 주를 보고 있었으면 그대로 둔다. 지난 회차를 살피던
+  // 자리를 자정이 빼앗으면 안 된다.
+  const previousThisWeek = useRef(thisWeek)
+  useEffect(() => {
+    const before = previousThisWeek.current
+    if (before === thisWeek) return
+    previousThisWeek.current = thisWeek
+    if (weekStart === before) setWeekStart(thisWeek)
+  }, [thisWeek, weekStart])
+
+  /** 읽은 목록에서 열기 요청 스토어에 든 것을 연다. 회차가 없어졌으면 그 주만 연다 */
+  const openRequested = useCallback((list: readonly PartyAppointment[]) => {
+    const { request, create } = usePartyAppointmentOpenStore.getState()
+    if (create !== null) {
+      usePartyAppointmentOpenStore.getState().clear()
+      setModal(create)
+      return
+    }
+    if (request === null) return
+    usePartyAppointmentOpenStore.getState().clear()
+    const found = findNotifiedOccurrence(list, request)
+    setWeekStart(found.weekStart)
+    setModal(found.occurrence === undefined ? null : { occurrence: found.occurrence, weekStart: found.weekStart })
+  }, [])
+
+  // 들어올 때와, 이 페이지에 있는 채로 요청이 들어올 때 목록을 읽고 요청을 연다.
+  useEffect(() => {
+    const loadAndOpen = () => void loadPartyAppointments().then(openRequested)
+    loadAndOpen()
+    return usePartyAppointmentOpenStore.subscribe((state) => {
+      if (state.request !== null || state.create !== null) loadAndOpen()
+    })
+  }, [openRequested])
+
+  const view = usePartyScheduleViewStore((state) => state.view)
+  const viewLoaded = usePartyScheduleViewStore((state) => state.loaded)
+  useEffect(() => {
+    if (!viewLoaded) void usePartyScheduleViewStore.getState().load()
+  }, [viewLoaded])
+
+  const cardCharacters = useMemo(
+    () =>
+      new Map<string, AppointmentCharacter>(
+        characters.map((character) => [
+          character.ocid,
+          { name: character.characterName, imageUrl: character.imageUrl ?? null, worldKey: character.worldKey ?? null },
+        ]),
+      ),
+    [characters],
+  )
+  const occurrences = useMemo(() => occurrencesInWeek(appointments, weekStart), [appointments, weekStart])
+  const agenda = useMemo(() => agendaDays(occurrences), [occurrences])
+  const accentKeys = useMemo(() => new Set(accentOccurrences(appointments, new Date(nowMs)).map(occurrenceKeyOf)), [appointments, nowMs])
+  const timeline = useMemo(() => weekTimeline(occurrences, weekStart, nowMs, accentKeys), [occurrences, weekStart, nowMs, accentKeys])
+
+  const periodLabel = formatBossProfitPeriodLabel('weekly', weekStart, new Date(nowMs))
+  const jump = thisWeekJumpOf(weekStart, thisWeek)
+
+  return (
+    <>
+      <PartyScheduleBody
+        faq={faq}
+        // 목록을 읽기 전의 빈 목록을 `스케줄이 없어요` 로 그리지 않는다.
+        view={viewLoaded && loaded ? view : null}
+        onSelectView={(next) => usePartyScheduleViewStore.getState().setView(next)}
+        stepper={{
+          primary: periodLabel.primary,
+          secondary: periodLabel.secondary,
+          // 미래 주로도 갈 수 있어서 이번 주로 돌아오는 겹화살표가 양쪽에 있다.
+          jumpBack: { label: '이번 주로 이동', disabled: jump !== 'back', onClick: () => setWeekStart(thisWeek) },
+          prev: { label: '이전 주', onClick: () => setWeekStart(shiftDateKey(weekStart, -7)) },
+          next: { label: '다음 주', onClick: () => setWeekStart(shiftDateKey(weekStart, 7)) },
+          jumpForward: { label: '이번 주로 이동', disabled: jump !== 'forward', onClick: () => setWeekStart(thisWeek) },
+        }}
+        timeline={timeline}
+        agenda={agenda}
+        todayKey={todayKey}
+        nowMs={nowMs}
+        characters={cardCharacters}
+        onPressOccurrence={(occurrence) => setModal({ occurrence, weekStart })}
+        onCreate={setModal}
+      />
+      {modal === null ? null : (
+        <AppointmentModal
+          target={typeof modal === 'string' ? undefined : modal}
+          repeats={modal === 'weekly'}
+          characters={cardCharacters}
+          onClose={() => setModal(null)}
+        />
+      )}
+    </>
+  )
+}
+
+/** 파티 스케줄 페이지의 본문 자리. 로그인을 복원하고 온보딩을 마친 뒤에만 배선을 붙인다. 그 전에 붙이면 빈 저장소를 읽은 조회가 돈다 */
+export function AppointmentsHost() {
+  const { access } = useWebSession()
+  return access === 'ready' ? <AppointmentsContent /> : null
+}

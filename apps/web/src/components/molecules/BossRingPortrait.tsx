@@ -34,12 +34,15 @@ export function BossRingPortrait({
   label,
   difficulty,
   portraitSize = 40,
+  badge = true,
 }: {
   readonly portraitAssetId: string | null
   readonly label: string
   /** `null` 이면 난이도를 모르는 보스라 같은 자리에 초상만 둔다. 자리를 줄이면 옆 고리와 줄이 어긋난다 */
   readonly difficulty: BossDifficulty | null
   readonly portraitSize?: number
+  /** 고리 아래에 난이도 배지를 걸치는가. 끄면 고리 정사각만 차지하고 배지는 부르는 쪽이 따로 단다 */
+  readonly badge?: boolean
 }) {
   const size = bossRingWidth(portraitSize)
   const center = size / 2
@@ -52,7 +55,7 @@ export function BossRingPortrait({
       role="img"
       aria-label={difficulty === null ? label : `${DIFFICULTY_NAME[difficulty]} ${label}`}
       className="relative block shrink-0"
-      style={{ width: size, height: size + BADGE_DROP }}
+      style={{ width: size, height: badge ? size + BADGE_DROP : size }}
     >
       <span className="absolute" style={{ left: PORTRAIT_INSET, top: PORTRAIT_INSET }}>
         <CropImage
@@ -64,19 +67,21 @@ export function BossRingPortrait({
       </span>
       {difficulty === null || colors === null ? null : (
         <>
-      <svg aria-hidden="true" width={size} height={size} className="absolute top-0 left-0">
-        <defs>
-          <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={colors.gradient[0]} />
-            <stop offset="1" stopColor={colors.gradient[1]} />
-          </linearGradient>
-        </defs>
-        <circle cx={center} cy={center} r={radius} fill="none" stroke={colors.border} strokeWidth={RING_BORDER_WIDTH} />
-        <circle cx={center} cy={center} r={radius} fill="none" stroke={`url(#${fillId})`} strokeWidth={RING_FILL_WIDTH} />
-      </svg>
-      <span aria-hidden="true" className="absolute -inset-x-1 flex justify-center" style={{ top: PORTRAIT_INSET + portraitSize - BADGE_OVERLAP }}>
-        <DifficultyBadge difficulty={difficulty} size="xs" />
-      </span>
+          <svg aria-hidden="true" width={size} height={size} className="absolute top-0 left-0">
+            <defs>
+              <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={colors.gradient[0]} />
+                <stop offset="1" stopColor={colors.gradient[1]} />
+              </linearGradient>
+            </defs>
+            <circle cx={center} cy={center} r={radius} fill="none" stroke={colors.border} strokeWidth={RING_BORDER_WIDTH} />
+            <circle cx={center} cy={center} r={radius} fill="none" stroke={`url(#${fillId})`} strokeWidth={RING_FILL_WIDTH} />
+          </svg>
+          {badge ? (
+            <span aria-hidden="true" className="absolute -inset-x-1 flex justify-center" style={{ top: PORTRAIT_INSET + portraitSize - BADGE_OVERLAP }}>
+              <DifficultyBadge difficulty={difficulty} size="xs" />
+            </span>
+          ) : null}
         </>
       )}
     </span>
