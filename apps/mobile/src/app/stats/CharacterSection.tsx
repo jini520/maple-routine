@@ -69,7 +69,11 @@ function signed(meso: number): string {
   return `${meso > 0 ? '+' : meso < 0 ? '−' : ''}${formatMesoCompact(Math.abs(meso))}`
 }
 
-/** 단상 위 캐릭터. 웹 통계의 단상과 같은 방향으로 좌우를 뒤집는다. 그림 주소를 모르면 흰 실루엣이 같은 자리에 선다 */
+/**
+ * 단상 위 캐릭터. 넥슨 그림 그대로 왼쪽을 본다. 그림 주소를 모르면 흰 실루엣이 같은 자리에 선다.
+ *
+ * Figma 데모 전신 그림은 넥슨 그림을 뒤집어 둔 것이라 시안에서는 뒤집혀 있어도 여기서는 뒤집지 않는다.
+ */
 function Figure(props: { uri: string | undefined }): React.JSX.Element {
   const known = props.uri !== undefined
   return (
@@ -77,7 +81,7 @@ function Figure(props: { uri: string | undefined }): React.JSX.Element {
       <Image
         testID={known ? 'stats-podium-image' : 'stats-podium-image-unknown'}
         source={known ? { uri: props.uri } : (unknownCharacterAsset() ?? undefined)}
-        style={{ position: 'absolute', ...figureCropStyle(FIGURE_SCALE, known, true) }}
+        style={{ position: 'absolute', ...figureCropStyle(FIGURE_SCALE, known) }}
       />
     </View>
   )
