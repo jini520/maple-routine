@@ -38,8 +38,7 @@ const EMPTY: LevelRange = { from: 0, to: 1 }
 
 /** 코어를 고른 순간의 범위. 기억한 레벨에서 한 칸 위까지다. 만렙을 기억한 코어는 마지막 한 단계로 연다 */
 function rangeFor(core: HexaCore, remembered: number | undefined): LevelRange {
-  const max = core.kind?.maxLevel ?? 30
-  const from = Math.min(Math.max(remembered ?? 0, 0), max - 1)
+  const from = Math.min(Math.max(remembered ?? 0, 0), core.kind.maxLevel - 1)
   return { from, to: from + 1 }
 }
 
@@ -113,7 +112,7 @@ export function useHexaMatrixForm<Character extends { readonly ocid: string; rea
   const core = cores.find((each) => each.name === coreName) ?? findHexaCore(coreName)
   const stat = findHexaStat(statKey)
 
-  const skillCost = core?.kind == null ? null : hexaFragmentsBetween(core.kind.key, range.from, range.to)
+  const skillCost = core === null ? null : hexaFragmentsBetween(core.kind.key, range.from, range.to)
   const activationFragments = stat?.activationFragmentQuantity
   const enhanceFragments = mesoValueOf(enhanceText === '' ? '0' : enhanceText)
   const fragments =
@@ -256,6 +255,7 @@ export function useHexaMatrixForm<Character extends { readonly ocid: string; rea
     priceNeeded,
     amount,
     canSave,
+    /** 저장할 기록. 저장할 수 없으면 `null` 이다 */
     draft,
   }
 }

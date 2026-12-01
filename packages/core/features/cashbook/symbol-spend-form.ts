@@ -111,7 +111,7 @@ export function useSymbolSpendForm<Character extends { readonly ocid: string; re
 
   const canSave = ocid !== null && found !== null && cost !== null && range.to > range.from && !beforeTable
   const draft: SpendDraft | null =
-    found === null
+    !canSave || found === null
       ? null
       : {
           ocid,
@@ -150,6 +150,7 @@ export function useSymbolSpendForm<Character extends { readonly ocid: string; re
     },
     amount,
     canSave,
+    /** 저장할 기록. 저장할 수 없으면 `null` 이다 */
     draft,
   }
 }

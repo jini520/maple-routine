@@ -98,6 +98,8 @@ describe('심볼 강화 폼', () => {
     await act(() => result.current.selectCharacter('ocid-ren'))
     await act(() => result.current.selectSymbol('road_of_vanishing'))
     expect(result.current.canSave).toBe(false)
+    // 저장할 기록도 내지 않는다. 화면은 `draft` 가 있을 때만 저장하므로, 저장을 막는 조건이 `draft` 에도 같아야 0 메소 기록이 안 생긴다.
+    expect(result.current.draft).toBeNull()
   })
 })
 
