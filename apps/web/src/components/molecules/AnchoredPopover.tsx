@@ -21,8 +21,12 @@ interface Placement {
   readonly above: boolean
 }
 
+/** 판을 가둘 가로 범위. 화면 좌표다 */
+export type PopoverBounds = Pick<DOMRect, 'left' | 'right'>
+
 /**
  * 판의 자리. 앵커 아래에 12 띄워 놓고, 화면 아래로 넘치면 앵커 위에 놓는다. 좌우는 화면 안으로 밀고 꼬리는 앵커 가운데를 가리킨다.
+ * `bounds` 를 주면 좌우를 그 안으로도 민다.
  *
  * @example placePopover(rect, { width: 240, height: 120 }, 'end', { width: 1440, height: 900 })
  */
@@ -31,10 +35,13 @@ export function placePopover(
   box: { readonly width: number; readonly height: number },
   align: PopoverAlign,
   viewport: { readonly width: number; readonly height: number },
+  bounds?: PopoverBounds,
 ): Placement {
   const center = (anchor.left + anchor.right) / 2
   const wanted = align === 'start' ? anchor.left : align === 'end' ? anchor.right - box.width : center - box.width / 2
-  const left = Math.min(Math.max(EDGE, wanted), Math.max(EDGE, viewport.width - box.width - EDGE))
+  const lowest = Math.max(EDGE, bounds?.left ?? EDGE)
+  const highest = Math.min(viewport.width - EDGE, bounds?.right ?? viewport.width - EDGE) - box.width
+  const left = Math.min(Math.max(lowest, wanted), Math.max(lowest, highest))
   const below = anchor.bottom + GAP
   const above = below + box.height > viewport.height - EDGE && anchor.top - GAP - box.height >= EDGE
   const caretX = Math.min(Math.max(CARET_INSET, center - left), box.width - CARET_INSET)
@@ -79,6 +86,7 @@ export function AnchoredPopover({
   anchor,
   anchorRect,
   align = 'center',
+  bounds,
   label,
   onClose,
   className = '',
@@ -89,6 +97,8 @@ export function AnchoredPopover({
   /** 연 순간의 앵커 자리. 연 쪽이 누를 때 잰다 */
   readonly anchorRect: Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>
   readonly align?: PopoverAlign
+  /** 판을 가둘 가로 범위. 연 쪽이 누를 때 잰다. 없으면 화면 안이다 */
+  readonly bounds?: PopoverBounds
   readonly label: string
   readonly onClose: () => void
   /** 판의 모서리 · 여백 · 배치 */
@@ -102,12 +112,15 @@ export function AnchoredPopover({
     const element = box.current
     if (element === null) return
     setPlacement(
-      placePopover(anchorRect, { width: element.offsetWidth, height: element.offsetHeight }, align, {
-        width: window.innerWidth,
-        height: window.innerHeight,
-      }),
+      placePopover(
+        anchorRect,
+        { width: element.offsetWidth, height: element.offsetHeight },
+        align,
+        { width: window.innerWidth, height: window.innerHeight },
+        bounds,
+      ),
     )
-  }, [anchorRect, align])
+  }, [anchorRect, align, bounds])
 
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {

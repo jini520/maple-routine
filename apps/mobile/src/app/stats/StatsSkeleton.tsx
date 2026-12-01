@@ -9,6 +9,7 @@ import { View, type LayoutChangeEvent } from 'react-native'
 import { Path } from 'react-native-svg'
 
 import { Skeleton } from '../../components/atoms'
+import { CATEGORY_DONUT_BASE as DONUT } from '@maple-routine/core/lib/stats/category-donut'
 import { Svg } from '../../lib/nativewind-interop'
 import { StatsSection } from './StatsSection'
 
@@ -25,8 +26,6 @@ const CUMULATIVE = { chart: 96, pad: 8 } as const
 const CUMULATIVE_POINTS = 32
 /** `CharacterSection` 의 단상. 그림 자리 높이와 2 · 1 · 3 위 블록 높이 */
 const PODIUM = { figure: 62, blocks: [60, 74, 50] } as const
-/** `CategorySection` 의 반원 도넛. 폭 300 기준 좌표다 */
-const DONUT = { width: 300, cx: 116, cy: 122, outer: 108, inner: 52 } as const
 /** `HuntSection` 줄의 위아래 여백 · 그림 높이 */
 const HUNT_ROW = { padY: 16, icon: 26 } as const
 

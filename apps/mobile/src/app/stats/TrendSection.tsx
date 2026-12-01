@@ -15,17 +15,18 @@ import { Segment } from '../../components/molecules/Segment/Segment'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { buildPopoverScopeVariables } from '../../theme/theme-vars'
 import { PopoverCaret } from '../../components/molecules/Popover/Popover'
-import { CARET_HEIGHT, CARET_OVERLAP, CARET_WIDTH, centerBubble, sideBubble } from '@maple-routine/core/lib/popover-anchor'
-import { totalsSeries, type DaysByDate, type StatsTotals } from '@maple-routine/core/features/stats/aggregate'
+import { totalsSeries, type DaysByDate } from '@maple-routine/core/features/stats/aggregate'
+import { STATS_VALUE_MODES, statsValueOf, type StatsValueMode } from '@maple-routine/core/features/stats/character-bars'
 import type { StatsPeriodRange } from '@maple-routine/core/features/stats/periods'
-import { weekOfMonthLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
-import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact'
+import { formatMesoCompact, formatMesoNet } from '@maple-routine/core/lib/cashbook/meso-compact'
+import { trendBubbleAt } from '@maple-routine/core/lib/stats/chart-bubble'
+import { statsAxisLines, statsPeriodTitle } from '@maple-routine/core/lib/stats/period-labels'
+import { trendScale } from '@maple-routine/core/lib/stats/trend-scale'
 import { useThemeAppearance } from '../../theme/context'
 import { useTextScale } from '../../theme/text-scale'
 import type { BossCycle } from '@maple-routine/core/types'
 import { useRevealProgress } from './reveal'
 import { StatsSection } from './StatsSection'
-import { trendScale } from './trend-scale'
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect)
 
@@ -56,79 +57,12 @@ function GrowBar(props: {
   )
 }
 
-const MODES = ['순수익', '수입', '지출'] as const
-type Mode = (typeof MODES)[number]
-
-/** 꼬리 끝과 막대 사이 */
-const BUBBLE_GAP = 4
-/** 꼬리가 말풍선 끝에서 띄우는 거리. 말풍선 모서리 반경 10 의 둥근 곳을 피한다 */
-const BUBBLE_CARET_INSET = 8
 const CHART_HEIGHT = 162
 const AXIS_LEFT = 46
-/** 축 글자 두 줄(`10월` · `1주차`) 자리. `10월 1주차` 한 줄은 여덟 칸에 안 들어간다 */
+/** 축 글자 두 줄(`10월` · `1주차`) 자리 */
 const AXIS_BOTTOM = 32
 const AXIS_LINE = 12
 const TOP_PAD = 8
-
-function signed(meso: number): string {
-  return `${meso > 0 ? '+' : meso < 0 ? '−' : ''}${formatMesoCompact(Math.abs(meso))}`
-}
-
-function valueOf(totals: StatsTotals, mode: Mode): number {
-  return mode === '순수익' ? totals.netMeso : mode === '수입' ? totals.incomeMeso : totals.expenseMeso
-}
-
-/** 축 글자 줄들. 주간은 `10월` · `1주차` 두 줄이다 */
-function axisLines(cycle: BossCycle, periodKey: string): string[] {
-  if (cycle === 'monthly') return [`${Number(periodKey.slice(5, 7))}월`]
-  return weekOfMonthLabel(periodKey).split(' ')
-}
-
-function bubbleTitle(cycle: BossCycle, periodKey: string): string {
-  if (cycle === 'monthly') return `${Number(periodKey.slice(5, 7))}월`
-  return weekOfMonthLabel(periodKey)
-}
-
-/**
- * 말풍선 자리. 막대 위끝 위에 상자와 꼬리가 들어갈 자리가 차트 칸 안에 있으면 막대 위에 서서 꼬리가 막대 가운데를 가리킨다.
- * 없으면 막대 옆에 서서 꼬리 윗변을 막대 위끝에 맞춘다. 가장 높은 막대는 늘 옆이다.
- */
-function bubbleAt(input: {
-  chartWidth: number
-  barCenterX: number
-  barWidth: number
-  barTop: number
-  size: { width: number; height: number }
-}): {
-  left: number
-  top: number
-  caret: { edge: 'bottom'; left: number } | { edge: 'left' | 'right'; top: number }
-} {
-  const { size } = input
-  const aboveTop = input.barTop - BUBBLE_GAP - (CARET_HEIGHT - CARET_OVERLAP) - size.height
-  if (aboveTop >= 0) {
-    const { left, caretLeft } = centerBubble({
-      containerWidth: input.chartWidth,
-      anchorCenterX: input.barCenterX,
-      bubbleWidth: size.width,
-      caretSize: CARET_WIDTH,
-      caretInset: BUBBLE_CARET_INSET,
-    })
-    return { left, top: aboveTop, caret: { edge: 'bottom', left: caretLeft } }
-  }
-  const side = sideBubble({
-    containerWidth: input.chartWidth,
-    containerHeight: CHART_HEIGHT,
-    anchorLeft: input.barCenterX - input.barWidth / 2,
-    anchorRight: input.barCenterX + input.barWidth / 2,
-    anchorY: input.barTop + CARET_WIDTH / 2,
-    bubbleWidth: size.width,
-    bubbleHeight: size.height,
-    gap: BUBBLE_GAP,
-    caretInset: BUBBLE_CARET_INSET,
-  })
-  return { left: side.left, top: side.top, caret: { edge: side.side === 'left' ? 'right' : 'left', top: side.caretTop } }
-}
 
 export const TrendSection = memo(function TrendSection(props: {
   days: DaysByDate
@@ -139,7 +73,7 @@ export const TrendSection = memo(function TrendSection(props: {
   revealed?: boolean
 }): React.JSX.Element {
   const { definition } = useThemeAppearance()
-  const [mode, setMode] = useState<Mode>('순수익')
+  const [mode, setMode] = useState<StatsValueMode>('순수익')
   /** 고른 막대. 어느 구간 · 보기에서 골랐는지 함께 들어, 그것이 바뀌면 고름이 풀린다 */
   const [picked, setPicked] = useState<{ scope: string; index: number } | null>(null)
   const [width, setWidth] = useState(312)
@@ -152,7 +86,7 @@ export const TrendSection = memo(function TrendSection(props: {
   const scope = `${props.trend[0].periodKey}|${lastPeriodKey}|${mode}`
   const selected = picked !== null && picked.scope === scope ? picked.index : null
   const toggle = (index: number): void => setPicked(selected === index ? null : { scope, index })
-  const values = series.map((totals) => valueOf(totals, mode))
+  const values = series.map((totals) => statsValueOf(totals, mode))
   const net = mode === '순수익'
 
   const plotWidth = Math.max(width - AXIS_LEFT, 1)
@@ -165,8 +99,9 @@ export const TrendSection = memo(function TrendSection(props: {
   const pickedTotals = selected === null ? null : series[selected]
   const average = values.reduce((sum, value) => sum + value, 0) / values.length
   const span = props.cycle === 'weekly' ? `${series.length}주` : `${series.length}개월`
-  const bubble = bubbleAt({
+  const bubble = trendBubbleAt({
     chartWidth: width,
+    chartHeight: CHART_HEIGHT,
     barCenterX: AXIS_LEFT + slot * (selected ?? 0) + slot / 2,
     barWidth,
     // 음수 막대의 위끝은 0 선이다.
@@ -180,10 +115,10 @@ export const TrendSection = memo(function TrendSection(props: {
       testID="stats-trend"
       aside={
         <Text testID="stats-trend-average" className="text-11 text-text-muted" style={TABULAR_NUMS}>
-          {`${span} 평균 ${mode} ${net ? signed(average) : formatMesoCompact(average)}`}
+          {`${span} 평균 ${mode} ${net ? formatMesoNet(average) : formatMesoCompact(average)}`}
         </Text>
       }
-      trailing={<Segment size="sm" options={MODES} selected={mode} onSelect={setMode} />}
+      trailing={<Segment size="sm" options={STATS_VALUE_MODES} selected={mode} onSelect={setMode} />}
     >
       <View onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}>
         <Svg width={width} height={CHART_HEIGHT}>
@@ -201,7 +136,7 @@ export const TrendSection = memo(function TrendSection(props: {
           ))}
           {ticks.map((tick) => (
             <SvgText key={`tick-${tick}`} x={AXIS_LEFT - 6} y={y(tick) + 3} fontSize={9 * textScale} fill={definition.textDisabled} textAnchor="end">
-              {net ? signed(tick) : formatMesoCompact(tick)}
+              {net ? formatMesoNet(tick) : formatMesoCompact(tick)}
             </SvgText>
           ))}
           {values.map((value, index) => {
@@ -223,7 +158,7 @@ export const TrendSection = memo(function TrendSection(props: {
             )
           })}
           {props.trend.flatMap((range, index) => {
-            const lines = axisLines(props.cycle, range.periodKey)
+            const lines = statsAxisLines(props.cycle, range.periodKey)
             return lines.map((line, row) => (
               <SvgText
                 key={`x-${range.periodKey}-${row}`}
@@ -246,7 +181,7 @@ export const TrendSection = memo(function TrendSection(props: {
             <Pressable
               key={`hit-${range.periodKey}`}
               role="button"
-              aria-label={`${bubbleTitle(props.cycle, range.periodKey)} 보기`}
+              aria-label={`${statsPeriodTitle(props.cycle, range.periodKey)} 보기`}
               onPress={() => toggle(index)}
               className="flex-1"
             />
@@ -271,7 +206,7 @@ export const TrendSection = memo(function TrendSection(props: {
           >
             <PopoverCaret testID="stats-trend-bubble-caret" {...bubble.caret} />
             <Text testID="stats-trend-bubble-title" className="text-10 text-text-muted">
-              {bubbleTitle(props.cycle, props.trend[selected!].periodKey)}
+              {statsPeriodTitle(props.cycle, props.trend[selected!].periodKey)}
             </Text>
             <Text
               testID="stats-trend-bubble-value"
@@ -279,8 +214,8 @@ export const TrendSection = memo(function TrendSection(props: {
               style={TABULAR_NUMS}
             >
               {net
-                ? `순수익 ${signed(pickedTotals.netMeso)}`
-                : `${mode} ${formatMesoCompact(valueOf(pickedTotals, mode))}`}
+                ? `순수익 ${formatMesoNet(pickedTotals.netMeso)}`
+                : `${mode} ${formatMesoCompact(statsValueOf(pickedTotals, mode))}`}
             </Text>
             {net && (
               <Text testID="stats-trend-bubble-sub" className="text-10 text-text-muted" style={TABULAR_NUMS}>

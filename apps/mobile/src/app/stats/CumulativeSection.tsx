@@ -19,11 +19,11 @@ import { monthKeyOf } from '@maple-routine/core/lib/calendar'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { buildPopoverScopeVariables } from '../../theme/theme-vars'
 import { PopoverCaret } from '../../components/molecules/Popover/Popover'
-import { sideBubble } from '@maple-routine/core/lib/popover-anchor'
 import { cumulativeNet, totalsSeries, type DaysByDate } from '@maple-routine/core/features/stats/aggregate'
 import { cumulativeRanges } from '@maple-routine/core/features/stats/periods'
-import { weekOfMonthLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
-import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact'
+import { formatMesoNet } from '@maple-routine/core/lib/cashbook/meso-compact'
+import { pointBubbleAt } from '@maple-routine/core/lib/stats/chart-bubble'
+import { statsPeriodTitle } from '@maple-routine/core/lib/stats/period-labels'
 import { useThemeAppearance } from '../../theme/context'
 import type { BossCycle } from '@maple-routine/core/types'
 import { useRevealProgress } from './reveal'
@@ -35,24 +35,11 @@ import { StatsSection } from './StatsSection'
  */
 const AnimatedBox = Animated.createAnimatedComponent(View)
 
-/** 꼬리 끝과 고른 점 사이 */
-const BUBBLE_GAP = 4
-/** 꼬리가 말풍선 끝에서 띄우는 거리. 말풍선 모서리 반경 10 의 둥근 곳을 피한다 */
-const BUBBLE_CARET_INSET = 8
 /** 고른 점의 반지름 */
 const POINT_RADIUS = 4
 const CHART_HEIGHT = 96
 const TOP_PAD = 8
 const BOTTOM_PAD = 8
-
-function signed(meso: number): string {
-  return `${meso > 0 ? '+' : meso < 0 ? '−' : ''}${formatMesoCompact(Math.abs(meso))}`
-}
-
-/** 기간 이름. 추이 막대 · 기간 줄과 같은 `n월 m주차` · `n월` 이다 */
-function periodTitle(cycle: BossCycle, periodKey: string): string {
-  return cycle === 'monthly' ? `${Number(periodKey.slice(5, 7))}월` : weekOfMonthLabel(periodKey)
-}
 
 export const CumulativeSection = memo(function CumulativeSection(props: {
   days: DaysByDate
@@ -95,16 +82,13 @@ export const CumulativeSection = memo(function CumulativeSection(props: {
   const zeroY = y(0)
   const pointColor = selected !== null && points[selected] < 0 ? definition.fallInk : definition.riseInk
   const pointX = x(selected ?? 0)
-  const bubble = sideBubble({
-    containerWidth: width,
-    containerHeight: CHART_HEIGHT,
+  const bubble = pointBubbleAt({
+    chartWidth: width,
+    chartHeight: CHART_HEIGHT,
     anchorLeft: pointX - POINT_RADIUS,
     anchorRight: pointX + POINT_RADIUS,
     anchorY: y(selected === null ? 0 : points[selected]),
-    bubbleWidth: bubbleSize?.width ?? 0,
-    bubbleHeight: bubbleSize?.height ?? 0,
-    gap: BUBBLE_GAP,
-    caretInset: BUBBLE_CARET_INSET,
+    size: bubbleSize ?? { width: 0, height: 0 },
   })
   const revealStyle = useAnimatedStyle(() => ({ width: width * progress.value }))
 
@@ -112,7 +96,7 @@ export const CumulativeSection = memo(function CumulativeSection(props: {
     <StatsSection title="누적 순수익" testID="stats-cumulative">
       <View testID="stats-cumulative-total-row" className="flex-row items-center justify-between gap-2">
         <Text testID="stats-cumulative-total" className={`text-2xl font-bold ${total >= 0 ? 'text-rise-ink' : 'text-fall-ink'}`} style={TABULAR_NUMS}>
-          {signed(total)}{' '}
+          {formatMesoNet(total)}{' '}
           <Text className="text-xs font-normal text-text-muted">메소</Text>
         </Text>
         <View className="flex-row items-center gap-2">
@@ -193,7 +177,7 @@ export const CumulativeSection = memo(function CumulativeSection(props: {
             <Pressable
               key={range.periodKey}
               role="button"
-              aria-label={`${periodTitle(props.cycle, range.periodKey)}까지 보기`}
+              aria-label={`${statsPeriodTitle(props.cycle, range.periodKey)}까지 보기`}
               onPress={() => togglePoint(index)}
               className="flex-1"
             />
@@ -216,20 +200,16 @@ export const CumulativeSection = memo(function CumulativeSection(props: {
               setBubbleSize({ width: measuredWidth, height })
             }}
           >
-            <PopoverCaret
-              testID="stats-cumulative-bubble-caret"
-              edge={bubble.side === 'left' ? 'right' : 'left'}
-              top={bubble.caretTop}
-            />
+            <PopoverCaret testID="stats-cumulative-bubble-caret" {...bubble.caret} />
             <Text testID="stats-cumulative-bubble-title" className="text-10 text-text-muted">
-              {`${periodTitle(props.cycle, ranges[selected].periodKey)}까지`}
+              {`${statsPeriodTitle(props.cycle, ranges[selected].periodKey)}까지`}
             </Text>
             <Text
               testID="stats-cumulative-bubble-value"
               className={`text-10 font-bold ${points[selected] >= 0 ? 'text-rise-ink' : 'text-fall-ink'}`}
               style={TABULAR_NUMS}
             >
-              {signed(points[selected])}
+              {formatMesoNet(points[selected])}
             </Text>
           </View>
         )}

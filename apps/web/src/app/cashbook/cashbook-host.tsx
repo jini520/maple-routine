@@ -37,7 +37,6 @@ import { LedgerDataProvider } from '@maple-routine/core/features/ledger/LedgerDa
 import { useLedgerData } from '@maple-routine/core/features/ledger/useLedgerData'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
-import { useRefreshProgress } from '@maple-routine/core/features/refresh/progress'
 import { WEEKDAY_LABELS_RESET, formatDayLabel, monthIncomeMax, monthKeyOf, periodTotals } from '@maple-routine/core/lib/calendar'
 import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
 import type { HexaStorageChecks } from '@maple-routine/core/storage/hexa-storage-checks'
@@ -55,16 +54,14 @@ import { CashbookModal, isWebIncomeKey, isWebSpendRecord, type CashbookEditing }
 import { DropPriceEntryModal } from '../../components/organisms/DropPriceEntryModal'
 import { KeyLostRecordModal } from '../../components/organisms/KeyLostRecordModal'
 import { LedgerDayColumns } from '../../components/organisms/LedgerDayColumns'
-import { LoadingWindow } from '../../components/organisms/LoadingWindow'
 import { PeriodSummary } from '../../components/organisms/PeriodSummary'
 import { SpeedDial } from '../../components/organisms/SpeedDial'
 import { CashbookBody } from '../../components/templates/CashbookBody'
 import { clearTradeHandoff, peekTradeHandoff } from '../../features/cashbook/trade-handoff'
+import { LedgerLoading } from '../ledger-loading'
 import { useWebSession } from '../web-shell'
 
 const NO_RECORDS: readonly DayRecord[] = []
-/** 이만큼 끌고 나서야 불러오는 창을 띄운다. 원장이 이미 찬 회차는 몇백 밀리초에 끝나 그 사이 창을 세우면 번쩍일 뿐이다. 앱과 같은 값이다 */
-const SHOW_AFTER_MS = 400
 /** 빈 열 안내의 둘째 줄. 웹은 머리 줄의 버튼이 기록을 더하는 곳이다. 떠 있는 ＋ 는 머리 줄이 안 보일 때만 선다 */
 const EMPTY_HINT = '‘＋ 기록 추가’ 를 눌러 적어 보세요'
 
@@ -101,29 +98,6 @@ function loadWeekCrystal(ocid: string, dateKey: string): Promise<number> {
 
 /** 열린 기록 창. 새 기록은 수입 · 지출 가운데 무엇인지, 고치기는 그 기록이다 */
 type RecordWindow = { readonly kind: 'income' | 'spend' } | { readonly kind: 'edit'; readonly entry: ManualDayRecord }
-
-/**
- * 수익 · 지출 회차가 지난 날을 채우는 동안의 불러오는 창. 앱의 `LedgerLoadingModal` 과 같은 때에 선다. 길이를 모르는 회차는 400ms 를 끌고
- * 나서야 서고, 시작 전에 오래 걸릴 것을 안 회차는 곧장 선다.
- */
-function LedgerLoading() {
-  const { status, knownLong } = useLedgerData()
-  const done = useRefreshProgress((state) => state.done)
-  const total = useRefreshProgress((state) => state.total)
-  const [slow, setSlow] = useState(false)
-
-  useEffect(() => {
-    if (status !== 'filling' || knownLong) return
-    const timer = setTimeout(() => setSlow(true), SHOW_AFTER_MS)
-    return () => {
-      clearTimeout(timer)
-      setSlow(false)
-    }
-  }, [status, knownLong])
-
-  if (status !== 'filling' || !(knownLong || slow)) return null
-  return <LoadingWindow title="기록을 불러오고 있어요" done={done} total={total} />
-}
 
 /**
  * 가계부의 배선. 앱의 `CashbookScreen` 과 같은 기간 상태(core `useCashbookPeriod`) · 달 읽기(`useMonthDays`) · 수익 · 지출 회차

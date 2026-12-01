@@ -18,7 +18,8 @@ import type { PopoverAnchorRect } from '../../hooks/useAnchoredPopover'
 import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact'
 import { restSliceColor, SLICE_LABEL_INK, sliceColor } from '@maple-routine/core/lib/stats/slice-steps'
 import { categorySlices, type CategorySlice } from '@maple-routine/core/features/stats/slices'
-import { arcPath, semiDonutSpans, type SemiDonutSpan } from '@maple-routine/core/lib/today/semi-donut'
+import { CATEGORY_DONUT_BASE, categoryDonutBox, categoryDonutLayout } from '@maple-routine/core/lib/stats/category-donut'
+import { arcPath } from '@maple-routine/core/lib/today/semi-donut'
 import { useThemeAppearance } from '../../theme/context'
 import { useRevealProgress } from './reveal'
 import { StatsSection } from './StatsSection'
@@ -26,18 +27,6 @@ import { StatsSection } from './StatsSection'
 const AnimatedPath = Animated.createAnimatedComponent(Path)
 /** NativeWind 가 등록한 `Animated.View` 는 정적 스타일을 버려서(`Segment` 와 같은 함정) 따로 만든다 */
 const AnimatedBox = Animated.createAnimatedComponent(View)
-
-/** 안에 적을 수 있는 가장 좁은 조각(라디안) */
-const INSIDE_MIN_SPAN = 0.62
-/** 설계 좌표. 폭 300 기준이고 실제 폭에 맞춰 곱한다 */
-const BASE = { width: 300, cx: 116, cy: 122, outer: 108, inner: 52 }
-/** 바깥 라벨(두 줄) 사이 간격과 높이. 글자는 화면 폭을 안 따라 커지므로 설계 좌표가 아니라 px 이다 */
-const LABEL_GAP = 32
-const LABEL_HEIGHT = 30
-/** 조각 모서리의 둥근 정도. 조각을 이만큼 안으로 줄이고 같은 색 선으로 두르면 모서리가 둥글어진다 */
-const CORNER = 8
-/** 조각 사이 틈(px) */
-const SLICE_GAP = 3
 
 /**
  * 왼쪽 끝에서 진행값만큼 자라는 조각. 쓸기를 `ClipPath` 로 내면 안드로이드에서 안 보인다. react-native-svg 가
@@ -79,51 +68,6 @@ function SweepSlice(props: {
   )
 }
 
-interface DrawnSlice extends SemiDonutSpan {
-  slice: CategorySlice
-  mid: number
-  span: number
-}
-
-interface OutsideLabel extends DrawnSlice {
-  x0: number
-  y0: number
-  y: number
-}
-
-/**
- * 조각의 각도와 바깥 라벨의 자리. 좁은 조각의 라벨은 반원 오른쪽에 조각 높이로 세우고, 겹치면 아래로
- * 민 뒤 바닥을 넘으면 통째로 올린다.
- */
-function layoutSlices(
-  slices: readonly CategorySlice[],
-  box: { cx: number; cy: number; outer: number; inner: number; height: number },
-): { drawn: DrawnSlice[]; outside: OutsideLabel[] } {
-  const spans = semiDonutSpans(
-    slices.map((slice) => slice.meso),
-    { innerEdge: box.inner, corner: CORNER, gap: SLICE_GAP },
-  )
-  const drawn: DrawnSlice[] = slices.map((slice, index) => {
-    const { from, to, cut, corner } = spans[index]
-    return { slice, from, to, cut, corner, mid: (from + to) / 2, span: to - from }
-  })
-
-  const outside: OutsideLabel[] = drawn
-    .filter((part) => part.span < INSIDE_MIN_SPAN)
-    .map((part) => {
-      const x0 = box.cx + (box.outer + 1) * Math.sin(part.mid)
-      const y0 = box.cy - (box.outer + 1) * Math.cos(part.mid)
-      return { ...part, x0, y0, y: y0 + 4 }
-    })
-    .sort((left, right) => left.y - right.y)
-  for (let index = 1; index < outside.length; index += 1) {
-    if (outside[index].y - outside[index - 1].y < LABEL_GAP) outside[index].y = outside[index - 1].y + LABEL_GAP
-  }
-  const overflow = outside.length > 0 ? outside[outside.length - 1].y + LABEL_HEIGHT / 2 - box.height : 0
-  if (overflow > 0) for (const part of outside) part.y -= overflow
-  return { drawn, outside }
-}
-
 export const CategorySection = memo(function CategorySection(props: {
   title: string
   side: 'income' | 'expense'
@@ -135,7 +79,7 @@ export const CategorySection = memo(function CategorySection(props: {
 }): React.JSX.Element {
   const { definition } = useThemeAppearance()
   const progress = useRevealProgress(props.revealed ?? true, props.replayKey)
-  const [width, setWidth] = useState(BASE.width)
+  const [width, setWidth] = useState<number>(CATEGORY_DONUT_BASE.width)
   /** 팝오버를 연 조각과 그때의 항목 목록. 기간이 바뀌어 목록이 달라지면 저절로 닫힌다 */
   const [openFor, setOpenFor] = useState<{
     items: readonly CategoryTotal[]
@@ -180,15 +124,9 @@ export const CategorySection = memo(function CategorySection(props: {
 
   const slices = categorySlices(props.items)
   const opened = slices.find((slice) => slice.key === openKey) ?? null
-  const scale = width / BASE.width
-  const cx = BASE.cx * scale
-  const cy = BASE.cy * scale
-  const outer = BASE.outer * scale
-  const inner = BASE.inner * scale
-  const height = cy + CORNER + 2
-
-  const { drawn, outside } = layoutSlices(slices, { cx, cy, outer, inner, height })
-  const labelX = cx + outer + 14 * scale
+  const box = categoryDonutBox(width / CATEGORY_DONUT_BASE.width)
+  const { cx, cy, outer, inner, height } = box
+  const { drawn, inside, outside } = categoryDonutLayout(slices, box)
 
   const percent = (meso: number): string => `${Math.round((meso / total) * 100)}%`
 
@@ -257,7 +195,7 @@ export const CategorySection = memo(function CategorySection(props: {
           {outside.map((part) => (
             <Polyline
               key={`leader-${part.slice.key}`}
-              points={`${part.x0},${part.y0} ${labelX - 6},${part.y - 4} ${labelX - 2},${part.y - 4}`}
+              points={part.leader}
               fill="none"
               stroke={definition.textDisabled}
               strokeWidth={1}
@@ -266,31 +204,22 @@ export const CategorySection = memo(function CategorySection(props: {
         </Svg>
 
         <AnimatedBox pointerEvents="box-none" style={[StyleSheet.absoluteFill, labelStyle]}>
-        {drawn
-          .filter((part) => part.span >= INSIDE_MIN_SPAN)
-          .map(({ slice, mid }) => {
-            const radius = (outer + inner) / 2
-            return (
-              <View
-                key={`label-${slice.key}`}
-                testID={`stats-category-label-${slice.key}`}
-                className="absolute items-center"
-                style={{
-                  left: cx + radius * Math.sin(mid),
-                  top: cy - radius * Math.cos(mid),
-                  transform: [{ translateX: '-50%' }, { translateY: '-50%' }],
-                }}
-              >
-                {labelText(slice, true, SLICE_LABEL_INK)}
-              </View>
-            )
-          })}
+        {inside.map(({ slice, x, y }) => (
+          <View
+            key={`label-${slice.key}`}
+            testID={`stats-category-label-${slice.key}`}
+            className="absolute items-center"
+            style={{ left: x, top: y, transform: [{ translateX: '-50%' }, { translateY: '-50%' }] }}
+          >
+            {labelText(slice, true, SLICE_LABEL_INK)}
+          </View>
+        ))}
         {outside.map((part) => (
           <View
             key={`label-${part.slice.key}`}
             testID={`stats-category-label-${part.slice.key}`}
             className="absolute"
-            style={{ left: labelX, top: part.y - 14 }}
+            style={{ left: part.left, top: part.top }}
           >
             {labelText(part.slice, false, definition.text)}
           </View>

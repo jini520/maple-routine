@@ -21,14 +21,13 @@ import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import type { CategoryTotal } from '@maple-routine/core/features/stats/aggregate'
 import { categorySlices } from '@maple-routine/core/features/stats/slices'
 import { useAnchoredPopover } from '../../../hooks/useAnchoredPopover'
-import { formatMesoCompact, formatMesoSigned } from '@maple-routine/core/lib/cashbook/meso-compact'
+import { formatMesoCompact, formatMesoNet, formatMesoSigned } from '@maple-routine/core/lib/cashbook/meso-compact'
 import { Svg } from '../../../lib/nativewind-interop'
 import { restSliceColor, sliceColor } from '@maple-routine/core/lib/stats/slice-steps'
 import { semiDonutGeometry } from '@maple-routine/core/lib/today/semi-donut'
 import { useThemeAppearance } from '../../../theme/context'
 import type { WeeklyIncomeCharacterView, WeeklyIncomeView } from '@maple-routine/core/features/today/view-model'
 import {
-  netMesoText,
   WEEKLY_INCOME_MODES,
   WEEKLY_INCOME_RANK_LABELS,
   weeklyIncomeRanks,
@@ -242,7 +241,7 @@ export function WeeklyIncomeWidget({ data }: WidgetProps): React.JSX.Element {
       { slice: slices[0], amount: formatMesoSigned(totals.incomeMeso, '+'), ink: rise },
       { slice: slices[1], amount: formatMesoSigned(totals.expenseMeso, '−'), ink: fall },
     ]
-    centerText = netMesoText(totals.netMeso)
+    centerText = formatMesoNet(totals.netMeso)
     centerColor = netColor
   } else {
     const income = mode === '수입'
@@ -295,7 +294,7 @@ export function WeeklyIncomeWidget({ data }: WidgetProps): React.JSX.Element {
               character={character}
               amount={
                 mode === '순수익'
-                  ? netMesoText(character.netMeso)
+                  ? formatMesoNet(character.netMeso)
                   : signedMeso(weeklyIncomeValue(character, mode), mode === '수입' ? '+' : '−')
               }
               ink={mode === '지출' ? fall : mode === '수입' ? rise : character.netMeso >= 0 ? rise : fall}

@@ -1,8 +1,7 @@
 /**
- * 이번 주 수입 위젯의 세그먼트 · 순위 · 순수익 글자. 앱 today 와 웹 today 가 같은 순위를 세운다.
+ * 이번 주 수입 위젯의 세그먼트 · 순위. 앱 today 와 웹 today 가 같은 순위를 세운다.
  */
 import type { StatsTotals } from '../stats/aggregate'
-import { formatMesoSigned } from '../../lib/cashbook/meso-compact'
 import type { WeeklyIncomeCharacterView } from './view-model'
 
 /** 세그먼트. 처음은 순수익이다 */
@@ -30,10 +29,4 @@ export function weeklyIncomeRanks(
     .filter((character) => weeklyIncomeValue(character, mode) !== 0)
     .sort((left, right) => weeklyIncomeValue(right, mode) - weeklyIncomeValue(left, mode))
     .slice(0, WEEKLY_INCOME_RANK_LABELS.length)
-}
-
-/** 순수익 글자. 0 은 부호 없이 `0` 이다. 번 것도 잃은 것도 아닌 값에 부호를 붙이면 한쪽으로 읽힌다 */
-export function netMesoText(meso: number): string {
-  if (meso === 0) return '0'
-  return formatMesoSigned(Math.abs(meso), meso > 0 ? '+' : '−')
 }

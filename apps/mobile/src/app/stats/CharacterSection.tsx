@@ -9,11 +9,12 @@ import { Text } from '../../components/atoms'
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import type { CharacterTotals } from '@maple-routine/core/features/stats/aggregate'
-import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact'
+import { characterBarsOf, STATS_VALUE_MODES, statsValueOf, type StatsValueMode } from '@maple-routine/core/features/stats/character-bars'
+import { formatMesoCompact, formatMesoNet } from '@maple-routine/core/lib/cashbook/meso-compact'
 import { useTextScale } from '../../theme/text-scale'
 import { unknownCharacterAsset } from '@maple-routine/core/lib/assets/asset-lookup'
 import { FIGURE_BOX, figureCropStyle } from '@maple-routine/core/lib/figure-crop'
-import { podiumAmountScale, podiumBlockPadding, podiumNameLines } from './podium-name'
+import { podiumAmountScale, podiumBlockPadding, podiumNameLines } from '@maple-routine/core/lib/stats/podium-name'
 import { useRevealProgress } from './reveal'
 import { StatsSection } from './StatsSection'
 
@@ -44,9 +45,6 @@ function Grow(props: {
   )
 }
 
-const TABS = ['순수익', '수입', '지출'] as const
-type Tab = (typeof TABS)[number]
-
 /** 전신 칸(`FIGURE_BOX`)을 이 폭으로 줄여 세운다 */
 const PODIUM_FIGURE_WIDTH = 72
 const FIGURE_SCALE = PODIUM_FIGURE_WIDTH / FIGURE_BOX.width
@@ -60,14 +58,6 @@ const NAME_LINE_HEIGHT = 15
 const AMOUNT_PAD = 2
 /** 화면에 서는 차례. 2위 · 1위 · 3위 */
 const PODIUM_ORDER = [1, 0, 2]
-
-function valueOf(row: CharacterTotals, tab: Tab): number {
-  return tab === '순수익' ? row.netMeso : tab === '수입' ? row.incomeMeso : row.expenseMeso
-}
-
-function signed(meso: number): string {
-  return `${meso > 0 ? '+' : meso < 0 ? '−' : ''}${formatMesoCompact(Math.abs(meso))}`
-}
 
 /**
  * 단상 위 캐릭터. 넥슨 그림 그대로 왼쪽을 본다. 그림 주소를 모르면 흰 실루엣이 같은 자리에 선다.
@@ -96,23 +86,14 @@ export const CharacterSection = memo(function CharacterSection(props: {
   /** 바뀌면 막대가 다시 자란다. 화면이 기간으로 준다 */
   replayKey?: string
 }): React.JSX.Element {
-  const [tab, setTab] = useState<Tab>('순수익')
+  const [tab, setTab] = useState<StatsValueMode>('순수익')
   const progress = useRevealProgress(props.revealed ?? true, `${props.replayKey ?? ''}|${tab}`)
   const net = tab === '순수익'
   const textScale = useTextScale()
 
-  const shown = props.rows
-    .filter((row) => valueOf(row, tab) !== 0)
-    .sort((left, right) => valueOf(right, tab) - valueOf(left, tab))
-  const total = shown.reduce((sum, row) => sum + valueOf(row, tab), 0)
-  const maxPositive = Math.max(0, ...shown.map((row) => valueOf(row, tab)))
-  const maxNegative = Math.max(0, ...shown.map((row) => -valueOf(row, tab)))
-  const span = maxPositive + maxNegative || 1
-  const zero = (maxNegative / span) * 100
-  // 단상은 전신 그림이 서는 자리라 그림이 없는 메이플 ID 줄은 막대에만 선다.
-  const podium = shown.filter((row) => row.accountId === undefined).slice(0, 3)
+  const { bars, total, zero, podium } = characterBarsOf(props.rows, tab)
   const nameLineCounts = podium.map((row) => podiumNameLines(row.name).length)
-  const amountOf = (row: CharacterTotals): string => (net ? signed(valueOf(row, tab)) : formatMesoCompact(valueOf(row, tab)))
+  const amountOf = (row: CharacterTotals): string => (net ? formatMesoNet(statsValueOf(row, tab)) : formatMesoCompact(statsValueOf(row, tab)))
   const [amountWidths, setAmountWidths] = useState<Record<number, number>>({})
   const [amountRoom, setAmountRoom] = useState(0)
   const [blockHeights, setBlockHeights] = useState<Record<number, number>>({})
@@ -125,7 +106,7 @@ export const CharacterSection = memo(function CharacterSection(props: {
     <StatsSection
       title="캐릭터별"
       testID="stats-characters"
-      trailing={<Segment size="sm" options={TABS} selected={tab} onSelect={setTab} />}
+      trailing={<Segment size="sm" options={STATS_VALUE_MODES} selected={tab} onSelect={setTab} />}
     >
       <View className="flex-row items-end gap-2">
         <View className="flex-1 gap-2">
@@ -137,13 +118,10 @@ export const CharacterSection = memo(function CharacterSection(props: {
               className={`text-sm font-bold ${(net ? total >= 0 : tab !== '지출') ? 'text-rise-ink' : 'text-fall-ink'}`}
               style={TABULAR_NUMS}
             >
-              {net ? signed(total) : formatMesoCompact(total)}
+              {net ? formatMesoNet(total) : formatMesoCompact(total)}
             </Text>
           </View>
-          {shown.map((row) => {
-            const value = valueOf(row, tab)
-            const width = (Math.abs(value) / span) * 100
-            const positive = value >= 0
+          {bars.map(({ row, value, positive, left, width, percent }) => {
             const tone = tab === '지출' || !positive ? 'text-fall-ink' : 'text-rise-ink'
             const fill = tab === '지출' || !positive ? 'bg-fall-ink' : 'bg-rise-ink'
             return (
@@ -154,14 +132,14 @@ export const CharacterSection = memo(function CharacterSection(props: {
                   </Text>
                   {/* % 와 금액은 한 Text 다. 따로 두고 기준선을 맞추면 % 가 선 탭에서만 줄이 커진다 */}
                   <Text testID="stats-character-value" className="text-10" style={TABULAR_NUMS}>
-                    {!net && (
+                    {percent !== null && (
                       <Text testID="stats-character-percent" className="text-10 text-text-muted">
-                        {`${Math.round((value / total) * 100)}%`}
+                        {`${percent}%`}
                       </Text>
                     )}
-                    {!net && ' '}
+                    {percent !== null && ' '}
                     <Text testID="stats-character-amount" className={`font-bold ${tone}`}>
-                      {net ? signed(value) : formatMesoCompact(value)}
+                      {net ? formatMesoNet(value) : formatMesoCompact(value)}
                     </Text>
                   </Text>
                 </View>
@@ -171,7 +149,7 @@ export const CharacterSection = memo(function CharacterSection(props: {
                     progress={progress}
                     origin={positive ? 'left' : 'right'}
                     className={`${fill} ${net ? (positive ? 'rounded-r-full' : 'rounded-l-full') : 'rounded-full'}`}
-                    style={{ position: 'absolute', top: 0, bottom: 0, left: `${positive ? zero : zero - width}%`, width: `${width}%` }}
+                    style={{ position: 'absolute', top: 0, bottom: 0, left: `${left}%`, width: `${width}%` }}
                   />
                 </View>
               </View>
@@ -207,7 +185,7 @@ export const CharacterSection = memo(function CharacterSection(props: {
           {PODIUM_ORDER.map((rank) => {
             const row = podium[rank]
             if (row === undefined) return <View key={`empty-${rank}`} className="flex-1" />
-            const value = valueOf(row, tab)
+            const value = statsValueOf(row, tab)
             const first = rank === 0
             return (
               <View

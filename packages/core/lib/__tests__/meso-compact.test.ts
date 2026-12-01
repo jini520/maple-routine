@@ -1,7 +1,7 @@
 // 캘린더 칸은 너비가 **화면 폭 ÷ 7** 이라 `formatMesoUnits`(`1억 2345만 6789`)가 안 들어간다.
 // 단위 하나만 남긴다.
 
-import { formatMesoCompact, formatMesoSigned } from '../cashbook/meso-compact'
+import { formatMesoCompact, formatMesoNet, formatMesoSigned } from '../cashbook/meso-compact'
 
 describe('formatMesoCompact: 억', () => {
   // 숫자는 넷까지, 소수는 둘째 자리까지. 둘 중 먼저 걸리는 쪽이 이긴다(사용자 지정).
@@ -104,5 +104,14 @@ describe('formatMesoSigned', () => {
   it('0 은 부호 없이 0 이다', () => {
     expect(formatMesoSigned(0, '+')).toBe('0')
     expect(formatMesoSigned(0, '−')).toBe('0')
+  })
+})
+
+describe('formatMesoNet', () => {
+  // 순수익은 양 · 음이 다 온다. 0 에 부호를 붙이면 번 것도 잃은 것도 아닌 값이 한쪽으로 읽힌다.
+  it('0 은 부호 없이, 나머지는 값의 부호를 붙인다', () => {
+    expect(formatMesoNet(0)).toBe('0')
+    expect(formatMesoNet(1_500_000_000)).toBe('+15억')
+    expect(formatMesoNet(-1_500_000_000)).toBe('−15억')
   })
 })
