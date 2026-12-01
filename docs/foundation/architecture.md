@@ -65,8 +65,10 @@ apps/web/         웹(Next.js). 지금은 시험 빌드다(ADR-307)
 ├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
 └── src/
     ├── app/          화면(App Router). 지금은 브라우저 SQLite 를 재는 첫 화면뿐이다
+    ├── features/     웹만 쓰는 기능. 지금은 그 첫 화면이 부르는 SQLite 재기
     ├── storage/      기기 저장소의 웹 어댑터(adapters/). SQLite 는 전용 워커에서 OPFS 에 연다
-    └── types/        타입을 내지 않는 패키지의 선언
+    ├── types/        타입을 내지 않는 패키지의 선언
+    └── boot.ts       포트 주입(installPorts). 저장소를 처음 쓰기 전에 부른다
 packages/core/    앱과 웹이 함께 쓰는 로직. src 없이 폴더를 바로 둔다. 앱과 웹은 @maple-routine/core/<경로> 로 가져온다
 ├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
 ├── __tests__/    core 의 경계 검사(플랫폼 패키지 · 앱을 가져오지 않는지)

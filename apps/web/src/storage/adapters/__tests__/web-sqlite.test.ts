@@ -82,6 +82,8 @@ describe('웹 SQLite 포트', () => {
     fake.crash('wasm 을 받지 못했습니다')
 
     for (const request of waiting) await expect(request).rejects.toThrow('wasm 을 받지 못했습니다')
+    // 죽은 워커에 보낸 요청도 매달리지 않는다. core 가 커넥션을 닫을 때 `close` 를 보낸다.
+    await expect(connection.query('SELECT 1')).rejects.toThrow('wasm 을 받지 못했습니다')
   })
 
   it('커넥션을 닫으면 DB 를 닫고 워커를 끝낸다', async () => {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 
-import type { SqliteCheck } from '../storage/check-sqlite'
+import type { SqliteCheck } from '../features/sqlite-check'
 
 type State = { kind: 'loading' } | { kind: 'done'; check: SqliteCheck } | { kind: 'failed'; message: string }
 
@@ -14,13 +14,12 @@ export function SqliteCheckPanel() {
     let cancelled = false
     void (async () => {
       try {
-        const [{ setSqlitePort }, { browserSqlitePort }, { checkSqlite }] = await Promise.all([
-          import('@maple-routine/core/storage/ports'),
-          import('../storage/adapters/web-sqlite'),
-          import('../storage/check-sqlite'),
+        const [{ installPorts }, { measureBrowserSqlite }] = await Promise.all([
+          import('../boot'),
+          import('../features/sqlite-check'),
         ])
-        setSqlitePort(browserSqlitePort())
-        const check = await checkSqlite()
+        installPorts()
+        const check = await measureBrowserSqlite()
         if (!cancelled) setState({ kind: 'done', check })
       } catch (error: unknown) {
         if (!cancelled) setState({ kind: 'failed', message: error instanceof Error ? error.message : String(error) })

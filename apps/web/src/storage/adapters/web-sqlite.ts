@@ -21,6 +21,8 @@ interface WorkerClient {
 function workerClient(worker: SqliteWorkerLike): WorkerClient {
   let nextId = 1
   const pending = new Map<number, { resolve: (rows: Record<string, unknown>[]) => void; reject: (error: Error) => void }>()
+  /** 워커가 죽은 까닭. 죽은 워커에 보낸 요청은 답이 오지 않으므로 곧바로 실패로 돌린다 */
+  let failure: Error | null = null
 
   worker.addEventListener('message', (event) => {
     const response = event.data
@@ -32,12 +34,14 @@ function workerClient(worker: SqliteWorkerLike): WorkerClient {
   })
   // 워커가 죽으면 응답이 오지 않는다. 기다리는 요청을 모두 실패로 돌려야 core 의 열기 시간 제한보다 먼저 다시 열 수 있다.
   worker.addEventListener('error', (event) => {
-    for (const waiting of pending.values()) waiting.reject(new Error(event.message || 'SQLite 워커가 멈췄습니다'))
+    failure = new Error(event.message || 'SQLite 워커가 멈췄습니다')
+    for (const waiting of pending.values()) waiting.reject(failure)
     pending.clear()
   })
 
   return {
     send(request) {
+      if (failure !== null) return Promise.reject(failure)
       const id = nextId++
       return new Promise((resolve, reject) => {
         pending.set(id, { resolve, reject })
