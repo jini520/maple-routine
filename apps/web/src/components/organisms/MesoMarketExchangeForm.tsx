@@ -21,7 +21,7 @@ function HundredMillionRow({ label, value, onChange }: { readonly label: string;
   const [typing, setTyping] = useState(false)
   const count = mesoValueOf(value)
   return (
-    <label ref={row} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} className={`${INPUT_ROW_CLASS} min-h-9 cursor-text py-2`}>
+    <label ref={row} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} className={`${INPUT_ROW_CLASS} min-h-9 cursor-(--text-cursor) py-2`}>
       <RowLabel label={label} />
       <AmountInput
         anchor={row}
