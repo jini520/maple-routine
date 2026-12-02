@@ -38,7 +38,7 @@ export function ToastList({ toasts, onDismiss }: { readonly toasts: readonly Toa
   )
 }
 
-/** 토스트 한 장. 판은 팝오버와 같은 색 · 그림자이고, 성공 · 안내 · 실패는 왼쪽 아이콘 원의 색으로 가른다 */
+/** 팝오버와 같은 판 · 그림자에 상태마다 색이 다른 아이콘 원을 단 토스트 한 장 */
 function Toast({ toast, onDismiss }: { readonly toast: ToastItem; readonly onDismiss: () => void }) {
   const variant = VARIANTS[toast.variant]
   const Icon = variant.icon
