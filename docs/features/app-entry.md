@@ -40,7 +40,7 @@
 | `app/web-shell.tsx` | 잠금 창 · 로그인 층 · 토스트를 그리고 주소를 막는다. 로그인 층에 로그인 · 온보딩 · MVP 등급 묻는 창 · 인증 알림 창이 선다. 페이지가 접근을 읽는 `useWebSession` |
 | `navigation/access.ts` | 저장된 로그인과 진입 단계로 정하는 접근(`webAccessOf`), 주소마다 보낼 곳(`guardRoute`) |
 | `components/organisms/ServerMaintenanceLock.tsx` · `GameDataFailedLock.tsx` | 서버 점검 · 게임 데이터를 받지 못했을 때의 400 잠금 창 |
-| `components/organisms/ToastStack.tsx` | 토스트. 창보다 위에 선다 |
+| `components/organisms/ToastStack.tsx` | 토스트. 화면 위 가운데에 쌓이고 창보다 위에 선다 |
 | `app/onboarding/onboarding-host.tsx` | 온보딩 창 셋을 진입 단계와 core 에 잇는다 |
 | `components/organisms/OnboardingWindow.tsx` | 720 × 640 온보딩 창 틀과 기다리는 창(`OnboardingWaitWindow`) |
 | `components/organisms/CharacterSetupColumns.tsx` | 캐릭터 설정 창의 본문. 고른 캐릭터와 추가할 캐릭터 두 칸 |
@@ -159,6 +159,8 @@ signIn → characterSetup → mvpGrade → ready
 - 점검은 켜자마자 묻고 주기로 다시 묻는다. 탭을 가렸다 다시 보면 점검과 게임 데이터가 바뀌었는지 곧바로 다시 묻는다.
 - 게임 데이터는 받기 전에 용량을 묻지 않는다. 웹은 그림을 내려받지 않고 서버의 그림 주소를 그대로 쓰기 때문이다([[ADR-307]] 결정 13).
 - 토스트는 창보다 위에 선다. 창 안에서 넣은 키의 실패를 창이 가리지 않게 하려는 것이다.
+- 토스트는 화면 위 가운데에 뜨고, 새 토스트는 그 아래에 붙는다. 판은 팝오버와 같은 색이고 성공 · 안내 · 실패는 왼쪽 아이콘 원의 색으로
+  가른다. 폭은 320 ~ 480 이고, 긴 문구는 자르지 않고 줄을 바꾼다([[ADR-335]] 결정 29).
 
 ### 접근과 주소
 

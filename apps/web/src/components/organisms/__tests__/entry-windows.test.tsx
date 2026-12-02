@@ -107,4 +107,34 @@ describe('토스트', () => {
 
     expect(layer(toastHtml)).toBeGreaterThan(layer(windowHtml))
   })
+
+  it('화면 위 가운데에 쌓인다', () => {
+    const toast: ToastItem = { id: 't1', variant: 'success', message: '결과를 저장했어요', duration: 2000 }
+    const stack = /^<div class="([^"]*)"/.exec(renderToStaticMarkup(<ToastList toasts={[toast]} onDismiss={noop} />))?.[1].split(' ') ?? []
+
+    expect(stack).toEqual(expect.arrayContaining(['fixed', 'top-4', 'items-center']))
+    expect(stack.some((name) => name.startsWith('bottom-'))).toBe(false)
+  })
+
+  it('긴 문구는 자르지 않고 낱말 단위로 줄을 바꾼다', () => {
+    const message = '아직 서버에 올리지 못한 기록이 있어 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.'
+    const html = renderToStaticMarkup(<ToastList toasts={[{ id: 't1', variant: 'error', message, duration: null }]} onDismiss={noop} />)
+    const text = new RegExp(`<p class="([^"]*)">${message}</p>`).exec(html)?.[1].split(' ') ?? []
+
+    expect(text).toContain('break-keep')
+    expect(text).not.toContain('truncate')
+  })
+
+  it('판은 상태와 상관없이 팝오버 색이고, 상태는 아이콘 원의 색으로 가른다', () => {
+    const variants = ['success', 'info', 'error'] as const
+    const parts = variants.map((variant) => {
+      const html = renderToStaticMarkup(<ToastList toasts={[{ id: variant, variant, message: '문구', duration: null }]} onDismiss={noop} />)
+      const card = /role="(?:alert|status)" class="([^"]*)"/.exec(html)?.[1] ?? ''
+      const badge = /<span aria-hidden="true" class="([^"]*rounded-full[^"]*)"/.exec(html)?.[1] ?? ''
+      return { card, badge }
+    })
+
+    for (const { card } of parts) expect(card.split(' ')).toContain('bg-popover')
+    expect(new Set(parts.map(({ badge }) => badge)).size).toBe(variants.length)
+  })
 })
