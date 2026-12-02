@@ -1,7 +1,7 @@
 // 웹 넥슨 로그인의 두 끝. 시작한 탭만 짝을 들고 넥슨으로 가는지, 돌아온 페이지가 주소의 receipt 를 지우고 짝을 꺼내 한 번만 쓰는지,
 // 넥슨 화면에서 그만둔 것 · 짝이 없는 것 · 끝난 로그인을 갈라 갈 곳을 정하는지 본다.
 import { nexonPendingStore, type NexonPendingStore } from '../../../storage/nexon-sign-in'
-import { finishNexonReturn, readNexonReturn, startNexonRedirect, type RedirectEnv } from '../nexon-redirect'
+import { finishNexonReturn, isFreshSignInReturn, readNexonReturn, startNexonRedirect, type RedirectEnv } from '../nexon-redirect'
 
 jest.mock('@maple-routine/core/features/auth/nexon-login', () => ({ startNexonSignIn: jest.fn() }))
 jest.mock('@maple-routine/core/features/auth/store', () => {
@@ -108,6 +108,30 @@ describe('readNexonReturn', () => {
       const back = env('https://mapleroutine.store/auth/nexon?receipt=영수증', await started(returnTo))
       expect(readNexonReturn(back)).toMatchObject({ returnTo: '/' })
     }
+  })
+})
+
+// 돌아온 페이지가 첫 그림에서 로그인 뒤 기록 받기 창을 세울지 정한다. 그 창은 새 로그인이 세션을 받으러 갈 때만 맞는 말이다.
+describe('isFreshSignInReturn', () => {
+  async function started(fresh: boolean): Promise<NexonPendingStore> {
+    const start = env('https://mapleroutine.store/')
+    await startNexonRedirect({ fresh, returnTo: '/' }, start)
+    return start.pending
+  }
+
+  it('새 로그인이 receipt 를 들고 돌아왔을 때만 참이고, 짝을 꺼내지 않아 마무리가 그 짝을 쓴다', async () => {
+    const pending = await started(true)
+    const back = env('https://mapleroutine.store/auth/nexon?receipt=영수증', pending)
+
+    expect(isFreshSignInReturn(back)).toBe(true)
+    expect(back.replaced).toEqual([])
+    expect(readNexonReturn(back)).toMatchObject({ kind: 'finish', fresh: true })
+  })
+
+  it('연동 · 넥슨 화면에서 그만둠 · 짝이 없는 탭은 거짓이다', async () => {
+    expect(isFreshSignInReturn(env('https://mapleroutine.store/auth/nexon?receipt=영수증', await started(false)))).toBe(false)
+    expect(isFreshSignInReturn(env('https://mapleroutine.store/auth/nexon?error_name=access_denied', await started(true)))).toBe(false)
+    expect(isFreshSignInReturn(env('https://mapleroutine.store/auth/nexon?receipt=영수증'))).toBe(false)
   })
 })
 

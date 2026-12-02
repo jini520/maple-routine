@@ -14,9 +14,27 @@ export interface NexonPendingStore {
   save(pair: NexonPendingPair): void
   /** 꺼내면서 지운다. 없거나 읽을 수 없으면 `null` */
   take(): NexonPendingPair | null
+  /** 지우지 않고 본다. 마무리하기 전에 돌아온 페이지가 무엇을 그릴지 정한다 */
+  peek(): NexonPendingPair | null
 }
 
 const PAIR_KEY = 'nexon-sign-in'
+
+/** 저장한 글을 짝으로 읽는다. 없거나 손상됐거나 열쇠가 없으면 `null` */
+function pairOf(raw: string | null): NexonPendingPair | null {
+  if (raw === null) return null
+  try {
+    const value = JSON.parse(raw) as Partial<Record<keyof NexonPendingPair, unknown>>
+    if (typeof value.redeemKey !== 'string') return null
+    return {
+      redeemKey: value.redeemKey,
+      fresh: value.fresh === true,
+      returnTo: typeof value.returnTo === 'string' ? value.returnTo : '/',
+    }
+  } catch {
+    return null
+  }
+}
 
 /**
  * 넥슨 로그인의 짝을 이 탭에 두는 저장소. 브라우저의 `sessionStorage` 에 둔다.
@@ -35,18 +53,10 @@ export function nexonPendingStore(storage: () => TabStorage = () => window.sessi
     take() {
       const raw = storage().getItem(PAIR_KEY)
       storage().removeItem(PAIR_KEY)
-      if (raw === null) return null
-      try {
-        const value = JSON.parse(raw) as Partial<Record<keyof NexonPendingPair, unknown>>
-        if (typeof value.redeemKey !== 'string') return null
-        return {
-          redeemKey: value.redeemKey,
-          fresh: value.fresh === true,
-          returnTo: typeof value.returnTo === 'string' ? value.returnTo : '/',
-        }
-      } catch {
-        return null
-      }
+      return pairOf(raw)
+    },
+    peek() {
+      return pairOf(storage().getItem(PAIR_KEY))
     },
   }
 }

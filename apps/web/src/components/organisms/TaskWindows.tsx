@@ -2,42 +2,19 @@
 
 import { TASK_RESUME_COPY, TASK_RESUME_DESCRIPTION } from '@maple-routine/core/features/resumable-task/copy'
 import type { TaskResumeView, TaskStepView } from '@maple-routine/core/features/resumable-task/store'
-import { Check, RefreshCw, type LucideIcon } from 'lucide-react'
+import { RefreshCw, type LucideIcon } from 'lucide-react'
 
-import { Spinner } from '../atoms/Spinner'
 import { ModalHeader } from '../molecules/ModalHeader'
 import { ProgressMeter } from '../molecules/ProgressMeter'
+import { StepRow } from '../molecules/StepRow'
 import { ModalFrame } from './ModalFrame'
 import { NoticeModal } from './NoticeModal'
 
-/** 단계 줄 하나. 끝난 단계는 체크와 건수, 도는 단계는 링과 `N / M`, 남은 단계는 `대기` 다 */
-function StepRow({ step, unit }: { readonly step: TaskStepView; readonly unit: string }) {
-  return (
-    <div className="flex items-center gap-2.5 rounded-[10px] bg-field px-3 py-2.5" data-state={step.state}>
-      {step.state === 'done' ? (
-        <span className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-accent">
-          <Check size={12} strokeWidth={2.5} className="text-on-accent" aria-hidden="true" />
-        </span>
-      ) : step.state === 'run' ? (
-        <Spinner size={18} />
-      ) : (
-        <span className="size-[18px] shrink-0 rounded-full border-2 border-line" />
-      )}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-xs font-bold text-text">{step.label}</span>
-        {step.sub === undefined ? null : <span className="truncate text-11 text-text-muted">{step.sub}</span>}
-      </span>
-      <span
-        className={`shrink-0 text-xs tabular-nums ${step.state === 'wait' ? 'text-text-subtle' : step.state === 'done' ? 'text-text-muted' : 'font-bold text-text'}`}
-      >
-        {step.state === 'wait'
-          ? '대기'
-          : step.state === 'done'
-            ? `${step.total.toLocaleString()}${unit}`
-            : `${step.done.toLocaleString()} / ${step.total.toLocaleString()}${unit}`}
-      </span>
-    </div>
-  )
+/** 단계의 오른쪽 글자. 끝난 단계는 건수, 도는 단계는 `N / M`, 남은 단계는 `대기` 다 */
+function stepValue(step: TaskStepView, unit: string): string {
+  if (step.state === 'wait') return '대기'
+  if (step.state === 'done') return `${step.total.toLocaleString()}${unit}`
+  return `${step.done.toLocaleString()} / ${step.total.toLocaleString()}${unit}`
 }
 
 /**
@@ -71,7 +48,7 @@ export function TaskProgressWindow({
       {steps.length > 1 ? (
         <div className="flex flex-col gap-1.5">
           {steps.map((step) => (
-            <StepRow key={step.label} step={step} unit={unit} />
+            <StepRow key={step.label} label={step.label} sub={step.sub} state={step.state} value={stepValue(step, unit)} />
           ))}
         </div>
       ) : null}

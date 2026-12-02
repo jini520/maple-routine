@@ -4,6 +4,7 @@ import { NEXON_LOGIN_ENABLED } from '@maple-routine/core/features/auth/nexon-log
 import { loadSavedApiKey } from '@maple-routine/core/features/auth/saved-key'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { useSignInPullStore } from '@maple-routine/core/features/server-sync/sign-in-pull-progress'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
@@ -18,6 +19,9 @@ import { startNexonRedirect } from '../../features/auth/nexon-redirect'
  * 넥슨 로그인은 지금 탭을 넥슨으로 옮긴다. 키 로그인이 성공하면 창을 닫고, 진입 단계대로 온보딩 창이 서거나 today 로 간다.
  * 실패는 core 가 앱과 같은 토스트로 알리고 창은 그대로 둔다.
  *
+ * 키 로그인이 기록을 받는 동안에는 로그인 창을 내리고 그 자리에 로그인 뒤 기록 받기 창(`SignInPullHost`)이 선다. 두 창을 겹치면 막이
+ * 두 겹이 되고 높이가 다른 로그인 창이 뒤로 비친다.
+ *
  * @example
  * <SignInHost onClose={close} />
  */
@@ -27,6 +31,7 @@ export function SignInHost({ onClose }: { readonly onClose: () => void }) {
   const [savedKey, setSavedKey] = useState<string | null>(null)
   const faq = useFaqSheet('sign-in')
   const verifying = useAuthStore((state) => state.status === 'verifying')
+  const pulling = useSignInPullStore((state) => state.phase !== 'idle')
   const pathname = usePathname()
 
   // 온보딩을 마치지 않고 로그아웃한 사람이 다시 열면 앞서 넣은 키가 칸에 있다.
@@ -44,33 +49,35 @@ export function SignInHost({ onClose }: { readonly onClose: () => void }) {
 
   return (
     <>
-      <SignInWindow
-        step={step}
-        nexonLoginEnabled={NEXON_LOGIN_ENABLED}
-        onOpenFaq={faq === null ? null : () => setFaqOpen(true)}
-        onClose={onClose}
-        onBack={() => setStep(step === 'key' && NEXON_LOGIN_ENABLED ? 'warning' : 'login')}
-        onNexonLogin={nexonLogin}
-        // 경고는 넥슨 로그인을 한 번 더 권하는 단계라, 넥슨 로그인이 없으면 거치지 않는다.
-        onStartWithApiKey={() => setStep(NEXON_LOGIN_ENABLED ? 'warning' : 'key')}
-        onContinueWithApiKey={() => setStep('key')}
-        apiKeyForm={
-          <ApiKeyForm
-            key={savedKey ?? ''}
-            initialApiKey={savedKey ?? undefined}
-            submitting={verifying}
-            // 온보딩 중에 다시 연 창은 진입 단계가 그대로일 수 있어 셸이 닫지 않는다. 받으면 스스로 닫는다.
-            onSubmit={(apiKey) =>
-              void useAuthStore
-                .getState()
-                .signIn(apiKey)
-                .then((signedIn) => {
-                  if (signedIn) onClose()
-                })
-            }
-          />
-        }
-      />
+      {pulling ? null : (
+        <SignInWindow
+          step={step}
+          nexonLoginEnabled={NEXON_LOGIN_ENABLED}
+          onOpenFaq={faq === null ? null : () => setFaqOpen(true)}
+          onClose={onClose}
+          onBack={() => setStep(step === 'key' && NEXON_LOGIN_ENABLED ? 'warning' : 'login')}
+          onNexonLogin={nexonLogin}
+          // 경고는 넥슨 로그인을 한 번 더 권하는 단계라, 넥슨 로그인이 없으면 거치지 않는다.
+          onStartWithApiKey={() => setStep(NEXON_LOGIN_ENABLED ? 'warning' : 'key')}
+          onContinueWithApiKey={() => setStep('key')}
+          apiKeyForm={
+            <ApiKeyForm
+              key={savedKey ?? ''}
+              initialApiKey={savedKey ?? undefined}
+              submitting={verifying}
+              // 온보딩 중에 다시 연 창은 진입 단계가 그대로일 수 있어 셸이 닫지 않는다. 받으면 스스로 닫는다.
+              onSubmit={(apiKey) =>
+                void useAuthStore
+                  .getState()
+                  .signIn(apiKey)
+                  .then((signedIn) => {
+                    if (signedIn) onClose()
+                  })
+              }
+            />
+          }
+        />
+      )}
       {faqOpen && faq !== null ? <FaqModal faq={faq} onClose={() => setFaqOpen(false)} /> : null}
     </>
   )

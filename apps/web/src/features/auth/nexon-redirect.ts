@@ -87,6 +87,17 @@ export function readNexonReturn(env: RedirectEnv = browserEnv()): NexonReturn {
 }
 
 /**
+ * 로그인 창의 새 로그인이 receipt 를 들고 돌아왔는가. 짝과 주소를 그대로 둔다. 돌아온 페이지가 마무리하기 전부터 로그인 뒤 기록 받기
+ * 창을 세울지 정한다. 그 창은 기록을 받으러 가는 새 로그인에만 맞는 말이라, 연동과 그만둠에는 세우지 않는다.
+ *
+ * @example const fresh = isFreshSignInReturn()
+ */
+export function isFreshSignInReturn(env: RedirectEnv = browserEnv()): boolean {
+  const receipt = new URL(env.href()).searchParams.get('receipt')
+  return receipt !== null && receipt !== '' && env.pending.peek()?.fresh === true
+}
+
+/**
  * `/auth/nexon` 의 마무리. 끝나면 갈 주소를 돌려준다.
  *
  * 새 로그인은 비로그인 홈으로 간다. 거기서 진입 단계대로 온보딩 창이 서거나 today 로 간다. 연동 · 실패 · 그만둠은 시작한 주소로 간다.
