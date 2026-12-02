@@ -138,7 +138,7 @@ export function AccountSelect({
                     setFrame(null)
                     onSelect(account.accountId)
                   }}
-                  className={`flex cursor-pointer rounded-[10px] px-2.5 py-2 ${isSelected ? 'bg-accent-soft' : 'hover:bg-hover'}`}
+                  className={`flex cursor-(--pointer-cursor) rounded-[10px] px-2.5 py-2 ${isSelected ? 'bg-accent-soft' : 'hover:bg-hover'}`}
                 >
                   <AccountRow summary={account} portraitUrl={portraitByAccountId[account.accountId] ?? null} />
                 </li>

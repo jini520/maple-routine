@@ -343,7 +343,8 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `apps/web/src/app/globals.css` | 색 변수의 라이트 · 다크 값 · 글꼴 · 문서 바탕 · 단추 커서. Tailwind 기본 색과 글꼴은 지운다 |
+| `apps/web/src/app/globals.css` | 색 변수의 라이트 · 다크 값 · 글꼴 · 문서 바탕 · 손가락 커서 변수. Tailwind 기본 색과 글꼴은 지운다 |
+| `apps/web/src/components/atoms/LinkCursor.tsx` · `apps/web/public/cursors/link.png` | 손가락 커서 자리에서 시스템 커서 대신 마우스를 따라다니는 움직이는 링크 커서와 그 두 프레임 그림 |
 | `apps/web/tailwind.config.cjs` | `packages/tokens/typography.cjs` 의 글자 계단을 Tailwind 에 넘긴다. `globals.css` 가 `@config` 로 읽는다 |
 | `apps/web/src/theme/theme-boot.ts` | 첫 그림 전에 `<html data-theme>` 을 거는 스크립트(`THEME_BOOT_SCRIPT`)와 고른 테마의 저장 키 |
 | `apps/web/src/components/atoms/icons.tsx` | `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkGlyph`(동그라미 없는 물음표. 드롭 기록 창의 상자 표식). 좌표는 앱과 같은 `packages/tokens/icon-paths.ts` 다 |
@@ -439,10 +440,26 @@ Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰
 
 ### 커서
 
-막히지 않은 단추(`button:not(:disabled)`)는 손가락 커서다. `globals.css` 의 기본 층에 규칙 하나로 둔다. Tailwind v4 의 기본 스타일은
-단추 커서를 브라우저 기본(화살표)으로 두어, 규칙이 없으면 모든 단추가 화살표로 보인다. 단추마다 `cursor-pointer` 를 달면 빠뜨린 단추가 생긴다.
-막힌 단추는 누를 수 없어 화살표다. 링크(`<a>`)는 브라우저가 손가락으로 그린다. 단추가 아니면서 누르는 곳(계정 고르기 줄 · 드롭 연출 판 ·
-수입 내역 도넛 조각)과 글자 칸(`cursor-text`) · 끌어 옮기는 곳(`cursor-grab`)은 그 자리에서 클래스로 커서를 정한다.
+손가락 커서가 나오는 곳은 막히지 않은 단추(`button:not(:disabled)`) · 링크(`a[href]`) · 단추가 아니면서 누르는 곳(계정 고르기 줄 · 드롭
+연출 판 · 수입 내역 도넛 조각)이다. 모두 `cursor: pointer` 를 바로 적지 않고 변수 `--pointer-cursor` 를 읽는다. 단추와 링크는 `globals.css`
+의 기본 층 규칙 하나로, 나머지는 그 자리의 `cursor-(--pointer-cursor)` 클래스로 읽는다. 변수 값은 평소 `pointer` 이고, 움직이는 링크
+커서가 켜지면 `none` 이 되어 그 자리에서만 시스템 커서가 숨는다([[ADR-335]] 결정 32). 변수를 거치지 않고 `pointer` 를 바로 적은
+자리에서는 시스템 커서가 숨지 않아 링크 커서가 서지 않는다.
+
+Tailwind v4 의 기본 스타일은 단추 커서를 화살표로 두어, 기본 층 규칙이 없으면 모든 단추가 화살표로 보인다. 단추마다 클래스를 달면 빠뜨린
+단추가 생긴다. 막힌 단추는 누를 수 없어 화살표다. 글자 칸(`cursor-text`) · 끌어 옮기는 곳(`cursor-grab`)은 그 자리의 클래스로 커서를
+정한다. 클래스는 기본 층보다 위라 단추에 달아도 이긴다.
+
+움직이는 링크 커서(`LinkCursor`)는 레이아웃에 하나 서서 마우스를 따라다니는 32 × 30 판이다. 마우스 밑 요소의 커서가 `none` 일 때만
+보이고, 그 값은 `--pointer-cursor` 가 숨긴 자리에서만 나온다. 그림은 `public/cursors/link.png` 이고 두 프레임을 옆으로 이은 64 × 30 이다.
+핫스팟 (1, 2) 가 마우스 자리에 오도록 그만큼 왼쪽 위로 당겨 놓고, `globals.css` 의 `link-cursor` 애니메이션이 0.6초마다 프레임을 넘긴다.
+픽셀 그림이라 `image-rendering: pixelated` 로 늘린다.
+
+- 그림을 다 받은 뒤에 `<html data-link-cursor>` 를 걸어 켠다. 받는 동안과 받지 못한 때는 시스템 손가락 커서 그대로다.
+- 모션 줄이기를 켜면 첫 프레임에 멈춘다. 터치로 누를 때와 마우스가 창 밖으로 나가면 숨는다.
+- 누르거나 키를 치거나 스크롤하면 한 프레임 뒤에 마우스 자리의 요소를 다시 본다. 마우스를 움직이지 않아도 창이 열리고 닫히거나
+  단추가 막혀 밑의 요소가 바뀌기 때문이다.
+- 창 · 토스트(`z-[60]`)보다 위인 `z-[100]` 에 선다.
 
 ### 페이지 틀
 
@@ -482,6 +499,6 @@ footer 는 로고와 소개 한 줄, `안내` · `문의 · 버그 제보` · `�
 | `apps/mobile/src/__tests__/period-stepper-policy.test.ts` | 기간 이동 줄을 화면이 직접 그리지 않는가 |
 | `apps/web/src/theme/__tests__/theme-boot.test.ts` | 웹: 고른 테마가 없으면 기기 설정을, 있으면 그 값을 거는가. 저장소를 못 읽는 브라우저 · 기기 설정 바뀜 · 다른 탭에서 고름 |
 | `apps/web/scripts/__tests__/check-export.test.mjs` | 웹: 내보낸 파일이 다른 출처의 스크립트 · 스타일시트 · CSS url 을 부르지 않는가, 테마 스크립트가 `<head>` 에 있는가 |
-| `apps/web/src/theme/__tests__/button-cursor.test.ts` | 웹: 빌드한 CSS 에서 막히지 않은 단추가 기본 층의 손가락 커서이고, 막힌 단추를 손가락으로 두는 규칙이 없는가 |
+| `apps/web/src/theme/__tests__/pointer-cursor.test.ts` | 웹: 빌드한 CSS 에서 막히지 않은 단추와 링크가 기본 층에서 손가락 커서 변수를 읽고 막힌 단추에는 걸리지 않는가, 변수 없이 손가락 커서를 바로 적은 규칙이 없는가, 움직이는 링크 커서가 거는 속성이 그 변수를 `none` 으로 바꾸는가 |
 
 부품마다의 테스트는 각 ADR 의 `테스트` 표에 있다.
