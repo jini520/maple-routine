@@ -35,7 +35,7 @@ function browserEnv(): RedirectEnv {
 }
 
 export interface NexonRedirectOptions {
-  /** 로그인 창의 새 로그인이면 참. today 의 연동은 거짓이다 */
+  /** 로그인 창의 새 로그인이면 참. 계정 관리의 넥슨 연동은 거짓이다 */
   readonly fresh: boolean
   /** 끝나거나 그만두면 돌아올 이 사이트의 주소 */
   readonly returnTo: string
@@ -84,6 +84,17 @@ export function readNexonReturn(env: RedirectEnv = browserEnv()): NexonReturn {
   if (receipt === null || receipt === '') return { kind: errorName === null ? 'failed' : 'cancelled', returnTo }
   if (pending === null) return { kind: 'failed', returnTo }
   return { kind: 'finish', redeemKey: pending.redeemKey, receipt, fresh: pending.fresh, returnTo }
+}
+
+/**
+ * 로그인 창의 새 로그인이 receipt 를 들고 돌아왔는가. 짝과 주소를 그대로 둔다. 돌아온 페이지가 마무리하기 전부터 로그인 뒤 기록 받기
+ * 창을 세울지 정한다. 그 창은 기록을 받으러 가는 새 로그인에만 맞는 말이라, 연동과 그만둠에는 세우지 않는다.
+ *
+ * @example const fresh = isFreshSignInReturn()
+ */
+export function isFreshSignInReturn(env: RedirectEnv = browserEnv()): boolean {
+  const receipt = new URL(env.href()).searchParams.get('receipt')
+  return receipt !== null && receipt !== '' && env.pending.peek()?.fresh === true
 }
 
 /**

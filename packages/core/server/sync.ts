@@ -118,6 +118,8 @@ export interface SyncPullResponse {
   purgedChangeSeq: number | null
   hasMore: boolean
   records: Record<string, Record<string, unknown>[]>
+  /** `count` 를 준 받기에만 온다. 표마다 보낸 번호 뒤에 이 받기와 이어 받기가 실을 줄 수이고, 남은 줄이 있는 표만 싣는다 */
+  remaining?: Record<string, number>
 }
 
 /** 받아 본 결과. `refused` 는 응답이 왔지만 읽을 수 있는 본문이 아닌 것이다. 번호를 잘못 읽어 적으면 다음 받기가 줄을 놓친다. */
@@ -133,7 +135,7 @@ function isSeq(value: unknown): value is number {
 
 function pullResponseOf(raw: unknown): SyncPullResponse | null {
   if (!isRecord(raw) || !isRecord(raw.cursors) || !isRecord(raw.records)) return null
-  const { mapleIds, cursors, purgedChangeSeq, hasMore, records } = raw
+  const { mapleIds, cursors, purgedChangeSeq, hasMore, records, remaining } = raw
   const account = cursors.nexonAccount
   if (!Array.isArray(mapleIds) || !mapleIds.every((one) => typeof one === 'string')) return null
   if (!isRecord(account) || typeof account.id !== 'string' || !isSeq(account.changeSeq)) return null
@@ -141,15 +143,23 @@ function pullResponseOf(raw: unknown): SyncPullResponse | null {
   if (purgedChangeSeq !== null && !isSeq(purgedChangeSeq)) return null
   if (typeof hasMore !== 'boolean') return null
   if (!Object.values(records).every((rows) => Array.isArray(rows) && rows.every(isRecord))) return null
+  if (remaining !== undefined && (!isRecord(remaining) || !Object.values(remaining).every(isSeq))) return null
   return raw as unknown as SyncPullResponse
 }
 
-/** 번호 뒤에 바뀐 줄을 받는다. 한 번에 500줄까지이고 더 있으면 `hasMore` 가 켜진다. */
-export async function pullSyncRecords(headers: Record<string, string>, cursors: SyncPullCursors): Promise<SyncPullOutcome> {
+/**
+ * 번호 뒤에 바뀐 줄을 받는다. 한 번에 500줄까지이고 더 있으면 `hasMore` 가 켜진다. `count` 를 주면 응답에 표마다 남은 줄 수가 온다.
+ * 서버가 주인마다 표를 한 번 더 읽어 세므로 진행을 보이는 받기만 묻는다.
+ */
+export async function pullSyncRecords(
+  headers: Record<string, string>,
+  cursors: SyncPullCursors,
+  options?: { count?: boolean },
+): Promise<SyncPullOutcome> {
   const response = await jsonCall('/sync/pull', {
     method: 'POST',
     headers: { ...headers, 'content-type': 'application/json' },
-    body: JSON.stringify({ cursors }),
+    body: JSON.stringify(options?.count === true ? { cursors, count: true } : { cursors }),
   })
   if (response.outcome === 'no-response') return response
   const parsed = response.ok ? pullResponseOf(response.body) : null

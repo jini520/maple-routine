@@ -13,7 +13,8 @@ import { recordCharacterAccounts } from '../../character-accounts'
 import { getIncomeRecordsBetween } from '../../income'
 import { __resetStoragePortsForTest, setSqlitePort, type SqliteDbConnection } from '../../ports'
 import {
-  applyPulledSettledDay,
+  applyPulledRecords,
+  applyPulledSettledRange,
   applyPulledSqliteRecord,
   clearServerSyncOwners,
   loadNexonIdLookup,
@@ -187,6 +188,64 @@ describe('넣기', () => {
   })
 })
 
+describe('쪽 하나 넣기', () => {
+  const settled = {
+    table: 'enhancementSettledDays' as const,
+    deleted: false,
+    nexonAccountId: 'account-1',
+    enhancementType: 'cube',
+    fromDate: '2026-11-20',
+    toDate: '2026-11-20',
+  }
+
+  // 줄마다 확정하면 웹의 OPFS 위 SQLite 가 확정마다 파일을 써서 한 쪽에 1초 남짓 걸린다.
+  it('쪽 하나를 트랜잭션 하나로 넣고 줄마다 넣었는지를 받은 차례로 돌려준다. CHECK 에 걸린 줄은 그 줄이 바꾼 것만 되돌린다', async () => {
+    const execute = jest.spyOn(db, 'execute')
+
+    const applied = await applyPulledRecords([
+      entry('entry-1'),
+      // 유일 기준이 entry-1 과 같아 entry-1 의 id 를 entry-2 로 바꾼 뒤 CHECK 에 걸린다.
+      entry('entry-2', { clear_recorded_by: 'manual' }),
+      drop('drop-1', 'entry-1'),
+      drop('drop-2', 'missing'),
+      settled,
+    ])
+
+    expect(applied).toEqual([true, false, true, false, true])
+    expect(execute.mock.calls.filter(([sql]) => sql === 'BEGIN')).toHaveLength(1)
+    expect(rows('SELECT id FROM boss_profit_entries')).toEqual([{ id: 'entry-1' }])
+    expect(rows('SELECT id, profit_entry_id FROM boss_drops')).toEqual([{ id: 'drop-1', profit_entry_id: 'entry-1' }])
+    expect(rows('SELECT enhancement_type, settled FROM enhancement_history_checks')).toEqual([{ enhancement_type: 'cube', settled: 1 }])
+    expect(queue()).toEqual([])
+    expect(rows('SELECT * FROM server_sync_pause')).toEqual([])
+  })
+
+  // 미룬 외래키 검사는 확정에서 걸려 쪽 전체가 되돌아간다. 쪽을 던지면 번호가 오르지 않아 같은 쪽에서 계속 멈춘다.
+  it('미룬 외래키 검사가 쪽의 끝에서 걸리면 줄마다 다시 넣어 걸리는 줄만 건너뛴다', async () => {
+    // 지금 기기 표의 외래키는 모두 CASCADE · SET NULL 이라, 가리키는 수익 건을 지우지 못하게 막는 표를 만든다.
+    real.inspect((file) => file.exec('CREATE TABLE pinned_entries (entry_id TEXT REFERENCES boss_profit_entries(id))'))
+    await insertDeviceEntry('pinned', 'difficulty-2')
+    real.inspect((file) => file.exec("INSERT INTO pinned_entries (entry_id) VALUES ('pinned')"))
+    clearQueue()
+    const execute = jest.spyOn(db, 'execute')
+
+    const applied = await applyPulledRecords([
+      entry('entry-1'),
+      // 앞 줄이 외래키 검사를 미뤄 지우기는 통과하고 확정에서 걸린다.
+      entry('pinned', { boss_difficulty_id: 'difficulty-2' }, true),
+      settled,
+    ])
+
+    expect(applied).toEqual([true, false, true])
+    // 쪽 하나에 한 번, 다시 넣는 줄마다 한 번이다.
+    expect(execute.mock.calls.filter(([sql]) => sql === 'BEGIN')).toHaveLength(4)
+    expect(rows('SELECT id FROM boss_profit_entries ORDER BY id')).toEqual([{ id: 'entry-1' }, { id: 'pinned' }])
+    expect(rows('SELECT settled FROM enhancement_history_checks')).toEqual([{ settled: 1 }])
+    expect(queue()).toEqual([])
+    expect(rows('SELECT * FROM server_sync_pause')).toEqual([])
+  })
+})
+
 describe('유일 기준이 같은 기기 줄', () => {
   // 두 기기에 따로 쌓인 같은 처치가 한 줄이 된다. 드롭은 서버 id 의 수익 건을 가리켜야 다음 올리기가 받는다.
   it('서버 줄로 바꾸고 가리키는 드롭과 대기 줄을 옮기지 않고 뺀다', async () => {
@@ -311,33 +370,37 @@ describe('가계부 기록', () => {
   })
 })
 
-describe('굳은 날', () => {
-  const day = { table: 'enhancementSettledDays' as const, nexonAccountId: 'account-1', enhancementType: 'cube', historyDate: '2026-11-20' }
+describe('굳은 날 구간', () => {
+  const range = { table: 'enhancementSettledDays' as const, nexonAccountId: 'account-1', enhancementType: 'cube', fromDate: '2026-11-19', toDate: '2026-11-21' }
+  const checks = () => rows('SELECT enhancement_type, history_date, settled, next_cursor FROM enhancement_history_checks ORDER BY enhancement_type, history_date')
 
-  it('없는 날은 굳은 줄로 넣고, 굳지 않은 줄은 굳힌다', async () => {
+  it('구간의 날마다 없는 날은 굳은 줄로 넣고, 굳지 않은 줄은 커서를 둔 채 굳힌다', async () => {
     await db.run(
       `INSERT INTO enhancement_history_checks (nexon_account_id, enhancement_type, history_date, next_cursor, settled, checked_at)
-       VALUES ('account-1', 'starforce', '2026-11-20', 'c', 0, ?)`,
-      [AT],
+       VALUES ('account-1', 'cube', '2026-11-20', 'c', 0, ?), ('account-1', 'starforce', '2026-11-20', 's', 0, ?)`,
+      [AT, AT],
     )
 
-    await applyPulledSettledDay({ ...day, deleted: false })
-    await applyPulledSettledDay({ ...day, enhancementType: 'starforce', deleted: false })
+    await applyPulledSettledRange({ ...range, deleted: false })
 
-    expect(rows('SELECT enhancement_type, settled, next_cursor FROM enhancement_history_checks ORDER BY enhancement_type')).toEqual([
-      { enhancement_type: 'cube', settled: 1, next_cursor: null },
-      { enhancement_type: 'starforce', settled: 1, next_cursor: 'c' },
+    expect(checks()).toEqual([
+      { enhancement_type: 'cube', history_date: '2026-11-19', settled: 1, next_cursor: null },
+      { enhancement_type: 'cube', history_date: '2026-11-20', settled: 1, next_cursor: 'c' },
+      { enhancement_type: 'cube', history_date: '2026-11-21', settled: 1, next_cursor: null },
+      { enhancement_type: 'starforce', history_date: '2026-11-20', settled: 0, next_cursor: 's' },
     ])
     expect(queue()).toEqual([])
   })
 
-  // 굳은 표시만 내리면 커서가 같아 넥슨을 다시 불러도 합계를 다시 적지 않는다.
-  it('지운 굳은 날은 조회 기록 줄을 지운다', async () => {
-    await applyPulledSettledDay({ ...day, deleted: false })
+  // 굳은 표시만 내리면 커서가 같아 넥슨을 다시 불러도 합계를 다시 적지 않는다. 대기 중인 날은 이 기기가 새로 받은 것이라 둔다.
+  it('지운 구간은 그 날들의 조회 기록 줄을 지우고, 대기 표에 있는 날은 두 구간 모두 건너뛴다', async () => {
+    await applyPulledSettledRange({ ...range, fromDate: '2026-11-18', toDate: '2026-11-22', deleted: false })
+    const [queued] = rows("SELECT id FROM enhancement_history_checks WHERE history_date = '2026-11-20'")
+    await db.run(`INSERT INTO server_sync_queue (id, record_type, record_id, created_at) VALUES ('q', 'enhancementSettledDays', ?, ?)`, [queued?.id, AT])
 
-    await applyPulledSettledDay({ ...day, deleted: true })
+    await applyPulledSettledRange({ ...range, deleted: true })
 
-    expect(rows('SELECT id FROM enhancement_history_checks')).toEqual([])
+    expect(checks().map((row) => row.history_date)).toEqual(['2026-11-18', '2026-11-20', '2026-11-22'])
   })
 })
 

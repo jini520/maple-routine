@@ -39,6 +39,7 @@ import {
 import { clearUnsentUsageEvents, requestAccountDeletion, syncBeforeSignOut } from '../server-sync/forget'
 import { switchServerSyncOwner } from '../server-sync/owner-switch'
 import { pullAfterSignIn } from '../server-sync/sign-in-pull'
+import { beginSignInPull, endSignInPull } from '../server-sync/sign-in-pull-progress'
 import { forgetTrackedSelection } from '../character-selection/forget'
 
 export interface AuthStore extends AuthState {
@@ -167,6 +168,8 @@ async function settleNexonSignIn(run: () => Promise<NexonSignInResult>, options:
     await useAppEntryStore.getState().resolveAfterSignIn(accounts)
     return true
   } finally {
+    // 로그인 화면의 로그인이 띄운 진행 모달을 앱을 연 뒤에, 실패하거나 취소했으면 그 자리에서 내린다.
+    if (options?.fresh === true) endSignInPull()
     nexonSignInRunning = false
   }
 }
@@ -235,14 +238,19 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
       return false
     }
 
-    // 비운 추적 목록을 서버 것으로 채운다. 그동안 제출 버튼이 대기 상태로 남는다. 받지 못하면 추적 목록이 비어 캐릭터 설정으로 간다.
-    await pullAfterSignIn()
-    useToastStore.getState().showSuccess('API 키를 확인했어요')
-    set((state) => authReducer(state, { type: 'API_KEY_VERIFIED', accounts }))
+    // 비운 추적 목록을 서버 것으로 채운다. 그동안 진행 모달을 띄운다. 받지 못하고 닫으면 추적 목록이 비어 캐릭터 설정으로 간다.
+    beginSignInPull('key')
+    try {
+      await pullAfterSignIn()
+      useToastStore.getState().showSuccess('API 키를 확인했어요')
+      set((state) => authReducer(state, { type: 'API_KEY_VERIFIED', accounts }))
 
-    // 추적 목록이 비었으면 캐릭터 설정으로 간다. 파생은 부팅과 같은 함수 하나가 한다(setApiKey 뒤라야 authConfig 가
-    // 채워져 있다).
-    await useAppEntryStore.getState().resolveAfterSignIn(accounts)
+      // 추적 목록이 비었으면 캐릭터 설정으로 간다. 파생은 부팅과 같은 함수 하나가 한다(setApiKey 뒤라야 authConfig 가
+      // 채워져 있다).
+      await useAppEntryStore.getState().resolveAfterSignIn(accounts)
+    } finally {
+      endSignInPull()
+    }
     return true
   },
 

@@ -6,6 +6,7 @@ import {
   NexonMaintenanceError,
   NexonRateLimitError,
 } from '../../../nexon/errors'
+import { beginSignInPull, useSignInPullStore } from '../../server-sync/sign-in-pull-progress'
 import { initialAuthState } from '../state'
 
 jest.mock('../../../nexon/character', () => ({
@@ -981,17 +982,31 @@ describe('주인 바꾸기', () => {
       order.push('accounts')
     })
     pullAfterSignInMock.mockImplementation(async () => {
-      order.push('pull')
-      // 기다리는 동안 키 입력 시트의 제출 버튼이 대기 상태로 남는다.
+      const { phase, method } = useSignInPullStore.getState()
+      order.push(`pull ${phase} ${method}`)
       expect(useAuthStore.getState().status).toBe('verifying')
     })
     resolveAfterSignInMock.mockImplementation(async () => {
-      order.push('stage')
+      order.push(`stage ${useSignInPullStore.getState().phase}`)
     })
 
     await useAuthStore.getState().signIn('key-1')
 
-    expect(order).toEqual(['save', 'accounts', 'pull', 'stage'])
+    // 받는 동안 진행 모달이 첫 줄을 다 된 채로 서고, 앱을 연 뒤에 내려간다.
+    expect(order).toEqual(['save', 'accounts', 'pull pulling key', 'stage pulling'])
+    expect(useSignInPullStore.getState().phase).toBe('idle')
+  })
+
+  // 넥슨 로그인의 모달은 넥슨에서 돌아오자마자 선다. 실패하거나 취소하면 로그인 화면에 남으므로 모달을 남기면 화면을 덮는다.
+  it.each(['failed', 'cancelled', 'noMapleId'] as const)('넥슨 로그인이 %s 로 끝나면 진행 모달을 내린다', async (kind) => {
+    signInWithNexonMock.mockImplementation(async () => {
+      beginSignInPull('nexon')
+      return { kind }
+    })
+
+    await useAuthStore.getState().signInWithNexonAccount({ fresh: true })
+
+    expect(useSignInPullStore.getState().phase).toBe('idle')
   })
 
   it('넥슨 로그인은 로그인 화면에서만 로그인 뒤 받기를 기다린다', async () => {

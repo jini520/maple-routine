@@ -2,6 +2,7 @@
 // 실패로 접는 것이다. 돌아오는 길에 실린 receipt 와 앱이 든 redeemKey 를 둘 다 서버에 내야 세션이 온다.
 import { Platform } from 'react-native'
 
+import { endSignInPull, useSignInPullStore } from '../../server-sync/sign-in-pull-progress'
 import { finishNexonSignIn, REDEEM_MAX_TRIES, REDEEM_RETRY_MS, signInWithNexon, startNexonSignIn } from '../nexon-login'
 
 jest.mock('../../../native/browser', () => ({ openAuthSession: jest.fn() }))
@@ -34,6 +35,7 @@ function 콜백(url: string): void {
 beforeEach(() => {
   jest.clearAllMocks()
   jest.useRealTimers()
+  endSignInPull()
   Platform.OS = 'ios'
   startNexonLogin.mockResolvedValue(시작값)
   redeemNexonSession.mockResolvedValue({ status: 'ok', session: '받은세션' })
@@ -177,6 +179,28 @@ describe('receipt 가 없으면 서버에 묻지 않는다', () => {
 
     await expect(signInWithNexon()).resolves.toEqual({ kind: 'failed' })
     expect(redeemNexonSession).not.toHaveBeenCalled()
+  })
+})
+
+describe('로그인 뒤 받기의 진행 모달', () => {
+  // 넥슨 창이 떠 있는 동안 모달이 서면 로그인하기도 전에 기록을 받는다고 말한다. 넥슨에서 돌아온 뒤의 일은 1초가 안 돼 따로 창을 두지 않는다.
+  it('로그인 화면의 로그인은 넥슨에서 돌아와 세션을 받기 시작할 때 첫 줄을 확인하는 중으로 띄운다', async () => {
+    let phaseWhileOpen: string | null = null
+    openAuthSession.mockImplementation(async () => {
+      phaseWhileOpen = useSignInPullStore.getState().phase
+      return 'com.mapleroutine.app://oauth/callback?receipt=영수증'
+    })
+
+    await signInWithNexon({ fresh: true })
+
+    expect(phaseWhileOpen).toBe('idle')
+    expect(useSignInPullStore.getState()).toMatchObject({ phase: 'login', method: 'nexon' })
+  })
+
+  it('today 의 연동은 추적 목록을 비우지 않아 받기를 기다리지 않으므로 띄우지 않는다', async () => {
+    await finishNexonSignIn('되찾기열쇠', '영수증', { fresh: false })
+
+    expect(useSignInPullStore.getState().phase).toBe('idle')
   })
 })
 

@@ -28,6 +28,7 @@ import { appPlatform } from '../../native/app-info'
 
 import { openAuthSession } from '../../native/browser'
 import { type NexonLoginStart, redeemNexonSession, revokeNexonSession, startNexonLogin } from '../../server/nexon-auth'
+import { beginSignInPull } from '../server-sync/sign-in-pull-progress'
 import type { MapleAccount } from '../../types'
 import type { Platform as NexonPlatform } from '../../types/auth'
 import { forgetTrackedSelection } from '../character-selection/forget'
@@ -108,6 +109,8 @@ export async function finishNexonSignIn(
   options?: NexonSignInOptions,
 ): Promise<NexonSignInResult> {
   try {
+    // 로그인 화면의 로그인은 여기서부터 기록을 다 받을 때까지 진행 모달의 첫 줄(넥슨 로그인 확인)을 그린다. 내리는 것은 앱을 잇는 쪽이다.
+    if (options?.fresh === true) beginSignInPull('nexon')
     const session = await redeemUntilSettled(redeemKey, receipt)
     if (session === null) return { kind: 'failed' }
 

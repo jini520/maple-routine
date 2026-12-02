@@ -35,6 +35,7 @@
 | `features/character-selection/forget.ts` | 새 로그인이 저장하기 전에 추적 목록 · 대표를 저장소와 쿼리 캐시에서, 고른 캐릭터를 메모리에서 비운다(`forgetTrackedSelection`). 추적 캐릭터의 대기 줄도 지운다 |
 | `features/server-sync/owner-switch.ts` | 로그인 화면 · 로그인 창의 로그인과 메인 키 바꾸기가 저장하기 전에, 앞 사람의 올리지 못한 기록을 묻고 앞 사람의 기록을 비운다 |
 | `features/auth/unsynced-prompt.ts` | 앞 사람의 올리지 못한 기록을 묻는 창의 상태(`useUnsyncedPromptStore`). 앱 모달과 웹 창이 같이 읽는다 |
+| `features/server-sync/sign-in-pull-progress.ts` | 로그인 뒤 기록 받기 모달의 상태(`useSignInPullStore`). 로그인이 띄우고 내리며, 받기가 쪽마다 받은 줄과 남은 줄을 알린다. 줄 · 건수 · 퍼센트를 짓는다. 앱 모달과 웹 창이 같이 읽는다 |
 | `features/auth/nexon-login-enabled.ts` | `NEXON_LOGIN_ENABLED`. 넥슨 로그인 입구를 켜고 끈다 |
 | `features/auth/saved-key.ts` | 저장된 메인 키 읽기 · 넥슨 로그인이 있는지 확인 |
 | `features/auth/current-credential.ts` | 넥슨을 부르기 직전에 저장된 설정에서 자격을 고른다. 메인 계정(`currentCredential`) · 부를 수 있는 모든 계정(`currentCredentials`) · 캐릭터가 속한 계정(`credentialsOfOcids`) |
@@ -72,6 +73,7 @@
 | `app/auth/DevelopmentStageKeyModal.tsx` | 개발 단계 키를 막았을 때 폼 위에 뜨는 모달 |
 | `app/auth/ApiKeyNoticeModal.tsx` | 저장된 수단으로 조회할 수 없을 때 어느 화면에서든 뜨는 모달 |
 | `app/auth/UnsyncedRecordsModal.tsx` | `동기화하지 못한 기록이 있습니다` 모달. 셸이 그린다 |
+| `app/server-sync/SignInPullLock.tsx` | `기록을 받고 있어요` 모달. 로그인 화면 · 키 입력 시트 위에 서야 해 셸이 RN `Modal` 로 그린다 |
 | `components/molecules/NexonLoginButton/` | 넥슨이 준 이미지 한 장으로 만든 로그인 버튼 |
 | `native/in-app-browser.ts` | 앱이 여는 웹 주소를 인앱 브라우저로 연다. 못 열면 시스템 브라우저로 넘긴다 |
 | `app/today/NexonLinkButton.tsx` | today 머리의 `넥슨 ID 연동하기`. 누르면 연동 시트를 연다 |
@@ -87,15 +89,16 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/auth/sign-in-host.tsx` | 로그인 창을 스토어에 잇는다. 단계 · FAQ 창 · 저장된 키를 든다 |
-| `components/organisms/SignInWindow.tsx` | 480 로그인 창(로그인 · 경고 · 키 세 단계)과 넥슨 로그인을 마무리하는 동안의 창(`NexonFinishingWindow`) |
+| `app/auth/sign-in-host.tsx` | 로그인 창을 스토어에 잇는다. 단계 · FAQ 창 · 저장된 키를 든다. 키 로그인이 기록을 받는 동안에는 로그인 창을 내려 받기 창만 남긴다 |
+| `components/organisms/SignInWindow.tsx` | 480 로그인 창(로그인 · 경고 · 키 세 단계)과 계정 관리의 넥슨 연동을 마무리하는 동안의 창(`NexonFinishingWindow`) |
+| `components/organisms/SignInPullWindow.tsx` · `app/auth/sign-in-pull-host.tsx` | 480 `기록을 받고 있어요` 창과 그 창을 진행 상태에 잇는 자리. 줄은 `StepRow`, 막대는 `ProgressMeter` 로 작업 진행 창과 같다 |
 | `components/organisms/ApiKeyForm.tsx` | 키 입력. 앱 `ApiKeyForm` 과 같은 칸이다 |
 | `components/molecules/NameLockup.tsx` · `NexonLoginButton.tsx` | 창 머리의 잎과 이름 묶음, 넥슨이 준 그림(`public/nexon/`)으로 만든 로그인 단추 |
 | `components/organisms/FaqModal.tsx` | 창마다의 `자주 묻는 질문` 창 |
 | `features/session/sign-in-window.ts` | 로그인 창이 열렸는지(`useSignInWindow`). 상단 바 · 비로그인 홈 · 주소 막기 · 온보딩 창의 뒤로가 연다 |
-| `features/auth/nexon-redirect.ts` | 넥슨 로그인 시작(`startNexonRedirect`) · 돌아온 주소 읽기(`readNexonReturn`) · 마무리(`finishNexonReturn`) |
+| `features/auth/nexon-redirect.ts` | 넥슨 로그인 시작(`startNexonRedirect`) · 새 로그인이 돌아왔는지 보기(`isFreshSignInReturn`) · 돌아온 주소 읽기(`readNexonReturn`) · 마무리(`finishNexonReturn`) |
 | `storage/nexon-sign-in.ts` | 넥슨 로그인을 시작한 탭의 짝을 그 탭의 `sessionStorage` 에 두고 꺼낸다 |
-| `app/auth/nexon/page.tsx` · `nexon-return.tsx` | `/auth/nexon`. 비로그인 홈 위에 마무리 창을 띄우고, 마친 뒤 갈 주소로 간다 |
+| `app/auth/nexon/page.tsx` · `nexon-return.tsx` | `/auth/nexon`. 비로그인 홈 위에 새 로그인은 `기록을 받고 있어요` 창을, 연동 · 그만둠은 마무리 창을 띄우고, 마친 뒤 갈 주소로 간다 |
 | `app/auth/auth-notices.tsx` | 인증 알림 창을 스토어에 잇는다(`ApiKeyNoticeHost` · `DevelopmentStageKeyHost` · `UnsyncedRecordsHost` · `AccountDeletionHost`) |
 | `components/organisms/AuthNotices.tsx` | 400 알림 창 다섯 |
 | `components/organisms/ApiKeyWindow.tsx` | 키 입력 480 창. 호출 한도 알림의 `다른 키 입력`(메인 키 바꾸기)과 계정 관리의 `API 키 추가` · `API 키 변경` 이 연다 |
@@ -161,8 +164,23 @@
 
 로그인 화면에서 키를 넣거나 넥슨 로그인을 하면 추적 캐릭터를 비운다([[ADR-101]] 결정 14). 키가 무효화되어 로그인 화면으로 온 경우도
 같다. 비운 뒤 화면을 넘기기 전에 서버에서 그 사람의 기록을 끝까지 받는다([[ADR-099]] 결정 15). 받은 추적 목록이 있으면 앱을 열고,
-비었거나 받지 못하면 캐릭터 설정부터 다시 한다. 기다리는 동안 키 입력 시트의 제출 버튼은 대기 상태로 남는다. 넥슨 로그인 버튼에는
-대기 표시가 없다. today 의 `넥슨 ID 연동하기` 는 비우지 않는다.
+비었거나 받지 못하면 캐릭터 설정부터 다시 한다. today 의 `넥슨 ID 연동하기` 는 비우지 않아 받기를 기다리지 않는다.
+
+받는 동안 `기록을 받고 있어요` 모달이 선다. 넥슨 로그인은 넥슨에서 돌아오자마자 서고, 첫 줄 `넥슨 로그인 확인` 이 세션과 캐릭터 목록을
+받는 동안 돈다. API 키 로그인은 키를 확인하는 동안 키 입력의 제출 버튼이 대기하고, 받기를 시작할 때 모달이 선다. 앞 사람의 올리지
+못한 기록을 묻는 모달(아래)은 이 모달 위에 선다.
+
+| 자리 | 문구 |
+|---|---|
+| 제목 | `기록을 받고 있어요` |
+| 설명 | 앱 `다 받으면 앱이 열려요` · 웹 `다 받으면 창이 닫혀요` |
+| 첫 줄 | 넥슨 로그인 `넥슨 로그인 확인` · API 키 로그인 `API 키 확인`(다 된 채로 선다) |
+| 기록 줄 | `설정 · 캐릭터 · 스케줄` · `보스 수익` · `가계부 · 인벤토리` · `강화 기록`. 받는 중이면 `받은 / 전체건`, 다 받으면 `전체건`, 아직 한 줄도 받지 않았으면 `대기` |
+| 막대 아래 | 네 묶음을 더한 `받은 / 전체건` 과 퍼센트. 퍼센트는 다 받기 전에 100 이 되지 않게 내린다. 전체를 알기 전에는 앱이 건수를 비우고 웹이 `- / -` · `-` 로 둔다 |
+| 받다가 멈춤 | 제목 `기록을 받지 못했습니다`. 본문 앱 `네트워크 연결을 확인한 뒤 다시 시도해주세요. 닫으면 앱을 열고 뒤에서 이어 받습니다.` · 웹 `… 닫으면 페이지를 열고 뒤에서 이어 받습니다.` 버튼 `다시 시도` 와 오른쪽 위 X |
+
+- `다시 시도` 는 받은 데서 이어 받는다. X 는 받은 데까지로 앱을 연다. 남은 기록은 평소의 동기화가 받는다.
+- 받는 동안에는 X 가 없고 바깥 누르기 · 뒤로가기 · Esc 로 닫히지 않는다.
 
 보스 수익 · 가계부 · 드롭 · 강화 기록은 같은 사람이 다시 로그인하면 그대로 둔다. 다른 사람이 로그인하면 앞 사람의 기록을 저장하기 전에
 기기에서 비운다([[ADR-099]] 결정 14). 같은 사람과 맞추는 설정(추적 방식 · 빠른 이동 · 하단바 순서 · 통계 누적 시작일 · MVP 등급 확인)도
@@ -410,16 +428,19 @@ Ephemeral Custom Tab 은 Chrome 136 이상이 지원한다. 삼성 인터넷 30 
 
 - 뒤로는 키에서 경고로, 경고에서 로그인으로 간다. 입구가 꺼져 있으면 경고를 거치지 않는다.
 - 닫기 X · 창 밖 누르기 · Esc 로 닫는다. 닫았다 다시 열면 로그인 단계부터다.
-- 키를 넣는 동안 `확인` 이 스피너로 바뀐다. 성공하면 창이 닫히고 진입 단계대로 온보딩 창이 서거나 `/today` 로 간다
-  (`features/app-entry.md` 의 `## 웹`). 실패는 앱과 같은 토스트이고 창은 그대로다.
+- 키를 넣는 동안 `확인` 이 스피너로 바뀐다. 기록을 받기 시작하면 로그인 창을 내리고 그 자리에 480 `기록을 받고 있어요` 창이 선다. 두
+  창을 겹치면 막이 두 겹이 되고 높이가 다른 로그인 창이 뒤로 비친다. 다 받으면 창이 닫히고 진입 단계대로 온보딩 창이 서거나 `/today`
+  로 간다(`features/app-entry.md` 의 `## 웹`). 키 확인의 실패는 앱과 같은 토스트이고 로그인 창은 그대로다.
 - 링크(`openapi.nexon.com에서 확인` · `API 키 발급 방법 보기` · `게임 데이터 활용 로그인이란?`)는 새 탭으로 연다.
 - 앞서 넣은 키가 저장돼 있으면 키 칸에 채운다. 앱과 같다.
 
 ### 넥슨 로그인
 
 넥슨 단추를 누르면 지금 탭이 넥슨으로 간다. 새 창을 쓰지 않는 이유는 [[ADR-307]] 결정 12 에 있다. 시작하지 못하면 `넥슨 로그인에
-실패했습니다` 토스트가 뜬다. 넥슨 화면이 끝나면 `/auth/nexon` 으로 돌아오고, 비로그인 홈 위에 `넥슨 로그인을 마무리하고 있어요` 창이
-선다. 로그인 창과 같은 480 × 424 이고 닫기 X 가 없다.
+실패했습니다` 토스트가 뜬다. 넥슨 화면이 끝나면 `/auth/nexon` 으로 돌아오고, 비로그인 홈 위에 480 `기록을 받고 있어요` 창이 처음부터
+선다(위 `기록을 받고 있어요` 표). 빈 브라우저는 게임 데이터를 받느라 세션을 늦게 받기 시작하는데, 그사이도 같은 창이다.
+계정 관리의 넥슨 연동과 넥슨 화면에서 그만두고 돌아온 탭은 기록을 받지 않아 `넥슨 로그인을 마무리하고 있어요` 창이 선다. 로그인 창과
+같은 480 × 424 이고 닫기 X 가 없다.
 
 | 돌아온 결과 | 가는 곳 |
 |---|---|

@@ -360,13 +360,17 @@ describe('해시의 짝', () => {
     expect(pulledRecordOf('trackedCharacters', { ocid: unknownOcid, mapleId: unknownMaple, sortOrder: 0, isRepresentative: true }, resolver)).toBeNull()
   })
 
-  it('굳은 날은 메이플 ID 의 넥슨 계정 id 에 적고, 짝이 없으면 넣지 않는다', () => {
-    expect(
-      pulledRecordOf('enhancementSettledDays', { id: 'server-1', mapleId: nexonIdHashHex(MAPLE), apiType: 'cube', historyDate: '2026-11-20', deletedAt: null }, resolver),
-    ).toEqual({ table: 'enhancementSettledDays', deleted: false, nexonAccountId: 'nexon-account-1', enhancementType: 'cube', historyDate: '2026-11-20' })
-    expect(
-      pulledRecordOf('enhancementSettledDays', { mapleId: nexonIdHashHex(OTHER_MAPLE), apiType: 'cube', historyDate: '2026-11-20' }, resolver),
-    ).toBeNull()
+  it('굳은 날 구간은 메이플 ID 의 넥슨 계정 id 에 적고, 짝이 없으면 넣지 않는다', () => {
+    const range = { apiType: 'cube', fromDate: '2026-11-18', toDate: '2026-11-20', deletedAt: null }
+    expect(pulledRecordOf('enhancementSettledDays', { ...range, mapleId: nexonIdHashHex(MAPLE) }, resolver)).toEqual({
+      table: 'enhancementSettledDays',
+      deleted: false,
+      nexonAccountId: 'nexon-account-1',
+      enhancementType: 'cube',
+      fromDate: '2026-11-18',
+      toDate: '2026-11-20',
+    })
+    expect(pulledRecordOf('enhancementSettledDays', { ...range, mapleId: nexonIdHashHex(OTHER_MAPLE) }, resolver)).toBeNull()
   })
 })
 
