@@ -374,6 +374,7 @@
 | `apps/web/src/components/atoms/RowArt.tsx` | 56 높이 그림 줄의 왼쪽에 반투명(50%, 흐린 줄은 20%)으로 깔고 오른쪽으로 흐려지는 그림 |
 | `apps/web/src/components/atoms/CheckBox.tsx` | 체크 네모. 앱 `CheckBox` 와 같다. 켜면 `accent`, 꺼진 칸은 글자색 14%. 그림 카드 위(`onMedia`)는 그림 위 글자색 14% 이고, 56 높이 그림 줄에는 22 로 크게 쓴다 |
 | `apps/web/src/components/organisms/LoadingWindow.tsx` · `TaskWindows.tsx` · `molecules/ProgressMeter.tsx` | 불러오는 창 · 작업 진행 창 · 이어서 하기 창(모두 400, 닫을 수 없다)과 그 창들이 같이 쓰는 막대 · `끝난 수 / 전체` · 백분율 줄. 전체를 모르면 숫자 자리에 `-` 다 |
+| `apps/web/src/components/organisms/ToastStack.tsx` | 토스트. 화면 위 가운데(위 16)에 쌓이고 창보다 위에 선다. 판은 `popover` 색 · 모서리 14 · 팝오버와 같은 그림자이고, 성공 · 안내 · 실패는 왼쪽 28 아이콘 원의 색(`success` · `fall` · `rise` 와 그 옅은 색)으로 가른다. 폭은 320 ~ 480 이고 긴 문구는 낱말 단위로 줄을 바꾼다([[ADR-335]] 결정 29). 앱과 달리 남은 시간 링은 없다 |
 | `apps/web/src/components/organisms/NoticeModal.tsx` | 알림 창(400). 아이콘 원 · 제목 · 설명 · 주 버튼과 그 아래 글자 한 줄. 아이콘을 주지 않으면 원 없이 제목부터 선다. 가운데 맞춘 설명은 낱말 단위로 줄을 바꾼다 |
 | `apps/web/src/components/atoms/RadioMark.tsx` | 하나만 고르는 칸의 18 동그라미. 고르면 `accent` 에 체크, 아니면 흐린 테두리다. 테마 칸과 스케줄 관리 방법 칸이 쓴다 |
 | `apps/web/src/components/organisms/AddMenu.tsx` | 제목 줄 오른쪽 끝의 ＋ 와 그 아래로 펴지는 메뉴. 앱의 떠 있는 ＋ 자리다. 웹은 페이지 아래에 떠 있는 단추가 없다 |
