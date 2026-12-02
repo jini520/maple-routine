@@ -1,5 +1,5 @@
 /** 서버 그림 목록(`assets` 칸) 조회. 앱이 그리는 그림은 게임 데이터 표의 그림 칸이 든 id 로 이 목록에서 찾는다. */
-import type { AssetFileRow, AssetFilesTable } from '../../types/game-data'
+import type { AssetFileRow, AssetFilesTable, AssetPackRow } from '../../types/game-data'
 import type { DownloadedImage } from '../../types/image-asset'
 import { isNonEmptyString, isPositiveInteger, isRow, rowsOf, uniqueBy, updatedAtOf, type Row } from '../game-data/contract'
 import { derive, gameTable } from '../game-data/table'
@@ -8,6 +8,7 @@ export type AssetFile = AssetFileRow
 
 const SHA256 = /^[0-9a-f]{64}$/
 const FILE = /^([0-9a-f]{64})\.(png|webp|jpg)$/
+const PACK = /^([0-9a-f]{64})\.pack$/
 
 function toFile(row: Row): AssetFileRow | null {
   if (!isNonEmptyString(row.id)) return null
@@ -26,14 +27,25 @@ function toFile(row: Row): AssetFileRow | null {
   }
 }
 
-/** 계약을 지킨 값만 통과시킨다. 어긴 값은 표 전체가 `null` 이다. */
+/** 작은 그림 묶음. 없거나 어기면 `null` 이고 그림을 한 장씩 받는다. 묶음 때문에 목록까지 버리면 앱이 잠긴다. */
+function toPack(value: unknown): AssetPackRow | null {
+  if (!isRow(value) || typeof value.file !== 'string') return null
+  const file = PACK.exec(value.file)
+  if (file === null || value.sha256 !== file[1]) return null
+  const { sizeBytes, count, maxFileBytes } = value
+  if (!isPositiveInteger(sizeBytes) || !isPositiveInteger(count) || !isPositiveInteger(maxFileBytes)) return null
+  return { file: value.file, sha256: file[1], sizeBytes, count, maxFileBytes }
+}
+
+/** 계약을 지킨 값만 통과시킨다. 어긴 값은 표 전체가 `null` 이다. 묶음만 어기면 묶음을 뺀다. */
 export function parseAssetFiles(value: unknown): AssetFilesTable | null {
   if (!isRow(value)) return null
   const updatedAt = updatedAtOf(value)
   if (updatedAt === false) return null
   const files = rowsOf(value.files, toFile)
   if (files === null || !uniqueBy(files, (file) => file.id)) return null
-  return { updatedAt, files }
+  const pack = toPack(value.pack)
+  return pack === null ? { updatedAt, files } : { updatedAt, files, pack }
 }
 
 /** 받기 전에는 비어 있다. 잠금 화면이 다 받기 전에는 화면을 열지 않는다. */

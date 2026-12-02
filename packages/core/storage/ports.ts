@@ -69,6 +69,14 @@ export interface AssetFilesPort {
    */
   download(url: string, fileName: string, sha256: string): Promise<number>
   remove(fileName: string): Promise<void>
+  /**
+   * 작은 그림 묶음을 받아 sha256 을 확인한 바이트. 다르면 던진다. 묶음 파일은 기기에 남기지 않는다.
+   *
+   * 웹은 그림을 기기에 받지 않으므로 두지 않는다. 없으면 그림을 한 장씩 받는다.
+   */
+  downloadPack?(url: string, sha256: string): Promise<Uint8Array>
+  /** 묶음에서 꺼낸 그림을 `fileName` 으로 둔다. 임시 이름에 쓰고 옮겨서, 반쯤 쓴 파일이 제 이름으로 남지 않는다 */
+  save?(fileName: string, bytes: Uint8Array): Promise<void>
 }
 
 let preferencesPort: PreferencesPort | null = null

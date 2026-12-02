@@ -44,7 +44,7 @@
 | `GET /v1/notices/:id` | 없음 | | 공지 하나 | 8초 |
 | `GET /v1/settlement` | 없음 | | `{ settling, startedAt }` | 4초 |
 | `GET /v1/manual-completion` | 없음 | | `{ bosses: [{ boss, from }] }` | 4초 |
-| `GET /v1/game-data` | 없음 | | 스무 칸. 칸마다 `updatedAt` | 4초 |
+| `GET /v1/game-data` | 없음 | | 스무 칸. 칸마다 `updatedAt`. `assets` 칸은 작은 그림을 묶은 파일 `pack` 도 싣고, 앱은 그 파일을 그림처럼 `/assets/` 에서 받는다([[ADR-020]] 결정 18) | 4초 |
 | `GET /v1/maintenance` | 없음 | | 점검 중이면 200 과 `{ maintenance: true, until }`, 아니면 204. 서버가 아니라 nginx 가 그 주소의 점검 파일로 답한다([[ADR-261]] 결정 3) | 4초 |
 | `DELETE /v1/me` | 세션 또는 메이플 ID 해시 | | 204 | 10초 |
 | `PUT /v1/me/maple-ids` | 세션 또는 메이플 ID 해시 | `{ mapleIds }`. 메인 계정의 메이플 ID 해시 | `{ mapleIds }`. 그 넥슨 계정이 가진 메이플 ID 해시 전부 | 10초 |

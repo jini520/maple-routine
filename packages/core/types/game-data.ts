@@ -479,8 +479,21 @@ export interface AssetFileRow {
   width: number
   height: number
 }
+/** 서버가 작은 그림을 이어 둔 묶음 파일. 처음 받을 때 그림 1,400여 장을 이 파일 하나로 받는다 */
+export interface AssetPackRow {
+  /** `<sha256>.pack`. 서버 `/assets/` 아래의 이름이다 */
+  file: string
+  sha256: string
+  sizeBytes: number
+  /** 묶은 그림 수 */
+  count: number
+  /** 이 크기 이하인 그림이 묶음에 든다 */
+  maxFileBytes: number
+}
 export interface AssetFilesTable extends TableHead {
   files: AssetFileRow[]
+  /** 서버가 묶음을 내지 않았거나 묶음이 형식을 어기면 없고, 그림을 한 장씩 받는다 */
+  pack?: AssetPackRow
 }
 
 /** 크롭 표의 종류. 같은 그림도 놓이는 자리마다 잘 보이는 곳이 달라 표가 갈린다. */

@@ -48,6 +48,29 @@ export const rnAssetFilesPort: AssetFilesPort = {
     await downloaded.move(target)
     return bytes.byteLength
   },
+  async downloadPack(url, sha256) {
+    // 캐시 디렉터리에 받는다. 그림 디렉터리에 두면 목록에 끼어 지울 파일로 읽힌다.
+    const temp = new File(Paths.cache, `${sha256}.pack`)
+    if (temp.exists) temp.delete()
+    const downloaded = await File.downloadFileAsync(url, temp, { idempotent: true })
+    try {
+      const bytes = await downloaded.bytes()
+      if (hex(await digest(CryptoDigestAlgorithm.SHA256, bytes)) !== sha256) {
+        throw new Error('받은 그림 묶음의 해시가 다릅니다')
+      }
+      return bytes
+    } finally {
+      downloaded.delete()
+    }
+  },
+  async save(fileName, bytes) {
+    const directory = directoryOf()
+    directory.create({ idempotent: true, intermediates: true })
+    // 임시 이름에 쓰고 옮긴다. 쓰다가 앱이 꺼져 반쯤 쓴 파일이 제 이름으로 남으면 다음 실행이 받은 것으로 믿는다.
+    const temp = new File(directory, `${fileName}.part`)
+    temp.write(bytes)
+    await temp.move(new File(directory, fileName), { overwrite: true })
+  },
   async remove(fileName) {
     const directory = directoryOf()
     const file = new File(directory, fileName)
