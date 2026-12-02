@@ -35,8 +35,11 @@ export interface GameDataStatus {
 
 const NO_PROGRESS: GameDataProgress = { dataBytes: null, imageBytes: 0, imageTotal: 0 }
 
-/** 동시에 받는 그림 수. 너무 많으면 느린 망에서 하나하나가 늦어져 진행이 멈춘 것처럼 보인다. */
-const CONCURRENCY = 4
+/**
+ * 동시에 받는 그림 수. 그림 대부분이 1KB 안팎이라 한 장씩 오가는 왕복이 시간을 쓰고, 서버가 HTTP/2 라 늘려도 연결은 하나다.
+ * 너무 많으면 큰 그림을 함께 받는 동안 한 장 한 장이 늦게 끝나 진행이 멈춘 것처럼 보인다.
+ */
+const CONCURRENCY = 16
 
 /** 처음 실행이 아닌 잠금에서 묻지 않고 받는 양의 상한. OTA 를 묻지 않고 받는 상한과 같은 값이다. */
 const CONFIRM_ABOVE_BYTES = 5_000_000

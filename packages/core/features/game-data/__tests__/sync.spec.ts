@@ -175,8 +175,42 @@ describe('처음 켤 때 (사본 없음)', () => {
     expect(getGameDataStatus().phase).toBe('ready')
   })
 
+  it('작은 그림이 많으면 한 연결에서 16장씩 함께 받고, 그보다 많이 받지 않는다', async () => {
+    const shas = Array.from({ length: 40 }, (_, i) => i.toString(16).padStart(2, '0').repeat(32))
+    fetchRemote.mockResolvedValue(응답(shas.map((sha, i) => file(`icons/${i}.webp`, sha, 1000))))
+    const inFlight: Array<() => void> = []
+    let most = 0
+    jest.mocked(files.download).mockImplementation(async (url: string, fileName: string) => {
+      files.downloads.push(url)
+      await new Promise<void>((resolve) => {
+        inFlight.push(resolve)
+        most = Math.max(most, inFlight.length)
+      })
+      files.names.add(fileName)
+      return 1000
+    })
+    const tick = () => new Promise((resolve) => setImmediate(resolve))
+
+    const started = startGameData()
+    while (getGameDataStatus().progress.dataBytes === null) await tick()
+    confirmGameData()
+    // 4장씩이면 왕복을 기다리는 동안 연결이 놀아, 1KB 안팎 그림 1,292장에 12초가 들었다.
+    while (inFlight.length < 16) await tick()
+    for (let i = 0; i < 5; i += 1) await tick()
+    expect(inFlight).toHaveLength(16)
+
+    while (files.downloads.length < shas.length || inFlight.length > 0) {
+      inFlight.shift()?.()
+      await tick()
+    }
+    await started
+
+    expect(most).toBe(16)
+    expect(getGameDataStatus().phase).toBe('ready')
+  })
+
   it('한 장이 실패하면 새 그림을 더 받지 않고, 받고 있던 그림이 끝난 뒤 실패로 남는다. 받던 그림의 진행이 실패를 덮지 않는다', async () => {
-    const shas = ['1', '2', '3', '4', '5', '6'].map((c) => c.repeat(64))
+    const shas = Array.from({ length: 20 }, (_, i) => i.toString(16).padStart(2, '0').repeat(32))
     fetchRemote.mockResolvedValue(응답(shas.map((sha, i) => file(`bosses/${i}.webp`, sha))))
     const inFlight: Array<() => void> = []
     jest.mocked(files.download).mockImplementation(async (url: string, fileName: string) => {
@@ -190,7 +224,7 @@ describe('처음 켤 때 (사본 없음)', () => {
     const started = startGameData()
     while (getGameDataStatus().progress.dataBytes === null) await new Promise((resolve) => setImmediate(resolve))
     confirmGameData()
-    while (inFlight.length < 3) await new Promise((resolve) => setImmediate(resolve))
+    while (inFlight.length < 15) await new Promise((resolve) => setImmediate(resolve))
 
     // 받고 있던 그림이 끝나기 전에는 실패를 보이지 않는다. 보이면 다시 시도가 이 받기와 겹친다.
     expect(getGameDataStatus().phase).toBe('downloading')
@@ -199,7 +233,7 @@ describe('처음 켤 때 (사본 없음)', () => {
     await started
 
     expect(getGameDataStatus().phase).toBe('failed')
-    expect(files.downloads).toHaveLength(4)
+    expect(files.downloads).toHaveLength(16)
 
     jest.mocked(files.download).mockImplementation(async (url: string, fileName: string) => {
       files.downloads.push(url)
@@ -207,8 +241,8 @@ describe('처음 켤 때 (사본 없음)', () => {
       return 100
     })
     await retryGameData()
-    expect(files.downloads.slice(4).sort()).toEqual(
-      [shas[0], shas[4], shas[5]].map((sha) => `https://test/assets/${sha}.webp`),
+    expect(files.downloads.slice(16).sort()).toEqual(
+      [shas[0], ...shas.slice(16)].map((sha) => `https://test/assets/${sha}.webp`).sort(),
     )
     expect(getGameDataStatus().phase).toBe('ready')
   })
