@@ -35,7 +35,7 @@ function browserEnv(): RedirectEnv {
 }
 
 export interface NexonRedirectOptions {
-  /** 로그인 창의 새 로그인이면 참. today 의 연동은 거짓이다 */
+  /** 로그인 창의 새 로그인이면 참. 계정 관리의 넥슨 연동은 거짓이다 */
   readonly fresh: boolean
   /** 끝나거나 그만두면 돌아올 이 사이트의 주소 */
   readonly returnTo: string

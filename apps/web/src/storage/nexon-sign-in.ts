@@ -1,7 +1,7 @@
 /** 넥슨 로그인을 시작한 탭이 돌아와서 꺼내는 짝 */
 export interface NexonPendingPair {
   readonly redeemKey: string
-  /** 로그인 창의 새 로그인이면 참. today 의 연동은 거짓이다 */
+  /** 로그인 창의 새 로그인이면 참. 계정 관리의 넥슨 연동은 거짓이다 */
   readonly fresh: boolean
   /** 끝나거나 그만두면 돌아올 주소 */
   readonly returnTo: string

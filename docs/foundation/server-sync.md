@@ -38,11 +38,13 @@
 | `features/server-sync/run.ts` | 한 번의 동기화. 계정을 서버에 알린 뒤 대기 표를 올리고 받는다. 처음이면 기기의 기록을 모두 대기 표에 넣고 받기를 먼저 끝낸 뒤, 다시 받기까지 마치면 마친 표시를 적는다. 그동안 잠금 패널에 알린다(`runServerSync`) |
 | `features/server-sync/first-sync-lock.ts` | 처음 동기화 잠금 패널의 상태. 부팅이 표시를 읽어 미리 잠그고(`restoreFirstSyncLock`), 동기화가 단계와 건수를 알리며(`firstSyncLockReporter`), X 가 그 실행에서만 연다(`dismissFirstSyncLock`) |
 | `app/server-sync/FirstSyncLock.tsx` · `app/LockStepRow.tsx` | 처음 동기화 잠금 화면. 단계 줄은 게임 데이터 잠금 화면과 같은 부품이다 |
-| `features/server-sync/sign-in-pull.ts` | 로그인 화면의 로그인 뒤 받기. 계정을 알린 뒤 끝까지 받고 올리지 않는다(`pullAfterSignIn`) |
+| `features/server-sync/sign-in-pull.ts` | 로그인 화면의 로그인 뒤 받기. 계정을 알린 뒤 끝까지 받고 올리지 않는다. 쪽마다 진행 모달에 알리고, 멈추면 사용자가 다시 시도나 닫기를 고를 때까지 기다린다(`pullAfterSignIn`) |
+| `features/server-sync/sign-in-pull-progress.ts` | 로그인 뒤 받기 진행 모달의 상태. 로그인이 띄우고(`beginSignInPull`) 내리며(`endSignInPull`), 받기가 알린다(`signInPullReporter`). 묶음 넷의 받은 줄 · 전체 줄과 막대의 건수 · 퍼센트를 짓는다 |
+| `app/server-sync/SignInPullLock.tsx` | 로그인 뒤 받기 진행 모달. 웹은 `components/organisms/SignInPullWindow.tsx` |
 | `features/server-sync/accounts.ts` | 메인 신원으로 메이플 ID 알리기 · 지금 로그인의 부계정 키 등록(`prepareServerAccounts`) |
 | `features/server-sync/push.ts` | 올리기. 대기 표를 묶어 보내고 결과마다 대기 줄과 기기 줄을 다룬다. 세 표의 처음 올리기 줄은 처음 올리기 경로로 보내고 서버가 미루면 기다린다(`pushServerSync`) |
 | `features/server-sync/push-records.ts` | 표마다 기기 값을 서버 칸으로 바꾼다. 넥슨 식별자의 해시 · 참 거짓 · 메이플 ID 찾기(`pushRecordOf`) |
-| `features/server-sync/pull.ts` | 받기. 번호를 보내고 받은 줄을 넣은 뒤 번호를 갈아 끼운다. `purgedChangeSeq` 가 바뀌었으면 번호가 그보다 작은 주인을 비우고, 다른 기기가 해제한 부계정을 뺀다(`pullServerSync`) |
+| `features/server-sync/pull.ts` | 받기. 번호를 보내고 받은 줄을 넣은 뒤 번호를 갈아 끼운다. `purgedChangeSeq` 가 바뀌었으면 번호가 그보다 작은 주인을 비우고, 다른 기기가 해제한 부계정을 뺀다. 쪽마다 알릴 곳(`onPage`)을 주면 요청마다 남은 줄 수를 묻는다(`pullServerSync`) |
 | `features/server-sync/pull-records.ts` | 표마다 서버 줄을 기기 칸으로 바꾼다. 해시를 원문으로, 짝이 없으면 `#` 를 붙인 해시로(`pulledRecordOf`) |
 | `features/server-sync/keyless.ts` | 이 기기에 쓸 수 있는 키가 없는 부계정 가르기. 넥슨을 부를 수 있는 넥슨 계정(`usableNexonAccountIdsOf`) · 키가 있던 기기의 메이플 ID 와 그 캐릭터(`keyLostScopeOf`) · `API 키 등록` 이 열 계정(`keyRegisterTargetOf`) |
 | `features/server-sync/discard.ts` | 키가 있던 기기의 부계정 기록을 이 기기에서만 지운다(`discardKeyLostMapleId`) |
@@ -340,7 +342,9 @@
    지운 줄은 이미 서버에 없다([[ADR-099]] 결정 9).
 4. 받은 줄을 표 차례대로 기기 칸으로 바꿔(`pull-records.ts`) 넣는다. 줄의 메이플 ID 를 이 기기가 모르거나 이 기기에서 지운 메이플
    ID 면 넣지 않고 건너뛴다(`키 없는 부계정의 기록`).
-5. 응답의 `cursors` 와 `purgedChangeSeq` 를 적는다. `hasMore` 가 켜져 있으면 2 로 돌아간다. 번호가 그대로면 멈춘다. 한 동기화는 100쪽(5만 줄)까지
+5. 응답의 `cursors` 와 `purgedChangeSeq` 를 적는다. 알릴 곳(`onPage`)이 있으면 그 쪽에 실린 표마다의 줄 수와 응답의 남은 줄 수
+   (`remaining`)를 알린다. 알릴 곳이 있는 받기만 요청에 `count: true` 를 싣는다. 서버가 표마다 한 번 더 세어야 해서 평소의 받기는
+   묻지 않는다([[ADR-099]] 결정 66). `hasMore` 가 켜져 있으면 2 로 돌아간다. 번호가 그대로면 멈춘다. 한 동기화는 100쪽(5만 줄)까지
    받고, 남은 줄은 다음 동기화가 이어 받는다. `hasMore` 가 꺼질 때까지 받았는지를 돌려준다(`finished`). 처음 동기화가 이것을 보고
    올릴지 정한다.
 6. 넣은 표의 화면을 다시 읽게 한다(`refresh.ts`).
@@ -358,8 +362,11 @@
 - 기기 표의 유일 기준이 같고 id 가 다른 기기 줄은 서버 줄로 바꾼다. id 와 값, 그 줄을 가리키는 줄(드롭의 수익 건 · 가계부 품목의
   인벤토리 줄 · 가계부의 딸린 줄)을 서버 id 로 바꾸고, 기기 줄의 대기 줄을 뺀다. 서버 id 의 줄이 기기에 따로 있으면 겹친 기기 줄을
   지우고 그 줄을 가리키던 줄을 서버 id 로 옮긴다.
-- `deletedAt` 이 찬 줄은 기기에서 지운다. 수익 건을 지우면 드롭도 외래키를 따라 지워진다. 지운 굳은 날은 기기의 조회 기록 줄을 지운다.
-  굳은 표시만 내리면 조회 기록의 커서가 같아 넥슨을 다시 불러도 합계를 다시 적지 않는다.
+- `deletedAt` 이 찬 줄은 기기에서 지운다. 수익 건을 지우면 드롭도 외래키를 따라 지워진다. 지운 굳은 날 구간은 그 날들의 조회 기록
+  줄을 지운다. 굳은 표시만 내리면 조회 기록의 커서가 같아 넥슨을 다시 불러도 합계를 다시 적지 않는다.
+- 굳은 날은 넥슨 계정 · API 종류마다 날짜가 이어진 구간 한 줄(`fromDate` · `toDate`)로 온다. 구간의 날마다 조회 기록에 굳은 날로
+  적되, 대기 표에 있는 날의 기기 줄은 건너뛴다. 날마다 문장을 보내지 않고 구간마다 SQLite 재귀 CTE 문장 하나로 적는다. 서버 표와
+  올리기는 날짜마다 한 줄 그대로다([[ADR-099]] 결정 66 · 67).
 - 가리키는 수익 건이 기기에 없는 드롭은 넣지 않는다. 가계부 품목이 가리키는 인벤토리 줄이 없으면 비운다.
 - 같은 줄이 두 번 와도 한 번 넣은 것과 같다.
 
@@ -597,6 +604,13 @@
    - 처음 동기화가 받기를 끝내지 않았으면 넣기를 마친 시각을 넘기지만 `pulled` 는 켜지 않는다. 받기가 중간에 멈출 수 있어서다. 다음
      동기화도 받기부터 한다.
    - `로그인 뒤 첫 받기` 의 비우기는 이 받기에서 한다. 비우고 다시 받는 요청은 쪽 상한에 세지 않는다.
+   - 받는 동안 진행 모달을 띄운다(`features/auth.md` 의 `기록을 받고 있어요` 표). 넥슨 로그인은 넥슨에서 돌아와 세션을 받기 시작할 때
+     (`finishNexonSignIn`) 첫 줄 `넥슨 로그인 확인` 이 도는 채로, API 키 로그인은 받기를 시작할 때 첫 줄 `API 키 확인` 을 다 된 채로
+     띄운다. 앱을 열거나 로그인이 실패 · 취소되면 내린다.
+   - 표마다 전체 줄은 그때까지 받은 줄에 그 응답의 남은 줄을 더한 값이다. 첫 응답에만 세면 사람의 기록을 비우고 다시 받을 때 다시
+     오는 줄이 전체에 들지 않는다. 함께 싣는 줄과 다시 묶여 오는 굳은 날 구간은 두 번 올 수 있어, 받은 줄은 전체에서 멈춘다.
+   - 받기가 응답 없음이나 거절로 멈추면 모달이 실패 패널로 바뀌고 사용자를 기다린다. `다시 시도` 는 적은 번호에서 이어 받고, X 는
+     던지지 않고 돌아가 받은 데까지로 앱을 연다. 남은 줄은 평소의 동기화가 받는다.
 
 로그인 화면의 로그인이 추적 목록을 비울 때 추적 캐릭터의 대기 줄도 지운다. 남기면 올리기가 원본이 없다고 지우기를 보내, 같은 사람의
 서버 추적 목록을 지운다.
