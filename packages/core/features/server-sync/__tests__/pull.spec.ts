@@ -69,7 +69,7 @@ function setup(
     applyRecords: jest.fn(async (records: readonly PulledRecord[]) =>
       records.map((record) => {
         if (record.table === 'enhancementSettledDays') {
-          events.push(`settled ${record.historyDate}`)
+          events.push(`settled ${record.fromDate}..${record.toDate}`)
           return true
         }
         events.push(`sqlite ${record.table} ${record.id}`)
@@ -134,7 +134,7 @@ it('기억한 번호를 보내고, 받은 줄을 표 차례로 다 넣은 뒤에
           records: {
             bossDrops: [{ id: 'drop-1', profitEntryId: 'entry-1', deletedAt: null }],
             bossProfitEntries: [{ id: 'entry-1', ocid: nexonIdHashHex('ocid-1'), deletedAt: null }],
-            enhancementSettledDays: [{ mapleId: MAPLE_HASH, apiType: 'cube', historyDate: '2026-11-20' }],
+            enhancementSettledDays: [{ mapleId: MAPLE_HASH, apiType: 'cube', fromDate: '2026-11-19', toDate: '2026-11-20' }],
             mapleIdNames: [{ mapleId: MAPLE_HASH, name: '본캐' }],
           },
         }),
@@ -150,7 +150,7 @@ it('기억한 번호를 보내고, 받은 줄을 표 차례로 다 넣은 뒤에
     'replace matched',
     'sqlite bossProfitEntries entry-1',
     'sqlite bossDrops drop-1',
-    'settled 2026-11-20',
+    'settled 2026-11-19..2026-11-20',
     'preferences mapleIdNames',
     `cursors ${JSON.stringify({ nexonAccount: { id: 'account-1', changeSeq: 10 }, mapleIds: { [MAPLE_HASH]: 10 }, purgedChangeSeq: null })}`,
   ])
@@ -161,6 +161,39 @@ it('기억한 번호를 보내고, 받은 줄을 표 차례로 다 넣은 뒤에
   expect(deps.afterRecordsChanged).toHaveBeenCalledWith(
     new Set(['bossProfitEntries', 'bossDrops', 'enhancementSettledDays', 'mapleIdNames']),
   )
+})
+
+// 로그인 뒤 받기는 표마다 받은 줄과 전체 줄을 보인다. 평소의 받기는 서버가 세는 수고를 들이지 않게 묻지 않는다.
+it('쪽마다 알릴 곳을 주면 남은 줄 수를 묻고, 넣은 뒤 그 쪽에 실린 줄 수와 응답의 남은 줄 수를 알린다', async () => {
+  const mvp = (id: string) => ({ id, mapleId: MAPLE_HASH, fromDate: '2026-11-20', deletedAt: null })
+  const { deps, events } = setup([
+    answered(
+      response({
+        hasMore: true,
+        records: { mvpGradeHistory: [mvp('mvp-1'), mvp('mvp-2')] },
+        remaining: { mvpGradeHistory: 3, bossDrops: 1 },
+      }),
+    ),
+    answered(
+      response({
+        cursors: { nexonAccount: { id: 'account-1', changeSeq: 11 }, mapleIds: { [MAPLE_HASH]: 11 } },
+        records: { mvpGradeHistory: [mvp('mvp-3')] },
+      }),
+    ),
+  ])
+  const pages: unknown[] = []
+
+  const plain = setup([answered(response())])
+
+  await pullServerSync({ onPage: (page) => pages.push([page, events.at(-1)?.split(' ')[0]]) }, deps)
+  await pullServerSync({}, plain.deps)
+
+  expect((deps.pull as jest.Mock).mock.calls.map((call) => call[2])).toEqual([{ count: true }, { count: true }])
+  expect((plain.deps.pull as jest.Mock).mock.calls.map((call) => call[2])).toEqual([{ count: false }])
+  expect(pages).toEqual([
+    [{ delivered: { mvpGradeHistory: 2 }, remaining: { mvpGradeHistory: 3, bossDrops: 1 } }, 'cursors'],
+    [{ delivered: { mvpGradeHistory: 1 }, remaining: null }, 'cursors'],
+  ])
 })
 
 // 한 줄 때문에 받기가 멈추면 번호가 오르지 않아 같은 줄에서 계속 멈춘다.

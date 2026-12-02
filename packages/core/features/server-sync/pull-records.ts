@@ -8,7 +8,7 @@
  */
 import { unmatchedNexonIdOf } from '../../lib/crypto/nexon-id-hash'
 import type { PulledPreferenceRecord } from '../../storage/server-sync-pull-preferences'
-import type { CashbookChildren, PulledSettledDay, PulledSqliteRecord } from '../../storage/server-sync-pull'
+import type { CashbookChildren, PulledSettledRange, PulledSqliteRecord } from '../../storage/server-sync-pull'
 
 /** 해시를 이 기기의 원문으로 찾는 함수. 짝이 없으면 `null` 이다. */
 export interface NexonIdResolver {
@@ -19,7 +19,7 @@ export interface NexonIdResolver {
 }
 
 /** 받은 줄 하나로 할 일. 넣을 수 없는 줄은 `null` 이다. */
-export type PulledRecord = PulledSqliteRecord | PulledSettledDay | PulledPreferenceRecord
+export type PulledRecord = PulledSqliteRecord | PulledSettledRange | PulledPreferenceRecord
 
 type Row = Record<string, unknown>
 
@@ -354,7 +354,14 @@ export function pulledRecordOf(table: string, row: Row, resolver: NexonIdResolve
       const mapleId = resolver.mapleIdOf(text(row, 'mapleId'))
       const nexonAccountId = mapleId === null ? null : resolver.nexonAccountIdOf(mapleId)
       if (nexonAccountId === null) return null
-      return { table, deleted, nexonAccountId, enhancementType: text(row, 'apiType'), historyDate: text(row, 'historyDate') }
+      return {
+        table,
+        deleted,
+        nexonAccountId,
+        enhancementType: text(row, 'apiType'),
+        fromDate: text(row, 'fromDate'),
+        toDate: text(row, 'toDate'),
+      }
     }
     case 'partyAppointments':
       return { table, id: text(row, 'id'), deleted, item: partyAppointmentOf(row, resolver) as never }

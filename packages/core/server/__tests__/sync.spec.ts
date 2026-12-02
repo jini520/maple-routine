@@ -87,6 +87,19 @@ describe('받기', () => {
     expect(JSON.parse(String(init.body))).toEqual({ cursors: CURSORS })
   })
 
+  // 로그인 뒤 받기는 표마다 전체 줄을 보인다. 평소의 받기는 서버가 세는 수고를 들이지 않게 묻지 않는다.
+  it('남은 줄 수를 물으면 본문에 count 를 싣고 응답의 remaining 을 돌려준다. 수가 아닌 값이면 refused 다', async () => {
+    const counted = { ...RESPONSE, remaining: { mvpGradeHistory: 12 } }
+    fetchMock.mockResolvedValueOnce(answer(200, counted))
+
+    await expect(pullSyncRecords({}, CURSORS, { count: true })).resolves.toEqual({ outcome: 'answered', response: counted })
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(JSON.parse(String(init.body))).toEqual({ cursors: CURSORS, count: true })
+    fetchMock.mockResolvedValueOnce(answer(200, { ...RESPONSE, remaining: { mvpGradeHistory: '12' } }))
+    await expect(pullSyncRecords({}, CURSORS, { count: true })).resolves.toEqual({ outcome: 'refused', status: 200 })
+  })
+
   it('응답이 없으면 no-response, 2xx 가 아니면 상태 코드를 단 refused 다', async () => {
     fetchMock.mockRejectedValueOnce(new Error('offline'))
     await expect(pullSyncRecords({}, CURSORS)).resolves.toEqual({ outcome: 'no-response' })

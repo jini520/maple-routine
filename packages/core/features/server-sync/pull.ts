@@ -67,7 +67,7 @@ export interface PullDeps {
   identity(): Promise<Record<string, string> | null>
   getCursors(): Promise<ServerSyncCursors>
   setCursors(cursors: ServerSyncCursors): Promise<void>
-  pull(headers: Record<string, string>, cursors: SyncPullCursors): Promise<SyncPullOutcome>
+  pull(headers: Record<string, string>, cursors: SyncPullCursors, options: { count: boolean }): Promise<SyncPullOutcome>
   lookup(): Promise<NexonIdLookup>
   /** 한 쪽의 SQLite 기록과 굳은 날을 넣고 줄마다 넣었는지를 같은 차례로 돌려준다. 건너뛰거나 기기 표가 받지 않은 줄은 거짓이다 */
   applyRecords(records: readonly PulledRecord[]): Promise<boolean[]>
@@ -127,6 +127,16 @@ export interface PullOptions {
    * 받지 못한다
    */
   maxPages?: number
+  /** 쪽 하나를 넣고 번호를 적은 뒤 부른다. 주면 받기 요청마다 남은 줄 수를 묻는다. 로그인 뒤 받기가 진행을 센다 */
+  onPage?(page: PulledPage): void
+}
+
+/** 넣은 쪽 하나. 로그인 뒤 받기의 진행 모달이 표마다 받은 줄과 전체 줄을 센다. */
+export interface PulledPage {
+  /** 표마다 그 쪽에 실린 줄 수. 넣지 못해 건너뛴 줄도 센다 */
+  delivered: Record<string, number>
+  /** 그 응답의 표마다 남은 줄 수. 서버가 싣지 않았으면 `null` */
+  remaining: Record<string, number> | null
 }
 
 /** 한 번의 받기가 한 일. 화면에 안 쓰고 테스트가 본다. */
@@ -307,7 +317,11 @@ export async function pullServerSync(options: PullOptions = {}, deps: PullDeps =
   try {
     for (let page = 0; page < pageLimit; page += 1) {
       const sent = await deps.getCursors()
-      const outcome = await deps.pull(headers, { nexonAccount: sent.nexonAccount, mapleIds: sent.mapleIds })
+      const outcome = await deps.pull(
+        headers,
+        { nexonAccount: sent.nexonAccount, mapleIds: sent.mapleIds },
+        { count: options.onPage !== undefined },
+      )
       if (outcome.outcome !== 'answered') {
         summary.stopped = true
         break
@@ -366,6 +380,10 @@ export async function pullServerSync(options: PullOptions = {}, deps: PullDeps =
         nexonAccount: response.cursors.nexonAccount,
         mapleIds: response.cursors.mapleIds,
         purgedChangeSeq: response.purgedChangeSeq,
+      })
+      options.onPage?.({
+        delivered: Object.fromEntries(Object.entries(response.records).map(([table, rows]) => [table, rows.length])),
+        remaining: response.remaining ?? null,
       })
       if (!response.hasMore) {
         summary.finished = true

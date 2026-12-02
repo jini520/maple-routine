@@ -51,13 +51,16 @@ export interface PulledSqliteRecord {
   children?: CashbookChildren
 }
 
-/** 받은 굳은 날. 서버의 줄 id 는 기기 조회 기록의 id 와 달라 유일 기준으로 가리킨다. */
-export interface PulledSettledDay {
+/** 받은 굳은 날 구간. 서버는 날짜가 이어진 굳은 날을 묶어 싣는다. 서버의 줄 id 는 기기 조회 기록의 id 와 달라 유일 기준으로 가리킨다. */
+export interface PulledSettledRange {
   table: 'enhancementSettledDays'
   deleted: boolean
   nexonAccountId: string
   enhancementType: string
-  historyDate: string
+  /** 구간의 첫 날 `YYYY-MM-DD` */
+  fromDate: string
+  /** 구간의 끝 날 `YYYY-MM-DD`. 첫 날과 같을 수 있다 */
+  toDate: string
 }
 
 /** 기기 표의 유일 기준. 같은 값의 다른 id 줄은 서버 줄로 바꾼다. 가계부 기록은 손으로 적는 기록이라 기록 id 로만 가린다. */
@@ -167,7 +170,7 @@ async function replaceCashbookChildren(db: SqliteDbConnection, entryId: string, 
 }
 
 /** 받은 쪽 하나에 실린, SQLite 에 넣는 줄. */
-export type PulledRecord = PulledSqliteRecord | PulledSettledDay
+export type PulledRecord = PulledSqliteRecord | PulledSettledRange
 
 /** 한 줄의 쓰기를 되돌리는 자리. 쪽 하나의 트랜잭션 안에서 줄마다 연다. */
 const RECORD_SAVEPOINT = 'pulled_record'
@@ -198,34 +201,41 @@ async function applySqliteIn(db: SqliteDbConnection, record: PulledSqliteRecord)
 }
 
 /**
- * 받은 굳은 날을 조회 기록에 적는다. 지운 굳은 날은 조회 기록 줄을 지운다. 굳은 표시만 내리면 커서가 같아 넥슨을 다시 불러도 합계를
- * 다시 적지 않는다. 그 날의 기기 줄이 대기 표에 있으면 건너뛴다.
+ * 받은 굳은 날 구간을 조회 기록에 날마다 적는다. 지운 구간은 그 날들의 조회 기록 줄을 지운다. 굳은 표시만 내리면 커서가 같아 넥슨을
+ * 다시 불러도 합계를 다시 적지 않는다. 기기 줄이 대기 표에 있는 날은 건너뛴다. 날마다 문장을 보내지 않고 구간마다 문장 하나로 적는다.
  *
  * @param db 부르는 쪽의 트랜잭션 안의 연결
  */
-async function applySettledDayIn(db: SqliteDbConnection, record: PulledSettledDay): Promise<boolean> {
-  const key = [record.nexonAccountId, record.enhancementType, record.historyDate]
-  const { values } = await db.query(
-    'SELECT id FROM enhancement_history_checks WHERE nexon_account_id = ? AND enhancement_type = ? AND history_date = ?',
-    key,
-  )
-  const deviceId = values?.[0]?.id
-  if (typeof deviceId === 'string' && (await isQueued(db, deviceId))) return false
+async function applySettledRangeIn(db: SqliteDbConnection, record: PulledSettledRange): Promise<boolean> {
+  const owner = [record.nexonAccountId, record.enhancementType]
   if (record.deleted) {
-    await db.run('DELETE FROM enhancement_history_checks WHERE nexon_account_id = ? AND enhancement_type = ? AND history_date = ?', key)
+    await db.run(
+      `DELETE FROM enhancement_history_checks
+        WHERE nexon_account_id = ? AND enhancement_type = ? AND history_date BETWEEN ? AND ?
+          AND id NOT IN (SELECT record_id FROM server_sync_queue)`,
+      [...owner, record.fromDate, record.toDate],
+    )
     return true
   }
+  // SELECT 의 WHERE 가 있어야 SQLite 가 ON CONFLICT 를 업서트로 읽는다.
   await db.run(
-    `INSERT INTO enhancement_history_checks (nexon_account_id, enhancement_type, history_date, settled, checked_at)
-     VALUES (?, ?, ?, 1, ?)
+    `WITH RECURSIVE days(day) AS (
+       SELECT ? UNION ALL SELECT date(day, '+1 day') FROM days WHERE day < ?
+     )
+     INSERT INTO enhancement_history_checks (nexon_account_id, enhancement_type, history_date, settled, checked_at)
+     SELECT ?, ?, day, 1, ? FROM days
+      WHERE NOT EXISTS (
+        SELECT 1 FROM enhancement_history_checks checks JOIN server_sync_queue queue ON queue.record_id = checks.id
+         WHERE checks.nexon_account_id = ? AND checks.enhancement_type = ? AND checks.history_date = days.day
+      )
      ON CONFLICT(nexon_account_id, enhancement_type, history_date) DO UPDATE SET settled = 1`,
-    [...key, new Date().toISOString()],
+    [record.fromDate, record.toDate, ...owner, new Date().toISOString(), ...owner],
   )
   return true
 }
 
 function applyIn(db: SqliteDbConnection, record: PulledRecord): Promise<boolean> {
-  return record.table === 'enhancementSettledDays' ? applySettledDayIn(db, record) : applySqliteIn(db, record)
+  return record.table === 'enhancementSettledDays' ? applySettledRangeIn(db, record) : applySqliteIn(db, record)
 }
 
 /**
@@ -236,9 +246,9 @@ export function applyPulledSqliteRecord(record: PulledSqliteRecord): Promise<boo
   return withServerSyncPaused((db) => applySqliteIn(db, record))
 }
 
-/** 받은 굳은 날 하나를 트랜잭션 하나로 적거나 지운다. 그 날의 기기 줄이 대기 표에 있으면 건너뛰고 거짓이다. */
-export function applyPulledSettledDay(record: PulledSettledDay): Promise<boolean> {
-  return withServerSyncPaused((db) => applySettledDayIn(db, record))
+/** 받은 굳은 날 구간 하나를 트랜잭션 하나로 적거나 지운다. */
+export function applyPulledSettledRange(record: PulledSettledRange): Promise<boolean> {
+  return withServerSyncPaused((db) => applySettledRangeIn(db, record))
 }
 
 /**
@@ -270,7 +280,7 @@ export async function applyPulledRecords(records: readonly PulledRecord[]): Prom
   } catch {
     const applied: boolean[] = []
     for (const record of records) {
-      const one = record.table === 'enhancementSettledDays' ? applyPulledSettledDay(record) : applyPulledSqliteRecord(record)
+      const one = record.table === 'enhancementSettledDays' ? applyPulledSettledRange(record) : applyPulledSqliteRecord(record)
       applied.push(await one.catch(() => false))
     }
     return applied
