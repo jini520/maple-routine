@@ -3,26 +3,24 @@
  * 종류를 가리지 않고 입력 카드 안 목록에 떠 그중에서 고른다. 종류는 고른 아이템의 종류로, 특수스킬 반지는 고른 줄의 레벨로
  * 적는다. 목록에 없는 아이템은 넣을 수 없다. 넣은 아이템에는 날짜가 없어 머리에 날짜가 없다.
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Image, Pressable, View } from 'react-native'
 
 import { Text } from '../../components/atoms'
 import { BottomSheet } from '../../components/organisms/BottomSheet/BottomSheet'
-import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { openInputCard } from '@maple-routine/core/features/input-card/store'
 import { addToInventory } from '@maple-routine/core/features/inventory/actions'
+import { inventoryOwnerKeyOf, useInventoryAddForm } from '@maple-routine/core/features/inventory/add-form'
 import { catalogMatches, inventoryCatalog, type CatalogItem } from '@maple-routine/core/features/inventory/catalog'
-import { loadInventoryOwners, type InventoryOwner } from '@maple-routine/core/features/inventory/load'
+import { INVENTORY_FAILURES } from '@maple-routine/core/features/inventory/copy'
+import type { InventoryOwner } from '@maple-routine/core/features/inventory/load'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
-import { countsQuantity } from '@maple-routine/core/lib/cashbook/categories'
 import { naturalAspectStyle } from '../../lib/image-aspect'
 import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
 import { SaveRow } from '../cashbook/income/form-shared'
 import { AmountInput, FieldCard, FieldRow, SelectRow } from '../cashbook/sheet-fields'
-
-const ownerKeyOf = (owner: Pick<InventoryOwner, 'accountId' | 'worldKey'>): string => `${owner.accountId}|${owner.worldKey}`
 
 /**
  * 보기 한 줄. 첫 줄은 메이플 ID 이름, 둘째 줄은 월드 아이콘과 그 메이플 ID · 월드의 대표 캐릭터 이름이다. 같은 메이플 ID 라도
@@ -57,23 +55,12 @@ function OwnerOption(props: { owner: InventoryOwner; selected: boolean; testID: 
 /** @param props.catalog 고를 수 있는 아이템. 비우면 서버 아이템 표다 */
 export function InventoryAddSheet(props: { onClose: () => void; catalog?: readonly CatalogItem[] }): React.JSX.Element {
   const catalog = props.catalog ?? inventoryCatalog()
-  const [owners, setOwners] = useState<readonly InventoryOwner[]>([])
-  const [ownerKey, setOwnerKey] = useState<string | null>(null)
-  const [item, setItem] = useState<CatalogItem | null>(null)
-  const [quantityText, setQuantityText] = useState('')
+  const form = useInventoryAddForm()
+  const { owners, item, draft } = form
   const [saving, setSaving] = useState(false)
 
-  useEffect(() => {
-    void loadInventoryOwners(new Date()).then(setOwners, () => undefined)
-  }, [])
-
-  const owner = owners.find((each) => ownerKeyOf(each) === ownerKey) ?? null
-  const counts = item !== null && countsQuantity(item.kind)
-  const quantity = counts ? mesoValueOf(quantityText) : 1
-  const canSave = owner !== null && item !== null && quantity > 0
-
   function pickItem(key: string): void {
-    setItem(catalog.find((each) => each.key === key) ?? null)
+    form.setItem(catalog.find((each) => each.key === key) ?? null)
   }
 
   function openItemCard(): void {
@@ -92,20 +79,13 @@ export function InventoryAddSheet(props: { onClose: () => void; catalog?: readon
   }
 
   async function save(): Promise<void> {
-    if (owner === null || item === null) return
+    if (draft === null) return
     setSaving(true)
     try {
-      await addToInventory({
-        accountId: owner.accountId,
-        worldKey: owner.worldKey,
-        itemKey: item.itemKey,
-        itemKindKey: item.kind,
-        quantity,
-        ringLevel: item.ringLevel,
-      })
+      await addToInventory(draft)
       props.onClose()
     } catch {
-      useToastStore.getState().showError('아이템을 넣지 못했습니다')
+      useToastStore.getState().showError(INVENTORY_FAILURES.add)
       setSaving(false)
     }
   }
@@ -116,7 +96,7 @@ export function InventoryAddSheet(props: { onClose: () => void; catalog?: readon
       label="아이템 넣기"
       onClose={props.onClose}
       header={<Text className="text-base font-bold text-text">아이템 넣기</Text>}
-      footer={<SaveRow editing={false} canSave={canSave && !saving} saving={saving} onSave={() => void save()} />}
+      footer={<SaveRow editing={false} canSave={draft !== null && !saving} saving={saving} onSave={() => void save()} />}
     >
       <View className="gap-3 px-4">
         <FieldCard>
@@ -124,11 +104,11 @@ export function InventoryAddSheet(props: { onClose: () => void; catalog?: readon
             testID="inventory-add-owner"
             label="메이플 ID · 월드"
             placeholder="메이플 ID · 월드 선택"
-            options={owners.map((each) => ({ value: ownerKeyOf(each), label: each.label }))}
-            selected={ownerKey}
-            onSelect={setOwnerKey}
+            options={owners.map((each) => ({ value: inventoryOwnerKeyOf(each), label: each.label }))}
+            selected={form.ownerKey}
+            onSelect={form.setOwnerKey}
             renderOption={(option, isSelected) => {
-              const owner = owners.find((each) => ownerKeyOf(each) === option.value)
+              const owner = owners.find((each) => inventoryOwnerKeyOf(each) === option.value)
               return owner === undefined ? null : (
                 <OwnerOption owner={owner} selected={isSelected} testID={`inventory-add-owner-row-${option.value ?? ''}`} />
               )
@@ -144,7 +124,7 @@ export function InventoryAddSheet(props: { onClose: () => void; catalog?: readon
               </Text>
             </Pressable>
           </FieldRow>
-          {counts && (
+          {form.counts && (
             <FieldRow label="수량">
               <AmountInput
                 testID="inventory-add-quantity"
@@ -152,8 +132,8 @@ export function InventoryAddSheet(props: { onClose: () => void; catalog?: readon
                 context={item?.name}
                 unit="개"
                 chips={COUNT_QUICK_ADDS}
-                value={quantityText}
-                onChange={setQuantityText}
+                value={form.quantityText}
+                onChange={form.setQuantityText}
               />
               <Text className="ml-1.5 shrink-0 text-xs text-text-muted">개</Text>
             </FieldRow>

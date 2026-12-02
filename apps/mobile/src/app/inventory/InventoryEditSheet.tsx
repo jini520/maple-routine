@@ -7,35 +7,29 @@ import { View } from 'react-native'
 
 import { Text } from '../../components/atoms'
 import { BottomSheet } from '../../components/organisms/BottomSheet/BottomSheet'
-import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { editInventoryRemaining } from '@maple-routine/core/features/inventory/actions'
-import type { InventoryCell } from '@maple-routine/core/features/inventory/cells'
+import { INVENTORY_FAILURES } from '@maple-routine/core/features/inventory/copy'
+import { useInventoryEditForm } from '@maple-routine/core/features/inventory/edit-form'
 import { inventoryItemNameOf } from '@maple-routine/core/features/inventory/item-look'
+import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { SaveRow } from '../cashbook/income/form-shared'
 import { AmountInput, FieldCard, FieldRow } from '../cashbook/sheet-fields'
 import { InventoryItemBlock } from './InventorySaleSheet'
 
-type ItemCell = Extract<InventoryCell, { kind: 'item' }>
-
-export function InventoryEditSheet(props: { cell: ItemCell; owner: string; onClose: () => void }): React.JSX.Element {
+export function InventoryEditSheet(props: { cell: InventoryItemCell; owner: string; onClose: () => void }): React.JSX.Element {
   const { cell } = props
-  const [quantityText, setQuantityText] = useState(String(cell.count))
+  const form = useInventoryEditForm(cell)
   const [saving, setSaving] = useState(false)
-  const remaining = mesoValueOf(quantityText)
-  // 0 개로 고치는 것은 삭제다. 삭제는 팝오버의 `삭제` 가 확인을 묻고 한다.
-  // 구매로 보관한 몫은 그 구매 기록이 정한다. 수정으로는 아직 남은 그 몫 아래로 내리지 못한다.
-  const floor = Math.max(1, cell.item.purchased - cell.item.used)
-  const canSave = remaining >= floor && remaining !== cell.count
 
   async function save(): Promise<void> {
     setSaving(true)
     try {
-      await editInventoryRemaining(cell.item.id, remaining)
+      await editInventoryRemaining(cell.item.id, form.remaining)
       props.onClose()
     } catch {
-      useToastStore.getState().showError('아이템을 고치지 못했습니다')
+      useToastStore.getState().showError(INVENTORY_FAILURES.edit)
       setSaving(false)
     }
   }
@@ -46,7 +40,7 @@ export function InventoryEditSheet(props: { cell: ItemCell; owner: string; onClo
       label="아이템 수정"
       onClose={props.onClose}
       header={<Text className="text-base font-bold text-text">아이템 수정</Text>}
-      footer={<SaveRow editing canSave={canSave && !saving} saving={saving} onSave={() => void save()} />}
+      footer={<SaveRow editing canSave={form.canSave && !saving} saving={saving} onSave={() => void save()} />}
     >
       <View className="gap-3 px-4">
         <FieldCard>
@@ -58,8 +52,8 @@ export function InventoryEditSheet(props: { cell: ItemCell; owner: string; onClo
               context={inventoryItemNameOf(cell.itemKey)}
               unit="개"
               chips={COUNT_QUICK_ADDS}
-              value={quantityText}
-              onChange={setQuantityText}
+              value={form.quantityText}
+              onChange={form.setQuantityText}
             />
             <Text className="ml-1.5 shrink-0 text-xs text-text-muted">개</Text>
           </FieldRow>
