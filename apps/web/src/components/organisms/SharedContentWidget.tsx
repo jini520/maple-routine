@@ -1,6 +1,6 @@
 import type { SharedContentGroupView, SharedContentItemView, SharedMapleIdContentsView } from '@maple-routine/core/features/today/view-model'
 
-import { contentIconOf } from '../../lib/content-icon'
+import { contentIconOf } from '@maple-routine/core/features/content-scheduler/content-art'
 import { ClearBadge } from '../atoms/ClearBadge'
 import { CropImage } from '../atoms/CropImage'
 import { Fraction } from '../atoms/Fraction'

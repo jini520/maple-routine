@@ -277,13 +277,16 @@ export function CharacterAccordion(props: {
           </View>
 
           {/* 펼칠 수 없는 카드에는 안 세운다. 눌러도 아무 일이 없는 셰브런은 거짓 어포던스다. */}
-          {!keyLost &&
-            !cannotStateAmount &&
-            (isExpanded ? (
-              <ChevronUpIcon testID="accordion-chevron" className="h-4 w-4 text-text-muted" strokeWidth={2} aria-hidden />
-            ) : (
-              <ChevronDownIcon testID="accordion-chevron" className="h-4 w-4 text-text-muted" strokeWidth={2} aria-hidden />
-            ))}
+          {!keyLost && !cannotStateAmount && (
+            // lucide 그림은 `testID` 를 넘기지 않아 감싼 상자가 받는다.
+            <View testID="accordion-chevron">
+              {isExpanded ? (
+                <ChevronUpIcon className="h-4 w-4 text-text-muted" strokeWidth={2} aria-hidden />
+              ) : (
+                <ChevronDownIcon className="h-4 w-4 text-text-muted" strokeWidth={2} aria-hidden />
+              )}
+            </View>
+          )}
         </CardHeader>
 
         {isExpanded &&

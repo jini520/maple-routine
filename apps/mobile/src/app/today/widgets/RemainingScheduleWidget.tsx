@@ -9,26 +9,40 @@
  * ③ 순서는 탭을 바꿀 때마다 core 의 `orderScheduleRows` 로 세운다. 동기화 실패가 맨 아래, 그다음 남은 개수 많은 순, 동수면
  *    캐릭터 관리 순서다. 뷰모델은 관리 순서까지만 준다. 웹 위젯도 같은 함수를 쓴다.
  *
+ * 접힌 수와 펼친 본문(`ScheduleChecklist`)은 둘 다 캐릭터의 체크리스트를 탭으로 고른 것(`cycleChecklistOf`)이라 센 것과 보이는
+ * 것이 늘 같다.
+ *
  * @see docs/features/today.md 위젯 정책
  */
 
 import { useEffect, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Image, Pressable, View } from 'react-native'
 
 import { Badge, ChevronDownIcon, ChevronUpIcon, Text } from '../../../components/atoms'
 import { Segment } from '../../../components/molecules/Segment/Segment'
 import { CharacterAvatar } from '../../../components/molecules/CharacterAvatar/CharacterAvatar'
 import { UnknownCharacterFace } from '../../../components/molecules/CharacterAvatar/UnknownCharacterFace'
-import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
+import { naturalAspectStyle } from '../../../lib/image-aspect'
 import { CYCLE_LABEL } from '@maple-routine/core/features/schedule-alert/notification-text'
 import { useScheduleAlertOpenStore } from '@maple-routine/core/features/schedule-alert/open-request'
-import { cycleRemainingOf, orderScheduleRows, type ScheduleCycle } from '@maple-routine/core/features/remaining-schedule/order'
-import type { RemainingBossView, ScheduleRowView } from '@maple-routine/core/features/today/view-model'
+import {
+  cycleChecklistOf,
+  orderScheduleRows,
+  type CycleChecklist,
+  type ScheduleCycle,
+} from '@maple-routine/core/features/remaining-schedule/order'
+import type { ScheduleRowView } from '@maple-routine/core/features/today/view-model'
+import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
+import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
+import { ClearBadge, ScheduleChecklist } from './ScheduleChecklist'
 import type { WidgetProps } from './types'
 
 /** 행 초상화 지름. 목록 밀도(행 45px)에 맞춘 값이라 `FACE_AVATAR_SIZE`(36)보다 작다. */
 const PORTRAIT_PX = 32
+
+/** 월드 엠블럼 높이. 웹 위젯 머리와 같은 값이다. 폭은 그림의 비율을 따른다 */
+const EMBLEM_HEIGHT_PX = 15
 
 /**
  * 숫자 칸의 바닥(천장이 아니다).
@@ -46,15 +60,14 @@ type Cycle = (typeof CYCLE_LABELS)[number]
 /** 탭 글자에서 core 의 탭 값으로 */
 const CYCLE_OF: Readonly<Record<Cycle, ScheduleCycle>> = { 일일: 'daily', 주간: 'weekly', 월간: 'monthly' }
 
-/** 한 주기에 남은 것. 뷰모델의 배열을 고를 뿐 새 판정을 하지 않는다 */
-type CycleItems = ReturnType<typeof cycleRemainingOf>
-
-function cycleItems(row: ScheduleRowView, cycle: Cycle): CycleItems {
-  return cycleRemainingOf(row, CYCLE_OF[cycle])
+/** 한 탭에 남은 퀘스트 수 · 보스 수. 펼친 본문의 `남은 수/전체` 와 같은 묶음에서 센다 */
+interface CycleCounts {
+  quests: number
+  bosses: number
 }
 
-function itemCount(items: CycleItems): number {
-  return items.quests.length + items.bosses.length
+function countsOf(checklist: CycleChecklist): CycleCounts {
+  return { quests: checklist.quests?.remaining.length ?? 0, bosses: checklist.bosses?.remaining.length ?? 0 }
 }
 
 const VALUE_CLASS = 'text-right text-xs font-bold leading-tight text-text'
@@ -83,29 +96,24 @@ function Amount(props: { label: string; count: number }): React.JSX.Element {
  * 탭 이름만으로 뜻이 닫히는 자리에도 라벨을 두는 대신 규칙이 하나로 준다. 값이 있는 묶음이
  * 자기 이름과 함께 선다. 그래서 탭마다 다른 모양을 만들 분기가 없다.
  */
-function Amounts(props: { items: CycleItems }): React.JSX.Element {
-  const { items } = props
+function Amounts(props: { counts: CycleCounts }): React.JSX.Element {
+  const { counts } = props
 
   return (
     <View testID="schedule-stats" className="shrink-0 flex-row items-center gap-2.5">
-      {items.quests.length > 0 && <Amount label="퀘스트" count={items.quests.length} />}
-      {items.bosses.length > 0 && <Amount label="보스" count={items.bosses.length} />}
+      {counts.quests > 0 && <Amount label="퀘스트" count={counts.quests} />}
+      {counts.bosses > 0 && <Amount label="보스" count={counts.bosses} />}
     </View>
   )
 }
 
-/** 상태 배지. 톤 둘뿐이라 `Badge` atom(primary/third)이 아니라 여기서 인라인으로 둔다. */
-function StatusBadge(props: { testID: string; tone: 'clear' | 'issue'; label: string }): React.JSX.Element {
-  // 같은 줄에 서는 난이도 배지가 `mini` 라 이것도 `mini` 다. 같은 곳에 서는 배지는 같은 크기를 쓴다.
+/** 실패 배지. `CLEAR` 배지와 같은 크기 · 두께다. 같은 자리에 서는 배지는 같은 크기를 쓴다 */
+function IssueBadge(props: { issue: 'unavailable' | 'failed' }): React.JSX.Element {
+  // 문구가 처방을 가른다. 조회 불가는 영구라 캐릭터 관리에서 손봐야 하고, 동기화 실패는
+  // 새로고침이면 풀린다. 한 말로 덮으면 사용자가 새로고침만 반복한다.
   return (
-    <Badge
-      variant={props.tone === 'clear' ? 'secondary' : 'error'}
-      size="xs"
-      weight="bold"
-      testID={props.testID}
-      className="shrink-0"
-    >
-      {props.label}
+    <Badge variant="error" size="xs" weight="bold" testID="schedule-issue" className="shrink-0">
+      {props.issue === 'unavailable' ? '조회 불가' : '동기화 실패'}
     </Badge>
   )
 }
@@ -130,85 +138,19 @@ function Portrait(props: { row: ScheduleRowView }): React.JSX.Element {
   )
 }
 
-/** 본문의 항목 하나. 이름만 있는 알약. 보스는 아래 `BossChip` 이 난이도를 앞에 단다. */
-function NameChip(props: { name: string }): React.JSX.Element {
-  return (
-    <Text
-      testID="schedule-detail-chip"
-      numberOfLines={1}
-      className="rounded-md bg-surface px-1.5 py-0.5 text-11 leading-tight text-text"
-    >
-      {props.name}
-    </Text>
-  )
-}
-
-/**
- * 보스 한 줄. 난이도는 공용 `Badge` 가 그린다.
- *
- * 이 화면만의 표기를 새로 만들지 않는 것이 요점이다. 같은 난이도가 보스 스케줄러·수익 화면과
- * 다른 색으로 보이면 그것이 같은 값이라는 것을 사람이 알아볼 수 없다.
- */
-function BossChip(props: { boss: RemainingBossView }): React.JSX.Element {
-  return (
-    <View testID="schedule-detail-boss" className="flex-row items-center gap-1">
-      {/* 작은 크기. 20px 배지가 줄 높이를 혼자 정하고 있었다. */}
-      <Badge variant={props.boss.difficulty} size="xs">
-        {DIFFICULTY_NAME[props.boss.difficulty]}
-      </Badge>
-      <Text numberOfLines={1} className="text-11 leading-tight text-text">
-        {props.boss.name}
-      </Text>
-    </View>
-  )
-}
-
-/**
- * 이름표는 **묶음이 둘일 때만**(주간) 붙는다. 여기서 라벨이 하는 일은 퀘스트 칩과 보스 칩을
- * 가르는 것 이라, 그릴 묶음이 하나뿐이면 할 일이 없다(접힘은 묶음마다 수치가 붙어 사정이 다르다).
- */
-function DetailGroup(props: { label: string | null; children: React.ReactNode }): React.JSX.Element {
-  return (
-    <View className="gap-1">
-      {props.label !== null && (
-        <Text className="text-11 font-bold tracking-[.02em] text-text-muted">
-          {props.label}
-        </Text>
-      )}
-      <View className="flex-row flex-wrap items-center gap-1">{props.children}</View>
-    </View>
-  )
-}
-
-/**
- * 펼친 본문. 그 탭의 항목을 이름으로 낱개로 센다.
- *
- * 자르지 않는다. 일퀘가 여덟이면 여덟을 다 적는다. 외 3개로 접으면 펼친 이유가 사라진다.
- * 늘어난 높이는 `resolveWidgetPositions` 가 아래 타일을 밀어 흡수한다.
- */
-function ScheduleDetail(props: { items: CycleItems; cycle: Cycle }): React.JSX.Element {
-  const { items, cycle } = props
-  const labelled = cycle === '주간'
+/** 이름 앞의 월드 엠블럼. 월드를 모르면 자리를 비우지 않고 이름이 당겨 선다 */
+function WorldEmblem(props: { worldKey: string | null }): React.JSX.Element | null {
+  const emblem = worldEmblemUrl(props.worldKey)
+  if (emblem === null) return null
 
   return (
-    <View testID="schedule-detail" className="gap-2 pb-2.5 pl-10 pt-0.5">
-      {items.quests.length > 0 && (
-        <DetailGroup label={labelled ? '퀘스트' : null}>
-          {/* 키가 이름이면 안 된다. `[주간 퀘스트] 타락한 세계수 주간 임무` 와 `… 정화에 대한
-              보답` 이 둘 다 `타락한 세계수` 로 접혀 같은 키가 둘이 된다. */}
-          {items.quests.map((name, index) => (
-            <NameChip key={`${name}-${String(index)}`} name={name} />
-          ))}
-        </DetailGroup>
-      )}
-      {items.bosses.length > 0 && (
-        <DetailGroup label={labelled ? '보스' : null}>
-          {items.bosses.map((boss) => (
-            <BossChip key={`${boss.difficulty}-${boss.bossKey ?? boss.name}`} boss={boss} />
-          ))}
-        </DetailGroup>
-      )}
-    </View>
+    <Image
+      testID="schedule-emblem"
+      accessibilityLabel={worldNameOf(props.worldKey, '')}
+      source={emblem}
+      style={naturalAspectStyle(emblem, { height: EMBLEM_HEIGHT_PX })}
+      resizeMode="contain"
+    />
   )
 }
 
@@ -219,45 +161,43 @@ function ScheduleRow(props: {
   onToggle: () => void
 }): React.JSX.Element {
   const { row, cycle } = props
-  const items = cycleItems(row, cycle)
-  // 펼칠 것이 없는 행은 누를 수도 없다. CLEAR 는 보여 줄 것이 없고, 실패는 **모른다**.
-  const openable = row.syncIssue === null && itemCount(items) > 0
+  const checklist = cycleChecklistOf(row.checklist, CYCLE_OF[cycle])
+  const cleared = row.syncIssue === null && checklist.remainingCount === 0
+  // 다 끝낸 행도 끝낸 것을 보려고 연다. 그 탭에 담긴 항목이 없는 행은 보여 줄 것이 없고, 실패는 **모른다**.
+  const openable = row.syncIssue === null && (checklist.quests !== null || checklist.bosses !== null)
 
   const head = (
     <View testID="schedule-row" className="flex-row items-center gap-2 py-1.5">
       <Portrait row={row} />
-      <Text
-        testID="schedule-name"
-        numberOfLines={1}
-        className="min-w-0 flex-1 text-xs font-semibold text-text"
-      >
-        {row.characterName}
-      </Text>
+      <View className="min-w-0 flex-1 flex-row items-center gap-[3px]">
+        <WorldEmblem worldKey={row.worldKey} />
+        <Text testID="schedule-name" numberOfLines={1} className="min-w-0 shrink text-xs font-semibold text-text">
+          {row.characterName}
+        </Text>
+      </View>
       {row.syncIssue !== null ? (
-        // 문구가 처방을 가른다. 조회 불가는 영구라 캐릭터 관리에서 손봐야 하고, 동기화 실패는
-        // 새로고침이면 풀린다. 한 말로 덮으면 사용자가 새로고침만 반복한다.
-        <StatusBadge
-          testID="schedule-issue"
-          tone="issue"
-          label={row.syncIssue === 'unavailable' ? '조회 불가' : '동기화 실패'}
-        />
-      ) : itemCount(items) === 0 ? (
-        <StatusBadge testID="schedule-clear" tone="clear" label="CLEAR" />
+        <IssueBadge issue={row.syncIssue} />
+      ) : cleared ? (
+        <ClearBadge testID="schedule-clear" />
       ) : (
-        <Amounts items={items} />
+        <Amounts counts={countsOf(checklist)} />
       )}
-      {openable &&
-        (props.expanded ? (
-          <ChevronUpIcon testID="schedule-chevron" className="h-3.5 w-3.5 shrink-0 text-text-muted" strokeWidth={2.5} aria-hidden />
-        ) : (
-          <ChevronDownIcon testID="schedule-chevron" className="h-3.5 w-3.5 shrink-0 text-text-disabled" strokeWidth={2.5} aria-hidden />
-        ))}
+      {openable && (
+        // lucide 그림은 `testID` 를 넘기지 않아 감싼 상자가 받는다.
+        <View testID="schedule-chevron" className="shrink-0">
+          {props.expanded ? (
+            <ChevronUpIcon className="h-3.5 w-3.5 text-text-muted" strokeWidth={2.5} aria-hidden />
+          ) : (
+            <ChevronDownIcon className="h-3.5 w-3.5 text-text-disabled" strokeWidth={2.5} aria-hidden />
+          )}
+        </View>
+      )}
     </View>
   )
 
   return (
-    // 행마다 `card-inset` 칸 하나. 칸의 색이 행 사이 경계라 구분선을 긋지 않는다.
-    <View testID="schedule-row-cell" className="rounded-[10px] bg-card-inset px-2.5">
+    // 행마다 칸 하나. 칸의 색이 행 사이 경계라 구분선을 긋지 않는다. 다 끝낸 행은 `CLEAR` 배지와 같은 색 계열의 옅은 바탕이다.
+    <View testID="schedule-row-cell" className={`rounded-[10px] px-2.5 ${cleared ? 'bg-secondary-tint' : 'bg-card-inset'}`}>
       {openable ? (
         <Pressable testID="schedule-toggle" role="button" aria-expanded={props.expanded} onPress={props.onToggle}>
           {head}
@@ -265,7 +205,7 @@ function ScheduleRow(props: {
       ) : (
         head
       )}
-      {openable && props.expanded && <ScheduleDetail items={items} cycle={cycle} />}
+      {openable && props.expanded && <ScheduleChecklist checklist={checklist} />}
     </View>
   )
 }

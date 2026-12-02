@@ -188,7 +188,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-055](./adr/ADR-055_theme_backdrops.md) | 🟢 | theme | 테마 배경 그림 |
 | [ADR-056+072+164+182](./adr/ADR-056+072+164+182_notifications_local.md) | 🟢 | notifications | 알림 예약과 공지 구독 |
 | [ADR-057+125+198+227+262+282+391](./adr/ADR-057+125+198+227+262+282+391_notice_feed.md) | 🟢 | notice | 운영자 공지와 넥슨 공지 |
-| [ADR-058+087+176+179+248+355](./adr/ADR-058+087+176+179+248+355_today_widgets.md) | 🟢 | today | today 위젯 격자 · MASPI 위젯 |
+| [ADR-058+087+176+179+248+355+421](./adr/ADR-058+087+176+179+248+355+421_today_widgets.md) | 🟢 | today | today 위젯 격자 · MASPI 위젯 |
 | [ADR-089+218+249](./adr/ADR-089+218+249_today_quick-links.md) | 🟢 | today | today 빠른 이동 · 가계부 분류 칸 · MASPI · 거래 내역 칸 |
 | [ADR-059+136+224+346+348+370+377+384+385](./adr/ADR-059+136+224+346+348+370+377+384+385_navigation_stack.md) | 🟢 | navigation | 화면 스택과 하단바 |
 | [ADR-060+073+079+085+088+107+109+130+133+314+376](./adr/ADR-060+073+079+085+088+107+109+130+133+314+376_design-system_components.md) | 🟢 | design-system | 공용 부품의 계층과 기본 부품 |

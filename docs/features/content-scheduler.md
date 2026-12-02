@@ -25,7 +25,7 @@ core 소스(`packages/core/`)
 |---|---|
 | `features/content-scheduler/content-lists.ts` | 탭마다 카드에 그릴 묶음 목록(`characterContentList` · `sharedContentList`)과 컨텐츠 관리의 묶음(`contentManageGroups`). 앱 화면과 웹 페이지가 같은 함수로 목록을 만든다 |
 | `features/content-scheduler/content-status.ts` | 카드 한 줄의 이름 · 상태 배지 · 진행률 바 · 그림 여부(`dailyContentStatus` · `weeklyContentStatus`). 무릉도장 · 성실한 조사 · 에픽 던전 `마감` 의 예외도 여기서 가른다 |
-| `features/content-scheduler/content-art.ts` | 컨텐츠 표 줄의 그림(배경 · 아이콘 · 자르기). 스케줄러 카드와 관리 줄이 함께 쓴다 |
+| `features/content-scheduler/content-art.ts` | 컨텐츠 표 줄의 그림(배경 · 아이콘 · 자르기)과 줄 앞의 작은 그림(`contentIconOf`). 스케줄러 카드 · 관리 줄 · today 남은 스케줄이 함께 쓴다 |
 | `features/content-scheduler/content-completion.ts` | 완료 판정과 링 진행률. 카드의 완료 배지, today 의 남은 스케줄, 미완료 스케줄 알림도 이 파일을 쓴다 |
 | `features/content-scheduler/content-groups.ts` | 목록의 카테고리 묶음과 묶음 제목 옆 수. 수는 링과 같은 함수로 세고 에픽 던전만 주간 한도가 분모다 |
 | `features/content-scheduler/manage-draft.ts` | 컨텐츠 관리의 초안. 줄 누르기(`toggledContentManageDraft` · `toggledSharedManageDraft`), 저장된 목록에 얹기, 바꾼 것 고르기. 앱 화면 · 웹 창 · 저장 함수가 같이 쓴다 |

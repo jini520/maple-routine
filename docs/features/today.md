@@ -13,7 +13,8 @@ core 소스(`packages/core/`)
 | `features/today/view-model.ts` | `buildTodayViewModel`. 위젯이 읽는 값을 한 번에 만드는 순수 함수 |
 | `features/today/next-party.ts` | 다음 파티 스케줄 위젯이 그릴 회차 고르기 · D-day 줄 글자 |
 | `features/remaining-schedule/remaining-schedule.ts` | 캐릭터 하나의 체크리스트(끝낸 것 포함)와 거기서 고른 남은 것. 미완료 스케줄 알림과 같은 함수다 |
-| `features/remaining-schedule/order.ts` | 남은 스케줄 탭마다의 캐릭터 차례(`orderScheduleRows`)와, 웹이 그리는 탭마다의 체크리스트 묶음(`cycleChecklistOf`) |
+| `features/remaining-schedule/order.ts` | 남은 스케줄 탭마다의 캐릭터 차례(`orderScheduleRows`)와, 앱과 웹이 그리는 탭마다의 체크리스트 묶음(`cycleChecklistOf`) |
+| `features/content-scheduler/content-art.ts` | 컨텐츠 줄 앞의 작은 그림(`contentIconOf`). 앱과 웹의 남은 스케줄 · 웹 공유 컨텐츠가 함께 쓴다 |
 | `features/today/weekly-income.ts` | 이번 주 수익의 세그먼트(`순수익` · `수입` · `지출`)마다의 값 · 캐릭터 상위 셋 · 순수익 글자. 앱과 웹 위젯이 함께 쓴다 |
 | `features/maple-id/owners.ts` · `features/maple-id/use-maple-id-owners.ts` | 캐릭터마다의 메이플 ID 와 메이플 ID 의 차례(넥슨 계정 차례) |
 | `features/today/shared-maple-id.ts` | 앱 공유 컨텐츠 위젯에서 고른 메이플 ID. 메모리에만 들고 today 화면이 언마운트되면 비운다 |
@@ -46,6 +47,7 @@ core 소스(`packages/core/`)
 | `components/organisms/WidgetSelect/` | 위젯 제목 줄의 메이플 ID 드롭다운 버튼 |
 | `app/today/widgets/types.ts` | 위젯 id 와 프롭 형식 |
 | `app/today/widgets/*Widget.tsx` | 위젯 열 개. 다음 파티 스케줄의 회차 카드 부품은 `app/party-appointments/` 것을 쓴다 |
+| `app/today/widgets/ScheduleChecklist.tsx` | 남은 스케줄 행을 펼친 본문. 묶음마다 `남은 수/전체` · 남은 것의 아이콘과 이름 · `완료 n` 과 흐린 아이콘 |
 | `app/today/quick-links.ts` | 빠른 이동 칸마다 가는 화면 · 아이콘과, 칸을 칠하는 색. 서버 분류 표에 없는 가계부 분류의 칸을 가린다 |
 | `app/today/QuickLinksSheet.tsx` | 빠른 이동 편집 시트 |
 | `app/today/TodayLoadingModal.tsx` | 처음 불러오는 동안 띄우는 모달 |
@@ -75,7 +77,7 @@ core 소스(`packages/core/`)
 | `components/molecules/MapleIdBlock.tsx` · `PageButtons.tsx` | 메이플 ID 이름과 그 칸 · 메이플 ID 쪽을 넘기는 이전 · 다음 단추 |
 | `components/molecules/BossIcon.tsx` · `QuestIcon.tsx` | 남은 스케줄 줄 앞의 보스 초상 · 지역 아이콘 |
 | `lib/countdown.ts` · `lib/use-now.ts` | 초기화까지의 숫자 타일 글자 · 정한 간격마다 바뀌는 지금 시각 |
-| `lib/paging.ts` · `lib/name-lines.ts` · `lib/content-icon.ts` | 메이플 ID 쪽 나누기 · 칸 머리 이름을 두 줄로 나누기 · 컨텐츠 줄 앞의 그림 |
+| `lib/paging.ts` · `lib/name-lines.ts` | 메이플 ID 쪽 나누기 · 칸 머리 이름을 두 줄로 나누기 |
 
 ## 값
 
@@ -202,17 +204,20 @@ WidgetGrid            px-4 pt-2
 #### 남은 스케줄과 공유 컨텐츠
 
 남은 스케줄은 공유 컨텐츠를 세지 않는다. 공유 컨텐츠는 캐릭터 수와 관계없이 항목마다 한 줄이다.
-남은 스케줄의 행을 누르면 그 탭의 항목 이름이 타일 안에서 펼쳐지고, 한 번에 한 행만 열린다.
+남은 스케줄의 행을 누르면 그 탭의 체크리스트가 타일 안에서 펼쳐지고, 한 번에 한 행만 열린다. 처음에는 모두 접혀 있다. 펼치면 이름
+아래에 묶음마다 `남은 수/전체`(다 끝냈으면 `CLEAR`)가 서고, 남은 퀘스트는 지역 아이콘과 이름, 남은 보스는 초상 · 난이도 배지 · 이름이다.
+끝낸 것은 이름 없이 `완료 n` 옆의 흐린 아이콘이다. 다 끝낸 행도 끝낸 것을 보려고 펼칠 수 있다([[ADR-058]] 결정 19). 행 머리는 얼굴 ·
+월드 엠블럼 · 이름 · 수치나 배지 · 셰브런이다.
 미완료 스케줄 알림([[ADR-056]] 결정 15)을 누르면 today 가 열리고 세그먼트가 알림의 주기로 선다.
 
 | | 남은 스케줄 | 공유 컨텐츠 |
 |---|---|---|
 | 기준 | 캐릭터마다 한 줄 | 항목마다 한 줄 |
 | 탭 · 열 | 일일 · 주간 · 월간 탭([[ADR-058]] 결정 23) | 두 열([[ADR-058]] 결정 24) |
-| 완료 | `CLEAR` 배지. 대상이 없던 캐릭터도 같다 | 체크박스와 취소선. 누를 수 없다 |
+| 완료 | `CLEAR` 배지와 보조색의 옅은 바탕 칸. 대상이 없던 캐릭터도 같다 | 체크박스와 취소선. 누를 수 없다 |
 | 순서 | 실패는 맨 아래, 그 탭에 남은 개수가 많은 순, 같으면 캐릭터 관리 순서 | `sharedGroupOrder`. 줄 수가 가장 비슷해지는 곳에서 두 열로 나눈다 |
 | 수치 | `퀘스트 N개` · `보스 N개`. 합계는 없다 | 진행 횟수 `n/max`. 에픽 던전 제목 줄에 주간 한도 `n/3` |
-| 누르면 | 그 행이 펼쳐진다 | 아무 일도 없다 |
+| 누르면 | 그 행이 펼쳐진다. 그 탭에 항목이 없는 행과 실패한 행은 누를 수 없다 | 아무 일도 없다 |
 
 ### 조회
 
@@ -254,7 +259,7 @@ WidgetGrid            px-4 pt-2
 ## 웹
 
 시안은 Figma `Web/today` 이고, 무엇을 정했는지는 [[ADR-335]] 결정 25 에 있다. 앱의 격자 · 배치 좌표 · 위젯 등록 표는 쓰지 않고
-줄을 고정해 놓는다. 값은 앱과 같고, 넓은 폭이라 앱이 고르게 하거나 접어 둔 것(메이플 ID · 끝낸 항목)을 펼쳐 보인다.
+줄을 고정해 놓는다. 값은 앱과 같고, 넓은 폭이라 앱이 고르게 하거나 접어 둔 것(메이플 ID · 캐릭터마다의 체크리스트)을 펼쳐 보인다.
 
 ### 화면 구성
 

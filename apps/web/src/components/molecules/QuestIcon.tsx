@@ -1,4 +1,4 @@
-import { contentIconOf } from '../../lib/content-icon'
+import { contentIconOf } from '@maple-routine/core/features/content-scheduler/content-art'
 import { CropImage } from '../atoms/CropImage'
 
 /**

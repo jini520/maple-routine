@@ -20,7 +20,7 @@ export interface OrderableScheduleRow extends RemainingLists {
 }
 
 /** 한 탭에 남은 퀘스트 이름과 보스. 일일은 보스가 없고, 월간은 퀘스트가 없다 */
-export function cycleRemainingOf(
+function cycleRemainingOf(
   row: RemainingLists,
   cycle: ScheduleCycle,
 ): { readonly quests: readonly string[]; readonly bosses: readonly RemainingBossView[] } {
@@ -79,7 +79,7 @@ function sectionOf<T extends { readonly done: boolean }>(items: readonly T[]): C
 }
 
 /**
- * 한 탭의 체크리스트. 웹 today 의 남은 스케줄이 끝낸 것까지 그린다. 탭과 묶음의 짝은 `cycleRemainingOf` 와 같다.
+ * 한 탭의 체크리스트. 앱과 웹 today 의 남은 스케줄이 이것으로 남은 수와 끝낸 것까지 그린다. 탭과 묶음의 짝은 `cycleRemainingOf` 와 같다.
  *
  * @param checklist 캐릭터 하나의 체크리스트
  * @param cycle 지금 고른 탭
