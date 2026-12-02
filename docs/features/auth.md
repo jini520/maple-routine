@@ -89,7 +89,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/auth/sign-in-host.tsx` | 로그인 창을 스토어에 잇는다. 단계 · FAQ 창 · 저장된 키를 든다 |
+| `app/auth/sign-in-host.tsx` | 로그인 창을 스토어에 잇는다. 단계 · FAQ 창 · 저장된 키를 든다. 키 로그인이 기록을 받는 동안에는 로그인 창을 내려 받기 창만 남긴다 |
 | `components/organisms/SignInWindow.tsx` | 480 로그인 창(로그인 · 경고 · 키 세 단계)과 계정 관리의 넥슨 연동을 마무리하는 동안의 창(`NexonFinishingWindow`) |
 | `components/organisms/SignInPullWindow.tsx` · `app/auth/sign-in-pull-host.tsx` | 480 `기록을 받고 있어요` 창과 그 창을 진행 상태에 잇는 자리. 줄은 `StepRow`, 막대는 `ProgressMeter` 로 작업 진행 창과 같다 |
 | `components/organisms/ApiKeyForm.tsx` | 키 입력. 앱 `ApiKeyForm` 과 같은 칸이다 |
