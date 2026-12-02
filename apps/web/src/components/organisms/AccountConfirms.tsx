@@ -113,7 +113,7 @@ export function ClearDataModal({
             aria-checked={selection[group.id]}
             disabled={busy}
             onClick={() => setSelection((current) => ({ ...current, [group.id]: !current[group.id] }))}
-            className="flex items-start gap-2.5 rounded-[10px] bg-field px-3 py-2.5 text-left enabled:hover:bg-hover disabled:cursor-default disabled:opacity-50"
+            className="flex items-start gap-2.5 rounded-[10px] bg-field px-3 py-2.5 text-left enabled:hover:bg-hover disabled:opacity-50"
           >
             <span className="mt-px">
               <CheckBox checked={selection[group.id]} />

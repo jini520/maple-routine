@@ -343,7 +343,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `apps/web/src/app/globals.css` | 색 변수의 라이트 · 다크 값 · 글꼴 · 문서 바탕. Tailwind 기본 색과 글꼴은 지운다 |
+| `apps/web/src/app/globals.css` | 색 변수의 라이트 · 다크 값 · 글꼴 · 문서 바탕 · 단추 커서. Tailwind 기본 색과 글꼴은 지운다 |
 | `apps/web/tailwind.config.cjs` | `packages/tokens/typography.cjs` 의 글자 계단을 Tailwind 에 넘긴다. `globals.css` 가 `@config` 로 읽는다 |
 | `apps/web/src/theme/theme-boot.ts` | 첫 그림 전에 `<html data-theme>` 을 거는 스크립트(`THEME_BOOT_SCRIPT`)와 고른 테마의 저장 키 |
 | `apps/web/src/components/atoms/icons.tsx` | `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkGlyph`(동그라미 없는 물음표. 드롭 기록 창의 상자 표식). 좌표는 앱과 같은 `packages/tokens/icon-paths.ts` 다 |
@@ -437,6 +437,13 @@ Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰
 | 크기 · 줄 높이 · 굵기 | 앱과 같은 `packages/tokens/typography.cjs` 의 표. 역할마다의 값은 [글자 체계](./design-system/typography.md) 다. Tailwind 기본 계단(`text-4xl` · `font-light` 등)은 생기지 않는다 |
 | 글꼴 | Pretendard Variable. npm `pretendard` 의 동적 서브셋(woff2 92개)을 웹과 함께 낸다. 화면에 나온 글자가 든 조각만 받고, 다른 글꼴 서버를 부르지 않는다 |
 
+### 커서
+
+막히지 않은 단추(`button:not(:disabled)`)는 손가락 커서다. `globals.css` 의 기본 층에 규칙 하나로 둔다. Tailwind v4 의 기본 스타일은
+단추 커서를 브라우저 기본(화살표)으로 두어, 규칙이 없으면 모든 단추가 화살표로 보인다. 단추마다 `cursor-pointer` 를 달면 빠뜨린 단추가 생긴다.
+막힌 단추는 누를 수 없어 화살표다. 링크(`<a>`)는 브라우저가 손가락으로 그린다. 단추가 아니면서 누르는 곳(계정 고르기 줄 · 드롭 연출 판 ·
+수입 내역 도넛 조각)과 글자 칸(`cursor-text`) · 끌어 옮기는 곳(`cursor-grab`)은 그 자리에서 클래스로 커서를 정한다.
+
 ### 페이지 틀
 
 모든 페이지는 `PageFrame` 하나로 쌓는다. 본문은 화면 가운데 폭 1200 이다([[ADR-335]] 결정 20).
@@ -475,5 +482,6 @@ footer 는 로고와 소개 한 줄, `안내` · `문의 · 버그 제보` · `�
 | `apps/mobile/src/__tests__/period-stepper-policy.test.ts` | 기간 이동 줄을 화면이 직접 그리지 않는가 |
 | `apps/web/src/theme/__tests__/theme-boot.test.ts` | 웹: 고른 테마가 없으면 기기 설정을, 있으면 그 값을 거는가. 저장소를 못 읽는 브라우저 · 기기 설정 바뀜 · 다른 탭에서 고름 |
 | `apps/web/scripts/__tests__/check-export.test.mjs` | 웹: 내보낸 파일이 다른 출처의 스크립트 · 스타일시트 · CSS url 을 부르지 않는가, 테마 스크립트가 `<head>` 에 있는가 |
+| `apps/web/src/theme/__tests__/button-cursor.test.ts` | 웹: 빌드한 CSS 에서 막히지 않은 단추가 기본 층의 손가락 커서이고, 막힌 단추를 손가락으로 두는 규칙이 없는가 |
 
 부품마다의 테스트는 각 ADR 의 `테스트` 표에 있다.

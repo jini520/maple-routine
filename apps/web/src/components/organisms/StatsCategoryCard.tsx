@@ -97,7 +97,7 @@ export function StatsCategoryCard({
         aria-label={`${slice.name} 세부 항목`}
         aria-expanded={openKey === slice.key}
         onClick={() => toggle(slice.key)}
-        className={`${layout} cursor-pointer text-left`}
+        className={`${layout} text-left`}
       >
         {body}
       </button>

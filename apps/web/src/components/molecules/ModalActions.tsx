@@ -36,7 +36,7 @@ export function ModalSecondaryLine({ secondary }: { readonly secondary: ModalSec
       onClick={secondary.onClick}
       disabled={secondary.disabled === true || secondary.busy === true}
       aria-busy={secondary.busy}
-      className={`${lineClass} disabled:cursor-default disabled:opacity-50 ${secondary.danger === true ? 'text-rise' : 'text-text-muted'}`}
+      className={`${lineClass} disabled:opacity-50 ${secondary.danger === true ? 'text-rise' : 'text-text-muted'}`}
     >
       {secondary.label}
     </button>

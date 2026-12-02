@@ -268,3 +268,13 @@ body {
   color: var(--color-text);
   font-family: var(--font-sans);
 }
+
+/*
+ * 누를 수 있는 단추는 손가락 커서다. Tailwind v4 의 기본 스타일은 단추 커서를 브라우저 기본(화살표)으로 둔다. 막힌 단추는 누를 수 없어
+ * 화살표로 남긴다. 기본 층이라 단추마다 `cursor-*` 클래스로 덮을 수 있다.
+ */
+@layer base {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
