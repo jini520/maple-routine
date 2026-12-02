@@ -54,6 +54,15 @@ const QUEST_STATE_BADGES: Record<0 | 1 | 2, ContentBadge> = {
 const BLOCKED_BADGE: ContentBadge = { label: '진행 불가', tone: 'idle' }
 const CLOSED_BADGE: ContentBadge = { label: '마감', tone: 'idle', bold: true }
 
+/**
+ * 지하 수로 점수 글자. 스케줄러 카드 배지와 today 남은 스케줄이 같은 꼴을 쓴다. 꼴이 다르면 같은 값으로 읽히지 않는다.
+ *
+ * @example scoreLabelOf(quest.score) // '52480점'
+ */
+export function scoreLabelOf(score: number): string {
+  return `${score}점`
+}
+
 function questStateBadge(questState: 0 | 1 | 2 | null): ContentBadge | null {
   return questState === null ? null : QUEST_STATE_BADGES[questState]
 }
@@ -117,7 +126,7 @@ export function weeklyContentStatus(content: WeeklyContent, characterLevel: numb
   const art = (badge: ContentBadge | null): ContentStatus => ({ name, badge, progress: null, illustrated: true })
 
   // 지하 수로는 점수에 상한이 없어 바 없이 `n점` 이다.
-  if (content.contentKey === GUILD_UNDERGROUND_WATERWAY_KEY) return art({ label: `${content.nowCount}점`, tone: 'count' })
+  if (content.contentKey === GUILD_UNDERGROUND_WATERWAY_KEY) return art({ label: scoreLabelOf(content.nowCount), tone: 'count' })
   if (content.contentKey === GUILD_MISSION_POINTS_KEY) return countStatus(name, content, true, false)
   // 플래그 레이스는 참여했는지만 알 수 있다.
   if (content.contentKey === GUILD_FLAG_RACE_KEY) return art(completionBadge(content))

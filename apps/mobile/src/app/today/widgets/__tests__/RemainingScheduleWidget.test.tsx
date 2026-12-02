@@ -6,7 +6,7 @@
 // ④ **목록은 캐릭터 전부**. 완료해도 안 빠지고, 순서는 **보고 있는 주기**가 정한다
 // ⑤ **합계를 안 그린다**. 제목 줄은 이름과 세그먼트 둘뿐이다
 // ⑥ **펼친 본문은 웹 위젯의 가로 줄**이다. 묶음마다 `남은 수/전체`, 남은 것은 아이콘과 이름, 끝낸 것은 `완료 n` 과 흐린 아이콘이라
-//    다 끝낸 `CLEAR` 행도 펼칠 것이 있다
+//    다 끝낸 `CLEAR` 행도 펼칠 것이 있다. 그림이 없는 퀘스트는 이름 글자, 지하 수로는 `지하수로` 와 점수다
 //
 // jsdom 도 jest 도 레이아웃을 계산하지 않으므로 **픽셀** 로는 못 묻는다. 그래서 **치수를 정하는
 // 구조**(숫자 칸의 바닥 폭· `tabular-nums`)를 계약으로 적는다.
@@ -403,7 +403,7 @@ describe('펼친 본문은 묶음마다 남은 수/전체와 끝낸 것이다', 
     expect(within(view.getByTestId('schedule-stats')).getByText('2')).toBeTruthy()
   })
 
-  it('남은 퀘스트는 지역 아이콘과 이름이다. 표에 없는 컨텐츠는 그림 없는 상자다', async () => {
+  it('남은 퀘스트는 지역 아이콘과 이름이다. 표에 없는 컨텐츠는 상자 없이 이름 글자다', async () => {
     const view = await 위젯([
       스케줄행({ checklist: { daily: [퀘스트('소멸의 여로', 'daily_quest_road_of_vanishing'), 퀘스트('지어낸 퀘스트')] } }),
     ])
@@ -414,7 +414,66 @@ describe('펼친 본문은 묶음마다 남은 수/전체와 끝낸 것이다', 
     expect(줄들).toHaveLength(2)
     expect(within(줄들[0] as never).getByText('소멸의 여로')).toBeTruthy()
     expect(within(줄들[0] as never).getByTestId('schedule-quest-icon-image')).toBeTruthy()
-    expect(within(줄들[1] as never).queryByTestId('schedule-quest-icon-image')).toBeNull()
+    expect(within(줄들[1] as never).getByText('지어낸 퀘스트')).toBeTruthy()
+    expect(within(줄들[1] as never).queryByTestId('schedule-quest-icon')).toBeNull()
+  })
+
+  // 빈 상자로는 무엇을 끝냈는지 알 수 없다.
+  it('그림이 없는 퀘스트는 상자 없이 이름 글자다. 끝냈으면 `완료 n` 줄의 흐린 이름이다', async () => {
+    const view = await 위젯([
+      스케줄행({
+        checklist: {
+          weekly: [
+            퀘스트('[길드] 플래그 레이스', 'guild_flag_race'),
+            퀘스트('에르다 스펙트럼', 'erda_spectrum', true),
+            퀘스트('[길드] 주간 미션 포인트', 'guild_weekly_mission_points', true),
+          ],
+        },
+      }),
+    ])
+
+    await 탭(view, '주간')
+    await 펼치기(view)
+
+    const [남은것] = view.getAllByTestId('schedule-detail-quest')
+    expect(within(남은것 as never).getByText('[길드] 플래그 레이스')).toBeTruthy()
+    expect(within(남은것 as never).queryByTestId('schedule-quest-icon')).toBeNull()
+    expect(view.getByText('완료 2')).toBeTruthy()
+    expect(view.getAllByTestId('schedule-done-icon')).toHaveLength(1)
+    const 흐린글자 = view.getByTestId('schedule-done-text')
+    expect(within(흐린글자).getByText('[길드] 주간 미션 포인트')).toBeTruthy()
+    expect(flattenStyle(흐린글자.props.style).opacity).toBeLessThan(1)
+  })
+
+  // 점수에 상한이 없어 끝냈는지보다 몇 점인지가 볼 값이다. 점수는 스케줄러 카드와 같은 `n점` 이다.
+  describe('지하 수로는 그림 없이 `지하수로` 와 점수다', () => {
+    const 수로 = (done: boolean, score: number): ScheduleRowView =>
+      스케줄행({ checklist: { weekly: [퀘스트('[길드] 지하 수로', 'guild_underground_waterway', done, score)] } })
+
+    it('남았으면 남은 줄에 `지하수로 0점` 이다', async () => {
+      const view = await 위젯([수로(false, 0)])
+      await 탭(view, '주간')
+      await 펼치기(view)
+
+      const [줄] = view.getAllByTestId('schedule-detail-quest')
+      expect(within(줄 as never).getByText('지하수로')).toBeTruthy()
+      expect(within(줄 as never).getByText('0점')).toBeTruthy()
+      expect(within(줄 as never).queryByTestId('schedule-quest-icon')).toBeNull()
+      expect(view.queryByText('[길드] 지하 수로')).toBeNull()
+    })
+
+    it('끝냈으면 `완료 n` 줄의 흐린 `지하수로 n점` 이다', async () => {
+      const view = await 위젯([수로(true, 52480)])
+      await 탭(view, '주간')
+      await 펼치기(view)
+
+      expect(view.getByText('완료 1')).toBeTruthy()
+      expect(view.queryByTestId('schedule-done-icon')).toBeNull()
+      const 흐린글자 = view.getByTestId('schedule-done-text')
+      expect(within(흐린글자).getByText('지하수로')).toBeTruthy()
+      expect(within(흐린글자).getByText('52480점')).toBeTruthy()
+      expect(flattenStyle(흐린글자.props.style).opacity).toBeLessThan(1)
+    })
   })
 
   // 이름까지 적으면 끝낸 것이 남은 것만큼 자리를 차지해 할 일을 찾는 눈이 거기에 걸린다.

@@ -7,6 +7,7 @@ import {
   type CycleChecklist,
   type ScheduleCycle,
 } from '@maple-routine/core/features/remaining-schedule/order'
+import { questMarkOf } from '@maple-routine/core/features/remaining-schedule/quest-mark'
 import type { ChecklistBoss, ChecklistQuest } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
 import { CYCLE_LABEL } from '@maple-routine/core/features/schedule-alert/notification-text'
 import type { ScheduleRowView } from '@maple-routine/core/features/today/view-model'
@@ -51,16 +52,39 @@ function SectionLabel<T>({ label, section, spread }: { readonly label: string; r
   )
 }
 
+/**
+ * 퀘스트 이름 글자와 지하 수로의 점수. 그림이 없는 퀘스트와 지하 수로가 아이콘 대신 쓴다.
+ *
+ * 취소선은 이름에만 긋는다. 점수는 끝냈는지가 아니라 몇 점인지를 보이는 값이라 그어 두면 읽기 어렵다.
+ */
+function QuestText({ label, score, struck = false }: { readonly label: string; readonly score: string | null; readonly struck?: boolean }) {
+  return (
+    <>
+      <span className={`min-w-0 truncate text-xs ${struck ? 'text-text-subtle line-through' : 'font-bold text-text'}`}>{label}</span>
+      {score === null ? null : <span className={`shrink-0 text-xs tabular-nums ${struck ? 'text-text-subtle' : 'text-text-muted'}`}>{score}</span>}
+    </>
+  )
+}
+
 function ColumnQuests({ section }: { readonly section: ChecklistSection<ChecklistQuest> }) {
   return (
     <div className="flex flex-col gap-1.5">
       <SectionLabel label="퀘스트" section={section} spread />
-      {[...section.remaining, ...section.done].map((quest) => (
-        <div key={`${quest.contentKey ?? quest.name}`} className="flex min-w-0 items-center gap-1.5">
-          <QuestIcon contentKey={quest.contentKey} size={20} faded={quest.done} />
-          <span className={`min-w-0 flex-1 truncate text-xs ${quest.done ? 'text-text-subtle line-through' : 'font-bold text-text'}`}>{quest.name}</span>
-        </div>
-      ))}
+      {[...section.remaining, ...section.done].map((quest) => {
+        const mark = questMarkOf(quest)
+        return (
+          <div key={`${quest.contentKey ?? quest.name}`} className={`flex h-5 min-w-0 items-center ${mark.kind === 'icon' ? 'gap-1.5' : 'gap-1'}`}>
+            {mark.kind === 'icon' ? (
+              <>
+                <QuestIcon image={mark.image} crop={mark.crop} size={20} faded={quest.done} />
+                <QuestText label={quest.name} score={null} struck={quest.done} />
+              </>
+            ) : (
+              <QuestText label={mark.label} score={mark.score} struck={quest.done} />
+            )}
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -140,18 +164,33 @@ function RowQuests({ section }: { readonly section: ChecklistSection<ChecklistQu
       <SectionLabel label="퀘스트" section={section} spread={false} />
       {section.remaining.length === 0 ? null : (
         <div className="flex flex-wrap gap-x-1.5 gap-y-2">
-          {section.remaining.map((quest) => (
-            <div key={quest.contentKey ?? quest.name} className="flex w-[156px] min-w-0 items-center gap-2">
-              <QuestIcon contentKey={quest.contentKey} size={28} />
-              <span className="min-w-0 flex-1 truncate text-xs font-bold text-text">{quest.name}</span>
-            </div>
-          ))}
+          {section.remaining.map((quest) => {
+            const mark = questMarkOf(quest)
+            return (
+              <div key={quest.contentKey ?? quest.name} className={`flex h-7 w-[156px] min-w-0 items-center ${mark.kind === 'icon' ? 'gap-2' : 'gap-1'}`}>
+                {mark.kind === 'icon' ? (
+                  <>
+                    <QuestIcon image={mark.image} crop={mark.crop} size={28} />
+                    <QuestText label={quest.name} score={null} />
+                  </>
+                ) : (
+                  <QuestText label={mark.label} score={mark.score} />
+                )}
+              </div>
+            )
+          })}
         </div>
       )}
       <DoneStrip count={section.done.length}>
-        {section.done.map((quest) => (
-          <QuestIcon key={quest.contentKey ?? quest.name} contentKey={quest.contentKey} size={26} label={quest.name} faded />
-        ))}
+        {section.done.map((quest) => {
+          const mark = questMarkOf(quest)
+          if (mark.kind === 'icon') return <QuestIcon key={quest.contentKey ?? quest.name} image={mark.image} crop={mark.crop} size={26} label={quest.name} faded />
+          return (
+            <span key={quest.contentKey ?? quest.name} className="flex h-[26px] min-w-0 items-center gap-1 opacity-45">
+              <QuestText label={mark.label} score={mark.score} />
+            </span>
+          )
+        })}
       </DoneStrip>
     </div>
   )

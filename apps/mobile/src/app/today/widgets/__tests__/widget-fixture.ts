@@ -82,9 +82,9 @@ export const 대표_캐릭터: RepresentativeView = {
   motion: DEFAULT_FIGURE_MOTION,
 }
 
-/** 체크리스트의 퀘스트 한 줄. key 를 주면 컨텐츠 표의 지역 아이콘이 실제로 풀린다 */
-export function 퀘스트(name: string, contentKey: string | null = null, done = false): ChecklistQuest {
-  return { contentKey, name, done }
+/** 체크리스트의 퀘스트 한 줄. key 를 주면 컨텐츠 표의 지역 아이콘이 실제로 풀린다. 점수는 지하 수로만 든다 */
+export function 퀘스트(name: string, contentKey: string | null = null, done = false, score: number | null = null): ChecklistQuest {
+  return { contentKey, name, done, score }
 }
 
 /** 이름만 다른 퀘스트 여럿. 아이콘을 보지 않는 테스트가 쓴다 */
