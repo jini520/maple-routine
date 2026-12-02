@@ -10,11 +10,18 @@
 import { useSyncExternalStore } from 'react'
 
 import { setAssetBaseUri } from '../../lib/assets/asset-files'
+import { readAssetPack } from '../../lib/assets/asset-pack'
 import { GAME_DATA_CONTRACT, INITIAL_GAME_DATA, SECTIONS } from '../../lib/game-data/sections'
 import { assetFileUrl, fetchGameData } from '../../server/game-data'
 import { clearGameDataCopy, loadGameDataCopy, saveGameDataCopy } from '../../storage/game-data-copy'
 import { getAssetFilesPort } from '../../storage/ports'
-import { GAME_DATA_SECTIONS, type AssetFilesTable, type GameData, type GameDataSection } from '../../types/game-data'
+import {
+  GAME_DATA_SECTIONS,
+  type AssetFilesTable,
+  type AssetPackRow,
+  type GameData,
+  type GameDataSection,
+} from '../../types/game-data'
 
 /** `checking` 은 사본을 읽는 짧은 순간이다. `confirm` 은 받기 전 확인이다. `ready` 가 아니면 화면을 열지 않는다. */
 export type GameDataPhase = 'checking' | 'confirm' | 'downloading' | 'failed' | 'ready'
@@ -134,13 +141,55 @@ function bytesOf(files: AssetFilesTable['files']): number {
   return files.reduce((sum, f) => sum + f.sizeBytes, 0)
 }
 
+type Job = () => Promise<void>
+
+/**
+ * 작은 그림 묶음을 받아 기기에 없는 그림만 쓰는 일. 쓴 그림의 이름을 `unpacked` 에 넣는다.
+ *
+ * 묶음이 깨졌거나 크기가 목록과 다르거나 받다가 끊기면 아무것도 쓰지 않고 끝난다. 남은 그림은 뒤에서 한 장씩 받는다. 망이
+ * 끊긴 것이면 그 한 장이 실패해 `다시 시도` 가 선다. 어긋난 바이트를 그림으로 쓰면 이름을 믿는 기기에 틀린 그림이 남는다.
+ */
+async function unpackImages(
+  pack: AssetPackRow,
+  small: AssetFilesTable['files'],
+  unpacked: Set<string>,
+  onBytes: (bytes: number) => void,
+): Promise<void> {
+  const port = getAssetFilesPort()
+  let members: Map<string, Uint8Array> | null
+  try {
+    members = readAssetPack(await port.downloadPack!(assetFileUrl(pack.file), pack.sha256))
+  } catch {
+    return
+  }
+  if (members === null || small.some((file) => (members.get(file.file)?.length ?? file.sizeBytes) !== file.sizeBytes)) return
+  let bytes = 0
+  try {
+    for (const file of small) {
+      const body = members.get(file.file)
+      if (body === undefined) continue
+      await port.save!(file.file, body)
+      unpacked.add(file.file)
+      bytes += file.sizeBytes
+    }
+  } catch {
+    // 쓰지 못한 그림은 뒤에서 한 장씩 받는다. 디스크가 찼으면 그 한 장도 실패해 `다시 시도` 가 선다.
+  } finally {
+    onBytes(bytes)
+  }
+}
+
 /**
  * 그림을 받는 함수. 한 장이 실패하면 새 그림을 더 받지 않고, 받고 있던 그림이 끝난 뒤 첫 실패를 던진다.
  *
  * 기다리지 않고 던지면 남은 받기의 진행이 `failed` 를 덮어 99% 에서 멈추고, `다시 시도` 가 이 받기와 겹친다.
+ *
+ * 작은 그림이 묶음에 든 수의 절반 넘게 없으면(처음 실행) 묶음을 첫 일로 받고, 다른 일꾼은 그동안 큰 그림을 받는다. 작은
+ * 그림 1,400여 장을 한 장씩 받으면 바이트가 아니라 왕복이 시간을 다 쓴다. 몇 장만 없을 때는 그 몇 장만 받는 편이 적다.
  */
 async function downloadImages(
   needed: AssetFilesTable['files'],
+  pack: AssetPackRow | undefined,
   onBytes: (bytes: number, total: number) => void,
 ): Promise<void> {
   const port = getAssetFilesPort()
@@ -148,22 +197,44 @@ async function downloadImages(
   const errors: unknown[] = []
   let done = 0
   onBytes(0, total)
-  let next = 0
-  const worker = async (): Promise<void> => {
-    while (errors.length === 0 && next < needed.length) {
-      const file = needed[next]!
-      next += 1
-      try {
-        await port.download(assetFileUrl(file.file), file.file, file.sha256)
-      } catch (error) {
-        errors.push(error)
-        return
-      }
-      done += file.sizeBytes
-      onBytes(done, total)
-    }
+  const add = (bytes: number): void => {
+    done += bytes
+    onBytes(done, total)
   }
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, needed.length) }, worker))
+  const fileJob =
+    (file: AssetFilesTable['files'][number]): Job =>
+    async () => {
+      await port.download(assetFileUrl(file.file), file.file, file.sha256)
+      add(file.sizeBytes)
+    }
+  const run = async (jobs: Job[]): Promise<void> => {
+    let next = 0
+    const worker = async (): Promise<void> => {
+      while (errors.length === 0 && next < jobs.length) {
+        const job = jobs[next]!
+        next += 1
+        try {
+          await job()
+        } catch (error) {
+          errors.push(error)
+          return
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, jobs.length) }, worker))
+  }
+
+  const small = pack === undefined ? [] : needed.filter((file) => file.sizeBytes <= pack.maxFileBytes)
+  const viaPack =
+    pack !== undefined && port.downloadPack !== undefined && port.save !== undefined && small.length * 2 > pack.count
+  if (!viaPack) {
+    await run(needed.map(fileJob))
+  } else {
+    const unpacked = new Set<string>()
+    const big = needed.filter((file) => file.sizeBytes > pack.maxFileBytes)
+    await run([() => unpackImages(pack, small, unpacked, add), ...big.map(fileJob)])
+    if (errors.length === 0) await run(small.filter((file) => !unpacked.has(file.file)).map(fileJob))
+  }
   if (errors.length > 0) throw errors[0]
 }
 
@@ -197,7 +268,7 @@ function download(locked: boolean): Promise<void> {
         confirmed = true
       }
       if (locked) setStatus({ phase: 'downloading', progress: { ...NO_PROGRESS, dataBytes: result.bytes } })
-      await downloadImages(needed, (imageBytes, imageTotal) => {
+      await downloadImages(needed, data.assets.pack, (imageBytes, imageTotal) => {
         if (locked) setStatus({ phase: 'downloading', progress: { dataBytes: result.bytes, imageBytes, imageTotal } })
       })
       const raw = Object.fromEntries(GAME_DATA_SECTIONS.map((key) => [key, result.raw[key]]))

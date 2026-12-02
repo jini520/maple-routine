@@ -22,7 +22,7 @@ import {
   saveGameDataCopy,
 } from '../../../storage/game-data-copy'
 import { __resetStoragePortsForTest, setAssetFilesPort, type AssetFilesPort } from '../../../storage/ports'
-import type { GameData } from '../../../types/game-data'
+import type { AssetPackRow, GameData } from '../../../types/game-data'
 import {
   __resetGameDataSyncForTest,
   confirmGameData,
@@ -44,11 +44,16 @@ const SHA_B = 'b'.repeat(64)
 const file = (id: string, sha: string, sizeBytes = 100) => ({ id, file: `${sha}.webp`, sha256: sha, sizeBytes, width: 1, height: 1 })
 
 /** fixture 칸 전부에 그림 목록만 바꾼 서버 응답. */
-function 응답(files: ReturnType<typeof file>[], worldsUpdatedAt = 't1', etag = '"e1"'): GameDataFetch {
+function 응답(
+  files: ReturnType<typeof file>[],
+  worldsUpdatedAt = 't1',
+  etag = '"e1"',
+  pack?: AssetPackRow,
+): GameDataFetch {
   const sections: GameData = {
     ...INITIAL_GAME_DATA,
     worlds: { ...INITIAL_GAME_DATA.worlds, updatedAt: worldsUpdatedAt },
-    assets: { updatedAt: 't', files },
+    assets: pack === undefined ? { updatedAt: 't', files } : { updatedAt: 't', files, pack },
   }
   return { kind: 'ok', etag, bytes: 1000, sections, raw: sections as unknown as Record<string, unknown> }
 }
@@ -73,6 +78,32 @@ function fakeFiles(initial: string[] = []): AssetFilesPort & { names: Set<string
 }
 
 let files: ReturnType<typeof fakeFiles>
+
+const ascii = (text: string) => Uint8Array.from(text, (char) => char.charCodeAt(0))
+
+/** 서버가 만드는 모양의 묶음. 그림 바이트는 크기만 맞춘 채운 값이다. */
+function 묶음(members: ReturnType<typeof file>[]): Uint8Array {
+  const head = ascii(JSON.stringify(members.map((member) => [member.file, member.sizeBytes])))
+  const length = [head.length & 0xff, (head.length >> 8) & 0xff, (head.length >> 16) & 0xff, (head.length >>> 24) & 0xff]
+  return Uint8Array.from([...ascii('MRPK'), ...length, ...head, ...members.flatMap((member) => Array<number>(member.sizeBytes).fill(7))])
+}
+
+const SHA_PACK = 'f'.repeat(64)
+const packOf = (count: number): AssetPackRow => ({ file: `${SHA_PACK}.pack`, sha256: SHA_PACK, sizeBytes: 1, count, maxFileBytes: 1000 })
+
+/** 묶음 함수가 있는 포트(앱). `bytes` 가 받은 묶음이고, 던지면 받다가 끊긴 것이다. */
+function fakePackFiles(initial: string[], bytes: () => Promise<Uint8Array>) {
+  const port = fakeFiles(initial)
+  const saved: Array<[string, number]> = []
+  return Object.assign(port, {
+    saved,
+    downloadPack: jest.fn(async () => bytes()),
+    save: jest.fn(async (fileName: string, body: Uint8Array) => {
+      saved.push([fileName, body.length])
+      port.names.add(fileName)
+    }),
+  })
+}
 
 /** 기기 사본. 그림 하나가 든 fixture 칸 전부다. */
 const copy = (contract = GAME_DATA_CONTRACT) => {
@@ -235,6 +266,82 @@ describe('처음 켤 때 (사본 없음)', () => {
     // 이미 있는 그림은 다시 받지 않고 받을 양에서도 뺀다.
     expect(files.downloads).toEqual([`https://test/assets/${SHA_B}.webp`])
     expect(getGameDataStatus().progress).toEqual({ dataBytes: 1000, imageBytes: 700, imageTotal: 700 })
+  })
+})
+
+// 작은 그림을 한 장씩 넷씩 받으면 바이트가 아니라 왕복이 시간을 다 쓴다. 처음 받을 때는 서버가 묶은 파일 하나로 받는다.
+describe('작은 그림 묶음', () => {
+  const SHA_C = 'c'.repeat(64)
+  const SHA_D = 'd'.repeat(64)
+  const smallA = file('items/a.webp', SHA_A, 100)
+  const smallB = file('items/b.webp', SHA_B, 200)
+  const smallC = file('items/c.webp', SHA_C, 300)
+  const big = file('maps/d.webp', SHA_D, 5000)
+  const all = [smallA, smallB, smallC, big]
+
+  it('작은 그림이 절반 넘게 없으면 묶음을 받아 기기에 없는 그림만 쓰고, 큰 그림은 한 장씩 받는다', async () => {
+    fetchRemote.mockResolvedValue(응답(all, 't1', '"e1"', packOf(3)))
+    const port = fakePackFiles([`${SHA_C}.webp`], async () => 묶음([smallA, smallB, smallC]))
+    setAssetFilesPort(port)
+
+    await 확인하며(startGameData)
+
+    expect(port.downloadPack).toHaveBeenCalledWith(`https://test/assets/${SHA_PACK}.pack`, SHA_PACK)
+    expect(port.saved).toEqual([
+      [`${SHA_A}.webp`, 100],
+      [`${SHA_B}.webp`, 200],
+    ])
+    expect(port.downloads).toEqual([`https://test/assets/${SHA_D}.webp`])
+    // 묶음에서 꺼낸 그림의 크기도 진행에 쌓여 끝에 꽉 찬다.
+    expect(getGameDataStatus()).toEqual({ phase: 'ready', progress: { dataBytes: 1000, imageBytes: 5300, imageTotal: 5300 } })
+  })
+
+  it('작은 그림이 절반 이하로 없으면 묶음을 받지 않고 없는 그림만 한 장씩 받는다', async () => {
+    fetchRemote.mockResolvedValue(응답(all, 't1', '"e1"', packOf(3)))
+    const port = fakePackFiles([`${SHA_B}.webp`, `${SHA_C}.webp`], async () => 묶음([smallA, smallB, smallC]))
+    setAssetFilesPort(port)
+
+    await 확인하며(startGameData)
+
+    expect(port.downloadPack).not.toHaveBeenCalled()
+    expect(port.downloads.sort()).toEqual([`https://test/assets/${SHA_A}.webp`, `https://test/assets/${SHA_D}.webp`])
+  })
+
+  // 묶음이 어긋난 채 그림으로 쓰면 이름을 믿는 기기에 틀린 그림이 남는다. 버리고 한 장씩 받아도 같은 사본이 된다.
+  it.each([
+    ['깨진 묶음', async () => ascii('not a pack')],
+    ['크기가 목록과 다른 묶음', async () => 묶음([smallA, { ...smallB, sizeBytes: 199 }, smallC])],
+    ['받다가 끊긴 묶음', async (): Promise<Uint8Array> => Promise.reject(new Error('끊김'))],
+  ])('%s은 버리고 그 그림들을 한 장씩 받는다', async (_, bytes) => {
+    fetchRemote.mockResolvedValue(응답(all, 't1', '"e1"', packOf(3)))
+    const port = fakePackFiles([], bytes)
+    setAssetFilesPort(port)
+
+    await 확인하며(startGameData)
+
+    expect(port.saved).toEqual([])
+    expect(port.downloads.sort()).toEqual([SHA_A, SHA_B, SHA_C, SHA_D].map((sha) => `https://test/assets/${sha}.webp`))
+    expect(getGameDataStatus()).toEqual({ phase: 'ready', progress: { dataBytes: 1000, imageBytes: 5600, imageTotal: 5600 } })
+  })
+
+  it('목록에 있는데 묶음에 없는 그림은 묶음 뒤에 한 장씩 받는다', async () => {
+    fetchRemote.mockResolvedValue(응답(all, 't1', '"e1"', packOf(3)))
+    const port = fakePackFiles([], async () => 묶음([smallA, smallC]))
+    setAssetFilesPort(port)
+
+    await 확인하며(startGameData)
+
+    expect(port.saved.map(([name]) => name)).toEqual([`${SHA_A}.webp`, `${SHA_C}.webp`])
+    expect(port.downloads.sort()).toEqual([`https://test/assets/${SHA_B}.webp`, `https://test/assets/${SHA_D}.webp`])
+    expect(jest.mocked(port.download).mock.invocationCallOrder.at(-1)).toBeGreaterThan(port.save.mock.invocationCallOrder.at(-1)!)
+  })
+
+  it('묶음 함수가 없는 포트(웹)는 묶음이 있어도 한 장씩 받는다', async () => {
+    fetchRemote.mockResolvedValue(응답(all, 't1', '"e1"', packOf(3)))
+
+    await 확인하며(startGameData)
+
+    expect(files.downloads).toHaveLength(4)
   })
 })
 

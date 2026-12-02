@@ -14,6 +14,25 @@ describe('parseAssetFiles', () => {
     expect(parseAssetFiles({ updatedAt: 't', files: [{ ...row('a1'), sizeBytes: 0 }] })).toBeNull()
     expect(parseAssetFiles({ updatedAt: 't', files: [row('a1'), row('a2')] })?.files).toHaveLength(2)
   })
+
+  // 묶음은 받는 길을 빠르게 할 뿐이라 없어도 한 장씩 받으면 된다. 묶음이 어긋났다고 그림 목록까지 버리면 앱이 잠긴다.
+  it('작은 그림 묶음을 읽고, 형식을 어긴 묶음은 뺀 채 목록은 쓴다', () => {
+    const pack = { file: `${'c'.repeat(64)}.pack`, sha256: 'c'.repeat(64), sizeBytes: 50, count: 3, maxFileBytes: 16_384 }
+    const withPack = (value: unknown) => parseAssetFiles({ updatedAt: 't', files: [row('a1')], pack: value })
+
+    expect(withPack(pack)?.pack).toEqual(pack)
+    for (const broken of [
+      null,
+      'x',
+      { ...pack, file: `${'c'.repeat(64)}.webp` },
+      { ...pack, sha256: 'd'.repeat(64) },
+      { ...pack, sizeBytes: 0 },
+      { ...pack, count: 1.5 },
+      { ...pack, maxFileBytes: undefined },
+    ]) {
+      expect(withPack(broken)).toEqual({ updatedAt: 't', files: [row('a1')] })
+    }
+  })
 })
 
 describe('assetImage', () => {
