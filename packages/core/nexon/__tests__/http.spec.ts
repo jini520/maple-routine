@@ -9,7 +9,7 @@ import {
 } from '../errors'
 import { __setDeveloperKeysForTest } from '../developer-keys'
 import { requestJson, setFriendsStreamForTest, setMaintenanceReporter, setNexonProxy, setRetryWaitForTest } from '../http'
-import { KEY_REQUESTS_PER_SECOND, resetKeySlotsForTest, SERVER_PROXY_REQUESTS_PER_SECOND } from '../key-rate-limit'
+import { KEY_REQUESTS_PER_SECOND, resetKeySlotsForTest } from '../key-rate-limit'
 import type { StreamLine } from '../../server/friends-stream'
 import type { NexonCredential } from '../../types/auth'
 
@@ -518,24 +518,6 @@ describe('requestJson: 대리 경로가 꽂혀 있으면 로그인의 프렌즈 
     expect(error).toMatchObject({ viaServer: true })
     expect(대리).toHaveBeenCalledTimes(3)
     expect(기다림).toHaveLength(2)
-  })
-
-  // nginx 가 IP 마다 초당 10건(몰림 20건)까지 받고, 프렌즈 조회 · 공지 · 사용 로그가 같은 몫을 쓴다.
-  it('한꺼번에 불러도 1초에 상한까지만 서버로 나간다', async () => {
-    jest.useFakeTimers()
-    try {
-      대리.mockResolvedValue(response(200, {}))
-
-      const calls = Array.from({ length: SERVER_PROXY_REQUESTS_PER_SECOND + 1 }, () => requestJson(밖, 로그인))
-      await jest.advanceTimersByTimeAsync(0)
-      expect(대리).toHaveBeenCalledTimes(SERVER_PROXY_REQUESTS_PER_SECOND)
-
-      await jest.advanceTimersByTimeAsync(1_000)
-      expect(대리).toHaveBeenCalledTimes(SERVER_PROXY_REQUESTS_PER_SECOND + 1)
-      await Promise.all(calls)
-    } finally {
-      jest.useRealTimers()
-    }
   })
 })
 

@@ -48,7 +48,7 @@
 | `nexon/errors.ts` | `isInvalidApiKeyError` · `NexonSignInRequiredError` |
 | `nexon/developer-keys.ts` | 앱의 로그인 사용자가 프렌즈 밖 경로에 쓰는 개발자 키 둘. 웹은 이 키를 쓰지 않고 서버가 대신 부른다(`server/nexon-proxy.ts`) |
 | `server/nexon-auth.ts` | 로그인 시작 · 세션 받기 · 세션 거두기 |
-| `server/nexon-proxy.ts` | 웹의 넥슨 로그인 사용자를 위해 서버가 대신 넥슨을 부르는 길(`POST /v1/nexon/request`). 웹 부팅이 core 의 넥슨 요청에 꽂는다 |
+| `server/nexon-proxy.ts` | 웹의 넥슨 로그인 사용자를 위해 서버가 대신 넥슨을 부르는 길(`POST /v1/nexon/request`). 50ms 동안 들어온 경로를 요청 하나로 묶고, 경로마다 자기 줄이 오면 돌려준다. 웹 부팅이 core 의 넥슨 요청에 꽂는다 |
 | `storage/api-key.ts` | 인증 수단 목록 저장(`getAuthConfig` · `setApiKey` · `setNexonLogin` · `removeApiKey` · `clearNexonLogin` · `clearAuthConfig`). 수단마다 넥슨 계정 id 를 든다 |
 | `storage/nexon-account-ids.ts` | 옛 행의 빈 계정 칸을 메인 계정 id 로 채운다. 로그인이 키의 id 를 이어받을 때 옛 id 의 줄을 옮긴다 |
 | `native/browser.ts` | 넥슨 로그인 창(`openAuthSession`)을 연다 |

@@ -11,7 +11,7 @@ import {
   type NexonMaintenanceScope,
 } from './errors'
 import { markDeveloperKeyDead, nextDeveloperKey } from './developer-keys'
-import { waitForKeySlot, waitForServerProxySlot } from './key-rate-limit'
+import { waitForKeySlot } from './key-rate-limit'
 import { recordKeySuccess } from './key-success'
 import type { StreamLine, StreamTask } from '../server/friends-stream'
 import type { NexonCredential } from '../types/auth'
@@ -539,9 +539,8 @@ function deadDeveloperKeyOf(error: unknown): string | null {
 async function requestOnce<T>(path: string, credential: NexonCredential, options?: RequestOptions): Promise<T> {
   const route = routeOf(path, credential)
   const developerKey = route.kind === 'nexon' ? route.developerKey : null
-  // 사용자 키와 대리 경로만 센다. 기다린 뒤에 시간 제한을 건다. 기다린 시간이 응답 시간으로 잡히면 안 된다.
+  // 사용자 키만 센다. 기다린 뒤에 시간 제한을 건다. 기다린 시간이 응답 시간으로 잡히면 안 된다.
   if (credential.type === 'key' && options?.skipKeyRateLimit !== true) await waitForKeySlot(credential.value)
-  if (route.kind === 'server') await waitForServerProxySlot()
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
 
