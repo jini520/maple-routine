@@ -127,8 +127,8 @@ export interface PullOptions {
    */
   firstQueuedAt?: string
   /**
-   * 받을 쪽의 상한. 로그인 뒤 받기는 한 쪽만 받는다. 주인을 비우고 다시 받는 요청은 세지 않는다. 세면 비우기만 하고 아무것도 넣지 못한 채
-   * 끝난다
+   * 받을 쪽의 상한. 주지 않으면 `MAX_PAGES`. 주인을 비우고 다시 받는 요청은 세지 않는다. 세면 비운 쪽을 다시 받느라 마지막 쪽을
+   * 받지 못한다
    */
   maxPages?: number
 }

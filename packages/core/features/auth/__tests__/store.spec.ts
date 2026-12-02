@@ -972,7 +972,7 @@ describe('주인 바꾸기', () => {
   })
 
   // 비운 추적 목록을 서버 것으로 채운다. 받기는 소속으로 받은 해시를 원문으로 바꾸어, 소속을 먼저 적어야 추적 캐릭터가 짝을 찾는다.
-  it('키 입력은 저장하고 소속을 적은 뒤, 진입 단계를 정하기 전에 받기 한 쪽을 기다린다', async () => {
+  it('키 입력은 저장하고 소속을 적은 뒤, 진입 단계를 정하기 전에 로그인 뒤 받기를 기다린다', async () => {
     const order: string[] = []
     setMainApiKeyMock.mockImplementation(async () => {
       order.push('save')
@@ -994,7 +994,7 @@ describe('주인 바꾸기', () => {
     expect(order).toEqual(['save', 'accounts', 'pull', 'stage'])
   })
 
-  it('넥슨 로그인은 로그인 화면에서만 받기 한 쪽을 기다린다', async () => {
+  it('넥슨 로그인은 로그인 화면에서만 로그인 뒤 받기를 기다린다', async () => {
     signInWithNexonMock.mockResolvedValue({ kind: 'signedIn', accounts: [account('acc-1')] })
     currentCredentialMock.mockResolvedValue({ type: 'login', value: '토큰', accountId: 'login-id' })
     const order: string[] = []

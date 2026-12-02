@@ -434,8 +434,8 @@ describe('로그인 뒤 첫 받기', () => {
     expect(deps.getSignIn).toHaveBeenCalledTimes(1)
   })
 
-  // 로그인 화면의 로그인은 한 쪽만 기다린다. 비우고 다시 받는 요청을 세면 아무것도 넣지 못한 채 끝나 캐릭터 설정으로 간다.
-  it('한 쪽만 받을 때 사람의 기록을 비우고 다시 받는 요청은 세지 않는다', async () => {
+  // 비우고 다시 받는 요청을 세면 상한만큼 받지 못한다. 상한이 한 쪽이면 비우기만 하고 아무것도 넣지 못한 채 끝난다.
+  it('쪽 상한을 셀 때 사람의 기록을 비우고 다시 받는 요청은 세지 않는다', async () => {
     const { deps } = setup(
       [answered(response({ hasMore: true })), answered(response({ hasMore: true, records: { partyAppointments: [{ id: 'appointment-1' }] } }))],
       { nexonAccount: { id: 'account-1', changeSeq: 3 }, mapleIds: { [MAPLE_HASH]: 5 } },
@@ -450,7 +450,7 @@ describe('로그인 뒤 첫 받기', () => {
     expect(summary.finished).toBe(false)
   })
 
-  it('한 쪽만 받으면 `hasMore` 여도 더 받지 않는다', async () => {
+  it('쪽 상한에 닿으면 `hasMore` 여도 더 받지 않는다', async () => {
     const { deps } = setup([answered(response({ hasMore: true })), answered(response())])
 
     const summary = await pullServerSync({ maxPages: 1 }, deps)

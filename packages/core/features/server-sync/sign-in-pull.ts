@@ -1,6 +1,6 @@
 /**
- * 로그인 화면의 로그인 뒤 받기 한 쪽. 로그인은 추적 목록을 비우므로, 화면을 넘기기 전에 그 사람의 추적 목록과 대표를 서버에서 받는다.
- * 서버는 사람의 줄을 메이플 ID 보다 먼저 한 쪽 500줄 안에 실어 거의 첫 쪽에 온다. 나머지 쪽은 평소의 동기화가 받는다.
+ * 로그인 화면의 로그인 뒤 받기. 로그인은 추적 목록을 비우므로, 화면을 넘기기 전에 그 사람의 기록을 서버에서 끝까지 받는다.
+ * 서버는 사람의 줄을 메이플 ID 보다 먼저 싣는데, 사람의 줄이 한 쪽 500줄을 넘으면 추적 목록 · 설정 · MVP 등급 이력이 뒤 쪽에 온다.
  *
  * @see docs/foundation/server-sync.md `다른 사람으로 로그인`
  */
@@ -25,12 +25,12 @@ const DEFAULT_DEPS: SignInPullDeps = {
 }
 
 /**
- * 계정을 알린 뒤 받기를 한 쪽만 한다. 올리지 않는다. 다른 동기화와 겹치지 않게 동기화를 멈춘 채 한다. **던지지 않는다.** 받지 못하면
- * 추적 목록이 비어 화면이 캐릭터 설정으로 간다.
+ * 계정을 알린 뒤 `hasMore` 가 꺼질 때까지 받는다. 올리지 않는다. 다른 동기화와 겹치지 않게 동기화를 멈춘 채 한다. **던지지 않는다.**
+ * 받지 못하면 추적 목록이 비어 화면이 캐릭터 설정으로 간다.
  *
- * 처음 동기화가 받기를 끝내지 않았으면 넣기를 마친 시각을 넘기지만 `pulled` 는 켜지 않는다. 끝까지 받지 않아, 켜면 다음 동기화가 받지
- * 않은 쪽의 기기 줄을 서버 id 로 바꾸지 않은 채 올린다. 처음 동기화가 아직 넣지 않았으면 받지 않는다. 받은 줄까지 처음 올리기로 넣어
- * 서버로 되돌린다.
+ * 처음 동기화가 받기를 끝내지 않았으면 넣기를 마친 시각을 넘기지만 `pulled` 는 켜지 않는다. 받기가 중간에 멈출 수 있어, 켜면 다음
+ * 동기화가 받지 않은 쪽의 기기 줄을 서버 id 로 바꾸지 않은 채 올린다. 처음 동기화가 아직 넣지 않았으면 받지 않는다. 받은 줄까지 처음
+ * 올리기로 넣어 서버로 되돌린다.
  */
 export async function pullAfterSignIn(deps: SignInPullDeps = DEFAULT_DEPS): Promise<void> {
   const release = await deps.hold()
@@ -39,7 +39,7 @@ export async function pullAfterSignIn(deps: SignInPullDeps = DEFAULT_DEPS): Prom
     await deps.prepareAccounts().catch(() => undefined)
     const first = await deps.getFirstSync().catch(() => null)
     if (first === null) return
-    await deps.pull({ firstQueuedAt: first.pulled ? undefined : first.queuedAt, maxPages: 1 }).catch(() => undefined)
+    await deps.pull({ firstQueuedAt: first.pulled ? undefined : first.queuedAt }).catch(() => undefined)
   } finally {
     release()
   }
