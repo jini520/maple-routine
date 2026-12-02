@@ -479,7 +479,7 @@ export interface AssetFileRow {
   width: number
   height: number
 }
-/** 서버가 작은 그림을 이어 둔 묶음 파일. 처음 받을 때 그림 1,400여 장을 이 파일 하나로 받는다 */
+/** 서버가 작은 그림을 이어 둔 묶음 파일. 처음 받을 때 작은 그림을 이 파일 하나로 받는다 */
 export interface AssetPackRow {
   /** `<sha256>.pack`. 서버 `/assets/` 아래의 이름이다 */
   file: string
