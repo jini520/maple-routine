@@ -16,6 +16,7 @@
 | `lib/game-data/initial.ts` | 표의 첫 값. 앱과 웹은 빈 표이고, jest 는 앱 · core · 웹 모두 `packages/core/__fixtures__/game-data/initial.ts` 로 바꿔 fixture 로 시작한다 |
 | `lib/game-data/sections.ts` | 칸 스물의 표와 계약 검사(`SECTIONS`) · 사본 계약 판(`GAME_DATA_CONTRACT`) |
 | `lib/assets/asset-files.ts` | 그림 목록(`assets` 칸)과 받은 그림의 `{ uri, width, height }` |
+| `lib/assets/asset-pack.ts` | 서버가 작은 그림을 묶은 파일(`assets` 칸의 `pack`)을 그림마다 나누는 함수 |
 | `lib/assets/image-crops.ts` | 크롭 표(`imageCrops` 칸) |
 | `lib/assets/asset-lookup.ts` | 그림 칸의 id · 앱 그림 key 를 그림 · 크롭으로 바꾸는 조회 |
 | `lib/assets/app-images.ts` | 붙일 표가 없는 앱 그림(`appImages` 칸)의 key 와 드롭 연출 프레임 |
@@ -48,7 +49,7 @@
 | `mvpGrades` | MVP 등급 7개(`mvpGrades`. 줄 id · key · 경매장 수수료 · 스타포스 할인 · 명패 그림). 순서가 등급의 높낮이다. MVP 등급 기록은 기기 변환까지 등급 key 를 적는다 | `lib/mvp/grades` | `/mvp-grades` |
 | `huntingGrounds` | 사냥 지역 21(`huntingRegions`) · 사냥터 408(`huntingGrounds`. 지역 줄 id · 포스 요구치 `requiredForce` · 몬스터 수 `mobQuantity` · 인기 여부 `isPopular`) · 몬스터 레벨 줄 460(`huntingGroundLevels`. 사냥터 줄 id · `mobLevel`). 계산 상수는 `lib/cashbook/hunting-meso.ts` 에 있다. 지역 안에 사냥터, 사냥터 안에 레벨을 묶는 일은 조회 모듈이 한다 | `lib/cashbook/hunting-grounds` | `/hunting-grounds` |
 | `huntLoot` | 가계부 사냥 전리품 판매의 아이템 5줄(`huntLootItems`. 조각 1 · 소비 2 · 이벤트 2). 아이템 줄 id · 분류 `type` · NPC 개당 가격 · 유효 기간이고, 이름 · 그림은 아이템 표에서 읽는다 | `lib/cashbook/hunt-loot` | `/hunt-loot` |
-| `assets` | 앱이 받는 그림 약 1,500장의 id · 파일 이름 · 내용 해시 · 바이트(`sizeBytes`) · 가로 · 세로. 내용이 같은 그림이 여러 줄일 수 있다. 1.0.15 응답에는 서버 경로가 없어, 테스트가 경로로 그림을 찾을 때는 1.0.14 응답에서 뜬 `packages/core/__fixtures__/asset-paths.json` 을 쓴다 | `lib/assets/asset-files` | `/images` |
+| `assets` | 앱이 받는 그림 약 1,500장의 id · 파일 이름 · 내용 해시 · 바이트(`sizeBytes`) · 가로 · 세로. 내용이 같은 그림이 여러 줄일 수 있다. 16KB 이하의 그림을 한 파일로 묶은 `pack`(파일 이름 · 해시 · 바이트 · 묶은 수 · 묶는 크기 상한)도 싣는다([[ADR-020]] 결정 18). 1.0.15 응답에는 서버 경로가 없어, 테스트가 경로로 그림을 찾을 때는 1.0.14 응답에서 뜬 `packages/core/__fixtures__/asset-paths.json` 을 쓴다 | `lib/assets/asset-files` | `/images` |
 | `imageCrops` | 보스 초상(카드 · 원형 아이콘)과 컨텐츠 지역 지도의 크롭 82줄(`imageCrops`. 종류 `type` · 그림 id · 폭 `widthPercent` · 위치 `positionXPercent` · `positionYPercent`). 표에 없는 그림은 상자를 덮는다 | `lib/assets/image-crops` | `/images` |
 | `faqs` | 화면 FAQ 의 묶음(`faqSheets`. key · 제목)과 문항(`faqItems`. 묶음 줄 id · 질문 · 답 글). 묶음 하나가 시트 하나다([[ADR-150]]). 답 글은 빈 줄로 문단을 나누고, 조회 모듈이 문단 블록으로 바꿔 시트에 넘긴다 | `lib/faq/faqs` | `/faqs` |
 | `gameRules` | 게임 규칙 아홉(주간 보스 선택 한도 · 주간 결정석 판매 한도 · 기본 파티 인원 상한 · 관세율 · 세라자르 주화 가격 · 메소마켓 수수료율 · 감정비용 무료 상한 · 감정비용 계수 · 파괴 방지 추가분)의 한 줄. 1.0.14 까지는 `bosses` · `spendCatalog` · `enhancementCosts` 의 `rules` 에 나뉘어 있었다([[ADR-099]] 결정 65) | `lib/game-rules` | 규칙을 쓰는 화면(보스 · 지출 카탈로그 · 강화 비용) |
@@ -95,7 +96,9 @@
 2. 사본이 없거나 읽을 수 없으면 잠금 화면을 세운다. 먼저 OTA 부팅 확인(`checkOnBoot`)이 끝나기를 기다린다. 새 번들이
    계약 판을 바꾸면 먼저 받은 게임 데이터를 재시작 뒤 또 받기 때문이다. 그다음 게임 데이터를 받는다. 처음 실행(사본이
    아예 없음)이거나 받을 양이 5MB 를 넘으면 받을 크기를 보여 주고 `확인` 을 기다린다(`confirmGameData`). 확인하면 기기에
-   없는 그림을 받고, 다 받으면 사본을 한 트랜잭션으로 쓰고 표를 바꾼 뒤 풀린다. 실패하면 `다시 시도` 를 기다린다.
+   없는 그림을 넷씩 받는다. 16KB 이하의 작은 그림이 묶음에 든 수의 절반 넘게 없으면(처음 실행) 서버가 묶은 파일 하나로
+   받아 나누고, 큰 그림은 그동안 한 장씩 받는다. 작은 그림 1,400여 장을 한 장씩 받으면 요청의 왕복이 시간을 다 쓰기
+   때문이다([[ADR-020]] 결정 18). 다 받으면 사본을 한 트랜잭션으로 쓰고 표를 바꾼 뒤 풀린다. 실패하면 `다시 시도` 를 기다린다.
    그림이 한 장이라도 실패하면 새 그림을 더 받지 않고, 받고 있던 그림이 끝난 뒤 실패로 남는다. 받던 그림의 진행이
    실패를 덮으면 `다시 시도` 가 사라지고 99% 에서 멈추기 때문이다([[ADR-020]] 결정 12).
    풀린 뒤 처음 동기화를 마치지 않았으면 같은 자리에 처음 동기화의 잠금 화면이 선다. 앱이 잠깐 열렸다 다시 잠기지 않게
