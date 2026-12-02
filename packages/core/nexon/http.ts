@@ -246,6 +246,8 @@ interface QueuedTask {
 /** 세션마다 하나. 요청 간격과 쉼이 회차를 넘어 이어져야 해서 비어도 지우지 않는다. */
 interface SessionBatch {
   queued: Map<string, QueuedTask>
+  /** 보낸 요청에 실려 답을 받는 중인 작업. 같은 작업이 다시 오면 새로 싣지 않고 여기에 붙는다 */
+  sending: Map<string, QueuedTask>
   timer: ReturnType<typeof setTimeout> | null
   inFlight: number
   lastSentAt: number
@@ -277,7 +279,8 @@ async function sendBatch(
   entries: ReadonlyMap<string, QueuedTask>,
 ): Promise<void> {
   const seen: { end: StreamLine | null; any: boolean } = { end: null, any: false }
-  const settle = (entry: QueuedTask, tail: StreamLine[]): void => {
+  const settle = (key: string, entry: QueuedTask, tail: StreamLine[]): void => {
+    if (batch.sending.get(key) === entry) batch.sending.delete(key)
     for (const waiter of entry.waiters) waiter.resolve([...entry.lines, ...tail])
     entry.waiters = []
   }
@@ -287,10 +290,11 @@ async function sendBatch(
       seen.end = line
       return
     }
-    const entry = entries.get(keyOf(line))
+    const key = keyOf(line)
+    const entry = entries.get(key)
     if (entry === undefined || entry.waiters.length === 0) return
     entry.lines.push(line)
-    if (line.t === 'done' || line.t === 'fail') settle(entry, [])
+    if (line.t === 'done' || line.t === 'fail') settle(key, entry, [])
   }
   try {
     if (friendsStream === null) throw new NexonNetworkError('프렌즈 스트림이 배선되지 않았습니다')
@@ -299,14 +303,15 @@ async function sendBatch(
     if (!seen.any) lines.forEach(onLine)
   } catch (error) {
     if ((error as { status?: unknown }).status === 503) batch.pausedUntil = Date.now() + REJECTED_PAUSE_MS
-    for (const entry of entries.values()) {
+    for (const [key, entry] of entries) {
+      if (batch.sending.get(key) === entry) batch.sending.delete(key)
       for (const waiter of entry.waiters) waiter.reject(error)
       entry.waiters = []
     }
     return
   }
-  for (const entry of entries.values()) {
-    if (entry.waiters.length > 0) settle(entry, seen.end === null ? [] : [seen.end])
+  for (const [key, entry] of entries) {
+    if (entry.waiters.length > 0) settle(key, entry, seen.end === null ? [] : [seen.end])
   }
 }
 
@@ -344,7 +349,10 @@ function flush(session: string, batch: SessionBatch): void {
     return
   }
   const taken = [...batch.queued.entries()].slice(0, MAX_TASKS_PER_STREAM)
-  for (const [key] of taken) batch.queued.delete(key)
+  for (const [key, entry] of taken) {
+    batch.queued.delete(key)
+    batch.sending.set(key, entry)
+  }
   batch.inFlight += 1
   batch.lastSentAt = Date.now()
   void sendBatch(session, batch, new Map(taken)).finally(() => {
@@ -359,6 +367,7 @@ function flush(session: string, batch: SessionBatch): void {
 function streamTask(session: string, task: StreamTask): Promise<StreamLine[]> {
   const batch = batches.get(session) ?? {
     queued: new Map<string, QueuedTask>(),
+    sending: new Map<string, QueuedTask>(),
     timer: null,
     inFlight: 0,
     lastSentAt: 0,
@@ -367,6 +376,13 @@ function streamTask(session: string, task: StreamTask): Promise<StreamLine[]> {
   batches.set(session, batch)
   if (Date.now() < batch.pausedUntil) return Promise.reject(pausedError())
   const key = keyOfTask(task)
+  // 앞 요청에 실려 답을 받는 중이면 그 답을 함께 받는다. 그 작업이 이미 받은 줄도 함께 돌려받는다.
+  const sending = batch.sending.get(key)
+  if (sending !== undefined) {
+    return new Promise<StreamLine[]>((resolve, reject) => {
+      sending.waiters.push({ resolve, reject })
+    })
+  }
   const entry = batch.queued.get(key) ?? { task, lines: [], waiters: [] }
   batch.queued.set(key, entry)
   const result = new Promise<StreamLine[]>((resolve, reject) => {

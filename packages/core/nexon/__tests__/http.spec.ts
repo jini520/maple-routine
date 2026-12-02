@@ -709,6 +709,39 @@ describe('requestJson: 프렌즈 조회 묶기', () => {
     expect(results).toEqual([{ who: 'o1' }, { who: 'o1' }])
   })
 
+  // 같은 조회를 부르는 곳이 둘이면(닫은 캐릭터 관리 창의 후보 목록 조회와 새 창의 조회) 묶음 창이 지난 뒤에도 같은 작업이 온다.
+  // 다시 실으면 넥슨을 두 번 부르고 동시 요청 두 자리를 함께 차지한다.
+  it('답을 받는 중인 같은 작업이 다시 들어오면 새로 싣지 않고 이미 받은 줄까지 함께 받는다', async () => {
+    const releases: (() => void)[] = []
+    const calls: Call[] = []
+    setFriendsStreamForTest(async (_session, tasks, onLine) => {
+      const call = { tasks: tasks as unknown as Record<string, unknown>[], onLine: onLine as OnLine }
+      calls.push(call)
+      for (const task of call.tasks) call.onLine(쪽(task, { who: task.ocid }))
+      await new Promise<void>((resolve) => releases.push(resolve))
+      for (const task of call.tasks) call.onLine(끝(task))
+      call.onLine(회차끝)
+      return []
+    })
+    const 묶음창보다길게 = () => new Promise((resolve) => setTimeout(resolve, 400))
+
+    const first = requestJson(상태('o1'), 로그인)
+    await 묶음창보다길게()
+    const second = requestJson(상태('o1'), 로그인)
+    await 묶음창보다길게()
+
+    expect(calls).toHaveLength(1)
+    releases[0]?.()
+    await expect(Promise.all([first, second])).resolves.toEqual([{ who: 'o1' }, { who: 'o1' }])
+
+    // 답을 다 받은 작업은 다시 부르면 새로 싣는다.
+    const third = requestJson(상태('o1'), 로그인)
+    await 묶음창보다길게()
+    expect(calls).toHaveLength(2)
+    releases[1]?.()
+    await expect(third).resolves.toEqual({ who: 'o1' })
+  })
+
   // 묶인 요청은 그 안에서 가장 늦은 작업이 끝나야 끝난다. 먼저 끝난 작업까지 그때를 기다리면 화면이 늦게 선다.
   it('자기 done 이 오면 요청이 끝나기 전에 돌려받는다', async () => {
     let release: () => void = () => undefined
