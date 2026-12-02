@@ -58,10 +58,11 @@ afterEach(() => {
 })
 
 describe('펼침 (#27)', () => {
-  it('기본은 접힘이라 보스 행이 안 보인다', async () => {
-    const { queryByText } = await renderProfit(<CharacterAccordion group={그룹()} />)
+  it('기본은 접힘이라 보스 행이 안 보인다. 펼칠 수 있다는 셰브런이 선다', async () => {
+    const { queryByText, getByTestId } = await renderProfit(<CharacterAccordion group={그룹()} />)
 
     expect(queryByText(주간보스이름)).toBeNull()
+    expect(getByTestId('accordion-chevron')).toBeTruthy()
   })
 
   it('헤더를 누르면 펼쳐지고 다시 누르면 접힌다', async () => {

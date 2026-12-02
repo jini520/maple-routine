@@ -14,6 +14,7 @@ core 소스(`packages/core/`)
 | `features/today/next-party.ts` | 다음 파티 스케줄 위젯이 그릴 회차 고르기 · D-day 줄 글자 |
 | `features/remaining-schedule/remaining-schedule.ts` | 캐릭터 하나의 체크리스트(끝낸 것 포함)와 거기서 고른 남은 것. 미완료 스케줄 알림과 같은 함수다 |
 | `features/remaining-schedule/order.ts` | 남은 스케줄 탭마다의 캐릭터 차례(`orderScheduleRows`)와, 앱과 웹이 그리는 탭마다의 체크리스트 묶음(`cycleChecklistOf`) |
+| `features/content-scheduler/content-art.ts` | 컨텐츠 줄 앞의 작은 그림(`contentIconOf`). 앱과 웹의 남은 스케줄 · 웹 공유 컨텐츠가 함께 쓴다 |
 | `features/today/weekly-income.ts` | 이번 주 수익의 세그먼트(`순수익` · `수입` · `지출`)마다의 값 · 캐릭터 상위 셋 · 순수익 글자. 앱과 웹 위젯이 함께 쓴다 |
 | `features/maple-id/owners.ts` · `features/maple-id/use-maple-id-owners.ts` | 캐릭터마다의 메이플 ID 와 메이플 ID 의 차례(넥슨 계정 차례) |
 | `features/today/shared-maple-id.ts` | 앱 공유 컨텐츠 위젯에서 고른 메이플 ID. 메모리에만 들고 today 화면이 언마운트되면 비운다 |
@@ -46,6 +47,7 @@ core 소스(`packages/core/`)
 | `components/organisms/WidgetSelect/` | 위젯 제목 줄의 메이플 ID 드롭다운 버튼 |
 | `app/today/widgets/types.ts` | 위젯 id 와 프롭 형식 |
 | `app/today/widgets/*Widget.tsx` | 위젯 열 개. 다음 파티 스케줄의 회차 카드 부품은 `app/party-appointments/` 것을 쓴다 |
+| `app/today/widgets/ScheduleChecklist.tsx` | 남은 스케줄 행을 펼친 본문. 묶음마다 `남은 수/전체` · 남은 것의 아이콘과 이름 · `완료 n` 과 흐린 아이콘 |
 | `app/today/quick-links.ts` | 빠른 이동 칸마다 가는 화면 · 아이콘과, 칸을 칠하는 색. 서버 분류 표에 없는 가계부 분류의 칸을 가린다 |
 | `app/today/QuickLinksSheet.tsx` | 빠른 이동 편집 시트 |
 | `app/today/TodayLoadingModal.tsx` | 처음 불러오는 동안 띄우는 모달 |
@@ -75,7 +77,7 @@ core 소스(`packages/core/`)
 | `components/molecules/MapleIdBlock.tsx` · `PageButtons.tsx` | 메이플 ID 이름과 그 칸 · 메이플 ID 쪽을 넘기는 이전 · 다음 단추 |
 | `components/molecules/BossIcon.tsx` · `QuestIcon.tsx` | 남은 스케줄 줄 앞의 보스 초상 · 지역 아이콘 |
 | `lib/countdown.ts` · `lib/use-now.ts` | 초기화까지의 숫자 타일 글자 · 정한 간격마다 바뀌는 지금 시각 |
-| `lib/paging.ts` · `lib/name-lines.ts` · `lib/content-icon.ts` | 메이플 ID 쪽 나누기 · 칸 머리 이름을 두 줄로 나누기 · 컨텐츠 줄 앞의 그림 |
+| `lib/paging.ts` · `lib/name-lines.ts` | 메이플 ID 쪽 나누기 · 칸 머리 이름을 두 줄로 나누기 |
 
 ## 값
 

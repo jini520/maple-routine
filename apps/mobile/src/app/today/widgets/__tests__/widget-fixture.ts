@@ -11,6 +11,15 @@ import { DEFAULT_QUICK_LINKS } from '@maple-routine/core/features/quick-links/co
 import { WEEKLY_CRYSTAL_SALE_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
 import { contentCategoryNameOf, type ContentCategoryKey } from '@maple-routine/core/lib/scheduler/content-categories'
 
+import {
+  remainingOfChecklist,
+  type ChecklistBoss,
+  type ChecklistQuest,
+  type RemainingSchedule,
+  type ScheduleChecklist,
+} from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
+import type { BossDifficulty } from '@maple-routine/core/types'
+
 import type {
   CrystalLimitView,
   CrystalMapleIdView,
@@ -73,30 +82,58 @@ export const 대표_캐릭터: RepresentativeView = {
   motion: DEFAULT_FIGURE_MOTION,
 }
 
+/** 체크리스트의 퀘스트 한 줄. key 를 주면 컨텐츠 표의 지역 아이콘이 실제로 풀린다 */
+export function 퀘스트(name: string, contentKey: string | null = null, done = false): ChecklistQuest {
+  return { contentKey, name, done }
+}
+
+/** 이름만 다른 퀘스트 여럿. 아이콘을 보지 않는 테스트가 쓴다 */
+export function 퀘스트들(...names: string[]): ChecklistQuest[] {
+  return names.map((name) => 퀘스트(name))
+}
+
+/** 체크리스트의 보스 한 줄 */
+export function 보스(name: string, bossKey: string | null, difficulty: BossDifficulty, done = false): ChecklistBoss {
+  return { bossKey, name, difficulty, done }
+}
+
+/** 남은 것이 넷 다 있고 끝낸 것은 없는 체크리스트. 남은 수가 4 · 3 · 2 · 1 이라 테스트가 글자로 집을 수 있다 */
+const 기본_체크리스트: ScheduleChecklist = {
+  daily: [
+    퀘스트('소멸의 여로', 'daily_quest_road_of_vanishing'),
+    퀘스트('츄츄 아일랜드', 'daily_quest_chew_chew'),
+    퀘스트('레헬른', 'daily_quest_lacheln'),
+    퀘스트('아르카나', 'daily_quest_arcana'),
+  ],
+  weekly: [퀘스트('에르다 스펙트럼', 'erda_spectrum'), 퀘스트('크리티아스', 'weekly_quest_critias'), 퀘스트('헤이븐', 'weekly_quest_haven')],
+  weeklyBosses: [보스('스우', 'lotus', 'hard'), 보스('파풀라투스', 'papulatus', 'chaos')],
+  monthlyBosses: [보스('검은마법사', 'black_mage', 'hard')],
+}
+
+/** 행을 덮는 값. 남은 것 넷은 체크리스트에서 고르므로 따로 받지 않는다 */
+export type 스케줄행부분 = Partial<Omit<ScheduleRowView, 'checklist' | keyof RemainingSchedule>> & {
+  readonly checklist?: Partial<ScheduleChecklist>
+}
+
 /**
- * 남은 것이 넷 다 있는 행. **개수는 배열 길이에서 나온다**. 4·3·2·1 이라 테스트가 글자로 집을 수 있다.
+ * 남은 스케줄 한 행. **남은 것 넷은 체크리스트에서 고른다**. 뷰모델과 같은 함수로 고르므로 접힌 수와 펼친 본문이 어긋난 입력을 만들 수 없다.
  *
  * 이름은 실제 참조 데이터의 것을 쓴다(지어낸 이름은 지역명만 쓴다 판정을 타지 못한다).
  */
-export function 스케줄행(부분: Partial<ScheduleRowView> = {}): ScheduleRowView {
-  const base: ScheduleRowView = {
+export function 스케줄행(부분: 스케줄행부분 = {}): ScheduleRowView {
+  const { checklist: 체크리스트부분, ...나머지 } = 부분
+  const checklist: ScheduleChecklist = { ...기본_체크리스트, ...체크리스트부분 }
+
+  return {
     ocid: 'ocid-1',
     characterName: '야간비행',
     imageUrl: 'https://open.api.nexon.com/static/maplestory/character/look/one',
     worldKey: null,
-    // 앱 위젯은 남은 것 넷만 읽는다. 체크리스트는 웹이 그린다
-    checklist: { daily: [], weekly: [], weeklyBosses: [], monthlyBosses: [] },
-    dailyNames: ['소멸의 여로', '츄츄 아일랜드', '레헬른', '아르카나'],
-    weeklyNames: ['에르다 스펙트럼', '크리티아스', '헤이븐'],
-    weeklyBosses: [
-      { bossKey: 'lotus', name: '스우', difficulty: 'hard' },
-      { bossKey: 'papulatus', name: '파풀라투스', difficulty: 'chaos' },
-    ],
-    monthlyBosses: [{ bossKey: 'black_mage', name: '검은마법사', difficulty: 'hard' }],
     syncIssue: null,
+    ...나머지,
+    checklist,
+    ...remainingOfChecklist(checklist),
   }
-
-  return { ...base, ...부분 }
 }
 
 /** n명짜리 목록. 이름·ocid 만 갈린다(스냅샷이 캐릭터 수만 다르게 찍힌다). */
