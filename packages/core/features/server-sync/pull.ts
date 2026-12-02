@@ -29,13 +29,11 @@ import {
 } from '../../storage/server-sync-cursors'
 import { forgetServerSyncMapleIds, listServerSyncMapleIds } from '../../storage/server-sync-owners'
 import {
-  applyPulledSettledDay,
-  applyPulledSqliteRecord,
+  applyPulledRecords,
   clearServerSyncOwners,
   loadNexonIdLookup,
   type NexonIdLookup,
-  type PulledSettledDay,
-  type PulledSqliteRecord,
+  type PulledRecord,
   type ServerSyncOwners,
 } from '../../storage/server-sync-pull'
 import {
@@ -71,9 +69,8 @@ export interface PullDeps {
   setCursors(cursors: ServerSyncCursors): Promise<void>
   pull(headers: Record<string, string>, cursors: SyncPullCursors): Promise<SyncPullOutcome>
   lookup(): Promise<NexonIdLookup>
-  /** 넣었으면 참, 건너뛰었으면 거짓. 기기 표가 받지 않으면 던진다 */
-  applySqlite(record: PulledSqliteRecord): Promise<boolean>
-  applySettledDay(record: PulledSettledDay): Promise<boolean>
+  /** 한 쪽의 SQLite 기록과 굳은 날을 넣고 줄마다 넣었는지를 같은 차례로 돌려준다. 건너뛰거나 기기 표가 받지 않은 줄은 거짓이다 */
+  applyRecords(records: readonly PulledRecord[]): Promise<boolean[]>
   applyPreferences(records: readonly PulledPreferenceRecord[], options: PulledPreferenceOptions): Promise<void>
   clearOwners(owners: ServerSyncOwners): Promise<void>
   /** 짝이 생긴 `#` 값을 원문으로 바꾸고 바꾼 표를 돌려준다 */
@@ -102,8 +99,7 @@ const DEFAULT_DEPS: PullDeps = {
   setCursors: setServerSyncCursors,
   pull: pullSyncRecords,
   lookup: loadNexonIdLookup,
-  applySqlite: applyPulledSqliteRecord,
-  applySettledDay: applyPulledSettledDay,
+  applyRecords: applyPulledRecords,
   applyPreferences: applyPulledPreferenceRecords,
   clearOwners: clearServerSyncOwners,
   replaceMatched: replaceMatchedNexonIds,
@@ -210,6 +206,7 @@ async function applyPage(
   changed: Set<ServerSyncTable>,
 ): Promise<void> {
   const preferences: PulledPreferenceRecord[] = []
+  const sqlite: { table: ServerSyncTable; record: PulledRecord }[] = []
   // 처음 동기화는 추적 목록의 대표를 서버에 맞춘다. 짝이 없는 대표를 모르면 기기 쪽 대표가 올라가 서버가 그 대표를 내린다.
   let unpairedRepresentative = false
   for (const table of SERVER_SYNC_TABLES) {
@@ -230,18 +227,7 @@ async function applyPage(
         continue
       }
       if (record.table === 'enhancementSettledDays' || 'row' in record) {
-        let applied = false
-        try {
-          applied = record.table === 'enhancementSettledDays' ? await deps.applySettledDay(record) : await deps.applySqlite(record)
-        } catch {
-          // 기기 표의 CHECK 에 걸리는 줄이다. 그 줄만 넣지 않는다.
-        }
-        if (applied) {
-          summary.applied += 1
-          changed.add(table)
-        } else {
-          summary.skipped += 1
-        }
+        sqlite.push({ table, record })
         continue
       }
       preferences.push(record)
@@ -249,6 +235,16 @@ async function applyPage(
       changed.add(table)
     }
   }
+  // 줄마다 확정하면 웹의 OPFS 위 SQLite 가 느려 쪽 하나를 한 번에 넣는다.
+  const applied = sqlite.length > 0 ? await deps.applyRecords(sqlite.map((one) => one.record)) : []
+  sqlite.forEach(({ table }, i) => {
+    if (applied[i] === true) {
+      summary.applied += 1
+      changed.add(table)
+    } else {
+      summary.skipped += 1
+    }
+  })
   if (preferences.length > 0 || unpairedRepresentative) {
     await deps.applyPreferences(preferences, { firstQueuedAt: options.firstQueuedAt, unpairedRepresentative })
   }

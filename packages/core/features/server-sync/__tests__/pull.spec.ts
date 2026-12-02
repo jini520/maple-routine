@@ -8,6 +8,7 @@
 import { nexonIdHashHex } from '../../../lib/crypto/nexon-id-hash'
 import type { SyncPullCursors, SyncPullOutcome, SyncPullResponse } from '../../../server/sync'
 import type { ServerSyncCursors } from '../../../storage/server-sync-cursors'
+import type { PulledRecord } from '../../../storage/server-sync-pull'
 import type { ServerSyncTable } from '../../../storage/server-sync-queue'
 import type { ServerSyncSkippedMapleIds } from '../../../storage/server-sync-skipped'
 import { pullServerSync, type PullDeps } from '../pull'
@@ -65,15 +66,17 @@ function setup(
       mapleIds: new Map([[MAPLE_HASH, MAPLE]]),
       nexonAccountIds: new Map([[MAPLE, 'nexon-account-1']]),
     })),
-    applySqlite: jest.fn(async (record) => {
-      events.push(`sqlite ${record.table} ${record.id}`)
-      if (record.id === 'broken') throw new Error('CHECK')
-      return record.id !== 'queued'
-    }),
-    applySettledDay: jest.fn(async (record) => {
-      events.push(`settled ${record.historyDate}`)
-      return true
-    }),
+    applyRecords: jest.fn(async (records: readonly PulledRecord[]) =>
+      records.map((record) => {
+        if (record.table === 'enhancementSettledDays') {
+          events.push(`settled ${record.historyDate}`)
+          return true
+        }
+        events.push(`sqlite ${record.table} ${record.id}`)
+        // 기기 표의 CHECK 에 걸린 줄과 대기 중인 줄이다.
+        return record.id !== 'broken' && record.id !== 'queued'
+      }),
+    ),
     applyPreferences: jest.fn(async (records) => {
       events.push(`preferences ${records.map((one: { table: string }) => one.table).join(',')}`)
     }),
@@ -153,6 +156,8 @@ it('기억한 번호를 보내고, 받은 줄을 표 차례로 다 넣은 뒤에
   ])
   expect(current()).toEqual({ ...response().cursors, purgedChangeSeq: null })
   expect(summary).toMatchObject({ applied: 4, skipped: 0, stopped: false, finished: true })
+  // 한 쪽의 SQLite 줄은 트랜잭션 하나로 넣도록 한 번에 넘긴다.
+  expect(deps.applyRecords).toHaveBeenCalledTimes(1)
   expect(deps.afterRecordsChanged).toHaveBeenCalledWith(
     new Set(['bossProfitEntries', 'bossDrops', 'enhancementSettledDays', 'mapleIdNames']),
   )
@@ -339,7 +344,7 @@ it('받은 줄의 해시를 원문으로 바꿔 넣는다', async () => {
 
   await pullServerSync({}, deps)
 
-  expect(deps.applySqlite).toHaveBeenCalledWith(expect.objectContaining({ id: 'split-1', row: expect.objectContaining({ ocid: 'ocid-1' }) }))
+  expect(deps.applyRecords).toHaveBeenCalledWith([expect.objectContaining({ id: 'split-1', row: expect.objectContaining({ ocid: 'ocid-1' }) })])
 })
 
 // 짝이 생긴 `#` 를 먼저 원문으로 바꿔야 받은 줄의 유일 기준이 기기 줄과 맞는다.

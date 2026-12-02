@@ -13,6 +13,7 @@ import { recordCharacterAccounts } from '../../character-accounts'
 import { getIncomeRecordsBetween } from '../../income'
 import { __resetStoragePortsForTest, setSqlitePort, type SqliteDbConnection } from '../../ports'
 import {
+  applyPulledRecords,
   applyPulledSettledDay,
   applyPulledSqliteRecord,
   clearServerSyncOwners,
@@ -183,6 +184,57 @@ describe('넣기', () => {
     await expect(applyPulledSqliteRecord(entry('entry-1', { clear_recorded_by: 'manual' }))).rejects.toThrow()
 
     expect(rows('SELECT id FROM boss_profit_entries')).toEqual([])
+    expect(rows('SELECT * FROM server_sync_pause')).toEqual([])
+  })
+})
+
+describe('쪽 하나 넣기', () => {
+  const settled = { table: 'enhancementSettledDays' as const, deleted: false, nexonAccountId: 'account-1', enhancementType: 'cube', historyDate: '2026-11-20' }
+
+  // 줄마다 확정하면 웹의 OPFS 위 SQLite 가 확정마다 파일을 써서 한 쪽에 1초 남짓 걸린다.
+  it('쪽 하나를 트랜잭션 하나로 넣고 줄마다 넣었는지를 받은 차례로 돌려준다. CHECK 에 걸린 줄은 그 줄이 바꾼 것만 되돌린다', async () => {
+    const execute = jest.spyOn(db, 'execute')
+
+    const applied = await applyPulledRecords([
+      entry('entry-1'),
+      // 유일 기준이 entry-1 과 같아 entry-1 의 id 를 entry-2 로 바꾼 뒤 CHECK 에 걸린다.
+      entry('entry-2', { clear_recorded_by: 'manual' }),
+      drop('drop-1', 'entry-1'),
+      drop('drop-2', 'missing'),
+      settled,
+    ])
+
+    expect(applied).toEqual([true, false, true, false, true])
+    expect(execute.mock.calls.filter(([sql]) => sql === 'BEGIN')).toHaveLength(1)
+    expect(rows('SELECT id FROM boss_profit_entries')).toEqual([{ id: 'entry-1' }])
+    expect(rows('SELECT id, profit_entry_id FROM boss_drops')).toEqual([{ id: 'drop-1', profit_entry_id: 'entry-1' }])
+    expect(rows('SELECT enhancement_type, settled FROM enhancement_history_checks')).toEqual([{ enhancement_type: 'cube', settled: 1 }])
+    expect(queue()).toEqual([])
+    expect(rows('SELECT * FROM server_sync_pause')).toEqual([])
+  })
+
+  // 미룬 외래키 검사는 확정에서 걸려 쪽 전체가 되돌아간다. 쪽을 던지면 번호가 오르지 않아 같은 쪽에서 계속 멈춘다.
+  it('미룬 외래키 검사가 쪽의 끝에서 걸리면 줄마다 다시 넣어 걸리는 줄만 건너뛴다', async () => {
+    // 지금 기기 표의 외래키는 모두 CASCADE · SET NULL 이라, 가리키는 수익 건을 지우지 못하게 막는 표를 만든다.
+    real.inspect((file) => file.exec('CREATE TABLE pinned_entries (entry_id TEXT REFERENCES boss_profit_entries(id))'))
+    await insertDeviceEntry('pinned', 'difficulty-2')
+    real.inspect((file) => file.exec("INSERT INTO pinned_entries (entry_id) VALUES ('pinned')"))
+    clearQueue()
+    const execute = jest.spyOn(db, 'execute')
+
+    const applied = await applyPulledRecords([
+      entry('entry-1'),
+      // 앞 줄이 외래키 검사를 미뤄 지우기는 통과하고 확정에서 걸린다.
+      entry('pinned', { boss_difficulty_id: 'difficulty-2' }, true),
+      settled,
+    ])
+
+    expect(applied).toEqual([true, false, true])
+    // 쪽 하나에 한 번, 다시 넣는 줄마다 한 번이다.
+    expect(execute.mock.calls.filter(([sql]) => sql === 'BEGIN')).toHaveLength(4)
+    expect(rows('SELECT id FROM boss_profit_entries ORDER BY id')).toEqual([{ id: 'entry-1' }, { id: 'pinned' }])
+    expect(rows('SELECT settled FROM enhancement_history_checks')).toEqual([{ settled: 1 }])
+    expect(queue()).toEqual([])
     expect(rows('SELECT * FROM server_sync_pause')).toEqual([])
   })
 })

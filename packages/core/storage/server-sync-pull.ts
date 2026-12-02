@@ -2,8 +2,8 @@
  * 동기화의 받기가 받은 줄을 SQLite 기록 표에 넣고 지우는 자리. 서버 칸을 기기 칸으로 바꾸는 일은 기능
  * (`features/server-sync/pull-records.ts`)이 한다.
  *
- * 줄 하나를 트랜잭션 하나로 넣는다(`withServerSyncPaused`). 트리거가 받은 줄을 대기 표에 넣지 않고, 넣는 동안 같은 연결의 다른 쓰기도
- * 대기 표에 들어가지 않아 한 번에 길게 잡지 않는다.
+ * 받은 쪽 하나를 트랜잭션 하나로 넣는다(`withServerSyncPaused`). 트리거가 받은 줄을 대기 표에 넣지 않는다. 줄마다 확정하면 웹의 OPFS
+ * 위 SQLite 가 확정마다 파일을 써서 느리다. 줄마다 SAVEPOINT 를 두어 기기 표가 받지 않는 줄만 되돌린다.
  *
  * @see docs/foundation/server-sync.md `받기`
  */
@@ -166,56 +166,115 @@ async function replaceCashbookChildren(db: SqliteDbConnection, entryId: string, 
   for (const use of children.fragmentUses) await insertChild(db, 'cashbook_entry_fragment_uses', entryId, use)
 }
 
+/** 받은 쪽 하나에 실린, SQLite 에 넣는 줄. */
+export type PulledRecord = PulledSqliteRecord | PulledSettledDay
+
+/** 한 줄의 쓰기를 되돌리는 자리. 쪽 하나의 트랜잭션 안에서 줄마다 연다. */
+const RECORD_SAVEPOINT = 'pulled_record'
+
 /**
  * 받은 기록 하나를 넣거나 지운다. 넣지 않고 건너뛰면 거짓이다. 대기 표에 같은 기록이 있거나, 드롭이 가리키는 수익 건이 기기에 없는
- * 경우다. 기기 표의 CHECK 에 걸리면 던지고 그 줄의 쓰기는 모두 되돌아간다.
+ * 경우다. 기기 표의 CHECK 에 걸리면 던진다.
+ *
+ * @param db 부르는 쪽의 트랜잭션 안의 연결
  */
-export async function applyPulledSqliteRecord(record: PulledSqliteRecord): Promise<boolean> {
+async function applySqliteIn(db: SqliteDbConnection, record: PulledSqliteRecord): Promise<boolean> {
   const deviceTable = DEVICE_TABLES[record.table]
   if (deviceTable === undefined) return false
-  return withServerSyncPaused(async (db) => {
-    // 아직 못 올린 기기 값이 다음 올리기로 서버를 덮는다.
-    if (await isQueued(db, record.id)) return false
-    if (record.deleted) {
-      await db.run(`DELETE FROM ${deviceTable} WHERE id = ?`, [record.id])
-      return true
-    }
-    // 기기에서 지운 수익 건이라 그 지우기가 대기 표에 있다.
-    if (record.table === 'bossDrops' && !(await exists(db, 'boss_profit_entries', String(record.row.profit_entry_id)))) return false
-    // id 를 바꾸는 동안 가리키는 줄이 걸리지 않게 외래키 검사를 트랜잭션 끝으로 미룬다.
-    await db.execute('PRAGMA defer_foreign_keys = ON')
-    await replaceSameKeyRows(db, record, deviceTable)
-    await upsert(db, deviceTable, record.row)
-    if (record.children !== undefined) await replaceCashbookChildren(db, record.id, record.children)
+  // 아직 못 올린 기기 값이 다음 올리기로 서버를 덮는다.
+  if (await isQueued(db, record.id)) return false
+  if (record.deleted) {
+    await db.run(`DELETE FROM ${deviceTable} WHERE id = ?`, [record.id])
     return true
-  })
+  }
+  // 기기에서 지운 수익 건이라 그 지우기가 대기 표에 있다.
+  if (record.table === 'bossDrops' && !(await exists(db, 'boss_profit_entries', String(record.row.profit_entry_id)))) return false
+  // id 를 바꾸는 동안 가리키는 줄이 걸리지 않게 외래키 검사를 트랜잭션 끝으로 미룬다.
+  await db.execute('PRAGMA defer_foreign_keys = ON')
+  await replaceSameKeyRows(db, record, deviceTable)
+  await upsert(db, deviceTable, record.row)
+  if (record.children !== undefined) await replaceCashbookChildren(db, record.id, record.children)
+  return true
 }
 
 /**
  * 받은 굳은 날을 조회 기록에 적는다. 지운 굳은 날은 조회 기록 줄을 지운다. 굳은 표시만 내리면 커서가 같아 넥슨을 다시 불러도 합계를
  * 다시 적지 않는다. 그 날의 기기 줄이 대기 표에 있으면 건너뛴다.
+ *
+ * @param db 부르는 쪽의 트랜잭션 안의 연결
  */
-export async function applyPulledSettledDay(record: PulledSettledDay): Promise<boolean> {
+async function applySettledDayIn(db: SqliteDbConnection, record: PulledSettledDay): Promise<boolean> {
   const key = [record.nexonAccountId, record.enhancementType, record.historyDate]
-  return withServerSyncPaused(async (db) => {
-    const { values } = await db.query(
-      'SELECT id FROM enhancement_history_checks WHERE nexon_account_id = ? AND enhancement_type = ? AND history_date = ?',
-      key,
-    )
-    const deviceId = values?.[0]?.id
-    if (typeof deviceId === 'string' && (await isQueued(db, deviceId))) return false
-    if (record.deleted) {
-      await db.run('DELETE FROM enhancement_history_checks WHERE nexon_account_id = ? AND enhancement_type = ? AND history_date = ?', key)
-      return true
-    }
-    await db.run(
-      `INSERT INTO enhancement_history_checks (nexon_account_id, enhancement_type, history_date, settled, checked_at)
-       VALUES (?, ?, ?, 1, ?)
-       ON CONFLICT(nexon_account_id, enhancement_type, history_date) DO UPDATE SET settled = 1`,
-      [...key, new Date().toISOString()],
-    )
+  const { values } = await db.query(
+    'SELECT id FROM enhancement_history_checks WHERE nexon_account_id = ? AND enhancement_type = ? AND history_date = ?',
+    key,
+  )
+  const deviceId = values?.[0]?.id
+  if (typeof deviceId === 'string' && (await isQueued(db, deviceId))) return false
+  if (record.deleted) {
+    await db.run('DELETE FROM enhancement_history_checks WHERE nexon_account_id = ? AND enhancement_type = ? AND history_date = ?', key)
     return true
-  })
+  }
+  await db.run(
+    `INSERT INTO enhancement_history_checks (nexon_account_id, enhancement_type, history_date, settled, checked_at)
+     VALUES (?, ?, ?, 1, ?)
+     ON CONFLICT(nexon_account_id, enhancement_type, history_date) DO UPDATE SET settled = 1`,
+    [...key, new Date().toISOString()],
+  )
+  return true
+}
+
+function applyIn(db: SqliteDbConnection, record: PulledRecord): Promise<boolean> {
+  return record.table === 'enhancementSettledDays' ? applySettledDayIn(db, record) : applySqliteIn(db, record)
+}
+
+/**
+ * 받은 기록 하나를 트랜잭션 하나로 넣거나 지운다. 건너뛰면 거짓이다. 기기 표의 CHECK 나 외래키에 걸리면 던지고 그 줄의 쓰기는 모두
+ * 되돌아간다.
+ */
+export function applyPulledSqliteRecord(record: PulledSqliteRecord): Promise<boolean> {
+  return withServerSyncPaused((db) => applySqliteIn(db, record))
+}
+
+/** 받은 굳은 날 하나를 트랜잭션 하나로 적거나 지운다. 그 날의 기기 줄이 대기 표에 있으면 건너뛰고 거짓이다. */
+export function applyPulledSettledDay(record: PulledSettledDay): Promise<boolean> {
+  return withServerSyncPaused((db) => applySettledDayIn(db, record))
+}
+
+/**
+ * 받은 쪽 하나의 줄을 받은 차례로 넣거나 지우고, 줄마다 넣었는지를 같은 차례로 돌려준다. 건너뛴 줄과 기기 표가 받지 않는 줄은 거짓이다.
+ *
+ * 쪽 하나가 트랜잭션 하나다. CHECK 에 걸린 줄은 그 줄의 SAVEPOINT 까지 되돌린다. 미룬 외래키 검사는 확정에서 걸려 쪽 전체가
+ * 되돌아가므로, 그때는 줄마다 트랜잭션 하나로 다시 넣어 걸리는 줄만 거짓으로 둔다. 거짓인 줄 때문에 받기를 멈추면 번호가 오르지 않아
+ * 같은 줄에서 계속 멈춘다.
+ *
+ * @example const applied = await applyPulledRecords(records)
+ */
+export async function applyPulledRecords(records: readonly PulledRecord[]): Promise<boolean[]> {
+  if (records.length === 0) return []
+  try {
+    return await withServerSyncPaused(async (db) => {
+      const applied: boolean[] = []
+      for (const record of records) {
+        await db.execute(`SAVEPOINT ${RECORD_SAVEPOINT}`)
+        try {
+          applied.push(await applyIn(db, record))
+        } catch {
+          await db.execute(`ROLLBACK TO ${RECORD_SAVEPOINT}`)
+          applied.push(false)
+        }
+        await db.execute(`RELEASE ${RECORD_SAVEPOINT}`)
+      }
+      return applied
+    })
+  } catch {
+    const applied: boolean[] = []
+    for (const record of records) {
+      const one = record.table === 'enhancementSettledDays' ? applyPulledSettledDay(record) : applyPulledSqliteRecord(record)
+      applied.push(await one.catch(() => false))
+    }
+    return applied
+  }
 }
 
 /** 해시와 원문의 짝. 이 기기가 넥슨 목록에서 본 캐릭터와 메이플 ID 다. */
