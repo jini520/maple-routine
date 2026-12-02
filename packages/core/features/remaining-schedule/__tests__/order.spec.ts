@@ -27,8 +27,8 @@ describe('orderScheduleRows', () => {
 describe('cycleChecklistOf', () => {
   const checklist: ScheduleChecklist = {
     daily: [
-      { contentKey: 'a', name: '가', done: true },
-      { contentKey: 'b', name: '나', done: false },
+      { contentKey: 'a', name: '가', done: true, score: null },
+      { contentKey: 'b', name: '나', done: false, score: null },
     ],
     weekly: [],
     weeklyBosses: [{ ...BOSS, done: false }],

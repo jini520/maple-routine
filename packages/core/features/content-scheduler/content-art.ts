@@ -38,10 +38,10 @@ export function contentArtOf(contentKey: string | null): ContentArt {
 
 /**
  * 컨텐츠 줄 앞의 작은 그림. 컨텐츠 표의 지역 아이콘이 있으면 그것을 상자에 덮고, 없으면 보스 초상(에픽 던전)을 원형 아이콘 크롭 표대로
- * 자른다. 둘 다 없으면 그림 없이 상자만 남는다.
+ * 자른다. 둘 다 없으면 `image` 가 `null` 이다. 남은 스케줄은 그때 이름 글자로 그리고(`questMarkOf`), 웹 공유 컨텐츠는 빈 상자로 둔다.
  *
  * @param contentKey 컨텐츠 key. 표에 없는 컨텐츠는 `null` 이다
- * @example const icon = contentIconOf(quest.contentKey) // <CropImage image={icon.image} crop={icon.crop} size={20} />
+ * @example const icon = contentIconOf(item.contentKey) // <CropImage image={icon.image} crop={icon.crop} size={20} />
  */
 export function contentIconOf(contentKey: string | null): { readonly image: ImageAssetRef | null; readonly crop: ImageCrop } {
   const background = findContent(contentKey)?.background

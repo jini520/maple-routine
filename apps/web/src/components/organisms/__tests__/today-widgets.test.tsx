@@ -51,7 +51,7 @@ function articleOrder(html: string): string[] {
   return [...html.matchAll(/<article aria-label="([^"]*)"/g)].map((match) => match[1] ?? '')
 }
 
-const quest = (name: string, done: boolean) => ({ contentKey: null, name, done })
+const quest = (name: string, done: boolean) => ({ contentKey: null, name, done, score: null })
 
 describe('남은 스케줄', () => {
   const rows = [
@@ -98,6 +98,39 @@ describe('남은 스케줄', () => {
     expect(only).toContain('퀘스트')
     expect(only).not.toContain('보스')
     expect(only).not.toContain('flex-1 flex-col gap-[11px]')
+  })
+
+  // 빈 상자로는 무엇을 끝냈는지 알 수 없다. 지하 수로는 점수에 상한이 없어 끝냈는지보다 몇 점인지가 볼 값이다.
+  describe('그림이 없는 퀘스트와 지하 수로는 글자다', () => {
+    const weekly = [
+      { contentKey: 'erda_spectrum', name: '에르다 스펙트럼', done: false, score: null },
+      { contentKey: 'guild_flag_race', name: '[길드] 플래그 레이스', done: false, score: null },
+      { contentKey: 'guild_underground_waterway', name: '[길드] 지하 수로', done: true, score: 52480 },
+    ]
+    /** 지역 아이콘 상자 수 */
+    const icons = (html: string) => html.split('rounded-[4px] bg-panel').length - 1
+
+    it('세로 열은 그림이 있는 것만 아이콘이고, 끝낸 지하수로는 이름에만 취소선을 긋는다', () => {
+      const html = renderToStaticMarkup(
+        <RemainingScheduleWidget rows={[row('하나', { weekly }), row('둘', { weekly }), row('셋', { weekly })]} initialCycle="weekly" />,
+      )
+      const column = article(html, '하나')
+      expect(icons(column)).toBe(1)
+      expect(column).toContain('>[길드] 플래그 레이스<')
+      expect(column).not.toContain('[길드] 지하 수로')
+      expect(column).toMatch(/line-through[^>]*>지하수로</)
+      expect(column).toMatch(/class="[^"]*"[^>]*>52480점</)
+      expect(column).not.toMatch(/line-through[^>]*>52480점</)
+    })
+
+    it('가로 줄은 남은 것에 이름 글자, `완료 n` 줄에 흐린 `지하수로 n점` 이다', () => {
+      const html = renderToStaticMarkup(<RemainingScheduleWidget rows={[row('하나', { weekly })]} initialCycle="weekly" />)
+      const line = article(html, '하나')
+      expect(icons(line)).toBe(1)
+      expect(line).toContain('>[길드] 플래그 레이스<')
+      expect(line).toContain('완료 1')
+      expect(line).toMatch(/opacity-45[^>]*><span[^>]*>지하수로<\/span><span[^>]*>52480점</)
+    })
   })
 })
 

@@ -14,7 +14,7 @@ core 소스(`packages/core/`)
 | `features/today/next-party.ts` | 다음 파티 스케줄 위젯이 그릴 회차 고르기 · D-day 줄 글자 |
 | `features/remaining-schedule/remaining-schedule.ts` | 캐릭터 하나의 체크리스트(끝낸 것 포함)와 거기서 고른 남은 것. 미완료 스케줄 알림과 같은 함수다 |
 | `features/remaining-schedule/order.ts` | 남은 스케줄 탭마다의 캐릭터 차례(`orderScheduleRows`)와, 앱과 웹이 그리는 탭마다의 체크리스트 묶음(`cycleChecklistOf`) |
-| `features/content-scheduler/content-art.ts` | 컨텐츠 줄 앞의 작은 그림(`contentIconOf`). 앱과 웹의 남은 스케줄 · 웹 공유 컨텐츠가 함께 쓴다 |
+| `features/content-scheduler/content-art.ts` | 컨텐츠 줄 앞의 작은 그림(`contentIconOf`). 앱과 웹의 남은 스케줄은 `questMarkOf` 를 거쳐 쓰고, 웹 공유 컨텐츠는 바로 쓴다 |
 | `features/remaining-schedule/quest-mark.ts` | 남은 스케줄 퀘스트를 아이콘으로 그릴지 글자로 그릴지(`questMarkOf`). 그림이 없으면 이름 글자, 지하 수로는 `지하수로` 와 점수 |
 | `features/today/weekly-income.ts` | 이번 주 수익의 세그먼트(`순수익` · `수입` · `지출`)마다의 값 · 캐릭터 상위 셋 · 순수익 글자. 앱과 웹 위젯이 함께 쓴다 |
 | `features/maple-id/owners.ts` · `features/maple-id/use-maple-id-owners.ts` | 캐릭터마다의 메이플 ID 와 메이플 ID 의 차례(넥슨 계정 차례) |

@@ -218,6 +218,23 @@ describe('scheduleChecklistOf', () => {
   it('퀘스트는 아이콘을 찾을 컨텐츠 key 를 든다', () => {
     const checklist = scheduleChecklistOf(input({ content: contentView({ dailyContents: [daily(content('daily_quest_lacheln'))] }) }))
 
-    expect(checklist.daily).toEqual([{ contentKey: 'daily_quest_lacheln', name: '레헬른', done: false }])
+    expect(checklist.daily).toEqual([{ contentKey: 'daily_quest_lacheln', name: '레헬른', done: false, score: null }])
+  })
+
+  // 점수에 상한이 없어 끝냈는지보다 몇 점인지가 볼 값이다. 화면이 그림 대신 점수를 적는다.
+  it('지하 수로만 점수를 든다. 다른 점수 컨텐츠와 퀘스트는 `null` 이다', () => {
+    const contents = [
+      weekly({ ...content('guild_underground_waterway'), kind: 'contents', nowCount: 52480, questState: null }),
+      weekly({ ...content('guild_flag_race'), kind: 'contents', nowCount: 1000, questState: null }),
+      weekly(),
+    ]
+
+    const checklist = scheduleChecklistOf(input({ content: contentView({ weeklyContents: contents }) }))
+
+    expect(checklist.weekly.map((item) => [item.contentKey, item.score, item.done])).toEqual([
+      ['guild_underground_waterway', 52480, true],
+      ['guild_flag_race', null, true],
+      ['weekly_quest_critias', null, false],
+    ])
   })
 })

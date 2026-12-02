@@ -3,6 +3,7 @@
  *
  * 묶음(퀘스트 · 보스)마다 이름과 `남은 수/전체`(다 끝냈으면 `CLEAR`)를 달고, 남은 것은 아이콘과 이름, 끝낸 것은 이름 없이
  * `완료 n` 옆의 흐린 아이콘으로 모은다. 이름까지 적으면 끝낸 것이 남은 것만큼 자리를 차지해 할 일을 찾는 눈이 거기에 걸린다.
+ * 그림이 없는 퀘스트와 지하 수로는 아이콘 대신 글자다. 고르는 것은 `questMarkOf` 다.
  *
  * @see docs/features/today.md 남은 스케줄과 공유 컨텐츠
  */
@@ -13,10 +14,12 @@ import { Badge, Text } from '../../../components/atoms'
 import { BossPortrait } from '../../../components/molecules/BossPortrait/BossPortrait'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import { contentIconOf } from '@maple-routine/core/features/content-scheduler/content-art'
 import type { ChecklistSection, CycleChecklist } from '@maple-routine/core/features/remaining-schedule/order'
+import { questMarkOf } from '@maple-routine/core/features/remaining-schedule/quest-mark'
 import type { ChecklistBoss, ChecklistQuest } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
 import { bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
+import type { ImageCrop } from '@maple-routine/core/lib/image-crop'
+import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import { imageNaturalSize } from '../../../lib/image-aspect'
 import { imageCropStyle, resolveImageCropLayout } from '../../../lib/image-crop-layout'
 
@@ -29,15 +32,15 @@ const DONE_BOSS_ICON_PX = 24
 /** 끝낸 것의 불투명도. 웹 위젯과 같은 값이라 두 화면에서 끝낸 것이 같은 무게로 읽힌다 */
 const DONE_OPACITY = 0.45
 
-/** 퀘스트 줄 앞의 지역 아이콘. 표에 없는 컨텐츠는 그림 없는 상자다 */
+/** 퀘스트 줄 앞의 지역 아이콘 */
 function QuestIcon(props: {
-  contentKey: string | null
+  image: ImageAssetRef
+  crop: ImageCrop
   done: boolean
   /** 읽어 줄 이름. 옆에 이름 글자가 있으면 주지 않는다 */
   label?: string
 }): React.JSX.Element {
-  const icon = contentIconOf(props.contentKey)
-  const layout = icon.image === null ? null : resolveImageCropLayout(icon.crop, imageNaturalSize(icon.image))
+  const layout = resolveImageCropLayout(props.crop, imageNaturalSize(props.image))
 
   return (
     <View
@@ -48,15 +51,31 @@ function QuestIcon(props: {
       // RN 의 `<Image>` 는 부모의 둥근 모서리에 저절로 잘리지 않아 상자가 자른다.
       className="shrink-0 overflow-hidden rounded-[4px] bg-surface-2"
     >
-      {icon.image !== null && layout !== null && (
+      {layout !== null && (
         <Image
           testID="schedule-quest-icon-image"
-          source={icon.image}
+          source={props.image}
           resizeMode={layout.kind === 'cover' ? 'cover' : 'stretch'}
           style={imageCropStyle(layout)}
         />
       )}
     </View>
+  )
+}
+
+/** 퀘스트 이름 글자와 지하 수로의 점수. 점수는 이름보다 흐리다 */
+function QuestText(props: { label: string; score: string | null }): React.JSX.Element {
+  return (
+    <>
+      <Text numberOfLines={1} className="shrink text-xs font-semibold text-text">
+        {props.label}
+      </Text>
+      {props.score !== null && (
+        <Text style={TABULAR_NUMS} className="shrink-0 text-xs text-text-muted">
+          {props.score}
+        </Text>
+      )}
+    </>
   )
 }
 
@@ -116,25 +135,33 @@ function QuestSection(props: { section: ChecklistSection<ChecklistQuest> }): Rea
       {section.remaining.length > 0 && (
         <RemainingWrap>
           {/* 표에 없는 컨텐츠는 key 가 없어 이름이 겹칠 수 있다. 차례를 붙여 키가 둘이 되지 않게 한다. */}
-          {section.remaining.map((quest, index) => (
-            <View
-              key={`${quest.contentKey ?? quest.name}-${String(index)}`}
-              testID="schedule-detail-quest"
-              className="max-w-full flex-row items-center gap-1.5"
-            >
-              <QuestIcon contentKey={quest.contentKey} done={false} />
-              <Text numberOfLines={1} className="shrink text-xs font-semibold text-text">
-                {quest.name}
-              </Text>
-            </View>
-          ))}
+          {section.remaining.map((quest, index) => {
+            const mark = questMarkOf(quest)
+            return (
+              <View
+                key={`${quest.contentKey ?? quest.name}-${String(index)}`}
+                testID="schedule-detail-quest"
+                className={`h-5 max-w-full flex-row items-center ${mark.kind === 'icon' ? 'gap-1.5' : 'gap-1'}`}
+              >
+                {mark.kind === 'icon' && <QuestIcon image={mark.image} crop={mark.crop} done={false} />}
+                <QuestText label={mark.kind === 'icon' ? quest.name : mark.label} score={mark.kind === 'icon' ? null : mark.score} />
+              </View>
+            )
+          })}
         </RemainingWrap>
       )}
       <DoneStrip count={section.done.length}>
-        {section.done.map((quest, index) => (
+        {section.done.map((quest, index) => {
+          const key = `${quest.contentKey ?? quest.name}-${String(index)}`
+          const mark = questMarkOf(quest)
           // 이름 글자가 없는 자리라 읽어 줄 이름을 단다. 그림만으로는 무엇을 끝냈는지 들리지 않는다.
-          <QuestIcon key={`${quest.contentKey ?? quest.name}-${String(index)}`} contentKey={quest.contentKey} done label={quest.name} />
-        ))}
+          if (mark.kind === 'icon') return <QuestIcon key={key} image={mark.image} crop={mark.crop} done label={quest.name} />
+          return (
+            <View key={key} testID="schedule-done-text" style={{ opacity: DONE_OPACITY }} className="h-5 max-w-full flex-row items-center gap-1">
+              <QuestText label={mark.label} score={mark.score} />
+            </View>
+          )
+        })}
       </DoneStrip>
     </View>
   )

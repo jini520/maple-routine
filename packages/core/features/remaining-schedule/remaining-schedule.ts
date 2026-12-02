@@ -5,6 +5,7 @@
  * 다르면 알림이 말하는 것과 화면이 말하는 것이 갈린다.
  */
 import { bossNameOf } from '../../lib/boss/bosses'
+import { GUILD_UNDERGROUND_WATERWAY_KEY } from '../../lib/scheduler/content-kinds'
 import { contentShortNameOf } from '../../lib/scheduler/contents'
 import { isBossBlocked, isContentBlocked } from '../../lib/scheduler/required-level'
 import type { TrackingMode } from '../../storage/tracking-mode'
@@ -56,6 +57,8 @@ export interface ChecklistQuest {
   /** 표의 짧은 이름. 표에 없으면 API 원문 */
   name: string
   done: boolean
+  /** 지하 수로의 점수. 점수에 상한이 없어 남은 스케줄이 완료 대신 점수를 보인다. 다른 컨텐츠는 `null` */
+  score: number | null
 }
 
 /** 체크리스트의 보스 한 줄. 주간 한도로 막힌 보스는 끝낸 것이다 */
@@ -117,8 +120,9 @@ export function remainingOfChecklist(checklist: ScheduleChecklist): RemainingSch
   }
 }
 
-function questOf(item: { contentKey: string | null; apiName: string }, done: boolean): ChecklistQuest {
-  return { contentKey: item.contentKey, name: contentShortNameOf(item.contentKey, item.apiName), done }
+function questOf(item: { contentKey: string | null; apiName: string; nowCount: number }, done: boolean): ChecklistQuest {
+  const score = item.contentKey === GUILD_UNDERGROUND_WATERWAY_KEY ? item.nowCount : null
+  return { contentKey: item.contentKey, name: contentShortNameOf(item.contentKey, item.apiName), done, score }
 }
 
 function checklistBosses(input: RemainingScheduleInput, cycle: BossCycle, characterLevel: number | null): ChecklistBoss[] {
