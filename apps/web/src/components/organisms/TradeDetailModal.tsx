@@ -4,29 +4,12 @@ import { tradeDetailOf } from '@maple-routine/core/features/trade-history/detail
 import { tradeDateLabel, type TradeRow } from '@maple-routine/core/features/trade-history/rows'
 import { useId } from 'react'
 
-import { imageSrc } from '../../lib/image-ref'
 import { IconButton } from '../atoms/IconButton'
 import { AmountFigure } from '../molecules/AmountFigure'
 import { DateSelect } from '../molecules/DateSelect'
-import { FieldCard, FieldRow, MemoField, RowLabel } from './CashbookFields'
+import { ItemBlock } from '../molecules/ItemBlock'
+import { FieldCard, FieldRow, MemoField } from './CashbookFields'
 import { ModalFrame } from './ModalFrame'
-
-/** 아이템 블록. 앱 상세 시트의 `ItemBlock` 과 같은 그림 · 이름 · 개수 줄과 캐릭터 줄이다 */
-function ItemBlock({ row }: { readonly row: TradeRow }) {
-  return (
-    <div className="flex flex-col gap-0.5 rounded-[10px] bg-field px-3 py-2">
-      <div className="flex min-h-[30px] items-center gap-2.5">
-        {row.icon === null ? <span className="size-[26px] shrink-0" /> : <img src={imageSrc(row.icon)} alt="" className="size-[26px] shrink-0 object-contain" />}
-        <span className="min-w-0 truncate text-sm font-bold text-text">{row.name}</span>
-        {row.quantity === null ? null : <span className="ml-auto shrink-0 text-xs text-text-muted tabular-nums">{row.quantity}</span>}
-      </div>
-      <div className="flex min-h-7 items-center gap-3">
-        <RowLabel label="캐릭터" />
-        <span className="ml-auto min-w-0 truncate text-right text-sm text-text-muted">{row.ownerName}</span>
-      </div>
-    </div>
-  )
-}
 
 /**
  * 거래 내역의 상세 창. 앱의 `TradeDetailSheet` 를 480 창에 옮긴 것이다. 읽기 전용이라 고치기 · 지우기가 없고, 바닥의 `거래로 이동` 이 그
@@ -62,7 +45,7 @@ export function TradeDetailModal({
       </div>
       <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
         <FieldCard>
-          <ItemBlock row={row} />
+          <ItemBlock icon={row.icon} name={row.name} right={row.quantity ?? undefined} ownerLabel="캐릭터" owner={row.ownerName} />
           {detail.cells.map((cell) => (
             <FieldRow key={cell.label} label={cell.label}>
               <span className="text-right text-sm font-bold text-text tabular-nums">{cell.value}</span>
