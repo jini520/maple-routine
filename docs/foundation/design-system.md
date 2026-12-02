@@ -343,8 +343,8 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `apps/web/src/app/globals.css` | 색 변수의 라이트 · 다크 값 · 글꼴 · 문서 바탕 · 손가락 커서 변수. Tailwind 기본 색과 글꼴은 지운다 |
-| `apps/web/src/components/atoms/LinkCursor.tsx` · `apps/web/public/cursors/link.png` | 손가락 커서 자리에서 시스템 커서 대신 마우스를 따라다니는 움직이는 링크 커서와 그 두 프레임 그림 |
+| `apps/web/src/app/globals.css` | 색 변수의 라이트 · 다크 값 · 글꼴 · 문서 바탕 · 커서. Tailwind 기본 색과 글꼴은 지운다 |
+| `apps/web/src/components/atoms/AnimatedCursor.tsx` · `apps/web/public/cursors/` | 여러 장짜리 커서(손가락 · 잡기)의 자리에서 시스템 커서 대신 마우스를 따라다니는 그림과 커서 그림들 |
 | `apps/web/tailwind.config.cjs` | `packages/tokens/typography.cjs` 의 글자 계단을 Tailwind 에 넘긴다. `globals.css` 가 `@config` 로 읽는다 |
 | `apps/web/src/theme/theme-boot.ts` | 첫 그림 전에 `<html data-theme>` 을 거는 스크립트(`THEME_BOOT_SCRIPT`)와 고른 테마의 저장 키 |
 | `apps/web/src/components/atoms/icons.tsx` | `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkGlyph`(동그라미 없는 물음표. 드롭 기록 창의 상자 표식). 좌표는 앱과 같은 `packages/tokens/icon-paths.ts` 다 |
@@ -440,25 +440,35 @@ Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰
 
 ### 커서
 
-손가락 커서가 나오는 곳은 막히지 않은 단추(`button:not(:disabled)`) · 링크(`a[href]`) · 단추가 아니면서 누르는 곳(계정 고르기 줄 · 드롭
-연출 판 · 수입 내역 도넛 조각)이다. 모두 `cursor: pointer` 를 바로 적지 않고 변수 `--pointer-cursor` 를 읽는다. 단추와 링크는 `globals.css`
-의 기본 층 규칙 하나로, 나머지는 그 자리의 `cursor-(--pointer-cursor)` 클래스로 읽는다. 변수 값은 평소 `pointer` 이고, 움직이는 링크
-커서가 켜지면 `none` 이 되어 그 자리에서만 시스템 커서가 숨는다([[ADR-335]] 결정 32). 변수를 거치지 않고 `pointer` 를 바로 적은
-자리에서는 시스템 커서가 숨지 않아 링크 커서가 서지 않는다.
+웹의 커서는 사용자가 준 메이플 커서다([[ADR-335]] 결정 32). 그림은 `public/cursors/` 에 있다.
+
+| 커서 | 그림 · 핫스팟 | 쓰는 곳 | 변수 · 클래스 |
+|---|---|---|---|
+| 기본 | `arrow.png` 32 × 32 · (0, 0) | 아래 자리를 뺀 모든 곳 | `--default-cursor` |
+| 글자 칸 | `text.png` 32 × 32 · (15, 16) | 막히지 않은 `input` · `textarea`, 칸을 감싼 줄 | `--text-cursor` · `cursor-(--text-cursor)` |
+| 손가락 | `link.png` 32 × 30 두 장 · (1, 2) | 막히지 않은 단추 · 링크, 그 밖의 누르는 곳(계정 고르기 줄 · 드롭 연출 판 · 수입 내역 도넛 조각) | `--pointer-cursor` · `cursor-maple-link` |
+| 잡기 | `move.png` 43 × 36 세 장 · (9, 10) | 인벤토리 창의 머리 | `--move-cursor` · `cursor-maple-move` |
+
+모든 자리는 커서를 바로 적지 않고 변수를 읽는다. 기본 · 글자 칸 · 단추 · 링크는 `globals.css` 의 기본 층 규칙으로, 나머지는 그 자리의
+클래스로 읽는다. 기본 층은 문서(`:root`)에 기본 커서를 걸고 모든 요소가 그것을 이어받게 한다. 브라우저 기본 스타일이 `label` ·
+`select` · 막힌 단추 · 체크 칸에 시스템 화살표를, 글자 칸에 시스템 I 를 다시 걸기 때문이다. 클래스는 기본 층보다 위라 단추에 달아도
+이긴다. 캐릭터 관리와 파티 스케줄 보스 줄의 끌어 옮기는 손잡이는 `cursor-grab` 의 시스템 커서 그대로다.
 
 Tailwind v4 의 기본 스타일은 단추 커서를 화살표로 두어, 기본 층 규칙이 없으면 모든 단추가 화살표로 보인다. 단추마다 클래스를 달면 빠뜨린
-단추가 생긴다. 막힌 단추는 누를 수 없어 화살표다. 글자 칸(`cursor-text`) · 끌어 옮기는 곳(`cursor-grab`)은 그 자리의 클래스로 커서를
-정한다. 클래스는 기본 층보다 위라 단추에 달아도 이긴다.
+단추가 생긴다. 막힌 단추는 누를 수 없어 기본 커서다.
 
-움직이는 링크 커서(`LinkCursor`)는 레이아웃에 하나 서서 마우스를 따라다니는 32 × 30 판이다. 마우스 밑 요소의 커서가 `none` 일 때만
-보이고, 그 값은 `--pointer-cursor` 가 숨긴 자리에서만 나온다. 그림은 `public/cursors/link.png` 이고 두 프레임을 옆으로 이은 64 × 30 이다.
-핫스팟 (1, 2) 가 마우스 자리에 오도록 그만큼 왼쪽 위로 당겨 놓고, `globals.css` 의 `link-cursor` 애니메이션이 0.6초마다 프레임을 넘긴다.
-픽셀 그림이라 `image-rendering: pixelated` 로 늘린다.
+기본 · 글자 칸은 한 장이라 CSS `cursor: url(...)` 로 브라우저가 그린다. 손가락 · 잡기는 여러 장이라 CSS 로 걸 수 없어 `AnimatedCursor`
+가 그린다. 레이아웃에 하나 서서 마우스를 따라다니는 판이다.
 
-- 그림을 다 받은 뒤에 `<html data-link-cursor>` 를 걸어 켠다. 받는 동안과 받지 못한 때는 시스템 손가락 커서 그대로다.
-- 모션 줄이기를 켜면 첫 프레임에 멈춘다. 터치로 누를 때와 마우스가 창 밖으로 나가면 숨는다.
-- 누르거나 키를 치거나 스크롤하면 한 프레임 뒤에 마우스 자리의 요소를 다시 본다. 마우스를 움직이지 않아도 창이 열리고 닫히거나
-  단추가 막혀 밑의 요소가 바뀌기 때문이다.
+- 그림을 모두 받으면 `<html data-animated-cursor>` 를 건다. 그러면 `--pointer-cursor` · `--move-cursor` 가 `none` 이 되어 그 자리의 시스템
+  커서가 숨는다. 받는 동안과 받지 못한 때는 시스템 손가락 · 잡기 커서 그대로다.
+- 마우스 밑 요소의 커서가 `none` 일 때만 판이 선다. 어느 그림인지는 같은 요소의 `--animated-cursor`(`link` · `move`)로 고른다. 그래서
+  움직이는 커서 변수를 읽는 규칙은 `--animated-cursor` 를 함께 적는다. `cursor-maple-link` · `cursor-maple-move` 클래스가 둘을 함께
+  건다. Tailwind 에 이미 있는 `cursor-move` 와 겹치지 않게 이름에 `maple` 을 넣었다.
+- 판은 핫스팟만큼 왼쪽 위로 당겨 놓는다. `globals.css` 의 종류별 애니메이션(`link-cursor` · `move-cursor`)이 그림의 장 수와 빠르기대로
+  프레임을 넘긴다. 픽셀 그림이라 `image-rendering: pixelated` 로 늘린다. 모션 줄이기를 켜면 첫 장에 멈춘다.
+- 터치로 누를 때와 마우스가 창 밖으로 나가면 숨는다. 누르거나 키를 치거나 스크롤하면 한 프레임 뒤에 마우스 자리의 요소를 다시 본다.
+  마우스를 움직이지 않아도 창이 열리고 닫히거나 단추가 막혀 밑의 요소가 바뀌기 때문이다.
 - 창 · 토스트(`z-[60]`)보다 위인 `z-[100]` 에 선다.
 
 ### 페이지 틀
@@ -499,6 +509,6 @@ footer 는 로고와 소개 한 줄, `안내` · `문의 · 버그 제보` · `�
 | `apps/mobile/src/__tests__/period-stepper-policy.test.ts` | 기간 이동 줄을 화면이 직접 그리지 않는가 |
 | `apps/web/src/theme/__tests__/theme-boot.test.ts` | 웹: 고른 테마가 없으면 기기 설정을, 있으면 그 값을 거는가. 저장소를 못 읽는 브라우저 · 기기 설정 바뀜 · 다른 탭에서 고름 |
 | `apps/web/scripts/__tests__/check-export.test.mjs` | 웹: 내보낸 파일이 다른 출처의 스크립트 · 스타일시트 · CSS url 을 부르지 않는가, 테마 스크립트가 `<head>` 에 있는가 |
-| `apps/web/src/theme/__tests__/pointer-cursor.test.ts` | 웹: 빌드한 CSS 에서 막히지 않은 단추와 링크가 기본 층에서 손가락 커서 변수를 읽고 막힌 단추에는 걸리지 않는가, 변수 없이 손가락 커서를 바로 적은 규칙이 없는가, 움직이는 링크 커서가 거는 속성이 그 변수를 `none` 으로 바꾸는가 |
+| `apps/web/src/theme/__tests__/cursors.test.ts` | 웹: 빌드한 CSS 에서 기본 · 글자 칸 커서가 그림 파일을 가리키는가, 브라우저 기본 스타일이 다시 거는 시스템 커서를 덮는가, 손가락 · 글자 칸 · 기본 커서를 변수 없이 바로 적은 규칙이 없는가, 움직이는 커서를 읽는 규칙마다 그림 종류를 적는가, 막힌 단추에 손가락이 걸리지 않는가 |
 
 부품마다의 테스트는 각 ADR 의 `테스트` 표에 있다.

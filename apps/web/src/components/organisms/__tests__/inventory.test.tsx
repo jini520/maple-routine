@@ -97,8 +97,8 @@ describe('인벤토리 판매 창', () => {
     expect(markup).toContain('기타 조각 판매')
     expect(markup).toContain('메이플ID-a · 베라')
     expect(markup).toContain('>12개<')
-    expect(markup).toMatch(/<label class="flex min-h-7 cursor-text[^"]*"><span[^>]*>개당 가격<\/span>/)
-    expect(markup).toMatch(/<label class="flex min-h-7 cursor-text[^"]*"><span[^>]*>개수<\/span>/)
+    expect(markup).toMatch(/<label class="flex min-h-7 cursor-\(--text-cursor\)[^"]*"><span[^>]*>개당 가격<\/span>/)
+    expect(markup).toMatch(/<label class="flex min-h-7 cursor-\(--text-cursor\)[^"]*"><span[^>]*>개수<\/span>/)
   })
 
   it('장비는 판매 대금 줄 하나이고 수량 줄과 남은 개수가 없다', () => {
