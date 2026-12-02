@@ -144,7 +144,7 @@ export function StatsTrendCard({
               aria-label={`${statsPeriodTitle(cycle, range.periodKey)} 보기`}
               aria-pressed={index === selected}
               onClick={() => toggle(index)}
-              className="flex-1 cursor-pointer"
+              className="flex-1"
             />
           ))}
         </div>

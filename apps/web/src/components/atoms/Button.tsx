@@ -41,7 +41,7 @@ export function Button({
       onClick={onClick}
       disabled={disabled || busy}
       aria-busy={busy}
-      className={`relative flex items-center justify-center rounded-full px-[19px] py-2.5 text-base font-bold disabled:cursor-default ${
+      className={`relative flex items-center justify-center rounded-full px-[19px] py-2.5 text-base font-bold ${
         disabled && !busy ? 'opacity-50' : ''
       } ${VARIANT_CLASS[variant]} ${className}`}
     >
