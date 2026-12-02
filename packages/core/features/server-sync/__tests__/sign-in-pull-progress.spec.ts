@@ -9,7 +9,8 @@ import {
   closeSignInPull,
   endSignInPull,
   retrySignInPull,
-  signInPullRatioOf,
+  signInPullCountOf,
+  signInPullPercentOf,
   signInPullReporter,
   signInPullRowsOf,
   useSignInPullStore,
@@ -50,7 +51,7 @@ it('묶음마다 표의 받은 줄과 전체 줄을 더해 보이고, 막대는 
     remaining: { trackedCharacters: 2, mvpGradeHistory: 1, bossDrops: 5, enhancementSettledDays: 2 },
   })
   const first = rows()
-  const firstRatio = signInPullRatioOf(useSignInPullStore.getState())
+  const firstCount = [signInPullCountOf(useSignInPullStore.getState()), signInPullPercentOf(useSignInPullStore.getState())]
   signInPullReporter.page({ delivered: { mvpGradeHistory: 1, bossDrops: 2 }, remaining: { mvpGradeHistory: 1, bossDrops: 2, enhancementSettledDays: 2 } })
 
   expect(first.slice(1)).toEqual([
@@ -59,7 +60,7 @@ it('묶음마다 표의 받은 줄과 전체 줄을 더해 보이고, 막대는 
     ['가계부 · 인벤토리', 'done', '0건'],
     ['강화 기록', 'wait', '대기'],
   ])
-  expect(firstRatio).toBeCloseTo(5 / 10)
+  expect(firstCount).toEqual([{ received: 5, total: 10 }, 50])
   expect(rows().slice(1)).toEqual([
     ['설정 · 캐릭터 · 스케줄', 'done', '3건'],
     ['보스 수익', 'done', '5건'],
@@ -70,13 +71,13 @@ it('묶음마다 표의 받은 줄과 전체 줄을 더해 보이고, 막대는 
 
 it('전체 줄을 알기 전에는 막대를 비워 두고, 함께 싣는 줄이 다시 와도 받은 수는 전체에서 멈춘다', () => {
   beginSignInPull('nexon')
-  const before = signInPullRatioOf(useSignInPullStore.getState())
+  const before = [signInPullCountOf(useSignInPullStore.getState()), signInPullPercentOf(useSignInPullStore.getState())]
   signInPullReporter.pulling()
   signInPullReporter.page({ delivered: { bossProfitEntries: 4 }, remaining: { bossProfitEntries: 3 } })
 
-  expect(before).toBe(0)
+  expect(before).toEqual([null, 0])
   expect(rows()[2]).toEqual(['보스 수익', 'done', '3건'])
-  expect(signInPullRatioOf(useSignInPullStore.getState())).toBe(1)
+  expect(signInPullPercentOf(useSignInPullStore.getState())).toBe(100)
 })
 
 it('멈추면 사용자가 다시 시도나 닫기를 고를 때까지 기다리고, 다시 시도는 받은 수를 둔 채 이어 그린다', async () => {

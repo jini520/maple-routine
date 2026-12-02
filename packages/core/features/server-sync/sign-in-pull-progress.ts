@@ -156,10 +156,16 @@ export function signInPullRowsOf(state: SignInPullState): SignInPullRow[] {
   return [login, ...groups]
 }
 
-/** 막대의 채운 몫(0~1). 네 묶음의 전체 줄로 센다. 전체를 알기 전에는 0 이고, 받을 줄이 없으면 1 이다. */
-export function signInPullRatioOf(state: SignInPullState): number {
-  if (state.total === null) return 0
+/** 네 묶음을 더한 받은 줄과 전체 줄. 막대 아래 건수가 쓴다. 전체를 알기 전이면 `null` 이다. */
+export function signInPullCountOf(state: SignInPullState): { received: number; total: number } | null {
+  if (state.total === null) return null
   const tables = SIGN_IN_PULL_GROUPS.flatMap((group) => group.tables)
-  const all = sumOf(state.total, tables)
-  return all === 0 ? 1 : sumOf(state.received, tables) / all
+  return { received: sumOf(state.received, tables), total: sumOf(state.total, tables) }
+}
+
+/** 막대의 퍼센트. 전체를 알기 전에는 0 이고, 받을 줄이 없으면 100 이다. 다 받기 전에 100 이 되지 않게 내린다. */
+export function signInPullPercentOf(state: SignInPullState): number {
+  const count = signInPullCountOf(state)
+  if (count === null) return 0
+  return count.total === 0 ? 100 : Math.floor((count.received * 100) / count.total)
 }
