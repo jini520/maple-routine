@@ -30,13 +30,20 @@ const DONE_BOSS_ICON_PX = 24
 const DONE_OPACITY = 0.45
 
 /** 퀘스트 줄 앞의 지역 아이콘. 표에 없는 컨텐츠는 그림 없는 상자다 */
-function QuestIcon(props: { contentKey: string | null; done: boolean }): React.JSX.Element {
+function QuestIcon(props: {
+  contentKey: string | null
+  done: boolean
+  /** 읽어 줄 이름. 옆에 이름 글자가 있으면 주지 않는다 */
+  label?: string
+}): React.JSX.Element {
   const icon = contentIconOf(props.contentKey)
   const layout = icon.image === null ? null : resolveImageCropLayout(icon.crop, imageNaturalSize(icon.image))
 
   return (
     <View
       testID={props.done ? 'schedule-done-icon' : 'schedule-quest-icon'}
+      role={props.label === undefined ? undefined : 'img'}
+      accessibilityLabel={props.label}
       style={{ width: QUEST_ICON_PX, height: QUEST_ICON_PX, opacity: props.done ? DONE_OPACITY : 1 }}
       // RN 의 `<Image>` 는 부모의 둥근 모서리에 저절로 잘리지 않아 상자가 자른다.
       className="shrink-0 overflow-hidden rounded-[4px] bg-surface-2"
@@ -125,7 +132,8 @@ function QuestSection(props: { section: ChecklistSection<ChecklistQuest> }): Rea
       )}
       <DoneStrip count={section.done.length}>
         {section.done.map((quest, index) => (
-          <QuestIcon key={`${quest.contentKey ?? quest.name}-${String(index)}`} contentKey={quest.contentKey} done />
+          // 이름 글자가 없는 자리라 읽어 줄 이름을 단다. 그림만으로는 무엇을 끝냈는지 들리지 않는다.
+          <QuestIcon key={`${quest.contentKey ?? quest.name}-${String(index)}`} contentKey={quest.contentKey} done label={quest.name} />
         ))}
       </DoneStrip>
     </View>
