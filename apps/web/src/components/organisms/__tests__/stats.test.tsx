@@ -194,6 +194,14 @@ describe('통계 페이지', () => {
     expect(markup).toContain('src="https://img/b.png"')
   })
 
+  // 캐릭터별 카드는 2줄의 오른쪽 칸이라 단상 오른쪽 끝이 본문 오른쪽 끝 가까이에 있다. 금액을 재는 판이 단상 왼쪽 끝에서 고정 폭으로
+  // 넓어지면 본문 밖으로 나가, 보이지 않는데도 페이지에 가로 스크롤이 생긴다.
+  it('단상 금액을 재는 숨은 판은 단상 오른쪽 끝에 붙어 글자 폭만큼만 넓어지고, 단상 밖으로 나가지 않는다', () => {
+    const measure = html(cards.characters).match(/<div aria-hidden="true" class="(invisible absolute [^"]*)"/)?.[1].split(' ')
+    expect(measure).toEqual(expect.arrayContaining(['right-0', 'w-max']))
+    expect(measure?.filter((name) => name === 'left-0' || name.startsWith('w-['))).toEqual([])
+  })
+
   // 넓은 조각은 안에 흰 글자, 좁은 조각은 오른쪽에 선으로 이어 적는다. 하위 줄이 있는 조각은 누르는 단추다.
   it('수입 내역은 넓은 조각 안에 흰 글자, 좁은 조각 오른쪽에 선 글자를 세우고, 가운데에 합계가 선다', () => {
     const markup = html(cards.income)

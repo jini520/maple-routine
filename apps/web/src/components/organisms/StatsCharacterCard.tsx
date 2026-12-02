@@ -122,8 +122,8 @@ export function StatsCharacterCard({
         </div>
 
         <div className="relative flex w-[133px] shrink-0 items-end gap-0.5">
-          {/* 줄이지 않은 금액의 폭을 재는 보이지 않는 글자. 블록보다 넓은 곳에 두어야 잘리지 않은 폭이 나온다 */}
-          <div aria-hidden="true" className="invisible absolute top-0 left-0 flex w-[400px] flex-col items-start">
+          {/* 줄이지 않은 금액의 폭을 재는 보이지 않는 글자. 판이 글자 폭만큼 넓어야 잘리지 않은 폭이 나오고, 단상 오른쪽 끝에 붙어야 본문 밖으로 나가 가로 스크롤을 만들지 않는다 */}
+          <div aria-hidden="true" className="invisible absolute top-0 right-0 flex w-max flex-col items-start">
             {podium.map((row, rank) => (
               <span
                 key={row.key}
