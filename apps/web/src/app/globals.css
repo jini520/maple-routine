@@ -270,11 +270,38 @@ body {
 }
 
 /*
- * 누를 수 있는 단추는 손가락 커서다. Tailwind v4 의 기본 스타일은 단추 커서를 브라우저 기본(화살표)으로 둔다. 막힌 단추는 누를 수 없어
- * 화살표로 남긴다. 기본 층이라 단추마다 `cursor-*` 클래스로 덮을 수 있다.
+ * 손가락 커서. 막히지 않은 단추 · 링크와 그 밖의 누르는 곳(`cursor-(--pointer-cursor)` 클래스)이 모두 이 변수를 읽는다. 움직이는 링크
+ * 커서(`LinkCursor`)가 `<html data-link-cursor>` 를 걸면 값이 `none` 이 되어 그 자리의 시스템 커서만 숨는다. `pointer` 를 바로 적은 자리는
+ * 숨지 않아 링크 커서가 서지 않는다.
+ *
+ * Tailwind v4 의 기본 스타일은 단추 커서를 브라우저 기본(화살표)으로 둔다. 막힌 단추는 누를 수 없어 화살표로 남긴다. 기본 층이라
+ * 단추마다 `cursor-*` 클래스로 덮을 수 있다.
  */
+:root {
+  --pointer-cursor: pointer;
+}
+
+:root[data-link-cursor] {
+  --pointer-cursor: none;
+}
+
 @layer base {
-  button:not(:disabled) {
-    cursor: pointer;
+  button:not(:disabled),
+  a[href] {
+    cursor: var(--pointer-cursor);
+  }
+}
+
+/*
+ * 움직이는 링크 커서(`LinkCursor`)의 프레임 넘기기. 그림(`public/cursors/link.png`)은 32 × 30 두 장을 옆으로 이었고, 한 장이 0.6초씩 선다.
+ * 넘기는 거리는 그림 폭 64 다. 모션 줄이기를 켜면 첫 장에 멈춘다.
+ */
+@theme {
+  --animate-link-cursor: link-cursor 1.2s steps(2) infinite;
+
+  @keyframes link-cursor {
+    to {
+      background-position: -64px 0;
+    }
   }
 }
