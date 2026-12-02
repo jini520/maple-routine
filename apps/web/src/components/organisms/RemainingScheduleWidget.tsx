@@ -55,7 +55,7 @@ function SectionLabel<T>({ label, section, spread }: { readonly label: string; r
 /**
  * 퀘스트 이름 글자와 지하 수로의 점수. 그림이 없는 퀘스트와 지하 수로가 아이콘 대신 쓴다.
  *
- * 취소선은 이름에만 긋는다. 점수는 끝낸 표시가 아니라 이번 주에 얻은 값이라 그어 두면 읽기 어렵다.
+ * 취소선은 이름에만 긋는다. 점수는 끝냈는지가 아니라 몇 점인지를 보이는 값이라 그어 두면 읽기 어렵다.
  */
 function QuestText({ label, score, struck = false }: { readonly label: string; readonly score: string | null; readonly struck?: boolean }) {
   return (
