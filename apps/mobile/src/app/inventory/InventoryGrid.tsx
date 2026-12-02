@@ -8,7 +8,7 @@ import { Image, Pressable, View, type LayoutChangeEvent } from 'react-native'
 import { Text } from '../../components/atoms'
 import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import type { InventoryCell } from '@maple-routine/core/features/inventory/cells'
+import { inventoryCellKeyOf, type InventoryCell } from '@maple-routine/core/features/inventory/cells'
 import { inventoryItemIconOf, inventoryItemNameOf } from '@maple-routine/core/features/inventory/item-look'
 import type { InventoryFace } from '@maple-routine/core/features/inventory/load'
 import { useThemeStore } from '../../features/theme/store'
@@ -161,7 +161,7 @@ export function InventoryGrid(props: {
       {size > 0 &&
         props.cells.map((cell, index) => (
           <CellView
-            key={`${cell.kind}-${cell.kind === 'drop' ? cell.drop.dropRecordId : cell.kind === 'item' ? cell.item.id : 'hunt'}`}
+            key={inventoryCellKeyOf(cell)}
             cell={cell}
             size={size}
             face={cell.faceOcid === null ? null : (props.faces[cell.faceOcid] ?? null)}

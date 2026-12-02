@@ -39,7 +39,7 @@ core 소스(`packages/core/`)
 | `components/templates/TradeHistoryBody.tsx` | 제목 줄 · 판매/구매 세그먼트 · 왼쪽 필터 카드 · 오른쪽 날짜별 목록 · 불러오는 중 · 빈 목록 |
 | `components/organisms/TradeFilterCard.tsx` | 필터 카드(기간 · 캐릭터 · 아이템 검색) |
 | `components/organisms/TradeRows.tsx` | 날짜 제목과 목록 줄 |
-| `components/organisms/TradeDetailModal.tsx` | 읽기 전용 상세 창과 `거래로 이동` |
+| `components/organisms/TradeDetailModal.tsx` | 읽기 전용 상세 창과 `거래로 이동`. 맨 위 아이템 블록은 인벤토리 창과 같이 쓰는 `components/molecules/ItemBlock.tsx` 다 |
 | `components/molecules/SearchField.tsx` · `DateSelect.tsx` | 아이템 검색 칸, 기간 칸의 날짜 알약과 상세 창의 화살표 없는 날짜 알약(`readOnly`) |
 | `features/cashbook/trade-handoff.ts` | `거래로 이동` 이 가계부 페이지에 넘기는 기록. 페이지를 옮겨도 남는 모듈 값이다 |
 | `app/cashbook/cashbook-host.tsx` · `components/organisms/DropPriceEntryModal.tsx` | 가계부 페이지가 넘겨받은 기록의 날짜를 고르고 수정 창이나 드롭 한 건의 가격 입력 창을 연다 |

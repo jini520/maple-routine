@@ -1,7 +1,7 @@
 /**
  * 인벤토리 격자의 칸. 미입력 보스 드롭 · 사냥 조각 · 넣은 아이템을 게임 인벤토리처럼 아이템 칸으로 세운다.
  */
-import { ITEM_KIND_KEYS, type ItemKindKey } from '../../lib/cashbook/categories'
+import { ITEM_KIND_KEYS, itemKindNameOf, type ItemKindKey } from '../../lib/cashbook/categories'
 import type { BossDropRecord } from '../../storage/boss-drops'
 import { SOL_ERDA_FRAGMENT_ITEM_KEY, type InventoryItem } from '../../storage/inventory'
 import { catalogKindOf } from './catalog'
@@ -25,6 +25,27 @@ export type InventoryCell =
   | (CellBase & { kind: 'item'; item: InventoryItem })
 
 export type InventoryCellKind = InventoryCell['kind']
+
+/** 격자 위의 탭. `전체` 와 아이템 종류 넷이다 */
+export type InventoryTab = 'all' | ItemKindKey
+
+export const INVENTORY_TABS: readonly InventoryTab[] = ['all', ...ITEM_KIND_KEYS]
+
+export function inventoryTabLabelOf(tab: InventoryTab): string {
+  return tab === 'all' ? '전체' : itemKindNameOf(tab)
+}
+
+/** 그 탭에 서는 칸. 차례는 그대로다 */
+export function cellsOfInventoryTab(cells: readonly InventoryCell[], tab: InventoryTab): readonly InventoryCell[] {
+  return tab === 'all' ? cells : cells.filter((cell) => cell.itemKindKey === tab)
+}
+
+/** 칸 하나의 key. 같은 아이템의 칸이 여럿이어도 드롭 기록 · 넣은 줄마다 다르다. 사냥 조각은 늘 한 칸이다 */
+export function inventoryCellKeyOf(cell: InventoryCell): string {
+  if (cell.kind === 'drop') return `drop-${cell.drop.dropRecordId}`
+  if (cell.kind === 'item') return `item-${cell.item.id}`
+  return 'hunt'
+}
 
 /** 팝오버의 글자. 칸에 따라 다르다. 장비는 늘 하나라 고칠 개수가 없어 `수정` 이 없다. */
 export function inventoryMenuOf(cell: Pick<InventoryCell, 'kind' | 'itemKindKey'>): readonly string[] {

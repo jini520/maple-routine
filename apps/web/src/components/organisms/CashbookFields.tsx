@@ -615,7 +615,11 @@ export function CountStepper({
  * 위아래 키로 줄을 옮기고 Enter 로 고른다. Esc 는 들어올 때의 이름으로 되돌린다. 칸을 떠나면 친 이름을 넣는다. 고른 이름과 같으면 고른
  * 것이 그대로다(core `useItemPick`).
  *
+ * `onType` 을 주지 않으면 목록에서만 고른다. 인벤토리 넣기처럼 목록에 없는 아이템을 받을 수 없는 칸이다. 맞는 것이 없으면 판을 띄우지
+ * 않고(`직접 입력` 줄이 없다), 고르지 않고 떠나면 전에 고른 이름으로 돌아간다.
+ *
  * @example <ItemNameRow label="판매 아이템" placeholder="아이템 명" picked={item.picked} name={item.name} onPick={item.pick} onType={item.type} />
+ * @example <ItemNameRow label="아이템" placeholder="아이템 명" picked={form.item} name={form.item?.name ?? ''} onPick={form.setItem} />
  */
 export function ItemNameRow({
   label,
@@ -630,7 +634,8 @@ export function ItemNameRow({
   readonly picked: CatalogItem | null
   readonly name: string
   readonly onPick: (entry: CatalogItem) => void
-  readonly onType: (text: string) => void
+  /** 친 이름을 넣는다. 없으면 목록에서만 고른다 */
+  readonly onType?: (text: string) => void
 }) {
   const row = useRef<HTMLLabelElement>(null)
   const field = useRef<HTMLInputElement>(null)
@@ -646,6 +651,8 @@ export function ItemNameRow({
   const matches = useMemo(() => catalogMatches(catalog, draft), [catalog, draft])
   const rows = matches.slice(0, SUGGEST_ROWS)
   const icon = picked === null || focused ? null : getAssetImage(picked.iconAssetId)
+  /** 칸 아래 판이 떠 있는가. 고르기만 하는 칸은 맞는 줄이 없으면 띄울 것이 없다 */
+  const listed = focused && draft.trim() !== '' && (onType !== undefined || rows.length > 0)
 
   function pick(key: string): void {
     const entry = catalog.find((each) => each.key === key)
@@ -654,7 +661,7 @@ export function ItemNameRow({
     // 떠날 때 넣는 이름이 고른 이름이라야 고른 것이 풀리지 않는다.
     setDraft(entry.name)
     reverting.current = true
-    onType(entry.name)
+    onType?.(entry.name)
     field.current?.blur()
   }
 
@@ -690,7 +697,7 @@ export function ItemNameRow({
         ref={field}
         aria-label={label}
         aria-autocomplete="list"
-        aria-expanded={focused && draft.trim() !== ''}
+        aria-expanded={listed}
         placeholder={placeholder}
         value={focused ? draft : name}
         onFocus={() => {
@@ -701,7 +708,7 @@ export function ItemNameRow({
         }}
         onBlur={() => {
           floating.stop()
-          if (!reverting.current) onType(draft)
+          if (!reverting.current) onType?.(draft)
         }}
         onChange={(event) => {
           setDraft(event.target.value)
@@ -710,7 +717,7 @@ export function ItemNameRow({
         onKeyDown={onKeyDown}
         className={icon === null ? INPUT_CLASS : 'sr-only'}
       />
-      {rect === null || draft.trim() === '' ? null : (
+      {rect === null || !listed ? null : (
         <FloatBelow rect={rect}>
           <ItemSuggest
             typed={draft.trim()}
