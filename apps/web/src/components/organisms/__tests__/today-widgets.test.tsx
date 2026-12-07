@@ -1,6 +1,6 @@
 // 웹 today 위젯. 앱과 같은 값을 넓은 폭에 펼칠 때 갈리는 자리를 본다. 남은 스케줄의 열 · 줄과 끝낸 것, 실패한 캐릭터, 공유 컨텐츠의 CLEAR,
 // 결정석 링의 크기, 다음 파티 스케줄의 빈 상태와 자리, 이번 주 수입의 읽는 중, 가격 미입력 0건, 불러오는 창의 모르는 분모다.
-import type { ScheduleChecklist } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
+import { remainingOfChecklist, type ScheduleChecklist } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
 import type {
   CrystalMapleIdView,
   NextPartyView,
@@ -22,22 +22,16 @@ import { UnpricedWidget } from '../UnpricedWidget'
 import { WeeklyIncomeWidget } from '../WeeklyIncomeWidget'
 
 const noop = () => {}
-const EMPTY_CHECKLIST: ScheduleChecklist = { daily: [], weekly: [], weeklyBosses: [], monthlyBosses: [] }
+const EMPTY_CHECKLIST: Omit<ScheduleChecklist, 'weeklyBossTally'> = { daily: [], weekly: [], weeklyBosses: [], monthlyBosses: [] }
 
+/** 주간 보스 수를 따로 주지 않으면 이름 그대로 센다. 주간 한도로 자르는 경우만 따로 준다 */
 function row(name: string, checklist: Partial<ScheduleChecklist>, syncIssue: ScheduleRowView['syncIssue'] = null): ScheduleRowView {
-  const full = { ...EMPTY_CHECKLIST, ...checklist }
-  return {
-    ocid: name,
-    characterName: name,
-    imageUrl: null,
-    worldKey: null,
-    checklist: full,
-    dailyNames: full.daily.filter((quest) => !quest.done).map((quest) => quest.name),
-    weeklyNames: full.weekly.filter((quest) => !quest.done).map((quest) => quest.name),
-    weeklyBosses: full.weeklyBosses.filter((boss) => !boss.done),
-    monthlyBosses: full.monthlyBosses.filter((boss) => !boss.done),
-    syncIssue,
+  const merged = { ...EMPTY_CHECKLIST, ...checklist }
+  const full: ScheduleChecklist = {
+    ...merged,
+    weeklyBossTally: checklist.weeklyBossTally ?? { remaining: merged.weeklyBosses.filter((boss) => !boss.done).length, total: merged.weeklyBosses.length },
   }
+  return { ocid: name, characterName: name, imageUrl: null, worldKey: null, checklist: full, ...remainingOfChecklist(full), syncIssue }
 }
 
 /** `aria-label` 이 `label` 인 칸 하나의 HTML */
@@ -98,6 +92,21 @@ describe('남은 스케줄', () => {
     expect(only).toContain('퀘스트')
     expect(only).not.toContain('보스')
     expect(only).not.toContain('flex-1 flex-col gap-[11px]')
+  })
+
+  // 등록 밖 처치로 주간 보스가 열셋이어도 그 주에 더 잡을 수 있는 것은 열한 마리다. 어느 보스를 거를지 모르므로 이름은 열둘을 둔다.
+  it('주간 보스 묶음은 주간 한도로 자른 `남은 수/전체` 이고 이름은 후보를 모두 둔다', () => {
+    const candidates = Array.from({ length: 12 }, (_, index) => ({ bossKey: null, name: `보스${index}`, difficulty: 'hard' as const, done: false }))
+    const offList = { bossKey: null, name: '데미안', difficulty: 'hard' as const, done: true }
+    const html = renderToStaticMarkup(
+      <RemainingScheduleWidget
+        rows={[row('하나', { weeklyBosses: [...candidates, offList], weeklyBossTally: { remaining: 11, total: 12 } })]}
+        initialCycle="weekly"
+      />,
+    )
+    const line = article(html, '하나')
+    expect(line).toMatch(/>11<\/span><span class="text-text-muted">\/12</)
+    for (const boss of candidates) expect(line).toContain(`>${boss.name}<`)
   })
 
   // 빈 상자로는 무엇을 끝냈는지 알 수 없다. 지하 수로는 점수에 상한이 없어 끝냈는지보다 몇 점인지가 볼 값이다.

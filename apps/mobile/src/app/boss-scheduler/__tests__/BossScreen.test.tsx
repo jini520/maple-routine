@@ -1297,4 +1297,28 @@ describe('BossScreen: 한도 마감과 진행 링', () => {
 
     expect(ringLabel()).toBe(`주간 10/${WEEKLY_BOSS_CLEAR_LIMIT}`)
   })
+
+  // 자동 모드 목록에는 등록하지 않고 잡은 보스도 선다. 열둘을 등록하고 하나를 더 잡으면 목록은 열셋이지만 한 주에 끝낼 수 있는 것은 열둘이다.
+  it('등록 밖 처치로 목록이 열셋이어도 링은 12 안에서 센다', async () => {
+    const registered = WEEKLY_NAMES.slice(0, WEEKLY_BOSS_CLEAR_LIMIT)
+    const outside = WEEKLY_NAMES[WEEKLY_NAMES.length - 1]
+    mockSchedule({
+      status: 'loaded',
+      trackedOcids: ['ocid-1'],
+      characters: [
+        character({
+          weeklyBosses: [
+            ...registered.map((name) => boss({ apiName: name, bossKey: keyOf(name), difficulty: 'hard' })),
+            boss({ apiName: outside, bossKey: keyOf(outside), difficulty: 'hard', isRegistered: false, isComplete: true, ownComplete: true }),
+          ],
+          weeklyBossClearCount: 1,
+          weeklyBossClearLimitCount: WEEKLY_BOSS_CLEAR_LIMIT,
+        }),
+      ],
+    })
+
+    await renderScreen()
+
+    expect(ringLabel()).toBe(`주간 1/${WEEKLY_BOSS_CLEAR_LIMIT}`)
+  })
 })

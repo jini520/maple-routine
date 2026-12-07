@@ -98,7 +98,7 @@ export function 보스(name: string, bossKey: string | null, difficulty: BossDif
 }
 
 /** 남은 것이 넷 다 있고 끝낸 것은 없는 체크리스트. 남은 수가 4 · 3 · 2 · 1 이라 테스트가 글자로 집을 수 있다 */
-const 기본_체크리스트: ScheduleChecklist = {
+const 기본_체크리스트: Omit<ScheduleChecklist, 'weeklyBossTally'> = {
   daily: [
     퀘스트('소멸의 여로', 'daily_quest_road_of_vanishing'),
     퀘스트('츄츄 아일랜드', 'daily_quest_chew_chew'),
@@ -122,7 +122,15 @@ export type 스케줄행부분 = Partial<Omit<ScheduleRowView, 'checklist' | key
  */
 export function 스케줄행(부분: 스케줄행부분 = {}): ScheduleRowView {
   const { checklist: 체크리스트부분, ...나머지 } = 부분
-  const checklist: ScheduleChecklist = { ...기본_체크리스트, ...체크리스트부분 }
+  const 합친것 = { ...기본_체크리스트, ...체크리스트부분 }
+  // 주간 한도로 자르는 경우만 수를 따로 준다. 주지 않으면 이름 그대로 센다.
+  const checklist: ScheduleChecklist = {
+    ...합친것,
+    weeklyBossTally: 체크리스트부분?.weeklyBossTally ?? {
+      remaining: 합친것.weeklyBosses.filter((boss) => !boss.done).length,
+      total: 합친것.weeklyBosses.length,
+    },
+  }
 
   return {
     ocid: 'ocid-1',
