@@ -1,4 +1,4 @@
-# ADR-137+168+292+436 헥사 강화 지출과 강화 레벨 기억
+# ADR-137+168+292+437 헥사 강화 지출과 강화 레벨 기억
 
 > 🟢 유효
 > 관련 소스: `app/cashbook/spend/HexaMatrixForm.tsx` · `app/cashbook/spend/LevelRangeGrid.tsx` · `app/cashbook/spend/SymbolForm.tsx` · 웹 `components/organisms/HexaMatrixForm.tsx` · `SymbolForm.tsx` · `components/molecules/LevelRangeGrid.tsx` · core `features/cashbook/hexa-matrix-form.ts` · `features/cashbook/symbol-spend-form.ts` · `lib/cashbook/level-range.ts` · `lib/cashbook/hexa-matrix.ts` · `features/cashbook/hexa-merge.ts` · `features/cashbook/remembered-levels.ts` · `storage/remembered-levels.ts` · `nexon/hexamatrix/` · `features/cashbook/records.ts` · `storage/spend.ts` · `storage/cashbook-entries.ts` · `storage/income.ts` · `storage/inventory.ts` · `storage/fragment-ledger.ts` · `storage/hexa-storage-checks.ts`
@@ -309,5 +309,5 @@
 - ADR-292 (2026-11-21): 결정 3 에 기억을 대상 줄 id 로 두고 표에 없는 대상은 적지 않는다는 것(8)을 더하고, 결정 16 의 칸 이름을
   1.0.15 기기 변환이 만든 표에 맞췄다(#947)
 - (2026-11-24) 결정 12 의 줄 그림을 기록이 가리키는 코어 줄 id 로 찾는다고 적었다([[ADR-099]] 결정 35, #947)
-- ADR-436 (2026-12-07): 같은 날 · 같은 캐릭터 · 같은 코어의 헥사 스킬 기록을 기록 하나로 합치는 결정 18 을 더하고, 결정 12 의
+- ADR-437 (2026-12-07): 같은 날 · 같은 캐릭터 · 같은 코어의 헥사 스킬 기록을 기록 하나로 합치는 결정 18 을 더하고, 결정 12 의
   하루 목록 문장을 맞췄다(#1426)
