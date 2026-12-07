@@ -195,7 +195,7 @@ export function DropEffectOverlay({ itemKey, onClose }: { readonly itemKey: stri
           press()
         }
       }}
-      className="fixed inset-0 z-[60] cursor-(--pointer-cursor) overflow-hidden outline-none select-none"
+      className="fixed inset-0 z-[60] cursor-maple-link overflow-hidden outline-none select-none"
       style={{ background: BACKDROP }}
     >
       {/* 빛기둥. 이 층의 왼쪽 위가 기둥의 바닥 기준점이고, 장은 자기 기준점이 그 점에 오게 음수 자리에 놓인다. 검은 바탕 위의 빛이라

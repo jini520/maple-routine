@@ -198,7 +198,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
           <span className="flex h-5 w-14 shrink-0 items-center justify-end">
             {ocid !== null && mesoRate.kind === 'fallback' ? (
               // 치는 것은 캐릭터 메획이고 떠나 있으면 아이템까지 더한 결과를 보인다. 결과를 고치게 두면 친 수에 아이템이 한 번 더 붙는다.
-              <label className="flex min-w-0 cursor-text items-baseline gap-1">
+              <label className="flex min-w-0 cursor-(--text-cursor) items-baseline gap-1">
                 <AmountInput
                   anchor={mesoLine}
                   label="메소 획득량"

@@ -19,7 +19,7 @@ export function SearchField({
   readonly onChange: (value: string) => void
 }) {
   return (
-    <label className="flex h-11 cursor-text items-center gap-2 rounded-[10px] bg-field px-3 focus-within:shadow-[0_0_0_2px_var(--color-accent)]">
+    <label className="flex h-11 cursor-(--text-cursor) items-center gap-2 rounded-[10px] bg-field px-3 focus-within:shadow-[0_0_0_2px_var(--color-accent)]">
       <Search size={16} strokeWidth={2} aria-hidden="true" className="shrink-0 text-text-muted" />
       <input
         type="search"
