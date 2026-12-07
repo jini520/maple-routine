@@ -56,7 +56,7 @@ export function SpeedDial<K extends string>({
   return (
     <>
       {open ? <div aria-hidden="true" onMouseDown={() => setOpen(false)} className="fixed inset-0 z-40 bg-scrim/50" /> : null}
-      <div className="fixed right-6 bottom-6 z-40 flex flex-col items-end gap-3">
+      <div className="fixed right-[calc(1.5rem+var(--scrollbar-gap))] bottom-6 z-40 flex flex-col items-end gap-3">
         {open ? (
           <div role="menu" aria-label={label} className="flex flex-col items-end gap-3">
             {items.map(({ key, label: itemLabel, description, icon }) => (

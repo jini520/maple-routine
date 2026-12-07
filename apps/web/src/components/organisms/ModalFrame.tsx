@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 /** 창 폭. 내용이 몇 열인지로 셋 가운데 하나를 고른다 */
 export type WebModalWidth = 400 | 480 | 720
@@ -13,6 +13,12 @@ const WIDTH_CLASS: Record<WebModalWidth, string> = {
 
 /** 열린 창의 차례. Esc 는 맨 위 창 하나만 닫는다. 창 위에 창(FAQ 등)을 열었을 때 둘이 함께 닫히지 않게 하려는 것이다 */
 const openFrames: string[] = []
+
+/** 창이 하나라도 열려 있는 동안 `<html>` 에 거는 속성. `globals.css` 가 이 속성으로 뒤 페이지의 스크롤을 잠근다 */
+export const MODAL_OPEN_ATTRIBUTE = 'data-modal-open'
+
+/** 스크롤을 잠가 사라진 페이지 스크롤 막대의 폭. 잠긴 동안 본문과 오른쪽 끝이나 가운데에 붙는 고정 판이 그만큼 오른쪽을 비운다 */
+export const SCROLLBAR_GAP_PROPERTY = '--scrollbar-gap'
 
 /**
  * 가운데 창의 바탕. 어두운 막 · 창의 폭 · 둥근 판만 들고, 머리와 내용은 부르는 쪽이 채운다.
@@ -43,10 +49,20 @@ export function ModalFrame({
   const frameId = useId()
   const dialog = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  // 그리기 전에 잠근다. 그린 뒤에 잠그면 막대가 사라져 넓어진 화면의 가운데로 이 창이 한 번 옮겨 간다.
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    if (openFrames.length === 0) {
+      // 막대는 첫 창이 잠글 때 사라지므로 그 전에만 잰다.
+      root.style.setProperty(SCROLLBAR_GAP_PROPERTY, `${window.innerWidth - root.clientWidth}px`)
+      root.setAttribute(MODAL_OPEN_ATTRIBUTE, '')
+    }
     openFrames.push(frameId)
     return () => {
       openFrames.splice(openFrames.indexOf(frameId), 1)
+      if (openFrames.length > 0) return
+      root.removeAttribute(MODAL_OPEN_ATTRIBUTE)
+      root.style.removeProperty(SCROLLBAR_GAP_PROPERTY)
     }
   }, [frameId])
 
@@ -62,13 +78,8 @@ export function ModalFrame({
   useEffect(() => {
     // 연 자리로 초점을 돌려 둔다. 닫은 뒤 키보드 사용자가 페이지 처음으로 튀지 않게 한다.
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const { overflow } = document.body.style
-    document.body.style.overflow = 'hidden'
     dialog.current?.focus()
-    return () => {
-      document.body.style.overflow = overflow
-      opener?.focus()
-    }
+    return () => opener?.focus()
   }, [])
 
   return (
