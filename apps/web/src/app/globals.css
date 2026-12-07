@@ -270,6 +270,23 @@ body {
 }
 
 /*
+ * 모달이 열린 동안의 뒤 페이지. `ModalFrame` 이 `<html data-modal-open>` 을 걸고, 잠그면 사라질 페이지 스크롤 막대의 폭을 `--scrollbar-gap`
+ * 에 넣는다. 막대가 사라지면 화면이 그만큼 넓어져 가운데 정렬한 본문이 옆으로 움직이므로, 본문이 오른쪽을 그만큼 비운다. 오른쪽 끝이나
+ * 가운데에 붙는 고정 판은 본문이 아니라 화면을 기준으로 서서 클래스에서 따로 띄운다.
+ */
+:root {
+  --scrollbar-gap: 0px;
+}
+
+:root[data-modal-open] {
+  overflow: hidden;
+}
+
+:root[data-modal-open] body {
+  padding-right: var(--scrollbar-gap);
+}
+
+/*
  * 손가락 커서. 막히지 않은 단추 · 링크와 그 밖의 누르는 곳(`cursor-(--pointer-cursor)` 클래스)이 모두 이 변수를 읽는다. 움직이는 링크
  * 커서(`LinkCursor`)가 `<html data-link-cursor>` 를 걸면 값이 `none` 이 되어 그 자리의 시스템 커서만 숨는다. `pointer` 를 바로 적은 자리는
  * 숨지 않아 링크 커서가 서지 않는다.

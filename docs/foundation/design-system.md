@@ -343,7 +343,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `apps/web/src/app/globals.css` | 색 변수의 라이트 · 다크 값 · 글꼴 · 문서 바탕 · 손가락 커서 변수. Tailwind 기본 색과 글꼴은 지운다 |
+| `apps/web/src/app/globals.css` | 색 변수의 라이트 · 다크 값 · 글꼴 · 문서 바탕 · 손가락 커서 변수 · 모달이 연 동안의 스크롤 잠금. Tailwind 기본 색과 글꼴은 지운다 |
 | `apps/web/src/components/atoms/LinkCursor.tsx` · `apps/web/public/cursors/link.png` | 손가락 커서 자리에서 시스템 커서 대신 마우스를 따라다니는 움직이는 링크 커서와 그 두 프레임 그림 |
 | `apps/web/tailwind.config.cjs` | `packages/tokens/typography.cjs` 의 글자 계단을 Tailwind 에 넘긴다. `globals.css` 가 `@config` 로 읽는다 |
 | `apps/web/src/theme/theme-boot.ts` | 첫 그림 전에 `<html data-theme>` 을 거는 스크립트(`THEME_BOOT_SCRIPT`)와 고른 테마의 저장 키 |
@@ -355,6 +355,7 @@
 | `apps/web/src/components/organisms/WebFooter.tsx` | 모든 페이지 끝의 footer |
 | `apps/web/src/components/templates/PageFrame.tsx` | 상단 바 · 공지 줄 · 본문 · footer 를 쌓는 페이지 틀 |
 | `apps/web/src/components/organisms/WebNoticeBar.tsx` | 상단 바 아래의 공지 줄(MASPI 칩 · 최근 앱 공지). 동작은 [공지](../features/notice.md) 의 `## 웹` 에 있다 |
+| `apps/web/src/components/organisms/ModalFrame.tsx` | 가운데 창의 바탕. 어두운 막 · 폭 · 둥근 판과 창 밖 누르기 · Esc 닫기다. 열려 있는 동안 `<html data-modal-open>` 을 걸어 뒤 페이지의 스크롤을 잠그고, 사라질 스크롤 막대의 폭을 `--scrollbar-gap` 에 넣는다. `WebModal` · 알림 창 · 진입 창 · 잠금 창이 이 위에 선다 |
 | `apps/web/src/components/organisms/WebModal.tsx` | 가운데 모달의 틀. 폭 400 · 480 · 720, 오른쪽 위 X · 창 밖 누르기 · Esc 로 닫는다([[ADR-335]] 결정 4). 버튼 줄(`footer`)은 스크롤 밖 맨 아래에 남는다. `onOpenFaq` 를 주면 제목 옆에 그 자리의 FAQ 를 여는 물음표가 선다 |
 | `apps/web/src/components/molecules/ModalActions.tsx` | 창 아래 버튼 줄. 창 폭의 주 버튼과 그 아래 글자 한 줄(빨간 `danger` · 흐린 글자 · 바깥 링크)이다. 알림 창도 같은 글자 줄을 쓴다 |
 | `apps/web/src/components/molecules/WidgetPanel.tsx` | 위젯 판. `panel` 색 · 모서리 24 에 왼쪽 위 제목(굵은 12, `text-muted`)과 오른쪽 끝 자리를 둔다([[ADR-335]] 결정 26) |
@@ -437,6 +438,23 @@ Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰
 |---|---|
 | 크기 · 줄 높이 · 굵기 | 앱과 같은 `packages/tokens/typography.cjs` 의 표. 역할마다의 값은 [글자 체계](./design-system/typography.md) 다. Tailwind 기본 계단(`text-4xl` · `font-light` 등)은 생기지 않는다 |
 | 글꼴 | Pretendard Variable. npm `pretendard` 의 동적 서브셋(woff2 92개)을 웹과 함께 낸다. 화면에 나온 글자가 든 조각만 받고, 다른 글꼴 서버를 부르지 않는다 |
+
+### 모달이 연 동안의 스크롤 잠금
+
+모달이 열리면 `ModalFrame` 이 `<html data-modal-open>` 을 걸어 뒤 페이지의 스크롤을 잠근다([[ADR-335]] 결정 4). 창 위에 창을 열어도
+속성은 마지막 창을 닫을 때 걷힌다. 잠그면 브라우저가 페이지 스크롤 막대를 지워 화면이 막대 폭만큼 넓어진다. 그대로 두면 가운데 정렬한
+본문이 옆으로 움직인다. 그래서 첫 창이 잠그기 전에 막대 폭(`innerWidth` 에서 문서 폭을 뺀 값)을 재어 `--scrollbar-gap` 에 넣고, 잠긴
+동안 `<body>` 가 오른쪽을 그만큼 비운다. 재는 것과 잠그는 것은 창을 그리기 전(`useLayoutEffect`)에 한다. 그린 뒤에 잠그면 넓어진 화면의
+가운데로 창이 한 번 옮겨 가기 때문이다.
+
+화면에 고정된 판(`fixed`)은 `<body>` 가 아니라 화면을 기준으로 서서 본문이 비운 폭을 받지 못한다. 오른쪽 끝이나 가운데에 붙는 판은
+클래스에서 `--scrollbar-gap` 만큼 오른쪽을 더 띄운다. 기록 추가 단추(`SpeedDial` 의 `right-[calc(1.5rem+var(--scrollbar-gap))]`)와
+토스트(`ToastStack` 의 `pr-[calc(1rem+var(--scrollbar-gap))]`)가 그렇다. 잠그지 않은 동안 값은 0 이다. 왼쪽 · 위 좌표로 서는 판(인벤토리 창 ·
+팝오버)과 화면을 덮는 막은 움직여 보이지 않아 띄우지 않는다. `theme/__tests__/scroll-lock.test.tsx` 가 오른쪽 끝이나 가운데에 붙는 고정
+판을 찾아 모두 띄우는지 본다.
+
+스크롤 막대 자리를 늘 비워 두는 `scrollbar-gutter: stable` 은 쓰지 않는다. 비워 둔 자리는 어두운 막이 덮지 못해 문서 바탕색으로만
+칠할 수 있는데, 맥의 Chromium 에서 그 색이 막을 겹친 색보다 진하게 그려져 오른쪽 끝에 띠가 남았다.
 
 ### 커서
 
