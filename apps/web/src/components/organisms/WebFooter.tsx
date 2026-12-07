@@ -1,7 +1,6 @@
 import {
   APP_STORE_URL,
   CONTACT_EMAIL,
-  GITHUB_ISSUES_URL,
   GUIDE_URL,
   OPEN_CHAT_WEB_URL,
   PLAY_STORE_URL,
@@ -92,7 +91,6 @@ export function WebFooter({ onOpenReleaseNotes }: { readonly onOpenReleaseNotes:
             <FooterLink href={OPEN_CHAT_WEB_URL} icon={<KakaoTalkIcon size={16} />}>
               카카오톡 오픈채팅
             </FooterLink>
-            <FooterLink href={GITHUB_ISSUES_URL}>GitHub Issues</FooterLink>
           </LinkColumn>
           <LinkColumn title="앱 받기">
             <FooterLink href={APP_STORE_URL}>App Store</FooterLink>

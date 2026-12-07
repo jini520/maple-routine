@@ -24,8 +24,9 @@
   --color-accent: #ee7a0c;
   --color-accent-soft: #fff2e5;
   --color-accent-ink: #c25e08;
+  /* `accent` 칠 위의 글자 · 아이콘. 라이트 · 다크 모두 흰색이라 주색 단추가 두 테마에서 같은 모양이다 */
   --color-on-accent: #ffffff;
-  /* 진한 칠 위의 흰 글자 · 아이콘(통계 도넛 조각 · 알림 숫자 배지 · 완료 체크). 칠이 진해 라이트 · 다크가 같다 */
+  /* 진한 칠 위의 흰 글자 · 아이콘(통계 도넛 조각 · 알림 숫자 배지 · 완료 체크)과 스토어 QR 의 바탕. 라이트 · 다크가 같다 */
   --color-white: #ffffff;
   --color-rise: #d6343c;
   --color-rise-soft: #fdecec;
@@ -223,7 +224,6 @@
   --color-accent: #ff9a3d;
   --color-accent-soft: #33220f;
   --color-accent-ink: #ffb067;
-  --color-on-accent: #1b1006;
   --color-rise: #ff6b6b;
   --color-rise-soft: #3a1a1c;
   --color-fall: #6ea2ff;

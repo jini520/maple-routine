@@ -26,9 +26,6 @@ export const CONTACT_EMAIL = 'support.mapleroutine@gmail.com'
 /** 문의용 카카오톡 오픈채팅방의 웹 주소. 카카오톡이 없는 기기가 보는 안내 페이지이고, 거기에 카카오톡 설치 버튼이 있다 */
 export const OPEN_CHAT_WEB_URL = 'https://open.kakao.com/o/sbxo2RHi'
 
-/** 버그 제보를 받는 GitHub 이슈 목록 */
-export const GITHUB_ISSUES_URL = 'https://github.com/jini520/maple-routine/issues'
-
 /** 앱 스토어의 앱 페이지. 앱 안에서 스토어를 여는 `itms-apps://` 주소와 달리 브라우저가 여는 주소 */
 export const APP_STORE_URL = 'https://apps.apple.com/kr/app/id6797579391'
 

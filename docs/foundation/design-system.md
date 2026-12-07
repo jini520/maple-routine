@@ -408,8 +408,8 @@
 |---|---|
 | 면 | `bg` · `panel` · `field` · `hover` · `line` · `popover` · `scrim` |
 | 글자 | `text` · `text-muted` · `text-subtle` |
-| 서비스 색 | `accent` · `accent-soft` · `accent-ink` · `on-accent` |
-| 칠 위 글자 | `white`. 통계 도넛 조각 안 글자 · 알림 숫자 배지 · 완료 체크다. 칠이 진해 라이트 · 다크가 같다 |
+| 서비스 색 | `accent` · `accent-soft` · `accent-ink` · `on-accent`. `on-accent` 는 주색 칠 위의 글자 · 아이콘이고 라이트 · 다크 모두 흰색이다([[ADR-335]] 결정 33) |
+| 칠 위 글자 | `white`. 통계 도넛 조각 안 글자 · 알림 숫자 배지 · 완료 체크와 비로그인 홈 스토어 QR 의 바탕이다. 라이트 · 다크가 같다 |
 | 알림 배지 | `secondary` · `on-secondary`. 이미 등록한 보스의 `등록됨` 이고, 앱 기본 테마의 secondary 그대로 라이트 · 다크가 같다 |
 | 수입 · 지출 · 완료 | `rise` · `rise-soft` · `fall` · `fall-soft` · `success` · `success-soft` |
 | 컨트롤 | `control-track` · `control-thumb` · `control-ink-off` |

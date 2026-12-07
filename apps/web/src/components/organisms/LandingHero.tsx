@@ -1,11 +1,13 @@
 import { APP_STORE_URL, PLAY_STORE_URL } from '@maple-routine/core/constants/links'
 import { ChevronRight } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
+import type { ReactNode } from 'react'
 
 /** 로그인 단계. 차례가 곧 번호다 */
 const SIGN_IN_STEPS = ['넥슨 계정으로 로그인', 'OPEN API 로 기록 연동', '수입 · 지출 자동 정리'] as const
 
 /**
- * 비로그인 홈의 머리. 왼쪽은 소개 글 · 시작 단추 · 로그인 단계 · 스토어 배지, 오른쪽은 웹 화면을 기울여 놓은 그림이다.
+ * 비로그인 홈의 머리. 왼쪽은 소개 글 · 시작 단추 · 로그인 단계 · 스토어 QR 과 배지, 오른쪽은 웹 화면을 기울여 놓은 그림이다.
  *
  * 그림이 글 뒤로 조금 들어가므로 그림을 먼저 그리고 글을 위에 얹는다. 그림과 App Store 배지는 라이트 · 다크가 따로라 `dark:` 로 바꾼다.
  *
@@ -13,7 +15,7 @@ const SIGN_IN_STEPS = ['넥슨 계정으로 로그인', 'OPEN API 로 기록 연
  */
 export function LandingHero({ onSignInPress }: { readonly onSignInPress: () => void }) {
   return (
-    <section aria-label="소개" className="relative h-[540px]">
+    <section aria-label="소개" className="relative h-[580px]">
       <ThemedImage
         light="/landing/hero-light.webp"
         dark="/landing/hero-dark.webp"
@@ -50,16 +52,35 @@ export function LandingHero({ onSignInPress }: { readonly onSignInPress: () => v
             </li>
           ))}
         </ol>
-        <div className="mt-10 flex items-center gap-2.5">
-          <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label="App Store 에서 받기">
+        <div className="mt-8 flex items-start gap-2.5">
+          <StoreDownload store="App Store" url={APP_STORE_URL}>
             <ThemedImage light="/landing/app-store-light.webp" dark="/landing/app-store-dark.webp" alt="" className="h-11 w-[143px]" />
-          </a>
-          <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label="Google Play 에서 받기">
+          </StoreDownload>
+          <StoreDownload store="Google Play" url={PLAY_STORE_URL}>
             <img src="/landing/google-play.webp" alt="" className="h-11 w-[148px]" />
-          </a>
+          </StoreDownload>
         </div>
       </div>
     </section>
+  )
+}
+
+/**
+ * 스토어 하나의 QR 과 배지. PC 로 보는 사람은 QR 을 휴대폰 카메라로 찍어 받고, 휴대폰으로 보는 사람은 배지를 누른다.
+ *
+ * QR 은 배지 링크와 같은 주소로 그려 둘이 다른 곳으로 가지 않는다. 다크에서도 흰 바탕에 검은 칸이다. 밝기를 뒤집은 QR 은 읽지 못하는
+ * 카메라가 있기 때문이다.
+ */
+function StoreDownload({ store, url, children }: { readonly store: string; readonly url: string; readonly children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <span className="rounded-[12px] bg-white p-2">
+        <QRCodeSVG value={url} size={88} marginSize={0} bgColor="transparent" fgColor="#000000" role="img" aria-label={`${store} QR 코드`} />
+      </span>
+      <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`${store} 에서 받기`}>
+        {children}
+      </a>
+    </div>
   )
 }
 
