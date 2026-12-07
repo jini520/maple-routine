@@ -217,7 +217,7 @@ export function HexaMatrixForm(props: {
               {allocation === null ? '-' : `${allocation.taken.toLocaleString()}개`}
             </span>
           </button>
-          <div ref={priceRow} onClick={focusPrice} className={`${INPUT_ROW_CLASS} min-h-9 py-2 ${priceNeeded ? 'cursor-(--text-cursor)' : ''}`}>
+          <div ref={priceRow} onClick={focusPrice} className={`${INPUT_ROW_CLASS} min-h-9 py-2 ${priceNeeded ? 'cursor-maple-text' : ''}`}>
             <RowLabel label="개당 가격" />
             {useStorage ? (
               <CheckLine label={'보관 중인 조각도\n지출로 기록하기'} small checked={form.storageAsSpend} onToggle={form.toggleStorageAsSpend} />

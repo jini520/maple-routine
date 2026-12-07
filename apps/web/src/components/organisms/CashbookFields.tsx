@@ -90,7 +90,7 @@ export function TextRow({
   readonly onChange: (value: string) => void
 }) {
   return (
-    <label className={`${INPUT_ROW_CLASS} min-h-9 cursor-(--text-cursor) py-2`}>
+    <label className={`${INPUT_ROW_CLASS} min-h-9 cursor-maple-text py-2`}>
       <RowLabel label={label} />
       <input aria-label={label} placeholder={placeholder} value={value} onChange={(event) => onChange(event.target.value)} className={INPUT_CLASS} />
     </label>
@@ -524,7 +524,7 @@ export function AmountRow({
 }) {
   const row = useRef<HTMLLabelElement>(null)
   return (
-    <label ref={row} className={`${INPUT_ROW_CLASS} min-h-9 cursor-(--text-cursor) py-2`}>
+    <label ref={row} className={`${INPUT_ROW_CLASS} min-h-9 cursor-maple-text py-2`}>
       <RowLabel label={label} required={required} />
       <AmountInput anchor={row} label={label} unitWord={unitWord} {...input} />
       {unitWord === undefined ? null : <span className="-ml-1.5 shrink-0 text-xs text-text-muted">{unitWord}</span>}
@@ -684,7 +684,7 @@ export function ItemNameRow({
   }
 
   return (
-    <label ref={row} className={`${INPUT_ROW_CLASS} min-h-9 cursor-(--text-cursor) py-2`}>
+    <label ref={row} className={`${INPUT_ROW_CLASS} min-h-9 cursor-maple-text py-2`}>
       <RowLabel label={label} />
       {/* 고른 아이템은 칸 밖에서 그림과 이름으로 선다. 칸은 보이지 않게 두고 줄을 누르면 초점을 받아 친 글자로 바뀐다 */}
       {icon === null ? null : (
@@ -759,7 +759,7 @@ export function MemoField(props: { readonly value: string } & ({ readonly readOn
   }
   const { value, onChange } = props
   return (
-    <label className="flex h-[76px] cursor-(--text-cursor) items-start gap-1 rounded-[12px] bg-control-track px-3 py-2.5 focus-within:shadow-[0_0_0_2px_var(--color-accent)]">
+    <label className="flex h-[76px] cursor-maple-text items-start gap-1 rounded-[12px] bg-control-track px-3 py-2.5 focus-within:shadow-[0_0_0_2px_var(--color-accent)]">
       {icon}
       <textarea
         aria-label="메모"

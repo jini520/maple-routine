@@ -1,18 +1,29 @@
 // 빌드한 CSS 에서 커서를 본다. 커서가 나오는 곳은 모두 변수를 읽어야 한다. 기본 · 글자 칸 커서는 변수에 그림 파일이 들어 있고, 움직이는
-// 커서(손가락 · 잡기)는 `AnimatedCursor` 가 `<html>` 에 속성을 걸면 변수가 `none` 이 되어 그 자리의 시스템 커서만 숨기 때문이다. 바로 적은
-// 자리에서는 시스템 커서가 남는다.
+// 커서(손가락 · 잡기)는 `AnimatedCursor` 가 `<html>` 에 속성을 걸면 변수가 `none` 이 되어 그 자리의 시스템 커서만 숨기 때문이다. 기본 · 글자
+// 칸 변수도 화면 끝 띠에서는 같은 식으로 숨는다. 바로 적은 자리에서는 시스템 커서가 남는다.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 
-import { ANIMATED_CURSOR_ATTRIBUTE, ANIMATED_CURSORS, type AnimatedCursorKind } from '../../components/atoms/AnimatedCursor'
+import {
+  ANIMATED_CURSOR_ATTRIBUTE,
+  ANIMATED_CURSORS,
+  type AnimatedCursorKind,
+  CURSOR_EDGE_ATTRIBUTE,
+} from '../../components/atoms/AnimatedCursor'
 
 const WEB = path.join(__dirname, '../../..')
 const GLOBALS = path.join(WEB, 'src/app/globals.css')
 
-/** 움직이는 커서의 종류마다 그 자리의 시스템 커서를 숨기는 변수 */
-const HIDDEN_BY = { link: '--pointer-cursor', move: '--move-cursor' } as const satisfies Record<AnimatedCursorKind, string>
+/** 움직이는 커서(손가락 · 잡기)의 종류마다 그 자리의 시스템 커서를 숨기는 변수 */
+const ANIMATED_VARIABLES = { link: '--pointer-cursor', move: '--move-cursor' } as const
+
+/** 한 장짜리 커서(기본 · 글자 칸)의 종류마다 평소에는 CSS 그림 커서이고 화면 끝 띠에서 숨는 변수 */
+const EDGE_VARIABLES = { arrow: '--default-cursor', text: '--text-cursor' } as const
+
+/** 종류마다 그 자리의 커서를 정하는 변수 */
+const VARIABLE_OF = { ...ANIMATED_VARIABLES, ...EDGE_VARIABLES } as const satisfies Record<AnimatedCursorKind, string>
 
 interface Declaration {
   /** 같은 규칙에 든 선언끼리 같은 번호 */
@@ -101,6 +112,13 @@ describe('커서', () => {
     return { file: path.join(WEB, 'public', src), hotspot: { x: Number(x), y: Number(y) } }
   }
 
+  it.each(Object.entries(EDGE_VARIABLES))('%s 판의 그림 · 핫스팟이 %s 의 CSS 커서와 같다', (kind, prop) => {
+    // 같지 않으면 `AnimatedCursor` 가 Chrome 이 시스템 커서로 바꾸는 자리를 잘못 셈해 띠에서 커서가 둘이 되거나 시스템 커서가 보인다.
+    const { file, hotspot } = stillCursor(prop)
+    const sprite = ANIMATED_CURSORS[kind as keyof typeof EDGE_VARIABLES]
+    expect({ file: path.join(WEB, 'public', sprite.src), hotspot: sprite.hotspot }).toEqual({ file, hotspot })
+  })
+
   it.each(['--default-cursor', '--text-cursor'])('%s 는 public 의 PNG 를 가리키고 핫스팟이 그림 안이며, 그림을 못 받으면 시스템 커서로 돌아간다', (prop) => {
     const { file, hotspot } = stillCursor(prop)
     const { width, height } = alphaOf(file)
@@ -146,9 +164,10 @@ describe('커서', () => {
     expect(cursors.filter((decl) => ['pointer', 'text', 'default', 'auto'].includes(decl.value))).toEqual([])
   })
 
-  it('움직이는 커서 변수를 읽는 규칙은 같은 규칙에 그 그림 종류를 적는다', () => {
-    // 종류가 없으면 `AnimatedCursor` 가 어느 그림을 세울지 몰라 시스템 커서도 그림도 없는 자리가 된다.
-    const kinds = Object.entries(HIDDEN_BY) as [AnimatedCursorKind, string][]
+  it('커서 변수를 읽는 규칙은 같은 규칙에 그 그림 종류를 적는다', () => {
+    // 종류가 없으면 `AnimatedCursor` 가 어느 그림을 세울지 몰라 시스템 커서도 그림도 없는 자리가 된다. `cursor-` 뒤 괄호에 변수만 적는 Tailwind
+    // 클래스는 종류를 적지 못해 여기서 걸린다.
+    const kinds = Object.entries(VARIABLE_OF) as [AnimatedCursorKind, string][]
     const readers = cursors.flatMap((decl) => {
       const kind = kinds.find(([, variable]) => decl.value === `var(${variable})`)?.[0]
       return kind === undefined ? [] : [{ decl, kind }]
@@ -160,14 +179,20 @@ describe('커서', () => {
     }
   })
 
-  it.each(Object.keys(ANIMATED_CURSORS) as AnimatedCursorKind[])(
+  it.each(Object.keys(ANIMATED_VARIABLES) as (keyof typeof ANIMATED_VARIABLES)[])(
     '%s 커서의 변수는 평소 시스템 커서이고, AnimatedCursor 가 거는 속성이 그것을 숨긴다',
     (kind) => {
-      const variable = HIDDEN_BY[kind]
+      const variable = ANIMATED_VARIABLES[kind]
       expect(rootValue(variable)).toMatch(/^[a-z-]+$/)
       expect(rootValue(variable)).not.toBe('none')
       const hidden = found.find((decl) => decl.selector === `:root[${ANIMATED_CURSOR_ATTRIBUTE}]` && decl.prop === variable)
       expect(hidden?.value).toBe('none')
     },
   )
+
+  it.each(Object.values(EDGE_VARIABLES))('%s 는 평소 그림 커서이고, 화면 끝 띠에서 AnimatedCursor 가 거는 속성이 그것을 숨긴다', (variable) => {
+    expect(rootValue(variable)).toMatch(/^url\(/)
+    const hidden = found.find((decl) => decl.selector === `:root[${CURSOR_EDGE_ATTRIBUTE}]` && decl.prop === variable)
+    expect(hidden?.value).toBe('none')
+  })
 })

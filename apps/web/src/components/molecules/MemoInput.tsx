@@ -37,7 +37,7 @@ export function MemoInput({
   return (
     <label
       htmlFor={inputId}
-      className="flex h-[92px] cursor-(--text-cursor) flex-col gap-[5px] rounded-[12px] bg-field p-[11px] focus-within:shadow-[0_0_0_2px_var(--color-accent)]"
+      className="flex h-[92px] cursor-maple-text flex-col gap-[5px] rounded-[12px] bg-field p-[11px] focus-within:shadow-[0_0_0_2px_var(--color-accent)]"
     >
       {head}
       <textarea
