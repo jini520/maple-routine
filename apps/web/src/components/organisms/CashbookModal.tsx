@@ -24,10 +24,10 @@ import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-b
 import type { LastEpicDungeonRewards } from '@maple-routine/core/storage/last-epic-dungeon-rewards'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
 import type { SpendRecord } from '@maple-routine/core/storage/spend'
-import { ChevronLeft } from 'lucide-react'
 import { useId, useRef, useState, type ReactNode } from 'react'
 
 import { IconButton } from '../atoms/IconButton'
+import { ModalBackButton } from '../atoms/ModalBackButton'
 import { DateSelect } from '../molecules/DateSelect'
 import { BossIncomeTransferForm } from './BossIncomeTransferForm'
 import { CalendarPopover } from './CalendarPopover'
@@ -159,16 +159,9 @@ export function CashbookModal(props: {
   function formHead(title: string, back: (() => void) | null): ReactNode {
     return (
       <div className="flex shrink-0 items-center gap-2.5 px-[22px] pt-[22px] pb-[19px]">
-        <span className="flex min-w-0 items-center gap-1">
+        <span className="flex min-w-0 items-center gap-1.5">
           {editing === undefined ? (
-            <button
-              type="button"
-              aria-label={back === null ? '분류 다시 고르기' : '항목 다시 고르기'}
-              onClick={back ?? (() => setCategory(null))}
-              className="shrink-0 rounded-full text-text hover:text-text-muted"
-            >
-              <ChevronLeft size={20} strokeWidth={2} aria-hidden="true" />
-            </button>
+            <ModalBackButton label={back === null ? '분류 다시 고르기' : '항목 다시 고르기'} onClick={back ?? (() => setCategory(null))} />
           ) : null}
           <h2 id={titleId} className="truncate text-lg font-bold text-text">
             {title}

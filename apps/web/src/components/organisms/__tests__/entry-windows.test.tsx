@@ -67,9 +67,21 @@ describe('온보딩 창', () => {
     </OnboardingWindow>
   )
 
-  it('단계 창과 기다림 창이 같은 720 × 640 창이다', () => {
+  it('캐릭터 설정 단계와 기다림 창이 같은 720 × 640 창이다', () => {
     expect(frame(step).size).toBe('w-[720px] h-[640px]')
     expect(frame(<OnboardingWaitWindow label="체크리스트를 준비하고 있어요" />).size).toBe(frame(step).size)
+  })
+
+  // MVP 카드는 한 열이라 720 × 640 에 펼치면 양옆과 아래가 빈다.
+  it('MVP 단계 창은 높이를 굳히지 않은 480 창이다', () => {
+    const mvp = (
+      <OnboardingWindow width={480} title="이 등급이 맞나요?" description="설명" onBack={noop} onOpenFaq={noop} action={{ label: '시작하기', onClick: noop }}>
+        <div />
+      </OnboardingWindow>
+    )
+
+    expect(frame(mvp).size).toBe('w-[480px] ')
+    expect(frame(mvp)).toMatchObject({ close: false, back: true })
   })
 
   it('마쳐야 앱이 열려 X 가 없고, 뒤로만 있다', () => {

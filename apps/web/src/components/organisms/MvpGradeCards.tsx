@@ -89,8 +89,9 @@ export function StartDateRow({
 }
 
 /**
- * MVP 등급 고르기 카드. 앱의 `MvpPickCard` 와 같은 내용(메이플 ID · 일곱 칸 격자 · 혜택 · 적용 시작일)이고, 넓은 창이라 격자 오른쪽에
- * 혜택과 시작일을 놓는다. 주간 확인에서 바꾸지 않은 ID 는 시작일을 받지 않아 `start` 가 `null` 이고 시작일 줄이 없다.
+ * MVP 등급 고르기 카드. 앱의 `MvpPickCard` 와 같은 내용(메이플 ID · 일곱 칸 격자 · 혜택 · 적용 시작일)이고, 480 창의 한 열 카드라 격자가
+ * 카드 폭을 채우고 그 아래에 혜택과 시작일을 놓는다. 주간 확인에서 바꾸지 않은 ID 는 시작일을 받지 않아 `start` 가 `null` 이고 시작일
+ * 줄이 없다.
  *
  * @example <MvpPickCard account={account} grade={grade} onGrade={setGrade} start={start} ... />
  */
@@ -119,11 +120,9 @@ export function MvpPickCard({
       <div className="rounded-[10px] bg-panel px-2.5 py-2">
         <MvpAccountIdentity account={account} />
       </div>
-      <div className="flex items-center gap-5">
-        <div className="w-[332px] shrink-0">
-          <MvpGradeGrid selected={grade} onSelect={onGrade} />
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+      <div className="flex flex-col gap-3">
+        <MvpGradeGrid selected={grade} onSelect={onGrade} />
+        <div className="flex flex-col gap-2.5">
           <p className="px-1 text-xs text-text-muted">{mvpBenefitText(grade)}</p>
           {start === null ? null : <StartDateRow label={startLabel} dateKey={start} min={floorDate} max={today} onChange={onStart} />}
         </div>

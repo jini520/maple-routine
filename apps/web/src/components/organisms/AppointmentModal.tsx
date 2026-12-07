@@ -22,13 +22,14 @@ import { savePartyAppointments, usePartyAppointments } from '@maple-routine/core
 import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { PartyAppointment, PartyAppointmentBoss, PartyAppointmentOccurrence } from '@maple-routine/core/types/party-appointment'
-import { AlertTriangle, Bell, ChevronLeft, Repeat, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, Bell, Repeat, type LucideIcon } from 'lucide-react'
 import { useId, useMemo, useState, type ReactNode } from 'react'
 
 import { Button } from '../atoms/Button'
 import { CheckBox } from '../atoms/CheckBox'
 import { IconBadge } from '../atoms/IconBadge'
 import { IconButton } from '../atoms/IconButton'
+import { ModalBackButton } from '../atoms/ModalBackButton'
 import { MemoInput } from '../molecules/MemoInput'
 import { PickerCharacterSelect } from '../molecules/PickerCharacterSelect'
 import { AppointmentAlarmField } from './AppointmentAlarmField'
@@ -48,15 +49,11 @@ type Step = 'view' | 'form' | 'bosses'
 
 const MEMO_PLACEHOLDER = '파티 방 번호나 준비할 것'
 
-/** 창 머리. 폼 · 보스 단계는 제목 앞에 뒤로 화살표가 선다 */
+/** 창 머리. 폼 · 보스 단계는 제목 바로 앞에 `‹` 가 선다 */
 function Header({ title, titleId, onBack, onClose }: { readonly title: string; readonly titleId: string; readonly onBack?: () => void; readonly onClose: () => void }) {
   return (
-    <div className="flex items-center gap-[3px]">
-      {onBack === undefined ? null : (
-        <button type="button" aria-label="뒤로" onClick={onBack} className="-ml-1 flex size-7 items-center justify-center rounded-full text-text hover:bg-field">
-          <ChevronLeft size={20} strokeWidth={2} aria-hidden="true" />
-        </button>
-      )}
+    <div className="flex items-center gap-1.5">
+      {onBack === undefined ? null : <ModalBackButton onClick={onBack} />}
       <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text">
         {title}
       </h2>

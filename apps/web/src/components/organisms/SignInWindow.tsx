@@ -7,7 +7,7 @@ import { useId, type ReactNode } from 'react'
 import { IconBadge } from '../atoms/IconBadge'
 import { Spinner } from '../atoms/Spinner'
 import { IconButton } from '../atoms/IconButton'
-import { ModalHeader } from '../molecules/ModalHeader'
+import { ModalBackButton } from '../atoms/ModalBackButton'
 import { NameLockup } from '../molecules/NameLockup'
 import { NexonLoginButton } from '../molecules/NexonLoginButton'
 import { TextLink } from '../molecules/TextLink'
@@ -101,10 +101,11 @@ function LoginStep(props: SignInWindowProps) {
   )
 }
 
-function StepHead({ onBack, onClose, children }: { readonly onBack: () => void; readonly onClose: () => void; readonly children?: ReactNode }) {
+/** 경고 · 키 입력의 머리 한 줄. `‹` · 아이콘 배지 · 제목(`children`) · X 다 */
+function StepHead({ onBack, onClose, children }: { readonly onBack: () => void; readonly onClose: () => void; readonly children: ReactNode }) {
   return (
-    <div className="flex h-8 shrink-0 items-center gap-2.5">
-      <IconButton label="뒤로" icon="back" onClick={onBack} />
+    <div className="flex h-8 shrink-0 items-center gap-2">
+      <ModalBackButton onClick={onBack} />
       {children}
       <span className="flex-1" />
       <IconButton label="닫기" icon="x" onClick={onClose} />
@@ -116,8 +117,12 @@ function StepHead({ onBack, onClose, children }: { readonly onBack: () => void; 
 function WarningStep(props: SignInWindowProps & { readonly titleId: string }) {
   return (
     <div className="flex flex-col gap-4">
-      <StepHead onBack={props.onBack} onClose={props.onClose} />
-      <ModalHeader icon={AlertTriangle} tone="rise" title="API 키로 시작할까요?" titleSize="lg" titleId={props.titleId} />
+      <StepHead onBack={props.onBack} onClose={props.onClose}>
+        <IconBadge icon={AlertTriangle} tone="rise" size={32} />
+        <h2 id={props.titleId} className="text-lg font-bold text-text">
+          API 키로 시작할까요?
+        </h2>
+      </StepHead>
       <div className="flex flex-col gap-1.5">
         {/* 자물쇠인 것은 머리의 경고 삼각형과 겹치지 않게 하려는 것이다. 이 칸이 말하는 것은 잠긴 기능이다. */}
         <p className="flex items-center gap-2.5 rounded-[12px] bg-field px-3 py-2.5 text-sm text-text">
