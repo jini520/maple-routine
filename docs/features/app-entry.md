@@ -42,7 +42,7 @@
 | `components/organisms/ServerMaintenanceLock.tsx` · `GameDataFailedLock.tsx` | 서버 점검 · 게임 데이터를 받지 못했을 때의 400 잠금 창 |
 | `components/organisms/ToastStack.tsx` | 토스트. 화면 위 가운데에 쌓이고 창보다 위에 선다 |
 | `app/onboarding/onboarding-host.tsx` | 온보딩 창 셋을 진입 단계와 core 에 잇는다 |
-| `components/organisms/OnboardingWindow.tsx` | 720 × 640 온보딩 창 틀과 기다리는 창(`OnboardingWaitWindow`) |
+| `components/organisms/OnboardingWindow.tsx` | 온보딩 창 틀(캐릭터 설정은 720 × 640, MVP 단계는 높이가 내용을 따르는 480)과 기다리는 창(`OnboardingWaitWindow`) |
 | `components/organisms/CharacterSetupColumns.tsx` | 캐릭터 설정 창의 본문. 고른 캐릭터와 추가할 캐릭터 두 칸 |
 | `components/organisms/MvpGradeCards.tsx` | MVP 등급 고르기 · 확인 카드와 `앞으로 등급은 직접 바꿀게요` 줄 |
 
@@ -182,7 +182,8 @@ signIn → characterSetup → mvpGrade → ready
 ### 온보딩 창
 
 로그인한 뒤 캐릭터 설정이나 MVP 등급을 마치지 않았으면 `/` 위에 온보딩 창이 선다. 앱의 온보딩 화면 셋을 같은 순서로 한 창 안에서
-바꿔 그린다. 창은 720 × 640 이고 닫기 X 가 없다. 골라야 지나가는 창이라서다([[ADR-335]] 결정 4 · 29).
+바꿔 그린다. 캐릭터 설정과 체크리스트 준비 중은 720 × 640 창이고, MVP 등급 고르기 · 확인은 높이가 내용을 따르는 480 창이다. MVP
+카드는 한 열이라 720 에 펼치면 양옆과 아래가 빈다([[ADR-335]] 결정 35). 닫기 X 는 없다. 골라야 지나가는 창이라서다([[ADR-335]] 결정 4 · 29).
 
 | 창 | 제목 | 다음으로 | 뒤로 |
 |---|---|---|---|
@@ -190,9 +191,10 @@ signIn → characterSetup → mvpGrade → ready
 | MVP 등급 고르기 | `MVP 등급을 알려주세요` | `다음` | 캐릭터 설정 |
 | MVP 등급 확인 | `이 등급이 맞나요?` | `시작하기`. 저장하고 `/today` | MVP 등급 고르기 |
 
-- 창마다 머리 오른쪽의 `자주 묻는 질문` 이 앱 화면과 같은 묶음의 FAQ 창을 연다. 문항이 없으면 단추가 없다.
+- 머리는 `‹` · 제목 · `자주 묻는 질문` 한 줄이고 설명은 그 아래다([[ADR-335]] 결정 34). `자주 묻는 질문` 은 앱 화면과 같은 묶음의 FAQ
+  창을 연다. 문항이 없으면 단추가 없다.
 - 새로 고침하면 저장된 진입 단계의 창부터 다시 선다. MVP 등급 단계면 고르기부터다.
-- 캐릭터 설정의 `계속하기` 뒤 수동 모드면 창이 같은 크기의 `체크리스트를 준비하고 있어요` 로 바뀐다.
+- 캐릭터 설정의 `계속하기` 뒤 수동 모드면 창이 같은 720 × 640 의 `체크리스트를 준비하고 있어요` 로 바뀐다.
 - 캐릭터 목록을 받다가 429 가 나면 호출 한도 알림이 뜬다(`features/auth.md` 의 `## 웹`).
 - MVP 등급을 저장하지 못하면 `저장하지 못했습니다` 토스트가 뜨고 창에 남는다.
 
