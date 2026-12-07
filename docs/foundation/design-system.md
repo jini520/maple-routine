@@ -344,7 +344,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `apps/web/src/app/globals.css` | 색 변수의 라이트 · 다크 값 · 글꼴 · 문서 바탕 · 커서 · 모달이 연 동안의 스크롤 잠금. Tailwind 기본 색과 글꼴은 지운다 |
-| `apps/web/src/components/atoms/AnimatedCursor.tsx` · `apps/web/public/cursors/` | 여러 장짜리 커서(손가락 · 잡기)의 자리에서 시스템 커서 대신 마우스를 따라다니는 그림과 커서 그림들 |
+| `apps/web/src/components/atoms/AnimatedCursor.tsx` · `apps/web/public/cursors/` | 여러 장짜리 커서(손가락 · 잡기)의 자리와 화면 끝 띠의 기본 · 글자 칸 커서 자리에서 시스템 커서 대신 마우스를 따라다니는 그림과 커서 그림들 |
 | `apps/web/tailwind.config.cjs` | `packages/tokens/typography.cjs` 의 글자 계단을 Tailwind 에 넘긴다. `globals.css` 가 `@config` 로 읽는다 |
 | `apps/web/src/theme/theme-boot.ts` | 첫 그림 전에 `<html data-theme>` 을 거는 스크립트(`THEME_BOOT_SCRIPT`)와 고른 테마의 저장 키 |
 | `apps/web/src/components/atoms/icons.tsx` | `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkGlyph`(동그라미 없는 물음표. 드롭 기록 창의 상자 표식). 좌표는 앱과 같은 `packages/tokens/icon-paths.ts` 다 |
@@ -464,7 +464,7 @@ Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰
 | 커서 | 그림 · 핫스팟 | 쓰는 곳 | 변수 · 클래스 |
 |---|---|---|---|
 | 기본 | `arrow.png` 25 × 29 · (0, 0) | 아래 자리를 뺀 모든 곳 | `--default-cursor` |
-| 글자 칸 | `text.png` 11 × 20 · (4, 9) | 막히지 않은 `input` · `textarea`, 칸을 감싼 줄 | `--text-cursor` · `cursor-(--text-cursor)` |
+| 글자 칸 | `text.png` 11 × 20 · (4, 9) | 막히지 않은 `input` · `textarea`, 칸을 감싼 줄 | `--text-cursor` · `cursor-maple-text` |
 | 손가락 | `link.png` 32 × 30 두 장 · (1, 2) | 막히지 않은 단추 · 링크, 그 밖의 누르는 곳(계정 고르기 줄 · 드롭 연출 판 · 수입 내역 도넛 조각) | `--pointer-cursor` · `cursor-maple-link` |
 | 잡기 | `move.png` 43 × 36 세 장 · (9, 10) | 인벤토리 창의 머리 | `--move-cursor` · `cursor-maple-move` |
 
@@ -478,19 +478,28 @@ Tailwind v4 의 기본 스타일은 단추 커서를 화살표로 두어, 기본
 단추가 생긴다. 막힌 단추는 누를 수 없어 기본 커서다.
 
 기본 · 글자 칸은 한 장이라 CSS `cursor: url(...)` 로 브라우저가 그린다. 그림은 원본 32 × 32 에서 투명한 여백을 잘라 냈다.
-Chrome 은 그림이 스크롤 막대를 뺀 화면 안에 다 들어오지 않는 커서를 시스템 커서로 바꾸어, 여백이 있으면 화면 오른쪽 · 아래 끝에서
-그만큼 일찍 바뀌기 때문이다. 기본 화살표는 핫스팟이 그림의 왼쪽 위 끝이라 더 자를 수 없어, 화면 오른쪽 25px · 아래 29px 안에서는
-시스템 화살표가 된다.
+Chrome 은 그림이 스크롤 막대를 뺀 화면 안에 다 들어오지 않는 CSS 커서를 시스템 커서로 바꾸어, 여백이 있으면 화면 오른쪽 · 아래 끝에서
+그만큼 일찍 바뀌기 때문이다. 여백을 잘라도 그림 크기만큼은 남아, 기본 화살표는 막대 앞 24px · 화면 아래 28px, 글자 칸은 막대 앞
+6px 에서 시스템 커서가 된다. 그 띠에서는 아래처럼 `AnimatedCursor` 가 같은 그림을 그린다.
 
 손가락 · 잡기는 여러 장이라 CSS 로 걸 수 없어 `AnimatedCursor` 가 그린다. 레이아웃에 하나 서서 마우스를 따라다니는 판이다.
 
 - 그림을 모두 받으면 `<html data-animated-cursor>` 를 건다. 그러면 `--pointer-cursor` · `--move-cursor` 가 `none` 이 되어 그 자리의 시스템
   커서가 숨는다. 받는 동안과 받지 못한 때는 시스템 손가락 · 잡기 커서 그대로다.
-- 마우스 밑 요소의 커서가 `none` 일 때만 판이 선다. 어느 그림인지는 같은 요소의 `--animated-cursor`(`link` · `move`)로 고른다. 그래서
-  움직이는 커서 변수를 읽는 규칙은 `--animated-cursor` 를 함께 적는다. `cursor-maple-link` · `cursor-maple-move` 클래스가 둘을 함께
-  건다. Tailwind 에 이미 있는 `cursor-move` 와 겹치지 않게 이름에 `maple` 을 넣었다.
+- 마우스 밑 요소의 커서가 `none` 일 때만 판이 선다. 어느 그림인지는 같은 요소의 `--animated-cursor`(`arrow` · `text` · `link` · `move`)로
+  고른다. 그래서 커서 변수를 읽는 규칙은 모두 `--animated-cursor` 를 함께 적는다. 기본 층의 규칙과 `cursor-maple-text` ·
+  `cursor-maple-link` · `cursor-maple-move` 클래스가 둘을 함께 건다. Tailwind 에 이미 있는 `cursor-text` · `cursor-move` 와 겹치지 않게
+  이름에 `maple` 을 넣었다. `cursor-` 뒤 괄호에 변수만 적는 Tailwind 클래스는 종류를 적지 못해 쓰지 않는다.
+- 기본 · 글자 칸 자리에서는 Chrome 이 시스템 커서로 바꾸는 자리보다 16px(`EDGE_LEAD`) 앞에서 `<html data-cursor-edge>` 를 건다. 그러면
+  `--default-cursor` · `--text-cursor` 도 `none` 이 되어 그 자리의 판(`arrow` · `text`)이 선다. 바꾸는 자리는 그림 크기와 핫스팟으로
+  셈한다. Chrome 은 마우스가 움직이면 커서를 먼저 정하고 그다음 페이지에 알려, 띠에 들어간 뒤에 걸면 들어간 그 한 번은 시스템 커서가
+  보이기 때문이다. 띠를 나가는 그 한 번은 속성을 걷기 전의 판을 그대로 두고 다음 움직임에서 숨긴다. 바로 숨기면 그 한 번은 커서가
+  하나도 없다. 마우스가 창 밖으로 나가도 속성은 두어, 띠로 다시 들어오는 첫 움직임에도 시스템 커서가 보이지 않게 한다.
+- 스크롤 막대 위에서는 판을 세우지 않는다. 페이지 막대(`<html>` 의 `clientWidth` · `clientHeight` 밖)와 창 · 목록 안의 막대 모두 브라우저가
+  시스템 화살표를 그리기 때문이다.
 - 판은 핫스팟만큼 왼쪽 위로 당겨 놓는다. `globals.css` 의 종류별 애니메이션(`link-cursor` · `move-cursor`)이 그림의 장 수와 빠르기대로
-  프레임을 넘긴다. 픽셀 그림이라 `image-rendering: pixelated` 로 늘린다. 모션 줄이기를 켜면 첫 장에 멈춘다.
+  프레임을 넘긴다. 한 장짜리(`arrow` · `text`)는 넘기지 않는다. 픽셀 그림이라 `image-rendering: pixelated` 로 늘린다. 모션 줄이기를 켜면
+  첫 장에 멈춘다.
 - 터치로 누를 때와 마우스가 창 밖으로 나가면 숨는다. 누르거나 키를 치거나 스크롤하면 한 프레임 뒤에 마우스 자리의 요소를 다시 본다.
   마우스를 움직이지 않아도 창이 열리고 닫히거나 단추가 막혀 밑의 요소가 바뀌기 때문이다.
 - 창 · 토스트(`z-[60]`)보다 위인 `z-[100]` 에 선다.
@@ -538,6 +547,6 @@ footer 는 로고와 소개 한 줄, `안내` · `문의 · 버그 제보` · `�
 | `apps/mobile/src/__tests__/period-stepper-policy.test.ts` | 기간 이동 줄을 화면이 직접 그리지 않는가 |
 | `apps/web/src/theme/__tests__/theme-boot.test.ts` | 웹: 고른 테마가 없으면 기기 설정을, 있으면 그 값을 거는가. 저장소를 못 읽는 브라우저 · 기기 설정 바뀜 · 다른 탭에서 고름 |
 | `apps/web/scripts/__tests__/check-export.test.mjs` | 웹: 내보낸 파일이 다른 출처의 스크립트 · 스타일시트 · CSS url 을 부르지 않는가, 테마 스크립트가 `<head>` 에 있는가 |
-| `apps/web/src/theme/__tests__/cursors.test.ts` | 웹: 빌드한 CSS 에서 기본 · 글자 칸 커서가 그림 파일을 가리키는가, 그 그림에 투명한 여백이 없는가, 브라우저 기본 스타일이 다시 거는 시스템 커서를 덮는가, 손가락 · 글자 칸 · 기본 커서를 변수 없이 바로 적은 규칙이 없는가, 움직이는 커서를 읽는 규칙마다 그림 종류를 적는가, 막힌 단추에 손가락이 걸리지 않는가 |
+| `apps/web/src/theme/__tests__/cursors.test.ts` | 웹: 빌드한 CSS 에서 기본 · 글자 칸 커서가 그림 파일을 가리키는가, 그 그림에 투명한 여백이 없는가, 그 그림 · 핫스팟이 `AnimatedCursor` 의 판과 같은가, 브라우저 기본 스타일이 다시 거는 시스템 커서를 덮는가, 손가락 · 글자 칸 · 기본 커서를 변수 없이 바로 적은 규칙이 없는가, 커서 변수를 읽는 규칙마다 그림 종류를 적는가, 막힌 단추에 손가락이 걸리지 않는가, 화면 끝 속성이 기본 · 글자 칸 변수를 숨기는가 |
 
 부품마다의 테스트는 각 ADR 의 `테스트` 표에 있다.
