@@ -271,6 +271,15 @@ describe('AnimatedCursor', () => {
     expect(shown()).toEqual([])
   })
 
+  it('마우스가 창 밖으로 나가도 화면 끝 속성은 남는다', async () => {
+    // 걷으면 띠로 다시 들어오는 첫 움직임의 커서를 Chrome 이 속성 없이 정해 시스템 화살표가 보인다.
+    await loadSprites()
+    pointer('pointermove', areas.arrow, { x: VIEW.width - 1, y: 100 })
+
+    pointer('pointerout', areas.arrow, { x: VIEW.width - 1, y: 100, relatedTarget: null })
+    expect({ edge: atEdge(), shown: shown() }).toEqual({ edge: true, shown: [] })
+  })
+
   it('손가락 · 잡기 자리를 지나도 화면 끝 속성은 그대로다', async () => {
     // 띠 안의 단추를 지나며 속성을 걷으면 단추를 나와 다시 띠의 기본 자리로 오는 첫 움직임에 시스템 화살표가 보인다.
     await loadSprites()

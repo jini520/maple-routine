@@ -124,7 +124,7 @@ export function AnimatedCursor() {
       edge = on
       html.toggleAttribute(CURSOR_EDGE_ATTRIBUTE, on)
     }
-    /** 마우스 밑 요소의 지금 스타일로 그림을 세우거나 숨긴다. 스타일은 속성을 바꾼 뒤에도 맞게 매번 새로 읽는다 */
+    /** 마우스 밑 요소의 지금 스타일로 그림을 세우거나 숨기는 일. 화면 끝 속성을 바꾼 뒤에도 맞게 스타일을 부를 때마다 새로 읽는다 */
     const showOver = (target: Element | null) => {
       const style = target === null ? null : getComputedStyle(target)
       const kind = style?.cursor === 'none' ? style.getPropertyValue('--animated-cursor').trim() : ''
@@ -142,8 +142,8 @@ export function AnimatedCursor() {
       sprite.style.transform = `translate(${x - hotspot.x}px, ${y - hotspot.y}px)`
     }
     /**
-     * 마우스 밑이 기본 · 글자 칸 자리면 띠에 다가왔는지로 화면 끝 속성을 걸거나 걷고 그림을 세운다. 손가락 · 잡기처럼 늘 그림인 자리는 속성을
-     * 그대로 둔다. 띠 안의 단추를 지나며 걷으면 다시 띠의 기본 자리로 오는 첫 움직임에 시스템 커서가 보이기 때문이다.
+     * 마우스 밑이 기본 · 글자 칸 자리면 띠에 다가왔는지로 화면 끝 속성을 걸거나 걷고 그림을 세우는 일. 손가락 · 잡기처럼 늘 그림인 자리는
+     * 속성을 그대로 둔다. 띠 안의 단추를 지나며 걷으면 다시 띠의 기본 자리로 오는 첫 움직임에 시스템 커서가 보이기 때문이다.
      */
     const update = (target: Element | null) => {
       const kind = target === null ? '' : getComputedStyle(target).getPropertyValue('--animated-cursor').trim()
