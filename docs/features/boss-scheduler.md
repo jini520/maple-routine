@@ -21,7 +21,7 @@ core 소스(`packages/core/`)
 |---|---|
 | `features/boss-scheduler/boss-cards.ts` | 캐릭터 하나의 카드 목록(`bossCardList`: 묶음 · 솔로 · 파티 필터 · 빈 묶음 걷기 · `주간` 처치 수 · 시즌 배지)과 줄의 상태 배지(`bossCardStatus`) · 파티 인원(`bossPartySize`). 앱 화면과 웹 페이지가 같은 함수로 목록을 만든다 |
 | `features/boss-scheduler/manage-list.ts` | 보스 관리의 목록(`bossManageSections`)과 줄을 누른 결과(`toggledBossTracking`: 켤 난이도 · 주간 한도) |
-| `features/boss-scheduler/displayed-bosses.ts` | 표시할 보스 목록, 섹션 순서, 마감 판정. today 남은 스케줄도 이 파일을 쓴다 |
+| `features/boss-scheduler/displayed-bosses.ts` | 표시할 보스 목록, 섹션 순서, 마감 판정, 주간 묶음의 남은 수와 전체(`weeklyBossTally`). today 남은 스케줄도 이 파일을 쓴다 |
 | `features/boss-scheduler/use-boss-schedule.ts` · `views.ts` | 쿼리 캐시에서 캐릭터 뷰를 만드는 훅과 순수 함수. 계산기는 `readBossCharacters` 로 렌더 밖에서 읽는다 |
 | `features/boss-scheduler/store.ts` | 파티 설정, 수동 추적 멤버십, 솔로 · 파티 필터, 보스 관리의 저장(`saveBossManageDraft`). 넥슨에서 받은 값은 없다 |
 | `features/boss-scheduler/manage-draft.ts` | 보스 관리의 초안. 저장된 목록에 얹기, 바꾼 것 고르기, 파티 설정 견주기, 추적 · 파티를 초안에 넣기(`withBossTrackingDraft` · `withBossPartyDraft`). 앱 화면 · 웹 창 · 저장 함수가 같이 쓴다 |
@@ -83,8 +83,8 @@ core 소스(`packages/core/`)
 
 목록은 캐릭터 하나에 `월간` 위 `주간` 두 묶음이다(`bossCardList`). 묶음 제목은 컨텐츠 스케줄러와 같은 묶음 제목이다([[ADR-035]] 결정 2).
 
-- `주간` 제목 옆에 흐린 `처치 수/12` 가, 제목 줄 오른쪽 끝에 시즌 배지(챌린저스 월드)가 선다. 넥슨이 주는 처치 수는 주간 한도뿐이라
-  `월간` 에는 수가 없다.
+- `주간` 제목 옆에 흐린 `처치 수/12` 가, 제목 줄 오른쪽 끝에 시즌 배지(챌린저스 월드)가 선다. 처치 수는 앱이 동기화 결과에서 세고
+  직접 적은 완료도 든다([[ADR-037]] 결정 1 · 8). 넥슨이 주는 처치 수는 주간 한도뿐이라 `월간` 에는 수가 없다.
 - 솔로 · 파티 필터(`전체` · `솔로` · `파티`)는 두 묶음에 함께 걸린다. 파티 설정이 없는 보스는 솔로다. 필터는 스토어가 들고 저장하지
   않는다. 보스 관리에 다녀오면 그대로이고, 보스 스케줄러를 떠나면 `전체` 로 돌아간다([[ADR-036]] 결정 8).
 - 필터를 건 뒤 비는 묶음은 제목도 걷는다. 제목만 남으면 걸러진 카드가 아직 거기 있는 것처럼 읽힌다.
@@ -200,7 +200,7 @@ core 소스(`packages/core/`)
 
 | 부분 | 보여 주는 것 |
 |---|---|
-| 초상화 레일 | 추적 캐릭터. 진행 링은 주간 하나이고 완료와 마감을 함께 센다 |
+| 초상화 레일 | 추적 캐릭터. 진행 링은 주간 하나다. 전체는 12 를 넘지 않고, 남은 수는 그 주에 더 잡을 수 있는 수라 마감은 끝난 쪽에 선다([[ADR-037]] 결정 6 · 16) |
 | `월간` · `주간` 섹션 | 고른 캐릭터의 묶음(위 `묶음`) |
 | `관리` | 두 모드 모두 선다. 자동 모드에서도 보스 관리는 파티 인원을 정하는 곳이다. 스크린 리더 이름은 `보스 관리` 다 |
 | 솔로 · 파티 필터 | 크기는 컨텐츠 스케줄러의 탭과 같은 `md` 다([[ADR-060]] 결정 10) |
