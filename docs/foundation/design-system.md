@@ -348,9 +348,9 @@
 | `apps/web/tailwind.config.cjs` | `packages/tokens/typography.cjs` 의 글자 계단을 Tailwind 에 넘긴다. `globals.css` 가 `@config` 로 읽는다 |
 | `apps/web/src/theme/theme-boot.ts` | 첫 그림 전에 `<html data-theme>` 을 거는 스크립트(`THEME_BOOT_SCRIPT`)와 고른 테마의 저장 키 |
 | `apps/web/src/components/atoms/icons.tsx` | `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkGlyph`(동그라미 없는 물음표. 드롭 기록 창의 상자 표식). 좌표는 앱과 같은 `packages/tokens/icon-paths.ts` 다 |
-| `apps/web/src/components/atoms/InventoryButton.tsx` | 상단 바의 인벤토리 창 단추 |
-| `apps/web/src/components/molecules/BrandLogo.tsx` | 단풍잎과 `메이플 루틴` 글자. 상단 바와 footer 가 같이 쓴다 |
-| `apps/web/src/components/molecules/SubTabs.tsx` | 상단 바 둘째 줄의 2차 메뉴 |
+| `apps/web/src/components/atoms/InventoryButton.tsx` | 상단 바 수입·지출 2차 메뉴 끝에서 인벤토리 창을 여닫는 `인벤토리` 알약 |
+| `apps/web/src/components/molecules/BrandLogo.tsx` | 단풍잎과 `메이플 루틴` 글자. 상단 바는 큰 것(잎 28 · `text-lg`), footer 는 잎 24 · `text-base` 를 쓴다 |
+| `apps/web/src/components/molecules/SubTabs.tsx` | 상단 바 둘째 줄의 2차 메뉴. 칸 뒤에 단추 하나(`인벤토리` 알약)를 붙인다 |
 | `apps/web/src/components/organisms/WebTopBar.tsx` | 상단 바. 동작은 [내비게이션](./navigation.md) 의 `웹` 에 있다 |
 | `apps/web/src/components/organisms/WebFooter.tsx` | 모든 페이지 끝의 footer |
 | `apps/web/src/components/templates/PageFrame.tsx` | 상단 바 · 공지 줄 · 본문 · footer 를 쌓는 페이지 틀 |
@@ -428,8 +428,9 @@ Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰
 
 처음 연 브라우저는 기기 설정(`prefers-color-scheme`)을 따르고, 고른 테마가 `localStorage` 의 `web-theme` 에 있으면 그 값을 쓴다
 ([[ADR-307]] 결정 10). `THEME_BOOT_SCRIPT` 가 `<head>` 에서 본문보다 먼저 돌아 첫 화면이 다른 색으로 깜빡이지 않는다. 고른 값이 없는
-동안은 기기 설정이 바뀌면 따라가고, 다른 탭에서 고르면 이 탭도 바뀐다. 고르는 곳은 설정의 테마 창이고(`features/settings.md` 의
-`## 웹`), `적용` 하면 `theme/web-theme.ts` 가 값을 남기고 문서에 바로 건다. 창의 라이트 · 다크 칸 그림은 지금 테마와 상관없이 그
+동안은 기기 설정이 바뀌면 따라가고, 다른 탭에서 고르면 이 탭도 바뀐다. 고르는 곳은 설정의 테마 창과 상단 바의 다크 모드 단추다(`features/settings.md` · `navigation.md` 의
+`## 웹`). 창은 `적용` 하면, 단추는 누르면 `theme/web-theme.ts` 의 `applyWebTheme` 이 값을 남기고 문서에 바로 건다. 단추는 지금 테마의
+반대를 건다. 창의 라이트 · 다크 칸 그림은 지금 테마와 상관없이 그
 테마의 색이어야 해서 `theme-preview-*` 색을 따로 둔다. 값은 라이트 · 다크의 `bg` · `panel` · `text` · `accent` 와 같고,
 `theme/__tests__/web-theme.test.ts` 가 둘이 같은지 본다.
 
