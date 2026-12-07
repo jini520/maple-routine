@@ -173,6 +173,12 @@ function flagOf(value: boolean | null): number | null {
   return value === null ? null : value ? 1 : 0
 }
 
+/** 보관을 읽을 때 가져간 몫을 되돌릴 기록 id. 수정 중인 기록 하나이거나, 같은 코어로 합칠 헥사 기록 여럿이다. */
+export function excludedRecordIds(exclude: string | readonly string[] | undefined): readonly string[] {
+  if (exclude === undefined) return []
+  return typeof exclude === 'string' ? [exclude] : exclude
+}
+
 /** SQL 에 넣는 게임 데이터 줄 id 의 글자. 서버가 준 값이라 사용자 입력이 아니고, 따옴표만 겹쳐 적는다. */
 export function sqlText(value: string): string {
   return `'${value.replace(/'/g, "''")}'`

@@ -9,7 +9,7 @@
 import { cashbookItemTypeIdOf, cashbookItemTypeKeyOf, itemTargetIdOf, itemTargetKeyOf } from '../lib/cashbook/entry-ids'
 import { findItem } from '../lib/item-catalog'
 import { findWorld, findWorldById } from '../lib/world/worlds'
-import { categorySql, entryAccountSql, sqlText } from './cashbook-entries'
+import { categorySql, entryAccountSql, excludedRecordIds, sqlText } from './cashbook-entries'
 import type { SqliteDbConnection } from './ports'
 import { notifyAfterBatch } from './record-revision-batch'
 import { getBossProfitDb } from './sqlite/db'
@@ -292,17 +292,23 @@ export async function deleteInventoryRemaining(id: string, now: Date): Promise<v
 /**
  * 한 메이플 ID · 월드의 기타 조각 가운데 남은 개수. 날짜가 없어 어느 날짜에서 읽어도 같다.
  *
- * @param excludeRecordId 수정 중인 기록. 그 기록이 가져간 몫을 되돌려야 다시 배분할 수 있다
+ * @param exclude 수정 중인 기록, 또는 같은 코어로 합칠 헥사 기록 여럿. 그 기록이 가져간 몫을 되돌려야 다시 배분할 수 있다
  */
-export async function getOtherFragmentStorage(accountId: string, worldKey: string, excludeRecordId?: string): Promise<number> {
+export async function getOtherFragmentStorage(
+  accountId: string,
+  worldKey: string,
+  exclude?: string | readonly string[],
+): Promise<number> {
   const db = await getBossProfitDb()
   const worldId = findWorld(worldKey)?.id ?? null
+  const ids = excludedRecordIds(exclude)
+  const notExcluded = ids.length === 0 ? '' : ` AND u.entry_id NOT IN (${ids.map(() => '?').join(', ')})`
   const { values } = await db.query(
     `SELECT COALESCE((SELECT SUM(i.added_quantity + ${linkedQuantitySql(true)}) FROM inventory_items i
                        WHERE i.account_id = ? AND i.world_id = ? AND i.item_id = ${solErdaFragmentIdSql()}), 0)
           - COALESCE((SELECT SUM(u.quantity) FROM (${INVENTORY_USES_SQL}) u
-                        WHERE u.account_id = ? AND u.world_id = ? AND u.entry_id IS NOT ?), 0) AS stored`,
-    [accountId, worldId, accountId, worldId, excludeRecordId ?? null],
+                        WHERE u.account_id = ? AND u.world_id = ?${notExcluded}), 0) AS stored`,
+    [accountId, worldId, accountId, worldId, ...ids],
   )
   return Number(values?.[0]?.stored ?? 0)
 }
