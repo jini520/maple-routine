@@ -117,7 +117,7 @@ export function StatsCategoryCard({
               strokeWidth={corner * 2}
               strokeLinejoin="round"
               onClick={slice.details.length > 0 ? () => toggle(slice.key) : undefined}
-              className={slice.details.length > 0 ? 'cursor-(--pointer-cursor)' : undefined}
+              className={slice.details.length > 0 ? 'cursor-maple-link' : undefined}
             />
           ))}
           {outside.map((part) => (

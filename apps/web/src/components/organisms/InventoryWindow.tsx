@@ -94,7 +94,7 @@ export function InventoryWindow(props: {
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        className="flex h-10 shrink-0 cursor-grab touch-none items-center gap-1 pr-1.5 pl-2 select-none active:cursor-grabbing"
+        className="flex h-10 shrink-0 cursor-maple-move touch-none items-center gap-1 pr-1.5 pl-2 select-none"
       >
         <GripVertical size={16} strokeWidth={2} aria-hidden="true" className="shrink-0 text-text-subtle" />
         <h2 className="text-sm font-bold text-text">
