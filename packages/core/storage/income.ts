@@ -13,7 +13,16 @@
 import type { IncomeCategoryKey, ItemKindKey } from '../lib/cashbook/categories'
 import type { UnionTier } from '../lib/cashbook/hunting-meso'
 import type { FeePercent } from '../lib/cashbook/item-split'
-import { categorySql, deleteEntry, entryTypeSql, insertEntry, moveEntriesToOcid, readEntries, replaceEntry } from './cashbook-entries'
+import {
+  categorySql,
+  deleteEntry,
+  entryTypeSql,
+  excludedRecordIds,
+  insertEntry,
+  moveEntriesToOcid,
+  readEntries,
+  replaceEntry,
+} from './cashbook-entries'
 import { availableFragmentsOn } from '../lib/cashbook/fragment-ledger'
 import type { EntryExchange, OtherFragmentUse } from './cashbook-entries'
 import { incomeEntryOf, incomeRecordOf } from './cashbook-entry-shape'
@@ -378,11 +387,12 @@ export async function applyAutoIncomeSaleFees(updates: readonly IncomeSaleFeeUpd
  *
  * @param ocid 보관이 캐릭터별이라 캐릭터 없는 기록은 안 든다
  * @param dateKey 쓰려는 날
- * @param excludeRecordId 수정 중인 정산 · 헥사 기록. 자기 몫을 빼야 보관을 다 쓴 기록을 열어 저장할 수 있다
+ * @param exclude 수정 중인 정산 · 헥사 기록, 또는 합칠 헥사 기록 여럿. 그 몫을 빼야 보관을 다 쓴 기록을 열어 저장할 수 있다
  */
-export async function getFragmentStorage(ocid: string, dateKey: string, excludeRecordId?: string): Promise<number> {
+export async function getFragmentStorage(ocid: string, dateKey: string, exclude?: string | readonly string[]): Promise<number> {
   const db = await getBossProfitDb()
-  const moves = (await readFragmentMoves(db, ocid)).filter((move) => move.entryId !== excludeRecordId)
+  const excluded = new Set(excludedRecordIds(exclude))
+  const moves = (await readFragmentMoves(db, ocid)).filter((move) => !excluded.has(move.entryId))
   return availableFragmentsOn(moves, dateKey)
 }
 

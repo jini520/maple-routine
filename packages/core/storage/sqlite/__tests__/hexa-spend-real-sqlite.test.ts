@@ -4,6 +4,7 @@
  */
 import hexaMatrix from '../../../__fixtures__/game-data/hexa-matrix.json'
 import { saveCharacterProfile } from '../../character-profiles'
+import { FragmentShortageError } from '../../fragment-ledger'
 import { __resetStoragePortsForTest, setSqlitePort } from '../../ports'
 import { getFragmentStorage, insertIncomeRecord, type IncomeRecord } from '../../income'
 import { getRememberedLevels, rememberLevels } from '../../remembered-levels'
@@ -12,6 +13,7 @@ import {
   getLatestSpendFor,
   getSpendRecordsBetween,
   insertSpendRecord,
+  mergeSpendRecords,
   updateSpendRecord,
   type SpendRecord,
 } from '../../spend'
@@ -230,6 +232,80 @@ describe('보관에서 가져온 조각', () => {
     await expect(getFragmentStorage('ocid-1', '2026-11-02')).resolves.toBe(10)
     await expect(getFragmentStorage('ocid-1', '2026-10-30', 보관사용.id)).resolves.toBe(110)
     await expect(getFragmentStorage('ocid-2', '2026-10-30')).resolves.toBe(0)
+  })
+
+  describe('같은 코어 합치기', () => {
+    /** 같은 날 같은 코어를 25 → 26 · 26 → 27 로 따로 적은 두 기록. 둘 다 `ocid-1` 의 보관에서 가져갔다. */
+    const 앞: SpendRecord = {
+      ...보관사용,
+      id: '6f3b8d2e-4c5a-4b7f-8d9e-000000000001',
+      levelFrom: 25,
+      levelTo: 26,
+      hexa: { ...보관사용.hexa!, fragmentCount: 110, untradableFragmentCount: 0, storageUses: [{ ocid: 'ocid-1', fragments: 110 }] },
+      recordedAt: '2026-10-30T03:00:00.000Z',
+    }
+    const 뒤: SpendRecord = {
+      ...앞,
+      id: '6f3b8d2e-4c5a-4b7f-8d9e-000000000002',
+      levelFrom: 26,
+      levelTo: 27,
+      hexa: { ...앞.hexa!, fragmentCount: 30, storageUses: [{ ocid: 'ocid-1', fragments: 30 }] },
+      recordedAt: '2026-10-30T04:00:00.000Z',
+    }
+    const 합친 = (storageUses: { ocid: string; fragments: number }[]): SpendRecord => ({
+      ...앞,
+      levelTo: 27,
+      hexa: { ...앞.hexa!, fragmentCount: 225, storageUses },
+    })
+
+    it('남길 기록을 합친 값으로 고치고 나머지를 지운다. 남은 기록은 처음 id 와 저장 시각 그대로다', async () => {
+      await stock()
+      await insertSpendRecord(앞)
+      await insertSpendRecord(뒤)
+
+      await mergeSpendRecords(
+        합친([
+          { ocid: 'ocid-1', fragments: 150 },
+          { ocid: 'ocid-2', fragments: 75 },
+        ]),
+        [뒤.id],
+      )
+
+      const rows = await getSpendRecordsBetween('2026-10-30', '2026-10-30')
+      expect(rows).toHaveLength(1)
+      expect(rows[0]).toMatchObject({ id: 앞.id, recordedAt: 앞.recordedAt, levelFrom: 25, levelTo: 27 })
+      expect(rows[0]?.hexa?.storageUses).toEqual([
+        { ocid: 'ocid-1', fragments: 150 },
+        { ocid: 'ocid-2', fragments: 75 },
+      ])
+      await expect(getFragmentStorage('ocid-2', '2026-10-30')).resolves.toBe(125)
+    })
+
+    // 고치기만 되고 지우기가 안 된 채 멈추면 같은 강화가 두 번 지출로 남는다.
+    it('조각 장부가 모자라면 고치기와 지우기가 함께 되돌아간다', async () => {
+      await stock()
+      await insertSpendRecord(앞)
+      await insertSpendRecord(뒤)
+
+      await expect(mergeSpendRecords(합친([{ ocid: 'ocid-1', fragments: 225 }]), [뒤.id])).rejects.toBeInstanceOf(FragmentShortageError)
+
+      const rows = await getSpendRecordsBetween('2026-10-30', '2026-10-30')
+      expect(rows.map((row) => [row.id, row.levelTo, row.hexa?.storageUses])).toEqual([
+        [앞.id, 26, 앞.hexa!.storageUses],
+        [뒤.id, 27, 뒤.hexa!.storageUses],
+      ])
+    })
+
+    // 합친 강화는 묶인 기록이 가져간 몫을 모두 되돌린 보관에서 다시 가져온다.
+    it('보관을 읽을 때 묶인 기록 여럿의 몫을 함께 되돌린다', async () => {
+      await stock()
+      await insertSpendRecord(앞)
+      await insertSpendRecord(뒤)
+
+      await expect(getFragmentStorage('ocid-1', '2026-10-30')).resolves.toBe(10)
+      await expect(getFragmentStorage('ocid-1', '2026-10-30', [앞.id])).resolves.toBe(120)
+      await expect(getFragmentStorage('ocid-1', '2026-10-30', [앞.id, 뒤.id])).resolves.toBe(150)
+    })
   })
 })
 

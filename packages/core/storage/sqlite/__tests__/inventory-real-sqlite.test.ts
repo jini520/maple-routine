@@ -263,6 +263,18 @@ describe('남은 개수', () => {
       { fragment_source: 'inventory', ocid: null, fragment_quantity: 12 },
     ])
   })
+
+  // 같은 코어 기록을 합칠 때는 묶인 기록이 가져간 몫을 모두 되돌린 기타 조각에서 다시 가져온다.
+  it('묶인 헥사 기록 여럿의 기타 조각 몫을 함께 되돌려 읽는다', async () => {
+    await ownCharacter()
+    await addInventoryItem({ ...SCANIA, itemKey: SOL_ERDA_FRAGMENT_ITEM_KEY, itemKindKey: 'etc', quantity: 30 }, NOW)
+    await insertSpendRecord(hexaTakingOther('hexa-1', 5))
+    await insertSpendRecord(hexaTakingOther('hexa-2', 7))
+    await insertSpendRecord(hexaTakingOther('hexa-3', 4))
+
+    await expect(getOtherFragmentStorage(SCANIA.accountId, 'scania', [])).resolves.toBe(14)
+    await expect(getOtherFragmentStorage(SCANIA.accountId, 'scania', ['hexa-1', 'hexa-2'])).resolves.toBe(26)
+  })
 })
 
 describe('수정 · 삭제', () => {

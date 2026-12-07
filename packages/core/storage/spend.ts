@@ -250,6 +250,28 @@ export async function updateSpendRecord(record: SpendRecord): Promise<void> {
   bumpSpendRecordsRevision()
 }
 
+/**
+ * 같은 코어의 헥사 스킬 기록 합치기. `keep` 을 갈아 끼우고 `removeIds` 를 지우는 일을 한 트랜잭션으로 해, 하나만 되고 멈춘
+ * 상태가 남지 않는다. 남는 기록의 `id` 와 저장 시각은 `keep` 의 것 그대로다.
+ *
+ * @param keep 남길 기록. 표에 이미 있는 기록이다
+ * @param removeIds 함께 지울 기록
+ */
+export async function mergeSpendRecords(keep: SpendRecord, removeIds: readonly string[]): Promise<void> {
+  assertPointRate(keep)
+
+  const db = await getBossProfitDb()
+  await inTransaction(db, () =>
+    writeCheckingFragments(db, async () => {
+      for (const id of removeIds) await deleteEntry(db, id)
+      const linked = await withInventoryLink(db, keep, await linkedInventoryItemOf(db, keep.id))
+      await replaceEntry(db, spendEntryOf(linked), new Date())
+      await deleteEmptyInventoryRows(db)
+    }),
+  )
+  bumpSpendRecordsRevision()
+}
+
 /** 월드 리프한 캐릭터의 지출과 그 캐릭터 보관에서 가져간 조각을 새 ocid 로 옮긴다. 옮긴 것이 있을 때만 판이 오른다. */
 export async function moveSpendRecordsToOcid(fromOcid: string, toOcid: string): Promise<void> {
   const db = await getBossProfitDb()

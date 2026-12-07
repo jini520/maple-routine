@@ -94,10 +94,12 @@ import {
   deleteSpendRecord,
   getSpendRecordsBetween,
   insertSpendRecord,
+  mergeSpendRecords,
   updateSpendRecord,
   type SpendRecord,
 } from '../../storage/spend'
 import { loadAccountLabels } from './account-names'
+import { hexaMergePlan, isMergeableHexaSkill, isSameHexaCoreDay, type HexaMergePlan } from './hexa-merge'
 import { latestLevelRecordId, rememberAfterEdit, rememberAfterRemove, rememberAfterSave } from './remembered-levels'
 
 export type IncomeDraft = Omit<IncomeRecord, 'id' | 'recordedAt'>
@@ -285,6 +287,7 @@ export function exchangeSpendViewOf(record: IncomeRecord): SpendRecord {
   }
 }
 
+/** 지출 한 건 넣기. 그날 같은 캐릭터 · 같은 코어의 헥사 스킬 기록이 있으면 새 기록을 넣지 않고 먼저 적은 기록 하나로 합친다. */
 export async function recordSpend(draft: SpendDraft, now: Date, sheet: SpendSheetState = {}): Promise<void> {
   const id = randomUuid()
   if (draft.exchange !== undefined) {
@@ -296,8 +299,10 @@ export async function recordSpend(draft: SpendDraft, now: Date, sheet: SpendShee
     return
   }
   const record = withMesoMarketFee({ ...draft, id, recordedAt: now.toISOString(), mesoMarketFeePercent: null })
-  await insertSpendRecord(record)
-  await quietly(() => rememberAfterSave(record))
+  const merge = await hexaMergeOf(record, false)
+  if (merge === null) await insertSpendRecord(record)
+  else await mergeSpendRecords(merge.keep, merge.removeIds)
+  await quietly(() => rememberAfterSave(merge?.keep ?? record))
   // 다음 새 헥사 폼이 이 상태로 열린다. 수정 저장은 그 기록만 고치는 일이라 적지 않는다.
   const hexa = record.hexa
   if (hexa !== null) {
@@ -1416,12 +1421,13 @@ export async function loadHexaOwnerOf(): Promise<(ocid: string) => { accountId: 
  *
  * 한 자리라도 못 읽으면 `null` 이다. 못 읽은 캐릭터를 건너뛰면 차례가 뒤 캐릭터로 밀려 다른 보관이 빠진다.
  *
- * @param excludeRecordId 수정 중인 헥사 기록. 그 기록이 가져간 몫을 보관에 되돌려야 다시 배분할 수 있다.
+ * @param exclude 수정 중인 헥사 기록, 또는 같은 코어로 합칠 헥사 기록 여럿. 그 기록이 가져간 몫을 보관에 되돌려야 다시 배분할
+ * 수 있다.
  */
 export async function loadHexaStorages(
   ocid: string,
   dateKey: string,
-  excludeRecordId: string | undefined,
+  exclude: string | readonly string[] | undefined,
 ): Promise<HexaStorages | null> {
   try {
     const [candidatesOf, ownerOf] = await Promise.all([loadHexaCandidatesOf(), loadHexaOwnerOf()])
@@ -1429,11 +1435,11 @@ export async function loadHexaStorages(
     const [other, hunts] = await Promise.all([
       owner === null
         ? null
-        : getOtherFragmentStorage(owner.accountId, owner.worldKey, excludeRecordId).then((stored) => ({ ...owner, stored })),
+        : getOtherFragmentStorage(owner.accountId, owner.worldKey, exclude).then((stored) => ({ ...owner, stored })),
       Promise.all(
         candidatesOf(ocid).map(async (each) => ({
           ocid: each,
-          stored: await getFragmentStorage(each, dateKey, excludeRecordId),
+          stored: await getFragmentStorage(each, dateKey, exclude),
         })),
       ),
     ])
@@ -1448,11 +1454,35 @@ export function loadHexaStorageChecks(): Promise<HexaStorageChecks> {
   return getHexaStorageChecks().catch(() => DEFAULT_HEXA_STORAGE_CHECKS)
 }
 
-/** 고치기. `recordedAt` 은 안 바뀐다. 시세를 기억하는 순서는 넣을 때와 같다. 성공한 뒤에만. */
+/**
+ * 그날 그 캐릭터 · 그 코어의 다른 헥사 스킬 기록과 합친 셈. 보관은 묶인 기록이 가져간 몫을 모두 되돌려 읽는다. 합칠 기록이
+ * 없거나 다시 셀 수 없으면 `null` 이고, 그때는 따로 저장한다.
+ *
+ * @param saved 고치기인가. 새 기록은 표에 없어 남는 기록이 될 수 없다
+ */
+async function hexaMergeOf(record: SpendRecord, saved: boolean): Promise<HexaMergePlan | null> {
+  if (!isMergeableHexaSkill(record)) return null
+  const others = (await getSpendRecordsBetween(record.spentOn, record.spentOn)).filter(
+    (each) => each.id !== record.id && isSameHexaCoreDay(each, record),
+  )
+  if (others.length === 0) return null
+  const storages =
+    record.hexa?.useStorage === true && record.ocid !== null
+      ? await loadHexaStorages(record.ocid, record.spentOn, [record.id, ...others.map((each) => each.id)])
+      : null
+  return hexaMergePlan({ record, others, storages, saved })
+}
+
+/**
+ * 고치기. `recordedAt` 은 안 바뀐다. 시세를 기억하는 순서는 넣을 때와 같다. 성공한 뒤에만. 그날 같은 코어의 헥사 스킬 기록과
+ * 겹치면 먼저 적은 기록 하나로 합친다.
+ */
 export async function editSpend(edited: SpendRecord): Promise<void> {
   const record = withMesoMarketFee(edited)
-  await updateSpendRecord(record)
-  await quietly(() => rememberAfterEdit(record))
+  const merge = await hexaMergeOf(record, true)
+  if (merge === null) await updateSpendRecord(record)
+  else await mergeSpendRecords(merge.keep, merge.removeIds)
+  await quietly(() => rememberAfterEdit(merge?.keep ?? record))
   if (record.pointPer100mMeso !== null) {
     await setLastPointRate(record.pointPer100mMeso)
   }
