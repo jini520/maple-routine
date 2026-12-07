@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-// 웹 상단 바의 오른쪽 단추와 2차 메뉴 끝의 인벤토리 알약. 1차 · 2차 메뉴를 고르는 규칙은 `navigation/__tests__/menu.test.ts` 가 본다.
+// 웹 상단 바의 오른쪽 단추와 2차 메뉴 칸의 커서 모양. 1차 · 2차 메뉴를 고르는 규칙은 `navigation/__tests__/menu.test.ts` 가 본다.
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
@@ -27,11 +27,6 @@ afterEach(() => {
 
 const noop = () => {}
 const face: ReactNode = <a href="/settings/app#characters" aria-label="캐릭터 관리" />
-const inventory: ReactNode = (
-  <button type="button" aria-pressed={false}>
-    인벤토리
-  </button>
-)
 
 function render(props: Partial<WebTopBarProps> = {}) {
   act(() =>
@@ -43,7 +38,6 @@ function render(props: Partial<WebTopBarProps> = {}) {
         onToggleTheme={noop}
         onSignInPress={noop}
         accountActions={face}
-        inventoryButton={inventory}
         {...props}
       />,
     ),
@@ -55,18 +49,6 @@ function rightSide(): string[] {
   const row = host.querySelector('header > div')
   const right = row?.lastElementChild
   return [...(right?.querySelectorAll('a, button') ?? [])].map((each) => each.getAttribute('aria-label') ?? each.textContent ?? '')
-}
-
-/** 2차 메뉴 줄의 끝에 선 인벤토리 알약. 없으면 `null` */
-function inventoryInSubMenu(): Element | null {
-  const sub = host.querySelector('nav[aria-label$=" 메뉴"]:not([aria-label="메뉴"])')
-  return [...(sub?.querySelectorAll('button') ?? [])].find((each) => each.textContent === '인벤토리') ?? null
-}
-
-function hoverGroup(label: string) {
-  const item = [...host.querySelectorAll('nav[aria-label="메뉴"] li')].find((each) => each.textContent === label)
-  if (item === undefined) throw new Error(`${label} 칸이 없다`)
-  act(() => item.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
 }
 
 describe('상단 바 오른쪽', () => {
@@ -103,50 +85,37 @@ describe('상단 바 오른쪽', () => {
   })
 })
 
-describe('2차 메뉴 끝의 인벤토리', () => {
-  it('수입·지출 페이지의 2차 메뉴 끝에 선다', () => {
+describe('인벤토리', () => {
+  // 인벤토리는 오른쪽 아래에 떠 있는 가방 단추가 연다. 상단 바에는 여는 자리가 없다.
+  it('상단 바의 오른쪽에도 2차 메뉴에도 인벤토리 단추가 없다', () => {
     render({ pathname: '/profit' })
 
-    const sub = host.querySelector('nav[aria-label="수입·지출 메뉴"]')
-    expect(sub?.lastElementChild?.textContent).toBe('인벤토리')
-  })
-
-  it('다른 묶음의 2차 메뉴에는 없다', () => {
-    render({ pathname: '/appointments' })
-
-    expect(inventoryInSubMenu()).toBeNull()
-  })
-
-  // 창은 어느 페이지에서나 열 수 있어야 한다. 수입·지출에 커서를 올리면 그 묶음의 2차 메뉴가 펼쳐진다.
-  it('수입·지출 밖의 페이지에서는 수입·지출에 커서를 올리면 선다', () => {
-    render({ pathname: '/today' })
-    expect(inventoryInSubMenu()).toBeNull()
-
-    hoverGroup('수입·지출')
-    expect(inventoryInSubMenu()).not.toBeNull()
-  })
-
-  // 비로그인에게 수입·지출은 잠긴 묶음이라 펼치지 않는다. 인벤토리도 로그인해야 쓰는 창이다.
-  it('비로그인은 수입·지출에 커서를 올려도 없다', () => {
-    render({ signedIn: false, pathname: '/' })
-
-    hoverGroup('수입·지출')
-    expect(inventoryInSubMenu()).toBeNull()
+    expect(rightSide()).not.toContain('인벤토리')
+    expect([...host.querySelectorAll('nav[aria-label="수입·지출 메뉴"] > *')].map((each) => each.textContent)).toEqual([
+      '수입·지출',
+      '보스 수입',
+      '가계부',
+      '거래 내역',
+      '통계',
+    ])
   })
 })
 
 describe('2차 메뉴 칸에 커서를 올림', () => {
-  // 고른 칸의 주황 밑줄과 같은 자리라 누르면 무엇이 바뀌는지 미리 보인다. 고른 칸의 밑줄은 커서와 상관없다.
-  it('고르지 않은 칸은 커서 · 초점에 흐린 밑줄이 서고, 고른 칸은 주황 밑줄 그대로다', () => {
+  // 굵기와 밑줄은 고른 칸만 가져서, 커서를 올린 칸은 글자 색만 바뀌어도 고른 칸과 갈린다.
+  it('고르지 않은 칸은 커서 · 초점에 글자만 accentInk 로 바뀌고, 고른 칸은 굵은 글자와 주황 밑줄 그대로다', () => {
     render({ pathname: '/profit' })
 
-    const underline = (label: string) => {
-      const link = [...host.querySelectorAll('nav[aria-label="수입·지출 메뉴"] a')].find((each) => each.textContent === label)
-      return link?.querySelector('span')?.className ?? ''
+    const link = (label: string) => {
+      const found = [...host.querySelectorAll('nav[aria-label="수입·지출 메뉴"] a')].find((each) => each.textContent === label)
+      if (found === undefined) throw new Error(`${label} 칸이 없다`)
+      return { text: found.className, underline: found.querySelector('span')?.className ?? '' }
     }
-    expect(underline('가계부')).toContain('group-hover:bg-text-subtle')
-    expect(underline('가계부')).toContain('group-focus-visible:bg-text-subtle')
-    expect(underline('보스 수입')).toContain('bg-accent')
-    expect(underline('보스 수입')).not.toContain('group-hover')
+    expect(link('가계부').text).toContain('hover:text-accent-ink')
+    expect(link('가계부').text).toContain('focus-visible:text-accent-ink')
+    expect(link('가계부').text).not.toContain('font-bold')
+    expect(link('가계부').underline).not.toContain('bg-')
+    expect(link('보스 수입').text).toContain('font-bold')
+    expect(link('보스 수입').underline).toContain('bg-accent')
   })
 })

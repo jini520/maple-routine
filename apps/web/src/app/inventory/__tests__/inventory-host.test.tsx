@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 /**
- * 웹 인벤토리 창의 배선. 수입·지출 2차 메뉴 끝의 `인벤토리` 알약이 창을 여닫고, 칸 메뉴의 글자가 할 일로 이어지고, 접힘 · 탭 · 로그아웃이 창을 어떻게 두는지 본다.
+ * 웹 인벤토리 창의 배선. 오른쪽 아래에 떠 있는 가방 단추가 창을 여닫고 가계부의 ＋ 를 피해 올라가며, 칸 메뉴의 글자가 할 일로 이어지고, 접힘 · 탭 · 로그아웃이 창을 어떻게 두는지 본다.
  * 칸과 메뉴 글자는 core 가 낸다(core `cells.spec`).
  */
 import type { InventoryCell } from '@maple-routine/core/features/inventory/cells'
@@ -12,7 +12,7 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
 import { useInventoryWindowStore } from '../../../features/inventory/window-store'
-import { AccountActions, InventoryToggle } from '../account-actions'
+import { AccountActions } from '../account-actions'
 import { InventoryHost } from '../inventory-host'
 
 const mockSkipDrop = jest.fn<Promise<void>, [BossDropRecord]>(async () => {})
@@ -58,10 +58,10 @@ describe('웹 인벤토리 창의 배선', () => {
 
   const render = () =>
     act(() =>
-      root.render(createElement('div', null, createElement(InventoryToggle), createElement(AccountActions), createElement(InventoryHost))),
+      root.render(createElement('div', null, createElement(AccountActions), createElement(InventoryHost))),
     )
   const query = (selector: string) => host.ownerDocument.querySelector(selector)
-  const pill = () => query('button[aria-pressed]') as HTMLButtonElement
+  const bag = () => query('button[aria-label="인벤토리"]') as HTMLButtonElement
   const windowOpen = () => query('[role="dialog"][aria-label="인벤토리"]') !== null
   const button = (label: string) => {
     const found = [...host.ownerDocument.querySelectorAll('button')].find((each) => each.getAttribute('aria-label') === label || each.textContent === label)
@@ -78,6 +78,7 @@ describe('웹 인벤토리 창의 배선', () => {
     mockSkipDrop.mockClear()
     mockRemove.mockClear()
     useInventoryWindowStore.getState().reset()
+    useInventoryWindowStore.getState().setRaised(false)
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
@@ -89,19 +90,19 @@ describe('웹 인벤토리 창의 배선', () => {
     host.remove()
   })
 
-  it('인벤토리 알약을 누르면 창이 열리고 알약이 켜지며, 다시 누르면 닫힌다', () => {
+  it('가방 단추를 누르면 창이 열리고 단추가 켜지며, 다시 누르면 닫힌다', () => {
     expect(windowOpen()).toBe(false)
-    click(pill())
+    click(bag())
     expect(windowOpen()).toBe(true)
-    expect(pill().getAttribute('aria-pressed')).toBe('true')
+    expect(bag().getAttribute('aria-pressed')).toBe('true')
 
-    click(pill())
+    click(bag())
     expect(windowOpen()).toBe(false)
   })
 
   // 드롭 기록 시트의 `가격 수정` 에서 되돌릴 수 있어 확인을 묻지 않는다.
   it('보스 드롭의 기록 안함은 확인 없이 바로 적는다', () => {
-    click(pill())
+    click(bag())
     click(button('리스크테이커 링 4레벨'))
     click(button('기록 안함'))
 
@@ -110,7 +111,7 @@ describe('웹 인벤토리 창의 배선', () => {
   })
 
   it('넣은 아이템의 삭제는 확인 창에서 삭제를 눌러야 지운다', () => {
-    click(pill())
+    click(bag())
     click(button('1단계 소울 에테르 5개'))
     click(button('삭제'))
 
@@ -122,23 +123,35 @@ describe('웹 인벤토리 창의 배선', () => {
     expect(query('[aria-modal="true"]')).toBeNull()
   })
 
-  it('접으면 탭과 판이 사라지고, 닫았다 알약으로 다시 열면 펼친 채 선다', () => {
-    click(pill())
+  it('접으면 탭과 판이 사라지고, 닫았다 가방으로 다시 열면 펼친 채 선다', () => {
+    click(bag())
     click(button('접기'))
     expect(query('[role="tablist"]')).toBeNull()
 
     click(button('닫기'))
-    click(pill())
+    click(bag())
     expect(query('[role="tablist"]')).not.toBeNull()
   })
 
   it('탭을 고르면 그 종류의 칸만 선다', () => {
-    click(pill())
+    click(bag())
     const cellCount = () => host.querySelectorAll('button[aria-haspopup="menu"]').length
     expect(cellCount()).toBe(2)
 
     click(host.querySelector('[role="tab"]:nth-child(2)') as HTMLButtonElement)
     expect(cellCount()).toBe(1)
+  })
+
+  // 가계부의 ＋ 와 가운데 줄이 같아 ＋ 가 서면 가린다. ＋ 가 지면 원래 자리로 돌아온다.
+  it('가계부의 ＋ 가 서 있는 동안 가방 단추가 그 위로 올라간다', () => {
+    const place = () => bag().parentElement?.className ?? ''
+    expect(place()).toContain('bottom-7')
+
+    act(() => useInventoryWindowStore.getState().setRaised(true))
+    expect(place()).toContain('bottom-[92px]')
+
+    act(() => useInventoryWindowStore.getState().setRaised(false))
+    expect(place()).toContain('bottom-7')
   })
 
   it('상단 바의 얼굴은 대표 캐릭터이고 설정의 캐릭터 관리 창으로 가는 링크다', () => {
@@ -150,9 +163,9 @@ describe('웹 인벤토리 창의 배선', () => {
 
   // 셸은 로그아웃하면 창의 층을 내린다. 다음에 로그인한 사람에게 앞 사람이 옮긴 자리 · 열린 창이 남지 않게 한다.
   it('창의 층이 내려가면 창을 닫고 처음 자리로 돌린다', () => {
-    click(pill())
+    click(bag())
     act(() => useInventoryWindowStore.getState().moveTo({ x: 10, y: 10 }))
-    act(() => root.render(createElement('div', null, createElement(InventoryToggle), createElement(AccountActions))))
+    act(() => root.render(createElement('div', null, createElement(AccountActions))))
 
     expect(useInventoryWindowStore.getState()).toMatchObject({ open: false, moved: null })
   })
