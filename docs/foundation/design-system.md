@@ -343,7 +343,8 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `apps/web/src/app/globals.css` | 색 변수의 라이트 · 다크 값 · 글꼴 · 문서 바탕. Tailwind 기본 색과 글꼴은 지운다 |
+| `apps/web/src/app/globals.css` | 색 변수의 라이트 · 다크 값 · 글꼴 · 문서 바탕 · 커서 · 모달이 연 동안의 스크롤 잠금. Tailwind 기본 색과 글꼴은 지운다 |
+| `apps/web/src/components/atoms/AnimatedCursor.tsx` · `apps/web/public/cursors/` | 여러 장짜리 커서(손가락 · 잡기)의 자리에서 시스템 커서 대신 마우스를 따라다니는 그림과 커서 그림들 |
 | `apps/web/tailwind.config.cjs` | `packages/tokens/typography.cjs` 의 글자 계단을 Tailwind 에 넘긴다. `globals.css` 가 `@config` 로 읽는다 |
 | `apps/web/src/theme/theme-boot.ts` | 첫 그림 전에 `<html data-theme>` 을 거는 스크립트(`THEME_BOOT_SCRIPT`)와 고른 테마의 저장 키 |
 | `apps/web/src/components/atoms/icons.tsx` | `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkGlyph`(동그라미 없는 물음표. 드롭 기록 창의 상자 표식). 좌표는 앱과 같은 `packages/tokens/icon-paths.ts` 다 |
@@ -354,6 +355,7 @@
 | `apps/web/src/components/organisms/WebFooter.tsx` | 모든 페이지 끝의 footer |
 | `apps/web/src/components/templates/PageFrame.tsx` | 상단 바 · 공지 줄 · 본문 · footer 를 쌓는 페이지 틀 |
 | `apps/web/src/components/organisms/WebNoticeBar.tsx` | 상단 바 아래의 공지 줄(MASPI 칩 · 최근 앱 공지). 동작은 [공지](../features/notice.md) 의 `## 웹` 에 있다 |
+| `apps/web/src/components/organisms/ModalFrame.tsx` | 가운데 창의 바탕. 어두운 막 · 폭 · 둥근 판과 창 밖 누르기 · Esc 닫기다. 열려 있는 동안 `<html data-modal-open>` 을 걸어 뒤 페이지의 스크롤을 잠그고, 사라질 스크롤 막대의 폭을 `--scrollbar-gap` 에 넣는다. `WebModal` · 알림 창 · 진입 창 · 잠금 창이 이 위에 선다 |
 | `apps/web/src/components/organisms/WebModal.tsx` | 가운데 모달의 틀. 폭 400 · 480 · 720, 오른쪽 위 X · 창 밖 누르기 · Esc 로 닫는다([[ADR-335]] 결정 4). 버튼 줄(`footer`)은 스크롤 밖 맨 아래에 남는다. `onOpenFaq` 를 주면 제목 옆에 그 자리의 FAQ 를 여는 물음표가 선다 |
 | `apps/web/src/components/molecules/ModalActions.tsx` | 창 아래 버튼 줄. 창 폭의 주 버튼과 그 아래 글자 한 줄(빨간 `danger` · 흐린 글자 · 바깥 링크)이다. 알림 창도 같은 글자 줄을 쓴다 |
 | `apps/web/src/components/molecules/WidgetPanel.tsx` | 위젯 판. `panel` 색 · 모서리 24 에 왼쪽 위 제목(굵은 12, `text-muted`)과 오른쪽 끝 자리를 둔다([[ADR-335]] 결정 26) |
@@ -437,6 +439,61 @@ Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰
 | 크기 · 줄 높이 · 굵기 | 앱과 같은 `packages/tokens/typography.cjs` 의 표. 역할마다의 값은 [글자 체계](./design-system/typography.md) 다. Tailwind 기본 계단(`text-4xl` · `font-light` 등)은 생기지 않는다 |
 | 글꼴 | Pretendard Variable. npm `pretendard` 의 동적 서브셋(woff2 92개)을 웹과 함께 낸다. 화면에 나온 글자가 든 조각만 받고, 다른 글꼴 서버를 부르지 않는다 |
 
+### 모달이 연 동안의 스크롤 잠금
+
+모달이 열리면 `ModalFrame` 이 `<html data-modal-open>` 을 걸어 뒤 페이지의 스크롤을 잠근다([[ADR-335]] 결정 4). 창 위에 창을 열어도
+속성은 마지막 창을 닫을 때 걷힌다. 잠그면 브라우저가 페이지 스크롤 막대를 지워 화면이 막대 폭만큼 넓어진다. 그대로 두면 가운데 정렬한
+본문이 옆으로 움직인다. 그래서 첫 창이 잠그기 전에 막대 폭(`innerWidth` 에서 문서 폭을 뺀 값)을 재어 `--scrollbar-gap` 에 넣고, 잠긴
+동안 `<body>` 가 오른쪽을 그만큼 비운다. 재는 것과 잠그는 것은 창을 그리기 전(`useLayoutEffect`)에 한다. 그린 뒤에 잠그면 넓어진 화면의
+가운데로 창이 한 번 옮겨 가기 때문이다.
+
+화면에 고정된 판(`fixed`)은 `<body>` 가 아니라 화면을 기준으로 서서 본문이 비운 폭을 받지 못한다. 오른쪽 끝이나 가운데에 붙는 판은
+클래스에서 `--scrollbar-gap` 만큼 오른쪽을 더 띄운다. 기록 추가 단추(`SpeedDial` 의 `right-[calc(1.5rem+var(--scrollbar-gap))]`)와
+토스트(`ToastStack` 의 `pr-[calc(1rem+var(--scrollbar-gap))]`)가 그렇다. 잠그지 않은 동안 값은 0 이다. 왼쪽 · 위 좌표로 서는 판(인벤토리 창 ·
+팝오버)과 화면을 덮는 막은 움직여 보이지 않아 띄우지 않는다. `theme/__tests__/scroll-lock.test.tsx` 가 오른쪽 끝이나 가운데에 붙는 고정
+판을 찾아 모두 띄우는지 본다.
+
+스크롤 막대 자리를 늘 비워 두는 `scrollbar-gutter: stable` 은 쓰지 않는다. 비워 둔 자리는 어두운 막이 덮지 못해 문서 바탕색으로만
+칠할 수 있는데, 맥의 Chromium 에서 그 색이 막을 겹친 색보다 진하게 그려져 오른쪽 끝에 띠가 남았다.
+
+### 커서
+
+웹의 커서는 사용자가 준 메이플 커서다([[ADR-335]] 결정 32). 그림은 `public/cursors/` 에 있다.
+
+| 커서 | 그림 · 핫스팟 | 쓰는 곳 | 변수 · 클래스 |
+|---|---|---|---|
+| 기본 | `arrow.png` 25 × 29 · (0, 0) | 아래 자리를 뺀 모든 곳 | `--default-cursor` |
+| 글자 칸 | `text.png` 11 × 20 · (4, 9) | 막히지 않은 `input` · `textarea`, 칸을 감싼 줄 | `--text-cursor` · `cursor-(--text-cursor)` |
+| 손가락 | `link.png` 32 × 30 두 장 · (1, 2) | 막히지 않은 단추 · 링크, 그 밖의 누르는 곳(계정 고르기 줄 · 드롭 연출 판 · 수입 내역 도넛 조각) | `--pointer-cursor` · `cursor-maple-link` |
+| 잡기 | `move.png` 43 × 36 세 장 · (9, 10) | 인벤토리 창의 머리 | `--move-cursor` · `cursor-maple-move` |
+
+모든 자리는 커서를 바로 적지 않고 변수를 읽는다. 기본 · 글자 칸 · 단추 · 링크는 `globals.css` 의 기본 층 규칙으로, 나머지는 그 자리의
+클래스로 읽는다. 기본 층은 문서(`:root`)에 기본 커서를 걸고 모든 요소가 그것을 이어받게 한다. 브라우저 기본 스타일이 `label` ·
+`select` · 막힌 단추 · 체크 칸에 시스템 화살표를, 글자 칸에 시스템 I 를 다시 걸기 때문이다. 클래스는 기본 층보다 위라 단추에 달아도
+이긴다. 캐릭터 관리와 파티 스케줄 보스 줄의 끌어 옮기는 손잡이는 `cursor-grab` 의 시스템 커서 그대로다. 스크롤 막대 위도 브라우저의
+시스템 화살표다. 페이지 막대는 브라우저가 페이지 위에 덧그려 그 위에 그림 커서를 그릴 수 없어, 막대 커서는 두지 않았다.
+
+Tailwind v4 의 기본 스타일은 단추 커서를 화살표로 두어, 기본 층 규칙이 없으면 모든 단추가 화살표로 보인다. 단추마다 클래스를 달면 빠뜨린
+단추가 생긴다. 막힌 단추는 누를 수 없어 기본 커서다.
+
+기본 · 글자 칸은 한 장이라 CSS `cursor: url(...)` 로 브라우저가 그린다. 그림은 원본 32 × 32 에서 투명한 여백을 잘라 냈다.
+Chrome 은 그림이 스크롤 막대를 뺀 화면 안에 다 들어오지 않는 커서를 시스템 커서로 바꾸어, 여백이 있으면 화면 오른쪽 · 아래 끝에서
+그만큼 일찍 바뀌기 때문이다. 기본 화살표는 핫스팟이 그림의 왼쪽 위 끝이라 더 자를 수 없어, 화면 오른쪽 25px · 아래 29px 안에서는
+시스템 화살표가 된다.
+
+손가락 · 잡기는 여러 장이라 CSS 로 걸 수 없어 `AnimatedCursor` 가 그린다. 레이아웃에 하나 서서 마우스를 따라다니는 판이다.
+
+- 그림을 모두 받으면 `<html data-animated-cursor>` 를 건다. 그러면 `--pointer-cursor` · `--move-cursor` 가 `none` 이 되어 그 자리의 시스템
+  커서가 숨는다. 받는 동안과 받지 못한 때는 시스템 손가락 · 잡기 커서 그대로다.
+- 마우스 밑 요소의 커서가 `none` 일 때만 판이 선다. 어느 그림인지는 같은 요소의 `--animated-cursor`(`link` · `move`)로 고른다. 그래서
+  움직이는 커서 변수를 읽는 규칙은 `--animated-cursor` 를 함께 적는다. `cursor-maple-link` · `cursor-maple-move` 클래스가 둘을 함께
+  건다. Tailwind 에 이미 있는 `cursor-move` 와 겹치지 않게 이름에 `maple` 을 넣었다.
+- 판은 핫스팟만큼 왼쪽 위로 당겨 놓는다. `globals.css` 의 종류별 애니메이션(`link-cursor` · `move-cursor`)이 그림의 장 수와 빠르기대로
+  프레임을 넘긴다. 픽셀 그림이라 `image-rendering: pixelated` 로 늘린다. 모션 줄이기를 켜면 첫 장에 멈춘다.
+- 터치로 누를 때와 마우스가 창 밖으로 나가면 숨는다. 누르거나 키를 치거나 스크롤하면 한 프레임 뒤에 마우스 자리의 요소를 다시 본다.
+  마우스를 움직이지 않아도 창이 열리고 닫히거나 단추가 막혀 밑의 요소가 바뀌기 때문이다.
+- 창 · 토스트(`z-[60]`)보다 위인 `z-[100]` 에 선다.
+
 ### 페이지 틀
 
 모든 페이지는 `PageFrame` 하나로 쌓는다. 본문은 화면 가운데 폭 1200 이다([[ADR-335]] 결정 20).
@@ -480,5 +537,6 @@ footer 는 로고와 소개 한 줄, `안내` · `문의 · 버그 제보` · `�
 | `apps/mobile/src/__tests__/period-stepper-policy.test.ts` | 기간 이동 줄을 화면이 직접 그리지 않는가 |
 | `apps/web/src/theme/__tests__/theme-boot.test.ts` | 웹: 고른 테마가 없으면 기기 설정을, 있으면 그 값을 거는가. 저장소를 못 읽는 브라우저 · 기기 설정 바뀜 · 다른 탭에서 고름 |
 | `apps/web/scripts/__tests__/check-export.test.mjs` | 웹: 내보낸 파일이 다른 출처의 스크립트 · 스타일시트 · CSS url 을 부르지 않는가, 테마 스크립트가 `<head>` 에 있는가 |
+| `apps/web/src/theme/__tests__/cursors.test.ts` | 웹: 빌드한 CSS 에서 기본 · 글자 칸 커서가 그림 파일을 가리키는가, 그 그림에 투명한 여백이 없는가, 브라우저 기본 스타일이 다시 거는 시스템 커서를 덮는가, 손가락 · 글자 칸 · 기본 커서를 변수 없이 바로 적은 규칙이 없는가, 움직이는 커서를 읽는 규칙마다 그림 종류를 적는가, 막힌 단추에 손가락이 걸리지 않는가 |
 
 부품마다의 테스트는 각 ADR 의 `테스트` 표에 있다.

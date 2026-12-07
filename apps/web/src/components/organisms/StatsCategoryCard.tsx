@@ -97,7 +97,7 @@ export function StatsCategoryCard({
         aria-label={`${slice.name} 세부 항목`}
         aria-expanded={openKey === slice.key}
         onClick={() => toggle(slice.key)}
-        className={`${layout} cursor-pointer text-left`}
+        className={`${layout} text-left`}
       >
         {body}
       </button>
@@ -117,7 +117,7 @@ export function StatsCategoryCard({
               strokeWidth={corner * 2}
               strokeLinejoin="round"
               onClick={slice.details.length > 0 ? () => toggle(slice.key) : undefined}
-              className={slice.details.length > 0 ? 'cursor-pointer' : undefined}
+              className={slice.details.length > 0 ? 'cursor-maple-link' : undefined}
             />
           ))}
           {outside.map((part) => (

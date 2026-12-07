@@ -152,7 +152,7 @@ export function StatsCumulativeCard({
               aria-label={`${statsPeriodTitle(cycle, range.periodKey)}까지 보기`}
               aria-pressed={index === selected}
               onClick={() => togglePoint(index)}
-              className="flex-1 cursor-pointer"
+              className="flex-1"
             />
           ))}
         </div>

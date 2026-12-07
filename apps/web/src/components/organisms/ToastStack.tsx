@@ -30,7 +30,7 @@ export function ToastStack() {
 /** 토스트 목록을 그리는 부분. 스토어 없이 그려 보려고 나눴다 */
 export function ToastList({ toasts, onDismiss }: { readonly toasts: readonly ToastItem[]; readonly onDismiss: (id: string) => void }) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-4 z-[60] flex flex-col items-center gap-2 px-4">
+    <div className="pointer-events-none fixed inset-x-0 top-4 z-[60] flex flex-col items-center gap-2 pr-[calc(1rem+var(--scrollbar-gap))] pl-4">
       {toasts.map((toast) => (
         <Toast key={toast.id} toast={toast} onDismiss={() => onDismiss(toast.id)} />
       ))}

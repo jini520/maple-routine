@@ -65,7 +65,7 @@ export function TrackingModeModal({
                 aria-checked={checked}
                 disabled={busy}
                 onClick={() => setSelected(option.mode)}
-                className={`flex flex-col gap-1.5 rounded-[10px] px-3 py-2.5 text-left disabled:cursor-default ${
+                className={`flex flex-col gap-1.5 rounded-[10px] px-3 py-2.5 text-left ${
                   checked ? 'bg-accent-soft' : 'bg-field enabled:hover:bg-hover'
                 }`}
               >
