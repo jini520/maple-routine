@@ -118,6 +118,7 @@ export type { RemainingBossView }
  *
  * 개수 대신 이름을 든다. 접힘의 수치는 이 배열들의 `length` 이고 펼침의 본문은 같은 배열을
  * 이름으로 그린다. 두 층이 같은 배열 하나를 보므로 세는 것 = 보이는 것 이 구조로 성립한다.
+ * 주간 보스만 예외다. 남은 수는 주간 한도로 자른 `weeklyBossRemainingCount` 이고 이름은 후보를 모두 든다.
  */
 export interface ScheduleRowView {
   ocid: string
@@ -130,6 +131,8 @@ export interface ScheduleRowView {
   dailyNames: readonly string[]
   weeklyNames: readonly string[]
   weeklyBosses: readonly RemainingBossView[]
+  /** 이번 주에 더 잡을 수 있는 주간 보스 수. 등록 밖 처치로 목록이 열둘을 넘으면 `weeklyBosses` 의 길이보다 작다 */
+  weeklyBossRemainingCount: number
   monthlyBosses: readonly RemainingBossView[]
   /**
    * 보스 수익 스토어의 캐릭터 단위 실패. 있으면 위젯이 수치 대신 그 사실을 그린다.

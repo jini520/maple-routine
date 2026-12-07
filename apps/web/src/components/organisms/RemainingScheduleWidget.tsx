@@ -41,13 +41,13 @@ function DoneCheck() {
   )
 }
 
-/** 묶음 머리. 이름과 `남은 수/전체`, 다 끝냈으면 `CLEAR` 다 */
+/** 묶음 머리. 이름과 `남은 수/전체`, 다 끝냈으면 `CLEAR` 다. 주간 보스의 남은 수는 주간 한도로 잘라 이름 수보다 작을 수 있다 */
 function SectionLabel<T>({ label, section, spread }: { readonly label: string; readonly section: ChecklistSection<T>; readonly spread: boolean }) {
   return (
     <div className={`flex items-center ${spread ? '' : 'gap-1.5'}`}>
       <span className="text-xs font-bold text-text-muted">{label}</span>
       {spread ? <span className="flex-1" /> : null}
-      {section.remaining.length === 0 ? <ClearBadge /> : <Fraction now={section.remaining.length} max={section.total} />}
+      {section.remainingCount === 0 ? <ClearBadge /> : <Fraction now={section.remainingCount} max={section.total} />}
     </div>
   )
 }

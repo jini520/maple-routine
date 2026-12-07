@@ -14,9 +14,11 @@
  */
 import {
   compareBossOrder,
+  countClearedWeeklyBosses,
   isWeeklyClearLimitReached,
   matchBossContent,
   selectDisplayBosses,
+  WEEKLY_BOSS_CLEAR_LIMIT,
   type MatchedBoss,
 } from '../../lib/boss/boss-matching'
 import { getCurrentBossProfitPeriod } from '../../lib/boss/boss-profit-period'
@@ -129,6 +131,51 @@ function stampLimitClosed(bosses: MatchedBoss[], limitReached: boolean): Display
     isWeeklyLimitClosed:
       limitReached && boss.cycle === 'weekly' && !boss.isSeasonBoss && !boss.isComplete,
   }))
+}
+
+/**
+ * 이번 주 처치한 주간 보스 수. 캐릭터의 주간 동기화 결과 전체에서 세므로 목록 밖 처치와 직접 적은 완료가 든다.
+ *
+ * 표시 목록으로 세면 수동 모드에서 목록 밖 처치가 빠진다. 그 처치도 한도를 차지한다.
+ *
+ * @example weeklyClearedCount(character, manualCompletedByOcid)
+ */
+export function weeklyClearedCount(
+  character: BossCharacterView,
+  manualCompletedByOcid?: Record<string, readonly string[]> | null,
+): number {
+  const manualKeys = new Set(manualCompletedByOcid?.[character.ocid] ?? [])
+  return countClearedWeeklyBosses(applyManualCompletions(character.weeklyBosses, manualKeys))
+}
+
+/** 주간 보스 묶음의 수. 한 주에 끝낼 수 있는 주간 보스가 열둘이라 둘 다 12 안에서 선다 */
+export interface WeeklyBossTally {
+  /** 이번 주에 더 잡을 수 있는 수. 안 잡은 후보와 `12 − 처치 수` 중 작은 값에 안 잡은 시즌 보스를 더한다 */
+  readonly remaining: number
+  /** 목록 수와 12 중 작은 값에 시즌 보스를 더한 수 */
+  readonly total: number
+}
+
+/**
+ * 주간 보스 묶음의 남은 수와 전체. today 남은 스케줄의 묶음 · 접은 행 · 행 차례와 앱 레일의 링이 같은 수를 쓴다.
+ *
+ * 자동 모드 목록에는 등록하지 않고 잡은 보스도 서서 목록이 열둘을 넘는다. 목록 길이로 세면 `12/13` 처럼 한도보다 큰 수가 선다.
+ * 남은 이름은 후보를 모두 보이므로 이름이 남은 수보다 많을 수 있다. 어느 보스를 거를지 앱은 모른다.
+ *
+ * @param bosses 요구 레벨 미달을 뺀 주간 표시 목록(`displayedBosses`)
+ * @param clearedCount 이번 주 처치한 주간 보스 수(`weeklyClearedCount`)
+ * @example weeklyBossTally(bosses, weeklyClearedCount(character, manualCompletedByOcid))
+ */
+export function weeklyBossTally(bosses: readonly DisplayedBoss[], clearedCount: number): WeeklyBossTally {
+  // 시즌 보스는 한도 밖이라 자르지 않는다.
+  const limited = bosses.filter((boss) => !boss.isSeasonBoss)
+  const season = bosses.filter((boss) => boss.isSeasonBoss)
+  const candidates = limited.filter((boss) => !boss.isComplete && !boss.isWeeklyLimitClosed).length
+  const slotsLeft = Math.max(0, WEEKLY_BOSS_CLEAR_LIMIT - clearedCount)
+  return {
+    remaining: Math.min(candidates, slotsLeft) + season.filter((boss) => !boss.isComplete).length,
+    total: Math.min(limited.length, WEEKLY_BOSS_CLEAR_LIMIT) + season.length,
+  }
 }
 
 /**

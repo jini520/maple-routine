@@ -9,8 +9,8 @@
  * ③ 순서는 탭을 바꿀 때마다 core 의 `orderScheduleRows` 로 세운다. 동기화 실패가 맨 아래, 그다음 남은 개수 많은 순, 동수면
  *    캐릭터 관리 순서다. 뷰모델은 관리 순서까지만 준다. 웹 위젯도 같은 함수를 쓴다.
  *
- * 접힌 수와 펼친 본문(`ScheduleChecklist`)은 둘 다 캐릭터의 체크리스트를 탭으로 고른 것(`cycleChecklistOf`)이라 센 것과 보이는
- * 것이 늘 같다.
+ * 접힌 수와 펼친 본문(`ScheduleChecklist`)은 둘 다 캐릭터의 체크리스트를 탭으로 고른 것(`cycleChecklistOf`)이라 같은 수를 말한다.
+ * 주간 보스만 남은 수를 주간 한도로 잘라, 펼친 본문의 이름이 그 수보다 많을 수 있다. 어느 보스를 거를지 앱은 모른다.
  *
  * @see docs/features/today.md 위젯 정책
  */
@@ -67,7 +67,7 @@ interface CycleCounts {
 }
 
 function countsOf(checklist: CycleChecklist): CycleCounts {
-  return { quests: checklist.quests?.remaining.length ?? 0, bosses: checklist.bosses?.remaining.length ?? 0 }
+  return { quests: checklist.quests?.remainingCount ?? 0, bosses: checklist.bosses?.remainingCount ?? 0 }
 }
 
 const VALUE_CLASS = 'text-right text-xs font-bold leading-tight text-text'
