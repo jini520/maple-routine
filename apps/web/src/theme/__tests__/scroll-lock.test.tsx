@@ -60,7 +60,7 @@ describe('모달이 연 동안의 뒤 페이지', () => {
     const anchored = sourceFiles(SOURCE).flatMap((file) =>
       [...readFileSync(file, 'utf8').matchAll(/(["'`])([^"'`\n]*\bfixed\b[^"'`\n]*)\1/g)]
         .map((match) => match[2])
-        .filter((classes) => /(^|\s)(right-|inset-x-)/.test(classes))
+        .filter((classes) => /(^|\s)(right-|inset-x-|left-1\/2)/.test(classes))
         .map((classes) => ({ file: path.relative(SOURCE, file), classes })),
     )
     expect(anchored.map(({ file }) => file)).toEqual(
