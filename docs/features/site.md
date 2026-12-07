@@ -22,9 +22,9 @@
 | `site/images/api-key/` | 발급 가이드 스크린샷 일곱 장 |
 | `site/app-ads.txt` | AdMob 판매 권한 선언 |
 | `PRIVACY.md` | 개인정보 처리방침 원본. 저장소 루트에 있다 |
-| `scripts/build-site.mjs` | `npm run build:site` → `dist-site/` |
-| `scripts/deploy-site.sh` | `npm run deploy:site`. 빌드하고 Oracle 로 올린다 |
-| `app/auth/api-key-links.ts` | 앱이 여는 가이드 주소와 넥슨 Open API 주소 |
+| `scripts/build-site.mjs` | `pnpm build:site` → `dist-site/` |
+| `scripts/deploy-site.sh` | `pnpm deploy:site`. 빌드하고 Oracle 로 올린다 |
+| `constants/links.ts` | 앱과 웹이 여는 가이드 · 처리방침 주소와 넥슨 Open API 주소 |
 | `app/settings/SettingsAboutScreen.tsx` | 앱에서 `/privacy` 를 인앱 브라우저로 연다 |
 
 ## 페이지
@@ -104,10 +104,10 @@ info 로 옮겨서(2026-11-24) info 를 새로 등록해야 한다. 옛 루트 �
 ## 배포
 
 ```
-npm run deploy:site
+pnpm deploy:site
 ```
 
-1. `npm run build:site` 로 `dist-site/` 를 만든다.
+1. `pnpm build:site` 로 `dist-site/` 를 만든다.
 2. `rsync -az --delete` 로 `ubuntu@158.179.175.230:/var/www/mapleroutine/` 에 올린다. `DEPLOY_HOST` ·
    `DEPLOY_DEST` 환경 변수로 바꿀 수 있다. 루트와 info 가 이 디렉터리를 함께 내므로 한 번 올리면 두 주소가 같이 바뀐다.
 3. info 의 `/` · `/privacy` · `/support` · `/api-key` · `/app-ads.txt` · `/robots.txt` · `/sitemap.xml` 이 모두 `200` 인지,

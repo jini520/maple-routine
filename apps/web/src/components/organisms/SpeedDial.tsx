@@ -1,0 +1,95 @@
+'use client'
+
+import { Plus } from 'lucide-react'
+import { useEffect, useState, type RefObject } from 'react'
+
+import { IconBadge } from '../atoms/IconBadge'
+import type { AddMenuItem } from './AddMenu'
+
+/**
+ * 오른쪽 아래에 떠 있는 ＋. 앱의 `SpeedDial` 과 같은 모양이다. 누르면 뒤에 막이 깔리고 ＋ 가 돌아 X 가 되며, 그 위로 할 일 알약이 오른쪽
+ * 끝을 맞춰 선다.
+ *
+ * 웹은 제목 줄의 버튼(`AddMenu`)이 기록을 더하는 곳이라, 그 버튼(`watch`)이 화면 밖으로 굴러 나갔을 때만 선다. 둘이 함께 보이면 같은 일을
+ * 하는 버튼이 두 개다.
+ *
+ * @example <SpeedDial label="기록 추가" items={RECORD_ITEMS} watch={addRef} onSelect={openPicker} />
+ */
+export function SpeedDial<K extends string>({
+  label,
+  items,
+  watch,
+  onSelect,
+}: {
+  readonly label: string
+  readonly items: readonly AddMenuItem<K>[]
+  /** 이 요소가 화면에 있는 동안은 숨는다 */
+  readonly watch: RefObject<HTMLElement | null>
+  readonly onSelect: (key: K) => void
+}) {
+  const [shown, setShown] = useState(false)
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    const target = watch.current
+    if (target === null) return
+    const observer = new IntersectionObserver(([entry]) => {
+      const away = entry !== undefined && !entry.isIntersecting
+      setShown(away)
+      // 제목 줄이 다시 보이면 펼친 알약도 접는다. 제목 줄의 버튼과 같은 메뉴가 두 자리에 서지 않게 한다.
+      if (!away) setOpen(false)
+    })
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [watch])
+
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open])
+
+  if (!shown) return null
+  return (
+    <>
+      {open ? <div aria-hidden="true" onMouseDown={() => setOpen(false)} className="fixed inset-0 z-40 bg-scrim/50" /> : null}
+      <div className="fixed right-[calc(1.5rem+var(--scrollbar-gap))] bottom-6 z-40 flex flex-col items-end gap-3">
+        {open ? (
+          <div role="menu" aria-label={label} className="flex flex-col items-end gap-3">
+            {items.map(({ key, label: itemLabel, description, icon }) => (
+              <button
+                key={key}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false)
+                  onSelect(key)
+                }}
+                className="flex w-[245px] items-center gap-3.5 rounded-[34px] bg-panel py-2.5 pr-5 pl-2.5 text-left hover:bg-hover"
+              >
+                <IconBadge icon={icon} tone="accent" size={48} />
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-base font-bold text-text">{itemLabel}</span>
+                  <span className="truncate text-xs text-text-muted">{description}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <button
+          type="button"
+          aria-label={label}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => setOpen((current) => !current)}
+          className="flex size-14 items-center justify-center rounded-full bg-accent text-on-accent drop-shadow-[0_4px_12px_rgba(4,1,0,0.23)] hover:brightness-105"
+        >
+          <Plus size={24} strokeWidth={2.2} aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${open ? 'rotate-45' : ''}`} />
+        </button>
+      </div>
+    </>
+  )
+}

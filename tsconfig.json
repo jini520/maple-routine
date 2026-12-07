@@ -1,21 +1,15 @@
 {
-  // 저장소 루트가 곧 Expo 프로젝트라, 검사할 파일을 이 파일이 직접 `include` 한다.
-  "extends": "expo/tsconfig.base",
+  // 저장소 루트의 TS 를 검사한다. 저장소 규칙 테스트(`__tests__/`)가 대상이다. 앱은 apps/mobile/tsconfig.json 이
+  // 따로 검사하고, 루트의 `pnpm typecheck` 가 둘을 함께 돌린다.
   "compilerOptions": {
     "strict": true,
+    "target": "esnext",
+    "module": "esnext",
+    "moduleResolution": "bundler",
     "resolveJsonModule": true,
-    // `src/types/image-asset.native.ts` 처럼 RN 에서만 갈리는 파일을 tsc 가 고르게 한다.
-    "moduleSuffixes": [".native", ""],
-    "types": ["jest", "expo/types"]
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["jest", "node"]
   },
-  "include": [
-    "*.ts",
-    "*.tsx",
-    "src/**/*.ts",
-    "src/**/*.tsx",
-    "nativewind-env.d.ts",
-    "asset-modules.d.ts",
-    "jest-extensions.d.ts"
-  ],
-  "exclude": ["node_modules"]
+  "include": ["__tests__/**/*.ts"]
 }

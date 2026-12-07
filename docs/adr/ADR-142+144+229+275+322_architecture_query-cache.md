@@ -1,7 +1,7 @@
 # ADR-142+144+229+275+322 받은 값과 읽은 값을 TanStack Query 캐시 하나에 둔다
 
 > 🟢 유효(세 단계와 #819 후속 모두 구현)
-> 관련 소스: `features/query/`(`client.ts` · `keys.ts` · `meta.ts` · `freshness.ts` · `app-focus.ts` · `reset-timer.ts` · `persist.ts` · `invalidation.ts`) · `features/schedule-sync/schedule-query.ts` · `use-schedule-queries.ts` · `schedule-views.ts` · `read-schedule.ts` · `save-tracked.ts` · `features/refresh/pull.ts` · `features/refresh/freshness.ts` · `features/boss-profit/period-query.ts` · `round-record.ts` · `round-view.ts` · `store.ts` · `drop-history-query.ts` · `features/cashbook/ledger-query.ts` · `features/cashbook/meso-rate.ts` · `features/ledger/LedgerDataProvider.tsx` · `useLedgerData.ts` · `features/content-scheduler/views.ts` · `use-content-schedule.ts` · `features/boss-scheduler/views.ts` · `use-boss-schedule.ts` · `manual-completed-query.ts` · `features/settlement/query.ts` · `features/manual-completion/query.ts` · `features/notice/notice-query.ts` · `features/party-appointments/query.ts` · `features/mvp-grade/character-list.ts` · `features/character-profile/resolve.ts` · `features/enhancement-history/event-world-names.ts` · `features/prehydrate.ts` · `storage/query-cache.ts` · `storage/legacy-cleanup.ts` · `storage/sqlite/query-cache-tables.ts` · `app/QueryCacheProvider.tsx` · `hooks/useRefetchStaleOnFocus.ts` · `hooks/useReturnToForeground.ts` · `index.ts`
+> 관련 소스: `features/query/`(`client.ts` · `keys.ts` · `meta.ts` · `freshness.ts` · `app-focus.ts` · `reset-timer.ts` · `persist.ts` · `invalidation.ts`) · `features/schedule-sync/schedule-query.ts` · `use-schedule-queries.ts` · `schedule-views.ts` · `read-schedule.ts` · `save-tracked.ts` · `features/refresh/pull.ts` · `features/refresh/freshness.ts` · `features/boss-profit/period-query.ts` · `round-record.ts` · `round-view.ts` · `store.ts` · `drop-history-query.ts` · `features/cashbook/ledger-query.ts` · `features/cashbook/meso-rate.ts` · `features/ledger/LedgerDataProvider.tsx` · `useLedgerData.ts` · `features/content-scheduler/views.ts` · `use-content-schedule.ts` · `features/boss-scheduler/views.ts` · `use-boss-schedule.ts` · `manual-completed-query.ts` · `features/settlement/query.ts` · `features/manual-completion/query.ts` · `features/notice/notice-query.ts` · `features/party-appointments/query.ts` · `features/mvp-grade/character-list.ts` · `features/character-profile/resolve.ts` · `features/enhancement-history/event-world-names.ts` · `features/prehydrate.ts` · `storage/query-cache.ts` · `storage/legacy-cleanup.ts` · `storage/sqlite/query-cache-tables.ts` · `app/QueryCacheProvider.tsx` · `hooks/useRefetchStaleOnFocus.ts` · `hooks/useReturnToForeground.ts` · `apps/mobile/index.ts`
 
 ## 배경
 
@@ -25,7 +25,7 @@ TanStack Query 는 게임 데이터 사본에 쓰다가 SQLite 사본으로 옮�
 사본을 둔 자리(Preferences `queryCache`)였다. 칸과 표식을 한 트랜잭션으로 써야 했고, Preferences 는 큰 값을 자주 쓰기에
 맞지 않았다. 그래서 이 결정도 저장 자리를 SQLite 로 둔다(결정 7). 세 패키지
 (`@tanstack/react-query` · `@tanstack/react-query-persist-client` · `@tanstack/query-async-storage-persister`)는
-`package.json` 에 그대로 있고, `features/` 의 허용 목록에도 있다([[ADR-004]] 결정 1). 네이티브 코드가 없어 OTA 로 낼 수 있다.
+`apps/mobile/package.json` 에 그대로 있고, `features/` 의 허용 목록에도 있다([[ADR-004]] 결정 1). 네이티브 코드가 없어 OTA 로 낼 수 있다.
 
 ## 결정
 
@@ -131,7 +131,7 @@ KST 자정에는 공용 타이머 하나(`features/query/reset-timer.ts`)가 `me
 | 계기 | 규칙 | 묶는 곳 |
 |---|---|---|
 | 앱 시작 | 저장된 캐시를 복원한 뒤 회차를 만료로 표시한다. 앱을 켜는 것은 지금 상태를 보겠다는 뜻이다 | `onQueryCacheRestored` |
-| 앱 복귀(배경 → 활성) | **신선해도 한 번 받는다**(사용자 지정). `focusManager` 를 `AppState` 에 잇고 넥슨 · 서버 쿼리에 `refetchOnWindowFocus: 'always'` 를 준다 | `features/query/app-focus.ts` |
+| 앱 복귀(배경 → 활성) | **신선해도 한 번 받는다**(사용자 지정). `focusManager` 를 앱 상태(`AppStatePort`, RN 의 `AppState`)에 잇고 넥슨 · 서버 쿼리에 `refetchOnWindowFocus: 'always'` 를 준다 | `features/query/app-focus.ts` |
 | 화면 포커스 | 만료된 쿼리만 받는다. 탭을 오가는 동선은 5분 안이라 캐시로 끝난다. 컨텐츠 · 보스 · 보스 수익 · today 가 건다 | `hooks/useRefetchStaleOnFocus.ts` |
 | 당겨서 새로고침 · 다시 시도 | 신선해도 받는다. KST 0시 ~ 2시에는 결산 답을 먼저 받고 회차를 시작한다([[ADR-021]] 결정 15) | `refreshSchedules`. 화면이 `ScreenScroll` 의 `onRefresh` 와 토스트의 다시 시도에 넘긴다 |
 | 0시 ~ 2시 1분마다(결산만) | 포그라운드에서 결산 중이라는 답이 없으면 다시 묻는다. 서버가 첫 확인에 성공하기 전의 결산 아님을 다음 복귀까지 들고 있지 않게 한다([[ADR-021]] 결정 15) | `startSettlementRecheck`(`features/settlement/query.ts`) |

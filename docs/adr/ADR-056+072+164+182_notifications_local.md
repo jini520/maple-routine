@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-004 · ADR-146 결정 1 · 2 · 5 · 6 · ADR-227 결정 5 · ADR-259 · ADR-278 · ADR-228 결정 2 · 3 · 정정 1 · 2 · ADR-247 결정 2 · 10 · 정정 1
-> 관련 소스: `features/local-notifications/` · `features/notice/store.ts` · `features/notice/topics.ts` · `features/notice/permission-gate.ts` · `native/adapters/rn-notifications.ts` · `native/adapters/notification-request.ts` · `native/adapters/rn-push.ts` · `app/settings/SettingsNoticeAlertsScreen.tsx` · `features/local-notifications/exact-alarm.ts` · `features/schedule-alert/` · `features/remaining-schedule/` · `native/background-task.ts` · `native/adapters/rn-background-task.ts` · `navigation/AppNavigation.tsx` · `index.ts` · `maple-routine-server` 의 `src/clients/fcm.client.ts`
+> 관련 소스: `features/local-notifications/` · `features/notice/store.ts` · `features/notice/topics.ts` · `features/notice/permission-gate.ts` · `native/adapters/rn-notifications.ts` · `native/adapters/notification-request.ts` · `native/adapters/rn-push.ts` · `app/settings/SettingsNoticeAlertsScreen.tsx` · `features/local-notifications/exact-alarm.ts` · `features/schedule-alert/` · `features/remaining-schedule/` · `native/background-task.ts` · `native/adapters/rn-background-task.ts` · `navigation/AppNavigation.tsx` · `apps/mobile/index.ts` · `maple-routine-server` 의 `src/clients/fcm.client.ts`
 
 ## 배경
 
@@ -21,7 +21,7 @@
 백그라운드 태스크(`expo-background-task`) 셋이다. 알림 종류 · 문구 · 시각 · 채널 선택 · 구독할 토픽 이름 · 태스크가
 하는 일은 모두 JS 에 있다. 네이티브에 적으면 OTA 로 바꿀 수 없기 때문이다.
 
-다만 `index.ts` 최상위에서 등록하는 세 줄은 위치가 정해져 있다. `setBackgroundMessageHandler` ·
+다만 `apps/mobile/index.ts` 최상위에서 등록하는 세 줄은 위치가 정해져 있다. `setBackgroundMessageHandler` ·
 `notifee.onBackgroundEvent` · `defineBackgroundRefreshTask` 는 모듈 최상위에 있어야 OS 가 꺼진 앱을 깨울 때 이
 핸들러를 찾는다. 나중에 OTA 로 등록을 추가하면 OS 가 그 핸들러를 모른다. 그래서 핸들러 몸통이 비어 있어도 등록은
 미리 넣어 두었다. 백그라운드 태스크의 네이티브 설정은 결정 20 에 있다.
@@ -116,7 +116,7 @@ id 는 `String(id)` 로 바꿔 notifee 에 넘긴다. 정수가 아니면 예외
 | 앱 상태 | 받는 곳 |
 |---|---|
 | 포그라운드에 있을 때 | `notifee.onForegroundEvent` |
-| 백그라운드에 있을 때 | `index.ts` 의 `onBackgroundEvent`. 화면이 리스너를 달기 전에 오면 쌓아 두었다가 리스너를 달 때 넘긴다 |
+| 백그라운드에 있을 때 | `apps/mobile/index.ts` 의 `onBackgroundEvent`. 화면이 리스너를 달기 전에 오면 쌓아 두었다가 리스너를 달 때 넘긴다 |
 | 꺼져 있다가 탭으로 열렸을 때 | `getInitialNotification`. 한 번만 답한다 |
 
 `useLocalNotificationPress` 가 셋을 모아 종류를 구분한다. 파티 약속 알림은 그 약속을 열고(`usePartyAppointmentOpenStore`),
@@ -377,7 +377,7 @@ iOS 는 알림에 소리가 없으면 무음 알림으로 띄운다. 애플워�
   쉴 때 도는 일이 많다. 사용자가 앱 전환기에서 앱을 밀어 끄면 다음 실행까지 돌지 않는다. 안드로이드는
   WorkManager 이고 최소 간격 15분이다. 시뮬레이터에서는 돌지 않는다.
 - 포트는 `native/ports.ts` 의 `BackgroundTaskPort`(`register` · `unregister`)이고 어댑터는
-  `native/adapters/rn-background-task.ts` 다. 태스크 정의 `defineBackgroundRefreshTask` 는 `index.ts` 최상위에서
+  `native/adapters/rn-background-task.ts` 다. 태스크 정의 `defineBackgroundRefreshTask` 는 `apps/mobile/index.ts` 최상위에서
   부른다(결정 1).
 - 몸통은 `features/schedule-alert/background-refresh.ts` 의 `runBackgroundRefresh` 다. 쿼리 캐시 복원을
   기다리고(`whenQueryCacheRestored`), `refreshSchedules` 로 회차를 받고, `reconcileLocalNotifications` 를 돈다.
@@ -385,7 +385,7 @@ iOS 는 알림에 소리가 없으면 무음 알림으로 띄운다. 애플워�
   한다.
 - 등록은 앱을 켤 때 스위치가 켜져 있으면 `register(120)`(최소 간격 120분)이고 스위치를 끄면 `unregister` 다.
   간격은 하한이고 OS 가 더 늦게 돌릴 수 있다. 더 짧게 잡아도 iOS 는 무시하고, 안드로이드는 넥슨 호출만 는다.
-- 네이티브 설정은 `ios/app/Info.plist` 의 `UIBackgroundModes` 에 `processing`, `BGTaskSchedulerPermittedIdentifiers`
+- 네이티브 설정은 `apps/mobile/ios/app/Info.plist` 의 `UIBackgroundModes` 에 `processing`, `BGTaskSchedulerPermittedIdentifiers`
   에 `com.expo.modules.backgroundtask.processing` 이다. 안드로이드는 없다. 의존성이 들어 지문이 바뀌므로 v1.0.13
   스토어 빌드에 실린다. OTA 로는 못 더한다.
 - 개발 빌드에서는 `triggerTaskWorkerForTestingAsync` 로 바로 돌려 본다.
@@ -455,7 +455,7 @@ OS 가 정할 때 돌린다는 뜻이고, Doze 에서는 OS 가 잠깐 깨어나
 | `features/schedule-alert/__tests__/alert-settings.spec.ts` | 결정 19: 끄면 재조정과 등록 해제를, 켜면 재조정과 등록을 부르는지 본다 |
 | `features/schedule-alert/__tests__/background-refresh.spec.ts` | 결정 20: 캐시 복원을 기다린 뒤 회차를 받고 재조정하는지, 회차가 실패해도 재조정하는지 본다 |
 | `native/adapters/__tests__/rn-background-task.test.ts` | 결정 20: 제한된 기기에서는 걸지 않는지, 걸려 있을 때만 푸는지, 몸통이 던져도 OS 에 실패로 답하는지 본다 |
-| `src/__tests__/background-task-policy.test.ts` | 결정 1 · 20: `index.ts` 가 최상위에서 태스크를 정의하는지, Info.plist 에 `processing` 모드와 허용 식별자가 있는지 본다 |
+| `apps/mobile/src/__tests__/background-task-policy.test.ts` | 결정 1 · 20: `apps/mobile/index.ts` 가 최상위에서 태스크를 정의하는지, Info.plist 에 `processing` 모드와 허용 식별자가 있는지 본다 |
 | `app/today/widgets/__tests__/RemainingScheduleWidget.test.tsx` | 결정 6: 알림이 남긴 주기로 세그먼트가 서고 요청을 비우는지 본다 |
 
 ## 번호 기록

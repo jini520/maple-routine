@@ -1,7 +1,7 @@
 # Preferences
 
-키 하나에 문자열 하나를 저장하는 저장소다. iOS 는 `UserDefaults`, Android 는 SharedPreferences 이고 암호화하지
-않는다. 구조가 있는 값은 저장하는 쪽이 `JSON.stringify` 해서 넣는다.
+키 하나에 문자열 하나를 저장하는 저장소다. iOS 는 `UserDefaults`, Android 는 SharedPreferences, 웹은 브라우저의 `localStorage` 이고
+암호화하지 않는다. 구조가 있는 값은 저장하는 쪽이 `JSON.stringify` 해서 넣는다.
 
 ## 관련 소스
 
@@ -9,8 +9,9 @@
 |---|---|
 | `storage/keys.ts` | 키 이름 전부. 고정 키는 `STORAGE_KEYS`, 캐릭터 · 계정 · 월드마다 달라지는 키는 함수 |
 | `storage/ports.ts` | `PreferencesPort`(`get` · `set` · `remove` · `keys`)와 호출용 `preferences` |
-| `storage/adapters/rn-preferences.ts` | 포트 구현. 로컬 모듈 `modules/capacitor-storage` 를 부른다 |
+| `storage/adapters/rn-preferences.ts` | 포트 구현. 로컬 모듈 `apps/mobile/modules/capacitor-storage` 를 부른다 |
 | `storage/adapters/capacitor-storage-keys.ts` | iOS 키 접두사 규칙(`capacitor-storage.md`) |
+| `apps/web/src/storage/adapters/web-preferences.ts` | 웹의 포트 구현. `localStorage` 에 core 의 키 앞에 `pref:` 를 붙여 둔다. `keys()` 는 이 접두사의 키만 접두사를 떼고 돌려준다 |
 | `storage/cache-data.ts` | 데이터 삭제가 그룹마다 지우는 키 목록 |
 | `storage/legacy-cleanup.ts` | 부팅 때 옛 키를 한 번 지우는 정리와 옛 값 읽기([[ADR-142]] 결정 12) |
 | `storage/*.ts` | 키마다 읽고 쓰는 어댑터 |
@@ -95,7 +96,7 @@
 | `serverSyncSignIn` | JSON `{ previousMapleIds: 메이플 ID 해시[] }`. 깨진 값은 표시가 없는 것으로 읽는다 | `server-sync-cursors.ts` | 남긴다 | 로그인 화면의 로그인과 메인 키 바꾸기가 저장한 뒤 적는다. 있으면 다음 받기의 첫 응답이 그 목록에 없는 메이플 ID 의 기록을 비우고, 앞 계정의 메이플 ID 와 하나도 겹치지 않으면 사람의 기록도 비운 뒤 지운다([[ADR-099]] 결정 14 · 67) |
 | `serverSyncSkippedMapleIds` | JSON `{ [메이플 ID 해시]: 'unknown' \| 'discarded' }`. 깨진 값은 빈 목록으로 읽는다 | `server-sync-skipped.ts` | 남긴다 | 받기가 줄을 넣지 않고 건너뛰는 메이플 ID. `unknown` 은 이 기기가 모르는 메이플 ID(새 기기의 키 없는 부계정)이고 알게 되면 번호를 0 으로 적고 뺀다. `discarded` 는 흐린 기록의 `기록 삭제` 로 이 기기에서 지운 메이플 ID 이고 그 계정에 쓸 수 있는 키가 생기면 번호를 0 으로 적고 뺀다. 그 메이플 ID 를 비우면 함께 뺀다([[ADR-099]] 결정 68) |
 | `serverSyncUnmatchedCleared` | `'1'` | `server-sync-skipped.ts` | 남긴다 | 메이플 ID 를 모르고 `#` 로 넣은 옛 기록을 한 번 비우고 메이플 ID 번호를 0 으로 적었다는 표시. 있으면 다시 비우지 않는다([[ADR-099]] 결정 68) |
-| `firstServerSync` | JSON `{ queuedAt, pulled }`. `queuedAt` 은 ISO 시각, `pulled` 는 참 거짓. 깨진 값은 처음 동기화를 마친 것으로 읽는다 | `server-sync-first.ts` | 남긴다 | 처음 동기화가 기기의 기록을 모두 대기 표에 넣은 시각과 그 뒤 받기를 끝냈는지. 있으면 다시 넣지 않는다. 다시 넣으면 받은 기록까지 서버로 되돌아간다. `queuedAt` 까지 대기 표에 들어간 줄이 처음 올리기다([[ADR-099]] 결정 13 · 67) |
+| `firstServerSync` | JSON `{ queuedAt, pulled, done }`. `queuedAt` 은 ISO 시각, `pulled` · `done` 은 참 거짓. `done` 이 없으면 거짓으로 읽는다. 깨진 값은 처음 동기화를 마친 것으로 읽는다 | `server-sync-first.ts` | 남긴다 | 처음 동기화가 기기의 기록을 모두 대기 표에 넣은 시각, 그 뒤 받기를 끝냈는지, 받기 · 처음 올리기 · 다시 받기를 마쳤는지. 있으면 다시 넣지 않는다. 다시 넣으면 받은 기록까지 서버로 되돌아간다. `queuedAt` 까지 대기 표에 들어간 줄이 처음 올리기다. `done` 이 꺼진 동안 앱을 잠근다([[ADR-099]] 결정 13 · 67 · 70) |
 | `legacyCleanupDone` | `'1'` | `legacy-cleanup.ts` | 남긴다 | 옛 키 정리가 끝났다는 표식. 있으면 부팅이 정리를 건너뛴다([[ADR-142]] 결정 12) |
 | `enhancementTotalsMoved` | `'1'` | `enhancement-totals-moved.ts` | 남긴다 | 옛 강화 원본(`enhancement_history`)을 합계로 옮겼는지. 옮기면 원본 표를 지운다([[ADR-100]] 결정 3) |
 | `legacySpaceReclaimed` | `'1'` | `legacy-space.ts` | 남긴다 | 옛 표를 다 지운 뒤 사본 파일을 지우고 `VACUUM` 했다는 표식. 있으면 다시 돌지 않는다([[ADR-078]] 결정 11) |

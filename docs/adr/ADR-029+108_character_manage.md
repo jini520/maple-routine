@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-043 · ADR-068 결정 4 · ADR-140 · ADR-144 · ADR-208 · ADR-213 · ADR-264 · ADR-275
-> 관련 소스: `app/settings/SettingsCharactersScreen.tsx` · `components/organisms/CharacterManage/` · `components/organisms/CharacterRow/` · `components/organisms/AccountSelect/` · `components/templates/EntryScroll/` · `hooks/useCharacterManage.ts` · `hooks/useAccountRosters.ts` · `hooks/useKnownProfiles.ts` · `hooks/useSelectionDraft.ts` · `features/character-manage/derivations.ts` · `features/character-manage/grid-split.ts` · `app/today/CharacterManageButton.tsx` · `app/settings/reload-tab-stores.ts`
+> 관련 소스: `app/settings/SettingsCharactersScreen.tsx` · `components/organisms/CharacterManage/` · `components/organisms/CharacterRow/` · `components/organisms/AccountSelect/` · `components/templates/EntryScroll/` · `features/character-manage/use-character-manage.ts` · `features/character-manage/use-account-rosters.ts` · `features/character-manage/use-known-profiles.ts` · `features/character-manage/use-selection-draft.ts` · `features/character-manage/derivations.ts` · `features/character-manage/grid-split.ts` · `app/today/CharacterManageButton.tsx` · `app/settings/reload-tab-stores.ts`
 
 ## 배경
 
@@ -12,7 +12,7 @@
 위에는 고른 캐릭터, 아래에는 고를 후보를 두었다.
 
 같은 본문(`CharacterManageBody` · `useCharacterManage`)을 온보딩의 캐릭터 설정 화면도 쓴다. 그 화면의
-흐름은 [[ADR-026]] 에 있다.
+흐름은 [[ADR-026]] 에 있다. 웹의 온보딩 캐릭터 설정 창은 같은 훅(`useCharacterManage`)에 웹 부품을 얹는다.
 
 ## 결정
 
@@ -217,7 +217,8 @@ today 에서 캐릭터 관리로 가려면 설정 안쪽까지 들어가야 했�
 ### 결정 12. 화면 로직은 훅 넷으로 나눈다
 
 컨트롤러 훅 하나가 계정 목록 · 후보 · 프로필 · 선택 편집을 모두 맡고 있었다. 그러면 각 규칙을 확인하려고
-매번 화면 전체를 띄워야 했다. 그래서 `src/hooks/` 의 훅 넷으로 나눴다.
+매번 화면 전체를 띄워야 했다. 그래서 core `features/character-manage/` 의 훅 넷으로 나눴다. 웹의 온보딩 창도 같은 훅을 써서
+core 에 둔다.
 
 | 훅 | 하는 일 |
 |---|---|
@@ -265,7 +266,7 @@ today 에서 캐릭터 관리로 가려면 설정 안쪽까지 들어가야 했�
 | `app/settings/__tests__/SettingsScreen.test.tsx` | 결정 1: `openPicker` 로 들어오면 캐릭터 관리를 push 하고 파라미터를 지우는지 본다 |
 | `app/settings/__tests__/SettingsCharactersScreen.test.tsx` | 결정 2: 위는 계정을 넘고 아래는 한 계정인지, 대기 · 실패가 아래에만 그려지는지 본다. 결정 3: 고르면 위 끝에 붙고 빼면 제 계정으로 돌아가는지, 조회 불가는 빼면 사라지는지 본다. 결정 4: 별 세 상태를 본다. 결정 5: 핸들이 위에만 있고, 끝 행에는 갈 수 없는 쪽 액션이 없고, 바꾼 순서대로 저장되는지 본다. 결정 6: 5분 안에 다시 열면 조회하지 않고, 실패는 기억하지 않고, `다시 시도` 는 다시 조회하는지, 계정 순서와 못 고르는 계정, 401 처리를 본다. 결정 7: 캐시가 비어도 위 목록이 채워지는지 본다. 결정 8 · 9: 저장 버튼 조건, 목록 · 대표 · 재로드의 순서, 진행률 모달을 본다. 결정 11: 저장이 선택 스토어의 대표를 바꾸는지 본다 |
 | `hooks/__tests__/useSelectionDraft.spec.tsx` | 결정 12: 손대기 전과 뒤에 저장본을 어떻게 다루는지 본다. 결정 3 · 4 · 5 · 8: 끝에 붙이기, 빼기, `moveOcid` 의 순서, 저장 버튼 조건, 대표 세 상태, 비운 선택을 받는지, 같은 값이면 배열 참조가 그대로인지 본다 |
-| `hooks/__tests__/useKnownProfiles.spec.tsx` | 결정 7: 캐시가 이기는지, 캐시가 모르면 후보가 채우는지, 모르는 것을 기억하지 않는지, 같은 ocid 를 다시 읽지 않는지, 원장이 실패해도 조회 불가로 몰지 않는지 본다 |
+| `features/character-manage/__tests__/use-known-profiles.spec.tsx` | 결정 7: 캐시가 이기는지, 캐시가 모르면 후보가 채우는지, 모르는 것을 기억하지 않는지, 같은 ocid 를 다시 읽지 않는지, 원장이 실패해도 조회 불가로 몰지 않는지 본다 |
 | `features/mvp-grade/__tests__/character-list.spec.ts` | 결정 6: 5분 안의 두 호출이 `character/list` 를 한 번만 부르고, 다시 시도는 안에서도 받는지 본다 |
 | `features/character-manage/__tests__/derivations.spec.ts` | 결정 2 · 6: 월드 집계(많은 순 둘), 계정 대표와 계정 순서, 위 목록 뷰가 모르는 값을 지어내지 않는지, 대표 판정 둘이 서로 다른 답을 내는지 본다 |
 | `features/character-manage/__tests__/grid-split.spec.ts` | 결정 3: 구분자 앞이 고른 것인지, 구분자가 없으면 아무것도 바꾸지 않는지 본다 |

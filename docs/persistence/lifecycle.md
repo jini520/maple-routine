@@ -25,14 +25,19 @@
 | 테마 · 추적 모드 · 드롭 연출 | `theme` · `trackingType` · `dropEffect` |
 | 공지(`useNoticeStore.restore`) | 구독 상태. 읽은 뒤 켜 둔 토픽을 다시 구독한다 |
 
-그보다 먼저 `index.ts` 의 `loadGameData()` 가 SQLite 의 게임 데이터 사본을 읽어 표를 세운다. 사본이 없으면 잠금 화면 뒤에서 받고,
-위의 복원은 다 받은 뒤에 마운트되는 `ReadyShell` 에서 돈다(테마는 잠금 화면도 그려야 해서 먼저 돈다). 쿼리 캐시는
+그보다 먼저 `apps/mobile/index.ts` 의 `loadGameData()` 가 SQLite 의 게임 데이터 사본을 읽어 표를 세운다. 사본이 없으면 잠금 화면 뒤에서 받고,
+위의 복원은 다 받은 뒤에 마운트되는 `ReadyShell` 에서 돈다. 테마와 처음 동기화 잠금(`restoreFirstSyncLock`, 처음 동기화의 표시
+`firstServerSync` 를 읽는다)은 먼저 돈다. 테마는 잠금 화면도 그려야 하고, 처음 동기화 잠금은 게임 데이터 잠금 화면이 끝난 자리에서
+앱이 잠깐 열렸다 다시 잠기지 않게 미리 서야 하기 때문이다. 쿼리 캐시는
 `QueryCacheProvider` 가 SQLite `query_cache`(스케줄 · 캐릭터 기본 정보 · 회차 · 공지 다섯 분류 · 메소 획득량 · 이벤트 월드 이름)에서 올리고, 그 전에는
 화면의 쿼리가 기다린다. 다 올리면 옛 키 정리가 한 번 돈다(`runLegacyCleanupOnce`, [[ADR-142]] 결정 12). 옛 Preferences 캐시를
 쿼리에 옮기고, 옛 키를 지운 뒤 표식 `legacyCleanupDone` 을 둔다. 다음 부팅부터는 표식만 읽는다. 그다음 회차를 만료로 표시한다. 앱이 준비된 뒤 `prehydrate` 가 그 복원을 기다렸다가 스케줄 회차와 보스 수익 이번 주 쿼리를 차례로
 예열한다([[ADR-027]]). 그 밖의 값은 화면이 처음 열릴 때 그 기능의 스토어가 읽는다. 결산 · 직접 완료 · 공지 배너를
 닫은 기록은 그 줄을 그리는 훅이 처음 돌 때 한 번 읽는다(`useSettlementDismissal` · `useManualCompletionDismissal` ·
 `useNoticeDismissal` 의 `restore`).
+
+웹은 셸이 인증 · 진입 단계를 읽고, 부팅(`apps/web/src/boot.ts` 의 `startWebData`)이 금액 칸의 단위 · 드롭 연출 · 스케줄 관리 방법 ·
+오버 프레임 · 대표 캐릭터 모션 · 메이플 ID 이름을 읽고, 지난 방문의 데이터 삭제가 실패했으면 그 토스트를 띄운다.
 
 ## 삭제: 로그아웃과 데이터 삭제
 

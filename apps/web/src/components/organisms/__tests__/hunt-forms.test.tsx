@@ -1,0 +1,147 @@
+// 웹 가계부 창의 사냥 · 사냥 전리품 판매 폼. 값과 저장할 기록은 앱과 같은 core 훅이 내고(그쪽 시험은 core `hunt-forms.spec`), 여기서는 웹이
+// 480 창의 칸에 펼칠 때 정한 것을 본다. 새 사냥의 모양 고르기 체크와 잠긴 사냥 효율, 고쳐 연 기록이 어느 모양으로 서는지, 전리품의 분류 칸이다.
+import { huntLootOn } from '@maple-routine/core/lib/cashbook/hunt-loot'
+import type { IncomeRecord } from '@maple-routine/core/storage/income'
+import type { ReactElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+import { HuntIncomeForm } from '../HuntIncomeForm'
+import { HuntLootSaleForm } from '../HuntLootSaleForm'
+
+const noop = () => {}
+const html = (element: ReactElement) => renderToStaticMarkup(element)
+const never = () => new Promise<never>(() => {})
+
+const GROUND = 'tallahart_land_of_ash_and_silence_1'
+const characters = [{ ocid: 'ocid-eunho', name: '강은호', level: 299, worldKey: 'scania' }]
+
+function income(over: Partial<IncomeRecord>): IncomeRecord {
+  return {
+    id: 'income-1',
+    recordedAt: '2026-11-26T03:00:00Z',
+    ocid: 'ocid-eunho',
+    earnedOn: '2026-11-26',
+    category: 'hunting',
+    item: null,
+    itemKey: null,
+    mesoAmount: null,
+    pointAmount: null,
+    pointPer100mMeso: null,
+    cashAmount: null,
+    quantity: null,
+    itemKind: null,
+    saleFeePercent: null,
+    saleFeeMeso: null,
+    saleFeeAuto: false,
+    hunt: null,
+    ...over,
+  }
+}
+
+function hunt(editing?: IncomeRecord) {
+  return html(
+    <HuntIncomeForm
+      editing={editing}
+      dateKey={editing?.earnedOn ?? '2026-11-26'}
+      characters={characters}
+      lastHunts={{}}
+      loadMesoRate={never}
+      loadHuntFragmentFloor={() => Promise.resolve(0)}
+      onSave={noop}
+      onDelete={editing === undefined ? undefined : noop}
+      onClose={noop}
+    />,
+  )
+}
+
+function loot(category: 'hunt_loot_sale' | 'sol_erda_fragment', dateKey: string, editing?: IncomeRecord) {
+  return html(
+    <HuntLootSaleForm
+      category={category}
+      editing={editing}
+      dateKey={dateKey}
+      characters={characters}
+      loadFragmentStorage={() => Promise.resolve(null)}
+      onSave={noop}
+      onSaveMany={noop}
+      onDelete={editing === undefined ? undefined : noop}
+      onClose={noop}
+    />,
+  )
+}
+
+describe('사냥 폼', () => {
+  // 새 사냥은 계산기로 연다. 사냥터 전에는 효율 줄을 없애지 않고 40마리 기준 글자를 흐리게 잠가, 고르는 순간 아래 줄이 밀리지 않는다.
+  it('새 사냥은 직접 입력 체크 아래 계산기로 열리고, 사냥터 전에는 효율이 잠기고 요약이 비며 저장을 못 누른다', () => {
+    const markup = hunt()
+    expect(markup).toContain('획득 메소 직접 입력')
+    expect(markup).toMatch(/role="radiogroup" aria-label="사냥 효율" aria-disabled="true"/)
+    expect(markup).toContain('lv.-')
+    expect(markup).toContain('-마리')
+    expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>저장/)
+  })
+
+  // 어느 모양인지는 기록이 정하고 바꾸면 다른 기록이 된다. 계산기 기록은 그때의 레벨 · 메획으로 다시 센 값이라 `≈` 가 붙는다.
+  it('계산기 기록을 고쳐 열면 체크 없이 계산기가 서고, 사냥터 요약과 어림 합계가 선다', () => {
+    const markup = hunt(
+      income({
+        item: '재와 침묵의 땅 1',
+        itemKey: GROUND,
+        mesoAmount: 1_000_000_000,
+        hunt: { mode: 'calculator', characterLevel: 294, missedMobs: 0, boosts: [], sojae: 4, fragments: 0, fragmentPrice: null, mesoRate: 180, unionTier: 3 },
+      }),
+    )
+    expect(markup).not.toContain('획득 메소 직접 입력')
+    expect(markup).toContain('40마리')
+    expect(markup).toContain('180%')
+    expect(markup).toContain('≈ ')
+    expect(markup).toContain('>수정<')
+  })
+
+  // 직접 입력은 메소를 사람이 본 값이라 `≈` 가 없다. 소재는 캐릭터 바로 아래, 조각은 보관(가격 빈 칸)이면 가격 칸에 자리표시자가 선다.
+  it('직접 입력 기록을 고쳐 열면 소재가 캐릭터 아래에 서고, 친 메소 · 조각 개수 · 비운 가격이 그대로다', () => {
+    const markup = hunt(
+      income({
+        mesoAmount: 1_100_000_000,
+        hunt: { mode: 'manual', typedMeso: 1_100_000_000, sojae: 4, fragments: 309, fragmentPrice: null },
+      }),
+    )
+    expect(markup.indexOf('aria-label="소재"')).toBeLessThan(markup.indexOf('aria-label="획득 메소"'))
+    expect(markup).toContain('value="1,100,000,000"')
+    expect(markup).toMatch(/aria-label="솔 에르다 조각"[^>]*value="309"/)
+    expect(markup).toMatch(/aria-label="조각 가격"[^>]*placeholder="미입력 시 보관"[^>]*value=""/)
+    expect(markup).not.toContain('≈')
+    expect(markup).toContain('11<span class="text-lg">억</span>')
+  })
+})
+
+describe('사냥 전리품 판매 폼', () => {
+  // 열린 이벤트가 있는 날이면 세 칸이다. 조각 칸이 먼저이고, 보관 개수를 읽기 전에는 `-` 다.
+  it('새 판매는 분류 세 칸 가운데 조각이 서고, 조각 블록 머리에 보유 자리가 있다', () => {
+    const markup = loot('hunt_loot_sale', '2026-11-01')
+    expect(markup).toMatch(/aria-label="분류"[\s\S]*>조각<[\s\S]*>소비<[\s\S]*>이벤트</)
+    expect(markup).toContain('솔 에르다 조각')
+    expect(markup).toContain('보유')
+  })
+
+  // 고치기는 그 줄의 아이템 하나다. 소비는 NPC 가격이 정해져 개수만 친다.
+  it('소비 아이템 기록을 고쳐 열면 분류 줄 없이 그 아이템 한 줄과 NPC 개당 가격이 선다', () => {
+    const item = huntLootOn('2026-11-26').find((each) => each.type === 'consumable' && each.npcPriceMeso === 2750)
+    const markup = loot('hunt_loot_sale', '2026-11-26', income({ category: 'hunt_loot_sale', itemKey: item?.key ?? null, mesoAmount: 8250, quantity: 3 }))
+    expect(markup).not.toContain('aria-label="분류"')
+    expect(markup).toContain('개당 2,750 메소')
+    expect(markup).toMatch(/개수"[^>]*value="3"/)
+  })
+
+  // 옛 조각 정산 기록은 분류가 `sol_erda_fragment` 다. 전리품 판매의 조각 칸으로 열고, 받은 돈 · 뗀 몫 · 개수로 단가를 되짚는다.
+  it('옛 조각 정산 기록은 조각 칸 하나로 열리고 개당 가격과 개수가 되살아난다', () => {
+    const markup = loot(
+      'sol_erda_fragment',
+      '2026-11-26',
+      income({ category: 'sol_erda_fragment', mesoAmount: 190_000_000, saleFeeMeso: 10_000_000, saleFeePercent: 5, quantity: 40 }),
+    )
+    expect(markup).not.toContain('aria-label="분류"')
+    expect(markup).toMatch(/개당 가격"[^>]*value="5,000,000"/)
+    expect(markup).toMatch(/개수"[^>]*value="40"/)
+  })
+})

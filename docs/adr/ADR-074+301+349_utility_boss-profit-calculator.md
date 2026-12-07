@@ -1,7 +1,7 @@
 # ADR-074+301+349 주간 보스 수입 계산기
 
 > 🟢 유효
-> 관련 소스: `app/utility/BossProfitCalculatorScreen.tsx` · `app/utility/BossProfitCalculatorRecordsScreen.tsx` · `app/utility/boss-profit-calculator/` · `components/molecules/DonutRing/` · `components/molecules/DifficultyExpander/` · `features/boss-profit-calculator/` · `lib/boss/boss-profit-calculator.ts` · `storage/boss-profit-calculator-records.ts` · `native/uuid.ts`
+> 관련 소스: `app/utility/BossProfitCalculatorScreen.tsx` · `app/utility/BossProfitCalculatorRecordsScreen.tsx` · `app/utility/boss-profit-calculator/` · `components/molecules/DonutRing/` · `components/molecules/DifficultyExpander/` · `features/boss-profit-calculator/` · `lib/boss/boss-profit-calculator.ts` · `lib/donut-paths.ts` · `storage/boss-profit-calculator-records.ts` · `native/uuid.ts`
 
 ## 배경
 
@@ -17,7 +17,7 @@
 ### 결정 1. 유틸리티 탭의 둘째 도구이고, 이름은 `주간 보스 수입 계산기` 다
 
 도구 목록과 여는 방식은 [[ADR-001]] 결정 10 을 따른다. 카드를 누르면 `UtilityBossProfitCalculator` 화면을 루트 스택에
-push 한다. 이름은 `tool-names.ts` 에 한 번만 적고 카드와 화면 제목이 함께 쓴다.
+push 한다. 이름은 core `constants/tool-cards.ts` 에 한 번만 적고 카드와 화면 제목이 함께 쓴다.
 
 ### 결정 2. 주간 보스만 세고, 캐릭터마다 12개까지 고른다
 
@@ -183,6 +183,8 @@ Expo SDK 의 공식 모듈이고, 패키지 하나로 동기로 부를 수 있�
 | `storage/__tests__/preferences-conversion.spec.ts` | 결정 13: 옛 형식의 기록을 새 칸으로 옮기고, 못 찾은 보스를 뺀 뒤 보스가 안 남은 기록을 지우는지 본다 |
 | `storage/__tests__/cache-data.spec.ts` | 결정 13: 데이터 삭제에서 기록이 지켜지는지 |
 | `features/boss-profit-calculator/__tests__/store.spec.ts` | 결정 4 · 5 · 9 · 11 · 12 · 13: 기록이 있어도 빈 상태로 열리는지, 기록을 열면 기록에 없는 캐릭터는 비어 있는지, 고친 값이 보스 관리에 쓰이지 않는지, 캐릭터별 가져오기 · 초기화, 보스 관리의 자동 설정을 요율을 비워 가져오는지, 덮기와 새 기록 가르기, 새 기록의 id 가 uuid 인지, 연 기록을 지우면 연 기록이 없어지는지 |
+| `features/boss-profit-calculator/__tests__/total-legend.spec.ts` | 결정 6: 범례 줄을 금액이 큰 차례로 세우고 0 인 캐릭터를 빼는지, 모두 0 이면 줄이 없는지, 다섯까지는 묶지 않고 여섯부터 큰 넷 뒤를 `그 외 n캐릭터` 로 묶어 마지막 단계 색을 주는지 본다. 앱과 웹 합계 카드가 이 줄을 쓴다 |
+| `features/boss-profit-calculator/__tests__/records-view.spec.ts` | 결정 3 · 12: 기록 제목이 한국 시간의 날짜인지, 기록 줄 글자가 첫 아는 이름과 `외 n` 이고 아는 이름이 없으면 빈 글자인지, 합계가 캐릭터마다 그 캐릭터의 요율로 세는지 본다. 앱 계산 기록 화면과 웹 계산 기록 창이 이 글자를 쓴다 |
 | `features/boss-profit-calculator/__tests__/picker.spec.ts` | 결정 2 · 10: 보스 선택에 월간 보스가 없는지, 시즌 보스가 챌린저스 월드에서만 서는지, 12개를 고르면 잠그되 시즌 보스와 고른 보스는 안 잠그는지, 고른 보스가 보스 표 순서로 들어가는지 |
 | `app/utility/__tests__/BossProfitCalculatorScreen.test.tsx` | 결정 3 · 4 · 6 · 8 · 9 · 11 · 13: 처음 열면 모두 빈 상태인지, 요율이 빈 비율 보스의 몫과 바닥 수익이 그 캐릭터의 오늘 등급 요율로 서는지, 파티 모달이 오늘 등급의 `자동` 으로 열리고 `자동` 으로 적용하면 요율을 비워 두는지, 가져오기가 고른 캐릭터만 채우고 바닥에 그 캐릭터 수익이 서는지, `n / 12` 배지, 난이도를 펼쳐 바꾸면 몫이 바로 바뀌는지, 초기화 뒤 카드 머리만 남고 빈 카드 메뉴에 초기화가 없는지, 결과 저장의 두 경우 |
 | `app/utility/__tests__/CalculatorBossPickerSheet.test.tsx` | 결정 10: 지금 고른 보스를 담고 여는지, `n / 12` 배지, 12개를 고르면 나머지 타일이 잠기는지 |
@@ -202,3 +204,5 @@ Expo SDK 의 공식 모듈이고, 패키지 하나로 동기로 부를 수 있�
   자동을 요율을 비워 두는 것을 더했다. 그동안 자동인 보스를 늘 5% 로 셌다([[ADR-099]] 결정 25, #947)
 - ADR-349 (2026-11-28): 결정 6 의 조각 색을 테마 토큰 다섯에서 `primary` 한 색의 다섯 단계로 바꿨다. 라이트는 바탕 쪽으로 옅어지고
   다크는 셋째가 `primary` 다(사용자 선택, #1293). 같은 결정의 `주간 보스 예상 수익` 을 화면 문구대로 `수입` 으로 고쳤다
+- (2026-12-01) 웹 계산기를 구현하며 화면의 값(`use-calculator-board.ts`) · 범례 줄(`total-legend.ts`) · 기록 줄(`records-view.ts`) · 도넛 조각
+  경로(`lib/donut-paths.ts`)를 core 로 옮겨 앱과 웹이 함께 쓴다. 결정은 그대로다(#1383)

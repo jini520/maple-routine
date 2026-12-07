@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-168 · ADR-305 결정 12
-> 관련 소스: `app/utility/` · `assets/utility/` · `lib/cashbook/item-split.ts` · `constants/domain/meso-quick-adds.ts` · `native/clipboard.ts` · `native/adapters/rn-clipboard.ts`
+> 관련 소스: `app/utility/` · `assets/utility/` · core `constants/tool-cards.ts`(도구 이름 · 카드 색 · 설명) · `lib/cashbook/item-split.ts` · `constants/domain/meso-quick-adds.ts` · `native/clipboard.ts` · `native/adapters/rn-clipboard.ts`
 
 ## 배경
 
@@ -136,7 +136,7 @@ MASPI([[ADR-071]] 결정 13)가, `계산기` 에는 판매 분배금 계산기�
 몬스터가 쓴 왕관의 금빛이다(사용자 지정). 값은 결정 13 의 표에 있다. MASPI 카드에는 이름 오른쪽에 `beta` 배지가 붙는다.
 MASPI 가 베타 기능이라서다([[ADR-071]] 결정 13).
 
-도구 이름 `판매 분배금 계산기` 는 `tool-names.ts` 에만 적고, 카드와 화면 제목이 이 값을 함께 쓴다.
+도구 이름 `판매 분배금 계산기` 는 core `constants/tool-cards.ts` 에만 적고, 앱 카드 · 화면 제목과 웹 카드가 이 값을 함께 쓴다(앱은 `tool-names.ts` 로 가져온다).
 두 화면에 따로 적어 두면 한쪽만 고쳐지는 일이 생긴다. 코드 이름(`UtilityItemSplit` · `item-split`)은
 화면에 보이는 이름이 바뀌어도 그대로 둔다.
 
@@ -213,6 +213,7 @@ PC 웹의 비로그인 홈은 유틸리티 도구를 이름 · 설명 · 흐리�
 | | 결정 2: `비율` 을 고르면 파티원 수 대신 `분배 비율` % 를 받고 50% 에서 시작하는지, 소수 셋째 자리 · 100 을 넘는 입력이 들어가지 않는지, `기본` 으로 돌아오면 파티원 수가 그대로인지, 파티원 수를 바꿔 둔 뒤 50% 를 골라도 2명 기준으로 세는지, 두 줄의 높이가 같은지 본다 |
 | | 결정 5 · 8: 단위 칩을 누르면 금액이 더해지는지, 상한을 넘는 값이 상한으로 맞춰지는지, 키보드가 떠 있을 때 첫 탭이 무시되지 않는지 본다 |
 | | 결정 12: 복사 아이콘을 누르면 화면의 정산 금액이 쉼표 없는 숫자로 클립보드에 들어가는지, 안내 문구가 나올 때는 아이콘이 없는지, 시스템이 복사를 알리는 기기에서만 성공 토스트를 건너뛰는지, 실패하면 어느 기기에서나 실패 토스트가 뜨는지 본다 |
+| core `features/item-split/__tests__/use-item-split.spec.ts` | 결정 2 · 5 · 6: 앱 화면과 웹 페이지가 함께 쓰는 입력 상태가 처음 값(2명 · 3% · 3%)으로 서는지, 상한을 넘는 판매가와 칩이 상한에서 멈추는지, 단위를 바꿔도 값이 그대로인지, 비율이 50% 에서 시작해 파티원 수를 바꾸지 않는지 본다 |
 | `native/adapters/__tests__/rn-clipboard.test.ts` | 결정 12: 안드로이드 13(API 33) 이상만 시스템이 복사를 알리는 기기로 보는지 본다. 경계가 어긋나면 토스트가 두 번 뜨거나 아예 안 뜬다 |
 | `app/utility/__tests__/UtilityScreen.test.tsx` | 결정 10 · 13: 카드를 누르면 `UtilityMaspi` · `UtilityItemSplit` · `UtilityBossProfitCalculator` 화면이 열리는지, `데이터` 분류의 MASPI 가 `계산기` 분류보다 위인지, 카드 이름이 단어 단위로 나뉘어 있는지, 카드마다 설명 두 줄이 단어 단위로 서고 설명 전체가 스크린리더 힌트인지 본다 |
 

@@ -1,0 +1,86 @@
+import type { FaqSheetContent } from '@maple-routine/core/types/faq'
+import type { ReactNode } from 'react'
+
+import { SectionTitle } from '../atoms/SectionTitle'
+import { SettingsRow } from '../molecules/SettingsRow'
+import { PageTitleRow } from '../organisms/PageTitleRow'
+
+/** 카드 제목 하나와 그 아래 판. 행 사이는 4 다 */
+function SettingsSection({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <SectionTitle>{title}</SectionTitle>
+      <div className="flex flex-col gap-1 rounded-[14px] bg-panel p-1.5">{children}</div>
+    </section>
+  )
+}
+
+/**
+ * 설정 페이지의 본문. 제목 줄(← · `설정` · 물음표) 아래 592 두 열이다. 왼쪽은 `계정 · 캐릭터 · 보스` · `스케줄`, 오른쪽은 `테마` ·
+ * `MVP 등급` · `앱 데이터` 카드다. 앱 설정의 `알림` · `글자 크기` · `하단 탭 순서` 는 앱 기기에만 있는 행이라 두지 않는다.
+ *
+ * @param characterCount 추적 캐릭터 수. 읽기 전이면 `null` 이고 배지를 그리지 않는다. 0개가 아니기 때문이다
+ * @example
+ * <AppSettingsBody faq={faq} characterCount={6} trackingLabel="자동" themeLabel="라이트" version="0.1.0" onOpenAccounts={…} onOpenCharacters={…} onOpenBosses={…} onOpenTrackingMode={…} onOpenTheme={…} onOpenMvpGrade={…} onOpenAbout={…} />
+ */
+export function AppSettingsBody({
+  faq,
+  characterCount,
+  trackingLabel,
+  themeLabel,
+  version,
+  onOpenAccounts,
+  onOpenCharacters,
+  onOpenBosses,
+  onOpenTrackingMode,
+  onOpenTheme,
+  onOpenMvpGrade,
+  onOpenAbout,
+}: {
+  readonly faq: FaqSheetContent | null
+  readonly characterCount: number | null
+  readonly trackingLabel: string
+  readonly themeLabel: string
+  readonly version: string
+  readonly onOpenAccounts: () => void
+  readonly onOpenCharacters: () => void
+  readonly onOpenBosses: () => void
+  readonly onOpenTrackingMode: () => void
+  readonly onOpenTheme: () => void
+  readonly onOpenMvpGrade: () => void
+  readonly onOpenAbout: () => void
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <PageTitleRow title="설정" faq={faq} backHref="/settings" />
+      <div className="grid grid-cols-2 items-start gap-4">
+        <div className="flex flex-col gap-6">
+          <SettingsSection title="계정 · 캐릭터 · 보스">
+            <SettingsRow label="계정 관리" kind="chevron" onClick={onOpenAccounts} />
+            <SettingsRow
+              label="캐릭터 관리"
+              kind="chevron"
+              value={characterCount === null ? undefined : `${characterCount}개`}
+              onClick={onOpenCharacters}
+            />
+            <SettingsRow label="보스 관리" kind="chevron" onClick={onOpenBosses} />
+          </SettingsSection>
+          <SettingsSection title="스케줄">
+            <SettingsRow label="스케줄 관리 방법" kind="chevron" value={trackingLabel} onClick={onOpenTrackingMode} />
+          </SettingsSection>
+        </div>
+        <div className="flex flex-col gap-6">
+          <SettingsSection title="테마">
+            <SettingsRow label="테마" kind="chevron" value={themeLabel} onClick={onOpenTheme} />
+          </SettingsSection>
+          <SettingsSection title="MVP 등급">
+            <SettingsRow label="MVP 등급" kind="chevron" onClick={onOpenMvpGrade} />
+          </SettingsSection>
+          <SettingsSection title="앱 데이터">
+            <SettingsRow label="앱 정보 및 계정" kind="chevron" summary={version} onClick={onOpenAbout} />
+          </SettingsSection>
+        </div>
+      </div>
+    </div>
+  )
+}

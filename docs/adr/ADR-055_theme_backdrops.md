@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-088 결정 3 · 4 · 6 · ADR-089 결정 3 · ADR-105 결정 3 · ADR-106 · ADR-108 · ADR-109 · ADR-133 · ADR-193
-> 관련 소스: `src/data/job-themes.json` · `types/theme.ts` · `components/templates/ThemeBackdrop/` · `lib/theme/theme-backdrop-layout.ts` · `theme/screen-backdrop-policy.ts` · `navigation/navigation-theme.ts` · `navigation/tab-layer-props.tsx` · `navigation/RootNavigator.tsx` · `lib/assets/asset-lookup.ts` · `src/assets/themes/`
+> 관련 소스: `apps/mobile/src/data/job-themes.json` · `types/theme.ts` · `components/templates/ThemeBackdrop/` · `lib/theme/theme-backdrop-layout.ts` · `theme/screen-backdrop-policy.ts` · `navigation/navigation-theme.ts` · `navigation/tab-layer-props.tsx` · `navigation/RootNavigator.tsx` · `lib/assets/theme-backgrounds.ts` · `apps/mobile/src/assets/themes/`
 
 ## 배경
 
@@ -15,7 +15,7 @@
 
 ```jsonc
 "background": {
-  "image": "hontail-background",   // src/assets/themes/<슬러그>.webp 의 슬러그
+  "image": "hontail-background",   // apps/mobile/src/assets/themes/<슬러그>.webp 의 슬러그
   "size": "cover",
   "position": "45% bottom",
   "dim": 0.8,
@@ -49,9 +49,9 @@
 
 - 그림의 위쪽(하늘)은 투명하게 비운다. 불투명한 그림을 화면 일부에만 깔면 그림 윗변과 `bg` 사이에 가로 띠가 생긴다. 하늘이
   투명하면 뒤의 색이 그대로 비쳐 경계가 생기지 않는다. webp 로 바꿀 때 알파 채널을 유지한다.
-- `src/assets/themes/` 에 원본 `.png` 를 두지 않는다. 같은 이름의 `.png` 와 `.webp` 가 같은 슬러그로 충돌하고, 쓰지 않는 원본까지
+- `apps/mobile/src/assets/themes/` 에 원본 `.png` 를 두지 않는다. 같은 이름의 `.png` 와 `.webp` 가 같은 슬러그로 충돌하고, 쓰지 않는 원본까지
   번들에 실린다.
-- 에셋은 커밋된 목록(`src/assets/generated/themes.ts`)에서 슬러그로 찾는다. 그림을 넣거나 지우면 `npm run assets:gen` 을 돌린다.
+- 에셋은 커밋된 목록(`apps/mobile/src/assets/generated/themes.ts`)에서 슬러그로 찾는다. 그림을 넣거나 지우면 `pnpm assets:gen` 을 돌린다.
   목록에 있는 파일은 어느 테마도 쓰지 않아도 번들에 실리므로, 쓰지 않는 그림은 파일째 지운다. 슬러그는 테마 이름의 영문
   앞머리(`hontail-` · `blackmage-`)로 맞춘다.
 

@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-038 결정 8 · 9 · 10 · ADR-040 결정 5 · 6 · ADR-045 · ADR-048 · ADR-103 · ADR-174
-> 관련 소스: `components/organisms/DropEffectOverlay/` · `features/drop-effect/store.ts` · `storage/drop-effect.ts` · `app/boss-profit/BossDropSheet.tsx` · `app/boss-profit/CharacterAccordion.tsx` · `lib/drop/drop-items.ts` · `scripts/measure-drop-effect-origins.py`
+> 관련 소스: `components/organisms/DropEffectOverlay/` · core `features/drop-effect/`(재생 상태 `drop-effect-player.ts` · 기준점 표 `drop-effect-layout.ts` · 장 위치 `frame-layout.ts` · 스토어 `store.ts`) · `packages/tokens/drop-effect.ts` · `storage/drop-effect.ts` · `app/boss-profit/BossDropSheet.tsx` · `app/boss-profit/CharacterAccordion.tsx` · `lib/drop/drop-items.ts` · `apps/mobile/scripts/measure-drop-effect-origins.py`
 
 ## 배경
 
@@ -47,6 +47,8 @@
   움직임을 모두 끈다.
 - 아래쪽에 `화면을 터치하면 닫힙니다` 를 적는다.
 - 연출은 RN `Modal` 이라 시트보다 위에 그려진다. 배경은 테마와 관계없는 고정색 방사 그라디언트 두 겹이다([[ADR-092]] 결정 8).
+- 웹의 드롭 기록 창도 같은 재생 상태 · 기준점 표 · 장 위치로 연출을 띄운다. 그래서 이 셋은 core `features/drop-effect/` 에 있다.
+  웹에서 다르게 정한 것은 [[ADR-335]] 결정 15 에 있다.
 - 프레임 그림은 검은 바탕 위의 빛이라 `mixBlendMode: 'screen'` 으로 겹친다. 이것이 없으면 검은 사각형이
   그대로 보인다. 블렌드는 `zIndex` 를 가진 바깥 상자에 건다. 안쪽에 걸면 그 상자가 만든 쌓임 맥락(stacking context)
   안에서만 섞여 배경과는 섞이지 않는다.
@@ -91,7 +93,7 @@
   그 점이 빛기둥의 바닥 기준점(아이템 아래 8px)에 오도록 장을 놓는다. 배율은 1.3배다.
 - `y` 는 모든 장에서 그림의 아래 끝이다. 빛기둥이 바닥선에서 잘려 있어 아래 끝이 곧 바닥이다.
 - `x` 는 짐작하지 않고 그림에서 쟀다. `loop` 평균을 기준 그림으로 삼아 장마다 가로 위치를 맞추는 방식이다.
-  다시 재는 스크립트가 `scripts/measure-drop-effect-origins.py` 에 있다. 프레임은 서버 앱 그림 표에서 받는다.
+  다시 재는 스크립트가 `apps/mobile/scripts/measure-drop-effect-origins.py` 에 있다. 프레임은 서버 앱 그림 표에서 받는다.
   2026-11-20 에 numpy 2.0.2 · pillow 11.3.0 으로 다시 재면 `y` 는 39장 모두 같고 `x` 가 지금 표와 1px 안쪽(최대 0.9px)
   으로 다르다. 표를 만들 때와 같은 그림 · 같은 스크립트로 재도 같아서, 차이는 실행 환경에서 온다. 화면에서 1px 안쪽이라
   표는 그대로 둔다. 프레임 그림을 바꾸면 이 표도 다시 재야 한다.
@@ -158,9 +160,9 @@ key 를 번호 순서로 모아 만든다([[ADR-187]] 결정 8). 글자 순서�
 |---|---|
 | `lib/__tests__/drop-items.spec.ts` | 결정 1: key 가 없거나 모르는 key 는 고가가 아닌지 본다 |
 | `app/boss-profit/__tests__/BossDropSheet.test.tsx` | 결정 2 · 3: 토글이 켜짐일 때 연출이 켜진 상태인지(방향이 거꾸로 되는 회귀 방지), 누르면 스토어 값이 바뀌는지, 꺼져 있으면 고가 아이템을 기록해도 연출이 안 뜨고 켜져 있으면 뜨는지 본다 |
-| `components/organisms/DropEffectOverlay/__tests__/drop-effect-player.test.ts` | 결정 2 · 4: 8번째 장 전에는 아이템과 빛기둥이 없고 지나면 함께 뜨는지, `pre` 뒤에 `loop` 가 반복되는지, 버스트가 한 번만 도는지, 닫기가 `end` 를 한 번 재생하는지, 프레임이 없어도 멈추지 않는지, 큰 시간 간격을 자르는지 본다 |
+| `packages/core/features/drop-effect/__tests__/drop-effect-player.test.ts` | 결정 2 · 4: 8번째 장 전에는 아이템과 빛기둥이 없고 지나면 함께 뜨는지, `pre` 뒤에 `loop` 가 반복되는지, 버스트가 한 번만 도는지, 닫기가 `end` 를 한 번 재생하는지, 프레임이 없어도 멈추지 않는지, 큰 시간 간격을 자르는지 본다 |
 | | 결정 7: 누적 시간만 흐른 경우에는 다시 그리지 않고, 장이 넘어가면 다시 그리는지 본다 |
-| `components/organisms/DropEffectOverlay/__tests__/drop-effect-layout.spec.ts` | 결정 5: 기준점 표의 길이가 단계별 장 수와 같고 값이 유한한 양수인지 본다. 결정 7: 장 목록이 빠짐없이 만들어지고 크기를 모르는 장은 빠지는지 본다 |
+| `packages/core/features/drop-effect/__tests__/drop-effect-layout.spec.ts` | 결정 5: 기준점 표의 길이가 단계별 장 수와 같고 값이 유한한 양수인지 본다. 결정 7: 장 목록이 빠짐없이 만들어지고 크기를 모르는 장은 빠지는지 본다 |
 | `components/organisms/DropEffectOverlay/__tests__/DropEffectOverlay.test.tsx` | 결정 2: 전체화면 모달로 뜨는지, 빛기둥과 버스트가 쌓이는 순서, 블렌드가 `zIndex` 를 가진 상자에 걸리는지, 처음에는 아이템이 안 보이는지, 누르기와 안드로이드 뒤로가기로 닫히는지, 프레임 에셋 네 단계가 있는지 본다 |
 | | 결정 8: 배경이 창 크기를 숫자로 받는지 본다 |
 | `storage/__tests__/drop-effect.spec.ts` | 결정 3: 저장 실패를 그대로 던지는지 본다 |

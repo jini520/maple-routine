@@ -18,8 +18,10 @@
 | `lib/boss/boss-profit-period.ts` | 기간 데이터 상태 판정(`resolvePeriodDataState` · `resolvePagePeriodState`) |
 | `app/boss-profit/CharacterIssue.tsx` | 동기화에 실패한 캐릭터 카드의 아이콘과 설명 팝오버 |
 | `features/boss-profit/sqlite-guards.ts` | SQLite 호출의 5초 시간 제한(`withSqliteFallback` · `withSqliteTimeout`) |
-| `components/organisms/ErrorBoundary/` | 렌더 중 예외가 나면 그리는 폴백. `App.tsx` 가 앱 전체를 감싼다 |
-| `features/resumable-task/` · `app/resumable-task/` | 이어서 하는 작업의 러너 · 등록부 · 모달을 띄우는 `TaskHost` |
+| `components/organisms/ErrorBoundary/` | 렌더 중 예외가 나면 그리는 폴백. `apps/mobile/App.tsx` 가 앱 전체를 감싼다 |
+| `features/resumable-task/` | 이어서 하는 작업의 러너 · 등록부(`registry.ts`) · 이어서 하기 문구(`copy.ts`). 앱과 웹이 같이 쓴다 |
+| `app/resumable-task/TaskHost.tsx` | 앱의 진행률 · 이어서 하기 모달을 띄우는 자리 |
+| `apps/web/src/app/resumable-task/task-host.tsx` · `apps/web/src/components/organisms/TaskWindows.tsx` | 웹의 작업 진행 창 · 이어서 하기 창과 그 창을 세우는 자리 |
 | `storage/pending-tasks.ts` | 끝나지 않은 작업 표시(Preferences `pendingTasks`) |
 | `storage/record-revision-batch.ts` | 기록을 여러 건 쓰는 반복의 판 알림을 한 번으로 모은다 |
 | `features/query/invalidation.ts` | 표의 판이 오르면 그 표를 읽는 쿼리를 무효화한다. 기록을 쓴 쪽이 화면을 몰라도 된다([[ADR-142]] 결정 6) |
@@ -37,6 +39,7 @@
 | 400 `OPENAPI00009` | `notCollected` | 그 기간을 `집계 전` 으로 표시하고 다음 방문에 다시 받는다 |
 | 400 `OPENAPI00010` · 503 `OPENAPI00011` | `gameMaintenance` · `apiMaintenance` | 마지막 캐시를 그대로 그린다. 넥슨 데이터를 읽는 화면의 머리글 바로 아래에 점검 배너 하나만 세우고 토스트는 없다. 로그인 · 키 입력 · 캐릭터 설정만 토스트와 문구로 알린다([[ADR-081]] 결정 8) |
 | 우리 서버가 점검 중(`GET /v1/maintenance` 가 200) | | 앱 전체를 잠금 화면으로 막는다. 버튼은 없고 30초마다 다시 물어 스스로 풀린다([[ADR-261]]) |
+| 1.0.15 로 올린 기기의 처음 동기화가 멈춤(응답 없음 · 요청 전체의 거절) | | 처음 동기화 잠금 화면이 `기록을 동기화하지 못했습니다` 로 바뀐다. `다시 시도` 와 오른쪽 위 X 가 있고, X 는 그 실행에서만 앱을 연다([[ADR-099]] 결정 70). 처음 올리기 경로의 503 은 실패가 아니라 차례를 기다린다(결정 71) |
 | 관리 화면에서 추적 목록 저장 실패 | | 토스트 `추적 목록을 저장하지 못했습니다` |
 | API 키를 기기에 저장하지 못함 | | 토스트 `기기에 저장하지 못했습니다` |
 | SQLite 가 5초 안에 답하지 않음 | | 읽기는 기본값으로 진행하고, 쓰기는 실패로 던져 다음에 다시 쓴다 |
@@ -72,7 +75,7 @@
 | 답 | 200 이고 `maintenance: true` 면 잠근다. 204 · 404 면 푼다. 그 밖은 모름이라 지금 상태를 둔다 |
 | 잠긴 동안 | `ReadyShell` 이 내려가 화면의 조회와 쓰기가 멈춘다. 업데이트 모달은 잠금 화면 위에 그대로 선다 |
 | 풀리면 | `ReadyShell` 이 새로 서고 게임 데이터를 다시 묻는다 |
-| 처음 동기화 | 1.0.15 로 올린 기기의 처음 동기화는 점검 중이면 시작하지 않는다. 부팅의 점검 확인은 답을 기다리지 않아, 시작하기 전에 점검을 다시 묻는다([[ADR-099]] 결정 64 · 67) |
+| 처음 동기화 | 1.0.15 로 올린 기기의 처음 동기화는 점검 중이면 시작하지 않는다. 부팅의 점검 확인은 답을 기다리지 않아, 시작하기 전에 점검을 다시 묻는다. 부팅이 건 처음 동기화 잠금은 그대로 두어, 점검이 풀리면 앱이 열리지 않고 그 잠금 화면이 선다([[ADR-099]] 결정 64 · 67 · 70) |
 | 기기 변환 | 1.0.15 기기 변환은 점검 중이면 시작하지 않고 잠금이 풀릴 때까지 기다린다. 돌 것이 남았을 때만 점검을 다시 묻는다. 부팅마다 물으면 모든 부팅이 답을 기다리게 된다. 기다리는 동안 시작 화면을 붙들지 않아 점검 잠금 화면이 보인다([[ADR-286]] 결정 1) |
 
 점검 상태를 켜고 끄는 방법과 nginx 설정은 서버 저장소의 `README.md` 에 있다.
@@ -104,10 +107,14 @@
 | 실패 | 토스트 `작업을 마치지 못했습니다`. 표시는 남는다 |
 | 앱을 다시 엶 | `TaskResumeModal`. 버튼은 `이어서 진행하기` 하나다. MVP 등급 모달보다 먼저 뜬다 |
 
+웹도 같은 러너와 등록부를 쓴다. 표시는 이 브라우저의 설정 저장소에 남는다. 진행률은 400 `TaskProgressWindow`, 다시 열었을 때의
+확인은 400 `TaskResumeWindow` 이고, 둘 다 닫을 수 없다. 확인 창의 설명만 `페이지가 중간에 닫혀 멈춘 작업이에요.` 로 앱과 다르다. 웹에서
+중간에 닫히는 것은 페이지이기 때문이다. 웹의 MVP 등급 묻는 창도 앱처럼 작업이 끝난 뒤에 선다.
+
 새 작업을 붙이는 방법은 다음과 같다.
 
 1. `features/resumable-task/task.ts` 의 `ResumableTask` 로 정의한다. 단계마다 `remaining` 과 `runChunk` 를 둔다.
-2. `app/resumable-task/registry.ts` 에 한 줄을 더한다. 빠뜨리면 그 작업의 표시는 다음에 열 때 묻지 않고 지워진다.
+2. `features/resumable-task/registry.ts` 에 한 줄을 더한다. 빠뜨리면 그 작업의 표시는 다음에 열 때 묻지 않고 지워진다.
 3. `useTaskRunnerStore.getState().run([task])` 로 돌린다.
 
 ## 기록 판 알림

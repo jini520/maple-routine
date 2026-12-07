@@ -1,0 +1,267 @@
+'use client'
+
+import { groupBossesByCharacter } from '@maple-routine/core/features/party-appointments/boss-groups'
+import type { PickerTile } from '@maple-routine/core/features/party-appointments/boss-picker'
+import { bossPortraitAssetIdOf, bossShortNameOf } from '@maple-routine/core/lib/boss/bosses'
+import { getBossPortraitIconCrop, getBossPortraitUrl } from '@maple-routine/core/lib/assets/asset-lookup'
+import { BOSS_DIFFICULTIES, type BossDifficulty } from '@maple-routine/core/types'
+import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
+import { Check } from 'lucide-react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
+
+import { Button } from '../atoms/Button'
+import { CropImage } from '../atoms/CropImage'
+import { DifficultyBadge } from '../atoms/DifficultyBadge'
+import { Switch } from '../atoms/Switch'
+import { BossDifficultyPopover } from '../molecules/BossDifficultyPopover'
+import { BossRingPortrait } from '../molecules/BossRingPortrait'
+import { CharacterFace } from '../molecules/CharacterFace'
+import type { AppointmentCharacter } from './AppointmentBossList'
+
+/** 타일 묶음 하나. `onlyWithAll` 이면 `모든 보스` 토글을 켰을 때만 선다 */
+export interface BossPickerTileGroup {
+  readonly key: string
+  readonly label: string
+  readonly tiles: readonly PickerTile[]
+  readonly onlyWithAll?: boolean
+}
+
+function difficultyOf(value: string): BossDifficulty | null {
+  return (BOSS_DIFFICULTIES as readonly string[]).includes(value) ? (value as BossDifficulty) : null
+}
+
+/**
+ * 보스 타일 하나. 고른 타일은 초상 오른쪽 아래에 체크 원이 붙고 이름이 굵다. 이미 다른 스케줄에 든 보스는 초상 위에 `등록됨` 을 붙인다. 고를 수
+ * 없는 타일은 35% 로 흐리고 누를 수 없다
+ */
+function Tile({
+  tile,
+  selected,
+  locked,
+  registered,
+  onClick,
+}: {
+  readonly tile: PickerTile
+  readonly selected: boolean
+  readonly locked: boolean
+  readonly registered: boolean
+  readonly onClick: () => void
+}) {
+  const portrait = bossPortraitAssetIdOf(tile.bossKey)
+  const name = bossShortNameOf(tile.bossKey, tile.bossKey)
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      aria-label={registered ? `${name}, 등록됨` : name}
+      disabled={locked}
+      onClick={onClick}
+      className="group flex w-[88px] flex-col items-center gap-[5px] rounded-[14px] pt-1.5 pb-2.5 disabled:opacity-35"
+    >
+      <span className="relative size-12">
+        <CropImage
+          image={getBossPortraitUrl(portrait)}
+          crop={getBossPortraitIconCrop(portrait)}
+          size={48}
+          className="rounded-full bg-hover transition-transform group-enabled:group-hover:scale-105"
+        />
+        {selected ? (
+          <span className="absolute top-[29px] left-[29px] flex size-[22px] items-center justify-center rounded-full border-[3px] border-field bg-accent text-on-accent">
+            <Check size={12} strokeWidth={3} aria-hidden="true" />
+          </span>
+        ) : null}
+        {registered ? (
+          <span className="absolute -top-2 left-1.5 rounded-full border-2 border-field">
+            <span className="block rounded-full bg-secondary px-1.5 py-0.5 text-chip-xs font-bold whitespace-nowrap text-on-secondary">
+              등록됨
+            </span>
+          </span>
+        ) : null}
+      </span>
+      <span className={`text-xs whitespace-nowrap ${selected ? 'font-bold text-text' : 'text-text-muted'}`}>{name}</span>
+    </button>
+  )
+}
+
+/**
+ * 보스 고르기의 본문. 앱의 `BossPickerBody` 와 같다. 첫 줄은 캐릭터 자리와 `모든 보스` 토글, 그 아래 묶음마다 `field` 카드에 타일을
+ * 놓는다. 고른 타일은 다시 누르면 빠진다.
+ *
+ * @example <BossPickerBody character={<PickerCharacterSelect … />} groups={groups} isSelected={…} isRegistered={…} onPressTile={…} />
+ * @example <BossPickerBody character={<CharacterPill … />} groups={groups} isSelected={…} isLocked={…} onPressTile={…} />
+ */
+export function BossPickerBody({
+  character,
+  groups,
+  isSelected,
+  isLocked = () => false,
+  isRegistered = () => false,
+  onPressTile,
+}: {
+  /** 첫 줄 왼쪽. 파티 스케줄은 캐릭터 드롭다운이다 */
+  readonly character: ReactNode
+  readonly groups: readonly BossPickerTileGroup[]
+  readonly isSelected: (tile: PickerTile) => boolean
+  /** 고를 수 없는 타일. 계산기에서 12개를 다 고른 뒤의 나머지다 */
+  readonly isLocked?: (tile: PickerTile) => boolean
+  /** 초상 위에 `등록됨` 을 붙일 타일. 알리기만 하고 고르기는 막지 않는다 */
+  readonly isRegistered?: (tile: PickerTile) => boolean
+  readonly onPressTile: (tile: PickerTile) => void
+}) {
+  const [showAll, setShowAll] = useState(false)
+  return (
+    <>
+      <div className="flex items-center gap-[13px]">
+        {character}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={showAll}
+          onClick={() => setShowAll((on) => !on)}
+          className="flex shrink-0 items-center gap-1.5 text-xs text-text-muted"
+        >
+          모든 보스
+          <Switch on={showAll} />
+        </button>
+      </div>
+      {groups
+        .filter((group) => group.tiles.length > 0 && (group.onlyWithAll !== true || showAll))
+        .map((group) => (
+          <section key={group.key} aria-label={group.label} className="flex flex-col rounded-[22px] bg-field px-2.5 pt-[11px] pb-[3px]">
+            <h3 className="pb-2 pl-[5px] text-xs font-bold text-text">{group.label}</h3>
+            <div className="flex flex-wrap">
+              {group.tiles.map((tile) => (
+                <Tile
+                  key={tile.bossKey}
+                  tile={tile}
+                  selected={isSelected(tile)}
+                  locked={isLocked(tile)}
+                  registered={isRegistered(tile)}
+                  onClick={() => onPressTile(tile)}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
+    </>
+  )
+}
+
+/** 선택 줄의 보스 하나. 누르면 난이도 캡슐이 뜬다 */
+function PickedBoss({ boss, onClick }: { readonly boss: PartyAppointmentBoss; readonly onClick: (anchor: HTMLButtonElement) => void }) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const difficulty = difficultyOf(boss.difficulty)
+  const name = bossShortNameOf(boss.bossKey, boss.bossKey)
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-label={`${name} 난이도 변경 · 제거`}
+      onClick={() => {
+        if (ref.current !== null) onClick(ref.current)
+      }}
+      className="flex flex-col items-center gap-1.5 rounded-[12px] px-[3px] pt-[5px] hover:bg-hover"
+    >
+      <span className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.18)]">
+        <BossRingPortrait portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)} label={name} difficulty={difficulty} portraitSize={42} badge={false} />
+      </span>
+      {difficulty === null ? null : <DifficultyBadge difficulty={difficulty} size="sm" />}
+    </button>
+  )
+}
+
+/** 캐릭터 묶음 없이 고른 보스만 늘어놓을 때 넘기는 빈 캐릭터 표 */
+const NO_CHARACTERS: ReadonlyMap<string, AppointmentCharacter> = new Map()
+
+/**
+ * 보스 고르기 바닥의 선택 줄. 앱의 `BossPickerTray` 와 같다. 고른 보스를 캐릭터 묶음으로 보이고, 초상을 누르면 난이도 변경 · 제거 캡슐이
+ * 뜬다. 맨 아래가 `n개 추가` 다. 캐릭터가 하나뿐인 계산기는 묶음 없이(`grouped` 를 끄고) 초상만 늘어놓고 배지 · 버튼 글자를 바꿔 준다.
+ *
+ * @example <BossPickerTray picked={picked} characters={characters} onChange={setPicked} onConfirm={confirm} />
+ * @example <BossPickerTray picked={trayPicked} grouped={false} countLabel="3 / 12" confirmLabel="적용" onChange={change} onConfirm={apply} />
+ */
+export function BossPickerTray({
+  picked,
+  characters = NO_CHARACTERS,
+  grouped = true,
+  countLabel = `${picked.length}개 선택됨`,
+  confirmLabel = `${picked.length}개 추가`,
+  onChange,
+  onConfirm,
+}: {
+  readonly picked: readonly PartyAppointmentBoss[]
+  /** 묶음 머리의 얼굴 · 이름. `grouped` 를 끄면 쓰지 않는다 */
+  readonly characters?: ReadonlyMap<string, AppointmentCharacter>
+  readonly grouped?: boolean
+  readonly countLabel?: string
+  readonly confirmLabel?: string
+  readonly onChange: (picked: PartyAppointmentBoss[]) => void
+  readonly onConfirm: () => void
+}) {
+  const [editing, setEditing] = useState<{ index: number; anchor: HTMLButtonElement; rect: DOMRect } | null>(null)
+  const editingBoss = editing === null ? undefined : picked[editing.index]
+  // 팝오버는 바깥 누르기를 가를 앵커를 ref 로 받는다. 누른 초상이 바뀔 때마다 새로 만든다.
+  const anchorRef = useMemo(() => ({ current: editing?.anchor ?? null }), [editing])
+  const edit = (boss: PartyAppointmentBoss, anchor: HTMLButtonElement) =>
+    setEditing({
+      index: picked.findIndex((one) => one.ocid === boss.ocid && one.bossKey === boss.bossKey),
+      anchor,
+      rect: anchor.getBoundingClientRect(),
+    })
+
+  return (
+    <div className="flex shrink-0 flex-col gap-2.5 bg-panel px-[22px] pt-[13px] pb-[22px] shadow-[0_-6px_16px_rgba(0,0,0,0.08)]">
+      <div className="flex items-center">
+        <span className="rounded-full bg-accent-soft px-2 py-[3px] text-chip-sm font-bold text-accent-ink tabular-nums">{countLabel}</span>
+        <span className="flex-1" />
+        <span className="text-xs text-text-muted">초상화를 눌러 난이도 변경 · 제거</span>
+      </div>
+      {picked.length === 0 ? (
+        <p className="py-4 text-center text-sm text-text-muted">보스를 선택해주세요</p>
+      ) : grouped ? (
+        <div className="flex max-h-[200px] flex-wrap gap-2.5 overflow-y-auto pt-[3px]">
+          {groupBossesByCharacter(picked).map((group) => {
+            const character = characters.get(group.ocid)
+            return (
+              <div key={group.ocid} className="flex items-center gap-2.5 rounded-[18px] bg-field py-2.5 pr-[13px] pl-[11px]">
+                <span className="flex flex-col items-center gap-0.5 pr-2">
+                  <CharacterFace imageUrl={character?.imageUrl ?? null} name={character?.name ?? ''} size={32} overFrame mirrored />
+                  <span className="text-11 whitespace-nowrap text-text-subtle">{character?.name ?? ''}</span>
+                </span>
+                {group.bosses.map((boss) => (
+                  <PickedBoss key={boss.bossKey} boss={boss} onClick={(anchor) => edit(boss, anchor)} />
+                ))}
+              </div>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="flex max-h-[200px] flex-wrap gap-2.5 overflow-y-auto px-4 pt-3 pb-5">
+          {picked.map((boss) => (
+            <PickedBoss key={`${boss.ocid}-${boss.bossKey}`} boss={boss} onClick={(anchor) => edit(boss, anchor)} />
+          ))}
+        </div>
+      )}
+      <Button variant="primary" disabled={picked.length === 0} onClick={onConfirm} className="w-full">
+        {confirmLabel}
+      </Button>
+      {editing === null || editingBoss === undefined ? null : (
+        <BossDifficultyPopover
+          anchor={anchorRef}
+          anchorRect={editing.rect}
+          bossKey={editingBoss.bossKey}
+          difficulty={editingBoss.difficulty}
+          onSelect={(difficulty) => {
+            onChange(picked.map((boss, at) => (at === editing.index ? { ...boss, difficulty } : boss)))
+            setEditing(null)
+          }}
+          onRemove={() => {
+            onChange(picked.filter((_, at) => at !== editing.index))
+            setEditing(null)
+          }}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </div>
+  )
+}

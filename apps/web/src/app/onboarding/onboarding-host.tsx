@@ -1,0 +1,238 @@
+'use client'
+
+import { useAppEntryStore, type AppEntryStore } from '@maple-routine/core/features/app-entry/store'
+import { useApiKeyNotice } from '@maple-routine/core/features/auth/use-api-key-notice'
+import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { useCharacterManage } from '@maple-routine/core/features/character-manage/use-character-manage'
+import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { useMvpAskStore } from '@maple-routine/core/features/mvp-grade/flow-store'
+import { useMvpOnboardingDraft } from '@maple-routine/core/features/mvp-grade/onboarding-draft'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
+import type { FaqSheetContent } from '@maple-routine/core/types/faq'
+import { useEffect, useState } from 'react'
+
+import { CharacterSetupColumns } from '../../components/organisms/CharacterSetupColumns'
+import { FaqModal } from '../../components/organisms/FaqModal'
+import { MvpConfirmCard, MvpPickCard, MvpWeeklyOffRow } from '../../components/organisms/MvpGradeCards'
+import { OnboardingWaitWindow, OnboardingWindow } from '../../components/organisms/OnboardingWindow'
+
+/** 온보딩 창의 단계. 앱의 온보딩 화면 셋과 같은 차례다 */
+type OnboardingView = 'characterSetup' | 'mvpPick' | 'mvpConfirm'
+
+const START_LABEL = '적용 시작일'
+
+/** 그 단계의 FAQ 를 여는 함수. 문항이 없으면 `null` 이다 */
+function useFaqOpener(faq: FaqSheetContent | null, open: (faq: FaqSheetContent) => void): (() => void) | null {
+  return faq === null ? null : () => open(faq)
+}
+
+interface StepProps {
+  readonly onBack: () => void
+  readonly onNext: () => void
+  readonly onOpenFaq: (faq: FaqSheetContent) => void
+}
+
+/** 캐릭터 설정. 앱의 `CharacterSetupScreen` 과 같은 저장 순서와 대기 두 단이다 */
+function CharacterSetupStep({ onBack, onNext, onOpenFaq, onBackToSignIn }: StepProps & { readonly onBackToSignIn: () => void }) {
+  // 진입 뒤 캐릭터 관리와 같은 일을 하는 단계라 같은 FAQ 를 보인다.
+  const openFaq = useFaqOpener(useFaqSheet('settings-characters'), onOpenFaq)
+  const manage = useCharacterManage()
+  const [phase, setPhase] = useState<'idle' | 'saving' | 'seeding'>('idle')
+
+  // 429 만 넘긴다. 401 은 방금 넣은 키가 나쁘다는 뜻이라 이 창의 실패로 남아 `다시 시도` 를 준다.
+  useApiKeyNotice(manage.rosterError?.kind === 'rateLimited' ? manage.rosterError : null)
+  useApiKeyNotice(manage.accountsError?.kind === 'rateLimited' ? manage.accountsError : null)
+
+  const submit = async () => {
+    const representativeOcid = manage.representativeOcid
+    setPhase('saving')
+    try {
+      const next = await useAppEntryStore.getState().completeCharacterSetup(manage.selectedOcids, () => setPhase('seeding'))
+      // 대표는 목록을 저장한 뒤에 쓴다. 먼저 쓰면 목록 저장이 아직 목록에 없는 대표를 지운다. 대표는 표식뿐이라 실패는 삼킨다.
+      await useCharacterSelectionStore
+        .getState()
+        .setRepresentative(representativeOcid)
+        .catch(() => {})
+      if (next === 'mvpGrade') onNext()
+    } finally {
+      setPhase('idle')
+    }
+  }
+
+  // 체크리스트를 채우는 동안은 고른 캐릭터 수만큼 걸려, 버튼 스피너로는 멈춘 것처럼 보인다.
+  if (phase === 'seeding') return <OnboardingWaitWindow label="체크리스트를 준비하고 있어요" />
+
+  return (
+    <OnboardingWindow
+      title="관리할 캐릭터를 선택해주세요"
+      description="선택한 캐릭터만 스케줄러 목록에 표시됩니다. 최소 한 개는 선택해주세요."
+      onBack={onBack}
+      onOpenFaq={openFaq}
+      action={{
+        label: '계속하기',
+        onClick: () => void submit(),
+        disabled: manage.selectedOcids.length === 0,
+        busy: phase === 'saving',
+      }}
+    >
+      <CharacterSetupColumns manage={manage} onBackToSignIn={onBackToSignIn} />
+    </OnboardingWindow>
+  )
+}
+
+/** 모든 메이플 ID 의 등급을 고르는 단계. 앱의 `MvpGradePickScreen` 과 같다 */
+function MvpPickStep({ onBack, onNext, onOpenFaq }: StepProps) {
+  const openFaq = useFaqOpener(useFaqSheet('settings-mvp-grade'), onOpenFaq)
+  const ask = useMvpAskStore((state) => state.ask)
+  const accounts = useMvpAskStore((state) => state.accounts)
+  const savedWeeklyOff = useMvpAskStore((state) => state.weeklyOff)
+  const grades = useMvpOnboardingDraft((state) => state.grades)
+  const starts = useMvpOnboardingDraft((state) => state.starts)
+  const today = getCurrentKstDateKey(new Date())
+
+  // 캐릭터 설정이 막 끝났거나 페이지를 다시 열었으면 물을 것을 잰다. 물을 ID 가 없으면 온보딩을 끝낸다.
+  useEffect(() => {
+    if (useMvpAskStore.getState().ask !== null) return
+    const finishIfNothing = () => {
+      const next = useMvpAskStore.getState().ask
+      if (next === null || next.kind === 'weekly') void useAppEntryStore.getState().finishMvpOnboarding()
+    }
+    void useMvpAskStore.getState().evaluate(new Date()).then(finishIfNothing, finishIfNothing)
+  }, [])
+
+  const accountKey = accounts.map((account) => account.accountId).join(',')
+  useEffect(() => {
+    // 같은 ID 들이면 초안을 다시 채우지 않는다. 배열 참조가 아니라 ID 로 본다.
+    if (accountKey !== '') useMvpOnboardingDraft.getState().seed(accountKey.split(','), today, savedWeeklyOff)
+  }, [accountKey, today, savedWeeklyOff])
+
+  const ready = ask !== null && ask.kind !== 'weekly' && accounts.length > 0
+
+  return (
+    <OnboardingWindow
+      width={480}
+      title="MVP 등급을 알려주세요"
+      description="고른 캐릭터의 메이플 ID마다 골라 주세요. 고르지 않으면 일반으로 계산해요."
+      onBack={onBack}
+      onOpenFaq={openFaq}
+      action={{ label: '다음', onClick: onNext, disabled: !ready }}
+    >
+      {ready ? (
+        <div className="flex flex-col gap-4">
+          {accounts.map((account) => (
+            <MvpPickCard
+              key={account.accountId}
+              account={account}
+              grade={grades[account.accountId] ?? 'normal'}
+              onGrade={(grade) => useMvpOnboardingDraft.getState().setGrade(account.accountId, grade)}
+              start={starts[account.accountId] ?? today}
+              startLabel={START_LABEL}
+              floorDate={historyFloorDateKey(today)}
+              today={today}
+              onStart={(dateKey) => useMvpOnboardingDraft.getState().setStart(account.accountId, dateKey)}
+            />
+          ))}
+        </div>
+      ) : (
+        <div role="status" aria-busy="true" className="flex h-full min-h-[200px] items-center justify-center text-sm text-text-muted">
+          불러오고 있어요
+        </div>
+      )}
+    </OnboardingWindow>
+  )
+}
+
+/** 고른 등급을 보이고 저장하는 단계. 앱의 `MvpGradeConfirmScreen` 과 같다 */
+function MvpConfirmStep({ onBack, onOpenFaq }: Omit<StepProps, 'onNext'>) {
+  const openFaq = useFaqOpener(useFaqSheet('mvp-grade-confirm'), onOpenFaq)
+  // 들어올 때의 목록을 든다. 저장이 스토어를 비운 뒤 앱이 열리기 전까지 카드만 사라지는 것을 막는다.
+  const [accounts] = useState(() => useMvpAskStore.getState().accounts)
+  const grades = useMvpOnboardingDraft((state) => state.grades)
+  const starts = useMvpOnboardingDraft((state) => state.starts)
+  const weeklyOff = useMvpOnboardingDraft((state) => state.weeklyOff)
+  const [busy, setBusy] = useState(false)
+  const today = getCurrentKstDateKey(new Date())
+
+  const start = async () => {
+    setBusy(true)
+    try {
+      await useMvpAskStore.getState().complete(
+        {
+          choices: accounts.map((account) => ({
+            accountId: account.accountId,
+            grade: grades[account.accountId] ?? 'normal',
+            startDate: starts[account.accountId] ?? today,
+            changed: true,
+          })),
+          weeklyOff,
+          bulkApply: false,
+        },
+        new Date(),
+      )
+      await useAppEntryStore.getState().finishMvpOnboarding()
+    } catch {
+      useToastStore.getState().showError('저장하지 못했습니다')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <OnboardingWindow
+      width={480}
+      title="이 등급이 맞나요?"
+      description="경매장 수수료와 스타포스 비용을 이 등급으로 계산해요."
+      onBack={onBack}
+      onOpenFaq={openFaq}
+      action={{ label: '시작하기', onClick: () => void start(), busy }}
+    >
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
+          {accounts.map((account) => (
+            <MvpConfirmCard
+              key={account.accountId}
+              account={account}
+              grade={grades[account.accountId] ?? 'normal'}
+              start={starts[account.accountId] ?? today}
+              startLabel={START_LABEL}
+            />
+          ))}
+        </div>
+        <MvpWeeklyOffRow checked={weeklyOff} onChange={(next) => useMvpOnboardingDraft.getState().setWeeklyOff(next)} />
+      </div>
+    </OnboardingWindow>
+  )
+}
+
+function firstView(stage: AppEntryStore['stage']): OnboardingView {
+  return stage === 'mvpGrade' ? 'mvpPick' : 'characterSetup'
+}
+
+/**
+ * 진입 온보딩 창을 스토어에 잇는 자리. 진입 단계가 캐릭터 설정이나 MVP 등급인 동안 비로그인 홈 위에 선다.
+ *
+ * 앱의 온보딩 스택과 같은 차례다. 캐릭터 설정의 뒤로는 로그인 창을 연다(로그인 화면 위에 캐릭터 설정이 서는 앱과 같다). MVP 등급
+ * 고르기의 뒤로는 캐릭터 설정, 확인의 뒤로는 고르기다. 페이지를 다시 열면 저장된 단계에서 잇는다. 앱이 열리면(`ready`) 셸이 이 창을
+ * 내리고 today 로 보낸다.
+ *
+ * @example <OnboardingHost onBackToSignIn={openSignIn} />
+ */
+export function OnboardingHost({ onBackToSignIn }: { readonly onBackToSignIn: () => void }) {
+  const [view, setView] = useState<OnboardingView>(() => firstView(useAppEntryStore.getState().stage))
+  const [faq, setFaq] = useState<FaqSheetContent | null>(null)
+
+  return (
+    <>
+      {view === 'characterSetup' ? (
+        <CharacterSetupStep onBack={onBackToSignIn} onNext={() => setView('mvpPick')} onOpenFaq={setFaq} onBackToSignIn={onBackToSignIn} />
+      ) : view === 'mvpPick' ? (
+        <MvpPickStep onBack={() => setView('characterSetup')} onNext={() => setView('mvpConfirm')} onOpenFaq={setFaq} />
+      ) : (
+        <MvpConfirmStep onBack={() => setView('mvpPick')} onOpenFaq={setFaq} />
+      )}
+      {faq === null ? null : <FaqModal faq={faq} onClose={() => setFaq(null)} />}
+    </>
+  )
+}

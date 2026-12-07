@@ -2,12 +2,12 @@
 
 > 🟢 유효
 > 옛 번호: ADR-022 결정 6 · ADR-024 · ADR-137 · ADR-190 · ADR-191 결정 1 · ADR-268 결정 2 · 3 · 4 · ADR-279 · ADR-292
-> 관련 소스: `native/live-update.ts` · `native/adapters/rn-live-update.ts` · `lib/app-version.ts` · `features/live-update/use-running-app-version.ts` · `scripts/publish-rn-ota.mjs` · `scripts/ota-retention.mjs` · 서버 `modules/ota/` · `workers/ota-manifest/`(1.0.12 바이너리 전용) · `scripts/ota-runtime-version.mjs` · `scripts/release-note-gap.mjs` · `.fingerprintignore`
+> 관련 소스: `native/live-update.ts` · `native/adapters/rn-live-update.ts` · `lib/app-version.ts` · `features/live-update/use-running-app-version.ts` · `apps/mobile/scripts/publish-rn-ota.mjs` · `apps/mobile/scripts/ota-retention.mjs` · 서버 `modules/ota/` · `workers/ota-manifest/`(1.0.12 바이너리 전용) · `apps/mobile/scripts/ota-runtime-version.mjs` · `apps/mobile/scripts/release-note-gap.mjs` · `apps/mobile/.fingerprintignore`
 
 ## 배경
 
 스토어 심사를 거치지 않고 JS 번들과 에셋만 바꿔 내보내려고 `expo-updates` 를 쓴다. 바뀌는 것은 JS 와
-이미지뿐이다. 네이티브 의존성, 권한, `app.json` 의 네이티브 설정을 바꿨다면 스토어 바이너리를 새로
+이미지뿐이다. 네이티브 의존성, 권한, `apps/mobile/app.json` 의 네이티브 설정을 바꿨다면 스토어 바이너리를 새로
 빌드해야 한다.
 
 `expo-updates` 는 버전 번호가 아니라 `runtimeVersion` 으로 번들을 고른다. 이 값은 네이티브 트리에서
@@ -41,7 +41,7 @@ private, max-age=0`).
 EAS Update 는 쓰지 않았다. 매니페스트와 번들을 외부 서비스에 맡기지 않기 위해서다. 채널은 하나다. 어댑터의 `getChannel` 은
 `Updates.channel` 을 읽고, 값이 없으면 `production` 을 쓴다.
 
-매니페스트 주소(`app.json` 의 `updates.url`)는 네이티브 설정이라 스토어 바이너리에 박힌다. 그래서 서버로 옮긴 것은
+매니페스트 주소(`apps/mobile/app.json` 의 `updates.url`)는 네이티브 설정이라 스토어 바이너리에 박힌다. 그래서 서버로 옮긴 것은
 v1.0.13 바이너리부터다.
 
 ### 결정 2. 1.0.12 바이너리는 GitHub Releases 와 Worker 에 얼려 둔다 (사용자 지정 2026-10-30)
@@ -61,14 +61,14 @@ Cloudflare 에서 이 Worker 의 요청이 2주 넘게 0 이면 지운다(사용
 
 ### 결정 3. `runtimeVersion` 은 `fingerprint` 정책으로 계산하고, 사람이 적지 않는다
 
-`app.json` 의 `runtimeVersion` 은 `{ "policy": "fingerprint" }` 다. 네이티브가 맞지 않는 번들이 나가면
+`apps/mobile/app.json` 의 `runtimeVersion` 은 `{ "policy": "fingerprint" }` 다. 네이티브가 맞지 않는 번들이 나가면
 앱이 켜지자마자 죽고, 죽은 앱은 OTA 로 고칠 수 없다. 네이티브를 바꿀 때마다 사람이 숫자를 올리게 하면
 언젠가 잊는다. 그래서 값을 계산으로 정한다.
 
-빌드하는 동안만 생기는 파일은 루트의 `.fingerprintignore` 로 뺀다. 지금은 Kotlin 데몬의 세션 파일(`android/.kotlin/**`)
+빌드하는 동안만 생기는 파일은 앱 폴더의 `apps/mobile/.fingerprintignore` 로 뺀다. 지금은 Kotlin 데몬의 세션 파일(`android/.kotlin/**`)
 하나다. 빼지 않으면 Gradle 이 지문을 계산하는 순간에만 그 파일이 있어, 바이너리 안의 지문이 트리 계산값과 갈린다.
 
-이 때문에 지켜야 할 규칙이 있다. 지문은 커밋된 `android/` · `ios/` 와 `app.json` 에서 계산되므로,
+이 때문에 지켜야 할 규칙이 있다. 지문은 커밋된 `apps/mobile/android/` · `apps/mobile/ios/` 와 `apps/mobile/app.json` 에서 계산되므로,
 네이티브를 바꾼 트리에서 발행하면 그 번들은 지금 스토어에 있는 어느 바이너리도 받지 못한다. 네이티브를
 바꿨다면 스토어 바이너리를 새로 빌드하고, 그 바이너리를 빌드한 트리에서 발행한다. 발행한 뒤에 트리의 네이티브
 쪽이 바뀌어도 매니페스트는 아무 기기도 묻지 않는 이름으로 남는다.
@@ -121,7 +121,7 @@ TestFlight 로 받은 앱이 켜자마자 막혔다.
 
 1. 서버의 `latest-<platform>.json` 목록 끝에 그 지문을 손으로 더한다. 원본은 먼저 백업한다. 다음 OTA 발행을
    기다리면 그동안 TestFlight 와 심사가 막힌다.
-2. 같은 값을 `scripts/ota-runtime-version.mjs` 의 상수 `IN_REVIEW_RUNTIME_VERSIONS` 에 커밋한다. 발행 스크립트는 발행할
+2. 같은 값을 `apps/mobile/scripts/ota-runtime-version.mjs` 의 상수 `IN_REVIEW_RUNTIME_VERSIONS` 에 커밋한다. 발행 스크립트는 발행할
    때마다 `latest-<platform>.json` 을 통째로 다시 쓰고 목록을 `[발행 지문, ...심사 중 지문]` 으로 만든다. 같은 값은 겹쳐
    쓰지 않는다. 상수에 없으면 다음 발행이 손으로 더한 값을 지운다. 이 커밋은 다음 OTA 를 발행할 트리에 들어가야 하므로,
    그 버전의 핫픽스 기준 트리에서 딴 `hotfix/<slug>` 로 main 에 넣는다.
@@ -167,7 +167,7 @@ Play 상세 페이지의 버전으로 확인한다. 지금은 비었다. 2026-11
 | 필드 | 쓰는 곳 |
 |---|---|
 | `appVersion` | 화면에 보이는 버전. 프로토콜은 번들을 UUID `id` 로만 구분한다 |
-| `highlights` | 업데이트 모달의 `자세히 보기`. `src/data/release-notes.ts` 에서 가져온다([[ADR-052]]) |
+| `highlights` | 업데이트 모달의 `자세히 보기`. `packages/core/constants/release-notes.ts` 에서 가져온다([[ADR-052]]) |
 | `sizeBytes` | 모달의 다운로드 크기와 자동 받기 판정([[ADR-012]] 결정 2). 기기에 이미 있는 에셋은 안 받으므로 gzip 으로 압축한 번들의 크기를 쓴다(결정 13) |
 | `storeUrl` | 스토어로 보낼 주소 |
 
@@ -196,22 +196,22 @@ Play 상세 페이지의 버전으로 확인한다. 지금은 비었다. 2026-11
 어댑터의 `getCurrentVersion` 이 다음 순서로 고른다.
 
 1. OTA 번들이면 매니페스트 `extra.appVersion`
-2. 바이너리에 내장된 번들이면 `expo-constants` 의 `Constants.expoConfig.version`. 빌드할 때의 `app.json`
+2. 바이너리에 내장된 번들이면 `expo-constants` 의 `Constants.expoConfig.version`. 빌드할 때의 `apps/mobile/app.json`
    버전이다
-3. 둘 다 없으면 `package.json` 의 `version`
+3. 둘 다 없으면 `apps/mobile/package.json` 의 `version`
 
-바이너리에 내장된 번들의 매니페스트에는 `extra` 가 없다. 예전에는 이때 `package.json` 을 읽었는데,
-스토어 1.0.8 바이너리가 1.0.7 로 보였다. 스토어 릴리스는 `app.json` 만 올리기 때문이다.
+바이너리에 내장된 번들의 매니페스트에는 `extra` 가 없다. 예전에는 이때 `apps/mobile/package.json` 을 읽었는데,
+스토어 1.0.8 바이너리가 1.0.7 로 보였다. 스토어 릴리스는 `apps/mobile/app.json` 만 올리기 때문이다.
 
 더보기 화면, 앱 설정, 개발 노트는 `useRunningAppVersion` 으로 이 값을 읽는다. 부팅 때 `checkOnBoot` 가
-채운 값이고, 라이브 업데이트 런타임이 없으면 `package.json` 버전이다.
+채운 값이고, 라이브 업데이트 런타임이 없으면 `apps/mobile/package.json` 버전이다.
 
-### 결정 11. 스토어 버전은 `app.json`, OTA 버전은 `package.json` 에서 따로 올리고, 서로 비교하지 않는다
+### 결정 11. 스토어 버전은 `apps/mobile/app.json`, OTA 버전은 `apps/mobile/package.json` 에서 따로 올리고, 서로 비교하지 않는다
 
-`app.json` 은 두 플랫폼 지문의 재료다. OTA 버전을 올리려고 `app.json` 을 고치면 지문이 바뀌어 스토어
-바이너리가 그 번들을 받지 못한다. `package.json` 의 `version` 은 지문 재료가 아니다. 그래서 발행
-스크립트는 `package.json` 의 `version` 을 매니페스트 `appVersion` 으로 쓰고, `app.json` 버전과 같은지는
-보지 않는다. 다만 `package.json` 의 `scripts` 는 지문 재료다. 스토어에 게시한 뒤에는 npm 스크립트를
+`apps/mobile/app.json` 은 두 플랫폼 지문의 재료다. OTA 버전을 올리려고 `apps/mobile/app.json` 을 고치면 지문이 바뀌어 스토어
+바이너리가 그 번들을 받지 못한다. `apps/mobile/package.json` 의 `version` 은 지문 재료가 아니다. 그래서 발행
+스크립트는 `apps/mobile/package.json` 의 `version` 을 매니페스트 `appVersion` 으로 쓰고, `apps/mobile/app.json` 버전과 같은지는
+보지 않는다. 다만 `apps/mobile/package.json` 의 `scripts` 는 지문 재료다. 스토어에 게시한 뒤에는 npm 스크립트를
 더하지 않는다.
 
 OTA 버전이 스토어 버전보다 낮으면 버전을 비교하는 판정(완료 안내 등)이 틀릴 수 있다. 이 위험은
@@ -260,15 +260,15 @@ OTA 를 받을 때 실제로 받는 것은 대부분 JS 번들 하나다. 기기
 | 파일 | 확인하는 것 |
 |---|---|
 | `native/adapters/__tests__/rn-live-update.test.ts` | 결정 5: 목록에 자기 지문이 있으면 최신, 없으면 `store-required` 인지 본다. 목록이 없거나 비었거나 형식이 틀리면 `runtimeVersion` 하나로 판정하는지, 조회 실패를 삼키는지, 받을 번들이 있으면 `/latest` 를 묻지 않는지 본다 |
-| | 결정 10: OTA 번들이면 매니페스트 버전, 바이너리 번들이면 바이너리 버전, 둘 다 없으면 `package.json` 버전인지 본다 |
-| `features/live-update/__tests__/use-running-app-version.spec.tsx` | 결정 10: 스토어가 비었으면 `package.json` 버전을 쓰고, 스토어가 나중에 채워지면 화면 값도 따라 바뀌는지 본다 |
+| | 결정 10: OTA 번들이면 매니페스트 버전, 바이너리 번들이면 바이너리 버전, 둘 다 없으면 `apps/mobile/package.json` 버전인지 본다 |
+| `features/live-update/__tests__/use-running-app-version.spec.tsx` | 결정 10: 스토어가 비었으면 `apps/mobile/package.json` 버전을 쓰고, 스토어가 나중에 채워지면 화면 값도 따라 바뀌는지 본다 |
 | `lib/__tests__/app-version.test.ts` | 결정 12: `x.y.z` 와 `x.y.z+n` 만 읽고 그 밖의 표기는 거부하는지, 화면 표기와 기본 버전이 맞게 나오는지 본다 |
 | `features/live-update/__tests__/store.spec.ts` | 결정 12: 패치 번호가 올라가면 완료 안내가 뜨고 내려가면 안 뜨는지 본다(실제 `isNewerVersion` 을 쓴다) |
-| `scripts/__tests__/ota-runtime-version.test.mjs` | 결정 6: 받아 주는 목록이 발행 지문을 앞에 두고 심사 중 지문을 뒤에 붙이는지, 플랫폼마다 따로인지, 같은 값을 겹쳐 쓰지 않는지 본다. `IN_REVIEW_RUNTIME_VERSIONS` 가 지금 비어 있는지도 본다. 그래서 심사 중 지문을 넣거나 뺄 때는 이 테스트도 일부러 고쳐야 한다 |
+| `apps/mobile/scripts/__tests__/ota-runtime-version.test.mjs` | 결정 6: 받아 주는 목록이 발행 지문을 앞에 두고 심사 중 지문을 뒤에 붙이는지, 플랫폼마다 따로인지, 같은 값을 겹쳐 쓰지 않는지 본다. `IN_REVIEW_RUNTIME_VERSIONS` 가 지금 비어 있는지도 본다. 그래서 심사 중 지문을 넣거나 뺄 때는 이 테스트도 일부러 고쳐야 한다 |
 | | 결정 7: 고정한 값이 트리 계산값보다 우선하는지, 고정한 값이 발행된 판정값과 다르면 멈추는지 본다 |
 | | `--platform` 으로 고른 플랫폼만 발행하는지, 모르는 값이나 빈 값이면 던지는지, 발행하지 않는 플랫폼의 고정값은 검사에서 빠지는지 본다 |
-| `scripts/__tests__/release-note-gap.test.mjs` | 결정 8: 노트가 없거나 `items` 나 `highlights` 가 비면 발행을 막는지, 지금 맨 앞의 노트가 이 검사를 통과하는지 본다 |
-| `scripts/__tests__/ota-retention.test.mjs` | 결정 13: 최근 세 번의 발행이 쓴 파일만 남기는지, 목록에서 밀려도 지금 서버의 매니페스트가 가리키는 번들 · 압축본 · 에셋은 남기는지 본다 |
+| `apps/mobile/scripts/__tests__/release-note-gap.test.mjs` | 결정 8: 노트가 없거나 `items` 나 `highlights` 가 비면 발행을 막는지, 지금 맨 앞의 노트가 이 검사를 통과하는지 본다 |
+| `apps/mobile/scripts/__tests__/ota-retention.test.mjs` | 결정 13: 최근 세 번의 발행이 쓴 파일만 남기는지, 목록에서 밀려도 지금 서버의 매니페스트가 가리키는 번들 · 압축본 · 에셋은 남기는지 본다 |
 | 서버 `modules/ota/ota.controller.spec.ts` | 결정 1: 매니페스트를 프로토콜 헤더와 함께 내는지, 없으면 204 인지, 헤더 값이 이상하면 파일을 읽지 않고 204 인지, `latest` 가 없으면 빈 값을 200 으로 내는지 본다 |
 
 결정 13 의 압축은 단위 테스트가 없다. 발행 스크립트의 `[6/6]` 이 발행할 때마다 서버에서 번들을 받아, gzip 으로 왔는지와
@@ -280,8 +280,8 @@ jest 가 불러오지 못한다. 그래서 검사할 로직은 `ota-runtime-vers
 
 ## 열린 질문
 
-- `expo-constants` 가 `package.json` 에 직접 의존성으로 적혀 있지 않다. `getCurrentVersion` 은 `expo` 가
-  끌어온 패키지를 그대로 import 한다. `npm install expo-constants` 를 하면 범위 안 최신으로 올라가 두
+- `expo-constants` 가 `apps/mobile/package.json` 에 직접 의존성으로 적혀 있지 않다. `getCurrentVersion` 은 `expo` 가
+  끌어온 패키지를 그대로 import 한다. `pnpm add expo-constants` 로 더하면 범위 안 최신으로 올라가 두
   플랫폼 지문이 바뀌므로, 스토어 바이너리를 새로 빌드할 때 함께 직접 의존성으로 옮겨야 한다. 1.0.12
   바이너리 때는 옮기지 않았다.
 
@@ -289,7 +289,7 @@ jest 가 불러오지 못한다. 그래서 검사할 로직은 `ota-runtime-vers
 
 - ADR-011 (2026-10-19): 옛 ADR-022 · 024 · 137 · 190 · 191 · 268 · 279 · 292 를 합쳐 처음 작성
 - ADR-138 (2026-10-30): 1.0.13 부터 우리 서버가 매니페스트 · 번들 · 에셋을 내주고, 1.0.12 는 GitHub · Worker 에 얼려 두고, 번들을 gzip 으로 압축하고 최근 세 번의 발행만 남긴다(결정 1 · 2 · 4 · 8 고침, 결정 13 더함, 이슈 #803)
-- (2026-11-06) 결정 2 의 1.0.12 잠금을 마쳤다(#810 1단계). 결정 3 에 빌드 중에만 생기는 Kotlin 세션 파일을 `.fingerprintignore` 로
+- (2026-11-06) 결정 2 의 1.0.12 잠금을 마쳤다(#810 1단계). 결정 3 에 빌드 중에만 생기는 Kotlin 세션 파일을 `apps/mobile/.fingerprintignore` 로
   빼는 것을 더했다. v1.0.13 의 첫 Android 빌드가 그 파일 때문에 다른 지문을 넣었다
 - ADR-257 (2026-11-17): 결정 6 을 다시 썼다. 업로드한 바이너리의 지문을 심사 제출이 아니라 업로드한 그 자리에서 서버 목록에
   손으로 더하고 상수에도 적는다. TestFlight 로 받은 1.0.14 가 스토어 업데이트 모달에 막혔다(#1086)

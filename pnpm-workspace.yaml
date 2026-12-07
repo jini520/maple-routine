@@ -1,0 +1,31 @@
+# pnpm 작업 공간. 폴더마다 package.json 을 따로 두고 lock 파일 하나(pnpm-lock.yaml)로 함께 설치한다.
+packages:
+  - apps/*
+  - packages/*
+
+# node_modules 를 npm 처럼 패키지를 루트로 끌어올린 평평한 폴더로 만든다.
+# RN 자동 연결 · Metro · Podfile 이 패키지를 node_modules 아래 실제 폴더로 찾기 때문이다.
+# .npmrc 가 아니라 여기 두는 이유: .npmrc 에 두면 npm(npx)이 모르는 설정이라며 부를 때마다 경고한다.
+nodeLinker: hoisted
+
+# 설치 스크립트를 돌려도 되는 패키지. 나머지의 설치 스크립트는 돌리지 않는다.
+# skia 는 설치 때 네이티브 라이브러리를 정해진 폴더로 복사해서, 이것을 빼면 iOS · Android 빌드가 실패한다.
+onlyBuiltDependencies:
+  - '@shopify/react-native-skia'
+
+# 설치 스크립트가 있지만 돌리지 않는 패키지. npm 때도 돌리지 않았다. 여기 적어 두면 설치할 때마다 경고가 나오지 않는다.
+ignoredBuiltDependencies:
+  - '@firebase/util'
+  - protobufjs
+
+# 설치하면서 고쳐 쓰는 패키지. 고친 이유는 각 패치를 쓰는 문서와 테스트에 있다.
+patchedDependencies:
+  '@react-native-masked-view/masked-view@0.3.2': apps/mobile/patches/@react-native-masked-view+masked-view+0.3.2.patch
+  expo-glass-effect@57.0.5: apps/mobile/patches/expo-glass-effect+57.0.5.patch
+  expo-screen-corner-radius@1.1.0: apps/mobile/patches/expo-screen-corner-radius+1.1.0.patch
+  expo-web-browser@57.0.3: apps/mobile/patches/expo-web-browser+57.0.3.patch
+
+# 버전을 못박는 의존. npm 의 package-lock.json 에서 pnpm-lock.yaml 로 옮길 때 pnpm 이 같은 범위의 더 새 버전 하나로
+# 합친 것 가운데, 앱 번들에 들어가는 것만 npm 때 버전으로 되돌린다. reanimated 가 버전 비교에 쓰는 semver 다.
+overrides:
+  react-native-reanimated>semver: 7.8.5

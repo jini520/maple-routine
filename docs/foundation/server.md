@@ -9,6 +9,10 @@
 서버 코드는 별도 저장소 `maple-routine-server` 에 있다. 요청과 응답의 형식은 두 저장소에 따로 정의되어 있으므로, 칸을
 더하거나 바꿀 때는 양쪽을 함께 고친다.
 
+웹은 다른 주소에서 api 를 부르므로 서버가 CORS 로 허락해야 응답을 읽는다. 서버 develop 은 환경변수 `WEB_ORIGINS` 에 적은 주소만
+허락하고, 비면 CORS 를 켜지 않는다([[ADR-307]] 결정 5). 허락하는 메서드는 웹이 쓰는 GET · HEAD · POST · PUT · DELETE 이고, 캐릭터
+목록 스트림처럼 헤더를 직접 쓰는 응답도 허락 헤더를 싣는다. 앱은 브라우저가 아니라서 이 설정과 상관없다.
+
 ## 관련 소스
 
 | 파일 | 하는 일 |
@@ -21,6 +25,7 @@
 | `server/account-deletion.ts` | 계정 삭제 예약 · 예약 확인 · 취소 |
 | `server/nexon-auth.ts` | 넥슨 로그인 시작 · 세션 받기 · 세션 거두기 |
 | `server/friends-stream.ts` | 로그인 사용자의 프렌즈 조회 스트림 |
+| `server/nexon-proxy.ts` | 웹의 로그인 사용자 대신 서버가 넥슨을 부르는 길. 웹 부팅이 core 의 넥슨 요청(`nexon/http.ts`)에 꽂는다 |
 | `server/accounts.ts` | 메이플 ID 알리기 · 부계정 등록과 해제 |
 | `server/usage-events.ts` · `server/enhancement-anomalies.ts` | 사용 로그 · 강화 합계에서 빠진 줄 보내기 |
 | `server/write.ts` | 쓰기 호출의 공용 부분. 결과를 `sent` · `no-response` · `rejected` 로 나눈다 |
@@ -35,11 +40,11 @@
 
 | 경로 | 신원 | 보내는 것 | 받는 것 | 기다리는 시간 |
 |---|---|---|---|---|
-| `GET /v1/notices?limit=&kind=` | 없음 | 개수 · 분류 | 공지 목록 | 8초 |
+| `GET /v1/notices?limit=&kind=` | 없음 | 개수 · 분류 | 공지 목록. 이벤트 · 캐시샵은 배너 그림 주소와 기간을 싣는다([[ADR-057]] 결정 4) | 8초 |
 | `GET /v1/notices/:id` | 없음 | | 공지 하나 | 8초 |
 | `GET /v1/settlement` | 없음 | | `{ settling, startedAt }` | 4초 |
 | `GET /v1/manual-completion` | 없음 | | `{ bosses: [{ boss, from }] }` | 4초 |
-| `GET /v1/game-data` | 없음 | | 스무 칸. 칸마다 `updatedAt` | 4초 |
+| `GET /v1/game-data` | 없음 | | 스무 칸. 칸마다 `updatedAt`. `assets` 칸은 작은 그림을 묶은 파일 `pack` 도 싣고, 앱은 그 파일을 그림처럼 `/assets/` 에서 받는다([[ADR-020]] 결정 18) | 4초 |
 | `GET /v1/maintenance` | 없음 | | 점검 중이면 200 과 `{ maintenance: true, until }`, 아니면 204. 서버가 아니라 nginx 가 그 주소의 점검 파일로 답한다([[ADR-261]] 결정 3) | 4초 |
 | `DELETE /v1/me` | 세션 또는 메이플 ID 해시 | | 204 | 10초 |
 | `PUT /v1/me/maple-ids` | 세션 또는 메이플 ID 해시 | `{ mapleIds }`. 메인 계정의 메이플 ID 해시 | `{ mapleIds }`. 그 넥슨 계정이 가진 메이플 ID 해시 전부 | 10초 |
@@ -48,17 +53,31 @@
 | `POST /v1/usage-events` | 세션 또는 메이플 ID 해시 | 사용 로그 묶음 | `{ ok: true }` | 10초 |
 | `POST /v1/enhancement-anomalies` | 세션 또는 메이플 ID 해시 | `{ items }`. 상황마다 그 내역을 받은 계정의 메이플 ID 해시(`mapleId`) | `{ ok: true }`. 보낸 신원이 쓸 수 없는 메이플 ID 의 상황은 버린다 | 10초 |
 | `POST /v1/sync/push` | 세션 또는 메이플 ID 해시 | `{ records: [{ table, action, row }] }`. 100건 · 256KB 까지 | `{ results }`. 기록마다 받았으면 `{ ok: true, id }`, 거절이면 `{ ok: false, code, reason }` | 10초 |
+| `POST /v1/sync/import` | 세션 또는 메이플 ID 해시 | `{ table, rows }`. 처음 올리기의 굳은 날 · 강화 합계 · 기억한 레벨 가운데 한 표의 줄. 1,000줄 · 256KB 까지 | 올리기와 같은 `{ results }`. 동시 상한(`SYNC_IMPORT_MAX_RUNS`)을 넘으면 503 과 `Retry-After`(2~10초) | 10초 |
 | `POST /v1/auth/nexon/login` | 없음 | `{ platform }` | `{ authorizeUrl, redeemKey }` | 15초 |
 | `POST /v1/auth/nexon/session` | 없음 | `{ redeemKey, receipt }` | `{ status: 'ok', session }` · `{ status: 'pending' }` · 404 | 15초 |
 | `DELETE /v1/auth/nexon/session` | 세션 | | | 15초 |
 | `POST /v1/friends/stream` | 세션 | `{ tasks: [{ kind, date?, ocid? }] }` | gzip NDJSON 줄. 상한을 넘으면 503 · 세션이 죽었으면 401 | 130초 |
+| `POST /v1/nexon/request` | 세션 | `{ paths }`. 넥슨 경로와 쿼리(`ocid` · `date`)의 목록, 100개까지. 웹만 부른다 | NDJSON 스트림. 넥슨의 답이 오는 대로 경로마다 한 줄(`{ i, status, body }`)에 넥슨의 상태와 본문 그대로. 우리 키가 거절되면 그 줄이 502, 넥슨에 닿지 못하면 504, 줄이 밀리면 503. 정해 둔 경로 밖이 하나라도 있으면 요청 전체가 400, 세션이 죽었으면 401 | 경로마다 10초 |
 
 쓰기 요청의 신원은 넥슨으로 로그인한 사용자는 세션, API 키 사용자는 메인 키의 메이플 ID 해시다. 1.0.15 서버는 키 해시를 받지
 않는다. 키 사용자가 로그인하면 앱은 같은 메이플 ID 의 키를 서버에 알리지 않고 기기에서 거둔다. 로그인 세션으로 메이플 ID 를
 알릴 때 서버가 같은 메이플 ID 의 넥슨 계정 줄을 로그인 줄로 합친다([[ADR-017]] 결정 9, [[ADR-101]] 결정 25).
 
-1.0.15 서버에는 기기 간 동기화의 받기 · 올리기 · 데이터 삭제 경로(`POST /v1/sync/pull` · `/v1/sync/push` · `/v1/sync/clear`)가 있다.
-앱은 셋을 모두 부른다(`foundation/server-sync.md` 의 `올리기` · `받기` · `데이터 삭제`). 요청과 응답의 모양은 [[ADR-099]] 결정 66 에 있다.
+1.0.15 서버에는 기기 간 동기화의 받기 · 올리기 · 데이터 삭제 경로(`POST /v1/sync/pull` · `/v1/sync/push` · `/v1/sync/clear`)와 처음
+올리기 경로(`POST /v1/sync/import`)가 있다. 앱은 넷을 모두 부른다(`foundation/server-sync.md` 의 `처음 동기화` · `올리기` · `받기` ·
+`데이터 삭제`). 요청과 응답의 모양은 [[ADR-099]] 결정 66 · 71 에 있다. 받기는 굳은 날을 넥슨 계정 · API 종류마다 날짜가 이어진
+구간 한 줄로 싣는다. 날짜마다 실으면 빈 기기 받기의 대부분이 굳은 날이었다. 받기 요청에 `count` 를 주면 표마다 남은 줄 수를 싣는다.
+로그인 뒤 받기가 진행 모달에 전체 줄 수를 보이는 데 쓴다.
+
+처음 올리기 경로는 한 요청을 트랜잭션 하나로 적고, 주인 잠금을 한 번 잡은 뒤 통과한 줄을 여러 줄 `INSERT` 로 넣는다. 출시
+직후 모든 기기가 처음 동기화로 한꺼번에 올리는 몰림을 이 경로만의 동시 상한으로 다스린다. 상한은 DB 연결 풀(`DATABASE_POOL_MAX`)보다 작아야 하고,
+아니면 서버가 뜨지 않는다. 받기 · 올리기 · 넥슨 로그인의 세션 조회에 연결이 남아야 잠금 밖의 사용자가 막히지 않기 때문이다.
+
+웹의 넥슨 로그인 사용자는 프렌즈 밖 경로(`character/basic` · 메소 획득량의 경로들)를 `POST /v1/nexon/request` 로 부른다. 앱은 같은
+경로를 번들의 개발자 키로 넥슨에 직접 부른다. 웹 번들에는 개발자 키를 넣지 않기 때문이다. 웹은 50ms 동안 들어온 경로를 모아 요청
+하나로 보내고, 서버는 답이 오는 대로 경로마다 한 줄씩 흘린다. 한 건씩 보내면 앱 박스 nginx 의 속도 제한(IP 당 초당 10건)에 걸려
+줄을 세워야 했다. 서버가 부르는 경로와 응답을 바꾸는 규칙은 [[ADR-307]] 결정 4 에 있다.
 
 ## 신원 헤더
 

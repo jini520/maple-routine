@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-009 · ADR-064 · ADR-087 결정 5 · ADR-088 결정 1 · 2 · ADR-089 결정 1 · 2 · 4 · ADR-104 · ADR-105 결정 1 · 2 · ADR-122 · ADR-179 결정 1 · 2 · 3
-> 관련 소스: `src/data/job-themes.json` · `types/theme.ts` · `lib/theme/` · `lib/color.ts` · `src/theme/` · `features/theme/store.ts` · `storage/theme.ts` · `tailwind.config.js` · `app/settings/SettingsThemeScreen.tsx` · `app/settings/ThemeSelector.tsx` · `app/settings/SettingsActionBar.tsx`
+> 관련 소스: `apps/mobile/src/data/job-themes.json` · `types/theme.ts` · `lib/theme/` · `lib/color.ts` · `apps/mobile/src/theme/` · `features/theme/store.ts` · `storage/theme.ts` · `native/theme-appearance-port.ts` · `apps/mobile/tailwind.config.js` · `app/settings/SettingsThemeScreen.tsx` · `app/settings/ThemeSelector.tsx` · `app/settings/SettingsActionBar.tsx`
 
 ## 배경
 
@@ -23,7 +23,7 @@
 
 ### 결정 1. 테마는 `job-themes.json` 한 곳에 등록한다
 
-`src/data/job-themes.json` 의 키가 테마 이름이고, 값이 그 테마의 토큰 38개와 `mode` · `category`(와 선택 사항인 `background`)다.
+`apps/mobile/src/data/job-themes.json` 의 키가 테마 이름이고, 값이 그 테마의 토큰 38개와 `mode` · `category`(와 선택 사항인 `background`)다.
 
 - `ThemeName` 타입은 JSON 키에서 만든다. 테마 목록 · 타입 확인 · 선택 화면 · 라이트/다크 판정 · 토큰 주입이 모두 이 파일을
   따르므로, 테마를 더할 때는 JSON 블록 하나만 더하면 된다. 다른 파일을 손으로 맞추지 않는다.
@@ -134,12 +134,12 @@ OS 가 그리는 부분의 명암이 이 값을 따른다. 이 부분들은 기�
 ### 결정 6. 토큰은 NativeWind `vars()` 로 렌더 트리에 전달한다
 
 - `theme/theme-vars.ts` 의 `buildThemeVariables` 가 테마 정의를 `--color-*` 이름과 값의 맵으로 만들고, `ThemeProvider` 가 그 맵을
-  `vars()` 로 루트 `View` 에 적용한다. `className`(`bg-primary` · `text-text-muted`)이 `tailwind.config.js` 의 `var(--color-*)` 를
+  `vars()` 로 루트 `View` 에 적용한다. `className`(`bg-primary` · `text-text-muted`)이 `apps/mobile/tailwind.config.js` 의 `var(--color-*)` 를
   읽으므로, 컴포넌트는 그대로 두고 맵만 바꾸면 테마가 바뀐다.
 - 변수 이름은 `mediaInkMuted` → `--color-media-ink-muted` 규칙이다. 한 글자라도 다르면 NativeWind 가 못 찾은 변수를 버려 색이
-  조용히 사라진다. `tailwind.config.js` 의 토큰 색은 값이 아니라 `var()` 를 가리키고, v3 기본 팔레트는 남기지 않는다.
+  조용히 사라진다. `apps/mobile/tailwind.config.js` 의 토큰 색은 값이 아니라 `var()` 를 가리키고, v3 기본 팔레트는 남기지 않는다.
 - 루트 `View` 는 테마의 `bg` 로 칠한다. 화면 밖으로 흰 바탕이 보이지 않게 하려는 것이다.
-- 테마를 고르면 `features/theme/store.ts` 가 저장하고, `ThemeAppearancePort` 가 그 값을 `theme/appearance-store.ts` 에 전달한다.
+- 테마를 고르면 `features/theme/store.ts` 가 저장하고, `ThemeAppearancePort`(`native/theme-appearance-port.ts`)가 그 값을 `theme/appearance-store.ts` 에 전달한다.
   `ThemeProvider` 가 그것을 구독한다. 상태바와 하단 내비 명암도 이때 `mode` 로 바꾼다.
 - 테마 컨텍스트가 없으면 기본 테마로 대신하지 않고 던진다. 대신하면 색이 틀린 화면이 조용히 그려진다.
 
@@ -222,7 +222,7 @@ text-muted → media-ink-muted
 | 곳 | 값 | 이유 |
 |---|---|---|
 | 난이도 배지 | 다섯 난이도의 고정 색 | 게임 고유 색이라 테마를 따르면 뜻이 깨진다 |
-| 고가 드롭의 빛과 글자 | `constants/style/aurora.ts` 의 오로라 색([[ADR-092]] 결정 1) | 모든 테마에 같은 연출이다 |
+| 고가 드롭의 빛과 글자 | `packages/tokens/aurora.ts` 의 오로라 색([[ADR-092]] 결정 1) | 모든 테마에 같은 연출이다 |
 | 네이티브 스플래시 배경 | `#F58B0F` | 앱이 뜨기 전이라 고른 테마를 모른다 |
 | 결산 안내 줄 | 결정 9 | 앱 상태를 알린다 |
 
@@ -232,7 +232,7 @@ text-muted → media-ink-muted
 |---|---|
 | `lib/__tests__/theme-registry.spec.ts` | 결정 1: 테마 목록이 JSON 키와 같은지, 기본 테마가 맨 앞인지, 분류 순서 다음 JSON 순서인지, 분류별 묶음과 빈 분류 감춤, 등록되지 않은 이름을 걸러내는지 본다. 결정 7: 카드 안 표면이 페이지로 새지 않는지, 완료 배지가 `시작 안함` 배지와 구별되는지 본다 |
 | `lib/__tests__/theme-derive.spec.ts` | 결정 3: 38개를 빠짐없이 만드는지, `overrides` 가 이기는지, 글자 AA, `on-*` 이 흑백이 아니고 색조를 띠는지, `X-ink` 가 원색을 지키고 안 보일 때만 고치는지, `track` 이 `surface-2` 인지 본다. 결정 4: 증감 색의 휴와 AA 를 본다. 결정 5: 대비 측정이 실패로 던지지 않고 목록을 내는지 본다. 결정 7: 미디어 스코프와 완료 배지를 본다 |
-| `theme/__tests__/theme-vars.test.ts` | 결정 6: 변수 이름 규칙, 배경이 변수로 새지 않는지, `tailwind.config.js` 와 이름이 맞물리는지를 본다. 결정 7: `.media-scope` 가 카드 안 표면 · 글자를 빠짐없이 다시 선언하는지 본다. 결정 8: 시트 스코프가 다크에서만 넷을 올리고 순서를 지키는지, 폭이 미디어 스코프와 같은지 본다. 결정 9: `card-body` · `stats-section` · 결산 색을 본다 |
+| `theme/__tests__/theme-vars.test.ts` | 결정 6: 변수 이름 규칙, 배경이 변수로 새지 않는지, `apps/mobile/tailwind.config.js` 와 이름이 맞물리는지를 본다. 결정 7: `.media-scope` 가 카드 안 표면 · 글자를 빠짐없이 다시 선언하는지 본다. 결정 8: 시트 스코프가 다크에서만 넷을 올리고 순서를 지키는지, 폭이 미디어 스코프와 같은지 본다. 결정 9: `card-body` · `stats-section` · 결산 색을 본다 |
 | `theme/__tests__/ThemeProvider.test.tsx` | 결정 6: `className` 이 지금 테마 색으로 풀리는지, 테마를 바꾸면 따라가는지, 컨텍스트가 없으면 던지는지, 루트 바탕색을 본다. 결정 7: `MediaScope` 안의 기준을 본다 |
 | `storage/__tests__/theme.spec.ts` | 결정 1: 모르는 값을 `null` 로 읽는지 본다 |
 | `app/settings/__tests__/ThemeSelector.test.tsx` | 결정 10: 선택 상태와 누름, 분류 제목 순서, 빈 분류 감춤, 작은 화면이 그 테마 색으로 칠해지는지, 그림 아이콘이 배경 그림 있는 테마에만 붙는지, 배경 그림을 읽지 않는지, 2열 폭, 칸에 테두리가 없는지 본다 |

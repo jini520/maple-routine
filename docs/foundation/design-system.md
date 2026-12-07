@@ -1,6 +1,7 @@
 # 디자인 시스템
 
-여러 화면이 함께 쓰는 부품과 화면 틀을 다룬다. 공용 부품은 `components/` 의 계층 디렉터리 넷에 있다.
+여러 화면이 함께 쓰는 부품과 화면 틀을 다룬다. 앱과 웹이 함께 따르는 규칙과 값은 앞쪽에 두고, 앱의 부품과 화면 틀은 `## 앱`, 웹의 것은
+`## 웹` 에 나눠 적는다([[ADR-003]] 결정 11). 두 플랫폼은 그리는 라이브러리가 달라 부품 코드를 함께 쓰지 않고, 같은 모양을 각자 그린다.
 
 ## 디자인 작업 전에
 
@@ -32,7 +33,7 @@
 - **기능을 알려 주는 아이콘을 장식으로 바꾸지 않는다.** 새로고침 아이콘처럼 모양이 기능을 설명하는 것은 그대로 둔다.
 - **난이도 배지는 정식 디자인이다.** `Badge` 의 값을 그대로 쓰고 배치만 바꾼다.
 - **수입은 빨강 `rise-ink`, 지출은 파랑 `fall-ink` 다.** 진하기로 순위를 나타내는 한 색 표현도 그대로 둔다.
-- **게임 연출의 색은 `src/assets/` 의 그림을 분석해 뽑는다.** 웹에서 찾지 않는다.
+- **게임 연출의 색은 `apps/mobile/src/assets/` 의 그림을 분석해 뽑는다.** 웹에서 찾지 않는다.
 - **누르는 동안 흐려지게 하지 않는다.** 카드 · 버튼 · 글자 링크 · 입력 칸 모두 같다. 아래 `누름 표시` 절에 있다.
 
 옛 디자인을 따라 할 필요는 없다. 새 안이 낫다고 보면 옛 디자인을 바꾼다. 다만 `CharacterRail` 은 기존 모양을 그대로 쓴다.
@@ -52,10 +53,69 @@
 | [[ADR-150]] | 모든 페이지의 FAQ |
 | [[ADR-250]] | 누름 표시. 누르는 동안 흐려지지 않는다 |
 | [[ADR-191]] | 화면 크기 구간 · 오른쪽 레일 화면 · 태블릿은 바형 폰 배치 그대로 |
+| [[ADR-307]] | 웹의 기술(Next.js · Tailwind CSS v4 · Pretendard) · 주소 · 테마 |
+| [[ADR-335]] | 웹 화면 디자인. 페이지 틀 · 상단 바 · footer 와 페이지마다 정한 것 |
 
 색 토큰과 테마 배경은 [[ADR-054]] · [[ADR-055]], 하단바와 화면 전환은 [[ADR-059]] 에 있다.
 
-## 계층
+## 함께 쓰는 값
+
+앱과 웹이 같은 값을 써야 하는 것은 `packages/tokens` 에 둔다. 한쪽에만 적으면 그쪽만 고쳐져 두 화면이 갈린다. 화면 색은 앱(직업 테마)과
+웹(라이트 · 다크)이 따로라 여기 없다([[ADR-086]] 결정 6). 보스 난이도 배지 색 · 고가 드롭의 오로라 색 · 고가 드롭 연출의 배경색만 테마와 상관없는 색이라 여기 둔다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `packages/tokens/typography.cjs` | 글자 크기 · 줄 높이 · 굵기 표. 앱은 `apps/mobile/tailwind.config.js`, 웹은 `apps/web/tailwind.config.cjs` 가 Tailwind 의 글자 계단으로 읽는다. 어떤 역할에 어떤 값을 쓰는지는 [글자 체계](./design-system/typography.md) 에 있다 |
+| `packages/tokens/icon-paths.ts` | lucide 에 없는 그림 아이콘 다섯(단풍잎 · 배낭 · 카카오톡 · 수익 · 원 없는 물음표)의 좌표. 앱의 `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkIcon` 과 웹의 `components/atoms/icons.tsx` 가 같은 좌표로 그린다 |
+| `packages/tokens/splash-leaf.ts` · `splash-wordmark.ts` | 스플래시의 잎 경로와 `메이플 루틴` 글자 패스. 앱의 스플래시 · 로그인 화면과 웹 로그인 창의 이름 묶음(`NameLockup`)이 같은 그림을 그린다 |
+| `packages/tokens/difficulty-badge.ts` | 보스 난이도 배지(이지 · 노말 · 하드 · 카오스 · 익스트림)의 칠 · 테두리 · 글자 · 글자 그림자 색. 앱의 `Badge` 와 웹의 `DifficultyBadge` 가 같은 값으로 그린다. 테마와 상관없이 같은 색이다 |
+| `packages/tokens/aurora.ts` | 고가 드롭의 오로라 색(`AURORA`) · 오로라 글자 그라디언트(`AURORA_TEXT`) · 홀로그램 금속 띠 색(`HOLO_METAL`). 앱과 웹의 `HologramSheen` · `ValuableDropMark` · `AuroraText` 가 같은 값으로 그린다. 고가라는 뜻이 테마마다 다른 색이 되면 안 되어 테마와 상관없다 |
+| `packages/tokens/drop-effect.ts` | 고가 드롭 연출의 배경(바탕색과 아래 청록 · 위 보라 타원 두 겹, `DROP_EFFECT_BACKDROP`)과 가운데 아이템의 자리 · 크기 · 빛기둥 바닥까지의 거리(`DROP_EFFECT_ITEM`). 앱과 웹의 `DropEffectOverlay` 가 같은 값으로 그린다([[ADR-092]] 결정 8) |
+
+## 시안
+
+시안을 만들 때 지키는 것이다(사용자 지정).
+
+- **시안은 Figma `maple-routine` 에서 그 화면의 페이지(`App/<화면>` · `Web/<화면>`)에 부품 인스턴스로 그린다**([[ADR-086]] 결정 8). 지금 화면 바로 옆에서 견주어 보고, 고른 안이 그대로 그 페이지의 화면이 되게 하려는 것이다. 움직임이나 실제 웹 동작을 봐야 하는 시안만 아티팩트로 만든다. 그리는 법은 [Figma](./design-system/figma.md) 에 있다.
+
+- **앱 부품을 베껴 그린다.** `apps/mobile/src/components/` 의 실제 부품과 `apps/mobile/src/assets/` 의 그림을 먼저 확인하고 그린다.
+- **글자는 Pretendard 로 그린다.** 크기와 두께는 [글자 체계](./design-system/typography.md) 의 값을 쓴다.
+- **시안은 변형이다.** 이미 정한 방식은 고정하고 모양만 여러 가지로 그린다. 방식을 새로 늘어놓지 않는다.
+- **말한 것만 바꾼다.** 색 체계처럼 짚지 않은 요소는 그대로 둔다. 결과가 어색해 보여도 고치지 말고 말로 짚는다.
+- **디자인 원칙과 역할표에는 말이 없어도 맞춘다.** 기존 디자인이 `디자인 원칙` 에 어긋나면 그대로 베끼지 않고 고쳐 그린다. 글자는 크기부터 고르지 않고 그 글자의 역할을 찾아 표의 값을 쓴다. 어긋난 모양을 그대로 그리면 고를 안이 전부 정책 밖이 되기 때문이다.
+- **새 안을 물으면 기존 안에 더한다.** 지우는 것은 버리라는 말이 있을 때만이다.
+
+웹 시안은 라이트 · 다크 둘을 나란히 놓는다. 모바일 폭은 앱 디자인을 그대로 쓰고, 넓은 화면은 앱의 단계 · 부품 · 동작을 그대로 둔 채 배치만
+넓은 폭에 맞게 다시 놓는다([[ADR-335]] 결정 1, 사용자 지정). 웹은 앱의 직업 테마를 쓰지 않는다. 디자인 원칙(테두리 없음 등)과
+앱 부품의 모양(세그먼트 · 버튼 · 스테퍼 등)은 웹에도 그대로 쓴다([[ADR-086]] 결정 6, 사용자 지정). 아래 테마 이야기는 앱 시안의 것이다.
+
+앱 시안은 앱의 테마를 전부 함께 보여 준다. Figma 에서는 같은 틀을 여섯 번 놓고 틀마다 테마 모드를 고른다. 지금은 `apps/mobile/src/data/job-themes.json` 의
+여섯(머쉬맘 · 혼테일 · 레테 · 렌 · 엔젤릭버스터 · 검은마법사)이다. 테마가 늘면 시안에도 더한다.
+
+테마마다 라이트 · 다크와 색이 달라서, 한 테마에서 괜찮던 대비가 다른 테마에서 깨질 수 있다.
+고르기 전에 그것을 보이려고 전부 놓는다. 색은 추정하지 않고 `job-themes.json` 의 토큰 값을 그대로 쓴다.
+
+배경 그림이 있는 테마(혼테일 · 검은마법사)는 그 그림을 깔고 그 위에 시안을 놓는다. 그림은
+`apps/mobile/src/assets/themes/` 의 파일을 그대로 쓴다. 카드와 글자는 앱에서 그림 위에 보이므로, 색만 놓고
+보면 그림 위에서의 대비를 확인할 수 없다.
+
+낮은 화면에서 어떻게 보이는지 다루는 시안이면 아래 세 기기를 함께 그린다(사용자 지정). 셋 다 키보드가
+올라오면 남는 높이가 작아서, 큰 화면에서 들어가던 것이 여기서 넘친다.
+
+| 기기 | 화면 | 앱이 쓰는 크기 | 키보드 높이(한글 · 영문 / 숫자 패드) |
+|---|---|---|---|
+| 갤럭시 Z 폴드8 | 외부 화면 1248×1972 · 428ppi | 약 447×706dp. 화면 배율을 실제 밀도로 다시 계산한 값이다 | 아직 모른다(#759) |
+| 아이폰 듀오 | 외부 화면 1398×2034 · 460ppi | 466×678pt(@3x) | 304.7 / 269.7pt |
+| 아이폰 SE 2 | 750×1334 | 375×667pt | 260.5 / 235.5pt |
+
+키보드 높이는 iOS 시뮬레이터(SE 2 는 27.0, 듀오는 27.1)에서 잰 값이다. 키보드 윗변부터 화면 바닥까지이고, 추천 단어 줄이 들어 있다.
+듀오 외부 화면에는 위쪽 상태바가 없고, 오른쪽에 폭 약 84pt 의 세로 레일(시계 · 버튼)이 있다. 그래서 Safari 의 웹 화면 폭은 382 다.
+네이티브 앱에는 창을 466×678 그대로 주고, 레일은 오른쪽 안전영역 84 로 넘긴다. 위쪽 안전영역은 0, 아래쪽은 34 다(iOS 27.1 시뮬레이터, 2026-11-10).
+시계와 와이파이 표시는 레일 위쪽(x 398 ~ 438, y 87 ~ 151)에서 앱 화면 위에 그려진다.
+
+## 앱
+
+### 계층
 
 | 디렉터리 | 들어가는 것 |
 |---|---|
@@ -66,9 +126,9 @@
 
 위 계층은 아래 계층만 가져다 쓴다. `components/__tests__/layer-dependencies.test.ts` 가 검사한다.
 
-## 부품 목록
+### 부품 목록
 
-### atoms
+#### atoms
 
 | 부품 | 하는 일 |
 |---|---|
@@ -87,7 +147,7 @@
 | `AnimatedNumber` | 값이 바뀌면 목표까지 굴러가는 숫자 |
 | `Icon` | 커스텀 아이콘(`ProfitIcon` · `GearIcon` · `MapleLeaf` · `BackpackIcon` · `QuestionMarkIcon`)과 lucide 아이콘 등록(`lucide.ts`). `KakaoTalkIcon` 은 카카오 공식 파일 그대로라 색을 받지 않는다. 상표 변형이 금지돼서다([[ADR-052]] 결정 9) |
 
-### molecules
+#### molecules
 
 | 부품 | 하는 일 |
 |---|---|
@@ -115,7 +175,7 @@
 | `BossRingPortrait` | 보스 초상에 난이도 배지와 같은 색의 고리를 두르고 아래에 난이도 배지를 걸친 것. 난이도가 없으면 같은 자리에 초상만 그린다. 파티 스케줄 캐릭터 칸 · 통계 보스별 수입 타일([[ADR-051]] 결정 16 · [[ADR-002]] 결정 10) |
 | `CharacterGroupLabel` | 캐릭터별 묶음 왼쪽의 얼굴 · 이름 열 |
 | `GroupHeader` | 목록 묶음 위의 제목 줄. 묶음 이름(`text-xs font-bold`), 6 띄운 흐린 수(`text-xs`), 줄 오른쪽 끝에 붙일 것(시즌 배지). 수가 없으면 이름만 선다. 컨텐츠 · 보스 스케줄러와 두 관리 화면이 쓴다([[ADR-035]] 결정 2) |
-| `DonutRing` | 비중 도넛. 조각 사이 틈 · 둥근 모서리, 조각이 없으면 회색 링. 조각 색은 `donut-steps.ts` 가 테마 `primary` 로 만드는 다섯 단계([[ADR-074]] 결정 6) |
+| `DonutRing` | 비중 도넛. 조각 사이 틈 · 둥근 모서리, 조각이 없으면 회색 링. 조각 경로는 웹 도넛과 같은 core `lib/donut-paths.ts` 이고, 조각 색은 `donut-steps.ts` 가 테마 `primary` 로 만드는 다섯 단계([[ADR-074]] 결정 6) |
 | `SparkLine` | 눈금 없는 작은 꺾은선과 옅은 채움 · 끝 점. 값이 둘 미만이면 가운데 평평한 선. MASPI 카드 · 시세 줄 · today 위젯([[ADR-071]] 결정 13) |
 | `DifficultyExpander` | 난이도를 고르는 곳 모두가 쓰는 고르개. 고른 난이도 배지가 펼쳐져 모든 난이도가 된다. 오른쪽 끝에 붙으면 `align="end"` 로 왼쪽으로 펼치고 화살표도 왼쪽에 선다. 펼친 줄 뒤에 바탕을 깔지 않는다([[ADR-074]] 결정 8, [[ADR-093]] 결정 2 · 3) |
 | `FadedIllustration` · `IllustratedCard` | 카드 안 일러스트와 베일 · 그림을 까는 카드 껍데기. 카드 안 글자의 색 기준을 그림 위 색(`media-*`)으로 바꾼다 |
@@ -126,7 +186,7 @@
 | `AuroraText` | 오로라 그라디언트 글자([[ADR-092]]) |
 | `PeriodStepper` | 기간 이동 줄. 다섯 화면이 함께 쓴다([[ADR-092]] 결정 10) |
 
-### organisms
+#### organisms
 
 | 부품 | 하는 일 |
 |---|---|
@@ -149,7 +209,7 @@
 | `DropEffectOverlay` | 고가 드롭 연출([[ADR-045]]) |
 | `HologramSheen` | 고가 드롭 카드 · 보스 행 전면에 깔리는 오로라 금속빛. 금속 띠와 오로라 띠가 5초 경로를 따라 엇갈려 흐른다([[ADR-092]] 결정 2) |
 
-### templates
+#### templates
 
 | 부품 | 하는 일 |
 |---|---|
@@ -158,17 +218,16 @@
 | `PageHeader` · `PageHeaderTitleRow` | 헤더 셸 · 제목 줄과 갱신 시각 줄 |
 | `ThemeBackdrop` | 화면마다 함께 그리는 배경 이미지([[ADR-055]]) |
 
-## 관련 소스
+### 관련 소스
 
 | 파일 | 하는 일 |
 |---|---|
 | `lib/nativewind-interop.ts` | 써드파티 컴포넌트의 `className` 등록(`Svg` · `LinearGradient` · `AnimatedView` · `withIconInterop`) |
-| `typography.cjs` | 글자 크기 · 줄 높이 · 굵기 표. 어떤 역할에 어떤 값을 쓰는지는 [글자 체계](./design-system/typography.md) 에 있다 |
 | `components/atoms/Text/font-scaling.ts` · `app-font.ts` | 글자 크기 · 줄 높이에 앱 배수 곱하기 · 글꼴 이름과 기본 글자 스타일 |
-| `lib/text-size.ts` · `theme/text-scale.ts` | 글자 크기 네 단계와 배수 · 지금 배수를 담는 한 칸 저장소(`useTextScale`) |
+| `lib/text-size.ts` · `features/text-size/scale.ts` · `theme/text-scale.ts` | 글자 크기 네 단계와 배수 · 지금 배수를 담는 한 칸 저장소 · 그 칸에 상한을 걸어 읽는 훅(`useTextScale`) |
 | `lib/screen-layout.ts` | 화면 크기 구간과 콘텐츠 폭(`resolveScreenLayout` · `useScreenLayout`) |
 | `lib/safe-area.ts` | 화면이 쓰는 위아래 안전영역 값(안드로이드 하한 48 · 34, 오른쪽 레일 화면의 위쪽 + 24) |
-| `lib/image-aspect.ts` · `lib/image-crop.ts` | 이미지 두 축 지정 · 크롭 배치 |
+| `lib/image-aspect.ts` · `lib/image-crop-layout.ts` | 이미지 두 축 지정 · 크롭 배치 |
 | `lib/modal-metrics.ts` · `lib/number-pad-metrics.ts` · `lib/place-dropdown.ts` · `lib/popover-anchor.ts` | 모달 상한 · 숫자 판 판정 · 드롭다운과 팝오버 위치 · 꼬리 위치 |
 | `lib/shadow.ts` · `lib/fab-metrics.ts` | `boxShadow` 변환 · 떠 있는 원의 위치와 그림자 |
 | `hooks/useLoopedValue.ts` · `useSlidingThumb.ts` · `usePopoverPlacement.ts` · `usePullRefresh.ts` | 반복 모션 · 세그먼트 상자 · 팝오버 위치 · 당긴 회차 |
@@ -177,10 +236,10 @@
 | `features/input-card/store.ts` · `keyboard-height.ts` · `storage/keyboard-height.ts` | 입력 카드 열기 · 기기 키보드 높이 저장 |
 | `features/input-card/meso-unit.ts` · `storage/meso-unit.ts` | 금액 칸마다 고른 단위 기억 |
 | `theme/ThemeProvider.tsx` | 앱 루트 바탕색 |
-| `android/.../AppFeatureFlags.kt` | 안드로이드 RN 플래그(`enablePreparedTextLayout` 켜기 · `enableFontScaleChangesUpdatingLayout` 끄기) |
-| `android/.../PhysicalDensity.kt` | 안드로이드 화면 배율을 실제 밀도로 다시 계산 |
+| `apps/mobile/android/.../AppFeatureFlags.kt` | 안드로이드 RN 플래그(`enablePreparedTextLayout` 켜기 · `enableFontScaleChangesUpdatingLayout` 끄기) |
+| `apps/mobile/android/.../PhysicalDensity.kt` | 안드로이드 화면 배율을 실제 밀도로 다시 계산 |
 
-## 화면 틀
+### 화면 틀
 
 | 항목 | 동작 |
 |---|---|
@@ -194,7 +253,7 @@
 | 화면 배율 | 안드로이드 1dp 의 실제 길이를 아이폰 17 Pro 의 1pt(1인치에 153.33)에 맞춘다. 시스템 확대는 따르되 화면 폭이 320 보다 좁아지지 않는다. 모든 화면은 폭 320 에서 깨지지 않아야 한다 |
 | 글꼴 | Pretendard. 굵기는 400 · 600 · 700 |
 
-## 화면 크기
+### 화면 크기
 
 화면 크기 구간은 `lib/screen-layout.ts` 의 `resolveScreenLayout` 하나가 정한다. 화면마다 따로 판정하면 기준이 갈리기
 때문이다. 왜 이렇게 나눴는지는 [[ADR-191]] 에 있다.
@@ -216,7 +275,7 @@
 이라 그대로 두면 헤더가 화면 위 끝에 붙기 때문이다. 세로 막대 · ＋ · 토스트는 아래쪽 안전영역을 그대로 기준으로 삼는다.
 ＋ 는 콘텐츠 오른쪽 끝에서 16, 아래쪽 안전영역 위 12 에 뜬다.
 
-## 상태 표시
+### 상태 표시
 
 | 상황 | 부품 | 모습 |
 |---|---|---|
@@ -232,7 +291,7 @@
 
 문구는 대기가 `~하고 있어요`, 실패가 `~습니다` 로 끝난다.
 
-## 당겨서 새로고침
+### 당겨서 새로고침
 
 | 화면 | 당기면 다시 받는 것 |
 |---|---|
@@ -245,7 +304,7 @@
 인디케이터는 OS 것이고 사용자가 당긴 동안만 돈다. 상단 페이드 아래로 내려 그린다(iOS 페이드 높이 ·
 안드로이드 페이드 높이 − 24). 화면에 그릴 것이 없을 때만 400ms 뒤 로딩 모달이 뜬다.
 
-## 떠 있는 것
+### 떠 있는 것
 
 | 부품 | 열기 | 닫기 | 높이 |
 |---|---|---|---|
@@ -259,7 +318,7 @@
 
 그리는 순서는 아래에서 위로 `화면 < 하단바 < 바 위 슬롯 < 안내 · 토스트 < 시트 < 입력 카드` 다.
 
-## 누름 표시
+### 누름 표시
 
 앱의 어떤 것도 누르는 동안 흐려지지 않는다(사용자 지정, [[ADR-250]] 결정 1). 카드 · 버튼 · 글자 링크 · 입력 칸 모두
 같다. `active:opacity-*` · `TouchableOpacity` · `activeOpacity` 를 쓰지 않고, `Pressable` 의 `style` 함수에서 `pressed` 로
@@ -269,52 +328,196 @@
 누르는 동안 바탕색이 바뀌는 것(`active:bg-*`), 보스 스케줄러 카드가 살짝 작아지는 것(`active:scale-[.985]`), 머리 원 버튼과
 하단바 ← 원이 커지고 누름 바탕이 깔리는 것은 흐려짐이 아니라 그대로 둔다. 막힌 버튼을 흐리게 그리는 것도 누름 표시가 아니라 그대로 둔다([[ADR-250]] 결정 2).
 
-## 모서리
+### 모서리
 
 앱에는 뾰족한 모서리를 되도록 두지 않는다(사용자 지정). 색을 칠한 조각은 작아도 모서리를 둥글게 깎는다.
 띠 · 세로선 · 막대처럼 사각형으로 그리기 쉬운 조각이 특히 그렇다. 시간표의 3시간 띠는 `rounded-md`,
 지금 시각 선은 `rounded-full` 이다.
 
-## 시안
+## 웹
 
-시안을 만들 때 지키는 것이다(사용자 지정).
+웹은 Next.js 와 Tailwind CSS v4 로 그린다([[ADR-307]] 결정 8). 앱 부품의 구조와 모양을 따르고 색만 웹 것을 입힌다([[ADR-335]] 결정 2).
+화면의 디자인 결정은 [[ADR-335]] 에 있다.
 
-- **시안은 Figma `maple-routine` 에서 그 화면의 페이지(`App/<화면>` · `Web/<화면>`)에 부품 인스턴스로 그린다**([[ADR-086]] 결정 8). 지금 화면 바로 옆에서 견주어 보고, 고른 안이 그대로 그 페이지의 화면이 되게 하려는 것이다. 움직임이나 실제 웹 동작을 봐야 하는 시안만 아티팩트로 만든다. 그리는 법은 [Figma](./design-system/figma.md) 에 있다.
+### 관련 소스
 
-- **앱 부품을 베껴 그린다.** `src/components/` 의 실제 부품과 `src/assets/` 의 그림을 먼저 확인하고 그린다.
-- **글자는 Pretendard 로 그린다.** 크기와 두께는 [글자 체계](./design-system/typography.md) 의 값을 쓴다.
-- **시안은 변형이다.** 이미 정한 방식은 고정하고 모양만 여러 가지로 그린다. 방식을 새로 늘어놓지 않는다.
-- **말한 것만 바꾼다.** 색 체계처럼 짚지 않은 요소는 그대로 둔다. 결과가 어색해 보여도 고치지 말고 말로 짚는다.
-- **디자인 원칙과 역할표에는 말이 없어도 맞춘다.** 기존 디자인이 `디자인 원칙` 에 어긋나면 그대로 베끼지 않고 고쳐 그린다. 글자는 크기부터 고르지 않고 그 글자의 역할을 찾아 표의 값을 쓴다. 어긋난 모양을 그대로 그리면 고를 안이 전부 정책 밖이 되기 때문이다.
-- **새 안을 물으면 기존 안에 더한다.** 지우는 것은 버리라는 말이 있을 때만이다.
+| 파일 | 하는 일 |
+|---|---|
+| `apps/web/src/app/globals.css` | 색 변수의 라이트 · 다크 값 · 글꼴 · 문서 바탕 · 커서 · 모달이 연 동안의 스크롤 잠금. Tailwind 기본 색과 글꼴은 지운다 |
+| `apps/web/src/components/atoms/AnimatedCursor.tsx` · `apps/web/public/cursors/` | 여러 장짜리 커서(손가락 · 잡기)의 자리에서 시스템 커서 대신 마우스를 따라다니는 그림과 커서 그림들 |
+| `apps/web/tailwind.config.cjs` | `packages/tokens/typography.cjs` 의 글자 계단을 Tailwind 에 넘긴다. `globals.css` 가 `@config` 로 읽는다 |
+| `apps/web/src/theme/theme-boot.ts` | 첫 그림 전에 `<html data-theme>` 을 거는 스크립트(`THEME_BOOT_SCRIPT`)와 고른 테마의 저장 키 |
+| `apps/web/src/components/atoms/icons.tsx` | `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkGlyph`(동그라미 없는 물음표. 드롭 기록 창의 상자 표식). 좌표는 앱과 같은 `packages/tokens/icon-paths.ts` 다 |
+| `apps/web/src/components/atoms/InventoryButton.tsx` | 상단 바의 인벤토리 창 단추 |
+| `apps/web/src/components/molecules/BrandLogo.tsx` | 단풍잎과 `메이플 루틴` 글자. 상단 바와 footer 가 같이 쓴다 |
+| `apps/web/src/components/molecules/SubTabs.tsx` | 상단 바 둘째 줄의 2차 메뉴 |
+| `apps/web/src/components/organisms/WebTopBar.tsx` | 상단 바. 동작은 [내비게이션](./navigation.md) 의 `웹` 에 있다 |
+| `apps/web/src/components/organisms/WebFooter.tsx` | 모든 페이지 끝의 footer |
+| `apps/web/src/components/templates/PageFrame.tsx` | 상단 바 · 공지 줄 · 본문 · footer 를 쌓는 페이지 틀 |
+| `apps/web/src/components/organisms/WebNoticeBar.tsx` | 상단 바 아래의 공지 줄(MASPI 칩 · 최근 앱 공지). 동작은 [공지](../features/notice.md) 의 `## 웹` 에 있다 |
+| `apps/web/src/components/organisms/ModalFrame.tsx` | 가운데 창의 바탕. 어두운 막 · 폭 · 둥근 판과 창 밖 누르기 · Esc 닫기다. 열려 있는 동안 `<html data-modal-open>` 을 걸어 뒤 페이지의 스크롤을 잠그고, 사라질 스크롤 막대의 폭을 `--scrollbar-gap` 에 넣는다. `WebModal` · 알림 창 · 진입 창 · 잠금 창이 이 위에 선다 |
+| `apps/web/src/components/organisms/WebModal.tsx` | 가운데 모달의 틀. 폭 400 · 480 · 720, 오른쪽 위 X · 창 밖 누르기 · Esc 로 닫는다([[ADR-335]] 결정 4). 버튼 줄(`footer`)은 스크롤 밖 맨 아래에 남는다. `onOpenFaq` 를 주면 제목 옆에 그 자리의 FAQ 를 여는 물음표가 선다 |
+| `apps/web/src/components/molecules/ModalActions.tsx` | 창 아래 버튼 줄. 창 폭의 주 버튼과 그 아래 글자 한 줄(빨간 `danger` · 흐린 글자 · 바깥 링크)이다. 알림 창도 같은 글자 줄을 쓴다 |
+| `apps/web/src/components/molecules/WidgetPanel.tsx` | 위젯 판. `panel` 색 · 모서리 24 에 왼쪽 위 제목(굵은 12, `text-muted`)과 오른쪽 끝 자리를 둔다([[ADR-335]] 결정 26) |
+| `apps/web/src/components/molecules/Segment.tsx` · `PageDots.tsx` | 앱 세그먼트와 같은 모양의 고르개(글자 11 의 `xs` · 글자 12 의 `sm` · 글자 12 에 큰 칸인 `md` · `lg` · 앱 `md` 와 같은 칸에 글자 12 인 `card`. `xs` 는 가계부 금액 팝오버의 단위와 통계 카드 제목 줄, `card` 는 판매 분배금 계산기 카드 안의 줄과 MASPI 의 장비 · 소비 · 기간이다. `fill` 이면 칸이 판 폭을 똑같이 나눈다) · 쪽 점(한 쪽이면 그리지 않는다) |
+| `apps/web/src/components/atoms/DifficultyBadge.tsx` | 보스 난이도 배지. 색은 앱 `Badge` 와 같은 `packages/tokens/difficulty-badge.ts` 다. 그림 카드 줄에는 `card` 크기를 쓰고, 난이도 고르개의 접힌 배지는 끝에 `>` 를 단다 |
+| `apps/web/src/components/molecules/DifficultyExpander.tsx` | 난이도 고르개. 앱 `DifficultyExpander` 와 같다. 접힌 배지를 누르면 난이도 배지가 옆으로 펼쳐지고 고르지 않은 것은 흐리다. 창 밖 누르기 · Esc 로 접는다. 난이도가 하나면 배지만 선다 |
+| `apps/web/src/components/molecules/PartyShareSummary.tsx` · `NumberStepper.tsx` | 파티 요약(연필 · `솔로` · `파티 n인` · 비율 · `제외` 배지)과 `−` · 수 · `＋` 스테퍼. 앱 부품과 같다. 스테퍼는 창 안의 `lg`(단추 36 × 30), 앱 `Stepper` `md` 와 같은 `md`(100 × 36), 앱 `sm` 과 같은 `sm`(76 × 28, 계산기 보스 줄) 셋이다 |
+| `apps/web/src/components/molecules/ToolCard.tsx` | 유틸리티 도구 카드. 비로그인 홈과 유틸리티 홈이 같이 쓴다. 이름 · 설명 · 색은 앱 카드와 같은 core `constants/tool-cards.ts` 이고, 라이트는 선형 그라데이션 · 흰 빛 · 그림자, 다크는 불투명한 방사 그라데이션이다 |
+| `apps/web/src/components/organisms/PartySizeModal.tsx` | 파티 인원 창(400). 앱 `PartySizeModal` 과 같은 분배 방식 · 인원 · 비율 · 수수료 · 받는 금액 · `적용` 이다 |
+| `apps/web/src/components/molecules/FeeRow.tsx` | 수수료 줄. 앱 `FeeRow` 와 같은 이름 · `자동` 체크 · 값이고, 자동이면 MVP 명패와 요율, 끄면 요율 세그먼트다 |
+| `apps/web/src/components/atoms/CountBadge.tsx` | 버튼 오른쪽 위의 빨간 건수 배지. 9 를 넘으면 `9+` 다 |
+| `apps/web/src/components/atoms/ClearBadge.tsx` · `Fraction.tsx` | 다 끝낸 묶음의 `CLEAR` 배지 · 굵은 지금 값과 흐린 `/최대` |
+| `apps/web/src/components/atoms/CropImage.tsx` · `apps/web/src/lib/image-crop.ts` | 게임 데이터 그림을 크롭 표대로 자른 상자. 표의 숫자를 CSS 배경 크기 · 자리로 옮긴다 |
+| `apps/web/src/components/atoms/WorldEmblem.tsx` | 월드 엠블럼. 엠블럼이 없는 월드는 그리지 않거나, 폭을 주면 빈 자리를 남긴다 |
+| `apps/web/src/components/organisms/PageTitleRow.tsx` | 페이지 본문 맨 위의 제목 줄. 상단 바에 자기 메뉴가 없는 페이지(설정)는 제목 앞에 ← 를 둔다. 굵은 24 제목과 FAQ 물음표(문항 묶음이 없으면 그리지 않는다), 그 사이의 배지(MASPI 의 `beta`), 그 아래에 값을 받은 시각 같은 흐린 한 줄(주지 않으면 두지 않는다), 오른쪽에 세그먼트 · ＋ 같은 할 일을 둔다 |
+| `apps/web/src/components/organisms/MasonryGrid.tsx` · `apps/web/src/lib/masonry.ts` | 캐릭터마다 카드를 두는 페이지의 벽돌 격자. 본문 폭 1000 이상 세 열 · 640 이상 두 열 · 그보다 좁으면 한 열이고, 카드 높이를 재어 차례대로 가장 짧은 자리에 놓는다. 두 열 카드는 두 열 가운데 높은 쪽 아래에 선다([[ADR-335]] 결정 7 · 13) |
+| `apps/web/src/components/organisms/ScheduleCard.tsx` | 스케줄러 페이지의 캐릭터 카드 판. 머리(얼굴 44 · 월드 · 이름 · `Lv.n`)와 오른쪽 관리 단추, 묶음 제목, 카드 안 안내 · 조회 불가 안내. 컨텐츠 · 보스 스케줄러가 같이 쓴다 |
+| `apps/web/src/components/atoms/RowArt.tsx` | 56 높이 그림 줄의 왼쪽에 반투명(50%, 흐린 줄은 20%)으로 깔고 오른쪽으로 흐려지는 그림 |
+| `apps/web/src/components/atoms/CheckBox.tsx` | 체크 네모. 앱 `CheckBox` 와 같다. 켜면 `accent`, 꺼진 칸은 글자색 14%. 그림 카드 위(`onMedia`)는 그림 위 글자색 14% 이고, 56 높이 그림 줄에는 22 로 크게 쓴다 |
+| `apps/web/src/components/organisms/LoadingWindow.tsx` · `TaskWindows.tsx` · `molecules/ProgressMeter.tsx` | 불러오는 창 · 작업 진행 창 · 이어서 하기 창(모두 400, 닫을 수 없다)과 그 창들이 같이 쓰는 막대 · `끝난 수 / 전체` · 백분율 줄. 전체를 모르면 숫자 자리에 `-` 다 |
+| `apps/web/src/components/organisms/ToastStack.tsx` | 토스트. 화면 위 가운데(위 16)에 쌓이고 창보다 위에 선다. 판은 `popover` 색 · 모서리 14 · 팝오버와 같은 그림자이고, 성공 · 안내 · 실패는 왼쪽 28 아이콘 원의 색(`success` · `fall` · `rise` 와 그 옅은 색)으로 가른다. 폭은 320 ~ 480 이고 긴 문구는 낱말 단위로 줄을 바꾼다([[ADR-335]] 결정 29). 앱과 달리 남은 시간 링은 없다 |
+| `apps/web/src/components/organisms/NoticeModal.tsx` | 알림 창(400). 아이콘 원 · 제목 · 설명 · 주 버튼과 그 아래 글자 한 줄. 아이콘을 주지 않으면 원 없이 제목부터 선다. 가운데 맞춘 설명은 낱말 단위로 줄을 바꾼다 |
+| `apps/web/src/components/atoms/RadioMark.tsx` | 하나만 고르는 칸의 18 동그라미. 고르면 `accent` 에 체크, 아니면 흐린 테두리다. 테마 칸과 스케줄 관리 방법 칸이 쓴다 |
+| `apps/web/src/components/organisms/AddMenu.tsx` | 제목 줄 오른쪽 끝의 ＋ 와 그 아래로 펴지는 메뉴. 앱의 떠 있는 ＋ 자리다. 웹은 페이지 아래에 떠 있는 단추가 없다 |
+| `apps/web/src/components/molecules/PeriodStepper.tsx` | 기간 이동 줄. 앱 `PeriodStepper` 와 같은 차례(이번으로 · 이전 · 이름 · 다음 · 이번으로)이고 쓸 수 없는 쪽은 흐리다. 제목 옆에 서는 작은 크기(`sm`)는 화살표 바탕이 `panel` 이다 |
+| `apps/web/src/components/atoms/HologramSheen.tsx` · `AuroraText.tsx` · `molecules/ValuableDropMark.tsx` | 고가 드롭의 홀로그램 빛 · 오로라 글자 · 고가 드롭 그림 묶음. 앱 부품과 같은 `packages/tokens/aurora.ts` 의 색이다. 빛은 두 띠가 CSS 로 5초마다 흐르고 움직임 줄이기를 켜면 멈춘다 |
+| `apps/web/src/components/atoms/SegmentedRing.tsx` · `molecules/CharacterPortrait.tsx` | 처치 한도만큼 쪼갠 칸 링과 그 링을 두른 얼굴 44. 앱 `SegmentedRing` 처럼 12시에서 반시계로 찬다 |
+| `apps/web/src/components/atoms/IconBadge.tsx` | 안내 판의 아이콘 원. lucide 아이콘과 직접 그린 아이콘(`ProfitIcon`)을 같은 크기로 담는다 |
+| `apps/web/src/components/atoms/ModalBackButton.tsx` | 창 머리의 뒤로. 바탕 원 없는 24 꺾쇠(`‹`, 24 × 28)이고 제목 바로 앞에 6 띄워 둔다. 로그인 경고 · 키 입력, 온보딩, 드롭 상자, 가계부 폼, 파티 스케줄 보스 추가 · 수정이 같은 부품을 쓴다([[ADR-335]] 결정 34) |
+| `apps/web/src/components/molecules/EmptyState.tsx` | 빈 목록의 `panel` 판. 아이콘 원 48 · 굵은 제목 · 설명이고, 만드는 단추는 같은 페이지 제목 줄에 있어 두지 않는다 |
+| `apps/web/src/components/molecules/LoadingState.tsx` | 불러오는 중의 `panel` 판. 앱 `LoadingState` 와 같이 링과 흐린 글이고, 크기 `inline`(링 24 · 글 12) · `page`(링 32 · 글 14 · 높이 132 부터) 둘이다 |
+| `apps/web/src/components/molecules/WidgetSelect.tsx` | 제목 줄 오른쪽의 드롭다운. 앱 `WidgetSelect` 와 같이 고른 보기의 그림 · 이름과 ▾ 이고, 누르면 오른쪽 끝을 맞춰 목록이 뜬다. MASPI 의 소비 월드 고르개다 |
+| `apps/web/src/components/atoms/SparkLine.tsx` | 눈금 없는 작은 꺾은선. 앱 `SparkLine` 과 같이 옅은 채움과 끝 점을 고를 수 있다. 공지 줄의 MASPI 칩 · MASPI 카드 · 아이템 줄이 쓴다 |
+| `apps/web/src/components/molecules/AnchoredPopover.tsx` · `apps/web/src/lib/use-popover-anchor.ts` | 누른 자리에 붙는 팝오버 틀과 여닫는 훅. `popover` 색 · 그림자 한 겹 · 둥근 꼬리이고 앵커에서 12 떨어진다. 화면 아래로 넘치면 앵커 위로 올리고, 창 밖 누르기 · Esc · 바깥 스크롤로 닫는다([[ADR-335]] 결정 6). 가둘 가로 범위(`bounds`)를 주면 판을 그 안으로 밀고 꼬리는 그대로 앵커를 가리킨다 |
+| `apps/web/src/components/atoms/DonutRing.tsx` | 비중 도넛. 앱 `DonutRing` 과 같은 core `lib/donut-paths.ts` 로 조각 사이 틈 · 둥근 모서리를 그리고, 조각이 없으면 `hover` 색 링이다. 계산기 합계 카드는 `--color-donut-slice-*` 로 칠한다 |
+| `apps/web/src/components/molecules/CharacterRail.tsx` | 초상화 레일. 앱 레일과 같은 칸(68 × 70 · 얼굴 40 · 빈 링 2 · 얼굴 아래를 도는 레벨과 이름)이고 고른 칸만 `accent` 링, 나머지는 30% 로 흐리다. 옆으로 굴리지 않고 줄을 바꿔 쌓는다 |
+| `apps/web/src/components/atoms/Skeleton.tsx` | 값을 읽는 동안의 `field` 막대. 앱 `Skeleton` 과 같이 0.9초에 0.45 까지 옅어졌다 돌아오고(`globals.css` 의 `skeleton-pulse`), 모션 줄이기를 켜면 멈춘다 |
+| `apps/web/src/components/organisms/TimePopover.tsx` · `CalendarPopover.tsx` | 시각 휠 팝오버 · 달력 팝오버. 휠은 위아래 화살표 · 마우스 휠 · 이웃 칸 누르기로 돌리고 `확인` 으로 정한다. 시 · 분 값은 앱 `TimeWheel` 과 같은 `packages/core/lib/time-wheel-values.ts` 다 |
+| `apps/web/src/components/atoms/Switch.tsx` | 켜고 끄는 스위치. 앱 `Switch` 와 같은 두 크기(`sm` 28 × 16 · `md` 44 × 24)다 |
+| `apps/web/scripts/check-export.mjs` | 내보낸 HTML · CSS 가 다른 출처를 부르지 않는지, 테마 스크립트가 `<head>` 에 있는지 본다. `pnpm build:web` 이 빌드 뒤에 돌린다 |
 
-웹 시안은 라이트 · 다크 둘을 나란히 놓는다. 모바일 폭은 앱 디자인을 그대로 쓰고, 넓은 화면은 앱의 단계 · 부품 · 동작을 그대로 둔 채 배치만
-넓은 폭에 맞게 다시 놓는다([[ADR-335]] 결정 1, 사용자 지정). 웹은 앱의 직업 테마를 쓰지 않는다. 디자인 원칙(테두리 없음 등)과
-앱 부품의 모양(세그먼트 · 버튼 · 스테퍼 등)은 웹에도 그대로 쓴다([[ADR-086]] 결정 6, 사용자 지정). 아래 테마 이야기는 앱 시안의 것이다.
+부품 폴더는 앱처럼 `atoms` · `molecules` · `organisms` · `templates` 넷이고, Figma `Web/Atoms` · `Web/Molecules` · `Web/Organisms` ·
+`Web/Templates` 와 짝이다. 한 페이지만 쓰는 부품은 그 페이지를 만들 때 더한다.
 
-앱 시안은 앱의 테마를 전부 함께 보여 준다. Figma 에서는 같은 틀을 여섯 번 놓고 틀마다 테마 모드를 고른다. 지금은 `src/data/job-themes.json` 의
-여섯(머쉬맘 · 혼테일 · 레테 · 렌 · 엔젤릭버스터 · 검은마법사)이다. 테마가 늘면 시안에도 더한다.
+### 색
 
-테마마다 라이트 · 다크와 색이 달라서, 한 테마에서 괜찮던 대비가 다른 테마에서 깨질 수 있다.
-고르기 전에 그것을 보이려고 전부 놓는다. 색은 추정하지 않고 `job-themes.json` 의 토큰 값을 그대로 쓴다.
+웹은 앱의 직업 테마 없이 라이트 · 다크 둘이다([[ADR-086]] 결정 6). 값은 Figma 변수 컬렉션 `Web 후보 색` 의 두 모드이고 `globals.css` 에
+적는다. 이름은 앱과 같은 `--color-*` 규칙이라 `bg-panel` · `text-text-muted` 처럼 앱과 같은 클래스로 칠한다.
 
-배경 그림이 있는 테마(혼테일 · 검은마법사)는 그 그림을 깔고 그 위에 시안을 놓는다. 그림은
-`src/assets/themes/` 의 파일을 그대로 쓴다. 카드와 글자는 앱에서 그림 위에 보이므로, 색만 놓고
-보면 그림 위에서의 대비를 확인할 수 없다.
+| 묶음 | 이름 |
+|---|---|
+| 면 | `bg` · `panel` · `field` · `hover` · `line` · `popover` · `scrim` |
+| 글자 | `text` · `text-muted` · `text-subtle` |
+| 서비스 색 | `accent` · `accent-soft` · `accent-ink` · `on-accent`. `on-accent` 는 주색 칠 위의 글자 · 아이콘이고 라이트 · 다크 모두 흰색이다([[ADR-335]] 결정 33) |
+| 칠 위 글자 | `white`. 통계 도넛 조각 안 글자 · 알림 숫자 배지 · 완료 체크와 비로그인 홈 스토어 QR 의 바탕이다. 라이트 · 다크가 같다 |
+| 알림 배지 | `secondary` · `on-secondary`. 이미 등록한 보스의 `등록됨` 이고, 앱 기본 테마의 secondary 그대로 라이트 · 다크가 같다 |
+| 수입 · 지출 · 완료 | `rise` · `rise-soft` · `fall` · `fall-soft` · `success` · `success-soft` |
+| 컨트롤 | `control-track` · `control-thumb` · `control-ink-off` |
+| 차트 | `chart-2` ~ `chart-4` · `donut-slice-0` ~ `4` · `stats-slice-rise-0` ~ `4` · `stats-slice-rise-rest` · `stats-slice-fall-0` ~ `4` · `stats-slice-fall-rest` |
+| 그림 위 | `media-surface` · `media-surface-2` · `media-ink` · `media-ink-muted` · `media-done` · `media-done-ink` |
+| 횟수 | `third` · `third-tint` · `third-ink`. 컨텐츠 카드의 `now/max` · `n점` 배지와 진행률 바이고, 앱 `third` 와 같아 라이트 · 다크가 같다 |
 
-낮은 화면에서 어떻게 보이는지 다루는 시안이면 아래 세 기기를 함께 그린다(사용자 지정). 셋 다 키보드가
-올라오면 남는 높이가 작아서, 큰 화면에서 들어가던 것이 여기서 넘친다.
+Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰면 라이트 · 다크 한쪽에서만 맞는 색이 생기기 때문이다. 다크 값은
+`:root[data-theme='dark']` 에 같은 이름으로 다시 적는다.
 
-| 기기 | 화면 | 앱이 쓰는 크기 | 키보드 높이(한글 · 영문 / 숫자 패드) |
+`stats-slice-*` · `donut-slice-*` 는 `@theme static` 에 둔다. 코드가 조각 차례로 이름을 이어 붙여(`var(--color-stats-slice-${…})`) 부르고 클래스로는 쓰지
+않는다. Tailwind 는 클래스로 쓰지 않은 `@theme` 변수를 빌드에서 지우므로, `static` 이 없으면 라이트에서 그 조각이 검게 칠해진다. 다크는
+`[data-theme='dark']` 에 적어 남아 라이트에서만 드러난다. `theme/__tests__/runtime-color-tokens.test.ts` 가 이어 붙여 부르는 변수가
+빌드한 CSS 에 남는지 본다.
+
+처음 연 브라우저는 기기 설정(`prefers-color-scheme`)을 따르고, 고른 테마가 `localStorage` 의 `web-theme` 에 있으면 그 값을 쓴다
+([[ADR-307]] 결정 10). `THEME_BOOT_SCRIPT` 가 `<head>` 에서 본문보다 먼저 돌아 첫 화면이 다른 색으로 깜빡이지 않는다. 고른 값이 없는
+동안은 기기 설정이 바뀌면 따라가고, 다른 탭에서 고르면 이 탭도 바뀐다. 고르는 곳은 설정의 테마 창이고(`features/settings.md` 의
+`## 웹`), `적용` 하면 `theme/web-theme.ts` 가 값을 남기고 문서에 바로 건다. 창의 라이트 · 다크 칸 그림은 지금 테마와 상관없이 그
+테마의 색이어야 해서 `theme-preview-*` 색을 따로 둔다. 값은 라이트 · 다크의 `bg` · `panel` · `text` · `accent` 와 같고,
+`theme/__tests__/web-theme.test.ts` 가 둘이 같은지 본다.
+
+### 글자와 글꼴
+
+| 항목 | 값 |
+|---|---|
+| 크기 · 줄 높이 · 굵기 | 앱과 같은 `packages/tokens/typography.cjs` 의 표. 역할마다의 값은 [글자 체계](./design-system/typography.md) 다. Tailwind 기본 계단(`text-4xl` · `font-light` 등)은 생기지 않는다 |
+| 글꼴 | Pretendard Variable. npm `pretendard` 의 동적 서브셋(woff2 92개)을 웹과 함께 낸다. 화면에 나온 글자가 든 조각만 받고, 다른 글꼴 서버를 부르지 않는다 |
+
+### 모달이 연 동안의 스크롤 잠금
+
+모달이 열리면 `ModalFrame` 이 `<html data-modal-open>` 을 걸어 뒤 페이지의 스크롤을 잠근다([[ADR-335]] 결정 4). 창 위에 창을 열어도
+속성은 마지막 창을 닫을 때 걷힌다. 잠그면 브라우저가 페이지 스크롤 막대를 지워 화면이 막대 폭만큼 넓어진다. 그대로 두면 가운데 정렬한
+본문이 옆으로 움직인다. 그래서 첫 창이 잠그기 전에 막대 폭(`innerWidth` 에서 문서 폭을 뺀 값)을 재어 `--scrollbar-gap` 에 넣고, 잠긴
+동안 `<body>` 가 오른쪽을 그만큼 비운다. 재는 것과 잠그는 것은 창을 그리기 전(`useLayoutEffect`)에 한다. 그린 뒤에 잠그면 넓어진 화면의
+가운데로 창이 한 번 옮겨 가기 때문이다.
+
+화면에 고정된 판(`fixed`)은 `<body>` 가 아니라 화면을 기준으로 서서 본문이 비운 폭을 받지 못한다. 오른쪽 끝이나 가운데에 붙는 판은
+클래스에서 `--scrollbar-gap` 만큼 오른쪽을 더 띄운다. 기록 추가 단추(`SpeedDial` 의 `right-[calc(1.5rem+var(--scrollbar-gap))]`)와
+토스트(`ToastStack` 의 `pr-[calc(1rem+var(--scrollbar-gap))]`)가 그렇다. 잠그지 않은 동안 값은 0 이다. 왼쪽 · 위 좌표로 서는 판(인벤토리 창 ·
+팝오버)과 화면을 덮는 막은 움직여 보이지 않아 띄우지 않는다. `theme/__tests__/scroll-lock.test.tsx` 가 오른쪽 끝이나 가운데에 붙는 고정
+판을 찾아 모두 띄우는지 본다.
+
+스크롤 막대 자리를 늘 비워 두는 `scrollbar-gutter: stable` 은 쓰지 않는다. 비워 둔 자리는 어두운 막이 덮지 못해 문서 바탕색으로만
+칠할 수 있는데, 맥의 Chromium 에서 그 색이 막을 겹친 색보다 진하게 그려져 오른쪽 끝에 띠가 남았다.
+
+### 커서
+
+웹의 커서는 사용자가 준 메이플 커서다([[ADR-335]] 결정 32). 그림은 `public/cursors/` 에 있다.
+
+| 커서 | 그림 · 핫스팟 | 쓰는 곳 | 변수 · 클래스 |
 |---|---|---|---|
-| 갤럭시 Z 폴드8 | 외부 화면 1248×1972 · 428ppi | 약 447×706dp. 화면 배율을 실제 밀도로 다시 계산한 값이다 | 아직 모른다(#759) |
-| 아이폰 듀오 | 외부 화면 1398×2034 · 460ppi | 466×678pt(@3x) | 304.7 / 269.7pt |
-| 아이폰 SE 2 | 750×1334 | 375×667pt | 260.5 / 235.5pt |
+| 기본 | `arrow.png` 25 × 29 · (0, 0) | 아래 자리를 뺀 모든 곳 | `--default-cursor` |
+| 글자 칸 | `text.png` 11 × 20 · (4, 9) | 막히지 않은 `input` · `textarea`, 칸을 감싼 줄 | `--text-cursor` · `cursor-(--text-cursor)` |
+| 손가락 | `link.png` 32 × 30 두 장 · (1, 2) | 막히지 않은 단추 · 링크, 그 밖의 누르는 곳(계정 고르기 줄 · 드롭 연출 판 · 수입 내역 도넛 조각) | `--pointer-cursor` · `cursor-maple-link` |
+| 잡기 | `move.png` 43 × 36 세 장 · (9, 10) | 인벤토리 창의 머리 | `--move-cursor` · `cursor-maple-move` |
 
-키보드 높이는 iOS 시뮬레이터(SE 2 는 27.0, 듀오는 27.1)에서 잰 값이다. 키보드 윗변부터 화면 바닥까지이고, 추천 단어 줄이 들어 있다.
-듀오 외부 화면에는 위쪽 상태바가 없고, 오른쪽에 폭 약 84pt 의 세로 레일(시계 · 버튼)이 있다. 그래서 Safari 의 웹 화면 폭은 382 다.
-네이티브 앱에는 창을 466×678 그대로 주고, 레일은 오른쪽 안전영역 84 로 넘긴다. 위쪽 안전영역은 0, 아래쪽은 34 다(iOS 27.1 시뮬레이터, 2026-11-10).
-시계와 와이파이 표시는 레일 위쪽(x 398 ~ 438, y 87 ~ 151)에서 앱 화면 위에 그려진다.
+모든 자리는 커서를 바로 적지 않고 변수를 읽는다. 기본 · 글자 칸 · 단추 · 링크는 `globals.css` 의 기본 층 규칙으로, 나머지는 그 자리의
+클래스로 읽는다. 기본 층은 문서(`:root`)에 기본 커서를 걸고 모든 요소가 그것을 이어받게 한다. 브라우저 기본 스타일이 `label` ·
+`select` · 막힌 단추 · 체크 칸에 시스템 화살표를, 글자 칸에 시스템 I 를 다시 걸기 때문이다. 클래스는 기본 층보다 위라 단추에 달아도
+이긴다. 캐릭터 관리와 파티 스케줄 보스 줄의 끌어 옮기는 손잡이는 `cursor-grab` 의 시스템 커서 그대로다. 스크롤 막대 위도 브라우저의
+시스템 화살표다. 페이지 막대는 브라우저가 페이지 위에 덧그려 그 위에 그림 커서를 그릴 수 없어, 막대 커서는 두지 않았다.
+
+Tailwind v4 의 기본 스타일은 단추 커서를 화살표로 두어, 기본 층 규칙이 없으면 모든 단추가 화살표로 보인다. 단추마다 클래스를 달면 빠뜨린
+단추가 생긴다. 막힌 단추는 누를 수 없어 기본 커서다.
+
+기본 · 글자 칸은 한 장이라 CSS `cursor: url(...)` 로 브라우저가 그린다. 그림은 원본 32 × 32 에서 투명한 여백을 잘라 냈다.
+Chrome 은 그림이 스크롤 막대를 뺀 화면 안에 다 들어오지 않는 커서를 시스템 커서로 바꾸어, 여백이 있으면 화면 오른쪽 · 아래 끝에서
+그만큼 일찍 바뀌기 때문이다. 기본 화살표는 핫스팟이 그림의 왼쪽 위 끝이라 더 자를 수 없어, 화면 오른쪽 25px · 아래 29px 안에서는
+시스템 화살표가 된다.
+
+손가락 · 잡기는 여러 장이라 CSS 로 걸 수 없어 `AnimatedCursor` 가 그린다. 레이아웃에 하나 서서 마우스를 따라다니는 판이다.
+
+- 그림을 모두 받으면 `<html data-animated-cursor>` 를 건다. 그러면 `--pointer-cursor` · `--move-cursor` 가 `none` 이 되어 그 자리의 시스템
+  커서가 숨는다. 받는 동안과 받지 못한 때는 시스템 손가락 · 잡기 커서 그대로다.
+- 마우스 밑 요소의 커서가 `none` 일 때만 판이 선다. 어느 그림인지는 같은 요소의 `--animated-cursor`(`link` · `move`)로 고른다. 그래서
+  움직이는 커서 변수를 읽는 규칙은 `--animated-cursor` 를 함께 적는다. `cursor-maple-link` · `cursor-maple-move` 클래스가 둘을 함께
+  건다. Tailwind 에 이미 있는 `cursor-move` 와 겹치지 않게 이름에 `maple` 을 넣었다.
+- 판은 핫스팟만큼 왼쪽 위로 당겨 놓는다. `globals.css` 의 종류별 애니메이션(`link-cursor` · `move-cursor`)이 그림의 장 수와 빠르기대로
+  프레임을 넘긴다. 픽셀 그림이라 `image-rendering: pixelated` 로 늘린다. 모션 줄이기를 켜면 첫 장에 멈춘다.
+- 터치로 누를 때와 마우스가 창 밖으로 나가면 숨는다. 누르거나 키를 치거나 스크롤하면 한 프레임 뒤에 마우스 자리의 요소를 다시 본다.
+  마우스를 움직이지 않아도 창이 열리고 닫히거나 단추가 막혀 밑의 요소가 바뀌기 때문이다.
+- 창 · 토스트(`z-[60]`)보다 위인 `z-[100]` 에 선다.
+
+### 페이지 틀
+
+모든 페이지는 `PageFrame` 하나로 쌓는다. 본문은 화면 가운데 폭 1200 이다([[ADR-335]] 결정 20).
+
+| 위에서부터 | 높이 · 간격 |
+|---|---|
+| 위 여백 | 24 |
+| 상단 바(`WebTopBar`) | 86. 2차 메뉴가 없는 페이지도 같다([[ADR-335]] 결정 27) |
+| 공지 줄(`WebNoticeBar`) | 위 13 · 높이 54 · 아래 19. 앱 공지가 없어도 자리는 그대로 둔다 |
+| 본문 | 위끝 196. 최소 높이 `calc(100dvh - 472px)` |
+| footer(`WebFooter`) | 본문 아래 48. 단풍잎 칸은 footer 위끝에서 228 아래에 높이 120 이다 |
+
+본문 최소 높이는 화면 높이에서 본문 위끝 196, footer 위 여백 48, 단풍잎 칸 위끝 228 을 뺀 값이다. 내용이 짧아도 스크롤 맨 위에서
+단풍잎 칸이 보이지 않게 하려는 것이다([[ADR-335]] 결정 8). 고정 값으로 두면 더 큰 화면에서 단풍잎 칸이 올라온다.
+
+틀의 바깥 판은 창 밖으로 나간 것을 자르고(`overflow-x: clip`) 본문 폭 1200 보다 좁아지지 않는다. 그래서 페이지는 창이 1200 보다
+좁을 때만 본문을 보려고 가로로 넘어간다. 본문 밖 여백에 그리는 것(파티 스케줄 보드의 화살표 · 통계 단상 그림의 투명한 테두리)은
+여백이 모자라면 창 끝에서 잘린다([[ADR-335]] 결정 20). 자르지 않으면 이것들이 문서 폭을 늘려, 넘겨도 빈 곳만 나오는 가로 스크롤이
+생긴다. `hidden` 이 아니라 `clip` 이라 바깥 판이 스크롤 상자가 되지 않고, 거래 내역의 필터 카드처럼 `sticky` 로 붙는 것이 그대로 창에 붙는다.
+
+footer 는 로고와 소개 한 줄, `안내` · `문의 · 버그 제보` · `앱 받기` 링크 열, 저작권과 NEXON 출처 · 비제휴 고지, 흩뿌린 단풍잎 열다섯이다.
+바깥 주소는 앱과 같은 core 의 `constants/links.ts` 에서 가져오고 새 탭에서 연다. `개발 노트` 는 페이지가 아니라 더보기와 같은 개발 노트
+창을 연다(`features/settings.md` 의 `## 웹`). 단풍잎은 `accent` 색이고 자리 · 크기 · 각도 · 불투명도는 Figma `WebFooter` 와 같다.
 
 ## 테스트
 
@@ -322,16 +525,19 @@
 
 | 파일 | 지키는 규칙 |
 |---|---|
-| `src/__tests__/press-dim-policy.test.ts` | 앱의 어떤 것도 누르는 동안 흐려지지 않는가 |
+| `apps/mobile/src/__tests__/press-dim-policy.test.ts` | 앱의 어떤 것도 누르는 동안 흐려지지 않는가 |
 | `components/__tests__/layer-dependencies.test.ts` | 계층 의존 방향 |
-| `src/__tests__/require-cycle-policy.test.ts` | 배럴을 거친 순환 import |
-| `src/__tests__/font-scaling-policy.test.ts` | `Text` · `TextInput` 직접 import 금지, SVG 글자의 배수 |
-| `src/__tests__/typography-policy.test.ts` | 글자 크기 · 굵기가 표에 있는가, 임의 크기를 쓰지 않는가 |
-| `src/__tests__/text-input-height-policy.test.ts` | 치는 칸의 높이 |
-| `src/__tests__/sticky-policy.test.ts` | 고정 영역 금지 |
-| `src/__tests__/page-header-title-row-policy.test.ts` | 제목 줄과 헤더 경계 |
-| `src/__tests__/{top,bottom}-safe-area-policy.test.ts` | 화면이 인셋을 직접 읽지 않는가 |
-| `src/__tests__/mask-policy.test.ts` | 마스크 라이브러리 패치 |
-| `src/__tests__/period-stepper-policy.test.ts` | 기간 이동 줄을 화면이 직접 그리지 않는가 |
+| `apps/mobile/src/__tests__/require-cycle-policy.test.ts` | 배럴을 거친 순환 import |
+| `apps/mobile/src/__tests__/font-scaling-policy.test.ts` | `Text` · `TextInput` 직접 import 금지, SVG 글자의 배수 |
+| `apps/mobile/src/__tests__/typography-policy.test.ts` | 글자 크기 · 굵기가 표에 있는가, 임의 크기를 쓰지 않는가 |
+| `apps/mobile/src/__tests__/text-input-height-policy.test.ts` | 치는 칸의 높이 |
+| `apps/mobile/src/__tests__/sticky-policy.test.ts` | 고정 영역 금지 |
+| `apps/mobile/src/__tests__/page-header-title-row-policy.test.ts` | 제목 줄과 헤더 경계 |
+| `apps/mobile/src/__tests__/{top,bottom}-safe-area-policy.test.ts` | 화면이 인셋을 직접 읽지 않는가 |
+| `apps/mobile/src/__tests__/mask-policy.test.ts` | 마스크 라이브러리 패치 |
+| `apps/mobile/src/__tests__/period-stepper-policy.test.ts` | 기간 이동 줄을 화면이 직접 그리지 않는가 |
+| `apps/web/src/theme/__tests__/theme-boot.test.ts` | 웹: 고른 테마가 없으면 기기 설정을, 있으면 그 값을 거는가. 저장소를 못 읽는 브라우저 · 기기 설정 바뀜 · 다른 탭에서 고름 |
+| `apps/web/scripts/__tests__/check-export.test.mjs` | 웹: 내보낸 파일이 다른 출처의 스크립트 · 스타일시트 · CSS url 을 부르지 않는가, 테마 스크립트가 `<head>` 에 있는가 |
+| `apps/web/src/theme/__tests__/cursors.test.ts` | 웹: 빌드한 CSS 에서 기본 · 글자 칸 커서가 그림 파일을 가리키는가, 그 그림에 투명한 여백이 없는가, 브라우저 기본 스타일이 다시 거는 시스템 커서를 덮는가, 손가락 · 글자 칸 · 기본 커서를 변수 없이 바로 적은 규칙이 없는가, 움직이는 커서를 읽는 규칙마다 그림 종류를 적는가, 막힌 단추에 손가락이 걸리지 않는가 |
 
 부품마다의 테스트는 각 ADR 의 `테스트` 표에 있다.

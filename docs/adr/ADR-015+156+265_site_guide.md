@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-110 · ADR-229
-> 관련 소스: `site/` · `site/index.html` · `site/home.css` · `site/home.js` · `site/images/home/` · `site/robots.txt` · `site/sitemap.xml` · `PRIVACY.md` · `scripts/build-site.mjs` · `scripts/deploy-site.sh` · `app/auth/api-key-links.ts` · `app/settings/SettingsAboutScreen.tsx`
+> 관련 소스: `site/` · `site/index.html` · `site/home.css` · `site/home.js` · `site/images/home/` · `site/robots.txt` · `site/sitemap.xml` · `PRIVACY.md` · `scripts/build-site.mjs` · `scripts/deploy-site.sh` · `constants/links.ts` · `app/settings/SettingsAboutScreen.tsx`
 
 ## 배경
 
@@ -31,8 +31,8 @@
 가이드를 따라가면 되고, 이미 키가 있는 사용자는 일곱 단계 안내를 거치지 않아도 된다. 개발 단계 키 안내
 모달도 가이드를 연다.
 
-두 주소는 `app/auth/api-key-links.ts` 에만 적고 폼과 모달이 함께 쓴다. 따로 적어 두면 사이트를 옮길 때 한쪽만
-고쳐지고, 고쳐지지 않은 쪽은 키 때문에 막힌 사용자에게만 보이는 링크라 알아채기 어렵다.
+두 주소는 core 의 `constants/links.ts` 에만 적고 앱의 폼과 모달, 웹의 footer 가 함께 쓴다. 따로 적어 두면 사이트를 옮길 때
+한쪽만 고쳐지고, 고쳐지지 않은 쪽은 키 때문에 막힌 사용자에게만 보이는 링크라 알아채기 어렵다.
 
 설정 화면에는 가이드 링크를 두지 않는다. 설정에는 API 키를 다시 입력하는 화면이 없어서, 링크만 두면 따라가도
 할 수 있는 일이 없다.
@@ -69,7 +69,7 @@
 
 ### 결정 7. 배포는 사람이 손으로 한다
 
-`npm run deploy:site`(`scripts/deploy-site.sh`)가 빌드하고, `rsync --delete` 로 Oracle 에 올린 뒤 다섯 경로의
+`pnpm deploy:site`(`scripts/deploy-site.sh`)가 빌드하고, `rsync --delete` 로 Oracle 에 올린 뒤 다섯 경로의
 응답 코드를 출력한다. `--delete` 를 쓰므로 지운 페이지가 서버에 남아 계속 열리는 일이 없다.
 
 GitHub Actions 로 자동화하지 않는다. 자동화하려면 GitHub 에 Oracle 접속 키를 맡겨야 하는데, 그 키로는 정적
@@ -179,7 +179,7 @@ App Store 부터 놓으라고 정한다. Google Play 배지는 검정 바탕뿐�
 
 | 파일 | 확인하는 것 |
 |---|---|
-| `__tests__/server-domain-policy.test.ts` | 결정 11: 앱 소스(`src/`)에 루트 주소가 없는지 본다. 앱이 여는 처리방침 · 키 가이드 주소가 루트로 돌아가면 실패한다 |
+| `apps/mobile/src/__tests__/server-domain-policy.test.ts` | 결정 11: 앱 소스(`apps/mobile/src/` · `packages/core`)에 루트 주소가 없는지 본다. 앱이 여는 처리방침 · 키 가이드 주소가 루트로 돌아가면 실패한다 |
 
 ## 번호 기록
 

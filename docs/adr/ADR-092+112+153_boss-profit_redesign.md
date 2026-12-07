@@ -1,7 +1,7 @@
 # ADR-092+112+153 보스 수익 리디자인과 고가 드롭 홀로그램 강조
 
 > 🟢 유효
-> 관련 소스: `constants/style/aurora.ts` · `components/organisms/HologramSheen/HologramSheen.tsx` · `components/organisms/HologramSheen/holo-motion.ts` · `hooks/useScreenSettled.ts` · `components/molecules/ValuableDropMark/` · `components/molecules/AuroraText/` · `components/molecules/PeriodStepper/` · `components/organisms/DropEffectOverlay/DropEffectOverlay.tsx` · `app/boss-profit/BossProfitScreen.tsx` · `app/boss-profit/HeadlineChips.tsx` · `app/boss-profit/CharacterAccordion.tsx` · `app/boss-profit/AccordionBody.tsx` · `app/boss-profit/InsetCell.tsx` · `app/boss-profit/BossProfitBossRow.tsx` · `app/boss-profit/MonthlyBossViewRow.tsx` · `app/boss-profit/DropPriceScreen.tsx` · `app/cashbook/CashbookScreen.tsx` · `app/stats/StatsScreen.tsx` · `app/party-appointments/AppointmentsScreen.tsx`
+> 관련 소스: `packages/tokens/aurora.ts` · `components/organisms/HologramSheen/HologramSheen.tsx` · `components/organisms/HologramSheen/holo-motion.ts` · `hooks/useScreenSettled.ts` · `components/molecules/ValuableDropMark/` · `components/molecules/AuroraText/` · `components/molecules/PeriodStepper/` · `components/organisms/DropEffectOverlay/DropEffectOverlay.tsx` · `app/boss-profit/BossProfitScreen.tsx` · `app/boss-profit/HeadlineChips.tsx` · `app/boss-profit/CharacterAccordion.tsx` · `app/boss-profit/AccordionBody.tsx` · `app/boss-profit/InsetCell.tsx` · `app/boss-profit/BossProfitBossRow.tsx` · `app/boss-profit/MonthlyBossViewRow.tsx` · `app/boss-profit/DropPriceScreen.tsx` · `app/cashbook/CashbookScreen.tsx` · `app/stats/StatsScreen.tsx` · `app/party-appointments/AppointmentsScreen.tsx`
 
 ## 배경
 
@@ -145,6 +145,7 @@
 - 테마와 관계없는 고정색인 것은 그대로다([[ADR-045]] 결정 2).
 - 누르기 영역에 칠하는 색도 바탕색 `#04050b` 다. 배경이 덮지 못한 곳이 뚫려 보이지 않게 하는 장치라 바탕과 같아야 한다
   ([[ADR-045]] 결정 8).
+- 색과 타원 크기는 `packages/tokens/drop-effect.ts` 의 `DROP_EFFECT_BACKDROP` 이고, 웹의 연출도 같은 값을 읽는다.
 
 ### 결정 9. 화면은 시안 11번 판을 기준으로 하고, 보스 행의 동작은 지금 그대로다
 
@@ -181,7 +182,7 @@
 | `app/boss-profit/__tests__/BossProfitScreen.test.tsx` | 결정 7: 총 수익의 금액 · 결정석 · `자세히` 가 한 카드에 있는지 본다 |
 | `app/boss-profit/__tests__/AccordionBody.test.tsx` | 결정 9: 행 사이에 선이 없는지 본다 |
 | `components/molecules/PeriodStepper/__tests__/PeriodStepper.test.tsx` | 결정 10: 쓸 수 없는 화살표가 숨지 않고 막히는지, 연도 · 겹화살표가 받은 값이 있을 때만 서는지, 같은 글자를 한 번만 적는지 본다 |
-| `src/__tests__/period-stepper-policy.test.ts` | 결정 10: 다섯 화면이 `PeriodStepper` 를 쓰고 화살표를 직접 그리지 않는지 본다 |
+| `apps/mobile/src/__tests__/period-stepper-policy.test.ts` | 결정 10: 다섯 화면이 `PeriodStepper` 를 쓰고 화살표를 직접 그리지 않는지 본다 |
 | `hooks/__tests__/useScreenSettled.spec.tsx` | 결정 2: 초점을 잃거나 부모 스택의 전환이 진행 중이면 자리 잡지 않은 것으로, 전환이 끝나면 자리 잡은 것으로 내는지, 내비게이터 밖에서는 늘 자리 잡은 것으로 두는지 본다 |
 | `components/organisms/HologramSheen/__tests__/holo-motion.spec.tsx` | 결정 2: 화면이 자리 잡았을 때만 반복을 걸고 떠나면 멈추는지, 다시 돌 때 멈춘 자리에서 한 바퀴를 거는지 본다 |
 | `components/organisms/HologramSheen/__tests__/HologramSheen.test.tsx` | 결정 2: 경로의 양 끝에서도 두 띠가 `HOLO_COVER` 크기의 카드를 다 덮는지, 레이아웃을 재기 전에도 두 띠가 서는지, 띠 비트맵이 가는지 본다 |

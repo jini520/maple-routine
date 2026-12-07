@@ -1,0 +1,363 @@
+'use client'
+
+import { buildCharacterGroups, summarizeWorldCrystals, type CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
+import { useMonthlyCrystalsUpToWeek } from '@maple-routine/core/features/boss-profit/monthly-crystals'
+import { useBossProfitPeriod } from '@maple-routine/core/features/boss-profit/period-query'
+import type { BossProfitWeeklySubtotal, CharacterCardStub } from '@maple-routine/core/features/boss-profit/period-snapshot'
+import { bossRowParty, characterCardFacts, crystalBreakdown, periodSummaryFacts } from '@maple-routine/core/features/boss-profit/profit-view'
+import { useBossProfitRound } from '@maple-routine/core/features/boss-profit/round-view'
+import { dropRowKey, dropShareSeedOf, type BossProfitRow } from '@maple-routine/core/features/boss-profit/rows'
+import { useBossProfitStore } from '@maple-routine/core/features/boss-profit/store'
+import { useUnpricedDropCount } from '@maple-routine/core/features/boss-profit/use-unpriced-drop-count'
+import { usePeriodLoadErrorToast } from '@maple-routine/core/features/boss-profit/use-period-error-toast'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
+import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
+import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
+import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
+import { refreshSchedules } from '@maple-routine/core/features/schedule-sync/schedule-query'
+import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
+import { useScheduleSyncErrorToast, useStaleCharactersToast } from '@maple-routine/core/features/schedule-sync/use-sync-error-toast'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
+import {
+  formatBossProfitPeriodLabel,
+  getCurrentBossProfitPeriod,
+  isLatestPeriod,
+  periodStartDateKey,
+} from '@maple-routine/core/lib/boss/boss-profit-period'
+import { activeDifficultiesOf, withOwnDifficulty } from '@maple-routine/core/lib/boss/bosses'
+import { partySizeForShares } from '@maple-routine/core/lib/boss/party-shares'
+import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
+import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
+import type { BossPartyShareColumns } from '@maple-routine/core/storage/boss-party-settings'
+import type { RecordedDrop } from '@maple-routine/core/types/drops'
+import { useEffect, useState } from 'react'
+
+import { DropPriceButton } from '../../components/molecules/DropPriceButton'
+import { BossDropModal } from '../../components/organisms/BossDropModal'
+import { BossManageModal } from '../../components/organisms/BossManageModal'
+import { BossProfitRow as BossProfitRowView, MonthlyBossViewRow, WeeklySubtotalRow } from '../../components/organisms/BossProfitRows'
+import { DropPriceModal } from '../../components/organisms/DropPriceModal'
+import { KeyLostRecordModal } from '../../components/organisms/KeyLostRecordModal'
+import { PartySizeModal } from '../../components/organisms/PartySizeModal'
+import { ProfitDetailCard, ProfitRailCard, ProfitRowGrid, SectionHeader } from '../../components/organisms/ProfitCards'
+import { ProfitSummaryBar, type CrystalCountView } from '../../components/organisms/ProfitSummaryBar'
+import { BossProfitBody, type BossProfitBodyState } from '../../components/templates/BossProfitBody'
+import { useWebSession } from '../web-shell'
+
+const EMPTY_ROWS: readonly BossProfitRow[] = []
+const EMPTY_SUBTOTALS: readonly BossProfitWeeklySubtotal[] = []
+const EMPTY_CARDS: readonly CharacterCardStub[] = []
+const EMPTY_KEY_LOST: Readonly<Record<string, string>> = {}
+const EMPTY_DROPS: Record<string, RecordedDrop[]> = {}
+
+function rowDrops(dropsByRowKey: Record<string, RecordedDrop[]>, row: BossProfitRow): RecordedDrop[] {
+  return dropsByRowKey[dropRowKey(row.ocid, row.bossKey, row.difficulty, row.periodKey)] ?? []
+}
+
+function rowKeyOf(row: BossProfitRow): string {
+  return `${row.bossKey}-${row.difficulty}-${row.cycle}-${row.periodKey}`
+}
+
+/** 제목 줄의 아이템 가격 입력 버튼. 주간 탭에만 서서, 보는 주의 미입력 건수를 그 주 키로만 센다 */
+function DropPriceEntry({ periodKey, onOpen }: { readonly periodKey: string; readonly onOpen: () => void }) {
+  return <DropPriceButton unpriced={useUnpricedDropCount(periodKey)} onClick={onOpen} />
+}
+
+/**
+ * 보스 수입의 배선. 앱의 `BossProfitScreen` 과 같은 스토어 · 쿼리 · core 계산으로 레일 · 상세 · 요약을 채운다. 카드 · 줄의 값은 core
+ * `profit-view` 가 정하고 여기 남는 것은 배선과 고른 캐릭터다.
+ */
+function BossProfitContent() {
+  const faq = useFaqSheet('profit')
+  const {
+    tab,
+    periodKey,
+    setTab,
+    goToCurrentPeriod,
+    followCurrentPeriod,
+    resetToCurrentWeek,
+    goToPreviousPeriod,
+    goToNextPeriod,
+    retryPeriod,
+    setRowParty,
+    setBossDrops,
+    partyPlans,
+    loadPartyPlans,
+  } = useBossProfitStore()
+  const trackedOcids = useTrackedOcids()
+  const round = useBossProfitRound()
+  const period = useBossProfitPeriod(tab, periodKey)
+  const snapshot = period.snapshot
+  const rows = snapshot?.rows ?? EMPTY_ROWS
+  const weeklySubtotals = snapshot?.weeklySubtotals ?? EMPTY_SUBTOTALS
+  const unqueryableCards = snapshot?.unqueryableCards ?? EMPTY_CARDS
+  const dropsByRowKey = snapshot?.dropsByRowKey ?? EMPTY_DROPS
+  const keyLostMapleIdByOcid = snapshot?.keyLostMapleIdByOcid ?? EMPTY_KEY_LOST
+  const periodState = snapshot?.periodState ?? 'confirmedEmpty'
+  const periodPendingAggregation = snapshot?.periodPendingAggregation ?? false
+  // 불러오는 중은 둘이다. 이 기간을 아직 한 번도 못 읽었거나, 창 동기화를 기다린다.
+  const isPeriodLoading = snapshot === null || period.isWindowSyncing
+  const fetchedAt = useRealtimeFetchedAt()
+  const gradeContext = useMvpGradeContext()
+  const [selected, setSelected] = useState<string | null>(null)
+  const [managing, setManaging] = useState<string | null>(null)
+  const [partyRow, setPartyRow] = useState<BossProfitRow | null>(null)
+  const [keyLostMapleId, setKeyLostMapleId] = useState<string | null>(null)
+  const [dropRow, setDropRow] = useState<BossProfitRow | null>(null)
+  const [dropPriceOpen, setDropPriceOpen] = useState(false)
+
+  useScheduleSyncErrorToast(round.error, { onRetry: () => void refreshSchedules() })
+  // 일부 캐릭터만 실패한 경우도 토스트다. 어느 카드인지는 카드의 배지가 말한다.
+  useStaleCharactersToast(round.staleCharacterNames, round.hasNetworkFailure, () => void refreshSchedules())
+
+  // 미완료 줄이 그릴 파티 인원과 비율. 기록이 아니라 설정이라 추적 목록이 오면 따로 읽는다.
+  useEffect(() => {
+    if (trackedOcids === null) return
+    void loadPartyPlans(trackedOcids, new Date())
+  }, [trackedOcids, loadPartyPlans])
+  // 페이지를 떠나면 주간 · 이번 주로 돌린다. 탭과 기간은 페이지 밖 스토어에 있어 다시 들어와도 그대로다. 앱과 같다.
+  useEffect(() => () => resetToCurrentWeek(), [resetToCurrentWeek])
+
+  // `now` 는 렌더당 한 번 만든다. 두 번 만들면 기간 경계를 사이에 두고 현재 기간 판정과 기간 이름이 갈릴 수 있다.
+  const now = new Date()
+  const currentPeriodKey = getCurrentBossProfitPeriod(tab, now).periodKey
+  const isOnCurrentPeriod = periodKey === currentPeriodKey
+  // KST 자정을 넘기면 다시 그리고, 지금 기간을 보던 중이었으면 새 기간으로 옮긴다.
+  useResetBoundaryTick()
+  useEffect(() => {
+    followCurrentPeriod(new Date())
+  }, [currentPeriodKey, followCurrentPeriod])
+
+  const characterGroups = orderByTracked(buildCharacterGroups([...rows], [...weeklySubtotals], [...unqueryableCards]), trackedOcids ?? [])
+  usePeriodLoadErrorToast({
+    isFailed: periodState === 'failed' && characterGroups.length > 0,
+    isLoading: isPeriodLoading,
+    periodKey,
+    onRetry: () => void retryPeriod(),
+  })
+
+  // 키 없는 부계정의 카드는 흐리게 서고 총 수입 · 결정석에서 빠진다.
+  const countedGroups = characterGroups.filter((group) => keyLostMapleIdByOcid[group.ocid] === undefined)
+  const summary = periodSummaryFacts(countedGroups, dropsByRowKey)
+  const mapleIds = useMapleIdOwners(trackedOcids ?? [])
+  const weeklyTab = tab === 'weekly'
+  // 주간 탭 칩의 월간 몫은 그 주가 끝날 때까지의 그 달 누적이다. 줄에는 그 주에 선 월간 보스만 있어 기록에서 따로 센다.
+  const monthlyCrystalsUpToWeek = useMonthlyCrystalsUpToWeek(
+    countedGroups.map((group) => group.ocid),
+    weeklyTab ? periodKey : null,
+    mapleIds?.ofOcid ?? null,
+  )
+  const worlds = summarizeWorldCrystals(countedGroups, weeklyTab ? (monthlyCrystalsUpToWeek ?? undefined) : undefined, mapleIds?.ofOcid ?? null)
+  const crystals: CrystalCountView | null =
+    worlds.length === 0
+      ? null
+      : {
+          weekly: worlds.reduce((sum, world) => sum + world.cleared, 0),
+          monthly: worlds.reduce((sum, world) => sum + world.monthlyCleared, 0),
+          breakdown: worlds.length > 1 ? crystalBreakdown(worlds, mapleIds?.order ?? [], weeklyTab ? periodKey : null) : null,
+        }
+
+  const cards = characterGroups.map((group) => {
+    const issue = isOnCurrentPeriod ? round.characterIssues[group.ocid] : undefined
+    const keyLostMapleIdOfGroup = keyLostMapleIdByOcid[group.ocid]
+    const facts = characterCardFacts(group, dropsByRowKey, { tab, issue, keyLost: keyLostMapleIdOfGroup !== undefined })
+    return { group, issue, facts, keyLostMapleId: keyLostMapleIdOfGroup, selectable: keyLostMapleIdOfGroup === undefined && !facts.cannotStateAmount }
+  })
+  // 고른 캐릭터가 탭 · 기간을 바꿔도 남아 있으면 그대로 두고, 없으면 고를 수 있는 첫 카드다.
+  const shownCard = cards.find((card) => card.selectable && card.group.ocid === selected) ?? cards.find((card) => card.selectable) ?? null
+  const periodLabel = formatBossProfitPeriodLabel(tab, periodKey, now)
+
+  function detailSections(group: CharacterGroup, unavailable: boolean) {
+    const monthlyRows = group.bossRows.filter((row) => row.cycle === 'monthly')
+    if (tab === 'monthly') {
+      return (
+        <>
+          {monthlyRows.length === 0 ? null : (
+            <>
+              <SectionHeader label="월간 보스" />
+              <ProfitRowGrid>
+                {monthlyRows.map((row) => (
+                  <MonthlyBossViewRow key={rowKeyOf(row)} row={row} drops={rowDrops(dropsByRowKey, row)} />
+                ))}
+              </ProfitRowGrid>
+            </>
+          )}
+          {group.weeklySubtotals.length === 0 ? null : (
+            <>
+              <SectionHeader label="주차별 합계" />
+              <ProfitRowGrid>
+                {group.weeklySubtotals.map((subtotal) => (
+                  <WeeklySubtotalRow
+                    key={subtotal.periodKey}
+                    subtotal={subtotal}
+                    label={formatBossProfitPeriodLabel('weekly', subtotal.periodKey, now)}
+                    unavailable={unavailable}
+                    onRetry={() => void retryPeriod()}
+                  />
+                ))}
+              </ProfitRowGrid>
+            </>
+          )}
+        </>
+      )
+    }
+    const weeklyRows = group.bossRows.filter((row) => row.cycle !== 'monthly')
+    const bossRow = (row: BossProfitRow) => (
+      <BossProfitRowView
+        key={rowKeyOf(row)}
+        row={row}
+        drops={rowDrops(dropsByRowKey, row)}
+        party={bossRowParty(row, partyPlans)}
+        onEditParty={() => setPartyRow(row)}
+        onOpenDrops={() => setDropRow(row)}
+      />
+    )
+    return (
+      <>
+        {/* 월간 보스가 맨 위에 서고 그 아래가 주간 12 마리다. 주간 머리는 늘 선다. 주간 한도를 숫자로 말하는 유일한 자리다 */}
+        {monthlyRows.length === 0 ? null : (
+          <>
+            <SectionHeader label="월간" />
+            <ProfitRowGrid>{monthlyRows.map(bossRow)}</ProfitRowGrid>
+          </>
+        )}
+        <SectionHeader label="주간" count={`${weeklyRows.filter((row) => row.isComplete).length} / ${WEEKLY_BOSS_CLEAR_LIMIT}`} />
+        <ProfitRowGrid>{weeklyRows.map(bossRow)}</ProfitRowGrid>
+      </>
+    )
+  }
+
+  const state: BossProfitBodyState =
+    trackedOcids !== null && trackedOcids.length === 0
+      ? { kind: 'no-characters' }
+      : isPeriodLoading
+        ? { kind: 'loading', message: `${periodLabel.primary} 기록을 불러오고 있어요` }
+        : characterGroups.length === 0 && !periodPendingAggregation
+          ? periodState === 'failed'
+            ? { kind: 'failed', onRetry: () => void retryPeriod() }
+            : { kind: 'no-kills' }
+          : {
+              kind: 'cards',
+              // 아직 집계 안 된 날이 있으면 카드가 없어도 요약을 그린다. 그때의 0 메소는 확정이 아니라 덜 온 것이다.
+              summary: <ProfitSummaryBar tab={tab} periodName={periodLabel.primary} summary={summary} crystals={crystals} />,
+              rail: cards.map((card) => (
+                <ProfitRailCard
+                  key={card.group.ocid}
+                  group={card.group}
+                  facts={card.facts}
+                  issue={card.issue}
+                  selected={card === shownCard}
+                  onSelect={() => setSelected(card.group.ocid)}
+                  onKeyLost={card.keyLostMapleId === undefined ? undefined : () => setKeyLostMapleId(card.keyLostMapleId ?? null)}
+                />
+              )),
+              detail:
+                shownCard === null ? null : (
+                  <ProfitDetailCard group={shownCard.group} facts={shownCard.facts} issue={shownCard.issue}>
+                    {detailSections(shownCard.group, shownCard.issue === 'unavailable')}
+                  </ProfitDetailCard>
+                ),
+            }
+
+  /** 파티 창의 `적용`. 이 자리는 설정이 아니라 그 줄의 기록을 다시 센다. 비율을 쓰면 두 쪽이라 인원 칸도 2 다 */
+  async function applyParty(row: BossProfitRow, next: { partySize: number; shares: BossPartyShareColumns }): Promise<void> {
+    setPartyRow(null)
+    try {
+      await setRowParty(row, {
+        partySize: partySizeForShares({ myShare: next.shares.crystalMyShare, sharesTotal: next.shares.crystalSharesTotal, splitFeePercent: null }, next.partySize),
+        shares: {
+          myShare: next.shares.crystalMyShare,
+          sharesTotal: next.shares.crystalSharesTotal,
+          splitFeePercent: next.shares.splitFeePercent,
+          splitFeeAuto: next.shares.splitFeeAuto,
+          excluded: next.shares.crystalExcluded === true,
+        },
+      })
+    } catch {
+      useToastStore.getState().showError('파티원 수를 저장하지 못했습니다')
+    }
+  }
+
+  /** 드롭 기록 창의 `추가 완료`. 창은 곧바로 닫히므로 실패는 토스트가 알린다. 조용히 삼키면 저장된 줄 안다 */
+  async function saveDrops(row: BossProfitRow, drops: RecordedDrop[]): Promise<void> {
+    try {
+      await setBossDrops(row, drops)
+    } catch {
+      useToastStore.getState().showError('드롭 기록을 저장하지 못했습니다')
+    }
+  }
+
+  const party = partyRow === null ? null : bossRowParty(partyRow, partyPlans)
+  const dropParty = dropRow === null ? null : bossRowParty(dropRow, partyPlans)
+
+  return (
+    <>
+      <BossProfitBody
+        faq={faq}
+        caption={formatFetchedAt(fetchedAt)}
+        head={{
+          tab,
+          onSelectTab: setTab,
+          period: {
+            primary: periodLabel.primary,
+            secondary: periodLabel.secondary,
+            prev: { label: '이전 기간', disabled: !(snapshot?.canGoPreviousPeriod ?? false), onClick: goToPreviousPeriod },
+            next: { label: '다음 기간', disabled: isLatestPeriod(tab, periodKey, now), onClick: goToNextPeriod },
+            jumpForward: { label: weeklyTab ? '이번 주로 이동' : '이번 달로 이동', disabled: isOnCurrentPeriod, onClick: () => void goToCurrentPeriod() },
+          },
+          dropPrice: weeklyTab ? <DropPriceEntry periodKey={periodKey} onOpen={() => setDropPriceOpen(true)} /> : null,
+          onManage: shownCard === null ? null : () => setManaging(shownCard.group.ocid),
+        }}
+        state={state}
+      />
+      {managing === null ? null : <BossManageModal ocid={managing} onClose={() => setManaging(null)} />}
+      {keyLostMapleId === null ? null : <KeyLostRecordModal mapleId={keyLostMapleId} onClose={() => setKeyLostMapleId(null)} />}
+      {dropRow === null || dropParty === null ? null : (
+        <BossDropModal
+          bossKey={dropRow.bossKey}
+          difficulty={dropRow.difficulty}
+          periodKey={dropRow.periodKey}
+          isComplete={dropRow.isComplete}
+          // 기록된 순서 그대로다. 저장 계층이 드롭 표의 차례로 늘어놓은 순서다.
+          initialDrops={rowDrops(dropsByRowKey, dropRow)}
+          onSave={(drops) => void saveDrops(dropRow, drops)}
+          onClose={() => setDropRow(null)}
+          // 분배의 처음 값은 이 줄의 파티 인원과 결정석 비율이다. 매긴 값은 그 뒤 파티 설정을 고쳐도 흔들리지 않는다.
+          pricing={{ defaultShare: dropShareSeedOf(dropParty.partySize, dropParty.shares), characterName: dropRow.characterName, ocid: dropRow.ocid }}
+        />
+      )}
+      {dropPriceOpen ? <DropPriceModal periodKey={periodKey} onClose={() => setDropPriceOpen(false)} /> : null}
+      {partyRow === null || party === null ? null : (
+        <PartySizeModal
+          bossKey={partyRow.bossKey}
+          bossName={partyRow.bossName}
+          // 이 기록의 난이도는 처치가 정한 사실이라 창에서 바꾸지 않는다.
+          difficulties={withOwnDifficulty(activeDifficultiesOf(partyRow.bossKey, partyRow.periodKey, new Date()), partyRow.difficulty)}
+          difficulty={partyRow.difficulty}
+          partySize={party.partySize}
+          maxPartySize={partyRow.maxPartySize}
+          shares={{
+            crystalMyShare: party.shares.myShare,
+            crystalSharesTotal: party.shares.sharesTotal,
+            splitFeePercent: party.shares.splitFeePercent,
+            splitFeeAuto: party.shares.splitFeeAuto,
+            crystalExcluded: party.shares.excluded,
+          }}
+          // 완료 줄은 그 기록의 가격, 미완료 줄은 그 기간의 가격 표 값이다. 자동 요율도 그 기록 날짜의 등급이다.
+          crystalPriceMeso={partyRow.priceMeso}
+          autoFee={gradeContext === null ? null : autoFeeFrom(gradeContext, partyRow.ocid, partyRow.defeatedOn ?? periodStartDateKey(partyRow.periodKey))}
+          onApply={(next) => void applyParty(partyRow, next)}
+          onClose={() => setPartyRow(null)}
+        />
+      )}
+    </>
+  )
+}
+
+/** 보스 수입 페이지의 본문 자리. 로그인을 복원하고 온보딩을 마친 뒤에만 배선을 붙인다. 그 전에 붙이면 빈 저장소를 읽은 조회가 돈다 */
+export function ProfitHost() {
+  const { access } = useWebSession()
+  return access === 'ready' ? <BossProfitContent /> : null
+}

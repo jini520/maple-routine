@@ -8,42 +8,107 @@
 - `features/*` 는 로컬 저장소와 네이티브 라이브러리를 직접 부르지 않고 `storage/` · `native/` 를 거친다
   ([[ADR-004]] 결정 1).
 - `app/` 은 `storage/` 에서 타입만 가져온다. 저장된 값은 `features/` 의 함수나 스토어로 읽고 쓴다([[ADR-065]] 결정 8).
-- 게임 수치(`src/data/`)는 짐작해서 적지 않고 사용자 확인을 받아 넣는다([[ADR-019]]).
+- 게임 수치(보스 목록 · 결정 가격 · 드랍 테이블)는 짐작해서 적지 않고 사용자 확인을 받아 넣는다([[ADR-019]]). 원본은 서버 표이고 앱
+  번들에는 없다. 테스트 fixture 는 `packages/core/__fixtures__/game-data/` 에 있다.
 - 화면은 `app/`, 기능의 상태와 로직은 `features/`, 공용 UI 는 `components/`, 타입은 `types/`, 범용 함수는
   `lib/` 에 둔다.
+- 앱과 웹이 함께 쓰는 로직(`features/` · `lib/` · `storage/` · `nexon/` · `server/` · `native/` 의 포트)은 `packages/core` 에 둔다.
+  core 는 플랫폼 패키지(`react-native` · `expo-*` 등)를 가져오지 않고, 플랫폼 기능은 포트로 받는다([[ADR-005]] 결정 8).
 - 한 파일이 관심사를 둘 이상 다루면 나눈다. 줄 수는 기준이 아니다([[ADR-004]] 결정 7).
 - 런타임 import 사이클을 만들지 않는다. 값은 정의한 파일에서 바로 가져온다([[ADR-005]] 결정 7).
 
 ## 디렉터리
 
+저장소는 pnpm 작업 공간이다. 앱은 `apps/mobile` 에, 웹은 `apps/web` 에, 앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단 · 아이콘 좌표 · 스플래시 그림 · 보스 난이도 배지 색 · 고가 드롭의 오로라 색 · 고가 드롭 연출의 배경색과 아이템 자리는 `packages/tokens` 에 있다. 저장소 루트에는 그 밖의 것
+(문서 · 안내 사이트 · 저장소 스크립트)이 남는다. 루트에서 `pnpm install` 한 번으로 작업 공간 전체의 패키지를 깔고, `node_modules` 는
+루트 하나에 모인다([[ADR-005]] 결정 4).
+
+문서에 적는 소스 경로는 그 파일이 든 패키지의 소스 폴더 기준이다. 앱은 `apps/mobile/src`, core 는 `src` 가 없어 `packages/core` 자체다.
+`app/` · `components/` · `hooks/` · `navigation/` 은 앱에, `features/` · `lib/` · `storage/` · `nexon/` · `server/` · `native/` · `types/` 는
+대부분 core 에 있다. 같은 경로가 앱과 core 에 함께 있지 않아서 경로 하나로 파일 하나를 찾는다. 웹의 파일은 `apps/web/src/` 부터 적는다.
+웹에도 `app/` · `components/` · `navigation/` · `storage/adapters/` 가 있어 앱의 경로와 겹치기 때문이다. tokens 는 폴더 없이 파일만 있어 `packages/tokens/typography.cjs` 처럼 적고,
+패키지 밖의 파일은 저장소 루트 기준으로 적는다.
+
 ```
-index.ts          진입점. 포트 주입 → 게임 데이터 덮어쓰기 → 스플래시 유지 → 백그라운드 핸들러 등록 → registerRootComponent
-App.tsx           루트 컴포넌트
-app.json · app.config.js · metro.config.js · babel.config.js · jest.config.js · tsconfig.json
-modules/          로컬 Expo 모듈 셋(capacitor-storage · app-background · app-system-bars)
-android/ · ios/   커밋된 네이티브 프로젝트. expo prebuild 를 돌리지 않는다
+package.json · pnpm-workspace.yaml · pnpm-lock.yaml   작업 공간. 설치 설정(nodeLinker · 패치 · 설치 스크립트)은 pnpm-workspace.yaml
+jest.config.js · tsconfig.json · eslint.config.mjs    저장소 전체의 테스트 · 타입 · 린트. 앱은 자기 설정을 따로 둔다
+__tests__/        저장소 규칙 테스트(ADR · 소스 문체)
+docs/             설계 문서
 ota/              Capacitor 앱 사용자를 스토어로 보내는 매니페스트(ADR-005 결정 6)
-scripts/          에셋 목록 생성 · OTA 발행 · 게임 데이터 동기화 · 안내 사이트 빌드 · Figma 기록
+scripts/          ADR 번호 받기 · 안내 사이트 빌드와 배포 · 넥슨 API 계측 · Harness 실행기
 workers/          Cloudflare Worker(OTA 매니페스트)
 site/             안내 사이트(mapleroutine.store · info.mapleroutine.store)
-src/
-├── app/          화면. 기능별 디렉터리와 AppShell · prehydrate
-├── navigation/   react-navigation 배선. 루트 스택 · 탭 · 하단바 그룹 표 · 라우트 표
+apps/mobile/      앱
+├── index.ts      진입점. 포트 주입 → 게임 데이터 덮어쓰기 → 스플래시 유지 → 백그라운드 핸들러 등록 → registerRootComponent
+├── App.tsx       루트 컴포넌트
+├── app.json · app.config.js · metro.config.js · babel.config.js · jest.config.js · tsconfig.json
+├── modules/      로컬 Expo 모듈 셋(capacitor-storage · app-background · app-system-bars)
+├── android/ · ios/  커밋된 네이티브 프로젝트. expo prebuild 를 돌리지 않는다
+├── patches/      설치하면서 고쳐 쓰는 패키지의 패치(pnpm-workspace.yaml 의 patchedDependencies)
+├── scripts/      에셋 목록 생성 · OTA 발행 · 앱 그림 만들기 · Figma 기록
+└── src/
+    ├── app/          화면. 기능별 디렉터리와 AppShell · prehydrate
+    ├── navigation/   react-navigation 배선. 루트 스택 · 탭 · 라우트 표
+    ├── features/     앱만 쓰는 기능 상태. 직업 테마 · 키보드 높이
+    ├── components/   공용 UI. atoms · molecules · organisms · templates 네 단계
+    ├── hooks/        화면이 같이 쓰는 훅
+    ├── theme/        ThemeProvider · NativeWind 변수 · 글자 배율 범위
+    ├── constants/    style(스타일 상수)
+    ├── lib/          화면 치수 계산 · 직업 테마 · 테마 배경 그림 · 그림 자르기 배치
+    ├── storage/      기기 저장소의 RN 어댑터(adapters/) · 직업 테마 저장
+    ├── native/       네이티브 기능의 RN 어댑터(adapters/) · 인앱 브라우저 · 테마 색 포트
+    ├── data/         직업 테마
+    ├── assets/       그림. generated/ 에 커밋된 목록이 있다(ADR-009)
+    ├── types/        직업 테마 타입
+    ├── boot.ts       포트 주입(installPorts) · 게임 데이터 덮어쓰기(loadGameData)
+    └── boot-splash.ts  첫 렌더까지 스플래시를 유지하는 실패 안전 타이머
+apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무리(/auth/nexon) · today · 파티 스케줄 · 컨텐츠 스케줄러 · 보스 스케줄러 · 보스 수입 · 가계부 · 거래 내역 · 통계 · 유틸리티 · 더보기 밖의 페이지는 틀만 있고 본문은 페이지마다 채운다(ADR-307)
+├── next.config.ts  정적 내보내기(out/) · core 와 tokens 를 함께 컴파일 · Turbopack 루트
+├── tailwind.config.cjs · postcss.config.mjs  Tailwind CSS v4. 글자 계단만 tokens 에서 읽고 나머지 테마는 globals.css
+├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
+├── scripts/      내보낸 파일 검사(check-export.mjs). pnpm build:web 이 빌드 뒤에 돌린다
+├── public/       주소 그대로 내는 파일. landing/ 은 비로그인 홈의 그림이다
+└── src/
+    ├── app/          페이지(App Router). 폴더 경로가 주소이고, layout.tsx 가 모든 페이지의 틀 · 테마 스크립트 · 색을 건다.
+    │                 web-shell.tsx 가 부팅 · 잠금 창 · 토스트 · 주소 막기를 맡고, onboarding/ 은 온보딩 창을, mvp-grade/ 는 MVP 등급
+    │                 묻는 창을, resumable-task/ 는 작업 진행 · 이어서 하기 창을, inventory/ 는 떠 있는 인벤토리 창과 상단 바의 가방 · 얼굴을 세운다
+    ├── components/   공용 UI. 앱처럼 atoms · molecules · organisms · templates 네 단계
+    ├── navigation/   상단 바의 메뉴 표와 주소로 지금 칸을 찾는 함수(menu.ts) · 로그인 상태로 주소를 막는 함수(access.ts) ·
+    │                 다른 페이지에서 설정의 창을 여는 주소(settings-links.ts) · 그 주소의 꼬리를 읽고 지우는 훅(location-hash.ts)
+    ├── theme/        첫 그림 전에 라이트 · 다크를 거는 스크립트
+    ├── features/     웹만 쓰는 기능. notices/(서버에서 받은 공지를 나눠 주는 자리 · 소식 창의 상태 · 그릴 글을 고르는 함수) ·
+    │                 auth/(넥슨 로그인으로 탭을 보냈다 돌아오는 왕복) · session/(로그인 창의 열림과 단계) ·
+    │                 cashbook/(거래 내역의 `거래로 이동` 이 가계부에 넘기는 기록) · inventory/(인벤토리 창의 열림 · 접힘 · 옮긴 자리와
+    │                 화면 안에 가둔 창의 자리)
+    ├── lib/          범용 함수와 훅. 꺾은선 경로(spark-path.ts) · 게임 데이터 그림의 주소(image-ref.ts) · 그림 자르기(image-crop.ts) ·
+    │                 남은 시간 숫자(countdown.ts) · 쪽 나누기(paging.ts) · 일정 간격으로 도는 시계(use-now.ts) · 팝오버를 붙일 자리(use-popover-anchor.ts) ·
+    │                 이름 칸 줄 나누기(name-lines.ts) · 카드 벽돌 격자의 자리(masonry.ts) · 화면 크기(use-viewport-size.ts)
+    ├── storage/      기기 저장소의 웹 어댑터(adapters/). SQLite 는 전용 워커에서 OPFS 에 연다. 넥슨 로그인의 짝을 탭에 두는 곳(nexon-sign-in.ts)
+    ├── native/       네이티브 포트의 웹 어댑터(adapters/). 브라우저에 없는 기능은 아무 일도 하지 않는 포트(web-absent.ts)다
+    ├── types/        타입을 내지 않는 패키지의 선언
+    └── boot.ts       포트 주입(installPorts) · 게임 데이터 열기(startWebData) · 셸이 첫 렌더에서 부르는 한 번의 부팅(bootWebOnce)
+packages/core/    앱과 웹이 함께 쓰는 로직. src 없이 폴더를 바로 둔다. 앱과 웹은 @maple-routine/core/<경로> 로 가져온다
+├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
+├── __tests__/    core 의 경계 검사(플랫폼 패키지 · 앱을 가져오지 않는지)
 ├── features/     기능별 상태(zustand 스토어)와 로직
-├── components/   공용 UI. atoms · molecules · organisms · templates 네 단계
-├── hooks/        화면이 같이 쓰는 훅
-├── theme/        ThemeProvider · NativeWind 변수
-├── constants/    domain(게임 규칙 상수) · style(스타일 상수)
 ├── lib/          범용 함수. 화면 상태를 갖지 않는다
+├── constants/    domain(게임 규칙 상수) · links.ts(앱과 웹이 내보내는 바깥 주소) · tool-cards.ts(유틸리티 도구 카드) · release-notes.ts(개발 노트와 OTA 노트의 원본)
 ├── nexon/        넥슨 Open API 클라이언트와 응답 정규화
 ├── server/       우리 서버(api.mapleroutine.store/v1) 클라이언트
-├── storage/      기기 저장소 어댑터. ports.ts · adapters/ · sqlite/
-├── native/       네이티브 기능 어댑터. ports.ts · adapters/
-├── data/         게임 레퍼런스 데이터(JSON) · 릴리스 노트
-├── assets/       그림. generated/ 에 커밋된 목록이 있다(ADR-009)
+├── storage/      기기 저장소. ports.ts · sqlite/ 와 키마다의 읽고 쓰는 함수
+├── native/       네이티브 기능의 포트(ports.ts)와 그 앞 함수
+├── navigation/   하단바 그룹 표 · 라우트 이름 타입
 ├── types/        공용 타입
-├── boot.ts       포트 주입(installPorts) · 게임 데이터 덮어쓰기(loadGameData)
-└── boot-splash.ts  첫 렌더까지 스플래시를 유지하는 실패 안전 타이머
+└── __fixtures__/ 테스트가 쓰는 게임 데이터 표와 그림 경로
+packages/tokens/  앱과 웹이 함께 쓰는 디자인 값. @maple-routine/tokens/<파일> 로 가져온다
+├── package.json
+├── typography.cjs  글자 크기 · 줄 높이 · 굵기 표. 역할마다 고르는 표는 design-system/typography.md
+├── icon-paths.ts   lucide 에 없는 그림 아이콘 다섯(단풍잎 · 배낭 · 카카오톡 · 수익 · 원 없는 물음표)의 좌표
+├── splash-leaf.ts  스플래시의 모서리를 둥글린 단풍잎 경로. 앱 로그인 화면과 웹 로그인 창의 이름 묶음도 쓴다
+├── splash-wordmark.ts  `메이플 루틴` 글자의 SVG 패스. apps/mobile/scripts/make-splash-wordmark.py 가 만든다
+├── difficulty-badge.ts  보스 난이도 배지의 칠 · 테두리 · 글자 색. 앱의 `Badge` 와 웹의 `DifficultyBadge` 가 같은 값을 읽는다
+├── aurora.ts  고가 드롭의 오로라 · 금속 띠 색. 앱과 웹의 `HologramSheen` · `ValuableDropMark` · `AuroraText` 가 같은 값을 읽는다
+└── drop-effect.ts  고가 드롭 연출의 배경색과 가운데 아이템 자리. 앱과 웹의 `DropEffectOverlay` 가 같은 값을 읽는다
 ```
 
 ## 레이어
@@ -52,15 +117,15 @@ src/
 |---|---|---|
 | `app/` | `features/` · `components/` · `hooks/` · `navigation/` | 화면을 그린다. `storage/` 에서는 타입만, 햅틱 같은 네이티브 기능은 `native/` 에서 가져온다 |
 | `features/` | `storage/` · `native/` · `nexon/` · `server/` · `lib/` | 기능 상태와 흐름. 플랫폼 라이브러리를 모른다 |
-| `storage/` · `native/` | 자기 `ports.ts` | 저장소 · 네이티브 기능을 감싼다. 플랫폼 라이브러리는 `adapters/rn-*` 만 부른다 |
+| `storage/` · `native/` | 자기 `ports.ts` | 저장소 · 네이티브 기능을 감싼다. 포트와 그 앞 함수는 core 에, 플랫폼 라이브러리를 부르는 `adapters/rn-*` 는 앱에, `adapters/web-*` 는 웹에 있다 |
 | `nexon/` · `server/` | `lib/` | 외부 API 를 감싼다. 응답을 앱 타입으로 정규화한다 |
 | `lib/` · `types/` · `data/` | 없음 | 순수 함수 · 타입 · 정적 데이터 |
 
 ## 부팅 순서
 
-`index.ts` 가 모듈 최상위에서 이 순서로 부른다.
+`apps/mobile/index.ts` 가 모듈 최상위에서 이 순서로 부른다.
 
-1. `installPorts()` 가 포트 스물(저장소 셋 · 네이티브 열일곱)을 주입한다. 주입 전에 포트를 쓰면 던지므로 가장
+1. `installPorts()` 가 포트 스물다섯(저장소 셋 · 네이티브 스물둘)을 주입한다. 주입 전에 포트를 쓰면 던지므로 가장
    먼저 부른다([[ADR-004]] 결정 2).
 2. `loadGameData()` 가 기기 사본과 서버 응답으로 게임 데이터 표를 덮어쓴다. Preferences 를 읽으므로 포트 주입 뒤다.
    결과는 기다리지 않는다([[ADR-020]]). 1.0.15 기기 변환도 여기서 건다. 저장소를 건드리기 전에 기록 접근을 막고, 게임 데이터가
@@ -86,7 +151,7 @@ src/
 
 | 기능 | 라이브러리 | 감싸는 곳 |
 |---|---|---|
-| Key-Value 저장소 | 로컬 모듈 `modules/capacitor-storage` | `storage/adapters/rn-preferences.ts` |
+| Key-Value 저장소 | 로컬 모듈 `apps/mobile/modules/capacitor-storage` | `storage/adapters/rn-preferences.ts` |
 | SQLite | `@op-engineering/op-sqlite` | `storage/adapters/rn-sqlite.ts` |
 | OTA | `expo-updates` | `native/adapters/rn-live-update.ts`([[ADR-011]]) |
 | 로컬 알림 · 원격 푸시 | `@notifee/react-native` · `@react-native-firebase/messaging` | `native/adapters/rn-notifications.ts` · `rn-push.ts`([[ADR-056]]) |
@@ -103,18 +168,18 @@ src/
 
 값은 그 값을 정의한 파일에서 바로 가져온다. 재수출(`index.ts`)을 거쳐 가져오면 자기 자신으로 돌아오는 고리가
 생기기 쉽다. 타입만 필요할 때는 `import type` 이 빌드에서 지워지므로 재수출을 거쳐도 된다. 이유는 [[ADR-005]] 결정 7 에
-있고, `src/__tests__/require-cycle-policy.test.ts` 가 `src/` 전체를 검사한다.
+있고, `apps/mobile/src/__tests__/require-cycle-policy.test.ts` 가 `apps/mobile/src/` 와 `packages/core` 전체를 한 그래프로 검사한다.
 
 ## 테스트
 
 러너는 jest 하나다. `*.test.ts(x)` 는 RN 을 렌더하거나 RN 모듈을 목으로 바꾸는 테스트다. `*.spec.ts(x)` 는 vitest
-시절의 이름이라 대부분 RN 을 렌더하지 않는 로직 테스트지만, RN 을 렌더하는 것도 있다. 작업 중에는 바꾼 경로만
-저장소 루트에서 돌린다.
+시절의 이름이라 대부분 RN 을 렌더하지 않는 로직 테스트지만, RN 을 렌더하는 것도 있다. core 의 테스트도 앱과 같은 jest-expo
+환경과 setup 으로 돈다. 웹의 테스트는 `next/jest` 로 Next 와 같은 변환을 써서 Node 환경에서 돈다. 작업 중에는 바꾼 경로만 저장소 루트에서 돌린다.
 
 ```bash
-npx jest src/lib src/app/utility   # 테스트. 바꾼 경로만
-npx tsgo --noEmit                  # 타입. 전역, 1~2초
-npx oxlint src                     # 린트. 최종은 npm run lint
+pnpm exec jest packages/core/lib apps/mobile/src/app/utility   # 테스트. 바꾼 경로만
+pnpm typecheck                                                # 타입. 전역, 3초
+pnpm exec oxlint apps/mobile/src apps/web/src packages/core   # 린트. 최종은 pnpm lint
 ```
 
 규칙과 이유는 [[ADR-006]] 에 있다. 빌드 캐시(ccache · Gradle · watchman)는 `release.md` 의 빌드 캐시에 있다.

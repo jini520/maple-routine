@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-020 · ADR-021 · ADR-057 · ADR-162 · ADR-271 결정 1 · 2 · 4 · 5
-> 관련 소스: `app/content-scheduler/DailyContentCards.tsx` · `app/content-scheduler/WeeklyContentCards.tsx` · `app/content-scheduler/content-badges.tsx` · `app/content-scheduler/quest-state.ts` · `features/content-scheduler/content-completion.ts` · `lib/scheduler/content-kinds.ts` · `lib/scheduler/required-level.ts` · `lib/scheduler/group-weekly-limit.ts` · `features/content-scheduler/store.ts`
+> 관련 소스: `packages/core/features/content-scheduler/content-status.ts` · `packages/core/features/content-scheduler/content-art.ts` · `apps/mobile/src/app/content-scheduler/ContentCards.tsx` · `apps/web/src/components/organisms/ContentScheduleCard.tsx` · `features/content-scheduler/content-completion.ts` · `lib/scheduler/content-kinds.ts` · `lib/scheduler/required-level.ts` · `lib/scheduler/group-weekly-limit.ts` · `features/content-scheduler/store.ts`
 
 ## 배경
 
@@ -39,12 +39,13 @@
 
 ### 결정 3. 일일 카드는 세 가지다
 
-`DailyContentCard` 가 아래 순서로 고른다.
+core `dailyContentStatus` 가 아래 순서로 고른다. 앱 `DailyContentCard` 와 웹 컨텐츠 스케줄러의 카드 줄이 같은 함수를 쓴다.
+분기가 앱과 웹에 따로 있으면 같은 항목이 두 곳에서 다른 배지로 나오기 때문이다.
 
-| 대상 | 카드 | 왼쪽 | 오른쪽 |
+| 대상 | 그림 | 왼쪽 | 오른쪽 |
 |---|---|---|---|
-| `type: 'quest'` 인 항목 | `DailyQuestCard` | 지역 아이콘 + 이름. 배경은 지역 지도 | `quest_state` 배지(시작 안함 · 진행 중 · 완료) |
-| 컨텐츠 key `monster_park` | `MonsterParkCard` | 아이콘 + 이름. 배경은 몬스터파크 지도 | 진행률 바와 `now/max` 배지 |
+| `type: 'quest'` 인 항목 | 그림 카드. 배경은 지역 지도 | 지역 아이콘 + 이름 | `quest_state` 배지(시작 안함 · 진행 중 · 완료) |
+| 컨텐츠 key `monster_park` | 그림 카드. 배경은 몬스터파크 지도 | 아이콘 + 이름 | 진행률 바와 `now/max` 배지 |
 | 그 밖 | 기본 카드 | 이름 | 진행률 바와 `now/max` 배지 |
 
 아이콘과 배경, 자르는 위치는 `lib/assets/asset-lookup` 이 지도 key 로 찾는다. 찾지 못하면 아이콘이나 배경을 그리지
@@ -52,21 +53,21 @@
 
 ### 결정 4. 주간 카드는 일곱 가지다
 
-`WeeklyContentCard` 가 아래 순서로 고른다. 순서가 바뀌면 같은 항목이 다른 카드로 나오므로 완료 판정(결정 5)도
-같은 순서를 따른다.
+core `weeklyContentStatus` 가 아래 순서로 고르고, 앱 `WeeklyContentCard` 와 웹 카드 줄이 같은 함수를 쓴다. 순서가 바뀌면
+같은 항목이 다른 카드로 나오므로 완료 판정(결정 5)도 같은 순서를 따른다.
 
-| 대상 | 카드 | 왼쪽 | 오른쪽 |
+| 대상 | 그림 | 왼쪽 | 오른쪽 |
 |---|---|---|---|
-| `guild_underground_waterway` | `GuildUndergroundWaterwayCard`(배경은 보스 초상) | 이름 | `n점` |
-| `guild_weekly_mission_points` | `GuildMissionPointsCard`(배경은 지도) | 이름 | 진행률 바와 `now/max` 배지 |
-| `guild_flag_race` | `GuildFlagRaceCard`(배경은 지도) | 이름 | 결정 5 의 판정이 완료면 완료, 아니면 시작 안함 |
-| 카테고리 `epic_dungeon` | `EpicDungeonCard`(배경은 보스 초상) | 던전 이름 | 결정 5 의 판정이 완료면 완료, 아니면 시작 안함 |
-| 카테고리 `monster_park`, 또는 `arcane_river_quest` 이면서 `type: 'contents'` | `WeeklyRegionalContentCard`(배경은 지역 지도) | 지역 아이콘 + 이름 | 결정 5 의 판정이 완료면 완료, 아니면 시작 안함. 익스트림 몬스터파커만 `quest_state` 를 그대로 쓴다 |
-| 카테고리 `maple_union` | `MapleUnionDragonCard`(배경은 보스 초상. 등장하는 드래곤은 매주 바뀌지만 API 가 알려 주지 않아 표가 대표 그림 하나를 든다) | 이름 | `quest_state` 배지 |
-| 카테고리 `weekly_quest` · `mu_lung_dojo`, 또는 `arcane_river_quest` 이면서 `type: 'quest'` | `WeeklyQuestCard`(배경은 지역 지도) | 지역 아이콘 + 이름 | `quest_state` 배지. 무릉도장은 `n층`(참여 전이면 시작 안함), 성실한 조사에 대한 보답은 `quest_state` 가 1 일 때 `진행 중` 대신 `n회 완료` |
+| `guild_underground_waterway` | 그림 카드. 배경은 보스 초상 | 이름 | `n점` |
+| `guild_weekly_mission_points` | 그림 카드. 배경은 지도 | 이름 | 진행률 바와 `now/max` 배지 |
+| `guild_flag_race` | 그림 카드. 배경은 지도 | 이름 | 결정 5 의 판정이 완료면 완료, 아니면 시작 안함 |
+| 카테고리 `epic_dungeon` | 그림 카드. 배경은 보스 초상 | 던전 이름 | 결정 5 의 판정이 완료면 완료, 아니면 시작 안함 |
+| 카테고리 `monster_park`, 또는 `arcane_river_quest` 이면서 `type: 'contents'` | 그림 카드. 배경은 지역 지도 | 지역 아이콘 + 이름 | 결정 5 의 판정이 완료면 완료, 아니면 시작 안함. 익스트림 몬스터파커만 `quest_state` 를 그대로 쓴다 |
+| 카테고리 `maple_union` | 그림 카드. 배경은 보스 초상(등장하는 드래곤은 매주 바뀌지만 API 가 알려 주지 않아 표가 대표 그림 하나를 든다) | 이름 | `quest_state` 배지 |
+| 카테고리 `weekly_quest` · `mu_lung_dojo`, 또는 `arcane_river_quest` 이면서 `type: 'quest'` | 그림 카드. 배경은 지역 지도 | 지역 아이콘 + 이름 | `quest_state` 배지. 무릉도장은 `n층`(참여 전이면 시작 안함), 성실한 조사에 대한 보답은 `quest_state` 가 1 일 때 `진행 중` 대신 `n회 완료` |
 | 그 밖 | 기본 카드 | 이름 | 진행률 바와 `now/max` 배지 |
 
-- 길드 셋은 같은 카테고리지만 진행값의 뜻이 달라서 카드를 따로 둔다. 지하 수로는 점수에 상한이 없고, 미션 포인트는
+- 길드 셋은 같은 카테고리지만 진행값의 뜻이 달라서 배지를 따로 정한다. 지하 수로는 점수에 상한이 없고, 미션 포인트는
   상한이 있는 횟수이고, 플래그 레이스는 참여했는지만 알 수 있다.
 - 에픽 던전의 `max_count` 는 스테이지 수(5)이고 `now_count` 는 깬 스테이지 수다. 한 스테이지라도 깨면 완료로 본다.
 - 메이플 유니온 드래곤은 주마다 다른 드래곤이 나오지만 API 가 어떤 드래곤인지 알려 주지 않는다. 그래서 그림 하나로
@@ -166,6 +167,7 @@
 | | 결정 5: 넥슨이 준 응답 모양마다 카드가 `완료` 배지를 그리는 항목과 판정 함수가 완료로 세는 항목이 같은지 본다 |
 | | 결정 6: 요구 레벨 미달이면 상태 배지 대신 `진행 불가` 가 보이는지, 요구 레벨이 없는 항목은 낮은 레벨에서도 안 보이는지 본다 |
 | | 결정 7: 한도가 차고 미완료일 때만 `마감` 인지, 레벨 미달이 `마감` 보다 앞서는지, `마감` 과 `완료` 배지의 크기가 같은지 본다 |
+| `packages/core/features/content-scheduler/__tests__/content-status.spec.ts` | 결정 3 · 4 · 6 · 7: 앱과 웹이 함께 쓰는 상태가 종류마다 정한 배지 · 진행률 바 · 그림 여부를 내는지, 진행 불가가 바를 걷는지, 에픽 던전이 진행 불가 · `마감`(굵게) · 완료 차례로 고르는지 본다 |
 | `features/content-scheduler/__tests__/content-completion.test.ts` | 결정 5: `checkType` 마다 정한 기준으로 완료를 판정하는지, 에픽 던전이 표의 최대 횟수 5 에 닿아야 완료인지, 성실한 조사의 네 모양을 횟수가 아니라 `quest_state` 로 가르는지, 무릉도장이 층수가 있으면 완료이고 분모에 드는지, 레벨 미달을 분모에서 빼고 레벨을 모르면 아무것도 빼지 않는지 본다 |
 | | 결정 7: 세 곳 완료면 남은 한 곳이 막히는지, 등록 안 한 던전의 완료도 세는지, 네 곳 추적 · 세 곳 완료면 링이 `4/4` 인지 본다 |
 | `lib/__tests__/required-level.spec.ts` | 결정 6: 레벨을 모르거나 요구 레벨이 없으면 진행 가능인지, 보스는 난이도까지 보는지 본다 |
@@ -182,3 +184,4 @@
 - (2026-11-24) 결정 1 · 7 의 `(1.0.15 에서 바뀐다)` 주석을 걷고 컨텐츠 표의 칸 이름을 `name` · `weeklyMaxCount` 로 적었다
   ([[ADR-099]] 결정 60, #947)
 - ADR-358 (2026-11-29): 결정 2 · 3 · 4 를 고쳤다. 카드를 모두 56 으로 줄이고 진행률 바를 이름과 상태 배지 사이로 옮겼다. 길드 · 에픽 던전 · 유니온 배지를 걷었다(#1303)
+- (2026-12-01) 결정 3 · 4 의 카드 고르기를 core `content-status.ts` 로 옮겨 앱과 웹이 함께 쓰게 했다. 결정은 그대로다(#1354)

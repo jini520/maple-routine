@@ -1,9 +1,23 @@
 # 내비게이션
 
-화면이 어떻게 쌓이고 오가는지, 하단바가 무엇을 보여 주는지를 다룬다. 이렇게 만든 이유는 [[ADR-059]] 에 있다.
-화면 안의 스크롤과 하단 여백은 [[ADR-063]], 화면마다 배경을 그리는 방법은 [[ADR-055]] 에 있다.
+화면이 어떻게 쌓이고 오가는지, 메뉴가 무엇을 보여 주는지를 다룬다. 앱과 웹은 같은 묶음 다섯을 같은 이름으로 쓰고, 앱은 하단바로 웹은
+상단 바로 오간다. 앱의 것은 `## 앱`, 웹의 것은 `## 웹` 에 있다([[ADR-003]] 결정 11).
+
+앱을 이렇게 만든 이유는 [[ADR-059]] 에 있다. 화면 안의 스크롤과 하단 여백은 [[ADR-063]], 화면마다 배경을 그리는 방법은 [[ADR-055]] 에
+있다. 웹의 주소는 [[ADR-307]] 결정 9, 상단 바는 [[ADR-335]] 결정 27 에 있다.
 
 ## 관련 소스
+
+앱과 웹이 함께 쓰는 소스다. 파일마다의 패키지는 [architecture.md](./architecture.md) 의 디렉터리에 있다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `navigation/route-names.ts` | 탭 · 레이어 라우트 이름 타입(`TabRouteName` · `LayerRouteName`). 하단바 순서처럼 core 의 로직이 쓴다 |
+| `navigation/bar-groups.ts` | `BAR_GROUPS` 표(칸과 기본 순서) · `BarOrder` 와, 누름을 `BarIntent` 로 바꾸는 순수 함수 |
+
+## 앱
+
+### 관련 소스
 
 | 파일 | 하는 일 |
 |---|---|
@@ -14,9 +28,9 @@
 | `navigation/tab-layer-props.tsx` | 레이어 안 탭 내비게이터 셋이 함께 쓰는 props(`backBehavior="none"`, 바 숨김, 배경). 탭 화면마다 `PageVisitBoundary` 를 둔다 |
 | `navigation/current-page.ts` | 층 스택이 지금 보여 주는 탭 페이지. 하위 페이지가 쌓여도 바뀌지 않는다. `LayerStack` 의 바가 쓰고, 탭 화면 감싸개와 관리 화면이 읽는다 |
 | `navigation/PageVisitBoundary.tsx` | 탭 페이지를 떠나면 그 화면을 새로 마운트하는 감싸개 |
+| `navigation/layer-swipe.ts` | 가장자리 스와이프로 닫히기 시작한 층. `LayerStack` 이 적고, 바가 그 아래 층의 페이지를 그린다(`barPagesOf`) |
 | `navigation/push-screen-options.ts` | `PUSH_SCREEN_OPTIONS`. 두 스택이 같은 전환과 제스처를 쓰게 하는 상수 |
-| `navigation/routes.ts` | `ROUTE_TABLE` 과 라우트 이름 타입, `INITIAL_TAB_ROUTE`, `LAYER_STACK_ID` |
-| `navigation/bar-groups.ts` | `BAR_GROUPS` 표(칸과 기본 순서) · `BarOrder` 와, 누름을 `BarIntent` 로 바꾸는 순수 함수 |
+| `navigation/routes.ts` | `ROUTE_TABLE`, `INITIAL_TAB_ROUTE`, `LAYER_STACK_ID`. 라우트 이름 타입은 `navigation/route-names.ts` 에서 다시 내보낸다 |
 | `navigation/page-from-layer-state.ts` | `LayerStack` 상태에서 지금 페이지를 읽는다 |
 | `navigation/tab-navigate.ts` | 페이지 이름을 두 단계로 중첩된 이동 인자로 바꾼다 |
 | `navigation/scroll-to-top.ts` | 라우트 이름별 맨 위 스크롤 함수 표 |
@@ -24,7 +38,8 @@
 | `navigation/LedgerLoadingModal.tsx` | 수입·지출 레이어가 데이터를 오래 불러올 때 띄우는 모달 |
 | `components/organisms/BottomBar/BottomBar.tsx` | 하단바 그리기와 누르기 · 끌기 처리 |
 | `components/organisms/BottomBar/bar-motion.ts` | 누르기 · 끌기 · 놓기 판정과 스프링 값 |
-| `components/organisms/BottomBar/BarLens.tsx` | iOS 의 렌즈 캔버스(Skia 셰이더) |
+| `components/organisms/BottomBar/BarLens.tsx` | iOS 의 렌즈 캔버스 |
+| `components/organisms/BottomBar/lens-shader.ts` | 렌즈의 Skia 셰이더와, 테마 바 색을 그 uniform 값으로 바꾸는 함수. 테스트가 같은 셰이더를 CanvasKit 으로 그린다 |
 | `components/organisms/BottomBar/lens-images.tsx` | 렌즈가 휘는 그림(항목 줄 · 테마로 그린 렌즈 뒤 그림)을 만드는 훅 |
 | `components/organisms/BottomBar/lens-snapshot.ts` | 렌즈 그림을 언제 만들고 언제 쓰는지의 판정 |
 | `components/organisms/BottomBar/bar-symbol.ios.tsx` · `bar-symbol.android.tsx` | 일곱 칸의 플랫폼 그림. iOS 는 SF Symbols(`assets/bar-sf/`), 안드로이드는 lucide 와 직접 그린 아이콘 |
@@ -32,13 +47,14 @@
 | `components/organisms/BottomBar/BarPreview.tsx` | 설정의 하단 탭 순서 페이지가 그리는 바 한 행의 그림 |
 | `components/organisms/BottomBar/bar-shape.ts` | 바와 미리보기가 같이 쓰는 알약 그림자 |
 | `lib/theme/floating-plate.ts` | 바 판의 색 · 유리 색 · 그림자와 ← 원의 누름 값(커지는 몫 · 누름 바탕 · 스프링). 화면 머리의 원 버튼(`HeaderButton`)과 같이 쓴다. 머리 원은 커지는 몫의 절반을 쓴다 |
-| `components/organisms/BottomBar/bar-colors.ts` | 테마에서 바 색을 계산한다 |
+| `components/organisms/BottomBar/bar-colors.ts` | 테마에서 바 색과 렌즈 모양 값(판 끝선 · 렌즈 끝선 · 그림자 등)을 계산한다 |
 | `components/organisms/BottomBar/bar-store.ts` | 그룹마다 마지막으로 보던 하위(`lastSub`) |
 | `features/bar-order/config.ts` · `features/bar-order/store.ts` | 사용자가 정한 바 순서를 표에 맞춰 읽고 저장한다([[ADR-152]]) |
 | `components/organisms/BottomBar/double-tap.ts` | 두 번 누름 판정(`isSecondTap`, 300ms) |
 | `components/organisms/BottomBar/BottomBarOverlay.tsx` | 화면이 띄우는 것을 바 위에 그리는 포털([[ADR-062]]) |
-| `lib/bottom-bar-metrics.ts` | 창 폭과 3버튼 내비게이션 바 여부에서 바 치수를 계산한다. 행의 칸 · 알약 배치와 오른쪽 레일 화면의 세로 막대 치수도 여기서 계산한다 |
-| `patches/expo-glass-effect+57.0.5.patch` | 유리의 색 · 명암을 애니메이션 없이 바꾸는 패치. 테마를 고르는 순간 바도 바뀐다 |
+| `lib/bottom-bar-metrics.ts` | 창 폭과 바 아래 끝의 자리(플랫폼 · 하단 안전영역 · 3버튼 내비게이션 바 여부)에서 바 치수를 계산한다. 행의 칸 · 알약 배치와 오른쪽 레일 화면의 세로 막대 치수도 여기서 계산한다 |
+| `hooks/useBarBottomEdge.ts` | 바 아래 끝의 자리를 정하는 기기 값을 모은다. 바와 콘텐츠 끝 여백 · 페이드 · 토스트 · FAB · 팝오버가 같은 값을 본다 |
+| `apps/mobile/patches/expo-glass-effect+57.0.5.patch` | 유리의 색 · 명암을 애니메이션 없이 바꾸는 패치. 테마를 고르는 순간 바도 바뀐다 |
 | `hooks/useButtonNavigation.ts` | 아래에 3버튼 내비게이션 바가 있는지 낸다. 로컬 모듈 `app-system-bars` 가 안드로이드에 묻는다 |
 | `hooks/useOpenTab.ts` | 화면이 페이지 이름으로 탭을 연다 |
 | `hooks/useScreenNavigation.ts` · `hooks/useSettingsNavigation.ts` | 화면이 하위 페이지를 열고 닫는다(둘은 같은 훅) |
@@ -49,7 +65,7 @@
 | `hooks/useUnsavedChangesGuard.ts` | 저장하지 않은 초안이 있는 동안 이 화면을 빼는 이동을 `usePreventRemove` 로 막고 확인 창을 띄운다. 보스 관리 · 컨텐츠 관리가 쓴다([[ADR-034]] 결정 10) |
 | `native/haptics.ts` | `tapFeedback()` · `selectionFeedback()` |
 
-## 화면 구조
+### 화면 구조
 
 ```
 RootStack
@@ -81,7 +97,7 @@ RootStack
 | 판매 분배금 계산기 | `UtilityItemSplit` |
 | 주간 보스 수입 계산기 · 계산 기록 | `UtilityBossProfitCalculator` · `UtilityBossProfitCalculatorRecords` |
 
-## 하단바
+### 하단바
 
 | 그룹 | 라벨 | 하위 행 |
 |---|---|---|
@@ -99,7 +115,7 @@ RootStack
 | 하위가 있는 그룹 | 그룹 행 | 그 레이어가 오른쪽에서 밀려 들어오고 바가 하위 행으로 바뀐다. 마지막으로 보던 하위가 열리고, 없으면 사용자가 정한 순서의 맨 왼쪽 하위가 열린다 |
 | 하위가 없는 그룹 | 그룹 행 | 같은 레이어 안에서 바로 바뀐다. 전환 없음 |
 | 하위 | 하위 행 | 같은 레이어 안에서 바로 바뀐다. 스택이 자라지 않는다 |
-| ← | 하위 행 | 그 그룹에 들어오기 전 화면으로 돌아간다. iOS 가장자리 스와이프와 안드로이드 뒤로 가기도 같다 |
+| ← | 하위 행 | 그 그룹에 들어오기 전 화면으로 돌아간다. iOS 가장자리 스와이프와 안드로이드 뒤로 가기도 같다. 스와이프는 시작하는 순간 바가 아래 층의 행으로 바뀌고, 취소하면 돌아온다 |
 | 활성 항목 두 번(300ms 안) | 어디서나 | 그 화면을 맨 위로 스크롤한다 |
 | 활성 항목 한 번 | 어디서나 | 아무 일도 없다 |
 
@@ -107,7 +123,7 @@ RootStack
 
 하위 페이지가 열리면 바는 아래 화면과 함께 왼쪽으로 밀려 나간다. 키보드가 떠 있는 동안에는 바를 그리지 않는다.
 
-## 이동 방법
+### 이동 방법
 
 | 하려는 것 | 쓰는 것 |
 |---|---|
@@ -119,7 +135,7 @@ RootStack
 하위 페이지를 더할 때 고칠 곳은 `routes.ts` 의 `ROUTE_TABLE` 한 줄과 `RootNavigator.tsx` 의 `STACK_SCREENS` 한
 줄이다. `STACK_SCREENS` 가 `Record<StackRouteName, …>` 이어서 하나만 고치면 컴파일이 안 된다.
 
-## 페이지를 떠나면
+### 페이지를 떠나면
 
 ← 로 돌아가면 들어오기 전의 페이지가 다시 보이지만, 그 페이지의 세부 상태는 처음으로 돌아가 있다. 방문 기록만 남고
 페이지 안에서 고른 것은 남지 않는다([[ADR-059]] 결정 16).
@@ -135,20 +151,21 @@ RootStack
 - 떠난 탭 화면은 `PageVisitBoundary` 가 새 키로 다시 마운트한다. 화면 안 상태는 이것만으로 처음으로 돌아간다. 화면 밖
   스토어에 든 상태(컨텐츠 탭 · 보스 필터 · 보스 수익 기간 · 고른 캐릭터 · today 공유 메이플 ID)는 그 화면이 언마운트될 때
   비운다.
-- 이미 가려진 탭은 바로 새로 그리고, 위에 층이 밀려 들어와 가려지는 페이지는 전환이 끝난 뒤에 새로 그린다. 빠지는 층의
-  페이지는 곧 버려지므로 새로 그리지 않는다.
+- 옆 탭으로 옮겨 가려진 페이지는 바 움직임이 끝난 뒤(680ms) 새로 그리고, 위에 층이 밀려 들어와 가려지는 페이지는 전환이
+  끝난 뒤에 새로 그린다. 바로 그리면 바 알약이 움직이는 동안 페이지 한 장을 다시 마운트해 바가 끊긴다. 그 전에 돌아오면
+  새로 그리지 않는다. 빠지는 층의 페이지는 곧 버려지므로 새로 그리지 않는다.
 - 새로 그린 화면은 이미 알린 실패 토스트를 다시 띄우지 않는다. 안 보이는 채로 마운트되므로 다시 띄우면 다른 페이지 위에
   뜬다. 실패 토스트 훅은 알린 실패를 모듈에 기억한다.
 - 앱을 완전히 끄고 다시 켜면 내비게이션 상태와 `lastSub` 를 저장하지 않으므로 today 에서 시작하고 방문 기록이 없다.
   위의 세부 상태도 저장하지 않는다.
 
-## 하단바 치수
+### 하단바 치수
 
 | 값 | 계산 |
 |---|---|
 | 폭 | `min(창 폭 − 42, 420)`, 남는 폭은 좌우로 나눈다 |
 | 높이 | 62 |
-| 위치 | 하단 안전영역 바로 위. 안드로이드는 안전영역 최소 34. 3버튼 내비게이션 바 위에서는 좌우 최소 여백과 같은 21 을 더 띄운다 |
+| 위치 | iOS 는 바 아래 끝이 화면 아래에서 좌우 최소 여백과 같은 21(시스템 탭 바와 같은 자리). 안드로이드는 하단 안전영역(최소 34) 바로 위이고, 3버튼 내비게이션 바 위에서는 21 을 더 띄운다 |
 | 안쪽 여백 · 알약 | 여백 4, 알약 높이 54, 알약 폭은 그룹 행 칸 폭 + 9. 칸 폭은 `(폭 − 17) ÷ 5` |
 | 하위 행 | ← 원(지름 54)이 바 왼쪽에 간격 8 로 따로 서고, 바는 남은 폭을 네 칸으로 나눈다 |
 | 아이콘 · 라벨 | 아이콘 칸 25, 간격 3, 라벨 10pt · 600(시스템 글자 크기를 따르지 않는다) |
@@ -172,3 +189,59 @@ iOS 가 일곱 자리에 SF Symbols 를, 안드로이드가 같은 자리에 luc
 그룹은 손을 뗄 때 행이 통째로 바뀐다. 행이 바뀌는 동안 칸은 바 길이를 따라 펼쳐지거나 모여 바 밖으로 나가지 않는다. iOS 는
 누르고 끄는 동안 알약을 Skia 렌즈로 그린다. 안드로이드는 렌즈 없이 알약 이동과 행 전환(페이드 · 칸 펼치기)만 있다. 세로
 막대도 같다. 자세한 규칙은 [[ADR-059]] 결정 11 ~ 15 에 있다.
+
+## 웹
+
+### 관련 소스
+
+| 파일 | 하는 일 |
+|---|---|
+| `apps/web/src/navigation/menu.ts` | 상단 바의 묶음 · 2차 칸 표(`WEB_MENU`), 주소로 지금 묶음과 칸을 찾는 `locateMenu`, 둘째 줄에 펼칠 2차 메뉴를 고르는 `subMenuRow`, 페이지 제목(`menuTitle`) |
+| `apps/web/src/components/organisms/WebTopBar.tsx` | 상단 바. 커서를 올린 묶음을 기억한다 |
+| `apps/web/src/app/site-top-bar.tsx` | 지금 주소와 접근으로 상단 바를 그리는 자리. 모든 페이지의 틀(`app/layout.tsx`)이 쓴다 |
+| `apps/web/src/navigation/access.ts` | 접근(`webAccessOf`)과 주소마다 보낼 곳(`guardRoute`). 셸(`app/web-shell.tsx`)이 주소를 막는다 |
+| `apps/web/src/app/**/page.tsx` | 페이지. 폴더 경로가 주소다 |
+
+### 주소
+
+웹 페이지의 주소는 앱 경로 표(`navigation/routes.ts` 의 `ROUTE_TABLE`)의 `path` 와 같다. 같은 화면을 앱과 웹이 같은 이름으로 부르게
+하려는 것이다. 앱 경로 표에 없는 웹 주소는 비로그인 홈 `/` 와 넥슨 로그인에서 돌아오는 `/auth/nexon` 둘이다. 페이지는 정적 HTML 로 구워 내보낸다([[ADR-307]] 결정 2).
+
+| 묶음 | 1차 칸이 가는 주소 | 2차 칸 |
+|---|---|---|
+| today | `/today` | 없음 |
+| 스케줄러 | `/appointments` | 파티 스케줄 `/appointments` · 컨텐츠 `/content` · 보스 `/boss` |
+| 수입·지출 | `/profit` | 보스 수입 `/profit` · 가계부 `/cashbook` · 거래 내역 `/cashbook/trades` · 통계 `/stats` |
+| 유틸리티 | `/utility` | MASPI `/utility/maspi` · 판매 분배금 계산기 `/utility/item-split` · 주간 보스 수입 계산기 `/utility/boss-profit-calculator` |
+| 더보기 | `/settings` | 없음 |
+
+묶음 이름은 앱 하단바(`BAR_GROUPS`)와 같고, 2차 칸 이름은 today 의 빠른 이동(`QUICK_LINK_NAMES`)과 같다. 2차 칸이 앱 하단바의 하위 행과
+다른 곳은 셋이다. 인벤토리는 페이지가 아니라 떠 있는 창이라 칸이 없고([[ADR-335]] 결정 19), 거래 내역은 가계부 아래가 아니라 따로
+페이지라 칸이 있다([[ADR-335]] 결정 17). 유틸리티 도구는 앱에서 도구 목록 안의 하위 화면이지만 웹은 2차 칸으로 오간다.
+
+페이지 제목은 `<2차 칸 이름> · 메이플 루틴` 이고, 2차 칸이 없으면 묶음 이름을 쓴다. `/` 는 비로그인 홈이다(`features/app-entry.md` 의
+`## 웹`). 본문이 있는 페이지는 today(`features/today.md`) · 파티 스케줄(`features/party-appointments.md`) · 컨텐츠 스케줄러
+(`features/content-scheduler.md`) · 보스 스케줄러(`features/boss-scheduler.md`) · 보스 수입(`features/boss-profit.md`)이고, 모두 그 문서의 `## 웹` 에 있다. 나머지 페이지는 아직 틀만 있고 본문은 비어 있다.
+
+### 상단 바
+
+| 줄 | 왼쪽 | 가운데 | 오른쪽 |
+|---|---|---|---|
+| 첫 줄(46) | 로고. 누르면 `/` | 1차 메뉴 캡슐. 묶음 다섯이 앱 하단바와 같은 아이콘 · 이름이다 | 비로그인이면 `로그인` 단추. 저장된 로그인을 읽기 전과 로그인한 뒤에는 비어 있다 |
+| 둘째 줄(32) | | 2차 메뉴. 묶음 이름과 `›` 뒤에 2차 칸을 밑줄 메뉴로 둔다 | |
+
+| 상황 | 1차 메뉴 | 둘째 줄 |
+|---|---|---|
+| 2차 칸이 있는 묶음의 페이지 | 그 묶음이 `accent` 알약 | 그 묶음의 2차 메뉴. 지금 칸이 굵은 `accent-ink` 글자에 밑줄 |
+| 2차 칸이 없는 페이지(today · 더보기 · `/`) | 그 묶음이 `accent` 알약. `/` 는 today 를 고른다 | 비운다 |
+| 메뉴에 없는 주소 | 아무 묶음도 고르지 않는다 | 비운다 |
+| 다른 묶음에 커서를 올림 | 올린 칸이 `field` 바탕 | 그 묶음의 2차 메뉴, 고른 칸 없음. 그 묶음에 2차가 없으면 비운다 |
+| 커서가 상단 바를 떠남 | | 지금 묶음으로 돌아온다 |
+
+- 상단 바 높이는 늘 86 이다. 둘째 줄을 비울 때도 자리는 남긴다. 높이가 바뀌면 메뉴를 오갈 때 본문이 위아래로 튄다.
+- 키보드로 칸에 초점을 옮겨도 커서를 올린 것과 같고, 초점이 상단 바를 떠나면 지금 묶음으로 돌아온다.
+- 비로그인에게 스케줄러 · 수입·지출은 자물쇠 아이콘이고, 누르면 페이지로 가지 않는다. 커서를 올려도 2차 메뉴를 펼치지 않는다.
+  기기에 쌓인 기록을 보는 묶음이라 로그인해야 열린다.
+- `로그인` 단추와 잠긴 묶음은 지금 페이지 위에 로그인 창을 연다(`features/auth.md` 의 `## 웹`). 로그인해야 쓰는 주소를 비로그인이
+  주소창으로 열면 `/` 로 보내고 로그인 창을 연다. 접근마다 어느 주소로 보내는지는 `features/app-entry.md` 의 `## 웹` 에 있다.
+- 저장된 로그인을 읽기 전에는 오른쪽 단추 자리를 비운다. 로그인한 사람에게 `로그인` 단추가 잠깐 보이지 않게 하려는 것이다.

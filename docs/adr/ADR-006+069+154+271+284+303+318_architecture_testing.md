@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-156 · ADR-157 · ADR-179 정정 1
-> 관련 소스: `jest.config.js` · `jest.setup.js` · `jest.global-setup.js` · `nativewind.config.js` · `jest.resolver.js` · `jest-extensions.d.ts` · `babel.config.js` · `.oxlintrc.json` · `.watchmanconfig` · `ios/Podfile.properties.json` · `src/storage/__tests__/fake-preferences.ts` · `src/native/__tests__/fake-native-ports.ts`
+> 관련 소스: `jest.config.js` · `apps/mobile/jest.config.js` · `packages/core/jest.config.js` · `packages/core/.oxlintrc.json` · `apps/mobile/jest.setup.js` · `apps/mobile/jest.global-setup.js` · `apps/mobile/nativewind.config.js` · `apps/mobile/jest.resolver.js` · `apps/mobile/jest-extensions.d.ts` · `apps/mobile/babel.config.js` · `apps/mobile/.oxlintrc.json` · `.watchmanconfig` · `apps/mobile/ios/Podfile.properties.json` · `packages/core/storage/__tests__/fake-preferences.ts` · `packages/core/native/__tests__/fake-native-ports.ts`
 
 ## 배경
 
@@ -29,10 +29,10 @@ vitest 였다. 앱이 하나로 합쳐진 뒤에도 러너가 둘이면 매처 �
 `*.spec` 과 `*.test` 는 같은 환경(`jest-expo` 의 react-native)에서 돈다. 다른 환경에서 도는 것은 jsdom 스펙
 여섯뿐이다(결정 5). 두 이름을 하나로 합치지 않은 것은 합치려면 파일 수백 개를 다시 건드려야 하기 때문이다.
 
-`jest.config.js` 의 `testMatch` 는 파일 이름으로 좁혀 둔다. 프리셋 기본값은 `__tests__` 안의 모든 파일을
+`apps/mobile/jest.config.js` 의 `testMatch` 는 파일 이름으로 좁혀 둔다. 프리셋 기본값은 `__tests__` 안의 모든 파일을
 테스트로 잡아서, 그 디렉터리에 둔 도우미 파일이 "테스트가 하나도 없다" 로 실패한다.
 
-### 결정 2. vitest 에만 있던 기능 셋은 `jest.setup.js` 가 만든다
+### 결정 2. vitest 에만 있던 기능 셋은 `apps/mobile/jest.setup.js` 가 만든다
 
 빼 버리면 그 테스트들이 조용히 약해지므로 같은 동작을 jest 위에 만들었다.
 
@@ -41,13 +41,14 @@ vitest 였다. 앱이 하나로 합쳐진 뒤에도 러너가 둘이면 매처 �
 - `toHaveBeenCalledOnce` · `toHaveBeenCalledExactlyOnceWith` 매처. 두 단언으로 나누면 한 번만 불렸는지를
   빼먹어도 통과한다.
 
-타입은 `jest-extensions.d.ts` 에 함께 적는다. 런타임만 고치면 tsc 가 실패한다.
+타입은 `apps/mobile/jest-extensions.d.ts` 에 함께 적는다. 런타임만 고치면 tsc 가 실패한다.
 
-`jest.setup.js` 는 그 밖에 세 가지를 모든 테스트에 적용한다. 가짜 Preferences 와 아무것도 안 하는 네이티브
-포트를 주입하고(포트가 없으면 앱을 렌더하기만 해도 던진다, [[ADR-004]] 결정 2), NativeWind 스타일을
+`apps/mobile/jest.setup.js` 는 그 밖에 세 가지를 모든 테스트에 적용한다. 가짜 Preferences 와 아무것도 안 하는 네이티브
+포트를 주입하고(포트가 없으면 앱을 렌더하기만 해도 던진다, [[ADR-004]] 결정 2), 앱 정보 · 앱 상태 · 모달 닫기 포트에는 앱의 RN
+어댑터를 꽂는다. RN 의 jest 프리셋이 `Platform` · `AppState` 를 목으로 주므로 그 목을 바꾸던 테스트가 그대로 돈다. NativeWind 스타일을
 등록하고, 매 테스트 뒤에 토스트 자동 소멸 타이머를 지운다. 토스트를 띄운 채 끝난 테스트가 실제
 `setTimeout` 을 남기면 jest 가 끝나지 않기 때문이다.
-`act()` 경고를 그 케이스의 실패로 만드는 일도 `jest.setup.js` 가 한다(결정 14).
+`act()` 경고를 그 케이스의 실패로 만드는 일도 `apps/mobile/jest.setup.js` 가 한다(결정 14).
 
 ### 결정 3. 목 팩토리는 몇 번 불려도 같은 목을 돌려준다
 
@@ -63,7 +64,7 @@ jest 는 `jest.mock()` 팩토리가 바깥 변수를 참조하는 것을 막는�
 `app/prehydrate.ts` 는 탭 스토어(`features/prehydrate.ts`)를 첫 렌더 뒤에 불러오려고 일부러 동적 `import()` 를 쓴다([[ADR-027]]).
 jest 는 CommonJS 로 돌아서 네이티브 `import()` 를 만나면 실패한다.
 
-소스를 바꿀 수 없으므로 `babel.config.js` 가 테스트 환경(`api.env('test')`)에서만 `import(x)` 를
+소스를 바꿀 수 없으므로 `apps/mobile/babel.config.js` 가 테스트 환경(`api.env('test')`)에서만 `import(x)` 를
 `Promise.resolve().then(() => require(x))` 로 바꾼다. 적용 대상은 저장소의 `src/` 절대 경로 아래 파일뿐이다.
 `/src/` 를 포함하는 모든 경로로 잡으면 `node_modules/react-native/src/` 까지 바뀌어 `Unexpected token 'export'`
 로 실패한다. `@babel/plugin-transform-modules-commonjs` 로는 안 된다. `babel-preset-expo` 가 동적 import 를
@@ -84,7 +85,7 @@ React Native 용 testing-library 로 옮겨 봤다가 되돌렸다. 그쪽 `rend
 붙고, `requestAnimationFrame` 을 손으로 돌리는 `useCountUp` 은 값이 맞지 않았다. 그래서 `react-dom` ·
 `jsdom` · `@testing-library/react` 가 devDependency 로 남아 있다.
 
-jsdom 은 Node 의 `TextEncoder` 를 지우므로 `jest.setup.js` 맨 앞에서 다시 채운다. NativeWind 등록이 그것을
+jsdom 은 Node 의 `TextEncoder` 를 지우므로 `apps/mobile/jest.setup.js` 맨 앞에서 다시 채운다. NativeWind 등록이 그것을
 쓴다.
 
 ### 결정 6. 렌더 트리 스냅샷을 쓰지 않는다
@@ -112,21 +113,24 @@ jsdom 은 Node 의 `TextEncoder` 를 지우므로 `jest.setup.js` 맨 앞에서 
 
 전체를 돌리면 스위트가 740 개 남짓이라 1분 남짓 걸린다. 그래서 작업 중에는 바꾼 디렉터리만 지정해 돌린다.
 공용 상수나 유틸을 고쳤다면 그것을 쓰는 경로도 함께 넣는다.
-배선 누락은 `npx tsgo --noEmit` 이 전역으로 잡는다(결정 11).
+배선 누락은 `pnpm typecheck` 이 전역으로 잡는다(결정 11).
 
 ```bash
-npx jest src/lib src/app/utility
+pnpm exec jest packages/core/lib apps/mobile/src/app/utility
 ```
 
-- 저장소 루트에서 돌린다. `src/` 에서 돌리면 Tailwind 의 content 경로가 어긋나 스타일 단언이 한꺼번에
-  실패한다. "No utility classes were detected" 경고가 보이면 이 경우다.
-- 전체 실행(`npm test`)에서 테스트 몇 개가 "Test suite failed to run" 으로 실패하면 먼저 Node 버전을 본다.
+- 저장소 루트에서 돌린다. 루트 `jest.config.js` 가 앱 · core · 저장소 project 를 함께 돌려서, 경로 하나로 셋 다 고를 수 있다.
+  core 의 project(`packages/core/jest.config.js`)는 앱의 설정을 그대로 가져와 `rootDir` · `roots` 만 core 로 바꾼다. core 의 테스트도
+  jest-expo 프리셋과 앱의 setup 으로 돈다([[ADR-005]] 결정 8).
+  앱 설정은 Tailwind 의 `content` 와 babel 옵션을 앱 폴더 기준의 절대 경로로 적어서, 어느 폴더에서 돌려도 스타일이 같다([[ADR-005]]
+  결정 4). 스타일 단언이 한꺼번에 실패하고 "No utility classes were detected" 경고가 보이면 이 경로가 어긋난 것이다.
+- 전체 실행(`pnpm test`)에서 테스트 몇 개가 "Test suite failed to run" 으로 실패하면 먼저 Node 버전을 본다.
   Node 24.14.0 은 V8 GC 크래시로 워커가 죽어 매번 다른 스위트가 실패한다. 개발 환경은 Node 26 이다.
 
 ### 결정 9. jest 도 앱과 같은 NativeWind native 프리셋으로 스타일을 컴파일한다
 
-`jest.global-setup.js` 가 `global.css` 를 컴파일하기 전에 `process.env.NATIVEWIND_OS` 를 `ios`
-(`nativewind.config.js` 의 `JEST_NATIVEWIND_OS`)로 설정한다. Metro 는 플랫폼을 넘겨 주지만 jest 에서는 넘겨 주는 곳이 없어서,
+`apps/mobile/jest.global-setup.js` 가 `apps/mobile/global.css` 를 컴파일하기 전에 `process.env.NATIVEWIND_OS` 를 `ios`
+(`apps/mobile/nativewind.config.js` 의 `JEST_NATIVEWIND_OS`)로 설정한다. Metro 는 플랫폼을 넘겨 주지만 jest 에서는 넘겨 주는 곳이 없어서,
 그대로 두면 web 프리셋으로 컴파일된다.
 
 web 과 native 는 같은 클래스를 다른 값으로 만든다. `invisible` 이 `visibility` 대 `opacity` 로, `shadow` 가
@@ -137,17 +141,17 @@ web 과 native 는 같은 클래스를 다른 값으로 만든다. `invisible` �
 두 플랫폼 사이에서 컴파일 결과가 다른 것은 Android 가 그림자에 `elevation` 을 더하는 것 하나뿐이다. 그래서 jest 를
 플랫폼마다 두 번 돌리지 않고, 그 차이를 테스트 하나가 컴파일 결과로 직접 확인한다.
 
-### 결정 10. jest 는 `src` · `scripts` · `ota` 세 곳만 훑는다
+### 결정 10. jest 는 테스트가 있는 곳만 훑는다
 
-`jest.config.js` 의 `roots` 가 이 셋이다. 기본값은 저장소 루트인데, 그 아래에는 `ios/build`(10만 파일)와
-`.claude/worktrees`(20만 파일)가 있어 jest 가 시작할 때마다 33만 파일을 훑느라 10초를 썼다. 세 곳만 훑으면
-0.4초다. 테스트 파일은 이 세 곳에만 있다.
+project 마다 `roots` 를 둔다. 앱은 `apps/mobile/src` · `apps/mobile/scripts` 둘이고, core 는 `packages/core` 하나, 저장소 project 는 루트의
+`__tests__` · `scripts` · `ota` 셋이다. 기본값은 각자의 폴더 전체인데, 그 아래에는 `apps/mobile/ios/build`(10만 파일)와 `.claude/worktrees`(20만 파일)가 있어 jest 가
+시작할 때마다 33만 파일을 훑느라 10초를 썼다. 테스트가 있는 곳만 훑으면 0.4초다. 테스트 파일은 이 여섯 곳에만 있다.
 
 `.claude/worktrees` 의 사본 테스트가 함께 돌던 문제도 같이 사라져서, 경로를 지정할 때
 `--testPathIgnorePatterns` 를 붙일 필요가 없다. `modulePathIgnorePatterns` 로는 안 된다. 그것은 훑은 뒤에
 거르는 것이라 10초가 그대로다(실측 10.2초).
 
-### 결정 11. 타입 검사는 `npx tsgo --noEmit` 으로 한다
+### 결정 11. 타입 검사는 `tsgo` 로 한다(`pnpm typecheck`)
 
 `@typescript/native-preview` 가 주는 `tsgo` 는 TypeScript 7 의 네이티브 컴파일러다. 같은 1,618 파일을 `tsc` 는
 5.0초, `tsgo` 는 1.4초에 검사한다. 같은 오류를 잡는 것은 일부러 틀린 파일을 넣어 확인했다.
@@ -157,23 +161,25 @@ TypeScript 7 패키지는 그 API 를 내지 않는다. 6 과 7 을 alias 로 �
 의 `tsc6`)은 npm 이 `.bin/tsc` 를 6 의 것으로 이어서 `npx tsc` 가 어느 쪽인지 알 수 없게 되므로 쓰지 않았다.
 `@typescript/native-preview` 는 7.0 정식 출시 전날 빌드(`7.0.0-dev.20260707.2`)에서 멈춘 패키지라 버전을
 고정했다. `typescript-eslint` 가 7 을 받으면 `typescript` 를 7 로 올리고 이 패키지를 지운다. 그때부터
-`npx tsc --noEmit` 이 네이티브다.
+`tsc --noEmit` 이 네이티브다.
 
-`npm run typecheck` 는 그대로 `tsc` 다. `scripts` 는 지문 재료라 바꾸지 않는다(`release.md` 의 빌드하기 전에 2).
+저장소 루트의 `pnpm typecheck` 가 루트 `tsconfig.json`(저장소 규칙 테스트) · `packages/core/tsconfig.json` · `apps/mobile/tsconfig.json` 을 `tsgo --noEmit` 으로 차례로 검사한다.
+루트 `package.json` 은 지문 재료가 아니라 여기서 `tsgo` 를 부른다. 앱 `package.json` 의 `typecheck` 는 그대로 `tsc` 다. 앱의 `scripts` 는 지문
+재료라 바꾸지 않는다(`release.md` 의 빌드하기 전에 2).
 
-### 결정 12. 작업 중 린트는 `npx oxlint src`, 최종 린트는 `npm run lint` 다
+### 결정 12. 작업 중 린트는 oxlint, 최종 린트는 `pnpm lint`(ESLint)다
 
-`.oxlintrc.json` 이 `eslint.config.mjs` 와 같은 규칙을 켠다. hooks 규칙 둘, `only-export-components`,
+작업 중에는 저장소 루트에서 `pnpm exec oxlint apps/mobile/src packages/core` 를 돌린다. `apps/mobile/.oxlintrc.json` 이 `apps/mobile/eslint.config.mjs` 와 같은 규칙을 켠다. core 는 `packages/core/.oxlintrc.json` 이 `packages/core/eslint.config.mjs` 와 같은 규칙(hooks 규칙 둘, 테스트 파일 예외)을 켠다. oxlint 는 파일마다 가장 가까운 설정을 쓴다. hooks 규칙 둘, `only-export-components`,
 `react-native` 의 `Text` · `TextInput` 금지, 테스트 파일 예외다. 같은 소스에서 oxlint 는 0.9초, eslint 는 8.8초다.
 
-eslint 를 최종으로 남기는 이유는 둘이다. `npm run lint` 스크립트는 지문 재료라 바꾸지 않는다. oxlint 의 규칙은
+eslint 를 최종으로 남기는 이유는 둘이다. 앱 `package.json` 의 `lint` 스크립트는 지문 재료라 바꾸지 않는다. oxlint 의 규칙은
 eslint 규칙을 옮겨 적은 것이라 판정이 조금 다르다. 그래서 oxlint 가 더 잡는 규칙(`react/purity` ·
 `react/immutability` · `no-unsafe-optional-chaining`)과 테스트 파일의 `only-export-components` 는 껐다. 둘의
 결과가 다르면 어느 쪽을 믿을지 매번 가려야 한다. 같은 소스에서 둘의 결과는 같다.
 
 ### 결정 13. 네이티브 빌드 캐시를 켜 둔다: ccache · Gradle 빌드 캐시 · watchman
 
-**iOS 는 ccache 다.** React 를 소스에서 빌드하므로(`ios/Podfile.properties.json` 의
+**iOS 는 ccache 다.** React 를 소스에서 빌드하므로(`apps/mobile/ios/Podfile.properties.json` 의
 `ios.buildReactNativeFromSource`) 클린 빌드와 Debug · Release 전환마다 전부 다시 컴파일한다. 같은 파일의
 `apple.ccacheEnabled` 를 켜면 `pod install` 이 Pods 프로젝트와 앱 프로젝트의 컴파일러를 ccache 래퍼로 바꾼다.
 앱 프로젝트(`project.pbxproj`)에도 설정이 들어가서 iOS 지문이 바뀌었다(305c88e3 → 3e7719d3). 1.0.12 OTA 는
@@ -182,22 +188,22 @@ eslint 규칙을 옮겨 적은 것이라 판정이 조금 다르다. 그래서 o
 `brew install ccache` 가 먼저다.
 
 **Android 는 Gradle 빌드 캐시다.** `~/.gradle/gradle.properties` 에 `org.gradle.caching=true` 를 둔다. 저장소의
-`android/gradle.properties` 는 지문 재료라 사용자 설정에 두고, 사용자 설정도 빌드에 적용된다
+`apps/mobile/android/gradle.properties` 는 지문 재료라 사용자 설정에 두고, 사용자 설정도 빌드에 적용된다
 (`./gradlew properties --property org.gradle.caching` 으로 확인). 개발 빌드는
 `ORG_GRADLE_PROJECT_reactNativeArchitectures=arm64-v8a` 를 앞에 붙여 ABI 하나만 굽는다. 실기기와 애플 실리콘
 에뮬레이터가 모두 arm64 라서다. 릴리스는 `release.md` 대로 ABI 둘을 명시한다.
 
 **파일 감시는 watchman 이다.** Metro 와 jest 가 파일 목록을 watchman 에서 받는다. 없으면 둘 다 시작할 때마다
-저장소를 직접 훑는다. `.watchmanconfig` 의 `ignore_dirs` 가 빌드 산출물(`ios/build` · `ios/Pods` ·
-`android/build` 등)을 뺀다. `.claude/worktrees` 는 `ignore_dirs` 에 없다. 이 맥에서 그 자리는 외장 SSD 로 가는
+저장소를 직접 훑는다. 저장소 루트의 `.watchmanconfig` 의 `ignore_dirs` 가 빌드 산출물(`apps/mobile/ios/build` · `apps/mobile/ios/Pods` ·
+`apps/mobile/android/build` 등)을 뺀다. 경로는 저장소 루트 기준이다. Metro 가 작업 공간 루트를 지켜보기 때문이다. `.claude/worktrees` 는 `ignore_dirs` 에 없다. 이 맥에서 그 자리는 외장 SSD 로 가는
 링크이고([[ADR-188]] 결정 18), watchman 은 링크를 따라 들어가지 않는다. 그래서 저장소 루트를 감시해도 워크트리 안은
 훑지 않는다. 워크트리에서 jest 를 돌리면 watchman 이 그 워크트리의 실제 경로
 (`/Volumes/MapleDev/maple-routine-worktrees/<이름>`)를 루트로 따로 감시한다(2026-11-28 `watchman watch-list` 로 확인).
 
 ### 결정 14. `act()` 경고는 그 테스트의 실패다
 
-React 가 `console.error` 로 내는 두 경고를 `jest.setup.js` 가 모아 두었다가, 경고가 난 케이스가 끝날 때 던진다.
-이 검사는 Testing Library 의 정리(언마운트) 뒤에 돈다. `jest.setup.js` 맨 위에서 부르는 `react-native-css-interop/test`
+React 가 `console.error` 로 내는 두 경고를 `apps/mobile/jest.setup.js` 가 모아 두었다가, 경고가 난 케이스가 끝날 때 던진다.
+이 검사는 Testing Library 의 정리(언마운트) 뒤에 돈다. `apps/mobile/jest.setup.js` 맨 위에서 부르는 `react-native-css-interop/test`
 가 Testing Library 를 불러서, 그 정리가 이 검사보다 먼저 등록되기 때문이다. 그래서 케이스 본문이 끝난 뒤 정리 전에 난
 경고도 그 케이스의 실패로 나온다. 정리 뒤에 도는 테스트 파일의 `afterEach` 에서 난 경고는 다음 케이스의 실패로 나오고,
 마지막 케이스의 것은 `afterAll` 이 던진다.
@@ -213,12 +219,12 @@ React 가 `console.error` 로 내는 두 경고를 `jest.setup.js` 가 모아 �
 고칠 때는 기다릴 것을 기다리게 한다(`await act` · `findBy` · `waitFor`, 가짜 타이머는 `act` 안에서 진행).
 대기 시간을 늘리거나 경고를 숨기지 않는다.
 
-TanStack Query 의 구독자 알림은 `jest.setup.js` 가 마이크로태스크로 낸다. 기본값 `setTimeout(0)` 이면 쿼리가 `act` 안에서
+TanStack Query 의 구독자 알림은 `apps/mobile/jest.setup.js` 가 마이크로태스크로 낸다. 기본값 `setTimeout(0)` 이면 쿼리가 `act` 안에서
 끝나도 화면이 그 `act` 뒤에 다시 그려져 경고가 되고, 가짜 타이머를 쓰는 파일에서는 알림이 오지 않는다.
 
 ### 결정 15. 힙이 512MB 를 넘은 워커는 다음 파일 전에 새 워커로 바꾼다
 
-`jest.config.js` 의 `workerIdleMemoryLimit` 가 `'512MB'` 다. jest 는 워커가 테스트 파일 하나를 끝낼 때마다 그
+루트 `jest.config.js` 의 `workerIdleMemoryLimit` 가 `'512MB'` 다. 실행 전체에 걸리는 설정이라 project 가 아니라 루트 설정에 둔다. jest 는 워커가 테스트 파일 하나를 끝낼 때마다 그
 워커의 힙을 재고, 한도를 넘었으면 그 워커를 끝내고 다음 파일을 새 워커에 맡긴다.
 
 워커가 끝난 테스트 파일의 vm 컨텍스트를 놓아주지 않기 때문이다. jest 는 파일마다 컨텍스트를 새로 만든다. 그런데
@@ -234,7 +240,7 @@ V8 이 최근에 쓴 맵을 살려 두는 기능(retained maps)이 맵을 통해
   디렉터리만 돌리면 워커 하나가 받는 파일이 적어 뜨지 않는다.
 - 전체 실행이 2분 안팎 걸린다. 한도를 두면 1분 남짓이다.
 
-V8 플래그를 워커에 직접 주지 않는 이유는 셋이다. `NODE_OPTIONS` 는 이 플래그를 받지 않는다. `package.json` 의
+V8 플래그를 워커에 직접 주지 않는 이유는 셋이다. `NODE_OPTIONS` 는 이 플래그를 받지 않는다. 앱 `package.json` 의
 `scripts` 는 지문 재료라 바꾸지 않는다(결정 11). 실행 중에 `v8.setFlagsFromString` 으로 바꾸면 Node 문서가 동작을
 보장하지 않는다. 한도를 `1GB` 로 두어도 걸린 시간은 같아서 메모리를 덜 쓰는 `512MB` 를 골랐다.
 
@@ -255,7 +261,7 @@ V8 플래그를 워커에 직접 주지 않는 이유는 셋이다. `NODE_OPTION
 
 | 타이머 | 마운트하는 것 | 가짜 타이머로 도는 테스트 |
 |---|---|---|
-| 초기화 카운트다운의 1초 `setInterval` | today 의 `ResetCountdownWidget` | 앱 트리를 그리는 `src/navigation/__tests__/` 의 `bar-in-layer-stack` · `layer-stack` · `RootNavigator` · `AppNavigation`, 격자를 그리는 `WidgetGrid` |
+| 초기화 카운트다운의 1초 `setInterval` | today 의 `ResetCountdownWidget` | 앱 트리를 그리는 `apps/mobile/src/navigation/__tests__/` 의 `bar-in-layer-stack` · `layer-stack` · `RootNavigator` · `AppNavigation`, 격자를 그리는 `WidgetGrid` |
 | 단계 흐림의 300ms 애니메이션 | `BottomSheet` 의 `StepVeil` | 단계를 바꾸는 `AppointmentSheet` · `SpendSheet` · `IncomeSheet`, `BottomSheet` 의 흐림 재질 케이스 |
 | 더블 터치의 300ms 창 | `BottomBar` 가 `Date.now()` 로 잰다 | `bar-in-layer-stack` 의 더블 터치 케이스 |
 | 탭 전환 끝의 32ms | `@react-navigation/bottom-tabs` 의 `BottomTabView` | `bar-in-layer-stack` 의 `settle` 이 가짜 시계를 16ms + 32ms 넘긴다. jest 의 네이티브 애니메이션 목이 16ms 뒤에 끝을 알리고, 그 뒤 탭 화면이 32ms 타이머를 건다 |
@@ -267,9 +273,9 @@ V8 플래그를 워커에 직접 주지 않는 이유는 셋이다. `NODE_OPTION
 
 | 파일 | 확인하는 것 |
 |---|---|
-| `src/__tests__/nativewind-preset.test.ts` | 결정 9: jest 가 보는 스타일이 web 프리셋 산물이 아닌지, Android 만 그림자에 `elevation` 을 더하는지, 그 밖의 선언은 두 플랫폼이 같은지 본다. 달라지는 곳이 늘면 여기서 실패한다 |
+| `apps/mobile/src/__tests__/nativewind-preset.test.ts` | 결정 9: jest 가 보는 스타일이 web 프리셋 산물이 아닌지, Android 만 그림자에 `elevation` 을 더하는지, 그 밖의 선언은 두 플랫폼이 같은지 본다. 달라지는 곳이 늘면 여기서 실패한다 |
 
-결정 14 는 `jest.setup.js` 가 모든 스위트에서 지킨다. 경고가 나면 그 케이스가 실패한다.
+결정 14 는 `apps/mobile/jest.setup.js` 가 모든 스위트에서 지킨다. 경고가 나면 그 케이스가 실패한다.
 
 결정 16 은 결정 14 의 검사로 드러나지만, 부하가 걸려야 타이머가 `act` 밖에서 울린다. 그래서 부하 없는 실행이 통과해도
 지켜졌다고 볼 수 없다. 확인하는 법은 결정 16 끝에 있다.

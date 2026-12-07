@@ -1,12 +1,24 @@
 # 더보기 · 설정
 
-하단 바의 맨 오른쪽 탭 `더보기` 와, 그 머리의 톱니바퀴가 여는 `설정` 이다. 더보기는 소식과 안내를 읽는 화면이고, 값을 바꾸는
-행은 모두 설정에 있다. 이렇게 나눈 이유는 [[ADR-052]], 데이터 삭제는 [[ADR-053]] 에 있다.
+앱은 하단 바의 맨 오른쪽 탭 `더보기` 와, 그 머리의 톱니바퀴가 여는 `설정` 이다(`## 앱`). 웹은 1차 메뉴 `더보기`(`/settings`)와
+그 제목 줄의 톱니가 여는 `설정`(`/settings/app`)이다(`## 웹`). 더보기는 소식과 안내를 읽는 곳이고, 값을 바꾸는 행은 모두 설정에 있다.
+이렇게 나눈 이유는 [[ADR-052]], 데이터 삭제는 [[ADR-053]], 웹 페이지는 [[ADR-335]] 결정 31 에 있다.
 
 캐릭터 관리는 `features/character.md`([[ADR-029]]), 소식 목록과 상세는 [[ADR-057]], 알림 설정 화면은 [[ADR-056]],
 MVP 등급 페이지는 `features/mvp-grade.md`([[ADR-050]]), 테마 고르기는 `features/theme.md`([[ADR-054]]), 하단 탭 순서는 [[ADR-152]] 에 있다.
 
 ## 관련 소스
+
+core 소스(`packages/core/`)
+
+| 파일 | 하는 일 |
+|---|---|
+| `constants/release-notes.ts` · `types/release-notes.ts` | 버전별 변경 목록과 업데이트 모달의 핵심 줄. 앱 개발 노트 화면 · 웹 개발 노트 창 · OTA 발행 스크립트가 같이 읽는다 |
+| `lib/contact-mail.ts` | 문의 메일의 제목 · 본문 · 앱의 기기 정보 줄. 앱 문의 모달과 웹 문의 창이 같이 쓴다 |
+| `features/settings/cache-data-groups.ts` | 데이터 삭제 칸 다섯의 이름 · 건수 · 설명. 앱 데이터 삭제 확인과 웹 데이터 삭제 창이 같이 쓴다 |
+| `features/settings/account-copy.ts` | 로그아웃 · 계정 삭제 확인의 설명과 계정 삭제 · 데이터 삭제의 토스트 문구. 앱 화면과 웹 창이 같이 쓴다 |
+
+앱 소스(`apps/mobile/src/`)
 
 | 파일 | 하는 일 |
 |---|---|
@@ -16,10 +28,10 @@ MVP 등급 페이지는 `features/mvp-grade.md`([[ADR-050]]), 테마 고르기�
 | `app/settings/NoticeSkeleton.tsx` | 소식을 받기 전의 스켈레톤 |
 | `app/settings/SettingsRow.tsx` · `SettingsLinkRow.tsx` · `row-class.ts` · `ValueBadge.tsx` | 누르는 행 둘과 공통 골격 · 현재값 배지 |
 | `app/settings/CacheClearConfirm.tsx` · `DisconnectConfirm.tsx` · `SignOutConfirm.tsx` | 위험 동작 확인 창 |
-| `app/settings/SettingsAboutScreen.tsx` · `AppUpdateSection.tsx` | 앱 정보 및 계정. 버전 · 상태 · 업데이트 확인 · 개인정보 처리방침 주소(`PRIVACY_URL`) · 로그아웃 · 데이터 삭제 · 계정 삭제 |
+| `app/settings/SettingsAboutScreen.tsx` · `AppUpdateSection.tsx` | 앱 정보 및 계정. 버전 · 상태 · 업데이트 확인 · 개인정보 처리방침(`constants/links.ts` 의 `PRIVACY_URL`) · 로그아웃 · 데이터 삭제 · 계정 삭제 |
 | `app/settings/SettingsReleaseNotesScreen.tsx` | 개발 노트 |
 | `app/settings/ContactModal.tsx` | `문의 · 버그 제보` 모달. 메일 · 카카오톡 오픈채팅 두 칸([[ADR-052]] 결정 9) |
-| `app/settings/contact-mail.ts` · `contact-open-chat.ts` · `store-review-link.ts` | 문의 메일 주소 · 오픈채팅 주소와 여는 순서 · 스토어 리뷰 주소 |
+| `app/settings/contact-open-chat.ts` · `store-review-link.ts` | 오픈채팅을 여는 순서 · 스토어 리뷰 주소. 메일 주소와 오픈채팅 웹 주소는 웹과 함께 쓰려고 core `constants/links.ts` 에 있다 |
 | `components/atoms/Icon/KakaoTalkIcon.tsx` | 카카오 공식 원형 아이콘. 색을 받지 않는다 |
 | `features/app-review/request.ts` · `storage/app-review.ts` · `native/store-review.ts` | 저장 뒤 앱 안 리뷰 요청. 요청 조건 판단 · 기록 칸 · OS 팝업 호출 |
 | `app/settings/SettingsThemeScreen.tsx` · `ThemeSelector.tsx` | 테마 페이지([[ADR-054]] 결정 10) |
@@ -30,9 +42,45 @@ MVP 등급 페이지는 `features/mvp-grade.md`([[ADR-050]]), 테마 고르기�
 | `app/settings/reload-tab-stores.ts` | 스케줄 관리 방법을 바꾼 뒤 컨텐츠 · 보스 · 수익 스토어를 차례로 다시 읽게 한다 |
 | `features/settings/cache-data.ts` · `storage/cache-data.ts` | 데이터 삭제 그룹 · 건수 · 삭제 · 다시 띄우기 |
 | `features/server-sync/clear.ts` | 데이터 삭제의 서버 쪽. 기록 그룹은 서버에서 먼저 지우고, 지운 뒤에만 기기에서 지운다 |
-| `src/data/release-notes.ts` · `types/release-notes.ts` | 버전별 변경 목록과 업데이트 모달의 핵심 줄 |
 
-## 더보기
+웹 소스(`apps/web/src/`)
+
+| 파일 | 하는 일 |
+|---|---|
+| `app/settings/page.tsx` · `more-host.tsx` | 더보기 페이지. 레이아웃이 받아 둔 소식과 소식 창을 쓰고, 개발 노트 · 문의 창을 연다 |
+| `app/settings/app/page.tsx` · `settings-host.tsx` | 설정 페이지. 행마다의 지금 값을 읽고 설정의 창을 연다 |
+| `components/templates/AppSettingsBody.tsx` | 설정 본문. 제목 줄의 ← 와 두 열의 카드 다섯 |
+| `components/organisms/ThemeModal.tsx` · `components/molecules/ThemeTile.tsx` | 테마 창. 오버 프레임 스위치와 라이트 · 다크 칸 |
+| `components/organisms/TrackingModeModal.tsx` | 스케줄 관리 방법 창 |
+| `components/organisms/AboutModal.tsx` | 앱 정보 및 계정 창 |
+| `components/organisms/AccountConfirms.tsx` | 로그아웃 확인 · 계정 삭제 확인 · 데이터 삭제 창 |
+| `components/organisms/CharacterManageModal.tsx` | 캐릭터 관리 창. 두 열은 온보딩 창과 같은 `CharacterSetupColumns` 다 |
+| `app/settings/app/account-manage-host.tsx` · `components/organisms/AccountManageModals.tsx` | 계정 관리 · 계정 설정 창과 키 입력 · 알림(`features/auth.md` 의 `## 웹`) |
+| `app/settings/app/mvp-grade-settings-host.tsx` · `components/organisms/MvpGradeSettingsModals.tsx` | MVP 등급 · 이력 · 등급 변경 · 기록 고치기 창과 기록 지우기 확인(`features/mvp-grade.md` 의 `## 웹`) |
+| `theme/web-theme.ts` | 지금 문서의 테마를 읽는 훅과 고른 테마를 이 브라우저에 남기는 함수 |
+| `components/templates/MoreBody.tsx` | 더보기 본문. 제목 줄과 톱니, 소식 세 칸 · 배너 둘 · `가이드 및 문의` |
+| `components/molecules/SettingsRow.tsx` · `components/atoms/SectionTitle.tsx` | 설정 행(셰브런 · 바깥 링크, 현재값 배지 · 대표값 · 빨간 경고 글자)과 카드 제목 |
+| `components/organisms/ReleaseNotesModal.tsx` | 개발 노트 창 |
+| `components/organisms/ContactModal.tsx` | 문의 · 버그 제보 창 |
+| `app/site-notice-modals.tsx` | 소식 목록 · 상세 창과 개발 노트 창을 여는 자리. 더보기 · 비로그인 홈 · footer 가 같은 창을 연다 |
+| `app/site-release-notes.tsx` | 노트 원본을 실은 개발 노트 창. 모든 버전의 글이라 커서 창을 열 때만 받는다 |
+| `app/site-footer.tsx` | footer 의 `개발 노트` 를 같은 창에 잇는 자리 |
+
+## 릴리스 노트를 쓰는 방법
+
+`packages/core/constants/release-notes.ts` 맨 앞에 버전 하나를 더한다.
+
+| 칸 | 내용 |
+|---|---|
+| `version` · `date` | OTA 번들 버전(`x.y.z`)과 날짜 |
+| `items` | 항목마다 `category`(`change` · `feature` · `improvement` · `fix`)와 `text`. 네이티브 변경이면 `requiresStoreUpdate` |
+| `highlights` | 업데이트 모달이 보여 줄 핵심 몇 줄. `items` 와 따로 쓴다. 비면 OTA 발행이 멈춘다 |
+
+이 파일에는 이미지 import 를 넣지 않는다. 발행 스크립트가 이 파일을 Node 에서 직접 읽기 때문이다.
+
+## 앱
+
+### 더보기
 
 | 순서 | 내용 | 누르면 |
 |---|---|---|
@@ -48,7 +96,7 @@ MVP 등급 페이지는 `features/mvp-grade.md`([[ADR-050]]), 테마 고르기�
 - 당겨서 새로고침하면 다섯 분류를 다시 받는다(`refreshNoticeKinds`). 모두 실패했을 때만 `소식을 불러오지 못했습니다` 가 뜬다.
 - 받기 전의 분류는 스켈레톤으로, 받아 봤는데 없는 분류는 빈 문구 카드로 보인다.
 
-## 앱 리뷰 요청
+### 앱 리뷰 요청
 
 리뷰는 두 곳에서 받는다. 더보기의 `개발자 응원하기(앱 리뷰)` 는 스토어로 보내고, 핵심 작업을 저장한 뒤에는 OS 의 리뷰
 팝업을 부른다([[ADR-052]] 결정 10). 앱 안 요청은 1.0.13 스토어 바이너리부터 있다.
@@ -63,7 +111,7 @@ MVP 등급 페이지는 `features/mvp-grade.md`([[ADR-050]]), 테마 고르기�
 
 팝업이 떴는지 · 리뷰를 썼는지는 앱이 모른다. 그래서 요청한 날을 마지막 요청일로 적고 화면은 바꾸지 않는다.
 
-## 설정
+### 설정
 
 | 카드 제목 | 행 | 오른쪽 | 누르면 |
 |---|---|---|---|
@@ -81,7 +129,7 @@ MVP 등급 페이지는 `features/mvp-grade.md`([[ADR-050]]), 테마 고르기�
 맨 아래에 버전 · `© {연도} 메이플 루틴` · `Data based on NEXON Open API` · `Maple Routine is not associated with NEXON Korea`
 네 줄이 있다.
 
-## 하위 화면
+### 하위 화면
 
 | 라우트 | 화면 | 내용 |
 |---|---|---|
@@ -91,7 +139,7 @@ MVP 등급 페이지는 `features/mvp-grade.md`([[ADR-050]]), 테마 고르기�
 
 개발 노트에는 업데이트를 적용하고 다시 시작했을 때 뜨는 `업데이트를 마쳤어요` 안내의 `자세히 보기` 로도 들어갈 수 있다.
 
-## 행의 오른쪽 표시
+### 행의 오른쪽 표시
 
 | 종류 | 오른쪽 | 뜻 |
 |---|---|---|
@@ -101,7 +149,7 @@ MVP 등급 페이지는 `features/mvp-grade.md`([[ADR-050]]), 테마 고르기�
 | 외부 링크 행 | 외부 링크 아이콘 | 앱을 떠난다 |
 | 실행 행 | 위험 색 라벨, chevron 없음 | 누르면 확인 뒤 지운다 |
 
-## 카드 안의 행
+### 카드 안의 행
 
 카드는 테두리 없는 `Card` 이고, 그 안의 행은 하나씩 `card-inset` 칸에 담긴다. 칸 사이는 간격 4 이고 선은 긋지 않는다. 칸 색이 행 사이
 경계이기 때문이다([[ADR-052]] 결정 15).
@@ -109,14 +157,88 @@ MVP 등급 페이지는 `features/mvp-grade.md`([[ADR-050]]), 테마 고르기�
 - 더보기 · 설정 · 앱 정보 및 계정 · 알림 설정 · MVP 등급 · MVP 등급 이력 · 개발 노트, 그리고 더보기와 소식 목록의 글 줄이 이 모양이다.
 - ID 표시(MVP 등급)와 버전 줄(개발 노트)은 칸 없이 카드 머리에 선다.
 
-## 릴리스 노트를 쓰는 방법
+## 웹
 
-`src/data/release-notes.ts` 맨 앞에 버전 하나를 더한다.
+시안은 Figma `Web/더보기` 이고, 무엇을 정했는지는 [[ADR-335]] 결정 31 에 있다. 앱 기기에만 있는 행(알림 설정 · 글자 크기 · 하단 탭 순서 ·
+개발자 응원하기)은 두지 않는다([[ADR-335]] 결정 10).
 
-| 칸 | 내용 |
-|---|---|
-| `version` · `date` | OTA 번들 버전(`x.y.z`)과 날짜 |
-| `items` | 항목마다 `category`(`feature` · `improvement` · `fix`)와 `text`. 네이티브 변경이면 `requiresStoreUpdate` |
-| `highlights` | 업데이트 모달이 보여 줄 핵심 몇 줄. `items` 와 따로 쓴다. 비면 OTA 발행이 멈춘다 |
+### 더보기
 
-이 파일에는 이미지 import 를 넣지 않는다. 발행 스크립트가 이 파일을 Node 에서 직접 읽기 때문이다.
+로그인 없이 연다. 소식과 안내는 로그인과 상관없기 때문이다.
+
+| 순서 | 내용 | 누르면 |
+|---|---|---|
+| 제목 줄 | `더보기` · FAQ 물음표, 오른쪽 톱니 | 톱니: 설정 페이지. 로그인 전에는 로그인 창 |
+| 1 | 소식 세 칸: `NOTICE` · `공지 사항` · `업데이트`. 칸마다 최근 세 줄 | `전체`: 그 분류 목록 창 · 글: 앱 공지는 상세 창, 넥슨 공지는 새 탭 |
+| 2 | `진행 중인 이벤트` · `캐시샵 업데이트` 배너. 화살표로 넘긴다 | `전체`: 그 분류 목록 창 · 배너: 넥슨 페이지 새 탭 |
+| 3 | `가이드 및 문의` 카드: 개발 노트 · 문의 · 버그 제보 | 개발 노트 창 · 문의 창 |
+
+- 소식 블록과 그 창은 비로그인 홈과 같은 부품이다. 소식은 레이아웃이 한 번 받아 둔 것을 쓴다(`features/notice.md` 의 `## 웹`).
+- 행의 오른쪽은 앱의 `행의 오른쪽 표시` 와 같다. 창을 여는 행은 셰브런, 사이트를 떠나는 행은 바깥 링크 아이콘이다. 문의 · 버그 제보는
+  창을 거쳐 메일이나 오픈채팅으로 나가서 바깥 링크 아이콘이다.
+
+### 개발 노트
+
+720 창이다. 앱 개발 노트 화면과 같은 core `constants/release-notes.ts` 를 그대로 늘어놓는다. 버전 줄 아래에 변경 → 기능 → 개선 →
+버그 묶음을 두고, 비어 있는 묶음은 제목째 감춘다. `스토어 업데이트 필요` 는 그 항목에 붙는다. `사용 중` 배지는 없다. 웹은 쓰는 앱
+버전을 모르기 때문이다. footer 의 `개발 노트` 도 같은 창을 연다.
+
+### 문의 · 버그 제보
+
+480 창에 `메일` · `카카오톡 오픈채팅` 두 칸이다. 칸을 누르면 창이 닫히고 그쪽으로 나간다.
+
+- 메일은 앱과 같은 제목 · 본문의 `mailto:` 다. 본문 끝 줄은 기기 정보 대신 `웹` 과 브라우저 정보다.
+- 오픈채팅은 방의 웹 주소를 새 탭에서 연다. 웹에는 카카오톡 앱으로 바로 가는 주소가 없다.
+
+### 설정
+
+로그인해야 연다. 행 거의 전부가 로그인한 계정의 값이기 때문이다. 로그인 전에는 더보기의 톱니가 페이지로 가지 않고 로그인 창을 연다.
+상단 바의 자물쇠 묶음과 같다.
+
+제목 줄은 `←`(더보기로) · `설정` · FAQ 물음표다. 본문은 두 열이다.
+
+| 열 | 카드 제목 | 행 | 오른쪽 | 누르면 |
+|---|---|---|---|---|
+| 왼쪽 | `계정 · 캐릭터 · 보스` | 계정 관리 | › | 계정 관리 창 |
+| | | 캐릭터 관리 | `6개` 배지 › | 캐릭터 관리 창 |
+| | | 보스 관리 | › | 보스 스케줄러 페이지 |
+| | `스케줄` | 스케줄 관리 방법 | `자동` · `수동` 배지 › | 스케줄 관리 방법 창 |
+| 오른쪽 | `테마` | 테마 | `라이트` · `다크` 배지 › | 테마 창 |
+| | `MVP 등급` | MVP 등급 | › | MVP 등급 창 |
+| | `앱 데이터` | 앱 정보 및 계정 | 웹 버전 › | 앱 정보 및 계정 창 |
+
+- 앱의 `알림` · `글자 크기` · `하단 탭 순서` 는 앱 기기에만 있는 행이라 없다. 맨 아래 고지 네 줄은 모든 페이지의 footer 에 있어 두지 않는다.
+- 캐릭터 관리 배지는 추적 캐릭터 수다. 아직 읽지 못했으면 배지를 그리지 않는다. 0개가 아니기 때문이다.
+- 보스 관리는 창이 아니라 보스 스케줄러 페이지로 간다. 웹의 보스 관리 창은 보스 스케줄러의 캐릭터 카드마다 있고 그 카드의 캐릭터를
+  다루기 때문이다. 앱의 보스 관리 화면처럼 창 안에서 캐릭터를 바꾸는 레일이 없다.
+
+### 설정의 창
+
+| 창 | 폭 | 내용 |
+|---|---|---|
+| 계정 관리 · 계정 설정 | 480 | `features/auth.md` 의 `## 웹` 의 `계정 관리` |
+| 캐릭터 관리 | 720 | 제목 옆 FAQ 물음표, 온보딩의 캐릭터 설정과 같은 두 열(선택된 캐릭터 · 메이플 ID 고르개와 캐릭터 추가), `저장`. 바꾼 것이 없거나 고른 캐릭터가 없으면 `저장` 이 꺼진다 |
+| 테마 | 480 | `오버 프레임` 스위치 줄, `라이트` · `다크` 칸 둘, `적용`. 둘 다 지금과 같으면 `적용` 이 꺼진다 |
+| MVP 등급 | 480 | 제목 옆 FAQ 물음표, 메이플 ID 마다 지금 등급 한 줄과 `이력 N건 보기`, 맨 아래 `매주 등급 확인` 스위치. 이력 · 등급 변경 창은 `features/mvp-grade.md` 의 `## 웹` |
+| 스케줄 관리 방법 | 480 | 설명 한 줄, `자동` · `수동` 칸, `적용` · `취소`. 같은 값이면 `적용` 이 꺼지고, 바꾸는 동안에는 닫히지 않는다 |
+| 앱 정보 및 계정 | 480 | `앱 정보` 에 현재 버전 · 개인정보 처리방침, `계정` 에 로그아웃 · 데이터 삭제 · 계정 삭제 |
+| 로그아웃 확인 | 400 | `로그아웃할까요?` · `로그아웃` |
+| 데이터 삭제 | 480 | 지울 칸 다섯을 고른다. 처음에는 아무것도 고르지 않는다. 큰 버튼이 `취소` 이고 `삭제` 는 아래 빨간 글자다 |
+| 계정 삭제 확인 | 400 | 경고 배지 · `계정을 삭제할까요?` · `취소`, 아래 빨간 글자 `계정 삭제` |
+
+- 캐릭터 관리는 앱의 캐릭터 관리 화면과 같은 core `useCharacterManage` 와 저장 순서다. `저장` 을 누르면 창을 닫고 `캐릭터 정보를 저장하고
+  있어요` 진행 창이 선다. 목록을 저장한 뒤 대표를 적고, 다른 메이플 ID 의 캐릭터를 더했으면 그 ID 의 MVP 등급을 묻는 창이 선다
+  (`features/mvp-grade.md` 의 `## 웹`). 두 열은 온보딩 창과 같은 부품이다. 앱도 온보딩과 캐릭터 관리가 같은 본문을 쓴다. 진행 창은 앱처럼
+  사람 배지와 단위 `개` 의 작업 진행 창이다(`docs/foundation/error-resilience.md` 의 `이어서 하는 작업`).
+- 다른 페이지의 `캐릭터 선택하기` · `캐릭터 관리로 이동` 은 `/settings/app#characters` 로 와서 캐릭터 관리 창을 연다. 넥슨 연동을
+  다녀온 계정 관리는 `#accounts` 로 와서 계정 관리 창을 연다. 창을 닫을 때 꼬리를 지운다. 남기면 새로 고칠 때마다 창이 다시 선다.
+  꼬리는 하이드레이션 뒤에 읽어(`navigation/location-hash.ts`) 구운 HTML 과 어긋나지 않는다.
+- 테마 칸의 그림은 지금 테마와 상관없이 그 테마의 바탕 · 판 · 글자 · 강조 색으로 그린다. 고른 테마는 이 브라우저에만 남는다
+  (`docs/foundation/design-system.md` 의 웹 테마). 오버 프레임도 이 브라우저의 설정 저장소에 남고 사이트를 열 때 읽는다.
+- 스케줄 관리 방법은 앱 모달과 같은 core 스토어와 문구다. 스케줄러 페이지는 열 때 모드에 맞는 목록을 다시 읽는다.
+- 현재 버전은 웹의 버전(`apps/web/package.json` 의 `version`)이다. 서버에 사용 기록을 보낼 때 싣는 값과 같다. 웹은 늘 서버의 최신 파일을
+  받아 업데이트 확인이 없다. 개인정보 처리방침은 새 탭에서 연다.
+- 확인 창의 설명과 토스트 문구는 앱과 같은 core 문구(`features/settings/account-copy.ts` · `cache-data-groups.ts`)다. 로그아웃 · 계정
+  삭제 · 데이터 삭제는 앱과 같은 core 함수를 부른다. 설명은 앱처럼 안쪽 칸에 담지 않고 제목 아래 가운데 글로 둔다.
+- 로그아웃하면 앱이 로그인 화면으로 가는 것처럼 비로그인 홈으로 가고 로그인 창이 선다. 설정이 로그인해야 여는 페이지이기 때문이다.
+- 데이터 삭제는 서버에서 먼저 지우고 기기에서 지운 뒤 페이지를 새로 읽는다. 서버가 지우지 못하면 아무것도 지우지 않고 오류 토스트를 띄운다.

@@ -53,17 +53,21 @@ Figma 의 글꼴은 Noto Sans KR 이고 Pretendard 로 바꾸지 않는다. Figm
 - 바꿀 화면의 페이지(`App/<화면>` · `Web/<화면>`)에 이슈마다 섹션(`<화면> · <바꿀 것> · #이슈`)을 두고 부품 인스턴스로 그린다. 따로 모은 시안 페이지는 두지 않는다. 지금 화면 바로 옆에서 견주어 보고, 고른 안이 그대로 그 페이지의 화면이 되게 하려는 것이다. 부품을 떼어 내(detach) 고치지 않는다. 떼어 내면 부품이 바뀌어도 따라가지
   않는다. 없는 부품이 필요하면 그 부품의 디자인부터 정한다(`design-system.md` 의 `디자인 작업 전에`).
 - 앱 시안은 테마 여섯을, 웹 시안은 라이트 · 다크를 나란히 놓는다. 앱은 같은 틀을 여섯 번 놓고 틀마다 `Color` 컬렉션의 모드를 테마 하나로 고른다. 배경 그림이 있는 테마(혼테일 ·
-  검은마법사)는 `src/assets/themes/` 의 그림을 깐다.
+  검은마법사)는 `apps/mobile/src/assets/themes/` 의 그림을 깐다.
 - 낮은 화면을 다루는 시안이면 갤럭시 Z 폴드8 외부 화면 · 아이폰 듀오 외부 화면 · 아이폰 SE 2 크기의 틀을 함께 그린다(`design-system.md`
   의 `시안`).
 - 움직임이나 실제 웹 동작을 봐야 하는 시안만 아티팩트로 만든다.
+- 데모 캐릭터 그림의 방향을 넥슨 그림과 견주어 읽는다. 넥슨 그림은 캐릭터가 왼쪽을 보고, 데모 얼굴 그림 `face_*` 도 같다. 데모 전신
+  그림 `figure_*` 은 넥슨 그림을 좌우로 뒤집어 둔 그림이라 오른쪽을 본다. 그래서 코드가 넥슨 그림을 뒤집는 화면(today 대표 캐릭터)은
+  `figure_*` 을 그대로 놓고, 뒤집지 않는 화면(통계 단상)은 Figma 에서 뒤집어 놓는다. 시안이 `figure_*` 을 뒤집은 것을 보고 코드에서도
+  뒤집으면 시안과 반대 방향이 된다. 통계 단상이 그렇게 구현된 적이 있다(#1369).
 - 사용자가 고르면 고르지 않은 안은 지우고, 고른 안의 노드 링크를 ADR 에 적는다. 구현하면 그 페이지의 부품과 화면을 고른 모양으로 바꾸고 이슈 섹션을 지운다. 구현 전에는 섹션 이름에 `구현 전` 을 붙여 지금 화면과 헷갈리지 않게 한다.
 - 앱 화면의 머리는 갱신 시각이 없어도 `DataFreshness` 를 숨기지 않고 불투명도 0 으로 둔다. 앱은 값이 없어도 그 줄(16)을 빈 채로
   그려서, 숨기면 Figma 의 머리가 앱보다 16 짧아지고 아래 내용이 모두 16 위로 올라간다.
 
 ## 코드와 맞추기
 
-부품(`src/components/`)이나 토큰(`src/data/job-themes.json` · `typography.cjs` · `tailwind-v4-axes.cjs`)의 코드를 바꾸면 같은 작업에서
+부품(`apps/mobile/src/components/`)이나 토큰(`apps/mobile/src/data/job-themes.json` · `packages/tokens/typography.cjs` · `apps/mobile/tailwind-v4-axes.cjs`)의 코드를 바꾸면 같은 작업에서
 Figma 의 같은 부품도 맞춘다. 맞추지 않으면 정책 테스트가 실패한다.
 
 1. 코드를 고친다.
@@ -80,33 +84,39 @@ Figma 의 같은 부품도 맞춘다. 맞추지 않으면 정책 테스트가 �
 
 | 파일 | 하는 일 |
 |---|---|
-| `scripts/figma-record.json` | 항목마다 Figma 노드 id 와 맞춘 때의 소스 해시 |
-| `scripts/figma-record.mjs` | 해시를 계산하고 기록을 고치는 스크립트 |
-| `scripts/__tests__/figma-record.test.mjs` | 정책 테스트. 부품 폴더와 기록 항목이 일대일인지, 맞춘 항목의 해시가 지금 소스와 같은지 본다 |
+| `apps/mobile/scripts/figma-record.json` | 항목마다 Figma 노드 id 와 맞춘 때의 소스 해시 |
+| `apps/mobile/scripts/figma-record.mjs` | 해시를 계산하고 기록을 고치는 스크립트 |
+| `apps/mobile/scripts/__tests__/figma-record.test.mjs` | 정책 테스트. 부품 폴더와 기록 항목이 일대일인지, 맞춘 항목의 해시가 지금 소스와 같은지 본다 |
 
 - 항목은 부품 폴더마다 하나(`atoms/Button`)이고, 토큰 세 파일은 `Foundations` 한 항목이다. 노드 id 는 그 부품의 컴포넌트 세트(변형이 없으면 컴포넌트)이고,
   `Foundations` 는 페이지, `atoms/Icon` 은 `Icon set` 틀이다.
 - 해시는 폴더 안의 `.ts` · `.tsx`(`__tests__` 와 `*.test.*` 제외)를 파일 경로 순서로 읽고, 주석과 공백을 걷은 토큰으로 계산한다.
   글자 안의 공백(`className` 등)은 그대로 둔다. 화면에 보이는 값이기 때문이다. `job-themes.json` 은 값만 본다.
-- 기록 파일을 `src/components/` 에 두지 않는다. 그 바로 아래에는 계층 디렉터리만 둔다(`layer-dependencies.test.ts`). 해시를 계산하는
+- `atoms/Icon` 의 해시에는 폴더 밖의 `packages/tokens/icon-paths.ts` 도, `atoms/Badge` 의 해시에는 `packages/tokens/difficulty-badge.ts` 도,
+  `molecules/AuroraText` · `molecules/ValuableDropMark` · `organisms/HologramSheen` 의 해시에는 `packages/tokens/aurora.ts` 도,
+  `molecules/TimeWheel` 의 해시에는 `packages/core/lib/time-wheel-values.ts` 도, `molecules/DonutRing` 의 해시에는 `packages/core/lib/donut-paths.ts` 도 든다.
+  단풍잎 · 가방 · 카카오톡 · 수익 · 원 없는 물음표 그림의 좌표, 난이도 배지 색, 고가 드롭의 오로라 색, 시각 휠의 시 · 분 값, 도넛 조각의 경로가 웹과 함께
+  쓰려고 그 파일에 있어서, 폴더만 보면 값을 고쳐도 해시가 그대로다. 폴더 밖 파일은 `figma-record.mjs` 의
+  `SHARED_FILES` 에 적는다.
+- 기록 파일을 `apps/mobile/src/components/` 에 두지 않는다. 그 바로 아래에는 계층 디렉터리만 둔다(`layer-dependencies.test.ts`). 해시를 계산하는
   함수를 스크립트와 테스트가 함께 써야 해서 셋을 `scripts/` 에 모았다.
 
 저장소 루트에서 돌린다.
 
 ```bash
-node scripts/figma-record.mjs record atoms/Button 123:45
+node apps/mobile/scripts/figma-record.mjs record atoms/Button 123:45
 ```
 
 Figma 의 그 부품(컴포넌트 세트나 컴포넌트)을 맞춘 뒤 노드 id 와 함께 적는다. 지금 소스의 해시가 들어간다. 새 부품도 Figma 에 그린 뒤 이것으로 더한다.
 
 ```bash
-node scripts/figma-record.mjs remove molecules/OldPart
+node apps/mobile/scripts/figma-record.mjs remove molecules/OldPart
 ```
 
 지운 부품을 기록에서 뺀다. Figma 에서도 지운 뒤에 돌린다.
 
 ```bash
-node scripts/figma-record.mjs status
+node apps/mobile/scripts/figma-record.mjs status
 ```
 
 항목 수와, 빠진 · 남은 · 안 옮긴 · 해시가 어긋난 항목을 알린다.

@@ -30,7 +30,7 @@
 | `components/organisms/CharacterManage/` | 캐릭터 관리 본문. 고른 목록과 후보를 한 격자에 그린다 |
 | `components/organisms/CharacterRow/` | 캐릭터 관리의 카드 한 장 |
 | `components/organisms/AccountSelect/` | 메이플 ID 드롭다운 |
-| `hooks/useCharacterManage.ts` · `useAccountRosters.ts` · `useKnownProfiles.ts` · `useSelectionDraft.ts` | 캐릭터 관리 화면 로직 |
+| `features/character-manage/use-character-manage.ts` · `use-account-rosters.ts` · `use-known-profiles.ts` · `use-selection-draft.ts` | 캐릭터 관리 화면 로직. 앱의 캐릭터 관리 · 캐릭터 설정과 웹의 온보딩 창이 함께 쓴다 |
 | `features/character-manage/derivations.ts` · `grid-split.ts` | 계정 요약 · 넥슨 계정 묶음(`groupAccountSummaries`) · 위 목록 뷰 · 격자 순서에서 고른 목록 자르기 |
 | `lib/maple-id-name.ts` | 메이플 ID 의 이름. 사용자가 바꾼 이름이 있으면 그것, 없으면 `메이플ID-` 와 ID 앞 8자다. 앱 전체가 이 이름을 쓴다([[ADR-101]] 결정 8) |
 | `features/maple-id/names.ts` | 사용자가 바꾼 메이플 ID 이름을 든 스토어와 화면이 쓰는 이름 훅(`useMapleIdNameOf`) |
@@ -115,3 +115,21 @@ today 헤더의 버튼은 지름 48 원 안에 대표 캐릭터 얼굴 한 장�
 
 링을 두른 초상화(캐릭터 레일 · 보스 수입 카드 머리) 말고는 모든 얼굴이 머리를 원 밖으로 그린다(오버 프레임). 원 위로 지름만큼, 양옆으로 지름만큼 넓혀 자르고, 양옆은 원 위
 끝에서 지름의 75% 높이까지 내려온다. 두 초상화는 얼굴 바로 바깥에 링이 있어서 원 안에만 그린다([[ADR-219]] 결정 12). 오버 프레임은 테마 페이지에서 끌 수 있다([[ADR-219]] 결정 13).
+
+## 웹
+
+웹에는 온보딩 창의 캐릭터 설정과 설정의 캐릭터 관리 창이 있다. 두 창은 같은 두 열 본문이다. 온보딩 창의 모양은
+`features/app-entry.md` 의 `### 온보딩 창` 에, 캐릭터 관리 창은 `features/settings.md` 에 있다. 목록 · 순서 · 대표를 고치는 로직은 앱의
+캐릭터 관리와 같은 `use-character-manage.ts` 다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `apps/web/src/components/organisms/CharacterSetupColumns.tsx` | 고른 캐릭터와 추가할 캐릭터를 두 칸으로 나란히 둔 본문 |
+| `apps/web/src/components/organisms/CharacterManageModal.tsx` | 설정의 캐릭터 관리 720 창 |
+| `apps/web/src/components/organisms/AccountSelect.tsx` | 메이플 ID 고르기. 넥슨 계정마다 묶은 목록을 펼친다 |
+| `apps/web/src/components/molecules/CharacterRow.tsx` · `CharacterFace.tsx` | 캐릭터 한 줄과 오버 프레임 얼굴 |
+| `apps/web/src/components/molecules/CharacterRail.tsx` | 레일 칸. 웹은 보스 수입 계산기만 쓴다 |
+| `apps/web/src/navigation/settings-links.ts` | 다른 페이지에서 캐릭터 관리 창을 여는 주소(`/settings/app#characters`) |
+
+스케줄러 · 보스 수입의 `캐릭터 선택하기` 와 `캐릭터 관리로 이동` 은 설정 페이지로 가서 캐릭터 관리 창을 연다. 캐릭터 관리가 페이지가
+아니라 설정의 창이라 주소 꼬리로 연다. today 머리의 캐릭터 관리 버튼은 웹에 없다.

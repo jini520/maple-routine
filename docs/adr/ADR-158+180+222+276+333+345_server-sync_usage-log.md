@@ -21,7 +21,7 @@
 
 - 방문을 30분 공백으로 가르는 것은 사용자가 고른 기준이다. 알림을 잠깐 보고 돌아온 것까지 세면 실제보다 많이 나오고, 콜드
   스타트만 세면 iOS 가 앱을 오래 살려 두어 실제보다 적게 나온다.
-- OS 가 앱을 배경에서 띄운 실행은 방문으로 세지 않는다. 부팅 때 `AppState.currentState` 가 `background` 인 실행이다.
+- OS 가 앱을 배경에서 띄운 실행은 방문으로 세지 않는다. 부팅 때 앱 상태(`native/app-state.ts` 의 `currentAppState()`, RN 의 `AppState.currentState`)가 `background` 인 실행이다.
   이 실행은 처음 앞으로 나올 때 방문을 적고, 화면도 그때부터 잰다. iOS 는 배경 태스크(`expo-background-task`)를 돌리려고
   앱을 띄울 때도 `AppShell` 과 첫 화면을 마운트한다. 그래서 이 실행을 방문으로 세면 사용자가 열지 않은 실행이 방문자로 잡힌다.
   사용자가 그 실행을 나중에 열면, 화면 체류도 앱이 띄워진 시각부터 잡힌다. 2026-11-07 ~ 13 운영 표에서 iOS 방문의 30% 안팎이
@@ -42,7 +42,7 @@
   하나 더한다(사용자 지정. 처음에는 드롭 · 판매가 저장과 가계부 기록만 센다). 드롭은 시트 저장(`setBossDrops`, 드롭을 전부 뺀
   저장은 빼고)과 가격 화면 저장(`writePrice`)에서, 가계부는 `recordIncome` · `recordIncomes` · `recordSpend` 에서 센다.
 - 묶음마다 플랫폼(`ios` · `android`)과 앱 버전을 싣는다. 앱 버전은 앱 정보 화면이 보여 주는 번들 버전이다
-  (`useLiveUpdateStore` 의 `currentVersion`, 없으면 `package.json`). OTA 가 얼마나
+  (`useLiveUpdateStore` 의 `currentVersion`, 없으면 `apps/mobile/package.json`). OTA 가 얼마나
   퍼졌는지 함께 보려는 것이다.
 - 캐릭터 · 월드 · 기록의 값은 싣지 않는다. 화면 이름과 동작 이름만으로 어느 기능을 쓰는지는 보인다.
 

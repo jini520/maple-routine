@@ -1,0 +1,27 @@
+'use client'
+
+import { usePathname } from 'next/navigation'
+
+import { WebTopBar } from '../components/organisms/WebTopBar'
+import { AccountActions } from './inventory/account-actions'
+import { useWebSession } from './web-shell'
+
+/**
+ * 지금 주소와 로그인 상태로 그리는 상단 바. `로그인` 단추와 자물쇠 묶음은 셸의 로그인 창을 연다. 로그인하면 오른쪽에 인벤토리 가방과
+ * 대표 캐릭터 얼굴이 선다.
+ *
+ * 저장된 로그인을 읽기 전에는 오른쪽 단추 자리를 비운다. 로그인한 사람에게 `로그인` 단추가 잠깐 보이지 않게 하려는 것이다.
+ */
+export function SiteTopBar() {
+  const pathname = usePathname()
+  const { access, openSignIn } = useWebSession()
+  return (
+    <WebTopBar
+      pathname={pathname}
+      signedIn={access === 'ready'}
+      restoring={access === 'unknown'}
+      onSignInPress={openSignIn}
+      accountActions={<AccountActions />}
+    />
+  )
+}
