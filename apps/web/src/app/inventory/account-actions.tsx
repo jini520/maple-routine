@@ -6,9 +6,7 @@ import { useCharacterProfiles, useTrackedOcids } from '@maple-routine/core/featu
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-import { InventoryButton } from '../../components/atoms/InventoryButton'
 import { CharacterFace } from '../../components/molecules/CharacterFace'
-import { useInventoryWindowStore } from '../../features/inventory/window-store'
 import { CHARACTER_MANAGE_HASH, CHARACTER_MANAGE_HREF } from '../../navigation/settings-links'
 
 /**
@@ -43,15 +41,4 @@ export function AccountActions() {
       </span>
     </Link>
   )
-}
-
-/**
- * 수입·지출 2차 메뉴 끝의 인벤토리 알약. 어느 페이지에서나 창을 여닫는다.
- *
- * @example <WebTopBar … inventoryButton={<InventoryToggle />} />
- */
-export function InventoryToggle() {
-  const open = useInventoryWindowStore((state) => state.open)
-  const toggle = useInventoryWindowStore((state) => state.toggle)
-  return <InventoryButton open={open} onPress={toggle} />
 }

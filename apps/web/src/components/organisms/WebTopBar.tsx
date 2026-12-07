@@ -32,8 +32,6 @@ export interface WebTopBarProps {
   readonly onSignInPress: () => void
   /** 로그인했을 때 오른쪽 끝에 두는 것(캐릭터 관리로 가는 얼굴) */
   readonly accountActions?: ReactNode
-  /** 로그인했을 때 수입·지출 2차 메뉴 끝에 두는 인벤토리 알약 */
-  readonly inventoryButton?: ReactNode
 }
 
 /** 오른쪽 단추의 알약. 얼굴 칸과 같은 크기 · 바탕이라 세 칸이 한 줄로 읽힌다 */
@@ -57,7 +55,6 @@ export function WebTopBar({
   onToggleTheme,
   onSignInPress,
   accountActions,
-  inventoryButton,
 }: WebTopBarProps) {
   const [hovered, setHovered] = useState<WebMenuGroup | null>(null)
   const location = locateMenu(pathname)
@@ -113,9 +110,7 @@ export function WebTopBar({
           )}
         </div>
       </div>
-      <div className="flex h-8 justify-center">
-        {row === null ? null : <SubTabs row={row} trailing={signedIn && row.group.id === 'ledger' ? inventoryButton : undefined} />}
-      </div>
+      <div className="flex h-8 justify-center">{row === null ? null : <SubTabs row={row} />}</div>
     </header>
   )
 }
