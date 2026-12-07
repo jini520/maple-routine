@@ -88,8 +88,8 @@ describe('뒤로가 있는 창의 머리', () => {
     expect(button).not.toContain('rounded-full')
   })
 
-  // 창마다 꺾쇠 크기 · 화살표 모양을 따로 그리다 네 모양이 됐다. 뒤로는 한 부품에서만 그린다. 페이지 제목 줄의 ←(`PageTitleRow`)는
-  // 창이 아니라 이 규칙 밖이다.
+  // 창마다 뒤로를 따로 그리면 꺾쇠 크기 · 화살표 모양이 창마다 갈린다. 뒤로는 한 부품에서만 그린다. 페이지 제목 줄의
+  // ←(`PageTitleRow`)는 창이 아니라 이 규칙 밖이다.
   it('창은 뒤로 단추를 직접 그리지 않고 `ModalBackButton` 을 쓴다', () => {
     const offenders = sourceFiles(SRC)
       .filter((path) => /(Modals?|Window)\.tsx$/.test(path))
