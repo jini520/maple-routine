@@ -6,11 +6,13 @@ import type { ChecklistBoss, ChecklistQuest, RemainingBossView, ScheduleChecklis
 /** 남은 스케줄의 탭 */
 export type ScheduleCycle = 'daily' | 'weekly' | 'monthly'
 
-/** 한 캐릭터의 남은 것 넷 */
+/** 한 캐릭터의 남은 것 넷과 주간 한도로 자른 주간 보스 수 */
 export interface RemainingLists {
   readonly dailyNames: readonly string[]
   readonly weeklyNames: readonly string[]
   readonly weeklyBosses: readonly RemainingBossView[]
+  /** 이번 주에 더 잡을 수 있는 주간 보스 수. 이름(`weeklyBosses`)은 후보를 모두 두어 이보다 많을 수 있다 */
+  readonly weeklyBossRemainingCount: number
   readonly monthlyBosses: readonly RemainingBossView[]
 }
 
@@ -29,9 +31,11 @@ function cycleRemainingOf(
   return { quests: [], bosses: row.monthlyBosses }
 }
 
+/** 그 탭에 남은 수. 주간 보스는 이름 수가 아니라 주간 한도로 자른 수라 접은 행의 `보스 n` 과 같다 */
 function remainingCount(row: RemainingLists, cycle: ScheduleCycle): number {
   const items = cycleRemainingOf(row, cycle)
-  return items.quests.length + items.bosses.length
+  const bosses = cycle === 'weekly' ? row.weeklyBossRemainingCount : items.bosses.length
+  return items.quests.length + bosses
 }
 
 /**
@@ -61,6 +65,8 @@ export function orderScheduleRows<T extends OrderableScheduleRow>(rows: readonly
 /** 체크리스트 묶음 하나. 남은 것과 끝낸 것을 갈라 둔다 */
 export interface ChecklistSection<T> {
   readonly total: number
+  /** 묶음 머리의 남은 수. 주간 보스만 주간 한도로 잘라 `remaining` 의 길이보다 작을 수 있다 */
+  readonly remainingCount: number
   readonly remaining: readonly T[]
   readonly done: readonly T[]
 }
@@ -75,7 +81,24 @@ export interface CycleChecklist {
 
 function sectionOf<T extends { readonly done: boolean }>(items: readonly T[]): ChecklistSection<T> | null {
   if (items.length === 0) return null
-  return { total: items.length, remaining: items.filter((item) => !item.done), done: items.filter((item) => item.done) }
+  const remaining = items.filter((item) => !item.done)
+  return { total: items.length, remainingCount: remaining.length, remaining, done: items.filter((item) => item.done) }
+}
+
+/**
+ * 주간 보스 묶음. 수는 `weeklyBossTally` 가 주간 한도로 자른 것이고 이름은 체크리스트 그대로다.
+ *
+ * 모두 마감이면 이름이 하나도 없어도 수가 남는다. 그때 묶음을 걷으면 보스를 추적하지 않는 캐릭터처럼 읽혀 다 끝낸 묶음으로 세운다.
+ */
+function weeklyBossSectionOf(checklist: ScheduleChecklist): ChecklistSection<ChecklistBoss> | null {
+  const { remaining, total } = checklist.weeklyBossTally
+  if (total === 0) return null
+  return {
+    total,
+    remainingCount: remaining,
+    remaining: checklist.weeklyBosses.filter((boss) => !boss.done),
+    done: checklist.weeklyBosses.filter((boss) => boss.done),
+  }
 }
 
 /**
@@ -86,6 +109,6 @@ function sectionOf<T extends { readonly done: boolean }>(items: readonly T[]): C
  */
 export function cycleChecklistOf(checklist: ScheduleChecklist, cycle: ScheduleCycle): CycleChecklist {
   const quests = sectionOf(cycle === 'daily' ? checklist.daily : cycle === 'weekly' ? checklist.weekly : [])
-  const bosses = sectionOf(cycle === 'weekly' ? checklist.weeklyBosses : cycle === 'monthly' ? checklist.monthlyBosses : [])
-  return { quests, bosses, remainingCount: (quests?.remaining.length ?? 0) + (bosses?.remaining.length ?? 0) }
+  const bosses = cycle === 'weekly' ? weeklyBossSectionOf(checklist) : sectionOf(cycle === 'monthly' ? checklist.monthlyBosses : [])
+  return { quests, bosses, remainingCount: (quests?.remainingCount ?? 0) + (bosses?.remainingCount ?? 0) }
 }

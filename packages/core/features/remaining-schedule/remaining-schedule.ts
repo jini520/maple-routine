@@ -11,7 +11,13 @@ import { isBossBlocked, isContentBlocked } from '../../lib/scheduler/required-le
 import type { TrackingMode } from '../../storage/tracking-mode'
 import type { BossCycle, BossDifficulty } from '../../types'
 import type { ManualTrackedItem } from '../../types/scheduler'
-import { displayedBosses } from '../boss-scheduler/displayed-bosses'
+import {
+  displayedBosses,
+  weeklyBossTally,
+  weeklyClearedCount,
+  type DisplayedBoss,
+  type WeeklyBossTally,
+} from '../boss-scheduler/displayed-bosses'
 import type { BossCharacterView } from '../boss-scheduler/store'
 import { dailyContentCompletion, weeklyContentCompletion } from '../content-scheduler/content-completion'
 import { displayedDailyContents, displayedWeeklyContents } from '../content-scheduler/displayed-contents'
@@ -42,11 +48,13 @@ export interface RemainingScheduleInput {
   now: Date
 }
 
-/** 개수가 아니라 이름 목록이다. 접힌 수와 펼친 이름이 같은 배열을 본다. */
+/** 이름 목록이다. 주간 보스만 주간 한도로 자른 수를 따로 든다. 이름은 후보를 모두 두어 남은 수보다 많을 수 있다 */
 export interface RemainingSchedule {
   dailyNames: string[]
   weeklyNames: string[]
   weeklyBosses: RemainingBossView[]
+  /** 이번 주에 더 잡을 수 있는 주간 보스 수(`WeeklyBossTally.remaining`) */
+  weeklyBossRemainingCount: number
   monthlyBosses: RemainingBossView[]
 }
 
@@ -61,7 +69,7 @@ export interface ChecklistQuest {
   score: number | null
 }
 
-/** 체크리스트의 보스 한 줄. 주간 한도로 막힌 보스는 끝낸 것이다 */
+/** 체크리스트의 보스 한 줄. 주간 한도로 막힌 마감 보스는 남은 것도 끝낸 것도 아니라 줄이 없다 */
 export interface ChecklistBoss extends RemainingBossView {
   done: boolean
 }
@@ -71,6 +79,8 @@ export interface ScheduleChecklist {
   daily: ChecklistQuest[]
   weekly: ChecklistQuest[]
   weeklyBosses: ChecklistBoss[]
+  /** 주간 보스 묶음의 남은 수와 전체. 등록 밖 처치로 목록이 열둘을 넘어도 12 안에서 센다 */
+  weeklyBossTally: WeeklyBossTally
   monthlyBosses: ChecklistBoss[]
 }
 
@@ -95,11 +105,17 @@ export function scheduleChecklistOf(input: RemainingScheduleInput): ScheduleChec
     .filter((item) => !isContentBlocked(characterLevel, item.contentKey))
     .map((item) => questOf(item, weeklyContentCompletion(item) === 'complete'))
 
+  const weeklyShown = shownBosses(input, 'weekly', characterLevel)
+
   return {
     daily,
     weekly,
-    weeklyBosses: checklistBosses(input, 'weekly', characterLevel),
-    monthlyBosses: checklistBosses(input, 'monthly', characterLevel),
+    weeklyBosses: checklistBosses(weeklyShown),
+    weeklyBossTally:
+      input.boss === undefined
+        ? { remaining: 0, total: 0 }
+        : weeklyBossTally(weeklyShown, weeklyClearedCount(input.boss, input.manualCompletedByOcid)),
+    monthlyBosses: checklistBosses(shownBosses(input, 'monthly', characterLevel)),
   }
 }
 
@@ -116,6 +132,7 @@ export function remainingOfChecklist(checklist: ScheduleChecklist): RemainingSch
     dailyNames: left(checklist.daily).map((item) => item.name),
     weeklyNames: left(checklist.weekly).map((item) => item.name),
     weeklyBosses: left(checklist.weeklyBosses).map(boss),
+    weeklyBossRemainingCount: checklist.weeklyBossTally.remaining,
     monthlyBosses: left(checklist.monthlyBosses).map(boss),
   }
 }
@@ -125,15 +142,24 @@ function questOf(item: { contentKey: string | null; apiName: string; nowCount: n
   return { contentKey: item.contentKey, name: contentShortNameOf(item.contentKey, item.apiName), done, score }
 }
 
-function checklistBosses(input: RemainingScheduleInput, cycle: BossCycle, characterLevel: number | null): ChecklistBoss[] {
+/** 이 캐릭터가 할 수 있는 표시 목록. 요구 레벨 미달은 이 캐릭터의 일이 아니라 뺀다 */
+function shownBosses(input: RemainingScheduleInput, cycle: BossCycle, characterLevel: number | null): DisplayedBoss[] {
   if (input.boss === undefined) return []
-  return displayedBosses(input.boss, cycle, input.trackingMode, input.manualBossByOcid, input.manualCompletedByOcid, input.now)
-    .filter((matched) => !isBossBlocked(characterLevel, matched.bossKey, matched.difficulty))
-    .map((matched) => ({
-      bossKey: matched.bossKey,
-      name: bossNameOf(matched.bossKey, matched.apiName),
-      difficulty: matched.difficulty,
-      // 주간 한도를 채우면 이번 주엔 더 잡을 수 없다. 보스 스케줄러의 진행 수도 끝낸 것으로 센다.
-      done: matched.isComplete || matched.isWeeklyLimitClosed,
-    }))
+  return displayedBosses(input.boss, cycle, input.trackingMode, input.manualBossByOcid, input.manualCompletedByOcid, input.now).filter(
+    (matched) => !isBossBlocked(characterLevel, matched.bossKey, matched.difficulty),
+  )
+}
+
+function checklistBosses(shown: readonly DisplayedBoss[]): ChecklistBoss[] {
+  return (
+    shown
+      // 마감은 잡을 수 없어 남은 것이 아니고, 잡지 않아 끝낸 것도 아니다. 끝낸 것에 넣으면 `완료 14` 처럼 한도보다 큰 수가 선다.
+      .filter((matched) => !matched.isWeeklyLimitClosed)
+      .map((matched) => ({
+        bossKey: matched.bossKey,
+        name: bossNameOf(matched.bossKey, matched.apiName),
+        difficulty: matched.difficulty,
+        done: matched.isComplete,
+      }))
+  )
 }

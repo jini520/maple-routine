@@ -3,7 +3,14 @@
 // 직접 못 박는다.
 
 import type { BossCharacterView } from '../store'
-import { displayedBosses, displayedBossSections, type DisplayedBoss } from '../displayed-bosses'
+import {
+  displayedBosses,
+  displayedBossSections,
+  weeklyBossTally,
+  weeklyClearedCount,
+  type DisplayedBoss,
+  type WeeklyBossTally,
+} from '../displayed-bosses'
 import {
   matchBossContent,
   WEEKLY_BOSS_CLEAR_LIMIT,
@@ -14,6 +21,7 @@ import { INITIAL_BOSS_CATALOG, setBossCatalog } from '../../../lib/boss/catalog'
 import type { BossCatalog } from '../../../types/boss-catalog'
 import type { BossContent, BossCycle, BossDifficulty } from '../../../types'
 import type { ManualTrackedItem } from '../../../types/scheduler'
+import type { TrackingMode } from '../../../storage/tracking-mode'
 
 /** 시즌이 끝난 메이린을 다시 연 표. 번들은 서버가 적은 시즌 끝(2026-09-16)을 들어 지금 기간에는 안 선다. */
 function withMeirinOpen(): BossCatalog {
@@ -494,6 +502,80 @@ describe('displayedBosses: 주간 한도 마감', () => {
     )
 
     expect(entry?.isWeeklyLimitClosed).toBe(true)
+  })
+})
+
+// 한 주에 끝낼 수 있는 주간 보스는 열둘이다. 등록 밖 처치도 한도를 차지하므로, 등록 밖 처치로 목록이 열둘을 넘어도 수는 12 안에서
+// 선다. today 남은 스케줄과 앱 레일의 링이 이 수를 함께 쓴다.
+describe('weeklyBossTally: 주간 한도로 자른 남은 수와 전체', () => {
+  const WEEKLY_NAMES = bossesInSection('weekly').map((entry) => entry.name)
+
+  function weeklyBoss(name: string, isRegistered: boolean, isComplete: boolean): MatchedBoss {
+    return boss({ name, difficulty: 'hard', cycle: 'weekly', isRegistered, isComplete, ownComplete: isComplete })
+  }
+
+  /** 앞에서부터 `count` 마리를 등록한다. 그중 처음 `cleared` 마리는 잡았다. */
+  function registered(count: number, cleared = 0): MatchedBoss[] {
+    return WEEKLY_NAMES.slice(0, count).map((name, index) => weeklyBoss(name, true, index < cleared))
+  }
+
+  /** 등록하지 않고 잡은 보스. 등록한 보스와 겹치지 않게 뒤에서 뽑는다. */
+  function offList(count: number): MatchedBoss[] {
+    return WEEKLY_NAMES.slice(-count).map((name) => weeklyBoss(name, false, true))
+  }
+
+  function tallyOf(
+    view: BossCharacterView,
+    mode: TrackingMode = 'auto',
+    tracked: Record<string, ManualTrackedItem[]> | null = null,
+    manualCompleted?: Record<string, readonly string[]>,
+  ): WeeklyBossTally {
+    return weeklyBossTally(displayedBosses(view, 'weekly', mode, tracked, manualCompleted), weeklyClearedCount(view, manualCompleted))
+  }
+
+  // 이슈가 겨눈 상황. 목록이 열셋이라 `12/13` 으로 나왔지만 그 주에 더 잡을 수 있는 것은 열한 마리다.
+  it('열둘을 등록하고 등록 밖 하나를 잡으면 목록은 열셋이어도 `11/12` 다', () => {
+    const view = character({ weeklyBosses: [...registered(12), ...offList(1)] })
+
+    expect(displayedBosses(view, 'weekly', 'auto', null)).toHaveLength(13)
+    expect(tallyOf(view)).toEqual({ remaining: 11, total: 12 })
+  })
+
+  it('등록한 열과 등록 밖 둘로 한도를 채우면 남은 수는 0 이고 전체는 12 다', () => {
+    const view = character({ weeklyBosses: [...registered(12, 10), ...offList(2)] })
+
+    expect(tallyOf(view)).toEqual({ remaining: 0, total: 12 })
+  })
+
+  it('목록이 열둘 안이면 자르지 않는다', () => {
+    const view = character({ weeklyBosses: [...registered(8), ...offList(2)] })
+
+    expect(tallyOf(view)).toEqual({ remaining: 8, total: 10 })
+  })
+
+  // 수동 모드 목록에는 목록 밖 처치가 서지 않는다. 그래도 한도는 찬다.
+  it('수동 모드에서 목록 밖 처치는 목록에 없어도 남은 수를 줄인다', () => {
+    const tracked = { 'ocid-1': WEEKLY_NAMES.slice(0, 12).map((name) => bossItem(name, 'hard')) }
+    const view = character({ weeklyBosses: offList(1) })
+
+    expect(tallyOf(view, 'manual', tracked)).toEqual({ remaining: 11, total: 12 })
+  })
+
+  it('직접 적은 완료도 처치 수에 든다', () => {
+    const unregistered = weeklyBoss(WEEKLY_NAMES[WEEKLY_NAMES.length - 1], false, false)
+    const view = character({ weeklyBosses: [...registered(12), unregistered] })
+    const manualCompleted = { 'ocid-1': [`${unregistered.bossKey}|hard`] }
+
+    expect(weeklyClearedCount(view)).toBe(0)
+    expect(weeklyClearedCount(view, manualCompleted)).toBe(1)
+    expect(tallyOf(view, 'auto', null, manualCompleted)).toEqual({ remaining: 11, total: 12 })
+  })
+
+  it('시즌 보스는 한도 밖이라 자르지 않고 따로 더한다', () => {
+    const season = boss({ name: '시즌 보스 메이린', difficulty: 'normal', cycle: 'weekly', isRegistered: true })
+    const view = character({ worldKey: 'challengers', weeklyBosses: [season, ...registered(12), ...offList(1)] })
+
+    expect(tallyOf(view)).toEqual({ remaining: 12, total: 13 })
   })
 })
 

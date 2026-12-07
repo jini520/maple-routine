@@ -88,19 +88,19 @@ export function ClearBadge(props: { testID: string }): React.JSX.Element {
   )
 }
 
-/** 묶음 머리. 이름과 `남은 수/전체`, 다 끝냈으면 `CLEAR` 다 */
+/** 묶음 머리. 이름과 `남은 수/전체`, 다 끝냈으면 `CLEAR` 다. 주간 보스의 남은 수는 주간 한도로 잘라 이름 수보다 작을 수 있다 */
 function SectionLabel<T>(props: { label: string; section: ChecklistSection<T> }): React.JSX.Element {
   const { section } = props
 
   return (
     <View className="flex-row items-center gap-1.5">
       <Text className="text-xs font-bold text-text-muted">{props.label}</Text>
-      {section.remaining.length === 0 ? (
+      {section.remainingCount === 0 ? (
         <ClearBadge testID="schedule-section-clear" />
       ) : (
         <Text testID="schedule-fraction" className="text-xs">
           <Text style={TABULAR_NUMS} className="text-xs font-bold text-text">
-            {String(section.remaining.length)}
+            {String(section.remainingCount)}
           </Text>
           <Text style={TABULAR_NUMS} className="text-xs text-text-muted">{`/${String(section.total)}`}</Text>
         </Text>

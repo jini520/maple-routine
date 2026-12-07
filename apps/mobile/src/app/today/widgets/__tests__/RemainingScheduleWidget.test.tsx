@@ -403,6 +403,29 @@ describe('펼친 본문은 묶음마다 남은 수/전체와 끝낸 것이다', 
     expect(within(view.getByTestId('schedule-stats')).getByText('2')).toBeTruthy()
   })
 
+  // 등록 밖 처치로 주간 보스가 열셋이어도 그 주에 더 잡을 수 있는 것은 열한 마리다. 어느 보스를 거를지 모르므로 이름은 열둘을 둔다.
+  it('주간 보스 묶음은 주간 한도로 자른 `남은 수/전체` 이고 이름은 후보를 모두 둔다', async () => {
+    const 후보 = ['zakum', 'magnus', 'papulatus', 'von_bon', 'pierre', 'crimson_queen', 'vellum', 'lotus', 'damien', 'guardian_angel_slime', 'lucid', 'will']
+    const view = await 위젯([
+      스케줄행({
+        checklist: {
+          weekly: [],
+          weeklyBosses: [...후보.map((key) => 보스(key, key, 'hard')), 보스('더스크', 'gloom', 'hard', true)],
+          weeklyBossTally: { remaining: 11, total: 12 },
+        },
+      }),
+    ])
+
+    await 탭(view, '주간')
+    await 펼치기(view)
+
+    const 분수 = view.getByTestId('schedule-fraction')
+    expect(within(분수).getByText('11')).toBeTruthy()
+    expect(within(분수).getByText('/12')).toBeTruthy()
+    expect(within(view.getByTestId('schedule-stats')).getByText('11')).toBeTruthy()
+    expect(view.getAllByTestId('schedule-detail-boss')).toHaveLength(12)
+  })
+
   it('남은 퀘스트는 지역 아이콘과 이름이다. 표에 없는 컨텐츠는 상자 없이 이름 글자다', async () => {
     const view = await 위젯([
       스케줄행({ checklist: { daily: [퀘스트('소멸의 여로', 'daily_quest_road_of_vanishing'), 퀘스트('지어낸 퀘스트')] } }),
