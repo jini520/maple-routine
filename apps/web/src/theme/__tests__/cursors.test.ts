@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import zlib from 'node:zlib'
 
 import { ANIMATED_CURSOR_ATTRIBUTE, ANIMATED_CURSORS, type AnimatedCursorKind } from '../../components/atoms/AnimatedCursor'
 
@@ -50,6 +51,39 @@ function declarations(): Declaration[] {
   return JSON.parse(output) as Declaration[]
 }
 
+/** 8비트 RGBA(색 형식 6) · 비월 없는 PNG 의 픽셀마다 불투명도. 커서 그림은 이 형식으로만 내보낸다 */
+function alphaOf(file: string): { readonly width: number; readonly height: number; readonly at: (x: number, y: number) => number } {
+  const png = fs.readFileSync(file)
+  const width = png.readUInt32BE(16)
+  const height = png.readUInt32BE(20)
+  expect({ bitDepth: png[24], colorType: png[25], interlace: png[28] }).toEqual({ bitDepth: 8, colorType: 6, interlace: 0 })
+  const data: Buffer[] = []
+  for (let offset = 8; offset < png.length; offset += 12 + png.readUInt32BE(offset)) {
+    if (png.toString('latin1', offset + 4, offset + 8) === 'IDAT') data.push(png.subarray(offset + 8, offset + 8 + png.readUInt32BE(offset)))
+  }
+  const raw = zlib.inflateSync(Buffer.concat(data))
+  const stride = width * 4
+  const pixels = Buffer.alloc(stride * height)
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (stride + 1)]
+    for (let x = 0; x < stride; x++) {
+      const left = x >= 4 ? pixels[y * stride + x - 4] : 0
+      const up = y > 0 ? pixels[(y - 1) * stride + x] : 0
+      const upLeft = x >= 4 && y > 0 ? pixels[(y - 1) * stride + x - 4] : 0
+      const guess = left + up - upLeft
+      const paeth =
+        Math.abs(guess - left) <= Math.abs(guess - up) && Math.abs(guess - left) <= Math.abs(guess - upLeft)
+          ? left
+          : Math.abs(guess - up) <= Math.abs(guess - upLeft)
+            ? up
+            : upLeft
+      const predictor = [0, left, up, (left + up) >> 1, paeth][filter]
+      pixels[y * stride + x] = (raw[y * (stride + 1) + 1 + x] + predictor) & 0xff
+    }
+  }
+  return { width, height, at: (x, y) => pixels[y * stride + x * 4 + 3] }
+}
+
 function selectors(decl: Declaration): string[] {
   return decl.selector.split(',').map((part) => part.trim())
 }
@@ -59,14 +93,34 @@ describe('커서', () => {
   const cursors = found.filter((decl) => decl.prop === 'cursor')
   const rootValue = (prop: string) => found.find((decl) => decl.selector === ':root' && decl.prop === prop)?.value
 
-  it.each(['--default-cursor', '--text-cursor'])('%s 는 public 의 PNG 를 가리키고 핫스팟이 그림 안이며, 그림을 못 받으면 시스템 커서로 돌아간다', (prop) => {
+  /** 한 장짜리 커서 변수가 가리키는 그림과 핫스팟 */
+  const stillCursor = (prop: string) => {
     const match = /^url\(['"]?(\/[^'")]+\.png)['"]?\)\s+(\d+)\s+(\d+),\s*[a-z]+$/.exec(rootValue(prop) ?? '')
     expect(match).not.toBeNull()
     const [, src, x, y] = match as RegExpExecArray
-    const png = fs.readFileSync(path.join(WEB, 'public', src))
-    // PNG 머리(IHDR)의 폭 · 높이.
-    expect(Number(x)).toBeLessThan(png.readUInt32BE(16))
-    expect(Number(y)).toBeLessThan(png.readUInt32BE(20))
+    return { file: path.join(WEB, 'public', src), hotspot: { x: Number(x), y: Number(y) } }
+  }
+
+  it.each(['--default-cursor', '--text-cursor'])('%s 는 public 의 PNG 를 가리키고 핫스팟이 그림 안이며, 그림을 못 받으면 시스템 커서로 돌아간다', (prop) => {
+    const { file, hotspot } = stillCursor(prop)
+    const { width, height } = alphaOf(file)
+    expect(hotspot.x).toBeLessThan(width)
+    expect(hotspot.y).toBeLessThan(height)
+  })
+
+  it.each(['--default-cursor', '--text-cursor'])('%s 그림은 핫스팟이 놓인 가장자리 말고는 네 가장자리마다 그린 픽셀이 닿는다', (prop) => {
+    // Chrome 은 그림이 스크롤 막대를 뺀 화면 안에 다 들어오지 않는 커서를 시스템 커서로 바꾼다. 투명한 여백이 있으면 화면 끝에서 그만큼 일찍 바뀐다.
+    const { file, hotspot } = stillCursor(prop)
+    const { width, height, at } = alphaOf(file)
+    const columns = Array.from({ length: width }, (_, x) => x)
+    const rows = Array.from({ length: height }, (_, y) => y)
+    const touches = {
+      left: hotspot.x === 0 || rows.some((y) => at(0, y) > 0),
+      top: hotspot.y === 0 || columns.some((x) => at(x, 0) > 0),
+      right: rows.some((y) => at(width - 1, y) > 0),
+      bottom: columns.some((x) => at(x, height - 1) > 0),
+    }
+    expect(touches).toEqual({ left: true, top: true, right: true, bottom: true })
   })
 
   it('기본 층이 문서에 기본 커서를 걸고, 브라우저 기본 스타일이 요소마다 거는 커서를 이어받기로 덮으며, 글자 칸에 글자 칸 커서를 건다', () => {

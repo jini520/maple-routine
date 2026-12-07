@@ -271,13 +271,14 @@ body {
 
 /*
  * 커서. 웹의 커서는 사용자가 준 메이플 커서이고, 모든 자리가 아래 변수를 읽는다. 기본 · 글자 칸은 한 장이라 그림 파일을 바로 건다. 그림을
- * 받지 못하면 쉼표 뒤의 시스템 커서로 돌아간다. 손가락 · 잡기는 여러 장이라 `AnimatedCursor` 가 마우스를 따라다니며 그린다. 그 컴포넌트가
+ * 받지 못하면 쉼표 뒤의 시스템 커서로 돌아간다. 그림은 투명한 여백을 잘라 둔다. Chrome 은 그림이 스크롤 막대를 뺀 화면 안에 다 들어오지
+ * 않는 커서를 시스템 커서로 바꾸어, 여백이 있으면 화면 오른쪽 · 아래 끝에서 그만큼 일찍 바뀌기 때문이다. 손가락 · 잡기는 여러 장이라 `AnimatedCursor` 가 마우스를 따라다니며 그린다. 그 컴포넌트가
  * `<html data-animated-cursor>` 를 걸면 두 변수가 `none` 이 되어 그 자리의 시스템 커서만 숨는다. 변수를 거치지 않고 값을 바로 적은
  * 자리는 숨지 않아 그림이 서지 않는다.
  */
 :root {
   --default-cursor: url('/cursors/arrow.png') 0 0, default;
-  --text-cursor: url('/cursors/text.png') 15 16, text;
+  --text-cursor: url('/cursors/text.png') 4 9, text;
   --pointer-cursor: pointer;
   --move-cursor: grab;
 }
