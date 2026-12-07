@@ -176,7 +176,7 @@ export function FragmentRow({
   return (
     <div ref={row} className={`${INPUT_ROW_CLASS} min-h-9 py-2`}>
       {icon === null ? null : <img src={imageSrc(icon)} alt="" className="size-6 shrink-0 object-contain" />}
-      <label className="flex shrink-0 cursor-(--text-cursor) items-baseline gap-1">
+      <label className="flex shrink-0 cursor-maple-text items-baseline gap-1">
         <AmountInput
           anchor={row}
           label="솔 에르다 조각"
@@ -189,7 +189,7 @@ export function FragmentRow({
         />
         <span className="text-xs text-text-muted">개</span>
       </label>
-      <label className="flex min-w-0 flex-1 cursor-(--text-cursor) items-baseline justify-end gap-1.5">
+      <label className="flex min-w-0 flex-1 cursor-maple-text items-baseline justify-end gap-1.5">
         <AmountInput
           anchor={row}
           label="조각 가격"
@@ -279,7 +279,7 @@ export function LootLine({
 }) {
   const line = useRef<HTMLLabelElement>(null)
   return (
-    <label ref={line} className="flex min-h-7 cursor-(--text-cursor) items-center gap-3">
+    <label ref={line} className="flex min-h-7 cursor-maple-text items-center gap-3">
       <span className="shrink-0 text-xs text-text-muted">{label}</span>
       {input === undefined ? (
         <span aria-label={`${item} ${label}`} className="flex-1 text-right text-sm font-bold text-text tabular-nums">
@@ -311,7 +311,7 @@ export function NpcLootRow({
 }) {
   const row = useRef<HTMLLabelElement>(null)
   return (
-    <label ref={row} className={`${ROW_CLASS} min-h-[52px] cursor-(--text-cursor) gap-2.5 py-2 ${FOCUS_RING}`}>
+    <label ref={row} className={`${ROW_CLASS} min-h-[52px] cursor-maple-text gap-2.5 py-2 ${FOCUS_RING}`}>
       <LootIcon iconAssetId={iconAssetId} />
       <span className="flex min-w-0 shrink flex-col gap-0.5">
         <span className="truncate text-sm font-bold text-text">{name}</span>

@@ -63,7 +63,7 @@ export function ItemSplitSaleCard({ split }: { readonly split: ItemSplit }) {
       </div>
       {/* 억 · 만 읽기는 상자 안 위 오른쪽에 겹쳐 두어, 값을 치기 시작해도 상자 높이가 안 바뀐다. 초점을 든 상자는 가계부 칸과 같은
           `accent` 2px 그림자다. 테두리를 쓰지 않는 원칙이라 그림자로 그린다. */}
-      <label className="relative flex h-14 cursor-(--text-cursor) items-center gap-2 rounded-xl bg-field px-3.5 pt-[18px] pb-1 focus-within:shadow-[0_0_0_2px_var(--color-accent)]">
+      <label className="relative flex h-14 cursor-maple-text items-center gap-2 rounded-xl bg-field px-3.5 pt-[18px] pb-1 focus-within:shadow-[0_0_0_2px_var(--color-accent)]">
         <span className="absolute top-1.5 right-3.5 text-11 text-text-muted tabular-nums">
           {split.salePriceMeso > 0 ? formatMesoUnits(split.salePriceMeso) : ''}
         </span>
