@@ -183,11 +183,17 @@ describe('MVP 등급 묻는 창', () => {
     html(<MvpAskModal ask={ask} accounts={accounts} weeklyOff={false} today="2026-12-03" busy={false} onDone={noop} />)
 
   // 답을 받아야 끝나는 흐름이다. 닫으면 등급이 정해지지 않은 채 같은 물음이 다음에 다시 선다.
-  it('X 가 없는 720 창이다', () => {
+  it('X 가 없는 480 창이다', () => {
     const markup = askWindow({ kind: 'newId', accountIds: ['id-1'], bulk: false })
 
-    expect(markup).toContain('w-[720px]')
+    expect(markup).toContain('w-[480px]')
     expect(markup).not.toContain('aria-label="닫기"')
+  })
+
+  // 480 창에 카드 둘을 나란히 두거나 등급 칸 옆에 혜택을 두면 칸이 좁아 글이 잘린다.
+  it('확인 카드는 한 열로 쌓고, 고르기 카드는 등급 칸이 카드 폭을 채운다', () => {
+    expect(askWindow({ kind: 'weekly', accountIds: ['id-1'] })).not.toContain('grid-cols-2')
+    expect(askWindow({ kind: 'select', accountIds: ['id-1'], bulk: false })).not.toContain('w-[332px]')
   })
 
   it('주간 확인은 확인 화면부터, 처음 고르는 흐름은 고르기 화면부터 선다', () => {
