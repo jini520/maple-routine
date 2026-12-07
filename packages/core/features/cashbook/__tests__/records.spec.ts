@@ -23,6 +23,7 @@ jest.mock('../../../storage/spend', () => ({
   deleteSpendRecord: jest.fn(),
   getSpendRecordsBetween: jest.fn(),
   getSpendMonthRows: jest.fn(),
+  mergeSpendRecords: jest.fn(),
 }))
 jest.mock('../../../storage/last-point-rate', () => ({ setLastPointRate: jest.fn() }))
 jest.mock('../../../storage/last-hunts', () => ({
@@ -59,6 +60,11 @@ jest.mock('../../../storage/hexa-storage-checks', () => ({ setHexaStorageChecks:
 jest.mock('../../../lib/mvp/starforce', () => ({ starforceMvpDiscountOf: jest.fn() }))
 jest.mock('../../app-review/request', () => ({ countCoreSave: jest.fn() }))
 jest.mock('../account-names', () => ({ loadAccountLabels: jest.fn(async () => new Map()) }))
+jest.mock('../remembered-levels', () => ({
+  ...jest.requireActual('../remembered-levels'),
+  rememberAfterSave: jest.fn(),
+  rememberAfterEdit: jest.fn(),
+}))
 jest.mock('../../server-sync/keyless', () => ({
   ...jest.requireActual('../../server-sync/keyless'),
   loadKeyLostScope: jest.fn(),
@@ -83,6 +89,7 @@ const hexaChecks = jest.requireMock('../../../storage/hexa-storage-checks') as R
 const mvp = jest.requireMock('../../../lib/mvp/starforce') as Record<string, jest.Mock>
 const accountNames = jest.requireMock('../account-names') as Record<string, jest.Mock>
 const keyless = jest.requireMock('../../server-sync/keyless') as Record<string, jest.Mock>
+const remembered = jest.requireMock('../remembered-levels') as Record<string, jest.Mock>
 
 const 지금 = new Date('2026-08-23T05:00:00.000Z')
 
@@ -1620,6 +1627,123 @@ describe('헥사 보관 체크 기억', () => {
     await editSpend({ ...헥사지출, id: 'rec-1', recordedAt: '2026-08-23T05:00:00.000Z', mesoMarketFeePercent: null })
     await recordSpend(메포지출, 지금)
     expect(hexaChecks.setHexaStorageChecks).not.toHaveBeenCalled()
+  })
+})
+
+describe('같은 코어 합치기', () => {
+  const 선참 = '매화검 본초 : 선참 VI'
+  const 가격 = 5_000_000
+  const 조각 = {
+    untradableFragmentCount: 0,
+    fragmentPrice: 가격,
+    activation: null,
+    useStorage: false,
+    storageAsSpend: false,
+    storageUses: [],
+  }
+  /** 렌의 마스터리 코어 `선참` 16 → 17(70개). */
+  const 선참16: SpendDraft = {
+    ...메포지출,
+    ocid: 'main',
+    category: 'hexa_matrix',
+    item: '매화검 본초 : 선참 VI Lv.16 → 17',
+    itemKey: 선참,
+    formItemKeys: null,
+    levelFrom: 16,
+    levelTo: 17,
+    quantity: null,
+    pointAmount: null,
+    pointPer100mMeso: null,
+    mesoAmount: 70 * 가격,
+    hexa: { fragmentCount: 70, ...조각 },
+  }
+  const 선참17: SpendDraft = {
+    ...선참16,
+    item: '매화검 본초 : 선참 VI Lv.17 → 18',
+    levelFrom: 17,
+    levelTo: 18,
+    mesoAmount: 75 * 가격,
+    hexa: { fragmentCount: 75, ...조각 },
+  }
+  const 적은 = (draft: SpendDraft, id: string, recordedAt: string) => ({ ...draft, id, recordedAt, mesoMarketFeePercent: null })
+  const 먼저적은 = 적은(선참16, 'a', '2026-08-23T01:00:00.000Z')
+
+  beforeEach(() => {
+    spend.insertSpendRecord.mockResolvedValue(undefined)
+    spend.updateSpendRecord.mockResolvedValue(undefined)
+    spend.mergeSpendRecords.mockResolvedValue(undefined)
+  })
+
+  it('그날 같은 캐릭터가 같은 코어를 올린 기록이 있으면 새 기록을 넣지 않고 먼저 적은 기록을 16 → 18 로 고친다', async () => {
+    spend.getSpendRecordsBetween.mockResolvedValue([먼저적은])
+    const { recordSpend } = require('../records') as typeof import('../records')
+
+    await recordSpend(선참17, 지금)
+
+    expect(spend.getSpendRecordsBetween).toHaveBeenCalledWith('2026-08-23', '2026-08-23')
+    expect(spend.insertSpendRecord).not.toHaveBeenCalled()
+    const 합친 = expect.objectContaining({
+      id: 'a',
+      recordedAt: '2026-08-23T01:00:00.000Z',
+      item: '매화검 본초 : 선참 VI Lv.16 → 18',
+      levelFrom: 16,
+      levelTo: 18,
+      mesoAmount: 145 * 가격,
+    })
+    expect(spend.mergeSpendRecords).toHaveBeenCalledWith(합친, [])
+    // 기억은 합친 강화 후로 간다.
+    expect(remembered.rememberAfterSave).toHaveBeenCalledWith(합친)
+  })
+
+  it('다른 날 · 다른 캐릭터 · 다른 코어 · 헥사 스탯 기록과는 합치지 않고 새 기록을 넣는다', async () => {
+    spend.getSpendRecordsBetween.mockResolvedValue([
+      { ...먼저적은, id: 'day', spentOn: '2026-08-22' },
+      { ...먼저적은, id: 'alt', ocid: 'alt' },
+      { ...먼저적은, id: 'core', itemKey: '매화검 본초 : 백화 VI' },
+      { ...먼저적은, id: 'stat', itemKey: 'hexa_stat_1', levelFrom: null, levelTo: null, hexa: { ...먼저적은.hexa!, activation: true } },
+    ])
+    const { recordSpend } = require('../records') as typeof import('../records')
+
+    await recordSpend(선참17, 지금)
+
+    expect(spend.mergeSpendRecords).not.toHaveBeenCalled()
+    expect(spend.insertSpendRecord).toHaveBeenCalledWith(expect.objectContaining({ levelFrom: 17, levelTo: 18 }))
+  })
+
+  // 늦게 적은 기록을 고쳐 먼저 적은 기록과 겹치게 하면, 먼저 적은 기록이 13 → 18 로 남고 고친 기록은 지워진다.
+  it('고쳐서 같은 코어와 겹치면 합치고, 고친 기록이 늦게 적은 것이면 그 기록을 지운다', async () => {
+    const 늦게적은 = 적은(선참17, 'b', '2026-08-23T02:00:00.000Z')
+    spend.getSpendRecordsBetween.mockResolvedValue([적은({ ...선참16, levelFrom: 13 }, 'a', '2026-08-23T01:00:00.000Z'), 늦게적은])
+    const { editSpend } = require('../records') as typeof import('../records')
+
+    await editSpend({ ...늦게적은, levelFrom: 15, hexa: { ...늦게적은.hexa!, fragmentCount: 210 } })
+
+    expect(spend.updateSpendRecord).not.toHaveBeenCalled()
+    const 합친 = expect.objectContaining({ id: 'a', levelFrom: 13, levelTo: 18, mesoAmount: 325 * 가격 })
+    expect(spend.mergeSpendRecords).toHaveBeenCalledWith(합친, ['b'])
+    expect(remembered.rememberAfterEdit).toHaveBeenCalledWith(합친)
+  })
+
+  it('보관을 쓰면 묶인 기록이 가져간 몫을 되돌린 보관에서 다시 가져온다', async () => {
+    selection.getTrackedCharacterOcids.mockResolvedValue(['main'])
+    income.getFragmentStorage.mockResolvedValue(200)
+    const 보관 = { useStorage: true, storageAsSpend: false, fragmentPrice: null }
+    spend.getSpendRecordsBetween.mockResolvedValue([
+      { ...먼저적은, mesoAmount: 0, hexa: { ...먼저적은.hexa!, ...보관, storageUses: [{ ocid: 'main', fragments: 70 }] } },
+    ])
+    const { recordSpend } = require('../records') as typeof import('../records')
+
+    await recordSpend({ ...선참17, mesoAmount: 0, hexa: { ...선참17.hexa!, ...보관, storageUses: [{ ocid: 'main', fragments: 75 }] } }, 지금)
+
+    expect(income.getFragmentStorage).toHaveBeenCalledWith('main', '2026-08-23', expect.arrayContaining(['a']))
+    expect(spend.mergeSpendRecords).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'a',
+        mesoAmount: 0,
+        hexa: expect.objectContaining({ fragmentCount: 145, storageUses: [{ ocid: 'main', fragments: 145 }] }),
+      }),
+      [],
+    )
   })
 })
 

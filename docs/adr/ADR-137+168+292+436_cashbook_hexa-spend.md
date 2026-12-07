@@ -1,7 +1,7 @@
 # ADR-137+168+292+436 헥사 강화 지출과 강화 레벨 기억
 
 > 🟢 유효
-> 관련 소스: `app/cashbook/spend/HexaMatrixForm.tsx` · `app/cashbook/spend/LevelRangeGrid.tsx` · `app/cashbook/spend/SymbolForm.tsx` · 웹 `components/organisms/HexaMatrixForm.tsx` · `SymbolForm.tsx` · `components/molecules/LevelRangeGrid.tsx` · core `features/cashbook/hexa-matrix-form.ts` · `features/cashbook/symbol-spend-form.ts` · `lib/cashbook/level-range.ts` · `lib/cashbook/hexa-matrix.ts` · `features/cashbook/remembered-levels.ts` · `storage/remembered-levels.ts` · `nexon/hexamatrix/` · `features/cashbook/records.ts` · `storage/spend.ts` · `storage/cashbook-entries.ts` · `storage/income.ts` · `storage/fragment-ledger.ts` · `storage/hexa-storage-checks.ts`
+> 관련 소스: `app/cashbook/spend/HexaMatrixForm.tsx` · `app/cashbook/spend/LevelRangeGrid.tsx` · `app/cashbook/spend/SymbolForm.tsx` · 웹 `components/organisms/HexaMatrixForm.tsx` · `SymbolForm.tsx` · `components/molecules/LevelRangeGrid.tsx` · core `features/cashbook/hexa-matrix-form.ts` · `features/cashbook/symbol-spend-form.ts` · `lib/cashbook/level-range.ts` · `lib/cashbook/hexa-matrix.ts` · `features/cashbook/hexa-merge.ts` · `features/cashbook/remembered-levels.ts` · `storage/remembered-levels.ts` · `nexon/hexamatrix/` · `features/cashbook/records.ts` · `storage/spend.ts` · `storage/cashbook-entries.ts` · `storage/income.ts` · `storage/inventory.ts` · `storage/fragment-ledger.ts` · `storage/hexa-storage-checks.ts`
 
 ## 배경
 
@@ -261,9 +261,10 @@
 - 합친 기록은 그 범위를 한 번에 적은 것처럼 다시 센다(사용자 선택 2026-12-07). 필요 조각은 비용 표의 13 → 18 이다(마스터리 코어
   325개). 두 기록의 필요 조각을 더하면 겹친 15 → 17 을 두 번 세어 460개가 된다. 이어 적은 경우(16 → 17 과 17 → 18)는 더한 값과
   다시 센 값이 같다.
-- 교환 불가는 묶인 기록의 합이고 필요 조각을 넘지 않는다. 개당 가격과 결정 13 의 두 체크는 나중에 적은 기록의 것이다. 방금 친
-  값이 그 사람이 지금 아는 값이기 때문이다. 나중 기록에 가격이 없으면(결정 17 의 곱할 개수가 없던 기록) 가격이 있는 기록 가운데
-  나중 것을 쓴다. 보관은 묶인 기록이 가져간 몫을 되돌린 보관에서 결정 14 · 15 대로 다시 가져오고, 금액은 결정 17 대로 다시 굳힌다.
+- 교환 불가는 묶인 기록의 합이고 필요 조각을 넘지 않는다. 개당 가격과 결정 13 의 두 체크는 방금 저장하거나 고친 기록의 것이다.
+  방금 친 값이 그 사람이 지금 아는 값이기 때문이다. 그 기록에 가격이 없으면(결정 17 의 곱할 개수가 없던 기록) 나머지 가운데
+  가격이 있는 가장 나중 기록의 가격을 쓴다. 보관은 묶인 기록이 가져간 몫을 되돌린 보관에서 결정 14 · 15 대로 다시 가져오고, 금액은
+  결정 17 대로 다시 굳힌다.
 - 남는 기록은 묶음에서 가장 먼저 적은 기록이다. 그 기록의 `id` 와 저장 시각을 지키고 나머지는 지운다. 그래서 하루 목록에서 줄과
   칸의 자리가 처음 적은 자리 그대로다. 고치기 · 지우기 · 동기화는 이 한 기록을 다룬다. 남길 기록을 고치고 나머지를 지우는 일은 한
   트랜잭션이라, 하나만 되고 멈춘 상태가 남지 않는다.
@@ -271,7 +272,8 @@
   그 코어를 그날 다시 저장하거나 고칠 때 함께 합친다. 손대지 않은 기록을 앱이 스스로 합치지는 않는다. 겹쳐 적은 기록은 합치면
   금액이 바뀌는데, 사람이 저장하지 않은 기록의 금액이 말없이 바뀌면 안 되기 때문이다.
 - 헥사 스탯 기록은 합치지 않는다. 레벨이 없어 합친 범위를 말할 수 없고, 강화에 쓴 조각을 직접 친 값이라 다시 셀 표가 없다.
-- 비용 표에 그 범위의 줄이 빠져 다시 셀 수 없으면 합치지 않고 따로 저장한다. 0 으로 세우면 거짓 금액이 되기 때문이다(결정 5).
+- 다시 셀 수 없으면 합치지 않고 따로 저장한다. 비용 표에 그 범위의 줄이 빠졌거나(결정 5), 보관을 쓰는데 보관을 읽지 못했거나,
+  곱할 개수가 생겼는데 묶인 기록 어디에도 개당 가격이 없을 때다. 0 으로 세우면 거짓 금액이 되기 때문이다.
 - 강화 레벨 기억(결정 3)은 합친 기록의 강화 후로 옮긴다.
 
 ## 테스트
@@ -292,9 +294,9 @@
 | `storage/sqlite/__tests__/hexa-spend-real-sqlite.test.ts` (`보관에서 가져온 조각`) | 결정 13 · 16 · 17: 두 체크와 배분이 그대로 돌아오고 가격 없는 기록도 헥사 기록인지, 고치면 배분을 갈아 끼우고 지우면 함께 지워지는지, 보관이 헥사 기록이 가져간 개수를 빼고 수정 중인 기록의 몫은 되돌리는지 진짜 SQLite 로 본다 |
 | `features/cashbook/__tests__/records.spec.ts` (`헥사 보관 체크 기억` · `loadHexaStorages`) | 결정 13 · 15: 새 헥사 기록만 두 체크를 기억하는지, 같은 메이플 ID · 같은 월드 캐릭터의 보관을 차례대로 읽고 한 캐릭터라도 못 읽으면 `null` 인지 본다 |
 | `app/cashbook/__tests__/SpendSheet.test.tsx` (`헥사 매트릭스` 의 보관) | 결정 13 · 14 · 15 · 16 · 17: 보관을 켜면 줄인 필요 조각과 취소선 원래 수가 서고 배분을 저장하는지, 다 채우면 가격 입력이 꺼지고 지출 체크로 다시 켜지는지, 못 읽으면 저장이 꺼지는지, 새 폼은 기억한 체크로 · 수정은 기록의 체크로 열리는지 본다 |
-| `lib/__tests__/hexa-matrix.test.ts` (core, 같은 코어 합치기) | 결정 18: 이어 적은 두 기록이 16 → 18 이 되고 필요 조각이 비용 표와 같은지, 겹쳐 적은 15 → 18 · 13 → 17 이 13 → 18 · 325개인지, 교환 불가는 합이고 필요 조각을 넘지 않는지, 개당 가격 · 두 체크가 나중 기록의 것이고 그 기록에 가격이 없으면 앞 기록의 가격인지, 비용 표가 빠지면 합치지 않는지 본다 |
+| `features/cashbook/__tests__/hexa-merge.spec.ts` (core) | 결정 18: 이어 적은 두 기록이 16 → 18 이 되고 필요 조각이 비용 표와 같은지, 겹쳐 적은 15 → 18 · 13 → 17 이 13 → 18 · 325개인지, 교환 불가는 합이고 필요 조각을 넘지 않는지, 개당 가격 · 두 체크가 방금 기록의 것이고 그 기록에 가격이 없으면 나머지의 가격인지, 남는 기록이 가장 먼저 적은 것인지, 보관을 다시 배분하는지, 비용 표 · 보관 · 가격이 없으면 합치지 않는지 본다 |
 | `features/cashbook/__tests__/records.spec.ts` (core, `같은 코어 합치기`) | 결정 18: 같은 날 같은 캐릭터 같은 코어를 저장하면 먼저 적은 기록 하나만 남는지, 다른 날 · 다른 캐릭터 · 다른 코어 · 헥사 스탯은 따로 남는지, 고쳐서 겹치면 합치는지, 보관을 묶인 기록의 몫을 되돌린 값에서 다시 가져오는지, 기억이 합친 강화 후로 가는지 본다 |
-| `storage/sqlite/__tests__/hexa-spend-real-sqlite.test.ts` (core, `같은 코어 합치기`) | 결정 18: 남길 기록을 고치고 나머지를 지우는 일이 한 트랜잭션이라 조각 장부가 모자라면 둘 다 되돌아가는지, 보관을 읽을 때 묶인 기록 여럿의 몫을 함께 되돌리는지 진짜 SQLite 로 본다 |
+| `storage/sqlite/__tests__/hexa-spend-real-sqlite.test.ts` (core, `같은 코어 합치기`) · `inventory-real-sqlite.test.ts` (core) | 결정 18: 남길 기록을 고치고 나머지를 지우는 일이 한 트랜잭션이라 조각 장부가 모자라면 둘 다 되돌아가는지, 남은 기록이 처음 id 와 저장 시각 그대로인지, 사냥 조각 · 기타 조각 보관을 읽을 때 묶인 기록 여럿의 몫을 함께 되돌리는지 진짜 SQLite 로 본다 |
 | `src/modules/hexa-matrix/hexa-matrix.repository.spec.ts` | 결정 5 · 6: API 타입마다 기본 종류가 하나인지, 비용 줄이 0 부터 만렙 − 1 까지 다 있어야 하는지, 직업별 코어의 차례를 진짜 Postgres 로 본다 |
 | `src/cli/seed-game-data.spec.ts` | 결정 5 · 7: 헥사 씨앗이 종류 6 · 비용 180 · 이름 50 · 직업 코어 672 · 스탯 3 으로 빈 표만 채우는지 본다. 1.0.15 의 서버에서 지운다([[ADR-099]] 결정 65) |
 
