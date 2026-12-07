@@ -112,6 +112,7 @@ function MvpPickStep({ onBack, onNext, onOpenFaq }: StepProps) {
 
   return (
     <OnboardingWindow
+      width={480}
       title="MVP 등급을 알려주세요"
       description="고른 캐릭터의 메이플 ID마다 골라 주세요. 고르지 않으면 일반으로 계산해요."
       onBack={onBack}
@@ -180,6 +181,7 @@ function MvpConfirmStep({ onBack, onOpenFaq }: Omit<StepProps, 'onNext'>) {
 
   return (
     <OnboardingWindow
+      width={480}
       title="이 등급이 맞나요?"
       description="경매장 수수료와 스타포스 비용을 이 등급으로 계산해요."
       onBack={onBack}
@@ -187,7 +189,7 @@ function MvpConfirmStep({ onBack, onOpenFaq }: Omit<StepProps, 'onNext'>) {
       action={{ label: '시작하기', onClick: () => void start(), busy }}
     >
       <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-3">
           {accounts.map((account) => (
             <MvpConfirmCard
               key={account.accountId}

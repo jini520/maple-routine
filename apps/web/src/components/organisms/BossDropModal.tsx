@@ -34,13 +34,14 @@ import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import type { DropCandidate, DropCategory, FixedDropGroup, RecordedDrop, SelectableDropCategory } from '@maple-routine/core/types/drops'
 import type { FeesValue, ShareValue } from '@maple-routine/core/types/input-card'
-import { ChevronLeft, FlaskConical, PackageOpen, Pin, Sword, type LucideIcon } from 'lucide-react'
+import { FlaskConical, PackageOpen, Pin, Sword, type LucideIcon } from 'lucide-react'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 
 import { imageSrc } from '../../lib/image-ref'
 import { Button } from '../atoms/Button'
 import { DifficultyBadge } from '../atoms/DifficultyBadge'
 import { IconButton } from '../atoms/IconButton'
+import { ModalBackButton } from '../atoms/ModalBackButton'
 import { Switch } from '../atoms/Switch'
 import { QuestionMarkGlyph } from '../atoms/icons'
 import { DifficultyExpander } from '../molecules/DifficultyExpander'
@@ -498,9 +499,7 @@ function BoxPickStep({
   return (
     <>
       <div className="flex items-center gap-1.5">
-        <button type="button" aria-label="뒤로" onClick={onBack} className="flex h-7 w-6 shrink-0 items-center justify-center text-text">
-          <ChevronLeft size={24} strokeWidth={2} aria-hidden="true" />
-        </button>
+        <ModalBackButton onClick={onBack} />
         <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text">
           {boxName}
         </h2>

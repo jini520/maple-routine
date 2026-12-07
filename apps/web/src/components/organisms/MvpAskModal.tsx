@@ -23,8 +23,8 @@ function initialGradeOf(account: MvpAskAccount): MvpGradeKey {
 }
 
 /**
- * MVP 등급을 묻는 720 창. 앱의 `MvpGradeModal` 과 같은 흐름이고, 고르기 카드가 온보딩 창과 같은 넓은 카드라 720 이다. 고르기와 확인을
- * 오가고, 주간 확인은 확인 화면부터 선다. 주간 확인은 바꾼 ID 만 시작일을 받는다.
+ * MVP 등급을 묻는 480 창. 앱의 `MvpGradeModal` 과 같은 흐름이고, 온보딩의 MVP 단계 · 설정의 MVP 등급 창과 같은 폭이다. 카드는 한 열이고
+ * 높이는 내용을 따른다. 고르기와 확인을 오가고, 주간 확인은 확인 화면부터 선다. 주간 확인은 바꾼 ID 만 시작일을 받는다.
  *
  * 답을 받아야 끝나는 흐름이라 X 가 없고 창 밖을 눌러도 닫히지 않는다. 고르지 않은 ID 는 지금 등급(없으면 일반)으로 이미 서 있다.
  *
@@ -76,7 +76,7 @@ export function MvpAskModal({
     })
 
   return (
-    <ModalFrame width={720} labelledBy={titleId} className="gap-[19px] rounded-[28px] p-[22px]">
+    <ModalFrame width={480} labelledBy={titleId} className="gap-[19px] rounded-[28px] p-[22px]">
       <ModalHeader icon={Crown} tone="accent" title={copy.title} description={copy.description} titleId={titleId} />
       <div className="-mr-4 flex min-h-0 flex-col gap-4 overflow-y-auto pr-4">
         {screen === 'pick' ? (
@@ -97,7 +97,7 @@ export function MvpAskModal({
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-3">
               {accounts.map((account) => (
                 <MvpConfirmCard
                   key={account.accountId}

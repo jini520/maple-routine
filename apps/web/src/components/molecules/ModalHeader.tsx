@@ -33,7 +33,7 @@ export function ModalHeader({
         <h2 id={titleId} className={`font-bold text-text ${titleSize === 'lg' ? 'text-lg' : 'text-base'}`}>
           {title}
         </h2>
-        {description === undefined ? null : <p className="text-xs text-text-muted">{description}</p>}
+        {description === undefined ? null : <p className="text-xs break-keep text-text-muted">{description}</p>}
       </div>
     </div>
   )
