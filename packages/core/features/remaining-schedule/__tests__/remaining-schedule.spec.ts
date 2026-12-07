@@ -195,8 +195,8 @@ describe('scheduleChecklistOf', () => {
     expect(remaining.weeklyBosses.map((item) => item.bossKey)).toEqual(['damien'])
   })
 
-  // 보스 스케줄러가 진행 수를 셀 때 막힌 보스를 끝낸 것으로 센다. 웹 열이 그것과 같아야 한다.
-  it('주간 한도로 막힌 보스는 끝낸 것이다', () => {
+  // 마감은 잡을 수 없는 것이라 남은 것이 아니고, 잡지 않은 것이라 끝낸 것도 아니다. 끝낸 것에 넣으면 `완료 13` 처럼 12 를 넘는다.
+  it('주간 한도로 막힌 마감 보스는 남은 것에도 끝낸 것에도 없다', () => {
     const cleared = ['zakum', 'magnus', 'papulatus', 'von_bon', 'pierre', 'crimson_queen', 'vellum', 'lotus', 'guardian_angel_slime', 'lucid', 'will', 'gloom']
     const blocked = bossView({
       weeklyBosses: [...cleared.map((bossKey) => boss({ bossKey, apiName: bossKey, isComplete: true })), boss({ bossKey: 'damien', apiName: '데미안' })],
@@ -204,9 +204,28 @@ describe('scheduleChecklistOf', () => {
 
     const checklist = scheduleChecklistOf(input({ boss: blocked }))
 
-    expect(checklist.weeklyBosses.find((item) => item.bossKey === 'damien')?.done).toBe(true)
+    expect(checklist.weeklyBosses.map((item) => item.bossKey)).not.toContain('damien')
     expect(checklist.weeklyBosses.every((item) => item.done)).toBe(true)
+    expect(checklist.weeklyBossTally).toEqual({ remaining: 0, total: 12 })
     expect(remainingScheduleOf(input({ boss: blocked })).weeklyBosses).toEqual([])
+  })
+
+  // 열둘을 등록하고 등록 밖 하나를 잡으면 그 주에 더 잡을 수 있는 것은 열한 마리다. 어느 보스를 거를지 모르므로 이름은 열둘이다.
+  it('등록 밖 처치로 주간 보스가 열둘을 넘으면 남은 수를 한도로 자르고 이름은 후보를 모두 둔다', () => {
+    const registered = ['zakum', 'magnus', 'papulatus', 'von_bon', 'pierre', 'crimson_queen', 'vellum', 'lotus', 'guardian_angel_slime', 'lucid', 'will', 'gloom']
+    const view = bossView({
+      weeklyBosses: [
+        ...registered.map((bossKey) => boss({ bossKey, apiName: bossKey })),
+        boss({ bossKey: 'damien', apiName: '데미안', isRegistered: false, isComplete: true, ownComplete: true }),
+      ],
+    })
+
+    const checklist = scheduleChecklistOf(input({ boss: view }))
+    const remaining = remainingScheduleOf(input({ boss: view }))
+
+    expect(checklist.weeklyBossTally).toEqual({ remaining: 11, total: 12 })
+    expect(remaining.weeklyBosses).toHaveLength(12)
+    expect(remaining.weeklyBossRemainingCount).toBe(11)
   })
 
   it('요구 레벨에 못 미치는 항목은 끝낸 것으로도 담지 않는다', () => {

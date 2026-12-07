@@ -310,7 +310,7 @@ describe('BossScreen: 목록', () => {
               ownComplete: true,
             }),
           ],
-          weeklyBossClearCount: 3,
+          weeklyBossClearCount: 0,
           weeklyBossClearLimitCount: 12,
         }),
       ],
@@ -341,13 +341,13 @@ describe('BossScreen: 목록', () => {
   })
 
   // 12 는 주간 한도라 그 수가 어느 무리의 것인지 제목이 대신 말한다. 컨텐츠 스케줄러의 묶음 수와 같은 자리 · 같은 모양이다.
-  // 넥슨이 주는 처치 수는 주간 한도뿐이라 `월간` 에는 수가 없다.
-  it('`주간` 묶음 제목 옆에 넥슨이 준 처치 수/한도가 서고 `월간` 에는 수가 없다', async () => {
+  // 넥슨이 주는 처치 수는 주간 한도뿐이라 `월간` 에는 수가 없다. 처치 수는 앱이 동기화 결과에서 센다.
+  it('`주간` 묶음 제목 옆에 처치 수/한도가 서고 `월간` 에는 수가 없다', async () => {
     withBosses()
 
     await renderScreen()
 
-    expect(headerTexts('weekly')).toEqual(['주간', '3/12'])
+    expect(headerTexts('weekly')).toEqual(['주간', '0/12'])
     expect(headerTexts('monthly')).toEqual(['월간'])
   })
 
@@ -468,7 +468,7 @@ describe('BossScreen: 챌린저스 시즌 보스 배지', () => {
   })
 
   // 빈 무리는 헤더도 걷는다. 배지가 있어도 예외를 안 둔다. 검마만 등록한 챌린저스 캐릭터가 그
-  // 경우이고, `3/12` 와 시즌 완료는 사실이지만 그것을 실을 헤더가 없다.
+  // 경우이고, 처치 수와 시즌 완료는 사실이지만 그것을 실을 헤더가 없다.
   it('주간 카드가 0장이면 배지가 있어도 `주간` 헤더를 걷는다', async () => {
     mockSchedule({
       status: 'loaded',
@@ -488,7 +488,7 @@ describe('BossScreen: 챌린저스 시즌 보스 배지', () => {
               isRegistered: true,
             }),
           ],
-          weeklyBossClearCount: 3,
+          weeklyBossClearCount: 0,
           weeklyBossClearLimitCount: 12,
         }),
       ],
@@ -497,7 +497,7 @@ describe('BossScreen: 챌린저스 시즌 보스 배지', () => {
     await renderScreen()
 
     expect(sectionOrder()).toEqual(['monthly'])
-    expect(screen.queryByText('3/12')).toBeNull()
+    expect(screen.queryByText(/^\d+\/12$/)).toBeNull()
     expect(screen.queryByText('season 미완료')).toBeNull()
     expect(screen.queryByText('시즌 보스 메이린')).toBeNull()
   })
@@ -801,7 +801,7 @@ describe('BossScreen: 주간 헤더가 서는 조건', () => {
           worldKey: 'challengers_2',
           weeklyBosses: [boss()],
           monthlyBosses: [검마],
-          weeklyBossClearCount: 3,
+          weeklyBossClearCount: 0,
           weeklyBossClearLimitCount: 12,
         }),
       ],
@@ -816,7 +816,7 @@ describe('BossScreen: 주간 헤더가 서는 조건', () => {
 
     expect(screen.getByText('검은 마법사')).toBeTruthy()
     expect(sectionOrder()).toEqual(['monthly'])
-    expect(screen.queryByText('3/12')).toBeNull()
+    expect(screen.queryByText(/^\d+\/12$/)).toBeNull()
   })
 
   it('필터를 `전체` 로 되돌리면 헤더와 배지가 다시 선다', async () => {
@@ -827,7 +827,7 @@ describe('BossScreen: 주간 헤더가 서는 조건', () => {
     await press(button('전체'))
 
     expect(sectionOrder()).toEqual(['monthly', 'weekly'])
-    expect(within(screen.getByTestId('boss-section-header-weekly')).getByText('3/12')).toBeTruthy()
+    expect(within(screen.getByTestId('boss-section-header-weekly')).getByText('0/12')).toBeTruthy()
   })
 
   it('필터가 전부 가려 빈 상태가 서면 그 밑에도 `주간` 헤더가 없다', async () => {
@@ -839,7 +839,7 @@ describe('BossScreen: 주간 헤더가 서는 조건', () => {
         character({
           worldKey: 'challengers_2',
           weeklyBosses: [boss()],
-          weeklyBossClearCount: 3,
+          weeklyBossClearCount: 0,
           weeklyBossClearLimitCount: 12,
         }),
       ],
@@ -850,7 +850,7 @@ describe('BossScreen: 주간 헤더가 서는 조건', () => {
 
     expect(screen.getByText('이 조건에 해당하는 보스가 없습니다')).toBeTruthy()
     expect(sectionOrder()).toEqual([])
-    expect(screen.queryByText('3/12')).toBeNull()
+    expect(screen.queryByText(/^\d+\/12$/)).toBeNull()
   })
 
   it('추적·등록된 보스가 0건이면 배지가 있어도 헤더가 없다', async () => {
@@ -860,7 +860,7 @@ describe('BossScreen: 주간 헤더가 서는 조건', () => {
       characters: [
         character({
           worldKey: 'challengers_2',
-          weeklyBossClearCount: 3,
+          weeklyBossClearCount: 0,
           weeklyBossClearLimitCount: 12,
         }),
       ],
@@ -870,7 +870,7 @@ describe('BossScreen: 주간 헤더가 서는 조건', () => {
 
     expect(screen.getByText('등록된 보스가 없습니다')).toBeTruthy()
     expect(sectionOrder()).toEqual([])
-    expect(screen.queryByText('3/12')).toBeNull()
+    expect(screen.queryByText(/^\d+\/12$/)).toBeNull()
   })
 })
 
@@ -1296,5 +1296,29 @@ describe('BossScreen: 한도 마감과 진행 링', () => {
     await renderScreen()
 
     expect(ringLabel()).toBe(`주간 10/${WEEKLY_BOSS_CLEAR_LIMIT}`)
+  })
+
+  // 자동 모드 목록에는 등록하지 않고 잡은 보스도 선다. 열둘을 등록하고 하나를 더 잡으면 목록은 열셋이지만 한 주에 끝낼 수 있는 것은 열둘이다.
+  it('등록 밖 처치로 목록이 열셋이어도 링은 12 안에서 센다', async () => {
+    const registered = WEEKLY_NAMES.slice(0, WEEKLY_BOSS_CLEAR_LIMIT)
+    const outside = WEEKLY_NAMES[WEEKLY_NAMES.length - 1]
+    mockSchedule({
+      status: 'loaded',
+      trackedOcids: ['ocid-1'],
+      characters: [
+        character({
+          weeklyBosses: [
+            ...registered.map((name) => boss({ apiName: name, bossKey: keyOf(name), difficulty: 'hard' })),
+            boss({ apiName: outside, bossKey: keyOf(outside), difficulty: 'hard', isRegistered: false, isComplete: true, ownComplete: true }),
+          ],
+          weeklyBossClearCount: 1,
+          weeklyBossClearLimitCount: WEEKLY_BOSS_CLEAR_LIMIT,
+        }),
+      ],
+    })
+
+    await renderScreen()
+
+    expect(ringLabel()).toBe(`주간 1/${WEEKLY_BOSS_CLEAR_LIMIT}`)
   })
 })

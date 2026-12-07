@@ -11,7 +11,7 @@ import { isChallengersWorld } from '../../lib/world/worlds'
 import type { TrackingMode } from '../../storage/tracking-mode'
 import type { BossCycle } from '../../types'
 import type { ManualTrackedItem } from '../../types/scheduler'
-import { displayedBossSections, type DisplayedBoss } from './displayed-bosses'
+import { displayedBossSections, weeklyClearedCount, type DisplayedBoss } from './displayed-bosses'
 import { partySizeKey, type PartyFilter } from './store'
 import type { BossCharacterView } from './views'
 
@@ -82,7 +82,7 @@ export function weeklySeasonState(character: BossCharacterView, now: Date = new 
 export interface BossCardSection {
   readonly cycle: BossCycle
   readonly label: string
-  /** `주간` 의 넥슨 처치 수(`3/12`). 넥슨이 주는 처치 수는 주간 한도뿐이라 `월간` 은 `null` 이다 */
+  /** `주간` 의 처치 수(`3/12`). 앱이 세고 직접 적은 완료도 든다. 한도는 주간에만 있어 `월간` 은 `null` 이다 */
   readonly count: string | null
   /** `주간` 의 시즌 배지 */
   readonly season: WeeklySeasonState | null
@@ -121,9 +121,11 @@ export function bossCardList(
   const now = options.now ?? new Date()
   const sections = displayedBossSections(character, options.mode, options.manualTrackedByOcid, options.manualCompletedByOcid)
   const season = weeklySeasonState(character, now)
+  // 뷰의 처치 수는 동기화 결과만 센 값이다. 직접 적은 완료를 얹어 다시 세야 카드의 `완료` 와 제목의 수가 같은 말을 한다.
+  // 뷰의 수가 `null` 이면 조회할 수 없는 캐릭터라 `0/12` 로 적지 않는다.
   const weeklyCount =
     character.weeklyBossClearCount !== null && character.weeklyBossClearLimitCount !== null
-      ? `${character.weeklyBossClearCount}/${character.weeklyBossClearLimitCount}`
+      ? `${weeklyClearedCount(character, options.manualCompletedByOcid)}/${character.weeklyBossClearLimitCount}`
       : null
   const filtered = sections.map((section) => ({
     cycle: section.cycle,

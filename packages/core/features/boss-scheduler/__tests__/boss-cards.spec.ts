@@ -68,12 +68,22 @@ describe('솔로 · 파티 필터', () => {
 describe('카드 목록', () => {
   const options = { mode: 'auto', manualTrackedByOcid: null, partySizes: {}, filter: 'all' } as const
 
-  it('월간이 위, 주간이 아래이고 주간 제목에만 넥슨 처치 수가 붙는다', () => {
-    const list = bossCardList(character({ weeklyBosses: [SWOO], monthlyBosses: [BLACK_MAGE], weeklyBossClearCount: 3 }), options)
+  it('월간이 위, 주간이 아래이고 주간 제목에만 처치 수가 붙는다', () => {
+    const cleared = [SWOO, LUCID].map((entry) => ({ ...entry, isComplete: true, ownComplete: true }))
+    const list = bossCardList(character({ weeklyBosses: cleared, monthlyBosses: [BLACK_MAGE], weeklyBossClearCount: 2 }), options)
     expect(list.sections.map((section) => [section.label, section.count])).toEqual([
       ['월간', null],
-      ['주간', '3/12'],
+      ['주간', '2/12'],
     ])
+  })
+
+  // 넥슨이 완료를 주지 않아 사용자가 적은 처치도 한도를 차지한다. 카드는 `완료` 인데 제목이 그것을 안 세면 두 자리가 다른 말을 한다.
+  it('주간 제목의 처치 수에 직접 적은 완료가 든다', () => {
+    const list = bossCardList(character({ weeklyBosses: [SWOO, LUCID], weeklyBossClearCount: 0 }), {
+      ...options,
+      manualCompletedByOcid: { 'ocid-1': ['lotus|hard'] },
+    })
+    expect(list.sections[0].count).toBe('1/12')
   })
 
   it('처치 수를 모르는 캐릭터는 주간 제목에 수를 달지 않는다. `0/12` 는 안 잡았다는 단정이다', () => {
