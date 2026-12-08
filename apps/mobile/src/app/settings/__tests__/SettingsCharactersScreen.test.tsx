@@ -360,7 +360,7 @@ describe('콜드 캐시. 캐시가 비어도 위 층이 빈칸으로 남지 않�
     const view = await renderScreen()
 
     expect(view.queryByTestId('account-select-face-fallback-account-a')).toBeNull()
-    expect(view.getByTestId('account-select-face-account-a').props.source).toEqual({ uri: 얼굴 })
+    expect(view.getByTestId('account-select-face-account-a').props.source).toEqual([{ uri: 얼굴 }])
   })
 
   it('캐시가 빈 채로 고른 캐릭터도 이름·레벨이 보인다. 빈 행이 아니다', async () => {

@@ -109,7 +109,7 @@ describe('CharacterSection', () => {
     expect(view.getByTestId('stats-podium-2').props.accessibilityLabel).toBe('2위 지내우시')
     expect(view.getByTestId('stats-podium-3').props.accessibilityLabel).toBe('3위 단풍라떼')
     const 칸 = (rank: number) => within(view.getByTestId(`stats-podium-figure-${rank}`, 숨김포함))
-    expect(칸(1).getByTestId('stats-podium-image', 숨김포함).props.source).toEqual({ uri: 'https://img/b.png' })
+    expect(칸(1).getByTestId('stats-podium-image', 숨김포함).props.source).toEqual([{ uri: 'https://img/b.png' }])
     // 그림을 모르는 캐릭터는 흰 실루엣이 선다.
     expect(칸(2).queryByTestId('stats-podium-image', 숨김포함)).toBeNull()
     expect(칸(2).getByTestId('stats-podium-image-unknown', 숨김포함)).toBeTruthy()

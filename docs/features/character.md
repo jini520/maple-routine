@@ -44,6 +44,7 @@
 | `components/organisms/CharacterRail/` | 초상화 레일 |
 | `components/organisms/CharacterPortrait/` | 초상화 · 링 · 곡선 글자 · 치수 표(`portrait-metrics.ts`) |
 | `components/molecules/CharacterAvatar/` | 얼굴 원과 그림이 없을 때의 실루엣, 오버 프레임 마스크 |
+| `components/atoms/DiskCachedImage/` · `hooks/useRetryAfterFailure.ts` | 넥슨 캐릭터 그림을 기기 디스크에 남겨 그리는 그림과, 못 받았을 때 다시 받는 때 |
 | `lib/face-crop.ts` | 얼굴을 자르는 좌표와 오버 프레임 마스크 치수(`OVER_FRAME`) |
 | `features/over-frame/store.ts` · `storage/over-frame.ts` | 오버 프레임 켜기 · 끄기(Preferences `overFrame`) |
 
@@ -115,6 +116,10 @@ today 헤더의 버튼은 지름 48 원 안에 대표 캐릭터 얼굴 한 장�
 
 링을 두른 초상화(캐릭터 레일 · 보스 수입 카드 머리) 말고는 모든 얼굴이 머리를 원 밖으로 그린다(오버 프레임). 원 위로 지름만큼, 양옆으로 지름만큼 넓혀 자르고, 양옆은 원 위
 끝에서 지름의 75% 높이까지 내려온다. 두 초상화는 얼굴 바로 바깥에 링이 있어서 원 안에만 그린다([[ADR-219]] 결정 12). 오버 프레임은 테마 페이지에서 끌 수 있다([[ADR-219]] 결정 13).
+
+얼굴 그림은 기기 디스크에 남겨 두고 그린다. 한 번 받은 그림은 앱이 백그라운드에서 돌아와도 네트워크 없이 선다. 못 받으면 3초 뒤에
+한 번 다시 받고, 그래도 못 받으면 앱이 포그라운드로 돌아올 때마다 다시 받는다. today 대표 캐릭터 위젯의 멈춘 전신 그림과 통계 단상의
+전신 그림도 같은 방법으로 그린다([[ADR-463]] 결정 16).
 
 ## 웹
 

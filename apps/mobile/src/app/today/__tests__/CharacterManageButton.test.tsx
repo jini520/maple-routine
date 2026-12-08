@@ -54,7 +54,7 @@ describe('버튼', () => {
   it('얼굴은 대표 한 장이다', async () => {
     const view = await renderAtom(<CharacterManageButton portrait={대표} />)
 
-    expect(view.getByTestId('character-manage-face').props.source).toEqual({ uri: 대표.imageUrl })
+    expect(view.getByTestId('character-manage-face').props.source).toEqual([{ uri: 대표.imageUrl }])
   })
 })
 
