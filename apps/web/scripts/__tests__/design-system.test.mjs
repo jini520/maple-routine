@@ -12,10 +12,12 @@ import {
   TOKENS,
   buildBundle,
   buildLibraries,
+  buildPreviews,
   cardComponentNames,
   checkRecord,
   componentExports,
   componentFiles,
+  loadCards,
   previewFiles,
   sharedComponentKeys,
 } from '../design-system.mjs'
@@ -121,6 +123,18 @@ describe('묶음', () => {
 
     expect(bundle).not.toMatch(/process\.env/)
   }, 60_000)
+
+  // 카드가 core 를 따로 묶으면 게임 데이터 표가 카드마다 실려 아티팩트의 한도를 넘고, `setup.ts` 가 건 그림 주소도 카드에 닿지 않는다
+  it('카드 문서는 묶음의 모듈을 함께 써서 아티팩트의 한도 안이다', async () => {
+    const previews = await buildPreviews(WEB_ROOT, await loadCards(WEB_ROOT))
+    const oversized = Object.entries(previews)
+      .filter(([, html]) => html.length > LIMITS.preview)
+      .map(([name, html]) => `${name}: ${html.length}`)
+
+    expect(Object.keys(previews).sort()).toEqual(cardComponentNames(WEB_ROOT).sort())
+    expect(oversized).toEqual([])
+    for (const html of Object.values(previews)) expect(html).toMatch(new RegExp(`window\\.${NAMESPACE}\\.__modules\\[`))
+  }, 120_000)
 
   it('React 19 를 아티팩트가 실을 수 있는 크기의 classic script 둘로 묶는다', async () => {
     const libraries = await buildLibraries(WEB_ROOT)

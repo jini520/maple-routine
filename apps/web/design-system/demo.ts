@@ -2,6 +2,10 @@
  * 웹 디자인 시스템 카드가 쓰는 데모 값. 홍보 스크린샷을 찍은 데모 데이터(`feat-debug-demo-seed` 브랜치의 `features/demo-seed/`)와
  * 같은 캐릭터 · 메이플 ID · 가격이다. Figma 의 화면도 이 값으로 그렸다.
  */
+import { summarizeAccount } from '@maple-routine/core/features/character-manage/derivations'
+import type { MvpAskAccount } from '@maple-routine/core/features/mvp-grade/flow-store'
+import type { MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
+import { SOL_ERDA_FRAGMENT_ITEM_KEY, type InventoryItem } from '@maple-routine/core/storage/inventory'
 import type { MapleCharacter } from '@maple-routine/core/types/character'
 
 /**
@@ -139,3 +143,67 @@ export const DEMO_DROP_PRICES: Readonly<Record<string, number>> = {
   soul_ether_1: 330_000_000,
   magical_weapon_scroll_voucher: 61_777_778,
 }
+
+/**
+ * 캐릭터 · 보스마다 고정된 파티 인원. 데모 데이터의 `partySizeOf` 와 같은 시드 · 난수라 데모 데이터와 같은 값이 나온다
+ *
+ * @example demoPartySize(ADELE.ocid, 'seren') // 1 ~ 3
+ */
+export function demoPartySize(ocid: string, bossKey: string): number {
+  const sizes = [1, 1, 1, 2, 2, 3]
+  return sizes[Math.floor(seededRandom(`party|${ocid}|${bossKey}`)() * sizes.length)] ?? 1
+}
+
+/** 글자 하나로 시드를 정하는 mulberry32 난수. 데모 데이터의 `seededRandom` 그대로다 */
+function seededRandom(seed: string): () => number {
+  let state = hashOf(seed)
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let t = state
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** FNV-1a 32비트 해시 */
+function hashOf(text: string): number {
+  let hash = 2166136261
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index)
+    hash = Math.imul(hash, 16777619)
+  }
+  return hash >>> 0
+}
+
+/** 두 메이플 ID 의 MVP 등급. 데모 데이터는 두 ID 모두 6개월 전부터 블랙이다 */
+export const DEMO_MVP_GRADE: MvpGradeKey = 'black'
+
+/** MVP 등급을 묻는 창의 계정 한 줄. 그 메이플 ID 의 데모 캐릭터에서 대표 캐릭터와 얼굴을 고른다 */
+export function demoMvpAccount(accountId: string): MvpAskAccount {
+  const characters = DEMO_CHARACTERS.filter((character) => character.mapleId === accountId)
+  const summary = summarizeAccount({ accountId, characters })
+  const portrait = DEMO_CHARACTERS.find((character) => character.ocid === summary?.representative.ocid)
+  return { accountId, summary, portraitUrl: portrait?.imageUrl ?? null, currentGrade: DEMO_MVP_GRADE }
+}
+
+function demoInventoryItem(itemKey: string, itemKindKey: string, quantity: number): InventoryItem {
+  return {
+    id: `demo-${itemKey}`,
+    accountId: ADELE.mapleId,
+    worldKey: ADELE.worldKey ?? '',
+    itemKey,
+    itemKindKey,
+    quantity,
+    used: 0,
+    purchased: 0,
+    remaining: quantity,
+    ringLevel: null,
+  }
+}
+
+/** 데모 데이터가 첫 캐릭터(아델)의 메이플 ID · 월드 보관함에 넣어 둔 드롭 밖의 아이템 */
+export const DEMO_INVENTORY: readonly InventoryItem[] = [
+  demoInventoryItem('soul_ether_1', 'consumable', 3),
+  demoInventoryItem(SOL_ERDA_FRAGMENT_ITEM_KEY, 'etc', 240),
+]

@@ -6,8 +6,8 @@
 //   node apps/web/scripts/design-system.mjs record         올린 뒤 지금 소스의 해시를 기록에 적는다
 //   node apps/web/scripts/design-system.mjs status         기록과 다른 항목을 보인다
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { basename, dirname, extname, join, relative } from 'node:path'
-import { pathToFileURL } from 'node:url'
 
 import { build } from 'esbuild'
 import ts from 'typescript'
@@ -165,6 +165,55 @@ export function previewPathOf(webRoot, key) {
 export function previewFiles(webRoot) {
   const dir = join(webRoot, 'design-system', 'previews')
   return existsSync(dir) ? walk(dir, isSource).map((path) => relative(webRoot, path).split('\\').join('/')) : []
+}
+
+/** 카드가 함께 쓰는 모듈의 표를 묶음에 두는 이름. 카드가 모듈을 따로 묶으면 게임 데이터 표가 카드마다 실리고, `setup.ts` 가 건 그림 주소도 카드의 사본에는 닿지 않는다 */
+export const MODULES = '__modules'
+
+/**
+ * 카드 소스가 값으로 가져오는 이름. React 와 타입은 뺀다. 묶음은 카드가 쓰는 이름만 모듈 표에 넣어서, 카드는 이름으로만 가져온다
+ * @returns 모듈 경로와 이름들
+ */
+function previewImports(preview) {
+  const source = ts.createSourceFile(preview, readFileSync(preview, 'utf8'), ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX)
+  const imports = []
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement)) continue
+    const clause = statement.importClause
+    const spec = statement.moduleSpecifier.text
+    if (clause === undefined || clause.isTypeOnly || /^react(-dom)?(\/|$)/.test(spec)) continue
+    const named = clause.namedBindings
+    if (clause.name !== undefined || (named !== undefined && !ts.isNamedImports(named))) {
+      throw new Error(`${preview}: 카드는 이름으로만 가져온다(${spec})`)
+    }
+    const names = (named?.elements ?? []).filter((element) => !element.isTypeOnly).map((element) => (element.propertyName ?? element.name).text)
+    if (names.length > 0) imports.push({ spec, names })
+  }
+  return imports
+}
+
+/**
+ * 카드가 가져오는 모듈. 열쇠는 상대 경로면 웹 폴더 기준 파일 경로, 패키지면 그 이름이다
+ * @returns 열쇠 → 묶음이 가져올 자리와 카드들이 쓰는 이름
+ */
+export function previewModules(webRoot) {
+  const modules = new Map()
+  for (const rel of previewFiles(webRoot)) {
+    const preview = join(webRoot, rel)
+    for (const { spec, names } of previewImports(preview)) {
+      let key = spec
+      let target = spec
+      if (spec.startsWith('.')) {
+        target = resolveImport(join(dirname(preview), 'x'), spec)
+        if (target === null) throw new Error(`${rel} 의 ${spec} 를 찾지 못했다`)
+        key = relative(webRoot, target).split('\\').join('/')
+      }
+      const entry = modules.get(key) ?? { target, names: new Set() }
+      for (const name of names) entry.names.add(name)
+      modules.set(key, entry)
+    }
+  }
+  return new Map([...modules].sort(([a], [b]) => a.localeCompare(b)).map(([key, entry]) => [key, { target: entry.target, names: [...entry.names].sort() }]))
 }
 
 /** `design-system/` 의 카드 밖 파일. 카드가 함께 쓰는 형식 · 데모 값 · 준비 · 그리기다 */
@@ -345,6 +394,12 @@ export async function buildBundle(webRoot) {
   for (const file of files) {
     if (file.names.length > 0) lines.push(`export { ${file.names.join(', ')} } from ${JSON.stringify(join(webRoot, file.path))}`)
   }
+  const table = []
+  ;[...previewModules(webRoot)].forEach(([key, { target, names }], i) => {
+    lines.push(`import { ${names.map((name, j) => `${name} as m${i}_${j}`).join(', ')} } from ${JSON.stringify(target)}`)
+    table.push(`${JSON.stringify(key)}: { ${names.map((name, j) => `${name}: m${i}_${j}`).join(', ')} }`)
+  })
+  lines.push(`export const ${MODULES} = { ${table.join(', ')} }`)
   const result = await build({
     ...baseOptions(webRoot),
     stdin: { contents: lines.join('\n'), resolveDir: webRoot, sourcefile: 'design-entry.ts', loader: 'ts' },
@@ -390,21 +445,20 @@ export async function buildStyles(webRoot) {
 
 /** 부품 파일의 카드를 묶은 script. 부품은 묶음의 `window.MapleWeb` 에서 찾는다 */
 async function buildPreviewScript(webRoot, key, preview) {
-  const components = join(webRoot, 'src', 'components')
-  const files = componentFiles(webRoot)
-  const fromNamespace = {
-    name: 'components-from-namespace',
+  const fromBundle = {
+    name: 'modules-from-bundle',
     setup(b) {
-      b.onResolve({ filter: /^\./ }, (args) => {
+      b.onResolve({ filter: /.*/ }, (args) => {
+        if (args.importer !== preview || /^react(-dom)?(\/|$)/.test(args.path)) return undefined
+        if (!args.path.startsWith('.')) return { path: args.path, namespace: 'ds-module' }
         const target = resolveImport(join(args.resolveDir, 'x'), args.path)
-        if (target === null || !target.startsWith(components)) return undefined
-        return { path: relative(webRoot, target), namespace: 'ds-component' }
+        if (target === null) return undefined
+        return { path: relative(webRoot, target).split('\\').join('/'), namespace: 'ds-module' }
       })
-      b.onLoad({ filter: /.*/, namespace: 'ds-component' }, (args) => {
-        const file = files.find((entry) => entry.path === args.path.split('\\').join('/'))
-        const names = file?.names ?? []
-        return { contents: names.map((name) => `export const ${name} = window.${NAMESPACE}.${name}`).join('\n'), loader: 'js' }
-      })
+      b.onLoad({ filter: /.*/, namespace: 'ds-module' }, (args) => ({
+        contents: `module.exports = window.${NAMESPACE}.${MODULES}[${JSON.stringify(args.path)}]`,
+        loader: 'js',
+      }))
     },
   }
   const entry = [
@@ -418,7 +472,7 @@ async function buildPreviewScript(webRoot, key, preview) {
     globalName: 'MapleCard',
     // 카드는 부품을 어떻게 쓰는지 보이는 예이기도 해서 줄이지 않는다
     minify: false,
-    plugins: [fromNamespace, reactGlobals, gameDataFixturePlugin(webRoot)],
+    plugins: [fromBundle, reactGlobals],
   })
   return result.outputFiles[0].text
 }
@@ -445,11 +499,11 @@ export async function loadCards(webRoot) {
       '',
     ].join('\n'),
   )
-  const outfile = join(cache, `cards-${process.pid}-${Date.now()}.mjs`)
+  const outfile = join(cache, `cards-${process.pid}-${Date.now()}.cjs`)
   await build({
     entryPoints: [entry],
     bundle: true,
-    format: 'esm',
+    format: 'cjs',
     platform: 'node',
     target: 'node22',
     jsx: 'automatic',
@@ -457,12 +511,15 @@ export async function loadCards(webRoot) {
     define: NODE_ENV,
     logLevel: 'error',
     outfile,
+    // node 에서는 패키지의 CJS 판을 먼저 골라, CJS 판이 밖에 둔 react 를 require 하다 멈춘다(lucide-react)
+    mainFields: ['module', 'main'],
     // React 는 하나만 있어야 훅이 돈다. 웹의 node_modules 에서 찾게 밖에 둔다
     external: ['react', 'react/*', 'react-dom', 'react-dom/*'],
     plugins: [gameDataFixturePlugin(webRoot), publicImagePlugin(webRoot), nextLinkPlugin(webRoot)],
   })
   try {
-    return await import(pathToFileURL(outfile).href)
+    // jest 도 같은 함수를 부른다. jest 는 node_modules 아래 파일을 바꾸지 않고 `file://` 동적 가져오기도 따라가지 못해서 node 의 require 로 읽는다
+    return createRequire(outfile)(outfile)
   } finally {
     rmSync(outfile, { force: true })
   }
@@ -477,6 +534,7 @@ export async function buildPreviews(webRoot, loaded) {
     const cards = loaded.all[file.key]
     const script = await buildPreviewScript(webRoot, file.key, preview)
     checkInlineSafe(script, `${file.key} 카드`)
+    if (script.length > LIMITS.preview) throw new Error(`${file.key} 카드가 ${script.length} 바이트로 아티팩트 한도를 넘는다`)
     const layer = file.key.split('/')[0]
     const group = layer[0].toUpperCase() + layer.slice(1)
     for (const name of file.names) {

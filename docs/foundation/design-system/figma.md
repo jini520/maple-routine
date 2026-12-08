@@ -145,8 +145,10 @@ node apps/web/scripts/design-system.mjs record
   않는다.
 - 카드는 `apps/web/design-system/previews/` 에 부품 파일과 같은 경로(`molecules/BossIcon.tsx`)로 쓰고 `cards` 를 내보낸다. 키는 그 파일이
   내보내는 부품 이름을 같은 차례로 쓰고, 카드마다 높이와 그리는 함수를 둔다. 넓은 부품은 그릴 폭(`width`)을 주면 줄여서 보인다.
-- 카드의 값은 `apps/web/design-system/demo.ts` 의 데모 캐릭터 · 메이플 ID · 드롭 가격과, 테스트 fixture 로 시작한 게임 데이터 표에서
-  고른다([[ADR-086]] 결정 12). 둘에 없는 값은 지어 넣지 않고 사용자에게 묻는다.
+- 카드의 값은 `apps/web/design-system/demo.ts` 의 데모 캐릭터 · 메이플 ID · 드롭 가격 · 보관함 아이템 · 파티 인원, `notices.ts` 의 운영
+  공지, 테스트 fixture 로 시작한 게임 데이터 표에서 고른다([[ADR-086]] 결정 12). 셋에 없는 기록 값은 지어 넣지 않고 사용자에게 묻는다.
+- 카드는 가져오는 모듈을 묶음과 함께 쓴다. 묶음이 카드가 가져오는 모듈을 `__modules` 로 내보내고 카드 문서는 거기서 꺼낸다. 그래서 카드는
+  이름으로만 가져온다(`import { X } from …`). `default` · `* as` 로 가져오면 `build` 가 멈춘다([[ADR-086]] 결정 11).
 - 묶음은 `process.env` 를 빈 값으로 묶는다. 넥슨 개발자 키 같은 빌드 값이 아티팩트에 실리지 않게 하기 위해서다.
 
 ### 기록 파일과 스크립트
