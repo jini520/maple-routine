@@ -11,6 +11,7 @@ import {
   UnsyncedRecordsNotice,
 } from '../AuthNotices'
 import { OnboardingWaitWindow, OnboardingWindow } from '../OnboardingWindow'
+import { PhoneFirstSyncWindow } from '../PhoneFirstSyncWindow'
 import { NexonFinishingWindow, SignInWindow, type SignInStep } from '../SignInWindow'
 import { ToastList } from '../ToastStack'
 
@@ -87,6 +88,33 @@ describe('온보딩 창', () => {
   it('마쳐야 앱이 열려 X 가 없고, 뒤로만 있다', () => {
     expect(frame(step)).toMatchObject({ close: false, back: true })
     expect(frame(<OnboardingWaitWindow label="체크리스트를 준비하고 있어요" />).close).toBe(false)
+  })
+})
+
+describe('휴대폰 기록 먼저 올리기 창', () => {
+  const guide = (notYet: boolean, checking = false) => (
+    <PhoneFirstSyncWindow notYet={notYet} checking={checking} onRecheck={noop} onStartWithoutPhone={noop} />
+  )
+  const NOTE = '아직 휴대폰의 기록이 올라오지 않았어요.'
+
+  // 캐릭터 설정 대신 서는 창이라 닫으면 갈 곳이 없다. 나가는 길은 `휴대폰 없이 웹에서 시작하기` 다.
+  it('높이를 굳히지 않은 480 창이고 X 도 뒤로도 없다', () => {
+    expect(frame(guide(false))).toEqual({ size: 'w-[480px] ', close: false, back: false })
+  })
+
+  it('안쪽 안내는 아직 없음에만 다시 확인 단추 위에 선다', () => {
+    const still = renderToStaticMarkup(guide(true))
+
+    expect(renderToStaticMarkup(guide(false))).not.toContain(NOTE)
+    expect(still.indexOf(NOTE)).toBeGreaterThan(-1)
+    expect(still.indexOf(NOTE)).toBeLessThan(still.indexOf('다시 확인'))
+  })
+
+  it('묻는 동안 다시 확인 단추가 대기한다', () => {
+    const button = (html: string) => /<button[^>]*>(?:(?!<\/button>).)*다시 확인/s.exec(html)?.[0] ?? ''
+
+    expect(button(renderToStaticMarkup(guide(false, true)))).toMatch(/aria-busy="true"|disabled=""/)
+    expect(button(renderToStaticMarkup(guide(false)))).not.toMatch(/aria-busy="true"|disabled=""/)
   })
 })
 

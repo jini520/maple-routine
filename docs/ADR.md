@@ -146,7 +146,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-017+159+172+185+194](./adr/ADR-017+159+172+185+194_server_users.md) | 🟢 | server | 서버의 사용자와 신원 · 로그아웃과 계정 삭제 · 키 사용자 합치기 · 추천인 코드 |
 | [ADR-018](./adr/ADR-018_server-sync_drop-price.md) | 🟢 | server-sync | 드롭 기록의 id 와 월드 |
 | [ADR-019](./adr/ADR-019_game-data_reference.md) | 🟢 | game-data | 게임 데이터의 규칙 |
-| [ADR-020+097+103+140+244+263+430+443](./adr/ADR-020+097+103+140+244+263+430+443_game-data_server-catalog.md) | 🟢 | game-data | 게임 데이터 서버 표와 기기 사본 |
+| [ADR-020+097+103+140+244+263+430+443+446](./adr/ADR-020+097+103+140+244+263+430+443+446_game-data_server-catalog.md) | 🟢 | game-data | 게임 데이터 서버 표와 기기 사본 |
 | [ADR-021+195+329](./adr/ADR-021+195+329_nexon-api_sync.md) | 🟢 | nexon-api | 넥슨 API 호출과 스케줄러 동기화 |
 | [ADR-022+081](./adr/ADR-022+081_error-resilience_failure-states.md) | 🟢 | error-resilience | 실패를 알리는 방법과 기간 데이터 상태 |
 | [ADR-023](./adr/ADR-023_error-resilience_resumable-task.md) | 🟢 | error-resilience | 이어서 하는 작업과 기록 판 알림 |
@@ -159,7 +159,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-030+371](./adr/ADR-030+371_character_selection.md) | 🟢 | character | 캐릭터 선택 |
 | [ADR-031+155+177+219](./adr/ADR-031+155+177+219_character_portrait.md) | 🟢 | character | 캐릭터 초상화 |
 | [ADR-032+204+299](./adr/ADR-032+204+299_content-scheduler_cache.md) | 🟢 | content-scheduler | 스케줄러 응답 병합과 캐시 |
-| [ADR-033+274+358](./adr/ADR-033+274+358_content-scheduler_cards.md) | 🟢 | content-scheduler | 컨텐츠 카드와 완료 판정 |
+| [ADR-033+274+358+448](./adr/ADR-033+274+358+448_content-scheduler_cards.md) | 🟢 | content-scheduler | 컨텐츠 카드와 완료 판정 |
 | [ADR-034+175+298+311+360+372](./adr/ADR-034+175+298+311+360+372_content-scheduler_tracking-mode.md) | 🟢 | content-scheduler | 자동 · 수동 추적 모드와 컨텐츠 관리 · 두 관리 화면의 `저장` |
 | [ADR-035+359](./adr/ADR-035+359_content-scheduler_layout.md) | 🟢 | content-scheduler | 스케줄러 화면의 레일 아래 간격과 묶음 제목 |
 | [ADR-331](./adr/ADR-331_content-scheduler_shared-tab.md) | 🟢 | content-scheduler | 컨텐츠 스케줄러의 공유 탭과 `일일` 이름 |
@@ -201,7 +201,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-078+254+287](./adr/ADR-078+254+287_persistence_boss-tables.md) | 🟢 | persistence | 보스 기록 테이블 재설계 |
 | [ADR-096+290](./adr/ADR-096+290_persistence_cashbook-tables.md) | 🟢 | persistence | 가계부 기록 테이블 재설계 |
 | [ADR-098+173](./adr/ADR-098+173_persistence_record-keys.md) | 🟢 | persistence | 남은 표의 기본키 · 파티 약속 id · 넥슨 계정 id |
-| [ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429](./adr/ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429_server-sync_records.md) | ⚪ | server-sync | 사용자가 만든 기록을 서버에 두고 기기끼리 맞추기 · 과거 드롭 올리기 · 키 없는 부계정의 기록과 파티 스케줄 · 처음 동기화 잠금과 처음 올리기 경로 · 로그인 뒤 받기 진행 모달 |
+| [ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452](./adr/ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452_server-sync_records.md) | ⚪ | server-sync | 사용자가 만든 기록을 서버에 두고 기기끼리 맞추기 · 과거 드롭 올리기 · 키 없는 부계정의 기록과 파티 스케줄 · 처음 동기화 잠금과 처음 올리기 경로 · 로그인 뒤 받기 진행 모달 · 휴대폰이 안 올린 기존 사용자의 웹 안내 |
 | [ADR-100+174+189+234+295+327](./adr/ADR-100+174+189+234+295+327_cashbook_enhancement-totals.md) | 🟢 | cashbook | 강화 합계 저장과 재계산 요청 · 스타포스 첫 성과 끝 성 · 이벤트 월드 판정과 월드 기간 · 슈페리얼 장비 스타포스 비용 |
 | [ADR-101+186+193+201+259+277+285+294+297+375](./adr/ADR-101+186+193+201+259+277+285+294+297+375_auth_multi-account.md) | 🟢 | auth | 다계정 |
 | [ADR-102](./adr/ADR-102_server-sync_anomaly-reports.md) | 🟢 | server-sync | 예상하지 못한 상황의 서버 로그 |
@@ -224,4 +224,4 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-261+306](./adr/ADR-261+306_error-resilience_server-maintenance.md) | 🟢 | error-resilience | 서버 점검 잠금 |
 | [ADR-286](./adr/ADR-286_persistence_device-conversion.md) | 🟢 | persistence | 1.0.15 기기 변환 |
 | [ADR-307+325+337+344+383+389+390+393+424+426](./adr/ADR-307+325+337+344+383+389+390+393+424+426_architecture_web.md) | ⚪ | architecture | PC 웹 버전 |
-| [ADR-335+341+342+350+353+356+364+366+369+378+394+396+397+398+399+400+402+403+404+405+407+408+409+410+411+412+413+414+415+416+417+418+419+420+422+427+432+433+434+436+438+440+442](./adr/ADR-335+341+342+350+353+356+364+366+369+378+394+396+397+398+399+400+402+403+404+405+407+408+409+410+411+412+413+414+415+416+417+418+419+420+422+427+432+433+434+436+438+440+442_design-system_web-screens.md) | ⚪ | design-system | PC 웹 화면 디자인 |
+| [ADR-335+341+342+350+353+356+364+366+369+378+394+396+397+398+399+400+402+403+404+405+407+408+409+410+411+412+413+414+415+416+417+418+419+420+422+427+432+433+434+436+438+440+442+453](./adr/ADR-335+341+342+350+353+356+364+366+369+378+394+396+397+398+399+400+402+403+404+405+407+408+409+410+411+412+413+414+415+416+417+418+419+420+422+427+432+433+434+436+438+440+442+453_design-system_web-screens.md) | ⚪ | design-system | PC 웹 화면 디자인 |

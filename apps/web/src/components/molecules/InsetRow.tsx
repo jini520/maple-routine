@@ -26,11 +26,11 @@ export function InsetRow({
 }
 
 /**
- * `InsetRow` 와 같은 상자에 흐린 xs 글. 여러 줄로 흐른다.
+ * `InsetRow` 와 같은 상자에 흐린 xs 글. 낱말 단위로 여러 줄로 흐른다.
  *
  * @example
  * <InsetNote>앞서 쓰던 계정의 기록 3건을 아직 서버에 올리지 못했습니다.</InsetNote>
  */
 export function InsetNote({ children }: { readonly children: ReactNode }) {
-  return <p className={`text-xs text-text-muted ${INSET_CLASS}`}>{children}</p>
+  return <p className={`text-xs break-keep text-text-muted ${INSET_CLASS}`}>{children}</p>
 }
