@@ -67,7 +67,7 @@
 |---|---|
 | `packages/tokens/typography.cjs` | 글자 크기 · 줄 높이 · 굵기 표. 앱은 `apps/mobile/tailwind.config.js`, 웹은 `apps/web/tailwind.config.cjs` 가 Tailwind 의 글자 계단으로 읽는다. 어떤 역할에 어떤 값을 쓰는지는 [글자 체계](./design-system/typography.md) 에 있다 |
 | `packages/tokens/icon-paths.ts` | lucide 에 없는 그림 아이콘 다섯(단풍잎 · 배낭 · 카카오톡 · 수익 · 원 없는 물음표)의 좌표. 앱의 `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkIcon` 과 웹의 `components/atoms/icons.tsx` 가 같은 좌표로 그린다 |
-| `packages/tokens/splash-leaf.ts` · `splash-wordmark.ts` | 스플래시의 잎 경로와 `메이플 루틴` 글자 패스. 앱의 스플래시 · 로그인 화면과 웹 로그인 창의 이름 묶음(`NameLockup`)이 같은 그림을 그린다 |
+| `packages/tokens/splash-leaf.ts` · `splash-wordmark.ts` | 스플래시의 잎 경로와 `메이플 루틴` 글자 패스. 앱의 스플래시 · 로그인 화면과 웹 로그인 창의 이름 묶음(`NameLockup`)이 같은 그림을 그리고, 웹 로고(`BrandLogo`)도 같은 글자를 그린다 |
 | `packages/tokens/difficulty-badge.ts` | 보스 난이도 배지(이지 · 노말 · 하드 · 카오스 · 익스트림)의 칠 · 테두리 · 글자 · 글자 그림자 색. 앱의 `Badge` 와 웹의 `DifficultyBadge` 가 같은 값으로 그린다. 테마와 상관없이 같은 색이다 |
 | `packages/tokens/aurora.ts` | 고가 드롭의 오로라 색(`AURORA`) · 오로라 글자 그라디언트(`AURORA_TEXT`) · 홀로그램 금속 띠 색(`HOLO_METAL`). 앱과 웹의 `HologramSheen` · `ValuableDropMark` · `AuroraText` 가 같은 값으로 그린다. 고가라는 뜻이 테마마다 다른 색이 되면 안 되어 테마와 상관없다 |
 | `packages/tokens/drop-effect.ts` | 고가 드롭 연출의 배경(바탕색과 아래 청록 · 위 보라 타원 두 겹, `DROP_EFFECT_BACKDROP`)과 가운데 아이템의 자리 · 크기 · 빛기둥 바닥까지의 거리(`DROP_EFFECT_ITEM`). 앱과 웹의 `DropEffectOverlay` 가 같은 값으로 그린다([[ADR-092]] 결정 8) |
@@ -349,7 +349,8 @@
 | `apps/web/src/theme/theme-boot.ts` | 첫 그림 전에 `<html data-theme>` 을 거는 스크립트(`THEME_BOOT_SCRIPT`)와 고른 테마의 저장 키 |
 | `apps/web/src/components/atoms/icons.tsx` | `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkGlyph`(동그라미 없는 물음표. 드롭 기록 창의 상자 표식). 좌표는 앱과 같은 `packages/tokens/icon-paths.ts` 다 |
 | `apps/web/src/components/atoms/InventoryButton.tsx` | 오른쪽 아래에 떠 있는 인벤토리 창 가방 단추 |
-| `apps/web/src/components/molecules/BrandLogo.tsx` | 단풍잎과 `메이플 루틴` 글자. 상단 바는 큰 것(잎 28 · `text-lg`), footer 는 잎 24 · `text-base` 를 쓴다 |
+| `apps/web/src/components/molecules/BrandLogo.tsx` | 단풍잎과 `메이플 루틴` 글자. 글자는 앱 스플래시와 같은 메이플스토리 서체를 그린 그림(`Wordmark`)이다. 상단 바는 큰 것(잎 28 · 글자 18), footer 는 잎 24 · 글자 16 을 쓴다 |
+| `apps/web/src/components/atoms/Wordmark.tsx` | `packages/tokens/splash-wordmark.ts` 의 글자 패스로 그린 `메이플 루틴`. 높이를 받고, 윤곽선 두께는 앱 스플래시와 같다. 로고와 로그인 창의 이름 묶음이 쓴다 |
 | `apps/web/src/components/molecules/SubTabs.tsx` | 상단 바 둘째 줄의 2차 메뉴 |
 | `apps/web/src/components/organisms/WebTopBar.tsx` | 상단 바. 동작은 [내비게이션](./navigation.md) 의 `웹` 에 있다 |
 | `apps/web/src/components/organisms/WebFooter.tsx` | 모든 페이지 끝의 footer |

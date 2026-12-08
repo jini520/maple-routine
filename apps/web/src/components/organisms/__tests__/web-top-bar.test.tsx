@@ -1,11 +1,20 @@
 /**
  * @jest-environment jsdom
  */
-// 웹 상단 바의 오른쪽 단추와 2차 메뉴 칸의 커서 모양. 1차 · 2차 메뉴를 고르는 규칙은 `navigation/__tests__/menu.test.ts` 가 본다.
+// 웹 상단 바의 오른쪽 단추 · 로고와 2차 메뉴 칸의 커서 모양. 1차 · 2차 메뉴를 고르는 규칙은 `navigation/__tests__/menu.test.ts` 가 본다.
+import { WORDMARK_GLYPHS } from '@maple-routine/tokens/splash-wordmark'
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
+import { AccountActions } from '../../../app/inventory/account-actions'
+import { WebFooter } from '../WebFooter'
 import { WebTopBar, type WebTopBarProps } from '../WebTopBar'
+
+jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () => ({
+  useTrackedOcids: () => ['ocid-a'],
+  useCharacterProfiles: () => ({ 'ocid-a': { name: '낮잠곰', level: 280, imageUrl: 'https://example.com/a.png', accessFlag: true } }),
+}))
+jest.mock('next/navigation', () => ({ usePathname: () => '/today' }))
 
 let host: HTMLDivElement
 let root: Root
@@ -82,6 +91,89 @@ describe('상단 바 오른쪽', () => {
     act(() => button.click())
 
     expect(toggle).toHaveBeenCalledTimes(1)
+  })
+})
+
+/** Tailwind 클래스가 정한 폭 · 높이(px)와 둥근 정도. `size-N` 은 폭과 높이가 같다 */
+function boxOf(element: Element) {
+  const classes = (element.getAttribute('class') ?? '').split(/\s+/)
+  const unit = (prefix: string) => {
+    const found = classes.find((each) => each.startsWith(prefix))
+    return found === undefined ? null : Number(found.slice(prefix.length)) * 4
+  }
+  const size = unit('size-')
+  return { width: size ?? unit('w-'), height: size ?? unit('h-'), round: classes.includes('rounded-full') }
+}
+
+describe('상단 바 오른쪽 칸의 모양', () => {
+  // 44 × 36 알약은 찌그러진 원으로 보인다. 세 칸이 같은 원이어야 한 줄로 읽힌다.
+  it('다크 모드 · 설정 단추와 얼굴 칸이 모두 같은 지름의 원이다', () => {
+    render({ accountActions: <AccountActions /> })
+
+    const row = host.querySelector('header > div')?.lastElementChild
+    const boxes = [...(row?.querySelectorAll(':scope > a, :scope > button') ?? [])].map(boxOf)
+
+    expect(boxes).toHaveLength(3)
+    for (const box of boxes) {
+      expect(box.round).toBe(true)
+      expect(box.width).not.toBeNull()
+      expect(box.width).toBe(box.height)
+      expect(box.width).toBe(boxes[0]?.width)
+    }
+  })
+
+  // 얼굴이 원보다 크면 어깨가 원 밖으로 삐져 원과 얼굴이 따로 보인다. 머리만 원 위로 낸다.
+  it('얼굴은 원과 같은 지름으로 그린다', () => {
+    render({ accountActions: <AccountActions /> })
+
+    const face = host.querySelector('a[aria-label="캐릭터 관리"]')
+    const picture = face?.querySelector('span') as HTMLElement | null
+
+    expect(picture?.style.width).toBe(`${boxOf(face as Element).width}px`)
+    expect(picture?.style.height).toBe(`${boxOf(face as Element).height}px`)
+  })
+
+  // 캐릭터 그림은 바탕이 없는 그림이다. 얼굴 칸에 원 바탕을 깔면 캐릭터 뒤에 판이 하나 더 보인다.
+  it('얼굴 칸은 바탕 없이 캐릭터만 그리고, 다크 모드 · 설정만 원 바탕을 깐다', () => {
+    render({ accountActions: <AccountActions /> })
+
+    const row = host.querySelector('header > div')?.lastElementChild
+    const fills = [...(row?.querySelectorAll(':scope > a, :scope > button') ?? [])].map((each) => [
+      each.getAttribute('aria-label'),
+      (each.getAttribute('class') ?? '').split(/\s+/).some((name) => /^(hover:)?bg-/.test(name)),
+    ])
+
+    expect(fills).toEqual([
+      [expect.stringContaining('모드'), true],
+      ['설정', true],
+      ['캐릭터 관리', false],
+    ])
+  })
+})
+
+/** 로고 안의 글자 그림이 그리는 글자 패스. 띄어쓰기는 패스가 없다 */
+function wordmarkPaths(logo: Element | null): string[] {
+  return [...(logo?.querySelectorAll('svg path') ?? [])].map((each) => each.getAttribute('d') ?? '').filter((d) => WORDMARK_GLYPHS.some((glyph) => glyph.path === d))
+}
+const SPLASH_PATHS = WORDMARK_GLYPHS.filter((glyph) => glyph.path !== '').map((glyph) => glyph.path)
+
+describe('로고', () => {
+  // 앱 스플래시의 `메이플 루틴` 과 같은 서체다. 서체 파일을 싣지 않고 스플래시와 같은 글자 패스를 그린다.
+  it('상단 바의 로고 글자는 스플래시와 같은 글자 패스를 그린 그림이고, 처음으로 가는 링크로 읽힌다', () => {
+    render()
+
+    const logo = host.querySelector('a[aria-label="메이플 루틴 처음으로"]')
+
+    expect(wordmarkPaths(logo)).toEqual(SPLASH_PATHS)
+    expect(logo?.textContent).toBe('')
+  })
+
+  it('footer 의 로고도 같은 글자 패스를 그리고 `메이플 루틴` 으로 읽힌다', () => {
+    act(() => root.render(<WebFooter onOpenReleaseNotes={noop} />))
+
+    const logo = host.querySelector('[role="img"][aria-label="메이플 루틴"]')
+
+    expect(wordmarkPaths(logo)).toEqual(SPLASH_PATHS)
   })
 })
 
