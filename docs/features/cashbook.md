@@ -34,7 +34,7 @@ core 소스(`packages/core/`)
 | `features/cashbook/account-names.ts` | 메이플 ID 기록의 이름(`메이플ID-da9b2f21`)과 시트의 메이플 ID 보기. 보기의 차례를 정하는 대표 캐릭터는 기기에 저장된 `characterList` 쿼리에서 고른다 |
 | `features/cashbook/row-icon.ts` | 하루 목록 줄의 그림과 펼친 강화 줄의 장비 그림(`enhancedItemIconOf`) |
 | `features/cashbook/hexa-merge.ts` | 같은 날 · 같은 캐릭터 · 같은 코어의 헥사 스킬 기록을 하나로 합치는 셈(`hexaMergePlan`). 레벨 범위를 넓히고 조각 · 교환 불가 · 보관 · 금액을 다시 센 남는 기록과 지울 기록을 낸다. `records.ts` 의 저장 · 고치기가 부른다 |
-| `features/cashbook/merged-rows.ts` | 하루 목록에서 같은 날 같은 캐릭터 · 같은 분류의 손입력 기록을 한 줄로 합치기(`mergeDayRows`), 합친 줄의 두 줄 · 금액 · 그림. 펼친 칸의 두 줄은 `records.ts` 의 `recordTileOf` 다 |
+| `features/cashbook/merged-rows.ts` | 하루 목록에서 같은 날 같은 주인(캐릭터나 메이플 ID) · 같은 분류의 손입력 기록을 한 줄로 합치기(`mergeDayRows`), 합친 줄의 두 줄 · 금액 · 그림. 펼친 칸의 두 줄은 `records.ts` 의 `recordTileOf` 다 |
 | `features/cashbook/ledger-query.ts` | 날짜별 줄 쿼리 `ledgerDays(from, to)`. 기록 표의 판이 오르면 다시 읽는다. today · 통계도 같은 열쇠를 쓴다 |
 | `features/ledger/LedgerDataProvider.tsx` · `useLedgerData.ts` | 넥슨 API 회차를 관리하는 데이터 공급자와 그것을 읽는 훅. 진행률 · 모달 · 강화 범위를 들고 기록은 들지 않는다. 화면은 범위를 알리고 다시 받아 달라고 요청한다 |
 | `features/server-sync/discard.ts` | 키 없는 계정의 기록 지우기와 그 실패 토스트 문구. 앱과 웹의 키 없는 기록 창이 같은 글을 쓴다 |
