@@ -184,26 +184,22 @@ export interface PageImages {
  * `ThemeBackdrop` 과 같은 배치로 배경 그림과 덮는 색을 얹고, 그 가운데 `strip` 자리만 남긴다.
  *
  * 화면을 뜨면 스크롤한 뒤 옛 화면이 렌즈에 비친다. 그림은 `backdropKey` 가 바뀔 때만 다시 그린다.
- *
- * @param enabled 렌즈를 쓰는 플랫폼인가. 아니면 그리지 않는다
  */
 export function useLensBackdrop(options: {
-  enabled: boolean
   definition: ThemeDefinition
   themeKey: string
   strip: StripRect
   windowWidthPx: number
   windowHeightPx: number
 }): PageImages | null {
-  const { enabled, definition, themeKey, strip, windowWidthPx, windowHeightPx } = options
+  const { definition, themeKey, strip, windowWidthPx, windowHeightPx } = options
   const background = definition.background
-  const source = enabled && background !== undefined ? getThemeBackgroundUrl(background.image) : null
+  const source = background !== undefined ? getThemeBackgroundUrl(background.image) : null
   const image = useImage(source as DataSourceParam)
   // 배경 그림 · 위치 · 덮는 세기도 그림을 바꾸므로 열쇠에 넣는다.
   const key = backdropKey({ themeKey: [themeKey, background?.image, background?.position, background?.dim].join('|'), strip })
 
   return useMemo(() => {
-    if (!enabled) return null
     if (source !== null && image === null) return null
     const scale = PixelRatio.get()
     const width = Math.ceil(strip.width * scale)
@@ -250,5 +246,5 @@ export function useLensBackdrop(options: {
     return sharp === null || blurred === null ? null : { sharp, blurred, strip }
     // key 가 테마 · 띠를 모두 담는다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, image, enabled, windowWidthPx, windowHeightPx])
+  }, [key, image, windowWidthPx, windowHeightPx])
 }

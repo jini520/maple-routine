@@ -30,7 +30,7 @@ import { LedgerLoadingModal } from './LedgerLoadingModal'
 import { TAB_LAYER_PROPS } from './tab-layer-props'
 import { BottomBar, type BarNavigation } from '../components/organisms/BottomBar/BottomBar'
 import { pageFromLayerState } from './page-from-layer-state'
-import { PUSH_SCREEN_OPTIONS } from './push-screen-options'
+import { LAYER_SCREEN_OPTIONS } from './push-screen-options'
 import {
   INITIAL_TAB_ROUTE,
   LAYER_STACK_ID,
@@ -127,9 +127,9 @@ const LAYER_SCREENS = {
  * `navigate('Main', …)` 로 화면들에 퍼져 있는 계약이라서다. 이 파일이 무엇인지는 층 스택이고,
  * 루트 스택에서 그것이 맡은 자리가 `Main` 이다.
  *
- * 그룹 행 → 하위 행이 진짜 push 라 `animation`·`gestureEnabled` 가 하위 페이지 열하나와 같은
- * 값을 같은 경로로 받는다. 형제 탭 전환이면 되돌아갈 단이 없어 iOS 가장자리 스와이프가 걸릴
- * 자리 자체가 없다.
+ * 그룹 행 → 하위 행이 진짜 push 라 `animation`·`gestureEnabled` 를 하위 페이지와 같은 상수에서
+ * 받는다. 안드로이드만 움직임 없이 바로 바뀐다. 형제 탭 전환이면 되돌아갈 단이 없어 iOS 가장자리
+ * 스와이프가 걸릴 자리 자체가 없다.
  *
  * 바가 `layout` 안에 있는 것은 `layout` 이 내비게이터의 내용 전체를 감싸기 때문이다. 화면
  * 하나가 아니다. 그래서 여기 둔 바는 층이 밀려도 안 움직이고, 층 스택의 `state`·`navigation`
@@ -159,8 +159,8 @@ export function LayerStack(): React.JSX.Element {
           <BottomBarOverlayHost />
         </View>
       )}
-      // 루트 스택과 **같은 상수**다. 그래서 **다른 하위 페이지처럼 열린다** 가 우연이 아니다.
-      screenOptions={PUSH_SCREEN_OPTIONS}
+      // 루트 스택의 상수에서 나온다. 안드로이드만 움직임을 뺀다.
+      screenOptions={LAYER_SCREEN_OPTIONS}
       screenListeners={LAYER_SWIPE_LISTENERS}
     >
       {(Object.keys(LAYER_SCREENS) as LayerRouteName[]).map((name) => (
