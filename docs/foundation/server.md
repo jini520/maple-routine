@@ -23,6 +23,7 @@
 | `server/manual-completion.ts` | 직접 완료를 열어 둔 보스 조회 |
 | `server/game-data.ts` | 게임 데이터 스무 칸 조회 |
 | `server/account-deletion.ts` | 계정 삭제 예약 · 예약 확인 · 취소 |
+| `server/first-sync.ts` | 휴대폰의 처음 동기화를 기다리는지 묻기. 웹만 부른다 |
 | `server/nexon-auth.ts` | 넥슨 로그인 시작 · 세션 받기 · 세션 거두기 |
 | `server/friends-stream.ts` | 로그인 사용자의 프렌즈 조회 스트림 |
 | `server/nexon-proxy.ts` | 웹의 로그인 사용자 대신 서버가 넥슨을 부르는 길. 웹 부팅이 core 의 넥슨 요청(`nexon/http.ts`)에 꽂는다 |
@@ -47,6 +48,9 @@
 | `GET /v1/game-data` | 없음 | | 스무 칸. 칸마다 `updatedAt`. `assets` 칸은 작은 그림을 묶은 파일 `pack` 도 싣고, 앱은 그 파일을 그림처럼 `/assets/` 에서 받는다([[ADR-020]] 결정 18) | 4초 |
 | `GET /v1/maintenance` | 없음 | | 점검 중이면 200 과 `{ maintenance: true, until }`, 아니면 204. 서버가 아니라 nginx 가 그 주소의 점검 파일로 답한다([[ADR-261]] 결정 3) | 4초 |
 | `DELETE /v1/me` | 세션 또는 메이플 ID 해시 | | 204 | 10초 |
+| `GET /v1/me/deletion` | 세션 또는 메이플 ID 해시 | | `{ deletion }`. 예약이 없으면 `null`, 있으면 `{ requestedAt, deletesAt }` | 8초 |
+| `DELETE /v1/me/deletion` | 세션 또는 메이플 ID 해시 | | 204 | 10초 |
+| `GET /v1/me/first-sync` | 세션 또는 메이플 ID 해시 | | `{ waiting }`. 옛 DB 에서 옮긴 계정이고 추적 캐릭터 줄이 지운 줄까지 없으면 참이다. 웹이 캐릭터 설정을 세우기 전에 묻는다([[ADR-099]] 결정 72) | 5초 |
 | `PUT /v1/me/maple-ids` | 세션 또는 메이플 ID 해시 | `{ mapleIds }`. 메인 계정의 메이플 ID 해시 | `{ mapleIds }`. 그 넥슨 계정이 가진 메이플 ID 해시 전부 | 10초 |
 | `POST /v1/me/sub-accounts` | 세션 | `{ mapleIds }`. 부계정의 메이플 ID 해시 | 204. 거절은 409 와 `code`(`same_account` · `registered_elsewhere` · `has_sub_accounts` · `login_is_sub_account`) | 10초 |
 | `DELETE /v1/me/sub-accounts` | 세션 | `{ mapleIds }` | 204. 등록이 없어도 204 | 10초 |
