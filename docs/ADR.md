@@ -157,7 +157,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-028](./adr/ADR-028_character_tracking.md) | 🟢 | character | 추적 캐릭터 |
 | [ADR-029+108](./adr/ADR-029+108_character_manage.md) | 🟢 | character | 캐릭터 관리 화면 |
 | [ADR-030+371](./adr/ADR-030+371_character_selection.md) | 🟢 | character | 캐릭터 선택 |
-| [ADR-031+155+177+219+450](./adr/ADR-031+155+177+219+450_character_portrait.md) | 🟢 | character | 캐릭터 초상화 |
+| [ADR-031+155+177+219+450+463](./adr/ADR-031+155+177+219+450+463_character_portrait.md) | 🟢 | character | 캐릭터 초상화 |
 | [ADR-032+204+299](./adr/ADR-032+204+299_content-scheduler_cache.md) | 🟢 | content-scheduler | 스케줄러 응답 병합과 캐시 |
 | [ADR-033+274+358+448](./adr/ADR-033+274+358+448_content-scheduler_cards.md) | 🟢 | content-scheduler | 컨텐츠 카드와 완료 판정 |
 | [ADR-034+175+298+311+360+372](./adr/ADR-034+175+298+311+360+372_content-scheduler_tracking-mode.md) | 🟢 | content-scheduler | 자동 · 수동 추적 모드와 컨텐츠 관리 · 두 관리 화면의 `저장` |
@@ -209,7 +209,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-086+317+324+336+339+382+462](./adr/ADR-086+317+324+336+339+382+462_design-system_figma-library.md) | ⚪ | design-system | 디자인 시스템 그림 · Figma 파일과 아티팩트로 옮기기 · 앱과 웹 |
 | [ADR-137+168+292+437](./adr/ADR-137+168+292+437_cashbook_hexa-spend.md) | 🟢 | cashbook | 헥사 강화 지출과 강화 레벨 기억 · 같은 코어 기록 합치기 |
 | [ADR-142+144+229+275+322](./adr/ADR-142+144+229+275+322_architecture_query-cache.md) | 🟢 | architecture | 받은 값과 읽은 값을 TanStack Query 캐시 하나에 둔다 |
-| [ADR-147+252](./adr/ADR-147+252_design-system_round-entry-buttons.md) | 🟢 | design-system | 진입 버튼과 대표 캐릭터의 움직임 · 고른 동작 |
+| [ADR-147+252+464](./adr/ADR-147+252+464_design-system_round-entry-buttons.md) | 🟢 | design-system | 진입 버튼과 대표 캐릭터의 움직임 · 고른 동작 |
 | [ADR-150](./adr/ADR-150_design-system_page-faq.md) | 🟢 | design-system | 모든 페이지의 FAQ |
 | [ADR-152](./adr/ADR-152_navigation_bar-order.md) | 🟢 | navigation | 하단바 순서 바꾸기 |
 | [ADR-158+180+222+276+333+345](./adr/ADR-158+180+222+276+333+345_server-sync_usage-log.md) | 🟢 | server-sync | 앱 사용 로그와 관리자 대시보드(사용자 · 사용 로그) |
