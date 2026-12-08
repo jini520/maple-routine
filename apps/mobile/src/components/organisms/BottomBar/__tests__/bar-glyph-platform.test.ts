@@ -19,7 +19,7 @@ describe('SF 그림은 iOS 파일만 가져온다', () => {
     expect(read('bar-symbol.ios.tsx')).toMatch(/bar-sf\//)
   })
 
-  // 공용 진입점이 SF 그림을 직접 가져오면 안드로이드 번들에도 들어간다. 진입점은 타입 검사와 jest 용으로 다시 내보내기만 한다.
+  // 공용 진입점이 SF 그림을 직접 가져오면 안드로이드 번들에도 들어간다. 진입점은 타입 검사용으로 다시 내보내기만 한다.
   it('플랫폼 확장자가 없는 진입점은 SF 그림을 직접 가져오지 않는다', () => {
     expect(read('bar-symbol.tsx')).not.toMatch(/\.png/)
   })

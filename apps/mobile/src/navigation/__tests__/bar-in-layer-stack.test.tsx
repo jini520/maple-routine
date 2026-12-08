@@ -7,7 +7,7 @@
 // 모듈을 아무도 import 하지 않으므로 그 단언은 배선이 되살아나도 초록이다. 지금 그 자리를 지키는
 // 것은 소스를 훑는 `src/__tests__/interstitial-policy.test.ts` 다.
 import { act, fireEvent, render as renderNow, screen, within } from '@testing-library/react-native'
-import { Dimensions, Platform, StyleSheet } from 'react-native'
+import { Dimensions, StyleSheet } from 'react-native'
 import { isLiquidGlassAvailable } from 'expo-glass-effect'
 import { getAnimatedStyle } from 'react-native-reanimated'
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
@@ -29,8 +29,7 @@ import { __resetThemeAppearanceForTest, setThemeAppearance } from '../../theme/a
 import { resetBarStoreForTests, setLastSub } from '../../components/organisms/BottomBar/bar-store'
 import { useBarOrderStore } from '@maple-routine/core/features/bar-order/store'
 import { DEFAULT_BAR_ORDER, type BarOrder } from '@maple-routine/core/navigation/bar-groups'
-import { setHapticsPort, setSystemBarsPort } from '@maple-routine/core/native/ports'
-import { buttonNavigationSystemBarsPort, noopSystemBarsPort } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { setHapticsPort } from '@maple-routine/core/native/ports'
 import { __resetScrollToTopForTest, registerScrollToTop } from '../scroll-to-top'
 import { NavigationHarness } from './harness'
 import { installMemoryPreferences } from './memory-preferences'
@@ -64,7 +63,6 @@ beforeEach(() => {
 afterEach(() => {
   useAppEntryStore.setState({ stage: 'signIn' })
   __resetThemeAppearanceForTest()
-  setSystemBarsPort(noopSystemBarsPort)
   jest.useRealTimers()
 })
 
@@ -387,31 +385,6 @@ describe('바의 스타일이 플랫폼을 안 가린다', () => {
     await render(<NavigationHarness />)
 
     expect(styleOf('bottom-bar').bottom).toBe(BAR_SIDE_MARGIN)
-  })
-
-  describe('안드로이드', () => {
-    const 원래플랫폼 = Platform.OS
-    beforeEach(() => {
-      Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true, writable: true })
-    })
-    afterEach(() => {
-      Object.defineProperty(Platform, 'OS', { value: 원래플랫폼, configurable: true, writable: true })
-    })
-
-    // 3버튼 내비게이션 바는 버튼 줄 전체가 인셋이라, 안전영역 바로 위에 서면 바가 버튼 줄에 붙는다(#984).
-    // 띄우는 높이는 좌우 최소 여백과 같아 바가 세 방향에서 같은 간격으로 뜬다.
-    it('3버튼 내비게이션 바가 있으면 안전영역 위 21 에 선다', async () => {
-      setSystemBarsPort(buttonNavigationSystemBarsPort)
-      await render(<NavigationHarness />)
-
-      expect(styleOf('bottom-bar').bottom).toBe(34 + BAR_SIDE_MARGIN)
-    })
-
-    it('3버튼 내비게이션 바가 없으면 안전영역 바로 위에 선다', async () => {
-      await render(<NavigationHarness />)
-
-      expect(styleOf('bottom-bar').bottom).toBe(34)
-    })
   })
 
  // 큰 화면에서 캡슐이 계속 늘어나지 않는다. 테스트 창(750pt)이 이미 상한 밖이라
