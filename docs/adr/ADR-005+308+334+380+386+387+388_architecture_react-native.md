@@ -69,6 +69,10 @@ PlatformView 를 거쳐 성능이 떨어지며, 화면에 나오기 전에 노�
 - 패치는 `patchedDependencies` 로 적용한다. 패치 파일은 `apps/mobile/patches/` 에 있고 경로는 패키지 폴더 기준이다. pnpm 이 패치한
   패키지를 따로 저장해 두므로 설치한 폴더의 파일을 고쳐 쓰지 않는다. 새 패치는 `pnpm patch <패키지>@<버전>` 이 내준 사본을 고친 뒤
   `pnpm patch-commit --patches-dir apps/mobile/patches <사본 경로>` 로 적는다.
+  `patch-commit` 은 파일을 `<패키지>@<버전>.patch` 로 만들고, `pnpm-workspace.yaml` 의 최상위 항목 순서를 바꾸고, `pnpm-lock.yaml` 에서
+  패치와 관계없는 줄을 빼기도 한다. 파일 이름을 다른 패치와 같은 꼴(`react-native-svg+15.15.4.patch`)로 바꾸고 두 파일의 경로를
+  그 이름으로 고친 뒤, 패치 말고 바뀐 순서와 줄은 되돌린다. 패치 가드 테스트가 패치 파일을 그 꼴의 앞부분으로 찾기 때문이다.
+  마지막에 `pnpm install --frozen-lockfile` 이 통과하는지 본다.
 - 설치 스크립트는 `onlyBuiltDependencies` 에 적은 것만 돌린다. 지금은 `@shopify/react-native-skia` 하나다. 설치 때 네이티브 라이브러리를
   정해진 폴더로 복사해서, 빼면 iOS · Android 빌드가 실패한다.
 - `overrides` 에는 버전을 못박는 의존을 적는다. 지금은 reanimated 가 번들에 싣는 `semver` 하나를 7.8.5 로 못박았다. npm 의
@@ -266,7 +270,7 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
 | `ota/__tests__/latest.spec.ts` | 결정 6: `latest.json` 이 동결한 파서를 통과하는지(문자열로 와도), 목록에 `android` 만 있는지, `highlights` 에 스토어 이야기가 없는지(iOS 도 같은 문구를 읽는다), `url` · `checksum` · `size` 형식이 맞는지 본다 |
 | `__tests__/adr-policy.test.ts` 의 `패키지마다의 소스 폴더를 실제로 찾았다` | 결정 4 · 8: 저장소 규칙 테스트가 `apps/` · `packages/` 아래 패키지마다의 소스 폴더를 찾는지, 그 가운데 `apps/mobile/src` 와 `packages/core` 가 있는지 본다 |
 | `packages/core/__tests__/package-boundary-policy.test.ts` | 결정 8: core 의 소스가 core `package.json` 의 `dependencies` 밖의 패키지(타입 전용 포함)와 core 밖의 상대 경로를 가져오지 않는지, 플랫폼 접미사 파일이 타입만 담는지 본다 |
-| `apps/mobile/src/__tests__/mask-policy.test.ts` 의 `pnpm 이 설치하면서 패치를 적용한다` · `설치된 라이브러리에 패치가 걸려 있다` | 결정 4: `pnpm-workspace.yaml` 의 `patchedDependencies` 가 앱의 패치 파일을 가리키는지, 실제로 깔린 파일에 패치가 걸렸는지 본다 |
+| `apps/mobile/src/__tests__/mask-policy.test.ts` · `svg-draw-patch-policy.test.ts` 의 `pnpm 이 설치하면서 패치를 적용한다` · 설치된 파일을 보는 테스트 | 결정 4: `pnpm-workspace.yaml` 의 `patchedDependencies` 가 앱의 패치 파일을 가리키는지, 실제로 깔린 파일에 패치가 걸렸는지 본다 |
 
 
 ## 열린 질문
@@ -292,3 +296,4 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
   `packages/tokens` 로 옮기고 색 · Tailwind v4 축은 앱에 두었다. 결정 4 에 core · tokens 의 자리와 도구를 더했다(#1208)
 - ADR-388 (2026-12-01): 결정 8 의 4번 PR 을 구현했다. `apps/web` 에 Next.js 시험 빌드를 두고, 결정 4 의 도구(타입 검사 · jest ·
   린트 · 웹 명령)에 웹을 더했다(#1208)
+- (2026-12-08) 결정 4 의 패치를 적는 법에 `patch-commit` 이 바꾸는 파일 이름 · 설정 순서 · 잠금 파일을 되돌리는 것을 더했다(#1452)

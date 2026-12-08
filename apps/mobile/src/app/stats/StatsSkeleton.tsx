@@ -4,7 +4,7 @@
  * 카드 제목은 그대로 세우고 본문만 막대로 채운다. 본문 높이는 각 카드의 상수(그래프 높이 · 단상 블록 · 도넛 비율 ·
  * 사냥 줄 · 보스 타일)와 글자 줄 높이에서 온다. 카드 모양을 고치면 여기 높이도 함께 고칠 것.
  */
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { View, type LayoutChangeEvent } from 'react-native'
 import { Path } from 'react-native-svg'
 
@@ -143,7 +143,8 @@ function SegmentPill(): React.JSX.Element {
   return <Skeleton className="h-7 w-[132px]" fillClassName="rounded-full" />
 }
 
-export function StatsSkeleton(): React.JSX.Element {
+/** 통계 카드 자리의 스켈레톤. 내용 카드 렌더를 미루는 동안 화면이 다시 그려져도 상자들을 다시 그리지 않게 `memo` 로 감싼 것 */
+export const StatsSkeleton = memo(function StatsSkeleton(): React.JSX.Element {
   return (
     // 조회 중임을 말하는 것은 이 상자다. 안쪽 막대는 장식이라 스스로 숨는다.
     <View testID="stats-skeleton" role="status" aria-busy className="gap-2">
@@ -218,4 +219,4 @@ export function StatsSkeleton(): React.JSX.Element {
       </StatsSection>
     </View>
   )
-}
+})
