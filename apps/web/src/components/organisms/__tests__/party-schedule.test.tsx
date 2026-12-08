@@ -189,6 +189,18 @@ describe('본문', () => {
     expect(html.match(/스케줄 없음/g)).toHaveLength(6)
     expect(html).toContain('>2개<')
   })
+
+  it('보드 칸 머리는 카드 안 글자와 같은 세로줄에 선다. 칸 여백만으로는 둥근 칸 끝에 붙어 보이기 때문이다', () => {
+    const html = renderToStaticMarkup(
+      <AppointmentBoard days={TIMELINE} todayKey={TODAY} nowMs={NOW_MS} characters={CHARACTERS} onPressOccurrence={noop} />,
+    )
+    const saturday = html.slice(html.indexOf('aria-label="토요일"'))
+    const headClass = /<div class="([^"]*)"/.exec(saturday)?.[1] ?? ''
+    const cardClass = /<button[^>]*class="([^"]*)"/.exec(saturday)?.[1] ?? ''
+    const inset = (className: string) => /(?:^|\s)(px-\S+)/.exec(className)?.[1]
+    expect(inset(cardClass)).toBeDefined()
+    expect(inset(headClass)).toBe(inset(cardClass))
+  })
 })
 
 describe('스케줄 창', () => {
