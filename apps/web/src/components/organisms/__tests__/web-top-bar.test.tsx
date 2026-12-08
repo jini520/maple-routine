@@ -132,6 +132,23 @@ describe('상단 바 오른쪽 칸의 모양', () => {
     expect(picture?.style.width).toBe(`${boxOf(face as Element).width}px`)
     expect(picture?.style.height).toBe(`${boxOf(face as Element).height}px`)
   })
+
+  // 캐릭터 그림은 바탕이 없는 그림이다. 얼굴 칸에 원 바탕을 깔면 캐릭터 뒤에 판이 하나 더 보인다.
+  it('얼굴 칸은 바탕 없이 캐릭터만 그리고, 다크 모드 · 설정만 원 바탕을 깐다', () => {
+    render({ accountActions: <AccountActions /> })
+
+    const row = host.querySelector('header > div')?.lastElementChild
+    const fills = [...(row?.querySelectorAll(':scope > a, :scope > button') ?? [])].map((each) => [
+      each.getAttribute('aria-label'),
+      (each.getAttribute('class') ?? '').split(/\s+/).some((name) => /^(hover:)?bg-/.test(name)),
+    ])
+
+    expect(fills).toEqual([
+      [expect.stringContaining('모드'), true],
+      ['설정', true],
+      ['캐릭터 관리', false],
+    ])
+  })
 })
 
 /** 로고 안의 글자 그림이 그리는 글자 패스. 띄어쓰기는 패스가 없다 */

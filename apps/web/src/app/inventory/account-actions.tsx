@@ -37,7 +37,7 @@ export function AccountActions() {
         event.preventDefault()
         window.location.hash = CHARACTER_MANAGE_HASH
       }}
-      className="block size-9 shrink-0 rounded-full bg-panel hover:bg-field"
+      className="block size-9 shrink-0 rounded-full"
     >
       <CharacterFace imageUrl={profile?.imageUrl ?? null} name={profile?.name ?? ''} size={FACE_PX} overFrame />
     </Link>
