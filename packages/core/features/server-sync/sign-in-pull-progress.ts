@@ -55,13 +55,15 @@ let decide: ((choice: 'retry' | 'close') => void) | null = null
 
 /**
  * 모달을 띄운다. 넥슨 로그인은 넥슨에서 돌아와 세션을 받기 시작할 때 첫 줄을 확인하는 중으로, API 키 로그인은 받기를 시작할 때
- * 첫 줄을 다 된 채로 띄운다.
+ * 첫 줄을 다 된 채로 띄운다. 이미 로그인한 채 받으면(`signedIn`, 휴대폰의 처음 올리기를 기다린 웹) 넥슨 로그인도 첫 줄을 다 된
+ * 채로 띄운다.
  *
  * @example beginSignInPull('key')
  */
-export function beginSignInPull(method: 'nexon' | 'key'): void {
+export function beginSignInPull(method: 'nexon' | 'key', options?: { signedIn?: boolean }): void {
   decide = null
-  useSignInPullStore.setState({ ...IDLE, method, phase: method === 'nexon' ? 'login' : 'pulling' })
+  const confirming = method === 'nexon' && options?.signedIn !== true
+  useSignInPullStore.setState({ ...IDLE, method, phase: confirming ? 'login' : 'pulling' })
 }
 
 /** 모달을 내린다. 로그인이 끝나 앱을 열었거나, 로그인이 실패하거나 취소됐다. */
