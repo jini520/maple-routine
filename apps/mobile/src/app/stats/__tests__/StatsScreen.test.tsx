@@ -1,3 +1,5 @@
+import { Profiler, useState } from 'react'
+import { Pressable } from 'react-native'
 import { act, fireEvent } from '@testing-library/react-native'
 
 jest.mock('@maple-routine/core/features/stats/load', () => ({
@@ -15,6 +17,24 @@ jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtime
 jest.mock('@maple-routine/core/features/settlement/query', () => ({
   useSettlementBanner: jest.fn(() => ({ visible: false, dismiss: jest.fn() })),
 }))
+
+// 커밋마다 스켈레톤이 화면에 붙어 있었는지 적는다. 그리는 것은 진짜 스켈레톤이다.
+let mockSkeletonMounted = false
+jest.mock('../StatsSkeleton', () => {
+  const { createElement, useLayoutEffect } = jest.requireActual<typeof import('react')>('react')
+  const actual = jest.requireActual<typeof import('../StatsSkeleton')>('../StatsSkeleton')
+  return {
+    StatsSkeleton: () => {
+      useLayoutEffect(() => {
+        mockSkeletonMounted = true
+        return () => {
+          mockSkeletonMounted = false
+        }
+      }, [])
+      return createElement(actual.StatsSkeleton)
+    },
+  }
+})
 
 const mockReload = jest.fn()
 const mockRequestDateRange = jest.fn()
@@ -135,8 +155,8 @@ describe('StatsScreen', () => {
     expect(view.getByTestId('stats-period-label').props.children).toBe('이번 달')
   })
 
-  // 가계부와 같은 함수다. 범위가 같아야 두 화면을 오가도 층이 회차를 다시 안 연다.
-  it('층에는 가계부와 같은 범위를 요청한다', async () => {
+  // 가계부와 같은 함수다. 범위가 같아야 두 화면을 오가도 `LedgerDataProvider` 가 회차를 다시 열지 않는다.
+  it('LedgerDataProvider 에 가계부와 같은 범위를 요청한다', async () => {
     const view = await 그리기()
     expect(mockRequestDateRange).toHaveBeenLastCalledWith(apiWindowRange('2026-09', '2026-09-29'))
 
@@ -214,7 +234,7 @@ describe('StatsScreen', () => {
       expect(view.queryByTestId('stats-summary-net')).toBeNull()
     })
 
-    // 이미 받아 둔 달로 옮겨도 층은 회차를 돌려 `collecting` 을 켠다. 값은 18개월치를 이미 들고 있어
+    // 이미 받아 둔 달로 옮겨도 `LedgerDataProvider` 는 회차를 돌려 `collecting` 을 켠다. 값은 18개월치를 이미 들고 있어
     // 그대로 맞다. 여기서 스켈레톤을 세우면 값이 먼저 섰다가 스켈레톤이 뒤늦게 덮는다.
     it('받아 둔 범위를 다시 도는 회차(collecting 만 참)에는 값을 그대로 둔다', async () => {
       mockCollecting = true
@@ -222,6 +242,63 @@ describe('StatsScreen', () => {
 
       expect(view.queryByTestId('stats-skeleton')).toBeNull()
       expect(view.getByTestId('stats-summary-net')).toBeTruthy()
+    })
+
+    // 내용 카드를 그리는 렌더는 무거워서, 값이 들어온 렌더에서 함께 그리면 그 렌더가 끝날 때까지 하단바 탭이 기다린다.
+    // 스켈레톤인 채로 먼저 커밋해 두면 내용 카드는 뒤의 렌더로 밀리고, React 는 그 렌더를 끊고 탭을 먼저 처리한다.
+    describe('내용 카드로 바꾸는 렌더', () => {
+      let 커밋: boolean[] = []
+
+      function StatsWithCommits(): React.JSX.Element {
+        const [, setTick] = useState(0)
+        return (
+          <>
+            <Pressable testID="다시-그리기" onPress={() => setTick((tick) => tick + 1)} />
+            <Profiler id="stats" onRender={() => 커밋.push(mockSkeletonMounted)}>
+              <StatsScreen />
+            </Profiler>
+          </>
+        )
+      }
+
+      async function 재며그리기(): Promise<Awaited<ReturnType<typeof renderOverlay>>> {
+        const view = await renderOverlay(<StatsWithCommits />)
+        await act(async () => {
+          await Promise.resolve()
+        })
+        커밋 = []
+        return view
+      }
+
+      it('값이 들어오면 스켈레톤인 채로 한 번 커밋하고 내용 카드는 그 뒤의 렌더에서 그린다', async () => {
+        useLedgerDays.mockReturnValue({ days: null, isFetching: true })
+        const view = await 재며그리기()
+        expect(view.getByTestId('stats-skeleton')).toBeTruthy()
+
+        useLedgerDays.mockReturnValue({ days: 기록, isFetching: false })
+        await act(async () => {
+          fireEvent.press(view.getByTestId('다시-그리기'))
+        })
+
+        expect(커밋[0]).toBe(true)
+        expect(커밋.at(-1)).toBe(false)
+        expect(view.queryByTestId('stats-skeleton')).toBeNull()
+        expect(view.getByTestId('stats-summary-net')).toBeTruthy()
+      })
+
+      // 이쪽까지 미루면 모자란 값이 `0 메소` 로 한동안 보인다
+      it('다시 읽기 시작하면(filling) 첫 커밋부터 스켈레톤이다', async () => {
+        const view = await 재며그리기()
+        expect(view.getByTestId('stats-summary-net')).toBeTruthy()
+
+        mockStatus = 'filling'
+        await act(async () => {
+          fireEvent.press(view.getByTestId('다시-그리기'))
+        })
+
+        expect(커밋[0]).toBe(true)
+        expect(view.getByTestId('stats-skeleton')).toBeTruthy()
+      })
     })
   })
 })
