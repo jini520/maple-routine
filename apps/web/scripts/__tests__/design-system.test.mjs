@@ -77,6 +77,7 @@ describe('카드', () => {
       for (const name of names) {
         const card = cards[name]
         if (!Number.isInteger(card.height) || card.height < 40 || card.height > 4000) problems.push(`${name}: 높이 ${card.height}`)
+        if (card.width !== undefined && (!Number.isInteger(card.width) || card.width < 40)) problems.push(`${name}: 폭 ${card.width}`)
         try {
           if (renderToStaticMarkup(card.render()).length === 0) problems.push(`${name}: 빈 카드`)
         } catch (error) {

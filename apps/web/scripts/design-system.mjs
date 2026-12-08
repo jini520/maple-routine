@@ -476,7 +476,7 @@ export async function buildPreviews(webRoot, loaded) {
       const card = cards[name]
       if (card === undefined) throw new Error(`${file.key} 의 ${name} 카드가 없다`)
       out[name] = [
-        `<!-- @dsCard group="${group}" height=${card.height} -->`,
+        `<!-- @dsCard group="${group}" height=${card.height}${card.width === undefined ? '' : ` width=${card.width}`} -->`,
         '<div id="root"></div>',
         `<script>\n${script}MapleCard.show(${JSON.stringify(name)})\n</script>`,
         '',
