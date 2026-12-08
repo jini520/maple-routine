@@ -29,5 +29,8 @@ export const OPEN_CHAT_WEB_URL = 'https://open.kakao.com/o/sbxo2RHi'
 /** 앱 스토어의 앱 페이지. 앱 안에서 스토어를 여는 `itms-apps://` 주소와 달리 브라우저가 여는 주소 */
 export const APP_STORE_URL = 'https://apps.apple.com/kr/app/id6797579391'
 
+/** 웹 비로그인 홈의 App Store QR 이 담는 주소. 애플 마케팅 도구가 낸 짧은 주소로, 위 앱 페이지로 이어진다. 짧아서 QR 칸이 적다 */
+export const APP_STORE_QR_URL = 'https://apple.co/49aoCPB'
+
 /** 구글 플레이의 앱 페이지. 앱 안에서 스토어를 여는 `market://` 주소와 달리 브라우저가 여는 주소 */
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.mapleroutine.app'
