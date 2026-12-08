@@ -2,7 +2,7 @@
 
 import { groupBossesByCharacter, moveWithinGroup } from '@maple-routine/core/features/party-appointments/boss-groups'
 import { bossPortraitAssetIdOf, bossShortNameOf } from '@maple-routine/core/lib/boss/bosses'
-import { getBossPortraitIconCrop, getBossPortraitUrl } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitIconArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import { BOSS_DIFFICULTIES, type BossDifficulty } from '@maple-routine/core/types'
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
 import { GripVertical, Plus, X } from 'lucide-react'
@@ -35,7 +35,7 @@ function RowBody({ boss }: { readonly boss: PartyAppointmentBoss }) {
   const difficulty = difficultyOf(boss.difficulty)
   return (
     <>
-      <CropImage image={getBossPortraitUrl(portrait)} crop={getBossPortraitIconCrop(portrait)} size={24} className="shrink-0 rounded-full bg-hover" />
+      <CropImage {...bossPortraitIconArt(portrait)} size={24} className="shrink-0 rounded-full bg-hover" />
       <span className="min-w-0 truncate text-sm font-bold text-text">{bossShortNameOf(boss.bossKey, boss.bossKey)}</span>
       {difficulty === null ? null : <DifficultyBadge difficulty={difficulty} size="xs" />}
     </>

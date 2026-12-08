@@ -1,10 +1,11 @@
 /**
  * 일러스트 카드의 두 부품. 크롭 기하는 `lib/image-crop-layout.ts` 가 갖는다.
  *
- * @see. bleed 레시피(38%/76% 페이드 · 블러 없음).
- * @see. 카드 안은 색 기준이 `media-scope` 로 갈린다.
+ * 그림은 카드 왼쪽에서 보이고 38% 부터 흐려져 76% 에서 사라진다. 블러는 쓰지 않는다. 카드 안은 색 기준이 `media-scope` 로
+ * 바뀐다.
  */
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
+import { Image as CoverImage } from 'expo-image'
 import { Image, View } from 'react-native'
 import { vars } from 'nativewind'
 
@@ -86,7 +87,7 @@ export function FadedIllustration(props: FadedIllustrationProps): React.JSX.Elem
   return (
     <>
       {/* `filter` 와 투명도를 감싸는 View 가 진다. RN 은 `filter` 가 `ViewStyle` 에만 있다.
-          이 래퍼가 카드와 같은 상자라 안쪽 `<Image>` 의 퍼센트는 여전히 카드 기준으로 풀린다. */}
+          이 래퍼가 카드와 같은 상자라 안쪽 그림의 퍼센트는 여전히 카드 기준으로 풀린다. */}
       <View
         testID="faded-illustration"
         aria-hidden
@@ -94,12 +95,23 @@ export function FadedIllustration(props: FadedIllustrationProps): React.JSX.Elem
         className="absolute inset-0"
         style={{ opacity: props.opacity ?? VEIL_OPACITY, filter: VEIL_FILTER }}
       >
-        <Image
-          source={props.source}
-          // 상자를 종횡비로 이미 맞췄다. `contain` 은 반올림 오차에서 레터박스를 남기고 `cover` 는 잘라낸다.
-          resizeMode={layout.kind === 'cover' ? 'cover' : 'stretch'}
-          style={imageCropStyle(layout)}
-        />
+        {layout.kind === 'cover' ? (
+          <CoverImage
+            testID="faded-illustration-image"
+            source={props.source}
+            contentFit="cover"
+            contentPosition={layout.position}
+            style={imageCropStyle(layout)}
+          />
+        ) : (
+          <Image
+            testID="faded-illustration-image"
+            source={props.source}
+            // 상자를 종횡비로 이미 맞췄다. `contain` 은 반올림 오차에서 레터박스를 남긴다.
+            resizeMode="stretch"
+            style={imageCropStyle(layout)}
+          />
+        )}
       </View>
 
       {props.veil === false ? null : (

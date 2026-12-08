@@ -1,4 +1,4 @@
-// 일러스트 bleed 의 **값**을 지킨다. 크롭 기하는 `lib/__tests__/image-crop.test.ts` 로 갈렸다.
+// 일러스트 bleed 의 **값**과 그림을 놓는 두 길을 지킨다. 크롭 기하는 `lib/__tests__/image-crop-layout.test.ts` 로 갈렸다.
 //
 // 값은 `FadedIllustration.tsx` 안에 있고 **안 내보낸다**(컴포넌트 파일이 값을 내보내면 fast refresh
 // 가 깨진다). 그래서 상수끼리가 아니라 **그려진 결과**를 본다.
@@ -46,6 +46,27 @@ describe('FadedIllustration', () => {
     expect(queryByTestId('faded-illustration-veil', HIDDEN)).toBeNull()
   })
 
+  // 서버가 자른 카드 그림은 폭 280 상자의 모습이라, 덮고 크롭 줄의 세로 자리에 놓아야 넓은 카드에서 같은 곳이 보인다.
+  // RN `<Image>` 의 `cover` 는 늘 가운데라 `expo-image` 가 그린다.
+  it('덮는 크롭은 expo-image 가 크롭의 두 퍼센트 자리에 덮어 그린다', async () => {
+    const cut = { uri: 'file:///cut.webp', width: 1120, height: 224 }
+    const { getByTestId } = await renderAtom(
+      <FadedIllustration source={cut} crop={{ kind: 'cover', positionXPercent: 50, positionYPercent: 30 }} />,
+    )
+
+    const image = getByTestId('faded-illustration-image', HIDDEN)
+    expect(image.props.contentFit).toBe('cover')
+    expect(image.props.contentPosition).toEqual({ left: '50%', top: '30%' })
+  })
+
+  it('크롭 줄은 원본을 RN `<Image>` 에 퍼센트로 놓는다', async () => {
+    const original = { uri: 'file:///original.webp', width: 800, height: 400 }
+    const { getByTestId } = await renderAtom(<FadedIllustration source={original} crop={CROP} />)
+
+    const image = getByTestId('faded-illustration-image', HIDDEN)
+    expect(image.props.resizeMode).toBe('stretch')
+    expect(flattenStyle(image.props.style)).toMatchObject({ width: '220%', aspectRatio: 2, left: '60%', top: '40%' })
+  })
 })
 
 describe('IllustratedCard', () => {

@@ -1,5 +1,5 @@
 import { BOSS_CARD_STATUS_LABEL, type BossCardStatus } from '@maple-routine/core/features/boss-scheduler/boss-cards'
-import { getBossPortraitCrop, getBossPortraitUrl } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import { Users } from 'lucide-react'
 
@@ -42,7 +42,7 @@ export function BossRow({
       aria-label={editable ? `${name} 파티 설정` : name}
       className="relative block h-14 w-full overflow-hidden rounded-xl bg-media-surface text-left transition-transform active:scale-[.985] disabled:active:scale-100"
     >
-      <RowArt image={getBossPortraitUrl(portraitAssetId)} crop={getBossPortraitCrop(portraitAssetId)} />
+      <RowArt {...bossPortraitArt(portraitAssetId)} />
       <span className="relative flex h-full items-center gap-2.5 px-[11px]">
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
           <DifficultyBadge difficulty={difficulty} size="card" />

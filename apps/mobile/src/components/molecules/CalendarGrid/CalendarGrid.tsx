@@ -3,8 +3,6 @@
  * `weeks` 에 주 하나만 넘기면 그대로 주간 격자다.
  *
  * 앞뒤 달 칸도 눌린다. 달을 옮길지는 받는 쪽이 정한다.
- *
- * @see. 칸이 금액 두 줄 + 열지도가 된 경위.
  */
 import { Pressable, View } from 'react-native'
 

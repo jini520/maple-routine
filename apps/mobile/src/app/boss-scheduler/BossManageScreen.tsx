@@ -42,7 +42,7 @@ import { activeDifficultiesNow, bossPortraitAssetIdOf, getMaxPartySize } from '@
 import { countManualWeeklyBosses, WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
 import { bossCycleOf, type BossEntry } from '@maple-routine/core/lib/boss/bosses'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
-import { getBossPortraitCrop, getBossPortraitUrl } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import { ILLUSTRATION_TEXT_SHADOW_STYLE } from '../../constants/style/text-styles'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
@@ -427,14 +427,12 @@ export function BossManageScreen(): React.JSX.Element {
                 const activeDifficulty = mode === 'manual' ? trackedDifficulty : autoDifficulty
 
                 const expanded = expandedBossKey === entry.key
+                const art = bossPortraitArt(entry.portraitAssetId)
 
                 return (
                   <View key={entry.key} testID={`boss-manage-row-${entry.key}`}>
                     <IllustratedCard className="h-14 overflow-hidden">
-                      <FadedIllustration
-                        source={getBossPortraitUrl(entry.portraitAssetId)}
-                        crop={getBossPortraitCrop(entry.portraitAssetId)}
-                      />
+                      <FadedIllustration source={art.image} crop={art.crop} />
 
                       {/* 수동 모드는 카드 전체가 추적 토글이다. 내용 뒤에 깔고, 내용은 고르개 · 파티 요약 밖의 누름을
                           이 토글로 흘려보낸다. 고르개를 토글 안에 넣으면 스크린리더가 둘을 한 덩어리로 읽는다. */}
