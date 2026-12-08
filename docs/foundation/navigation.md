@@ -29,7 +29,7 @@
 | `navigation/current-page.ts` | 층 스택이 지금 보여 주는 탭 페이지. 하위 페이지가 쌓여도 바뀌지 않는다. `LayerStack` 의 바가 쓰고, 탭 화면 감싸개와 관리 화면이 읽는다 |
 | `navigation/PageVisitBoundary.tsx` | 탭 페이지를 떠나면 그 화면을 새로 마운트하는 감싸개 |
 | `navigation/layer-swipe.ts` | 가장자리 스와이프로 닫히기 시작한 층. `LayerStack` 이 적고, 바가 그 아래 층의 페이지를 그린다(`barPagesOf`) |
-| `navigation/push-screen-options.ts` | `PUSH_SCREEN_OPTIONS`. 두 스택이 같은 전환과 제스처를 쓰게 하는 상수 |
+| `navigation/push-screen-options.ts` | `PUSH_SCREEN_OPTIONS`(하위 페이지) · `LAYER_SCREEN_OPTIONS`(바 행의 층). 두 스택이 같은 전환과 제스처를 쓰게 하는 상수. 안드로이드의 층만 움직임 없이 바뀐다 |
 | `navigation/routes.ts` | `ROUTE_TABLE`, `INITIAL_TAB_ROUTE`, `LAYER_STACK_ID`. 라우트 이름 타입은 `navigation/route-names.ts` 에서 다시 내보낸다 |
 | `navigation/page-from-layer-state.ts` | `LayerStack` 상태에서 지금 페이지를 읽는다 |
 | `navigation/tab-navigate.ts` | 페이지 이름을 두 단계로 중첩된 이동 인자로 바꾼다 |
@@ -38,9 +38,9 @@
 | `navigation/LedgerLoadingModal.tsx` | 수입·지출 레이어가 데이터를 오래 불러올 때 띄우는 모달 |
 | `components/organisms/BottomBar/BottomBar.tsx` | 타입 검사가 보는 하단바 입구. iOS 바를 다시 내보낸다. 앱 번들과 jest 는 플랫폼별 파일을 고르고, jest 는 iOS 파일이다 |
 | `components/organisms/BottomBar/BottomBar.ios.tsx` | iOS 하단바 그리기와 누르기 · 끌기 처리. 행이 바뀌면 두 행이 겹쳐 바뀌고, 누르는 동안 렌즈를 띄운다 |
-| `components/organisms/BottomBar/BottomBar.android.tsx` | 안드로이드 하단바. 행을 모두 미리 마운트해 두고, 누른 결과를 제스처 워크릿이 UI 스레드에서 바로 그린다. 페이지가 바뀐 커밋을 곧바로 UI 스레드에 넘긴다. 끌기는 없다 |
+| `components/organisms/BottomBar/BottomBar.android.tsx` | 안드로이드 하단바. 행을 모두 미리 마운트해 두고, 누른 결과를 제스처 워크릿이 UI 스레드에서 바로 그린다. 페이지가 바뀐 커밋을 곧바로 UI 스레드에 넘긴다. 알약 · 끌기 · 스프링은 없다 |
 | `components/organisms/BottomBar/bar-types.ts` | 두 플랫폼 바가 함께 받는 props 와 이동(`BarNavigation`) 타입 |
-| `components/organisms/BottomBar/bar-motion.ts` | 누르기 · 끌기 · 놓기 판정과 스프링 값. 칸 자리 계산(`slotAt` · `slotCenter`)과 스프링 값은 안드로이드 바도 쓴다 |
+| `components/organisms/BottomBar/bar-motion.ts` | 누르기 · 끌기 · 놓기 판정과 스프링 값. 칸 자리 계산(`slotAt`)은 안드로이드 바도 쓴다 |
 | `components/organisms/BottomBar/BarLens.tsx` | iOS 의 렌즈 캔버스 |
 | `components/organisms/BottomBar/lens-shader.ts` | 렌즈의 Skia 셰이더와, 테마 바 색을 그 uniform 값으로 바꾸는 함수. 테스트가 같은 셰이더를 CanvasKit 으로 그린다 |
 | `components/organisms/BottomBar/lens-images.tsx` | 렌즈가 휘는 그림(항목 줄 · 테마로 그린 렌즈 뒤 그림)을 만드는 훅 |
@@ -115,7 +115,7 @@ RootStack
 
 | 누른 것 | 지금 위치 | 일어나는 일 |
 |---|---|---|
-| 하위가 있는 그룹 | 그룹 행 | 그 레이어가 오른쪽에서 밀려 들어오고 바가 하위 행으로 바뀐다. 마지막으로 보던 하위가 열리고, 없으면 사용자가 정한 순서의 맨 왼쪽 하위가 열린다 |
+| 하위가 있는 그룹 | 그룹 행 | 그 레이어가 열리고 바가 하위 행으로 바뀐다. iOS 는 레이어가 오른쪽에서 밀려 들어오고, 안드로이드는 움직임 없이 바로 바뀐다. 마지막으로 보던 하위가 열리고, 없으면 사용자가 정한 순서의 맨 왼쪽 하위가 열린다 |
 | 하위가 없는 그룹 | 그룹 행 | 같은 레이어 안에서 바로 바뀐다. 전환 없음 |
 | 하위 | 하위 행 | 같은 레이어 안에서 바로 바뀐다. 스택이 자라지 않는다 |
 | ← | 하위 행 | 그 그룹에 들어오기 전 화면으로 돌아간다. iOS 가장자리 스와이프와 안드로이드 뒤로 가기도 같다. 스와이프는 시작하는 순간 바가 아래 층의 행으로 바뀌고, 취소하면 돌아온다 |
@@ -155,7 +155,7 @@ RootStack
   스토어에 든 상태(컨텐츠 탭 · 보스 필터 · 보스 수익 기간 · 고른 캐릭터 · today 공유 메이플 ID)는 그 화면이 언마운트될 때
   비운다.
 - 옆 탭으로 옮겨 가려진 페이지는 바 움직임이 끝난 뒤(680ms) 새로 그리고, 위에 층이 밀려 들어와 가려지는 페이지는 전환이
-  끝난 뒤에 새로 그린다. 바로 그리면 바 알약이 움직이는 동안 페이지 한 장을 다시 마운트해 바가 끊긴다. 그 전에 돌아오면
+  끝난 뒤에 새로 그린다. 바로 그리면 바 알약이 움직이는 동안(안드로이드는 새 페이지를 처음 그리는 동안) 페이지 한 장을 다시 마운트해 바가 끊긴다. 그 전에 돌아오면
   새로 그리지 않는다. 빠지는 층의 페이지는 곧 버려지므로 새로 그리지 않는다.
 - 새로 그린 화면은 이미 알린 실패 토스트를 다시 띄우지 않는다. 안 보이는 채로 마운트되므로 다시 띄우면 다른 페이지 위에
   뜬다. 실패 토스트 훅은 알린 실패를 모듈에 기억한다.
@@ -185,14 +185,15 @@ RootStack
 | 아이콘 · 라벨 | 가로 바와 같다 |
 
 재질은 iOS 26 이상에서 바 `GlassView`(`regular`) · ← 원 `clear` 이고, 그 밖에서는 불투명 판에 그림자다. 쉬는 알약은 iOS
-26 이상에서 옅은 테마 색 판, 그 밖에서는 테마 `pill` 색 판이다. 색은 `resolveBarColors` 가 테마에서 계산한다. 아이콘은
+26 이상에서 옅은 테마 색 판, iOS 26 미만에서는 테마 `pill` 색 판이다. 안드로이드에는 알약이 없다. 색은 `resolveBarColors` 가 테마에서 계산한다. 아이콘은
 iOS 가 일곱 자리에 SF Symbols 를, 안드로이드가 같은 자리에 lucide 와 직접 그린 아이콘을 쓴다.
 
-누르면 알약이 누른 칸으로 바로 가고, 하위가 있는 그룹은 손을 뗄 때 행이 통째로 바뀐다. iOS 는 3 넘게 끌면 알약이 손가락을
+iOS 는 누르면 알약이 누른 칸으로 바로 가고, 하위가 있는 그룹은 손을 뗄 때 행이 통째로 바뀐다. 3 넘게 끌면 알약이 손가락을
 따라오다 놓은 자리에서 가장 가까운 칸에 앉고, 행이 바뀌는 동안 칸은 바 길이를 따라 펼쳐지거나 모여 바 밖으로 나가지 않는다.
-누르고 끄는 동안에는 알약을 Skia 렌즈로 그린다. 안드로이드는 따로 그린 바(`BottomBar.android.tsx`)라서 렌즈와 끌기가 없다.
-같은 행 안의 알약 이동만 움직이고, 행은 손을 떼는 프레임에 움직이지 않고 바뀐다. 행이 바뀌는 순간 새 페이지를 그리느라 UI
-스레드가 멈춰서, 그 사이에 도는 움직임은 멈췄다가 튀기 때문이다. 세로 막대도 같다. 자세한 규칙은 [[ADR-059]] 결정 11 ~ 15 에
+누르고 끄는 동안에는 알약을 Skia 렌즈로 그린다. 안드로이드는 따로 그린 바(`BottomBar.android.tsx`)라서 알약 · 렌즈 · 끌기가
+없고, 시간을 두고 움직이는 것이 하나도 없다. 손을 떼는 프레임에 행 · ← 원 · 선택 칸의 아이콘과 글자 색이 한꺼번에 바뀌고, ← 원은
+눌러도 커지지 않는다. 바 행의 층도 밀려 들어오지 않고 바로 바뀐다. 새 페이지를 처음 그리느라 UI 스레드가 멈춰서, 그 사이에
+도는 움직임은 멈췄다가 튀기 때문이다. 세로 막대도 같다. 하위 페이지는 두 플랫폼 모두 옆에서 밀려 들어온다. 자세한 규칙은 [[ADR-059]] 결정 11 ~ 15 에
 있다.
 
 ## 웹

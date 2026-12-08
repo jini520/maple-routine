@@ -1,15 +1,15 @@
 /**
  * 안드로이드의 떠 있는 하단바. iOS 바(`BottomBar.ios.tsx`)와 코드를 나눈 뷰.
  *
- * 누른 결과는 제스처 워크릿(UI 스레드)이 그 자리에서 그린다. 행 · 바 길이 · ← 원 · 선택 색을 JS 가 다시 그린 뒤에 바꾸면 새
- * 페이지를 그리는 JS 일 뒤로 밀린다. 행이 바뀔 때는 움직이지 않고 한 프레임에 바뀐다. 새 페이지의 첫 그리기가 UI 스레드를
- * 35~185ms 멈추게 해서, 그 사이에 도는 움직임은 멈췄다가 튄다. 끌기는 없다.
+ * 누른 결과는 제스처 워크릿(UI 스레드)이 손을 뗀 프레임에 그린다. 행 · 바 길이 · ← 원 · 선택 색을 JS 가 다시 그린 뒤에 바꾸면
+ * 새 페이지를 그리는 JS 일 뒤로 밀린다. 알약 · 끌기 · 시간을 두고 도는 움직임은 없다. 새 페이지의 첫 그리기가 UI 스레드를
+ * 35~185ms 멈추게 해서, 그 사이에 도는 움직임은 멈췄다가 튄다.
  *
  * 지키는 것 셋.
  *
- * ① 움직이는 뷰는 transform · opacity 만 바꾼다. 배치 값을 바꾸면 프레임마다 Fabric 커밋과 다시 그리기가 돈다.
- * ② 애니메이션 스타일과 고정 스타일을 한 뷰에 섞지 않는다. 자리는 바깥 뷰, 움직임은 가운데 뷰, 모양은 안쪽 뷰가 진다.
- *    섞으면 고정 쪽이 빠져 알약이 안 그려졌다.
+ * ① 바뀌는 뷰는 opacity 만 바꾼다. 배치 값을 바꾸면 Fabric 커밋과 다시 그리기가 돈다.
+ * ② 애니메이션 스타일과 고정 스타일을 한 뷰에 섞지 않는다. 자리는 바깥 뷰, 불투명도는 가운데 뷰, 모양은 안쪽 뷰가 진다.
+ *    섞으면 고정 쪽이 빠져 판이 안 그려졌다.
  * ③ 행은 모두 미리 마운트해 두고 보이는 행만 바꾼다. 행이 바뀔 때 칸(SVG 아이콘 · 글자)을 새로 만들지 않는다.
  */
 
@@ -22,7 +22,6 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
   type SharedValue,
 } from 'react-native-reanimated'
 
@@ -57,14 +56,13 @@ import {
 } from '../../../lib/bottom-bar-metrics'
 import { useBottomSafeAreaPx } from '../../../lib/safe-area'
 import { useScreenLayout } from '../../../lib/screen-layout'
-import { FLOATING_CIRCLE_PRESS_GROW, FLOATING_PLATE_SHADOW } from '../../../lib/theme/floating-plate'
+import { FLOATING_PLATE_SHADOW } from '../../../lib/theme/floating-plate'
 import { scrollPageToTop } from '../../../navigation/scroll-to-top'
 import type { TabRouteName } from '../../../navigation/routes'
 import { useThemeAppearance } from '../../../theme/context'
 import { BarBackGlyph, BarGlyph } from './BarGlyph'
 import { resolveBarColors } from './bar-colors'
-import { LIFT_SPRING, RELEASE_SPRING, TRAVEL_SPRING, slotAt, slotCenter, type Slots } from './bar-motion'
-import { PLATE_SHADOW } from './bar-shape'
+import { slotAt, type Slots } from './bar-motion'
 import { getLastSub, setLastSub } from './bar-store'
 import type { BottomBarProps } from './bar-types'
 import { isSecondTap, type TapRecord } from './double-tap'
@@ -170,13 +168,6 @@ function tablesOf(rows: readonly Row[], fullLength: number): BarTables {
   }
 }
 
-/** 그 행 그 칸 가운데의 자리(바 상자 시작부터). */
-function centerIn(tables: BarTables, row: string, index: number): number {
-  'worklet'
-  const geometry = tables.geometry[row]
-  return geometry.offset + slotCenter(index, geometry)
-}
-
 export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): React.JSX.Element {
   const bottomSafeAreaPx = useBottomSafeAreaPx()
   const { definition } = useThemeAppearance()
@@ -195,12 +186,13 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
   const metrics = resolveBottomBarMetrics(screenLayout.contentWidthPx, barEdge)
   const rail = resolveRailBarMetrics({ layout: screenLayout, bottomSafeAreaPx, itemCount: BAR_GROUPS.length })
   const thickness = vertical ? rail.widthPx : BAR_HEIGHT
-  const pillThickness = thickness - BAR_PADDING * 2
+  /** 칸 상자의 두께와 길이. 칸 상자는 iOS 알약과 같은 크기다. */
+  const slotThickness = thickness - BAR_PADDING * 2
   const fullLength = vertical ? rail.heightPx : metrics.widthPx
   const groupStart = vertical ? rail.topPx : metrics.sideMarginPx
   const groupRow = resolveBarRowLayout({ fullLengthPx: fullLength, groupSlots: BAR_GROUPS.length, sub: false, paddingPx: BAR_PADDING })
   const subRow = resolveBarRowLayout({ fullLengthPx: fullLength, groupSlots: BAR_GROUPS.length, sub: true, paddingPx: BAR_PADDING })
-  const pillLength = groupRow.pillLengthPx
+  const slotLength = groupRow.pillLengthPx
 
   const tables = tablesOf(rows, fullLength)
   /** 표가 바뀌었는지 가르는 값. 표는 렌더마다 새로 만들어지므로 내용으로 가른다. */
@@ -210,15 +202,10 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
   const rowSV = useSharedValue(shown.row)
   const activeSV = useSharedValue(shown.active)
   const tablesSV = useSharedValue(tables)
-  const firstCenter = centerIn(tables, shown.row, shown.active)
-  const pillSV = useSharedValue(firstCenter)
-  /** 알약이 가는 중인 자리. 같은 자리로 스프링을 다시 걸면 속도가 0 에서 다시 시작한다. */
-  const pillTargetSV = useSharedValue(firstCenter)
   const belowSV = useSharedValue<Shown | null>(below)
   const entrySV = useSharedValue(entriesOf(rows, getLastSub()))
   const pressSV = useSharedValue(IDLE)
   const pressRowSV = useSharedValue(shown.row)
-  const backPress = useSharedValue(0)
   /** 워크릿이 바꾼 횟수. 이보다 앞선 번호를 단 JS 의 알림은 이미 지나간 모습이라 버린다. */
   const uiSeqSV = useSharedValue(0)
   const syncSV = useSharedValue<SyncTarget>({ ...shown, seq: 0 })
@@ -312,27 +299,11 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
   )
   const onGoBack = useCallback((seq: number) => latest.current.goBack(seq), [])
 
-  /** 알약을 그 자리로 보내는 워크릿. 이미 그리로 가는 중이면 그대로 둔다. */
-  const movePill = (target: number) => {
-    'worklet'
-    if (pillTargetSV.get() === target) return
-    pillTargetSV.set(target)
-    pillSV.set(withSpring(target, TRAVEL_SPRING))
-  }
-
-  /** 그 행 그 칸을 보이는 워크릿. 행이 바뀌면 움직이지 않고 이 프레임에 바뀐다. 같은 행이면 알약만 미끄러진다. */
+  /** 그 행 그 칸을 보이는 워크릿. 움직이지 않고 이 프레임에 바뀐다. */
   const show = (row: string, active: number) => {
     'worklet'
-    const target = centerIn(tablesSV.get(), row, active)
-    if (row !== rowSV.get()) {
-      rowSV.set(row)
-      activeSV.set(active)
-      pillTargetSV.set(target)
-      pillSV.set(target)
-      return
-    }
+    rowSV.set(row)
     activeSV.set(active)
-    movePill(target)
   }
 
   /** 그 행 그 칸을 누른 결과를 그리고 JS 에 이동을 넘기는 워크릿. 손을 뗄 때와 접근성 동작이 함께 쓴다. */
@@ -358,7 +329,6 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
   /** ← 를 누른 결과를 그리고 JS 에 이동을 넘기는 워크릿. */
   const commitBack = () => {
     'worklet'
-    backPress.set(withSpring(0, RELEASE_SPRING))
     if (rowSV.get() === 'group') return
     const target = belowSV.get()
     if (target !== null) show(target.row, target.active)
@@ -367,7 +337,7 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
     runOnJS(onGoBack)(seq)
   }
 
-  /** 손이 닿은 순간. 같은 행 안의 칸이면 알약이 바로 출발한다. 하위 행으로 넘어갈 칸과 선택 칸은 손을 뗄 때까지 둔다. */
+  /** 손이 닿은 순간. 누른 칸만 적고 바는 그대로 둔다. 손을 떼기 전에 바꾸면 바 밖으로 나가 풀린 누름을 되돌려야 한다. */
   const begin = (pos: number) => {
     'worklet'
     const row = rowSV.get()
@@ -375,30 +345,20 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
     pressRowSV.set(row)
     if (row !== 'group' && pos < current.backEnd) {
       pressSV.set(BACK)
-      backPress.set(withSpring(1, LIFT_SPRING))
       return
     }
     const geometry = current.geometry[row]
-    const index = slotAt(pos - geometry.offset, geometry)
-    pressSV.set(index)
-    if (index === activeSV.get() || (row === 'group' && current.opens[index] !== 'group')) return
-    movePill(geometry.offset + slotCenter(index, geometry))
+    pressSV.set(slotAt(pos - geometry.offset, geometry))
   }
 
-  /** 손을 뗀 순간. 바 밖으로 나가 누름이 풀렸으면 알약을 선택 칸으로 되돌린다. */
+  /** 손을 뗀 순간. 바 밖으로 나가 누름이 풀렸으면 아무것도 하지 않는다. */
   const end = (success: boolean) => {
     'worklet'
     const press = pressSV.get()
     pressSV.set(IDLE)
-    const sameRow = pressRowSV.get() === rowSV.get()
-    if (press === BACK) {
-      if (success && sameRow) commitBack()
-      else backPress.set(withSpring(0, RELEASE_SPRING))
-      return
-    }
-    if (press < 0 || !sameRow) return
-    if (success) commitPress(pressRowSV.get(), press)
-    else movePill(centerIn(tablesSV.get(), rowSV.get(), activeSV.get()))
+    if (!success || pressRowSV.get() !== rowSV.get()) return
+    if (press === BACK) commitBack()
+    else if (press >= 0) commitPress(pressRowSV.get(), press)
   }
 
   const gesture = useTapGesture(vertical, begin, end)
@@ -443,17 +403,6 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
     },
   )
 
-  // 창 크기 · 순서가 바뀌면 알약을 새 칸 자리에 바로 놓는다.
-  useAnimatedReaction(
-    () => tablesSV.get(),
-    (next, previous) => {
-      if (previous === null || next === previous) return
-      const target = centerIn(next, rowSV.get(), activeSV.get())
-      pillTargetSV.set(target)
-      pillSV.set(target)
-    },
-  )
-
   // 접근성 동작도 손가락과 같은 워크릿을 지난다. 그래야 바의 모습을 UI 스레드 하나가 든다. 워크릿은 공유값과
   // 바뀌지 않는 함수만 쥐므로 처음 것을 그대로 쓴다.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -461,17 +410,9 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const onBack = useCallback(() => runOnUI(commitBack)(), [])
 
-  const backStyle = useAnimatedStyle(() => ({
-    opacity: rowSV.get() === 'group' ? 0 : 1,
-    transform: [{ scale: 1 + FLOATING_CIRCLE_PRESS_GROW * backPress.get() }],
-  }))
-  const backFillStyle = useAnimatedStyle(() => ({ opacity: backPress.get() }))
+  const backStyle = useAnimatedStyle(() => ({ opacity: rowSV.get() === 'group' ? 0 : 1 }))
   const groupPlateStyle = useAnimatedStyle(() => ({ opacity: rowSV.get() === 'group' ? 1 : 0 }))
   const subPlateStyle = useAnimatedStyle(() => ({ opacity: rowSV.get() === 'group' ? 0 : 1 }))
-  const pillStyle = useAnimatedStyle(() => {
-    const main = pillSV.get() - pillLength / 2
-    return { transform: [vertical ? { translateY: main } : { translateX: main }] }
-  })
 
   const bottom = bottomSafeAreaPx + metrics.liftPx
   // 바 전체 상자. 가로 바는 화면 아래 줄, 세로 막대는 레일 자리의 세로 줄(창 위 끝부터)이다.
@@ -490,11 +431,6 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
     borderRadius: 999,
     backgroundColor: colors.bar,
     boxShadow: boxShadowOf(definition.shadowColor, FLOATING_PLATE_SHADOW),
-  }
-  const restPill: ViewStyle = {
-    borderRadius: 999,
-    backgroundColor: colors.pill,
-    boxShadow: boxShadowOf(definition.shadowColor, PLATE_SHADOW),
   }
   const hiddenFromAccessibility = (hidden: boolean) =>
     hidden ? { importantForAccessibility: 'no-hide-descendants' as const, accessibilityElementsHidden: true } : {}
@@ -522,11 +458,6 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
           >
             <Animated.View testID="bar-back-circle" style={backStyle}>
               <View testID="bar-back-plate" style={[{ width: BACK_CIRCLE, height: BACK_CIRCLE }, opaquePlate]} />
-              <View style={StyleSheet.absoluteFill}>
-                <Animated.View style={backFillStyle}>
-                  <View style={{ width: BACK_CIRCLE, height: BACK_CIRCLE, borderRadius: 999, backgroundColor: colors.pressFill }} />
-                </Animated.View>
-              </View>
               <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
                 <BarBackGlyph color={colors.muted} />
               </View>
@@ -544,12 +475,6 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
             </Animated.View>
           </View>
 
-          <View pointerEvents="none" style={vertical ? { position: 'absolute', top: 0, left: BAR_PADDING } : { position: 'absolute', left: 0, top: BAR_PADDING }}>
-            <Animated.View testID="bar-pill" style={pillStyle}>
-              <View testID="bar-pill-plate" style={[size(pillLength, pillThickness), restPill]} />
-            </Animated.View>
-          </View>
-
           {rows.map((row) => {
             const layout = row.key === 'group' ? groupRow : subRow
             return (
@@ -564,8 +489,8 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
                 thickness={thickness}
                 firstCenter={layout.firstCenterPx}
                 spacing={layout.spacingPx}
-                pillLength={pillLength}
-                pillThickness={pillThickness}
+                slotLength={slotLength}
+                slotThickness={slotThickness}
                 vertical={vertical}
                 accent={colors.accent}
                 muted={colors.muted}
@@ -617,8 +542,8 @@ const BarRow = memo(function BarRow(props: {
   thickness: number
   firstCenter: number
   spacing: number
-  pillLength: number
-  pillThickness: number
+  slotLength: number
+  slotThickness: number
   vertical: boolean
   accent: string
   muted: string
@@ -648,8 +573,8 @@ const BarRow = memo(function BarRow(props: {
               index={index}
               item={item}
               center={props.firstCenter + index * props.spacing}
-              pillLength={props.pillLength}
-              pillThickness={props.pillThickness}
+              slotLength={props.slotLength}
+              slotThickness={props.slotThickness}
               vertical={vertical}
               selected={index === activeIndex}
               activeSV={activeSV}
@@ -674,8 +599,8 @@ const BarItem = memo(function BarItem(props: {
   item: RowItem
   /** 바 시작에서 이 칸 가운데까지. */
   center: number
-  pillLength: number
-  pillThickness: number
+  slotLength: number
+  slotThickness: number
   vertical: boolean
   selected: boolean
   activeSV: SharedValue<number>
@@ -683,10 +608,10 @@ const BarItem = memo(function BarItem(props: {
   muted: string
   onActivate: (row: string, index: number) => void
 }): React.JSX.Element {
-  const { rowKey, index, item, center, pillLength, pillThickness, activeSV, onActivate } = props
+  const { rowKey, index, item, center, slotLength, slotThickness, activeSV, onActivate } = props
   const box: ViewStyle = props.vertical
-    ? { position: 'absolute', top: center - pillLength / 2, left: BAR_PADDING, height: pillLength, width: pillThickness }
-    : { position: 'absolute', left: center - pillLength / 2, top: BAR_PADDING, width: pillLength, height: pillThickness }
+    ? { position: 'absolute', top: center - slotLength / 2, left: BAR_PADDING, height: slotLength, width: slotThickness }
+    : { position: 'absolute', left: center - slotLength / 2, top: BAR_PADDING, width: slotLength, height: slotThickness }
   const restStyle = useAnimatedStyle(() => ({ opacity: activeSV.get() === index ? 0 : 1 }))
   const activeStyle = useAnimatedStyle(() => ({ opacity: activeSV.get() === index ? 1 : 0 }))
   const testID = `bar-${rowKey === 'group' ? 'group' : 'sub'}-${item.key}`

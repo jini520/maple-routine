@@ -127,7 +127,7 @@ function styleOf(testID: string): Record<string, unknown> {
   return Object.assign({}, ...[screen.getByTestId(testID, ALL).props.style].flat(2)) as Record<string, unknown>
 }
 
-/** 행 바의 시작에서 그 칸 가운데까지. 칸 상자는 알약 길이만큼 넓고 가운데에 선다. */
+/** 행 바의 시작에서 그 칸 가운데까지. 칸 상자는 iOS 알약 길이만큼 넓고 가운데에 선다. */
 function centerOf(testID: string): number {
   const style = styleOf(testID)
   return (style.left as number) + (style.width as number) / 2
@@ -139,17 +139,6 @@ function tapPosition(testID: string): number {
   const fullLengthPx = styleOf('bar-content').width as number
   const subRow = resolveBarRowLayout({ fullLengthPx, groupSlots: BAR_GROUPS.length, sub: true, paddingPx: BAR_PADDING })
   return subRow.offsetPx + centerOf(testID)
-}
-
-/** 알약 상자의 시작. 알약이 선 칸 가운데에서 알약 길이의 반만큼 앞이다. */
-function pillStart(): number {
-  const transform = getAnimatedStyle(screen.getByTestId('bar-pill')).transform as { translateX: number }[]
-  return transform[0].translateX
-}
-
-/** 그 칸에 알약이 섰을 때 알약 상자의 시작. 그룹 행 칸만 쓴다. */
-function pillStartAt(testID: string): number {
-  return centerOf(testID) - (styleOf(testID).width as number) / 2
 }
 
 /**
@@ -285,39 +274,37 @@ describe('실제 내비게이터 위에서', () => {
 })
 
 describe('누르는 순간과 뗀 순간', () => {
+  // 안드로이드 바에는 알약이 없고 시간을 두고 움직이는 것이 없다. 새 페이지의 첫 그리기가 UI 스레드를 멈추게 해서, 그 사이에
+  // 도는 움직임은 멈췄다가 튄다. 누른 결과는 손을 뗀 프레임에 선택 색 하나로 선다.
+  it('알약이 없다', async () => {
+    await renderBar(fakeNavigation())
+
+    expect(screen.queryByTestId('bar-pill', ALL)).toBeNull()
+    expect(screen.queryByTestId('bar-pill-plate', ALL)).toBeNull()
+  })
+
   // 바 전체가 누르기 제스처 하나를 받는다. 자리는 바 상자 시작에서 잰다. 그룹 행 바는 바 상자 시작에서 시작한다.
-  it('같은 행의 다른 칸을 누르면 손을 떼기 전에 알약이 그 칸으로 간다', async () => {
+  it.each([
+    ['같은 행의 다른 칸', 'bar-group-utility'],
+    ['하위가 있는 그룹', 'bar-group-schedule'],
+    ['선택 칸', 'bar-group-today'],
+  ])('%s을 누르고 있는 동안에는 바가 그대로이고 이동하지 않는다', async (_name, testID) => {
     const navigation = fakeNavigation()
     await renderBar(navigation)
 
-    await touchDown('bar-group-utility')
-
-    expect(pillStart()).toBeCloseTo(pillStartAt('bar-group-utility'), 0)
-    expect(navigation.openLayer).not.toHaveBeenCalled()
-    shownBar('group', 'bar-group-today')
-  })
-
-  // 하위가 있는 그룹은 손을 떼면 행이 바뀌고, 선택 칸은 이동이 없다. 둘 다 누르는 동안 알약이 갈 곳이 없다.
-  it.each([
-    ['하위가 있는 그룹', 'bar-group-schedule'],
-    ['선택 칸', 'bar-group-today'],
-  ])('%s을 누르는 동안에는 알약이 움직이지 않는다', async (_name, testID) => {
-    await renderBar(fakeNavigation())
-    const before = pillStart()
-
     await touchDown(testID)
 
-    expect(pillStart()).toBe(before)
+    shownBar('group', 'bar-group-today')
+    expect(navigation.openLayer).not.toHaveBeenCalled()
   })
 
-  it('바 밖으로 나가 누름이 풀리면 알약이 선택 칸으로 돌아오고 이동하지 않는다', async () => {
+  it('바 밖으로 나가 누름이 풀리면 바가 그대로이고 이동하지 않는다', async () => {
     const navigation = fakeNavigation()
     await renderBar(navigation)
 
     await touchDown('bar-group-utility')
     await release('bar-group-utility', false)
 
-    expect(pillStart()).toBeCloseTo(pillStartAt('bar-group-today'), 0)
     expect(navigation.openLayer).not.toHaveBeenCalled()
     shownBar('group', 'bar-group-today')
   })
@@ -327,11 +314,24 @@ describe('누르는 순간과 뗀 순간', () => {
     await renderBar(navigation)
 
     await tap('bar-group-utility')
-    await settle()
 
     expect(navigation.openLayer).toHaveBeenCalledWith('Groups', 'Utility')
     shownBar('group', 'bar-group-utility')
-    expect(pillStart()).toBeCloseTo(pillStartAt('bar-group-utility'), 0)
+  })
+
+  // ← 원은 누르는 동안 커지지도 누름 바탕이 깔리지도 않는다. 뗀 프레임에 행이 바뀌는 것이 누른 결과다.
+  it('← 원은 누르는 동안 모양이 그대로다', async () => {
+    await renderBar(fakeNavigation(), 'Boss', 'Utility')
+    const before = getAnimatedStyle(screen.getByTestId('bar-back-circle'))
+
+    await act(async () => {
+      tapHandlers().onBegin({ x: 10, y: 10 } as never)
+    })
+    await settle()
+
+    expect(getAnimatedStyle(screen.getByTestId('bar-back-circle'))).toEqual(before)
+    expect(before.transform).toBeUndefined()
+    expect(screen.queryByTestId('bar-back-fill', ALL)).toBeNull()
   })
 
   it('하위 행에서 ← 자리를 두드리면 한 단 올라간다', async () => {
@@ -369,8 +369,8 @@ describe('자리와 판', () => {
     expect(styleOf('bottom-bar').bottom).toBe(34)
   })
 
-  // 안드로이드에는 유리가 없고 흉내 내지 않는다. 바 판과 ← 판은 불투명 판에 그림자이고, 쉬는 알약은 테마 `pill` 색 판이다.
-  it('바 · ← 판은 불투명 판이고 쉬는 알약은 pill 색 판이다', async () => {
+  // 안드로이드에는 유리가 없고 흉내 내지 않는다. 바 판과 ← 판은 불투명 판에 그림자다.
+  it('바 · ← 판은 불투명 판이다', async () => {
     const definition = (jobThemes as Record<ThemeName, ThemeDefinition>)['엔젤릭버스터']
     setThemeAppearance('엔젤릭버스터', definition)
     await renderBar(fakeNavigation())
@@ -382,7 +382,6 @@ describe('자리와 판', () => {
       // `elevation` 을 함께 쓰면 안드로이드에서 그림자가 두 번 그려진다.
       expect(styleOf(testID).elevation).toBeUndefined()
     }
-    expect(styleOf('bar-pill-plate').backgroundColor).toBe(colors.pill)
     expect(screen.queryByTestId('bar-glass')).toBeNull()
   })
 })

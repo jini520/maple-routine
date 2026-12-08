@@ -67,6 +67,12 @@ describe('안드로이드 바는 UI 스레드에서만 움직인다', () => {
     expect(android).not.toMatch(/\b(FadeIn|FadeOut|LinearTransition|Layout)\b/)
   })
 
+  // 새 페이지의 첫 그리기가 UI 스레드를 35~185ms 멈추게 해서, 시간을 두고 도는 움직임은 멈췄다가 튄다. 바는 누른 결과를 한 프레임에 바꾼다.
+  it('시간을 두고 움직이는 애니메이션을 쓰지 않는다', () => {
+    expect(android).not.toMatch(/\bwith(Spring|Timing|Decay|Sequence|Delay|Repeat)\b/)
+    expect(android).not.toMatch(/\b[A-Z_]+_SPRING\b/)
+  })
+
   // 배치 값(폭 · 자리 · 여백)을 바꾸면 프레임마다 다시 배치하고 다시 그린다. 새 페이지를 그리는 동안에는 그 일이 밀려 바가 멈췄다가 튄다.
   it('애니메이션 스타일은 transform 과 opacity 만 낸다', () => {
     const bodies = animatedStyleBodies(android)
