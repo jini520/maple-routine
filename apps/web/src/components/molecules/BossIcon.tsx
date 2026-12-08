@@ -1,5 +1,5 @@
 import { bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
-import { getBossPortraitIconCrop, getBossPortraitUrl } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitIconArt } from '@maple-routine/core/lib/assets/asset-lookup'
 
 import { CropImage } from '../atoms/CropImage'
 
@@ -28,7 +28,7 @@ export function BossIcon({
   const portrait = bossPortraitAssetIdOf(bossKey)
   return (
     <span className={`block shrink-0 overflow-hidden bg-panel ${faded ? 'opacity-45' : ''}`} style={{ borderRadius: shape === 'circle' ? size / 2 : size * 0.28 }}>
-      <CropImage image={getBossPortraitUrl(portrait)} crop={getBossPortraitIconCrop(portrait)} size={size} label={label} />
+      <CropImage {...bossPortraitIconArt(portrait)} size={size} label={label} />
     </span>
   )
 }

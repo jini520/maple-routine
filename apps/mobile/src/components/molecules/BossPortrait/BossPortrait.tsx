@@ -6,13 +6,13 @@
  *
  * `FadedIllustration` 과 달리 필터·투명도·베일이 없다. 이 그림은 글자 뒤로 안 깔린다.
  *
- * @see. 원형 아이콘 전용 크롭 표를 따로 두는 이유가 거기 있다.
+ * 그림은 원형 아이콘 크롭(`boss_portrait_icon`)으로 찾는다. 작은 원은 넓은 카드와 잘 보이는 자리가 달라 크롭 종류가 따로다.
  */
+import { Image as CoverImage } from 'expo-image'
 import { Image, View } from 'react-native'
 
-import { getBossPortraitIconCrop, getBossPortraitUrl } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitIconArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import { imageNaturalSize } from '../../../lib/image-aspect'
-import type { ImageCrop } from '@maple-routine/core/lib/image-crop'
 import { imageCropStyle, resolveImageCropLayout } from '../../../lib/image-crop-layout'
 
 import { Text } from '../../atoms'
@@ -23,13 +23,9 @@ export interface BossPortraitProps {
   label: string
   /** 상자 한 변(px). 기본 40. */
   size?: number
-  /** 안 주면 `portraitAssetId` 로 원형 아이콘 표에서 찾는다. */
-  crop?: ImageCrop
   /**
    * 모서리 모양. 기본 원형은 줄 안의 아바타 자리이고, `'square'` 는 격자에 서는 타일이다.
    * 원이 격자로 서면 네 모서리가 비어 칸 사이가 성겨 보인다.
-   *
-   * @see. 이 프롭이 거기서 생겼다.
    */
   shape?: 'circle' | 'square'
 }
@@ -38,9 +34,9 @@ export function BossPortrait(props: BossPortraitProps): React.JSX.Element {
   const size = props.size ?? 40
   // 플레이스홀더도 같은 모양을 쓴다. 그림 유무로 모서리가 갈리면 격자에서 그 칸만 튄다.
   const shapeClass = props.shape === 'square' ? 'rounded-lg' : 'rounded-full'
-  const url = getBossPortraitUrl(props.portraitAssetId)
+  const { image, crop } = bossPortraitIconArt(props.portraitAssetId)
 
-  if (url === null) {
+  if (image === null) {
     return (
       <View
         testID="boss-portrait"
@@ -53,8 +49,7 @@ export function BossPortrait(props: BossPortraitProps): React.JSX.Element {
     )
   }
 
-  const crop = props.crop ?? getBossPortraitIconCrop(props.portraitAssetId)
-  const layout = resolveImageCropLayout(crop, imageNaturalSize(url))
+  const layout = resolveImageCropLayout(crop, imageNaturalSize(image))
 
   return (
     <View
@@ -65,13 +60,23 @@ export function BossPortrait(props: BossPortraitProps): React.JSX.Element {
       // RN 의 `<Image>` 는 자식이라 부모의 둥근 모서리가 저절로 안 자른다. 명시적으로 잘라야 한다.
       className={`shrink-0 overflow-hidden ${shapeClass}`}
     >
-      <Image
-        testID="boss-portrait-image"
-        source={url}
-        // 상자를 종횡비로 이미 맞췄다. `contain` 은 반올림 오차에서 레터박스를 남기고 `cover` 는 잘라낸다.
-        resizeMode={layout.kind === 'cover' ? 'cover' : 'stretch'}
-        style={imageCropStyle(layout)}
-      />
+      {layout.kind === 'cover' ? (
+        <CoverImage
+          testID="boss-portrait-image"
+          source={image}
+          contentFit="cover"
+          contentPosition={layout.position}
+          style={imageCropStyle(layout)}
+        />
+      ) : (
+        <Image
+          testID="boss-portrait-image"
+          source={image}
+          // 상자를 종횡비로 이미 맞췄다. `contain` 은 반올림 오차에서 레터박스를 남긴다.
+          resizeMode="stretch"
+          style={imageCropStyle(layout)}
+        />
+      )}
     </View>
   )
 }

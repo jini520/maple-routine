@@ -83,7 +83,7 @@
     },
     "molecules/BossPortrait": {
       "node": "95:67",
-      "hash": "2a4e95877b7fa178"
+      "hash": "c90515e483e136cd"
     },
     "molecules/BossRingPortrait": {
       "node": "899:13901",
@@ -131,7 +131,7 @@
     },
     "molecules/FadedIllustration": {
       "node": "97:255",
-      "hash": "25410a15f5f506de"
+      "hash": "e4033109f6a22da8"
     },
     "molecules/GroupHeader": {
       "node": "1046:9561",

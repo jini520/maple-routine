@@ -40,8 +40,7 @@ import { useRefetchStaleOnFocus } from '../../hooks/useRefetchStaleOnFocus'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
-import { getBossPortraitCrop, getBossPortraitUrl } from '@maple-routine/core/lib/assets/asset-lookup'
-import type { ImageCrop } from '@maple-routine/core/lib/image-crop'
+import { bossPortraitArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { MatchedBoss } from '@maple-routine/core/lib/boss/boss-matching'
 import { activeDifficultiesNow, bossNameOf, getMaxPartySize } from '@maple-routine/core/lib/boss/bosses'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
@@ -88,7 +87,6 @@ const PARTY_FILTER_LABELS: Record<PartyFilter, string> = {
 
 function BossCard(props: {
   boss: DisplayedBoss
-  crop?: ImageCrop
   partySize?: number
   /** 완료 자리의 배지. 차례(진행 불가 → 마감 → 완료)는 `bossCardStatus` 가 정한다. */
   status: BossCardStatus | null
@@ -96,8 +94,7 @@ function BossCard(props: {
   onEdit?: () => void
 }): React.JSX.Element {
   const { boss, partySize } = props
-  const portraitUrl = getBossPortraitUrl(boss.portraitAssetId)
-  const crop = props.crop ?? getBossPortraitCrop(boss.portraitAssetId)
+  const art = bossPortraitArt(boss.portraitAssetId)
   // 보스 표에 없는 보스는 API 원문으로 선다.
   const bossName = bossNameOf(boss.bossKey, boss.apiName)
   const editable = props.onEdit !== undefined
@@ -117,7 +114,7 @@ function BossCard(props: {
       className="rounded-[14px] active:scale-[.985]"
     >
       <IllustratedCard className="relative h-14 overflow-hidden">
-        <FadedIllustration source={portraitUrl} crop={crop} />
+        <FadedIllustration source={art.image} crop={art.crop} />
 
         <View className="h-full flex-row items-center justify-between px-[14px]">
           <View className="flex-row items-center gap-2">

@@ -11,7 +11,7 @@ const ART_FADE = 'linear-gradient(to right, #000 0%, #000 38%, transparent 76%, 
  * 56 높이 그림 카드(컨텐츠 · 보스 줄)의 바탕 그림. 반투명(50%)으로 깔고 오른쪽으로 흐려진다. 흐린 줄(`dim`)은 더 옅게(20%) 둔다.
  * 그림이 없으면 아무것도 그리지 않는다. 그림을 모를 때 비슷한 그림을 붙이면 틀린 것을 그리는 셈이다.
  *
- * @example <RowArt image={getBossPortraitUrl(id)} crop={getBossPortraitCrop(id)} />
+ * @example <RowArt {...bossPortraitArt(id)} />
  */
 export function RowArt({ image, crop, dim = false }: { readonly image: ImageAssetRef | null; readonly crop: ImageCrop; readonly dim?: boolean }) {
   if (image === null) return null

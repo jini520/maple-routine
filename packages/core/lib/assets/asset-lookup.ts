@@ -7,17 +7,18 @@
  * **없으면 `null` 이고 화면이 비운다.** 비슷한 그림을 갖다 붙이면 틀린 것을 그리는 셈이다.
  */
 import type { MesoBoostId } from '../cashbook/hunting-meso'
+import type { ImageCropType } from '../../types/game-data'
 import type { ForceType } from '../../types/hunting-grounds'
 import type { ImageAssetRef } from '../../types/image-asset'
 import { cashbookCategoryOf } from '../cashbook/categories'
 import { findHuntLoot } from '../cashbook/hunt-loot'
 import { findDropItem } from '../drop/drop-items'
-import type { ImageCrop } from '../image-crop'
+import { COVER_CROP, type CroppedArt } from '../image-crop'
 import { findMvpGrade, type MvpGradeKey } from '../mvp/grades'
 import { findWorld } from '../world/worlds'
 import { appImage, type AppImageKey } from './app-images'
 import { assetImage } from './asset-files'
-import { imageCropOf } from './image-crops'
+import { cutCropOf, imageCropOf } from './image-crops'
 
 export { appImage, appImageFrames } from './app-images'
 
@@ -26,32 +27,40 @@ export function getAssetImage(assetId: string | null | undefined): ImageAssetRef
   return assetImage(assetId)
 }
 
-// 보스 초상
+// 크롭으로 잘라 쓰는 그림
+
+const NO_ART: CroppedArt = { image: null, crop: COVER_CROP }
 
 /**
- * 같은 그림이라도 카드 bleed · 원형 아이콘 · 모달 띠는 잘 보이는 자리가 달라 크롭 표가 셋이다. 값은 운영자가 관리 화면에서
- * 눈으로 맞춘다.
+ * 크롭 종류 하나로 그릴 그림. 서버가 그 크롭대로 잘라 둔 그림(`cut:<크롭 종류>:<원본 그림 id>`)이 있으면 그것을 덮어 그리고,
+ * 없으면 원본을 크롭 줄대로 놓는다. 서버가 자르지 못한 짝과 자른 그림이 없는 옛 사본이 원본으로 그린다.
  */
-export function getBossPortraitUrl(portraitAssetId: string | null): ImageAssetRef | null {
-  return assetImage(portraitAssetId)
+function croppedArtOf(type: ImageCropType, assetId: string | null | undefined): CroppedArt {
+  if (assetId == null) return NO_ART
+  const cut = assetImage(`cut:${type}:${assetId}`)
+  if (cut !== null) return { image: cut, crop: cutCropOf(type, assetId) }
+  const original = assetImage(assetId)
+  return original === null ? NO_ART : { image: original, crop: imageCropOf(type, assetId) }
 }
 
-export function getBossPortraitCrop(portraitAssetId: string | null): ImageCrop {
-  return imageCropOf('boss_portrait', portraitAssetId)
+/**
+ * 보스 초상의 카드 그림. 같은 초상이라도 카드 · 원형 아이콘은 잘 보이는 자리가 달라 크롭 종류가 둘이고, 서버도 따로 자른다.
+ * 컨텐츠 배경 초상(에픽 던전)도 같은 크롭 종류다.
+ */
+export function bossPortraitArt(portraitAssetId: string | null | undefined): CroppedArt {
+  return croppedArtOf('boss_portrait', portraitAssetId)
 }
 
-export function getBossPortraitIconCrop(portraitAssetId: string | null): ImageCrop {
-  return imageCropOf('boss_portrait_icon', portraitAssetId)
+/** 보스 초상의 원형 아이콘. 자른 그림은 정사각이라 어느 크기의 상자에도 그대로 맞는다. */
+export function bossPortraitIconArt(portraitAssetId: string | null | undefined): CroppedArt {
+  return croppedArtOf('boss_portrait_icon', portraitAssetId)
 }
 
 // 일일·주간 퀘스트 지역
 
-export function getDailyQuestBackgroundUrl(backgroundAssetId: string | null): ImageAssetRef | null {
-  return assetImage(backgroundAssetId)
-}
-
-export function getDailyQuestRegionCrop(backgroundAssetId: string | null): ImageCrop {
-  return imageCropOf('daily_quest_region', backgroundAssetId)
+/** 컨텐츠 카드에 까는 지역 지도. */
+export function dailyQuestRegionArt(backgroundAssetId: string | null | undefined): CroppedArt {
+  return croppedArtOf('daily_quest_region', backgroundAssetId)
 }
 
 /** 컨텐츠 카드의 지역 아이콘. 컨텐츠 표의 `regionIcon` 그림이다. */

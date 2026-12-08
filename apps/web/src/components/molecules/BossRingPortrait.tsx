@@ -1,5 +1,5 @@
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
-import { getBossPortraitIconCrop, getBossPortraitUrl } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitIconArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import { DIFFICULTY_BADGE_COLORS } from '@maple-routine/tokens/difficulty-badge'
 import { useId } from 'react'
@@ -59,8 +59,7 @@ export function BossRingPortrait({
     >
       <span className="absolute" style={{ left: PORTRAIT_INSET, top: PORTRAIT_INSET }}>
         <CropImage
-          image={getBossPortraitUrl(portraitAssetId)}
-          crop={getBossPortraitIconCrop(portraitAssetId)}
+          {...bossPortraitIconArt(portraitAssetId)}
           size={portraitSize}
           className="rounded-full bg-field"
         />

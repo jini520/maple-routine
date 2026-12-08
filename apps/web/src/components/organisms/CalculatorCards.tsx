@@ -1,7 +1,7 @@
 'use client'
 
 import { legendPercent, totalLegendRows, type TotalCharacter, type TotalLegendRow } from '@maple-routine/core/features/boss-profit-calculator/total-legend'
-import { getBossPortraitIconCrop, getBossPortraitUrl } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitIconArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import { formatEok, type CalculatorBoss } from '@maple-routine/core/lib/boss/boss-profit-calculator'
 import { activeDifficultiesNow, bossNameOf, bossPortraitAssetIdOf, bossShortNameOf, getMaxPartySize, WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/bosses'
 import { formatShareRatio } from '@maple-routine/core/lib/boss/party-shares'
@@ -154,7 +154,7 @@ export function CalcBossRow({
   const ratio = formatShareRatio(boss.shares)
   return (
     <div className="flex gap-3 px-3.5 py-2.5">
-      <CropImage image={getBossPortraitUrl(portrait)} crop={getBossPortraitIconCrop(portrait)} size={40} className="shrink-0 rounded-full bg-hover" />
+      <CropImage {...bossPortraitIconArt(portrait)} size={40} className="shrink-0 rounded-full bg-hover" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-baseline justify-between gap-2">
           <span className="truncate text-sm font-bold text-text">{name}</span>

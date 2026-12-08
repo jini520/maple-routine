@@ -1,6 +1,6 @@
 'use client'
 
-import { getBossPortraitCrop, getBossPortraitUrl } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { PartyShares } from '@maple-routine/core/lib/boss/party-shares'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import { useState } from 'react'
@@ -50,7 +50,7 @@ export function BossManageRow({
   const manual = tracked !== undefined
   return (
     <div className="relative h-14 overflow-hidden rounded-xl bg-media-surface">
-      <RowArt image={getBossPortraitUrl(portraitAssetId)} crop={getBossPortraitCrop(portraitAssetId)} dim={dimmed} />
+      <RowArt {...bossPortraitArt(portraitAssetId)} dim={dimmed} />
       {/* 수동 모드는 줄 전체가 추적 토글이다. 내용 뒤에 깔고 고르개 · 파티 요약 밖의 누름이 이 토글로 간다. 고르개를 토글 안에 넣으면 둘이 한 덩어리로 읽힌다. */}
       {manual ? (
         <button
