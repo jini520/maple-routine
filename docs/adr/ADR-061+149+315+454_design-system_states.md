@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-060 · ADR-061 · ADR-062 · ADR-063 · ADR-083 · ADR-116 결정 4 · ADR-141 · ADR-231 · ADR-289 결정 1
-> 관련 소스: `components/molecules/{EmptyState,LoadingState,ErrorState,DataFreshness}/` · `components/atoms/{Spinner,ProgressBar,Skeleton}/` · `components/organisms/Toast/` · `features/toast/store.ts` · `features/refresh/freshness.ts` · `hooks/useLoopedValue.ts`
+> 관련 소스: `components/molecules/{EmptyState,LoadingState,ErrorState,DataFreshness}/` · `components/atoms/{Spinner,ProgressBar,Skeleton}/` · `components/organisms/Toast/` · `features/toast/store.ts` · `features/refresh/freshness.ts` · `hooks/useLoopedValue.ts` · `apps/mobile/patches/react-native-reanimated+*.patch`
 
 ## 배경
 
@@ -219,8 +219,9 @@ Reanimated 4.5.5 는 애니메이션이 걸린 뷰가 지워진 뒤에도 그 �
 - `apps/mobile/patches/react-native-reanimated+4.5.5.patch` 에서, 쓰기 전에 `MountingManager.getViewExists` 로 뷰가
   있는지 보고 없으면 건너뛴다. 쓰지 못한 값은 Reanimated 의 속성 목록에 남아 다음 커밋 때 화면 트리에 들어간다.
 - 그래도 쓰기가 실패하면 스택 없이 원인 한 줄만 적는다. 스택을 만들어 로그로 쓰는 데 한 번에 0.3ms 쯤 들었다.
-- Reanimated 4.7.2 에 같은 고침이 있다. 4.7.2 는 RN 0.86 을 지원하지만 worklets 를 0.10 에서 0.13 으로 함께 올려야 해서,
-  그 고침만 패치로 옮겼다.
+- Reanimated 4.7.1 부터 같은 고침이 있지만 판을 올리지 않고 그 고침만 패치로 옮겼다. 4.7 은 worklets 를 0.13 으로 함께
+  올려야 하는데 Expo SDK 57 은 worklets 0.10 과 짝이다. 그리고 4.7 의 새 레이아웃 애니메이션 엔진에서는 하단바 하위 줄
+  (`entering` 을 단 행)이 투명하게 남아 보이지 않았다.
 
 ## 테스트
 
