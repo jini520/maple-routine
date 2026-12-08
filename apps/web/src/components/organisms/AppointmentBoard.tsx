@@ -101,7 +101,7 @@ function Lane({
       className={`flex shrink-0 flex-col gap-2 rounded-[20px] px-1.5 py-[11px] ${today ? 'bg-accent-soft' : 'bg-panel'}`}
       style={{ width: LANE_WIDTH }}
     >
-      <div className="flex items-center gap-[5px]">
+      <div className="flex items-center gap-[5px] px-1.5">
         <span className={`text-base font-bold ${today ? 'text-accent-ink' : 'text-text'}`}>{WEEKDAY_LABELS[date.getUTCDay()]}</span>
         <span className="text-xs text-text-muted tabular-nums">{`${date.getUTCMonth() + 1}/${date.getUTCDate()}`}</span>
         {today ? <span className="rounded-full bg-accent px-1.5 py-px text-xs font-bold text-on-accent">오늘</span> : null}
