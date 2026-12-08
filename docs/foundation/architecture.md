@@ -69,7 +69,7 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
 ├── scripts/      내보낸 파일 검사(check-export.mjs. pnpm build:web 이 빌드 뒤에 돌린다) · 웹 디자인 시스템 아티팩트에 올릴 부품 묶음 · 카드 ·
 │                 토큰 만들기(design-system.mjs. 토큰은 design-tokens.mjs) · 올린 때의 해시 기록(design-record.json)
 ├── design-system/  웹 디자인 시스템의 미리보기 카드. previews/ 가 components/ 와 같은 경로의 카드 소스이고, demo.ts 가 카드의 데모 값,
-│                 setup.ts 가 카드를 그리기 전에 거는 그림 주소 · 메이플 ID 이름이다. 웹 빌드에는 들지 않는다
+│                 notices.ts 가 카드의 운영 공지, setup.ts 가 카드를 그리기 전에 거는 그림 주소 · 메이플 ID 이름이다. 웹 빌드에는 들지 않는다
 ├── public/       주소 그대로 내는 파일. landing/ 은 비로그인 홈의 그림이다
 └── src/
     ├── app/          페이지(App Router). 폴더 경로가 주소이고, layout.tsx 가 모든 페이지의 틀 · 테마 스크립트 · 색을 건다.
