@@ -3,7 +3,7 @@
 import { groupBossesByCharacter } from '@maple-routine/core/features/party-appointments/boss-groups'
 import type { PickerTile } from '@maple-routine/core/features/party-appointments/boss-picker'
 import { bossPortraitAssetIdOf, bossShortNameOf } from '@maple-routine/core/lib/boss/bosses'
-import { getBossPortraitIconCrop, getBossPortraitUrl } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitIconArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import { BOSS_DIFFICULTIES, type BossDifficulty } from '@maple-routine/core/types'
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
 import { Check } from 'lucide-react'
@@ -60,8 +60,7 @@ function Tile({
     >
       <span className="relative size-12">
         <CropImage
-          image={getBossPortraitUrl(portrait)}
-          crop={getBossPortraitIconCrop(portrait)}
+          {...bossPortraitIconArt(portrait)}
           size={48}
           className="rounded-full bg-hover transition-transform group-enabled:group-hover:scale-105"
         />

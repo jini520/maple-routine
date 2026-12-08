@@ -8,6 +8,7 @@
  * @see docs/features/today.md 남은 스케줄과 공유 컨텐츠
  */
 
+import { Image as CoverImage } from 'expo-image'
 import { Image, View } from 'react-native'
 
 import { Badge, Text } from '../../../components/atoms'
@@ -51,13 +52,16 @@ function QuestIcon(props: {
       // RN 의 `<Image>` 는 부모의 둥근 모서리에 저절로 잘리지 않아 상자가 자른다.
       className="shrink-0 overflow-hidden rounded-[4px] bg-surface-2"
     >
-      {layout !== null && (
-        <Image
+      {layout.kind === 'cover' ? (
+        <CoverImage
           testID="schedule-quest-icon-image"
           source={props.image}
-          resizeMode={layout.kind === 'cover' ? 'cover' : 'stretch'}
+          contentFit="cover"
+          contentPosition={layout.position}
           style={imageCropStyle(layout)}
         />
+      ) : (
+        <Image testID="schedule-quest-icon-image" source={props.image} resizeMode="stretch" style={imageCropStyle(layout)} />
       )}
     </View>
   )

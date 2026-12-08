@@ -35,7 +35,7 @@ core 소스(`packages/core/`)
 | `storage/boss-party-settings.ts` | 파티 설정(SQLite `boss_split_settings`) |
 | `storage/boss-party-period-overrides.ts` | 미완료 행에서 그 기간만 고친 파티 값(SQLite `boss_profit_entries` 에서 처치 전 줄의 분배 칸) |
 | `storage/manual-completion-banner.ts` | 직접 완료 안내 줄을 닫은 주(Preferences `dismissedManualCompletion`) |
-| `lib/assets/image-crops.ts` | 일러스트 크롭 표. 서버 게임 데이터의 `imageCrops` 칸에서 `boss_portrait` · `boss_portrait_icon`(카드 · 원형 초상화). 보스 관리 카드도 `boss_portrait` 를 쓴다 |
+| `lib/assets/asset-lookup.ts` · `lib/assets/image-crops.ts` | 보스 초상의 카드 그림(`bossPortraitArt`)과 원형 초상화(`bossPortraitIconArt`). 서버가 게임 데이터 `imageCrops` 칸의 크롭(`boss_portrait` · `boss_portrait_icon`)대로 잘라 둔 그림을 찾고, 없으면 원본과 크롭을 준다([[ADR-020]] 결정 19). 보스 관리 카드도 카드 그림을 쓴다 |
 
 앱 소스(`apps/mobile/src/`)
 

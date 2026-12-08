@@ -1,15 +1,24 @@
-// 보스 초상. 네 케이스가 다 선다. 2줄 규칙과 이미지 분기 둘, 그리고 크롭을 RN 기하로 옮긴
-// 결과를 함께 본다.
+// 보스 초상. 2줄 규칙과 그림 분기, 그리고 그림을 상자에 놓는 두 길을 본다.
 //
-// **jest 에서 그림의 고유 크기는 없다**(에셋이 `{ testUri }` 대역이다. 의
-// `image-asset.native.ts`). 그래서 크롭이 있어도 배치는 `cover` 폴백으로 떨어진다. 여기서 지킬 수
-// 있는 계약은 **어느 분기로 가는가**(그림이 있으면 `<Image>`, 없으면 `?`)이고, 퍼센트 배치가 맞게
-// 나오는지는 `lib/__tests__/image-crop.test.ts` 의 순수 함수 케이스가 든다.
+// 서버가 크롭대로 자른 원형 아이콘이 있으면 `expo-image` 로 상자를 덮는다. 자른 그림이 없으면 원본을 크롭 줄대로 RN `<Image>` 에
+// 놓는다. 퍼센트 배치가 맞게 나오는지는 `lib/__tests__/image-crop-layout.test.ts` 의 순수 함수 케이스가 든다.
 import { flattenStyle, renderAtom, 기본테마 } from '../../../__tests__/render-atom'
 import { assetIdOfPath } from '../../../../assets/__tests__/asset-uri'
+import { assetFilesTable } from '@maple-routine/core/lib/assets/asset-files'
 import { BossPortrait } from '../BossPortrait'
 
 const 루시드 = assetIdOfPath('bosses/lucid.webp') ?? null
+
+const fixtureFiles = assetFilesTable.get()
+afterEach(() => assetFilesTable.set(fixtureFiles))
+
+/** 서버가 자른 루시드의 원형 아이콘을 그림 목록에 더한다. fixture 는 자르기 전의 응답이라 원본만 든다. */
+function addCutIcon(): string {
+  const sha = 'e'.repeat(64)
+  const cut = { id: `cut:boss_portrait_icon:${루시드}`, file: `${sha}.webp`, sha256: sha, sizeBytes: 10, width: 144, height: 144 }
+  assetFilesTable.set({ ...fixtureFiles, files: [...fixtureFiles.files, cut] })
+  return cut.file
+}
 
 describe('BossPortrait', () => {
   it('그림이 있는 초상은 원형으로 잘린 이미지다', async () => {
@@ -88,4 +97,23 @@ describe('BossPortrait', () => {
     expect(getByText('?')).toBeTruthy()
   })
 
+  // RN `<Image>` 의 `cover` 는 늘 가운데에 놓아 세로 자리를 줄 수 없어서, 자른 그림은 `expo-image` 가 덮는다.
+  it('서버가 자른 원형 아이콘이 있으면 그 그림으로 상자를 덮는다', async () => {
+    const file = addCutIcon()
+    const { getByTestId } = await renderAtom(<BossPortrait portraitAssetId={루시드} label="루시드" />)
+
+    const image = getByTestId('boss-portrait-image')
+    expect(JSON.stringify(image.props.source)).toContain(file)
+    expect(image.props.contentFit).toBe('cover')
+    expect(image.props.contentPosition).toEqual({ left: '50%', top: '45%' })
+  })
+
+  // 서버가 자르지 못한 짝과 자른 그림이 없는 옛 사본이 이 길이다. fixture 의 루시드 아이콘 크롭은 폭 230 · 35% · 45% 다.
+  it('자른 그림이 없으면 원본을 크롭 줄대로 놓는다', async () => {
+    const { getByTestId } = await renderAtom(<BossPortrait portraitAssetId={루시드} label="루시드" />)
+
+    const image = getByTestId('boss-portrait-image')
+    expect(image.props.resizeMode).toBe('stretch')
+    expect(flattenStyle(image.props.style)).toMatchObject({ width: '230%', left: '35%', top: '45%' })
+  })
 })

@@ -1,3 +1,4 @@
+import { COVER_CROP } from '../../image-crop'
 import { imageCropOf, imageCropsTable, parseImageCrops } from '../image-crops'
 
 describe('parseImageCrops', () => {
@@ -30,7 +31,7 @@ describe('imageCropOf', () => {
       positionXPercent: 50,
       positionYPercent: 20,
     })
-    expect(imageCropOf('daily_quest_region', 'zakum-id')).toEqual({ kind: 'cover' })
-    expect(imageCropOf('boss_portrait', null)).toEqual({ kind: 'cover' })
+    expect(imageCropOf('daily_quest_region', 'zakum-id')).toEqual(COVER_CROP)
+    expect(imageCropOf('boss_portrait', null)).toEqual(COVER_CROP)
   })
 })
