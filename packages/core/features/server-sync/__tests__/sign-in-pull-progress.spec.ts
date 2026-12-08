@@ -42,6 +42,14 @@ it('API 키 로그인은 받기를 시작할 때 첫 줄을 다 된 채로 띄�
   expect(useSignInPullStore.getState().phase).toBe('pulling')
 })
 
+// 휴대폰의 처음 올리기를 기다린 웹은 이미 로그인한 채 받는다. 로그인 확인이 도는 것처럼 보이면 다시 로그인하는 줄로 읽힌다.
+it('이미 로그인한 사람의 받기는 넥슨 로그인도 첫 줄을 다 된 채로 띄운다', () => {
+  beginSignInPull('nexon', { signedIn: true })
+
+  expect(rows()[0]).toEqual(['넥슨 로그인 확인', 'done', null])
+  expect(useSignInPullStore.getState().phase).toBe('pulling')
+})
+
 // 전체는 그때까지 받은 줄에 그 응답의 남은 줄을 더한 값이다. 첫 응답에만 세면 사람의 기록을 비우고 다시 받을 때 다시 오는 줄이 빠진다.
 it('묶음마다 표의 받은 줄과 전체 줄을 더해 보이고, 막대는 네 묶음의 전체 줄로 채운다', () => {
   beginSignInPull('nexon')

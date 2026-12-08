@@ -1,8 +1,9 @@
-// 내보낸 정적 파일 검사. 외부 스크립트가 없는지(브라우저 저장소의 로그인 정보를 다른 스크립트가 읽지 못하게), 테마 스크립트가
-// 본문보다 먼저 도는지, 앱의 개발자 키가 웹 번들에 들지 않았는지 본다.
+// 내보낸 정적 파일 검사. 외부 스크립트가 없는지(브라우저 저장소의 로그인 정보를 다른 스크립트가 읽지 못하게), 테마 스크립트와
+// 로그인 표시 스크립트가 본문보다 먼저 도는지, 앱의 개발자 키가 웹 번들에 들지 않았는지 본다.
 import { checkCss, checkHtml, checkSecrets, developerKeys } from '../check-export.mjs'
 
-const THEME = '<script>(function () { var root = document.documentElement; root.dataset.theme = "dark"; })();</script>'
+const SIGNED_IN = "<script>(function () { window.location.replace('/today'); })();</script>"
+const THEME = `${SIGNED_IN}<script>(function () { var root = document.documentElement; root.dataset.theme = "dark"; })();</script>`
 const page = (head, body = '<div>본문</div>') => `<!DOCTYPE html><html lang="ko"><head>${head}</head><body>${body}</body></html>`
 
 describe('내보낸 HTML', () => {
@@ -29,7 +30,12 @@ describe('내보낸 HTML', () => {
   })
 
   it('테마 스크립트가 head 에 없으면 잡는다', () => {
-    expect(checkHtml(page('<script src="/_next/a.js"></script>', THEME))).toEqual(['head 에 테마를 거는 스크립트가 없다'])
+    expect(checkHtml(page(`${SIGNED_IN}<script src="/_next/a.js"></script>`, THEME))).toEqual(['head 에 테마를 거는 스크립트가 없다'])
+  })
+
+  it('로그인한 브라우저를 today 로 보내는 스크립트가 head 에 없으면 잡는다', () => {
+    const themeOnly = THEME.slice(SIGNED_IN.length)
+    expect(checkHtml(page(themeOnly, SIGNED_IN))).toEqual(['head 에 로그인한 브라우저를 today 로 보내는 스크립트가 없다'])
   })
 
   it('바깥으로 나가는 링크(a)는 부르는 파일이 아니라 통과한다', () => {

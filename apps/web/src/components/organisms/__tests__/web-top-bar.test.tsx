@@ -60,6 +60,17 @@ function rightSide(): string[] {
   return [...(right?.querySelectorAll('a, button') ?? [])].map((each) => each.getAttribute('aria-label') ?? each.textContent ?? '')
 }
 
+describe('상단 바 로고', () => {
+  // `/` 로 보내면 셸이 today 로 다시 보내기 전에 비로그인 홈이 한 번 그려진다.
+  it('로그인하면 today 로, 비로그인은 비로그인 홈으로 간다', () => {
+    render()
+    expect(host.querySelector('a[aria-label="메이플 루틴 처음으로"]')?.getAttribute('href')).toBe('/today')
+
+    render({ signedIn: false, pathname: '/' })
+    expect(host.querySelector('a[aria-label="메이플 루틴 처음으로"]')?.getAttribute('href')).toBe('/')
+  })
+})
+
 describe('상단 바 오른쪽', () => {
   // 인벤토리 가방이 있던 자리에 다크 모드 · 설정을 둔다. 얼굴은 캐릭터 관리로 가는 길이라 그대로다.
   it('로그인하면 다크 모드 · 설정 · 얼굴 차례이고 가방이 없다', () => {

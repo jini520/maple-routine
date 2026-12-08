@@ -21,7 +21,7 @@ import { join } from 'node:path'
 const SRC = join(__dirname, '..')
 
 /**
- * 하단 안전영역을 **소유**하는 셋. 화면 파일은 아니지만 같은 값을 봐야 한다.
+ * 하단 안전영역을 **소유**하는 셸. 화면 파일은 아니지만 같은 값을 봐야 한다. 하단바는 iOS 와 안드로이드가 파일을 따로 둔다.
  *
  * `ToastStack` 이 여기 있는 것이 상단 가드와 다른 점이다. 토스트는 **바 위에 쌓이므로** 바가 뜨는
  * 높이에서 출발해야 하고, 여기만 인셋으로 남으면 안드로이드에서 토스트가 캡슐 위에 겹친다
@@ -31,7 +31,8 @@ const SRC = join(__dirname, '..')
  * `*Screen.tsx` 가 아니라서, 안 적으면 이 가드의 **사각**이 된다.
  */
 const SHELLS = [
-  join(SRC, 'components', 'organisms', 'BottomBar', 'BottomBar.tsx'),
+  join(SRC, 'components', 'organisms', 'BottomBar', 'BottomBar.ios.tsx'),
+  join(SRC, 'components', 'organisms', 'BottomBar', 'BottomBar.android.tsx'),
   join(SRC, 'components', 'organisms', 'Toast', 'ToastStack.tsx'),
   join(SRC, 'app', 'settings', 'SettingsActionBar.tsx'),
 ]

@@ -1,4 +1,4 @@
-import { APP_STORE_URL, PLAY_STORE_URL } from '@maple-routine/core/constants/links'
+import { APP_STORE_QR_URL, APP_STORE_URL, PLAY_STORE_URL } from '@maple-routine/core/constants/links'
 import { ChevronRight } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import type { ReactNode } from 'react'
@@ -53,10 +53,10 @@ export function LandingHero({ onSignInPress }: { readonly onSignInPress: () => v
           ))}
         </ol>
         <div className="mt-8 flex items-start gap-2.5">
-          <StoreDownload store="App Store" url={APP_STORE_URL}>
+          <StoreDownload store="App Store" url={APP_STORE_URL} qrValue={APP_STORE_QR_URL}>
             <ThemedImage light="/landing/app-store-light.webp" dark="/landing/app-store-dark.webp" alt="" className="h-11 w-[143px]" />
           </StoreDownload>
-          <StoreDownload store="Google Play" url={PLAY_STORE_URL}>
+          <StoreDownload store="Google Play" url={PLAY_STORE_URL} qrValue={PLAY_STORE_URL}>
             <img src="/landing/google-play.webp" alt="" className="h-11 w-[148px]" />
           </StoreDownload>
         </div>
@@ -65,17 +65,40 @@ export function LandingHero({ onSignInPress }: { readonly onSignInPress: () => v
   )
 }
 
+/** QR 가운데 앱 아이콘의 크기. QR 88 의 30% 안이어야 오류 정정 H 가 가린 칸을 메워 읽힌다 */
+const QR_ICON_SIZE = 24
+
 /**
  * 스토어 하나의 QR 과 배지. PC 로 보는 사람은 QR 을 휴대폰 카메라로 찍어 받고, 휴대폰으로 보는 사람은 배지를 누른다.
  *
- * QR 은 배지 링크와 같은 주소로 그려 둘이 다른 곳으로 가지 않는다. 다크에서도 흰 바탕에 검은 칸이다. 밝기를 뒤집은 QR 은 읽지 못하는
- * 카메라가 있기 때문이다.
+ * QR 은 애플 마케팅 도구의 QR 처럼 오류 정정 H 로 그리고 가운데 칸을 비워 앱 아이콘을 얹는다. 두 스토어가 같은 모양이다. 다크에서도 흰
+ * 바탕에 검은 칸이다. 밝기를 뒤집은 QR 은 읽지 못하는 카메라가 있기 때문이다.
  */
-function StoreDownload({ store, url, children }: { readonly store: string; readonly url: string; readonly children: ReactNode }) {
+function StoreDownload({
+  store,
+  url,
+  qrValue,
+  children,
+}: {
+  readonly store: string
+  readonly url: string
+  readonly qrValue: string
+  readonly children: ReactNode
+}) {
   return (
     <div className="flex flex-col items-center gap-2">
       <span className="rounded-[12px] bg-white p-2">
-        <QRCodeSVG value={url} size={88} marginSize={0} bgColor="transparent" fgColor="#000000" role="img" aria-label={`${store} QR 코드`} />
+        <QRCodeSVG
+          value={qrValue}
+          size={88}
+          level="H"
+          marginSize={0}
+          bgColor="transparent"
+          fgColor="#000000"
+          imageSettings={{ src: '/landing/qr-app-icon.webp', width: QR_ICON_SIZE, height: QR_ICON_SIZE, excavate: true }}
+          role="img"
+          aria-label={`${store} QR 코드`}
+        />
       </span>
       <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`${store} 에서 받기`}>
         {children}

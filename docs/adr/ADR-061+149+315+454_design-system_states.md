@@ -1,8 +1,8 @@
-# ADR-061+149+315 빈 상태 · 로딩 · 실패 · 갱신 시각 · 토스트 · 안내 띠 표시
+# ADR-061+149+315+454 빈 상태 · 로딩 · 실패 · 갱신 시각 · 토스트 · 안내 띠 표시
 
 > 🟢 유효
 > 옛 번호: ADR-060 · ADR-061 · ADR-062 · ADR-063 · ADR-083 · ADR-116 결정 4 · ADR-141 · ADR-231 · ADR-289 결정 1
-> 관련 소스: `components/molecules/{EmptyState,LoadingState,ErrorState,DataFreshness}/` · `components/atoms/{Spinner,ProgressBar,Skeleton}/` · `components/organisms/Toast/` · `features/toast/store.ts` · `features/refresh/freshness.ts` · `hooks/useLoopedValue.ts`
+> 관련 소스: `components/molecules/{EmptyState,LoadingState,ErrorState,DataFreshness}/` · `components/atoms/{Spinner,ProgressBar,Skeleton}/` · `components/organisms/Toast/` · `features/toast/store.ts` · `features/refresh/freshness.ts` · `hooks/useLoopedValue.ts` · `apps/mobile/patches/react-native-reanimated+*.patch`
 
 ## 배경
 
@@ -209,6 +209,20 @@ CTA 버튼은 문구가 가리키는 목적지가 앱 안에 있을 때만 단�
   결산 띠의 색은 [[ADR-058]] 결정 22, 점검 띠가 결산 띠와 같은 모양 · 색인 것은 [[ADR-022]] 결정 8, 직접 완료 띠는 [[ADR-037]] 결정 15 에 있다.
 - 언제 서고 언제 닫히는지는 지금처럼 띠마다의 스토어가 정한다. 부품은 그리기만 한다.
 
+### 결정 15. 안드로이드에서 Reanimated 는 지워진 뷰에 속성을 쓰지 않는다
+
+Reanimated 4.5.5 는 애니메이션이 걸린 뷰가 지워진 뒤에도 그 뷰에 속성을 동기로 쓰려 한다
+(`NativeProxy.synchronouslyUpdateUIProps`). 뷰가 없어 실패할 때마다 예외의 스택 전체를 로그로 남긴다. 통계의
+스켈레톤(`Skeleton` 65개)이 내용으로 바뀐 직후 이 실패가 3.8초 동안 9,365번 났다. 메인 스레드가 그동안 스택을
+로그로 쓰느라 앱이 멈췄고, 하단바를 눌러도 넘어가지 않았다(갤럭시 Z 플립3, #1463).
+
+- `apps/mobile/patches/react-native-reanimated+4.5.5.patch` 에서, 쓰기 전에 `MountingManager.getViewExists` 로 뷰가
+  있는지 보고 없으면 건너뛴다. 쓰지 못한 값은 Reanimated 의 속성 목록에 남아 다음 커밋 때 화면 트리에 들어간다.
+- 그래도 쓰기가 실패하면 스택 없이 원인 한 줄만 적는다. 스택을 만들어 로그로 쓰는 데 한 번에 0.3ms 쯤 들었다.
+- Reanimated 4.7.1 부터 같은 고침이 있지만 판을 올리지 않고 그 고침만 패치로 옮겼다. 4.7 은 worklets 를 0.13 으로 함께
+  올려야 하는데 Expo SDK 57 은 worklets 0.10 과 짝이다. 그리고 4.7 의 새 레이아웃 애니메이션 엔진에서는 하단바 하위 줄
+  (`entering` 을 단 행)이 투명하게 남아 보이지 않았다.
+
 ## 테스트
 
 | 파일 | 확인하는 것 |
@@ -217,6 +231,7 @@ CTA 버튼은 문구가 가리키는 목적지가 앱 안에 있을 때만 단�
 | `components/atoms/Button/__tests__/` | 결정 3: `busy` 면 라벨을 가리고 스피너를 겹치는지, 스피너의 호와 트랙이 라벨 색과 같은 토큰이고 트랙만 30% 인지 본다 |
 | `components/molecules/LoadingState/__tests__/LoadingState.test.tsx` | 결정 4: 점선을 쓰지 않는지, `page` 가 32px 스피너와 최소 높이를 갖는지 본다 |
 | `components/atoms/Skeleton/__tests__/Skeleton.test.tsx` | 결정 4: 모션 줄이기면 펄스를 걸지 않는지 본다. 호출부가 준 `style` 이 남는지도 본다. reanimated `Animated.View` 에 준 정적 스타일은 오류 없이 사라지기 때문이다 |
+| `apps/mobile/src/__tests__/reanimated-view-exists-policy.test.ts` | 결정 15: 패치 파일 · `patchedDependencies` 줄 · 실제로 깔린 `NativeProxy.kt` 에서, 동기 쓰기 전에 뷰가 있는지 보고 실패를 스택 없이 적는지 본다. 지워진 뷰에 쓰는 일은 안드로이드 네이티브 안에서 일어나 jest 로 볼 수 없어서 패치가 걸렸는지를 본다 |
 | `components/atoms/ProgressBar/__tests__/ProgressBar.test.tsx` | 결정 5: `thin` 이 트랙만 바꾸고 채움은 따라가는지, `animated` 일 때만 폭 트랜지션이 붙는지, `aria` 를 줄 때만 progressbar 역할을 내는지 본다 |
 | `components/molecules/ErrorState/__tests__/ErrorState.test.tsx` · `StaleBanner.test.tsx` | 결정 7: 버튼이 `action` 을 줄 때만 생기는지, 아이콘을 배지로 감싸지 않는지 본다 |
 | `features/schedule-sync/__tests__/use-sync-error-toast.spec.tsx` | 결정 8: 같은 실패 객체로는 한 번만 띄우고 새 실패에는 다시 띄우는지 본다. 결정 12: 네트워크 실패가 섞이면 캐릭터 수 대신 네트워크 문구를 띄우는지 본다 |
@@ -238,3 +253,4 @@ CTA 버튼은 문구가 가리키는 목적지가 앱 안에 있을 때만 단�
 - ADR-061 (2026-10-19): 옛 ADR-060 · 061 · 062 · 063 · 083 · 141 · 231 과 옛 ADR-116 결정 4 · 옛 ADR-289 결정 1 을 합쳐 처음 작성
 - ADR-149 (2026-11-01): 토스트의 테두리를 걷고 남은 시간을 링으로 옮겼다(결정 11). 같은 토스트는 한 장만 띄운다(결정 12)
 - ADR-315 (2026-11-24): 스피너를 링 하나로 바꾸고 단풍잎 스피너 둘을 걷었다(결정 13, 결정 2 지움). 안내 띠 셋을 `InfoStrip` 하나로 모은다(결정 14). Figma 디자인 시스템을 세우기 전에 부품을 정리하며 정했다. 스피너는 시안에서 링과 주 버튼 위 트랙 30% 를 골랐다(#1217)
+- ADR-454 (2026-12-08): 결정 15 를 더했다. 안드로이드에서 지워진 스켈레톤 뷰에 Reanimated 가 속성을 쓰려다 실패하고 스택을 로그로 쓰느라 통계를 처음 열 때 앱이 3.8초 멈췄다(#1463)

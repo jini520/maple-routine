@@ -92,6 +92,18 @@ export async function enqueueAllServerSyncRecords(): Promise<FirstServerSync> {
   return first
 }
 
+/**
+ * 처음 올리기 줄이 대기 표에 남았나. 넣기를 마친 시각까지 들어간 줄이다. 처음 동기화가 넣지 않았으면 없다. 새로 깐 앱의 안내가 이
+ * 기기가 올릴 기록을 가졌는지 본다. 넣은 뒤에 들어간 줄은 세지 않는다. 세면 캐릭터 설정을 마친 새 기기도 기록을 가진 기기가 된다.
+ */
+export async function hasFirstUploadRows(): Promise<boolean> {
+  const first = await getFirstServerSync()
+  if (first === null) return false
+  const db = await getBossProfitDb()
+  const { values } = await db.query(`SELECT 1 FROM server_sync_queue WHERE created_at <= ? LIMIT 1`, [first.queuedAt])
+  return (values ?? []).length > 0
+}
+
 /** 처음 동기화의 받기를 끝냈다. 그 뒤의 동기화는 평소처럼 올린 뒤 받는다. */
 export async function markFirstServerSyncPulled(first: FirstServerSync): Promise<void> {
   await setFirstServerSync({ ...first, pulled: true })

@@ -128,7 +128,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | ADR | 상태 | 카테고리 | 제목 |
 |---|---|---|---|
 | [ADR-001+084+235+241+247+338](./adr/ADR-001+084+235+241+247+338_utility_item-split.md) | 🟢 | utility | 판매 분배금 계산기 · 정산 금액 복사 · 비율 % 입력 · 유틸리티 도구 분류 · 웹 모양 도구 카드 |
-| [ADR-002+094+165+237+365+368](./adr/ADR-002+094+165+237+365+368_stats_overview.md) | 🟢 | stats | 통계 화면 |
+| [ADR-002+094+165+237+365+368+455](./adr/ADR-002+094+165+237+365+368+455_stats_overview.md) | 🟢 | stats | 통계 화면 |
 | [ADR-003+273+283+381](./adr/ADR-003+273+283+381_docs_writing-rules.md) | 🟢 | docs | 문서 · 주석 · 앱 문구 쓰는 규칙 |
 | [ADR-004+065](./adr/ADR-004+065_architecture_local-first-adapters.md) | 🟢 | architecture | 기기 저장소와 네이티브 어댑터 경계 |
 | [ADR-005+308+334+380+386+387+388](./adr/ADR-005+308+334+380+386+387+388_architecture_react-native.md) | ⚪ | architecture | React Native 앱 하나로 만들고, 웹과 한 저장소에 둔다 |
@@ -157,9 +157,9 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-028](./adr/ADR-028_character_tracking.md) | 🟢 | character | 추적 캐릭터 |
 | [ADR-029+108](./adr/ADR-029+108_character_manage.md) | 🟢 | character | 캐릭터 관리 화면 |
 | [ADR-030+371](./adr/ADR-030+371_character_selection.md) | 🟢 | character | 캐릭터 선택 |
-| [ADR-031+155+177+219](./adr/ADR-031+155+177+219_character_portrait.md) | 🟢 | character | 캐릭터 초상화 |
+| [ADR-031+155+177+219+450](./adr/ADR-031+155+177+219+450_character_portrait.md) | 🟢 | character | 캐릭터 초상화 |
 | [ADR-032+204+299](./adr/ADR-032+204+299_content-scheduler_cache.md) | 🟢 | content-scheduler | 스케줄러 응답 병합과 캐시 |
-| [ADR-033+274+358](./adr/ADR-033+274+358_content-scheduler_cards.md) | 🟢 | content-scheduler | 컨텐츠 카드와 완료 판정 |
+| [ADR-033+274+358+448](./adr/ADR-033+274+358+448_content-scheduler_cards.md) | 🟢 | content-scheduler | 컨텐츠 카드와 완료 판정 |
 | [ADR-034+175+298+311+360+372](./adr/ADR-034+175+298+311+360+372_content-scheduler_tracking-mode.md) | 🟢 | content-scheduler | 자동 · 수동 추적 모드와 컨텐츠 관리 · 두 관리 화면의 `저장` |
 | [ADR-035+359](./adr/ADR-035+359_content-scheduler_layout.md) | 🟢 | content-scheduler | 스케줄러 화면의 레일 아래 간격과 묶음 제목 |
 | [ADR-331](./adr/ADR-331_content-scheduler_shared-tab.md) | 🟢 | content-scheduler | 컨텐츠 스케줄러의 공유 탭과 `일일` 이름 |
@@ -190,18 +190,18 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-057+125+198+227+262+282+391](./adr/ADR-057+125+198+227+262+282+391_notice_feed.md) | 🟢 | notice | 운영자 공지와 넥슨 공지 |
 | [ADR-058+087+176+179+248+355+421+423](./adr/ADR-058+087+176+179+248+355+421+423_today_widgets.md) | 🟢 | today | today 위젯 격자 · MASPI 위젯 |
 | [ADR-089+218+249](./adr/ADR-089+218+249_today_quick-links.md) | 🟢 | today | today 빠른 이동 · 가계부 분류 칸 · MASPI · 거래 내역 칸 |
-| [ADR-059+136+224+346+348+370+377+384+385](./adr/ADR-059+136+224+346+348+370+377+384+385_navigation_stack.md) | 🟢 | navigation | 화면 스택과 하단바 |
+| [ADR-059+136+224+346+348+370+377+384+385+439](./adr/ADR-059+136+224+346+348+370+377+384+385+439_navigation_stack.md) | 🟢 | navigation | 화면 스택과 하단바 |
 | [ADR-060+073+079+085+088+107+109+130+133+314+376](./adr/ADR-060+073+079+085+088+107+109+130+133+314+376_design-system_components.md) | 🟢 | design-system | 공용 부품의 계층과 기본 부품 |
-| [ADR-061+149+315](./adr/ADR-061+149+315_design-system_states.md) | 🟢 | design-system | 빈 상태 · 로딩 · 실패 · 갱신 시각 · 토스트 · 안내 띠 표시 |
+| [ADR-061+149+315+454](./adr/ADR-061+149+315+454_design-system_states.md) | 🟢 | design-system | 빈 상태 · 로딩 · 실패 · 갱신 시각 · 토스트 · 안내 띠 표시 |
 | [ADR-062+082+091+106+119+123+129+131+134+141+148+240+316+332+352+379+447](./adr/ADR-062+082+091+106+119+123+129+131+134+141+148+240+316+332+352+379+447_design-system_sheets.md) | 🟢 | design-system | 시트 · 상단 시트 · 모달 · 팝오버 · 입력 카드 · ＋ 버튼 · 드롭다운 |
-| [ADR-063+080+113+116+146+184+223+268](./adr/ADR-063+080+113+116+146+184+223+268_design-system_layout.md) | 🟢 | design-system | 화면 틀 · 헤더 · 안전영역 · 글자 체계 · 화면 배율 · 글자 크기 페이지 |
+| [ADR-063+080+113+116+146+184+223+268+451](./adr/ADR-063+080+113+116+146+184+223+268+451_design-system_layout.md) | 🟢 | design-system | 화면 틀 · 헤더 · 안전영역 · 글자 체계 · 화면 배율 · 글자 크기 페이지 |
 | [ADR-064](./adr/ADR-064_design-system_refresh.md) | 🟢 | design-system | 당겨서 새로고침 |
 | [ADR-071+205+243+251](./adr/ADR-071+205+243+251_server_drop-price-market.md) | 🟢 | server | 드롭 시세 · 일일 기준가 · MASPI 지수와 도구 · 잘못 적은 값 빼기 · 드롭 가격 · 시세 관리 화면 |
 | [ADR-074+301+349](./adr/ADR-074+301+349_utility_boss-profit-calculator.md) | 🟢 | utility | 주간 보스 수입 계산기 |
 | [ADR-078+254+287](./adr/ADR-078+254+287_persistence_boss-tables.md) | 🟢 | persistence | 보스 기록 테이블 재설계 |
 | [ADR-096+290](./adr/ADR-096+290_persistence_cashbook-tables.md) | 🟢 | persistence | 가계부 기록 테이블 재설계 |
 | [ADR-098+173](./adr/ADR-098+173_persistence_record-keys.md) | 🟢 | persistence | 남은 표의 기본키 · 파티 약속 id · 넥슨 계정 id |
-| [ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429](./adr/ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429_server-sync_records.md) | ⚪ | server-sync | 사용자가 만든 기록을 서버에 두고 기기끼리 맞추기 · 과거 드롭 올리기 · 키 없는 부계정의 기록과 파티 스케줄 · 처음 동기화 잠금과 처음 올리기 경로 · 로그인 뒤 받기 진행 모달 |
+| [ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452+456](./adr/ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452+456_server-sync_records.md) | ⚪ | server-sync | 사용자가 만든 기록을 서버에 두고 기기끼리 맞추기 · 과거 드롭 올리기 · 키 없는 부계정의 기록과 파티 스케줄 · 처음 동기화 잠금과 처음 올리기 경로 · 로그인 뒤 받기 진행 모달 · 이전 기기가 안 올린 기존 사용자의 웹 · 새로 깐 앱 안내 |
 | [ADR-100+174+189+234+295+327](./adr/ADR-100+174+189+234+295+327_cashbook_enhancement-totals.md) | 🟢 | cashbook | 강화 합계 저장과 재계산 요청 · 스타포스 첫 성과 끝 성 · 이벤트 월드 판정과 월드 기간 · 슈페리얼 장비 스타포스 비용 |
 | [ADR-101+186+193+201+259+277+285+294+297+375](./adr/ADR-101+186+193+201+259+277+285+294+297+375_auth_multi-account.md) | 🟢 | auth | 다계정 |
 | [ADR-102](./adr/ADR-102_server-sync_anomaly-reports.md) | 🟢 | server-sync | 예상하지 못한 상황의 서버 로그 |
@@ -216,7 +216,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-160+200](./adr/ADR-160+200_cashbook_exclusions.md) | ⚪ | cashbook | 가계부에서 빼는 강화 기록 |
 | [ADR-161+202+293](./adr/ADR-161+202+293_cashbook_account-records.md) | 🟢 | cashbook | 가계부 메이플 ID 기록 |
 | [ADR-187+213+216+278+281+330](./adr/ADR-187+213+216+278+281+330_game-data_item-catalog.md) | 🟢 | game-data | 서버 아이템 표와 그림 연결 · 관리 화면 · 고르기 목록 칸 · 묶음 표 |
-| [ADR-188+260+269+321+340+347+431](./adr/ADR-188+260+269+321+340+347+431_release_branches.md) | 🟢 | release | 브랜치 전략(main · develop · release · hotfix)과 ADR 번호 받기, 사용자에게 묻기 전에 확인할 것, 버전의 역할과 릴리즈 대기 단계, 찾은 잘못을 그 자리에서 고치기, 전제가 바뀌면 옛 말로 찾아 고치기, 구현 전의 일은 미구현 ADR 에만 적기, 구현 뒤 코드 리뷰, 화면을 바꾸는 작업의 순서, 작업 중에 만드는 파일은 외장 SSD 에 두고 끝나면 지우기, 머지하면 GitHub 가 작업 브랜치를 지우기 |
+| [ADR-188+260+269+321+340+347+431+457](./adr/ADR-188+260+269+321+340+347+431+457_release_branches.md) | 🟢 | release | 브랜치 전략(main · develop · release · hotfix)과 ADR 번호 받기, 사용자에게 묻기 전에 확인할 것, 버전의 역할과 릴리즈 대기 단계, 찾은 잘못을 그 자리에서 고치기, 전제가 바뀌면 옛 말로 찾아 고치기, 구현 전의 일은 미구현 ADR 에만 적기, 구현 뒤 코드 리뷰, 화면을 바꾸는 작업의 순서, 작업 중에 만드는 파일은 외장 SSD 에 두고 끝나면 지우기, 머지하면 GitHub 가 작업 브랜치를 지우기 |
 | [ADR-191+230](./adr/ADR-191+230_design-system_screen-size.md) | 🟢 | design-system | 태블릿과 접는 폰 외부 화면의 배치 |
 | [ADR-209+291+351](./adr/ADR-209+291+351_inventory_items.md) | 🟢 | inventory | 인벤토리 |
 | [ADR-228](./adr/ADR-228_trade-history_page.md) | 🟢 | trade-history | 거래 내역 |
@@ -224,4 +224,4 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-261+306](./adr/ADR-261+306_error-resilience_server-maintenance.md) | 🟢 | error-resilience | 서버 점검 잠금 |
 | [ADR-286](./adr/ADR-286_persistence_device-conversion.md) | 🟢 | persistence | 1.0.15 기기 변환 |
 | [ADR-307+325+337+344+383+389+390+393+424+426](./adr/ADR-307+325+337+344+383+389+390+393+424+426_architecture_web.md) | ⚪ | architecture | PC 웹 버전 |
-| [ADR-335+341+342+350+353+356+364+366+369+378+394+396+397+398+399+400+402+403+404+405+407+408+409+410+411+412+413+414+415+416+417+418+419+420+422+427+432+433+434+436+438+440+442](./adr/ADR-335+341+342+350+353+356+364+366+369+378+394+396+397+398+399+400+402+403+404+405+407+408+409+410+411+412+413+414+415+416+417+418+419+420+422+427+432+433+434+436+438+440+442_design-system_web-screens.md) | ⚪ | design-system | PC 웹 화면 디자인 |
+| [ADR-335+341+342+350+353+356+364+366+369+378+394+396+397+398+399+400+402+403+404+405+407+408+409+410+411+412+413+414+415+416+417+418+419+420+422+427+432+433+434+436+438+440+442+453+458](./adr/ADR-335+341+342+350+353+356+364+366+369+378+394+396+397+398+399+400+402+403+404+405+407+408+409+410+411+412+413+414+415+416+417+418+419+420+422+427+432+433+434+436+438+440+442+453+458_design-system_web-screens.md) | ⚪ | design-system | PC 웹 화면 디자인 |

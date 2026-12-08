@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/org/reactnative/maskedview/RNCMaskedView.java b/android/src/main/java/org/reactnative/maskedview/RNCMaskedView.java
-index b6af9c4..d3c3aed 100644
+index b6af9c4b242b4d41a685d74103df377b91db9315..cbcad3412d58f263b3abc8f9bcbcd55939c4589d 100644
 --- a/android/src/main/java/org/reactnative/maskedview/RNCMaskedView.java
 +++ b/android/src/main/java/org/reactnative/maskedview/RNCMaskedView.java
 @@ -19,6 +19,26 @@ public class RNCMaskedView extends ReactViewGroup {
@@ -81,3 +81,15 @@ index b6af9c4..d3c3aed 100644
      if (maskView != null) {
        maskView.setVisibility(View.VISIBLE);
        if (this.mBitmapMask != null) {
+@@ -96,8 +138,10 @@ public class RNCMaskedView extends ReactViewGroup {
+       return null;
+     }
+ 
++    // The mask is composited with DST_IN, which reads only its alpha. An ARGB_8888 bitmap makes the
++    // draw fill four bytes per pixel of a screen-sized bitmap for nothing.
+     final Bitmap bitmap = Bitmap.createBitmap(view.getMeasuredWidth(),
+-            view.getMeasuredHeight(), Bitmap.Config.ARGB_8888);
++            view.getMeasuredHeight(), Bitmap.Config.ALPHA_8);
+ 
+     final Canvas canvas = new Canvas(bitmap);
+ 

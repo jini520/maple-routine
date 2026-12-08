@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 
 import { AnimatedCursor } from '../components/atoms/AnimatedCursor'
 import { PageFrame } from '../components/templates/PageFrame'
+import { SIGNED_IN_BOOT_SCRIPT } from '../features/session/signed-in-boot'
 import { NoticeFeedProvider } from '../features/notices/NoticeFeedProvider'
 import { THEME_BOOT_SCRIPT } from '../theme/theme-boot'
 import { SiteFooter } from './site-footer'
@@ -18,7 +19,8 @@ export const metadata: Metadata = {
 }
 
 /**
- * 모든 페이지의 문서. 테마 스크립트를 `<head>` 에 그대로 구워 본문을 그리기 전에 라이트 · 다크를 건다.
+ * 모든 페이지의 문서. 두 스크립트를 `<head>` 에 그대로 굽는다. 로그인한 채로 둔 브라우저의 `/` 를 그리기 전에 today 로 보내고, 본문을
+ * 그리기 전에 라이트 · 다크를 건다.
  *
  * 셸(`WebShell`)이 브라우저 부팅 · 잠금 창 · 로그인 복원 · 주소 막기를 맡는다. 손가락 · 잡기 커서 자리의 움직이는 커서(`AnimatedCursor`)는
  * 셸 밖에 하나 서서 모든 페이지와 창 위를 따라다닌다.
@@ -32,6 +34,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>

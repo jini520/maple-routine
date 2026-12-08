@@ -8,6 +8,13 @@ import { useCharacterSelectionStore } from '@maple-routine/core/features/charact
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useMvpAskStore } from '@maple-routine/core/features/mvp-grade/flow-store'
 import { useMvpOnboardingDraft } from '@maple-routine/core/features/mvp-grade/onboarding-draft'
+import {
+  askPhoneFirstSync,
+  recheckPhoneFirstSync,
+  resetPhoneFirstSyncGuide,
+  startWithoutPhone,
+  usePhoneFirstSyncGuideStore,
+} from '@maple-routine/core/features/server-sync/phone-first-sync-guide'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { FaqSheetContent } from '@maple-routine/core/types/faq'
@@ -17,6 +24,7 @@ import { CharacterSetupColumns } from '../../components/organisms/CharacterSetup
 import { FaqModal } from '../../components/organisms/FaqModal'
 import { MvpConfirmCard, MvpPickCard, MvpWeeklyOffRow } from '../../components/organisms/MvpGradeCards'
 import { OnboardingWaitWindow, OnboardingWindow } from '../../components/organisms/OnboardingWindow'
+import { PhoneFirstSyncWindow } from '../../components/organisms/PhoneFirstSyncWindow'
 
 /** 온보딩 창의 단계. 앱의 온보딩 화면 셋과 같은 차례다 */
 type OnboardingView = 'characterSetup' | 'mvpPick' | 'mvpConfirm'
@@ -211,21 +219,67 @@ function firstView(stage: AppEntryStore['stage']): OnboardingView {
 }
 
 /**
+ * 휴대폰이 아직 기록을 올리지 않은 기존 사용자의 안내 창. 휴대폰을 보다가 탭으로 돌아오면 저절로 다시 묻는다. 탭이 보이게 되는 것과
+ * 창이 포커스를 받는 것을 함께 듣는다. 탭을 띄워 둔 채 휴대폰을 본 사용자는 탭이 다시 보이게 되지 않는다.
+ */
+function PhoneFirstSyncStep() {
+  const notYet = usePhoneFirstSyncGuideStore((state) => state.notYet)
+  const checking = usePhoneFirstSyncGuideStore((state) => state.checking)
+
+  useEffect(() => {
+    const onReturn = () => {
+      if (document.visibilityState === 'visible') void recheckPhoneFirstSync('return')
+    }
+    document.addEventListener('visibilitychange', onReturn)
+    window.addEventListener('focus', onReturn)
+    return () => {
+      document.removeEventListener('visibilitychange', onReturn)
+      window.removeEventListener('focus', onReturn)
+    }
+  }, [])
+
+  return (
+    <PhoneFirstSyncWindow
+      notYet={notYet}
+      checking={checking}
+      onRecheck={() => void recheckPhoneFirstSync('button')}
+      onStartWithoutPhone={startWithoutPhone}
+    />
+  )
+}
+
+/**
  * 진입 온보딩 창을 스토어에 잇는 자리. 진입 단계가 캐릭터 설정이나 MVP 등급인 동안 비로그인 홈 위에 선다.
  *
  * 앱의 온보딩 스택과 같은 차례다. 캐릭터 설정의 뒤로는 로그인 창을 연다(로그인 화면 위에 캐릭터 설정이 서는 앱과 같다). MVP 등급
  * 고르기의 뒤로는 캐릭터 설정, 확인의 뒤로는 고르기다. 페이지를 다시 열면 저장된 단계에서 잇는다. 앱이 열리면(`ready`) 셸이 이 창을
  * 내리고 today 로 보낸다.
  *
+ * 캐릭터 설정부터 세울 때는 서버에 먼저 묻는다. 휴대폰이 아직 기록을 올리지 않은 기존 사용자면 캐릭터 설정 대신 안내 창을 세운다.
+ * 묻는 동안은 아무 창도 세우지 않는다. 캐릭터 설정을 먼저 세우면 답이 온 뒤 안내 창으로 바뀌며 번쩍인다. MVP 등급부터 세울 때는
+ * 캐릭터 설정을 이미 저장해 묻지 않는다.
+ *
  * @example <OnboardingHost onBackToSignIn={openSignIn} />
  */
 export function OnboardingHost({ onBackToSignIn }: { readonly onBackToSignIn: () => void }) {
   const [view, setView] = useState<OnboardingView>(() => firstView(useAppEntryStore.getState().stage))
+  const [asks] = useState(() => view === 'characterSetup')
+  const guide = usePhoneFirstSyncGuideStore((state) => state.view)
   const [faq, setFaq] = useState<FaqSheetContent | null>(null)
+
+  useEffect(() => {
+    if (asks) void askPhoneFirstSync()
+    return resetPhoneFirstSyncGuide
+  }, [asks])
+
+  // 묻기 전 첫 그림 · 묻는 중 · 올라온 기록을 받는 중(받기 창만 선다)에는 아무 창도 세우지 않는다.
+  const holding = asks && (guide === 'idle' || guide === 'asking' || guide === 'pulling')
 
   return (
     <>
-      {view === 'characterSetup' ? (
+      {holding ? null : asks && guide === 'guide' ? (
+        <PhoneFirstSyncStep />
+      ) : view === 'characterSetup' ? (
         <CharacterSetupStep onBack={onBackToSignIn} onNext={() => setView('mvpPick')} onOpenFaq={setFaq} onBackToSignIn={onBackToSignIn} />
       ) : view === 'mvpPick' ? (
         <MvpPickStep onBack={() => setView('characterSetup')} onNext={() => setView('mvpConfirm')} onOpenFaq={setFaq} />
