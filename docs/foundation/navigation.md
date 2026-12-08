@@ -36,8 +36,11 @@
 | `navigation/scroll-to-top.ts` | 라우트 이름별 맨 위 스크롤 함수 표 |
 | `navigation/navigation-theme.ts` | react-navigation 이 칠하는 배경 · 카드 · 테두리 색을 테마에서 가져온다 |
 | `navigation/LedgerLoadingModal.tsx` | 수입·지출 레이어가 데이터를 오래 불러올 때 띄우는 모달 |
-| `components/organisms/BottomBar/BottomBar.tsx` | 하단바 그리기와 누르기 · 끌기 처리 |
-| `components/organisms/BottomBar/bar-motion.ts` | 누르기 · 끌기 · 놓기 판정과 스프링 값 |
+| `components/organisms/BottomBar/BottomBar.tsx` | 타입 검사가 보는 하단바 입구. iOS 바를 다시 내보낸다. 앱 번들과 jest 는 플랫폼별 파일을 고르고, jest 는 iOS 파일이다 |
+| `components/organisms/BottomBar/BottomBar.ios.tsx` | iOS 하단바 그리기와 누르기 · 끌기 처리. 행이 바뀌면 두 행이 겹쳐 바뀌고, 누르는 동안 렌즈를 띄운다 |
+| `components/organisms/BottomBar/BottomBar.android.tsx` | 안드로이드 하단바. 행을 모두 미리 마운트해 두고, 누른 결과를 제스처 워크릿이 UI 스레드에서 바로 그린다. 페이지가 바뀐 커밋을 곧바로 UI 스레드에 넘긴다. 끌기는 없다 |
+| `components/organisms/BottomBar/bar-types.ts` | 두 플랫폼 바가 함께 받는 props 와 이동(`BarNavigation`) 타입 |
+| `components/organisms/BottomBar/bar-motion.ts` | 누르기 · 끌기 · 놓기 판정과 스프링 값. 칸 자리 계산(`slotAt` · `slotCenter`)과 스프링 값은 안드로이드 바도 쓴다 |
 | `components/organisms/BottomBar/BarLens.tsx` | iOS 의 렌즈 캔버스 |
 | `components/organisms/BottomBar/lens-shader.ts` | 렌즈의 Skia 셰이더와, 테마 바 색을 그 uniform 값으로 바꾸는 함수. 테스트가 같은 셰이더를 CanvasKit 으로 그린다 |
 | `components/organisms/BottomBar/lens-images.tsx` | 렌즈가 휘는 그림(항목 줄 · 테마로 그린 렌즈 뒤 그림)을 만드는 훅 |
@@ -185,10 +188,12 @@ RootStack
 26 이상에서 옅은 테마 색 판, 그 밖에서는 테마 `pill` 색 판이다. 색은 `resolveBarColors` 가 테마에서 계산한다. 아이콘은
 iOS 가 일곱 자리에 SF Symbols 를, 안드로이드가 같은 자리에 lucide 와 직접 그린 아이콘을 쓴다.
 
-누르면 알약이 누른 칸으로 바로 가고, 3 넘게 끌면 손가락을 따라오다 놓은 자리에서 가장 가까운 칸에 앉는다. 하위가 있는
-그룹은 손을 뗄 때 행이 통째로 바뀐다. 행이 바뀌는 동안 칸은 바 길이를 따라 펼쳐지거나 모여 바 밖으로 나가지 않는다. iOS 는
-누르고 끄는 동안 알약을 Skia 렌즈로 그린다. 안드로이드는 렌즈 없이 알약 이동과 행 전환(페이드 · 칸 펼치기)만 있다. 세로
-막대도 같다. 자세한 규칙은 [[ADR-059]] 결정 11 ~ 15 에 있다.
+누르면 알약이 누른 칸으로 바로 가고, 하위가 있는 그룹은 손을 뗄 때 행이 통째로 바뀐다. iOS 는 3 넘게 끌면 알약이 손가락을
+따라오다 놓은 자리에서 가장 가까운 칸에 앉고, 행이 바뀌는 동안 칸은 바 길이를 따라 펼쳐지거나 모여 바 밖으로 나가지 않는다.
+누르고 끄는 동안에는 알약을 Skia 렌즈로 그린다. 안드로이드는 따로 그린 바(`BottomBar.android.tsx`)라서 렌즈와 끌기가 없다.
+같은 행 안의 알약 이동만 움직이고, 행은 손을 떼는 프레임에 움직이지 않고 바뀐다. 행이 바뀌는 순간 새 페이지를 그리느라 UI
+스레드가 멈춰서, 그 사이에 도는 움직임은 멈췄다가 튀기 때문이다. 세로 막대도 같다. 자세한 규칙은 [[ADR-059]] 결정 11 ~ 15 에
+있다.
 
 ## 웹
 

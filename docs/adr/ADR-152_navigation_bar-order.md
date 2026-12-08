@@ -1,7 +1,7 @@
 # ADR-152 하단바 순서 바꾸기
 
 > 🟢 유효
-> 관련 소스: `navigation/bar-groups.ts` · `components/organisms/BottomBar/BottomBar.tsx` · `components/organisms/BottomBar/BarPreview.tsx` · `components/organisms/BottomBar/BarGlyph.tsx` · `features/bar-order/` · `storage/bar-order.ts` · `app/AppShell.tsx` · `app/settings/AppSettingsScreen.tsx` · `app/settings/SettingsBarOrderScreen.tsx`
+> 관련 소스: `navigation/bar-groups.ts` · `components/organisms/BottomBar/BottomBar.ios.tsx` · `components/organisms/BottomBar/BottomBar.android.tsx` · `components/organisms/BottomBar/BarPreview.tsx` · `components/organisms/BottomBar/BarGlyph.tsx` · `features/bar-order/` · `storage/bar-order.ts` · `app/AppShell.tsx` · `app/settings/AppSettingsScreen.tsx` · `app/settings/SettingsBarOrderScreen.tsx`
 
 ## 배경
 
