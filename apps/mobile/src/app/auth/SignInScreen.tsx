@@ -116,7 +116,8 @@ export function SignInScreen(): React.JSX.Element {
     if (resumeTo === null) return
     useAppEntryStore.getState().consumeResume()
     if (resumeTo === 'characterSetup') {
-      void askPhoneFirstSyncInApp()
+      // 안내가 올라온 기록을 받은 뒤 진입 단계를 다시 정해도 이 값이 적힌다. 그때는 안내가 캐릭터 설정으로 보내므로 다시 묻지 않는다.
+      if (usePhoneFirstSyncGuideStore.getState().view === 'idle') void askPhoneFirstSyncInApp()
       return
     }
     navigation.navigate('CharacterSetup')

@@ -301,6 +301,24 @@ describe('SignInScreen: 이전 기기 기록 먼저 올리기', () => {
     expect(mockNavigate).not.toHaveBeenCalled()
   })
 
+  // 받은 뒤 진입 단계를 저장된 값에서 다시 정하면 부팅처럼 이어 갈 단계가 적힌다. 그 값으로 다시 물으면 서버에 한 번 더 묻고,
+  // 늦게 온 답이 캐릭터 설정을 한 번 더 민다.
+  it('안내가 받은 뒤 진입 단계를 다시 정해 캐릭터 설정이 적혀도 다시 묻지 않고 한 번만 민다', async () => {
+    mockStore({ status: 'signedIn' })
+    await renderOverlay(<SignInScreen />)
+    await act(async () => {
+      usePhoneFirstSyncGuideStore.setState({ view: 'pulling' })
+    })
+
+    await act(async () => {
+      resumeAt('characterSetup')
+      usePhoneFirstSyncGuideStore.setState({ view: 'characterSetup' })
+    })
+
+    expect(askPhoneFirstSyncInApp).not.toHaveBeenCalled()
+    expect(mockNavigate.mock.calls).toEqual([['CharacterSetup']])
+  })
+
   // 앱이 열려 이 화면이 내려간 뒤 늦게 온 답이 다음 로그인의 안내를 정하지 않게 한다.
   it('화면이 내려가면 안내를 걷는다', async () => {
     mockStore({ status: 'signedIn' })
