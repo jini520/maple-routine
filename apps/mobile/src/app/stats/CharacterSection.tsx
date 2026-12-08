@@ -5,7 +5,7 @@ import { memo, useState } from 'react'
 import { Image, View, type ViewStyle } from 'react-native'
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated'
 
-import { Text } from '../../components/atoms'
+import { DiskCachedImage, Text } from '../../components/atoms'
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import type { CharacterTotals } from '@maple-routine/core/features/stats/aggregate'
@@ -65,14 +65,14 @@ const PODIUM_ORDER = [1, 0, 2]
  * Figma 데모 전신 그림은 넥슨 그림을 뒤집어 둔 것이라 시안에서는 뒤집혀 있어도 여기서는 뒤집지 않는다.
  */
 function Figure(props: { uri: string | undefined }): React.JSX.Element {
-  const known = props.uri !== undefined
+  const style = { position: 'absolute', ...figureCropStyle(FIGURE_SCALE, props.uri !== undefined) } as const
   return (
     <View style={{ width: PODIUM_FIGURE_WIDTH, height: FIGURE_HEIGHT }}>
-      <Image
-        testID={known ? 'stats-podium-image' : 'stats-podium-image-unknown'}
-        source={known ? { uri: props.uri } : (unknownCharacterAsset() ?? undefined)}
-        style={{ position: 'absolute', ...figureCropStyle(FIGURE_SCALE, known) }}
-      />
+      {props.uri !== undefined ? (
+        <DiskCachedImage testID="stats-podium-image" uri={props.uri} style={style} />
+      ) : (
+        <Image testID="stats-podium-image-unknown" source={unknownCharacterAsset() ?? undefined} style={style} />
+      )}
     </View>
   )
 }

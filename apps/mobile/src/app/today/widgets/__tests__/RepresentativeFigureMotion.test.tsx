@@ -7,12 +7,14 @@ jest.mock('react-native-reanimated', () =>
 )
 import { mockReducedMotion } from '../../../../components/__tests__/reduced-motion'
 
+import { focusManager } from '@tanstack/react-query'
 import { act, fireEvent } from '@testing-library/react-native'
 import { Image } from 'expo-image'
 
 import { flattenStyle, renderAtom } from '../../../../components/__tests__/render-atom'
 import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motion/config'
 import { lookFrameUrl } from '@maple-routine/core/lib/character-look'
+import { RETRY_DELAY_MS } from '../../../../hooks/useRetryAfterFailure'
 import { useScreenFocused } from '../../../../hooks/useScreenFocused'
 import type { FigureMotion, LookFrame } from '@maple-routine/core/types/figure-motion'
 import { SHEET_FRAMES, figureFrames } from '../figure-motion'
@@ -213,7 +215,7 @@ describe('캐릭터 그림이 바뀌면', () => {
       await jest.advanceTimersByTimeAsync(0)
     })
 
-    expect(view.getByTestId('representative-figure').props.source).toEqual({ uri: 새주소 })
+    expect(view.getByTestId('representative-figure').props.source).toEqual([{ uri: 새주소 }])
     expect(prefetch.mock.calls[0][0]).toEqual(주소들(새주소, figureFrames(DEFAULT_FIGURE_MOTION)))
 
     await act(async () => {
@@ -281,6 +283,55 @@ describe('움직이지 않을 때', () => {
 
     expect(처음).toEqual(['A24.0|E02.0'])
     expect(보이는그림(view)).toEqual(처음)
+  })
+})
+
+// 한 번 못 받은 뒤 다시 받지 않으면 앱을 다시 켤 때까지 움직이지 않는다. 다시 받는 때는 얼굴 그림과 같다.
+describe('못 받은 그림', () => {
+  const 위젯그림 = JSON.stringify(주소들(대표_캐릭터.imageUrl, figureFrames(DEFAULT_FIGURE_MOTION)))
+
+  /** 위젯 그림 받기를 `실패횟수` 번 실패시킨다. 시트 칸 그림은 받는다. */
+  function 위젯그림받기가실패한다(실패횟수: number): void {
+    let 남은실패 = 실패횟수
+    prefetch.mockImplementation(async (urls: string[]) => {
+      if (JSON.stringify(urls) !== 위젯그림 || 남은실패 === 0) return true
+      남은실패 -= 1
+      return false
+    })
+  }
+
+  afterEach(() => {
+    // 포커스 값은 싱글턴에 남는다. 다음 테스트의 복귀가 변화로 안 잡힌다.
+    focusManager.setFocused(undefined)
+  })
+
+  it('못 받으면 3초 뒤에 다시 받아 움직인다', async () => {
+    위젯그림받기가실패한다(1)
+    const view = await 위젯()
+    expect(층(view)).toHaveLength(0)
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(RETRY_DELAY_MS)
+    })
+
+    expect(층(view).length).toBeGreaterThan(0)
+  })
+
+  it('3초 뒤에도 못 받으면 앱이 앞으로 돌아올 때 다시 받아 움직인다', async () => {
+    위젯그림받기가실패한다(2)
+    const view = await 위젯()
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(RETRY_DELAY_MS * 10)
+    })
+    expect(층(view)).toHaveLength(0)
+
+    await act(async () => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+      await jest.advanceTimersByTimeAsync(0)
+    })
+
+    expect(층(view).length).toBeGreaterThan(0)
   })
 })
 

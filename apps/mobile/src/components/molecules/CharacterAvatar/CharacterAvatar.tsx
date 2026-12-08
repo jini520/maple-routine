@@ -8,10 +8,11 @@
  * **폴백은 이 부품이 안 고른다**. 지금 세 모양이 살아 있고, 어느 것을 쓸지는 호출부가 정한다.
  */
 import MaskedView from '@react-native-masked-view/masked-view'
-import { Image, View, type ImageStyle } from 'react-native'
+import { View, type ImageStyle } from 'react-native'
 
 import { useOverFrameStore } from '@maple-routine/core/features/over-frame/store'
 import { faceCropStyle, overFrameCropStyle, overFrameMask } from '@maple-routine/core/lib/face-crop'
+import { DiskCachedImage } from '../../atoms'
 import { UnavailableFaceMark } from './UnavailableFaceMark'
 
 /** 마스크 조각의 색. 마스크는 알파만 읽는다. 3자리 hex 는 안드로이드가 거부한다. */
@@ -57,10 +58,10 @@ export interface CharacterAvatarProps {
 /** 잘라 낸 전신 그림. 원이 자르는 얼굴과 마스크가 자르는 얼굴이 배치만 달리 쓴다. */
 function FaceImage(props: { avatar: CharacterAvatarProps; imageUrl: string; style: ImageStyle }): React.JSX.Element {
   return (
-    <Image
+    <DiskCachedImage
       testID={props.avatar.imageTestID}
       accessibilityLabel={props.avatar.name}
-      source={{ uri: props.imageUrl }}
+      uri={props.imageUrl}
       // RN 의 `filter: blur` 는 이 앱에서 두 플랫폼 모두 안 그려진다. 흐림은 그림이 직접 낸다.
       blurRadius={props.avatar.unavailable === true ? blurRadiusOf(props.avatar.size) : undefined}
       style={{ position: 'absolute', ...props.style }}
