@@ -427,7 +427,7 @@
 | 알림 배지 | `secondary` · `on-secondary`. 이미 등록한 보스의 `등록됨` 이고, 앱 기본 테마의 secondary 그대로 라이트 · 다크가 같다 |
 | 수입 · 지출 · 완료 | `rise` · `rise-soft` · `fall` · `fall-soft` · `success` · `success-soft` |
 | 컨트롤 | `control-track` · `control-thumb` · `control-ink-off` |
-| 차트 | `chart-2` ~ `chart-4` · `donut-slice-0` ~ `4` · `stats-slice-rise-0` ~ `4` · `stats-slice-rise-rest` · `stats-slice-fall-0` ~ `4` · `stats-slice-fall-rest` |
+| 차트 | `donut-slice-0` ~ `4` · `stats-slice-rise-0` ~ `4` · `stats-slice-rise-rest` · `stats-slice-fall-0` ~ `4` · `stats-slice-fall-rest` |
 | 그림 위 | `media-surface` · `media-surface-2` · `media-ink` · `media-ink-muted` · `media-done` · `media-done-ink` |
 | 횟수 | `third` · `third-tint` · `third-ink`. 컨텐츠 카드의 `now/max` · `n점` 배지와 진행률 바이고, 앱 `third` 와 같아 라이트 · 다크가 같다 |
 

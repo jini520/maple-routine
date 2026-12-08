@@ -37,9 +37,6 @@
   --color-control-track: #16161b0d;
   --color-control-thumb: #ffffff;
   --color-control-ink-off: #8a8a95;
-  --color-chart-2: #2ba79a;
-  --color-chart-3: #7c5ce0;
-  --color-chart-4: #e2b33a;
   --color-scrim: #0b0b0e;
   --color-popover: #ffffff;
   /* 이미 등록한 보스를 알리는 `등록됨` 배지. 앱 기본 테마의 secondary 그대로이고 라이트 · 다크가 같다 */
@@ -233,9 +230,6 @@
   --color-control-track: #f3f3f612;
   --color-control-thumb: #f3f3f62e;
   --color-control-ink-off: #7c7c88;
-  --color-chart-2: #3cc7b7;
-  --color-chart-3: #9c84f0;
-  --color-chart-4: #f0c75a;
   --color-scrim: #000000;
   --color-popover: #434348;
   --color-media-surface: #16161a;
