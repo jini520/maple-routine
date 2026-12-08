@@ -4,6 +4,7 @@
 import type { ContentGroup, ScheduledContent } from '@maple-routine/core/features/content-scheduler/content-groups'
 import type { ContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
 import type { DailyContent } from '@maple-routine/core/types'
+import { COVER_CROP } from '@maple-routine/core/lib/image-crop'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -124,8 +125,8 @@ describe('컨텐츠 관리 창', () => {
       key: 'guild',
       label: '길드',
       rows: [
-        { key: 'mission', name: '주간 미션 포인트', art: { source: null, crop: { kind: 'cover' }, iconUrl: null }, checked: true, locked: false },
-        { key: 'flag', name: '플래그 레이스', art: { source: null, crop: { kind: 'cover' }, iconUrl: null }, checked: false, locked: true },
+        { key: 'mission', name: '주간 미션 포인트', art: { source: null, crop: COVER_CROP, iconUrl: null }, checked: true, locked: false },
+        { key: 'flag', name: '플래그 레이스', art: { source: null, crop: COVER_CROP, iconUrl: null }, checked: false, locked: true },
       ],
     },
   ]

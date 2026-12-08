@@ -13,7 +13,7 @@ jest.mock('@maple-routine/core/features/cashbook/records', () => {
     recordMesoOf: actual.recordMesoOf,
     recordCashOf: actual.recordCashOf,
     spendMesoOf: actual.spendMesoOf,
-    spendTileOf: actual.spendTileOf,
+    recordTileOf: actual.recordTileOf,
     dayTotalsOf: actual.dayTotalsOf,
     isManualRecord: actual.isManualRecord,
     rowKeyOf: actual.rowKeyOf,
@@ -1485,8 +1485,6 @@ describe('줄을 누르면 고칠 수 있다', () => {
   })
 })
 
-// 헥사 매트릭스 · 아이템 구매는 그날 같은 캐릭터의 기록이 둘 이상이면 한 줄로 합친다. 합친 줄은 자동 줄처럼 그 자리에서
-// 펼치고, 기록을 고치는 곳은 펼친 칸이다. 어느 기록을 묶는지는 `merged-rows.spec.ts` 가 보고 여기서는 배선을 본다.
 describe('키가 없는 부계정의 기록', () => {
   beforeEach(() => {
     그날줄을(고른날, [
@@ -1574,7 +1572,9 @@ describe('키가 없는 부계정의 기록', () => {
   })
 })
 
-describe('헥사 · 구매 합친 줄', () => {
+// 손으로 적은 기록은 그날 같은 주인 · 같은 분류의 기록이 둘 이상이면 한 줄로 합친다. 합친 줄은 자동 줄처럼 그 자리에서
+// 펼치고, 기록을 고치는 곳은 펼친 칸이다. 어느 기록을 묶는지는 `merged-rows.spec.ts` 가 보고 여기서는 배선을 본다.
+describe('손입력 합친 줄', () => {
   const 지출 = (over: Record<string, unknown>) => ({
     kind: 'spend' as const,
     characterName: '루디',
@@ -1601,7 +1601,7 @@ describe('헥사 · 구매 합친 줄', () => {
   })
   const 벨트 = 지출({ id: 'buy-belt', itemKey: 'dreamy_belt', itemKind: 'equipment', mesoAmount: 3_200_000_000, recordedAt: '2026-08-23T01:00:00.000Z' })
   const 흔적 = 지출({ id: 'buy-trace', itemKey: 'spell_trace', itemKind: 'etc', quantity: 3_000, mesoAmount: 105_000_000, recordedAt: '2026-08-23T02:00:00.000Z' })
-  const 구매줄 = 'cashbook-row-merged:item_purchase:ocid-1'
+  const 구매줄 = 'cashbook-row-merged:spend:item_purchase:ocid-1'
 
   beforeEach(() => {
     그날줄을(고른날, [벨트, 흔적])
@@ -1622,7 +1622,7 @@ describe('헥사 · 구매 합친 줄', () => {
     await 누르기(view, 구매줄)
 
     expect(view.queryByTestId('spend-sheet-title')).toBeNull()
-    const tiles = within(view.getByTestId('cashbook-merged-tiles-merged:item_purchase:ocid-1')).getAllByRole('button')
+    const tiles = within(view.getByTestId('cashbook-merged-tiles-merged:spend:item_purchase:ocid-1')).getAllByRole('button')
     expect(tiles.map((tile) => tile.props.testID)).toEqual(['cashbook-merged-tile-buy-belt', 'cashbook-merged-tile-buy-trace'])
     expect(view.getByLabelText('주문의 흔적 3,000개 고치기')).toBe(tiles[1])
     expect(view.getByTestId('cashbook-merged-tile-buy-belt')).toHaveTextContent('몽환의 벨트−32억')
@@ -1650,11 +1650,42 @@ describe('헥사 · 구매 합친 줄', () => {
     ])
     const view = await 그리기()
 
-    await 누르기(view, 'cashbook-row-merged:hexa_matrix:ocid-1')
+    await 누르기(view, 'cashbook-row-merged:spend:hexa_matrix:ocid-1')
 
     expect(view.getByTestId('cashbook-merged-tile-hexa-skill')).toHaveTextContent('창룡파천검 : 만참25 → 28−48.3억')
     // 0 메소 헥사 기록도 칸이 선다.
     expect(view.getByTestId('cashbook-merged-tile-hexa-stat')).toHaveTextContent('헥사 스탯 Ⅰ0')
+  })
+  // 수입 분류를 합친 줄을 지출로 그리면 번 돈이 `−` 로 선다. 칸도 그 기록의 종류대로 수입 시트를 연다.
+  it('수입을 합친 줄은 `+` 합계로 서고, 칸을 누르면 그 기록으로 채운 수입 시트가 열린다', async () => {
+    records.loadTrackedCharacters.mockResolvedValue([루디])
+    const 사냥 = (id: string, recordedAt: string) => ({
+      kind: 'income' as const,
+      characterName: '루디',
+      record: {
+        ...그날수입,
+        id,
+        category: 'hunting',
+        item: null,
+        itemKey: 'tallahart_road_of_night_3',
+        mesoAmount: 100_000_000,
+        quantity: null,
+        itemKind: null,
+        hunt: { mode: 'manual', typedMeso: 100_000_000, sojae: 1, fragments: 0, fragmentPrice: null },
+        recordedAt,
+      },
+    })
+    그날줄을(고른날, [사냥('hunt-1', '2026-08-23T01:00:00.000Z'), 사냥('hunt-2', '2026-08-23T02:00:00.000Z')])
+    const view = await 그리기()
+
+    expect(view.getByTestId('cashbook-row-merged:income:hunting:ocid-1')).toHaveTextContent('루디 · 사냥2건+2억')
+    await 누르기(view, 'cashbook-row-merged:income:hunting:ocid-1')
+    expect(view.getByTestId('cashbook-merged-tile-hunt-2')).toHaveTextContent('밤의 길 31소재+1억')
+
+    await 누르기(view, 'cashbook-merged-tile-hunt-2')
+
+    expect(view.getByTestId('income-sheet-amount')).toBeTruthy()
+    expect(view.queryByTestId('spend-sheet-title')).toBeNull()
   })
 })
 
@@ -1706,7 +1737,7 @@ describe('메모 아이콘', () => {
       구매({ id: 'buy-trace', itemKey: 'spell_trace', itemKind: 'etc', quantity: 3_000, mesoAmount: 105_000_000, recordedAt: '2026-08-23T02:00:00.000Z' }),
     ])
     const view = await 그리기()
-    const 구매줄 = 'merged:item_purchase:ocid-1'
+    const 구매줄 = 'merged:spend:item_purchase:ocid-1'
     expect(view.queryByTestId(`cashbook-row-memo-${구매줄}`)).toBeNull()
 
     await 누르기(view, `cashbook-row-${구매줄}`)

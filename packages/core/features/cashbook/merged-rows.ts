@@ -1,52 +1,53 @@
 /**
- * 하루 목록에서 헥사 매트릭스 · 아이템 구매 기록을 캐릭터마다 한 줄로 합치는 일.
+ * 하루 목록에서 손으로 적은 기록을 같은 주인 · 같은 분류마다 한 줄로 합치는 일.
  *
  * 기록 원장(`ledgerDays`)은 그대로 기록마다 하나다. today · 통계가 같은 원장을 읽기 때문이다.
  */
 import { getAssetImage } from '../../lib/assets/asset-lookup'
-import { cashbookCategoryOf, type SpendCategoryKey } from '../../lib/cashbook/categories'
+import { cashbookCategoryOf, type IncomeCategoryKey, type SpendCategoryKey } from '../../lib/cashbook/categories'
 import type { ImageAssetRef } from '../../types/image-asset'
-import { spendMesoOf, type DayRecord, type ManualDayRecord, type RecordCard } from './records'
+import { isManualRecord, recordMesoOf, type DayRecord, type ManualDayRecord, type RecordCard } from './records'
 import { recordIconOf } from './row-icon'
 
-const MERGED_CATEGORIES = ['hexa_matrix', 'item_purchase'] as const
+/** 그림을 분류 카드가 아니라 가장 비싼 기록의 아이템에서 고르는 분류. 셋 다 기록마다 다른 아이템을 사고판다 */
+const PRICED_ICON_CATEGORIES: ReadonlySet<string> = new Set(['spend:item_purchase', 'income:item_sale', 'income:hunt_loot_sale'])
 
-export type MergedCategory = (typeof MERGED_CATEGORIES)[number]
-
-export type SpendDayRecord = Extract<ManualDayRecord, { kind: 'spend' }>
-
-/** 같은 날 · 같은 캐릭터 · 같은 분류의 기록 둘 이상을 묶은 줄. */
+/** 같은 날 · 같은 주인 · 같은 분류의 손입력 기록 둘 이상을 묶은 줄. */
 export interface MergedDayRow {
   kind: 'merged'
-  category: MergedCategory
-  ocid: string
+  /** 묶인 기록의 종류. 수입과 지출에 같은 분류 key(`etc`)가 있어 분류와 함께 가른다 */
+  recordKind: ManualDayRecord['kind']
+  category: IncomeCategoryKey | SpendCategoryKey
+  /** 캐릭터 기록은 ocid, 메이플 ID 기록은 `account:<메이플 ID>`. ocid 에는 `:` 가 없어 둘이 겹치지 않는다 */
+  owner: string
+  /** 캐릭터 이름이거나 메이플 ID 기록이면 그 ID 의 이름 */
   characterName: string
   /** 적은 순 */
-  records: readonly SpendDayRecord[]
+  records: readonly ManualDayRecord[]
 }
 
 export type DayRow = DayRecord | MergedDayRow
 
-function isMergedCategory(category: SpendCategoryKey): category is MergedCategory {
-  return (MERGED_CATEGORIES as readonly string[]).includes(category)
-}
-
 interface MergeTarget {
   key: string
-  entry: SpendDayRecord
+  owner: string
+  entry: ManualDayRecord
 }
 
 function mergeTargetOf(entry: DayRecord): MergeTarget | null {
-  if (entry.kind !== 'spend') return null
-  const { category, ocid } = entry.record
-  // 캐릭터가 없는 옛 기록은 누구 것인지 몰라 묶지 않는다.
-  if (ocid === null || !isMergedCategory(category)) return null
+  if (!isManualRecord(entry)) return null
+  const { ocid, accountId, category, cashAmount } = entry.record
+  const owner = ocid ?? (accountId === undefined ? null : `account:${accountId}`)
+  // 캐릭터도 메이플 ID 도 없는 옛 기록은 누구 것인지 몰라 묶지 않는다.
+  if (owner === null) return null
   // 키가 없는 부계정의 기록은 흐리게 따로 서야 누르면 모달이 뜬다. 합친 줄에 들면 합친 금액에 섞인다.
   if (entry.keyLostMapleId !== undefined) return null
-  return { key: `${category}:${ocid}`, entry }
+  // 캐시는 메소로 바꾸지 않아 메소 기록과 금액을 더할 수 없다.
+  if (cashAmount !== null) return null
+  return { key: `${entry.kind}:${category}:${owner}`, owner, entry }
 }
 
-function byRecordedAt(left: SpendDayRecord, right: SpendDayRecord): number {
+function byRecordedAt(left: ManualDayRecord, right: ManualDayRecord): number {
   return left.record.recordedAt.localeCompare(right.record.recordedAt)
 }
 
@@ -56,7 +57,7 @@ function byRecordedAt(left: SpendDayRecord, right: SpendDayRecord): number {
  * 합친 줄의 자리는 묶인 기록 가운데 가장 먼저 적은 기록의 자리.
  */
 export function mergeDayRows(records: readonly DayRecord[]): DayRow[] {
-  const groups = new Map<string, SpendDayRecord[]>()
+  const groups = new Map<string, ManualDayRecord[]>()
   for (const entry of records) {
     const target = mergeTargetOf(entry)
     if (target === null) continue
@@ -70,7 +71,7 @@ export function mergeDayRows(records: readonly DayRecord[]): DayRow[] {
   for (const entry of records) {
     const target = mergeTargetOf(entry)
     const group = target === null ? undefined : groups.get(target.key)
-    if (group === undefined || group.length < 2) {
+    if (target === null || group === undefined || group.length < 2) {
       rows.push(entry)
       continue
     }
@@ -78,8 +79,9 @@ export function mergeDayRows(records: readonly DayRecord[]): DayRow[] {
     if (first !== entry) continue
     rows.push({
       kind: 'merged',
-      category: first.record.category as MergedCategory,
-      ocid: first.record.ocid as string,
+      recordKind: first.kind,
+      category: first.record.category,
+      owner: target.owner,
       characterName: first.characterName,
       records: group,
     })
@@ -89,12 +91,12 @@ export function mergeDayRows(records: readonly DayRecord[]): DayRow[] {
 
 /** 펼침 상태가 쓰는 줄의 신원. 기록 줄의 신원(기록 `id`)과 겹치지 않는다. */
 export function mergedRowKeyOf(row: MergedDayRow): string {
-  return `merged:${row.category}:${row.ocid}`
+  return `merged:${row.recordKind}:${row.category}:${row.owner}`
 }
 
-/** 첫 줄은 기록 줄과 같은 `캐릭터 · 분류 카드 제목`, 둘째 줄은 묶인 건수. */
+/** 첫 줄은 기록 줄과 같은 `주인 · 분류 카드 제목`, 둘째 줄은 묶인 건수. */
 export function mergedRowCardOf(row: MergedDayRow): RecordCard {
-  const title = cashbookCategoryOf('spend', row.category)?.cardTitle ?? row.category
+  const title = cashbookCategoryOf(row.recordKind, row.category)?.cardTitle ?? row.category
   return {
     title: row.characterName === '' ? title : `${row.characterName} · ${title}`,
     detail: `${row.records.length}건`,
@@ -102,20 +104,20 @@ export function mergedRowCardOf(row: MergedDayRow): RecordCard {
 }
 
 export function mergedRowMesoOf(row: MergedDayRow): number {
-  return row.records.reduce((sum, entry) => sum + spendMesoOf(entry.record), 0)
+  return row.records.reduce((sum, entry) => sum + recordMesoOf(entry), 0)
 }
 
 /**
- * 합친 줄의 왼쪽 그림. 없으면 `null` 이고 화면이 지출 아이콘을 그린다.
+ * 합친 줄의 왼쪽 그림. 없으면 `null` 이고 화면이 수입 · 지출 표식을 그린다.
  *
- * 아이템 구매는 금액이 큰 기록부터(같으면 먼저 적은 기록부터) 보아 그림이 있는 첫 아이템의 그림이다. 분류 카드의
- * 구매 그림은 그 아이템을 산 기록으로 읽혀 쓰지 않는다. 헥사 매트릭스는 분류 카드의 헥사 매트릭스 그림이다.
+ * 분류 카드의 그림이다. 아이템 구매 · 아이템 판매 · 사냥 전리품 판매만 금액이 큰 기록부터(같으면 먼저 적은 기록부터) 보아 그림이
+ * 있는 첫 아이템의 그림이다. 셋은 기록마다 다른 아이템을 사고팔아, 분류 카드의 그림을 쓰면 그 아이템을 사고판 기록으로 읽힌다.
  */
 export function mergedRowIconOf(row: MergedDayRow): ImageAssetRef | null {
-  if (row.category === 'hexa_matrix') return getAssetImage(cashbookCategoryOf('spend', row.category)?.iconAssetId)
-  const byPrice = [...row.records].sort(
-    (left, right) => spendMesoOf(right.record) - spendMesoOf(left.record) || byRecordedAt(left, right),
-  )
+  if (!PRICED_ICON_CATEGORIES.has(`${row.recordKind}:${row.category}`)) {
+    return getAssetImage(cashbookCategoryOf(row.recordKind, row.category)?.iconAssetId)
+  }
+  const byPrice = [...row.records].sort((left, right) => recordMesoOf(right) - recordMesoOf(left) || byRecordedAt(left, right))
   for (const entry of byPrice) {
     const icon = recordIconOf(entry)
     if (icon !== null) return icon

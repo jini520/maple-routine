@@ -62,7 +62,7 @@ apps/mobile/      앱
     ├── types/        직업 테마 타입
     ├── boot.ts       포트 주입(installPorts) · 게임 데이터 덮어쓰기(loadGameData)
     └── boot-splash.ts  첫 렌더까지 스플래시를 유지하는 실패 안전 타이머
-apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무리(/auth/nexon) · today · 파티 스케줄 · 컨텐츠 스케줄러 · 보스 스케줄러 · 보스 수입 · 가계부 · 거래 내역 · 통계 · 유틸리티 · 더보기 밖의 페이지는 틀만 있고 본문은 페이지마다 채운다(ADR-307)
+apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무리(/auth/nexon)와 앱 화면을 옮긴 페이지다. 페이지마다 그리는 것은 navigation.md 의 웹 주소 표가 가리키는 기능 문서에 있다(ADR-307)
 ├── next.config.ts  정적 내보내기(out/) · core 와 tokens 를 함께 컴파일 · Turbopack 루트
 ├── tailwind.config.cjs · postcss.config.mjs  Tailwind CSS v4. 글자 계단만 tokens 에서 읽고 나머지 테마는 globals.css
 ├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
@@ -71,7 +71,7 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
 └── src/
     ├── app/          페이지(App Router). 폴더 경로가 주소이고, layout.tsx 가 모든 페이지의 틀 · 테마 스크립트 · 색을 건다.
     │                 web-shell.tsx 가 부팅 · 잠금 창 · 토스트 · 주소 막기를 맡고, onboarding/ 은 온보딩 창을, mvp-grade/ 는 MVP 등급
-    │                 묻는 창을, resumable-task/ 는 작업 진행 · 이어서 하기 창을, inventory/ 는 떠 있는 인벤토리 창과 상단 바의 가방 · 얼굴을 세운다
+    │                 묻는 창을, resumable-task/ 는 작업 진행 · 이어서 하기 창을, inventory/ 는 떠 있는 인벤토리 창 · 가방 단추와 상단 바의 얼굴을 세운다
     ├── components/   공용 UI. 앱처럼 atoms · molecules · organisms · templates 네 단계
     ├── navigation/   상단 바의 메뉴 표와 주소로 지금 칸을 찾는 함수(menu.ts) · 로그인 상태로 주소를 막는 함수(access.ts) ·
     │                 다른 페이지에서 설정의 창을 여는 주소(settings-links.ts) · 그 주소의 꼬리를 읽고 지우는 훅(location-hash.ts)
@@ -105,7 +105,7 @@ packages/tokens/  앱과 웹이 함께 쓰는 디자인 값. @maple-routine/toke
 ├── typography.cjs  글자 크기 · 줄 높이 · 굵기 표. 역할마다 고르는 표는 design-system/typography.md
 ├── icon-paths.ts   lucide 에 없는 그림 아이콘 다섯(단풍잎 · 배낭 · 카카오톡 · 수익 · 원 없는 물음표)의 좌표
 ├── splash-leaf.ts  스플래시의 모서리를 둥글린 단풍잎 경로. 앱 로그인 화면과 웹 로그인 창의 이름 묶음도 쓴다
-├── splash-wordmark.ts  `메이플 루틴` 글자의 SVG 패스. apps/mobile/scripts/make-splash-wordmark.py 가 만든다
+├── splash-wordmark.ts  `메이플 루틴` 글자의 SVG 패스. apps/mobile/scripts/make-splash-wordmark.py 가 만든다. 웹 로고 · 로그인 창도 쓴다
 ├── difficulty-badge.ts  보스 난이도 배지의 칠 · 테두리 · 글자 색. 앱의 `Badge` 와 웹의 `DifficultyBadge` 가 같은 값을 읽는다
 ├── aurora.ts  고가 드롭의 오로라 · 금속 띠 색. 앱과 웹의 `HologramSheen` · `ValuableDropMark` · `AuroraText` 가 같은 값을 읽는다
 └── drop-effect.ts  고가 드롭 연출의 배경색과 가운데 아이템 자리. 앱과 웹의 `DropEffectOverlay` 가 같은 값을 읽는다

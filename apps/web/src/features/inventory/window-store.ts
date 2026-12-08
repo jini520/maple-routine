@@ -7,11 +7,14 @@ interface InventoryWindowState {
   readonly collapsed: boolean
   /** 끌어 옮긴 자리. 옮기기 전이면 `null` 이고 창은 오른쪽 아래에 붙는다 */
   readonly moved: WindowPoint | null
-  /** 상단 바의 가방. 열려 있으면 닫고, 닫혀 있으면 펼친 채 연다 */
+  /** 가계부의 떠 있는 ＋ 가 서 있어 가방 단추가 그 위로 올라가 있다 */
+  readonly raised: boolean
+  /** 떠 있는 가방 단추. 열려 있으면 닫고, 닫혀 있으면 펼친 채 연다 */
   readonly toggle: () => void
   readonly close: () => void
   readonly setCollapsed: (collapsed: boolean) => void
   readonly moveTo: (point: WindowPoint) => void
+  readonly setRaised: (raised: boolean) => void
   /** 로그아웃. 닫고 처음 자리로 돌린다 */
   readonly reset: () => void
 }
@@ -26,10 +29,12 @@ export const useInventoryWindowStore = create<InventoryWindowState>((set) => ({
   open: false,
   collapsed: false,
   moved: null,
+  raised: false,
   // 가방을 누른 것은 칸을 보려는 것이라 접어 둔 창도 펼쳐 연다.
   toggle: () => set((state) => (state.open ? { open: false } : { open: true, collapsed: false })),
   close: () => set({ open: false }),
   setCollapsed: (collapsed) => set({ collapsed }),
   moveTo: (moved) => set({ moved }),
+  setRaised: (raised) => set({ raised }),
   reset: () => set({ open: false, collapsed: false, moved: null }),
 }))

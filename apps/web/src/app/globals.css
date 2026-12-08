@@ -289,9 +289,10 @@ body {
 /*
  * 커서. 웹의 커서는 사용자가 준 메이플 커서이고, 모든 자리가 아래 변수를 읽는다. 기본 · 글자 칸은 한 장이라 그림 파일을 바로 건다. 그림을
  * 받지 못하면 쉼표 뒤의 시스템 커서로 돌아간다. 그림은 투명한 여백을 잘라 둔다. Chrome 은 그림이 스크롤 막대를 뺀 화면 안에 다 들어오지
- * 않는 커서를 시스템 커서로 바꾸어, 여백이 있으면 화면 오른쪽 · 아래 끝에서 그만큼 일찍 바뀌기 때문이다. 손가락 · 잡기는 여러 장이라 `AnimatedCursor` 가 마우스를 따라다니며 그린다. 그 컴포넌트가
- * `<html data-animated-cursor>` 를 걸면 두 변수가 `none` 이 되어 그 자리의 시스템 커서만 숨는다. 변수를 거치지 않고 값을 바로 적은
- * 자리는 숨지 않아 그림이 서지 않는다.
+ * 않는 커서를 시스템 커서로 바꾸어, 여백이 있으면 화면 오른쪽 · 아래 끝에서 그만큼 일찍 바뀌기 때문이다. 손가락 · 잡기는 여러 장이라
+ * `AnimatedCursor` 가 마우스를 따라다니며 그린다. 그 컴포넌트가 `<html data-animated-cursor>` 를 걸면 두 변수가 `none` 이 되어 그 자리의
+ * 시스템 커서만 숨는다. 여백을 잘라도 기본 · 글자 칸 그림은 그 크기만큼 화면 끝에서 들어오지 않아, 그 띠에 다가오면 컴포넌트가
+ * `<html data-cursor-edge>` 를 걸어 두 변수도 숨기고 같은 그림을 그린다. 변수를 거치지 않고 값을 바로 적은 자리는 숨지 않아 그림이 서지 않는다.
  */
 :root {
   --default-cursor: url('/cursors/arrow.png') 0 0, default;
@@ -305,16 +306,23 @@ body {
   --move-cursor: none;
 }
 
+:root[data-cursor-edge] {
+  --default-cursor: none;
+  --text-cursor: none;
+}
+
 /*
  * 문서에 기본 커서를 걸고 모든 요소가 이어받는다. 브라우저 기본 스타일이 `label` · `select` · 막힌 단추 · 체크 칸에 시스템 화살표를,
  * 글자 칸에 시스템 I 를 다시 걸어서다. Tailwind v4 의 기본 스타일은 단추 커서를 화살표로 둔다. 막힌 단추는 누를 수 없어 기본 커서로
  * 남긴다. 기본 층이라 단추마다 `cursor-*` 클래스로 덮을 수 있다.
  *
- * 움직이는 커서 변수를 읽는 규칙은 `--animated-cursor` 에 그림 종류를 함께 적는다. `AnimatedCursor` 가 그것으로 그림을 고른다.
+ * 커서 변수를 읽는 규칙은 `--animated-cursor` 에 그림 종류를 함께 적는다. 변수가 `none` 이 된 자리에서 `AnimatedCursor` 가 그것으로 그림을
+ * 고른다.
  */
 @layer base {
   :root {
     cursor: var(--default-cursor);
+    --animated-cursor: arrow;
   }
 
   * {
@@ -324,6 +332,7 @@ body {
   input:not(:disabled),
   textarea:not(:disabled) {
     cursor: var(--text-cursor);
+    --animated-cursor: text;
   }
 
   button:not(:disabled),
@@ -331,6 +340,15 @@ body {
     cursor: var(--pointer-cursor);
     --animated-cursor: link;
   }
+}
+
+/*
+ * 글자 칸을 감싸 누르면 칸으로 가는 줄. Tailwind 에 이미 있는 `cursor-text` 와 겹치지 않게 이름에 `maple` 을 넣었다. `cursor-` 뒤
+ * 괄호에 변수만 적는 Tailwind 클래스는 그림 종류를 적지 못해, 화면 끝 띠에서 그 자리에 화살표 그림이 선다.
+ */
+@utility cursor-maple-text {
+  cursor: var(--text-cursor);
+  --animated-cursor: text;
 }
 
 /* 단추 · 링크가 아닌 누르는 곳. Tailwind 에 이미 있는 `cursor-move` 와 겹치지 않게 이름에 `maple` 을 넣었다. */
