@@ -1,6 +1,6 @@
 // 비로그인 홈의 머리와 소식 블록. 스토어 QR 이 가는 곳, 칸마다 줄 수, 받는 중 · 빈 목록 · 실패의 갈림, 공지를 누르면 어디로 가는지,
 // 배너 넘기기를 막는 자리를 본다.
-import { APP_STORE_URL, PLAY_STORE_URL } from '@maple-routine/core/constants/links'
+import { APP_STORE_QR_URL, APP_STORE_URL, PLAY_STORE_URL } from '@maple-routine/core/constants/links'
 import type { Notice, NoticeKind } from '@maple-routine/core/types/notice'
 import jsQR from 'jsqr'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -62,14 +62,15 @@ function scanQr(html: string, label: string): string | null {
 }
 
 describe('LandingHero', () => {
-  // PC 로 보는 사람은 휴대폰 카메라로 QR 을 찍어 앱을 받는다. QR 과 옆 배지가 다른 곳으로 가면 찍은 사람만 엉뚱한 페이지에 닿는다.
-  it('스토어 QR 은 아래 배지 링크와 같은 스토어 주소를 담는다', () => {
+  // PC 로 보는 사람은 휴대폰 카메라로 QR 을 찍어 앱을 받는다. 가운데 아이콘이 칸을 가려도 읽혀야 하고, 옆 배지와 같은 앱으로 가야 한다.
+  it('스토어 QR 은 가운데 아이콘을 얹고도 그 스토어 주소로 읽힌다', () => {
     const html = renderToStaticMarkup(<LandingHero onSignInPress={noop} />)
 
     expect(html).toContain(`<a href="${APP_STORE_URL}" target="_blank" rel="noopener noreferrer" aria-label="App Store 에서 받기"`)
     expect(html).toContain(`<a href="${PLAY_STORE_URL}" target="_blank" rel="noopener noreferrer" aria-label="Google Play 에서 받기"`)
-    expect(scanQr(html, 'App Store QR 코드')).toBe(APP_STORE_URL)
+    expect(scanQr(html, 'App Store QR 코드')).toBe(APP_STORE_QR_URL)
     expect(scanQr(html, 'Google Play QR 코드')).toBe(PLAY_STORE_URL)
+    expect(html.match(/<image[^>]*href="\/landing\/qr-app-icon\.webp"/g)).toHaveLength(2)
   })
 })
 
