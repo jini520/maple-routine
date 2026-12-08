@@ -89,6 +89,16 @@ describe('마스크는 인덱스가 아니라 참조로 잡힌다', () => {
     expect(java).toContain('private View resolveMaskView() {')
   })
 
+  // 마스크는 `DST_IN` 으로 알파만 쓴다. 컬러 비트맵에 그리면 픽셀마다 네 배의 바이트를 채워서 페이지 첫 그리기가 길어진다.
+  it('마스크 비트맵을 알파만 담는 ALPHA_8 로 만든다', () => {
+    const pkg = dirname(require.resolve('@react-native-masked-view/masked-view/package.json'))
+    const java = readFileSync(join(pkg, 'android/src/main/java/org/reactnative/maskedview/RNCMaskedView.java'), 'utf8')
+
+    expect(patchBody()).toContain('Bitmap.Config.ALPHA_8')
+    expect(java).toContain('Bitmap.Config.ALPHA_8')
+    expect(java).not.toContain('Bitmap.Config.ARGB_8888')
+  })
+
   it(`대체재(${FORBIDDEN_MODULE})를 쓰지 않는다. 마스크 안 터치가 죽는다`, () => {
     const files = sourceFiles(SRC)
     // 경로가 틀려 0개를 훑고도 초록이 되는 것이 이 부류 가드의 흔한 실패다.

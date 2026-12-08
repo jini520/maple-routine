@@ -1,0 +1,17 @@
+diff --git a/android/src/main/java/com/swmansion/reanimated/NodesManager.kt b/android/src/main/java/com/swmansion/reanimated/NodesManager.kt
+index 67a85b8ee0dccd089482bb511ec7a00f987a17d3..7c4b4bdd2cb7221173a85dee29f8a18e88cc0854 100644
+--- a/android/src/main/java/com/swmansion/reanimated/NodesManager.kt
++++ b/android/src/main/java/com/swmansion/reanimated/NodesManager.kt
+@@ -205,6 +205,12 @@ class NodesManager(
+             // Events can be dispatched from any thread so we have to make sure handleEvent is run from
+             // the UI thread.
+             if (UiThreadUtil.isOnUiThread()) {
++                // 듣는 워크릿이 없는 이벤트는 아래 else 처럼 건너뛴다. 넘기면 이벤트마다 JSON 으로 바꿔 UI 런타임을 부른다.
++                // 이름은 EventHandler.receiveEvent 와 같은 규칙으로 푼다.
++                val resolvedEventName = mCustomEventNamesResolver.resolveCustomEventName(event.eventName) ?: event.eventName
++                if (!mNativeProxy!!.isAnyHandlerWaitingForEvent(resolvedEventName, event.viewTag)) {
++                    return
++                }
+                 // Ensure draw-pass tracking is attached before event handling; the backend reads
+                 // isInDrawPass during receiveEvent.
+                 mDrawPassDetector.initialize()

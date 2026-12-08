@@ -1,0 +1,26 @@
+diff --git a/android/src/main/java/com/horcrux/svg/TSpanView.java b/android/src/main/java/com/horcrux/svg/TSpanView.java
+index b6e0a3892eb5416b1badf447d4f8c4e4baef828c..da36ef1a7e6dca46f1c9cb02bd6cdce4d503295a 100644
+--- a/android/src/main/java/com/horcrux/svg/TSpanView.java
++++ b/android/src/main/java/com/horcrux/svg/TSpanView.java
+@@ -306,7 +306,9 @@ class TSpanView extends TextView {
+             defaultFeatures + disableDiscretionaryLigatures + font.fontFeatureSettings);
+       }
+ 
+-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++      // 두께는 applyTextPropertiesToPaint 의 Typeface.create 가 이미 준다. 이 호출은 그릴 때마다 변형 글꼴을 새로 만들어서
++      // 따로 준 fontVariationSettings 가 있을 때만 부른다.
++      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !font.fontVariationSettings.isEmpty()) {
+         paint.setFontVariationSettings(
+             fontWeightTag + font.absoluteFontWeight + font.fontVariationSettings);
+       }
+@@ -486,7 +488,9 @@ class TSpanView extends TextView {
+             defaultFeatures + disableDiscretionaryLigatures + font.fontFeatureSettings);
+       }
+ 
+-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++      // 두께는 applyTextPropertiesToPaint 의 Typeface.create 가 이미 준다. 이 호출은 그릴 때마다 변형 글꼴을 새로 만들어서
++      // 따로 준 fontVariationSettings 가 있을 때만 부른다.
++      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !font.fontVariationSettings.isEmpty()) {
+         paint.setFontVariationSettings(
+             fontWeightTag + font.absoluteFontWeight + font.fontVariationSettings);
+       }
