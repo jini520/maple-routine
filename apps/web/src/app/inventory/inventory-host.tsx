@@ -12,6 +12,7 @@ import type { InventoryItemCell } from '@maple-routine/core/features/inventory/s
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useEffect, useRef, useState } from 'react'
 
+import { InventoryButton } from '../../components/atoms/InventoryButton'
 import { AnchoredPopover } from '../../components/molecules/AnchoredPopover'
 import type { CashbookCharacter } from '../../components/organisms/CashbookFields'
 import { DropPriceEntryModal } from '../../components/organisms/DropPriceEntryModal'
@@ -55,7 +56,8 @@ async function withFailure(message: string, write: () => Promise<void>): Promise
 }
 
 /**
- * 인벤토리 창의 배선. 로그인한 셸(`SessionLayer`)에 서서 페이지를 옮겨도 창이 그대로다. 상단 바의 가방이 연다.
+ * 인벤토리 창과 가방 단추의 배선. 로그인한 셸(`SessionLayer`)에 서서 페이지를 옮겨도 창이 그대로다. 오른쪽 아래에 떠 있는 가방 단추가
+ * 창을 여닫는다.
  *
  * 셸이 이 층을 내리면(로그아웃) 창을 닫고 처음 자리로 돌린다. 다음에 로그인한 사람에게 앞 사람이 옮긴 자리 · 열린 창이 남지 않게 한다.
  *
@@ -64,7 +66,30 @@ async function withFailure(message: string, write: () => Promise<void>): Promise
 export function InventoryHost() {
   const open = useInventoryWindowStore((state) => state.open)
   useEffect(() => () => useInventoryWindowStore.getState().reset(), [])
-  return open ? <InventoryWindowHost /> : null
+  return (
+    <>
+      <InventoryToggle />
+      {open ? <InventoryWindowHost /> : null}
+    </>
+  )
+}
+
+/**
+ * 가방 단추의 자리. 가계부의 떠 있는 ＋(지름 56, 오른쪽 · 아래 24)와 가운데 줄을 맞춰 ＋ 가 서고 질 때 옆으로 흔들리지 않는다. 모달 ·
+ * ＋ 를 펼친 막 · 인벤토리 창보다 아래다.
+ */
+const TOGGLE_PLACE = 'fixed right-[calc(1.75rem+var(--scrollbar-gap))] z-30 transition-[bottom] duration-150 motion-reduce:transition-none'
+
+/** 오른쪽 아래에 떠 있는 가방 단추. ＋ 가 서 있는 동안은 그 위 12 로 올라간다 */
+function InventoryToggle() {
+  const open = useInventoryWindowStore((state) => state.open)
+  const raised = useInventoryWindowStore((state) => state.raised)
+  const toggle = useInventoryWindowStore((state) => state.toggle)
+  return (
+    <div className={`${TOGGLE_PLACE} ${raised ? 'bottom-[92px]' : 'bottom-7'}`}>
+      <InventoryButton open={open} onPress={toggle} />
+    </div>
+  )
 }
 
 /** 열린 창. 칸을 읽고, 칸 메뉴와 메뉴가 여는 창을 세운다 */

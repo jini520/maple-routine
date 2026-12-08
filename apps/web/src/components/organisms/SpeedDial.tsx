@@ -13,19 +13,24 @@ import type { AddMenuItem } from './AddMenu'
  * 웹은 제목 줄의 버튼(`AddMenu`)이 기록을 더하는 곳이라, 그 버튼(`watch`)이 화면 밖으로 굴러 나갔을 때만 선다. 둘이 함께 보이면 같은 일을
  * 하는 버튼이 두 개다.
  *
- * @example <SpeedDial label="기록 추가" items={RECORD_ITEMS} watch={addRef} onSelect={openPicker} />
+ * 섰는지는 `onShownChange` 로 알린다. 같은 오른쪽 아래에 떠 있는 인벤토리 가방 단추가 그동안 위로 비킨다.
+ *
+ * @example <SpeedDial label="기록 추가" items={RECORD_ITEMS} watch={addRef} onSelect={openPicker} onShownChange={setRaised} />
  */
 export function SpeedDial<K extends string>({
   label,
   items,
   watch,
   onSelect,
+  onShownChange,
 }: {
   readonly label: string
   readonly items: readonly AddMenuItem<K>[]
   /** 이 요소가 화면에 있는 동안은 숨는다 */
   readonly watch: RefObject<HTMLElement | null>
   readonly onSelect: (key: K) => void
+  /** 섰을 때 · 졌을 때. 선 채로 사라지면(페이지를 떠남) 졌다고 알린다 */
+  readonly onShownChange?: (shown: boolean) => void
 }) {
   const [shown, setShown] = useState(false)
   const [open, setOpen] = useState(false)
@@ -42,6 +47,12 @@ export function SpeedDial<K extends string>({
     observer.observe(target)
     return () => observer.disconnect()
   }, [watch])
+
+  useEffect(() => {
+    if (onShownChange === undefined) return
+    onShownChange(shown)
+    return () => onShownChange(false)
+  }, [shown, onShownChange])
 
   useEffect(() => {
     if (!open) return

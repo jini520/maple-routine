@@ -58,6 +58,7 @@ import { PeriodSummary } from '../../components/organisms/PeriodSummary'
 import { SpeedDial } from '../../components/organisms/SpeedDial'
 import { CashbookBody } from '../../components/templates/CashbookBody'
 import { clearTradeHandoff, peekTradeHandoff } from '../../features/cashbook/trade-handoff'
+import { useInventoryWindowStore } from '../../features/inventory/window-store'
 import { LedgerLoading } from '../ledger-loading'
 import { useWebSession } from '../web-shell'
 
@@ -259,7 +260,14 @@ function CashbookContent() {
           )
         }
       />
-      <SpeedDial label="기록 추가" items={RECORD_ITEMS} watch={addRef} onSelect={(kind) => setRecordWindow({ kind })} />
+      <SpeedDial
+        label="기록 추가"
+        items={RECORD_ITEMS}
+        watch={addRef}
+        onSelect={(kind) => setRecordWindow({ kind })}
+        // 같은 오른쪽 아래에 떠 있는 인벤토리 가방 단추가 ＋ 를 가리지 않게 위로 비킨다.
+        onShownChange={useInventoryWindowStore.getState().setRaised}
+      />
       {recordWindow === null ? null : (
         <CashbookModal
           kind={recordWindow.kind === 'edit' ? editingOf(recordWindow.entry).kind : recordWindow.kind}

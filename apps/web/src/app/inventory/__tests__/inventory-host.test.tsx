@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 /**
- * 웹 인벤토리 창의 배선. 상단 바의 가방이 창을 여닫고, 칸 메뉴의 글자가 할 일로 이어지고, 접힘 · 탭 · 로그아웃이 창을 어떻게 두는지 본다.
+ * 웹 인벤토리 창의 배선. 오른쪽 아래에 떠 있는 가방 단추가 창을 여닫고 가계부의 ＋ 를 피해 올라가며, 칸 메뉴의 글자가 할 일로 이어지고, 접힘 · 탭 · 로그아웃이 창을 어떻게 두는지 본다.
  * 칸과 메뉴 글자는 core 가 낸다(core `cells.spec`).
  */
 import type { InventoryCell } from '@maple-routine/core/features/inventory/cells'
@@ -57,7 +57,9 @@ describe('웹 인벤토리 창의 배선', () => {
   let root: Root
 
   const render = () =>
-    act(() => root.render(createElement('div', null, createElement(AccountActions), createElement(InventoryHost))))
+    act(() =>
+      root.render(createElement('div', null, createElement(AccountActions), createElement(InventoryHost))),
+    )
   const query = (selector: string) => host.ownerDocument.querySelector(selector)
   const bag = () => query('button[aria-label="인벤토리"]') as HTMLButtonElement
   const windowOpen = () => query('[role="dialog"][aria-label="인벤토리"]') !== null
@@ -76,6 +78,7 @@ describe('웹 인벤토리 창의 배선', () => {
     mockSkipDrop.mockClear()
     mockRemove.mockClear()
     useInventoryWindowStore.getState().reset()
+    useInventoryWindowStore.getState().setRaised(false)
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
@@ -87,7 +90,7 @@ describe('웹 인벤토리 창의 배선', () => {
     host.remove()
   })
 
-  it('가방을 누르면 창이 열리고 가방이 켜지며, 다시 누르면 닫힌다', () => {
+  it('가방 단추를 누르면 창이 열리고 단추가 켜지며, 다시 누르면 닫힌다', () => {
     expect(windowOpen()).toBe(false)
     click(bag())
     expect(windowOpen()).toBe(true)
@@ -137,6 +140,18 @@ describe('웹 인벤토리 창의 배선', () => {
 
     click(host.querySelector('[role="tab"]:nth-child(2)') as HTMLButtonElement)
     expect(cellCount()).toBe(1)
+  })
+
+  // 가계부의 ＋ 와 가운데 줄이 같아 ＋ 가 서면 가린다. ＋ 가 지면 원래 자리로 돌아온다.
+  it('가계부의 ＋ 가 서 있는 동안 가방 단추가 그 위로 올라간다', () => {
+    const place = () => bag().parentElement?.className ?? ''
+    expect(place()).toContain('bottom-7')
+
+    act(() => useInventoryWindowStore.getState().setRaised(true))
+    expect(place()).toContain('bottom-[92px]')
+
+    act(() => useInventoryWindowStore.getState().setRaised(false))
+    expect(place()).toContain('bottom-7')
   })
 
   it('상단 바의 얼굴은 대표 캐릭터이고 설정의 캐릭터 관리 창으로 가는 링크다', () => {
