@@ -45,7 +45,7 @@ apps/mobile/      앱
 ├── modules/      로컬 Expo 모듈 셋(capacitor-storage · app-background · app-system-bars)
 ├── android/ · ios/  커밋된 네이티브 프로젝트. expo prebuild 를 돌리지 않는다
 ├── patches/      설치하면서 고쳐 쓰는 패키지의 패치(pnpm-workspace.yaml 의 patchedDependencies)
-├── scripts/      에셋 목록 생성 · OTA 발행 · 앱 그림 만들기 · Figma 기록
+├── scripts/      에셋 목록 생성 · OTA 발행 · 앱 그림 만들기 · 디자인 기록 · 디자인 시스템 토큰 만들기
 └── src/
     ├── app/          화면. 기능별 디렉터리와 AppShell · prehydrate
     ├── navigation/   react-navigation 배선. 루트 스택 · 탭 · 라우트 표
@@ -66,7 +66,7 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
 ├── next.config.ts  정적 내보내기(out/) · core 와 tokens 를 함께 컴파일 · Turbopack 루트
 ├── tailwind.config.cjs · postcss.config.mjs  Tailwind CSS v4. 글자 계단만 tokens 에서 읽고 나머지 테마는 globals.css
 ├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
-├── scripts/      내보낸 파일 검사(check-export.mjs). pnpm build:web 이 빌드 뒤에 돌린다
+├── scripts/      내보낸 파일 검사(check-export.mjs. pnpm build:web 이 빌드 뒤에 돌린다) · 디자인 시스템 토큰 만들기(design-tokens.mjs)
 ├── public/       주소 그대로 내는 파일. landing/ 은 비로그인 홈의 그림이다
 └── src/
     ├── app/          페이지(App Router). 폴더 경로가 주소이고, layout.tsx 가 모든 페이지의 틀 · 테마 스크립트 · 색을 건다.
