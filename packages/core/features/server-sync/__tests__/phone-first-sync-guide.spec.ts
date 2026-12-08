@@ -1,11 +1,13 @@
 /**
- * 휴대폰이 아직 처음 동기화를 하지 않은 기존 사용자의 웹 안내. 캐릭터 설정을 세우기 전에 서버에 묻고, 기다리면 안내 창을 세운다.
+ * 휴대폰이 아직 처음 동기화를 하지 않은 기존 사용자의 웹 · 새로 깐 앱 안내. 캐릭터 설정을 세우기 전에 서버에 묻고, 기다리면 안내 창을
+ * 세운다.
  *
- * 여기서 막는 사고는 넷이다. 기존 사용자가 새 사용자처럼 캐릭터를 다시 고르는 것, 서버에 묻지 못해 웹을 쓸 수 없는 것, 누르지 않은
- * 사용자에게 실패 안내를 띄우는 것, 받기 창과 안내 창을 겹쳐 세우는 것이다.
+ * 여기서 막는 사고는 다섯이다. 기존 사용자가 새 사용자처럼 캐릭터를 다시 고르는 것, 서버에 묻지 못해 쓸 수 없는 것, 누르지 않은
+ * 사용자에게 실패 안내를 띄우는 것, 받기 창과 안내 창을 겹쳐 세우는 것, 기록을 가진 앱에게 다른 기기에서 올리라고 하는 것이다.
  */
 import {
   askPhoneFirstSync,
+  askPhoneFirstSyncInApp,
   recheckPhoneFirstSync,
   resetPhoneFirstSyncGuide,
   startWithoutPhone,
@@ -17,9 +19,16 @@ const HEADERS = { 'x-maple-id-hash': 'a'.repeat(64) }
 
 type Answer = boolean | 'throws' | Promise<boolean>
 
-function setup(answers: Answer[], options: { identity?: Record<string, string> | null; method?: 'nexon' | 'key' } = {}) {
+function setup(
+  answers: Answer[],
+  options: { identity?: Record<string, string> | null; method?: 'nexon' | 'key'; firstUploads?: boolean | 'throws' } = {},
+) {
   const order: string[] = []
   const deps: PhoneFirstSyncGuideDeps = {
+    hasFirstUploads: jest.fn(async () => {
+      if (options.firstUploads === 'throws') throw new Error('기기를 읽지 못했다')
+      return options.firstUploads ?? false
+    }),
     identity: jest.fn(async () => (options.identity === undefined ? HEADERS : options.identity)),
     ask: jest.fn(async (headers) => {
       order.push(`ask ${Object.keys(headers).join(',')}`)
@@ -96,6 +105,52 @@ describe('캐릭터 설정을 세울 때', () => {
     await asked
 
     expect(view()).toBe('idle')
+  })
+})
+
+describe('앱이 캐릭터 설정으로 가기 전에', () => {
+  // 로그아웃한 채 1.0.15 로 올린 이전 기기다. 로그인 화면의 로그인이 추적 목록을 비워 서버에 아직 아무것도 없으면, 서버의 답만으로는
+  // 기록을 가진 기기에게 다른 기기에서 올리라고 한다.
+  it('이 기기에 처음 올리기 줄이 있으면 서버에 묻지 않고 캐릭터 설정으로 간다', async () => {
+    const { deps, order } = setup([true], { firstUploads: true })
+
+    await askPhoneFirstSyncInApp(deps)
+
+    expect(order).toEqual([])
+    expect(view()).toBe('characterSetup')
+  })
+
+  // 안내를 못 해도 지금처럼 쓸 수 있게 한다.
+  it('기기를 읽지 못하면 서버에 묻지 않고 캐릭터 설정으로 간다', async () => {
+    const { deps, order } = setup([true], { firstUploads: 'throws' })
+
+    await askPhoneFirstSyncInApp(deps)
+
+    expect(order).toEqual([])
+    expect(view()).toBe('characterSetup')
+  })
+
+  it('처음 올리기 줄이 없으면 웹과 같이 묻고, 묻는 동안은 아무 창도 세우지 않는다', async () => {
+    let answer: (waiting: boolean) => void = () => {}
+    const { deps } = setup([new Promise((resolve) => (answer = resolve))])
+
+    const asked = askPhoneFirstSyncInApp(deps)
+    const during = view()
+    answer(true)
+    await asked
+
+    expect(during).toBe('asking')
+    expect(view()).toBe('guide')
+  })
+
+  // 웹에는 1.0.14 의 기록이 없다. 웹의 안내는 결정한 대로 서버의 답만 본다.
+  it('웹은 기기를 보지 않는다', async () => {
+    const { deps } = setup([true], { firstUploads: true })
+
+    await askPhoneFirstSync(deps)
+
+    expect(deps.hasFirstUploads).not.toHaveBeenCalled()
+    expect(view()).toBe('guide')
   })
 })
 

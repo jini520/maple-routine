@@ -37,7 +37,7 @@ docs/
 | `mvp-grade` | [features/mvp-grade.md](./features/mvp-grade.md) | MVP 등급과 수수료 | [[ADR-050]] |
 | `character` | [features/character.md](./features/character.md) | 추적 캐릭터 · 캐릭터 관리 · 선택 · 초상화 | [[ADR-028]] · [[ADR-029]] · [[ADR-030]] · [[ADR-031]] |
 | `auth` | [features/auth.md](./features/auth.md) | API 키 · 넥슨 로그인 · 로그인 뒤 기록 받기 모달 · 웹 로그인 창 · 인증 알림 창 | [[ADR-024]] · [[ADR-025]] · [[ADR-307]] · [[ADR-335]] |
-| `app-entry` | [features/app-entry.md](./features/app-entry.md) | 온보딩 · 첫 화면 · 웹 비로그인 홈 · 웹 부팅 · 주소 막기 · 온보딩 창 · 휴대폰 기록 먼저 올리기 | [[ADR-026]] · [[ADR-027]] · [[ADR-099]] · [[ADR-307]] · [[ADR-335]] |
+| `app-entry` | [features/app-entry.md](./features/app-entry.md) | 온보딩 · 첫 화면 · 웹 비로그인 홈 · 웹 부팅 · 주소 막기 · 온보딩 창 · 휴대폰 기록 먼저 올리기 · 이전 기기 기록 먼저 올리기 | [[ADR-026]] · [[ADR-027]] · [[ADR-099]] · [[ADR-307]] · [[ADR-335]] |
 | `settings` | [features/settings.md](./features/settings.md) | 더보기 · 설정 · 데이터 삭제 · 웹 더보기 페이지 · 개발 노트 · 문의 창 | [[ADR-052]] · [[ADR-053]] · [[ADR-335]] |
 | `theme` | [features/theme.md](./features/theme.md) | 테마 · 색 토큰 · 배경 그림 | [[ADR-054]] · [[ADR-055]] |
 | `notice` | [features/notice.md](./features/notice.md) | 운영자 공지 · 넥슨 공지 · 웹 공지 줄 · 소식 창 | [[ADR-057]] · [[ADR-335]] |

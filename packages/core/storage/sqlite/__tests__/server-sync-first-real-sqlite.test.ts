@@ -14,6 +14,7 @@ import { __resetStoragePortsForTest, setSqlitePort, type SqliteDbConnection } fr
 import {
   enqueueAllServerSyncRecords,
   getFirstServerSync,
+  hasFirstUploadRows,
   markFirstServerSyncDone,
   markFirstServerSyncPulled,
 } from '../../server-sync-first'
@@ -270,6 +271,35 @@ describe('처음 동기화의 표시', () => {
     await prefs.set('firstServerSync', '{깨짐')
 
     await expect(getFirstServerSync()).resolves.toEqual({ queuedAt: '', pulled: true, done: true })
+  })
+})
+
+// 새로 깐 앱의 안내가 이 기기가 올릴 기록을 가졌는지 본다. 넣은 뒤에 쓴 줄까지 세면 캐릭터 설정을 마친 새 기기도 기록을 가진 기기가 된다.
+describe('처음 올리기 줄이 남았나', () => {
+  function queueLater(recordId: string): void {
+    real.inspect((file) =>
+      file
+        .prepare(`INSERT INTO server_sync_queue (id, record_type, record_id, created_at) VALUES (?, 'partyAppointments', ?, '2999-01-01T00:00:00.000Z')`)
+        .run(`later-${recordId}`, recordId),
+    )
+  }
+
+  it('넣기를 마친 시각까지 들어간 줄이 있으면 참이고, 그 뒤에 들어간 줄만 있거나 넣지 않았으면 거짓이다', async () => {
+    queueLater('before-first')
+    const beforeFirst = await hasFirstUploadRows()
+    clearQueue()
+
+    await enqueueAllServerSyncRecords()
+    queueLater('after-first')
+    const emptyDevice = await hasFirstUploadRows()
+
+    await insertEntry('entry-1', 'ocid-1')
+    clearQueue()
+    await prefs.remove('firstServerSync')
+    await enqueueAllServerSyncRecords()
+    const deviceWithRecords = await hasFirstUploadRows()
+
+    expect([beforeFirst, emptyDevice, deviceWithRecords]).toEqual([false, false, true])
   })
 })
 

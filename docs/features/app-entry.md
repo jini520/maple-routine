@@ -16,7 +16,10 @@
 | `features/app-entry/stage.ts` | `EntryStage` 와 저장된 값에서 단계를 정하는 `deriveEntryStage` |
 | `features/app-entry/store.ts` | 부팅(`resolveFromStorage`) · 로그인 직후(`resolveAfterSignIn`) · 캐릭터 설정 완료(`completeCharacterSetup`) · MVP 온보딩 완료(`finishMvpOnboarding`) |
 | `navigation/RootNavigator.tsx` | `ready` 가 아니면 온보딩 화면 넷을, `ready` 면 탭과 하위 페이지를 등록한다 |
-| `app/auth/SignInScreen.tsx` | 로그인 화면. 부팅이 찾은 단계까지 스택을 다시 쌓는다 |
+| `app/auth/SignInScreen.tsx` | 로그인 화면. 부팅이 찾은 단계까지 스택을 다시 쌓는다. 캐릭터 설정으로 가기 전에 이전 기기 기록 먼저 올리기를 묻는다 |
+| `app/server-sync/FirstSyncGuide.tsx` | 이전 기기 기록 먼저 올리기 카드. 로그인 화면 위에 선다 |
+| `features/server-sync/phone-first-sync-guide.ts` · `server/first-sync.ts` | 서버에 묻고 안내 카드 · 캐릭터 설정 · 받기 가운데 무엇을 세울지 정한다. 웹과 함께 쓴다 |
+| `storage/server-sync-first.ts` | 이 기기에 처음 올리기 줄이 있는지(`hasFirstUploadRows`) |
 | `app/character-setup/CharacterSetupScreen.tsx` | 캐릭터 설정 화면. 제목 · `계속하기` · 최소 1개 조건 · 저장 배선만 있고 본문은 `CharacterManageBody` 다 |
 | `app/mvp-grade/MvpGradeOnboarding.tsx` | MVP 등급 고르기 · 확인 화면 |
 | `components/templates/EntryScroll/EntryScroll.tsx` | 온보딩 화면의 스크롤과 아래 고정 버튼 줄, 뒤로가기 버튼이 있는 헤더 줄 |
@@ -72,7 +75,7 @@ signIn → characterSetup → mvpGrade → ready
 
 | 화면 | 라우트 | 다음으로 | 뒤로 |
 |---|---|---|---|
-| 로그인 | `SignIn` | 로그인이 성공하면 `CharacterSetup` 을 push | 안드로이드 뒤로 버튼을 누르면 앱이 백그라운드로 간다 |
+| 로그인 | `SignIn` | 로그인이 성공하면 `CharacterSetup` 을 push. 기록이 있는 이전 기기가 아직 올리지 않았으면 그 전에 안내 카드를 띄운다(`이전 기기 기록 먼저 올리기`) | 안드로이드 뒤로 버튼을 누르면 앱이 백그라운드로 간다 |
 | 캐릭터 설정 | `CharacterSetup` | `계속하기`. 물어볼 메이플 ID 가 있으면 `MvpGradePick` 을 push, 없으면 앱을 연다 | 로그인 |
 | MVP 등급 고르기 | `MvpGradePick` | `다음` 으로 `MvpGradeConfirm` 을 push | 캐릭터 설정 |
 | MVP 등급 확인 | `MvpGradeConfirm` | `시작하기` 로 저장하고 앱을 연다 | MVP 등급 고르기 |
@@ -106,6 +109,33 @@ signIn → characterSetup → mvpGrade → ready
 
 `계속하기` 를 누르면 고른 순서대로 추적 캐릭터를 저장하고, 그다음 대표 캐릭터를 쓴다. 이때 알림 권한도
 한 번 묻는다([[ADR-057]]).
+
+### 이전 기기 기록 먼저 올리기
+
+1.0.14 까지의 기록은 그 앱을 쓰던 기기에만 있고, 그 기기가 1.0.15 로 처음 동기화를 해야 서버에 올라간다. 그 전에 앱을 새로 깐 기기(폰을 바꿈 ·
+다른 OS · 다시 깜)에서 먼저 로그인하면 로그인 뒤 받기가 빈 추적 목록을 받아 캐릭터 설정으로 간다. 그래서 캐릭터 설정으로 가기 전에 서버에
+묻고(`GET /v1/me/first-sync`), 이전 기기가 아직 올리지 않은 기존 사용자면 로그인 화면 위에 안내 카드(`FirstSyncGuide`)를 띄운다
+([[ADR-099]] 결정 73).
+
+- 묻는 때는 로그인 화면의 로그인이 받기를 마치고 캐릭터 설정을 밀려는 때와, 부팅이 캐릭터 설정 단계까지 스택을 다시 쌓는 때다. MVP 등급
+  단계에서는 묻지 않는다.
+- 이 기기에 처음 올리기 줄이 있으면 묻지 않는다. 이 기기가 올릴 기록을 가진 기기다(`foundation/server-sync.md` 의 `처음 동기화`). 대기
+  표를 읽지 못해도 묻지 않고 캐릭터 설정을 민다.
+- 묻는 동안은 로그인 화면에 머문다. 묻지 못하면(5초 안에 답이 없거나 200 밖으로 답하면) 캐릭터 설정으로 간다. 신원이 없으면 묻지 않는다.
+
+| 카드 | 보이는 것 | 누르면 |
+|---|---|---|
+| 기본 | 머리(`RefreshCwIcon` · `동기화할 수 있는 데이터가 있어요`), 번호 줄 셋, `다시 확인`, `이전 기기 없이 시작하기` | `다시 확인` 은 다시 묻는다. `이전 기기 없이 시작하기` 는 카드를 내리고 캐릭터 설정을 민다 |
+| 아직 없음 | `다시 확인` 위에 `아직 이전 기기의 기록이 올라오지 않았어요. 이전 기기에서 동기화가 끝났는지 확인해 주세요.` | 같다 |
+
+- 번호 줄은 `이전 기기에서 메이플 루틴을 열어주세요.` · `기록 동기화가 끝날 때까지 기다려 주세요.` · `이 기기로 돌아와 주세요.` 다.
+- 카드는 로그인 뒤 받기 진행 모달과 같은 자리(로그인 화면 위 스크림)에 선다. X 는 없고, 기기 뒤로가기는 로그인 화면처럼 앱을 백그라운드로
+  보낸다.
+- `다시 확인` 은 묻는 동안 대기한다. 아직이거나 묻지 못하면 아직 없음으로 바뀐다.
+- 앱이 다시 앞으로 오면 저절로 다시 묻는다. 정해진 간격으로는 묻지 않는다. 저절로 물은 답이 아직이면 아직 없음으로 바꾸지 않는다.
+- 올라왔으면 카드를 내리고 로그인 뒤 기록 받기 모달을 띄운다. 첫 줄(`넥슨 로그인 확인` · `API 키 확인`)은 다 된 채 선다. 다 받으면 진입
+  단계를 저장된 값에서 다시 정해, 추적 목록이 있으면 앱이 열리고 없으면 캐릭터 설정을 민다.
+- `이전 기기 없이 시작하기` 는 저장하지 않는다. 캐릭터 설정을 저장하기 전에 앱을 다시 켜면 다시 묻는다.
 
 ### 앱을 새로 켰을 때
 
