@@ -1,7 +1,7 @@
 # ADR-086+317+324+336+339+382+462 디자인 시스템 그림 · Figma 파일과 아티팩트로 옮기기 · 앱과 웹
 
 > ⚪ 미구현
-> 관련 소스: `apps/mobile/src/data/job-themes.json` · `packages/tokens/typography.cjs` · `apps/mobile/tailwind-v4-axes.cjs` · `apps/mobile/src/theme/theme-vars.ts` · `components/` · `apps/mobile/scripts/figma-record.mjs`
+> 관련 소스: `apps/mobile/src/data/job-themes.json` · `packages/tokens/typography.cjs` · `apps/mobile/tailwind-v4-axes.cjs` · `apps/mobile/src/theme/theme-vars.ts` · `components/` · `apps/mobile/scripts/design-record.mjs` · `apps/mobile/scripts/app-tokens.ts` · `apps/web/scripts/design-tokens.mjs`
 
 ## 배경
 
@@ -137,19 +137,20 @@ Figma 의 글꼴을 Pretendard 로 바꾸지 않는다. 바꾸면 그 뒤로 Cla
   확정된다(결정 1).
 - 이름 붙은 버전 저장도 플러그인 API 에 없다(2026-11-24 확인). 어느 코드에 맞췄는지는 결정 9 의 기록 파일이 말한다.
 
-### 결정 9. 부품과 토큰의 소스가 Figma 를 맞춘 뒤 바뀌면 테스트가 실패한다 (사용자 선택 2026-11-24)
+### 결정 9. 부품과 토큰의 소스가 그림을 맞춘 뒤 바뀌면 테스트가 실패한다 (사용자 선택 2026-11-24)
 
-- 저장소에 기록 파일(`apps/mobile/scripts/figma-record.json`)을 둔다. 부품 폴더(`components/<계층>/<이름>`)마다 Figma 노드 id 와, Figma 를 맞춘 때의 소스 해시를 적는다.
-  토큰(`apps/mobile/src/data/job-themes.json` · `packages/tokens/typography.cjs` · `apps/mobile/tailwind-v4-axes.cjs`)은 `Foundations` 한 항목이다.
-- 정책 테스트가 지금 소스의 해시를 기록과 견준다. 다르면 실패하고, 어느 부품을 Figma 에서 맞춰야 하는지 알려 준다. 해시는 그 폴더의
-  `.ts` · `.tsx`(테스트 제외)에서 주석과 공백을 걷어 낸 글자로 계산한다. 주석만 고친 것으로 Figma 작업을 요구하지 않기 위해서다.
-- 기록에 없는 부품 폴더가 있거나, 기록에만 있고 폴더가 없어도 실패한다. 새 부품을 만들면 Figma 에도 그리고, 지운 부품은 Figma
-  에서도 지운다.
-- Figma 를 맞춘 뒤 스크립트로 그 부품의 해시를 기록에 적는다. 테스트는 Figma 를 직접 읽지 못한다. 그래서 기록을 고치는 것이 곧
-  `Figma 를 맞췄다` 는 확인이고, Figma 를 고치지 않고 기록만 고치지 않는다.
+- 저장소에 기록 파일(`apps/mobile/scripts/design-record.json`)을 둔다. 부품 폴더(`components/<계층>/<이름>`)마다 그림의 자리와, 그림을 맞춘 때의 소스 해시를 적는다.
+  그림의 자리는 Figma 노드 id(`node`)와 앱 디자인 시스템 아티팩트의 부품 이름(`part`) 가운데 하나다. 아티팩트 항목이 있으면 기록에 그 아티팩트의 slug(`artifact`)를 적는다(결정 10).
+  토큰(`apps/mobile/src/data/job-themes.json` · `packages/tokens/typography.cjs` · `apps/mobile/tailwind-v4-axes.cjs`)은 `Foundations` 한 항목이고, 아티팩트의 `tokens.json`(`part: tokens`)을 가리킨다.
+- 정책 테스트가 지금 소스의 해시를 기록과 견준다. 다르면 실패하고, 어느 부품의 그림을 맞춰야 하는지 알려 준다. 해시는 그 폴더의
+  `.ts` · `.tsx`(테스트 제외)에서 주석과 공백을 걷어 낸 글자로 계산한다. 주석만 고친 것으로 그림 작업을 요구하지 않기 위해서다.
+- 기록에 없는 부품 폴더가 있거나, 기록에만 있고 폴더가 없어도 실패한다. 새 부품을 만들면 그림도 그리고, 지운 부품은 그림에서도
+  지운다.
+- 그림을 맞춘 뒤 스크립트로 그 부품의 해시를 기록에 적는다. 테스트는 Figma 도 아티팩트도 직접 읽지 못한다. 그래서 기록을 고치는 것이
+  곧 `그림을 맞췄다` 는 확인이고, 그림을 고치지 않고 기록만 고치지 않는다.
 - 처음 옮기는 동안(#1215)은 아직 옮기지 않은 부품을 `pending` 으로 두었다. 2026-11-24 에 앱 부품 82 와 토큰을 모두 옮겨, 이제는 `pending` 항목이 있어도 테스트가
   실패한다.
-- 부품을 고치는 모든 PR 이 Figma 작업까지 끝내야 머지된다. 다른 세션의 PR 도 같다. 사용자가 이 비용을 알고 골랐다. 문장만 둔 규칙은
+- 부품을 고치는 모든 PR 이 그림 작업까지 끝내야 머지된다. 다른 세션의 PR 도 같다. 사용자가 이 비용을 알고 골랐다. 문장만 둔 규칙은
   지켜지지 않았기 때문이다(결정 2).
 
 ### 결정 10. 부품과 화면 그림을 Figma 에서 아티팩트로 미리 다 옮긴다 (사용자 지정 · 선택 2026-12-08)
@@ -172,8 +173,11 @@ Pretendard 로 그릴 수 있다.
   다시 그린 사본이 코드와 어긋날 일이 없다.
 - 앱 부품은 코드와 Figma 를 보고 브라우저용으로 다시 그린다. React Native 부품은 브라우저에서 돌지 않고, Skia · 유리 효과 · 키보드
   컨트롤러는 웹 구현이 없기 때문이다. 앱 부품이 바뀌면 지금 Figma 처럼 손으로 맞춘다.
-- 결정 9 의 기록 파일과 정책 테스트는 Figma 노드 대신 아티팩트의 부품을 가리키게 바꾼다. 앱 부품이 바뀌면 아티팩트를 맞추라고 알리는
-  일은 그대로다.
+- 결정 9 의 기록은 항목마다 Figma 노드와 아티팩트 부품 가운데 하나를 가리킨다. 앱 부품을 아티팩트에 다시 그리면 그 항목을 아티팩트
+  부품으로 바꾸고, 다 옮기면 Figma 노드 항목이 남지 않는다. 앱 부품이 바뀌면 그림을 맞추라고 알리는 일은 그대로다.
+- 토큰은 손으로 옮기지 않고 코드에서 만든다. `apps/mobile/scripts/design-tokens.mjs` 와 `apps/web/scripts/design-tokens.mjs` 가 각 디자인
+  시스템의 `tokens.json` 과 글꼴 파일을 만들고, 그것을 아티팩트에 올린다. 값을 옮겨 적다 틀리는 일을 없애기 위해서다. 토큰은 두 디자인
+  시스템 모두 먼저 옮겼고, Figma 의 변수와 텍스트 스타일은 더 고치지 않는다.
 - 다 옮기면 Figma 파일 `maple-routine` 은 지우지 않고 더 고치지 않는다. 문서의 Figma 링크는 아티팩트로 바꾼다. 이 ADR 의 Figma
   결정(2 · 3 · 4 · 7 · 8 · 9)은 아티팩트의 것으로 다시 쓰고, `foundation/design-system/figma.md` 는 아티팩트 문서로 바꾼다(#1476).
 - `maple-dpm` 과 그림 후보 파일은 옮기지 않는다. 디자인 시스템이 아니라 스토어 이미지와 그림 후보를 담은 파일이다.
@@ -182,7 +186,9 @@ Pretendard 로 그릴 수 있다.
 
 | 파일 | 확인하는 것 |
 |---|---|
-| `apps/mobile/scripts/__tests__/figma-record.test.mjs` | 결정 9: 부품 폴더와 기록 항목이 일대일이고 `Foundations` 항목이 있는지, 안 옮긴 항목(`pending`)이 없는지, 맞춘 항목의 해시가 지금 소스와 같은지, 노드 id 가 Figma 형식인지 본다. 해시가 주석 · 줄바꿈 · JSX 주석에는 그대로이고 코드 · 글자 안의 공백 · 테스트가 아닌 파일이 바뀌면 달라지는지, 테스트 파일은 보지 않는지 본다 |
+| `apps/mobile/scripts/__tests__/design-record.test.mjs` | 결정 9 · 10: 부품 폴더와 기록 항목이 일대일이고 `Foundations` 항목이 있는지, 안 옮긴 항목(`pending`)이 없는지, 맞춘 항목의 해시가 지금 소스와 같은지 본다. 항목이 Figma 노드와 아티팩트 부품 가운데 하나만 가리키는지, 노드 id 가 Figma 형식인지, 아티팩트 항목이 있으면 기록에 아티팩트 slug 가 있는지, `Foundations` 의 아티팩트 항목이 `tokens` 인지 본다. 해시가 주석 · 줄바꿈 · JSX 주석에는 그대로이고 코드 · 글자 안의 공백 · 테스트가 아닌 파일이 바뀌면 달라지는지, 테스트 파일은 보지 않는지 본다 |
+| `apps/mobile/scripts/__tests__/app-tokens.test.ts` | 결정 10: 앱 토큰의 테마가 `job-themes.json` 의 여섯 테마와 이름 · 차례가 같고, 색 이름과 값이 `theme-vars.ts` 가 테마마다 내는 CSS 변수와 같은지 본다. 글자 스타일이 글자 표의 크기 × 굵기 전부인지, 글꼴 파일이 굵기마다 하나씩 있는지, 모든 토큰에 쓰임이 있는지 본다 |
+| `apps/web/scripts/__tests__/design-tokens.test.mjs` | 결정 10: 웹 토큰이 `globals.css` 의 색을 빠짐없이 옮기고, 다크 블록에 다시 적지 않은 색은 라이트 값을 다크로 쓰는지 본다. 다크 테마 id 가 웹 CSS 의 `data-theme` 값과 같은지, 글자 스타일이 웹 Tailwind 설정의 크기 × 굵기 전부인지, 글꼴의 굵기 범위가 웹이 쓰는 Pretendard CSS 와 같은지 본다 |
 
 ## 열린 질문
 
@@ -205,3 +211,5 @@ Pretendard 로 그릴 수 있다.
 - ADR-462 (2026-12-08): 결정 8 을 고쳐 시안을 Figma 가 아니라 이슈마다 아티팩트 디자인 캔버스에 그리고, 안이 여럿이면 처음부터 나란히
   그린다(사용자 지정 · 선택, #1477). 부품과 화면 그림을 아티팩트 디자인 시스템 둘과 디자인 캔버스 하나로 미리 다 옮기는 결정 10 을
   더했다(사용자 선택, #1476)
+- (2026-12-08) 결정 9 의 기록 파일을 `design-record` 로 바꾸고 항목이 아티팩트 부품도 가리키게 했다. 토큰을 코드에서 만들어 앱 · 웹 디자인
+  시스템 아티팩트로 옮겼다(결정 10, #1476)
