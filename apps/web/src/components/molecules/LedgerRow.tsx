@@ -2,11 +2,11 @@
 
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { dayRowFacts } from '@maple-routine/core/features/cashbook/day-rows'
-import type { DayRow, SpendDayRecord } from '@maple-routine/core/features/cashbook/merged-rows'
+import type { DayRow } from '@maple-routine/core/features/cashbook/merged-rows'
 import {
   isManualRecord,
-  spendMesoOf,
-  spendTileOf,
+  recordMesoOf,
+  recordTileOf,
   type DefeatedBoss,
   type EnhancedItem,
   type ManualDayRecord,
@@ -123,9 +123,10 @@ function MemoMark() {
  * 펼친 합친 줄의 기록 칸 하나. 칸 하나가 그 기록을 고치는 단위라 칸마다 `field` 판이다. 고치는 창이 없으면 칸을 누를 수 없고 화살촉도 없다.
  * 눌러도 아무 일이 없는 칸이 화살촉을 달면 고장으로 읽힌다.
  */
-function MergedRecordTile({ entry, onOpen }: { readonly entry: SpendDayRecord; readonly onOpen: (() => void) | null }) {
+function MergedRecordTile({ entry, onOpen }: { readonly entry: ManualDayRecord; readonly onOpen: (() => void) | null }) {
   const { record } = entry
-  const tile = spendTileOf(record)
+  const income = entry.kind === 'income'
+  const tile = recordTileOf(entry)
   const icon = recordIconOf(entry)
   const memo = record.memo !== undefined
   const body = (
@@ -138,7 +139,9 @@ function MergedRecordTile({ entry, onOpen }: { readonly entry: SpendDayRecord; r
         </span>
         {tile.detail === null ? null : <span className="truncate text-11 text-text-muted tabular-nums">{tile.detail}</span>}
       </span>
-      <span className="shrink-0 text-xs font-bold text-fall tabular-nums">{formatMesoSigned(spendMesoOf(record), '−')}</span>
+      <span className={`shrink-0 text-xs font-bold tabular-nums ${income ? 'text-rise' : 'text-fall'}`}>
+        {formatMesoSigned(recordMesoOf(entry), income ? '+' : '−')}
+      </span>
       {onOpen === null ? null : <ChevronRight size={16} strokeWidth={2} aria-hidden="true" className="shrink-0 text-text-subtle" />}
     </>
   )

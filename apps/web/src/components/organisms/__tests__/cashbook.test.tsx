@@ -1,8 +1,10 @@
 // 웹 가계부. 앱과 같은 값(core `day-rows` · `lib/calendar`)을 전체 폭 달력과 고른 날의 수입 | 지출 두 열에 펼칠 때 웹에서 정한 것을 본다.
 // 달력의 앞뒤 달 칸, 줄을 누르면 일어나는 일과 화살촉, 펼친 판, 빈 열, 기간 스테퍼의 연도와 겹친 이름이다.
 import { dayColumnsOf } from '@maple-routine/core/features/cashbook/day-rows'
+import { mergeDayRows } from '@maple-routine/core/features/cashbook/merged-rows'
 import type { DayRecord } from '@maple-routine/core/features/cashbook/records'
 import { buildCalendarMonth } from '@maple-routine/core/lib/calendar'
+import type { IncomeRecord } from '@maple-routine/core/storage/income'
 import type { SpendRecord } from '@maple-routine/core/storage/spend'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -63,6 +65,39 @@ function spend(id: string, over: Partial<SpendRecord> = {}): DayRecord {
   }
 }
 
+function hunt(id: string, recordedAt: string, over: Partial<IncomeRecord> = {}): DayRecord {
+  return {
+    kind: 'income',
+    characterName: '아델',
+    record: {
+      id,
+      recordedAt,
+      ocid: 'ocid-adel',
+      earnedOn: '2026-11-26',
+      category: 'hunting',
+      item: null,
+      itemKey: 'tallahart_road_of_night_3',
+      mesoAmount: 100_000_000,
+      pointAmount: null,
+      pointPer100mMeso: null,
+      cashAmount: null,
+      quantity: null,
+      itemKind: null,
+      saleFeePercent: null,
+      saleFeeMeso: null,
+      saleFeeAuto: false,
+      hunt: { mode: 'manual', typedMeso: 100_000_000, sojae: 1, fragments: 0, fragmentPrice: null },
+      ...over,
+    },
+  }
+}
+
+/** 열 하나의 마크업. 수입 열과 지출 열이 한 마크업에 이어 서서 열마다 잘라 본다 */
+function section(markup: string, label: '수입' | '지출'): string {
+  const start = markup.indexOf(`<section aria-label="${label}"`)
+  return markup.slice(start, markup.indexOf('</section>', start))
+}
+
 describe('달력', () => {
   // 앞뒤 달 칸의 돈은 기간 합계에도 열지도 기준에도 안 든다. 칸에만 남으면 11월 아래 10월 숫자가 선다.
   it('앞뒤 달로 채운 칸은 금액 · 열지도 없이 흐린 날짜만 서고, 고른 날은 눌린 칸이다', () => {
@@ -118,6 +153,17 @@ describe('하루 목록 줄', () => {
   it('캐시로 낸 지출은 메소가 아니라 원으로 적는다', () => {
     expect(html(<LedgerRow row={spend('cash-1', { cashAmount: 33_000 })} expanded={false} onToggle={noop} onKeyLost={noop} />)).toContain('−33,000원')
   })
+  // 번 돈을 합친 줄이 `−` 지출 색으로 서면 나간 돈으로 읽힌다. 펼친 칸도 그 기록의 종류를 따른다.
+  it('수입을 합친 줄은 `+` 수입 색이고, 펼친 칸의 금액도 `+` 수입 색이다', () => {
+    const [row] = mergeDayRows([hunt('hunt-1', '2026-11-26T01:00:00Z'), hunt('hunt-2', '2026-11-26T02:00:00Z')])
+    const markup = html(<LedgerRow row={row} expanded onToggle={noop} onKeyLost={noop} onOpenRecord={noop} />)
+
+    expect(markup).toContain('aria-label="아델 · 사냥 2건 접기"')
+    expect(markup).toContain('text-rise">+2억<')
+    expect(markup).toContain('aria-label="밤의 길 3 1소재 고치기"')
+    expect(markup).toContain('text-rise">+1억<')
+    expect(markup).not.toContain('text-fall')
+  })
 })
 
 describe('수입 | 지출 두 열', () => {
@@ -141,6 +187,32 @@ describe('수입 | 지출 두 열', () => {
     expect(markup).toContain('0건')
     expect(markup).toContain('text-text-muted">0<')
     expect(markup).toContain('+20억')
+  })
+  // 열 머리의 `n건` 은 그 옆 금액과 같은 기록을 센다. 합친 줄을 한 줄로 세면 머리 `1건` 아래 `3건` 줄이 서서 두 수가 어긋난다.
+  it('수입을 합친 줄은 수입 열에 서고, 열 머리의 건수는 합친 줄이 묶은 기록까지 센 기록 수다', () => {
+    const records = [
+      hunt('hunt-1', '2026-11-26T01:00:00Z'),
+      spend('etc-1'),
+      hunt('hunt-2', '2026-11-26T02:00:00Z'),
+      spend('etc-22'),
+      spend('etc-333'),
+    ]
+    const markup = html(
+      <LedgerDayColumns
+        label="11월 26일 (목)"
+        columns={dayColumnsOf(records)}
+        totals={{ incomeMeso: 200_000_000, expenseMeso: 300_000_000 }}
+        expandedKey={null}
+        emptyHint="안내"
+        onToggle={noop}
+        onKeyLost={noop}
+      />,
+    )
+
+    expect(section(markup, '수입')).toContain('data-ledger-row="merged:income:hunting:ocid-adel"')
+    expect(section(markup, '수입')).toContain('class="text-11 text-text-muted tabular-nums">2건<')
+    expect(section(markup, '지출')).toContain('data-ledger-row="merged:spend:etc:ocid-adel"')
+    expect(section(markup, '지출')).toContain('class="text-11 text-text-muted tabular-nums">3건<')
   })
 })
 

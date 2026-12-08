@@ -82,9 +82,9 @@ import {
   loadTrackedCharacters,
   exchangeSpendViewOf,
   isManualRecord,
+  recordMesoOf,
+  recordTileOf,
   rowKeyOf,
-  spendMesoOf,
-  spendTileOf,
   type DayRecord,
   type DefeatedBoss,
   type EnhancedItem,
@@ -94,12 +94,7 @@ import {
   type SpendSheetState,
 } from '@maple-routine/core/features/cashbook/records'
 import { loadWeekCrystalMeso } from '@maple-routine/core/features/cashbook/week-crystal'
-import {
-  mergeDayRows,
-  mergedRowKeyOf,
-  type MergedDayRow,
-  type SpendDayRecord,
-} from '@maple-routine/core/features/cashbook/merged-rows'
+import { mergeDayRows, mergedRowKeyOf, type MergedDayRow } from '@maple-routine/core/features/cashbook/merged-rows'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import type { HexaStorageChecks } from '@maple-routine/core/storage/hexa-storage-checks'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
@@ -644,7 +639,7 @@ function DayRecordRow(props: {
 }
 
 /**
- * 헥사 매트릭스 · 아이템 구매를 캐릭터마다 합친 줄. 누르면 그 자리에서 기록마다 칸이 펼쳐지고, 칸을 누르면 그 기록의
+ * 손으로 적은 기록을 같은 주인 · 같은 분류마다 합친 줄. 누르면 그 자리에서 기록마다 칸이 펼쳐지고, 칸을 누르면 그 기록의
  * 시트가 열린다. 합친 뒤에는 기록을 고칠 곳이 그 칸뿐이다.
  */
 function MergedRecordRow(props: {
@@ -662,7 +657,7 @@ function MergedRecordRow(props: {
         rowKey={rowKey}
         card={facts.card}
         amountText={facts.amountText}
-        income={false}
+        income={facts.income}
         rowIcon={facts.icon}
         Chevron={expanded ? ChevronUpIcon : ChevronDownIcon}
         action={expanded ? '접기' : '펼치기'}
@@ -687,9 +682,10 @@ function MergedRecordRow(props: {
  *
  * 최소 높이 49 는 두 줄 칸의 높이. 둘째 줄이 없는 칸(헥사 스탯 · 장비)도 높이가 같다.
  */
-function MergedRecordTile(props: { entry: SpendDayRecord; onPress: () => void }): React.JSX.Element {
+function MergedRecordTile(props: { entry: ManualDayRecord; onPress: () => void }): React.JSX.Element {
   const { record } = props.entry
-  const tile = spendTileOf(record)
+  const income = props.entry.kind === 'income'
+  const tile = recordTileOf(props.entry)
   const icon = recordIconOf(props.entry)
   return (
     <Pressable
@@ -722,8 +718,8 @@ function MergedRecordTile(props: { entry: SpendDayRecord; onPress: () => void })
           </Text>
         )}
       </View>
-      <Text className="shrink-0 text-xs font-semibold text-fall-ink" style={TABULAR_NUMS}>
-        {formatMesoSigned(spendMesoOf(record), '−')}
+      <Text className={`shrink-0 text-xs font-semibold ${income ? 'text-rise-ink' : 'text-fall-ink'}`} style={TABULAR_NUMS}>
+        {formatMesoSigned(recordMesoOf(props.entry), income ? '+' : '−')}
       </Text>
       <View className="shrink-0">
         <ChevronRightIcon className="h-4 w-4 text-text-disabled" strokeWidth={2} aria-hidden />

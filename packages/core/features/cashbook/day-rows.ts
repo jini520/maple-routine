@@ -16,7 +16,7 @@ export interface DayRowFacts {
   readonly card: RecordCard
   /** 오른쪽 금액. 캐시로 낸 기록은 `원` 이고 나머지는 줄인 메소에 부호를 붙인다 */
   readonly amountText: string
-  /** 들어오는 돈인가. 손으로 적은 지출 · 강화 사용 내역 · 합친 줄만 나가는 돈이다 */
+  /** 들어오는 돈인가. 손으로 적은 지출 · 강화 사용 내역 · 지출을 합친 줄만 나가는 돈이다 */
   readonly income: boolean
   /** 게임 그림. 없으면 수입 · 지출 표식이 선다 */
   readonly icon: ImageAssetRef | null
@@ -43,11 +43,12 @@ export function isIncomeRecord(entry: DayRecord): boolean {
  */
 export function dayRowFacts(row: DayRow): DayRowFacts {
   if (row.kind === 'merged') {
+    const income = row.recordKind === 'income'
     return {
       key: mergedRowKeyOf(row),
       card: mergedRowCardOf(row),
-      amountText: formatMesoSigned(mergedRowMesoOf(row), '−'),
-      income: false,
+      amountText: formatMesoSigned(mergedRowMesoOf(row), income ? '+' : '−'),
+      income,
       icon: mergedRowIconOf(row),
       expandable: true,
       keyLostMapleId: null,
@@ -73,12 +74,25 @@ export function dayRowFacts(row: DayRow): DayRowFacts {
 
 export interface DayColumn {
   readonly rows: readonly DayRow[]
-  /** 그날 합계에 드는 줄 수. 키 없는 계정의 줄은 흐리게 서지만 합계에서 빠지므로 세지 않는다 */
+  /**
+   * 그날 합계에 드는 기록 수. 합친 줄은 묶인 기록 수만큼 센다. 줄 `n건` 과 같은 수를 세야 머리 `1건` 아래 `2건` 줄이 서지 않는다. 키 없는
+   * 계정의 줄은 흐리게 서지만 합계에서 빠지므로 세지 않는다
+   */
   readonly counted: number
 }
 
+function countedOf(rows: readonly DayRow[]): number {
+  let counted = 0
+  for (const row of rows) {
+    if (row.kind === 'merged') counted += row.records.length
+    else if (row.keyLostMapleId === undefined) counted += 1
+  }
+  return counted
+}
+
 /**
- * 웹의 수입 | 지출 두 열. 하루 목록을 합친 뒤 줄마다 들어오는 돈인지로 가른다. 열 안의 차례는 앱 목록의 차례 그대로다.
+ * 웹의 수입 | 지출 두 열. 하루 목록을 합친 뒤 줄마다 들어오는 돈인지로 가른다. 합친 줄은 묶인 기록의 종류를 따른다. 열 안의 차례는 앱
+ * 목록의 차례 그대로다.
  *
  * @example const { income, spend } = dayColumnsOf(dayRecords)
  */
@@ -86,9 +100,8 @@ export function dayColumnsOf(records: readonly DayRecord[]): { readonly income: 
   const income: DayRow[] = []
   const spend: DayRow[] = []
   for (const row of mergeDayRows(records)) {
-    if (row.kind !== 'merged' && isIncomeRecord(row)) income.push(row)
+    if (row.kind === 'merged' ? row.recordKind === 'income' : isIncomeRecord(row)) income.push(row)
     else spend.push(row)
   }
-  const counted = (rows: readonly DayRow[]) => rows.filter((row) => row.kind === 'merged' || row.keyLostMapleId === undefined).length
-  return { income: { rows: income, counted: counted(income) }, spend: { rows: spend, counted: counted(spend) } }
+  return { income: { rows: income, counted: countedOf(income) }, spend: { rows: spend, counted: countedOf(spend) } }
 }
