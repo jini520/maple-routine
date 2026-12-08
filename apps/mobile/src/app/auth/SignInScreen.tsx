@@ -11,6 +11,10 @@
  * **온보딩 스택의 맨 아래다.** 로그인이 성공하면 캐릭터 설정을 밀고, 부팅이 온보딩 중간을 찾으면 그 단계까지
  * 스택을 다시 놓는다. 그래야 그 위 화면들에서 뒤로가기가 이 화면까지 온다. 다시 섰을 때 키 입력칸에는 저장된 키가 있다.
  *
+ * **캐릭터 설정을 밀기 전에 이전 기기를 묻는다.** 기록이 있는 이전 기기가 아직 처음 동기화를 하지 않았으면 밀지 않고 이 화면 위에
+ * 안내 카드(`FirstSyncGuide`)를 띄운다. 새로 깐 앱이 먼저 캐릭터 설정을 저장하면 기존 사용자가 새 사용자처럼 캐릭터를 다시 고른다.
+ * 묻는 동안은 이 화면에 머문다.
+ *
  * @see docs/features/auth.md 정책
  */
 import { useEffect, useState } from 'react'
@@ -22,6 +26,11 @@ import { NEXON_LOGIN_ENABLED } from '@maple-routine/core/features/auth/nexon-log
 import { loadSavedApiKey } from '@maple-routine/core/features/auth/saved-key'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import {
+  askPhoneFirstSyncInApp,
+  resetPhoneFirstSyncGuide,
+  usePhoneFirstSyncGuideStore,
+} from '@maple-routine/core/features/server-sync/phone-first-sync-guide'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { Svg } from '../../lib/nativewind-interop'
 
@@ -36,6 +45,7 @@ import { ApiKeySheet } from './ApiKeySheet'
 import { ApiKeyWarningModal } from './ApiKeyWarningModal'
 import { DataUtilLoginLink } from './DataUtilLoginLink'
 import { DevelopmentStageKeyModal } from './DevelopmentStageKeyModal'
+import { FirstSyncGuide } from '../server-sync/FirstSyncGuide'
 
 /** 이름 글자 크기. 잎 높이(117%)와 획 윤곽선(em 의 1000 분의 18)은 스플래시와 같아야 두 화면의 이름이 같은 글자로 보인다. */
 const NAME_PX = 34
@@ -84,6 +94,7 @@ export function SignInScreen(): React.JSX.Element {
   const signIn = useAuthStore((state) => state.signIn)
   const signInWithNexonAccount = useAuthStore((state) => state.signInWithNexonAccount)
   const resumeTo = useAppEntryStore((state) => state.resumeTo)
+  const guideView = usePhoneFirstSyncGuideStore((state) => state.view)
   const navigation = useScreenNavigation()
   const [savedKey, setSavedKey] = useState<string | null>(null)
   const [warningOpen, setWarningOpen] = useState(false)
@@ -99,26 +110,49 @@ export function SignInScreen(): React.JSX.Element {
     }
   }, [])
 
-  // 부팅이 찾은 단계까지 한 번 쌓는다. 스플래시가 덮고 있어 밀리는 것이 안 보인다.
+  // 부팅이 찾은 단계까지 한 번 쌓는다. 스플래시가 덮고 있어 밀리는 것이 안 보인다. 캐릭터 설정 단계는 로그인하고 캐릭터 설정 전에
+  // 앱을 끈 기기라 로그인 뒤와 같이 먼저 묻는다. MVP 등급 단계는 캐릭터 설정을 이미 저장했다.
   useEffect(() => {
     if (resumeTo === null) return
-    navigation.navigate('CharacterSetup')
-    if (resumeTo === 'mvpGrade') navigation.navigate('MvpGradePick')
     useAppEntryStore.getState().consumeResume()
+    if (resumeTo === 'characterSetup') {
+      void askPhoneFirstSyncInApp()
+      return
+    }
+    navigation.navigate('CharacterSetup')
+    navigation.navigate('MvpGradePick')
   }, [resumeTo, navigation])
+
+  // 묻기가 캐릭터 설정으로 가라고 답했다. 안내를 걷어 두어 캐릭터 설정에서 뒤로 돌아와 다시 로그인하면 다시 묻는다. 올라온 기록을
+  // 받아 앱이 열렸으면(`ready`) 스택이 통째로 바뀌어 밀 것이 없다.
+  useEffect(() => {
+    if (guideView !== 'characterSetup') return
+    resetPhoneFirstSyncGuide()
+    if (useAppEntryStore.getState().stage !== 'ready') navigation.navigate('CharacterSetup')
+  }, [guideView, navigation])
+
+  // 앱이 열려 이 화면이 내려간 뒤 늦게 온 답이 다음 로그인의 안내를 정하지 않게 한다.
+  useEffect(() => resetPhoneFirstSyncGuide, [])
+
+  /** 로그인 뒤 다음 온보딩 화면으로 간다. 앱이 열리면(`ready`) 스택이 통째로 바뀌어 밀 것이 없다. */
+  function continueAfterSignIn(): void {
+    const stage = useAppEntryStore.getState().stage
+    if (stage === 'ready') return
+    if (stage === 'characterSetup') void askPhoneFirstSyncInApp()
+    else navigation.navigate('CharacterSetup')
+  }
 
   async function submit(apiKey: string): Promise<void> {
     if (!(await signIn(apiKey))) return
     // 다음 화면으로 넘어가며 시트를 걷는다. 남겨 두면 뒤로가기로 돌아왔을 때 시트가 열린 채로 서 있다.
     setSheetOpen(false)
-    // 앱이 열리면(`ready`) 스택이 통째로 바뀌어 밀 것이 없다.
-    if (useAppEntryStore.getState().stage !== 'ready') navigation.navigate('CharacterSetup')
+    continueAfterSignIn()
   }
 
   // 키로 들어갈 때와 같이 민다. 처음 쓰는 사용자는 고른 캐릭터가 없어 앱이 열리지 않으므로, 안 밀면 이 화면에 머문다.
   async function signInWithNexonAndContinue(): Promise<void> {
     if (!(await signInWithNexonAccount({ fresh: true }))) return
-    if (useAppEntryStore.getState().stage !== 'ready') navigation.navigate('CharacterSetup')
+    continueAfterSignIn()
   }
 
   // `testID` 는 내비게이션 계약이다. `RootNavigator` 의 분기 테스트가 이 이름으로 "지금 이 화면이
@@ -193,6 +227,8 @@ export function SignInScreen(): React.JSX.Element {
       )}
       {/* 폼과 직교한다. 스스로 떠 있을 때만 그리므로 이 한 줄로 시트 위에 덮인다. */}
       <DevelopmentStageKeyModal />
+      {/* 로그인 뒤 받기 진행 모달이 서던 자리에 선다. 스스로 떠 있을 때만 그린다. */}
+      <FirstSyncGuide />
     </View>
   )
 }

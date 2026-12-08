@@ -8,6 +8,12 @@
 import { act, fireEvent } from '@testing-library/react-native'
 
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
+import {
+  askPhoneFirstSyncInApp,
+  resetPhoneFirstSyncGuide,
+  usePhoneFirstSyncGuideStore,
+  type PhoneFirstSyncGuideState,
+} from '@maple-routine/core/features/server-sync/phone-first-sync-guide'
 import { keepWords } from '@maple-routine/core/lib/keep-words'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
@@ -53,6 +59,19 @@ jest.mock('@maple-routine/core/features/app-entry/store', () => {
   return { useAppEntryStore: hook }
 })
 
+// 캐릭터 설정으로 가기 전에 이전 기기를 묻는 답. 스토어는 진짜를 쓰고 묻기만 정한 답으로 바꾼다.
+jest.mock('@maple-routine/core/features/server-sync/phone-first-sync-guide', () => {
+  const actual = jest.requireActual<typeof import('@maple-routine/core/features/server-sync/phone-first-sync-guide')>(
+    '@maple-routine/core/features/server-sync/phone-first-sync-guide',
+  )
+  return {
+    ...actual,
+    __esModule: true,
+    askPhoneFirstSyncInApp: jest.fn(async () => actual.usePhoneFirstSyncGuideStore.setState({ view: mockGuideAnswer })),
+    recheckPhoneFirstSync: jest.fn(async () => {}),
+  }
+})
+
 // 스토어 빌드는 꺼진 값으로 나간다. 켜진 화면과 꺼진 화면을 둘 다 잰다.
 jest.mock('@maple-routine/core/features/auth/nexon-login-enabled', () => ({
   get NEXON_LOGIN_ENABLED() {
@@ -61,6 +80,7 @@ jest.mock('@maple-routine/core/features/auth/nexon-login-enabled', () => ({
 }))
 
 var mockNexonLoginEnabled = true
+var mockGuideAnswer: PhoneFirstSyncGuideState['view'] = 'characterSetup'
 var mockSavedKey: string | null = null
 var mockNavigate: jest.Mock = jest.fn()
 var mockEntry: { stage: string; resumeTo: string | null; consumeResume: jest.Mock } = {
@@ -71,6 +91,7 @@ var mockEntry: { stage: string; resumeTo: string | null; consumeResume: jest.Moc
 
 beforeEach(() => {
   mockNexonLoginEnabled = true
+  mockGuideAnswer = 'characterSetup'
   mockSavedKey = null
   mockNavigate = jest.fn()
   mockEntry = { stage: 'signIn', resumeTo: null, consumeResume: jest.fn() }
@@ -125,8 +146,22 @@ function mockStore(overrides: Partial<StoreState>): void {
 }
 
 afterEach(() => {
+  resetPhoneFirstSyncGuide()
   jest.clearAllMocks()
 })
+
+const GUIDE_TITLE = '동기화할 수 있는 데이터가 있어요'
+
+/** 부팅이 찾은 단계. 스토어처럼 다시 놓은 뒤 지운다. 안 지우면 다시 그릴 때마다 또 쌓는다. */
+function resumeAt(stage: string): void {
+  mockEntry = {
+    stage,
+    resumeTo: stage,
+    consumeResume: jest.fn(() => {
+      mockEntry.resumeTo = null
+    }),
+  }
+}
 
 describe('SignInScreen: 첫 화면', () => {
   it('넥슨 로그인만 앞에 두고, 키 입력칸은 첫 화면에 없다', async () => {
@@ -164,13 +199,121 @@ describe('SignInScreen: 첫 화면', () => {
   })
 
   it('부팅이 온보딩 중간을 찾으면 그 단계까지 스택을 다시 놓는다', async () => {
-    mockEntry = { stage: 'mvpGrade', resumeTo: 'mvpGrade', consumeResume: jest.fn() }
+    resumeAt('mvpGrade')
     mockStore({ status: 'signedIn' })
 
     await renderOverlay(<SignInScreen />)
 
     expect(mockNavigate.mock.calls).toEqual([['CharacterSetup'], ['MvpGradePick']])
     expect(mockEntry.consumeResume).toHaveBeenCalled()
+    // 캐릭터 설정을 이미 저장했다.
+    expect(askPhoneFirstSyncInApp).not.toHaveBeenCalled()
+  })
+
+  // 로그인하고 캐릭터 설정 전에 앱을 끈 새 기기다. 켤 때도 묻지 않으면 다시 켜는 것만으로 안내를 건너뛴다.
+  it('부팅이 캐릭터 설정 단계를 찾으면 먼저 이전 기기를 묻고, 기다리지 않으면 캐릭터 설정을 민다', async () => {
+    resumeAt('characterSetup')
+    mockStore({ status: 'signedIn' })
+
+    await renderOverlay(<SignInScreen />)
+
+    expect(askPhoneFirstSyncInApp).toHaveBeenCalledTimes(1)
+    expect(mockNavigate.mock.calls).toEqual([['CharacterSetup']])
+    expect(mockEntry.consumeResume).toHaveBeenCalled()
+  })
+
+  it('부팅이 캐릭터 설정 단계를 찾았는데 이전 기기를 기다리면 밀지 않고 안내 카드를 띄운다', async () => {
+    mockGuideAnswer = 'guide'
+    resumeAt('characterSetup')
+    mockStore({ status: 'signedIn' })
+
+    const view = await renderOverlay(<SignInScreen />)
+
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(view.getByText(GUIDE_TITLE)).toBeTruthy()
+  })
+})
+
+describe('SignInScreen: 이전 기기 기록 먼저 올리기', () => {
+  function signInTo(stage: string): jest.Mock {
+    return jest.fn(async () => {
+      mockEntry.stage = stage
+      return true
+    })
+  }
+
+  // 1.0.14 기록이 있는 이전 기기가 아직 올리지 않았다. 캐릭터 설정을 밀면 기존 사용자가 새 사용자처럼 캐릭터를 다시 고른다.
+  it('캐릭터 설정으로 가는 로그인은 먼저 이전 기기를 묻고, 기다리면 밀지 않고 안내 카드를 띄운다', async () => {
+    mockGuideAnswer = 'guide'
+    mockStore({ status: 'signedOut', signInWithNexonAccount: signInTo('characterSetup') })
+    const view = await renderOverlay(<SignInScreen />)
+
+    await act(async () => {
+      fireEvent.press(view.getByLabelText('넥슨ID 로그인'))
+    })
+
+    expect(askPhoneFirstSyncInApp).toHaveBeenCalledTimes(1)
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(view.getByText(GUIDE_TITLE)).toBeTruthy()
+  })
+
+  it('안내에서 이전 기기 없이 시작하면 카드를 내리고 캐릭터 설정을 민다', async () => {
+    mockGuideAnswer = 'guide'
+    mockStore({ status: 'signedOut', signInWithNexonAccount: signInTo('characterSetup') })
+    const view = await renderOverlay(<SignInScreen />)
+    await act(async () => {
+      fireEvent.press(view.getByLabelText('넥슨ID 로그인'))
+    })
+
+    await act(async () => {
+      fireEvent.press(view.getByText('이전 기기 없이 시작하기'))
+    })
+
+    expect(mockNavigate.mock.calls).toEqual([['CharacterSetup']])
+    expect(view.queryByText(GUIDE_TITLE)).toBeNull()
+    // 캐릭터 설정에서 뒤로 돌아와 다시 로그인하면 다시 묻도록 안내를 걷어 둔다.
+    expect(usePhoneFirstSyncGuideStore.getState().view).toBe('idle')
+  })
+
+  // 추적 목록을 받았으면 캐릭터 설정을 이미 저장한 사람이다.
+  it('MVP 등급으로 이어지는 로그인은 묻지 않고 캐릭터 설정을 민다', async () => {
+    mockStore({ status: 'signedOut', signInWithNexonAccount: signInTo('mvpGrade') })
+    const view = await renderOverlay(<SignInScreen />)
+
+    await act(async () => {
+      fireEvent.press(view.getByLabelText('넥슨ID 로그인'))
+    })
+
+    expect(askPhoneFirstSyncInApp).not.toHaveBeenCalled()
+    expect(mockNavigate.mock.calls).toEqual([['CharacterSetup']])
+  })
+
+  // 올라온 기록을 받아 앱이 열리는 사이에 캐릭터 설정을 밀면, 바뀌는 스택 위에 온보딩 화면이 한 번 밀린다.
+  it('안내가 캐릭터 설정으로 넘어갈 때 앱이 이미 열렸으면 밀지 않는다', async () => {
+    mockStore({ status: 'signedIn' })
+    await renderOverlay(<SignInScreen />)
+
+    await act(async () => {
+      mockEntry.stage = 'ready'
+      usePhoneFirstSyncGuideStore.setState({ view: 'characterSetup' })
+    })
+
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  // 앱이 열려 이 화면이 내려간 뒤 늦게 온 답이 다음 로그인의 안내를 정하지 않게 한다.
+  it('화면이 내려가면 안내를 걷는다', async () => {
+    mockStore({ status: 'signedIn' })
+    const view = await renderOverlay(<SignInScreen />)
+    await act(async () => {
+      usePhoneFirstSyncGuideStore.setState({ view: 'guide' })
+    })
+
+    await act(async () => {
+      view.unmount()
+    })
+
+    expect(usePhoneFirstSyncGuideStore.getState().view).toBe('idle')
   })
 })
 
