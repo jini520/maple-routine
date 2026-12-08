@@ -956,6 +956,120 @@ describe('하루 목록 카드의 두 줄', () => {
   })
 })
 
+// 합친 줄을 펼친 칸의 이름과 둘째 줄은 그 기록 줄의 둘째 줄을 나눈 것이다. 두 곳이 같은 조각을 써서 줄과 칸의 글자가 갈리지 않는다.
+describe('합친 줄을 펼친 칸의 두 줄', () => {
+  const 칸 = (entry: import('../records').ManualDayRecord) => {
+    const tile = (require('../records') as typeof import('../records')).recordTileOf(entry)
+    return [tile.title, tile.detail]
+  }
+
+  // 줄은 이름이 묶음 제목과 같으면(몬스터 파크) 수량만 적지만, 칸에는 묶음 제목이 없어 이름을 적는다.
+  it('지출 목록 항목은 고른 항목 이름과 수량이고, 에픽던전 리워드는 형태마다의 단계가 이름이다', () => {
+    expect(칸({ kind: 'spend', record: 지출행, characterName: '루디' })).toEqual(['몬스터 파크', '2회'])
+    expect(칸({ kind: 'spend', record: { ...지출행, category: 'buff', itemKey: 'boss_killer_potion', quantity: 5 }, characterName: '' })).toEqual([
+      '보스 킬러 비약',
+      '5개',
+    ])
+    expect(
+      칸({ kind: 'spend', record: { ...지출행, item: '옛 이름', itemKey: null, formItemKeys: { exp: 'high_mountain_2', sol_erda: 'high_mountain_1' } }, characterName: '' }),
+    ).toEqual(['하이마운틴 경험치 2단계, 솔 에르다 1단계', null])
+  })
+
+  it('심볼 강화는 심볼 이름과 두 레벨이고, 심볼을 못 찾으면 적어 둔 이름이다', () => {
+    const 심볼행 = { ...지출행, category: 'symbol' as const, item: '옛 이름', itemKey: 'cernium', levelFrom: 7, levelTo: 10, quantity: null }
+
+    expect(칸({ kind: 'spend', record: 심볼행, characterName: '' })).toEqual(['세르니움', '7 → 10'])
+    expect(칸({ kind: 'spend', record: { ...심볼행, itemKey: 'removed_symbol' }, characterName: '' })).toEqual(['옛 이름', null])
+  })
+
+  it('헥사 스킬은 코어의 첫 스킬 이름과 두 레벨, 헥사 스탯은 스탯 이름이다', () => {
+    const 조각 = { fragmentCount: 345, untradableFragmentCount: 0, fragmentPrice: 7_200_000, useStorage: false, storageAsSpend: false, storageUses: [] }
+    const 스킬행 = {
+      ...지출행,
+      category: 'hexa_matrix' as const,
+      itemKey: '망혼강림 VI/망혼검 절기 : 열지 VI/망혼검 절기 : 망탄 VI/망혼검 절기 : 무량겁 VI',
+      levelFrom: 25,
+      levelTo: 28,
+      quantity: null,
+      hexa: { ...조각, activation: null },
+    }
+
+    expect(칸({ kind: 'spend', record: 스킬행, characterName: '' })).toEqual(['망혼강림 VI', '25 → 28'])
+    expect(
+      칸({ kind: 'spend', record: { ...스킬행, itemKey: 'hexa_stat_2', levelFrom: null, levelTo: null, hexa: { ...조각, activation: true } }, characterName: '' }),
+    ).toEqual(['헥사 스탯 Ⅱ', null])
+  })
+
+  it('아이템 구매 · 판매는 아이템 이름이고 소비 · 기타만 수량이다', () => {
+    const 구매 = { ...지출행, category: 'item_purchase' as const, item: '앱솔랩스 아처슈즈', itemKey: null, quantity: null, itemKind: 'equipment' as const }
+    const 반지 = { ...수입행, category: 'item_sale' as const, item: null, itemKey: 'risk_taker_ring', itemKind: 'equipment' as const, quantity: null, ringLevel: 4 }
+
+    expect(칸({ kind: 'spend', record: 구매, characterName: '' })).toEqual(['앱솔랩스 아처슈즈', null])
+    expect(칸({ kind: 'spend', record: { ...구매, item: '마력의 돌', itemKind: 'consumable', quantity: 10 }, characterName: '' })).toEqual(['마력의 돌', '10개'])
+    expect(칸({ kind: 'income', record: { ...수입행, category: 'item_sale', item: '마력의 돌', itemKind: 'etc', quantity: 3 }, characterName: '' })).toEqual([
+      '마력의 돌',
+      '3개',
+    ])
+    expect(칸({ kind: 'income', record: 반지, characterName: '' })).toEqual(['리스크테이커 링 Lv.4', null])
+  })
+
+  it('기타는 적은 이름이고 수량이 2 이상일 때만 수량이다', () => {
+    const 기타 = { ...지출행, category: 'etc' as const, item: '모멘텀 프라임 패스', itemKey: null, quantity: 1 }
+
+    expect(칸({ kind: 'spend', record: 기타, characterName: '' })).toEqual(['모멘텀 프라임 패스', null])
+    expect(칸({ kind: 'spend', record: { ...기타, quantity: 2 }, characterName: '' })).toEqual(['모멘텀 프라임 패스', '2개'])
+    expect(칸({ kind: 'income', record: { ...수입행, category: 'etc', item: '이벤트 보상', quantity: 3 }, characterName: '' })).toEqual(['이벤트 보상', '3개'])
+  })
+
+  // 같은 날 사냥을 여러 번 적으면 칸마다 어디서 사냥했는지가 갈린다. 줄의 둘째 줄은 소재 수라 사냥터가 이름 자리에 선다.
+  it('사냥은 사냥터 이름과 소재 수 · 판 조각이고, 사냥터가 없는 기록은 `사냥` 이다', () => {
+    const 계산기 = {
+      ...수입행,
+      itemKey: 'tallahart_road_of_night_3',
+      hunt: {
+        mode: 'calculator' as const,
+        characterLevel: 285,
+        missedMobs: 0,
+        boosts: [],
+        sojae: 8,
+        fragments: 30,
+        fragmentPrice: null,
+        mesoRate: 0,
+        unionTier: 3 as const,
+      },
+    }
+
+    expect(칸({ kind: 'income', record: 계산기, characterName: '' })).toEqual(['밤의 길 3', '8소재'])
+    expect(칸({ kind: 'income', record: { ...계산기, hunt: { ...계산기.hunt, fragmentPrice: 5_000_000 } }, characterName: '' })).toEqual([
+      '밤의 길 3',
+      '8소재, 솔 에르다 조각 30개 판매',
+    ])
+    expect(칸({ kind: 'income', record: 수입행, characterName: '' })).toEqual(['사냥', '1소재'])
+  })
+
+  it('솔 에르다 조각 정산 · 사냥 전리품 판매는 판 것의 이름과 판 개수다', () => {
+    expect(칸({ kind: 'income', record: { ...수입행, category: 'sol_erda_fragment', item: null, quantity: 120 }, characterName: '' })).toEqual([
+      '솔 에르다 조각',
+      '120개 판매',
+    ])
+    expect(
+      칸({ kind: 'income', record: { ...수입행, category: 'hunt_loot_sale', item: null, itemKey: 'reindeer_milk', quantity: 300 }, characterName: '' }),
+    ).toEqual(['순록의 우유', '300개 판매'])
+  })
+
+  // 칸은 이름 자리가 비면 무엇을 적은 기록인지 알 수 없다. 줄은 제목이 분류를 말하지만 칸에는 제목이 없다.
+  it('이름을 모르면 분류 이름이다', () => {
+    expect(칸({ kind: 'spend', record: { ...지출행, category: 'etc', item: null, itemKey: null, quantity: null }, characterName: '' })).toEqual(['기타', null])
+    expect(
+      칸({ kind: 'spend', record: { ...지출행, category: 'item_purchase', item: null, itemKey: null, quantity: null, itemKind: 'equipment' }, characterName: '' }),
+    ).toEqual(['아이템 구매', null])
+    expect(칸({ kind: 'income', record: { ...수입행, category: 'hunt_loot_sale', item: null, itemKey: 'removed_loot', quantity: 5 }, characterName: '' })).toEqual([
+      '사냥 전리품 판매',
+      '5개 판매',
+    ])
+  })
+})
+
 describe('줄의 금액', () => {
 
   it('메포 지출은 시세로 환산한 메소다', () => {

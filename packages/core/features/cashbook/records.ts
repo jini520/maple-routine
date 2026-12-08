@@ -63,6 +63,7 @@ import { withMvpDiscount } from '../../lib/enhancement/cost'
 import { loadEnhancementTotals } from '../../storage/enhancement-totals'
 import { enhancementCategoryNameOf, type EnhancementCategory } from '../../lib/enhancement/categories'
 import { findHuntLoot } from '../../lib/cashbook/hunt-loot'
+import { findHuntingGround } from '../../lib/cashbook/hunting-grounds'
 import { mesoMarketExchangeMeso } from '../../lib/cashbook/meso-market-exchange'
 import type { EntryExchange } from '../../storage/cashbook-entries'
 import { recordedItemNameOf, withRingLevel } from '../../lib/item-catalog'
@@ -1121,11 +1122,6 @@ function tradedItemQuantity(kind: ItemKindKey | null, quantity: number | null): 
   return kind !== null && countsQuantity(kind) && quantity !== null ? quantityText(quantity, itemKindUnitOf(kind)) : null
 }
 
-/** 직접 친 이름 뒤에 종류 단위의 수량을 붙인다. */
-function tradedItemDetail(item: string | null, kind: ItemKindKey | null, quantity: number | null): string | null {
-  return joined([item, tradedItemQuantity(kind, quantity)])
-}
-
 /** 사냥에서 조각 가격을 적었으면 판 개수. 보관한 조각은 안 적는다. */
 function fragmentSaleText(record: IncomeRecord): string | null {
   const hunt = record.hunt
@@ -1134,93 +1130,126 @@ function fragmentSaleText(record: IncomeRecord): string | null {
   return `${fragment?.name ?? '솔 에르다 조각'} ${quantityText(hunt.fragments, fragment?.unit)} 판매`
 }
 
-function incomeCard(record: IncomeRecord): RecordCard {
-  const category = cashbookCategoryOf('income', record.category)
-  const title = category?.cardTitle ?? record.category
-  switch (record.category) {
-    case 'hunting': {
-      const hunt = record.hunt
-      // 계산기 전 기록은 소재 수를 몰라 1소재다. 통계의 소재 합과 같은 셈이다.
-      const done = quantityText(hunt?.sojae ?? 1, category?.unit)
-      return { title, detail: joined([done, fragmentSaleText(record)], ', ') }
-    }
-    case 'sol_erda_fragment':
-      return {
-        title,
-        detail: record.quantity === null ? null : `${category?.name ?? title} ${quantityText(record.quantity, category?.unit)} 판매`,
-      }
-    case 'hunt_loot_sale': {
-      const name = findHuntLoot(record.itemKey)?.name ?? category?.name ?? title
-      return { title, detail: record.quantity === null ? name : `${name} ${quantityText(record.quantity, '개')} 판매` }
-    }
-    case 'item_sale':
-      return { title, detail: tradedItemDetail(tradedItemName(record), record.itemKind ?? 'equipment', record.quantity) }
-    case 'etc':
-      return { title, detail: joined([record.item, etcQuantity(record.quantity, category?.unit)]) }
-  }
-}
-
 /** 기타는 한 건을 적는 일이 대부분이라 2 이상일 때만 수량을 붙인다. */
 function etcQuantity(quantity: number | null, unit: string | undefined): string | null {
   return quantity !== null && quantity > 1 ? quantityText(quantity, unit) : null
 }
 
-function spendCard(record: SpendRecord): RecordCard {
-  const category = cashbookCategoryOf('spend', record.category)
-  const categoryTitle = category?.cardTitle ?? record.category
+/** 강화 전후 레벨(`7 → 10`). 둘 중 하나라도 없으면 `null` 이다. */
+function levelsText(record: SpendRecord): string | null {
+  return record.levelFrom === null || record.levelTo === null ? null : `${record.levelFrom} → ${record.levelTo}`
+}
+
+/** 펼친 칸의 이름과 둘째 줄. 기록 줄의 둘째 줄은 대개 이 둘을 한 칸 띄워 이은 것이다. */
+type TileParts = readonly [name: string | null, detail: string | null]
+
+function incomeParts(record: IncomeRecord): TileParts {
+  const category = cashbookCategoryOf('income', record.category)
+  switch (record.category) {
+    case 'hunting': {
+      // 계산기 전 기록은 소재 수를 몰라 1소재다. 통계의 소재 합과 같은 셈이다.
+      const done = quantityText(record.hunt?.sojae ?? 1, category?.unit)
+      const ground = record.itemKey === null ? null : findHuntingGround(record.itemKey)
+      return [ground?.ground.name ?? null, joined([done, fragmentSaleText(record)], ', ')]
+    }
+    case 'sol_erda_fragment':
+      return [category?.name ?? null, record.quantity === null ? null : `${quantityText(record.quantity, category?.unit)} 판매`]
+    case 'hunt_loot_sale':
+      return [findHuntLoot(record.itemKey)?.name ?? null, record.quantity === null ? null : `${quantityText(record.quantity, '개')} 판매`]
+    case 'item_sale':
+      return [tradedItemName(record), tradedItemQuantity(record.itemKind ?? 'equipment', record.quantity)]
+    case 'etc':
+      return [record.item, etcQuantity(record.quantity, category?.unit)]
+  }
+}
+
+function incomeCard(record: IncomeRecord): RecordCard {
+  const category = cashbookCategoryOf('income', record.category)
+  const title = category?.cardTitle ?? record.category
+  const [name, detail] = incomeParts(record)
+  switch (record.category) {
+    // 제목이 이미 `사냥` 이라 줄에는 사냥터를 적지 않는다. 사냥터는 펼친 칸에서 기록을 가르는 이름이다.
+    case 'hunting':
+      return { title, detail }
+    // 줄은 제목이 `사냥` 이라 무엇을 팔았는지를 둘째 줄이 말한다. 판 것의 이름을 모르면 분류 이름을 적는다.
+    case 'sol_erda_fragment':
+      return { title, detail: detail === null ? null : joined([name ?? title, detail]) }
+    case 'hunt_loot_sale':
+      return { title, detail: joined([name ?? category?.name ?? title, detail]) }
+    default:
+      return { title, detail: joined([name, detail]) }
+  }
+}
+
+/** 지출 목록에서 고른 기록의 묶음 카드 제목 · 항목 이름 · 수량. 에픽던전 추가 리워드는 형태마다의 단계가 이름이다. */
+function listedSpendOf(record: SpendRecord): { groupTitle: string | null; name: string | null; quantity: string | null } {
+  const reward = findSpendRewardChoice(record.category, record.formItemKeys)
+  if (reward !== null) {
+    const group = reward.choice.items[0]?.group
+    return {
+      groupTitle: group === undefined ? null : spendGroupCardTitleOf(group),
+      name: buildSpendRewardName(reward.choice, reward.tierByForm),
+      quantity: null,
+    }
+  }
+  const chosen = findSpendChoice(record.category, record.itemKey)
+  if (chosen === null) return { groupTitle: null, name: record.item, quantity: null }
+  return {
+    groupTitle: spendGroupCardTitleOf(chosen.item.group),
+    name: chosen.item.name,
+    quantity: record.quantity === null ? null : quantityText(record.quantity, chosen.item.unit),
+  }
+}
+
+function spendParts(record: SpendRecord): TileParts {
   switch (record.category) {
     case 'symbol': {
       const found = findSymbol(record.itemKey)
-      const levels = record.levelFrom === null || record.levelTo === null ? null : `${record.levelFrom} → ${record.levelTo}`
-      return { title: categoryTitle, detail: found === null ? record.item : joined([found.symbol.name, levels]) }
+      return found === null ? [record.item, null] : [found.symbol.name, levelsText(record)]
     }
     case 'hexa_matrix':
-      return { title: categoryTitle, detail: joined(hexaParts(record)) }
+      return hexaParts(record)
     case 'item_purchase':
-      return { title: categoryTitle, detail: tradedItemDetail(tradedItemName(record), record.itemKind ?? 'equipment', record.quantity) }
+      return [tradedItemName(record), tradedItemQuantity(record.itemKind ?? 'equipment', record.quantity)]
     case 'etc':
-      return { title: categoryTitle, detail: joined([record.item, etcQuantity(record.quantity, category?.unit)]) }
+      return [record.item, etcQuantity(record.quantity, cashbookCategoryOf('spend', 'etc')?.unit)]
     default: {
-      const reward = findSpendRewardChoice(record.category, record.formItemKeys)
-      if (reward !== null) {
-        const group = reward.choice.items[0]?.group
-        return {
-          title: (group === undefined ? null : spendGroupCardTitleOf(group)) ?? categoryTitle,
-          detail: buildSpendRewardName(reward.choice, reward.tierByForm),
-        }
-      }
-      const chosen = findSpendChoice(record.category, record.itemKey)
-      if (chosen === null) return { title: categoryTitle, detail: record.item }
-      const title = spendGroupCardTitleOf(chosen.item.group) ?? categoryTitle
-      return {
-        title,
-        // 항목 이름이 제목과 같으면(몬스터 파크) 수량만 적는다. 같은 글자가 두 줄에 서지 않게.
-        detail: joined([
-          chosen.item.name === title ? null : chosen.item.name,
-          record.quantity === null ? null : quantityText(record.quantity, chosen.item.unit),
-        ]),
-      }
+      const listed = listedSpendOf(record)
+      return [listed.name, listed.quantity]
+    }
+  }
+}
+
+function spendCard(record: SpendRecord): RecordCard {
+  const categoryTitle = cashbookCategoryOf('spend', record.category)?.cardTitle ?? record.category
+  switch (record.category) {
+    case 'symbol':
+    case 'hexa_matrix':
+    case 'item_purchase':
+    case 'etc':
+      return { title: categoryTitle, detail: joined(spendParts(record)) }
+    default: {
+      const listed = listedSpendOf(record)
+      const title = listed.groupTitle ?? categoryTitle
+      // 항목 이름이 제목과 같으면(몬스터 파크) 수량만 적는다. 같은 글자가 두 줄에 서지 않게.
+      return { title, detail: joined([listed.name === title ? null : listed.name, listed.quantity]) }
     }
   }
 }
 
 /** 헥사 기록의 이름(코어의 첫 스킬이나 스탯)과 레벨. */
-function hexaParts(record: SpendRecord): [string | null, string | null] {
+function hexaParts(record: SpendRecord): TileParts {
   const target = hexaTargetOf(record.itemKey, record.hexa?.activation != null)
-  const levels = record.levelFrom === null || record.levelTo === null ? null : `${record.levelFrom} → ${record.levelTo}`
-  return [target?.name ?? record.item, levels]
+  return [target?.name ?? record.item, levelsText(record)]
 }
 
 /**
  * 합친 줄을 펼친 칸의 두 줄. 기록 줄의 둘째 줄을 이름과 레벨 · 수량으로 나눈 것이라 두 곳이 같은 조각을 쓴다.
- * 이름을 모르면 분류 이름이다.
+ * 이름을 모르면 분류 이름이다. 칸에는 분류를 말하는 제목이 없어 이름 자리가 비면 무엇을 적은 기록인지 알 수 없다.
  */
-export function spendTileOf(record: SpendRecord): RecordCard {
-  const [name, detail] =
-    record.category === 'hexa_matrix'
-      ? hexaParts(record)
-      : [tradedItemName(record), tradedItemQuantity(record.itemKind ?? 'equipment', record.quantity)]
-  return { title: name ?? cashbookCategoryOf('spend', record.category)?.name ?? record.category, detail }
+export function recordTileOf(entry: ManualDayRecord): RecordCard {
+  const [name, detail] = entry.kind === 'income' ? incomeParts(entry.record) : spendParts(entry.record)
+  return { title: name ?? cashbookCategoryOf(entry.kind, entry.record.category)?.name ?? entry.record.category, detail }
 }
 
 /** 거래 내역 줄의 윗줄. 아이템 이름과 개수를 갈라 든다. 이름이 길면 이름만 줄이고 개수는 남기기 때문이다. */
