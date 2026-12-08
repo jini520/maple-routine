@@ -57,8 +57,8 @@ describe('SVG 글자는 두께마다 변형 글꼴을 만들지 않는다', () =
 })
 
 describe('듣는 워크릿이 없는 이벤트는 UI 스레드에서도 건너뛴다', () => {
-  /** UI 스레드 갈래의 시작부터 이벤트를 UI 런타임에 넘기는 호출까지. */
-  const uiThreadBranch = (source: string): string => {
+  /** `if (UiThreadUtil.isOnUiThread())` 블록의 시작부터 이벤트를 UI 런타임에 넘기는 호출까지. */
+  const onUiThreadBlock = (source: string): string => {
     const start = source.indexOf('if (UiThreadUtil.isOnUiThread()) {')
     const end = source.indexOf('handleEvent(event)', start)
     expect(start).toBeGreaterThan(0)
@@ -66,7 +66,7 @@ describe('듣는 워크릿이 없는 이벤트는 UI 스레드에서도 건너�
     return source.slice(start, end)
   }
 
-  it('패치가 UI 스레드 갈래에 듣는 워크릿 검사를 더한다', () => {
+  it('패치가 UI 스레드에서 들어온 이벤트에 듣는 워크릿 검사를 더한다', () => {
     const body = readFileSync(join(PATCH_DIR, patchFile('react-native-reanimated+')), 'utf8')
 
     expect(body).toContain('+                if (!mNativeProxy!!.isAnyHandlerWaitingForEvent(')
@@ -81,6 +81,6 @@ describe('듣는 워크릿이 없는 이벤트는 UI 스레드에서도 건너�
   it('설치된 NodesManager 가 UI 스레드 이벤트를 넘기기 전에 듣는 워크릿을 본다', () => {
     const kotlin = installed('react-native-reanimated', 'android/src/main/java/com/swmansion/reanimated/NodesManager.kt')
 
-    expect(uiThreadBranch(kotlin)).toContain('isAnyHandlerWaitingForEvent(')
+    expect(onUiThreadBlock(kotlin)).toContain('isAnyHandlerWaitingForEvent(')
   })
 })

@@ -219,7 +219,7 @@ A2, 사용자 지정 2026-11-06). 원 전체가 경고 색으로 읽혀 작은 �
 
 ### 결정 14. 안드로이드에서 SVG 글자의 두께는 `Typeface.create` 로만 준다
 
-react-native-svg 의 `TSpanView` 는 글자 덩어리를 그릴 때마다 `Paint.setFontVariationSettings("'wght' 600")` 를 부른다.
+react-native-svg 의 `TSpanView` 는 자기 글자를 그릴 때마다 `Paint.setFontVariationSettings("'wght' 600")` 를 부른다.
 이 호출은 부를 때마다 Typeface 와 FontCollection 을 새로 만든다. 곡선 글자는 초상화마다 둘(레벨 · 이름)이라 초상화가 많은
 페이지일수록 비용이 커진다. 갤럭시 Z Flip3 에서 보스 페이지를 처음 그릴 때 곡선 글자를 그리는 데 21.5ms · 18.8ms(두 번 잰
 값)가 들었고, 그 가운데 7.5ms · 7.0ms 가 이 호출이었다(#1452).
