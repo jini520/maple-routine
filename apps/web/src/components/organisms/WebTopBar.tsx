@@ -34,8 +34,8 @@ export interface WebTopBarProps {
   readonly accountActions?: ReactNode
 }
 
-/** 오른쪽 단추의 알약. 얼굴 칸과 같은 크기 · 바탕이라 세 칸이 한 줄로 읽힌다 */
-const RIGHT_BUTTON_CLASS = 'flex h-9 w-11 shrink-0 items-center justify-center rounded-full bg-panel text-text-muted hover:bg-field'
+/** 오른쪽 단추의 원. 얼굴 칸과 같은 지름 · 바탕이라 세 칸이 한 줄로 읽힌다 */
+const RIGHT_BUTTON_CLASS = 'flex size-9 shrink-0 items-center justify-center rounded-full bg-panel text-text-muted hover:bg-field'
 
 /**
  * 웹 상단 바. 첫 줄은 로고 · 1차 메뉴 캡슐 · 오른쪽 단추이고, 둘째 줄은 2차 메뉴다. 오른쪽은 다크 모드 · 설정 · 얼굴이고, 비로그인은
