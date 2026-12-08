@@ -29,6 +29,9 @@ export const BUNDLE = 'Bundle'
 
 const TOKEN_FILES = ['src/app/globals.css', 'tailwind.config.cjs']
 
+/** 앱과 웹이 함께 쓰는 그림 값(글자 계단 · 아이콘 좌표 · 난이도 배지 색 · 오로라 색 등). 웹 부품 파일 밖에 있어서 토큰 항목이 함께 본다 */
+const SHARED_TOKENS_DIR = '../../packages/tokens'
+
 /** 아티팩트가 받는 묶음 · 라이브러리 · 카드의 크기 한도(바이트). 넘으면 아티팩트가 그 파일을 버린다 */
 export const LIMITS = { bundle: 6 * 1024 * 1024, library: 2 * 1024 * 1024, preview: 256 * 1024 }
 
@@ -182,10 +185,14 @@ export function recordKeys(webRoot) {
 export function hashEntry(webRoot, key) {
   const read = (rel) => readFileSync(join(webRoot, rel), 'utf8')
   if (key === TOKENS) {
-    return digest(TOKEN_FILES.map((rel) => [rel, rel.endsWith('.css') ? cssTokens(read(rel)) : codeTokens(read(rel), rel)]))
+    const shared = readdirSync(join(webRoot, SHARED_TOKENS_DIR))
+      .filter((name) => /\.(?:ts|cjs)$/.test(name))
+      .sort()
+      .map((name) => `${SHARED_TOKENS_DIR}/${name}`)
+    return digest([...TOKEN_FILES, ...shared].map((rel) => [rel, rel.endsWith('.css') ? cssTokens(read(rel)) : codeTokens(read(rel), rel)]))
   }
   if (key === BUNDLE) {
-    const files = ['scripts/design-system.mjs', ...designSupportFiles(webRoot)]
+    const files = ['scripts/design-system.mjs', 'scripts/design-tokens.mjs', ...designSupportFiles(webRoot)]
     return digest(files.map((rel) => [rel, codeTokens(read(rel), rel)]))
   }
   const file = componentFiles(webRoot).find((entry) => entry.key === key)
@@ -637,7 +644,9 @@ async function main() {
     console.log(`항목 ${Object.keys(entries).length} 을 적었다`)
   } else if (command === 'status') {
     const result = checkRecord(webRoot, JSON.parse(readFileSync(recordPath, 'utf8')))
-    for (const [name, keys] of Object.entries(result)) if (keys.length > 0) console.log(`${name}: ${keys.join(', ')}`)
+    const changed = Object.entries(result).filter(([, keys]) => keys.length > 0)
+    for (const [name, keys] of changed) console.log(`${name}: ${keys.join(', ')}`)
+    if (changed.length === 0) console.log('올린 뒤 바뀐 항목이 없다')
   } else {
     throw new Error('쓰는 법: node apps/web/scripts/design-system.mjs build <폴더> | record | status')
   }

@@ -1,7 +1,7 @@
 # ADR-086+317+324+336+339+382+462+465 디자인 시스템 그림 · Figma 파일과 아티팩트로 옮기기 · 앱과 웹
 
 > ⚪ 미구현
-> 관련 소스: `apps/mobile/src/data/job-themes.json` · `packages/tokens/typography.cjs` · `apps/mobile/tailwind-v4-axes.cjs` · `apps/mobile/src/theme/theme-vars.ts` · `components/` · `apps/mobile/scripts/design-record.mjs` · `apps/mobile/scripts/app-tokens.ts` · `apps/web/scripts/design-tokens.mjs`
+> 관련 소스: `apps/mobile/src/data/job-themes.json` · `packages/tokens/typography.cjs` · `apps/mobile/tailwind-v4-axes.cjs` · `apps/mobile/src/theme/theme-vars.ts` · `components/` · `apps/mobile/scripts/design-record.mjs` · `apps/mobile/scripts/app-tokens.ts` · `apps/web/scripts/design-tokens.mjs` · `apps/web/scripts/design-system.mjs` · `apps/web/design-system/`
 
 ## 배경
 
@@ -175,8 +175,8 @@ Pretendard 로 그릴 수 있다.
   컨트롤러는 웹 구현이 없기 때문이다. 앱 부품이 바뀌면 지금 Figma 처럼 손으로 맞춘다.
 - 결정 9 의 기록은 항목마다 Figma 노드와 아티팩트 부품 가운데 하나를 가리킨다. 앱 부품을 아티팩트에 다시 그리면 그 항목을 아티팩트
   부품으로 바꾸고, 다 옮기면 Figma 노드 항목이 남지 않는다. 앱 부품이 바뀌면 그림을 맞추라고 알리는 일은 그대로다.
-- 토큰은 손으로 옮기지 않고 코드에서 만든다. `apps/mobile/scripts/design-tokens.mjs` 와 `apps/web/scripts/design-tokens.mjs` 가 각 디자인
-  시스템의 `tokens.json` 과 글꼴 파일을 만들고, 그것을 아티팩트에 올린다. 값을 옮겨 적다 틀리는 일을 없애기 위해서다. 토큰은 두 디자인
+- 토큰은 손으로 옮기지 않고 코드에서 만든다. 앱은 `apps/mobile/scripts/design-tokens.mjs` 가, 웹은 부품 묶음과 함께
+  `apps/web/scripts/design-system.mjs` 가 각 디자인 시스템의 `tokens.json` 과 글꼴 파일을 만들고, 그것을 아티팩트에 올린다. 값을 옮겨 적다 틀리는 일을 없애기 위해서다. 토큰은 두 디자인
   시스템 모두 먼저 옮겼고, Figma 의 변수와 텍스트 스타일은 더 고치지 않는다.
 - 다 옮기면 Figma 파일 `maple-routine` 은 지우지 않고 더 고치지 않는다. 문서의 Figma 링크는 아티팩트로 바꾼다. 이 ADR 의 Figma
   결정(2 · 3 · 4 · 7 · 8 · 9)은 아티팩트의 것으로 다시 쓰고, `foundation/design-system/figma.md` 는 아티팩트 문서로 바꾼다(#1476).
@@ -187,8 +187,8 @@ Pretendard 로 그릴 수 있다.
 - 웹 디자인 시스템의 묶음(`components/bundle.js`)에는 `apps/web/src/components/` 의 부품 파일을 모두 넣는다. 화면 캔버스가 한 페이지만
   쓰는 부품도 끼워 써야 하기 때문이다.
 - 미리보기 카드(`components/<부품>/preview.html`)는 두 페이지 이상이 쓰는 공용 부품만 만든다. 카드마다 표본 값을 넣어야 해서, 한
-  페이지만 쓰는 부품은 그 페이지의 화면 캔버스에서 본다. 2026-12-08 에 공용 부품은 파일 100개 · 부품 159개, 전체는 파일 222개 ·
-  부품 313개였다.
+  페이지만 쓰는 부품은 그 페이지의 화면 캔버스에서 본다. 2026-12-08 에 공용 부품은 파일 100개 · 부품 160개, 전체는 파일 222개 ·
+  부품 315개였다.
 - 웹은 React 19 를 쓴다. React 19 에는 브라우저에서 바로 불러 쓰는 단일 파일 배포판이 없어서, 아티팩트가 기본으로 불러오는 React 18
   을 쓰지 않고 React 와 ReactDOM 을 esbuild 로 묶어 `components/lib/` 에 함께 올린다. 부품이 다른 React 로 돌면 웹과 다르게 그려질 수
   있다.
@@ -212,6 +212,8 @@ Pretendard 로 그릴 수 있다.
 
 - 결정 9 와 같이 웹 부품 파일과 웹 토큰(`apps/web/src/app/globals.css` · `apps/web/tailwind.config.cjs`)의 해시를 기록에 둔다. 바뀌었는데
   웹 디자인 시스템을 다시 올리지 않으면 테스트가 실패한다.
+- 웹 토큰 항목은 `packages/tokens/` 의 파일도 본다. 글자 계단 · 아이콘 좌표 · 난이도 배지 색 · 오로라 색이 앱과 함께 쓰려고 그 폴더에
+  있어서, 웹 파일만 보면 값을 고쳐도 해시가 그대로다. 결정 9 의 `SHARED_FILES` 와 같은 까닭이다.
 - 웹은 묶음을 명령 하나로 다시 만든다. 그래서 그림을 맞추는 일은 묶음을 다시 올리고, 카드가 있는 부품이면 그 카드가 제대로 그려지는지
   보는 것이다.
 - 웹 부품을 고치는 모든 PR 이 묶음을 다시 올려야 머지된다. 사용자가 이 비용을 알고 골랐다.
@@ -222,6 +224,7 @@ Pretendard 로 그릴 수 있다.
 |---|---|
 | `apps/mobile/scripts/__tests__/design-record.test.mjs` | 결정 9 · 10: 부품 폴더와 기록 항목이 일대일이고 `Foundations` 항목이 있는지, 안 옮긴 항목(`pending`)이 없는지, 맞춘 항목의 해시가 지금 소스와 같은지 본다. 항목이 Figma 노드와 아티팩트 부품 가운데 하나만 가리키는지, 노드 id 가 Figma 형식인지, 아티팩트 항목이 있으면 기록에 아티팩트 slug 가 있는지, `Foundations` 의 아티팩트 항목이 `tokens` 인지 본다. 해시가 주석 · 줄바꿈 · JSX 주석에는 그대로이고 코드 · 글자 안의 공백 · 테스트가 아닌 파일이 바뀌면 달라지는지, 테스트 파일은 보지 않는지 본다 |
 | `apps/mobile/scripts/__tests__/app-tokens.test.ts` | 결정 10: 앱 토큰의 테마가 `job-themes.json` 의 여섯 테마와 이름 · 차례가 같고, 색 이름과 값이 `theme-vars.ts` 가 테마마다 내는 CSS 변수와 같은지 본다. 글자 스타일이 글자 표의 크기 × 굵기 전부인지, 글꼴 파일이 굵기마다 하나씩 있는지, 모든 토큰에 쓰임이 있는지 본다 |
+| `apps/web/scripts/__tests__/design-system.test.mjs` | 결정 11 · 13: 기록이 웹 디자인 시스템 아티팩트를 가리키고, 웹 토큰 · 묶는 방법 · 부품 파일마다 항목이 하나이며, 올린 뒤 해시가 바뀐 항목이 없는지 본다. 공용 부품 파일이 내보내는 부품마다 카드가 있고, 카드 이름 · 차례가 그 파일의 부품과 같으며, 카드를 그리면 던지지 않고 내용이 나오는지 본다. 묶음이 웹 부품을 모두 내보내고 첫 줄에 카드가 있는 부품만 적는지, 아티팩트의 크기 한도 안이고 `</script` · `<!--` 가 없는지, 환경 변수 값을 싣지 않는지, React 19 를 classic script 둘로 묶는지 본다 |
 | `apps/web/scripts/__tests__/design-tokens.test.mjs` | 결정 10: 웹 토큰이 `globals.css` 의 색을 빠짐없이 옮기고, 다크 블록에 다시 적지 않은 색은 라이트 값을 다크로 쓰는지 본다. 다크 테마 id 가 웹 CSS 의 `data-theme` 값과 같은지, 글자 스타일이 웹 Tailwind 설정의 크기 × 굵기 전부인지, 글꼴의 굵기 범위가 웹이 쓰는 Pretendard CSS 와 같은지 본다 |
 
 ## 열린 질문

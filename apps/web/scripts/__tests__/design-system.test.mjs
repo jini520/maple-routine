@@ -69,7 +69,7 @@ describe('카드', () => {
     await import('../../design-system/setup')
     const problems = []
     for (const preview of previews) {
-      const key = preview.replace(/^design\/previews\//, '').replace(/\.tsx$/, '')
+      const key = preview.replace(/^design-system\/previews\//, '').replace(/\.tsx$/, '')
       const file = files.find((entry) => entry.key === key)
       const { cards } = await import(path.join(WEB_ROOT, preview))
       const names = Object.keys(cards)

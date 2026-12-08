@@ -17,7 +17,7 @@
 | 규칙 문서 | 다루는 것 |
 |---|---|
 | [design-system/typography.md](./design-system/typography.md) | 글자 크기 · 두께 · 역할표 |
-| [design-system/figma.md](./design-system/figma.md) | Figma 파일 · 디자인 시스템 아티팩트 · 페이지 · 이름 · 글꼴 · 구현한 시안 옮기기 · 코드와 맞추기 · 토큰 다시 올리기 |
+| [design-system/figma.md](./design-system/figma.md) | Figma 파일 · 디자인 시스템 아티팩트 · 페이지 · 이름 · 글꼴 · 구현한 시안 옮기기 · 코드와 맞추기 · 앱 토큰 다시 올리기 · 웹 디자인 시스템 다시 올리기 |
 
 색 · 간격 · 모서리 같은 규칙도 정리되는 대로 `design-system/` 아래에 같은 형식으로 더한다. 역할별로 고르는 표를 두고, 지키는 테스트를 함께 적는다.
 
@@ -409,10 +409,10 @@
 | `apps/web/src/components/organisms/TimePopover.tsx` · `CalendarPopover.tsx` | 시각 휠 팝오버 · 달력 팝오버. 휠은 위아래 화살표 · 마우스 휠 · 이웃 칸 누르기로 돌리고 `확인` 으로 정한다. 시 · 분 값은 앱 `TimeWheel` 과 같은 `packages/core/lib/time-wheel-values.ts` 다 |
 | `apps/web/src/components/atoms/Switch.tsx` | 켜고 끄는 스위치. 앱 `Switch` 와 같은 두 크기(`sm` 28 × 16 · `md` 44 × 24)다 |
 | `apps/web/scripts/check-export.mjs` | 내보낸 HTML · CSS 가 다른 출처를 부르지 않는지, 테마 스크립트가 `<head>` 에 있는지 본다. `pnpm build:web` 이 빌드 뒤에 돌린다 |
-| `apps/web/scripts/design-tokens.mjs` | 웹 디자인 시스템 아티팩트에 올릴 `tokens.json` 과 글꼴 파일을 웹 코드에서 만든다. 쓰는 법은 `design-system/figma.md` 의 `토큰 다시 올리기` 다 |
+| `apps/web/scripts/design-system.mjs` · `design-tokens.mjs` · `apps/web/design-system/` | 웹 디자인 시스템 아티팩트에 올릴 부품 묶음 · 미리보기 카드 · `tokens.json` · 글꼴 파일을 웹 코드에서 만든다. 쓰는 법은 `design-system/figma.md` 의 `웹 디자인 시스템 다시 올리기` 다 |
 
-부품 폴더는 앱처럼 `atoms` · `molecules` · `organisms` · `templates` 넷이고, Figma `Web/Atoms` · `Web/Molecules` · `Web/Organisms` ·
-`Web/Templates` 와 짝이다. 한 페이지만 쓰는 부품은 그 페이지를 만들 때 더한다.
+부품 폴더는 앱처럼 `atoms` · `molecules` · `organisms` · `templates` 넷이다. 부품의 그림은 웹 디자인 시스템 아티팩트에 코드를 묶어 올린
+것이고, 두 페이지 이상이 쓰는 부품은 미리보기 카드로 모양을 본다(`design-system/figma.md`). 한 페이지만 쓰는 부품은 그 페이지를 만들 때 더한다.
 
 ### 색
 
