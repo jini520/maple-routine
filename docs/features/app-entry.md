@@ -34,7 +34,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/page.tsx` | 비로그인 홈. 본문 템플릿 `LandingBody` 를 그린다 |
+| `app/page.tsx` | 비로그인 홈. 본문 템플릿 `LandingBody` 를 그린다. 접근이 열림이면 그리지 않는다 |
 | `components/templates/LandingBody.tsx` | 머리 · 기능 · 소식 · 유틸리티 블록을 56 간격으로 쌓는다 |
 | `components/organisms/LandingHero.tsx` · `LandingFeatures.tsx` · `LandingTools.tsx` | 머리 · 기능 셋 · 유틸리티 카드 셋. 카드는 유틸리티 홈과 같은 `molecules/ToolCard.tsx` 이고, 이름 · 설명 · 색은 앱 유틸리티 탭과 함께 쓰는 `packages/core/constants/tool-cards.ts` 다 |
 | `components/organisms/LandingNotices.tsx` · `LandingBanners.tsx` | 공지 세 칸 · 이벤트 · 캐시샵 배너([features/notice.md](./notice.md) 의 `## 웹`) |
@@ -42,6 +42,7 @@
 | `boot.ts` | 첫 렌더에 한 번 하는 부팅(`bootWebOnce`). 포트를 꽂고, 쿼리 캐시를 탭이 보이는지에 잇고, 기기 변환과 게임 데이터를 연다. 금액 칸의 단위 · 드롭 연출 켜기 · 스케줄 관리 방법 · 오버 프레임 · 대표 캐릭터 모션 · 메이플 ID 이름을 미리 읽는다 |
 | `app/web-shell.tsx` | 잠금 창 · 로그인 층 · 토스트를 그리고 주소를 막는다. 로그인 층에 로그인 · 온보딩 · MVP 등급 묻는 창 · 인증 알림 창이 선다. 페이지가 접근을 읽는 `useWebSession` |
 | `navigation/access.ts` | 저장된 로그인과 진입 단계로 정하는 접근(`webAccessOf`), 주소마다 보낼 곳(`guardRoute`) |
+| `features/session/signed-in-boot.ts` · `storage/signed-in-mark.ts` | 로그인 표시를 남기고 지우는 `rememberWebAccess`, 표시가 있으면 `/` 를 그리기 전에 `/today` 로 보내는 머리 스크립트 `SIGNED_IN_BOOT_SCRIPT` |
 | `components/organisms/ServerMaintenanceLock.tsx` · `GameDataFailedLock.tsx` | 서버 점검 · 게임 데이터를 받지 못했을 때의 400 잠금 창 |
 | `components/organisms/ToastStack.tsx` | 토스트. 화면 위 가운데에 쌓이고 창보다 위에 선다 |
 | `app/onboarding/onboarding-host.tsx` | 온보딩 창 셋을 진입 단계와 core 에 잇는다. 캐릭터 설정을 세우기 전에 휴대폰 기록 먼저 올리기를 묻는다 |
@@ -177,7 +178,8 @@ signIn → characterSetup → mvpGrade → ready
 
 ### 페이지를 열 때
 
-어느 주소로 들어와도 같은 순서를 거친다. 비로그인 홈은 HTML 로 구운 페이지라 이 일을 기다리지 않고 먼저 보인다.
+어느 주소로 들어와도 같은 순서를 거친다. 비로그인 홈은 HTML 로 구운 페이지라 이 일을 기다리지 않고 먼저 보인다. 이 브라우저에 로그인
+표시가 남아 있으면 그 전에 `/today` 로 간다(아래 `접근과 주소`).
 
 1. 첫 렌더에서 부팅한다. 이펙트가 아니라 렌더에서 하는 것은, 자식 이펙트(공지 받기 등)가 먼저 돌아 꽂히지 않은 포트를 부르지 않게
    하려는 것이다.
@@ -205,11 +207,16 @@ signIn → characterSetup → mvpGrade → ready
 | 모름(`unknown`) | 저장된 로그인을 읽기 전 | 머문다 | 머문다 | 머문다 |
 | 비로그인(`signedOut`) | 진입 단계 `signIn` | 비로그인 홈 | `/` 로 보내고 로그인 창을 연다 | 머문다 |
 | 온보딩(`onboarding`) | 진입 단계 `characterSetup` · `mvpGrade` | 홈 위에 온보딩 창 | `/` 로 보낸다 | `/` 로 보낸다 |
-| 열림(`ready`) | 진입 단계 `ready` | `/today` 로 보낸다 | 머문다 | 머문다 |
+| 열림(`ready`) | 진입 단계 `ready` | `/today` 로 보낸다. 홈은 그리지 않는다 | 머문다 | 머문다 |
 
 - 로그인해야 쓰는 주소는 today 와 상단 바의 자물쇠 묶음(스케줄러 · 수입·지출)의 주소, 설정(`/settings/app`)이다. today 와 두 묶음은
   기기에 쌓인 기록을 보고, 설정은 행 거의 전부가 로그인한 계정의 값이다. 더보기(`/settings`)는 로그인 없이 연다.
 - 넥슨 로그인에서 돌아오는 `/auth/nexon` 은 막지 않는다.
+- 접근이 열림이면 이 브라우저의 `localStorage` 에 로그인 표시(`web-signed-in`)를 남기고, 비로그인이나 온보딩이 되면 지운다. `<head>` 의
+  스크립트가 이 표시를 보고 `/` 를 그리기 전에 `/today` 로 보낸다. 저장된 로그인은 게임 데이터를 받고 브라우저 안 SQLite 를 읽은 뒤에야
+  알아서, 표시가 없으면 그 사이 비로그인 홈이 보였다가 today 로 넘어간다. 온보딩에 남기지 않는 것은 온보딩 창이 `/` 위에 서기 때문이다.
+- 표시가 남았는데 저장된 로그인이 없으면(사이트 데이터를 일부만 지운 경우) today 에서 접근을 읽은 뒤 `/` 로 보내고 로그인 창을 연다.
+- 상단 바 로고는 로그인하면 `/today`, 아니면 `/` 를 가리킨다. `/` 를 가리키면 페이지를 옮긴 사이 홈이 한 번 그려진다.
 - 접근이 온보딩이나 열림으로 바뀌면 열려 있던 로그인 창을 닫는다.
 - 진입 단계를 정하는 규칙은 앱과 같다(`## 앱` 의 `진입 단계`).
 

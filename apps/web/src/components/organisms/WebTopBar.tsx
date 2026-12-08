@@ -68,7 +68,7 @@ export function WebTopBar({
     <header className="flex h-[86px] w-[1200px] flex-col gap-2" onMouseLeave={() => setHovered(null)} onBlur={leaveIfOutside}>
       <div className="flex h-[46px] items-center">
         <div className="flex w-[280px] items-center">
-          <Link href="/" aria-label="메이플 루틴 처음으로">
+          <Link href={signedIn ? '/today' : '/'} aria-label="메이플 루틴 처음으로">
             <BrandLogo large />
           </Link>
         </div>
