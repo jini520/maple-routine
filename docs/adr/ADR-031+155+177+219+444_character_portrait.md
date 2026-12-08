@@ -221,7 +221,8 @@ A2, 사용자 지정 2026-11-06). 원 전체가 경고 색으로 읽혀 작은 �
 
 react-native-svg 의 `TSpanView` 는 글자 덩어리를 그릴 때마다 `Paint.setFontVariationSettings("'wght' 600")` 를 부른다.
 이 호출은 부를 때마다 Typeface 와 FontCollection 을 새로 만든다. 곡선 글자는 초상화마다 둘(레벨 · 이름)이라 초상화가 많은
-페이지일수록 비용이 커진다. 보스 페이지가 처음 그려질 때 SVG 그리기가 37.5ms 걸렸고 대부분이 이 일이었다(#1452).
+페이지일수록 비용이 커진다. 갤럭시 Z Flip3 에서 보스 페이지를 처음 그릴 때 곡선 글자를 그리는 데 21.5ms · 18.8ms(두 번 잰
+값)가 들었고, 그 가운데 7.5ms · 7.0ms 가 이 호출이었다(#1452).
 
 그렇게 만든 글꼴은 화면에 거의 쓰이지 않는다. 한 `SvgView` 의 글자들은 `Paint` 하나를 함께 쓴다. `Paint` 는 설정 문자열이
 앞 글자와 같으면 새 글꼴을 붙이지 않고 돌아가서, 글자는 그 앞에서 `Typeface.create(글꼴, 두께, 기울임)` 로 고른 글꼴로
@@ -230,19 +231,21 @@ react-native-svg 의 `TSpanView` 는 글자 덩어리를 그릴 때마다 `Paint
 패치(`apps/mobile/patches/react-native-svg+*.patch`)는 두께를 `Typeface.create` 에만 맡기고, `fontVariationSettings` 를 따로
 준 글자만 지금처럼 변형 글꼴을 만든다. 앱에는 `fontVariationSettings` 를 주는 글자가 없다. 고친 판을 고치기 전 판과
 픽셀로 비교해 곡선 글자와 통계 차트의 글자(고른 막대의 굵은 라벨 포함)가 같았다. 그래서 안드로이드 곡선 글자의 모양은
-그대로다. iOS 는 두께를 `RCTFont` 로 주므로 이 패치와 관계없다. 보스 페이지의 SVG 그리기는 14.8ms 로 줄었다. 최신
-react-native-svg(15.16.2)에도 같은 코드가 있어 버전을 올려서는 고쳐지지 않는다.
+그대로다. iOS 는 두께를 `RCTFont` 로 주므로 이 패치와 관계없다. 패치 뒤 보스 페이지의 곡선 글자 그리기는 11.2ms · 5.0ms 로
+줄었다. 최신 react-native-svg(15.16.2)에도 같은 코드가 있어 버전을 올려서는 고쳐지지 않는다.
 
 ### 결정 15. 안드로이드에서 듣는 워크릿이 없는 이벤트는 UI 스레드에서도 Reanimated 가 건너뛴다
 
 react-native-svg 는 요소를 그릴 때마다 `topSvgLayout` 이벤트를 UI 스레드에서 보낸다. Reanimated 의
 `NodesManager.onEventDispatch` 는 UI 스레드에서 들어온 이벤트를 듣는 워크릿이 없어도 모두 JSON 으로 바꿔 UI 런타임에
-넘긴다. 다른 스레드에서 들어온 이벤트는 `isAnyHandlerWaitingForEvent` 로 먼저 거른다. 보스 페이지가 처음 그려질 때 이
-일에 9.5ms 가 들었다(#1452).
+넘긴다. 다른 스레드에서 들어온 이벤트는 `isAnyHandlerWaitingForEvent` 로 먼저 거른다. 이벤트 처리에 보스 페이지를 처음
+그릴 때 33.5ms · 25.0ms, ← 로 today 에 돌아올 때 45.8ms · 47.2ms 가 들었다(#1452).
 
 패치(`apps/mobile/patches/react-native-reanimated+*.patch`)는 UI 스레드에서 들어온 이벤트도 같은 검사로 거른다. 앱이
 Reanimated 에 거는 이벤트 처리기(`NoticeBannerRail` · `DropTileRow` 의 `useAnimatedScrollHandler`, 하단바 등의 제스처 워크릿)는
-모두 뷰 태그와 함께 걸려서 이 검사에 잡힌다. 보스 페이지의 이벤트 처리는 3.8ms 로 줄었다. 최신 Reanimated(4.8.1)에도 같은 코드가 있다.
+모두 뷰 태그와 함께 걸려서 이 검사에 잡힌다. 고친 판에서 하단바 · 글자 크기 슬라이더 · 상단 시트 · 아래 시트를 끌고 이벤트
+배너를 넘겨 그대로 움직이는 것을 봤다. 패치 뒤 이벤트 처리는 보스 페이지 12.0ms · 9.5ms, today 18.8ms · 18.5ms 로
+줄었다. 남은 시간은 대부분 듣는 워크릿이 있는 이벤트를 넘기는 일이다. 최신 Reanimated(4.8.1)에도 같은 코드가 있다.
 
 ## 테스트
 
@@ -258,7 +261,7 @@ Reanimated 에 거는 이벤트 처리기(`NoticeBannerRail` · `DropTileRow` �
 | `components/organisms/CharacterPortrait/__tests__/portrait-arc.test.ts` | 결정 5: 글자 호를 왼쪽에서 오른쪽으로 그리는지 본다. 결정 6: 반원 둘이 12시에서 나뉘는지, 온전한 원이 반시계로 틈 없이 도는지, 길이 0 이면 경로가 없는지, 비율을 0 에서 1 로 자르고 셀 것이 없으면 0 인지 본다 |
 | `components/organisms/CharacterPortrait/__tests__/CharacterPortrait.test.tsx` | 결정 5: 레벨과 이름이 한 호를 6시 기준으로 나눠 쓰는지, 글자 속성이 같은지, 레벨을 모를 때 이름이 가운데로 가는지 본다. 결정 6 · 7: 링 개수에 따른 모양, 빈 링의 반지름 · 두께 · 색, 얼굴 테두리가 없는지 본다. 결정 10: 레일 얼굴이 조회 불가를 얼굴 부품에 넘기는지 본다. 결정 8: 두 규격 모두 그림이 있으면 바탕이 없고 머리글자 폴백에는 바탕이 있는지 본다. 결정 9: 칸 링의 색과 읽는 문구, 곡선 글자가 없는지 본다. 결정 11: `compact` 가 `mirrored` 를 얼굴에 넘기는지 본다 |
 | `apps/mobile/src/__tests__/svg-draw-patch-policy.test.ts` | 결정 14 · 15: 두 패치 파일과 그 파일을 가리키는 `patchedDependencies` 줄이 있는지, 깔린 `TSpanView.java` · `NodesManager.kt` 에 패치가 걸렸는지 본다 |
-| 실기기 확인 | 결정 14 · 15: 갤럭시 Z Flip3 에서 고친 판과 고치기 전 판의 콘텐츠 페이지 초상화, 통계 차트(막대를 고른 상태)를 픽셀로 비교해 같은지 본다. 하단바 · `TextSizeSlider` · `TopSheet` · 아래 시트의 제스처와 `NoticeBannerRail` · `DropTileRow` 의 스크롤 워크릿이 그대로 움직이는지 본다. jest 는 안드로이드 그리기와 네이티브 이벤트를 볼 수 없다 |
+| 실기기 확인 | 결정 14 · 15: 갤럭시 Z Flip3 에서 고친 판과 고치기 전 판의 콘텐츠 페이지 초상화, 통계 차트(막대를 고른 상태)를 픽셀로 비교해 같은지 본다. 하단바 · `TextSizeSlider` · `TopSheet` · 아래 시트의 제스처와 `NoticeBannerRail` 의 스크롤 워크릿이 그대로 움직이는지 본다. `DropTileRow` 는 `NoticeBannerRail` 과 같은 스크롤 이벤트를 듣는다. jest 는 안드로이드 그리기와 네이티브 이벤트를 볼 수 없다 |
 
 ## 번호 기록
 
