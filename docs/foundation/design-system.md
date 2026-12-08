@@ -369,7 +369,7 @@
 | `apps/web/src/components/molecules/FeeRow.tsx` | 수수료 줄. 앱 `FeeRow` 와 같은 이름 · `자동` 체크 · 값이고, 자동이면 MVP 명패와 요율, 끄면 요율 세그먼트다 |
 | `apps/web/src/components/atoms/CountBadge.tsx` | 버튼 오른쪽 위의 빨간 건수 배지. 9 를 넘으면 `9+` 다 |
 | `apps/web/src/components/atoms/ClearBadge.tsx` · `Fraction.tsx` | 다 끝낸 묶음의 `CLEAR` 배지 · 굵은 지금 값과 흐린 `/최대` |
-| `apps/web/src/components/atoms/CropImage.tsx` · `apps/web/src/lib/image-crop.ts` | 게임 데이터 그림을 크롭 표대로 자른 상자. 표의 숫자를 CSS 배경 크기 · 자리로 옮긴다 |
+| `apps/web/src/components/atoms/CropImage.tsx` · `apps/web/src/lib/image-crop.ts` | 게임 데이터 그림 상자. 서버가 크롭대로 잘라 둔 그림은 CSS `cover` 로 덮고, 자른 그림이 없으면 원본을 크롭 표의 숫자대로 CSS 배경 크기 · 자리에 놓는다([[ADR-020]] 결정 19) |
 | `apps/web/src/components/atoms/WorldEmblem.tsx` | 월드 엠블럼. 엠블럼이 없는 월드는 그리지 않거나, 폭을 주면 빈 자리를 남긴다 |
 | `apps/web/src/components/organisms/PageTitleRow.tsx` | 페이지 본문 맨 위의 제목 줄. 상단 바에 자기 메뉴가 없는 페이지(설정)는 제목 앞에 ← 를 둔다. 굵은 24 제목과 FAQ 물음표(문항 묶음이 없으면 그리지 않는다), 그 사이의 배지(MASPI 의 `beta`), 그 아래에 값을 받은 시각 같은 흐린 한 줄(주지 않으면 두지 않는다), 오른쪽에 세그먼트 · ＋ 같은 할 일을 둔다 |
 | `apps/web/src/components/organisms/MasonryGrid.tsx` · `apps/web/src/lib/masonry.ts` | 캐릭터마다 카드를 두는 페이지의 벽돌 격자. 본문 폭 1000 이상 세 열 · 640 이상 두 열 · 그보다 좁으면 한 열이고, 카드 높이를 재어 차례대로 가장 짧은 자리에 놓는다. 두 열 카드는 두 열 가운데 높은 쪽 아래에 선다([[ADR-335]] 결정 7 · 13) |

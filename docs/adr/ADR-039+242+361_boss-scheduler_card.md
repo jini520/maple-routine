@@ -24,7 +24,7 @@
 ### 결정 2. 일러스트는 카드 왼쪽에 보이고 오른쪽으로 갈수록 바탕색으로 흐려진다
 
 - 일러스트는 보스마다 한 장이다. 난이도마다 따로 두지 않는다. 그림은 보스 표의 `portraitAssetId` 로 찾는다
-  (`getBossPortraitUrl`).
+  (`bossPortraitArt`).
 - 일러스트는 카드 전체 크기로 그리고, 왼쪽 38% 까지는 그대로 보이다가 76% 에서 완전히 사라진다
   (`FadedIllustration`). 흐림 효과는 쓰지 않는다. 글자가 잘 읽히도록 채도와 밝기를 조금 낮추고 불투명도를 0.65
   로 둔다.
@@ -41,10 +41,12 @@
 
 | `type` | 쓰는 곳 |
 |---|---|
-| `boss_portrait` | 보스 카드(`getBossPortraitCrop`) |
-| `boss_portrait_icon` | 원형 초상화 `BossPortrait`(`getBossPortraitIconCrop`). 보스 관리 · 보스 수익 줄과 파티 모달 머리([[ADR-038]] 결정 5) |
+| `boss_portrait` | 보스 카드(`bossPortraitArt`) |
+| `boss_portrait_icon` | 원형 초상화 `BossPortrait`(`bossPortraitIconArt`). 보스 관리 · 보스 수익 줄과 파티 모달 머리([[ADR-038]] 결정 5) |
 
 - 키는 `type` 과 초상의 그림 id 이고, 표에 없으면 상자를 덮는다(`cover`).
+- 앱 · 웹은 원본이 아니라 서버가 이 크롭대로 잘라 둔 그림을 받아 그린다([[ADR-020]] 결정 19). 원본은 상자보다 훨씬 커서 받는
+  양이 많기 때문이다. 크롭을 고치면 서버가 다시 자른다.
 - 넓은 사각형과 작은 원은 맞는 크롭이 서로 다르다. 크롭을 같이 쓰면 한 곳을 맞출 때마다 다른 곳의
   크롭도 함께 바뀐다.
 - 값은 이미지를 보고 정해야 하므로 AI 가 미리 채우지 않는다. 사용자가 관리 화면(`/images`)에서 직접 넣는다. 게임 수치
