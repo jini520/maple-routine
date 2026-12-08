@@ -2,7 +2,7 @@
  * 화면 하단에서 올라오는 떠 있는 시트. `@gorhom/bottom-sheet` 을 감싼 껍데기.
  *
  * 여는 법은 조건부 마운트. 마운트하면 열리고 `onClose` 를 받아 언마운트하면 닫힌다. `onClose` 는
- * 이탈 애니메이션이 끝난 뒤에 온다. 스크림을 누르거나 아래로 끌어도 닫힌다.
+ * 이탈 애니메이션이 끝난 뒤에 온다. 스크림을 누르거나 아래로 끌거나 안드로이드 뒤로 가기를 눌러도 닫힌다.
  *
  * 상단 시트를 위아래로 뒤집은 모양이다. 화면 옆 · 아래에서 떨어져 떠 있고 네 모서리가 둥글며, 끌기도 같은 규칙이다.
  * 높이는 내용이 정하고 상단 안전영역 바로 아래가 상한이다. 시트는 키보드를 안 본다. 폭은 448 을 넘지 않는다.
@@ -18,7 +18,7 @@
  * {열림 ? <BottomSheet label="수입 기록" onClose={() => setState(null)}>{내용}</BottomSheet> : null}
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Platform, Pressable, View } from 'react-native'
+import { BackHandler, Platform, Pressable, View } from 'react-native'
 import Animated, {
   Easing,
   runOnJS,
@@ -472,6 +472,19 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element {
   // 마운트가 곧 열림이다.
   useEffect(() => {
     ref.current?.present()
+  }, [])
+
+  /**
+   * 안드로이드 뒤로 가기 처리기. 스크림 탭과 같은 닫기.
+   *
+   * `true` 를 돌려 뒤로 가기를 여기서 끊는다. 안 끊으면 시트 아래 페이지가 닫히고 시트는 페이지와 함께 사라진다.
+   */
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      ref.current?.dismiss()
+      return true
+    })
+    return () => subscription.remove()
   }, [])
 
   /**
