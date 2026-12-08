@@ -154,6 +154,7 @@
 | `ProgressBar` | 결정형 진행률 바. 두께 기본(`h-1.5`) · `thin`(`h-1`) |
 | `ProgressRing` | 진행률 링. 캐릭터 초상화가 쓴다([[ADR-031]]) |
 | `Skeleton` | 결과가 들어올 곳과 같은 크기의 회색 펄스 상자 |
+| `DiskCachedImage` | 주소로 받는 그림. `expo-image` 의 디스크 캐시에 남기고, 못 받으면 3초 뒤에 한 번 · 그 뒤로는 앱이 포그라운드로 돌아올 때 다시 받는다. 넥슨 캐릭터 그림을 그리는 곳이 쓴다([[ADR-463]] 결정 16) |
 | `Spinner` | 트랙 있는 링 하나. 크기만 쓰는 곳마다 다르고(버튼 안 16 · 모달 18~20 · 영역과 화면 24 · 32), 버튼 안에서는 트랙도 라벨 색의 30% 다([[ADR-061]] 결정 13) |
 | `AnimatedNumber` | 값이 바뀌면 목표까지 굴러가는 숫자 |
 | `Icon` | 커스텀 아이콘(`ProfitIcon` · `GearIcon` · `MapleLeaf` · `BackpackIcon` · `QuestionMarkIcon`)과 lucide 아이콘 등록(`lucide.ts`). `KakaoTalkIcon` 은 카카오 공식 파일 그대로라 색을 받지 않는다. 상표 변형이 금지돼서다([[ADR-052]] 결정 9) |

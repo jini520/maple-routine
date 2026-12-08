@@ -10,6 +10,7 @@ import { unknownCharacterAsset } from '@maple-routine/core/lib/assets/asset-look
 import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
 import { FIGURE_BOX, figureCropStyle } from '@maple-routine/core/lib/figure-crop'
 import type { FigureMotion, LookFrame } from '@maple-routine/core/types/figure-motion'
+import { DiskCachedImage } from '../../../components/atoms'
 import { FIGURE_CACHE_POLICY, useFigureSteps } from './useFigureStep'
 
 /** 전신 그림 높이. 오른쪽 열이 세 줄(닉네임 · 레벨 · EXP 칸)이라 그 높이에 맞춘다 */
@@ -103,10 +104,10 @@ function StillFigure(props: RepresentativeFigureProps): React.JSX.Element {
           }}
         />
       ) : (
-        <Image
+        <DiskCachedImage
           testID={props.testIdPrefix}
           accessibilityLabel={props.name}
-          source={{ uri: props.imageUrl }}
+          uri={props.imageUrl}
           style={{ position: 'absolute', ...FIGURE_CROP, left: FIGURE_LEFT, top: FIGURE_TOP }}
         />
       )}

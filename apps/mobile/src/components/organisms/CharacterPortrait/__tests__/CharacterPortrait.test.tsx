@@ -363,9 +363,7 @@ describe('CharacterPortrait · compact 규격', () => {
     const view = await compact({ cleared: 0, total: 12, label: '주간' })
 
     // 원격 URI 라 `{ uri }` 로 감싼다(번들 에셋은 반대로 감싸면 안 뜬다).
-    expect(view.getByTestId('character-portrait-image').props.source).toEqual({
-      uri: 'https://example.test/face.png',
-    })
+    expect(view.getByTestId('character-portrait-image').props.source).toEqual([{ uri: 'https://example.test/face.png' }])
   })
 
   it('초상화가 없으면 이름 첫 글자를 쓴다', async () => {

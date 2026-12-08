@@ -1,8 +1,8 @@
-# ADR-031+155+177+219+450 캐릭터 초상화
+# ADR-031+155+177+219+450+463 캐릭터 초상화
 
 > 🟢 유효
 > 옛 번호: ADR-142 · ADR-161 · ADR-188 · ADR-204 · ADR-253 정정 4
-> 관련 소스: `components/molecules/CharacterAvatar/` · `components/organisms/CharacterPortrait/` · `lib/face-crop.ts` · `apps/mobile/patches/react-native-svg+*.patch` · `apps/mobile/patches/react-native-reanimated+*.patch` · 이슈 #1009 · #1452
+> 관련 소스: `components/molecules/CharacterAvatar/` · `components/organisms/CharacterPortrait/` · `components/atoms/DiskCachedImage/` · `hooks/useRetryAfterFailure.ts` · `lib/face-crop.ts` · `apps/mobile/patches/react-native-svg+*.patch` · `apps/mobile/patches/react-native-reanimated+*.patch` · 이슈 #1009 · #1452 · #1479
 
 ## 배경
 
@@ -15,7 +15,7 @@
 
 ### 결정 1. 얼굴 원은 `CharacterAvatar` 하나가 그린다
 
-얼굴 원(`overflow-hidden rounded-full`)과 잘라 낸 `<Image>`, 그림이 없을 때 대신 그릴 내용을
+얼굴 원(`overflow-hidden rounded-full`)과 잘라 낸 그림(결정 16), 그림이 없을 때 대신 그릴 내용을
 `molecules/CharacterAvatar` 가 맡는다. 호출하는 쪽은 `size` 와 `imageUrl` 만 넘긴다. 자르는 좌표
 (`FACE_CROP_BOX`)는 `lib/face-crop.ts` 에만 있다. 좌표만 한 곳에 모아 두었을 때도 복사본이 셋 남았다.
 원을 그리는 일까지 부품이 맡아야 호출하는 쪽에 복사할 것이 남지 않는다.
@@ -134,7 +134,7 @@ A2, 사용자 지정 2026-11-06). 원 전체가 경고 색으로 읽혀 작은 �
 - 덮개와 아이콘은 `UnavailableFaceMark` 이고, `CharacterAvatar` 가 원 안에 그린다. 원이 자르는 상자 안이라 바깥 상자를
   따로 두르지 않는다. 레일(`rail`)도 얼굴 부품에 `unavailable` 을 넘겨 같은 덮개를 쓴다. 링은 얼굴보다 바깥에 있어서
   (레일 반지름 26 대 얼굴 20, `compact` 18.75 대 16) 덮개를 가리지 않는다.
-- 흐림은 `<Image>` 의 `blurRadius` 로 낸다. 반지름은 얼굴 지름의 5% 이고 1.2 보다 작게 하지 않는다. RN 의
+- 흐림은 그림의 `blurRadius` 로 낸다. 반지름은 얼굴 지름의 5% 이고 1.2 보다 작게 하지 않는다. RN 의
   `filter: blur` 는 이 앱에서 두 플랫폼 모두 그려지지 않는다.
 - 그림이 없어 머리글자를 그리는 얼굴에도 같은 덮개와 아이콘을 얹는다. 머리글자는 흐리지 않는다.
 - 아이콘의 선 두께는 2.25, 색은 `error-ink` 다. 얼굴을 뒤집어도(결정 11) 덮개와 아이콘은 뒤집지 않는다.
@@ -147,7 +147,7 @@ A2, 사용자 지정 2026-11-06). 원 전체가 경고 색으로 읽혀 작은 �
 그래서 왼쪽 끝에 서는 얼굴은 좌우를 뒤집어 오른쪽을 보게 한다(사용자 지정 2026-11-04). 대표 캐릭터 카드의
 전신 그림이 같은 이유로 먼저 뒤집혀 있다([[ADR-058]] 결정 13).
 
-- 뒤집기는 `CharacterAvatar` 가 `mirrored` 를 받아 `<Image>` 에만 건다. 폴백(머리글자 · 실루엣)과 조회 불가
+- 뒤집기는 `CharacterAvatar` 가 `mirrored` 를 받아 그림에만 건다. 폴백(머리글자 · 실루엣)과 조회 불가
   표식은 뒤집지 않는다. 글자가 거울상이 된다.
 - 뒤집은 그림의 자르는 자리는 `faceCropStyle` 이 `mirrored` 를 받아 거울상으로 센다. RN 의 transform 은 요소의
   중심을 축으로 돌아서, 그림을 그 자리에서 뒤집으면 얼굴 중심(원본 x 147)이 153 으로 옮겨 가 얼굴이 원 안에서
@@ -247,11 +247,38 @@ Reanimated 에 거는 이벤트 처리기(`NoticeBannerRail` · `DropTileRow` �
 배너를 넘겨 그대로 움직이는 것을 봤다. 패치 뒤 이벤트 처리는 보스 페이지 12.0ms · 9.5ms, today 18.8ms · 18.5ms 로
 줄었다. 남은 시간은 대부분 듣는 워크릿이 있는 이벤트를 넘기는 일이다. 최신 Reanimated(4.8.1)에도 같은 코드가 있다.
 
+### 결정 16. 넥슨 캐릭터 그림은 기기 디스크에 남기고, 못 받으면 다시 받는다
+
+넥슨 캐릭터 그림을 주소로 그리는 곳은 모두 `atoms/DiskCachedImage` 로 그린다(#1479). 얼굴 원(`CharacterAvatar`) · today
+대표 캐릭터 위젯의 멈춘 전신 그림(`RepresentativeFigure`) · 통계 단상의 전신 그림(`app/stats/CharacterSection.tsx`)이 그
+자리다. 이 부품은 `expo-image` 의 디스크 캐시(`memory-disk`)에 그림 주소를 열쇠로 남긴다. 한 번 받은 그림은 네트워크 없이
+그린다.
+
+- RN `<Image>` 로 그리던 때는 iOS 에서 앱이 백그라운드에서 돌아오면 얼굴이 빈 칸으로 남을 때가 있었다. 넥슨 응답에는
+  `Cache-Control` · `Last-Modified` · `ETag` 가 없다. 그래서 iOS 의 HTTP 캐시는 받아 둔 사본을 다시 쓰지 않고, 그릴 때마다
+  서버에 다시 요청한다. 그 요청이 실패하면 RN `<Image>` 는 다시 시도하지 않는다. 2026-12-08 아이폰에서 빈 칸이던 그림은
+  서버에서도 기기 HTTP 캐시에서도 정상이었고, 앱을 다시 켜자 나왔다.
+- 같은 세션에서 대표 캐릭터 위젯의 움직임 그림은 나왔다. 그 그림은 이미 같은 디스크 캐시를 쓴다([[ADR-147]] 결정 6).
+- 처음 받는 그림은 디스크에 없어서 여전히 실패할 수 있다. 외형이 바뀌어 새 주소가 온 때가 그렇다. 그래서 못 받으면 3초 뒤에
+  한 번 다시 받는다. 앱을 쓰는 동안 빈 칸이 남지 않게 하려는 것이다.
+- 그래도 못 받으면 앱이 포그라운드로 돌아올 때마다 다시 받는다. 네트워크가 없는 동안 요청을 되풀이하지 않으려고 그 뒤는 돌아올
+  때로 미룬다. 포그라운드로 돌아오는 신호는 쿼리의 복귀 재조회와 같은 `useReturnToForeground` 다. 다시 받는 때는
+  `hooks/useRetryAfterFailure.ts` 한 곳이 정한다.
+- 받은 그림은 포그라운드로 돌아와도 다시 받지 않는다.
+- 디스크 캐시의 보관 기간과 외형이 바뀔 때의 동작은 움직임 그림과 같다([[ADR-147]] 결정 6).
+- `DiskCachedImage` 는 그림이 무엇인지 모르는 atom 이다. 넥슨 그림만의 값(자르는 자리 · 뒤집기 · 흐림)은 부르는 쪽이 넘긴다.
+- `react-native` 의 `Image` 에는 주소 그림(`uri`)을 넘기지 않는다. 넥슨 그림이 다시 RN `<Image>` 로 돌아가지 않게 테스트가
+  소스를 본다.
+- 웹은 브라우저의 `<img>` 가 그리므로 이 결정 밖이다.
+
 ## 테스트
 
 | 파일 | 확인하는 것 |
 |---|---|
 | `components/molecules/CharacterAvatar/__tests__/CharacterAvatar.test.tsx` | 결정 1: 자르는 좌표가 `lib/face-crop` 의 표에서 오는지, 원에 기본 바탕색이 없는지 본다. 결정 2: 그림이 없으면 받은 폴백을 그리고, 폴백이 없으면 아무것도 그리지 않는지 본다. 결정 10: 조회 불가면 그림이 흐려지고 덮개와 아이콘이 원 안에 서는지, 아이콘이 얼굴 지름을 따라 커지는지 본다. 결정 11: `mirrored` 가 그림만 뒤집고 폴백은 안 뒤집는지 본다. 결정 12: `overFrame` 을 주면 마스크로 그리고, 얼굴이 형제 위에 서며 누름을 받지 않는지 본다. 안 주면 지금처럼 원이 자르는지, 폴백은 원 안에 그리는지 본다. 오버 프레임에서도 그림은 흐리고 덮개와 아이콘은 원 모양 상자 안에만 서는지 본다(결정 10). 결정 13: 설정을 끄면 `overFrame` 자리도 원 안에 그리고 크롭이 기본으로 돌아가는지 본다 |
+| `components/atoms/DiskCachedImage/__tests__/DiskCachedImage.test.tsx` | 결정 16: 그림을 디스크 캐시로 그리는지, 못 받았다는 신호를 받으면 그림을 새로 받는지, 받은 뒤에는 다시 받지 않는지 본다 |
+| `hooks/__tests__/useRetryAfterFailure.test.ts` | 결정 16: 실패하면 3초 뒤에 한 번 다시 받고, 그래도 실패하면 앱이 포그라운드로 돌아올 때마다 다시 받는지, 받은 뒤에는 돌아와도 다시 받지 않는지 본다 |
+| `apps/mobile/src/__tests__/remote-image-policy.test.ts` | 결정 16: 앱 소스에서 `react-native` 의 `Image` 에 주소 그림(`uri`)을 넘기는 곳이 없는지 본다 |
 | `components/molecules/CharacterAvatar/__tests__/mirrored-call-sites.test.ts` | 결정 11: 레일과 today 머리 버튼 말고 모든 `CharacterAvatar` 호출부가 `mirrored` 를 넘기는지 소스로 본다 |
 | `components/molecules/CharacterAvatar/__tests__/over-frame-call-sites.test.ts` | 결정 12: `CharacterPortrait` 의 두 규격(레일 · `compact`) 말고 모든 `CharacterAvatar` 호출부가 `overFrame` 을 넘기는지, 두 규격은 안 넘기는지 소스로 본다 |
 | `app/settings/__tests__/SettingsThemeScreen.test.tsx` | 결정 13: `오버 프레임` 스위치를 바꾸면 `적용` 이 켜지고 누르기 전에는 저장하지 않는지, `적용` 이 바꾼 값을 저장하는지, 그냥 나가면 버리는지 본다 |
@@ -270,3 +297,4 @@ Reanimated 에 거는 이벤트 처리기(`NoticeBannerRail` · `DropTileRow` �
 - ADR-177 (2026-11-06): 결정 10 을 다시 썼다. 조회 불가 얼굴의 오른쪽 아래 작은 표식을 원 전체를 흐리고 경고 아이콘으로 덮는 모양으로 바꿨다
 - ADR-219 (2026-11-13): 결정 12 · 13 을 더했다. 링을 두른 초상화(레일 · 보스 수입 카드 머리) 말고는 얼굴이 머리를 원 밖으로 그리고(오버 프레임), 테마 페이지에서 끌 수 있다. 결정 1 · 10 에 마스크로 자르는 얼굴을 적었다. 2026-11-14 에 결정 8 을 고쳐 `compact` 의 얼굴 원 바탕도 걷었다
 - ADR-450 (2026-12-08): 결정 14 · 15 를 더했다. 안드로이드에서 SVG 글자마다 두께 변형 글꼴을 만드는 일과, 듣는 워크릿이 없는 이벤트를 Reanimated 가 UI 스레드에서 처리하는 일을 패치로 걷어 페이지 첫 그리기를 줄였다(#1452)
+- ADR-463 (2026-12-08): 결정 16 을 더했다. 넥슨 캐릭터 그림을 RN `<Image>` 대신 `expo-image` 의 디스크 캐시로 그리고, 못 받으면 3초 뒤에 한 번 · 그 뒤로는 앱이 포그라운드로 돌아올 때 다시 받는다(#1479). 결정 1 · 10 · 11 의 `<Image>` 를 그림으로 고쳤다. 같은 날 구현했다

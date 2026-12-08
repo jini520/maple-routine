@@ -522,8 +522,7 @@ describe('TodayScreen: 대표 표식', () => {
 
     await renderScreen()
     expect(screen.getByTestId('representative-name')).toHaveTextContent('캐릭터1')
-    expect(screen.getByTestId('character-manage-face').props.source).toEqual({
-      uri: 'https://example.com/1.png' })
+    expect(screen.getByTestId('character-manage-face').props.source).toEqual([{ uri: 'https://example.com/1.png' }])
 
     // 캐릭터 관리의 저장이 부르는 것과 같은 문이다.
     await act(async () => {
@@ -531,8 +530,7 @@ describe('TodayScreen: 대표 표식', () => {
     })
 
     expect(screen.getByTestId('representative-name')).toHaveTextContent('캐릭터3')
-    expect(screen.getByTestId('character-manage-face').props.source).toEqual({
-      uri: 'https://example.com/3.png' })
+    expect(screen.getByTestId('character-manage-face').props.source).toEqual([{ uri: 'https://example.com/3.png' }])
     expect(mockedPullRefresh).not.toHaveBeenCalled()
   })
 

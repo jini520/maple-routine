@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useReducedMotion } from 'react-native-reanimated'
 
 import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
+import { useRetryAfterFailure } from '../../../hooks/useRetryAfterFailure'
 import type { FigureMotion, LookAction, LookFrame } from '@maple-routine/core/types/figure-motion'
 import { figureFrames, planFigureSteps, type FigureStep } from './figure-motion'
 
@@ -30,7 +31,7 @@ async function cacheFrames(urls: string[]): Promise<boolean> {
 }
 
 /**
- * 그림을 전부 미리 받았는지 내는 훅. 하나라도 못 받으면 계속 거짓이다.
+ * 그림을 전부 미리 받았는지 내는 훅. 하나라도 못 받으면 다시 받는 때까지 거짓이다.
  *
  * 움직이다가 비는 칸이 생기면 캐릭터가 깜빡이므로, 다 받기 전에는 움직이지 않는다.
  *
@@ -47,23 +48,28 @@ export function useLookFramesReady(imageUrl: string | null, frames: readonly Loo
     [key],
   )
   const [readyKey, setReadyKey] = useState<string | null>(null)
+  const { attempt, onFailure, onSuccess } = useRetryAfterFailure()
 
   useEffect(() => {
     if (key === null) return
     let cancelled = false
 
+    // 못 받는 동안은 기본 그림 한 장으로 선다. 알릴 일이 아니다.
     cacheFrames(urls)
       .then((ready) => {
-        if (!cancelled && ready) setReadyKey(key)
+        if (cancelled) return
+        if (!ready) return onFailure()
+        setReadyKey(key)
+        onSuccess()
       })
       .catch(() => {
-        // 못 받으면 기본 그림 한 장으로 남는다. 알릴 일이 아니다.
+        if (!cancelled) onFailure()
       })
 
     return () => {
       cancelled = true
     }
-  }, [key, urls])
+  }, [key, urls, attempt, onFailure, onSuccess])
 
   return key !== null && readyKey === key
 }

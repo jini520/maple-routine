@@ -25,6 +25,10 @@
       "node": "85:47",
       "hash": "550d569d506eb40b"
     },
+    "atoms/DiskCachedImage": {
+      "node": "1574:133",
+      "hash": "fff401dbb78d0f91"
+    },
     "atoms/HeaderButton": {
       "node": "1223:7432",
       "hash": "278e976e73b0b5ab"
@@ -95,7 +99,7 @@
     },
     "molecules/CharacterAvatar": {
       "node": "95:76",
-      "hash": "200eafaf8c9bca42"
+      "hash": "9751fba3dbdd1dc5"
     },
     "molecules/CharacterGroupLabel": {
       "node": "95:77",
