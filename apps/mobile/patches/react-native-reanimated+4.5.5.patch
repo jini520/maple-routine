@@ -1,5 +1,36 @@
+diff --git a/android/src/main/java/com/swmansion/reanimated/NativeProxy.kt b/android/src/main/java/com/swmansion/reanimated/NativeProxy.kt
+index 48e37714232d5ccf74d99d61cb2fac56314087aa..13ca04e83119fdb8a19cf7e73385396ad3f4a1b6 100644
+--- a/android/src/main/java/com/swmansion/reanimated/NativeProxy.kt
++++ b/android/src/main/java/com/swmansion/reanimated/NativeProxy.kt
+@@ -245,6 +245,10 @@ open class NativeProxy {
+             }.apply { isAccessible = true }
+     }
+ 
++    private val getViewExistsMethod by lazy {
++        runCatching { mountingManager.javaClass.getMethod("getViewExists", Int::class.javaPrimitiveType) }.getOrNull()
++    }
++
+     @DoNotStrip
+     fun synchronouslyUpdateUIProps(
+         intBuffer: IntArray,
+@@ -253,9 +257,14 @@ open class NativeProxy {
+         SynchronousPropsBufferParser.parse(intBuffer, doubleBuffer) { viewTag, props ->
+             if (BuildConfig.IS_REACT_NATIVE_86_OR_NEWER) {
+                 try {
++                    // 지워진 뷰에 쓰면 MountingManager 가 예외를 던진다. 쓰지 못한 값은 속성 목록에 남아 다음 커밋 때 화면 트리에 들어간다.
++                    if (getViewExistsMethod?.invoke(mountingManager, viewTag) == false) {
++                        return@parse
++                    }
+                     updatePropsSynchronouslyMethod.invoke(mountingManager, viewTag, props)
+                 } catch (e: Exception) {
+-                    Log.w("Reanimated", "synchronouslyUpdateUIProps failed for tag $viewTag", e)
++                    // 실패가 프레임마다 수천 번 겹칠 수 있어 스택 없이 원인 한 줄만 적는다.
++                    Log.w("Reanimated", "synchronouslyUpdateUIProps failed for tag $viewTag: ${e.cause ?: e}")
+                 }
+             } else {
+                 mFabricUIManager.synchronouslyUpdateViewOnUIThread(viewTag, props)
 diff --git a/android/src/main/java/com/swmansion/reanimated/NodesManager.kt b/android/src/main/java/com/swmansion/reanimated/NodesManager.kt
-index 67a85b8ee0dccd089482bb511ec7a00f987a17d3..7c4b4bdd2cb7221173a85dee29f8a18e88cc0854 100644
+index 67a85b8ee0dccd089482bb511ec7a00f987a17d3..01813b5883beda9401b1c10a006290ee689a3c50 100644
 --- a/android/src/main/java/com/swmansion/reanimated/NodesManager.kt
 +++ b/android/src/main/java/com/swmansion/reanimated/NodesManager.kt
 @@ -205,6 +205,12 @@ class NodesManager(

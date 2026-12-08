@@ -128,7 +128,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | ADR | 상태 | 카테고리 | 제목 |
 |---|---|---|---|
 | [ADR-001+084+235+241+247+338](./adr/ADR-001+084+235+241+247+338_utility_item-split.md) | 🟢 | utility | 판매 분배금 계산기 · 정산 금액 복사 · 비율 % 입력 · 유틸리티 도구 분류 · 웹 모양 도구 카드 |
-| [ADR-002+094+165+237+365+368](./adr/ADR-002+094+165+237+365+368_stats_overview.md) | 🟢 | stats | 통계 화면 |
+| [ADR-002+094+165+237+365+368+455](./adr/ADR-002+094+165+237+365+368+455_stats_overview.md) | 🟢 | stats | 통계 화면 |
 | [ADR-003+273+283+381](./adr/ADR-003+273+283+381_docs_writing-rules.md) | 🟢 | docs | 문서 · 주석 · 앱 문구 쓰는 규칙 |
 | [ADR-004+065](./adr/ADR-004+065_architecture_local-first-adapters.md) | 🟢 | architecture | 기기 저장소와 네이티브 어댑터 경계 |
 | [ADR-005+308+334+380+386+387+388](./adr/ADR-005+308+334+380+386+387+388_architecture_react-native.md) | ⚪ | architecture | React Native 앱 하나로 만들고, 웹과 한 저장소에 둔다 |
@@ -192,7 +192,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-089+218+249](./adr/ADR-089+218+249_today_quick-links.md) | 🟢 | today | today 빠른 이동 · 가계부 분류 칸 · MASPI · 거래 내역 칸 |
 | [ADR-059+136+224+346+348+370+377+384+385](./adr/ADR-059+136+224+346+348+370+377+384+385_navigation_stack.md) | 🟢 | navigation | 화면 스택과 하단바 |
 | [ADR-060+073+079+085+088+107+109+130+133+314+376](./adr/ADR-060+073+079+085+088+107+109+130+133+314+376_design-system_components.md) | 🟢 | design-system | 공용 부품의 계층과 기본 부품 |
-| [ADR-061+149+315](./adr/ADR-061+149+315_design-system_states.md) | 🟢 | design-system | 빈 상태 · 로딩 · 실패 · 갱신 시각 · 토스트 · 안내 띠 표시 |
+| [ADR-061+149+315+454](./adr/ADR-061+149+315+454_design-system_states.md) | 🟢 | design-system | 빈 상태 · 로딩 · 실패 · 갱신 시각 · 토스트 · 안내 띠 표시 |
 | [ADR-062+082+091+106+119+123+129+131+134+141+148+240+316+332+352+379](./adr/ADR-062+082+091+106+119+123+129+131+134+141+148+240+316+332+352+379_design-system_sheets.md) | 🟢 | design-system | 시트 · 상단 시트 · 모달 · 팝오버 · 입력 카드 · ＋ 버튼 · 드롭다운 |
 | [ADR-063+080+113+116+146+184+223+268+451](./adr/ADR-063+080+113+116+146+184+223+268+451_design-system_layout.md) | 🟢 | design-system | 화면 틀 · 헤더 · 안전영역 · 글자 체계 · 화면 배율 · 글자 크기 페이지 |
 | [ADR-064](./adr/ADR-064_design-system_refresh.md) | 🟢 | design-system | 당겨서 새로고침 |

@@ -3,7 +3,7 @@
  *
  * @see docs/features/stats.md
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 
 import { Text } from '../../components/atoms'
@@ -79,7 +79,11 @@ export function StatsScreen(): React.JSX.Element {
   const moves = loadedMoves ?? NO_MOVES
   // 아직 안 받은 지난 날을 받는 동안(`filling`)은 값이 모자라다. `collecting` 은 받아 둔 달로 옮겨도
   // 켜지는데 그때 값은 이미 맞아서, 그것으로 막으면 값이 섰다가 스켈레톤이 덮는다.
-  const loading = loadedDays === null || loadedMoves === null || ledger.status === 'filling'
+  const loadingNow = loadedDays === null || loadedMoves === null || ledger.status === 'filling'
+  // 스켈레톤을 걷는 쪽만 미룬다. 내용 카드를 그리는 렌더는 무거워서, 미루지 않으면 그동안 누른 탭이 그 렌더가 끝날 때까지 기다린다.
+  // 스켈레톤을 세우는 쪽까지 미루면 모자란 값이 `0 메소` 로 보인다.
+  const deferredLoading = useDeferredValue(loadingNow)
+  const loading = loadingNow || deferredLoading
   const [images, setImages] = useState<ReadonlyMap<string, string>>(NO_IMAGES)
   // 누적 순수익의 시작 날짜. 기기에 기억해 다음에 열어도 같은 날부터 더한다.
   const [cumulativeStart, setCumulativeStart] = useState<string | null>(null)
@@ -94,8 +98,8 @@ export function StatsScreen(): React.JSX.Element {
   const ranges = useMemo(() => statsRanges(cycle, periodKey), [cycle, periodKey])
 
   /**
-   * 층에 알리는 범위는 가계부와 같은 함수에서 나온다. 보는 달(주간은 목요일이 든 달)의 앞뒤 두 달에 그 달까지의
-   * 여섯 달을 더한 범위다. 같은 범위면 층이 회차를 다시 안 열어, 같은 달 안의 주 이동과 가계부 왕복은 조용하다.
+   * `LedgerDataProvider` 에 알리는 범위는 가계부와 같은 함수에서 나온다. 보는 달(주간은 목요일이 든 달)의 앞뒤 두 달에
+   * 그 달까지의 여섯 달을 더한 범위다. 같은 범위면 회차를 다시 열지 않아서, 같은 달 안의 주 이동과 가계부 왕복은 조용하다.
    */
   const viewMonthKey = cycle === 'weekly' ? monthKeyOf(periodKey) : periodKey
   const { requestDateRange } = ledger
