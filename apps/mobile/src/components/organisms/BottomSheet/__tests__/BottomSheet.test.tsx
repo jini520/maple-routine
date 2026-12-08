@@ -7,7 +7,7 @@
 //
 // 라이브러리를 진짜로 세워 마운트되는지는 옆 파일(`BottomSheet.wiring.test.tsx`)이 본다.
 import { useState, type ReactNode } from 'react'
-import { Dimensions, Platform, Pressable, Text, View } from 'react-native'
+import { BackHandler, Dimensions, Platform, Pressable, Text, View } from 'react-native'
 import { act, fireEvent, renderHook, within } from '@testing-library/react-native'
 import { GESTURE_SOURCE, type GestureEventsHandlersHookType } from '@gorhom/bottom-sheet'
 import type { Metrics } from 'react-native-safe-area-context'
@@ -63,6 +63,7 @@ import { buildSheetScopeVariables } from '../../../../theme/theme-vars'
 import { BottomSheet } from '../BottomSheet'
 import { setScreenCornersPort } from '@maple-routine/core/native/ports'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { openInputCard } from '@maple-routine/core/features/input-card/store'
 
 // 동심원 경우가 꽂은 반경을 다음 케이스가 물려받지 않게 기본값(모름)으로 되돌린다.
 afterEach(() => {
@@ -244,6 +245,93 @@ describe('BottomSheet: 가 정한 값을 넘긴다', () => {
     expect(getByTestId('sheet').props.onDismiss).toBe(onClose)
     expect(getByTestId('sheet').props.enablePanDownToClose).toBe(true)
     expect(onClose).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * 안드로이드 뒤로 가기.
+ *
+ * jest 의 `BackHandler` 는 iOS 판이라 처리기를 받기만 하고 부르지 않는다. 그래서 안드로이드가 처리기를 부르는 순서를
+ * 가짜로 세운다. 나중에 등록한 처리기부터 부르고, `true` 를 돌려준 처리기에서 멈춘다. 페이지를 닫는 처리기
+ * (react-navigation)는 앱이 뜰 때 등록되므로 시트보다 먼저 등록해 둔다.
+ */
+describe('BottomSheet: 안드로이드 뒤로 가기', () => {
+  let handlers: (() => boolean)[] = []
+  /** 시트가 뒤로 가기를 끊지 않으면 불리는 페이지 닫기. */
+  const closePage = jest.fn(() => true)
+
+  beforeEach(() => {
+    handlers = []
+    closePage.mockClear()
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+      const added = handler as () => boolean
+      handlers.push(added)
+      return {
+        remove: () => {
+          handlers = handlers.filter((h) => h !== added)
+        },
+      }
+    })
+    BackHandler.addEventListener('hardwareBackPress', closePage)
+  })
+
+  async function pressBack(): Promise<void> {
+    await act(async () => {
+      for (const handler of [...handlers].reverse()) {
+        if (handler()) return
+      }
+    })
+  }
+
+  /** 시트를 연 페이지. 시트가 `onClose` 를 부르면 시트를 내린다. */
+  function SheetPage(): React.JSX.Element | null {
+    const [open, setOpen] = useState(true)
+    return open ? (
+      <BottomSheet onClose={() => setOpen(false)} label="수입 기록">
+        <Text>시트 내용</Text>
+      </BottomSheet>
+    ) : null
+  }
+
+  it('스크림 탭처럼 시트를 닫고, 뒤로 가기를 시트에서 끊어 페이지는 닫지 않는다', async () => {
+    await renderOverlay(<SheetPage />)
+
+    await pressBack()
+
+    expect(mockDismiss).toHaveBeenCalledTimes(1)
+    expect(closePage).not.toHaveBeenCalled()
+  })
+
+  it('시트가 닫혀 내려가면 다음 뒤로 가기는 페이지가 받는다', async () => {
+    const { getByTestId } = await renderOverlay(<SheetPage />)
+    await pressBack()
+    // 라이브러리는 이탈 애니메이션을 마치고 `onDismiss` 를 부른다. 목은 그 일을 안 하므로 직접 부른다.
+    const onDismiss = getByTestId('sheet').props.onDismiss as () => void
+    await act(async () => {
+      onDismiss()
+    })
+
+    await pressBack()
+
+    expect(mockDismiss).toHaveBeenCalledTimes(1)
+    expect(closePage).toHaveBeenCalledTimes(1)
+  })
+
+  it('시트 위에 입력 카드가 떠 있으면 카드만 닫고, 그다음 뒤로 가기가 시트를 닫는다', async () => {
+    const view = await renderOverlay(<SheetPage />)
+    await act(async () => {
+      openInputCard({ label: '판매가', value: '', onConfirm: jest.fn() })
+    })
+
+    await pressBack()
+
+    expect(view.queryByTestId('input-card')).toBeNull()
+    expect(mockDismiss).not.toHaveBeenCalled()
+
+    await pressBack()
+
+    expect(mockDismiss).toHaveBeenCalledTimes(1)
+    expect(closePage).not.toHaveBeenCalled()
   })
 })
 
