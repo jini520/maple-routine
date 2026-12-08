@@ -32,6 +32,7 @@ import { GameDataFailedLock } from '../components/organisms/GameDataFailedLock'
 import { ServerMaintenanceLock } from '../components/organisms/ServerMaintenanceLock'
 import { ToastStack } from '../components/organisms/ToastStack'
 import { useSignInWindow } from '../features/session/sign-in-window'
+import { rememberWebAccess } from '../features/session/signed-in-boot'
 import { guardRoute, webAccessOf, type WebAccess } from '../navigation/access'
 
 export interface WebSession {
@@ -82,6 +83,9 @@ export function WebShell({ children }: { readonly children: ReactNode }) {
   useEffect(() => {
     if (access === 'ready' || access === 'onboarding') useSignInWindow.getState().close()
   }, [access])
+
+  // 다음에 `/` 를 열 때 머리 스크립트가 그리기 전에 today 로 보내게 남긴다.
+  useEffect(() => rememberWebAccess(access), [access])
 
   useEffect(() => {
     const redirect = guardRoute(pathname, access)

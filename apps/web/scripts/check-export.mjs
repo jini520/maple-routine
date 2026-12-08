@@ -1,10 +1,12 @@
 // 내보낸 정적 파일(`out/`) 검사. `next build` 뒤에 `pnpm build` 가 이어서 돌리고, 어기는 것이 있으면 실패로 끝낸다.
 //
-// 셋을 본다.
+// 넷을 본다.
 //   1. 다른 출처의 스크립트 · 스타일시트 · CSS 의 url 이 없다. 로그인 정보가 브라우저 저장소에 있어 그 페이지에서 도는 스크립트는 모두
 //      그것을 읽을 수 있고, 정적 파일만 내는 웹이 다른 서버에 기대지 않게 하려는 것이다
 //   2. 테마를 거는 스크립트가 `<head>` 에 있다. 본문을 그리기 전에 돌아야 첫 화면이 다른 색으로 깜빡이지 않는다
-//   3. 앱의 개발자 키 값이 어느 파일에도 없다. 웹 번들은 누구나 열어 볼 수 있어, 웹의 넥슨 로그인 사용자는 서버가 대신 부른다
+//   3. 로그인한 채로 둔 브라우저의 `/` 를 today 로 보내는 스크립트가 `<head>` 에 있다. 본문을 그리기 전에 돌아야 비로그인 홈이 보였다가
+//      넘어가지 않는다
+//   4. 앱의 개발자 키 값이 어느 파일에도 없다. 웹 번들은 누구나 열어 볼 수 있어, 웹의 넥슨 로그인 사용자는 서버가 대신 부른다
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
@@ -13,6 +15,9 @@ const FOREIGN = /^(?:[a-z][a-z0-9+.-]*:)?\/\//i
 
 /** 테마 스크립트임을 알아보는 글자. `src/theme/theme-boot.ts` 의 스크립트가 문서에 테마를 거는 자리다 */
 const THEME_MARK = 'root.dataset.theme'
+
+/** 로그인 표시 스크립트임을 알아보는 글자. `src/storage/signed-in-mark.ts` 의 스크립트가 today 로 보내는 자리다 */
+const SIGNED_IN_MARK = "location.replace('/today')"
 
 /** HTML 한 장의 어긋난 것 */
 export function checkHtml(html) {
@@ -27,6 +32,7 @@ export function checkHtml(html) {
   const head = /<head\b[^>]*>([\s\S]*?)<\/head>/i.exec(html)?.[1] ?? ''
   const inline = [...head.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((match) => match[1])
   if (!inline.some((script) => script.includes(THEME_MARK))) problems.push('head 에 테마를 거는 스크립트가 없다')
+  if (!inline.some((script) => script.includes(SIGNED_IN_MARK))) problems.push('head 에 로그인한 브라우저를 today 로 보내는 스크립트가 없다')
   return problems
 }
 
