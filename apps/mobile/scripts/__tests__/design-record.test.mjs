@@ -1,36 +1,36 @@
-// 코드가 원본이고 Figma 는 사본이다. 부품이나 토큰의 소스를 고치고 Figma 를 맞추지 않으면 사본이 낡는데, 문장으로만 둔 규칙은
-// 지켜지지 않았다. 그래서 Figma 를 맞춘 때의 소스 해시를 기록해 두고, 지금 소스와 다르면 여기서 실패한다.
+// 코드가 원본이고 Figma 와 아티팩트의 그림은 사본이다. 부품이나 토큰의 소스를 고치고 그림을 맞추지 않으면 사본이 낡는데, 문장으로만
+// 둔 규칙은 지켜지지 않았다. 그래서 그림을 맞춘 때의 소스 해시를 기록해 두고, 지금 소스와 다르면 여기서 실패한다.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-import { FOUNDATIONS, checkRecord, hashComponent, listComponentKeys } from '../figma-record.mjs'
+import { FOUNDATIONS, checkRecord, hashComponent, listComponentKeys } from '../design-record.mjs'
 
 // 실행한 폴더가 아니라 이 파일 기준으로 앱 폴더를 잡는다. 저장소 루트에서 jest 를 돌려도 같은 폴더를 본다.
 // jest 가 이 파일을 CJS 로 바꿔 돌려서 `__dirname` 이 있다.
 const ROOT = join(__dirname, '..', '..')
 
-describe('Figma 기록 정책', () => {
-  const record = JSON.parse(readFileSync(join(ROOT, 'scripts', 'figma-record.json'), 'utf8'))
+describe('디자인 기록 정책', () => {
+  const record = JSON.parse(readFileSync(join(ROOT, 'scripts', 'design-record.json'), 'utf8'))
   const result = checkRecord(ROOT, record)
 
-  it('부품 폴더마다 기록 항목이 있다. 새 부품은 Figma 에도 그리고 기록에 더한다', () => {
+  it('부품 폴더마다 기록 항목이 있다. 새 부품은 그림도 그리고 기록에 더한다', () => {
     expect(result.missing).toEqual([])
   })
 
-  it('기록에만 있고 폴더가 없는 항목이 없다. 지운 부품은 Figma 에서도 지우고 기록에서 뺀다', () => {
+  it('기록에만 있고 폴더가 없는 항목이 없다. 지운 부품은 그림에서도 지우고 기록에서 뺀다', () => {
     expect(result.extra).toEqual([])
   })
 
-  it('맞춘 항목의 소스가 그 뒤로 바뀌지 않았다. 바뀌었으면 Figma 의 그 부품을 맞추고 스크립트로 다시 기록한다', () => {
+  it('맞춘 항목의 소스가 그 뒤로 바뀌지 않았다. 바뀌었으면 그 항목이 가리키는 Figma 나 아티팩트의 부품을 맞추고 스크립트로 다시 기록한다', () => {
     expect(result.stale).toEqual([])
   })
 
-  it('맞춘 항목은 Figma 노드 id 를 갖는다', () => {
+  it('맞춘 항목은 Figma 노드 id 나 아티팩트의 부품 이름 하나를 갖고, 아티팩트 항목이 있으면 기록이 그 아티팩트를 가리킨다', () => {
     expect(result.invalid).toEqual([])
   })
 
-  it('모든 항목이 Figma 에 맞춰져 있다. 처음 옮기기(#1215)가 끝나 아직 안 옮긴 항목(pending)을 받지 않는다', () => {
+  it('모든 항목이 그림에 맞춰져 있다. 처음 옮기기(#1215)가 끝나 아직 안 옮긴 항목(pending)을 받지 않는다', () => {
     expect(result.pending).toEqual([])
   })
 
@@ -44,7 +44,7 @@ describe('부품 해시', () => {
   let root
 
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'figma-record-'))
+    root = mkdtempSync(join(tmpdir(), 'design-record-'))
   })
 
   afterEach(() => {
@@ -132,13 +132,16 @@ describe('부품 해시', () => {
 })
 
 describe('기록 대조', () => {
+  // 앱 디자인 시스템 아티팩트의 slug 꼴
+  const ARTIFACT = '0f8fad5b-d9cb-469f-a165-70867728950e'
+
   // 글자 계단은 앱 폴더 밖(`packages/tokens`)에 있어, 임시 폴더에 저장소 모양(`apps/mobile` · `packages/tokens`)을 세운다.
   let base
   let root
   let typography
 
   beforeEach(() => {
-    base = mkdtempSync(join(tmpdir(), 'figma-record-'))
+    base = mkdtempSync(join(tmpdir(), 'design-record-'))
     root = join(base, 'apps', 'mobile')
     typography = join(base, 'packages', 'tokens', 'typography.cjs')
     mkdirSync(dirname(typography), { recursive: true })
@@ -184,6 +187,51 @@ describe('기록 대조', () => {
     expect(changed.invalid).toEqual(['molecules/Row'])
   })
 
+  it('옮기는 동안은 Figma 항목과 아티팩트 항목이 섞여도 된다. 아티팩트 항목의 해시도 낡으면 가른다', () => {
+    const fresh = hashComponent(root, 'atoms/Chip')
+    const entries = {
+      [FOUNDATIONS]: { part: 'tokens', hash: hashComponent(root, FOUNDATIONS) },
+      'atoms/Chip': { part: 'Chip', hash: fresh },
+      'molecules/Row': { node: '3:4', hash: hashComponent(root, 'molecules/Row') },
+    }
+    expect(checkRecord(root, { artifact: ARTIFACT, entries })).toEqual({ missing: [], extra: [], pending: [], stale: [], invalid: [] })
+
+    writeFileSync(join(root, 'src', 'components', 'atoms', 'Chip', 'Chip.tsx'), 'export const Chip = 2\n')
+    expect(checkRecord(root, { artifact: ARTIFACT, entries }).stale).toEqual(['atoms/Chip'])
+  })
+
+  it('아티팩트 부품 이름의 형식과, 노드 id 와 부품 이름을 함께 가진 항목과, 아티팩트를 가리키지 않는 기록을 가른다', () => {
+    const entries = (chip, row) => ({
+      [FOUNDATIONS]: { part: 'tokens', hash: hashComponent(root, FOUNDATIONS) },
+      'atoms/Chip': { ...chip, hash: hashComponent(root, 'atoms/Chip') },
+      'molecules/Row': { ...row, hash: hashComponent(root, 'molecules/Row') },
+    })
+    expect(checkRecord(root, { artifact: ARTIFACT, entries: entries({ part: 'chip' }, { part: 'Row-2' }) }).invalid).toEqual([
+      'atoms/Chip',
+      'molecules/Row',
+    ])
+    expect(checkRecord(root, { artifact: ARTIFACT, entries: entries({ part: 'Chip', node: '1:2' }, { part: 'Row' }) }).invalid).toEqual([
+      'atoms/Chip',
+    ])
+    expect(checkRecord(root, { entries: entries({ part: 'Chip' }, { node: '3:4' }) }).invalid).toEqual([FOUNDATIONS, 'atoms/Chip'])
+    expect(checkRecord(root, { artifact: 'maple', entries: entries({ part: 'Chip' }, { node: '3:4' }) }).invalid).toEqual([
+      FOUNDATIONS,
+      'atoms/Chip',
+    ])
+  })
+
+  it('Foundations 의 아티팩트 항목은 토큰 파일(tokens)을 가리킨다', () => {
+    const result = checkRecord(root, {
+      artifact: ARTIFACT,
+      entries: {
+        [FOUNDATIONS]: { part: 'Foundations', hash: hashComponent(root, FOUNDATIONS) },
+        'atoms/Chip': { part: 'tokens', hash: hashComponent(root, 'atoms/Chip') },
+        'molecules/Row': { part: 'Row', hash: hashComponent(root, 'molecules/Row') },
+      },
+    })
+    expect(result.invalid).toEqual([FOUNDATIONS, 'atoms/Chip'])
+  })
+
   it('Foundations 는 토큰 세 파일을 본다. json 은 값만 본다', () => {
     const at = (text) => {
       writeFileSync(join(root, 'src', 'data', 'job-themes.json'), text)
@@ -198,7 +246,7 @@ describe('기록 대조', () => {
     expect(hashComponent(root, FOUNDATIONS)).not.toBe(before)
   })
 
-  it('아이콘 부품은 웹과 함께 쓰는 좌표 파일까지 본다. 좌표만 고쳐도 Figma 의 아이콘을 맞추게 한다', () => {
+  it('아이콘 부품은 웹과 함께 쓰는 좌표 파일까지 본다. 좌표만 고쳐도 그림의 아이콘을 맞추게 한다', () => {
     const iconPaths = join(base, 'packages', 'tokens', 'icon-paths.ts')
     writeFileSync(iconPaths, "export const LEAF = 'M0 0'\n")
     const icon = join(root, 'src', 'components', 'atoms', 'Icon')

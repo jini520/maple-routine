@@ -1,8 +1,9 @@
 {
   "file": "oq5yRBOIb81394vTeLMqrP",
+  "artifact": "5c17e320-0227-45d2-b60f-ee2e5f4c5aa7",
   "entries": {
     "Foundations": {
-      "node": "17:2",
+      "part": "tokens",
       "hash": "8912f07241f1f09b"
     },
     "atoms/AnimatedNumber": {

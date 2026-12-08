@@ -1,10 +1,11 @@
-// Figma 를 어느 소스에 맞췄는지 적는 기록(`scripts/figma-record.json`)을 다룬다. 부품 폴더와 토큰 파일의 해시를 계산하고,
-// 정책 테스트(`scripts/__tests__/figma-record.test.mjs`)가 같은 함수로 지금 소스와 기록을 견준다.
+// 부품과 토큰의 그림(Figma 노드나 앱 디자인 시스템 아티팩트의 부품)을 어느 소스에 맞췄는지 적는 기록(`scripts/design-record.json`)을 다룬다.
+// 부품 폴더와 토큰 파일의 해시를 계산하고, 정책 테스트(`scripts/__tests__/design-record.test.mjs`)가 같은 함수로 지금 소스와 기록을 견준다.
 //
 // 어느 폴더에서 돌려도 이 파일 기준으로 앱 폴더를 잡는다. 쓰는 법은 `docs/foundation/design-system/figma.md` 의 `코드와 맞추기` 에 있다.
-//   node scripts/figma-record.mjs record atoms/Button 123:45
-//   node scripts/figma-record.mjs remove molecules/OldPart
-//   node scripts/figma-record.mjs status
+//   node scripts/design-record.mjs record atoms/Button 123:45     Figma 노드에 맞췄다
+//   node scripts/design-record.mjs record atoms/Button Button     아티팩트의 부품에 맞췄다. Foundations 는 tokens
+//   node scripts/design-record.mjs remove molecules/OldPart
+//   node scripts/design-record.mjs status
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
@@ -34,9 +35,27 @@ const SHARED_FILES = {
   'molecules/DonutRing': ['../../packages/core/lib/donut-paths.ts'],
 }
 
-const RECORD_PATH = join('scripts', 'figma-record.json')
+const RECORD_PATH = join('scripts', 'design-record.json')
 
 const NODE_ID = /^\d+:\d+$/
+
+/** 디자인 시스템 아티팩트의 부품 이름. 아티팩트가 `components/<이름>` 폴더로 쓰는 JS 식별자다 */
+const PART_NAME = /^[A-Z][A-Za-z0-9]*$/
+
+/** Foundations 가 아티팩트에서 가리키는 것. 토큰은 부품이 아니라 아티팩트의 `tokens.json` 이다 */
+const TOKENS_PART = 'tokens'
+
+const ARTIFACT_SLUG = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+/** 항목이 가리키는 그림이 제 형식인지. Figma 노드 id 와 아티팩트 부품 이름 가운데 하나만 갖는다 */
+function validTarget(record, key, entry) {
+  const hasNode = 'node' in entry
+  const hasPart = 'part' in entry
+  if (hasNode === hasPart) return false
+  if (hasNode) return NODE_ID.test(entry.node)
+  if (!ARTIFACT_SLUG.test(record.artifact ?? '')) return false
+  return key === FOUNDATIONS ? entry.part === TOKENS_PART : PART_NAME.test(entry.part)
+}
 
 /** 계층/이름 꼴의 부품 폴더 목록 */
 export function listComponentKeys(root) {
@@ -134,8 +153,8 @@ export function hashComponent(root, key) {
 
 /**
  * 기록과 지금 소스의 차이
- * @returns `missing` 기록에 없는 항목 · `extra` 폴더가 없는 항목 · `pending` Figma 에 아직 안 옮긴 항목 · `stale` 맞춘 뒤 소스가 바뀐 항목 ·
- *   `invalid` 노드 id 가 Figma 형식이 아닌 항목
+ * @returns `missing` 기록에 없는 항목 · `extra` 폴더가 없는 항목 · `pending` 그림에 아직 안 옮긴 항목 · `stale` 맞춘 뒤 소스가 바뀐 항목 ·
+ *   `invalid` 가리키는 그림이 Figma 노드 id 나 아티팩트 부품 이름 하나가 아니거나, 아티팩트 항목인데 기록이 아티팩트를 가리키지 않는 항목
  */
 export function checkRecord(root, record) {
   const expected = [FOUNDATIONS, ...listComponentKeys(root)]
@@ -151,7 +170,7 @@ export function checkRecord(root, record) {
       continue
     }
     if (entry.hash !== hashComponent(root, key)) result.stale.push(key)
-    if (!NODE_ID.test(entry.node ?? '')) result.invalid.push(key)
+    if (!validTarget(record, key, entry)) result.invalid.push(key)
   }
   return result
 }
@@ -166,7 +185,7 @@ function main() {
   const root = join(import.meta.dirname, '..')
   const path = join(root, RECORD_PATH)
   const record = JSON.parse(readFileSync(path, 'utf8'))
-  const [command, key, node] = process.argv.slice(2)
+  const [command, key, target] = process.argv.slice(2)
   const known = [FOUNDATIONS, ...listComponentKeys(root)]
   const save = () => writeFileSync(path, `${JSON.stringify({ ...record, entries: sortedEntries(record.entries) }, null, 2)}\n`)
   const fail = (message) => {
@@ -176,10 +195,17 @@ function main() {
 
   if (command === 'record') {
     if (!known.includes(key)) fail(`부품 폴더나 ${FOUNDATIONS} 가 아니다: ${key}`)
-    if (!NODE_ID.test(node ?? '')) fail(`Figma 노드 id 는 123:45 꼴이다: ${node}`)
-    record.entries[key] = { node, hash: hashComponent(root, key) }
+    const hash = hashComponent(root, key)
+    if (NODE_ID.test(target ?? '')) {
+      record.entries[key] = { node: target, hash }
+    } else if (key === FOUNDATIONS ? target === TOKENS_PART : PART_NAME.test(target ?? '')) {
+      if (!ARTIFACT_SLUG.test(record.artifact ?? '')) fail('기록에 앱 디자인 시스템 아티팩트(artifact)가 없다')
+      record.entries[key] = { part: target, hash }
+    } else {
+      fail(`Figma 노드 id(123:45)나 아티팩트 부품 이름(Button, ${FOUNDATIONS} 는 ${TOKENS_PART})이 아니다: ${target}`)
+    }
     save()
-    console.log(`${key} → ${node} ${record.entries[key].hash}`)
+    console.log(`${key} → ${target} ${hash}`)
   } else if (command === 'remove') {
     if (!(key in record.entries)) fail(`기록에 없다: ${key}`)
     if (known.includes(key)) fail(`폴더가 아직 있다: ${key}`)
@@ -191,8 +217,8 @@ function main() {
     console.log(`항목 ${Object.keys(record.entries).length}`)
     for (const [name, keys] of Object.entries(result)) if (keys.length > 0) console.log(`${name}: ${keys.join(', ')}`)
   } else {
-    fail('쓰는 법: node scripts/figma-record.mjs record <항목> <노드 id> | remove <항목> | status')
+    fail('쓰는 법: node scripts/design-record.mjs record <항목> <노드 id | 부품 이름> | remove <항목> | status')
   }
 }
 
-if (basename(process.argv[1] ?? '') === 'figma-record.mjs') main()
+if (basename(process.argv[1] ?? '') === 'design-record.mjs') main()

@@ -10,14 +10,14 @@
 1. 아래 `디자인 원칙` 을 확인한다.
 2. 글자는 [글자 체계](./design-system/typography.md) 의 역할표에서 고른다.
 3. 부품은 `부품 목록` 에서 찾는다. 없으면 그 부품의 디자인부터 따로 정한다.
-4. 시안이면 `시안` 절을 따른다. 시안은 아티팩트에 그린다. Figma 의 부품과 화면 그림을 고칠 때는 [Figma](./design-system/figma.md) 를 따른다.
+4. 시안이면 `시안` 절을 따른다. 시안은 아티팩트에 그린다. Figma 의 부품과 화면 그림, 아티팩트 디자인 시스템의 토큰을 고칠 때는 [Figma](./design-system/figma.md) 를 따른다.
 5. 새 결정이 나면 코드보다 이 문서를 먼저 고친다.
 6. 화면을 바꾸는 작업이면 파악 → 이슈 → 안 시안 → 확정 → 문서 → 테스트 → 구현 → 리뷰 순서를 따른다([[ADR-188]] 결정 17). 앱과 웹을 함께 그리고 함께 고친다. 한쪽만 바꾸면 나머지 한쪽이 옛 모양으로 남는다.
 
 | 규칙 문서 | 다루는 것 |
 |---|---|
 | [design-system/typography.md](./design-system/typography.md) | 글자 크기 · 두께 · 역할표 |
-| [design-system/figma.md](./design-system/figma.md) | Figma 파일 · 페이지 · 이름 · 글꼴 · 구현한 시안 옮기기 · 코드와 맞추기 |
+| [design-system/figma.md](./design-system/figma.md) | Figma 파일 · 디자인 시스템 아티팩트 · 페이지 · 이름 · 글꼴 · 구현한 시안 옮기기 · 코드와 맞추기 · 토큰 다시 올리기 |
 
 색 · 간격 · 모서리 같은 규칙도 정리되는 대로 `design-system/` 아래에 같은 형식으로 더한다. 역할별로 고르는 표를 두고, 지키는 테스트를 함께 적는다.
 
@@ -49,7 +49,7 @@
 | [[ADR-062]] | 바텀시트 · 입력 카드 · 숫자 판 · 모달 · 팝오버 · 펼치는 ＋ |
 | [[ADR-063]] | 화면 스크롤 셸 · 헤더 · 안전영역 · 글꼴과 글자 크기 · 화면 배율 |
 | [[ADR-064]] | 당겨서 새로고침 · 갱신 진행률 |
-| [[ADR-086]] | Figma 디자인 시스템 파일. 코드가 원본이고 Figma 는 사본이다. 웹까지 넓히고 글자 · 크기는 플랫폼마다 따로 둔다 |
+| [[ADR-086]] | Figma 디자인 시스템 파일과 토큰을 옮긴 아티팩트 디자인 시스템. 코드가 원본이고 둘은 사본이다. 웹까지 넓히고 글자 · 크기는 플랫폼마다 따로 둔다 |
 | [[ADR-150]] | 모든 페이지의 FAQ |
 | [[ADR-250]] | 누름 표시. 누르는 동안 흐려지지 않는다 |
 | [[ADR-191]] | 화면 크기 구간 · 오른쪽 레일 화면 · 태블릿은 바형 폰 배치 그대로 |
@@ -409,14 +409,15 @@
 | `apps/web/src/components/organisms/TimePopover.tsx` · `CalendarPopover.tsx` | 시각 휠 팝오버 · 달력 팝오버. 휠은 위아래 화살표 · 마우스 휠 · 이웃 칸 누르기로 돌리고 `확인` 으로 정한다. 시 · 분 값은 앱 `TimeWheel` 과 같은 `packages/core/lib/time-wheel-values.ts` 다 |
 | `apps/web/src/components/atoms/Switch.tsx` | 켜고 끄는 스위치. 앱 `Switch` 와 같은 두 크기(`sm` 28 × 16 · `md` 44 × 24)다 |
 | `apps/web/scripts/check-export.mjs` | 내보낸 HTML · CSS 가 다른 출처를 부르지 않는지, 테마 스크립트가 `<head>` 에 있는지 본다. `pnpm build:web` 이 빌드 뒤에 돌린다 |
+| `apps/web/scripts/design-tokens.mjs` | 웹 디자인 시스템 아티팩트에 올릴 `tokens.json` 과 글꼴 파일을 웹 코드에서 만든다. 쓰는 법은 `design-system/figma.md` 의 `토큰 다시 올리기` 다 |
 
 부품 폴더는 앱처럼 `atoms` · `molecules` · `organisms` · `templates` 넷이고, Figma `Web/Atoms` · `Web/Molecules` · `Web/Organisms` ·
 `Web/Templates` 와 짝이다. 한 페이지만 쓰는 부품은 그 페이지를 만들 때 더한다.
 
 ### 색
 
-웹은 앱의 직업 테마 없이 라이트 · 다크 둘이다([[ADR-086]] 결정 6). 값은 Figma 변수 컬렉션 `Web 후보 색` 의 두 모드이고 `globals.css` 에
-적는다. 이름은 앱과 같은 `--color-*` 규칙이라 `bg-panel` · `text-text-muted` 처럼 앱과 같은 클래스로 칠한다.
+웹은 앱의 직업 테마 없이 라이트 · 다크 둘이다([[ADR-086]] 결정 6). 값은 `globals.css` 에 적고, 웹 디자인 시스템 아티팩트에 그 사본을
+올린다(`design-system/figma.md`). 이름은 앱과 같은 `--color-*` 규칙이라 `bg-panel` · `text-text-muted` 처럼 앱과 같은 클래스로 칠한다.
 
 | 묶음 | 이름 |
 |---|---|
@@ -427,7 +428,7 @@
 | 알림 배지 | `secondary` · `on-secondary`. 이미 등록한 보스의 `등록됨` 이고, 앱 기본 테마의 secondary 그대로 라이트 · 다크가 같다 |
 | 수입 · 지출 · 완료 | `rise` · `rise-soft` · `fall` · `fall-soft` · `success` · `success-soft` |
 | 컨트롤 | `control-track` · `control-thumb` · `control-ink-off` |
-| 차트 | `chart-2` ~ `chart-4` · `donut-slice-0` ~ `4` · `stats-slice-rise-0` ~ `4` · `stats-slice-rise-rest` · `stats-slice-fall-0` ~ `4` · `stats-slice-fall-rest` |
+| 차트 | `donut-slice-0` ~ `4` · `stats-slice-rise-0` ~ `4` · `stats-slice-rise-rest` · `stats-slice-fall-0` ~ `4` · `stats-slice-fall-rest` |
 | 그림 위 | `media-surface` · `media-surface-2` · `media-ink` · `media-ink-muted` · `media-done` · `media-done-ink` |
 | 횟수 | `third` · `third-tint` · `third-ink`. 컨텐츠 카드의 `now/max` · `n점` 배지와 진행률 바이고, 앱 `third` 와 같아 라이트 · 다크가 같다 |
 

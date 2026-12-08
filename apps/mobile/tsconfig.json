@@ -13,6 +13,7 @@
     "*.tsx",
     "src/**/*.ts",
     "src/**/*.tsx",
+    "scripts/**/*.ts",
     "nativewind-env.d.ts",
     "asset-modules.d.ts",
     "jest-extensions.d.ts"
