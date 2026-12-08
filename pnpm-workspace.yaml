@@ -24,6 +24,8 @@ patchedDependencies:
   expo-glass-effect@57.0.5: apps/mobile/patches/expo-glass-effect+57.0.5.patch
   expo-screen-corner-radius@1.1.0: apps/mobile/patches/expo-screen-corner-radius+1.1.0.patch
   expo-web-browser@57.0.3: apps/mobile/patches/expo-web-browser+57.0.3.patch
+  react-native-reanimated@4.5.5: apps/mobile/patches/react-native-reanimated+4.5.5.patch
+  react-native-svg@15.15.4: apps/mobile/patches/react-native-svg+15.15.4.patch
 
 # 버전을 못박는 의존. npm 의 package-lock.json 에서 pnpm-lock.yaml 로 옮길 때 pnpm 이 같은 범위의 더 새 버전 하나로
 # 합친 것 가운데, 앱 번들에 들어가는 것만 npm 때 버전으로 되돌린다. reanimated 가 버전 비교에 쓰는 semver 다.
