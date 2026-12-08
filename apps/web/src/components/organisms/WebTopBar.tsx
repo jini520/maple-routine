@@ -34,7 +34,7 @@ export interface WebTopBarProps {
   readonly accountActions?: ReactNode
 }
 
-/** 오른쪽 단추의 원. 얼굴 칸과 같은 지름 · 바탕이라 세 칸이 한 줄로 읽힌다 */
+/** 오른쪽 단추의 원. 얼굴 칸과 같은 지름이라 세 칸이 한 줄로 읽힌다 */
 const RIGHT_BUTTON_CLASS = 'flex size-9 shrink-0 items-center justify-center rounded-full bg-panel text-text-muted hover:bg-field'
 
 /**
