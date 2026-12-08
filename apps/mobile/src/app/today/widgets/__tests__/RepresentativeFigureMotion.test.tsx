@@ -317,7 +317,7 @@ describe('못 받은 그림', () => {
     expect(층(view).length).toBeGreaterThan(0)
   })
 
-  it('3초 뒤에도 못 받으면 앱이 앞으로 돌아올 때 다시 받아 움직인다', async () => {
+  it('3초 뒤에도 못 받으면 앱이 포그라운드로 돌아올 때 다시 받아 움직인다', async () => {
     위젯그림받기가실패한다(2)
     const view = await 위젯()
     await act(async () => {

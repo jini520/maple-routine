@@ -1,7 +1,7 @@
 // `react-native` 의 `Image` 에 주소 그림(`uri`)을 넘기는 곳이 없는지 본다.
 //
 // 넥슨 캐릭터 그림 응답에는 캐시 헤더가 없다. RN `Image` 로 그리면 iOS 가 받아 둔 사본을 다시 쓰지 않고 그릴 때마다 서버에
-// 다시 요청한다. 앱이 백그라운드에서 돌아온 직후 그 요청이 실패하면, RN `Image` 는 다시 시도하지 않아 빈 칸이 남았다.
+// 다시 요청한다. 그 요청이 실패하면 RN `Image` 는 다시 시도하지 않아 빈 칸이 남는다.
 // 그래서 주소 그림은 디스크에 남기고 다시 받는 `DiskCachedImage` 나 `expo-image` 로 그린다. 렌더로는 어느 부품을 골랐는지
 // 묻기 어려워 소스로 묻는다.
 import { readFileSync, readdirSync } from 'node:fs'
