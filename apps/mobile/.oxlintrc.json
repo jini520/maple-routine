@@ -39,6 +39,10 @@
     {
       "files": ["src/components/atoms/Text/Text.tsx", "src/components/atoms/TextInput/TextInput.tsx", "src/**/__tests__/**"],
       "rules": { "no-restricted-imports": "off" }
+    },
+    {
+      "files": ["design-system/**/*.{ts,tsx}"],
+      "rules": { "react/only-export-components": "off" }
     }
   ]
 }
