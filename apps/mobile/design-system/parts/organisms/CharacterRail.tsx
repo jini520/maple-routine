@@ -11,7 +11,7 @@ import { CharacterPortrait } from './CharacterPortrait'
 export function CharacterRail(props: CharacterRailProps): React.JSX.Element {
   return (
     <View testID="character-rail">
-      <div data-testid="character-rail-scroll" className="rn-view" style={{ overflowX: 'auto', scrollbarWidth: 'none' }}>
+      <div data-testid="character-rail-scroll" className="rn-view" style={{ overflowX: 'auto' }}>
         <View className="flex-row self-start" style={{ paddingHorizontal: RAIL_EDGE_PADDING, gap: PORTRAIT_RAIL.gap }}>
           {props.entries.map((entry) => (
             <CharacterPortrait

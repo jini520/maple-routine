@@ -5,6 +5,9 @@
 //   node scripts/design-record.mjs record atoms/Button Button     아티팩트의 부품에 맞췄다. Foundations 는 tokens, Bundle 은 bundle
 //   node scripts/design-record.mjs remove molecules/OldPart
 //   node scripts/design-record.mjs status
+//
+// 화면 캔버스의 항목(`screens`)은 `design-canvas.mjs record` 가 적는다. 페이지마다 그 페이지가 맡은 앱 화면 파일 · 화면 판 · 페이지 정의의
+// 해시이고, `Canvas` 는 캔버스를 만드는 방법의 해시다.
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 
@@ -43,6 +46,15 @@ const BUNDLE_FILES = ['scripts/design-system.mjs', 'tailwind.config.js', 'global
 export const DESIGN_DIR = 'design-system'
 
 const RECORD_PATH = join('scripts', 'design-record.json')
+
+/** 화면 캔버스를 만드는 방법 항목의 이름. 스크립트 · 장면 틀 · 화면 묶음에 함께 드는 브라우저 판과 묶는 방법을 묶는다 */
+export const CANVAS = 'Canvas'
+
+/** 화면 판이 있는 폴더. 앱 폴더 기준이고, 그 아래 경로는 `src/app/` 의 경로와 같다 */
+export const SCREENS_DIR = 'design-system/screens'
+
+/** 캔버스 화면의 틀 · 페이지 정의 · 페이지 표가 있는 폴더. 앱 폴더 기준 */
+export const CANVAS_DIR = 'design-system/canvas'
 
 /** 디자인 시스템 아티팩트의 부품 이름. 아티팩트가 `components/<이름>` 폴더로 쓰는 JS 식별자다 */
 const PART_NAME = /^[A-Z][A-Za-z0-9]*$/
@@ -172,6 +184,101 @@ export function sortedEntries(entries) {
   const rank = (key) => (fixed.includes(key) ? fixed.indexOf(key) : fixed.length)
   const keys = Object.keys(entries).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
   return Object.fromEntries(keys.map((key) => [key, entries[key]]))
+}
+
+/**
+ * 화면 캔버스의 페이지 표(`design-system/canvas/pages.json`). 페이지마다 페이지 정의 파일 이름(`file`), 맡은 앱 화면 경로(`owns`), 다른
+ * 페이지가 맡았지만 이 페이지도 그리는 파일(`uses`)이 있고, 그리지 않는 파일과 그 까닭(`unowned`)이 있다
+ */
+export function readPages(root) {
+  return JSON.parse(readFileSync(join(root, CANVAS_DIR, 'pages.json'), 'utf8'))
+}
+
+/** `src/app/` 의 소스 파일. `src/app/` 기준 경로이고 테스트는 뺀다 */
+export function appScreenFiles(root) {
+  const dir = join(root, 'src', 'app')
+  return sourceFiles(dir)
+    .map((path) => relative(dir, path).split('\\').join('/'))
+    .sort()
+}
+
+/** 맡은 경로(`today/` 는 폴더, 나머지는 파일)에 드는 파일 */
+function ownedBy(owns, files) {
+  return files.filter((file) => owns.some((own) => (own.endsWith('/') ? file.startsWith(own) : file === own)))
+}
+
+/** 화면 판 파일. `design-system/screens/` 기준 경로 */
+export function screenFiles(root) {
+  const dir = join(root, SCREENS_DIR)
+  if (!existsSync(dir)) return []
+  return sourceFiles(dir)
+    .map((path) => relative(dir, path).split('\\').join('/'))
+    .sort()
+}
+
+/** 페이지 정의 파일 이름(확장자 없이). 페이지 표의 `file` 이고, 정의가 있는 페이지만 캔버스에 그린다 */
+function definitionNames(pages) {
+  return Object.values(pages.pages).map((page) => page.file)
+}
+
+/** 캔버스를 만드는 방법 항목이 보는 파일. 앱 폴더 기준 */
+function canvasFiles(root, pages) {
+  const definitions = new Set(definitionNames(pages).map((name) => `${name}.tsx`))
+  const frame = readdirSync(join(root, CANVAS_DIR))
+    .filter((name) => /\.(tsx?|json)$/.test(name) && !definitions.has(name))
+    .map((name) => `${CANVAS_DIR}/${name}`)
+  const parts = sourceFiles(join(root, DESIGN_DIR, 'parts')).map((path) => relative(root, path).split('\\').join('/'))
+  return ['scripts/design-canvas.mjs', ...frame.sort(), ...bundleFiles(root), ...parts.sort()]
+}
+
+/**
+ * 화면 항목(`Canvas` · 페이지 이름)의 지금 소스 해시. 페이지는 맡거나 쓰는 앱 화면 파일과 같은 경로의 화면 판, 페이지 정의를 본다. `Canvas` 는
+ * 스크립트 · 장면 틀 · 페이지 표와, 화면 묶음이 함께 묶는 브라우저 판 · 묶는 방법을 본다
+ */
+export function hashScreens(root, key) {
+  const pages = readPages(root)
+  if (key === CANVAS) return digest(readTokens(root, canvasFiles(root, pages)))
+  const page = pages.pages[key]
+  const paths = [...page.owns, ...(page.uses ?? [])]
+  const owned = ownedBy(paths, appScreenFiles(root))
+  const screens = ownedBy(paths, screenFiles(root))
+  const definition = `${CANVAS_DIR}/${page.file}.tsx`
+  return digest(
+    readTokens(root, [
+      ...owned.map((file) => `src/app/${file}`),
+      ...screens.map((file) => `${SCREENS_DIR}/${file}`),
+      ...(existsSync(join(root, definition)) ? [definition] : []),
+    ]),
+  )
+}
+
+/** 화면 기록에 있어야 하는 항목. `Canvas` 와 페이지 표의 페이지 */
+export function screenRecordKeys(root) {
+  return [CANVAS, ...Object.keys(readPages(root).pages)]
+}
+
+/**
+ * 화면 기록(`record.screens`)과 지금 소스의 차이. `checkRecord` 와 같은 꼴이고, `invalid` 는 해시 하나가 아닌 항목이나 기록이 캔버스를
+ * 가리키지 않을 때의 항목이다
+ */
+export function checkScreens(root, record) {
+  const expected = screenRecordKeys(root)
+  const entries = record.screens ?? {}
+  const recorded = Object.keys(entries)
+  const result = { missing: [], extra: [], pending: [], stale: [], invalid: [] }
+  result.missing = expected.filter((key) => !recorded.includes(key))
+  result.extra = recorded.filter((key) => !expected.includes(key))
+  for (const key of recorded) {
+    const entry = entries[key]
+    if (!expected.includes(key)) continue
+    if (entry === 'pending') {
+      result.pending.push(key)
+      continue
+    }
+    if (entry.hash !== hashScreens(root, key)) result.stale.push(key)
+    if (Object.keys(entry).join() !== 'hash' || !ARTIFACT_SLUG.test(record.canvas ?? '')) result.invalid.push(key)
+  }
+  return result
 }
 
 function main() {

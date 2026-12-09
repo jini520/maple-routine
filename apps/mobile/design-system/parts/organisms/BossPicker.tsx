@@ -227,7 +227,7 @@ export function BossPickerTray(props: BossPickerTrayProps): React.JSX.Element {
             </Badge>
             <Text className="text-11 text-text-muted">초상화를 눌러 난이도 변경 · 제거</Text>
           </View>
-          <div data-testid="tray-scroll" className="rn-view" style={{ overflowX: 'auto', scrollbarWidth: 'none' }}>
+          <div data-testid="tray-scroll" className="rn-view" style={{ overflowX: 'auto' }}>
             <View className="flex-row self-start" style={{ gap: GROUP_GAP, paddingHorizontal: ROW_PAD, paddingTop: ROW_TOP, paddingBottom: 20 }}>
               {groups.map((group, groupIndex) => (
                 <View key={group.ocid} className="flex-row" style={{ marginLeft: groupIndex > 0 ? GROUP_GAP : 0 }}>

@@ -1,6 +1,7 @@
 {
   "file": "oq5yRBOIb81394vTeLMqrP",
   "artifact": "5c17e320-0227-45d2-b60f-ee2e5f4c5aa7",
+  "canvas": "64f4294c-0757-4ebd-860e-402ade3caa62",
   "entries": {
     "Foundations": {
       "part": "tokens",
@@ -8,7 +9,7 @@
     },
     "Bundle": {
       "part": "bundle",
-      "hash": "5c3b222f9d27f7b1"
+      "hash": "d177bb58b6f2b3d0"
     },
     "atoms/AnimatedNumber": {
       "part": "AnimatedNumber",
@@ -216,7 +217,7 @@
     },
     "organisms/BossPicker": {
       "part": "BossPicker",
-      "hash": "a05e820eb009e0d3"
+      "hash": "f3417e218f6d97a1"
     },
     "organisms/BossRingPortrait": {
       "part": "BossRingPortrait",
@@ -248,7 +249,7 @@
     },
     "organisms/CharacterRail": {
       "part": "CharacterRail",
-      "hash": "91f10a467f7bed62"
+      "hash": "5e3084a13d5e179c"
     },
     "organisms/CharacterRow": {
       "part": "CharacterRow",
@@ -350,5 +351,23 @@
       "part": "ThemeBackdrop",
       "hash": "76f0094a0fe220e2"
     }
+  },
+  "screens": {
+    "Canvas": {
+      "hash": "1605c290a6c31ea2"
+    },
+    "App/today": {
+      "hash": "f353479ef3e83122"
+    },
+    "App/파티 스케줄": "pending",
+    "App/컨텐츠 스케줄러": "pending",
+    "App/보스 스케줄러": "pending",
+    "App/보스 수입": "pending",
+    "App/가계부": "pending",
+    "App/통계": "pending",
+    "App/인벤토리": "pending",
+    "App/유틸리티": "pending",
+    "App/더보기": "pending",
+    "App/진입": "pending"
   }
 }

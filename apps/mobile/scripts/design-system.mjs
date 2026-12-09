@@ -29,13 +29,13 @@ const SHIMS = [
   { filter: /(^|\/)lib\/nativewind-interop$/, file: 'shims/nativewind-interop.ts' },
 ]
 
-const NODE_ENV = { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' }
+export const NODE_ENV = { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' }
 
 /** 앱에 든 그림 파일. 아티팩트에는 앱의 그림 경로가 없어서 묶을 때 data URI 로 넣는다 */
-const IMAGE_LOADERS = { '.png': 'dataurl', '.webp': 'dataurl', '.jpg': 'dataurl' }
+export const IMAGE_LOADERS = { '.png': 'dataurl', '.webp': 'dataurl', '.jpg': 'dataurl' }
 
 /** 운영 서버의 게임 그림 파일. `packages/core/server/base-url.ts` 의 `SERVER_ORIGIN` 아래 `assets/` 에 있다 */
-const GAME_IMAGE = /game-images\/([0-9a-f]{64}\.(?:png|webp|jpg))/g
+export const GAME_IMAGE = /game-images\/([0-9a-f]{64}\.(?:png|webp|jpg))/g
 const GAME_IMAGE_ORIGIN = 'https://api.mapleroutine.store/assets/'
 
 const toPosix = (path) => path.split('\\').join('/')
@@ -129,17 +129,20 @@ function previewModules(root) {
 }
 
 /** react · react-dom 을 아티팩트가 먼저 실은 `window.React` · `window.ReactDOM` 으로 돌리는 esbuild 플러그인 */
-const reactGlobals = {
+export const reactGlobals = {
   name: 'react-globals',
   setup(b) {
     b.onResolve({ filter: /^react(-dom)?(\/client|\/jsx-runtime|\/jsx-dev-runtime)?$/ }, (args) => ({ path: args.path, namespace: 'react-global' }))
     b.onLoad({ filter: /.*/, namespace: 'react-global' }, (args) => {
       if (args.path.startsWith('react/jsx')) {
-        // 아티팩트는 React 를 전역 하나로 실어서 jsx 런타임을 createElement 로 대신한다. key 는 세 번째 인자로 온다
+        // 아티팩트는 React 를 전역 하나로 실어서 jsx 런타임을 createElement 로 대신한다. key 는 세 번째 인자로 온다.
+        // jsxs 의 자식 배열은 정적이라 인자로 풀어 넘긴다. 배열째 넘기면 React 가 자식마다 key 경고를 낸다
         const contents =
           'const R = window.React; export const Fragment = R.Fragment;' +
           'export function jsx(type, props, key) { return R.createElement(type, key === undefined ? props : { ...props, key }) }' +
-          'export const jsxs = jsx; export const jsxDEV = jsx;'
+          'export function jsxs(type, props, key) { const { children, ...rest } = props;' +
+          ' return R.createElement(type, key === undefined ? rest : { ...rest, key }, ...children) }' +
+          'export const jsxDEV = jsx;'
         return { contents, loader: 'js' }
       }
       return { contents: `module.exports = window.${args.path.startsWith('react-dom') ? 'ReactDOM' : 'React'}`, loader: 'js' }
@@ -157,7 +160,7 @@ const reactOnlyGlobal = {
 }
 
 /** RN 모듈을 `design-system/shims/` 의 DOM 대체 파일로 바꾸는 플러그인. 브라우저에도 node 에도 RN 은 없다 */
-function shimPlugin(root) {
+export function shimPlugin(root) {
   return {
     name: 'rn-shims',
     setup(b) {
@@ -167,7 +170,7 @@ function shimPlugin(root) {
 }
 
 /** 게임 데이터 표가 빈 값 대신 fixture 로 시작하게 하는 플러그인. 앱 jest 의 `moduleNameMapper` 와 같은 바꿔치기다 */
-function gameDataFixturePlugin(root) {
+export function gameDataFixturePlugin(root) {
   const fixture = join(root, '..', '..', 'packages', 'core', '__fixtures__', 'game-data', 'initial.ts')
   return {
     name: 'game-data-fixture',
@@ -178,10 +181,10 @@ function gameDataFixturePlugin(root) {
 }
 
 /** 묶음이 실릴 때 먼저 도는 준비(`design-system/setup.ts`). 게임 그림 주소를 아티팩트로 돌리고 데모 값을 상태에 넣는다 */
-const setupPath = (root) => join(root, DESIGN_DIR, 'setup.ts')
+export const setupPath = (root) => join(root, DESIGN_DIR, 'setup.ts')
 
 /** 묶음과 카드가 같이 쓰는 esbuild 설정. `process.env` 는 비워 빌드 값이 들어가지 않게 한다 */
-function baseOptions(root) {
+export function baseOptions(root) {
   return {
     bundle: true,
     format: 'iife',
@@ -197,7 +200,7 @@ function baseOptions(root) {
   }
 }
 
-function checkInlineSafe(text, name) {
+export function checkInlineSafe(text, name) {
   // 아티팩트가 묶음과 카드를 `<script>` 안에 그대로 넣기도 해서, 이 둘이 있으면 문서가 거기서 끊긴다
   if (/<\/script|<!--/i.test(text)) throw new Error(`${name} 에 </script 나 <!-- 가 있다`)
 }
@@ -385,7 +388,7 @@ export function cardGameImages(loaded) {
 }
 
 /** 운영 서버의 게임 그림을 `dir` 에 받는다. 이미 받은 파일은 다시 받지 않는다 */
-async function downloadGameImages(files, dir) {
+export async function downloadGameImages(files, dir) {
   mkdirSync(dir, { recursive: true })
   for (const file of files) {
     const path = join(dir, file)
