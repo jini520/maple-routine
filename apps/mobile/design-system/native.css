@@ -1,0 +1,46 @@
+/* 브라우저 판의 DOM 상자(`native.tsx`)와 글자 · 입력 칸이 받는 RN 의 기본 배치. 앱에서 옮긴 클래스가 늘 이기도록 우선순위가 0 인
+   `:where()` 로 적는다. 묶을 때 앱 Tailwind CSS 뒤에 붙어서 리셋(preflight)보다는 이긴다. */
+:where(.rn-view) {
+  display: flex;
+  flex-direction: column;
+  flex-basis: auto;
+  flex-shrink: 0;
+  align-items: stretch;
+  position: relative;
+  z-index: 0;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+}
+
+/* RN 의 글자는 줄바꿈과 공백을 그대로 두고 14px 이다. 글자 안의 글자는 바깥 글자의 크기를 물려받는다 */
+:where(.rn-text) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+:where(.rn-text .rn-text) {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* 입력 칸은 플랫폼 상자를 지운다. 자리표시자 색은 칸이 `--rn-placeholder` 로 준다 */
+:where(.rn-input) {
+  background: transparent;
+  outline: none;
+  min-width: 0;
+}
+
+:where(.rn-input)::placeholder {
+  color: var(--rn-placeholder);
+  opacity: 1;
+}

@@ -1,8 +1,16 @@
 // 앱 디자인 시스템 아티팩트의 부품 묶음과 카드. 앱 부품의 브라우저 판은 `design-system.mjs build` 로 묶어 올리므로, 카드가 빠진 브라우저
 // 판 · 기록이 가리키지 않는 브라우저 판 · 그려지지 않는 카드 · 아티팩트에 실리지 않는 묶음을 여기서 잡는다.
-import { readFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
 
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import ts from 'typescript'
+
+import { Svg } from '../../design-system/shims/react-native-svg'
+import { appearanceOf } from '../../design-system/theme'
+import { THEME_IDS } from '../../design-system/theme-ids'
+import themes from '../../src/data/job-themes.json'
 import { buildAppTokens } from '../app-tokens'
 import { BUNDLE, FOUNDATIONS, listComponentKeys } from '../design-record.mjs'
 import {
@@ -29,8 +37,68 @@ function appIconNames() {
   return [...lucide, ...drawn]
 }
 
+/** 브라우저 판을 다 옮긴 계층. 이 계층에 부품 폴더를 새로 만들면 브라우저 판과 카드도 함께 만든다 */
+const MOVED_LAYERS = ['atoms']
+
+/** 폴더 아래의 소스 파일. 테스트는 뺀다 */
+function sourceFiles(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name)
+    if (statSync(path).isDirectory()) return name === '__tests__' ? [] : sourceFiles(path)
+    return /\.tsx?$/.test(name) && !/\.(test|spec)\.tsx?$/.test(name) ? [path] : []
+  })
+}
+
+/** 상대 경로로 가져오는 소스 파일 */
+function resolveSource(from, spec) {
+  const base = join(dirname(from), spec)
+  return [`${base}.ts`, `${base}.tsx`, join(base, 'index.ts'), join(base, 'index.tsx')].find((path) => existsSync(path))
+}
+
+/** 파일이 내보내는 부품 이름. 대문자 하나와 소문자로 시작하는 이름이다. 대문자만 쓴 상수(`BADGE_VARIANT`)는 표라서 뺀다 */
+function exportedComponents(file) {
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX)
+  const names = []
+  for (const statement of source.statements) {
+    if (ts.isExportDeclaration(statement)) {
+      if (statement.isTypeOnly || statement.moduleSpecifier === undefined) continue
+      const clause = statement.exportClause
+      if (clause === undefined) names.push(...exportedComponents(resolveSource(file, statement.moduleSpecifier.text)))
+      else if (ts.isNamedExports(clause)) names.push(...clause.elements.filter((element) => !element.isTypeOnly).map((element) => element.name.text))
+      continue
+    }
+    if (!statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) continue
+    if (ts.isFunctionDeclaration(statement) && statement.name !== undefined) names.push(statement.name.text)
+    if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations) if (ts.isIdentifier(declaration.name)) names.push(declaration.name.text)
+    }
+  }
+  return names.filter((name) => /^[A-Z][a-z]/.test(name))
+}
+
+/** 앱 부품 폴더가 내보내는 부품 이름. 폴더에 배럴(`index.ts`)이 있으면 배럴이 내보내는 것만 본다. 나머지는 폴더 안에서만 쓰는 조각이다 */
+function appComponentNames(key) {
+  const dir = join(ROOT, 'src', 'components', key)
+  const barrel = ['index.ts', 'index.tsx'].map((name) => join(dir, name)).find((path) => existsSync(path))
+  return [...new Set((barrel === undefined ? sourceFiles(dir) : [barrel]).flatMap(exportedComponents))].sort()
+}
+
 describe('브라우저 판과 기록', () => {
   const parts = partKeys(ROOT)
+
+  it('옮긴 계층의 부품 폴더는 모두 브라우저 판이 있다', () => {
+    const missing = listComponentKeys(ROOT).filter((key) => MOVED_LAYERS.includes(key.split('/')[0]) && !parts.includes(key))
+
+    expect(missing).toEqual([])
+  })
+
+  // 화면 캔버스는 앱 코드와 같은 이름으로 부품을 끼운다. 브라우저 판에 앱 부품 이름이 빠지면 그 캔버스가 부품을 찾지 못한다
+  it('브라우저 판은 앱 부품 폴더의 부품을 모두 같은 이름으로 내보낸다', async () => {
+    const loaded = await loadCards(ROOT)
+    const missing = parts.flatMap((key) => appComponentNames(key).filter((name) => !loaded.exportsOf[key].includes(name)).map((name) => `${key}: ${name}`))
+
+    expect(missing).toEqual([])
+  }, 60_000)
 
   it('브라우저 판은 앱의 부품 폴더 하나에 대응하고, 카드가 있다', () => {
     const folders = new Set(listComponentKeys(ROOT))
@@ -53,6 +121,24 @@ describe('브라우저 판과 기록', () => {
       .filter((key) => !parts.includes(key))
 
     expect(missing).toEqual([])
+  })
+})
+
+describe('테마와 대체 파일', () => {
+  // 아티팩트의 tokens.css 는 `data-theme` 이 없을 때 첫 테마의 색을 낸다. JS 로 읽는 값도 같은 테마여야 한 카드 안에서 색이 갈리지 않는다
+  it('테마 훅은 아티팩트 테마 id 를 그 앱 테마로, 없거나 모르는 id 를 첫 테마로 바꾼다', () => {
+    for (const [name, id] of Object.entries(THEME_IDS)) expect([id, appearanceOf(id)]).toEqual([id, { theme: name, definition: themes[name] }])
+    const first = Object.keys(themes)[0]
+
+    expect(appearanceOf(null).theme).toBe(first)
+    expect(appearanceOf('unknown').theme).toBe(first)
+  })
+
+  // 진행률 링은 RN 의 `transform` 배열로 12시에서 시작하게 돌린다. 배열이 그대로 가면 브라우저가 버려서 링이 3시에서 시작한다
+  it('svg 대체 파일은 RN 의 transform 배열을 CSS 글로 바꾼다', () => {
+    const html = renderToStaticMarkup(createElement(Svg, { style: { transform: [{ rotate: '90deg' }, { scaleX: -1 }] } }))
+
+    expect(html).toContain('transform:rotate(90deg) scaleX(-1)')
   })
 })
 

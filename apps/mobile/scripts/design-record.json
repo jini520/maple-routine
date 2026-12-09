@@ -8,71 +8,71 @@
     },
     "Bundle": {
       "part": "bundle",
-      "hash": "b89a24ed4f419c8c"
+      "hash": "b8a3a31210a870a5"
     },
     "atoms/AnimatedNumber": {
-      "node": "85:66",
-      "hash": "179a1959554624ab"
+      "part": "AnimatedNumber",
+      "hash": "5d26f71c7fd2e26d"
     },
     "atoms/Badge": {
-      "node": "86:255",
-      "hash": "ad84f07f9e0d45f8"
+      "part": "Badge",
+      "hash": "8b3139886fdc6875"
     },
     "atoms/Button": {
-      "node": "83:106",
-      "hash": "29da64886b65a1b4"
+      "part": "Button",
+      "hash": "3c369fa0d9d9ed1f"
     },
     "atoms/Card": {
-      "node": "85:57",
-      "hash": "407ca88e8b9b9bf3"
+      "part": "Card",
+      "hash": "6c82a6b250348619"
     },
     "atoms/CheckBox": {
-      "node": "85:47",
-      "hash": "550d569d506eb40b"
+      "part": "CheckBox",
+      "hash": "494ed1540a394462"
     },
     "atoms/DiskCachedImage": {
-      "node": "1574:133",
-      "hash": "fff401dbb78d0f91"
+      "part": "DiskCachedImage",
+      "hash": "bc857f9bd64760ec"
     },
     "atoms/HeaderButton": {
-      "node": "1223:7432",
-      "hash": "278e976e73b0b5ab"
+      "part": "HeaderButton",
+      "hash": "cde601fe89d0d805"
     },
     "atoms/Icon": {
       "part": "Icon",
       "hash": "7d02a327395c0a1c"
     },
     "atoms/IconBadge": {
-      "node": "87:219",
-      "hash": "5f7e2e6f7bfa1893"
+      "part": "IconBadge",
+      "hash": "b574b413bbb37d9d"
     },
     "atoms/ProgressBar": {
-      "node": "85:76",
-      "hash": "4d7ceae00ec0cb46"
+      "part": "ProgressBar",
+      "hash": "12bcefeddef15888"
     },
     "atoms/ProgressRing": {
-      "node": "87:234",
-      "hash": "9d12abdaace97582"
+      "part": "ProgressRing",
+      "hash": "f332baab69d29025"
     },
     "atoms/Skeleton": {
-      "node": "85:58",
-      "hash": "9a1b3473d41390b1"
+      "part": "Skeleton",
+      "hash": "41216ea388b05070"
     },
     "atoms/Spinner": {
-      "node": "83:35",
-      "hash": "1d9cb4df1dc72f07"
+      "part": "Spinner",
+      "hash": "5ceafafec0278c93"
     },
     "atoms/Switch": {
-      "node": "85:56",
-      "hash": "17a662a9e207aa51"
+      "part": "Switch",
+      "hash": "99cc613db0dcdbc5"
     },
     "atoms/Text": {
-      "node": "85:59",
-      "hash": "8c09dd6df6ce00a6"
+      "part": "Text",
+      "hash": "d9e9929e2650402b"
     },
     "atoms/TextInput": {
-      "node": "85:65",
-      "hash": "b4bc80809511e11c"
+      "part": "TextInput",
+      "hash": "879883e07deab1f8"
     },
     "molecules/AmountFigure": {
       "node": "95:50",

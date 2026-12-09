@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import typography from '@maple-routine/tokens/typography.cjs'
 
 import axesModule from '../tailwind-v4-axes.cjs'
+import { THEME_IDS } from '../design-system/theme-ids'
 import themes from '../src/data/job-themes.json'
 import { buildThemeVariables } from '../src/theme/theme-vars'
 import type { ThemeDefinition, ThemeName } from '../src/types/theme'
@@ -20,16 +21,6 @@ const { fontSize, fontWeight } = typography as unknown as {
   fontWeight: Record<string, string>
 }
 const axes = axesModule as { SPACING_STEP: number; theme: { borderRadius: Record<string, string> } }
-
-/** 아티팩트 테마 id. 아티팩트는 ASCII 이름만 받아 붙인 이름이다. 혼테일 · 검은마법사는 배경 그림 파일 이름을 따른다 */
-export const THEME_IDS: Record<ThemeName, string> = {
-  머쉬맘: 'mushmom',
-  혼테일: 'hontail',
-  레테: 'lete',
-  렌: 'ren',
-  엔젤릭버스터: 'angelicbuster',
-  검은마법사: 'blackmage',
-}
 
 /** 앱이 심은 글꼴 파일. 앱 폴더의 `assets/` 기준이고 아티팩트에서도 같은 `fonts/` 경로에 둔다 */
 const FONT_FILES: Record<string, string> = {

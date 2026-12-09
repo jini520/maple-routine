@@ -113,12 +113,12 @@ function readTokens(root, files) {
   })
 }
 
-/** 묶는 방법 항목의 파일. 스크립트 · Tailwind 설정 · 진입 CSS 와 `design-system/` 바로 아래 파일 · `shims/` 의 파일 */
+/** 묶는 방법 항목의 파일. 스크립트 · Tailwind 설정 · 진입 CSS 와 `design-system/` 바로 아래 파일(DOM 상자의 CSS 포함) · `shims/` 의 파일 */
 function bundleFiles(root) {
   const dir = join(root, DESIGN_DIR)
   if (!existsSync(dir)) return BUNDLE_FILES
   const top = readdirSync(dir)
-    .filter((name) => /\.tsx?$/.test(name))
+    .filter((name) => /\.(tsx?|css)$/.test(name))
     .map((name) => `${DESIGN_DIR}/${name}`)
   const shims = existsSync(join(dir, 'shims')) ? sourceFiles(join(dir, 'shims')).map((path) => relative(root, path).split('\\').join('/')) : []
   return [...BUNDLE_FILES, ...[...top, ...shims].sort()]
