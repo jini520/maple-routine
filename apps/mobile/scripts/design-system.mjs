@@ -5,7 +5,7 @@
 //   node apps/mobile/scripts/design-system.mjs build <폴더>   <폴더>/project/ 에 묶음 · CSS · React · 카드를 쓴다
 //   node apps/mobile/scripts/design-system.mjs record         올린 뒤 Bundle 과 아티팩트 부품 항목에 지금 소스의 해시를 적는다
 //   node apps/mobile/scripts/design-system.mjs status         그 항목 가운데 기록과 다른 것을 보인다
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, dirname, join, relative } from 'node:path'
 
@@ -30,6 +30,13 @@ const SHIMS = [
 ]
 
 const NODE_ENV = { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' }
+
+/** 앱에 든 그림 파일. 아티팩트에는 앱의 그림 경로가 없어서 묶을 때 data URI 로 넣는다 */
+const IMAGE_LOADERS = { '.png': 'dataurl', '.webp': 'dataurl', '.jpg': 'dataurl' }
+
+/** 운영 서버의 게임 그림 파일. `packages/core/server/base-url.ts` 의 `SERVER_ORIGIN` 아래 `assets/` 에 있다 */
+const GAME_IMAGE = /game-images\/([0-9a-f]{64}\.(?:png|webp|jpg))/g
+const GAME_IMAGE_ORIGIN = 'https://api.mapleroutine.store/assets/'
 
 const toPosix = (path) => path.split('\\').join('/')
 
@@ -159,6 +166,20 @@ function shimPlugin(root) {
   }
 }
 
+/** 게임 데이터 표가 빈 값 대신 fixture 로 시작하게 하는 플러그인. 앱 jest 의 `moduleNameMapper` 와 같은 바꿔치기다 */
+function gameDataFixturePlugin(root) {
+  const fixture = join(root, '..', '..', 'packages', 'core', '__fixtures__', 'game-data', 'initial.ts')
+  return {
+    name: 'game-data-fixture',
+    setup(b) {
+      b.onResolve({ filter: /\/game-data\/initial$/ }, () => ({ path: fixture }))
+    },
+  }
+}
+
+/** 묶음이 실릴 때 먼저 도는 준비(`design-system/setup.ts`). 게임 그림 주소를 아티팩트로 돌린다 */
+const setupPath = (root) => join(root, DESIGN_DIR, 'setup.ts')
+
 /** 묶음과 카드가 같이 쓰는 esbuild 설정. `process.env` 는 비워 빌드 값이 들어가지 않게 한다 */
 function baseOptions(root) {
   return {
@@ -172,6 +193,7 @@ function baseOptions(root) {
     logLevel: 'error',
     write: false,
     legalComments: 'none',
+    loader: IMAGE_LOADERS,
   }
 }
 
@@ -190,7 +212,7 @@ function bundleHeader(names) {
  * @returns `text` 묶음의 글 · `inputs` 묶음에 든 파일(앱 폴더 기준)
  */
 export async function buildBundle(root, loaded) {
-  const lines = partKeys(root).map((key) => `export * from ${JSON.stringify(partPath(root, key))}`)
+  const lines = [`import ${JSON.stringify(setupPath(root))}`, ...partKeys(root).map((key) => `export * from ${JSON.stringify(partPath(root, key))}`)]
   const table = []
   previewModules(root).forEach(({ id, target, names }, i) => {
     lines.push(`import { ${names.map((name, j) => `${name} as m${i}_${j}`).join(', ')} } from ${JSON.stringify(target)}`)
@@ -203,7 +225,7 @@ export async function buildBundle(root, loaded) {
     globalName: NAMESPACE,
     minify: true,
     metafile: true,
-    plugins: [reactGlobals, shimPlugin(root)],
+    plugins: [reactGlobals, shimPlugin(root), gameDataFixturePlugin(root)],
   })
   const listed = partKeys(root)
     .map((key) => basename(key))
@@ -312,6 +334,7 @@ export async function loadCards(root) {
   writeFileSync(
     entry,
     [
+      `import ${JSON.stringify(setupPath(root))}`,
       "import { renderToStaticMarkup } from 'react-dom/server'",
       ...keys.map((key, i) => `import { cards as c${i} } from ${JSON.stringify(previewPath(root, key))}`),
       ...keys.map((key, i) => `import * as p${i} from ${JSON.stringify(partPath(root, key))}`),
@@ -336,13 +359,40 @@ export async function loadCards(root) {
     outfile,
     // React 는 하나만 있어야 훅이 돈다. 앱의 node_modules 에서 찾게 밖에 둔다
     external: ['react', 'react/*', 'react-dom', 'react-dom/*'],
-    plugins: [shimPlugin(root)],
+    loader: IMAGE_LOADERS,
+    plugins: [shimPlugin(root), gameDataFixturePlugin(root)],
   })
   try {
     // jest 도 같은 함수를 부른다. jest 는 `file://` 동적 가져오기를 따라가지 못해서 node 의 require 로 읽는다
     return createRequire(outfile)(outfile)
   } finally {
     rmSync(outfile, { force: true })
+  }
+}
+
+/**
+ * 카드를 HTML 로 그려 카드가 쓰는 서버 그림 파일을 모은다. 카드가 그리는 `<img>` 와 배경 그림이 `game-images/` 를 가리킨다
+ * @returns 그림 파일 이름(`<sha256>.webp`) 목록
+ */
+export function cardGameImages(loaded) {
+  const files = new Set()
+  for (const cards of Object.values(loaded.all)) {
+    for (const card of Object.values(cards)) {
+      for (const match of loaded.render(card).matchAll(GAME_IMAGE)) files.add(match[1])
+    }
+  }
+  return [...files].sort()
+}
+
+/** 운영 서버의 게임 그림을 `dir` 에 받는다. 이미 받은 파일은 다시 받지 않는다 */
+async function downloadGameImages(files, dir) {
+  mkdirSync(dir, { recursive: true })
+  for (const file of files) {
+    const path = join(dir, file)
+    if (existsSync(path)) continue
+    const response = await fetch(`${GAME_IMAGE_ORIGIN}${file}`)
+    if (!response.ok) throw new Error(`게임 그림을 받지 못했다(${response.status}): ${file}`)
+    writeFileSync(path, Buffer.from(await response.arrayBuffer()))
   }
 }
 
@@ -445,10 +495,14 @@ function write(path, text) {
   writeFileSync(path, text)
 }
 
-/** `<out>/project/` 에 아티팩트에 올릴 파일을 쓰고, 색인에 넣을 라이브러리 목록을 `<out>/libraries.json` 에 쓴다 */
+/**
+ * `<out>/project/` 에 아티팩트에 올릴 파일을 쓰고, 색인에 넣을 라이브러리 목록을 `<out>/libraries.json` 에 쓴다. 게임 그림은
+ * `<out>/game-images-cache/` 에 받아 두고 다시 받지 않는다
+ */
 async function buildAll(root, out) {
   const components = join(out, 'project', 'components')
   rmSync(components, { recursive: true, force: true })
+  rmSync(join(out, 'project', 'game-images'), { recursive: true, force: true })
   const libraries = await buildLibraries(root)
   write(join(components, 'lib', 'react.js'), libraries.react)
   write(join(components, 'lib', 'react-dom.js'), libraries.reactDom)
@@ -462,12 +516,19 @@ async function buildAll(root, out) {
     write(join(components, name, 'preview.html'), html)
     write(join(components, name, 'README.md'), docs.readmes[name])
   }
+  const images = cardGameImages(loaded)
+  const cache = join(out, 'game-images-cache')
+  await downloadGameImages(images, cache)
+  for (const file of images) {
+    mkdirSync(join(out, 'project', 'game-images'), { recursive: true })
+    copyFileSync(join(cache, file), join(out, 'project', 'game-images', file))
+  }
   const libraryEntries = [
     { name: 'react', version: libraries.version, global: 'React', file: 'components/lib/react.js' },
     { name: 'react-dom', version: libraries.version, global: 'ReactDOM', file: 'components/lib/react-dom.js' },
   ]
   write(join(out, 'libraries.json'), `${JSON.stringify(libraryEntries, null, 2)}\n`)
-  return { cards: Object.keys(previews).length }
+  return { cards: Object.keys(previews).length, images: images.length }
 }
 
 /** 이 스크립트가 적는 항목. Bundle 과, 브라우저 판이 있거나 이미 아티팩트 부품을 가리키는 부품 폴더 */
@@ -488,7 +549,7 @@ async function main() {
   if (command === 'build') {
     if (!arg) throw new Error('쓰는 법: node apps/mobile/scripts/design-system.mjs build <폴더>')
     const result = await buildAll(root, arg)
-    console.log(`카드 ${result.cards} → ${join(arg, 'project')}`)
+    console.log(`카드 ${result.cards} · 게임 그림 ${result.images} → ${join(arg, 'project')}`)
   } else if (command === 'record') {
     const record = JSON.parse(readFileSync(recordPath, 'utf8'))
     const keys = ownedKeys(root, record)
