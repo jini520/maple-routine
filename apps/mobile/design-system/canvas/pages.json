@@ -35,6 +35,9 @@
       "file": "content-scheduler",
       "owns": [
         "content-scheduler/"
+      ],
+      "uses": [
+        "settings/SettingsActionBar.tsx"
       ]
     },
     "App/보스 스케줄러": {
