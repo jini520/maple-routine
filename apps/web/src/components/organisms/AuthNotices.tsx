@@ -153,7 +153,7 @@ export function RateLimitNotice({
  * 삭제를 예약한 계정으로 다시 들어왔을 때. 고르지 않고 닫으면 서버가 쓰기를 거절하는 채로 쓰게 되어 X 가 없다.
  *
  * @example
- * <AccountDeletionNotice dateText="12월 8일" busy={false} onCancelDeletion={cancel} onSignOut={signOut} />
+ * <AccountDeletionNotice dateText={deletionDateText(deletesAt)} busy={false} onCancelDeletion={cancel} onSignOut={signOut} />
  */
 export function AccountDeletionNotice({
   dateText,

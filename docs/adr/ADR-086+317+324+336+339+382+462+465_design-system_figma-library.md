@@ -1,7 +1,7 @@
-# ADR-086+317+324+336+339+382+462 디자인 시스템 그림 · Figma 파일과 아티팩트로 옮기기 · 앱과 웹
+# ADR-086+317+324+336+339+382+462+465 디자인 시스템 그림 · Figma 파일과 아티팩트로 옮기기 · 앱과 웹
 
 > ⚪ 미구현
-> 관련 소스: `apps/mobile/src/data/job-themes.json` · `packages/tokens/typography.cjs` · `apps/mobile/tailwind-v4-axes.cjs` · `apps/mobile/src/theme/theme-vars.ts` · `components/` · `apps/mobile/scripts/design-record.mjs` · `apps/mobile/scripts/app-tokens.ts` · `apps/web/scripts/design-tokens.mjs`
+> 관련 소스: `apps/mobile/src/data/job-themes.json` · `packages/tokens/typography.cjs` · `apps/mobile/tailwind-v4-axes.cjs` · `apps/mobile/src/theme/theme-vars.ts` · `components/` · `apps/mobile/scripts/design-record.mjs` · `apps/mobile/scripts/app-tokens.ts` · `apps/web/scripts/design-tokens.mjs` · `apps/web/scripts/design-system.mjs` · `apps/web/design-system/`
 
 ## 배경
 
@@ -175,12 +175,55 @@ Pretendard 로 그릴 수 있다.
   컨트롤러는 웹 구현이 없기 때문이다. 앱 부품이 바뀌면 지금 Figma 처럼 손으로 맞춘다.
 - 결정 9 의 기록은 항목마다 Figma 노드와 아티팩트 부품 가운데 하나를 가리킨다. 앱 부품을 아티팩트에 다시 그리면 그 항목을 아티팩트
   부품으로 바꾸고, 다 옮기면 Figma 노드 항목이 남지 않는다. 앱 부품이 바뀌면 그림을 맞추라고 알리는 일은 그대로다.
-- 토큰은 손으로 옮기지 않고 코드에서 만든다. `apps/mobile/scripts/design-tokens.mjs` 와 `apps/web/scripts/design-tokens.mjs` 가 각 디자인
-  시스템의 `tokens.json` 과 글꼴 파일을 만들고, 그것을 아티팩트에 올린다. 값을 옮겨 적다 틀리는 일을 없애기 위해서다. 토큰은 두 디자인
+- 토큰은 손으로 옮기지 않고 코드에서 만든다. 앱은 `apps/mobile/scripts/design-tokens.mjs` 가, 웹은 부품 묶음과 함께
+  `apps/web/scripts/design-system.mjs` 가 각 디자인 시스템의 `tokens.json` 과 글꼴 파일을 만들고, 그것을 아티팩트에 올린다. 값을 옮겨 적다 틀리는 일을 없애기 위해서다. 토큰은 두 디자인
   시스템 모두 먼저 옮겼고, Figma 의 변수와 텍스트 스타일은 더 고치지 않는다.
 - 다 옮기면 Figma 파일 `maple-routine` 은 지우지 않고 더 고치지 않는다. 문서의 Figma 링크는 아티팩트로 바꾼다. 이 ADR 의 Figma
   결정(2 · 3 · 4 · 7 · 8 · 9)은 아티팩트의 것으로 다시 쓰고, `foundation/design-system/figma.md` 는 아티팩트 문서로 바꾼다(#1476).
 - `maple-dpm` 과 그림 후보 파일은 옮기지 않는다. 디자인 시스템이 아니라 스토어 이미지와 그림 후보를 담은 파일이다.
+
+### 결정 11. 웹 부품은 전부 묶고, 미리보기 카드는 공용 부품만 만든다 (사용자 선택 2026-12-08)
+
+- 웹 디자인 시스템의 묶음(`components/bundle.js`)에는 `apps/web/src/components/` 의 부품 파일을 모두 넣는다. 화면 캔버스가 한 페이지만
+  쓰는 부품도 끼워 써야 하기 때문이다.
+- 미리보기 카드(`components/<부품>/preview.html`)는 두 페이지 이상이 쓰는 공용 부품만 만든다. 카드마다 표본 값을 넣어야 해서, 한
+  페이지만 쓰는 부품은 그 페이지의 화면 캔버스에서 본다. 2026-12-08 에 공용 부품은 파일 100개 · 부품 160개, 전체는 파일 222개 ·
+  부품 315개였다.
+- 웹은 React 19 를 쓴다. React 19 에는 브라우저에서 바로 불러 쓰는 단일 파일 배포판이 없어서, 아티팩트가 기본으로 불러오는 React 18
+  을 쓰지 않고 React 와 ReactDOM 을 esbuild 로 묶어 `components/lib/` 에 함께 올린다. 부품이 다른 React 로 돌면 웹과 다르게 그려질 수
+  있다.
+- 묶음의 CSS 는 웹 빌드와 같은 Tailwind 설정으로 `apps/web/src/app/globals.css` 를 컴파일한 것이다. `next/link` 는 일반 링크로 바꿔 묶는다.
+- 카드는 가져오는 모듈(core · store · 게임 데이터 표 · `lucide-react`)을 따로 묶지 않고 묶음의 것을 쓴다. 묶음은 카드가 가져오는 모듈을
+  `__modules` 로 내보내고, 카드 문서는 그 표에서 꺼낸다. 따로 묶으면 게임 데이터 표가 카드마다 실려 아티팩트의 한 문서 한도를 넘고,
+  묶음의 `setup.ts` 가 건 그림 주소와 데모 store 값이 카드의 사본에 닿지 않는다. 그래서 카드는 이름으로만 가져오고, `default` ·
+  `* as` 로 가져오면 빌드가 멈춘다.
+
+### 결정 12. 디자인 시스템과 화면의 표본 값은 데모 데이터를 쓴다 (사용자 지시 · 선택 2026-12-08)
+
+> 사용자 지시(2026-12-08): 화면 그릴 때 figma 와 마찬가지로 demo에 있는 더미 데이터 이용해서 만들어
+
+- 미리보기 카드와 화면 캔버스의 캐릭터 · 메이플 ID · 보스 처치 · 드롭 · 가계부 값은 데모 데이터(`feat-debug-demo-seed` 브랜치)의 값을
+  쓴다. Figma 의 화면도 데모 앱에서 같은 값으로 그렸다.
+- 보스 목록 · 결정석 가격 같은 게임 수치는 테스트 fixture(`packages/core/__fixtures__/game-data/`)를 쓴다(사용자 선택). fixture 는 운영
+  서버 `GET /v1/game-data` 를 떠 둔 것이라 지어 넣은 값이 아니다(CLAUDE.md 의 게임 데이터 규칙). 묶음은 jest 처럼 게임 데이터 표가 fixture 로
+  시작하게 묶는다.
+- 보스 · 아이템 그림은 운영 서버의 실제 그림을 받아 아티팩트에 올린다(사용자 선택). 회색 자리 표시로 그리면 실제 화면과 달라 보인다.
+- 캐릭터 그림은 Figma 화면에 넣어 둔 데모 캐릭터 여섯의 그림을 옮겨 쓴다. 데모 앱도 같은 캐릭터의 넥슨 그림을 보인다.
+- 값은 Figma 의 같은 부품에 적힌 값을 먼저 따른다. Figma 의 부품과 화면도 데모 앱에서 같은 값으로 그렸다.
+- 공지는 데모 데이터에 없다. Figma 화면처럼 운영 서버의 공지 목록과 본문에서 제목 · 날짜 · 본문을 옮겨 `apps/web/design-system/notices.ts` 에
+  둔다. 넥슨 배너 그림과 본문의 그림 블록은 아티팩트 밖의 그림이라 넣지 않고, 배너의 그림 칸은 바탕만 칠해진다.
+- 데모 데이터에 없는 기록 값(캐릭터 · 처치 · 드롭 · 가계부 · 인벤토리)이 필요하면 사용자에게 묻는다. 데모 데이터를 만들 때 사용자가
+  그렇게 정했다. 진행 막대의 건수처럼 잠깐 보이는 상태 값은 그 부품 JSDoc 의 예시 값을 쓴다.
+
+### 결정 13. 웹 부품과 웹 토큰도 기록이 막는다 (사용자 선택 2026-12-08)
+
+- 결정 9 와 같이 웹 부품 파일과 웹 토큰(`apps/web/src/app/globals.css` · `apps/web/tailwind.config.cjs`)의 해시를 기록에 둔다. 바뀌었는데
+  웹 디자인 시스템을 다시 올리지 않으면 테스트가 실패한다.
+- 웹 토큰 항목은 `packages/tokens/` 의 파일도 본다. 글자 계단 · 아이콘 좌표 · 난이도 배지 색 · 오로라 색이 앱과 함께 쓰려고 그 폴더에
+  있어서, 웹 파일만 보면 값을 고쳐도 해시가 그대로다. 결정 9 의 `SHARED_FILES` 와 같은 까닭이다.
+- 웹은 묶음을 명령 하나로 다시 만든다. 그래서 그림을 맞추는 일은 묶음을 다시 올리고, 카드가 있는 부품이면 그 카드가 제대로 그려지는지
+  보는 것이다.
+- 웹 부품을 고치는 모든 PR 이 묶음을 다시 올려야 머지된다. 사용자가 이 비용을 알고 골랐다.
 
 ## 테스트
 
@@ -188,6 +231,7 @@ Pretendard 로 그릴 수 있다.
 |---|---|
 | `apps/mobile/scripts/__tests__/design-record.test.mjs` | 결정 9 · 10: 부품 폴더와 기록 항목이 일대일이고 `Foundations` 항목이 있는지, 안 옮긴 항목(`pending`)이 없는지, 맞춘 항목의 해시가 지금 소스와 같은지 본다. 항목이 Figma 노드와 아티팩트 부품 가운데 하나만 가리키는지, 노드 id 가 Figma 형식인지, 아티팩트 항목이 있으면 기록에 아티팩트 slug 가 있는지, `Foundations` 의 아티팩트 항목이 `tokens` 인지 본다. 해시가 주석 · 줄바꿈 · JSX 주석에는 그대로이고 코드 · 글자 안의 공백 · 테스트가 아닌 파일이 바뀌면 달라지는지, 테스트 파일은 보지 않는지 본다 |
 | `apps/mobile/scripts/__tests__/app-tokens.test.ts` | 결정 10: 앱 토큰의 테마가 `job-themes.json` 의 여섯 테마와 이름 · 차례가 같고, 색 이름과 값이 `theme-vars.ts` 가 테마마다 내는 CSS 변수와 같은지 본다. 글자 스타일이 글자 표의 크기 × 굵기 전부인지, 글꼴 파일이 굵기마다 하나씩 있는지, 모든 토큰에 쓰임이 있는지 본다 |
+| `apps/web/scripts/__tests__/design-system.test.mjs` | 결정 11 · 13: 기록이 웹 디자인 시스템 아티팩트를 가리키고, 웹 토큰 · 묶는 방법 · 부품 파일마다 항목이 하나이며, 올린 뒤 해시가 바뀐 항목이 없는지 본다. 공용 부품 파일이 내보내는 부품마다 카드가 있고, 카드 이름 · 차례가 그 파일의 부품과 같으며, 카드를 그리면 던지지 않고 내용이 나오는지 본다. 묶음이 웹 부품을 모두 내보내고 첫 줄에 카드가 있는 부품만 적는지, 아티팩트의 크기 한도 안이고 `</script` · `<!--` 가 없는지, 환경 변수 값을 싣지 않는지, React 19 를 classic script 둘로 묶는지 본다. 카드 문서마다 묶음의 `__modules` 에서 모듈을 꺼내고 한 문서 한도 안인지 본다 |
 | `apps/web/scripts/__tests__/design-tokens.test.mjs` | 결정 10: 웹 토큰이 `globals.css` 의 색을 빠짐없이 옮기고, 다크 블록에 다시 적지 않은 색은 라이트 값을 다크로 쓰는지 본다. 다크 테마 id 가 웹 CSS 의 `data-theme` 값과 같은지, 글자 스타일이 웹 Tailwind 설정의 크기 × 굵기 전부인지, 글꼴의 굵기 범위가 웹이 쓰는 Pretendard CSS 와 같은지 본다 |
 
 ## 열린 질문
@@ -213,3 +257,5 @@ Pretendard 로 그릴 수 있다.
   더했다(사용자 선택, #1476)
 - (2026-12-08) 결정 9 의 기록 파일을 `design-record` 로 바꾸고 항목이 아티팩트 부품도 가리키게 했다. 토큰을 코드에서 만들어 앱 · 웹 디자인
   시스템 아티팩트로 옮겼다(결정 10, #1476)
+- ADR-465 (2026-12-08): 웹 부품을 전부 묶고 카드는 공용 부품만 만드는 결정 11, 표본 값을 데모 데이터로 하는 결정 12, 웹 부품과 웹
+  토큰도 기록이 막는 결정 13 을 더했다(사용자 선택 · 지시, #1483)

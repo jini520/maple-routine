@@ -1,11 +1,10 @@
 // 웹 디자인 시스템 아티팩트에 올릴 `project/tokens.json` 과 `project/fonts/` 를 만든다. 색은 `src/app/globals.css` 의 라이트 · 다크 값,
 // 글자는 `tailwind.config.cjs`(앱과 같은 표에 `3xl` 을 더한 것), 간격 · 모서리는 Tailwind 테마의 값이다.
 //
-// 저장소 루트에서 돌린다. 만든 파일을 아티팩트에 올리는 법은 `docs/foundation/design-system/figma.md` 의 `코드와 맞추기` 에 있다.
-//   node apps/web/scripts/design-tokens.mjs <내보낼 폴더>
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+// `design-system.mjs build` 가 묶음과 함께 부른다. 올리는 법은 `docs/foundation/design-system/figma.md` 의 `웹 디자인 시스템 다시 올리기` 에 있다.
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { basename, dirname, join, resolve } from 'node:path'
+import { dirname, join } from 'node:path'
 
 /** 간격 토큰으로 보일 배수. Tailwind 는 아무 배수나 받아서, 웹 코드의 `p-*` · `gap-*` · `m-*` 에 나오는 단계만 골라 보인다 */
 const SPACING_STEPS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 8, 10, 11, 12, 14, 16]
@@ -166,23 +165,3 @@ export function buildWebTokens({ webRoot, synced }) {
     },
   }
 }
-
-function main() {
-  const out = process.argv[2]
-  if (!out) {
-    console.error('쓰는 법: node apps/web/scripts/design-tokens.mjs <내보낼 폴더>')
-    process.exit(1)
-  }
-  const webRoot = join(import.meta.dirname, '..')
-  const project = join(resolve(out), 'project')
-  mkdirSync(join(project, 'fonts'), { recursive: true })
-
-  const tokens = buildWebTokens({ webRoot, synced: new Date().toISOString().slice(0, 10) })
-  writeFileSync(join(project, 'tokens.json'), `${JSON.stringify(tokens, null, 2)}\n`)
-  for (const font of tokens.type.fonts) {
-    copyFileSync(packageFile(webRoot, `pretendard/dist/web/variable/woff2/${basename(font.file)}`), join(project, font.file))
-  }
-  console.log(`${join(project, 'tokens.json')} · 색 ${tokens.color.tokens.length} · 글꼴 ${tokens.type.fonts.length}`)
-}
-
-if (basename(process.argv[1] ?? '') === 'design-tokens.mjs') main()

@@ -1,11 +1,10 @@
 'use client'
 
+import { CARET_HEIGHT, CARET_WIDTH } from '@maple-routine/core/lib/popover-anchor'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
 /** 앵커와 팝오버 판 사이. 꼬리(높이 7)가 이 사이에 든다 */
 const GAP = 12
-const CARET_WIDTH = 12
-const CARET_HEIGHT = 7
 /** 화면 끝과 판 사이에 남기는 여백 */
 const EDGE = 8
 /** 꼬리가 판의 둥근 모서리에 걸리지 않게 끝에서 떼는 폭 */

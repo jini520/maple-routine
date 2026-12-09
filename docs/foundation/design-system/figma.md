@@ -7,15 +7,15 @@ Figma 에 그리지 않고 아티팩트에 그린다(`design-system.md` 의 `시
 
 ## 디자인 시스템 아티팩트
 
-토큰(색 · 글자 · 간격 · 모서리)과 글꼴은 Figma 가 아니라 아래 두 아티팩트에 있다. 부품 · 아이콘 · 화면 그림은 Figma 에 있다.
+토큰(색 · 글자 · 간격 · 모서리)과 글꼴, 웹 부품은 Figma 가 아니라 아래 두 아티팩트에 있다. 앱 부품 · 아이콘 · 화면 그림은 Figma 에 있다.
 
 | 아티팩트 | 담는 것 |
 |---|---|
 | [앱 디자인 시스템](https://claude.ai/artifact/CNafC8yboqATsuyXFtuWP8) | 직업 테마 여섯의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 글꼴 파일 셋(400 · 600 · 700) |
-| [웹 디자인 시스템](https://claude.ai/artifact/LF3mpXjgguafhjQYVXe8rq) | 라이트 · 다크의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 가변 글꼴 파일 |
+| [웹 디자인 시스템](https://claude.ai/artifact/LF3mpXjgguafhjQYVXe8rq) | 라이트 · 다크의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 가변 글꼴 파일. 웹 부품 전부를 묶은 `components/bundle.js` 와 두 페이지 이상이 쓰는 부품의 미리보기 카드 |
 
-- 토큰은 코드에서 만든 `tokens.json` 을 올린 것이다. 아티팩트 페이지에서 토큰을 고치지 않는다. 다음에 코드에서 다시 만들면 페이지에서 고친
-  값이 사라진다.
+- 토큰은 코드에서 만든 `tokens.json` 을 올린 것이다. 웹 부품과 카드도 코드에서 만든 묶음이다. 아티팩트 페이지에서 고치지 않는다. 다음에
+  코드에서 다시 만들면 페이지에서 고친 값이 사라진다.
 - 아티팩트는 ASCII 테마 id 만 받아서 앱 테마에 id 를 붙였다(`mushmom` · `hontail` · `lete` · `ren` · `angelicbuster` · `blackmage`). 웹은
   `light` · `dark` 이고, 웹 CSS 가 다크를 고르는 `data-theme` 값과 같다.
 - Figma 의 `Foundations` 페이지와 변수 · 텍스트 스타일은 더 고치지 않는다. 토큰을 바꾸면 Figma 부품의 색과 글자는 옛 값으로 남는다.
@@ -36,7 +36,7 @@ Figma 에 그리지 않고 아티팩트에 그린다(`design-system.md` 의 `시
 |---|---|
 | `Foundations` | 색 변수(테마 여섯이 모드) · 텍스트 스타일 · 모서리 · 간격 · 아이콘. 아이콘 묶음 `Icon set` 이 `atoms/Icon` 의 사본이다. 아이콘 말고는 아티팩트로 옮겨 더 고치지 않는다 |
 | `App/Atoms` · `App/Molecules` · `App/Organisms` · `App/Templates` | 앱 부품. 코드의 `components/` 계층과 같다 |
-| `Web/Atoms` · `Web/Molecules` · `Web/Organisms` · `Web/Templates` | 웹 부품. 두 페이지 이상이 쓰는 것만 둔다. 한 화면만 쓰는 부품은 그 화면 페이지에 둔다 |
+| `Web/Atoms` · `Web/Molecules` · `Web/Organisms` · `Web/Templates` | 웹 부품. 두 페이지 이상이 쓰는 것만 둔다. 한 화면만 쓰는 부품은 그 화면 페이지에 둔다. 웹 디자인 시스템 아티팩트로 옮겨 더 고치지 않는다 |
 | `App/<화면>` · `Web/<화면>` | 화면 하나마다 페이지 하나. `<화면> · 부품` 섹션에 그 화면에서만 쓰는 부품, `<화면> · 화면` 섹션에 화면을 둔다 |
 | `App/Modal` · `Web/Modal` | 앱과 웹에 뜨는 창 · 시트를 화면 묶음마다 한데 모은 목록. 앱은 테마 여섯, 웹은 라이트 · 다크로 나란히 놓는다. 부품을 새로 만들지 않고 각 화면 페이지의 부품 인스턴스만 놓는다. 창을 더하거나 고치면 화면 페이지의 부품을 고치고 이 목록에 그 인스턴스를 더한다 |
 
@@ -71,6 +71,7 @@ Figma 의 글꼴은 Noto Sans KR 이고 Pretendard 로 바꾸지 않는다. Figm
 - 그 화면의 페이지(`App/<화면>` · `Web/<화면>`)의 부품과 화면을 고른 모양으로 바꾼다. 화면은 부품 인스턴스로 놓고, 부품을 떼어 내(detach)
   고치지 않는다. 떼어 내면 부품이 바뀌어도 따라가지 않는다.
 - 새 부품은 그 화면의 `<화면> · 부품` 섹션이나 계층 페이지에 만들고, 창 · 시트면 `App/Modal` · `Web/Modal` 목록에도 인스턴스를 놓는다.
+  두 페이지 이상이 쓰는 웹 부품은 Figma 에 그리지 않고 카드를 쓴 뒤 웹 디자인 시스템을 다시 올린다(`웹 디자인 시스템 다시 올리기`).
 - 앱 화면은 같은 틀을 테마 여섯으로, 웹 화면은 라이트 · 다크로 놓는다. 앱은 틀마다 `Color` 컬렉션의 모드를 테마 하나로 고르고, 배경 그림이
   있는 테마(혼테일 · 검은마법사)는 `apps/mobile/src/assets/themes/` 의 그림을 깐다.
 - 앱 화면의 머리 · 데모 캐릭터 그림의 방향은 `design-system.md` 의 `시안` 과 같게 그린다. Figma 에서는 `DataFreshness` 를 숨기지 않고
@@ -83,7 +84,7 @@ Figma 의 글꼴은 Noto Sans KR 이고 Pretendard 로 바꾸지 않는다. Figm
 
 1. 코드를 고친다.
 2. 그림을 맞춘다. 부품은 Figma 의 그 부품을 읽고 코드에 맞춰 고친다. 사람이 Figma 에서 고친 것이 있을 수 있어서, 고치기 전에 그 노드를
-   읽는다. 토큰은 아래 `토큰 다시 올리기` 대로 코드에서 다시 만들어 올린다.
+   읽는다. 토큰은 아래 `앱 토큰 다시 올리기` 대로 코드에서 다시 만들어 올린다.
 3. 기록 파일에 그 항목의 해시와 그림의 자리를 적는다(스크립트로).
 4. 정책 테스트를 돌린다.
 
@@ -91,25 +92,64 @@ Figma 의 글꼴은 Noto Sans KR 이고 Pretendard 로 바꾸지 않는다. Figm
 - 주석만 고친 것은 해시가 그대로라 그림 작업이 필요 없다.
 - 새 부품을 만들면 Figma 에도 그리고 기록에 더한다. 부품을 지우면 Figma 에서도 지우고 기록에서 뺀다.
 - 앱 부품과 토큰은 모두 옮겼다(#1215). 기록에 아직 안 옮긴 항목(`pending`)이 있으면 테스트가 실패한다.
-- 웹 토큰(`apps/web/src/app/globals.css` 의 색 · `apps/web/tailwind.config.cjs`)은 기록이 보지 않는다. 바꾸면 같은 작업에서 웹 디자인
-  시스템에 다시 올린다.
+- 웹은 기록 파일이 따로 있다. 웹 부품(`apps/web/src/components/`) · 카드(`apps/web/design-system/`) · 웹 토큰(`apps/web/src/app/globals.css` ·
+  `apps/web/tailwind.config.cjs`)을 바꾸면 아래 `웹 디자인 시스템 다시 올리기` 대로 같은 작업에서 다시 올린다.
 
-### 토큰 다시 올리기
+### 앱 토큰 다시 올리기
 
 저장소 루트에서 돌린다. 폴더는 외장 SSD 의 임시 폴더로 준다.
 
 ```bash
 node apps/mobile/scripts/design-tokens.mjs /Volumes/MapleDev/tmp/<세션 id>/design-app
-node apps/web/scripts/design-tokens.mjs /Volumes/MapleDev/tmp/<세션 id>/design-web
 ```
 
-준 폴더 아래 `project/tokens.json` 과 `project/fonts/` 가 생긴다. 그 파일을 아티팩트 MCP 의 `publish_files`(mode `patch`)로 그 디자인
+준 폴더 아래 `project/tokens.json` 과 `project/fonts/` 가 생긴다. 그 파일을 아티팩트 MCP 의 `publish_files`(mode `patch`)로 앱 디자인
 시스템의 같은 경로에 올린다. 마지막 호출에는 아티팩트의 `project/design-system.json` 을 바로 전에 다시 읽어 `lastChange` 만 고쳐 함께
-올린다. 색인을 미리 읽어 두었다가 올리면 그사이 페이지에서 바뀐 것을 덮는다. 앱 토큰을 올렸으면 기록에 적는다.
+올린다. 색인을 미리 읽어 두었다가 올리면 그사이 페이지에서 바뀐 것을 덮는다. 올렸으면 기록에 적는다.
 
 ```bash
 node apps/mobile/scripts/design-record.mjs record Foundations tokens
 ```
+
+### 웹 디자인 시스템 다시 올리기
+
+저장소 루트에서 돌린다. 폴더는 외장 SSD 의 임시 폴더로 준다.
+
+```bash
+node apps/web/scripts/design-system.mjs status
+node apps/web/scripts/design-system.mjs build /Volumes/MapleDev/tmp/<세션 id>/design-web
+```
+
+`status` 는 올린 뒤 바뀐 항목을 알린다. `build` 는 준 폴더 아래 `project/` 에 웹 디자인 시스템의 같은 경로로 올릴 파일을 만든다.
+
+| 경로 | 담는 것 |
+|---|---|
+| `tokens.json` · `fonts/` | 웹 토큰과 Pretendard 가변 글꼴 |
+| `components/bundle.js` · `bundle.css` · `index.d.ts` | 웹 부품 전부의 묶음, `globals.css` 를 웹 빌드와 같은 Tailwind 설정으로 컴파일한 CSS, 부품의 props 타입 |
+| `components/lib/react.js` · `react-dom.js` | 웹이 쓰는 React 19. 아티팩트가 기본으로 싣는 React 18 대신 쓴다 |
+| `components/<부품>/preview.html` · `README.md` | 두 페이지 이상이 쓰는 부품의 미리보기 카드와 props 설명 |
+| `game-images/` | 카드가 그리는 보스 · 아이템 그림. 운영 서버에서 받아 `<폴더>/game-images-cache/` 에 두고 다음에는 다시 받지 않는다 |
+
+1. `project/` 의 파일을 아티팩트 MCP 의 `publish_files`(mode `patch`)로 올린다. 한 번에 256 개까지라 나눠 올린다. 지운 부품의
+   카드는 `remove` 로 걷는다.
+2. 마지막 호출에는 `project/design-system.json` 을 바로 전에 다시 읽어 `libraries` 를 `<폴더>/libraries.json` 의 값으로, `lastChange`
+   를 고쳐 함께 올린다. 색인을 미리 읽어 두었다가 올리면 그사이 페이지에서 바뀐 것을 덮는다.
+3. 아티팩트를 열어 바꾼 부품의 카드가 그려지는지 본다.
+4. 기록에 적는다. 지금 소스의 해시가 모든 항목에 들어간다.
+
+```bash
+node apps/web/scripts/design-system.mjs record
+```
+
+- mode `replace` 로 올리지 않는다. 데모 캐릭터 그림(`project/demo-images/`)은 Figma 화면에서 한 번 옮겨 올린 것이라 `build` 가 만들지
+  않는다.
+- 카드는 `apps/web/design-system/previews/` 에 부품 파일과 같은 경로(`molecules/BossIcon.tsx`)로 쓰고 `cards` 를 내보낸다. 키는 그 파일이
+  내보내는 부품 이름을 같은 차례로 쓰고, 카드마다 높이와 그리는 함수를 둔다. 넓은 부품은 그릴 폭(`width`)을 주면 줄여서 보인다.
+- 카드의 값은 `apps/web/design-system/demo.ts` 의 데모 캐릭터 · 메이플 ID · 드롭 가격 · 보관함 아이템 · 파티 인원, `notices.ts` 의 운영
+  공지, 테스트 fixture 로 시작한 게임 데이터 표에서 고른다([[ADR-086]] 결정 12). 셋에 없는 기록 값은 지어 넣지 않고 사용자에게 묻는다.
+- 카드는 가져오는 모듈을 묶음과 함께 쓴다. 묶음이 카드가 가져오는 모듈을 `__modules` 로 내보내고 카드 문서는 거기서 꺼낸다. 그래서 카드는
+  이름으로만 가져온다(`import { X } from …`). `default` · `* as` 로 가져오면 `build` 가 멈춘다([[ADR-086]] 결정 11).
+- 묶음은 `process.env` 를 빈 값으로 묶는다. 넥슨 개발자 키 같은 빌드 값이 아티팩트에 실리지 않게 하기 위해서다.
 
 ### 기록 파일과 스크립트
 
@@ -119,7 +159,10 @@ node apps/mobile/scripts/design-record.mjs record Foundations tokens
 | `apps/mobile/scripts/design-record.mjs` | 해시를 계산하고 기록을 고치는 스크립트 |
 | `apps/mobile/scripts/__tests__/design-record.test.mjs` | 정책 테스트. 부품 폴더와 기록 항목이 일대일인지, 맞춘 항목의 해시가 지금 소스와 같은지 본다 |
 | `apps/mobile/scripts/app-tokens.ts` · `design-tokens.mjs` | 앱 코드에서 앱 디자인 시스템의 `tokens.json` 과 글꼴 파일을 만든다. `.mjs` 가 `.ts` 를 esbuild 로 묶어 돌린다 |
-| `apps/web/scripts/design-tokens.mjs` | 웹 코드에서 웹 디자인 시스템의 `tokens.json` 과 글꼴 파일을 만든다 |
+| `apps/web/scripts/design-record.json` | 웹 디자인 시스템을 올린 때의 해시. 항목은 웹 토큰(`Tokens`) · 묶는 방법(`Bundle`) · 웹 부품 파일(`atoms/Button`)이다. `artifact` 는 웹 디자인 시스템 아티팩트의 slug |
+| `apps/web/scripts/design-system.mjs` | 웹 디자인 시스템에 올릴 파일을 만들고, 해시를 계산하고 기록을 고치는 스크립트 |
+| `apps/web/scripts/design-tokens.mjs` | 웹 코드에서 웹 디자인 시스템의 `tokens.json` 을 만든다. `design-system.mjs` 가 부른다 |
+| `apps/web/scripts/__tests__/design-system.test.mjs` | 정책 테스트. 올린 뒤 바뀐 항목이 없는지, 공용 부품마다 카드가 있고 그려지는지, 묶음이 아티팩트 한도 안인지 본다 |
 
 - 항목은 부품 폴더마다 하나(`atoms/Button`)이고, 토큰 세 파일은 `Foundations` 한 항목이다.
 - 항목은 그림의 자리를 하나만 가진다. Figma 에 있으면 `node` 이고 그 부품의 컴포넌트 세트(변형이 없으면 컴포넌트)의 노드 id 다. `atoms/Icon` 은
@@ -133,6 +176,9 @@ node apps/mobile/scripts/design-record.mjs record Foundations tokens
   단풍잎 · 가방 · 카카오톡 · 수익 · 원 없는 물음표 그림의 좌표, 난이도 배지 색, 고가 드롭의 오로라 색, 시각 휠의 시 · 분 값, 도넛 조각의 경로가 웹과 함께
   쓰려고 그 파일에 있어서, 폴더만 보면 값을 고쳐도 해시가 그대로다. 폴더 밖 파일은 `design-record.mjs` 의
   `SHARED_FILES` 에 적는다.
+- 웹 기록의 해시는 앱과 같은 방법(`scripts/design-hash.mjs`)으로 계산한다. 부품 파일 항목은 그 파일과 카드 파일을, `Tokens` 는 `globals.css` ·
+  `tailwind.config.cjs` 와 `packages/tokens/` 의 파일을, `Bundle` 은 `design-system.mjs` · `design-tokens.mjs` 와 `apps/web/design-system/` 바로
+  아래 파일(데모 값 · 카드 틀)을 본다. 웹 부품이 쓰는 글자 계단 · 아이콘 좌표 · 배지 색이 `packages/tokens/` 에 있어서 함께 본다.
 - 기록 파일을 `apps/mobile/src/components/` 에 두지 않는다. 그 바로 아래에는 계층 디렉터리만 둔다(`layer-dependencies.test.ts`). 해시를 계산하는
   함수를 스크립트와 테스트가 함께 써야 해서 셋을 `scripts/` 에 모았다.
 
