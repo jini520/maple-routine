@@ -389,6 +389,7 @@ describe('화면 해시', () => {
       'src/app/UpdatePromptModal.tsx': 'export function UpdatePromptModal() { return null }\n',
       'src/app/stats/StatsScreen.tsx': 'export function StatsScreen() { return null }\n',
       'src/app/stats/reveal.ts': 'export const REVEAL = 1\n',
+      'src/hooks/useGuard.ts': 'export function useGuard() { return null }\n',
       'design-system/screens/today/TodayScreen.tsx': 'export function TodayScreen() { return 1 }\n',
       'design-system/canvas/today.tsx': 'export const page = { name: "App/today" }\n',
       'design-system/canvas/Board.tsx': 'export function Board() { return null }\n',
@@ -399,7 +400,7 @@ describe('화면 해시', () => {
       'global.css': '.a { color: red }\n',
       'design-system/canvas/pages.json': JSON.stringify({
         pages: {
-          'App/today': { file: 'today', owns: ['today/', 'UpdatePromptModal.tsx'], uses: ['stats/reveal.ts'] },
+          'App/today': { file: 'today', owns: ['today/', 'UpdatePromptModal.tsx'], uses: ['stats/reveal.ts'], reads: ['hooks/useGuard.ts'] },
           'App/통계': { file: 'stats', owns: ['stats/'] },
         },
         unowned: {},
@@ -417,12 +418,13 @@ describe('화면 해시', () => {
 
   const change = (file) => writeFileSync(join(root, file), `${readFileSync(join(root, file), 'utf8')}export const changed = 1\n`)
 
-  it('페이지는 맡거나 쓰는 앱 화면 파일 · 같은 경로의 화면 판 · 페이지 정의가 바뀌면 달라진다', () => {
+  it('페이지는 맡거나 쓰는 앱 화면 파일 · 읽는 src/app 밖 파일 · 같은 경로의 화면 판 · 페이지 정의가 바뀌면 달라진다', () => {
     for (const file of [
       'src/app/today/TodayScreen.tsx',
       'src/app/today/widgets/layout.ts',
       'src/app/UpdatePromptModal.tsx',
       'src/app/stats/reveal.ts',
+      'src/hooks/useGuard.ts',
       'design-system/screens/today/TodayScreen.tsx',
       'design-system/canvas/today.tsx',
     ]) {
