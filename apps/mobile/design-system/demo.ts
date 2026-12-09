@@ -4,6 +4,7 @@
  * `project/demo-images/` 에 올린다. 아티팩트는 밖의 그림 주소를 불러오지 않는다
  */
 import type { MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
+import type { BossDifficulty } from '@maple-routine/core/types'
 import type { MapleCharacter } from '@maple-routine/core/types/character'
 import type { LookAction, LookEmotion } from '@maple-routine/core/types/figure-motion'
 
@@ -114,6 +115,31 @@ export const TAYO: DemoCharacter = {
 
 /** 데모 캐릭터 여섯. 데모 데이터의 차례 그대로다 */
 export const DEMO_CHARACTERS: readonly DemoCharacter[] = [ADELE, KANG_EUNHO, JINGYEOK_CANNON, SENA, CHEONGMYO, TAYO]
+
+/** 게임 내 스케줄러에 등록한 주간 보스. 보스 스케줄러 장면과 같은 열둘이다 */
+export const DEMO_WEEKLY_BOSSES: readonly (readonly [string, BossDifficulty])[] = [
+  ['lotus', 'extreme'],
+  ['verus_hilla', 'hard'],
+  ['darknell', 'hard'],
+  ['chosen_seren', 'extreme'],
+  ['guardian_kalos', 'extreme'],
+  ['first_adversary', 'extreme'],
+  ['kaling', 'extreme'],
+  ['radiant_malefic_star', 'hard'],
+  ['bellona', 'hard'],
+  ['limbo', 'extreme'],
+  ['bardrix', 'extreme'],
+  ['jupiter', 'hard'],
+]
+
+/** 캐릭터마다 이번 주(11월 26일 목요일)에 잡은 보스. Figma 보스 수입의 보스 줄과 가계부의 결정석 줄이 이 처치다 */
+export const DEMO_WEEKLY_CLEARED: Readonly<Record<string, readonly string[]>> = {
+  [KANG_EUNHO.ocid]: ['lotus', 'darknell', 'chosen_seren', 'guardian_kalos', 'radiant_malefic_star', 'limbo', 'bardrix'],
+  [JINGYEOK_CANNON.ocid]: ['verus_hilla', 'darknell', 'jupiter'],
+  [SENA.ocid]: ['lotus'],
+  [CHEONGMYO.ocid]: ['guardian_kalos', 'bellona'],
+  [TAYO.ocid]: ['bellona'],
+}
 
 /**
  * 드롭 아이템 key → 판매가(메소). 앞 다섯은 사용자가 준 값이고 나머지는 운영 서버 드롭 시세의 60일 중앙값이다(데모 데이터의
