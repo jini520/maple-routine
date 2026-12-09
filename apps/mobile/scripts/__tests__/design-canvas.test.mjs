@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import vm from 'node:vm'
 
 import * as React from 'react'
-import { createElement } from 'react'
+import { act, createElement } from 'react'
 import * as ReactDOM from 'react-dom'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
@@ -19,6 +19,9 @@ import { CANVAS_LIMITS, SCREENS_NAMESPACE, buildCanvasFiles, buildScreensBundle,
 
 // jest 가 이 파일을 CJS 로 바꿔 돌려서 `__dirname` 이 있다. 실행한 폴더가 아니라 이 파일 기준으로 앱 폴더를 잡는다.
 const ROOT = join(__dirname, '..', '..')
+
+// jsdom 은 ESM 전용 패키지를 가져와서 jest 의 require 로는 못 읽는다. jest 가 갈아 끼우지 않은 node 의 require 로 읽는다
+const { JSDOM } = process.getBuiltinModule('node:module').createRequire(__filename)('jsdom')
 
 /** 캔버스에 함께 올리는 그림의 주소. node 에서 그리면 묶음 자리를 몰라서 두 단계 위(`../../`)를 쓴다(`design-system/demo.ts`) */
 const CANVAS_IMAGE = /^(\.\.\/\.\.\/(game-images\/[0-9a-f]{64}\.(png|webp|jpg)|demo-images\/[\w-]+\.png)$|data:image\/)/
@@ -48,6 +51,48 @@ function exportedComponents(file) {
     }
   }
   return names.filter((name) => /^[A-Z][a-z]/.test(name))
+}
+
+/**
+ * 칸 하나를 jsdom 문서에 그린 상자. 효과 · 포털까지 돈 뒤의 DOM 이다. 그리는 동안만 브라우저 전역을 jsdom 으로 채운다
+ * @example const box = await renderInDom(cell.render())
+ */
+async function renderInDom(element) {
+  const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true })
+  const globals = {
+    window: dom.window,
+    document: dom.window.document,
+    navigator: dom.window.navigator,
+    getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
+    MutationObserver: dom.window.MutationObserver,
+    requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
+    cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
+    ResizeObserver: class {
+      observe() {}
+      disconnect() {}
+    },
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+  const saved = Object.fromEntries(Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]))
+  Object.assign(globalThis, globals)
+  try {
+    // 문서가 있는지는 React DOM 을 처음 읽을 때 정해진다. 브라우저 전역을 채운 뒤에 읽는다
+    const { createRoot } = require('react-dom/client')
+    const box = dom.window.document.createElement('div')
+    dom.window.document.body.append(box)
+    // 그리다 던진 것이 여럿이면 act 가 묶어 던진다. 첫 것을 꺼내야 무엇이 던졌는지 보인다
+    try {
+      await act(async () => createRoot(box).render(element))
+    } catch (error) {
+      throw error.errors?.[0] ?? error
+    }
+    return box
+  } finally {
+    for (const [key, descriptor] of Object.entries(saved)) {
+      if (descriptor === undefined) delete globalThis[key]
+      else Object.defineProperty(globalThis, key, descriptor)
+    }
+  }
 }
 
 /** 맡은 경로(`today/` 는 폴더, 나머지는 파일)에 드는지 */
@@ -216,6 +261,22 @@ describe('캔버스 화면', () => {
     expect(tiles.filter(([code, src]) => !src.endsWith(`demo-images/adele-look-${code}.png`))).toEqual([])
   }, 60_000)
 
+  // 앱은 ＋ 를 포털로 하단 바 뒤에 그려 바까지 덮는다. 화면 안에 그리면 뒤에 그리는 하단 바 아래에 깔려 스크림이 바를 덮지 못한다
+  it('탭 화면에서 바 위 층(＋ 스크림)은 하단 바 뒤에 그려진다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const cell = loaded.pages
+      .flatMap((page) => page.rows.flat())
+      .flatMap((board) => loaded.layout(board).cells)
+      .find((one) => one.label.endsWith('추가 메뉴 열림'))
+    const box = await renderInDom(cell.render())
+    const bar = box.querySelector('[data-testid="bottom-bar"]')
+    const scrim = box.querySelector('[data-testid="speed-dial-scrim"]')
+
+    expect(bar).not.toBeNull()
+    expect(scrim).not.toBeNull()
+    expect(bar.compareDocumentPosition(scrim) & bar.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  }, 60_000)
+
   // 캔버스 하나에 파일 512 개까지 둔다. 캔버스 화면 · 그림 · 두 디자인 시스템이 함께 든다
   it('캔버스 색인과 캔버스 화면은 캔버스 화면마다 한 파일이고, 색인의 크기가 그린 크기와 같다', async () => {
     const loaded = await loadCanvas(ROOT)
@@ -298,6 +359,33 @@ describe('화면 묶음', () => {
     } finally {
       warnings.mockRestore()
     }
+  }, 60_000)
+
+  // 캔버스는 화면 묶음을 제가 싣는 React 18 로 그린다. React 18 은 함수 부품에 단 ref 를 props 로 넘기지 않아서, props 로 받은 ref 는
+  // 늘 비어 있다. 그 ref 로 재는 부품은 캔버스에서만 재지 못한 채 남는다
+  it('캔버스가 그리는 React 18 에 맞게, 묶음의 함수 부품은 ref 를 props 로 받지 않는다', async () => {
+    const { inputs } = await buildScreensBundle(ROOT)
+    const sources = inputs.filter((input) => /\.tsx?$/.test(input) && !input.includes('node_modules/')).map((input) => join(ROOT, input))
+    const takesRef = (parameter) =>
+      (ts.isObjectBindingPattern(parameter.name) &&
+        parameter.name.elements.some((element) => (element.propertyName ?? element.name).getText() === 'ref')) ||
+      (parameter.type !== undefined &&
+        ts.isTypeLiteralNode(parameter.type) &&
+        parameter.type.members.some((member) => member.name?.getText() === 'ref'))
+    const found = []
+    for (const file of sources.filter((path) => existsSync(path))) {
+      const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+      const visit = (node) => {
+        if (ts.isFunctionLike(node) && node.parameters.length > 0 && takesRef(node.parameters[0])) {
+          found.push(`${file.slice(ROOT.length + 1)}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`)
+        }
+        ts.forEachChild(node, visit)
+      }
+      visit(source)
+    }
+
+    expect(sources.length).toBeGreaterThan(0)
+    expect(found).toEqual([])
   }, 60_000)
 
   // 캔버스는 설치한 디자인 시스템의 글꼴을 화면에 싣지 않는다. 싣지 않으면 글자가 시스템 글꼴로 그려진다
