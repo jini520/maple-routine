@@ -9,7 +9,7 @@
     },
     "Bundle": {
       "part": "bundle",
-      "hash": "dcb76718995be6f1"
+      "hash": "500d06ace9291746"
     },
     "atoms/AnimatedNumber": {
       "part": "AnimatedNumber",
@@ -129,7 +129,7 @@
     },
     "molecules/Fab": {
       "part": "Fab",
-      "hash": "ab5c4e306c6a75dc"
+      "hash": "fd57c9e82097cbe8"
     },
     "molecules/FadedIllustration": {
       "part": "FadedIllustration",
@@ -354,7 +354,7 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "49d6ff4f72333b37"
+      "hash": "c9856b4596dd4645"
     },
     "App/today": {
       "hash": "be20db05535727d5"
@@ -368,7 +368,9 @@
     "App/보스 스케줄러": {
       "hash": "4cf831fdf1afa299"
     },
-    "App/보스 수입": "pending",
+    "App/보스 수입": {
+      "hash": "a7813dd2a80a637e"
+    },
     "App/가계부": "pending",
     "App/통계": "pending",
     "App/인벤토리": "pending",
