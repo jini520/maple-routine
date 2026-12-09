@@ -1,6 +1,6 @@
 // 웹 보스 수입. 앱과 같은 값(core `profit-view`)을 왼쪽 레일 카드 · 오른쪽 상세의 두 열 줄 · 요약 띠에 펼칠 때 웹에서 정한 것을 본다.
-// 고를 수 없는 카드, 키 없는 계정의 흐린 카드, 고가 드롭의 빛, 금액 대신 서는 배지, 드롭 칩이 서는 조건, 고칠 수 없는 파티 요약, 주차 줄의
-// 상태, 캐릭터가 없을 때의 제목 줄이다.
+// 고를 수 없는 카드, 키 없는 계정의 흐린 카드, 고가 드롭의 빛, 금액 위 칸과 상관없는 카드 높이, 금액 대신 서는 배지, 드롭 칩이 서는 조건,
+// 고칠 수 없는 파티 요약, 주차 줄의 상태, 캐릭터가 없을 때의 제목 줄이다.
 import type { CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
 import type { BossProfitWeeklySubtotal } from '@maple-routine/core/features/boss-profit/period-snapshot'
 import type { BossRowParty, CharacterCardFacts, PeriodSummaryFacts } from '@maple-routine/core/features/boss-profit/profit-view'
@@ -120,6 +120,28 @@ describe('레일 카드', () => {
     const item = html(<ProfitRailCard group={GROUP} facts={facts({ hasItemRevenue: true })} issue={undefined} selected={false} onSelect={noop} />)
     expect(item).not.toContain('data-sheen')
     expect(item).toContain('text-accent-ink')
+  })
+
+  it('금액 위 칸이 없는 카드도 금액 묶음이 두 줄 높이를 잡아 칸이 있는 카드와 높이가 같고, 빈 칸 없이 금액이 그 가운데에 선다', () => {
+    const card = (overrides: Partial<CharacterCardFacts>) =>
+      html(<ProfitRailCard group={GROUP} facts={facts(overrides)} issue={overrides.badgeIssue} selected={false} onSelect={noop} />)
+    const stackOf = (markup: string) => markup.match(/class="([^"]*flex-col items-end[^"]*)"/)?.[1] ?? ''
+    const plain = card({})
+    const valuable = card({ hasValuable: true, valuableDrops: [DROP] })
+    const failed = card({ badgeIssue: 'failed' })
+
+    const stack = stackOf(plain)
+    const rowHeight = Number(plain.match(/[" ]h-\[(\d+)px\]/)?.[1])
+    const gap = Number(stack.match(/(?:^| )gap-(\d+(?:\.\d+)?)(?: |$)/)?.[1]) * 4
+    expect(stack).toContain(`min-h-[${rowHeight * 2 + gap}px]`)
+    expect(stack).toContain('justify-center')
+    expect(stackOf(valuable)).toBe(stack)
+    expect(stackOf(failed)).toBe(stack)
+
+    const rows = (markup: string) => markup.match(new RegExp(`[" ]h-\\[${rowHeight}px\\]`, 'g'))?.length ?? 0
+    expect(rows(plain)).toBe(1)
+    expect(rows(valuable)).toBe(2)
+    expect(rows(failed)).toBe(2)
   })
 })
 
