@@ -11,22 +11,18 @@ import {
   BUTTON_VARIANT_TEXT_CLASS,
   buttonTextSizeClass,
 } from '../../../src/components/atoms/Button/variants'
-import { Pressable, View } from '../../native'
+import { joinClass, Pressable, View } from '../../native'
 import { Spinner } from './Spinner'
 import { Text } from './Text'
 
 /** 라벨 자리에 서므로 크기는 라벨 글자와 같은 16px 이다 */
 const BUSY_SPINNER_SIZE = 16
 
-function join(base: string, extra: string | undefined): string {
-  return extra === undefined ? base : `${base} ${extra}`
-}
-
 export function Button({ variant, size = 'md', className, busy = false, children, ...rest }: ButtonProps): React.JSX.Element {
   // 라벨을 지우지 않고 가린다. 자리를 그대로 차지해야 버튼 폭이 안 준다
-  const label = join(join(BUTTON_VARIANT_TEXT_CLASS[variant], buttonTextSizeClass(variant, size)), busy ? 'opacity-0' : undefined)
+  const label = joinClass(joinClass(BUTTON_VARIANT_TEXT_CLASS[variant], buttonTextSizeClass(variant, size)), busy ? 'opacity-0' : undefined)
   return (
-    <Pressable role="button" aria-busy={busy} className={join(join(BUTTON_VARIANT_CLASS[variant], BUTTON_SIZE_CLASS[size]), className)} {...rest}>
+    <Pressable role="button" aria-busy={busy} className={joinClass(joinClass(BUTTON_VARIANT_CLASS[variant], BUTTON_SIZE_CLASS[size]), className)} {...rest}>
       {Children.map(children, (child) =>
         typeof child === 'string' || typeof child === 'number' ? <Text className={label}>{child}</Text> : child,
       )}

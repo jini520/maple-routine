@@ -8,7 +8,7 @@
     },
     "Bundle": {
       "part": "bundle",
-      "hash": "b8a3a31210a870a5"
+      "hash": "88a1ebda9f23c7ee"
     },
     "atoms/AnimatedNumber": {
       "part": "AnimatedNumber",
@@ -20,7 +20,7 @@
     },
     "atoms/Button": {
       "part": "Button",
-      "hash": "3c369fa0d9d9ed1f"
+      "hash": "e200987682fd5bb2"
     },
     "atoms/Card": {
       "part": "Card",
