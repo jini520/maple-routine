@@ -407,6 +407,30 @@ describe('캔버스 화면', () => {
     expect(checked.length).toBeGreaterThan(3)
   }, 120_000)
 
+  // 가계부와 통계는 한 데모 장부를 함께 그린다. 페이지마다 금액을 따로 적으면 같은 주 · 같은 달의 순수익이 두 페이지에서 갈린다
+  it('가계부와 통계의 같은 기간 장면은 기간 순수익 · 수입 · 지출이 같다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const cellOf = (pageName, label) =>
+      loaded.pages
+        .find((page) => page.name === pageName)
+        .rows.flat()
+        .filter((board) => board.kind === 'screens')
+        .flatMap((board) => loaded.layout(board).cells)
+        .find((cell) => cell.label === label)
+    /** 기간 합계 세 값. 부호 글자는 화면마다 달라 숫자와 단위만 남긴다 */
+    const totalsOf = (box, ids) => ids.map((id) => box.querySelector(`[data-testid="${id}"]`).textContent.replace(/[^0-9.,억조만]/g, ''))
+
+    for (const label of ['머쉬맘 · 주간 · 맨 위', '머쉬맘 · 월간 · 맨 위']) {
+      const cashbook = await renderInDom(cellOf('App/가계부', label).render())
+      const stats = await renderInDom(cellOf('App/통계', label).render())
+      const sources = stats.querySelector('[data-testid="stats-summary"]').querySelectorAll('.text-xs.font-semibold')
+      expect([label, ...totalsOf(stats, ['stats-summary-net']), ...[...sources].map((source) => source.textContent.replace(/[^0-9.,억조만]/g, ''))]).toEqual([
+        label,
+        ...totalsOf(cashbook, ['cashbook-summary-net', 'cashbook-summary-income', 'cashbook-summary-expense']),
+      ])
+    }
+  }, 120_000)
+
   // 캔버스 하나에 파일 512 개까지 둔다. 캔버스 화면 · 그림 · 두 디자인 시스템이 함께 든다
   it('캔버스 색인과 캔버스 화면은 캔버스 화면마다 한 파일이고, 색인의 크기가 그린 크기와 같다', async () => {
     const loaded = await loadCanvas(ROOT)
