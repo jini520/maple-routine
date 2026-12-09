@@ -17,6 +17,9 @@ import { buildAppTokens } from '../app-tokens'
 import { CANVAS_DIR, SCREENS_DIR, appScreenFiles, readPages, screenFiles } from '../design-record.mjs'
 import { CANVAS_LIMITS, SCREENS_NAMESPACE, buildCanvasFiles, buildScreensBundle, buildScreensStyles, loadCanvas } from '../design-canvas.mjs'
 import { POPOVER_GAP } from '../../src/components/molecules/Popover/popover-shape'
+import { resolveBottomBarSpace } from '../../src/lib/bottom-bar-metrics'
+import { FAB_LIFT_PX, resolveFabPlacement } from '../../src/lib/fab-metrics'
+import { DESIGN_BAR_EDGE, DESIGN_BOTTOM_SAFE_AREA_PX, DESIGN_SCREEN_LAYOUT } from '../../design-system/device'
 
 // jest 가 이 파일을 CJS 로 바꿔 돌려서 `__dirname` 이 있다. 실행한 폴더가 아니라 이 파일 기준으로 앱 폴더를 잡는다.
 const ROOT = join(__dirname, '..', '..')
@@ -354,6 +357,26 @@ describe('캔버스 화면', () => {
 
       expect([label, box.querySelectorAll('[data-popover-anchor]').length]).toEqual([label, 1])
       expect([label, box.querySelector(`[data-testid="${popover}"]`)?.style.top]).toEqual([label, `${trigger.top + trigger.height + POPOVER_GAP}px`])
+    }
+  }, 60_000)
+
+  // 앱의 떠 있는 원은 하단 바 위로 뜬다. 바를 모르고 화면 끝에 세우면 바의 오른쪽 칸을 덮는다
+  it('탭 화면의 떠 있는 원은 앱처럼 하단 바 위에 서고, 바가 없는 부품 칸에서는 칸 끝에서 뜬다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const cells = loaded.pages.flatMap((page) => page.rows.flat()).flatMap((board) => loaded.layout(board).cells)
+    const tab = resolveFabPlacement({
+      layout: DESIGN_SCREEN_LAYOUT,
+      bottomSafeAreaPx: DESIGN_BOTTOM_SAFE_AREA_PX,
+      barSpacePx: resolveBottomBarSpace(DESIGN_SCREEN_LAYOUT, DESIGN_BAR_EDGE).spacePx,
+    })
+
+    for (const [label, bottom] of [
+      ['머쉬맘 · 주간 · 맨 위', tab.bottomPx],
+      ['DropPriceFab', FAB_LIFT_PX],
+    ]) {
+      const cell = cells.find((one) => one.label === label)
+      const box = await renderInDom(cell.render())
+      expect([label, box.querySelector('[data-testid="drop-price-fab"]')?.style.bottom]).toEqual([label, `${bottom}px`])
     }
   }, 60_000)
 
