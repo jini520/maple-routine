@@ -15,7 +15,7 @@ import { useThemeAppearance } from '../../../theme/context'
 import { ProgressRing } from '../../atoms'
 
 import { isFullTurn, portraitRingArcPath, portraitRingSpan, ringRatio } from './portrait-arc'
-import { PORTRAIT_COMPACT, PORTRAIT_RAIL } from './portrait-metrics'
+import { PORTRAIT_COMPACT, PORTRAIT_RAIL, RING_STROKE_PROPS } from './portrait-metrics'
 
 /** 링 한 칸이 받는 값. `label` 은 `일일`·`주간`·`월간` 으로 접근성 이름에 들어간다. */
 export interface PortraitRingProgress {
@@ -23,12 +23,6 @@ export interface PortraitRingProgress {
   completed: number
   total: number
 }
-
-const RING_STROKE_PROPS = {
-  fill: 'none',
-  strokeWidth: PORTRAIT_RAIL.ringStroke,
-  strokeLinecap: 'round',
-} as const
 
 /** 한 바퀴는 호로 못 그린다(시작점과 끝점이 같다). 그 자리만 `Circle` 이다. */
 function FullRing(props: { testID: string; color: string }): React.JSX.Element {

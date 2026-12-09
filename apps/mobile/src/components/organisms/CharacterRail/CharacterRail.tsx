@@ -16,6 +16,7 @@ import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import { CharacterPortrait } from '../CharacterPortrait/CharacterPortrait'
 import { PORTRAIT_RAIL } from '../CharacterPortrait/portrait-metrics'
 import type { PortraitRingProgress } from '../CharacterPortrait/PortraitRing'
+import { RAIL_EDGE_PADDING } from './rail-edge'
 
 export interface CharacterRailEntry {
   ocid: string
@@ -38,9 +39,6 @@ export interface CharacterRailProps {
   selectedOcid: string
   onSelect: (ocid: string) => void
 }
-
-/** 첫 칸과 마지막 칸이 서는 자리(px). 화면 좌우 여백과 같은 값이어야 옆 블록과 줄이 맞는다. */
-const RAIL_EDGE_PADDING = 16
 
 export function CharacterRail(props: CharacterRailProps): React.JSX.Element {
   return (

@@ -10,6 +10,7 @@ import { Circle, Path } from 'react-native-svg'
 
 import { Svg } from '../../../lib/nativewind-interop'
 import { donutSlicePaths } from '@maple-routine/core/lib/donut-paths'
+import { DONUT_CORNER_RADIUS, DONUT_EMPTY_INSET, DONUT_SLICE_GAP } from './donut-shape'
 
 export interface DonutSlice {
   key: string
@@ -30,7 +31,7 @@ export function DonutRing(props: {
   const shown = props.slices.filter((slice) => slice.value > 0)
   const paths = donutSlicePaths(
     shown.map((slice) => slice.value),
-    { size: props.size, thickness: props.thickness, gap: 2, cornerRadius: 5 },
+    { size: props.size, thickness: props.thickness, gap: DONUT_SLICE_GAP, cornerRadius: DONUT_CORNER_RADIUS },
   )
   const center = props.size / 2
 
@@ -42,7 +43,7 @@ export function DonutRing(props: {
             testID="donut-empty"
             cx={center}
             cy={center}
-            r={center - 3 - props.thickness / 2}
+            r={center - DONUT_EMPTY_INSET - props.thickness / 2}
             fill="none"
             stroke={props.emptyColor}
             strokeWidth={props.thickness}

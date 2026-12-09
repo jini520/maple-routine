@@ -8,30 +8,17 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { CARET_HEIGHT, CARET_OVERLAP, CARET_WIDTH, anchorPopover } from '@maple-routine/core/lib/popover-anchor'
-import { placePopover } from '@maple-routine/core/lib/place-dropdown'
+import { WINDOW_EDGE_GAP_PX, placePopover } from '@maple-routine/core/lib/place-dropdown'
 
 import type {
   AnchoredPopover as AppAnchoredPopover,
   PopoverCaret as AppPopoverCaret,
   PopoverLayer as AppPopoverLayer,
 } from '../../../src/components/molecules/Popover/Popover'
+import { CARET_PATH, POPOVER_EDGE_GAP, POPOVER_GAP } from '../../../src/components/molecules/Popover/popover-shape'
 import { buildPopoverScopeVariables, toColorVariableName } from '../../../src/theme/theme-vars'
 import { Pressable, View, joinClass } from '../../native'
 import { useThemeAppearance } from '../../theme'
-
-/** 상자가 층 좌우 끝에서 띄우는 기본 거리와 위아래 끝에서 띄우는 거리. 앱 부품과 같은 값 */
-const EDGE_GAP = 12
-const WINDOW_EDGE_GAP = 12
-/** 앵커 밑변과 상자 윗변 사이. 앱 부품과 같은 값 */
-const POPOVER_GAP = 8
-
-/** 끝만 둥근 삼각형 꼬리. 앱 부품과 같은 경로이고, 위 · 아래는 12 × 7, 왼쪽 · 오른쪽은 7 × 12 다 */
-const CARET_PATH = {
-  top: 'M0 7 L4.6 1.4 Q6 -0.3 7.4 1.4 L12 7 Z',
-  bottom: 'M0 0 L4.6 5.6 Q6 7.3 7.4 5.6 L12 0 Z',
-  left: 'M7 0 L1.4 4.6 Q-0.3 6 1.4 7.4 L7 12 Z',
-  right: 'M0 0 L5.6 4.6 Q7.3 6 5.6 7.4 L0 12 Z',
-} as const
 
 /**
  * 상자 한 변에 붙어 앵커를 가리키는 꼬리. 상자와 같은 팝오버 표면색이고 선이 없다
@@ -109,7 +96,7 @@ export function AnchoredPopover(props: Parameters<typeof AppAnchoredPopover>[0])
   }, [])
 
   const { anchor } = props
-  const edgeGap = props.edgeGap ?? EDGE_GAP
+  const edgeGap = props.edgeGap ?? POPOVER_EDGE_GAP
   const containerWidth = layer?.width ?? 0
   const boxWidth = props.width ?? content?.width ?? 0
   const geometry = anchorPopover({
@@ -128,7 +115,7 @@ export function AnchoredPopover(props: Parameters<typeof AppAnchoredPopover>[0])
         windowHeight: layer.height,
         safeTop: 0,
         safeBottom: 0,
-        edgeGap: WINDOW_EDGE_GAP,
+        edgeGap: WINDOW_EDGE_GAP_PX,
         gap: POPOVER_GAP,
       })
     : { side: 'below' as const, top: anchor === null ? 0 : anchor.top + anchor.height + POPOVER_GAP }

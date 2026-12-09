@@ -29,30 +29,29 @@ import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-diffi
 import { groupBossesByCharacter, moveWithinGroup } from '@maple-routine/core/features/party-appointments/boss-groups'
 import { bossShortNameOf, bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
 import { selectionFeedback } from '@maple-routine/core/native/haptics'
-import { PORTRAIT_SHADOW, boxShadowOf, type ShadowLayer } from '@maple-routine/core/lib/shadow'
+import { PORTRAIT_SHADOW, boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../../theme/context'
 import type { PopoverAnchorRect } from '../../../hooks/useAnchoredPopover'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
-import { TILE_PORTRAIT } from './BossPickerBody'
-import { CHARACTER_LABEL_WIDTH, CharacterGroupLabel } from '../CharacterGroupLabel/CharacterGroupLabel'
+import { CharacterGroupLabel } from '../CharacterGroupLabel/CharacterGroupLabel'
+import { CHARACTER_LABEL_WIDTH } from '../CharacterGroupLabel/label-metrics'
+import {
+  GROUP_GAP,
+  ITEM_PORTRAIT,
+  ITEM_WIDTH,
+  LABEL_GAP,
+  ROW_PAD,
+  ROW_TOP,
+  SLOT_GAP,
+  TILE_PORTRAIT,
+  TRAY_SHADOW,
+} from './picker-metrics'
 
-/** 선택 줄 칸의 폭 · 초상 한 변 · 칸 사이 · 줄 좌우 여백 · 초상 위 여백 */
-const ITEM_WIDTH = 50
-const ITEM_PORTRAIT = 42
-const SLOT_GAP = 10
-const ROW_PAD = 16
-const ROW_TOP = 12
-/** 묶음 사이 간격. 선으로 가르지 않는다 */
-const GROUP_GAP = 12
 const GROUP_SPACE = GROUP_GAP * 2
-/** 바닥이 본문 위로 드리우는 그림자. 구분선 대신 이것이 둘을 가른다 */
-const TRAY_SHADOW: ShadowLayer = { opacity: 0.23, radius: 12, y: -10 }
 
 /** 선택 줄의 스크롤. RN 기본 ScrollView 면 안드로이드에서 시트의 Pan 제스처가 가로 스와이프를 가져간다 */
 const TrayScrollView = Animated.createAnimatedComponent(GestureScrollView)
-/** 묶음 왼쪽 얼굴 열과 초상 사이. 칸의 가로 자리가 열 폭 + 이만큼 오른쪽이다 */
-const LABEL_GAP = 8
 /**
  * 날아가는 시간. 시간 곡선은 처음에 느리고 끝에서 감속한다.
  *

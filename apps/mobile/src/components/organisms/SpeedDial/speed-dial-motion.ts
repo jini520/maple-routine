@@ -29,10 +29,15 @@ export interface DialTiming {
 export const PILL_HEIGHT_PX = FAB_DIAMETER_PX
 /** 알약 사이와 맨 아래 알약과 ＋ 사이 */
 export const DIAL_GAP_PX = 12
-/** 알약 왼쪽의 아이콘 원 자리(여백 7 + 원 42 + 틈 11). 글자가 여기서 시작한다 */
+/** 알약 왼쪽의 아이콘 원 자리(여백 8 + 원 40 + 틈 12). 글자가 여기서 시작한다 */
 export const PILL_ICON_SLOT_PX = 60
 /** 글자 뒤 오른쪽 여백 */
 export const PILL_END_PADDING_PX = 16
+/** 아이콘 원 지름과 알약 안 여백 */
+export const ICON_CIRCLE_PX = 40
+export const ICON_INSET_PX = (PILL_HEIGHT_PX - ICON_CIRCLE_PX) / 2
+/** 글자를 재는 상자 폭. 글자가 여기서 줄바꿈되지 않을 만큼 넉넉하면 된다(알약이 잘라 보인다) */
+export const LABEL_BOX_PX = 360
 /** 원이 솟기 시작하는 크기 */
 export const DIAL_RISE_START_SCALE = 0.5
 /** ＋ 를 이만큼 돌리면 그대로 ✕ 다 */

@@ -41,18 +41,15 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 
-import { appImage, solErdaFragmentIcon } from '@maple-routine/core/lib/assets/asset-lookup'
 import { useScreenLayout } from '../../../lib/screen-layout'
-import { boxShadowOf, type ShadowLayer } from '@maple-routine/core/lib/shadow'
+import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../../theme/context'
-import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { Text, TextInput, XIcon } from '../../atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { MAX_MESO, mesoTextOf, mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { caretAfterDigits, digitsBefore } from '@maple-routine/core/lib/meso-input/meso-caret'
 import {
-  MESO_UNITS,
   MESO_UNIT_LABELS,
   acceptUnitText,
   mesoTextOfUnit,
@@ -64,7 +61,7 @@ import type { MesoUnit } from '@maple-routine/core/types/meso-unit'
 import { useKeyboardShown } from '../../../hooks/useKeyboardShown'
 import { AnchoredPopover } from '../../molecules/Popover/Popover'
 import { useAnchoredPopover } from '../../../hooks/useAnchoredPopover'
-import { acceptSharePercentText, sharePercentText, sharesFromPercentText } from '@maple-routine/core/lib/boss/party-shares'
+import { acceptSharePercentText, sharesFromPercentText } from '@maple-routine/core/lib/boss/party-shares'
 import { Stepper } from '../../molecules/Stepper/Stepper'
 import { Segment } from '../../molecules/Segment/Segment'
 import { Badge } from '../../atoms/Badge/Badge'
@@ -74,6 +71,26 @@ import { ModalSurface } from '../Modal/Modal'
 import { NumberPad } from '../../molecules/NumberPad/NumberPad'
 import { resolveNumberPadUse } from '../../../lib/number-pad-metrics'
 import { keyboardHeightPx } from '../../../features/input-card/keyboard-height'
+import {
+  CHIP_HIT_SLOP,
+  FEE_OPTIONS,
+  FOCUS_SHADOW,
+  MULTILINE_LINE_HEIGHT,
+  MULTILINE_MAX_LINES,
+  MULTILINE_MIN_LINES,
+  SPLIT_OPTIONS,
+  SUGGESTION_LIST_HEIGHT,
+  SUGGESTION_ROW_HEIGHT,
+  UNIT_BY_LABEL,
+  UNIT_OPTIONS,
+  feeOptionOf,
+  feePercentNow,
+  feePercentOf,
+  feeSummaryOf,
+  iconSourceOf,
+  percentTextOf,
+  ratioSeedOf,
+} from './input-card-values'
 import type {
   FeeSeed,
   FeesSpec,
@@ -101,58 +118,6 @@ export type {
   ShareValue,
 }
 
-/** 목록 한 줄의 높이. 목록 자리는 세 줄과 넷째 줄의 반이라, 넷째 줄이 반만 보여 목록이 스크롤된다는 것을 알린다. */
-const SUGGESTION_ROW_HEIGHT = 42
-const SUGGESTION_LIST_HEIGHT = SUGGESTION_ROW_HEIGHT * 3.5
-
-/** 값 칸의 초점 표시. 테마색으로 둘레에 고르게 번지는 옅은 그림자. 아래로 밀면 위쪽 둘레가 비어 고른 표시가 안 된다. */
-const FOCUS_SHADOW: ShadowLayer = { opacity: 0.35, radius: 6, y: 0 }
-
-/** 칩이 작아진 만큼 누를 자리를 위아래로 넓힌다. 시각 크기는 24 이고 실제 타깃은 40 이다. */
-const CHIP_HIT_SLOP = { top: 8, bottom: 8, left: 2, right: 2 }
-
-const FEE_OPTIONS = ['없음', '3%', '5%'] as const
-
-/** 분배 방식. `기본` 은 인원으로 균등하게 나누고 `비율` 은 내 비율과 합으로 나눈다. */
-const SPLIT_OPTIONS = ['기본', '비율'] as const
-
-/** 비율을 아직 안 정한 기록이 `비율` 로 갈아탈 때 놓이는 값. 파티 모달과 같은 `2 : 1`(66.7%)이다. */
-const SEED_RATIO = { myShare: 2, sharesTotal: 3 }
-
-/**
- * `비율` 칸의 씨앗. 내 비율이 1 이면 인원으로 균등하게 나눈 기록이라 비율을 정한 적이 없고,
- * 그 자리에는 `SEED_RATIO` 가 놓인다. 저장된 합을 그대로 쓰면 첫 화면이 `1/N`(33.3% 등)로 서서
- * 이미 고른 값처럼 읽힌다.
- */
-function ratioSeedOf(share: ShareSpec | undefined): { myShare: number; sharesTotal: number } {
-  if (share === undefined || share.mode !== 'ratio') return SEED_RATIO
-  return { myShare: share.myShare, sharesTotal: share.sharesTotal }
-}
-
-/** % 칸에 적을 글자. 비율을 셋째 자리까지 적는다(`2 / 3` → `66.667`). */
-function percentTextOf(ratio: { myShare: number; sharesTotal: number }): string {
-  return sharePercentText(ratio.myShare, ratio.sharesTotal)
-}
-
-/** 수수료 줄 하나가 지금 쓰는 요율. 자동이면 그 등급 요율이고, 등급을 모르면 없음이다. */
-function feePercentNow(fee: FeeSeed, autoFee: { percent: number } | null): number | null {
-  return fee.auto ? (autoFee?.percent ?? null) : fee.percent
-}
-
-/** 수수료 요약 줄의 요율 글자. 없으면 `없음` 이다. 세그먼트의 `없음` 과 같은 말이다. */
-function feeSummaryOf(fee: FeeSeed, autoFee: { percent: number } | null): string {
-  const percent = feePercentNow(fee, autoFee)
-  return percent === null ? '없음' : `${percent}%`
-}
-
-function feeOptionOf(percent: number | null): (typeof FEE_OPTIONS)[number] {
-  return percent === 3 ? '3%' : percent === 5 ? '5%' : '없음'
-}
-
-function feePercentOf(option: (typeof FEE_OPTIONS)[number]): number | null {
-  return option === '없음' ? null : Number(option.replace('%', ''))
-}
-
 /** 입력 카드의 프롭. 값의 칸은 core 의 `InputCardFields` 이고, 판을 띄우는 스타일만 화면 쪽에서 더한다. */
 export interface InputCardProps extends InputCardFields {
   /**
@@ -163,28 +128,6 @@ export interface InputCardProps extends InputCardFields {
    */
   panelStyle?: StyleProp<AnimatedStyle<StyleProp<ViewStyle>>>
 }
-
-
-/** 표식 이름에서 그림으로. 그림을 그대로 넘겼으면 그것이 답이다. 없는 그림은 없는 채로 둔다. */
-function iconSourceOf(icon: InputCardIcon | undefined): ImageAssetRef | null {
-  if (icon === undefined) return null
-  if (icon === 'meso') return appImage('meso_pouch')
-  if (icon === 'fragment') return solErdaFragmentIcon()
-  return icon
-}
-
-/** 세그먼트 글자에서 단위로. */
-const UNIT_BY_LABEL = Object.fromEntries(MESO_UNITS.map((unit) => [MESO_UNIT_LABELS[unit], unit])) as Record<
-  string,
-  MesoUnit
->
-const UNIT_OPTIONS = MESO_UNITS.map((unit) => MESO_UNIT_LABELS[unit])
-
-/** 여러 줄 칸의 줄 높이. 칸 높이와 줄 수 셈이 이 값 하나를 봐야 줄이 안 잘린다. */
-const MULTILINE_LINE_HEIGHT = 22
-/** 여러 줄 칸이 보이는 줄 수의 범위. 넷을 넘으면 카드가 키보드 위 공간을 넘어 화면 위로 나간다. */
-const MULTILINE_MIN_LINES = 3
-const MULTILINE_MAX_LINES = 4
 
 export function InputCard(props: InputCardProps): React.JSX.Element {
   /** 칸이 치는 단위. 세그먼트가 없는 카드는 늘 기본이라 글자 규칙이 예전과 같다. */

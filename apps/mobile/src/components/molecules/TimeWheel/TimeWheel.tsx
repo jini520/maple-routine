@@ -13,15 +13,7 @@ import { useThemeAppearance } from '../../../theme/context'
 import { useTextScale } from '../../../theme/text-scale'
 import { DayColumn, ScrollOffsetBridge } from './DayColumn'
 import { HOUR_VALUES, hoursFrom, minuteValues, snapMinute } from '@maple-routine/core/lib/time-wheel-values'
-
-/** 가운데 칸 높이. 위아래로 한 칸씩 더 보인다 */
-const ITEM_HEIGHT = 32
-const VISIBLE_ITEM_COUNT = 3
-const COLUMN_WIDTH = 56
-// 3D 원통 휠의 실제 높이와 이웃 줄 자리. 라이브러리가 칸을 45° 씩 기울여 그려서 칸 높이의 배수가 아니다.
-const PICKER_HEIGHT = ITEM_HEIGHT * (1 + Math.SQRT2)
-const NEAR_ROW_Y = (ITEM_HEIGHT * (1 + Math.SQRT1_2)) / 2
-const FAR_ROW_Y = ITEM_HEIGHT * (0.5 + Math.SQRT1_2)
+import { COLUMN_WIDTH, FAR_ROW_Y, ITEM_HEIGHT, NEAR_ROW_Y, PICKER_HEIGHT, VISIBLE_ITEM_COUNT } from './wheel-metrics'
 
 function pad(value: number): string {
   return String(value).padStart(2, '0')

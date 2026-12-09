@@ -12,9 +12,7 @@ import { Image, Pressable, View } from 'react-native'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import { Text } from '../../atoms'
 import { SelectChevron, SelectField } from '../SelectField/SelectField'
-
-/** 보기 그림의 크기. 닫힌 칸과 목록 줄이 같고, 가계부 캐릭터 드롭다운의 월드 엠블럼과 같다 */
-const ICON_SIZE = 16
+import { ICON_SIZE } from './option-icon'
 
 export interface WidgetSelectOption {
   value: string

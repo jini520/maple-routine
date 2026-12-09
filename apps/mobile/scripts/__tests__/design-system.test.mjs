@@ -42,7 +42,7 @@ function appIconNames() {
 const ARTIFACT_IMAGE = /^(\.\.\/\.\.\/(game-images\/[0-9a-f]{64}\.(png|webp|jpg)|demo-images\/[\w-]+\.png)$|data:image\/)/
 
 /** 브라우저 판을 다 옮긴 계층. 이 계층에 부품 폴더를 새로 만들면 브라우저 판과 카드도 함께 만든다 */
-const MOVED_LAYERS = ['atoms', 'molecules']
+const MOVED_LAYERS = ['atoms', 'molecules', 'organisms']
 
 /** 폴더 아래의 소스 파일. 테스트는 뺀다 */
 function sourceFiles(dir) {
@@ -59,7 +59,7 @@ function resolveSource(from, spec) {
   return [`${base}.ts`, `${base}.tsx`, join(base, 'index.ts'), join(base, 'index.tsx')].find((path) => existsSync(path))
 }
 
-/** 파일이 내보내는 부품 이름. 대문자 하나와 소문자로 시작하는 이름이다. 대문자만 쓴 상수(`BADGE_VARIANT`)는 표라서 뺀다 */
+/** 파일이 내보내는 부품 이름. 함수 · 변수 · 클래스(`ErrorBoundary`)이고, 대문자 하나와 소문자로 시작하는 이름이다. 대문자만 쓴 상수(`BADGE_VARIANT`)는 표라서 뺀다 */
 function exportedComponents(file) {
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX)
   const names = []
@@ -72,7 +72,7 @@ function exportedComponents(file) {
       continue
     }
     if (!statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) continue
-    if (ts.isFunctionDeclaration(statement) && statement.name !== undefined) names.push(statement.name.text)
+    if ((ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) && statement.name !== undefined) names.push(statement.name.text)
     if (ts.isVariableStatement(statement)) {
       for (const declaration of statement.declarationList.declarations) if (ts.isIdentifier(declaration.name)) names.push(declaration.name.text)
     }

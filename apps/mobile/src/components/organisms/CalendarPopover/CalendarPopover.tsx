@@ -25,9 +25,7 @@ import {
   WEEKDAY_LABELS,
 } from '@maple-routine/core/lib/calendar'
 import type { PopoverAnchorRect } from '../../../hooks/useAnchoredPopover'
-
-/** 아이템 수익 팝오버와 같은 폭. 한 화면에서 팝오버 폭이 갈리면 안 된다. */
-const POPOVER_WIDTH = 248
+import { CALENDAR_POPOVER_WIDTH } from './popover-width'
 
 export interface CalendarPopoverProps {
   /** 지금 고른 날(KST `YYYY-MM-DD`). 달력이 이 날이 든 달로 열린다. */
@@ -61,7 +59,7 @@ export function CalendarPopover(props: CalendarPopoverProps): React.JSX.Element 
       ariaLabel="날짜 고르기"
       closeLabel="날짜 고르기 닫기"
       anchor={props.anchor}
-      width={POPOVER_WIDTH}
+      width={CALENDAR_POPOVER_WIDTH}
       onClose={props.onClose}
       className="p-3"
     >

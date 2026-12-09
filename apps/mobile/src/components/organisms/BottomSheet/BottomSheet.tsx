@@ -52,6 +52,7 @@ import { floatingLayerHeight, SHEET_SIDE_GAP_PX, SHEET_RADIUS, sheetShape } from
 import { sheetDragHandlers, type FixedRows } from './sheet-drag-handlers'
 import { screenCornerRadius } from '@maple-routine/core/native/screen-corners'
 import { SheetFooterInset } from './sheet-footer-inset'
+import { HANDLE_HEIGHT, SHEET_MAX_WIDTH } from './sheet-metrics'
 
 /**
  * 시트가 위로 갈 수 있는 끝. **상단 안전영역 바로 아래까지**다(사용자 지정 2026-09-24).
@@ -72,10 +73,6 @@ function maxSheetHeight(frameHeight: number, topInset: number, bottomGap: number
  * `View` 를 감싸 만든다.
  */
 const DragLayer = Animated.createAnimatedComponent(View)
-/** 시트 최대 너비. 넘으면 중앙 정렬로 남는다. */
-const MAX_WIDTH = 448
-/** 그랩 핸들이 차지하는 높이. 스크롤 내용의 `paddingTop` 이 이 값을 되돌려 준다. */
-const HANDLE_HEIGHT = 24
 /**
  * 단계가 갈려 자리를 옮기는 시간.
  *
@@ -419,7 +416,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element {
    * 그래서 바탕과 내용 두 층에 같은 값을 준다.
    */
   const { railWidthPx, edgeGapPx } = useScreenLayout()
-  const sideGap = Math.max(SHEET_SIDE_GAP_PX, (frame.width - railWidthPx - MAX_WIDTH) / 2)
+  const sideGap = Math.max(SHEET_SIDE_GAP_PX, (frame.width - railWidthPx - SHEET_MAX_WIDTH) / 2)
 
   /** 끄는 동안 시트가 좌우 · 위로 따라간 거리. 바탕과 내용이 같은 값으로 움직인다. */
   const dragX = useSharedValue(0)

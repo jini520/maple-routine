@@ -19,10 +19,7 @@ import { usePopoverPlacement } from '../../../hooks/usePopoverPlacement'
 import { CARET_WIDTH, centerBubble } from '@maple-routine/core/lib/popover-anchor'
 import { useThemeAppearance } from '../../../theme/context'
 import { buildPopoverScopeVariables } from '../../../theme/theme-vars'
-
-/** 초상과 캡슐 사이 · 화면 가장자리 여백 */
-const GAP = 10
-const EDGE_GAP = 8
+import { CAPSULE_EDGE_GAP, CAPSULE_GAP } from './picker-metrics'
 
 /**
  * 0.7 배 · 초상 쪽으로 6 에서 튀어나온다. 넘치듯 멈추는 곡선.
@@ -51,7 +48,7 @@ export function BossDifficultyPopover(props: BossDifficultyPopoverProps): React.
   const { contentWidthPx } = useScreenLayout()
   const [size, setSize] = useState<{ width: number; height: number } | null>(null)
   const { anchor } = props
-  const placement = usePopoverPlacement(anchor, GAP)
+  const placement = usePopoverPlacement(anchor, CAPSULE_GAP)
   const difficulties = activeDifficultiesNow(props.bossKey)
 
   // 꼬리는 알약의 둥근 끝(높이의 반)을 피한다.
@@ -60,7 +57,7 @@ export function BossDifficultyPopover(props: BossDifficultyPopoverProps): React.
     anchorCenterX: anchor.left + anchor.width / 2,
     bubbleWidth: size?.width ?? 0,
     caretSize: CARET_WIDTH,
-    edgeGap: EDGE_GAP,
+    edgeGap: CAPSULE_EDGE_GAP,
     caretInset: (size?.height ?? 0) / 2,
   })
   const left = size === null ? 0 : geometry.left

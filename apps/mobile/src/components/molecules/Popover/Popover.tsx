@@ -16,18 +16,7 @@ import { CARET_HEIGHT, CARET_OVERLAP, CARET_WIDTH, anchorPopover } from '@maple-
 import { useScreenLayout } from '../../../lib/screen-layout'
 import { useThemeAppearance } from '../../../theme/context'
 import { buildPopoverScopeVariables, toColorVariableName } from '../../../theme/theme-vars'
-
-const EDGE_GAP = 12
-/** 앵커 밑변과 상자 윗변 사이. 꼬리(상자 밖으로 6 나온다)가 앵커에 닿아 보이는 최소값 */
-const POPOVER_GAP = 8
-
-/** 끝만 둥근 삼각형 꼬리. Figma 꼬리와 같은 경로이고, 위 · 아래는 12 × 7, 왼쪽 · 오른쪽은 7 × 12 다 */
-const CARET_PATH = {
-  top: 'M0 7 L4.6 1.4 Q6 -0.3 7.4 1.4 L12 7 Z',
-  bottom: 'M0 0 L4.6 5.6 Q6 7.3 7.4 5.6 L12 0 Z',
-  left: 'M7 0 L1.4 4.6 Q-0.3 6 1.4 7.4 L7 12 Z',
-  right: 'M0 0 L5.6 4.6 Q7.3 6 5.6 7.4 L0 12 Z',
-} as const
+import { CARET_PATH, POPOVER_EDGE_GAP, POPOVER_GAP } from './popover-shape'
 
 /**
  * 상자 한 변에 붙어 앵커를 가리키는 꼬리. 상자와 같은 팝오버 표면색이고 선이 없다.
@@ -136,7 +125,7 @@ export function AnchoredPopover(props: {
   const { contentWidthPx } = useScreenLayout()
   const { definition } = useThemeAppearance()
   const { anchor } = props
-  const edgeGap = props.edgeGap ?? EDGE_GAP
+  const edgeGap = props.edgeGap ?? POPOVER_EDGE_GAP
   const placement = usePopoverPlacement(anchor, POPOVER_GAP)
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null)
   const boxWidth = props.width ?? measuredWidth ?? 0

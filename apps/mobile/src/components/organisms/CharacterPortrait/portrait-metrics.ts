@@ -1,5 +1,5 @@
 /**
- * 초상화 규격 셋의 치수. 둘은 이 부품이 쓰고 하나(`PORTRAIT_HEADER`)는 today 머리의 버튼이 쓴다.
+ * 초상화 규격 셋의 치수. 둘은 이 부품과 디자인 시스템의 브라우저 판이 쓰고 하나(`PORTRAIT_HEADER`)는 today 머리의 버튼이 쓴다.
  *
  * 값들이 서로를 붙잡고 있어 하나만 옮기면 얼굴·링·글자가 겹친다. 그 관계는
  * `__tests__/portrait-metrics.test.ts` 가 지킨다. 값 자체는 계산이지 실측이 아니라서,
@@ -35,6 +35,16 @@ export const PORTRAIT_RAIL = {
   textGap: 3,
   /** 글자가 베이스라인에서 자라는 높이의 어림값. 겹침 검사만 쓴다. */
   capHeightRatio: 0.75,
+} as const
+
+/** 레일에서 안 고른 칸의 불투명도. 0.45 는 칸이 여섯을 넘으면 안 잡혔다. */
+export const SELECTED_DIM_OPACITY = 0.3
+
+/** 레일 링의 진행 호와 트랙이 함께 쓰는 선 속성. */
+export const RING_STROKE_PROPS = {
+  fill: 'none',
+  strokeWidth: PORTRAIT_RAIL.ringStroke,
+  strokeLinecap: 'round',
 } as const
 
 /**

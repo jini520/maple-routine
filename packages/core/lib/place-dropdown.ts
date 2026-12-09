@@ -5,6 +5,9 @@
  * export 하면 fast refresh 가 깨지기 때문이다.
  */
 
+/** 목록 · 팝오버가 화면 위아래 안전영역과 가장자리에 붙지 않게 남기는 여백 */
+export const WINDOW_EDGE_GAP_PX = 12
+
 interface DropdownPlacementInput {
   /** 트리거의 윈도우 기준 윗변·높이(`measureInWindow`). */
   anchorTop: number

@@ -8,7 +8,7 @@
 import { fireEvent, within } from '@testing-library/react-native'
 import { Dimensions, Platform, Text, View } from 'react-native'
 
-import { resolveModalMaxHeight } from '../../../../lib/modal-metrics'
+import { resolveModalMaxHeight } from '../../../../lib/modal-max-height'
 import { flattenStyle, renderOverlay, 기본테마 } from '../../../__tests__/render-atom'
 import { act } from '@testing-library/react-native'
 import { getThemeDefinition } from '../../../../lib/theme/theme-registry'

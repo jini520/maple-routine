@@ -30,16 +30,12 @@ import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { tapFeedback } from '@maple-routine/core/native/haptics'
 import {
   BAR_GROUPS,
-  barLayer,
   groupById,
-  groupOfPage,
   layerOfPage,
   pressGroup,
   pressSub,
   rememberSub,
-  visibleSubs,
   type BarIntent,
-  type BarOrder,
   type GroupId,
   type LastSub,
 } from '@maple-routine/core/navigation/bar-groups'
@@ -63,24 +59,12 @@ import { useThemeAppearance } from '../../../theme/context'
 import { BarBackGlyph, BarGlyph } from './BarGlyph'
 import { resolveBarColors } from './bar-colors'
 import { slotAt, type Slots } from './bar-motion'
+import { rowsOf, shownOf, type Row, type RowItem, type RowKey, type Shown } from './bar-rows'
 import { getLastSub, setLastSub } from './bar-store'
 import type { BottomBarProps } from './bar-types'
 import { isSecondTap, type TapRecord } from './double-tap'
 
 export type { BarNavigation, BottomBarProps } from './bar-types'
-
-/** 행 이름. 그룹 행은 `group`, 하위 행은 그 그룹의 id. */
-type RowKey = 'group' | GroupId
-
-interface RowItem {
-  key: GroupId | TabRouteName
-  label: string
-}
-
-interface Row {
-  key: RowKey
-  items: readonly RowItem[]
-}
 
 /** 한 행의 칸 자리. `offset` 은 바 상자 시작(그룹 행 바의 시작)에서 그 행 바의 시작까지. */
 interface RowGeometry extends Slots {
@@ -97,11 +81,6 @@ interface BarTables {
 }
 
 /** 보이는 행과 그 행의 선택 칸. `seq` 는 그 값을 낸 JS 가 받아 본 워크릿 누름의 마지막 번호. */
-interface Shown {
-  row: string
-  active: number
-}
-
 interface SyncTarget extends Shown {
   seq: number
 }
@@ -114,25 +93,6 @@ const BACK = -2
 const HOLD_LIMIT_MS = 10000
 /** 커밋을 넘기는 데만 쓰는 빈 뷰의 상자. 크기가 없어 그려지지도 눌리지도 않는다. */
 const NUDGE_STYLE: ViewStyle = { position: 'absolute', width: 0, height: 0 }
-
-function rowsOf(order: BarOrder): readonly Row[] {
-  return [
-    { key: 'group', items: order.groups.map(groupById).map((group) => ({ key: group.id, label: group.label })) },
-    ...BAR_GROUPS.filter((group) => group.subs.length > 0).map((group) => ({
-      key: group.id,
-      items: visibleSubs({ page: group.subs[0].page, lastSub: {}, order }).map((sub) => ({ key: sub.page, label: sub.label })),
-    })),
-  ]
-}
-
-/** 그 페이지를 보여 줄 행과 칸. */
-function shownOf(page: TabRouteName, rows: readonly Row[], order: BarOrder): Shown {
-  const group = groupOfPage(page)
-  const row: RowKey = barLayer({ page, lastSub: {}, order }) === 'group' ? 'group' : group.id
-  const key = row === 'group' ? group.id : page
-  const items = rows.find((candidate) => candidate.key === row)?.items ?? []
-  return { row, active: Math.max(0, items.findIndex((item) => item.key === key)) }
-}
 
 /** 하위 행마다 그룹을 누르면 들어갈 칸. 기억된 하위가 없으면 맨 왼쪽이다(`pressGroup` 과 같은 규칙). */
 function entriesOf(rows: readonly Row[], lastSub: LastSub): Record<string, number> {

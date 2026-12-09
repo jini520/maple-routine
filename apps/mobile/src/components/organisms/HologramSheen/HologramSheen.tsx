@@ -2,39 +2,23 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 
-import { AURORA, HOLO_METAL } from '@maple-routine/tokens/aurora'
+import { HOLO_METAL } from '@maple-routine/tokens/aurora'
 import { useThemeMode } from '../../../theme/context'
+import {
+  AURORA_LOOP,
+  AURORA_OFFSETS,
+  AURORA_PERIOD,
+  METAL_PERIOD,
+  METAL_ROTATE_DEG,
+  METAL_STOPS,
+  OPACITY_FLAT,
+  OPACITY_TILTED,
+  VARIANTS,
+} from './holo-bands'
 import { HOLO_REACH, type HoloMotion } from './holo-motion'
 
 /** `Animated.View` 는 NativeWind 등록 탓에 정적 스타일을 버린다. 자리 · 크기까지 애니메이션 스타일로 준다. */
 const AnimatedBox = Animated.createAnimatedComponent(View)
-
-/** 보스 행은 카드보다 약하다. 같은 재질을 되풀이하되 카드와 행의 위계를 지킨다. */
-const VARIANTS = {
-  card: { radius: 14, strength: 1 },
-  row: { radius: 10, strength: 0.6 },
-} as const
-
-/** 금속 띠 한 주기(px)와 그 안의 색 자리. 어두운색 → 중간색 → 밝은색 → 중간색 → 어두운색이다. */
-const METAL_PERIOD = 430
-const METAL_STOPS = [0, 110, 200, 290, 400, 430]
-/** CSS 133° 방향. 금속 띠가 오른쪽 아래로 비스듬히 지나간다. 가로 그라디언트를 이만큼 돌린다. */
-const METAL_ROTATE_DEG = 133 - 90
-
-/** 오로라 띠는 한 색에 40px 씩 세로로 반복한다. 처음 색으로 돌아와야 이음매가 안 보인다. */
-const AURORA_BAND = 40
-const AURORA_LOOP = [
-  AURORA.mint,
-  AURORA.cyan,
-  AURORA.sky,
-  AURORA.cobalt,
-  AURORA.lilac,
-  AURORA.violet,
-  AURORA.pink,
-  AURORA.mint,
-] as const
-const AURORA_OFFSETS = AURORA_LOOP.map((_, index) => index * AURORA_BAND)
-const AURORA_PERIOD = AURORA_BAND * (AURORA_LOOP.length - 1)
 
 /** 경로 값 1 일 때 두 띠가 미끄러지는 거리(px). 금속은 좌우로, 오로라는 위아래로 주로 움직여 서로 엇갈린다. */
 const METAL_SHIFT = { x: 150, y: 30 }
@@ -56,10 +40,6 @@ const AURORA_SCALE = AURORA_LENGTH / STRIP
 /** 금속 띠 상자. 돌아가 있어 길이 · 두께 모두 카드 대각선에 이동 거리를 더한 만큼이다. */
 const METAL_LENGTH = Math.ceil(HOLO_COVER * Math.SQRT2 + TRAVEL * 2)
 const METAL_SCALE = METAL_LENGTH / STRIP
-
-/** 경로에 따른 세기. 가운데를 지날 때 차분하고 끝으로 갈수록 짙어져야 반사처럼 보인다. */
-const OPACITY_FLAT = 0.15
-const OPACITY_TILTED = 0.45
 
 /** CSS `repeating-linear-gradient` 를 한 장의 그라디언트로 펼친 색과 자리. `expo-linear-gradient` 에 반복이 없어서다. */
 function repeatStops(
