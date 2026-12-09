@@ -354,7 +354,7 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "d2cb06e08d5aa42f"
+      "hash": "1ff33a5b3d47aa68"
     },
     "App/today": {
       "hash": "be20db05535727d5"
@@ -362,7 +362,9 @@
     "App/파티 스케줄": {
       "hash": "6360166ad0bd4ae2"
     },
-    "App/컨텐츠 스케줄러": "pending",
+    "App/컨텐츠 스케줄러": {
+      "hash": "39a62d443b8ffef0"
+    },
     "App/보스 스케줄러": "pending",
     "App/보스 수입": "pending",
     "App/가계부": "pending",

@@ -277,6 +277,43 @@ describe('캔버스 화면', () => {
     expect(bar.compareDocumentPosition(scrim) & bar.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   }, 60_000)
 
+  // 앱의 하위 페이지는 루트 스택에 쌓여 하단 바가 없고, 화면마다 배경 그림을 든다. 탭 셸로 그리면 저장 바 위에 하단 바가 겹친다
+  it('하위 페이지 장면은 하단 바 없이 테마 배경 그림 위에 그린다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    // 배경 그림은 배경을 선언한 테마(혼테일)에서만 선다
+    const cell = loaded.pages
+      .flatMap((page) => page.rows.flat())
+      .flatMap((board) => loaded.layout(board).cells)
+      .find((one) => one.label === '혼테일 · 컨텐츠 관리 · 일일')
+    const html = loaded.renderCell(cell)
+
+    expect(html).not.toContain('data-testid="bottom-bar"')
+    expect(html).toContain('data-testid="theme-backdrop"')
+    expect(html).toContain('data-testid="content-manage-action-bar"')
+  }, 60_000)
+
+  // Figma 가 공용 부품을 한 화면의 값으로 그린 칸은 그 화면 판이 내보내는 값으로 그린다. 칸에 값을 따로 적으면 화면과 칸이 갈린다
+  it('화면의 값으로 그린 레일 칸은 같은 테마의 화면 장면과 같은 레일을 그린다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const cells = loaded.pages.flatMap((page) => page.rows.flat()).flatMap((board) => loaded.layout(board).cells)
+    // React 가 문서마다 매기는 `useId` 값(`:r0:`, 버전에 따라 겹화살괄호로 감싼 `r0`)은 앞에 그린 부품 수에 따라 달라서 뺀다
+    const railOf = async (label) => {
+      const box = await renderInDom(cells.find((one) => one.label === label).render())
+      return box.querySelector('[data-testid="character-rail"]')?.outerHTML.replace(/[:\u00ab]r[0-9a-z]+[:\u00bb]/g, '') ?? ''
+    }
+    const pairs = [
+      ['CharacterRail · 컨텐츠', '머쉬맘 · 일일'],
+      ['CharacterRail · 컨텐츠 관리', '머쉬맘 · 컨텐츠 관리 · 일일'],
+      ['CharacterRail · 메이플 ID', '머쉬맘 · 공유'],
+    ]
+
+    for (const [part, scene] of pairs) {
+      const rail = await railOf(part)
+      expect([part, rail.length > 200]).toEqual([part, true])
+      expect([part, rail]).toEqual([part, await railOf(scene)])
+    }
+  }, 60_000)
+
   // 캔버스 하나에 파일 512 개까지 둔다. 캔버스 화면 · 그림 · 두 디자인 시스템이 함께 든다
   it('캔버스 색인과 캔버스 화면은 캔버스 화면마다 한 파일이고, 색인의 크기가 그린 크기와 같다', async () => {
     const loaded = await loadCanvas(ROOT)

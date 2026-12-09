@@ -1,5 +1,5 @@
 /**
- * 장면을 짜는 조각. 탭 화면의 셸(배경 그림 · 하단 바)과, 스크롤 셸을 정한 자리까지 굴려 둔 장면을 만든다
+ * 장면을 짜는 조각. 탭 화면의 셸(배경 그림 · 하단 바) · 하위 페이지의 셸(배경 그림)과, 스크롤 셸을 정한 자리까지 굴려 둔 장면을 만든다
  */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -38,6 +38,18 @@ export function TabScreen({
       {/* 비어 있어도 화면 전체를 덮는 상자라 누르는 것을 받지 않는다. 장면은 멈춘 한 장이다 */}
       <div ref={setBarOverlay} className="pointer-events-none absolute inset-0" />
       {overlay}
+    </div>
+  )
+}
+
+/**
+ * 하위 페이지 하나. 앱의 루트 스택처럼 하단 바 없이 화면이 들고 다니는 배경 그림 위에 화면을 놓는다
+ * @example <StackScreen><ContentManageScreen scene={MANAGE} /></StackScreen>
+ */
+export function StackScreen({ children }: { readonly children: ReactNode }): React.JSX.Element {
+  return (
+    <div className="relative flex flex-1 flex-col" style={FIT_FRAME}>
+      <ScreenBackdrop>{children}</ScreenBackdrop>
     </div>
   )
 }
