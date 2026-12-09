@@ -188,7 +188,8 @@ export function sortedEntries(entries) {
 
 /**
  * 화면 캔버스의 페이지 표(`design-system/canvas/pages.json`). 페이지마다 페이지 정의 파일 이름(`file`), 맡은 앱 화면 경로(`owns`), 다른
- * 페이지가 맡았지만 이 페이지도 그리는 파일(`uses`)이 있고, 그리지 않는 파일과 그 까닭(`unowned`)이 있다
+ * 페이지가 맡았지만 이 페이지도 그리는 파일(`uses`), 그리는 값을 정하는 `src/app/` 밖 파일(`reads`, `src/` 기준 경로)이 있고, 그리지 않는
+ * 파일과 그 까닭(`unowned`)이 있다
  */
 export function readPages(root) {
   return JSON.parse(readFileSync(join(root, CANVAS_DIR, 'pages.json'), 'utf8'))
@@ -232,8 +233,8 @@ function canvasFiles(root, pages) {
 }
 
 /**
- * 화면 항목(`Canvas` · 페이지 이름)의 지금 소스 해시. 페이지는 맡거나 쓰는 앱 화면 파일과 같은 경로의 화면 판, 페이지 정의를 본다. `Canvas` 는
- * 스크립트 · 장면 틀 · 페이지 표와, 화면 묶음이 함께 묶는 브라우저 판 · 묶는 방법을 본다
+ * 화면 항목(`Canvas` · 페이지 이름)의 지금 소스 해시. 페이지는 맡거나 쓰는 앱 화면 파일과 같은 경로의 화면 판, 읽는 `src/app/` 밖 파일,
+ * 페이지 정의를 본다. `Canvas` 는 스크립트 · 장면 틀 · 페이지 표와, 화면 묶음이 함께 묶는 브라우저 판 · 묶는 방법을 본다
  */
 export function hashScreens(root, key) {
   const pages = readPages(root)
@@ -247,6 +248,7 @@ export function hashScreens(root, key) {
     readTokens(root, [
       ...owned.map((file) => `src/app/${file}`),
       ...screens.map((file) => `${SCREENS_DIR}/${file}`),
+      ...(page.reads ?? []).map((file) => `src/${file}`),
       ...(existsSync(join(root, definition)) ? [definition] : []),
     ]),
   )

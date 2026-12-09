@@ -137,6 +137,18 @@ describe('페이지 표', () => {
     expect(problems).toEqual([])
   })
 
+  // 읽는 파일은 `src/app/` 밖에서 페이지가 그리는 값을 정하는 파일이다. `src/app/` 안의 파일은 맡거나 쓰는 파일로 적어야 어느 페이지가 그 파일을 그리는지 갈린다
+  it('페이지가 읽는 파일은 src/app 밖에 지금 있는 src 파일이다', () => {
+    const problems = Object.entries(pages.pages).flatMap(([name, page]) =>
+      (page.reads ?? []).flatMap((file) => {
+        if (file.startsWith('app/')) return [`${name}: ${file} 은 src/app 안이다`]
+        return existsSync(join(ROOT, 'src', file)) ? [] : [`${name}: ${file} 이 없다`]
+      }),
+    )
+
+    expect(problems).toEqual([])
+  })
+
   // 캔버스 페이지의 이름은 Figma 페이지 이름이다. 정의 파일은 페이지 표의 `file` 이름으로만 두어 기록이 그 정의를 본다
   it('페이지 정의는 페이지 표의 페이지 하나에 대응하고, 캔버스 페이지의 이름이 그 페이지 이름이다', async () => {
     const loaded = await loadCanvas(ROOT)
@@ -305,6 +317,7 @@ describe('캔버스 화면', () => {
       ['CharacterRail · 컨텐츠', '머쉬맘 · 일일'],
       ['CharacterRail · 컨텐츠 관리', '머쉬맘 · 컨텐츠 관리 · 일일'],
       ['CharacterRail · 메이플 ID', '머쉬맘 · 공유'],
+      ['CharacterRail · 보스', '머쉬맘 · 전체 · 맨 위'],
     ]
 
     for (const [part, scene] of pairs) {
