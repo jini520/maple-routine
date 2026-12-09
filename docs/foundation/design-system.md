@@ -240,8 +240,8 @@
 | `lib/screen-layout.ts` | 화면 크기 구간과 콘텐츠 폭(`resolveScreenLayout` · `useScreenLayout`) |
 | `lib/safe-area.ts` | 화면이 쓰는 위아래 안전영역 값(안드로이드 하한 48 · 34, 오른쪽 레일 화면의 위쪽 + 24) |
 | `lib/image-aspect.ts` · `lib/image-crop-layout.ts` | 이미지 두 축 지정 · 크롭 배치 |
-| `lib/modal-metrics.ts` · `lib/number-pad-metrics.ts` · `lib/place-dropdown.ts` · `lib/popover-anchor.ts` | 모달 상한 · 숫자 판 판정 · 드롭다운과 팝오버 위치 · 꼬리 위치 |
-| `lib/shadow.ts` · `lib/fab-metrics.ts` | `boxShadow` 변환 · 떠 있는 원의 위치와 그림자 |
+| `lib/modal-metrics.ts` · `lib/number-pad-metrics.ts` · `lib/default-keyboard-height.ts` · `lib/place-dropdown.ts` · `lib/popover-anchor.ts` | 모달 상한 · 숫자 판 치수와 판정 · 첫 실행 키보드 높이 · 드롭다운과 팝오버 위치 · 꼬리 위치 |
+| `lib/shadow.ts` · `lib/fab-metrics.ts` · `hooks/useFabPlacement.ts` | `boxShadow` 변환 · 떠 있는 원의 치수 · 그림자 · 위치 계산 · 탭 화면에서 위치를 내는 훅 |
 | `hooks/useLoopedValue.ts` · `useSlidingThumb.ts` · `usePopoverPlacement.ts` · `usePullRefresh.ts` | 반복 모션 · 세그먼트 상자 · 팝오버 위치 · 당긴 회차 |
 | `features/refresh/freshness.ts` | 갱신 시각(`useRealtimeFetchedAt`). 스케줄 회차 쿼리의 `dataUpdatedAt` 과 오늘 강화 쿼리의 시각 중 늦은 쪽 |
 | `features/refresh/progress.ts` | 갱신 진행률(`useRefreshProgress`) |

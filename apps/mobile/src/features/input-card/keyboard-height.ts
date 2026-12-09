@@ -4,7 +4,7 @@
  * 카드를 여는 순간 동기로 읽어야 해서 메모리에 한 벌 들고, 부팅 때 저장소에서 채운다.
  */
 import { addKeyboardHeightListener } from '@maple-routine/core/native/keyboard'
-import { defaultKeyboardPx } from '../../lib/number-pad-metrics'
+import { defaultKeyboardPx } from '../../lib/default-keyboard-height'
 import { getKeyboardHeight, setKeyboardHeight } from '@maple-routine/core/storage/keyboard-height'
 
 let known: number | null = null

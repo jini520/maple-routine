@@ -1,7 +1,7 @@
 import { setKeyboardPort } from '@maple-routine/core/native/ports'
 import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
 import { getKeyboardHeight } from '@maple-routine/core/storage/keyboard-height'
-import { defaultKeyboardPx } from '../../../lib/number-pad-metrics'
+import { defaultKeyboardPx } from '../../../lib/default-keyboard-height'
 import { __resetKeyboardHeightForTest, keyboardHeightPx, startKeyboardHeightRecorder } from '../keyboard-height'
 
 /** 포트에 꽂아 두고 테스트가 키보드 높이를 흘려 넣는 자리. */

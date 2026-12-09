@@ -7,9 +7,7 @@
 import { View } from 'react-native'
 
 import { AlertTriangleIcon } from '../../atoms'
-
-/** 아이콘 지름을 얼굴 지름에 대는 비율. */
-const ICON_RATIO = 0.62
+import { ICON_RATIO } from './avatar-metrics'
 
 export function UnavailableFaceMark(props: { size: number }): React.JSX.Element {
   const iconSize = props.size * ICON_RATIO

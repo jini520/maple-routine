@@ -8,13 +8,7 @@ import { Image } from 'react-native'
 
 import { unknownCharacterAsset } from '@maple-routine/core/lib/assets/asset-lookup'
 import { LinearGradient } from '../../../lib/nativewind-interop'
-
-/** 180×180 실루엣에서 머리와 어깨까지 잡는 박스 */
-const SILHOUETTE_SIZE = 180
-const SILHOUETTE_CROP = { centerX: 86, centerY: 95, size: 60 } as const
-
-/** 왼쪽 위에서 오른쪽 아래로 밝아지는 남색 */
-const BACKDROP_GRADIENT = ['#19223d', '#333f63'] as const
+import { BACKDROP_GRADIENT, SILHOUETTE_CROP, SILHOUETTE_SIZE } from './avatar-metrics'
 
 export interface UnknownCharacterFaceProps {
   /** 원의 지름(px). `CharacterAvatar` 에 준 값과 같아야 한다. */

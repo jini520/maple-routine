@@ -201,7 +201,7 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
   `lib/assets/theme-backgrounds.ts` 에 있다. 자르기 값의 타입과 기본값은 core `lib/image-crop.ts` 에, 그 값을 RN 스타일로 바꾸는 계산은 앱
   `lib/image-crop-layout.ts` 에 있다.
 - **화면 치수는 앱에 남긴다.** `lib` 의 `image-aspect` · `modal-metrics` · `native-modal-gate` · `nativewind-interop` ·
-  `number-pad-metrics` · `safe-area` · `screen-layout` · `bottom-bar-metrics` · `fab-metrics` 와, 숫자 패드 치수로 키보드 높이를 정하는
+  `number-pad-metrics` · `default-keyboard-height` · `safe-area` · `screen-layout` · `bottom-bar-metrics` · `fab-metrics` 와, 숫자 패드 치수로 키보드 높이를 정하는
   `features/input-card/keyboard-height.ts` 다.
 - **core 는 `packages/core/<폴더>` 에 바로 둔다.** `src/` 와 `package.json` 의 `exports` 를 두지 않는다. `exports` 의 `./*` 패턴으로 `src/` 를
   가리키면 tsgo 가 확장자 없는 대상을 못 찾고, 확장자마다의 후보 배열을 주면 jest 가 첫 후보만 본다(2026-12-01 시험). 패키지 폴더를 바로

@@ -27,16 +27,10 @@ import { LinearGradient } from '../../../lib/nativewind-interop'
 import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import type { BossDifficulty } from '@maple-routine/core/types'
 
-/** 배지 높이와 사이 */
-const PILL_HEIGHT = 22
-const PILL_GAP = 2
-/** 배지 줄 밖을 눌러 접는 자리가 배지 줄 밖으로 나오는 여백 */
-const PLATE_PAD = 3
+import { CHEVRON_GAP, CHEVRON_SIZE, OFF_OPACITY, PILL_GAP, PILL_HEIGHT, PLATE_PAD } from './expander-metrics'
 
 /** 화살표가 서는 쪽. 펼쳐지는 쪽이다 */
 type ChevronSide = 'left' | 'right'
-/** 고르지 않은 난이도의 진하기 */
-const OFF_OPACITY = 0.35
 /** 배지마다 늦게 출발하는 간격. 한꺼번에 움직이면 펼쳐지는 것이 아니라 한 덩어리가 미끄러지는 것으로 보인다 */
 const STAGGER_MS = 35
 const OPEN_SPRING = { damping: 15, stiffness: 260, mass: 0.6 }
@@ -47,10 +41,6 @@ const FADE_MS = 60
  * 펼친 줄이 놓이는 칸의 폭. 접힌 배지 폭 안에 두면 줄이 그 폭으로 눌려 배지가 잘린다. 칸은 누름을 통과시킨다.
  */
 const LANE_WIDTH = 480
-
-/** 화살표 아이콘 한 변과 글자와의 사이. 화살표 쪽 배지 여백은 늘 6 이고, 화살표 칸이 사이 2 를 품는다 */
-const CHEVRON_SIZE = 9
-const CHEVRON_GAP = 2
 
 /** 화살표 칸. 펼침 정도(`shown`, 0~1)만큼 폭과 진하기가 자라고, 0 이면 사이 2 만 남는다 */
 function ChevronSlot(props: { color: string; shown: SharedValue<number> | number; side: ChevronSide }): React.JSX.Element {
