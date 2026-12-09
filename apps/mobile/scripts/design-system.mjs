@@ -177,7 +177,7 @@ function gameDataFixturePlugin(root) {
   }
 }
 
-/** 묶음이 실릴 때 먼저 도는 준비(`design-system/setup.ts`). 게임 그림 주소를 아티팩트로 돌린다 */
+/** 묶음이 실릴 때 먼저 도는 준비(`design-system/setup.ts`). 게임 그림 주소를 아티팩트로 돌리고 데모 값을 상태에 넣는다 */
 const setupPath = (root) => join(root, DESIGN_DIR, 'setup.ts')
 
 /** 묶음과 카드가 같이 쓰는 esbuild 설정. `process.env` 는 비워 빌드 값이 들어가지 않게 한다 */
