@@ -32,12 +32,7 @@ import { CharacterRow } from '../CharacterRow/CharacterRow'
 import { DragHandle } from '../CharacterRow/DragHandle'
 import { RemoveButton } from '../CharacterRow/RemoveButton'
 import { RepresentativeStar } from '../CharacterRow/RepresentativeStar'
-
-/**
- * 행이 어느 층인지 밝히는 표식. 두 층이 한 격자의 형제라 상자로는 못 가른다.
- */
-export const SELECTED_ROW_TEST_ID = 'character-manage-selected-row'
-export const CANDIDATE_ROW_TEST_ID = 'character-manage-candidate-row'
+import { CANDIDATE_ROW_TEST_ID, SELECTED_ROW_TEST_ID } from './row-test-ids'
 
 /** 접근성 액션 식별자. 사람이 듣는 것은 `label` 이고 이 이름은 우리끼리 쓴다. */
 const MOVE_UP = 'moveUp'

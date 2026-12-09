@@ -32,12 +32,12 @@ interface ToastStore {
   dismiss: (id: string) => void
 }
 
-// 자동 소멸까지 걸리는 시간. 변형별 고정값이고 호출부에서 개별 지정할 수 없다.
-const DURATIONS: Record<ToastVariant, number | null> = {
+/** 자동 소멸까지 걸리는 시간. 변형별 고정값이고 호출부에서 개별 지정할 수 없다 */
+export const TOAST_DURATIONS = {
   success: 2000,
   info: 2500,
   error: null,
-}
+} as const satisfies Record<ToastVariant, number | null>
 
 const MAX_VISIBLE = 3
 
@@ -62,7 +62,7 @@ export const useToastStore = create<ToastStore>()((set, get) => {
     // 탭마다 같은 실패를 알려도 한 장만 남긴다. 실패 토스트는 스스로 사라지지 않아 그대로 쌓인다.
     if ([...toasts, ...queue].some((t) => t.variant === variant && t.message === message)) return
 
-    const item: ToastItem = { id: nextId(), variant, message, duration: DURATIONS[variant], action }
+    const item: ToastItem = { id: nextId(), variant, message, duration: TOAST_DURATIONS[variant], action }
     if (toasts.length < MAX_VISIBLE) {
       set({ toasts: [...toasts, item] })
       scheduleAutoDismiss(item)

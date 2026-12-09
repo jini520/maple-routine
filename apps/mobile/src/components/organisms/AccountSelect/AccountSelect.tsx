@@ -20,11 +20,9 @@ import { UnknownCharacterFace } from '../../molecules/CharacterAvatar/UnknownCha
 import { Text } from '../../atoms'
 import { naturalAspectStyle } from '../../../lib/image-aspect'
 import { SelectChevron, SelectField, type SelectOption } from '../SelectField/SelectField'
+import { ROW_PADDING } from './account-row-padding'
 
 // 얼굴 크롭 표는 `lib/face-crop` 하나뿐이다. 캐릭터 카드(`CharacterRow`)도 같은 것을 쓴다.
-
-/** 칸의 안쪽 여백. */
-const ROW_PADDING = 'px-3 py-2.5'
 
 export interface AccountRowProps {
   summary: AccountSummaryView

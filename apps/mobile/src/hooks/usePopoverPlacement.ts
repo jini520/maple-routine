@@ -10,14 +10,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { resolveBottomBarSpace } from '../lib/bottom-bar-metrics'
 import { overlayWindowHeightPx } from '../lib/modal-metrics'
-import { placePopover } from '@maple-routine/core/lib/place-dropdown'
+import { WINDOW_EDGE_GAP_PX, placePopover } from '@maple-routine/core/lib/place-dropdown'
 import { useBottomSafeAreaPx } from '../lib/safe-area'
 import { useScreenLayout } from '../lib/screen-layout'
 import type { PopoverAnchorRect } from './useAnchoredPopover'
 import { useBarBottomEdge } from './useBarBottomEdge'
-
-/** 상자가 화면 위아래 안전영역에서 띄우는 여백. 드롭다운과 같은 값이다. */
-const EDGE_GAP_PX = 12
 
 export interface PopoverPlacement {
   side: 'below' | 'above' | 'center'
@@ -51,7 +48,7 @@ export function usePopoverPlacement(anchor: PopoverAnchorRect | null, gap: numbe
     windowHeight: overlayWindowHeightPx(layout.windowHeightPx),
     safeTop: insets.top,
     safeBottom: insets.bottom,
-    edgeGap: EDGE_GAP_PX,
+    edgeGap: WINDOW_EDGE_GAP_PX,
     gap,
     // 하단바 윗변. 토스트가 서는 자리와 같은 계산이다
     coveredBottomPx: bottomSafeAreaPx + resolveBottomBarSpace(layout, barEdge).spacePx,

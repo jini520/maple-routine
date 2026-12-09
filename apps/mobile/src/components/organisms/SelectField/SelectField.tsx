@@ -28,23 +28,11 @@ import {
   listStartOffset,
   type DropdownSide,
 } from '@maple-routine/core/lib/dropdown-motion'
-import { placeDropdown, placeDropdownX } from '@maple-routine/core/lib/place-dropdown'
-
-/** 목록이 화면 가장자리에 붙지 않게 남기는 여백. */
-const EDGE_GAP_PX = 12
-/** 트리거와 목록 사이. 목록은 트리거를 덮지 않고 그 아래에 뜬다 */
-const LIST_GAP_PX = 6
+import { WINDOW_EDGE_GAP_PX, placeDropdown, placeDropdownX } from '@maple-routine/core/lib/place-dropdown'
+import { LIST_GAP_PX, triggerBoxClass } from './select-box'
 
 /** 열리고 닫힐 때의 곡선. 빨리 출발해 부드럽게 멈춘다 */
 const EASE_OUT = Easing.bezier(0.2, 0.8, 0.2, 1)
-
-/**
- * 닫힌 줄의 상자. 흰 카드색(`surface`) 바탕 · 반경 12 이고 테두리가 없다. 자리마다 내용이 달라도
- * (라벨–값 · 배지 사슬 · 캐릭터 줄) 상자는 이것 하나다. `tall` 은 48 높이다.
- */
-function triggerBoxClass(tall: boolean): string {
-  return `${tall ? 'min-h-12' : 'min-h-10'} flex-row items-center gap-2.5 rounded-xl bg-surface px-3 py-2`
-}
 
 /**
  * 열리면 뒤집히는 화살표. 내용을 직접 그리는 트리거(`renderTrigger`)도 이것을 끝에 둔다.
@@ -191,7 +179,7 @@ export function SelectField(props: SelectFieldProps): React.JSX.Element {
           windowHeight,
           safeTop: insets.top,
           safeBottom: insets.bottom,
-          edgeGap: EDGE_GAP_PX,
+          edgeGap: WINDOW_EDGE_GAP_PX,
           gap: LIST_GAP_PX,
         })
   const isPlaced = placement !== null && contentHeight !== null
@@ -203,7 +191,7 @@ export function SelectField(props: SelectFieldProps): React.JSX.Element {
           anchorWidth: anchor.width,
           contentWidth,
           windowWidth: contentWidthPx,
-          edgeGap: EDGE_GAP_PX,
+          edgeGap: WINDOW_EDGE_GAP_PX,
           align: props.listAlign,
           fitContent: props.listFitsContent,
         })

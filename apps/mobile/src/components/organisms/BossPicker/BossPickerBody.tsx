@@ -15,9 +15,14 @@ import { bossShortNameOf, bossPortraitAssetIdOf } from '@maple-routine/core/lib/
 import type { PopoverAnchorRect } from '../../../hooks/useAnchoredPopover'
 import { useThemeAppearance } from '../../../theme/context'
 import type { Flight } from './BossPickerTray'
-
-/** 타일 초상 한 변. 한 줄에 다섯이 선다 */
-export const TILE_PORTRAIT = 48
+import {
+  CHECK_GAP,
+  CHECK_SIZE,
+  LOCKED_OPACITY,
+  REGISTERED_RING,
+  REGISTERED_RISE,
+  TILE_PORTRAIT,
+} from './picker-metrics'
 
 /** 타일 묶음 하나. `onlyWithAll` 이면 `모든 보스` 토글을 켰을 때만 선다 */
 export interface BossPickerTileGroup {
@@ -47,15 +52,6 @@ export interface BossPickerBodyProps {
 /** 누르면 주황 고리가 0.35초 동안 12 만큼 퍼지며 사라진다 */
 const PULSE_MS = 350
 const PULSE_SPREAD = 12
-/** 체크 원 지름. 카드 색 고리 3 을 둘러 초상에서 떼어 낸다 */
-const CHECK_SIZE = 22
-const CHECK_GAP = 3
-/** 잠긴 타일의 진하기 */
-const LOCKED_OPACITY = 0.35
-/** `등록됨` 알약이 초상 위로 올라가는 거리. 묶음 제목 · 윗줄 타일의 아래 여백보다 크면 글자에 닿는다 */
-const REGISTERED_RISE = 8
-/** 알약을 초상에서 떼어 내는 카드 색 고리 */
-const REGISTERED_RING = 2
 
 function Tile(props: {
   tile: PickerTile

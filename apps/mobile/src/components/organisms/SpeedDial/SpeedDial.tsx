@@ -31,10 +31,14 @@ import { useThemeAppearance } from '../../../theme/context'
 import type { ThemeDefinition } from '../../../types/theme'
 import { IconBadge, PlusIcon, Text } from '../../atoms'
 import { Fab } from '../../molecules/Fab/Fab'
+import { OPEN_FAB_LABEL } from './fab-label'
 import {
   DIAL_GAP_PX,
   DIAL_RISE_START_SCALE,
   FAB_OPEN_ROTATION_DEG,
+  ICON_CIRCLE_PX,
+  ICON_INSET_PX,
+  LABEL_BOX_PX,
   PILL_HEIGHT_PX,
   PILL_ICON_SLOT_PX,
   chromeTiming,
@@ -58,12 +62,6 @@ const EASE_OUT = Easing.bezier(0.32, 0.72, 0, 1)
 const EASE_IN = Easing.bezier(0.4, 0, 1, 1)
 /** 원이 솟을 때 살짝 넘쳤다 자리 잡는다 */
 const EASE_SPRING = Easing.bezier(0.34, 1.42, 0.64, 1)
-
-/** 아이콘 원 지름과 알약 안 여백 */
-const ICON_CIRCLE_PX = 40
-const ICON_INSET_PX = (PILL_HEIGHT_PX - ICON_CIRCLE_PX) / 2
-/** 글자를 재는 상자 폭. 글자가 여기서 줄바꿈되지 않을 만큼 넉넉하면 된다(알약이 잘라 보인다) */
-const LABEL_BOX_PX = 360
 
 /** 0(접힘) ↔ 1(펼침) 하나로 그 요소의 값을 내는 진행률 */
 function useStepProgress(
@@ -274,7 +272,7 @@ export function SpeedDial(props: SpeedDialProps): React.JSX.Element {
         <Fab
           elevationTestID="speed-dial-fab-elevation"
           // 이름이 상태를 든다. 그림은 하나이고 각도만 다르므로 스크린리더에는 안 들린다.
-          label={isOpen ? '닫기' : props.label}
+          label={isOpen ? OPEN_FAB_LABEL : props.label}
           onPress={() => setIsOpen((open) => !open)}
         >
           <AnimatedBox style={fabStyle}>

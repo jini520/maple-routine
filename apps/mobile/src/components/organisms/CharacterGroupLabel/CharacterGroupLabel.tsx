@@ -5,12 +5,7 @@ import { View } from 'react-native'
 
 import { Text } from '../../atoms'
 import { CharacterAvatar } from '../../molecules/CharacterAvatar/CharacterAvatar'
-
-/** 열 폭. 보스 줄이 이만큼 오른쪽에서 시작한다 */
-export const CHARACTER_LABEL_WIDTH = 40
-const FACE_SIZE = 24
-/** 이 배수까지 열 폭에 네 글자 이름이 든다 */
-const NAME_MAX_SCALE = 1.1
+import { CHARACTER_LABEL_WIDTH, FACE_SIZE, NAME_MAX_SCALE } from './label-metrics'
 
 export function CharacterGroupLabel(props: { name: string; imageUrl: string | null }): React.JSX.Element {
   return (

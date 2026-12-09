@@ -10,9 +10,7 @@ import { resolveBottomBarSpace } from '../../../lib/bottom-bar-metrics'
 import { useBottomSafeAreaPx } from '../../../lib/safe-area'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import { Toast } from './Toast'
-
-/** 탭바(또는 안전영역) 위로 띄우는 간격. 웹 `0.75rem`. */
-const GAP = 12
+import { STACK_GAP } from './toast-metrics'
 
 export interface ToastStackProps {
   /** 하단 탭바가 떠 있는 화면인지. 기본 true. */
@@ -38,7 +36,7 @@ export function ToastStack(props: ToastStackProps): React.JSX.Element | null {
       testID="toast-stack"
       pointerEvents="box-none"
       className="absolute left-0 gap-2 px-4"
-      style={{ right: layout.railWidthPx, bottom: (hasTabBar ? barSpacePx : 0) + bottomSafeAreaPx + GAP }}
+      style={{ right: layout.railWidthPx, bottom: (hasTabBar ? barSpacePx : 0) + bottomSafeAreaPx + STACK_GAP }}
     >
       {toasts.map((toast) => (
         <Toast key={toast.id} toast={toast} onDismiss={() => dismiss(toast.id)} />

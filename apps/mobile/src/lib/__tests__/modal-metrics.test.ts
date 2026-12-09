@@ -1,4 +1,4 @@
-import { MODAL_EDGE_GAP_PX, MODAL_TOP_GAP_PX, resolveModalMaxHeight } from '../modal-metrics'
+import { MODAL_EDGE_GAP_PX, MODAL_TOP_GAP_PX, resolveModalMaxHeight } from '../modal-max-height'
 
 /** 갤럭시 Z 폴드 8 의 두 화면. 위 상태바 31dp · 아래 3버튼 내비 48dp. */
 const 커버 = { windowHeightPx: 657, insetTopPx: 31, insetBottomPx: 48 }

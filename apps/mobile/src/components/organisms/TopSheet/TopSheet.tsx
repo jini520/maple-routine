@@ -29,13 +29,16 @@ import { useSafeAreaFrame } from 'react-native-safe-area-context'
 import { useBottomSafeAreaPx, useTopSafeAreaPx } from '../../../lib/safe-area'
 import { useThemeAppearance } from '../../../theme/context'
 import { buildSheetScopeVariables } from '../../../theme/theme-vars'
-import { dragOffset, scrimOpacityFor, shouldCloseOnRelease, topSheetMaxHeight } from './top-sheet-drag'
+import {
+  dragOffset,
+  scrimOpacityFor,
+  shouldCloseOnRelease,
+  TOP_SHEET_SIDE_GAP_PX,
+  topSheetMaxHeight,
+} from './top-sheet-drag'
 
 // 이 앱의 `Animated.View` 는 NativeWind 가 감싸 둔 컴포넌트라 애니메이션 스타일이 조용히 버려진다. 따로 만든다.
 const AnimatedBox = Animated.createAnimatedComponent(View)
-
-/** 화면 좌우와 시트 사이. */
-const SIDE_GAP_PX = 10
 
 const ENTER = { duration: 320, easing: Easing.out(Easing.cubic) }
 const EXIT = { duration: 220, easing: Easing.in(Easing.cubic) }
@@ -119,8 +122,8 @@ export function TopSheet(props: {
   const sheetStyle = useAnimatedStyle(() => ({
     position: 'absolute',
     top: topInset,
-    left: SIDE_GAP_PX,
-    right: SIDE_GAP_PX,
+    left: TOP_SHEET_SIDE_GAP_PX,
+    right: TOP_SHEET_SIDE_GAP_PX,
     maxHeight: topSheetMaxHeight({
       windowHeight,
       keyboardHeight: -keyboard.height.get(),

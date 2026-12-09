@@ -11,13 +11,7 @@ import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from '
 import { Circle } from 'react-native-svg'
 
 import { Svg } from '../../../lib/nativewind-interop'
-
-/** 닫기 버튼의 `h-6 w-6` 과 같은 상자. */
-const SIZE = 24
-const STROKE = 2
-/** stroke 는 경로의 가운데에 그려진다. 절반만큼 안으로 들어와야 상자를 안 넘는다. */
-const RADIUS = (SIZE - STROKE) / 2
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS
+import { RING_CIRCUMFERENCE, RING_RADIUS, RING_SIZE, RING_STROKE } from './toast-metrics'
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle)
 
@@ -32,29 +26,29 @@ export function TimerRing(props: TimerRingProps): React.JSX.Element {
   const { durationMs } = props
 
   useEffect(() => {
-    dashOffset.value = withTiming(CIRCUMFERENCE, { duration: durationMs, easing: Easing.linear })
+    dashOffset.value = withTiming(RING_CIRCUMFERENCE, { duration: durationMs, easing: Easing.linear })
   }, [dashOffset, durationMs])
 
   const animatedProps = useAnimatedProps(() => ({ strokeDashoffset: dashOffset.value }))
 
   return (
     <Svg
-      width={SIZE}
-      height={SIZE}
-      viewBox={`0 0 ${SIZE} ${SIZE}`}
+      width={RING_SIZE}
+      height={RING_SIZE}
+      viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
       className={props.className}
       // SVG 원의 경로는 3시에서 시작한다.
       style={{ transform: [{ rotate: '270deg' }] }}
     >
       <AnimatedCircle
-        cx={SIZE / 2}
-        cy={SIZE / 2}
-        r={RADIUS}
+        cx={RING_SIZE / 2}
+        cy={RING_SIZE / 2}
+        r={RING_RADIUS}
         fill="none"
         stroke="currentColor"
-        strokeWidth={STROKE}
+        strokeWidth={RING_STROKE}
         strokeLinecap="round"
-        strokeDasharray={[CIRCUMFERENCE, CIRCUMFERENCE]}
+        strokeDasharray={[RING_CIRCUMFERENCE, RING_CIRCUMFERENCE]}
         animatedProps={animatedProps}
       />
     </Svg>

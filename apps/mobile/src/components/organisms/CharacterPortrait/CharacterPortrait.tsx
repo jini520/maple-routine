@@ -16,12 +16,9 @@ import { Svg } from '../../../lib/nativewind-interop'
 import { useThemeAppearance } from '../../../theme/context'
 import { Text } from '../../atoms'
 import { CharacterAvatar } from '../../molecules/CharacterAvatar/CharacterAvatar'
-import { PORTRAIT_COMPACT, PORTRAIT_RAIL } from './portrait-metrics'
+import { PORTRAIT_COMPACT, PORTRAIT_RAIL, SELECTED_DIM_OPACITY } from './portrait-metrics'
 import { PortraitCaption } from './PortraitCaption'
 import { EmptyRing, ProgressArc, SegmentedRing, type PortraitRingProgress } from './PortraitRing'
-
-/** 안 고른 칸의 불투명도. 0.45 는 칸이 여섯을 넘으면 안 잡혔다. */
-const SELECTED_DIM_OPACITY = 0.3
 
 interface CommonProps {
   characterName: string

@@ -37,6 +37,7 @@ import { DROP_EFFECT_BACKDROP, DROP_EFFECT_ITEM } from '@maple-routine/tokens/dr
 
 import { AnimatedView, Svg } from '../../../lib/nativewind-interop'
 import { Text } from '../../atoms'
+import { DROP_EFFECT_HINT, DROP_EFFECT_HINT_STYLE } from './drop-effect-hint'
 import { FLOAT_ANIMATION, POP_IN_ANIMATION } from './float-animation'
 
 /** 중앙 아이템 세로 위치(값 ↑ = 아래로). DropEff 지면 앵커도 이 값 기준으로 계산한다. */
@@ -331,16 +332,8 @@ export function DropEffectOverlay(props: DropEffectOverlayProps): React.JSX.Elem
         </View>
 
         <View className="absolute inset-x-0 bottom-6" pointerEvents="none" style={{ zIndex: 5 }}>
-          <Text
-            className="text-center text-xs"
-            style={{
-              color: 'rgba(255,255,255,0.8)',
-              textShadowColor: 'rgba(0,0,0,0.7)',
-              textShadowOffset: { width: 0, height: 1 },
-              textShadowRadius: 4,
-            }}
-          >
-            화면을 터치하면 닫힙니다
+          <Text className="text-center text-xs" style={DROP_EFFECT_HINT_STYLE}>
+            {DROP_EFFECT_HINT}
           </Text>
         </View>
       </Pressable>

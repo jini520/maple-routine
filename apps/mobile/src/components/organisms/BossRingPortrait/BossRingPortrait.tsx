@@ -12,14 +12,15 @@ import type { BadgeDifficulty } from '../../atoms/Badge/Badge'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import { BossPortrait } from '../../molecules/BossPortrait/BossPortrait'
-import { BADGE_SPILL, PORTRAIT_INSET, bossRingBox } from './boss-ring-box'
-
-/** 초상 가장자리에서 고리 중심선까지 */
-const RING_OFFSET = 3.75
-const RING_BORDER_WIDTH = 3.5
-const RING_FILL_WIDTH = 2
-/** 배지가 초상 아래쪽에 걸치는 높이 */
-const BADGE_OVERLAP = 5
+import {
+  BADGE_OVERLAP,
+  BADGE_SPILL,
+  PORTRAIT_INSET,
+  RING_BORDER_WIDTH,
+  RING_FILL_WIDTH,
+  RING_OFFSET,
+  bossRingBox,
+} from './boss-ring-box'
 
 /**
  * 난이도 고리를 두른 보스 초상. 난이도가 없으면 같은 자리에 초상만 그린다.
