@@ -50,12 +50,13 @@ type Widths = ReadonlyMap<string, number>
 
 /**
  * 폭을 잴 글자들을 그리는 보이지 않는 상자. 크기가 0 인 상자가 잘라서 화면과 배치에 아무것도 남기지 않는다.
- * 글자마다 `data-text` 를 단 상자가 그 글자 폭만큼 줄어든다
+ * 글자마다 `data-text` 를 단 상자가 그 글자 폭만큼 줄어든다. 상자의 ref 는 `ref` 가 아닌 `probeRef` 로 받는다. 캔버스가 그리는
+ * React 18 은 함수 부품에 단 `ref` 를 props 로 넘기지 않는다
  */
-function WidthProbe({ texts, ref }: { texts: readonly string[]; ref: React.Ref<HTMLDivElement> }): React.JSX.Element {
+function WidthProbe({ texts, probeRef }: { texts: readonly string[]; probeRef: React.Ref<HTMLDivElement> }): React.JSX.Element {
   return (
     <div
-      ref={ref}
+      ref={probeRef}
       aria-hidden
       style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, overflow: 'hidden', pointerEvents: 'none' }}
     >
@@ -216,7 +217,7 @@ export function OccurrenceCharacterCells(props: {
           <CharacterCell character={character} lines={linesOf(character.name)} cellWidth={cellWidth ?? 0} size={size} />
         </View>
       ))}
-      <WidthProbe texts={texts} ref={probe} />
+      <WidthProbe texts={texts} probeRef={probe} />
     </View>
   )
 }

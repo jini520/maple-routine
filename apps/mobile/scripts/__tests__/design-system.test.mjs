@@ -17,6 +17,7 @@ import {
   LIMITS,
   NAMESPACE,
   buildBundle,
+  buildDocs,
   buildLibraries,
   buildPreviews,
   buildStyles,
@@ -229,6 +230,28 @@ describe('묶음', () => {
       const page = !loaded.exported.includes(name)
       expect([name, / page -->$/.test(html.split('\n')[0])]).toEqual([name, page])
     }
+  }, 120_000)
+
+  // 머리 주석의 문단은 마침표 없이 끝나기도 해서, 한 줄로 이으면 앞 문단 끝과 다음 문단 첫머리가 한 문장처럼 붙는다
+  it('카드 README 는 브라우저 판 머리 주석의 문단을 문단마다 따로 옮긴다', async () => {
+    const loaded = await loadCards(ROOT)
+    const { readmes } = buildDocs(ROOT, loaded)
+    const merged = []
+    for (const key of partKeys(ROOT)) {
+      const header = /^\/\*\*([\s\S]*?)\*\//.exec(readFileSync(join(ROOT, 'design-system', 'parts', `${key}.tsx`), 'utf8'))
+      if (header === null) continue
+      const paragraphs = header[1]
+        .split('\n')
+        .map((line) => line.replace(/^\s*\* ?/, ''))
+        .join('\n')
+        .split(/\n\s*\n/)
+        .map((paragraph) => paragraph.replace(/\s+/g, ' ').trim())
+        .filter((paragraph) => paragraph !== '')
+      const readme = readmes[basename(key)].split('\n\n')
+      for (const paragraph of paragraphs) if (!readme.includes(paragraph)) merged.push(`${key}: ${paragraph.slice(0, 40)}`)
+    }
+
+    expect(merged).toEqual([])
   }, 120_000)
 
   it('React 19 를 아티팩트가 실을 수 있는 크기의 classic script 둘로 묶는다', async () => {

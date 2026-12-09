@@ -14,10 +14,14 @@ Figma 에 그리지 않고 아티팩트에 그린다(`design-system.md` 의 `시
 |---|---|
 | [앱 디자인 시스템](https://claude.ai/artifact/CNafC8yboqATsuyXFtuWP8) | 직업 테마 여섯의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 글꼴 파일 셋(400 · 600 · 700). 앱 부품의 브라우저 판을 묶은 `components/bundle.js` 와 부품 폴더마다의 카드. 지금은 atoms 16개 · molecules 34개 · organisms 31개 · templates 4개이고, atoms 의 아이콘이 99개(lucide 93 · 직접 그린 6)다. 혼테일 · 검은마법사의 테마 배경 그림은 묶음에 들어 있어, `ThemeBackdrop` 카드에서 그 테마를 고르면 보인다 |
 | [웹 디자인 시스템](https://claude.ai/artifact/LF3mpXjgguafhjQYVXe8rq) | 라이트 · 다크의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 가변 글꼴 파일. 웹 부품 전부를 묶은 `components/bundle.js` 와 두 페이지 이상이 쓰는 부품의 미리보기 카드 |
-| [화면 캔버스](https://claude.ai/artifact/DU3JEGkAL22emoSUYnK1cu) | 앱 화면의 그림. Figma 화면 페이지 하나가 캔버스 페이지 하나이고, 섹션 하나가 캔버스 화면 하나다. 지금은 `App/today` 를 옮겼다. 앱 디자인 시스템이 설치되어 있다 |
+| [화면 캔버스](https://claude.ai/artifact/DU3JEGkAL22emoSUYnK1cu) | 앱 화면의 그림. Figma 화면 페이지 하나가 캔버스 페이지 하나이고, 섹션 하나가 캔버스 화면 하나다. 지금은 `App/today` · `App/파티 스케줄` 을 옮겼다. 앱 디자인 시스템이 설치되어 있다 |
 
 - 토큰은 코드에서 만든 `tokens.json` 을 올린 것이다. 웹 부품 · 앱 부품의 브라우저 판과 카드도 코드에서 만든 묶음이다. 아티팩트 페이지에서 고치지 않는다. 다음에
   코드에서 다시 만들면 페이지에서 고친 값이 사라진다.
+- 화면 캔버스에 설치한 앱 디자인 시스템(`project/ds/mapleapp/`)은 옮겨 온 사본이라, 앱 디자인 시스템을 다시 올려도 따라 바뀌지 않는다.
+  그래서 앱 토큰이나 앱 디자인 시스템을 다시 올리면 바뀐 파일(`tokens.json` · `fonts/` · `components/bundle.js` · `bundle.css`)을 아티팩트
+  MCP 의 `copy_file` 로 캔버스의 같은 경로에 다시 옮기고, 캔버스 색인의 `designSystems` 기록에서 `version` 과 `copiedAt` 을 고친다. 캔버스의
+  색 고르개 · 글자 스타일과 캔버스에 끼우는 공용 부품이 그 사본을 읽기 때문이다. 화면 묶음은 공용 부품을 따로 묶어서 사본을 읽지 않는다.
 - 아티팩트는 ASCII 테마 id 만 받아서 앱 테마에 id 를 붙였다(`mushmom` · `hontail` · `lete` · `ren` · `angelicbuster` · `blackmage`). 웹은
   `light` · `dark` 이고, 웹 CSS 가 다크를 고르는 `data-theme` 값과 같다.
 - Figma 의 `Foundations` 페이지와 변수 · 텍스트 스타일은 더 고치지 않는다. 토큰을 바꾸면 Figma 부품의 색과 글자는 옛 값으로 남는다.
@@ -221,10 +225,18 @@ node apps/mobile/scripts/design-canvas.mjs record
 - 화면 판은 스토어 · 쿼리 · 내비게이션을 읽지 않는다. 장면의 값은 props 로 받고, 앱에 없는 props(열린 창 · 고른 탭 · 지금 시각)는 화면
   판에만 있는 시작 상태 props 로 받는다. 누르는 처리는 아무 일도 하지 않는다.
 - 페이지 정의는 `apps/mobile/design-system/canvas/<파일>.tsx` 다. 섹션마다 캔버스 화면 하나를 적고, 장면마다 화면 판을 데모 값으로 그린다.
+  한 섹션에 그린 테마 수가 다른 장면이 섞여 있으면 테마 수마다 캔버스 화면을 나눈다. 캔버스 화면은 모든 테마 줄이 모든 장면을 그리는 표다.
   값은 Figma 화면에 그려 둔 그대로이고, 게임 데이터의 이름은 fixture 에서 읽는다. 시각을 읽는 부품은 장면의 시각(`design-system/clock.ts`)으로 그린다.
 - 탭 화면은 `canvas/frame.tsx` 의 `TabScreen` 에 넣어 배경 그림과 하단 바를 단다. 스크롤한 장면은 `ScrollAt` 으로 굴린다. 굴린 거리는
   Figma 프레임에서 잰 값이다.
+- 화면이 하단 바 위 층에 그리는 것(＋ 와 그 스크림)은 `TabScreen` 이 하단 바 뒤에 깐 상자로 내보낸다. 앱이 포털로 바 뒤에 그리기 때문이다.
+  화면 안에 그리면 뒤에 그리는 바 아래에 깔린다. 상세 · 추가 시트처럼 하단 바까지 덮는 창은 `TabScreen` 의 `overlay` 로 그린다.
+- 부품 섹션은 코드의 화면 전용 부품을 칸 하나씩 그린다. Figma 가 부품 안의 조각을 따로 그린 것은 그 조각을 담은 부품을 Figma 변형의 상태로
+  그린다. 시트 안에서 뜨는 확인 창은 화면 판이 창만 따로 내보내 창 · 시트 섹션에 그린다.
 - 캔버스 화면 하나는 가로 · 세로 8000px 까지다. 넘으면 열을 나누어 캔버스 화면 여럿으로 둔다.
+- 캔버스는 화면 묶음을 제가 싣는 React 18 로 그린다. 그래서 화면 판과 공용 부품의 브라우저 판은 React 18 에 있는 것만 쓰고, 함수 부품은
+  `ref` 를 props 로 받지 않는다. React 18 은 함수 부품에 단 `ref` 를 넘기지 않아 그 ref 가 늘 비고, React 19 로 그리는 테스트와 디자인
+  시스템 아티팩트에서는 드러나지 않는다. 받아야 하면 `probeRef` 처럼 다른 이름의 props 로 받는다.
 
 ### 웹 디자인 시스템 다시 올리기
 
@@ -279,7 +291,7 @@ node apps/web/scripts/design-system.mjs record
 | `apps/mobile/scripts/__tests__/design-system.test.mjs` | 정책 테스트. 부품 폴더마다 브라우저 판이 있고 앱과 같은 이름으로 내보내는지, 브라우저 판마다 카드가 있고 기록이 그 부품을 가리키는지, 카드가 그려지는지, 묶음이 아티팩트 한도 안인지 본다 |
 | `apps/mobile/scripts/design-canvas.mjs` | 화면 캔버스에 올릴 캔버스 화면 · 화면 묶음 · CSS 를 만들고, `Canvas` 와 페이지 항목의 해시를 기록에 적는다 |
 | `apps/mobile/design-system/screens/` · `canvas/` | 앱 화면의 화면 판과, 페이지 표(`pages.json`) · 페이지 정의 · 캔버스 화면의 배치(`layout.ts`) · 테마 상자(`ThemeScope.tsx`) · 장면 틀(`frame.tsx`) |
-| `apps/mobile/scripts/__tests__/design-canvas.test.mjs` | 정책 테스트. `src/app/` 의 파일마다 맡은 페이지가 있는지, 화면 판이 앱과 같은 경로 · 이름인지, 장면마다 그려지는지, 캔버스 화면이 한도 안인지, 테마 상자가 토큰과 같은 색을 다는지, 묶음이 RN 을 싣지 않는지 본다 |
+| `apps/mobile/scripts/__tests__/design-canvas.test.mjs` | 정책 테스트. `src/app/` 의 파일마다 맡은 페이지가 있는지, 화면 판이 앱과 같은 경로 · 이름인지, 장면마다 그려지는지, 캔버스 화면이 한도 안인지, 탭 화면이 ＋ 스크림을 하단 바 뒤에 그리는지, 테마 상자가 토큰과 같은 색을 다는지, 묶음이 RN 을 싣지 않는지 본다 |
 | `apps/web/scripts/design-record.json` | 웹 디자인 시스템을 올린 때의 해시. 항목은 웹 토큰(`Tokens`) · 묶는 방법(`Bundle`) · 웹 부품 파일(`atoms/Button`)이다. `artifact` 는 웹 디자인 시스템 아티팩트의 slug |
 | `apps/web/scripts/design-system.mjs` | 웹 디자인 시스템에 올릴 파일을 만들고, 해시를 계산하고 기록을 고치는 스크립트 |
 | `apps/web/scripts/design-tokens.mjs` | 웹 코드에서 웹 디자인 시스템의 `tokens.json` 을 만든다. `design-system.mjs` 가 부른다 |

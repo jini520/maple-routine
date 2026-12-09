@@ -3,9 +3,11 @@
  * SF Symbols 는 라이선스가 Apple 플랫폼 밖에서 쓰는 것을 막는다
  *
  * 행 · 칸 자리 · 색 · 아이콘은 앱의 계산과 표를 가져다 쓰고, 기기 값은 `design-system/device.ts` 의 기기다. 바 순서는 저장소를 읽지 않아
- * 표 그대로의 순서다. 앱이 바 위에 다는 층(포털)은 장면 상자를 덮는 층으로 바꾸고, 누르는 동안만 보이는 렌즈는 그리지 않는다
+ * 표 그대로의 순서다. 앱이 바 위에 다는 층(포털)은 탭 화면 셸이 바 뒤에 깐 상자로 내보내고, 셸이 없으면 장면 상자를 덮는 층으로 그린다.
+ * 누르는 동안만 보이는 렌즈는 그리지 않는다
  */
-import type { CSSProperties, ReactNode } from 'react'
+import { createContext, useContext, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { BAR_GROUPS, DEFAULT_BAR_ORDER } from '@maple-routine/core/navigation/bar-groups'
@@ -176,9 +178,17 @@ export function BottomBar(props: BottomBarProps): React.JSX.Element {
   )
 }
 
-/** 감싼 그림을 바 위 층에 그리는 래퍼. 앱의 포털 자리에, 가장 가까운 자리 잡은 상자(카드의 장면 상자)를 덮는 층을 깐다 */
+/**
+ * 바 위 층을 그릴 상자. 탭 화면 셸이 하단 바 뒤에 상자를 깔고 화면을 이 값으로 감싼다. 화면 안에서 그린 층은 뒤에 그리는 바 아래에
+ * 깔려서, 앱처럼 화면 밖 상자로 내보내야 바를 덮는다
+ */
+export const BottomBarOverlayTarget = createContext<HTMLElement | null>(null)
+
+/** 감싼 그림을 바 위 층에 그리는 래퍼. 바 위 층 상자가 있으면 그리로 내보내고, 없으면 가장 가까운 자리 잡은 상자(카드의 장면 상자)를 덮는 층을 깐다 */
 export function BottomBarOverlay(props: Parameters<typeof AppBottomBarOverlay>[0]): React.JSX.Element {
-  return <View className="absolute inset-0">{props.children}</View>
+  const target = useContext(BottomBarOverlayTarget)
+  const layer = <View className="absolute inset-0">{props.children}</View>
+  return target === null ? layer : createPortal(layer, target)
 }
 
 /** 바 위 층의 호스트. 브라우저 판은 래퍼가 그 자리에 층을 깔아서 자식만 그대로 그린다 */
