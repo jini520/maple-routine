@@ -231,7 +231,7 @@ node apps/web/scripts/design-system.mjs record
   `apps/mobile/design-system/` 의 브라우저 판과 카드도 본다. `Bundle` 은 `scripts/design-system.mjs` · `tailwind.config.js` ·
   `global.css` 와 `design-system/` 바로 아래 파일(카드 틀 · 아이콘 목록 · DOM 상자와 그 CSS · 테마 훅 · 데모 그림 주소) · `shims/` 를 본다.
 - `atoms/Icon` 의 해시에는 폴더 밖의 `packages/tokens/icon-paths.ts` 도, `atoms/Badge` 의 해시에는 `packages/tokens/difficulty-badge.ts` 도,
-  `molecules/AuroraText` · `molecules/ValuableDropMark` · `organisms/HologramSheen` 의 해시에는 `packages/tokens/aurora.ts` 도,
+  `molecules/AuroraText` · `organisms/HologramSheen` · `organisms/ValuableDropMark` 의 해시에는 `packages/tokens/aurora.ts` 도,
   `molecules/TimeWheel` 의 해시에는 `packages/core/lib/time-wheel-values.ts` 도, `molecules/DonutRing` 의 해시에는 `packages/core/lib/donut-paths.ts` 도 든다.
   단풍잎 · 가방 · 카카오톡 · 수익 · 원 없는 물음표 그림의 좌표, 난이도 배지 색, 고가 드롭의 오로라 색, 시각 휠의 시 · 분 값, 도넛 조각의 경로가 웹과 함께
   쓰려고 그 파일에 있어서, 폴더만 보면 값을 고쳐도 해시가 그대로다. 폴더 밖 파일은 `design-record.mjs` 의

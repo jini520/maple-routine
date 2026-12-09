@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native'
 
 import { renderAtom } from '../../../components/__tests__/render-atom'
 import { __resetTextScaleForTest, setTextScale } from '@maple-routine/core/features/text-size/scale'
-import { BADGE_SPILL } from '../../../components/molecules/BossRingPortrait/boss-ring-box'
+import { BADGE_SPILL } from '../../../components/organisms/BossRingPortrait/boss-ring-box'
 import { CELL_SIZES, characterSlotBasis } from '../character-cell-metrics'
 import { __resetNameWidthsForTest } from '../name-widths'
 import type { OccurrenceCharacter } from '../occurrence-characters'

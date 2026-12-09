@@ -7,7 +7,7 @@ import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 import { Svg } from '../../../lib/nativewind-interop'
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
-import { AuroraText } from '../AuroraText/AuroraText'
+import { AuroraText } from '../../molecules/AuroraText/AuroraText'
 
 /** 보이는 그림 수. 넘치면 나머지 개수를 `+N` 으로 적는다. */
 const MAX_ICONS = 3

@@ -11,7 +11,7 @@ import { Badge, difficultyBadgeStyle } from '../../atoms'
 import type { BadgeDifficulty } from '../../atoms/Badge/Badge'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import type { BossDifficulty } from '@maple-routine/core/types'
-import { BossPortrait } from '../BossPortrait/BossPortrait'
+import { BossPortrait } from '../../molecules/BossPortrait/BossPortrait'
 import { BADGE_SPILL, PORTRAIT_INSET, bossRingBox } from './boss-ring-box'
 
 /** 초상 가장자리에서 고리 중심선까지 */

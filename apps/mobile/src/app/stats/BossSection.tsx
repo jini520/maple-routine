@@ -8,7 +8,7 @@ import { memo, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 
 import { Text } from '../../components/atoms'
-import { BossRingPortrait } from '../../components/molecules/BossRingPortrait/BossRingPortrait'
+import { BossRingPortrait } from '../../components/organisms/BossRingPortrait/BossRingPortrait'
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'

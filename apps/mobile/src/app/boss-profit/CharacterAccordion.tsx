@@ -13,7 +13,7 @@ import { Pressable, View } from 'react-native'
 
 import { AnimatedNumber, ChevronDownIcon, ChevronUpIcon, Text } from '../../components/atoms'
 import { AuroraText } from '../../components/molecules/AuroraText/AuroraText'
-import { ValuableDropMark } from '../../components/molecules/ValuableDropMark/ValuableDropMark'
+import { ValuableDropMark } from '../../components/organisms/ValuableDropMark/ValuableDropMark'
 import { HologramSheen } from '../../components/organisms/HologramSheen/HologramSheen'
 import { useHoloMotion } from '../../components/organisms/HologramSheen/holo-motion'
 import { AURORA_TEXT } from '@maple-routine/tokens/aurora'

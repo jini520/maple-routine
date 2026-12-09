@@ -35,7 +35,7 @@ import type { PopoverAnchorRect } from '../../../hooks/useAnchoredPopover'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
 import { TILE_PORTRAIT } from './BossPickerBody'
-import { CHARACTER_LABEL_WIDTH, CharacterGroupLabel } from '../../molecules/CharacterGroupLabel/CharacterGroupLabel'
+import { CHARACTER_LABEL_WIDTH, CharacterGroupLabel } from '../CharacterGroupLabel/CharacterGroupLabel'
 
 /** 선택 줄 칸의 폭 · 초상 한 변 · 칸 사이 · 줄 좌우 여백 · 초상 위 여백 */
 const ITEM_WIDTH = 50

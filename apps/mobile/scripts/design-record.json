@@ -94,10 +94,6 @@
       "node": "95:67",
       "hash": "c90515e483e136cd"
     },
-    "molecules/BossRingPortrait": {
-      "node": "899:13901",
-      "hash": "315cd019651cc6d9"
-    },
     "molecules/CalendarGrid": {
       "node": "97:90",
       "hash": "6579aebf53efdbdd"
@@ -105,10 +101,6 @@
     "molecules/CharacterAvatar": {
       "node": "95:76",
       "hash": "9751fba3dbdd1dc5"
-    },
-    "molecules/CharacterGroupLabel": {
-      "node": "95:77",
-      "hash": "47448c1179066b89"
     },
     "molecules/DataFreshness": {
       "node": "93:6",
@@ -218,17 +210,17 @@
       "node": "93:105",
       "hash": "63b7780d4f830a88"
     },
-    "molecules/ValuableDropMark": {
-      "node": "98:240",
-      "hash": "126a4fcf4999c3a6"
-    },
     "organisms/AccountSelect": {
       "node": "102:155",
       "hash": "72508ba966cc7092"
     },
     "organisms/BossPicker": {
       "node": "103:308",
-      "hash": "e8bc8fe9eb10731c"
+      "hash": "d66a72f756371867"
+    },
+    "organisms/BossRingPortrait": {
+      "node": "899:13901",
+      "hash": "7968b751261f0cdb"
     },
     "organisms/BottomBar": {
       "node": "103:226",
@@ -241,6 +233,10 @@
     "organisms/CalendarPopover": {
       "node": "102:162",
       "hash": "ea3e78a768500de5"
+    },
+    "organisms/CharacterGroupLabel": {
+      "node": "95:77",
+      "hash": "e3ebf1e92d57aa62"
     },
     "organisms/CharacterManage": {
       "node": "103:350",
@@ -329,6 +325,10 @@
     "organisms/TopSheet": {
       "node": "101:169",
       "hash": "184ccdb1aeffe702"
+    },
+    "organisms/ValuableDropMark": {
+      "node": "98:240",
+      "hash": "3ff2ee9fb5ba957e"
     },
     "organisms/WidgetSelect": {
       "node": "102:156",

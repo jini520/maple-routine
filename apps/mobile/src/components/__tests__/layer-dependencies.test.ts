@@ -15,7 +15,7 @@
 //    수를 줄여 적으면 나중에 그 숫자를 되돌릴 사람이 필요한데, 이렇게 두면 계층이 하나 늘 때
 //    **손댈 것이 없다**.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 
 const LAYERS = ['atoms', 'molecules', 'organisms', 'templates'] as const
 type Layer = (typeof LAYERS)[number]
@@ -79,6 +79,21 @@ describe('컴포넌트 계층 의존 방향', () => {
     const violations = findViolations().map(
       (v) => `${v.file}: ${v.from} → ${v.to} (${v.specifier})`,
     )
+
+    expect(violations).toEqual([])
+  })
+
+  // 다른 molecule 을 감싼 부품은 organism 이다. 이웃 폴더는 `../BossPortrait/BossPortrait` 처럼 계층 이름 없이 가져와서
+  // 위 검사의 경로 맞추기에 걸리지 않는다. 그래서 경로를 풀어 폴더를 본다.
+  it('molecule 은 다른 molecule 을 가져오지 않는다', () => {
+    const violations: string[] = []
+    for (const file of sourceFilesIn(join(ROOT, 'molecules'))) {
+      const [, own] = relative(ROOT, file).split(sep)
+      for (const [, specifier] of readFileSync(file, 'utf8').matchAll(/from '(\.[^']*)'/g)) {
+        const [layer, folder] = relative(ROOT, resolve(dirname(file), specifier)).split(sep)
+        if (layer === 'molecules' && folder !== own) violations.push(`${relative(ROOT, file)}: ${specifier}`)
+      }
+    }
 
     expect(violations).toEqual([])
   })
