@@ -44,6 +44,12 @@
       "file": "boss-scheduler",
       "owns": [
         "boss-scheduler/"
+      ],
+      "uses": [
+        "settings/SettingsActionBar.tsx"
+      ],
+      "reads": [
+        "hooks/useUnsavedChangesGuard.ts"
       ]
     },
     "App/보스 수입": {
