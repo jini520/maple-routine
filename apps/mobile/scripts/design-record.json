@@ -9,7 +9,7 @@
     },
     "Bundle": {
       "part": "bundle",
-      "hash": "500d06ace9291746"
+      "hash": "0272b3650da26add"
     },
     "atoms/AnimatedNumber": {
       "part": "AnimatedNumber",
@@ -354,7 +354,7 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "c9856b4596dd4645"
+      "hash": "d19c1415cc3a0e93"
     },
     "App/today": {
       "hash": "be20db05535727d5"
@@ -369,9 +369,11 @@
       "hash": "4cf831fdf1afa299"
     },
     "App/보스 수입": {
-      "hash": "a7813dd2a80a637e"
+      "hash": "0faf55c2f4298f86"
     },
-    "App/가계부": "pending",
+    "App/가계부": {
+      "hash": "b706dce56dfe24fc"
+    },
     "App/통계": "pending",
     "App/인벤토리": "pending",
     "App/유틸리티": "pending",

@@ -30,6 +30,8 @@ import {
   DEMO_DROP_PRICES,
   DEMO_MAPLE_ID,
   DEMO_SECOND_MAPLE_ID,
+  DEMO_WEEKLY_BOSSES,
+  DEMO_WEEKLY_CLEARED,
   demoPartySize,
   JINGYEOK_CANNON,
   KANG_EUNHO,
@@ -111,31 +113,6 @@ const KANG_EUNHO_DROPS: Readonly<Record<string, RecordedDrop[]>> = {
   [dropRowKey(KANG_EUNHO.ocid, 'bardrix', 'extreme', WEEK)]: [FAITH_DROP],
 }
 
-/** 게임 내 스케줄러에 등록한 주간 보스. 보스 스케줄러 장면과 같은 열둘이다 */
-const WEEKLY_BOSSES: readonly (readonly [string, BossDifficulty])[] = [
-  ['lotus', 'extreme'],
-  ['verus_hilla', 'hard'],
-  ['darknell', 'hard'],
-  ['chosen_seren', 'extreme'],
-  ['guardian_kalos', 'extreme'],
-  ['first_adversary', 'extreme'],
-  ['kaling', 'extreme'],
-  ['radiant_malefic_star', 'hard'],
-  ['bellona', 'hard'],
-  ['limbo', 'extreme'],
-  ['bardrix', 'extreme'],
-  ['jupiter', 'hard'],
-]
-
-/** 캐릭터마다 이번 주에 잡은 보스. Figma 의 보스 줄과 카드 금액이다 */
-const WEEKLY_CLEARED: Readonly<Record<string, readonly string[]>> = {
-  [KANG_EUNHO.ocid]: ['lotus', 'darknell', 'chosen_seren', 'guardian_kalos', 'radiant_malefic_star', 'limbo', 'bardrix'],
-  [JINGYEOK_CANNON.ocid]: ['verus_hilla', 'darknell', 'jupiter'],
-  [SENA.ocid]: ['lotus'],
-  [CHEONGMYO.ocid]: ['guardian_kalos', 'bellona'],
-  [TAYO.ocid]: ['bellona'],
-}
-
 /**
  * 보스 수입 행 하나. 가격은 그 기간의 fixture 가격이고, 잡은 행의 몫은 데모 파티 인원으로 고르게 나눈 값이다. 안 잡은 행은 앱처럼 몫이 0
  * 이고 인원은 파티 설정(`PARTY_PLANS`)에서 읽는다
@@ -171,8 +148,8 @@ function profitRow(character: DemoCharacter, bossKey: string, difficulty: BossDi
 }
 
 /** 이번 주 행. 아델은 이번 주에 등록한 보스가 없어 카드가 서지 않는다 */
-const WEEKLY_ROWS: readonly BossProfitRow[] = DEMO_CHARACTERS.filter((character) => WEEKLY_CLEARED[character.ocid] !== undefined).flatMap((character) =>
-  WEEKLY_BOSSES.map(([bossKey, difficulty]) => profitRow(character, bossKey, difficulty, WEEK, WEEKLY_CLEARED[character.ocid].includes(bossKey))),
+const WEEKLY_ROWS: readonly BossProfitRow[] = DEMO_CHARACTERS.filter((character) => DEMO_WEEKLY_CLEARED[character.ocid] !== undefined).flatMap((character) =>
+  DEMO_WEEKLY_BOSSES.map(([bossKey, difficulty]) => profitRow(character, bossKey, difficulty, WEEK, DEMO_WEEKLY_CLEARED[character.ocid].includes(bossKey))),
 )
 
 /** 안 잡은 행의 파티 설정. 데모 파티 인원이 둘 이상인 행만 적고, 나머지는 솔로로 선다 */
