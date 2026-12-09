@@ -6,7 +6,8 @@ import { join } from 'node:path'
 import themes from '../../src/data/job-themes.json'
 import { buildThemeVariables } from '../../src/theme/theme-vars'
 import type { ThemeDefinition, ThemeName } from '../../src/types/theme'
-import { THEME_IDS, buildAppTokens } from '../app-tokens'
+import { THEME_IDS } from '../../design-system/theme-ids'
+import { buildAppTokens } from '../app-tokens'
 
 const { fontSize, fontWeight } = require('@maple-routine/tokens/typography.cjs') as {
   fontSize: Record<string, [string, { lineHeight: string }]>

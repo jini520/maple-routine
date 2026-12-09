@@ -234,8 +234,8 @@ export async function buildLibraries(root) {
 }
 
 /**
- * 앱의 Tailwind 설정으로 앱 진입 CSS(`global.css`)를 컴파일한 `components/bundle.css`. 앱 클래스의 색 변수(`--color-*`)는 아티팩트 색
- * 토큰이 테마마다 내는 변수와 이름이 같아서 그대로 둔다
+ * 앱의 Tailwind 설정으로 앱 진입 CSS(`global.css`)를 컴파일하고 DOM 상자의 RN 기본 배치(`design-system/native.css`)를 붙인
+ * `components/bundle.css`. 앱 클래스의 색 변수(`--color-*`)는 아티팩트 색 토큰이 테마마다 내는 변수와 이름이 같아서 그대로 둔다
  */
 export async function buildStyles(root) {
   // Tailwind 는 앱 폴더의 v3 이고 jest 가 읽지 못하는 모듈을 가져와서, node 의 require 로 읽는다
@@ -259,7 +259,9 @@ export async function buildStyles(root) {
     if (os === undefined) delete process.env.NATIVEWIND_OS
     else process.env.NATIVEWIND_OS = os
   }
-  const { code } = await transform(out.css, { loader: 'css', minify: true, logLevel: 'error' })
+  // 리셋(preflight)과 우선순위가 같은 `:where()` 라 뒤에 붙여야 이긴다. 앱 클래스는 우선순위가 높아 자리와 상관없이 이긴다
+  const native = readFileSync(join(root, DESIGN_DIR, 'native.css'), 'utf8')
+  const { code } = await transform(`${out.css}\n${native}`, { loader: 'css', minify: true, logLevel: 'error' })
   return code
 }
 

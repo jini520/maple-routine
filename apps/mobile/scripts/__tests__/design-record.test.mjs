@@ -185,12 +185,13 @@ describe('기록 대조', () => {
     }
   })
 
-  /** 묶는 방법 항목이 보는 파일. 스크립트 · Tailwind 설정 · 진입 CSS · 카드 틀 · RN 모듈의 대체 파일 */
+  /** 묶는 방법 항목이 보는 파일. 스크립트 · Tailwind 설정 · 진입 CSS · 카드 틀 · DOM 상자의 CSS · RN 모듈의 대체 파일 */
   const BUNDLE_FILES = [
     'scripts/design-system.mjs',
     'tailwind.config.js',
     'global.css',
     'design-system/mount.tsx',
+    'design-system/native.css',
     'design-system/shims/react-native-svg.tsx',
   ]
   const bundleEntry = () => ({ part: 'bundle', hash: hashComponent(root, BUNDLE) })
@@ -301,7 +302,7 @@ describe('기록 대조', () => {
   it('Bundle 은 묶는 방법 파일을 보고, 부품의 브라우저 판과 카드는 보지 않는다', () => {
     let before = hashComponent(root, BUNDLE)
     for (const file of BUNDLE_FILES) {
-      writeFileSync(join(root, file), `export const changed = ${JSON.stringify(file)}\n`)
+      writeFileSync(join(root, file), file.endsWith('.css') ? `.changed { color: red }\n` : `export const changed = ${JSON.stringify(file)}\n`)
       const after = hashComponent(root, BUNDLE)
       expect([file, after]).not.toEqual([file, before])
       before = after
