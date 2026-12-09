@@ -7,21 +7,14 @@
  *   부모가 스태킹 컨텍스트인지 따질 일이 없다.
  * - `background-size/position` 이 없다. `cover` + 위치를 좌표로 계산한다
  *   (`lib/theme/theme-backdrop-layout.ts`).
- * - `dim` 은 그림 위에 덮는 검정 한 겹이다.
+ * - `dim` 은 그림 위에 덮는 테마 바탕색 한 겹이다.
  */
+import { withHexAlpha } from '@maple-routine/core/lib/color'
 import { Image, View, useWindowDimensions } from 'react-native'
 
 import { getThemeBackgroundUrl } from '../../../lib/assets/theme-backgrounds'
 import { resolveThemeBackdropLayout } from '../../../lib/theme/theme-backdrop-layout'
 import { useThemeAppearance } from '../../../theme/context'
-
-/** `#RRGGBB` + 알파 → `#RRGGBBAA`. 이 파일에서만 쓰므로 여기 둔다. */
-function withAlpha(hex: string, alpha: number): string {
-  const value = Math.round(Math.min(1, Math.max(0, alpha)) * 255)
-    .toString(16)
-    .padStart(2, '0')
-  return `${hex}${value}`
-}
 
 /**
  * 배경을 선언한 테마에서만 서는 배경 이미지. 나머지는 `null` 이라 백드롭이
@@ -73,7 +66,7 @@ export function ThemeBackdrop(): React.JSX.Element | null {
       <View
         testID="theme-backdrop-dim"
         className="absolute inset-0"
-        style={{ backgroundColor: withAlpha(definition.bg, background.dim) }}
+        style={{ backgroundColor: withHexAlpha(definition.bg, background.dim) }}
       />
     </View>
   )

@@ -105,26 +105,17 @@ export interface ThemeTokens {
 /**
  * 테마 배경 이미지.
  *
- * 크기·위치·어둡기·페이드를 **값으로** 갖는 이유는 그림을 고치는 대신 JSON 한 줄로 조절하기
+ * 위치·어둡기를 **값으로** 갖는 이유는 그림을 고치는 대신 JSON 한 줄로 조절하기
  * 위해서다. "더 어둡게"는 `dim`, "아래쪽이 보이게"는 `position` 이다. 코드를 건드릴 일이
- * 없어야 다른 테마에도 값 한 블록으로 붙는다.
+ * 없어야 다른 테마에도 값 한 블록으로 붙는다. 크기는 늘 `cover` 라 칸이 없다.
  */
 export interface ThemeBackground {
   /** `src/assets/themes/<slug>.webp` 의 슬러그. 번들 경로가 아니다 */
   image: string
-  /** `background-size` (예: `cover`) */
-  size: string
   /** `background-position` (예: `center`) */
   position: string
-  /** 이미지 위에 덮는 검정 불투명도 0~1. 그림 위에서 텍스트가 읽히게 한다 */
+  /** 이미지 위에 덮는 테마 바탕색의 불투명도 0~1. 그림을 바탕색 쪽으로 당겨 그 위의 글자가 읽히게 한다 */
   dim: number
-  /**
-   * 위쪽에서 `--color-bg` 로 페이드되는 높이.
-   *
-   * 헤더가 같은 그림을 이어 그리면서 이음매가 사라져 혼테일은 `0px` 다. 다른 테마가 상단을
-   * 눌러 쓰고 싶으면 값으로 남아 있다.
-   */
-  fadeTop: string
 }
 
 /**
