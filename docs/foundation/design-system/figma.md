@@ -14,7 +14,7 @@ Figma 에 그리지 않고 아티팩트에 그린다(`design-system.md` 의 `시
 |---|---|
 | [앱 디자인 시스템](https://claude.ai/artifact/CNafC8yboqATsuyXFtuWP8) | 직업 테마 여섯의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 글꼴 파일 셋(400 · 600 · 700). 앱 부품의 브라우저 판을 묶은 `components/bundle.js` 와 부품 폴더마다의 카드. 지금은 atoms 16개 · molecules 34개 · organisms 31개 · templates 4개이고, atoms 의 아이콘이 99개(lucide 93 · 직접 그린 6)다. 혼테일 · 검은마법사의 테마 배경 그림은 묶음에 들어 있어, `ThemeBackdrop` 카드에서 그 테마를 고르면 보인다 |
 | [웹 디자인 시스템](https://claude.ai/artifact/LF3mpXjgguafhjQYVXe8rq) | 라이트 · 다크의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 가변 글꼴 파일. 웹 부품 전부를 묶은 `components/bundle.js` 와 두 페이지 이상이 쓰는 부품의 미리보기 카드 |
-| [화면 캔버스](https://claude.ai/artifact/DU3JEGkAL22emoSUYnK1cu) | 앱 화면의 그림. Figma 화면 페이지 하나가 캔버스 페이지 하나이고, 섹션 하나가 캔버스 화면 하나다. 지금은 `App/today` · `App/파티 스케줄` · `App/컨텐츠 스케줄러` · `App/보스 스케줄러` · `App/보스 수입` · `App/가계부` 를 옮겼다. 앱 디자인 시스템이 설치되어 있다 |
+| [화면 캔버스](https://claude.ai/artifact/DU3JEGkAL22emoSUYnK1cu) | 앱 화면의 그림. Figma 화면 페이지 하나가 캔버스 페이지 하나이고, 섹션 하나가 캔버스 화면 하나다. 지금은 `App/today` · `App/파티 스케줄` · `App/컨텐츠 스케줄러` · `App/보스 스케줄러` · `App/보스 수입` · `App/가계부` · `App/통계` 를 옮겼다. 앱 디자인 시스템이 설치되어 있다 |
 
 - 토큰은 코드에서 만든 `tokens.json` 을 올린 것이다. 웹 부품 · 앱 부품의 브라우저 판과 카드도 코드에서 만든 묶음이다. 아티팩트 페이지에서 고치지 않는다. 다음에
   코드에서 다시 만들면 페이지에서 고친 값이 사라진다.
