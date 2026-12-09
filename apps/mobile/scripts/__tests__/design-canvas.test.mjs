@@ -1,0 +1,315 @@
+// 화면 캔버스. 앱 화면은 `design-system/screens/` 의 화면 판으로 다시 그리고 `design-canvas.mjs build` 로 묶어 올리므로, 앱 화면과 이름이
+// 갈린 화면 판 · 맡은 페이지가 없는 화면 파일 · 던지는 장면 · 캔버스에 실리지 않는 묶음 · 테마가 섞이는 테마 상자를 여기서 잡는다.
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import vm from 'node:vm'
+
+import * as React from 'react'
+import { createElement } from 'react'
+import * as ReactDOM from 'react-dom'
+import { renderToStaticMarkup } from 'react-dom/server'
+import ts from 'typescript'
+
+import { ThemeScope, themeVariables } from '../../design-system/canvas/ThemeScope'
+import { useThemeAppearance } from '../../design-system/theme'
+import themes from '../../src/data/job-themes.json'
+import { buildAppTokens } from '../app-tokens'
+import { CANVAS_DIR, SCREENS_DIR, appScreenFiles, readPages, screenFiles } from '../design-record.mjs'
+import { CANVAS_LIMITS, SCREENS_NAMESPACE, buildCanvasFiles, buildScreensBundle, buildScreensStyles, loadCanvas } from '../design-canvas.mjs'
+
+// jest 가 이 파일을 CJS 로 바꿔 돌려서 `__dirname` 이 있다. 실행한 폴더가 아니라 이 파일 기준으로 앱 폴더를 잡는다.
+const ROOT = join(__dirname, '..', '..')
+
+/** 캔버스에 함께 올리는 그림의 주소. node 에서 그리면 묶음 자리를 몰라서 두 단계 위(`../../`)를 쓴다(`design-system/demo.ts`) */
+const CANVAS_IMAGE = /^(\.\.\/\.\.\/(game-images\/[0-9a-f]{64}\.(png|webp|jpg)|demo-images\/[\w-]+\.png)$|data:image\/)/
+
+/** 상대 경로로 가져오는 소스 파일 */
+function resolveSource(from, spec) {
+  const base = join(dirname(from), spec)
+  return [`${base}.ts`, `${base}.tsx`, join(base, 'index.ts'), join(base, 'index.tsx')].find((path) => existsSync(path))
+}
+
+/** 파일이 내보내는 부품 이름. 대문자 하나와 소문자로 시작하는 함수 · 변수 · 클래스 이름이다. 대문자만 쓴 상수는 표라서 뺀다 */
+function exportedComponents(file) {
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX)
+  const names = []
+  for (const statement of source.statements) {
+    if (ts.isExportDeclaration(statement)) {
+      if (statement.isTypeOnly || statement.moduleSpecifier === undefined) continue
+      const clause = statement.exportClause
+      if (clause === undefined) names.push(...exportedComponents(resolveSource(file, statement.moduleSpecifier.text)))
+      else if (ts.isNamedExports(clause)) names.push(...clause.elements.filter((element) => !element.isTypeOnly).map((element) => element.name.text))
+      continue
+    }
+    if (!statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) continue
+    if ((ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) && statement.name !== undefined) names.push(statement.name.text)
+    if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations) if (ts.isIdentifier(declaration.name)) names.push(declaration.name.text)
+    }
+  }
+  return names.filter((name) => /^[A-Z][a-z]/.test(name))
+}
+
+/** 맡은 경로(`today/` 는 폴더, 나머지는 파일)에 드는지 */
+const ownedBy = (owns, file) => owns.some((own) => (own.endsWith('/') ? file.startsWith(own) : file === own))
+
+describe('페이지 표', () => {
+  const pages = readPages(ROOT)
+  const files = appScreenFiles(ROOT)
+
+  // 맡은 페이지가 없는 화면 파일은 고쳐도 기록이 막지 않는다. 그리지 않는 파일이면 그 까닭을 적어 둔다
+  it('앱 화면 파일은 모두 한 페이지가 맡거나, 그리지 않는 까닭과 함께 적혀 있다', () => {
+    const problems = files.flatMap((file) => {
+      const owners = Object.entries(pages.pages)
+        .filter(([, page]) => ownedBy(page.owns, file))
+        .map(([name]) => name)
+      if (file in pages.unowned) owners.push('그리지 않음')
+      return owners.length === 1 ? [] : [`${file}: ${owners.join(', ') || '없음'}`]
+    })
+
+    expect(files.length).toBeGreaterThan(200)
+    expect(problems).toEqual([])
+  })
+
+  it('맡은 경로와 그리지 않는 파일은 지금 있는 앱 화면 파일을 가리키고, 그리지 않는 까닭이 비어 있지 않다', () => {
+    const owns = Object.values(pages.pages).flatMap((page) => page.owns)
+
+    expect(owns.filter((own) => !files.some((file) => ownedBy([own], file)))).toEqual([])
+    expect(Object.keys(pages.unowned).filter((file) => !files.includes(file))).toEqual([])
+    expect(Object.entries(pages.unowned).filter(([, reason]) => reason.length < 10)).toEqual([])
+  })
+
+  // 쓰는 파일은 다른 페이지가 맡은 파일이다. 자기가 맡은 파일이나 그리지 않는 파일을 적으면 어느 페이지가 그 파일을 그리는지 갈린다
+  it('페이지가 쓰는 파일은 지금 있는 앱 화면 파일이고, 다른 페이지가 맡은 파일이다', () => {
+    const problems = Object.entries(pages.pages).flatMap(([name, page]) =>
+      (page.uses ?? []).flatMap((file) => {
+        if (!files.includes(file)) return [`${name}: ${file} 이 없다`]
+        const owner = Object.entries(pages.pages).find(([, other]) => ownedBy(other.owns, file))?.[0]
+        return owner === undefined || owner === name ? [`${name}: ${file} 의 주인 ${owner ?? '없음'}`] : []
+      }),
+    )
+
+    expect(problems).toEqual([])
+  })
+
+  // 캔버스 페이지의 이름은 Figma 페이지 이름이다. 정의 파일은 페이지 표의 `file` 이름으로만 두어 기록이 그 정의를 본다
+  it('페이지 정의는 페이지 표의 페이지 하나에 대응하고, 캔버스 페이지의 이름이 그 페이지 이름이다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const defined = Object.entries(pages.pages)
+      .filter(([, page]) => existsSync(join(ROOT, CANVAS_DIR, `${page.file}.tsx`)))
+      .map(([name]) => name)
+
+    expect(defined.length).toBeGreaterThan(0)
+    expect(loaded.pages.map((page) => page.name)).toEqual(defined)
+  }, 60_000)
+})
+
+describe('화면 판', () => {
+  const pages = readPages(ROOT)
+  const screens = screenFiles(ROOT)
+
+  // 화면 판은 앱 화면과 같은 경로 · 이름으로 둔다. 앱 화면을 고친 사람이 같은 경로에서 화면 판을 찾는다
+  it('화면 판마다 같은 경로의 앱 화면 파일이 있고, 그 파일이 내보내는 부품을 모두 같은 이름으로 내보낸다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const problems = screens.flatMap((file) => {
+      const app = join(ROOT, 'src', 'app', file)
+      if (!existsSync(app)) return [`${file}: 앱 화면 파일이 없다`]
+      const exported = loaded.screenExports[file] ?? []
+      return exportedComponents(app)
+        .filter((name) => !exported.includes(name))
+        .map((name) => `${file}: ${name}`)
+    })
+
+    expect(screens.length).toBeGreaterThan(0)
+    expect(problems).toEqual([])
+  }, 60_000)
+
+  // 기록은 페이지가 맡거나 쓰는 경로의 화면 판만 본다. 그 페이지가 그려지지 않으면 그 화면 판을 고쳐도 아무것도 막지 않는다
+  it('화면 판은 정의가 있는 페이지가 맡거나 쓰는 경로에 있다', () => {
+    const drawn = Object.values(pages.pages).filter((page) => existsSync(join(ROOT, CANVAS_DIR, `${page.file}.tsx`)))
+
+    expect(screens.filter((file) => !drawn.some((page) => ownedBy([...page.owns, ...(page.uses ?? [])], file)))).toEqual([])
+    expect(existsSync(join(ROOT, SCREENS_DIR))).toBe(true)
+  })
+})
+
+describe('캔버스 화면', () => {
+  // 캔버스 화면은 캔버스에서 브라우저가 그린다. 여기서 던지면 캔버스에서도 그 칸이 비어 보인다
+  it('캔버스 화면마다 칸을 적힌 테마로 그리면 던지지 않고 내용이 나온다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const problems = []
+    for (const page of loaded.pages) {
+      for (const board of page.rows.flat()) {
+        for (const cell of loaded.layout(board).cells) {
+          try {
+            if (loaded.renderCell(cell).length < 200) problems.push(`${board.title} · ${cell.label}: 빈 칸`)
+          } catch (error) {
+            problems.push(`${board.title} · ${cell.label}: ${error.message}`)
+          }
+        }
+      }
+    }
+
+    expect(problems).toEqual([])
+  }, 120_000)
+
+  it('캔버스 화면은 캔버스가 받는 크기 안이고, 캔버스 화면의 id 가 겹치지 않는다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const boards = loaded.pages.flatMap((page) => page.rows.flat())
+    const oversize = boards
+      .map((board) => ({ board, size: loaded.layout(board) }))
+      .filter(({ size }) => size.width > CANVAS_LIMITS.board || size.height > CANVAS_LIMITS.board || size.width < 40 || size.height < 40)
+      .map(({ board, size }) => `${board.title}: ${size.width} × ${size.height}`)
+
+    expect(oversize).toEqual([])
+    expect(new Set(boards.map((board) => board.id)).size).toBe(boards.length)
+    expect(boards.every((board) => /^[a-z0-9-]+$/.test(board.id))).toBe(true)
+  }, 60_000)
+
+  // 부품 칸은 그림보다 이름이 긴 것이 있다(48px 버튼). 그림 폭으로만 자리를 잡으면 이름 줄이 옆 칸 이름 위로 겹친다
+  it('부품 칸의 이름 줄은 같은 줄의 다음 칸과 캔버스 화면의 오른쪽 여백에 닿지 않는다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    // 13px 이름 줄에서 글자가 차지하는 가장 좁은 어림. 한글은 글자 크기에 가깝고 영문 · 숫자 · 기호는 그 절반쯤이다
+    const narrowest = (label) => [...label].reduce((sum, char) => sum + (char.charCodeAt(0) < 128 ? 6 : 12), 0)
+    const touching = []
+    for (const board of loaded.pages.flatMap((page) => page.rows.flat()).filter((board) => board.kind === 'parts')) {
+      const { width, cells } = loaded.layout(board)
+      cells.forEach((cell, i) => {
+        const next = cells[i + 1]
+        const end = cell.x + Math.max(cell.width, narrowest(cell.label))
+        const limit = next !== undefined && next.y === cell.y ? next.x : width - 40
+        if (end > limit) touching.push(`${board.title} · ${cell.label}`)
+      })
+    }
+
+    expect(touching).toEqual([])
+  }, 60_000)
+
+  // 캔버스는 밖의 그림 주소를 불러오지 않는다. 그림은 함께 올리는 `game-images/` · `demo-images/` 이거나 data URI 여야 보인다
+  it('칸이 그리는 그림은 캔버스에 함께 올리는 그림이거나 data URI 다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const outside = []
+    for (const board of loaded.pages.flatMap((page) => page.rows.flat())) {
+      for (const cell of loaded.layout(board).cells) {
+        const html = loaded.renderCell(cell)
+        const urls = [...html.matchAll(/(?:src|href)="([^"]*)"|url\((?:&quot;)?([^)&]*)(?:&quot;)?\)/g)].map((match) => match[1] ?? match[2])
+        for (const url of urls) if (!url.startsWith('#') && !CANVAS_IMAGE.test(url)) outside.push(`${board.title} · ${cell.label}: ${url.slice(0, 80)}`)
+      }
+    }
+
+    expect(outside).toEqual([])
+  }, 120_000)
+
+  // 앱의 동작 칸은 넥슨이 동작마다 주는 그림이다. 캔버스는 그 주소를 불러오지 못해서, 칸이 캐릭터 그림 한 장을 같이 쓰면 모든 칸이 같은 자세로 보인다
+  it('대표 캐릭터 동작 시트의 칸은 칸마다 제 행동 · 표정의 데모 그림을 쓴다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const cells = loaded.pages
+      .flatMap((page) => page.rows.flat())
+      .flatMap((board) => loaded.layout(board).cells)
+      .filter((cell) => cell.label.startsWith('FigureMotionSheet'))
+    const tiles = cells.flatMap((cell) =>
+      [...loaded.renderCell(cell).matchAll(/data-testid="figure-motion-layer-(\w+)"[^>]*?src="([^"]+)"/g)].map((match) => [match[1], match[2]]),
+    )
+
+    expect(cells.length).toBe(2)
+    expect(tiles.length).toBeGreaterThan(40)
+    expect(tiles.filter(([code, src]) => !src.endsWith(`demo-images/adele-look-${code}.png`))).toEqual([])
+  }, 60_000)
+
+  // 캔버스 하나에 파일 512 개까지 둔다. 캔버스 화면 · 그림 · 두 디자인 시스템이 함께 든다
+  it('캔버스 색인과 캔버스 화면은 캔버스 화면마다 한 파일이고, 색인의 크기가 그린 크기와 같다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const { index, artboards } = buildCanvasFiles(loaded)
+    const boards = loaded.pages.flatMap((page) => page.rows.flat())
+
+    expect(Object.keys(artboards).sort()).toEqual(Object.keys(index.boards).sort())
+    expect(Object.keys(artboards).length).toBe(boards.length)
+    for (const board of boards) {
+      const path = `${board.id}.dc.html`
+      const size = loaded.layout(board)
+      expect([board.title, index.boards[path].w, index.boards[path].h]).toEqual([board.title, size.width, size.height])
+      expect(artboards[path]).toContain(`component-from-global-scope="${SCREENS_NAMESPACE}.CanvasBoard"`)
+    }
+    expect(index.pages.map((page) => page.name)).toEqual(loaded.pages.map((page) => page.name))
+    expect(Object.keys(artboards).length).toBeLessThan(CANVAS_LIMITS.files / 4)
+  }, 60_000)
+})
+
+describe('테마 상자', () => {
+  // 캔버스는 `data-theme` 을 읽지 않는다. 상자가 단 값이 토큰과 다르면 캔버스의 화면이 디자인 시스템과 다른 색으로 그려진다
+  it('테마 상자가 다는 색 변수는 앱 토큰이 그 테마에 내는 색과 같다', () => {
+    const tokens = buildAppTokens({ appRoot: ROOT, synced: '2026-12-09' }).color
+    const names = Object.keys(themes)
+
+    for (const [index, name] of names.entries()) {
+      const variables = Object.fromEntries(Object.entries(themeVariables(name)).map(([variable, value]) => [variable, value.toLowerCase()]))
+      const expected = Object.fromEntries(tokens.tokens.map((token) => [`--${token.name}`, token.value[tokens.themes[index].id]]))
+      expect([name, variables]).toEqual([name, expected])
+    }
+  })
+
+  // 테마를 JS 로 읽는 부품(링의 색 · 판의 색)이 상자 밖의 테마를 읽으면 한 칸 안에서 클래스의 색과 JS 의 색이 갈린다
+  it('테마 훅은 테마 상자 안에서 그 상자의 테마를 읽는다', () => {
+    function Probe() {
+      return createElement('i', null, useThemeAppearance().theme)
+    }
+    const html = renderToStaticMarkup(
+      createElement('div', null, createElement(Probe), createElement(ThemeScope, { theme: '혼테일' }, createElement(Probe))),
+    )
+
+    expect(html).toContain(`<i>${Object.keys(themes)[0]}</i>`)
+    expect(html).toContain('<i>혼테일</i>')
+  })
+})
+
+describe('화면 묶음', () => {
+  // 캔버스는 묶음을 `<script>` 안에 그대로 넣기도 해서 `</script` 나 `<!--` 가 있으면 문서가 거기서 끊긴다. RN 이 묶이면 묶음 전체가 멈춘다
+  it('캔버스 화면 부품을 내보내고, 크기 한도 안이며, 문서를 끊는 글과 RN 모듈과 환경 변수의 값을 싣지 않는다', async () => {
+    const { text, inputs } = await buildScreensBundle(ROOT)
+
+    expect(text).toContain(`var ${SCREENS_NAMESPACE}=`)
+    expect(text.length).toBeLessThan(CANVAS_LIMITS.bundle)
+    expect(text).not.toMatch(/<\/script|<!--/i)
+    expect(text).not.toMatch(/process\.env/)
+    expect(inputs.filter((input) => /node_modules\/(react-native(-[\w-]+)?|nativewind|expo(-[\w-]+)?|@expo|@react-native[\w-]*)\//.test(input))).toEqual([])
+  }, 60_000)
+
+  // 캔버스는 묶음을 `blob:` 주소로 싣고, 캔버스 파일은 캔버스 실행 파일(`artifact-type/`)과 같은 판 폴더의 `project/` 에서만 내준다.
+  // blob 주소를 기준 삼아 그림 자리를 셈하면 묶음이 실리다 멈추고 캔버스 화면이 모두 빈다. 묶음은 jsx 를 createElement 로 대신하므로,
+  // 정적 자식 배열을 배열째 넘기면 React 가 자식마다 key 경고를 낸다
+  it('캔버스처럼 blob 주소로 실어도 멈추지 않고, 그림을 캔버스 판 폴더의 project/app/ 에서 찾으며, 그릴 때 React 경고가 없다', async () => {
+    const { text } = await buildScreensBundle(ROOT)
+    const document = {
+      currentScript: { src: 'blob:https://canvas.test/0f8c2d6e' },
+      baseURI: 'https://canvas.test/appifact/today-parts.dc.html',
+      scripts: [{ src: 'blob:https://canvas.test/5a1e' }, { src: 'https://canvas.test/_f/1796800753-1000/artifact-type/dc-runtime.js' }],
+    }
+    const context = vm.createContext({ React, ReactDOM, document, URL, console, setTimeout, clearTimeout })
+    context.window = context
+    vm.runInContext(text, context)
+
+    const warnings = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const html = renderToStaticMarkup(createElement(context[SCREENS_NAMESPACE].CanvasBoard, { board: 'today-parts' }))
+      const images = [...html.matchAll(/src="([^"]+)"/g)].map((match) => match[1]).filter((src) => !src.startsWith('data:'))
+      expect(images.length).toBeGreaterThan(0)
+      expect(images.filter((src) => !/^https:\/\/canvas\.test\/_f\/1796800753-1000\/project\/app\/(game-images|demo-images)\//.test(src))).toEqual([])
+      expect(warnings.mock.calls.map((call) => String(call[0]).split('\n')[0])).toEqual([])
+    } finally {
+      warnings.mockRestore()
+    }
+  }, 60_000)
+
+  // 캔버스는 설치한 디자인 시스템의 글꼴을 화면에 싣지 않는다. 싣지 않으면 글자가 시스템 글꼴로 그려진다
+  it('CSS 가 Pretendard 굵기 셋을 캔버스에 설치한 앱 디자인 시스템의 글꼴 파일로 싣는다', async () => {
+    const css = await buildScreensStyles(ROOT)
+    const faces = [...css.matchAll(/@font-face\{([^}]*)\}/g)].map((match) => match[1])
+
+    expect(faces.map((face) => face.match(/font-weight:(\d+)/)?.[1]).sort()).toEqual(['400', '600', '700'])
+    for (const face of faces) {
+      expect(face).toMatch(/font-family:Pretendard/)
+      expect(face).toMatch(/url\("?\.\.\/\.\.\/ds\/mapleapp\/fonts\/Pretendard-\w+\.ttf"?\)/)
+    }
+    expect(css).not.toMatch(/<\/style/i)
+  }, 60_000)
+})

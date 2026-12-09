@@ -1,0 +1,117 @@
+{
+  "pages": {
+    "App/today": {
+      "file": "today",
+      "owns": [
+        "today/",
+        "UpdatePromptModal.tsx",
+        "KeyLostRecordModal.tsx",
+        "WorldLeapNoticeModal.tsx",
+        "SettlementBanner.tsx",
+        "NexonMaintenanceBanner.tsx",
+        "mvp-grade/MvpGradeModal.tsx",
+        "mvp-grade/MvpGradeCards.tsx",
+        "auth/NexonLinkSheet.tsx",
+        "auth/DataUtilLoginLink.tsx"
+      ],
+      "uses": [
+        "party-appointments/OccurrenceCard.tsx",
+        "party-appointments/OccurrenceCharacterCells.tsx",
+        "party-appointments/OccurrenceExtras.tsx",
+        "party-appointments/character-cell-metrics.ts",
+        "party-appointments/name-lines.ts",
+        "party-appointments/name-widths.ts",
+        "party-appointments/occurrence-characters.ts",
+        "utility/maspi/tone.ts"
+      ]
+    },
+    "App/파티 스케줄": {
+      "file": "party-appointments",
+      "owns": [
+        "party-appointments/"
+      ]
+    },
+    "App/컨텐츠 스케줄러": {
+      "file": "content-scheduler",
+      "owns": [
+        "content-scheduler/"
+      ]
+    },
+    "App/보스 스케줄러": {
+      "file": "boss-scheduler",
+      "owns": [
+        "boss-scheduler/"
+      ]
+    },
+    "App/보스 수입": {
+      "file": "boss-profit",
+      "owns": [
+        "boss-profit/"
+      ]
+    },
+    "App/가계부": {
+      "file": "cashbook",
+      "owns": [
+        "cashbook/",
+        "trade-history/"
+      ]
+    },
+    "App/통계": {
+      "file": "stats",
+      "owns": [
+        "stats/"
+      ]
+    },
+    "App/인벤토리": {
+      "file": "inventory",
+      "owns": [
+        "inventory/"
+      ]
+    },
+    "App/유틸리티": {
+      "file": "utility",
+      "owns": [
+        "utility/"
+      ]
+    },
+    "App/더보기": {
+      "file": "settings",
+      "owns": [
+        "settings/",
+        "auth/UnregistrableKeyModal.tsx",
+        "mvp-grade/MvpGradeSheets.tsx",
+        "mvp-grade/GradeTimelineRow.tsx",
+        "resumable-task/"
+      ]
+    },
+    "App/진입": {
+      "file": "entry",
+      "owns": [
+        "BootSplash.tsx",
+        "splash/",
+        "LockStepRow.tsx",
+        "auth/AccountDeletionPrompt.tsx",
+        "auth/ApiKeyForm.tsx",
+        "auth/ApiKeyNoticeModal.tsx",
+        "auth/ApiKeySheet.tsx",
+        "auth/ApiKeyWarningModal.tsx",
+        "auth/DevelopmentStageKeyModal.tsx",
+        "auth/RateLimitNoticeModal.tsx",
+        "auth/SignInScreen.tsx",
+        "auth/UnsyncedRecordsModal.tsx",
+        "character-setup/",
+        "device-conversion/",
+        "game-data/",
+        "mvp-grade/MvpGradeOnboarding.tsx",
+        "server-maintenance/",
+        "server-sync/"
+      ]
+    }
+  },
+  "unowned": {
+    "AppShell.tsx": "탭 화면과 층을 잇는 틀이라 자기 그림이 없다. 하단 바와 창은 공용 부품과 각 화면 페이지가 그린다",
+    "QueryCacheProvider.tsx": "쿼리 캐시를 내려 주는 공급자라 그리는 것이 없다",
+    "prehydrate.ts": "첫 화면 전에 저장값을 읽어 두는 일이라 그리는 것이 없다",
+    "mvp-grade/MvpGradeHost.tsx": "MVP 등급 창을 띄울 때를 정하는 호스트라 그리는 것이 없다. 창은 App/today 가 그린다"
+  }
+}

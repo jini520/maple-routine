@@ -1,10 +1,10 @@
 // 코드가 원본이고 아티팩트의 그림은 사본이다. 부품이나 토큰의 소스를 고치고 그림을 맞추지 않으면 사본이 낡는데, 문장으로만
 // 둔 규칙은 지켜지지 않았다. 그래서 그림을 맞춘 때의 소스 해시를 기록해 두고, 지금 소스와 다르면 여기서 실패한다.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-import { BUNDLE, FOUNDATIONS, checkRecord, hashComponent, listComponentKeys } from '../design-record.mjs'
+import { BUNDLE, CANVAS, CANVAS_DIR, FOUNDATIONS, checkRecord, checkScreens, hashComponent, hashScreens, listComponentKeys, readPages } from '../design-record.mjs'
 
 // 실행한 폴더가 아니라 이 파일 기준으로 앱 폴더를 잡는다. 저장소 루트에서 jest 를 돌려도 같은 폴더를 본다.
 // jest 가 이 파일을 CJS 로 바꿔 돌려서 `__dirname` 이 있다.
@@ -346,5 +346,134 @@ describe('기록 대조', () => {
 
     writeFileSync(iconPaths, "export const LEAF = 'M1 1'\n")
     expect(hashComponent(root, 'atoms/Icon')).not.toBe(before)
+  })
+})
+
+describe('화면 기록 정책', () => {
+  const record = JSON.parse(readFileSync(join(ROOT, 'scripts', 'design-record.json'), 'utf8'))
+  const result = checkScreens(ROOT, record)
+  const pages = readPages(ROOT)
+
+  it('캔버스 방법과 페이지 표의 페이지마다 화면 기록 항목이 있고, 기록에만 있는 항목이 없다', () => {
+    expect(result.missing).toEqual([])
+    expect(result.extra).toEqual([])
+  })
+
+  it('맞춘 화면 항목의 소스가 그 뒤로 바뀌지 않았다. 바뀌었으면 캔버스를 다시 올리고 `design-canvas.mjs record` 로 다시 적는다', () => {
+    expect(result.stale).toEqual([])
+  })
+
+  it('맞춘 화면 항목은 해시 하나만 갖고, 기록이 화면 캔버스 아티팩트를 가리킨다', () => {
+    expect(result.invalid).toEqual([])
+  })
+
+  // 정의가 있는 페이지는 캔버스에 그려져 있으니 맞춘 해시가 있어야 한다. 정의가 없는 페이지는 아직 옮기지 않은 페이지다
+  it('정의가 있는 페이지는 맞춘 항목이고, 정의가 없는 페이지만 아직 옮기지 않은 항목(pending)이다', () => {
+    const undefinedPages = Object.entries(pages.pages)
+      .filter(([, page]) => !existsSync(join(ROOT, CANVAS_DIR, `${page.file}.tsx`)))
+      .map(([name]) => name)
+
+    expect(result.pending).toEqual(undefinedPages)
+    expect(record.screens[CANVAS]).not.toBe('pending')
+  })
+})
+
+describe('화면 해시', () => {
+  let root
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'design-screens-'))
+    const files = {
+      'src/app/today/TodayScreen.tsx': 'export function TodayScreen() { return null }\n',
+      'src/app/today/widgets/layout.ts': 'export const ROWS = 1\n',
+      'src/app/UpdatePromptModal.tsx': 'export function UpdatePromptModal() { return null }\n',
+      'src/app/stats/StatsScreen.tsx': 'export function StatsScreen() { return null }\n',
+      'src/app/stats/reveal.ts': 'export const REVEAL = 1\n',
+      'design-system/screens/today/TodayScreen.tsx': 'export function TodayScreen() { return 1 }\n',
+      'design-system/canvas/today.tsx': 'export const page = { name: "App/today" }\n',
+      'design-system/canvas/Board.tsx': 'export function Board() { return null }\n',
+      'design-system/parts/atoms/Text.tsx': 'export function Text() { return null }\n',
+      'scripts/design-canvas.mjs': 'export const SCREENS_NAMESPACE = 1\n',
+      'scripts/design-system.mjs': 'export const NAMESPACE = 1\n',
+      'tailwind.config.js': 'module.exports = {}\n',
+      'global.css': '.a { color: red }\n',
+      'design-system/canvas/pages.json': JSON.stringify({
+        pages: {
+          'App/today': { file: 'today', owns: ['today/', 'UpdatePromptModal.tsx'], uses: ['stats/reveal.ts'] },
+          'App/통계': { file: 'stats', owns: ['stats/'] },
+        },
+        unowned: {},
+      }),
+    }
+    for (const [file, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(root, file)), { recursive: true })
+      writeFileSync(join(root, file), text)
+    }
+  })
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true })
+  })
+
+  const change = (file) => writeFileSync(join(root, file), `${readFileSync(join(root, file), 'utf8')}export const changed = 1\n`)
+
+  it('페이지는 맡거나 쓰는 앱 화면 파일 · 같은 경로의 화면 판 · 페이지 정의가 바뀌면 달라진다', () => {
+    for (const file of [
+      'src/app/today/TodayScreen.tsx',
+      'src/app/today/widgets/layout.ts',
+      'src/app/UpdatePromptModal.tsx',
+      'src/app/stats/reveal.ts',
+      'design-system/screens/today/TodayScreen.tsx',
+      'design-system/canvas/today.tsx',
+    ]) {
+      const before = hashScreens(root, 'App/today')
+      change(file)
+      expect([file, hashScreens(root, 'App/today')]).not.toEqual([file, before])
+    }
+  })
+
+  it('페이지는 다른 페이지가 맡은 파일과 캔버스 방법이 바뀌어도 그대로다', () => {
+    const before = hashScreens(root, 'App/today')
+    for (const file of ['src/app/stats/StatsScreen.tsx', 'design-system/canvas/Board.tsx', 'scripts/design-canvas.mjs']) change(file)
+
+    expect(hashScreens(root, 'App/today')).toBe(before)
+  })
+
+  // 화면 묶음은 공용 부품의 브라우저 판과 묶는 방법을 함께 묶는다. 그것이 바뀌면 캔버스의 화면도 바뀐다
+  it('캔버스 방법은 스크립트 · 장면 틀 · 페이지 표 · 브라우저 판 · 묶는 방법이 바뀌면 달라지고, 페이지 정의와 화면 판에는 그대로다', () => {
+    for (const file of [
+      'scripts/design-canvas.mjs',
+      'design-system/canvas/Board.tsx',
+      'design-system/canvas/pages.json',
+      'design-system/parts/atoms/Text.tsx',
+      'scripts/design-system.mjs',
+      'global.css',
+    ]) {
+      const before = hashScreens(root, CANVAS)
+      if (file.endsWith('.json')) writeFileSync(join(root, file), readFileSync(join(root, file), 'utf8').replace('"unowned":{}', '"unowned":{"a.ts":"까닭"}'))
+      else if (file.endsWith('.css')) writeFileSync(join(root, file), '.a { color: blue }\n')
+      else change(file)
+      expect([file, hashScreens(root, CANVAS)]).not.toEqual([file, before])
+    }
+    const before = hashScreens(root, CANVAS)
+    change('design-system/canvas/today.tsx')
+    change('design-system/screens/today/TodayScreen.tsx')
+    expect(hashScreens(root, CANVAS)).toBe(before)
+  })
+
+  it('화면 기록의 빠진 항목 · 남은 항목 · 안 옮긴 항목 · 낡은 해시 · 잘못된 항목을 가른다', () => {
+    const CANVAS_SLUG = '64f4294c-0757-4ebd-860e-402ade3caa62'
+    const today = hashScreens(root, 'App/today')
+    expect(
+      checkScreens(root, { canvas: CANVAS_SLUG, screens: { [CANVAS]: { hash: hashScreens(root, CANVAS) }, 'App/today': { hash: today }, 'App/없는 페이지': 'pending' } }),
+    ).toEqual({ missing: ['App/통계'], extra: ['App/없는 페이지'], pending: [], stale: [], invalid: [] })
+
+    change('src/app/today/TodayScreen.tsx')
+    const changed = checkScreens(root, {
+      screens: { [CANVAS]: { hash: hashScreens(root, CANVAS) }, 'App/today': { hash: today, part: 'x' }, 'App/통계': 'pending' },
+    })
+    expect(changed.pending).toEqual(['App/통계'])
+    expect(changed.stale).toEqual(['App/today'])
+    expect(changed.invalid).toEqual([CANVAS, 'App/today'])
   })
 })

@@ -5,17 +5,24 @@
  */
 import type { MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
 import type { MapleCharacter } from '@maple-routine/core/types/character'
+import type { LookAction, LookEmotion } from '@maple-routine/core/types/figure-motion'
 
 /**
- * 아티팩트 `project/` 폴더의 주소. 묶음이 `<script src>` 로 실리면 그 주소에서, 카드처럼 글로 실리면 카드 문서
- * (`components/<부품>/preview.html`)에서 두 단계 위다
+ * 그림 폴더(`game-images/` · `demo-images/`)가 든 폴더의 주소. 묶음이 `<script src>` 로 실리면 그 주소에서 한 단계 위, 카드처럼 글로
+ * 실리면 카드 문서(`components/<부품>/preview.html`)에서 두 단계 위다. 화면 캔버스는 묶음을 `blob:` 주소로 실어서 묶음 자리를 알 수
+ * 없으므로, 캔버스 실행 파일(`artifact-type/`)과 같은 판 폴더에서 화면 그림을 둔 `project/app/` 이다
  */
 export const DESIGN_BASE = designBase()
 
 function designBase(): string {
   const script = typeof document === 'undefined' ? null : document.currentScript
-  if (script !== null && 'src' in script && script.src !== '') return new URL('../', script.src).href
-  return '../../'
+  if (script === null || !('src' in script) || script.src === '') return '../../'
+  // blob: 주소는 상대 주소의 기준이 될 수 없어서 new URL 이 던진다. 캔버스 파일은 그 판 폴더의 project/ 에서만 내준다
+  if (script.src.startsWith('blob:')) {
+    const runtime = Array.from(document.scripts).find((element) => element.src.includes('/artifact-type/'))
+    return runtime === undefined ? 'app/' : new URL('../project/app/', runtime.src).href
+  }
+  return new URL('../', script.src).href
 }
 
 /** 첫째 메이플 ID. 넥슨 ID 로그인 계정이다 */
@@ -179,3 +186,13 @@ export const DEMO_MVP_GRADE: MvpGradeKey = 'black'
 
 /** 데모 첫 캐릭터(아델, 스카니아 298)의 넥슨 캐릭터 그림(300×300) */
 export const DEMO_CHARACTER_IMAGE = ADELE.imageUrl
+
+/**
+ * 대표 캐릭터 동작 시트 칸의 데모 그림 주소. Figma 시트에 넣어 둔 아델의 칸 그림(152×152)을 `demo-images/adele-look-<값>.png` 로 올렸다.
+ * 칸 그림이 없는 캐릭터는 `null` 이다
+ * @param imageUrl 캐릭터 그림 주소
+ * @param code 행동이나 표정 값
+ */
+export function demoLookTile(imageUrl: string, code: LookAction | LookEmotion): string | null {
+  return imageUrl === ADELE.imageUrl ? demoImage(`adele-look-${code}.png`) : null
+}
