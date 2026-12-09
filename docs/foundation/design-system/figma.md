@@ -139,7 +139,7 @@ node apps/mobile/scripts/design-system.mjs build /Volumes/MapleDev/tmp/<세션 i
 |---|---|
 | `components/bundle.js` · `bundle.css` | 브라우저 판 전부의 묶음(전역 이름 `MapleApp`)과, 앱 Tailwind 설정으로 컴파일한 CSS |
 | `components/lib/react.js` · `react-dom.js` | 앱과 같은 React 19. 아티팩트가 기본으로 싣는 React 18 대신 쓴다 |
-| `components/index.d.ts` | 묶음이 내보내는 이름과 props. 앱 부품 폴더의 `<이름>Props` 를 옮겨 적은 문서라 읽기만 한다 |
+| `components/index.d.ts` | 묶음이 내보내는 이름과 props. 부품 함수에는 앱 부품 폴더의 `<이름>Props` 를 옮겨 적고, context · 글자 같은 값은 그 값의 꼴로 적는다. 문서라 읽기만 한다 |
 | `components/<부품>/preview.html` · `README.md` | 부품 폴더마다의 카드와 설명 |
 | `game-images/` | 카드가 그리는 보스 · MVP 그림. 운영 서버에서 받아 `<폴더>/game-images-cache/` 에 두고 다음에는 다시 받지 않는다 |
 
