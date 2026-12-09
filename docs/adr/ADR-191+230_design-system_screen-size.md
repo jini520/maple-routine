@@ -1,7 +1,7 @@
 # ADR-191+230 태블릿과 접는 폰 외부 화면의 배치
 
 > 🟢 유효
-> 관련 소스: `lib/screen-layout.ts` · `components/templates/ScreenScroll/ScreenScroll.tsx` · `components/templates/ScreenScroll/bottom-inset.ts` · `components/templates/EntryScroll/EntryScroll.tsx` · `components/organisms/BottomBar/BottomBar.ios.tsx` · `components/organisms/BottomBar/BottomBar.android.tsx` · `components/organisms/BottomSheet/BottomSheet.tsx` · `components/organisms/Modal/Modal.tsx` · `components/organisms/InputCard/InputCard.tsx` · `components/organisms/Toast/ToastStack.tsx` · `lib/bottom-bar-metrics.ts` · `lib/fab-metrics.ts` · `lib/safe-area.ts` · `theme/text-scale.ts`
+> 관련 소스: `lib/screen-layout.ts` · `lib/resolve-screen-layout.ts` · `components/templates/ScreenScroll/ScreenScroll.tsx` · `components/templates/ScreenScroll/bottom-inset.ts` · `components/templates/EntryScroll/EntryScroll.tsx` · `components/organisms/BottomBar/BottomBar.ios.tsx` · `components/organisms/BottomBar/BottomBar.android.tsx` · `components/organisms/BottomSheet/BottomSheet.tsx` · `components/organisms/Modal/Modal.tsx` · `components/organisms/InputCard/InputCard.tsx` · `components/organisms/Toast/ToastStack.tsx` · `lib/bottom-bar-metrics.ts` · `lib/fab-metrics.ts` · `lib/safe-area.ts` · `lib/resolve-safe-area.ts` · `theme/text-scale.ts`
 
 ## 배경
 
@@ -120,10 +120,11 @@
 아래는 아래쪽 안전영역 + 12 다. 위치 계산(`useFabPlacement`)은 아래쪽 안전영역 + 하단바 몫 + 12 이고, 오른쪽 레일
 화면에서는 하단바 몫이 0 이 된다. ＋ 를 누르면 펼쳐지는 `SpeedDial` 항목도 그 위로 쌓인다.
 
-### 결정 7. 화면 배치 구간은 `lib/screen-layout.ts` 하나가 정하고, 앱은 창 폭 대신 콘텐츠 폭을 쓴다
+### 결정 7. 화면 배치 구간은 `resolveScreenLayout` 하나가 정하고, 앱은 창 폭 대신 콘텐츠 폭을 쓴다
 
 `resolveScreenLayout` 이 창 폭 · 창 높이 · 오른쪽 안전영역 · 플랫폼을 받아 배치 구간과 콘텐츠 폭을 낸다. 화면마다 따로 판정하면
-기준이 갈리기 때문이다. 화면은 훅 `useScreenLayout` 으로 받는다.
+기준이 갈리기 때문이다. 화면은 훅 `useScreenLayout`(`lib/screen-layout.ts`)으로 받는다. 계산은 RN 을 가져오지 않는
+`lib/resolve-screen-layout.ts` 에 있어서, 앱 디자인 시스템의 브라우저 판도 베끼지 않고 같은 계산을 쓴다.
 
 | 구간 | 조건 | 콘텐츠 폭 |
 |---|---|---|

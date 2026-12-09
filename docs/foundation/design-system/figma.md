@@ -161,6 +161,8 @@ node apps/mobile/scripts/design-system.mjs record
   을 주므로 앱의 계산 함수를 옮겨 적지 않고 가져다 쓴다. props 타입은 앱 부품에서 `import type` 으로 가져온다.
 - 플랫폼마다 갈리는 모양은 iOS 26 유리가 없는 곳의 모양을 그리고, 움직이는 부품은 멈춘 한 장면을 그린다([[ADR-086]] 결정 14). 하단 바는
   안드로이드 바다. 누르거나 일이 일어나야 보이는 장면(펼친 고르개 · 오류 화면)은 브라우저 판에만 있는 시작 상태 props 로 그린다.
+- 창 · 안전영역 · 하단 바로 자리를 정하는 부품은 한 기기(`design-system/device.ts`)를 그린다. Figma 앱 화면의 기기 프레임(390 × 844)인
+  제스처 내비게이션 안드로이드 기기이고, 인셋은 0, 화면이 쓰는 안전영역은 앱처럼 안드로이드 하한(위 48 · 아래 34)을 단 값이다([[ADR-086]] 결정 14).
 - 창 · 시트 · 팝오버 · 토스트처럼 화면 위에 뜨는 부품은 열린 장면을 카드 안에 그린다. 앱이 화면 맨 위에 다는 층은 카드의 장면 상자를
   덮는 층으로 바꾼다([[ADR-086]] 결정 14).
 - 앱 부품 폴더가 내보내는 조각(호스트 · 렌즈 · 바닥 여백)도 같은 이름으로 내보낸다. 멈춘 장면에 보이지 않는 조각은 아무것도 그리지 않고,
@@ -170,7 +172,8 @@ node apps/mobile/scripts/design-system.mjs record
 - 묶음은 게임 데이터 표가 fixture 로 시작하게 묶고, `design-system/setup.ts` 가 실릴 때 게임 그림 주소를 아티팩트의 `game-images/` 로
   돌린다. 그래서 보스 얼굴 · MVP 판 카드는 앱과 같은 조회 함수로 그림을 찾는다. 앱에 든 그림 파일(`src/assets/`)은 묶을 때 data URI 로 들어간다.
 - 카드는 `apps/mobile/design-system/previews/` 에 같은 경로로 쓰고 `cards` 를 내보낸다. 키는 부품 폴더 이름 하나이고, 카드마다 높이와 그리는
-  함수를 둔다. 카드의 값은 웹 카드와 같이 데모 데이터와 게임 데이터 fixture 에서 고른다([[ADR-086]] 결정 12). 그림 주소는
+  함수를 둔다. 그릴 폭(`width`)은 카드 문서가 내용 둘레에 두는 여백 16 을 포함하므로, 내용 폭을 `card.ts` 의 `cardWidth` 에 넣어 구한다.
+  내용 폭을 그대로 적으면 카드 오른쪽이 여백만큼 잘린다. 카드의 값은 웹 카드와 같이 데모 데이터와 게임 데이터 fixture 에서 고른다([[ADR-086]] 결정 12). 그림 주소는
   `design-system/demo.ts` 의 데모 그림을 쓴다. 아티팩트는 밖의 그림 주소를 불러오지 않는다.
 - 카드는 가져오는 모듈을 묶음과 함께 쓴다. 그래서 웹 카드처럼 이름으로만 가져온다(`import { X } from …`).
 - 앱 클래스가 읽는 색 변수(`var(--color-primary)`)는 아티팩트 색 토큰(`color-primary`)이 테마마다 내는 변수와 이름이 같다. 그래서 카드가
@@ -225,7 +228,7 @@ node apps/web/scripts/design-system.mjs record
 | `apps/mobile/scripts/__tests__/design-record.test.mjs` | 정책 테스트. 부품 폴더와 기록 항목이 일대일인지, 맞춘 항목의 해시가 지금 소스와 같은지 본다 |
 | `apps/mobile/scripts/app-tokens.ts` · `design-tokens.mjs` | 앱 코드에서 앱 디자인 시스템의 `tokens.json` 과 글꼴 파일을 만든다. `.mjs` 가 `.ts` 를 esbuild 로 묶어 돌린다 |
 | `apps/mobile/scripts/design-system.mjs` | 앱 디자인 시스템에 올릴 묶음 · CSS · React · 카드를 만들고, `Bundle` 과 아티팩트 부품 항목의 해시를 기록에 적는다 |
-| `apps/mobile/design-system/` | 앱 부품의 브라우저 판(`parts/`) · 카드(`previews/`) · RN 모듈의 DOM 대체 파일(`shims/`) · 카드 틀 · RN 기본 배치의 DOM 상자(`native.tsx` · `native.css`) · 그림 도움(`image.tsx`) · 테마 훅(`theme.ts` · `theme-ids.ts`) · 데모 값(`demo.ts`) · 게임 그림 준비(`setup.ts`) |
+| `apps/mobile/design-system/` | 앱 부품의 브라우저 판(`parts/`) · 카드(`previews/`) · RN 모듈의 DOM 대체 파일(`shims/`) · 카드 틀 · RN 기본 배치의 DOM 상자(`native.tsx` · `native.css`) · 그림 도움(`image.tsx`) · 테마 훅(`theme.ts` · `theme-ids.ts`) · 그리는 기기(`device.ts`) · 데모 값(`demo.ts`) · 게임 그림과 데모 상태 준비(`setup.ts`) |
 | `apps/mobile/scripts/__tests__/design-system.test.mjs` | 정책 테스트. 옮긴 계층의 부품 폴더마다 브라우저 판이 있고 앱과 같은 이름으로 내보내는지, 브라우저 판마다 카드가 있고 기록이 그 부품을 가리키는지, 카드가 그려지는지, 묶음이 아티팩트 한도 안인지 본다 |
 | `apps/web/scripts/design-record.json` | 웹 디자인 시스템을 올린 때의 해시. 항목은 웹 토큰(`Tokens`) · 묶는 방법(`Bundle`) · 웹 부품 파일(`atoms/Button`)이다. `artifact` 는 웹 디자인 시스템 아티팩트의 slug |
 | `apps/web/scripts/design-system.mjs` | 웹 디자인 시스템에 올릴 파일을 만들고, 해시를 계산하고 기록을 고치는 스크립트 |
@@ -239,7 +242,7 @@ node apps/web/scripts/design-system.mjs record
 - 해시는 폴더 안의 `.ts` · `.tsx`(`__tests__` 와 `*.test.*` 제외)를 파일 경로 순서로 읽고, 주석과 공백을 걷은 토큰으로 계산한다.
   글자 안의 공백(`className` 등)은 그대로 둔다. 화면에 보이는 값이기 때문이다. `job-themes.json` 은 값만 본다. 아티팩트 부품 항목은
   `apps/mobile/design-system/` 의 브라우저 판과 카드도 본다. `Bundle` 은 `scripts/design-system.mjs` · `tailwind.config.js` ·
-  `global.css` 와 `design-system/` 바로 아래 파일(카드 틀 · 아이콘 목록 · DOM 상자와 그 CSS · 그림 도움 · 테마 훅 · 데모 값 · 게임 그림 준비) ·
+  `global.css` 와 `design-system/` 바로 아래 파일(카드 틀 · 아이콘 목록 · DOM 상자와 그 CSS · 그림 도움 · 테마 훅 · 그리는 기기 · 데모 값 · 게임 그림과 데모 상태 준비) ·
   `shims/` 를 본다.
 - `atoms/Icon` 의 해시에는 폴더 밖의 `packages/tokens/icon-paths.ts` 도, `atoms/Badge` 의 해시에는 `packages/tokens/difficulty-badge.ts` 도,
   `molecules/AuroraText` · `organisms/HologramSheen` · `organisms/ValuableDropMark` 의 해시에는 `packages/tokens/aurora.ts` 도,

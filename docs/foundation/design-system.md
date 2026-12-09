@@ -237,10 +237,10 @@
 | `lib/nativewind-interop.ts` | 써드파티 컴포넌트의 `className` 등록(`Svg` · `LinearGradient` · `AnimatedView` · `withIconInterop`) |
 | `components/atoms/Text/font-scaling.ts` · `app-font.ts` | 글자 크기 · 줄 높이에 앱 배수 곱하기 · 글꼴 이름과 기본 글자 스타일 |
 | `lib/text-size.ts` · `features/text-size/scale.ts` · `theme/text-scale.ts` | 글자 크기 네 단계와 배수 · 지금 배수를 담는 한 칸 저장소 · 그 칸에 상한을 걸어 읽는 훅(`useTextScale`) |
-| `lib/screen-layout.ts` | 화면 크기 구간과 콘텐츠 폭(`resolveScreenLayout` · `useScreenLayout`) |
-| `lib/safe-area.ts` | 화면이 쓰는 위아래 안전영역 값(안드로이드 하한 48 · 34, 오른쪽 레일 화면의 위쪽 + 24) |
+| `lib/resolve-screen-layout.ts` · `lib/screen-layout.ts` | 화면 크기 구간과 콘텐츠 폭의 계산(`resolveScreenLayout`) · 창을 읽어 그 값을 내는 훅(`useScreenLayout`) |
+| `lib/resolve-safe-area.ts` · `lib/safe-area.ts` | 화면이 쓰는 위아래 안전영역 값의 계산(안드로이드 하한 48 · 34, 오른쪽 레일 화면의 위쪽 + 24) · 인셋을 읽어 그 값을 내는 훅 |
 | `lib/image-aspect.ts` · `lib/image-crop-layout.ts` | 이미지 두 축 지정 · 크롭 배치 |
-| `lib/modal-metrics.ts` · `lib/number-pad-metrics.ts` · `lib/default-keyboard-height.ts` · `lib/place-dropdown.ts` · `lib/popover-anchor.ts` | 모달 상한 · 숫자 판 치수와 판정 · 첫 실행 키보드 높이 · 드롭다운과 팝오버 위치 · 꼬리 위치 |
+| `lib/modal-max-height.ts` · `lib/modal-metrics.ts` · `lib/number-pad-metrics.ts` · `lib/default-keyboard-height.ts` · `lib/place-dropdown.ts` · `lib/popover-anchor.ts` | 모달 상한 · 화면 위 층의 창 높이 · 숫자 판 치수와 판정 · 첫 실행 키보드 높이 · 드롭다운과 팝오버 위치 · 꼬리 위치 |
 | `lib/shadow.ts` · `lib/fab-metrics.ts` · `hooks/useFabPlacement.ts` | `boxShadow` 변환 · 떠 있는 원의 치수 · 그림자 · 위치 계산 · 탭 화면에서 위치를 내는 훅 |
 | `hooks/useLoopedValue.ts` · `useSlidingThumb.ts` · `usePopoverPlacement.ts` · `usePullRefresh.ts` | 반복 모션 · 세그먼트 상자 · 팝오버 위치 · 당긴 회차 |
 | `features/refresh/freshness.ts` | 갱신 시각(`useRealtimeFetchedAt`). 스케줄 회차 쿼리의 `dataUpdatedAt` 과 오늘 강화 쿼리의 시각 중 늦은 쪽 |
@@ -267,7 +267,7 @@
 
 ### 화면 크기
 
-화면 크기 구간은 `lib/screen-layout.ts` 의 `resolveScreenLayout` 하나가 정한다. 화면마다 따로 판정하면 기준이 갈리기
+화면 크기 구간은 `lib/resolve-screen-layout.ts` 의 `resolveScreenLayout` 하나가 정한다. 화면마다 따로 판정하면 기준이 갈리기
 때문이다. 왜 이렇게 나눴는지는 [[ADR-191]] 에 있다.
 
 | 구간 | 조건 | 기기 | 콘텐츠 폭 | 하단바 |
