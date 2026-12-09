@@ -46,17 +46,16 @@ describe('job-themes.json: 스키마', () => {
   })
 
   /**
-   * 배경 이미지는 **그림을 고치는 대신 값을 고치는** 구조라(크기·위치·어둡기·페이드),
-   * 필드가 빠지면 CSS 폴백으로 조용히 흘러 조절이 안 먹는 것처럼 보인다. 다섯 필드를 다 요구한다.
+   * 배경 이미지는 **그림을 고치는 대신 값을 고치는** 구조다(그림 · 위치 · 어둡기). 칸이 빠지면 그림을 찾거나 위치를 읽다가 던지고,
+   * 어둡기가 빠지면 덮는 색이 깨진다. 코드가 읽지 않는 칸이 있으면 조절이 먹는 값처럼 보여서 세 칸만 둔다.
    */
-  it.each(NAMES)('%s: background 가 있으면 다섯 필드를 다 갖는다', (name) => {
+  it.each(NAMES)('%s: background 가 있으면 그림 · 위치 · 어둡기 세 칸만 갖는다', (name) => {
     const background = JOB_THEMES[name].background
     if (background === undefined) return
 
+    expect(Object.keys(background).sort()).toEqual(['dim', 'image', 'position'])
     expect(typeof background.image).toBe('string')
-    expect(typeof background.size).toBe('string')
     expect(typeof background.position).toBe('string')
-    expect(typeof background.fadeTop).toBe('string')
     expect(background.dim).toBeGreaterThanOrEqual(0)
     expect(background.dim).toBeLessThanOrEqual(1)
   })

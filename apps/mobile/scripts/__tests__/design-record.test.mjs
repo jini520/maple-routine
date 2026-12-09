@@ -1,4 +1,4 @@
-// 코드가 원본이고 Figma 와 아티팩트의 그림은 사본이다. 부품이나 토큰의 소스를 고치고 그림을 맞추지 않으면 사본이 낡는데, 문장으로만
+// 코드가 원본이고 아티팩트의 그림은 사본이다. 부품이나 토큰의 소스를 고치고 그림을 맞추지 않으면 사본이 낡는데, 문장으로만
 // 둔 규칙은 지켜지지 않았다. 그래서 그림을 맞춘 때의 소스 해시를 기록해 두고, 지금 소스와 다르면 여기서 실패한다.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -22,11 +22,11 @@ describe('디자인 기록 정책', () => {
     expect(result.extra).toEqual([])
   })
 
-  it('맞춘 항목의 소스가 그 뒤로 바뀌지 않았다. 바뀌었으면 그 항목이 가리키는 Figma 나 아티팩트의 부품을 맞추고 스크립트로 다시 기록한다', () => {
+  it('맞춘 항목의 소스가 그 뒤로 바뀌지 않았다. 바뀌었으면 그 항목이 가리키는 아티팩트의 부품을 맞추고 스크립트로 다시 기록한다', () => {
     expect(result.stale).toEqual([])
   })
 
-  it('맞춘 항목은 Figma 노드 id 나 아티팩트의 부품 이름 하나를 갖고, 아티팩트 항목이 있으면 기록이 그 아티팩트를 가리킨다', () => {
+  it('맞춘 항목은 아티팩트의 부품 이름 하나를 갖고, 기록이 그 아티팩트를 가리킨다', () => {
     expect(result.invalid).toEqual([])
   })
 
@@ -204,16 +204,16 @@ describe('기록 대조', () => {
     expect(listComponentKeys(root)).toEqual(['atoms/Chip', 'molecules/Row'])
   })
 
-  it('빠진 항목 · 남은 항목 · 안 옮긴 항목 · 낡은 해시 · 잘못된 노드 id 를 가른다', () => {
+  it('빠진 항목 · 남은 항목 · 안 옮긴 항목 · 낡은 해시 · 잘못된 부품 이름을 가른다', () => {
     const fresh = hashComponent(root, 'atoms/Chip')
-    const foundations = { node: '1:2', hash: hashComponent(root, FOUNDATIONS) }
+    const foundations = { part: 'tokens', hash: hashComponent(root, FOUNDATIONS) }
     const result = checkRecord(root, {
       artifact: ARTIFACT,
       entries: {
         [FOUNDATIONS]: foundations,
         [BUNDLE]: bundleEntry(),
-        'atoms/Chip': { node: '12:3', hash: fresh },
-        'organisms/Gone': { node: '9:9', hash: 'x' },
+        'atoms/Chip': { part: 'Chip', hash: fresh },
+        'organisms/Gone': { part: 'Gone', hash: 'x' },
         'molecules/Row': 'pending',
       },
     })
@@ -225,8 +225,8 @@ describe('기록 대조', () => {
       entries: {
         [FOUNDATIONS]: foundations,
         [BUNDLE]: bundleEntry(),
-        'atoms/Chip': { node: '12:3', hash: fresh },
-        'molecules/Row': { node: 'Row', hash: 'x' },
+        'atoms/Chip': { part: 'Chip', hash: fresh },
+        'molecules/Row': { part: 'row', hash: 'x' },
       },
     })
     expect(changed.missing).toEqual([])
@@ -234,18 +234,25 @@ describe('기록 대조', () => {
     expect(changed.invalid).toEqual(['molecules/Row'])
   })
 
-  it('옮기는 동안은 Figma 항목과 아티팩트 항목이 섞여도 된다. 아티팩트 항목의 해시도 낡으면 가른다', () => {
-    const fresh = hashComponent(root, 'atoms/Chip')
+  // 앱 부품의 그림을 모두 아티팩트로 옮겨 Figma 의 부품은 더 고치지 않는다. Figma 를 가리키는 항목은 맞춘 그림이 없는 것과 같다
+  it('Figma 노드 id 를 가리키는 항목을 가른다', () => {
     const entries = {
       [FOUNDATIONS]: { part: 'tokens', hash: hashComponent(root, FOUNDATIONS) },
       [BUNDLE]: bundleEntry(),
-      'atoms/Chip': { part: 'Chip', hash: fresh },
+      'atoms/Chip': { part: 'Chip', hash: hashComponent(root, 'atoms/Chip') },
       'molecules/Row': { node: '3:4', hash: hashComponent(root, 'molecules/Row') },
     }
-    expect(checkRecord(root, { artifact: ARTIFACT, entries })).toEqual({ missing: [], extra: [], pending: [], stale: [], invalid: [] })
-
-    writeFileSync(join(root, 'src', 'components', 'atoms', 'Chip', 'Chip.tsx'), 'export const Chip = 2\n')
-    expect(checkRecord(root, { artifact: ARTIFACT, entries }).stale).toEqual(['atoms/Chip'])
+    expect(checkRecord(root, { artifact: ARTIFACT, entries })).toEqual({
+      missing: [],
+      extra: [],
+      pending: [],
+      stale: [],
+      invalid: ['molecules/Row'],
+    })
+    expect(checkRecord(root, { artifact: ARTIFACT, entries: { ...entries, [FOUNDATIONS]: { node: '1:2', hash: 'x' } } }).invalid).toEqual([
+      FOUNDATIONS,
+      'molecules/Row',
+    ])
   })
 
   it('아티팩트 부품 이름의 형식과, 노드 id 와 부품 이름을 함께 가진 항목과, 아티팩트를 가리키지 않는 기록을 가른다', () => {
@@ -261,10 +268,11 @@ describe('기록 대조', () => {
     expect(checkRecord(root, { artifact: ARTIFACT, entries: entries({ part: 'Chip', node: '1:2' }, { part: 'Row' }) }).invalid).toEqual([
       'atoms/Chip',
     ])
-    expect(checkRecord(root, { entries: entries({ part: 'Chip' }, { node: '3:4' }) }).invalid).toEqual([FOUNDATIONS, 'atoms/Chip'])
-    expect(checkRecord(root, { artifact: 'maple', entries: entries({ part: 'Chip' }, { node: '3:4' }) }).invalid).toEqual([
+    expect(checkRecord(root, { entries: entries({ part: 'Chip' }, { part: 'Row' }) }).invalid).toEqual([FOUNDATIONS, 'atoms/Chip', 'molecules/Row'])
+    expect(checkRecord(root, { artifact: 'maple', entries: entries({ part: 'Chip' }, { part: 'Row' }) }).invalid).toEqual([
       FOUNDATIONS,
       'atoms/Chip',
+      'molecules/Row',
     ])
   })
 
@@ -284,8 +292,8 @@ describe('기록 대조', () => {
     const entries = (bundle) => ({
       [FOUNDATIONS]: { part: 'tokens', hash: hashComponent(root, FOUNDATIONS) },
       [BUNDLE]: { ...bundle, hash: hashComponent(root, BUNDLE) },
-      'atoms/Chip': { node: '1:2', hash: hashComponent(root, 'atoms/Chip') },
-      'molecules/Row': { node: '3:4', hash: hashComponent(root, 'molecules/Row') },
+      'atoms/Chip': { part: 'Chip', hash: hashComponent(root, 'atoms/Chip') },
+      'molecules/Row': { part: 'Row', hash: hashComponent(root, 'molecules/Row') },
     })
     expect(checkRecord(root, { artifact: ARTIFACT, entries: entries({ part: 'bundle' }) })).toEqual({
       missing: [],

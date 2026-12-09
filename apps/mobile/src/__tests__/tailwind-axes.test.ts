@@ -52,6 +52,11 @@ describe('v4 축 파생', () => {
     expect(axes.theme.maxWidth['2xs']).toBe('18rem')
   })
 
+  // v4 는 `min-w-0` 을 간격 계단의 0 으로 낸다. 계단을 교체하며 빠지면 앱이 줄 자식에 쓴 `min-w-0` 이 아무 스타일도 내지 않는다
+  it('min-w-0 이 0 이다', () => {
+    expect(axes.theme.minWidth['0']).toBe('0px')
+  })
+
 // v3 는 `rounded-sm` 이 2px, v4 는 4px 다. 지금 코드가 안 쓰는 계단이지만 누가 쓰면
   // 조용히 두 배가 되는 자리라 v4 쪽으로 못박는다.
   it('rounded 계단이 v4 기준이다', () => {
