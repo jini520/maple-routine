@@ -1,12 +1,12 @@
 /**
  * 장면을 짜는 조각. 탭 화면의 셸(배경 그림 · 하단 바)과, 스크롤 셸을 정한 자리까지 굴려 둔 장면을 만든다
  */
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 import type { TabRouteName } from '@maple-routine/core/navigation/route-names'
 
 import type { BarNavigation } from '../../src/components/organisms/BottomBar/bar-types'
-import { BottomBar } from '../parts/organisms/BottomBar'
+import { BottomBar, BottomBarOverlayTarget } from '../parts/organisms/BottomBar'
 import { ScreenBackdrop } from '../parts/templates/ThemeBackdrop'
 
 const NAVIGATION: BarNavigation = { openLayer: () => undefined, goBack: () => undefined }
@@ -15,7 +15,8 @@ const NAVIGATION: BarNavigation = { openLayer: () => undefined, goBack: () => un
 const FIT_FRAME = { minHeight: 0 } as const
 
 /**
- * 탭 화면 하나. 화면이 들고 다니는 배경 그림 위에 화면을 놓고, 아래에 그 탭을 고른 하단 바를 띄운다. `overlay` 는 하단 바까지 덮는 창이다
+ * 탭 화면 하나. 화면이 들고 다니는 배경 그림 위에 화면을 놓고, 아래에 그 탭을 고른 하단 바를 띄운다. 화면이 바 위 층에 그리는 것(＋)은 바
+ * 뒤의 상자로 내보낸다. `overlay` 는 하단 바까지 덮는 창이다
  * @example <TabScreen page="Today" overlay={<TodayLoadingModal loading={{ done: 2, total: 6 }} />}><TodayScreen /></TabScreen>
  */
 export function TabScreen({
@@ -27,10 +28,15 @@ export function TabScreen({
   readonly overlay?: ReactNode
   readonly children: ReactNode
 }): React.JSX.Element {
+  const [barOverlay, setBarOverlay] = useState<HTMLDivElement | null>(null)
   return (
     <div className="relative flex flex-1 flex-col" style={FIT_FRAME}>
-      <ScreenBackdrop>{children}</ScreenBackdrop>
+      <BottomBarOverlayTarget.Provider value={barOverlay}>
+        <ScreenBackdrop>{children}</ScreenBackdrop>
+      </BottomBarOverlayTarget.Provider>
       <BottomBar page={page} pageBelow={null} navigation={NAVIGATION} />
+      {/* 비어 있어도 화면 전체를 덮는 상자라 누르는 것을 받지 않는다. 장면은 멈춘 한 장이다 */}
+      <div ref={setBarOverlay} className="pointer-events-none absolute inset-0" />
       {overlay}
     </div>
   )

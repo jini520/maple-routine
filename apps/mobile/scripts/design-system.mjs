@@ -444,7 +444,10 @@ function jsDocText(node) {
     .trim()
 }
 
-/** 브라우저 판 파일 머리의 JSDoc. 아티팩트가 첫 문장을 부품 설명으로 쓴다 */
+/**
+ * 브라우저 판 파일 머리의 JSDoc. 아티팩트가 첫 문장을 부품 설명으로 쓴다. 문단은 마침표 없이 끝나기도 해서 빈 줄로 나눠 옮겨야 앞뒤
+ * 문단이 한 문장으로 붙지 않는다
+ */
 function partSummary(root, key) {
   const text = readFileSync(partPath(root, key), 'utf8')
   const match = /^\/\*\*([\s\S]*?)\*\//.exec(text)
@@ -452,9 +455,11 @@ function partSummary(root, key) {
   return match[1]
     .split('\n')
     .map((line) => line.replace(/^\s*\* ?/, ''))
-    .join(' ')
-    .replace(/\s+/g, ' ')
-    .trim()
+    .join('\n')
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.replace(/\s+/g, ' ').trim())
+    .filter((paragraph) => paragraph !== '')
+    .join('\n\n')
 }
 
 /**
