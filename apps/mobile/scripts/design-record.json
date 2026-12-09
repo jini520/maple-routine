@@ -6,6 +6,10 @@
       "part": "tokens",
       "hash": "8912f07241f1f09b"
     },
+    "Bundle": {
+      "part": "bundle",
+      "hash": "b89a24ed4f419c8c"
+    },
     "atoms/AnimatedNumber": {
       "node": "85:66",
       "hash": "179a1959554624ab"
@@ -35,8 +39,8 @@
       "hash": "278e976e73b0b5ab"
     },
     "atoms/Icon": {
-      "node": "17:3",
-      "hash": "3572aa622cfd890b"
+      "part": "Icon",
+      "hash": "7d02a327395c0a1c"
     },
     "atoms/IconBadge": {
       "node": "87:219",
