@@ -10,11 +10,7 @@ import { Animated, View } from 'react-native'
 
 import { Text } from '../../atoms'
 import { useTextScale } from '../../../theme/text-scale'
-
-/** 글자와 시 열 사이 */
-const DAY_COLUMN_GAP = 4
-/** 가운데 띠 왼쪽 끝과 글자 사이. 없으면 글자가 띠 모서리에 붙는다 */
-const DAY_COLUMN_INSET = 8
+import { DAY_COLUMN_GAP, DAY_COLUMN_INSET } from './wheel-metrics'
 
 /** 휠 바깥에서 시 휠의 스크롤 값을 받아 오는 다리. 그 값은 휠 안에서만 읽힌다 */
 export function ScrollOffsetBridge(props: { onOffset: (offset: Animated.Value) => void }): null {
