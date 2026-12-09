@@ -50,7 +50,8 @@ function CardAmount({ facts }: { readonly facts: CharacterCardFacts }) {
 
 /**
  * 왼쪽 레일의 캐릭터 카드. 초상 · 이름 · 금액 · 셰브런이고, 누르면 오른쪽 상세가 이 캐릭터로 바뀐다. 앱의 `CharacterAccordion` 머리와 같은
- * 값(core `characterCardFacts`)이다. 금액 위에 실패 배지나 고가 드롭 표시가 서고, 둘 다 없으면 금액이 이름과 같은 줄에 선다.
+ * 값(core `characterCardFacts`)이다. 금액 위에 실패 배지나 고가 드롭 표시가 서고, 둘 다 없으면 금액이 이름과 같은 줄에 선다. 카드 높이는
+ * 표시가 있든 없든 같다.
  *
  * - 금액을 말할 수 없는 카드(조회 불가이고 금액 0)는 고를 수 없다. 상세에 그릴 것이 없다. 금액 자리에 `조회 불가` 알약이 선다
  * - 키 없는 계정의 카드는 흐리게 서고, 누르면 고르지 않고 키 없는 기록 창을 연다
@@ -79,7 +80,7 @@ export function ProfitRailCard({
   return (
     <li
       data-rail-card={group.ocid}
-      className={`relative flex items-center gap-2.5 rounded-[16px] px-[13px] py-4 ${selected ? 'bg-accent-soft' : 'bg-panel'} ${keyLost ? 'opacity-40' : ''} ${
+      className={`relative flex items-center gap-2.5 rounded-[16px] px-[13px] py-3 ${selected ? 'bg-accent-soft' : 'bg-panel'} ${keyLost ? 'opacity-40' : ''} ${
         selectable && !selected ? 'hover:bg-hover' : ''
       }`}
     >
@@ -99,7 +100,8 @@ export function ProfitRailCard({
         <CharacterPortrait imageUrl={group.imageUrl} name={group.characterName} unavailable={issue === 'unavailable'} clears={facts.clears} />
       </span>
       <span className="pointer-events-none relative min-w-0 flex-1 truncate text-sm font-bold text-text">{group.characterName}</span>
-      <span className="pointer-events-none relative flex shrink-0 flex-col items-end gap-0.5">
+      {/* 최소 높이는 두 줄(22 + 사이 2 + 22) 높이. 한 줄인 카드도 이 높이를 잡아 표시가 있는 카드와 높이가 같다 */}
+      <span className="pointer-events-none relative flex min-h-[46px] shrink-0 flex-col items-end justify-center gap-0.5">
         {/* 빈 칸은 세우지 않는다. 금액이 이름과 같은 줄에 서야 레일의 금액이 한 줄로 읽힌다 */}
         {facts.badgeIssue === undefined && !facts.hasValuable ? null : (
           <span className="flex h-[22px] items-center">
