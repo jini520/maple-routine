@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-import { FOUNDATIONS, checkRecord, hashComponent, listComponentKeys } from '../design-record.mjs'
+import { BUNDLE, FOUNDATIONS, checkRecord, hashComponent, listComponentKeys } from '../design-record.mjs'
 
 // 실행한 폴더가 아니라 이 파일 기준으로 앱 폴더를 잡는다. 저장소 루트에서 jest 를 돌려도 같은 폴더를 본다.
 // jest 가 이 파일을 CJS 로 바꿔 돌려서 `__dirname` 이 있다.
@@ -37,6 +37,7 @@ describe('디자인 기록 정책', () => {
   it('부품 폴더를 실제로 읽는다', () => {
     expect(listComponentKeys(ROOT).length).toBeGreaterThan(60)
     expect(Object.keys(record.entries)).toContain(FOUNDATIONS)
+    expect(Object.keys(record.entries)).toContain(BUNDLE)
   })
 })
 
@@ -129,6 +130,29 @@ describe('부품 해시', () => {
     write('atoms/Chip/Chip.spec.ts', "it('그린다', () => {})\n")
     expect(hash()).toBe(before)
   })
+
+  // 아티팩트의 부품은 브라우저 판과 카드로 그린다. 둘만 고쳐도 아티팩트를 다시 올리게 한다
+  it('앱 디자인 시스템의 브라우저 판과 카드도 본다', () => {
+    const designSystem = (relative, text) => {
+      const path = join(root, 'design-system', relative)
+      mkdirSync(dirname(path), { recursive: true })
+      writeFileSync(path, text)
+    }
+    write('atoms/Chip/Chip.tsx', BASE)
+    const app = hash()
+    designSystem('parts/atoms/Chip.tsx', 'export function Chip() { return null }\n')
+    const part = hash()
+    expect(part).not.toBe(app)
+    designSystem('previews/atoms/Chip.tsx', 'export const cards = { Chip: { height: 40 } }\n')
+    const card = hash()
+    expect(card).not.toBe(part)
+    designSystem('previews/atoms/Chip.tsx', 'export const cards = { Chip: { height: 80 } }\n')
+    const taller = hash()
+    expect(taller).not.toBe(card)
+    designSystem('parts/atoms/Other.tsx', 'export const Other = 1\n')
+    designSystem('previews/atoms/Other.tsx', 'export const cards = {}\n')
+    expect(hash()).toBe(taller)
+  })
 })
 
 describe('기록 대조', () => {
@@ -155,7 +179,21 @@ describe('기록 대조', () => {
     writeFileSync(join(root, 'src', 'data', 'job-themes.json'), '{"a":1}')
     writeFileSync(typography, 'module.exports = {}\n')
     writeFileSync(join(root, 'tailwind-v4-axes.cjs'), 'module.exports = {}\n')
+    for (const file of BUNDLE_FILES) {
+      mkdirSync(dirname(join(root, file)), { recursive: true })
+      writeFileSync(join(root, file), `// ${file}\n`)
+    }
   })
+
+  /** 묶는 방법 항목이 보는 파일. 스크립트 · Tailwind 설정 · 진입 CSS · 카드 틀 · RN 모듈의 대체 파일 */
+  const BUNDLE_FILES = [
+    'scripts/design-system.mjs',
+    'tailwind.config.js',
+    'global.css',
+    'design-system/mount.tsx',
+    'design-system/shims/react-native-svg.tsx',
+  ]
+  const bundleEntry = () => ({ part: 'bundle', hash: hashComponent(root, BUNDLE) })
 
   afterEach(() => {
     rmSync(base, { recursive: true, force: true })
@@ -169,8 +207,10 @@ describe('기록 대조', () => {
     const fresh = hashComponent(root, 'atoms/Chip')
     const foundations = { node: '1:2', hash: hashComponent(root, FOUNDATIONS) }
     const result = checkRecord(root, {
+      artifact: ARTIFACT,
       entries: {
         [FOUNDATIONS]: foundations,
+        [BUNDLE]: bundleEntry(),
         'atoms/Chip': { node: '12:3', hash: fresh },
         'organisms/Gone': { node: '9:9', hash: 'x' },
         'molecules/Row': 'pending',
@@ -180,7 +220,13 @@ describe('기록 대조', () => {
 
     writeFileSync(join(root, 'src', 'components', 'atoms', 'Chip', 'Chip.tsx'), 'export const Chip = 2\n')
     const changed = checkRecord(root, {
-      entries: { [FOUNDATIONS]: foundations, 'atoms/Chip': { node: '12:3', hash: fresh }, 'molecules/Row': { node: 'Row', hash: 'x' } },
+      artifact: ARTIFACT,
+      entries: {
+        [FOUNDATIONS]: foundations,
+        [BUNDLE]: bundleEntry(),
+        'atoms/Chip': { node: '12:3', hash: fresh },
+        'molecules/Row': { node: 'Row', hash: 'x' },
+      },
     })
     expect(changed.missing).toEqual([])
     expect(changed.stale).toEqual(['atoms/Chip', 'molecules/Row'])
@@ -191,6 +237,7 @@ describe('기록 대조', () => {
     const fresh = hashComponent(root, 'atoms/Chip')
     const entries = {
       [FOUNDATIONS]: { part: 'tokens', hash: hashComponent(root, FOUNDATIONS) },
+      [BUNDLE]: bundleEntry(),
       'atoms/Chip': { part: 'Chip', hash: fresh },
       'molecules/Row': { node: '3:4', hash: hashComponent(root, 'molecules/Row') },
     }
@@ -230,6 +277,40 @@ describe('기록 대조', () => {
       },
     })
     expect(result.invalid).toEqual([FOUNDATIONS, 'atoms/Chip'])
+  })
+
+  it('Bundle 은 아티팩트의 묶음(bundle)을 가리킨다', () => {
+    const entries = (bundle) => ({
+      [FOUNDATIONS]: { part: 'tokens', hash: hashComponent(root, FOUNDATIONS) },
+      [BUNDLE]: { ...bundle, hash: hashComponent(root, BUNDLE) },
+      'atoms/Chip': { node: '1:2', hash: hashComponent(root, 'atoms/Chip') },
+      'molecules/Row': { node: '3:4', hash: hashComponent(root, 'molecules/Row') },
+    })
+    expect(checkRecord(root, { artifact: ARTIFACT, entries: entries({ part: 'bundle' }) })).toEqual({
+      missing: [],
+      extra: [],
+      pending: [],
+      stale: [],
+      invalid: [],
+    })
+    expect(checkRecord(root, { artifact: ARTIFACT, entries: entries({ part: 'Bundle' }) }).invalid).toEqual([BUNDLE])
+    expect(checkRecord(root, { artifact: ARTIFACT, entries: entries({ node: '5:6' }) }).invalid).toEqual([BUNDLE])
+  })
+
+  // 묶음 · CSS · 카드 문서는 이 파일들로 만든다. 바뀌었는데 다시 올리지 않으면 아티팩트의 부품이 코드와 달라진다
+  it('Bundle 은 묶는 방법 파일을 보고, 부품의 브라우저 판과 카드는 보지 않는다', () => {
+    let before = hashComponent(root, BUNDLE)
+    for (const file of BUNDLE_FILES) {
+      writeFileSync(join(root, file), `export const changed = ${JSON.stringify(file)}\n`)
+      const after = hashComponent(root, BUNDLE)
+      expect([file, after]).not.toEqual([file, before])
+      before = after
+    }
+    for (const file of ['design-system/parts/atoms/Chip.tsx', 'design-system/previews/atoms/Chip.tsx']) {
+      mkdirSync(dirname(join(root, file)), { recursive: true })
+      writeFileSync(join(root, file), 'export const Chip = 1\n')
+    }
+    expect(hashComponent(root, BUNDLE)).toBe(before)
   })
 
   it('Foundations 는 토큰 세 파일을 본다. json 은 값만 본다', () => {

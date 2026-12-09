@@ -82,4 +82,10 @@ export default tseslint.config(
     ],
     rules: { 'no-restricted-imports': 'off' },
   },
+  // 앱 디자인 시스템의 브라우저 판 · 카드 · 대체 파일은 Metro 가 싣지 않아 빠른 새로고침과 관계가 없다. 부품을 `export *` 로 내보내고
+  // 카드를 객체로 내보내야 묶는 스크립트가 읽는다.
+  {
+    files: ['design-system/**/*.{ts,tsx}'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 )
