@@ -265,6 +265,7 @@ describe('묶음', () => {
       'BottomBarOverlayTarget const React.Context<unknown>',
       'FabPlacementContext const React.Context<unknown>',
       'INSET_ROW_CLASS const string',
+      'SheetFooterInset const React.Context<unknown>',
     ])
   }, 120_000)
 
