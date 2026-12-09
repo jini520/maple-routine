@@ -16,6 +16,7 @@ import themes from '../../src/data/job-themes.json'
 import { buildAppTokens } from '../app-tokens'
 import { CANVAS_DIR, SCREENS_DIR, appScreenFiles, readPages, screenFiles } from '../design-record.mjs'
 import { CANVAS_LIMITS, SCREENS_NAMESPACE, buildCanvasFiles, buildScreensBundle, buildScreensStyles, loadCanvas } from '../design-canvas.mjs'
+import { POPOVER_GAP } from '../../src/components/molecules/Popover/popover-shape'
 
 // jest 가 이 파일을 CJS 로 바꿔 돌려서 `__dirname` 이 있다. 실행한 폴더가 아니라 이 파일 기준으로 앱 폴더를 잡는다.
 const ROOT = join(__dirname, '..', '..')
@@ -54,11 +55,13 @@ function exportedComponents(file) {
 }
 
 /**
- * 칸 하나를 jsdom 문서에 그린 상자. 효과 · 포털까지 돈 뒤의 DOM 이다. 그리는 동안만 브라우저 전역을 jsdom 으로 채운다
+ * 칸 하나를 jsdom 문서에 그린 상자. 효과 · 포털까지 돈 뒤의 DOM 이다. 그리는 동안만 브라우저 전역을 jsdom 으로 채운다. `prepare` 는 그리기 전에
+ * jsdom 창을 고치는 자리다(jsdom 은 자리를 재지 않아 상자의 자리를 정해 준다)
  * @example const box = await renderInDom(cell.render())
  */
-async function renderInDom(element) {
+async function renderInDom(element, prepare) {
   const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true })
+  prepare?.(dom.window)
   const globals = {
     window: dom.window,
     document: dom.window.document,
@@ -324,6 +327,33 @@ describe('캔버스 화면', () => {
       const rail = await railOf(part)
       expect([part, rail.length > 200]).toEqual([part, true])
       expect([part, rail]).toEqual([part, await railOf(scene)])
+    }
+  }, 60_000)
+
+  // 앱은 누른 트리거를 재서 팝오버를 띄운다. 장면도 연 트리거를 재야 화면이 바뀌어도 팝오버가 트리거 아래에 선다
+  it('팝오버가 열린 장면은 연 트리거를 재서 그 아래에 팝오버를 띄운다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const cells = loaded.pages.flatMap((page) => page.rows.flat()).flatMap((board) => loaded.layout(board).cells)
+    const trigger = { left: 293, top: 257, width: 70, height: 30 }
+    const scenes = [
+      ['머쉬맘 · 총 수입 자세히', 'item-revenue-popover'],
+      ['머쉬맘 · 월드별 결정석', 'world-crystal-breakdown'],
+      ['머쉬맘 · 캐릭터 아이템 수입', 'item-revenue-popover'],
+    ]
+
+    for (const [label, popover] of scenes) {
+      const cell = cells.find((one) => one.label === label)
+      expect([label, cell === undefined]).toEqual([label, false])
+      // 연 트리거만 그 자리에 서고 나머지 상자는 장면의 왼쪽 위 끝에 선다
+      const box = await renderInDom(cell.render(), (window) => {
+        window.HTMLElement.prototype.getBoundingClientRect = function () {
+          const rect = this.hasAttribute('data-popover-anchor') ? trigger : { left: 0, top: 0, width: 0, height: 0 }
+          return { ...rect, x: rect.left, y: rect.top, right: rect.left + rect.width, bottom: rect.top + rect.height }
+        }
+      })
+
+      expect([label, box.querySelectorAll('[data-popover-anchor]').length]).toEqual([label, 1])
+      expect([label, box.querySelector(`[data-testid="${popover}"]`)?.style.top]).toEqual([label, `${trigger.top + trigger.height + POPOVER_GAP}px`])
     }
   }, 60_000)
 
