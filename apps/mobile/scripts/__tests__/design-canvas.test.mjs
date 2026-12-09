@@ -363,7 +363,9 @@ describe('캔버스 화면', () => {
   // 앱의 떠 있는 원은 하단 바 위로 뜬다. 바를 모르고 화면 끝에 세우면 바의 오른쪽 칸을 덮는다
   it('탭 화면의 떠 있는 원은 앱처럼 하단 바 위에 서고, 바가 없는 부품 칸에서는 칸 끝에서 뜬다', async () => {
     const loaded = await loadCanvas(ROOT)
-    const cells = loaded.pages.flatMap((page) => page.rows.flat()).flatMap((board) => loaded.layout(board).cells)
+    // 장면 이름은 페이지마다 겹친다(가계부에도 `주간 · 맨 위` 가 있다). 보스 수입 페이지의 칸에서 찾는다
+    const profit = loaded.pages.find((page) => page.name === 'App/보스 수입')
+    const cells = profit.rows.flat().flatMap((board) => loaded.layout(board).cells)
     const tab = resolveFabPlacement({
       layout: DESIGN_SCREEN_LAYOUT,
       bottomSafeAreaPx: DESIGN_BOTTOM_SAFE_AREA_PX,
@@ -379,6 +381,31 @@ describe('캔버스 화면', () => {
       expect([label, box.querySelector('[data-testid="drop-price-fab"]')?.style.bottom]).toEqual([label, `${bottom}px`])
     }
   }, 60_000)
+
+  // 앱은 칸 금액과 그날 합계를 같은 기록에서 센다. 장면의 두 값이 갈리면 한 화면에서 같은 날의 돈이 둘로 읽힌다
+  it('가계부 장면의 고른 날 칸 금액은 그날 합계 카드의 수입 · 지출과 같다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const cashbook = loaded.pages.find((page) => page.name === 'App/가계부')
+    const cells = cashbook.rows
+      .flat()
+      .filter((board) => board.kind === 'screens')
+      .flatMap((board) => loaded.layout(board).cells)
+      .filter((cell) => cell.label.startsWith('머쉬맘 · '))
+
+    const checked = []
+    for (const cell of cells) {
+      const box = await renderInDom(cell.render())
+      const total = box.querySelector('[data-testid="cashbook-day-total"]')
+      if (total === null) continue
+      const [, month, day] = /(\d+)월 (\d+)일/.exec(box.querySelector('[data-testid="cashbook-selected-day"]').textContent)
+      const dateKey = `-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
+      const calendar = ['income', 'expense'].map((kind) => box.querySelector(`[data-testid^="calendar-${kind}-"][data-testid$="${dateKey}"]`).textContent)
+      const halves = [...total.firstElementChild.children].map((half) => half.lastElementChild.textContent)
+      expect([cell.label, ...calendar]).toEqual([cell.label, ...halves])
+      checked.push(cell.label)
+    }
+    expect(checked.length).toBeGreaterThan(3)
+  }, 120_000)
 
   // 캔버스 하나에 파일 512 개까지 둔다. 캔버스 화면 · 그림 · 두 디자인 시스템이 함께 든다
   it('캔버스 색인과 캔버스 화면은 캔버스 화면마다 한 파일이고, 색인의 크기가 그린 크기와 같다', async () => {
