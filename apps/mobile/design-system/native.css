@@ -16,8 +16,10 @@
   border: 0 solid;
 }
 
-/* RN 의 글자는 줄바꿈과 공백을 그대로 두고 14px 에 글꼴의 줄 높이다. 글자 안의 글자는 바깥 글자의 크기를 물려받는다 */
+/* RN 의 글자는 줄바꿈과 공백을 그대로 두고 14px 에 글꼴의 줄 높이다. 글자 안의 글자는 바깥 글자의 크기를 물려받는다. RN 은 모든 상자를
+   형제 차례로 겹쳐 그려서, 글자도 자리를 잡아 앞서 놓인 `absolute` 형제 위에 그린다 */
 :where(.rn-text) {
+  position: relative;
   box-sizing: border-box;
   margin: 0;
   padding: 0;

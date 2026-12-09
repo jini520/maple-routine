@@ -35,7 +35,7 @@ function transformText(value: unknown): unknown {
 }
 
 /**
- * RN 스타일(배열 · 가로세로 여백 · `transform` 배열 · 글자 그림자)을 DOM 의 `style` 로 바꾼 것. RN 에만 있는 값(`includeFontPadding` 등)은 버린다.
+ * RN 스타일(배열 · 가로세로 여백 · `transform` 배열 · 글자 그림자 · 숫자 줄 높이)을 DOM 의 `style` 로 바꾼 것. RN 에만 있는 값(`includeFontPadding` 등)은 버린다.
  * CSS 값을 주면 그대로 돌려준다
  * @example <div style={cssOf([{ paddingHorizontal: 8 }, props.style])} />
  */
@@ -55,6 +55,8 @@ export function cssOf(style: unknown): CSSProperties {
     out.textShadow = `${offset.width}px ${offset.height}px ${Number(out.textShadowRadius ?? 0)}px ${String(out.textShadowColor)}`
   }
   if (Array.isArray(out.fontVariant)) out.fontVariant = out.fontVariant.join(' ')
+  // RN 의 숫자 줄 높이는 px 이고 DOM 의 숫자 줄 높이는 글자 크기의 배수다
+  if (typeof out.lineHeight === 'number') out.lineHeight = `${out.lineHeight}px`
   for (const name of ['textShadowColor', 'textShadowOffset', 'textShadowRadius', 'includeFontPadding', 'textAlignVertical', 'tintColor']) delete out[name]
   return out as CSSProperties
 }
