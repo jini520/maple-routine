@@ -20,6 +20,8 @@ Figma 에 있다.
 - 아티팩트는 ASCII 테마 id 만 받아서 앱 테마에 id 를 붙였다(`mushmom` · `hontail` · `lete` · `ren` · `angelicbuster` · `blackmage`). 웹은
   `light` · `dark` 이고, 웹 CSS 가 다크를 고르는 `data-theme` 값과 같다.
 - Figma 의 `Foundations` 페이지와 변수 · 텍스트 스타일은 더 고치지 않는다. 토큰을 바꾸면 Figma 부품의 색과 글자는 옛 값으로 남는다.
+- 아티팩트의 `project/README.md` 는 코드에서 만들지 않고 아티팩트에서 직접 고친다. 목록 항목은 줄을 나누지 않고 한 줄로 쓴다. 들여 써서 이어
+  쓴 줄을 아티팩트 페이지가 항목에서 떼어 따로 그리기 때문이다.
 
 ## 파일
 
@@ -131,6 +133,7 @@ node apps/mobile/scripts/design-system.mjs build /Volumes/MapleDev/tmp/<세션 i
 |---|---|
 | `components/bundle.js` · `bundle.css` | 브라우저 판 전부의 묶음(전역 이름 `MapleApp`)과, 앱 Tailwind 설정으로 컴파일한 CSS |
 | `components/lib/react.js` · `react-dom.js` | 앱과 같은 React 19. 아티팩트가 기본으로 싣는 React 18 대신 쓴다 |
+| `components/index.d.ts` | 묶음이 내보내는 이름과 props. 앱 부품 폴더의 `<이름>Props` 를 옮겨 적은 문서라 읽기만 한다 |
 | `components/<부품>/preview.html` · `README.md` | 부품 폴더마다의 카드와 설명 |
 
 1. `project/` 의 파일을 아티팩트 MCP 의 `publish_files`(mode `patch`)로 올린다. 지운 부품의 카드는 `remove` 로 걷는다.
@@ -150,8 +153,8 @@ node apps/mobile/scripts/design-system.mjs record
 - 카드는 `apps/mobile/design-system/previews/` 에 같은 경로로 쓰고 `cards` 를 내보낸다. 키는 부품 폴더 이름 하나이고, 카드마다 높이와 그리는
   함수를 둔다. 카드의 값은 웹 카드와 같이 데모 데이터와 게임 데이터 fixture 에서 고른다([[ADR-086]] 결정 12).
 - 카드는 가져오는 모듈을 묶음과 함께 쓴다. 그래서 웹 카드처럼 이름으로만 가져온다(`import { X } from …`).
-- 묶음의 CSS 는 앱 클래스의 색 변수(`var(--color-primary)`)를 아티팩트 토큰의 변수(`var(--primary)`)로 바꿔 둔다. 그래서 카드가 아티팩트의
-  테마 전환을 탄다.
+- 앱 클래스가 읽는 색 변수(`var(--color-primary)`)는 아티팩트 색 토큰(`color-primary`)이 테마마다 내는 변수와 이름이 같다. 그래서 카드가
+  아티팩트의 테마 전환을 그대로 탄다.
 
 ### 웹 디자인 시스템 다시 올리기
 
@@ -215,8 +218,8 @@ node apps/web/scripts/design-system.mjs record
   아티팩트의 `tokens.json` 을, `Bundle` 은 `part: bundle` 로 `components/bundle.js` 를 가리킨다.
 - 해시는 폴더 안의 `.ts` · `.tsx`(`__tests__` 와 `*.test.*` 제외)를 파일 경로 순서로 읽고, 주석과 공백을 걷은 토큰으로 계산한다.
   글자 안의 공백(`className` 등)은 그대로 둔다. 화면에 보이는 값이기 때문이다. `job-themes.json` 은 값만 본다. 아티팩트 부품 항목은
-  `apps/mobile/design-system/` 의 브라우저 판과 카드도 본다. `Bundle` 은 `scripts/design-system.mjs` · `tailwind.config.js` 와
-  `design-system/` 바로 아래 파일(카드 틀) · `shims/` 를 본다.
+  `apps/mobile/design-system/` 의 브라우저 판과 카드도 본다. `Bundle` 은 `scripts/design-system.mjs` · `tailwind.config.js` ·
+  `global.css` 와 `design-system/` 바로 아래 파일(카드 틀 · 아이콘 목록) · `shims/` 를 본다.
 - `atoms/Icon` 의 해시에는 폴더 밖의 `packages/tokens/icon-paths.ts` 도, `atoms/Badge` 의 해시에는 `packages/tokens/difficulty-badge.ts` 도,
   `molecules/AuroraText` · `molecules/ValuableDropMark` · `organisms/HologramSheen` 의 해시에는 `packages/tokens/aurora.ts` 도,
   `molecules/TimeWheel` 의 해시에는 `packages/core/lib/time-wheel-values.ts` 도, `molecules/DonutRing` 의 해시에는 `packages/core/lib/donut-paths.ts` 도 든다.
