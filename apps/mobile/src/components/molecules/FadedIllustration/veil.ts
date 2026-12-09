@@ -1,12 +1,6 @@
 /** 일러스트 위에 덮는 베일의 진하기 · 색 거르기 · 그라데이션 정지점. 앱 부품과 디자인 시스템의 브라우저 판이 함께 읽는 값 */
 
-/**
- * 그림을 눌러 위의 글자가 읽히게 하는 값 둘.
- *
- * `saturate(.85) brightness(.8)` + `opacity:.65` 를 옮긴 값이 맞는지는 **한 번
- * 확인하고 `docs/foundation/design-system.md` 에 적었다.** 원본 CSS 가 없어져 더
- * 갈릴 것이 없으므로 대조용 사본을 코드에 두지 않는다.
- */
+/** 그림을 눌러 위의 글자가 읽히게 하는 진하기와 색 거르기 */
 export const VEIL_OPACITY = 0.65
 export const VEIL_FILTER = [{ saturate: 0.85 }, { brightness: 0.8 }]
 

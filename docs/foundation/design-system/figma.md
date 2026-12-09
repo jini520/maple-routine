@@ -220,7 +220,7 @@ node apps/web/scripts/design-system.mjs record
 | `apps/mobile/scripts/__tests__/design-record.test.mjs` | 정책 테스트. 부품 폴더와 기록 항목이 일대일인지, 맞춘 항목의 해시가 지금 소스와 같은지 본다 |
 | `apps/mobile/scripts/app-tokens.ts` · `design-tokens.mjs` | 앱 코드에서 앱 디자인 시스템의 `tokens.json` 과 글꼴 파일을 만든다. `.mjs` 가 `.ts` 를 esbuild 로 묶어 돌린다 |
 | `apps/mobile/scripts/design-system.mjs` | 앱 디자인 시스템에 올릴 묶음 · CSS · React · 카드를 만들고, `Bundle` 과 아티팩트 부품 항목의 해시를 기록에 적는다 |
-| `apps/mobile/design-system/` | 앱 부품의 브라우저 판(`parts/`) · 카드(`previews/`) · RN 모듈의 DOM 대체 파일(`shims/`) · 카드 틀 · RN 기본 배치의 DOM 상자(`native.tsx` · `native.css`) · 테마 훅(`theme.ts` · `theme-ids.ts`) · 데모 그림 주소(`demo.ts`) |
+| `apps/mobile/design-system/` | 앱 부품의 브라우저 판(`parts/`) · 카드(`previews/`) · RN 모듈의 DOM 대체 파일(`shims/`) · 카드 틀 · RN 기본 배치의 DOM 상자(`native.tsx` · `native.css`) · 그림 도움(`image.tsx`) · 테마 훅(`theme.ts` · `theme-ids.ts`) · 데모 값(`demo.ts`) · 게임 그림 준비(`setup.ts`) |
 | `apps/mobile/scripts/__tests__/design-system.test.mjs` | 정책 테스트. 옮긴 계층의 부품 폴더마다 브라우저 판이 있고 앱과 같은 이름으로 내보내는지, 브라우저 판마다 카드가 있고 기록이 그 부품을 가리키는지, 카드가 그려지는지, 묶음이 아티팩트 한도 안인지 본다 |
 | `apps/web/scripts/design-record.json` | 웹 디자인 시스템을 올린 때의 해시. 항목은 웹 토큰(`Tokens`) · 묶는 방법(`Bundle`) · 웹 부품 파일(`atoms/Button`)이다. `artifact` 는 웹 디자인 시스템 아티팩트의 slug |
 | `apps/web/scripts/design-system.mjs` | 웹 디자인 시스템에 올릴 파일을 만들고, 해시를 계산하고 기록을 고치는 스크립트 |
@@ -234,7 +234,8 @@ node apps/web/scripts/design-system.mjs record
 - 해시는 폴더 안의 `.ts` · `.tsx`(`__tests__` 와 `*.test.*` 제외)를 파일 경로 순서로 읽고, 주석과 공백을 걷은 토큰으로 계산한다.
   글자 안의 공백(`className` 등)은 그대로 둔다. 화면에 보이는 값이기 때문이다. `job-themes.json` 은 값만 본다. 아티팩트 부품 항목은
   `apps/mobile/design-system/` 의 브라우저 판과 카드도 본다. `Bundle` 은 `scripts/design-system.mjs` · `tailwind.config.js` ·
-  `global.css` 와 `design-system/` 바로 아래 파일(카드 틀 · 아이콘 목록 · DOM 상자와 그 CSS · 테마 훅 · 데모 그림 주소) · `shims/` 를 본다.
+  `global.css` 와 `design-system/` 바로 아래 파일(카드 틀 · 아이콘 목록 · DOM 상자와 그 CSS · 그림 도움 · 테마 훅 · 데모 값 · 게임 그림 준비) ·
+  `shims/` 를 본다.
 - `atoms/Icon` 의 해시에는 폴더 밖의 `packages/tokens/icon-paths.ts` 도, `atoms/Badge` 의 해시에는 `packages/tokens/difficulty-badge.ts` 도,
   `molecules/AuroraText` · `organisms/HologramSheen` · `organisms/ValuableDropMark` 의 해시에는 `packages/tokens/aurora.ts` 도,
   `molecules/TimeWheel` 의 해시에는 `packages/core/lib/time-wheel-values.ts` 도, `molecules/DonutRing` 의 해시에는 `packages/core/lib/donut-paths.ts` 도 든다.
