@@ -7,12 +7,14 @@ Figma 에 그리지 않고 아티팩트에 그린다(`design-system.md` 의 `시
 
 ## 디자인 시스템 아티팩트
 
-토큰(색 · 글자 · 간격 · 모서리)과 글꼴, 웹 부품, 앱 부품은 Figma 가 아니라 아래 두 아티팩트에 있다. 화면 그림은 Figma 에 있다.
+토큰(색 · 글자 · 간격 · 모서리)과 글꼴, 웹 부품, 앱 부품은 Figma 가 아니라 아래 두 아티팩트에 있다. 화면 그림은 Figma 에 있고, 옮긴
+페이지는 화면 캔버스에도 있다.
 
 | 아티팩트 | 담는 것 |
 |---|---|
 | [앱 디자인 시스템](https://claude.ai/artifact/CNafC8yboqATsuyXFtuWP8) | 직업 테마 여섯의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 글꼴 파일 셋(400 · 600 · 700). 앱 부품의 브라우저 판을 묶은 `components/bundle.js` 와 부품 폴더마다의 카드. 지금은 atoms 16개 · molecules 34개 · organisms 31개 · templates 4개이고, atoms 의 아이콘이 99개(lucide 93 · 직접 그린 6)다. 혼테일 · 검은마법사의 테마 배경 그림은 묶음에 들어 있어, `ThemeBackdrop` 카드에서 그 테마를 고르면 보인다 |
 | [웹 디자인 시스템](https://claude.ai/artifact/LF3mpXjgguafhjQYVXe8rq) | 라이트 · 다크의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 가변 글꼴 파일. 웹 부품 전부를 묶은 `components/bundle.js` 와 두 페이지 이상이 쓰는 부품의 미리보기 카드 |
+| [화면 캔버스](https://claude.ai/artifact/DU3JEGkAL22emoSUYnK1cu) | 앱 화면의 그림. Figma 화면 페이지 하나가 캔버스 페이지 하나이고, 섹션 하나가 캔버스 화면 하나다. 지금은 `App/today` 를 옮겼다. 앱 디자인 시스템이 설치되어 있다 |
 
 - 토큰은 코드에서 만든 `tokens.json` 을 올린 것이다. 웹 부품 · 앱 부품의 브라우저 판과 카드도 코드에서 만든 묶음이다. 아티팩트 페이지에서 고치지 않는다. 다음에
   코드에서 다시 만들면 페이지에서 고친 값이 사라진다.
@@ -156,7 +158,8 @@ node apps/mobile/scripts/design-system.mjs record
 - 그림이 SVG 뿐인 부품은 다시 그리지 않고 브라우저 판에서 앱의 부품 폴더를 그대로 내보낸다(`atoms/Icon` · `atoms/ProgressRing`). 묶을 때
   `react-native-svg` 와 `lib/nativewind-interop` 는 `apps/mobile/design-system/shims/` 의 DOM 대체 파일로 바뀐다.
 - 다시 그릴 때 RN 의 `View` · `Pressable` 자리에는 `design-system/native.tsx` 의 상자를, 글자에는 브라우저 판 `atoms/Text` 를 쓴다. 상자는
-  RN 의 기본 배치(세로 flex · 줄지 않음)를 `native.css` 에서 받아서, 앱에서 옮긴 클래스가 앱과 같은 자리에 놓인다.
+  RN 의 기본 배치(세로 flex · 줄지 않음)를 `native.css` 에서 받아서, 앱에서 옮긴 클래스가 앱과 같은 자리에 놓인다. 상자는 스크롤 막대를
+  그리지 않는다. RN 의 스크롤 표시는 내용 위에 겹쳐 폭을 차지하지 않는데, 브라우저의 막대는 폭을 차지해 안의 칸이 좁아지기 때문이다.
 - 테마 값을 JS 로 읽는 자리(`definition.text` 등)는 `design-system/theme.ts` 의 `useThemeAppearance` 를 쓴다. 앱 훅과 같은 `{ definition }`
   을 주므로 앱의 계산 함수를 옮겨 적지 않고 가져다 쓴다. props 타입은 앱 부품에서 `import type` 으로 가져온다.
 - 플랫폼마다 갈리는 모양은 iOS 26 유리가 없는 곳의 모양을 그리고, 움직이는 부품은 멈춘 한 장면을 그린다([[ADR-086]] 결정 14). 하단 바는
@@ -178,6 +181,50 @@ node apps/mobile/scripts/design-system.mjs record
 - 카드는 가져오는 모듈을 묶음과 함께 쓴다. 그래서 웹 카드처럼 이름으로만 가져온다(`import { X } from …`).
 - 앱 클래스가 읽는 색 변수(`var(--color-primary)`)는 아티팩트 색 토큰(`color-primary`)이 테마마다 내는 변수와 이름이 같다. 그래서 카드가
   아티팩트의 테마 전환을 그대로 탄다.
+
+### 앱 화면 캔버스 다시 올리기
+
+앱 화면 코드(`apps/mobile/src/app/`)를 바꾸면 그 화면의 화면 판과 페이지 정의를 맞추고 다시 올린다([[ADR-086]] 결정 15). 저장소
+루트에서 돌린다. 폴더는 외장 SSD 의 임시 폴더로 준다.
+
+```bash
+node apps/mobile/scripts/design-canvas.mjs status
+node apps/mobile/scripts/design-canvas.mjs build /Volumes/MapleDev/tmp/<세션 id>/canvas
+```
+
+`status` 는 올린 뒤 바뀐 페이지를 알린다. `build` 는 준 폴더 아래 `project/` 에 화면 캔버스의 같은 경로로 올릴 파일을 만든다.
+
+| 경로 | 담는 것 |
+|---|---|
+| `<캔버스 화면 id>.dc.html` | 캔버스 화면 하나. 화면 묶음의 `CanvasBoard` 에 캔버스 화면 id 를 넘겨 끼운다 |
+| `app/js/screens.js` · `screens.css` | 화면 판 전부와 그것이 쓰는 공용 부품의 묶음(전역 이름 `MapleAppScreens`)과, 앱 Tailwind 설정으로 컴파일한 CSS. CSS 가 Pretendard 를 싣는다 |
+| `app/game-images/` | 화면이 그리는 보스 · 아이템 · 지역 그림 |
+
+`<폴더>/canvas-index.json` 에는 캔버스 색인(`canvas.json`)에 넣을 페이지 · 캔버스 화면 · 차례가 있다.
+
+1. `app/demo-images/` 의 데모 캐릭터 그림은 `build` 가 만들지 않는다. 앱 디자인 시스템의 `project/demo-images/` 에서 아티팩트 MCP 의
+   `copy_file` 로 옮겨 온다. 대표 캐릭터 동작 시트의 칸 그림(`adele-look-<행동 · 표정 값>.png`)은 캔버스에만 있다. Figma 시트에 넣어 둔
+   아델의 칸 그림(152 × 152)을 한 번 내려받아 올린 것이다. 앱의 칸은 넥슨이 동작마다 주는 그림인데 캔버스는 그 주소를 불러오지 못한다.
+2. `project/` 의 파일을 아티팩트 MCP 의 `publish_files`(mode `patch`)로 올린다. 없어진 캔버스 화면은 `remove` 로 걷는다. mode
+   `replace` 로 올리지 않는다. `build` 가 만들지 않는 데모 그림이 지워진다.
+3. 마지막 호출에는 `project/canvas.json` 을 바로 전에 다시 읽어 `pages` · `boards` · `order` 를 `canvas-index.json` 의 값으로 바꿔 함께
+   올린다. `designSystems` 는 그대로 둔다.
+4. 캔버스를 열어 바꾼 페이지의 캔버스 화면이 테마마다 그려지는지 본다.
+5. 기록에 적는다. `Canvas` 와 정의가 있는 페이지의 항목에 지금 소스의 해시가 들어간다.
+
+```bash
+node apps/mobile/scripts/design-canvas.mjs record
+```
+
+- 화면 판은 `apps/mobile/design-system/screens/` 에 앱과 같은 경로 · 이름 · props 로 쓴다. 다시 그리는 규칙은 공용 부품의 브라우저 판과 같다.
+  공용 부품은 `design-system/parts/` 의 브라우저 판을 쓰고, 다른 화면 판은 같은 경로의 화면 판을 쓴다.
+- 화면 판은 스토어 · 쿼리 · 내비게이션을 읽지 않는다. 장면의 값은 props 로 받고, 앱에 없는 props(열린 창 · 고른 탭 · 지금 시각)는 화면
+  판에만 있는 시작 상태 props 로 받는다. 누르는 처리는 아무 일도 하지 않는다.
+- 페이지 정의는 `apps/mobile/design-system/canvas/<파일>.tsx` 다. 섹션마다 캔버스 화면 하나를 적고, 장면마다 화면 판을 데모 값으로 그린다.
+  값은 Figma 화면에 그려 둔 그대로이고, 게임 데이터의 이름은 fixture 에서 읽는다. 시각을 읽는 부품은 장면의 시각(`design-system/clock.ts`)으로 그린다.
+- 탭 화면은 `canvas/frame.tsx` 의 `TabScreen` 에 넣어 배경 그림과 하단 바를 단다. 스크롤한 장면은 `ScrollAt` 으로 굴린다. 굴린 거리는
+  Figma 프레임에서 잰 값이다.
+- 캔버스 화면 하나는 가로 · 세로 8000px 까지다. 넘으면 열을 나누어 캔버스 화면 여럿으로 둔다.
 
 ### 웹 디자인 시스템 다시 올리기
 
@@ -223,13 +270,16 @@ node apps/web/scripts/design-system.mjs record
 
 | 파일 | 하는 일 |
 |---|---|
-| `apps/mobile/scripts/design-record.json` | 항목마다 그림의 자리와 맞춘 때의 소스 해시. `artifact` 는 앱 디자인 시스템 아티팩트의 slug |
+| `apps/mobile/scripts/design-record.json` | 항목마다 그림의 자리와 맞춘 때의 소스 해시. `artifact` 는 앱 디자인 시스템 아티팩트의 slug, `canvas` 는 앱 화면 캔버스 아티팩트의 slug 이고, `screens` 는 캔버스 페이지마다의 해시다 |
 | `apps/mobile/scripts/design-record.mjs` | 해시를 계산하고 기록을 고치는 스크립트 |
 | `apps/mobile/scripts/__tests__/design-record.test.mjs` | 정책 테스트. 부품 폴더와 기록 항목이 일대일인지, 맞춘 항목의 해시가 지금 소스와 같은지 본다 |
 | `apps/mobile/scripts/app-tokens.ts` · `design-tokens.mjs` | 앱 코드에서 앱 디자인 시스템의 `tokens.json` 과 글꼴 파일을 만든다. `.mjs` 가 `.ts` 를 esbuild 로 묶어 돌린다 |
 | `apps/mobile/scripts/design-system.mjs` | 앱 디자인 시스템에 올릴 묶음 · CSS · React · 카드를 만들고, `Bundle` 과 아티팩트 부품 항목의 해시를 기록에 적는다 |
-| `apps/mobile/design-system/` | 앱 부품의 브라우저 판(`parts/`) · 카드(`previews/`) · RN 모듈의 DOM 대체 파일(`shims/`) · 카드 틀 · RN 기본 배치의 DOM 상자(`native.tsx` · `native.css`) · 그림 도움(`image.tsx`) · 테마 훅(`theme.ts` · `theme-ids.ts`) · 그리는 기기(`device.ts`) · 데모 값(`demo.ts`) · 게임 그림과 데모 상태 준비(`setup.ts`) |
+| `apps/mobile/design-system/` | 앱 부품의 브라우저 판(`parts/`) · 카드(`previews/`) · RN 모듈의 DOM 대체 파일(`shims/`) · 카드 틀 · RN 기본 배치의 DOM 상자(`native.tsx` · `native.css`) · 그림 도움(`image.tsx`) · 테마 훅(`theme.ts` · `theme-ids.ts`) · 그리는 기기(`device.ts`) · 데모 값(`demo.ts`) · 장면의 시각(`clock.ts`) · 게임 그림과 데모 상태 준비(`setup.ts`) |
 | `apps/mobile/scripts/__tests__/design-system.test.mjs` | 정책 테스트. 부품 폴더마다 브라우저 판이 있고 앱과 같은 이름으로 내보내는지, 브라우저 판마다 카드가 있고 기록이 그 부품을 가리키는지, 카드가 그려지는지, 묶음이 아티팩트 한도 안인지 본다 |
+| `apps/mobile/scripts/design-canvas.mjs` | 화면 캔버스에 올릴 캔버스 화면 · 화면 묶음 · CSS 를 만들고, `Canvas` 와 페이지 항목의 해시를 기록에 적는다 |
+| `apps/mobile/design-system/screens/` · `canvas/` | 앱 화면의 화면 판과, 페이지 표(`pages.json`) · 페이지 정의 · 캔버스 화면의 배치(`layout.ts`) · 테마 상자(`ThemeScope.tsx`) · 장면 틀(`frame.tsx`) |
+| `apps/mobile/scripts/__tests__/design-canvas.test.mjs` | 정책 테스트. `src/app/` 의 파일마다 맡은 페이지가 있는지, 화면 판이 앱과 같은 경로 · 이름인지, 장면마다 그려지는지, 캔버스 화면이 한도 안인지, 테마 상자가 토큰과 같은 색을 다는지, 묶음이 RN 을 싣지 않는지 본다 |
 | `apps/web/scripts/design-record.json` | 웹 디자인 시스템을 올린 때의 해시. 항목은 웹 토큰(`Tokens`) · 묶는 방법(`Bundle`) · 웹 부품 파일(`atoms/Button`)이다. `artifact` 는 웹 디자인 시스템 아티팩트의 slug |
 | `apps/web/scripts/design-system.mjs` | 웹 디자인 시스템에 올릴 파일을 만들고, 해시를 계산하고 기록을 고치는 스크립트 |
 | `apps/web/scripts/design-tokens.mjs` | 웹 코드에서 웹 디자인 시스템의 `tokens.json` 을 만든다. `design-system.mjs` 가 부른다 |
@@ -253,6 +303,10 @@ node apps/web/scripts/design-system.mjs record
 - 웹 기록의 해시는 앱과 같은 방법(`scripts/design-hash.mjs`)으로 계산한다. 부품 파일 항목은 그 파일과 카드 파일을, `Tokens` 는 `globals.css` ·
   `tailwind.config.cjs` 와 `packages/tokens/` 의 파일을, `Bundle` 은 `design-system.mjs` · `design-tokens.mjs` 와 `apps/web/design-system/` 바로
   아래 파일(데모 값 · 카드 틀)을 본다. 웹 부품이 쓰는 글자 계단 · 아이콘 좌표 · 배지 색이 `packages/tokens/` 에 있어서 함께 본다.
+- 화면 캔버스의 항목은 `screens` 에 페이지 이름마다 하나(`App/today`)와, 캔버스를 만드는 방법 `Canvas` 하나다. `canvas` 는 화면 캔버스의
+  slug 다. 페이지 항목의 해시는 `pages.json` 에서 그 페이지가 맡거나(`owns`) 쓰는(`uses`) 앱 소스, 같은 경로의 화면 판, 페이지 정의를
+  본다. `Canvas` 는 `design-canvas.mjs` 와 `canvas/` 의 페이지 정의 밖 파일, `Bundle` 이 보는 파일, 공용 부품의 브라우저 판을 본다. 정의가
+  없는 페이지는 `pending` 이다.
 - 기록 파일을 `apps/mobile/src/components/` 에 두지 않는다. 그 바로 아래에는 계층 디렉터리만 둔다(`layer-dependencies.test.ts`). 해시를 계산하는
   함수를 스크립트와 테스트가 함께 써야 해서 셋을 `scripts/` 에 모았다.
 

@@ -46,8 +46,8 @@ apps/mobile/      앱
 ├── android/ · ios/  커밋된 네이티브 프로젝트. expo prebuild 를 돌리지 않는다
 ├── patches/      설치하면서 고쳐 쓰는 패키지의 패치(pnpm-workspace.yaml 의 patchedDependencies)
 ├── scripts/      에셋 목록 생성 · OTA 발행 · 앱 그림 만들기 · 디자인 기록 · 앱 디자인 시스템 아티팩트에 올릴 토큰(design-tokens.mjs)과 부품
-│                 묶음 · 카드 만들기(design-system.mjs)
-├── design-system/  앱 디자인 시스템의 앱 부품 브라우저 판(parts/) · 카드(previews/) · react-native-svg 같은 RN 모듈의 DOM 대체 파일(shims/) · RN 기본 배치의 DOM 상자 · 그림 도움(image.tsx) · 테마 훅 · 그리는 기기(device.ts) · 데모 값과 게임 그림 준비(setup.ts)
+│                 묶음 · 카드 만들기(design-system.mjs) · 앱 화면 캔버스에 올릴 화면 묶음 · 캔버스 화면 만들기(design-canvas.mjs)
+├── design-system/  앱 디자인 시스템의 앱 부품 브라우저 판(parts/) · 카드(previews/) · react-native-svg 같은 RN 모듈의 DOM 대체 파일(shims/) · RN 기본 배치의 DOM 상자 · 그림 도움(image.tsx) · 테마 훅 · 그리는 기기(device.ts) · 데모 값과 게임 그림 준비(setup.ts) · 장면의 시각(clock.ts) · 앱 화면의 화면 판(screens/) · 앱 화면 캔버스의 페이지 표와 페이지 정의(canvas/)
 └── src/
     ├── app/          화면. 기능별 디렉터리와 AppShell · prehydrate
     ├── navigation/   react-navigation 배선. 루트 스택 · 탭 · 라우트 표
