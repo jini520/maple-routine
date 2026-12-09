@@ -109,7 +109,7 @@ describe('브라우저 판과 기록', () => {
     expect(previewKeys(ROOT)).toEqual(parts)
   })
 
-  // 기록이 Figma 노드를 가리키면 앱 부품을 고쳤을 때 Figma 를 맞추라고 알린다. 아티팩트에 올린 부품이면 아티팩트를 맞추라고 알려야 한다
+  // 기록의 부품 이름은 아티팩트의 카드 폴더 이름이다. 다른 카드를 가리키면 앱 부품을 고쳤을 때 맞출 카드를 잘못 알린다
   it('브라우저 판이 있는 부품은 기록이 그 폴더 이름의 아티팩트 부품을 가리킨다', () => {
     const wrong = parts.filter((key) => record.entries[key]?.part !== basename(key))
 

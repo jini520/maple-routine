@@ -57,7 +57,7 @@ describe('v4 축 파생', () => {
     expect(axes.theme.minWidth['0']).toBe('0px')
   })
 
-// v3 는 `rounded-sm` 이 2px, v4 는 4px 다. 지금 코드가 안 쓰는 계단이지만 누가 쓰면
+  // v3 는 `rounded-sm` 이 2px, v4 는 4px 다. 지금 코드가 안 쓰는 계단이지만 누가 쓰면
   // 조용히 두 배가 되는 자리라 v4 쪽으로 못박는다.
   it('rounded 계단이 v4 기준이다', () => {
     expect(axes.theme.borderRadius).toMatchObject({
