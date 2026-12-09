@@ -7,22 +7,23 @@ import type { BarBottomEdge } from '../src/lib/bottom-bar-metrics'
 import { resolveBottomSafeAreaPx, resolveTopSafeAreaPx } from '../src/lib/resolve-safe-area'
 import { resolveScreenLayout } from '../src/lib/resolve-screen-layout'
 
-const PLATFORM = 'android'
+/** 기기의 플랫폼(`Platform.OS`) */
+export const DESIGN_PLATFORM = 'android'
 
 /** 기기의 인셋. 화면 위에 뜨는 층(창 · 팝오버)은 하한 없이 이 값을 쓴다 */
 export const DESIGN_INSETS = { top: 0, right: 0, bottom: 0, left: 0 } as const
 
 /** 화면 위아래가 비우는 세로(`useTopSafeAreaPx` · `useBottomSafeAreaPx`) */
-export const DESIGN_TOP_SAFE_AREA_PX = resolveTopSafeAreaPx({ insetTopPx: DESIGN_INSETS.top, platform: PLATFORM })
-export const DESIGN_BOTTOM_SAFE_AREA_PX = resolveBottomSafeAreaPx({ insetBottomPx: DESIGN_INSETS.bottom, platform: PLATFORM })
+export const DESIGN_TOP_SAFE_AREA_PX = resolveTopSafeAreaPx({ insetTopPx: DESIGN_INSETS.top, platform: DESIGN_PLATFORM })
+export const DESIGN_BOTTOM_SAFE_AREA_PX = resolveBottomSafeAreaPx({ insetBottomPx: DESIGN_INSETS.bottom, platform: DESIGN_PLATFORM })
 
 /** 하단 바 아래 끝을 정하는 기기 값(`useBarBottomEdge`) */
-export const DESIGN_BAR_EDGE: BarBottomEdge = { platform: PLATFORM, bottomSafeAreaPx: DESIGN_BOTTOM_SAFE_AREA_PX, buttonNavigation: false }
+export const DESIGN_BAR_EDGE: BarBottomEdge = { platform: DESIGN_PLATFORM, bottomSafeAreaPx: DESIGN_BOTTOM_SAFE_AREA_PX, buttonNavigation: false }
 
 /** 기기 창의 화면 구간과 콘텐츠 폭(`useScreenLayout`) */
 export const DESIGN_SCREEN_LAYOUT = resolveScreenLayout({
   windowWidthPx: 390,
   windowHeightPx: 844,
   insetRightPx: DESIGN_INSETS.right,
-  platform: PLATFORM,
+  platform: DESIGN_PLATFORM,
 })

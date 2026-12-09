@@ -97,6 +97,7 @@ module.exports = {
     // v3 는 `maxWidth` 를 `spacing` 에서 파생하지 않으므로 셋을 각각 얹어야 한다. `screen-*`·`prose`
     // 같은 v3 전용 키는 쓰는 곳이 없어 되살리지 않는다(RN 에 화면 폭 상수를 박을 이유도 없다).
     maxWidth: { none: 'none', full: '100%', ...CONTAINER },
-    minWidth: { full: '100%', ...CONTAINER },
+    // `min-w-0` 은 v4 가 간격 계단의 0 으로 내는 값이라 따로 얹는다. 앱이 줄 자식에 쓴다
+    minWidth: { 0: '0px', full: '100%', ...CONTAINER },
   },
 }

@@ -1,8 +1,7 @@
-// 부품과 토큰의 그림(Figma 노드나 앱 디자인 시스템 아티팩트의 부품)을 어느 소스에 맞췄는지 적는 기록(`scripts/design-record.json`)을 다룬다.
+// 부품과 토큰의 그림(앱 디자인 시스템 아티팩트의 부품)을 어느 소스에 맞췄는지 적는 기록(`scripts/design-record.json`)을 다룬다.
 // 부품 폴더 · 토큰 파일 · 묶는 방법의 해시를 계산하고, 정책 테스트(`scripts/__tests__/design-record.test.mjs`)가 같은 함수로 지금 소스와 기록을 견준다.
 //
 // 어느 폴더에서 돌려도 이 파일 기준으로 앱 폴더를 잡는다. 쓰는 법은 `docs/foundation/design-system/figma.md` 의 `코드와 맞추기` 에 있다.
-//   node scripts/design-record.mjs record atoms/Button 123:45     Figma 노드에 맞췄다
 //   node scripts/design-record.mjs record atoms/Button Button     아티팩트의 부품에 맞췄다. Foundations 는 tokens, Bundle 은 bundle
 //   node scripts/design-record.mjs remove molecules/OldPart
 //   node scripts/design-record.mjs status
@@ -45,8 +44,6 @@ export const DESIGN_DIR = 'design-system'
 
 const RECORD_PATH = join('scripts', 'design-record.json')
 
-const NODE_ID = /^\d+:\d+$/
-
 /** 디자인 시스템 아티팩트의 부품 이름. 아티팩트가 `components/<이름>` 폴더로 쓰는 JS 식별자다 */
 const PART_NAME = /^[A-Z][A-Za-z0-9]*$/
 
@@ -61,13 +58,9 @@ const FIXED_PARTS = { [FOUNDATIONS]: TOKENS_PART, [BUNDLE]: BUNDLE_PART }
 
 const ARTIFACT_SLUG = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
-/** 항목이 가리키는 그림이 제 형식인지. Figma 노드 id 와 아티팩트 부품 이름 가운데 하나만 갖는다 */
+/** 항목이 가리키는 그림이 제 형식인지. 아티팩트 부품 이름과 해시만 갖고, 기록이 아티팩트를 가리킨다 */
 function validTarget(record, key, entry) {
-  const hasNode = 'node' in entry
-  const hasPart = 'part' in entry
-  if (hasNode === hasPart) return false
-  // 묶음은 아티팩트에만 있어서 Figma 노드를 가리킬 수 없다
-  if (hasNode) return key !== BUNDLE && NODE_ID.test(entry.node)
+  if (Object.keys(entry).sort().join() !== 'hash,part') return false
   if (!ARTIFACT_SLUG.test(record.artifact ?? '')) return false
   return validPart(key, entry.part)
 }
@@ -147,7 +140,7 @@ export function hashComponent(root, key) {
 /**
  * 기록과 지금 소스의 차이
  * @returns `missing` 기록에 없는 항목 · `extra` 폴더가 없는 항목 · `pending` 그림에 아직 안 옮긴 항목 · `stale` 맞춘 뒤 소스가 바뀐 항목 ·
- *   `invalid` 가리키는 그림이 Figma 노드 id 나 아티팩트 부품 이름 하나가 아니거나, 아티팩트 항목인데 기록이 아티팩트를 가리키지 않는 항목
+ *   `invalid` 가리키는 그림이 아티팩트 부품 이름 하나가 아니거나, 기록이 아티팩트를 가리키지 않는 항목
  */
 export function checkRecord(root, record) {
   const expected = recordKeys(root)
@@ -197,14 +190,9 @@ function main() {
   if (command === 'record') {
     if (!known.includes(key)) fail(`부품 폴더나 ${FOUNDATIONS} · ${BUNDLE} 가 아니다: ${key}`)
     const hash = hashComponent(root, key)
-    if (NODE_ID.test(target ?? '') && key !== BUNDLE) {
-      record.entries[key] = { node: target, hash }
-    } else if (validPart(key, target)) {
-      if (!ARTIFACT_SLUG.test(record.artifact ?? '')) fail('기록에 앱 디자인 시스템 아티팩트(artifact)가 없다')
-      record.entries[key] = { part: target, hash }
-    } else {
-      fail(`Figma 노드 id(123:45)나 아티팩트 부품 이름(Button, ${FOUNDATIONS} 는 ${TOKENS_PART}, ${BUNDLE} 는 ${BUNDLE_PART})이 아니다: ${target}`)
-    }
+    if (!validPart(key, target)) fail(`아티팩트 부품 이름(Button, ${FOUNDATIONS} 는 ${TOKENS_PART}, ${BUNDLE} 는 ${BUNDLE_PART})이 아니다: ${target}`)
+    if (!ARTIFACT_SLUG.test(record.artifact ?? '')) fail('기록에 앱 디자인 시스템 아티팩트(artifact)가 없다')
+    record.entries[key] = { part: target, hash }
     save()
     console.log(`${key} → ${target} ${hash}`)
   } else if (command === 'remove') {
@@ -218,7 +206,7 @@ function main() {
     console.log(`항목 ${Object.keys(record.entries).length}`)
     for (const [name, keys] of Object.entries(result)) if (keys.length > 0) console.log(`${name}: ${keys.join(', ')}`)
   } else {
-    fail('쓰는 법: node scripts/design-record.mjs record <항목> <노드 id | 부품 이름> | remove <항목> | status')
+    fail('쓰는 법: node scripts/design-record.mjs record <항목> <부품 이름> | remove <항목> | status')
   }
 }
 

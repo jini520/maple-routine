@@ -41,9 +41,6 @@ function appIconNames() {
 /** 아티팩트에 함께 올리는 그림의 주소. 카드 문서에서 두 단계 위가 `project/` 다 */
 const ARTIFACT_IMAGE = /^(\.\.\/\.\.\/(game-images\/[0-9a-f]{64}\.(png|webp|jpg)|demo-images\/[\w-]+\.png)$|data:image\/)/
 
-/** 브라우저 판을 다 옮긴 계층. 이 계층에 부품 폴더를 새로 만들면 브라우저 판과 카드도 함께 만든다 */
-const MOVED_LAYERS = ['atoms', 'molecules', 'organisms']
-
 /** 폴더 아래의 소스 파일. 테스트는 뺀다 */
 function sourceFiles(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -90,8 +87,9 @@ function appComponentNames(key) {
 describe('브라우저 판과 기록', () => {
   const parts = partKeys(ROOT)
 
-  it('옮긴 계층의 부품 폴더는 모두 브라우저 판이 있다', () => {
-    const missing = listComponentKeys(ROOT).filter((key) => MOVED_LAYERS.includes(key.split('/')[0]) && !parts.includes(key))
+  // 부품 폴더를 새로 만들면 브라우저 판과 카드도 함께 만든다. 없으면 화면 캔버스가 그 부품을 끼울 수 없다
+  it('부품 폴더는 모두 브라우저 판이 있다', () => {
+    const missing = listComponentKeys(ROOT).filter((key) => !parts.includes(key))
 
     expect(missing).toEqual([])
   })
@@ -111,7 +109,7 @@ describe('브라우저 판과 기록', () => {
     expect(previewKeys(ROOT)).toEqual(parts)
   })
 
-  // 기록이 Figma 노드를 가리키면 앱 부품을 고쳤을 때 Figma 를 맞추라고 알린다. 아티팩트에 올린 부품이면 아티팩트를 맞추라고 알려야 한다
+  // 기록의 부품 이름은 아티팩트의 카드 폴더 이름이다. 다른 카드를 가리키면 앱 부품을 고쳤을 때 맞출 카드를 잘못 알린다
   it('브라우저 판이 있는 부품은 기록이 그 폴더 이름의 아티팩트 부품을 가리킨다', () => {
     const wrong = parts.filter((key) => record.entries[key]?.part !== basename(key))
 
