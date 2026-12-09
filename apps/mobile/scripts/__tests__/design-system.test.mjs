@@ -254,6 +254,21 @@ describe('묶음', () => {
     expect(merged).toEqual([])
   }, 120_000)
 
+  // 색인을 읽는 쪽은 함수로 적힌 이름을 부품으로 부른다. context 나 글자를 부르면 그리지 못한다
+  it('index.d.ts 는 부품 함수만 함수로 적고, context · 글자 같은 값은 그 값의 꼴로 적는다', async () => {
+    const loaded = await loadCards(ROOT)
+    const { types } = buildDocs(ROOT, loaded)
+    const declared = [...types.matchAll(/^export declare (function|const) (\w+)[(:] ?(.*)$/gm)].map(([, form, name, rest]) => [name, form, rest])
+    const values = declared.filter(([name, form]) => form === 'const' || /^[A-Z_]+$|Context$|Target$/.test(name)).map(([name, form, rest]) => `${name} ${form} ${rest}`)
+
+    expect(values.sort()).toEqual([
+      'BottomBarOverlayTarget const React.Context<unknown>',
+      'FabPlacementContext const React.Context<unknown>',
+      'INSET_ROW_CLASS const string',
+      'SheetFooterInset const React.Context<unknown>',
+    ])
+  }, 120_000)
+
   it('React 19 를 아티팩트가 실을 수 있는 크기의 classic script 둘로 묶는다', async () => {
     const libraries = await buildLibraries(ROOT)
 

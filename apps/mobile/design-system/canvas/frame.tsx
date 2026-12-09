@@ -6,10 +6,21 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { TabRouteName } from '@maple-routine/core/navigation/route-names'
 
 import type { BarNavigation } from '../../src/components/organisms/BottomBar/bar-types'
+import { resolveBottomBarSpace } from '../../src/lib/bottom-bar-metrics'
+import { resolveFabPlacement } from '../../src/lib/fab-metrics'
+import { DESIGN_BAR_EDGE, DESIGN_BOTTOM_SAFE_AREA_PX, DESIGN_SCREEN_LAYOUT } from '../device'
+import { FabPlacementContext } from '../parts/molecules/Fab'
 import { BottomBar, BottomBarOverlayTarget } from '../parts/organisms/BottomBar'
 import { ScreenBackdrop } from '../parts/templates/ThemeBackdrop'
 
 const NAVIGATION: BarNavigation = { openLayer: () => undefined, goBack: () => undefined }
+
+/** 탭 화면의 떠 있는 원 자리. 앱의 `useFabPlacement` 처럼 하단 바가 먹는 높이 위로 띄운다 */
+const TAB_FAB_PLACEMENT = resolveFabPlacement({
+  layout: DESIGN_SCREEN_LAYOUT,
+  bottomSafeAreaPx: DESIGN_BOTTOM_SAFE_AREA_PX,
+  barSpacePx: resolveBottomBarSpace(DESIGN_SCREEN_LAYOUT, DESIGN_BAR_EDGE).spacePx,
+})
 
 /** 세로 줄 상자의 자식은 최소 높이가 내용 높이라 틀(844)보다 길어진다. 0 으로 풀어야 스크롤 셸이 틀 안에 갇혀 굴러간다 */
 const FIT_FRAME = { minHeight: 0 } as const
@@ -32,7 +43,9 @@ export function TabScreen({
   return (
     <div className="relative flex flex-1 flex-col" style={FIT_FRAME}>
       <BottomBarOverlayTarget.Provider value={barOverlay}>
-        <ScreenBackdrop>{children}</ScreenBackdrop>
+        <FabPlacementContext.Provider value={TAB_FAB_PLACEMENT}>
+          <ScreenBackdrop>{children}</ScreenBackdrop>
+        </FabPlacementContext.Provider>
       </BottomBarOverlayTarget.Provider>
       <BottomBar page={page} pageBelow={null} navigation={NAVIGATION} />
       {/* 비어 있어도 화면 전체를 덮는 상자라 누르는 것을 받지 않는다. 장면은 멈춘 한 장이다 */}

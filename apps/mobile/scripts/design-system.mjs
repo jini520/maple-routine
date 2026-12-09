@@ -327,7 +327,8 @@ async function buildPreviewScript(root, key) {
 
 /**
  * 카드와 브라우저 판을 node 에서 읽을 수 있게 묶어 가져온 것. 카드의 높이를 읽고, 카드를 HTML 로 그리고, 묶음이 내보내는 이름을 보는 데 쓴다
- * @returns `all` 부품 폴더 → 그 카드 · `exportsOf` 부품 폴더 → 브라우저 판이 내보내는 이름 · `exported` 그 이름 전부 · `render` 카드 하나를 HTML 로 그리는 함수
+ * @returns `all` 부품 폴더 → 그 카드 · `exportsOf` 부품 폴더 → 브라우저 판이 내보내는 이름 · `kindsOf` 부품 폴더 → 이름 → 값의 꼴(`component` ·
+ *   `context` · `typeof` 값) · `exported` 그 이름 전부 · `render` 카드 하나를 HTML 로 그리는 함수
  */
 export async function loadCards(root) {
   const keys = partKeys(root).filter((key) => existsSync(previewPath(root, key)))
@@ -343,6 +344,8 @@ export async function loadCards(root) {
       ...keys.map((key, i) => `import * as p${i} from ${JSON.stringify(partPath(root, key))}`),
       `export const all = { ${keys.map((key, i) => `${JSON.stringify(key)}: c${i}`).join(', ')} }`,
       `export const exportsOf = { ${keys.map((key, i) => `${JSON.stringify(key)}: Object.keys(p${i}).sort()`).join(', ')} }`,
+      "const kindOf = (value) => value?.$$typeof === Symbol.for('react.context') ? 'context' : typeof value === 'function' || typeof value?.$$typeof === 'symbol' ? 'component' : typeof value",
+      `export const kindsOf = { ${keys.map((key, i) => `${JSON.stringify(key)}: Object.fromEntries(Object.entries(p${i}).map(([name, value]) => [name, kindOf(value)]))`).join(', ')} }`,
       'export const exported = [...new Set(Object.values(exportsOf).flat())].sort()',
       'export function render(card) { return renderToStaticMarkup(card.render()) }',
       '',
@@ -462,6 +465,13 @@ function partSummary(root, key) {
     .join('\n\n')
 }
 
+/** `index.d.ts` 의 한 줄. 부품은 함수로, context 와 글자 · 숫자 같은 값은 그 꼴의 상수로 적는다 */
+function declaration(name, kind, propsName) {
+  if (kind === 'component') return `export declare function ${name}(props: ${propsName}): JSX.Element`
+  if (kind === 'context') return `export declare const ${name}: React.Context<unknown>`
+  return `export declare const ${name}: ${['string', 'number', 'boolean'].includes(kind) ? kind : 'unknown'}`
+}
+
 /**
  * `index.d.ts` 와 카드마다의 `README.md`. props 는 앱 부품 폴더의 `<이름>Props` 를 옮겨 적는다
  * @returns `types` index.d.ts 의 글 · `readmes` 카드 이름 → README 글
@@ -474,7 +484,7 @@ export function buildDocs(root, loaded) {
     const props = propsInterface(root, key)
     const exports = loaded.exportsOf[key] ?? []
     if (props !== null) types.push(`/** apps/mobile/src/components/${key} */`, `export ${props.node.getText(props.source).replace(/^export /, '')}`)
-    for (const exported of exports) types.push(`export declare function ${exported}(props: ${props?.name ?? 'Record<string, unknown>'}): JSX.Element`)
+    for (const exported of exports) types.push(declaration(exported, loaded.kindsOf[key]?.[exported], props?.name ?? 'Record<string, unknown>'))
     types.push('')
     const rows = (props?.node.members ?? []).filter(ts.isPropertySignature).map((member) => {
       const optional = member.questionToken !== undefined

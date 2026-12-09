@@ -56,6 +56,9 @@
       "file": "boss-profit",
       "owns": [
         "boss-profit/"
+      ],
+      "reads": [
+        "navigation/LedgerLoadingModal.tsx"
       ]
     },
     "App/가계부": {
