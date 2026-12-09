@@ -4,11 +4,11 @@
   "entries": {
     "Foundations": {
       "part": "tokens",
-      "hash": "8912f07241f1f09b"
+      "hash": "24f5ab6055c0eb8b"
     },
     "Bundle": {
       "part": "bundle",
-      "hash": "400f4ee4126ceba0"
+      "hash": "5c3b222f9d27f7b1"
     },
     "atoms/AnimatedNumber": {
       "part": "AnimatedNumber",
@@ -335,20 +335,20 @@
       "hash": "9011e7395a5dc16f"
     },
     "templates/EntryScroll": {
-      "node": "106:35",
-      "hash": "4d83d8350883ac01"
+      "part": "EntryScroll",
+      "hash": "b4ea444743d73294"
     },
     "templates/PageHeader": {
-      "node": "106:18",
-      "hash": "ab967f04a912508f"
+      "part": "PageHeader",
+      "hash": "cd6d6b18124bf49e"
     },
     "templates/ScreenScroll": {
-      "node": "106:19",
-      "hash": "1b89ca71c72927ac"
+      "part": "ScreenScroll",
+      "hash": "717c0e10f3668916"
     },
     "templates/ThemeBackdrop": {
-      "node": "106:60",
-      "hash": "53071fc3fc59bae1"
+      "part": "ThemeBackdrop",
+      "hash": "76f0094a0fe220e2"
     }
   }
 }
