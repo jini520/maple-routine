@@ -100,7 +100,7 @@ export function ProfitRailCard({
         <CharacterPortrait imageUrl={group.imageUrl} name={group.characterName} unavailable={issue === 'unavailable'} clears={facts.clears} />
       </span>
       <span className="pointer-events-none relative min-w-0 flex-1 truncate text-sm font-bold text-text">{group.characterName}</span>
-      {/* 최소 높이는 두 줄(22 + 사이 2 + 22) 높이. 한 줄인 카드도 이 높이를 잡아 표시가 있는 카드와 높이가 같다 */}
+      {/* 최소 높이는 두 줄(22 + 사이 2 + 22) 높이. 금액 한 줄뿐인 카드도 표시가 있는 카드와 같은 높이 */}
       <span className="pointer-events-none relative flex min-h-[46px] shrink-0 flex-col items-end justify-center gap-0.5">
         {/* 빈 칸은 세우지 않는다. 금액이 이름과 같은 줄에 서야 레일의 금액이 한 줄로 읽힌다 */}
         {facts.badgeIssue === undefined && !facts.hasValuable ? null : (

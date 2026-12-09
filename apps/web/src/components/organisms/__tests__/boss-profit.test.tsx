@@ -1,6 +1,6 @@
 // 웹 보스 수입. 앱과 같은 값(core `profit-view`)을 왼쪽 레일 카드 · 오른쪽 상세의 두 열 줄 · 요약 띠에 펼칠 때 웹에서 정한 것을 본다.
-// 고를 수 없는 카드, 키 없는 계정의 흐린 카드, 고가 드롭의 빛, 금액 대신 서는 배지, 드롭 칩이 서는 조건, 고칠 수 없는 파티 요약, 주차 줄의
-// 상태, 캐릭터가 없을 때의 제목 줄이다.
+// 고를 수 없는 카드, 키 없는 계정의 흐린 카드, 고가 드롭의 빛, 금액 위 칸과 상관없는 카드 높이, 금액 대신 서는 배지, 드롭 칩이 서는 조건,
+// 고칠 수 없는 파티 요약, 주차 줄의 상태, 캐릭터가 없을 때의 제목 줄이다.
 import type { CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
 import type { BossProfitWeeklySubtotal } from '@maple-routine/core/features/boss-profit/period-snapshot'
 import type { BossRowParty, CharacterCardFacts, PeriodSummaryFacts } from '@maple-routine/core/features/boss-profit/profit-view'
