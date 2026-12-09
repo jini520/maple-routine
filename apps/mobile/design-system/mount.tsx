@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client'
 
-import type { Cards } from './card'
+import { CARD_INSET_PX, type Cards } from './card'
 
 /**
  * 카드 문서의 `#root` 에 그 부품 폴더의 카드를 그리는 함수. 바탕과 글자는 고른 테마의 `bg` · `text` 이고 글꼴은 토큰의 Pretendard 다.
@@ -11,7 +11,7 @@ export function mount(cards: Cards, name: string): void {
   const root = document.getElementById('root')
   if (card === undefined || root === null) throw new Error(`카드가 없다: ${name}`)
   createRoot(root).render(
-    <div className="min-h-screen bg-bg p-4 text-text" style={{ fontFamily: 'var(--font-sans)' }}>
+    <div className="min-h-screen bg-bg text-text" style={{ padding: CARD_INSET_PX, fontFamily: 'var(--font-sans)' }}>
       {card.render()}
     </div>,
   )
