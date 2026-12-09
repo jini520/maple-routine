@@ -4,5 +4,5 @@
 export const CHARACTER_LABEL_WIDTH = 40
 /** 얼굴 원의 지름 */
 export const FACE_SIZE = 24
-/** 이 배수까지 열 폭에 네 글자 이름이 든다 */
+/** 열 폭에 네 글자 이름이 드는 가장 큰 글자 배수 */
 export const NAME_MAX_SCALE = 1.1

@@ -59,9 +59,9 @@ import { ModalSurface } from './Modal'
  * 앱의 props 에 처음 장면을 고르는 값을 더한 것. 카드가 판을 연 장면과 수수료 팝오버를 연 장면을 그릴 때 쓴다
  */
 type InputCardProps = Parameters<typeof AppInputCard>[0] & {
-  /** 판이 받는 카드로, 판을 연 채로 그린다 */
+  /** 판을 연 채로 그릴지. 판이 받는 카드에만 뜻이 있다 */
   readonly initialPadOpen?: boolean
-  /** 수수료 팝오버를 연 채로 그린다 */
+  /** 수수료 팝오버를 연 채로 그릴지 */
   readonly initialFeesOpen?: boolean
 }
 
@@ -108,7 +108,7 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
   const [unit, setUnit] = useState<MesoUnit>(() => (props.unitKey === undefined ? 'base' : mesoUnitOf(props.unitKey)))
   /** 든 글자는 고른 단위의 글자다 */
   const [draft, setDraft] = useState(() => unitTextOf(props.value, unit))
-  /** 인원과 비율 합은 칸이 달라 따로 든다 */
+  /** 파티 인원. 비율 합과 칸이 달라 따로 든다 */
   const [partySize, setPartySize] = useState(props.share?.partySize ?? 1)
   const [ratio, setRatio] = useState(() => ratioSeedOf(props.share))
   const [percentText, setPercentText] = useState(() => percentTextOf(ratioSeedOf(props.share)))

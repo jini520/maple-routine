@@ -14,7 +14,7 @@ import { AlertTriangleIcon, RotateCcwIcon } from '../atoms/Icon'
 import { Text } from '../atoms/Text'
 
 type ErrorBoundaryProps = ComponentProps<typeof AppErrorBoundary> & {
-  /** 처음부터 폴백을 그린다 */
+  /** 처음부터 폴백을 그릴지 */
   initialError?: boolean
 }
 

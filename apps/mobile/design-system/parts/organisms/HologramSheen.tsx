@@ -32,7 +32,7 @@ const AURORA_IMAGE = repeating(0, AURORA_LOOP, AURORA_OFFSETS)
 
 type HologramSheenProps = Parameters<typeof AppHologramSheen>[0]
 
-/** 앱의 props 를 받되, 읽지 않는 움직임 값(`motion`)은 주지 않아도 된다 */
+/** 앱의 props 를 받는 홀로그램. 움직임 값(`motion`)은 읽지 않아 빼도 된다 */
 export function HologramSheen(props: Omit<HologramSheenProps, 'motion'> & Partial<Pick<HologramSheenProps, 'motion'>>): React.JSX.Element {
   const variant = VARIANTS[props.variant]
   const isDark = useThemeAppearance().definition.mode === 'dark'
