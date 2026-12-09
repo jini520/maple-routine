@@ -42,6 +42,8 @@ export function EntryScroll({ center, onBack, headerTrailing, footer, children }
         marginTop: onBack === undefined ? DESIGN_INSETS.top + layout.edgeGapPx : 0,
         marginBottom: footer === undefined ? bottom.portBottomPx : 0,
         ...(bare ? railStyle : null),
+        // 앱의 세로 ScrollView 처럼 세로로만 굴린다.
+        overflowX: 'hidden',
         overflowY: 'auto',
       }}
     >

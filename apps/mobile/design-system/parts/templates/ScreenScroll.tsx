@@ -62,7 +62,8 @@ export function ScreenScroll({ children, header, hasTabBar = true }: ScreenScrol
   }
 
   const scroller = (
-    <View testID="screen-scroll" className="flex-1" style={{ ...port, overflowY: 'auto' }}>
+    // 앱의 세로 ScrollView 처럼 세로로만 굴린다. 가로로 넘친 그림 · 측정 글자가 있어도 화면이 옆으로 밀리지 않는다.
+    <View testID="screen-scroll" className="flex-1" style={{ ...port, overflowX: 'hidden', overflowY: 'auto' }}>
       <View className="gap-2" style={{ paddingBottom: bottom.contentBottomPx }}>
         {header}
         {children}
