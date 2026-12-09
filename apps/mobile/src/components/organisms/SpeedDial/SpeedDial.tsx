@@ -26,7 +26,7 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { BottomBarOverlay } from '../BottomBar/BottomBarOverlay'
-import { useFabPlacement } from '../../../lib/fab-metrics'
+import { useFabPlacement } from '../../../hooks/useFabPlacement'
 import { useThemeAppearance } from '../../../theme/context'
 import type { ThemeDefinition } from '../../../types/theme'
 import { IconBadge, PlusIcon, Text } from '../../atoms'

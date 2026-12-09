@@ -13,15 +13,11 @@ import { View, type ImageStyle } from 'react-native'
 import { useOverFrameStore } from '@maple-routine/core/features/over-frame/store'
 import { faceCropStyle, overFrameCropStyle, overFrameMask } from '@maple-routine/core/lib/face-crop'
 import { DiskCachedImage } from '../../atoms'
+import { blurRadiusOf } from './avatar-metrics'
 import { UnavailableFaceMark } from './UnavailableFaceMark'
 
 /** 마스크 조각의 색. 마스크는 알파만 읽는다. 3자리 hex 는 안드로이드가 거부한다. */
 const MASK_COLOR = '#000000'
-
-/** 조회 불가 얼굴의 흐림 반지름. 얼굴 지름의 5% 이고 1.2 보다 작게 하지 않는다. */
-function blurRadiusOf(faceSize: number): number {
-  return Math.max(faceSize * 0.05, 1.2)
-}
 
 export interface CharacterAvatarProps {
   /** 넥슨이 주는 전신 룩 URL. `null` 이면 `fallback` 이 선다. */

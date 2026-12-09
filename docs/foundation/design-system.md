@@ -184,8 +184,6 @@
 | `PartyShareSummary` | 분배 요약 줄([[ADR-038]]) |
 | `Stepper` | `−` · 숫자 · `+` 고르개. 크기 `sm` · `md`. 색은 세그먼트와 같아 어디에 놓여도 같다([[ADR-060]] 결정 14). 값이 바뀌면 `selectionFeedback()` 햅틱을 낸다([[ADR-059]] 결정 10) |
 | `BossPortrait` · `CharacterAvatar` · `UnknownCharacterFace` | 보스 얼굴 · 캐릭터 얼굴 원. 링을 두른 초상화(캐릭터 레일 · 보스 수입 카드 머리) 말고는 머리를 원 밖으로 그린다(오버 프레임, [[ADR-219]] 결정 12 · 13). `UnknownCharacterFace` 는 그림을 모르는 캐릭터의 얼굴이다. 남색 원에 흰 실루엣이다 |
-| `BossRingPortrait` | 보스 초상에 난이도 배지와 같은 색의 고리를 두르고 아래에 난이도 배지를 걸친 것. 난이도가 없으면 같은 자리에 초상만 그린다. 파티 스케줄 캐릭터 칸 · 통계 보스별 수입 타일([[ADR-051]] 결정 16 · [[ADR-002]] 결정 10) |
-| `CharacterGroupLabel` | 캐릭터별 묶음 왼쪽의 얼굴 · 이름 열 |
 | `GroupHeader` | 목록 묶음 위의 제목 줄. 묶음 이름(`text-xs font-bold`), 6 띄운 흐린 수(`text-xs`), 줄 오른쪽 끝에 붙일 것(시즌 배지). 수가 없으면 이름만 선다. 컨텐츠 · 보스 스케줄러와 두 관리 화면이 쓴다([[ADR-035]] 결정 2) |
 | `DonutRing` | 비중 도넛. 조각 사이 틈 · 둥근 모서리, 조각이 없으면 회색 링. 조각 경로는 웹 도넛과 같은 core `lib/donut-paths.ts` 이고, 조각 색은 `donut-steps.ts` 가 테마 `primary` 로 만드는 다섯 단계([[ADR-074]] 결정 6) |
 | `SparkLine` | 눈금 없는 작은 꺾은선과 옅은 채움 · 끝 점. 값이 둘 미만이면 가운데 평평한 선. MASPI 카드 · 시세 줄 · today 위젯([[ADR-071]] 결정 13) |
@@ -194,7 +192,6 @@
 | `MvpGradeGrid` · `MvpPlate` | MVP 등급 고르기 · 등급 명패([[ADR-050]]) |
 | `NexonLoginButton` | 넥슨 로그인 버튼([[ADR-025]]) |
 | `ApiKeyLoginButton` | 넥슨 로그인 입구가 꺼졌을 때 넥슨 버튼 자리에 서는 `API 키로 로그인`. 넥슨 버튼과 같은 비율 · 모서리 6 · 열쇠 아이콘에 테마 `primary` 바탕이다([[ADR-025]] 결정 9) |
-| `ValuableDropMark` | 고가 드롭 표시. 그림 셋과 나머지 `+N`([[ADR-092]]) |
 | `AuroraText` | 오로라 그라디언트 글자([[ADR-092]]) |
 | `PeriodStepper` | 기간 이동 줄. 다섯 화면이 함께 쓴다([[ADR-092]] 결정 10) |
 
@@ -220,6 +217,9 @@
 | `PartySizeModal` · `FeeRow` | 파티 인원 모달 · 수수료 줄([[ADR-038]] · [[ADR-050]]) |
 | `DropEffectOverlay` | 고가 드롭 연출([[ADR-045]]) |
 | `HologramSheen` | 고가 드롭 카드 · 보스 행 전면에 깔리는 오로라 금속빛. 금속 띠와 오로라 띠가 5초 경로를 따라 엇갈려 흐른다([[ADR-092]] 결정 2) |
+| `BossRingPortrait` | 보스 초상에 난이도 배지와 같은 색의 고리를 두르고 아래에 난이도 배지를 걸친 것. 난이도가 없으면 같은 자리에 초상만 그린다. 파티 스케줄 캐릭터 칸 · 통계 보스별 수입 타일([[ADR-051]] 결정 16 · [[ADR-002]] 결정 10) |
+| `CharacterGroupLabel` | 캐릭터별 묶음 왼쪽의 얼굴 · 이름 열 |
+| `ValuableDropMark` | 고가 드롭 표시. 그림 셋과 나머지 `+N`([[ADR-092]]) |
 
 #### templates
 
@@ -240,8 +240,8 @@
 | `lib/screen-layout.ts` | 화면 크기 구간과 콘텐츠 폭(`resolveScreenLayout` · `useScreenLayout`) |
 | `lib/safe-area.ts` | 화면이 쓰는 위아래 안전영역 값(안드로이드 하한 48 · 34, 오른쪽 레일 화면의 위쪽 + 24) |
 | `lib/image-aspect.ts` · `lib/image-crop-layout.ts` | 이미지 두 축 지정 · 크롭 배치 |
-| `lib/modal-metrics.ts` · `lib/number-pad-metrics.ts` · `lib/place-dropdown.ts` · `lib/popover-anchor.ts` | 모달 상한 · 숫자 판 판정 · 드롭다운과 팝오버 위치 · 꼬리 위치 |
-| `lib/shadow.ts` · `lib/fab-metrics.ts` | `boxShadow` 변환 · 떠 있는 원의 위치와 그림자 |
+| `lib/modal-metrics.ts` · `lib/number-pad-metrics.ts` · `lib/default-keyboard-height.ts` · `lib/place-dropdown.ts` · `lib/popover-anchor.ts` | 모달 상한 · 숫자 판 치수와 판정 · 첫 실행 키보드 높이 · 드롭다운과 팝오버 위치 · 꼬리 위치 |
+| `lib/shadow.ts` · `lib/fab-metrics.ts` · `hooks/useFabPlacement.ts` | `boxShadow` 변환 · 떠 있는 원의 치수 · 그림자 · 위치 계산 · 탭 화면에서 위치를 내는 훅 |
 | `hooks/useLoopedValue.ts` · `useSlidingThumb.ts` · `usePopoverPlacement.ts` · `usePullRefresh.ts` | 반복 모션 · 세그먼트 상자 · 팝오버 위치 · 당긴 회차 |
 | `features/refresh/freshness.ts` | 갱신 시각(`useRealtimeFetchedAt`). 스케줄 회차 쿼리의 `dataUpdatedAt` 과 오늘 강화 쿼리의 시각 중 늦은 쪽 |
 | `features/refresh/progress.ts` | 갱신 진행률(`useRefreshProgress`) |

@@ -9,6 +9,7 @@ import { View } from 'react-native'
 import { Text } from '../../atoms'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
+import { FIGURE_UNIT_GAP, amountPieces } from './amount-pieces'
 
 export interface AmountFigureProps {
   value: number
@@ -22,40 +23,7 @@ export interface AmountFigureProps {
 
 const OPAQUE_ZERO = { opacity: 0 }
 
-/** 단위 왼쪽 틈(dp). 폭만 있는 `View` 로 낸다. */
-const FIGURE_UNIT_GAP = 2
-
 const GAP_STYLE = { width: FIGURE_UNIT_GAP }
-
-/** 단위 글자를 가르는 정규식. 잡는 괄호라 `split` 이 단위 글자도 함께 돌려준다. */
-const AMOUNT_UNIT = /([조억만천])/
-
-/**
- * 접힌 금액(`8억 5천만`)을 그릴 토막으로 가른다.
- *
- * 단위 글자에는 `UNIT_STYLE` 이 붙고, 숫자 뒤에 오는 단위 앞에는 **빈 토막**(`text === ''`)이
- * 하나 끼워진다. 그리는 쪽이 그것을 폭만 있는 `View` 로 낸다.
- *
- * 단위끼리 붙은 자리(`5천만`)에는 안 끼운다. 한 낱말이라 벌리면 `5천 만` 으로 읽힌다.
- */
-type Piece = { text: string; kind: 'digits' | 'unit' | 'gap' }
-
-function amountPieces(text: string): Piece[] {
-  const parts = text.split(AMOUNT_UNIT).filter((part) => part !== '')
-  const pieces: Piece[] = []
-  parts.forEach((part, index) => {
-    if (AMOUNT_UNIT.test(part)) {
-      pieces.push({ text: part, kind: 'unit' })
-      return
-    }
-    pieces.push({ text: part, kind: 'digits' })
-    // 만 미만 나머지는 뒤에 단위가 없다. 틈을 만들 자리가 아니다.
-    if (index + 1 < parts.length && AMOUNT_UNIT.test(parts[index + 1])) {
-      pieces.push({ text: '', kind: 'gap' })
-    }
-  })
-  return pieces
-}
 
 export function AmountFigure(props: AmountFigureProps): React.JSX.Element {
   const approximateMark = props.approximate === true && props.value !== 0 ? '≈ ' : ''

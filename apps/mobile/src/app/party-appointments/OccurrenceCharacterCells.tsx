@@ -15,7 +15,7 @@ import { useState } from 'react'
 import { Image, View, type LayoutChangeEvent } from 'react-native'
 
 import { Text } from '../../components/atoms'
-import { BossRingPortrait } from '../../components/molecules/BossRingPortrait/BossRingPortrait'
+import { BossRingPortrait } from '../../components/organisms/BossRingPortrait/BossRingPortrait'
 import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
 import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
 import { bossPortraitAssetIdOf, bossShortNameOf } from '@maple-routine/core/lib/boss/bosses'

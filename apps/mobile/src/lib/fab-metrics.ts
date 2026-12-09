@@ -10,10 +10,7 @@
  *
  * 하단바의 몫은 여기 없다. `ScreenScroll` 이 이미 콘텐츠 끝에 준다.
  */
-import { useBarBottomEdge } from '../hooks/useBarBottomEdge'
-import { resolveBottomBarSpace } from './bottom-bar-metrics'
-import { useBottomSafeAreaPx } from './safe-area'
-import { useScreenLayout, type ScreenLayout } from './screen-layout'
+import type { ScreenLayout } from './screen-layout'
 import type { ShadowLayer } from '@maple-routine/core/lib/shadow'
 
 /** FAB 의 지름. 버튼의 `h-14 w-14` 와 같아야 하고, 그 약속은 테스트가 잰다. */
@@ -77,19 +74,4 @@ export function resolveFabPlacement(options: {
     bottomPx: options.bottomSafeAreaPx + options.barSpacePx + FAB_LIFT_PX,
     rightPx: options.layout.railWidthPx + FAB_SIDE_PX,
   }
-}
-
-/**
- * 탭 화면에 선 FAB 의 자리를 내는 훅. 바가 없는 하위 페이지에 놓을 일이 생기면 그때 가른다.
- */
-export function useFabPlacement(): FabPlacement {
-  const layout = useScreenLayout()
-  const bottomSafeAreaPx = useBottomSafeAreaPx()
-  const barEdge = useBarBottomEdge()
-
-  return resolveFabPlacement({
-    layout,
-    bottomSafeAreaPx,
-    barSpacePx: resolveBottomBarSpace(layout, barEdge).spacePx,
-  })
 }

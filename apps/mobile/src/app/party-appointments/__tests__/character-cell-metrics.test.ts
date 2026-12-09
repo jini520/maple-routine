@@ -1,5 +1,5 @@
 // 캐릭터 칸의 가장 작은 폭과, 이웃한 두 칸이 반 칸에 들면 한 줄에 둘을 놓는 규칙.
-import { BADGE_SPILL } from '../../../components/molecules/BossRingPortrait/boss-ring-box'
+import { BADGE_SPILL } from '../../../components/organisms/BossRingPortrait/boss-ring-box'
 import { TEXT_SIZE_SCALE, TEXT_SIZES } from '@maple-routine/core/lib/text-size'
 import {
   CELL_SIZES,

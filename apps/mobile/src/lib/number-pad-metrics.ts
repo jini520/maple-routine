@@ -8,8 +8,6 @@
  * 값이 파일로 나와 있는 것은 판정하는 쪽(`InputCard`)과 그리는 쪽(`NumberPad`)이 같은 수를
  * 봐야 하기 때문이다. 한쪽에 옮겨 적으면 갈리고, 갈려도 화면에서는 조금 안 맞는다 로만 보인다.
  */
-import { Platform } from 'react-native'
-
 import type { ShadowLayer } from '@maple-routine/core/lib/shadow'
 
 /** 키 하나의 높이. 권장 터치 타깃과 같다. */
@@ -71,20 +69,6 @@ export const MIN_TOP_INSET_PX = 24
  */
 export const MIN_BOTTOM_INSET_PX = 48
 
-/**
- * 저장값이 없는 첫 실행에 쓰는 키보드 높이. 둘 다 실측이다.
- *
- * 안드로이드는 숫자판과 글자판이 **같은 372dp** 다(Z Flip3 에서 IME 인셋을 읽어 확인). iOS 는
- * 숫자 308pt · 한글 글자판 335pt 로 갈리는데, **높은 쪽**을 둔다. 모르면 판 쪽으로 기우는
- * 규칙이 여기에도 걸린다.
- */
-export const DEFAULT_KEYBOARD_PX = { android: 372, ios: 335 } as const
-
-/** 이 플랫폼의 첫 실행 기본값. */
-export function defaultKeyboardPx(): number {
-  return Platform.OS === 'ios' ? DEFAULT_KEYBOARD_PX.ios : DEFAULT_KEYBOARD_PX.android
-}
-
 /** 기기가 낸 인셋과 바닥 중 큰 쪽. */
 export function insetFloorPx(rawPx: number, floorPx: number): number {
   return Math.max(rawPx, floorPx)
@@ -93,7 +77,7 @@ export function insetFloorPx(rawPx: number, floorPx: number): number {
 export interface NumberPadUseInput {
   windowHeightPx: number
   topInsetPx: number
-  /** 이 기기에서 마지막으로 잰 OS 키보드 높이. 없으면 `defaultKeyboardPx()`. */
+  /** 이 기기에서 마지막으로 잰 OS 키보드 높이. 없으면 `lib/default-keyboard-height` 의 `defaultKeyboardPx()`. */
   keyboardHeightPx: number
   /**
    * 잰 카드 높이. **`null` 은 아직 `onLayout` 이 안 온 것**이고 판 쪽으로 판정한다.

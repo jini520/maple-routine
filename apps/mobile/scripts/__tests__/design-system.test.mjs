@@ -20,6 +20,7 @@ import {
   buildLibraries,
   buildPreviews,
   buildStyles,
+  cardGameImages,
   loadCards,
   partKeys,
   previewKeys,
@@ -37,8 +38,11 @@ function appIconNames() {
   return [...lucide, ...drawn]
 }
 
+/** 아티팩트에 함께 올리는 그림의 주소. 카드 문서에서 두 단계 위가 `project/` 다 */
+const ARTIFACT_IMAGE = /^(\.\.\/\.\.\/(game-images\/[0-9a-f]{64}\.(png|webp|jpg)|demo-images\/[\w-]+\.png)$|data:image\/)/
+
 /** 브라우저 판을 다 옮긴 계층. 이 계층에 부품 폴더를 새로 만들면 브라우저 판과 카드도 함께 만든다 */
-const MOVED_LAYERS = ['atoms']
+const MOVED_LAYERS = ['atoms', 'molecules']
 
 /** 폴더 아래의 소스 파일. 테스트는 뺀다 */
 function sourceFiles(dir) {
@@ -164,6 +168,22 @@ describe('카드', () => {
     }
 
     expect(problems).toEqual([])
+  }, 60_000)
+
+  // 아티팩트는 밖의 그림 주소를 불러오지 않는다. 카드의 그림은 함께 올리는 `game-images/` · `demo-images/` 이거나 data URI 여야 보인다. `#` 로 시작하는 것은 SVG 안의 그라디언트 참조다
+  it('카드가 그리는 그림은 아티팩트에 함께 올리는 그림이거나 data URI 다', async () => {
+    const loaded = await loadCards(ROOT)
+    const outside = []
+    for (const [key, cards] of Object.entries(loaded.all)) {
+      for (const card of Object.values(cards)) {
+        const html = loaded.render(card)
+        const urls = [...html.matchAll(/(?:src|href)="([^"]*)"|url\((?:&quot;)?([^)&]*)(?:&quot;)?\)/g)].map((match) => match[1] ?? match[2])
+        for (const url of urls) if (!url.startsWith('#') && !ARTIFACT_IMAGE.test(url)) outside.push(`${key}: ${url.slice(0, 80)}`)
+      }
+    }
+
+    expect(outside).toEqual([])
+    expect(cardGameImages(loaded).length).toBeGreaterThan(0)
   }, 60_000)
 })
 

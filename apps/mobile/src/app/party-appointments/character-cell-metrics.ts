@@ -4,7 +4,7 @@
  * 머리 폭은 이름 길이가 아니라 이름 칸 폭(같은 글자 크기의 한글 네 글자)이 정한다. 이름 길이에 따라 머리 폭이 바뀌면 고리가
  * 시작하는 자리가 칸마다 갈린다.
  */
-import { bossRingBox } from '../../components/molecules/BossRingPortrait/boss-ring-box'
+import { bossRingBox } from '../../components/organisms/BossRingPortrait/boss-ring-box'
 
 /** 칸의 크기. 목록 카드와 today 위젯은 `regular`, 보드 열은 `compact` */
 export type CellSize = 'regular' | 'compact'

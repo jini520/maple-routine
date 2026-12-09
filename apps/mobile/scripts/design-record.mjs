@@ -31,8 +31,8 @@ const SHARED_FILES = {
   'atoms/Icon': ['../../packages/tokens/icon-paths.ts'],
   'atoms/Badge': ['../../packages/tokens/difficulty-badge.ts'],
   'molecules/AuroraText': ['../../packages/tokens/aurora.ts'],
-  'molecules/ValuableDropMark': ['../../packages/tokens/aurora.ts'],
   'organisms/HologramSheen': ['../../packages/tokens/aurora.ts'],
+  'organisms/ValuableDropMark': ['../../packages/tokens/aurora.ts'],
   'molecules/TimeWheel': ['../../packages/core/lib/time-wheel-values.ts'],
   'molecules/DonutRing': ['../../packages/core/lib/donut-paths.ts'],
 }

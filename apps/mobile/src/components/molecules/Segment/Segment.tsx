@@ -4,6 +4,7 @@ import Animated from 'react-native-reanimated'
 import { useSlidingThumb } from '../../../hooks/useSlidingThumb'
 import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import { Text } from '../../atoms'
+import { SEGMENT_SIZES, SEGMENT_THUMB_SHADOW } from './segment-sizes'
 
 /**
  * 애니메이션이 붙는 상자. `nativewind-interop` 에 등록된 `Animated.View` 를 쓰지 않는다.
@@ -14,29 +15,6 @@ import { Text } from '../../atoms'
  */
 const AnimatedBox = Animated.createAnimatedComponent(View)
 
-/** 고른 칸의 그림자. 트랙에서 떠 보이게 하는 몫이다. */
-const THUMB_SHADOW = {
-  shadowColor: '#000',
-  shadowOffset: { width: 0, height: 1 },
-  shadowOpacity: 0.12,
-  shadowRadius: 3,
-  elevation: 2,
-} as const
-
-/**
- * 크기 세 벌. 상자 여백은 그대로 두고 **조각과 글자만** 키운다.
- *
- * 상자 여백(`p-0.5`)까지 줄이면 미끄러지는 상자가 트랙 끝에 붙어 눌린 조각이 잘려 보인다.
- */
-const SIZES = {
-  /** 폼 줄 · 금액 단위 · 수수료 같은 줄 안의 고르개. 높이 26 이다. */
-  sm: { piece: 'px-2.5 py-0.5', label: 'text-11' },
-  /** 계산기 · 파티 모달의 주 고르개. 분배 방식 · 수수료. */
-  md: { piece: 'px-3 py-0.5', label: 'text-xs' },
-  /** 화면 머리의 주기 · 필터 탭. */
-  lg: { piece: 'px-3.5 py-1', label: 'text-sm' },
-} as const
-
 export function Segment<T extends string>(props: {
   options: readonly T[]
   /** `null` 이면 **아무것도 안 골랐다**. 형태처럼 기본값을 안 정하는 자리가 있다. */
@@ -46,13 +24,13 @@ export function Segment<T extends string>(props: {
   labelOf?: (value: T) => string
   /** 잠긴 줄. 상자째 흐리고 조각이 안 눌린다. 고를 값이 남은 항목에 없을 때 쓴다. */
   disabled?: boolean
-  size?: keyof typeof SIZES
+  size?: keyof typeof SEGMENT_SIZES
   /** 참이면 조각이 트랙 폭을 똑같이 나눠 채운다. MASPI 상세의 기간처럼 카드 폭 전체를 쓰는 고르개가 쓴다 */
   fill?: boolean
   /** 트랙의 배치. 화면 머리 탭은 부모 폭으로 늘지 않게 `self-start` 를 준다 */
   className?: string
 }): React.JSX.Element {
-  const size = SIZES[props.size ?? 'md']
+  const size = SEGMENT_SIZES[props.size ?? 'md']
   const selectedIndex = props.selected === null ? -1 : props.options.indexOf(props.selected)
   const thumb = useSlidingThumb(selectedIndex)
 
@@ -80,7 +58,7 @@ export function Segment<T extends string>(props: {
           <View
             testID="segment-thumb-fill"
             className="flex-1 rounded-full bg-control-thumb"
-            style={THUMB_SHADOW}
+            style={SEGMENT_THUMB_SHADOW}
           />
         </AnimatedBox>
 

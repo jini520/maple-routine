@@ -48,7 +48,7 @@ core 소스(`packages/core/`)
 | `app/boss-profit/CharacterAccordion.tsx` · `components/organisms/HologramSheen/` | 고가 드롭 카드 강조(홀로그램 빛 · 아이템 표시 · 오로라 금액) |
 | `constants/style/drought-tier-styles.ts` | 미획득 단계의 단풍잎 색 · 기울기 |
 | `components/organisms/DropEffectOverlay/` | 전체화면 연출(RN `Modal`). 아이템이 떠 있는 움직임과 튀어나오는 움직임(`float-animation.ts`) |
-| `components/molecules/ValuableDropMark/` · `components/molecules/AuroraText/` | 고가 드롭 표시(그림 셋과 나머지 `+N`) · 오로라 글자 |
+| `components/organisms/ValuableDropMark/` · `components/molecules/AuroraText/` | 고가 드롭 표시(그림 셋과 나머지 `+N`) · 오로라 글자 |
 | `apps/mobile/scripts/measure-drop-effect-origins.py` | 빛기둥 기준점 표를 다시 재는 스크립트 |
 
 웹 소스(`apps/web/src/`)

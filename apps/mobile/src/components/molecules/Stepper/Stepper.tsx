@@ -1,19 +1,11 @@
 import { Pressable, View } from 'react-native'
 
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import { boxShadowOf, type ShadowLayer } from '@maple-routine/core/lib/shadow'
+import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import { useThemeAppearance } from '../../../theme/context'
 import { MinusIcon, PlusIcon, Text } from '../../atoms'
-
-/** 크기 셋. 모양은 같고 치수만 다르다. */
-const SIZES = {
-  sm: { button: 'h-6 w-6', icon: 'h-2.5 w-2.5', value: 'w-6 text-xs font-semibold' },
-  md: { button: 'h-8 w-8', icon: 'h-3 w-3', value: 'w-8 text-sm font-semibold' },
-} as const
-
-/** 버튼이 트랙에서 떠 보이게 하는 옅은 그림자. 테두리를 쓰지 않으므로 이것이 버튼의 경계다. */
-const BUTTON_SHADOW: ShadowLayer = { opacity: 0.3, radius: 1, y: 1 }
+import { STEPPER_BUTTON_SHADOW, STEPPER_SIZES } from './stepper-sizes'
 
 /** 시각 크기와 권장 타깃(44px)의 차이를 사방으로 나눈 몫. */
 const HIT_SLOP = { top: 8, bottom: 8, left: 6, right: 6 }
@@ -28,18 +20,18 @@ export function Stepper(props: {
   min?: number
   /** 더 못 올라가는 값. 없으면 `+` 를 막지 않는다. */
   max?: number
-  size?: keyof typeof SIZES
+  size?: keyof typeof STEPPER_SIZES
   /** 주면 가운데 숫자를 눌러 직접 칠 수 있다. */
   onPressValue?: () => void
   /** 가운데 숫자에 붙는다. 누를 수 있으면 누르는 칸에 붙는다. */
   testID?: string
 }): React.JSX.Element {
-  const size = SIZES[props.size ?? 'md']
+  const size = STEPPER_SIZES[props.size ?? 'md']
   const { definition } = useThemeAppearance()
   const min = props.min ?? 1
   const canDecrease = props.value > min
   const canIncrease = props.max === undefined || props.value < props.max
-  const buttonStyle = { boxShadow: boxShadowOf(definition.shadowColor, BUTTON_SHADOW) }
+  const buttonStyle = { boxShadow: boxShadowOf(definition.shadowColor, STEPPER_BUTTON_SHADOW) }
   const step = (next: number) => {
     selectionFeedback()
     props.onChange(next)

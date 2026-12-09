@@ -1,13 +1,16 @@
 /**
- * 앱 디자인 시스템 카드가 쓰는 데모 그림의 주소. 웹 디자인 시스템과 같은 데모 캐릭터 그림을 앱 디자인 시스템의 `project/demo-images/` 에도
- * 올려 둔다. 아티팩트는 밖의 그림 주소를 불러오지 않는다
+ * 앱 디자인 시스템 카드가 쓰는 데모 값. 홍보 스크린샷을 찍은 데모 데이터(`feat-debug-demo-seed` 브랜치의 `features/demo-seed/`)와 같은
+ * 캐릭터 · 메이플 ID · 가격이고, 웹 디자인 시스템의 데모 값(`apps/web/design-system/demo.ts`)과 같다. 캐릭터 그림은 아티팩트의
+ * `project/demo-images/` 에 올린다. 아티팩트는 밖의 그림 주소를 불러오지 않는다
  */
+import type { MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
+import type { MapleCharacter } from '@maple-routine/core/types/character'
 
 /**
  * 아티팩트 `project/` 폴더의 주소. 묶음이 `<script src>` 로 실리면 그 주소에서, 카드처럼 글로 실리면 카드 문서
  * (`components/<부품>/preview.html`)에서 두 단계 위다
  */
-const DESIGN_BASE = designBase()
+export const DESIGN_BASE = designBase()
 
 function designBase(): string {
   const script = typeof document === 'undefined' ? null : document.currentScript
@@ -15,5 +18,164 @@ function designBase(): string {
   return '../../'
 }
 
+/** 첫째 메이플 ID. 넥슨 ID 로그인 계정이다 */
+export const DEMO_MAPLE_ID = '7f3c9a2e41b85d06c1e94a7b3f2d8e51'
+
+/** 둘째 메이플 ID. API 키 부계정이다 */
+export const DEMO_SECOND_MAPLE_ID = 'b21e6d8f0a4c93e7d5f18b2a6c047e39'
+
+export const DEMO_MAPLE_ID_NAMES: Readonly<Record<string, string>> = {
+  [DEMO_MAPLE_ID]: '주계정',
+  [DEMO_SECOND_MAPLE_ID]: '부계정',
+}
+
+export interface DemoCharacter extends MapleCharacter {
+  readonly mapleId: string
+  /** 넥슨 캐릭터 그림(300×300). Figma 화면에 넣어 둔 그림을 아티팩트 `project/demo-images/` 에 올렸다 */
+  readonly imageUrl: string
+}
+
+function demoImage(file: string): string {
+  return `${DESIGN_BASE}demo-images/${file}`
+}
+
+export const ADELE: DemoCharacter = {
+  ocid: 'e0a4f439e53c369866b55297d2f5f4eb',
+  name: '아델',
+  world: '스카니아',
+  worldKey: 'scania',
+  jobClass: '아델',
+  level: 298,
+  mapleId: DEMO_MAPLE_ID,
+  imageUrl: demoImage('adele.png'),
+}
+
+export const KANG_EUNHO: DemoCharacter = {
+  ocid: '134dff0bdeaabe4ae01ba1604b1781fa',
+  name: '강은호',
+  world: '스카니아',
+  worldKey: 'scania',
+  jobClass: '칼리',
+  level: 299,
+  mapleId: DEMO_MAPLE_ID,
+  imageUrl: demoImage('kang-eunho.png'),
+}
+
+export const JINGYEOK_CANNON: DemoCharacter = {
+  ocid: '46242ca5c9d329a50d72081dd85550fa',
+  name: '진격캐넌',
+  world: '루나',
+  worldKey: 'luna',
+  jobClass: '캐논마스터',
+  level: 300,
+  mapleId: DEMO_SECOND_MAPLE_ID,
+  imageUrl: demoImage('jingyeok-cannon.png'),
+}
+
+export const SENA: DemoCharacter = {
+  ocid: 'c1e73497d12bf5854604223622a98e86',
+  name: '세나',
+  world: '스카니아',
+  worldKey: 'scania',
+  jobClass: '엔젤릭버스터',
+  level: 297,
+  mapleId: DEMO_MAPLE_ID,
+  imageUrl: demoImage('sena.png'),
+}
+
+export const CHEONGMYO: DemoCharacter = {
+  ocid: 'f48e56b02ab46268096b26ff107d4589efe8d04e6d233bd35cf2fabdeb93fb0d',
+  name: '청묘',
+  world: '엘리시움',
+  worldKey: 'elysium',
+  jobClass: '칼리',
+  level: 299,
+  mapleId: DEMO_SECOND_MAPLE_ID,
+  imageUrl: demoImage('cheongmyo.png'),
+}
+
+export const TAYO: DemoCharacter = {
+  ocid: 'e8931bf455fca7631429ce50ffbddc04',
+  name: '타요',
+  world: '스카니아',
+  worldKey: 'scania',
+  jobClass: '키네시스',
+  level: 296,
+  mapleId: DEMO_MAPLE_ID,
+  imageUrl: demoImage('tayo.png'),
+}
+
+/** 데모 캐릭터 여섯. 데모 데이터의 차례 그대로다 */
+export const DEMO_CHARACTERS: readonly DemoCharacter[] = [ADELE, KANG_EUNHO, JINGYEOK_CANNON, SENA, CHEONGMYO, TAYO]
+
+/**
+ * 드롭 아이템 key → 판매가(메소). 앞 다섯은 사용자가 준 값이고 나머지는 운영 서버 드롭 시세의 60일 중앙값이다(데모 데이터의
+ * `prices.ts` 그대로)
+ */
+export const DEMO_DROP_PRICES: Readonly<Record<string, number>> = {
+  oath_of_death: 75_000_000_000,
+  whisper_of_origin: 64_000_000_000,
+  starving_crimson_wraith: 70_000_000_000,
+  genesis_badge: 25_000_000_000,
+  exceptional_hammer_medal: 80_000_000_000,
+  immortal_legacy: 70_377_777_777,
+  complete_under_control: 21_650_000_000,
+  exceptional_hammer_face_accessory: 6_300_000_000,
+  source_of_suffering: 5_033_333_333,
+  giant_terror: 4_300_000_000,
+  cursed_spellbook_selection_box: 3_997_500_000,
+  dreamy_belt: 3_933_333_333,
+  restraint_ring: 3_649_999_699,
+  soul_ether_4: 3_288_888_888,
+  faith_whetstone: 3_100_000_000,
+  magic_eyepatch: 2_900_000_000,
+  continuous_ring: 2_500_000_000,
+  madness_eternel_armor_box: 1_955_000_000,
+  desire_eternel_armor_box: 1_800_000_000,
+  commander_force_earring: 1_342_839_450,
+  loose_control_machine_mark: 1_289_444_444,
+  mitra_rage_selection_box: 1_084_444_444,
+  life_whetstone: 866_277_778,
+  soul_ether_3: 700_000_000,
+  soul_ether_2: 650_000_000,
+  soul_ether_1: 330_000_000,
+  magical_weapon_scroll_voucher: 61_777_778,
+}
+
+/**
+ * 캐릭터 · 보스마다 고정된 파티 인원. 데모 데이터의 `partySizeOf` 와 같은 시드 · 난수라 데모 데이터와 같은 값이 나온다
+ *
+ * @example demoPartySize(ADELE.ocid, 'seren') // 1 ~ 3
+ */
+export function demoPartySize(ocid: string, bossKey: string): number {
+  const sizes = [1, 1, 1, 2, 2, 3]
+  return sizes[Math.floor(seededRandom(`party|${ocid}|${bossKey}`)() * sizes.length)] ?? 1
+}
+
+/** 글자 하나로 시드를 정하는 mulberry32 난수. 데모 데이터의 `seededRandom` 그대로다 */
+function seededRandom(seed: string): () => number {
+  let state = hashOf(seed)
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let t = state
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** FNV-1a 32비트 해시 */
+function hashOf(text: string): number {
+  let hash = 2166136261
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index)
+    hash = Math.imul(hash, 16777619)
+  }
+  return hash >>> 0
+}
+
+/** 두 메이플 ID 의 MVP 등급. 데모 데이터는 두 ID 모두 6개월 전부터 블랙이다 */
+export const DEMO_MVP_GRADE: MvpGradeKey = 'black'
+
 /** 데모 첫 캐릭터(아델, 스카니아 298)의 넥슨 캐릭터 그림(300×300) */
-export const DEMO_CHARACTER_IMAGE = `${DESIGN_BASE}demo-images/adele.png`
+export const DEMO_CHARACTER_IMAGE = ADELE.imageUrl

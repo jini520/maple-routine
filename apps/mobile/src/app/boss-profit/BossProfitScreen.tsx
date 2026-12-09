@@ -59,7 +59,7 @@ import { LoadingState } from '../../components/molecules/LoadingState/LoadingSta
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { tapFeedback } from '@maple-routine/core/native/haptics'
 import { PeriodStepper } from '../../components/molecules/PeriodStepper/PeriodStepper'
-import { ValuableDropMark } from '../../components/molecules/ValuableDropMark/ValuableDropMark'
+import { ValuableDropMark } from '../../components/organisms/ValuableDropMark/ValuableDropMark'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'

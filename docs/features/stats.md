@@ -35,7 +35,7 @@ core 소스(`packages/core/`)
 | `app/stats/StatsScreen.tsx` | 머리(주간 · 월간) · 기간 줄 · 카드 여덟. 전 기간의 줄을 `ledgerDays` 쿼리로 든다 |
 | `app/stats/StatsSection.tsx` | 카드 틀. 제목 옆에 작은 글자(추이 평균)를 붙일 수 있다 |
 | `app/stats/TrendSection.tsx` · `CharacterSection.tsx` · `CategorySection.tsx` · `HuntSection.tsx` · `BossSection.tsx` · `CumulativeSection.tsx` | 카드 |
-| `components/molecules/BossRingPortrait/` | 보스별 수입 타일의 난이도 고리 초상. 파티 스케줄 캐릭터 칸과 같은 부품이다 |
+| `components/organisms/BossRingPortrait/` | 보스별 수입 타일의 난이도 고리 초상. 파티 스케줄 캐릭터 칸과 같은 부품이다 |
 | `app/stats/StatsSkeleton.tsx` | 값을 읽는 동안의 스켈레톤 |
 | `app/stats/reveal.ts` | 화면에 들어온 카드의 그래프를 자라게 하는 진행값 |
 | `theme/theme-vars.ts` 의 `resolveStatsSection` | 카드 바탕색 |

@@ -1,7 +1,7 @@
 # ADR-092+112+153 보스 수익 리디자인과 고가 드롭 홀로그램 강조
 
 > 🟢 유효
-> 관련 소스: `packages/tokens/aurora.ts` · `components/organisms/HologramSheen/HologramSheen.tsx` · `components/organisms/HologramSheen/holo-motion.ts` · `hooks/useScreenSettled.ts` · `components/molecules/ValuableDropMark/` · `components/molecules/AuroraText/` · `components/molecules/PeriodStepper/` · `components/organisms/DropEffectOverlay/DropEffectOverlay.tsx` · `app/boss-profit/BossProfitScreen.tsx` · `app/boss-profit/HeadlineChips.tsx` · `app/boss-profit/CharacterAccordion.tsx` · `app/boss-profit/AccordionBody.tsx` · `app/boss-profit/InsetCell.tsx` · `app/boss-profit/BossProfitBossRow.tsx` · `app/boss-profit/MonthlyBossViewRow.tsx` · `app/boss-profit/DropPriceScreen.tsx` · `app/cashbook/CashbookScreen.tsx` · `app/stats/StatsScreen.tsx` · `app/party-appointments/AppointmentsScreen.tsx`
+> 관련 소스: `packages/tokens/aurora.ts` · `components/organisms/HologramSheen/HologramSheen.tsx` · `components/organisms/HologramSheen/holo-motion.ts` · `hooks/useScreenSettled.ts` · `components/organisms/ValuableDropMark/` · `components/molecules/AuroraText/` · `components/molecules/PeriodStepper/` · `components/organisms/DropEffectOverlay/DropEffectOverlay.tsx` · `app/boss-profit/BossProfitScreen.tsx` · `app/boss-profit/HeadlineChips.tsx` · `app/boss-profit/CharacterAccordion.tsx` · `app/boss-profit/AccordionBody.tsx` · `app/boss-profit/InsetCell.tsx` · `app/boss-profit/BossProfitBossRow.tsx` · `app/boss-profit/MonthlyBossViewRow.tsx` · `app/boss-profit/DropPriceScreen.tsx` · `app/cashbook/CashbookScreen.tsx` · `app/stats/StatsScreen.tsx` · `app/party-appointments/AppointmentsScreen.tsx`
 
 ## 배경
 
@@ -178,7 +178,7 @@
 |---|---|
 | `app/boss-profit/__tests__/CharacterAccordion.test.tsx` | 결정 2 · 5: 고가 드롭이 있으면 빛과 아이템 표시가 붙고 테두리가 없는지, 없거나 미완료 행뿐이면 안 붙는지 본다. 결정 3: 펼치면 빛이 본문을 감싸는 셸에 있는지 본다. 결정 6: 금액이 오로라 글자이고 화살표가 그라디언트 첫 색인지 본다 |
 | `app/boss-profit/__tests__/BossProfitBossRow.test.tsx` | 결정 4: 완료한 행에 고가 아이템이 있을 때만 약한 빛이 깔리는지 본다. 결정 9: 미완료 행에도 `＋ 드롭 추가` 와 인원 · 비율 `변경` 이 서는지 본다 |
-| `components/molecules/ValuableDropMark/__tests__/ValuableDropMark.test.tsx` | 결정 5: 그림이 셋까지이고 넷부터 나머지 개수를 `+N` 으로 적는지 본다 |
+| `components/organisms/ValuableDropMark/__tests__/ValuableDropMark.test.tsx` | 결정 5: 그림이 셋까지이고 넷부터 나머지 개수를 `+N` 으로 적는지 본다 |
 | `app/boss-profit/__tests__/BossProfitScreen.test.tsx` | 결정 7: 총 수익의 금액 · 결정석 · `자세히` 가 한 카드에 있는지 본다 |
 | `app/boss-profit/__tests__/AccordionBody.test.tsx` | 결정 9: 행 사이에 선이 없는지 본다 |
 | `components/molecules/PeriodStepper/__tests__/PeriodStepper.test.tsx` | 결정 10: 쓸 수 없는 화살표가 숨지 않고 막히는지, 연도 · 겹화살표가 받은 값이 있을 때만 서는지, 같은 글자를 한 번만 적는지 본다 |
