@@ -296,10 +296,10 @@ describe('캔버스 화면', () => {
   it('화면의 값으로 그린 레일 칸은 같은 테마의 화면 장면과 같은 레일을 그린다', async () => {
     const loaded = await loadCanvas(ROOT)
     const cells = loaded.pages.flatMap((page) => page.rows.flat()).flatMap((board) => loaded.layout(board).cells)
-    // React 가 문서마다 매기는 id(`«r0»`)는 앞에 그린 부품 수에 따라 달라서 뺀다
+    // React 가 문서마다 매기는 `useId` 값(`:r0:`, 버전에 따라 겹화살괄호로 감싼 `r0`)은 앞에 그린 부품 수에 따라 달라서 뺀다
     const railOf = async (label) => {
       const box = await renderInDom(cells.find((one) => one.label === label).render())
-      return box.querySelector('[data-testid="character-rail"]')?.outerHTML.replace(/[:«]r[0-9a-z]+[:»]/g, '') ?? ''
+      return box.querySelector('[data-testid="character-rail"]')?.outerHTML.replace(/[:\u00ab]r[0-9a-z]+[:\u00bb]/g, '') ?? ''
     }
     const pairs = [
       ['CharacterRail · 컨텐츠', '머쉬맘 · 일일'],
