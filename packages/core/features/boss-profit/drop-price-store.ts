@@ -85,7 +85,7 @@ export interface DropPriceGroup {
   entries: DropPriceEntry[]
 }
 
-interface DropPriceState {
+export interface DropPriceState {
   status: 'idle' | 'loading' | 'ready' | 'failed'
   /**
    * 기간별로 마지막에 센 미입력 건수. 아이템 가격 입력 버튼의 배지가 읽는다.

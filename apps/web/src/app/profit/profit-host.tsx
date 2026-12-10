@@ -5,13 +5,16 @@ import { useMonthlyCrystalsUpToWeek } from '@maple-routine/core/features/boss-pr
 import { useBossProfitPeriod } from '@maple-routine/core/features/boss-profit/period-query'
 import type { BossProfitWeeklySubtotal, CharacterCardStub } from '@maple-routine/core/features/boss-profit/period-snapshot'
 import { bossRowParty, characterCardFacts, crystalBreakdown, periodSummaryFacts } from '@maple-routine/core/features/boss-profit/profit-view'
+import { useDropPriceStore } from '@maple-routine/core/features/boss-profit/drop-price-store'
 import { useBossProfitRound } from '@maple-routine/core/features/boss-profit/round-view'
 import { dropRowKey, dropShareSeedOf, type BossProfitRow } from '@maple-routine/core/features/boss-profit/rows'
 import { useBossProfitStore } from '@maple-routine/core/features/boss-profit/store'
 import { useUnpricedDropCount } from '@maple-routine/core/features/boss-profit/use-unpriced-drop-count'
 import { usePeriodLoadErrorToast } from '@maple-routine/core/features/boss-profit/use-period-error-toast'
+import { useDropEffectStore } from '@maple-routine/core/features/drop-effect/store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
+import type { LoadedFeeContext } from '@maple-routine/core/features/mvp-grade/fee-context'
 import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
@@ -65,6 +68,20 @@ function DropPriceEntry({ periodKey, onOpen }: { readonly periodKey: string; rea
   return <DropPriceButton unpriced={useUnpricedDropCount(periodKey)} onClick={onOpen} />
 }
 
+/** 아이템 가격 입력 창의 배선. 가격 입력 목록 스토어는 창을 열 때만 읽는다 */
+function DropPriceHost({
+  periodKey,
+  gradeContext,
+  onClose,
+}: {
+  readonly periodKey: string
+  readonly gradeContext: LoadedFeeContext | null
+  readonly onClose: () => void
+}) {
+  const { status, periodKey: readPeriodKey, groups, load, savePrice, excludePrice } = useDropPriceStore()
+  return <DropPriceModal periodKey={periodKey} source={{ status, periodKey: readPeriodKey, groups, load, savePrice, excludePrice, gradeContext }} onClose={onClose} />
+}
+
 /**
  * 보스 수입의 배선. 앱의 `BossProfitScreen` 과 같은 스토어 · 쿼리 · core 계산으로 레일 · 상세 · 요약을 채운다. 카드 · 줄의 값은 core
  * `profit-view` 가 정하고 여기 남는 것은 배선과 고른 캐릭터다.
@@ -101,6 +118,8 @@ function BossProfitContent() {
   const isPeriodLoading = snapshot === null || period.isWindowSyncing
   const fetchedAt = useRealtimeFetchedAt()
   const gradeContext = useMvpGradeContext()
+  const effectEnabled = useDropEffectStore((store) => store.enabled)
+  const setEffectEnabled = useDropEffectStore((store) => store.setEnabled)
   const [selected, setSelected] = useState<string | null>(null)
   const [managing, setManaging] = useState<string | null>(null)
   const [partyRow, setPartyRow] = useState<BossProfitRow | null>(null)
@@ -324,11 +343,12 @@ function BossProfitContent() {
           initialDrops={rowDrops(dropsByRowKey, dropRow)}
           onSave={(drops) => void saveDrops(dropRow, drops)}
           onClose={() => setDropRow(null)}
+          dropEffect={{ enabled: effectEnabled, setEnabled: setEffectEnabled }}
           // 분배의 처음 값은 이 줄의 파티 인원과 결정석 비율이다. 매긴 값은 그 뒤 파티 설정을 고쳐도 흔들리지 않는다.
-          pricing={{ defaultShare: dropShareSeedOf(dropParty.partySize, dropParty.shares), characterName: dropRow.characterName, ocid: dropRow.ocid }}
+          pricing={{ defaultShare: dropShareSeedOf(dropParty.partySize, dropParty.shares), characterName: dropRow.characterName, ocid: dropRow.ocid, gradeContext }}
         />
       )}
-      {dropPriceOpen ? <DropPriceModal periodKey={periodKey} onClose={() => setDropPriceOpen(false)} /> : null}
+      {dropPriceOpen ? <DropPriceHost periodKey={periodKey} gradeContext={gradeContext} onClose={() => setDropPriceOpen(false)} /> : null}
       {partyRow === null || party === null ? null : (
         <PartySizeModal
           bossKey={partyRow.bossKey}

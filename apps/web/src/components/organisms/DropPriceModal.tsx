@@ -1,9 +1,9 @@
 'use client'
 
 import { chainConfirmLabels, dropPriceCardRequest, type PriceEdit } from '@maple-routine/core/features/boss-profit/drop-price-card'
-import { useDropPriceStore, type DropPriceEntry, type DropPriceGroup } from '@maple-routine/core/features/boss-profit/drop-price-store'
+import type { DropPriceEntry, DropPriceGroup, DropPriceState } from '@maple-routine/core/features/boss-profit/drop-price-store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
-import { useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
+import type { LoadedFeeContext } from '@maple-routine/core/features/mvp-grade/fee-context'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { appImage, dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 import { formatMesoShort } from '@maple-routine/core/lib/boss/boss-profit-delta'
@@ -23,6 +23,7 @@ import { CircleQuestionMark, PackageOpen, Plus } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 
 import { imageSrc } from '../../lib/image-ref'
+import { useNowMs } from '../../lib/use-now'
 import { DifficultyBadge } from '../atoms/DifficultyBadge'
 import { IconButton } from '../atoms/IconButton'
 import { Spinner } from '../atoms/Spinner'
@@ -33,6 +34,14 @@ import { PeriodStepper } from '../molecules/PeriodStepper'
 import { FaqModal } from './FaqModal'
 import { ModalFrame } from './ModalFrame'
 import { PriceEntryStep } from './PriceEntryStep'
+
+/** 지금을 다시 읽는 간격. 주 경계를 넘으면 이번 주와 다음 기간 막힘이 바뀐다 */
+const NOW_TICK_MS = 60_000
+
+/** 아이템 가격 입력 창이 배선에서 받는 값. 가격 입력 목록 스토어의 상태 · 읽기 · 저장과 MVP 등급 */
+export interface DropPriceSource extends Pick<DropPriceState, 'status' | 'periodKey' | 'groups' | 'load' | 'savePrice' | 'excludePrice'> {
+  readonly gradeContext: LoadedFeeContext | null
+}
 
 /** 가격 연쇄. `items` 는 이 연쇄가 도는 전부, `index` 는 지금 자리, `edits` 는 이 연쇄 안에서 매긴 값이다. `seq` 가 바뀌면 가격 단계를 새로 세운다 */
 interface PriceChain {
@@ -112,15 +121,22 @@ function EntryRow({ entry, onSelect }: { readonly entry: DropPriceEntry; readonl
  *
  * 보스 수입이 보던 주로 열린다. 주간 키 조회가 그 주에 서는 월간 보스 드롭도 함께 읽는다. 가격 카드와 저장은 앱과 같은 core 스토어다.
  *
- * @example <DropPriceModal periodKey={periodKey} onClose={close} />
+ * @example <DropPriceModal periodKey={periodKey} source={{ status, periodKey: readPeriodKey, groups, load, savePrice, excludePrice, gradeContext }} onClose={close} />
  */
-export function DropPriceModal({ periodKey, onClose }: { readonly periodKey: string; readonly onClose: () => void }) {
+export function DropPriceModal({
+  periodKey,
+  source,
+  onClose,
+}: {
+  readonly periodKey: string
+  readonly source: DropPriceSource
+  readonly onClose: () => void
+}) {
   const titleId = useId()
   const faq = useFaqSheet('drop-price')
   const [faqOpen, setFaqOpen] = useState(false)
-  const { status, periodKey: readPeriodKey, groups, load, savePrice, excludePrice } = useDropPriceStore()
-  const gradeContext = useMvpGradeContext()
-  const [now] = useState(() => new Date())
+  const { status, periodKey: readPeriodKey, groups, load, savePrice, excludePrice, gradeContext } = source
+  const now = new Date(useNowMs(NOW_TICK_MS))
   const [week, setWeek] = useState(periodKey)
   const [chain, setChain] = useState<PriceChain | null>(null)
   const currentWeek = getCurrentBossProfitPeriod('weekly', now).periodKey
