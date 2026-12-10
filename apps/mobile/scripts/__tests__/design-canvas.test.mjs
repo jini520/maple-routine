@@ -501,6 +501,40 @@ describe('캔버스 화면', () => {
     expect(row.textContent).toContain(price)
     expect(row.textContent).toContain(`범위 ${range}`)
   }, 120_000)
+  // 더보기와 소식 전체는 같은 앱 공지를 그린다. 두 장면이 공지를 따로 적으면 더보기에서 누른 공지가 전체 목록의 차례와 갈린다
+  it('더보기 맨 위의 NOTICE 세 줄은 소식 전체 · NOTICE 장면의 첫 세 줄과 같다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const cells = loaded.pages
+      .find((page) => page.name === 'App/더보기')
+      .rows.flat()
+      .filter((board) => board.kind === 'screens')
+      .flatMap((board) => loaded.layout(board).cells)
+    const render = (label) => renderInDom(cells.find((cell) => cell.label === label).render())
+    const rows = (root) => [...root.querySelectorAll('[data-testid="notice-row"]')].map((row) => row.textContent)
+    const settings = rows(await render('머쉬맘 · 더보기 · 맨 위'))
+    const notices = rows(await render('머쉬맘 · 소식 전체 · NOTICE'))
+
+    expect(notices.length).toBeGreaterThan(3)
+    expect(settings.slice(0, 3)).toEqual(notices.slice(0, 3))
+  }, 120_000)
+
+  // 설정의 배지는 캐릭터 관리에서 고른 캐릭터 수다. 따로 적으면 배지와 목록의 수가 갈린다
+  it('설정의 캐릭터 관리 배지 수는 캐릭터 관리 장면의 선택된 캐릭터 줄 수와 같다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const cells = loaded.pages
+      .find((page) => page.name === 'App/더보기')
+      .rows.flat()
+      .filter((board) => board.kind === 'screens')
+      .flatMap((board) => loaded.layout(board).cells)
+    const render = (label) => renderInDom(cells.find((cell) => cell.label === label).render())
+    const settings = await render('머쉬맘 · 설정')
+    const characters = await render('머쉬맘 · 캐릭터 관리')
+    const row = [...settings.querySelectorAll('[role="button"]')].find((button) => button.textContent.startsWith('캐릭터 관리'))
+    const selected = characters.querySelectorAll('[data-testid="character-manage-selected-row"]')
+
+    expect(selected.length).toBeGreaterThan(0)
+    expect(row.textContent).toBe(`캐릭터 관리${selected.length}개`)
+  }, 120_000)
 
   // 캔버스 하나에 파일 512 개까지 둔다. 캔버스 화면 · 그림 · 두 디자인 시스템이 함께 든다
   it('캔버스 색인과 캔버스 화면은 캔버스 화면마다 한 파일이고, 색인의 크기가 그린 크기와 같다', async () => {
