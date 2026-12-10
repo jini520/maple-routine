@@ -22,7 +22,7 @@ import { ADELE, DEMO_CHARACTERS, DEMO_MVP_GRADE, DEMO_WEEKLY_BOSSES, KANG_EUNHO,
 import { View } from '../native'
 import { FaqSheet } from '../parts/organisms/FaqSheet'
 import { BossProfitCalculatorRecordsScreen, CalcRecordRow, type CalculatorRecordsScene } from '../screens/utility/BossProfitCalculatorRecordsScreen'
-import { BossProfitCalculatorScreen, CalculatorSaveNotice, type CalculatorScene } from '../screens/utility/BossProfitCalculatorScreen'
+import { BossProfitCalculatorScreen, CalculatorPartyModal, CalculatorSaveNotice, type CalculatorScene } from '../screens/utility/BossProfitCalculatorScreen'
 import { ItemSplitScreen, type ItemSplitScene } from '../screens/utility/ItemSplitScreen'
 import { MaspiItemScreen, type MaspiItemScene } from '../screens/utility/MaspiItemScreen'
 import { MaspiScreen, type MaspiScene } from '../screens/utility/MaspiScreen'
@@ -385,6 +385,15 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('MaspiScreen · FaqSheet', 458, () => <MaspiFaq />),
 ]
 
+/** 계산기에서 파티 인원 모달을 연 보스. 모달 장면과 창 목록의 칸이 함께 쓴다 */
+const PARTY_BOSS = 'verus_hilla'
+
+/** App/Modal 에 놓는 창 칸. 창 · 시트 칸에 계산기 장면에만 그린 파티 인원 모달을 더한다 */
+export const MODAL_ITEMS: readonly PartItem[] = [
+  ...LAYER_ITEMS,
+  layer('BossProfitCalculatorScreen · PartySizeModal', 340, () => <CalculatorPartyModal scene={CALCULATOR} bossKey={PARTY_BOSS} />),
+]
+
 /** 탭 화면의 기본 장면을 그리는 테마. 앱의 테마 전부다 */
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
@@ -428,7 +437,7 @@ export const page: CanvasPage = {
           calculatorScene('주간 보스 수입 계산기 · 보스 선택', { ...CALCULATOR, overlay: 'picker' }),
           calculatorScene('주간 보스 수입 계산기 · 메뉴', { ...CALCULATOR, overlay: 'menu' }),
           calculatorScene('주간 보스 수입 계산기 · 저장 물음', { ...CALCULATOR, overlay: 'save' }),
-          calculatorScene('주간 보스 수입 계산기 · 파티 인원', { ...CALCULATOR, overlay: { partyBossKey: 'verus_hilla' } }),
+          calculatorScene('주간 보스 수입 계산기 · 파티 인원', { ...CALCULATOR, overlay: { partyBossKey: PARTY_BOSS } }),
           stackScene('계산 기록 · 기록 없음', () => <BossProfitCalculatorRecordsScreen scene={{ ...RECORDS, records: [], openedId: null }} />),
         ],
       },

@@ -498,6 +498,12 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('MvpGradeOnboarding · FaqSheet', 200, () => <FaqOf sheet="mvp-grade-confirm" />),
 ]
 
+/** 첫 회차를 불러오는 장면의 진행. 로딩 장면과 창 목록의 칸이 함께 쓴다 */
+const FIRST_LOADING = { done: 2, total: 6 }
+
+/** App/Modal 에 놓는 창 칸. 창 · 시트 칸에 로딩 장면에만 그린 불러오기 창을 더한다 */
+export const MODAL_ITEMS: readonly PartItem[] = [...LAYER_ITEMS, layer('TodayLoadingModal', 213, () => <TodayLoadingModal loading={FIRST_LOADING} />)]
+
 /** 탭 화면의 기본 장면을 그리는 테마. 앱의 테마 전부다 */
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태와 창을 그리는 테마. 라이트 하나 · 다크 하나다 */
@@ -530,7 +536,7 @@ export const page: CanvasPage = {
         themes: TWO_THEMES,
         scenes: [
           todayScene('빈 화면 (추적 중인 캐릭터 없음)', EMPTY_TODAY, 'top'),
-          todayScene('로딩 (첫 회차 불러오는 중)', TODAY, 'top', <TodayLoadingModal loading={{ done: 2, total: 6 }} />),
+          todayScene('로딩 (첫 회차 불러오는 중)', TODAY, 'top', <TodayLoadingModal loading={FIRST_LOADING} />),
           todayScene('오류 (동기화 실패 · 조회 불가)', TODAY_WITH_ISSUES, ISSUE_SCROLL),
           todayScene('다음 파티 스케줄 없음 (맨 아래 줄 등록 칸)', TODAY_WITHOUT_PARTY, 'bottom'),
           todayScene('오늘 회차 둘 · 메모 (다음 파티 스케줄)', TODAY_TWO_PARTIES, MIDDLE_SCROLL),

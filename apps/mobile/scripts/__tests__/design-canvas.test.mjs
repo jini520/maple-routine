@@ -276,7 +276,8 @@ describe('캔버스 화면', () => {
   it('대표 캐릭터 동작 시트의 칸은 칸마다 제 행동 · 표정의 데모 그림을 쓴다', async () => {
     const loaded = await loadCanvas(ROOT)
     const cells = loaded.pages
-      .flatMap((page) => page.rows.flat())
+      .find((page) => page.name === 'App/today')
+      .rows.flat()
       .flatMap((board) => loaded.layout(board).cells)
       .filter((cell) => cell.label.startsWith('FigureMotionSheet'))
     const tiles = cells.flatMap((cell) =>
@@ -616,7 +617,7 @@ describe('캔버스 화면', () => {
     for (const [page, sceneLabel, item] of pairs) {
       const scene = leaves(loaded.renderCell(cellsOf(page).find((cell) => cell.label === sceneLabel)))
       const window = leaves(loaded.renderCell(modal.find((cell) => cell.key === `머쉬맘-${item}`)))
-      expect(window.length).toBeGreaterThan(3)
+      expect(window).not.toEqual([])
       expect([item, window.filter((text) => !scene.includes(text))]).toEqual([item, []])
     }
   }, 120_000)

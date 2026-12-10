@@ -44,7 +44,19 @@ export interface PartsBoard {
   readonly items: readonly PartItem[]
 }
 
-export type Board = ScreensBoard | PartsBoard
+/**
+ * 열이 테마이고 줄이 창 · 시트인 캔버스 화면. Figma 창 목록(`App/Modal`)의 섹션이다. 열 머리에 테마 이름을, 줄 머리에 창 이름을 단다.
+ * 칸마다 `<테마> · <창>` 을 달면 긴 창 이름이 옆 칸 이름과 겹친다
+ */
+export interface LayersBoard {
+  readonly kind: 'layers'
+  readonly id: string
+  readonly title: string
+  readonly themes: readonly ThemeName[]
+  readonly items: readonly PartItem[]
+}
+
+export type Board = ScreensBoard | PartsBoard | LayersBoard
 
 /** Figma 화면 페이지 하나. `rows` 는 캔버스 화면을 놓는 줄이다. Figma 처럼 부품을 윗줄에, 화면 · 상태 · 모달을 아랫줄에 둔다 */
 export interface CanvasPage {
@@ -77,10 +89,18 @@ export interface Cell {
   readonly render: () => ReactNode
 }
 
+/** 칸에 딸리지 않은 이름 줄. 창 목록의 열 머리(테마 이름)다 */
+export interface Caption {
+  readonly text: string
+  readonly x: number
+  readonly y: number
+}
+
 export interface BoardLayout {
   readonly width: number
   readonly height: number
   readonly cells: readonly Cell[]
+  readonly captions: readonly Caption[]
 }
 
 /** 부품 섹션의 테마. Figma 의 부품 섹션이 머쉬맘 하나로 그려져 있다 */
@@ -112,6 +132,7 @@ function screensLayout(board: ScreensBoard): BoardLayout {
     width: BOARD_PADDING * 2 + board.scenes.length * stride.x - BOARD_GAP,
     height: BOARD_PADDING * 2 + board.themes.length * stride.y - BOARD_GAP,
     cells,
+    captions: [],
   }
 }
 
@@ -132,7 +153,31 @@ function partsLayout(board: PartsBoard): BoardLayout {
     x += room + BOARD_GAP
     shelf = Math.max(shelf, LABEL_HEIGHT + item.height)
   }
-  return { width: board.width, height: y + shelf + BOARD_PADDING, cells }
+  return { width: board.width, height: y + shelf + BOARD_PADDING, cells, captions: [] }
+}
+
+/** 열 머리 아래로 창을 한 줄에 하나씩 내린다. 줄 머리는 첫 열 칸의 이름 줄이고, 나머지 열은 이름 줄을 비운다 */
+function layersLayout(board: LayersBoard): BoardLayout {
+  const column = Math.max(...board.items.map((item) => item.width)) + BOARD_GAP
+  const captions = board.themes.map((theme, index) => ({ text: theme, x: BOARD_PADDING + index * column, y: BOARD_PADDING }))
+  const cells: Cell[] = []
+  let y = BOARD_PADDING + LABEL_HEIGHT + BOARD_GAP
+  for (const item of board.items) {
+    board.themes.forEach((theme, index) => {
+      cells.push({
+        key: `${theme}-${item.name}`,
+        label: index === 0 ? item.name : '',
+        x: BOARD_PADDING + index * column,
+        y,
+        width: item.width,
+        height: item.height,
+        theme,
+        render: item.render,
+      })
+    })
+    y += LABEL_HEIGHT + item.height + BOARD_GAP
+  }
+  return { width: BOARD_PADDING * 2 + board.themes.length * column - BOARD_GAP, height: y - BOARD_GAP + BOARD_PADDING, cells, captions }
 }
 
 /**
@@ -140,5 +185,6 @@ function partsLayout(board: PartsBoard): BoardLayout {
  * @example const { width, height, cells } = boardLayout(board)
  */
 export function boardLayout(board: Board): BoardLayout {
-  return board.kind === 'screens' ? screensLayout(board) : partsLayout(board)
+  if (board.kind === 'screens') return screensLayout(board)
+  return board.kind === 'parts' ? partsLayout(board) : layersLayout(board)
 }
