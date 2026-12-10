@@ -247,8 +247,9 @@ describe('화면 묶음', () => {
 
   // 캔버스는 화면 묶음을 제가 싣는 React 로 그린다. 묶음이 React 를 따로 실으면 훅이 두 React 에 나뉘어 던진다. 캔버스는 묶음을 `blob:`
   // 주소로 실어서, 그 주소를 기준 삼아 그림 자리를 셈하면 묶음이 실리다 멈추고 캔버스 화면이 모두 빈다. 캔버스 파일은 캔버스 실행 파일
-  // (`artifact-type/`)과 같은 판 폴더의 `project/` 에서만 내주고, 게임 그림은 앱과 함께 쓰는 폴더에 있다
-  it('캔버스처럼 blob 주소로 실어도 멈추지 않고, 캔버스의 React 로 그리며, 게임 그림을 앱과 함께 쓰는 `app/game-images/` 에서 읽는다', () => {
+  // (`artifact-type/`)과 같은 판 폴더의 `project/` 에서만 내주고, 게임 그림은 앱과 함께 쓰는 폴더에 있다. 웹 `public/` 그림은 캔버스에
+  // 그 경로가 없어서 묶음에 data URI 로 든다
+  it('캔버스처럼 blob 주소로 실어도 멈추지 않고, 캔버스의 React 로 모든 캔버스 화면을 그리며, 그림을 묶음과 캔버스의 `project/` 에서만 읽는다', () => {
     const document = {
       currentScript: { src: 'blob:https://canvas.test/0f8c2d6e' },
       scripts: [{ src: 'blob:https://canvas.test/5a1e' }, { src: 'https://canvas.test/_f/1796800753-1000/artifact-type/dc-runtime.js' }],
@@ -259,10 +260,11 @@ describe('화면 묶음', () => {
 
     const warnings = jest.spyOn(console, 'error').mockImplementation(() => undefined)
     try {
-      const html = renderToStaticMarkup(createElement(context[SCREENS_NAMESPACE].CanvasBoard, { board: 'web-today-page' }))
-      const images = [...html.matchAll(/src="([^"]+)"/g)].map((match) => match[1]).filter((src) => !src.startsWith('data:'))
+      const boards = loaded.pages.flatMap((page) => page.rows.flat()).map((board) => board.id)
+      const html = boards.map((board) => renderToStaticMarkup(createElement(context[SCREENS_NAMESPACE].CanvasBoard, { board }))).join('')
+      const images = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((match) => match[1]).filter((src) => !src.startsWith('data:') && !src.startsWith('#'))
       expect(images.length).toBeGreaterThan(0)
-      expect(images.filter((src) => !/^https:\/\/canvas\.test\/_f\/1796800753-1000\/project\/(app\/game-images|web\/demo-images)\//.test(src))).toEqual([])
+      expect(images.filter((src) => /\.(png|webp|jpg|svg)$/.test(src) && !/^https:\/\/canvas\.test\/_f\/1796800753-1000\/project\/(app\/game-images|web\/demo-images)\//.test(src))).toEqual([])
       expect(warnings.mock.calls.map((call) => String(call[0]).split('\n')[0])).toEqual([])
     } finally {
       warnings.mockRestore()
@@ -315,5 +317,19 @@ describe('Web/today', () => {
     ]
 
     for (const [board, label] of widgets) expect([board, page.includes(cellText(board, label))]).toEqual([board, true])
+  })
+})
+
+describe('Web/비로그인', () => {
+  // 웹 셸은 로그인한 뒤에만 가방을 단다. 비로그인 장면에 가방이나 계정 단추를 그리면 로그인하지 않은 사람이 보지 못하는 화면이 된다
+  it('비로그인 장면은 웹 셸처럼 상단 바에 `로그인` 단추를 두고 인벤토리 가방을 띄우지 않는다', () => {
+    const scenes = loaded.layout(boardOf('web-landing-page')).cells.map((cell) => loaded.renderCell(cell))
+
+    expect(scenes).toHaveLength(2)
+    for (const html of scenes) {
+      expect(html).toMatch(/<header[\s\S]*>로그인<\/button>[\s\S]*<\/header>/)
+      expect(html).not.toContain('aria-label="인벤토리"')
+      expect(html).not.toContain('aria-label="설정"')
+    }
   })
 })
