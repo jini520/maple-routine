@@ -15,7 +15,7 @@ import { useThemeAppearance } from '../../design-system/theme'
 import themes from '../../src/data/job-themes.json'
 import { buildAppTokens } from '../app-tokens'
 import { CANVAS_DIR, SCREENS_DIR, appScreenFiles, readPages, screenFiles } from '../design-record.mjs'
-import { CANVAS_LIMITS, SCREENS_NAMESPACE, buildCanvasFiles, buildScreensBundle, buildScreensStyles, loadCanvas } from '../design-canvas.mjs'
+import { CANVAS_LIMITS, SCREENS_NAMESPACE, buildCanvasFiles, buildScreensBundle, buildScreensStyles, canvasAppImages, loadCanvas } from '../design-canvas.mjs'
 import { POPOVER_GAP } from '../../src/components/molecules/Popover/popover-shape'
 import { resolveBottomBarSpace } from '../../src/lib/bottom-bar-metrics'
 import { FAB_LIFT_PX, resolveFabPlacement } from '../../src/lib/fab-metrics'
@@ -28,7 +28,7 @@ const ROOT = join(__dirname, '..', '..')
 const { JSDOM } = process.getBuiltinModule('node:module').createRequire(__filename)('jsdom')
 
 /** 캔버스에 함께 올리는 그림의 주소. node 에서 그리면 묶음 자리를 몰라서 두 단계 위(`../../`)를 쓴다(`design-system/demo.ts`) */
-const CANVAS_IMAGE = /^(\.\.\/\.\.\/(game-images\/[0-9a-f]{64}\.(png|webp|jpg)|demo-images\/[\w-]+\.png)$|data:image\/)/
+const CANVAS_IMAGE = /^(\.\.\/\.\.\/(game-images\/[0-9a-f]{64}\.(png|webp|jpg)|demo-images\/[\w-]+\.png|app-images\/[\w-]+\/[\w-]+\.png)$|data:image\/)/
 
 /** 상대 경로로 가져오는 소스 파일 */
 function resolveSource(from, spec) {
@@ -248,7 +248,7 @@ describe('캔버스 화면', () => {
     expect(touching).toEqual([])
   }, 60_000)
 
-  // 캔버스는 밖의 그림 주소를 불러오지 않는다. 그림은 함께 올리는 `game-images/` · `demo-images/` 이거나 data URI 여야 보인다
+  // 캔버스는 밖의 그림 주소를 불러오지 않는다. 그림은 함께 올리는 `game-images/` · `demo-images/` · `app-images/` 이거나 data URI 여야 보인다
   it('칸이 그리는 그림은 캔버스에 함께 올리는 그림이거나 data URI 다', async () => {
     const loaded = await loadCanvas(ROOT)
     const outside = []
@@ -534,6 +534,34 @@ describe('캔버스 화면', () => {
 
     expect(selected.length).toBeGreaterThan(0)
     expect(row.textContent).toBe(`캐릭터 관리${selected.length}개`)
+  }, 120_000)
+
+  // 확인 화면은 고르기 화면에서 방금 고른 것을 그린다. 두 장면에 값을 따로 적으면 확인 화면이 고르지 않은 등급을 보인다
+  it('진입의 MVP 등급 확인 장면은 고르기 장면에서 고른 등급의 혜택과 적용 시작일을 계정마다 그린다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const cells = loaded.pages
+      .find((page) => page.name === 'App/진입')
+      .rows.flat()
+      .filter((board) => board.kind === 'screens')
+      .flatMap((board) => loaded.layout(board).cells)
+    const render = (label) => renderInDom(cells.find((cell) => cell.label === label).render())
+    const leaves = (root) => [...root.querySelectorAll('*')].filter((element) => element.children.length === 0).map((element) => element.textContent)
+    const picked = leaves(await render('머쉬맘 · MVP 등급 고르기'))
+    const confirmed = leaves(await render('머쉬맘 · MVP 등급 확인'))
+    const benefits = (texts) => texts.filter((text) => /^경매장 수수료 \d+%/.test(text))
+    const dates = (texts) => texts.filter((text) => /^\d+월 \d+일 \([월화수목금토일]\)$/.test(text))
+
+    expect(benefits(confirmed)).toHaveLength(2)
+    expect(benefits(confirmed)).toEqual(benefits(picked))
+    expect(dates(confirmed)).toEqual(dates(picked))
+  }, 120_000)
+
+  // 묶음에 넣으면 한도를 넘는 앱 그림은 `build` 가 `assets/` 에서 옮겨 함께 올린다. 없는 경로를 가리키면 캔버스에서 그림이 빈다
+  it('칸이 app-images/ 로 가리키는 앱 그림은 apps/mobile/assets/ 의 같은 경로에 있다', async () => {
+    const images = canvasAppImages(await loadCanvas(ROOT))
+
+    expect(images).toContain('splash/body-wide.png')
+    expect(images.filter((image) => !existsSync(join(ROOT, 'assets', image)))).toEqual([])
   }, 120_000)
 
   // 캔버스 하나에 파일 512 개까지 둔다. 캔버스 화면 · 그림 · 두 디자인 시스템이 함께 든다

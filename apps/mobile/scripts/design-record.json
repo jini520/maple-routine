@@ -9,7 +9,7 @@
     },
     "Bundle": {
       "part": "bundle",
-      "hash": "0272b3650da26add"
+      "hash": "d2ffc7ac91363720"
     },
     "atoms/AnimatedNumber": {
       "part": "AnimatedNumber",
@@ -354,7 +354,7 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "d980d6032baa4327"
+      "hash": "56bc3eb2537ff908"
     },
     "App/today": {
       "hash": "be20db05535727d5"
@@ -386,6 +386,8 @@
     "App/더보기": {
       "hash": "5ed2ba911dcf0ffb"
     },
-    "App/진입": "pending"
+    "App/진입": {
+      "hash": "7e57dd7013c8efbc"
+    }
   }
 }
