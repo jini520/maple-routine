@@ -83,7 +83,7 @@ core 소스(`packages/core/`)
 | `components/molecules/CharacterPortrait.tsx` · `atoms/SegmentedRing.tsx` | 레일 · 상세의 초상과 처치 진행 링 |
 | `components/atoms/HologramSheen.tsx` · `AuroraText.tsx` · `molecules/ValuableDropMark.tsx` | 고가 드롭의 홀로그램 빛 · 오로라 금액 글자 · 고가 드롭 그림 묶음. 색은 `packages/tokens/aurora.ts` 를 앱과 함께 쓴다 |
 | `components/molecules/DropIndicator.tsx` · `PartyShareSummary.tsx` | 줄의 드롭 아이콘과 파티 요약(`변경` 글자) |
-| `components/organisms/PartySizeModal.tsx` · `BossManageModal.tsx` | 파티 인원 400 창과 보스 관리 720 창. 보스 스케줄러와 같은 창이다 |
+| `components/organisms/PartySizeModal.tsx` · `BossManageModal.tsx` | 파티 인원 400 창과 보스 관리 720 창. 보스 스케줄러와 같은 창이고, 보스 관리 창은 보스 스케줄러의 배선(`app/boss/boss-manage-host.tsx`)으로 연다 |
 
 ## 금액
 
