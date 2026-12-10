@@ -54,7 +54,8 @@ function characterBody(character: ContentCharacterView, list: ContentList, tab: 
 
 /**
  * 컨텐츠 스케줄러의 배선. 앱의 `ContentScreen` 과 같은 쿼리와 스토어로 캐릭터(공유 탭은 메이플 ID)마다 목록을 만들어 카드로 넘긴다.
- * 목록 계산은 core 의 `characterContentList` · `sharedContentList` 가 하고 여기 남는 것은 배선뿐이다.
+ * 목록 계산은 core 의 `characterContentList` · `sharedContentList` 가 하고 여기 남는 것은 배선뿐이다. 컨텐츠 관리 창이 쓰는 값도 여기서
+ * 읽어 넘긴다.
  */
 function ContentSchedulerContent() {
   const faq = useFaqSheet('content')
@@ -63,6 +64,8 @@ function ContentSchedulerContent() {
   const tab = useContentSchedulerStore((state) => state.activeTab)
   const setTab = useContentSchedulerStore((state) => state.setActiveTab)
   const resetView = useContentSchedulerStore((state) => state.resetView)
+  const saveManualContentDraft = useContentSchedulerStore((state) => state.saveManualContentDraft)
+  const saveManualSharedDraft = useContentSchedulerStore((state) => state.saveManualSharedDraft)
   const { mode } = useTrackingModeStore()
   const mapleIds = useMapleIdOwners(trackedOcids ?? [])
   const mapleIdNames = useMapleIdNamesStore((state) => state.names)
@@ -141,7 +144,13 @@ function ContentSchedulerContent() {
         onManage={mode === 'manual' ? openManage : undefined}
       />
       {managing === null ? null : (
-        <ContentManageModal ocid={managing.ocid} mapleId={managing.mapleId} initialTab={managing.tab} onClose={() => setManaging(null)} />
+        <ContentManageModal
+          ocid={managing.ocid}
+          mapleId={managing.mapleId}
+          initialTab={managing.tab}
+          source={{ characters, mapleIds, manualTrackedByOcid, saveManualContentDraft, saveManualSharedDraft }}
+          onClose={() => setManaging(null)}
+        />
       )}
     </>
   )
