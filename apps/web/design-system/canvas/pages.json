@@ -7,6 +7,8 @@
     "site-notice-modals.tsx",
     "site-release-notes.tsx",
     "site-footer.tsx",
+    "site-ads.tsx",
+    "ads.txt/route.ts",
     "inventory/account-actions.tsx"
   ],
   "pages": {

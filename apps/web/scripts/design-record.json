@@ -1,8 +1,9 @@
 {
   "artifact": "9bd3c18e-f343-40fd-8a72-51b009f601ae",
+  "canvas": "64f4294c-0757-4ebd-860e-402ade3caa62",
   "entries": {
     "Tokens": "107afac246a9171b",
-    "Bundle": "a1a5734fb2f600ff",
+    "Bundle": "7fccef8066608ffc",
     "atoms/AdUnit": "8b18c18222301f5c",
     "atoms/AnimatedCursor": "fb858c9b46ddc790",
     "atoms/AuroraText": "e4d31d804e7b75f9",
@@ -226,5 +227,26 @@
     "templates/TodayBody": "a0bd6057d3f70e2c",
     "templates/TradeHistoryBody": "d1bec0ce7e780710",
     "templates/UtilityHomeBody": "4e175c7c6ade4fb3"
+  },
+  "screens": {
+    "Canvas": {
+      "hash": "ba824be5aa510ddf"
+    },
+    "Web/비로그인": "pending",
+    "Web/진입": "pending",
+    "Web/today": {
+      "hash": "a900f6526d779031"
+    },
+    "Web/파티 스케줄": "pending",
+    "Web/컨텐츠 스케줄러": "pending",
+    "Web/보스 스케줄러": "pending",
+    "Web/보스 수입": "pending",
+    "Web/가계부": "pending",
+    "Web/거래 내역": "pending",
+    "Web/통계": "pending",
+    "Web/인벤토리": "pending",
+    "Web/더보기": "pending",
+    "Web/유틸리티": "pending",
+    "Web/Modal": "pending"
   }
 }

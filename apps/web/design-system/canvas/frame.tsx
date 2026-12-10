@@ -1,6 +1,7 @@
 /**
  * 웹 페이지 장면의 틀. 웹 레이아웃(`src/app/layout.tsx`)처럼 `PageFrame` 에 상단 바 · 공지 줄 · 바닥글을 달고, 가방 배선(`inventory-host.tsx`)
- * 처럼 오른쪽 아래에 인벤토리 가방을 띄운다. 배선이 스토어 · 쿼리에서 읽는 값은 데모 값으로 넣는다
+ * 처럼 오른쪽 아래에 인벤토리 가방을 띄운다. 배선이 스토어 · 쿼리에서 읽는 값은 데모 값으로 넣는다. 광고는 광고 단위 ID 가 없는 빌드처럼
+ * 자리째 두지 않는다
  */
 import { pickBannerNotice } from '@maple-routine/core/features/notice/pick-banner-notice'
 import type { MaspiResponse } from '@maple-routine/core/server/market'
@@ -48,32 +49,35 @@ export function AtNow({ children }: { readonly children: ReactNode }): React.JSX
 }
 
 /**
- * 웹 페이지 한 장. 테마는 칸 상자가 고르고, 상단 바의 다크 모드 단추가 그 반대를 그리도록 `theme` 을 함께 받는다
+ * 웹 페이지 한 장. 테마는 칸 상자가 고르고, 상단 바의 다크 모드 단추가 그 반대를 그리도록 `theme` 을 함께 받는다. `canvas-page` 상자가
+ * 창 높이에서 센 본문 최소 높이를 걷는다
  * @example <WebPage pathname="/today" theme="dark"><TodayBody … /></WebPage>
  */
 export function WebPage({ pathname, theme, children }: { readonly pathname: string; readonly theme: WebTheme; readonly children: ReactNode }): React.JSX.Element {
   return (
     <AtNow>
-      <PageFrame
-        topBar={
-          <WebTopBar
-            pathname={pathname}
-            signedIn
-            theme={theme}
-            onToggleTheme={noop}
-            onSignInPress={noop}
-            accountActions={
-              <span className="block size-9 shrink-0 rounded-full">
-                <CharacterFace imageUrl={ADELE.imageUrl} name={ADELE.name} size={FACE_PX} overFrame />
-              </span>
-            }
-          />
-        }
-        noticeBar={<WebNoticeBar maspi={MASPI} notice={NOTICE} onNoticePress={noop} />}
-        footer={<WebFooter onOpenReleaseNotes={noop} />}
-      >
-        {children}
-      </PageFrame>
+      <div className="canvas-page">
+        <PageFrame
+          topBar={
+            <WebTopBar
+              pathname={pathname}
+              signedIn
+              theme={theme}
+              onToggleTheme={noop}
+              onSignInPress={noop}
+              accountActions={
+                <span className="block size-9 shrink-0 rounded-full">
+                  <CharacterFace imageUrl={ADELE.imageUrl} name={ADELE.name} size={FACE_PX} overFrame />
+                </span>
+              }
+            />
+          }
+          noticeBar={<WebNoticeBar maspi={MASPI} notice={NOTICE} onNoticePress={noop} />}
+          footer={<WebFooter onOpenReleaseNotes={noop} />}
+        >
+          {children}
+        </PageFrame>
+      </div>
       <div className="fixed right-7 bottom-7 z-30">
         <InventoryButton open={false} onPress={noop} />
       </div>

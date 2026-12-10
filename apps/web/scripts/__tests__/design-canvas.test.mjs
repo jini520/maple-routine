@@ -219,6 +219,18 @@ describe('테마 상자', () => {
     ])
     expect(css).not.toMatch(/<\/style/i)
   })
+
+  // 캔버스의 칸 문서는 캔버스 화면만큼 높아서, 창 높이(`100dvh`)에서 센 본문 최소 높이가 본문을 늘려 바닥글을 내린다
+  it('페이지 장면은 `canvas-page` 상자 안에 그려, 칸 문서 높이를 따라 본문이 늘지 않는다', () => {
+    const scenes = loaded.pages
+      .flatMap((page) => page.rows.flat())
+      .flatMap((board) => loaded.layout(board).cells.map((cell) => loaded.renderCell(cell)))
+      .filter((html) => html.includes('<main'))
+
+    expect(scenes.length).toBeGreaterThan(0)
+    expect(scenes.filter((html) => !/class="canvas-page"[^>]*>[\s\S]*<main/.test(html))).toEqual([])
+    expect(css).toContain('.canvas-page main{min-height:0}')
+  })
 })
 
 describe('화면 묶음', () => {
@@ -233,9 +245,14 @@ describe('화면 묶음', () => {
     expect(bundle.inputs.filter((input) => /node_modules\/(\.pnpm\/)?react(-dom)?@/.test(input))).toEqual([])
   })
 
-  // 캔버스는 화면 묶음을 제가 싣는 React 로 그린다. 묶음이 React 를 따로 실으면 훅이 두 React 에 나뉘어 던진다. 게임 그림은 앱과 함께 쓰는 폴더에 있다
-  it('캔버스의 React 로 그리고, 게임 그림을 앱과 함께 쓰는 `app/game-images/` 에서 읽는다', () => {
-    const document = { currentScript: { src: 'https://canvas.test/_f/1796800753-1000/project/web/js/screens.js' } }
+  // 캔버스는 화면 묶음을 제가 싣는 React 로 그린다. 묶음이 React 를 따로 실으면 훅이 두 React 에 나뉘어 던진다. 캔버스는 묶음을 `blob:`
+  // 주소로 실어서, 그 주소를 기준 삼아 그림 자리를 셈하면 묶음이 실리다 멈추고 캔버스 화면이 모두 빈다. 캔버스 파일은 캔버스 실행 파일
+  // (`artifact-type/`)과 같은 판 폴더의 `project/` 에서만 내주고, 게임 그림은 앱과 함께 쓰는 폴더에 있다
+  it('캔버스처럼 blob 주소로 실어도 멈추지 않고, 캔버스의 React 로 그리며, 게임 그림을 앱과 함께 쓰는 `app/game-images/` 에서 읽는다', () => {
+    const document = {
+      currentScript: { src: 'blob:https://canvas.test/0f8c2d6e' },
+      scripts: [{ src: 'blob:https://canvas.test/5a1e' }, { src: 'https://canvas.test/_f/1796800753-1000/artifact-type/dc-runtime.js' }],
+    }
     const context = vm.createContext({ React, ReactDOM, document, URL, console, setTimeout, clearTimeout })
     context.window = context
     vm.runInContext(bundle.text, context)

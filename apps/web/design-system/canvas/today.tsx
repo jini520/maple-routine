@@ -488,7 +488,7 @@ export const page: CanvasPage = {
           {
             name: 'today',
             width: PAGE_WIDTH,
-            height: 2060,
+            height: 2054,
             render: (theme) => (
               <WebPage pathname="/today" theme={theme}>
                 <TodayBody view={TODAY} fetchedAt={FETCHED_AT} party={shownOccurrences(TODAY.nextParty, SCENE_NOW)} partyNowMs={SCENE_NOW} />
@@ -511,11 +511,11 @@ export const page: CanvasPage = {
       ]),
       widgetBoard('web-today-shared', 'today · 위젯 · 공유 컨텐츠', [
         widget('메이플 ID 2개(데모 값)', 793, 312, () => shared(SHARED)),
-        widget('메이플 ID 5개 · 3개씩 넘김(메이플 ID 3~5번째는 지은 값)', 793, 429, () => shared(SHARED_FIVE)),
+        widget('메이플 ID 5개 · 3개씩 넘김(메이플 ID 3~5번째는 지은 값)', 793, 471, () => shared(SHARED_FIVE)),
       ]),
       widgetBoard('web-today-crystal', 'today · 위젯 · 결정석 판매', [
         widget('메이플 ID 2개 · 일반 월드만(데모 값)', 391, 312, () => crystal(CRYSTAL)),
-        widget('메이플 ID 5개 · 3개씩 넘김 · 챌린저스 있음(챌린저스 · 메이플 ID 3~5번째는 지은 값)', 391, 429, () => crystal(CRYSTAL_FIVE)),
+        widget('메이플 ID 5개 · 3개씩 넘김 · 챌린저스 있음(챌린저스 · 메이플 ID 3~5번째는 지은 값)', 391, 471, () => crystal(CRYSTAL_FIVE)),
       ]),
     ],
     [
@@ -524,20 +524,20 @@ export const page: CanvasPage = {
         widget('주간(데모 값)', 1200, 358, () => <RemainingScheduleWidget rows={SCHEDULE} initialCycle="weekly" />),
         widget('월간(데모 값)', 1200, 222, () => <RemainingScheduleWidget rows={SCHEDULE} initialCycle="monthly" />),
         widget('일일 · 남은 것 있음(남은 항목은 지은 값)', 1200, 442, () => <RemainingScheduleWidget rows={DAILY_LEFT} />),
-        widget('주간 · 남은 것 있음(남은 항목은 지은 값)', 1200, 462, () => <RemainingScheduleWidget rows={WEEKLY_LEFT} initialCycle="weekly" />),
-        widget('캐릭터가 적을 때 · 1캐릭터 · 주간', 1200, 207, () => <RemainingScheduleWidget rows={ONE_WEEKLY} initialCycle="weekly" />),
-        widget('캐릭터가 적을 때 · 2캐릭터 · 주간', 1200, 370, () => <RemainingScheduleWidget rows={TWO_WEEKLY} initialCycle="weekly" />),
+        widget('주간 · 남은 것 있음(남은 항목은 지은 값)', 1200, 460, () => <RemainingScheduleWidget rows={WEEKLY_LEFT} initialCycle="weekly" />),
+        widget('캐릭터가 적을 때 · 1캐릭터 · 주간', 1200, 206, () => <RemainingScheduleWidget rows={ONE_WEEKLY} initialCycle="weekly" />),
+        widget('캐릭터가 적을 때 · 2캐릭터 · 주간', 1200, 369, () => <RemainingScheduleWidget rows={TWO_WEEKLY} initialCycle="weekly" />),
         widget('캐릭터가 적을 때 · 1캐릭터 · 일일', 1200, 190, () => <RemainingScheduleWidget rows={TAYO_DAILY_LEFT} />),
         widget('캐릭터가 적을 때 · 2캐릭터 · 일일', 1200, 313, () => <RemainingScheduleWidget rows={TWO_DAILY} />),
       ]),
       widgetBoard('web-today-next-party', 'today · 위젯 · 다음 파티 스케줄', [
         widget('가장 가까운 회차 하나 · 며칠 뒤 · 메모 없음(데모 값)', 1200, 169, () => nextParty(NEXT_PARTY)),
-        widget('오늘 회차 둘 · 메모 있음(같은 날 21:00 회차와 메모는 지은 값)', 1200, 342, () => nextParty(TODAY_PARTIES)),
+        widget('오늘 회차 둘 · 메모 있음(같은 날 21:00 회차와 메모는 지은 값)', 1200, 331, () => nextParty(TODAY_PARTIES)),
         widget('보스가 많을 때 · 고리 한 줄에 열이 더 필요한 칸은 두 열을 차지하고, 자리가 없으면 다음 줄(지은 값)', 1200, 249, () => nextParty(MANY_BOSSES)),
       ]),
     ],
     [
-      widgetBoard('web-today-weekly-income', 'today · 위젯 · 이번 주 수입', [widget('데모 값', 793, 263, () => <WeeklyIncomeWidget view={TODAY.weeklyIncome} />)]),
+      widgetBoard('web-today-weekly-income', 'today · 위젯 · 이번 주 수입', [widget('데모 값', 793, 261, () => <WeeklyIncomeWidget view={TODAY.weeklyIncome} />)]),
       widgetBoard('web-today-top-price', 'today · 위젯 · 이번 주 최고가', [widget('데모 값', 391, 123, () => <TopPriceWidget item={TODAY.topItem} />)]),
       widgetBoard('web-today-unpriced', 'today · 위젯 · 가격 미입력', [widget('데모 값', 391, 124, () => <UnpricedWidget count={TODAY.unpricedCount} />)]),
     ],

@@ -11,9 +11,9 @@ export const SceneClockContext = createContext<number | null>(null)
 const OPENED_AT_MS = Date.now()
 
 /**
- * 장면의 시각(epoch ms). 웹 부품의 `useNowMs` 와 같은 꼴이고 간격은 쓰지 않는다
- * @example const nowMs = useNowMs(1000)
+ * 장면의 시각(epoch ms). 웹 부품이 넘기는 간격 인자는 받지 않는다. 장면의 시각은 흐르지 않기 때문이다
+ * @example const nowMs = useNowMs()
  */
-export function useNowMs(_intervalMs: number): number {
+export function useNowMs(): number {
   return useContext(SceneClockContext) ?? OPENED_AT_MS
 }
