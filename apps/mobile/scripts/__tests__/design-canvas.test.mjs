@@ -463,6 +463,45 @@ describe('캔버스 화면', () => {
     expect(loaded.renderCell(cell).match(/data-testid="inventory-cell-\d+"/g)).toHaveLength(5)
   }, 120_000)
 
+  // 연 계산 기록은 계산기에 지금 열린 값이다. 두 장면이 보스를 따로 적으면 연 기록의 합계와 계산기의 합계가 갈린다
+  it('유틸리티의 계산기 합계는 연 계산 기록의 합계와 같고, 보스가 없는 캐릭터를 골라도 같다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const cells = loaded.pages
+      .find((page) => page.name === 'App/유틸리티')
+      .rows.flat()
+      .filter((board) => board.kind === 'screens')
+      .flatMap((board) => loaded.layout(board).cells)
+    const render = (label) => renderInDom(cells.find((cell) => cell.label === label).render())
+    const calculator = await render('머쉬맘 · 주간 보스 수입 계산기')
+    const empty = await render('머쉬맘 · 주간 보스 수입 계산기 · 보스 없음')
+    const records = await render('머쉬맘 · 계산 기록')
+    const opened = [...records.querySelectorAll('[data-testid^="calculator-record-"]')].filter((row) => row.textContent.includes('열려 있음'))
+    const total = calculator.querySelector('[data-testid="calculator-total"]').textContent
+
+    expect(total).toMatch(/억/)
+    expect(opened).toHaveLength(1)
+    expect([opened[0].querySelector('.text-lg').textContent, empty.querySelector('[data-testid="calculator-total"]').textContent]).toEqual([total, total])
+  }, 120_000)
+
+  // MASPI 목록과 상세는 같은 날의 시세를 그린다. 따로 적으면 목록에서 누른 아이템의 값이 상세에서 바뀐다
+  it('유틸리티의 MASPI 상세 장면은 소비 목록 장면의 그 아이템 줄과 기준가 · 범위가 같다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const cells = loaded.pages
+      .find((page) => page.name === 'App/유틸리티')
+      .rows.flat()
+      .filter((board) => board.kind === 'screens')
+      .flatMap((board) => loaded.layout(board).cells)
+    const render = (label) => renderInDom(cells.find((cell) => cell.label === label).render())
+    const list = await render('머쉬맘 · MASPI · 소비')
+    const detail = await render('머쉬맘 · MASPI 상세 · 신념의 연마석')
+    const row = list.querySelector('[data-testid="market-row-faith_whetstone"]')
+    const price = detail.querySelector('[data-testid="maspi-item-price"]').textContent
+    const range = [...detail.querySelectorAll('.text-xs.font-semibold')].find((label) => label.textContent === '범위').parentElement.nextElementSibling.textContent
+
+    expect(row.textContent).toContain(price)
+    expect(row.textContent).toContain(`범위 ${range}`)
+  }, 120_000)
+
   // 캔버스 하나에 파일 512 개까지 둔다. 캔버스 화면 · 그림 · 두 디자인 시스템이 함께 든다
   it('캔버스 색인과 캔버스 화면은 캔버스 화면마다 한 파일이고, 색인의 크기가 그린 크기와 같다', async () => {
     const loaded = await loadCanvas(ROOT)
