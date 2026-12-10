@@ -111,7 +111,6 @@ function nextFrame(): Promise<void> {
  * 장면을 그린 뒤 단추를 차례로 누르는 상자. 창의 단계와 팝오버를 코드가 여는 그대로 연다. 글꼴을 다 실은 뒤 누른다. 팝오버는 누를 때 잰
  * 단추 자리에 서기 때문이다. 단추를 찾지 못하면 칸 위에 빨간 글로 그 이름을 적는다. 정적 HTML 에 누를 이름을 적어 두어 테스트가 첫 단추를
  * 본다. 캔버스는 칸을 눌러도 부품에 누르기를 넘기지 않아서 연 팝오버가 닫히지 않는다
- * @param after 다 누른 뒤 장면에 하는 일. 보드를 끝까지 넘기는 것처럼 단추가 없는 일이다
  * @example <Pressed names={['수정']}>{scene}</Pressed>
  */
 export function Pressed({
@@ -120,6 +119,7 @@ export function Pressed({
   children,
 }: {
   readonly names?: readonly string[]
+  /** 다 누른 뒤 장면에 하는 일. 보드를 끝까지 넘기는 것처럼 단추가 없는 일 */
   readonly after?: (root: HTMLElement) => void
   readonly children: ReactNode
 }): React.JSX.Element {
