@@ -57,4 +57,27 @@ describe('AdUnit', () => {
 
     expect(window.adsbygoogle).toEqual([{}])
   })
+
+  // 스크립트가 이미 실렸으면 요청이 그 자리에서 처리되고, 크기를 못 고르면 오류를 던진다. 그 오류가 효과 밖으로 나가면 React 가 페이지 전체를 지운다
+  it('광고 요청이 오류를 던져도 페이지는 그대로 그린다', () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+    window.adsbygoogle = {
+      push: () => {
+        throw new Error('No slot size for availableWidth=33')
+      },
+    } as unknown as object[]
+
+    act(() =>
+      root.render(
+        <main>
+          본문
+          <AdUnit client="ca-pub-1234567890123456" slot="1111111111" width={160} height={600} test />
+        </main>,
+      ),
+    )
+
+    expect(host.querySelector('main')?.textContent).toBe('본문')
+    expect(ins()).not.toBeNull()
+    error.mockRestore()
+  })
 })

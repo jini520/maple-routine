@@ -34,7 +34,12 @@ export function AdUnit({
   useEffect(() => {
     if (requested.current) return
     requested.current = true
-    ;(window.adsbygoogle ??= []).push({})
+    // 스크립트가 이미 실렸으면 요청이 그 자리에서 처리되어 오류를 던질 수 있다. 효과 밖으로 나가면 React 가 페이지 전체를 지운다.
+    try {
+      ;(window.adsbygoogle ??= []).push({})
+    } catch (error) {
+      console.error(error)
+    }
   }, [])
 
   return (
