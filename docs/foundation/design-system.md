@@ -403,7 +403,7 @@
 | `apps/web/src/components/molecules/LoadingState.tsx` | 불러오는 중의 `panel` 판. 앱 `LoadingState` 와 같이 링과 흐린 글이고, 크기 `inline`(링 24 · 글 12) · `page`(링 32 · 글 14 · 높이 132 부터) 둘이다 |
 | `apps/web/src/components/molecules/WidgetSelect.tsx` | 제목 줄 오른쪽의 드롭다운. 앱 `WidgetSelect` 와 같이 고른 보기의 그림 · 이름과 ▾ 이고, 누르면 오른쪽 끝을 맞춰 목록이 뜬다. MASPI 의 소비 월드 고르개다 |
 | `apps/web/src/components/atoms/SparkLine.tsx` | 눈금 없는 작은 꺾은선. 앱 `SparkLine` 과 같이 옅은 채움과 끝 점을 고를 수 있다. 공지 줄의 MASPI 칩 · MASPI 카드 · 아이템 줄이 쓴다 |
-| `apps/web/src/components/molecules/AnchoredPopover.tsx` · `apps/web/src/lib/use-popover-anchor.ts` | 누른 자리에 붙는 팝오버 틀과 여닫는 훅. `popover` 색 · 그림자 한 겹 · 둥근 꼬리이고 앵커에서 12 떨어진다. 화면 아래로 넘치면 앵커 위로 올리고, 창 밖 누르기 · Esc · 바깥 스크롤로 닫는다([[ADR-335]] 결정 6). 가둘 가로 범위(`bounds`)를 주면 판을 그 안으로 밀고 꼬리는 그대로 앵커를 가리킨다 |
+| `apps/web/src/components/molecules/AnchoredPopover.tsx` · `apps/web/src/lib/use-popover-anchor.ts` · `apps/web/src/lib/fixed-frame.ts` | 누른 자리에 붙는 팝오버 틀과 여닫는 훅, 판의 기준 상자를 재는 함수. `popover` 색 · 그림자 한 겹 · 둥근 꼬리이고 앵커에서 12 떨어진다. 자리와 넘침은 판의 기준 상자 안에서 센다. 기준 상자 아래로 넘치면 앵커 위로 올리고, 창 밖 누르기 · Esc · 바깥 스크롤로 닫는다([[ADR-335]] 결정 6). 가둘 가로 범위(`bounds`)를 주면 판을 그 안으로 밀고 꼬리는 그대로 앵커를 가리킨다 |
 | `apps/web/src/components/atoms/DonutRing.tsx` | 비중 도넛. 앱 `DonutRing` 과 같은 core `lib/donut-paths.ts` 로 조각 사이 틈 · 둥근 모서리를 그리고, 조각이 없으면 `hover` 색 링이다. 계산기 합계 카드는 `--color-donut-slice-*` 로 칠한다 |
 | `apps/web/src/components/molecules/CharacterRail.tsx` | 초상화 레일. 앱 레일과 같은 칸(68 × 70 · 얼굴 40 · 빈 링 2 · 얼굴 아래를 도는 레벨과 이름)이고 고른 칸만 `accent` 링, 나머지는 30% 로 흐리다. 옆으로 굴리지 않고 줄을 바꿔 쌓는다 |
 | `apps/web/src/components/atoms/Skeleton.tsx` | 값을 읽는 동안의 `field` 막대. 앱 `Skeleton` 과 같이 0.9초에 0.45 까지 옅어졌다 돌아오고(`globals.css` 의 `skeleton-pulse`), 모션 줄이기를 켜면 멈춘다 |

@@ -5,7 +5,7 @@
  */
 import { pickBannerNotice } from '@maple-routine/core/features/notice/pick-banner-notice'
 import type { MaspiResponse } from '@maple-routine/core/server/market'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { InventoryButton } from '../../src/components/atoms/InventoryButton'
 import { CharacterFace } from '../../src/components/molecules/CharacterFace'
@@ -94,5 +94,66 @@ export function WebPage({
         </div>
       ) : null}
     </AtNow>
+  )
+}
+
+/** 이름이 `name` 인 단추. 접근 이름(`aria-label`)이 있으면 그것을, 없으면 글을 본다 */
+function buttonNamed(root: HTMLElement, name: string): HTMLButtonElement | undefined {
+  return [...root.querySelectorAll('button')].find((button) => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === name)
+}
+
+/** 다음 그림 한 장. 누른 단추가 연 창 · 팝오버가 자리를 잡은 뒤 다음 단추를 누른다 */
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => resolve()))
+}
+
+/**
+ * 장면을 그린 뒤 단추를 차례로 누르는 상자. 창의 단계와 팝오버를 코드가 여는 그대로 연다. 글꼴을 다 실은 뒤 누른다. 팝오버는 누를 때 잰
+ * 단추 자리에 서기 때문이다. 단추를 찾지 못하면 칸 위에 빨간 글로 그 이름을 적는다. 정적 HTML 에 누를 이름을 적어 두어 테스트가 첫 단추를
+ * 본다. 캔버스는 칸을 눌러도 부품에 누르기를 넘기지 않아서 연 팝오버가 닫히지 않는다
+ * @example <Pressed names={['수정']}>{scene}</Pressed>
+ */
+export function Pressed({
+  names = [],
+  after,
+  children,
+}: {
+  readonly names?: readonly string[]
+  /** 다 누른 뒤 장면에 하는 일. 보드를 끝까지 넘기는 것처럼 단추가 없는 일 */
+  readonly after?: (root: HTMLElement) => void
+  readonly children: ReactNode
+}): React.JSX.Element {
+  const root = useRef<HTMLDivElement>(null)
+  const [missing, setMissing] = useState<string | null>(null)
+  // 장면은 한 번 그리고 바뀌지 않는다. 누르기도 처음 그린 뒤 한 번이라, 처음 받은 이름과 할 일을 든다.
+  const plan = useRef({ names, after })
+  useEffect(() => {
+    let stopped = false
+    void (async () => {
+      await document.fonts.ready
+      for (const name of plan.current.names) {
+        await nextFrame()
+        if (stopped || root.current === null) return
+        const button = buttonNamed(root.current, name)
+        if (button === undefined) {
+          setMissing(name)
+          return
+        }
+        button.click()
+      }
+      await nextFrame()
+      if (!stopped && root.current !== null) plan.current.after?.(root.current)
+    })()
+    return () => {
+      stopped = true
+    }
+  }, [])
+  return (
+    <div ref={root} data-canvas-press={JSON.stringify(names)} style={{ display: 'contents' }}>
+      {children}
+      {missing === null ? null : (
+        <p style={{ position: 'fixed', top: 8, left: 8, zIndex: 100, margin: 0, color: '#dc2626', font: '700 16px sans-serif' }}>누를 단추가 없다: {missing}</p>
+      )}
+    </div>
   )
 }

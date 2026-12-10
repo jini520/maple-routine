@@ -3,6 +3,8 @@
 import { CARET_HEIGHT, CARET_WIDTH } from '@maple-routine/core/lib/popover-anchor'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
+import { fixedFrameOf } from '../../lib/fixed-frame'
+
 /** 앵커와 팝오버 판 사이. 꼬리(높이 7)가 이 사이에 든다 */
 const GAP = 12
 /** 화면 끝과 판 사이에 남기는 여백 */
@@ -74,7 +76,7 @@ export function PopoverCaret({
 
 /**
  * 누른 자리에 붙는 팝오버 판. 밝은 `popover` 바탕 · 그림자 한 겹 · 앵커를 가리키는 둥근 꼬리다. 그림자는 꼬리까지 두르게 판의 모양을 따른다. 바깥을 누르거나 Esc 를 누르거나 뒤가
- * 굴러가면 닫는다. 창 안의 스크롤 상자가 자르지 않게 화면 기준으로 띄운다.
+ * 굴러가면 닫는다. 창 안의 스크롤 상자가 자르지 않게 화면 기준으로 띄우고, 자리와 넘침은 판의 기준 상자(`fixedFrameOf`) 안에서 센다.
  *
  * 처음 한 번은 보이지 않게 그려 판의 크기를 잰 뒤 자리를 잡는다. 크기를 모르면 가운데 맞춤과 위로 뒤집기를 정할 수 없다.
  *
@@ -110,13 +112,14 @@ export function AnchoredPopover({
   useLayoutEffect(() => {
     const element = box.current
     if (element === null) return
+    const frame = fixedFrameOf(element)
     setPlacement(
       placePopover(
-        anchorRect,
+        { left: anchorRect.left - frame.left, right: anchorRect.right - frame.left, top: anchorRect.top - frame.top, bottom: anchorRect.bottom - frame.top },
         { width: element.offsetWidth, height: element.offsetHeight },
         align,
-        { width: window.innerWidth, height: window.innerHeight },
-        bounds,
+        { width: frame.width, height: frame.height },
+        bounds === undefined ? undefined : { left: bounds.left - frame.left, right: bounds.right - frame.left },
       ),
     )
   }, [anchorRect, align, bounds])

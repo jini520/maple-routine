@@ -46,6 +46,9 @@ export const LABEL_HEIGHT = 28
 /** 웹 페이지 한 장의 폭. Figma 웹 페이지 프레임의 폭이다 */
 export const PAGE_WIDTH = 1440
 
+/** 창 · 팝오버 장면을 자르는 화면 한 장의 높이. 1440 폭 노트북 창 하나이고, 웹 화면 CSS 가 `dvh` 를 이 높이로 센다 */
+export const VIEWPORT_HEIGHT = 1006
+
 /** 열 머리의 테마 이름. Figma 프레임 이름의 것이다 */
 export const THEME_LABELS: Readonly<Record<WebTheme, string>> = { light: 'Light', dark: 'Dark' }
 
