@@ -215,18 +215,18 @@ export const page: CanvasPage = {
     [board('web-inventory-collapsed', '인벤토리 · 접힘', [windowScene('접으면 머리 한 줄만 남는다', 'cashbook', { moved: null, collapsed: true })])],
     [
       board('web-inventory-modals', '인벤토리 · 칸 메뉴가 여는 창', [
-        modal('아이템 판매 · 소비', 480, 640, () => <InventorySaleModal cell={LIFE} owner={OWNER_LABEL} onSave={saved} onClose={noop} />),
-        modal('아이템 판매 · 기타 조각', 480, 660, () => <InventorySaleModal cell={FRAGMENT} owner={OWNER_LABEL} onSave={saved} onClose={noop} />),
-        modal('아이템 판매 · 장비', 480, 620, () => <InventorySaleModal cell={BELT_CELL} owner={OWNER_LABEL} onSave={saved} onClose={noop} />),
-        modal('아이템 수정', 480, 440, () => <InventoryEditModal cell={LIFE} owner={OWNER_LABEL} onSave={saved} onClose={noop} />),
-        modal('아이템 넣기 · 처음', 480, 400, () => <InventoryAddModal owners={OWNERS} onSave={saved} onClose={noop} />),
-        modal('아이템 넣기 · 다 고름', 480, 440, () => (
+        modal('아이템 판매 · 소비', 480, 591, () => <InventorySaleModal cell={LIFE} owner={OWNER_LABEL} onSave={saved} onClose={noop} />),
+        modal('아이템 판매 · 기타 조각', 480, 571, () => <InventorySaleModal cell={FRAGMENT} owner={OWNER_LABEL} onSave={saved} onClose={noop} />),
+        modal('아이템 판매 · 장비', 480, 551, () => <InventorySaleModal cell={BELT_CELL} owner={OWNER_LABEL} onSave={saved} onClose={noop} />),
+        modal('아이템 수정', 480, 365, () => <InventoryEditModal cell={LIFE} owner={OWNER_LABEL} onSave={saved} onClose={noop} />),
+        modal('아이템 넣기 · 처음', 480, 333, () => <InventoryAddModal owners={OWNERS} onSave={saved} onClose={noop} />),
+        modal('아이템 넣기 · 다 고름', 480, 373, () => (
           <InventoryAddModal owners={OWNERS} initial={{ ownerKey: `${DEMO_MAPLE_ID}|scania`, item: catalogItem('life_whetstone'), quantityText: '10' }} onSave={saved} onClose={noop} />
         )),
-        modal('사냥 전리품 판매', 480, 860, () => (
+        modal('사냥 전리품 판매', 480, 760, () => (
           <HuntFragmentSaleModal characters={CHARACTERS} loadFragmentStorage={loadFragmentStorage} onSave={saved} onSaveMany={saved} onClose={noop} />
         )),
-        modal('아이템 삭제 확인', 400, 360, () => <InventoryDeleteConfirm cell={LIFE} owner={OWNER_LABEL} onDelete={noop} onClose={noop} />),
+        modal('아이템 삭제 확인', 400, 328, () => <InventoryDeleteConfirm cell={LIFE} owner={OWNER_LABEL} onDelete={noop} onClose={noop} />),
       ]),
     ],
   ],
