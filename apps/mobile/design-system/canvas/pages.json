@@ -66,6 +66,9 @@
       "owns": [
         "cashbook/",
         "trade-history/"
+      ],
+      "uses": [
+        "inventory/InventorySaleSheet.tsx"
       ]
     },
     "App/통계": {
@@ -78,6 +81,10 @@
       "file": "inventory",
       "owns": [
         "inventory/"
+      ],
+      "uses": [
+        "cashbook/sheet-fields.tsx",
+        "cashbook/income/form-shared.tsx"
       ]
     },
     "App/유틸리티": {
