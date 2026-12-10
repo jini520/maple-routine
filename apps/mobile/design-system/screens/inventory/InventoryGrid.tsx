@@ -31,6 +31,14 @@ const SCREEN_PADDING = 16
 /** 재기 전의 격자 폭. 기기 콘텐츠 폭에서 화면 좌우 여백을 뺀 값이다 */
 const DEVICE_GRID_WIDTH = DESIGN_SCREEN_LAYOUT.contentWidthPx - SCREEN_PADDING * 2
 
+/** 칸의 한 변(px) */
+function cellSizeOf(gridWidth: number): number {
+  return (gridWidth - PANEL_PADDING * 2 - GAP * (COLUMNS - 1)) / COLUMNS
+}
+
+/** 디자인 기기에서 칸의 한 변(px). 부품 칸이 화면의 칸과 같은 크기로 그린다 */
+export const DEVICE_CELL_SIZE = cellSizeOf(DEVICE_GRID_WIDTH)
+
 /** 판이 닿는 아래 끝. 앱처럼 창 높이에서 안전영역 · 하단 바가 먹는 높이 · 아래 여백을 뺀다 */
 const GRID_BOTTOM_PX =
   DESIGN_SCREEN_LAYOUT.windowHeightPx -
@@ -168,7 +176,7 @@ export function InventoryGrid(props: Parameters<typeof AppInventoryGrid>[0]): Re
   const [node, setNode] = useState<HTMLDivElement | null>(null)
   const { width, top } = useGridBox(node)
 
-  const size = (width - PANEL_PADDING * 2 - GAP * (COLUMNS - 1)) / COLUMNS
+  const size = cellSizeOf(width)
   const fitRows = top === null ? 0 : Math.floor((GRID_BOTTOM_PX - top - PANEL_PADDING * 2 + GAP) / (size + GAP))
   const rows = Math.max(Math.ceil(props.cells.length / COLUMNS), fitRows, 1)
   const empties = rows * COLUMNS - props.cells.length

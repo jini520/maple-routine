@@ -26,7 +26,7 @@ import { Text } from '../parts/atoms/Text'
 import { FaqSheet } from '../parts/organisms/FaqSheet'
 import { InventoryAddSheet } from '../screens/inventory/InventoryAddSheet'
 import { InventoryEditSheet } from '../screens/inventory/InventoryEditSheet'
-import { CellView, EmptyCell } from '../screens/inventory/InventoryGrid'
+import { CellView, DEVICE_CELL_SIZE, EmptyCell } from '../screens/inventory/InventoryGrid'
 import { InventoryItemBlock, InventorySaleSheet } from '../screens/inventory/InventorySaleSheet'
 import { CellMenu, InventoryDeleteModal, InventoryScreen, type InventoryScene } from '../screens/inventory/InventoryScreen'
 import { InventoryTabs } from '../screens/inventory/InventoryTabs'
@@ -146,9 +146,6 @@ function inventoryScene(name: string, scene: InventoryScene, overlay?: ReactNode
   }
 }
 
-/** 칸의 한 변. 기기 폭에서 화면 여백 · 판 안 여백 · 칸 사이를 빼고 다섯으로 나눈 값이다 */
-const CELL_SIZE = (358 - 10 * 2 - 6 * 4) / 5
-
 /** 부품 하나의 칸. 장면의 시각 상자 안에 그린다 */
 function part(name: string, width: number, height: number, render: () => ReactNode): PartItem {
   return { name, width, height, render: () => <AtNow>{render()}</AtNow> }
@@ -160,9 +157,9 @@ const CARET_SHOWN = CARET_HEIGHT - CARET_OVERLAP
 const MENU_HEIGHT = 40 * 3 + 6 * 2
 
 const PARTS_ITEMS: readonly PartItem[] = [
-  part('InventoryCell · 여러 자리', CELL_SIZE, CELL_SIZE, () => <CellView cell={LIFE} size={CELL_SIZE} face={DATA.faces[LIFE.faceOcid ?? ''] ?? null} index={0} onPress={noop} />),
-  part('InventoryCell · 한 자리', CELL_SIZE, CELL_SIZE, () => <CellView cell={FAITH} size={CELL_SIZE} face={DATA.faces[FAITH.faceOcid ?? ''] ?? null} index={0} onPress={noop} />),
-  part('InventoryEmptyCell', CELL_SIZE, CELL_SIZE, () => <EmptyCell size={CELL_SIZE} />),
+  part('InventoryCell · 여러 자리', DEVICE_CELL_SIZE, DEVICE_CELL_SIZE, () => <CellView cell={LIFE} size={DEVICE_CELL_SIZE} face={DATA.faces[LIFE.faceOcid ?? ''] ?? null} index={0} onPress={noop} />),
+  part('InventoryCell · 한 자리', DEVICE_CELL_SIZE, DEVICE_CELL_SIZE, () => <CellView cell={FAITH} size={DEVICE_CELL_SIZE} face={DATA.faces[FAITH.faceOcid ?? ''] ?? null} index={0} onPress={noop} />),
+  part('InventoryEmptyCell', DEVICE_CELL_SIZE, DEVICE_CELL_SIZE, () => <EmptyCell size={DEVICE_CELL_SIZE} />),
   part('InventoryTabs', 358, 32, () => (
     <InventoryTabs testID="inventory-tabs" options={INVENTORY_TABS} selected="all" onSelect={noop} labelOf={inventoryTabLabelOf} />
   )),
