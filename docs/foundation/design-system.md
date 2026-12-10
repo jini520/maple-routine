@@ -366,7 +366,8 @@
 | `apps/web/src/components/molecules/SubTabs.tsx` | 상단 바 둘째 줄의 2차 메뉴 |
 | `apps/web/src/components/organisms/WebTopBar.tsx` | 상단 바. 동작은 [내비게이션](./navigation.md) 의 `웹` 에 있다 |
 | `apps/web/src/components/organisms/WebFooter.tsx` | 모든 페이지 끝의 footer |
-| `apps/web/src/components/templates/PageFrame.tsx` | 상단 바 · 공지 줄 · 본문 · footer 를 쌓는 페이지 틀 |
+| `apps/web/src/components/templates/PageFrame.tsx` | 상단 바 · 공지 줄 · 공지 줄 아래 광고 자리 · 본문 · footer 를 쌓는 페이지 틀. 양쪽 여백 광고는 본문 판에 놓는다 |
+| `apps/web/src/components/atoms/AdUnit.tsx` | 크기를 못박은 AdSense 광고 단위 하나. 놓는 자리와 크기는 [광고](../features/ads.md) 의 `## 웹` 에 있다 |
 | `apps/web/src/components/organisms/WebNoticeBar.tsx` | 상단 바 아래의 공지 줄(MASPI 칩 · 최근 앱 공지). 동작은 [공지](../features/notice.md) 의 `## 웹` 에 있다 |
 | `apps/web/src/components/organisms/ModalFrame.tsx` | 가운데 창의 바탕. 어두운 막 · 폭 · 둥근 판과 창 밖 누르기 · Esc 닫기다. 열려 있는 동안 `<html data-modal-open>` 을 걸어 뒤 페이지의 스크롤을 잠그고, 사라질 스크롤 막대의 폭을 `--scrollbar-gap` 에 넣는다. `WebModal` · 알림 창 · 진입 창 · 잠금 창이 이 위에 선다 |
 | `apps/web/src/components/organisms/WebModal.tsx` | 가운데 모달의 틀. 폭 400 · 480 · 720, 오른쪽 위 X · 창 밖 누르기 · Esc 로 닫는다([[ADR-335]] 결정 4). 버튼 줄(`footer`)은 스크롤 밖 맨 아래에 남는다. `onOpenFaq` 를 주면 제목 옆에 그 자리의 FAQ 를 여는 물음표가 선다 |
@@ -408,7 +409,7 @@
 | `apps/web/src/components/atoms/Skeleton.tsx` | 값을 읽는 동안의 `field` 막대. 앱 `Skeleton` 과 같이 0.9초에 0.45 까지 옅어졌다 돌아오고(`globals.css` 의 `skeleton-pulse`), 모션 줄이기를 켜면 멈춘다 |
 | `apps/web/src/components/organisms/TimePopover.tsx` · `CalendarPopover.tsx` | 시각 휠 팝오버 · 달력 팝오버. 휠은 위아래 화살표 · 마우스 휠 · 이웃 칸 누르기로 돌리고 `확인` 으로 정한다. 시 · 분 값은 앱 `TimeWheel` 과 같은 `packages/core/lib/time-wheel-values.ts` 다 |
 | `apps/web/src/components/atoms/Switch.tsx` | 켜고 끄는 스위치. 앱 `Switch` 와 같은 두 크기(`sm` 28 × 16 · `md` 44 × 24)다 |
-| `apps/web/scripts/check-export.mjs` | 내보낸 HTML · CSS 가 다른 출처를 부르지 않는지, 테마 스크립트가 `<head>` 에 있는지 본다. `pnpm build:web` 이 빌드 뒤에 돌린다 |
+| `apps/web/scripts/check-export.mjs` | 내보낸 HTML · CSS 가 다른 출처를 부르지 않는지, 테마 스크립트가 `<head>` 에 있는지 본다. 다른 출처 가운데 Google 광고 스크립트는 광고를 띄우는 페이지에서만 허락한다. `pnpm build:web` 이 빌드 뒤에 돌린다 |
 | `apps/web/scripts/design-system.mjs` · `design-tokens.mjs` · `apps/web/design-system/` | 웹 디자인 시스템 아티팩트에 올릴 부품 묶음 · 미리보기 카드 · `tokens.json` · 글꼴 파일을 웹 코드에서 만든다. 쓰는 법은 `design-system/figma.md` 의 `웹 디자인 시스템 다시 올리기` 다 |
 
 부품 폴더는 앱처럼 `atoms` · `molecules` · `organisms` · `templates` 넷이다. 부품의 그림은 웹 디자인 시스템 아티팩트에 코드를 묶어 올린
@@ -528,10 +529,11 @@ Chrome 은 그림이 스크롤 막대를 뺀 화면 안에 다 들어오지 않�
 | 위 여백 | 24 |
 | 상단 바(`WebTopBar`) | 86. 2차 메뉴가 없는 페이지도 같다([[ADR-335]] 결정 27) |
 | 공지 줄(`WebNoticeBar`) | 위 13 · 높이 54 · 아래 19. 앱 공지가 없어도 자리는 그대로 둔다 |
-| 본문 | 위끝 196. 최소 높이 `calc(100dvh - 472px)` |
+| 공지 줄 아래 광고 | 970 × 90 · 아래 19. 그 자리의 광고 단위 ID 를 넣고 빌드했을 때만 있다([광고](../features/ads.md) 의 `## 웹`) |
+| 본문 | 위끝 196, 광고 자리가 있으면 305. 최소 높이 `calc(100dvh - 472px)`, 광고 자리가 있으면 `calc(100dvh - 581px)` |
 | footer(`WebFooter`) | 본문 아래 48. 단풍잎 칸은 footer 위끝에서 228 아래에 높이 120 이다 |
 
-본문 최소 높이는 화면 높이에서 본문 위끝 196, footer 위 여백 48, 단풍잎 칸 위끝 228 을 뺀 값이다. 내용이 짧아도 스크롤 맨 위에서
+본문 최소 높이는 화면 높이에서 본문 위끝(196 · 305), footer 위 여백 48, 단풍잎 칸 위끝 228 을 뺀 값이다. 내용이 짧아도 스크롤 맨 위에서
 단풍잎 칸이 보이지 않게 하려는 것이다([[ADR-335]] 결정 8). 고정 값으로 두면 더 큰 화면에서 단풍잎 칸이 올라온다.
 
 틀의 바깥 판은 창 밖으로 나간 것을 자르고(`overflow-x: clip`) 본문 폭 1200 보다 좁아지지 않는다. 그래서 페이지는 창이 1200 보다
@@ -561,7 +563,7 @@ footer 는 로고와 소개 한 줄, `안내` · `문의 · 버그 제보` · `�
 | `apps/mobile/src/__tests__/mask-policy.test.ts` | 마스크 라이브러리 패치 |
 | `apps/mobile/src/__tests__/period-stepper-policy.test.ts` | 기간 이동 줄을 화면이 직접 그리지 않는가 |
 | `apps/web/src/theme/__tests__/theme-boot.test.ts` | 웹: 고른 테마가 없으면 기기 설정을, 있으면 그 값을 거는가. 저장소를 못 읽는 브라우저 · 기기 설정 바뀜 · 다른 탭에서 고름 |
-| `apps/web/scripts/__tests__/check-export.test.mjs` | 웹: 내보낸 파일이 다른 출처의 스크립트 · 스타일시트 · CSS url 을 부르지 않는가, 테마 스크립트가 `<head>` 에 있는가 |
+| `apps/web/scripts/__tests__/check-export.test.mjs` | 웹: 내보낸 파일이 다른 출처의 스크립트 · 스타일시트 · CSS url 을 부르지 않는가, Google 광고 스크립트는 광고를 띄우는 페이지에만 있는가, 테마 스크립트가 `<head>` 에 있는가 |
 | `apps/web/src/theme/__tests__/cursors.test.ts` | 웹: 빌드한 CSS 에서 기본 · 글자 칸 커서가 그림 파일을 가리키는가, 그 그림에 투명한 여백이 없는가, 그 그림 · 핫스팟이 `AnimatedCursor` 의 판과 같은가, 브라우저 기본 스타일이 다시 거는 시스템 커서를 덮는가, 손가락 · 글자 칸 · 기본 커서를 변수 없이 바로 적은 규칙이 없는가, 커서 변수를 읽는 규칙마다 그림 종류를 적는가, 막힌 단추에 손가락이 걸리지 않는가, 화면 끝 속성이 기본 · 글자 칸 변수를 숨기는가 |
 
 부품마다의 테스트는 각 ADR 의 `테스트` 표에 있다.
