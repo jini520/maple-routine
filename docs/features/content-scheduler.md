@@ -65,14 +65,14 @@ core 소스(`packages/core/`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/content/page.tsx` · `content-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 그린다. 앱 `ContentScreen` 과 같은 쿼리 · 스토어로 캐릭터(공유 탭은 메이플 ID)마다 카드 내용을 만든다 |
+| `app/content/page.tsx` · `content-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 그린다. 앱 `ContentScreen` 과 같은 쿼리 · 스토어로 캐릭터(공유 탭은 메이플 ID)마다 카드 내용을 만든다. 컨텐츠 관리 창이 쓰는 캐릭터 · 추적 목록 · 메이플 ID 소속과 저장을 읽어 창에 넘긴다 |
 | `components/templates/ContentSchedulerBody.tsx` | 제목 줄 · 탭 · 상태별 본문 · 카드 격자 |
 | `components/organisms/ScheduleCard.tsx` | 스케줄러 카드 판 · 캐릭터 머리 · 묶음 제목 · 카드 안 안내. 보스 스케줄러와 같이 쓴다 |
 | `components/organisms/ContentScheduleCard.tsx` | 메이플 ID 머리 · 묶음 목록 · 카드가 차지할 열 수 |
 | `components/molecules/ContentRow.tsx` | 그림 카드 줄(56)과 상태 배지 · 진행률 바 · 관리 체크 |
 | `components/atoms/RowArt.tsx` | 줄 왼쪽에 반투명으로 까는 그림. 보스 줄과 같이 쓴다 |
 | `components/organisms/MasonryGrid.tsx` · `lib/masonry.ts` | 카드 벽돌 격자. 카드 높이를 재어 가장 짧은 열에 놓는다 |
-| `components/organisms/ContentManageModal.tsx` | 컨텐츠 관리 720 창과 저장 확인 창 |
+| `components/organisms/ContentManageModal.tsx` | 컨텐츠 관리 720 창과 저장 확인 창. 캐릭터 · 추적 목록 · 메이플 ID 소속과 저장은 배선이 넘긴 것으로 그린다 |
 
 ## 저장하는 것
 
