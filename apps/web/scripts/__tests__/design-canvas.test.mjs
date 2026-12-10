@@ -402,6 +402,17 @@ describe('Web/보스 스케줄러', () => {
   })
 })
 
+describe('Web/보스 수입', () => {
+  // 가격 입력 · 상자 결과 고르기 · 드롭 난이도 바꾸기는 창 안의 단계이고, 총 수입 자세히 · 월드별 결정석 · 캐릭터 문제 설명은 팝오버다. 모두
+  // 캔버스가 단추를 눌러 연다. 단추 이름이 그 장면에 없으면 캔버스에서만 창의 단계와 팝오버가 열리지 않는다
+  it('창의 단계와 팝오버를 단추로 여는 장면마다 누를 첫 단추가 그 장면에 있고, 상자 결과 고르기는 결과와 등급까지 누른다', () => {
+    const scenes = pressedScenes('Web/보스 수입')
+    expect(scenes.length).toBeGreaterThanOrEqual(8)
+    expect(missingFirstPress(scenes)).toEqual([])
+    expect(scenes.filter(({ names }) => names.length === 3 && names.at(-1) === '4레벨').length).toBeGreaterThanOrEqual(2)
+  })
+})
+
 describe('Web/컨텐츠 스케줄러', () => {
   // 저장 확인은 바꾼 것이 있어야 뜬다. 캔버스가 관리 창의 줄 하나를 누른 뒤 `닫기` 를 누르므로, 줄 이름이 그 창에 없으면 확인 창이 뜨지 않는다
   it('저장 확인 장면은 관리 창의 줄 하나를 누른 뒤 닫는다', () => {

@@ -2,7 +2,7 @@
 // 여기서는 웹 창이 그 결과를 어떻게 세우는지를 본다. 상자 타일의 물음표, 타일 알약이 적는 몫, 완료 줄의 굳은 난이도, `드롭 연출` 스위치의
 // 방향, 미입력 배지, 미입력을 0 으로 적지 않는 목록, 다른 기간의 `ready` 를 이 기간으로 읽지 않는 것, 가격 단계의 빈 칸 글자다.
 import { dropPriceCardRequest } from '@maple-routine/core/features/boss-profit/drop-price-card'
-import type { DropPriceEntry, DropPriceGroup } from '@maple-routine/core/features/boss-profit/drop-price-store'
+import type { DropPriceEntry } from '@maple-routine/core/features/boss-profit/drop-price-store'
 import { dropPayoutMeso, formatMesoCompact } from '@maple-routine/core/lib/drop/drop-price'
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
 import type { ReactElement } from 'react'
@@ -10,32 +10,42 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import { DropPriceButton } from '../../molecules/DropPriceButton'
 import { BossDropModal } from '../BossDropModal'
-import { DropPriceModal } from '../DropPriceModal'
+import { DropPriceModal, type DropPriceSource } from '../DropPriceModal'
 import { PriceEntryStep } from '../PriceEntryStep'
 
 // 자주 묻는 질문 표는 서버 그리기 값이 없는 구독이라 정적 그리기에서 비운다. 이 파일은 창의 내용을 본다.
 jest.mock('@maple-routine/core/features/faq/use-faq-sheet', () => ({ useFaqSheet: () => null }))
 
-// zustand 는 정적 그리기에서 처음 상태를 읽는다. 창이 읽을 가격 스토어 상태를 테스트가 정한다.
-let mockPriceState: { status: string; periodKey: string | null; groups: DropPriceGroup[] } = { status: 'idle', periodKey: null, groups: [] }
+// 두 창은 스토어를 읽지 않고 배선이 넘긴 값으로 그린다. 캔버스에는 저장소가 없어 페이지 정의가 데모 값을 넘기기 때문이다. 창이 스토어를
+// 직접 읽으면 이 가짜가 던져 테스트가 깨진다.
 jest.mock('@maple-routine/core/features/boss-profit/drop-price-store', () => ({
-  useDropPriceStore: () => ({ ...mockPriceState, load: async () => {}, savePrice: async () => {}, excludePrice: async () => {} }),
+  useDropPriceStore: () => {
+    throw new Error('아이템 가격 입력 창이 가격 스토어를 직접 읽었다')
+  },
 }))
-
-// 드롭 연출 켜기는 저장소에서 읽은 값이다. 창의 스위치가 읽을 값을 테스트가 정한다.
-let mockEffectEnabled = true
 jest.mock('@maple-routine/core/features/drop-effect/store', () => ({
-  useDropEffectStore: (select: (state: { enabled: boolean; setEnabled: () => Promise<void> }) => unknown) =>
-    select({ enabled: mockEffectEnabled, setEnabled: async () => {} }),
+  useDropEffectStore: () => {
+    throw new Error('드롭 기록 창이 드롭 연출 스토어를 직접 읽었다')
+  },
+}))
+jest.mock('@maple-routine/core/features/mvp-grade/store', () => ({
+  useMvpGradeContext: () => {
+    throw new Error('창이 MVP 등급을 직접 읽었다')
+  },
 }))
 
 const noop = () => {}
 const html = (element: ReactElement) => renderToStaticMarkup(element)
 
-const PRICING = { defaultShare: { mode: 'even' as const, partySize: 3, myShare: 2, sharesTotal: 3 }, characterName: '아델', ocid: 'ocid-adel' }
+const PRICING = {
+  defaultShare: { mode: 'even' as const, partySize: 3, myShare: 2, sharesTotal: 3 },
+  characterName: '아델',
+  ocid: 'ocid-adel',
+  gradeContext: null,
+}
 
-/** 카오스 더스크는 장비 둘과 흑옥의 보스 반지 상자가 서는 보스다 */
-function dropModal(drops: RecordedDrop[], options: { isComplete?: boolean; pricing?: typeof PRICING } = {}): string {
+/** 카오스 더스크는 장비 둘과 흑옥의 보스 반지 상자가 서는 보스다. 드롭 연출 켜기는 배선이 저장소에서 읽어 넘긴 값이다 */
+function dropModal(drops: RecordedDrop[], options: { isComplete?: boolean; pricing?: typeof PRICING; effectEnabled?: boolean } = {}): string {
   return html(
     <BossDropModal
       bossKey="gloom"
@@ -45,6 +55,7 @@ function dropModal(drops: RecordedDrop[], options: { isComplete?: boolean; prici
       initialDrops={drops}
       onSave={noop}
       onClose={noop}
+      dropEffect={{ enabled: options.effectEnabled ?? true, setEnabled: async () => {} }}
       pricing={options.pricing}
     />,
   )
@@ -105,10 +116,8 @@ describe('드롭 기록 창', () => {
   // 앱에서 이 스위치가 거꾸로 그려져, 켠 사람에게 연출이 뜨지 않고 끈 사람에게 뜬 적이 있다.
   it('머리의 `드롭 연출` 스위치는 저장된 켜기 값을 거꾸로 그리지 않는다', () => {
     for (const enabled of [true, false]) {
-      mockEffectEnabled = enabled
-      expect(dropModal([])).toMatch(new RegExp(`role="switch" aria-checked="${enabled}"[^>]*>드롭 연출<`))
+      expect(dropModal([], { effectEnabled: enabled })).toMatch(new RegExp(`role="switch" aria-checked="${enabled}"[^>]*>드롭 연출<`))
     }
-    mockEffectEnabled = true
   })
 
   it('완료한 줄은 그 난이도 배지로 굳고, 미완료 줄은 펼치는 난이도 고르개다', () => {
@@ -149,13 +158,13 @@ describe('아이템 가격 입력 창', () => {
   const UNPRICED: RecordedDrop = { dropRecordId: 'd3', category: 'equipment', itemKey: 'estella_earring', itemName: '에스텔라 이어링', quantity: 1 }
   const groups = [{ ocid: 'ocid-adel', characterName: '아델', imageUrl: null, entries: [entry('a', PRICED_FEAR), entry('b', RING_FROM_BOX), entry('c', UNPRICED)] }]
 
-  afterEach(() => {
-    mockPriceState = { status: 'idle', periodKey: null, groups: [] }
-  })
+  /** 배선이 가격 스토어에서 읽어 넘긴 값. 읽기 · 저장은 이 테스트가 부르지 않는다 */
+  function source(state: Pick<DropPriceSource, 'status' | 'periodKey' | 'groups'>): DropPriceSource {
+    return { ...state, load: async () => {}, savePrice: async () => {}, excludePrice: async () => {}, gradeContext: null }
+  }
 
   it('미입력은 0 메소가 아니라 입력 글자이고, 요약이 세 상태를 세며 이어서 입력이 미입력 수를 말한다', () => {
-    mockPriceState = { status: 'ready', periodKey: '2026-09-10', groups }
-    const markup = html(<DropPriceModal periodKey="2026-09-10" onClose={noop} />)
+    const markup = html(<DropPriceModal periodKey="2026-09-10" source={source({ status: 'ready', periodKey: '2026-09-10', groups })} onClose={noop} />)
 
     expect(markup).toContain('미입력 1건 이어서 입력')
     expect(markup).toContain('aria-label="에스텔라 이어링 가격 입력"')
@@ -166,8 +175,7 @@ describe('아이템 가격 입력 창', () => {
   })
 
   it('다른 기간을 읽어 둔 ready 는 이 기간의 사실로 읽지 않고 불러오는 중이다', () => {
-    mockPriceState = { status: 'ready', periodKey: '2026-09-03', groups }
-    const markup = html(<DropPriceModal periodKey="2026-09-10" onClose={noop} />)
+    const markup = html(<DropPriceModal periodKey="2026-09-10" source={source({ status: 'ready', periodKey: '2026-09-03', groups })} onClose={noop} />)
 
     expect(markup).toContain('불러오고 있어요')
     expect(markup).not.toContain('이어서 입력')
