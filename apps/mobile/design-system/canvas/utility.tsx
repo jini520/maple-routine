@@ -7,7 +7,7 @@
  */
 import type { ReactNode } from 'react'
 
-import type { TotalCharacter } from '@maple-routine/core/features/boss-profit-calculator/total-legend'
+import { totalLegendRows, type TotalCharacter } from '@maple-routine/core/features/boss-profit-calculator/total-legend'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import type { PickerTile } from '@maple-routine/core/features/party-appointments/boss-picker'
 import { bossPayoutMeso, totalPayoutMeso, type CalculatorBoss } from '@maple-routine/core/lib/boss/boss-profit-calculator'
@@ -15,6 +15,7 @@ import { auctionFeePercentOf } from '@maple-routine/core/lib/mvp/grades'
 import type { MarketEntry, MarketItemResponse, MarketSeriesPoint, MaspiResponse } from '@maple-routine/core/server/market'
 import type { BossProfitCalculatorRecord } from '@maple-routine/core/storage/boss-profit-calculator-records'
 
+import { donutStepColors } from '../../src/components/molecules/DonutRing/donut-steps'
 import type { ThemeName } from '../../src/types/theme'
 import { SceneClockContext } from '../clock'
 import { ADELE, DEMO_CHARACTERS, DEMO_MVP_GRADE, DEMO_WEEKLY_BOSSES, KANG_EUNHO, demoPartySize } from '../demo'
@@ -308,10 +309,12 @@ const KANG_EUNHO_TOTAL = CHARACTER_TOTALS.find((character) => character.ocid ===
 /** Figma `CalcBossRow` 가 그린 줄. 강은호의 칼로스 익스트림이다 */
 const KALOS = (BOSSES_BY_OCID[KANG_EUNHO.ocid] ?? []).find((boss) => boss.bossKey === 'guardian_kalos')
 
-/** 범례 줄의 첫 단계 색. 강은호가 가장 큰 조각이 아니어도 Figma 처럼 같은 색 하나로 그린다 */
+/** 강은호의 범례 줄. 색은 합계 카드처럼 금액 차례의 조각 단계 색이다 */
 function LegendRow(props: { strong: boolean }): React.JSX.Element {
   const { definition } = useThemeAppearance()
-  return <TotalLegendRow name={KANG_EUNHO.name} meso={KANG_EUNHO_TOTAL} total={CHARACTER_TOTAL_SUM} color={definition.primary} strong={props.strong} grouped={false} />
+  const step = totalLegendRows(CHARACTER_TOTALS).find((row) => row.key === KANG_EUNHO.ocid)?.step ?? 0
+  const color = donutStepColors(definition.primary, definition.surface, definition.mode)[step] ?? definition.primary
+  return <TotalLegendRow name={KANG_EUNHO.name} meso={KANG_EUNHO_TOTAL} total={CHARACTER_TOTAL_SUM} color={color} strong={props.strong} grouped={false} />
 }
 
 const TOOL_PARTS: readonly PartItem[] = (['maspi', 'itemSplit', 'bossProfit'] as const).flatMap((id) => [

@@ -354,7 +354,7 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "aaf5e85c5189d87e"
+      "hash": "2ac7252ffa4a8667"
     },
     "App/today": {
       "hash": "be20db05535727d5"
@@ -381,7 +381,7 @@
       "hash": "da99963a987a25dd"
     },
     "App/유틸리티": {
-      "hash": "a83eb387ac2972f0"
+      "hash": "2e1a0aa191066d24"
     },
     "App/더보기": "pending",
     "App/진입": "pending"
