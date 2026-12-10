@@ -1,7 +1,7 @@
 // 앱 디자인 시스템 아티팩트에 올릴 파일(앱 부품의 브라우저 판 묶음 · CSS · React · 카드)을 만들고, 올린 뒤 지금 소스의 해시를 기록
 // (`scripts/design-record.json`)에 적는다. 정책 테스트(`scripts/__tests__/design-system.test.mjs`)가 같은 함수로 묶음과 카드를 본다.
 //
-// 쓰는 법은 `docs/foundation/design-system/figma.md` 의 `앱 디자인 시스템 다시 올리기` 에 있다.
+// 쓰는 법은 `docs/foundation/design-system/artifacts.md` 의 `앱 디자인 시스템 다시 올리기` 에 있다.
 //   node apps/mobile/scripts/design-system.mjs build <폴더>   <폴더>/project/ 에 묶음 · CSS · React · 카드를 쓴다
 //   node apps/mobile/scripts/design-system.mjs record         올린 뒤 Bundle 과 아티팩트 부품 항목에 지금 소스의 해시를 적는다
 //   node apps/mobile/scripts/design-system.mjs status         그 항목 가운데 기록과 다른 것을 보인다

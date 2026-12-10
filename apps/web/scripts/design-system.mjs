@@ -1,7 +1,7 @@
 // 웹 디자인 시스템 아티팩트에 올릴 부품 묶음을 만들고, 어느 소스로 만들었는지 기록(`scripts/design-record.json`)에 적는다.
 // 정책 테스트(`scripts/__tests__/design-system.test.mjs`)가 같은 함수로 지금 소스와 기록을 견준다.
 //
-// 쓰는 법은 `docs/foundation/design-system/figma.md` 의 `웹 디자인 시스템 다시 올리기` 에 있다.
+// 쓰는 법은 `docs/foundation/design-system/artifacts.md` 의 `웹 디자인 시스템 다시 올리기` 에 있다.
 //   node apps/web/scripts/design-system.mjs build <폴더>   <폴더>/project/ 에 토큰 · 묶음 · 카드 · 게임 그림을 쓴다
 //   node apps/web/scripts/design-system.mjs record         올린 뒤 지금 소스의 해시를 기록에 적는다
 //   node apps/web/scripts/design-system.mjs status         기록과 다른 항목을 보인다

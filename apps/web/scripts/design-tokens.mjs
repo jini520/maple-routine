@@ -1,7 +1,7 @@
 // 웹 디자인 시스템 아티팩트에 올릴 `project/tokens.json` 과 `project/fonts/` 를 만든다. 색은 `src/app/globals.css` 의 라이트 · 다크 값,
 // 글자는 `tailwind.config.cjs`(앱과 같은 표에 `3xl` 을 더한 것), 간격 · 모서리는 Tailwind 테마의 값이다.
 //
-// `design-system.mjs build` 가 묶음과 함께 부른다. 올리는 법은 `docs/foundation/design-system/figma.md` 의 `웹 디자인 시스템 다시 올리기` 에 있다.
+// `design-system.mjs build` 가 묶음과 함께 부른다. 올리는 법은 `docs/foundation/design-system/artifacts.md` 의 `웹 디자인 시스템 다시 올리기` 에 있다.
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'

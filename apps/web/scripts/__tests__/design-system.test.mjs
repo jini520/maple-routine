@@ -26,7 +26,7 @@ const WEB_ROOT = path.join(__dirname, '..', '..')
 const record = JSON.parse(readFileSync(path.join(WEB_ROOT, 'scripts', 'design-record.json'), 'utf8'))
 const files = componentFiles(WEB_ROOT)
 
-const RECORD_HELP = '웹 디자인 시스템을 다시 만들어 올리고 기록을 적는다: docs/foundation/design-system/figma.md 의 `웹 디자인 시스템 다시 올리기`'
+const RECORD_HELP = '웹 디자인 시스템을 다시 만들어 올리고 기록을 적는다: docs/foundation/design-system/artifacts.md 의 `웹 디자인 시스템 다시 올리기`'
 
 describe('기록', () => {
   it('웹 디자인 시스템 아티팩트를 가리킨다', () => {
