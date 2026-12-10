@@ -56,6 +56,9 @@ const GAME_IMAGES_DIR = 'app/game-images'
 /** 캔버스에 설치한 웹 디자인 시스템. 웹 화면 CSS(`web/js/`)에서 두 단계 위가 `project/` 다 */
 const DESIGN_SYSTEM_BASE = '../../ds/mapleweb/'
 
+/** 창 · 팝오버 장면을 자르는 화면 한 장의 높이. 캔버스 페이지 정의의 `VIEWPORT_HEIGHT`(`canvas/layout.ts`)와 같다 */
+const VIEWPORT_HEIGHT = 1006
+
 /** 캔버스 화면이 놓이는 줄 사이와 같은 줄의 캔버스 화면 사이(px) */
 const BOARD_SPACING = 200
 
@@ -276,6 +279,9 @@ export async function buildScreensStyles(webRoot) {
     .replaceAll(':root,:host{', ':root,:host,.canvas-theme{')
     .replaceAll(':root{', ':root,.canvas-theme{')
     .replaceAll(':root[data-theme=dark]{', ':root[data-theme=dark],.canvas-theme[data-theme=dark]{')
+    // 칸 문서는 캔버스 화면만큼 높다. 창 높이로 세는 값은 칸 상자가 다는 화면 한 장의 높이로 센다. 선언 블록 안만 바꾼다. 선택자의
+    // 클래스 이름(`.h-\[82dvh\]`)까지 바꾸면 규칙이 부품에 걸리지 않는다
+    .replace(/\{[^{}]*\}/g, (block) => block.replace(/(\d+(?:\.\d+)?)dvh/g, 'calc(var(--canvas-vh)*$1)'))
   const faces = buildWebTokens({ webRoot, synced: '' }).type.fonts.map(
     (font) =>
       `@font-face{font-family:"${font.family}";font-style:${font.style};font-weight:${font.weight};font-display:block;src:url("${DESIGN_SYSTEM_BASE}${font.file}")}`,
@@ -285,6 +291,8 @@ export async function buildScreensStyles(webRoot) {
     '.canvas-label{margin:0;font-size:13px;line-height:20px;color:#52525b;white-space:nowrap}',
     // 캔버스에는 창이 없다. 창 높이에서 센 본문 최소 높이를 걷고 Figma 의 페이지 프레임처럼 내용 높이로 그린다
     '.canvas-page main{min-height:0}',
+    // 화면 한 장(1440×1006)의 1%. 창 · 팝오버 장면을 자르는 높이다
+    `.canvas-theme{--canvas-vh:${VIEWPORT_HEIGHT / 100}px}`,
   ]
   return [...faces, ...board, css].join('\n')
 }

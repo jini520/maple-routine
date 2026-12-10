@@ -9,6 +9,7 @@ import {
   type PartyAppointmentCreateKind,
 } from '@maple-routine/core/features/party-appointments/open-request'
 import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
+import { useBossPickerSource } from '@maple-routine/core/features/party-appointments/picker-source'
 import { loadPartyAppointments, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { occurrenceKeyOf, weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
 import { accentOccurrences } from '@maple-routine/core/features/party-appointments/upcoming'
@@ -17,7 +18,7 @@ import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-p
 import { resetWeekStartOf, shiftDateKey } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 
 import type { AppointmentCharacter } from '../../components/organisms/AppointmentBossList'
 import { AppointmentModal, type AppointmentModalTarget } from '../../components/organisms/AppointmentModal'
@@ -30,6 +31,13 @@ const NOW_TICK_MS = 60_000
 
 /** 열린 창. 추가는 ＋ 메뉴에서 고른 항목, 상세는 누른 회차다 */
 type OpenModal = PartyAppointmentCreateKind | AppointmentModalTarget
+
+/** 창이 쓰는 약속 목록 · 보스 고르기 원천을 읽어 창에 넘기는 배선. 창이 열린 동안만 붙는다 */
+function AppointmentModalWiring(props: Omit<ComponentProps<typeof AppointmentModal>, 'party' | 'pickerSource'>) {
+  const party = usePartyAppointments()
+  const pickerSource = useBossPickerSource()
+  return <AppointmentModal {...props} party={party} pickerSource={pickerSource} />
+}
 
 /**
  * 파티 스케줄의 배선. 앱의 `AppointmentsScreen` 과 같은 쿼리와 계산으로 본 주의 회차 · 시간표 · 목록을 만들어 본문에 넘긴다.
@@ -131,7 +139,7 @@ function AppointmentsContent() {
         onCreate={setModal}
       />
       {modal === null ? null : (
-        <AppointmentModal
+        <AppointmentModalWiring
           target={typeof modal === 'string' ? undefined : modal}
           repeats={modal === 'weekly'}
           characters={cardCharacters}

@@ -37,10 +37,7 @@ import type { WebTheme } from '../../src/theme/theme-boot'
 import { ADELE, DEMO_CHARACTERS, DEMO_MAPLE_ID, DEMO_SECOND_MAPLE_ID, KANG_EUNHO, demoMvpAccount, type DemoCharacter } from '../demo'
 import { DEMO_NOTICE_FEED } from '../notices'
 import { noop, WebPage } from './frame'
-import { PAGE_WIDTH, type Board, type CanvasPage, type Scene } from './layout'
-
-/** Figma 진입 프레임의 높이. 1440 폭 노트북 창 하나다 */
-const VIEWPORT_HEIGHT = 1006
+import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
 /** 장면의 오늘. 페이지 틀의 지금(`SCENE_NOW`)과 같은 날이다 */
 const TODAY = '2026-11-26'

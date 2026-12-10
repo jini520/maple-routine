@@ -12,6 +12,7 @@ import * as ReactDOM from 'react-dom'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
 
+import { VIEWPORT_HEIGHT } from '../../design-system/canvas/layout'
 import { ThemeScope } from '../../design-system/canvas/ThemeScope'
 import {
   CANVAS,
@@ -233,10 +234,12 @@ describe('테마 상자', () => {
   })
 
   // 칸 문서는 캔버스 화면만큼 높아서, `dvh` 로 센 창 높이(`82dvh`)가 화면 한 장이 아니라 캔버스 화면 높이에서 선다
-  it('웹 화면 CSS 는 `dvh` 를 칸의 화면 높이(1006)로 센다', () => {
-    expect(css).not.toMatch(/[\d.]dvh/)
-    expect(css).toContain('.canvas-theme{--canvas-vh:10.06px}')
-    expect(css).toContain('calc(var(--canvas-vh)*82)')
+  it('웹 화면 CSS 는 `dvh` 를 칸의 화면 높이(`VIEWPORT_HEIGHT`)로 센다', () => {
+    const declarations = [...css.matchAll(/\{([^{}]*)\}/g)].map((match) => match[1])
+
+    expect(declarations.filter((block) => /[\d.]dvh/.test(block))).toEqual([])
+    expect(css).toContain(`.canvas-theme{--canvas-vh:${VIEWPORT_HEIGHT / 100}px}`)
+    expect(css).toContain('.h-\\[82dvh\\]{height:calc(var(--canvas-vh)*82)}')
   })
 })
 

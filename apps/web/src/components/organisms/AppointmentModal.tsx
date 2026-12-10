@@ -17,14 +17,15 @@ import {
 } from '@maple-routine/core/features/party-appointments/draft'
 import { applyDelete, applyEdit, draftFromOccurrence, isPastWeek, repeatWeekdayOf } from '@maple-routine/core/features/party-appointments/edit'
 import { withHiddenBosses } from '@maple-routine/core/features/party-appointments/hidden-bosses'
-import { useBossPickerSource } from '@maple-routine/core/features/party-appointments/picker-source'
-import { savePartyAppointments, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
+import type { BossPickerSource } from '@maple-routine/core/features/party-appointments/picker-source'
+import { savePartyAppointments, type PartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { PartyAppointment, PartyAppointmentBoss, PartyAppointmentOccurrence } from '@maple-routine/core/types/party-appointment'
 import { AlertTriangle, Bell, Repeat, type LucideIcon } from 'lucide-react'
 import { useId, useMemo, useState, type ReactNode } from 'react'
 
+import { useNowMs } from '../../lib/use-now'
 import { Button } from '../atoms/Button'
 import { CheckBox } from '../atoms/CheckBox'
 import { IconBadge } from '../atoms/IconBadge'
@@ -48,6 +49,9 @@ export interface AppointmentModalTarget {
 type Step = 'view' | 'form' | 'bosses'
 
 const MEMO_PLACEHOLDER = '파티 방 번호나 준비할 것'
+
+/** 창이 쓰는 지금이 도는 간격. 창은 연 순간의 지금 하나만 쓴다 */
+const NOW_TICK_MS = 60_000
 
 /** 창 머리. 폼 · 보스 단계는 제목 바로 앞에 `‹` 가 선다 */
 function Header({ title, titleId, onBack, onClose }: { readonly title: string; readonly titleId: string; readonly onBack?: () => void; readonly onClose: () => void }) {
@@ -86,11 +90,16 @@ function SummaryTile({ icon, label, value, on }: { readonly icon: LucideIcon; re
  * 웹은 알림을 울리지 않는다(알림은 같은 계정으로 동기화된 휴대폰이 울린다). 그래서 알림 체크 상자를 켤 때나 저장할 때 기기 권한 · 알림
  * 스위치를 묻지 않는다.
  *
- * @example <AppointmentModal target={{ occurrence, weekStart }} characters={characters} onClose={close} />
+ * 약속 목록과 보스 고르기 원천은 배선이 읽어 넘긴다. 지금은 `useNowMs` 로 읽는다.
+ *
+ * @example <AppointmentModal target={{ occurrence, weekStart }} party={party} pickerSource={source} characters={characters} onClose={close} />
  */
 export function AppointmentModal({
   target,
   repeats = false,
+  initialDraft: draftPatch,
+  party,
+  pickerSource: source,
   characters,
   onClose,
 }: {
@@ -98,21 +107,27 @@ export function AppointmentModal({
   readonly target?: AppointmentModalTarget
   /** 추가할 때 고른 ＋ 메뉴의 항목. 매주 반복이면 true */
   readonly repeats?: boolean
+  /** 추가 폼의 기본 값 위에 덧씌울 처음 값 */
+  readonly initialDraft?: Partial<AppointmentDraft>
+  /** 약속 목록. 화면에 보이는 것 · 저장된 그대로 · 숨길 캐릭터 */
+  readonly party: Pick<PartyAppointments, 'appointments' | 'stored' | 'hidden'>
+  /** 보스 추가 단계의 캐릭터 · 보스 묶음 */
+  readonly pickerSource: BossPickerSource
   /** 캐릭터 `ocid → 이름 · 얼굴 · 월드` */
   readonly characters: ReadonlyMap<string, AppointmentCharacter>
   readonly onClose: () => void
 }) {
   const titleId = useId()
-  const { appointments, stored, hidden } = usePartyAppointments()
-  const [now] = useState(() => new Date())
+  const { appointments, stored, hidden } = party
+  const nowMs = useNowMs(NOW_TICK_MS)
+  const [now] = useState(() => new Date(nowMs))
   const [draft, setDraft] = useState<AppointmentDraft>(() =>
-    target === undefined ? initialDraft(now, repeats) : draftFromOccurrence(target.occurrence),
+    target === undefined ? { ...initialDraft(now, repeats), ...draftPatch } : draftFromOccurrence(target.occurrence),
   )
   const [saving, setSaving] = useState(false)
   const [step, setStep] = useState<Step>(target === undefined ? 'form' : 'view')
   const [thisWeekOnly, setThisWeekOnly] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
-  const source = useBossPickerSource()
   const [pickerOcid, setPickerOcid] = useState(() => source.initialOcid)
   const [picked, setPicked] = useState<PartyAppointmentBoss[]>([])
   const sections = useMemo(() => source.sectionsOf(pickerOcid), [source, pickerOcid])
