@@ -333,3 +333,20 @@ describe('Web/비로그인', () => {
     }
   })
 })
+
+describe('Web/진입', () => {
+  // 온보딩 창의 제목 · 설명 · 단추 글은 배선이 부품에 넘긴다. 페이지 정의가 옮겨 적은 글이 배선과 다르면 캔버스가 지금 웹과 다른 창을 보인다
+  it('온보딩 창 장면은 배선(`onboarding-host.tsx`)이 넘기는 제목 · 설명 · 단추 글을 그대로 그린다', () => {
+    const host = readFileSync(path.join(WEB_ROOT, 'src', 'app', 'onboarding', 'onboarding-host.tsx'), 'utf8')
+    const copies = [...host.matchAll(/(?:title|description|label)="([^"]+)"|label: '([^']+)'/g)].map((match) => match[1] ?? match[2])
+    const page = loaded.pages.find((entry) => entry.name === 'Web/진입')
+    if (page === undefined) throw new Error('Web/진입 페이지 정의가 없다')
+    const scenes = page.rows
+      .flat()
+      .flatMap((board) => loaded.layout(board).cells.map((cell) => textOf(loaded.renderCell(cell))))
+      .join('\n')
+
+    expect(copies.length).toBeGreaterThan(5)
+    expect(copies.filter((copy) => !scenes.includes(copy))).toEqual([])
+  })
+})
