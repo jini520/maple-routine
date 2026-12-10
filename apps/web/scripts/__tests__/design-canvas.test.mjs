@@ -585,3 +585,45 @@ describe('Web/더보기', () => {
     expect(settings).toContain(`캐릭터 관리 ${selected.length}개`)
   })
 })
+
+describe('Web/유틸리티', () => {
+  /** 유틸리티 페이지의 라이트 열 칸 하나를 그린 HTML */
+  function utilityCell(scene) {
+    const page = loaded.pages.find((entry) => entry.name === 'Web/유틸리티')
+    if (page === undefined) throw new Error('Web/유틸리티 페이지 정의가 없다')
+    const cell = page.rows
+      .flat()
+      .flatMap((board) => loaded.layout(board).cells)
+      .find((entry) => entry.key === `light-${scene}`)
+    if (cell === undefined) throw new Error(`칸이 없다: ${scene}`)
+    return loaded.renderCell(cell)
+  }
+
+  /** 처음 맞는 요소의 글. 없으면 빈 글 */
+  function firstText(html, pattern) {
+    return textOf(html.match(pattern)?.[1] ?? '')
+  }
+
+  // 목록에서 고른 줄과 오른쪽 상세는 한 아이템의 시세를 그린다. 상세 시세를 따로 적으면 두 곳의 이름 · 기준가가 갈린다
+  it.each(['MASPI · 장비', 'MASPI · 소비'])('%s 장면의 오른쪽 상세 머리는 목록에서 고른 줄의 이름 · 기준가와 같다', (scene) => {
+    const html = utilityCell(scene)
+    const row = [...html.matchAll(/<button[^>]*aria-pressed="true"[^>]*>(.*?)<\/button>/g)].map((match) => match[1]).find((inner) => inner.includes('범위 ')) ?? ''
+    const name = firstText(row, /<span class="truncate text-sm font-bold text-text">(.*?)<\/span>/)
+    const price = firstText(row, /<span class="text-sm font-bold text-text">(.*?)<\/span>/)
+
+    expect(name).not.toBe('')
+    expect(firstText(html, /<h2 class="[^"]*text-base font-bold text-text">(.*?)<\/h2>/)).toBe(name)
+    expect(firstText(html, /<p class="text-2xl font-bold text-text tabular-nums">(.*?)<\/p>/)).toBe(price)
+  })
+
+  // 계산 기록 창의 열린 기록은 지금 계산기와 같은 보스를 든다. 기록을 따로 적으면 창의 금액과 계산기 총액이 갈린다
+  it('계산 기록 창의 열려 있는 기록 금액은 계산기 장면의 주간 보스 예상 수입과 같다', () => {
+    const page = utilityCell('주간 보스 수입 계산기 · 기본')
+    const total = firstText(page.slice(page.indexOf('aria-label="주간 보스 예상 수입"')), /<span class="text-2xl font-bold tabular-nums text-text">(.*?)<\/span>/)
+    const records = utilityCell('주간 보스 수입 계산기 · 계산 기록')
+    const opened = records.slice(records.indexOf('열려 있음'))
+
+    expect(total).not.toBe('')
+    expect(firstText(opened, /<span class="shrink-0 text-lg font-bold text-text tabular-nums">(.*?)<\/span>/)).toBe(total)
+  })
+})
