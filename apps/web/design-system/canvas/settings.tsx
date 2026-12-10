@@ -3,7 +3,7 @@
  * 작업 창 · 계정 관리 알림 창이다. 같은 종류의 Figma 섹션을 캔버스 화면 하나에 묶는다.
  *
  * 공지는 웹 디자인 시스템의 운영 공지이고 계정 · 캐릭터 · MVP 등급은 데모 값이다. 두 메이플 ID 는 데모 데이터처럼 6월 4일부터 블랙이다.
- * 데이터 삭제 물음의 건수와 작업 창의 건수는 Figma 의 같은 창에 적힌 값이다
+ * 데이터 삭제 물음의 건수와 작업 창에 보이는 건수는 Figma 의 같은 창에 적힌 값이다
  */
 import type { ReactNode } from 'react'
 
@@ -160,7 +160,7 @@ const RECALC_STEPS: TaskStepView[] = mvpRecalcFeeTask.steps.map((step, index) =>
   return { label: step.label, sub: step.sub, state, done, total }
 })
 
-/** 창 제목 옆 물음표를 누른다. 뒤 페이지 제목에도 같은 이름의 물음표가 있어, 창 안의 것을 누른다 */
+/** 창 제목 옆 FAQ 물음표를 누르는 `Pressed` 의 `after`. 뒤 페이지 제목에도 같은 이름의 물음표가 있어, 창 안의 마지막 것을 누른다 */
 function openModalFaq(root: HTMLElement): void {
   ;[...root.querySelectorAll<HTMLButtonElement>('[role="dialog"] button[aria-label="자주 묻는 질문"]')].at(-1)?.click()
 }
