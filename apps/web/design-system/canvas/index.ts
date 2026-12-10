@@ -5,6 +5,7 @@ import { createElement } from 'react'
 
 import type { Board as BoardDefinition, CanvasPage } from './layout'
 import { Board } from './Board'
+import { page as profit } from './boss-profit'
 import { page as boss } from './boss-scheduler'
 import { page as content } from './content-scheduler'
 import { page as entry } from './entry'
@@ -13,7 +14,7 @@ import { page as party } from './party-appointments'
 import { page as today } from './today'
 
 /** 캔버스에 그리는 웹 페이지. 페이지 정의를 더하면 여기에 페이지 표의 차례로 더한다 */
-export const PAGES: readonly CanvasPage[] = [landing, entry, today, party, content, boss]
+export const PAGES: readonly CanvasPage[] = [landing, entry, today, party, content, boss, profit]
 
 const BOARDS = new Map<string, BoardDefinition>(PAGES.flatMap((page) => page.rows.flat()).map((board) => [board.id, board]))
 

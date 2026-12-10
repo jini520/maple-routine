@@ -133,6 +133,22 @@ export const DEMO_WEEKLY_BOSSES: readonly (readonly [string, BossDifficulty])[] 
   ['jupiter', 'hard'],
 ]
 
+/** 진격캐넌이 게임 내 스케줄러에 등록한 주간 보스. Figma 보스 스케줄러의 진격캐넌 카드와 보스 수입의 진격캐넌 줄이 그린 보스와 난이도다 */
+export const DEMO_JINGYEOK_CANNON_BOSSES: readonly (readonly [string, BossDifficulty])[] = [
+  ['lotus', 'hard'],
+  ['verus_hilla', 'hard'],
+  ['darknell', 'hard'],
+  ['chosen_seren', 'hard'],
+  ['guardian_kalos', 'normal'],
+  ['first_adversary', 'easy'],
+  ['kaling', 'normal'],
+  ['radiant_malefic_star', 'normal'],
+  ['bellona', 'normal'],
+  ['limbo', 'normal'],
+  ['bardrix', 'normal'],
+  ['jupiter', 'hard'],
+]
+
 /** 캐릭터마다 이번 주(11월 26일 목요일)에 잡은 보스. Figma 보스 수입의 보스 줄과 가계부의 결정석 줄이 이 처치다 */
 export const DEMO_WEEKLY_CLEARED: Readonly<Record<string, readonly string[]>> = {
   [KANG_EUNHO.ocid]: ['lotus', 'darknell', 'chosen_seren', 'guardian_kalos', 'radiant_malefic_star', 'limbo', 'bardrix'],

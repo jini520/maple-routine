@@ -55,12 +55,12 @@ core 소스(`packages/core/`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `components/organisms/BossDropModal.tsx` | 드롭 기록 창(480). 머리의 `드롭 연출` 토글 · 타일 · 고정 보상 · 확인 줄, 같은 창 안의 상자 결과 고르기와 가격 입력 단계, 고가 드롭 연출 띄우기 |
+| `components/organisms/BossDropModal.tsx` | 드롭 기록 창(480). 머리의 `드롭 연출` 토글 · 타일 · 고정 보상 · 확인 줄, 같은 창 안의 상자 결과 고르기와 가격 입력 단계, 고가 드롭 연출 띄우기. 드롭 연출 설정과 MVP 등급은 배선이 넘긴다 |
 | `components/organisms/DropEffectOverlay.tsx` | 고가 드롭 연출. 브라우저 창 전체를 덮는다. 연출 그림 미리 받기(`preloadDropEffectFrames`) |
-| `components/organisms/DropPriceModal.tsx` | 아이템 가격 입력 창(480 × 558). 기간 이동 · 요약 · 이어서 입력 · 캐릭터별 목록, 같은 창 안의 가격 입력 단계 |
+| `components/organisms/DropPriceModal.tsx` | 아이템 가격 입력 창(480 × 558). 기간 이동 · 요약 · 이어서 입력 · 캐릭터별 목록, 같은 창 안의 가격 입력 단계. 가격 입력 목록 · 읽기 · 저장과 MVP 등급은 배선이 넘긴다 |
 | `components/organisms/PriceEntryStep.tsx` · `components/molecules/FeeRow.tsx` | 가격 입력 단계(금액 칸 · 빠른 칩 · 분배 · 수수료 · 받는 금액 · `기록 안함` · 확인)와 수수료 줄 |
 | `components/molecules/DropPriceButton.tsx` · `components/atoms/CountBadge.tsx` | 보스 수입 머리 줄의 `아이템 가격 입력` 버튼과 미입력 건수 배지 |
-| `app/profit/profit-host.tsx` | 보스 줄 · 머리 줄의 버튼과 두 창을 잇는다. 창의 저장이 실패하면 토스트를 띄운다 |
+| `app/profit/profit-host.tsx` | 보스 줄 · 머리 줄의 버튼과 두 창을 잇고, 두 창이 쓰는 스토어 값(드롭 연출 설정 · 가격 입력 목록 · MVP 등급)을 넘긴다. 가격 입력 목록은 창을 열 때만 읽는다. 창의 저장이 실패하면 토스트를 띄운다 |
 
 ## 드롭 기록
 

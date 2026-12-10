@@ -21,8 +21,8 @@ import {
   replaceAt,
   type PriceEdit,
 } from '@maple-routine/core/features/boss-profit/drop-price-card'
-import { useDropEffectStore } from '@maple-routine/core/features/drop-effect/store'
-import { useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
+import type { DropEffectStore } from '@maple-routine/core/features/drop-effect/store'
+import type { LoadedFeeContext } from '@maple-routine/core/features/mvp-grade/fee-context'
 import { appImage, dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 import { getAccessoryBoxContents, getRingBoxContents, isBoxItem } from '@maple-routine/core/lib/boss/boss-drops'
 import { bossNameOf } from '@maple-routine/core/lib/boss/bosses'
@@ -38,6 +38,7 @@ import { FlaskConical, PackageOpen, Pin, Sword, type LucideIcon } from 'lucide-r
 import { useEffect, useId, useState, type ReactNode } from 'react'
 
 import { imageSrc } from '../../lib/image-ref'
+import { useNowMs } from '../../lib/use-now'
 import { Button } from '../atoms/Button'
 import { DifficultyBadge } from '../atoms/DifficultyBadge'
 import { IconButton } from '../atoms/IconButton'
@@ -57,6 +58,9 @@ const CATEGORY_META: Record<SelectableDropCategory, { label: string; icon: Lucid
 
 /** 창의 높이. 타일 목록 · 상자 결과 · 가격 입력 세 단계가 같은 높이라 단계를 오가도 창이 커지거나 움직이지 않는다 */
 const FRAME = 'h-[619px]'
+
+/** 지금을 다시 읽는 간격. 그 기간에 서는 타일이 날짜로 바뀐다 */
+const NOW_TICK_MS = 60_000
 
 /** 고른 타일의 바탕. 강조색을 옅게 깐다. 다크에서는 22% 가 바탕에 묻혀 30% 다 */
 const PICKED_TILE = 'bg-accent/22 dark:bg-accent/30'
@@ -84,7 +88,7 @@ interface PriceChain {
  * 고르는 규칙(그 기간 · 난이도의 타일, 난이도를 바꿀 때 남길 것, 상자 결과)과 가격 카드는 앱과 같은 core 함수다. `추가 완료` 를 눌러야
  * 저장하고, 닫으면 고른 것을 버린다. 앱 시트와 같다.
  *
- * @example <BossDropModal bossKey={row.bossKey} difficulty={row.difficulty} periodKey={row.periodKey} isComplete={row.isComplete} initialDrops={drops} onSave={save} onClose={close} pricing={pricing} />
+ * @example <BossDropModal bossKey={row.bossKey} difficulty={row.difficulty} periodKey={row.periodKey} isComplete={row.isComplete} initialDrops={drops} onSave={save} onClose={close} dropEffect={dropEffect} pricing={pricing} />
  */
 export function BossDropModal({
   bossKey,
@@ -94,6 +98,7 @@ export function BossDropModal({
   initialDrops,
   onSave,
   onClose,
+  dropEffect,
   pricing,
 }: {
   readonly bossKey: string
@@ -104,8 +109,10 @@ export function BossDropModal({
   readonly initialDrops: readonly RecordedDrop[]
   readonly onSave: (drops: RecordedDrop[]) => void
   readonly onClose: () => void
-  /** 이 창에서 가격까지 매길 수 있게 할지. 주지 않으면 가격 묻는 줄과 타일의 금액 알약이 서지 않는다 */
-  readonly pricing?: { readonly defaultShare: ShareValue; readonly characterName: string; readonly ocid: string }
+  /** 고가 드롭 연출의 켜기 값과 그 저장. 앱과 같은 설정이다 */
+  readonly dropEffect: Pick<DropEffectStore, 'enabled' | 'setEnabled'>
+  /** 이 창에서 가격까지 매길 수 있게 할지. 주지 않으면 가격 묻는 줄과 타일의 금액 알약이 서지 않는다. `gradeContext` 는 자동 수수료를 정하는 MVP 등급이다 */
+  readonly pricing?: { readonly defaultShare: ShareValue; readonly characterName: string; readonly ocid: string; readonly gradeContext: LoadedFeeContext | null }
 }) {
   const titleId = useId()
   const [selected, setSelected] = useState<RecordedDrop[]>(() => [...initialDrops])
@@ -115,12 +122,11 @@ export function BossDropModal({
   const [chain, setChain] = useState<PriceChain | null>(null)
   // 고가 아이템을 새로 고르면 띄우는 연출. 켜고 끄는 값은 앱과 같은 설정이다.
   const [effect, setEffect] = useState<string | null>(null)
-  const effectEnabled = useDropEffectStore((state) => state.enabled)
-  const setEffectEnabled = useDropEffectStore((state) => state.setEnabled)
-  const gradeContext = useMvpGradeContext()
+  const { enabled: effectEnabled, setEnabled: setEffectEnabled } = dropEffect
+  const nowMs = useNowMs(NOW_TICK_MS)
   const bossName = bossNameOf(bossKey, bossKey)
 
-  const tiles = dropTilesOf(bossKey, shownDifficulty, periodKey, new Date())
+  const tiles = dropTilesOf(bossKey, shownDifficulty, periodKey, new Date(nowMs))
   const unpriced = selected.filter((drop) => drop.priceState === undefined)
   const prompt = pricing === undefined ? null : dropPromptOf(selected)
   const mayShowEffect = effectEnabled && mayDropValuable(tiles.categories.flatMap((group) => group.candidates))
@@ -212,7 +218,7 @@ export function BossDropModal({
       },
       characterName: seller.characterName,
       edit,
-      gradeContext,
+      gradeContext: seller.gradeContext,
       labels: chainConfirmLabels(items, index, edits, (drop) => drop.priceState === 'entered'),
       onExclude: () => {
         const excluded = applyPrice(target, EXCLUDED_PRICE_FIELDS)

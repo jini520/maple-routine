@@ -29,7 +29,16 @@ import {
   type BossSchedulerState,
 } from '../../src/components/templates/BossSchedulerBody'
 import type { WebTheme } from '../../src/theme/theme-boot'
-import { ADELE, DEMO_WEEKLY_BOSSES, DEMO_WEEKLY_CLEARED, demoPartySize, JINGYEOK_CANNON, KANG_EUNHO, type DemoCharacter } from '../demo'
+import {
+  ADELE,
+  DEMO_JINGYEOK_CANNON_BOSSES,
+  DEMO_WEEKLY_BOSSES,
+  DEMO_WEEKLY_CLEARED,
+  demoPartySize,
+  JINGYEOK_CANNON,
+  KANG_EUNHO,
+  type DemoCharacter,
+} from '../demo'
 import { noop, Pressed, SCENE_NOW, WebPage } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
@@ -61,22 +70,6 @@ const ADELE_BOSSES: Registered = [
 
 /** 강은호가 등록한 보스. 데모의 주간 열둘에 Figma 의 월간 검은 마법사 익스트림이다 */
 const KANG_EUNHO_BOSSES: Registered = [['black_mage', 'extreme'], ...DEMO_WEEKLY_BOSSES]
-
-/** 진격캐넌이 등록한 보스. Figma 진격캐넌 카드의 보스와 난이도다 */
-const JINGYEOK_CANNON_BOSSES: Registered = [
-  ['lotus', 'hard'],
-  ['verus_hilla', 'hard'],
-  ['darknell', 'hard'],
-  ['chosen_seren', 'hard'],
-  ['guardian_kalos', 'normal'],
-  ['first_adversary', 'easy'],
-  ['kaling', 'normal'],
-  ['radiant_malefic_star', 'normal'],
-  ['bellona', 'normal'],
-  ['limbo', 'normal'],
-  ['bardrix', 'normal'],
-  ['jupiter', 'hard'],
-]
 
 /** 게임 내 스케줄러에 등록한 보스 하나. 이름은 fixture 의 보스 이름이다 */
 function boss(bossKey: string, difficulty: BossDifficulty, isComplete: boolean): MatchedBoss {
@@ -115,7 +108,7 @@ function view(character: DemoCharacter, bosses: Registered, cleared: readonly st
 const CHARACTERS: readonly BossCharacterView[] = [
   view(ADELE, ADELE_BOSSES, []),
   view(KANG_EUNHO, KANG_EUNHO_BOSSES, [...(DEMO_WEEKLY_CLEARED[KANG_EUNHO.ocid] ?? []), 'black_mage']),
-  view(JINGYEOK_CANNON, JINGYEOK_CANNON_BOSSES, DEMO_WEEKLY_CLEARED[JINGYEOK_CANNON.ocid] ?? []),
+  view(JINGYEOK_CANNON, DEMO_JINGYEOK_CANNON_BOSSES, DEMO_WEEKLY_CLEARED[JINGYEOK_CANNON.ocid] ?? []),
 ]
 
 /** 캐릭터마다 등록한 보스의 파티 인원. 데모 값이고 솔로는 적지 않는다 */
