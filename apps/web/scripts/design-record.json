@@ -156,7 +156,7 @@
     "organisms/LandingTools": "682469d361800351",
     "organisms/LedgerDayColumns": "3a7d40223a21423b",
     "organisms/LoadingWindow": "bde088abdc37f1d7",
-    "organisms/MarketChart": "5e4bd768aec5e719",
+    "organisms/MarketChart": "a5963d963aa037d7",
     "organisms/MasonryGrid": "66671cbe0577830e",
     "organisms/MaspiCards": "20fff12cdbe66bf5",
     "organisms/MesoMarketExchangeForm": "cc593f7ff0179ae0",
@@ -231,7 +231,7 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "8007ece957cca034"
+      "hash": "b442b7089e87fefb"
     },
     "Web/비로그인": {
       "hash": "fbf40b4e2f783036"
@@ -269,7 +269,9 @@
     "Web/더보기": {
       "hash": "8a99c50d5a5d2915"
     },
-    "Web/유틸리티": "pending",
+    "Web/유틸리티": {
+      "hash": "eec0dc94d88ca7f8"
+    },
     "Web/Modal": "pending"
   }
 }
