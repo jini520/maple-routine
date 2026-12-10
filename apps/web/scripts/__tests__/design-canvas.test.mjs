@@ -393,6 +393,15 @@ describe('Web/파티 스케줄', () => {
   })
 })
 
+describe('Web/보스 스케줄러', () => {
+  // 저장 확인은 바꾼 것이 있어야 뜨고, FAQ 는 제목 옆 단추가 연다. 줄 이름이나 단추 이름이 그 장면에 없으면 캔버스에서만 창이 뜨지 않는다
+  it('저장 확인 장면은 관리 창의 줄 하나를 누른 뒤 닫고, 장면마다 누를 첫 단추가 있다', () => {
+    const scenes = pressedScenes('Web/보스 스케줄러')
+    expect(scenes.filter(({ names }) => names.length >= 2 && names.at(-1) === '닫기').length).toBeGreaterThanOrEqual(2)
+    expect(missingFirstPress(scenes)).toEqual([])
+  })
+})
+
 describe('Web/컨텐츠 스케줄러', () => {
   // 저장 확인은 바꾼 것이 있어야 뜬다. 캔버스가 관리 창의 줄 하나를 누른 뒤 `닫기` 를 누르므로, 줄 이름이 그 창에 없으면 확인 창이 뜨지 않는다
   it('저장 확인 장면은 관리 창의 줄 하나를 누른 뒤 닫는다', () => {

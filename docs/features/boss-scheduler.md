@@ -54,10 +54,11 @@ core 소스(`packages/core/`)
 | 파일 | 하는 일 |
 |---|---|
 | `app/boss/page.tsx` · `boss-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 그린다. 앱 `BossScreen` 과 같은 쿼리 · 스토어로 캐릭터마다 카드 내용을 만들고, 카드 줄을 누르면 파티 인원 창을 연다 |
+| `app/boss/boss-manage-host.tsx` | 보스 관리 창의 배선. 창이 쓰는 캐릭터 · 스케줄 관리 방법 · 추적 목록 · 파티 설정 · MVP 등급과 저장을 읽어 넘긴다. 보스 수입도 이것으로 창을 연다 |
 | `components/templates/BossSchedulerBody.tsx` | 제목 줄 · 필터 · 상태별 본문 · 카드 격자 · `주간` 제목의 시즌 배지 |
 | `components/organisms/ScheduleCard.tsx` | 스케줄러 카드 판 · 캐릭터 머리 · 묶음 제목 · 카드 안 안내. 컨텐츠 스케줄러와 같이 쓴다 |
 | `components/molecules/BossRow.tsx` | 보스 줄(56 그림 카드)과 `n인` 알약 · 상태 배지 |
-| `components/organisms/BossManageModal.tsx` | 보스 관리 720 창과 저장 확인 창 |
+| `components/organisms/BossManageModal.tsx` | 보스 관리 720 창과 저장 확인 창. 캐릭터 · 스케줄 관리 방법 · 추적 목록 · 파티 설정 · MVP 등급과 저장은 배선이 넘긴 것으로 그린다 |
 | `components/molecules/BossManageRow.tsx` | 관리 창의 보스 줄. 고르개 · 파티 요약 · 체크 |
 | `components/molecules/DifficultyExpander.tsx` · `PartyShareSummary.tsx` · `NumberStepper.tsx` | 난이도 고르개, 파티 요약(연필 · 배지), 인원 스테퍼 |
 | `components/organisms/PartySizeModal.tsx` | 파티 인원 400 창 |

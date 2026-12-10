@@ -18,18 +18,19 @@ import {
   registeredBossDifficulties,
   toggledBossTracking,
 } from '@maple-routine/core/features/boss-scheduler/manage-list'
-import { partySizeKey, useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
-import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
+import { partySizeKey, type BossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
+import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
 import { useGameTable } from '@maple-routine/core/features/game-data/sync'
-import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
+import type { LoadedFeeContext } from '@maple-routine/core/features/mvp-grade/fee-context'
+import { autoFeeFrom } from '@maple-routine/core/features/mvp-grade/store'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
-import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { countManualWeeklyBosses, WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
 import { activeDifficultiesNow, bossCycleOf, getMaxPartySize, type BossEntry } from '@maple-routine/core/lib/boss/bosses'
 import { partySizeForShares, type PartyShares } from '@maple-routine/core/lib/boss/party-shares'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { BossPartyShareColumns } from '@maple-routine/core/storage/boss-party-settings'
+import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
 import type { BossCycle, BossDifficulty } from '@maple-routine/core/types'
 import { useId, useState, type ReactNode } from 'react'
 
@@ -40,7 +41,11 @@ import { BossManageRow } from '../molecules/BossManageRow'
 import { ModalFrame } from './ModalFrame'
 import { NoticeModal } from './NoticeModal'
 import { PartySizeModal } from './PartySizeModal'
+import { useNowMs } from '../../lib/use-now'
 import { CharacterCardHead, CharacterUnavailableNotice, type CharacterCardHeadView } from './ScheduleCard'
+
+/** 결정석 가격 · 이번 주 등급을 다시 셀 간격. 창을 연 채 날이 바뀌어도 따라온다 */
+const NOW_TICK_MS = 60_000
 
 /** 관리 창의 보스 줄 하나 */
 export interface BossManageRowView {
@@ -163,6 +168,17 @@ export function BossManageWindow({
   )
 }
 
+/** 창이 그리고 저장하는 값. 배선이 스토어 · 쿼리에서 읽어 넘긴다 */
+export interface BossManageSource
+  extends Pick<BossSchedulerStore, 'partySizes' | 'partyShares' | 'manualTrackedByOcid' | 'saveBossManageDraft'> {
+  /** 스케줄러가 받은 캐릭터 */
+  readonly characters: readonly BossCharacterView[]
+  /** 스케줄 관리 방법 */
+  readonly mode: TrackingMode
+  /** 결정석 수수료를 정하는 MVP 등급. 아직 모르면 `null` 이다 */
+  readonly gradeContext: LoadedFeeContext | null
+}
+
 /** 주인이 있는 초안. 창은 캐릭터 하나를 다루지만 받기가 그 캐릭터를 바꿔도 앞 캐릭터의 초안이 얹히지 않게 주인을 든다 */
 type OwnedDraft = BossManageDraft & { readonly ocid: string }
 
@@ -174,15 +190,23 @@ type OwnedDraft = BossManageDraft & { readonly ocid: string }
  * `저장` 이 한 번에 저장한다. 누를 때마다 저장하면 그만큼 서버 동기화가 깨어난다. 저장하면 닫히고, 바꾼 것이 있는 채로 닫으려 하면 저장할지
  * 묻는다.
  *
- * @example <BossManageModal ocid={ocid} onClose={close} />
+ * 캐릭터 · 스케줄 관리 방법 · 추적 목록 · 파티 설정 · MVP 등급과 저장은 배선이 읽어 넘긴다.
+ *
+ * @example <BossManageModal ocid={ocid} source={source} onClose={close} />
  */
-export function BossManageModal({ ocid, onClose }: { readonly ocid: string; readonly onClose: () => void }) {
+export function BossManageModal({
+  ocid,
+  source,
+  onClose,
+}: {
+  readonly ocid: string
+  readonly source: BossManageSource
+  readonly onClose: () => void
+}) {
   // 보스 표가 서버 응답으로 덮이면 목록을 다시 만든다.
   useGameTable('bosses')
-  const { characters } = useBossSchedule()
-  const { partySizes, partyShares, manualTrackedByOcid, saveBossManageDraft } = useBossSchedulerStore()
-  const { mode } = useTrackingModeStore()
-  const gradeContext = useMvpGradeContext()
+  const { characters, mode, gradeContext, partySizes, partyShares, manualTrackedByOcid, saveBossManageDraft } = source
+  const nowMs = useNowMs(NOW_TICK_MS)
   const [draft, setDraft] = useState<OwnedDraft>({ ocid, ...EMPTY_BOSS_MANAGE_DRAFT })
   const [showAllBosses, setShowAllBosses] = useState(false)
   /** 자동 모드에서 줄마다 어느 난이도의 파티를 고치는지. 추적이 아니라 저장하지 않는다 */
@@ -362,9 +386,9 @@ export function BossManageModal({ ocid, onClose }: { readonly ocid: string; read
           partySize={partySetting.partySize}
           maxPartySize={getMaxPartySize(partyFor.entry.key, partyFor.difficulty)}
           shares={partySetting.shares}
-          crystalPriceMeso={currentCrystalPriceMeso(partyFor.entry.key, partyFor.difficulty, bossCycleOf(partyFor.entry.key) ?? 'weekly', new Date())}
+          crystalPriceMeso={currentCrystalPriceMeso(partyFor.entry.key, partyFor.difficulty, bossCycleOf(partyFor.entry.key) ?? 'weekly', new Date(nowMs))}
           // 설정은 앞으로 적힐 기록의 약속이라 이번 주 등급을 보인다.
-          autoFee={gradeContext === null ? null : autoFeeFrom(gradeContext, ocid, getCurrentKstDateKey(new Date()))}
+          autoFee={gradeContext === null ? null : autoFeeFrom(gradeContext, ocid, getCurrentKstDateKey(new Date(nowMs)))}
           onApply={applyParty}
           onClose={() => setPartyFor(null)}
         />

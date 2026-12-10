@@ -1,15 +1,17 @@
 // 웹 보스 스케줄러. 앱과 같은 목록 계산(core `boss-cards` · `manage-list`)을 카드 격자와 720 관리 창에 펼칠 때 웹에서 정한 것을 본다. 보스
 // 줄의 파티 알약과 상태 배지, 카드의 세 가지 안내, 관리 창의 고른 수 배지 · 흐린 줄 · 자동 모드의 `모든 보스 보기`, 파티 인원 창의 분배
-// 방식마다 서는 줄이다.
+// 방식마다 서는 줄, 관리 창이 스토어 · 쿼리 없이 배선이 넘긴 값으로 그리는 것이다.
+import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
 import type { PartyShares } from '@maple-routine/core/lib/boss/party-shares'
 import type { BossPartyShareColumns } from '@maple-routine/core/storage/boss-party-settings'
+import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { Switch } from '../../atoms/Switch'
 import { BossRow } from '../../molecules/BossRow'
 import { BossSchedulerBody, type BossCardBodyView, type BossSchedulerState } from '../../templates/BossSchedulerBody'
-import { BossManageWindow, type BossManageRowView, type BossManageSectionView } from '../BossManageModal'
+import { BossManageModal, BossManageWindow, type BossManageRowView, type BossManageSectionView, type BossManageSource } from '../BossManageModal'
 import { PartySizeModal } from '../PartySizeModal'
 
 const noop = () => {}
@@ -205,5 +207,43 @@ describe('스위치', () => {
   it('`md` 는 앱의 `md` 와 같은 44 × 24 다', () => {
     expect(html(<Switch on size="md" />)).toContain('h-6 w-11')
     expect(html(<Switch on />)).toContain('h-4 w-7')
+  })
+})
+
+describe('보스 관리 창의 값', () => {
+  const adele: BossCharacterView = {
+    ocid: 'adele',
+    characterName: '아델',
+    worldKey: null,
+    level: 298,
+    imageUrl: null,
+    weeklyBosses: [],
+    monthlyBosses: [],
+    weeklyBossClearCount: 0,
+    weeklyBossClearLimitCount: 12,
+    isStale: false,
+    syncedAt: null,
+    error: null,
+  }
+  const source = (mode: TrackingMode): BossManageSource => ({
+    characters: [adele],
+    mode,
+    manualTrackedByOcid: { adele: [{ kind: 'boss', bossKey: 'lotus', difficulty: 'hard' }] },
+    partySizes: {},
+    partyShares: {},
+    gradeContext: null,
+    saveBossManageDraft: async () => ({ status: 'saved' }),
+  })
+
+  it('쿼리 없이 배선이 넘긴 캐릭터와 추적 목록으로 그린다', () => {
+    const markup = html(<BossManageModal ocid="adele" source={source('manual')} onClose={noop} />)
+    expect(markup).toContain('아델')
+    expect(markup).toContain('1/12')
+  })
+
+  it('스케줄 관리 방법도 배선이 넘긴 것을 따른다. 자동이면 고른 수 대신 `모든 보스 보기` 가 선다', () => {
+    const markup = html(<BossManageModal ocid="adele" source={source('auto')} onClose={noop} />)
+    expect(markup).toContain('모든 보스 보기')
+    expect(markup).not.toContain('1/12')
   })
 })
