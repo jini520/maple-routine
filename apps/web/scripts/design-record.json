@@ -230,7 +230,7 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "582f817d74e2d5e0"
+      "hash": "d36d852eb4c1fd74"
     },
     "Web/비로그인": {
       "hash": "fbf40b4e2f783036"
@@ -256,7 +256,9 @@
     "Web/가계부": {
       "hash": "c2dd14c55bd1fa89"
     },
-    "Web/거래 내역": "pending",
+    "Web/거래 내역": {
+      "hash": "e19209cbfdf73cf6"
+    },
     "Web/통계": "pending",
     "Web/인벤토리": "pending",
     "Web/더보기": "pending",
