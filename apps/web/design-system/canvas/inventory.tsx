@@ -1,0 +1,233 @@
+/**
+ * 화면 캔버스의 `Web/인벤토리` 페이지. 칸은 앱 캔버스의 인벤토리처럼 주계정 · 스카니아에 넣은 신념의 연마석 3개 · 1단계 소울 에테르 3개 ·
+ * 생명의 연마석 10개 · 솔 에르다 조각 240개와, 데모 장부의 조각에서 센 사냥 조각이다. 창은 셸이 모든 페이지에 띄우는 창이라 가계부 ·
+ * 보스 수입 페이지를 화면 한 장으로 자르고 그 위에 띄운다. 칸 메뉴가 여는 창은 홀로 그린다
+ */
+import { useRef, useState } from 'react'
+
+import { inventoryCellKeyOf, buildInventoryCells, type InventoryCell } from '@maple-routine/core/features/inventory/cells'
+import { catalogEntryOf, type CatalogItem } from '@maple-routine/core/features/inventory/catalog'
+import type { InventoryOwner, InventoryView } from '@maple-routine/core/features/inventory/load'
+import { ownerFaceOcid, type OwnerCharacter } from '@maple-routine/core/features/inventory/owner-face'
+import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
+import { availableFragmentsOn } from '@maple-routine/core/lib/cashbook/fragment-ledger'
+import { mapleIdNameOf } from '@maple-routine/core/lib/maple-id-name'
+import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
+import { SOL_ERDA_FRAGMENT_ITEM_KEY, type InventoryItem } from '@maple-routine/core/storage/inventory'
+
+import { cellLabelOf } from '../../src/components/molecules/InventoryCell'
+import { InventoryCellMenu } from '../../src/components/organisms/InventoryCellMenu'
+import {
+  HuntFragmentSaleModal,
+  InventoryAddModal,
+  InventoryDeleteConfirm,
+  InventoryEditModal,
+  InventorySaleModal,
+} from '../../src/components/organisms/InventoryModals'
+import { InventoryWindow } from '../../src/components/organisms/InventoryWindow'
+import { placeInventoryWindow, type WindowPoint } from '../../src/features/inventory/window-place'
+import type { WebTheme } from '../../src/theme/theme-boot'
+import { ADELE, DEMO_CHARACTERS, DEMO_MAPLE_ID, DEMO_MAPLE_ID_NAMES } from '../demo'
+import { WEEKLY as PROFIT_WEEKLY, ProfitPage } from './boss-profit'
+import { CHARACTERS, CashbookPage, loadFragmentStorage, WEEKLY as CASHBOOK_WEEKLY } from './cashbook'
+import { AtNow, noop, Pressed } from './frame'
+import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { FRAGMENT_MOVES, TODAY } from './ledger'
+
+const BOTH: readonly WebTheme[] = ['light', 'dark']
+const saved = (): Promise<void> => Promise.resolve()
+
+/** 넣은 아이템 한 줄. 넣은 그대로 남아 있다 */
+function stored(id: string, itemKey: string, itemKindKey: string, quantity: number, purchased: number): InventoryItem {
+  return { id, accountId: DEMO_MAPLE_ID, worldKey: 'scania', itemKey, itemKindKey, quantity, used: 0, purchased, remaining: quantity, ringLevel: null }
+}
+
+/** 데모 시드의 넣은 아이템. 앱 캔버스의 인벤토리와 같다 */
+const ITEMS: readonly InventoryItem[] = [
+  stored('14c689bf-2571-48aa-bb80-0b245a1ee3e5', 'faith_whetstone', 'consumable', 3, 3),
+  stored('08d60b49-c433-4f7e-b39b-bbab102d68ad', 'soul_ether_1', 'consumable', 3, 0),
+  stored('07895b2b-e25d-478c-a2e6-06722b7009ec', 'life_whetstone', 'consumable', 10, 10),
+  stored('991839a9-d1fc-4f05-892c-2059c2336911', SOL_ERDA_FRAGMENT_ITEM_KEY, 'etc', 240, 0),
+]
+
+/** 장비 판매 창에만 쓰는 몽환의 벨트. 데모 장부가 판 장비이고 창 칸에는 없다 */
+const BELT = stored('5d2f7a10-8c3e-4b61-9f04-2e7b6c1d9a35', 'dreamy_belt', 'equipment', 1, 0)
+
+/** 얼굴을 고를 때 보는 캐릭터. 데모 캐릭터 전부이고 모두 조회된다 */
+const OWNER_CHARACTERS: readonly OwnerCharacter[] = DEMO_CHARACTERS.map((character) => ({
+  ocid: character.ocid,
+  name: character.name,
+  level: character.level,
+  accountId: character.mapleId,
+  worldKey: character.worldKey,
+  unavailable: false,
+}))
+
+/** 오늘 남은 사냥 조각. 배선처럼 캐릭터마다 남은 조각을 세고 1개 이상인 캐릭터만 더한다 */
+const HUNT_FRAGMENTS = [...new Set(FRAGMENT_MOVES.map((move) => move.ocid))]
+  .map((ocid) => availableFragmentsOn(FRAGMENT_MOVES.filter((move) => move.ocid === ocid), TODAY))
+  .filter((held) => held > 0)
+  .reduce((sum, held) => sum + held, 0)
+
+function cellsOf(items: readonly InventoryItem[]): InventoryCell[] {
+  return buildInventoryCells({
+    pendingDrops: [],
+    huntFragments: HUNT_FRAGMENTS,
+    items: [...items],
+    faceOf: (accountId, worldKey) => ownerFaceOcid({ accountId, worldKey }, OWNER_CHARACTERS, ADELE.ocid),
+  })
+}
+
+const CELLS = cellsOf(ITEMS)
+
+const DATA: InventoryView = {
+  cells: CELLS,
+  faces: Object.fromEntries(
+    DEMO_CHARACTERS.filter((character) => CELLS.some((cell) => cell.faceOcid === character.ocid)).map((character) => [
+      character.ocid,
+      { name: character.name, imageUrl: character.imageUrl, unavailable: false },
+    ]),
+  ),
+  owners: Object.fromEntries(ITEMS.map((item) => [item.id, `${mapleIdNameOf(item.accountId, DEMO_MAPLE_ID_NAMES)} · ${worldNameOf(item.worldKey, item.worldKey)}`])),
+}
+
+/** 넣기 창의 메이플 ID · 월드 보기. 배선처럼 캐릭터 차례로 메이플 ID · 월드마다 하나다 */
+const OWNERS: readonly InventoryOwner[] = OWNER_CHARACTERS.flatMap((character, index) => {
+  const { accountId, worldKey } = character
+  if (accountId === null || worldKey === null) return []
+  if (OWNER_CHARACTERS.slice(0, index).some((each) => each.accountId === accountId && each.worldKey === worldKey)) return []
+  const faceOcid = ownerFaceOcid({ accountId, worldKey }, OWNER_CHARACTERS, ADELE.ocid)
+  const mapleIdName = mapleIdNameOf(accountId, DEMO_MAPLE_ID_NAMES)
+  return [
+    {
+      accountId,
+      worldKey,
+      mapleIdName,
+      characterName: OWNER_CHARACTERS.find((each) => each.ocid === faceOcid)?.name ?? '',
+      label: `${mapleIdName} · ${worldNameOf(worldKey, worldKey)}`,
+    },
+  ]
+})
+
+/** 아이템 key 의 넣은 아이템 칸 */
+function itemCell(cells: readonly InventoryCell[], itemKey: string): InventoryItemCell {
+  const cell = cells.find((each): each is InventoryItemCell => each.kind === 'item' && each.itemKey === itemKey)
+  if (cell === undefined) throw new Error(`칸이 없다: ${itemKey}`)
+  return cell
+}
+
+function catalogItem(itemKey: string): CatalogItem {
+  const item = catalogEntryOf(itemKey, null)
+  if (item === null) throw new Error(`카탈로그에 없다: ${itemKey}`)
+  return item
+}
+
+const LIFE = itemCell(CELLS, 'life_whetstone')
+const SOUL_ETHER = itemCell(CELLS, 'soul_ether_1')
+const FRAGMENT = itemCell(CELLS, SOL_ERDA_FRAGMENT_ITEM_KEY)
+const BELT_CELL = itemCell(cellsOf([BELT]), 'dreamy_belt')
+const OWNER_LABEL = DATA.owners[LIFE.item.id] ?? ''
+
+/** 옮긴 창의 왼쪽 위. Figma 가 끌어 옮긴 자리다 */
+const MOVED: WindowPoint = { x: 640, y: 296 }
+const VIEWPORT = { width: PAGE_WIDTH, height: VIEWPORT_HEIGHT }
+
+/** 창 하나와 칸 메뉴. 배선처럼 칸을 누르면 그 칸 아래에 메뉴를 붙인다 */
+function WindowScene({ moved, collapsed }: { readonly moved: WindowPoint | null; readonly collapsed: boolean }): React.JSX.Element {
+  const [menu, setMenu] = useState<{ readonly cell: InventoryCell; readonly rect: DOMRect } | null>(null)
+  const menuAnchor = useRef<HTMLElement | null>(null)
+  return (
+    <>
+      <InventoryWindow
+        cells={DATA.cells}
+        faces={DATA.faces}
+        tab="all"
+        onSelectTab={noop}
+        collapsed={collapsed}
+        onCollapse={noop}
+        position={placeInventoryWindow(moved, collapsed, VIEWPORT)}
+        onMove={noop}
+        menuCellKey={menu === null ? null : inventoryCellKeyOf(menu.cell)}
+        onPressCell={(cell, element) => {
+          menuAnchor.current = element
+          setMenu({ cell, rect: element.getBoundingClientRect() })
+        }}
+        onAdd={noop}
+        onFaq={noop}
+        onClose={noop}
+      />
+      {menu === null ? null : <InventoryCellMenu cell={menu.cell} anchor={menuAnchor} anchorRect={menu.rect} onChoose={noop} onClose={noop} />}
+    </>
+  )
+}
+
+/**
+ * 창이 열린 화면 한 장. 페이지를 화면 한 장으로 자르고 그 위에 창을 띄운다
+ * @param names 그린 뒤 누를 칸
+ */
+function windowScene(
+  name: string,
+  where: 'cashbook' | 'profit',
+  place: { readonly moved: WindowPoint | null; readonly collapsed: boolean },
+  names?: readonly string[],
+): Scene {
+  return {
+    name,
+    width: PAGE_WIDTH,
+    height: VIEWPORT_HEIGHT,
+    render: (theme) => (
+      <Pressed names={names}>
+        {where === 'cashbook' ? (
+          <CashbookPage theme={theme} view={CASHBOOK_WEEKLY} bagOpen>
+            <WindowScene moved={place.moved} collapsed={place.collapsed} />
+          </CashbookPage>
+        ) : (
+          <ProfitPage theme={theme} view={PROFIT_WEEKLY} bagOpen>
+            <WindowScene moved={place.moved} collapsed={place.collapsed} />
+          </ProfitPage>
+        )}
+      </Pressed>
+    ),
+  }
+}
+
+/**
+ * 칸 메뉴가 여는 창 한 칸. 창 폭에 둘레 40 씩이다
+ * @param width 창의 폭
+ */
+function modal(name: string, width: number, height: number, render: () => React.JSX.Element): Scene {
+  return { name, width: width + 80, height, render: () => <AtNow>{render()}</AtNow> }
+}
+
+function board(id: string, title: string, items: readonly Scene[]): Board {
+  return { id, title, themes: BOTH, items }
+}
+
+const ORIGIN = { moved: null, collapsed: false }
+
+export const page: CanvasPage = {
+  name: 'Web/인벤토리',
+  rows: [
+    [board('web-inventory-cashbook', '인벤토리 · 가계부에서 열기', [windowScene('가방을 누르면 오른쪽 아래에 열린다', 'cashbook', ORIGIN)])],
+    [board('web-inventory-profit', '인벤토리 · 페이지를 옮겨도 그대로', [windowScene('옮긴 창은 보스 수입으로 가도 그 자리다', 'profit', { moved: MOVED, collapsed: false })])],
+    [board('web-inventory-menu', '인벤토리 · 칸 메뉴', [windowScene('칸을 누르면 칸 아래에 메뉴가 붙는다', 'cashbook', ORIGIN, [cellLabelOf(SOUL_ETHER)])])],
+    [board('web-inventory-moved', '인벤토리 · 끌어서 옮기기', [windowScene('머리를 끌어 옮긴 창', 'cashbook', { moved: MOVED, collapsed: false })])],
+    [board('web-inventory-collapsed', '인벤토리 · 접힘', [windowScene('접으면 머리 한 줄만 남는다', 'cashbook', { moved: null, collapsed: true })])],
+    [
+      board('web-inventory-modals', '인벤토리 · 칸 메뉴가 여는 창', [
+        modal('아이템 판매 · 소비', 480, 591, () => <InventorySaleModal cell={LIFE} owner={OWNER_LABEL} onSave={saved} onClose={noop} />),
+        modal('아이템 판매 · 기타 조각', 480, 571, () => <InventorySaleModal cell={FRAGMENT} owner={OWNER_LABEL} onSave={saved} onClose={noop} />),
+        modal('아이템 판매 · 장비', 480, 551, () => <InventorySaleModal cell={BELT_CELL} owner={OWNER_LABEL} onSave={saved} onClose={noop} />),
+        modal('아이템 수정', 480, 365, () => <InventoryEditModal cell={LIFE} owner={OWNER_LABEL} onSave={saved} onClose={noop} />),
+        modal('아이템 넣기 · 처음', 480, 333, () => <InventoryAddModal owners={OWNERS} onSave={saved} onClose={noop} />),
+        modal('아이템 넣기 · 다 고름', 480, 373, () => (
+          <InventoryAddModal owners={OWNERS} initial={{ ownerKey: `${DEMO_MAPLE_ID}|scania`, item: catalogItem('life_whetstone'), quantityText: '10' }} onSave={saved} onClose={noop} />
+        )),
+        modal('사냥 전리품 판매', 480, 760, () => (
+          <HuntFragmentSaleModal characters={CHARACTERS} loadFragmentStorage={loadFragmentStorage} onSave={saved} onSaveMany={saved} onClose={noop} />
+        )),
+        modal('아이템 삭제 확인', 400, 328, () => <InventoryDeleteConfirm cell={LIFE} owner={OWNER_LABEL} onDelete={noop} onClose={noop} />),
+      ]),
+    ],
+  ],
+}

@@ -76,7 +76,7 @@ interface CashbookView {
   readonly records: readonly DayRecord[]
 }
 
-const WEEKLY: CashbookView = { weekly: true, records: TODAY_RECORDS }
+export const WEEKLY: CashbookView = { weekly: true, records: TODAY_RECORDS }
 const MONTHLY: CashbookView = { weekly: false, records: TODAY_RECORDS }
 
 /** 고치는 창이 여는 기록. 배선(`cashbook-host.tsx`)과 같은 규칙이다 */
@@ -95,15 +95,17 @@ function canOpenOnWeb(entry: ManualDayRecord): boolean {
 /**
  * 가계부 페이지 한 장. `speedDial` 이면 오른쪽 아래 ＋ 를 함께 그리고 가방이 그 위로 비킨다. ＋ 는 머리 줄의 `기록 추가` 가 칸 밖으로 밀려야 선다
  */
-function CashbookPage({
+export function CashbookPage({
   theme,
   view,
   speedDial = false,
+  bagOpen = false,
   children,
 }: {
   readonly theme: WebTheme
   readonly view: CashbookView
   readonly speedDial?: boolean
+  readonly bagOpen?: boolean
   readonly children?: ReactNode
 }): React.JSX.Element {
   const faq = useFaqSheet('cashbook')
@@ -114,7 +116,7 @@ function CashbookPage({
   const amounts: CalendarAmounts = { ...AMOUNTS, [TODAY]: dayTotalsOf(view.records) }
   const sums = periodTotals(weeks, amounts)
   return (
-    <WebPage pathname="/cashbook" theme={theme} bagRaised={speedDial}>
+    <WebPage pathname="/cashbook" theme={theme} bagRaised={speedDial} bagOpen={bagOpen}>
       <CashbookBody
         faq={faq}
         caption={formatFetchedAt(FETCHED_AT)}
@@ -181,10 +183,10 @@ function pageScene(name: string, height: number, view: CashbookView, names?: rea
 }
 
 /** 창이 고르는 캐릭터. 데모 캐릭터 전부다 */
-const CHARACTERS: readonly CashbookCharacter[] = DEMO_CHARACTERS.map(({ ocid, name, worldKey, level, jobClass }) => ({ ocid, name, worldKey, level, jobClass }))
+export const CHARACTERS: readonly CashbookCharacter[] = DEMO_CHARACTERS.map(({ ocid, name, worldKey, level, jobClass }) => ({ ocid, name, worldKey, level, jobClass }))
 
 /** 그 캐릭터가 그날 쓸 수 있는 조각. 데모 장부의 조각 줄에서 센다 */
-async function loadFragmentStorage(ocid: string, dateKey: string): Promise<number | null> {
+export async function loadFragmentStorage(ocid: string, dateKey: string): Promise<number | null> {
   return availableFragmentsOn(
     FRAGMENT_MOVES.filter((move) => move.ocid === ocid),
     dateKey,

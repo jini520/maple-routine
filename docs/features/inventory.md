@@ -16,7 +16,7 @@ core 소스(`packages/core/`)
 | `features/inventory/owner-face.ts` | 넣은 아이템 칸의 얼굴 고르기 |
 | `features/inventory/query.ts` | 격자 쿼리. 드롭 · 가계부 · 인벤토리 표의 판이 오르면 다시 읽는다 |
 | `features/inventory/actions.ts` | 판매 · 기록 안함 · 넣기 · 수정 · 삭제 |
-| `features/inventory/sale-form.ts` · `edit-form.ts` · `add-form.ts` | 판매 · 수정 · 넣기의 값과 저장할 기록. 앱 시트와 웹 창이 같이 쓴다 |
+| `features/inventory/sale-form.ts` · `edit-form.ts` · `add-form.ts` | 판매 · 수정 · 넣기의 값과 저장할 기록. 앱 시트와 웹 창이 같이 쓴다. 넣기 폼은 메이플 ID · 월드 보기를 받고, 보기는 `useInventoryOwners` 가 읽는다 |
 | `features/inventory/copy.ts` | 삭제 확인 제목과 실패 토스트 문구. 앱과 웹이 같이 쓴다 |
 | `features/inventory/catalog.ts` · `item-look.ts` | 넣을 수 있는 아이템 목록과 칸의 그림 · 이름. 둘 다 `lib/item-catalog.ts` 의 아이템 표를 읽는다 |
 | `features/boss-profit/drop-price-card.ts` | 드롭 가격 카드의 요청. 아이템 가격 입력 화면 · 드롭 기록 시트와 웹 창이 같이 쓴다 |
@@ -48,6 +48,7 @@ core 소스(`packages/core/`)
 | `features/inventory/window-store.ts` · `window-place.ts` | 창이 열렸는지 · 접혔는지 · 옮긴 자리, 가방 단추가 가계부의 ＋ 위로 올라갔는지와, 화면 안에 가둔 창의 자리. 화면 크기는 `lib/use-viewport-size.ts` 가 읽는다 |
 | `app/inventory/inventory-host.tsx` | 가방 단추와 창의 배선. 칸을 읽고 칸 메뉴와 판매 · 수정 · 넣기 · 삭제 창을 연다. 로그인한 셸(`SessionLayer`)에 선다 |
 | `components/organisms/InventoryWindow.tsx` | 떠 있는 창. 끄는 머리 · 종류 탭 · 다섯 칸 판 · `＋ 아이템 넣기` |
+| `components/organisms/InventoryCellMenu.tsx` | 칸 아래에 붙는 메뉴. 배선과 화면 캔버스가 같은 메뉴를 그리도록 따로 둔다 |
 | `components/molecules/InventoryCell.tsx` · `InventoryKindTabs.tsx` | 칸 · 빈 칸과 종류 탭 |
 | `components/organisms/InventoryModals.tsx` | 판매 · 수정 · 넣기 창, 삭제 확인, 사냥 조각 판매 창. 넣기의 아이템 칸은 가계부의 `ItemNameRow`(`components/organisms/CashbookFields.tsx`)를 고르기만 하게 쓴다 |
 | `components/molecules/ItemBlock.tsx` | 아이템 블록. 거래 내역 상세 창과 같이 쓴다 |
@@ -153,5 +154,7 @@ core 소스(`packages/core/`)
   `사냥 전리품 판매` 폼을 그대로 담은 480 창이고, 분류 고르기로 돌아가는 `‹` 가 없다.
 - 판매 · 수정 · 넣기는 가계부 기록 창과 같은 480 창이다. 머리는 제목 · 날짜(판매만) · X 이고, 칸 줄 · 메모 · 저장 줄이 가계부 폼과 같다.
   아이템 블록은 거래 내역 상세 창과 같은 부품이다.
+- 넣기 창의 메이플 ID · 월드 보기는 배선이 창을 열 때 읽어(`useInventoryOwners`) 창에 넘긴다. 창은 저장소를 읽지 않아서, 화면
+  캔버스가 데모 보기를 넣어 그린다.
 - 넣기 창의 아이템 칸은 가계부 아이템 이름 칸처럼 칸에서 바로 치고 칸 아래 목록에서 고른다. 목록에 없는 이름을 넣을 수 없어 `직접 입력`
   줄이 없고, 고르지 않고 칸을 떠나면 전에 고른 아이템으로 돌아간다.

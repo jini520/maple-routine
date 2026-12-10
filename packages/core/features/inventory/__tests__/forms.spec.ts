@@ -10,7 +10,7 @@ jest.mock('../load', () => ({
 import { act, renderHook } from '@testing-library/react-native'
 
 import type { CatalogItem } from '../catalog'
-import { inventoryOwnerKeyOf, useInventoryAddForm } from '../add-form'
+import { inventoryOwnerKeyOf, useInventoryAddForm, useInventoryOwners } from '../add-form'
 import { useInventoryEditForm } from '../edit-form'
 import { useInventorySaleForm, type InventoryItemCell } from '../sale-form'
 
@@ -113,7 +113,7 @@ describe('인벤토리 넣기 폼', () => {
   const 소비: CatalogItem = { key: 'stone', itemKey: 'stone', name: '돌', kind: 'consumable', ringLevel: null }
 
   it('주인과 아이템을 골라야 넣고, 장비는 수량 칸 없이 하나를 레벨째 넣는다', async () => {
-    const { result } = await renderHook(() => useInventoryAddForm())
+    const { result } = await renderHook(() => useInventoryAddForm(useInventoryOwners()))
     expect(result.current.owners.map(inventoryOwnerKeyOf)).toEqual(['maple-a|scania', 'maple-a|bera'])
 
     await act(() => result.current.setItem(장비))
@@ -125,7 +125,7 @@ describe('인벤토리 넣기 폼', () => {
   })
 
   it('소비 · 기타 · 캐시는 수량을 쳐야 넣는다', async () => {
-    const { result } = await renderHook(() => useInventoryAddForm())
+    const { result } = await renderHook(() => useInventoryAddForm(useInventoryOwners()))
     await act(() => {
       result.current.setOwnerKey('maple-a|scania')
       result.current.setItem(소비)
@@ -135,5 +135,13 @@ describe('인벤토리 넣기 폼', () => {
 
     await act(() => result.current.setQuantityText('7'))
     expect(result.current.draft).toMatchObject({ itemKey: 'stone', itemKindKey: 'consumable', quantity: 7 })
+  })
+  // 웹 창은 보기를 배선에서 받고, 화면 캔버스는 다 고른 창을 처음 값으로 연다. 처음 값이 폼 상태로 들지 않으면 캔버스의 창만 빈 채로 선다
+  it('받은 보기와 처음 값으로 열면 고른 주인 · 아이템 · 수량으로 넣을 줄이 선다', async () => {
+    const owners = [{ accountId: 'maple-b', worldKey: 'luna', mapleIdName: '메이플ID-b', characterName: '별빛', label: '메이플ID-b · 루나' }]
+    const { result } = await renderHook(() => useInventoryAddForm(owners, { ownerKey: 'maple-b|luna', item: 소비, quantityText: '12' }))
+
+    expect(result.current.owners).toBe(owners)
+    expect(result.current.draft).toEqual({ accountId: 'maple-b', worldKey: 'luna', itemKey: 'stone', itemKindKey: 'consumable', quantity: 12, ringLevel: null })
   })
 })

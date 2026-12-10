@@ -1,4 +1,5 @@
 import { buildInventoryCells } from '@maple-routine/core/features/inventory/cells'
+import type { InventoryOwner } from '@maple-routine/core/features/inventory/load'
 import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
 import { mapleIdNameOf } from '@maple-routine/core/lib/maple-id-name'
 import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
@@ -21,6 +22,17 @@ const SOUL_ETHER = DEMO_INVENTORY[0]
 
 const OWNER = `${mapleIdNameOf(SOUL_ETHER.accountId, DEMO_MAPLE_ID_NAMES)} · ${worldNameOf(SOUL_ETHER.worldKey, SOUL_ETHER.worldKey)}`
 
+/** 넣기 창의 메이플 ID · 월드 보기. 데모 아이템을 넣은 보관함 하나다 */
+const OWNERS: readonly InventoryOwner[] = [
+  {
+    accountId: SOUL_ETHER.accountId,
+    worldKey: SOUL_ETHER.worldKey,
+    mapleIdName: mapleIdNameOf(SOUL_ETHER.accountId, DEMO_MAPLE_ID_NAMES),
+    characterName: ADELE.name,
+    label: OWNER,
+  },
+]
+
 function soulEtherCell(): InventoryItemCell {
   const cells = buildInventoryCells({ pendingDrops: [], huntFragments: 0, items: [SOUL_ETHER], faceOf: () => ADELE.ocid })
   const cell = cells.find((each): each is InventoryItemCell => each.kind === 'item')
@@ -39,7 +51,7 @@ export const cards = {
   },
   InventoryAddModal: {
     height: 380,
-    render: () => <InventoryAddModal onSave={saved} onClose={noop} />,
+    render: () => <InventoryAddModal owners={OWNERS} onSave={saved} onClose={noop} />,
   },
   InventoryDeleteConfirm: {
     height: 360,

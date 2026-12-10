@@ -6,7 +6,7 @@ import type { LoadFragmentStorage } from '@maple-routine/core/features/cashbook/
 import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import type { IncomeDraft } from '@maple-routine/core/features/cashbook/records'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
-import { inventoryOwnerKeyOf, useInventoryAddForm } from '@maple-routine/core/features/inventory/add-form'
+import { inventoryOwnerKeyOf, useInventoryAddForm, type InventoryAddInitial } from '@maple-routine/core/features/inventory/add-form'
 import { INVENTORY_DELETE_TITLE } from '@maple-routine/core/features/inventory/copy'
 import { useInventoryEditForm } from '@maple-routine/core/features/inventory/edit-form'
 import { inventoryItemIconOf, inventoryItemNameOf } from '@maple-routine/core/features/inventory/item-look'
@@ -16,6 +16,7 @@ import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-cl
 import type { NewInventoryItem } from '@maple-routine/core/storage/inventory'
 import { useId, useRef, useState, type ReactNode } from 'react'
 
+import { useNowMs } from '../../lib/use-now'
 import { IconButton } from '../atoms/IconButton'
 import { WorldEmblem } from '../atoms/WorldEmblem'
 import { AmountFigure } from '../molecules/AmountFigure'
@@ -27,6 +28,9 @@ import { LootLine } from './HuntFields'
 import { HuntLootSaleForm } from './HuntLootSaleForm'
 import { ModalFrame } from './ModalFrame'
 import { NoticeModal } from './NoticeModal'
+
+/** 지금을 다시 읽는 간격. 판매 창은 연 때의 오늘을 날짜의 처음 값과 끝으로 쓴다 */
+const NOW_TICK_MS = 60_000
 
 /** 저장 한 번. 실패하면 창을 지키고 저장 중만 푼다. 무엇이 잘못됐는지는 저장을 준 쪽의 토스트가 말한다 */
 function useSubmit<T>(save: (value: T) => Promise<void>, onClose: () => void): { readonly saving: boolean; readonly submit: (value: T) => Promise<void> } {
@@ -149,7 +153,8 @@ export function InventorySaleModal({
   readonly onSave: (draft: IncomeDraft) => Promise<void>
   readonly onClose: () => void
 }) {
-  const [todayDateKey] = useState(() => getCurrentKstDateKey(new Date()))
+  const nowMs = useNowMs(NOW_TICK_MS)
+  const [todayDateKey] = useState(() => getCurrentKstDateKey(new Date(nowMs)))
   const form = useInventorySaleForm(cell, todayDateKey)
   const { saving, submit } = useSheetSubmit({ onSave, onClose })
   const date = useDatePick('판 날', form.dateKey, form.setDateKey, { min: form.floorDateKey, max: todayDateKey })
@@ -237,10 +242,23 @@ function OwnerOption({ owner, selected }: { readonly owner: InventoryOwner; read
  * 아이템 칸은 가계부 아이템 이름 칸처럼 칸에서 바로 치고 칸 아래 목록에서 고른다. 목록에 없는 이름은 넣을 수 없어 `직접 입력` 줄이 없다.
  * 종류는 고른 아이템의 종류라 칸이 없고, 수량 줄은 고른 아이템이 개수를 세는 종류일 때만 선다.
  *
- * @example <InventoryAddModal onSave={addToInventory} onClose={close} />
+ * 메이플 ID · 월드 보기는 배선이 읽어 넘긴다. 창이 저장소를 읽지 않아야 화면 캔버스가 데모 보기를 넣어 그린다.
+ *
+ * @example <InventoryAddModal owners={owners} onSave={addToInventory} onClose={close} />
  */
-export function InventoryAddModal({ onSave, onClose }: { readonly onSave: (item: NewInventoryItem) => Promise<void>; readonly onClose: () => void }) {
-  const form = useInventoryAddForm()
+export function InventoryAddModal({
+  owners: ownerOptions,
+  initial,
+  onSave,
+  onClose,
+}: {
+  readonly owners: readonly InventoryOwner[]
+  /** 처음 값. 화면 캔버스가 다 고른 창을 그릴 때 준다 */
+  readonly initial?: InventoryAddInitial
+  readonly onSave: (item: NewInventoryItem) => Promise<void>
+  readonly onClose: () => void
+}) {
+  const form = useInventoryAddForm(ownerOptions, initial)
   const { owners, item, draft } = form
   const { saving, submit } = useSubmit(onSave, onClose)
   return (
@@ -318,7 +336,8 @@ export function HuntFragmentSaleModal(props: {
   readonly onClose: () => void
 }) {
   const titleId = useId()
-  const [todayDateKey] = useState(() => getCurrentKstDateKey(new Date()))
+  const nowMs = useNowMs(NOW_TICK_MS)
+  const [todayDateKey] = useState(() => getCurrentKstDateKey(new Date(nowMs)))
   const [dateKey, setDateKey] = useState(todayDateKey)
   const date = useDatePick('적는 날', dateKey, setDateKey, { min: historyFloorDateKey(todayDateKey), max: todayDateKey })
   return (

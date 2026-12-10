@@ -255,7 +255,7 @@ interface ProfitView {
 }
 
 /** 이번 주 강은호를 고른 값 */
-const WEEKLY: ProfitView = {
+export const WEEKLY: ProfitView = {
   tab: 'weekly',
   periodKey: WEEK,
   rows: WEEKLY_ROWS,
@@ -398,7 +398,17 @@ function stateOf(view: ProfitView): BossProfitBodyState {
 }
 
 /** 보스 수입 페이지 한 장. 머리 줄의 아이템 가격 입력 배지는 이 기간에 값을 매기지 않은 드롭 수다 */
-function ProfitPage({ theme, view, children }: { readonly theme: WebTheme; readonly view: ProfitView; readonly children?: ReactNode }): React.JSX.Element {
+export function ProfitPage({
+  theme,
+  view,
+  bagOpen = false,
+  children,
+}: {
+  readonly theme: WebTheme
+  readonly view: ProfitView
+  readonly bagOpen?: boolean
+  readonly children?: ReactNode
+}): React.JSX.Element {
   const faq = useFaqSheet('profit')
   const label = formatBossProfitPeriodLabel(view.tab, view.periodKey, NOW)
   const weeklyTab = view.tab === 'weekly'
@@ -407,7 +417,7 @@ function ProfitPage({ theme, view, children }: { readonly theme: WebTheme; reado
     .flat()
     .filter((drop) => drop.priceState === undefined).length
   return (
-    <WebPage pathname="/profit" theme={theme}>
+    <WebPage pathname="/profit" theme={theme} bagOpen={bagOpen}>
       <BossProfitBody
         faq={faq}
         caption={formatFetchedAt(FETCHED_AT)}

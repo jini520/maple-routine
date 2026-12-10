@@ -57,7 +57,7 @@
     "molecules/FeeRow": "629ebd41b6e9273e",
     "molecules/GradeTimelineRow": "189924e879f616ae",
     "molecules/InsetRow": "cf00e9495c28f394",
-    "molecules/InventoryCell": "43136f9df17638bd",
+    "molecules/InventoryCell": "dd3beb00bdacdbfe",
     "molecules/InventoryKindTabs": "da040cafbed5864f",
     "molecules/ItemBlock": "ed818e412c9e2649",
     "molecules/ItemSuggest": "5a87bec7ec1c6780",
@@ -141,7 +141,8 @@
     "organisms/HuntFields": "4a1d41da54e415e0",
     "organisms/HuntIncomeForm": "19d6e207a581e486",
     "organisms/HuntLootSaleForm": "e96afcc8887eca86",
-    "organisms/InventoryModals": "721f3c1f99cd3dce",
+    "organisms/InventoryCellMenu": "54f3034a141a1f18",
+    "organisms/InventoryModals": "11b3accc0c7a88ee",
     "organisms/InventoryWindow": "744b2c463d20cb46",
     "organisms/ItemBuyForm": "c3c853e86b81b55f",
     "organisms/ItemRevenuePopover": "76857a35017725b6",
@@ -230,7 +231,7 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "3d41e2c31b7e1184"
+      "hash": "cabccffb08bf26a2"
     },
     "Web/비로그인": {
       "hash": "fbf40b4e2f783036"
@@ -251,10 +252,10 @@
       "hash": "a547b2e69df38a23"
     },
     "Web/보스 수입": {
-      "hash": "fdda7a962ac4b904"
+      "hash": "6b328e21e6fdd679"
     },
     "Web/가계부": {
-      "hash": "c2dd14c55bd1fa89"
+      "hash": "6c0ebb23091e5424"
     },
     "Web/거래 내역": {
       "hash": "e19209cbfdf73cf6"
@@ -262,7 +263,9 @@
     "Web/통계": {
       "hash": "6fb12dee1d757d03"
     },
-    "Web/인벤토리": "pending",
+    "Web/인벤토리": {
+      "hash": "41561bb07a0c53fb"
+    },
     "Web/더보기": "pending",
     "Web/유틸리티": "pending",
     "Web/Modal": "pending"
