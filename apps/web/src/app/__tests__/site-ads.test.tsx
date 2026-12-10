@@ -8,18 +8,21 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
+import type { AdConfig, AdSlots } from '../../features/ads/ad-config'
 import { SiteAdBanner, SiteAdRails, SiteAdScript } from '../site-ads'
 
 let mockPath = '/today'
 let mockWidth = 1903
 
+const SLOTS: AdSlots = { top: '1111111111', left: '2222222222', right: '3333333333' }
+const mockConfig: AdConfig = { client: 'ca-pub-1234567890123456', slots: SLOTS, test: true }
+
 jest.mock('next/navigation', () => ({ usePathname: () => mockPath }))
+// 부품이 그릴 때마다 읽으므로, 테스트가 바꾼 값을 그대로 보도록 getter 로 넘긴다
 jest.mock('../../features/ads/ad-config', () => ({
   ...jest.requireActual('../../features/ads/ad-config'),
-  AD_CONFIG: {
-    client: 'ca-pub-1234567890123456',
-    slots: { top: '1111111111', left: '2222222222', right: '3333333333' },
-    test: true,
+  get AD_CONFIG() {
+    return mockConfig
   },
 }))
 
@@ -34,6 +37,7 @@ beforeAll(() => {
 beforeEach(() => {
   mockPath = '/today'
   mockWidth = 1903
+  mockConfig.slots = SLOTS
   delete window.adsbygoogle
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -44,6 +48,21 @@ afterEach(() => {
   act(() => root.unmount())
   host.remove()
 })
+
+/**
+ * 광고 스크립트를 새 문서에 그리고, React 가 `<head>` 로 올린 Google 광고 스크립트의 주소를 읽는다. React 는 한 번 올린 스크립트를
+ * 문서마다 기억해 다시 올리지 않아서, 같은 문서에 그리면 앞 테스트가 올린 것을 읽는다.
+ */
+function renderedAdScript(): string | null {
+  const page = document.implementation.createHTMLDocument()
+  const container = page.createElement('div')
+  page.body.appendChild(container)
+  const scriptRoot = createRoot(container)
+  act(() => scriptRoot.render(<SiteAdScript />))
+  const src = page.querySelector('script[src*="pagead2.googlesyndication.com"]')?.getAttribute('src') ?? null
+  act(() => scriptRoot.unmount())
+  return src
+}
 
 /** 광고 단위 ID 별 `ins` 의 폭 */
 function units(): Record<string, string> {
@@ -59,11 +78,21 @@ function resize(width: number): void {
 
 describe('광고 스크립트', () => {
   it('광고를 띄우는 페이지는 게시자 ID 를 붙인 Google 광고 스크립트를 싣는다', () => {
-    act(() => root.render(<SiteAdScript />))
+    expect(renderedAdScript()).toBe('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1234567890123456')
+  })
 
-    expect(document.querySelector('script[src*="pagead2.googlesyndication.com"]')?.getAttribute('src')).toBe(
-      'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1234567890123456',
-    )
+  it('넥슨 로그인에서 돌아오는 페이지 · 설정 · 적지 않은 주소에는 싣지 않는다', () => {
+    for (const path of ['/auth/nexon', '/settings/app', '/missing']) {
+      mockPath = path
+
+      expect({ path, script: renderedAdScript() }).toEqual({ path, script: null })
+    }
+  })
+
+  it('광고 단위 ID 가 하나도 없으면 게시자 ID 가 있어도 싣지 않는다', () => {
+    mockConfig.slots = { top: null, left: null, right: null }
+
+    expect(renderedAdScript()).toBeNull()
   })
 })
 
@@ -107,6 +136,14 @@ describe('여백 광고', () => {
 
       expect({ width, units: units() }).toEqual({ width, units: { '2222222222': expected, '3333333333': expected } })
     }
+  })
+
+  it('광고 단위 ID 가 빈 쪽 여백에는 두지 않는다', () => {
+    mockConfig.slots = { ...SLOTS, left: null }
+
+    act(() => root.render(<SiteAdRails />))
+
+    expect(units()).toEqual({ '3333333333': '300px' })
   })
 
   it('들어갈 여백이 없는 창과 파티 스케줄 · 광고를 띄우지 않는 페이지에는 두지 않는다', () => {
