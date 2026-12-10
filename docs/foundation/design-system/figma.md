@@ -14,7 +14,7 @@ Figma 에 그리지 않고 아티팩트에 그린다(`design-system.md` 의 `시
 |---|---|
 | [앱 디자인 시스템](https://claude.ai/artifact/CNafC8yboqATsuyXFtuWP8) | 직업 테마 여섯의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 글꼴 파일 셋(400 · 600 · 700). 앱 부품의 브라우저 판을 묶은 `components/bundle.js` 와 부품 폴더마다의 카드. 지금은 atoms 16개 · molecules 34개 · organisms 31개 · templates 4개이고, atoms 의 아이콘이 99개(lucide 93 · 직접 그린 6)다. 혼테일 · 검은마법사의 테마 배경 그림은 묶음에 들어 있어, `ThemeBackdrop` 카드에서 그 테마를 고르면 보인다 |
 | [웹 디자인 시스템](https://claude.ai/artifact/LF3mpXjgguafhjQYVXe8rq) | 라이트 · 다크의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 가변 글꼴 파일. 웹 부품 전부를 묶은 `components/bundle.js` 와 두 페이지 이상이 쓰는 부품의 미리보기 카드 |
-| [화면 캔버스](https://claude.ai/artifact/DU3JEGkAL22emoSUYnK1cu) | 앱 · 웹 화면의 그림. Figma 화면 페이지 하나가 캔버스 페이지 하나이고, 섹션 하나가 캔버스 화면 하나다. 앱은 `App/today` · `App/파티 스케줄` · `App/컨텐츠 스케줄러` · `App/보스 스케줄러` · `App/보스 수입` · `App/가계부` · `App/통계` · `App/인벤토리` · `App/유틸리티` · `App/더보기` · `App/진입` · `App/Modal` 을 옮겨 앱 페이지를 모두 옮겼다. 웹은 지금 `Web/today` · `Web/비로그인` 을 옮겼다. 앱 · 웹 디자인 시스템이 설치되어 있다 |
+| [화면 캔버스](https://claude.ai/artifact/DU3JEGkAL22emoSUYnK1cu) | 앱 · 웹 화면의 그림. Figma 화면 페이지 하나가 캔버스 페이지 하나이고, 섹션 하나가 캔버스 화면 하나다. 앱은 `App/today` · `App/파티 스케줄` · `App/컨텐츠 스케줄러` · `App/보스 스케줄러` · `App/보스 수입` · `App/가계부` · `App/통계` · `App/인벤토리` · `App/유틸리티` · `App/더보기` · `App/진입` · `App/Modal` 을 옮겨 앱 페이지를 모두 옮겼다. 웹은 지금 `Web/today` · `Web/비로그인` · `Web/진입` 을 옮겼다. 앱 · 웹 디자인 시스템이 설치되어 있다 |
 
 - 토큰은 코드에서 만든 `tokens.json` 을 올린 것이다. 웹 부품 · 앱 부품의 브라우저 판과 카드도 코드에서 만든 묶음이다. 아티팩트 페이지에서 고치지 않는다. 다음에
   코드에서 다시 만들면 페이지에서 고친 값이 사라진다.
@@ -288,7 +288,8 @@ node apps/web/scripts/design-canvas.mjs record
   배선 파일(`src/app/**/*-host.tsx`)이 스토어 · 쿼리에서 만드는 뷰 모델은 페이지 정의가 데모 값으로 만든다. 값은 Figma 화면에 그려 둔
   그대로이고, Figma 와 웹 코드가 다르면 웹 코드를 따른다.
 - 페이지 장면은 `canvas/frame.tsx` 의 `WebPage` 에 넣어 상단 바 · 공지 줄 · 바닥글과 인벤토리 가방을 단다. 비로그인 장면(`signedIn={false}`)은
-  웹 셸처럼 상단 바에 `로그인` 단추를 두고 가방을 띄우지 않는다. 캔버스에는 창이 없어서
+  웹 셸처럼 상단 바에 `로그인` 단추를 두고 가방을 띄우지 않는다. 창 · 잠금 · 토스트가 뜬 장면은 Figma 처럼 1440×1006 으로 자르고,
+  창의 제목 · 설명 · 단추 글은 배선(`*-host.tsx`)에 적힌 그대로 옮긴다. 캔버스에는 창이 없어서
   `canvas-page` 상자가 본문 최소 높이를 걷고 내용 높이로 그린다. 칸 높이는 Figma 프레임 높이에서 시작해, 같은 묶음을 그린 칸의 내용
   높이로 맞춘다. 캔버스의 칸은 다른 도메인이라 브라우저 도구로 잴 수 없어서, `project/` 와 같은 폴더 모양으로 묶음 · CSS · 글꼴을 놓은
   localhost 페이지에 그려 잰다.
