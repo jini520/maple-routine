@@ -50,10 +50,20 @@ export function AtNow({ children }: { readonly children: ReactNode }): React.JSX
 
 /**
  * 웹 페이지 한 장. 테마는 칸 상자가 고르고, 상단 바의 다크 모드 단추가 그 반대를 그리도록 `theme` 을 함께 받는다. `canvas-page` 상자가
- * 창 높이에서 센 본문 최소 높이를 걷는다
+ * 창 높이에서 센 본문 최소 높이를 걷는다. 비로그인 장면은 웹 셸처럼 가방을 띄우지 않는다
  * @example <WebPage pathname="/today" theme="dark"><TodayBody … /></WebPage>
  */
-export function WebPage({ pathname, theme, children }: { readonly pathname: string; readonly theme: WebTheme; readonly children: ReactNode }): React.JSX.Element {
+export function WebPage({
+  pathname,
+  theme,
+  signedIn = true,
+  children,
+}: {
+  readonly pathname: string
+  readonly theme: WebTheme
+  readonly signedIn?: boolean
+  readonly children: ReactNode
+}): React.JSX.Element {
   return (
     <AtNow>
       <div className="canvas-page">
@@ -61,7 +71,7 @@ export function WebPage({ pathname, theme, children }: { readonly pathname: stri
           topBar={
             <WebTopBar
               pathname={pathname}
-              signedIn
+              signedIn={signedIn}
               theme={theme}
               onToggleTheme={noop}
               onSignInPress={noop}
@@ -78,9 +88,11 @@ export function WebPage({ pathname, theme, children }: { readonly pathname: stri
           {children}
         </PageFrame>
       </div>
-      <div className="fixed right-7 bottom-7 z-30">
-        <InventoryButton open={false} onPress={noop} />
-      </div>
+      {signedIn ? (
+        <div className="fixed right-7 bottom-7 z-30">
+          <InventoryButton open={false} onPress={noop} />
+        </div>
+      ) : null}
     </AtNow>
   )
 }

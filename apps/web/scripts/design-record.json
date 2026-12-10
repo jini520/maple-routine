@@ -230,9 +230,11 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "ba824be5aa510ddf"
+      "hash": "4295fec30ced0636"
     },
-    "Web/비로그인": "pending",
+    "Web/비로그인": {
+      "hash": "fbf40b4e2f783036"
+    },
     "Web/진입": "pending",
     "Web/today": {
       "hash": "a900f6526d779031"
