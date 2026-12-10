@@ -1,7 +1,9 @@
 // 화면 캔버스의 웹 페이지. 웹 페이지는 페이지 정의가 웹 부품에 데모 값을 넣어 그리고 `design-canvas.mjs build` 로 묶어 올리므로, 맡은 페이지가
 // 없는 웹 화면 파일 · 올린 뒤 바뀐 페이지 · 던지는 장면 · 캔버스에 실리지 않는 묶음 · 토큰과 다른 칸의 색 · 앱 페이지를 지우는 색인을 여기서 잡는다.
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import vm from 'node:vm'
 
 import * as React from 'react'
@@ -19,7 +21,6 @@ import {
   appFiles,
   buildCanvasFiles,
   buildScreensBundle,
-  buildScreensStyles,
   checkScreens,
   loadCanvas,
   mergeIndex,
@@ -173,16 +174,30 @@ describe('캔버스 화면', () => {
 })
 
 describe('테마 상자', () => {
+  /**
+   * 웹 화면 CSS. Tailwind 가 jest 가 읽지 못하는 ESM 패키지를 가져와서 node 를 따로 띄워 만든다
+   */
+  let css
+  beforeAll(() => {
+    const script = pathToFileURL(path.join(WEB_ROOT, 'scripts', 'design-canvas.mjs')).href
+    const code = `const { buildScreensStyles } = await import(${JSON.stringify(script)}); process.stdout.write(await buildScreensStyles(${JSON.stringify(WEB_ROOT)}))`
+    css = execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  }, 120_000)
+
+  /** 줄인 16진 색(`#fff` · `#fff8`)을 토큰처럼 두 자리씩 편 값. CSS 를 줄이면 `#ffffff` 가 `#fff` 가 된다 */
+  function expanded(value) {
+    return /^#[0-9a-f]{3,4}$/.test(value) ? `#${[...value.slice(1)].map((digit) => digit + digit).join('')}` : value
+  }
+
   /** 선택자가 `selector` 를 담는 CSS 규칙의 `--color-*` 값 */
   function colorsOf(css, selector) {
     const rule = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((match) => match[1].split(',').includes(selector))
     if (rule === undefined) throw new Error(`규칙이 없다: ${selector}`)
-    return Object.fromEntries([...rule[2].matchAll(/--color-([a-z0-9-]+):([^;]+)/g)].map((match) => [match[1], match[2].trim().toLowerCase()]))
+    return Object.fromEntries([...rule[2].matchAll(/--color-([a-z0-9-]+):([^;]+)/g)].map((match) => [match[1], expanded(match[2].trim().toLowerCase())]))
   }
 
   // 캔버스는 `:root` 의 `data-theme` 을 읽지 않는다. 칸 상자가 단 값이 토큰과 다르면 웹 화면이 디자인 시스템과 다른 색으로 그려진다
-  it('칸 상자가 다는 라이트 · 다크 색은 웹 토큰과 같다', async () => {
-    const css = await buildScreensStyles(WEB_ROOT)
+  it('칸 상자가 다는 라이트 · 다크 색은 웹 토큰과 같다', () => {
     const tokens = buildWebTokens({ webRoot: WEB_ROOT, synced: '2026-12-10' }).color.tokens
     const expected = (theme, names) => Object.fromEntries(tokens.filter((token) => names.includes(token.name.slice(6))).map((token) => [token.name.slice(6), token.value[theme].toLowerCase()]))
     const light = colorsOf(css, '.canvas-theme')
@@ -193,18 +208,17 @@ describe('테마 상자', () => {
     expect(Object.keys(dark).length).toBeGreaterThan(10)
     expect(dark).toEqual(expected('dark', Object.keys(dark)))
     expect(renderToStaticMarkup(createElement(ThemeScope, { theme: 'dark' }, 'x'))).toMatch(/^<div class="canvas-theme[^"]*" data-theme="dark"/)
-  }, 60_000)
+  })
 
   // 캔버스는 설치한 디자인 시스템의 글꼴을 화면에 싣지 않는다. 싣지 않으면 글자가 시스템 글꼴로 그려진다
-  it('웹 화면 CSS 가 Pretendard 가변 글꼴을 캔버스에 설치한 웹 디자인 시스템의 글꼴 파일로 싣는다', async () => {
-    const css = await buildScreensStyles(WEB_ROOT)
+  it('웹 화면 CSS 가 Pretendard 가변 글꼴을 캔버스에 설치한 웹 디자인 시스템의 글꼴 파일로 싣는다', () => {
     const faces = [...css.matchAll(/@font-face\{([^}]*)\}/g)].map((match) => match[1])
 
     expect(faces.filter((face) => /font-family:"?Pretendard Variable"?/.test(face)).map((face) => face.match(/url\("?([^")]+)"?\)/)?.[1])).toEqual([
       '../../ds/mapleweb/fonts/PretendardVariable.woff2',
     ])
     expect(css).not.toMatch(/<\/style/i)
-  }, 60_000)
+  })
 })
 
 describe('화면 묶음', () => {

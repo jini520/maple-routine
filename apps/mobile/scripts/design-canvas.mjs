@@ -3,6 +3,7 @@
 //
 // 쓰는 법은 `docs/foundation/design-system/figma.md` 의 `화면 캔버스 다시 올리기` 에 있다.
 //   node apps/mobile/scripts/design-canvas.mjs build <폴더>   <폴더>/project/ 에 캔버스에 올릴 파일을 쓴다
+//   node apps/mobile/scripts/design-canvas.mjs merge <지금 canvas.json> <canvas-index.json> <쓸 파일>   앱 페이지만 바꾼 색인을 쓴다
 //   node apps/mobile/scripts/design-canvas.mjs record         올린 뒤 Canvas 와 정의가 있는 페이지 항목에 지금 소스의 해시를 적는다
 //   node apps/mobile/scripts/design-canvas.mjs status         그 항목 가운데 기록과 다른 것을 보인다
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -260,6 +261,25 @@ async function buildAll(root, out) {
   return { boards: Object.keys(artboards).length, images: images.length, appImages: appImages.length }
 }
 
+/** 웹 스크립트(`apps/web/scripts/design-canvas.mjs`)가 그리는 페이지 id 와 캔버스 화면 파일의 앞글자 */
+const WEB_PREFIX = 'web-'
+
+/**
+ * 지금 캔버스 색인에서 앱 페이지 · 캔버스 화면만 `build` 가 쓴 것으로 바꾼 색인. 웹 것과 나머지 키(제목 · 설치한 디자인 시스템)는 남기고 앱
+ * 것을 앞에 둔다. 통째로 바꾸면 웹 페이지가 캔버스에서 사라진다
+ * @param current 지금 캔버스의 `canvas.json`
+ * @param index `build` 가 쓴 `canvas-index.json`
+ */
+export function mergeIndex(current, index) {
+  const isWeb = (key) => key.startsWith(WEB_PREFIX)
+  return {
+    ...current,
+    pages: [...index.pages, ...(current.pages ?? []).filter((page) => isWeb(page.id))],
+    boards: { ...index.boards, ...Object.fromEntries(Object.entries(current.boards ?? {}).filter(([path]) => isWeb(path))) },
+    order: [...index.order, ...(current.order ?? []).filter(isWeb)],
+  }
+}
+
 /** 이 스크립트가 적는 항목. Canvas 와 정의가 있는 페이지 */
 function ownedKeys(root) {
   const pages = readPages(root).pages
@@ -273,8 +293,14 @@ async function main() {
   // `import.meta` 는 CLI 로 돌 때만 읽는다. jest 는 이 파일을 CJS 로 바꿔 가져와서 모듈 최상위에서는 못 쓴다.
   const root = join(import.meta.dirname, '..')
   const recordPath = join(root, RECORD_PATH)
-  const [command, arg] = process.argv.slice(2)
-  if (command === 'build') {
+  const [command, arg, ...rest] = process.argv.slice(2)
+  if (command === 'merge') {
+    const [indexPath, outPath] = rest
+    if (!arg || !indexPath || !outPath) throw new Error('쓰는 법: node apps/mobile/scripts/design-canvas.mjs merge <지금 canvas.json> <canvas-index.json> <쓸 파일>')
+    const merged = mergeIndex(JSON.parse(readFileSync(arg, 'utf8')), JSON.parse(readFileSync(indexPath, 'utf8')))
+    write(outPath, `${JSON.stringify(merged, null, 2)}\n`)
+    console.log(`페이지 ${merged.pages.length} · 캔버스 화면 ${merged.order.length} → ${outPath}`)
+  } else if (command === 'build') {
     if (!arg) throw new Error('쓰는 법: node apps/mobile/scripts/design-canvas.mjs build <폴더>')
     const result = await buildAll(root, arg)
     console.log(`캔버스 화면 ${result.boards} · 게임 그림 ${result.images} · 앱 그림 ${result.appImages} → ${join(arg, 'project')}`)
@@ -291,7 +317,7 @@ async function main() {
     for (const [kind, keys] of changed) console.log(`${kind}: ${keys.join(', ')}`)
     if (changed.length === 0) console.log('올린 뒤 바뀐 항목이 없다')
   } else {
-    throw new Error('쓰는 법: node apps/mobile/scripts/design-canvas.mjs build <폴더> | record | status')
+    throw new Error('쓰는 법: node apps/mobile/scripts/design-canvas.mjs build <폴더> | merge <지금 canvas.json> <canvas-index.json> <쓸 파일> | record | status')
   }
 }
 
