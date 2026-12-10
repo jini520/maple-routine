@@ -231,47 +231,49 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "b442b7089e87fefb"
+      "hash": "f8c38aca36f0c0e2"
     },
     "Web/비로그인": {
-      "hash": "fbf40b4e2f783036"
+      "hash": "8bd01bdc7c92c324"
     },
     "Web/진입": {
-      "hash": "3d253f618513781c"
+      "hash": "7957f5a5af4aef05"
     },
     "Web/today": {
-      "hash": "a900f6526d779031"
+      "hash": "a241f16b92bf2016"
     },
     "Web/파티 스케줄": {
-      "hash": "58eb5523715f1910"
+      "hash": "a209a36b4924bc57"
     },
     "Web/컨텐츠 스케줄러": {
-      "hash": "a80d2056ff28185e"
+      "hash": "c09e90d7ef838e40"
     },
     "Web/보스 스케줄러": {
-      "hash": "a547b2e69df38a23"
+      "hash": "2c5300517bb08696"
     },
     "Web/보스 수입": {
-      "hash": "6b328e21e6fdd679"
+      "hash": "c197146e174cdd9c"
     },
     "Web/가계부": {
-      "hash": "6c0ebb23091e5424"
+      "hash": "fd6a4adbceb4ee24"
     },
     "Web/거래 내역": {
-      "hash": "e19209cbfdf73cf6"
+      "hash": "f738dccb9016e58d"
     },
     "Web/통계": {
-      "hash": "6fb12dee1d757d03"
+      "hash": "10bb38ad209ea7b4"
     },
     "Web/인벤토리": {
-      "hash": "41561bb07a0c53fb"
+      "hash": "cd2b480128bde8ac"
     },
     "Web/더보기": {
-      "hash": "8a99c50d5a5d2915"
+      "hash": "16d93545c33abb59"
     },
     "Web/유틸리티": {
-      "hash": "eec0dc94d88ca7f8"
+      "hash": "db6269e3c0b56e65"
     },
-    "Web/Modal": "pending"
+    "Web/Modal": {
+      "hash": "fb725051aaadf4e5"
+    }
   }
 }
