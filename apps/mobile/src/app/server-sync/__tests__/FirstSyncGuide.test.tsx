@@ -12,6 +12,7 @@ jest.mock('@maple-routine/core/features/server-sync/phone-first-sync-guide', () 
 
 import { focusManager } from '@tanstack/react-query'
 import { act, fireEvent } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 
 import { keepWords } from '@maple-routine/core/lib/keep-words'
 import {
@@ -65,6 +66,18 @@ describe('FirstSyncGuide', () => {
     expect(screen.getByText('이전 기기 없이 시작하기')).toBeTruthy()
     expect(screen.queryByText(NOT_YET)).toBeNull()
     expect(screen.queryByLabelText('닫기')).toBeNull()
+  })
+
+  // 버튼은 카드 폭으로 늘어난다. 가운데 정렬이 없으면 글자가 버튼 왼쪽 끝에 붙는다
+  it('다시 확인 버튼은 카드 폭에서 글자를 가운데에 세운다', async () => {
+    show()
+
+    const screen = await renderOverlay(<FirstSyncGuide />)
+
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: '다시 확인' }).props.style)).toMatchObject({
+      alignItems: 'center',
+      justifyContent: 'center',
+    })
   })
 
   it('다시 확인은 다시 묻고, 묻는 동안 단추가 대기한다', async () => {
