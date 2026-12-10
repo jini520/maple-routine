@@ -1,6 +1,6 @@
 /**
  * 웹 화면 캔버스의 데모 장부. 앱 캔버스의 장부(`apps/mobile/design-system/canvas/ledger.ts`)를 웹 데모 값으로 옮긴 것이라, 앱과 웹의
- * 가계부 · 통계가 같은 기록을 그린다. 금액은 Figma `App/가계부` · `App/통계` 에 적힌 값이고, Figma `Web/가계부` 의 칸 금액 · 그날 목록도 같다.
+ * 가계부 · 거래 내역 · 통계가 같은 기록을 그린다. 금액은 Figma `App/가계부` · `App/통계` 에 적힌 값이고, Figma `Web/가계부` 의 칸 금액 · 그날 목록도 같다.
  *
  * 11월 26일은 가계부 그날 목록의 기록이다. 11월 1~25일은 날마다 합이 Figma 가계부 칸 금액과 같고, 달 합이 Figma 통계의 캐릭터 ·
  * 분류 · 보스 · 사냥 값과 같다. 6~10월은 추이 막대와 누적 선에만 서서 주마다 합만 맞춘다
@@ -67,7 +67,7 @@ function crystalRecordOf(character: DemoCharacter, dateKey: string, cleared: rea
 }
 
 /** 캐릭터의 수입 기록 한 건. 주지 않은 칸은 빈 값이다 */
-function incomeOf(
+export function incomeOf(
   character: DemoCharacter,
   record: Pick<IncomeRecord, 'id' | 'earnedOn' | 'category' | 'recordedAt'> & Partial<IncomeRecord>,
 ): Extract<ManualDayRecord, { kind: 'income' }> {
@@ -94,7 +94,7 @@ function incomeOf(
 }
 
 /** 캐릭터의 지출 기록 한 건. 주지 않은 칸은 빈 값이다 */
-function spendOf(character: DemoCharacter, record: Pick<SpendRecord, 'id' | 'spentOn' | 'category' | 'recordedAt'> & Partial<SpendRecord>): ManualDayRecord {
+export function spendOf(character: DemoCharacter, record: Pick<SpendRecord, 'id' | 'spentOn' | 'category' | 'recordedAt'> & Partial<SpendRecord>): ManualDayRecord {
   return {
     kind: 'spend',
     characterName: character.name,
@@ -120,7 +120,7 @@ function spendOf(character: DemoCharacter, record: Pick<SpendRecord, 'id' | 'spe
 }
 
 /** 캐릭터가 솔로로 잡아 가격을 넣은 드롭. 분배는 앱이 솔로에 적는 균등 1인이다 */
-function soldDropOf(
+export function soldDropOf(
   character: DemoCharacter,
   dateKey: string,
   drop: Pick<BossDropRecord, 'dropRecordId' | 'bossKey' | 'difficulty' | 'periodKey' | 'itemId' | 'category' | 'itemKey' | 'itemName' | 'recordedAt' | 'priceMeso'> &
@@ -155,7 +155,7 @@ function soldDropOf(
 }
 
 /** 강은호가 발드릭스 익스트림에서 먹어 판 신념의 연마석. 가격은 보스 수입 페이지와 같은 Figma 의 값이다 */
-const FAITH_SOLD = soldDropOf(KANG_EUNHO, TODAY, {
+export const FAITH_SOLD = soldDropOf(KANG_EUNHO, TODAY, {
   dropRecordId: '1e6f3b28-9c47-4d05-a8b2-6f0d4c9e7a13',
   bossKey: 'bardrix',
   difficulty: 'extreme',
@@ -169,7 +169,7 @@ const FAITH_SOLD = soldDropOf(KANG_EUNHO, TODAY, {
 })
 
 /** 강은호가 림보 익스트림의 생명의 보스 반지 상자에서 얻어 판 생명의 연마석. 가격은 보스 수입 페이지와 같은 Figma 의 값이다 */
-const LIFE_SOLD = soldDropOf(KANG_EUNHO, TODAY, {
+export const LIFE_SOLD = soldDropOf(KANG_EUNHO, TODAY, {
   dropRecordId: '7a2d5e94-3b18-4f6c-9e07-2c8b1d4f6a59',
   bossKey: 'limbo',
   difficulty: 'extreme',
@@ -243,7 +243,7 @@ export const HUNT = incomeOf(KANG_EUNHO, {
 })
 
 /** 그날 목록의 손입력 줄. 앱처럼 적은 시각 차례다 */
-const MANUAL_RECORDS: readonly ManualDayRecord[] = [BUFF_SPEND, ITEM_SALE, TRANSFER_SPEND, HUNT]
+export const MANUAL_RECORDS: readonly ManualDayRecord[] = [BUFF_SPEND, ITEM_SALE, TRANSFER_SPEND, HUNT]
 
 /** 캐릭터마다 이번 주에 잡은 보스의 결정석 줄. 보스 수입 페이지의 주간 행과 같은 처치다 */
 const CRYSTAL_RECORDS = new Map(
