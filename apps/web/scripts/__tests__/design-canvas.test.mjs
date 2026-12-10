@@ -490,6 +490,32 @@ describe('Web/통계', () => {
   })
 })
 
+describe('Web/인벤토리', () => {
+  /** 페이지 칸마다 그린 HTML */
+  function inventoryCells() {
+    const page = loaded.pages.find((entry) => entry.name === 'Web/인벤토리')
+    if (page === undefined) throw new Error('Web/인벤토리 페이지 정의가 없다')
+    return page.rows.flat().flatMap((board) => loaded.layout(board).cells.map((cell) => loaded.renderCell(cell)))
+  }
+
+  // 판매 창의 날짜는 창이 읽은 오늘이다. 실제 시계를 읽으면 캔버스의 판매 창만 장면의 오늘(11월 26일)이 아닌 날을 머리에 단다
+  it('판매 창은 장면의 오늘을 머리 날짜로 그리고, 넣기 창은 처음 값의 주인과 아이템을 그린다', () => {
+    const texts = inventoryCells().map(textOf)
+    const sales = texts.filter((text) => text.includes('아이템 판매') || text.includes('기타 조각 판매') || text.includes('사냥 전리품 판매'))
+
+    expect(sales.length).toBeGreaterThanOrEqual(4)
+    expect(sales.filter((text) => !text.includes('11월 26일'))).toEqual([])
+    expect(texts.some((text) => text.includes('아이템 넣기') && text.includes('주계정 · 스카니아') && text.includes('생명의 연마석'))).toBe(true)
+  })
+
+  // 칸 메뉴는 캔버스가 칸을 눌러 연다. 칸의 이름은 아이템 이름과 개수에서 나와서, 바뀌면 캔버스에서만 메뉴가 뜨지 않는다
+  it('칸 메뉴 장면은 누를 칸을 담는다', () => {
+    const scenes = pressedScenes('Web/인벤토리')
+    expect(scenes.length).toBeGreaterThanOrEqual(2)
+    expect(missingFirstPress(scenes)).toEqual([])
+  })
+})
+
 describe('Web/컨텐츠 스케줄러', () => {
   // 저장 확인은 바꾼 것이 있어야 뜬다. 캔버스가 관리 창의 줄 하나를 누른 뒤 `닫기` 를 누르므로, 줄 이름이 그 창에 없으면 확인 창이 뜨지 않는다
   it('저장 확인 장면은 관리 창의 줄 하나를 누른 뒤 닫는다', () => {

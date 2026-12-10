@@ -127,12 +127,24 @@ describe('인벤토리 삭제 확인', () => {
 describe('인벤토리 넣기 창', () => {
   // 종류는 고른 아이템의 종류라 칸이 없고, 수량은 고른 아이템이 개수를 세는 종류일 때만 선다.
   it('주인 · 아이템 줄로 시작하고 종류 줄이 없으며, 아이템을 고르기 전에는 수량 줄이 없다', () => {
-    const markup = html(<InventoryAddModal onSave={save} onClose={noop} />)
+    const markup = html(<InventoryAddModal owners={[]} onSave={save} onClose={noop} />)
 
     expect(markup).toContain('아이템 넣기')
     expect(markup).toContain('메이플 ID · 월드 선택')
     expect(markup).toContain('placeholder="아이템 명"')
     expect(markup).not.toContain('>종류<')
     expect(markup).not.toContain('>수량<')
+  })
+
+  // 창은 저장소를 읽지 않고 배선이 넘긴 보기를 그린다. 화면 캔버스는 다 고른 창을 처음 값으로 연다
+  it('배선이 넘긴 메이플 ID · 월드 보기에서 처음 값의 주인 · 아이템 · 수량을 그린다', () => {
+    const owners = [{ accountId: 'maple-a', worldKey: 'scania', mapleIdName: '메이플ID-a', characterName: '낮잠곰', label: '메이플ID-a · 스카니아' }]
+    const item = { key: 'life_whetstone', itemKey: 'life_whetstone', name: '생명의 연마석', kind: 'consumable', ringLevel: null } as const
+    const markup = html(<InventoryAddModal owners={owners} initial={{ ownerKey: 'maple-a|scania', item, quantityText: '10' }} onSave={save} onClose={noop} />)
+
+    expect(markup).toContain('메이플ID-a · 스카니아')
+    expect(markup).toContain('생명의 연마석')
+    expect(markup).toContain('>수량<')
+    expect(markup).not.toContain('메이플 ID · 월드 선택')
   })
 })
