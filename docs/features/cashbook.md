@@ -88,7 +88,7 @@ core 소스(`packages/core/`)
 | `components/organisms/ItemBuyForm.tsx` · `BossIncomeTransferForm.tsx` · `MesoMarketExchangeForm.tsx` | 지출 아이템 구매 · 주간 보스 수입 이전 · 메소마켓 환전 수수료 폼. 메소마켓의 판매 · 구매 메소 칸(억 수를 치는 줄)은 그 폼 안에 있다 |
 | `components/organisms/SymbolForm.tsx` · `HexaMatrixForm.tsx` · `components/molecules/LevelRangeGrid.tsx` | 지출 심볼 강화 · 헥사 매트릭스 폼과 두 폼이 함께 쓰는 강화 전 · 강화 후 레벨 격자 |
 | `components/organisms/HuntIncomeForm.tsx` · `HuntLootSaleForm.tsx` · `HuntFields.tsx` | 수입 사냥(계산기 · 직접 입력) · 사냥 전리품 판매 폼과 그 폼만의 칸(사냥터 요약 · 사냥터 목록 줄 · 소비 아이템 · 조각 줄 · 전리품 블록) |
-| `components/organisms/CashbookFields.tsx` | 폼의 칸 줄(고르개 · 글자 · 세그먼트 · 금액 · 시세 · 아이템 이름 · 수수료), 줄 밖에서도 쓰는 숫자 칸(`AmountInput`) · 개수 스테퍼(`CountStepper`, 사냥 소재와 지출 수량)와 체크 줄(`CheckLine`) · 메모 칸 · 바닥 저장 줄 |
+| `components/organisms/CashbookFields.tsx` | 폼의 칸 줄(고르개 · 글자 · 세그먼트 · 금액 · 시세 · 아이템 이름 · 수수료), 줄 밖에서도 쓰는 숫자 칸(`AmountInput`) · 개수 스테퍼(`CountStepper`, 사냥 소재와 지출 수량)와 체크 줄(`CheckLine`) · 메모 칸 · 바닥 저장 줄. 칸 아래 판(금액 판 · 아이템 이름 목록)은 창의 스크롤 상자가 자르지 않게 화면 기준으로 띄우고, 자리는 판의 기준 상자(`lib/fixed-frame.ts`) 안에서 센다 |
 | `components/molecules/AmountPopover.tsx` · `ItemSuggest.tsx` · `AmountFigure.tsx` | 금액 칸 아래 판, 아이템 칸 아래 목록, 바닥의 큰 숫자 |
 | `components/organisms/KeyLostRecordModal.tsx` · `LoadingWindow.tsx` | 키 없는 계정의 기록 창(보스 수입과 함께 쓴다)과 불러오는 창(today 와 함께 쓴다) |
 

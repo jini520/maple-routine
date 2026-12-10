@@ -14,6 +14,8 @@ export interface Scene {
   readonly height: number
   /** 그 열의 테마로 그린 장면. 상단 바의 다크 모드 단추처럼 테마를 그리는 부품에 넘긴다 */
   readonly render: (theme: WebTheme) => ReactNode
+  /** 누르거나 초점을 준 뒤에야 서는 게임 그림의 주소. 정적 HTML 에 없어 빌드가 이 목록에서 함께 모은다 */
+  readonly images?: readonly string[]
 }
 
 /**

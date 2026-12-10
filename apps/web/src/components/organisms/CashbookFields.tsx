@@ -15,6 +15,7 @@ import type { MesoUnit, MesoUnitKey } from '@maple-routine/core/types/meso-unit'
 import { ChevronDown, Minus, Plus, StickyNote } from 'lucide-react'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 
+import { fixedFrameOf, type FixedFrame } from '../../lib/fixed-frame'
 import { imageSrc } from '../../lib/image-ref'
 import { usePopoverAnchor } from '../../lib/use-popover-anchor'
 import { CheckBox } from '../atoms/CheckBox'
@@ -344,10 +345,16 @@ function useFloatingRect(element: RefObject<HTMLElement | null>) {
   }
 }
 
-/** 칸 아래에 붙는 판의 자리 */
+/** 칸 아래에 붙는 판의 자리. 칸 자리는 화면 기준이라, 판의 기준 상자가 놓인 자리를 빼서 선다 */
 function FloatBelow({ rect, children }: { readonly rect: DOMRect; readonly children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [frame, setFrame] = useState<Pick<FixedFrame, 'left' | 'top'>>({ left: 0, top: 0 })
+  // 칸 자리를 다시 잴 때(창 안을 굴릴 때) 기준 상자도 다시 잰다.
+  useLayoutEffect(() => {
+    if (box.current !== null) setFrame(fixedFrameOf(box.current))
+  }, [rect])
   return (
-    <div className="fixed z-[55]" style={{ left: rect.left, top: rect.bottom + POPOVER_GAP, width: rect.width }}>
+    <div ref={box} className="fixed z-[55]" style={{ left: rect.left - frame.left, top: rect.bottom + POPOVER_GAP - frame.top, width: rect.width }}>
       {children}
     </div>
   )

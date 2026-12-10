@@ -22,6 +22,7 @@ import {
   appFiles,
   buildCanvasFiles,
   buildScreensBundle,
+  canvasGameImages,
   checkScreens,
   loadCanvas,
   mergeIndex,
@@ -410,6 +411,51 @@ describe('Web/보스 수입', () => {
     expect(scenes.length).toBeGreaterThanOrEqual(8)
     expect(missingFirstPress(scenes)).toEqual([])
     expect(scenes.filter(({ names }) => names.length === 3 && names.at(-1) === '4레벨').length).toBeGreaterThanOrEqual(2)
+  })
+})
+
+/** 장면 상자가 정적 HTML 에 적어 둔, 그린 뒤 초점 신호를 보낼 칸 */
+function focusOf(html) {
+  const match = /data-canvas-focus="([^"]*)"/.exec(html)
+  return match === null ? null : JSON.parse(match[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'))
+}
+
+describe('Web/가계부', () => {
+  // 분류 · 항목 · 폼은 창 안의 단계라 캔버스가 단추를 눌러 열고, 금액 판 · 아이템 이름 목록은 칸에 초점 신호를 보내 연다. 단추나 칸의
+  // 이름이 그 장면에 없으면 캔버스에서만 창의 단계와 판이 열리지 않는다
+  it('창 장면마다 누를 첫 단추가 그 장면에 있고, 초점 신호를 보낼 칸이 그 장면의 창에 있다', () => {
+    const scenes = pressedScenes('Web/가계부')
+    expect(scenes.length).toBeGreaterThanOrEqual(40)
+    expect(missingFirstPress(scenes)).toEqual([])
+
+    const page = loaded.pages.find((entry) => entry.name === 'Web/가계부')
+    const focused = page.rows
+      .flat()
+      .flatMap((board) => loaded.layout(board).cells.map((cell) => loaded.renderCell(cell)))
+      .map((html) => ({ html, focus: focusOf(html) }))
+      .filter((scene) => scene.focus !== null)
+    expect(focused.length).toBeGreaterThanOrEqual(6)
+    expect(focused.filter(({ html, focus }) => !html.includes(`aria-label="${focus.label}"`)).map(({ focus }) => focus.label)).toEqual([])
+  })
+
+  // 가계부 기록 창의 지출 항목 격자와 아이템 이름 목록은 단추를 누르거나 칸에 초점 신호를 보낸 뒤에야 서서 정적 HTML 에 그 그림이 없다.
+  // 장면이 적은 그림을 빌드가 모으지 않으면 캔버스에서만 그 그림이 깨진다
+  it('누르거나 초점을 준 뒤에야 서는 그림은 장면이 적고, 정적 HTML 에 없어도 빌드가 모은다', () => {
+    const page = loaded.pages.find((entry) => entry.name === 'Web/가계부')
+    const scenes = page.rows.flat().flatMap((board) => board.items)
+    const listed = scenes.flatMap((item) => item.images ?? [])
+
+    expect(['컨텐츠', '이벤트·BM', '버프', '주문서', '하이마운틴', '맞는 아이템이 있는 이름'].filter((name) => !scenes.some((item) => item.name === name && (item.images ?? []).length > 0))).toEqual([])
+    const files = listed.map((src) => /game-images\/([0-9a-f]{64}\.(?:png|webp|jpg))/.exec(src)?.[1])
+    const shown = page.rows
+      .flat()
+      .flatMap((board) => loaded.layout(board).cells.map((cell) => loaded.renderCell(cell)))
+      .join('\n')
+
+    expect(files.length).toBeGreaterThanOrEqual(5)
+    expect(files.filter((file) => file === undefined)).toEqual([])
+    expect(files.filter((file) => !shown.includes(file)).length).toBeGreaterThan(0)
+    expect(files.filter((file) => !canvasGameImages(loaded).includes(file))).toEqual([])
   })
 })
 
