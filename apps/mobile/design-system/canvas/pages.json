@@ -124,6 +124,12 @@
         "mvp-grade/MvpGradeOnboarding.tsx",
         "server-maintenance/",
         "server-sync/"
+      ],
+      "uses": [
+        "UpdatePromptModal.tsx",
+        "auth/DataUtilLoginLink.tsx",
+        "mvp-grade/MvpGradeCards.tsx",
+        "settings/SettingsCharactersScreen.tsx"
       ]
     }
   },

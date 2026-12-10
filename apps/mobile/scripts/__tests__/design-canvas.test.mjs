@@ -548,7 +548,7 @@ describe('캔버스 화면', () => {
     const leaves = (root) => [...root.querySelectorAll('*')].filter((element) => element.children.length === 0).map((element) => element.textContent)
     const picked = leaves(await render('머쉬맘 · MVP 등급 고르기'))
     const confirmed = leaves(await render('머쉬맘 · MVP 등급 확인'))
-    const benefits = (texts) => texts.filter((text) => text.startsWith('경매장 수수료'))
+    const benefits = (texts) => texts.filter((text) => /^경매장 수수료 \d+%/.test(text))
     const dates = (texts) => texts.filter((text) => /^\d+월 \d+일 \([월화수목금토일]\)$/.test(text))
 
     expect(benefits(confirmed)).toHaveLength(2)
