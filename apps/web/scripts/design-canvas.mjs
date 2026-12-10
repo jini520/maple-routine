@@ -4,7 +4,8 @@
 //
 // 쓰는 법은 `docs/foundation/design-system/figma.md` 의 `웹 화면 캔버스 다시 올리기` 에 있다.
 //   node apps/web/scripts/design-canvas.mjs build <폴더>   <폴더>/project/ 에 캔버스에 올릴 웹 파일을 쓴다
-//   node apps/web/scripts/design-canvas.mjs merge <지금 canvas.json> <canvas-index.json> <쓸 파일>   웹 페이지만 바꾼 색인을 쓴다
+//   node apps/web/scripts/design-canvas.mjs merge <지금 canvas.json> <canvas-index.json> <쓸 파일> <list_files 결과>
+//                                                    웹 페이지만 바꾼 색인을 쓴다. 올린 뒤의 캔버스 파일이 한도를 넘으면 멈춘다
 //   node apps/web/scripts/design-canvas.mjs record         올린 뒤 Canvas 와 정의가 있는 페이지 항목에 지금 소스의 해시를 적는다
 //   node apps/web/scripts/design-canvas.mjs status         그 항목 가운데 기록과 다른 것을 보인다
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -374,6 +375,29 @@ export function mergeIndex(current, index) {
 }
 
 /**
+ * 웹 파일을 올린 뒤 캔버스가 가질 파일 수. 지금 파일에서 `build` 가 다시 쓰는 웹 파일(웹 캔버스 화면 · `web/js/`)을 걷고 이번에 쓴 파일을
+ * 더한다. 게임 그림은 앱과 함께 쓰는 폴더라 같은 이름이면 하나로 센다
+ * @param current 캔버스의 지금 파일(`project/` 아래 경로)
+ * @param built `build` 가 `<폴더>/project/` 에 쓴 파일(같은 꼴의 경로)
+ */
+export function canvasFileCount(current, built) {
+  const rebuilt = (path) => path.startsWith(WEB_PREFIX) || path.startsWith(`${dirname(SCREENS_JS)}/`)
+  return new Set([...current.filter((path) => !rebuilt(path)), ...built]).size
+}
+
+/**
+ * 아티팩트 MCP `list_files` 결과에서 캔버스의 파일(`project/` 아래 경로). 결과는 안내 줄 뒤에 JSON 한 줄이고, 캔버스 실행 파일(`of_type`)은
+ * 캔버스의 파일이 아니라 뺀다
+ */
+function canvasFilesOf(text) {
+  const line = text.split('\n').find((each) => each.startsWith('{'))
+  if (line === undefined) throw new Error('list_files 결과에 파일 목록이 없다')
+  return JSON.parse(line)
+    .files.filter((file) => file.of_type !== true && file.path.startsWith('project/'))
+    .map((file) => file.path.slice('project/'.length))
+}
+
+/**
  * 칸을 모두 HTML 로 그려 칸이 쓰는 서버 그림 파일을 모은다. 누르거나 초점을 준 뒤에야 서는 그림은 장면이 적은 주소(`images`)에서 모은다
  * @returns 그림 파일 이름(`<sha256>.webp`) 목록
  */
@@ -429,6 +453,8 @@ function ownedKeys(webRoot) {
 
 const RECORD_PATH = join('scripts', 'design-record.json')
 
+const MERGE_USAGE = 'merge <지금 canvas.json> <canvas-index.json> <쓸 파일> <list_files 결과>'
+
 async function main() {
   // `import.meta` 는 CLI 로 돌 때만 읽는다. jest 는 이 파일을 CJS 로 바꿔 가져와서 모듈 최상위에서는 못 쓴다.
   const webRoot = join(import.meta.dirname, '..')
@@ -439,11 +465,17 @@ async function main() {
     const result = await buildAll(webRoot, arg)
     console.log(`웹 캔버스 화면 ${result.boards} · 게임 그림 ${result.images} → ${join(arg, 'project')}`)
   } else if (command === 'merge') {
-    const [indexPath, outPath] = rest
-    if (!arg || !indexPath || !outPath) throw new Error('쓰는 법: node apps/web/scripts/design-canvas.mjs merge <지금 canvas.json> <canvas-index.json> <쓸 파일>')
+    const [indexPath, outPath, filesPath] = rest
+    if (!arg || !indexPath || !outPath || !filesPath) throw new Error(`쓰는 법: node apps/web/scripts/design-canvas.mjs ${MERGE_USAGE}`)
+    const project = join(dirname(indexPath), 'project')
+    const files = canvasFileCount(
+      canvasFilesOf(readFileSync(filesPath, 'utf8')),
+      walk(project, () => true).map((path) => relative(project, path)),
+    )
+    if (files > CANVAS_LIMITS.files) throw new Error(`올리면 캔버스 파일이 ${files}개로 한도 ${CANVAS_LIMITS.files}개를 넘는다`)
     const merged = mergeIndex(JSON.parse(readFileSync(arg, 'utf8')), JSON.parse(readFileSync(indexPath, 'utf8')))
     write(outPath, `${JSON.stringify(merged, null, 2)}\n`)
-    console.log(`페이지 ${merged.pages.length} · 캔버스 화면 ${merged.order.length} → ${outPath}`)
+    console.log(`페이지 ${merged.pages.length} · 캔버스 화면 ${merged.order.length} · 캔버스 파일 ${files}/${CANVAS_LIMITS.files} → ${outPath}`)
   } else if (command === 'record') {
     const record = JSON.parse(readFileSync(recordPath, 'utf8'))
     const keys = ownedKeys(webRoot)
@@ -457,7 +489,7 @@ async function main() {
     for (const [kind, keys] of changed) console.log(`${kind}: ${keys.join(', ')}`)
     if (changed.length === 0) console.log('올린 뒤 바뀐 항목이 없다')
   } else {
-    throw new Error('쓰는 법: node apps/web/scripts/design-canvas.mjs build <폴더> | merge <지금 canvas.json> <canvas-index.json> <쓸 파일> | record | status')
+    throw new Error(`쓰는 법: node apps/web/scripts/design-canvas.mjs build <폴더> | ${MERGE_USAGE} | record | status`)
   }
 }
 
