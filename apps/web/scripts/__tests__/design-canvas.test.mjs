@@ -480,6 +480,16 @@ describe('Web/거래 내역', () => {
   })
 })
 
+describe('Web/통계', () => {
+  // 추이 막대 · 누적 점의 말풍선, 수입 내역 조각의 팝오버, 누적 시작 날짜 달력, FAQ 는 캔버스가 단추를 눌러 연다. 막대 · 점의 단추 이름은
+  // core 의 기간 이름에서 나와서, 이름이 바뀌면 캔버스에서만 말풍선이 뜨지 않는다
+  it('고름 장면마다 누를 첫 단추가 그 장면에 있다', () => {
+    const scenes = pressedScenes('Web/통계')
+    expect(scenes.length).toBeGreaterThanOrEqual(10)
+    expect(missingFirstPress(scenes)).toEqual([])
+  })
+})
+
 describe('Web/컨텐츠 스케줄러', () => {
   // 저장 확인은 바꾼 것이 있어야 뜬다. 캔버스가 관리 창의 줄 하나를 누른 뒤 `닫기` 를 누르므로, 줄 이름이 그 창에 없으면 확인 창이 뜨지 않는다
   it('저장 확인 장면은 관리 창의 줄 하나를 누른 뒤 닫는다', () => {
