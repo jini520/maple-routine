@@ -354,7 +354,7 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "b25e4f5d95b3e481"
+      "hash": "ca949d531b30c7b0"
     },
     "App/today": {
       "hash": "be20db05535727d5"
@@ -372,12 +372,14 @@
       "hash": "0faf55c2f4298f86"
     },
     "App/가계부": {
-      "hash": "89821d2dab67a480"
+      "hash": "2e1a83d82a50d6a1"
     },
     "App/통계": {
       "hash": "2207b714bcde7758"
     },
-    "App/인벤토리": "pending",
+    "App/인벤토리": {
+      "hash": "da99963a987a25dd"
+    },
     "App/유틸리티": "pending",
     "App/더보기": "pending",
     "App/진입": "pending"

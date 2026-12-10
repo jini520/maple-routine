@@ -431,6 +431,38 @@ describe('캔버스 화면', () => {
     }
   }, 120_000)
 
+  // 인벤토리의 사냥 조각은 통계와 같은 데모 장부의 조각 이동에서 센다. 따로 적으면 두 페이지의 보유 조각이 갈린다
+  it('인벤토리의 사냥 조각 칸은 통계 사냥 카드의 보유 조각과 같은 수다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const cellOf = (pageName, label) =>
+      loaded.pages
+        .find((page) => page.name === pageName)
+        .rows.flat()
+        .filter((board) => board.kind === 'screens')
+        .flatMap((board) => loaded.layout(board).cells)
+        .find((cell) => cell.label === label)
+    const inventory = await renderInDom(cellOf('App/인벤토리', '머쉬맘 · 전체').render())
+    const stats = await renderInDom(cellOf('App/통계', '머쉬맘 · 주간 · 맨 위').render())
+    const hunt = [...inventory.querySelectorAll('[data-testid^="inventory-cell-"]')].find((cell) => cell.getAttribute('aria-label').includes('사냥'))
+
+    expect(hunt.getAttribute('aria-label').match(/([\d,]+)개$/)[1]).toBe(
+      stats.querySelector('[data-testid="stats-hunt-held"]').textContent.match(/([\d,]+)개/)[1].replace(/,/g, ''),
+    )
+  }, 120_000)
+
+  // 캔버스 빌드는 정적 HTML 에 든 게임 그림만 모은다. 격자가 폭을 재기 전에 칸을 그리지 않으면 격자에만 나오는 그림이 빠진다
+  it('인벤토리 화면 장면의 정적 HTML 은 격자의 칸을 모두 그린다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const cell = loaded.pages
+      .find((page) => page.name === 'App/인벤토리')
+      .rows.flat()
+      .filter((board) => board.kind === 'screens')
+      .flatMap((board) => loaded.layout(board).cells)
+      .find((one) => one.label === '머쉬맘 · 전체')
+
+    expect(loaded.renderCell(cell).match(/data-testid="inventory-cell-\d+"/g)).toHaveLength(5)
+  }, 120_000)
+
   // 캔버스 하나에 파일 512 개까지 둔다. 캔버스 화면 · 그림 · 두 디자인 시스템이 함께 든다
   it('캔버스 색인과 캔버스 화면은 캔버스 화면마다 한 파일이고, 색인의 크기가 그린 크기와 같다', async () => {
     const loaded = await loadCanvas(ROOT)
