@@ -22,6 +22,7 @@ import {
   appFiles,
   buildCanvasFiles,
   buildScreensBundle,
+  canvasGameImages,
   checkScreens,
   loadCanvas,
   mergeIndex,
@@ -435,6 +436,23 @@ describe('Web/가계부', () => {
       .filter((scene) => scene.focus !== null)
     expect(focused.length).toBeGreaterThanOrEqual(6)
     expect(focused.filter(({ html, focus }) => !html.includes(`aria-label="${focus.label}"`)).map(({ focus }) => focus.label)).toEqual([])
+  })
+
+  // 아이템 이름 목록은 칸에 초점 신호를 보낸 뒤에야 서서 정적 HTML 에 그 그림이 없다. 장면이 적은 그림을 빌드가 모으지 않으면 캔버스에서만
+  // 목록 줄의 그림이 깨진다
+  it('초점을 준 뒤에야 서는 그림은 장면이 적고, 정적 HTML 에 없어도 빌드가 모은다', () => {
+    const page = loaded.pages.find((entry) => entry.name === 'Web/가계부')
+    const listed = page.rows.flat().flatMap((board) => board.items.flatMap((item) => item.images ?? []))
+    const files = listed.map((src) => /game-images\/([0-9a-f]{64}\.(?:png|webp|jpg))/.exec(src)?.[1])
+    const shown = page.rows
+      .flat()
+      .flatMap((board) => loaded.layout(board).cells.map((cell) => loaded.renderCell(cell)))
+      .join('\n')
+
+    expect(files.length).toBeGreaterThanOrEqual(5)
+    expect(files.filter((file) => file === undefined)).toEqual([])
+    expect(files.filter((file) => !shown.includes(file)).length).toBeGreaterThan(0)
+    expect(files.filter((file) => !canvasGameImages(loaded).includes(file))).toEqual([])
   })
 })
 
