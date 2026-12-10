@@ -57,7 +57,7 @@ import {
   TAYO,
   type DemoCharacter,
 } from '../demo'
-import { noop, Pressed, SCENE_NOW, WebPage } from './frame'
+import { FaqWindow, noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
@@ -581,6 +581,27 @@ function issueScene(issue: CharacterIssue, label: string): Scene {
   }
 }
 
+const PRICES = (): ReactNode => <DropPriceModal periodKey={WEEK} source={PRICE_SOURCE} onClose={noop} />
+/** 가격 장면이 누르는 단추. 목록에서 가격을 넣지 않은 아이템으로 넘어간다 */
+const PRICE_STEPS = ['미입력 1건 이어서 입력']
+const PENDANT = (): ReactNode => <DropModal row={weeklyRow(KANG_EUNHO, 'verus_hilla')} picked={[PENDANT_DROP]} />
+/** 상자 장면이 누르는 단추. 상자를 열어 반지와 레벨을 고른다 */
+const BOX_STEPS = ['흑옥의 보스 반지 상자', '리스트레인트 링', '4레벨']
+const BARDRIX = (): ReactNode => <DropModal row={weeklyRow(JINGYEOK_CANNON, 'bardrix')} picked={[OATH_DROP]} shown="hard" />
+const KEY_LOST = (): ReactNode => <KeyLostRecordModal mapleId={DEMO_SECOND_MAPLE_ID} onClose={noop} />
+
+/** `Web/Modal` 의 보스 수입 섹션 칸. 높이는 그린 창을 잰 값이다 */
+const MODALS: readonly Scene[] = [
+  windowScene('BossProfitModal · 웹 · 아이템 가격 입력 · 목록', 480, 638, PRICES),
+  windowScene('BossProfitModal · 웹 · 아이템 가격 입력 · 가격', 480, 638, () => <Pressed names={PRICE_STEPS}>{PRICES()}</Pressed>),
+  windowScene('BossProfitModal · 웹 · 드롭 기록', 480, 699, PENDANT),
+  windowScene('BossProfitModal · 웹 · 드롭 기록 · 상자', 480, 699, () => <Pressed names={BOX_STEPS}>{PENDANT()}</Pressed>),
+  windowScene('BossProfitModal · 웹 · 드롭 기록 · 하드 발드릭스', 480, 699, BARDRIX),
+  windowScene('BossProfitFaqModal · 웹', 480, 790, () => <FaqWindow sheet="profit" />),
+  windowScene('PartySizeModal · 웹 · 파티 인원 (보스 스케줄러와 같은 창)', 400, 369, () => <Party />),
+  windowScene('NoticeModal · 키 없는 계정 기록', 400, 326, KEY_LOST),
+]
+
 function board(id: string, title: string, items: readonly Scene[], themes: readonly WebTheme[] = BOTH): Board {
   return { id, title, themes, items }
 }
@@ -590,31 +611,27 @@ export const page: CanvasPage = {
   rows: [
     [board('web-profit-page', '보스 수입 · 페이지', [pageScene('강은호 고름', 1312, WEEKLY), pageScene('진격캐넌 고름', 1312, { ...WEEKLY, selected: JINGYEOK_CANNON.ocid })])],
     [board('web-profit-monthly', '보스 수입 · 월간', [pageScene('월간 · 강은호 고름', 1232, MONTHLY)])],
-    [board('web-profit-price-list', '보스 수입 · 아이템 가격 입력 · 목록', [overlayScene('아이템 가격 입력 · 머리 줄의 버튼을 누르면', <DropPriceModal periodKey={WEEK} source={PRICE_SOURCE} onClose={noop} />)])],
+    [board('web-profit-price-list', '보스 수입 · 아이템 가격 입력 · 목록', [overlayScene('아이템 가격 입력 · 머리 줄의 버튼을 누르면', PRICES())])],
     [
       board('web-profit-price', '보스 수입 · 아이템 가격 입력 · 가격', [
-        overlayScene('아이템 가격 입력 · 미입력을 이어서 입력하면', <DropPriceModal periodKey={WEEK} source={PRICE_SOURCE} onClose={noop} />, WEEKLY, ['미입력 1건 이어서 입력']),
+        overlayScene('아이템 가격 입력 · 미입력을 이어서 입력하면', PRICES(), WEEKLY, PRICE_STEPS),
       ]),
     ],
     [
       board('web-profit-drop', '보스 수입 · 드롭 기록', [
-        overlayScene('드롭 기록 · 진 힐라 줄의 드롭 추가에서 데이브레이크 펜던트를 고른 뒤', <DropModal row={weeklyRow(KANG_EUNHO, 'verus_hilla')} picked={[PENDANT_DROP]} />),
+        overlayScene('드롭 기록 · 진 힐라 줄의 드롭 추가에서 데이브레이크 펜던트를 고른 뒤', PENDANT()),
       ]),
     ],
     [
       board('web-profit-drop-box', '보스 수입 · 드롭 기록 · 상자', [
-        overlayScene('상자 결과 고르기 · 흑옥의 보스 반지 상자', <DropModal row={weeklyRow(KANG_EUNHO, 'verus_hilla')} picked={[PENDANT_DROP]} />, WEEKLY, [
-          '흑옥의 보스 반지 상자',
-          '리스트레인트 링',
-          '4레벨',
-        ]),
+        overlayScene('상자 결과 고르기 · 흑옥의 보스 반지 상자', PENDANT(), WEEKLY, BOX_STEPS),
       ]),
     ],
     [
       board('web-profit-drop-bardrix', '보스 수입 · 드롭 기록 · 하드 발드릭스', [
         overlayScene(
           '드롭 기록 · 진격캐넌의 노멀 발드릭스 줄에서 하드로 바꾸고 죽음의 맹세를 고른 뒤',
-          <DropModal row={weeklyRow(JINGYEOK_CANNON, 'bardrix')} picked={[OATH_DROP]} shown="hard" />,
+          BARDRIX(),
           { ...WEEKLY, selected: JINGYEOK_CANNON.ocid },
         ),
       ]),
@@ -624,7 +641,7 @@ export const page: CanvasPage = {
     [board('web-profit-total', '보스 수입 · 총 수입 자세히', [overlayScene('총 수입 자세히 · 요약의 자세히를 누르면', null, WEEKLY, ['자세히'])])],
     [
       board('web-profit-key-lost', '보스 수입 · 키 없는 계정 기록', [
-        overlayScene('키 없는 계정 기록 · 흐린 카드를 누르면', <KeyLostRecordModal mapleId={DEMO_SECOND_MAPLE_ID} onClose={noop} />, CARD_STATES),
+        overlayScene('키 없는 계정 기록 · 흐린 카드를 누르면', KEY_LOST(), CARD_STATES),
       ]),
     ],
     [board('web-profit-empty-characters', '보스 수입 · 빈 상태 · 캐릭터 없음', [pageScene('추적 중인 캐릭터가 없을 때', 731, { ...WEEKLY, status: 'no-characters' })])],
@@ -641,4 +658,5 @@ export const page: CanvasPage = {
     ],
     [board('web-profit-issue', '보스 수입 · 부품 · 캐릭터 문제 설명', [issueScene('unavailable', '조회 불가'), issueScene('failed', '동기화 실패')], ['light'])],
   ],
+  modals: MODALS,
 }

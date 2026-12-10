@@ -41,7 +41,7 @@ import { MaspiBody, shownItemKey } from '../../src/components/templates/MaspiBod
 import { UtilityHomeBody } from '../../src/components/templates/UtilityHomeBody'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { ADELE, DEMO_CHARACTERS, DEMO_FEE_CONTEXT, DEMO_WEEKLY_BOSSES, KANG_EUNHO, demoPartySize, type DemoCharacter } from '../demo'
-import { noop, Pressed, SCENE_NOW, WebPage } from './frame'
+import { noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
@@ -501,6 +501,19 @@ function calculatorWindowScene(name: string, layer: ReactNode, names?: readonly 
   }
 }
 
+/** 계산 기록 창. 열린 기록이 있는 목록과 기록이 없는 목록이다 */
+const RECORDS = (): ReactNode => <CalculatorRecordsModal records={RECORD_VIEWS} loaded openedId={OPENED_RECORD.id} onOpen={noop} onDelete={noop} onClose={noop} />
+const NO_RECORDS = (): ReactNode => <CalculatorRecordsModal records={[]} loaded openedId={null} onOpen={noop} onDelete={noop} onClose={noop} />
+
+/** `Web/Modal` 의 유틸리티 섹션 칸. 높이는 그린 창을 잰 값이다 */
+const MODALS: readonly Scene[] = [
+  windowScene('UtilityModal · 웹 · 주간 보스 수입 계산기 · 파티 인원', 400, 370, () => <PartyWindow />),
+  windowScene('UtilityModal · 웹 · 주간 보스 수입 계산기 · 계산 기록', 480, 373, RECORDS),
+  windowScene('UtilityModal · 웹 · 주간 보스 수입 계산기 · 계산 기록 · 기록 없음', 480, 329, NO_RECORDS),
+  windowScene('UtilityModal · 웹 · 주간 보스 수입 계산기 · 보스 선택', 720, 905, () => <PickerWindow />),
+  windowScene('NoticeModal · 주간 보스 수입 계산기 · 저장 물음', 400, 326, () => <SaveWindow />),
+]
+
 function board(id: string, title: string, items: readonly Scene[]): Board {
   return { id, title, themes: BOTH, items }
 }
@@ -540,16 +553,11 @@ export const page: CanvasPage = {
         calculatorWindowScene('주간 보스 수입 계산기 · 메뉴', null, ['더 보기']),
         calculatorWindowScene('주간 보스 수입 계산기 · 저장 물음', <SaveWindow />),
         calculatorWindowScene('주간 보스 수입 계산기 · 파티 인원', <PartyWindow />),
-        calculatorWindowScene(
-          '주간 보스 수입 계산기 · 계산 기록',
-          <CalculatorRecordsModal records={RECORD_VIEWS} loaded openedId={OPENED_RECORD.id} onOpen={noop} onDelete={noop} onClose={noop} />,
-        ),
-        calculatorWindowScene(
-          '주간 보스 수입 계산기 · 계산 기록 · 기록 없음',
-          <CalculatorRecordsModal records={[]} loaded openedId={null} onOpen={noop} onDelete={noop} onClose={noop} />,
-        ),
+        calculatorWindowScene('주간 보스 수입 계산기 · 계산 기록', RECORDS()),
+        calculatorWindowScene('주간 보스 수입 계산기 · 계산 기록 · 기록 없음', NO_RECORDS()),
         calculatorWindowScene('주간 보스 수입 계산기 · 보스 선택', <PickerWindow />),
       ]),
     ],
   ],
+  modals: MODALS,
 }

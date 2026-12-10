@@ -25,12 +25,18 @@ import {
   InventorySaleModal,
 } from '../../src/components/organisms/InventoryModals'
 import { InventoryWindow } from '../../src/components/organisms/InventoryWindow'
-import { placeInventoryWindow, type WindowPoint } from '../../src/features/inventory/window-place'
+import {
+  INVENTORY_WINDOW_COLLAPSED_HEIGHT,
+  INVENTORY_WINDOW_HEIGHT,
+  INVENTORY_WINDOW_WIDTH,
+  placeInventoryWindow,
+  type WindowPoint,
+} from '../../src/features/inventory/window-place'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { ADELE, DEMO_CHARACTERS, DEMO_MAPLE_ID, DEMO_MAPLE_ID_NAMES } from '../demo'
 import { WEEKLY as PROFIT_WEEKLY, ProfitPage } from './boss-profit'
 import { CHARACTERS, CashbookPage, loadFragmentStorage, WEEKLY as CASHBOOK_WEEKLY } from './cashbook'
-import { AtNow, noop, Pressed } from './frame'
+import { noop, Pressed, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { FRAGMENT_MOVES, TODAY } from './ledger'
 
@@ -165,7 +171,7 @@ function WindowScene({ moved, collapsed }: { readonly moved: WindowPoint | null;
  * 창이 열린 화면 한 장. 페이지를 화면 한 장으로 자르고 그 위에 창을 띄운다
  * @param names 그린 뒤 누를 칸
  */
-function windowScene(
+function bagScene(
   name: string,
   where: 'cashbook' | 'profit',
   place: { readonly moved: WindowPoint | null; readonly collapsed: boolean },
@@ -191,43 +197,63 @@ function windowScene(
   }
 }
 
-/**
- * 칸 메뉴가 여는 창 한 칸. 창 폭에 둘레 40 씩이다
- * @param width 창의 폭
- */
-function modal(name: string, width: number, height: number, render: () => React.JSX.Element): Scene {
-  return { name, width: width + 80, height, render: () => <AtNow>{render()}</AtNow> }
-}
-
 function board(id: string, title: string, items: readonly Scene[]): Board {
   return { id, title, themes: BOTH, items }
 }
 
 const ORIGIN = { moved: null, collapsed: false }
 
+/** 창만 그린 칸에서 창의 왼쪽 위. 칸 둘레 40 안쪽이다 */
+const CELL_CORNER: WindowPoint = { x: 40, y: 40 }
+
+/** 칸 메뉴가 여는 창. 창 장면과 `Web/Modal` 의 인벤토리 섹션이 함께 쓴다 */
+const SALE_LIFE = (): React.JSX.Element => <InventorySaleModal cell={LIFE} owner={OWNER_LABEL} onSave={saved} onClose={noop} />
+const SALE_FRAGMENT = (): React.JSX.Element => <InventorySaleModal cell={FRAGMENT} owner={OWNER_LABEL} onSave={saved} onClose={noop} />
+const SALE_BELT = (): React.JSX.Element => <InventorySaleModal cell={BELT_CELL} owner={OWNER_LABEL} onSave={saved} onClose={noop} />
+const EDIT = (): React.JSX.Element => <InventoryEditModal cell={LIFE} owner={OWNER_LABEL} onSave={saved} onClose={noop} />
+const ADD = (): React.JSX.Element => <InventoryAddModal owners={OWNERS} onSave={saved} onClose={noop} />
+const ADD_PICKED = (): React.JSX.Element => (
+  <InventoryAddModal owners={OWNERS} initial={{ ownerKey: `${DEMO_MAPLE_ID}|scania`, item: catalogItem('life_whetstone'), quantityText: '10' }} onSave={saved} onClose={noop} />
+)
+const HUNT_SALE = (): React.JSX.Element => (
+  <HuntFragmentSaleModal characters={CHARACTERS} loadFragmentStorage={loadFragmentStorage} onSave={saved} onSaveMany={saved} onClose={noop} />
+)
+const DELETE = (): React.JSX.Element => <InventoryDeleteConfirm cell={LIFE} owner={OWNER_LABEL} onDelete={noop} onClose={noop} />
+
+/** `Web/Modal` 의 인벤토리 섹션 칸. 창 높이는 칸 메뉴가 여는 창 장면과 같다 */
+const MODALS: readonly Scene[] = [
+  windowScene('InventoryWindow · 웹 · 펼침', INVENTORY_WINDOW_WIDTH, INVENTORY_WINDOW_HEIGHT + 80, () => <WindowScene moved={CELL_CORNER} collapsed={false} />),
+  windowScene('InventoryWindow · 웹 · 접힘', INVENTORY_WINDOW_WIDTH, INVENTORY_WINDOW_COLLAPSED_HEIGHT + 80, () => <WindowScene moved={CELL_CORNER} collapsed />),
+  windowScene('InventoryModals · 웹 · 판매 · 아이템', 480, 591, SALE_LIFE),
+  windowScene('InventoryModals · 웹 · 판매 · 조각', 480, 571, SALE_FRAGMENT),
+  windowScene('InventoryModals · 웹 · 판매 · 장비', 480, 551, SALE_BELT),
+  windowScene('InventoryModals · 웹 · 수정', 480, 365, EDIT),
+  windowScene('InventoryModals · 웹 · 넣기', 480, 333, ADD),
+  windowScene('InventoryModals · 웹 · 넣기 · 고름', 480, 373, ADD_PICKED),
+  windowScene('InventoryModals · 웹 · 사냥 전리품 판매', 480, 760, HUNT_SALE),
+  windowScene('InventoryModals · 웹 · 삭제 확인', 400, 328, DELETE),
+]
+
 export const page: CanvasPage = {
   name: 'Web/인벤토리',
   rows: [
-    [board('web-inventory-cashbook', '인벤토리 · 가계부에서 열기', [windowScene('가방을 누르면 오른쪽 아래에 열린다', 'cashbook', ORIGIN)])],
-    [board('web-inventory-profit', '인벤토리 · 페이지를 옮겨도 그대로', [windowScene('옮긴 창은 보스 수입으로 가도 그 자리다', 'profit', { moved: MOVED, collapsed: false })])],
-    [board('web-inventory-menu', '인벤토리 · 칸 메뉴', [windowScene('칸을 누르면 칸 아래에 메뉴가 붙는다', 'cashbook', ORIGIN, [cellLabelOf(SOUL_ETHER)])])],
-    [board('web-inventory-moved', '인벤토리 · 끌어서 옮기기', [windowScene('머리를 끌어 옮긴 창', 'cashbook', { moved: MOVED, collapsed: false })])],
-    [board('web-inventory-collapsed', '인벤토리 · 접힘', [windowScene('접으면 머리 한 줄만 남는다', 'cashbook', { moved: null, collapsed: true })])],
+    [board('web-inventory-cashbook', '인벤토리 · 가계부에서 열기', [bagScene('가방을 누르면 오른쪽 아래에 열린다', 'cashbook', ORIGIN)])],
+    [board('web-inventory-profit', '인벤토리 · 페이지를 옮겨도 그대로', [bagScene('옮긴 창은 보스 수입으로 가도 그 자리다', 'profit', { moved: MOVED, collapsed: false })])],
+    [board('web-inventory-menu', '인벤토리 · 칸 메뉴', [bagScene('칸을 누르면 칸 아래에 메뉴가 붙는다', 'cashbook', ORIGIN, [cellLabelOf(SOUL_ETHER)])])],
+    [board('web-inventory-moved', '인벤토리 · 끌어서 옮기기', [bagScene('머리를 끌어 옮긴 창', 'cashbook', { moved: MOVED, collapsed: false })])],
+    [board('web-inventory-collapsed', '인벤토리 · 접힘', [bagScene('접으면 머리 한 줄만 남는다', 'cashbook', { moved: null, collapsed: true })])],
     [
       board('web-inventory-modals', '인벤토리 · 칸 메뉴가 여는 창', [
-        modal('아이템 판매 · 소비', 480, 591, () => <InventorySaleModal cell={LIFE} owner={OWNER_LABEL} onSave={saved} onClose={noop} />),
-        modal('아이템 판매 · 기타 조각', 480, 571, () => <InventorySaleModal cell={FRAGMENT} owner={OWNER_LABEL} onSave={saved} onClose={noop} />),
-        modal('아이템 판매 · 장비', 480, 551, () => <InventorySaleModal cell={BELT_CELL} owner={OWNER_LABEL} onSave={saved} onClose={noop} />),
-        modal('아이템 수정', 480, 365, () => <InventoryEditModal cell={LIFE} owner={OWNER_LABEL} onSave={saved} onClose={noop} />),
-        modal('아이템 넣기 · 처음', 480, 333, () => <InventoryAddModal owners={OWNERS} onSave={saved} onClose={noop} />),
-        modal('아이템 넣기 · 다 고름', 480, 373, () => (
-          <InventoryAddModal owners={OWNERS} initial={{ ownerKey: `${DEMO_MAPLE_ID}|scania`, item: catalogItem('life_whetstone'), quantityText: '10' }} onSave={saved} onClose={noop} />
-        )),
-        modal('사냥 전리품 판매', 480, 760, () => (
-          <HuntFragmentSaleModal characters={CHARACTERS} loadFragmentStorage={loadFragmentStorage} onSave={saved} onSaveMany={saved} onClose={noop} />
-        )),
-        modal('아이템 삭제 확인', 400, 328, () => <InventoryDeleteConfirm cell={LIFE} owner={OWNER_LABEL} onDelete={noop} onClose={noop} />),
+        windowScene('아이템 판매 · 소비', 480, 591, SALE_LIFE),
+        windowScene('아이템 판매 · 기타 조각', 480, 571, SALE_FRAGMENT),
+        windowScene('아이템 판매 · 장비', 480, 551, SALE_BELT),
+        windowScene('아이템 수정', 480, 365, EDIT),
+        windowScene('아이템 넣기 · 처음', 480, 333, ADD),
+        windowScene('아이템 넣기 · 다 고름', 480, 373, ADD_PICKED),
+        windowScene('사냥 전리품 판매', 480, 760, HUNT_SALE),
+        windowScene('아이템 삭제 확인', 400, 328, DELETE),
       ]),
     ],
   ],
+  modals: MODALS,
 }

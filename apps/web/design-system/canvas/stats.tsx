@@ -24,7 +24,7 @@ import { StatsTrendCard } from '../../src/components/organisms/StatsTrendCard'
 import { StatsBody } from '../../src/components/templates/StatsBody'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { DEMO_CHARACTERS } from '../demo'
-import { noop, Pressed, SCENE_NOW, WebPage } from './frame'
+import { FaqWindow, noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { FRAGMENT_MOVES, LEDGER_DAYS, TODAY } from './ledger'
 
@@ -175,4 +175,5 @@ export const page: CanvasPage = {
     [board('web-stats-cumulative-start', '통계 · 누적 시작 날짜 고르기', [screenScene('끝까지 내려 시작 날짜를 누르면', ['누적 시작 날짜 고르기'], true)])],
     [board('web-stats-faq', '통계 · FAQ', [screenScene('FAQ · 제목 옆 물음표를 누르면', ['자주 묻는 질문'])])],
   ],
+  modals: [windowScene('StatsFaqModal · 웹', 480, 480, () => <FaqWindow sheet="stats" />)],
 }

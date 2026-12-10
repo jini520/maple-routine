@@ -3,12 +3,15 @@
  * 처럼 오른쪽 아래에 인벤토리 가방을 띄운다. 배선이 스토어 · 쿼리에서 읽는 값은 데모 값으로 넣는다. 광고는 광고 단위 ID 가 없는 빌드처럼
  * 자리째 두지 않는다
  */
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { pickBannerNotice } from '@maple-routine/core/features/notice/pick-banner-notice'
+import type { FaqSheetKey } from '@maple-routine/core/lib/faq/faqs'
 import type { MaspiResponse } from '@maple-routine/core/server/market'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { InventoryButton } from '../../src/components/atoms/InventoryButton'
 import { CharacterFace } from '../../src/components/molecules/CharacterFace'
+import { FaqModal } from '../../src/components/organisms/FaqModal'
 import { WebFooter } from '../../src/components/organisms/WebFooter'
 import { WebNoticeBar } from '../../src/components/organisms/WebNoticeBar'
 import { WebTopBar } from '../../src/components/organisms/WebTopBar'
@@ -17,6 +20,7 @@ import type { WebTheme } from '../../src/theme/theme-boot'
 import { ADELE } from '../demo'
 import { DEMO_NOTICES } from '../notices'
 import { SceneClockContext } from './clock'
+import type { Scene } from './layout'
 
 /** 장면의 지금. 목요일 18:30 이라 일일 초기화까지 5시간 30분, 주간 초기화까지 6일 5시간 30분이 남는다 */
 export const SCENE_NOW = Date.parse('2026-11-26T18:30:00+09:00')
@@ -232,4 +236,19 @@ export function Pressed({
       )}
     </div>
   )
+}
+
+/**
+ * 창만 그린 칸. 창 폭에 둘레 40 씩이다
+ * @param width 창의 폭
+ * @param height 창의 높이에 둘레 40 씩을 더한 높이
+ */
+export function windowScene(name: string, width: number, height: number, render: (theme: WebTheme) => ReactNode): Scene {
+  return { name, width: width + 80, height, render: (theme) => <AtNow>{render(theme)}</AtNow> }
+}
+
+/** 제목 옆 물음표가 여는 그 자리의 자주 묻는 질문 창. 게임 데이터에 그 자리의 질문이 없으면 그리지 않는다 */
+export function FaqWindow({ sheet }: { readonly sheet: FaqSheetKey }): React.JSX.Element | null {
+  const faq = useFaqSheet(sheet)
+  return faq === null ? null : <FaqModal faq={faq} onClose={noop} />
 }

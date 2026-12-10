@@ -28,7 +28,7 @@ import {
 } from '../../src/components/templates/ContentSchedulerBody'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { ADELE, DEMO_CHARACTERS, DEMO_MAPLE_ID_NAMES, JINGYEOK_CANNON, KANG_EUNHO, type DemoCharacter } from '../demo'
-import { noop, Pressed, SCENE_NOW, WebPage } from './frame'
+import { noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
@@ -323,6 +323,23 @@ function emptyScene(name: string, height: number, render: (theme: WebTheme) => R
   return { name, width: PAGE_WIDTH, height, render }
 }
 
+/** 저장 확인 장면이 누르는 단추. 주간 탭의 줄 하나를 바꾸고 저장하지 않은 채 닫는다 */
+const UNSAVED_STEPS = ['타락한 세계수 주간 임무', '닫기']
+
+/**
+ * `Web/Modal` 의 컨텐츠 스케줄러 섹션 칸. 높이는 그린 창을 잰 값이다. 저장 확인은 배선처럼 관리 창 위에 띄운 그대로 그린다
+ */
+const MODALS: readonly Scene[] = [
+  windowScene('ContentManageModal · 웹 · 일일', 720, 905, () => <Manage tab="daily" />),
+  windowScene('ContentManageModal · 웹 · 주간', 720, 848, () => <Manage tab="weekly" />),
+  windowScene('ContentManageModal · 웹 · 공유', 720, 724, () => <Manage tab="shared" />),
+  windowScene('NoticeModal · 저장하지 않은 변경', 720, 848, () => (
+    <Pressed names={UNSAVED_STEPS}>
+      <Manage tab="weekly" />
+    </Pressed>
+  )),
+]
+
 function board(id: string, title: string, items: readonly Scene[]): Board {
   return { id, title, themes: BOTH, items }
 }
@@ -340,7 +357,7 @@ export const page: CanvasPage = {
     ],
     [
       board('web-content-confirm', '컨텐츠 스케줄러 · 저장 확인', [
-        manageScene('저장 확인 · 바꾼 뒤 저장하지 않고 창을 닫으면', 'weekly', ['타락한 세계수 주간 임무', '닫기']),
+        manageScene('저장 확인 · 바꾼 뒤 저장하지 않고 창을 닫으면', 'weekly', UNSAVED_STEPS),
       ]),
     ],
     [
@@ -357,4 +374,5 @@ export const page: CanvasPage = {
       ]),
     ],
   ],
+  modals: MODALS,
 }
