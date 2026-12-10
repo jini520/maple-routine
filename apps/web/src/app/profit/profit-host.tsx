@@ -36,7 +36,6 @@ import { useEffect, useState } from 'react'
 
 import { DropPriceButton } from '../../components/molecules/DropPriceButton'
 import { BossDropModal } from '../../components/organisms/BossDropModal'
-import { BossManageModal } from '../../components/organisms/BossManageModal'
 import { BossProfitRow as BossProfitRowView, MonthlyBossViewRow, WeeklySubtotalRow } from '../../components/organisms/BossProfitRows'
 import { DropPriceModal } from '../../components/organisms/DropPriceModal'
 import { KeyLostRecordModal } from '../../components/organisms/KeyLostRecordModal'
@@ -44,6 +43,7 @@ import { PartySizeModal } from '../../components/organisms/PartySizeModal'
 import { ProfitDetailCard, ProfitRailCard, ProfitRowGrid, SectionHeader } from '../../components/organisms/ProfitCards'
 import { ProfitSummaryBar, type CrystalCountView } from '../../components/organisms/ProfitSummaryBar'
 import { BossProfitBody, type BossProfitBodyState } from '../../components/templates/BossProfitBody'
+import { BossManageHost } from '../boss/boss-manage-host'
 import { useWebSession } from '../web-shell'
 
 const EMPTY_ROWS: readonly BossProfitRow[] = []
@@ -312,7 +312,7 @@ function BossProfitContent() {
         }}
         state={state}
       />
-      {managing === null ? null : <BossManageModal ocid={managing} onClose={() => setManaging(null)} />}
+      {managing === null ? null : <BossManageHost ocid={managing} onClose={() => setManaging(null)} />}
       {keyLostMapleId === null ? null : <KeyLostRecordModal mapleId={keyLostMapleId} onClose={() => setKeyLostMapleId(null)} />}
       {dropRow === null || dropParty === null ? null : (
         <BossDropModal

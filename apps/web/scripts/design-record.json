@@ -3,7 +3,7 @@
   "canvas": "64f4294c-0757-4ebd-860e-402ade3caa62",
   "entries": {
     "Tokens": "107afac246a9171b",
-    "Bundle": "7fccef8066608ffc",
+    "Bundle": "85353fa6011ff3b4",
     "atoms/AdUnit": "8b18c18222301f5c",
     "atoms/AnimatedCursor": "fb858c9b46ddc790",
     "atoms/AuroraText": "e4d31d804e7b75f9",
@@ -113,7 +113,7 @@
     "organisms/AuthNotices": "7bb6ca80c5a2eb78",
     "organisms/BossDropModal": "c9ba07ffd6288239",
     "organisms/BossIncomeTransferForm": "98c989d065038c31",
-    "organisms/BossManageModal": "34e5472f8ef1e3ad",
+    "organisms/BossManageModal": "4752881f7d8ee5d2",
     "organisms/BossPicker": "a4b73b29eafa4189",
     "organisms/BossProfitRows": "c3d792441fc2d9e4",
     "organisms/CalculatorCards": "ef6b69f5924c449d",
@@ -230,7 +230,7 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "fd3530dec5556fc3"
+      "hash": "c2859256d076a594"
     },
     "Web/비로그인": {
       "hash": "fbf40b4e2f783036"
@@ -247,7 +247,9 @@
     "Web/컨텐츠 스케줄러": {
       "hash": "a80d2056ff28185e"
     },
-    "Web/보스 스케줄러": "pending",
+    "Web/보스 스케줄러": {
+      "hash": "dfc81fb4503b7c1a"
+    },
     "Web/보스 수입": "pending",
     "Web/가계부": "pending",
     "Web/거래 내역": "pending",

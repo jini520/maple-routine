@@ -24,7 +24,6 @@ import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import { useEffect, useState } from 'react'
 
-import { BossManageModal } from '../../components/organisms/BossManageModal'
 import { PartySizeModal } from '../../components/organisms/PartySizeModal'
 import {
   BossSchedulerBody,
@@ -33,6 +32,7 @@ import {
   type BossSchedulerState,
 } from '../../components/templates/BossSchedulerBody'
 import { useWebSession } from '../web-shell'
+import { BossManageHost } from './boss-manage-host'
 
 const NO_SHARES: BossPartyShareColumns = { crystalMyShare: null, crystalSharesTotal: null, splitFeePercent: null }
 
@@ -200,7 +200,7 @@ function BossSchedulerContent() {
         onManage={setManaging}
         onEditBoss={openParty}
       />
-      {managing === null ? null : <BossManageModal ocid={managing} onClose={() => setManaging(null)} />}
+      {managing === null ? null : <BossManageHost ocid={managing} onClose={() => setManaging(null)} />}
       {party === null || partyKey === null ? null : (
         <PartySizeModal
           bossKey={party.bossKey}
