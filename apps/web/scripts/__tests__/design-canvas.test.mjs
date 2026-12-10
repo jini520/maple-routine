@@ -1,0 +1,288 @@
+// 화면 캔버스의 웹 페이지. 웹 페이지는 페이지 정의가 웹 부품에 데모 값을 넣어 그리고 `design-canvas.mjs build` 로 묶어 올리므로, 맡은 페이지가
+// 없는 웹 화면 파일 · 올린 뒤 바뀐 페이지 · 던지는 장면 · 캔버스에 실리지 않는 묶음 · 토큰과 다른 칸의 색 · 앱 페이지를 지우는 색인을 여기서 잡는다.
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import vm from 'node:vm'
+
+import * as React from 'react'
+import { createElement } from 'react'
+import * as ReactDOM from 'react-dom'
+import { renderToStaticMarkup } from 'react-dom/server'
+import ts from 'typescript'
+
+import { ThemeScope } from '../../design-system/canvas/ThemeScope'
+import {
+  CANVAS,
+  CANVAS_LIMITS,
+  SCREENS_NAMESPACE,
+  WEB_PREFIX,
+  appFiles,
+  buildCanvasFiles,
+  buildScreensBundle,
+  buildScreensStyles,
+  checkScreens,
+  loadCanvas,
+  mergeIndex,
+  pageSources,
+  readPages,
+} from '../design-canvas.mjs'
+import { buildWebTokens } from '../design-tokens.mjs'
+
+const WEB_ROOT = path.join(__dirname, '..', '..')
+const record = JSON.parse(readFileSync(path.join(WEB_ROOT, 'scripts', 'design-record.json'), 'utf8'))
+const pages = readPages(WEB_ROOT)
+
+const RECORD_HELP = '웹 화면 캔버스를 다시 만들어 올리고 기록을 적는다: docs/foundation/design-system/figma.md 의 `웹 화면 캔버스 다시 올리기`'
+
+/** 칸 하나를 그린 HTML 의 글. 태그를 걷고 공백을 하나로 줄인다 */
+function textOf(html) {
+  return html
+    .replace(/<style[^>]*>[^<]*<\/style>/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+let loaded
+beforeAll(async () => {
+  loaded = await loadCanvas(WEB_ROOT)
+}, 120_000)
+
+function boardOf(id) {
+  const board = loaded.pages.flatMap((page) => page.rows.flat()).find((entry) => entry.id === id)
+  if (board === undefined) throw new Error(`캔버스 화면이 없다: ${id}`)
+  return board
+}
+
+describe('기록', () => {
+  it('화면 캔버스를 가리키고, 웹 페이지 항목이 페이지 표의 페이지와 일대일이다', () => {
+    expect(record.canvas).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
+    expect(Object.keys(record.screens)).toEqual([CANVAS, ...Object.keys(pages.pages)])
+  })
+
+  // 웹 부품 · 배선 · 페이지 정의가 바뀌었는데 캔버스를 다시 올리지 않으면 캔버스의 웹 화면이 코드와 달라진다
+  it('올린 뒤 바뀐 웹 페이지가 없다', () => {
+    const { missing, extra, stale, invalid } = checkScreens(WEB_ROOT, record)
+
+    expect({ missing, extra, stale, invalid, help: RECORD_HELP }).toEqual({ missing: [], extra: [], stale: [], invalid: [], help: RECORD_HELP })
+  })
+
+  // 맡은 페이지가 없는 배선 파일은 바뀌어도 기록이 막지 않는다
+  it('`src/app/` 의 파일마다 맡은 페이지가 하나이거나, 모든 페이지를 감싸는 배선(`frame`)이다', () => {
+    const owners = Object.fromEntries(
+      appFiles(WEB_ROOT).map((file) => {
+        const pagesOf = Object.entries(pages.pages)
+          .filter(([, page]) => page.owns.some((owned) => (owned.endsWith('/') ? file.startsWith(owned) : file === owned)))
+          .map(([name]) => name)
+        return [file, pages.frame.includes(file) ? ['frame', ...pagesOf] : pagesOf]
+      }),
+    )
+
+    expect(Object.entries(owners).filter(([, names]) => names.length !== 1)).toEqual([])
+    for (const file of pages.frame) expect(existsSync(path.join(WEB_ROOT, 'src', 'app', file))).toBe(true)
+  })
+
+  // 웹은 부품을 다시 그리지 않고 묶어 쓴다. 페이지가 그리는 부품이 바뀌면 그 페이지를 다시 올려야 한다
+  it('페이지가 보는 소스는 그 페이지가 그리는 부품과 맡은 배선을 담고, 다른 페이지만 쓰는 부품은 담지 않는다', () => {
+    const sources = pageSources(WEB_ROOT, 'Web/today')
+
+    expect(sources).toEqual(
+      expect.arrayContaining([
+        'design-system/canvas/today.tsx',
+        'src/app/today/today-host.tsx',
+        'src/components/templates/TodayBody.tsx',
+        'src/components/organisms/RemainingScheduleWidget.tsx',
+      ]),
+    )
+    expect(sources).not.toContain('src/components/templates/StatsBody.tsx')
+    expect(sources).not.toContain('design-system/canvas/layout.ts')
+  })
+})
+
+describe('캔버스 화면', () => {
+  it('페이지 정의의 칸이 테마마다 던지지 않고 내용을 그린다', () => {
+    const warnings = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const empty = []
+      for (const board of loaded.pages.flatMap((page) => page.rows.flat())) {
+        for (const cell of loaded.layout(board).cells) {
+          if (textOf(loaded.renderCell(cell)) === '') empty.push(`${board.id} · ${cell.key}`)
+        }
+      }
+      expect(empty).toEqual([])
+      expect(warnings.mock.calls.map((call) => String(call[0]).split('\n')[0])).toEqual([])
+    } finally {
+      warnings.mockRestore()
+    }
+  }, 60_000)
+
+  // 웹 캔버스 화면은 앱과 한 캔버스에 놓인다. 앞글자가 없으면 색인을 합칠 때 앱 것과 웹 것을 가르지 못한다
+  it('캔버스 화면이 캔버스 한도 안이고, 웹 페이지 id 와 캔버스 화면 파일이 `web-` 로 시작한다', () => {
+    const { index, artboards } = buildCanvasFiles(loaded)
+
+    for (const board of loaded.pages.flatMap((page) => page.rows.flat())) {
+      const size = loaded.layout(board)
+      expect([board.id, size.width <= CANVAS_LIMITS.board, size.height <= CANVAS_LIMITS.board]).toEqual([board.id, true, true])
+    }
+    expect(index.pages.map((page) => page.name)).toEqual(loaded.pages.map((page) => page.name))
+    expect(index.pages.filter((page) => !page.id.startsWith(WEB_PREFIX))).toEqual([])
+    expect(Object.keys(artboards).filter((file) => !file.startsWith(WEB_PREFIX))).toEqual([])
+    expect(index.order).toEqual(Object.keys(index.boards))
+    for (const html of Object.values(artboards)) expect(html).toContain(`component-from-global-scope="${SCREENS_NAMESPACE}.CanvasBoard"`)
+    expect(Object.keys(artboards).length).toBeLessThan(CANVAS_LIMITS.files / 4)
+  }, 60_000)
+
+  // 두 스크립트가 한 색인을 고친다. 한쪽이 통째로 바꾸면 다른 쪽 페이지가 캔버스에서 사라진다
+  it('색인을 합치면 앱 페이지 · 캔버스 화면 · 설치한 디자인 시스템을 남기고, 웹 것만 바꿔 앱 뒤에 둔다', () => {
+    const current = {
+      v: 3,
+      title: '메이플 루틴 화면',
+      pages: [
+        { id: 'page-1', name: 'App/today' },
+        { id: 'web-page-1', name: 'Web/옛 페이지' },
+      ],
+      boards: {
+        'today-parts.dc.html': { x: 0, y: 0, w: 10, h: 10, page: 'page-1' },
+        'web-old.dc.html': { x: 0, y: 0, w: 10, h: 10, page: 'web-page-1' },
+      },
+      order: ['today-parts.dc.html', 'web-old.dc.html'],
+      designSystems: [{ namespace: 'mapleapp' }],
+    }
+    const index = {
+      pages: [{ id: 'web-page-1', name: 'Web/today' }],
+      boards: { 'web-today-page.dc.html': { x: 0, y: 0, w: 20, h: 20, page: 'web-page-1' } },
+      order: ['web-today-page.dc.html'],
+    }
+
+    expect(mergeIndex(current, index)).toEqual({
+      v: 3,
+      title: '메이플 루틴 화면',
+      pages: [
+        { id: 'page-1', name: 'App/today' },
+        { id: 'web-page-1', name: 'Web/today' },
+      ],
+      boards: {
+        'today-parts.dc.html': { x: 0, y: 0, w: 10, h: 10, page: 'page-1' },
+        'web-today-page.dc.html': { x: 0, y: 0, w: 20, h: 20, page: 'web-page-1' },
+      },
+      order: ['today-parts.dc.html', 'web-today-page.dc.html'],
+      designSystems: [{ namespace: 'mapleapp' }],
+    })
+  })
+})
+
+describe('테마 상자', () => {
+  /** 선택자가 `selector` 를 담는 CSS 규칙의 `--color-*` 값 */
+  function colorsOf(css, selector) {
+    const rule = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((match) => match[1].split(',').includes(selector))
+    if (rule === undefined) throw new Error(`규칙이 없다: ${selector}`)
+    return Object.fromEntries([...rule[2].matchAll(/--color-([a-z0-9-]+):([^;]+)/g)].map((match) => [match[1], match[2].trim().toLowerCase()]))
+  }
+
+  // 캔버스는 `:root` 의 `data-theme` 을 읽지 않는다. 칸 상자가 단 값이 토큰과 다르면 웹 화면이 디자인 시스템과 다른 색으로 그려진다
+  it('칸 상자가 다는 라이트 · 다크 색은 웹 토큰과 같다', async () => {
+    const css = await buildScreensStyles(WEB_ROOT)
+    const tokens = buildWebTokens({ webRoot: WEB_ROOT, synced: '2026-12-10' }).color.tokens
+    const expected = (theme, names) => Object.fromEntries(tokens.filter((token) => names.includes(token.name.slice(6))).map((token) => [token.name.slice(6), token.value[theme].toLowerCase()]))
+    const light = colorsOf(css, '.canvas-theme')
+    const dark = colorsOf(css, '.canvas-theme[data-theme=dark]')
+
+    expect(Object.keys(light).length).toBeGreaterThan(10)
+    expect(light).toEqual(expected('light', Object.keys(light)))
+    expect(Object.keys(dark).length).toBeGreaterThan(10)
+    expect(dark).toEqual(expected('dark', Object.keys(dark)))
+    expect(renderToStaticMarkup(createElement(ThemeScope, { theme: 'dark' }, 'x'))).toMatch(/^<div class="canvas-theme[^"]*" data-theme="dark"/)
+  }, 60_000)
+
+  // 캔버스는 설치한 디자인 시스템의 글꼴을 화면에 싣지 않는다. 싣지 않으면 글자가 시스템 글꼴로 그려진다
+  it('웹 화면 CSS 가 Pretendard 가변 글꼴을 캔버스에 설치한 웹 디자인 시스템의 글꼴 파일로 싣는다', async () => {
+    const css = await buildScreensStyles(WEB_ROOT)
+    const faces = [...css.matchAll(/@font-face\{([^}]*)\}/g)].map((match) => match[1])
+
+    expect(faces.filter((face) => /font-family:"?Pretendard Variable"?/.test(face)).map((face) => face.match(/url\("?([^")]+)"?\)/)?.[1])).toEqual([
+      '../../ds/mapleweb/fonts/PretendardVariable.woff2',
+    ])
+    expect(css).not.toMatch(/<\/style/i)
+  }, 60_000)
+})
+
+describe('화면 묶음', () => {
+  let bundle
+  beforeAll(async () => {
+    bundle = await buildScreensBundle(WEB_ROOT)
+  }, 120_000)
+
+  it('캔버스가 받는 크기 안이고 문서를 끊는 글이 없다', () => {
+    expect(bundle.text.length).toBeLessThan(CANVAS_LIMITS.bundle)
+    expect(bundle.text).not.toMatch(/<\/script|<!--/i)
+    expect(bundle.inputs.filter((input) => /node_modules\/(\.pnpm\/)?react(-dom)?@/.test(input))).toEqual([])
+  })
+
+  // 캔버스는 화면 묶음을 제가 싣는 React 로 그린다. 묶음이 React 를 따로 실으면 훅이 두 React 에 나뉘어 던진다. 게임 그림은 앱과 함께 쓰는 폴더에 있다
+  it('캔버스의 React 로 그리고, 게임 그림을 앱과 함께 쓰는 `app/game-images/` 에서 읽는다', () => {
+    const document = { currentScript: { src: 'https://canvas.test/_f/1796800753-1000/project/web/js/screens.js' } }
+    const context = vm.createContext({ React, ReactDOM, document, URL, console, setTimeout, clearTimeout })
+    context.window = context
+    vm.runInContext(bundle.text, context)
+
+    const warnings = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const html = renderToStaticMarkup(createElement(context[SCREENS_NAMESPACE].CanvasBoard, { board: 'web-today-page' }))
+      const images = [...html.matchAll(/src="([^"]+)"/g)].map((match) => match[1]).filter((src) => !src.startsWith('data:'))
+      expect(images.length).toBeGreaterThan(0)
+      expect(images.filter((src) => !/^https:\/\/canvas\.test\/_f\/1796800753-1000\/project\/(app\/game-images|web\/demo-images)\//.test(src))).toEqual([])
+      expect(warnings.mock.calls.map((call) => String(call[0]).split('\n')[0])).toEqual([])
+    } finally {
+      warnings.mockRestore()
+    }
+  })
+
+  // 캔버스는 React 18 로 그린다. React 18 은 함수 부품에 단 ref 를 props 로 넘기지 않아서, props 로 받은 ref 는 캔버스에서만 늘 비어 있다
+  it('캔버스가 그리는 React 18 에 맞게, 묶음의 함수 부품은 ref 를 props 로 받지 않는다', () => {
+    const sources = bundle.inputs.filter((input) => /\.tsx?$/.test(input) && !input.includes('node_modules/')).map((input) => path.join(WEB_ROOT, input))
+    const takesRef = (parameter) =>
+      (ts.isObjectBindingPattern(parameter.name) && parameter.name.elements.some((element) => (element.propertyName ?? element.name).getText() === 'ref')) ||
+      (parameter.type !== undefined && ts.isTypeLiteralNode(parameter.type) && parameter.type.members.some((member) => member.name?.getText() === 'ref'))
+    const found = []
+    for (const file of sources.filter((entry) => existsSync(entry))) {
+      const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+      const visit = (node) => {
+        if (ts.isFunctionLike(node) && node.parameters.length > 0 && takesRef(node.parameters[0])) {
+          found.push(`${path.relative(WEB_ROOT, file)}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`)
+        }
+        ts.forEachChild(node, visit)
+      }
+      visit(source)
+    }
+
+    expect(sources.filter((file) => file.includes(`${path.sep}src${path.sep}components${path.sep}`)).length).toBeGreaterThan(10)
+    expect(found).toEqual([])
+  })
+})
+
+describe('Web/today', () => {
+  /** 캔버스 화면에서 이름 줄이 `label` 인 칸의 글 */
+  function cellText(boardId, label) {
+    const cell = loaded.layout(boardOf(boardId)).cells.find((entry) => entry.label === label)
+    if (cell === undefined) throw new Error(`${boardId} 에 ${label} 칸이 없다`)
+    return textOf(loaded.renderCell(cell))
+  }
+
+  // 위젯 섹션의 데모 값 칸과 페이지 장면은 같은 데모 값으로 그린 같은 위젯이다. 한쪽 값만 고치면 둘이 다른 화면을 보인다
+  it('위젯 섹션의 데모 값 칸은 페이지 장면의 같은 위젯과 같은 글을 그린다', () => {
+    const page = textOf(loaded.renderCell(loaded.layout(boardOf('web-today-page')).cells[0]))
+    const widgets = [
+      ['web-today-greeting', '데모 값'],
+      ['web-today-shared', '메이플 ID 2개(데모 값)'],
+      ['web-today-crystal', '메이플 ID 2개 · 일반 월드만(데모 값)'],
+      ['web-today-remaining', '일일 · 다 끝냄(데모 값)'],
+      ['web-today-next-party', '가장 가까운 회차 하나 · 며칠 뒤 · 메모 없음(데모 값)'],
+      ['web-today-weekly-income', '데모 값'],
+      ['web-today-top-price', '데모 값'],
+      ['web-today-unpriced', '데모 값'],
+    ]
+
+    for (const [board, label] of widgets) expect([board, page.includes(cellText(board, label))]).toEqual([board, true])
+  })
+})
