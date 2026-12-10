@@ -463,6 +463,22 @@ describe('화면 해시', () => {
     expect(hashScreens(root, CANVAS)).toBe(before)
   })
 
+  // 창 목록은 다른 페이지 정의가 내보낸 칸을 놓는다. 그 페이지가 바뀌면 목록도 다시 올려야 한다
+  it('다른 페이지의 칸을 놓는 페이지는 놓는 페이지의 항목이 바뀌면 달라지고, 놓지 않는 페이지에는 그대로다', () => {
+    const pages = JSON.parse(readFileSync(join(root, 'design-system/canvas/pages.json'), 'utf8'))
+    pages.pages['App/Modal'] = { file: 'modal', owns: [], draws: ['App/today'] }
+    writeFileSync(join(root, 'design-system/canvas/pages.json'), JSON.stringify(pages))
+    writeFileSync(join(root, 'design-system/canvas/modal.tsx'), 'export const page = { name: "App/Modal" }\n')
+    for (const file of ['src/app/today/TodayScreen.tsx', 'design-system/screens/today/TodayScreen.tsx', 'design-system/canvas/today.tsx', 'design-system/canvas/modal.tsx']) {
+      const before = hashScreens(root, 'App/Modal')
+      change(file)
+      expect([file, hashScreens(root, 'App/Modal')]).not.toEqual([file, before])
+    }
+    const before = hashScreens(root, 'App/Modal')
+    change('src/app/stats/StatsScreen.tsx')
+    expect(hashScreens(root, 'App/Modal')).toBe(before)
+  })
+
   it('화면 기록의 빠진 항목 · 남은 항목 · 안 옮긴 항목 · 낡은 해시 · 잘못된 항목을 가른다', () => {
     const CANVAS_SLUG = '64f4294c-0757-4ebd-860e-402ade3caa62'
     const today = hashScreens(root, 'App/today')

@@ -237,6 +237,9 @@ const TRADE_LAYERS: readonly PartItem[] = [
   layer('TradeDetailSheet · 아이템 구매', 401, () => tradeDetail(GLOVES_BUY.record.id)),
 ]
 
+/** App/Modal 에 놓는 창 칸. 가계부와 거래 내역의 창 · 시트 칸이다 */
+export const MODAL_ITEMS: readonly PartItem[] = [...LAYER_ITEMS, ...TRADE_LAYERS]
+
 export const page: CanvasPage = {
   name: 'App/가계부',
   rows: [

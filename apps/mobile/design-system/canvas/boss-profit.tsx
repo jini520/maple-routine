@@ -10,11 +10,14 @@ import { crystalPairKey, type MonthlyCrystalsByWorld } from '@maple-routine/core
 import { partyPlanKey, SOLO_PARTY_PLAN, type BossPartyPlan } from '@maple-routine/core/features/boss-profit/party-plans'
 import { dropRowKey, type BossProfitRow } from '@maple-routine/core/features/boss-profit/rows'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import type { AutoFee } from '@maple-routine/core/features/mvp-grade/store'
 import { findPriceEntry } from '@maple-routine/core/lib/boss/boss-crystal-prices'
 import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { bossCycleOf, bossNameOf, getMaxPartySize } from '@maple-routine/core/lib/boss/bosses'
 import { crystalPayoutMeso } from '@maple-routine/core/lib/boss/party-shares'
+import type { FeePercent } from '@maple-routine/core/lib/cashbook/item-split'
 import { sumDropPayout } from '@maple-routine/core/lib/drop/drop-price'
+import { auctionFeePercentOf } from '@maple-routine/core/lib/mvp/grades'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import type { DropCandidate, RecordedDrop } from '@maple-routine/core/types/drops'
 import type { ReactNode } from 'react'
@@ -29,6 +32,7 @@ import {
   DEMO_CHARACTERS,
   DEMO_DROP_PRICES,
   DEMO_MAPLE_ID,
+  DEMO_MVP_GRADE,
   DEMO_SECOND_MAPLE_ID,
   DEMO_WEEKLY_BOSSES,
   DEMO_WEEKLY_CLEARED,
@@ -44,7 +48,7 @@ import { FaqSheet } from '../parts/organisms/FaqSheet'
 import { LoadingModal } from '../parts/organisms/LoadingModal'
 import { SectionBand, WeeklySubtotalRow } from '../screens/boss-profit/AccordionBody'
 import { BossDropSheet, DropCategoryHeader, DropPricePrompt, DropTile, FixedDropIcon } from '../screens/boss-profit/BossDropSheet'
-import { BossProfitBossRow } from '../screens/boss-profit/BossProfitBossRow'
+import { BossProfitBossRow, BossProfitPartyModal } from '../screens/boss-profit/BossProfitBossRow'
 import {
   bossProfitContextOf,
   bossProfitGroups,
@@ -453,6 +457,18 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('BossDropSheet · 상자 결과 고르기 · 반지', 585, () => dropSheet('ring')),
   layer('LedgerLoadingModal', 213, () => <LoadingModal title="기록을 불러오고 있어요" done={42} total={84} />),
   layer('BossProfitScreen · FaqSheet', 749, () => <FaqOf />),
+]
+
+/** 데모 MVP 등급의 자동 수수료. 앱이 그 기록 날짜의 등급으로 정하는 값이다 */
+const DEMO_AUTO_FEE: AutoFee = { grade: DEMO_MVP_GRADE, percent: auctionFeePercentOf(DEMO_MVP_GRADE) as FeePercent }
+
+/** 파티 인원 모달을 연 줄. 이번 달 장면의 강은호 검은 마법사 줄이다 */
+const PARTY_ROW = MONTHLY_ROWS.find((row) => row.ocid === KANG_EUNHO.ocid) as BossProfitRow
+
+/** App/Modal 에 놓는 창 칸. 창 · 시트 칸에 보스 줄이 띄우는 파티 인원 모달을 더한다 */
+export const MODAL_ITEMS: readonly PartItem[] = [
+  ...LAYER_ITEMS,
+  part('BossProfitBossRow · PartySizeModal', 390, 340, () => <BossProfitPartyModal row={PARTY_ROW} autoFee={DEMO_AUTO_FEE} />, MONTHLY),
 ]
 
 /** 탭 화면의 기본 장면을 그리는 테마. 앱의 테마 전부다 */

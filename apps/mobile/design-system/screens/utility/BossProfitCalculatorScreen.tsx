@@ -123,7 +123,6 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
   const { definition } = useThemeAppearance()
   const now = new Date(useSceneNow())
   const feePercent = auctionFeePercentOf(scene.mvpGrade)
-  const autoFee: AutoFee = { grade: scene.mvpGrade, percent: feePercent as FeePercent }
   const bar = useRef<HTMLDivElement | null>(null)
   const [barHeight, setBarHeight] = useState(0)
   const { root, anchor } = useMenuAnchor(scene.overlay === 'menu')
@@ -143,7 +142,6 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
   const selectedTotal = totalPayoutMeso(selectedBosses, now, feePercent)
   const countedBosses = selectedBosses.filter((boss) => !isSeasonBoss(boss.bossKey)).length
   const partyBossKey = typeof scene.overlay === 'object' ? scene.overlay.partyBossKey : null
-  const partyBoss = selectedBosses.find((boss) => boss.bossKey === partyBossKey) ?? null
   const cardShadow = { boxShadow: CARD_LIFT.map((layer) => boxShadowOf(definition.shadowColor, layer)).join(', ') }
   const selectedName = selected === null ? '' : selected.name
 
@@ -265,27 +263,7 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
         />
       )}
 
-      {partyBoss !== null && (
-        <PartySizeModal
-          bossName={bossShortNameOf(partyBoss.bossKey, bossNameOf(partyBoss.bossKey, partyBoss.bossKey))}
-          portraitAssetId={bossPortraitAssetIdOf(partyBoss.bossKey)}
-          difficulties={activeDifficultiesNow(partyBoss.bossKey)}
-          difficulty={partyBoss.difficulty}
-          partySize={partyBoss.partySize}
-          maxPartySize={getMaxPartySize(partyBoss.bossKey, partyBoss.difficulty)}
-          shares={{
-            crystalMyShare: partyBoss.shares.myShare,
-            crystalSharesTotal: partyBoss.shares.sharesTotal,
-            splitFeePercent: partyBoss.shares.splitFeePercent,
-            splitFeeAuto: partyBoss.shares.splitFeePercent === null,
-          }}
-          // 계산기 줄의 금액과 모달의 받는 금액이 같도록 같은 가격(이번 주)이다
-          crystalPriceMeso={currentCrystalPriceMeso(partyBoss.bossKey, partyBoss.difficulty, 'weekly', now)}
-          autoFee={autoFee}
-          onApply={noop}
-          onClose={noop}
-        />
-      )}
+      {partyBossKey !== null && <CalculatorPartyModal scene={scene} bossKey={partyBossKey} />}
 
       {scene.overlay === 'menu' && (
         <AnchoredPopover
@@ -311,6 +289,42 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
 
       {scene.overlay === 'save' && <CalculatorSaveNotice />}
     </div>
+  )
+}
+
+/**
+ * 계산기의 보스 카드를 누르면 뜨는 파티 인원 모달. 고른 캐릭터가 고른 그 보스의 인원 · 몫으로 그린다. 앱은 화면 안에서 띄우고, 캔버스는 창 칸에
+ * 따로 그린다
+ * @example <CalculatorPartyModal scene={CALCULATOR} bossKey="verus_hilla" />
+ */
+export function CalculatorPartyModal(props: { readonly scene: CalculatorScene; readonly bossKey: string }): React.JSX.Element | null {
+  const { scene, bossKey } = props
+  const now = new Date(useSceneNow())
+  const autoFee: AutoFee = { grade: scene.mvpGrade, percent: auctionFeePercentOf(scene.mvpGrade) as FeePercent }
+  const selected = scene.characters.find((character) => character.ocid === scene.selectedOcid)
+  const boss = selected === undefined ? undefined : (scene.bossesByOcid[selected.ocid] ?? []).find((one) => one.bossKey === bossKey)
+  if (boss === undefined) return null
+
+  return (
+    <PartySizeModal
+      bossName={bossShortNameOf(boss.bossKey, bossNameOf(boss.bossKey, boss.bossKey))}
+      portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)}
+      difficulties={activeDifficultiesNow(boss.bossKey)}
+      difficulty={boss.difficulty}
+      partySize={boss.partySize}
+      maxPartySize={getMaxPartySize(boss.bossKey, boss.difficulty)}
+      shares={{
+        crystalMyShare: boss.shares.myShare,
+        crystalSharesTotal: boss.shares.sharesTotal,
+        splitFeePercent: boss.shares.splitFeePercent,
+        splitFeeAuto: boss.shares.splitFeePercent === null,
+      }}
+      // 계산기 줄의 금액과 모달의 받는 금액이 같도록 같은 가격(이번 주)이다
+      crystalPriceMeso={currentCrystalPriceMeso(boss.bossKey, boss.difficulty, 'weekly', now)}
+      autoFee={autoFee}
+      onApply={noop}
+      onClose={noop}
+    />
   )
 }
 

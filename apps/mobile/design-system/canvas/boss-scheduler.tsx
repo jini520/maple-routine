@@ -277,6 +277,15 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('useUnsavedChangesGuard · NoticeModal', 262, () => <UnsavedChangesNotice />),
 ]
 
+/** 파티 인원 모달을 연 보스. 모달 장면과 창 목록의 칸이 함께 쓴다 */
+const PARTY_BOSS = 'verus_hilla'
+
+/** App/Modal 에 놓는 창 칸. 창 · 시트 칸에 모달 장면에만 그린 파티 인원 모달을 더한다 */
+export const MODAL_ITEMS: readonly PartItem[] = [
+  ...LAYER_ITEMS,
+  layer('BossScreen · BossManageScreen · PartySizeModal', 340, () => <BossPartyModal scene={SCHEDULE} bossKey={PARTY_BOSS} />),
+]
+
 /** 탭 화면의 기본 장면을 그리는 테마. 앱의 테마 전부다 */
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
@@ -315,7 +324,7 @@ export const page: CanvasPage = {
           bossScene('조회할 수 없는 캐릭터', ADELE_UNAVAILABLE),
           bossScene('불러오는 중', LOADING, 'top', undefined, null),
           bossScene('캐릭터 없음', NO_CHARACTERS, 'top', undefined, null),
-          bossScene('파티 인원 모달', SCHEDULE, 'top', <BossPartyModal scene={SCHEDULE} bossKey="verus_hilla" />),
+          bossScene('파티 인원 모달', SCHEDULE, 'top', <BossPartyModal scene={SCHEDULE} bossKey={PARTY_BOSS} />),
           manageScene('보스 관리 · 모든 보스 보기', SCHEDULE, 'top', true),
           manageScene('보스 관리 · 불러오는 중', LOADING, 'top', false, null),
           manageScene('보스 관리 · 캐릭터 없음', NO_CHARACTERS, 'top', false, null),

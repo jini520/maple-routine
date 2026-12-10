@@ -14,7 +14,7 @@ Figma 에 그리지 않고 아티팩트에 그린다(`design-system.md` 의 `시
 |---|---|
 | [앱 디자인 시스템](https://claude.ai/artifact/CNafC8yboqATsuyXFtuWP8) | 직업 테마 여섯의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 글꼴 파일 셋(400 · 600 · 700). 앱 부품의 브라우저 판을 묶은 `components/bundle.js` 와 부품 폴더마다의 카드. 지금은 atoms 16개 · molecules 34개 · organisms 31개 · templates 4개이고, atoms 의 아이콘이 99개(lucide 93 · 직접 그린 6)다. 혼테일 · 검은마법사의 테마 배경 그림은 묶음에 들어 있어, `ThemeBackdrop` 카드에서 그 테마를 고르면 보인다 |
 | [웹 디자인 시스템](https://claude.ai/artifact/LF3mpXjgguafhjQYVXe8rq) | 라이트 · 다크의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 가변 글꼴 파일. 웹 부품 전부를 묶은 `components/bundle.js` 와 두 페이지 이상이 쓰는 부품의 미리보기 카드 |
-| [화면 캔버스](https://claude.ai/artifact/DU3JEGkAL22emoSUYnK1cu) | 앱 화면의 그림. Figma 화면 페이지 하나가 캔버스 페이지 하나이고, 섹션 하나가 캔버스 화면 하나다. 지금은 `App/today` · `App/파티 스케줄` · `App/컨텐츠 스케줄러` · `App/보스 스케줄러` · `App/보스 수입` · `App/가계부` · `App/통계` · `App/인벤토리` · `App/유틸리티` · `App/더보기` · `App/진입` 을 옮겼다. 앱 디자인 시스템이 설치되어 있다 |
+| [화면 캔버스](https://claude.ai/artifact/DU3JEGkAL22emoSUYnK1cu) | 앱 화면의 그림. Figma 화면 페이지 하나가 캔버스 페이지 하나이고, 섹션 하나가 캔버스 화면 하나다. 지금은 `App/today` · `App/파티 스케줄` · `App/컨텐츠 스케줄러` · `App/보스 스케줄러` · `App/보스 수입` · `App/가계부` · `App/통계` · `App/인벤토리` · `App/유틸리티` · `App/더보기` · `App/진입` · `App/Modal` 을 옮겨 앱 페이지를 모두 옮겼다. 앱 디자인 시스템이 설치되어 있다 |
 
 - 토큰은 코드에서 만든 `tokens.json` 을 올린 것이다. 웹 부품 · 앱 부품의 브라우저 판과 카드도 코드에서 만든 묶음이다. 아티팩트 페이지에서 고치지 않는다. 다음에
   코드에서 다시 만들면 페이지에서 고친 값이 사라진다.
@@ -237,6 +237,9 @@ node apps/mobile/scripts/design-canvas.mjs record
 - 부품 섹션은 코드의 화면 전용 부품을 칸 하나씩 그린다. Figma 가 부품 안의 조각을 따로 그린 것은 그 조각을 담은 부품을 Figma 변형의 상태로
   그린다. 시트 안에서 뜨는 확인 창은 화면 판이 창만 따로 내보내 창 · 시트 섹션에 그린다.
 - 캔버스 화면 하나는 가로 · 세로 8000px 까지다. 넘으면 열을 나누어 캔버스 화면 여럿으로 둔다.
+- 창 목록 페이지 `App/Modal`(`canvas/modal.tsx`)은 열이 테마 여섯이고 줄이 창 · 시트인 캔버스 화면(`layers`)이다. 칸을 다시 적지 않고
+  각 페이지 정의가 내보낸 창 칸(`MODAL_ITEMS`)을 놓는다. 창을 더하거나 고치면 그 페이지 정의의 칸을 고치고, 화면 장면에만 그린 창이면
+  그 페이지 정의의 `MODAL_ITEMS` 에도 더한다. 세로 8000px 를 넘는 섹션은 줄을 나누어 캔버스 화면 여럿으로 둔다.
 - 캔버스는 화면 묶음을 제가 싣는 React 18 로 그린다. 그래서 화면 판과 공용 부품의 브라우저 판은 React 18 에 있는 것만 쓰고, 함수 부품은
   `ref` 를 props 로 받지 않는다. React 18 은 함수 부품에 단 `ref` 를 넘기지 않아 그 ref 가 늘 비고, React 19 로 그리는 테스트와 디자인
   시스템 아티팩트에서는 드러나지 않는다. 받아야 하면 `probeRef` 처럼 다른 이름의 props 로 받는다.
@@ -320,7 +323,7 @@ node apps/web/scripts/design-system.mjs record
   아래 파일(데모 값 · 카드 틀)을 본다. 웹 부품이 쓰는 글자 계단 · 아이콘 좌표 · 배지 색이 `packages/tokens/` 에 있어서 함께 본다.
 - 화면 캔버스의 항목은 `screens` 에 페이지 이름마다 하나(`App/today`)와, 캔버스를 만드는 방법 `Canvas` 하나다. `canvas` 는 화면 캔버스의
   slug 다. 페이지 항목의 해시는 `pages.json` 에서 그 페이지가 맡거나(`owns`) 쓰는(`uses`) 앱 소스, `src/app/` 밖에서 읽는(`reads`) 파일, 같은
-  경로의 화면 판, 페이지 정의를 본다. `Canvas` 는 `design-canvas.mjs` 와 `canvas/` 의 페이지 정의 밖 파일, `Bundle` 이 보는 파일, 공용 부품의 브라우저 판을 본다. 정의가
+  경로의 화면 판, 페이지 정의와, 칸을 놓는 다른 페이지(`draws`)의 항목 해시를 본다. `Canvas` 는 `design-canvas.mjs` 와 `canvas/` 의 페이지 정의 밖 파일, `Bundle` 이 보는 파일, 공용 부품의 브라우저 판을 본다. 정의가
   없는 페이지는 `pending` 이다.
 - 기록 파일을 `apps/mobile/src/components/` 에 두지 않는다. 그 바로 아래에는 계층 디렉터리만 둔다(`layer-dependencies.test.ts`). 해시를 계산하는
   함수를 스크립트와 테스트가 함께 써야 해서 셋을 `scripts/` 에 모았다.
