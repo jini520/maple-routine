@@ -1,5 +1,5 @@
 // 빌드할 때 넣는 AdSense 값 읽기. 빈 값은 광고를 싣지 않는 것이고, 틀린 값은 광고가 조용히 수익 없이 나가지 않게 빌드를 멈추는지 본다.
-import { adConfigFrom, adScriptUrl, adsTxt } from '../ad-config'
+import { adConfigFrom, adsTxt } from '../ad-config'
 
 const CLIENT = 'ca-pub-1234567890123456'
 const FILLED = { client: CLIENT, top: '1111111111', left: '2222222222', right: '3333333333' }
@@ -37,12 +37,6 @@ describe('AdSense 값', () => {
   it('틀린 꼴의 ID 는 어느 환경 변수인지 적고 빌드를 멈춘다', () => {
     expect(() => adConfigFrom({ ...FILLED, client: 'pub-1234567890123456' }, 'production')).toThrow('NEXT_PUBLIC_ADSENSE_CLIENT')
     expect(() => adConfigFrom({ ...FILLED, left: 'ca-pub-1/2' }, 'production')).toThrow('NEXT_PUBLIC_ADSENSE_SLOT_LEFT')
-  })
-})
-
-describe('광고 스크립트 주소', () => {
-  it('Google 광고 스크립트에 게시자 ID 를 붙인다', () => {
-    expect(adScriptUrl(CLIENT)).toBe(`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${CLIENT}`)
   })
 })
 

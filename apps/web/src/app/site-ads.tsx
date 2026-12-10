@@ -48,15 +48,17 @@ export function SiteAdRails() {
 
 const WIDTH_CLASS: Record<MarginAdWidth, string> = { 300: 'w-[300px]', 160: 'w-[160px]', 120: 'w-[120px]' }
 
-function subscribeResize(onChange: () => void): () => void {
-  window.addEventListener('resize', onChange)
-  return () => window.removeEventListener('resize', onChange)
+// 창의 resize 가 아니라 문서 요소의 크기를 본다. 내용이 늦게 차서 스크롤 막대가 생기면 창 크기는 그대로인데 폭이 줄어든다.
+function subscribeLayoutWidth(onChange: () => void): () => void {
+  const observer = new ResizeObserver(onChange)
+  observer.observe(document.documentElement)
+  return () => observer.disconnect()
 }
 
 /** 스크롤 막대를 뺀 창 폭. 구운 HTML 과 하이드레이션 렌더에서는 0 이다 */
 function useLayoutWidth(): number {
   return useSyncExternalStore(
-    subscribeResize,
+    subscribeLayoutWidth,
     () => document.documentElement.clientWidth,
     () => 0,
   )
@@ -65,7 +67,7 @@ function useLayoutWidth(): number {
 /**
  * 양쪽 여백의 광고. 본문 밖 24 에 서서, 페이지를 내리면 화면 위 24 에 붙어 따라 내려오다가 본문 끝에서 멈춘다.
  *
- * 크기는 처음 창 폭을 알 때 정하고, 창을 줄여 들어가지 않게 되면 지운다(`railWidthAfter`).
+ * 크기는 처음 창 폭을 알 때 정하고, 창을 줄이거나 스크롤 막대가 생겨 들어가지 않게 되면 지운다(`railWidthAfter`).
  */
 function MarginAds({ client }: { readonly client: string }) {
   const layoutWidth = useLayoutWidth()

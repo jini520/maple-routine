@@ -15,29 +15,49 @@ let mockPath = '/today'
 let mockWidth = 1903
 
 const SLOTS: AdSlots = { top: '1111111111', left: '2222222222', right: '3333333333' }
-const mockConfig: AdConfig = { client: 'ca-pub-1234567890123456', slots: SLOTS, test: true }
+let mockSlots: AdSlots = SLOTS
 
 jest.mock('next/navigation', () => ({ usePathname: () => mockPath }))
 // 부품이 그릴 때마다 읽으므로, 테스트가 바꾼 값을 그대로 보도록 getter 로 넘긴다
 jest.mock('../../features/ads/ad-config', () => ({
   ...jest.requireActual('../../features/ads/ad-config'),
-  get AD_CONFIG() {
-    return mockConfig
+  get AD_CONFIG(): AdConfig {
+    return { client: 'ca-pub-1234567890123456', slots: mockSlots, test: true }
   },
 }))
 
 let host: HTMLDivElement
 let root: Root
 
+/** jsdom 에 없는 `ResizeObserver`. 붙은 관찰자를 모아 두었다가 폭이 바뀌면 부른다 */
+const observers = new Set<() => void>()
+
+class FakeResizeObserver {
+  readonly #onResize: () => void
+
+  constructor(onResize: () => void) {
+    this.#onResize = onResize
+  }
+
+  observe(): void {
+    observers.add(this.#onResize)
+  }
+
+  disconnect(): void {
+    observers.delete(this.#onResize)
+  }
+}
+
 beforeAll(() => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, get: () => mockWidth })
+  ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = FakeResizeObserver
 })
 
 beforeEach(() => {
   mockPath = '/today'
   mockWidth = 1903
-  mockConfig.slots = SLOTS
+  mockSlots = SLOTS
   delete window.adsbygoogle
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -69,10 +89,20 @@ function units(): Record<string, string> {
   return Object.fromEntries([...host.querySelectorAll('ins')].map((ins) => [ins.dataset.adSlot ?? '', ins.style.width]))
 }
 
+/** 창 크기를 바꾼다. 문서 요소의 폭도 함께 바뀐다 */
 function resize(width: number): void {
   act(() => {
     mockWidth = width
     window.dispatchEvent(new Event('resize'))
+    observers.forEach((onResize) => onResize())
+  })
+}
+
+/** 창 크기는 그대로 두고 스크롤 막대가 생겨 문서 요소의 폭만 줄인다. 창의 `resize` 는 오지 않는다 */
+function showScrollbar(width: number): void {
+  act(() => {
+    mockWidth = width
+    observers.forEach((onResize) => onResize())
   })
 }
 
@@ -90,7 +120,7 @@ describe('광고 스크립트', () => {
   })
 
   it('광고 단위 ID 가 하나도 없으면 게시자 ID 가 있어도 싣지 않는다', () => {
-    mockConfig.slots = { top: null, left: null, right: null }
+    mockSlots = { top: null, left: null, right: null }
 
     expect(renderedAdScript()).toBeNull()
   })
@@ -139,7 +169,7 @@ describe('여백 광고', () => {
   })
 
   it('광고 단위 ID 가 빈 쪽 여백에는 두지 않는다', () => {
-    mockConfig.slots = { ...SLOTS, left: null }
+    mockSlots = { ...SLOTS, left: null }
 
     act(() => root.render(<SiteAdRails />))
 
@@ -173,6 +203,17 @@ describe('여백 광고', () => {
     mockPath = '/boss'
     act(() => root.render(<SiteAdRails />))
     expect(units()).toEqual({ '2222222222': '300px', '3333333333': '300px' })
+  })
+
+  // 내용이 늦게 차서 스크롤 막대가 생기면 창 크기는 그대로인데 쓸 수 있는 폭이 줄어든다. 문턱 바로 위에서 고른 광고가 창 끝에서 잘린다
+  it('스크롤 막대가 생겨 들어가지 않게 되면 창 크기를 바꾸지 않아도 지운다', () => {
+    mockWidth = 1860
+    act(() => root.render(<SiteAdRails />))
+    expect(Object.values(units())).toEqual(['300px', '300px'])
+
+    showScrollbar(1845)
+
+    expect(units()).toEqual({})
   })
 
   it('창을 늘려도 지금 크기를 키우지 않는다', () => {
