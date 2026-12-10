@@ -1,14 +1,12 @@
 // 웹 파티 스케줄. 앱과 같은 값을 넓은 폭에 펼칠 때 웹에서 새로 정한 자리를 본다. 팝오버가 놓이는 자리, 보드를 여는 자리와 한 열씩
-// 넘기기, 화살표의 세로 자리, 시간표의 접힘, 회차 카드의 끝남 · 남은 시간, 본문의 빈 상태 · 보드 열, 창의 첫 단계다.
+// 넘기기, 화살표의 세로 자리, 시간표의 접힘, 회차 카드의 끝남 · 남은 시간, 본문의 빈 상태 · 보드 열, 창의 첫 단계와 처음 값이다.
 import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
 import { agendaDays } from '@maple-routine/core/features/party-appointments/agenda'
 import { weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
-import { queryClient } from '@maple-routine/core/features/query/client'
-import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { resetWeekStartOf } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
+import type { BossPickerSource } from '@maple-routine/core/features/party-appointments/picker-source'
 import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
-import { QueryClientProvider } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -204,18 +202,18 @@ describe('본문', () => {
 })
 
 describe('스케줄 창', () => {
+  const PARTY = { appointments: APPOINTMENTS, stored: APPOINTMENTS, hidden: () => false }
+  const PICKER: BossPickerSource = { characters: [], initialOcid: '', sectionsOf: () => ({ party: [], scheduler: [], all: [] }) }
+  // 쿼리 상자 없이 그린다. 화면 캔버스에는 저장소가 없어서, 창은 배선이 넘긴 약속 목록 · 보스 고르기 원천만으로 그려야 한다.
   function modal(element: ReactElement): string {
-    queryClient.setQueryData(queryKeys.partyAppointments(), APPOINTMENTS)
-    return renderToStaticMarkup(<QueryClientProvider client={queryClient}>{element}</QueryClientProvider>)
+    return renderToStaticMarkup(element)
   }
   const thisWeek = resetWeekStartOf(getCurrentKstDateKey(new Date()))
   const [weekly] = occurrencesInWeek(APPOINTMENTS, thisWeek)
 
-  afterAll(() => queryClient.clear())
-
   // 상세는 읽기 모드다. 바로 고칠 수 있게 두면 지난 회차를 실수로 바꾼다.
   it('회차를 누르면 상세로 열리고 아래가 `수정` · `삭제` 이며, 오른쪽 위에 닫기가 있다', () => {
-    const html = modal(<AppointmentModal target={{ occurrence: weekly!, weekStart: thisWeek }} characters={CHARACTERS} onClose={noop} />)
+    const html = modal(<AppointmentModal target={{ occurrence: weekly!, weekStart: thisWeek }} party={PARTY} pickerSource={PICKER} characters={CHARACTERS} onClose={noop} />)
     expect(html).toContain('>스케줄<')
     expect(html).toContain('>수정<')
     expect(html).toContain('>삭제<')
@@ -226,15 +224,33 @@ describe('스케줄 창', () => {
   it('지난 주 회차는 볼 수만 있다', () => {
     const pastWeek = resetWeekStartOf('2020-01-04')
     const [past] = occurrencesInWeek([appointment('old', { type: 'weekly', weekday: 6, fromWeek: pastWeek, untilWeek: null }, '11:30')], pastWeek)
-    const html = modal(<AppointmentModal target={{ occurrence: past!, weekStart: pastWeek }} characters={CHARACTERS} onClose={noop} />)
+    const html = modal(<AppointmentModal target={{ occurrence: past!, weekStart: pastWeek }} party={PARTY} pickerSource={PICKER} characters={CHARACTERS} onClose={noop} />)
     expect(html).toContain('지난 주 스케줄은 볼 수만 있어요')
     expect(html).not.toContain('>수정<')
   })
 
   it('매주 반복 추가는 요일을 고르는 칸으로 열린다', () => {
-    const html = modal(<AppointmentModal repeats characters={CHARACTERS} onClose={noop} />)
+    const html = modal(<AppointmentModal repeats party={PARTY} pickerSource={PICKER} characters={CHARACTERS} onClose={noop} />)
     expect(html).toContain('반복 스케줄 추가')
     expect(html).toContain('role="radiogroup"')
     expect(html).toContain('>저장<')
+  })
+
+  // 화면 캔버스가 사용자가 적어 넣은 폼을 그릴 때 쓴다. 넘기지 않은 칸은 추가 폼의 기본 값 그대로다.
+  it('처음 값을 넘기면 추가 폼의 기본 값 위에 덧씌워 연다', () => {
+    const html = modal(
+      <AppointmentModal
+        repeats
+        initialDraft={{ startMinutes: 23 * 60, endMinutes: 30, memo: '3채널 파티 방' }}
+        party={PARTY}
+        pickerSource={PICKER}
+        characters={CHARACTERS}
+        onClose={noop}
+      />,
+    )
+    expect(html).toContain('반복 스케줄 추가')
+    expect(html).toContain('>23:00<')
+    expect(html).toContain('>00:30<')
+    expect(html).toContain('3채널 파티 방')
   })
 })

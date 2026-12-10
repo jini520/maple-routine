@@ -231,6 +231,13 @@ describe('테마 상자', () => {
     expect(scenes.filter((html) => !/class="canvas-page"[^>]*>[\s\S]*<main/.test(html))).toEqual([])
     expect(css).toContain('.canvas-page main{min-height:0}')
   })
+
+  // 칸 문서는 캔버스 화면만큼 높아서, `dvh` 로 센 창 높이(`82dvh`)가 화면 한 장이 아니라 캔버스 화면 높이에서 선다
+  it('웹 화면 CSS 는 `dvh` 를 칸의 화면 높이(1006)로 센다', () => {
+    expect(css).not.toMatch(/[\d.]dvh/)
+    expect(css).toContain('.canvas-theme{--canvas-vh:10.06px}')
+    expect(css).toContain('calc(var(--canvas-vh)*82)')
+  })
 })
 
 describe('화면 묶음', () => {
@@ -348,5 +355,28 @@ describe('Web/진입', () => {
 
     expect(copies.length).toBeGreaterThan(5)
     expect(copies.filter((copy) => !scenes.includes(copy))).toEqual([])
+  })
+})
+
+describe('Web/파티 스케줄', () => {
+  /** 장면 상자(`Pressed`)가 정적 HTML 에 적어 둔, 그린 뒤 누를 단추 이름 */
+  function pressesOf(html) {
+    const match = /data-canvas-press="([^"]*)"/.exec(html)
+    return match === null ? null : JSON.parse(match[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'))
+  }
+
+  // 창의 단계와 팝오버는 캔버스가 장면을 그린 뒤 단추를 눌러 연다. 단추 이름이 바뀌거나 장면의 주가 지난 주로 그려져 `수정` 이 없으면
+  // 캔버스에서만 창이 열리지 않는다
+  it('단추를 눌러 여는 장면마다 누를 첫 단추가 그 장면에 있다', () => {
+    const page = loaded.pages.find((entry) => entry.name === 'Web/파티 스케줄')
+    if (page === undefined) throw new Error('Web/파티 스케줄 페이지 정의가 없다')
+    const scenes = page.rows
+      .flat()
+      .flatMap((board) => loaded.layout(board).cells.map((cell) => loaded.renderCell(cell)))
+      .map((html) => ({ html, names: pressesOf(html) }))
+      .filter((scene) => scene.names !== null && scene.names.length > 0)
+
+    expect(scenes.length).toBeGreaterThanOrEqual(14)
+    expect(scenes.filter(({ html, names }) => !html.includes(`aria-label="${names[0]}"`) && !html.includes(`>${names[0]}<`)).map(({ names }) => names[0])).toEqual([])
   })
 })
