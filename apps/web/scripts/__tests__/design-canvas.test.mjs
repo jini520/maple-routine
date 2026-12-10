@@ -413,6 +413,31 @@ describe('Web/보스 수입', () => {
   })
 })
 
+/** 장면 상자가 정적 HTML 에 적어 둔, 그린 뒤 초점 신호를 보낼 칸 */
+function focusOf(html) {
+  const match = /data-canvas-focus="([^"]*)"/.exec(html)
+  return match === null ? null : JSON.parse(match[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'))
+}
+
+describe('Web/가계부', () => {
+  // 분류 · 항목 · 폼은 창 안의 단계라 캔버스가 단추를 눌러 열고, 금액 판 · 아이템 이름 목록은 칸에 초점 신호를 보내 연다. 단추나 칸의
+  // 이름이 그 장면에 없으면 캔버스에서만 창의 단계와 판이 열리지 않는다
+  it('창 장면마다 누를 첫 단추가 그 장면에 있고, 초점 신호를 보낼 칸이 그 장면의 창에 있다', () => {
+    const scenes = pressedScenes('Web/가계부')
+    expect(scenes.length).toBeGreaterThanOrEqual(40)
+    expect(missingFirstPress(scenes)).toEqual([])
+
+    const page = loaded.pages.find((entry) => entry.name === 'Web/가계부')
+    const focused = page.rows
+      .flat()
+      .flatMap((board) => loaded.layout(board).cells.map((cell) => loaded.renderCell(cell)))
+      .map((html) => ({ html, focus: focusOf(html) }))
+      .filter((scene) => scene.focus !== null)
+    expect(focused.length).toBeGreaterThanOrEqual(6)
+    expect(focused.filter(({ html, focus }) => !html.includes(`aria-label="${focus.label}"`)).map(({ focus }) => focus.label)).toEqual([])
+  })
+})
+
 describe('Web/컨텐츠 스케줄러', () => {
   // 저장 확인은 바꾼 것이 있어야 뜬다. 캔버스가 관리 창의 줄 하나를 누른 뒤 `닫기` 를 누르므로, 줄 이름이 그 창에 없으면 확인 창이 뜨지 않는다
   it('저장 확인 장면은 관리 창의 줄 하나를 누른 뒤 닫는다', () => {
