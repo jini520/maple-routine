@@ -12,7 +12,6 @@ import type { MvpGradeAccountView } from '@maple-routine/core/features/mvp-grade
 import { mvpBulkFeeTask, mvpRecalcFeeTask } from '@maple-routine/core/features/mvp-grade/tasks'
 import { NOTICE_KIND_LABELS } from '@maple-routine/core/features/notice/notice-display'
 import type { TaskProgressView } from '@maple-routine/core/features/resumable-task/store'
-import { contactDeviceLine, contactDeviceOf, contactMailUrl } from '@maple-routine/core/lib/contact-mail'
 import type { MvpGradeEntry } from '@maple-routine/core/lib/mvp/history'
 import { DEFAULT_BAR_ORDER } from '@maple-routine/core/navigation/bar-groups'
 import type { CacheDataCounts } from '@maple-routine/core/storage/cache-data'
@@ -20,7 +19,6 @@ import type { Notice, NoticeKind } from '@maple-routine/core/types/notice'
 
 import type { ThemeName } from '../../src/types/theme'
 import { SceneClockContext } from '../clock'
-import { DESIGN_PLATFORM } from '../device'
 import {
   ADELE,
   DEMO_CHARACTERS,
@@ -80,9 +78,6 @@ async function noopAsync(): Promise<void> {}
 
 /** 그리는 앱의 버전. 앱 정보 · 개발 노트 · 설정 바닥이 같은 값을 읽는다 */
 const APP_VERSION = '1.0.14+1'
-
-/** 문의 메일 주소. 그리는 기기(안드로이드)와 앱 버전을 본문에 적는다 */
-const CONTACT_MAIL_URL = contactMailUrl(contactDeviceLine(contactDeviceOf({ OS: DESIGN_PLATFORM, Version: 35, constants: {} }, APP_VERSION)))
 
 const SETTINGS: SettingsScene = { notices: DEMO_NOTICES }
 
@@ -329,7 +324,7 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('SettingsAccountDetailScreen · NoticeModal · API 키 삭제 확인', 347, () => <ApiKeyDeleteNotice />),
   layer('SettingsAccountsScreen · NoticeModal · 계정 한도', 246, () => <AccountLimitNotice />),
   layer('SettingsAccountsScreen · NoticeModal · 이미 등록된 키', 228, () => <ReplaceExistingKeyNotice label={SUB_KEY_ACCOUNT.label} />),
-  layer('ContactModal', 302, () => <ContactModal mailUrl={CONTACT_MAIL_URL} onClose={noop} />),
+  layer('ContactModal', 302, () => <ContactModal onClose={noop} />),
   layer('TrackingModeModal', 464, () => <TrackingModeModal mode="auto" onClose={noop} />),
   layer('UnregistrableKeyModal · 개발 단계 키', 356, () => <UnregistrableKeyModal reason="developmentStage" onClose={noop} />),
   layer('UnregistrableKeyModal · 확인 안 되는 키', 330, () => <UnregistrableKeyModal reason="invalid" onClose={noop} />),
@@ -405,7 +400,7 @@ export const page: CanvasPage = {
           aboutScene('계정 삭제 물음', { ...ABOUT, overlay: 'deleteAccount' }),
           stackScene('API 키 삭제 물음', () => <SettingsAccountDetailScreen scene={{ account: SUB_KEY_ACCOUNT, overlay: 'deleteKey' }} />),
           stackScene('계정 한도 안내', () => <SettingsAccountsScreen scene={{ ...ACCOUNTS, overlay: 'limit' }} />),
-          tabScene('문의 · 버그 제보', 'top', <ContactModal mailUrl={CONTACT_MAIL_URL} onClose={noop} />),
+          tabScene('문의 · 버그 제보', 'top', <ContactModal onClose={noop} />),
           stackScene('스케줄 관리 방법', () => <AppSettingsAtTheme overlay="tracking-mode" />),
         ],
       },

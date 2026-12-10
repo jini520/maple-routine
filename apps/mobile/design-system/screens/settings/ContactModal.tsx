@@ -10,9 +10,8 @@ import { Text } from '../../parts/atoms/Text'
 import { ModalHeader } from '../../parts/molecules/ModalHeader'
 import { Modal } from '../../parts/organisms/Modal'
 
+/** 문의 창의 props. 브라우저 판은 메일 앱을 열지 않아 앱의 `mailUrl` 이 없는 꼴 */
 export interface ContactModalProps {
-  /** 기기 정보가 든 `mailto:` 주소. 브라우저 판은 열지 않는다 */
-  mailUrl: string
   onClose: () => void
 }
 
@@ -30,7 +29,7 @@ function ContactCell(props: { icon: ReactNode; label: string; onPress: () => voi
 
 /**
  * 문의 모달
- * @example <ContactModal mailUrl="mailto:..." onClose={noop} />
+ * @example <ContactModal onClose={noop} />
  */
 export function ContactModal(props: ContactModalProps): React.JSX.Element {
   return (
