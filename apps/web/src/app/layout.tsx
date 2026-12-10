@@ -32,14 +32,16 @@ export const metadata: Metadata = {
  * 공지 줄 아래 광고 자리는 그 자리의 광고 단위 ID 를 넣고 빌드했을 때만 둔다. 광고를 띄우지 않는 페이지도 같은 자리를 비워 둔다.
  *
  * `<html>` 의 `suppressHydrationWarning` 은 그 스크립트가 붙인 `data-theme` 때문이다. 구운 HTML 에 없던 속성이라, 두지 않으면 React 가
- * 하이드레이션 때 서로 다르다고 경고한다.
+ * 하이드레이션 때 서로 다르다고 경고한다. 두 스크립트의 `suppressHydrationWarning` 은 Google 광고 스크립트가 React 보다 먼저 돌아 `<head>` 에
+ * 끼워 넣는 스크립트 때문이다. React 가 그것을 두 스크립트의 자리로 잡아 내용이 다르다고 경고한다. 두 스크립트는 한 번 돌고 다시 그려지지 않아 짝이
+ * 어긋나도 동작은 같다.
  */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_BOOT_SCRIPT }} />
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_BOOT_SCRIPT }} suppressHydrationWarning />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} suppressHydrationWarning />
       </head>
       <body>
         <SiteAdScript />
