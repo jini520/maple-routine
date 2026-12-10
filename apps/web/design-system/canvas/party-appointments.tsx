@@ -23,7 +23,7 @@ import { AppointmentModal } from '../../src/components/organisms/AppointmentModa
 import { PartyScheduleBody, type PartyWeekStepper } from '../../src/components/templates/PartyScheduleBody'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { ADELE, CHEONGMYO, DEMO_CHARACTERS, JINGYEOK_CANNON, KANG_EUNHO, SENA, TAYO, type DemoCharacter } from '../demo'
-import { noop, Pressed, SCENE_NOW, WebPage } from './frame'
+import { noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
 /** 보는 리셋 주의 목요일. 장면의 지금(`SCENE_NOW`, 목요일 18:30)이 든 주다 */
@@ -217,6 +217,35 @@ function board(id: string, title: string, items: readonly Scene[]): Board {
   return { id, title, themes: BOTH, items }
 }
 
+/** 보스 추가 장면이 누르는 단추. 보스 고르기를 열고 스우의 난이도 팝오버를 연다 */
+const BOSS_STEPS = ['보스 추가', '스우 난이도 변경 · 제거']
+const MEMO_DRAFT: Partial<AppointmentDraft> = { ...ADD_DRAFT, memo: '3채널 파티 방, 엘릭서 챙기기' }
+
+/**
+ * `Web/Modal` 의 파티 스케줄 섹션 칸. 높이는 그린 창을 잰 값이다. 반복 스케줄 삭제 확인은 확인 창의 글이 상세 창 부품 안에 있어, 배선처럼
+ * 상세 창 위에 띄운 그대로 그린다
+ */
+const MODALS: readonly Scene[] = [
+  windowScene('AppointmentModal · 웹 · 상세', 720, 905, () => <Modal target={FRIDAY_TARGET} />),
+  windowScene('AppointmentModal · 웹 · 추가 폼', 720, 905, () => <Modal repeats draft={ADD_DRAFT} />),
+  windowScene('AppointmentModal · 웹 · 보스 추가', 720, 905, () => (
+    <Pressed names={BOSS_STEPS}>
+      <Modal repeats draft={ADD_DRAFT} />
+    </Pressed>
+  )),
+  windowScene('AppointmentModal · 웹 · 수정', 720, 905, () => (
+    <Pressed names={['수정']}>
+      <Modal target={FRIDAY_TARGET} />
+    </Pressed>
+  )),
+  windowScene('AppointmentModal · 웹 · 메모 입력', 720, 905, () => <Modal repeats draft={MEMO_DRAFT} />),
+  windowScene('NoticeModal · 반복 스케줄 삭제 확인', 720, 905, () => (
+    <Pressed names={['삭제']}>
+      <Modal target={FRIDAY_TARGET} />
+    </Pressed>
+  )),
+]
+
 export const page: CanvasPage = {
   name: 'Web/파티 스케줄',
   rows: [
@@ -251,7 +280,7 @@ export const page: CanvasPage = {
     ],
     [
       board('web-party-memo', '파티 스케줄 · 메모 입력', [
-        overList('메모 입력 · 메모 칸을 눌러 바로 쓴다', <Modal repeats draft={{ ...ADD_DRAFT, memo: '3채널 파티 방, 엘릭서 챙기기' }} />),
+        overList('메모 입력 · 메모 칸을 눌러 바로 쓴다', <Modal repeats draft={MEMO_DRAFT} />),
       ]),
     ],
     [
@@ -261,10 +290,11 @@ export const page: CanvasPage = {
     ],
     [
       board('web-party-bosses', '파티 스케줄 · 보스 추가', [
-        overList('보스 추가 · 보스 추가 칸을 누르면', <Modal repeats draft={ADD_DRAFT} />, ['보스 추가', '스우 난이도 변경 · 제거']),
+        overList('보스 추가 · 보스 추가 칸을 누르면', <Modal repeats draft={ADD_DRAFT} />, BOSS_STEPS),
       ]),
     ],
     [board('web-party-edit', '파티 스케줄 · 수정', [overList('수정 · 상세에서 수정을 누르면', <Modal target={FRIDAY_TARGET} />, ['수정'])])],
     [board('web-party-delete', '파티 스케줄 · 삭제 확인', [overList('삭제 확인 · 상세에서 삭제를 누르면', <Modal target={FRIDAY_TARGET} />, ['삭제'])])],
   ],
+  modals: MODALS,
 }

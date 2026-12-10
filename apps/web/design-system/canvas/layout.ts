@@ -36,7 +36,12 @@ export interface CanvasPage {
   /** Figma 페이지 이름(`Web/today`) */
   readonly name: string
   readonly rows: readonly (readonly Board[])[]
+  /** 창 목록 `Web/Modal` 의 그 페이지 섹션에 놓는 창만 그린 칸. Figma 창 목록의 차례다 */
+  readonly modals?: readonly Scene[]
 }
+
+/** 캔버스가 받는 캔버스 화면의 가장 큰 세로 */
+export const BOARD_LIMIT = 8000
 
 /** 캔버스 화면의 둘레 여백 */
 export const BOARD_PADDING = 40

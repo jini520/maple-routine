@@ -1,7 +1,8 @@
 // 화면 캔버스의 웹 페이지. 웹 페이지는 페이지 정의가 웹 부품에 데모 값을 넣어 그리고 `design-canvas.mjs build` 로 묶어 올리므로, 맡은 페이지가
 // 없는 웹 화면 파일 · 올린 뒤 바뀐 페이지 · 던지는 장면 · 캔버스에 실리지 않는 묶음 · 토큰과 다른 칸의 색 · 앱 페이지를 지우는 색인을 여기서 잡는다.
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import vm from 'node:vm'
@@ -27,6 +28,7 @@ import {
   canvasFileCount,
   canvasGameImages,
   checkScreens,
+  hashScreens,
   loadCanvas,
   mergeIndex,
   pageSources,
@@ -103,6 +105,37 @@ describe('기록', () => {
     )
     expect(sources).not.toContain('src/components/templates/StatsBody.tsx')
     expect(sources).not.toContain('design-system/canvas/layout.ts')
+  })
+
+  // 놓는 페이지는 칸을 내보내는 다른 페이지다. 없는 페이지를 적으면 기록이 그 페이지의 변화를 보지 못한다
+  it('페이지가 놓는 페이지는 자기가 아닌 페이지 표의 페이지다', () => {
+    const problems = Object.entries(pages.pages).flatMap(([name, page]) =>
+      (page.draws ?? []).filter((other) => other === name || !(other in pages.pages)).map((other) => `${name}: ${other}`),
+    )
+
+    expect(problems).toEqual([])
+  })
+
+  // 창 목록은 다른 페이지 정의가 내보낸 칸을 놓는다. 그 페이지가 바뀌면 목록도 다시 올려야 한다
+  it('다른 페이지의 칸을 놓는 페이지는 놓는 페이지의 정의 · 배선이 바뀌면 해시가 달라지고, 놓지 않는 페이지에는 그대로다', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'web-draws-'))
+    try {
+      for (const dir of ['design-system', 'src']) cpSync(path.join(WEB_ROOT, dir), path.join(root, dir), { recursive: true })
+      const table = JSON.parse(readFileSync(path.join(root, 'design-system/canvas/pages.json'), 'utf8'))
+      table.pages['Web/Modal'] = { ...table.pages['Web/Modal'], draws: ['Web/통계'] }
+      writeFileSync(path.join(root, 'design-system/canvas/pages.json'), JSON.stringify(table))
+      const change = (rel) => appendFileSync(path.join(root, rel), '\nexport const changed = 1\n')
+      for (const rel of ['design-system/canvas/stats.tsx', 'src/app/stats/stats-host.tsx']) {
+        const before = hashScreens(root, 'Web/Modal')
+        change(rel)
+        expect([rel, hashScreens(root, 'Web/Modal')]).not.toEqual([rel, before])
+      }
+      const before = hashScreens(root, 'Web/Modal')
+      change('design-system/canvas/inventory.tsx')
+      expect(hashScreens(root, 'Web/Modal')).toBe(before)
+    } finally {
+      rmSync(root, { recursive: true })
+    }
   })
 })
 
@@ -625,5 +658,27 @@ describe('Web/유틸리티', () => {
 
     expect(total).not.toBe('')
     expect(firstText(opened, /<span class="shrink-0 text-lg font-bold text-text tabular-nums">(.*?)<\/span>/)).toBe(total)
+  })
+})
+
+describe('Web/Modal', () => {
+  // 창 목록은 각 페이지 정의가 내보낸 창 칸을 놓는다. 칸을 다시 적으면 화면 페이지를 고칠 때 목록만 옛 값으로 남는다
+  it('섹션마다 그 페이지 정의가 내보낸 창 칸을 모두 같은 차례로 놓고, 그 페이지를 페이지 표의 draws 에 적는다', () => {
+    const modal = loaded.pages.find((page) => page.name === 'Web/Modal')
+    const placed = modal.rows.flat().flatMap((board) => board.items)
+    const drawing = loaded.pages.filter((page) => (page.modals ?? []).length > 0)
+    const exported = drawing.flatMap((page) => page.modals)
+
+    expect(drawing.length).toBe(11)
+    expect(placed.map((item) => item.name)).toEqual(exported.map((item) => item.name))
+    expect(placed.filter((item, index) => item !== exported[index]).map((item) => item.name)).toEqual([])
+    expect([...pages.pages['Web/Modal'].draws].sort()).toEqual(drawing.map((page) => page.name).sort())
+  })
+
+  // 창의 단계와 FAQ 는 칸을 그린 뒤 단추를 눌러 연다. 창만 그린 칸에 그 단추가 없으면 캔버스에서만 단계가 열리지 않는다
+  it('단추를 눌러 여는 창 칸마다 누를 첫 단추가 그 칸에 있다', () => {
+    const scenes = pressedScenes('Web/Modal')
+    expect(scenes.length).toBeGreaterThan(0)
+    expect(missingFirstPress(scenes)).toEqual([])
   })
 })

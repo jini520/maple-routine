@@ -42,7 +42,7 @@ import { CashbookBody } from '../../src/components/templates/CashbookBody'
 import { imageSrc } from '../../src/lib/image-ref'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { DEMO_CHARACTERS } from '../demo'
-import { noop, Pressed, SCENE_NOW, WebPage } from './frame'
+import { noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { FRAGMENT_MOVES, HUNT, ITEM_SALE, LEDGER_DAYS, TODAY, TODAY_RECORDS } from './ledger'
 
@@ -243,50 +243,132 @@ function catalogImages(category: SpendCategoryKey): readonly string[] {
   return sources(spendGroupsOf(category, TODAY).flatMap((group) => group.choices.map((choice) => getAssetImage(choice.iconAssetId))))
 }
 
+/** 창과 그 창에서 차례로 하는 것 */
+interface ModalStep {
+  readonly modal: ReactNode
+  readonly names?: readonly string[]
+  readonly focus?: { readonly label: string; readonly text?: string }
+  /** 누른 뒤에야 서는 그림의 주소 */
+  readonly images?: readonly string[]
+}
+
+/** 누른 뒤에야 서는 그림의 주소. 아이템 이름 칸에 친 글이 있으면 칸 아래 목록의 그림이다 */
+function imagesOf(step: ModalStep): readonly string[] | undefined {
+  return step.focus?.text === undefined ? step.images : suggestImages(step.focus.text)
+}
+
 /** 창이 뜬 장면. 주간 페이지를 화면 한 장으로 자르고 그 위에 창을 띄운다 */
-function modalScene(
-  name: string,
-  modal: ReactNode,
-  steps: {
-    readonly names?: readonly string[]
-    readonly focus?: { readonly label: string; readonly text?: string }
-    /** 누른 뒤에야 서는 그림의 주소 */
-    readonly images?: readonly string[]
-  } = {},
-): Scene {
+function modalScene(name: string, step: ModalStep): Scene {
   return {
     name,
     width: PAGE_WIDTH,
     height: VIEWPORT_HEIGHT,
-    images: steps.focus?.text === undefined ? steps.images : suggestImages(steps.focus.text),
+    images: imagesOf(step),
     render: (theme) => (
-      <Pressed names={steps.names} focus={steps.focus}>
+      <Pressed names={step.names} focus={step.focus}>
         <CashbookPage theme={theme} view={WEEKLY}>
-          {modal}
+          {step.modal}
         </CashbookPage>
       </Pressed>
     ),
   }
 }
 
-/**
- * 새 수입 기록 창에서 차례로 누르는 장면
- * @param images 누른 뒤에야 서는 그림의 주소
- */
-function incomeScene(name: string, names: readonly string[], images?: readonly string[]): Scene {
-  return modalScene(name, <RecordModal kind="income" />, { names, images })
+/** 창만 그린 칸. 창 장면과 같은 창에서 같은 것을 한다. 가계부 창은 높이가 680 으로 정해져 있어 칸 높이가 모두 같다 */
+function modalCell(name: string, step: ModalStep): Scene {
+  return {
+    ...windowScene(name, 480, 760, () => (
+      <Pressed names={step.names} focus={step.focus}>
+        {step.modal}
+      </Pressed>
+    )),
+    images: imagesOf(step),
+  }
 }
 
 /**
- * 새 지출 기록 창에서 차례로 누르는 장면
+ * 새 수입 기록 창에서 차례로 누르는 것
  * @param images 누른 뒤에야 서는 그림의 주소
  */
-function spendScene(name: string, names: readonly string[], images?: readonly string[]): Scene {
-  return modalScene(name, <RecordModal kind="spend" />, { names, images })
+function income(names?: readonly string[], images?: readonly string[]): ModalStep {
+  return { modal: <RecordModal kind="income" />, names, images }
+}
+
+/**
+ * 새 지출 기록 창에서 차례로 누르는 것
+ * @param images 누른 뒤에야 서는 그림의 주소
+ */
+function spend(names?: readonly string[], images?: readonly string[]): ModalStep {
+  return { modal: <RecordModal kind="spend" />, names, images }
 }
 
 /** 고치는 창. 그날 목록의 손입력 줄을 누르면 뜬다 */
 const EDIT_ITEM_SALE = <RecordModal kind="income" editing={{ kind: 'income', record: ITEM_SALE.record }} />
+
+/** 창 장면과 `Web/Modal` 의 가계부 섹션이 함께 쓰는 창 단계 */
+const STEP = {
+  incomeCategory: income(),
+  spendCategory: spend(),
+  hunt: income(['사냥'], sources(MESO_BOOSTS.map((boost) => mesoBoostIconOf(boost.id)))),
+  lootFragment: income(['사냥 전리품 판매', '캐릭터 고르기', '강은호보유 845개']),
+  lootConsumable: income(
+    ['사냥 전리품 판매', '소비', '캐릭터 고르기', '강은호'],
+    sources(huntLootOn(TODAY).flatMap((item) => (item.type === 'consumable' ? [getAssetImage(item.iconAssetId)] : []))),
+  ),
+  otherIncome: income(['기타']),
+  mepo: income(['기타', '메포']),
+  editHunt: { modal: <RecordModal kind="income" editing={{ kind: 'income', record: HUNT.record }} /> },
+  editItemSale: { modal: EDIT_ITEM_SALE },
+  amount: { modal: EDIT_ITEM_SALE, focus: { label: '판매 대금' } },
+  matchedName: { modal: EDIT_ITEM_SALE, focus: { label: '판매 아이템', text: '익셉셔널' } },
+  unknownName: { modal: EDIT_ITEM_SALE, focus: { label: '판매 아이템', text: '크로노스 망토' } },
+  contentCatalog: spend(['컨텐츠'], catalogImages('content')),
+  eventCatalog: spend(['이벤트·BM'], catalogImages('event_bm')),
+  buffCatalog: spend(['버프'], catalogImages('buff')),
+  scrollCatalog: spend(['주문서'], catalogImages('scroll')),
+  highMountain: spend(['컨텐츠', '하이마운틴'], sources([appImage('selazar_coin')])),
+  monsterPark: spend(['컨텐츠', '몬스터 파크']),
+  bossKiller: spend(['버프', '보스 킬러 비약']),
+  magicalScroll: spend(['주문서', '매지컬 주문서', '캐릭터 고르기', '강은호']),
+  itemPurchase: spend(['아이템 구매']),
+  symbol: spend(['심볼 강화']),
+  hexa: spend(['헥사 매트릭스']),
+  otherSpend: spend(['기타']),
+  bossTransfer: spend(['주간 보스 수입 이전']),
+  mesoMarketFee: spend(['메소마켓 환전 수수료']),
+} satisfies Record<string, ModalStep>
+
+/** `Web/Modal` 의 가계부 섹션 칸. Figma 창 이름과 창 단계다 */
+const MODALS: readonly Scene[] = (
+  [
+    ['수입 추가 · 분류', STEP.incomeCategory],
+    ['지출 추가 · 분류', STEP.spendCategory],
+    ['수입 추가 · 사냥', STEP.hunt],
+    ['수입 추가 · 사냥 전리품 판매 · 조각', STEP.lootFragment],
+    ['수입 추가 · 사냥 전리품 판매 · 소비', STEP.lootConsumable],
+    ['수입 추가 · 기타', STEP.otherIncome],
+    ['수입 추가 · 기타 · 메포', STEP.mepo],
+    ['수입 고치기 · 사냥 직접 입력', STEP.editHunt],
+    ['수입 고치기 · 아이템 판매', STEP.editItemSale],
+    ['금액 입력 · 판매 대금', STEP.amount],
+    ['아이템 이름 입력 · 맞는 아이템', STEP.matchedName],
+    ['아이템 이름 입력 · 목록에 없는 이름', STEP.unknownName],
+    ['지출 추가 · 컨텐츠 · 항목', STEP.contentCatalog],
+    ['지출 추가 · 이벤트·BM · 항목', STEP.eventCatalog],
+    ['지출 추가 · 버프 · 항목', STEP.buffCatalog],
+    ['지출 추가 · 주문서 · 항목', STEP.scrollCatalog],
+    ['지출 추가 · 컨텐츠 · 하이마운틴', STEP.highMountain],
+    ['지출 추가 · 컨텐츠 · 몬스터 파크', STEP.monsterPark],
+    ['지출 추가 · 버프 · 보스 킬러 비약', STEP.bossKiller],
+    ['지출 추가 · 주문서 · 매지컬 주문서', STEP.magicalScroll],
+    ['지출 추가 · 아이템 구매', STEP.itemPurchase],
+    ['지출 추가 · 심볼 강화', STEP.symbol],
+    ['지출 추가 · 헥사 매트릭스', STEP.hexa],
+    ['지출 추가 · 기타', STEP.otherSpend],
+    ['지출 추가 · 주간 보스 수입 이전', STEP.bossTransfer],
+    ['지출 추가 · 메소마켓 환전 수수료', STEP.mesoMarketFee],
+  ] as const
+).map(([name, step]) => modalCell(`CashbookModal · 웹 · ${name}`, step))
 
 /** 월간 달력의 첫 주 칸. 내린 뒤 ＋ 장면이 이 칸의 위끝을 칸 상자의 위끝에 맞춘다 */
 const FIRST_DAY_LABEL = formatDayLabel(`${MONTH}-01`)
@@ -334,59 +416,51 @@ export const page: CanvasPage = {
     ],
     [board('web-cashbook-add-menu', '가계부 · 기록 추가 · 머리 버튼 메뉴 열림', [pageScene('머리 줄의 기록 추가를 누르면', 1429, WEEKLY, ['기록 추가'])])],
     [board('web-cashbook-speed-dial', '가계부 · 기록 추가 · 내린 뒤 ＋ 열림', [SPEED_DIAL_SCENE])],
-    [board('web-cashbook-income-category', '가계부 · 수입 추가 · 분류', [modalScene('메뉴의 수입을 누르면', <RecordModal kind="income" />)])],
-    [board('web-cashbook-spend-category', '가계부 · 지출 추가 · 분류', [modalScene('메뉴의 지출을 누르면', <RecordModal kind="spend" />)])],
+    [board('web-cashbook-income-category', '가계부 · 수입 추가 · 분류', [modalScene('메뉴의 수입을 누르면', STEP.incomeCategory)])],
+    [board('web-cashbook-spend-category', '가계부 · 지출 추가 · 분류', [modalScene('메뉴의 지출을 누르면', STEP.spendCategory)])],
     [
       board('web-cashbook-income-add', '가계부 · 수입 추가', [
-        incomeScene('사냥', ['사냥'], sources(MESO_BOOSTS.map((boost) => mesoBoostIconOf(boost.id)))),
-        incomeScene('사냥 전리품 판매 · 조각 · 강은호 고름', ['사냥 전리품 판매', '캐릭터 고르기', '강은호보유 845개']),
-        incomeScene(
-          '사냥 전리품 판매 · 소비 · 강은호 고름',
-          ['사냥 전리품 판매', '소비', '캐릭터 고르기', '강은호'],
-          sources(huntLootOn(TODAY).flatMap((item) => (item.type === 'consumable' ? [getAssetImage(item.iconAssetId)] : []))),
-        ),
-        incomeScene('기타', ['기타']),
-        incomeScene('기타 · 메포', ['기타', '메포']),
+        modalScene('사냥', STEP.hunt),
+        modalScene('사냥 전리품 판매 · 조각 · 강은호 고름', STEP.lootFragment),
+        modalScene('사냥 전리품 판매 · 소비 · 강은호 고름', STEP.lootConsumable),
+        modalScene('기타', STEP.otherIncome),
+        modalScene('기타 · 메포', STEP.mepo),
       ]),
     ],
-    [
-      board('web-cashbook-income-edit', '가계부 · 수입 고치기', [
-        modalScene('사냥 · 직접 입력', <RecordModal kind="income" editing={{ kind: 'income', record: HUNT.record }} />),
-        modalScene('아이템 판매', EDIT_ITEM_SALE),
-      ]),
-    ],
-    [board('web-cashbook-amount', '가계부 · 입력 방식 · 금액 입력', [modalScene('판매 대금 칸에 들어가면', EDIT_ITEM_SALE, { focus: { label: '판매 대금' } })])],
+    [board('web-cashbook-income-edit', '가계부 · 수입 고치기', [modalScene('사냥 · 직접 입력', STEP.editHunt), modalScene('아이템 판매', STEP.editItemSale)])],
+    [board('web-cashbook-amount', '가계부 · 입력 방식 · 금액 입력', [modalScene('판매 대금 칸에 들어가면', STEP.amount)])],
     [
       board('web-cashbook-item-name', '가계부 · 입력 방식 · 아이템 이름 입력', [
-        modalScene('맞는 아이템이 있는 이름', EDIT_ITEM_SALE, { focus: { label: '판매 아이템', text: '익셉셔널' } }),
-        modalScene('목록에 없는 이름', EDIT_ITEM_SALE, { focus: { label: '판매 아이템', text: '크로노스 망토' } }),
+        modalScene('맞는 아이템이 있는 이름', STEP.matchedName),
+        modalScene('목록에 없는 이름', STEP.unknownName),
       ]),
     ],
     [
       board('web-cashbook-spend-catalog', '가계부 · 지출 추가 · 항목', [
-        spendScene('컨텐츠', ['컨텐츠'], catalogImages('content')),
-        spendScene('이벤트·BM', ['이벤트·BM'], catalogImages('event_bm')),
-        spendScene('버프', ['버프'], catalogImages('buff')),
-        spendScene('주문서', ['주문서'], catalogImages('scroll')),
+        modalScene('컨텐츠', STEP.contentCatalog),
+        modalScene('이벤트·BM', STEP.eventCatalog),
+        modalScene('버프', STEP.buffCatalog),
+        modalScene('주문서', STEP.scrollCatalog),
       ]),
     ],
     [
       board('web-cashbook-spend-form', '가계부 · 지출 추가 · 폼', [
-        spendScene('하이마운틴', ['컨텐츠', '하이마운틴'], sources([appImage('selazar_coin')])),
-        spendScene('몬스터 파크', ['컨텐츠', '몬스터 파크']),
-        spendScene('보스 킬러 비약', ['버프', '보스 킬러 비약']),
-        spendScene('매지컬 주문서 · 강은호 고름', ['주문서', '매지컬 주문서', '캐릭터 고르기', '강은호']),
-        spendScene('아이템 구매', ['아이템 구매']),
+        modalScene('하이마운틴', STEP.highMountain),
+        modalScene('몬스터 파크', STEP.monsterPark),
+        modalScene('보스 킬러 비약', STEP.bossKiller),
+        modalScene('매지컬 주문서 · 강은호 고름', STEP.magicalScroll),
+        modalScene('아이템 구매', STEP.itemPurchase),
       ]),
     ],
     [
       board('web-cashbook-spend-form-more', '가계부 · 지출 추가 · 폼 · 이어서', [
-        spendScene('심볼 강화', ['심볼 강화']),
-        spendScene('헥사 매트릭스', ['헥사 매트릭스']),
-        spendScene('기타', ['기타']),
-        spendScene('주간 보스 수입 이전', ['주간 보스 수입 이전']),
-        spendScene('메소마켓 환전 수수료', ['메소마켓 환전 수수료']),
+        modalScene('심볼 강화', STEP.symbol),
+        modalScene('헥사 매트릭스', STEP.hexa),
+        modalScene('기타', STEP.otherSpend),
+        modalScene('주간 보스 수입 이전', STEP.bossTransfer),
+        modalScene('메소마켓 환전 수수료', STEP.mesoMarketFee),
       ]),
     ],
   ],
+  modals: MODALS,
 }

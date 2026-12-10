@@ -68,7 +68,7 @@ import {
 } from '../demo'
 import { DEMO_NOTICE_FEED, DEMO_UPDATE_BLOCKS, demoNotice } from '../notices'
 import { MANAGE } from './entry'
-import { AtNow, noop, Pressed, WebPage } from './frame'
+import { noop, Pressed, WebPage, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { TODAY } from './ledger'
 
@@ -265,16 +265,12 @@ function overScene(
 
 /** 소식 전체 창이 뜬 더보기. 배선(`site-notice-modals.tsx`)처럼 그 분류의 공지 묶음을 넘긴다 */
 function noticeScene(name: string, kind: NoticeKind, feed: KindFeed = DEMO_NOTICE_FEED[kind]): Scene {
-  return overScene(name, 'more', () => <NoticeListModal kind={kind} feed={feed} onOpenDetail={noop} onClose={noop} />)
+  return overScene(name, 'more', noticeList(kind, feed))
 }
 
-/**
- * 창만 그린 칸. 창 폭에 둘레 40 씩이다
- * @param width 창의 폭
- * @param height 창의 높이에 둘레 40 씩을 더한 높이
- */
-function windowScene(name: string, width: number, height: number, render: () => ReactNode): Scene {
-  return { name, width: width + 80, height, render: () => <AtNow>{render()}</AtNow> }
+/** 소식 전체 창. 배선(`site-notice-modals.tsx`)처럼 그 분류의 공지 묶음을 넘긴다 */
+function noticeList(kind: NoticeKind, feed: KindFeed = DEMO_NOTICE_FEED[kind]): () => ReactNode {
+  return () => <NoticeListModal kind={kind} feed={feed} onOpenDetail={noop} onClose={noop} />
 }
 
 function board(id: string, title: string, items: readonly Scene[]): Board {
@@ -288,6 +284,85 @@ const CONTACT_DEVICE_LINE = '웹'
 const UPDATE_NOTICE = demoNotice('app')
 
 const ACCOUNTS_VIEW = { hasLogin: true, accounts: [LOGIN_ACCOUNT, SUB_KEY_ACCOUNT], canAdd: true, hasKeylessSubAccount: false }
+
+/** 창 장면과 `Web/Modal` 의 더보기 섹션이 함께 쓰는 창 */
+const NOTICE_DETAIL = (): ReactNode => (
+  <NoticeDetailModal notice={UPDATE_NOTICE} lookup={{ status: 'found', notice: { ...UPDATE_NOTICE, blocks: [...DEMO_UPDATE_BLOCKS] } }} onClose={noop} />
+)
+const RELEASE_NOTES_WINDOW = (): ReactNode => <ReleaseNotesModal notes={RELEASE_NOTES} onClose={noop} />
+const CONTACT = (): ReactNode => <ContactModal deviceLine={CONTACT_DEVICE_LINE} onClose={noop} />
+const ABOUT = (): ReactNode => <AboutModal version={VERSION} onOpenPrivacy={noop} onSignOut={noop} onClearData={noop} onDeleteAccount={noop} onClose={noop} />
+const THEME = (theme: WebTheme): ReactNode => <ThemeModal current={theme} overFrame={false} onApply={noop} onClose={noop} />
+const TRACKING = (): ReactNode => <TrackingModeModal mode="auto" onApply={saved} onClose={noop} />
+const SIGN_OUT = (): ReactNode => <SignOutConfirm busy={false} onConfirm={noop} onClose={noop} />
+const CLEAR_DATA = (): ReactNode => <ClearDataModal counts={CACHE_COUNTS} busy={false} onConfirm={noop} onClose={noop} />
+const DELETE_ACCOUNT = (): ReactNode => <DeleteAccountConfirm busy={false} onConfirm={noop} onClose={noop} />
+const ACCOUNT_MANAGE = (): ReactNode => (
+  <AccountManageModal view={ACCOUNTS_VIEW} nexonLoginEnabled={NEXON_LOGIN_ENABLED} nameOf={nameOf} onAdd={noop} onOpenAccount={noop} onLinkNexon={noop} onClose={noop} />
+)
+const ACCOUNT_SETTINGS = (): ReactNode => (
+  <AccountSettingsModal account={SUB_KEY_ACCOUNT} names={DEMO_MAPLE_ID_NAMES} onSaveNames={saved} onChangeKey={noop} onDeleteKey={noop} onClose={noop} />
+)
+const CHARACTERS = (): ReactNode => <CharactersWindow />
+const MVP_GRADE = (): ReactNode => <MvpGradeWindow />
+const MVP_HISTORY = (): ReactNode => <MvpHistoryWindow />
+const MVP_ASK_NEW = (): ReactNode => (
+  <MvpAskModal
+    ask={{ kind: 'newId', accountIds: [DEMO_MAPLE_ID], bulk: false }}
+    accounts={[demoMvpAccount(DEMO_MAPLE_ID)]}
+    weeklyOff={false}
+    today={TODAY}
+    busy={false}
+    onDone={noop}
+  />
+)
+const MVP_ASK_WEEKLY = (): ReactNode => (
+  <MvpAskModal
+    ask={{ kind: 'weekly', accountIds: [DEMO_MAPLE_ID, DEMO_SECOND_MAPLE_ID] }}
+    accounts={[DEMO_MAPLE_ID, DEMO_SECOND_MAPLE_ID].map(demoMvpAccount)}
+    weeklyOff={false}
+    today={TODAY}
+    busy={false}
+    onDone={noop}
+  />
+)
+
+/**
+ * 창 안의 FAQ 를 연 칸. FAQ 창이 그 창 위에 뜬다
+ * @param width 아래 창의 폭
+ */
+function withFaq(name: string, width: number, height: number, render: () => ReactNode): Scene {
+  return windowScene(name, width, height, () => <Pressed after={openModalFaq}>{render()}</Pressed>)
+}
+
+/** `Web/Modal` 의 더보기 섹션 칸. Figma 창 목록의 차례이고, 높이는 그린 창을 잰 값이다 */
+const MODALS: readonly Scene[] = [
+  windowScene('MoreModal · 웹 · 소식 전체 · NOTICE', 720, 797, noticeList('app')),
+  windowScene('MoreModal · 웹 · 소식 전체 · 진행 중인 이벤트', 720, 803, noticeList('event')),
+  windowScene('MoreModal · 웹 · 공지 상세', 720, 475, NOTICE_DETAIL),
+  windowScene('MoreModal · 웹 · 개발 노트', 720, 905, RELEASE_NOTES_WINDOW),
+  windowScene('MoreModal · 웹 · 문의 · 버그 제보', 480, 289, CONTACT),
+  windowScene('MoreModal · 웹 · 앱 정보 및 계정', 480, 499, ABOUT),
+  windowScene('MoreModal · 웹 · 테마', 480, 405, THEME),
+  windowScene('MoreModal · 웹 · 스케줄 관리 방법', 480, 470, TRACKING),
+  windowScene('MoreModal · 웹 · 로그아웃 확인', 400, 233, SIGN_OUT),
+  windowScene('MoreModal · 웹 · 계정 관리', 480, 434, ACCOUNT_MANAGE),
+  windowScene('MoreModal · 웹 · 계정 설정', 480, 469, ACCOUNT_SETTINGS),
+  windowScene('MoreModal · 웹 · 캐릭터 관리', 720, 626, CHARACTERS),
+  windowScene('MoreModal · 웹 · MVP 등급', 480, 507, MVP_GRADE),
+  windowScene('MoreModal · 웹 · MVP 등급 이력', 480, 458, MVP_HISTORY),
+  windowScene('MoreModal · 웹 · 데이터 삭제 확인', 480, 629, CLEAR_DATA),
+  windowScene('MoreModal · 웹 · 계정 삭제 확인', 400, 366, DELETE_ACCOUNT),
+  windowScene('MoreModal · 웹 · 소식 전체 · 캐시샵 업데이트', 720, 676, noticeList('cashshop')),
+  windowScene('MoreModal · 웹 · 소식 전체 · 불러오는 중', 720, 545, noticeList('app', { status: 'loading' })),
+  windowScene('MoreModal · 웹 · 소식 전체 · 이벤트 없음', 720, 303, noticeList('event', { status: 'ready', notices: [] })),
+  windowScene('MoreModal · 웹 · 캐릭터 관리 · FAQ · 1', 720, 626, CHARACTERS),
+  withFaq('MoreModal · 웹 · 캐릭터 관리 · FAQ · 2', 720, 690, CHARACTERS),
+  windowScene('MoreModal · 웹 · MVP 등급 · FAQ · 1', 480, 507, MVP_GRADE),
+  withFaq('MoreModal · 웹 · MVP 등급 · FAQ · 2', 480, 670, MVP_GRADE),
+  windowScene('MvpAskModal · 웹 · 새 메이플 ID', 480, 464, MVP_ASK_NEW),
+  windowScene('MvpAskModal · 웹 · 주간 확인', 480, 633, MVP_ASK_WEEKLY),
+]
 
 export const page: CanvasPage = {
   name: 'Web/더보기',
@@ -309,72 +384,33 @@ export const page: CanvasPage = {
     ],
     [
       board('web-settings-more-windows', '더보기 · 공지 상세 · 개발 노트 · 문의', [
-        overScene('공지 상세', 'more', () => (
-          <NoticeDetailModal notice={UPDATE_NOTICE} lookup={{ status: 'found', notice: { ...UPDATE_NOTICE, blocks: [...DEMO_UPDATE_BLOCKS] } }} onClose={noop} />
-        )),
-        overScene('개발 노트', 'more', () => <ReleaseNotesModal notes={RELEASE_NOTES} onClose={noop} />),
-        overScene('문의 · 버그 제보', 'more', () => <ContactModal deviceLine={CONTACT_DEVICE_LINE} onClose={noop} />),
+        overScene('공지 상세', 'more', NOTICE_DETAIL),
+        overScene('개발 노트', 'more', RELEASE_NOTES_WINDOW),
+        overScene('문의 · 버그 제보', 'more', CONTACT),
       ]),
     ],
     [
       board('web-settings-app-windows', '설정 · 앱 정보 · 테마 · 스케줄 관리 방법 창', [
-        overScene('앱 정보 및 계정', 'settings', () => (
-          <AboutModal version={VERSION} onOpenPrivacy={noop} onSignOut={noop} onClearData={noop} onDeleteAccount={noop} onClose={noop} />
-        )),
-        overScene('테마', 'settings', (theme) => <ThemeModal current={theme} overFrame={false} onApply={noop} onClose={noop} />),
-        overScene('스케줄 관리 방법', 'settings', () => <TrackingModeModal mode="auto" onApply={saved} onClose={noop} />),
-        overScene('로그아웃 확인', 'settings', () => <SignOutConfirm busy={false} onConfirm={noop} onClose={noop} />),
-        overScene('데이터 삭제 확인', 'settings', () => <ClearDataModal counts={CACHE_COUNTS} busy={false} onConfirm={noop} onClose={noop} />),
-        overScene('계정 삭제 확인', 'settings', () => <DeleteAccountConfirm busy={false} onConfirm={noop} onClose={noop} />),
+        overScene('앱 정보 및 계정', 'settings', ABOUT),
+        overScene('테마', 'settings', THEME),
+        overScene('스케줄 관리 방법', 'settings', TRACKING),
+        overScene('로그아웃 확인', 'settings', SIGN_OUT),
+        overScene('데이터 삭제 확인', 'settings', CLEAR_DATA),
+        overScene('계정 삭제 확인', 'settings', DELETE_ACCOUNT),
       ]),
     ],
     [
       board('web-settings-account-windows', '설정 · 계정 · 캐릭터 · MVP 등급 창', [
-        overScene('계정 관리', 'settings', () => (
-          <AccountManageModal
-            view={ACCOUNTS_VIEW}
-            nexonLoginEnabled={NEXON_LOGIN_ENABLED}
-            nameOf={nameOf}
-            onAdd={noop}
-            onOpenAccount={noop}
-            onLinkNexon={noop}
-            onClose={noop}
-          />
-        )),
-        overScene('계정 설정', 'settings', () => (
-          <AccountSettingsModal account={SUB_KEY_ACCOUNT} names={DEMO_MAPLE_ID_NAMES} onSaveNames={saved} onChangeKey={noop} onDeleteKey={noop} onClose={noop} />
-        )),
-        overScene('캐릭터 관리', 'settings', () => <CharactersWindow />),
-        overScene('캐릭터 관리 · FAQ', 'settings', () => <CharactersWindow />, openModalFaq),
-        overScene('MVP 등급', 'settings', () => <MvpGradeWindow />),
-        overScene('MVP 등급 이력', 'settings', () => <MvpHistoryWindow />),
-        overScene('MVP 등급 · FAQ', 'settings', () => <MvpGradeWindow />, openModalFaq),
+        overScene('계정 관리', 'settings', ACCOUNT_MANAGE),
+        overScene('계정 설정', 'settings', ACCOUNT_SETTINGS),
+        overScene('캐릭터 관리', 'settings', CHARACTERS),
+        overScene('캐릭터 관리 · FAQ', 'settings', CHARACTERS, openModalFaq),
+        overScene('MVP 등급', 'settings', MVP_GRADE),
+        overScene('MVP 등급 이력', 'settings', MVP_HISTORY),
+        overScene('MVP 등급 · FAQ', 'settings', MVP_GRADE, openModalFaq),
       ]),
     ],
-    [
-      board('web-settings-mvp-ask', 'MVP 등급 묻는 창', [
-        windowScene('새 메이플 ID', 480, 464, () => (
-          <MvpAskModal
-            ask={{ kind: 'newId', accountIds: [DEMO_MAPLE_ID], bulk: false }}
-            accounts={[demoMvpAccount(DEMO_MAPLE_ID)]}
-            weeklyOff={false}
-            today={TODAY}
-            busy={false}
-            onDone={noop}
-          />
-        )),
-        windowScene('주간 확인', 480, 633, () => (
-          <MvpAskModal
-            ask={{ kind: 'weekly', accountIds: [DEMO_MAPLE_ID, DEMO_SECOND_MAPLE_ID] }}
-            accounts={[DEMO_MAPLE_ID, DEMO_SECOND_MAPLE_ID].map(demoMvpAccount)}
-            weeklyOff={false}
-            today={TODAY}
-            busy={false}
-            onDone={noop}
-          />
-        )),
-      ]),
-    ],
+    [board('web-settings-mvp-ask', 'MVP 등급 묻는 창', [windowScene('새 메이플 ID', 480, 464, MVP_ASK_NEW), windowScene('주간 확인', 480, 633, MVP_ASK_WEEKLY)])],
     [
       board('web-settings-mvp-change', 'MVP 등급 변경 · 작업 창', [
         windowScene('등급 변경', 480, 392, () => (
@@ -476,4 +512,5 @@ export const page: CanvasPage = {
       ]),
     ],
   ],
+  modals: MODALS,
 }

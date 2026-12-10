@@ -31,12 +31,13 @@ import { PhoneFirstSyncWindow } from '../../src/components/organisms/PhoneFirstS
 import { ServerMaintenanceLock } from '../../src/components/organisms/ServerMaintenanceLock'
 import { SignInPullWindow } from '../../src/components/organisms/SignInPullWindow'
 import { NexonFinishingWindow, SignInWindow, type SignInStep } from '../../src/components/organisms/SignInWindow'
+import type { ToastItem } from '@maple-routine/core/features/toast/store'
 import { ToastList } from '../../src/components/organisms/ToastStack'
 import { LandingBody } from '../../src/components/templates/LandingBody'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { ADELE, DEMO_CHARACTERS, DEMO_MAPLE_ID, DEMO_SECOND_MAPLE_ID, KANG_EUNHO, demoMvpAccount, type DemoCharacter } from '../demo'
 import { DEMO_NOTICE_FEED } from '../notices'
-import { noop, WebPage } from './frame'
+import { noop, WebPage, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
 /** 장면의 오늘. 페이지 틀의 지금(`SCENE_NOW`)과 같은 날이다 */
@@ -241,6 +242,58 @@ function notice(name: string, height: number, render: () => ReactNode): Scene {
   return { name, width: 480, height, render }
 }
 
+const CHECKLIST_WAIT = (): ReactNode => <OnboardingWaitWindow label="체크리스트를 준비하고 있어요" />
+const MAINTENANCE = (): ReactNode => <ServerMaintenanceLock until={MAINTENANCE_UNTIL} />
+const GAME_DATA_FAILED = (): ReactNode => <GameDataFailedLock onRetry={noop} />
+const PHONE_FIRST = (notYet: boolean) => (): ReactNode => <PhoneFirstSyncWindow notYet={notYet} checking={false} onRecheck={noop} onStartWithoutPhone={noop} />
+
+/** API 키를 확인하면 뜨는 토스트 */
+const KEY_CHECKED: ToastItem = { id: 'api-key', variant: 'success', message: 'API 키를 확인했어요', duration: null }
+/** 넥슨 로그인을 마치지 못하면 뜨는 토스트. 글은 `features/auth/nexon-redirect.ts` 의 실패 문구다 */
+const NEXON_FAILED: ToastItem = { id: 'nexon-failed', variant: 'error', message: '넥슨 로그인에 실패했습니다', duration: null }
+
+/**
+ * 인증 알림 창. 섹션 칸 이름 · Figma 창 목록 이름 · 칸 높이 · 그리기 함수다
+ */
+const AUTH_NOTICES: readonly (readonly [string, string, number, () => ReactNode])[] = [
+  ['DevelopmentStageKeyNotice', 'DevelopmentStageKeyModal · 웹', 432, () => <DevelopmentStageKeyNotice onClose={noop} />],
+  ['RateLimitNotice · 첫 번째', 'RateLimitNoticeModal · 웹 · 첫 번째', 439, () => <RateLimitNotice attempt={1} canEnterOtherKey onRetry={noop} onEnterOtherKey={noop} />],
+  ['RateLimitNotice · 두 번째부터', 'RateLimitNoticeModal · 웹 · 두 번째부터', 439, () => <RateLimitNotice attempt={2} canEnterOtherKey onRetry={noop} onEnterOtherKey={noop} />],
+  ['ApiKeyIssueNotice · 무효 키', 'ApiKeyNoticeModal · 웹 · 무효 키', 287, () => <ApiKeyIssueNotice issue={{ kind: 'invalid', destination: 'signIn' }} onConfirm={noop} />],
+  ['ApiKeyIssueNotice · 로그인 만료', 'ApiKeyNoticeModal · 웹 · 로그인 만료', 287, () => <ApiKeyIssueNotice issue={{ kind: 'signInRequired' }} onConfirm={noop} />],
+  ['UnsyncedRecordsNotice', 'UnsyncedRecordsModal · 웹', 360, () => <UnsyncedRecordsNotice count={3} onAnswer={noop} />],
+  [
+    'AccountDeletionNotice',
+    'AccountDeletionPrompt · 웹',
+    343,
+    () => <AccountDeletionNotice dateText={deletionDateText(DELETES_AT)} busy={false} onCancelDeletion={noop} onSignOut={noop} />,
+  ],
+]
+
+/** 토스트만 그린 칸. 토스트는 화면 위 16px 에 서서 칸의 위아래도 16px 씩이다 */
+function toastScene(name: string, toast: ToastItem): Scene {
+  return { name, width: 400, height: 76, render: () => <ToastList toasts={[toast]} onDismiss={noop} /> }
+}
+
+/** `Web/Modal` 의 진입 섹션 칸. 높이는 그린 창을 잰 값이다 */
+const MODALS: readonly Scene[] = [
+  windowScene('EntryModal · 웹 · 로그인', 480, 504, () => <SignInScene step="login" />),
+  windowScene('EntryModal · 웹 · API 키 경고', 480, 504, () => <SignInScene step="warning" />),
+  windowScene('EntryModal · 웹 · API 키 입력', 480, 504, () => <SignInScene step="key" />),
+  windowScene('EntryModal · 웹 · 캐릭터 설정', 720, 720, () => <CharacterSetupScene />),
+  windowScene('EntryModal · 웹 · 체크리스트 준비 중', 720, 720, CHECKLIST_WAIT),
+  windowScene('EntryModal · 웹 · MVP 등급 고르기', 480, 713, () => <MvpPickScene />),
+  windowScene('EntryModal · 웹 · MVP 등급 확인', 480, 668, () => <MvpConfirmScene />),
+  windowScene('EntryModal · 웹 · 서버 점검', 400, 219, MAINTENANCE),
+  windowScene('EntryModal · 웹 · 게임 데이터 받지 못함', 400, 250, GAME_DATA_FAILED),
+  windowScene('EntryModal · 웹 · 넥슨 로그인 마무리', 480, 504, () => <NexonFinishingWindow />),
+  ...AUTH_NOTICES.map(([, name, height, render]) => windowScene(name, 400, height, render)),
+  toastScene('Toast · 웹 · 성공', KEY_CHECKED),
+  toastScene('Toast · 웹 · 실패', NEXON_FAILED),
+  windowScene('PhoneFirstSyncWindow · 웹 · 기본', 480, 465, PHONE_FIRST(false)),
+  windowScene('PhoneFirstSyncWindow · 웹 · 아직 없음', 480, 535, PHONE_FIRST(true)),
+]
+
 export const page: CanvasPage = {
   name: 'Web/진입',
   rows: [
@@ -258,7 +311,7 @@ export const page: CanvasPage = {
     ],
     [
       board('web-entry-checklist', '진입 · 체크리스트 준비 중', [
-        overHome('체크리스트 준비 중 · 수동 모드에서 `계속하기` 를 누르면', () => <OnboardingWaitWindow label="체크리스트를 준비하고 있어요" />),
+        overHome('체크리스트 준비 중 · 수동 모드에서 `계속하기` 를 누르면', CHECKLIST_WAIT),
       ]),
     ],
     [
@@ -269,12 +322,12 @@ export const page: CanvasPage = {
     [board('web-entry-mvp-confirm', '진입 · MVP 등급 확인', [overHome('MVP 등급 확인 · `다음` 을 누르면', () => <MvpConfirmScene />)])],
     [
       board('web-entry-maintenance', '진입 · 서버 점검', [
-        overHome('서버 점검 · 우리 서버를 점검하는 동안 어느 페이지든', () => <ServerMaintenanceLock until={MAINTENANCE_UNTIL} />),
+        overHome('서버 점검 · 우리 서버를 점검하는 동안 어느 페이지든', MAINTENANCE),
       ]),
     ],
     [
       board('web-entry-game-data-failed', '진입 · 게임 데이터 받지 못함', [
-        overHome('게임 데이터 받지 못함 · 게임 데이터를 받지 못하면 어느 페이지든', () => <GameDataFailedLock onRetry={noop} />),
+        overHome('게임 데이터 받지 못함 · 게임 데이터를 받지 못하면 어느 페이지든', GAME_DATA_FAILED),
       ]),
     ],
     [
@@ -287,7 +340,7 @@ export const page: CanvasPage = {
         overHome('토스트 · API 키를 확인하면 캐릭터 설정 창과 함께 화면 위 가운데에 잠깐 뜬다', () => (
           <>
             <CharacterSetupScene />
-            <ToastList toasts={[{ id: 'api-key', variant: 'success', message: 'API 키를 확인했어요', duration: null }]} onDismiss={noop} />
+            <ToastList toasts={[KEY_CHECKED]} onDismiss={noop} />
           </>
         )),
       ]),
@@ -301,27 +354,18 @@ export const page: CanvasPage = {
     ],
     [
       board('web-entry-phone-first', '진입 · 휴대폰 기록 먼저 올리기', [
-        overHome('휴대폰 기록 먼저 올리기 · 기본', () => <PhoneFirstSyncWindow notYet={false} checking={false} onRecheck={noop} onStartWithoutPhone={noop} />),
-        overHome('휴대폰 기록 먼저 올리기 · 아직 없음', () => <PhoneFirstSyncWindow notYet checking={false} onRecheck={noop} onStartWithoutPhone={noop} />),
+        overHome('휴대폰 기록 먼저 올리기 · 기본', PHONE_FIRST(false)),
+        overHome('휴대폰 기록 먼저 올리기 · 아직 없음', PHONE_FIRST(true)),
       ]),
     ],
     [
       board(
         'web-entry-auth-notices',
         '진입 · 부품 · 인증 알림 창',
-        [
-          notice('DevelopmentStageKeyNotice', 432, () => <DevelopmentStageKeyNotice onClose={noop} />),
-          notice('RateLimitNotice · 첫 번째', 439, () => <RateLimitNotice attempt={1} canEnterOtherKey onRetry={noop} onEnterOtherKey={noop} />),
-          notice('RateLimitNotice · 두 번째부터', 439, () => <RateLimitNotice attempt={2} canEnterOtherKey onRetry={noop} onEnterOtherKey={noop} />),
-          notice('ApiKeyIssueNotice · 무효 키', 287, () => <ApiKeyIssueNotice issue={{ kind: 'invalid', destination: 'signIn' }} onConfirm={noop} />),
-          notice('ApiKeyIssueNotice · 로그인 만료', 287, () => <ApiKeyIssueNotice issue={{ kind: 'signInRequired' }} onConfirm={noop} />),
-          notice('UnsyncedRecordsNotice', 360, () => <UnsyncedRecordsNotice count={3} onAnswer={noop} />),
-          notice('AccountDeletionNotice', 343, () => (
-            <AccountDeletionNotice dateText={deletionDateText(DELETES_AT)} busy={false} onCancelDeletion={noop} onSignOut={noop} />
-          )),
-        ],
+        AUTH_NOTICES.map(([name, , height, render]) => notice(name, height, render)),
         ['light'],
       ),
     ],
   ],
+  modals: MODALS,
 }

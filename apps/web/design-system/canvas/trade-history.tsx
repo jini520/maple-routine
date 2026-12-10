@@ -14,7 +14,7 @@ import { TradeFilterCard } from '../../src/components/organisms/TradeFilterCard'
 import { TradeHistoryBody } from '../../src/components/templates/TradeHistoryBody'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { DEMO_CHARACTERS, DEMO_MAPLE_ID, DEMO_SECOND_MAPLE_ID, JINGYEOK_CANNON, KANG_EUNHO, SENA } from '../demo'
-import { noop, WebPage } from './frame'
+import { noop, WebPage, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { FAITH_SOLD, incomeOf, LIFE_SOLD, MANUAL_RECORDS, soldDropOf, spendOf, TODAY } from './ledger'
 
@@ -149,10 +149,25 @@ function TradesPage({
         sections={data === null ? null : tradeSectionsOf(filterTradeRows(data.rows, FILTER), TODAY)}
         onOpenRow={noop}
       />
-      {opened === undefined ? null : <TradeDetailModal row={opened} todayDateKey={TODAY} onGoToTrade={noop} onClose={noop} />}
+      {opened === undefined ? null : <Detail row={opened} />}
     </WebPage>
   )
 }
+
+/** 줄을 눌러 연 상세 창 */
+function Detail({ row }: { readonly row: TradeRow }): React.JSX.Element {
+  return <TradeDetailModal row={row} todayDateKey={TODAY} onGoToTrade={noop} onClose={noop} />
+}
+
+/** 상세 창을 여는 줄. 보스 드롭 판매와 아이템 구매다 */
+const RING_KEY = `drop:${RING_SOLD.drop.dropRecordId}`
+const GLOVES_KEY = GLOVES_BUY.record.id
+
+/** `Web/Modal` 의 거래 내역 섹션 칸. 높이는 그린 창을 잰 값이다 */
+const MODALS: readonly Scene[] = [
+  windowScene('TradeDetailModal · 웹 · 상세 · 보스 드롭 판매', 480, 505, () => <Detail row={tradeRow(RING_KEY)} />),
+  windowScene('TradeDetailModal · 웹 · 상세 · 아이템 구매', 480, 513, () => <Detail row={tradeRow(GLOVES_KEY)} />),
+]
 
 /** 페이지 한 장. 높이는 브라우저에 그린 페이지의 높이다 */
 function pageScene(name: string, height: number, data: TradeHistoryData | null): Scene {
@@ -172,9 +187,10 @@ export const page: CanvasPage = {
   name: 'Web/거래 내역',
   rows: [
     [board('web-trades-list', '거래 내역 · 목록', [pageScene('8월 26일 ~ 11월 26일 · 전체', 1430, TRADE_DATA)])],
-    [board('web-trades-detail-drop', '거래 내역 · 상세 · 보스 드롭 판매', [detailScene('리스트레인트 링 Lv.4', `drop:${RING_SOLD.drop.dropRecordId}`)])],
-    [board('web-trades-detail-buy', '거래 내역 · 상세 · 아이템 구매', [detailScene('아케인셰이드 아처글러브', GLOVES_BUY.record.id)])],
+    [board('web-trades-detail-drop', '거래 내역 · 상세 · 보스 드롭 판매', [detailScene('리스트레인트 링 Lv.4', RING_KEY)])],
+    [board('web-trades-detail-buy', '거래 내역 · 상세 · 아이템 구매', [detailScene('아케인셰이드 아처글러브', GLOVES_KEY)])],
     [board('web-trades-loading', '거래 내역 · 불러오는 중', [pageScene('불러오는 중', 810, null)])],
     [board('web-trades-empty', '거래 내역 · 기록 없음', [pageScene('기록 없음', 810, { ...TRADE_DATA, rows: [], owners: [] })])],
   ],
+  modals: MODALS,
 }

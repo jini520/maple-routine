@@ -39,7 +39,7 @@ import {
   KANG_EUNHO,
   type DemoCharacter,
 } from '../demo'
-import { noop, Pressed, SCENE_NOW, WebPage } from './frame'
+import { FaqWindow, noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
@@ -298,6 +298,24 @@ function adeleOnly(error: ScheduleSyncError | null = null): Schedule {
   return { characters: [view(ADELE, ADELE_BOSSES, [], error)], mode: 'manual', manualTrackedByOcid: {} }
 }
 
+/** 저장 확인 장면이 누르는 단추. 보스 줄 하나를 바꾸고 저장하지 않은 채 닫는다 */
+const UNSAVED_STEPS = ['카링', '닫기']
+
+/**
+ * `Web/Modal` 의 보스 스케줄러 섹션 칸. 높이는 그린 창을 잰 값이다. 저장 확인은 배선처럼 관리 창 위에 띄운 그대로 그린다
+ */
+const MODALS: readonly Scene[] = [
+  windowScene('BossManageModal · 웹 · 수동', 720, 905, () => <Manage schedule={MANUAL} />),
+  windowScene('BossManageModal · 웹 · 자동', 720, 795, () => <Manage schedule={AUTO} />),
+  windowScene('PartySizeModal · 웹', 400, 374, () => <Party />),
+  windowScene('BossFaqModal · 웹', 480, 595, () => <FaqWindow sheet="boss" />),
+  windowScene('NoticeModal · 저장하지 않은 변경', 720, 905, () => (
+    <Pressed names={UNSAVED_STEPS}>
+      <Manage schedule={MANUAL} />
+    </Pressed>
+  )),
+]
+
 function board(id: string, title: string, items: readonly Scene[]): Board {
   return { id, title, themes: BOTH, items }
 }
@@ -310,7 +328,7 @@ export const page: CanvasPage = {
     [board('web-boss-manage-auto', '보스 스케줄러 · 보스 관리 · 자동 모드', [overlayScene('보스 관리 · 자동 모드', <Manage schedule={AUTO} />, AUTO)])],
     [
       board('web-boss-confirm', '보스 스케줄러 · 저장 확인', [
-        overlayScene('저장 확인 · 바꾼 뒤 저장하지 않고 창을 닫으면', <Manage schedule={MANUAL} />, MANUAL, ['카링', '닫기']),
+        overlayScene('저장 확인 · 바꾼 뒤 저장하지 않고 창을 닫으면', <Manage schedule={MANUAL} />, MANUAL, UNSAVED_STEPS),
       ]),
     ],
     [board('web-boss-party', '보스 스케줄러 · 파티 인원', [overlayScene('파티 인원 · 스케줄러의 보스 카드를 누르면', <Party />)])],
@@ -347,4 +365,5 @@ export const page: CanvasPage = {
       ]),
     ],
   ],
+  modals: MODALS,
 }
