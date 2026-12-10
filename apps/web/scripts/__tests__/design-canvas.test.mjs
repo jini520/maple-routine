@@ -459,6 +459,27 @@ describe('Web/가계부', () => {
   })
 })
 
+describe('Web/거래 내역', () => {
+  // 상세 창은 목록의 줄을 눌러 연다. 장면이 목록에 없는 줄을 열면 캔버스가 웹에서 나올 수 없는 창을 보인다
+  it('상세 장면은 그 장면의 목록에 있는 줄을 연다', () => {
+    const page = loaded.pages.find((entry) => entry.name === 'Web/거래 내역')
+    if (page === undefined) throw new Error('Web/거래 내역 페이지 정의가 없다')
+    const details = page.rows
+      .flat()
+      .flatMap((board) => loaded.layout(board).cells.map((cell) => loaded.renderCell(cell)))
+      .filter((html) => html.includes('role="dialog"'))
+    const unlisted = details.filter((html) => {
+      const dialog = html.slice(html.indexOf('role="dialog"'))
+      const name = /text-sm font-bold text-text">([^<]+)</.exec(dialog)?.[1]
+      const rows = [...html.slice(0, html.indexOf('role="dialog"')).matchAll(/aria-label="(?:판매|구매) ([^"]+)"/g)].map((match) => match[1])
+      return name === undefined || !rows.some((row) => row.startsWith(`${name} `))
+    })
+
+    expect(details.length).toBeGreaterThanOrEqual(4)
+    expect(unlisted.length).toBe(0)
+  })
+})
+
 describe('Web/컨텐츠 스케줄러', () => {
   // 저장 확인은 바꾼 것이 있어야 뜬다. 캔버스가 관리 창의 줄 하나를 누른 뒤 `닫기` 를 누르므로, 줄 이름이 그 창에 없으면 확인 창이 뜨지 않는다
   it('저장 확인 장면은 관리 창의 줄 하나를 누른 뒤 닫는다', () => {
