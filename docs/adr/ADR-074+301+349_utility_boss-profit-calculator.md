@@ -75,8 +75,8 @@ push 한다. 이름은 core `constants/tool-cards.ts` 에 한 번만 적고 카�
   - 명도를 옮긴 색이 sRGB 밖이면 채도만 줄여 안으로 들인다(`lib/color.ts` 의 `oklchToHex`). 채널을 자르면 색상까지 틀어지기 때문이다.
 - 다섯 자리에 테마 토큰 다섯(`primary` · `secondary` · `third` · `textMuted` · `border`)을 그대로 쓰던 때는 테마마다 어울림이 갈렸다.
   렌은 셋째 `third` 가 흰 카드에서 거의 보이지 않았고, 넷째 · 다섯째는 어느 테마든 글자 · 테두리 회색이었다.
-- 단계는 `components/molecules/DonutRing/donut-steps.ts` 한 곳에서 계산한다. Figma 는 `Color` 컬렉션의 `donutSlice0` ~ `donutSlice4` 에
-  테마마다 그 값을 넣고, `App/Molecules` 의 `DonutRing`(97:248)과 `App/유틸리티` 의 `TotalCard`(581:19898)가 그 변수를 쓴다.
+- 단계는 `components/molecules/DonutRing/donut-steps.ts` 한 곳에서 계산한다. 화면 캔버스 `App/유틸리티` 의 `TotalCard` 도
+  이 파일의 `donutStepColors` 로 칠해, 테마마다 앱과 같은 색을 그린다.
 - 금액이 있는 캐릭터가 다섯까지면 모두 제 이름으로 적는다. 여섯 이상이면 금액이 큰 넷만 적고 나머지는 `그 외 n캐릭터` 한 줄로 묶는다
   (캐릭터는 `명` 으로 세지 않는다). 그 줄은 오른쪽 화살표 아이콘과 함께 누를 수 있고, 누르면 팝오버에 묶인 캐릭터마다
   이름 · 비율 · 금액이 나온다.

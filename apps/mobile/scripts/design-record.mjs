@@ -1,7 +1,7 @@
 // 부품과 토큰의 그림(앱 디자인 시스템 아티팩트의 부품)을 어느 소스에 맞췄는지 적는 기록(`scripts/design-record.json`)을 다룬다.
 // 부품 폴더 · 토큰 파일 · 묶는 방법의 해시를 계산하고, 정책 테스트(`scripts/__tests__/design-record.test.mjs`)가 같은 함수로 지금 소스와 기록을 견준다.
 //
-// 어느 폴더에서 돌려도 이 파일 기준으로 앱 폴더를 잡는다. 쓰는 법은 `docs/foundation/design-system/figma.md` 의 `코드와 맞추기` 에 있다.
+// 어느 폴더에서 돌려도 이 파일 기준으로 앱 폴더를 잡는다. 쓰는 법은 `docs/foundation/design-system/artifacts.md` 의 `코드와 맞추기` 에 있다.
 //   node scripts/design-record.mjs record atoms/Button Button     아티팩트의 부품에 맞췄다. Foundations 는 tokens, Bundle 은 bundle
 //   node scripts/design-record.mjs remove molecules/OldPart
 //   node scripts/design-record.mjs status

@@ -2,7 +2,7 @@
  * 앱 디자인 시스템 아티팩트의 `tokens.json` 을 코드에서 만드는 함수. 색은 테마마다 앱이 내는 CSS 변수(`theme-vars.ts`) 그대로,
  * 글자는 `packages/tokens/typography.cjs`, 간격 · 모서리는 `tailwind-v4-axes.cjs` 에서 낸다.
  *
- * 쓰는 법은 `design-tokens.mjs`(파일로 내는 CLI)와 `docs/foundation/design-system/figma.md` 의 `코드와 맞추기` 에 있다.
+ * 쓰는 법은 `design-tokens.mjs`(파일로 내는 CLI)와 `docs/foundation/design-system/artifacts.md` 의 `코드와 맞추기` 에 있다.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'

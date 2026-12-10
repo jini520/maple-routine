@@ -40,7 +40,7 @@ const WEB_ROOT = path.join(__dirname, '..', '..')
 const record = JSON.parse(readFileSync(path.join(WEB_ROOT, 'scripts', 'design-record.json'), 'utf8'))
 const pages = readPages(WEB_ROOT)
 
-const RECORD_HELP = '웹 화면 캔버스를 다시 만들어 올리고 기록을 적는다: docs/foundation/design-system/figma.md 의 `웹 화면 캔버스 다시 올리기`'
+const RECORD_HELP = '웹 화면 캔버스를 다시 만들어 올리고 기록을 적는다: docs/foundation/design-system/artifacts.md 의 `웹 화면 캔버스 다시 올리기`'
 
 /** 칸 하나를 그린 HTML 의 글. 태그를 걷고 공백을 하나로 줄인다 */
 function textOf(html) {

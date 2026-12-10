@@ -1,7 +1,7 @@
 // 앱 디자인 시스템 아티팩트에 올릴 `project/tokens.json` 과 `project/fonts/` 를 만든다. 토큰을 내는 함수(`app-tokens.ts`)가
 // 앱의 TS 파일을 가져와서 esbuild 로 묶어 돌린다.
 //
-// 저장소 루트에서 돌린다. 만든 파일을 아티팩트에 올리는 법은 `docs/foundation/design-system/figma.md` 의 `코드와 맞추기` 에 있다.
+// 저장소 루트에서 돌린다. 만든 파일을 아티팩트에 올리는 법은 `docs/foundation/design-system/artifacts.md` 의 `코드와 맞추기` 에 있다.
 //   node apps/mobile/scripts/design-tokens.mjs <내보낼 폴더>
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'

@@ -1,7 +1,7 @@
 // 화면 캔버스에 올릴 파일(화면 묶음 · CSS · 캔버스 색인 · 캔버스 화면 · 게임 그림)을 만들고, 올린 뒤 지금 소스의 해시를 기록
 // (`scripts/design-record.json` 의 `screens`)에 적는다. 정책 테스트(`scripts/__tests__/design-canvas.test.mjs`)가 같은 함수로 묶음과 캔버스 화면을 본다.
 //
-// 쓰는 법은 `docs/foundation/design-system/figma.md` 의 `화면 캔버스 다시 올리기` 에 있다.
+// 쓰는 법은 `docs/foundation/design-system/artifacts.md` 의 `화면 캔버스 다시 올리기` 에 있다.
 //   node apps/mobile/scripts/design-canvas.mjs build <폴더>   <폴더>/project/ 에 캔버스에 올릴 파일을 쓴다
 //   node apps/mobile/scripts/design-canvas.mjs merge <지금 canvas.json> <canvas-index.json> <쓸 파일>   앱 페이지만 바꾼 색인을 쓴다
 //   node apps/mobile/scripts/design-canvas.mjs record         올린 뒤 Canvas 와 정의가 있는 페이지 항목에 지금 소스의 해시를 적는다

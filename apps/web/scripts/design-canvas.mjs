@@ -2,7 +2,7 @@
 // 해시를 웹 기록(`scripts/design-record.json` 의 `screens`)에 적는다. 정책 테스트(`scripts/__tests__/design-canvas.test.mjs`)가 같은 함수로
 // 묶음과 캔버스 화면을 본다.
 //
-// 쓰는 법은 `docs/foundation/design-system/figma.md` 의 `웹 화면 캔버스 다시 올리기` 에 있다.
+// 쓰는 법은 `docs/foundation/design-system/artifacts.md` 의 `웹 화면 캔버스 다시 올리기` 에 있다.
 //   node apps/web/scripts/design-canvas.mjs build <폴더>   <폴더>/project/ 에 캔버스에 올릴 웹 파일을 쓴다
 //   node apps/web/scripts/design-canvas.mjs merge <지금 canvas.json> <canvas-index.json> <쓸 파일> <list_files 결과>
 //                                                    웹 페이지만 바꾼 색인을 쓴다. 올린 뒤의 캔버스 파일이 한도를 넘으면 멈춘다
