@@ -2,14 +2,15 @@
  * 펼친 주간 카드의 보스 한 줄과 그 줄의 드롭 표시의 브라우저 판. 이름 줄 오른쪽이 `＋ 드롭 추가` 나 먹은 아이템 그림이고, 아래 줄이 파티 요약과
  * 금액이다. 금액을 모르는 줄은 금액 대신 `미완료` · `가격 미확정` 배지가 선다
  *
- * 앱은 파티 · 드롭 · 직접 완료를 고치는 창을 이 줄에서 띄운다. 브라우저 판은 멈춘 장면이라 창을 띄우지 않는다. 직접 완료를 적는 버튼은 서버가
- * 연 보스에만 서서 장면에는 서지 않는다
+ * 앱은 파티 · 드롭 · 직접 완료를 고치는 창을 이 줄에서 띄운다. 브라우저 판은 멈춘 장면이라 줄이 창을 띄우지 않고, 파티 인원 창은 창 칸이
+ * 그리게 따로 내보낸다. 직접 완료를 적는 버튼은 서버가 연 보스에만 서서 장면에는 서지 않는다
  */
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { rowHasValuableDrop } from '@maple-routine/core/features/boss-profit/character-groups'
 import { bossRowParty } from '@maple-routine/core/features/boss-profit/profit-view'
 import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
-import { bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
+import type { AutoFee } from '@maple-routine/core/features/mvp-grade/store'
+import { activeDifficultiesOf, bossPortraitAssetIdOf, withOwnDifficulty } from '@maple-routine/core/lib/boss/bosses'
 import { sortDropsForDisplay } from '@maple-routine/core/lib/drop/drop-order'
 import { sumDropPayout } from '@maple-routine/core/lib/drop/drop-price'
 import type { BossProfitRow } from '@maple-routine/core/features/boss-profit/rows'
@@ -20,6 +21,7 @@ import type {
   DropIndicator as AppDropIndicator,
 } from '../../../src/app/boss-profit/BossProfitBossRow'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
+import { useSceneNow } from '../../clock'
 import { imageUri } from '../../image'
 import { Pressable, View } from '../../native'
 import { AnimatedNumber } from '../../parts/atoms/AnimatedNumber'
@@ -28,6 +30,7 @@ import { AlertCircleIcon } from '../../parts/atoms/Icon'
 import { Text } from '../../parts/atoms/Text'
 import { BossPortrait } from '../../parts/molecules/BossPortrait'
 import { PartyShareSummary } from '../../parts/molecules/PartyShareSummary'
+import { PartySizeModal } from '../../parts/organisms/PartySizeModal'
 import { InsetCell } from './InsetCell'
 import { ItemRevenueTrigger } from './ItemRevenueTrigger'
 
@@ -156,5 +159,39 @@ export function BossProfitBossRow(props: Parameters<typeof AppBossProfitBossRow>
         </View>
       </View>
     </InsetCell>
+  )
+}
+
+/**
+ * 보스 줄의 파티 요약을 누르면 뜨는 파티 인원 모달. 그 줄의 가격 · 인원 · 몫으로 그리고, 받는 금액이 그 줄에 적힐 값과 같다. `autoFee` 는 그 기록
+ * 날짜의 등급 요율이다
+ * @example <BossProfitPartyModal row={PARTY_ROW} autoFee={DEMO_AUTO_FEE} />
+ */
+export function BossProfitPartyModal(props: { readonly row: BossProfitRow; readonly autoFee: AutoFee | null }): React.JSX.Element {
+  const { row } = props
+  const { partyPlans } = useBossProfitContext()
+  const now = new Date(useSceneNow())
+  const { partySize, shares } = bossRowParty(row, partyPlans)
+
+  return (
+    <PartySizeModal
+      bossName={row.bossName}
+      crystalPriceMeso={row.priceMeso}
+      portraitAssetId={bossPortraitAssetIdOf(row.bossKey)}
+      difficulties={withOwnDifficulty(activeDifficultiesOf(row.bossKey, row.periodKey, now), row.difficulty)}
+      difficulty={row.difficulty}
+      partySize={partySize}
+      maxPartySize={row.maxPartySize}
+      shares={{
+        crystalMyShare: shares.myShare,
+        crystalSharesTotal: shares.sharesTotal,
+        splitFeePercent: shares.splitFeePercent,
+        splitFeeAuto: shares.splitFeeAuto,
+        crystalExcluded: shares.excluded,
+      }}
+      autoFee={props.autoFee}
+      onApply={noop}
+      onClose={noop}
+    />
   )
 }

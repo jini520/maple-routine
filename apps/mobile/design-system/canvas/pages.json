@@ -124,6 +124,29 @@
         "mvp-grade/MvpGradeOnboarding.tsx",
         "server-maintenance/",
         "server-sync/"
+      ],
+      "uses": [
+        "UpdatePromptModal.tsx",
+        "auth/DataUtilLoginLink.tsx",
+        "mvp-grade/MvpGradeCards.tsx",
+        "settings/SettingsCharactersScreen.tsx"
+      ]
+    },
+    "App/Modal": {
+      "file": "modal",
+      "owns": [],
+      "draws": [
+        "App/today",
+        "App/파티 스케줄",
+        "App/컨텐츠 스케줄러",
+        "App/보스 스케줄러",
+        "App/보스 수입",
+        "App/가계부",
+        "App/통계",
+        "App/인벤토리",
+        "App/유틸리티",
+        "App/더보기",
+        "App/진입"
       ]
     }
   },

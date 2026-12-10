@@ -15,7 +15,7 @@ import { useThemeAppearance } from '../../design-system/theme'
 import themes from '../../src/data/job-themes.json'
 import { buildAppTokens } from '../app-tokens'
 import { CANVAS_DIR, SCREENS_DIR, appScreenFiles, readPages, screenFiles } from '../design-record.mjs'
-import { CANVAS_LIMITS, SCREENS_NAMESPACE, buildCanvasFiles, buildScreensBundle, buildScreensStyles, loadCanvas } from '../design-canvas.mjs'
+import { CANVAS_LIMITS, SCREENS_NAMESPACE, buildCanvasFiles, buildScreensBundle, buildScreensStyles, canvasAppImages, loadCanvas } from '../design-canvas.mjs'
 import { POPOVER_GAP } from '../../src/components/molecules/Popover/popover-shape'
 import { resolveBottomBarSpace } from '../../src/lib/bottom-bar-metrics'
 import { FAB_LIFT_PX, resolveFabPlacement } from '../../src/lib/fab-metrics'
@@ -28,7 +28,7 @@ const ROOT = join(__dirname, '..', '..')
 const { JSDOM } = process.getBuiltinModule('node:module').createRequire(__filename)('jsdom')
 
 /** 캔버스에 함께 올리는 그림의 주소. node 에서 그리면 묶음 자리를 몰라서 두 단계 위(`../../`)를 쓴다(`design-system/demo.ts`) */
-const CANVAS_IMAGE = /^(\.\.\/\.\.\/(game-images\/[0-9a-f]{64}\.(png|webp|jpg)|demo-images\/[\w-]+\.png)$|data:image\/)/
+const CANVAS_IMAGE = /^(\.\.\/\.\.\/(game-images\/[0-9a-f]{64}\.(png|webp|jpg)|demo-images\/[\w-]+\.png|app-images\/[\w-]+\/[\w-]+\.png)$|data:image\/)/
 
 /** 상대 경로로 가져오는 소스 파일 */
 function resolveSource(from, spec) {
@@ -155,6 +155,15 @@ describe('페이지 표', () => {
     expect(problems).toEqual([])
   })
 
+  // 놓는 페이지는 칸을 내보내는 다른 페이지다. 없는 페이지를 적으면 기록이 그 페이지의 변화를 보지 못한다
+  it('페이지가 놓는 페이지는 자기가 아닌 페이지 표의 페이지다', () => {
+    const problems = Object.entries(pages.pages).flatMap(([name, page]) =>
+      (page.draws ?? []).filter((other) => other === name || !(other in pages.pages)).map((other) => `${name}: ${other}`),
+    )
+
+    expect(problems).toEqual([])
+  })
+
   // 캔버스 페이지의 이름은 Figma 페이지 이름이다. 정의 파일은 페이지 표의 `file` 이름으로만 두어 기록이 그 정의를 본다
   it('페이지 정의는 페이지 표의 페이지 하나에 대응하고, 캔버스 페이지의 이름이 그 페이지 이름이다', async () => {
     const loaded = await loadCanvas(ROOT)
@@ -248,7 +257,7 @@ describe('캔버스 화면', () => {
     expect(touching).toEqual([])
   }, 60_000)
 
-  // 캔버스는 밖의 그림 주소를 불러오지 않는다. 그림은 함께 올리는 `game-images/` · `demo-images/` 이거나 data URI 여야 보인다
+  // 캔버스는 밖의 그림 주소를 불러오지 않는다. 그림은 함께 올리는 `game-images/` · `demo-images/` · `app-images/` 이거나 data URI 여야 보인다
   it('칸이 그리는 그림은 캔버스에 함께 올리는 그림이거나 data URI 다', async () => {
     const loaded = await loadCanvas(ROOT)
     const outside = []
@@ -267,7 +276,8 @@ describe('캔버스 화면', () => {
   it('대표 캐릭터 동작 시트의 칸은 칸마다 제 행동 · 표정의 데모 그림을 쓴다', async () => {
     const loaded = await loadCanvas(ROOT)
     const cells = loaded.pages
-      .flatMap((page) => page.rows.flat())
+      .find((page) => page.name === 'App/today')
+      .rows.flat()
       .flatMap((board) => loaded.layout(board).cells)
       .filter((cell) => cell.label.startsWith('FigureMotionSheet'))
     const tiles = cells.flatMap((cell) =>
@@ -534,6 +544,90 @@ describe('캔버스 화면', () => {
 
     expect(selected.length).toBeGreaterThan(0)
     expect(row.textContent).toBe(`캐릭터 관리${selected.length}개`)
+  }, 120_000)
+
+  // 확인 화면은 고르기 화면에서 방금 고른 것을 그린다. 두 장면에 값을 따로 적으면 확인 화면이 고르지 않은 등급을 보인다
+  it('진입의 MVP 등급 확인 장면은 고르기 장면에서 고른 등급의 혜택과 적용 시작일을 계정마다 그린다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const cells = loaded.pages
+      .find((page) => page.name === 'App/진입')
+      .rows.flat()
+      .filter((board) => board.kind === 'screens')
+      .flatMap((board) => loaded.layout(board).cells)
+    const render = (label) => renderInDom(cells.find((cell) => cell.label === label).render())
+    const leaves = (root) => [...root.querySelectorAll('*')].filter((element) => element.children.length === 0).map((element) => element.textContent)
+    const picked = leaves(await render('머쉬맘 · MVP 등급 고르기'))
+    const confirmed = leaves(await render('머쉬맘 · MVP 등급 확인'))
+    const benefits = (texts) => texts.filter((text) => /^경매장 수수료 \d+%/.test(text))
+    const dates = (texts) => texts.filter((text) => /^\d+월 \d+일 \([월화수목금토일]\)$/.test(text))
+
+    expect(benefits(confirmed)).toHaveLength(2)
+    expect(benefits(confirmed)).toEqual(benefits(picked))
+    expect(dates(confirmed)).toEqual(dates(picked))
+  }, 120_000)
+
+  // 창 목록은 각 페이지 정의가 내보낸 창 칸을 놓는다. 칸을 다시 적으면 화면 페이지를 고칠 때 목록만 옛 값으로 남는다
+  it('App/Modal 은 페이지마다 창 · 시트 칸을 모두 같은 차례로 놓고, 그 페이지를 페이지 표의 draws 에 적는다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const modal = loaded.pages.find((page) => page.name === 'App/Modal')
+    const placed = modal.rows.flat().flatMap((board) => board.items)
+    const drawn = []
+    for (const page of loaded.pages.filter((one) => one !== modal)) {
+      const layers = page.rows
+        .flat()
+        .filter((board) => board.kind === 'parts' && board.id.endsWith('-layers'))
+        .flatMap((board) => board.items)
+      if (layers.length === 0) continue
+      drawn.push(page.name)
+      expect([page.name, placed.filter((item) => layers.includes(item)).map((item) => item.name)]).toEqual([page.name, layers.map((item) => item.name)])
+    }
+
+    expect(drawn.length).toBeGreaterThan(10)
+    expect([...readPages(ROOT).pages['App/Modal'].draws].sort()).toEqual(drawn.sort())
+  }, 60_000)
+
+  // Figma 의 창 목록은 열 머리가 테마 이름이고 칸마다 그 열의 테마로 그린다
+  it('App/Modal 의 캔버스 화면은 열 머리가 앱 테마 전부이고, 칸을 그 열의 테마로 그린다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const boards = loaded.pages.find((page) => page.name === 'App/Modal').rows.flat()
+
+    expect(boards.length).toBeGreaterThan(10)
+    for (const board of boards) {
+      const layout = loaded.layout(board)
+      const columns = new Map(layout.captions.map((caption) => [caption.x, caption.text]))
+      expect([board.title, layout.captions.map((caption) => caption.text)]).toEqual([board.title, Object.keys(themes)])
+      expect([board.title, layout.cells.filter((cell) => columns.get(cell.x) !== cell.theme).map((cell) => cell.key)]).toEqual([board.title, []])
+    }
+  }, 60_000)
+
+  // 화면 장면에만 그린 창은 그 페이지 정의가 창 칸으로 함께 내보낸다. 칸이 장면과 다른 값을 쓰면 목록과 화면이 갈린다
+  it('App/Modal 이 화면 장면의 창을 놓은 칸은 그 장면이 그린 창과 같은 글을 그린다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const cellsOf = (name) => loaded.pages.find((page) => page.name === name).rows.flat().flatMap((board) => loaded.layout(board).cells)
+    const leaves = (html) => {
+      const { document } = new JSDOM(`<body>${html}</body>`).window
+      return [...document.body.querySelectorAll('*')].filter((element) => element.children.length === 0 && element.textContent !== '').map((element) => element.textContent)
+    }
+    const modal = cellsOf('App/Modal')
+    const pairs = [
+      ['App/today', '머쉬맘 · 로딩 (첫 회차 불러오는 중)', 'TodayLoadingModal'],
+      ['App/보스 스케줄러', '머쉬맘 · 파티 인원 모달', 'BossScreen · BossManageScreen · PartySizeModal'],
+      ['App/유틸리티', '머쉬맘 · 주간 보스 수입 계산기 · 파티 인원', 'BossProfitCalculatorScreen · PartySizeModal'],
+    ]
+    for (const [page, sceneLabel, item] of pairs) {
+      const scene = leaves(loaded.renderCell(cellsOf(page).find((cell) => cell.label === sceneLabel)))
+      const window = leaves(loaded.renderCell(modal.find((cell) => cell.key === `머쉬맘-${item}`)))
+      expect(window).not.toEqual([])
+      expect([item, window.filter((text) => !scene.includes(text))]).toEqual([item, []])
+    }
+  }, 120_000)
+
+  // 묶음에 넣으면 한도를 넘는 앱 그림은 `build` 가 `assets/` 에서 옮겨 함께 올린다. 없는 경로를 가리키면 캔버스에서 그림이 빈다
+  it('칸이 app-images/ 로 가리키는 앱 그림은 apps/mobile/assets/ 의 같은 경로에 있다', async () => {
+    const images = canvasAppImages(await loadCanvas(ROOT))
+
+    expect(images).toContain('splash/body-wide.png')
+    expect(images.filter((image) => !existsSync(join(ROOT, 'assets', image)))).toEqual([])
   }, 120_000)
 
   // 캔버스 하나에 파일 512 개까지 둔다. 캔버스 화면 · 그림 · 두 디자인 시스템이 함께 든다

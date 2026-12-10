@@ -67,7 +67,13 @@ export function FirstSyncGuide(): React.JSX.Element | null {
           )}
 
           <View className="gap-1">
-            <Button variant="primary" busy={checking} disabled={checking} onPress={() => void recheckPhoneFirstSync('button')}>
+            <Button
+              variant="primary"
+              busy={checking}
+              disabled={checking}
+              onPress={() => void recheckPhoneFirstSync('button')}
+              className="w-full flex-row items-center justify-center"
+            >
               다시 확인
             </Button>
             <Pressable role="button" onPress={startWithoutPhone} className="self-center px-3 pb-0.5 pt-2.5">

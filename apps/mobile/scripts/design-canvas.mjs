@@ -206,6 +206,23 @@ function canvasGameImages(loaded) {
   return [...files].sort()
 }
 
+/** 칸이 가리키는 앱 그림(`design-system/image.tsx` 의 `appImageUri`). 묶음에 넣으면 캔버스 한도를 넘는 그림이다 */
+const APP_IMAGE = /app-images\/([\w-]+\/[\w-]+\.png)/g
+
+/**
+ * 칸을 모두 HTML 로 그려 칸이 쓰는 앱 그림을 모은다
+ * @returns `apps/mobile/assets/` 아래 경로 목록
+ */
+export function canvasAppImages(loaded) {
+  const files = new Set()
+  for (const board of loaded.pages.flatMap((page) => page.rows.flat())) {
+    for (const cell of loaded.layout(board).cells) {
+      for (const match of loaded.renderCell(cell).matchAll(APP_IMAGE)) files.add(match[1])
+    }
+  }
+  return [...files].sort()
+}
+
 function write(path, text) {
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, text)
@@ -219,6 +236,7 @@ async function buildAll(root, out) {
   const project = join(out, 'project')
   rmSync(join(project, 'app', 'js'), { recursive: true, force: true })
   rmSync(join(project, 'app', 'game-images'), { recursive: true, force: true })
+  rmSync(join(project, 'app', 'app-images'), { recursive: true, force: true })
   const bundle = await buildScreensBundle(root)
   if (bundle.text.length > CANVAS_LIMITS.bundle) throw new Error(`screens.js 가 ${bundle.text.length} 바이트로 캔버스 한도를 넘는다`)
   write(join(project, SCREENS_JS), bundle.text)
@@ -234,7 +252,12 @@ async function buildAll(root, out) {
     mkdirSync(join(project, 'app', 'game-images'), { recursive: true })
     copyFileSync(join(cache, file), join(project, 'app', 'game-images', file))
   }
-  return { boards: Object.keys(artboards).length, images: images.length }
+  const appImages = canvasAppImages(loaded)
+  for (const file of appImages) {
+    mkdirSync(dirname(join(project, 'app', 'app-images', file)), { recursive: true })
+    copyFileSync(join(root, 'assets', file), join(project, 'app', 'app-images', file))
+  }
+  return { boards: Object.keys(artboards).length, images: images.length, appImages: appImages.length }
 }
 
 /** 이 스크립트가 적는 항목. Canvas 와 정의가 있는 페이지 */
@@ -254,7 +277,7 @@ async function main() {
   if (command === 'build') {
     if (!arg) throw new Error('쓰는 법: node apps/mobile/scripts/design-canvas.mjs build <폴더>')
     const result = await buildAll(root, arg)
-    console.log(`캔버스 화면 ${result.boards} · 게임 그림 ${result.images} → ${join(arg, 'project')}`)
+    console.log(`캔버스 화면 ${result.boards} · 게임 그림 ${result.images} · 앱 그림 ${result.appImages} → ${join(arg, 'project')}`)
   } else if (command === 'record') {
     const record = JSON.parse(readFileSync(recordPath, 'utf8'))
     const pages = Object.keys(readPages(root).pages)

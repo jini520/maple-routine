@@ -152,6 +152,9 @@ function FaqOf(): React.JSX.Element | null {
 /** 시트 칸의 높이는 브라우저에 그린 시트 높이에 아래 여백 10 을 더한 값이다 */
 const LAYER_ITEMS: readonly PartItem[] = [{ name: 'StatsScreen · FaqSheet', width: 390, height: 493, render: () => <AtNow><FaqOf /></AtNow> }]
 
+/** App/Modal 에 놓는 창 칸. 이 페이지의 창 · 시트 칸 그대로다 */
+export const MODAL_ITEMS: readonly PartItem[] = LAYER_ITEMS
+
 /** 탭 화면의 기본 장면을 그리는 테마. 앱의 테마 전부다 */
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
