@@ -438,11 +438,14 @@ describe('Web/가계부', () => {
     expect(focused.filter(({ html, focus }) => !html.includes(`aria-label="${focus.label}"`)).map(({ focus }) => focus.label)).toEqual([])
   })
 
-  // 아이템 이름 목록은 칸에 초점 신호를 보낸 뒤에야 서서 정적 HTML 에 그 그림이 없다. 장면이 적은 그림을 빌드가 모으지 않으면 캔버스에서만
-  // 목록 줄의 그림이 깨진다
-  it('초점을 준 뒤에야 서는 그림은 장면이 적고, 정적 HTML 에 없어도 빌드가 모은다', () => {
+  // 가계부 기록 창의 지출 항목 격자와 아이템 이름 목록은 단추를 누르거나 칸에 초점 신호를 보낸 뒤에야 서서 정적 HTML 에 그 그림이 없다.
+  // 장면이 적은 그림을 빌드가 모으지 않으면 캔버스에서만 그 그림이 깨진다
+  it('누르거나 초점을 준 뒤에야 서는 그림은 장면이 적고, 정적 HTML 에 없어도 빌드가 모은다', () => {
     const page = loaded.pages.find((entry) => entry.name === 'Web/가계부')
-    const listed = page.rows.flat().flatMap((board) => board.items.flatMap((item) => item.images ?? []))
+    const scenes = page.rows.flat().flatMap((board) => board.items)
+    const listed = scenes.flatMap((item) => item.images ?? [])
+
+    expect(['컨텐츠', '이벤트·BM', '버프', '주문서', '하이마운틴', '맞는 아이템이 있는 이름'].filter((name) => !scenes.some((item) => item.name === name && (item.images ?? []).length > 0))).toEqual([])
     const files = listed.map((src) => /game-images\/([0-9a-f]{64}\.(?:png|webp|jpg))/.exec(src)?.[1])
     const shown = page.rows
       .flat()
