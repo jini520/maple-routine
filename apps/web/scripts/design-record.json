@@ -3,7 +3,7 @@
   "canvas": "64f4294c-0757-4ebd-860e-402ade3caa62",
   "entries": {
     "Tokens": "107afac246a9171b",
-    "Bundle": "85353fa6011ff3b4",
+    "Bundle": "32e69931a08d9e5b",
     "atoms/AdUnit": "8b18c18222301f5c",
     "atoms/AnimatedCursor": "fb858c9b46ddc790",
     "atoms/AuroraText": "e4d31d804e7b75f9",
@@ -111,7 +111,7 @@
     "organisms/AppointmentModal": "5c5daf3c16007572",
     "organisms/AppointmentTimeBand": "dd24165d72a5503e",
     "organisms/AuthNotices": "7bb6ca80c5a2eb78",
-    "organisms/BossDropModal": "c9ba07ffd6288239",
+    "organisms/BossDropModal": "35647137666a4776",
     "organisms/BossIncomeTransferForm": "98c989d065038c31",
     "organisms/BossManageModal": "4752881f7d8ee5d2",
     "organisms/BossPicker": "a4b73b29eafa4189",
@@ -133,7 +133,7 @@
     "organisms/CrystalSalesWidget": "24dfe6305130fed4",
     "organisms/DropEffectOverlay": "c9e40bc50d2f9579",
     "organisms/DropPriceEntryModal": "198a9f6676bef62d",
-    "organisms/DropPriceModal": "92b4cdbf76456627",
+    "organisms/DropPriceModal": "2192f311af0d2bb7",
     "organisms/EtcForms": "079151ccf4590f21",
     "organisms/FaqModal": "26cc02cd69dfc37e",
     "organisms/GameDataFailedLock": "a604fea57205c5b8",
@@ -230,7 +230,7 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "c2859256d076a594"
+      "hash": "4a145ee509b16a03"
     },
     "Web/비로그인": {
       "hash": "fbf40b4e2f783036"
@@ -248,9 +248,11 @@
       "hash": "a80d2056ff28185e"
     },
     "Web/보스 스케줄러": {
-      "hash": "dfc81fb4503b7c1a"
+      "hash": "a547b2e69df38a23"
     },
-    "Web/보스 수입": "pending",
+    "Web/보스 수입": {
+      "hash": "fdda7a962ac4b904"
+    },
     "Web/가계부": "pending",
     "Web/거래 내역": "pending",
     "Web/통계": "pending",
