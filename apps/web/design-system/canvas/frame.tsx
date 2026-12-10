@@ -66,7 +66,7 @@ export function WebPage({
   readonly theme: WebTheme
   readonly signedIn?: boolean
   readonly bagRaised?: boolean
-  /** 인벤토리 창이 열려 가방 단추가 열린 모양인가 */
+  /** 인벤토리 창이 떠 있는 장면의 열린 가방 단추 */
   readonly bagOpen?: boolean
   readonly children: ReactNode
 }): React.JSX.Element {

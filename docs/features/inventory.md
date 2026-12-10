@@ -48,6 +48,7 @@ core 소스(`packages/core/`)
 | `features/inventory/window-store.ts` · `window-place.ts` | 창이 열렸는지 · 접혔는지 · 옮긴 자리, 가방 단추가 가계부의 ＋ 위로 올라갔는지와, 화면 안에 가둔 창의 자리. 화면 크기는 `lib/use-viewport-size.ts` 가 읽는다 |
 | `app/inventory/inventory-host.tsx` | 가방 단추와 창의 배선. 칸을 읽고 칸 메뉴와 판매 · 수정 · 넣기 · 삭제 창을 연다. 로그인한 셸(`SessionLayer`)에 선다 |
 | `components/organisms/InventoryWindow.tsx` | 떠 있는 창. 끄는 머리 · 종류 탭 · 다섯 칸 판 · `＋ 아이템 넣기` |
+| `components/organisms/InventoryCellMenu.tsx` | 칸 아래에 붙는 메뉴. 배선과 화면 캔버스가 같은 메뉴를 그리도록 따로 둔다 |
 | `components/molecules/InventoryCell.tsx` · `InventoryKindTabs.tsx` | 칸 · 빈 칸과 종류 탭 |
 | `components/organisms/InventoryModals.tsx` | 판매 · 수정 · 넣기 창, 삭제 확인, 사냥 조각 판매 창. 넣기의 아이템 칸은 가계부의 `ItemNameRow`(`components/organisms/CashbookFields.tsx`)를 고르기만 하게 쓴다 |
 | `components/molecules/ItemBlock.tsx` | 아이템 블록. 거래 내역 상세 창과 같이 쓴다 |
