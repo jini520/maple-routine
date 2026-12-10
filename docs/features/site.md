@@ -32,7 +32,7 @@
 | 주소 | 원본 | 쓰는 곳 |
 |---|---|---|
 | `/` | `site/index.html` | 앱 홍보. App Store 마케팅 URL · Play 웹사이트 |
-| `/privacy` | `PRIVACY.md` | Play · App Store 등록정보의 개인정보 처리방침 URL, 앱 설정 |
+| `/privacy` | `PRIVACY.md` | Play · App Store 등록정보의 개인정보 처리방침 URL, 앱과 웹의 설정 |
 | `/support` | `site/support.md` | App Store 지원 URL |
 | `/api-key` | `site/api-key.md` | 앱의 키 입력 화면과 개발 단계 키 안내 모달 |
 | `/app-ads.txt` | `site/app-ads.txt` | AdMob |
@@ -115,7 +115,8 @@ pnpm deploy:site
 
 **사이트는 main 의 트리에서 올린다.** 빌드가 그 트리의 `PRIVACY.md` 로 처리방침 페이지를 만든다. develop 에만 있는 사이트 고침은
 아직 출시하지 않은 버전의 것이라 먼저 올리면 안 된다. 사이트를 고칠 때는 main 에서 딴 hotfix 로 고쳐 거기서 올린다. 처리방침 2.0 은
-출시일과 상관없이 hotfix 로 main 에 넣어 올렸다(2026-11-25 개정 · 2026-12-02 시행, #947).
+출시일과 상관없이 hotfix 로 main 에 넣어 올렸다(2026-11-25 개정 · 2026-12-02 시행, #947). 웹과 웹 광고를 적은 2.1 도 웹을 열기
+전에 같은 방법으로 올렸다(2026-12-10 개정 · 2026-12-17 시행, #1434).
 
 Oracle 접속 키는 배포하는 사람의 `~/.ssh` 에만 있다. `dist-site/` 는 커밋하지 않는다.
 
