@@ -76,7 +76,7 @@ export function MarketChart({ series }: { readonly series: readonly MarketSeries
 
   return (
     <div ref={chartRef} className="relative" style={{ height: PLOT_HEIGHT + DATE_ROW_HEIGHT }}>
-      {/* `180.4억` 처럼 긴 눈금은 글자 자리(`TICK_LANE`)를 넘는다. 앱처럼 잘리지 않고 카드 여백까지 그린다 */}
+      {/* `180.4억` 처럼 긴 눈금은 글자 자리(`TICK_LANE`)를 넘어서, 잘리지 않게 카드 여백까지 그린다 */}
       <svg aria-hidden="true" width={width} height={PLOT_HEIGHT + DATE_ROW_HEIGHT} className={`block overflow-visible ${tone}`}>
         {/* 눈금선은 고른 눈금에만 긋는다 */}
         {scale.ticks.map((tick) => (

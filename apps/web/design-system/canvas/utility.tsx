@@ -79,7 +79,7 @@ const MASPI: MaspiResponse = {
 
 const EOK = 100_000_000
 
-/** Figma `MarketChart` 의 세로 좌표를 가격으로 돌린다. 32억 눈금이 6, 24억 눈금이 184 에 선다 */
+/** Figma `MarketChart` 의 세로 좌표를 가격으로 바꾸는 함수. 32억 눈금이 6, 24억 눈금이 184 에 선다 */
 function chartPrice(y: number): number {
   return Math.round((32 - ((y - 6) / 44.5) * 2) * EOK)
 }
