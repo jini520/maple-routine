@@ -361,25 +361,44 @@ describe('Web/진입', () => {
   })
 })
 
-describe('Web/파티 스케줄', () => {
-  /** 장면 상자(`Pressed`)가 정적 HTML 에 적어 둔, 그린 뒤 누를 단추 이름 */
-  function pressesOf(html) {
-    const match = /data-canvas-press="([^"]*)"/.exec(html)
-    return match === null ? null : JSON.parse(match[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'))
-  }
+/** 장면 상자(`Pressed`)가 정적 HTML 에 적어 둔, 그린 뒤 누를 단추 이름 */
+function pressesOf(html) {
+  const match = /data-canvas-press="([^"]*)"/.exec(html)
+  return match === null ? null : JSON.parse(match[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'))
+}
 
+/** 페이지에서 그린 뒤 단추를 누르는 장면 */
+function pressedScenes(name) {
+  const page = loaded.pages.find((entry) => entry.name === name)
+  if (page === undefined) throw new Error(`${name} 페이지 정의가 없다`)
+  return page.rows
+    .flat()
+    .flatMap((board) => loaded.layout(board).cells.map((cell) => loaded.renderCell(cell)))
+    .map((html) => ({ html, names: pressesOf(html) }))
+    .filter((scene) => scene.names !== null && scene.names.length > 0)
+}
+
+/** 누를 첫 단추가 장면에 없는 장면의 그 단추 이름 */
+function missingFirstPress(scenes) {
+  return scenes.filter(({ html, names }) => !html.includes(`aria-label="${names[0]}"`) && !html.includes(`>${names[0]}<`)).map(({ names }) => names[0])
+}
+
+describe('Web/파티 스케줄', () => {
   // 창의 단계와 팝오버는 캔버스가 장면을 그린 뒤 단추를 눌러 연다. 단추 이름이 바뀌거나 장면의 주가 지난 주로 그려져 `수정` 이 없으면
   // 캔버스에서만 창이 열리지 않는다
   it('단추를 눌러 여는 장면마다 누를 첫 단추가 그 장면에 있다', () => {
-    const page = loaded.pages.find((entry) => entry.name === 'Web/파티 스케줄')
-    if (page === undefined) throw new Error('Web/파티 스케줄 페이지 정의가 없다')
-    const scenes = page.rows
-      .flat()
-      .flatMap((board) => loaded.layout(board).cells.map((cell) => loaded.renderCell(cell)))
-      .map((html) => ({ html, names: pressesOf(html) }))
-      .filter((scene) => scene.names !== null && scene.names.length > 0)
-
+    const scenes = pressedScenes('Web/파티 스케줄')
     expect(scenes.length).toBeGreaterThanOrEqual(14)
-    expect(scenes.filter(({ html, names }) => !html.includes(`aria-label="${names[0]}"`) && !html.includes(`>${names[0]}<`)).map(({ names }) => names[0])).toEqual([])
+    expect(missingFirstPress(scenes)).toEqual([])
+  })
+})
+
+describe('Web/컨텐츠 스케줄러', () => {
+  // 저장 확인은 바꾼 것이 있어야 뜬다. 캔버스가 관리 창의 줄 하나를 누른 뒤 `닫기` 를 누르므로, 줄 이름이 그 창에 없으면 확인 창이 뜨지 않는다
+  it('저장 확인 장면은 관리 창의 줄 하나를 누른 뒤 닫는다', () => {
+    const scenes = pressedScenes('Web/컨텐츠 스케줄러')
+    expect(scenes.length).toBeGreaterThanOrEqual(2)
+    expect(scenes.map(({ names }) => names.at(-1))).toEqual(scenes.map(() => '닫기'))
+    expect(missingFirstPress(scenes)).toEqual([])
   })
 })

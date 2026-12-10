@@ -16,18 +16,18 @@ import {
   type SharedManageDraft,
 } from '@maple-routine/core/features/content-scheduler/manage-draft'
 import { ocidsOfMapleId, sharedMapleIdsOf } from '@maple-routine/core/features/content-scheduler/shared-contents'
-import { useContentSchedulerStore, type ContentTab } from '@maple-routine/core/features/content-scheduler/store'
-import { useContentSchedule } from '@maple-routine/core/features/content-scheduler/use-content-schedule'
+import type { ContentSchedulerStore, ContentTab } from '@maple-routine/core/features/content-scheduler/store'
+import type { ContentCharacterView } from '@maple-routine/core/features/content-scheduler/views'
 import { useGameTable } from '@maple-routine/core/features/game-data/sync'
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
-import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
+import type { MapleIdOwners } from '@maple-routine/core/features/maple-id/owners'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { isGuildContent } from '@maple-routine/core/lib/scheduler/content-category'
-import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import type { ContentArt } from '@maple-routine/core/features/content-scheduler/content-art'
 import { useId, useState, type ReactNode } from 'react'
 
+import { useNowMs } from '../../lib/use-now'
 import { Button } from '../atoms/Button'
 import { IconButton } from '../atoms/IconButton'
 import { ContentRow } from '../molecules/ContentRow'
@@ -38,6 +38,8 @@ import { NoticeModal } from './NoticeModal'
 import { CharacterCardHead, CharacterUnavailableNotice, GroupHeader } from './ScheduleCard'
 
 const TAB_LABELS: Record<ContentTab, string> = { daily: '일일', weekly: '주간', shared: '공유' }
+/** 주간 기간을 다시 셀 간격. 창을 연 채 주가 바뀌어도 기간이 따라온다 */
+const NOW_TICK_MS = 60_000
 
 /** 관리 창의 줄 하나 */
 export interface ContentManageRowView {
@@ -177,19 +179,28 @@ interface Drafts {
 
 const EMPTY_DRAFTS: Drafts = { character: EMPTY_CONTENT_MANAGE_DRAFT, shared: {} }
 
+/** 창이 그리고 저장하는 값. 배선이 스토어 · 쿼리에서 읽어 넘긴다 */
+export interface ContentManageSource extends Pick<ContentSchedulerStore, 'manualTrackedByOcid' | 'saveManualContentDraft' | 'saveManualSharedDraft'> {
+  /** 추적 차례로 선 캐릭터 */
+  readonly characters: readonly ContentCharacterView[]
+  /** 메이플 ID 소속. 아직 모르면 `null` 이다 */
+  readonly mapleIds: MapleIdOwners | null
+}
+
 /**
  * 컨텐츠 관리 창. 앱의 컨텐츠 관리 화면과 같은 초안 · 저장이다. 카드의 `컨텐츠 관리` 로 열리고, 그 카드의 캐릭터(공유 카드면 그 메이플
  * ID 의 대표 캐릭터)와 메이플 ID 를 다룬다. 창에는 캐릭터를 바꾸는 레일이 없다. 다른 캐릭터는 그 카드에서 연다.
  *
  * 저장하면 닫힌다. 바꾼 것이 있는 채로 닫으려 하면 저장할지 묻는다. `저장` 은 저장하고 닫고, `버리기` 는 버리고 닫고, X 는 묻는 창만
- * 닫는다.
+ * 닫는다. 캐릭터 · 추적 목록 · 메이플 ID 소속과 저장은 배선이 읽어 넘긴다.
  *
- * @example <ContentManageModal ocid={ocid} mapleId={mapleId} initialTab="daily" onClose={close} />
+ * @example <ContentManageModal ocid={ocid} mapleId={mapleId} initialTab="daily" source={source} onClose={close} />
  */
 export function ContentManageModal({
   ocid,
   mapleId,
   initialTab,
+  source,
   onClose,
 }: {
   /** 일일 · 주간 탭이 다룰 캐릭터 */
@@ -197,13 +208,12 @@ export function ContentManageModal({
   /** 공유 탭이 다룰 메이플 ID. 소속을 모르면 `null` 이고 공유 탭을 두지 않는다 */
   readonly mapleId: string | null
   readonly initialTab: ContentTab
+  readonly source: ContentManageSource
   readonly onClose: () => void
 }) {
   useGameTable('contents')
-  const { characters: storeCharacters, trackedOcids } = useContentSchedule()
-  const characters = orderByTracked(storeCharacters, trackedOcids ?? [])
-  const { manualTrackedByOcid, saveManualContentDraft, saveManualSharedDraft } = useContentSchedulerStore()
-  const mapleIds = useMapleIdOwners(trackedOcids ?? [])
+  const { characters, mapleIds, manualTrackedByOcid, saveManualContentDraft, saveManualSharedDraft } = source
+  const nowMs = useNowMs(NOW_TICK_MS)
   const mapleIdNames = useMapleIdNamesStore((state) => state.names)
   const [tab, setTab] = useState<ContentTab>(mapleId === null && initialTab === 'shared' ? 'daily' : initialTab)
   const [drafts, setDrafts] = useState<Drafts>(EMPTY_DRAFTS)
@@ -222,7 +232,7 @@ export function ContentManageModal({
   const draftedItems = applyContentManageDraft(storedItems, drafts.character)
 
   const tabs: readonly ContentTab[] = mapleId === null ? ['daily', 'weekly'] : ['daily', 'weekly', 'shared']
-  const weeklyPeriodKey = getCurrentBossProfitPeriod('weekly', new Date()).periodKey
+  const weeklyPeriodKey = getCurrentBossProfitPeriod('weekly', new Date(nowMs)).periodKey
 
   const head: ContentCardHeadView | null =
     tab === 'shared'

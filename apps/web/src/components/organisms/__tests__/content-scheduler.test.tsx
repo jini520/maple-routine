@@ -1,8 +1,9 @@
 // 웹 컨텐츠 스케줄러. 앱과 같은 목록 계산(core `content-lists` · `content-status`)을 카드 격자에 펼칠 때 웹에서 새로 정한 것을 본다. 카드가
 // 두 열을 차지하는 때와 그때 줄을 두 열로 세우는 차례, 카드의 안내, 수동 추적에서만 서는 `컨텐츠 관리`, 그림 카드 줄의 배지 · 바, 관리
-// 창의 추적 수 · 길드 잠금 · 저장이다.
+// 창의 추적 수 · 길드 잠금 · 저장, 관리 창이 스토어 · 쿼리 없이 배선이 넘긴 값으로 그리는 것이다.
 import type { ContentGroup, ScheduledContent } from '@maple-routine/core/features/content-scheduler/content-groups'
 import type { ContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
+import type { ContentCharacterView } from '@maple-routine/core/features/content-scheduler/views'
 import type { DailyContent } from '@maple-routine/core/types'
 import { COVER_CROP } from '@maple-routine/core/lib/image-crop'
 import type { ReactElement } from 'react'
@@ -10,7 +11,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import { ContentRow } from '../../molecules/ContentRow'
 import { ContentSchedulerBody, type ContentCardView, type ContentSchedulerState } from '../../templates/ContentSchedulerBody'
-import { ContentManageWindow, type ContentManageGroupView } from '../ContentManageModal'
+import { ContentManageModal, ContentManageWindow, type ContentManageGroupView, type ContentManageSource } from '../ContentManageModal'
 import { ContentGroups, contentCardSpan } from '../ContentScheduleCard'
 import { NoticeModal } from '../NoticeModal'
 import { PageTitleRow } from '../PageTitleRow'
@@ -163,6 +164,40 @@ describe('컨텐츠 관리 창', () => {
     )
     expect(markup).not.toContain('rounded-full bg-accent-soft')
     expect(markup).toContain('저장하지 않은 변경이 있어요')
+  })
+})
+
+describe('컨텐츠 관리 창의 값', () => {
+  const adele: ContentCharacterView = {
+    ocid: 'adele',
+    characterName: '아델',
+    level: 298,
+    dailyContents: [],
+    weeklyContents: [],
+    isStale: false,
+    syncedAt: null,
+    error: null,
+  }
+  const source: ContentManageSource = {
+    characters: [adele],
+    mapleIds: { ofOcid: { adele: 'main' }, order: ['main'] },
+    manualTrackedByOcid: { adele: [{ contentKey: 'daily_quest_cernium', kind: 'daily' }] },
+    saveManualContentDraft: async () => {},
+    saveManualSharedDraft: async () => {},
+  }
+
+  // 캔버스에는 저장소가 없어서 창이 읽는 값을 배선이 넘긴다. 창이 스토어 · 쿼리를 다시 읽으면 캔버스에서 빈 창이 된다
+  it('쿼리 없이 배선이 넘긴 캐릭터와 추적 목록으로 그린다', () => {
+    const markup = html(<ContentManageModal ocid="adele" mapleId="main" initialTab="daily" source={source} onClose={noop} />)
+    expect(markup).toContain('아델')
+    expect(markup).toMatch(/추적 1\/\d+/)
+    expect(markup).toContain('>공유<')
+  })
+
+  it('메이플 ID 소속을 모르면 공유 탭을 두지 않는다', () => {
+    const markup = html(<ContentManageModal ocid="adele" mapleId={null} initialTab="shared" source={{ ...source, mapleIds: null }} onClose={noop} />)
+    expect(markup).not.toContain('>공유<')
+    expect(markup).toMatch(/추적 1\/\d+/)
   })
 })
 
