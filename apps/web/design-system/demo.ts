@@ -3,6 +3,7 @@
  * 같은 캐릭터 · 메이플 ID · 가격이다. Figma 의 화면도 이 값으로 그렸다.
  */
 import { summarizeAccount } from '@maple-routine/core/features/character-manage/derivations'
+import type { LoadedFeeContext } from '@maple-routine/core/features/mvp-grade/fee-context'
 import type { MvpAskAccount } from '@maple-routine/core/features/mvp-grade/flow-store'
 import type { MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
 import { SOL_ERDA_FRAGMENT_ITEM_KEY, type InventoryItem } from '@maple-routine/core/storage/inventory'
@@ -226,6 +227,16 @@ function hashOf(text: string): number {
 
 /** 두 메이플 ID 의 MVP 등급. 데모 데이터는 두 ID 모두 6개월 전부터 블랙이다 */
 export const DEMO_MVP_GRADE: MvpGradeKey = 'black'
+
+/** 블랙을 단 날. 데모 데이터가 기록을 만든 가장 오래된 주(장면의 주에서 25주 전 목요일)다 */
+const DEMO_MVP_START = '2026-06-04'
+
+/** 자동 수수료가 읽는 등급 이력. 두 메이플 ID 모두 `DEMO_MVP_START` 부터 블랙이고, 대표 캐릭터는 아델이다 */
+export const DEMO_FEE_CONTEXT: LoadedFeeContext = {
+  histories: new Map([DEMO_MAPLE_ID, DEMO_SECOND_MAPLE_ID].map((accountId) => [accountId, [{ startDate: DEMO_MVP_START, grade: DEMO_MVP_GRADE }]])),
+  sightings: [],
+  fallbackOcid: ADELE.ocid,
+}
 
 /** MVP 등급을 묻는 창의 계정 한 줄. 그 메이플 ID 의 데모 캐릭터에서 대표 캐릭터와 얼굴을 고른다 */
 export function demoMvpAccount(accountId: string): MvpAskAccount {

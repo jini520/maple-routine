@@ -1,0 +1,390 @@
+/**
+ * Figma `Web/가계부` 페이지의 캔버스 화면. 섹션마다 캔버스 화면 하나다. 주간 · 월간 · 수입이나 지출이 없는 날 · 머리 버튼 메뉴는 페이지
+ * 한 장이고, 내린 뒤 ＋ 와 기록 추가 · 고치기 창이 뜬 섹션은 화면 한 장(1440×1006)으로 자른 페이지 위에 그린다. 그날 기록과 칸 금액은 데모
+ * 장부(`ledger.ts`)에서 낸다. 창의 분류 · 항목 · 캐릭터는 단추를 눌러 고르고(`Pressed`), 금액 판 · 아이템 이름 목록은 칸에 초점 신호를
+ * 보내 연다. `가계부 · 부품` 섹션의 부품은 모두 페이지 섹션에 있어 옮기지 않는다
+ */
+import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { dayColumnsOf } from '@maple-routine/core/features/cashbook/day-rows'
+import { dayTotalsOf, exchangeSpendViewOf, type DayRecord, type ManualDayRecord } from '@maple-routine/core/features/cashbook/records'
+import { catalogMatches, inventoryCatalog } from '@maple-routine/core/features/inventory/catalog'
+import { appImage, getAssetImage, mesoBoostIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
+import type { SpendCategoryKey } from '@maple-routine/core/lib/cashbook/categories'
+import { availableFragmentsOn } from '@maple-routine/core/lib/cashbook/fragment-ledger'
+import { huntLootOn } from '@maple-routine/core/lib/cashbook/hunt-loot'
+import { MESO_BOOSTS } from '@maple-routine/core/lib/cashbook/hunting-meso'
+import { spendGroupsOf } from '@maple-routine/core/lib/cashbook/spend-catalog'
+import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { formatBossProfitPeriodLabel, isLatestPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
+import {
+  WEEKDAY_LABELS_RESET,
+  buildCalendarMonth,
+  buildResetWeek,
+  formatDayLabel,
+  monthIncomeMax,
+  periodTotals,
+  type CalendarAmounts,
+} from '@maple-routine/core/lib/calendar'
+import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
+import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
+import { ShoppingCart } from 'lucide-react'
+import { useRef, type ReactNode } from 'react'
+
+import { ProfitIcon } from '../../src/components/atoms/icons'
+import { AddMenu, type AddMenuItem } from '../../src/components/organisms/AddMenu'
+import { CalendarGrid } from '../../src/components/organisms/CalendarGrid'
+import type { CashbookCharacter } from '../../src/components/organisms/CashbookFields'
+import { CashbookModal, isWebIncomeKey, isWebSpendRecord, type CashbookEditing } from '../../src/components/organisms/CashbookModal'
+import { LedgerDayColumns } from '../../src/components/organisms/LedgerDayColumns'
+import { PeriodSummary } from '../../src/components/organisms/PeriodSummary'
+import { SpeedDial } from '../../src/components/organisms/SpeedDial'
+import { CashbookBody } from '../../src/components/templates/CashbookBody'
+import { imageSrc } from '../../src/lib/image-ref'
+import type { WebTheme } from '../../src/theme/theme-boot'
+import { DEMO_CHARACTERS } from '../demo'
+import { noop, Pressed, SCENE_NOW, WebPage } from './frame'
+import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { FRAGMENT_MOVES, HUNT, ITEM_SALE, LEDGER_DAYS, TODAY, TODAY_RECORDS } from './ledger'
+
+const BOTH: readonly WebTheme[] = ['light', 'dark']
+
+/** 제목 아래 받은 시각. 보는 기기의 시간대와 상관없이 Figma 의 `12:34:56 기준` 이 서게 시간대 없이 적는다 */
+const FETCHED_AT = '2026-11-26T12:34:56'
+const NOW = new Date(SCENE_NOW)
+/** 이번 달. 월간이 보는 달이자 열지도 기준의 달이다 */
+const MONTH = '2026-11'
+
+/** 빈 열 안내의 둘째 줄. 배선(`cashbook-host.tsx`)의 글 그대로다 */
+const EMPTY_HINT = '‘＋ 기록 추가’ 를 눌러 적어 보세요'
+
+/** 기록 추가 메뉴. 배선의 두 항목 그대로다 */
+const RECORD_ITEMS: readonly AddMenuItem<'income' | 'spend'>[] = [
+  { key: 'income', label: '수입', description: '사냥 · 아이템 판매 등을 기록', icon: ProfitIcon },
+  { key: 'spend', label: '지출', description: '컨텐츠 · 아이템 구매 등을 기록', icon: ShoppingCart },
+]
+
+/** 칸 금액. 11월 칸은 장부의 기록에서 낸다 */
+const AMOUNTS: CalendarAmounts = Object.fromEntries(
+  Object.entries(LEDGER_DAYS)
+    .filter(([dateKey]) => dateKey.startsWith(`${MONTH}-`))
+    .map(([dateKey, records]) => [dateKey, dayTotalsOf(records)]),
+)
+
+/** 페이지 한 장이 그리는 것. 보기와 그날 기록이고, 칸 금액의 오늘 칸은 그날 기록의 합이다 */
+interface CashbookView {
+  readonly weekly: boolean
+  readonly records: readonly DayRecord[]
+}
+
+const WEEKLY: CashbookView = { weekly: true, records: TODAY_RECORDS }
+const MONTHLY: CashbookView = { weekly: false, records: TODAY_RECORDS }
+
+/** 고치는 창이 여는 기록. 배선(`cashbook-host.tsx`)과 같은 규칙이다 */
+function editingOf(entry: ManualDayRecord): CashbookEditing {
+  if (entry.kind === 'spend') return { kind: 'spend', record: entry.record }
+  if (entry.record.exchange !== undefined) return { kind: 'spend', record: exchangeSpendViewOf(entry.record) }
+  return { kind: 'income', record: entry.record }
+}
+
+/** 고치는 창을 열 수 있는 손입력 기록. 배선과 같은 규칙이다 */
+function canOpenOnWeb(entry: ManualDayRecord): boolean {
+  const editing = editingOf(entry)
+  return editing.kind === 'income' ? isWebIncomeKey(editing.record.category) : isWebSpendRecord(editing.record)
+}
+
+/**
+ * 가계부 페이지 한 장. `speedDial` 이면 오른쪽 아래 ＋ 를 함께 그리고 가방이 그 위로 비킨다. ＋ 는 머리 줄의 `기록 추가` 가 칸 밖으로 밀려야 선다
+ */
+function CashbookPage({
+  theme,
+  view,
+  speedDial = false,
+  children,
+}: {
+  readonly theme: WebTheme
+  readonly view: CashbookView
+  readonly speedDial?: boolean
+  readonly children?: ReactNode
+}): React.JSX.Element {
+  const faq = useFaqSheet('cashbook')
+  const addRef = useRef<HTMLSpanElement>(null)
+  const weeks = view.weekly ? [buildResetWeek(TODAY)] : buildCalendarMonth(MONTH)
+  const label = view.weekly ? formatBossProfitPeriodLabel('weekly', TODAY, NOW) : formatBossProfitPeriodLabel('monthly', MONTH, NOW)
+  const latest = isLatestPeriod(view.weekly ? 'weekly' : 'monthly', view.weekly ? TODAY : MONTH, NOW)
+  const amounts: CalendarAmounts = { ...AMOUNTS, [TODAY]: dayTotalsOf(view.records) }
+  const sums = periodTotals(weeks, amounts)
+  return (
+    <WebPage pathname="/cashbook" theme={theme} bagRaised={speedDial}>
+      <CashbookBody
+        faq={faq}
+        caption={formatFetchedAt(FETCHED_AT)}
+        actions={
+          <span ref={addRef} className="flex">
+            <AddMenu label="기록 추가" triggerLabel="기록 추가" items={RECORD_ITEMS} onSelect={noop} />
+          </span>
+        }
+        head={{
+          view: view.weekly ? 'weekly' : 'monthly',
+          onSelectView: noop,
+          period: {
+            primary: label.primary,
+            secondary: label.secondary,
+            year: null,
+            prev: { label: view.weekly ? '이전 주' : '이전 달', disabled: false, onClick: noop },
+            next: { label: view.weekly ? '다음 주' : '다음 달', disabled: latest, onClick: noop },
+            jumpForward: { label: view.weekly ? '이번 주로 이동' : '이번 달로 이동', disabled: latest, onClick: noop },
+          },
+        }}
+        summary={<PeriodSummary incomeMeso={sums.incomeMeso} expenseMeso={sums.expenseMeso} />}
+        calendar={
+          <CalendarGrid
+            weeks={weeks}
+            selectedDateKey={TODAY}
+            todayDateKey={TODAY}
+            amounts={amounts}
+            weekdayLabels={view.weekly ? WEEKDAY_LABELS_RESET : undefined}
+            incomeMax={monthIncomeMax(buildCalendarMonth(MONTH), amounts)}
+            onSelectDate={noop}
+          />
+        }
+        day={
+          <LedgerDayColumns
+            label={formatDayLabel(TODAY)}
+            columns={dayColumnsOf(view.records)}
+            totals={dayTotalsOf(view.records)}
+            expandedKey={null}
+            emptyHint={EMPTY_HINT}
+            onToggle={noop}
+            onKeyLost={noop}
+            onOpenRecord={noop}
+            canOpenRecord={canOpenOnWeb}
+          />
+        }
+      />
+      {speedDial ? <SpeedDial label="기록 추가" items={RECORD_ITEMS} watch={addRef} onSelect={noop} /> : null}
+      {children}
+    </WebPage>
+  )
+}
+
+function pageScene(name: string, height: number, view: CashbookView, names?: readonly string[]): Scene {
+  return {
+    name,
+    width: PAGE_WIDTH,
+    height,
+    render: (theme) => (
+      <Pressed names={names}>
+        <CashbookPage theme={theme} view={view} />
+      </Pressed>
+    ),
+  }
+}
+
+/** 창이 고르는 캐릭터. 데모 캐릭터 전부다 */
+const CHARACTERS: readonly CashbookCharacter[] = DEMO_CHARACTERS.map(({ ocid, name, worldKey, level, jobClass }) => ({ ocid, name, worldKey, level, jobClass }))
+
+/** 그 캐릭터가 그날 쓸 수 있는 조각. 데모 장부의 조각 줄에서 센다 */
+async function loadFragmentStorage(ocid: string, dateKey: string): Promise<number | null> {
+  return availableFragmentsOn(
+    FRAGMENT_MOVES.filter((move) => move.ocid === ocid),
+    dateKey,
+  )
+}
+
+/**
+ * 기록 추가 · 고치기 창. 배선이 저장소에서 읽어 넘기는 값은 처음 쓰는 사람의 빈 값이다. 메포 시세 · 마지막 사냥 · 수입 이전 · 에픽던전
+ * 리워드 · 기억한 레벨이 없다
+ */
+function RecordModal({ kind, editing }: { readonly kind: 'income' | 'spend'; readonly editing?: CashbookEditing }): React.JSX.Element {
+  return (
+    <CashbookModal
+      kind={editing?.kind ?? kind}
+      editing={editing}
+      dateKey={TODAY}
+      todayDateKey={TODAY}
+      floorDateKey={historyFloorDateKey(TODAY)}
+      characters={CHARACTERS}
+      accounts={[]}
+      lastPointRate={null}
+      lastHunts={{}}
+      lastBossIncomeTransfers={{}}
+      lastEpicDungeonRewards={{}}
+      loadMesoRate={async () => ({ kind: 'fallback', percent: null })}
+      loadFragmentStorage={loadFragmentStorage}
+      loadHuntFragmentFloor={async () => 0}
+      loadStoreOwnerOf={async () => () => null}
+      loadWeekCrystalMeso={async () => 0}
+      loadRememberedLevels={async () => ({})}
+      loadHexaStorages={async () => null}
+      hexaStorageChecks={{ useStorage: false, storageAsSpend: false }}
+      onSave={noop}
+      onSaveMany={noop}
+      onSaveSpend={noop}
+      onDelete={editing === undefined ? undefined : noop}
+      onClose={noop}
+    />
+  )
+}
+
+/** 찾은 그림의 주소. 못 찾은 그림은 뺀다 */
+function sources(images: readonly (ImageAssetRef | null)[]): readonly string[] {
+  return images.flatMap((image) => (image === null ? [] : [imageSrc(image)]))
+}
+
+/** 아이템 이름 칸에 `typed` 를 쳤을 때 목록 줄의 그림 주소. 칸 아래 목록과 같은 맞추기다 */
+function suggestImages(typed: string): readonly string[] {
+  return sources(catalogMatches(inventoryCatalog(), typed).map((match) => match.icon))
+}
+
+/** 지출 분류를 눌렀을 때 항목 격자의 그림 주소. 격자와 같은 묶음이다 */
+function catalogImages(category: SpendCategoryKey): readonly string[] {
+  return sources(spendGroupsOf(category, TODAY).flatMap((group) => group.choices.map((choice) => getAssetImage(choice.iconAssetId))))
+}
+
+/** 창이 뜬 장면. 주간 페이지를 화면 한 장으로 자르고 그 위에 창을 띄운다 */
+function modalScene(
+  name: string,
+  modal: ReactNode,
+  steps: {
+    readonly names?: readonly string[]
+    readonly focus?: { readonly label: string; readonly text?: string }
+    /** 누른 뒤에야 서는 그림의 주소 */
+    readonly images?: readonly string[]
+  } = {},
+): Scene {
+  return {
+    name,
+    width: PAGE_WIDTH,
+    height: VIEWPORT_HEIGHT,
+    images: steps.focus?.text === undefined ? steps.images : suggestImages(steps.focus.text),
+    render: (theme) => (
+      <Pressed names={steps.names} focus={steps.focus}>
+        <CashbookPage theme={theme} view={WEEKLY}>
+          {modal}
+        </CashbookPage>
+      </Pressed>
+    ),
+  }
+}
+
+/**
+ * 새 수입 기록 창에서 차례로 누르는 장면
+ * @param images 누른 뒤에야 서는 그림의 주소
+ */
+function incomeScene(name: string, names: readonly string[], images?: readonly string[]): Scene {
+  return modalScene(name, <RecordModal kind="income" />, { names, images })
+}
+
+/**
+ * 새 지출 기록 창에서 차례로 누르는 장면
+ * @param images 누른 뒤에야 서는 그림의 주소
+ */
+function spendScene(name: string, names: readonly string[], images?: readonly string[]): Scene {
+  return modalScene(name, <RecordModal kind="spend" />, { names, images })
+}
+
+/** 고치는 창. 그날 목록의 손입력 줄을 누르면 뜬다 */
+const EDIT_ITEM_SALE = <RecordModal kind="income" editing={{ kind: 'income', record: ITEM_SALE.record }} />
+
+/** 월간 달력의 첫 주 칸. 내린 뒤 ＋ 장면이 이 칸의 위끝을 칸 상자의 위끝에 맞춘다 */
+const FIRST_DAY_LABEL = formatDayLabel(`${MONTH}-01`)
+
+/**
+ * 월간 페이지를 달력 첫 주가 화면 위끝에 오도록 민다. 칸 상자가 캔버스에서 줄어 그려져도 같은 자리에 서게, 잰 거리를 칸 상자의 배율로
+ * 나눈다
+ */
+function pushToCalendar(root: HTMLElement): void {
+  const cell = root.closest<HTMLElement>('.canvas-theme')
+  const page = root.querySelector<HTMLElement>('.canvas-page')
+  const day = root.querySelector<HTMLElement>(`button[aria-label="${FIRST_DAY_LABEL}"]`)
+  if (cell === null || page === null || day === null) return
+  const box = cell.getBoundingClientRect()
+  const scale = box.width / cell.offsetWidth
+  page.style.marginTop = `${-(day.getBoundingClientRect().top - box.top) / scale}px`
+}
+
+/** 내린 뒤 ＋ 를 연 장면. 머리 줄이 칸 밖으로 밀려 ＋ 가 서고, 가방이 그 위로 비킨다 */
+const SPEED_DIAL_SCENE: Scene = {
+  name: '월간을 내려 머리 줄이 화면 밖으로 나간 뒤 ＋ 를 누르면',
+  width: PAGE_WIDTH,
+  height: VIEWPORT_HEIGHT,
+  render: (theme) => (
+    <Pressed names={['기록 추가']} before={pushToCalendar}>
+      <CashbookPage theme={theme} view={MONTHLY} speedDial />
+    </Pressed>
+  ),
+}
+
+function board(id: string, title: string, items: readonly Scene[]): Board {
+  return { id, title, themes: BOTH, items }
+}
+
+export const page: CanvasPage = {
+  name: 'Web/가계부',
+  rows: [
+    [board('web-cashbook-weekly', '가계부 · 주간', [pageScene('이번 주 · 11월 26일 고름', 1429, WEEKLY)])],
+    [board('web-cashbook-monthly', '가계부 · 월간', [pageScene('이번 달 · 11월 26일 고름', 1653, MONTHLY)])],
+    [
+      board('web-cashbook-empty-day', '가계부 · 수입이나 지출이 없는 날', [
+        pageScene('지출 없는 날', 1429, { weekly: true, records: TODAY_RECORDS.filter((record) => record.kind !== 'spend') }),
+        pageScene('수입 없는 날', 1051, { weekly: true, records: TODAY_RECORDS.filter((record) => record.kind === 'spend') }),
+      ]),
+    ],
+    [board('web-cashbook-add-menu', '가계부 · 기록 추가 · 머리 버튼 메뉴 열림', [pageScene('머리 줄의 기록 추가를 누르면', 1429, WEEKLY, ['기록 추가'])])],
+    [board('web-cashbook-speed-dial', '가계부 · 기록 추가 · 내린 뒤 ＋ 열림', [SPEED_DIAL_SCENE])],
+    [board('web-cashbook-income-category', '가계부 · 수입 추가 · 분류', [modalScene('메뉴의 수입을 누르면', <RecordModal kind="income" />)])],
+    [board('web-cashbook-spend-category', '가계부 · 지출 추가 · 분류', [modalScene('메뉴의 지출을 누르면', <RecordModal kind="spend" />)])],
+    [
+      board('web-cashbook-income-add', '가계부 · 수입 추가', [
+        incomeScene('사냥', ['사냥'], sources(MESO_BOOSTS.map((boost) => mesoBoostIconOf(boost.id)))),
+        incomeScene('사냥 전리품 판매 · 조각 · 강은호 고름', ['사냥 전리품 판매', '캐릭터 고르기', '강은호보유 845개']),
+        incomeScene(
+          '사냥 전리품 판매 · 소비 · 강은호 고름',
+          ['사냥 전리품 판매', '소비', '캐릭터 고르기', '강은호'],
+          sources(huntLootOn(TODAY).flatMap((item) => (item.type === 'consumable' ? [getAssetImage(item.iconAssetId)] : []))),
+        ),
+        incomeScene('기타', ['기타']),
+        incomeScene('기타 · 메포', ['기타', '메포']),
+      ]),
+    ],
+    [
+      board('web-cashbook-income-edit', '가계부 · 수입 고치기', [
+        modalScene('사냥 · 직접 입력', <RecordModal kind="income" editing={{ kind: 'income', record: HUNT.record }} />),
+        modalScene('아이템 판매', EDIT_ITEM_SALE),
+      ]),
+    ],
+    [board('web-cashbook-amount', '가계부 · 입력 방식 · 금액 입력', [modalScene('판매 대금 칸에 들어가면', EDIT_ITEM_SALE, { focus: { label: '판매 대금' } })])],
+    [
+      board('web-cashbook-item-name', '가계부 · 입력 방식 · 아이템 이름 입력', [
+        modalScene('맞는 아이템이 있는 이름', EDIT_ITEM_SALE, { focus: { label: '판매 아이템', text: '익셉셔널' } }),
+        modalScene('목록에 없는 이름', EDIT_ITEM_SALE, { focus: { label: '판매 아이템', text: '크로노스 망토' } }),
+      ]),
+    ],
+    [
+      board('web-cashbook-spend-catalog', '가계부 · 지출 추가 · 항목', [
+        spendScene('컨텐츠', ['컨텐츠'], catalogImages('content')),
+        spendScene('이벤트·BM', ['이벤트·BM'], catalogImages('event_bm')),
+        spendScene('버프', ['버프'], catalogImages('buff')),
+        spendScene('주문서', ['주문서'], catalogImages('scroll')),
+      ]),
+    ],
+    [
+      board('web-cashbook-spend-form', '가계부 · 지출 추가 · 폼', [
+        spendScene('하이마운틴', ['컨텐츠', '하이마운틴'], sources([appImage('selazar_coin')])),
+        spendScene('몬스터 파크', ['컨텐츠', '몬스터 파크']),
+        spendScene('보스 킬러 비약', ['버프', '보스 킬러 비약']),
+        spendScene('매지컬 주문서 · 강은호 고름', ['주문서', '매지컬 주문서', '캐릭터 고르기', '강은호']),
+        spendScene('아이템 구매', ['아이템 구매']),
+      ]),
+    ],
+    [
+      board('web-cashbook-spend-form-more', '가계부 · 지출 추가 · 폼 · 이어서', [
+        spendScene('심볼 강화', ['심볼 강화']),
+        spendScene('헥사 매트릭스', ['헥사 매트릭스']),
+        spendScene('기타', ['기타']),
+        spendScene('주간 보스 수입 이전', ['주간 보스 수입 이전']),
+        spendScene('메소마켓 환전 수수료', ['메소마켓 환전 수수료']),
+      ]),
+    ],
+  ],
+}

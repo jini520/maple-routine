@@ -374,14 +374,17 @@ export function mergeIndex(current, index) {
 }
 
 /**
- * 칸을 모두 HTML 로 그려 칸이 쓰는 서버 그림 파일을 모은다
+ * 칸을 모두 HTML 로 그려 칸이 쓰는 서버 그림 파일을 모은다. 누르거나 초점을 준 뒤에야 서는 그림은 장면이 적은 주소(`images`)에서 모은다
  * @returns 그림 파일 이름(`<sha256>.webp`) 목록
  */
-function canvasGameImages(loaded) {
+export function canvasGameImages(loaded) {
   const files = new Set()
   for (const board of loaded.pages.flatMap((page) => page.rows.flat())) {
     for (const cell of loaded.layout(board).cells) {
       for (const match of loaded.renderCell(cell).matchAll(GAME_IMAGE)) files.add(match[1])
+    }
+    for (const src of board.items.flatMap((item) => item.images ?? [])) {
+      for (const match of src.matchAll(GAME_IMAGE)) files.add(match[1])
     }
   }
   return [...files].sort()
