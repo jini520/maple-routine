@@ -44,7 +44,7 @@ docs/
 | `notifications` | [features/notifications.md](./features/notifications.md) | 로컬 알림 · 공지 푸시 | [[ADR-056]] |
 | `live-update` | [features/live-update.md](./features/live-update.md) | OTA 업데이트 | [[ADR-011]] · [[ADR-012]] |
 | `splash` | [features/splash.md](./features/splash.md) | 스플래시 · 앱 아이콘 | [[ADR-013]] |
-| `ads` | [features/ads.md](./features/ads.md) | 광고 | [[ADR-014]] |
+| `ads` | [features/ads.md](./features/ads.md) | 광고 | [[ADR-014]] · [[ADR-470]] |
 | `site` | [features/site.md](./features/site.md) | 안내 사이트 | [[ADR-015]] |
 
 ## 공통 토대

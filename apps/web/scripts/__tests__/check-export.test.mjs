@@ -1,6 +1,7 @@
 // 내보낸 정적 파일 검사. 외부 스크립트가 없는지(브라우저 저장소의 로그인 정보를 다른 스크립트가 읽지 못하게), 테마 스크립트와
 // 로그인 표시 스크립트가 본문보다 먼저 도는지, 앱의 개발자 키가 웹 번들에 들지 않았는지 본다.
-import { checkCss, checkHtml, checkSecrets, developerKeys } from '../check-export.mjs'
+import { AD_PATHS } from '../../src/features/ads/ad-placement'
+import { AD_PAGES, checkCss, checkHtml, checkSecrets, developerKeys } from '../check-export.mjs'
 
 const SIGNED_IN = "<script>(function () { window.location.replace('/today'); })();</script>"
 const THEME = `${SIGNED_IN}<script>(function () { var root = document.documentElement; root.dataset.theme = "dark"; })();</script>`
@@ -40,6 +41,36 @@ describe('내보낸 HTML', () => {
 
   it('바깥으로 나가는 링크(a)는 부르는 파일이 아니라 통과한다', () => {
     expect(checkHtml(page(THEME, '<a href="https://github.com/jini520/maple-routine/issues">GitHub Issues</a>'))).toEqual([])
+  })
+})
+
+describe('광고 스크립트', () => {
+  const AD_SCRIPT =
+    '<script async="" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1234567890123456" crossorigin="anonymous"></script>'
+
+  it('다른 출처 가운데 Google 광고 스크립트 하나는 허락한다', () => {
+    expect(checkHtml(page(`${THEME}${AD_SCRIPT}`), 'today')).toEqual([])
+  })
+
+  it('광고 스크립트의 출처를 흉내 낸 다른 출처는 잡는다', () => {
+    const html = page(`${THEME}<script src="https://pagead2.googlesyndication.com.example.com/pagead/js/adsbygoogle.js"></script>`)
+
+    expect(checkHtml(html, 'today')).toEqual([
+      '다른 출처의 스크립트: https://pagead2.googlesyndication.com.example.com/pagead/js/adsbygoogle.js',
+    ])
+  })
+
+  // 넥슨 로그인에서 돌아오는 페이지는 주소에 로그인을 마무리하는 값이 실려 와, 광고 스크립트가 그 값을 읽을 수 있다. 404 는 오류 페이지라
+  // AdSense 가 광고를 금지한다
+  it('광고를 띄우는 페이지가 아닌 HTML 에 광고 스크립트가 있으면 잡는다', () => {
+    expect(['auth/nexon', 'settings/app', '404', '_not-found'].map((name) => checkHtml(page(`${THEME}${AD_SCRIPT}`), name))).toEqual(
+      Array(4).fill(['광고를 띄우지 않는 페이지에 광고 스크립트가 있다']),
+    )
+  })
+
+  // 한쪽만 고치면 검사가 광고를 띄우는 페이지의 광고 스크립트를 잡거나, 띄우지 않는 페이지의 것을 놓친다
+  it('광고를 띄우는 페이지가 웹의 광고 판정과 같다', () => {
+    expect([...AD_PAGES].sort()).toEqual(AD_PATHS.map((path) => (path === '/' ? 'index' : path.slice(1))).sort())
   })
 })
 

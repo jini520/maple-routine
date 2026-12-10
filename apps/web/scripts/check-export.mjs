@@ -2,7 +2,8 @@
 //
 // 넷을 본다.
 //   1. 다른 출처의 스크립트 · 스타일시트 · CSS 의 url 이 없다. 로그인 정보가 브라우저 저장소에 있어 그 페이지에서 도는 스크립트는 모두
-//      그것을 읽을 수 있고, 정적 파일만 내는 웹이 다른 서버에 기대지 않게 하려는 것이다
+//      그것을 읽을 수 있고, 정적 파일만 내는 웹이 다른 서버에 기대지 않게 하려는 것이다. Google 광고 스크립트 하나만 허락하고, 광고를
+//      띄우지 않는 페이지에는 그것도 없다
 //   2. 테마를 거는 스크립트가 `<head>` 에 있다. 본문을 그리기 전에 돌아야 첫 화면이 다른 색으로 깜빡이지 않는다
 //   3. 로그인한 채로 둔 브라우저의 `/` 를 today 로 보내는 스크립트가 `<head>` 에 있다. 본문을 그리기 전에 돌아야 비로그인 홈이 보였다가
 //      넘어가지 않는다
@@ -13,17 +14,47 @@ import { basename, join } from 'node:path'
 /** 다른 출처를 가리키는 주소. `https://` · `http://` 와 출처를 생략한 `//` 다 */
 const FOREIGN = /^(?:[a-z][a-z0-9+.-]*:)?\/\//i
 
+/** 허락하는 다른 출처의 스크립트. Google 광고 스크립트다 */
+const AD_SCRIPT = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?'
+
+/**
+ * 광고를 띄우는 페이지의 HTML 파일 이름(`.html` 뺌). `src/features/ads/ad-placement.ts` 의 `AD_PATHS` 와 같아야 한다. 다른 HTML(넥슨 로그인에서
+ * 돌아오는 페이지 · 설정 · 404)에 광고 스크립트가 있으면 잡는다
+ */
+export const AD_PAGES = [
+  'index',
+  'today',
+  'boss',
+  'content',
+  'appointments',
+  'profit',
+  'cashbook',
+  'cashbook/trades',
+  'stats',
+  'settings',
+  'utility',
+  'utility/boss-profit-calculator',
+  'utility/item-split',
+  'utility/maspi',
+]
+
 /** 테마 스크립트임을 알아보는 글자. `src/theme/theme-boot.ts` 의 스크립트가 문서에 테마를 거는 자리다 */
 const THEME_MARK = 'root.dataset.theme'
 
 /** 로그인 표시 스크립트임을 알아보는 글자. `src/storage/signed-in-mark.ts` 의 스크립트가 today 로 보내는 자리다 */
 const SIGNED_IN_MARK = "location.replace('/today')"
 
-/** HTML 한 장의 어긋난 것 */
-export function checkHtml(html) {
+/**
+ * HTML 한 장의 어긋난 것.
+ *
+ * @param page `out/` 아래 HTML 파일 이름(`.html` 뺌)
+ */
+export function checkHtml(html, page) {
   const problems = []
   for (const [, src] of html.matchAll(/<script\b[^>]*\bsrc="([^"]*)"/gi)) {
-    if (FOREIGN.test(src)) problems.push(`다른 출처의 스크립트: ${src}`)
+    if (src.startsWith(AD_SCRIPT)) {
+      if (!AD_PAGES.includes(page)) problems.push('광고를 띄우지 않는 페이지에 광고 스크립트가 있다')
+    } else if (FOREIGN.test(src)) problems.push(`다른 출처의 스크립트: ${src}`)
   }
   for (const [tag] of html.matchAll(/<link\b[^>]*>/gi)) {
     const href = /\bhref="([^"]*)"/i.exec(tag)?.[1]
@@ -84,7 +115,7 @@ function main() {
   const problems = files.flatMap((file) => {
     const text = /\.(html|css|js|txt|json)$/.test(file) ? readFileSync(file, 'utf8') : ''
     const found = [
-      ...(file.endsWith('.html') ? checkHtml(text) : file.endsWith('.css') ? checkCss(text) : []),
+      ...(file.endsWith('.html') ? checkHtml(text, file.slice(out.length + 1, -'.html'.length)) : file.endsWith('.css') ? checkCss(text) : []),
       ...checkSecrets(text, keys),
     ]
     return found.map((problem) => `${file.slice(out.length + 1)}: ${problem}`)
