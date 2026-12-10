@@ -12,6 +12,7 @@ import { page as content } from './content-scheduler'
 import { page as entry } from './entry'
 import { page as landing } from './landing'
 import { page as settings } from './settings'
+import { page as utility } from './utility'
 import { page as party } from './party-appointments'
 import { page as inventory } from './inventory'
 import { page as stats } from './stats'
@@ -19,7 +20,7 @@ import { page as today } from './today'
 import { page as trades } from './trade-history'
 
 /** 캔버스에 그리는 웹 페이지. 페이지 정의를 더하면 여기에 페이지 표의 차례로 더한다 */
-export const PAGES: readonly CanvasPage[] = [landing, entry, today, party, content, boss, profit, cashbook, trades, stats, inventory, settings]
+export const PAGES: readonly CanvasPage[] = [landing, entry, today, party, content, boss, profit, cashbook, trades, stats, inventory, settings, utility]
 
 const BOARDS = new Map<string, BoardDefinition>(PAGES.flatMap((page) => page.rows.flat()).map((board) => [board.id, board]))
 
