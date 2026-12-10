@@ -40,7 +40,7 @@ export interface CanvasPage {
   readonly modals?: readonly Scene[]
 }
 
-/** 캔버스 화면 하나의 세로 한도. 캔버스가 이보다 긴 화면을 그리지 않는다 */
+/** 캔버스가 받는 캔버스 화면의 가장 큰 세로 */
 export const BOARD_LIMIT = 8000
 
 /** 캔버스 화면의 둘레 여백 */
