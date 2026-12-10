@@ -12,6 +12,8 @@ import * as ReactDOM from 'react-dom'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
 
+import { NOTICE_KIND_LABELS } from '@maple-routine/core/features/notice/notice-display'
+
 import { VIEWPORT_HEIGHT } from '../../design-system/canvas/layout'
 import { ThemeScope } from '../../design-system/canvas/ThemeScope'
 import {
@@ -22,6 +24,7 @@ import {
   appFiles,
   buildCanvasFiles,
   buildScreensBundle,
+  canvasFileCount,
   canvasGameImages,
   checkScreens,
   loadCanvas,
@@ -133,8 +136,24 @@ describe('캔버스 화면', () => {
     expect(Object.keys(artboards).filter((file) => !file.startsWith(WEB_PREFIX))).toEqual([])
     expect(index.order).toEqual(Object.keys(index.boards))
     for (const html of Object.values(artboards)) expect(html).toContain(`component-from-global-scope="${SCREENS_NAMESPACE}.CanvasBoard"`)
-    expect(Object.keys(artboards).length).toBeLessThan(CANVAS_LIMITS.files / 4)
   }, 60_000)
+
+  // 캔버스 하나에 파일 512 개까지 둔다. 앱 캔버스 화면 · 게임 그림 · 두 디자인 시스템이 함께 들어서, 올리기 직전에 캔버스의 파일 목록으로 센다
+  it('웹 파일을 올린 뒤의 캔버스 파일 수는 다시 쓰는 웹 파일을 걷고, 앱과 함께 쓰는 게임 그림을 하나로 센다', () => {
+    const current = [
+      'canvas.json',
+      'today-parts.dc.html',
+      'web-old.dc.html',
+      'web/js/screens.js',
+      'web/js/screens.css',
+      'web/demo-images/adele.png',
+      'app/game-images/a.webp',
+      'ds/mapleweb/components/bundle.js',
+    ]
+    const built = ['web-new.dc.html', 'web/js/screens.js', 'web/js/screens.css', 'app/game-images/a.webp', 'app/game-images/b.webp']
+
+    expect(canvasFileCount(current, built)).toBe(9)
+  })
 
   // 두 스크립트가 한 색인을 고친다. 한쪽이 통째로 바꾸면 다른 쪽 페이지가 캔버스에서 사라진다
   it('색인을 합치면 앱 페이지 · 캔버스 화면 · 설치한 디자인 시스템을 남기고, 웹 것만 바꿔 앱 뒤에 둔다', () => {
@@ -523,5 +542,46 @@ describe('Web/컨텐츠 스케줄러', () => {
     expect(scenes.length).toBeGreaterThanOrEqual(2)
     expect(scenes.map(({ names }) => names.at(-1))).toEqual(scenes.map(() => '닫기'))
     expect(missingFirstPress(scenes)).toEqual([])
+  })
+})
+
+describe('Web/더보기', () => {
+  /** 더보기 페이지의 라이트 열 칸 하나를 그린 HTML */
+  function moreCell(scene) {
+    const page = loaded.pages.find((entry) => entry.name === 'Web/더보기')
+    if (page === undefined) throw new Error('Web/더보기 페이지 정의가 없다')
+    const cell = page.rows
+      .flat()
+      .flatMap((board) => loaded.layout(board).cells)
+      .find((entry) => entry.key === `light-${scene}`)
+    if (cell === undefined) throw new Error(`칸이 없다: ${scene}`)
+    return loaded.renderCell(cell)
+  }
+
+  /** 공지 링크(`NoticeLink`)가 단추로 그린 줄의 글. 제목과 발행일이다 */
+  function noticeRows(html) {
+    return [...html.matchAll(/<button type="button" class="text-left [^"]*">(.*?)<\/button>/g)].map((match) => textOf(match[1]))
+  }
+
+  // 더보기의 NOTICE 줄과 소식 전체 창은 한 공지 묶음을 그린다. 장면마다 공지를 따로 적으면 두 장면의 공지가 갈린다
+  it('더보기 맨 위의 NOTICE 세 줄은 소식 전체 · NOTICE 장면의 첫 세 줄과 같다', () => {
+    const more = moreCell('더보기')
+    const section = more.slice(more.indexOf(`aria-label="${NOTICE_KIND_LABELS.app}"`))
+    const lines = noticeRows(section.slice(0, section.indexOf('</section>')))
+    const list = moreCell('소식 전체 · NOTICE')
+    const listed = noticeRows(list.slice(list.indexOf('role="dialog"')))
+
+    expect(listed.length).toBeGreaterThan(3)
+    expect(lines).toEqual(listed.slice(0, 3))
+  })
+
+  // 설정의 배지는 캐릭터 관리에서 고른 캐릭터 수다. 따로 적으면 배지와 목록의 수가 갈린다
+  it('설정의 캐릭터 관리 배지 수는 캐릭터 관리 장면의 선택된 캐릭터 줄 수와 같다', () => {
+    const settings = textOf(moreCell('설정'))
+    const manage = moreCell('캐릭터 관리')
+    const selected = manage.slice(manage.indexOf('aria-label="선택된 캐릭터"')).match(/<li draggable="true"/g) ?? []
+
+    expect(selected.length).toBeGreaterThan(0)
+    expect(settings).toContain(`캐릭터 관리 ${selected.length}개`)
   })
 })

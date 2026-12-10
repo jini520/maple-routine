@@ -101,7 +101,7 @@ const ACCOUNTS = sortAccountSummaries(
 )
 
 /** 캐릭터 설정의 관리 상태. 배선이 `useCharacterManage` 에서 받는 값이다 */
-const MANAGE: CharacterManageController = {
+export const MANAGE: CharacterManageController = {
   accounts: ACCOUNTS,
   accountGroups: {},
   portraitByAccountId: Object.fromEntries(

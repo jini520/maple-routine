@@ -231,13 +231,13 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "cabccffb08bf26a2"
+      "hash": "8007ece957cca034"
     },
     "Web/비로그인": {
       "hash": "fbf40b4e2f783036"
     },
     "Web/진입": {
-      "hash": "82d784fdaa8ff50a"
+      "hash": "3d253f618513781c"
     },
     "Web/today": {
       "hash": "a900f6526d779031"
@@ -266,7 +266,9 @@
     "Web/인벤토리": {
       "hash": "41561bb07a0c53fb"
     },
-    "Web/더보기": "pending",
+    "Web/더보기": {
+      "hash": "8a99c50d5a5d2915"
+    },
     "Web/유틸리티": "pending",
     "Web/Modal": "pending"
   }
