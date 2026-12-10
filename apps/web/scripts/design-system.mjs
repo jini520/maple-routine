@@ -40,12 +40,12 @@ const PUBLIC_IMAGE = /(['"])\/((?:landing|nexon|cursors)\/[\w.-]+\.(?:png|webp))
 const PUBLIC_CSS_IMAGE = /url\((['"]?)\/((?:landing|nexon|cursors)\/[\w.-]+\.(?:png|webp))\1\)/g
 
 /** 운영 서버의 게임 그림 파일. `packages/core/server/base-url.ts` 의 `SERVER_ORIGIN` 아래 `assets/` 에 있다 */
-const GAME_IMAGE = /game-images\/([0-9a-f]{64}\.(?:png|webp|jpg))/g
+export const GAME_IMAGE = /game-images\/([0-9a-f]{64}\.(?:png|webp|jpg))/g
 const GAME_IMAGE_ORIGIN = 'https://api.mapleroutine.store/assets/'
 
 const MIME = { '.png': 'image/png', '.webp': 'image/webp' }
 
-function walk(dir, keep) {
+export function walk(dir, keep) {
   const out = []
   for (const name of readdirSync(dir).sort()) {
     const path = join(dir, name)
@@ -58,7 +58,7 @@ function walk(dir, keep) {
   return out
 }
 
-const isSource = (name) => /\.tsx?$/.test(name) && !/\.(test|spec)\.tsx?$/.test(name)
+export const isSource = (name) => /\.tsx?$/.test(name) && !/\.(test|spec)\.tsx?$/.test(name)
 
 /** 부품 이름. 대문자로 시작하고 소문자가 이어진다. `WEB_THEME_LABELS` 같은 상수는 빠진다 */
 const COMPONENT_NAME = /^[A-Z][a-z0-9]\w*$/
@@ -270,17 +270,20 @@ export function checkRecord(webRoot, record) {
 }
 
 /** react · react-dom 을 아티팩트가 먼저 실은 `window.React` · `window.ReactDOM` 으로 돌리는 esbuild 플러그인 */
-const reactGlobals = {
+export const reactGlobals = {
   name: 'react-globals',
   setup(b) {
     b.onResolve({ filter: /^react(-dom)?(\/client|\/jsx-runtime|\/jsx-dev-runtime)?$/ }, (args) => ({ path: args.path, namespace: 'react-global' }))
     b.onLoad({ filter: /.*/, namespace: 'react-global' }, (args) => {
       if (args.path.startsWith('react/jsx')) {
-        // 아티팩트는 React 를 전역 하나로 실어서 jsx 런타임을 createElement 로 대신한다. key 는 세 번째 인자로 온다
+        // 아티팩트는 React 를 전역 하나로 실어서 jsx 런타임을 createElement 로 대신한다. key 는 세 번째 인자로 온다.
+        // jsxs 의 자식 배열은 정적이라 인자로 풀어 넘긴다. 배열째 넘기면 React 가 자식마다 key 경고를 낸다
         const contents =
           'const R = window.React; export const Fragment = R.Fragment;' +
           'export function jsx(type, props, key) { return R.createElement(type, key === undefined ? props : { ...props, key }) }' +
-          'export const jsxs = jsx; export const jsxDEV = jsx;'
+          'export function jsxs(type, props, key) { const { children, ...rest } = props;' +
+          ' return R.createElement(type, key === undefined ? rest : { ...rest, key }, ...children) }' +
+          'export const jsxDEV = jsx;'
         return { contents, loader: 'js' }
       }
       return { contents: `module.exports = window.${args.path.startsWith('react-dom') ? 'ReactDOM' : 'React'}`, loader: 'js' }
@@ -298,7 +301,7 @@ const reactOnlyGlobal = {
 }
 
 /** `next/link` 를 보통 링크로 바꾸는 플러그인. 아티팩트에는 Next 의 라우터가 없다 */
-function nextLinkPlugin(webRoot) {
+export function nextLinkPlugin(webRoot) {
   return {
     name: 'next-link',
     setup(b) {
@@ -316,7 +319,7 @@ function nextLinkPlugin(webRoot) {
 }
 
 /** 게임 데이터 표가 빈 값 대신 fixture 로 시작하게 하는 플러그인. 웹 jest 의 `moduleNameMapper` 와 같은 바꿔치기다 */
-function gameDataFixturePlugin(webRoot) {
+export function gameDataFixturePlugin(webRoot) {
   const fixture = join(webRoot, '..', '..', 'packages', 'core', '__fixtures__', 'game-data', 'initial.ts')
   return {
     name: 'game-data-fixture',
@@ -332,7 +335,7 @@ function dataUri(webRoot, rel) {
 }
 
 /** 부품 소스의 `public/` 그림 경로를 data URI 로 바꾸는 플러그인 */
-function publicImagePlugin(webRoot) {
+export function publicImagePlugin(webRoot) {
   const src = join(webRoot, 'src')
   return {
     name: 'public-images',
@@ -349,10 +352,10 @@ function publicImagePlugin(webRoot) {
   }
 }
 
-const NODE_ENV = { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' }
+export const NODE_ENV = { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' }
 
 /** 묶음과 카드가 같이 쓰는 esbuild 설정. `process.env` 는 비워 넥슨 키 같은 값이 들어가지 않게 한다 */
-function baseOptions(webRoot) {
+export function baseOptions(webRoot) {
   return {
     bundle: true,
     format: 'iife',
@@ -367,7 +370,7 @@ function baseOptions(webRoot) {
   }
 }
 
-function checkInlineSafe(text, name) {
+export function checkInlineSafe(text, name) {
   // 아티팩트가 묶음과 카드를 `<script>` 안에 그대로 넣기도 해서, 이 둘이 있으면 문서가 거기서 끊긴다
   if (/<\/script|<!--/i.test(text)) throw new Error(`${name} 에 </script 나 <!-- 가 있다`)
 }
@@ -629,7 +632,7 @@ export function buildDocs(webRoot) {
   return { types: types.join('\n'), readmes }
 }
 
-async function downloadGameImages(files, dir) {
+export async function downloadGameImages(files, dir) {
   mkdirSync(dir, { recursive: true })
   for (const file of files) {
     const path = join(dir, file)

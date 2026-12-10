@@ -9,15 +9,21 @@ import { SOL_ERDA_FRAGMENT_ITEM_KEY, type InventoryItem } from '@maple-routine/c
 import type { MapleCharacter } from '@maple-routine/core/types/character'
 
 /**
- * 아티팩트 `project/` 폴더의 주소. 묶음(`components/bundle.js`)이 `<script src>` 로 실리면 그 주소에서, 카드처럼 글로 실리면 카드
- * 문서(`components/<부품>/preview.html`)에서 두 단계 위다
+ * 그림 폴더(`demo-images/`)가 든 폴더의 주소. 묶음이 `<script src>` 로 실리면 그 주소에서 한 단계 위, 카드처럼 글로 실리면 카드
+ * 문서(`components/<부품>/preview.html`)에서 두 단계 위다. 화면 캔버스는 묶음을 `blob:` 주소로 실어서 묶음 자리를 알 수 없으므로,
+ * 캔버스 실행 파일(`artifact-type/`)과 같은 판 폴더에서 웹 화면 그림을 둔 `project/web/` 이다
  */
 export const DESIGN_BASE = designBase()
 
 function designBase(): string {
   const script = typeof document === 'undefined' ? null : document.currentScript
-  if (script !== null && 'src' in script && script.src !== '') return new URL('../', script.src).href
-  return '../../'
+  if (script === null || !('src' in script) || script.src === '') return '../../'
+  // blob: 주소는 상대 주소의 기준이 될 수 없어서 new URL 이 던진다. 캔버스 파일은 그 판 폴더의 project/ 에서만 내준다
+  if (script.src.startsWith('blob:')) {
+    const runtime = Array.from(document.scripts).find((element) => element.src.includes('/artifact-type/'))
+    return runtime === undefined ? 'web/' : new URL('../project/web/', runtime.src).href
+  }
+  return new URL('../', script.src).href
 }
 
 /** 첫째 메이플 ID. 넥슨 ID 로그인 계정이다 */

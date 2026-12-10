@@ -1,0 +1,30 @@
+{
+  "frame": [
+    "layout.tsx",
+    "web-shell.tsx",
+    "site-top-bar.tsx",
+    "site-notice-bar.tsx",
+    "site-notice-modals.tsx",
+    "site-release-notes.tsx",
+    "site-footer.tsx",
+    "site-ads.tsx",
+    "ads.txt/route.ts",
+    "inventory/account-actions.tsx"
+  ],
+  "pages": {
+    "Web/비로그인": { "file": "landing", "owns": ["page.tsx"] },
+    "Web/진입": { "file": "entry", "owns": ["auth/", "mvp-grade/", "onboarding/"] },
+    "Web/today": { "file": "today", "owns": ["today/"] },
+    "Web/파티 스케줄": { "file": "party-appointments", "owns": ["appointments/"] },
+    "Web/컨텐츠 스케줄러": { "file": "content-scheduler", "owns": ["content/"] },
+    "Web/보스 스케줄러": { "file": "boss-scheduler", "owns": ["boss/"] },
+    "Web/보스 수입": { "file": "boss-profit", "owns": ["profit/"] },
+    "Web/가계부": { "file": "cashbook", "owns": ["cashbook/page.tsx", "cashbook/cashbook-host.tsx", "ledger-loading.tsx"] },
+    "Web/거래 내역": { "file": "trade-history", "owns": ["cashbook/trades/"] },
+    "Web/통계": { "file": "stats", "owns": ["stats/"] },
+    "Web/인벤토리": { "file": "inventory", "owns": ["inventory/inventory-host.tsx"] },
+    "Web/더보기": { "file": "settings", "owns": ["settings/", "resumable-task/"] },
+    "Web/유틸리티": { "file": "utility", "owns": ["utility/"] },
+    "Web/Modal": { "file": "modal", "owns": [] }
+  }
+}

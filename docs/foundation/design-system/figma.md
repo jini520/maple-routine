@@ -14,7 +14,7 @@ Figma 에 그리지 않고 아티팩트에 그린다(`design-system.md` 의 `시
 |---|---|
 | [앱 디자인 시스템](https://claude.ai/artifact/CNafC8yboqATsuyXFtuWP8) | 직업 테마 여섯의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 글꼴 파일 셋(400 · 600 · 700). 앱 부품의 브라우저 판을 묶은 `components/bundle.js` 와 부품 폴더마다의 카드. 지금은 atoms 16개 · molecules 34개 · organisms 31개 · templates 4개이고, atoms 의 아이콘이 99개(lucide 93 · 직접 그린 6)다. 혼테일 · 검은마법사의 테마 배경 그림은 묶음에 들어 있어, `ThemeBackdrop` 카드에서 그 테마를 고르면 보인다 |
 | [웹 디자인 시스템](https://claude.ai/artifact/LF3mpXjgguafhjQYVXe8rq) | 라이트 · 다크의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 가변 글꼴 파일. 웹 부품 전부를 묶은 `components/bundle.js` 와 두 페이지 이상이 쓰는 부품의 미리보기 카드 |
-| [화면 캔버스](https://claude.ai/artifact/DU3JEGkAL22emoSUYnK1cu) | 앱 화면의 그림. Figma 화면 페이지 하나가 캔버스 페이지 하나이고, 섹션 하나가 캔버스 화면 하나다. 지금은 `App/today` · `App/파티 스케줄` · `App/컨텐츠 스케줄러` · `App/보스 스케줄러` · `App/보스 수입` · `App/가계부` · `App/통계` · `App/인벤토리` · `App/유틸리티` · `App/더보기` · `App/진입` · `App/Modal` 을 옮겨 앱 페이지를 모두 옮겼다. 앱 디자인 시스템이 설치되어 있다 |
+| [화면 캔버스](https://claude.ai/artifact/DU3JEGkAL22emoSUYnK1cu) | 앱 · 웹 화면의 그림. Figma 화면 페이지 하나가 캔버스 페이지 하나이고, 섹션 하나가 캔버스 화면 하나다. 앱은 `App/today` · `App/파티 스케줄` · `App/컨텐츠 스케줄러` · `App/보스 스케줄러` · `App/보스 수입` · `App/가계부` · `App/통계` · `App/인벤토리` · `App/유틸리티` · `App/더보기` · `App/진입` · `App/Modal` 을 옮겨 앱 페이지를 모두 옮겼다. 웹은 지금 `Web/today` 를 옮겼다. 앱 · 웹 디자인 시스템이 설치되어 있다 |
 
 - 토큰은 코드에서 만든 `tokens.json` 을 올린 것이다. 웹 부품 · 앱 부품의 브라우저 판과 카드도 코드에서 만든 묶음이다. 아티팩트 페이지에서 고치지 않는다. 다음에
   코드에서 다시 만들면 페이지에서 고친 값이 사라진다.
@@ -22,6 +22,8 @@ Figma 에 그리지 않고 아티팩트에 그린다(`design-system.md` 의 `시
   그래서 앱 토큰이나 앱 디자인 시스템을 다시 올리면 바뀐 파일(`tokens.json` · `fonts/` · `components/bundle.js` · `bundle.css`)을 아티팩트
   MCP 의 `copy_file` 로 캔버스의 같은 경로에 다시 옮기고, 캔버스 색인의 `designSystems` 기록에서 `version` 과 `copiedAt` 을 고친다. 캔버스의
   색 고르개 · 글자 스타일과 캔버스에 끼우는 공용 부품이 그 사본을 읽기 때문이다. 화면 묶음은 공용 부품을 따로 묶어서 사본을 읽지 않는다.
+  웹 디자인 시스템의 사본(`project/ds/mapleweb/`)도 같다. 웹 디자인 시스템을 다시 올리면 바뀐 파일(`tokens.json` · `fonts/` ·
+  `components/bundle.js` · `bundle.css` · `components/lib/`)을 옮기고 `designSystems` 의 그 기록을 고친다. 웹 화면 CSS 는 그 사본의 글꼴을 싣는다.
 - 아티팩트는 ASCII 테마 id 만 받아서 앱 테마에 id 를 붙였다(`mushmom` · `hontail` · `lete` · `ren` · `angelicbuster` · `blackmage`). 웹은
   `light` · `dark` 이고, 웹 CSS 가 다크를 고르는 `data-theme` 값과 같다.
 - Figma 의 `Foundations` 페이지와 변수 · 텍스트 스타일은 더 고치지 않는다. 토큰을 바꾸면 Figma 부품의 색과 글자는 옛 값으로 남는다.
@@ -214,8 +216,12 @@ node apps/mobile/scripts/design-canvas.mjs build /Volumes/MapleDev/tmp/<세션 i
    아델의 칸 그림(152 × 152)을 한 번 내려받아 올린 것이다. 앱의 칸은 넥슨이 동작마다 주는 그림인데 캔버스는 그 주소를 불러오지 못한다.
 2. `project/` 의 파일을 아티팩트 MCP 의 `publish_files`(mode `patch`)로 올린다. 없어진 캔버스 화면은 `remove` 로 걷는다. mode
    `replace` 로 올리지 않는다. `build` 가 만들지 않는 데모 그림이 지워진다.
-3. 마지막 호출에는 `project/canvas.json` 을 바로 전에 다시 읽어 `pages` · `boards` · `order` 를 `canvas-index.json` 의 값으로 바꿔 함께
-   올린다. `designSystems` 는 그대로 둔다.
+3. 마지막 호출에는 `project/canvas.json` 을 바로 전에 다시 읽어 `merge` 로 합친 것을 함께 올린다. `merge` 는 앱 페이지 · 캔버스 화면만
+   `canvas-index.json` 의 값으로 바꾸고, 웹 것(`web-` 로 시작)과 `designSystems` 는 남긴다.
+```bash
+node apps/mobile/scripts/design-canvas.mjs merge <받은 canvas.json> /Volumes/MapleDev/tmp/<세션 id>/canvas/canvas-index.json <폴더>/project/canvas.json
+```
+
 4. 캔버스를 열어 바꾼 페이지의 캔버스 화면이 테마마다 그려지는지 본다.
 5. 기록에 적는다. `Canvas` 와 정의가 있는 페이지의 항목에 지금 소스의 해시가 들어간다.
 
@@ -243,6 +249,53 @@ node apps/mobile/scripts/design-canvas.mjs record
 - 캔버스는 화면 묶음을 제가 싣는 React 18 로 그린다. 그래서 화면 판과 공용 부품의 브라우저 판은 React 18 에 있는 것만 쓰고, 함수 부품은
   `ref` 를 props 로 받지 않는다. React 18 은 함수 부품에 단 `ref` 를 넘기지 않아 그 ref 가 늘 비고, React 19 로 그리는 테스트와 디자인
   시스템 아티팩트에서는 드러나지 않는다. 받아야 하면 `probeRef` 처럼 다른 이름의 props 로 받는다.
+
+### 웹 화면 캔버스 다시 올리기
+
+웹 화면 코드(`apps/web/src/app/` 과 페이지가 그리는 `src/components/` 의 부품)를 바꾸면 그 페이지 정의를 맞추고 다시 올린다
+([[ADR-086]] 결정 15). 웹 부품을 바꾸면 웹 디자인 시스템과 함께, 그 부품을 그리는 웹 페이지도 다시 올린다. 저장소 루트에서 돌린다.
+
+```bash
+node apps/web/scripts/design-canvas.mjs status
+node apps/web/scripts/design-canvas.mjs build /Volumes/MapleDev/tmp/<세션 id>/canvas-web
+```
+
+| 경로 | 담는 것 |
+|---|---|
+| `web-<캔버스 화면 id>.dc.html` | 웹 캔버스 화면 하나. 웹 화면 묶음의 `CanvasBoard` 에 캔버스 화면 id 를 넘겨 끼운다 |
+| `web/js/screens.js` · `screens.css` | 페이지 정의 전부와 그것이 그리는 웹 부품의 묶음(전역 이름 `MapleWebScreens`)과, 웹 빌드와 같은 Tailwind 설정으로 컴파일한 CSS. CSS 가 칸 상자의 라이트 · 다크와 Pretendard 가변 글꼴을 싣는다 |
+| `app/game-images/` | 웹 칸이 그리는 보스 · 아이템 그림. 앱과 함께 쓰는 폴더라 앱에 없는 그림만 새로 올라간다 |
+
+1. `web/demo-images/` 의 데모 캐릭터 그림은 `build` 가 만들지 않는다. 웹 디자인 시스템의 `project/demo-images/` 에서 아티팩트 MCP 의
+   `copy_file` 로 옮겨 온다.
+2. `project/` 의 파일을 아티팩트 MCP 의 `publish_files`(mode `patch`)로 올린다. 없어진 웹 캔버스 화면은 `remove` 로 걷는다. 앱의 파일은
+   건드리지 않는다.
+3. 마지막 호출에는 `project/canvas.json` 을 바로 전에 다시 읽어 `merge` 로 합친 것을 함께 올린다. `merge` 는 웹 페이지 · 캔버스 화면
+   (`web-` 로 시작)만 바꾸고 앱 것과 `designSystems` 는 남긴다. 웹 페이지는 앱 페이지 뒤에 선다.
+
+```bash
+node apps/web/scripts/design-canvas.mjs merge <받은 canvas.json> /Volumes/MapleDev/tmp/<세션 id>/canvas-web/canvas-index.json <폴더>/project/canvas.json
+```
+
+4. 캔버스를 열어 바꾼 페이지의 캔버스 화면이 라이트 · 다크로 그려지는지 본다.
+5. 기록에 적는다. 웹 기록의 `Canvas` 와 정의가 있는 페이지의 항목에 지금 소스의 해시가 들어간다.
+
+```bash
+node apps/web/scripts/design-canvas.mjs record
+```
+
+- 웹은 화면 판을 따로 두지 않는다. 페이지 정의 `apps/web/design-system/canvas/<파일>.tsx` 가 웹 부품에 데모 값을 넣어 장면을 짠다.
+  배선 파일(`src/app/**/*-host.tsx`)이 스토어 · 쿼리에서 만드는 뷰 모델은 페이지 정의가 데모 값으로 만든다. 값은 Figma 화면에 그려 둔
+  그대로이고, Figma 와 웹 코드가 다르면 웹 코드를 따른다.
+- 페이지 장면은 `canvas/frame.tsx` 의 `WebPage` 에 넣어 상단 바 · 공지 줄 · 바닥글과 인벤토리 가방을 단다. 캔버스에는 창이 없어서
+  `canvas-page` 상자가 본문 최소 높이를 걷고 내용 높이로 그린다. 칸 높이는 Figma 프레임 높이에서 시작해, 같은 묶음을 그린 칸의 내용
+  높이로 맞춘다. 캔버스의 칸은 다른 도메인이라 브라우저 도구로 잴 수 없어서, `project/` 와 같은 폴더 모양으로 묶음 · CSS · 글꼴을 놓은
+  localhost 페이지에 그려 잰다.
+- 칸의 테마는 `light` · `dark` 이고, 칸 상자(`ThemeScope`)가 `data-theme` 을 단다. 웹 화면 CSS 가 웹 CSS 의 `:root` 와 다크 블록을 칸
+  상자에도 걸어 둔다.
+- 웹 화면 묶음도 캔버스의 React 18 로 그린다. 웹 부품의 함수 부품은 `ref` 를 props 로 받지 않는다.
+- 페이지가 맡는 `src/app/` 의 파일과 폴더는 `canvas/pages.json` 의 `owns` 에, 모든 페이지를 감싸는 배선(레이아웃 · 상단 바 · 공지 줄 ·
+  바닥글 · 광고)은 `frame` 에 적는다. 광고는 광고 단위 ID 가 없는 빌드처럼 그리지 않는다. 캔버스 묶음에는 광고 환경 변수가 없기 때문이다.
 
 ### 웹 디자인 시스템 다시 올리기
 
@@ -298,10 +351,13 @@ node apps/web/scripts/design-system.mjs record
 | `apps/mobile/scripts/design-canvas.mjs` | 화면 캔버스에 올릴 캔버스 화면 · 화면 묶음 · CSS 를 만들고, `Canvas` 와 페이지 항목의 해시를 기록에 적는다 |
 | `apps/mobile/design-system/screens/` · `canvas/` | 앱 화면의 화면 판과, 페이지 표(`pages.json`) · 페이지 정의 · 캔버스 화면의 배치(`layout.ts`) · 테마 상자(`ThemeScope.tsx`) · 장면 틀(`frame.tsx`) |
 | `apps/mobile/scripts/__tests__/design-canvas.test.mjs` | 정책 테스트. `src/app/` 의 파일마다 맡은 페이지가 있는지, 화면 판이 앱과 같은 경로 · 이름인지, 장면마다 그려지는지, 캔버스 화면이 한도 안인지, 탭 화면이 ＋ 스크림을 하단 바 뒤에 그리는지, 테마 상자가 토큰과 같은 색을 다는지, 묶음이 RN 을 싣지 않는지 본다 |
-| `apps/web/scripts/design-record.json` | 웹 디자인 시스템을 올린 때의 해시. 항목은 웹 토큰(`Tokens`) · 묶는 방법(`Bundle`) · 웹 부품 파일(`atoms/Button`)이다. `artifact` 는 웹 디자인 시스템 아티팩트의 slug |
+| `apps/web/scripts/design-record.json` | 웹 디자인 시스템을 올린 때의 해시. 항목은 웹 토큰(`Tokens`) · 묶는 방법(`Bundle`) · 웹 부품 파일(`atoms/Button`)이다. `artifact` 는 웹 디자인 시스템 아티팩트의 slug, `canvas` 는 화면 캔버스의 slug 이고, `screens` 는 웹 캔버스 페이지마다의 해시다 |
 | `apps/web/scripts/design-system.mjs` | 웹 디자인 시스템에 올릴 파일을 만들고, 해시를 계산하고 기록을 고치는 스크립트 |
 | `apps/web/scripts/design-tokens.mjs` | 웹 코드에서 웹 디자인 시스템의 `tokens.json` 을 만든다. `design-system.mjs` 가 부른다 |
 | `apps/web/scripts/__tests__/design-system.test.mjs` | 정책 테스트. 올린 뒤 바뀐 항목이 없는지, 공용 부품마다 카드가 있고 그려지는지, 묶음이 아티팩트 한도 안인지 본다 |
+| `apps/web/scripts/design-canvas.mjs` | 화면 캔버스에 올릴 웹 캔버스 화면 · 웹 화면 묶음 · CSS 를 만들고, 색인을 합치고, 웹 기록의 `Canvas` 와 페이지 항목의 해시를 적는다 |
+| `apps/web/design-system/canvas/` | 웹 페이지 표(`pages.json`) · 페이지 정의 · 캔버스 화면의 배치(`layout.ts`) · 테마 상자(`ThemeScope.tsx`) · 페이지 틀(`frame.tsx`) |
+| `apps/web/scripts/__tests__/design-canvas.test.mjs` | 정책 테스트. `src/app/` 의 파일마다 맡은 페이지가 있는지, 올린 뒤 바뀐 웹 페이지가 없는지, 장면마다 그려지는지, 칸 상자가 웹 토큰과 같은 색을 다는지, 묶음이 React 를 싣지 않는지 본다 |
 
 - 항목은 부품 폴더마다 하나(`atoms/Button`)이고, 토큰 세 파일은 `Foundations` 한 항목, 앱 디자인 시스템의 묶는 방법은 `Bundle` 한 항목이다.
 - 항목은 그림의 자리로 `part` 하나를 가진다. 앱 디자인 시스템의 카드 이름, 곧 부품 폴더 이름이다(`atoms/Icon` 은 `Icon`). `Foundations` 는
@@ -325,6 +381,10 @@ node apps/web/scripts/design-system.mjs record
   slug 다. 페이지 항목의 해시는 `pages.json` 에서 그 페이지가 맡거나(`owns`) 쓰는(`uses`) 앱 소스, `src/app/` 밖에서 읽는(`reads`) 파일, 같은
   경로의 화면 판, 페이지 정의와, 칸을 놓는 다른 페이지(`draws`)의 항목 해시를 본다. `Canvas` 는 `design-canvas.mjs` 와 `canvas/` 의 페이지 정의 밖 파일, `Bundle` 이 보는 파일, 공용 부품의 브라우저 판을 본다. 정의가
   없는 페이지는 `pending` 이다.
+- 웹 기록의 `screens` 는 웹 페이지마다 하나(`Web/today`)와 웹 캔버스를 만드는 방법 `Canvas` 하나다. 페이지 항목의 해시는 페이지 정의와
+  `owns` 의 `src/app/` 파일과, 그 둘에서 상대 경로 가져오기로 닿는 `src/components/` 파일을 본다. `Canvas` 는 웹 `design-canvas.mjs` ·
+  `design-system.mjs` · `canvas/` 의 페이지 정의 밖 파일 · `design-system/` 바로 아래 파일 · 웹 토큰 파일과, `frame` 의 배선과 거기서 닿는
+  부품을 본다.
 - 기록 파일을 `apps/mobile/src/components/` 에 두지 않는다. 그 바로 아래에는 계층 디렉터리만 둔다(`layer-dependencies.test.ts`). 해시를 계산하는
   함수를 스크립트와 테스트가 함께 써야 해서 셋을 `scripts/` 에 모았다.
 

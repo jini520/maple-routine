@@ -15,7 +15,7 @@ import { useThemeAppearance } from '../../design-system/theme'
 import themes from '../../src/data/job-themes.json'
 import { buildAppTokens } from '../app-tokens'
 import { CANVAS_DIR, SCREENS_DIR, appScreenFiles, readPages, screenFiles } from '../design-record.mjs'
-import { CANVAS_LIMITS, SCREENS_NAMESPACE, buildCanvasFiles, buildScreensBundle, buildScreensStyles, canvasAppImages, loadCanvas } from '../design-canvas.mjs'
+import { CANVAS_LIMITS, SCREENS_NAMESPACE, buildCanvasFiles, buildScreensBundle, buildScreensStyles, canvasAppImages, loadCanvas, mergeIndex } from '../design-canvas.mjs'
 import { POPOVER_GAP } from '../../src/components/molecules/Popover/popover-shape'
 import { resolveBottomBarSpace } from '../../src/lib/bottom-bar-metrics'
 import { FAB_LIFT_PX, resolveFabPlacement } from '../../src/lib/fab-metrics'
@@ -647,6 +647,44 @@ describe('캔버스 화면', () => {
     expect(index.pages.map((page) => page.name)).toEqual(loaded.pages.map((page) => page.name))
     expect(Object.keys(artboards).length).toBeLessThan(CANVAS_LIMITS.files / 4)
   }, 60_000)
+
+  // 앱과 웹 두 스크립트가 한 색인을 고친다. 한쪽이 통째로 바꾸면 다른 쪽 페이지가 캔버스에서 사라진다
+  it('색인을 합치면 웹 페이지 · 캔버스 화면 · 설치한 디자인 시스템을 남기고, 앱 것만 바꿔 앞에 둔다', () => {
+    const current = {
+      v: 3,
+      title: '메이플 루틴 화면',
+      pages: [
+        { id: 'page-1', name: 'App/옛 페이지' },
+        { id: 'web-page-1', name: 'Web/today' },
+      ],
+      boards: {
+        'old-parts.dc.html': { x: 0, y: 0, w: 10, h: 10, page: 'page-1' },
+        'web-today-page.dc.html': { x: 0, y: 0, w: 20, h: 20, page: 'web-page-1' },
+      },
+      order: ['old-parts.dc.html', 'web-today-page.dc.html'],
+      designSystems: [{ namespace: 'mapleapp' }, { namespace: 'mapleweb' }],
+    }
+    const index = {
+      pages: [{ id: 'page-1', name: 'App/today' }],
+      boards: { 'today-parts.dc.html': { x: 0, y: 0, w: 30, h: 30, page: 'page-1' } },
+      order: ['today-parts.dc.html'],
+    }
+
+    expect(mergeIndex(current, index)).toEqual({
+      v: 3,
+      title: '메이플 루틴 화면',
+      pages: [
+        { id: 'page-1', name: 'App/today' },
+        { id: 'web-page-1', name: 'Web/today' },
+      ],
+      boards: {
+        'today-parts.dc.html': { x: 0, y: 0, w: 30, h: 30, page: 'page-1' },
+        'web-today-page.dc.html': { x: 0, y: 0, w: 20, h: 20, page: 'web-page-1' },
+      },
+      order: ['today-parts.dc.html', 'web-today-page.dc.html'],
+      designSystems: [{ namespace: 'mapleapp' }, { namespace: 'mapleweb' }],
+    })
+  })
 })
 
 describe('테마 상자', () => {
