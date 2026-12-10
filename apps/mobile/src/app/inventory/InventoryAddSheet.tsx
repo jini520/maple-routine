@@ -11,7 +11,7 @@ import { BottomSheet } from '../../components/organisms/BottomSheet/BottomSheet'
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { openInputCard } from '@maple-routine/core/features/input-card/store'
 import { addToInventory } from '@maple-routine/core/features/inventory/actions'
-import { inventoryOwnerKeyOf, useInventoryAddForm } from '@maple-routine/core/features/inventory/add-form'
+import { inventoryOwnerKeyOf, useInventoryAddForm, useInventoryOwners } from '@maple-routine/core/features/inventory/add-form'
 import { catalogMatches, inventoryCatalog, type CatalogItem } from '@maple-routine/core/features/inventory/catalog'
 import { INVENTORY_FAILURES } from '@maple-routine/core/features/inventory/copy'
 import type { InventoryOwner } from '@maple-routine/core/features/inventory/load'
@@ -55,7 +55,7 @@ function OwnerOption(props: { owner: InventoryOwner; selected: boolean; testID: 
 /** @param props.catalog 고를 수 있는 아이템. 비우면 서버 아이템 표다 */
 export function InventoryAddSheet(props: { onClose: () => void; catalog?: readonly CatalogItem[] }): React.JSX.Element {
   const catalog = props.catalog ?? inventoryCatalog()
-  const form = useInventoryAddForm()
+  const form = useInventoryAddForm(useInventoryOwners())
   const { owners, item, draft } = form
   const [saving, setSaving] = useState(false)
 

@@ -4,19 +4,19 @@ import { saveIncomeRecord, saveIncomeRecords } from '@maple-routine/core/feature
 import { loadFragmentStorage, loadTrackedCharacters } from '@maple-routine/core/features/cashbook/records'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { addToInventory, editInventoryRemaining, removeInventoryRemaining, skipDrop } from '@maple-routine/core/features/inventory/actions'
-import { cellsOfInventoryTab, inventoryCellKeyOf, inventoryMenuOf, type InventoryCell, type InventoryTab } from '@maple-routine/core/features/inventory/cells'
+import { useInventoryOwners } from '@maple-routine/core/features/inventory/add-form'
+import { cellsOfInventoryTab, inventoryCellKeyOf, type InventoryCell, type InventoryTab } from '@maple-routine/core/features/inventory/cells'
 import { INVENTORY_FAILURES } from '@maple-routine/core/features/inventory/copy'
-import { inventoryItemNameOf } from '@maple-routine/core/features/inventory/item-look'
 import { useInventory } from '@maple-routine/core/features/inventory/query'
 import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useEffect, useRef, useState } from 'react'
 
 import { InventoryButton } from '../../components/atoms/InventoryButton'
-import { AnchoredPopover } from '../../components/molecules/AnchoredPopover'
 import type { CashbookCharacter } from '../../components/organisms/CashbookFields'
 import { DropPriceEntryModal } from '../../components/organisms/DropPriceEntryModal'
 import { FaqModal } from '../../components/organisms/FaqModal'
+import { InventoryCellMenu } from '../../components/organisms/InventoryCellMenu'
 import {
   HuntFragmentSaleModal,
   InventoryAddModal,
@@ -163,27 +163,7 @@ function InventoryWindowHost() {
       />
 
       {menu === null ? null : (
-        <AnchoredPopover
-          anchor={menuAnchor}
-          anchorRect={menu.rect}
-          label={`${inventoryItemNameOf(menu.cell.itemKey)} 메뉴`}
-          onClose={() => setMenu(null)}
-          className="w-[104px] rounded-xl p-[5px]"
-        >
-          <div role="menu" className="flex flex-col">
-            {inventoryMenuOf(menu.cell).map((label) => (
-              <button
-                key={label}
-                type="button"
-                role="menuitem"
-                onClick={() => choose(menu.cell, label)}
-                className={`flex h-8 items-center rounded-lg pr-3 pl-2.5 text-xs font-bold hover:bg-field ${label === '삭제' ? 'text-rise' : 'text-text'}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </AnchoredPopover>
+        <InventoryCellMenu cell={menu.cell} anchor={menuAnchor} anchorRect={menu.rect} onChoose={(label) => choose(menu.cell, label)} onClose={() => setMenu(null)} />
       )}
 
       {opened?.kind === 'dropSale' ? (
@@ -211,12 +191,16 @@ function InventoryWindowHost() {
           onClose={close}
         />
       ) : null}
-      {opened?.kind === 'add' ? (
-        <InventoryAddModal onSave={(item) => withFailure(INVENTORY_FAILURES.add, () => addToInventory(item))} onClose={close} />
-      ) : null}
+      {opened?.kind === 'add' ? <InventoryAddHost onClose={close} /> : null}
       {opened?.kind === 'faq' && faq !== null ? <FaqModal faq={faq} onClose={close} /> : null}
     </>
   )
+}
+
+/** 아이템 넣기 창. 고를 메이플 ID · 월드 보기를 읽어 창에 준다 */
+function InventoryAddHost({ onClose }: { readonly onClose: () => void }) {
+  const owners = useInventoryOwners()
+  return <InventoryAddModal owners={owners} onSave={(item) => withFailure(INVENTORY_FAILURES.add, () => addToInventory(item))} onClose={onClose} />
 }
 
 /** 사냥 조각 판매 창. 가계부 기록 창처럼 추적 캐릭터를 읽어 폼에 준다 */

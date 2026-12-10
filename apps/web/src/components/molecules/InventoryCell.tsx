@@ -11,7 +11,7 @@ import { CharacterFace } from './CharacterFace'
 const COUNT_HALO = '0 0 2px var(--color-bg), 0 0 1px var(--color-bg)'
 
 /** 칸이 읽어 주는 이름. 그림만 크게 서고 글자는 작게 붙어서, 이름이 칸의 모든 것을 말한다 */
-function cellLabelOf(cell: InventoryCell): string {
+export function cellLabelOf(cell: InventoryCell): string {
   return [
     inventoryItemNameOf(cell.itemKey),
     cell.tag,

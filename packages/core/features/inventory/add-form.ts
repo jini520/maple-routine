@@ -16,16 +16,34 @@ export function inventoryOwnerKeyOf(owner: Pick<InventoryOwner, 'accountId' | 'w
   return `${owner.accountId}|${owner.worldKey}`
 }
 
-/** @example const form = useInventoryAddForm() */
-export function useInventoryAddForm() {
+/**
+ * 넣기 창이 고를 메이플 ID · 월드 보기. 창을 열 때 한 번 읽고, 읽기 전과 실패하면 빈 목록이다
+ * @example const owners = useInventoryOwners()
+ */
+export function useInventoryOwners(): readonly InventoryOwner[] {
   const [owners, setOwners] = useState<readonly InventoryOwner[]>([])
-  const [ownerKey, setOwnerKey] = useState<string | null>(null)
-  const [item, setItem] = useState<CatalogItem | null>(null)
-  const [quantityText, setQuantityText] = useState('')
-
   useEffect(() => {
     void loadInventoryOwners(new Date()).then(setOwners, () => undefined)
   }, [])
+  return owners
+}
+
+/** 넣기 폼의 처음 값. 다 고른 창을 그리는 화면 캔버스가 준다 */
+export interface InventoryAddInitial {
+  readonly ownerKey: string
+  readonly item: CatalogItem
+  readonly quantityText: string
+}
+
+/**
+ * @param owners 고를 메이플 ID · 월드 보기
+ * @param initial 처음 값. 없으면 아무것도 고르지 않은 채 연다
+ * @example const form = useInventoryAddForm(useInventoryOwners())
+ */
+export function useInventoryAddForm(owners: readonly InventoryOwner[], initial?: InventoryAddInitial) {
+  const [ownerKey, setOwnerKey] = useState<string | null>(initial?.ownerKey ?? null)
+  const [item, setItem] = useState<CatalogItem | null>(initial?.item ?? null)
+  const [quantityText, setQuantityText] = useState(initial?.quantityText ?? '')
 
   const owner = owners.find((each) => inventoryOwnerKeyOf(each) === ownerKey) ?? null
   /** 수량 칸이 서는가. 아이템을 고른 뒤 소비 · 기타 · 캐시일 때만이다 */
