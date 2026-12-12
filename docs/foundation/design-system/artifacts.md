@@ -13,6 +13,7 @@
 |---|---|
 | [앱 디자인 시스템](https://claude.ai/artifact/CNafC8yboqATsuyXFtuWP8) | 직업 테마 여섯의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 글꼴 파일 셋(400 · 600 · 700). 앱 부품의 브라우저 판을 묶은 `components/bundle.js` 와 부품 폴더마다의 카드. 지금은 atoms 16개 · molecules 34개 · organisms 31개 · templates 4개이고, atoms 의 아이콘이 99개(lucide 93 · 직접 그린 6)다. 혼테일 · 검은마법사의 테마 배경 그림은 묶음에 들어 있어, `ThemeBackdrop` 카드에서 그 테마를 고르면 보인다 |
 | [웹 디자인 시스템](https://claude.ai/artifact/LF3mpXjgguafhjQYVXe8rq) | 라이트 · 다크의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 가변 글꼴 파일. 웹 부품 전부를 묶은 `components/bundle.js` 와 두 페이지 이상이 쓰는 부품의 미리보기 카드 |
+| [스토어 이미지 · 홍보 그림 1.0.15](https://claude.ai/artifact/MkMH3qxqiy1X8eyFH4Rh61) | 앱 스토어 · 구글 플레이 스크린샷 줄(아이폰 1242 · 1206, 아이패드, 듀오 외부 · 안쪽, 안드로이드 폰)과 그래픽, 홍보 사이트의 콜라주 넷과 `og.png`. 출시 버전마다 캔버스 하나를 둔다. 원본은 홍보 데모 브랜치(`feat-debug-demo-seed`)의 `scripts/demo-shots/compose/` 이고, PNG 는 같은 원본을 헤드리스 Chrome 으로 찍어 만든다([[ADR-086]] 결정 16). 만드는 순서는 그 브랜치의 `docs/features/store-images.md` 와 `docs/features/site.md` 의 `그림 바꾸기` 에 있다 |
 | [화면 캔버스](https://claude.ai/artifact/DU3JEGkAL22emoSUYnK1cu) | 앱 · 웹 화면의 지금 그림. 페이지는 앱 화면 11개(`App/today` · `App/파티 스케줄` · `App/컨텐츠 스케줄러` · `App/보스 스케줄러` · `App/보스 수입` · `App/가계부` · `App/통계` · `App/인벤토리` · `App/유틸리티` · `App/더보기` · `App/진입`)와 창 목록 `App/Modal`, 웹 화면 13개(`Web/today` · `Web/비로그인` · `Web/진입` · `Web/파티 스케줄` · `Web/컨텐츠 스케줄러` · `Web/보스 스케줄러` · `Web/보스 수입` · `Web/가계부` · `Web/거래 내역` · `Web/통계` · `Web/인벤토리` · `Web/더보기` · `Web/유틸리티`)와 창 목록 `Web/Modal` 이다. 섹션 하나가 캔버스 화면 하나이고, `Web/더보기` · `Web/유틸리티` 는 같은 종류의 섹션을 캔버스 화면 하나에 묶는다. 앱 · 웹 디자인 시스템이 설치되어 있다 |
 
 - 토큰은 코드에서 만든 `tokens.json` 을 올린 것이다. 웹 부품 · 앱 부품의 브라우저 판과 카드도 코드에서 만든 묶음이다. 아티팩트 페이지에서 고치지 않는다. 다음에
@@ -41,7 +42,7 @@
 | 파일 | 담는 것 |
 |---|---|
 | [`maple-routine`](https://www.figma.com/design/oq5yRBOIb81394vTeLMqrP/maple-routine) | 2026-12-10 까지의 디자인 시스템과 화면 그림. 모두 아티팩트로 옮겨 더 고치지 않는다. ADR 에 남은 시안 링크가 이 파일을 가리킨다 |
-| `maple-dpm`(`rNOtv7t7itFeM2XeL3fgsN`) | 스토어 이미지와 홍보 사이트. 내보내는 법은 `docs/features/site.md` 에 있다 |
+| `maple-dpm`(`rNOtv7t7itFeM2XeL3fgsN`) | v1.0.14 까지의 스토어 이미지와 홍보 사이트 그림. 1.0.15 부터는 위 표의 `스토어 이미지 · 홍보 그림` 캔버스에서 만들어 더 고치지 않는다 |
 | `maple-routine 아이템 시세 카드 일러스트`(`AVHMhYmLYJSRCvXKIQET0q`) | 그림 후보 |
 
 ## 구현한 시안 옮기기
