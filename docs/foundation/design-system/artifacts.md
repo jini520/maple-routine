@@ -42,7 +42,7 @@
 | 파일 | 담는 것 |
 |---|---|
 | [`maple-routine`](https://www.figma.com/design/oq5yRBOIb81394vTeLMqrP/maple-routine) | 2026-12-10 까지의 디자인 시스템과 화면 그림. 모두 아티팩트로 옮겨 더 고치지 않는다. ADR 에 남은 시안 링크가 이 파일을 가리킨다 |
-| `maple-dpm`(`rNOtv7t7itFeM2XeL3fgsN`) | v1.0.14 까지의 스토어 이미지와 홍보 사이트 그림. 1.0.15 부터는 아래 `스토어 이미지 · 홍보 그림` 캔버스에서 만들어 더 고치지 않는다 |
+| `maple-dpm`(`rNOtv7t7itFeM2XeL3fgsN`) | v1.0.14 까지의 스토어 이미지와 홍보 사이트 그림. 1.0.15 부터는 위 표의 `스토어 이미지 · 홍보 그림` 캔버스에서 만들어 더 고치지 않는다 |
 | `maple-routine 아이템 시세 카드 일러스트`(`AVHMhYmLYJSRCvXKIQET0q`) | 그림 후보 |
 
 ## 구현한 시안 옮기기
