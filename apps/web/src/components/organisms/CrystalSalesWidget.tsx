@@ -67,7 +67,7 @@ export function CrystalSalesWidget({
   readonly className?: string
 }) {
   return (
-    <WidgetPanel title="결정석 판매" gap={13} className={`min-h-[312px] ${className}`} trailing={<PageButtons page={page} pageCount={pageCount} onPage={onPage} />}>
+    <WidgetPanel title="결정석 판매" gap={13} className={className} trailing={<PageButtons page={page} pageCount={pageCount} onPage={onPage} />}>
       {mapleIds.length === 0 ? <p className="text-xs text-text-muted">집계할 기록이 없습니다</p> : null}
       {mapleIds.map((mapleId) => (
         <MapleIdBlock key={mapleId.accountId ?? 'all'} name={mapleId.name}>

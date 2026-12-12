@@ -276,7 +276,7 @@ describe('인사 줄', () => {
 })
 
 describe('today 본문', () => {
-  function body(party: readonly NextPartyView[]): string {
+  function body(party: readonly NextPartyView[], mapleIds: Partial<TodayViewModel> = {}): string {
     const view = {
       representative: null,
       sharedContentsByMapleId: [],
@@ -287,6 +287,7 @@ describe('today 본문', () => {
       unpricedCount: 0,
       resets: { daily: { atMs: 0 }, weekly: { atMs: 0 } },
       nextParty: [],
+      ...mapleIds,
     } as unknown as TodayViewModel
     return renderToStaticMarkup(<TodayBody view={view} fetchedAt={null} party={party} partyNowMs={0} />)
   }
@@ -298,6 +299,19 @@ describe('today 본문', () => {
 
     const some = body([OCCURRENCE])
     expect(some.indexOf('aria-label="다음 파티 스케줄"')).toBeLessThan(some.indexOf('aria-label="이번 주 수입"'))
+  })
+
+  // 판 높이를 정해 두면 메이플 ID 가 그보다 적은 계정에서 판 아래가 빈다. 메이플 ID 둘의 높이(312)를 최소 높이로 두었을 때 하나인 계정에서 129 가 비었다.
+  it('공유 컨텐츠와 결정석 판매 판은 메이플 ID 가 하나여도 높이를 정해 두지 않는다', () => {
+    const html = body([], {
+      sharedContentsByMapleId: [{ accountId: 'a', name: '주계정', groups: [] }],
+      crystalLimits: [{ accountId: 'a', name: '주계정', lines: [{ key: 'n', name: '일반 월드', cleared: 0, limit: 90 }] }],
+    })
+    for (const label of ['계정 및 메이플 ID 공유 컨텐츠', '결정석 판매']) {
+      const panel = new RegExp(`<section aria-label="${label}" class="([^"]*)"`).exec(html)
+      expect(panel?.[1]).toBeDefined()
+      expect(panel?.[1]).not.toMatch(/(^|\s)(min-)?h-/)
+    }
   })
 })
 
