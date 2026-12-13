@@ -44,7 +44,8 @@ export interface ContentStatus {
 /** 그림을 까는 유일한 일일 횟수 컨텐츠. 다른 일일 횟수 컨텐츠는 그림 없는 카드 */
 const MONSTER_PARK_KEY = 'monster_park'
 
-const QUEST_STATE_BADGES: Record<0 | 1 | 2, ContentBadge> = {
+/** 퀘스트 상태의 배지. 웹 타일은 이 셋을 글자 대신 모서리나 무표시로 그린다 */
+export const QUEST_STATE_BADGES: Readonly<Record<0 | 1 | 2, ContentBadge>> = {
   0: { label: '시작 안함', tone: 'idle' },
   1: { label: '진행 중', tone: 'active' },
   2: { label: '완료', tone: 'done' },

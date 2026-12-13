@@ -1,6 +1,6 @@
-// 웹 보스 스케줄러. 앱과 같은 목록 계산(core `boss-cards` · `manage-list`)을 카드 격자와 720 관리 창에 펼칠 때 웹에서 정한 것을 본다. 보스
-// 줄의 파티 알약과 상태 배지, 카드의 세 가지 안내, 관리 창의 고른 수 배지 · 흐린 줄 · 자동 모드의 `모든 보스 보기`, 파티 인원 창의 분배
-// 방식마다 서는 줄, 관리 창이 스토어 · 쿼리 없이 배선이 넘긴 값으로 그리는 것이다.
+// 웹 보스 스케줄러. 앱과 같은 목록 계산(core `boss-cards` · `manage-list`)을 캐릭터마다 가로 한 줄 판과 720 관리 창에 펼칠 때 웹에서 정한
+// 것을 본다. 보스 타일의 인원 큰 숫자 · `마감` 글자 · 완료 모서리 · 난이도 배지 크기, 판의 세 가지 안내, 관리 창의 고른 수 배지 · 흐린 줄 ·
+// 자동 모드의 `모든 보스 보기`, 파티 인원 창의 분배 방식마다 서는 줄, 관리 창이 스토어 · 쿼리 없이 배선이 넘긴 값으로 그리는 것이다.
 import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
 import type { PartyShares } from '@maple-routine/core/lib/boss/party-shares'
 import type { BossPartyShareColumns } from '@maple-routine/core/storage/boss-party-settings'
@@ -9,8 +9,7 @@ import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { Switch } from '../../atoms/Switch'
-import { BossRow } from '../../molecules/BossRow'
-import { BossSchedulerBody, type BossCardBodyView, type BossSchedulerState } from '../../templates/BossSchedulerBody'
+import { BossSchedulerBody, type BossCardBodyView, type BossRowView, type BossSchedulerState } from '../../templates/BossSchedulerBody'
 import { BossManageModal, BossManageWindow, type BossManageRowView, type BossManageSectionView, type BossManageSource } from '../BossManageModal'
 import { PartySizeModal } from '../PartySizeModal'
 
@@ -29,25 +28,62 @@ function card(cardBody: BossCardBodyView): BossSchedulerState {
   return { kind: 'cards', cards: [{ key: 'a', head: HEAD, body: cardBody }] }
 }
 
-describe('보스 줄', () => {
-  it('파티 알약은 둘 이상일 때만 선다. 혼자는 세지 않는다', () => {
-    const party = html(<BossRow name="스우" difficulty="hard" portraitAssetId={null} partySize={2} status={null} onEdit={noop} />)
-    const solo = html(<BossRow name="스우" difficulty="hard" portraitAssetId={null} partySize={1} status={null} onEdit={noop} />)
-    expect(party).toContain('2인')
-    expect(solo).not.toContain('1인')
+/** 주간 묶음 하나에 넣어 그린 보스 타일들 */
+function tiles(rows: readonly Partial<BossRowView>[]): string {
+  return body(
+    card({
+      kind: 'list',
+      sections: [
+        {
+          cycle: 'weekly',
+          label: '주간',
+          count: '0/12',
+          season: null,
+          rows: rows.map((row, index) => ({
+            key: `boss-${index}`,
+            name: '스우',
+            difficulty: 'hard',
+            portraitAssetId: null,
+            partySize: undefined,
+            status: null,
+            editable: true,
+            ...row,
+          })),
+        },
+      ],
+    }),
+  )
+}
+
+describe('보스 타일', () => {
+  it('인원은 둘부터 사람 아이콘과 큰 숫자 · `인` 으로 선다. 혼자는 세지 않는다', () => {
+    expect(tiles([{ partySize: 2 }])).toMatch(/text-base font-bold[^"]*">2<\/span><span class="[^"]*text-11[^"]*">인<\/span>/)
+    expect(tiles([{ partySize: 1 }])).not.toContain('>인</span>')
   })
 
-  it('마감은 완료와 다른 흐린 배지다. 초록으로 칠하면 잡은 것으로 읽힌다', () => {
-    const closed = html(<BossRow name="스우" difficulty="hard" portraitAssetId={null} partySize={undefined} status="closed" onEdit={noop} />)
-    const complete = html(<BossRow name="스우" difficulty="hard" portraitAssetId={null} partySize={undefined} status="complete" onEdit={noop} />)
-    expect(closed).toContain('마감')
-    expect(complete).toContain('완료')
-    expect(closed).not.toContain('bg-media-done')
-    expect(complete).toContain('bg-media-done')
+  it('마감은 모서리 없는 흐린 글자이고, 인원과 함께면 인원 왼쪽이다. 초록으로 칠하면 잡은 것으로 읽힌다', () => {
+    const markup = tiles([{ status: 'closed', partySize: 3 }])
+    expect(markup).toContain('마감')
+    expect(markup).not.toContain('aria-label="완료"')
+    expect(markup).not.toContain('bg-media-done-ink')
+    expect(markup.indexOf('마감')).toBeLessThan(markup.indexOf('>3</span>'))
   })
 
-  it('보스 표에 없는 보스의 줄은 누를 수 없다. 파티 설정을 저장할 key 가 없다', () => {
-    const markup = html(<BossRow name="알 수 없는 보스" difficulty="normal" portraitAssetId={null} partySize={undefined} status={null} />)
+  it('완료는 초록 모서리이고 그림과 글자를 흐린다', () => {
+    const markup = tiles([{ status: 'complete' }])
+    expect(markup).toContain('aria-label="완료"')
+    expect(markup).toContain('bg-media-done-ink')
+    expect(markup).toContain('opacity-45')
+  })
+
+  it('난이도 배지는 가장 작은 `xs` 이고 이름은 넘치면 말줄임표다', () => {
+    const markup = tiles([{}])
+    expect(markup).toContain('text-chip-xs')
+    expect(markup).toContain('truncate')
+  })
+
+  it('보스 표에 없는 보스의 타일은 누를 수 없다. 파티 설정을 저장할 key 가 없다', () => {
+    const markup = tiles([{ name: '알 수 없는 보스', editable: false }])
     expect(markup).toContain('disabled=""')
     expect(markup).not.toContain('파티 설정')
   })

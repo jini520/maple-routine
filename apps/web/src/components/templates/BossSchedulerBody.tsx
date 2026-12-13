@@ -1,32 +1,34 @@
 'use client'
 
-import type { BossCardStatus, WeeklySeasonState } from '@maple-routine/core/features/boss-scheduler/boss-cards'
+import { BOSS_CARD_STATUS_LABEL, type BossCardStatus, type WeeklySeasonState } from '@maple-routine/core/features/boss-scheduler/boss-cards'
+import { bossPortraitArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { PartyFilter } from '@maple-routine/core/features/boss-scheduler/store'
 import type { BossCycle, BossDifficulty } from '@maple-routine/core/types'
 import type { FaqSheetContent } from '@maple-routine/core/types/faq'
-import { Leaf, ListChecks, SlidersHorizontal } from 'lucide-react'
+import { Leaf, ListChecks, SlidersHorizontal, Users } from 'lucide-react'
 import Link from 'next/link'
 
 import { CHARACTER_MANAGE_HREF } from '../../navigation/settings-links'
+import { DifficultyBadge } from '../atoms/DifficultyBadge'
 import { IconBadge } from '../atoms/IconBadge'
 import { Spinner } from '../atoms/Spinner'
-import { BossRow } from '../molecules/BossRow'
+import { ScheduleTile, TileNameLine, TileNumber, TileWord } from '../molecules/ScheduleTile'
 import { Segment } from '../molecules/Segment'
-import { MasonryGrid } from '../organisms/MasonryGrid'
 import { PageTitleRow } from '../organisms/PageTitleRow'
 import {
   CardNotice,
   CharacterCardHead,
   CharacterUnavailableNotice,
-  GroupHeader,
   ScheduleCard,
+  TileGroup,
+  TileGroups,
   type CharacterCardHeadView,
 } from '../organisms/ScheduleCard'
 
 const FILTERS: readonly PartyFilter[] = ['all', 'solo', 'party']
 const FILTER_LABELS: Record<PartyFilter, string> = { all: '전체', solo: '솔로', party: '파티' }
 
-/** 보스 줄 하나 */
+/** 보스 타일 하나 */
 export interface BossRowView {
   readonly key: string
   readonly name: string
@@ -38,7 +40,7 @@ export interface BossRowView {
   readonly editable: boolean
 }
 
-/** 카드 안 묶음 하나(`월간` · `주간`) */
+/** 판 안 묶음 하나(`월간` · `주간`) */
 export interface BossSectionView {
   readonly cycle: BossCycle
   readonly label: string
@@ -48,7 +50,7 @@ export interface BossSectionView {
 }
 
 /**
- * 카드 내용.
+ * 판 내용.
  *
  * - `list`: 묶음 목록
  * - `empty`: 추적 · 등록이 없다는 안내(`list`)나 필터에 맞는 보스가 없다는 안내(`filter`)
@@ -72,20 +74,12 @@ export interface BossCardView {
  *
  * - `loading`: 추적 목록이나 첫 조회를 기다리는 동안
  * - `no-characters`: 추적 캐릭터가 없다
- * - `cards`: 카드 격자
+ * - `cards`: 캐릭터마다 판 하나
  */
 export type BossSchedulerState =
   | { readonly kind: 'loading' }
   | { readonly kind: 'no-characters' }
   | { readonly kind: 'cards'; readonly cards: readonly BossCardView[] }
-
-/** 줄 56 · 줄 사이 6 · 묶음 제목 17 · 제목 아래 6 · 묶음 사이 13 · 카드 여백 16 · 머리 44 · 머리 아래 13 */
-function estimateBossCardHeight(body: BossCardBodyView): number {
-  const frame = 16 * 2 + 44 + 13
-  if (body.kind !== 'list') return frame + 72
-  const groups = body.sections.map((section) => 17 + 6 + section.rows.length * 56 + Math.max(section.rows.length - 1, 0) * 6)
-  return frame + groups.reduce((sum, height) => sum + height, 0) + Math.max(groups.length - 1, 0) * 13
-}
 
 /** `주간` 제목 끝의 시즌 배지. 진행 수가 아니라 시즌 보스를 잡았는지라 흐린 수로 두지 않고 배지로 둔다 */
 function SeasonBadge({ state }: { readonly state: WeeklySeasonState }) {
@@ -124,28 +118,52 @@ function Loading() {
   )
 }
 
+/**
+ * 보스 타일. 왼쪽 아래에 난이도 배지와 이름, 오른쪽 위에 `마감` · `진행 불가` 와 2인 이상의 인원이다. 앱의 `BossCard` 자리다. 타일 전체가
+ * 파티 인원 창을 여는 버튼이고, 보스 표에 없는 보스는 파티 설정을 저장할 key 가 없어 누를 수 없다.
+ */
+function BossTile({ row, onEdit }: { readonly row: BossRowView; readonly onEdit: () => void }) {
+  const word = row.status === 'closed' || row.status === 'blocked' ? BOSS_CARD_STATUS_LABEL[row.status] : null
+  const party = row.partySize !== undefined && row.partySize > 1 ? row.partySize : null
+  return (
+    <ScheduleTile
+      art={bossPortraitArt(row.portraitAssetId)}
+      mark={row.status === 'complete' ? { tone: 'complete', label: BOSS_CARD_STATUS_LABEL.complete } : null}
+      meta={
+        <>
+          {word === null ? null : <TileWord label={word} />}
+          {party === null ? null : (
+            <span className="flex items-center gap-[3px]">
+              <Users aria-hidden="true" size={14} strokeWidth={2} className="shrink-0 text-media-ink drop-shadow-[0_1px_2px_rgb(0_0_0/0.8)]" />
+              <TileNumber value={String(party)} unit="인" />
+            </span>
+          )}
+        </>
+      }
+      action={{ label: row.editable ? `${row.name} 파티 설정` : row.name, onPress: row.editable ? onEdit : undefined }}
+    >
+      <TileNameLine lead={<DifficultyBadge difficulty={row.difficulty} size="xs" />}>{row.name}</TileNameLine>
+    </ScheduleTile>
+  )
+}
+
 function CardBody({ body, onEditBoss }: { readonly body: BossCardBodyView; readonly onEditBoss: (rowKey: string) => void }) {
   switch (body.kind) {
     case 'list':
       return (
-        <div className="flex flex-col gap-[13px]">
+        <TileGroups>
           {body.sections.map((section) => (
-            <section key={section.cycle} className="flex flex-col gap-1.5">
-              <GroupHeader label={section.label} count={section.count} trailing={section.season === null ? null : <SeasonBadge state={section.season} />} />
-              {section.rows.map((row) => (
-                <BossRow
-                  key={row.key}
-                  name={row.name}
-                  difficulty={row.difficulty}
-                  portraitAssetId={row.portraitAssetId}
-                  partySize={row.partySize}
-                  status={row.status}
-                  onEdit={row.editable ? () => onEditBoss(row.key) : undefined}
-                />
+            <TileGroup
+              key={section.cycle}
+              label={section.label}
+              count={section.count}
+              trailing={section.season === null ? null : <SeasonBadge state={section.season} />}
+              tiles={section.rows.map((row) => (
+                <BossTile key={row.key} row={row} onEdit={() => onEditBoss(row.key)} />
               ))}
-            </section>
+            />
           ))}
-        </div>
+        </TileGroups>
       )
     case 'empty':
       return <CardNotice icon={body.reason === 'filter' ? SlidersHorizontal : ListChecks} title={body.title} description={body.description} />
@@ -158,7 +176,7 @@ function CardBody({ body, onEditBoss }: { readonly body: BossCardBodyView; reado
 
 /**
  * 보스 스케줄러 본문. 앱의 `BossScreen` 과 같은 필터(`전체 · 솔로 · 파티`)와 같은 목록이다. 앱은 레일에서 고른 캐릭터 하나를 보이지만, 웹은
- * 넓은 화면을 살려 모든 캐릭터를 카드로 한 번에 벽돌 격자에 놓는다. 캐릭터마다 주간 12 · 월간 1 로 일정해 카드는 늘 한 열이다.
+ * 넓은 화면을 살려 모든 캐릭터를 가로 한 줄 판으로 한 번에 위에서 아래로 쌓는다.
  *
  * @example <BossSchedulerBody faq={faq} caption={caption} filter={filter} onSelectFilter={setFilter} state={state} onManage={open} onEditBoss={edit} />
  */
@@ -177,9 +195,9 @@ export function BossSchedulerBody({
   readonly filter: PartyFilter
   readonly onSelectFilter: (filter: PartyFilter) => void
   readonly state: BossSchedulerState
-  /** 카드의 `보스 관리`. 두 모드 모두 선다. 자동 모드에서도 보스 관리는 파티 인원을 정하는 곳이다 */
+  /** 판의 `보스 관리`. 두 모드 모두 선다. 자동 모드에서도 보스 관리는 파티 인원을 정하는 곳이다 */
   readonly onManage: (cardKey: string) => void
-  /** 보스 줄을 눌렀다. 파티 인원 창을 연다 */
+  /** 보스 타일을 눌렀다. 파티 인원 창을 연다 */
   readonly onEditBoss: (cardKey: string, rowKey: string) => void
 }) {
   return (
@@ -192,18 +210,13 @@ export function BossSchedulerBody({
       {state.kind === 'loading' ? <Loading /> : null}
       {state.kind === 'no-characters' ? <NoCharacters /> : null}
       {state.kind === 'cards' ? (
-        <MasonryGrid
-          items={state.cards.map((card) => ({
-            key: card.key,
-            span: 1,
-            estimate: estimateBossCardHeight(card.body),
-            render: () => (
-              <ScheduleCard head={<CharacterCardHead {...card.head} />} manageLabel="보스 관리" onManage={() => onManage(card.key)}>
-                <CardBody body={card.body} onEditBoss={(rowKey) => onEditBoss(card.key, rowKey)} />
-              </ScheduleCard>
-            ),
-          }))}
-        />
+        <div className="flex flex-col gap-4">
+          {state.cards.map((card) => (
+            <ScheduleCard key={card.key} head={<CharacterCardHead {...card.head} />} manageLabel="보스 관리" onManage={() => onManage(card.key)}>
+              <CardBody body={card.body} onEditBoss={(rowKey) => onEditBoss(card.key, rowKey)} />
+            </ScheduleCard>
+          ))}
+        </div>
       ) : null}
     </div>
   )
