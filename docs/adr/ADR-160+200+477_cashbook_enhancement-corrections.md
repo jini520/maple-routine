@@ -1,7 +1,7 @@
 # ADR-160+200+477 가계부의 강화 장비 줄 비용을 사용자가 보정한다
 
-> ⚪ 미구현
-> 관련 소스: `storage/enhancement-totals.ts` · `storage/sqlite/enhancement-tables.ts` · `storage/sqlite/db.ts` · `storage/sqlite/server-sync-triggers.ts` · `features/cashbook/records.ts` · `features/cashbook/day-rows.ts` · `features/stats/aggregate.ts` · `app/cashbook/CashbookScreen.tsx` · 웹 `components/molecules/LedgerRow.tsx` · 서버 `database/schema.ts`
+> 🟢 유효
+> 관련 소스: `storage/enhancement-totals.ts` · `storage/sqlite/enhancement-tables.ts` · `storage/sqlite/db.ts` · `storage/sqlite/server-sync-triggers.ts` · `features/server-sync/push-records.ts` · `features/server-sync/pull-records.ts` · `features/cashbook/records.ts` · `features/cashbook/day-rows.ts` · `features/cashbook/enhancement-correction.ts` · `features/stats/aggregate.ts` · `app/cashbook/CashbookScreen.tsx` · `app/cashbook/EnhancementCorrectionSheet.tsx` · `app/cashbook/sheet-fields.tsx` · 웹 `components/molecules/LedgerRow.tsx` · 웹 `components/organisms/EnhancementCorrectionModal.tsx` · 웹 `app/cashbook/cashbook-host.tsx` · 서버 `database/schema.ts` · 서버 `modules/sync/sync.dto.ts` · 서버 `modules/sync/tables/character.ts`
 
 ## 배경
 
@@ -40,6 +40,8 @@
 - **보정은 강화 합계와 함께 서버로 올려 기기끼리 맞춘다**([[ADR-099]] 결정 11). 서버 `enhancement_totals` 에 같은 이름의 칸
   (`bigint`, 빈 값 허용)을 더하고, 기기의 올리기 · 받기 · 대기 표 트리거가 보는 칸(`server-sync-triggers.ts` 의 `columns`)에도
   넣는다. 넣지 않으면 한 기기에서 보정한 비용이 다른 기기에서 API 금액으로 돌아간다. 서버는 음수를 거절한다.
+- 서버는 이 칸을 같은 합계인지 견주는 칸에 넣지 않는다([[ADR-099]] 결정 10). 사용자가 친 값이라, 다른 기기가 넥슨에서 따로 받은
+  같은 합계를 거절하면 그 기기에 다른 기기에서 먼저 적었다는 알림이 뜬다. 이 줄은 Claude 가 정했다.
 - 두 기기가 같은 줄을 고치면 나중에 도착한 쪽이 남는다([[ADR-099]] 결정 10). 다른 기기가 보정을 받기 전에 그날 강화를 다시 받아
   올리면 보정이 지워질 수 있다. 같은 기간에 두 기기를 쓰는 사람이 드물어 다른 기록과 같은 규칙을 따른다. 이 줄은 Claude 가 정했다.
 
@@ -63,7 +65,7 @@
 
 ### 결정 3. 펼친 강화 줄은 장비마다 누르는 칸을 두고, 칸을 누르면 보정 시트가 열린다
 
-시안은 [이슈 캔버스](https://claude.ai/artifact/Lyyqu2psTewX9NU32Fpmes) 의 `판 P2` 다(사용자 선택 2026-12-13).
+사용자가 시안의 `판 P2` 를 골랐다(2026-12-13). 웹도 같은 시안을 확인했다.
 
 - **펼친 강화 줄은 장비마다 칸 하나다.** 앱은 `card-inset`, 웹은 `field` 칸이다. 합친 손입력 줄의 기록 칸(`MergedRecordTile`)과
   같은 모양이다. 최소 높이 49, 그림 24, 장비 이름(`text-xs font-semibold`), 아래 줄, 금액, `›` 가 선다. 아래 줄은 스타포스면
@@ -76,7 +78,7 @@
 
 ### 결정 4. 보정 시트는 장비 · API 금액 · 기댓값 세 칸이고, 기댓값 0 이 가계부에서 빼기다
 
-시안은 같은 캔버스의 `시트 S1` 과 `S1 · 보정한 줄을 다시 열면` 이다(사용자 선택 2026-12-13). 문구는 시안 그대로다.
+사용자가 시안의 `시트 S1` 을 골랐다(2026-12-13). 문구는 시안 그대로다.
 
 - **앱은 바텀시트, 웹은 480 폭 창이다.** 머리는 제목 `강화 비용 보정` 과 날짜 알약이다. 날짜는 강화한 날이라 바꿀 수 없어 화살표
   없는 알약(`DateSelect` 의 `readOnly`)이다.
@@ -85,27 +87,26 @@
   - `API 금액` 줄: 앱이 매긴 금액(MVP 할인을 붙인 값)과 `메소` 다. 고칠 수 없다.
   - `기댓값` 줄: 누르면 금액 입력 카드(`AmountInput`)가 열리고 메소로 친다. 웹은 칸에서 바로 친다(`AmountRow`). 수수료가 있으면
     더한 금액을 친다. 수수료 칸을 따로 두는 안(`시트 S3`)과 `API 금액` 줄 없이 큰 숫자 위에 취소선을 두는 안(`시트 S2`)은 고르지
-    않았다.
+    않았다. 두 칸 모두 `optional` 로 빈 칸과 0 을 가른다. 다른 금액 칸처럼 0 을 빈 칸으로 접으면 0 으로 뺄 길이 없다.
 - **카드 아래 큰 숫자(`AmountFigure`)는 기록될 지출, 곧 친 기댓값이다.**
 - **처음 여는 시트는 기댓값 칸이 비어 있고, 치기 전에는 `저장` 이 회색이다.** 0 은 저장할 수 있다. 0 으로 저장하면 그 장비가 가계부 ·
   today · 통계의 지출에서 빠진다.
 - **보정한 장비를 다시 열면 기댓값 칸에 보정한 금액이 서고, 바닥은 `수정` 과 빨간 `삭제` 다.** `삭제` 는 보정을 지워 앱이 매긴
   금액으로 되돌린다. 다른 고치기 시트의 바닥(`SaveRow` · 웹 `SaveFooter`)과 같은 모양이다.
-- 저장이 실패하면 보정은 그대로이고 토스트를 띄운다. 가계부 시트의 저장 실패와 같다.
+- 저장이 실패하면 보정은 그대로이고 `기록을 고치지 못했습니다` 토스트를 띄운다. 가계부 기록을 고치다 실패한 것과 같은 문구다.
+  시트(창)는 친 값을 든 채 남는다.
 
 ## 테스트
 
-구현할 때 적는다. 지킬 것은 이렇다.
-
 | 파일 | 확인하는 것 |
 |---|---|
-| `features/cashbook/__tests__/records.spec.ts` | 결정 1 · 2: 보정한 장비 줄의 금액이 보정 금액이고 MVP 할인이 붙지 않는지, 앱이 매긴 금액을 함께 드는지, 강화 줄 금액이 장비 줄의 합인지, 0 으로 보정한 장비 줄과 그 강화 줄이 목록에 남는지 |
-| `storage/sqlite/__tests__/enhancement-totals-real-sqlite.test.ts` | 결정 1: 보정이 저장되고 읽히는지, 합계를 다시 받아도 남는지, 다시 받은 합계에 없는 줄은 보정과 함께 지워지는지, 저장하면 판이 오르는지 |
-| `storage/sqlite/__tests__/server-sync-triggers-real-sqlite.test.ts` · `server-sync-pull-real-sqlite.test.ts` | 결정 1: 보정을 바꾸면 그 줄이 대기 표에 들고, 받은 줄의 보정이 기기 줄에 적히는지 |
-| `features/stats/__tests__/aggregate.spec.ts` | 결정 2: 장비 몫이 보정한 금액인지 |
-| `app/cashbook/__tests__/CashbookScreen.test.tsx` | 결정 3 · 4: 장비 칸을 누르면 시트가 열리는지, 기댓값을 치기 전에는 저장이 잠기고 0 은 저장되는지, 보정한 칸에 취소선 금액이 서는지, 다시 열면 `수정` · `삭제` 가 서고 `삭제` 가 되돌리는지 |
-| 웹 `components/organisms/__tests__/cashbook.test.tsx` | 결정 3 · 4: 웹의 칸과 창이 같은 동작을 하는지 |
-| 서버 강화 합계 동기화 테스트 | 결정 1: 보정 칸을 받아 적고 내주는지, 음수를 거절하는지 |
+| `storage/sqlite/__tests__/enhancement-totals-real-sqlite.test.ts` (보정) | 결정 1: 보정하지 않은 줄은 비어 있고 적은 금액을 되읽으며 판이 오르는지, 0 과 비우기, 음수 · 정수가 아닌 금액을 막는지, 그날을 다시 받아도 남는지, 다시 받은 합계에 없는 줄은 보정과 함께 지워지는지 |
+| `storage/sqlite/__tests__/server-sync-triggers-real-sqlite.test.ts` · `features/server-sync/__tests__/push-records.spec.ts` · `pull-records.spec.ts` | 결정 1: 보정을 바꾸면 그 줄이 대기 표에 들고, 올리기 · 받기에 보정 칸이 실려 같은 값으로 왕복하는지 |
+| `features/cashbook/__tests__/records.spec.ts` (강화 줄) | 결정 1 · 2: 보정한 장비 칸의 지출이 보정 금액이고 MVP 할인이 붙지 않으며 앱이 매긴 금액을 함께 드는지, 강화 줄 금액과 칸 금액이 보정 금액으로 세어지는지, 0 으로 보정한 칸과 그 강화 줄이 남는지 |
+| `features/stats/__tests__/aggregate.spec.ts` | 결정 2: 지출 내역의 장비 몫이 보정한 금액인지 |
+| `app/cashbook/__tests__/CashbookScreen.test.tsx` (강화 줄 · 보정) | 결정 3 · 4: 장비 칸의 아래 줄, 칸을 누르면 시트가 열리고 기댓값을 치기 전에는 저장이 잠기는지, 친 금액과 0 이 저장되는지, 보정한 칸에 취소선 금액이 서고 다시 열면 `수정` · `삭제` 가 서며 `삭제` 가 보정을 지우는지, 저장이 실패하면 시트가 남는지 |
+| 웹 `components/organisms/__tests__/cashbook.test.tsx` · `enhancement-correction-modal.test.tsx` | 결정 3 · 4: 웹 장비 칸의 읽어 주는 이름과 취소선, 창의 칸 · 잠긴 저장 · 0 저장 · 다시 열기의 `수정` · `삭제` · 실패하면 창이 남는지 |
+| 서버 `modules/sync/push.repository.spec.ts` · `pull.repository.spec.ts` (보정) | 결정 1: 보정 칸을 받아 적고 덮고 비우는지, 음수를 거절하는지, 받기에 싣는지 |
 
 ## 번호 기록
 

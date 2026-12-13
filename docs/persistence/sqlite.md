@@ -47,7 +47,8 @@
 6. 고른 보스 · 가계부 표 정의와 `TABLE_DEFINITIONS` 의 `CREATE TABLE IF NOT EXISTS` 를 모두 실행한다.
 7. `ensureColumn` 으로 나중에 생긴 칸을 지금 테이블에 더한다. 버전 14 표의 칸(`crystal_excluded` · `over_crystal_limit`), 변환 전
    가계부 표의 칸(`ensureUnconvertedCashbookColumns`), 변환 전 강화 합계의 칸(`from_star` · `to_star` · `superior_cost_meso`)은 그
-   단계의 변환 전 DB 에만 더한다. 변환 뒤에는 그 표나 칸이 없거나 처음부터 있다.
+   단계의 변환 전 DB 에만 더한다. 변환 뒤에는 그 표나 칸이 없거나 처음부터 있다. 강화 합계의 보정 칸(`corrected_cost_meso`)은 반대로 변환
+   뒤 DB 에만 더한다. 변환 전 DB 는 변환이 이 칸을 가진 표를 만든다.
 8. `user_version` 보다 큰 버전 이관을 차례로 실행한다.
 9. 새로 설치한 기기면 기기 변환을 곧바로 돌린다. 바꿀 줄이 없어 게임 데이터 없이 돌고 사본을 뜨지 않는다.
 10. 인덱스 `enhancement_totals_date` 를 만든다. 변환 전 표와 지금 표 모두 같은 칸에 건다. 가계부 단계까지 돈 DB 는 `cashbook_entries_date` 를, 그 전 DB 는
@@ -131,7 +132,7 @@
 | `boss_drops` | `id` NN · `profit_entry_id` NN · `item_id` NN · `category` NN · `price_status` NN · `sale_price_meso` · `sale_received_meso` · `priced_at` · `sale_fee_percent` · `sale_fee_follows_mvp_grade` NN · 분배 칸 · `created_at` NN · `updated_at` NN |
 | `character_profiles` | `id` NN · `ocid` NN UNIQUE · `name` NN · `image_url` NN · `world` · `world_key` · `level` · `job_class` · `created_date` · `updated_at` NN |
 | `character_world_leaps` | `id` NN · `previous_ocid` NN UNIQUE · `ocid` NN |
-| `enhancement_totals` | `id` NN · `ocid` NN · `history_date` NN · `category` NN · `item_name` NN · `attempt_count` NN · `attempt_cost_meso` NN · `destroy_defence_cost_meso` NN · `world_id` · `superior_cost_meso` NN(기본 0) · `from_star` · `to_star`(스타포스만, 다른 분류와 칸이 생기기 전 줄은 `NULL`) · `is_event_world`(1 이벤트 월드 · 0 아님 · `NULL` 모름) · `updated_at` NN |
+| `enhancement_totals` | `id` NN · `ocid` NN · `history_date` NN · `category` NN · `item_name` NN · `attempt_count` NN · `attempt_cost_meso` NN · `destroy_defence_cost_meso` NN · `world_id` · `superior_cost_meso` NN(기본 0) · `from_star` · `to_star`(스타포스만, 다른 분류와 칸이 생기기 전 줄은 `NULL`) · `is_event_world`(1 이벤트 월드 · 0 아님 · `NULL` 모름) · `corrected_cost_meso`(사용자가 보정한 금액. `NULL` 보정 안 함 · 0 가계부에서 뺌) · `updated_at` NN |
 | `enhancement_history` | `id` NN · `kind` NN · `date_key` NN · `created_at` NN · `character_name` NN · `target_item` NN · `item_key` · `item_level` · `payload` NN · `cost_meso` |
 | `enhancement_recomputes` | `id` NN · `nexon_account_id` NN · `request_key` NN · `done_through_date` · `completed_at` · `updated_at` NN |
 | `enhancement_recompute_skips` | `id` NN · `request_key` NN UNIQUE · `created_at` NN |
