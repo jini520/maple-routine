@@ -104,7 +104,45 @@ export function CharacterCardHead({
 }
 
 /**
- * 스케줄러 페이지(컨텐츠 · 보스)의 카드 하나. 캐릭터나 메이플 ID 의 머리, 오른쪽 위 관리 버튼, 그 아래 묶음 목록이나 안내다.
+ * 판 오른쪽의 묶음 줄. 묶음을 가로로 놓고, 남은 폭에 들지 않는 묶음은 다음 줄로 내린다. 가로로 넘기면 마우스 휠로 볼 수 없고 오른쪽
+ * 묶음이 잘려 보인다.
+ *
+ * @example <TileGroups>{groups.map((group) => <TileGroup … />)}</TileGroups>
+ */
+export function TileGroups({ children }: { readonly children: ReactNode }) {
+  return <div className="flex flex-wrap gap-x-5 gap-y-3">{children}</div>
+}
+
+/**
+ * 묶음 하나. 제목 줄 아래 타일을 두 줄로 놓는다. 왼쪽에서 오른쪽으로 채우고 다음 줄로 넘어가서, 열 수는 타일 수의 절반을 올린 값이고
+ * 홀수면 첫 줄이 하나 길다.
+ *
+ * @example <TileGroup label="그란디스" count="6/8" tiles={items.map((item) => <ScheduleTile … />)} />
+ */
+export function TileGroup({
+  label,
+  count,
+  trailing = null,
+  tiles,
+}: {
+  readonly label: string
+  readonly count: string | null
+  readonly trailing?: ReactNode
+  readonly tiles: readonly ReactNode[]
+}) {
+  return (
+    <section className="flex shrink-0 flex-col gap-1.5">
+      <GroupHeader label={label} count={count} trailing={trailing} />
+      <div className="grid auto-rows-[74px] gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, Math.ceil(tiles.length / 2))}, 136px)` }}>
+        {tiles}
+      </div>
+    </section>
+  )
+}
+
+/**
+ * 스케줄러 페이지(컨텐츠 · 보스)의 가로 한 줄 판 하나. 왼쪽 136 칸에 캐릭터나 메이플 ID 의 머리와 그 아래 관리 버튼을 두고, 오른쪽에
+ * 묶음 줄이나 안내를 둔다.
  *
  * 관리 버튼은 `onManage` 를 줄 때만 선다. 컨텐츠 스케줄러는 수동 추적에서만 준다. 자동 추적은 게임의 스케줄러 등록을 그대로 보여 고를 것이
  * 없다. 보스 스케줄러는 두 모드 모두 준다. 자동 모드에서도 보스 관리는 파티 인원을 정하는 곳이다.
@@ -123,20 +161,20 @@ export function ScheduleCard({
   readonly children: ReactNode
 }) {
   return (
-    <article className="flex flex-col gap-[13px] rounded-[24px] bg-panel p-4">
-      <div className="flex min-h-[37px] items-center gap-2.5">
-        <div className="min-w-0 flex-1">{head}</div>
+    <article className="flex items-start gap-4 rounded-[24px] bg-panel p-4">
+      <div className="flex w-[136px] shrink-0 flex-col items-start gap-3 pt-1">
+        <div className="w-full min-w-0">{head}</div>
         {onManage === undefined ? null : (
           <button
             type="button"
             onClick={onManage}
-            className="shrink-0 rounded-full px-[11px] py-1.5 text-xs font-bold text-text-muted hover:bg-hover hover:text-text"
+            className="-ml-[11px] rounded-full px-[11px] py-1.5 text-xs font-bold text-text-muted hover:bg-hover hover:text-text"
           >
             {manageLabel}
           </button>
         )}
       </div>
-      {children}
+      <div className="min-w-0 flex-1">{children}</div>
     </article>
   )
 }

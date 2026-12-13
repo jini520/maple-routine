@@ -10,8 +10,7 @@ import { CHARACTER_MANAGE_HREF } from '../../navigation/settings-links'
 import { IconBadge } from '../atoms/IconBadge'
 import { Spinner } from '../atoms/Spinner'
 import { Segment } from '../molecules/Segment'
-import { ContentGroups, MapleIdCardHead, contentCardSpan, estimateContentCardHeight, type ContentCardHeadView } from '../organisms/ContentScheduleCard'
-import { MasonryGrid } from '../organisms/MasonryGrid'
+import { ContentGroups, MapleIdCardHead, type ContentCardHeadView } from '../organisms/ContentScheduleCard'
 import { PageTitleRow } from '../organisms/PageTitleRow'
 import { CardNotice, CharacterCardHead, CharacterUnavailableNotice, ScheduleCard } from '../organisms/ScheduleCard'
 
@@ -19,7 +18,7 @@ const TABS: readonly ContentTab[] = ['daily', 'weekly', 'shared']
 const TAB_LABELS: Record<ContentTab, string> = { daily: '일일', weekly: '주간', shared: '공유' }
 
 /**
- * 카드 내용.
+ * 판 내용.
  *
  * - `list`: 묶음 목록
  * - `empty`: 그릴 항목이 없다는 안내
@@ -43,7 +42,7 @@ export interface ContentCardView {
  *
  * - `loading`: 추적 목록이나 첫 조회를 기다리는 동안
  * - `no-characters`: 추적 캐릭터가 없다
- * - `cards`: 카드 격자
+ * - `cards`: 캐릭터(공유 탭은 메이플 ID)마다 판 하나
  */
 export type ContentSchedulerState =
   | { readonly kind: 'loading' }
@@ -74,10 +73,10 @@ function Loading() {
   )
 }
 
-function CardBody({ body, span }: { readonly body: ContentCardBodyView; readonly span: number }) {
+function CardBody({ body }: { readonly body: ContentCardBodyView }) {
   switch (body.kind) {
     case 'list':
-      return <ContentGroups list={body.list} columns={span} />
+      return <ContentGroups list={body.list} />
     case 'empty':
       return <CardNotice icon={ListChecks} title={body.title} description={body.description} />
     case 'unavailable':
@@ -89,7 +88,7 @@ function CardBody({ body, span }: { readonly body: ContentCardBodyView; readonly
 
 /**
  * 컨텐츠 스케줄러 본문. 앱의 `ContentScreen` 과 같은 탭(일일 · 주간 · 공유)과 같은 목록이다. 앱은 레일에서 고른 하나를 보이지만, 웹은
- * 넓은 화면을 살려 모든 캐릭터(공유는 모든 메이플 ID)를 카드로 한 번에 벽돌 격자에 놓는다.
+ * 넓은 화면을 살려 모든 캐릭터(공유는 모든 메이플 ID)를 가로 한 줄 판으로 한 번에 위에서 아래로 쌓는다.
  *
  * @example <ContentSchedulerBody faq={faq} caption={formatFetchedAt(fetchedAt)} tab={tab} onSelectTab={setTab} state={state} onManage={open} />
  */
@@ -107,7 +106,7 @@ export function ContentSchedulerBody({
   readonly tab: ContentTab
   readonly onSelectTab: (tab: ContentTab) => void
   readonly state: ContentSchedulerState
-  /** 카드의 `컨텐츠 관리`. 수동 추적에서만 주고, 자동 추적은 고를 것이 없어 주지 않는다 */
+  /** 판의 `컨텐츠 관리`. 수동 추적에서만 주고, 자동 추적은 고를 것이 없어 주지 않는다 */
   readonly onManage?: (cardKey: string) => void
 }) {
   return (
@@ -120,26 +119,18 @@ export function ContentSchedulerBody({
       {state.kind === 'loading' ? <Loading /> : null}
       {state.kind === 'no-characters' ? <NoCharacters /> : null}
       {state.kind === 'cards' ? (
-        <MasonryGrid
-          items={state.cards.map((card) => {
-            const list = card.body.kind === 'list' ? card.body.list : null
-            const span = contentCardSpan(list)
-            return {
-              key: card.key,
-              span,
-              estimate: estimateContentCardHeight(list, span, card.head.kind === 'character' ? 44 : 37),
-              render: (shownSpan: number) => (
-                <ScheduleCard
-                  head={card.head.kind === 'character' ? <CharacterCardHead {...card.head} /> : <MapleIdCardHead {...card.head} />}
-                  manageLabel="컨텐츠 관리"
-                  onManage={onManage === undefined ? undefined : () => onManage(card.key)}
-                >
-                  <CardBody body={card.body} span={shownSpan} />
-                </ScheduleCard>
-              ),
-            }
-          })}
-        />
+        <div className="flex flex-col gap-4">
+          {state.cards.map((card) => (
+            <ScheduleCard
+              key={card.key}
+              head={card.head.kind === 'character' ? <CharacterCardHead {...card.head} /> : <MapleIdCardHead {...card.head} />}
+              manageLabel="컨텐츠 관리"
+              onManage={onManage === undefined ? undefined : () => onManage(card.key)}
+            >
+              <CardBody body={card.body} />
+            </ScheduleCard>
+          ))}
+        </div>
       ) : null}
     </div>
   )
