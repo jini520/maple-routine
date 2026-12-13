@@ -1,7 +1,7 @@
 'use client'
 
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
-import { dayRowFacts } from '@maple-routine/core/features/cashbook/day-rows'
+import { dayRowFacts, enhancedItemFactsOf } from '@maple-routine/core/features/cashbook/day-rows'
 import type { DayRow } from '@maple-routine/core/features/cashbook/merged-rows'
 import {
   isManualRecord,
@@ -61,35 +61,44 @@ function DefeatedBossTiles({ bosses }: { readonly bosses: readonly DefeatedBoss[
   )
 }
 
-/** 펼친 강화 줄. 그날 만진 장비가 큰 금액부터 선다. 스타포스는 이름 아래 줄에 성과 횟수를 둔다 */
-function EnhancedItemRows({ items, starforce }: { readonly items: readonly EnhancedItem[]; readonly starforce: boolean }) {
+/**
+ * 펼친 강화 줄. 장비마다 칸 하나이고, 칸을 누르면 그 장비의 보정 창이 열린다. 합친 줄의 기록 칸과 같은 모양이다. 보정한 칸은 금액
+ * 아래에 앱이 매긴 금액을 취소선으로 둔다.
+ */
+function EnhancedItemRows({ items, onOpen }: { readonly items: readonly EnhancedItem[]; readonly onOpen: ((item: EnhancedItem) => void) | null }) {
   return (
-    <div className={`mx-2.5 mb-2.5 flex flex-col rounded-[10px] bg-field p-2.5 ${starforce ? 'gap-2.5' : 'gap-1.5'}`}>
+    <div className="mx-2.5 mb-2.5 flex flex-col gap-1.5">
       {items.map((item) => {
         const icon = enhancedItemIconOf(item)
-        const image = icon === null ? null : <img src={imageSrc(icon)} alt="" className={`shrink-0 object-contain ${starforce ? 'size-6' : 'size-5'}`} />
-        const amount = <span className="ml-auto shrink-0 text-xs font-bold text-fall tabular-nums">{formatMesoSigned(item.costMeso, '−')}</span>
+        const facts = enhancedItemFactsOf(item)
         // 장비 표에 없는 장비는 key 가 없어 이름으로 묶였다. 그 이름이 곧 칸의 신원이다.
         const key = item.itemKey ?? item.targetItem
-        return starforce ? (
-          <div key={key} className="flex items-center gap-2">
-            {image}
-            <div className="flex min-w-0 flex-1 flex-col">
+        const body = (
+          <>
+            {icon === null ? null : <img src={imageSrc(icon)} alt="" className="size-6 shrink-0 object-contain" />}
+            <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-xs font-bold text-text">{item.targetItem}</span>
               <span className="flex gap-2 text-11 tabular-nums">
-                {item.fromStar === null || item.toStar === null ? null : <span className="text-text-muted">{`${item.fromStar}성 → ${item.toStar}성`}</span>}
-                <span className="text-text-subtle">{`${item.count}회`}</span>
+                {facts.stars === null ? null : <span className="text-text-muted">{facts.stars}</span>}
+                <span className="text-text-subtle">{facts.count}</span>
               </span>
-            </div>
-            {amount}
+            </span>
+            <span className="flex shrink-0 flex-col items-end">
+              <span className="text-xs font-bold text-fall tabular-nums">{formatMesoSigned(item.costMeso, '−')}</span>
+              {item.corrected ? <span className="text-11 text-text-subtle tabular-nums line-through">{formatMesoSigned(item.apiCostMeso, '−')}</span> : null}
+            </span>
+            {onOpen === null ? null : <ChevronRight size={16} strokeWidth={2} aria-hidden="true" className="shrink-0 text-text-subtle" />}
+          </>
+        )
+        const className = 'flex min-h-[49px] w-full items-center gap-2.5 rounded-[10px] bg-field px-2.5 py-2 text-left'
+        return onOpen === null ? (
+          <div key={key} className={className}>
+            {body}
           </div>
         ) : (
-          <div key={key} className="flex items-center gap-2">
-            {image}
-            <span className="truncate text-11 text-text-muted">{item.targetItem}</span>
-            <span className="shrink-0 text-11 text-text-subtle tabular-nums">{`${item.count}회`}</span>
-            {amount}
-          </div>
+          <button key={key} type="button" aria-label={facts.label} onClick={() => onOpen(item)} className={`${className} hover:bg-hover`}>
+            {body}
+          </button>
         )
       })}
     </div>
@@ -177,6 +186,7 @@ export function LedgerRow({
   onKeyLost,
   onOpenRecord,
   canOpenRecord = () => true,
+  onOpenEnhancedItem,
 }: {
   readonly row: DayRow
   readonly expanded: boolean
@@ -185,6 +195,8 @@ export function LedgerRow({
   readonly onOpenRecord?: (entry: ManualDayRecord) => void
   /** 고치는 창을 열 수 있는 기록. 웹에 폼이 있는 분류만 참이다 */
   readonly canOpenRecord?: (entry: ManualDayRecord) => boolean
+  /** 펼친 강화 줄의 장비 칸을 누르면. 없으면 칸을 누를 수 없다 */
+  readonly onOpenEnhancedItem?: (item: EnhancedItem) => void
 }) {
   const facts = dayRowFacts(row)
   const openOf = (entry: ManualDayRecord) => (onOpenRecord === undefined || !canOpenRecord(entry) ? null : () => onOpenRecord(entry))
@@ -252,7 +264,7 @@ export function LedgerRow({
       ) : row.kind === 'bossCrystal' ? (
         <DefeatedBossTiles bosses={row.bosses} />
       ) : row.kind === 'enhancement' ? (
-        <EnhancedItemRows items={row.items} starforce={row.category === 'starforce'} />
+        <EnhancedItemRows items={row.items} onOpen={onOpenEnhancedItem ?? null} />
       ) : row.kind === 'dropSale' ? (
         <SoldItemRows items={row.items} />
       ) : null}

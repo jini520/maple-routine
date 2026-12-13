@@ -174,10 +174,13 @@ describe('recordIconOf', () => {
 // 펼친 강화 줄의 장비 그림. 강화 장비 표의 장비는 아이템 표에 같은 key 로 들어 있어 key 로 찾는다.
 describe('enhancedItemIconOf', () => {
   const 장비 = (itemKey: string | null, targetItem: string): EnhancedItem => ({
+    totalId: 't1',
     itemKey,
     targetItem,
     count: 1,
     costMeso: 1,
+    apiCostMeso: 1,
+    corrected: false,
     fromStar: null,
     toStar: null,
   })

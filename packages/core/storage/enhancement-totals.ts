@@ -40,6 +40,8 @@ export interface EnhancementTotalInput {
 /** 저장된 합계 한 줄. */
 export interface EnhancementTotal extends EnhancementTotalInput {
   id: string
+  /** 사용자가 대리강화로 낸 금액. 이 줄의 지출 전부를 대신한다. `null` 은 보정하지 않은 줄, 0 은 가계부에서 뺀 줄 */
+  correctedCostMeso: number | null
   /** 이름으로 장비 표에서 찾은 장비 key. 표에 없는 장비면 `null` */
   itemKey: string | null
   /** 그날의 이름. 받지 않은 날 · 리프 전 날은 아래 메이플 ID 를 찾은 소속 기록의 이름이다. 소속 기록이 없으면 `null` */
@@ -255,10 +257,29 @@ export async function loadEnhancementTotals(fromDate: string, toDate: string): P
       fromStar: (row.from_star as number | null | undefined) ?? null,
       toStar: (row.to_star as number | null | undefined) ?? null,
       eventWorld: eventWorld === null || eventWorld === undefined ? null : eventWorld === 1,
+      correctedCostMeso: (row.corrected_cost_meso as number | null | undefined) ?? null,
       characterName: datedName.get(`${ocid}|${historyDate}`) ?? sighting?.name ?? null,
       accountId: sighting?.accountId ?? null,
     }
   })
+}
+
+/**
+ * 합계 한 줄의 보정 금액을 적는다. 다시 받기(`replaceEnhancementTotals`)는 이 칸을 건드리지 않아 보정이 남는다.
+ *
+ * @param correctedCostMeso 0 이상의 정수. `null` 이면 보정을 지워 앱이 매긴 금액으로 되돌린다
+ */
+export async function saveEnhancementCorrection(id: string, correctedCostMeso: number | null, now: Date): Promise<void> {
+  if (correctedCostMeso !== null && !(Number.isSafeInteger(correctedCostMeso) && correctedCostMeso >= 0)) {
+    throw new RangeError(`보정 금액은 0 이상의 정수다: ${correctedCostMeso}`)
+  }
+  const db = await getBossProfitDb()
+  await db.run('UPDATE enhancement_totals SET corrected_cost_meso = ?, updated_at = ? WHERE id = ?', [
+    correctedCostMeso,
+    now.toISOString(),
+    id,
+  ])
+  bumpRevision()
 }
 
 /**

@@ -60,7 +60,7 @@ import { getHuntFragmentFloor, type HexaSources } from '../../storage/fragment-m
 import type { MvpGradeEntry } from '../../lib/mvp/history'
 import { starforceMvpDiscountOf } from '../../lib/mvp/starforce'
 import { withMvpDiscount } from '../../lib/enhancement/cost'
-import { loadEnhancementTotals } from '../../storage/enhancement-totals'
+import { loadEnhancementTotals, type EnhancementTotal } from '../../storage/enhancement-totals'
 import { enhancementCategoryNameOf, type EnhancementCategory } from '../../lib/enhancement/categories'
 import { findHuntLoot } from '../../lib/cashbook/hunt-loot'
 import { findHuntingGround } from '../../lib/cashbook/hunting-grounds'
@@ -528,8 +528,10 @@ async function loadBossDaySummaries(
   return [...summaries.values()]
 }
 
-/** 화면이 쓰는 강화 합계 한 줄. MVP 할인을 붙인 금액이다. */
+/** 화면이 쓰는 강화 합계 한 줄. 금액은 보정한 금액이고, 보정하지 않았으면 MVP 할인을 붙인 금액이다. */
 interface EnhancementSpending {
+  /** 합계 줄 id. 보정을 이 줄에 적는다 */
+  totalId: string
   dateKey: string
   /** 그 줄을 붙인 캐릭터. 이름을 바꿔도 같은 값이라 이것으로 묶는다 */
   ocid: string
@@ -540,9 +542,27 @@ interface EnhancementSpending {
   /** 넥슨이 준 장비 이름. 장비 칸을 이 글자로 묶는다 */
   targetItem: string
   attempts: number
+  /** 지출. 보정했으면 보정한 금액이다 */
   costMeso: number
+  /** 앱이 매긴 금액(MVP 할인을 붙인 값) */
+  apiCostMeso: number
+  corrected: boolean
   fromStar: number | null
   toStar: number | null
+}
+
+/** 앱이 매긴 그 합계 줄의 금액. 스타포스는 그 날짜 · 그 캐릭터의 메이플 ID 의 MVP 할인을 시도 비용에 붙인다. */
+function apiCostMesoOf(total: EnhancementTotal, histories: ReadonlyMap<string, MvpGradeEntry[]>): number {
+  if (total.enhancementCategory !== 'starforce') return total.attemptCostMeso + total.destroyDefenceCostMeso
+  return withMvpDiscount(
+    {
+      attemptMeso: total.attemptCostMeso,
+      destroyDefenceMeso: total.destroyDefenceCostMeso,
+      superiorMeso: total.superiorCostMeso,
+    },
+    // 소속 기록이 하나도 없는 캐릭터는 메이플 ID 를 몰라 등급을 못 찾는다. 할인 없이 센다.
+    total.accountId === null ? 0 : starforceMvpDiscountOf(histories, total.accountId, total.historyDate),
+  )
 }
 
 /**
@@ -558,7 +578,10 @@ async function loadEnhancementSpending(fromDateKey: string, toDateKey: string): 
   ])
   return totals
     .filter((total) => total.eventWorld === false)
-    .map((total) => ({
+    .map((total) => {
+      const apiCostMeso = apiCostMesoOf(total, histories)
+      return {
+      totalId: total.id,
       dateKey: total.historyDate,
       ocid: total.ocid,
       characterName: total.characterName,
@@ -568,19 +591,12 @@ async function loadEnhancementSpending(fromDateKey: string, toDateKey: string): 
       attempts: total.attempts,
       fromStar: total.fromStar,
       toStar: total.toStar,
-      costMeso:
-        total.enhancementCategory === 'starforce'
-          ? withMvpDiscount(
-              {
-                attemptMeso: total.attemptCostMeso,
-                destroyDefenceMeso: total.destroyDefenceCostMeso,
-                superiorMeso: total.superiorCostMeso,
-              },
-              // 소속 기록이 하나도 없는 캐릭터는 메이플 ID 를 몰라 등급을 못 찾는다. 할인 없이 센다.
-              total.accountId === null ? 0 : starforceMvpDiscountOf(histories, total.accountId, total.historyDate),
-            )
-          : total.attemptCostMeso + total.destroyDefenceCostMeso,
-    }))
+      // 보정한 금액은 사용자가 실제로 낸 금액이라 MVP 할인을 붙이지 않는다.
+      costMeso: total.correctedCostMeso ?? apiCostMeso,
+      apiCostMeso,
+      corrected: total.correctedCostMeso !== null,
+      }
+    })
 }
 
 /**
@@ -888,12 +904,19 @@ export interface EnhancementDayRecord {
 
 /** 펼친 강화 줄의 한 칸. 장비 하나가 그날 먹은 메소다. */
 export interface EnhancedItem {
+  /** 이 칸의 합계 줄 id. 보정을 이 줄에 적는다 */
+  totalId: string
   /** 이름으로 장비 표에서 찾은 장비 key. 표에 없는 장비면 `null` 이다 */
   itemKey: string | null
   /** 넥슨이 준 장비 이름. 띄어쓰기가 살아 있다. 장비 표 이름은 붙여 써서 이 글자를 보인다. 칸을 이 글자로 묶는다 */
   targetItem: string
   count: number
+  /** 지출. 보정했으면 보정한 금액이다 */
   costMeso: number
+  /** 앱이 매긴 금액(MVP 할인을 붙인 값). 보정 시트의 `API 금액` 과 펼친 칸의 취소선이 보인다 */
+  apiCostMeso: number
+  /** 사용자가 보정한 칸인가. 0 으로 보정한 칸도 참이다 */
+  corrected: boolean
   /** 스타포스의 그날 첫 성과 끝 성. 다른 분류와 다시 받기 전의 옛 줄은 `null` */
   fromStar: number | null
   toStar: number | null
@@ -939,7 +962,8 @@ export function rowKeyOf(entry: DayRecord): string {
  */
 function isEmptySpend(entry: DayRecord): boolean {
   if (entry.kind === 'enhancement') {
-    return entry.payoutMeso === 0
+    // 0 으로 보정한 칸이 있는 줄은 남긴다. 숨기면 가계부에서 뺀 장비를 되돌릴 자리가 없다.
+    return entry.payoutMeso === 0 && !entry.items.some((item) => item.corrected)
   }
   if (entry.kind === 'spend') {
     // 헥사 기록은 0 이어도 선다. 교환 불가 조각이 더 많은 기록도 레벨을 옮겨서 고치거나 지울 길이 있어야 한다.
@@ -981,15 +1005,20 @@ function toEnhancementRecords(
     group.record.payoutMeso += row.costMeso
 
     const item = group.items.get(row.targetItem) ?? {
+      totalId: row.totalId,
       itemKey: row.itemKey,
       targetItem: row.targetItem,
       count: 0,
       costMeso: 0,
+      apiCostMeso: 0,
+      corrected: false,
       fromStar: row.fromStar,
       toStar: row.toStar,
     }
     item.count += row.attempts
     item.costMeso += row.costMeso
+    item.apiCostMeso += row.apiCostMeso
+    item.corrected ||= row.corrected
     group.items.set(row.targetItem, item)
   }
 
@@ -998,9 +1027,9 @@ function toEnhancementRecords(
       ...record,
       // 큰 금액이 위다. 펼쳐서 보는 이유가 **어디에 썼나** 라서 이름순이면 그 답이 안 보인다.
       // 값이 같으면 건수로, 그것도 같으면 이름으로 가른다(순서가 흔들리면 안 된다).
-      // 펼친 줄도 같다. 한 푼도 안 쓴 장비는 안 세운다.
+      // 펼친 줄도 같다. 한 푼도 안 쓴 장비는 안 세운다. 0 으로 보정한 장비는 되돌릴 자리가 있어야 해서 세운다.
       items: [...items.values()]
-        .filter((item) => item.costMeso > 0)
+        .filter((item) => item.costMeso > 0 || item.corrected)
         .sort(
         (left, right) =>
           right.costMeso - left.costMeso ||

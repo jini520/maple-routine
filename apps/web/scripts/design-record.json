@@ -227,7 +227,8 @@
     "templates/StatsBody": "1c9ee374edc77bfe",
     "templates/TodayBody": "a0bd6057d3f70e2c",
     "templates/TradeHistoryBody": "d1bec0ce7e780710",
-    "templates/UtilityHomeBody": "4e175c7c6ade4fb3"
+    "templates/UtilityHomeBody": "4e175c7c6ade4fb3",
+    "organisms/EnhancementCorrectionModal": "pending"
   },
   "screens": {
     "Canvas": {

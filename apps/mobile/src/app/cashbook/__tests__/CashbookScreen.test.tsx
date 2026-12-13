@@ -43,6 +43,12 @@ jest.mock('@maple-routine/core/features/cashbook/records', () => {
   }
 })
 
+// 보정 저장은 합계 표에 적는 일이다. 화면이 무엇을 넘기는지만 본다.
+jest.mock('@maple-routine/core/features/cashbook/enhancement-correction', () => ({
+  ...jest.requireActual('@maple-routine/core/features/cashbook/enhancement-correction'),
+  saveEnhancedItemCorrection: jest.fn(async () => undefined),
+}))
+
 // 창의 소유자는 부모 층이다. 이 화면은 진행 상태를 구독하고 다시 채워 달라고 부탁만 한다. 기록은 쿼리가 든다.
 const mockWindow = {
   status: 'ready' as 'idle' | 'filling' | 'ready',
@@ -2210,8 +2216,8 @@ describe('강화 줄', () => {
     payoutMeso: 1_200_000_000,
     count: 47,
     items: [
-      { itemKey: 'arcane_umbra_knuckle', targetItem: '아케인셰이드 클로', count: 32, costMeso: 980_000_000, fromStar: null, toStar: null },
-      { itemKey: 'dea_sidus_earring', targetItem: '데아 시두스 이어링', count: 15, costMeso: 220_000_000, fromStar: null, toStar: null },
+      { totalId: 'total-claw', itemKey: 'arcane_umbra_knuckle', targetItem: '아케인셰이드 클로', count: 32, costMeso: 980_000_000, apiCostMeso: 980_000_000, corrected: false, fromStar: null, toStar: null },
+      { totalId: 'total-earring', itemKey: 'dea_sidus_earring', targetItem: '데아 시두스 이어링', count: 15, costMeso: 220_000_000, apiCostMeso: 220_000_000, corrected: false, fromStar: null, toStar: null },
     ],
   }
   const 에디셔널줄 = {
@@ -2222,7 +2228,7 @@ describe('강화 줄', () => {
     payoutMeso: 740_000_000,
     count: 10,
     items: [
-      { itemKey: 'arcane_umbra_knuckle', targetItem: '아케인셰이드 클로', count: 10, costMeso: 740_000_000, fromStar: null, toStar: null },
+      { totalId: 'total-claw-additional', itemKey: 'arcane_umbra_knuckle', targetItem: '아케인셰이드 클로', count: 10, costMeso: 740_000_000, apiCostMeso: 740_000_000, corrected: false, fromStar: null, toStar: null },
     ],
   }
 
@@ -2285,12 +2291,13 @@ describe('강화 줄', () => {
     expect(view.getByTestId('cashbook-item-detail-dea_sidus_earring')).toHaveTextContent(/^15회$/)
   })
 
-  it('스타포스가 아닌 장비 줄은 이름 · 횟수 · 금액 한 줄이다', async () => {
+  // 장비마다 누르는 칸이라 분류와 상관없이 칸의 모양이 같다. 성이 없는 분류는 아래 줄에 횟수만 선다.
+  it('스타포스가 아닌 장비 칸은 이름 아래 줄에 횟수만 세운다', async () => {
     const view = await 그리기()
     await 이름으로누르기(view, /^낟낟 · 강화 에디셔널 잠재능력 .*펼치기$/)
 
     expect(view.getByTestId('cashbook-item-row-arcane_umbra_knuckle')).toHaveTextContent('아케인셰이드 클로10회−7.4억')
-    expect(view.queryByTestId('cashbook-item-detail-arcane_umbra_knuckle')).toBeNull()
+    expect(view.getByTestId('cashbook-item-detail-arcane_umbra_knuckle')).toHaveTextContent(/^10회$/)
   })
 
   // 판매 줄의 판과 같은 모양이다. 못 찾은 장비에 비슷한 그림을 붙이면 다른 장비를 그리게 된다.
@@ -2303,8 +2310,8 @@ describe('강화 줄', () => {
       {
         ...줄,
         items: [
-          { itemKey: 'giant_terror', targetItem: '거대한 공포', count: 3, costMeso: 500_000_000, fromStar: null, toStar: null },
-          { itemKey: null, targetItem: '타일런트 카롤 벨트', count: 2, costMeso: 240_000_000, fromStar: null, toStar: null },
+          { totalId: 'total-terror', itemKey: 'giant_terror', targetItem: '거대한 공포', count: 3, costMeso: 500_000_000, apiCostMeso: 500_000_000, corrected: false, fromStar: null, toStar: null },
+          { totalId: 'total-belt', itemKey: null, targetItem: '타일런트 카롤 벨트', count: 2, costMeso: 240_000_000, apiCostMeso: 240_000_000, corrected: false, fromStar: null, toStar: null },
         ],
       },
     ])
@@ -2336,6 +2343,95 @@ describe('강화 줄', () => {
     await 이름으로누르기(view, /^낟낟 · 강화 스타포스 .*접기$/)
 
     expect(view.queryByTestId('cashbook-row-items-enhancement:starforce:ocid-1')).toBeNull()
+  })
+
+  // 대리강화로 낸 금액을 장비마다 적는다. 칸을 눌러도 바로 바뀌지 않고 시트에서 친 뒤에 저장한다.
+  describe('보정', () => {
+    const 보정저장 = (): jest.Mock =>
+      (jest.requireMock('@maple-routine/core/features/cashbook/enhancement-correction') as Record<string, jest.Mock>)
+        .saveEnhancedItemCorrection
+
+    async function 클로시트열기(view: Rendered): Promise<void> {
+      await 이름으로누르기(view, /^낟낟 · 강화 스타포스 .*펼치기$/)
+      await 이름으로누르기(view, /^아케인셰이드 클로 32회 고치기$/)
+    }
+
+    async function 기댓값치기(view: Rendered, text: string): Promise<void> {
+      await 누르기(view, 'enhancement-correction-expected')
+      await act(async () => {
+        fireEvent.changeText(view.getByTestId('input-card-value'), text)
+      })
+      await 누르기(view, 'input-card-confirm')
+    }
+
+    beforeEach(() => {
+      보정저장().mockReset().mockResolvedValue(undefined)
+    })
+
+    it('장비 칸을 누르면 장비 · API 금액 · 빈 기댓값의 시트가 열리고, 치기 전에는 저장이 잠긴다', async () => {
+      const view = await 그리기()
+      await 클로시트열기(view)
+
+      expect(view.getByTestId('enhancement-correction-sheet')).toBeTruthy()
+      expect(view.getByText('강화 비용 보정')).toBeTruthy()
+      expect(view.getByTestId('enhancement-correction-item')).toHaveTextContent('아케인셰이드 클로32회')
+      expect(view.getByTestId('enhancement-correction-api')).toHaveTextContent('API 금액980,000,000메소')
+      expect(view.getByLabelText('저장')).toBeDisabled()
+      expect(view.queryByLabelText('삭제')).toBeNull()
+    })
+
+    it('기댓값을 치고 저장하면 그 장비의 보정을 적고 시트를 닫는다', async () => {
+      const view = await 그리기()
+      await 클로시트열기(view)
+
+      await 기댓값치기(view, '510000000')
+      expect(view.getByTestId('enhancement-correction-amount')).toHaveTextContent(/5억 1천만/)
+      await 이름으로누르기(view, '저장')
+
+      expect(보정저장()).toHaveBeenCalledWith(expect.objectContaining({ totalId: 'total-claw' }), 510_000_000)
+      expect(view.queryByTestId('enhancement-correction-sheet')).toBeNull()
+    })
+
+    // 0 은 그 장비를 가계부에서 뺀 것이다. 빈 칸으로 접으면 뺄 길이 없다.
+    it('0 도 저장된다', async () => {
+      const view = await 그리기()
+      await 클로시트열기(view)
+
+      await 기댓값치기(view, '0')
+      await 이름으로누르기(view, '저장')
+
+      expect(보정저장()).toHaveBeenCalledWith(expect.objectContaining({ totalId: 'total-claw' }), 0)
+    })
+
+    it('보정한 칸은 금액 아래에 앱이 매긴 금액을 두고, 다시 열면 그 금액과 수정 · 삭제가 서며 삭제는 보정을 지운다', async () => {
+      const [클로, 이어링] = 스타포스줄.items
+      그날줄을(고른날, [
+        { ...스타포스줄, payoutMeso: 730_000_000, items: [{ ...클로, costMeso: 510_000_000, corrected: true }, 이어링] },
+      ])
+      const view = await 그리기()
+      await 이름으로누르기(view, /^낟낟 · 강화 스타포스 .*펼치기$/)
+
+      expect(view.getByTestId('cashbook-item-row-arcane_umbra_knuckle')).toHaveTextContent('아케인셰이드 클로32회−5.1억−9.8억')
+      expect(view.getByTestId('cashbook-item-api-arcane_umbra_knuckle')).toHaveStyle({ textDecorationLine: 'line-through' })
+      expect(view.queryByTestId('cashbook-item-api-dea_sidus_earring')).toBeNull()
+
+      await 이름으로누르기(view, /^아케인셰이드 클로 32회 고치기$/)
+      expect(view.getByTestId('enhancement-correction-expected')).toHaveTextContent('510,000,000')
+      await 이름으로누르기(view, '삭제')
+
+      expect(보정저장()).toHaveBeenCalledWith(expect.objectContaining({ totalId: 'total-claw' }), null)
+    })
+
+    it('저장이 실패하면 시트가 열린 채 남는다', async () => {
+      보정저장().mockRejectedValue(new Error('db'))
+      const view = await 그리기()
+      await 클로시트열기(view)
+
+      await 기댓값치기(view, '510000000')
+      await 이름으로누르기(view, '저장')
+
+      expect(view.getByTestId('enhancement-correction-sheet')).toBeTruthy()
+    })
   })
 })
 

@@ -96,7 +96,7 @@ function enhancement(ocid: string, characterName: string, category: 'starforce' 
     characterName,
     payoutMeso,
     count: 1,
-    items: [{ itemKey: null, targetItem: '아케인셰이드 투구', count: 1, costMeso: payoutMeso, fromStar: null, toStar: null }],
+    items: [{ totalId: 't1', itemKey: null, targetItem: '아케인셰이드 투구', count: 1, costMeso: payoutMeso, apiCostMeso: payoutMeso, corrected: false, fromStar: null, toStar: null }],
   }
 }
 
@@ -524,8 +524,8 @@ describe('categoryTotalsBetween', () => {
             count: 3,
             unpricedCount: 1,
             items: [
-              { itemKey: 'arcane_shade_hat', targetItem: '아케인셰이드 투구', count: 2, costMeso: 300, unpricedCount: 0, fromStar: null, toStar: null },
-              { itemKey: null, targetItem: '모르는 장비', count: 1, costMeso: 0, unpricedCount: 1, fromStar: null, toStar: null },
+              { totalId: 't1', itemKey: 'arcane_shade_hat', targetItem: '아케인셰이드 투구', count: 2, costMeso: 300, apiCostMeso: 300, corrected: false, unpricedCount: 0, fromStar: null, toStar: null },
+              { totalId: 't2', itemKey: null, targetItem: '모르는 장비', count: 1, costMeso: 0, apiCostMeso: 0, corrected: false, unpricedCount: 1, fromStar: null, toStar: null },
             ],
           },
         ],
@@ -533,6 +533,29 @@ describe('categoryTotalsBetween', () => {
       expect(categoryTotalsBetween(byDate, WEEK, 'expense')[0].parts).toEqual([
         { key: 'equipment:arcane_shade_hat', name: '아케인셰이드 투구', meso: 300 },
       ])
+    })
+
+    // 줄의 금액과 몫이 같은 값이어야 도넛 조각과 조각 안의 줄이 맞는다.
+    it('보정한 장비의 몫은 보정한 금액이다', () => {
+      const byDate = {
+        '2026-09-24': [
+          {
+            kind: 'enhancement' as const,
+            category: 'starforce' as const,
+            ocid: 'a',
+            characterName: '낟낟',
+            payoutMeso: 510,
+            count: 2,
+            items: [
+              { totalId: 't1', itemKey: 'arcane_shade_hat', targetItem: '아케인셰이드 투구', count: 2, costMeso: 510, apiCostMeso: 821, corrected: true, fromStar: 17, toStar: 22 },
+            ],
+          },
+        ],
+      }
+      expect(categoryTotalsBetween(byDate, WEEK, 'expense')[0]).toMatchObject({
+        meso: 510,
+        parts: [{ key: 'equipment:arcane_shade_hat', name: '아케인셰이드 투구', meso: 510 }],
+      })
     })
 
     // 팝오버는 스크롤이 없다. 도넛이 조각 넷 뒤를 묶듯 줄도 일곱 뒤를 묶는다.

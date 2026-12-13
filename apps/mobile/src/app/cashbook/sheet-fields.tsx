@@ -23,6 +23,8 @@ import {
   acceptMesoText,
   mesoTextOf,
   mesoValueOf,
+  optionalMesoTextOf,
+  optionalMesoValueOf,
   settleMesoText,
 } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
@@ -286,6 +288,8 @@ export function AmountInput(props: {
   pristine?: boolean
   /** 받을 값이 없는 칸. 흐리게 서고 눌러도 카드가 안 열린다. 단위는 부르는 쪽이 같이 흐리게 한다 */
   disabled?: boolean
+  /** 빈 칸과 0 을 가르는 칸. 0 을 쳐도 빈 칸으로 접지 않는다(강화 비용 보정의 기댓값) */
+  optional?: boolean
 }): React.JSX.Element {
   const empty = props.value === ''
   const disabled = props.disabled === true
@@ -322,6 +326,7 @@ function openAmountCard(props: {
   chips?: readonly InputCardChip[]
   placeholder?: string
   pristine?: boolean
+  optional?: boolean
 }): void {
   // 앱이 넣은 기본값은 카드에 안 싣는다. 고치려고 누른 사람이 매번 그 값을 지우고 다시 쳤다.
   const seed = props.pristine === true ? '' : props.value
@@ -336,7 +341,8 @@ function openAmountCard(props: {
     placeholder: props.placeholder,
     value: seed,
     onConfirm: (next) => {
-      const settled = settleMesoText(acceptMesoText(seed, next))
+      const accepted = acceptMesoText(seed, next)
+      const settled = props.optional === true ? optionalMesoTextOf(optionalMesoValueOf(accepted)) : settleMesoText(accepted)
       // 빈 채로 확인하면 안 친 것이다. 기본값이 그대로 남아야 줄과 셈이 안 갈린다.
       if (settled === '' && props.pristine === true) return
       props.onChange(settled)

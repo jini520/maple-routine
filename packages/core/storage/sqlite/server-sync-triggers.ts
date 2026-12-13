@@ -191,6 +191,7 @@ const SPECS: readonly TriggerSpec[] = [
       'from_star',
       'to_star',
       'is_event_world',
+      'corrected_cost_meso',
     ],
     deletes: true,
   },

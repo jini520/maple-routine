@@ -10,7 +10,13 @@ import {
   ensureEnhancementTotals,
 } from '../../../features/enhancement-history/legacy-totals'
 import type { EnhancementTotalDraft } from '../../../features/enhancement-history/spending'
-import { findPreLeapWorldKey, loadEnhancementTotals, replaceEnhancementTotals } from '../../enhancement-totals'
+import {
+  findPreLeapWorldKey,
+  getEnhancementTotalsRevision,
+  loadEnhancementTotals,
+  replaceEnhancementTotals,
+  saveEnhancementCorrection,
+} from '../../enhancement-totals'
 import { recordCharacterAccounts } from '../../character-accounts'
 import { saveDatedName } from '../../character-dated-names'
 import { __resetStoragePortsForTest, setSqlitePort } from '../../ports'
@@ -179,6 +185,68 @@ describe('갈아 끼우기', () => {
       ['ocid-낟낟', true],
       ['ocid-둘째', false],
       ['ocid-셋째', null],
+    ])
+  })
+})
+
+// 대리강화로 낸 금액을 장비 줄마다 적는다. 다시 받기가 보정을 지우면 사용자가 친 금액이 사라지고 API 금액이 지출로 돌아온다.
+describe('보정', () => {
+  async function onlyTotal() {
+    const [total] = await loadEnhancementTotals('2026-10-20', '2026-10-20')
+    if (total === undefined) throw new Error('합계 줄이 없다')
+    return total
+  }
+
+  it('보정하지 않은 줄은 비어 있고, 적은 금액을 그대로 되읽으며 판을 올린다', async () => {
+    await replaceEnhancementTotals('account-main', 'starforce', '2026-10-20', [draft({ enhancementCategory: 'starforce' })], NOW)
+    const total = await onlyTotal()
+    expect(total.correctedCostMeso).toBeNull()
+    const before = getEnhancementTotalsRevision()
+
+    await saveEnhancementCorrection(total.id, 5_100_000_000, NOW)
+
+    expect((await onlyTotal()).correctedCostMeso).toBe(5_100_000_000)
+    expect(getEnhancementTotalsRevision()).toBeGreaterThan(before)
+  })
+
+  it('0 은 가계부에서 뺀 줄로 남고, 비우면 보정하지 않은 줄로 돌아간다', async () => {
+    await replaceEnhancementTotals('account-main', 'cube', '2026-10-20', [draft()], NOW)
+    const { id } = await onlyTotal()
+
+    await saveEnhancementCorrection(id, 0, NOW)
+    expect((await onlyTotal()).correctedCostMeso).toBe(0)
+
+    await saveEnhancementCorrection(id, null, NOW)
+    expect((await onlyTotal()).correctedCostMeso).toBeNull()
+  })
+
+  it('음수와 정수가 아닌 금액은 적지 않는다', async () => {
+    await replaceEnhancementTotals('account-main', 'cube', '2026-10-20', [draft()], NOW)
+    const { id } = await onlyTotal()
+
+    await expect(saveEnhancementCorrection(id, -1, NOW)).rejects.toThrow()
+    await expect(saveEnhancementCorrection(id, 1.5, NOW)).rejects.toThrow()
+    expect((await onlyTotal()).correctedCostMeso).toBeNull()
+  })
+
+  it('그날 강화를 다시 받아도 보정은 남는다', async () => {
+    await replaceEnhancementTotals('account-main', 'starforce', '2026-10-20', [draft({ enhancementCategory: 'starforce' })], NOW)
+    await saveEnhancementCorrection((await onlyTotal()).id, 5_100_000_000, NOW)
+
+    await replaceEnhancementTotals('account-main', 'starforce', '2026-10-20', [draft({ enhancementCategory: 'starforce', attempts: 9 })], NOW)
+
+    expect(await onlyTotal()).toEqual(expect.objectContaining({ attempts: 9, correctedCostMeso: 5_100_000_000 }))
+  })
+
+  it('다시 받은 합계에 없는 줄은 보정과 함께 지워진다', async () => {
+    await replaceEnhancementTotals('account-main', 'cube', '2026-10-20', [draft(), draft(EARRING)], NOW)
+    const earring = (await loadEnhancementTotals('2026-10-20', '2026-10-20')).find((total) => total.itemName === EARRING.itemName)
+    await saveEnhancementCorrection(earring?.id ?? '', 0, NOW)
+
+    await replaceEnhancementTotals('account-main', 'cube', '2026-10-20', [draft()], NOW)
+
+    expect((await loadEnhancementTotals('2026-10-20', '2026-10-20')).map((total) => [total.itemName, total.correctedCostMeso])).toEqual([
+      ['아케인셰이드 클로', null],
     ])
   })
 })

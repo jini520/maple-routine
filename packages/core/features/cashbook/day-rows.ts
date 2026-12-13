@@ -7,7 +7,7 @@
 import { formatMesoSigned } from '../../lib/cashbook/meso-compact'
 import type { ImageAssetRef } from '../../types/image-asset'
 import { mergeDayRows, mergedRowCardOf, mergedRowIconOf, mergedRowKeyOf, mergedRowMesoOf, type DayRow } from './merged-rows'
-import { isManualRecord, recordCardOf, recordCashOf, recordMesoOf, rowKeyOf, type DayRecord, type RecordCard } from './records'
+import { isManualRecord, recordCardOf, recordCashOf, recordMesoOf, rowKeyOf, type DayRecord, type EnhancedItem, type RecordCard } from './records'
 import { recordIconOf } from './row-icon'
 
 export interface DayRowFacts {
@@ -104,4 +104,20 @@ export function dayColumnsOf(records: readonly DayRecord[]): { readonly income: 
     else spend.push(row)
   }
   return { income: { rows: income, counted: countedOf(income) }, spend: { rows: spend, counted: countedOf(spend) } }
+}
+
+/** 펼친 강화 장비 칸의 글자. 앱 칸 · 웹 칸 · 보정 시트의 장비 칸이 같은 글자를 쓴다. */
+export interface EnhancedItemFacts {
+  /** 스타포스의 첫 성과 끝 성(`17성 → 21성`). 다른 분류와 성을 아직 다시 받지 않은 날은 `null` */
+  stars: string | null
+  /** `32회` */
+  count: string
+  /** 칸의 읽어 주는 이름. 합친 줄의 기록 칸처럼 이름 · 아래 줄 · `고치기` 다 */
+  label: string
+}
+
+export function enhancedItemFactsOf(item: EnhancedItem): EnhancedItemFacts {
+  const stars = item.fromStar === null || item.toStar === null ? null : `${item.fromStar}성 → ${item.toStar}성`
+  const count = `${item.count}회`
+  return { stars, count, label: `${item.targetItem} ${stars === null ? '' : `${stars} `}${count} 고치기` }
 }
