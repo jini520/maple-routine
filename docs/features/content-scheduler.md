@@ -65,12 +65,11 @@ core 소스(`packages/core/`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/content/page.tsx` · `content-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 그린다. 앱 `ContentScreen` 과 같은 쿼리 · 스토어로 캐릭터(공유 탭은 메이플 ID)마다 카드 내용을 만든다. 컨텐츠 관리 창이 쓰는 캐릭터 · 추적 목록 · 메이플 ID 소속과 저장을 읽어 창에 넘긴다 |
-| `components/templates/ContentSchedulerBody.tsx` | 제목 줄 · 탭 · 상태별 본문 · 카드 격자 |
-| `components/organisms/ScheduleCard.tsx` | 스케줄러 판 · 머리 칸 · 묶음 제목과 두 줄 타일 격자 · 판 안 안내. 보스 스케줄러와 같이 쓴다 |
-| `components/organisms/ContentScheduleCard.tsx` | 메이플 ID 머리 · 묶음 목록 |
-| `components/molecules/ScheduleTile.tsx` | 136 × 74 그림 타일 틀. 그림 · 상태 모서리 · 끝난 타일 흐리기 · 오른쪽 위 큰 숫자 글자 · 왼쪽 아래 이름 자리. 보스 타일과 같이 쓴다 |
-| `components/molecules/ContentTile.tsx` | 컨텐츠 타일. 지역 아이콘 · 지역 / 내용 이름 · 횟수 글자 |
+| `app/content/page.tsx` · `content-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 그린다. 앱 `ContentScreen` 과 같은 쿼리 · 스토어로 캐릭터(공유 탭은 메이플 ID)마다 판 내용을 만든다. 컨텐츠 관리 창이 쓰는 캐릭터 · 추적 목록 · 메이플 ID 소속과 저장을 읽어 창에 넘긴다 |
+| `components/templates/ContentSchedulerBody.tsx` | 제목 줄 · 탭 · 상태별 본문 · 판 목록 |
+| `components/organisms/ScheduleCard.tsx` | 스케줄러 판 · 머리 칸 · 묶음 줄(`TileGroups`)과 두 줄 타일 격자(`TileGroup`) · 판 안 안내. 보스 스케줄러와 같이 쓴다 |
+| `components/organisms/ContentScheduleCard.tsx` | 메이플 ID 머리 · 묶음 목록 · 컨텐츠 타일. 타일은 지역 아이콘 · 지역 / 내용 이름을 두고, core 상태와 완료 판정으로 모서리와 횟수 글자를 고른다 |
+| `components/molecules/ScheduleTile.tsx` | 136 × 74 그림 타일 틀. 그림 · 상태 모서리 · 끝난 타일 흐리기 · 오른쪽 위 큰 숫자 글자(`TileNumber`) · 흐린 글자(`TileWord`) · 왼쪽 아래 이름 줄(`TileNameLine`). 보스 타일과 같이 쓴다 |
 | `packages/core/features/content-scheduler/content-tile-name.ts` | 타일 이름의 지역 / 내용 나누기 |
 | `components/molecules/ContentRow.tsx` | 관리 창의 그림 줄(56)과 체크 |
 | `components/atoms/RowArt.tsx` | 관리 줄 왼쪽에 반투명으로 까는 그림. 보스 관리 줄과 같이 쓴다 |
