@@ -1,94 +1,94 @@
 import { contentArtOf } from '@maple-routine/core/features/content-scheduler/content-art'
-import type { ContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
-import { dailyContentStatus, weeklyContentStatus } from '@maple-routine/core/features/content-scheduler/content-status'
+import { dailyContentCompletion, weeklyContentCompletion } from '@maple-routine/core/features/content-scheduler/content-completion'
 import type { ScheduledContent } from '@maple-routine/core/features/content-scheduler/content-groups'
+import type { ContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
+import {
+  QUEST_STATE_BADGES,
+  dailyContentStatus,
+  weeklyContentStatus,
+  type ContentBadge,
+} from '@maple-routine/core/features/content-scheduler/content-status'
+import { contentTileNameOf } from '@maple-routine/core/features/content-scheduler/content-tile-name'
+import type { ReactNode } from 'react'
 
-import { ContentRow } from '../molecules/ContentRow'
-import { GroupHeader, type CharacterCardHeadView } from './ScheduleCard'
+import { imageSrc } from '../../lib/image-ref'
+import { ScheduleTile, TileNameLine, TileNumber, TileWord, type TileMark } from '../molecules/ScheduleTile'
+import { TileGroup, TileGroups, type CharacterCardHeadView } from './ScheduleCard'
 
-/** 이만큼 넘는 묶음이 있으면 카드가 두 열을 차지하고 줄을 두 열로 세운다. 한 열로 두면 카드 하나가 화면 아래로 길게 늘어진다 */
-const WIDE_GROUP_SIZE = 6
-const ROW_HEIGHT = 56
-const ROW_GAP = 6
+/** 글자 대신 모서리나 무표시로 보이는 상태. 타일은 이 글자를 쓰지 않는다 */
+const MARKED_LABELS = new Set(Object.values(QUEST_STATE_BADGES).map((badge) => badge.label))
+const COMPLETE_MARK: TileMark = { tone: 'complete', label: QUEST_STATE_BADGES[2].label }
+const ACTIVE_MARK: TileMark = { tone: 'active', label: QUEST_STATE_BADGES[1].label }
 
-/**
- * 카드가 차지할 열 수. 묶음 가운데 줄이 여섯 이상인 것이 있으면 두 열이다.
- *
- * @example contentCardSpan(list)
- */
-export function contentCardSpan(list: ContentList | null): 1 | 2 {
-  return list !== null && list.groups.some((group) => group.items.length >= WIDE_GROUP_SIZE) ? 2 : 1
-}
-
-/** 두 열로 세울 때 첫 열에 둘 줄 수. 위에서 아래로 읽고 다음 열로 넘어가서 첫 열이 하나 더 길다 */
-function splitColumns<T>(items: readonly T[], columns: number): T[][] {
-  if (columns === 1) return [[...items]]
-  const first = Math.ceil(items.length / 2)
-  return [items.slice(0, first), items.slice(first)]
-}
+/** 숫자로 시작하는 배지(`7/14` · `2400점` · `61층` · `2회 완료`)를 숫자와 단위로 나눈다 */
+const NUMBER_LABEL = /^(\d+)(.*)$/
 
 /**
- * 재기 전의 카드 높이. 격자가 처음 그릴 때 쓰고, 그린 뒤에는 잰 높이로 바뀐다.
- *
- * @param headHeight 캐릭터 머리 44, 메이플 ID 머리 37
+ * 배지를 타일의 오른쪽 위 글자와 모서리로. 완료는 core 완료 판정을 따라서 다 찬 횟수 · 점수 · 층도 완료다. 그래야 묶음 제목의 완료 수와
+ * 흐린 타일 수가 같다. `진행 불가` · `마감` 타일은 완료로 세지 않아 모서리가 없다.
  */
-export function estimateContentCardHeight(list: ContentList | null, span: number, headHeight: number): number {
-  const padding = 16 * 2
-  if (list === null || list.groups.length === 0) return padding + headHeight + 13 + 72
-  const groups = list.groups.map((group) => {
-    const rows = Math.ceil(group.items.length / (span === 2 ? 2 : 1))
-    return 17 + ROW_GAP + rows * ROW_HEIGHT + (rows - 1) * ROW_GAP
-  })
-  return padding + headHeight + 13 + groups.reduce((sum, height) => sum + height, 0) + (groups.length - 1) * 13
+function tileStateOf(badge: ContentBadge | null, complete: boolean): { readonly mark: TileMark | null; readonly meta: ReactNode } {
+  const number = badge === null ? null : NUMBER_LABEL.exec(badge.label)
+  if (badge !== null && number === null && !MARKED_LABELS.has(badge.label)) return { mark: null, meta: <TileWord label={badge.label} /> }
+  const mark = complete ? COMPLETE_MARK : badge?.label === ACTIVE_MARK.label ? ACTIVE_MARK : null
+  return { mark, meta: number === null ? null : <TileNumber value={number[1]} unit={number[2]} /> }
 }
 
-function ContentItemRow({ item, list }: { readonly item: ScheduledContent; readonly list: ContentList }) {
+function ContentTile({ item, list }: { readonly item: ScheduledContent; readonly list: ContentList }) {
   const status =
     item.section === 'daily'
       ? dailyContentStatus(item.content, list.characterLevel)
       : weeklyContentStatus(item.content, list.characterLevel, item.content.contentKey !== null && list.closedKeys.has(item.content.contentKey))
+  const complete = (item.section === 'daily' ? dailyContentCompletion(item.content) : weeklyContentCompletion(item.content)) === 'complete'
+  const { mark, meta } = tileStateOf(status.badge, complete)
+  const art = status.illustrated ? contentArtOf(item.content.contentKey) : null
+  const { region, title } = contentTileNameOf(item.content.contentKey, status.name)
+  const icon =
+    art?.iconUrl == null ? null : <img src={imageSrc(art.iconUrl)} alt="" aria-hidden="true" className="size-4 shrink-0 rounded-[3.2px] object-contain" />
   return (
-    <ContentRow
-      name={status.name}
-      art={status.illustrated ? contentArtOf(item.content.contentKey) : null}
-      badge={status.badge}
-      progress={status.progress}
-    />
+    <ScheduleTile art={art === null ? null : { image: art.source, crop: art.crop }} mark={mark} meta={meta}>
+      {region === null ? (
+        <TileNameLine lead={icon}>{title}</TileNameLine>
+      ) : (
+        <>
+          <TileNameLine lead={icon} muted>
+            {region}
+          </TileNameLine>
+          <TileNameLine>{title}</TileNameLine>
+        </>
+      )}
+    </ScheduleTile>
   )
 }
 
 /**
- * 한 카드의 묶음 목록. 묶음마다 제목 줄과 컨텐츠 줄이고, 두 열 카드는 줄을 두 열로 세운다.
+ * 한 판의 묶음 줄. 묶음마다 제목 줄과 두 줄로 놓은 컨텐츠 타일이다.
  *
- * @example <ContentGroups list={list} columns={span} />
+ * @example <ContentGroups list={list} />
  */
-export function ContentGroups({ list, columns }: { readonly list: ContentList; readonly columns: number }) {
+export function ContentGroups({ list }: { readonly list: ContentList }) {
   return (
-    <div className="flex flex-col gap-[13px]">
+    <TileGroups>
       {list.groups.map((group) => (
-        <section key={group.category ?? 'uncategorized'} className="flex flex-col gap-1.5">
-          <GroupHeader label={group.label} count={group.count === null ? null : `${group.count.completed}/${group.count.total}`} />
-          <div className="flex gap-2.5">
-            {splitColumns(group.items, columns).map((column, index) => (
-              <div key={index} className="flex min-w-0 flex-1 flex-col gap-1.5">
-                {column.map((item) => (
-                  <ContentItemRow key={`${item.section}:${item.content.contentKey ?? item.content.apiName}`} item={item} list={list} />
-                ))}
-              </div>
-            ))}
-          </div>
-        </section>
+        <TileGroup
+          key={group.category ?? 'uncategorized'}
+          label={group.label}
+          count={group.count === null ? null : `${group.count.completed}/${group.count.total}`}
+          tiles={group.items.map((item) => (
+            <ContentTile key={`${item.section}:${item.content.contentKey ?? item.content.apiName}`} item={item} list={list} />
+          ))}
+        />
       ))}
-    </div>
+    </TileGroups>
   )
 }
 
-/** 카드 머리. 일일 · 주간은 캐릭터, 공유는 메이플 ID 다 */
+/** 판 머리. 일일 · 주간은 캐릭터, 공유는 메이플 ID 다 */
 export type ContentCardHeadView =
   | ({ readonly kind: 'character' } & CharacterCardHeadView)
   | { readonly kind: 'mapleId'; readonly name: string; readonly members: readonly string[] }
 
-/** 메이플 ID 카드의 머리. 별칭과 그 아래 `캐릭터 n명 · 이름들` 이다 */
+/** 메이플 ID 판의 머리. 별칭과 그 아래 `캐릭터 n명 · 이름들` 이다 */
 export function MapleIdCardHead({ name, members }: { readonly name: string; readonly members: readonly string[] }) {
   return (
     <div className="flex min-w-0 flex-col">
