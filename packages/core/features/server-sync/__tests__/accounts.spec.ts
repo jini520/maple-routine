@@ -1,5 +1,5 @@
 // 기록을 보내기 전에 서버가 계정을 알게 하는 단계. 서버는 기록의 메이플 ID 가 보낸 신원이 쓸 수 있는 것이 아니면 거절한다.
-// 1.0.15 서버에서 세션은 그 로그인에 등록한 부계정의 메이플 ID 까지 쓸 수 있어, 부계정 키의 신원으로 따로 알리지 않는다.
+// 1.1.0 서버에서 세션은 그 로그인에 등록한 부계정의 메이플 ID 까지 쓸 수 있어, 부계정 키의 신원으로 따로 알리지 않는다.
 import { apiKeyHashHex } from '../../../lib/crypto/api-key-hash'
 import { nexonIdHashHex } from '../../../lib/crypto/nexon-id-hash'
 import type { ServerAccountsState } from '../../../storage/server-accounts'

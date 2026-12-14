@@ -110,7 +110,7 @@ export async function switchServerSyncOwner(
   save: () => Promise<void>,
   deps: OwnerSwitchDeps = DEFAULT_DEPS,
 ): Promise<boolean> {
-  // 넣지 않은 기록은 앞 사람의 올리지 못한 기록인지 물을 수 없다. 로그아웃한 채 1.0.15 로 올린 기기다.
+  // 넣지 않은 기록은 앞 사람의 올리지 못한 기록인지 물을 수 없다. 로그아웃한 채 1.1.0 으로 올린 기기다.
   if ((await deps.getFirstSync()) === null) await deps.enqueueAll()
 
   const nextMapleIds = [...next.mapleIds, ...(next.login ? await deps.loginSubKeyMapleIds(next.mapleIds) : [])]

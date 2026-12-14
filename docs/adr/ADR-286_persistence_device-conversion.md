@@ -1,4 +1,4 @@
-# ADR-286 1.0.15 기기 변환: 기기의 기록을 서버 표와 같은 모양으로 한 번 바꾼다
+# ADR-286 1.1.0 기기 변환: 기기의 기록을 서버 표와 같은 모양으로 한 번 바꾼다
 
 > 🟢 유효
 > 관련 소스: `storage/sqlite/device-conversion.ts` · `features/device-conversion/run.ts` · `features/server-maintenance/store.ts` · `app/device-conversion/DeviceConversionFailed.tsx` · `app/AppShell.tsx` · `boot.ts` · `storage/sqlite/db.ts` · `storage/sqlite/convert-boss-tables.ts` · `storage/sqlite/convert-cashbook-tables.ts` · `storage/sqlite/legacy-cashbook-entries.ts` · `storage/sqlite/boss-tables.ts` · `storage/sqlite/cashbook-tables.ts` · `storage/sqlite/record-key-tables.ts` · `storage/sqlite/enhancement-tables.ts` · `storage/sqlite/remembered-level-tables.ts` · `storage/sqlite/migrations.ts` · `storage/keys.ts` · `features/game-data/sync.ts` · `app/game-data/GameDataLock.tsx` · `lib/cashbook/entry-ids.ts` · `storage/cashbook-entries.ts` · `storage/inventory.ts` · `storage/remembered-levels.ts` · `app/inventory/InventorySaleSheet.tsx` · `storage/sqlite/convert-enhancement-tables.ts` · `storage/enhancement-totals.ts` · `storage/character-world-leaps.ts` · `storage/mvp-grades.ts` · `features/enhancement-history/legacy-totals.ts` · `features/enhancement-history/spending.ts` · `features/cashbook/records.ts` · `features/boss-profit/world-leap-moves.ts` · `features/mvp-grade/empty-rows.ts` · `storage/preferences-conversion.ts` · `storage/record-hold.ts` · `lib/boss/period-code.ts` · `lib/scheduler/contents.ts` · `storage/manual-tracked-content.ts` · `storage/shared-progress-cache.ts` · `storage/party-appointments.ts` · `storage/boss-profit-calculator-records.ts` · `storage/quick-links.ts` · `storage/bar-order.ts` · `storage/figure-motions.ts` · `storage/tracking-mode.ts` · `storage/stats-cumulative-start.ts` · `storage/mvp-grade-prefs.ts`
@@ -6,18 +6,18 @@
 ## 배경
 
 1.0.14 까지 기기의 기록은 게임 데이터를 글자 key 로 가리킨다. 루시드 하드 처치는 `boss_key = 'lucid'` 와 `difficulty = 'hard'` 두
-칸이고, 드롭은 `item_key` · `box_origin_key` · `ring_level` 세 칸이다. 1.0.15 의 서버 표는 같은 것을 줄 id 한 칸으로 가리키고 칸
+칸이고, 드롭은 `item_key` · `box_origin_key` · `ring_level` 세 칸이다. 1.1.0 의 서버 표는 같은 것을 줄 id 한 칸으로 가리키고 칸
 이름도 여럿 바꿨다([[ADR-099]] 결정 19 ~ 63). 기기 간 동기화([[ADR-099]] 결정 7 ~ 18)는 기기와 서버가 기록 줄을 그대로 주고받으므로,
 기기 표도 서버 표와 같은 모양이어야 한다(사용자 지정 2026-11-18, [[ADR-099]] 결정 19). 이 문서는 기기 표마다 무엇을 어떻게 바꾸는지와
 변환을 돌리는 차례를 정한다.
 
-기준으로 삼은 것은 [[ADR-099]] 의 결정들, #947 설계 원본(`~/.maple-routine/sync-947-design/sync-schema.html` 의 `기기 변환 (1.0.15)`),
+기준으로 삼은 것은 [[ADR-099]] 의 결정들, #947 설계 원본(`~/.maple-routine/sync-947-design/sync-schema.html` 의 `기기 변환 (1.1.0)`),
 서버 develop 의 `src/database/schema.ts`, 2026-11-20 아이폰 기기 백업(`~/.maple-routine/backups/iphone-container-20261120-before-1093`,
 DB 버전 23)이다. 백업의 숫자는 이 문서의 표에 함께 적는다.
 
 ## 결정
 
-### 결정 1. 변환은 1.0.15 로 올린 뒤 처음 켤 때 잠금 화면이 가린 동안 한 번 돈다
+### 결정 1. 변환은 1.1.0 으로 올린 뒤 처음 켤 때 잠금 화면이 가린 동안 한 번 돈다
 
 - 게임 데이터 잠금 화면(`GameDataLock`)이 새 계약의 게임 데이터를 다 받은 뒤에 돈다. 줄 id 가 그 데이터에 있기 때문이다. 그래서 DB
   버전 단계(`DB_VERSION`)에서는 돌릴 수 없다. DB 버전 단계는 서버 값을 읽지 못한다.
@@ -53,8 +53,8 @@ DB 버전 23)이다. 백업의 숫자는 이 문서의 표에 함께 적는다.
     읽고 다시 적으면 읽지 못한 항목이 사라진다.
   - 하단바 순서(`barOrder`)만 기다리지 않고 두 모양을 다 읽는다. 셸(`app/AppShell.tsx`)이 변환보다 먼저 읽어 두기 때문이다.
     기다리게 하면 변환이 끝난 뒤의 첫 화면에 바가 기본 순서로 잠깐 보인다.
-- 바꾸기 전에 DB 파일 사본을 하나 떠 둔다(`…-before-1.0.15.db`). 변환은 줄을 지우고 되돌릴 수 없으며, 사본이 있으면 변환 코드에
-  잘못이 있을 때 사용자의 기록을 되살릴 수 있다. 버전 15 이관이 같은 방법을 썼다([[ADR-078]] 결정 11). 사본을 언제 지울지는 1.0.15
+- 바꾸기 전에 DB 파일 사본을 하나 떠 둔다(`…-before-1.1.0.db`). 변환은 줄을 지우고 되돌릴 수 없으며, 사본이 있으면 변환 코드에
+  잘못이 있을 때 사용자의 기록을 되살릴 수 있다. 버전 15 이관이 같은 방법을 썼다([[ADR-078]] 결정 11). 사본을 언제 지울지는 1.1.0
   출시 뒤 정한다.
 - 새로 설치한 기기는 DB 를 처음 열 때 곧바로 같은 단계를 돈다. 옛 표가 만들어지고 단계가 줄 없는 표를 바꾼다. 바꿀 줄이 없어
   게임 데이터 없이도 돌고, 사본도 뜨지 않는다. 단계를 따로 두지 않아야 새 기기와 올라온 기기의 표가 같은 정의로 선다. DB 버전
@@ -93,7 +93,7 @@ DB 버전 23)이다. 백업의 숫자는 이 문서의 표에 함께 적는다.
   기다려서 늘 변환 뒤에 돈다.
 - 옛 강화 원본을 합계로 옮기기(`features/enhancement-history/legacy-totals.ts`)는 변환 뒤에 지금처럼 수집기와 가계부가 부를 때
   돈다. 합계를 저장소(`storage/enhancement-totals.ts`)로 적어서 변환한 표의 모양으로 들어간다. 원본 표(`enhancement_history`)는
-  변환이 건드리지 않는다. 1.0.12 까지 쓰다가 1.0.15 로 바로 올린 기기와, 아래 값이 없어 아직 옮기지 못한 기기에 원본이 남아 있다.
+  변환이 건드리지 않는다. 1.0.12 까지 쓰다가 1.1.0 으로 바로 올린 기기와, 아래 값이 없어 아직 옮기지 못한 기기에 원본이 남아 있다.
   - 변환 전에 옮기지 않는 이유는 옮기기에 쓰는 값 둘이 변환 때 없을 수 있어서다. 메인 넥슨 계정은 로그인하지 않은 기기에 없고,
     이벤트 월드 이름 목록은 화면 트리(`QueryCacheProvider`)가 올리는 쿼리 캐시에 있다. 지금도 둘 가운데 하나가 없으면 옮기지 않고
     다음 호출이 다시 본다. 변환 전에만 옮기게 하면 그런 기기의 원본은 변환 뒤에 옮길 곳이 없어, 지우거나 영영 남겨야 한다.
@@ -330,7 +330,7 @@ DB 버전 23)이다. 백업의 숫자는 이 문서의 표에 함께 적는다.
 - 월드 · 등급 · 가계부 품목의 아이템 종류와 추가 리워드 종류처럼 기록의 대상이 아니라 속성인 칸은 못 찾으면 비운다. 월드를 모르는
   줄은 지금도 있다(#947 설계 원본).
 - 서버로 못 보낸 드롭 대기 표(`server_sync_queue`)는 모든 줄을 비운다(SQLite 변환의 마지막 단계 `clearLegacyServerSyncQueue`).
-  1.0.15 에는 드롭 판매가 경로(`/v1/drop-prices`)가 없고, 기기의 드롭은 첫 올리기([[ADR-099]] 결정 13)가 모두 올린다. 과거 드롭을
+  1.1.0 에는 드롭 판매가 경로(`/v1/drop-prices`)가 없고, 기기의 드롭은 첫 올리기([[ADR-099]] 결정 13)가 모두 올린다. 과거 드롭을
   어디까지 올렸는지 적던 Preferences `serverBackfill` 도 Preferences 변환이 지운다. 백업의 대기 표는 비어 있다.
 - 버전 13 이 지웠어야 할 빈 표 `boss_profit_period_checks` 가 그 지우기를 넣기 전에 버전 13 을 지난 기기에 남아 있다. 변환에서 지운다.
 - 주인을 붙일 캐릭터가 하나도 없는 옛 손입력(결정 10).
@@ -419,7 +419,7 @@ DB 버전 23)이다. 백업의 숫자는 이 문서의 표에 함께 적는다.
 
 ## 번호 기록
 
-- ADR-286 (2026-11-21): 1.0.15 기기 변환의 표 · 칸 대응과 변환 차례를 처음 작성했다. 인벤토리 기타 조각 판매의 월드(결정 9)와
+- ADR-286 (2026-11-21): 1.1.0 기기 변환의 표 · 칸 대응과 변환 차례를 처음 작성했다. 인벤토리 기타 조각 판매의 월드(결정 9)와
   기기에만 있던 칸 넷(결정 10)은 사용자가 골랐다(#947)
 - (2026-11-23) 결정 8 의 대기 표 비우기와 `serverBackfill` 지우기를 드롭 판매가 경로를 걷는 작업과 함께 구현했다([[ADR-099]] 결정 67).
   모든 결정을 구현해 🟢 로 바꿨다. 결정 1 에 서버 신원의 메이플 ID 를 기다리지 않고 읽는 것을 적었다

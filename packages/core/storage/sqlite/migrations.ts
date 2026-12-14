@@ -579,7 +579,7 @@ function legacyIncomeRecordOf(row: Row, id: string): IncomeRecord {
  *
  * 옛 id(`시각 + 난수`)는 새 uuid 로 바뀐다. 옛 id 를 가리키는 곳이 없다. 저장 함수와 같은 변환(`cashbook-entry-shape`)을
  * 써서 옮긴 기록과 그때 새로 적은 기록이 같은 모양이다. 에픽던전 형태 둘은 품목 둘로 나뉘고 금액은 단계 단가로 나뉜다. 넣는 표는
- * 1.0.15 기기 변환 전의 모양이다.
+ * 1.1.0 기기 변환 전의 모양이다.
  */
 async function moveCashbookRecordsToEntries(db: SqliteDbConnection): Promise<void> {
   const newId = async (): Promise<string> => {

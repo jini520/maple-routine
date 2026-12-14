@@ -33,7 +33,7 @@ it('알리기는 응답이 없으면 no-response, 거절이나 모양이 다른 
   await expect(reportMapleIdsToServer({}, ['h1'])).resolves.toEqual({ outcome: 'rejected', status: 200 })
 })
 
-// 1.0.15 서버는 부계정을 메이플 ID 로 찾고 키 해시를 받지 않는다. 키는 다시 받으면 바뀌지만 메이플 ID 는 안 바뀐다.
+// 1.1.0 서버는 부계정을 메이플 ID 로 찾고 키 해시를 받지 않는다. 키는 다시 받으면 바뀌지만 메이플 ID 는 안 바뀐다.
 it('부계정 등록은 세션으로 메이플 ID 해시만 보내고 키 해시는 싣지 않는다', async () => {
   fetchMock.mockResolvedValueOnce({ ok: true, status: 204, json: async () => { throw new Error('빈 본문') } })
 

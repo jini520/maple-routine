@@ -105,7 +105,7 @@ describe('웹 SQLite 포트', () => {
     const root = { removeEntry: jest.fn().mockRejectedValue(missing), getDirectoryHandle: jest.fn() }
     const port = createWebSqlitePort({ spawn: () => fakeWorker().worker, storageRoot: async () => root as never })
 
-    await expect(port.removeFile('/boss_profit-before-1.0.15.db')).resolves.toBeUndefined()
-    expect(root.removeEntry).toHaveBeenCalledWith('boss_profit-before-1.0.15.db')
+    await expect(port.removeFile('/boss_profit-before-1.1.0.db')).resolves.toBeUndefined()
+    expect(root.removeEntry).toHaveBeenCalledWith('boss_profit-before-1.1.0.db')
   })
 })

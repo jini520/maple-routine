@@ -1,5 +1,5 @@
 /**
- * 1.0.15 기기 변환의 보스 기록 단계. 버전 14 가 만든 표 셋(`boss_parties` · `boss_party_periods` · `boss_drops`)을 서버 표와 같은
+ * 1.1.0 기기 변환의 보스 기록 단계. 버전 14 가 만든 표 셋(`boss_parties` · `boss_party_periods` · `boss_drops`)을 서버 표와 같은
  * 모양의 표 셋(`boss_split_settings` · `boss_profit_entries` · `boss_drops`)으로 옮긴다.
  *
  * 보스 · 난이도 · 아이템 · 월드를 새 게임 데이터의 줄 id 로 찾으므로 게임 데이터가 준비된 뒤에 돈다. 찾지 못한 보스 · 아이템의

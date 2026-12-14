@@ -36,7 +36,7 @@ character_accounts          id · (ocid, name, account_id) UNIQUE · nexon_accou
 옛 기본키가 막던 중복은 `UNIQUE` 가 그대로 막는다. 다섯 표 모두 옛 기본키 조합이 곧 같은 값의 행이 둘 있으면 안 되는
 조합이라, 일반 인덱스로 둘 칸이 없다.
 
-칸 이름은 결정 7 의 규칙으로 바꾼 뒤의 이름이다. 월드 리프와 MVP 등급은 1.0.15 기기 변환이 칸을 서버 표와 같게 다시 바꿨다.
+칸 이름은 결정 7 의 규칙으로 바꾼 뒤의 이름이다. 월드 리프와 MVP 등급은 1.1.0 기기 변환이 칸을 서버 표와 같게 다시 바꿨다.
 리프는 `previous_ocid`(UNIQUE) · `ocid` 이고 `linked_at` 이 없으며, 등급은 등급 표의 줄 id 를 적는 `grade_id` 다([[ADR-286]] 결정 6).
 
 ### 결정 2. `id` 칸은 SQLite 가 기본값으로 채운다
@@ -109,7 +109,7 @@ uuid 를 JS 가 아니라 SQLite 가 만드는 이유는 `storage/sqlite/uuid.ts
 |---|---|---|
 | `enhancement_history_checks` | `nexon_account_id`, `UNIQUE (nexon_account_id, enhancement_type, history_date)` | 강화 내역은 넥슨 계정 단위로 받는다. 계정마다 날짜별 조회를 따로 기록해야 한다 |
 | `character_accounts` | `nexon_account_id` | 메이플 ID 소속은 계정마다 `character/list` 로 받는다. 메이플 ID 가 어느 넥슨 계정에 속하는지 여기서 찾는다 |
-| `cashbook_entries` | `nexon_account_id`, 비어 있어도 된다 | 캐릭터도 메이플 ID 도 없는 옛 기록에만 남는다. 새 기록은 적지 않는다. 캐릭터 기록은 ocid 에서 메이플 ID 를 거쳐, 메이플 ID 기록은 그 ID 에서 계정을 찾는다([[ADR-161]] 결정 4). 1.0.15 기기 변환이 옛 기록에 주인을 붙인 뒤 이 칸을 없앤다([[ADR-286]] 결정 10) |
+| `cashbook_entries` | `nexon_account_id`, 비어 있어도 된다 | 캐릭터도 메이플 ID 도 없는 옛 기록에만 남는다. 새 기록은 적지 않는다. 캐릭터 기록은 ocid 에서 메이플 ID 를 거쳐, 메이플 ID 기록은 그 ID 에서 계정을 찾는다([[ADR-161]] 결정 4). 1.1.0 기기 변환이 옛 기록에 주인을 붙인 뒤 이 칸을 없앤다([[ADR-286]] 결정 10) |
 
 - 기존 행은 메인 계정의 `id` 로 채운다. 지금까지 받은 강화 내역과 소속은 모두 메인 계정의 자격으로 받았기 때문이다.
 - 계정 id 는 Preferences 에 있어 SQLite 이관에서는 읽을 수 없다. 그래서 버전 16 은 옛 행의 계정 칸에 빈 글자를 적어 두기만
@@ -155,7 +155,7 @@ uuid 를 JS 가 아니라 SQLite 가 만드는 이유는 `storage/sqlite/uuid.ts
 예외가 둘 있다.
 
 - **게임 데이터를 key 글자로 가리키는 칸은 `_key` 로 끝낸다**(`world_key`). 캐릭터 프로필 · 소속 표(`character_profiles` ·
-  `character_accounts`)의 월드가 그렇다. 기록 표는 1.0.15 기기 변환 뒤 서버에서 받은 게임 데이터의 줄 id(`boss_difficulty_id` ·
+  `character_accounts`)의 월드가 그렇다. 기록 표는 1.1.0 기기 변환 뒤 서버에서 받은 게임 데이터의 줄 id(`boss_difficulty_id` ·
   `item_id` · `category_id` · `target_id` · `world_id` · `grade_id` 등)로 가리킨다([[ADR-078]] 결정 1 · [[ADR-096]] 결정 1 ·
   [[ADR-286]] 결정 6). 서버로 올리는 기록이 서버 표와 같은 줄 id 를 들어야 하기 때문이다([[ADR-099]] 결정 39).
 - **메이플 ID 는 `account_id` 로 둔다**(사용자 선택). 넥슨 API 응답의 칸 이름과 같다. 다른 표를 가리키는 uuid 가 아니라
@@ -185,5 +185,5 @@ uuid 를 JS 가 아니라 SQLite 가 만드는 이유는 `storage/sqlite/uuid.ts
 - ADR-098 (2026-10-26): 버전 16 이관 · 계정 id · 칸 이름 · 약속 id 를 구현했다
 - ADR-173 (2026-11-05): 결정 5 에 넥슨 로그인이 메이플 ID 가 같은 키를 거두면 그 키의 계정 id 를 이어받는 것을 더했다. 로그인이
   새 id 를 받아 키 시절 강화 지출이 두 번 세어지던 것을 막는다(#607)
-- (2026-11-24) 결정 7 의 게임 데이터 예외를 1.0.15 에 맞췄다. 기록 표는 기기 변환 뒤 줄 id 로 가리키고, `_key` 로 남은 칸은
+- (2026-11-24) 결정 7 의 게임 데이터 예외를 1.1.0 에 맞췄다. 기록 표는 기기 변환 뒤 줄 id 로 가리키고, `_key` 로 남은 칸은
   캐릭터 프로필 · 소속 표의 월드다. 옛 `drop_prices` 의 예를 걷었다(#947)

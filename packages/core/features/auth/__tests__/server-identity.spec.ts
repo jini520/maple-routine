@@ -1,5 +1,5 @@
 // 우리 서버에 자기를 밝히는 헤더. 세션이 있으면 Bearer 하나, 없으면 메인 키의 메이플 ID 해시 하나, 둘 다 없으면 null.
-// 1.0.15 서버는 키 해시를 받지 않는다. 키는 다시 받으면 바뀌지만 메이플 ID 는 안 바뀐다.
+// 1.1.0 서버는 키 해시를 받지 않는다. 키는 다시 받으면 바뀌지만 메이플 ID 는 안 바뀐다.
 import { nexonIdHashHex } from '../../../lib/crypto/nexon-id-hash'
 import type { NexonAuthConfig } from '../../../types/auth'
 import { mainServerIdentityOf, serverIdentityHeaders } from '../server-identity'

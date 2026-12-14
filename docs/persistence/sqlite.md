@@ -16,7 +16,7 @@
 | `storage/sqlite/record-key-tables.ts` | 버전 16 이 uuid 기본키로 다시 쓴 다섯 표(캐릭터 · 월드 리프 · 강화 조회 기록 · MVP 등급 · 메이플 ID 소속)의 정의. 월드 리프와 MVP 등급은 기기 변환 전 표(`UNCONVERTED_…`, 앞 버전 이관이 읽는 모양)와 변환이 만드는 지금 표 둘이다 |
 | `storage/sqlite/enhancement-tables.ts` | 강화 합계와 강화 내역을 받는 데 딸린 표(다시 매기기 · 그날 이름 · 처음 값이 온 날 · 다시 받을 날)의 정의 · 날짜 인덱스. 강화 합계는 기기 변환 전 표(버전 18 의 모양)와 지금 표 둘이다 |
 | `storage/sqlite/migrations.ts` | 값을 옮기는 버전 이관(`DB_VERSION` 23) |
-| `storage/sqlite/device-conversion.ts` | 1.0.15 기기 변환의 단계 목록과 돌리는 함수(`runDeviceConversion`). 아직 안 돈 단계를 한 트랜잭션으로 돌리고 마친 번호를 `device_conversion` 에 적는다. 돌 단계가 있으면 먼저 `…-before-1.0.15.db` 사본을 뜬다([[ADR-286]] 결정 1) |
+| `storage/sqlite/device-conversion.ts` | 1.1.0 기기 변환의 단계 목록과 돌리는 함수(`runDeviceConversion`). 아직 안 돈 단계를 한 트랜잭션으로 돌리고 마친 번호를 `device_conversion` 에 적는다. 돌 단계가 있으면 먼저 `…-before-1.1.0.db` 사본을 뜬다([[ADR-286]] 결정 1) |
 | `storage/sqlite/convert-boss-tables.ts` | 기기 변환의 보스 기록 단계(`convertBossTables`). 버전 14 의 표 셋을 지금 표 셋으로 옮기고 옛 표를 지운다([[ADR-286]] 결정 3) |
 | `storage/sqlite/convert-cashbook-tables.ts` | 기기 변환의 가계부 단계(`convertCashbookTables`). 주인을 모르는 옛 손입력을 붙인 뒤 가계부 기록 표 여섯 · 인벤토리 · 강화 레벨 기억을 지금 표로 옮기고 옛 표를 지운다([[ADR-286]] 결정 4 · 5 · 9 · 10) |
 | `storage/sqlite/legacy-cashbook-entries.ts` | 변환 전 가계부 표를 쓰는 SQL. 버전 15 가 옮긴 기록을 넣는 일과 가계부 단계가 주인을 모르는 옛 손입력을 붙이는 일이다 |
@@ -60,7 +60,7 @@
 
 열기는 10초, 닫기(`closeBossProfitDb`)는 5초 상한이 있다. OTA 적용과 데이터 삭제는 리로드 전에 닫는다.
 
-`getBossProfitDb()` 는 1.0.15 기기 변환이 끝날 때까지 기다린다(`storage/record-hold.ts`). 부팅(`boot.ts` 의 `loadGameData`)이
+`getBossProfitDb()` 는 1.1.0 기기 변환이 끝날 때까지 기다린다(`storage/record-hold.ts`). 부팅(`boot.ts` 의 `loadGameData`)이
 막기를 걸고, SQLite 변환과 Preferences 변환이 다 끝나면 푼다. 새 앱 코드가 옛 모양의 기록 표를 읽지 않게 하려는 것이다. 서버가 점검 중이면
 변환이 잠금이 풀리기를 기다려서 막기도 그때까지 이어진다([[ADR-286]] 결정 1). 게임 데이터 사본 · 조회 캐시 · 사용 로그와 변환은 잠금 화면
 동안에도 써야 해서 기다리지 않는 `getBossProfitDbUngated()` 를 쓴다([[ADR-286]] 결정 1). 서버 신원이 읽는 메인 키의 메이플 ID
@@ -82,7 +82,7 @@
 버전 14 가 새 표 셋으로, 옛 가계부 표 둘(`income_records` · `spend_records`)은 버전 15 가 기록 표 셋으로 옮겼다. 여섯은
 버전 23 이 지운다([[ADR-078]] 결정 9). 옛 강화 원본(`enhancement_history`)은 합계로 옮긴 뒤 코드가 지운다. 다 지운 뒤 한 번
 사본 파일(`…-before-v15.db`)을 지우고 `VACUUM` 한다([[ADR-078]] 결정 11). 버전 14 의 보스 기록 표 셋(`boss_parties` ·
-`boss_party_periods` · `boss_drops`)은 1.0.15 기기 변환이 아래 표 셋으로 옮기고 지운다([[ADR-286]] 결정 3). `boss_drops` 는
+`boss_party_periods` · `boss_drops`)은 1.1.0 기기 변환이 아래 표 셋으로 옮기고 지운다([[ADR-286]] 결정 3). `boss_drops` 는
 칸이 바뀐 같은 이름의 표가 된다. 변환 전 DB 는 옛 표 셋을 그대로 쓴다. 그래서 아래 표에서 뺐다.
 
 | 테이블 | 기본키 | 담는 것 | 쓰는 곳 | 데이터 삭제 | 문서 |
@@ -110,19 +110,19 @@
 | `remembered_levels` | `id`(uuid, `(ocid, type, target_id)` 는 UNIQUE) | 캐릭터의 심볼 · 헥사 코어 강화 레벨 기억. 추적을 시작할 때 넥슨 값으로 채우고 기록을 저장 · 고치기 · 지우기 할 때 옮긴다 | `storage/remembered-levels.ts` | 지운다 (가계부) | [[ADR-137]] |
 | `mvp_grade_history` | `id`(uuid, `(account_id, from_date)` 는 UNIQUE) | 메이플 ID 마다 MVP 등급(등급 표의 줄 id)과 시작 날짜 | `storage/mvp-grades.ts` | 남긴다 | `features/mvp-grade.md` |
 | `character_accounts` | `id`(uuid, `(ocid, name, account_id)` 는 UNIQUE) | 캐릭터가 어느 메이플 ID 에 속했는지, 그것을 어느 넥슨 계정의 목록에서 봤는지와 처음 · 마지막으로 본 날 | `storage/character-accounts.ts` | 남긴다 | `features/mvp-grade.md` |
-| `server_sync_queue` | `id`(`record_id` 는 UNIQUE) | 서버로 올릴 기록. 서버 표 이름(`record_type`)과 기록 id 만 들고 값은 담지 않는다. 기록 표의 트리거와 Preferences 기록의 저장 함수가 넣고, 처음 동기화가 기기의 기록을 모두 넣는다. 넣은 차례는 rowid 다. `created_at` 은 그 기록이 마지막으로 바뀌어 넣은 시각이고, 처음 동기화의 넣기를 마친 시각 이하인 줄이 처음 올리기다. 옛 앱이 넣은 처치 · 가계부 · 강화 합계 · 드롭 판매가 줄은 1.0.15 기기 변환이 비운다 | `storage/server-sync-queue.ts` · `storage/sqlite/server-sync-triggers.ts` | 비운다 (어느 그룹을 골라도) | [[ADR-099]] 결정 10 · 67 · [[ADR-286]] 결정 8 |
+| `server_sync_queue` | `id`(`record_id` 는 UNIQUE) | 서버로 올릴 기록. 서버 표 이름(`record_type`)과 기록 id 만 들고 값은 담지 않는다. 기록 표의 트리거와 Preferences 기록의 저장 함수가 넣고, 처음 동기화가 기기의 기록을 모두 넣는다. 넣은 차례는 rowid 다. `created_at` 은 그 기록이 마지막으로 바뀌어 넣은 시각이고, 처음 동기화의 넣기를 마친 시각 이하인 줄이 처음 올리기다. 옛 앱이 넣은 처치 · 가계부 · 강화 합계 · 드롭 판매가 줄은 1.1.0 기기 변환이 비운다 | `storage/server-sync-queue.ts` · `storage/sqlite/server-sync-triggers.ts` | 비운다 (어느 그룹을 골라도) | [[ADR-099]] 결정 10 · 67 · [[ADR-286]] 결정 8 |
 | `server_sync_pause` | 없음(한 줄) | 줄이 있으면 트리거와 Preferences 넣기가 대기 표에 넣지 않는다. `withServerSyncPaused` 가 트랜잭션 안에서 넣고 빼서 평소에는 비어 있다 | `storage/server-sync-queue.ts` | 남긴다 | [[ADR-099]] 결정 67 |
 | `game_data_sections` | `id`(uuid, `section` 은 UNIQUE) | 게임 데이터 사본의 칸 하나. 서버 응답의 그 칸 JSON 을 그대로 든다 | `storage/game-data-copy.ts` | 남긴다 | [[ADR-020]] |
 | `game_data_meta` | `id`(uuid, `key` 는 UNIQUE) | 사본의 표식(계약 판 · ETag). 칸과 한 트랜잭션으로 쓰고, 있으면 다 받은 사본이다 | `storage/game-data-copy.ts` | 남긴다 | [[ADR-020]] |
 | `usage_events` | `id`(uuid) | 서버로 보낼 사용 로그. 백그라운드로 갈 때와 다음 실행 때 통째로 꺼내 보내고, 꺼낸 줄은 지운다. 신원이 없는 기기에서 끝없이 자라지 않게 500줄까지만 둔다 | `storage/usage-events.ts` | 남긴다 | [[ADR-158]] |
-| `device_conversion` | 없음(한 줄) | 1.0.15 기기 변환이 마친 단계의 번호. 지우면 바뀐 표를 다시 바꾸려다 던진다 | `storage/sqlite/device-conversion.ts` | 남긴다 | [[ADR-286]] |
+| `device_conversion` | 없음(한 줄) | 1.1.0 기기 변환이 마친 단계의 번호. 지우면 바뀐 표를 다시 바꾸려다 던진다 | `storage/sqlite/device-conversion.ts` | 남긴다 | [[ADR-286]] |
 | `query_cache` | `id`(uuid, `key` 는 UNIQUE) | TanStack Query 캐시의 사본. 저장 표식(`meta.persist`)이 있는 쿼리(넥슨의 스케줄 · 캐릭터 기본 정보 · 회차 · 메소 획득량 · 이벤트 월드 이름, 서버 · 넥슨의 공지 다섯 분류)만 키 하나의 JSON 으로 든다. 기기 DB 를 읽는 쿼리와 결산 · 직접 완료 · 캐릭터 목록 · 파티 약속은 저장하지 않는다 | `storage/query-cache.ts` | 지운다 (캐시) | [[ADR-142]] |
 
 ### 칸
 
 `NN` 은 `NOT NULL` 이다. 각 칸의 뜻은 표마다의 문서와 `db.ts` · `boss-tables.ts` · `record-key-tables.ts` · `enhancement-tables.ts` 의 DDL 주석에 있다. 칸 이름은 서버 규칙을 따른다([[ADR-098]] 결정 7). 보스 기록 표 셋 · 가계부 기록 표 · 인벤토리 · 강화 레벨 기억 · 강화 합계 · 월드 리프 · MVP 등급은 칸 이름이 서버 표와 같다([[ADR-286]] 결정 2).
 
-`nexon_account_id` 는 인증 수단의 넥슨 계정 id 다. 빈 글자는 계정 칸이 생기기 전의 행이고, 앱을 켤 때 메인 계정 id 로 채운다(`fillLegacyAccountIds`). `NULL` 은 계정을 모르는 자격(저장 전에 검증하는 키)으로 본 소속이다. 가계부 기록 표에는 이 칸이 없다. 1.0.15 기기 변환이 주인을 모르는 옛 기록에 주인을 붙인 뒤 없앴다([[ADR-161]] 결정 4). 강화 합계에도 없다. 다시 받은 날을 갈아 끼울 때 지우는 범위는 `character_accounts` 에서 그 넥슨 계정으로 본 ocid 다([[ADR-286]] 결정 10). 넥슨 로그인이 메이플 ID 가 같은 키를 거두면 로그인은 그 키의 id 를 이어받고, 로그인의 옛 id 로 적힌 줄은 그 id 로 옮긴다. 겹치면 나중 줄이 남는다([[ADR-098]] 결정 5).
+`nexon_account_id` 는 인증 수단의 넥슨 계정 id 다. 빈 글자는 계정 칸이 생기기 전의 행이고, 앱을 켤 때 메인 계정 id 로 채운다(`fillLegacyAccountIds`). `NULL` 은 계정을 모르는 자격(저장 전에 검증하는 키)으로 본 소속이다. 가계부 기록 표에는 이 칸이 없다. 1.1.0 기기 변환이 주인을 모르는 옛 기록에 주인을 붙인 뒤 없앴다([[ADR-161]] 결정 4). 강화 합계에도 없다. 다시 받은 날을 갈아 끼울 때 지우는 범위는 `character_accounts` 에서 그 넥슨 계정으로 본 ocid 다([[ADR-286]] 결정 10). 넥슨 로그인이 메이플 ID 가 같은 키를 거두면 로그인은 그 키의 id 를 이어받고, 로그인의 옛 id 로 적힌 줄은 그 id 로 옮긴다. 겹치면 나중 줄이 남는다([[ADR-098]] 결정 5).
 가계부 기록의 `account_id` 는 메이플 ID 기록의 메이플 ID 이고, `character_accounts.account_id` 와 같은 값이다. 캐릭터 기록은 `NULL` 이고, 기록은 `ocid` 와 `account_id` 가운데 하나가 반드시 차 있다(CHECK). 캐릭터 기록의 메이플 ID 가 필요하면 그 캐릭터를 가장 늦게 본 소속에서 찾는다([[ADR-161]] 결정 4 · 5).
 
 | 테이블 | 칸 |
@@ -245,7 +245,7 @@
 | 11 | `fillUnreachableDefeatDates` | 날짜를 다시 알아낼 수 없는 보스 기록에 기간 첫날을 적는다 |
 | 12 | `rekeyDropRecordsByUuid` | 드롭 기록에 `drop_record_id` 를 채우고 그것을 기본키로 다시 만든다 |
 | 13 | `dropBossProfitPeriodChecks` | 읽는 코드가 없는 `boss_profit_period_checks` 표를 지운다. 조회했는지는 조회 원장이 답한다 |
-| 14 | `moveBossTablesToParties` | 옛 보스 기록 표 넷의 행을 버전 14 의 표 셋(`boss_parties` · `boss_party_periods` · `boss_drops`)으로 옮긴다. 옛 표는 지우지 않는다([[ADR-078]] 결정 8). 이 표 셋은 1.0.15 기기 변환이 지금 표로 다시 옮긴다([[ADR-286]] 결정 3) |
+| 14 | `moveBossTablesToParties` | 옛 보스 기록 표 넷의 행을 버전 14 의 표 셋(`boss_parties` · `boss_party_periods` · `boss_drops`)으로 옮긴다. 옛 표는 지우지 않는다([[ADR-078]] 결정 8). 이 표 셋은 1.1.0 기기 변환이 지금 표로 다시 옮긴다([[ADR-286]] 결정 3) |
 | 15 | `moveCashbookRecordsToEntries` | 옛 가계부 표 둘의 행을 기록 표 셋으로 옮긴다. 옮기기 전에 DB 를 파일째 떠 둔다([[ADR-096]] 결정 9) |
 | 16 | `moveRecordKeysToUuid` | 기본키가 값의 조합이던 다섯 표를 uuid 기본키로 다시 쓰고, 칸 이름을 서버 규칙에 맞춘다. 계정 칸이 생기기 전의 행은 계정 칸에 빈 글자를 적는다([[ADR-098]]) |
 | 17 | `dropCashbookMemo` | 입력 시트가 모두 비워 두던 가계부 메모 칸을 지운다. 버전 22 가 다시 더한다 |

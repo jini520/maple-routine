@@ -83,7 +83,7 @@ let real: RealSqlite
 const BEFORE_LEGACY_DROP = LEGACY_TABLES_DROPPED_AT - 1
 
 /**
- * 이관이 옮긴 기록을 화면 코드로 읽기 전에 1.0.15 기기 변환을 돌린다. 기기도 이관 뒤 변환을 거쳐 화면을 연다. 변환은 이관
+ * 이관이 옮긴 기록을 화면 코드로 읽기 전에 1.1.0 기기 변환을 돌린다. 기기도 이관 뒤 변환을 거쳐 화면을 연다. 변환은 이관
  * 상한과 상관없이 돌고, 다 돈 DB 에서는 아무것도 안 한다.
  */
 async function convertDevice(): Promise<void> {

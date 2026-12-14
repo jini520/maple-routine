@@ -3,9 +3,9 @@
  *
  * 1. 버전 14 전의 옛 표 셋(`BOSS_PROFIT_RECORDS_BODY` 등). 버전 4 · 12 가 이 본문으로 표를 다시 만들어서 그 모양 그대로 둔다.
  *    버전 23 이 지운다.
- * 2. 버전 14 가 만든 표 셋(`BOSS_PARTIES_BODY` · `BOSS_PARTY_PERIODS_BODY` · `PERIOD_BOSS_DROPS_BODY`). 1.0.15 기기 변환 전의 DB 가
+ * 2. 버전 14 가 만든 표 셋(`BOSS_PARTIES_BODY` · `BOSS_PARTY_PERIODS_BODY` · `PERIOD_BOSS_DROPS_BODY`). 1.1.0 기기 변환 전의 DB 가
  *    이 모양이고, 변환 전 DB 를 열 때와 앞 버전 이관이 쓴다. 변환이 3 으로 옮긴 뒤 지운다.
- * 3. 1.0.15 기기 변환이 만드는 표 셋(`BOSS_SPLIT_SETTINGS_BODY` · `BOSS_PROFIT_ENTRIES_BODY` · `BOSS_DROPS_BODY`). 지금 읽고 쓰는
+ * 3. 1.1.0 기기 변환이 만드는 표 셋(`BOSS_SPLIT_SETTINGS_BODY` · `BOSS_PROFIT_ENTRIES_BODY` · `BOSS_DROPS_BODY`). 지금 읽고 쓰는
  *    표이고, 칸 이름이 서버 표와 같다. 서버는 캐릭터를 줄 id 로 가리키고 기기는 `ocid` 로 가리킨다.
  */
 

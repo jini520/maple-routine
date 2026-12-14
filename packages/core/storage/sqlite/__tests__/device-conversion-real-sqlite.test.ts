@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * 1.0.15 기기 변환을 진짜 SQLite 로 태운다. 단계를 한 트랜잭션으로 돌리고 마친 번호를 같은 트랜잭션에 적는지, 사본을 한 번만
+ * 1.1.0 기기 변환을 진짜 SQLite 로 태운다. 단계를 한 트랜잭션으로 돌리고 마친 번호를 같은 트랜잭션에 적는지, 사본을 한 번만
  * 뜨는지를 엔진에서 본다. 변환은 줄을 지워 되돌릴 수 없어서, 반만 바뀐 표나 덮인 사본이 남으면 사용자의 기록을 되살릴 수 없다.
  */
 import { existsSync } from 'node:fs'
@@ -54,7 +54,7 @@ async function openUnconverted() {
 /** 변환 전 사본의 경로. DB 파일 옆에 판 이름을 붙여 둔다. */
 function backupPath(): string {
   const main = real.inspect((db) => (db.prepare('PRAGMA database_list').all() as Row[]).find((row) => row.name === 'main'))
-  return String(main!.file).replace(/\.db$/, '-before-1.0.15.db')
+  return String(main!.file).replace(/\.db$/, '-before-1.1.0.db')
 }
 
 describe('기기 변환 단계를 돌리는 차례', () => {
@@ -185,7 +185,7 @@ describe('변환 단계', () => {
     expect(tableExists('boss_profit_period_checks')).toBe(false)
   })
 
-  // 1.0.15 서버에는 드롭 판매가 경로가 없다. 남기면 동기화의 올리기가 옛 줄의 종류를 모르고, 드롭은 첫 올리기가 모두 올린다.
+  // 1.1.0 서버에는 드롭 판매가 경로가 없다. 남기면 동기화의 올리기가 옛 줄의 종류를 모르고, 드롭은 첫 올리기가 모두 올린다.
   it('1.0.14 가 남긴 대기 줄을 종류와 상관없이 모두 비운다', async () => {
     const db = await openUnconverted()
     for (const [recordType, recordId] of [['drop-price', 'drop-1'], ['boss-clear', 'clear-1']]) {
