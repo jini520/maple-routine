@@ -103,6 +103,7 @@ describe('SQLite 기록은 올리기와 왕복해 같은 값이다', () => {
         from_star: 17,
         to_star: 18,
         is_event_world: 0,
+        corrected_cost_meso: 5_100_000_000,
         updated_at: AT,
       },
     ],

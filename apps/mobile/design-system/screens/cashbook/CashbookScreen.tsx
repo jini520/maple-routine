@@ -6,7 +6,7 @@
  * 줄 글자를 세는 것은 앱과 같은 core 함수다
  */
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
-import { dayRowFacts } from '@maple-routine/core/features/cashbook/day-rows'
+import { dayRowFacts, enhancedItemFactsOf } from '@maple-routine/core/features/cashbook/day-rows'
 import { mergeDayRows, mergedRowKeyOf, type MergedDayRow } from '@maple-routine/core/features/cashbook/merged-rows'
 import { floorMonthKey, floorWeekStartKey } from '@maple-routine/core/features/cashbook/range'
 import {
@@ -181,49 +181,51 @@ function RowImage(props: { source: ImageAssetRef | null; className: string }): R
   return <img src={imageUri(props.source)} alt="" className={`${props.className} shrink-0`} style={{ objectFit: 'contain' }} />
 }
 
-/** 펼친 강화 줄. 그날 만진 장비가 큰 금액부터 선다. 스타포스는 이름 아래 줄에 성과 횟수를 둔다 */
-function EnhancedItemRows(props: { rowKey: string; items: readonly EnhancedItem[]; starforce: boolean }): React.JSX.Element {
+/** 펼친 강화 줄. 그날 만진 장비가 큰 금액부터 서고 장비마다 누르는 칸 하나다. 보정한 칸은 금액 아래에 앱이 매긴 금액을 취소선으로 둔다 */
+function EnhancedItemRows(props: { rowKey: string; items: readonly EnhancedItem[] }): React.JSX.Element {
   return (
-    <View testID={`cashbook-row-items-${props.rowKey}`} className={`mx-2.5 mb-2.5 ${props.starforce ? 'gap-y-2.5' : 'gap-y-1.5'} rounded-[10px] bg-card-inset px-2.5 py-2.5`}>
+    <View testID={`cashbook-row-items-${props.rowKey}`} className="mx-2.5 mb-2.5 gap-y-1.5">
       {props.items.map((item) => {
         const itemId = item.itemKey ?? item.targetItem
-        const amount = (
-          <Text className="ml-auto shrink-0 text-xs font-semibold text-fall-ink" style={TABULAR_NUMS}>
-            {formatMesoSigned(item.costMeso, '−')}
-          </Text>
-        )
-        const image = <RowImage source={enhancedItemIconOf(item)} className={props.starforce ? 'h-6 w-6' : 'h-5 w-5'} />
-        return props.starforce ? (
-          <View key={itemId} className="flex-row items-center gap-2">
-            {image}
+        const facts = enhancedItemFactsOf(item)
+        return (
+          <Pressable
+            key={itemId}
+            role="button"
+            aria-label={facts.label}
+            onPress={noop}
+            className="min-h-[49px] flex-row items-center gap-2.5 rounded-[10px] bg-card-inset px-2.5 py-2"
+          >
+            <RowImage source={enhancedItemIconOf(item)} className="h-6 w-6" />
             <View className="min-w-0 flex-1">
               <Text numberOfLines={1} className="text-xs font-semibold text-text">
                 {item.targetItem}
               </Text>
               <View className="flex-row gap-2">
-                {item.fromStar !== null && item.toStar !== null && (
+                {facts.stars !== null && (
                   <Text numberOfLines={1} className="text-11 text-text-muted" style={TABULAR_NUMS}>
-                    {`${item.fromStar}성 → ${item.toStar}성`}
+                    {facts.stars}
                   </Text>
                 )}
                 <Text numberOfLines={1} className="text-11 text-text-disabled" style={TABULAR_NUMS}>
-                  {`${item.count}회`}
+                  {facts.count}
                 </Text>
               </View>
             </View>
-            {amount}
-          </View>
-        ) : (
-          <View key={itemId} className="flex-row items-center gap-2">
-            {image}
-            <Text numberOfLines={1} className="shrink text-11 text-text-muted">
-              {item.targetItem}
-            </Text>
-            <Text numberOfLines={1} className="shrink-0 text-11 text-text-disabled" style={TABULAR_NUMS}>
-              {`${item.count}회`}
-            </Text>
-            {amount}
-          </View>
+            <View className="shrink-0 items-end">
+              <Text className="text-xs font-semibold text-fall-ink" style={TABULAR_NUMS}>
+                {formatMesoSigned(item.costMeso, '−')}
+              </Text>
+              {item.corrected && (
+                <Text className="text-11 text-text-disabled line-through" style={TABULAR_NUMS}>
+                  {formatMesoSigned(item.apiCostMeso, '−')}
+                </Text>
+              )}
+            </View>
+            <View className="shrink-0">
+              <ChevronRightIcon className="h-4 w-4 text-text-disabled" strokeWidth={2} aria-hidden />
+            </View>
+          </Pressable>
         )
       })}
     </View>
@@ -345,7 +347,7 @@ export function DayRecordRow(props: { entry: DayRecord; expanded: boolean }): Re
         memo={facts.memo}
       />
       {isOpen && entry.kind === 'bossCrystal' && <DefeatedBossTiles rowKey={rowKey} bosses={entry.bosses} />}
-      {isOpen && entry.kind === 'enhancement' && <EnhancedItemRows rowKey={rowKey} items={entry.items} starforce={entry.category === 'starforce'} />}
+      {isOpen && entry.kind === 'enhancement' && <EnhancedItemRows rowKey={rowKey} items={entry.items} />}
       {isOpen && entry.kind === 'dropSale' && <SoldItemRows rowKey={rowKey} items={entry.items} />}
     </View>
   )

@@ -5,8 +5,15 @@
  * 보내 연다. `가계부 · 부품` 섹션의 부품은 모두 페이지 섹션에 있어 옮기지 않는다
  */
 import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
-import { dayColumnsOf } from '@maple-routine/core/features/cashbook/day-rows'
-import { dayTotalsOf, exchangeSpendViewOf, type DayRecord, type ManualDayRecord } from '@maple-routine/core/features/cashbook/records'
+import { dayColumnsOf, dayRowFacts } from '@maple-routine/core/features/cashbook/day-rows'
+import {
+  dayTotalsOf,
+  exchangeSpendViewOf,
+  type DayRecord,
+  type EnhancedItem,
+  type EnhancementDayRecord,
+  type ManualDayRecord,
+} from '@maple-routine/core/features/cashbook/records'
 import { catalogMatches, inventoryCatalog } from '@maple-routine/core/features/inventory/catalog'
 import { appImage, getAssetImage, mesoBoostIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { SpendCategoryKey } from '@maple-routine/core/lib/cashbook/categories'
@@ -35,13 +42,14 @@ import { AddMenu, type AddMenuItem } from '../../src/components/organisms/AddMen
 import { CalendarGrid } from '../../src/components/organisms/CalendarGrid'
 import type { CashbookCharacter } from '../../src/components/organisms/CashbookFields'
 import { CashbookModal, isWebIncomeKey, isWebSpendRecord, type CashbookEditing } from '../../src/components/organisms/CashbookModal'
+import { EnhancementCorrectionModal } from '../../src/components/organisms/EnhancementCorrectionModal'
 import { LedgerDayColumns } from '../../src/components/organisms/LedgerDayColumns'
 import { PeriodSummary } from '../../src/components/organisms/PeriodSummary'
 import { SpeedDial } from '../../src/components/organisms/SpeedDial'
 import { CashbookBody } from '../../src/components/templates/CashbookBody'
 import { imageSrc } from '../../src/lib/image-ref'
 import type { WebTheme } from '../../src/theme/theme-boot'
-import { DEMO_CHARACTERS } from '../demo'
+import { DEMO_CHARACTERS, KANG_EUNHO } from '../demo'
 import { noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { FRAGMENT_MOVES, HUNT, ITEM_SALE, LEDGER_DAYS, TODAY, TODAY_RECORDS } from './ledger'
@@ -74,6 +82,8 @@ const AMOUNTS: CalendarAmounts = Object.fromEntries(
 interface CashbookView {
   readonly weekly: boolean
   readonly records: readonly DayRecord[]
+  /** 펼친 줄의 신원(`dayRowFacts(row).key`). 없으면 모두 접힌다 */
+  readonly expandedKey?: string
 }
 
 export const WEEKLY: CashbookView = { weekly: true, records: TODAY_RECORDS }
@@ -154,12 +164,13 @@ export function CashbookPage({
             label={formatDayLabel(TODAY)}
             columns={dayColumnsOf(view.records)}
             totals={dayTotalsOf(view.records)}
-            expandedKey={null}
+            expandedKey={view.expandedKey ?? null}
             emptyHint={EMPTY_HINT}
             onToggle={noop}
             onKeyLost={noop}
             onOpenRecord={noop}
             canOpenRecord={canOpenOnWeb}
+            onOpenEnhancedItem={noop}
           />
         }
       />
@@ -339,6 +350,59 @@ const STEP = {
 } satisfies Record<string, ModalStep>
 
 /** `Web/Modal` 의 가계부 섹션 칸. Figma 창 이름과 창 단계다 */
+/** 대리강화로 낸 금액으로 보정한 장비. 앱이 매긴 금액이 82.1억이고 낸 금액이 51억이다 */
+const CORRECTED_CAPE: EnhancedItem = {
+  totalId: 'b4c1e8a2-6f3d-4e97-a5b0-2d7c9e1f4a63',
+  itemKey: 'eternel_thief_cape',
+  targetItem: '에테르넬 시프케이프',
+  count: 87,
+  costMeso: 5_100_000_000,
+  apiCostMeso: 8_214_500_000,
+  corrected: true,
+  fromStar: 17,
+  toStar: 22,
+}
+
+/** 강은호의 그날 스타포스. 장비 셋 가운데 시프케이프 하나를 보정했다 */
+const KANG_EUNHO_STARFORCE: EnhancementDayRecord = {
+  kind: 'enhancement',
+  category: 'starforce',
+  ocid: KANG_EUNHO.ocid,
+  characterName: KANG_EUNHO.name,
+  payoutMeso: 7_515_000_000,
+  count: 132,
+  items: [
+    CORRECTED_CAPE,
+    { totalId: '7e2a9c41-0b5d-4f38-9a16-c3d8e5f2b047', itemKey: 'dreamy_belt', targetItem: '몽환의 벨트', count: 14, costMeso: 1_432_000_000, apiCostMeso: 1_432_000_000, corrected: false, fromStar: 21, toStar: 22 },
+    { totalId: 'd9f3b6e0-2c47-4a81-8e5d-f1a07c3b9e26', itemKey: 'giant_terror', targetItem: '거대한 공포', count: 31, costMeso: 983_000_000, apiCostMeso: 983_000_000, corrected: false, fromStar: 18, toStar: 21 },
+  ],
+}
+
+/** 강화 줄을 편 주간 페이지. 지출 열의 맨 위가 강은호의 스타포스 줄이다 */
+const ENHANCEMENT_VIEW: CashbookView = {
+  weekly: true,
+  records: [KANG_EUNHO_STARFORCE, ...TODAY_RECORDS],
+  expandedKey: dayRowFacts(KANG_EUNHO_STARFORCE).key,
+}
+
+/** 보정 창. 처음 여는 칸은 기댓값이 비어 있고, 보정한 칸은 보정한 금액과 수정 · 삭제다 */
+const CORRECTION_FIRST: ModalStep = {
+  modal: (
+    <EnhancementCorrectionModal
+      item={{ ...CORRECTED_CAPE, costMeso: CORRECTED_CAPE.apiCostMeso, corrected: false }}
+      dateKey={TODAY}
+      onClose={noop}
+    />
+  ),
+}
+const CORRECTION_EDIT: ModalStep = { modal: <EnhancementCorrectionModal item={CORRECTED_CAPE} dateKey={TODAY} onClose={noop} /> }
+
+/** 보정 창의 칸. 창 높이(처음 349 · 보정한 칸 382)에 둘레 40 씩을 더한다 */
+const CORRECTION_MODALS: readonly Scene[] = [
+  windowScene('EnhancementCorrectionModal · 웹 · 처음', 480, 429, () => CORRECTION_FIRST.modal),
+  windowScene('EnhancementCorrectionModal · 웹 · 보정한 칸', 480, 462, () => CORRECTION_EDIT.modal),
+]
+
 const MODALS: readonly Scene[] = (
   [
     ['수입 추가 · 분류', STEP.incomeCategory],
@@ -409,6 +473,13 @@ export const page: CanvasPage = {
     [board('web-cashbook-weekly', '가계부 · 주간', [pageScene('이번 주 · 11월 26일 고름', 1429, WEEKLY)])],
     [board('web-cashbook-monthly', '가계부 · 월간', [pageScene('이번 달 · 11월 26일 고름', 1653, MONTHLY)])],
     [
+      board('web-cashbook-enhancement', '가계부 · 강화 줄 펼침 · 보정', [
+        pageScene('스타포스 줄을 펴면', 1429, ENHANCEMENT_VIEW),
+        modalScene('장비 칸을 누르면', CORRECTION_FIRST),
+        modalScene('보정한 칸을 누르면', CORRECTION_EDIT),
+      ]),
+    ],
+    [
       board('web-cashbook-empty-day', '가계부 · 수입이나 지출이 없는 날', [
         pageScene('지출 없는 날', 1429, { weekly: true, records: TODAY_RECORDS.filter((record) => record.kind !== 'spend') }),
         pageScene('수입 없는 날', 1051, { weekly: true, records: TODAY_RECORDS.filter((record) => record.kind === 'spend') }),
@@ -462,5 +533,5 @@ export const page: CanvasPage = {
       ]),
     ],
   ],
-  modals: MODALS,
+  modals: [...MODALS, ...CORRECTION_MODALS],
 }

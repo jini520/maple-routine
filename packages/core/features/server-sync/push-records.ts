@@ -297,6 +297,7 @@ async function upsertRowOf(table: ServerSyncTable, row: Row, owners: RecordOwner
         fromStar: row.from_star,
         toStar: row.to_star,
         isEventWorld: bool(row.is_event_world),
+        correctedCostMeso: row.corrected_cost_meso,
       }
     case 'enhancementSettledDays': {
       // 서버는 그 메이플 ID 가 달린 넥슨 계정에 적는다. 기기의 넥슨 계정 id 는 서버에 없는 값이다.

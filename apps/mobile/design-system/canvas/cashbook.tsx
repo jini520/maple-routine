@@ -6,7 +6,7 @@
 import type { ReactNode } from 'react'
 
 import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
-import { dayTotalsOf, rowKeyOf } from '@maple-routine/core/features/cashbook/records'
+import { dayTotalsOf, rowKeyOf, type EnhancementDayRecord } from '@maple-routine/core/features/cashbook/records'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import type { TradeHistoryData } from '@maple-routine/core/features/trade-history/load'
 import { defaultTradePeriod, tradeDateLabel, tradeOwnerOptionsOf, tradeRowsOf, type TradeFilter, type TradeRow } from '@maple-routine/core/features/trade-history/rows'
@@ -27,6 +27,7 @@ import { FaqSheet } from '../parts/organisms/FaqSheet'
 import { CashbookScreen, DayRecordRow, DayTotal, PeriodSummary, type CashbookScene } from '../screens/cashbook/CashbookScreen'
 import type { SheetCharacter } from '../screens/cashbook/income/form-shared'
 import { IncomeSheet } from '../screens/cashbook/IncomeSheet'
+import { EnhancementCorrectionSheet } from '../screens/cashbook/EnhancementCorrectionSheet'
 import { SpendSheet } from '../screens/cashbook/SpendSheet'
 import { TradeDetailSheet } from '../screens/trade-history/TradeDetailSheet'
 import { TradeDayHeader, TradeFilterCard, TradeHistoryScreen, TradeRowCard, type TradeHistoryScene } from '../screens/trade-history/TradeHistoryScreen'
@@ -78,12 +79,41 @@ function part(name: string, width: number, height: number, render: () => ReactNo
 
 const KANG_EUNHO_CRYSTAL = crystalOf(KANG_EUNHO)
 
+/** 대리강화로 낸 금액으로 보정한 장비. 앱이 매긴 금액이 82.1억이고 낸 금액이 51억이다 */
+const CORRECTED_CAPE = {
+  totalId: 'b4c1e8a2-6f3d-4e97-a5b0-2d7c9e1f4a63',
+  itemKey: 'eternel_thief_cape',
+  targetItem: '에테르넬 시프케이프',
+  count: 87,
+  costMeso: 5_100_000_000,
+  apiCostMeso: 8_214_500_000,
+  corrected: true,
+  fromStar: 17,
+  toStar: 22,
+} as const
+
+/** 강은호의 그날 스타포스. 장비 셋 가운데 시프케이프 하나를 보정했다 */
+const KANG_EUNHO_STARFORCE: EnhancementDayRecord = {
+  kind: 'enhancement',
+  category: 'starforce',
+  ocid: KANG_EUNHO.ocid,
+  characterName: KANG_EUNHO.name,
+  payoutMeso: 7_515_000_000,
+  count: 132,
+  items: [
+    CORRECTED_CAPE,
+    { totalId: '7e2a9c41-0b5d-4f38-9a16-c3d8e5f2b047', itemKey: 'dreamy_belt', targetItem: '몽환의 벨트', count: 14, costMeso: 1_432_000_000, apiCostMeso: 1_432_000_000, corrected: false, fromStar: 21, toStar: 22 },
+    { totalId: 'd9f3b6e0-2c47-4a81-8e5d-f1a07c3b9e26', itemKey: 'giant_terror', targetItem: '거대한 공포', count: 31, costMeso: 983_000_000, apiCostMeso: 983_000_000, corrected: false, fromStar: 18, toStar: 21 },
+  ],
+}
+
 const PARTS_ITEMS: readonly PartItem[] = [
   part('PeriodSummary', 358, 76, () => <PeriodSummary {...dayTotalsOf(TODAY_RECORDS)} />),
   part('DayTotal', 358, 48, () => <DayTotal {...dayTotalsOf(TODAY_RECORDS)} />),
   part('DayRecordRow · 결정석', 358, 58, () => <DayRecordRow entry={KANG_EUNHO_CRYSTAL} expanded={false} />),
   part('DayRecordRow · 결정석 · 펼침', 358, 216, () => <DayRecordRow entry={KANG_EUNHO_CRYSTAL} expanded />),
   part('DayRecordRow · 드롭 판매 · 펼침', 358, 128, () => <DayRecordRow entry={KANG_EUNHO_DROP_SALE} expanded />),
+  part('DayRecordRow · 강화 · 펼침', 358, 226, () => <DayRecordRow entry={KANG_EUNHO_STARFORCE} expanded />),
   part('DayRecordRow · 지출', 358, 58, () => <DayRecordRow entry={BUFF_SPEND} expanded={false} />),
   part('DayRecordRow · 수입', 358, 58, () => <DayRecordRow entry={HUNT} expanded={false} />),
 ]
@@ -113,6 +143,10 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('IncomeSheet · 고치기 · 사냥', 471, () => incomeSheet('hunt')),
   layer('IncomeSheet · 고치기 · 아이템 판매', 485, () => incomeSheet('itemSale')),
   layer('SpendSheet · 추가 · 분류', 381, () => <SpendSheet onClose={noop} />),
+  layer('EnhancementCorrectionSheet · 처음', 350, () => (
+    <EnhancementCorrectionSheet item={{ ...CORRECTED_CAPE, costMeso: CORRECTED_CAPE.apiCostMeso, corrected: false }} dateKey={TODAY} onClose={noop} />
+  )),
+  layer('EnhancementCorrectionSheet · 보정한 칸', 383, () => <EnhancementCorrectionSheet item={CORRECTED_CAPE} dateKey={TODAY} onClose={noop} />),
   layer('CashbookScreen · FaqSheet', 749, () => <FaqOf />),
 ]
 

@@ -510,10 +510,12 @@ export const page: CanvasPage = {
         )),
       ]),
       widgetBoard('web-today-shared', 'today · 위젯 · 공유 컨텐츠', [
+        widget('메이플 ID 1개 · 판이 내용 높이를 따른다(데모 값의 주계정)', 793, 183, () => shared([MAIN_SHARED])),
         widget('메이플 ID 2개(데모 값)', 793, 312, () => shared(SHARED)),
         widget('메이플 ID 5개 · 3개씩 넘김(메이플 ID 3~5번째는 지은 값)', 793, 471, () => shared(SHARED_FIVE)),
       ]),
       widgetBoard('web-today-crystal', 'today · 위젯 · 결정석 판매', [
+        widget('메이플 ID 1개 · 판이 내용 높이를 따른다(데모 값의 주계정)', 391, 183, () => crystal(CRYSTAL.slice(0, 1))),
         widget('메이플 ID 2개 · 일반 월드만(데모 값)', 391, 312, () => crystal(CRYSTAL)),
         widget('메이플 ID 5개 · 3개씩 넘김 · 챌린저스 있음(챌린저스 · 메이플 ID 3~5번째는 지은 값)', 391, 471, () => crystal(CRYSTAL_FIVE)),
       ]),

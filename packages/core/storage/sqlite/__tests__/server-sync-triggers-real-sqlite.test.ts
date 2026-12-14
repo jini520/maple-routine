@@ -123,6 +123,21 @@ describe('한 줄의 쓰기', () => {
     expect(queue()).toEqual([])
   })
 
+  // 보정은 다른 기기와 맞춰야 하는 사용자 입력이다. 칸이 목록에서 빠지면 한 기기의 보정이 다른 기기에서 API 금액으로 돌아간다.
+  it('강화 합계의 보정 금액을 바꾸면 그 줄을 넣는다', async () => {
+    await db.run(
+      `INSERT INTO enhancement_totals (id, ocid, history_date, category, item_name, attempt_count, attempt_cost_meso,
+                                       destroy_defence_cost_meso, updated_at)
+       VALUES ('total-1', 'ocid-1', '2026-11-20', 'starforce', '장비', 1, 1, 0, ?)`,
+      [AT],
+    )
+    clearQueue()
+
+    await db.run(`UPDATE enhancement_totals SET corrected_cost_meso = 0, updated_at = 'later' WHERE id = 'total-1'`)
+
+    expect(queue()).toEqual([['enhancementTotals', 'total-1']])
+  })
+
   it('표마다 서버 표 이름으로 넣는다', async () => {
     await insertEntry('entry-1')
     await insertDrop('drop-1', 'entry-1')

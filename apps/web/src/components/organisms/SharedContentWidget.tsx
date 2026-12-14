@@ -78,7 +78,7 @@ export function SharedContentWidget({
     <WidgetPanel
       title="계정 및 메이플 ID 공유 컨텐츠"
       gap={13}
-      className={`min-h-[312px] ${className}`}
+      className={className}
       trailing={<PageButtons page={page} pageCount={pageCount} onPage={onPage} />}
     >
       {mapleIds.map((mapleId) => (

@@ -572,6 +572,8 @@ async function openBossProfitDb(): Promise<SqliteDbConnection> {
     await ensureColumn(db, 'enhancement_totals', 'to_star', 'INTEGER')
     await ensureColumn(db, 'enhancement_totals', 'superior_cost_meso', 'INTEGER NOT NULL DEFAULT 0')
   }
+  // 강화 비용 보정. 기기 변환 뒤의 표에만 있다. 변환 전 기기는 변환이 이 칸을 가진 표를 만든다. 옛 줄은 보정하지 않은 줄(NULL)이다.
+  if (enhancementConverted) await ensureColumn(db, 'enhancement_totals', 'corrected_cost_meso', 'INTEGER')
   await ensureColumn(db, 'character_accounts', 'world_key', 'TEXT')
   // 리프 자동 판정이 읽는 만든 날. 옛 행은 NULL 이고 다음 `character/basic` 이 채운다.
   await ensureColumn(db, 'character_profiles', 'created_date', 'TEXT')

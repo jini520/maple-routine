@@ -150,6 +150,38 @@ describe('하루 목록 줄', () => {
     ).not.toContain('<button')
   })
 
+  // 대리강화로 낸 금액을 장비마다 적는다. 칸 하나가 창 하나라 합친 줄의 기록 칸과 같은 모양이다.
+  it('펼친 강화 줄은 장비마다 고치는 버튼이고, 보정한 장비는 금액 아래에 앱이 매긴 금액을 취소선으로 둔다', () => {
+    const 강화 = (corrected: boolean): DayRecord => ({
+      kind: 'enhancement',
+      category: 'starforce',
+      ocid: 'ocid-adel',
+      characterName: '아델',
+      payoutMeso: corrected ? 5_100_000_000 : 8_200_000_000,
+      count: 87,
+      items: [
+        {
+          totalId: 'total-cape',
+          itemKey: 'eternel_thief_cape',
+          targetItem: '에테르넬 시프케이프',
+          count: 87,
+          costMeso: corrected ? 5_100_000_000 : 8_200_000_000,
+          apiCostMeso: 8_200_000_000,
+          corrected,
+          fromStar: 17,
+          toStar: 22,
+        },
+      ],
+    })
+    const plain = html(<LedgerRow row={강화(false)} expanded onToggle={noop} onKeyLost={noop} onOpenEnhancedItem={noop} />)
+    expect(plain).toContain('aria-label="에테르넬 시프케이프 17성 → 22성 87회 고치기"')
+    expect(plain).not.toContain('line-through')
+
+    const corrected = html(<LedgerRow row={강화(true)} expanded onToggle={noop} onKeyLost={noop} onOpenEnhancedItem={noop} />)
+    expect(corrected).toContain('>−51억<')
+    expect(corrected).toMatch(/line-through[^>]*>−82억</)
+  })
+
   it('캐시로 낸 지출은 메소가 아니라 원으로 적는다', () => {
     expect(html(<LedgerRow row={spend('cash-1', { cashAmount: 33_000 })} expanded={false} onToggle={noop} onKeyLost={noop} />)).toContain('−33,000원')
   })

@@ -130,7 +130,7 @@ OTA 를 낸다. 순서가 바뀌면 다시 받은 날이 다시 모름으로 남
 ```
 기기 enhancement_totals   id · ocid · history_date · category · item_name · attempt_count · attempt_cost_meso
                           · destroy_defence_cost_meso · world_id · superior_cost_meso · from_star · to_star
-                          · is_event_world · updated_at
+                          · is_event_world · corrected_cost_meso · updated_at
                           UNIQUE(ocid, history_date, category, item_name)
 ```
 
@@ -146,6 +146,7 @@ OTA 를 낸다. 순서가 바뀌면 다시 받은 날이 다시 모름으로 남
   화면이 장비별로 펼치는 열쇠와 같다([[ADR-047]] 결정 12). 장비 key 는 읽을 때 이름으로 장비 표에서 찾아 그림과 레벨에 쓴다.
 - `from_star` · `to_star` 는 결정 8 의 스타포스 첫 성과 끝 성이다. 다른 분류의 줄은 `NULL` 이다.
 - `superior_cost_meso` 는 결정 10 의 슈페리얼 비용이다. 기본값이 0 이고, 칸이 생기기 전 줄과 슈페리얼이 아닌 줄은 0 이다.
+- `corrected_cost_meso` 는 사용자가 대리강화로 낸 금액이다([[ADR-160]] 결정 1). 보정하지 않은 줄은 비어 있고, 다시 받아 갈아 끼워도 남는다.
 
 ### 결정 8. 스타포스 합계는 그날 첫 성과 끝 성을 들고, 펼친 장비 줄이 `17성 → 21성` 으로 보인다
 
