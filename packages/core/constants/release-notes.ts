@@ -37,10 +37,10 @@ export const RELEASE_NOTE_CATEGORY_ORDER: readonly ReleaseNoteCategory[] = [
 // 이 파일은 순수 데이터다. `features/`·`storage/`·`native/` 를 import 하지 않는다.
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
-    version: '1.0.15',
-    // 스토어 바이너리 1.0.15 의 노트다. 날짜는 release 를 딴 날이고, 두 스토어에 게시되면 게시된 날로 고친다.
-    date: '2026-12-12',
-    // 1.0.14 를 딴 뒤(2026-11-17) develop 에 머지된 PR 가운데 **화면에서 겪는 변화**만 골라 사용자가 고쳤다(2026-12-12).
+    version: '1.1.0',
+    // 스토어 바이너리 1.1.0 의 노트다. 날짜는 release 를 딴 날이고, 두 스토어에 게시되면 게시된 날로 고친다.
+    date: '2026-12-14',
+    // 1.0.14 를 딴 뒤(2026-11-17) develop 에 머지된 PR 가운데 **화면에서 겪는 변화**만 골라 사용자가 고쳤다(2026-12-12 · 12-14).
     highlights: [
       '기기 간 기록 동기화 추가.',
       '컨텐츠 스케줄러 공유 탭 추가.',
@@ -67,6 +67,10 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       {
         category: 'feature',
         text: '사냥 수입을 직접 입력할 때도 소재 개수를 적을 수 있고, 통계에서 소재로 셉니다.',
+      },
+      {
+        category: 'feature',
+        text: '가계부의 강화 줄을 펼쳐 장비를 누르면, 대리강화로 실제 낸 금액으로 그 장비의 강화 비용을 고칠 수 있습니다.',
       },
       {
         category: 'feature',
