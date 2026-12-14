@@ -11,7 +11,7 @@
 기기 표도 서버 표와 같은 모양이어야 한다(사용자 지정 2026-11-18, [[ADR-099]] 결정 19). 이 문서는 기기 표마다 무엇을 어떻게 바꾸는지와
 변환을 돌리는 차례를 정한다.
 
-기준으로 삼은 것은 [[ADR-099]] 의 결정들, #947 설계 원본(`~/.maple-routine/sync-947-design/sync-schema.html` 의 `기기 변환 (1.1.0)`),
+기준으로 삼은 것은 [[ADR-099]] 의 결정들, #947 설계 원본(`~/.maple-routine/sync-947-design/sync-schema.html` 의 `기기 변환 (1.0.15)`),
 서버 develop 의 `src/database/schema.ts`, 2026-11-20 아이폰 기기 백업(`~/.maple-routine/backups/iphone-container-20261120-before-1093`,
 DB 버전 23)이다. 백업의 숫자는 이 문서의 표에 함께 적는다.
 
