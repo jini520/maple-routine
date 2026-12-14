@@ -1948,6 +1948,7 @@ const 합계 = (over: Partial<EnhancementTotal> = {}): EnhancementTotal => ({
   fromStar: null,
   toStar: null,
   eventWorld: false,
+  correctedCostMeso: null,
   ...over,
 })
 
@@ -2139,8 +2140,8 @@ describe('강화 줄', () => {
     ])
 
     expect(row.kind === 'enhancement' && row.items).toEqual([
-      { itemKey: 'arcane_umbra_knuckle', targetItem: '아케인셰이드 클로', count: 2, costMeso: 1_600_000, fromStar: null, toStar: null },
-      { itemKey: 'dea_sidus_earring', targetItem: '데아 시두스 이어링', count: 1, costMeso: 338_000, fromStar: null, toStar: null },
+      { totalId: 't2', itemKey: 'arcane_umbra_knuckle', targetItem: '아케인셰이드 클로', count: 2, costMeso: 1_600_000, apiCostMeso: 1_600_000, corrected: false, fromStar: null, toStar: null },
+      { totalId: 't1', itemKey: 'dea_sidus_earring', targetItem: '데아 시두스 이어링', count: 1, costMeso: 338_000, apiCostMeso: 338_000, corrected: false, fromStar: null, toStar: null },
     ])
   })
 
@@ -2171,6 +2172,37 @@ describe('강화 줄', () => {
   // `낟넘 · 큐브 재설정 9회 −0` 같은 줄은 읽을 것이 없다(사용자 지정).
   it('한 푼도 안 쓴 줄은 안 세운다', async () => {
     expect(await 줄들([합계({ attempts: 9, attemptCostMeso: 0 })])).toEqual([])
+  })
+
+  // 대리강화로 낸 금액이 그 장비의 지출 전부다. 사용자가 실제로 낸 금액이라 MVP 할인을 붙이지 않는다.
+  it('보정한 장비 칸은 보정한 금액이 지출이고, 앱이 매긴 금액을 함께 든다', async () => {
+    mvp.starforceMvpDiscountOf.mockReturnValue(10)
+    const [row] = await 줄들([
+      스타포스합계({ attemptCostMeso: 8_000_000_000, destroyDefenceCostMeso: 1_000_000_000, correctedCostMeso: 5_100_000_000 }),
+      스타포스합계({ id: 't2', itemKey: null, itemName: '몽환의 벨트', attemptCostMeso: 1_000_000_000 }),
+    ])
+
+    expect(row.kind === 'enhancement' && row.items.map((item) => [item.totalId, item.costMeso, item.apiCostMeso, item.corrected])).toEqual([
+      ['t1', 5_100_000_000, 8_200_000_000, true],
+      ['t2', 900_000_000, 900_000_000, false],
+    ])
+    expect(row).toMatchObject({ kind: 'enhancement', payoutMeso: 6_000_000_000 })
+  })
+
+  it('칸 금액도 보정한 금액으로 센다', async () => {
+    enhancementTotals.loadEnhancementTotals.mockResolvedValue([합계({ correctedCostMeso: 300_000 })])
+
+    expect((await 칸금액('2026-08-01', '2026-08-31'))['2026-08-23'].expenseMeso).toBe(300_000)
+  })
+
+  // 0 은 가계부에서 뺀 장비다. 0 원 줄을 숨기는 규칙을 따르면 뺀 장비를 되돌릴 자리가 없다.
+  it('0 으로 보정한 장비 칸과 그 강화 줄은 0 이어도 남는다', async () => {
+    const [row] = await 줄들([합계({ correctedCostMeso: 0 })])
+
+    expect(row).toMatchObject({ kind: 'enhancement', payoutMeso: 0 })
+    expect(row.kind === 'enhancement' && row.items.map((item) => [item.targetItem, item.costMeso, item.corrected])).toEqual([
+      ['아케인셰이드 클로', 0, true],
+    ])
   })
 
   it('섞여 있으면 안 쓴 장비만 펼침에서 빠진다', async () => {

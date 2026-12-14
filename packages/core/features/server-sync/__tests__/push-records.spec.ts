@@ -281,6 +281,7 @@ describe('SQLite 기록', () => {
           from_star: 10,
           to_star: 12,
           is_event_world: 0,
+          corrected_cost_meso: 0,
           updated_at: 't',
         },
         OWNERS,
@@ -304,6 +305,7 @@ describe('SQLite 기록', () => {
           fromStar: 10,
           toStar: 12,
           isEventWorld: false,
+          correctedCostMeso: 0,
         },
       },
     })

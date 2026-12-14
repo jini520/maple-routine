@@ -2,7 +2,7 @@
 
 import type { DayColumn } from '@maple-routine/core/features/cashbook/day-rows'
 import { dayRowFacts } from '@maple-routine/core/features/cashbook/day-rows'
-import type { ManualDayRecord } from '@maple-routine/core/features/cashbook/records'
+import type { EnhancedItem, ManualDayRecord } from '@maple-routine/core/features/cashbook/records'
 import { formatMesoSigned } from '@maple-routine/core/lib/cashbook/meso-compact'
 import { ShoppingCart } from 'lucide-react'
 
@@ -66,6 +66,7 @@ export function LedgerDayColumns({
   onKeyLost,
   onOpenRecord,
   canOpenRecord,
+  onOpenEnhancedItem,
 }: {
   readonly label: string
   readonly columns: { readonly income: DayColumn; readonly spend: DayColumn }
@@ -78,6 +79,8 @@ export function LedgerDayColumns({
   readonly onOpenRecord?: (entry: ManualDayRecord) => void
   /** 고치는 창을 열 수 있는 기록. 줄(`LedgerRow`)에 그대로 넘긴다 */
   readonly canOpenRecord?: (entry: ManualDayRecord) => boolean
+  /** 펼친 강화 줄의 장비 칸을 누르면. 줄(`LedgerRow`)에 그대로 넘긴다 */
+  readonly onOpenEnhancedItem?: (item: EnhancedItem) => void
 }) {
   const column = (tone: Tone, data: DayColumn, amount: number) => (
     <section aria-label={TONE[tone].label} className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -96,6 +99,7 @@ export function LedgerDayColumns({
               onKeyLost={onKeyLost}
               onOpenRecord={onOpenRecord}
               canOpenRecord={canOpenRecord}
+              onOpenEnhancedItem={onOpenEnhancedItem}
             />
           )
         })

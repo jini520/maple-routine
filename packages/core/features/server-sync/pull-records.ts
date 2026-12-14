@@ -238,6 +238,7 @@ function sqliteRowOf(table: PulledSqliteRecord['table'], row: Row, resolver: Nex
         from_star: value(row, 'fromStar'),
         to_star: value(row, 'toStar'),
         is_event_world: bit(row, 'isEventWorld'),
+        corrected_cost_meso: value(row, 'correctedCostMeso'),
         updated_at: value(row, 'updatedAt'),
       }
     case 'rememberedLevels':

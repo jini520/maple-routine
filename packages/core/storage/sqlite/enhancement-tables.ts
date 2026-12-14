@@ -80,6 +80,8 @@ export const ENHANCEMENT_TOTALS_BODY = `(
     to_star INTEGER,
     -- 1 이벤트 월드 · 0 아님 · NULL 판정 못 함. 이벤트 월드와 모름은 지출에서 뺀다. 월드를 모르는 줄도 이 판정은 든다.
     is_event_world INTEGER,
+    -- 사용자가 대리강화로 낸 금액. 이 줄의 지출 전부를 대신한다. NULL 은 보정하지 않은 줄, 0 은 가계부에서 뺀 줄.
+    corrected_cost_meso INTEGER,
     updated_at TEXT NOT NULL,
     UNIQUE (ocid, history_date, category, item_name)
   )`

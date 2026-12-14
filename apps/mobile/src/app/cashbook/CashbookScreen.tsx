@@ -102,7 +102,7 @@ import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-b
 import type { LastEpicDungeonRewards } from '@maple-routine/core/storage/last-epic-dungeon-rewards'
 import { useLedgerDays } from '@maple-routine/core/features/cashbook/ledger-query'
 import { useMonthDays } from '@maple-routine/core/features/cashbook/use-month-days'
-import { dayRowFacts } from '@maple-routine/core/features/cashbook/day-rows'
+import { dayRowFacts, enhancedItemFactsOf } from '@maple-routine/core/features/cashbook/day-rows'
 import { useCashbookPeriod } from '@maple-routine/core/features/cashbook/use-cashbook-period'
 import { loadMesoRate } from '@maple-routine/core/features/cashbook/meso-rate'
 import { loadRememberedLevels } from '@maple-routine/core/features/cashbook/remembered-levels'
@@ -118,6 +118,7 @@ import { SettlementBanner } from '../SettlementBanner'
 import { IncomeSheet, type IncomeDraft } from './IncomeSheet'
 import type { SpendRecord } from '@maple-routine/core/storage/spend'
 import { SpendSheet, type SpendDraft } from './SpendSheet'
+import { EnhancementCorrectionSheet } from './EnhancementCorrectionSheet'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 import { KeyLostRecordModal } from '../KeyLostRecordModal'
 
@@ -347,73 +348,76 @@ function DefeatedBossTiles(props: { rowKey: string; bosses: readonly DefeatedBos
 }
 
 /**
- * 펼친 강화 줄. 그날 만진 장비가 **큰 금액부터** 선다.
+ * 펼친 강화 줄. 그날 만진 장비가 **큰 금액부터** 서고, 장비마다 칸 하나다.
  *
- * 결정석처럼 타일을 안 쓴다. 장비에는 초상이 없고 사용자가 여기서 보려는 것이 **어디에 썼나**
- * 라서, 이름과 금액이 한 줄에 나란히 서는 쪽이 답을 바로 준다.
+ * 칸 하나를 누르면 그 장비의 보정 시트가 열린다. 합친 줄의 기록 칸(`MergedRecordTile`)과 같은 모양이라 칸 하나가 시트 하나라는
+ * 것이 앱 전체에서 같다. 결정석처럼 타일을 안 쓴다. 장비에는 초상이 없고 여기서 보려는 것이 **어디에 썼나** 다.
  *
- * 이름 앞 그림은 판매 줄의 판처럼 못 찾으면 그림 자리 없이 이름부터 선다. 크기는 한 줄 20 · 두 줄 24 로 같은 높이의 판매 줄 · 합친 줄 칸과 같다.
+ * 보정한 칸은 금액 아래에 앱이 매긴 금액을 취소선으로 둔다. 그림을 못 찾은 장비는 그림 자리 없이 이름부터 선다.
  */
 function EnhancedItemRows(props: {
   rowKey: string
   items: readonly EnhancedItem[]
-  /** 참이면 이름 아래 줄에 성과 횟수를 둔다. 셋을 한 줄에 같은 크기로 두면 구분되지 않는다 */
-  starforce: boolean
+  onOpenItem: (item: EnhancedItem) => void
 }): React.JSX.Element {
   return (
-    <View
-      testID={`cashbook-row-items-${props.rowKey}`}
-      className={`mx-2.5 mb-2.5 ${props.starforce ? 'gap-y-2.5' : 'gap-y-1.5'} rounded-[10px] bg-card-inset px-2.5 py-2.5`}
-    >
+    <View testID={`cashbook-row-items-${props.rowKey}`} className="mx-2.5 mb-2.5 gap-y-1.5">
       {props.items.map((item) => {
         // 장비 표에 없는 장비는 key 가 없어 이름으로 묶였다. 그 이름이 곧 칸의 신원이다.
         const itemId = item.itemKey ?? item.targetItem
-        const amount = (
-          <Text className="ml-auto shrink-0 text-xs font-semibold text-fall-ink" style={TABULAR_NUMS}>
-            {formatMesoSigned(item.costMeso, '−')}
-          </Text>
-        )
+        const facts = enhancedItemFactsOf(item)
         const icon = enhancedItemIconOf(item)
-        const image = icon !== null && (
-          <Image
-            testID={`cashbook-item-image-${itemId}`}
-            source={icon}
-            className={`${props.starforce ? 'h-6 w-6' : 'h-5 w-5'} shrink-0`}
-            resizeMode="contain"
-            aria-hidden
-          />
-        )
-        return props.starforce ? (
-          <View key={itemId} testID={`cashbook-item-row-${itemId}`} className="flex-row items-center gap-2">
-            {image}
+        return (
+          <Pressable
+            key={itemId}
+            role="button"
+            testID={`cashbook-item-row-${itemId}`}
+            aria-label={facts.label}
+            onPress={() => props.onOpenItem(item)}
+            className="min-h-[49px] flex-row items-center gap-2.5 rounded-[10px] bg-card-inset px-2.5 py-2"
+          >
+            {icon !== null && (
+              <Image
+                testID={`cashbook-item-image-${itemId}`}
+                source={icon}
+                className="h-6 w-6 shrink-0"
+                resizeMode="contain"
+                aria-hidden
+              />
+            )}
             <View className="min-w-0 flex-1">
               <Text numberOfLines={1} className="text-xs font-semibold text-text">
                 {item.targetItem}
               </Text>
               <View testID={`cashbook-item-detail-${itemId}`} className="flex-row gap-2">
-                {item.fromStar !== null && item.toStar !== null && (
+                {facts.stars !== null && (
                   <Text numberOfLines={1} className="text-11 text-text-muted" style={TABULAR_NUMS}>
-                    {`${item.fromStar}성 → ${item.toStar}성`}
+                    {facts.stars}
                   </Text>
                 )}
                 <Text numberOfLines={1} className="text-11 text-text-disabled" style={TABULAR_NUMS}>
-                  {`${item.count}회`}
+                  {facts.count}
                 </Text>
               </View>
             </View>
-            {amount}
-          </View>
-        ) : (
-          <View key={itemId} testID={`cashbook-item-row-${itemId}`} className="flex-row items-center gap-2">
-            {image}
-            <Text numberOfLines={1} className="shrink text-11 text-text-muted">
-              {item.targetItem}
-            </Text>
-            <Text numberOfLines={1} className="shrink-0 text-11 text-text-disabled" style={TABULAR_NUMS}>
-              {`${item.count}회`}
-            </Text>
-            {amount}
-          </View>
+            <View className="shrink-0 items-end">
+              <Text className="text-xs font-semibold text-fall-ink" style={TABULAR_NUMS}>
+                {formatMesoSigned(item.costMeso, '−')}
+              </Text>
+              {item.corrected && (
+                <Text
+                  testID={`cashbook-item-api-${itemId}`}
+                  className="text-11 text-text-disabled line-through"
+                  style={TABULAR_NUMS}
+                >
+                  {formatMesoSigned(item.apiCostMeso, '−')}
+                </Text>
+              )}
+            </View>
+            <View className="shrink-0">
+              <ChevronRightIcon className="h-4 w-4 text-text-disabled" strokeWidth={2} aria-hidden />
+            </View>
+          </Pressable>
         )
       })}
     </View>
@@ -591,6 +595,8 @@ function DayRecordRow(props: {
   entry: DayRecord
   expanded: boolean
   onPress: () => void
+  /** 펼친 강화 줄의 장비 칸을 누르면 */
+  onOpenEnhancedItem: (item: EnhancedItem) => void
 }): React.JSX.Element {
   const { entry, expanded } = props
   // 금액 글자 · 수입 지출 · 그림 · 펼침은 웹 페이지와 같은 함수가 정한다.
@@ -627,11 +633,7 @@ function DayRecordRow(props: {
       />
       {isOpen && bosses !== null && <DefeatedBossTiles rowKey={rowKey} bosses={bosses} />}
       {isOpen && items !== null && (
-        <EnhancedItemRows
-          rowKey={rowKey}
-          items={items}
-          starforce={entry.kind === 'enhancement' && entry.category === 'starforce'}
-        />
+        <EnhancedItemRows rowKey={rowKey} items={items} onOpenItem={props.onOpenEnhancedItem} />
       )}
       {isOpen && soldItems !== null && <SoldItemRows rowKey={rowKey} items={soldItems} />}
     </View>
@@ -787,6 +789,8 @@ export function CashbookScreen(): React.JSX.Element {
    * (`bossCrystal:{ocid}`)이고, 그것이 날짜를 안 들고 있으므로 날을 바꿀 때 여기서 지워야 한다.
    */
   const [expandedRowKey, setExpandedRowKey] = useState<string | null>(null)
+  /** 보정 시트가 연 강화 장비 칸. 시트는 고른 날의 줄에서만 열려 그 날이 강화한 날이다 */
+  const [correctingItem, setCorrectingItem] = useState<EnhancedItem | null>(null)
   /** 누른 흐린 기록의 메이플 ID. 키 없는 기록 모달이 이 계정을 다룬다 */
   const [keyLostMapleId, setKeyLostMapleId] = useState<string | null>(null)
   const [lastPointRate, setLastPointRate] = useState<number | null>(null)
@@ -1152,6 +1156,7 @@ export function CashbookScreen(): React.JSX.Element {
                           entry={row}
                           expanded={expandedRowKey === rowKeyOf(row)}
                           onPress={() => openRecord(row)}
+                          onOpenEnhancedItem={setCorrectingItem}
                         />
                       ),
                     )}
@@ -1239,6 +1244,13 @@ export function CashbookScreen(): React.JSX.Element {
           onSave={typeof sheet === 'object' ? (draft) => saveRecordEdit(sheet, draft) : saveSpend}
           onDelete={typeof sheet === 'object' ? () => removeManualRecord(sheet) : undefined}
           onClose={() => setSheet(null)}
+        />
+      )}
+      {correctingItem !== null && (
+        <EnhancementCorrectionSheet
+          item={correctingItem}
+          dateKey={selectedDateKey}
+          onClose={() => setCorrectingItem(null)}
         />
       )}
       {keyLostMapleId !== null && <KeyLostRecordModal mapleId={keyLostMapleId} onClose={() => setKeyLostMapleId(null)} />}

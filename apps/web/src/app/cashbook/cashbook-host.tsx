@@ -23,6 +23,7 @@ import {
   nextLastEpicDungeonRewards,
   nextLastHunts,
   type DayRecord,
+  type EnhancedItem,
   type IncomeDraft,
   type ManualDayRecord,
   type SpendDraft,
@@ -52,6 +53,7 @@ import { CalendarGrid } from '../../components/organisms/CalendarGrid'
 import type { CashbookCharacter } from '../../components/organisms/CashbookFields'
 import { CashbookModal, isWebIncomeKey, isWebSpendRecord, type CashbookEditing } from '../../components/organisms/CashbookModal'
 import { DropPriceEntryModal } from '../../components/organisms/DropPriceEntryModal'
+import { EnhancementCorrectionModal } from '../../components/organisms/EnhancementCorrectionModal'
 import { KeyLostRecordModal } from '../../components/organisms/KeyLostRecordModal'
 import { LedgerDayColumns } from '../../components/organisms/LedgerDayColumns'
 import { PeriodSummary } from '../../components/organisms/PeriodSummary'
@@ -115,6 +117,8 @@ function CashbookContent() {
   /** 펼친 줄. 한 번에 하나다. 줄의 신원이 날짜를 안 들어 날 · 기간을 바꿀 때 접는다 */
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [keyLostMapleId, setKeyLostMapleId] = useState<string | null>(null)
+  /** 보정 창이 연 강화 장비 칸. 창은 고른 날의 줄에서만 열려 그 날이 강화한 날이다 */
+  const [correctingItem, setCorrectingItem] = useState<EnhancedItem | null>(null)
   /** 거래 내역의 `거래로 이동` 이 넘긴 기록. 들어올 때 한 번 본다 */
   const [arrival] = useState(peekTradeHandoff)
   // 넘긴 기록이 손입력이면 그 수정 창으로, 드롭이면 그 한 건의 가격 창으로 들어온다.
@@ -256,6 +260,7 @@ function CashbookContent() {
                 if (canOpenOnWeb(entry)) setRecordWindow({ kind: 'edit', entry })
               }}
               canOpenRecord={canOpenOnWeb}
+              onOpenEnhancedItem={setCorrectingItem}
             />
           )
         }
@@ -298,6 +303,9 @@ function CashbookContent() {
         />
       )}
       {priceDrop === null ? null : <DropPriceEntryModal drop={priceDrop.drop} characterName={priceDrop.characterName} onClose={() => setPriceDrop(null)} />}
+      {correctingItem === null ? null : (
+        <EnhancementCorrectionModal item={correctingItem} dateKey={selectedDateKey} onClose={() => setCorrectingItem(null)} />
+      )}
       {keyLostMapleId === null ? null : <KeyLostRecordModal mapleId={keyLostMapleId} onClose={() => setKeyLostMapleId(null)} />}
     </>
   )
