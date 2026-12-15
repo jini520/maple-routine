@@ -86,7 +86,7 @@ describe('추가', () => {
 
     // 막는 겹침은 로그인의 메이플 ID 다. 부계정과 겹치면 막지 않고 그 계정의 키를 바꿀지 묻는다.
     expect(validate.checkApiKey).toHaveBeenCalledWith('새-키', { taken: [h('m-main')], target: null })
-    // 1.0.15 서버는 부계정을 메이플 ID 로 찾고 키 해시를 받지 않는다.
+    // 1.1.0 서버는 부계정을 메이플 ID 로 찾고 키 해시를 받지 않는다.
     expect(server.registerSubAccountOnServer).toHaveBeenCalledWith({ Authorization: 'Bearer S' }, [h('m-new')])
     expect(server.registerSubAccountOnServer.mock.invocationCallOrder[0]).toBeLessThan(apiKeyStore.addSubApiKey.mock.invocationCallOrder[0]!)
     expect(apiKeyStore.addSubApiKey).toHaveBeenCalledWith('새-키', 'login-1', 'uuid-new')

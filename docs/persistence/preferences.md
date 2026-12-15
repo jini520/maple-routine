@@ -15,7 +15,7 @@
 | `storage/cache-data.ts` | 데이터 삭제가 그룹마다 지우는 키 목록 |
 | `storage/legacy-cleanup.ts` | 부팅 때 옛 키를 한 번 지우는 정리와 옛 값 읽기([[ADR-142]] 결정 12) |
 | `storage/*.ts` | 키마다 읽고 쓰는 어댑터 |
-| `storage/preferences-conversion.ts` | 1.0.15 기기 변환의 Preferences 단계. 기록 키의 옛 모양을 서버 칸 이름 · 줄 id 로 한 번 옮긴다([[ADR-286]] 결정 7) |
+| `storage/preferences-conversion.ts` | 1.1.0 기기 변환의 Preferences 단계. 기록 키의 옛 모양을 서버 칸 이름 · 줄 id 로 한 번 옮긴다([[ADR-286]] 결정 7) |
 | `storage/record-hold.ts` | 기기 변환이 끝날 때까지 기록 접근을 막는 약속. 기록 키의 어댑터가 기다린다 |
 
 `keys()` 는 빠지면 안 된다. 데이터 삭제가 `수동 선택 항목` · `캐시` 의 접두사 키(`manualTrackedContent:*` · `schedulerCache:*` 등)를 찾고 옛 키 정리가 `mesoRateCache:*` 를 찾으려고 이 목록을 훑는다.
@@ -24,7 +24,7 @@
 
 사용자가 적은 기록 키(수동 추적 항목 · 공유 진행 · 파티 약속 · 계산기 기록 · 빠른 이동 · 하단바 순서 · 대표 캐릭터 동작 · 추적 방식 ·
 통계 누적 시작 · MVP 등급 확인 셋)는 JSON 안의 칸 이름과 값을 서버 칸과 같게 적는다([[ADR-099]] 결정 57). 어댑터가 그 모양과
-화면이 드는 모양(key · 지금 칸 이름) 사이를 바꾼다. 1.0.15 전의 모양은 기기 변환이 한 번 옮기고, 옮긴 판을 `preferencesConversion`
+화면이 드는 모양(key · 지금 칸 이름) 사이를 바꾼다. 1.1.0 전의 모양은 기기 변환이 한 번 옮기고, 옮긴 판을 `preferencesConversion`
 에 적는다. 하단바 순서를 뺀 기록 키의 어댑터는 기기 변환이 끝나기를 기다린다. 옛 모양을 새 코드로 읽고 다시 적으면 읽지 못한
 항목이 사라지기 때문이다. 하단바 순서는 셸이 변환보다 먼저 읽어서 두 모양을 다 읽는다([[ADR-286]] 결정 1).
 
@@ -101,7 +101,7 @@
 | `enhancementTotalsMoved` | `'1'` | `enhancement-totals-moved.ts` | 남긴다 | 옛 강화 원본(`enhancement_history`)을 합계로 옮겼는지. 옮기면 원본 표를 지운다([[ADR-100]] 결정 3) |
 | `legacySpaceReclaimed` | `'1'` | `legacy-space.ts` | 남긴다 | 옛 표를 다 지운 뒤 사본 파일을 지우고 `VACUUM` 했다는 표식. 있으면 다시 돌지 않는다([[ADR-078]] 결정 11) |
 | `worldSharedProgressSplit` | ISO 시각 | `preferences-conversion.ts` | 남긴다 | 월드로만 묶던 옛 월드 공유 원장을 메이플 ID 마다 나눴는지. 나누기는 한 번만 돈다([[ADR-101]] 결정 23) |
-| `preferencesConversion` | 판 번호 문자열(`'1'`) | `preferences-conversion.ts` | 남긴다 | 1.0.15 기기 변환이 기록 키를 새 모양으로 바꾼 판. 지워져도 변환이 이미 바꾼 키를 건너뛰어 결과가 같다([[ADR-286]] 결정 1) |
+| `preferencesConversion` | 판 번호 문자열(`'1'`) | `preferences-conversion.ts` | 남긴다 | 1.1.0 기기 변환이 기록 키를 새 모양으로 바꾼 판. 지워져도 변환이 이미 바꾼 키를 건너뛰어 결과가 같다([[ADR-286]] 결정 1) |
 | `appReview` | JSON `{ firstLaunchAt, saveCount, lastRequestedAt }`. 시각은 ISO, `lastRequestedAt` 은 요청 전이면 `null` | `app-review.ts` | 남긴다 | 앱 안 리뷰 요청의 기록([[ADR-052]] 결정 10). 지워지면 90일 간격을 처음부터 다시 센다 |
 | `partyScheduleView` | `'list'` · `'board'` | `party-schedule-view.ts` | 남긴다 | 파티 스케줄 화면에서 마지막으로 고른 보기. 없으면 목록 |
 | `bossProfitCalculatorRecords` | JSON 기록 배열. 보스는 `{ bossDifficultyId, splitType, partySize, splitShareMillipercent, splitFeePercent, splitFeeFollowsMvpGrade }` | `boss-profit-calculator-records.ts` | 남긴다 | 주간 보스 수입 계산기에서 저장한 기록. 금액 없이 보스 · 난이도 · 파티 값만 남긴다([[ADR-074]] 결정 13) |

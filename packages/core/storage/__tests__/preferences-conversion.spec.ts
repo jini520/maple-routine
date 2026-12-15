@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * 1.0.15 기기 변환의 Preferences 단계. 1.0.14 모양의 값을 심고 변환을 돌려, 새 모양으로 적히고 저장소가 변환 전과 같은 값으로
+ * 1.1.0 기기 변환의 Preferences 단계. 1.0.14 모양의 값을 심고 변환을 돌려, 새 모양으로 적히고 저장소가 변환 전과 같은 값으로
  * 되읽는지 본다. Preferences 는 트랜잭션 밖이라 두 번 돌아도 같아야 하고, 못 찾은 항목만 빠져야 한다.
  */
 import { bossPayoutMeso, type CalculatorBoss } from '../../lib/boss/boss-profit-calculator'
@@ -454,7 +454,7 @@ describe('칸 이름 · 키 이름만 바뀌는 값', () => {
   })
 })
 
-// 과거 드롭을 묶음으로 올리던 진행이다. 1.0.15 에는 그 경로가 없고 읽는 코드도 없어, 남기면 기기에 쓸모없는 값이 남는다.
+// 과거 드롭을 묶음으로 올리던 진행이다. 1.1.0 에는 그 경로가 없고 읽는 코드도 없어, 남기면 기기에 쓸모없는 값이 남는다.
 it('옛 과거 드롭 올리기의 진행(serverBackfill)을 지운다', async () => {
   await setJson('serverBackfill', { dropPriceOwner: { after: 'drop-9', done: false } })
 

@@ -160,7 +160,7 @@ export const STORAGE_KEYS = {
   enhancementTotalsMoved: 'enhancementTotalsMoved',
   // 월드로만 묶던 옛 월드 공유 원장을 메이플 ID 마다 베꼈나. 베낀 뒤 옛 원장을 지운다.
   worldSharedProgressSplit: 'worldSharedProgressSplit',
-  // 1.0.15 기기 변환이 Preferences 의 기록을 새 모양으로 바꾼 판. 지워져도 변환이 이미 바꾼 키를 건너뛰어 결과가 같다.
+  // 1.1.0 기기 변환이 Preferences 의 기록을 새 모양으로 바꾼 판. 지워져도 변환이 이미 바꾼 키를 건너뛰어 결과가 같다.
   preferencesConversion: 'preferencesConversion',
   // 주간 보스 수입 계산기의 기록(JSON). 사용자가 남긴 것이라 아무도 되살려 주지 않는다. 데이터 삭제 그룹에 넣지 말 것.
   bossProfitCalculatorRecords: 'bossProfitCalculatorRecords',

@@ -1,5 +1,5 @@
 /**
- * 1.0.15 기기 변환의 Preferences 단계. Preferences 에 든 기록을 서버 표와 같은 칸 이름 · 줄 id 로 한 번 바꾼다.
+ * 1.1.0 기기 변환의 Preferences 단계. Preferences 에 든 기록을 서버 표와 같은 칸 이름 · 줄 id 로 한 번 바꾼다.
  *
  * SQLite 트랜잭션 밖이라 키마다 옛 모양만 바꾸고 새 모양은 그대로 둔다. 도중에 꺼져 처음부터 다시 돌아도 결과가 같다. 다 바꾸면
  * 표식(`preferencesConversion`)을 적는다. 옛 모양을 아는 코드는 이 파일에만 둔다. 저장소는 새 모양만 읽는다.
@@ -518,7 +518,7 @@ const RENAMED_SETTING_KEYS: readonly { from: string; to: string; value?: (value:
 ]
 
 /**
- * 옛 앱이 과거 드롭을 서버로 어디까지 올렸는지 적던 키. 1.0.15 에는 그 경로도 읽는 코드도 없다. 키 이름은 이 변환만 안다.
+ * 옛 앱이 과거 드롭을 서버로 어디까지 올렸는지 적던 키. 1.1.0 에는 그 경로도 읽는 코드도 없다. 키 이름은 이 변환만 안다.
  */
 const LEGACY_SERVER_BACKFILL_KEY = 'serverBackfill'
 

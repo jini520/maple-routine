@@ -1,7 +1,7 @@
 /**
  * 강화 합계 표와 강화 내역을 받는 데 딸린 표. 합계는 응답 원본(`enhancement_history`) 대신 읽는 값이고, 비용은 MVP 할인 전 세 몫이다.
  *
- * 합계 표의 정의는 둘이다. 1.0.15 기기 변환 전의 표(`UNCONVERTED_ENHANCEMENT_TOTALS_BODY`)는 버전 18 이 다시 쓴 모양이고 변환 전
+ * 합계 표의 정의는 둘이다. 1.1.0 기기 변환 전의 표(`UNCONVERTED_ENHANCEMENT_TOTALS_BODY`)는 버전 18 이 다시 쓴 모양이고 변환 전
  * DB 와 앞 버전 이관이 쓴다. 변환이 지금 표(`ENHANCEMENT_TOTALS_BODY`)로 옮긴 뒤 지운다.
  */
 import { NEW_UUID_SQL } from './uuid'

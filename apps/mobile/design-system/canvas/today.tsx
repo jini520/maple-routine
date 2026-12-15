@@ -362,11 +362,11 @@ function layer(name: string, height: number, render: () => ReactNode): PartItem 
 
 const UPDATE_STATE: UpdatePromptState = {
   status: 'update-available',
-  currentVersion: '1.0.15',
-  availableVersion: '1.0.15',
+  currentVersion: '1.1.0',
+  availableVersion: '1.1.0',
   availableSize: 3.2 * 1024 * 1024,
   availableHighlights: [],
-  minNativeVersion: '1.0.15',
+  minNativeVersion: '1.1.0',
   downloadProgress: 47,
   channel: 'production',
   justUpdated: false,

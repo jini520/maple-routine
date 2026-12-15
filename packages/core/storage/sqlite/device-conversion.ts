@@ -1,5 +1,5 @@
 /**
- * 1.0.15 기기 변환의 단계 목록과 돌리는 함수. 기기의 기록 표를 서버 표와 같은 모양으로 한 번 바꾼다.
+ * 1.1.0 기기 변환의 단계 목록과 돌리는 함수. 기기의 기록 표를 서버 표와 같은 모양으로 한 번 바꾼다.
  *
  * DB 버전 이관(`migrations.ts`)과 따로 두는 이유는 단계가 새 게임 데이터의 줄 id 를 읽기 때문이다. DB 를 열 때는 게임 데이터가
  * 아직 없다. 마친 단계의 번호는 한 줄짜리 표 `device_conversion` 에 적는다.
@@ -47,7 +47,7 @@ async function dropLeftoverBossProfitPeriodChecks(db: SqliteDbConnection): Promi
 }
 
 /**
- * 1.0.14 가 서버로 못 보낸 드롭 판매가 줄을 비운다. 1.0.15 서버에는 그 경로가 없고, 기기의 드롭은 첫 올리기가 모두 올린다. 옛
+ * 1.0.14 가 서버로 못 보낸 드롭 판매가 줄을 비운다. 1.1.0 서버에는 그 경로가 없고, 기기의 드롭은 첫 올리기가 모두 올린다. 옛
  * 앱의 다른 종류 줄도 보낼 곳이 없어 함께 비운다.
  */
 async function clearLegacyServerSyncQueue(db: SqliteDbConnection): Promise<void> {
@@ -83,12 +83,12 @@ export async function deviceConversionVersionOf(db: SqliteDbConnection): Promise
 }
 
 /**
- * 변환 전 사본의 경로. 같은 폴더에 DB 파일 이름 뒤 `-before-1.0.15` 를 붙인다.
+ * 변환 전 사본의 경로. 같은 폴더에 DB 파일 이름 뒤 `-before-1.1.0` 을 붙인다.
  *
  * @param dbFile `PRAGMA database_list` 의 DB 파일 경로
  */
 export function deviceConversionBackupPathOf(dbFile: string): string {
-  return `${dbFile.replace(/\.db$/, '')}-before-1.0.15.db`
+  return `${dbFile.replace(/\.db$/, '')}-before-1.1.0.db`
 }
 
 /** 이미 있으면 덮지 않는다. 한 번 실패하고 다시 도는 기기와 단계가 늘어난 개발 빌드에서 첫 사본이 남아야 한다. */

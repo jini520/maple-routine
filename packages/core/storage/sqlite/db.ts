@@ -68,7 +68,7 @@ import {
 
 const DB_NAME = 'boss_profit'
 
-/** 1.0.15 기기 변환이 마친 단계의 번호를 적는 표. 다른 표를 어느 정의로 만들지 이 번호가 정해서 맨 먼저 만든다. */
+/** 1.1.0 기기 변환이 마친 단계의 번호를 적는 표. 다른 표를 어느 정의로 만들지 이 번호가 정해서 맨 먼저 만든다. */
 const DEVICE_CONVERSION_TABLE = `CREATE TABLE IF NOT EXISTS device_conversion ${DEVICE_CONVERSION_BODY}`
 
 /** 보스 기록 표 셋. 기기 변환 전 DB 는 버전 14 의 모양이고 앞 버전 이관이 그 모양을 읽는다. 부모가 먼저 서야 외래키가 선다. */

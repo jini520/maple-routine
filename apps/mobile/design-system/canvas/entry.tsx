@@ -138,14 +138,14 @@ const GUIDE: FirstSyncGuideScene = { view: 'guide', checking: false, notYet: fal
 
 const GUIDE_NOT_YET: FirstSyncGuideScene = { ...GUIDE, notYet: true }
 
-/** 스토어 업데이트가 필요한 기기. 지금 바이너리는 1.0.14 이고 1.0.15 부터 받을 수 있는 업데이트다 */
+/** 스토어 업데이트가 필요한 기기. 지금 바이너리는 1.0.14 이고 1.1.0 부터 받을 수 있는 업데이트다 */
 const STORE_REQUIRED: UpdatePromptState = {
   status: 'store-required',
   currentVersion: '1.0.14',
-  availableVersion: '1.0.15',
+  availableVersion: '1.1.0',
   availableSize: 0,
   availableHighlights: [],
-  minNativeVersion: '1.0.15',
+  minNativeVersion: '1.1.0',
   downloadProgress: 0,
   channel: 'production',
   justUpdated: false,

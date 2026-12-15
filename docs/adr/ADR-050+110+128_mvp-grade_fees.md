@@ -133,7 +133,7 @@ rounded   = round100(1000 + L³ × (S+1)^exp / divisor)
   이력이 바뀌면 새 요율로 다시 적는다. 집계는 받은 금액 한 칸만 더하므로, 볼 때 계산하게 바꾸면 집계 코드를
   모두 고쳐야 하기 때문이다.
 - 자동 여부는 행마다 적는다. 가계부 품목은 `cashbook_entry_items.sale_fee_follows_mvp_grade`(1 이면 자동, 0 이면 직접 고른
-  요율, [[ADR-096]])이다. 이 칸이 생기기 전의 행은 1.0.15 기기 변환이 0 으로 옮겼다([[ADR-286]] 결정 4). 주간 보스 수입 이전은
+  요율, [[ADR-096]])이다. 이 칸이 생기기 전의 행은 1.1.0 기기 변환이 0 으로 옮겼다([[ADR-286]] 결정 4). 주간 보스 수입 이전은
   `cashbook_entry_transfer_inputs.fee_follows_mvp_grade` 다. 보스 기록은 `boss_drops.sale_fee_follows_mvp_grade` ·
   `boss_drops.split_fee_follows_mvp_grade` · `boss_split_settings.split_fee_follows_mvp_grade` ·
   `boss_profit_entries.split_fee_follows_mvp_grade` 이고, 비울 수 없는 1 · 0 이다([[ADR-078]] 결정 2).
@@ -271,7 +271,7 @@ Preferences 키는 셋이다.
 | `mvpLastCheckedWeekCode` | 마지막으로 확인한 주의 주차 값(`W202647`). 흐름은 그 주의 목요일로 견준다 | 남긴다 |
 | `isMvpBulkApplyAsked` | 일괄 적용을 물었는지 | 남긴다(결정 10) |
 
-키 이름은 서버 칸 이름과 같다([[ADR-099]] 결정 57). 1.0.15 전의 키(`mvpWeeklyCheckOff` · `mvpLastCheckedWeek` ·
+키 이름은 서버 칸 이름과 같다([[ADR-099]] 결정 57). 1.1.0 전의 키(`mvpWeeklyCheckOff` · `mvpLastCheckedWeek` ·
 `mvpBulkApplyAsked`)는 기기 변환이 옮겼다([[ADR-286]] 결정 7).
 
 ### 결정 13. 모달은 고르기와 확인 두 화면을 오간다 (사용자 지정)

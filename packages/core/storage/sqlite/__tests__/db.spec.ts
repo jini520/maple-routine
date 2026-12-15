@@ -106,7 +106,7 @@ describe('getBossProfitDb', () => {
     // 버전 목록을 손으로 적지 않는다. `DB_VERSION` 이 오를 때마다 이 배열이 조용히 스탈해진다.
     const versions = Array.from({ length: DB_VERSION }, (_, index) => index + 1)
     const markers = ['BEGIN', 'COMMIT', ...versions.map((version) => `PRAGMA user_version = ${version}`)]
-    // 새 DB 라 이관 뒤 1.0.15 기기 변환도 곧바로 한 트랜잭션으로 돈다.
+    // 새 DB 라 이관 뒤 1.1.0 기기 변환도 곧바로 한 트랜잭션으로 돈다.
     expect(tail.filter((sql) => markers.includes(sql))).toEqual([
       ...versions.flatMap((version) => ['BEGIN', `PRAGMA user_version = ${version}`, 'COMMIT']),
       'BEGIN',

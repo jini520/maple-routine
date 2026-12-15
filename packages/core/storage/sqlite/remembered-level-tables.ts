@@ -1,7 +1,7 @@
 /**
  * 캐릭터의 강화 레벨 기억. 심볼 강화 · 헥사 스킬 폼이 강화 전 칸을 이 값으로 채운다.
  *
- * 1.0.15 기기 변환 전의 표(`UNCONVERTED_REMEMBERED_LEVELS_BODY`)는 대상을 key 글자로, 변환한 표는 게임 데이터의 줄 id 로 가리킨다.
+ * 1.1.0 기기 변환 전의 표(`UNCONVERTED_REMEMBERED_LEVELS_BODY`)는 대상을 key 글자로, 변환한 표는 게임 데이터의 줄 id 로 가리킨다.
  */
 import { NEW_UUID_SQL } from './uuid'
 

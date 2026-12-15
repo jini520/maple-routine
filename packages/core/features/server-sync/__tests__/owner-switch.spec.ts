@@ -164,7 +164,7 @@ it('API 키 로그인은 부계정 키를 보지 않는다', async () => {
   expect(deps.loginSubKeyMapleIds).not.toHaveBeenCalled()
 })
 
-// 로그아웃한 채 1.0.15 로 올린 기기는 기록이 대기 표에 없어 앞 사람의 올리지 못한 기록을 물을 수 없다.
+// 로그아웃한 채 1.1.0 으로 올린 기기는 기록이 대기 표에 없어 앞 사람의 올리지 못한 기록을 물을 수 없다.
 it('처음 동기화가 기록을 넣지 않았으면 대기 표를 읽기 전에 넣는다', async () => {
   const { deps, order, save } = setup({ first: null, previous: [] })
 

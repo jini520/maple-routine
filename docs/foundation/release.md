@@ -35,10 +35,14 @@ Play 와 App Store 에 올릴 바이너리를 만드는 절차다. 서명 · 버
 
 | 값 | 어디 | 지금 | 규칙 |
 |---|---|---|---|
-| 스토어 버전 | `apps/mobile/app.json` `expo.version` · `build.gradle` `versionName` · `Info.plist` `CFBundleShortVersionString` | 1.0.14 | `x.y.z` 세 자리 |
+| 스토어 버전 | `apps/mobile/app.json` `expo.version` · `build.gradle` `versionName` · `Info.plist` `CFBundleShortVersionString` | 1.0.14 | `x.y.z` 세 자리. 스토어 판마다 `z` 를 올리고, 사용자가 겪는 변화가 큰 판만 `y` 를 올려 `z` 를 0 으로 둔다(아래) |
 | Android `versionCode` | `build.gradle` · `apps/mobile/app.json` | 26 · 26 | 올리기만 한다. 한 번 올린 번호는 다시 못 쓴다 |
 | iOS 빌드 번호 | `Info.plist` `CFBundleVersion` · `apps/mobile/app.json` `ios.buildNumber` | 18 · 18 | 올리기만 한다 |
 | OTA 버전 | `apps/mobile/package.json` `version` | `features/live-update.md` 참고 | 스토어 버전과 따로 올린다 |
+
+스토어 버전은 지금까지 판마다 끝자리만 올렸다. 1.0.14 다음 판은 기록을 기기에만 두던 방식에서 서버에도 두는 방식으로 바뀌고,
+업데이트 뒤 처음 켤 때 기기 변환과 처음 동기화를 한다. 처리방침도 이 판 때문에 2.0 으로 올렸다. 사용자가 겪는 변화가 커서 가운데
+자리를 올린 1.1.0 으로 낸다(사용자 지정 2026-12-14). 처음에는 1.0.15 로 불렀고, 그 이름으로 적은 이슈 · 커밋이 남아 있다.
 
 빌드 번호는 두 파일에 있다. 빌드가 실제로 읽는 것은 `build.gradle` 과 `Info.plist` 이고, `apps/mobile/app.json` 만 고치면
 옛 번호로 나간다. `apps/mobile/app.json` 은 두 플랫폼이 같이 쓰는 지문 재료라서, 한 플랫폼의 번호만 올려도 다른 플랫폼의
@@ -280,17 +284,17 @@ iOS 는 로컬 아카이브로 낸다. Xcode Cloud 워크플로는 꺼 두었다
 `latest-<platform>.json` 의 `acceptedRuntimeVersions` 에 없으면 닫을 수 없는 스토어 업데이트 모달로 막는다. 1.0.14 는
 심사 제출 때까지 미뤘다가 TestFlight 로 받은 앱이 켜자마자 막혔다(#1086).
 
-1.0.15 바이너리를 올린 뒤부터는 심사자와 테스터가 DB 박스의 서버 develop 을 쓴다. 그때부터 그 서버의 배포 시각은 사용자에게
+1.1.0 바이너리를 올린 뒤부터는 심사자와 테스터가 DB 박스의 서버 develop 을 쓴다. 그때부터 그 서버의 배포 시각은 사용자에게
 묻는다. 올리기 전에는 시험 요청만 받아 묻지 않고 배포한다([[ADR-016]] 결정 3).
 
 목록은 그 바이너리가 묻는 주소의 박스에 있다. 1.0.14 까지의 바이너리는 루트 주소로 묻고 목록이 앱 박스(`ubuntu@158.179.175.230`)에
-있다. 1.0.15 바이너리는 api 주소로 묻고, 목록이 전환까지 DB 박스(`ubuntu@152.69.225.126`)에 있다([[ADR-099]] 결정 43). 아래
+있다. 1.1.0 바이너리는 api 주소로 묻고, 목록이 전환까지 DB 박스(`ubuntu@152.69.225.126`)에 있다([[ADR-099]] 결정 43). 아래
 2번의 박스와 3번의 주소를 그 바이너리에 맞춰 쓴다. 다른 박스에 넣으면 TestFlight 와 심사의 앱이 켜자마자 막힌다.
 
 | 업로드한 바이너리 | 2번의 박스 | 3번의 주소 |
 |---|---|---|
 | 1.0.14 까지 | `ubuntu@158.179.175.230`(앱 박스) | `https://mapleroutine.store` |
-| 1.0.15 (전환까지) | `ubuntu@152.69.225.126`(DB 박스) | `https://api.mapleroutine.store` |
+| 1.1.0 (전환까지) | `ubuntu@152.69.225.126`(DB 박스) | `https://api.mapleroutine.store` |
 
 1. 바이너리에서 지문을 읽는다. 빌드하기 전에 적어 둔 값과 같아야 한다.
 
@@ -326,14 +330,14 @@ iOS 는 로컬 아카이브로 낸다. Xcode Cloud 워크플로는 꺼 두었다
    curl -s "https://mapleroutine.store/v1/ota/latest?platform=android&t=$(date +%s)"
    ```
 
-   1.0.15 를 올렸으면 주소를 `https://api.mapleroutine.store` 로 바꿔 묻는다. DB 박스의 목록에는 1.0.14 의 지문이 앞의 지문으로
+   1.1.0 을 올렸으면 주소를 `https://api.mapleroutine.store` 로 바꿔 묻는다. DB 박스의 목록에는 1.0.14 의 지문이 앞의 지문으로
    들어 있다. 1.0.14 는 api 를 묻지 않으므로 그 지문은 남아도 된다.
 
 4. 같은 값을 `apps/mobile/scripts/ota-runtime-version.mjs` 의 `IN_REVIEW_RUNTIME_VERSIONS` 에 넣고, 그 테스트
    (`apps/mobile/scripts/__tests__/ota-runtime-version.test.mjs`)도 고친다. 발행 스크립트가 발행할 때마다 목록을 통째로 다시 쓰므로,
    상수에 없으면 다음 OTA 발행이 2번에서 더한 값을 지운다. 이 커밋은 다음 OTA 를 발행할 트리에 들어가야 해서 그 버전의
    핫픽스 기준 트리에서 딴 `hotfix/<slug>` 로 main 에 넣고, 곧바로 main 을 develop 에 머지한다. 기준 트리가 main 의 끝이
-   아니면 핫픽스 기준 커밋을 이 커밋으로 옮긴다(`CLAUDE.md` · [[ADR-188]] 결정 6). 1.0.15 를 올렸으면 DB 박스에 발행하는
+   아니면 핫픽스 기준 커밋을 이 커밋으로 옮긴다(`CLAUDE.md` · [[ADR-188]] 결정 6). 1.1.0 을 올렸으면 DB 박스에 발행하는
    트리에도 이 값이 있어야 한다. 그 트리의 발행이 DB 박스의 목록을 다시 쓰고, 앱 박스에 발행하는 hotfix 트리는 그 목록을
    건드리지 않기 때문이다.
 
@@ -346,14 +350,14 @@ iOS 는 로컬 아카이브로 낸다. Xcode Cloud 워크플로는 꺼 두었다
 
 - 처리방침 원본은 `PRIVACY.md` 이고 `https://mapleroutine.store/privacy` 와 `https://info.mapleroutine.store/privacy` 에 같은
   페이지로 게시한다. 스토어 등록정보는 루트 주소다. 앱 안에서는 설정의 앱 정보 화면(`SettingsAboutScreen`)의 행이 인앱 브라우저로
-  연다. 1.0.14 까지의 앱은 루트 주소를, 1.0.15 부터는 info 주소를 연다([[ADR-015]] 결정 11).
+  연다. 1.0.14 까지의 앱은 루트 주소를, 1.1.0 부터는 info 주소를 연다([[ADR-015]] 결정 11).
 - 문의 주소는 `https://mapleroutine.store/support` 다.
 
 ### 수집 신고(Play 데이터 안전 · App Store 개인정보 라벨)
 
 지금 develop 의 앱은 기기 간 동기화로 사용자가 적은 기록 전부를 보낸다([[ADR-099]] 결정 67). 1.0.14 까지 보내던 드롭 판매가
-경로는 1.0.15 서버에 없고, 서버가 드롭 기록을 받을 때 판매가를 적는다. 아래 표는 1.0.14 를 낼 때의 신고다. 1.0.15 를 낼 때는
-이 절 끝의 `1.0.15 에서 바꿀 것` 대로 고친다.
+경로는 1.1.0 서버에 없고, 서버가 드롭 기록을 받을 때 판매가를 적는다. 아래 표는 1.0.14 를 낼 때의 신고다. 1.1.0 을 낼 때는
+이 절 끝의 `1.1.0 에서 바꿀 것` 대로 고친다.
 
 계정 정보는 보낸다. 쓰기 요청마다 신원 헤더 하나(넥슨 로그인 세션 또는 메인 키의 메이플 ID 해시)가 간다
 (`features/auth/server-identity.ts`). 메인 계정의 메이플 ID 해시 목록을 알리고, 넥슨 로그인 사용자가 부계정을 추가하거나 지우면 그
@@ -366,14 +370,14 @@ iOS 는 로컬 아카이브로 낸다. Xcode Cloud 워크플로는 꺼 두었다
 | 신고 항목 | 왜 |
 |---|---|
 | 사용자 ID | 넥슨 로그인 세션이나 메이플 ID 의 해시를 보낸다. 되돌릴 수 없는 해시여도 한 사람의 기록을 묶는 값이다 |
-| 기타 사용자 생성 콘텐츠 | 1.0.14 는 사용자가 적은 판매가와 아이템 · 기간 · 월드 · 반지 레벨을 보낸다. 지금 develop 은 기기 간 동기화로 사용자가 적은 기록 전부를 보내고, 1.0.15 에서 그 범위로 다시 적는다(PR #1201) |
+| 기타 사용자 생성 콘텐츠 | 1.0.14 는 사용자가 적은 판매가와 아이템 · 기간 · 월드 · 반지 레벨을 보낸다. 지금 develop 은 기기 간 동기화로 사용자가 적은 기록 전부를 보내고, 1.1.0 에서 그 범위로 다시 적는다(PR #1201) |
 | 광고 ID | 앱에 `AD_ID` 권한이 들어 있다 |
 | 기기 식별자 | Firebase 가 FCM 등록 토큰을 보관한다 |
 | 앱 상호작용(Play) · 제품 상호작용(App Store) | 사용 로그. 어느 화면을 얼마나 봤는지, 드롭 · 가계부를 몇 번 저장했는지 |
 | 진단(Play `앱 정보 및 성능` · App Store `기타 진단 데이터`) | 강화 합계에서 빠진 줄의 날짜 · 종류 · 사유 · 장비 이름 · 줄 수([[ADR-102]]). 앱의 계산 오류를 찾는 데 쓴다 |
 
 Play 는 `수집함 · 공유하지 않음 · 필수 · 앱 기능과 분석`(사용 로그와 진단은 `분석`), `전송 중 암호화`, `삭제 요청 가능` 으로
-적는다. 삭제는 앱 설정의 `계정 삭제` 가 한다. 서버는 30일 유예 뒤 사람과 열쇠를 지우고 보낸 기록은 사람과의 연결을 끊어 남긴다. 드롭에는 ocid 해시가 남는다([[ADR-101]] 결정 24). 1.0.15 는 동기화한 기록도 지우고, 남는 판매가에 ocid 해시가 없다(PR #1201).
+적는다. 삭제는 앱 설정의 `계정 삭제` 가 한다. 서버는 30일 유예 뒤 사람과 열쇠를 지우고 보낸 기록은 사람과의 연결을 끊어 남긴다. 드롭에는 ocid 해시가 남는다([[ADR-101]] 결정 24). 1.1.0 은 동기화한 기록도 지우고, 남는 판매가에 ocid 해시가 없다(PR #1201).
 메일로는 받지 않는다. 운영자가 메일만으로 사람을 찾을 수 없어서다. 넥슨 로그인이 바이너리에 있으므로 계정 생성 방법은
 `OAuth` 이고, 잠근 채로 내도 그렇게 적는다. OTA 로 풀면 심사 없이 계정이 생기기 때문이다. 계정 삭제 URL 과 데이터 삭제 URL 은
 `https://mapleroutine.store/support` 다. 그 페이지의 `계정을 삭제하고 싶습니다` 절이 앱에서 지우는 순서와 지우는 데이터 · 남는
@@ -383,7 +387,7 @@ Play 는 `수집함 · 공유하지 않음 · 필수 · 앱 기능과 분석`(�
 수집하는 내용을 바꿀 때는 처리방침 게시 → 앱 발행 → 콘솔 양식 갱신 순서를 지킨다. 아직 수집하지 않는 것을
 신고하면 양식과 실제 동작이 달라 정책 위반이 된다.
 
-**1.0.15 에서 바꿀 것**(사용자 선택 2026-11-24). 1.0.15 부터 사용자가 만든 기록을 서버에 두고 기기끼리 맞춘다([[ADR-099]]).
+**1.1.0 에서 바꿀 것**(사용자 선택 2026-11-24). 1.1.0 부터 사용자가 만든 기록을 서버에 두고 기기끼리 맞춘다([[ADR-099]]).
 
 | 항목 | 바꾸는 것 |
 |---|---|
@@ -392,7 +396,7 @@ Play 는 `수집함 · 공유하지 않음 · 필수 · 앱 기능과 분석`(�
 | 금융 정보 | 신고하지 않는다(사용자 선택). 가계부의 `캐시` 지출 금액이 서버에 가지만 게임 안의 지출 기록이다 |
 | 계정을 지우지 않고 일부 데이터 삭제(Play) | `예` 로 바꾼다. 앱의 `데이터 삭제` 가 서버의 기록도 지운다([[ADR-099]] 결정 16) |
 | 계정 삭제로 지우는 것의 설명 | 동기화한 기록도 지우고, 남는 드롭 판매가에 ocid 해시가 없다고 고친다 |
-| 심사 메모 | 아래 `심사 메모 (App Store)` 의 Network 문단과 `[ACCOUNT DELETION]` 을 1.0.15 의 내용으로 고쳐 두었다 |
+| 심사 메모 | 아래 `심사 메모 (App Store)` 의 Network 문단과 `[ACCOUNT DELETION]` 을 1.1.0 의 내용으로 고쳐 두었다 |
 
 사용자 ID · 기기 식별자 · 앱 상호작용 · 진단 · 광고 ID · 추적 없음 · 전송 중 암호화는 그대로다.
 
@@ -412,8 +416,20 @@ API 키도 없으면 로그인 화면밖에 볼 수 없어 `일부 기능이 제
 - 테스트 API 키를 데모 계정 대신 준다. 가이드라인 2.1 은 로그인이 있는 앱에 데모 계정을 요구한다. 넥슨 로그인으로만 쓰는 기능은
   계정 관리의 부계정 추가 하나라서, 그것 말고는 키 하나로 모든 기능을 볼 수 있다. 키로 시작하는 법을 심사 메모 첫 절
   `[SIGN-IN ...]` 에 먼저 적는다.
-- 넥슨 로그인 흐름은 실기기 화면 녹화로 보인다. 넥슨 버튼을 누르고 넥슨 동의 화면을 지나 앱으로 돌아오는 데까지 찍어, 심사 메모의
-  링크나 App Review 정보의 첨부로 준다. 영상만으로는 심사자가 직접 해 보는 것을 대신하지 못해서 키 경로와 함께 준다.
+- 넥슨 로그인 흐름은 화면 녹화로 보인다. 심사자가 해 볼 수 없는 것이 넥슨 로그인이라서, API 키 로그인이 아니라 넥슨 로그인을
+  찍는다. 넥슨 버튼을 누르고 넥슨 로그인(동의 화면이 뜨면 그것까지)을 지나 앱으로 돌아오는 데까지 찍어, App Review 정보의 첨부로
+  준다. 영상만으로는 심사자가 직접 해 보는 것을 대신하지 못해서 키 경로와 함께 준다.
+  - 그 버전의 출시 빌드(Release)를 시뮬레이터에 깔고 support 넥슨 계정으로 찍는다. 업데이트 확인은 빌드한 워크트리에서만 끈다. 끄지
+    않으면 지문이 아직 서버 목록에 없어 켜자마자 스토어 업데이트 창에 막힌다. 녹화와 자르는 법은 아래 명령과 같다.
+  - App Store Connect 는 첨부를 내려받게 해 주지 않는다. 그래서 만든 영상의 사본을 `~/.maple-routine/backups/review-attachments/`
+    에 둔다. 1.0.13 때 영상은 사본이 없어 지운 뒤 되살리지 못했다.
+
+  ```bash
+  xcrun simctl io <udid> recordVideo --codec h264 --force raw.mp4     # 끝나면 pkill -INT -f "simctl io .* recordVideo"
+  # 시뮬레이터 녹화는 화면이 바뀔 때만 장면을 적는다. 먼저 fps=30 으로 고르게 맞춰야 멈춘 구간이 잘리지 않는다.
+  ffmpeg -i raw.mp4 -vf "fps=30,trim=start=<누르기 2초 전>:end=<끝>,setpts=PTS-STARTPTS,format=yuv420p" \
+    -c:v libx264 -crf 22 -an -movflags +faststart nexon-login-review.mp4
+  ```
 - 넥슨 로그인은 이용자 본인의 메이플스토리 데이터를 넥슨에서 읽으려는 로그인이다. 그래서 가이드라인 4.8 의 예외(특정 제3자
   서비스의 클라이언트이고, 사용자가 그 서비스 계정으로 로그인해 자기 콘텐츠를 보는 앱)에 든다. Sign in with Apple 같은 다른
   로그인을 따로 두지 않는 이유이고, 심사 메모의 `[LOGIN SERVICES]` 에 적는다.
@@ -454,9 +470,11 @@ python3 -c "from PIL import Image; Image.open('apps/mobile/assets/icon.png').con
 - 심사용 테스트 키는 저장소에 적지 않는다. App Store Connect 에 직접 붙이고, 붙이기 전에 그 키로 앱이 열리는지
   본다. 개발 단계 키면 `DevelopmentStageKeyModal` 이 막아 심사가 첫 화면에서 끝난다.
 
-아래는 1.0.14 원문이다. 자세한 설명의 `▶ 개인정보` 문단은 1.0.15 를 낼 때 고친다. `앱에서 만든 기록은 이용자의 기기에
-저장되며` 와 `드롭 기록에 적은 판매가는 운영자 서버로 전송되고` 는 1.0.15 와 맞지 않는다. 1.0.15 는 사용자가 만든 기록을 서버에
-두고 같은 사람의 기기끼리 맞추고, 판매가는 서버가 드롭 기록을 받을 때 적는다([[ADR-099]] 결정 1 · 2). 바꿀 글은 [[ADR-099]] 결정 16 에 있다(사용자 확인 2026-11-24).
+아래는 1.1.0 원문이다. 1.0.14 와 달라진 것은 프로모션 텍스트 · 키워드(`대리강화`) · 출시 노트와, 자세한 설명의 `■ 기기 간 동기화` 절 ·
+공유 탭 · 강화 비용 보정 · 부계정 키 문장 · `▶ 개인정보` 문단이다. 웹은 아직 열지 않아 설명에 적지 않았다. 1.1.0 은 사용자가 만든 기록을
+서버에 두고 같은 사람의 기기끼리 맞추고, 판매가는 서버가 드롭 기록을 받을 때 적는다([[ADR-099]] 결정 1 · 2). 그래서 1.0.14 의
+`앱에서 만든 기록은 이용자의 기기에 저장되며` 와 `드롭 기록에 적은 판매가는 운영자 서버로 전송되고` 를 [[ADR-099]] 결정 16 의 글(사용자 확인
+2026-11-24)로 바꿨다.
 
 ### 짧은 설명 (Play, 80자)
 
@@ -467,15 +485,20 @@ python3 -c "from PIL import Image; Image.open('apps/mobile/assets/icon.png').con
 ### 프로모션 텍스트 (App Store, 170자)
 
 ```
-수입·지출에 인벤토리가 생겨 팔지 않은 드롭과 조각을 한 곳에서 정리합니다. 사고판 기록은 거래 내역에서 찾고, 넥슨 ID로 로그인하면 다른 넥슨 계정을 부계정으로 함께 관리할 수 있습니다. 11월 19일 패치 내용도 반영했습니다.
+같은 넥슨 ID나 같은 계정의 API 키를 쓰는 기기끼리 기록이 맞춰져, 휴대폰을 바꿔도 보스 수익·가계부·파티 스케줄이 그대로 이어집니다. 컨텐츠 스케줄러에는 메이플 ID마다 보는 공유 탭이 생겼고, 하단 바와 주요 화면을 새로 다듬었습니다.
 ```
 
 ### 자세한 설명 (4000자)
 
 ```
-메이플스토리 플레이어를 위한 루틴 관리 앱입니다. 오늘 숙제가 남은 캐릭터는 누구인지, 이번 주 보스로 얼마를 벌고 강화에 얼마를 썼는지, 본캐부터 부캐까지 한 곳에서 확인하세요. 여러 메이플 ID의 캐릭터를 함께 관리할 수 있고, 넥슨 ID로 로그인하면 다른 넥슨 계정도 부계정으로 더할 수 있습니다.
+메이플스토리 플레이어를 위한 루틴 관리 앱입니다. 오늘 숙제가 남은 캐릭터는 누구인지, 이번 주 보스로 얼마를 벌고 강화에 얼마를 썼는지, 본캐부터 부캐까지 한 곳에서 확인하세요. 여러 메이플 ID의 캐릭터를 함께 관리할 수 있고, 넥슨 ID로 로그인하면 다른 넥슨 계정도 부계정으로 더할 수 있습니다. 적은 기록은 같은 넥슨 ID나 같은 계정의 API 키를 쓰는 기기끼리 맞춰져, 휴대폰을 바꿔도 그대로 이어집니다.
 
 넥슨 ID로 로그인하거나 넥슨 오픈 API 키를 입력해 시작합니다. 자세한 내용은 아래 ‘이용 전 준비 사항’에 적었습니다.
+
+
+■ 기기 간 동기화
+
+보스 수익, 아이템 드롭, 가계부, 인벤토리, 강화 기록, 파티 스케줄이 같은 넥슨 ID로 로그인하거나 같은 계정의 API 키를 쓰는 기기끼리 맞춰집니다. 한 기기에서 고치거나 지운 기록은 다른 기기에도 그대로 반영되고, 새 기기에서 시작해도 쌓아 온 기록을 이어서 봅니다.
 
 
 ■ today
@@ -490,7 +513,7 @@ python3 -c "from PIL import Image; Image.open('apps/mobile/assets/icon.png').con
 
 ■ 컨텐츠 스케줄러
 
-일일·주간 컨텐츠의 진행 상태를 캐릭터별로 보여줍니다. 몬스터파크 7/14처럼 남은 횟수까지 그대로 표시됩니다. 게임 스케줄러에 등록해 둔 것을 그대로 따라가는 자동 모드와, 추적할 컨텐츠를 직접 고르는 수동 모드 중에서 선택할 수 있습니다.
+일일·주간 컨텐츠의 진행 상태를 캐릭터별로 보여줍니다. 몬스터파크 7/14처럼 남은 횟수까지 그대로 표시됩니다. 몬스터파크·에픽 던전·메이플 유니온처럼 메이플 ID가 함께 쓰는 컨텐츠는 공유 탭에서 메이플 ID마다 한 번씩 봅니다. 게임 스케줄러에 등록해 둔 것을 그대로 따라가는 자동 모드와, 추적할 컨텐츠를 직접 고르는 수동 모드 중에서 선택할 수 있습니다.
 
 
 ■ 보스 스케줄러
@@ -517,7 +540,7 @@ python3 -c "from PIL import Image; Image.open('apps/mobile/assets/icon.png').con
 
 수익과 지출을 한 달 또는 한 주 달력으로 봅니다. 보스 수익과 아이템 드롭 기록은 다시 적지 않아도 처치한 날짜에 그대로 들어옵니다.
 
-지출은 세 가지 방법으로 적습니다. 스타포스·큐브·잠재 재설정에 쓴 메소는 강화 사용 내역에서 읽어 자동으로 잡히고, 주문서와 컨텐츠 입장료·버프 아이템은 목록에서 골라 적고, 그 밖의 지출은 직접 적습니다. 다른 캐릭터나 챌린저스 월드로 메소를 옮길 때 든 수수료도 지출로 적을 수 있습니다.
+지출은 세 가지 방법으로 적습니다. 스타포스·큐브·잠재 재설정에 쓴 메소는 강화 사용 내역에서 읽어 자동으로 잡히고, 주문서와 컨텐츠 입장료·버프 아이템은 목록에서 골라 적고, 그 밖의 지출은 직접 적습니다. 다른 캐릭터나 챌린저스 월드로 메소를 옮길 때 든 수수료도 지출로 적을 수 있습니다. 대리강화를 맡겼다면 강화 장비 줄에서 실제로 낸 금액으로 비용을 고칠 수 있습니다.
 
 아이템을 사고팔 때는 자주 거래되는 아이템을 그림 목록에서 고르고 메모를 남길 수 있습니다. 사고판 기록은 거래 내역에서 기간·캐릭터·아이템 이름으로 찾아봅니다.
 
@@ -548,14 +571,14 @@ MASPI(베타)로 드롭 아이템의 일일 기준가와 시세 지수를 그래
 
 이 앱은 넥슨이 공개한 오픈 API로 게임 데이터를 읽어 옵니다. 넥슨 ID로 로그인하면 바로 시작할 수 있습니다. 로그인 대신 openapi.nexon.com에서 발급한 본인의 개인 API 키를 입력해도 됩니다. 키 발급 방법은 앱의 키 입력 화면에서 안내합니다.
 
-다른 넥슨 계정의 캐릭터도 함께 보려면 넥슨 ID로 로그인한 뒤 설정의 계정 관리에서 그 계정의 API 키를 부계정으로 추가해 주세요.
+다른 넥슨 계정의 캐릭터도 함께 보려면 넥슨 ID로 로그인한 뒤 설정의 계정 관리에서 그 계정의 API 키를 부계정으로 추가해 주세요. API 키는 입력한 기기에만 저장되므로, 다른 기기에서도 부계정 캐릭터를 보려면 그 기기에도 키를 추가해 주세요.
 
 자동 모드에서는 게임 클라이언트의 ‘스케줄러’에 등록한 항목만 보입니다. 등록하지 않은 것은 API로 조회되지 않기 때문입니다. 직접 고르고 싶다면 설정에서 수동 모드로 바꿔 주세요.
 
 
 ▶ 개인정보
 
-별도 회원가입이 없고, 아이디·비밀번호를 받지 않습니다. 앱에서 만든 기록은 이용자의 기기에 저장되며, API 키 원문은 운영자에게 전송되지 않습니다. 넥슨 ID로 로그인하면 넥슨의 보안 지침에 따라 로그인 토큰을 운영자 서버가 보관하고, 서버가 이용자 대신 넥슨에 요청해 받은 내용을 저장하지 않고 기기로 넘깁니다. 아이템 시세 추이를 보기 위해 드롭 기록에 적은 판매가는 운영자 서버로 전송되고, 함께 보내는 메이플 ID와 캐릭터 식별자는 되돌릴 수 없는 값(해시)으로 바꿔 보냅니다. 앱을 고치는 데 참고하려고 어느 화면을 얼마나 보는지 같은 사용 기록도 함께 전송됩니다. 공지를 받아오는 요청에는 이용자를 식별할 정보가 들어가지 않습니다. 계정은 설정에서 언제든 삭제할 수 있습니다.
+별도 회원가입이 없고, 아이디·비밀번호를 받지 않습니다. 앱에서 만든 기록(보스 수익 · 드롭 · 가계부 · 파티 스케줄 등)은 기기와 운영자 서버에 함께 두어, 같은 이용자의 기기끼리 같은 기록을 보여 줍니다. 기기를 바꾸거나 잃어도 기록을 되살리기 위해서입니다. 메이플 ID와 캐릭터 식별자는 되돌릴 수 없는 값(해시)으로만 보내고, API 키와 캐릭터명은 보내지 않습니다. 넥슨 ID로 로그인하면 넥슨의 보안 지침에 따라 로그인 토큰을 운영자 서버가 보관합니다. 드롭 기록에 적은 판매가는 아이템 시세 통계에 쓰입니다. 앱을 고치는 데 참고하려고 어느 화면을 얼마나 보는지 같은 사용 기록도 함께 전송됩니다. 앱에서 기록을 지우면 서버와 다른 기기에서도 지워지고, 계정은 설정에서 언제든 삭제할 수 있습니다.
 
 개인정보 처리방침: https://mapleroutine.store/privacy
 문의: https://mapleroutine.store/support
@@ -569,7 +592,7 @@ Data based on NEXON Open API
 ### 키워드 (App Store, 100자)
 
 ```
-메이플스토리,일일퀘,일퀘,주간보스,결정석,아이템드롭,숙제,주간숙제,시세,스케줄러,몬스터파크,메소,가계부,강화비용,스타포스,큐브,사냥터,메획,보스파티,분배금,넥슨,반지상자
+메이플스토리,일일퀘,일퀘,주간보스,결정석,아이템드롭,숙제,주간숙제,시세,스케줄러,몬스터파크,메소,가계부,강화비용,스타포스,큐브,사냥터,메획,보스파티,분배금,넥슨,반지상자,대리강화
 ```
 
 앱 이름의 낱말(`메이플` · `루틴`)은 이미 색인되므로 키워드에 다시 넣지 않는다. 쉼표도 글자 수에 들어간다.
@@ -578,22 +601,20 @@ Data based on NEXON Open API
 
 ```
 ■ 변경 사항
-• 11월 19일 패치에 맞춰 주간 결정석 판매 한도를 메이플 ID마다 셉니다.
-• 메소 획득 레벨 차이 페널티를 11월 19일 패치 기준으로 바꿨습니다.
+• 앱에서 만든 기록을 서버에도 저장합니다. 업데이트 후 처음 실행하면 이 기기의 기록을 올리는 동안 잠시 기다립니다.
 
 ■ 새로운 기능
-• 팔지 않은 드롭과 조각을 한 곳에 모으는 인벤토리가 추가되었습니다.
-• 가계부에 아이템 거래 내역이 추가되었습니다.
-• 넥슨 ID로 로그인하면 다른 넥슨 계정을 부계정으로 추가할 수 있습니다.
-• 유틸리티에 드롭 아이템 시세 지수 MASPI(베타)가 추가되었습니다.
-• today 대표 캐릭터의 행동과 표정을 고를 수 있습니다.
-• 아이템 구매·판매를 그림 목록에서 고르고 메모를 남길 수 있습니다.
-• 지출에 주간 보스 수입 이전·메소마켓 환전 수수료가 추가되었습니다.
-• 파티 분배에 ‘제외’와 내 몫 % 입력이 추가되었습니다.
-• 통계에 사냥 수입 카드가 추가되었습니다.
+• 같은 넥슨 ID로 로그인하거나 같은 계정의 API 키를 쓰는 기기끼리 기록이 연동됩니다.
+• 컨텐츠 스케줄러에 메이플 ID마다 보는 공유 탭이 추가되었습니다.
+• 사냥 수입을 직접 입력할 때도 소재 개수를 적을 수 있습니다.
+• 가계부 강화 비용을 대리강화로 낸 금액으로 고칠 수 있습니다.
 
 ■ 개선 사항
-• 접는 폰 화면에 맞게 배치를 다듬었습니다.
+• 하단 바를 iOS 시스템 탭 바처럼 바꾸고 탭 이동을 빠르게 했습니다.
+• 스케줄러 · 보스 관리 · 파티 스케줄 · 통계 · 유틸리티 화면을 새로 다듬었습니다.
+• 보스 관리 · 컨텐츠 관리는 ‘저장’을 눌러야 저장됩니다.
+• 가계부 하루 목록에서 같은 날 같은 분류의 기록을 한 줄로 묶습니다.
+• 첫 실행의 그림 받기와 로그인 뒤 기록 받기를 빠르게 했습니다.
 • 여러 버그를 수정했습니다.
 ```
 
@@ -601,7 +622,7 @@ Data based on NEXON Open API
 
 ```
 [SIGN-IN - PLEASE USE THE TEST API KEY]
-No sign-up of our own; the app never asks for an ID or password. Users start in one of two ways that open the same features: "넥슨ID 로그인" (Sign in with NEXON, NEXON's OAuth for reading the user's own MapleStory data) or a personal NEXON Open API key issued at openapi.nexon.com. NEXON accounts are personal, so we cannot provide one. The test key below is a service-stage key (the app rejects development-stage keys by design).
+No sign-up of our own; the app never asks for an ID or password. Users start in one of two ways that open the same features: "넥슨ID 로그인" (Sign in with NEXON) or a personal NEXON Open API key issued at openapi.nexon.com. NEXON accounts are personal, so we cannot provide one. The test key below is a service-stage key (the app rejects development-stage keys by design).
 
 TEST API KEY:
 <App Store Connect 에 직접 붙인다>
@@ -620,13 +641,12 @@ NEXON SIGN-IN SCREEN RECORDING:
 
 [EXPECTED BEHAVIOR, NOT BUGS]
 - In the default "자동" (auto) mode, only content registered in the game's in-game Scheduler appears, because NEXON's API returns nothing else. "수동" (manual) mode in settings lets the user pick content.
-- NEXON's API serves data as of the previous day.
+- NEXON's API data and MASPI values are as of the previous day.
 - Weekly data resets Thursday 00:00 KST, so values may legitimately be zero right after a reset.
-- MASPI values are as of the previous day and are updated once a day.
 
 [PERMISSIONS / THIRD PARTIES]
-- Notifications (optional): NEXON notice alerts, party schedule reminders, and a daily 21:00 reminder of unfinished schedules (can be turned off). Reminders are scheduled on the device; a background task rechecks remaining schedules.
-- Network: NEXON Open API. For NEXON sign-in users, NEXON's guidelines keep the login token on our server (api.mapleroutine.store), which calls NEXON on the user's behalf and passes results to the device without storing them. Our server also serves app notices, game reference data, and daily item price statistics (MASPI). The records users create in the app (boss income, item drops, cashbook, inventory, enhancement totals, party schedules, calculator records, notes, and some settings) are stored on our server so that the same user's devices show the same records. Requests are keyed by our session or a SHA-256 hash of the user's Maple ID; NEXON identifiers are sent only as SHA-256 hashes, never raw, and character names are not sent. The app also sends a first-party usage log (screens viewed, save counts, platform, app version). No third-party analytics. Push uses Firebase Cloud Messaging topics. No ads.
+- Notifications (optional): NEXON notice alerts, party schedule reminders, and a daily 21:00 reminder of unfinished schedules (can be turned off). Reminders are scheduled on the device.
+- Network: NEXON Open API. For NEXON sign-in users, NEXON's guidelines keep the login token on our server (api.mapleroutine.store), which calls NEXON on the user's behalf. Our server also serves app notices, game reference data, and daily item price statistics (MASPI). The records users create in the app (boss income, drops, cashbook, inventory, party schedules, notes and more) are stored on our server so that the same user's devices show the same records. Requests are keyed by our session or a SHA-256 hash of the Maple ID; NEXON identifiers are sent only as SHA-256 hashes, and character names are not sent. The app also sends a first-party usage log (screens viewed, save counts, platform, app version). No third-party analytics. Push uses Firebase Cloud Messaging topics. No ads.
 - The API key stays on the device and is never sent, not even as a hash.
 
 [LOGIN SERVICES]

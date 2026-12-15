@@ -72,7 +72,7 @@ core 소스(`packages/core/`)
 
 | 칸 | 내용 |
 |---|---|
-| `version` · `date` | OTA 번들 버전(`x.y.z`)과 날짜 |
+| `version` · `date` | OTA 번들 버전(`x.y.z`)과 날짜. 스토어 바이너리의 노트는 release 를 딴 날로 넣고, 두 스토어에 게시되면 게시된 날로 고친다(1.0.14 부터, 사용자 지정 2026-11-20) |
 | `items` | 항목마다 `category`(`change` · `feature` · `improvement` · `fix`)와 `text`. 네이티브 변경이면 `requiresStoreUpdate` |
 | `highlights` | 업데이트 모달이 보여 줄 핵심 몇 줄. `items` 와 따로 쓴다. 비면 OTA 발행이 멈춘다 |
 
