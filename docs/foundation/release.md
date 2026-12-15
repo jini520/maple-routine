@@ -610,7 +610,7 @@ Data based on NEXON Open API
 
 ```
 [SIGN-IN - PLEASE USE THE TEST API KEY]
-No sign-up of our own; the app never asks for an ID or password. Users start in one of two ways that open the same features: "넥슨ID 로그인" (Sign in with NEXON, NEXON's OAuth for reading the user's own MapleStory data) or a personal NEXON Open API key issued at openapi.nexon.com. NEXON accounts are personal, so we cannot provide one. The test key below is a service-stage key (the app rejects development-stage keys by design).
+No sign-up of our own; the app never asks for an ID or password. Users start in one of two ways that open the same features: "넥슨ID 로그인" (Sign in with NEXON) or a personal NEXON Open API key issued at openapi.nexon.com. NEXON accounts are personal, so we cannot provide one. The test key below is a service-stage key (the app rejects development-stage keys by design).
 
 TEST API KEY:
 <App Store Connect 에 직접 붙인다>
@@ -629,13 +629,12 @@ NEXON SIGN-IN SCREEN RECORDING:
 
 [EXPECTED BEHAVIOR, NOT BUGS]
 - In the default "자동" (auto) mode, only content registered in the game's in-game Scheduler appears, because NEXON's API returns nothing else. "수동" (manual) mode in settings lets the user pick content.
-- NEXON's API serves data as of the previous day.
+- NEXON's API data and MASPI values are as of the previous day.
 - Weekly data resets Thursday 00:00 KST, so values may legitimately be zero right after a reset.
-- MASPI values are as of the previous day and are updated once a day.
 
 [PERMISSIONS / THIRD PARTIES]
-- Notifications (optional): NEXON notice alerts, party schedule reminders, and a daily 21:00 reminder of unfinished schedules (can be turned off). Reminders are scheduled on the device; a background task rechecks remaining schedules.
-- Network: NEXON Open API. For NEXON sign-in users, NEXON's guidelines keep the login token on our server (api.mapleroutine.store), which calls NEXON on the user's behalf and passes results to the device without storing them. Our server also serves app notices, game reference data, and daily item price statistics (MASPI). The records users create in the app (boss income, item drops, cashbook, inventory, enhancement totals, party schedules, calculator records, notes, and some settings) are stored on our server so that the same user's devices show the same records. Requests are keyed by our session or a SHA-256 hash of the user's Maple ID; NEXON identifiers are sent only as SHA-256 hashes, never raw, and character names are not sent. The app also sends a first-party usage log (screens viewed, save counts, platform, app version). No third-party analytics. Push uses Firebase Cloud Messaging topics. No ads.
+- Notifications (optional): NEXON notice alerts, party schedule reminders, and a daily 21:00 reminder of unfinished schedules (can be turned off). Reminders are scheduled on the device.
+- Network: NEXON Open API. For NEXON sign-in users, NEXON's guidelines keep the login token on our server (api.mapleroutine.store), which calls NEXON on the user's behalf and passes results to the device without storing them. Our server also serves app notices, game reference data, and daily item price statistics (MASPI). The records users create in the app (boss income, drops, cashbook, inventory, party schedules, notes and more) are stored on our server so that the same user's devices show the same records. Requests are keyed by our session or a SHA-256 hash of the Maple ID; NEXON identifiers are sent only as SHA-256 hashes, and character names are not sent. The app also sends a first-party usage log (screens viewed, save counts, platform, app version). No third-party analytics. Push uses Firebase Cloud Messaging topics. No ads.
 - The API key stays on the device and is never sent, not even as a hash.
 
 [LOGIN SERVICES]
