@@ -35,9 +35,9 @@ Play 와 App Store 에 올릴 바이너리를 만드는 절차다. 서명 · 버
 
 | 값 | 어디 | 지금 | 규칙 |
 |---|---|---|---|
-| 스토어 버전 | `apps/mobile/app.json` `expo.version` · `build.gradle` `versionName` · `Info.plist` `CFBundleShortVersionString` | 1.0.14 | `x.y.z` 세 자리. 스토어 판마다 `z` 를 올리고, 사용자가 겪는 변화가 큰 판만 `y` 를 올려 `z` 를 0 으로 둔다(아래) |
-| Android `versionCode` | `build.gradle` · `apps/mobile/app.json` | 26 · 26 | 올리기만 한다. 한 번 올린 번호는 다시 못 쓴다 |
-| iOS 빌드 번호 | `Info.plist` `CFBundleVersion` · `apps/mobile/app.json` `ios.buildNumber` | 18 · 18 | 올리기만 한다 |
+| 스토어 버전 | `apps/mobile/app.json` `expo.version` · `build.gradle` `versionName` · `Info.plist` `CFBundleShortVersionString` | 1.1.0 | `x.y.z` 세 자리. 스토어 판마다 `z` 를 올리고, 사용자가 겪는 변화가 큰 판만 `y` 를 올려 `z` 를 0 으로 둔다(아래) |
+| Android `versionCode` | `build.gradle` · `apps/mobile/app.json` | 27 · 27 | 올리기만 한다. 한 번 올린 번호는 다시 못 쓴다 |
+| iOS 빌드 번호 | `Info.plist` `CFBundleVersion` · `apps/mobile/app.json` `ios.buildNumber` | 19 · 19 | 올리기만 한다 |
 | OTA 버전 | `apps/mobile/package.json` `version` | `features/live-update.md` 참고 | 스토어 버전과 따로 올린다 |
 
 스토어 버전은 지금까지 판마다 끝자리만 올렸다. 1.0.14 다음 판은 기록을 기기에만 두던 방식에서 서버에도 두는 방식으로 바뀌고,
