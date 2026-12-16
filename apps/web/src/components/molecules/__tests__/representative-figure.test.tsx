@@ -2,8 +2,7 @@
  * @jest-environment jsdom
  */
 /**
- * 웹 대표 캐릭터의 전신 그림. 고른 조합의 그림을 받아 본 뒤 정상 그림으로 움직이고, 넥슨이 빈 그림으로 넘긴 차례는 그 앞의 정상 그림을
- * 그대로 둔다. 받아 보기 전 · 정상 그림이 없을 때 · 탭이 안 보일 때 · 움직임 줄이기 · 조회 불가면 기본 그림 한 장으로 선다. 빈 그림은 3초 뒤와
+ * 웹 대표 캐릭터의 전신 그림. 고른 조합의 그림을 받아 본 뒤 정상 그림으로 움직이고, 넥슨이 빈 그림으로 넘긴 차례는 건너뛴다. 받아 보기 전 · 정상 그림이 없을 때 · 탭이 안 보일 때 · 움직임 줄이기 · 조회 불가면 기본 그림 한 장으로 선다. 빈 그림은 3초 뒤와
  * 탭이 다시 보일 때 다시 받아 본다. 동작 차례는 core `steps.test` 가 본다.
  */
 import { SHEET_FRAMES } from '@maple-routine/core/features/figure-motion/steps'
@@ -28,6 +27,15 @@ const noneGood = async () => new Set<string>()
 /** 넥슨 프레임 주소인가. 기본 그림 주소에 행동 값을 붙인 것이다 */
 const FRAME = /[?&]action=A\d\d\.\d/
 const frameOf = (src: string | null) => src?.match(/action=(A\d\d\.\d)/)?.[1] ?? null
+/** 같은 그림이 이어진 가장 긴 차례 수. 계획이 바뀔 때 같은 그림이 두 번 이어질 수는 있지만, 멈추면 동작 시간 내내 같은 그림이다 */
+const longestRun = (frames: readonly (string | null)[]) =>
+  frames.reduce<{ run: number; longest: number }>(
+    (acc, frame, index) => {
+      const run = index > 0 && frame === frames[index - 1] ? acc.run + 1 : 1
+      return { run, longest: Math.max(acc.longest, run) }
+    },
+    { run: 0, longest: 0 },
+  ).longest
 
 let visibility: DocumentVisibilityState = 'visible'
 let reduceMotion = false
@@ -98,7 +106,8 @@ describe('대표 캐릭터 전신 그림', () => {
     expect(mockCheck).toHaveBeenCalledTimes(1)
   })
 
-  it('넥슨이 빈 그림으로 넘긴 차례는 깔지 않고 그 앞의 정상 그림을 그대로 둔 채 움직인다', async () => {
+  // 빈 그림 차례에 앞 그림을 붙잡아 두면 쉬는 시간을 끄고도 멈춘 것처럼 보인다. 그 차례는 건너뛴다.
+  it('넥슨이 빈 그림으로 넘긴 차례는 깔지 않고 건너뛰어, 정상 그림이 쉬지 않고 바뀐다', async () => {
     const bad = (url: string) => /action=A02\.[12]/.test(url)
     mockCheck.mockImplementation(async (urls) => new Set(urls.filter((url) => !bad(url))))
     await render()
@@ -112,6 +121,23 @@ describe('대표 캐릭터 전신 그림', () => {
 
     expect(images().some((image) => bad(image.getAttribute('src') ?? ''))).toBe(false)
     expect(new Set(seen)).toEqual(new Set(['A02.0', 'A02.3']))
+    expect(longestRun(seen)).toBeLessThanOrEqual(2)
+  })
+
+  it('프레임이 모두 빈 그림인 행동은 통째로 건너뛰어 그 동작 시간 동안 멈추지 않는다', async () => {
+    // 날기(A05)는 모두 빈 그림이고, 걷기 1(A02)은 0.14초마다 다음 장으로 넘어간다.
+    mockCheck.mockImplementation(async (urls) => new Set(urls.filter((url) => !/action=A05\./.test(url))))
+    await render({ motion: { actions: ['A02', 'A05'], emotions: ['E01'], durationMs: 3000, rest: false } })
+    await flush()
+
+    const seen: (string | null)[] = []
+    for (let step = 0; step < 60; step += 1) {
+      await advance(140)
+      seen.push(shownFrame())
+    }
+
+    expect(seen.filter((frame) => !frame?.startsWith('A02.'))).toEqual([])
+    expect(longestRun(seen)).toBeLessThanOrEqual(2)
   })
 
   it('정상 그림이 하나도 없으면 기본 그림 한 장으로 선다', async () => {

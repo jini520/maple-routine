@@ -10,7 +10,7 @@ import {
   toggleFigureAction,
   toggleFigureEmotion,
 } from '@maple-routine/core/features/figure-motion/config'
-import { SHEET_FRAMES, tileStepIndexAt, tileSteps, type FigureStep } from '@maple-routine/core/features/figure-motion/steps'
+import { SHEET_FRAMES, tileStepIndexAt, tileSteps } from '@maple-routine/core/features/figure-motion/steps'
 import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
 import type { FigureDurationMs, FigureMotion, LookAction, LookEmotion } from '@maple-routine/core/types/figure-motion'
 import { Check } from 'lucide-react'
@@ -78,23 +78,7 @@ function useSheetClock(): SheetClock {
   return clock
 }
 
-/**
- * 차례마다 그릴 그림의 열쇠. 정상 그림이 아닌 차례는 그 앞의 정상 그림을 그대로 둔다. 넥슨의 빈 그림(회색 그림 표시)이 칸에서 깜빡이지
- * 않게 하려는 것이다
- * @returns 정상 그림이 하나도 없으면 모두 `null`
- */
-function shownKeysOf(steps: readonly FigureStep[], good: ReadonlySet<string>): readonly (string | null)[] {
-  const keys = steps.map((step) => lookFrameKey(step.frame))
-  return keys.map((_, index) => {
-    for (let back = 0; back < keys.length; back += 1) {
-      const key = keys[(index - back + keys.length) % keys.length]
-      if (key !== undefined && good.has(key)) return key
-    }
-    return null
-  })
-}
-
-/** 칸 그림. 그 동작의 정상 그림을 겹쳐 깔고 지금 차례의 한 장만 보이며, 칸 가운데를 축으로 좌우를 뒤집는다 */
+/** 칸 그림. 그 동작의 정상 그림을 겹쳐 깔고 지금 차례의 한 장만 보이며, 칸 가운데를 축으로 좌우를 뒤집는다. 빈 그림 차례는 건너뛴다 */
 function TileFigure({
   clock,
   imageUrl,
@@ -107,13 +91,13 @@ function TileFigure({
   /** 받아 본 정상 그림의 열쇠. 다 받아 보기 전이면 `null` 이고 아무것도 그리지 않는다 */
   readonly good: ReadonlySet<string> | null
 }) {
-  const steps = useMemo(() => tileSteps(code), [code])
-  const shownKeys = useMemo(() => (good === null ? [] : shownKeysOf(steps, good)), [steps, good])
-  const index = useSyncExternalStore(clock.subscribe, () => tileStepIndexAt(steps, clock.now()), () => 0)
-  const step = steps[index] ?? steps[0]
-  const shownKey = shownKeys[index] ?? null
-  const layers = [...new Map(steps.map((each) => [lookFrameKey(each.frame), each.frame])).entries()].filter(([key]) => good?.has(key) === true)
-  if (shownKey === null) return null
+  // 빈 그림 차례는 칸의 한 바퀴에서 뺀다. 붙잡아 두면 칸이 멈춘 것처럼 보인다.
+  const steps = useMemo(() => (good === null ? [] : tileSteps(code).filter((step) => good.has(lookFrameKey(step.frame)))), [code, good])
+  const index = useSyncExternalStore(clock.subscribe, () => (steps.length === 0 ? 0 : tileStepIndexAt(steps, clock.now())), () => 0)
+  const step = steps[index]
+  if (step === undefined) return null
+  const shownKey = lookFrameKey(step.frame)
+  const layers = [...new Map(steps.map((each) => [lookFrameKey(each.frame), each.frame])).entries()]
   const isFace = code.startsWith('E')
   const scale = isFace ? FACE_SCALE : ACTION_SCALE
   const size = SOURCE_SIZE * scale
@@ -121,7 +105,7 @@ function TileFigure({
   const top = isFace ? TILE_HEIGHT / 2 - FACE_ANCHOR.y * scale : -ACTION_ANCHOR.top * scale
 
   return (
-    <span className="absolute inset-0" style={{ transform: `translateY(${-(step?.liftPx ?? 0)}px) scaleX(-1)` }}>
+    <span className="absolute inset-0" style={{ transform: `translateY(${-step.liftPx}px) scaleX(-1)` }}>
       {layers.map(([key, frame]) => (
         <img
           key={key}

@@ -7,6 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 
 import { lookFramePreloader } from '../native/adapters/web-look-frame-preload'
 
+/** 계획이 모두 빈 그림일 때 다른 행동으로 다시 고르는 횟수. 넘으면 빈 계획으로 멈춘다 */
+const PLAN_TRIES = 10
+
 /** 못 받은 뒤 한 번 더 받기까지 기다리는 시간(ms). 앱과 같은 값이다 */
 const RETRY_DELAY_MS = 3000
 
@@ -39,6 +42,10 @@ export function useReducedMotion(): boolean {
     () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
     () => false,
   )
+}
+
+function sameKeys(left: ReadonlySet<string>, right: ReadonlySet<string>): boolean {
+  return left.size === right.size && [...left].every((key) => right.has(key))
 }
 
 /**
@@ -76,7 +83,9 @@ export function useGoodLookFrames(imageUrl: string | null, frames: readonly Look
     // 빈 그림인 장은 그리지 않을 뿐 알릴 일이 아니다.
     const settle = (goodUrls: ReadonlySet<string>): void => {
       if (cancelled) return
-      setResult({ key, good: new Set(stableFrames.filter((_, index) => goodUrls.has(urls[index] ?? '')).map(lookFrameKey)) })
+      const good = new Set(stableFrames.filter((_, index) => goodUrls.has(urls[index] ?? '')).map(lookFrameKey))
+      // 다시 받아 봐도 같으면 그대로 둔다. 새 묶음을 내면 움직임이 처음부터 다시 시작해 그 사이 기본 그림이 한 번 비친다.
+      setResult((before) => (before?.key === key && sameKeys(before.good, good) ? before : { key, good }))
       if (goodUrls.size >= urls.length) {
         failed.current = false
         delayedRetryUsed.current = false
@@ -119,8 +128,8 @@ function layersOf(steps: readonly FigureStep[]): LookFrame[] {
 }
 
 /**
- * 고른 행동을 이어 가는 훅. 앱 위젯과 같은 계획(`planFigureSteps`)을 같은 차례로 잇는다. 정상 그림이 아닌 차례는 그 시간 동안 앞의 정상
- * 그림을 그대로 둔다. 넥슨의 빈 그림이 차례마다 깜빡이지 않게 하려는 것이다.
+ * 고른 행동을 이어 가는 훅. 앱 위젯과 같은 계획(`planFigureSteps`)을 같은 차례로 잇는다. 정상 그림이 아닌 차례는 건너뛴다. 넥슨의 빈
+ * 그림이 차례마다 깜빡이지 않게 하려는 것이다.
  *
  * @param running 움직여도 되면 참. 거짓이 되면 멈추고, 다시 참이 되면 처음부터 한다
  * @param motion 그 캐릭터가 고른 값
@@ -136,15 +145,20 @@ export function useFigureSteps(running: boolean, motion: FigureMotion, good: Rea
     if (!running) return
 
     let last: LookAction | null = null
+    // 빈 그림 차례는 계획에서 뺀다. 앞 그림을 그 시간만큼 붙잡아 두면 쉬는 시간을 끄고도 멈춘 것처럼 보인다. 모두 빠지는 행동은 다른 행동으로
+    // 다시 고르되, 몇 번을 골라도 남는 것이 없으면 빈 계획이라 거기서 멈춘다.
     const nextPlan = (): FigureStep[] => {
-      const plan = planFigureSteps(stableMotion, last, Math.random)
-      last = plan.action
-      return plan.steps
+      for (let tries = 0; tries < PLAN_TRIES; tries += 1) {
+        const plan = planFigureSteps(stableMotion, last, Math.random)
+        last = plan.action
+        const steps = plan.steps.filter((step) => good.has(lookFrameKey(step.frame)))
+        if (steps.length > 0) return steps
+      }
+      return []
     }
-    const goodLayersOf = (steps: readonly FigureStep[]) => layersOf(steps).filter((frame) => good.has(lookFrameKey(frame)))
     let current = nextPlan()
     let upcoming = nextPlan()
-    let layers = goodLayersOf([...current, ...upcoming])
+    let layers = layersOf([...current, ...upcoming])
     let index = 0
     let timer: ReturnType<typeof setTimeout>
 
@@ -152,22 +166,19 @@ export function useFigureSteps(running: boolean, motion: FigureMotion, good: Rea
       if (index >= current.length) {
         current = upcoming
         upcoming = nextPlan()
-        layers = goodLayersOf([...current, ...upcoming])
+        layers = layersOf([...current, ...upcoming])
         index = 0
       }
       const step = current[index]
       index += 1
       if (step === undefined) return
-      // 정상 그림이 아닌 차례는 그리지 않아 앞의 정상 그림이 그대로 남는다.
-      if (good.has(lookFrameKey(step.frame))) setState({ step, layers })
+      setState({ step, layers })
       timer = setTimeout(advance, step.ms)
     }
 
     timer = setTimeout(advance, 0)
-    return () => {
-      clearTimeout(timer)
-      setState(STOPPED)
-    }
+    // 다시 시작할 때 지금 그림을 지우지 않는다. 지우면 다음 차례까지 기본 그림이 비친다. 멈출 때는 아래에서 STOPPED 를 낸다.
+    return () => clearTimeout(timer)
   }, [running, stableMotion, good])
 
   return running ? state : STOPPED
