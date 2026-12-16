@@ -386,7 +386,7 @@
 | `apps/web/src/components/atoms/WorldEmblem.tsx` | 월드 엠블럼. 엠블럼이 없는 월드는 그리지 않거나, 폭을 주면 빈 자리를 남긴다 |
 | `apps/web/src/components/organisms/PageTitleRow.tsx` | 페이지 본문 맨 위의 제목 줄. 상단 바에 자기 메뉴가 없는 페이지(설정)는 제목 앞에 ← 를 둔다. 굵은 24 제목과 FAQ 물음표(문항 묶음이 없으면 그리지 않는다), 그 사이의 배지(MASPI 의 `beta`), 그 아래에 값을 받은 시각 같은 흐린 한 줄(주지 않으면 두지 않는다), 오른쪽에 세그먼트 · ＋ 같은 할 일을 둔다 |
 | `apps/web/src/components/organisms/ScheduleCard.tsx` | 스케줄러 페이지의 캐릭터 가로 한 줄 판. 왼쪽 136 칸에 머리(얼굴 44 · 월드 · 이름 · `Lv.n`)와 그 아래 관리 단추, 오른쪽에 묶음 줄과 판 안 안내 · 조회 불가 안내다. 묶음 줄(`TileGroups`)은 남은 폭에 들지 않는 묶음을 다음 줄로 내리고, 묶음(`TileGroup`)은 제목 아래 타일을 7개까지 한 줄, 8개부터 두 줄로 놓는다([[ADR-335]] 결정 7). 컨텐츠 · 보스 스케줄러가 같이 쓴다 |
-| `apps/web/src/components/molecules/ScheduleTile.tsx` | 스케줄러 판의 136 × 74 그림 타일. 그림은 위에서 아래로 흐려지고, 오른쪽 위에 큰 숫자 글자(`TileNumber`) · 흐린 글자(`TileWord`), 왼쪽 아래에 이름 한 줄(`TileNameLine`, 넘치면 말줄임표)이다. 완료는 초록 모서리와 흐리기, 진행 중은 주황 모서리다([[ADR-335]] 결정 7) |
+| `apps/web/src/components/molecules/ScheduleTile.tsx` | 스케줄러 판의 136 × 74 그림 타일. 그림은 위에서 아래로 사라지고 오른쪽 위 모서리에 그늘을 깐다. 오른쪽 위에 큰 숫자 글자(`TileNumber`) · 흐린 글자(`TileWord`), 왼쪽 아래에 이름 한 줄(`TileNameLine`, 넘치면 말줄임표)이다. 완료는 왼쪽 위 `CLEAR`(Kalam)와 흐리기이고, 완료가 아니면 표시가 없다([[ADR-335]] 결정 7) |
 | `apps/web/src/components/atoms/RowArt.tsx` | 56 높이 그림 줄의 왼쪽에 반투명(50%, 흐린 줄은 20%)으로 깔고 오른쪽으로 흐려지는 그림 |
 | `apps/web/src/components/atoms/CheckBox.tsx` | 체크 네모. 앱 `CheckBox` 와 같다. 켜면 `accent`, 꺼진 칸은 글자색 14%. 그림 카드 위(`onMedia`)는 그림 위 글자색 14% 이고, 56 높이 그림 줄에는 22 로 크게 쓴다 |
 | `apps/web/src/components/organisms/LoadingWindow.tsx` · `TaskWindows.tsx` · `molecules/ProgressMeter.tsx` | 불러오는 창 · 작업 진행 창 · 이어서 하기 창(모두 400, 닫을 수 없다)과 그 창들이 같이 쓰는 막대 · `끝난 수 / 전체` · 백분율 줄. 전체를 모르면 숫자 자리에 `-` 다 |
@@ -429,8 +429,8 @@
 | 수입 · 지출 · 완료 | `rise` · `rise-soft` · `fall` · `fall-soft` · `success` · `success-soft` |
 | 컨트롤 | `control-track` · `control-thumb` · `control-ink-off` |
 | 차트 | `donut-slice-0` ~ `4` · `stats-slice-rise-0` ~ `4` · `stats-slice-rise-rest` · `stats-slice-fall-0` ~ `4` · `stats-slice-fall-rest` |
-| 그림 위 | `media-surface` · `media-surface-2` · `media-ink` · `media-ink-muted` · `media-done` · `media-done-ink` |
-| 횟수 | `third` · `third-tint` · `third-ink`. 컨텐츠 카드의 `now/max` · `n점` 배지와 진행률 바이고, 앱 `third` 와 같아 라이트 · 다크가 같다 |
+| 그림 위 | `media-surface` · `media-surface-2` · `media-ink` · `media-ink-muted` · `media-clear`. 어두운 그림 위에 서서 라이트 · 다크가 같다. `media-clear` 는 스케줄러 타일의 완료 `CLEAR` 다 |
+| 스토어 업데이트 배지 | `third-tint` · `third-ink`. 개발 노트 창의 `스토어 업데이트 필요` 배지이고, 앱 `third` 와 같아 라이트 · 다크가 같다 |
 
 Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰면 라이트 · 다크 한쪽에서만 맞는 색이 생기기 때문이다. 다크 값은
 `:root[data-theme='dark']` 에 같은 이름으로 다시 적는다.
@@ -454,6 +454,7 @@ Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰
 |---|---|
 | 크기 · 줄 높이 · 굵기 | 앱과 같은 `packages/tokens/typography.cjs` 의 표. 역할마다의 값은 [글자 체계](./design-system/typography.md) 다. Tailwind 기본 계단(`text-4xl` · `font-light` 등)은 생기지 않는다 |
 | 글꼴 | Pretendard Variable. npm `pretendard` 의 동적 서브셋(woff2 92개)을 웹과 함께 낸다. 화면에 나온 글자가 든 조각만 받고, 다른 글꼴 서버를 부르지 않는다 |
+| 완료 글씨체 | Kalam 700(`font-clear`). 스케줄러 타일의 `CLEAR` 에만 쓴다([[ADR-335]] 결정 7). npm `@fontsource/kalam` 의 라틴 700 하나(woff2 22KB)를 웹과 함께 내고, 그 글자를 그릴 때만 받는다 |
 
 ### 모달이 연 동안의 스크롤 잠금
 

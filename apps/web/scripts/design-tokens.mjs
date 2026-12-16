@@ -9,6 +9,12 @@ import { dirname, join } from 'node:path'
 /** 간격 토큰으로 보일 배수. Tailwind 는 아무 배수나 받아서, 웹 코드의 `p-*` · `gap-*` · `m-*` 에 나오는 단계만 골라 보인다 */
 const SPACING_STEPS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 8, 10, 11, 12, 14, 16]
 
+/** 아티팩트의 글꼴 파일마다 꺼내 올 패키지 파일. 웹이 `globals.css` 에서 가져오는 것과 같은 파일이다 */
+export const FONT_FILES = {
+  'fonts/PretendardVariable.woff2': 'pretendard/dist/web/variable/woff2/PretendardVariable.woff2',
+  'fonts/Kalam-700.woff2': '@fontsource/kalam/files/kalam-latin-700-normal.woff2',
+}
+
 /** 웹 CSS 에 한 줄 주석이 없는 색의 쓰임. 주석이 있으면 주석을 쓴다 */
 export const USAGE = {
   bg: '페이지 바탕.',
@@ -38,10 +44,7 @@ export const USAGE = {
   'media-surface-2': '그림 카드 안의 한 단 밝은 면.',
   'media-ink': '그림 카드 위의 글자.',
   'media-ink-muted': '그림 카드 위의 보조 글자.',
-  'media-done': '그림 카드 위 완료 표시의 바탕.',
-  'media-done-ink': '그림 카드 위 완료 표시의 글자.',
-  'third-tint': '`third` 계열 옅은 바탕. 컨텐츠 카드의 배지가 쓴다.',
-  'third-ink': '`third` 계열 글자.',
+  'third-ink': '개발 노트 창의 `스토어 업데이트 필요` 배지 글자.',
 }
 
 /** 조각 차례로 이름을 이어 붙이는 색 묶음과 테마 창 미리보기 색의 쓰임 */
@@ -74,11 +77,12 @@ function readColors(css) {
 /**
  * 웹 폴더에서 찾은 패키지 안의 파일 경로. `.css` 를 바로 찾으면 jest 에서 Next 의 스타일 대체 파일이 잡혀 `package.json` 자리에서 잇는다
  * @param webRoot 웹 폴더(`apps/web`)
- * @param file `pretendard/dist/...` 처럼 패키지 이름으로 시작하는 경로
+ * @param file `pretendard/dist/...` · `@fontsource/kalam/...` 처럼 패키지 이름으로 시작하는 경로
  */
 export function packageFile(webRoot, file) {
-  const [name, ...rest] = file.split('/')
-  return join(dirname(createRequire(join(webRoot, 'package.json')).resolve(`${name}/package.json`)), ...rest)
+  const parts = file.split('/')
+  const name = parts.slice(0, parts[0].startsWith('@') ? 2 : 1)
+  return join(dirname(createRequire(join(webRoot, 'package.json')).resolve(`${name.join('/')}/package.json`)), ...parts.slice(name.length))
 }
 
 /** `0.25rem` → 4 */
@@ -95,6 +99,7 @@ export function buildWebTokens({ webRoot, synced }) {
   const css = readFileSync(join(webRoot, 'src', 'app', 'globals.css'), 'utf8')
   const theme = readFileSync(packageFile(webRoot, 'tailwindcss/theme.css'), 'utf8')
   const fontCss = readFileSync(packageFile(webRoot, 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'), 'utf8')
+  const clearCss = readFileSync(packageFile(webRoot, '@fontsource/kalam/latin-700.css'), 'utf8')
   const { fontSize, fontWeight } = createRequire(join(webRoot, 'package.json'))('./tailwind.config.cjs').theme
 
   const { light, dark, comments } = readColors(css)
@@ -126,7 +131,7 @@ export function buildWebTokens({ webRoot, synced }) {
       source: 'code',
       paths: {
         color: ['apps/web/src/app/globals.css'],
-        type: ['apps/web/tailwind.config.cjs', 'packages/tokens/typography.cjs', 'pretendard'],
+        type: ['apps/web/tailwind.config.cjs', 'packages/tokens/typography.cjs', 'pretendard', '@fontsource/kalam'],
         spacing: ['tailwindcss/theme.css'],
       },
       synced,
@@ -146,11 +151,21 @@ export function buildWebTokens({ webRoot, synced }) {
           weight: /font-weight:\s*([\d ]+);/.exec(fontCss)[1],
           style: 'normal',
         },
+        {
+          family: /font-family:\s*'([^']+)';/.exec(clearCss)[1],
+          file: 'fonts/Kalam-700.woff2',
+          weight: /font-weight:\s*(\d+);/.exec(clearCss)[1],
+          style: 'normal',
+        },
       ],
-      families: { sans: /--font-sans:\s*([^;]+);/.exec(css)[1].replace(/\s+/g, ' ').trim() },
+      families: {
+        sans: /--font-sans:\s*([^;]+);/.exec(css)[1].replace(/\s+/g, ' ').trim(),
+        clear: /--font-clear:\s*([^;]+);/.exec(css)[1].trim(),
+      },
       groups: [
         { name: '글자', family: 'sans', styles: groupOf((size) => !size.startsWith('chip')) },
         { name: '칩', family: 'sans', styles: groupOf((size) => size.startsWith('chip')) },
+        { name: '완료 글씨체', family: 'clear', styles: [{ ...style('base', 'bold'), name: 'clear', usage: '`text-base font-bold font-clear`' }] },
       ],
     },
     spacing: {

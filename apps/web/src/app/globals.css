@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+@import '@fontsource/kalam/latin-700.css';
 @config '../../tailwind.config.cjs';
 
 /* `dark:` 는 브라우저 설정이 아니라 문서의 테마를 따른다. 사용자가 고른 테마가 브라우저 설정과 다를 수 있기 때문이다. */
@@ -46,10 +47,9 @@
   --color-media-surface-2: #2b2b30;
   --color-media-ink: #e4e4e8;
   --color-media-ink-muted: #a4a4ab;
-  --color-media-done: #e7f6ec;
-  --color-media-done-ink: #2e9e5b;
-  /* 컨텐츠 카드의 횟수 · 점수 배지와 진행률 바. 어두운 그림 카드 위에만 서서 라이트 · 다크가 같다 */
-  --color-third: #ca763a;
+  /* 스케줄러 타일의 완료 `CLEAR` */
+  --color-media-clear: #9ad6b4;
+  /* 개발 노트 창의 `스토어 업데이트 필요` 배지. 앱 `third` 그대로이고 라이트 · 다크가 같다 */
   --color-third-tint: #f7e8da;
   --color-third-ink: #ca763a;
 
@@ -57,6 +57,8 @@
   --font-sans:
     'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic',
     sans-serif;
+  /* 스케줄러 타일의 완료 `CLEAR` 에만 쓰는 글씨체 */
+  --font-clear: 'Kalam', cursive;
 }
 
 /*
@@ -236,8 +238,7 @@
   --color-media-surface-2: #2b2b30;
   --color-media-ink: #e4e4e8;
   --color-media-ink-muted: #a4a4ab;
-  --color-media-done: #163222;
-  --color-media-done-ink: #4cc27a;
+  --color-media-clear: #9ad6b4;
   --color-stats-slice-rise-0: #c1443f;
   --color-stats-slice-rise-1: #b13532;
   --color-stats-slice-rise-2: #a22625;

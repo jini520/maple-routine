@@ -311,6 +311,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource/kalam':
+        specifier: 5.3.1
+        version: 5.3.1
       '@journeyapps/wa-sqlite':
         specifier: 2.0.10
         version: 2.0.10
@@ -1530,6 +1533,9 @@ packages:
 
   '@firebase/webchannel-wrapper@1.0.6':
     resolution: {integrity: sha512-Vr/Mqu79dMwGRAyGbJ4uN4+BtXB3/mRTdzetD1daWNeG8QaWuzhhbG77GltO5c0yYmYls8i250iX73624GJd7Q==}
+
+  '@fontsource/kalam@5.3.1':
+    resolution: {integrity: sha512-QpaS1JPtB6h3nSMars+m4XQzTmPFzIjLbpufaRO1V3CuLLbYFkCnw2T75BoHvGsvAveIM/0FMV9K9NnayEDtZw==}
 
   '@gorhom/bottom-sheet@5.2.14':
     resolution: {integrity: sha512-uLQFlDjp9z+jrOFcMSEldPqL5JdaXL3vXOh+juhwoNvXgTsEorJLjHTugXu+YccAG/0KJnShzKCrb71MHBsvJg==}
@@ -7387,6 +7393,8 @@ snapshots:
       tslib: 2.8.1
 
   '@firebase/webchannel-wrapper@1.0.6': {}
+
+  '@fontsource/kalam@5.3.1': {}
 
   '@gorhom/bottom-sheet@5.2.14(259234a8578519bfbf9f0e04ee4ddddf)':
     dependencies:
