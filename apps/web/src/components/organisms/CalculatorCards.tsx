@@ -18,9 +18,6 @@ import { CharacterFace } from '../molecules/CharacterFace'
 import { DifficultyExpander } from '../molecules/DifficultyExpander'
 import { NumberStepper } from '../molecules/NumberStepper'
 
-/** 합계 카드 · 보스 카드 · 기록 줄의 그림자 두 겹. 테두리가 없어 이것이 카드를 바탕에서 띄운다 */
-export const CARD_LIFT = 'shadow-[0_1px_1px_rgba(0,0,0,0.14),0_8px_12px_rgba(0,0,0,0.17)]'
-
 /** 조각 색. 테마의 주색 한 색을 다섯 단계로 옅게 한 변수다 */
 function sliceColor(step: number): string {
   return `var(--color-donut-slice-${step})`
@@ -89,7 +86,7 @@ export function CalculatorTotalCard({
   const total = rows.reduce((sum, row) => sum + row.meso, 0)
   const earningCount = characters.filter((character) => character.meso > 0).length
   return (
-    <section aria-label="주간 보스 예상 수입" className={`flex flex-col gap-3.5 rounded-[22px] bg-panel px-[18px] pt-4 pb-3.5 ${CARD_LIFT}`}>
+    <section aria-label="주간 보스 예상 수입" className="flex flex-col gap-3.5 rounded-[14px] bg-panel px-[18px] pt-4 pb-3.5">
       <div className="flex items-center gap-[18px]">
         <DonutRing
           size={112}
@@ -288,7 +285,7 @@ export function CalculatorBossCard({
   readonly onOpenParty: (bossKey: string) => void
 }) {
   return (
-    <section aria-label={`${character.name} 보스`} className={`flex min-w-0 flex-1 flex-col rounded-[22px] bg-panel pb-1.5 ${CARD_LIFT}`}>
+    <section aria-label={`${character.name} 보스`} className="flex min-w-0 flex-1 flex-col rounded-[14px] bg-panel pb-1.5">
       <div className="flex items-center gap-2 px-4 pt-3.5 pb-2">
         <CharacterFace imageUrl={character.imageUrl} name={character.name} size={28} overFrame mirrored />
         <span className="truncate text-sm font-bold text-text">{`${character.name} 주간 수입`}</span>

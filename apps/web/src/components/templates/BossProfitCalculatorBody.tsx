@@ -44,10 +44,10 @@ export function BossProfitCalculatorBody({
   let content: ReactNode
   if (state === 'loading') content = <LoadingState size="page" message="불러오고 있어요" />
   else if (state === 'signedOut')
-    content = <EmptyState icon={LogIn} title="로그인하면 계산할 수 있어요" description="추적하는 캐릭터의 보스로 수입을 세요." />
+    content = <EmptyState icon={LogIn} title="로그인하면 계산할 수 있어요" description="추적하는 캐릭터의 보스로 수입을 세요." radius={14} />
   else if (state === 'noCharacter')
     content = (
-      <p className="rounded-[22px] bg-panel px-[22px] py-5 text-sm text-text-muted">
+      <p className="rounded-[14px] bg-panel px-[22px] py-5 text-sm text-text-muted">
         캐릭터를 먼저 선택해주세요. 설정의 ‘캐릭터 관리’에서 추가할 수 있어요.
       </p>
     )
