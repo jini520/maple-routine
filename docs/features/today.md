@@ -33,7 +33,7 @@ core 소스(`packages/core/`)
 | `features/settlement/store.ts` · `banner-text.ts` · `storage/settlement-banner.ts` | 닫은 결산의 시작 시각 스토어(`useSettlementDismissal`) · 안내 문구 · 닫은 결산의 시작 시각(Preferences `dismissedSettlement`) |
 | `server/settlement.ts` | `/v1/settlement` 조회 |
 | `features/manual-completion/query.ts` | 직접 완료를 연 보스 쿼리 `manualCompletion()`. 줄을 세울지 정하는 `useManualCompletionBanner`. 포커스 · 복귀마다 다시 받는다 |
-| `lib/character-look.ts` · `features/figure-motion/` · `storage/figure-motions.ts` | 대표 캐릭터 전신 그림의 프레임 주소, 캐릭터마다 고른 행동 · 표정과 그 저장([[ADR-147]] 결정 7 ~ 9) |
+| `lib/character-look.ts` · `features/figure-motion/` · `storage/figure-motions.ts` | 대표 캐릭터 전신 그림의 프레임 주소, 캐릭터마다 고른 행동 · 표정과 그 저장([[ADR-147]] 결정 7 ~ 9). `features/figure-motion/steps.ts` 는 무엇을 언제 하는지와 받을 그림 목록이고, 앱과 웹이 함께 쓴다([[ADR-396]] 결정 2) |
 | `features/faq/` | 제목 옆 물음표와 안내 줄이 여는 FAQ 묶음(`useFaqSheet`). 문구는 서버의 게임 데이터 칸 `faqs` 다([[ADR-150]]) |
 
 앱 소스(`apps/mobile/src/`)
@@ -57,7 +57,7 @@ core 소스(`packages/core/`)
 | `app/today/ManualCompletionBanner.tsx` | 직접 완료 안내 줄([[ADR-037]]) |
 | `app/today/CharacterManageButton.tsx` | 제목 줄 오른쪽의 캐릭터 관리 버튼([[ADR-029]]) |
 | `app/today/NexonLinkButton.tsx` | 캐릭터 관리 버튼 왼쪽의 `넥슨 ID 연동하기`. 넥슨 로그인이 없을 때만 보이고, 누르면 연동 시트를 연다([[ADR-025]] 결정 6) |
-| `app/today/widgets/figure-motion.ts` · `useFigureStep.ts` · `RepresentativeFigure.tsx` | 대표 캐릭터 위젯의 전신 그림이 움직이는 값 · 받을 그림([[ADR-147]]) |
+| `app/today/widgets/useFigureStep.ts` · `RepresentativeFigure.tsx` | 대표 캐릭터 위젯의 전신 그림을 움직이고 그림을 기기 디스크에 받아 둔다([[ADR-147]]) |
 | `app/today/FigureMotionSheet.tsx` | 대표 캐릭터 동작 시트([[ADR-147]] 결정 7 ~ 9) |
 
 웹 소스(`apps/web/src/`)
@@ -68,6 +68,9 @@ core 소스(`packages/core/`)
 | `app/today/today-host.tsx` | 로그인을 마친 뒤에만 본문을 그린다. 앱 `TodayScreen` 과 같은 쿼리 · 스토어를 읽어 core 뷰모델을 만들고, 처음 불러오는 동안 불러오는 창을 띄운다 |
 | `components/templates/TodayBody.tsx` | 인사 줄과 위젯 네 줄을 16 간격으로 쌓는다. 2/3 · 1/3 줄은 칸 폭을 비율로 못 박은 격자다 |
 | `components/organisms/TodayGreeting.tsx` | 인사 줄. 대표 캐릭터와 초기화까지의 숫자 타일 |
+| `components/molecules/RepresentativeFigure.tsx` · `lib/use-figure-steps.ts` | 대표 캐릭터의 전신 그림. 고른 동작의 그림을 다 받으면 움직이고, 인사 줄과 동작 창의 미리보기가 같은 크기로 쓴다([[ADR-396]] 결정 2) |
+| `components/organisms/FigureMotionModal.tsx` | `대표 캐릭터 동작` 창(720). 앱 `FigureMotionSheet` 와 같은 칸 · 트레이다([[ADR-396]] 결정 2) |
+| `native/adapters/look-frame-cache.ts` | 받은 동작 그림을 브라우저 Cache Storage 에 남기고 꺼내는 어댑터([[ADR-396]] 결정 2) |
 | `components/organisms/SharedContentWidget.tsx` · `CrystalSalesWidget.tsx` | 메이플 ID 마다의 공유 컨텐츠 · 결정석 판매. 두 위젯이 같은 쪽을 넘긴다 |
 | `components/organisms/RemainingScheduleWidget.tsx` | 캐릭터마다의 체크리스트. 셋부터 여섯 명 폭의 세로 열이고 일곱 명부터 가로로 넘긴다. 하나 · 둘은 가로 줄 |
 | `components/molecules/SideScroller.tsx` | 가로로 넘기는 띠와 양옆의 둥근 화살표. 남은 스케줄 세로 열과 파티 스케줄 보드가 함께 쓴다 |
@@ -286,7 +289,7 @@ WidgetGrid            px-4 pt-2
 
 | 위젯 | 그리는 것 | 누르면 |
 |---|---|---|
-| 인사 줄 | 왼쪽에 전신 그림(128 × 116, 좌우를 뒤집는다) · `today · HH:MM:SS 기준` · 월드 엠블럼과 이름 · 길드 · `Lv. 298  직업` · EXP 알약. 오른쪽에 일일 초기화까지(시간 · 분 · 초)와 주간 초기화까지(일 · 시간 · 분)의 숫자 타일. 일일은 1초마다 바뀐다. 조회 불가면 흰 실루엣이 서고 EXP 알약 대신 `조회 불가` 알약이다 | 없음 |
+| 인사 줄 | 왼쪽에 전신 그림(128 × 116, 좌우를 뒤집는다) · `today · HH:MM:SS 기준` · 월드 엠블럼과 이름 · 길드 · `Lv. 298  직업` · EXP 알약. 오른쪽에 일일 초기화까지(시간 · 분 · 초)와 주간 초기화까지(일 · 시간 · 분)의 숫자 타일. 일일은 1초마다 바뀐다. 조회 불가면 흰 실루엣이 서고 EXP 알약 대신 `조회 불가` 알약이다. 전신 그림은 앱처럼 고른 행동 · 표정으로 움직인다 | 전신 그림 칸만. `대표 캐릭터 동작` 창. 마우스를 올리면 칸 뒤에 옅은 바탕이 깔린다. 실루엣이면 없음 |
 | 공유 컨텐츠 | 메이플 ID 마다 이름과 칸 둘(몬스터파크 · 에픽 던전). 줄마다 아이콘과 이름, 남은 횟수가 있으면 `n/max`. 끝낸 줄은 흐린 아이콘과 취소선이다. 칸의 줄을 모두 끝내면 칸이 옅은 초록에 `CLEAR` 다. 에픽 던전 머리에 주간 한도 `n/3` | 없음 |
 | 결정석 판매 | 메이플 ID 마다 이름과 칸 하나. 한도 줄이 하나면 가운데 링(60) 하나와 줄 이름 · `N개 남음`, 둘이면 칸을 반으로 나눠 링(46) 둘. 링 안은 판 수와 한도 | 보스 수입 |
 | 남은 스케줄 | `일일` · `주간` · `월간` 세그먼트(앱과 같은 이름). 캐릭터가 셋 이상이면 캐릭터마다 세로 열, 하나 · 둘이면 가로 줄이다. 세로 열의 폭은 캐릭터 수와 상관없이 여섯 명일 때의 폭(약 185)이라 셋 ~ 다섯 명이면 오른쪽이 비고, 일곱 명부터는 판 바깥 양옆의 둥근 화살표(40)로 한 열씩 넘긴다. 화살표의 모양 · 자리 · 넘기는 방식은 파티 스케줄 보드와 같고, 주기 탭을 바꾸면 처음 자리로 돌아간다. 머리는 얼굴 · 월드 엠블럼 · 이름이고, 퀘스트 · 보스 묶음마다 `남은 수/전체` 를, 다 끝냈으면 `CLEAR` 를 단다. 남은 퀘스트는 지역 아이콘과 이름, 끝낸 퀘스트는 흐린 아이콘과 취소선이다. 그림이 없는 퀘스트는 빈 상자 대신 이름 글자이고, 길드 지하 수로는 그림 대신 `지하수로` 와 점수(`n점`)다. 남은 보스는 초상 · 난이도 배지 · 이름이고, 세로 열에서는 초상 24 와 함께 한 줄이다. 끝낸 보스는 `완료 n` 아래 흐린 초상이다. 주간 보스 묶음의 수는 앱과 같이 주간 한도로 자른다([[ADR-037]] 결정 16). 그 탭을 모두 끝낸 캐릭터는 열이 옅은 초록이고 머리에 체크가 선다. 실패한 캐릭터는 머리에 `조회 불가` · `동기화 실패` 배지를 달고 본문이 없다 | 없음 |
@@ -300,6 +303,7 @@ WidgetGrid            px-4 pt-2
 - 공유 컨텐츠와 결정석 판매 판은 높이를 정해 두지 않고 내용 높이를 따른다. 같은 줄의 두 판은 높은 쪽에 맞춰 함께 끝나서, 메이플 ID 가
   하나면 183, 둘이면 312 다. 높이를 정해 두면 메이플 ID 가 그보다 적은 계정에서 판 아래가 빈다.
 - 빈 상태의 글은 앱 `#### 빈 상태` 와 같다.
+- 인사 줄의 전신 그림은 앱 위젯과 같은 규칙으로 움직인다. 고른 행동과 표정을 무작위로 잇고, 동작 시간 · 쉬는 시간 · 점프 · 깜빡임도 앱과 같다. 그림 칸을 누르면 `대표 캐릭터 동작` 창(720)이 열린다. 창은 앱 시트와 같이 `행동 n/3 · 표정 n/5` 세그먼트 · 묶음 카드(한 줄에 7칸) · 바닥 트레이(`동작 시간` · `쉬는 시간` · 128 × 116 미리보기 · `적용`)이고, `적용` 을 눌러야 저장된다. 고른 값은 앱과 같은 칸에 캐릭터마다 저장되어 서버 동기화로 앱과 주고받는다. 고른 조합의 그림을 다 받기 전 · 탭이 안 보일 때 · 움직임 줄이기 · 조회 불가면 기본 그림 한 장으로 선다. 받은 그림은 브라우저 Cache Storage 에 남겨 다음에 열 때 다시 받지 않고, 추적 캐릭터의 지금 그림 주소가 아닌 그림은 today 를 열 때 지운다. 못 받은 그림은 3초 뒤에 한 번, 그 뒤로는 탭이 다시 보일 때마다 다시 받는다([[ADR-396]] 결정 2).
 - 캐릭터 설정을 마치고 처음 들어와 캐시가 없는 동안은 앱과 같은 때(400 밀리초 넘게 걸릴 때)에 `체크리스트를 불러오고 있어요` 창(폭 400)을 띄운다.
 
 ### 조회
@@ -315,4 +319,4 @@ WidgetGrid            px-4 pt-2
 ### 웹에 없는 것
 
 빠른 이동 · MASPI 위젯(상단에 MASPI 칩이 있다) · 공지 배너(상단 공지 줄이 있다) · `넥슨 ID 연동하기` · 캐릭터 관리 버튼 · 직접 완료 안내 줄 ·
-FAQ 물음표 · 대표 캐릭터 동작 시트는 웹 today 에 없다. 전신 그림은 움직이지 않는다. 결산 안내 줄은 아직 웹에 없다.
+FAQ 물음표는 웹 today 에 없다. 결산 안내 줄은 아직 웹에 없다.
