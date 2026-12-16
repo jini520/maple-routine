@@ -1,6 +1,7 @@
 // 웹 보스 스케줄러. 앱과 같은 목록 계산(core `boss-cards` · `manage-list`)을 캐릭터마다 가로 한 줄 판과 720 관리 창에 펼칠 때 웹에서 정한
 // 것을 본다. 보스 타일의 인원 큰 숫자 · `마감` 글자 · 완료 모서리 · 난이도 배지 크기, 판의 세 가지 안내, 관리 창의 고른 수 배지 · 흐린 줄 ·
-// 자동 모드의 `모든 보스 보기`, 파티 인원 창의 분배 방식마다 서는 줄, 관리 창이 스토어 · 쿼리 없이 배선이 넘긴 값으로 그리는 것이다.
+// 자동 모드의 `모든 보스 보기`, 파티 인원 창의 분배 방식마다 서는 줄, 관리 창이 스토어 · 쿼리 없이 배선이 넘긴 값으로 그리는 것과,
+// 보스 관리 페이지의 왼쪽 캐릭터 카드 · 오른쪽 판 · 상태별 본문이다.
 import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
 import type { PartyShares } from '@maple-routine/core/lib/boss/party-shares'
 import type { BossPartyShareColumns } from '@maple-routine/core/storage/boss-party-settings'
@@ -10,6 +11,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import { Switch } from '../../atoms/Switch'
 import { BossSchedulerBody, type BossCardBodyView, type BossRowView, type BossSchedulerState } from '../../templates/BossSchedulerBody'
+import { BossManageBody, type BossManagePageState } from '../../templates/BossManageBody'
 import { BossManageModal, BossManageWindow, type BossManageRowView, type BossManageSectionView, type BossManageSource } from '../BossManageModal'
 import { PartySizeModal } from '../PartySizeModal'
 
@@ -281,5 +283,40 @@ describe('보스 관리 창의 값', () => {
     const markup = html(<BossManageModal ocid="adele" source={source('auto')} onClose={noop} />)
     expect(markup).toContain('모든 보스 보기')
     expect(markup).not.toContain('1/12')
+  })
+})
+
+describe('보스 관리 페이지', () => {
+  const characters = [
+    { ocid: 'adele', name: '아델', level: 298, imageUrl: null, worldKey: null, unavailable: false },
+    { ocid: 'kang', name: '강은호', level: 299, imageUrl: null, worldKey: null, unavailable: false },
+  ]
+  const page = (state: BossManagePageState) => html(<BossManageBody faq={null} state={state} />)
+  const ready = (canSave: boolean): BossManagePageState => ({
+    kind: 'ready',
+    characters,
+    selectedOcid: 'kang',
+    onSelect: noop,
+    panel: <p>관리 목록</p>,
+    save: { canSave, saving: false, onSave: noop },
+  })
+
+  it('왼쪽에 추적 캐릭터 카드를 차례로 쌓고 고른 카드만 눌린 상태다. 오른쪽 판에 관리 목록과 바닥 저장이 선다', () => {
+    const markup = page(ready(true))
+    expect(markup).toContain('>보스 관리</h1>')
+    expect(markup.indexOf('아델')).toBeLessThan(markup.indexOf('강은호'))
+    expect(markup).toContain('aria-label="강은호 보스 관리" aria-pressed="true"')
+    expect(markup).toContain('aria-label="아델 보스 관리" aria-pressed="false"')
+    expect(markup.indexOf('관리 목록')).toBeLessThan(markup.lastIndexOf('저장'))
+  })
+
+  it('바꾼 것이 없으면 저장을 누를 수 없다', () => {
+    expect(page(ready(false))).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*저장/)
+    expect(page(ready(true))).not.toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*저장/)
+  })
+
+  it('추적 캐릭터가 없으면 고르러 가는 안내이고, 불러오는 동안은 불러오는 판이다', () => {
+    expect(page({ kind: 'no-characters' })).toContain('href="/settings/app#characters"')
+    expect(page({ kind: 'loading' })).toContain('불러오고 있어요')
   })
 })

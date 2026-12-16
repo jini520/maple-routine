@@ -3,7 +3,7 @@
 import type { CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
 import { CHARACTER_ISSUE_LABEL, type CharacterIssue } from '@maple-routine/core/features/boss-profit/character-issue-text'
 import type { CharacterCardFacts } from '@maple-routine/core/features/boss-profit/profit-view'
-import { Ban, ChevronRight } from 'lucide-react'
+import { Ban, ChevronRight, SlidersHorizontal } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { usePopoverAnchor } from '../../lib/use-popover-anchor'
@@ -144,20 +144,26 @@ export function SectionHeader({ label, count }: { readonly label: string; readon
 }
 
 /**
- * 오른쪽 상세 카드. 고른 캐릭터의 머리(초상 · 이름 · 실패 배지)와 묶음들이다. 금액은 레일 카드가 말해 여기 다시 적지 않는다. 줄은 두 열로
- * 놓는다.
+ * 오른쪽 상세 카드. 고른 캐릭터의 머리(초상 · 이름 · 실패 배지, 오른쪽 끝에 `보스 관리`)와 묶음들이다. 금액은 레일 카드가 말해 여기 다시
+ * 적지 않는다. 줄은 두 열로 놓는다.
  *
- * @example <ProfitDetailCard group={group} facts={facts} sections={<>…</>} />
+ * `보스 관리` 는 `아이템 가격 입력` 과 같은 높이의 옅은 주색 알약이고 아이콘은 앱 빠른 이동의 보스 관리 아이콘이다. 다른 페이지로 가지 않고
+ * 창을 열어 셰브런이 없다.
+ *
+ * @example <ProfitDetailCard group={group} facts={facts} issue={issue} onManage={open}>{sections}</ProfitDetailCard>
  */
 export function ProfitDetailCard({
   group,
   facts,
   issue,
+  onManage,
   children,
 }: {
   readonly group: CharacterGroup
   readonly facts: CharacterCardFacts
   readonly issue: CharacterIssue | undefined
+  /** 이 캐릭터의 보스 관리 창을 여는 일 */
+  readonly onManage: () => void
   /** 묶음들(`SectionHeader` 와 `ProfitRowGrid`) */
   readonly children: ReactNode
 }) {
@@ -167,6 +173,14 @@ export function ProfitDetailCard({
         <CharacterPortrait imageUrl={group.imageUrl} name={group.characterName} unavailable={issue === 'unavailable'} clears={facts.clears} />
         <h2 className="min-w-0 truncate text-sm font-bold text-text">{group.characterName}</h2>
         {facts.badgeIssue === undefined ? null : <CharacterIssueBadge issue={facts.badgeIssue} />}
+        <button
+          type="button"
+          onClick={onManage}
+          className="ml-auto flex h-[30px] shrink-0 items-center gap-[5px] rounded-full bg-accent-soft pr-[13px] pl-[11px] text-sm font-bold whitespace-nowrap text-accent-ink hover:brightness-95"
+        >
+          <SlidersHorizontal size={16} strokeWidth={2} aria-hidden="true" />
+          보스 관리
+        </button>
       </div>
       <div className="flex flex-col gap-2">{children}</div>
     </section>

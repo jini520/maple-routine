@@ -23,6 +23,13 @@ describe('웹 메뉴', () => {
     expect(ids('/cashbook/trades')).toEqual(['ledger', '/cashbook/trades'])
   })
 
+  it('스케줄러 2차 칸은 보스 다음에 보스 관리가 서고, 보스 관리 페이지는 보스가 아니라 보스 관리 칸을 고른다', () => {
+    const schedule = WEB_MENU.find((group) => group.id === 'schedule')
+    expect(schedule?.subs.map((item) => item.label)).toEqual(['파티 스케줄', '컨텐츠', '보스', '보스 관리'])
+    expect(ids('/boss')).toEqual(['schedule', '/boss'])
+    expect(ids('/boss/manage')).toEqual(['schedule', '/boss/manage'])
+  })
+
   it('유틸리티 첫 페이지는 묶음만 고르고 칸은 고르지 않는다', () => {
     expect(ids('/utility')).toEqual(['utility', null])
   })

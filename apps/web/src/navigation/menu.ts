@@ -2,8 +2,8 @@
  * 웹 상단 바의 1차 · 2차 메뉴 표와, 주소로 지금 묶음과 칸을 찾는 함수.
  *
  * 묶음과 그 이름은 앱 하단 바(`BAR_GROUPS`)와 같다. 앱을 쓰던 사람이 같은 자리에서 찾게 하려는 것이다. 하위 칸은 웹이 다르다.
- * 인벤토리는 페이지가 아니라 떠 있는 창이라 빠지고, 거래 내역은 가계부 아래가 아니라 따로 페이지라 칸이 있다. 유틸리티 도구는
- * 앱에서 도구 목록 안의 하위 화면이지만 웹은 2차 메뉴 칸으로 오간다.
+ * 인벤토리는 페이지가 아니라 떠 있는 창이라 빠지고, 거래 내역은 가계부 아래가 아니라 따로 페이지라 칸이 있다. 유틸리티 도구와 보스
+ * 관리는 앱에서 도구 목록 · 보스 화면 안의 하위 화면이지만 웹은 2차 메뉴 칸으로 오간다.
  *
  * 주소는 앱 경로 표(`ROUTE_TABLE`)의 `path` 를 쓴다. 저장소 루트의 `__tests__/web-routes.test.ts` 가 견준다.
  */
@@ -40,7 +40,7 @@ export const WEB_MENU: readonly WebMenuGroup[] = [
   group(
     'schedule',
     '/appointments',
-    [sub('appointments', '/appointments'), sub('content', '/content'), sub('boss', '/boss')],
+    [sub('appointments', '/appointments'), sub('content', '/content'), sub('boss', '/boss'), sub('boss-manage', '/boss/manage')],
     true,
   ),
   group(
