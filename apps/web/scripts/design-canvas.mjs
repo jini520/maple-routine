@@ -274,8 +274,8 @@ export async function buildScreensBundle(webRoot) {
 }
 
 /**
- * 웹 화면 CSS(`web/js/screens.css`). 웹 빌드와 같은 CSS 에서 `:root` 블록과 다크 블록을 칸 상자(`.canvas-theme`)에도 걸고, Pretendard 가변
- * 글꼴과 캔버스 화면의 바탕 · 이름 줄을 더한다. 캔버스는 `:root` 의 `data-theme` 을 읽지 않고 설치한 디자인 시스템의 글꼴을 화면에 싣지 않는다
+ * 웹 화면 CSS(`web/js/screens.css`). 웹 빌드와 같은 CSS 에서 `:root` 블록과 다크 블록을 칸 상자(`.canvas-theme`)에도 걸고, 웹 글꼴
+ * (Pretendard 가변 · Kalam)과 캔버스 화면의 바탕 · 이름 줄을 더한다. 캔버스는 `:root` 의 `data-theme` 을 읽지 않고 설치한 디자인 시스템의 글꼴을 화면에 싣지 않는다
  */
 export async function buildScreensStyles(webRoot) {
   const css = (await buildStyles(webRoot))
