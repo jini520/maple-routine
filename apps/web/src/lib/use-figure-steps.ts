@@ -105,6 +105,39 @@ export function useLookFrames(imageUrl: string | null, frames: readonly LookFram
   return key !== null && readyKey === key
 }
 
+/**
+ * 그림을 받아 보고 정상 그림만 고르는 훅. 동작 창의 칸이 넥슨의 빈 그림을 그리지 않게 한다. 열쇠가 같으면 다시 받지 않는다.
+ *
+ * @param imageUrl 캐릭터 그림 주소. `null` 이면 받지 않는다
+ * @param frames 받아 볼 그림
+ * @returns 정상 그림의 열쇠(`lookFrameKey`). 다 받아 보기 전이면 `null`
+ */
+export function useGoodLookFrames(imageUrl: string | null, frames: readonly LookFrame[]): ReadonlySet<string> | null {
+  const key = imageUrl === null ? null : `${imageUrl}#${frames.map(lookFrameKey).join(',')}`
+  // 열쇠가 같으면 같은 그림들이다. 부르는 쪽이 목록을 새로 만들어도 다시 받지 않는다.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const stableFrames = useMemo(() => frames, [key])
+  const [result, setResult] = useState<{ key: string; good: ReadonlySet<string> } | null>(null)
+
+  useEffect(() => {
+    if (imageUrl === null || key === null) return
+    let cancelled = false
+    const urls = stableFrames.map((frame) => lookFrameUrl(imageUrl, frame))
+    void lookFramePreloader
+      .check(urls)
+      .catch(() => new Set<string>())
+      .then((good) => {
+        if (cancelled) return
+        setResult({ key, good: new Set(stableFrames.filter((_, index) => good.has(urls[index] ?? '')).map(lookFrameKey)) })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [imageUrl, key, stableFrames])
+
+  return key !== null && result?.key === key ? result.good : null
+}
+
 /** 지금 그림과, 깔아 둘 그림들 */
 export interface FigureSteps {
   readonly step: FigureStep | null

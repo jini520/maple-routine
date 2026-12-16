@@ -14,8 +14,9 @@ import { createRoot, type Root } from 'react-dom/client'
 import { FigureMotionModal } from '../FigureMotionModal'
 import { TodayGreeting } from '../TodayGreeting'
 
+const mockCheck = jest.fn<Promise<ReadonlySet<string>>, [readonly string[]]>(() => new Promise(() => {}))
 jest.mock('../../../native/adapters/web-look-frame-preload', () => ({
-  lookFramePreloader: { load: () => new Promise(() => {}) },
+  lookFramePreloader: { load: () => new Promise(() => {}), check: (urls: readonly string[]) => mockCheck(urls) },
 }))
 
 const IMAGE = 'https://open.api.nexon.com/static/maplestory/character/look/AAA'
@@ -152,6 +153,30 @@ describe('대표 캐릭터 동작', () => {
       await click('서기 1')
 
       expect(button('적용').disabled).toBe(true)
+    })
+
+    // 넥슨은 프레임을 주지 못하면 회색 그림 표시가 든 빈 그림으로 넘긴다. 칸이 그 차례에 빈 그림을 그리면 안 된다.
+    describe('칸 그림', () => {
+      const tileSources = (label: string) => [...button(label).querySelectorAll('img')].map((image) => image.getAttribute('src'))
+      const BAD = [`${IMAGE}?action=A00.1`, `${IMAGE}?action=A00.2`, `${IMAGE}?action=A05.0`, `${IMAGE}?action=A05.1`]
+
+      afterEach(() => mockCheck.mockReset().mockImplementation(() => new Promise(() => {})))
+
+      it('프레임을 다 살펴보기 전에는 칸에 그림을 그리지 않는다', async () => {
+        await open().render()
+
+        expect(tileSources('서기 1')).toEqual([])
+      })
+
+      it('빈 그림인 프레임은 칸에 깔지 않고, 정상 프레임이 하나도 없는 칸은 비워 둔다', async () => {
+        mockCheck.mockImplementation(async (urls) => new Set(urls.filter((url) => !BAD.includes(url))))
+        await open().render()
+        await act(async () => {})
+
+        expect(tileSources('서기 1')).toEqual([`${IMAGE}?action=A00.0`])
+        expect(tileSources('날기')).toEqual([])
+        expect(tileSources('걷기 1')).toHaveLength(4)
+      })
     })
 
     it('닫으면 고른 것을 버린다', async () => {

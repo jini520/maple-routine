@@ -51,4 +51,12 @@ describe('동작 그림 미리 받기', () => {
 
     expect(await preloader.load([frame('A00.0')])).toBe(false)
   })
+
+  it('정상 그림 주소만 골라 낸다. 빈 그림과 읽지 못한 그림은 빠진다', async () => {
+    const { preloader } = setup({ [frame('A00.1')]: 256, [frame('A00.2')]: 'error' })
+
+    const good = await preloader.check([frame('A00.0'), frame('A00.1'), frame('A00.2')])
+
+    expect([...good]).toEqual([frame('A00.0')])
+  })
 })

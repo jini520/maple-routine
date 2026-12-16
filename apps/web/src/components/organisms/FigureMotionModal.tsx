@@ -10,13 +10,13 @@ import {
   toggleFigureAction,
   toggleFigureEmotion,
 } from '@maple-routine/core/features/figure-motion/config'
-import { tileStepIndexAt, tileSteps } from '@maple-routine/core/features/figure-motion/steps'
+import { SHEET_FRAMES, tileStepIndexAt, tileSteps, type FigureStep } from '@maple-routine/core/features/figure-motion/steps'
 import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
 import type { FigureDurationMs, FigureMotion, LookAction, LookEmotion } from '@maple-routine/core/types/figure-motion'
 import { Check } from 'lucide-react'
 import { useEffect, useId, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 
-import { useReducedMotion } from '../../lib/use-figure-steps'
+import { useGoodLookFrames, useReducedMotion } from '../../lib/use-figure-steps'
 import { Button } from '../atoms/Button'
 import { CheckBox } from '../atoms/CheckBox'
 import { IconButton } from '../atoms/IconButton'
@@ -78,13 +78,42 @@ function useSheetClock(): SheetClock {
   return clock
 }
 
-/** 칸 그림. 그 동작의 그림을 겹쳐 깔고 지금 차례의 한 장만 보이며, 칸 가운데를 축으로 좌우를 뒤집는다 */
-function TileFigure({ clock, imageUrl, code }: { readonly clock: SheetClock; readonly imageUrl: string; readonly code: LookAction | LookEmotion }) {
+/**
+ * 차례마다 그릴 그림의 열쇠. 정상 그림이 아닌 차례는 그 앞의 정상 그림을 그대로 둔다. 넥슨의 빈 그림(회색 그림 표시)이 칸에서 깜빡이지
+ * 않게 하려는 것이다
+ * @returns 정상 그림이 하나도 없으면 모두 `null`
+ */
+function shownKeysOf(steps: readonly FigureStep[], good: ReadonlySet<string>): readonly (string | null)[] {
+  const keys = steps.map((step) => lookFrameKey(step.frame))
+  return keys.map((_, index) => {
+    for (let back = 0; back < keys.length; back += 1) {
+      const key = keys[(index - back + keys.length) % keys.length]
+      if (key !== undefined && good.has(key)) return key
+    }
+    return null
+  })
+}
+
+/** 칸 그림. 그 동작의 정상 그림을 겹쳐 깔고 지금 차례의 한 장만 보이며, 칸 가운데를 축으로 좌우를 뒤집는다 */
+function TileFigure({
+  clock,
+  imageUrl,
+  code,
+  good,
+}: {
+  readonly clock: SheetClock
+  readonly imageUrl: string
+  readonly code: LookAction | LookEmotion
+  /** 받아 본 정상 그림의 열쇠. 다 받아 보기 전이면 `null` 이고 아무것도 그리지 않는다 */
+  readonly good: ReadonlySet<string> | null
+}) {
   const steps = useMemo(() => tileSteps(code), [code])
+  const shownKeys = useMemo(() => (good === null ? [] : shownKeysOf(steps, good)), [steps, good])
   const index = useSyncExternalStore(clock.subscribe, () => tileStepIndexAt(steps, clock.now()), () => 0)
   const step = steps[index] ?? steps[0]
-  const shownKey = step === undefined ? '' : lookFrameKey(step.frame)
-  const layers = [...new Map(steps.map((each) => [lookFrameKey(each.frame), each.frame])).entries()]
+  const shownKey = shownKeys[index] ?? null
+  const layers = [...new Map(steps.map((each) => [lookFrameKey(each.frame), each.frame])).entries()].filter(([key]) => good?.has(key) === true)
+  if (shownKey === null) return null
   const isFace = code.startsWith('E')
   const scale = isFace ? FACE_SCALE : ACTION_SCALE
   const size = SOURCE_SIZE * scale
@@ -117,6 +146,7 @@ function Tile({
   imageUrl,
   code,
   art,
+  good,
   selected,
   locked,
   onClick,
@@ -125,6 +155,7 @@ function Tile({
   readonly imageUrl: string
   readonly code: LookAction | LookEmotion
   readonly art: string | null
+  readonly good: ReadonlySet<string> | null
   readonly selected: boolean
   readonly locked: boolean
   readonly onClick: () => void
@@ -141,7 +172,7 @@ function Tile({
     >
       <span className="relative self-stretch" style={{ height: TILE_HEIGHT }}>
         <span className="absolute inset-0 overflow-hidden rounded-[14px] bg-hover">
-          {art === null ? <TileFigure clock={clock} imageUrl={imageUrl} code={code} /> : <TileArt src={art} />}
+          {art === null ? <TileFigure clock={clock} imageUrl={imageUrl} code={code} good={good} /> : <TileArt src={art} />}
         </span>
         {selected ? (
           <span className="absolute -right-[3px] -bottom-[3px] flex size-[22px] items-center justify-center rounded-full border-[3px] border-field bg-accent text-on-accent">
@@ -189,6 +220,8 @@ export function FigureMotionModal({
 }) {
   const titleId = useId()
   const clock = useSheetClock()
+  // 칸이 넥슨의 빈 그림을 그리지 않게 칸 그림을 먼저 받아 본다. 캔버스는 미리 자른 칸 그림을 넣어 받지 않는다.
+  const good = useGoodLookFrames(tileArt === undefined ? imageUrl : null, SHEET_FRAMES)
   const [draft, setDraft] = useState(motion)
   const [tab, setTab] = useState<Tab>('action')
   const complete = draft.actions.length > 0 && draft.emotions.length > 0
@@ -202,6 +235,7 @@ export function FigureMotionModal({
       imageUrl={imageUrl}
       code={code}
       art={tileArt?.(code) ?? null}
+      good={good}
       selected={selected}
       locked={full && !selected}
       onClick={onClick}

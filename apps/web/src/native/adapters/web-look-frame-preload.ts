@@ -22,6 +22,12 @@ export interface LookFramePreloader {
    * @returns 하나라도 못 받았으면 거짓. 받은 장은 남겨 두어 다시 부를 때 남은 것만 받는다
    */
   load(urls: readonly string[]): Promise<boolean>
+  /**
+   * 그림을 모두 받아 보고 정상 그림의 주소만 낸다. 넥슨이 빈 그림으로 넘긴 장과 읽지 못한 장은 빠진다.
+   *
+   * @returns 정상 그림의 주소. 못 받은 장은 다음에 부를 때 다시 받는다
+   */
+  check(urls: readonly string[]): Promise<ReadonlySet<string>>
 }
 
 /**
@@ -52,6 +58,11 @@ export function createLookFramePreloader(deps: { readonly createImage: () => Pre
     async load(urls) {
       const results = await Promise.all(urls.map(one))
       return results.every(Boolean)
+    },
+
+    async check(urls) {
+      const results = await Promise.all(urls.map(one))
+      return new Set(urls.filter((_, index) => results[index]))
     },
   }
 }
