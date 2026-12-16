@@ -1,4 +1,5 @@
-// 웹 today 위젯. 앱과 같은 값을 넓은 폭에 펼칠 때 갈리는 자리를 본다. 남은 스케줄의 열 · 줄과 끝낸 것, 실패한 캐릭터, 공유 컨텐츠의 CLEAR,
+// 웹 today 위젯. 앱과 같은 값을 넓은 폭에 펼칠 때 갈리는 자리를 본다. 남은 스케줄의 열 · 줄과 열 폭 · 넘기는 화살표 · 보스 한 줄, 끝낸 것,
+// 실패한 캐릭터, 공유 컨텐츠의 CLEAR,
 // 결정석 링의 크기, 다음 파티 스케줄의 빈 상태와 자리, 이번 주 수입의 읽는 중, 가격 미입력 0건, 불러오는 창의 모르는 분모다.
 import { remainingOfChecklist, type ScheduleChecklist } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
 import type {
@@ -59,7 +60,37 @@ describe('남은 스케줄', () => {
   it('셋 이상이면 세로 열이고, 남은 수가 많은 순 · 실패는 맨 뒤다', () => {
     const html = renderToStaticMarkup(<RemainingScheduleWidget rows={rows} />)
     expect(articleOrder(html)).toEqual(['넷', '하나', '둘', '셋'])
-    expect(article(html, '넷')).toContain('flex-1')
+  })
+
+  /** `count` 명의 캐릭터. 모두 일일 퀘스트 하나가 남았다 */
+  const many = (count: number) => Array.from({ length: count }, (_, index) => row(`캐릭${index}`, { daily: [quest('가', false)] }))
+  const openTagOf = (html: string) => /^<article[^>]*>/.exec(article(html, '캐릭0'))?.[0] ?? ''
+  const styleOf = (html: string) => /style="([^"]*)"/.exec(openTagOf(html))?.[1] ?? ''
+
+  // 열이 판 폭을 캐릭터 수로 나눠 가지면 캐릭터가 늘 때마다 열이 좁아지고, 같은 보스 줄이 계정마다 다른 자리에서 꺾인다.
+  it('세로 열의 폭은 캐릭터 수와 상관없이 여섯 명일 때의 폭이다', () => {
+    const three = renderToStaticMarkup(<RemainingScheduleWidget rows={many(3)} />)
+    expect(styleOf(three)).toContain('/ 6)')
+    expect(openTagOf(three)).not.toContain('flex-1')
+    for (const count of [6, 8]) expect(styleOf(renderToStaticMarkup(<RemainingScheduleWidget rows={many(count)} />))).toBe(styleOf(three))
+  })
+
+  // 여섯 명이면 열이 모두 보여 넘길 것이 없다.
+  it('일곱 명부터 판 양옆에 화살표가 서고, 처음 자리에서는 이전 화살표가 막혀 있다', () => {
+    const tagOf = (html: string, label: string) => new RegExp(`<button(?=[^>]*aria-label="${label}")[^>]*>`).exec(html)?.[0] ?? null
+    expect(tagOf(renderToStaticMarkup(<RemainingScheduleWidget rows={many(6)} />), '다음 캐릭터')).toBeNull()
+    const seven = renderToStaticMarkup(<RemainingScheduleWidget rows={many(7)} />)
+    expect(tagOf(seven, '이전 캐릭터')).toContain('disabled=""')
+    expect(tagOf(seven, '다음 캐릭터')).not.toContain('disabled=""')
+  })
+
+  // 배지와 이름을 초상 옆에 두 줄로 쌓으면 보스가 열 왼쪽에 몰리고, 보스가 많은 캐릭터의 열이 길어진다.
+  it('세로 열의 남은 보스는 초상 24 · 난이도 배지 · 이름이 한 줄이다', () => {
+    const boss = { bossKey: null, name: '스우', difficulty: 'hard' as const, done: false }
+    const html = renderToStaticMarkup(
+      <RemainingScheduleWidget rows={['하나', '둘', '셋'].map((name) => row(name, { weeklyBosses: [boss] }))} initialCycle="weekly" />,
+    )
+    expect(article(html, '하나')).toMatch(/width:24px[^<]*<\/span><\/span><span[^>]*>하드<\/span><span[^>]*>스우<\/span><\/div>/)
   })
 
   it('끝낸 퀘스트는 남은 것 뒤에 취소선으로 남고, 다 끝낸 캐릭터는 옅은 초록 열에 체크다', () => {
