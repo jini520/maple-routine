@@ -123,6 +123,34 @@ function overlaps(inner: DOMRect, outer: DOMRect): boolean {
   return inner.bottom > outer.top && inner.top < outer.bottom && inner.right > outer.left && inner.left < outer.right
 }
 
+/**
+ * 단추의 React 누르기 처리를 부르는 함수. 캔버스 편집기가 문서에서 `click` 을 가로채 단추를 고르기만 하고 부품에 넘기지 않아서
+ * `button.click()` 으로는 창 단계가 열리지 않는다. 처리가 읽는 `currentTarget` · `stopPropagation` 을 든 사건을 넘긴다. React 처리를
+ * 찾지 못하면(테스트의 정적 HTML) `click()` 이다
+ * @example pressButton(button)
+ */
+export function pressButton(button: HTMLButtonElement): void {
+  const key = Object.keys(button).find((name) => name.startsWith('__reactProps$'))
+  const props = key === undefined ? undefined : (button as unknown as Record<string, { onClick?: (event: unknown) => void } | undefined>)[key]
+  if (props?.onClick === undefined) {
+    button.click()
+    return
+  }
+  const ignore = () => {}
+  props.onClick({
+    type: 'click',
+    currentTarget: button,
+    target: button,
+    nativeEvent: new MouseEvent('click', { bubbles: true }),
+    button: 0,
+    preventDefault: ignore,
+    stopPropagation: ignore,
+    isDefaultPrevented: () => false,
+    isPropagationStopped: () => false,
+    persist: ignore,
+  })
+}
+
 /** 다음 그림 한 장. 누른 단추가 연 창 · 팝오버가 자리를 잡은 뒤 다음 단추를 누른다 */
 function nextFrame(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()))
@@ -199,7 +227,7 @@ export function Pressed({
           setMissing(name)
           return
         }
-        button.click()
+        pressButton(button)
       }
       await nextFrame()
       if (stopped || root.current === null) return

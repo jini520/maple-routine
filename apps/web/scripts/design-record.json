@@ -3,7 +3,7 @@
   "canvas": "64f4294c-0757-4ebd-860e-402ade3caa62",
   "entries": {
     "Tokens": "107afac246a9171b",
-    "Bundle": "23e34a1cbd2c6883",
+    "Bundle": "9c222582b842cc4b",
     "atoms/AdUnit": "8b18c18222301f5c",
     "atoms/AnimatedCursor": "fb858c9b46ddc790",
     "atoms/AuroraText": "e4d31d804e7b75f9",
@@ -83,6 +83,7 @@
     "molecules/PickerCharacterSelect": "113fb0dd162e5aa6",
     "molecules/ProgressMeter": "9f9d395ccba843d9",
     "molecules/QuestIcon": "13d83144622dc7a8",
+    "molecules/RepresentativeFigure": "d98d5e320d8f9b93",
     "molecules/ScheduleTile": "0cbdc9c86f23e8ad",
     "molecules/SearchField": "aaa74785b010262d",
     "molecules/Segment": "931d14818eb783c3",
@@ -137,6 +138,7 @@
     "organisms/EnhancementCorrectionModal": "d67d30ce1ab6463c",
     "organisms/EtcForms": "079151ccf4590f21",
     "organisms/FaqModal": "26cc02cd69dfc37e",
+    "organisms/FigureMotionModal": "f37468af309f9a3c",
     "organisms/GameDataFailedLock": "a604fea57205c5b8",
     "organisms/HexaMatrixForm": "8817ec2316b8bba6",
     "organisms/HuntFields": "4a1d41da54e415e0",
@@ -199,7 +201,7 @@
     "organisms/ThemeModal": "710522a186b0219f",
     "organisms/TimePopover": "30d478904b9d6b36",
     "organisms/ToastStack": "0e9a9c368f44b636",
-    "organisms/TodayGreeting": "645a5e3283fc7237",
+    "organisms/TodayGreeting": "e1d68007eaf8171e",
     "organisms/TopPriceWidget": "00c904ebb75fb717",
     "organisms/TrackingModeModal": "1ee31bf7b61980f2",
     "organisms/TradeDetailModal": "99c937dc617248d9",
@@ -226,13 +228,13 @@
     "templates/PageFrame": "8521e62f62b17144",
     "templates/PartyScheduleBody": "13af741d4a2eda18",
     "templates/StatsBody": "1c9ee374edc77bfe",
-    "templates/TodayBody": "a0bd6057d3f70e2c",
+    "templates/TodayBody": "f8d9fd14e5ce3a36",
     "templates/TradeHistoryBody": "d1bec0ce7e780710",
     "templates/UtilityHomeBody": "4e175c7c6ade4fb3"
   },
   "screens": {
     "Canvas": {
-      "hash": "d8ed78f28bc19060"
+      "hash": "253d52af0792dafc"
     },
     "Web/비로그인": {
       "hash": "000cfe07ac3cd5aa"
@@ -241,7 +243,7 @@
       "hash": "581fc2dcccbf46e5"
     },
     "Web/today": {
-      "hash": "4dd437f84b44f899"
+      "hash": "3970973f47d9c0f1"
     },
     "Web/파티 스케줄": {
       "hash": "c7afc5f1d7e9d725"
@@ -268,13 +270,13 @@
       "hash": "f7aed3560b53bc45"
     },
     "Web/더보기": {
-      "hash": "4bdda081adf3c228"
+      "hash": "706b2b73417f6a6a"
     },
     "Web/유틸리티": {
       "hash": "2a9b3f23ad82ca42"
     },
     "Web/Modal": {
-      "hash": "da228e71f38eef10"
+      "hash": "7c5aa86bf810cd0e"
     }
   }
 }

@@ -68,7 +68,7 @@ import {
 } from '../demo'
 import { DEMO_NOTICE_FEED, DEMO_UPDATE_BLOCKS, demoNotice } from '../notices'
 import { MANAGE } from './entry'
-import { noop, Pressed, WebPage, windowScene } from './frame'
+import { noop, pressButton, Pressed, WebPage, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { TODAY } from './ledger'
 
@@ -162,7 +162,8 @@ const RECALC_STEPS: TaskStepView[] = mvpRecalcFeeTask.steps.map((step, index) =>
 
 /** 창 제목 옆 FAQ 물음표를 누르는 `Pressed` 의 `after`. 뒤 페이지 제목에도 같은 이름의 물음표가 있어, 창 안의 마지막 것을 누른다 */
 function openModalFaq(root: HTMLElement): void {
-  ;[...root.querySelectorAll<HTMLButtonElement>('[role="dialog"] button[aria-label="자주 묻는 질문"]')].at(-1)?.click()
+  const button = [...root.querySelectorAll<HTMLButtonElement>('[role="dialog"] button[aria-label="자주 묻는 질문"]')].at(-1)
+  if (button !== undefined) pressButton(button)
 }
 
 /** 더보기 페이지. 배선(`more-host.tsx`)처럼 소식은 레이아웃이 받은 공지 묶음이다 */
