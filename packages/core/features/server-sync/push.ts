@@ -60,7 +60,6 @@ const FIRST_UPLOAD_GAP_MS = 1_000
 
 /**
  * 처음 올리기 경로로 보내는 표. 서버 `SYNC_IMPORT_TABLES` 와 같다. 처음 올리기 줄의 대부분이라 서버가 한 문장으로 여러 줄을 넣는다.
- * 보스 수익 건을 올리기로 보내면 서버가 건마다 질의를 차례로 불러, 1.1.0 출시 날 처음 동기화가 수 분씩 걸렸다.
  */
 const IMPORT_TABLES: readonly SyncImportTable[] = ['enhancementTotals', 'enhancementSettledDays', 'rememberedLevels', 'bossProfitEntries']
 
