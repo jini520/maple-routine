@@ -16,7 +16,7 @@ import { TodayGreeting } from '../TodayGreeting'
 
 const mockCheck = jest.fn<Promise<ReadonlySet<string>>, [readonly string[]]>(() => new Promise(() => {}))
 jest.mock('../../../native/adapters/web-look-frame-preload', () => ({
-  lookFramePreloader: { load: () => new Promise(() => {}), check: (urls: readonly string[]) => mockCheck(urls) },
+  lookFramePreloader: { check: (urls: readonly string[]) => mockCheck(urls) },
 }))
 
 const IMAGE = 'https://open.api.nexon.com/static/maplestory/character/look/AAA'

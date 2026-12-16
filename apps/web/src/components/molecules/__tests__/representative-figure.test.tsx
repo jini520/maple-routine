@@ -2,8 +2,9 @@
  * @jest-environment jsdom
  */
 /**
- * 웹 대표 캐릭터의 전신 그림. 고른 조합의 그림을 다 받은 뒤에만 움직이고, 탭이 안 보이거나 움직임 줄이기 · 조회 불가 · 못 받은 동안은
- * 기본 그림 한 장으로 선다. 못 받은 그림은 3초 뒤와 탭이 다시 보일 때 다시 받는다. 동작 차례는 core `steps.test` 가 본다.
+ * 웹 대표 캐릭터의 전신 그림. 고른 조합의 그림을 받아 본 뒤 정상 그림으로 움직이고, 넥슨이 빈 그림으로 넘긴 차례는 그 앞의 정상 그림을
+ * 그대로 둔다. 받아 보기 전 · 정상 그림이 없을 때 · 탭이 안 보일 때 · 움직임 줄이기 · 조회 불가면 기본 그림 한 장으로 선다. 빈 그림은 3초 뒤와
+ * 탭이 다시 보일 때 다시 받아 본다. 동작 차례는 core `steps.test` 가 본다.
  */
 import { SHEET_FRAMES } from '@maple-routine/core/features/figure-motion/steps'
 import { lookFrameUrl } from '@maple-routine/core/lib/character-look'
@@ -13,18 +14,20 @@ import { createRoot, type Root } from 'react-dom/client'
 
 import { RepresentativeFigure } from '../RepresentativeFigure'
 
-const mockLoad = jest.fn<Promise<boolean>, [readonly string[]]>()
+const mockCheck = jest.fn<Promise<ReadonlySet<string>>, [readonly string[]]>()
 jest.mock('../../../native/adapters/web-look-frame-preload', () => ({
-  lookFramePreloader: { load: (urls: readonly string[]) => mockLoad(urls) },
+  lookFramePreloader: { check: (urls: readonly string[]) => mockCheck(urls) },
 }))
 
 const IMAGE = 'https://open.api.nexon.com/static/maplestory/character/look/AAA'
 /** 걷기 1 은 네 장이고 0.14초마다 넘어간다 */
 const WALK: FigureMotion = { actions: ['A02'], emotions: ['E01'], durationMs: 3000, rest: false }
 
-const loaded = async () => true
+const allGood = async (urls: readonly string[]) => new Set(urls)
+const noneGood = async () => new Set<string>()
 /** 넥슨 프레임 주소인가. 기본 그림 주소에 행동 값을 붙인 것이다 */
 const FRAME = /[?&]action=A\d\d\.\d/
+const frameOf = (src: string | null) => src?.match(/action=(A\d\d\.\d)/)?.[1] ?? null
 
 let visibility: DocumentVisibilityState = 'visible'
 let reduceMotion = false
@@ -37,6 +40,7 @@ describe('대표 캐릭터 전신 그림', () => {
     act(() => root.render(createElement(RepresentativeFigure, { name: '아델', imageUrl: IMAGE, unavailable: false, motion: WALK, ...props })))
   const images = () => [...host.querySelectorAll('img')]
   const shown = () => images().filter((image) => image.style.opacity !== '0')
+  const shownFrame = () => frameOf(shown()[0]?.getAttribute('src') ?? null)
   const flush = () => act(async () => {})
   const advance = (ms: number) => act(async () => jest.advanceTimersByTime(ms))
   const setVisibility = (next: DocumentVisibilityState) =>
@@ -59,7 +63,7 @@ describe('대표 캐릭터 전신 그림', () => {
     jest.useFakeTimers()
     visibility = 'visible'
     reduceMotion = false
-    mockLoad.mockReset()
+    mockCheck.mockReset()
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
@@ -71,46 +75,70 @@ describe('대표 캐릭터 전신 그림', () => {
     jest.useRealTimers()
   })
 
-  it('고른 조합을 다 받기 전에는 기본 그림 한 장으로 선다', async () => {
-    mockLoad.mockReturnValue(new Promise(() => {}))
+  it('받아 보기 전에는 기본 그림 한 장으로 선다', async () => {
+    mockCheck.mockReturnValue(new Promise(() => {}))
     await render()
 
     expect(images().map((image) => image.getAttribute('src'))).toEqual([IMAGE])
   })
 
-  it('다 받으면 받아 둔 그림으로 움직이고, 움직이는 동안 새로 받지 않는다', async () => {
-    mockLoad.mockImplementation(loaded)
+  it('모두 정상이면 받아 둔 그림으로 움직이고, 움직이는 동안 새로 받지 않는다', async () => {
+    mockCheck.mockImplementation(allGood)
     await render()
     await flush()
     await advance(0)
 
     expect(images().length).toBeGreaterThan(1)
     expect(images().every((image) => FRAME.test(image.getAttribute('src') ?? ''))).toBe(true)
-    const first = shown().map((image) => image.getAttribute('src'))
-    expect(first).toHaveLength(1)
+    const first = shownFrame()
 
     await advance(140)
-    expect(shown().map((image) => image.getAttribute('src'))).not.toEqual(first)
+    expect(shownFrame()).not.toBe(first)
     await advance(3000)
-    expect(mockLoad).toHaveBeenCalledTimes(1)
+    expect(mockCheck).toHaveBeenCalledTimes(1)
   })
 
-  it('다 받은 다음에 창의 칸 그림을 받는다', async () => {
+  it('넥슨이 빈 그림으로 넘긴 차례는 깔지 않고 그 앞의 정상 그림을 그대로 둔 채 움직인다', async () => {
+    const bad = (url: string) => /action=A02\.[12]/.test(url)
+    mockCheck.mockImplementation(async (urls) => new Set(urls.filter((url) => !bad(url))))
+    await render()
+    await flush()
+
+    const seen: (string | null)[] = []
+    for (let step = 0; step < 8; step += 1) {
+      await advance(140)
+      seen.push(shownFrame())
+    }
+
+    expect(images().some((image) => bad(image.getAttribute('src') ?? ''))).toBe(false)
+    expect(new Set(seen)).toEqual(new Set(['A02.0', 'A02.3']))
+  })
+
+  it('정상 그림이 하나도 없으면 기본 그림 한 장으로 선다', async () => {
+    mockCheck.mockImplementation(noneGood)
+    await render()
+    await flush()
+    await advance(500)
+
+    expect(images().map((image) => image.getAttribute('src'))).toEqual([IMAGE])
+  })
+
+  it('받아 본 다음에 창의 칸 그림을 받는다', async () => {
     // 첫 받기를 붙잡아 두어, 창 칸 그림을 그 뒤에 받는지 본다.
     let finish = () => {}
-    mockLoad.mockImplementationOnce(() => new Promise((resolve) => (finish = () => resolve(true))))
-    mockLoad.mockImplementation(loaded)
+    mockCheck.mockImplementationOnce((urls) => new Promise((resolve) => (finish = () => resolve(new Set(urls)))))
+    mockCheck.mockImplementation(allGood)
     await render({ prefetchAfterReady: SHEET_FRAMES })
 
-    expect(mockLoad).toHaveBeenCalledTimes(1)
+    expect(mockCheck).toHaveBeenCalledTimes(1)
     await act(async () => finish())
 
-    expect(mockLoad).toHaveBeenCalledTimes(2)
-    expect(mockLoad.mock.calls[1]?.[0]).toEqual(SHEET_FRAMES.map((frame) => lookFrameUrl(IMAGE, frame)))
+    expect(mockCheck).toHaveBeenCalledTimes(2)
+    expect(mockCheck.mock.calls[1]?.[0]).toEqual(SHEET_FRAMES.map((frame) => lookFrameUrl(IMAGE, frame)))
   })
 
   it('탭이 안 보이는 동안은 멈춰 기본 그림으로 선다', async () => {
-    mockLoad.mockImplementation(loaded)
+    mockCheck.mockImplementation(allGood)
     await render()
     await flush()
     await advance(0)
@@ -125,26 +153,26 @@ describe('대표 캐릭터 전신 그림', () => {
 
   it('움직임 줄이기면 받지도 움직이지도 않는다', async () => {
     reduceMotion = true
-    mockLoad.mockImplementation(loaded)
+    mockCheck.mockImplementation(allGood)
     await render()
     await flush()
 
-    expect(mockLoad).not.toHaveBeenCalled()
+    expect(mockCheck).not.toHaveBeenCalled()
     expect(images().map((image) => image.getAttribute('src'))).toEqual([IMAGE])
   })
 
   it('조회 불가면 받지 않고 흰 실루엣이 선다', async () => {
-    mockLoad.mockImplementation(loaded)
+    mockCheck.mockImplementation(allGood)
     await render({ unavailable: true })
     await flush()
 
-    expect(mockLoad).not.toHaveBeenCalled()
+    expect(mockCheck).not.toHaveBeenCalled()
     expect(images()).toHaveLength(1)
     expect(images()[0]?.getAttribute('src')).not.toBe(IMAGE)
   })
 
-  it('못 받으면 3초 뒤에 한 번 다시 받는다', async () => {
-    mockLoad.mockResolvedValueOnce(false).mockImplementation(loaded)
+  it('빈 그림이 있으면 3초 뒤에 한 번 다시 받아 본다', async () => {
+    mockCheck.mockImplementationOnce(noneGood).mockImplementation(allGood)
     await render()
     await flush()
     expect(images().map((image) => image.getAttribute('src'))).toEqual([IMAGE])
@@ -153,25 +181,25 @@ describe('대표 캐릭터 전신 그림', () => {
     await flush()
     await advance(0)
 
-    expect(mockLoad).toHaveBeenCalledTimes(2)
+    expect(mockCheck).toHaveBeenCalledTimes(2)
     expect(shown()[0]?.getAttribute('src')).toMatch(FRAME)
   })
 
-  it('3초 뒤에도 못 받으면 탭이 다시 보일 때 다시 받는다', async () => {
-    mockLoad.mockResolvedValueOnce(false).mockResolvedValueOnce(false).mockImplementation(loaded)
+  it('3초 뒤에도 빈 그림이 있으면 탭이 다시 보일 때 다시 받아 본다', async () => {
+    mockCheck.mockImplementationOnce(noneGood).mockImplementationOnce(noneGood).mockImplementation(allGood)
     await render()
     await flush()
     await advance(3000)
     await flush()
     await advance(60_000)
-    expect(mockLoad).toHaveBeenCalledTimes(2)
+    expect(mockCheck).toHaveBeenCalledTimes(2)
 
     setVisibility('hidden')
     setVisibility('visible')
     await flush()
     await advance(0)
 
-    expect(mockLoad).toHaveBeenCalledTimes(3)
+    expect(mockCheck).toHaveBeenCalledTimes(3)
     expect(shown()[0]?.getAttribute('src')).toMatch(FRAME)
   })
 })
