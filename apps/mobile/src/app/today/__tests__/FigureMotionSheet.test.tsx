@@ -23,7 +23,7 @@ import { useFigureMotionStore } from '@maple-routine/core/features/figure-motion
 import { lookFrameUrl } from '@maple-routine/core/lib/character-look'
 import type { FigureMotion } from '@maple-routine/core/types/figure-motion'
 import { FigureMotionSheet } from '../FigureMotionSheet'
-import { figureFrames } from '../widgets/figure-motion'
+import { figureFrames } from '@maple-routine/core/features/figure-motion/steps'
 
 // 시트 라이브러리를 맨 뷰로 바꾼다. 여기서 보는 것은 시트 안에 무엇이 서는가다.
 jest.mock('@gorhom/bottom-sheet', () => {

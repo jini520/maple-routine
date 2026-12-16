@@ -3,15 +3,15 @@
  *
  * 무작위를 인자로 받는다. 안에서 `Math.random` 을 부르면 경계값을 테스트로 고를 수 없다.
  */
-import { BLINK_EMOTION, PICKABLE_EMOTIONS } from '@maple-routine/core/features/figure-motion/config'
+import { BLINK_EMOTION, PICKABLE_EMOTIONS } from './config'
 import {
   DEFAULT_EMOTION,
   LOOK_ACTION_FRAMES,
   LOOK_ACTIONS,
   LOOK_EMOTION_FRAMES,
   lookFrameKey,
-} from '@maple-routine/core/lib/character-look'
-import type { FigureMotion, LookAction, LookEmotion, LookFrame } from '@maple-routine/core/types/figure-motion'
+} from '../../lib/character-look'
+import type { FigureMotion, LookAction, LookEmotion, LookFrame } from '../../types/figure-motion'
 
 /** 그림 한 칸. `liftPx` 는 땅에서 뜬 높이(화면 px)다. */
 export interface FigureStep {
@@ -276,4 +276,21 @@ export function tileSteps(code: LookAction | LookEmotion): FigureStep[] {
   }
   const count = LOOK_EMOTION_FRAMES[emotion]
   return count === 1 ? [face(0, 1000)] : frameIndexes(count).map((emotionFrame) => face(emotionFrame, EMOTION_STEP_MS))
+}
+
+/**
+ * 칸들이 함께 쓰는 시계로 그 칸의 지금 그림 차례. 칸마다 타이머를 두지 않고 한 시계를 본다.
+ *
+ * @param steps 칸 하나가 되풀이하는 그림(`tileSteps`)
+ * @param clockMs 시계가 가리키는 때. 한 바퀴를 넘으면 처음으로 돌아간다
+ */
+export function tileStepIndexAt(steps: readonly FigureStep[], clockMs: number): number {
+  const total = steps.reduce((sum, step) => sum + step.ms, 0)
+  let at = clockMs % total
+  let index = 0
+  while (index < steps.length - 1 && at >= steps[index].ms) {
+    at -= steps[index].ms
+    index += 1
+  }
+  return index
 }

@@ -1,0 +1,168 @@
+/**
+ * @jest-environment jsdom
+ */
+/**
+ * 웹 `대표 캐릭터 동작` 창과 그 창을 여는 인사 줄의 그림 칸. 앱 시트와 같은 고르기 규칙(세그먼트의 고른 수 · 개수 제한과 잠금 · `적용` 과
+ * 닫기)을 웹 창에서 본다. 후보와 이름은 core `config.test` 가 본다.
+ */
+import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motion/config'
+import type { RepresentativeView } from '@maple-routine/core/features/today/view-model'
+import type { FigureMotion } from '@maple-routine/core/types/figure-motion'
+import { act, createElement } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+
+import { FigureMotionModal } from '../FigureMotionModal'
+import { TodayGreeting } from '../TodayGreeting'
+
+jest.mock('../../../native/adapters/look-frame-cache', () => ({
+  lookFrameCache: { load: () => new Promise(() => {}), prune: async () => {} },
+}))
+
+const IMAGE = 'https://open.api.nexon.com/static/maplestory/character/look/AAA'
+
+const representative = (overrides: Partial<RepresentativeView> = {}): RepresentativeView => ({
+  ocid: 'ocid-a',
+  name: '아델',
+  level: 298,
+  imageUrl: IMAGE,
+  worldKey: 'scania',
+  jobClass: '아델',
+  guildName: '리더',
+  expRate: 37.265,
+  unavailable: false,
+  motion: DEFAULT_FIGURE_MOTION,
+  ...overrides,
+})
+
+describe('대표 캐릭터 동작', () => {
+  let host: HTMLDivElement
+  let root: Root
+
+  const render = (element: React.ReactElement) => act(() => root.render(element))
+  const buttons = () => [...document.querySelectorAll('button')]
+  const button = (label: string) => {
+    const found = buttons().find((each) => each.getAttribute('aria-label') === label || each.textContent === label)
+    if (found === undefined) throw new Error(`${label} 단추가 없다`)
+    return found
+  }
+  const click = (label: string) => act(() => button(label).click())
+  const radios = () => [...document.querySelectorAll('[role="radio"]')].map((each) => each.textContent)
+
+  beforeAll(() => {
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    window.matchMedia = (() => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia
+  })
+
+  beforeEach(() => {
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    root = createRoot(host)
+  })
+
+  afterEach(() => {
+    act(() => root.unmount())
+    host.remove()
+  })
+
+  describe('여는 자리', () => {
+    const greeting = (view: RepresentativeView, onOpenMotion: () => void) =>
+      createElement(TodayGreeting, { representative: view, fetchedAt: null, dailyResetAtMs: 0, weeklyResetAtMs: 0, onOpenMotion })
+
+    it('인사 줄의 전신 그림 칸을 누르면 창을 연다', async () => {
+      const open = jest.fn()
+      await render(greeting(representative(), open))
+
+      await click('대표 캐릭터 동작')
+
+      expect(open).toHaveBeenCalledTimes(1)
+    })
+
+    it('조회 불가로 실루엣이 서 있으면 누를 칸이 없다', async () => {
+      await render(greeting(representative({ unavailable: true }), jest.fn()))
+
+      expect(buttons().some((each) => each.getAttribute('aria-label') === '대표 캐릭터 동작')).toBe(false)
+    })
+  })
+
+  describe('창', () => {
+    const open = (motion: FigureMotion = DEFAULT_FIGURE_MOTION) => {
+      const onApply = jest.fn<void, [FigureMotion]>()
+      const onClose = jest.fn()
+      return {
+        onApply,
+        onClose,
+        render: () => render(createElement(FigureMotionModal, { name: '아델', imageUrl: IMAGE, motion, onApply, onClose })),
+      }
+    }
+    const pressed = (label: string) => button(label).getAttribute('aria-pressed') === 'true'
+
+    it('세그먼트에 행동 · 표정마다 고른 수와 최대 수가 선다', async () => {
+      const modal = open()
+      await modal.render()
+      expect(radios()).toContain('행동 1/3')
+      expect(radios()).toContain('표정 1/5')
+
+      await click('걷기 1')
+
+      expect(pressed('걷기 1')).toBe(true)
+      expect(radios()).toContain('행동 2/3')
+    })
+
+    it('표정 쪽으로 넘기면 표정 칸이 서고, 고른 표정은 표정 쪽 수에 든다', async () => {
+      const modal = open()
+      await modal.render()
+
+      await click('표정 1/5')
+      await click('웃음')
+
+      expect(pressed('웃음')).toBe(true)
+      expect(radios()).toContain('표정 2/5')
+      expect(buttons().some((each) => each.getAttribute('aria-label') === '걷기 1')).toBe(false)
+    })
+
+    it('행동을 셋 다 고르면 고르지 않은 칸은 누를 수 없고, 고른 칸을 빼면 다시 열린다', async () => {
+      const modal = open()
+      await modal.render()
+      await click('걷기 1')
+      await click('점프')
+
+      expect(button('날기').disabled).toBe(true)
+      expect(button('점프').disabled).toBe(false)
+
+      await click('점프')
+      expect(button('날기').disabled).toBe(false)
+    })
+
+    it('`적용` 은 동작 시간 · 쉬는 시간까지 고른 값을 넘긴다', async () => {
+      const modal = open()
+      await modal.render()
+      await click('한손 휘두르기 1')
+      await click('10초')
+      await act(() => (document.querySelector('[role="checkbox"][aria-label="쉬는 시간"]') as HTMLElement).click())
+
+      await click('적용')
+
+      expect(modal.onApply).toHaveBeenCalledWith({ actions: ['A00', 'A13'], emotions: ['E00'], durationMs: 10000, rest: true })
+    })
+
+    it('하나도 고르지 않으면 `적용` 이 눌리지 않는다', async () => {
+      const modal = open()
+      await modal.render()
+
+      await click('서기 1')
+
+      expect(button('적용').disabled).toBe(true)
+    })
+
+    it('닫으면 고른 것을 버린다', async () => {
+      const modal = open()
+      await modal.render()
+      await click('걷기 1')
+
+      await click('닫기')
+
+      expect(modal.onClose).toHaveBeenCalledTimes(1)
+      expect(modal.onApply).not.toHaveBeenCalled()
+    })
+  })
+})

@@ -24,10 +24,12 @@ import { useTodaySharedMapleIdStore } from '@maple-routine/core/features/today/s
 import { buildTodayViewModel } from '@maple-routine/core/features/today/view-model'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
+import { FigureMotionModal } from '../../components/organisms/FigureMotionModal'
 import { LoadingWindow } from '../../components/organisms/LoadingWindow'
 import { TodayBody } from '../../components/templates/TodayBody'
+import { usePruneLookFrames } from '../../lib/use-figure-steps'
 import { useNowMs } from '../../lib/use-now'
 import { useWebSession } from '../web-shell'
 
@@ -89,6 +91,14 @@ function TodayContent() {
   const { days: statsDays } = useLedgerDays(statsRanges('weekly', weekKey).current)
 
   const orderedOcids = content.trackedOcids ?? []
+  const [motionOpen, setMotionOpen] = useState(false)
+  // 추적 캐릭터의 그림 주소를 다 알 때만 넘긴다. 일부만 알 때 지우면 아직 모르는 캐릭터의 그림까지 지운다.
+  const imageUrls = useMemo(() => {
+    const ocids = content.trackedOcids
+    if (ocids === null || ocids.some((ocid) => profilesByOcid[ocid] === undefined)) return null
+    return ocids.map((ocid) => profilesByOcid[ocid]?.imageUrl ?? '')
+  }, [content.trackedOcids, profilesByOcid])
+  usePruneLookFrames(imageUrls)
   const mapleIds = useMapleIdOwners(orderedOcids)
   const selectedSharedMapleId = useTodaySharedMapleIdStore((state) => state.mapleId)
   const mapleIdNames = useMapleIdNamesStore((state) => state.names)
@@ -123,13 +133,31 @@ function TodayContent() {
     mapleIdNames,
   })
 
+  const representative = view.representative
+
   // KST 자정을 넘기면 다시 그린다. 초기화 시각과 기간 값은 이 렌더의 `now` 로 정해져서, 다시 그리지 않으면 지난 기간에 머문다.
   useResetBoundaryTick()
 
   return (
     <>
       <TodayLoading />
-      <TodayBody view={view} fetchedAt={fetchedAt} party={shownOccurrences(view.nextParty, partyNowMs)} partyNowMs={partyNowMs} />
+      <TodayBody
+        view={view}
+        fetchedAt={fetchedAt}
+        party={shownOccurrences(view.nextParty, partyNowMs)}
+        partyNowMs={partyNowMs}
+        onOpenMotion={() => setMotionOpen(true)}
+      />
+      {motionOpen && representative !== null ? (
+        <FigureMotionModal
+          name={representative.name}
+          imageUrl={representative.imageUrl}
+          motion={representative.motion}
+          // 저장이 끝난 뒤에 닫는다. 저장이 실패하면 창을 남겨 고른 것을 잃지 않게 한다.
+          onApply={(motion) => void useFigureMotionStore.getState().save(representative.ocid, motion).then(() => setMotionOpen(false))}
+          onClose={() => setMotionOpen(false)}
+        />
+      ) : null}
     </>
   )
 }

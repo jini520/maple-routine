@@ -319,10 +319,10 @@ describe('인사 줄', () => {
 
   it('EXP 를 소수 셋째 자리까지 적고, 조회할 수 없으면 EXP 대신 조회 불가다', () => {
     const resets = { dailyResetAtMs: 0, weeklyResetAtMs: 0 }
-    const known = renderToStaticMarkup(<TodayGreeting representative={representative as never} fetchedAt={null} {...resets} />)
+    const known = renderToStaticMarkup(<TodayGreeting representative={representative as never} fetchedAt={null} {...resets} onOpenMotion={noop} />)
     expect(known).toContain('37.265%')
 
-    const unknown = renderToStaticMarkup(<TodayGreeting representative={{ ...representative, unavailable: true } as never} fetchedAt={null} {...resets} />)
+    const unknown = renderToStaticMarkup(<TodayGreeting representative={{ ...representative, unavailable: true } as never} fetchedAt={null} {...resets} onOpenMotion={noop} />)
     expect(unknown).toContain('조회 불가')
     expect(unknown).not.toContain('EXP')
   })
@@ -342,7 +342,7 @@ describe('today 본문', () => {
       nextParty: [],
       ...mapleIds,
     } as unknown as TodayViewModel
-    return renderToStaticMarkup(<TodayBody view={view} fetchedAt={null} party={party} partyNowMs={0} />)
+    return renderToStaticMarkup(<TodayBody view={view} fetchedAt={null} party={party} partyNowMs={0} onOpenMotion={noop} />)
   }
 
   // 회차가 없으면 등록 칸만 남아, 위에 두면 할 일이 없는 칸이 남은 스케줄과 수입 사이를 차지한다.

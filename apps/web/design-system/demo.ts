@@ -9,6 +9,7 @@ import type { MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
 import { SOL_ERDA_FRAGMENT_ITEM_KEY, type InventoryItem } from '@maple-routine/core/storage/inventory'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import type { MapleCharacter } from '@maple-routine/core/types/character'
+import type { LookAction, LookEmotion } from '@maple-routine/core/types/figure-motion'
 
 /**
  * 그림 폴더(`demo-images/`)가 든 폴더의 주소. 묶음이 `<script src>` 로 실리면 그 주소에서 한 단계 위, 카드처럼 글로 실리면 카드
@@ -266,3 +267,12 @@ export const DEMO_INVENTORY: readonly InventoryItem[] = [
   demoInventoryItem('soul_ether_1', 'consumable', 3),
   demoInventoryItem(SOL_ERDA_FRAGMENT_ITEM_KEY, 'etc', 240),
 ]
+
+/**
+ * 대표 캐릭터 동작 창 칸의 데모 그림 주소. 앱 화면 캔버스가 쓰는 아델의 칸 그림(152×152, `app/demo-images/adele-look-<값>.png`)을 함께
+ * 쓴다. 웹 폴더에 따로 두면 화면 캔버스의 파일 한도를 넘는다
+ * @param code 행동이나 표정 값
+ */
+export function demoLookTile(code: LookAction | LookEmotion): string {
+  return `${DESIGN_BASE}../app/demo-images/adele-look-${code}.png`
+}
