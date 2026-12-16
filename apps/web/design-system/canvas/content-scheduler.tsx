@@ -347,7 +347,7 @@ function board(id: string, title: string, items: readonly Scene[]): Board {
 export const page: CanvasPage = {
   name: 'Web/컨텐츠 스케줄러',
   rows: [
-    [board('web-content-page', '컨텐츠 스케줄러 · 페이지', [tabScene('일일', 'daily', 1320), tabScene('주간', 'weekly', 1350), tabScene('공유', 'shared', 1313)])],
+    [board('web-content-page', '컨텐츠 스케줄러 · 페이지', [tabScene('일일', 'daily', 1159), tabScene('주간', 'weekly', 1295), tabScene('공유', 'shared', 1041)])],
     [
       board('web-content-manage', '컨텐츠 스케줄러 · 컨텐츠 관리', [
         manageScene('컨텐츠 관리 · 일일', 'daily'),
@@ -365,10 +365,10 @@ export const page: CanvasPage = {
         emptyScene('캐릭터 없음 · 고른 캐릭터가 하나도 없을 때', 731, (theme) => (
           <ContentPage theme={theme} tab="daily" state={{ kind: 'no-characters' }} caption="" />
         )),
-        emptyScene('수동 모드 · 추적할 컨텐츠를 고르지 않았을 때', 819, (theme) => (
+        emptyScene('수동 모드 · 추적할 컨텐츠를 고르지 않았을 때', 779, (theme) => (
           <ContentPage theme={theme} tab="daily" state={cards(adeleOnly('manual'), 'daily')} />
         )),
-        emptyScene('자동 모드 · 게임 스케줄러에 등록한 컨텐츠가 없을 때', 819, (theme) => (
+        emptyScene('자동 모드 · 게임 스케줄러에 등록한 컨텐츠가 없을 때', 762, (theme) => (
           <ContentPage theme={theme} tab="daily" mode="auto" state={cards(adeleOnly('auto'), 'daily')} />
         )),
       ]),
