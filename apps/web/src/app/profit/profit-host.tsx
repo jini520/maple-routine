@@ -274,7 +274,12 @@ function BossProfitContent() {
               )),
               detail:
                 shownCard === null ? null : (
-                  <ProfitDetailCard group={shownCard.group} facts={shownCard.facts} issue={shownCard.issue}>
+                  <ProfitDetailCard
+                    group={shownCard.group}
+                    facts={shownCard.facts}
+                    issue={shownCard.issue}
+                    onManage={() => setManaging(shownCard.group.ocid)}
+                  >
                     {detailSections(shownCard.group, shownCard.issue === 'unavailable')}
                   </ProfitDetailCard>
                 ),
@@ -327,7 +332,6 @@ function BossProfitContent() {
             jumpForward: { label: weeklyTab ? '이번 주로 이동' : '이번 달로 이동', disabled: isOnCurrentPeriod, onClick: () => void goToCurrentPeriod() },
           },
           dropPrice: weeklyTab ? <DropPriceEntry periodKey={periodKey} onOpen={() => setDropPriceOpen(true)} /> : null,
-          onManage: shownCard === null ? null : () => setManaging(shownCard.group.ocid),
         }}
         state={state}
       />

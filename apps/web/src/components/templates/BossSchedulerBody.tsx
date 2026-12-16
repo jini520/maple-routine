@@ -96,7 +96,12 @@ function SeasonBadge({ state }: { readonly state: WeeklySeasonState }) {
   )
 }
 
-function NoCharacters() {
+/**
+ * 추적 캐릭터가 없을 때의 전체 폭 안내. 보스 스케줄러와 보스 관리 페이지가 같은 안내를 쓴다.
+ *
+ * @example {state.kind === 'no-characters' ? <BossNoCharacters /> : null}
+ */
+export function BossNoCharacters() {
   return (
     <div className="flex items-center gap-[13px] rounded-[24px] bg-panel p-[22px]">
       <IconBadge icon={Leaf} tone="accent" size={48} />
@@ -111,7 +116,12 @@ function NoCharacters() {
   )
 }
 
-function Loading() {
+/**
+ * 추적 목록이나 첫 조회를 기다리는 동안의 판. 보스 스케줄러와 보스 관리 페이지가 같은 판을 쓴다.
+ *
+ * @example {state.kind === 'loading' ? <BossLoading /> : null}
+ */
+export function BossLoading() {
   return (
     <div className="flex flex-col items-center gap-3 rounded-[24px] bg-panel px-4 py-8">
       <Spinner />
@@ -209,8 +219,8 @@ export function BossSchedulerBody({
           <Segment label="파티 필터" size="lg" options={FILTERS} selected={filter} onSelect={onSelectFilter} labelOf={(value) => FILTER_LABELS[value]} />
         ) : null}
       </PageTitleRow>
-      {state.kind === 'loading' ? <Loading /> : null}
-      {state.kind === 'no-characters' ? <NoCharacters /> : null}
+      {state.kind === 'loading' ? <BossLoading /> : null}
+      {state.kind === 'no-characters' ? <BossNoCharacters /> : null}
       {state.kind === 'cards' ? (
         <div className="flex flex-col gap-4">
           {state.cards.map((card) => (

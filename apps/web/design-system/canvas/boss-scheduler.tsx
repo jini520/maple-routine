@@ -19,9 +19,10 @@ import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import type { ReactNode } from 'react'
 
-import { BossManageModal, type BossManageSource } from '../../src/components/organisms/BossManageModal'
+import { BossManageContent, BossManageModal, useBossManage, type BossManageSource } from '../../src/components/organisms/BossManageModal'
 import { PartySizeModal } from '../../src/components/organisms/PartySizeModal'
 import { ToastList } from '../../src/components/organisms/ToastStack'
+import { BossManageBody } from '../../src/components/templates/BossManageBody'
 import {
   BossSchedulerBody,
   type BossCardBodyView,
@@ -242,6 +243,34 @@ function Manage({ schedule }: { readonly schedule: Schedule }): React.JSX.Elemen
   return <BossManageModal ocid={ADELE.ocid} source={sourceOf(schedule)} onClose={noop} />
 }
 
+/** 보스 관리 페이지 한 장. 왼쪽 카드에서 아델을 고르고 바꾼 것이 없는 장면이다 */
+function ManagePage({ theme, schedule }: { readonly theme: WebTheme; readonly schedule: Schedule }): React.JSX.Element {
+  const faq = useFaqSheet('boss-manage')
+  const manage = useBossManage(ADELE.ocid, sourceOf(schedule))
+  return (
+    <WebPage pathname="/boss/manage" theme={theme}>
+      <BossManageBody
+        faq={faq}
+        state={{
+          kind: 'ready',
+          characters: schedule.characters.map((character) => ({
+            ocid: character.ocid,
+            name: character.characterName,
+            level: character.level ?? null,
+            imageUrl: character.imageUrl ?? null,
+            worldKey: character.worldKey ?? null,
+            unavailable: character.error?.kind === 'characterUnavailable',
+          })),
+          selectedOcid: ADELE.ocid,
+          onSelect: noop,
+          panel: <BossManageContent {...manage.content} />,
+          save: { canSave: manage.dirty, saving: manage.saving, onSave: noop },
+        }}
+      />
+    </WebPage>
+  )
+}
+
 /** 아델 카드에서 누른 보스. 데모 파티 인원이 셋이다 */
 const PARTY_BOSS = { bossKey: 'chosen_seren', difficulty: 'hard' as const }
 
@@ -324,6 +353,7 @@ export const page: CanvasPage = {
   name: 'Web/보스 스케줄러',
   rows: [
     [board('web-boss-page', '보스 스케줄러 · 페이지', [pageScene('전체', 1323, (theme) => <BossPage theme={theme} state={cards(MANUAL)} />)])],
+    [board('web-boss-manage-page', '보스 관리 · 페이지', [pageScene('수동 모드 · 아델 고름', 1690, (theme) => <ManagePage theme={theme} schedule={MANUAL} />)])],
     [board('web-boss-manage', '보스 스케줄러 · 보스 관리', [overlayScene('보스 관리 · 수동 모드에서 주간 12개를 다 고른 뒤', <Manage schedule={MANUAL} />)])],
     [board('web-boss-manage-auto', '보스 스케줄러 · 보스 관리 · 자동 모드', [overlayScene('보스 관리 · 자동 모드', <Manage schedule={AUTO} />, AUTO)])],
     [
