@@ -27,6 +27,8 @@ import {
 
 const FILTERS: readonly PartyFilter[] = ['all', 'solo', 'party']
 const FILTER_LABELS: Record<PartyFilter, string> = { all: '전체', solo: '솔로', party: '파티' }
+/** 판의 묶음 차례. core 목록은 앱처럼 월간이 앞이지만 웹 페이지는 주간을 앞에 둔다 */
+const SECTION_ORDER: readonly BossCycle[] = ['weekly', 'monthly']
 
 /** 보스 타일 하나 */
 export interface BossRowView {
@@ -40,7 +42,7 @@ export interface BossRowView {
   readonly editable: boolean
 }
 
-/** 판 안 묶음 하나(`월간` · `주간`) */
+/** 판 안 묶음 하나(`주간` · `월간`) */
 export interface BossSectionView {
   readonly cycle: BossCycle
   readonly label: string
@@ -152,7 +154,7 @@ function CardBody({ body, onEditBoss }: { readonly body: BossCardBodyView; reado
     case 'list':
       return (
         <TileGroups>
-          {body.sections.map((section) => (
+          {[...body.sections].sort((a, b) => SECTION_ORDER.indexOf(a.cycle) - SECTION_ORDER.indexOf(b.cycle)).map((section) => (
             <TileGroup
               key={section.cycle}
               label={section.label}
@@ -175,7 +177,7 @@ function CardBody({ body, onEditBoss }: { readonly body: BossCardBodyView; reado
 }
 
 /**
- * 보스 스케줄러 본문. 앱의 `BossScreen` 과 같은 필터(`전체 · 솔로 · 파티`)와 같은 목록이다. 앱은 레일에서 고른 캐릭터 하나를 보이지만, 웹은
+ * 보스 스케줄러 본문. 앱의 `BossScreen` 과 같은 필터(`전체 · 솔로 · 파티`)와 같은 목록이고, 묶음만 `주간` 을 앞에 둔다. 앱은 레일에서 고른 캐릭터 하나를 보이지만, 웹은
  * 넓은 화면을 살려 모든 캐릭터를 가로 한 줄 판으로 한 번에 위에서 아래로 쌓는다.
  *
  * @example <BossSchedulerBody faq={faq} caption={caption} filter={filter} onSelectFilter={setFilter} state={state} onManage={open} onEditBoss={edit} />
