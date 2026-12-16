@@ -386,7 +386,7 @@
 | `apps/web/src/components/atoms/WorldEmblem.tsx` | 월드 엠블럼. 엠블럼이 없는 월드는 그리지 않거나, 폭을 주면 빈 자리를 남긴다 |
 | `apps/web/src/components/organisms/PageTitleRow.tsx` | 페이지 본문 맨 위의 제목 줄. 상단 바에 자기 메뉴가 없는 페이지(설정)는 제목 앞에 ← 를 둔다. 굵은 24 제목과 FAQ 물음표(문항 묶음이 없으면 그리지 않는다), 그 사이의 배지(MASPI 의 `beta`), 그 아래에 값을 받은 시각 같은 흐린 한 줄(주지 않으면 두지 않는다), 오른쪽에 세그먼트 · ＋ 같은 할 일을 둔다 |
 | `apps/web/src/components/organisms/ScheduleCard.tsx` | 스케줄러 페이지의 캐릭터 가로 한 줄 판. 왼쪽 136 칸에 머리(얼굴 44 · 월드 · 이름 · `Lv.n`)와 그 아래 관리 단추, 오른쪽에 묶음 줄과 판 안 안내 · 조회 불가 안내다. 묶음 줄(`TileGroups`)은 남은 폭에 들지 않는 묶음을 다음 줄로 내리고, 묶음(`TileGroup`)은 제목 아래 타일을 7개까지 한 줄, 8개부터 두 줄로 놓는다([[ADR-335]] 결정 7). 컨텐츠 · 보스 스케줄러가 같이 쓴다 |
-| `apps/web/src/components/molecules/ScheduleTile.tsx` | 스케줄러 판의 136 × 74 그림 타일. 그림은 위에서 아래로 사라지고, 오른쪽 위에 큰 숫자 글자(`TileNumber`) · 흐린 글자(`TileWord`), 왼쪽 아래에 이름 한 줄(`TileNameLine`, 넘치면 말줄임표)이다. 완료는 왼쪽 위 `CLEAR`(Kalam)와 흐리기이고, 완료가 아니면 표시가 없다([[ADR-335]] 결정 7) |
+| `apps/web/src/components/molecules/ScheduleTile.tsx` | 스케줄러 판의 136 × 74 그림 타일. 그림은 위에서 아래로 사라지고 오른쪽 위 모서리에 그늘을 깐다. 오른쪽 위에 큰 숫자 글자(`TileNumber`) · 흐린 글자(`TileWord`), 왼쪽 아래에 이름 한 줄(`TileNameLine`, 넘치면 말줄임표)이다. 완료는 왼쪽 위 `CLEAR`(Kalam)와 흐리기이고, 완료가 아니면 표시가 없다([[ADR-335]] 결정 7) |
 | `apps/web/src/components/atoms/RowArt.tsx` | 56 높이 그림 줄의 왼쪽에 반투명(50%, 흐린 줄은 20%)으로 깔고 오른쪽으로 흐려지는 그림 |
 | `apps/web/src/components/atoms/CheckBox.tsx` | 체크 네모. 앱 `CheckBox` 와 같다. 켜면 `accent`, 꺼진 칸은 글자색 14%. 그림 카드 위(`onMedia`)는 그림 위 글자색 14% 이고, 56 높이 그림 줄에는 22 로 크게 쓴다 |
 | `apps/web/src/components/organisms/LoadingWindow.tsx` · `TaskWindows.tsx` · `molecules/ProgressMeter.tsx` | 불러오는 창 · 작업 진행 창 · 이어서 하기 창(모두 400, 닫을 수 없다)과 그 창들이 같이 쓰는 막대 · `끝난 수 / 전체` · 백분율 줄. 전체를 모르면 숫자 자리에 `-` 다 |
