@@ -14,8 +14,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import { FigureMotionModal } from '../FigureMotionModal'
 import { TodayGreeting } from '../TodayGreeting'
 
-jest.mock('../../../native/adapters/look-frame-cache', () => ({
-  lookFrameCache: { load: () => new Promise(() => {}), prune: async () => {} },
+jest.mock('../../../native/adapters/look-frame-preload', () => ({
+  lookFramePreloader: { load: () => new Promise(() => {}) },
 }))
 
 const IMAGE = 'https://open.api.nexon.com/static/maplestory/character/look/AAA'

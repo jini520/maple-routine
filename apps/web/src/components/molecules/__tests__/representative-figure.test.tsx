@@ -13,17 +13,18 @@ import { createRoot, type Root } from 'react-dom/client'
 
 import { RepresentativeFigure } from '../RepresentativeFigure'
 
-const mockLoad = jest.fn<Promise<ReadonlyMap<string, string> | null>, [readonly string[]]>()
-jest.mock('../../../native/adapters/look-frame-cache', () => ({
-  lookFrameCache: { load: (urls: readonly string[]) => mockLoad(urls), prune: async () => {} },
+const mockLoad = jest.fn<Promise<boolean>, [readonly string[]]>()
+jest.mock('../../../native/adapters/look-frame-preload', () => ({
+  lookFramePreloader: { load: (urls: readonly string[]) => mockLoad(urls) },
 }))
 
 const IMAGE = 'https://open.api.nexon.com/static/maplestory/character/look/AAA'
 /** 걷기 1 은 네 장이고 0.14초마다 넘어간다 */
 const WALK: FigureMotion = { actions: ['A02'], emotions: ['E01'], durationMs: 3000, rest: false }
 
-/** 받은 주소마다 같은 이름의 `blob:` 주소를 돌려준다 */
-const loaded = async (urls: readonly string[]) => new Map(urls.map((url) => [url, `blob:${url}`]))
+const loaded = async () => true
+/** 넥슨 프레임 주소인가. 기본 그림 주소에 행동 값을 붙인 것이다 */
+const FRAME = /[?&]action=A\d\d\.\d/
 
 let visibility: DocumentVisibilityState = 'visible'
 let reduceMotion = false
@@ -83,7 +84,8 @@ describe('대표 캐릭터 전신 그림', () => {
     await flush()
     await advance(0)
 
-    expect(images().every((image) => image.getAttribute('src')?.startsWith('blob:'))).toBe(true)
+    expect(images().length).toBeGreaterThan(1)
+    expect(images().every((image) => FRAME.test(image.getAttribute('src') ?? ''))).toBe(true)
     const first = shown().map((image) => image.getAttribute('src'))
     expect(first).toHaveLength(1)
 
@@ -96,7 +98,7 @@ describe('대표 캐릭터 전신 그림', () => {
   it('다 받은 다음에 창의 칸 그림을 받는다', async () => {
     // 첫 받기를 붙잡아 두어, 창 칸 그림을 그 뒤에 받는지 본다.
     let finish = () => {}
-    mockLoad.mockImplementationOnce((urls) => new Promise((resolve) => (finish = () => resolve(new Map(urls.map((url) => [url, `blob:${url}`]))))))
+    mockLoad.mockImplementationOnce(() => new Promise((resolve) => (finish = () => resolve(true))))
     mockLoad.mockImplementation(loaded)
     await render({ prefetchAfterReady: SHEET_FRAMES })
 
@@ -118,7 +120,7 @@ describe('대표 캐릭터 전신 그림', () => {
 
     setVisibility('visible')
     await advance(0)
-    expect(shown()[0]?.getAttribute('src')).toMatch(/^blob:/)
+    expect(shown()[0]?.getAttribute('src')).toMatch(FRAME)
   })
 
   it('움직임 줄이기면 받지도 움직이지도 않는다', async () => {
@@ -142,7 +144,7 @@ describe('대표 캐릭터 전신 그림', () => {
   })
 
   it('못 받으면 3초 뒤에 한 번 다시 받는다', async () => {
-    mockLoad.mockResolvedValueOnce(null).mockImplementation(loaded)
+    mockLoad.mockResolvedValueOnce(false).mockImplementation(loaded)
     await render()
     await flush()
     expect(images().map((image) => image.getAttribute('src'))).toEqual([IMAGE])
@@ -152,11 +154,11 @@ describe('대표 캐릭터 전신 그림', () => {
     await advance(0)
 
     expect(mockLoad).toHaveBeenCalledTimes(2)
-    expect(shown()[0]?.getAttribute('src')).toMatch(/^blob:/)
+    expect(shown()[0]?.getAttribute('src')).toMatch(FRAME)
   })
 
   it('3초 뒤에도 못 받으면 탭이 다시 보일 때 다시 받는다', async () => {
-    mockLoad.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockImplementation(loaded)
+    mockLoad.mockResolvedValueOnce(false).mockResolvedValueOnce(false).mockImplementation(loaded)
     await render()
     await flush()
     await advance(3000)
@@ -170,6 +172,6 @@ describe('대표 캐릭터 전신 그림', () => {
     await advance(0)
 
     expect(mockLoad).toHaveBeenCalledTimes(3)
-    expect(shown()[0]?.getAttribute('src')).toMatch(/^blob:/)
+    expect(shown()[0]?.getAttribute('src')).toMatch(FRAME)
   })
 })

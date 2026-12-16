@@ -10,13 +10,13 @@ import {
   toggleFigureAction,
   toggleFigureEmotion,
 } from '@maple-routine/core/features/figure-motion/config'
-import { SHEET_FRAMES, tileStepIndexAt, tileSteps } from '@maple-routine/core/features/figure-motion/steps'
+import { tileStepIndexAt, tileSteps } from '@maple-routine/core/features/figure-motion/steps'
 import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
 import type { FigureDurationMs, FigureMotion, LookAction, LookEmotion } from '@maple-routine/core/types/figure-motion'
 import { Check } from 'lucide-react'
 import { useEffect, useId, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 
-import { useLookFrames, useReducedMotion } from '../../lib/use-figure-steps'
+import { useReducedMotion } from '../../lib/use-figure-steps'
 import { Button } from '../atoms/Button'
 import { CheckBox } from '../atoms/CheckBox'
 import { IconButton } from '../atoms/IconButton'
@@ -79,18 +79,7 @@ function useSheetClock(): SheetClock {
 }
 
 /** 칸 그림. 그 동작의 그림을 겹쳐 깔고 지금 차례의 한 장만 보이며, 칸 가운데를 축으로 좌우를 뒤집는다 */
-function TileFigure({
-  clock,
-  imageUrl,
-  sources,
-  code,
-}: {
-  readonly clock: SheetClock
-  readonly imageUrl: string
-  /** 미리 받아 둔 칸 그림. 다 받기 전에는 넥슨 주소를 그대로 그린다 */
-  readonly sources: ReadonlyMap<string, string> | null
-  readonly code: LookAction | LookEmotion
-}) {
+function TileFigure({ clock, imageUrl, code }: { readonly clock: SheetClock; readonly imageUrl: string; readonly code: LookAction | LookEmotion }) {
   const steps = useMemo(() => tileSteps(code), [code])
   const index = useSyncExternalStore(clock.subscribe, () => tileStepIndexAt(steps, clock.now()), () => 0)
   const step = steps[index] ?? steps[0]
@@ -107,7 +96,7 @@ function TileFigure({
       {layers.map(([key, frame]) => (
         <img
           key={key}
-          src={sources?.get(key) ?? lookFrameUrl(imageUrl, frame)}
+          src={lookFrameUrl(imageUrl, frame)}
           alt=""
           className="absolute max-w-none"
           style={{ left: '50%', marginLeft: left, top, width: size, height: size, opacity: key === shownKey ? 1 : 0 }}
@@ -126,7 +115,6 @@ function TileArt({ src }: { readonly src: string }) {
 function Tile({
   clock,
   imageUrl,
-  sources,
   code,
   art,
   selected,
@@ -135,7 +123,6 @@ function Tile({
 }: {
   readonly clock: SheetClock
   readonly imageUrl: string
-  readonly sources: ReadonlyMap<string, string> | null
   readonly code: LookAction | LookEmotion
   readonly art: string | null
   readonly selected: boolean
@@ -154,7 +141,7 @@ function Tile({
     >
       <span className="relative self-stretch" style={{ height: TILE_HEIGHT }}>
         <span className="absolute inset-0 overflow-hidden rounded-[14px] bg-hover">
-          {art === null ? <TileFigure clock={clock} imageUrl={imageUrl} sources={sources} code={code} /> : <TileArt src={art} />}
+          {art === null ? <TileFigure clock={clock} imageUrl={imageUrl} code={code} /> : <TileArt src={art} />}
         </span>
         {selected ? (
           <span className="absolute -right-[3px] -bottom-[3px] flex size-[22px] items-center justify-center rounded-full border-[3px] border-field bg-accent text-on-accent">
@@ -202,7 +189,6 @@ export function FigureMotionModal({
 }) {
   const titleId = useId()
   const clock = useSheetClock()
-  const sources = useLookFrames(imageUrl, SHEET_FRAMES)
   const [draft, setDraft] = useState(motion)
   const [tab, setTab] = useState<Tab>('action')
   const complete = draft.actions.length > 0 && draft.emotions.length > 0
@@ -214,7 +200,6 @@ export function FigureMotionModal({
       key={code}
       clock={clock}
       imageUrl={imageUrl}
-      sources={sources}
       code={code}
       art={tileArt?.(code) ?? null}
       selected={selected}

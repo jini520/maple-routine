@@ -24,12 +24,11 @@ import { useTodaySharedMapleIdStore } from '@maple-routine/core/features/today/s
 import { buildTodayViewModel } from '@maple-routine/core/features/today/view-model'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { FigureMotionModal } from '../../components/organisms/FigureMotionModal'
 import { LoadingWindow } from '../../components/organisms/LoadingWindow'
 import { TodayBody } from '../../components/templates/TodayBody'
-import { usePruneLookFrames } from '../../lib/use-figure-steps'
 import { useNowMs } from '../../lib/use-now'
 import { useWebSession } from '../web-shell'
 
@@ -92,13 +91,6 @@ function TodayContent() {
 
   const orderedOcids = content.trackedOcids ?? []
   const [motionOpen, setMotionOpen] = useState(false)
-  // 추적 캐릭터의 그림 주소를 다 알 때만 넘긴다. 일부만 알 때 지우면 아직 모르는 캐릭터의 그림까지 지운다.
-  const imageUrls = useMemo(() => {
-    const ocids = content.trackedOcids
-    if (ocids === null || ocids.some((ocid) => profilesByOcid[ocid] === undefined)) return null
-    return ocids.map((ocid) => profilesByOcid[ocid]?.imageUrl ?? '')
-  }, [content.trackedOcids, profilesByOcid])
-  usePruneLookFrames(imageUrls)
   const mapleIds = useMapleIdOwners(orderedOcids)
   const selectedSharedMapleId = useTodaySharedMapleIdStore((state) => state.mapleId)
   const mapleIdNames = useMapleIdNamesStore((state) => state.names)

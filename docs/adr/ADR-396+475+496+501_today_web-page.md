@@ -1,7 +1,7 @@
 # ADR-396+475+496+501 PC 웹 today 화면
 
 > ⚪ 미구현
-> 관련 소스: `apps/web/src/app/today/` · `apps/web/src/components/organisms/TodayGreeting.tsx` · `apps/web/src/components/molecules/RepresentativeFigure.tsx` · `apps/web/src/components/organisms/FigureMotionModal.tsx` · `apps/web/src/lib/use-figure-steps.ts` · `apps/web/src/native/adapters/look-frame-cache.ts` · `packages/core/features/figure-motion/steps.ts`. 지금 그림은 화면 캔버스의 `Web/today` 페이지에 있다. 결정 2 의 시안은 [이슈 캔버스](https://claude.ai/artifact/18W6jadv9Bm6Nyz62P3BzG) 에 있다
+> 관련 소스: `apps/web/src/app/today/` · `apps/web/src/components/organisms/TodayGreeting.tsx` · `apps/web/src/components/molecules/RepresentativeFigure.tsx` · `apps/web/src/components/organisms/FigureMotionModal.tsx` · `apps/web/src/lib/use-figure-steps.ts` · `apps/web/src/native/adapters/look-frame-preload.ts` · `packages/core/features/figure-motion/steps.ts`. 지금 그림은 화면 캔버스의 `Web/today` 페이지에 있다. 결정 2 의 시안은 [이슈 캔버스](https://claude.ai/artifact/18W6jadv9Bm6Nyz62P3BzG) 에 있다
 
 ## 배경
 
@@ -118,16 +118,23 @@
 
 - 앱처럼 고른 조합의 그림을 다 받은 뒤에 움직이고, 움직이는 동안 새로 받지 않는다([[ADR-147]] 결정 5). 다 받기 전에는 지금처럼 기본
   그림 한 장으로 선다. 창의 칸 그림은 인사 줄의 그림을 다 받은 다음에 미리 받는다.
-- 받은 그림은 브라우저의 Cache Storage 에 그림 주소를 열쇠로 남겨, 다음에 today 를 열면 다시 받지 않는다(사용자 선택). 넥슨 그림 응답에는
-  `Cache-Control` · `ETag` 가 없어 브라우저 HTTP 캐시에 남지 않는다. 그대로 두면 today 를 열 때마다 고른 조합의 그림(가장 많으면 130장 안쪽)을
-  다시 받고, 받는 동안은 멈춰 서 있다. 페이지를 열 때마다 받는 안과 견줘 골랐다. 앱이 기기 디스크에 남기는 것과 같은 이유다([[ADR-147]] 결정 6).
-- 그림 응답에는 `access-control-allow-origin: *` 가 있어서 브라우저가 내용을 읽어 Cache Storage 에 넣을 수 있다(2026-12-16 측정).
-- Cache Storage 를 쓸 수 없는 브라우저에서는 남기지 않고 받아서 그린다(Claude 가 정함). 파이어폭스 사생활 보호 창은 Cache Storage 를 여는
-  순간 거절한다. 남기지 못한다고 멈춰 서 있으면 그 브라우저에서는 움직이지 않는다. 저장 공간이 모자라 넣지 못할 때도 같다.
-- 넥슨이 빈 그림(`/static/empty_img.png`)으로 넘긴 응답은 넣지 않고 못 받은 것으로 친다. 넣으면 다음에 열 때도 빈 그림으로 움직인다. 11-20
-  기기 백업의 그림 주소를 다시 받아 보니 일부 프레임이 빈 그림으로 넘어갔다(2026-12-16 측정).
-- today 를 열면 추적 캐릭터의 지금 그림 주소로 받지 않은 그림을 Cache Storage 에서 지운다(Claude 가 정함). 외형이 바뀌면 넥슨이 새 그림 주소를
-  주므로 옛 주소의 그림은 다시 쓰이지 않는다. 지우지 않으면 외형이 바뀔 때마다 캐릭터 하나에 그림 수백 장이 쌓인다.
+- 그림은 today 를 열 때마다 받고 기기에 남기지 않는다(사용자 선택). 같은 페이지에서 한 번 받은 그림은 다시 받지 않는다. 한 번에 받는 양은
+  고르지 않은 캐릭터가 9장, 가장 많이 고르면 250장 안쪽이고(한 장 5 ~ 20KB), 창의 칸 그림은 약 150장이다.
+- 남기지 않는 것은 넥슨이 브라우저에 그림 내용을 읽게 해 주지 않아서다. 넥슨 그림 응답에는 `Cache-Control` · `ETag` 가 없어 브라우저 HTTP
+  캐시에 남지 않는다. 남기려면 페이지가 그림 내용을 읽어 Cache Storage 에 넣어야 하는데, 넥슨은 그렇게 받는 요청(`fetch` · `crossorigin`
+  그림)을 모두 빈 그림으로 넘기고 평범한 그림 요청에만 프레임을 준다(2026-12-16 측정: 7캐릭터, `Origin` 이 localhost 일 때와 운영 주소일 때
+  모두). 셸에서 같은 주소를 받으면 프레임이 오고, 브라우저처럼 `User-Agent` 와 `Origin` 을 함께 붙이면 빈 그림으로 넘어간다. 서비스 워커로 평범한 그림
+  요청을 가로채 남기는 안과 견줘 골랐다(사용자 선택). 서비스 워커는 웹에 처음 생기는 장치라 등록 · 갱신 · 지우기를 새로 만들어야 하고, 남긴
+  응답의 내용을 볼 수 없다. 앱은 같은 그림을 기기 디스크에 남긴다([[ADR-147]] 결정 6).
+- 그래서 브라우저의 그림 객체(`<img>` 와 같은 요청)로 받는다. 받은 그림 객체를 페이지가 들고 있어, 화면이 같은 주소의 `<img>` 를 그릴 때
+  브라우저 메모리에서 꺼낸다.
+- 넥슨이 그림을 주지 못하면 넘기는 빈 그림(`/static/empty_img.png`)은 256 × 256 이다. 회색 그림 표시가 든 그림이라 그대로 그리면 캐릭터 자리에
+  그 표시가 선다. 프레임은 모두 300 × 300 이라, 받은 그림이 300 × 300 이 아니면 못 받은 것으로 치고 기본 그림 한 장으로 선다.
+- 평범한 그림 요청도 가끔 빈 그림으로 넘어온다(2026-12-17 측정: 빈 그림을 준 같은 주소가 1분쯤 뒤 받혔다). 그때도 못 받은 것으로 치고, 3초 뒤와
+  탭이 다시 보일 때 다시 받는다.
+- 넥슨은 빈 그림으로 넘기는 응답에 `cache-control: max-age=600` 을 붙여, 브라우저가 그 주소를 10분 동안 빈 그림으로 기억한다. 그래서 프레임
+  주소를 `fetch` 로 부르지 않는다. 한 번이라도 부르면 그 뒤 10분 동안 같은 주소의 `<img>` 도 빈 그림이 된다(2026-12-16, 처음 구현을
+  localhost 에서 볼 때 창 칸에 빈 그림이 섞였다).
 
 **멈추는 때**
 
@@ -147,7 +154,7 @@
 | `apps/web/src/components/molecules/__tests__/representative-figure.test.tsx` | 결정 2: 고른 조합의 그림을 다 받으면 움직이고 그 뒤 창 칸 그림을 받는지, 다 받기 전 · 탭이 안 보일 때 · 움직임 줄이기 · 조회 불가면 기본 그림 한 장으로 서는지, 못 받으면 3초 뒤와 탭이 다시 보일 때 다시 받는지 본다 |
 | `apps/web/src/components/organisms/__tests__/figure-motion-modal.test.tsx` | 결정 2: 그림 칸을 누르면 창이 열리고 실루엣이면 안 열리는지, 행동 · 표정 세그먼트에 고른 수가 서는지, 다 고르면 남은 칸이 잠기는지, `적용` 이 동작 시간 · 쉬는 시간까지 고른 값을 넘기고 닫으면 버리는지, 하나도 안 고르면 `적용` 이 안 눌리는지 본다 |
 | `packages/core/features/figure-motion/__tests__/steps.test.ts` 의 `칸이 함께 쓰는 시계` | 결정 2: 앱 시트와 웹 창의 칸이 한 시계로 자기 그림 차례를 세고, 한 바퀴가 끝나면 처음으로 돌아가는지 본다 |
-| `apps/web/src/native/adapters/__tests__/look-frame-cache.test.ts` | 결정 2: 받은 그림을 Cache Storage 에 넣고 다음에는 받지 않는지, 빈 그림으로 넘긴 응답은 넣지 않고 못 받은 것으로 치는지, Cache Storage 를 쓸 수 없으면 남기지 않고 받는지, 추적 캐릭터의 지금 그림 주소가 아닌 그림을 지우는지 본다 |
+| `apps/web/src/native/adapters/__tests__/look-frame-preload.test.ts` | 결정 2: 그림을 다 받으면 참이고 같은 페이지에서 다시 받지 않는지, 300 × 300 이 아닌 빈 그림과 읽지 못한 그림은 못 받은 것으로 치고 다음에 그 장만 다시 받는지 본다 |
 
 ## 번호 기록
 
@@ -159,4 +166,4 @@ ADR-335 에서 옮겨 온 줄의 결정 번호는 옮기기 전 ADR-335 의 번�
   하나인 계정에서 판 아래가 비었다(사용자, #1557)
 - ADR-496 (2026-12-16): 결정 1 의 남은 스케줄 화살표 자리를 띠가 아니라 위젯 판 끝에서 재서 파티 스케줄 보드와 같은 자리로 적었다(사용자 지정, #1593)
 - ADR-501 (2026-12-16): 결정 2 를 더했다. 대표 캐릭터의 전신 그림이 앱처럼 고른 동작으로 움직이고, 그림을 누르면 720 `대표 캐릭터 동작`
-  창이 열린다. 받은 그림은 Cache Storage 에 남긴다(사용자 지정 · 선택, #1350). 결정 1 의 `움직이지 않고 서 있다` 를 걷었다
+  창이 열린다. 그림은 today 를 열 때마다 `<img>` 와 같은 요청으로 받는다(사용자 지정 · 선택, #1350). 결정 1 의 `움직이지 않고 서 있다` 를 걷었다

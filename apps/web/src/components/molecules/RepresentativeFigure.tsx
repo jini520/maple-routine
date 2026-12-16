@@ -1,7 +1,7 @@
 'use client'
 
 import { unknownCharacterAsset } from '@maple-routine/core/lib/assets/asset-lookup'
-import { lookFrameKey } from '@maple-routine/core/lib/character-look'
+import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
 import { FIGURE_BOX, figureCropStyle } from '@maple-routine/core/lib/figure-crop'
 import type { FigureMotion, LookFrame } from '@maple-routine/core/types/figure-motion'
 
@@ -31,8 +31,8 @@ function StillFigure({ name, imageUrl, unavailable }: { readonly name: string; r
   return src === null ? null : <img src={src} alt={name} className="absolute max-w-none" style={cropStyle(!unavailable)} />
 }
 
-/** 받은 그림 전부를 겹쳐 깔고 지금 칸만 보인다. 주소를 그때 바꾸면 그림을 다시 그리는 동안 깜빡인다 */
-function MovingFigure({ name, motion, sources }: { readonly name: string; readonly motion: FigureMotion; readonly sources: ReadonlyMap<string, string> }) {
+/** 받아 둔 그림 전부를 겹쳐 깔고 지금 칸만 보인다. 주소를 그때 바꾸면 그림을 다시 그리는 동안 깜빡인다 */
+function MovingFigure({ name, imageUrl, motion }: { readonly name: string; readonly imageUrl: string; readonly motion: FigureMotion }) {
   const { step, layers } = useFigureSteps(true, motion)
   if (step === null) return null
   const shownKey = lookFrameKey(step.frame)
@@ -43,7 +43,7 @@ function MovingFigure({ name, motion, sources }: { readonly name: string; readon
         return (
           <img
             key={key}
-            src={sources.get(key)}
+            src={lookFrameUrl(imageUrl, frame)}
             alt={index === 0 ? name : ''}
             className="absolute max-w-none"
             style={{ ...cropStyle(true), opacity: key === shownKey ? 1 : 0 }}
@@ -74,15 +74,15 @@ export function RepresentativeFigure({
   /** 고른 조합을 다 받은 다음에 받아 둘 그림. 인사 줄이 동작 창의 칸 그림을 미리 받는다 */
   readonly prefetchAfterReady?: readonly LookFrame[]
 }) {
-  const sources = useFigureFrames(imageUrl, motion, unavailable)
+  const ready = useFigureFrames(imageUrl, motion, unavailable)
   const visible = usePageVisible()
-  useLookFrames(sources !== null && prefetchAfterReady !== undefined ? imageUrl : null, prefetchAfterReady ?? NO_FRAMES)
-  const moving = sources !== null && visible && !unavailable
+  useLookFrames(ready && prefetchAfterReady !== undefined ? imageUrl : null, prefetchAfterReady ?? NO_FRAMES)
+  const moving = ready && visible && !unavailable
 
   return (
     <span className="pointer-events-none relative block shrink-0 -scale-x-100" style={{ width: FIGURE_WIDTH, height: FIGURE_HEIGHT }}>
       {moving ? (
-        <MovingFigure name={name} motion={motion} sources={sources} />
+        <MovingFigure name={name} imageUrl={imageUrl} motion={motion} />
       ) : (
         <StillFigure name={name} imageUrl={imageUrl} unavailable={unavailable} />
       )}

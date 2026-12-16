@@ -5,7 +5,7 @@ import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-lo
 import type { FigureMotion, LookAction, LookFrame } from '@maple-routine/core/types/figure-motion'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
-import { lookFrameCache } from '../native/adapters/look-frame-cache'
+import { lookFramePreloader } from '../native/adapters/look-frame-preload'
 
 /** 못 받은 뒤 한 번 더 받기까지 기다리는 시간(ms). 앱과 같은 값이다 */
 const RETRY_DELAY_MS = 3000
@@ -42,21 +42,21 @@ export function useReducedMotion(): boolean {
 }
 
 /**
- * 그림을 전부 받아 그릴 `blob:` 주소를 내는 훅. 하나라도 못 받으면 다시 받는 때까지 `null` 이다.
+ * 그림을 전부 받았는지 내는 훅. 하나라도 못 받으면 다시 받는 때까지 거짓이다.
  *
  * 다시 받는 때는 3초 뒤의 한 번과, 그 뒤로 탭이 다시 보일 때마다다. 앱의 포그라운드 복귀와 같다. 그 뒤를 탭 복귀로 미루는 것은 네트워크가
  * 없는 동안 요청을 되풀이하지 않으려는 것이다.
  *
  * @param imageUrl 캐릭터 그림 주소. `null` 이면 받지 않는다
  * @param frames 받을 그림. 목록이 같으면 다시 받지 않는다
- * @returns 프레임 열쇠(`lookFrameKey`)마다의 `blob:` 주소. 다 받기 전이면 `null`
+ * @returns 이 주소의 그림을 다 받았으면 참
  */
-export function useLookFrames(imageUrl: string | null, frames: readonly LookFrame[]): ReadonlyMap<string, string> | null {
+export function useLookFrames(imageUrl: string | null, frames: readonly LookFrame[]): boolean {
   const key = imageUrl === null ? null : `${imageUrl}#${frames.map(lookFrameKey).join(',')}`
   // 열쇠가 같으면 같은 그림들이다. 부르는 쪽이 목록을 새로 만들어도 다시 받지 않는다.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const stableFrames = useMemo(() => frames, [key])
-  const [ready, setReady] = useState<{ key: string; sources: ReadonlyMap<string, string> } | null>(null)
+  const [readyKey, setReadyKey] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const failed = useRef(false)
   const delayedRetryUsed = useRef(false)
@@ -74,9 +74,9 @@ export function useLookFrames(imageUrl: string | null, frames: readonly LookFram
     const urls = stableFrames.map((frame) => lookFrameUrl(imageUrl, frame))
 
     // 못 받는 동안은 기본 그림 한 장으로 선다. 알릴 일이 아니다.
-    const settle = (loaded: ReadonlyMap<string, string> | null): void => {
+    const settle = (loaded: boolean): void => {
       if (cancelled) return
-      if (loaded === null) {
+      if (!loaded) {
         failed.current = true
         if (delayedRetryUsed.current) return
         delayedRetryUsed.current = true
@@ -85,11 +85,11 @@ export function useLookFrames(imageUrl: string | null, frames: readonly LookFram
       }
       failed.current = false
       delayedRetryUsed.current = false
-      setReady({ key, sources: new Map(stableFrames.map((frame, index) => [lookFrameKey(frame), loaded.get(urls[index] ?? '') ?? ''])) })
+      setReadyKey(key)
     }
-    void lookFrameCache
+    void lookFramePreloader
       .load(urls)
-      .catch(() => null)
+      .catch(() => false)
       .then(settle)
 
     return () => {
@@ -102,7 +102,7 @@ export function useLookFrames(imageUrl: string | null, frames: readonly LookFram
     if (visible && failed.current) retry()
   }, [visible, retry])
 
-  return key !== null && ready?.key === key ? ready.sources : null
+  return key !== null && readyKey === key
 }
 
 /** 지금 그림과, 깔아 둘 그림들 */
@@ -167,30 +167,16 @@ export function useFigureSteps(running: boolean, motion: FigureMotion): FigureSt
 }
 
 /**
- * 고른 값의 그림을 받아 그릴 주소를 내는 훅. 조회 불가거나 움직임 줄이기면 받지 않는다.
+ * 고른 값의 그림을 다 받았는지 내는 훅. 조회 불가거나 움직임 줄이기면 받지 않는다.
  *
  * @param imageUrl 캐릭터 그림 주소
  * @param motion 고른 값
  * @param unavailable 조회 불가면 참
  */
-export function useFigureFrames(imageUrl: string, motion: FigureMotion, unavailable: boolean): ReadonlyMap<string, string> | null {
+export function useFigureFrames(imageUrl: string, motion: FigureMotion, unavailable: boolean): boolean {
   const reduceMotion = useReducedMotion()
   const motionKey = JSON.stringify(motion)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const frames = useMemo(() => figureFrames(motion), [motionKey])
   return useLookFrames(unavailable || reduceMotion ? null : imageUrl, frames)
-}
-
-/**
- * 페이지에 한 번, 추적 캐릭터의 지금 그림 주소로 받지 않은 그림을 브라우저에서 지우는 훅. 외형이 바뀔 때마다 옛 그림이 쌓이지 않게 한다.
- *
- * @param imageUrls 추적 캐릭터마다의 지금 그림 주소. 아직 다 모르면 `null` 이고 지우지 않는다. 일부만 알 때 지우면 다른 캐릭터의 그림까지 지운다
- */
-export function usePruneLookFrames(imageUrls: readonly string[] | null): void {
-  const done = useRef(false)
-  useEffect(() => {
-    if (imageUrls === null || done.current) return
-    done.current = true
-    void lookFrameCache.prune(imageUrls)
-  }, [imageUrls])
 }
