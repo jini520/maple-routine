@@ -54,7 +54,7 @@
 | [[ADR-250]] | 누름 표시. 누르는 동안 흐려지지 않는다 |
 | [[ADR-191]] | 화면 크기 구간 · 오른쪽 레일 화면 · 태블릿은 바형 폰 배치 그대로 |
 | [[ADR-307]] | 웹의 기술(Next.js · Tailwind CSS v4 · Pretendard) · 주소 · 테마 |
-| [[ADR-335]] | 웹 화면 디자인. 페이지 틀 · 상단 바 · footer 와 페이지마다 정한 것 |
+| [[ADR-335]] | 웹 화면 디자인의 공통 규칙. 페이지 틀 · 상단 바 · footer · 모달 · 팝오버 · 커서. 페이지마다 정한 것은 페이지마다의 웹 ADR 이고, 목록은 이 ADR 의 배경에 있다 |
 
 색 토큰과 테마 배경은 [[ADR-054]] · [[ADR-055]], 하단바와 화면 전환은 [[ADR-059]] 에 있다.
 
@@ -349,7 +349,7 @@
 ## 웹
 
 웹은 Next.js 와 Tailwind CSS v4 로 그린다([[ADR-307]] 결정 8). 앱 부품의 구조와 모양을 따르고 색만 웹 것을 입힌다([[ADR-335]] 결정 2).
-화면의 디자인 결정은 [[ADR-335]] 에 있다.
+모든 페이지에 쓰는 디자인 결정은 [[ADR-335]] 에, 페이지마다 정한 것은 그 페이지의 웹 ADR(목록은 [[ADR-335]] 의 배경)에 있다.
 
 ### 관련 소스
 
@@ -390,7 +390,7 @@
 | `apps/web/src/components/atoms/RowArt.tsx` | 56 높이 그림 줄의 왼쪽에 반투명(50%, 흐린 줄은 20%)으로 깔고 오른쪽으로 흐려지는 그림 |
 | `apps/web/src/components/atoms/CheckBox.tsx` | 체크 네모. 앱 `CheckBox` 와 같다. 켜면 `accent`, 꺼진 칸은 글자색 14%. 그림 카드 위(`onMedia`)는 그림 위 글자색 14% 이고, 56 높이 그림 줄에는 22 로 크게 쓴다 |
 | `apps/web/src/components/organisms/LoadingWindow.tsx` · `TaskWindows.tsx` · `molecules/ProgressMeter.tsx` | 불러오는 창 · 작업 진행 창 · 이어서 하기 창(모두 400, 닫을 수 없다)과 그 창들이 같이 쓰는 막대 · `끝난 수 / 전체` · 백분율 줄. 전체를 모르면 숫자 자리에 `-` 다 |
-| `apps/web/src/components/organisms/ToastStack.tsx` | 토스트. 화면 위 가운데(위 16)에 쌓이고 창보다 위에 선다. 판은 `popover` 색 · 모서리 14 · 팝오버와 같은 그림자이고, 성공 · 안내 · 실패는 왼쪽 28 아이콘 원의 색(`success` · `fall` · `rise` 와 그 옅은 색)으로 가른다. 폭은 320 ~ 480 이고 긴 문구는 낱말 단위로 줄을 바꾼다([[ADR-335]] 결정 29). 앱과 달리 남은 시간 링은 없다 |
+| `apps/web/src/components/organisms/ToastStack.tsx` | 토스트. 화면 위 가운데(위 16)에 쌓이고 창보다 위에 선다. 판은 `popover` 색 · 모서리 14 · 팝오버와 같은 그림자이고, 성공 · 안내 · 실패는 왼쪽 28 아이콘 원의 색(`success` · `fall` · `rise` 와 그 옅은 색)으로 가른다. 폭은 320 ~ 480 이고 긴 문구는 낱말 단위로 줄을 바꾼다([[ADR-427]] 결정 1). 앱과 달리 남은 시간 링은 없다 |
 | `apps/web/src/components/organisms/NoticeModal.tsx` | 알림 창(400). 아이콘 원 · 제목 · 설명 · 주 버튼과 그 아래 글자 한 줄. 아이콘을 주지 않으면 원 없이 제목부터 선다. 가운데 맞춘 설명은 낱말 단위로 줄을 바꾼다 |
 | `apps/web/src/components/atoms/RadioMark.tsx` | 하나만 고르는 칸의 18 동그라미. 고르면 `accent` 에 체크, 아니면 흐린 테두리다. 테마 칸과 스케줄 관리 방법 칸이 쓴다 |
 | `apps/web/src/components/organisms/AddMenu.tsx` | 제목 줄 오른쪽 끝의 ＋ 와 그 아래로 펴지는 메뉴. 앱의 떠 있는 ＋ 자리다. 웹은 페이지 아래에 떠 있는 단추가 없다 |

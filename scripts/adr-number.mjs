@@ -4,8 +4,9 @@
 //
 // 종료 코드: 0 겹침 없음 · 1 서로 다른 파일이 같은 번호를 씀 · 2 출처를 다 읽지 못함(일부만 보고 고른 번호는 겹칠 수 있다)
 import { execFileSync, spawnSync } from 'node:child_process'
-import { readdirSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { readdirSync, readFileSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*'
 const FILE_NAME = new RegExp(`^ADR-(\\d{3}(?:\\+\\d{3})*)_(${SLUG}_${SLUG})\\.md$`)
@@ -17,11 +18,26 @@ export function parseAdrFileName(name) {
 }
 
 /**
+ * `docs/ADR.md` 의 `옮긴 번호` 표. 파일을 나누며 다른 파일로 옮긴 번호와 옛 · 새 `카테고리_기능` 이다
+ * @returns 번호 → `{ from, to }`
+ */
+export function parseMoves(text) {
+  const start = text.indexOf('## 옮긴 번호')
+  if (start < 0) return new Map()
+  const end = text.indexOf('\n## ', start + 1)
+  const section = text.slice(start, end < 0 ? undefined : end)
+  return new Map(
+    [...section.matchAll(/^\| ADR-(\d{3}) \| `([^`]+)` \| `([^`]+)` \|/gm)].map((m) => [Number(m[1]), { from: m[2], to: m[3] }]),
+  )
+}
+
+/**
  * 출처마다의 `docs/adr/` 파일 이름으로 고른 다음 번호와 충돌 목록
  * @param sources `{ name, files }` 목록. `name` 은 `origin/main` 같은 ref 나 워크트리 경로
+ * @param moves `parseMoves` 가 읽은 옮긴 번호. 옛 파일에 남은 번호를 새 파일의 것으로 센다
  * @returns `next` 는 가장 큰 번호 + 1, `collisions` 는 `카테고리_기능` 이 다른 파일이 같은 번호를 쓰는 것
  */
-export function planAdrNumber(sources) {
+export function planAdrNumber(sources, moves = new Map()) {
   const uses = new Map()
   let max = { number: 0, source: null }
   for (const { name, files } of sources) {
@@ -31,9 +47,12 @@ export function planAdrNumber(sources) {
       for (const number of parsed.numbers) {
         if (number > max.number) max = { number, source: name }
         const byKey = uses.get(number) ?? new Map()
-        const where = byKey.get(parsed.key) ?? []
+        // 나누기 전 이름을 갖고 있는 출처(main · release)의 번호는 옮긴 곳의 것으로 센다
+        const move = moves.get(number)
+        const key = move !== undefined && move.from === parsed.key ? move.to : parsed.key
+        const where = byKey.get(key) ?? []
         if (!where.includes(name)) where.push(name)
-        byKey.set(parsed.key, where)
+        byKey.set(key, where)
         uses.set(number, byKey)
       }
     }
@@ -101,7 +120,8 @@ function main() {
     console.error(`출처를 다 읽지 못해 번호를 고르지 않는다: ${error.message}`)
     process.exit(2)
   }
-  const { next, max, collisions } = planAdrNumber(sources)
+  const index = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'ADR.md')
+  const { next, max, collisions } = planAdrNumber(sources, parseMoves(readFileSync(index, 'utf8')))
   console.log(`다음 번호: ADR-${pad(next)}`)
   console.log(`가장 큰 번호: ADR-${pad(max.number)} (${max.source})`)
   console.log(`본 출처: ${sources.map((s) => s.name).join(' · ')}`)

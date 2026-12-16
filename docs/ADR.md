@@ -31,6 +31,47 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 **문서끼리는 번호로 가리킨다**(`[[ADR-NNN]]`). 번호가 붙을 때마다 파일 이름이 바뀌므로 경로로
 걸면 링크가 끊어진다. 번호는 파일 이름이 바뀌어도 남는다.
 
+## 옮긴 번호
+
+한 파일을 나누면 그 파일에 붙어 있던 번호가 새 파일로 옮겨 간다. 나누기 전에 딴 main · release 는 다음 출시까지 옛 파일 이름을
+갖고 있어서, 번호 스크립트가 같은 번호를 서로 다른 파일이 쓴다고 본다. 옮긴 번호를 여기 적으면 스크립트가 옛 파일의 그 번호를
+새 파일의 것으로 센다([[ADR-188]] 결정 8). 파일 이름은 `카테고리_기능` 으로 적는다.
+
+| 번호 | 옛 파일 | 새 파일 |
+|---|---|---|
+| ADR-350 | `design-system_web-screens` | `utility_web-page` |
+| ADR-364 | `design-system_web-screens` | `boss-scheduler_web-page` |
+| ADR-396 | `design-system_web-screens` | `today_web-page` |
+| ADR-399 | `design-system_web-screens` | `boss-scheduler_web-page` |
+| ADR-400 | `design-system_web-screens` | `boss-profit_web-page` |
+| ADR-402 | `design-system_web-screens` | `boss-profit_web-page` |
+| ADR-403 | `design-system_web-screens` | `boss-profit_web-page` |
+| ADR-404 | `design-system_web-screens` | `cashbook_web-page` |
+| ADR-405 | `design-system_web-screens` | `cashbook_web-page` |
+| ADR-407 | `design-system_web-screens` | `cashbook_web-page` |
+| ADR-408 | `design-system_web-screens` | `cashbook_web-page` |
+| ADR-409 | `design-system_web-screens` | `cashbook_web-page` |
+| ADR-410 | `design-system_web-screens` | `cashbook_web-page` |
+| ADR-411 | `design-system_web-screens` | `trade-history_web-page` |
+| ADR-412 | `design-system_web-screens` | `stats_web-page` |
+| ADR-413 | `design-system_web-screens` | `utility_web-page` |
+| ADR-414 | `design-system_web-screens` | `utility_web-page` |
+| ADR-415 | `design-system_web-screens` | `utility_web-page` |
+| ADR-416 | `design-system_web-screens` | `settings_web-page` |
+| ADR-417 | `design-system_web-screens` | `settings_web-page` |
+| ADR-418 | `design-system_web-screens` | `settings_web-page` |
+| ADR-419 | `design-system_web-screens` | `settings_web-page` |
+| ADR-420 | `design-system_web-screens` | `settings_web-page` |
+| ADR-422 | `design-system_web-screens` | `inventory_web-page` |
+| ADR-427 | `design-system_web-screens` | `app-entry_web-entry` |
+| ADR-453 | `design-system_web-screens` | `app-entry_web-entry` |
+| ADR-458 | `design-system_web-screens` | `app-entry_web-landing` |
+| ADR-459 | `design-system_web-screens` | `party-appointments_web-page` |
+| ADR-467 | `design-system_web-screens` | `boss-profit_web-page` |
+| ADR-475 | `design-system_web-screens` | `today_web-page` |
+| ADR-488 | `design-system_web-screens` | `utility_web-page` |
+| ADR-490 | `design-system_web-screens` | `utility_web-page` |
+
 ## 상태
 
 | 배지 | 뜻 |
@@ -162,24 +203,20 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-033+274+358+448](./adr/ADR-033+274+358+448_content-scheduler_cards.md) | 🟢 | content-scheduler | 컨텐츠 카드와 완료 판정 |
 | [ADR-034+175+298+311+360+372](./adr/ADR-034+175+298+311+360+372_content-scheduler_tracking-mode.md) | 🟢 | content-scheduler | 자동 · 수동 추적 모드와 컨텐츠 관리 · 두 관리 화면의 `저장` |
 | [ADR-035+359](./adr/ADR-035+359_content-scheduler_layout.md) | 🟢 | content-scheduler | 스케줄러 화면의 레일 아래 간격과 묶음 제목 |
-| [ADR-331](./adr/ADR-331_content-scheduler_shared-tab.md) | 🟢 | content-scheduler | 컨텐츠 스케줄러의 공유 탭과 `일일` 이름 |
 | [ADR-036+312+320+373+479](./adr/ADR-036+312+320+373+479_boss-scheduler_boss-list.md) | 🟢 | boss-scheduler | 보스 스케줄러 목록과 보스 관리 화면 · 보스 관리의 초안과 `저장` |
 | [ADR-037+435](./adr/ADR-037+435_boss-scheduler_completion.md) | 🟢 | boss-scheduler | 보스 완료 판정과 주간 한도 |
 | [ADR-038+220+238+288+313](./adr/ADR-038+220+238+288+313_boss-scheduler_party.md) | 🟢 | boss-scheduler | 보스 파티 인원과 결정석 분배 비율 · 결정석을 팔지 않은 처치의 `제외` · 비율 % 입력과 받는 금액 |
 | [ADR-039+242+361+483](./adr/ADR-039+242+361+483_boss-scheduler_card.md) | 🟢 | boss-scheduler | 보스 카드 |
-| [ADR-093+121+362+363](./adr/ADR-093+121+362+363_boss-scheduler_manage-redesign.md) | 🟢 | boss-scheduler | 보스 관리 화면 리디자인과 난이도 고르개 통일 |
 | [ADR-040+208](./adr/ADR-040+208_boss-profit_records.md) | 🟢 | boss-profit | 보스 수익 기록 |
 | [ADR-041+203+374](./adr/ADR-041+203+374_boss-profit_period.md) | 🟢 | boss-profit | 보스 수익 기간 |
 | [ADR-042+135+178+212+221](./adr/ADR-042+135+178+212+221_boss-profit_amounts.md) | 🟢 | boss-profit | 보스 수익 금액 표시 · 결정석 판매 한도를 넘긴 처치의 0 메소 |
 | [ADR-043+270](./adr/ADR-043+270_boss-profit_layout.md) | 🟢 | boss-profit | 보스 수익 화면 배치 |
-| [ADR-092+112+153](./adr/ADR-092+112+153_boss-profit_redesign.md) | 🟢 | boss-profit | 보스 수익 리디자인과 고가 드롭 홀로그램 강조 |
 | [ADR-044+066+076+111+120+239+289](./adr/ADR-044+066+076+111+120+239+289_item-drop_records.md) | 🟢 | item-drop | 드롭 기록 · 가격 · 히스토리 |
 | [ADR-045](./adr/ADR-045_item-drop_effect.md) | 🟢 | item-drop | 고가 드롭 연출과 강조 |
 | [ADR-046](./adr/ADR-046_cashbook_calendar.md) | 🟢 | cashbook | 가계부 캘린더 |
 | [ADR-047+190+217+225+231+245+296+441](./adr/ADR-047+190+217+225+231+245+296+441_cashbook_entries.md) | 🟢 | cashbook | 가계부 기록과 금액 · 메포 지출의 억 단위 판매 · 같은 날 같은 분류의 손입력 줄 합치기 · 주간 보스 수입 이전과 그 마지막 입력 기억 · 메소마켓 환전 수수료 · 펼친 강화 줄의 장비 그림 |
 | [ADR-048+070+118+126+214+226+246+256+406](./adr/ADR-048+070+118+126+214+226+246+256+406_cashbook_entry-sheet.md) | 🟢 | cashbook | 가계부 입력 시트 · 아이템 구매 · 판매 메모 · 에픽던전 리워드의 마지막 입력 기억 · 닫힌 묶음 숨기기 |
 | [ADR-049+127+157+199+206+211+215+253+367](./adr/ADR-049+127+157+199+206+211+215+253+367_cashbook_hunting.md) | 🟢 | cashbook | 사냥 수입 |
-| [ADR-095](./adr/ADR-095_cashbook_redesign.md) | 🟢 | cashbook | 가계부 고른 날 목록과 기간 이동 줄 리디자인 |
 | [ADR-050+110+128](./adr/ADR-050+110+128_mvp-grade_fees.md) | 🟢 | mvp-grade | MVP 등급과 수수료 · 스타포스 비용 |
 | [ADR-051+075+090+236+300+354+357](./adr/ADR-051+075+090+236+300+354+357_party-appointments_schedule.md) | 🟢 | party-appointments | 파티 스케줄 |
 | [ADR-052+104+114+124+162+163+255+267](./adr/ADR-052+104+114+124+162+163+255+267_settings_screen.md) | 🟢 | settings | 더보기 · 설정 화면과 개발 노트 · 앱 안 리뷰 요청 · 카드 안 칸 · 문의 모달 |
@@ -189,7 +226,6 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-056+072+164+182](./adr/ADR-056+072+164+182_notifications_local.md) | 🟢 | notifications | 알림 예약과 공지 구독 |
 | [ADR-057+125+198+227+262+282+391](./adr/ADR-057+125+198+227+262+282+391_notice_feed.md) | 🟢 | notice | 운영자 공지와 넥슨 공지 |
 | [ADR-058+087+176+179+248+355+421+423](./adr/ADR-058+087+176+179+248+355+421+423_today_widgets.md) | 🟢 | today | today 위젯 격자 · MASPI 위젯 |
-| [ADR-089+218+249](./adr/ADR-089+218+249_today_quick-links.md) | 🟢 | today | today 빠른 이동 · 가계부 분류 칸 · MASPI · 거래 내역 칸 |
 | [ADR-059+136+224+346+348+370+377+384+385+439](./adr/ADR-059+136+224+346+348+370+377+384+385+439_navigation_stack.md) | 🟢 | navigation | 화면 스택과 하단바 |
 | [ADR-060+073+079+085+088+107+109+130+133+314+376](./adr/ADR-060+073+079+085+088+107+109+130+133+314+376_design-system_components.md) | 🟢 | design-system | 공용 부품의 계층과 기본 부품 |
 | [ADR-061+149+315+454](./adr/ADR-061+149+315+454_design-system_states.md) | 🟢 | design-system | 빈 상태 · 로딩 · 실패 · 갱신 시각 · 토스트 · 안내 띠 표시 |
@@ -199,6 +235,11 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-071+205+243+251](./adr/ADR-071+205+243+251_server_drop-price-market.md) | 🟢 | server | 드롭 시세 · 일일 기준가 · MASPI 지수와 도구 · 잘못 적은 값 빼기 · 드롭 가격 · 시세 관리 화면 |
 | [ADR-074+301+349+489](./adr/ADR-074+301+349+489_utility_boss-profit-calculator.md) | 🟢 | utility | 주간 보스 수입 계산기 |
 | [ADR-078+254+287](./adr/ADR-078+254+287_persistence_boss-tables.md) | 🟢 | persistence | 보스 기록 테이블 재설계 |
+| [ADR-086+317+324+336+339+382+462+465+466+469+472+473+474](./adr/ADR-086+317+324+336+339+382+462+465+466+469+472+473+474_design-system_figma-library.md) | 🟢 | design-system | 디자인 시스템 · 화면 캔버스 아티팩트 · 앱과 웹 |
+| [ADR-089+218+249](./adr/ADR-089+218+249_today_quick-links.md) | 🟢 | today | today 빠른 이동 · 가계부 분류 칸 · MASPI · 거래 내역 칸 |
+| [ADR-092+112+153](./adr/ADR-092+112+153_boss-profit_redesign.md) | 🟢 | boss-profit | 보스 수익 리디자인과 고가 드롭 홀로그램 강조 |
+| [ADR-093+121+362+363](./adr/ADR-093+121+362+363_boss-scheduler_manage-redesign.md) | 🟢 | boss-scheduler | 보스 관리 화면 리디자인과 난이도 고르개 통일 |
+| [ADR-095](./adr/ADR-095_cashbook_redesign.md) | 🟢 | cashbook | 가계부 고른 날 목록과 기간 이동 줄 리디자인 |
 | [ADR-096+290](./adr/ADR-096+290_persistence_cashbook-tables.md) | 🟢 | persistence | 가계부 기록 테이블 재설계 |
 | [ADR-098+173](./adr/ADR-098+173_persistence_record-keys.md) | 🟢 | persistence | 남은 표의 기본키 · 파티 약속 id · 넥슨 계정 id |
 | [ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452+456+484](./adr/ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452+456+484_server-sync_records.md) | ⚪ | server-sync | 사용자가 만든 기록을 서버에 두고 기기끼리 맞추기 · 과거 드롭 올리기 · 키 없는 부계정의 기록과 파티 스케줄 · 처음 동기화 잠금과 처음 올리기 경로 · 로그인 뒤 받기 진행 모달 · 이전 기기가 안 올린 기존 사용자의 웹 · 새로 깐 앱 안내 |
@@ -206,7 +247,6 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-101+186+193+201+259+277+285+294+297+375](./adr/ADR-101+186+193+201+259+277+285+294+297+375_auth_multi-account.md) | 🟢 | auth | 다계정 |
 | [ADR-102](./adr/ADR-102_server-sync_anomaly-reports.md) | 🟢 | server-sync | 예상하지 못한 상황의 서버 로그 |
 | [ADR-117](./adr/ADR-117_cashbook_hunt-loot-sale.md) | 🟢 | cashbook | 사냥 전리품 판매 |
-| [ADR-086+317+324+336+339+382+462+465+466+469+472+473+474](./adr/ADR-086+317+324+336+339+382+462+465+466+469+472+473+474_design-system_figma-library.md) | 🟢 | design-system | 디자인 시스템 · 화면 캔버스 아티팩트 · 앱과 웹 |
 | [ADR-137+168+292+437](./adr/ADR-137+168+292+437_cashbook_hexa-spend.md) | 🟢 | cashbook | 헥사 강화 지출과 강화 레벨 기억 · 같은 코어 기록 합치기 |
 | [ADR-142+144+229+275+322](./adr/ADR-142+144+229+275+322_architecture_query-cache.md) | 🟢 | architecture | 받은 값과 읽은 값을 TanStack Query 캐시 하나에 둔다 |
 | [ADR-147+252+464](./adr/ADR-147+252+464_design-system_round-entry-buttons.md) | 🟢 | design-system | 진입 버튼과 대표 캐릭터의 움직임 · 고른 동작 |
@@ -216,7 +256,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-160+200+477](./adr/ADR-160+200+477_cashbook_exclusions.md) | 🟢 | cashbook | 강화 장비 줄 비용 보정과 0 보정으로 빼기 |
 | [ADR-161+202+293](./adr/ADR-161+202+293_cashbook_account-records.md) | 🟢 | cashbook | 가계부 메이플 ID 기록 |
 | [ADR-187+213+216+278+281+330](./adr/ADR-187+213+216+278+281+330_game-data_item-catalog.md) | 🟢 | game-data | 서버 아이템 표와 그림 연결 · 관리 화면 · 고르기 목록 칸 · 묶음 표 |
-| [ADR-188+260+269+321+340+347+431+457+460+461](./adr/ADR-188+260+269+321+340+347+431+457+460+461_release_branches.md) | 🟢 | release | 브랜치 전략(main · develop · release · hotfix)과 ADR 번호 받기, 사용자에게 묻기 전에 확인할 것, 버전의 역할과 릴리즈 대기 단계, 찾은 잘못을 그 자리에서 고치기, 전제가 바뀌면 옛 말로 찾아 고치기, 구현 전의 일은 미구현 ADR 에만 적기, 구현 뒤 코드 리뷰, 화면을 바꾸는 작업의 순서, 작업 중에 만드는 파일은 외장 SSD 에 두고 끝나면 지우기, 머지하면 GitHub 가 작업 브랜치를 지우기, 작업 하나의 차례와 보고 형태 |
+| [ADR-188+260+269+321+340+347+431+457+460+461+494](./adr/ADR-188+260+269+321+340+347+431+457+460+461+494_release_branches.md) | 🟢 | release | 브랜치 전략(main · develop · release · hotfix)과 ADR 번호 받기, 사용자에게 묻기 전에 확인할 것, 버전의 역할과 릴리즈 대기 단계, 찾은 잘못을 그 자리에서 고치기, 전제가 바뀌면 옛 말로 찾아 고치기, 구현 전의 일은 미구현 ADR 에만 적기, 구현 뒤 코드 리뷰, 화면을 바꾸는 작업의 순서, 작업 중에 만드는 파일은 외장 SSD 에 두고 끝나면 지우기, 머지하면 GitHub 가 작업 브랜치를 지우기, 작업 하나의 차례와 보고 형태 |
 | [ADR-191+230](./adr/ADR-191+230_design-system_screen-size.md) | 🟢 | design-system | 태블릿과 접는 폰 외부 화면의 배치 |
 | [ADR-209+291+351](./adr/ADR-209+291+351_inventory_items.md) | 🟢 | inventory | 인벤토리 |
 | [ADR-228](./adr/ADR-228_trade-history_page.md) | 🟢 | trade-history | 거래 내역 |
@@ -224,5 +264,19 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-261+306](./adr/ADR-261+306_error-resilience_server-maintenance.md) | 🟢 | error-resilience | 서버 점검 잠금 |
 | [ADR-286](./adr/ADR-286_persistence_device-conversion.md) | 🟢 | persistence | 1.1.0 기기 변환 |
 | [ADR-307+325+337+344+383+389+390+393+424+426+471](./adr/ADR-307+325+337+344+383+389+390+393+424+426+471_architecture_web.md) | ⚪ | architecture | PC 웹 버전 |
-| [ADR-335+341+342+350+353+356+364+366+369+378+394+396+397+398+399+400+402+403+404+405+407+408+409+410+411+412+413+414+415+416+417+418+419+420+422+427+432+433+434+436+438+440+442+453+458+459+467+475+476+478+480+486+488+490](./adr/ADR-335+341+342+350+353+356+364+366+369+378+394+396+397+398+399+400+402+403+404+405+407+408+409+410+411+412+413+414+415+416+417+418+419+420+422+427+432+433+434+436+438+440+442+453+458+459+467+475+476+478+480+486+488+490+491_design-system_web-screens.md) | ⚪ | design-system | PC 웹 화면 디자인 |
+| [ADR-331](./adr/ADR-331_content-scheduler_shared-tab.md) | 🟢 | content-scheduler | 컨텐츠 스케줄러의 공유 탭과 `일일` 이름 |
+| [ADR-335+341+342+353+356+366+369+378+394+397+398+432+433+434+436+438+440+442+476+478+480+486+491+492](./adr/ADR-335+341+342+353+356+366+369+378+394+397+398+432+433+434+436+438+440+442+476+478+480+486+491+492_design-system_web-screens.md) | ⚪ | design-system | PC 웹 화면 디자인 공통 규칙 |
+| [ADR-350+413+414+415+488+490](./adr/ADR-350+413+414+415+488+490_utility_web-page.md) | ⚪ | utility | PC 웹 유틸리티 화면 |
+| [ADR-364+399](./adr/ADR-364+399_boss-scheduler_web-page.md) | ⚪ | boss-scheduler | PC 웹 보스 스케줄러 화면 |
+| [ADR-396+475](./adr/ADR-396+475_today_web-page.md) | ⚪ | today | PC 웹 today 화면 |
+| [ADR-400+402+403+467](./adr/ADR-400+402+403+467_boss-profit_web-page.md) | ⚪ | boss-profit | PC 웹 보스 수입 화면 |
+| [ADR-404+405+407+408+409+410](./adr/ADR-404+405+407+408+409+410_cashbook_web-page.md) | ⚪ | cashbook | PC 웹 가계부 화면 |
+| [ADR-411](./adr/ADR-411_trade-history_web-page.md) | ⚪ | trade-history | PC 웹 거래 내역 화면 |
+| [ADR-412](./adr/ADR-412_stats_web-page.md) | ⚪ | stats | PC 웹 통계 화면 |
+| [ADR-416+417+418+419+420](./adr/ADR-416+417+418+419+420_settings_web-page.md) | ⚪ | settings | PC 웹 더보기 · 설정 화면 |
+| [ADR-422](./adr/ADR-422_inventory_web-page.md) | ⚪ | inventory | PC 웹 인벤토리 창 |
+| [ADR-427+453](./adr/ADR-427+453_app-entry_web-entry.md) | ⚪ | app-entry | PC 웹 로그인 · 온보딩 창 |
+| [ADR-458](./adr/ADR-458_app-entry_web-landing.md) | ⚪ | app-entry | PC 웹 비로그인 홈 |
+| [ADR-459](./adr/ADR-459_party-appointments_web-page.md) | ⚪ | party-appointments | PC 웹 파티 스케줄 화면 |
 | [ADR-470+481](./adr/ADR-470+481_ads_web.md) | ⚪ | ads | 웹 광고 |
+| [ADR-493](./adr/ADR-493_content-scheduler_web-page.md) | ⚪ | content-scheduler | PC 웹 컨텐츠 스케줄러 화면 |
