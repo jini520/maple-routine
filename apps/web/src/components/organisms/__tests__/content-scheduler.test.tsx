@@ -1,5 +1,5 @@
 // 웹 컨텐츠 스케줄러. 앱과 같은 목록 계산(core `content-lists` · `content-status` · `content-completion`)을 캐릭터마다 가로 한 줄 판에
-// 펼칠 때 웹에서 새로 정한 것을 본다. 묶음 타일의 두 줄 열 수, 타일의 상태 모서리 · 흐림과 오른쪽 위 큰 숫자, 지역 / 내용 이름, 판의
+// 펼칠 때 웹에서 새로 정한 것을 본다. 묶음 타일의 줄 수와 열 수, 타일의 상태 모서리 · 흐림과 오른쪽 위 큰 숫자, 지역 / 내용 이름, 판의
 // 안내, 수동 추적에서만 서는 `컨텐츠 관리`, 관리 창의 추적 수 · 길드 잠금 · 저장, 관리 창이 스토어 · 쿼리 없이 배선이 넘긴 값으로 그리는
 // 것이다.
 import type { ContentGroup, ScheduledContent } from '@maple-routine/core/features/content-scheduler/content-groups'
@@ -67,10 +67,12 @@ const MONSTER_PARK = 'monster_park'
 describe('묶음', () => {
   it.each([
     [1, 1],
-    [7, 4],
+    [2, 2],
+    [7, 7],
     [8, 4],
+    [9, 5],
     [14, 7],
-  ])('타일 %i 개는 두 줄로 놓아 %i 열이다. 홀수면 첫 줄이 하나 길다', (count, columns) => {
+  ])('타일 %i 개는 %i 열이다. 7개까지는 한 줄이고, 8개부터는 두 줄에 홀수면 첫 줄이 하나 길다', (count, columns) => {
     const markup = tiles(Array.from({ length: count }, (_, index) => daily({ apiName: `항목 ${index}`, kind: 'quest', questState: 0 })))
     expect(markup).toContain(`grid-template-columns:repeat(${columns}, 136px)`)
   })

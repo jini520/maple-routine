@@ -62,7 +62,7 @@ function ContentTile({ item, list }: { readonly item: ScheduledContent; readonly
 }
 
 /**
- * 한 판의 묶음 줄. 묶음마다 제목 줄과 두 줄로 놓은 컨텐츠 타일이다.
+ * 한 판의 묶음 줄. 묶음마다 제목 줄과 한 줄이나 두 줄로 놓은 컨텐츠 타일이다.
  *
  * @example <ContentGroups list={list} />
  */

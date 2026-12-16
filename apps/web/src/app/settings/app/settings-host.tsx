@@ -60,7 +60,7 @@ function windowOfHash(hash: string): SettingsWindow | null {
  * 로그아웃 · 계정 삭제 · 데이터 삭제는 앱과 같은 core 함수를 부른다. 로그아웃하면 로그인해야 여는 이 주소에서 셸이 비로그인 홈으로
  * 보내고 로그인 창을 연다.
  *
- * `보스 관리` 는 창이 아니라 보스 스케줄러 페이지로 간다. 웹의 보스 관리 창은 그 페이지의 캐릭터 카드마다 있다.
+ * `보스 관리` 는 창이 아니라 보스 관리 페이지로 간다. 창은 판 · 상세 카드의 캐릭터만 다뤄 여기서 열 캐릭터가 없고, 페이지는 캐릭터를 고를 수 있다.
  */
 export function SettingsHost() {
   const faq = useFaqSheet('app-settings')
@@ -161,7 +161,7 @@ export function SettingsHost() {
         version={version}
         onOpenCharacters={() => setOpen('characters')}
         onOpenAccounts={() => setOpen('accounts')}
-        onOpenBosses={() => router.push('/boss')}
+        onOpenBosses={() => router.push('/boss/manage')}
         onOpenTrackingMode={() => setOpen('trackingMode')}
         onOpenTheme={() => setOpen('theme')}
         onOpenMvpGrade={() => setOpen('mvpGrade')}

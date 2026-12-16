@@ -69,25 +69,8 @@ export interface BossManageSectionView {
   readonly rows: readonly BossManageRowView[]
 }
 
-/**
- * 보스 관리 창의 모양. 720 창에 제목 · 닫기, 대상 캐릭터(자동 모드는 오른쪽에 `모든 보스 보기`), `월간` 위 `주간` 의 보스 줄 두 열, 바닥의
- * `저장` 이다.
- *
- * @example <BossManageWindow head={head} showAll={null} sections={sections} onToggle={toggle} … />
- */
-export function BossManageWindow({
-  head,
-  showAll,
-  sections,
-  notice,
-  onToggle,
-  onSelectDifficulty,
-  onEditParty,
-  canSave,
-  saving,
-  onSave,
-  onClose,
-}: {
+/** 대상 줄과 목록의 값. 창과 페이지가 같은 부품으로 그린다 */
+export interface BossManageContentView {
   readonly head: CharacterCardHeadView | null
   /** 자동 모드의 `모든 보스 보기`. 수동 모드는 `null` 이다 */
   readonly showAll: { readonly on: boolean; readonly onToggle: () => void } | null
@@ -97,6 +80,79 @@ export function BossManageWindow({
   readonly onToggle: (key: string) => void
   readonly onSelectDifficulty: (key: string, difficulty: BossDifficulty) => void
   readonly onEditParty: (key: string) => void
+}
+
+/**
+ * 보스 관리의 대상 줄과 목록. 대상 캐릭터(자동 모드는 오른쪽에 `모든 보스 보기`)와 `월간` 위 `주간` 의 보스 줄 두 열이다. 창과 페이지가 같은
+ * 부품을 써서 같은 목록이 두 곳에서 다르게 보이지 않는다. 부모의 세로 간격(`gap-4`) 안에 놓는다.
+ *
+ * @example <BossManageContent {...manage.content} />
+ */
+export function BossManageContent({ head, showAll, sections, notice, onToggle, onSelectDifficulty, onEditParty }: BossManageContentView) {
+  return (
+    <>
+      <div className="flex min-h-11 items-center gap-2.5">
+        <div className="min-w-0 flex-1">{head === null ? null : <CharacterCardHead {...head} />}</div>
+        {showAll === null ? null : (
+          // 글자가 스위치 안이라 글자를 눌러도 켜고 꺼진다. 끄면 무엇이 걸러지는지 설명을 함께 적는다.
+          <button type="button" role="switch" aria-checked={showAll.on} onClick={showAll.onToggle} className="flex shrink-0 items-center gap-2.5 text-right">
+            <span className="flex flex-col items-end gap-0.5">
+              <span className="text-xs font-bold text-text">모든 보스 보기</span>
+              <span className="text-11 text-text-muted">끄면 스케줄러에 등록한 보스만 보여요</span>
+            </span>
+            <Switch on={showAll.on} size="md" />
+          </button>
+        )}
+      </div>
+      {notice === undefined ? (
+        <div className="flex flex-col gap-4">
+          {sections.map((section) => (
+            <section key={section.cycle} className="flex flex-col gap-2">
+              <h3 className="flex min-h-5 items-center justify-between">
+                <span className="text-xs text-text">{section.label}</span>
+                {section.count === null ? null : (
+                  <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-chip font-bold text-accent-ink tabular-nums">{section.count}</span>
+                )}
+              </h3>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                {section.rows.map((row) => (
+                  <BossManageRow
+                    key={row.key}
+                    name={row.name}
+                    portraitAssetId={row.portraitAssetId}
+                    tracked={row.tracked}
+                    dimmed={row.dimmed}
+                    difficulty={row.difficulty}
+                    difficulties={row.difficulties}
+                    party={row.party}
+                    onToggle={() => onToggle(row.key)}
+                    onSelectDifficulty={(difficulty) => onSelectDifficulty(row.key, difficulty)}
+                    onEditParty={() => onEditParty(row.key)}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        notice
+      )}
+    </>
+  )
+}
+
+/**
+ * 보스 관리 창의 모양. 720 창에 제목 · 닫기, 대상 줄과 목록(`BossManageContent`), 바닥의 `저장` 이다.
+ *
+ * @example <BossManageWindow {...manage.content} canSave={manage.dirty} saving={manage.saving} onSave={save} onClose={close} />
+ */
+export function BossManageWindow({
+  canSave,
+  saving,
+  onSave,
+  onClose,
+  ...content
+}: BossManageContentView & {
   readonly canSave: boolean
   readonly saving: boolean
   readonly onSave: () => void
@@ -112,52 +168,7 @@ export function BossManageWindow({
           </h2>
           <IconButton label="닫기" icon="x" onClick={onClose} />
         </div>
-        <div className="flex min-h-11 items-center gap-2.5">
-          <div className="min-w-0 flex-1">{head === null ? null : <CharacterCardHead {...head} />}</div>
-          {showAll === null ? null : (
-            // 글자가 스위치 안이라 글자를 눌러도 켜고 꺼진다. 끄면 무엇이 걸러지는지 설명을 함께 적는다.
-            <button type="button" role="switch" aria-checked={showAll.on} onClick={showAll.onToggle} className="flex shrink-0 items-center gap-2.5 text-right">
-              <span className="flex flex-col items-end gap-0.5">
-                <span className="text-xs font-bold text-text">모든 보스 보기</span>
-                <span className="text-11 text-text-muted">끄면 스케줄러에 등록한 보스만 보여요</span>
-              </span>
-              <Switch on={showAll.on} size="md" />
-            </button>
-          )}
-        </div>
-        {notice === undefined ? (
-          <div className="flex flex-col gap-4">
-            {sections.map((section) => (
-              <section key={section.cycle} className="flex flex-col gap-2">
-                <h3 className="flex min-h-5 items-center justify-between">
-                  <span className="text-xs text-text">{section.label}</span>
-                  {section.count === null ? null : (
-                    <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-chip font-bold text-accent-ink tabular-nums">{section.count}</span>
-                  )}
-                </h3>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-                  {section.rows.map((row) => (
-                    <BossManageRow
-                      key={row.key}
-                      name={row.name}
-                      portraitAssetId={row.portraitAssetId}
-                      tracked={row.tracked}
-                      dimmed={row.dimmed}
-                      difficulty={row.difficulty}
-                      difficulties={row.difficulties}
-                      party={row.party}
-                      onToggle={() => onToggle(row.key)}
-                      onSelectDifficulty={(difficulty) => onSelectDifficulty(row.key, difficulty)}
-                      onEditParty={() => onEditParty(row.key)}
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        ) : (
-          notice
-        )}
+        <BossManageContent {...content} />
       </div>
       <div className="flex shrink-0 px-[22px] pt-4 pb-[22px]">
         <Button variant="primary" disabled={!canSave} busy={saving} onClick={onSave} className="w-full">
@@ -168,7 +179,34 @@ export function BossManageWindow({
   )
 }
 
-/** 창이 그리고 저장하는 값. 배선이 스토어 · 쿼리에서 읽어 넘긴다 */
+/**
+ * 바꾼 것을 저장하지 않고 떠나려 할 때의 확인 창. 앱과 같은 문구이고 아이콘이 없다. 창을 닫을 때와 페이지에서 캐릭터를 바꾸거나 떠날 때 쓴다.
+ *
+ * @example {confirming ? <UnsavedBossManageNotice saving={manage.saving} onSave={saveAndClose} onDiscard={close} onCancel={stay} /> : null}
+ */
+export function UnsavedBossManageNotice({
+  saving,
+  onSave,
+  onDiscard,
+  onCancel,
+}: {
+  readonly saving: boolean
+  readonly onSave: () => void
+  readonly onDiscard: () => void
+  readonly onCancel: () => void
+}) {
+  return (
+    <NoticeModal
+      title="저장하지 않은 변경이 있어요"
+      description="바꾼 내용을 저장할까요?"
+      action={{ label: '저장', busy: saving, onClick: onSave }}
+      secondary={{ label: '버리기', danger: true, onClick: onDiscard }}
+      onClose={onCancel}
+    />
+  )
+}
+
+/** 창과 페이지가 그리고 저장하는 값. 배선이 스토어 · 쿼리에서 읽어 넘긴다 */
 export interface BossManageSource
   extends Pick<BossSchedulerStore, 'partySizes' | 'partyShares' | 'manualTrackedByOcid' | 'saveBossManageDraft'> {
   /** 스케줄러가 받은 캐릭터 */
@@ -179,48 +217,59 @@ export interface BossManageSource
   readonly gradeContext: LoadedFeeContext | null
 }
 
-/** 주인이 있는 초안. 창은 캐릭터 하나를 다루지만 받기가 그 캐릭터를 바꿔도 앞 캐릭터의 초안이 얹히지 않게 주인을 든다 */
+/** 주인이 있는 초안. 받기가 캐릭터를 바꾸거나 페이지에서 다른 캐릭터를 골라도 앞 캐릭터의 초안이 얹히지 않게 주인을 든다 */
 type OwnedDraft = BossManageDraft & { readonly ocid: string }
 
-/**
- * 보스 관리 창. 앱의 보스 관리 화면과 같은 초안 · 저장이다. 카드의 `보스 관리` 로 열리고 그 카드의 캐릭터를 다룬다. 창에는 캐릭터를 바꾸는
- * 레일이 없다. 다른 캐릭터는 그 카드에서 연다.
- *
- * 수동 모드는 줄을 눌러 추적을 켜고 끄고, 켠 줄의 난이도와 파티를 고친다. 자동 모드는 추적 없이 파티만 정한다. 바꾼 것은 초안에 들고 바닥
- * `저장` 이 한 번에 저장한다. 누를 때마다 저장하면 그만큼 서버 동기화가 깨어난다. 저장하면 닫히고, 바꾼 것이 있는 채로 닫으려 하면 저장할지
- * 묻는다.
- *
- * 캐릭터 · 스케줄 관리 방법 · 추적 목록 · 파티 설정 · MVP 등급과 저장은 배선이 읽어 넘긴다.
- *
- * @example <BossManageModal ocid={ocid} source={source} onClose={close} />
- */
-export function BossManageModal({
-  ocid,
-  source,
-  onClose,
-}: {
+/** 주인이 있는 보기 상태. 초안과 같은 까닭으로 주인을 든다 */
+interface OwnedView {
   readonly ocid: string
-  readonly source: BossManageSource
-  readonly onClose: () => void
-}) {
+  readonly showAllBosses: boolean
+  /** 자동 모드에서 줄마다 어느 난이도의 파티를 고치는지. 추적이 아니라 저장하지 않는다 */
+  readonly autoDifficulty: Readonly<Record<string, BossDifficulty>>
+}
+
+/** 창 · 페이지가 그리는 초안과 저장 */
+export interface BossManage {
+  readonly content: BossManageContentView
+  /** 저장하지 않은 것이 있는지 */
+  readonly dirty: boolean
+  readonly saving: boolean
+  /** 바꾼 것을 한 번에 저장한다. 실패하면 쓰지 못한 것만 초안에 남고 `false` 다 */
+  readonly save: () => Promise<boolean>
+  /** 초안을 버린다. 페이지에서 버리고 다른 캐릭터로 갔다가 돌아와도 버린 것이 다시 얹히지 않는다 */
+  readonly discard: () => void
+  /** 목록 위에 띄우는 파티 인원 창 */
+  readonly overlay: ReactNode
+}
+
+/**
+ * 보스 관리의 초안과 저장. 앱의 보스 관리 화면과 같은 초안 · 저장이고 창과 페이지가 함께 쓴다.
+ *
+ * 수동 모드는 줄을 눌러 추적을 켜고 끄고, 켠 줄의 난이도와 파티를 고친다. 자동 모드는 추적 없이 파티만 정한다. 바꾼 것은 초안에 들고
+ * `저장` 이 한 번에 저장한다. 누를 때마다 저장하면 그만큼 서버 동기화가 깨어난다.
+ *
+ * @example const manage = useBossManage(ocid, source)
+ */
+export function useBossManage(ocid: string, source: BossManageSource): BossManage {
   // 보스 표가 서버 응답으로 덮이면 목록을 다시 만든다.
   useGameTable('bosses')
   const { characters, mode, gradeContext, partySizes, partyShares, manualTrackedByOcid, saveBossManageDraft } = source
   const nowMs = useNowMs(NOW_TICK_MS)
   const [draft, setDraft] = useState<OwnedDraft>({ ocid, ...EMPTY_BOSS_MANAGE_DRAFT })
-  const [showAllBosses, setShowAllBosses] = useState(false)
-  /** 자동 모드에서 줄마다 어느 난이도의 파티를 고치는지. 추적이 아니라 저장하지 않는다 */
-  const [autoDifficulty, setAutoDifficulty] = useState<Record<string, BossDifficulty>>({})
+  const [view, setView] = useState<OwnedView>({ ocid, showAllBosses: false, autoDifficulty: {} })
   const [partyFor, setPartyFor] = useState<{ readonly entry: BossEntry; readonly difficulty: BossDifficulty } | null>(null)
   const [saving, setSaving] = useState(false)
-  const [confirming, setConfirming] = useState(false)
+
+  const freshView: OwnedView = { ocid, showAllBosses: false, autoDifficulty: {} }
+  const { showAllBosses, autoDifficulty } = view.ocid === ocid ? view : freshView
+  const updateView = (change: (own: OwnedView) => OwnedView) => setView((current) => change(current.ocid === ocid ? current : freshView))
 
   const character = characters.find((candidate) => candidate.ocid === ocid) ?? null
   const stored = { items: manualTrackedByOcid[ocid] ?? [], partySizes, partyShares }
   const ownDraft: BossManageDraft = draft.ocid === ocid ? draft : EMPTY_BOSS_MANAGE_DRAFT
   const changes = changedBossManageDraft(ownDraft, stored)
   const dirty = hasBossManageChanges(changes)
-  // 창은 저장된 목록에 초안을 얹어 그린다. 저장 함수가 같은 함수로 얹어 쓴다.
+  // 저장된 목록에 초안을 얹어 그린다. 저장 함수가 같은 함수로 얹어 쓴다.
   const trackedItems = applyBossTrackingDraft(stored.items, ownDraft.tracking)
   // 저장하지 않은 초안까지 센다. 저장된 목록으로 세면 13개를 고른 뒤에야 막힌다.
   const trackedCount = countManualWeeklyBosses(trackedItems)
@@ -290,7 +339,7 @@ export function BossManageModal({
 
   function selectDifficulty(bossKey: string, difficulty: BossDifficulty): void {
     if (mode === 'manual') setTracking(bossKey, difficulty)
-    else setAutoDifficulty((current) => ({ ...current, [bossKey]: difficulty }))
+    else updateView((own) => ({ ...own, autoDifficulty: { ...own.autoDifficulty, [bossKey]: difficulty } }))
   }
 
   function editParty(bossKey: string): void {
@@ -345,39 +394,36 @@ export function BossManageModal({
     }
   }
 
-  function requestClose(): void {
-    if (dirty) setConfirming(true)
-    else onClose()
-  }
-
   const partySetting = partyFor === null ? null : partySettingOf(partySizeKey(ocid, partyFor.entry.key, partyFor.difficulty))
 
-  return (
-    <>
-      <BossManageWindow
-        head={
-          character === null
-            ? null
-            : {
-                name: character.characterName,
-                level: character.level ?? null,
-                imageUrl: character.imageUrl ?? null,
-                worldKey: character.worldKey ?? null,
-                unavailable,
-              }
-        }
-        showAll={mode === 'auto' && !unavailable ? { on: showAllBosses, onToggle: () => setShowAllBosses((on) => !on) } : null}
-        sections={sections}
-        notice={unavailable ? <CharacterUnavailableNotice /> : undefined}
-        onToggle={toggle}
-        onSelectDifficulty={selectDifficulty}
-        onEditParty={editParty}
-        canSave={dirty}
-        saving={saving}
-        onSave={() => void save().then((saved) => saved && onClose())}
-        onClose={requestClose}
-      />
-      {partyFor === null || partySetting === null ? null : (
+  return {
+    content: {
+      head:
+        character === null
+          ? null
+          : {
+              name: character.characterName,
+              level: character.level ?? null,
+              imageUrl: character.imageUrl ?? null,
+              worldKey: character.worldKey ?? null,
+              unavailable,
+            },
+      showAll: mode === 'auto' && !unavailable ? { on: showAllBosses, onToggle: () => updateView((own) => ({ ...own, showAllBosses: !own.showAllBosses })) } : null,
+      sections,
+      notice: unavailable ? <CharacterUnavailableNotice /> : undefined,
+      onToggle: toggle,
+      onSelectDifficulty: selectDifficulty,
+      onEditParty: editParty,
+    },
+    dirty,
+    saving,
+    save,
+    discard: () => {
+      setDraft({ ocid, ...EMPTY_BOSS_MANAGE_DRAFT })
+      setView(freshView)
+    },
+    overlay:
+      partyFor === null || partySetting === null ? null : (
         <PartySizeModal
           bossKey={partyFor.entry.key}
           bossName={partyFor.entry.name}
@@ -392,22 +438,56 @@ export function BossManageModal({
           onApply={applyParty}
           onClose={() => setPartyFor(null)}
         />
-      )}
+      ),
+  }
+}
+
+/**
+ * 보스 관리 창. 카드의 `보스 관리` 로 열리고 그 카드의 캐릭터를 다룬다. 창에는 캐릭터를 바꾸는 레일이 없다. 다른 캐릭터는 그 카드에서 연다.
+ * 저장하면 닫히고, 바꾼 것이 있는 채로 닫으려 하면 저장할지 묻는다. 초안 · 저장은 보스 관리 페이지와 같은 `useBossManage` 다.
+ *
+ * 캐릭터 · 스케줄 관리 방법 · 추적 목록 · 파티 설정 · MVP 등급과 저장은 배선이 읽어 넘긴다.
+ *
+ * @example <BossManageModal ocid={ocid} source={source} onClose={close} />
+ */
+export function BossManageModal({
+  ocid,
+  source,
+  onClose,
+}: {
+  readonly ocid: string
+  readonly source: BossManageSource
+  readonly onClose: () => void
+}) {
+  const manage = useBossManage(ocid, source)
+  const [confirming, setConfirming] = useState(false)
+
+  function requestClose(): void {
+    if (manage.dirty) setConfirming(true)
+    else onClose()
+  }
+
+  return (
+    <>
+      <BossManageWindow
+        {...manage.content}
+        canSave={manage.dirty}
+        saving={manage.saving}
+        onSave={() => void manage.save().then((saved) => saved && onClose())}
+        onClose={requestClose}
+      />
+      {manage.overlay}
       {confirming ? (
-        <NoticeModal
-          title="저장하지 않은 변경이 있어요"
-          description="바꾼 내용을 저장할까요?"
-          action={{
-            label: '저장',
-            busy: saving,
-            onClick: () =>
-              void save().then((saved) => {
-                setConfirming(false)
-                if (saved) onClose()
-              }),
-          }}
-          secondary={{ label: '버리기', danger: true, onClick: onClose }}
-          onClose={() => setConfirming(false)}
+        <UnsavedBossManageNotice
+          saving={manage.saving}
+          onSave={() =>
+            void manage.save().then((saved) => {
+              setConfirming(false)
+              if (saved) onClose()
+            })
+          }
+          onDiscard={onClose}
+          onCancel={() => setConfirming(false)}
         />
       ) : null}
     </>

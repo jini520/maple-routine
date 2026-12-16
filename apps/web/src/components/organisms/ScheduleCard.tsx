@@ -113,9 +113,12 @@ export function TileGroups({ children }: { readonly children: ReactNode }) {
   return <div className="flex flex-wrap gap-x-5 gap-y-3">{children}</div>
 }
 
+/** 묶음 자리 1016 에 한 줄로 드는 타일 수. 136 × 7 과 사이 8 × 6 이 1000 이고, 8개는 1144 라 넘친다 */
+const ONE_ROW_TILES = 7
+
 /**
- * 묶음 하나. 제목 줄 아래 타일을 두 줄로 놓는다. 왼쪽에서 오른쪽으로 채우고 다음 줄로 넘어가서, 열 수는 타일 수의 절반을 올린 값이고
- * 홀수면 첫 줄이 하나 길다.
+ * 묶음 하나. 제목 줄 아래 타일을 7개까지는 한 줄로, 8개부터는 두 줄로 놓는다. 두 줄은 왼쪽에서 오른쪽으로 채우고 다음 줄로 넘어가서,
+ * 열 수는 타일 수의 절반을 올린 값이고 홀수면 첫 줄이 하나 길다.
  *
  * @example <TileGroup label="그란디스" count="6/8" tiles={items.map((item) => <ScheduleTile … />)} />
  */
@@ -133,11 +136,15 @@ export function TileGroup({
   return (
     <section className="flex shrink-0 flex-col gap-1.5">
       <GroupHeader label={label} count={count} trailing={trailing} />
-      <div className="grid auto-rows-[74px] gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, Math.ceil(tiles.length / 2))}, 136px)` }}>
+      <div className="grid auto-rows-[74px] gap-2" style={{ gridTemplateColumns: `repeat(${columnsOf(tiles.length)}, 136px)` }}>
         {tiles}
       </div>
     </section>
   )
+}
+
+function columnsOf(count: number): number {
+  return count <= ONE_ROW_TILES ? Math.max(1, count) : Math.ceil(count / 2)
 }
 
 /**

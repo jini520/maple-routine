@@ -19,7 +19,7 @@ const AD_SCRIPT = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.j
 
 /**
  * 광고를 띄우는 페이지의 HTML 파일 이름(`.html` 뺌). `src/features/ads/ad-placement.ts` 의 `AD_PATHS` 와 같아야 한다. 다른 HTML(넥슨 로그인에서
- * 돌아오는 페이지 · 설정 · 404)에 광고 스크립트가 있으면 잡는다
+ * 돌아오는 페이지 · 설정 · 보스 관리 · 404)에 광고 스크립트가 있으면 잡는다
  */
 export const AD_PAGES = [
   'index',
