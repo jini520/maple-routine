@@ -31,6 +31,47 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 **문서끼리는 번호로 가리킨다**(`[[ADR-NNN]]`). 번호가 붙을 때마다 파일 이름이 바뀌므로 경로로
 걸면 링크가 끊어진다. 번호는 파일 이름이 바뀌어도 남는다.
 
+## 옮긴 번호
+
+한 파일을 나누면 그 파일에 붙어 있던 번호가 새 파일로 옮겨 간다. 나누기 전에 딴 main · release 는 다음 출시까지 옛 파일 이름을
+갖고 있어서, 번호 스크립트가 같은 번호를 서로 다른 파일이 쓴다고 본다. 옮긴 번호를 여기 적으면 스크립트가 옛 파일의 그 번호를
+새 파일의 것으로 센다([[ADR-188]] 결정 8). 파일 이름은 `카테고리_기능` 으로 적는다.
+
+| 번호 | 옛 파일 | 새 파일 |
+|---|---|---|
+| ADR-350 | `design-system_web-screens` | `utility_web-page` |
+| ADR-364 | `design-system_web-screens` | `boss-scheduler_web-page` |
+| ADR-396 | `design-system_web-screens` | `today_web-page` |
+| ADR-399 | `design-system_web-screens` | `boss-scheduler_web-page` |
+| ADR-400 | `design-system_web-screens` | `boss-profit_web-page` |
+| ADR-402 | `design-system_web-screens` | `boss-profit_web-page` |
+| ADR-403 | `design-system_web-screens` | `boss-profit_web-page` |
+| ADR-404 | `design-system_web-screens` | `cashbook_web-page` |
+| ADR-405 | `design-system_web-screens` | `cashbook_web-page` |
+| ADR-407 | `design-system_web-screens` | `cashbook_web-page` |
+| ADR-408 | `design-system_web-screens` | `cashbook_web-page` |
+| ADR-409 | `design-system_web-screens` | `cashbook_web-page` |
+| ADR-410 | `design-system_web-screens` | `cashbook_web-page` |
+| ADR-411 | `design-system_web-screens` | `trade-history_web-page` |
+| ADR-412 | `design-system_web-screens` | `stats_web-page` |
+| ADR-413 | `design-system_web-screens` | `utility_web-page` |
+| ADR-414 | `design-system_web-screens` | `utility_web-page` |
+| ADR-415 | `design-system_web-screens` | `utility_web-page` |
+| ADR-416 | `design-system_web-screens` | `settings_web-page` |
+| ADR-417 | `design-system_web-screens` | `settings_web-page` |
+| ADR-418 | `design-system_web-screens` | `settings_web-page` |
+| ADR-419 | `design-system_web-screens` | `settings_web-page` |
+| ADR-420 | `design-system_web-screens` | `settings_web-page` |
+| ADR-422 | `design-system_web-screens` | `inventory_web-page` |
+| ADR-427 | `design-system_web-screens` | `app-entry_web-entry` |
+| ADR-453 | `design-system_web-screens` | `app-entry_web-entry` |
+| ADR-458 | `design-system_web-screens` | `app-entry_web-landing` |
+| ADR-459 | `design-system_web-screens` | `party-appointments_web-page` |
+| ADR-467 | `design-system_web-screens` | `boss-profit_web-page` |
+| ADR-475 | `design-system_web-screens` | `today_web-page` |
+| ADR-488 | `design-system_web-screens` | `utility_web-page` |
+| ADR-490 | `design-system_web-screens` | `utility_web-page` |
+
 ## 상태
 
 | 배지 | 뜻 |
@@ -215,7 +256,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-160+200+477](./adr/ADR-160+200+477_cashbook_exclusions.md) | 🟢 | cashbook | 강화 장비 줄 비용 보정과 0 보정으로 빼기 |
 | [ADR-161+202+293](./adr/ADR-161+202+293_cashbook_account-records.md) | 🟢 | cashbook | 가계부 메이플 ID 기록 |
 | [ADR-187+213+216+278+281+330](./adr/ADR-187+213+216+278+281+330_game-data_item-catalog.md) | 🟢 | game-data | 서버 아이템 표와 그림 연결 · 관리 화면 · 고르기 목록 칸 · 묶음 표 |
-| [ADR-188+260+269+321+340+347+431+457+460+461](./adr/ADR-188+260+269+321+340+347+431+457+460+461_release_branches.md) | 🟢 | release | 브랜치 전략(main · develop · release · hotfix)과 ADR 번호 받기, 사용자에게 묻기 전에 확인할 것, 버전의 역할과 릴리즈 대기 단계, 찾은 잘못을 그 자리에서 고치기, 전제가 바뀌면 옛 말로 찾아 고치기, 구현 전의 일은 미구현 ADR 에만 적기, 구현 뒤 코드 리뷰, 화면을 바꾸는 작업의 순서, 작업 중에 만드는 파일은 외장 SSD 에 두고 끝나면 지우기, 머지하면 GitHub 가 작업 브랜치를 지우기, 작업 하나의 차례와 보고 형태 |
+| [ADR-188+260+269+321+340+347+431+457+460+461+494](./adr/ADR-188+260+269+321+340+347+431+457+460+461+494_release_branches.md) | 🟢 | release | 브랜치 전략(main · develop · release · hotfix)과 ADR 번호 받기, 사용자에게 묻기 전에 확인할 것, 버전의 역할과 릴리즈 대기 단계, 찾은 잘못을 그 자리에서 고치기, 전제가 바뀌면 옛 말로 찾아 고치기, 구현 전의 일은 미구현 ADR 에만 적기, 구현 뒤 코드 리뷰, 화면을 바꾸는 작업의 순서, 작업 중에 만드는 파일은 외장 SSD 에 두고 끝나면 지우기, 머지하면 GitHub 가 작업 브랜치를 지우기, 작업 하나의 차례와 보고 형태 |
 | [ADR-191+230](./adr/ADR-191+230_design-system_screen-size.md) | 🟢 | design-system | 태블릿과 접는 폰 외부 화면의 배치 |
 | [ADR-209+291+351](./adr/ADR-209+291+351_inventory_items.md) | 🟢 | inventory | 인벤토리 |
 | [ADR-228](./adr/ADR-228_trade-history_page.md) | 🟢 | trade-history | 거래 내역 |
