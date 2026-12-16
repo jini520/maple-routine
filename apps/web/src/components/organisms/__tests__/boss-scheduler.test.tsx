@@ -1,5 +1,5 @@
 // 웹 보스 스케줄러. 앱과 같은 목록 계산(core `boss-cards` · `manage-list`)을 캐릭터마다 가로 한 줄 판과 720 관리 창에 펼칠 때 웹에서 정한
-// 것을 본다. 보스 타일의 인원 큰 숫자 · `마감` 글자 · 완료 모서리 · 난이도 배지 크기, 판의 세 가지 안내, 관리 창의 고른 수 배지 · 흐린 줄 ·
+// 것을 본다. 판의 묶음 차례, 보스 타일의 인원 큰 숫자 · `마감` 글자 · 완료 모서리 · 난이도 배지 크기, 판의 세 가지 안내, 관리 창의 고른 수 배지 · 흐린 줄 ·
 // 자동 모드의 `모든 보스 보기`, 파티 인원 창의 분배 방식마다 서는 줄, 관리 창이 스토어 · 쿼리 없이 배선이 넘긴 값으로 그리는 것이다.
 import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
 import type { PartyShares } from '@maple-routine/core/lib/boss/party-shares'
@@ -101,6 +101,21 @@ describe('본문', () => {
     const markup = body(card({ kind: 'unavailable' }))
     expect(markup).not.toContain('추적할 보스가 없습니다')
     expect(markup).toContain('보스 관리')
+  })
+
+  it('판의 묶음은 core 가 준 차례(월간 → 주간)와 관계없이 주간 · 월간 차례다', () => {
+    const row: BossRowView = { key: 'row', name: '스우', difficulty: 'hard', portraitAssetId: null, partySize: undefined, status: null, editable: true }
+    const markup = body(
+      card({
+        kind: 'list',
+        sections: [
+          { cycle: 'monthly', label: '월간', count: null, season: null, rows: [{ ...row, key: 'black-mage', name: '검은 마법사' }] },
+          { cycle: 'weekly', label: '주간', count: '0/12', season: null, rows: [row] },
+        ],
+      }),
+    )
+    expect(markup.indexOf('>주간</span>')).toBeGreaterThan(-1)
+    expect(markup.indexOf('>주간</span>')).toBeLessThan(markup.indexOf('>월간</span>'))
   })
 
   it('주간 제목 끝에 처치 수와 시즌 배지가 선다', () => {
