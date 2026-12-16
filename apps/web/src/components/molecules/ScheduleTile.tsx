@@ -55,7 +55,7 @@ export function ScheduleTile({
   children,
   action,
 }: {
-  /** 바탕 그림. 관리 창 줄과 같은 자른 그림과 자리다. `null` 이면 그림 없는 타일이다 */
+  /** 바탕 그림. 서버가 타일 모양으로 자른 그림이고, 없으면 관리 창 줄과 같은 카드 그림과 자리다. `null` 이면 그림 없는 타일이다 */
   readonly art: { readonly image: ImageAssetRef | null; readonly crop: ImageCrop } | null
   readonly mark: TileMark | null
   readonly meta: ReactNode

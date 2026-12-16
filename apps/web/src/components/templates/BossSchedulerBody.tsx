@@ -1,7 +1,7 @@
 'use client'
 
 import { BOSS_CARD_STATUS_LABEL, type BossCardStatus, type WeeklySeasonState } from '@maple-routine/core/features/boss-scheduler/boss-cards'
-import { bossPortraitArt } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitTileArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { PartyFilter } from '@maple-routine/core/features/boss-scheduler/store'
 import type { BossCycle, BossDifficulty } from '@maple-routine/core/types'
 import type { FaqSheetContent } from '@maple-routine/core/types/faq'
@@ -139,7 +139,7 @@ function BossTile({ row, onEdit }: { readonly row: BossRowView; readonly onEdit:
   const party = row.partySize !== undefined && row.partySize > 1 ? row.partySize : null
   return (
     <ScheduleTile
-      art={bossPortraitArt(row.portraitAssetId)}
+      art={bossPortraitTileArt(row.portraitAssetId)}
       mark={row.status === 'complete' ? { tone: 'complete', label: BOSS_CARD_STATUS_LABEL.complete } : null}
       meta={
         <>

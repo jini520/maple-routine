@@ -25,7 +25,7 @@ core 소스(`packages/core/`)
 |---|---|
 | `features/content-scheduler/content-lists.ts` | 탭마다 카드에 그릴 묶음 목록(`characterContentList` · `sharedContentList`)과 컨텐츠 관리의 묶음(`contentManageGroups`). 앱 화면과 웹 페이지가 같은 함수로 목록을 만든다 |
 | `features/content-scheduler/content-status.ts` | 카드 한 줄의 이름 · 상태 배지 · 진행률 바 · 그림 여부(`dailyContentStatus` · `weeklyContentStatus`). 무릉도장 · 성실한 조사 · 에픽 던전 `마감` 의 예외도 여기서 가른다 |
-| `features/content-scheduler/content-art.ts` | 컨텐츠 표 줄의 그림(배경 · 아이콘 · 자르기)과 줄 앞의 작은 그림(`contentIconOf`). 스케줄러 카드 · 관리 줄 · today 남은 스케줄이 함께 쓴다 |
+| `features/content-scheduler/content-art.ts` | 컨텐츠 표 줄의 그림(배경 · 아이콘 · 자르기)과 줄 앞의 작은 그림(`contentIconOf`), 웹 타일의 그림(`contentTileArtOf`). 스케줄러 카드 · 관리 줄 · today 남은 스케줄이 함께 쓴다 |
 | `features/content-scheduler/content-completion.ts` | 완료 판정과 링 진행률. 카드의 완료 배지, today 의 남은 스케줄, 미완료 스케줄 알림도 이 파일을 쓴다 |
 | `features/content-scheduler/content-groups.ts` | 목록의 카테고리 묶음과 묶음 제목 옆 수. 수는 링과 같은 함수로 세고 에픽 던전만 주간 한도가 분모다 |
 | `features/content-scheduler/manage-draft.ts` | 컨텐츠 관리의 초안. 줄 누르기(`toggledContentManageDraft` · `toggledSharedManageDraft`), 저장된 목록에 얹기, 바꾼 것 고르기. 앱 화면 · 웹 창 · 저장 함수가 같이 쓴다 |
@@ -249,7 +249,7 @@ rail 칸이고, 얼굴은 그 메이플 ID 의 추적 캐릭터 가운데 레벨
 
 | 부분 | 내용 |
 |---|---|
-| 판 | 136 × 74, 둘레 12, 바탕 `media-surface`. 관리 창 줄과 같은 자른 그림과 자리(`cropBackground`)를 50% 로 깔고 위에서 아래로 흐려진다(위 22% 까지 또렷하고 80% 에서 사라짐). 안쪽 여백 위아래 6 · 좌우 7 |
+| 판 | 136 × 74, 둘레 12, 바탕 `media-surface`. 서버가 타일 모양으로 자른 그림(없으면 관리 창 줄과 같은 그림과 자리)을 50% 로 깔고 위에서 아래로 흐려진다(위 22% 까지 또렷하고 80% 에서 사라짐). 안쪽 여백 위아래 6 · 좌우 7 |
 | 이름 | 왼쪽 아래. 지역 아이콘 16 을 첫 줄 왼쪽에 붙인다. 지역이 있으면 지역(`text-11` 흐린 글자) / 내용(`text-xs font-semibold`) 두 줄, 없으면 이름 한 줄. 줄마다 넘치면 말줄임표 |
 | 오른쪽 위 줄 | 높이 23. 오른쪽에 횟수 글자, 또는 `진행 불가` · `마감`(`text-11 font-bold` 흐린 글자) |
 | 모서리 | 오른쪽 위 24 직각삼각형. 완료는 `media-done-ink` 와 흰 체크(10), 진행 중은 `third` 와 흰 점(5) |
