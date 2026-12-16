@@ -265,7 +265,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-286](./adr/ADR-286_persistence_device-conversion.md) | 🟢 | persistence | 1.1.0 기기 변환 |
 | [ADR-307+325+337+344+383+389+390+393+424+426+471](./adr/ADR-307+325+337+344+383+389+390+393+424+426+471_architecture_web.md) | ⚪ | architecture | PC 웹 버전 |
 | [ADR-331](./adr/ADR-331_content-scheduler_shared-tab.md) | 🟢 | content-scheduler | 컨텐츠 스케줄러의 공유 탭과 `일일` 이름 |
-| [ADR-335+341+342+353+356+366+369+378+394+397+398+432+433+434+436+438+440+442+476+478+480+486+491+492](./adr/ADR-335+341+342+353+356+366+369+378+394+397+398+432+433+434+436+438+440+442+476+478+480+486+491+492_design-system_web-screens.md) | ⚪ | design-system | PC 웹 화면 디자인 공통 규칙 |
+| [ADR-335+341+342+353+356+366+369+378+394+397+398+432+433+434+436+438+440+442+476+478+480+486+491+492+500](./adr/ADR-335+341+342+353+356+366+369+378+394+397+398+432+433+434+436+438+440+442+476+478+480+486+491+492+500_design-system_web-screens.md) | ⚪ | design-system | PC 웹 화면 디자인 공통 규칙 |
 | [ADR-350+413+414+415+488+490](./adr/ADR-350+413+414+415+488+490_utility_web-page.md) | ⚪ | utility | PC 웹 유틸리티 화면 |
 | [ADR-364+399](./adr/ADR-364+399_boss-scheduler_web-page.md) | ⚪ | boss-scheduler | PC 웹 보스 스케줄러 화면 |
 | [ADR-396+475+496+501](./adr/ADR-396+475+496+501_today_web-page.md) | ⚪ | today | PC 웹 today 화면 · 대표 캐릭터 동작 |
@@ -273,8 +273,8 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-404+405+407+408+409+410](./adr/ADR-404+405+407+408+409+410_cashbook_web-page.md) | ⚪ | cashbook | PC 웹 가계부 화면 |
 | [ADR-411](./adr/ADR-411_trade-history_web-page.md) | ⚪ | trade-history | PC 웹 거래 내역 화면 |
 | [ADR-412](./adr/ADR-412_stats_web-page.md) | ⚪ | stats | PC 웹 통계 화면 |
-| [ADR-416+417+418+419+420](./adr/ADR-416+417+418+419+420_settings_web-page.md) | ⚪ | settings | PC 웹 더보기 · 설정 화면 |
-| [ADR-422](./adr/ADR-422_inventory_web-page.md) | ⚪ | inventory | PC 웹 인벤토리 창 |
+| [ADR-416+417+418+419+420+498](./adr/ADR-416+417+418+419+420+498_settings_web-page.md) | ⚪ | settings | PC 웹 더보기 · 설정 화면 |
+| [ADR-422+499](./adr/ADR-422+499_inventory_web-page.md) | ⚪ | inventory | PC 웹 인벤토리 창 |
 | [ADR-427+453](./adr/ADR-427+453_app-entry_web-entry.md) | ⚪ | app-entry | PC 웹 로그인 · 온보딩 창 |
 | [ADR-458](./adr/ADR-458_app-entry_web-landing.md) | ⚪ | app-entry | PC 웹 비로그인 홈 |
 | [ADR-459+495](./adr/ADR-459+495_party-appointments_web-page.md) | ⚪ | party-appointments | PC 웹 파티 스케줄 화면 |

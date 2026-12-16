@@ -87,7 +87,7 @@ function NoAccounts({ manage, onBackToSignIn }: { readonly manage: CharacterMana
     : // 이 키로는 앞으로 갈 수 없다는 것을 알리는 길이 이것 하나다. 확인을 누르면 로그인으로 돌아간다.
       { label: 'API 키 다시 입력', onClick: () => useAuthStore.getState().noticeApiKeyIssue('invalid') }
   return (
-    <div className="flex min-h-[280px] flex-col items-center justify-center gap-4">
+    <div className="flex min-h-[280px] flex-1 flex-col items-center justify-center gap-4">
       <span className="flex size-16 items-center justify-center rounded-full bg-accent-soft text-accent">
         <MapleLeaf size={30} />
       </span>
@@ -104,12 +104,12 @@ function NoAccounts({ manage, onBackToSignIn }: { readonly manage: CharacterMana
   )
 }
 
-/** 선택된 캐릭터 칸. 손잡이를 끌거나 손잡이에서 위 · 아래 화살표로 순서를 바꾼다 */
+/** 선택된 캐릭터 칸. 손잡이를 끌거나 손잡이에서 위 · 아래 화살표로 순서를 바꾼다. 칸 전체가 구른다 */
 function SelectedCard({ manage }: { readonly manage: CharacterManageController }) {
   const [dragging, setDragging] = useState<number | null>(null)
   const views = manage.selectedViews
   return (
-    <section aria-label="선택된 캐릭터" className="flex min-w-0 flex-1 flex-col gap-1.5 rounded-[14px] bg-field px-1.5 pb-2">
+    <section aria-label="선택된 캐릭터" className="flex min-w-0 flex-1 flex-col gap-1.5 overflow-y-auto rounded-[14px] bg-field px-1.5 pb-2">
       <div className="flex items-center justify-between px-2.5 pt-3 pb-[5px]">
         <h3 className="text-sm font-bold text-text">선택된 캐릭터</h3>
         <span className="text-xs font-bold text-accent-ink">{manage.selectedOcids.length}개</span>
@@ -196,51 +196,62 @@ function SelectedCard({ manage }: { readonly manage: CharacterManageController }
   )
 }
 
-/** 캐릭터 추가 칸. 메이플 ID 를 고르고, 그 ID 의 아직 고르지 않은 캐릭터를 누르면 왼쪽으로 옮긴다 */
+/**
+ * 캐릭터 추가 칸. 메이플 ID 를 고르고, 그 ID 의 아직 고르지 않은 캐릭터를 누르면 왼쪽으로 옮긴다. 메이플 ID 고르개 아래만 구른다. 고르개가
+ * 스크롤 상자에 들면 고르개 얼굴의 머리가 칸 위 끝에서 잘린다.
+ */
 function AddCard({ manage }: { readonly manage: CharacterManageController }) {
   return (
-    <section aria-label="캐릭터 추가" className="flex min-w-0 flex-1 flex-col gap-2 rounded-[14px] bg-field px-3 pt-3 pb-2">
+    <section aria-label="캐릭터 추가" className="flex min-w-0 flex-1 flex-col gap-2 rounded-[14px] bg-field pt-3 pb-2">
       {manage.isAccountsLoading && manage.accounts.length === 0 ? (
-        <Waiting label="메이플 ID 를 불러오고 있어요" />
+        <div className="px-3">
+          <Waiting label="메이플 ID 를 불러오고 있어요" />
+        </div>
       ) : manage.accounts.length === 0 ? (
-        <AccountsError manage={manage} />
+        <div className="px-3">
+          <AccountsError manage={manage} />
+        </div>
       ) : (
         <>
           {manage.selectedAccountId === null ? null : (
-            <AccountSelect
-              accounts={manage.accounts}
-              groupOf={manage.accountGroups}
-              selectedAccountId={manage.selectedAccountId}
-              portraitByAccountId={manage.portraitByAccountId}
-              onSelect={manage.selectAccount}
-            />
+            <div className="shrink-0 px-3">
+              <AccountSelect
+                accounts={manage.accounts}
+                groupOf={manage.accountGroups}
+                selectedAccountId={manage.selectedAccountId}
+                portraitByAccountId={manage.portraitByAccountId}
+                onSelect={manage.selectAccount}
+              />
+            </div>
           )}
-          <h3 className="px-1 pt-1.5 text-sm font-bold text-text">캐릭터 추가</h3>
-          <CandidateNotice manage={manage} />
-          {manage.candidates.length === 0 ? null : (
-            <ul className="flex flex-col gap-1.5">
-              {manage.candidates.map((entry) => (
-                <li key={entry.ocid}>
-                  {/* 누르는 것은 줄 전체다. 더하기는 표시일 뿐이다. */}
-                  <button
-                    type="button"
-                    aria-label={`${entry.name} 추가`}
-                    onClick={() => manage.addCharacter(entry.ocid)}
-                    className={`${ROW_CLASS} hover:bg-hover`}
-                  >
-                    <CharacterRow
-                      name={entry.name}
-                      level={entry.level}
-                      jobClass={entry.jobClass}
-                      worldKey={entry.worldKey}
-                      imageUrl={entry.imageUrl}
-                      trailing={<Plus size={20} strokeWidth={2} className="mx-1 shrink-0 text-text-muted" aria-hidden="true" />}
-                    />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3">
+            <h3 className="px-1 pt-1.5 text-sm font-bold text-text">캐릭터 추가</h3>
+            <CandidateNotice manage={manage} />
+            {manage.candidates.length === 0 ? null : (
+              <ul className="flex flex-col gap-1.5">
+                {manage.candidates.map((entry) => (
+                  <li key={entry.ocid}>
+                    {/* 누르는 것은 줄 전체다. 더하기는 표시일 뿐이다. */}
+                    <button
+                      type="button"
+                      aria-label={`${entry.name} 추가`}
+                      onClick={() => manage.addCharacter(entry.ocid)}
+                      className={`${ROW_CLASS} hover:bg-hover`}
+                    >
+                      <CharacterRow
+                        name={entry.name}
+                        level={entry.level}
+                        jobClass={entry.jobClass}
+                        worldKey={entry.worldKey}
+                        imageUrl={entry.imageUrl}
+                        trailing={<Plus size={20} strokeWidth={2} className="mx-1 shrink-0 text-text-muted" aria-hidden="true" />}
+                      />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </>
       )}
     </section>
@@ -263,7 +274,8 @@ function AccountsError({ manage }: { readonly manage: CharacterManageController 
  * 캐릭터 설정 창의 본문. 앱의 `CharacterManageBody` 를 넓은 창에 맞게 두 열로 놓았다. 왼쪽은 고른 캐릭터(순서 · 대표 · 빼기), 오른쪽은
  * 메이플 ID 고르개와 더할 후보다. 상태와 규칙은 앱과 같은 `useCharacterManage` 가 든다.
  *
- * 대기와 실패는 오른쪽에만 그린다. 왼쪽은 기기에 둔 값으로 그려 메이플 ID 를 바꿔도 흔들리지 않는다.
+ * 대기와 실패는 오른쪽에만 그린다. 왼쪽은 기기에 둔 값으로 그려 메이플 ID 를 바꿔도 흔들리지 않는다. 창이 높이를 정해 두고 두 칸이
+ * 따로 구르므로, 본문은 창의 남은 높이를 채운다.
  *
  * @example <CharacterSetupColumns manage={manage} onBackToSignIn={back} />
  */
@@ -279,7 +291,7 @@ export function CharacterSetupColumns({
     return <NoAccounts manage={manage} onBackToSignIn={onBackToSignIn} />
   }
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex min-h-0 flex-1 items-stretch gap-3">
       <SelectedCard manage={manage} />
       <AddCard manage={manage} />
     </div>

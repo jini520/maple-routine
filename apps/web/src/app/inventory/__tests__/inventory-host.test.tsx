@@ -154,11 +154,12 @@ describe('웹 인벤토리 창의 배선', () => {
     expect(place()).toContain('bottom-7')
   })
 
-  it('상단 바의 얼굴은 대표 캐릭터이고 설정의 캐릭터 관리 창으로 가는 링크다', () => {
-    const link = query('a[aria-label="캐릭터 관리"]')
+  // 주소를 바꾸지 않고 보던 페이지 위에 창을 연다. 여는 것은 `character-manage-entry.test.tsx` 가 본다.
+  it('상단 바의 얼굴은 대표 캐릭터이고 링크가 아닌 단추다', () => {
+    const face = query('button[aria-label="캐릭터 관리"]')
 
-    expect(link?.getAttribute('href')).toBe('/settings/app#characters')
-    expect(link?.querySelector('img')?.getAttribute('alt')).toBe('낮잠곰')
+    expect(query('a[aria-label="캐릭터 관리"]')).toBeNull()
+    expect(face?.querySelector('img')?.getAttribute('alt')).toBe('낮잠곰')
   })
 
   // 셸은 로그아웃하면 창의 층을 내린다. 다음에 로그인한 사람에게 앞 사람이 옮긴 자리 · 열린 창이 남지 않게 한다.

@@ -111,7 +111,7 @@ describe('본문', () => {
   it('카드가 있으면 전체 · 솔로 · 파티 필터가 서고, 캐릭터가 없으면 필터 없이 고르러 가는 안내다', () => {
     expect(body(card({ kind: 'pending' }))).toContain('role="radiogroup"')
     const empty = body({ kind: 'no-characters' })
-    expect(empty).toContain('href="/settings/app#characters"')
+    expect(empty).toContain('캐릭터 선택하기</button>')
     expect(empty).not.toContain('role="radiogroup"')
   })
 
@@ -347,7 +347,7 @@ describe('보스 관리 페이지', () => {
   })
 
   it('추적 캐릭터가 없으면 고르러 가는 안내이고, 불러오는 동안은 불러오는 판이다', () => {
-    expect(page({ kind: 'no-characters' })).toContain('href="/settings/app#characters"')
+    expect(page({ kind: 'no-characters' })).toContain('캐릭터 선택하기</button>')
     expect(page({ kind: 'loading' })).toContain('불러오고 있어요')
   })
 })

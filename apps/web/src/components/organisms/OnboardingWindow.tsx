@@ -23,7 +23,8 @@ const WIDE_FRAME_CLASS = `h-[640px] ${FRAME_CLASS}`
  * 따르는 480 이다. 같은 폭의 단계끼리는 창의 크기와 자리가 그대로다.
  *
  * 마쳐야 앱이 열려 닫기 X 가 없고 창 밖을 눌러도 닫히지 않는다. 위는 `‹` · 제목 · `자주 묻는 질문` 한 줄과 그 아래 설명, 아래는 주
- * 버튼이고 그 사이의 내용만 창 안에서 스크롤한다.
+ * 버튼이고 그 사이의 내용만 창 안에서 스크롤한다. 720 은 캐릭터 설정의 두 칸이 따로 굴러 본문을 굴리지 않는다. 본문이 통째로 구르면
+ * 메이플 ID 고르개 얼굴의 머리가 본문 끝에서 잘린다.
  *
  * @example
  * <OnboardingWindow title="관리할 캐릭터를 선택해주세요" description="…" onBack={back} onOpenFaq={openFaq} action={{ label: '계속하기', onClick: next }}>…</OnboardingWindow>
@@ -62,7 +63,11 @@ export function OnboardingWindow({
         )}
       </div>
       <p className="shrink-0 text-sm break-keep text-text-muted">{description}</p>
-      <div className="-mr-4 min-h-0 flex-1 overflow-y-auto pr-4">{children}</div>
+      {width === 720 ? (
+        <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      ) : (
+        <div className="-mr-4 min-h-0 flex-1 overflow-y-auto pr-4">{children}</div>
+      )}
       <Button variant="primary" onClick={action.onClick} disabled={action.disabled} busy={action.busy} className="h-[43px] w-full shrink-0">
         {action.label}
       </Button>

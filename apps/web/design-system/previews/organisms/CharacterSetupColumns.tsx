@@ -23,7 +23,8 @@ const SELECTED: DemoCharacter[] = [ADELE, KANG_EUNHO, JINGYEOK_CANNON]
 
 const ON_FIRST_ID = DEMO_CHARACTERS.filter((character) => character.mapleId === DEMO_MAPLE_ID)
 
-const MANAGE: CharacterManageController = {
+/** 두 메이플 ID 의 캐릭터 관리. 캐릭터 관리 창 카드도 같은 값을 쓴다 */
+export const MANAGE: CharacterManageController = {
   accounts: ACCOUNTS,
   accountGroups: {},
   portraitByAccountId: PORTRAITS,
