@@ -71,7 +71,7 @@ describe('보스 타일', () => {
     expect(markup.indexOf('마감')).toBeLessThan(markup.indexOf('>3</span>'))
   })
 
-  it('완료는 왼쪽 위에 Kalam `CLEAR` 를 두고 그림을 14%, 글자를 45% 로 흐린다. 완료 아닌 타일은 표시가 없고 그림을 흐리지 않는다', () => {
+  it('완료는 왼쪽 위에 Kalam `CLEAR` 를 두고 그림을 14%, 글자를 45% 로 흐린다. 완료 아닌 타일은 표시가 없고 그림을 흐리지 않으며, 오른쪽 위 인원 뒤에 그늘을 깐다', () => {
     const fixture = assetFilesTable.get()
     const sha = 'f'.repeat(64)
     const tile = { id: 'cut:boss_portrait_tile:lotus-art', file: `${sha}.webp`, sha256: sha, sizeBytes: 10, width: 408, height: 222 }
@@ -86,6 +86,7 @@ describe('보스 타일', () => {
       expect(open).not.toContain('CLEAR')
       expect(open).not.toContain('opacity-45')
       expect(artClass(open)).toBe('absolute inset-0')
+      expect(open).toMatch(/<span aria-hidden="true" class="absolute inset-0" style="background:radial-gradient\(ellipse 90px 46px at 100% 0%/)
     } finally {
       assetFilesTable.set(fixture)
     }

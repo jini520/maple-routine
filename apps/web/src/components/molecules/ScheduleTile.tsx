@@ -7,6 +7,8 @@ import { imageSrc } from '../../lib/image-ref'
 
 /** 그림은 위에서 보이고 아래로 흐려진다. 이름이 아래에 있어 이름 뒤가 어두워야 읽힌다 */
 const TILE_FADE = 'linear-gradient(to bottom, #000 0%, #000 22%, transparent 80%, transparent 100%)'
+/** 오른쪽 위 글자 뒤만 어둡게 하는 그늘. 없으면 흐리지 않은 밝은 그림 위에서 흰 숫자가 읽히지 않는다 */
+const META_SHADE = 'radial-gradient(ellipse 90px 46px at 100% 0%, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0) 100%)'
 const TEXT_SHADOW = 'text-shadow-[0_1px_3px_rgb(0_0_0/0.9)]'
 
 /**
@@ -35,8 +37,8 @@ export function TileWord({ label }: { readonly label: string }) {
 /**
  * 스케줄러 판의 136 × 74 그림 타일. 오른쪽 위에 숫자 글자(`meta`), 왼쪽 아래에 이름(`children`)을 둔다.
  *
- * 완료 타일만 왼쪽 위에 `CLEAR` 를 두고 그림과 글자를 흐린다. 완료 아닌 타일은 표시가 없어서 남은 일이 또렷하다. `action` 을 주면 타일
- * 전체가 버튼이고, `onPress` 가 없으면 누를 수 없다.
+ * 그림은 흐리지 않고 오른쪽 위 글자 뒤에만 그늘을 깐다. 완료 타일만 왼쪽 위에 `CLEAR` 를 두고 그림과 글자를 흐린다. 완료 아닌 타일은
+ * 표시가 없어서 남은 일이 또렷하다. `action` 을 주면 타일 전체가 버튼이고, `onPress` 가 없으면 누를 수 없다.
  *
  * @example <ScheduleTile art={{ image, crop }} complete meta={<TileNumber value="14" unit="/14" />}>{name}</ScheduleTile>
  * @example <ScheduleTile art={portrait} complete={false} meta={party} action={{ label: '스우 파티 설정', onPress: open }}>{name}</ScheduleTile>
@@ -58,11 +60,14 @@ export function ScheduleTile({
   const content = (
     <>
       {art?.image == null ? null : (
-        <span
-          aria-hidden="true"
-          className={complete ? 'absolute inset-0 opacity-[.14]' : 'absolute inset-0'}
-          style={{ backgroundImage: `url("${imageSrc(art.image)}")`, ...cropBackground(art.crop), maskImage: TILE_FADE, WebkitMaskImage: TILE_FADE }}
-        />
+        <>
+          <span
+            aria-hidden="true"
+            className={complete ? 'absolute inset-0 opacity-[.14]' : 'absolute inset-0'}
+            style={{ backgroundImage: `url("${imageSrc(art.image)}")`, ...cropBackground(art.crop), maskImage: TILE_FADE, WebkitMaskImage: TILE_FADE }}
+          />
+          <span aria-hidden="true" className="absolute inset-0" style={{ background: META_SHADE }} />
+        </>
       )}
       <span className={`absolute inset-0 flex flex-col justify-between px-[7px] py-1.5 ${complete ? 'opacity-45' : ''}`}>
         <span className="flex min-h-[23px] items-center justify-end gap-2">{meta}</span>

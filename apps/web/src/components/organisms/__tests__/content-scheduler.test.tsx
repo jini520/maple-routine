@@ -66,6 +66,8 @@ const MONSTER_PARK = 'monster_park'
 
 /** 타일마다 깐 그림의 class. 그림이 없는 타일은 빠진다 */
 const artClasses = (markup: string) => [...markup.matchAll(/<span aria-hidden="true" class="([^"]*)" style="background-image/g)].map((match) => match[1])
+/** 그림 위 오른쪽 위 모서리의 그늘 수 */
+const cornerShades = (markup: string) => markup.match(/style="background:radial-gradient\(ellipse 90px 46px at 100% 0%/g)?.length ?? 0
 
 describe('묶음', () => {
   it.each([
@@ -110,6 +112,12 @@ describe('타일 상태', () => {
     const arts = artClasses(markup)
     expect(arts).toHaveLength(3)
     for (const art of arts) expect(art).not.toContain('opacity')
+  })
+
+  // 그림을 흐리지 않아서 밝은 그림 위의 흰 횟수 글자가 읽히지 않는다. 오른쪽 위 글자 뒤만 어둡게 한다
+  it('그림이 있는 타일은 오른쪽 위 모서리에 그늘을 깔고, 그림이 없는 타일에는 깔지 않는다', () => {
+    expect(cornerShades(tiles([daily({ contentKey: MONSTER_PARK, nowCount: 7, maxCount: 14 }), daily({ contentKey: GEARDRAK, kind: 'quest', questState: 2 })]))).toBe(2)
+    expect(cornerShades(tiles([daily({ apiName: '그림 없는 항목', kind: 'quest', questState: 0 })]))).toBe(0)
   })
 
   it('진행 불가 · 마감은 `CLEAR` 없는 흐린 글자다', () => {
