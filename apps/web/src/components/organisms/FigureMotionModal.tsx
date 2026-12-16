@@ -243,7 +243,8 @@ export function FigureMotionModal({
   )
 
   return (
-    <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="h-[82dvh] overflow-hidden rounded-[28px]">
+    // 칸 · 미리보기가 쉬지 않고 다시 그려지는 동안 Chrome 이 둥근 모서리 자르기를 놓쳐 모서리가 각지게 깜빡인다. 창을 둥근 모양으로 잘라 둔다.
+    <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="h-[82dvh] overflow-hidden rounded-[28px] [clip-path:inset(0_round_28px)]">
       <div className="flex shrink-0 flex-col gap-[13px] px-[22px] pt-[22px] pb-[13px]">
         <div className="flex items-center gap-[3px]">
           <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text">
@@ -282,7 +283,7 @@ export function FigureMotionModal({
           </TileCard>
         )}
       </div>
-      <div className="flex shrink-0 flex-col gap-2.5 bg-panel px-[22px] pt-[13px] pb-[22px] shadow-[0_-6px_16px_rgba(0,0,0,0.08)]">
+      <div className="flex shrink-0 flex-col gap-2.5 rounded-b-[28px] bg-panel px-[22px] pt-[13px] pb-[22px] shadow-[0_-6px_16px_rgba(0,0,0,0.08)]">
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs font-bold text-text">동작 시간</span>
           <Segment
