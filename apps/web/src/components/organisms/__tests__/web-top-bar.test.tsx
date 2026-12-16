@@ -35,7 +35,7 @@ afterEach(() => {
 })
 
 const noop = () => {}
-const face: ReactNode = <a href="/settings/app#characters" aria-label="캐릭터 관리" />
+const face: ReactNode = <button type="button" aria-label="캐릭터 관리" />
 
 function render(props: Partial<WebTopBarProps> = {}) {
   act(() =>
@@ -137,7 +137,7 @@ describe('상단 바 오른쪽 칸의 모양', () => {
   it('얼굴은 원과 같은 지름으로 그린다', () => {
     render({ accountActions: <AccountActions /> })
 
-    const face = host.querySelector('a[aria-label="캐릭터 관리"]')
+    const face = host.querySelector('button[aria-label="캐릭터 관리"]')
     const picture = face?.querySelector('span') as HTMLElement | null
 
     expect(picture?.style.width).toBe(`${boxOf(face as Element).width}px`)

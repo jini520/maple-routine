@@ -4,19 +4,22 @@ import type { AccountSummaryView } from '@maple-routine/core/features/character-
 import { useMapleIdNameOf } from '@maple-routine/core/features/maple-id/names'
 import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
 import { ChevronDown } from 'lucide-react'
-import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { AccountRow } from '../molecules/CharacterRow'
 
 /** 목록과 칸 사이 */
 const GAP = 6
+/** 목록 높이의 상한. 줄이 이 안에 들면 목록을 스크롤 상자로 만들지 않는다 */
+const LIST_MAX_PX = 320
 
 /**
  * 메이플 ID 고르개. 캐릭터 추가 칸의 머리에 선다. 앱의 `AccountSelect` 와 같이 칸과 목록 줄이 같은 `AccountRow` 다. 모양이 갈리면 지금
  * 고른 것과 고를 수 있는 것이 다른 종류로 보인다.
  *
  * 목록은 칸 아래에 화면 기준으로 띄운다. 창 안의 스크롤 상자가 목록을 자르지 않게 하려는 것이다. 넥슨 계정이 여럿이면 묶음 이름을 줄
- * 위에 단다.
+ * 위에 단다. 줄이 상한 안에 들면 목록을 스크롤 상자로 만들지 않는다. 스크롤 상자는 네 변을 모두 잘라 첫 줄 얼굴의 머리가 목록 끝에서
+ * 잘린다. 넘칠 때만 상한 안에서 굴린다.
  *
  * @example <AccountSelect accounts={manage.accounts} selectedAccountId={id} portraitByAccountId={faces} onSelect={pick} />
  */
@@ -39,6 +42,13 @@ export function AccountSelect({
   const list = useRef<HTMLUListElement>(null)
   const [frame, setFrame] = useState<{ readonly left: number; readonly top: number; readonly width: number } | null>(null)
   const open = frame !== null
+  const [scrolls, setScrolls] = useState(false)
+
+  // 그리기 전에 잰다. 줄을 다 담은 높이(`scrollHeight`)는 상한을 걸어도 그대로라 열 때마다 같은 답이 나온다.
+  useLayoutEffect(() => {
+    if (!open || list.current === null) return
+    setScrolls(list.current.scrollHeight > LIST_MAX_PX)
+  }, [open, accounts])
 
   useEffect(() => {
     if (!open) return
@@ -111,8 +121,8 @@ export function AccountSelect({
           id={listId}
           role="listbox"
           aria-label="메이플 ID"
-          className="fixed z-[55] flex max-h-[320px] flex-col gap-0.5 overflow-y-auto rounded-[12px] bg-popover p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.16)]"
-          style={{ left: frame.left, top: frame.top, width: frame.width }}
+          className={`fixed z-[55] flex flex-col gap-0.5 rounded-[12px] bg-popover p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.16)] ${scrolls ? 'overflow-y-auto' : ''}`}
+          style={{ left: frame.left, top: frame.top, width: frame.width, maxHeight: scrolls ? LIST_MAX_PX : undefined }}
         >
           {accounts.map((account, index) => {
             const group = groupOf?.[account.accountId]

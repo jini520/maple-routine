@@ -13,7 +13,7 @@ import { CharacterManageModal } from '../../../components/organisms/CharacterMan
 import { TaskProgressWindow } from '../../../components/organisms/TaskWindows'
 
 /**
- * 설정의 캐릭터 관리 창과 저장. 앱의 캐릭터 관리 화면과 같은 core 훅 · 저장 순서다. 창이 열린 동안만 붙어 메이플 ID 목록을 그때 받는다.
+ * 캐릭터 관리 창과 저장. 앱의 캐릭터 관리 화면과 같은 core 훅 · 저장 순서다. 창이 열린 동안만 붙어 메이플 ID 목록을 그때 받는다.
  *
  * 저장하는 동안은 창 대신 진행 창이 선다. 새 캐릭터마다 넥슨을 불러 길어지기 때문이다. 대표는 목록을 저장한 뒤에 적는다. 먼저 적으면 목록
  * 저장이 아직 목록에 없는 대표를 지운다. 저장을 마치면 다른 메이플 ID 를 더했는지 재서 MVP 등급을 묻는다.
