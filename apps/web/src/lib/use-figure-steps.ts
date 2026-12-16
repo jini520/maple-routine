@@ -5,7 +5,7 @@ import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-lo
 import type { FigureMotion, LookAction, LookFrame } from '@maple-routine/core/types/figure-motion'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
-import { lookFramePreloader } from '../native/adapters/look-frame-preload'
+import { lookFramePreloader } from '../native/adapters/web-look-frame-preload'
 
 /** 못 받은 뒤 한 번 더 받기까지 기다리는 시간(ms). 앱과 같은 값이다 */
 const RETRY_DELAY_MS = 3000

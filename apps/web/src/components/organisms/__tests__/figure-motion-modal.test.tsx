@@ -14,7 +14,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { FigureMotionModal } from '../FigureMotionModal'
 import { TodayGreeting } from '../TodayGreeting'
 
-jest.mock('../../../native/adapters/look-frame-preload', () => ({
+jest.mock('../../../native/adapters/web-look-frame-preload', () => ({
   lookFramePreloader: { load: () => new Promise(() => {}) },
 }))
 

@@ -1,7 +1,7 @@
 # ADR-396+475+496+501 PC 웹 today 화면
 
 > ⚪ 미구현
-> 관련 소스: `apps/web/src/app/today/` · `apps/web/src/components/organisms/TodayGreeting.tsx` · `apps/web/src/components/molecules/RepresentativeFigure.tsx` · `apps/web/src/components/organisms/FigureMotionModal.tsx` · `apps/web/src/lib/use-figure-steps.ts` · `apps/web/src/native/adapters/look-frame-preload.ts` · `packages/core/features/figure-motion/steps.ts`. 지금 그림은 화면 캔버스의 `Web/today` 페이지에 있다. 결정 2 의 시안은 [이슈 캔버스](https://claude.ai/artifact/18W6jadv9Bm6Nyz62P3BzG) 에 있다
+> 관련 소스: `apps/web/src/app/today/` · `apps/web/src/components/organisms/TodayGreeting.tsx` · `apps/web/src/components/molecules/RepresentativeFigure.tsx` · `apps/web/src/components/organisms/FigureMotionModal.tsx` · `apps/web/src/lib/use-figure-steps.ts` · `apps/web/src/native/adapters/web-look-frame-preload.ts` · `packages/core/features/figure-motion/steps.ts`. 지금 그림은 화면 캔버스의 `Web/today` 페이지에 있다. 결정 2 의 시안은 [이슈 캔버스](https://claude.ai/artifact/18W6jadv9Bm6Nyz62P3BzG) 에 있다
 
 ## 배경
 
@@ -154,7 +154,7 @@
 | `apps/web/src/components/molecules/__tests__/representative-figure.test.tsx` | 결정 2: 고른 조합의 그림을 다 받으면 움직이고 그 뒤 창 칸 그림을 받는지, 다 받기 전 · 탭이 안 보일 때 · 움직임 줄이기 · 조회 불가면 기본 그림 한 장으로 서는지, 못 받으면 3초 뒤와 탭이 다시 보일 때 다시 받는지 본다 |
 | `apps/web/src/components/organisms/__tests__/figure-motion-modal.test.tsx` | 결정 2: 그림 칸을 누르면 창이 열리고 실루엣이면 안 열리는지, 행동 · 표정 세그먼트에 고른 수가 서는지, 다 고르면 남은 칸이 잠기는지, `적용` 이 동작 시간 · 쉬는 시간까지 고른 값을 넘기고 닫으면 버리는지, 하나도 안 고르면 `적용` 이 안 눌리는지 본다 |
 | `packages/core/features/figure-motion/__tests__/steps.test.ts` 의 `칸이 함께 쓰는 시계` | 결정 2: 앱 시트와 웹 창의 칸이 한 시계로 자기 그림 차례를 세고, 한 바퀴가 끝나면 처음으로 돌아가는지 본다 |
-| `apps/web/src/native/adapters/__tests__/look-frame-preload.test.ts` | 결정 2: 그림을 다 받으면 참이고 같은 페이지에서 다시 받지 않는지, 300 × 300 이 아닌 빈 그림과 읽지 못한 그림은 못 받은 것으로 치고 다음에 그 장만 다시 받는지 본다 |
+| `apps/web/src/native/adapters/__tests__/web-look-frame-preload.test.ts` | 결정 2: 그림을 다 받으면 참이고 같은 페이지에서 다시 받지 않는지, 300 × 300 이 아닌 빈 그림과 읽지 못한 그림은 못 받은 것으로 치고 다음에 그 장만 다시 받는지 본다 |
 
 ## 번호 기록
 

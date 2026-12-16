@@ -70,7 +70,7 @@ core 소스(`packages/core/`)
 | `components/organisms/TodayGreeting.tsx` | 인사 줄. 대표 캐릭터와 초기화까지의 숫자 타일 |
 | `components/molecules/RepresentativeFigure.tsx` · `lib/use-figure-steps.ts` | 대표 캐릭터의 전신 그림. 고른 동작의 그림을 다 받으면 움직이고, 인사 줄과 동작 창의 미리보기가 같은 크기로 쓴다([[ADR-396]] 결정 2) |
 | `components/organisms/FigureMotionModal.tsx` | `대표 캐릭터 동작` 창(720). 앱 `FigureMotionSheet` 와 같은 칸 · 트레이다([[ADR-396]] 결정 2) |
-| `native/adapters/look-frame-preload.ts` | 동작 그림을 `<img>` 와 같은 요청으로 미리 받고, 300 × 300 이 아닌 빈 그림을 거르는 어댑터([[ADR-396]] 결정 2) |
+| `native/adapters/web-look-frame-preload.ts` | 동작 그림을 `<img>` 와 같은 요청으로 미리 받고, 300 × 300 이 아닌 빈 그림을 거르는 어댑터([[ADR-396]] 결정 2) |
 | `components/organisms/SharedContentWidget.tsx` · `CrystalSalesWidget.tsx` | 메이플 ID 마다의 공유 컨텐츠 · 결정석 판매. 두 위젯이 같은 쪽을 넘긴다 |
 | `components/organisms/RemainingScheduleWidget.tsx` | 캐릭터마다의 체크리스트. 셋부터 여섯 명 폭의 세로 열이고 일곱 명부터 가로로 넘긴다. 하나 · 둘은 가로 줄 |
 | `components/molecules/SideScroller.tsx` | 가로로 넘기는 띠와 양옆의 둥근 화살표. 남은 스케줄 세로 열과 파티 스케줄 보드가 함께 쓴다 |

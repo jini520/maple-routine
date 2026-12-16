@@ -14,7 +14,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { RepresentativeFigure } from '../RepresentativeFigure'
 
 const mockLoad = jest.fn<Promise<boolean>, [readonly string[]]>()
-jest.mock('../../../native/adapters/look-frame-preload', () => ({
+jest.mock('../../../native/adapters/web-look-frame-preload', () => ({
   lookFramePreloader: { load: (urls: readonly string[]) => mockLoad(urls) },
 }))
 
