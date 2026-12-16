@@ -1,5 +1,5 @@
 // 웹 컨텐츠 스케줄러. 앱과 같은 목록 계산(core `content-lists` · `content-status` · `content-completion`)을 캐릭터마다 가로 한 줄 판에
-// 펼칠 때 웹에서 새로 정한 것을 본다. 묶음 타일의 줄 수와 열 수, 타일의 상태 모서리 · 흐림과 오른쪽 위 큰 숫자, 지역 / 내용 이름, 판의
+// 펼칠 때 웹에서 새로 정한 것을 본다. 묶음 타일의 줄 수와 열 수, 타일의 완료 `CLEAR` · 흐림과 오른쪽 위 큰 숫자, 지역 / 내용 이름, 판의
 // 안내, 수동 추적에서만 서는 `컨텐츠 관리`, 관리 창의 추적 수 · 길드 잠금 · 저장, 관리 창이 스토어 · 쿼리 없이 배선이 넘긴 값으로 그리는
 // 것이다.
 import type { ContentGroup, ScheduledContent } from '@maple-routine/core/features/content-scheduler/content-groups'
@@ -64,6 +64,9 @@ function tiles(items: readonly ScheduledContent[], { level = 300, closedKeys = [
 const GEARDRAK = 'daily_quest_geardrak'
 const MONSTER_PARK = 'monster_park'
 
+/** 타일마다 깐 그림의 class. 그림이 없는 타일은 빠진다 */
+const artClasses = (markup: string) => [...markup.matchAll(/<span aria-hidden="true" class="([^"]*)" style="background-image/g)].map((match) => match[1])
+
 describe('묶음', () => {
   it.each([
     [1, 1],
@@ -84,35 +87,39 @@ describe('타일 상태', () => {
     ['다 찬 횟수', daily({ contentKey: MONSTER_PARK, nowCount: 14, maxCount: 14 })],
     ['점수', weekly({ contentKey: GUILD_UNDERGROUND_WATERWAY_KEY, nowCount: 2400 })],
     ['층', weekly({ contentKey: MU_LUNG_DOJO_KEY, kind: 'quest', nowCount: 61, questState: 1 })],
-  ])('%s: core 완료 판정대로 초록 모서리이고 그림과 글자를 흐린다', (_, item) => {
+  ])('%s: core 완료 판정대로 왼쪽 위에 Kalam `CLEAR` 를 두고 그림과 글자를 흐린다', (_, item) => {
     const markup = tiles([item])
-    expect(markup).toContain('aria-label="완료"')
-    expect(markup).toContain('bg-media-done-ink')
+    expect(markup).toMatch(/class="[^"]*font-clear[^"]*text-media-clear[^"]*">CLEAR<\/span>/)
     expect(markup).toContain('opacity-45')
   })
 
-  it('진행 중은 주황 모서리이고 흐리지 않는다', () => {
-    const markup = tiles([daily({ contentKey: GEARDRAK, kind: 'quest', questState: 1 })])
-    expect(markup).toContain('aria-label="진행 중"')
-    expect(markup).toContain('bg-third')
-    expect(markup).not.toContain('opacity-45')
+  it('완료 타일의 그림은 14% 로 흐린다', () => {
+    expect(artClasses(tiles([daily({ contentKey: GEARDRAK, kind: 'quest', questState: 2 })]))).toEqual([expect.stringContaining('opacity-[.14]')])
   })
 
-  it('시작 안함과 덜 찬 횟수는 표시가 없다. 상태를 글자로 쓰지 않는다', () => {
-    const markup = tiles([daily({ contentKey: GEARDRAK, kind: 'quest', questState: 0 }), daily({ contentKey: MONSTER_PARK, nowCount: 7, maxCount: 14 })])
+  it('진행 중 · 시작 안함 · 덜 찬 횟수는 표시가 없고 그림을 흐리지 않는다. 상태를 글자로 쓰지 않는다', () => {
+    const markup = tiles([
+      daily({ contentKey: GEARDRAK, kind: 'quest', questState: 1 }),
+      daily({ contentKey: GEARDRAK, kind: 'quest', questState: 0 }),
+      daily({ contentKey: MONSTER_PARK, nowCount: 7, maxCount: 14 }),
+    ])
+    expect(markup).not.toContain('CLEAR')
+    expect(markup).not.toContain('진행 중')
     expect(markup).not.toContain('시작 안함')
-    expect(markup).not.toContain('aria-label=')
     expect(markup).not.toContain('opacity-45')
+    const arts = artClasses(markup)
+    expect(arts).toHaveLength(3)
+    for (const art of arts) expect(art).not.toContain('opacity')
   })
 
-  it('진행 불가 · 마감은 모서리 없는 흐린 글자다', () => {
+  it('진행 불가 · 마감은 `CLEAR` 없는 흐린 글자다', () => {
     const blocked = tiles([daily({ contentKey: MONSTER_PARK, nowCount: 3, maxCount: 14 })], { level: 104 })
     const closed = tiles([weekly({ contentKey: 'epic_dungeon_aurum_regis', kind: 'quest', questState: 0 })], { closedKeys: ['epic_dungeon_aurum_regis'] })
     expect(blocked).toContain('진행 불가')
     expect(closed).toContain('마감')
     for (const markup of [blocked, closed]) {
       expect(markup).toContain('text-media-ink-muted')
-      expect(markup).not.toContain('aria-label=')
+      expect(markup).not.toContain('CLEAR')
     }
   })
 })

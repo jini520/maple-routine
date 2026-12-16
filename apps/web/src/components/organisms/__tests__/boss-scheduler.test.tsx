@@ -1,5 +1,5 @@
 // 웹 보스 스케줄러. 앱과 같은 목록 계산(core `boss-cards` · `manage-list`)을 캐릭터마다 가로 한 줄 판과 720 관리 창에 펼칠 때 웹에서 정한
-// 것을 본다. 판의 묶음 차례, 보스 타일의 인원 큰 숫자 · `마감` 글자 · 완료 모서리 · 난이도 배지 크기, 판의 세 가지 안내, 관리 창의 고른
+// 것을 본다. 판의 묶음 차례, 보스 타일의 인원 큰 숫자 · `마감` 글자 · 완료 `CLEAR` · 난이도 배지 크기, 판의 세 가지 안내, 관리 창의 고른
 // 수 배지 · 흐린 줄 · 자동 모드의 `모든 보스 보기`, 파티 인원 창의 분배 방식마다 서는 줄, 관리 창이 스토어 · 쿼리 없이 배선이 넘긴 값으로
 // 그리는 것과, 보스 관리 페이지의 왼쪽 캐릭터 카드 · 오른쪽 판 · 상태별 본문이다.
 import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
@@ -64,19 +64,31 @@ describe('보스 타일', () => {
     expect(tiles([{ partySize: 1 }])).not.toContain('>인</span>')
   })
 
-  it('마감은 모서리 없는 흐린 글자이고, 인원과 함께면 인원 왼쪽이다. 초록으로 칠하면 잡은 것으로 읽힌다', () => {
+  it('마감은 `CLEAR` 없는 흐린 글자이고, 인원과 함께면 인원 왼쪽이다. 초록으로 칠하면 잡은 것으로 읽힌다', () => {
     const markup = tiles([{ status: 'closed', partySize: 3 }])
     expect(markup).toContain('마감')
-    expect(markup).not.toContain('aria-label="완료"')
-    expect(markup).not.toContain('bg-media-done-ink')
+    expect(markup).not.toContain('CLEAR')
     expect(markup.indexOf('마감')).toBeLessThan(markup.indexOf('>3</span>'))
   })
 
-  it('완료는 초록 모서리이고 그림과 글자를 흐린다', () => {
-    const markup = tiles([{ status: 'complete' }])
-    expect(markup).toContain('aria-label="완료"')
-    expect(markup).toContain('bg-media-done-ink')
-    expect(markup).toContain('opacity-45')
+  it('완료는 왼쪽 위에 Kalam `CLEAR` 를 두고 그림을 14%, 글자를 45% 로 흐린다. 완료 아닌 타일은 표시가 없고 그림을 흐리지 않는다', () => {
+    const fixture = assetFilesTable.get()
+    const sha = 'f'.repeat(64)
+    const tile = { id: 'cut:boss_portrait_tile:lotus-art', file: `${sha}.webp`, sha256: sha, sizeBytes: 10, width: 408, height: 222 }
+    assetFilesTable.set({ updatedAt: 't', files: [], webFiles: [tile] })
+    const artClass = (markup: string) => /<span aria-hidden="true" class="([^"]*)" style="background-image/.exec(markup)?.[1]
+    try {
+      const complete = tiles([{ status: 'complete', portraitAssetId: 'lotus-art' }])
+      expect(complete).toMatch(/class="[^"]*font-clear[^"]*text-media-clear[^"]*">CLEAR<\/span>/)
+      expect(complete).toContain('opacity-45')
+      expect(artClass(complete)).toContain('opacity-[.14]')
+      const open = tiles([{ status: null, portraitAssetId: 'lotus-art' }])
+      expect(open).not.toContain('CLEAR')
+      expect(open).not.toContain('opacity-45')
+      expect(artClass(open)).toBe('absolute inset-0')
+    } finally {
+      assetFilesTable.set(fixture)
+    }
   })
 
   it('난이도 배지는 가장 작은 `xs` 이고 이름은 넘치면 말줄임표다', () => {
