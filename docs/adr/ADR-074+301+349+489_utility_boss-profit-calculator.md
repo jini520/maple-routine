@@ -1,4 +1,4 @@
-# ADR-074+301+349 주간 보스 수입 계산기
+# ADR-074+301+349+489 주간 보스 수입 계산기
 
 > 🟢 유효
 > 관련 소스: `app/utility/BossProfitCalculatorScreen.tsx` · `app/utility/BossProfitCalculatorRecordsScreen.tsx` · `app/utility/boss-profit-calculator/` · `components/molecules/DonutRing/` · `components/molecules/DifficultyExpander/` · `features/boss-profit-calculator/` · `lib/boss/boss-profit-calculator.ts` · `lib/donut-paths.ts` · `storage/boss-profit-calculator-records.ts` · `native/uuid.ts`
@@ -174,6 +174,16 @@ JSON 안의 칸은 서버 `boss_profit_calculator_record_bosses` 와 같다([[AD
 Expo SDK 의 공식 모듈이고, 패키지 하나로 동기로 부를 수 있다. 네이티브 모듈이라 네이티브 지문이 바뀐다. 그래서 이
 계산기는 OTA 가 아니라 스토어 빌드로 나간다.
 
+### 결정 14. 합계 카드 · 보스 카드 · 기록 줄은 다른 화면의 카드처럼 모서리 14 에 그림자가 없다
+
+- 합계 카드와 보스 카드는 `Card` 부품으로 그린다(사용자 선택 2026-12-16, #1585). 모서리 14 · `bg-surface` 이고 테두리와 그림자가 없다.
+  계산기 카드만 그림자로 띄우고 모서리를 키우면 `Card` 를 쓰는 다른 화면의 카드와 생김새가 갈린다. 카드는 바탕과 카드 색의 차이로
+  갈린다([[ADR-060]] 결정 16).
+- 계산 기록 화면의 기록 줄도 모서리 14 에 그림자가 없다. 연 기록은 `bg-primary-tint`, 나머지는 `bg-surface` 로 색만 다르다. 줄마다
+  바탕색이 바뀌어 `Card` 를 쓰지 않고 `Card` 와 같은 모서리를 준다.
+- 바닥 고정 영역(`{이름} 주간 수입` · `결과 저장`)의 위쪽 그림자는 그대로 둔다. 카드가 아니라 굴러가는 내용과 바닥을 가르는 자리이고,
+  today 빠른 이동 시트의 바닥과 같은 그림자다.
+
 ## 테스트
 
 | 파일 | 확인하는 것 |
@@ -186,9 +196,9 @@ Expo SDK 의 공식 모듈이고, 패키지 하나로 동기로 부를 수 있�
 | `features/boss-profit-calculator/__tests__/total-legend.spec.ts` | 결정 6: 범례 줄을 금액이 큰 차례로 세우고 0 인 캐릭터를 빼는지, 모두 0 이면 줄이 없는지, 다섯까지는 묶지 않고 여섯부터 큰 넷 뒤를 `그 외 n캐릭터` 로 묶어 마지막 단계 색을 주는지 본다. 앱과 웹 합계 카드가 이 줄을 쓴다 |
 | `features/boss-profit-calculator/__tests__/records-view.spec.ts` | 결정 3 · 12: 기록 제목이 한국 시간의 날짜인지, 기록 줄 글자가 첫 아는 이름과 `외 n` 이고 아는 이름이 없으면 빈 글자인지, 합계가 캐릭터마다 그 캐릭터의 요율로 세는지 본다. 앱 계산 기록 화면과 웹 계산 기록 창이 이 글자를 쓴다 |
 | `features/boss-profit-calculator/__tests__/picker.spec.ts` | 결정 2 · 10: 보스 선택에 월간 보스가 없는지, 시즌 보스가 챌린저스 월드에서만 서는지, 12개를 고르면 잠그되 시즌 보스와 고른 보스는 안 잠그는지, 고른 보스가 보스 표 순서로 들어가는지 |
-| `app/utility/__tests__/BossProfitCalculatorScreen.test.tsx` | 결정 3 · 4 · 6 · 8 · 9 · 11 · 13: 처음 열면 모두 빈 상태인지, 요율이 빈 비율 보스의 몫과 바닥 수익이 그 캐릭터의 오늘 등급 요율로 서는지, 파티 모달이 오늘 등급의 `자동` 으로 열리고 `자동` 으로 적용하면 요율을 비워 두는지, 가져오기가 고른 캐릭터만 채우고 바닥에 그 캐릭터 수익이 서는지, `n / 12` 배지, 난이도를 펼쳐 바꾸면 몫이 바로 바뀌는지, 초기화 뒤 카드 머리만 남고 빈 카드 메뉴에 초기화가 없는지, 결과 저장의 두 경우 |
+| `app/utility/__tests__/BossProfitCalculatorScreen.test.tsx` | 결정 3 · 4 · 6 · 8 · 9 · 11 · 13 · 14: 합계 카드와 보스 카드를 `Card` 로 그리는지, 처음 열면 모두 빈 상태인지, 요율이 빈 비율 보스의 몫과 바닥 수익이 그 캐릭터의 오늘 등급 요율로 서는지, 파티 모달이 오늘 등급의 `자동` 으로 열리고 `자동` 으로 적용하면 요율을 비워 두는지, 가져오기가 고른 캐릭터만 채우고 바닥에 그 캐릭터 수익이 서는지, `n / 12` 배지, 난이도를 펼쳐 바꾸면 몫이 바로 바뀌는지, 초기화 뒤 카드 머리만 남고 빈 카드 메뉴에 초기화가 없는지, 결과 저장의 두 경우 |
 | `app/utility/__tests__/CalculatorBossPickerSheet.test.tsx` | 결정 10: 지금 고른 보스를 담고 여는지, `n / 12` 배지, 12개를 고르면 나머지 타일이 잠기는지 |
-| `app/utility/__tests__/BossProfitCalculatorRecordsScreen.test.tsx` | 결정 3 · 11 · 12: 기록 제목이 저장 날짜와 시간인지, 기록의 합계가 캐릭터마다 그 캐릭터의 오늘 등급 요율로 세는지, 연 기록 표시, 기록 줄이 `이름 외 n` 이고 얼굴과 보스 수가 없는지, 기록을 열면 계산기로 돌아가는지, 지우면 빠지는지 |
+| `app/utility/__tests__/BossProfitCalculatorRecordsScreen.test.tsx` | 결정 3 · 11 · 12 · 14: 기록 줄이 연 기록이든 아니든 `Card` 와 같은 모서리에 그림자가 없는지, 기록 제목이 저장 날짜와 시간인지, 기록의 합계가 캐릭터마다 그 캐릭터의 오늘 등급 요율로 세는지, 연 기록 표시, 기록 줄이 `이름 외 n` 이고 얼굴과 보스 수가 없는지, 기록을 열면 계산기로 돌아가는지, 지우면 빠지는지 |
 | `app/utility/boss-profit-calculator/__tests__/TotalCard.test.tsx` | 결정 6: 금액이 큰 순서로 늘어놓고 0 인 캐릭터를 그리지 않는지, 모두 0 이면 범례를 비우고 가운데가 `캐릭터 0` 인지, 다섯 캐릭터까지는 모두 적는지, 여섯 이상이면 `그 외 n캐릭터` 로 묶고 `명` 을 쓰지 않는지, 누르면 묶인 캐릭터가 팝오버에 나오는지 |
 | `components/molecules/DonutRing/__tests__/DonutRing.test.tsx` | 결정 6: 조각마다 그 색으로 그리는지, 조각이 없으면 회색 링, 좁은 조각의 모서리를 줄이는지 |
 | `components/molecules/DonutRing/__tests__/donut-steps.test.ts` | 결정 6: 모든 테마에서 라이트는 첫째가 `primary` 이고 뒤로 갈수록 바탕에 가까워지는지, 다크는 셋째가 `primary` 이고 앞이 더 밝고 뒤가 더 어두운지, 다섯 단계가 모두 `primary` 의 색상을 지키는지, 가장 옅은 단계도 카드 바탕과 구분되는지 |
@@ -206,3 +216,5 @@ Expo SDK 의 공식 모듈이고, 패키지 하나로 동기로 부를 수 있�
   다크는 셋째가 `primary` 다(사용자 선택, #1293). 같은 결정의 `주간 보스 예상 수익` 을 화면 문구대로 `수입` 으로 고쳤다
 - (2026-12-01) 웹 계산기를 구현하며 화면의 값(`use-calculator-board.ts`) · 범례 줄(`total-legend.ts`) · 기록 줄(`records-view.ts`) · 도넛 조각
   경로(`lib/donut-paths.ts`)를 core 로 옮겨 앱과 웹이 함께 쓴다. 결정은 그대로다(#1383)
+- ADR-489 (2026-12-16): 결정 14 를 더했다. 합계 카드 · 보스 카드를 `Card` 로 그리고 기록 줄의 모서리를 14 로 줄여, 셋 다 그림자를
+  없앴다(사용자 선택, #1585)
