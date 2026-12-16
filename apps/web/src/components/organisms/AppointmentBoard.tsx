@@ -14,8 +14,6 @@ const LANE_WIDTH = 304
 const LANE_GAP = 8
 /** 화살표 한 번에 넘기는 폭. 열 하나와 사이 */
 export const LANE_STEP = LANE_WIDTH + LANE_GAP
-/** 보드 끝에서 화살표 바깥 끝까지. 화살표가 판 바깥에 선다 */
-const ARROW_OFFSET = 56
 
 function percent(fraction: number): string {
   return `${fraction * 100}%`
@@ -130,7 +128,6 @@ export function AppointmentBoard({
   return (
     <SideScroller
       labels={{ prev: '앞 날', next: '뒤 날' }}
-      arrowOffset={ARROW_OFFSET}
       stepOf={() => LANE_STEP}
       startScroll={(maxScroll) => boardStartScroll(days, todayKey, maxScroll)}
       startKey={days[0]?.dateKey}

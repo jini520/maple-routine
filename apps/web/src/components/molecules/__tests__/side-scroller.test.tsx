@@ -37,7 +37,7 @@ describe('넘기기', () => {
 describe('화살표', () => {
   const scroller = (arrows: boolean) =>
     renderToStaticMarkup(
-      <SideScroller labels={{ prev: '앞 날', next: '뒤 날' }} arrowOffset={56} stepOf={() => STEP} arrows={arrows} className="flex gap-2">
+      <SideScroller labels={{ prev: '앞 날', next: '뒤 날' }} stepOf={() => STEP} arrows={arrows} className="flex gap-2">
         <span>칸</span>
       </SideScroller>,
     )

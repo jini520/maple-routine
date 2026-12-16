@@ -4,6 +4,8 @@ import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 const ARROW_SIZE = 40
+/** 띠 끝에서 화살표 바깥 끝까지. 화살표가 판 바깥에 선다 */
+const ARROW_OFFSET = 56
 
 /**
  * 화살표를 눌렀을 때 넘길 자리. 칸 경계에 맞춰 한 칸씩 간다. 손으로 반쯤 넘긴 자리에서도 다음 경계로 간다.
@@ -39,7 +41,6 @@ function Arrow({
   icon: Icon,
   label,
   side,
-  offset,
   top,
   disabled,
   onClick,
@@ -47,7 +48,6 @@ function Arrow({
   readonly icon: LucideIcon
   readonly label: string
   readonly side: 'left' | 'right'
-  readonly offset: number
   readonly top: number
   readonly disabled: boolean
   readonly onClick: () => void
@@ -58,8 +58,9 @@ function Arrow({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      style={{ top, [side]: -offset }}
-      className="pointer-events-auto absolute flex size-10 items-center justify-center rounded-full bg-field text-text enabled:hover:bg-hover disabled:opacity-35"
+      style={{ top, [side]: -ARROW_OFFSET }}
+      // 바탕만 반투명이라 화살표가 칸 위에 와도 뒤의 칸이 비친다.
+      className="pointer-events-auto absolute flex size-10 items-center justify-center rounded-full bg-text/15 text-text-muted enabled:hover:bg-text/25 disabled:opacity-35"
     >
       <Icon size={16} strokeWidth={2} aria-hidden="true" />
     </button>
@@ -76,13 +77,12 @@ function Arrow({
  * `bleedTop` 만큼 띠를 위로 넓힌다. 넓힌 곳은 누름을 받지 않아 그 아래에 있는 것이 눌린다.
  *
  * @example
- * <SideScroller labels={{ prev: '앞 날', next: '뒤 날' }} arrowOffset={56} stepOf={() => LANE_STEP} startKey={weekKey} className="flex gap-2">
+ * <SideScroller labels={{ prev: '앞 날', next: '뒤 날' }} stepOf={() => LANE_STEP} startKey={weekKey} className="flex gap-2">
  *   {lanes}
  * </SideScroller>
  */
 export function SideScroller({
   labels,
-  arrowOffset,
   stepOf,
   startScroll,
   startKey,
@@ -92,8 +92,6 @@ export function SideScroller({
   children,
 }: {
   readonly labels: { readonly prev: string; readonly next: string }
-  /** 띠 끝에서 화살표 바깥 끝까지 */
-  readonly arrowOffset: number
   /** 화살표 한 번에 넘기는 폭. 칸 하나와 사이다 */
   readonly stepOf: (track: HTMLElement) => number
   /** `startKey` 가 바뀔 때 띠를 넘겨 둘 자리. 없으면 처음이다 */
@@ -176,8 +174,8 @@ export function SideScroller({
       </div>
       {arrows ? (
         <>
-          <Arrow icon={ChevronLeft} label={labels.prev} side="left" offset={arrowOffset} top={top} disabled={edges.start} onClick={() => step(-1)} />
-          <Arrow icon={ChevronRight} label={labels.next} side="right" offset={arrowOffset} top={top} disabled={edges.end} onClick={() => step(1)} />
+          <Arrow icon={ChevronLeft} label={labels.prev} side="left" top={top} disabled={edges.start} onClick={() => step(-1)} />
+          <Arrow icon={ChevronRight} label={labels.next} side="right" top={top} disabled={edges.end} onClick={() => step(1)} />
         </>
       ) : null}
     </div>

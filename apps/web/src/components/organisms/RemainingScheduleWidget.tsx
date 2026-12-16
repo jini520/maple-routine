@@ -35,8 +35,6 @@ const COLUMNS_SHOWN = 6
 /** 세로 열 사이. 띠의 `gap-2.5` 와 같아야 열 폭과 넘기는 폭이 열 경계에 맞는다 */
 const COLUMN_GAP = 10
 const COLUMN_WIDTH = `calc((100% - ${COLUMN_GAP * (COLUMNS_SHOWN - 1)}px) / ${COLUMNS_SHOWN})`
-/** 띠 끝에서 화살표(40) 바깥 끝까지. 화살표가 판 가장자리에 걸쳐 열과 12 겹친다 */
-const ARROW_OFFSET = 28
 /** 세로 열 머리의 얼굴 지름 */
 const COLUMN_FACE_SIZE = 32
 /** 세로 열 위끝에서 얼굴 원까지. 열의 `pt-2.5` 다 */
@@ -288,7 +286,6 @@ export function RemainingScheduleWidget({ rows, initialCycle = 'daily' }: { read
         // 탭을 바꾸면 열 차례를 다시 세우므로 처음 자리로 돌아간다. 넘긴 자리를 두면 다른 캐릭터가 그 자리에 선다.
         <SideScroller
           labels={{ prev: '이전 캐릭터', next: '다음 캐릭터' }}
-          arrowOffset={ARROW_OFFSET}
           stepOf={columnStep}
           startKey={cycle}
           arrows={ordered.length > COLUMNS_SHOWN}
