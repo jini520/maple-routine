@@ -3,9 +3,8 @@
 import type { TimelineDay } from '@maple-routine/core/features/party-appointments/timeline'
 import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
 import type { PartyAppointmentOccurrence } from '@maple-routine/core/types/party-appointment'
-import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
+import { SideScroller } from '../molecules/SideScroller'
 import type { AppointmentCharacter } from './AppointmentBossList'
 import { OccurrenceCard } from './OccurrenceCard'
 import { BAR_TONE_CLASS } from './ScheduleTimeline'
@@ -15,7 +14,8 @@ const LANE_WIDTH = 304
 const LANE_GAP = 8
 /** 화살표 한 번에 넘기는 폭. 열 하나와 사이 */
 export const LANE_STEP = LANE_WIDTH + LANE_GAP
-const ARROW_SIZE = 40
+/** 보드 끝에서 화살표 바깥 끝까지. 화살표가 판 바깥에 선다 */
+const ARROW_OFFSET = 56
 
 function percent(fraction: number): string {
   return `${fraction * 100}%`
@@ -34,31 +34,6 @@ export function startedOn(day: TimelineDay): PartyAppointmentOccurrence[] {
 export function boardStartScroll(days: readonly TimelineDay[], todayKey: string, maxScroll: number): number {
   const todayIndex = days.findIndex((day) => day.dateKey === todayKey)
   return Math.min(Math.max(todayIndex, 0) * LANE_STEP, Math.max(maxScroll, 0))
-}
-
-/**
- * 화살표를 눌렀을 때 넘길 자리. 열 경계에 맞춰 한 열씩 간다. 손으로 반쯤 넘긴 자리에서도 다음 경계로 간다.
- *
- * @param direction 앞 날(-1) · 뒤 날(1)
- */
-export function boardStepScroll(scrollLeft: number, direction: -1 | 1, maxScroll: number): number {
-  const index = scrollLeft / LANE_STEP
-  const target = (direction === 1 ? Math.floor(index + 0.01) + 1 : Math.ceil(index - 0.01) - 1) * LANE_STEP
-  return Math.min(Math.max(target, 0), Math.max(maxScroll, 0))
-}
-
-/**
- * 화살표의 세로 자리(보드 위끝부터). 보드 중 화면에 보이는 부분의 가운데다. 보드가 화면에 다 들면 보드 가운데, 화면보다 길면 화면 가운데다.
- *
- * @param boardTop 화면 위끝에서 보드 위끝까지
- * @param boardHeight 보드 높이
- * @param viewportHeight 화면 높이
- */
-export function boardArrowTop(boardTop: number, boardHeight: number, viewportHeight: number): number {
-  const visibleTop = Math.max(boardTop, 0)
-  const visibleBottom = Math.min(boardTop + boardHeight, viewportHeight)
-  const center = visibleBottom > visibleTop ? (visibleTop + visibleBottom) / 2 - boardTop : boardHeight / 2
-  return Math.min(Math.max(center - ARROW_SIZE / 2, 0), Math.max(boardHeight - ARROW_SIZE, 0))
 }
 
 /** 열 머리 아래의 0 ~ 24시 줄. 목록 보기 시간표와 같은 막대와 지금 선이다 */
@@ -128,37 +103,6 @@ function Lane({
   )
 }
 
-function Arrow({
-  icon: Icon,
-  label,
-  side,
-  top,
-  disabled,
-  onClick,
-}: {
-  readonly icon: LucideIcon
-  readonly label: string
-  readonly side: 'left' | 'right'
-  readonly top: number
-  readonly disabled: boolean
-  readonly onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      style={{ top }}
-      className={`absolute flex size-10 items-center justify-center rounded-full bg-field text-text enabled:hover:bg-hover disabled:opacity-35 ${
-        side === 'left' ? '-left-14' : '-right-14'
-      }`}
-    >
-      <Icon size={16} strokeWidth={2} aria-hidden="true" />
-    </button>
-  )
-}
-
 /**
  * 파티 스케줄의 보드 보기. 앱의 `AppointmentBoard` 와 같은 요일 일곱 열(목 → 수)이고, 넓은 화면이라 열이 넷 가까이 보인다.
  *
@@ -182,77 +126,27 @@ export function AppointmentBoard({
   readonly characters: ReadonlyMap<string, AppointmentCharacter>
   readonly onPressOccurrence: (occurrence: PartyAppointmentOccurrence) => void
 }) {
-  const boardRef = useRef<HTMLDivElement>(null)
-  const scrollerRef = useRef<HTMLDivElement>(null)
-  const [edges, setEdges] = useState({ start: true, end: false })
-  const [arrowTop, setArrowTop] = useState(0)
-  const weekKey = days[0]?.dateKey
-
-  const readEdges = useCallback(() => {
-    const scroller = scrollerRef.current
-    if (scroller === null) return
-    const max = scroller.scrollWidth - scroller.clientWidth
-    setEdges({ start: scroller.scrollLeft <= 1, end: scroller.scrollLeft >= max - 1 })
-  }, [])
-
-  // 주를 옮기면 그 주의 처음 자리(오늘 열 또는 목요일)에서 연다.
-  useLayoutEffect(() => {
-    const scroller = scrollerRef.current
-    if (scroller === null) return
-    scroller.scrollLeft = boardStartScroll(days, todayKey, scroller.scrollWidth - scroller.clientWidth)
-    readEdges()
-    // 같은 주에서 1분마다 다시 그릴 때는 넘긴 자리를 두어야 해서 주로만 다시 정한다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [weekKey])
-
-  // 화살표는 보드 중 보이는 부분의 가운데에 선다. 페이지를 내리거나 창 크기가 바뀌거나 카드가 늘어 보드 높이가 바뀌면 다시 잰다.
-  useEffect(() => {
-    const board = boardRef.current
-    if (board === null) return
-    const place = () => {
-      const rect = board.getBoundingClientRect()
-      setArrowTop(boardArrowTop(rect.top, rect.height, window.innerHeight))
-    }
-    place()
-    const observer = new ResizeObserver(place)
-    observer.observe(board)
-    window.addEventListener('scroll', place, { passive: true })
-    window.addEventListener('resize', place)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('scroll', place)
-      window.removeEventListener('resize', place)
-    }
-  }, [])
-
-  function step(direction: -1 | 1): void {
-    const scroller = scrollerRef.current
-    if (scroller === null) return
-    const left = boardStepScroll(scroller.scrollLeft, direction, scroller.scrollWidth - scroller.clientWidth)
-    scroller.scrollTo({ left, behavior: 'smooth' })
-  }
-
+  // 주를 옮기면 그 주의 처음 자리(오늘 열 또는 목요일)에서 연다. 같은 주에서 1분마다 다시 그릴 때는 넘긴 자리를 둔다.
   return (
-    <div ref={boardRef} className="relative">
-      <div
-        ref={scrollerRef}
-        onScroll={readEdges}
-        className="flex items-start gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {days.map((day) => (
-          <Lane
-            key={day.dateKey}
-            day={day}
-            today={day.dateKey === todayKey}
-            todayKey={todayKey}
-            nowMs={nowMs}
-            characters={characters}
-            onPressOccurrence={onPressOccurrence}
-          />
-        ))}
-      </div>
-      <Arrow icon={ChevronLeft} label="앞 날" side="left" top={arrowTop} disabled={edges.start} onClick={() => step(-1)} />
-      <Arrow icon={ChevronRight} label="뒤 날" side="right" top={arrowTop} disabled={edges.end} onClick={() => step(1)} />
-    </div>
+    <SideScroller
+      labels={{ prev: '앞 날', next: '뒤 날' }}
+      arrowOffset={ARROW_OFFSET}
+      stepOf={() => LANE_STEP}
+      startScroll={(maxScroll) => boardStartScroll(days, todayKey, maxScroll)}
+      startKey={days[0]?.dateKey}
+      className="flex items-start gap-2"
+    >
+      {days.map((day) => (
+        <Lane
+          key={day.dateKey}
+          day={day}
+          today={day.dateKey === todayKey}
+          todayKey={todayKey}
+          nowMs={nowMs}
+          characters={characters}
+          onPressOccurrence={onPressOccurrence}
+        />
+      ))}
+    </SideScroller>
   )
 }
