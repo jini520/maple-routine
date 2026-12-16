@@ -1,7 +1,8 @@
-// 주간 보스 수입 계산기 화면. 합계 · 난이도 펼침 · 결과 저장의 두 경우를 본다.
+// 주간 보스 수입 계산기 화면. 합계 · 난이도 펼침 · 결과 저장의 두 경우 · 카드 모양을 본다.
 import { act, fireEvent, within } from '@testing-library/react-native'
 
-import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
+import { Card } from '../../../components/atoms'
+import { flattenStyle, renderAtom, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { useBossProfitCalculatorStore } from '@maple-routine/core/features/boss-profit-calculator/store'
 import { partySizeKey, useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
 import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
@@ -205,6 +206,18 @@ describe('BossProfitCalculatorScreen', () => {
 
     const 카링 = useBossProfitCalculatorStore.getState().bossesByOcid['ocid-1']?.find((boss) => boss.bossKey === 'kaling')
     expect(카링?.shares).toEqual({ myShare: 2, sharesTotal: 5, splitFeePercent: null })
+  })
+
+  // 계산기 카드만 그림자로 띄우거나 모서리를 키우면 Card 를 쓰는 다른 화면의 카드와 생김새가 갈린다.
+  it('합계 카드와 보스 카드는 Card 와 같은 모서리에 그림자가 없다', async () => {
+    const card = flattenStyle((await renderAtom(<Card testID="card" />)).getByTestId('card').props.style)
+    const view = await renderOverlay(<BossProfitCalculatorScreen />)
+
+    for (const id of ['calculator-total-card', 'calculator-boss-card']) {
+      const style = flattenStyle(view.getByTestId(id).props.style)
+      expect(style.borderRadius).toBe(card.borderRadius)
+      expect(style.boxShadow).toBeUndefined()
+    }
   })
 
   // 보스를 다 빼도 카드는 사라지지 않고 머리만 남는다. 지울 보스가 없으면 초기화를 두지 않는다.

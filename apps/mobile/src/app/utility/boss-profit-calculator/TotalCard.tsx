@@ -7,7 +7,7 @@
 import { useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 
-import { ChevronRightIcon, Text } from '../../../components/atoms'
+import { Card, ChevronRightIcon, Text } from '../../../components/atoms'
 import { DonutRing } from '../../../components/molecules/DonutRing/DonutRing'
 import { donutStepColors } from '../../../components/molecules/DonutRing/donut-steps'
 import { AnchoredPopover } from '../../../components/molecules/Popover/Popover'
@@ -26,7 +26,6 @@ export function TotalCard(props: {
   bossCount: number
   /** 레일에서 고른 캐릭터. 범례에서 그 줄만 굵다 */
   selectedOcid: string
-  style?: { boxShadow: string }
 }): React.JSX.Element {
   const { definition } = useThemeAppearance()
   const colors = donutStepColors(definition.primary, definition.surface, definition.mode)
@@ -39,7 +38,7 @@ export function TotalCard(props: {
   const earningCount = props.characters.filter((character) => character.meso > 0).length
 
   return (
-    <View testID="calculator-total-card" className="mx-4 gap-3.5 rounded-[22px] bg-surface px-[18px] pb-3.5 pt-4" style={props.style}>
+    <Card testID="calculator-total-card" className="mx-4 gap-3.5 px-[18px] pb-3.5 pt-4">
       <View className="flex-row items-center gap-[18px]">
         <DonutRing
           size={112}
@@ -149,6 +148,6 @@ export function TotalCard(props: {
           ))}
         </AnchoredPopover>
       )}
-    </View>
+    </Card>
   )
 }
