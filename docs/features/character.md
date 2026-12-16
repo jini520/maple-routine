@@ -131,7 +131,7 @@ today 헤더의 버튼은 지름 48 원 안에 대표 캐릭터 얼굴 한 장�
 |---|---|
 | `apps/web/src/components/organisms/CharacterSetupColumns.tsx` | 고른 캐릭터와 추가할 캐릭터를 두 칸으로 나란히 둔 본문 |
 | `apps/web/src/components/organisms/CharacterManageModal.tsx` | 캐릭터 관리 720 × 640 창 |
-| `apps/web/src/features/session/character-manage-window.ts` · `apps/web/src/app/settings/app/characters-host.tsx` | 캐릭터 관리 창이 열려 있는가와, 셸이 세우는 창의 배선 |
+| `apps/web/src/features/session/character-manage-window.ts` · `apps/web/src/app/settings/app/character-manage-window-host.tsx` · `characters-host.tsx` | 캐릭터 관리 창이 열려 있는가, 셸이 세우는 창의 자리(로그아웃하면 닫는다), 창과 저장의 배선 |
 | `apps/web/src/components/organisms/AccountSelect.tsx` | 메이플 ID 고르기. 넥슨 계정마다 묶은 목록을 펼친다 |
 | `apps/web/src/components/molecules/CharacterRow.tsx` · `CharacterFace.tsx` | 캐릭터 한 줄과 오버 프레임 얼굴. 마스크 상자 밖의 그림은 잘라서 스크롤 영역을 늘리지 않는다 |
 
