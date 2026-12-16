@@ -274,5 +274,6 @@ export const DEMO_INVENTORY: readonly InventoryItem[] = [
  * @param code 행동이나 표정 값
  */
 export function demoLookTile(code: LookAction | LookEmotion): string {
-  return `${DESIGN_BASE}../app/demo-images/adele-look-${code}.png`
+  // 웹 그림 폴더(`project/web/`)와 나란한 앱 그림 폴더(`project/app/`)다.
+  return `${DESIGN_BASE.replace(/web\/$/, 'app/')}demo-images/adele-look-${code}.png`
 }

@@ -327,7 +327,14 @@ describe('화면 묶음', () => {
       const html = boards.map((board) => renderToStaticMarkup(createElement(context[SCREENS_NAMESPACE].CanvasBoard, { board }))).join('')
       const images = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((match) => match[1]).filter((src) => !src.startsWith('data:') && !src.startsWith('#'))
       expect(images.length).toBeGreaterThan(0)
-      expect(images.filter((src) => /\.(png|webp|jpg|svg)$/.test(src) && !/^https:\/\/canvas\.test\/_f\/1796800753-1000\/project\/(app\/game-images|web\/demo-images)\//.test(src))).toEqual([])
+      // 동작 창의 칸 그림은 앱 캔버스가 올린 아델의 칸 그림(`app/demo-images/adele-look-`)을 함께 쓴다. 웹에 따로 두면 캔버스 파일 한도를 넘는다
+      expect(
+        images.filter(
+          (src) =>
+            /\.(png|webp|jpg|svg)$/.test(src) &&
+            !/^https:\/\/canvas\.test\/_f\/1796800753-1000\/project\/(app\/game-images\/|web\/demo-images\/|app\/demo-images\/adele-look-)/.test(src),
+        ),
+      ).toEqual([])
       expect(warnings.mock.calls.map((call) => String(call[0]).split('\n')[0])).toEqual([])
     } finally {
       warnings.mockRestore()
@@ -669,7 +676,7 @@ describe('Web/Modal', () => {
     const drawing = loaded.pages.filter((page) => (page.modals ?? []).length > 0)
     const exported = drawing.flatMap((page) => page.modals)
 
-    expect(drawing.length).toBe(11)
+    expect(drawing.length).toBe(12)
     expect(placed.map((item) => item.name)).toEqual(exported.map((item) => item.name))
     expect(placed.filter((item, index) => item !== exported[index]).map((item) => item.name)).toEqual([])
     expect([...pages.pages['Web/Modal'].draws].sort()).toEqual(drawing.map((page) => page.name).sort())
