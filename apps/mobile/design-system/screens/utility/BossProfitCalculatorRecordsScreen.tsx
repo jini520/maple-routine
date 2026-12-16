@@ -9,7 +9,6 @@ import { recordCharactersLabel, recordTitle, recordTotalMeso } from '@maple-rout
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { auctionFeePercentOf, type MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
-import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import type { BossProfitCalculatorRecord } from '@maple-routine/core/storage/boss-profit-calculator-records'
 
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
@@ -23,7 +22,6 @@ import { EmptyState } from '../../parts/molecules/EmptyState'
 import { FaqButton } from '../../parts/organisms/FaqSheet'
 import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader'
 import { ScreenScroll } from '../../parts/templates/ScreenScroll'
-import { useThemeAppearance } from '../../theme'
 
 /** 계산 기록 장면 하나의 값 */
 export interface CalculatorRecordsScene {
@@ -50,21 +48,15 @@ export function CalcRecordRow(props: {
   mvpGrade: MvpGradeKey
 }): React.JSX.Element {
   const { record, opened } = props
-  const { definition } = useThemeAppearance()
   const now = new Date(useSceneNow())
   const title = recordTitle(record.savedAt)
   const feePercent = auctionFeePercentOf(props.mvpGrade)
-  const lift = [
-    boxShadowOf(definition.shadowColor, { opacity: 0.14, radius: 1, y: 1 }),
-    boxShadowOf(definition.shadowColor, { opacity: 0.17, radius: 12, y: 8 }),
-  ].join(', ')
   const names = props.characters.map((character) => ({ ocid: character.ocid, characterName: character.name }))
 
   return (
     <View
       testID={`calculator-record-${record.id}`}
-      className={`flex-row items-center gap-1 rounded-[22px] py-1.5 pr-1.5 ${opened ? 'bg-primary-tint' : 'bg-surface'}`}
-      style={opened ? undefined : { boxShadow: lift }}
+      className={`flex-row items-center gap-1 rounded-[14px] py-1.5 pr-1.5 ${opened ? 'bg-primary-tint' : 'bg-surface'}`}
     >
       <Pressable role="button" aria-label={`${title.date} ${title.time} 기록 열기`} onPress={noop} className="flex-1 gap-2 py-2.5 pl-[18px] pr-2">
         <View className="flex-row items-baseline gap-2">
