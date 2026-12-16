@@ -9,7 +9,7 @@ import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { caretAfterDigits, digitsBefore } from '@maple-routine/core/lib/meso-input/meso-caret'
 import { MAX_MESO, mesoTextOf, mesoValueOf, optionalMesoTextOf, optionalMesoValueOf, settleMesoText } from '@maple-routine/core/lib/meso-input/meso-pad'
-import { acceptUnitText, mesoTextOfUnit, shownUnitText, unitTextOf } from '@maple-routine/core/lib/meso-input/meso-unit'
+import { MESO_UNIT_LABELS, acceptUnitText, mesoTextOfUnit, shownUnitText, unitTextOf } from '@maple-routine/core/lib/meso-input/meso-unit'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import type { MesoUnit, MesoUnitKey } from '@maple-routine/core/types/meso-unit'
 import { ChevronDown, Minus, Plus, StickyNote } from 'lucide-react'
@@ -484,6 +484,8 @@ export function AmountInput({
         onKeyDown={onKeyDown}
         className={className}
       />
+      {/* 칸이 만 · 억의 수를 받는 동안 숫자 뒤에 그 단위를 칸 숫자와 같은 글자로 세운다. 줄 끝 `메소` 만으로는 `34.74 메소` 로 읽힌다 */}
+      {focused && unit !== 'base' ? <span className="-ml-1.5 shrink-0 text-sm font-bold text-text">{MESO_UNIT_LABELS[unit]}</span> : null}
       {rect === null || (chips.length === 0 && !reading && unitKey === undefined && note === undefined) ? null : (
         <FloatBelow rect={rect}>
           <AmountPopover
