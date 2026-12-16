@@ -17,7 +17,7 @@ export const useCharacterManageWindow = create<CharacterManageWindowState>()((se
 }))
 
 /**
- * 보던 페이지 위에 캐릭터 관리 창을 연다.
+ * 보던 페이지 위에 캐릭터 관리 창을 여는 함수
  *
  * @example <button type="button" onClick={openCharacterManage}>캐릭터 선택하기</button>
  */
