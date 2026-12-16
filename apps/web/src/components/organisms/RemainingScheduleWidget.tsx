@@ -24,7 +24,7 @@ import { CharacterFace } from '../molecules/CharacterFace'
 import { QuestIcon } from '../molecules/QuestIcon'
 import { Segment } from '../molecules/Segment'
 import { SideScroller } from '../molecules/SideScroller'
-import { WidgetPanel } from '../molecules/WidgetPanel'
+import { WIDGET_PANEL_PADDING_X, WidgetPanel } from '../molecules/WidgetPanel'
 
 const CYCLES: readonly ScheduleCycle[] = ['daily', 'weekly', 'monthly']
 const ISSUE_LABEL = { unavailable: '조회 불가', failed: '동기화 실패' } as const
@@ -289,6 +289,7 @@ export function RemainingScheduleWidget({ rows, initialCycle = 'daily' }: { read
           stepOf={columnStep}
           startKey={cycle}
           arrows={ordered.length > COLUMNS_SHOWN}
+          inset={WIDGET_PANEL_PADDING_X}
           bleedTop={HEAD_ROOM}
           className="flex items-stretch gap-2.5"
         >

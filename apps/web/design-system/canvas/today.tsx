@@ -533,9 +533,9 @@ export const page: CanvasPage = {
         widget('캐릭터가 적을 때 · 2캐릭터 · 주간', 1200, 369, () => <RemainingScheduleWidget rows={TWO_WEEKLY} initialCycle="weekly" />),
         widget('캐릭터가 적을 때 · 1캐릭터 · 일일', 1200, 190, () => <RemainingScheduleWidget rows={TAYO_DAILY_LEFT} />),
         widget('캐릭터가 적을 때 · 2캐릭터 · 일일', 1200, 313, () => <RemainingScheduleWidget rows={TWO_DAILY} />),
-        // 화살표가 판 가장자리에서 37 밖으로 나와 장면을 양옆 40 넓힌다.
-        widget('일곱 명이 넘을 때 · 주간 · 양옆 화살표(7 · 8번째 열은 데모 캐릭터 둘을 한 번 더 놓음, 남은 항목은 지은 값)', 1280, 410, () => (
-          <div className="px-10">
+        // 화살표가 판 끝에서 56 밖으로 나와 장면을 양옆 56 넓힌다.
+        widget('일곱 명이 넘을 때 · 주간 · 양옆 화살표(7 · 8번째 열은 데모 캐릭터 둘을 한 번 더 놓음, 남은 항목은 지은 값)', 1312, 410, () => (
+          <div className="px-14">
             <RemainingScheduleWidget rows={EIGHT_WEEKLY} initialCycle="weekly" />
           </div>
         )),
