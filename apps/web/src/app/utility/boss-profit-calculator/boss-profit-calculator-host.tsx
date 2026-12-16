@@ -13,8 +13,7 @@ import type { BossDifficulty } from '@maple-routine/core/types'
 import { FileText } from 'lucide-react'
 import { useState } from 'react'
 
-import { CharacterRail } from '../../../components/molecules/CharacterRail'
-import { CalculatorBossCard, CalculatorTotalCard } from '../../../components/organisms/CalculatorCards'
+import { CalculatorBossCard, CalculatorCharacterCard, CalculatorTotalCard } from '../../../components/organisms/CalculatorCards'
 import { CalculatorBossPickerModal, CalculatorRecordsModal } from '../../../components/organisms/CalculatorModals'
 import { NoticeModal } from '../../../components/organisms/NoticeModal'
 import { PartySizeModal } from '../../../components/organisms/PartySizeModal'
@@ -105,18 +104,16 @@ function CalculatorContent({ faq }: { readonly faq: ReturnType<typeof useFaqShee
         // 연 기록이 없으면 묻지 않는다. 덮을 것이 없다.
         onSave={() => (calculator.openedId === null ? void save('new') : setOpen({ kind: 'save' }))}
         totalCard={<CalculatorTotalCard characters={board.characterTotals} bossCount={board.bossCount} selectedOcid={selected.ocid} />}
-        rail={
-          <CharacterRail
-            entries={board.characters.map((character) => ({
-              ocid: character.ocid,
-              characterName: character.characterName,
-              level: character.level ?? null,
-              imageUrl: character.imageUrl ?? null,
-            }))}
-            selectedOcid={selected.ocid}
-            onSelect={(ocid) => void board.select(ocid)}
+        characterCards={board.characters.map((character) => (
+          <CalculatorCharacterCard
+            key={character.ocid}
+            character={{ name: character.characterName, imageUrl: character.imageUrl ?? null }}
+            meso={board.characterTotals.find((total) => total.ocid === character.ocid)?.meso ?? 0}
+            chosenBosses={board.countedBossesOf(character.ocid)}
+            selected={character.ocid === selected.ocid}
+            onSelect={() => void board.select(character.ocid)}
           />
-        }
+        ))}
         bossCard={
           <CalculatorBossCard
             character={{ name: selected.characterName, imageUrl: selected.imageUrl ?? null }}

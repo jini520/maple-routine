@@ -396,7 +396,7 @@
 | `apps/web/src/components/organisms/AddMenu.tsx` | 제목 줄 오른쪽 끝의 ＋ 와 그 아래로 펴지는 메뉴. 앱의 떠 있는 ＋ 자리다. 웹은 페이지 아래에 떠 있는 단추가 없다 |
 | `apps/web/src/components/molecules/PeriodStepper.tsx` | 기간 이동 줄. 앱 `PeriodStepper` 와 같은 차례(이번으로 · 이전 · 이름 · 다음 · 이번으로)이고 쓸 수 없는 쪽은 흐리다. 제목 옆에 서는 작은 크기(`sm`)는 화살표 바탕이 `panel` 이다 |
 | `apps/web/src/components/atoms/HologramSheen.tsx` · `AuroraText.tsx` · `molecules/ValuableDropMark.tsx` | 고가 드롭의 홀로그램 빛 · 오로라 글자 · 고가 드롭 그림 묶음. 앱 부품과 같은 `packages/tokens/aurora.ts` 의 색이다. 빛은 두 띠가 CSS 로 5초마다 흐르고 움직임 줄이기를 켜면 멈춘다 |
-| `apps/web/src/components/atoms/SegmentedRing.tsx` · `molecules/CharacterPortrait.tsx` | 처치 한도만큼 쪼갠 칸 링과 그 링을 두른 얼굴 44. 앱 `SegmentedRing` 처럼 12시에서 반시계로 찬다 |
+| `apps/web/src/components/atoms/SegmentedRing.tsx` · `molecules/CharacterPortrait.tsx` | 처치 한도만큼 쪼갠 칸 링과 그 링을 두른 얼굴 44. 앱 `SegmentedRing` 처럼 12시에서 반시계로 찬다. 주간 보스 수입 계산기의 캐릭터 카드는 처치 대신 고른 주간 보스 수를 채우고, 읽기 글도 `고른 주간 보스 n / 12` 다 |
 | `apps/web/src/components/atoms/IconBadge.tsx` | 안내 판의 아이콘 원. lucide 아이콘과 직접 그린 아이콘(`ProfitIcon`)을 같은 크기로 담는다 |
 | `apps/web/src/components/atoms/ModalBackButton.tsx` | 창 머리의 뒤로. 바탕 원 없는 24 꺾쇠(`‹`, 24 × 28)이고 제목 바로 앞에 6 띄워 둔다. 로그인 경고 · 키 입력, 온보딩, 드롭 상자, 가계부 폼, 파티 스케줄 보스 추가 · 수정이 같은 부품을 쓴다([[ADR-335]] 결정 34) |
 | `apps/web/src/components/molecules/EmptyState.tsx` | 빈 목록의 `panel` 판. 아이콘 원 48 · 굵은 제목 · 설명이고, 만드는 단추는 같은 페이지 제목 줄에 있어 두지 않는다 |
@@ -405,7 +405,6 @@
 | `apps/web/src/components/atoms/SparkLine.tsx` | 눈금 없는 작은 꺾은선. 앱 `SparkLine` 과 같이 옅은 채움과 끝 점을 고를 수 있다. 공지 줄의 MASPI 칩 · MASPI 카드 · 아이템 줄이 쓴다 |
 | `apps/web/src/components/molecules/AnchoredPopover.tsx` · `apps/web/src/lib/use-popover-anchor.ts` · `apps/web/src/lib/fixed-frame.ts` | 누른 자리에 붙는 팝오버 틀과 여닫는 훅, 판의 기준 상자를 재는 함수. `popover` 색 · 그림자 한 겹 · 둥근 꼬리이고 앵커에서 12 떨어진다. 자리와 넘침은 판의 기준 상자 안에서 센다. 기준 상자 아래로 넘치면 앵커 위로 올리고, 창 밖 누르기 · Esc · 바깥 스크롤로 닫는다([[ADR-335]] 결정 6). 가둘 가로 범위(`bounds`)를 주면 판을 그 안으로 밀고 꼬리는 그대로 앵커를 가리킨다 |
 | `apps/web/src/components/atoms/DonutRing.tsx` | 비중 도넛. 앱 `DonutRing` 과 같은 core `lib/donut-paths.ts` 로 조각 사이 틈 · 둥근 모서리를 그리고, 조각이 없으면 `hover` 색 링이다. 계산기 합계 카드는 `--color-donut-slice-*` 로 칠한다 |
-| `apps/web/src/components/molecules/CharacterRail.tsx` | 초상화 레일. 앱 레일과 같은 칸(68 × 70 · 얼굴 40 · 빈 링 2 · 얼굴 아래를 도는 레벨과 이름)이고 고른 칸만 `accent` 링, 나머지는 30% 로 흐리다. 옆으로 굴리지 않고 줄을 바꿔 쌓는다 |
 | `apps/web/src/components/atoms/Skeleton.tsx` | 값을 읽는 동안의 `field` 막대. 앱 `Skeleton` 과 같이 0.9초에 0.45 까지 옅어졌다 돌아오고(`globals.css` 의 `skeleton-pulse`), 모션 줄이기를 켜면 멈춘다 |
 | `apps/web/src/components/organisms/TimePopover.tsx` · `CalendarPopover.tsx` | 시각 휠 팝오버 · 달력 팝오버. 휠은 위아래 화살표 · 마우스 휠 · 이웃 칸 누르기로 돌리고 `확인` 으로 정한다. 시 · 분 값은 앱 `TimeWheel` 과 같은 `packages/core/lib/time-wheel-values.ts` 다 |
 | `apps/web/src/components/atoms/Switch.tsx` | 켜고 끄는 스위치. 앱 `Switch` 와 같은 두 크기(`sm` 28 × 16 · `md` 44 × 24)다 |

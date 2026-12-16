@@ -133,7 +133,6 @@ today 헤더의 버튼은 지름 48 원 안에 대표 캐릭터 얼굴 한 장�
 | `apps/web/src/components/organisms/CharacterManageModal.tsx` | 설정의 캐릭터 관리 720 창 |
 | `apps/web/src/components/organisms/AccountSelect.tsx` | 메이플 ID 고르기. 넥슨 계정마다 묶은 목록을 펼친다 |
 | `apps/web/src/components/molecules/CharacterRow.tsx` · `CharacterFace.tsx` | 캐릭터 한 줄과 오버 프레임 얼굴 |
-| `apps/web/src/components/molecules/CharacterRail.tsx` | 레일 칸. 웹은 보스 수입 계산기만 쓴다 |
 | `apps/web/src/navigation/settings-links.ts` | 다른 페이지에서 캐릭터 관리 창을 여는 주소(`/settings/app#characters`) |
 
 스케줄러 · 보스 수입의 `캐릭터 선택하기` 와 `캐릭터 관리로 이동` 은 설정 페이지로 가서 캐릭터 관리 창을 연다. 캐릭터 관리가 페이지가

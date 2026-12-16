@@ -30,8 +30,7 @@ import type { BossProfitCalculatorRecord } from '@maple-routine/core/storage/bos
 import type { BossDifficulty } from '@maple-routine/core/types'
 import { FileText } from 'lucide-react'
 
-import { CharacterRail } from '../../src/components/molecules/CharacterRail'
-import { CalculatorBossCard, CalculatorTotalCard } from '../../src/components/organisms/CalculatorCards'
+import { CalculatorBossCard, CalculatorCharacterCard, CalculatorTotalCard } from '../../src/components/organisms/CalculatorCards'
 import { CalculatorBossPickerModal, CalculatorRecordsModal } from '../../src/components/organisms/CalculatorModals'
 import { NoticeModal } from '../../src/components/organisms/NoticeModal'
 import { PartySizeModal } from '../../src/components/organisms/PartySizeModal'
@@ -41,7 +40,7 @@ import { MaspiBody, shownItemKey } from '../../src/components/templates/MaspiBod
 import { UtilityHomeBody } from '../../src/components/templates/UtilityHomeBody'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { ADELE, DEMO_CHARACTERS, DEMO_FEE_CONTEXT, DEMO_WEEKLY_BOSSES, KANG_EUNHO, demoPartySize, type DemoCharacter } from '../demo'
-import { noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
+import { noop, SCENE_NOW, WebPage, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
@@ -389,18 +388,16 @@ function CalculatorPage({
         onOpenRecords={noop}
         onSave={noop}
         totalCard={<CalculatorTotalCard characters={CHARACTER_TOTALS} bossCount={BOSS_COUNT} selectedOcid={selected.ocid} />}
-        rail={
-          <CharacterRail
-            entries={DEMO_CHARACTERS.map((character) => ({
-              ocid: character.ocid,
-              characterName: character.name,
-              level: character.level,
-              imageUrl: character.imageUrl,
-            }))}
-            selectedOcid={selected.ocid}
+        characterCards={DEMO_CHARACTERS.map((character) => (
+          <CalculatorCharacterCard
+            key={character.ocid}
+            character={{ name: character.name, imageUrl: character.imageUrl }}
+            meso={CHARACTER_TOTALS.find((total) => total.ocid === character.ocid)?.meso ?? 0}
+            chosenBosses={bossesOf(character.ocid).filter((boss) => !isSeasonBoss(boss.bossKey)).length}
+            selected={character.ocid === selected.ocid}
             onSelect={noop}
           />
-        }
+        ))}
         bossCard={
           <CalculatorBossCard
             character={{ name: selected.name, imageUrl: selected.imageUrl }}
@@ -482,21 +479,16 @@ function pageScene(name: string, height: number, render: (theme: WebTheme) => Re
   return { name, width: PAGE_WIDTH, height, render }
 }
 
-/**
- * 강은호를 고른 계산기를 화면 한 장으로 자르고 그 위에 창을 띄운 장면
- * @param names 그린 뒤 차례로 누를 단추 이름
- */
-function calculatorWindowScene(name: string, layer: ReactNode, names?: readonly string[]): Scene {
+/** 강은호를 고른 계산기를 화면 한 장으로 자르고 그 위에 창을 띄운 장면 */
+function calculatorWindowScene(name: string, layer: ReactNode): Scene {
   return {
     name,
     width: PAGE_WIDTH,
     height: VIEWPORT_HEIGHT,
     render: (theme) => (
-      <Pressed names={names}>
-        <CalculatorPage theme={theme} selected={KANG_EUNHO}>
-          {layer}
-        </CalculatorPage>
-      </Pressed>
+      <CalculatorPage theme={theme} selected={KANG_EUNHO}>
+        {layer}
+      </CalculatorPage>
     ),
   }
 }
@@ -543,14 +535,13 @@ export const page: CanvasPage = {
         pageScene('판매 분배금 계산기 · 기본', 1059, (theme) => <ItemSplitPage theme={theme} split={itemSplit(SALE_PRICE, '기본')} />),
         pageScene('판매 분배금 계산기 · 판매가 없음', 1059, (theme) => <ItemSplitPage theme={theme} split={itemSplit(0, '기본')} />),
         pageScene('판매 분배금 계산기 · 비율', 1059, (theme) => <ItemSplitPage theme={theme} split={itemSplit(SALE_PRICE, '비율')} />),
-        pageScene('주간 보스 수입 계산기 · 기본', 1220, (theme) => <CalculatorPage theme={theme} selected={KANG_EUNHO} />),
-        pageScene('주간 보스 수입 계산기 · 보스 없음', 1036, (theme) => <CalculatorPage theme={theme} selected={ADELE} />),
+        pageScene('주간 보스 수입 계산기 · 기본', 1358, (theme) => <CalculatorPage theme={theme} selected={KANG_EUNHO} />),
+        pageScene('주간 보스 수입 계산기 · 보스 없음', 1358, (theme) => <CalculatorPage theme={theme} selected={ADELE} />),
         pageScene('주간 보스 수입 계산기 · 불러오는 중', 776, (theme) => <CalculatorPage theme={theme} selected={null} />),
       ]),
     ],
     [
-      board('web-utility-calculator-windows', '주간 보스 수입 계산기 · 메뉴 · 창', [
-        calculatorWindowScene('주간 보스 수입 계산기 · 메뉴', null, ['더 보기']),
+      board('web-utility-calculator-windows', '주간 보스 수입 계산기 · 창', [
         calculatorWindowScene('주간 보스 수입 계산기 · 저장 물음', <SaveWindow />),
         calculatorWindowScene('주간 보스 수입 계산기 · 파티 인원', <PartyWindow />),
         calculatorWindowScene('주간 보스 수입 계산기 · 계산 기록', RECORDS()),

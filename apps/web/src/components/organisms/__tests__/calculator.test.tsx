@@ -1,6 +1,8 @@
 // 웹 주간 보스 수입 계산기. 금액 · 범례 줄 · 기록 줄은 앱과 같은 core(`features/boss-profit-calculator`)가 세고 그쪽 시험이 본다. 여기서는
-// 웹이 정한 것을 본다. 제목 줄의 버튼이 상태마다 무엇인지, 레일의 고른 칸, 보스 카드 머리, 비율 보스의 배지, 메뉴의 `초기화`, 보스 선택의 12개
-// 잠금, 계산 기록 창의 연 기록 · 빈 상태, 카드 모양이다.
+// 웹이 정한 것을 본다. 제목 줄의 버튼이 상태마다 무엇인지, 캐릭터 카드의 모양과 링, 보스 카드 머리와 버튼 차례, 비율 보스의 배지, 보스 선택의
+// 12개 잠금, 계산 기록 창의 연 기록 · 빈 상태, 카드 모양이다.
+import type { CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
+import type { CharacterCardFacts } from '@maple-routine/core/features/boss-profit/profit-view'
 import { calculatorPickerSections } from '@maple-routine/core/features/boss-profit-calculator/picker'
 import type { ItemSplit } from '@maple-routine/core/features/item-split/use-item-split'
 import type { CalculatorBoss } from '@maple-routine/core/lib/boss/boss-profit-calculator'
@@ -8,11 +10,11 @@ import { bossShortNameOf, isSeasonBoss, WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-r
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import { CharacterRail } from '../../molecules/CharacterRail'
 import { BossProfitCalculatorBody, type CalculatorBodyState } from '../../templates/BossProfitCalculatorBody'
-import { CalculatorBossCard, CalculatorMenuItems, CalculatorTotalCard } from '../CalculatorCards'
+import { CalculatorBossCard, CalculatorCharacterCard, CalculatorTotalCard } from '../CalculatorCards'
 import { CalculatorBossPickerModal, CalculatorRecordsModal, type CalculatorRecordView } from '../CalculatorModals'
 import { ItemSplitFeeCard } from '../ItemSplitCards'
+import { ProfitRailCard } from '../ProfitCards'
 
 const noop = () => {}
 const html = (element: ReactElement) => renderToStaticMarkup(element)
@@ -70,22 +72,50 @@ describe('제목 줄', () => {
   })
 })
 
-describe('레일', () => {
-  it('고른 캐릭터의 칸만 눌린 칸이고 나머지는 흐리다', () => {
-    const markup = html(
-      <CharacterRail
-        entries={[
-          { ocid: 'a', characterName: '아델', level: 298, imageUrl: null },
-          { ocid: 'b', characterName: '세나', level: null, imageUrl: null },
-        ]}
-        selectedOcid="b"
-        onSelect={noop}
-      />,
+describe('캐릭터 카드', () => {
+  function card(selected: boolean, chosenBosses = 3): string {
+    return html(
+      <CalculatorCharacterCard character={{ name: '아델', imageUrl: null }} meso={1_000_000_000} chosenBosses={chosenBosses} selected={selected} onSelect={noop} />,
     )
+  }
 
-    expect(markup.match(/aria-pressed="true"/g)).toHaveLength(1)
-    expect(markup).toContain('aria-pressed="true" aria-label="세나"')
-    expect(markup.match(/opacity-30/g)).toHaveLength(1)
+  /** 카드(`li`) 여는 태그의 클래스 */
+  function classesOf(markup: string): string[] {
+    return /<li [^>]*class="([^"]*)"/.exec(markup)?.[1].split(' ').filter(Boolean) ?? []
+  }
+
+  const GROUP: CharacterGroup = { ocid: 'a', characterName: '아델', imageUrl: null, bossRows: [], weeklySubtotals: [] }
+  const FACTS: CharacterCardFacts = {
+    totalMeso: 1_000_000_000,
+    itemMeso: 0,
+    revenueDrops: [],
+    hasItemRevenue: false,
+    cannotStateAmount: false,
+    badgeIssue: undefined,
+    valuableDrops: [],
+    hasValuable: false,
+    weeklyItemLines: [],
+    clears: { cleared: 3, total: WEEKLY_BOSS_CLEAR_LIMIT, label: '주간' },
+  }
+  const profit = (selected: boolean) => classesOf(html(<ProfitRailCard group={GROUP} facts={FACTS} issue={undefined} selected={selected} onSelect={noop} />))
+
+  // 같은 웹에서 캐릭터를 고르는 카드가 페이지마다 다르게 생기면 어느 것이 같은 일을 하는지 알아보기 어렵다.
+  it('보스 수입 레일 카드와 같은 판 · 모서리 · 여백이고, 고른 카드만 눌린 카드다', () => {
+    expect(classesOf(card(true))).toEqual(profit(true))
+    expect(classesOf(card(false))).toEqual(profit(false))
+    expect(card(true)).toContain('aria-pressed="true"')
+    expect(card(false)).toContain('aria-pressed="false"')
+    expect(card(false)).toContain('lucide-chevron-right')
+  })
+
+  it('링은 고른 주간 보스 수를 12 칸에 채우고, 처치가 아니라 고른 수로 읽힌다', () => {
+    const markup = card(false, 3)
+    const ring = /<svg role="img"[^>]*>.*?<\/svg>/.exec(markup)?.[0] ?? ''
+
+    expect(ring).toContain(`aria-label="고른 주간 보스 3 / ${WEEKLY_BOSS_CLEAR_LIMIT}"`)
+    expect(markup).not.toContain('처치')
+    expect(ring.match(/<circle /g)).toHaveLength(WEEKLY_BOSS_CLEAR_LIMIT)
+    expect(ring.match(/stroke-accent/g)).toHaveLength(3)
   })
 })
 
@@ -110,13 +140,12 @@ describe('보스 카드', () => {
     expect(ratio).toContain('66.667%')
   })
 
-  it('메뉴의 초기화는 지울 보스가 있을 때만 선다', () => {
-    const withBosses = html(<CalculatorMenuItems canReset onImport={noop} onReset={noop} />)
-    const withoutBosses = html(<CalculatorMenuItems canReset={false} onImport={noop} onReset={noop} />)
+  it('머리 버튼은 초기화 · 보스 선택 · 스케줄러 데이터 가져오기 차례이고, 초기화는 지울 보스가 있을 때만 선다', () => {
+    const buttons = (markup: string) => [...markup.matchAll(/>(초기화|보스 선택|스케줄러 데이터 가져오기)<\/button>/g)].map((match) => match[1])
 
-    expect(withBosses).toContain('초기화')
-    expect(withoutBosses).not.toContain('초기화')
-    expect(withoutBosses).toContain('스케줄러 데이터 가져오기')
+    expect(buttons(bossCard([boss('lotus')]))).toEqual(['초기화', '보스 선택', '스케줄러 데이터 가져오기'])
+    expect(buttons(bossCard([]))).toEqual(['보스 선택', '스케줄러 데이터 가져오기'])
+    expect(bossCard([boss('lotus')])).not.toContain('aria-haspopup="menu"')
   })
 })
 
