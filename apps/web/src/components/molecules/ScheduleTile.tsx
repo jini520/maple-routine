@@ -37,8 +37,8 @@ export function TileWord({ label }: { readonly label: string }) {
 /**
  * 스케줄러 판의 136 × 74 그림 타일. 오른쪽 위에 숫자 글자(`meta`), 왼쪽 아래에 이름(`children`)을 둔다.
  *
- * 그림은 흐리지 않고 오른쪽 위 글자 뒤에만 그늘을 깐다. 완료 타일만 왼쪽 위에 `CLEAR` 를 두고 그림과 글자를 흐린다. 완료 아닌 타일은
- * 표시가 없어서 남은 일이 또렷하다. `action` 을 주면 타일 전체가 버튼이고, `onPress` 가 없으면 누를 수 없다.
+ * 그림은 흐리지 않고 오른쪽 위 글자 뒤에만 그늘을 깐다. 완료 타일만 왼쪽 위에 `완료` 로 읽히는 `CLEAR` 를 두고 그림과 글자를 흐린다.
+ * 완료 아닌 타일은 표시가 없어서 남은 일이 또렷하다. `action` 을 주면 타일 전체가 버튼이고, `onPress` 가 없으면 누를 수 없다.
  *
  * @example <ScheduleTile art={{ image, crop }} complete meta={<TileNumber value="14" unit="/14" />}>{name}</ScheduleTile>
  * @example <ScheduleTile art={portrait} complete={false} meta={party} action={{ label: '스우 파티 설정', onPress: open }}>{name}</ScheduleTile>
@@ -73,7 +73,11 @@ export function ScheduleTile({
         <span className="flex min-h-[23px] items-center justify-end gap-2">{meta}</span>
         <span className="flex min-w-0 flex-col">{children}</span>
       </span>
-      {complete ? <span className={`absolute top-2.5 left-[13px] font-clear text-base font-bold text-media-clear ${TEXT_SHADOW}`}>CLEAR</span> : null}
+      {complete ? (
+        <span role="img" aria-label="완료" className={`absolute top-2.5 left-[13px] font-clear text-base font-bold text-media-clear ${TEXT_SHADOW}`}>
+          CLEAR
+        </span>
+      ) : null}
     </>
   )
   const frame = 'relative block h-[74px] w-[136px] shrink-0 overflow-hidden rounded-xl bg-media-surface text-left'

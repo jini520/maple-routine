@@ -89,9 +89,9 @@ describe('타일 상태', () => {
     ['다 찬 횟수', daily({ contentKey: MONSTER_PARK, nowCount: 14, maxCount: 14 })],
     ['점수', weekly({ contentKey: GUILD_UNDERGROUND_WATERWAY_KEY, nowCount: 2400 })],
     ['층', weekly({ contentKey: MU_LUNG_DOJO_KEY, kind: 'quest', nowCount: 61, questState: 1 })],
-  ])('%s: core 완료 판정대로 왼쪽 위에 Kalam `CLEAR` 를 두고 그림과 글자를 흐린다', (_, item) => {
+  ])('%s: core 완료 판정대로 왼쪽 위에 Kalam `CLEAR` 를 두고 그림과 글자를 흐린다. `CLEAR` 는 `완료` 로 읽힌다', (_, item) => {
     const markup = tiles([item])
-    expect(markup).toMatch(/class="[^"]*font-clear[^"]*text-media-clear[^"]*">CLEAR<\/span>/)
+    expect(markup).toMatch(/<span role="img" aria-label="완료" class="[^"]*font-clear[^"]*text-media-clear[^"]*">CLEAR<\/span>/)
     expect(markup).toContain('opacity-45')
   })
 
@@ -106,6 +106,7 @@ describe('타일 상태', () => {
       daily({ contentKey: MONSTER_PARK, nowCount: 7, maxCount: 14 }),
     ])
     expect(markup).not.toContain('CLEAR')
+    expect(markup).not.toContain('aria-label="완료"')
     expect(markup).not.toContain('진행 중')
     expect(markup).not.toContain('시작 안함')
     expect(markup).not.toContain('opacity-45')

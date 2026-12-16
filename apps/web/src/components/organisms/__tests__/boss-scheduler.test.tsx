@@ -71,7 +71,7 @@ describe('보스 타일', () => {
     expect(markup.indexOf('마감')).toBeLessThan(markup.indexOf('>3</span>'))
   })
 
-  it('완료는 왼쪽 위에 Kalam `CLEAR` 를 두고 그림을 14%, 글자를 45% 로 흐린다. 완료 아닌 타일은 표시가 없고 그림을 흐리지 않으며, 오른쪽 위 인원 뒤에 그늘을 깐다', () => {
+  it('완료는 왼쪽 위에 `완료` 로 읽히는 Kalam `CLEAR` 를 두고 그림을 14%, 글자를 45% 로 흐린다. 완료 아닌 타일은 표시가 없고 그림을 흐리지 않으며, 오른쪽 위 인원 뒤에 그늘을 깐다', () => {
     const fixture = assetFilesTable.get()
     const sha = 'f'.repeat(64)
     const tile = { id: 'cut:boss_portrait_tile:lotus-art', file: `${sha}.webp`, sha256: sha, sizeBytes: 10, width: 408, height: 222 }
@@ -79,7 +79,7 @@ describe('보스 타일', () => {
     const artClass = (markup: string) => /<span aria-hidden="true" class="([^"]*)" style="background-image/.exec(markup)?.[1]
     try {
       const complete = tiles([{ status: 'complete', portraitAssetId: 'lotus-art' }])
-      expect(complete).toMatch(/class="[^"]*font-clear[^"]*text-media-clear[^"]*">CLEAR<\/span>/)
+      expect(complete).toMatch(/<span role="img" aria-label="완료" class="[^"]*font-clear[^"]*text-media-clear[^"]*">CLEAR<\/span>/)
       expect(complete).toContain('opacity-45')
       expect(artClass(complete)).toContain('opacity-[.14]')
       const open = tiles([{ status: null, portraitAssetId: 'lotus-art' }])
