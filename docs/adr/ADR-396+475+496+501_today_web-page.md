@@ -1,7 +1,7 @@
 # ADR-396+475+496+501 PC 웹 today 화면
 
 > ⚪ 미구현
-> 관련 소스: `apps/web/src/app/today/` · `apps/web/src/components/organisms/TodayGreeting.tsx` · `apps/web/src/components/molecules/RepresentativeFigure.tsx` · `apps/web/src/components/organisms/FigureMotionModal.tsx` · `apps/web/src/lib/use-figure-steps.ts` · `apps/web/src/native/adapters/web-look-frame-preload.ts` · `packages/core/features/figure-motion/steps.ts`. 지금 그림은 화면 캔버스의 `Web/today` 페이지에 있다. 결정 2 의 시안은 [이슈 캔버스](https://claude.ai/artifact/18W6jadv9Bm6Nyz62P3BzG) 에 있다
+> 관련 소스: `apps/web/src/app/today/` · `apps/web/src/components/organisms/TodayGreeting.tsx` · `apps/web/src/components/molecules/RepresentativeFigure.tsx` · `apps/web/src/components/organisms/FigureMotionModal.tsx` · `apps/web/src/lib/use-figure-steps.ts` · `apps/web/src/native/adapters/web-look-frame-preload.ts` · `packages/core/features/figure-motion/steps.ts`. 지금 그림은 화면 캔버스의 `Web/today` 페이지에 있다.
 
 ## 배경
 
