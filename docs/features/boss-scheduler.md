@@ -1,7 +1,7 @@
 # 보스 스케줄러
 
 주간 보스와 월간 보스의 진행 상태를 캐릭터별로 보여 주는 화면과, 무엇을 추적할지 고르고 파티 인원을 정하는 보스 관리다. 앱은
-스케줄러 그룹의 `보스` 하위 탭과 보스 관리 하위 페이지(`## 앱`), 웹은 보스 스케줄러 페이지와 720 보스 관리 창(`## 웹`)이다. 두 화면은
+스케줄러 그룹의 `보스` 하위 탭과 보스 관리 하위 페이지(`## 앱`), 웹은 보스 스케줄러 페이지 · 보스 관리 페이지와 720 보스 관리 창(`## 웹`)이다. 두 화면은
 core 의 같은 목록 계산 · 줄 상태 · 초안 · 저장을 쓴다. 왜 이렇게 만들었는지는 아래 ADR 에 있다.
 
 | ADR | 다루는 것 |
@@ -11,7 +11,7 @@ core 의 같은 목록 계산 · 줄 상태 · 초안 · 저장을 쓴다. 왜 �
 | [[ADR-038]] | 파티 인원과 결정석 분배 비율 |
 | [[ADR-039]] | 보스 카드의 생김새와 일러스트 크롭 |
 | [[ADR-093]] | 보스 관리 화면 리디자인과 난이도 고르개 통일 |
-| [[ADR-335]] | 웹 페이지와 보스 관리 창(결정 14) |
+| [[ADR-335]] | 웹 페이지 · 보스 관리 페이지 · 보스 관리 창(결정 14) |
 
 ## 관련 소스
 
@@ -24,7 +24,7 @@ core 소스(`packages/core/`)
 | `features/boss-scheduler/displayed-bosses.ts` | 표시할 보스 목록, 섹션 순서, 마감 판정, 주간 묶음의 남은 수와 전체(`weeklyBossTally`). today 남은 스케줄도 이 파일을 쓴다 |
 | `features/boss-scheduler/use-boss-schedule.ts` · `views.ts` | 쿼리 캐시에서 캐릭터 뷰를 만드는 훅과 순수 함수. 계산기는 `readBossCharacters` 로 렌더 밖에서 읽는다 |
 | `features/boss-scheduler/store.ts` | 파티 설정, 수동 추적 멤버십, 솔로 · 파티 필터, 보스 관리의 저장(`saveBossManageDraft`). 넥슨에서 받은 값은 없다 |
-| `features/boss-scheduler/manage-draft.ts` | 보스 관리의 초안. 저장된 목록에 얹기, 바꾼 것 고르기, 파티 설정 견주기, 추적 · 파티를 초안에 넣기(`withBossTrackingDraft` · `withBossPartyDraft`). 앱 화면 · 웹 창 · 저장 함수가 같이 쓴다 |
+| `features/boss-scheduler/manage-draft.ts` | 보스 관리의 초안. 저장된 목록에 얹기, 바꾼 것 고르기, 파티 설정 견주기, 추적 · 파티를 초안에 넣기(`withBossTrackingDraft` · `withBossPartyDraft`). 앱 화면 · 웹 창 · 웹 페이지 · 저장 함수가 같이 쓴다 |
 | `features/boss-scheduler/manual-completed-query.ts` | 추적 캐릭터가 직접 적은 완료 쿼리 `manualCompleted(weeklyKey, monthlyKey)`(`useManualCompleted`). 보스 기록 판이 오르거나 추적 목록이 바뀌면 무효화된다 |
 | `features/manual-completion/` | 직접 완료를 연 보스 쿼리 `manualCompletion()`(`query.ts`), today 안내 줄을 닫은 주(`store.ts`), 직접 완료 기록 쓰기 · 고치기 · 지우기 |
 | `lib/boss/boss-matching.ts` | 보스 순서(`compareBossOrder`), 처치 수와 한도 판정, 카드용 · 수익용 보스 고르기 |
@@ -54,11 +54,14 @@ core 소스(`packages/core/`)
 | 파일 | 하는 일 |
 |---|---|
 | `app/boss/page.tsx` · `boss-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 그린다. 앱 `BossScreen` 과 같은 쿼리 · 스토어로 캐릭터마다 판 내용을 만들고, 타일을 누르면 파티 인원 창을 연다 |
-| `app/boss/boss-manage-host.tsx` | 보스 관리 창의 배선. 창이 쓰는 캐릭터 · 스케줄 관리 방법 · 추적 목록 · 파티 설정 · MVP 등급과 저장을 읽어 넘긴다. 보스 수입도 이것으로 창을 연다 |
+| `app/boss/boss-manage-host.tsx` | 보스 관리 창의 배선. 창이 쓰는 캐릭터 · 스케줄 관리 방법 · 추적 목록 · 파티 설정 · MVP 등급과 저장을 읽어 넘긴다(`useBossManageSource`). 보스 수입도 이것으로 창을 열고, 보스 관리 페이지도 같은 값을 읽는다 |
+| `app/boss/manage/page.tsx` · `boss-manage-page-host.tsx` | 보스 관리 페이지와 배선. 고른 캐릭터의 초안 · 저장을 쓰고, 바꾼 것이 있으면 캐릭터를 바꾸거나 페이지를 떠날 때 확인 창을 띄운다 |
+| `components/templates/BossManageBody.tsx` | 보스 관리 페이지의 제목 줄 · 상태별 본문 · 왼쪽 캐릭터 카드 · 오른쪽 판 |
+| `lib/leave-guard.ts` | 저장하지 않은 것이 있는 동안 다른 페이지로 가는 링크 누름과 탭 닫기를 막는 훅과, 막을 링크를 고르는 함수 |
 | `components/templates/BossSchedulerBody.tsx` | 제목 줄 · 필터 · 상태별 본문 · 판 목록 · `주간` 제목의 시즌 배지 · 보스 타일(`xs` 난이도 배지 · 이름 · 인원 큰 숫자 · `마감` · `진행 불가`) |
 | `components/organisms/ScheduleCard.tsx` | 스케줄러 판 · 머리 칸 · 묶음 제목과 두 줄 타일 격자 · 판 안 안내. 컨텐츠 스케줄러와 같이 쓴다 |
 | `components/molecules/ScheduleTile.tsx` | 136 × 74 그림 타일 틀. 컨텐츠 타일과 같이 쓴다 |
-| `components/organisms/BossManageModal.tsx` | 보스 관리 720 창과 저장 확인 창. 캐릭터 · 스케줄 관리 방법 · 추적 목록 · 파티 설정 · MVP 등급과 저장은 배선이 넘긴 것으로 그린다 |
+| `components/organisms/BossManageModal.tsx` | 보스 관리 720 창과 저장 확인 창, 창과 페이지가 함께 쓰는 초안 · 저장(`useBossManage`)과 머리 줄 · 목록(`BossManageContent`). 캐릭터 · 스케줄 관리 방법 · 추적 목록 · 파티 설정 · MVP 등급과 저장은 배선이 넘긴 것으로 그린다 |
 | `components/molecules/BossManageRow.tsx` | 관리 창의 보스 줄. 고르개 · 파티 요약 · 체크 |
 | `components/molecules/DifficultyExpander.tsx` · `PartyShareSummary.tsx` · `NumberStepper.tsx` | 난이도 고르개, 파티 요약(연필 · 배지), 인원 스테퍼 |
 | `components/organisms/PartySizeModal.tsx` | 파티 인원 400 창 |
@@ -273,9 +276,25 @@ core 소스(`packages/core/`)
 | 보스 없음 · 필터가 전부 가림 | 그 판의 묶음 자리에 앱과 같은 빈 안내. 버튼은 없다. 판의 `보스 관리` 와 위 세그먼트가 그 일을 한다 |
 | 자동 모드, 낡은 값의 빈 목록 | 판의 머리 칸만 |
 
+### 보스 관리 페이지
+
+상단 바 `스케줄러` 의 2차 칸 `보스 관리`(`/boss/manage`)다. 설정의 `보스 관리` 줄도 여기로 온다. 보스 스케줄러 판과 보스 수입의
+`보스 관리` 는 페이지가 아니라 아래 창을 연다.
+
+| 부분 | 내용 | 누르면 |
+|---|---|---|
+| 제목 줄 | `보스 관리`(굵은 24)와 FAQ 물음표. 문항은 앱 보스 관리 화면과 같은 `boss-manage` 다 | |
+| 캐릭터 목록 | 왼쪽 360. 추적 캐릭터마다 카드 하나(높이 70, 스케줄러 판 머리 · `›`)를 추적 차례로 쌓는다. 고른 카드는 `accent-soft` 바탕 | 그 캐릭터를 고른다 |
+| 관리 판 | 오른쪽. 고른 캐릭터의 대상 줄(자동 모드는 `모든 보스 보기`) · 창과 같은 목록(두 열) · 바닥 전체 폭 `저장` | 줄 · 고르개 · 파티 요약은 창과 같다 |
+
+- 처음에는 첫 캐릭터를 고른다. 저장에 성공해도 페이지에 남는다.
+- 바꾼 것이 있는 채로 다른 캐릭터를 고르거나 다른 페이지로 가는 링크를 누르면 창과 같은 확인 창(`저장` · `버리기`)이 뜬다. 탭을 닫거나
+  새로 고치면 브라우저의 떠나기 확인이 뜬다.
+- 추적 캐릭터가 없을 때 · 불러오는 동안 · 첫 조회 실패는 보스 스케줄러 페이지와 같다. 조회할 수 없는 캐릭터는 판에 조회 불가 안내다.
+
 ### 보스 관리 창
 
-720 창이다. 높이는 화면의 82% 까지이고 넘치면 창 안이 스크롤된다.
+720 창이다. 보스 스케줄러 판과 보스 수입 상세 판의 `보스 관리` 로 연다. 높이는 화면의 82% 까지이고 넘치면 창 안이 스크롤된다.
 
 | 부분 | 내용 |
 |---|---|
