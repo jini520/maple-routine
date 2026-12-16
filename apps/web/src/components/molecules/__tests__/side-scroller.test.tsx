@@ -43,6 +43,19 @@ describe('화살표', () => {
     )
   const tagOf = (html: string, label: string) => new RegExp(`<button(?=[^>]*aria-label="${label}")[^>]*>`).exec(html)?.[0] ?? ''
 
+  // 띠가 판 안쪽 여백 안에 있는 화면(today 남은 스케줄)과 판 끝에 붙은 화면(파티 보드)의 화살표가 같은 자리에 서야 한다.
+  it('띠가 판 안쪽 여백만큼 들어가 있으면 화살표가 그만큼 더 바깥에 선다', () => {
+    const leftOf = (inset?: number) => {
+      const html = renderToStaticMarkup(
+        <SideScroller labels={{ prev: '앞 날', next: '뒤 날' }} stepOf={() => STEP} inset={inset} className="flex gap-2">
+          <span>칸</span>
+        </SideScroller>,
+      )
+      return Number(/left:(-?\d+)px/.exec(tagOf(html, '앞 날'))?.[1])
+    }
+    expect(leftOf(19) - leftOf()).toBe(-19)
+  })
+
   it('처음 자리에서는 앞 화살표만 막혀 있고, 넘길 칸이 없으면 화살표를 두지 않는다', () => {
     const html = scroller(true)
     expect(tagOf(html, '앞 날')).toContain('disabled=""')

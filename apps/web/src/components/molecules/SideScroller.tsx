@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 const ARROW_SIZE = 40
-/** 띠 끝에서 화살표 바깥 끝까지. 화살표가 판 바깥에 선다 */
+/** 판 끝에서 화살표 바깥 끝까지. 화살표가 판 바깥에 선다 */
 const ARROW_OFFSET = 56
 
 /**
@@ -41,6 +41,7 @@ function Arrow({
   icon: Icon,
   label,
   side,
+  inset,
   top,
   disabled,
   onClick,
@@ -48,6 +49,7 @@ function Arrow({
   readonly icon: LucideIcon
   readonly label: string
   readonly side: 'left' | 'right'
+  readonly inset: number
   readonly top: number
   readonly disabled: boolean
   readonly onClick: () => void
@@ -58,9 +60,9 @@ function Arrow({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      style={{ top, [side]: -ARROW_OFFSET }}
-      // 바탕만 반투명이라 화살표가 칸 위에 와도 뒤의 칸이 비친다.
-      className="pointer-events-auto absolute flex size-10 items-center justify-center rounded-full bg-text/15 text-text-muted enabled:hover:bg-text/25 disabled:opacity-35"
+      style={{ top, [side]: -(ARROW_OFFSET + inset) }}
+      // 바탕만 반투명이라 화살표가 칸 위에 와도 뒤의 칸이 비친다. 다크는 바탕을 밝혀 꺾쇠가 묻히지 않게 한 단계 진한 글자색이다.
+      className="pointer-events-auto absolute flex size-10 items-center justify-center rounded-full bg-text/8 text-text-subtle enabled:hover:bg-text/15 disabled:opacity-35 dark:bg-text/25 dark:text-text-muted dark:enabled:hover:bg-text/35"
     >
       <Icon size={16} strokeWidth={2} aria-hidden="true" />
     </button>
@@ -87,6 +89,7 @@ export function SideScroller({
   startScroll,
   startKey,
   arrows = true,
+  inset = 0,
   bleedTop = 0,
   className,
   children,
@@ -99,6 +102,8 @@ export function SideScroller({
   readonly startKey?: string
   /** 넘길 칸이 없으면 화살표를 두지 않는다 */
   readonly arrows?: boolean
+  /** 띠 끝에서 띠를 담은 판 끝까지. 화살표를 판 끝에서 재서 띠가 판 안쪽에 있어도 다른 화면과 같은 자리에 선다 */
+  readonly inset?: number
   /** 칸 위끝 위로 그림이 나오는 높이 */
   readonly bleedTop?: number
   /** 띠 안의 칸 배치(`flex` 와 사이) */
@@ -174,8 +179,8 @@ export function SideScroller({
       </div>
       {arrows ? (
         <>
-          <Arrow icon={ChevronLeft} label={labels.prev} side="left" top={top} disabled={edges.start} onClick={() => step(-1)} />
-          <Arrow icon={ChevronRight} label={labels.next} side="right" top={top} disabled={edges.end} onClick={() => step(1)} />
+          <Arrow icon={ChevronLeft} label={labels.prev} side="left" inset={inset} top={top} disabled={edges.start} onClick={() => step(-1)} />
+          <Arrow icon={ChevronRight} label={labels.next} side="right" inset={inset} top={top} disabled={edges.end} onClick={() => step(1)} />
         </>
       ) : null}
     </div>

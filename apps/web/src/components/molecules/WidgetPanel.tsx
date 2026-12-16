@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 
+/** 판의 왼쪽 · 오른쪽 안쪽 여백. 판의 `px-[19px]` 와 같아야 판 안의 띠에서 판 끝을 잴 수 있다 */
+export const WIDGET_PANEL_PADDING_X = 19
+
 /**
  * today 위젯의 판. `panel` 색 · 모서리 24 이고 테두리 선이 없다. 왼쪽 위에 굵은 12 제목을 두고, 그 줄 오른쪽에 세그먼트나 단추를 둔다.
  *

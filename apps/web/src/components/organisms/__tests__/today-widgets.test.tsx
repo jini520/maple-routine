@@ -12,6 +12,8 @@ import type {
 } from '@maple-routine/core/features/today/view-model'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import { SideScroller } from '../../molecules/SideScroller'
+import { WIDGET_PANEL_PADDING_X } from '../../molecules/WidgetPanel'
 import { TodayBody } from '../../templates/TodayBody'
 import { CrystalSalesWidget } from '../CrystalSalesWidget'
 import { LoadingWindow } from '../LoadingWindow'
@@ -82,6 +84,17 @@ describe('남은 스케줄', () => {
     const seven = renderToStaticMarkup(<RemainingScheduleWidget rows={many(7)} />)
     expect(tagOf(seven, '이전 캐릭터')).toContain('disabled=""')
     expect(tagOf(seven, '다음 캐릭터')).not.toContain('disabled=""')
+  })
+
+  // 남은 스케줄의 띠는 위젯 판 안쪽 여백 안에 있다. 띠 끝에서 재면 파티 스케줄 보드의 화살표보다 그 여백만큼 안쪽에 선다.
+  it('화살표는 위젯 판 안쪽 여백만큼 더 바깥에 서 파티 스케줄 보드와 같은 자리다', () => {
+    const leftOf = (html: string) => Number(/left:(-?\d+)px/.exec(new RegExp('<button(?=[^>]*aria-label="이전 캐릭터")[^>]*>').exec(html)?.[0] ?? '')?.[1])
+    const board = renderToStaticMarkup(
+      <SideScroller labels={{ prev: '이전 캐릭터', next: '다음 캐릭터' }} stepOf={() => 1} className="flex">
+        <span />
+      </SideScroller>,
+    )
+    expect(leftOf(renderToStaticMarkup(<RemainingScheduleWidget rows={many(7)} />)) - leftOf(board)).toBe(-WIDGET_PANEL_PADDING_X)
   })
 
   // 가로로 넘기는 상자는 그 밖으로 나온 그림을 자른다. 오버 프레임 얼굴은 머리를 원 위로 지름만큼 그려, 상자가 그대로면 머리 위가 잘린다.
