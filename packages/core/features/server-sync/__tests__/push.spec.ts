@@ -414,6 +414,7 @@ describe('처음 올리기', () => {
         outcome: 'answered',
         results: records.map(() => ({ ok: false, code: 'duplicate_record', reason: 'r' })),
       }),
+      importAnswer: (rows) => ({ outcome: 'answered', results: rows.map(() => ({ ok: false, code: 'duplicate_record', reason: 'r' })) }),
       names: { 'entry-old': '루시드 하드 처치 기록', 'entry-first': '윌 하드 처치 기록', 'entry-new': '진 힐라 하드 처치 기록' },
     })
 
@@ -446,7 +447,7 @@ describe('처음 올리기', () => {
   })
 })
 
-// 처음 올리기 줄의 대부분이 이 세 표다. 서버는 이 경로로 여러 줄을 한 번에 넣고, 동시에 도는 요청 수를 넘으면 차례를 미룬다.
+// 처음 올리기 줄의 대부분이 이 경로의 표다. 서버는 이 경로로 여러 줄을 한 번에 넣고, 동시에 도는 요청 수를 넘으면 차례를 미룬다.
 describe('처음 올리기 경로', () => {
   const QUEUED_AT = '2026-11-24T00:00:00.000Z'
   const AFTER = '2026-11-24T00:00:01.000Z'
@@ -456,7 +457,7 @@ describe('처음 올리기 경로', () => {
   afterEach(() => jest.restoreAllMocks())
 
   // 표 차례를 지켜야 리프가 옛 ocid 의 줄을 먼저 옮긴다. 평소 줄을 이 경로로 보내면 사용자가 방금 고친 값이 덮이지 않고 남는다.
-  it('세 표의 처음 올리기 줄은 표 차례의 자리에서 표마다 이 경로로 보내고, 그 뒤에 넣은 줄과 다른 표는 올리기로 보낸다', async () => {
+  it('이 경로의 표의 처음 올리기 줄은 표 차례의 자리에서 표마다 이 경로로 보내고, 그 뒤에 넣은 줄과 다른 표는 올리기로 보낸다', async () => {
     const h = harness({
       entries: [
         entry('mvpGradeHistory', 'mvp-1', 0, QUEUED_AT),
@@ -484,6 +485,25 @@ describe('처음 올리기 경로', () => {
     expect(h.sent.map(ids)).toEqual([['leap-1'], ['total-new'], ['mvp-1']])
     expect(h.imported[1]!.rows).toEqual([{ mapleId: nexonIdHashHex('maple-1'), apiType: 'cube', historyDate: '2026-10-20' }])
     expect(h.removed).toHaveLength(7)
+  })
+
+  // 1.1.0 출시 날 올리기로 받은 줄의 83% 가 보스 수익 건이었다. 100건씩 1초 띄워 보내면 서버가 건마다 질의를 차례로 불러 처음
+  // 동기화가 수 분씩 걸렸다. 드롭은 수익 건을 가리켜 수익 건 다음 요청으로 올린다.
+  it('보스 수익 건의 처음 올리기 줄도 이 경로로 보내고, 드롭은 그 뒤에 올리기로 보낸다', async () => {
+    const h = harness({
+      entries: [
+        entry('bossDrops', 'drop-1', 0, QUEUED_AT),
+        entry('bossProfitEntries', 'entry-1', 0, QUEUED_AT),
+        entry('bossProfitEntries', 'entry-2', 0, QUEUED_AT),
+        entry('bossProfitEntries', 'entry-new', 0, AFTER),
+      ],
+    })
+
+    await pushServerSync({ firstQueuedAt: QUEUED_AT }, h.deps)
+
+    expect(h.events).toEqual(['import bossProfitEntries 2', 'send 1', 'wait 1000', 'send 1'])
+    expect(h.imported[0]!.rows.map((row) => row.id)).toEqual(['entry-1', 'entry-2'])
+    expect(h.sent.map(ids)).toEqual([['entry-new'], ['drop-1']])
   })
 
   it('한 요청에 한 표의 줄을 1,000줄 · 본문 256KB 까지 싣는다', async () => {

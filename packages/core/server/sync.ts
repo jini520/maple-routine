@@ -59,7 +59,7 @@ export async function pushSyncRecords(
 }
 
 /** 처음 올리기가 받는 표. 서버 `sync.dto.ts` 의 `SYNC_IMPORT_TABLES` 와 같다. */
-export type SyncImportTable = 'enhancementSettledDays' | 'enhancementTotals' | 'rememberedLevels'
+export type SyncImportTable = 'enhancementSettledDays' | 'enhancementTotals' | 'rememberedLevels' | 'bossProfitEntries'
 
 /**
  * 처음 올려 본 결과. `busy` 는 서버가 동시 상한에 걸려 차례를 미룬 것이고, `retryAfterSeconds` 는 서버가 적은 다시 보낼 초다.
