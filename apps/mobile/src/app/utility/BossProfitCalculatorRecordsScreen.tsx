@@ -24,14 +24,11 @@ import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
-import { boxShadowOf } from '@maple-routine/core/lib/shadow'
-import { useThemeAppearance } from '../../theme/context'
 import type { BossProfitCalculatorRecord } from '@maple-routine/core/storage/boss-profit-calculator-records'
 
 export function BossProfitCalculatorRecordsScreen(): React.JSX.Element {
   const faq = useFaqSheet('utility-boss-profit-calculator-records')
   const navigation = useScreenNavigation()
-  const { definition } = useThemeAppearance()
   const { records, openedId, openRecord, deleteRecord } = useBossProfitCalculatorStore()
   const { characters } = useBossSchedule()
   const [now] = useState(() => new Date())
@@ -40,10 +37,6 @@ export function BossProfitCalculatorRecordsScreen(): React.JSX.Element {
   const todayKey = getCurrentKstDateKey(now)
   const autoFeePercentOf = (ocid: string): number | null =>
     gradeContext === null ? null : autoFeeFrom(gradeContext, ocid, todayKey).percent
-  const lift = [
-    boxShadowOf(definition.shadowColor, { opacity: 0.14, radius: 1, y: 1 }),
-    boxShadowOf(definition.shadowColor, { opacity: 0.17, radius: 12, y: 8 }),
-  ].join(', ')
 
   async function remove(record: BossProfitCalculatorRecord): Promise<void> {
     try {
@@ -81,8 +74,7 @@ export function BossProfitCalculatorRecordsScreen(): React.JSX.Element {
                 <View
                   key={record.id}
                   testID={`calculator-record-${record.id}`}
-                  className={`flex-row items-center gap-1 rounded-[22px] py-1.5 pr-1.5 ${opened ? 'bg-primary-tint' : 'bg-surface'}`}
-                  style={opened ? undefined : { boxShadow: lift }}
+                  className={`flex-row items-center gap-1 rounded-[14px] py-1.5 pr-1.5 ${opened ? 'bg-primary-tint' : 'bg-surface'}`}
                 >
                   <Pressable
                     role="button"

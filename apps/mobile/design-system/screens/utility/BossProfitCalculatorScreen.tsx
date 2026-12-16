@@ -35,6 +35,7 @@ import type { DemoCharacter } from '../../demo'
 import { DESIGN_BOTTOM_SAFE_AREA_PX } from '../../device'
 import { Pressable, View } from '../../native'
 import { Badge } from '../../parts/atoms/Badge'
+import { Card } from '../../parts/atoms/Card'
 import { EllipsisIcon, FileTextIcon, HistoryIcon } from '../../parts/atoms/Icon'
 import { Text } from '../../parts/atoms/Text'
 import { BackButton } from '../../parts/molecules/BackButton'
@@ -73,12 +74,6 @@ export interface CalculatorScene {
 
 /** 바닥 고정 영역이 내용 위로 드리우는 그림자. 구분선 대신 이것이 둘을 가른다 */
 const BAR_SHADOW: ShadowLayer = { opacity: 0.23, radius: 12, y: -10 }
-
-/** 면 카드의 그림자 두 겹. 테두리가 없어 이것이 카드를 바탕에서 띄운다 */
-const CARD_LIFT: readonly ShadowLayer[] = [
-  { opacity: 0.14, radius: 1, y: 1 },
-  { opacity: 0.17, radius: 12, y: 8 },
-]
 
 function noop(): void {}
 
@@ -142,7 +137,6 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
   const selectedTotal = totalPayoutMeso(selectedBosses, now, feePercent)
   const countedBosses = selectedBosses.filter((boss) => !isSeasonBoss(boss.bossKey)).length
   const partyBossKey = typeof scene.overlay === 'object' ? scene.overlay.partyBossKey : null
-  const cardShadow = { boxShadow: CARD_LIFT.map((layer) => boxShadowOf(definition.shadowColor, layer)).join(', ') }
   const selectedName = selected === null ? '' : selected.name
 
   return (
@@ -179,7 +173,7 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
             </View>
           ) : (
             <>
-              <TotalCard characters={characterTotals} bossCount={bossCount} selectedOcid={selected.ocid} style={cardShadow} />
+              <TotalCard characters={characterTotals} bossCount={bossCount} selectedOcid={selected.ocid} />
               <View className="pb-4 pt-3.5">
                 <CharacterRail
                   entries={scene.characters.map((character) => ({
@@ -194,7 +188,7 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
                 />
               </View>
 
-              <View className="mx-4 rounded-[22px] bg-surface pb-1.5" style={cardShadow}>
+              <Card testID="calculator-boss-card" className="mx-4 pb-1.5">
                 <View className="flex-row items-center gap-2 pb-2.5 pl-4 pr-3 pt-3.5">
                   <View className="flex-1 flex-row">
                     {selectedBosses.length === 0 ? (
@@ -222,7 +216,7 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
                     onOpenParty={noop}
                   />
                 ))}
-              </View>
+              </Card>
             </>
           )}
         </View>

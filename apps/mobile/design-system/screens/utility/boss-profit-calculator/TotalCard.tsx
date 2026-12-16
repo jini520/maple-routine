@@ -11,6 +11,7 @@ import type { TotalCard as AppTotalCard } from '../../../../src/app/utility/boss
 import { donutStepColors } from '../../../../src/components/molecules/DonutRing/donut-steps'
 import { TABULAR_NUMS } from '../../../../src/constants/style/text-styles'
 import { View } from '../../../native'
+import { Card } from '../../../parts/atoms/Card'
 import { ChevronRightIcon } from '../../../parts/atoms/Icon'
 import { Text } from '../../../parts/atoms/Text'
 import { DonutRing } from '../../../parts/molecules/DonutRing'
@@ -64,7 +65,7 @@ export function TotalCard(props: Parameters<typeof AppTotalCard>[0]): React.JSX.
   const earningCount = props.characters.filter((character) => character.meso > 0).length
 
   return (
-    <View testID="calculator-total-card" className="mx-4 gap-3.5 rounded-[22px] bg-surface px-[18px] pb-3.5 pt-4" style={props.style}>
+    <Card testID="calculator-total-card" className="mx-4 gap-3.5 px-[18px] pb-3.5 pt-4">
       <View className="flex-row items-center gap-[18px]">
         <DonutRing
           size={112}
@@ -109,6 +110,6 @@ export function TotalCard(props: Parameters<typeof AppTotalCard>[0]): React.JSX.
           {formatMesoUnits(total)}
         </Text>
       </View>
-    </View>
+    </Card>
   )
 }

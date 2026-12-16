@@ -1,7 +1,8 @@
-// 계산 기록. 기록을 열면 계산기로 돌아가고, 지우면 목록에서 빠진다.
+// 계산 기록. 기록을 열면 계산기로 돌아가고, 지우면 목록에서 빠진다. 기록 줄은 다른 화면의 카드와 같은 모양이다.
 import { act, fireEvent } from '@testing-library/react-native'
 
-import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
+import { Card } from '../../../components/atoms'
+import { flattenStyle, renderAtom, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { useBossProfitCalculatorStore } from '@maple-routine/core/features/boss-profit-calculator/store'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { bossPayoutMeso } from '@maple-routine/core/lib/boss/boss-profit-calculator'
@@ -123,5 +124,17 @@ describe('BossProfitCalculatorRecordsScreen', () => {
 
     expect(view.queryByText('10월 19일 (월)')).toBeNull()
     expect((await getBossProfitCalculatorRecords()).map((one) => one.id)).toEqual(['new'])
+  })
+
+  // 연 기록과 나머지 기록은 바탕색으로만 갈린다. 그림자로 띄우면 다른 화면의 카드와 생김새가 갈린다.
+  it('기록 줄은 연 기록이든 아니든 Card 와 같은 모서리에 그림자가 없다', async () => {
+    const card = flattenStyle((await renderAtom(<Card testID="card" />)).getByTestId('card').props.style)
+    const view = await renderOverlay(<BossProfitCalculatorRecordsScreen />)
+
+    for (const id of ['new', 'old']) {
+      const row = flattenStyle(view.getByTestId(`calculator-record-${id}`).props.style)
+      expect(row.borderRadius).toBe(card.borderRadius)
+      expect(row.boxShadow).toBeUndefined()
+    }
   })
 })
