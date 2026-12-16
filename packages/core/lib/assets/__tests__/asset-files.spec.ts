@@ -35,6 +35,17 @@ describe('parseAssetFiles', () => {
   })
 })
 
+describe('parseAssetFiles 의 웹 목록', () => {
+  // 웹 타일 그림은 웹만 쓴다. 목록이 어긋났다고 앱이 받는 목록까지 버리면 앱이 잠긴다. 앱 목록과 id 가 겹치면 어느 그림인지 가를 수 없다.
+  it('웹만 쓰는 그림 목록을 읽고, 형식을 어기거나 앱 목록과 id 가 겹치는 목록은 뺀 채 앱이 받는 목록은 쓴다', () => {
+    const web = row('cut:boss_portrait_tile:a1', 'd'.repeat(64))
+    expect(parseAssetFiles({ updatedAt: 't', files: [row('a1')], webFiles: [web] })?.webFiles).toEqual([web])
+    for (const broken of ['x', [{ ...web, id: '' }], [web, web], [row('a1')]]) {
+      expect(parseAssetFiles({ updatedAt: 't', files: [row('a1')], webFiles: broken })).toEqual({ updatedAt: 't', files: [row('a1')] })
+    }
+  })
+})
+
 describe('assetImage', () => {
   afterEach(() => assetFilesTable.set({ updatedAt: null, files: [] }))
 

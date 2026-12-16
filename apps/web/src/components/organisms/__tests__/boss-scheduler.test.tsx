@@ -2,6 +2,7 @@
 // 것을 본다. 보스 타일의 인원 큰 숫자 · `마감` 글자 · 완료 모서리 · 난이도 배지 크기, 판의 세 가지 안내, 관리 창의 고른 수 배지 · 흐린 줄 ·
 // 자동 모드의 `모든 보스 보기`, 파티 인원 창의 분배 방식마다 서는 줄, 관리 창이 스토어 · 쿼리 없이 배선이 넘긴 값으로 그리는 것이다.
 import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
+import { assetFilesTable } from '@maple-routine/core/lib/assets/asset-files'
 import type { PartyShares } from '@maple-routine/core/lib/boss/party-shares'
 import type { BossPartyShareColumns } from '@maple-routine/core/storage/boss-party-settings'
 import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
@@ -80,6 +81,21 @@ describe('보스 타일', () => {
     const markup = tiles([{}])
     expect(markup).toContain('text-chip-xs')
     expect(markup).toContain('truncate')
+  })
+
+  // 카드 줄의 280 × 56 그림을 타일에 덮으면 가운데만 보여 얼굴을 옮길 수 없다. 관리 화면에서 타일 모양으로 맞춘 그림을 깐다.
+  it('타일은 서버가 타일 모양으로 자른 그림을 깔고, 카드 줄 그림은 쓰지 않는다', () => {
+    const fixture = assetFilesTable.get()
+    const sha = (seed: string) => seed.repeat(64)
+    const asset = (id: string, seed: string) => ({ id, file: `${sha(seed)}.webp`, sha256: sha(seed), sizeBytes: 10, width: 408, height: 222 })
+    assetFilesTable.set({ updatedAt: 't', files: [asset('cut:boss_portrait:lotus-art', 'b')], webFiles: [asset('cut:boss_portrait_tile:lotus-art', 'f')] })
+    try {
+      const markup = tiles([{ portraitAssetId: 'lotus-art' }])
+      expect(markup).toContain(`${sha('f')}.webp`)
+      expect(markup).not.toContain(`${sha('b')}.webp`)
+    } finally {
+      assetFilesTable.set(fixture)
+    }
   })
 
   it('보스 표에 없는 보스의 타일은 누를 수 없다. 파티 설정을 저장할 key 가 없다', () => {

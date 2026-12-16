@@ -1,4 +1,4 @@
-import { contentArtOf } from '@maple-routine/core/features/content-scheduler/content-art'
+import { contentTileArtOf } from '@maple-routine/core/features/content-scheduler/content-art'
 import { dailyContentCompletion, weeklyContentCompletion } from '@maple-routine/core/features/content-scheduler/content-completion'
 import type { ScheduledContent } from '@maple-routine/core/features/content-scheduler/content-groups'
 import type { ContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
@@ -41,7 +41,7 @@ function ContentTile({ item, list }: { readonly item: ScheduledContent; readonly
       : weeklyContentStatus(item.content, list.characterLevel, item.content.contentKey !== null && list.closedKeys.has(item.content.contentKey))
   const complete = (item.section === 'daily' ? dailyContentCompletion(item.content) : weeklyContentCompletion(item.content)) === 'complete'
   const { mark, meta } = tileStateOf(status.badge, complete)
-  const art = status.illustrated ? contentArtOf(item.content.contentKey) : null
+  const art = status.illustrated ? contentTileArtOf(item.content.contentKey) : null
   const { region, title } = contentTileNameOf(item.content.contentKey, status.name)
   const icon =
     art?.iconUrl == null ? null : <img src={imageSrc(art.iconUrl)} alt="" aria-hidden="true" className="size-4 shrink-0 rounded-[3.2px] object-contain" />
