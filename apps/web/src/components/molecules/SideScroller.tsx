@@ -59,7 +59,7 @@ function Arrow({
       disabled={disabled}
       onClick={onClick}
       style={{ top, [side]: -offset }}
-      className="absolute flex size-10 items-center justify-center rounded-full bg-field text-text enabled:hover:bg-hover disabled:opacity-35"
+      className="pointer-events-auto absolute flex size-10 items-center justify-center rounded-full bg-field text-text enabled:hover:bg-hover disabled:opacity-35"
     >
       <Icon size={16} strokeWidth={2} aria-hidden="true" />
     </button>
@@ -71,6 +71,9 @@ function Arrow({
  *
  * 화살표가 한 칸씩 넘기고, 트랙패드로 가로로 밀어도 넘어간다. 스크롤 막대는 숨긴다. 더 갈 수 없는 쪽 화살표는 흐리게 막힌다. 화살표는
  * 띠 중 화면에 보이는 부분의 가운데에 선다. 웹에서는 마우스로 가로로 넘기기 어려워 화살표를 둔다.
+ *
+ * 넘기는 상자는 그 밖으로 나온 그림을 자른다. 그래서 넘길 칸이 없으면(`arrows` 가 거짓) 넘기는 상자로 두지 않고, 칸 위로 그림이 나오면
+ * `bleedTop` 만큼 띠를 위로 넓힌다. 넓힌 곳은 누름을 받지 않아 그 아래에 있는 것이 눌린다.
  *
  * @example
  * <SideScroller labels={{ prev: '앞 날', next: '뒤 날' }} arrowOffset={56} stepOf={() => LANE_STEP} startKey={weekKey} className="flex gap-2">
@@ -84,6 +87,7 @@ export function SideScroller({
   startScroll,
   startKey,
   arrows = true,
+  bleedTop = 0,
   className,
   children,
 }: {
@@ -97,6 +101,8 @@ export function SideScroller({
   readonly startKey?: string
   /** 넘길 칸이 없으면 화살표를 두지 않는다 */
   readonly arrows?: boolean
+  /** 칸 위끝 위로 그림이 나오는 높이 */
+  readonly bleedTop?: number
   /** 띠 안의 칸 배치(`flex` 와 사이) */
   readonly className: string
   readonly children: ReactNode
@@ -105,6 +111,7 @@ export function SideScroller({
   const trackRef = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({ start: true, end: false })
   const [top, setTop] = useState(0)
+  const bleed = arrows ? bleedTop : 0
 
   const readEdges = useCallback(() => {
     const track = trackRef.current
@@ -115,6 +122,9 @@ export function SideScroller({
     // 페이지를 내릴 때마다 불리므로 바뀐 때만 다시 그린다.
     setEdges((now) => (now.start === start && now.end === end ? now : { start, end }))
   }, [])
+
+  // 칸이 늘거나 줄어도 띠의 크기는 그대로라 크기 감시로는 넘길 폭이 바뀐 것을 모른다. 그릴 때마다 다시 잰다.
+  useEffect(readEdges)
 
   // `startKey` 가 바뀔 때만 처음 자리로 넘긴다. 같은 열쇠로 다시 그릴 때는 사용자가 넘긴 자리를 둔다.
   useLayoutEffect(() => {
@@ -131,7 +141,7 @@ export function SideScroller({
     if (frame === null) return
     const place = () => {
       const rect = frame.getBoundingClientRect()
-      setTop(arrowTop(rect.top, rect.height, window.innerHeight))
+      setTop(arrowTop(rect.top + bleed, rect.height - bleed, window.innerHeight) + bleed)
       readEdges()
     }
     place()
@@ -144,7 +154,7 @@ export function SideScroller({
       window.removeEventListener('scroll', place)
       window.removeEventListener('resize', place)
     }
-  }, [readEdges])
+  }, [readEdges, bleed])
 
   function step(direction: -1 | 1): void {
     const track = trackRef.current
@@ -153,11 +163,14 @@ export function SideScroller({
   }
 
   return (
-    <div ref={frameRef} className="relative">
+    <div ref={frameRef} style={bleed > 0 ? { marginTop: -bleed, pointerEvents: 'none' } : undefined} className="relative">
       <div
         ref={trackRef}
         onScroll={readEdges}
-        className={`overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
+        style={bleed > 0 ? { paddingTop: bleed } : undefined}
+        className={`${arrows ? 'overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : ''} ${
+          bleed > 0 ? '[&>*]:pointer-events-auto' : ''
+        } ${className}`}
       >
         {children}
       </div>

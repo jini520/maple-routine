@@ -84,6 +84,15 @@ describe('남은 스케줄', () => {
     expect(tagOf(seven, '다음 캐릭터')).not.toContain('disabled=""')
   })
 
+  // 가로로 넘기는 상자는 그 밖으로 나온 그림을 자른다. 오버 프레임 얼굴은 머리를 원 위로 지름만큼 그려, 상자가 그대로면 머리 위가 잘린다.
+  it('여섯 명까지는 띠가 넘기는 상자가 아니고, 일곱 명부터는 띠를 얼굴 머리가 나오는 높이만큼 위로 넓힌다', () => {
+    expect(renderToStaticMarkup(<RemainingScheduleWidget rows={many(6)} />)).not.toContain('overflow-x-auto')
+    const seven = renderToStaticMarkup(<RemainingScheduleWidget rows={many(7)} />)
+    expect(seven).toContain('overflow-x-auto')
+    // 머리는 원(지름 32) 위로 32 까지 나오고, 원은 열 위끝에서 10 아래다.
+    expect(seven).toMatch(/margin-top:-22px[^>]*>(<div[^>]*>)?<div[^>]*padding-top:22px/)
+  })
+
   // 배지와 이름을 초상 옆에 두 줄로 쌓으면 보스가 열 왼쪽에 몰리고, 보스가 많은 캐릭터의 열이 길어진다.
   it('세로 열의 남은 보스는 초상 24 · 난이도 배지 · 이름이 한 줄이다', () => {
     const boss = { bossKey: null, name: '스우', difficulty: 'hard' as const, done: false }

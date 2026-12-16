@@ -11,6 +11,7 @@ import { questMarkOf } from '@maple-routine/core/features/remaining-schedule/que
 import type { ChecklistBoss, ChecklistQuest } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
 import { CYCLE_LABEL } from '@maple-routine/core/features/schedule-alert/notification-text'
 import type { ScheduleRowView } from '@maple-routine/core/features/today/view-model'
+import { OVER_FRAME } from '@maple-routine/core/lib/face-crop'
 import { Check } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
@@ -36,6 +37,12 @@ const COLUMN_GAP = 10
 const COLUMN_WIDTH = `calc((100% - ${COLUMN_GAP * (COLUMNS_SHOWN - 1)}px) / ${COLUMNS_SHOWN})`
 /** 띠 끝에서 화살표(40) 바깥 끝까지. 화살표가 판 가장자리에 걸쳐 열과 12 겹친다 */
 const ARROW_OFFSET = 28
+/** 세로 열 머리의 얼굴 지름 */
+const COLUMN_FACE_SIZE = 32
+/** 세로 열 위끝에서 얼굴 원까지. 열의 `pt-2.5` 다 */
+const COLUMN_FACE_TOP = 10
+/** 열 위끝 위로 얼굴 머리가 나오는 높이. 오버 프레임은 원 위로 지름만큼 그린다 */
+const HEAD_ROOM = OVER_FRAME.top * COLUMN_FACE_SIZE - COLUMN_FACE_TOP
 
 /** 화살표 한 번에 넘기는 폭. 열 하나와 사이다 */
 function columnStep(track: HTMLElement): number {
@@ -142,7 +149,7 @@ function CharacterColumn({ row, checklist }: { readonly row: ScheduleRowView; re
       className={`flex shrink-0 flex-col gap-[11px] self-stretch rounded-2xl px-2.5 pt-2.5 pb-[11px] ${done ? 'bg-success-soft' : 'bg-field'}`}
     >
       <div className="flex items-center gap-[5px]">
-        <CharacterFace imageUrl={row.imageUrl} name={row.characterName} size={32} overFrame mirrored unavailable={row.syncIssue === 'unavailable'} />
+        <CharacterFace imageUrl={row.imageUrl} name={row.characterName} size={COLUMN_FACE_SIZE} overFrame mirrored unavailable={row.syncIssue === 'unavailable'} />
         <span className="flex min-w-0 items-center gap-[3px]">
           <WorldEmblem worldKey={row.worldKey} height={15} width={14} />
           <span className="truncate text-xs font-bold text-text">{row.characterName}</span>
@@ -285,6 +292,7 @@ export function RemainingScheduleWidget({ rows, initialCycle = 'daily' }: { read
           stepOf={columnStep}
           startKey={cycle}
           arrows={ordered.length > COLUMNS_SHOWN}
+          bleedTop={HEAD_ROOM}
           className="flex items-stretch gap-2.5"
         >
           {ordered.map((row) => (
