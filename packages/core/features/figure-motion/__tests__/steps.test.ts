@@ -1,6 +1,6 @@
 // 대표 캐릭터가 무엇을 언제 하는가. 무작위는 밖에서 받아 값으로 확인한다.
-import { lookFrameKey, type LookAction } from '@maple-routine/core/lib/character-look'
-import type { FigureMotion } from '@maple-routine/core/types/figure-motion'
+import { lookFrameKey, type LookAction } from '../../../lib/character-look'
+import type { FigureMotion } from '../../../types/figure-motion'
 import {
   BLINK_GAP_MAX_MS,
   BLINK_GAP_MIN_MS,
@@ -8,8 +8,9 @@ import {
   SHEET_FRAMES,
   figureFrames,
   planFigureSteps,
+  tileStepIndexAt,
   type FigureStep,
-} from '../figure-motion'
+} from '../steps'
 
 /** 정해진 수열을 돌려주는 무작위 */
 function 수열(values: number[]): () => number {
@@ -236,5 +237,27 @@ describe('받아 둘 그림', () => {
     expect(표정.size).toBe(25)
     // 깜빡임은 `기본` 칸이 깜빡일 두 장뿐이다.
     expect(SHEET_FRAMES.filter((frame) => frame.emotion === 'E06').map((frame) => frame.emotionFrame).sort()).toEqual([1, 2])
+  })
+})
+
+// 창의 칸들은 한 시계를 함께 보고, 칸마다 자기 그림 차례를 그 시계로 센다.
+describe('칸이 함께 쓰는 시계', () => {
+  const 칸 = (ms: number[]): FigureStep[] =>
+    ms.map((each) => ({ frame: { action: 'A00', frame: 0, emotion: 'E00', emotionFrame: 0 }, liftPx: 0, ms: each }))
+
+  it.each([
+    [0, 0],
+    [99, 0],
+    [100, 1],
+    [149, 1],
+    [150, 2],
+    [349, 2],
+  ])('시계 %i ms 에는 %i 번째 그림이다', (clockMs, index) => {
+    expect(tileStepIndexAt(칸([100, 50, 200]), clockMs)).toBe(index)
+  })
+
+  it('한 바퀴가 끝나면 처음 그림으로 돌아간다', () => {
+    expect(tileStepIndexAt(칸([100, 50, 200]), 350)).toBe(0)
+    expect(tileStepIndexAt(칸([100, 50, 200]), 350 * 3 + 120)).toBe(1)
   })
 })

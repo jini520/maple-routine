@@ -19,11 +19,13 @@ import { bossNameOf } from '@maple-routine/core/lib/boss/bosses'
 import { dropItemNameOf } from '@maple-routine/core/lib/drop/drop-items'
 import { contentCategoryNameOf } from '@maple-routine/core/lib/scheduler/content-categories'
 import { contentShortNameOf } from '@maple-routine/core/lib/scheduler/contents'
+import type { FigureMotion } from '@maple-routine/core/types/figure-motion'
 import type { ContentCategoryKey } from '@maple-routine/core/types/game-data'
 import type { BossDifficulty } from '@maple-routine/core/types/scheduler'
 
 import { pageCountOf, pageItems } from '../../src/lib/paging'
 import { CrystalSalesWidget } from '../../src/components/organisms/CrystalSalesWidget'
+import { FigureMotionModal } from '../../src/components/organisms/FigureMotionModal'
 import { NextPartyWidget } from '../../src/components/organisms/NextPartyWidget'
 import { RemainingScheduleWidget } from '../../src/components/organisms/RemainingScheduleWidget'
 import { SharedContentWidget } from '../../src/components/organisms/SharedContentWidget'
@@ -32,9 +34,20 @@ import { TopPriceWidget } from '../../src/components/organisms/TopPriceWidget'
 import { UnpricedWidget } from '../../src/components/organisms/UnpricedWidget'
 import { WeeklyIncomeWidget } from '../../src/components/organisms/WeeklyIncomeWidget'
 import { TodayBody } from '../../src/components/templates/TodayBody'
-import { ADELE, CHEONGMYO, DEMO_MAPLE_ID, DEMO_SECOND_MAPLE_ID, JINGYEOK_CANNON, KANG_EUNHO, SENA, TAYO, type DemoCharacter } from '../demo'
-import { AtNow, noop, SCENE_NOW, WebPage } from './frame'
-import { PAGE_WIDTH, type Board, type CanvasPage, type Scene } from './layout'
+import {
+  ADELE,
+  CHEONGMYO,
+  DEMO_MAPLE_ID,
+  DEMO_SECOND_MAPLE_ID,
+  demoLookTile,
+  JINGYEOK_CANNON,
+  KANG_EUNHO,
+  SENA,
+  TAYO,
+  type DemoCharacter,
+} from '../demo'
+import { AtNow, noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
+import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
 const EOK = 100_000_000
 
@@ -478,6 +491,43 @@ const TWO_DAILY = DAILY_LEFT.filter((row) => row.ocid === TAYO.ocid || row.ocid 
 /** 일곱 명이 넘는 장면. 데모 캐릭터가 여섯이라 앞의 둘을 한 번 더 놓는다 */
 const EIGHT_WEEKLY = [...WEEKLY_LEFT, ...WEEKLY_LEFT.slice(0, 2).map((row) => ({ ...row, ocid: `${row.ocid}-again` }))]
 
+/** 동작 창 장면에서 고른 값. 서기 1 에 한손 휘두르기 1 을 더 고른 것이다(지은 값) */
+const PICKED_MOTION: FigureMotion = { actions: ['A00', 'A13'], emotions: ['E00'], durationMs: 5000, rest: false }
+
+/** 대표 캐릭터 동작 창. 캔버스는 넥슨 프레임을 받을 수 없어 칸에 아델의 칸 그림을 넣는다 */
+function MotionModal() {
+  return <FigureMotionModal name={ADELE.name} imageUrl={ADELE.imageUrl} motion={PICKED_MOTION} tileArt={demoLookTile} onApply={noop} onClose={noop} />
+}
+
+/**
+ * 화면 한 장으로 자른 today 위에 동작 창을 띄운 장면
+ * @param names 그린 뒤 차례로 누를 단추
+ */
+function overToday(name: string, names: readonly string[] = []): Scene {
+  return {
+    name,
+    width: PAGE_WIDTH,
+    height: VIEWPORT_HEIGHT,
+    render: (theme) => (
+      <Pressed names={names}>
+        <WebPage pathname="/today" theme={theme}>
+          <TodayBody view={TODAY} fetchedAt={FETCHED_AT} party={shownOccurrences(TODAY.nextParty, SCENE_NOW)} partyNowMs={SCENE_NOW} onOpenMotion={noop} />
+          <MotionModal />
+        </WebPage>
+      </Pressed>
+    ),
+  }
+}
+
+const MODALS: readonly Scene[] = [
+  windowScene('FigureMotionModal · 웹 · 행동', 720, 905, () => <MotionModal />),
+  windowScene('FigureMotionModal · 웹 · 표정', 720, 905, () => (
+    <Pressed names={['표정 1/5']}>
+      <MotionModal />
+    </Pressed>
+  )),
+]
+
 export const page: CanvasPage = {
   name: 'Web/today',
   rows: [
@@ -493,11 +543,17 @@ export const page: CanvasPage = {
             height: 2054,
             render: (theme) => (
               <WebPage pathname="/today" theme={theme}>
-                <TodayBody view={TODAY} fetchedAt={FETCHED_AT} party={shownOccurrences(TODAY.nextParty, SCENE_NOW)} partyNowMs={SCENE_NOW} />
+                <TodayBody view={TODAY} fetchedAt={FETCHED_AT} party={shownOccurrences(TODAY.nextParty, SCENE_NOW)} partyNowMs={SCENE_NOW} onOpenMotion={noop} />
               </WebPage>
             ),
           },
         ],
+      },
+      {
+        id: 'web-today-motion',
+        title: 'today · 대표 캐릭터 동작 창',
+        themes: ['light', 'dark'],
+        items: [overToday('전신 그림 칸을 누르면 뜨는 창 · 행동(고른 행동은 지은 값)'), overToday('표정 쪽(고른 표정은 지은 값)', ['표정 1/5'])],
       },
     ],
     [
@@ -508,6 +564,7 @@ export const page: CanvasPage = {
             fetchedAt={FETCHED_AT}
             dailyResetAtMs={TODAY.resets.daily.atMs}
             weeklyResetAtMs={TODAY.resets.weekly.atMs}
+            onOpenMotion={noop}
           />
         )),
       ]),
@@ -552,4 +609,5 @@ export const page: CanvasPage = {
       widgetBoard('web-today-unpriced', 'today · 위젯 · 가격 미입력', [widget('데모 값', 391, 124, () => <UnpricedWidget count={TODAY.unpricedCount} />)]),
     ],
   ],
+  modals: MODALS,
 }

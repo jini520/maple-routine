@@ -1,7 +1,7 @@
 # ADR-147+252+464 진입 버튼과 대표 캐릭터의 움직임
 
 > 🟢 유효
-> 관련 소스: `app/boss-profit/DropPriceFab.tsx` · `app/boss-profit/drop-price-fab-motion.ts` · `app/today/CharacterManageButton.tsx` · `app/today/widgets/RepresentativeCharacterWidget.tsx` · `app/today/widgets/figure-motion.ts` · `app/today/widgets/useFigureStep.ts` · `app/today/widgets/RepresentativeFigure.tsx` · `app/today/FigureMotionSheet.tsx` · `features/figure-motion/` · `storage/figure-motions.ts` · `types/figure-motion.ts` · `lib/character-look.ts` · `hooks/useAppFocused.ts` · `hooks/useRetryAfterFailure.ts`
+> 관련 소스: `app/boss-profit/DropPriceFab.tsx` · `app/boss-profit/drop-price-fab-motion.ts` · `app/today/CharacterManageButton.tsx` · `app/today/widgets/RepresentativeCharacterWidget.tsx` · `app/today/widgets/useFigureStep.ts` · `app/today/widgets/RepresentativeFigure.tsx` · `app/today/FigureMotionSheet.tsx` · `features/figure-motion/`(동작 계산 `steps.ts` 는 웹도 쓴다) · `storage/figure-motions.ts` · `types/figure-motion.ts` · `lib/character-look.ts` · `hooks/useAppFocused.ts` · `hooks/useRetryAfterFailure.ts`
 
 ## 배경
 
@@ -176,7 +176,7 @@
 | `app/boss-profit/__tests__/drop-price-fab-motion.test.ts` | 결정 1: 한 바퀴의 대부분이 멈춰 있고, 흔들림이 좌우를 오가며 작아지고, 반복할 때 안 튀는지 본다 |
 | `app/boss-profit/__tests__/DropPriceFab.test.tsx` | 결정 1: 태그가 구멍을 축으로 원 안에 서는지 본다 |
 | `app/today/__tests__/CharacterManageButton.test.tsx` | 결정 2: 얼굴이 대표 한 장인지 본다 |
-| `app/today/widgets/__tests__/figure-motion.test.ts` | 결정 3 · 5: 고른 행동 · 표정만 나오고, 같은 행동을 연달아 안 고르고, 동작 시간 · 쉬는 시간 · 점프의 바탕 · 깜빡임 간격이 맞는지 본다. 계획이 쓰는 그림이 모두 받아 둘 목록에 들고, 가장 많이 골라도 수백 장 안쪽인지 본다 |
+| `packages/core/features/figure-motion/__tests__/steps.test.ts` | 결정 3 · 5: 고른 행동 · 표정만 나오고, 같은 행동을 연달아 안 고르고, 동작 시간 · 쉬는 시간 · 점프의 바탕 · 깜빡임 간격이 맞는지 본다. 계획이 쓰는 그림이 모두 받아 둘 목록에 들고, 가장 많이 골라도 수백 장 안쪽인지 본다 |
 | `lib/__tests__/character-look.test.ts` | 결정 4: 기본 표정은 행동 프레임과 같은 주소이고, 표정은 프레임 번호까지 붙는지 본다 |
 | `app/today/widgets/__tests__/RepresentativeFigureMotion.test.tsx` | 결정 3 ~ 7: 고른 조합을 다 받으면 움직이고, 시트 칸 그림을 그 다음에 받고, 움직이는 동안 새로 받지 않고, 모든 그림을 같은 자리에 두고, 그림 칸을 누르면 시트가 열리고 실루엣이면 안 열리는지 본다 |
 | `app/today/widgets/__tests__/RepresentativeFigureMotion.test.tsx` 의 `못 받은 그림` | 결정 5: 위젯 그림을 못 받으면 3초 뒤에 다시 받아 움직이는지, 3초 뒤에도 못 받으면 앱이 포그라운드로 돌아올 때 다시 받아 움직이는지 본다 |

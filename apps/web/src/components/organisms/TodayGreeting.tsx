@@ -1,47 +1,30 @@
 'use client'
 
+import { SHEET_FRAMES } from '@maple-routine/core/features/figure-motion/steps'
 import type { RepresentativeView } from '@maple-routine/core/features/today/view-model'
-import { unknownCharacterAsset } from '@maple-routine/core/lib/assets/asset-lookup'
 import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
-import { FIGURE_BOX, figureCropStyle } from '@maple-routine/core/lib/figure-crop'
 
 import { dailyCountdownTiles, weeklyCountdownTiles, type CountdownTile } from '../../lib/countdown'
-import { imageSrc } from '../../lib/image-ref'
 import { useNowMs } from '../../lib/use-now'
 import { WorldEmblem } from '../atoms/WorldEmblem'
+import { RepresentativeFigure } from '../molecules/RepresentativeFigure'
 
-/** 전신 그림 자리. 시안의 128 × 116 이다 */
-const FIGURE_WIDTH = 128
-const FIGURE_HEIGHT = 116
-const FIGURE_SCALE = FIGURE_HEIGHT / FIGURE_BOX.height
-/** 칸을 아래로 내리는 거리(그림 px). 넥슨 그림의 캐릭터는 칸 바닥에 붙어 서서, 칸 그대로면 머리 위만 빈다. 앱 대표 카드와 같은 값이다 */
-const FIGURE_DROP = 10
-/** 칸 폭(116 × 배율)을 그림 자리 폭(128)에 맞추느라 양옆으로 비켜 놓는 거리 */
-const SIDE_SHIFT = (FIGURE_BOX.width * FIGURE_SCALE - FIGURE_WIDTH) / 2
 const EXP_BAR_WIDTH = 220
 
-/** 넥슨 전신 그림이나 흰 실루엣을 칸 크기로 줄여 세운 그림. 자리째 좌우를 뒤집어 캐릭터가 오른쪽 글자를 바라본다 */
-function Figure({ view }: { readonly view: RepresentativeView }) {
-  const silhouette = unknownCharacterAsset()
-  const known = !view.unavailable
-  const crop = figureCropStyle(FIGURE_SCALE, known)
-  const src = known ? view.imageUrl : silhouette === null ? null : imageSrc(silhouette)
+/**
+ * 전신 그림 칸. 누르면 `대표 캐릭터 동작` 창이 열리고, 마우스를 올리면 칸 뒤에 옅은 바탕이 깔린다. 그림은 누름을 받지 않는다. 휘두르는
+ * 무기가 글자 위로 나가서, 그림이 누름을 받으면 글자 쪽을 눌러도 창이 열린다. 조회 불가로 실루엣이 서 있으면 누를 수 없다
+ */
+function FigureSpot({ view, onOpenMotion }: { readonly view: RepresentativeView; readonly onOpenMotion: () => void }) {
+  const figure = (
+    <RepresentativeFigure name={view.name} imageUrl={view.imageUrl} unavailable={view.unavailable} motion={view.motion} prefetchAfterReady={SHEET_FRAMES} />
+  )
+  if (view.unavailable) return figure
   return (
-    <div className="relative shrink-0 -scale-x-100" style={{ width: FIGURE_WIDTH, height: FIGURE_HEIGHT }}>
-      {src === null ? null : (
-        <img
-          src={src}
-          alt={view.name}
-          className="absolute max-w-none"
-          style={{
-            width: crop.width,
-            height: crop.height,
-            left: crop.left - SIDE_SHIFT,
-            top: crop.top - FIGURE_DROP * FIGURE_SCALE,
-          }}
-        />
-      )}
-    </div>
+    <button type="button" aria-label="대표 캐릭터 동작" onClick={onOpenMotion} className="group relative shrink-0">
+      <span aria-hidden="true" className="absolute -inset-x-1 -inset-y-1.5 rounded-[20px] group-hover:bg-hover" />
+      {figure}
+    </button>
   )
 }
 
@@ -88,27 +71,30 @@ function Countdown({ label, tiles }: { readonly label: string; readonly tiles: r
 
 /**
  * today 의 인사 줄. 왼쪽에 대표 캐릭터의 전신 그림과 이름 · 길드 · 레벨 · EXP, 오른쪽에 일일 · 주간 초기화까지 남은 시간의 숫자 타일이다.
- * 타일은 1초마다 바뀐다. 조회할 수 없는 캐릭터는 흰 실루엣이 서고 EXP 알약 대신 `조회 불가` 알약이다. 추적 캐릭터가 없으면 그 사실을 한 줄로
- * 알린다.
+ * 타일은 1초마다 바뀐다. 전신 그림은 고른 동작으로 움직이고, 누르면 `대표 캐릭터 동작` 창을 연다. 조회할 수 없는 캐릭터는 흰 실루엣이 서고
+ * EXP 알약 대신 `조회 불가` 알약이다. 추적 캐릭터가 없으면 그 사실을 한 줄로 알린다.
  *
- * @example <TodayGreeting representative={view.representative} fetchedAt={fetchedAt} dailyResetAtMs={view.resets.daily.atMs} weeklyResetAtMs={view.resets.weekly.atMs} />
+ * @example <TodayGreeting representative={view.representative} fetchedAt={fetchedAt} dailyResetAtMs={view.resets.daily.atMs} weeklyResetAtMs={view.resets.weekly.atMs} onOpenMotion={openMotion} />
  */
 export function TodayGreeting({
   representative,
   fetchedAt,
   dailyResetAtMs,
   weeklyResetAtMs,
+  onOpenMotion,
 }: {
   readonly representative: RepresentativeView | null
   readonly fetchedAt: string | null
   readonly dailyResetAtMs: number
   readonly weeklyResetAtMs: number
+  /** 전신 그림 칸을 눌렀을 때 */
+  readonly onOpenMotion: () => void
 }) {
   const nowMs = useNowMs(1000)
   const stamp = formatFetchedAt(fetchedAt)
   return (
     <div className="flex h-[210px] items-center gap-[22px] pt-11 pb-[50px] pl-1.5">
-      {representative === null ? null : <Figure view={representative} />}
+      {representative === null ? null : <FigureSpot view={representative} onOpenMotion={onOpenMotion} />}
       <div className="flex min-w-0 flex-col gap-1.5">
         <p className="text-xs text-text-subtle">{stamp === '' ? 'today' : `today · ${stamp}`}</p>
         {representative === null ? (
