@@ -1,5 +1,5 @@
-// 웹 파티 스케줄. 앱과 같은 값을 넓은 폭에 펼칠 때 웹에서 새로 정한 자리를 본다. 팝오버가 놓이는 자리, 보드를 여는 자리와 한 열씩
-// 넘기기, 화살표의 세로 자리, 시간표의 접힘, 회차 카드의 끝남 · 남은 시간, 본문의 빈 상태 · 보드 열, 창의 첫 단계와 처음 값이다.
+// 웹 파티 스케줄. 앱과 같은 값을 넓은 폭에 펼칠 때 웹에서 새로 정한 자리를 본다. 팝오버가 놓이는 자리, 보드를 여는 자리, 시간표의 접힘,
+// 회차 카드의 끝남 · 남은 시간, 본문의 빈 상태 · 보드 열, 창의 첫 단계와 처음 값이다.
 import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
 import { agendaDays } from '@maple-routine/core/features/party-appointments/agenda'
 import { weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
@@ -12,7 +12,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import { placePopover } from '../../molecules/AnchoredPopover'
 import { PartyScheduleBody, type PartyWeekStepper } from '../../templates/PartyScheduleBody'
-import { AppointmentBoard, boardArrowTop, boardStartScroll, boardStepScroll, LANE_STEP } from '../AppointmentBoard'
+import { AppointmentBoard, boardStartScroll, LANE_STEP } from '../AppointmentBoard'
 import { AppointmentModal } from '../AppointmentModal'
 import { OccurrenceCard } from '../OccurrenceCard'
 import { ScheduleTimeline } from '../ScheduleTimeline'
@@ -104,21 +104,6 @@ describe('보드 넘기기', () => {
     expect(boardStartScroll(TIMELINE, TODAY, MAX)).toBe(2 * LANE_STEP)
     expect(boardStartScroll(TIMELINE, '2026-12-01', MAX)).toBe(MAX)
     expect(boardStartScroll(TIMELINE, '2026-12-08', MAX)).toBe(0)
-  })
-
-  // 트랙패드로 반쯤 밀어 둔 자리에서 눌러도 열 경계에 맞춰 선다.
-  it('화살표는 열 경계에 맞춰 한 열씩 가고 양 끝에서 멈춘다', () => {
-    expect(boardStepScroll(0, 1, MAX)).toBe(LANE_STEP)
-    expect(boardStepScroll(400, 1, MAX)).toBe(2 * LANE_STEP)
-    expect(boardStepScroll(400, -1, MAX)).toBe(LANE_STEP)
-    expect(boardStepScroll(LANE_STEP, -1, MAX)).toBe(0)
-    expect(boardStepScroll(3 * LANE_STEP, 1, MAX)).toBe(MAX)
-  })
-
-  it('화살표는 보드가 화면에 다 들면 보드 가운데, 화면보다 길면 화면 가운데에 선다', () => {
-    expect(boardArrowTop(300, 400, 900)).toBe(200 - 20)
-    expect(boardArrowTop(300, 2000, 900)).toBe(300 - 20)
-    expect(boardArrowTop(-1000, 2000, 900)).toBe(1450 - 20)
   })
 })
 

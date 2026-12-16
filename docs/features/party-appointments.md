@@ -59,7 +59,8 @@ core 소스(`packages/core/`)
 | `components/organisms/PageTitleRow.tsx` · `AddMenu.tsx` | 제목과 FAQ 물음표 · ＋ 와 그 아래 메뉴 |
 | `components/organisms/ScheduleTimeline.tsx` | 목록 보기의 시간표 판 |
 | `components/organisms/OccurrenceCard.tsx` | 목록 · 보드 회차 카드 |
-| `components/organisms/AppointmentBoard.tsx` | 보드 보기의 요일 칸 · 하루 줄 · 양옆 화살표 · 여는 자리 |
+| `components/organisms/AppointmentBoard.tsx` | 보드 보기의 요일 칸 · 하루 줄 · 여는 자리 |
+| `components/molecules/SideScroller.tsx` | 보드를 가로로 넘기는 띠와 양옆 화살표. today 남은 스케줄 세로 열도 같은 부품이다 |
 | `components/molecules/OccurrenceGroup.tsx` | 캐릭터 칸. today 위젯(열 227) · 목록 카드(열 286) · 보드 카드(반 폭 둘씩)가 함께 쓴다 |
 | `components/molecules/EmptyState.tsx` | 빈 상태 |
 | `components/organisms/AppointmentModal.tsx` | 상세 · 추가 · 수정 · 보스 추가 단계의 720 창과 저장 · 삭제. 약속 목록 · 보스 고르기 원천은 배선이 넘긴 것으로 그린다 |
@@ -158,7 +159,7 @@ core 소스(`packages/core/`)
 
 ### 보드 보기
 
-요일 칸(폭 304, 사이 8)을 가로로 놓아 넷 가까이 보인다. 판 양옆 바깥에 둥근 화살표(40)가 있어 한 번에 한 칸씩 넘기고, 트랙패드로
+요일 칸(폭 304, 사이 8)을 가로로 놓아 넷 가까이 보인다. 판 양옆 바깥에 둥근 화살표(40, 글자색 15% 반투명 바탕 · 흐린 글자색 꺾쇠)가 있어 한 번에 한 칸씩 넘기고, 트랙패드로
 가로로 밀어도 넘어간다. 스크롤 막대는 숨긴다. 이번 주면 오늘 칸이 왼쪽 끝에서 열리고, 끝을 넘으면 끝에 멈춘다. 다른 주는 목요일부터다.
 
 | 부분 | 내용 | 누르면 |

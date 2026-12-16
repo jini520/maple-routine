@@ -475,6 +475,8 @@ const ONE_WEEKLY = [KANG_EUNHO_WEEKLY_LEFT]
 const TWO_WEEKLY = [KANG_EUNHO_WEEKLY_LEFT, ADELE_WEEKLY_LEFT]
 const TAYO_DAILY_LEFT = DAILY_LEFT.filter((row) => row.ocid === TAYO.ocid)
 const TWO_DAILY = DAILY_LEFT.filter((row) => row.ocid === TAYO.ocid || row.ocid === JINGYEOK_CANNON.ocid)
+/** 일곱 명이 넘는 장면. 데모 캐릭터가 여섯이라 앞의 둘을 한 번 더 놓는다 */
+const EIGHT_WEEKLY = [...WEEKLY_LEFT, ...WEEKLY_LEFT.slice(0, 2).map((row) => ({ ...row, ocid: `${row.ocid}-again` }))]
 
 export const page: CanvasPage = {
   name: 'Web/today',
@@ -526,11 +528,17 @@ export const page: CanvasPage = {
         widget('주간(데모 값)', 1200, 358, () => <RemainingScheduleWidget rows={SCHEDULE} initialCycle="weekly" />),
         widget('월간(데모 값)', 1200, 222, () => <RemainingScheduleWidget rows={SCHEDULE} initialCycle="monthly" />),
         widget('일일 · 남은 것 있음(남은 항목은 지은 값)', 1200, 442, () => <RemainingScheduleWidget rows={DAILY_LEFT} />),
-        widget('주간 · 남은 것 있음(남은 항목은 지은 값)', 1200, 460, () => <RemainingScheduleWidget rows={WEEKLY_LEFT} initialCycle="weekly" />),
+        widget('주간 · 남은 것 있음(남은 항목은 지은 값)', 1200, 410, () => <RemainingScheduleWidget rows={WEEKLY_LEFT} initialCycle="weekly" />),
         widget('캐릭터가 적을 때 · 1캐릭터 · 주간', 1200, 206, () => <RemainingScheduleWidget rows={ONE_WEEKLY} initialCycle="weekly" />),
         widget('캐릭터가 적을 때 · 2캐릭터 · 주간', 1200, 369, () => <RemainingScheduleWidget rows={TWO_WEEKLY} initialCycle="weekly" />),
         widget('캐릭터가 적을 때 · 1캐릭터 · 일일', 1200, 190, () => <RemainingScheduleWidget rows={TAYO_DAILY_LEFT} />),
         widget('캐릭터가 적을 때 · 2캐릭터 · 일일', 1200, 313, () => <RemainingScheduleWidget rows={TWO_DAILY} />),
+        // 화살표가 판 가장자리에서 37 밖으로 나와 장면을 양옆 40 넓힌다.
+        widget('일곱 명이 넘을 때 · 주간 · 양옆 화살표(7 · 8번째 열은 데모 캐릭터 둘을 한 번 더 놓음, 남은 항목은 지은 값)', 1280, 410, () => (
+          <div className="px-10">
+            <RemainingScheduleWidget rows={EIGHT_WEEKLY} initialCycle="weekly" />
+          </div>
+        )),
       ]),
       widgetBoard('web-today-next-party', 'today · 위젯 · 다음 파티 스케줄', [
         widget('가장 가까운 회차 하나 · 며칠 뒤 · 메모 없음(데모 값)', 1200, 169, () => nextParty(NEXT_PARTY)),
