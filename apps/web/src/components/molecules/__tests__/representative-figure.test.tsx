@@ -140,6 +140,24 @@ describe('대표 캐릭터 전신 그림', () => {
     expect(longestRun(seen)).toBeLessThanOrEqual(2)
   })
 
+  it('새로 고른 동작의 계획이 모두 빈 그림이면 앞 동작의 그림을 남기지 않고 기본 그림으로 선다', async () => {
+    mockCheck.mockImplementation(allGood)
+    await render()
+    await flush()
+    await advance(0)
+    expect(shownFrame()).toMatch(/^A02\./)
+
+    // 날기(A05)는 깜빡임 장만 정상이다. 깜빡임 간격을 가장 길게(4.97초) 두면 3초 계획에 깜빡임이 들지 않아 계획이 모두 빈 그림이다.
+    jest.spyOn(Math, 'random').mockReturnValue(0.99)
+    mockCheck.mockImplementation(async (urls) => new Set(urls.filter((url) => url.includes('emotion=E06'))))
+    await render({ motion: { actions: ['A05'], emotions: ['E00'], durationMs: 3000, rest: false } })
+    await flush()
+    await advance(500)
+
+    expect(images().map((image) => image.getAttribute('src'))).toEqual([IMAGE])
+    jest.spyOn(Math, 'random').mockRestore()
+  })
+
   it('정상 그림이 하나도 없으면 기본 그림 한 장으로 선다', async () => {
     mockCheck.mockImplementation(noneGood)
     await render()

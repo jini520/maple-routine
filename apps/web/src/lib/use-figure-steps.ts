@@ -171,7 +171,11 @@ export function useFigureSteps(running: boolean, motion: FigureMotion, good: Rea
       }
       const step = current[index]
       index += 1
-      if (step === undefined) return
+      // 빈 계획이면 기본 그림으로 선다. 그대로 두면 앞 동작의 그림이 남는다.
+      if (step === undefined) {
+        setState(STOPPED)
+        return
+      }
       setState({ step, layers })
       timer = setTimeout(advance, step.ms)
     }
