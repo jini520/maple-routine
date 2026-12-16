@@ -9,7 +9,18 @@ const GAP = 2.6
  * @param label 주기 이름(`주간` · `월간`). 탭을 따라간다. 고정하면 한쪽 탭에서 거짓이 된다
  * @example <SegmentedRing cleared={7} total={12} label="주간" />
  */
-export function SegmentedRing({ cleared, total, label }: { readonly cleared: number; readonly total: number; readonly label: string }) {
+export function SegmentedRing({
+  cleared,
+  total,
+  label,
+  ariaLabel,
+}: {
+  readonly cleared: number
+  readonly total: number
+  readonly label: string
+  /** 처치가 아닌 수를 채우는 링의 읽기 글. 없으면 `{label} 보스 처치 n / m` */
+  readonly ariaLabel?: string
+}) {
   const radius = (SIZE - STROKE) / 2
   const circumference = 2 * Math.PI * radius
   const segment = circumference / Math.max(total, 1)
@@ -19,7 +30,7 @@ export function SegmentedRing({ cleared, total, label }: { readonly cleared: num
   return (
     <svg
       role="img"
-      aria-label={`${label} 보스 처치 ${cleared} / ${total}`}
+      aria-label={ariaLabel ?? `${label} 보스 처치 ${cleared} / ${total}`}
       width={SIZE}
       height={SIZE}
       viewBox={`0 0 ${SIZE} ${SIZE}`}

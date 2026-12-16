@@ -13,15 +13,15 @@ import { PageTitleRow } from '../organisms/PageTitleRow'
  * - `loading`: 로그인 · 캐릭터 · 기록을 읽는 동안
  * - `signedOut`: 로그인하지 않았다. 계산기는 추적하는 캐릭터의 보스로 세서 셀 것이 없다
  * - `noCharacter`: 추적하는 캐릭터가 없다
- * - `ready`: 합계 카드 · 레일 · 보스 카드
+ * - `ready`: 합계 카드 · 캐릭터 카드 목록 · 보스 카드
  */
 export type CalculatorBodyState = 'loading' | 'signedOut' | 'noCharacter' | 'ready'
 
 /**
- * 주간 보스 수입 계산기의 본문. 제목 줄 아래 왼쪽 360 열(합계 카드 · 레일)과 오른쪽 보스 카드다. `결과 저장` 은 앱의 바닥 고정 영역 대신 제목
+ * 주간 보스 수입 계산기의 본문. 제목 줄 아래 왼쪽 360 열(합계 카드 · 캐릭터 카드 목록)과 오른쪽 보스 카드다. `결과 저장` 은 앱의 바닥 고정 영역 대신 제목
  * 줄에 선다. 읽는 동안에는 `계산 기록` 만, 로그인 전에는 버튼 없이 제목만 둔다.
  *
- * @example <BossProfitCalculatorBody faq={faq} state="ready" onOpenRecords={…} onSave={…} totalCard={…} rail={…} bossCard={…} />
+ * @example <BossProfitCalculatorBody faq={faq} state="ready" onOpenRecords={…} onSave={…} totalCard={…} characterCards={…} bossCard={…} />
  */
 export function BossProfitCalculatorBody({
   faq,
@@ -29,7 +29,7 @@ export function BossProfitCalculatorBody({
   onOpenRecords,
   onSave,
   totalCard,
-  rail,
+  characterCards,
   bossCard,
 }: {
   readonly faq: FaqSheetContent | null
@@ -38,7 +38,8 @@ export function BossProfitCalculatorBody({
   readonly onSave: () => void
   /** `ready` 의 세 자리 */
   readonly totalCard?: ReactNode
-  readonly rail?: ReactNode
+  /** `CalculatorCharacterCard` 들. 목록(`ul`)은 여기서 감싼다 */
+  readonly characterCards?: ReactNode
   readonly bossCard?: ReactNode
 }) {
   let content: ReactNode
@@ -56,7 +57,9 @@ export function BossProfitCalculatorBody({
       <div className="flex items-start gap-4">
         <div className="flex w-[360px] shrink-0 flex-col gap-4">
           {totalCard}
-          {rail}
+          <ul aria-label="캐릭터" className="flex flex-col gap-2.5">
+            {characterCards}
+          </ul>
         </div>
         {bossCard}
       </div>

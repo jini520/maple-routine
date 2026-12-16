@@ -48,6 +48,8 @@ export interface CalculatorBoard {
   readonly selectedTotal: number
   /** 고른 캐릭터가 12개 한도에 세는 보스 수. 시즌 보스는 세지 않는다 */
   readonly countedBosses: number
+  /** 그 캐릭터가 12개 한도에 세는 보스 수. 웹 캐릭터 카드의 링이다 */
+  readonly countedBossesOf: (ocid: string) => number
 }
 
 /**
@@ -84,6 +86,7 @@ export function useCalculatorBoard(): CalculatorBoard {
   const autoFeePercentOf = (ocid: string): number | null => autoFeeOf(ocid)?.percent ?? null
   const bossesOf = (ocid: string): CalculatorBoss[] => calculator.bossesByOcid[ocid] ?? []
   const selectedBosses = selected === null ? [] : bossesOf(selected.ocid)
+  const countedBossesOf = (ocid: string): number => bossesOf(ocid).filter((boss) => !isSeasonBoss(boss.bossKey)).length
 
   const seen = new Set<string>()
   const registered: PickerTile[] =
@@ -113,6 +116,7 @@ export function useCalculatorBoard(): CalculatorBoard {
     bossCount: characters.reduce((sum, character) => sum + bossesOf(character.ocid).length, 0),
     selectedBosses,
     selectedTotal: selected === null ? 0 : totalPayoutMeso(selectedBosses, now, autoFeePercentOf(selected.ocid)),
-    countedBosses: selectedBosses.filter((boss) => !isSeasonBoss(boss.bossKey)).length,
+    countedBosses: selected === null ? 0 : countedBossesOf(selected.ocid),
+    countedBossesOf,
   }
 }
