@@ -179,19 +179,20 @@ OTA 번들은 스토어 바이너리와 지문이 같은 트리에서만 받힌�
    curl -s "https://api.mapleroutine.store/v1/ota/latest?platform=ios&t=$(date +%s)"
    ```
 
-5. 워크트리에서 발행한다면 git 이 무시하는 다음 파일을 원래 체크아웃에서 복사한다. 모두 지문 재료라서
-   빠지면 코드가 같아도 지문이 달라진다.
+5. 워크트리에서 발행한다면 git 이 무시하는 다음 파일을 **스토어 바이너리를 빌드한 체크아웃**에서 복사한다. 모두 지문 재료라서
+   빠지거나 다르면 코드가 같아도 지문이 달라진다. 본 체크아웃이 develop 에 있으면 그 파일이 바이너리를 빌드한 때와 다를 수
+   있다. 1.1.0+1 은 본 체크아웃에서 복사해 iOS 지문이 달랐고, 1.1.0 을 빌드한 워크트리에서 복사해 맞췄다.
 
    | 파일 | 바뀌는 지문 |
    |---|---|
    | `apps/mobile/.env` | 둘 다. `apps/mobile/app.config.js` 가 읽는다 |
    | `apps/mobile/android/keystore.properties` | android |
    | `apps/mobile/ios/.xcode.env.local` | ios |
-   | `apps/mobile/ios/app.xcodeproj/project.xcworkspace/` | ios |
+   | `apps/mobile/ios/app.xcodeproj/project.xcworkspace/` · `apps/mobile/ios/app.xcworkspace/xcshareddata/` | ios. 빌드한 체크아웃에 있는 쪽만 둔다 |
 
    옛 커밋으로 워크트리를 만들어 node_modules 를 새로 깔았다면
-   `node_modules/@react-native-masked-view/masked-view/android/src/main/AndroidManifest.xml` 도 원래 체크아웃에서
-   복사한다. 새로 깐 파일에는 `package` 속성이 있고 원래 체크아웃의 파일에는 없다. 스토어 바이너리는 속성이 없는
+   `node_modules/@react-native-masked-view/masked-view/android/src/main/AndroidManifest.xml` 도 바이너리를 빌드한 체크아웃에서
+   복사한다. 새로 깐 파일에는 `package` 속성이 있고 바이너리를 빌드한 체크아웃의 파일에는 없다. 스토어 바이너리는 속성이 없는
    쪽으로 빌드됐고, 이 파일 하나로 두 지문이 함께 바뀐다(1.0.12+6 에서 확인).
 
    node_modules 는 발행하는 트리에서 저장소 루트의 `pnpm install --frozen-lockfile` 로 깐다. 다른 체크아웃의 node_modules 를
