@@ -38,7 +38,7 @@ export const RELEASE_NOTE_CATEGORY_ORDER: readonly ReleaseNoteCategory[] = [
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: '1.1.0',
-    // 스토어 바이너리 1.1.0 의 노트다. 날짜는 두 스토어에 게시된 날이다. 1.1.0+1 은 처음 동기화를 빠르게 한 줄만 더했다(사용자 지정 2026-12-17).
+    // 스토어 바이너리 1.1.0 의 노트다. 날짜는 두 스토어에 게시된 날이다. 1.1.0+1 은 처음 동기화를 빠르게 한 줄(사용자 지정 2026-12-17)을, 1.1.0+2 는 업데이트 뒤 동기화 실패 고침 한 줄을 더했다.
     date: '2026-12-17',
     // 1.0.14 를 딴 뒤(2026-11-17) develop 에 머지된 PR 가운데 **화면에서 겪는 변화**만 골라 사용자가 고쳤다(2026-12-12 · 12-14).
     highlights: [
@@ -147,6 +147,10 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       {
         category: 'improvement',
         text: '업데이트 후 처음 실행할 때 기록을 서버로 동기화하는 시간이 줄었습니다. (1.1.0(1) 추가)',
+      },
+      {
+        category: 'fix',
+        text: '메이플스토리 업데이트 뒤 접속한 캐릭터의 스케줄 동기화가 계속 실패하던 현상이 수정됩니다. (1.1.0(2) 추가)',
       },
     ],
   },
