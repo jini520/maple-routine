@@ -483,3 +483,58 @@ describe('축약 응답 판정 (isMonthlyBossStale)', () => {
     expect(state.isMonthlyBossStale).toBe(true)
   })
 })
+
+describe('이름 없는 줄', () => {
+  /** 실제 해석 함수처럼 이름을 글자로 다룬다. `null` 을 받으면 TypeError 가 난다. */
+  const strictResolve: ScheduleNameResolvers = {
+    bossKey: (apiName) => TEST_BOSS_KEYS[apiName.normalize('NFC')] ?? null,
+    contentKey: (apiName) => TEST_CONTENT_KEYS[apiName.normalize('NFC')] ?? null,
+    worldKey: (apiName) => (apiName.normalize('NFC') === '엘리시움' ? 'elysium' : null),
+  }
+
+  /** 2026-12-17 업데이트 뒤 그날 접속한 캐릭터가 받은 응답의 모양. 일일 목록에 이름 없는 퀘스트 줄이 끼어 있다. */
+  const wire: NexonSchedulerCharacterStateWire = {
+    date: '2026-12-17T00:00+09:00',
+    character_name: '맨둘이',
+    world_name: '엘리시움',
+    character_level: 274,
+    character_class: '보우마스터',
+    daily_contents: [
+      { content_name: '몬스터파크', type: 'contents', registration_flag: 'true', now_count: 0, max_count: 14, quest_state: null },
+      { content_name: null, type: 'quest', registration_flag: 'false', now_count: 0, max_count: 0, quest_state: '0' },
+    ],
+    weekly_contents: [
+      { content_name: null, type: 'quest', registration_flag: 'false', now_count: 0, max_count: 0, quest_state: '0' },
+      { content_name: '에픽 던전 : 악몽선경', type: 'contents', registration_flag: 'true', now_count: 0, max_count: 0, quest_state: null },
+    ],
+    boss_contents: [
+      { content_name: null, difficulty: 'hard', cycle: 'bossWeekly', registration_flag: 'true', complete_flag: 'true' },
+      { content_name: '스우', difficulty: 'hard', cycle: 'bossWeekly', registration_flag: 'true', complete_flag: 'false' },
+      { content_name: '검은 마법사', difficulty: 'hard', cycle: 'bossMonthly', registration_flag: 'false', complete_flag: 'false' },
+    ],
+    weekly_boss_clear_count: 0,
+    weekly_boss_clear_limit_count: 0,
+  }
+
+  it('content_name 이 null 인 일일 · 주간 · 보스 줄을 받아도 던지지 않고 그 줄만 뺀다', () => {
+    const state = normalizeSchedulerCharacterState(wire, strictResolve)
+
+    expect(state.dailyContents.map((content) => content.apiName)).toEqual(['몬스터파크'])
+    expect(state.weeklyContents.map((content) => content.apiName)).toEqual(['에픽 던전 : 악몽선경'])
+    expect(state.bossContents.map((boss) => boss.apiName)).toEqual(['스우', '검은 마법사'])
+  })
+
+  it('이름 없는 보스 줄의 완료는 다른 보스를 완료로 올리지 않는다', () => {
+    const state = normalizeSchedulerCharacterState(wire, strictResolve)
+
+    expect(state.bossContents.find((boss) => boss.apiName === '스우')?.isComplete).toBe(false)
+  })
+
+  it('이름 없는 줄을 빼도 섹션이 남아 있으면 stale 로 보지 않는다', () => {
+    const state = normalizeSchedulerCharacterState(wire, strictResolve)
+
+    expect(state.isDailyStale).toBe(false)
+    expect(state.isWeeklyStale).toBe(false)
+    expect(state.isWeeklyBossStale).toBe(false)
+  })
+})
