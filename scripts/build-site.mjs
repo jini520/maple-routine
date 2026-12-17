@@ -1,4 +1,4 @@
-// 안내 사이트(info.mapleroutine.store) 정적 빌드. 루트(mapleroutine.store)도 같은 파일을 낸다.
+// 안내 사이트(info.mapleroutine.store) 정적 빌드. 루트(mapleroutine.store)는 웹에 없는 주소를 같은 파일에서 낸다.
 //
 // 스토어가 요구하는 개인정보 처리방침·지원 URL을 서빙하는 것이 이 사이트의 존재 이유다.
 // 앱(apps/mobile)과는 완전히 별개로 돌아가며 dist-site/ 로 나간다.
@@ -19,7 +19,7 @@ const DOMAIN = 'info.mapleroutine.store'
 
 /**
  * 출력 경로 → 마크다운 원본. `privacy` 만 저장소 루트를 가리킨다(단일 원본).
- * 첫 화면(`index.html`)은 홍보 페이지라 마크다운이 아니고 `site/` 에서 그대로 복사된다.
+ * 첫 화면(`/`)은 없다. 앱 박스 nginx 가 info 의 `/` 를 웹 홈으로 301 한다.
  */
 const PAGES = [
   { out: 'support/index.html', source: join(SITE, 'support.md') },
