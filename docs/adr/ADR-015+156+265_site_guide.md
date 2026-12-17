@@ -69,7 +69,7 @@
 
 ### 결정 7. 배포는 사람이 손으로 한다
 
-`pnpm deploy:site`(`scripts/deploy-site.sh`)가 빌드하고, `rsync --delete` 로 Oracle 에 올린 뒤 다섯 경로의
+`pnpm deploy:site`(`scripts/deploy-site.sh`)가 빌드하고, `rsync --delete` 로 Oracle 에 올린 뒤 info 와 루트의 경로마다
 응답 코드를 출력한다. `--delete` 를 쓰므로 지운 페이지가 서버에 남아 계속 열리는 일이 없다.
 
 GitHub Actions 로 자동화하지 않는다. 자동화하려면 GitHub 에 Oracle 접속 키를 맡겨야 하는데, 그 키로는 정적
