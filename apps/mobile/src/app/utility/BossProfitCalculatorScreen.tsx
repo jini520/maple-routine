@@ -8,7 +8,7 @@
 import { useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 
-import { Badge, EllipsisIcon, FileTextIcon, HistoryIcon, Text } from '../../components/atoms'
+import { Badge, Card, EllipsisIcon, FileTextIcon, HistoryIcon, Text } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
 import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
 import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
@@ -49,12 +49,6 @@ import { BOSS_PROFIT_CALCULATOR_TOOL_NAME } from './tool-names'
 /** 바닥 고정 영역이 내용 위로 드리우는 그림자. 구분선 대신 이것이 둘을 가른다 */
 const BAR_SHADOW: ShadowLayer = { opacity: 0.23, radius: 12, y: -10 }
 
-/** 면 카드의 그림자 두 겹. 테두리가 없어 이것이 카드를 바탕에서 띄운다 */
-const CARD_LIFT: readonly ShadowLayer[] = [
-  { opacity: 0.14, radius: 1, y: 1 },
-  { opacity: 0.17, radius: 12, y: 8 },
-]
-
 export function BossProfitCalculatorScreen(): React.JSX.Element {
   const faq = useFaqSheet('utility-boss-profit-calculator')
   const navigation = useScreenNavigation()
@@ -70,8 +64,6 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
   const menuRef = useRef<View>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuAnchor, setMenuAnchor] = useState<PopoverAnchorRect | null>(null)
-
-  const cardShadow = { boxShadow: CARD_LIFT.map((layer) => boxShadowOf(definition.shadowColor, layer)).join(', ') }
 
   const partyBoss = selectedBosses.find((boss) => boss.bossKey === partyBossKey) ?? null
 
@@ -140,7 +132,6 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
                 characters={board.characterTotals}
                 bossCount={board.bossCount}
                 selectedOcid={selected.ocid}
-                style={cardShadow}
               />
               <View className="pb-4 pt-3.5">
                 <CharacterRail
@@ -150,7 +141,7 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
                 />
               </View>
 
-              <View className="mx-4 rounded-[22px] bg-surface pb-1.5" style={cardShadow}>
+              <Card testID="calculator-boss-card" className="mx-4 pb-1.5">
                 {/* 보스가 있든 없든 같은 머리로 시작한다. 빈 상태와 보스가 있는 상태가 같은 카드라 화면이 덜 바뀐다. */}
                 <View className="flex-row items-center gap-2 pb-2.5 pl-4 pr-3 pt-3.5">
                   <View className="flex-1 flex-row">
@@ -199,7 +190,7 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
                     onOpenParty={() => setPartyBossKey(boss.bossKey)}
                   />
                 ))}
-              </View>
+              </Card>
             </>
           )}
         </View>
