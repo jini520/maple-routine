@@ -263,7 +263,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-250](./adr/ADR-250_design-system_press-feedback.md) | 🟢 | design-system | 누를 때 흐려지지 않는다 |
 | [ADR-261+306](./adr/ADR-261+306_error-resilience_server-maintenance.md) | 🟢 | error-resilience | 서버 점검 잠금 |
 | [ADR-286](./adr/ADR-286_persistence_device-conversion.md) | 🟢 | persistence | 1.1.0 기기 변환 |
-| [ADR-307+325+337+344+383+389+390+393+424+426+471](./adr/ADR-307+325+337+344+383+389+390+393+424+426+471_architecture_web.md) | ⚪ | architecture | PC 웹 버전 |
+| [ADR-307+325+337+344+383+389+390+393+424+426+471+508](./adr/ADR-307+325+337+344+383+389+390+393+424+426+471+508_architecture_web.md) | ⚪ | architecture | PC 웹 버전 |
 | [ADR-331](./adr/ADR-331_content-scheduler_shared-tab.md) | 🟢 | content-scheduler | 컨텐츠 스케줄러의 공유 탭과 `일일` 이름 |
 | [ADR-335+341+342+353+356+366+369+378+394+397+398+432+433+434+436+438+440+442+476+478+480+486+491+492+500+502](./adr/ADR-335+341+342+353+356+366+369+378+394+397+398+432+433+434+436+438+440+442+476+478+480+486+491+492+500+502_design-system_web-screens.md) | ⚪ | design-system | PC 웹 화면 디자인 공통 규칙 |
 | [ADR-350+413+414+415+488+490](./adr/ADR-350+413+414+415+488+490_utility_web-page.md) | ⚪ | utility | PC 웹 유틸리티 화면 |
