@@ -86,6 +86,9 @@
 - `weekly_boss_clear_count` · `weekly_boss_clear_limit_count` 는 앱이 쓰지 않는다. 미접속 캐릭터는 상한이 0 으로 와서
   분모로 쓰면 0 으로 나누게 된다.
 - `boss_contents.cycle` 은 `bossDaily` · `bossWeekly` · `bossMonthly` 셋이다. 앱은 `bossDaily` 를 버린다.
+- 스케줄러 응답에 `content_name` 이 `null` 인 줄이 올 수 있다. 2026-12-17 업데이트 뒤, 그날 접속한 캐릭터의 `daily_contents` 에
+  `{"content_name": null, "type": "quest", "max_count": 0, "quest_state": "0"}` 한 줄이 왔다(실측 10캐릭터 중 그날 접속한 2캐릭터 모두).
+  앱은 그 줄을 버린다([[ADR-021]] 결정 2).
 - 넥슨의 주간 초기화는 KST 목요일 00:00, 월간 보스는 매월 1일 00:00 이다. `lib/scheduler/reset-clock.ts` 와 같다.
 
 ### 공지 경로의 특징
