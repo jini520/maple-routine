@@ -1,0 +1,40 @@
+{
+  "updatedAt": "2026-10-29T08:07:35.238Z",
+  "huntLootItems": [
+    {
+      "itemId": "1f1c46e6-c209-4141-839a-a39e2ecf28c0",
+      "type": "fragment",
+      "npcPriceMeso": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "itemId": "be3e414f-aaa8-442b-b928-f2a8cabf38a9",
+      "type": "consumable",
+      "npcPriceMeso": 2750,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "itemId": "5eca1f79-577a-4d34-b65d-a3b90846b6bb",
+      "type": "consumable",
+      "npcPriceMeso": 5100,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "itemId": "d683db9b-c577-4239-b917-20417128ef7c",
+      "type": "event",
+      "npcPriceMeso": null,
+      "validFrom": "2026-10-22",
+      "validUntil": "2026-11-19"
+    },
+    {
+      "itemId": "24b758bc-876e-4c95-bd84-cf722bd75bf2",
+      "type": "event",
+      "npcPriceMeso": null,
+      "validFrom": "2026-10-22",
+      "validUntil": "2026-11-19"
+    }
+  ]
+}

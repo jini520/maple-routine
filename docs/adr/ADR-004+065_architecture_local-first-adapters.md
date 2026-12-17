@@ -2,12 +2,13 @@
 
 > 🟢 유효
 > 옛 번호: ADR-003 · ADR-005 · ADR-267 · ADR-094 결정 7
-> 관련 소스: `src/storage/` · `src/native/` · `src/boot.ts` · `index.ts` · `app.json` · `package.json` · `src/__tests__/layer-boundary-policy.test.ts`
+> 관련 소스: `packages/core/storage/` · `packages/core/native/` · `apps/mobile/src/storage/adapters/` · `apps/mobile/src/native/adapters/` · `apps/mobile/src/boot.ts` · `apps/mobile/index.ts` · `apps/mobile/app.json` · `apps/mobile/package.json` · `apps/mobile/src/__tests__/layer-boundary-policy.test.ts` · `packages/core/__tests__/package-boundary-policy.test.ts`
 
 ## 배경
 
-이 앱은 사용자의 기록을 기기에 저장한다. 보스 수익 · 드롭 · 가계부처럼 사용자가 앱에서만 남기는 값은
-넥슨 API 로 다시 받을 수 없어서, 기기의 저장소가 곧 원본이다.
+이 앱은 사용자의 기록을 기기에 먼저 저장하고, 화면도 기기 저장소에서 그린다. 보스 수익 · 드롭 · 가계부처럼
+사용자가 앱에서 남기는 값은 넥슨 API 로 다시 받을 수 없다. 1.1.0 부터는 저장한 뒤 서버에도 올려 같은 사람의 기기끼리
+맞춘다([[ADR-099]] 결정 1). 그래도 기록하고 조회하는 일은 서버에 닿지 않아도 기기 저장소만으로 된다.
 
 저장소와 네이티브 기능은 플랫폼 라이브러리에 묶여 있다. 화면과 기능 코드가 라이브러리를 직접 부르면
 라이브러리를 바꿀 때 앱 전체를 고쳐야 한다. 실제로 Capacitor 에서 React Native 로 옮길 때 이 경계 덕분에
@@ -23,11 +24,15 @@
 
 외부 서비스도 같은 방식으로 감싼다. 넥슨 Open API 는 `nexon/` 이, 우리 서버는 `server/` 가 맡는다.
 
-`features/` 가 import 해도 되는 바깥 패키지는 테스트의 허용 목록에 적은 것뿐이다. 지금은 `react` ·
+`features/` 가 import 해도 되는 바깥 패키지는 테스트의 허용 목록에 적은 것뿐이다. 지금은 `@maple-routine/core` · `react` ·
 `react-native` · `zustand` · `@tanstack/react-query` · `@tanstack/react-query-persist-client` ·
 `@tanstack/query-async-storage-persister` 다. 금지 목록
 대신 허용 목록을 쓴다. 금지 목록이면 새 네이티브 라이브러리를 들일 때마다 목록에 더하는 일을 잊기 쉽다. 네이티브 코드가 없는 JS 라이브러리가 필요하면 목록에 더한다. `react-native` 는 `Platform`
 같은 범용 API 를 쓰려고 허용한다. 타입만 가져오는 `import type` 은 런타임 의존이 없어서 검사하지 않는다.
+
+`features/` 는 대부분 `packages/core` 에 있고, 앱에는 직업 테마처럼 앱만 쓰는 것이 남는다([[ADR-005]] 결정 8). core 는 웹도 쓰므로
+`react-native` 도 가져오지 않는다. core 의 소스는 core `package.json` 의 `dependencies` 에 적은 패키지만 가져오고, 앱 버전 · 앱 상태처럼
+`react-native` 로 읽던 값도 포트로 받는다. 이 검사는 타입 전용 import 까지 센다. 웹이 타입 검사할 때 RN 타입이 없기 때문이다.
 
 넥슨 로그인 창도 이 규칙을 따른다. `features/auth/nexon-login.ts` 는 `native/browser.ts` 의
 `openAuthSession` 을 부르고, `expo-web-browser` 의 `openAuthSessionAsync` 는 `native/adapters/rn-browser.ts`
@@ -37,11 +42,12 @@
 ### 결정 2. 어댑터는 포트에만 의존하고, 포트 구현은 부팅할 때 주입한다
 
 `storage/ports.ts` 와 `native/ports.ts` 가 인터페이스(포트)를 정하고, `storage/*` · `native/*` 의 함수는 그
-인터페이스만 부른다. 플랫폼 라이브러리를 실제로 부르는 것은 `storage/adapters/` · `native/adapters/` 의
+인터페이스만 부른다. 포트와 그 앞 함수는 `packages/core` 에, `rn-*` 구현은 앱에 있다. 테마 색을 시스템 바에 거는 포트 하나만
+테마 타입을 써서 앱(`native/theme-appearance-port.ts`)에 있다. 플랫폼 라이브러리를 실제로 부르는 것은 `storage/adapters/` · `native/adapters/` 의
 `rn-*` 구현뿐이다. 이렇게 하면 어댑터 함수가 라이브러리를 몰라서, 테스트에서는 포트 하나만 가짜로 바꿔
 끼우면 된다.
 
-포트 구현 열다섯 개(저장소 둘 · 네이티브 열셋)는 `installPorts()`(`boot.ts`)가 한 번에 주입한다. `index.ts` 가
+포트 구현 스물다섯 개(저장소 셋 · 네이티브 스물둘)는 `installPorts()`(`boot.ts`)가 한 번에 주입한다. `apps/mobile/index.ts` 가
 이 함수를 `registerRootComponent` 보다 먼저 부른다. 하나라도 빠지면 그 기능만 실패하고 나머지는 정상으로
 동작해서 늦게 발견된다. 그래서 모든 주입을 이 함수 하나에 모았다.
 
@@ -79,7 +85,7 @@ v1.0.14 에서 expo SDK 57 패치(`expo` 57.0.33)를 올리면서 57.0.7 로 옮
 
 ### 결정 5. 사진 권한은 앨범 저장 하나만 연다
 
-`app.json` 의 `expo-media-library` 플러그인 설정이 권한을 정한다.
+`apps/mobile/app.json` 의 `expo-media-library` 플러그인 설정이 권한을 정한다.
 
 - `savePhotosPermission` 에 저장 권한 문구를 적는다. 이 문구는 iOS `Info.plist` 에 들어가고 OTA 로는 못 바꿔서,
   기능보다 먼저 바이너리에 실었다.
@@ -124,18 +130,18 @@ autolinking 으로 바이너리에 들어간다.
 | `TodayScreen` | `storage/character-basic-cache` 의 `getCachedCharacterBasic` | `features/schedule-sync/use-schedule-queries.ts` 의 `useCharacterProfiles`. 쿼리 캐시 `characterBasic(ocid)` 을 읽는다 |
 | `TodayScreen` | `storage/boss-drops` 의 `getBossDropRecordsRevision` | `features/boss-profit/drop-history-query.ts` 의 `useDropHistory`. 드롭 기록의 판은 화면이 아니라 쿼리 무효화가 본다([[ADR-142]] 결정 6) |
 
-`hooks/` 와 `components/` 는 이 검사에 들지 않는다. `hooks/useKnownProfiles.ts` 도 저장소가 아니라
-`features/schedule-sync/read-schedule.ts` 의 `readCharacterBasic` 으로 쿼리 캐시를 읽는다.
+`hooks/` 와 `components/` 는 이 검사에 들지 않는다.
 
 ## 테스트
 
 | 파일 | 확인하는 것 |
 |---|---|
-| `src/__tests__/boot.test.ts` | 결정 2: `storage/ports` · `native/ports` 가 내보내는 `get*Port` 열다섯이 모두 배선표에 있는지, 주입 전에는 던지고 주입 후에는 정해진 `rn-*` 어댑터를 그대로 주는지, 두 번 주입해도 같은지 본다 |
-| `src/native/__tests__/haptics.test.ts` · `browser.test.ts` | 결정 2: 포트가 주입되지 않았으면 던지는지, 포트가 거절해도 부른 쪽으로 예외가 새지 않는지 본다 |
-| `src/storage/adapters/__tests__/rn-preferences.test.ts` · `rn-sqlite.test.ts` | 결정 2: 어댑터가 포트 계약대로 라이브러리를 부르는지 본다. 자세한 내용은 [[ADR-005]] · [[ADR-007]] |
-| `src/__tests__/layer-boundary-policy.test.ts` | 결정 1 · 8: import 문을 정적으로 읽어 `features/` 가 허용 목록 밖의 패키지를, `app/` 이 `storage/` 의 값을 가져오는 곳이 있으면 실패한다. `__tests__` 아래 파일은 보지 않는다 |
-| `src/native/adapters/__tests__/rn-browser.test.ts` | 결정 1: 인증 창의 결과가 성공이면 돌아온 주소를, `cancel` · `dismiss` 면 `null` 을 돌려주는지 본다 |
+| `apps/mobile/src/__tests__/boot.test.ts` | 결정 2: core 의 `storage/ports` · `native/ports` 와 앱의 테마 색 포트가 내보내는 `get*Port` 스물다섯이 모두 배선표에 있는지, 주입 전에는 던지고 주입 후에는 정해진 `rn-*` 어댑터를 그대로 주는지, 두 번 주입해도 같은지 본다 |
+| `packages/core/native/__tests__/haptics.test.ts` · `apps/mobile/src/native/__tests__/browser.test.ts` | 결정 2: 포트가 주입되지 않았으면 던지는지, 포트가 거절해도 부른 쪽으로 예외가 새지 않는지 본다 |
+| `apps/mobile/src/storage/adapters/__tests__/rn-preferences.test.ts` · `rn-sqlite.test.ts` | 결정 2: 어댑터가 포트 계약대로 라이브러리를 부르는지 본다. 자세한 내용은 [[ADR-005]] · [[ADR-007]] |
+| `apps/mobile/src/__tests__/layer-boundary-policy.test.ts` | 결정 1 · 8: import 문을 정적으로 읽어 앱과 core 의 `features/` 가 허용 목록 밖의 패키지를, `app/` 이 앱과 core 의 `storage/` 의 값을 가져오는 곳이 있으면 실패한다. `@maple-routine/core/...` 도 core 의 폴더로 풀어 본다. `__tests__` 아래 파일은 보지 않는다 |
+| `packages/core/__tests__/package-boundary-policy.test.ts` | 결정 1: core 의 소스(테스트 밖)가 core `package.json` 의 `dependencies` 밖의 패키지를 타입 전용까지 가져오지 않는지, 상대 경로가 core 밖을 가리키지 않는지 본다 |
+| `apps/mobile/src/native/adapters/__tests__/rn-browser.test.ts` | 결정 1: 인증 창의 결과가 성공이면 돌아온 주소를, `cancel` · `dismiss` 면 `null` 을 돌려주는지 본다 |
 
 결정 7 을 검사하는 테스트는 없다. 결정 4 ~ 6 의 네이티브 설정도 테스트가 없어서, 바꿀 때는 빌드한
 `AndroidManifest.xml` 과 `Info.plist` 를 직접 확인한다.
@@ -146,3 +152,5 @@ autolinking 으로 바이너리에 들어간다.
   옛 ADR-005 의 사냥 타이머는 폐기된 결정이라 옮기지 않았다. 옛 ADR-094 결정 7 을 결정 7 로 옮겼다
 - ADR-065 (2026-10-19): 결정 1 에 `features/` 의 패키지 허용 목록과 넥슨 로그인 창의 어댑터를 더하고, 결정 8
   (`app/` 은 `storage/` 의 값을 import 하지 않는다)을 더했다. 두 규칙을 `layer-boundary-policy.test.ts` 가 검사한다
+- (2026-11-24) 배경의 `기기의 저장소가 곧 원본이다` 를 1.1.0 의 기기 간 동기화에 맞췄다. 기록은 기기에 먼저 저장하고 서버에도
+  올리며, 서버에 닿지 않아도 기록과 조회는 기기 저장소만으로 된다([[ADR-099]] 결정 1, #947)

@@ -7,7 +7,7 @@ Capacitor 로 만든 예전 앱을 쓰던 사용자의 데이터를, 지금 앱�
 
 | 파일 | 하는 일 |
 |---|---|
-| `modules/capacitor-storage/` | 로컬 Expo 모듈. Android SharedPreferences `CapacitorStorage` 와 iOS `UserDefaults.standard` 를 읽고 쓴다(`getValue` · `setValue` · `removeValue` · `getAllKeys`) |
+| `apps/mobile/modules/capacitor-storage/` | 로컬 Expo 모듈. Android SharedPreferences `CapacitorStorage` 와 iOS `UserDefaults.standard` 를 읽고 쓴다(`getValue` · `setValue` · `removeValue` · `getAllKeys`) |
 | `storage/adapters/capacitor-storage-keys.ts` | 앱 키 ↔ 저장소 키 변환(`toNativeKey` · `toAppKeys`) |
 | `storage/adapters/rn-preferences.ts` | 위 둘로 만든 `PreferencesPort` |
 | `storage/adapters/capacitor-sqlite-open.ts` | SQLite 파일 이름 · 디렉터리 · 암호화 규칙(`toOpenOptions`) |

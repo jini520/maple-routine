@@ -1,0 +1,3269 @@
+{
+  "updatedAt": "2026-10-27T09:27:33.150Z",
+  "bossDifficultyRewards": [
+    {
+      "bossDifficultyId": "38637d3d-9ca0-47bb-8af9-4c4a33f4239c",
+      "category": "equipment",
+      "itemId": "b4366acc-6e33-4ca4-8383-8819163264da",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "72f53ef9-57c6-4ad1-956f-00a6bd82e820",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 160,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "72f53ef9-57c6-4ad1-956f-00a6bd82e820",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 3,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "72f53ef9-57c6-4ad1-956f-00a6bd82e820",
+      "category": "consumable",
+      "itemId": "c334fa1d-2c4e-453c-8919-81d182d96156",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "b4b8af7b-2270-42d0-af5c-8d098063dd61",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "b4b8af7b-2270-42d0-af5c-8d098063dd61",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 50,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "b4b8af7b-2270-42d0-af5c-8d098063dd61",
+      "category": "fixed",
+      "itemId": "e5d51eb5-a3a9-4831-b777-652de6652c32",
+      "quantity": 1,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "b4b8af7b-2270-42d0-af5c-8d098063dd61",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 6,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "b4b8af7b-2270-42d0-af5c-8d098063dd61",
+      "category": "equipment",
+      "itemId": "ffa32fd6-6e0f-4f34-824b-44c80f0ca9ae",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "b4b8af7b-2270-42d0-af5c-8d098063dd61",
+      "category": "consumable",
+      "itemId": "4cffe0be-9234-4220-9fd0-bd2488fd8669",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "46ada821-9f12-4b24-8873-322d8463ddff",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "46ada821-9f12-4b24-8873-322d8463ddff",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 280,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "46ada821-9f12-4b24-8873-322d8463ddff",
+      "category": "equipment",
+      "itemId": "ffa32fd6-6e0f-4f34-824b-44c80f0ca9ae",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "46ada821-9f12-4b24-8873-322d8463ddff",
+      "category": "equipment",
+      "itemId": "6722fa2d-0bfa-4f5d-a8e9-5eb570cf189f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "46ada821-9f12-4b24-8873-322d8463ddff",
+      "category": "consumable",
+      "itemId": "4c21dd47-ac9e-421e-a544-1bdd4510ed85",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "1d25ff2d-0faa-42a9-81fc-c258e977e3b0",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 160,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "1d25ff2d-0faa-42a9-81fc-c258e977e3b0",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 3,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "1d25ff2d-0faa-42a9-81fc-c258e977e3b0",
+      "category": "consumable",
+      "itemId": "c334fa1d-2c4e-453c-8919-81d182d96156",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "fbe415a2-fd28-42f2-b879-ed752451f68b",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "fbe415a2-fd28-42f2-b879-ed752451f68b",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 50,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "fbe415a2-fd28-42f2-b879-ed752451f68b",
+      "category": "fixed",
+      "itemId": "e5d51eb5-a3a9-4831-b777-652de6652c32",
+      "quantity": 1,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "fbe415a2-fd28-42f2-b879-ed752451f68b",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 6,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "fbe415a2-fd28-42f2-b879-ed752451f68b",
+      "category": "equipment",
+      "itemId": "918ef661-89c6-4fdd-a07a-02e305ad1b0c",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "fbe415a2-fd28-42f2-b879-ed752451f68b",
+      "category": "consumable",
+      "itemId": "4cffe0be-9234-4220-9fd0-bd2488fd8669",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "0a6f3ead-cef7-4811-91a8-83ad2c9de884",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 160,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "0a6f3ead-cef7-4811-91a8-83ad2c9de884",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 3,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "0a6f3ead-cef7-4811-91a8-83ad2c9de884",
+      "category": "equipment",
+      "itemId": "0113c1f8-0b4e-4855-bdbc-87f3b4c9f262",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "0a6f3ead-cef7-4811-91a8-83ad2c9de884",
+      "category": "consumable",
+      "itemId": "c334fa1d-2c4e-453c-8919-81d182d96156",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "2556fcf3-35b5-4ada-ba37-dd76ac8b964c",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "2556fcf3-35b5-4ada-ba37-dd76ac8b964c",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 70,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "2556fcf3-35b5-4ada-ba37-dd76ac8b964c",
+      "category": "fixed",
+      "itemId": "e5d51eb5-a3a9-4831-b777-652de6652c32",
+      "quantity": 2,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "2556fcf3-35b5-4ada-ba37-dd76ac8b964c",
+      "category": "fixed",
+      "itemId": "e5d51eb5-a3a9-4831-b777-652de6652c32",
+      "quantity": 1,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "2556fcf3-35b5-4ada-ba37-dd76ac8b964c",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 8,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "2556fcf3-35b5-4ada-ba37-dd76ac8b964c",
+      "category": "equipment",
+      "itemId": "0113c1f8-0b4e-4855-bdbc-87f3b4c9f262",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "2556fcf3-35b5-4ada-ba37-dd76ac8b964c",
+      "category": "consumable",
+      "itemId": "8351d01b-7710-4c70-81d0-91302b28ee26",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "2556fcf3-35b5-4ada-ba37-dd76ac8b964c",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "2556fcf3-35b5-4ada-ba37-dd76ac8b964c",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "2556fcf3-35b5-4ada-ba37-dd76ac8b964c",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "5af8922b-edb7-4ad8-a76c-902348e1430d",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 160,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5af8922b-edb7-4ad8-a76c-902348e1430d",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 3,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5af8922b-edb7-4ad8-a76c-902348e1430d",
+      "category": "consumable",
+      "itemId": "c334fa1d-2c4e-453c-8919-81d182d96156",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c6dde4a6-34c1-4ba2-a9a5-6ad710684ea7",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 160,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c6dde4a6-34c1-4ba2-a9a5-6ad710684ea7",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 5,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c6dde4a6-34c1-4ba2-a9a5-6ad710684ea7",
+      "category": "equipment",
+      "itemId": "6951bbd3-8786-4c6e-b1c2-df6a27082be1",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c6dde4a6-34c1-4ba2-a9a5-6ad710684ea7",
+      "category": "consumable",
+      "itemId": "c334fa1d-2c4e-453c-8919-81d182d96156",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "58cf059b-5f70-4c3f-a1ca-021104a8a4d5",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "58cf059b-5f70-4c3f-a1ca-021104a8a4d5",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 50,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "58cf059b-5f70-4c3f-a1ca-021104a8a4d5",
+      "category": "fixed",
+      "itemId": "e5d51eb5-a3a9-4831-b777-652de6652c32",
+      "quantity": 2,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "58cf059b-5f70-4c3f-a1ca-021104a8a4d5",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 8,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "58cf059b-5f70-4c3f-a1ca-021104a8a4d5",
+      "category": "equipment",
+      "itemId": "1975d79b-55e3-4dfb-86fe-117f8a5818aa",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "58cf059b-5f70-4c3f-a1ca-021104a8a4d5",
+      "category": "equipment",
+      "itemId": "6951bbd3-8786-4c6e-b1c2-df6a27082be1",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "58cf059b-5f70-4c3f-a1ca-021104a8a4d5",
+      "category": "consumable",
+      "itemId": "4cffe0be-9234-4220-9fd0-bd2488fd8669",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e93b940c-09ad-47cd-a428-292c1a527a83",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 160,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e93b940c-09ad-47cd-a428-292c1a527a83",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 3,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e93b940c-09ad-47cd-a428-292c1a527a83",
+      "category": "consumable",
+      "itemId": "c334fa1d-2c4e-453c-8919-81d182d96156",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5d71bc4b-ab49-4557-b414-afa22234b097",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 160,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5d71bc4b-ab49-4557-b414-afa22234b097",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 5,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5d71bc4b-ab49-4557-b414-afa22234b097",
+      "category": "equipment",
+      "itemId": "6951bbd3-8786-4c6e-b1c2-df6a27082be1",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5d71bc4b-ab49-4557-b414-afa22234b097",
+      "category": "consumable",
+      "itemId": "c334fa1d-2c4e-453c-8919-81d182d96156",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "62a5d683-bf63-4ef5-8dfa-430cee1eb246",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "62a5d683-bf63-4ef5-8dfa-430cee1eb246",
+      "category": "fixed",
+      "itemId": "f4c97a6c-19ad-44a8-b9fd-c8b1301de27a",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "62a5d683-bf63-4ef5-8dfa-430cee1eb246",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 50,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "62a5d683-bf63-4ef5-8dfa-430cee1eb246",
+      "category": "fixed",
+      "itemId": "e5d51eb5-a3a9-4831-b777-652de6652c32",
+      "quantity": 2,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "62a5d683-bf63-4ef5-8dfa-430cee1eb246",
+      "category": "fixed",
+      "itemId": "e5d51eb5-a3a9-4831-b777-652de6652c32",
+      "quantity": 1,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "62a5d683-bf63-4ef5-8dfa-430cee1eb246",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 8,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "62a5d683-bf63-4ef5-8dfa-430cee1eb246",
+      "category": "equipment",
+      "itemId": "6951bbd3-8786-4c6e-b1c2-df6a27082be1",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "62a5d683-bf63-4ef5-8dfa-430cee1eb246",
+      "category": "consumable",
+      "itemId": "b2ae456a-4f06-4398-99b8-453746a35628",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "62a5d683-bf63-4ef5-8dfa-430cee1eb246",
+      "category": "consumable",
+      "itemId": "4cffe0be-9234-4220-9fd0-bd2488fd8669",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "a2f51f89-f7c5-44b7-a86b-2ac9e7681110",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 160,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "a2f51f89-f7c5-44b7-a86b-2ac9e7681110",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 5,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "a2f51f89-f7c5-44b7-a86b-2ac9e7681110",
+      "category": "equipment",
+      "itemId": "f3943806-f816-4e28-baad-c958020aa2d6",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "a2f51f89-f7c5-44b7-a86b-2ac9e7681110",
+      "category": "consumable",
+      "itemId": "c334fa1d-2c4e-453c-8919-81d182d96156",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8dd2a3e1-ced5-4ed1-8583-04751bef9eed",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8dd2a3e1-ced5-4ed1-8583-04751bef9eed",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 100,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8dd2a3e1-ced5-4ed1-8583-04751bef9eed",
+      "category": "fixed",
+      "itemId": "e5d51eb5-a3a9-4831-b777-652de6652c32",
+      "quantity": 2,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "8dd2a3e1-ced5-4ed1-8583-04751bef9eed",
+      "category": "fixed",
+      "itemId": "e5d51eb5-a3a9-4831-b777-652de6652c32",
+      "quantity": 1,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8dd2a3e1-ced5-4ed1-8583-04751bef9eed",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 8,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8dd2a3e1-ced5-4ed1-8583-04751bef9eed",
+      "category": "equipment",
+      "itemId": "d2899dcf-a958-4ab8-8375-14a051562042",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8dd2a3e1-ced5-4ed1-8583-04751bef9eed",
+      "category": "equipment",
+      "itemId": "f3943806-f816-4e28-baad-c958020aa2d6",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8dd2a3e1-ced5-4ed1-8583-04751bef9eed",
+      "category": "consumable",
+      "itemId": "8351d01b-7710-4c70-81d0-91302b28ee26",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8dd2a3e1-ced5-4ed1-8583-04751bef9eed",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "8dd2a3e1-ced5-4ed1-8583-04751bef9eed",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "8dd2a3e1-ced5-4ed1-8583-04751bef9eed",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "c589b96f-34eb-44e3-b781-89f0a70997d0",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c589b96f-34eb-44e3-b781-89f0a70997d0",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 70,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c589b96f-34eb-44e3-b781-89f0a70997d0",
+      "category": "fixed",
+      "itemId": "e5d51eb5-a3a9-4831-b777-652de6652c32",
+      "quantity": 1,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "c589b96f-34eb-44e3-b781-89f0a70997d0",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 5,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c589b96f-34eb-44e3-b781-89f0a70997d0",
+      "category": "equipment",
+      "itemId": "f67ab118-1bb5-4a5a-b183-bb07211c26b3",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c589b96f-34eb-44e3-b781-89f0a70997d0",
+      "category": "consumable",
+      "itemId": "4cffe0be-9234-4220-9fd0-bd2488fd8669",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "26f8360f-628f-4da8-9db2-5fee679d6179",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "26f8360f-628f-4da8-9db2-5fee679d6179",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 120,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "26f8360f-628f-4da8-9db2-5fee679d6179",
+      "category": "fixed",
+      "itemId": "e5d51eb5-a3a9-4831-b777-652de6652c32",
+      "quantity": 2,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "26f8360f-628f-4da8-9db2-5fee679d6179",
+      "category": "fixed",
+      "itemId": "e5d51eb5-a3a9-4831-b777-652de6652c32",
+      "quantity": 1,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "26f8360f-628f-4da8-9db2-5fee679d6179",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 8,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "26f8360f-628f-4da8-9db2-5fee679d6179",
+      "category": "equipment",
+      "itemId": "b27eecf1-5750-454e-b21a-14527c52c1df",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "26f8360f-628f-4da8-9db2-5fee679d6179",
+      "category": "equipment",
+      "itemId": "f67ab118-1bb5-4a5a-b183-bb07211c26b3",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "26f8360f-628f-4da8-9db2-5fee679d6179",
+      "category": "consumable",
+      "itemId": "8351d01b-7710-4c70-81d0-91302b28ee26",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "26f8360f-628f-4da8-9db2-5fee679d6179",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "26f8360f-628f-4da8-9db2-5fee679d6179",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "26f8360f-628f-4da8-9db2-5fee679d6179",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "c35e8989-8947-4003-b1ee-6b7565e85714",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 160,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c35e8989-8947-4003-b1ee-6b7565e85714",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 5,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c35e8989-8947-4003-b1ee-6b7565e85714",
+      "category": "equipment",
+      "itemId": "f3943806-f816-4e28-baad-c958020aa2d6",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c35e8989-8947-4003-b1ee-6b7565e85714",
+      "category": "consumable",
+      "itemId": "c334fa1d-2c4e-453c-8919-81d182d96156",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "baffeaa5-60cb-4d65-a9a7-202928d306f9",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "baffeaa5-60cb-4d65-a9a7-202928d306f9",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 120,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "baffeaa5-60cb-4d65-a9a7-202928d306f9",
+      "category": "fixed",
+      "itemId": "e5d51eb5-a3a9-4831-b777-652de6652c32",
+      "quantity": 2,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "baffeaa5-60cb-4d65-a9a7-202928d306f9",
+      "category": "fixed",
+      "itemId": "e5d51eb5-a3a9-4831-b777-652de6652c32",
+      "quantity": 1,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "baffeaa5-60cb-4d65-a9a7-202928d306f9",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 8,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "baffeaa5-60cb-4d65-a9a7-202928d306f9",
+      "category": "equipment",
+      "itemId": "34cd9606-ce67-42af-8280-d85930d5bf89",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "baffeaa5-60cb-4d65-a9a7-202928d306f9",
+      "category": "equipment",
+      "itemId": "f3943806-f816-4e28-baad-c958020aa2d6",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "baffeaa5-60cb-4d65-a9a7-202928d306f9",
+      "category": "consumable",
+      "itemId": "8351d01b-7710-4c70-81d0-91302b28ee26",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "baffeaa5-60cb-4d65-a9a7-202928d306f9",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "baffeaa5-60cb-4d65-a9a7-202928d306f9",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "baffeaa5-60cb-4d65-a9a7-202928d306f9",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "b0dcb5bf-681d-4138-9df2-16090a1d43d7",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "b0dcb5bf-681d-4138-9df2-16090a1d43d7",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 150,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "b0dcb5bf-681d-4138-9df2-16090a1d43d7",
+      "category": "fixed",
+      "itemId": "f9d01905-53bb-4326-8bb0-13237caf2653",
+      "quantity": 1,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "b0dcb5bf-681d-4138-9df2-16090a1d43d7",
+      "category": "fixed",
+      "itemId": "e5d51eb5-a3a9-4831-b777-652de6652c32",
+      "quantity": 2,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "b0dcb5bf-681d-4138-9df2-16090a1d43d7",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 5,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "b0dcb5bf-681d-4138-9df2-16090a1d43d7",
+      "category": "equipment",
+      "itemId": "f67ab118-1bb5-4a5a-b183-bb07211c26b3",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "b0dcb5bf-681d-4138-9df2-16090a1d43d7",
+      "category": "consumable",
+      "itemId": "8351d01b-7710-4c70-81d0-91302b28ee26",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "b0dcb5bf-681d-4138-9df2-16090a1d43d7",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "b0dcb5bf-681d-4138-9df2-16090a1d43d7",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "b0dcb5bf-681d-4138-9df2-16090a1d43d7",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "5785e277-70d7-4222-9cef-adc73618006f",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5785e277-70d7-4222-9cef-adc73618006f",
+      "category": "fixed",
+      "itemId": "9eed14da-7118-4e84-acab-ae6f07fac91e",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5785e277-70d7-4222-9cef-adc73618006f",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 220,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5785e277-70d7-4222-9cef-adc73618006f",
+      "category": "fixed",
+      "itemId": "f9d01905-53bb-4326-8bb0-13237caf2653",
+      "quantity": 2,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5785e277-70d7-4222-9cef-adc73618006f",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 8,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5785e277-70d7-4222-9cef-adc73618006f",
+      "category": "equipment",
+      "itemId": "f67ab118-1bb5-4a5a-b183-bb07211c26b3",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5785e277-70d7-4222-9cef-adc73618006f",
+      "category": "consumable",
+      "itemId": "4c21dd47-ac9e-421e-a544-1bdd4510ed85",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5785e277-70d7-4222-9cef-adc73618006f",
+      "category": "consumable",
+      "itemId": "806a1f3f-1272-438f-b8f6-34242e779b69",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5785e277-70d7-4222-9cef-adc73618006f",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "5785e277-70d7-4222-9cef-adc73618006f",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "5785e277-70d7-4222-9cef-adc73618006f",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "5b61fad6-2563-4100-9ba6-6b2bd6b18526",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5b61fad6-2563-4100-9ba6-6b2bd6b18526",
+      "category": "fixed",
+      "itemId": "9eed14da-7118-4e84-acab-ae6f07fac91e",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5b61fad6-2563-4100-9ba6-6b2bd6b18526",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 560,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5b61fad6-2563-4100-9ba6-6b2bd6b18526",
+      "category": "fixed",
+      "itemId": "2d589162-29d4-41b5-9021-a8cba2b6f412",
+      "quantity": 30,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5b61fad6-2563-4100-9ba6-6b2bd6b18526",
+      "category": "equipment",
+      "itemId": "f67ab118-1bb5-4a5a-b183-bb07211c26b3",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5b61fad6-2563-4100-9ba6-6b2bd6b18526",
+      "category": "consumable",
+      "itemId": "8c5919bf-2fea-4c9f-9afd-1f19aa75a6a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5b61fad6-2563-4100-9ba6-6b2bd6b18526",
+      "category": "consumable",
+      "itemId": "4c21dd47-ac9e-421e-a544-1bdd4510ed85",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5b61fad6-2563-4100-9ba6-6b2bd6b18526",
+      "category": "consumable",
+      "itemId": "806a1f3f-1272-438f-b8f6-34242e779b69",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "5b61fad6-2563-4100-9ba6-6b2bd6b18526",
+      "category": "consumable",
+      "itemId": "ed52669e-e85b-4eeb-a16c-cda53a1c9c59",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "a1d6ed0f-2272-4711-bf04-7e6c19856679",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "a1d6ed0f-2272-4711-bf04-7e6c19856679",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 200,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "a1d6ed0f-2272-4711-bf04-7e6c19856679",
+      "category": "fixed",
+      "itemId": "f9d01905-53bb-4326-8bb0-13237caf2653",
+      "quantity": 2,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "a1d6ed0f-2272-4711-bf04-7e6c19856679",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 8,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "a1d6ed0f-2272-4711-bf04-7e6c19856679",
+      "category": "consumable",
+      "itemId": "4c21dd47-ac9e-421e-a544-1bdd4510ed85",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "a1d6ed0f-2272-4711-bf04-7e6c19856679",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "a1d6ed0f-2272-4711-bf04-7e6c19856679",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "a1d6ed0f-2272-4711-bf04-7e6c19856679",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "e1187d20-5af3-42e8-9e62-ac2846018057",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e1187d20-5af3-42e8-9e62-ac2846018057",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 250,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e1187d20-5af3-42e8-9e62-ac2846018057",
+      "category": "fixed",
+      "itemId": "09236615-24e2-4459-96ca-f816b4ef0e9c",
+      "quantity": 3,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e1187d20-5af3-42e8-9e62-ac2846018057",
+      "category": "fixed",
+      "itemId": "f9d01905-53bb-4326-8bb0-13237caf2653",
+      "quantity": 3,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e1187d20-5af3-42e8-9e62-ac2846018057",
+      "category": "consumable",
+      "itemId": "4c21dd47-ac9e-421e-a544-1bdd4510ed85",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e1187d20-5af3-42e8-9e62-ac2846018057",
+      "category": "consumable",
+      "itemId": "59ca892b-6e9c-4c21-9fc4-7e06c12a43e5",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e1187d20-5af3-42e8-9e62-ac2846018057",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "e1187d20-5af3-42e8-9e62-ac2846018057",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "e1187d20-5af3-42e8-9e62-ac2846018057",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "0ab15430-acab-439a-b1cf-e08a3cb567aa",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "0ab15430-acab-439a-b1cf-e08a3cb567aa",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 400,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "0ab15430-acab-439a-b1cf-e08a3cb567aa",
+      "category": "fixed",
+      "itemId": "cd42a4a6-8fa6-4965-8475-8b9512ba8156",
+      "quantity": 5,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "0ab15430-acab-439a-b1cf-e08a3cb567aa",
+      "category": "consumable",
+      "itemId": "bf4c87bf-6160-4d42-a0d2-dabe1dc414ac",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "0ab15430-acab-439a-b1cf-e08a3cb567aa",
+      "category": "consumable",
+      "itemId": "7352dfe4-30ad-43bf-801c-366109307a1f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "0ab15430-acab-439a-b1cf-e08a3cb567aa",
+      "category": "consumable",
+      "itemId": "59ca892b-6e9c-4c21-9fc4-7e06c12a43e5",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "0ab15430-acab-439a-b1cf-e08a3cb567aa",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "0ab15430-acab-439a-b1cf-e08a3cb567aa",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "0ab15430-acab-439a-b1cf-e08a3cb567aa",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "d64bffc8-5db8-49ef-95f6-7c648693b3f7",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 700,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "d64bffc8-5db8-49ef-95f6-7c648693b3f7",
+      "category": "fixed",
+      "itemId": "cd42a4a6-8fa6-4965-8475-8b9512ba8156",
+      "quantity": 14,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "d64bffc8-5db8-49ef-95f6-7c648693b3f7",
+      "category": "fixed",
+      "itemId": "2d589162-29d4-41b5-9021-a8cba2b6f412",
+      "quantity": 180,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "d64bffc8-5db8-49ef-95f6-7c648693b3f7",
+      "category": "consumable",
+      "itemId": "bf4c87bf-6160-4d42-a0d2-dabe1dc414ac",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "d64bffc8-5db8-49ef-95f6-7c648693b3f7",
+      "category": "consumable",
+      "itemId": "8c5919bf-2fea-4c9f-9afd-1f19aa75a6a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "d64bffc8-5db8-49ef-95f6-7c648693b3f7",
+      "category": "consumable",
+      "itemId": "7352dfe4-30ad-43bf-801c-366109307a1f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "d64bffc8-5db8-49ef-95f6-7c648693b3f7",
+      "category": "consumable",
+      "itemId": "59ca892b-6e9c-4c21-9fc4-7e06c12a43e5",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "d64bffc8-5db8-49ef-95f6-7c648693b3f7",
+      "category": "consumable",
+      "itemId": "9e776d88-5fd4-4d9b-b645-cae3949ac48f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "d64bffc8-5db8-49ef-95f6-7c648693b3f7",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "d64bffc8-5db8-49ef-95f6-7c648693b3f7",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "d64bffc8-5db8-49ef-95f6-7c648693b3f7",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "8a2d72c7-bca2-459b-b645-f8ccd9e3f407",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 200,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8a2d72c7-bca2-459b-b645-f8ccd9e3f407",
+      "category": "fixed",
+      "itemId": "f9d01905-53bb-4326-8bb0-13237caf2653",
+      "quantity": 2,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8a2d72c7-bca2-459b-b645-f8ccd9e3f407",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 8,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8a2d72c7-bca2-459b-b645-f8ccd9e3f407",
+      "category": "consumable",
+      "itemId": "4c21dd47-ac9e-421e-a544-1bdd4510ed85",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8a2d72c7-bca2-459b-b645-f8ccd9e3f407",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "8a2d72c7-bca2-459b-b645-f8ccd9e3f407",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "8a2d72c7-bca2-459b-b645-f8ccd9e3f407",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "8c5fbca4-2e81-4791-8159-87327fb18ac6",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 280,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8c5fbca4-2e81-4791-8159-87327fb18ac6",
+      "category": "fixed",
+      "itemId": "cda72601-bc9d-4450-a88e-129d42648c52",
+      "quantity": 4,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8c5fbca4-2e81-4791-8159-87327fb18ac6",
+      "category": "fixed",
+      "itemId": "f9d01905-53bb-4326-8bb0-13237caf2653",
+      "quantity": 3,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8c5fbca4-2e81-4791-8159-87327fb18ac6",
+      "category": "consumable",
+      "itemId": "4c21dd47-ac9e-421e-a544-1bdd4510ed85",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8c5fbca4-2e81-4791-8159-87327fb18ac6",
+      "category": "consumable",
+      "itemId": "59ca892b-6e9c-4c21-9fc4-7e06c12a43e5",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "8c5fbca4-2e81-4791-8159-87327fb18ac6",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "8c5fbca4-2e81-4791-8159-87327fb18ac6",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "8c5fbca4-2e81-4791-8159-87327fb18ac6",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "8c5fbca4-2e81-4791-8159-87327fb18ac6",
+      "category": "consumable",
+      "itemId": "dbac4509-5523-42f4-acf4-43eded05ce6b",
+      "quantity": null,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "67439f22-b5d0-4962-b317-7c0f70245fa0",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 450,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "67439f22-b5d0-4962-b317-7c0f70245fa0",
+      "category": "fixed",
+      "itemId": "93638fc5-0340-45a9-86c0-b966f450f1b6",
+      "quantity": 6,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "67439f22-b5d0-4962-b317-7c0f70245fa0",
+      "category": "fixed",
+      "itemId": "2d589162-29d4-41b5-9021-a8cba2b6f412",
+      "quantity": 30,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "67439f22-b5d0-4962-b317-7c0f70245fa0",
+      "category": "equipment",
+      "itemId": "428dda08-7b56-4bcc-b885-a1c87720ceea",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "67439f22-b5d0-4962-b317-7c0f70245fa0",
+      "category": "consumable",
+      "itemId": "0f1b394a-765c-4cb5-8363-c0a872545087",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "67439f22-b5d0-4962-b317-7c0f70245fa0",
+      "category": "consumable",
+      "itemId": "7352dfe4-30ad-43bf-801c-366109307a1f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "67439f22-b5d0-4962-b317-7c0f70245fa0",
+      "category": "consumable",
+      "itemId": "59ca892b-6e9c-4c21-9fc4-7e06c12a43e5",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "67439f22-b5d0-4962-b317-7c0f70245fa0",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "67439f22-b5d0-4962-b317-7c0f70245fa0",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "67439f22-b5d0-4962-b317-7c0f70245fa0",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "67439f22-b5d0-4962-b317-7c0f70245fa0",
+      "category": "consumable",
+      "itemId": "dbac4509-5523-42f4-acf4-43eded05ce6b",
+      "quantity": null,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "89bb1ed7-64b0-40b0-be73-8c57c76f5cd4",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 750,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "89bb1ed7-64b0-40b0-be73-8c57c76f5cd4",
+      "category": "fixed",
+      "itemId": "93638fc5-0340-45a9-86c0-b966f450f1b6",
+      "quantity": 16,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "89bb1ed7-64b0-40b0-be73-8c57c76f5cd4",
+      "category": "fixed",
+      "itemId": "2d589162-29d4-41b5-9021-a8cba2b6f412",
+      "quantity": 240,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "89bb1ed7-64b0-40b0-be73-8c57c76f5cd4",
+      "category": "equipment",
+      "itemId": "428dda08-7b56-4bcc-b885-a1c87720ceea",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "89bb1ed7-64b0-40b0-be73-8c57c76f5cd4",
+      "category": "consumable",
+      "itemId": "0f1b394a-765c-4cb5-8363-c0a872545087",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "89bb1ed7-64b0-40b0-be73-8c57c76f5cd4",
+      "category": "consumable",
+      "itemId": "8c5919bf-2fea-4c9f-9afd-1f19aa75a6a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "89bb1ed7-64b0-40b0-be73-8c57c76f5cd4",
+      "category": "consumable",
+      "itemId": "7352dfe4-30ad-43bf-801c-366109307a1f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "89bb1ed7-64b0-40b0-be73-8c57c76f5cd4",
+      "category": "consumable",
+      "itemId": "59ca892b-6e9c-4c21-9fc4-7e06c12a43e5",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "89bb1ed7-64b0-40b0-be73-8c57c76f5cd4",
+      "category": "consumable",
+      "itemId": "7d7246b3-bb7b-4ec5-9b8a-306afad42e9c",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "89bb1ed7-64b0-40b0-be73-8c57c76f5cd4",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "89bb1ed7-64b0-40b0-be73-8c57c76f5cd4",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "89bb1ed7-64b0-40b0-be73-8c57c76f5cd4",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "89bb1ed7-64b0-40b0-be73-8c57c76f5cd4",
+      "category": "consumable",
+      "itemId": "dbac4509-5523-42f4-acf4-43eded05ce6b",
+      "quantity": null,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3bb7bbd3-357f-4295-92bb-4447a014c0a9",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 200,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3bb7bbd3-357f-4295-92bb-4447a014c0a9",
+      "category": "fixed",
+      "itemId": "1d015a76-2eb6-4268-81e5-95c1e160f631",
+      "quantity": 1,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3bb7bbd3-357f-4295-92bb-4447a014c0a9",
+      "category": "fixed",
+      "itemId": "f9d01905-53bb-4326-8bb0-13237caf2653",
+      "quantity": 2,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3bb7bbd3-357f-4295-92bb-4447a014c0a9",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 8,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3bb7bbd3-357f-4295-92bb-4447a014c0a9",
+      "category": "consumable",
+      "itemId": "4c21dd47-ac9e-421e-a544-1bdd4510ed85",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3bb7bbd3-357f-4295-92bb-4447a014c0a9",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "3bb7bbd3-357f-4295-92bb-4447a014c0a9",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "3bb7bbd3-357f-4295-92bb-4447a014c0a9",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "ccdf4f6d-4539-483c-828a-ad2db0bee420",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 300,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ccdf4f6d-4539-483c-828a-ad2db0bee420",
+      "category": "fixed",
+      "itemId": "1d015a76-2eb6-4268-81e5-95c1e160f631",
+      "quantity": 5,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ccdf4f6d-4539-483c-828a-ad2db0bee420",
+      "category": "fixed",
+      "itemId": "f9d01905-53bb-4326-8bb0-13237caf2653",
+      "quantity": 3,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ccdf4f6d-4539-483c-828a-ad2db0bee420",
+      "category": "consumable",
+      "itemId": "a0daa15d-553d-4d66-b764-e78e357fc05a",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ccdf4f6d-4539-483c-828a-ad2db0bee420",
+      "category": "consumable",
+      "itemId": "4c21dd47-ac9e-421e-a544-1bdd4510ed85",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ccdf4f6d-4539-483c-828a-ad2db0bee420",
+      "category": "consumable",
+      "itemId": "59ca892b-6e9c-4c21-9fc4-7e06c12a43e5",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ccdf4f6d-4539-483c-828a-ad2db0bee420",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "ccdf4f6d-4539-483c-828a-ad2db0bee420",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "ccdf4f6d-4539-483c-828a-ad2db0bee420",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "ccdf4f6d-4539-483c-828a-ad2db0bee420",
+      "category": "consumable",
+      "itemId": "dbac4509-5523-42f4-acf4-43eded05ce6b",
+      "quantity": null,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ea7676f1-e89b-448c-9ad3-5b34b364a931",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 500,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ea7676f1-e89b-448c-9ad3-5b34b364a931",
+      "category": "fixed",
+      "itemId": "0d9e5ddf-e88d-418b-97b4-532498804940",
+      "quantity": 7,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ea7676f1-e89b-448c-9ad3-5b34b364a931",
+      "category": "fixed",
+      "itemId": "2d589162-29d4-41b5-9021-a8cba2b6f412",
+      "quantity": 60,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ea7676f1-e89b-448c-9ad3-5b34b364a931",
+      "category": "consumable",
+      "itemId": "bd31a420-4353-4c31-b36b-b8904178fe69",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ea7676f1-e89b-448c-9ad3-5b34b364a931",
+      "category": "consumable",
+      "itemId": "a0daa15d-553d-4d66-b764-e78e357fc05a",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ea7676f1-e89b-448c-9ad3-5b34b364a931",
+      "category": "consumable",
+      "itemId": "7352dfe4-30ad-43bf-801c-366109307a1f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ea7676f1-e89b-448c-9ad3-5b34b364a931",
+      "category": "consumable",
+      "itemId": "fc521f2f-331e-40c8-bf76-9945a66cdddc",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ea7676f1-e89b-448c-9ad3-5b34b364a931",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "ea7676f1-e89b-448c-9ad3-5b34b364a931",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "ea7676f1-e89b-448c-9ad3-5b34b364a931",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "ea7676f1-e89b-448c-9ad3-5b34b364a931",
+      "category": "consumable",
+      "itemId": "dbac4509-5523-42f4-acf4-43eded05ce6b",
+      "quantity": null,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "57c1eaf1-dcc4-454a-a9bd-c10fdd7ceef0",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 800,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "57c1eaf1-dcc4-454a-a9bd-c10fdd7ceef0",
+      "category": "fixed",
+      "itemId": "0d9e5ddf-e88d-418b-97b4-532498804940",
+      "quantity": 18,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "57c1eaf1-dcc4-454a-a9bd-c10fdd7ceef0",
+      "category": "fixed",
+      "itemId": "2d589162-29d4-41b5-9021-a8cba2b6f412",
+      "quantity": 480,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "57c1eaf1-dcc4-454a-a9bd-c10fdd7ceef0",
+      "category": "consumable",
+      "itemId": "bd31a420-4353-4c31-b36b-b8904178fe69",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "57c1eaf1-dcc4-454a-a9bd-c10fdd7ceef0",
+      "category": "consumable",
+      "itemId": "8c5919bf-2fea-4c9f-9afd-1f19aa75a6a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "57c1eaf1-dcc4-454a-a9bd-c10fdd7ceef0",
+      "category": "consumable",
+      "itemId": "a0daa15d-553d-4d66-b764-e78e357fc05a",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "57c1eaf1-dcc4-454a-a9bd-c10fdd7ceef0",
+      "category": "consumable",
+      "itemId": "7352dfe4-30ad-43bf-801c-366109307a1f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "57c1eaf1-dcc4-454a-a9bd-c10fdd7ceef0",
+      "category": "consumable",
+      "itemId": "fc521f2f-331e-40c8-bf76-9945a66cdddc",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "57c1eaf1-dcc4-454a-a9bd-c10fdd7ceef0",
+      "category": "consumable",
+      "itemId": "9a965c95-068a-4d6b-af4e-09bdf371ceba",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "57c1eaf1-dcc4-454a-a9bd-c10fdd7ceef0",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "57c1eaf1-dcc4-454a-a9bd-c10fdd7ceef0",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "57c1eaf1-dcc4-454a-a9bd-c10fdd7ceef0",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "57c1eaf1-dcc4-454a-a9bd-c10fdd7ceef0",
+      "category": "consumable",
+      "itemId": "dbac4509-5523-42f4-acf4-43eded05ce6b",
+      "quantity": null,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e51450f2-5a41-4046-945e-b2e5ffa19ae7",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 380,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e51450f2-5a41-4046-945e-b2e5ffa19ae7",
+      "category": "fixed",
+      "itemId": "9ef26a8a-6434-4729-9550-e28770970282",
+      "quantity": 6,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e51450f2-5a41-4046-945e-b2e5ffa19ae7",
+      "category": "fixed",
+      "itemId": "f9d01905-53bb-4326-8bb0-13237caf2653",
+      "quantity": 3,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e51450f2-5a41-4046-945e-b2e5ffa19ae7",
+      "category": "consumable",
+      "itemId": "a0daa15d-553d-4d66-b764-e78e357fc05a",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e51450f2-5a41-4046-945e-b2e5ffa19ae7",
+      "category": "consumable",
+      "itemId": "4c21dd47-ac9e-421e-a544-1bdd4510ed85",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e51450f2-5a41-4046-945e-b2e5ffa19ae7",
+      "category": "consumable",
+      "itemId": "59ca892b-6e9c-4c21-9fc4-7e06c12a43e5",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e51450f2-5a41-4046-945e-b2e5ffa19ae7",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "e51450f2-5a41-4046-945e-b2e5ffa19ae7",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "e51450f2-5a41-4046-945e-b2e5ffa19ae7",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "e51450f2-5a41-4046-945e-b2e5ffa19ae7",
+      "category": "consumable",
+      "itemId": "f1326be5-631d-4001-b815-ce8c436f314e",
+      "quantity": null,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "f7bb2041-1e59-4d3e-a8d4-b5dc04f9721e",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 550,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "f7bb2041-1e59-4d3e-a8d4-b5dc04f9721e",
+      "category": "fixed",
+      "itemId": "27426195-5fdc-4a68-a2f0-0c96381d4bd8",
+      "quantity": 18,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "f7bb2041-1e59-4d3e-a8d4-b5dc04f9721e",
+      "category": "fixed",
+      "itemId": "2d589162-29d4-41b5-9021-a8cba2b6f412",
+      "quantity": 90,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "f7bb2041-1e59-4d3e-a8d4-b5dc04f9721e",
+      "category": "equipment",
+      "itemId": "ff8573b6-0481-4d19-92fb-2a2f39674658",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "f7bb2041-1e59-4d3e-a8d4-b5dc04f9721e",
+      "category": "consumable",
+      "itemId": "729a321e-3f51-46bd-91f2-3e1ad7caa818",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "f7bb2041-1e59-4d3e-a8d4-b5dc04f9721e",
+      "category": "consumable",
+      "itemId": "a0daa15d-553d-4d66-b764-e78e357fc05a",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "f7bb2041-1e59-4d3e-a8d4-b5dc04f9721e",
+      "category": "consumable",
+      "itemId": "7352dfe4-30ad-43bf-801c-366109307a1f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "f7bb2041-1e59-4d3e-a8d4-b5dc04f9721e",
+      "category": "consumable",
+      "itemId": "fc521f2f-331e-40c8-bf76-9945a66cdddc",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "f7bb2041-1e59-4d3e-a8d4-b5dc04f9721e",
+      "category": "consumable",
+      "itemId": "f1326be5-631d-4001-b815-ce8c436f314e",
+      "quantity": null,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "1b7882d4-7c8f-4d33-8801-48da06b0f69b",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 200,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "1b7882d4-7c8f-4d33-8801-48da06b0f69b",
+      "category": "fixed",
+      "itemId": "f9d01905-53bb-4326-8bb0-13237caf2653",
+      "quantity": 2,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "1b7882d4-7c8f-4d33-8801-48da06b0f69b",
+      "category": "consumable",
+      "itemId": "4c21dd47-ac9e-421e-a544-1bdd4510ed85",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "4e67b253-bfc8-4543-a860-1f865a2f6f44",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 290,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "4e67b253-bfc8-4543-a860-1f865a2f6f44",
+      "category": "fixed",
+      "itemId": "6a37254b-6a0b-474d-90d5-94eaa3a99b2b",
+      "quantity": 1,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "4e67b253-bfc8-4543-a860-1f865a2f6f44",
+      "category": "consumable",
+      "itemId": "a0daa15d-553d-4d66-b764-e78e357fc05a",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "4e67b253-bfc8-4543-a860-1f865a2f6f44",
+      "category": "consumable",
+      "itemId": "4c21dd47-ac9e-421e-a544-1bdd4510ed85",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "4e67b253-bfc8-4543-a860-1f865a2f6f44",
+      "category": "consumable",
+      "itemId": "59ca892b-6e9c-4c21-9fc4-7e06c12a43e5",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "4e67b253-bfc8-4543-a860-1f865a2f6f44",
+      "category": "consumable",
+      "itemId": "f1326be5-631d-4001-b815-ce8c436f314e",
+      "quantity": null,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "de9a6906-7ccf-4e0b-876e-e68de34679f0",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 590,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "de9a6906-7ccf-4e0b-876e-e68de34679f0",
+      "category": "fixed",
+      "itemId": "6a37254b-6a0b-474d-90d5-94eaa3a99b2b",
+      "quantity": 2,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "de9a6906-7ccf-4e0b-876e-e68de34679f0",
+      "category": "equipment",
+      "itemId": "77d90e16-a104-481d-95ca-b8aebde71e9d",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "de9a6906-7ccf-4e0b-876e-e68de34679f0",
+      "category": "consumable",
+      "itemId": "83f2e1de-f34e-419b-907a-25a2861288a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "de9a6906-7ccf-4e0b-876e-e68de34679f0",
+      "category": "consumable",
+      "itemId": "a0daa15d-553d-4d66-b764-e78e357fc05a",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "de9a6906-7ccf-4e0b-876e-e68de34679f0",
+      "category": "consumable",
+      "itemId": "7352dfe4-30ad-43bf-801c-366109307a1f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "de9a6906-7ccf-4e0b-876e-e68de34679f0",
+      "category": "consumable",
+      "itemId": "fc521f2f-331e-40c8-bf76-9945a66cdddc",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "de9a6906-7ccf-4e0b-876e-e68de34679f0",
+      "category": "consumable",
+      "itemId": "f1326be5-631d-4001-b815-ce8c436f314e",
+      "quantity": null,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "d7617385-25c0-4166-a6ba-5fe5b47790fb",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 400,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "d7617385-25c0-4166-a6ba-5fe5b47790fb",
+      "category": "fixed",
+      "itemId": "32988944-04fe-4239-b1d4-03be65515ebf",
+      "quantity": 1,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "d7617385-25c0-4166-a6ba-5fe5b47790fb",
+      "category": "consumable",
+      "itemId": "a0daa15d-553d-4d66-b764-e78e357fc05a",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "d7617385-25c0-4166-a6ba-5fe5b47790fb",
+      "category": "consumable",
+      "itemId": "7352dfe4-30ad-43bf-801c-366109307a1f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "d7617385-25c0-4166-a6ba-5fe5b47790fb",
+      "category": "consumable",
+      "itemId": "fc521f2f-331e-40c8-bf76-9945a66cdddc",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "d7617385-25c0-4166-a6ba-5fe5b47790fb",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "d7617385-25c0-4166-a6ba-5fe5b47790fb",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "d7617385-25c0-4166-a6ba-5fe5b47790fb",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "d7617385-25c0-4166-a6ba-5fe5b47790fb",
+      "category": "consumable",
+      "itemId": "e3eaf117-8324-44d5-aa6b-9d600c7ba1d0",
+      "quantity": null,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c974b48b-5c0f-4182-b927-18d44101b8a6",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 600,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c974b48b-5c0f-4182-b927-18d44101b8a6",
+      "category": "fixed",
+      "itemId": "32988944-04fe-4239-b1d4-03be65515ebf",
+      "quantity": 2,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c974b48b-5c0f-4182-b927-18d44101b8a6",
+      "category": "fixed",
+      "itemId": "2d589162-29d4-41b5-9021-a8cba2b6f412",
+      "quantity": 60,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c974b48b-5c0f-4182-b927-18d44101b8a6",
+      "category": "equipment",
+      "itemId": "068587ff-e1d7-46b8-a71a-e239981ca3e9",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c974b48b-5c0f-4182-b927-18d44101b8a6",
+      "category": "consumable",
+      "itemId": "2574e91a-0247-4672-bc52-0817201ebaf4",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c974b48b-5c0f-4182-b927-18d44101b8a6",
+      "category": "consumable",
+      "itemId": "a0daa15d-553d-4d66-b764-e78e357fc05a",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c974b48b-5c0f-4182-b927-18d44101b8a6",
+      "category": "consumable",
+      "itemId": "7352dfe4-30ad-43bf-801c-366109307a1f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c974b48b-5c0f-4182-b927-18d44101b8a6",
+      "category": "consumable",
+      "itemId": "fc521f2f-331e-40c8-bf76-9945a66cdddc",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "c974b48b-5c0f-4182-b927-18d44101b8a6",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "c974b48b-5c0f-4182-b927-18d44101b8a6",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "c974b48b-5c0f-4182-b927-18d44101b8a6",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "c974b48b-5c0f-4182-b927-18d44101b8a6",
+      "category": "consumable",
+      "itemId": "e3eaf117-8324-44d5-aa6b-9d600c7ba1d0",
+      "quantity": null,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3002e496-cf6a-429d-b28f-a3de40d80907",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 900,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3002e496-cf6a-429d-b28f-a3de40d80907",
+      "category": "fixed",
+      "itemId": "32988944-04fe-4239-b1d4-03be65515ebf",
+      "quantity": 5,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3002e496-cf6a-429d-b28f-a3de40d80907",
+      "category": "equipment",
+      "itemId": "068587ff-e1d7-46b8-a71a-e239981ca3e9",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3002e496-cf6a-429d-b28f-a3de40d80907",
+      "category": "consumable",
+      "itemId": "2574e91a-0247-4672-bc52-0817201ebaf4",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3002e496-cf6a-429d-b28f-a3de40d80907",
+      "category": "consumable",
+      "itemId": "a0daa15d-553d-4d66-b764-e78e357fc05a",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3002e496-cf6a-429d-b28f-a3de40d80907",
+      "category": "consumable",
+      "itemId": "7352dfe4-30ad-43bf-801c-366109307a1f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3002e496-cf6a-429d-b28f-a3de40d80907",
+      "category": "consumable",
+      "itemId": "fc521f2f-331e-40c8-bf76-9945a66cdddc",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3002e496-cf6a-429d-b28f-a3de40d80907",
+      "category": "consumable",
+      "itemId": "e3eaf117-8324-44d5-aa6b-9d600c7ba1d0",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3002e496-cf6a-429d-b28f-a3de40d80907",
+      "category": "consumable",
+      "itemId": "abf74ede-7a01-4b33-94a8-bab6cd5afdef",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3002e496-cf6a-429d-b28f-a3de40d80907",
+      "category": "consumable",
+      "itemId": "8c5919bf-2fea-4c9f-9afd-1f19aa75a6a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3df9d6aa-c379-433c-a7f7-cd38f783e507",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 450,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3df9d6aa-c379-433c-a7f7-cd38f783e507",
+      "category": "fixed",
+      "itemId": "005c3783-f15d-4b54-90a8-1983c8533782",
+      "quantity": 1,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3df9d6aa-c379-433c-a7f7-cd38f783e507",
+      "category": "consumable",
+      "itemId": "a0daa15d-553d-4d66-b764-e78e357fc05a",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3df9d6aa-c379-433c-a7f7-cd38f783e507",
+      "category": "consumable",
+      "itemId": "7352dfe4-30ad-43bf-801c-366109307a1f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3df9d6aa-c379-433c-a7f7-cd38f783e507",
+      "category": "consumable",
+      "itemId": "fc521f2f-331e-40c8-bf76-9945a66cdddc",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "3df9d6aa-c379-433c-a7f7-cd38f783e507",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "3df9d6aa-c379-433c-a7f7-cd38f783e507",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "3df9d6aa-c379-433c-a7f7-cd38f783e507",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "3df9d6aa-c379-433c-a7f7-cd38f783e507",
+      "category": "consumable",
+      "itemId": "e3eaf117-8324-44d5-aa6b-9d600c7ba1d0",
+      "quantity": null,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "9cdd5a55-38b0-4bae-8b02-2ff2c1ed9d37",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 650,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "9cdd5a55-38b0-4bae-8b02-2ff2c1ed9d37",
+      "category": "fixed",
+      "itemId": "005c3783-f15d-4b54-90a8-1983c8533782",
+      "quantity": 2,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "9cdd5a55-38b0-4bae-8b02-2ff2c1ed9d37",
+      "category": "fixed",
+      "itemId": "2d589162-29d4-41b5-9021-a8cba2b6f412",
+      "quantity": 120,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "9cdd5a55-38b0-4bae-8b02-2ff2c1ed9d37",
+      "category": "equipment",
+      "itemId": "ce5d4e05-c211-4e9d-aca3-7003ee3c7f31",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "9cdd5a55-38b0-4bae-8b02-2ff2c1ed9d37",
+      "category": "consumable",
+      "itemId": "f1d9293f-9e7c-424c-b9cc-a4a11eba26c9",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "9cdd5a55-38b0-4bae-8b02-2ff2c1ed9d37",
+      "category": "consumable",
+      "itemId": "a0daa15d-553d-4d66-b764-e78e357fc05a",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "9cdd5a55-38b0-4bae-8b02-2ff2c1ed9d37",
+      "category": "consumable",
+      "itemId": "7352dfe4-30ad-43bf-801c-366109307a1f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "9cdd5a55-38b0-4bae-8b02-2ff2c1ed9d37",
+      "category": "consumable",
+      "itemId": "fc521f2f-331e-40c8-bf76-9945a66cdddc",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "9cdd5a55-38b0-4bae-8b02-2ff2c1ed9d37",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "9cdd5a55-38b0-4bae-8b02-2ff2c1ed9d37",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "9cdd5a55-38b0-4bae-8b02-2ff2c1ed9d37",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "9cdd5a55-38b0-4bae-8b02-2ff2c1ed9d37",
+      "category": "consumable",
+      "itemId": "e3eaf117-8324-44d5-aa6b-9d600c7ba1d0",
+      "quantity": null,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ed217d26-4cfe-4ebd-864b-b9551eddd773",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 1000,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ed217d26-4cfe-4ebd-864b-b9551eddd773",
+      "category": "fixed",
+      "itemId": "005c3783-f15d-4b54-90a8-1983c8533782",
+      "quantity": 5,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ed217d26-4cfe-4ebd-864b-b9551eddd773",
+      "category": "fixed",
+      "itemId": "2d589162-29d4-41b5-9021-a8cba2b6f412",
+      "quantity": 540,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ed217d26-4cfe-4ebd-864b-b9551eddd773",
+      "category": "equipment",
+      "itemId": "ce5d4e05-c211-4e9d-aca3-7003ee3c7f31",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ed217d26-4cfe-4ebd-864b-b9551eddd773",
+      "category": "consumable",
+      "itemId": "f1d9293f-9e7c-424c-b9cc-a4a11eba26c9",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ed217d26-4cfe-4ebd-864b-b9551eddd773",
+      "category": "consumable",
+      "itemId": "a0daa15d-553d-4d66-b764-e78e357fc05a",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ed217d26-4cfe-4ebd-864b-b9551eddd773",
+      "category": "consumable",
+      "itemId": "7352dfe4-30ad-43bf-801c-366109307a1f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ed217d26-4cfe-4ebd-864b-b9551eddd773",
+      "category": "consumable",
+      "itemId": "fc521f2f-331e-40c8-bf76-9945a66cdddc",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ed217d26-4cfe-4ebd-864b-b9551eddd773",
+      "category": "consumable",
+      "itemId": "e3eaf117-8324-44d5-aa6b-9d600c7ba1d0",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ed217d26-4cfe-4ebd-864b-b9551eddd773",
+      "category": "consumable",
+      "itemId": "79024086-bdb0-4625-8a29-7f1788379194",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "ed217d26-4cfe-4ebd-864b-b9551eddd773",
+      "category": "consumable",
+      "itemId": "8c5919bf-2fea-4c9f-9afd-1f19aa75a6a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "eaaed6f0-a273-4f12-9e4a-0cb099485b28",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 450,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "eaaed6f0-a273-4f12-9e4a-0cb099485b28",
+      "category": "fixed",
+      "itemId": "5ad0a5d3-14ad-474f-a4e7-544080a8b386",
+      "quantity": 1,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "eaaed6f0-a273-4f12-9e4a-0cb099485b28",
+      "category": "fixed",
+      "itemId": "2d589162-29d4-41b5-9021-a8cba2b6f412",
+      "quantity": 45,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "eaaed6f0-a273-4f12-9e4a-0cb099485b28",
+      "category": "consumable",
+      "itemId": "a0daa15d-553d-4d66-b764-e78e357fc05a",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "eaaed6f0-a273-4f12-9e4a-0cb099485b28",
+      "category": "consumable",
+      "itemId": "7352dfe4-30ad-43bf-801c-366109307a1f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "eaaed6f0-a273-4f12-9e4a-0cb099485b28",
+      "category": "consumable",
+      "itemId": "fc521f2f-331e-40c8-bf76-9945a66cdddc",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "eaaed6f0-a273-4f12-9e4a-0cb099485b28",
+      "category": "consumable",
+      "itemId": "515e0935-727b-4e0a-b64f-44379563cbd4",
+      "quantity": null,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e2d57301-6cf3-4ebe-a8c1-3968e5ef086e",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 750,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e2d57301-6cf3-4ebe-a8c1-3968e5ef086e",
+      "category": "fixed",
+      "itemId": "5ad0a5d3-14ad-474f-a4e7-544080a8b386",
+      "quantity": 2,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e2d57301-6cf3-4ebe-a8c1-3968e5ef086e",
+      "category": "fixed",
+      "itemId": "2d589162-29d4-41b5-9021-a8cba2b6f412",
+      "quantity": 360,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e2d57301-6cf3-4ebe-a8c1-3968e5ef086e",
+      "category": "equipment",
+      "itemId": "5507ea2e-d1bb-4fd8-a63c-29d1a135cb03",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e2d57301-6cf3-4ebe-a8c1-3968e5ef086e",
+      "category": "consumable",
+      "itemId": "5be54046-3571-450c-9ea6-12dc3d7bc27b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e2d57301-6cf3-4ebe-a8c1-3968e5ef086e",
+      "category": "consumable",
+      "itemId": "a0daa15d-553d-4d66-b764-e78e357fc05a",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e2d57301-6cf3-4ebe-a8c1-3968e5ef086e",
+      "category": "consumable",
+      "itemId": "7352dfe4-30ad-43bf-801c-366109307a1f",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e2d57301-6cf3-4ebe-a8c1-3968e5ef086e",
+      "category": "consumable",
+      "itemId": "fc521f2f-331e-40c8-bf76-9945a66cdddc",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e2d57301-6cf3-4ebe-a8c1-3968e5ef086e",
+      "category": "consumable",
+      "itemId": "515e0935-727b-4e0a-b64f-44379563cbd4",
+      "quantity": null,
+      "validFrom": "2026-09-17T10:00",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "033b123e-f5f1-4209-8c4d-4b67949fda4e",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 400,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "033b123e-f5f1-4209-8c4d-4b67949fda4e",
+      "category": "fixed",
+      "itemId": "d7329fd9-8d5c-4a90-ad23-5e10a4305d46",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "033b123e-f5f1-4209-8c4d-4b67949fda4e",
+      "category": "consumable",
+      "itemId": "413adac6-5792-433b-b9a5-95517892c170",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "cf77cce3-4e23-4d72-84f1-c672d766b8f0",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 550,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "cf77cce3-4e23-4d72-84f1-c672d766b8f0",
+      "category": "fixed",
+      "itemId": "2c251632-f7d6-4fde-a3cc-aa5204bbed43",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "cf77cce3-4e23-4d72-84f1-c672d766b8f0",
+      "category": "fixed",
+      "itemId": "5cce0eae-9380-460a-ba92-760341178c3d",
+      "quantity": 2,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "cf77cce3-4e23-4d72-84f1-c672d766b8f0",
+      "category": "consumable",
+      "itemId": "413adac6-5792-433b-b9a5-95517892c170",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "cf77cce3-4e23-4d72-84f1-c672d766b8f0",
+      "category": "consumable",
+      "itemId": "94d3a883-c7ba-471b-ba5f-83b218ea92c7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "cf77cce3-4e23-4d72-84f1-c672d766b8f0",
+      "category": "consumable",
+      "itemId": "a7ba6290-75c5-4c5b-b24f-ea70948f94a0",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "cf77cce3-4e23-4d72-84f1-c672d766b8f0",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "cf77cce3-4e23-4d72-84f1-c672d766b8f0",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "cf77cce3-4e23-4d72-84f1-c672d766b8f0",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "061b1c0f-fc32-409c-86fb-0cf2ba766cbc",
+      "category": "fixed",
+      "itemId": "d8fb3ae5-e60c-45be-8a3b-1e3e954ad3cb",
+      "quantity": 800,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "061b1c0f-fc32-409c-86fb-0cf2ba766cbc",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 300,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "061b1c0f-fc32-409c-86fb-0cf2ba766cbc",
+      "category": "fixed",
+      "itemId": "f9d01905-53bb-4326-8bb0-13237caf2653",
+      "quantity": 8,
+      "validFrom": null,
+      "validUntil": "2026-10-01"
+    },
+    {
+      "bossDifficultyId": "061b1c0f-fc32-409c-86fb-0cf2ba766cbc",
+      "category": "fixed",
+      "itemId": "e5d51eb5-a3a9-4831-b777-652de6652c32",
+      "quantity": 8,
+      "validFrom": "2026-10-01",
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "061b1c0f-fc32-409c-86fb-0cf2ba766cbc",
+      "category": "fixed",
+      "itemId": "2efbe018-2c11-48ec-ac8d-48065beb00b6",
+      "quantity": 24,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "061b1c0f-fc32-409c-86fb-0cf2ba766cbc",
+      "category": "equipment",
+      "itemId": "ea127362-b25a-42e2-838e-4279793f1d12",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "061b1c0f-fc32-409c-86fb-0cf2ba766cbc",
+      "category": "consumable",
+      "itemId": "4c21dd47-ac9e-421e-a544-1bdd4510ed85",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "061b1c0f-fc32-409c-86fb-0cf2ba766cbc",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "061b1c0f-fc32-409c-86fb-0cf2ba766cbc",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "061b1c0f-fc32-409c-86fb-0cf2ba766cbc",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "e3bbb24b-b954-4bc9-8f7e-7f82c4eb98c7",
+      "category": "fixed",
+      "itemId": "53116902-cf22-472c-8d8a-89e93fbf7a67",
+      "quantity": 600,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e3bbb24b-b954-4bc9-8f7e-7f82c4eb98c7",
+      "category": "equipment",
+      "itemId": "ea127362-b25a-42e2-838e-4279793f1d12",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e3bbb24b-b954-4bc9-8f7e-7f82c4eb98c7",
+      "category": "consumable",
+      "itemId": "4c21dd47-ac9e-421e-a544-1bdd4510ed85",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e3bbb24b-b954-4bc9-8f7e-7f82c4eb98c7",
+      "category": "consumable",
+      "itemId": "67908f07-5189-4753-8d9e-ae8efd58b688",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": null
+    },
+    {
+      "bossDifficultyId": "e3bbb24b-b954-4bc9-8f7e-7f82c4eb98c7",
+      "category": "consumable",
+      "itemId": "73538132-778b-4687-8cbc-6e4005c2582b",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "e3bbb24b-b954-4bc9-8f7e-7f82c4eb98c7",
+      "category": "consumable",
+      "itemId": "a2f00a1e-a9cf-45a5-8db7-2d57a3d3b5a7",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    },
+    {
+      "bossDifficultyId": "e3bbb24b-b954-4bc9-8f7e-7f82c4eb98c7",
+      "category": "consumable",
+      "itemId": "1973820b-de6a-48e8-884d-123df8e76029",
+      "quantity": null,
+      "validFrom": null,
+      "validUntil": "2026-09-17T10:00"
+    }
+  ]
+}

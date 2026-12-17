@@ -6,7 +6,7 @@
 |---|---|---|
 | 추적 캐릭터 | 앱 전체가 함께 쓰는 추적 목록. 후보 자격 판정 · 조회 불가 표시 · 월드 이전 처리 | [[ADR-028]] |
 | 캐릭터 관리 | 추적 목록 · 순서 · 대표를 고치는 화면과 today 헤더 버튼 | [[ADR-029]] |
-| 캐릭터 선택 | 스케줄러 네 화면이 함께 쓰는 고른 캐릭터와 초상화 레일 | [[ADR-030]] |
+| 캐릭터 선택 | 스케줄러 · 관리 화면이 고른 캐릭터와 초상화 레일 | [[ADR-030]] |
 | 초상화 | 얼굴 원 · 진행 링 · 곡선 글자로 만든 캐릭터 초상화 부품 | [[ADR-031]] |
 
 처음 켰을 때의 캐릭터 설정 화면은 [[ADR-026]], 캐릭터를 고르는 계정의 인증 수단은 [[ADR-024]] 에 있다.
@@ -15,7 +15,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `storage/character-selection.ts` | 추적 목록(`trackedCharacters`) · 마지막 선택(`lastSelectedCharacter`) · 대표 저장, 옛 키 이관 |
+| `storage/character-selection.ts` | 추적 목록(`trackedCharacters`) · 대표 저장, 옛 키 이관 · 옛 `lastSelectedCharacter` 지우기 |
 | `storage/schedule-probe-ledger.ts` | (ocid, 날짜) 조회 원장(`scheduleProbe:{ocid}`)과 조회 불가 표식 |
 | `storage/character-profiles.ts` | 지워지지 않는 이름 · 얼굴 표(`character_profiles`) |
 | `features/schedule-sync/character-roster.ts` | 후보 목록을 단계마다 나눠 내보낸다(`getCharacterPickerRoster`). 메이플 ID 의 캐릭터(`resolveRegisteredCharacters`)와 추적 캐릭터의 메이플 ID(`resolveTrackedCharacterContext`)는 넥슨 계정마다 받은 `character/list` 응답에서 찾는다. 캐릭터는 그 캐릭터가 속한 넥슨 계정의 자격으로 부른다([[ADR-101]] 결정 4) |
@@ -30,13 +30,13 @@
 | `components/organisms/CharacterManage/` | 캐릭터 관리 본문. 고른 목록과 후보를 한 격자에 그린다 |
 | `components/organisms/CharacterRow/` | 캐릭터 관리의 카드 한 장 |
 | `components/organisms/AccountSelect/` | 메이플 ID 드롭다운 |
-| `hooks/useCharacterManage.ts` · `useAccountRosters.ts` · `useKnownProfiles.ts` · `useSelectionDraft.ts` | 캐릭터 관리 화면 로직 |
+| `features/character-manage/use-character-manage.ts` · `use-account-rosters.ts` · `use-known-profiles.ts` · `use-selection-draft.ts` | 캐릭터 관리 화면 로직. 앱의 캐릭터 관리 · 캐릭터 설정과 웹의 온보딩 창이 함께 쓴다 |
 | `features/character-manage/derivations.ts` · `grid-split.ts` | 계정 요약 · 넥슨 계정 묶음(`groupAccountSummaries`) · 위 목록 뷰 · 격자 순서에서 고른 목록 자르기 |
 | `lib/maple-id-name.ts` | 메이플 ID 의 이름. 사용자가 바꾼 이름이 있으면 그것, 없으면 `메이플ID-` 와 ID 앞 8자다. 앱 전체가 이 이름을 쓴다([[ADR-101]] 결정 8) |
 | `features/maple-id/names.ts` | 사용자가 바꾼 메이플 ID 이름을 든 스토어와 화면이 쓰는 이름 훅(`useMapleIdNameOf`) |
 | `app/today/CharacterManageButton.tsx` | today 헤더의 초상화 버튼 |
 | `app/settings/reload-tab-stores.ts` | 저장 뒤 보스 · 보스 수익 탭 스토어를 다시 읽힌다 |
-| `features/character-selection/store.ts` | 고른 캐릭터와 대표 표식을 갖는 스토어 |
+| `features/character-selection/store.ts` · `use-selection.ts` | 페이지마다 고른 캐릭터와 대표 표식을 갖는 스토어, 화면이 고른 캐릭터를 읽고 쓰는 훅(`useCharacterSelection`) |
 | `features/character-selection/untrack.ts` | 추적 캐릭터 일부를 뺀다. 하나도 남지 않으면 진입 단계를 다시 판정한다. 부계정 삭제와 무효가 된 부계정 키가 부른다 |
 | `features/character-selection/selected-character.ts` | 고른 캐릭터가 목록에 없을 때 대신 보여 줄 캐릭터 |
 | `lib/scheduler/tracked-order.ts` | 추적 목록 저장 순서로 정렬(`orderByTracked`) |
@@ -44,6 +44,7 @@
 | `components/organisms/CharacterRail/` | 초상화 레일 |
 | `components/organisms/CharacterPortrait/` | 초상화 · 링 · 곡선 글자 · 치수 표(`portrait-metrics.ts`) |
 | `components/molecules/CharacterAvatar/` | 얼굴 원과 그림이 없을 때의 실루엣, 오버 프레임 마스크 |
+| `components/atoms/DiskCachedImage/` · `hooks/useRetryAfterFailure.ts` | 넥슨 캐릭터 그림을 기기 디스크에 남겨 그리는 그림과, 못 받았을 때 다시 받는 때 |
 | `lib/face-crop.ts` | 얼굴을 자르는 좌표와 오버 프레임 마스크 치수(`OVER_FRAME`) |
 | `features/over-frame/store.ts` · `storage/over-frame.ts` | 오버 프레임 켜기 · 끄기(Preferences `overFrame`) |
 
@@ -57,7 +58,7 @@
 | 후보 표시 | 쿼리 캐시에 든 `characterBasic`(그 계정 소속으로 기록된 것만) → `character/list` → 캐릭터마다 자격 확인 순서로, 확인된 캐릭터만 차례로 보여 준다 |
 | 기록 | 추적에서 빼도 보스 수익 · 가계부 기록은 남는다. 이름과 얼굴은 `character_profiles` 에서 읽는다 |
 | 조회 불가 | 지우지 않는다. `조회 불가` 배지를 달고 얼굴 원을 흐린 뒤 경고 아이콘으로 덮으며, 스케줄러에서 고르면 `캐릭터 관리로 이동하기` 안내를 보여 준다 |
-| 월드 이전 | 챌린저스 월드 캐릭터가 조회 불가가 되면 옮겨 간 캐릭터를 찾아 모달로 묻는다. `변경` · `목록에서 빼기` · `캐릭터 관리로 이동` · `나중에`. 두 캐릭터가 이어지면 다음 회차가 옛 캐릭터의 기록을 새 캐릭터로 옮긴다([[ADR-101]] 결정 22) |
+| 월드 이전 | 챌린저스 월드 캐릭터가 조회 불가가 되면 옮겨 간 캐릭터를 찾아 모달로 묻는다. 주 버튼은 `변경` · `목록에서 빼기` · `캐릭터 관리로 이동` 가운데 하나이고, 미루려면 오른쪽 위 닫기 X 로 닫는다. 두 캐릭터가 이어지면 다음 회차가 옛 캐릭터의 기록을 새 캐릭터로 옮긴다([[ADR-101]] 결정 22) |
 
 ## 캐릭터 관리
 
@@ -83,14 +84,21 @@ today 헤더의 버튼은 지름 48 원 안에 대표 캐릭터 얼굴 한 장�
 
 ## 캐릭터 선택
 
-컨텐츠 스케줄러 · 컨텐츠 관리 · 보스 스케줄러 · 보스 관리 네 화면이 위쪽의 초상화 레일에서 캐릭터를 고른다.
-고른 캐릭터는 네 화면이 함께 쓰고 `lastSelectedCharacter` 에 저장된다.
+컨텐츠 스케줄러 · 컨텐츠 관리 · 보스 스케줄러 · 보스 관리 · 주간 보스 수입 계산기가 위쪽의 초상화 레일에서 캐릭터를 고른다.
+고른 캐릭터는 그 페이지에 있는 동안만 남고 저장하지 않는다. 페이지를 떠났다 오거나 앱을 다시 켜면 첫 번째 캐릭터로 연다
+([[ADR-059]] 결정 16).
+
+| 화면 | 고른 캐릭터 |
+|---|---|
+| 컨텐츠 스케줄러 · 보스 스케줄러 | 페이지마다 따로 든다(`useCharacterSelection(page)`). 컨텐츠에서 고른 캐릭터는 보스로 가져가지 않는다 |
+| 컨텐츠 관리 · 보스 관리 | 그 스케줄러에서 열면 스케줄러의 캐릭터로 열고, 관리에서 바꾼 것은 돌아가도 남는다 |
+| 다른 곳에서 연 보스 관리 · 주간 보스 수입 계산기 | 화면 안에만 든다. 열 때마다 첫 번째 캐릭터다 |
 
 | 항목 | 동작 |
 |---|---|
 | 레일 | 추적 캐릭터를 저장 순서로 가로로 늘어놓는다. 스크롤바는 없다 |
 | 고른 캐릭터 | 나머지 초상화를 불투명도 0.3 으로 흐리게 한다. 다른 캐릭터를 누를 때만 햅틱을 낸다 |
-| 진행 링 | 컨텐츠 스케줄러는 왼쪽 일간 · 오른쪽 주간, 보스 스케줄러는 주간 하나. 관리 화면에는 없다 |
+| 진행 링 | 컨텐츠 스케줄러는 왼쪽 일일 · 오른쪽 주간, 보스 스케줄러는 주간 하나. 관리 화면에는 없다 |
 | 고른 캐릭터가 목록에 없을 때 | 첫 번째 캐릭터를 보여 준다 |
 
 ## 초상화
@@ -108,3 +116,25 @@ today 헤더의 버튼은 지름 48 원 안에 대표 캐릭터 얼굴 한 장�
 
 링을 두른 초상화(캐릭터 레일 · 보스 수입 카드 머리) 말고는 모든 얼굴이 머리를 원 밖으로 그린다(오버 프레임). 원 위로 지름만큼, 양옆으로 지름만큼 넓혀 자르고, 양옆은 원 위
 끝에서 지름의 75% 높이까지 내려온다. 두 초상화는 얼굴 바로 바깥에 링이 있어서 원 안에만 그린다([[ADR-219]] 결정 12). 오버 프레임은 테마 페이지에서 끌 수 있다([[ADR-219]] 결정 13).
+
+얼굴 그림은 기기 디스크에 남겨 두고 그린다. 한 번 받은 그림은 앱이 백그라운드에서 돌아와도 네트워크 없이 선다. 못 받으면 3초 뒤에
+한 번 다시 받고, 그래도 못 받으면 앱이 포그라운드로 돌아올 때마다 다시 받는다. today 대표 캐릭터 위젯의 멈춘 전신 그림과 통계 단상의
+전신 그림도 같은 방법으로 그린다([[ADR-463]] 결정 16).
+
+## 웹
+
+웹에는 온보딩 창의 캐릭터 설정과 설정의 캐릭터 관리 창이 있다. 두 창은 같은 두 열 본문이다. 온보딩 창의 모양은
+`features/app-entry.md` 의 `### 온보딩 창` 에, 캐릭터 관리 창은 `features/settings.md` 에 있다. 목록 · 순서 · 대표를 고치는 로직은 앱의
+캐릭터 관리와 같은 `use-character-manage.ts` 다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `apps/web/src/components/organisms/CharacterSetupColumns.tsx` | 고른 캐릭터와 추가할 캐릭터를 두 칸으로 나란히 둔 본문 |
+| `apps/web/src/components/organisms/CharacterManageModal.tsx` | 설정의 캐릭터 관리 720 창 |
+| `apps/web/src/components/organisms/AccountSelect.tsx` | 메이플 ID 고르기. 넥슨 계정마다 묶은 목록을 펼친다 |
+| `apps/web/src/components/molecules/CharacterRow.tsx` · `CharacterFace.tsx` | 캐릭터 한 줄과 오버 프레임 얼굴 |
+| `apps/web/src/components/molecules/CharacterRail.tsx` | 레일 칸. 웹은 보스 수입 계산기만 쓴다 |
+| `apps/web/src/navigation/settings-links.ts` | 다른 페이지에서 캐릭터 관리 창을 여는 주소(`/settings/app#characters`) |
+
+스케줄러 · 보스 수입의 `캐릭터 선택하기` 와 `캐릭터 관리로 이동` 은 설정 페이지로 가서 캐릭터 관리 창을 연다. 캐릭터 관리가 페이지가
+아니라 설정의 창이라 주소 꼬리로 연다. today 머리의 캐릭터 관리 버튼은 웹에 없다.

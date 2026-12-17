@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-307 · ADR-309
-> 관련 소스: `features/resumable-task/` · `app/resumable-task/` · `storage/pending-tasks.ts` · `storage/sqlite/transaction.ts` · `components/organisms/TaskProgressModal` · `components/organisms/TaskResumeModal` · `storage/record-revision-batch.ts`
+> 관련 소스: `features/resumable-task/` · `app/resumable-task/` · `apps/web/src/app/resumable-task/` · `apps/web/src/components/organisms/TaskWindows.tsx` · `storage/pending-tasks.ts` · `storage/sqlite/transaction.ts` · `components/organisms/TaskProgressModal` · `components/organisms/TaskResumeModal` · `storage/record-revision-batch.ts`
 
 ## 배경
 
@@ -40,7 +40,7 @@ MVP 등급의 수수료 작업 둘([[ADR-050]])은 이미 있는 기록을 다�
 적는다. 진행률의 분모가 `totals` 이고 분자는 `totals − remaining()` 이다.
 
 - 표시를 먼저 적고 나서 첫 조각을 돌린다. 반대 순서면 그 사이에 앱이 닫혔을 때 이어서 할 방법이 없다.
-- 작업 정의는 등록부(`app/resumable-task/registry.ts`)에서 `id` 로 찾는다. 등록부에 없는 `id` 의 표시는 묻지 않고
+- 작업 정의는 등록부(`features/resumable-task/registry.ts`)에서 `id` 로 찾는다. 등록부에 없는 `id` 의 표시는 묻지 않고
   지운다. 앱 버전이 내려가 정의가 없어진 경우다.
 - 데이터 삭제도 이 표시는 지우지 않는다. 지우면 반쯤 바뀐 기록이 그대로 남는다.
 - 표시(Preferences)와 조각(SQLite)은 한 트랜잭션이 아니다. 그래서 남은 일이 0 인데 표시가 남는 경우가 있다.
@@ -63,7 +63,8 @@ MVP 등급의 수수료 작업 둘([[ADR-050]])은 이미 있는 기록을 다�
 진입 단계가 `ready` 가 되면 `TaskHost` 가 표시를 읽는다. 남은 일이 있으면 `TaskResumeModal` 을 띄운다.
 
 - 제목은 `끝나지 않은 작업이 있어요`, 설명은 `앱이 중간에 닫혀 멈춘 작업이에요. 멈춘 곳부터 이어서 진행해요.` 이고
-  모든 작업이 같이 쓴다. 제목에 작업 이름을 넣지 않는 것은 이름마다 조사(이/가)가 달라지기 때문이다.
+  모든 작업이 같이 쓴다. 제목에 작업 이름을 넣지 않는 것은 이름마다 조사(이/가)가 달라지기 때문이다. 문구는 core
+  `features/resumable-task/copy.ts` 에 있고 웹의 이어서 하기 창도 쓴다. 웹의 설명은 중간에 닫힌 것을 페이지로 말한다([[ADR-335]] 결정 31).
 - 작업마다 이름 · 멈춘 곳까지의 막대 · `N / M건` 을 한 줄에 보인다. 앞 작업 뒤에서 아직 손대지 않은 작업은 `대기`
   로 적는다.
 - 버튼은 `이어서 진행하기` 하나다. `나중에` 는 두지 않는다. 미루면 그동안 일부만 바뀐 기록으로 금액을 계산하게
@@ -121,6 +122,7 @@ MVP 등급의 수수료 작업 둘([[ADR-050]])은 이미 있는 기록을 다�
 | | 결정 4: 남은 일이 있는 표시로만 확인을 띄우고 뒤 작업을 `대기` 로 두는지, 남은 일이 0 이거나 모르는 작업의 표시를 지우는지, 이어서 하면 진행률 모달이 바로 뜨고 처음 총수로 이어 세는지, 겹쳐 부르면 차례로 도는지 본다 |
 | | 결정 5: 실패하면 알리고 닫되 표시는 남는지 본다 |
 | `app/resumable-task/__tests__/TaskHost.test.tsx` | 결정 4: 진입 단계가 `ready` 가 된 뒤에만 표시를 확인하는지, `이어서 진행하기` 가 이어서 돌리는지 본다 |
+| `apps/web/src/components/organisms/__tests__/task-windows.test.tsx` | 결정 3 · 4: 웹 진행 창의 단계 목록이 단계가 둘 이상일 때만 서고 닫기가 없는지, 이어서 하기 창이 버튼 하나이고 뒤 작업을 `대기` 로 적는지 본다 |
 | `storage/__tests__/pending-tasks.spec.ts` | 결정 2: 빈 목록을 적으면 키를 지우는지, 깨진 값을 빈 목록으로 읽는지 본다 |
 | `storage/__tests__/record-revision-batch.spec.ts` | 결정 7: 반복 밖에서는 바로, 안에서는 끝날 때 한 번 알리는지, 겹친 반복은 마지막에 알리는지, 예외가 나도 알리는지 본다 |
 | `features/boss-profit/__tests__/record-write-burst.spec.tsx` | 결정 7: 묶지 않으면 쓰기마다 가격 입력 버튼이 다시 그려지고 경고가 나며, 묶으면 끝날 때 한 번만 다시 그려지는지 본다 |

@@ -23,7 +23,7 @@
 | `nexon/notice/` | 넥슨 공지 목록과 상세 |
 | `nexon/developer-keys.ts` · `nexon/key-stage.ts` | 번들 개발자 키 교대, API 키 단계 판정 |
 | `features/schedule-sync/` | 스케줄 동기화 회차, `character/basic` 5분 가드, 자격 판정, 에러 종류 `toScheduleSyncError`. `schedule-query.ts` 가 회차를 쿼리로 두고 캐릭터 열쇠에 나눠 넣는다 |
-| `features/query/` | 쿼리 캐시 · 열쇠 · 신선함(10분 + KST 자정) · 앱 복귀 · 자정 타이머 · 기기 저장 · 표의 판 무효화(`invalidation.ts` · `meta.ts`)([[ADR-142]]) |
+| `features/query/` | 쿼리 캐시 · 열쇠 · 신선함(5분 + KST 자정) · 앱 복귀 · 자정 타이머 · 기기 저장 · 표의 판 무효화(`invalidation.ts` · `meta.ts`)([[ADR-142]]) |
 | `features/schedule-window/` | 지난 13일을 채우는 창 |
 | `features/refresh/pull.ts` | 당겨서 새로고침 하나(`pullRefresh`). 스케줄 회차 → 13일 창 → 오늘 강화 |
 | `features/boss-profit/round-record.ts` · `defeat-dates.ts` | 회차가 동기화 뒤에 부르는 자동 기록과 처치 날짜 캐기 |
@@ -31,7 +31,7 @@
 | `features/schedule-sync/read-schedule.ts` · `character-basic-fetch.ts` | 쿼리 캐시를 렌더 밖에서 읽는 함수(`readScheduleEntry` · `readCharacterBasic`) · `character/basic` 통과 지점(`fetchCharacterBasicCached`). 받은 값은 쿼리 캐시 `characterBasic(ocid)` 에만 넣는다 |
 | `features/mvp-grade/character-list.ts` | `character/list` 를 5분 안에 한 번만 받는 `fetchCharacterListCached`(쿼리 `characterList(credentialKey)`). 캐릭터 관리 · MVP 등급 · 회차 · 강화 수집이 같은 응답을 쓴다 |
 | `storage/scheduler-cache.ts` · `storage/character-basic-cache.ts` | 1.0.12 까지의 Preferences 캐시(`schedulerCache:{ocid}` · `characterBasicCache:{ocid}`) 읽기 · 지우기. 업데이트 뒤 첫 실행이 추적 캐릭터의 키를 쿼리 캐시로 옮긴 뒤 지운다([[ADR-142]] 결정 7). 남은 `characterBasicCache:{ocid}` 는 프로필 조회의 마지막 폴백이다([[ADR-142]] 결정 10) |
-| `lib/scheduler/sync-freshness.ts` | 10분 값 `SYNC_TTL_MS`. `features/query/freshness.ts` 의 `scheduleStaleTime` 이 쓴다 |
+| `lib/scheduler/sync-freshness.ts` | 5분 값 `SYNC_TTL_MS`. `features/query/freshness.ts` 의 `scheduleStaleTime` 이 쓴다 |
 | `lib/boss/boss-profit-period.ts` | 조회 가능한 날짜의 상한과 하한 |
 
 ## 호출 방법
@@ -48,7 +48,8 @@
   넥슨을 부르는 공통 함수(`nexon/http.ts`)에서 건다. 부르는 곳마다 걸면 새로 생기는 경로가 빠진다. 개발 단계 판정의
   20건과 번들 개발자 키는 이 상한을 받지 않는다. 번들 개발자 키는 429 를 받으면 기다렸다가 다시 부른다([[ADR-021]] 결정 12).
 - 넥슨 로그인으로 부를 수 있는 경로(프렌즈 API)는 아래 여섯이다. 로그인 자격이면 이 여섯은 우리 서버의 스트림을
-  거치고, 나머지는 번들 개발자 키로 넥슨을 직접 부른다. 이 목록은 서버의 `FRIENDS_PATHS` 와 글자까지 같아야 한다.
+  거치고, 나머지는 앱이면 번들 개발자 키로 넥슨을 직접 부른다. 웹은 번들에 개발자 키가 없어 나머지를 서버가 대신 부른다
+  (`POST /v1/nexon/request`, `foundation/server.md`). 이 목록은 서버의 `FRIENDS_PATHS` 와 글자까지 같아야 한다.
   한쪽만 늘리면 그 경로만 404 가 나고 앱에서는 원인이 안 보인다.
 
 | 프렌즈 경로 | 스코프 |
@@ -66,7 +67,7 @@
 | `character/list` | 키 입력 · 동기화 회차 · 캐릭터 관리 | 계정(`account_id`)마다 캐릭터 목록. 한 키가 메이플 ID 여럿을 줄 수 있다 |
 | `character/basic` | 동기화 회차에 함께 · 캐릭터 관리. 5분 안에 받은 캐릭터는 다시 안 부른다 | 이름 · 레벨 · 외형 · 월드 · 길드 · `access_flag` · EXP 진행률 |
 | `character/basic` 의 그림 주소 | today 대표 캐릭터 위젯 | 주소에 `action` · `emotion` 값을 붙이면 동작 · 표정 프레임을 준다([[ADR-147]] 결정 4) |
-| `scheduler/character-state` | 동기화 회차(오늘) · 13일 창 · 자격 판정 · 섹션 채우기 | 일간 · 주간 컨텐츠, 보스 |
+| `scheduler/character-state` | 동기화 회차(오늘) · 13일 창 · 자격 판정 · 섹션 채우기 | 일일 · 주간 컨텐츠, 보스 |
 | `history/*` 넷 | 가계부의 강화 내역 수집 | 날짜마다 강화 사용 내역. `count=1000`, 다음 쪽은 `cursor` 만 보낸다 |
 | `character/item-equipment` · `ability` · `symbol-equipment` · `skill` · `user/union-raider` · `union-artifact` | 사냥 계산기에서 캐릭터를 고를 때. 여섯을 동시에 부른다 | 메소 획득량 |
 | `character/symbol-equipment` | 지출 시트 심볼 강화 폼에서 캐릭터를 고를 때 | 심볼 이름과 레벨 |
@@ -163,7 +164,7 @@
 
 `access_flag` 가 `"false"` 인 캐릭터도 세 경로 모두 200 이다. 대신 오래 접속하지 않을수록 응답에 담기는 항목이 줄어든다.
 
-| 캐릭터 상태 | 오늘 응답(일간 / 주간 / 보스) | 지난 날 응답 |
+| 캐릭터 상태 | 오늘 응답(일일 / 주간 / 보스) | 지난 날 응답 |
 |---|---|---|
 | 오늘 접속 | 18 / 22 / 77 | 18 / 22 / 77 |
 | `access_flag: true`, 오늘 미접속 | 1 / 22 / 53(`bossDaily` 없음) | 18 / 22 / 77 |
@@ -172,7 +173,7 @@
 
 - 주간 보스부터 빠지고, 마지막에는 검은 마법사 두 줄이 미등록 · 미완료로 남는다. 이 응답을 믿으면 그 달의 완료가
   지워진다. 그래서 `bossWeekly` 가 없는 응답은 월간 보스도 믿지 않는다.
-- 일간 응답에 남는 한 줄은 월드 공유인 `몬스터파크` 다. 주간에 남는 여섯 중 `[메이플 유니온] PC방 주간 드래곤 퇴치` 는
+- 일일 응답에 남는 한 줄은 월드 공유인 `몬스터파크` 다. 주간에 남는 여섯 중 `[메이플 유니온] PC방 주간 드래곤 퇴치` 는
   계정 공유, `[몬스터파크] 익스트림 몬스터파커에 도전해보겠나?` 는 월드 공유다. 공유 범위는 이름으로 짐작하지 않고
   컨텐츠 표에 적힌 값을 따른다.
 - 공유 컨텐츠 이름은 접두어가 붙은 형태로 온다. 컨텐츠 key 는 NFC 로 맞추고 공백을 지운 뒤 완전히 같은 것만

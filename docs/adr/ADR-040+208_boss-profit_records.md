@@ -2,14 +2,14 @@
 
 > 🟢 유효
 > 옛 번호: ADR-017 결정 1 · 4 · ADR-032 결정 3 · 4 · 7 · ADR-035 결정 21 · ADR-067 결정 7 · ADR-069 · ADR-111 · ADR-172 결정 1~6 · 9 · 정정 6 · 7 · 9 · ADR-189 결정 2 · ADR-219 결정 5 · ADR-237 · ADR-253 정정 7 · ADR-274 · ADR-335 · ADR-336
-> 관련 소스: `features/boss-profit/round-record.ts` · `features/schedule-sync/schedule-query.ts` · `features/schedule-sync/schedule-sync.ts` · `features/boss-profit/store.ts` · `features/boss-profit/auto-record.ts` · `features/boss-profit/rows.ts` · `features/boss-profit/period-snapshot.ts` · `features/boss-profit/defeat-dates.ts` · `features/boss-profit/world-leap-records.ts` · `features/boss-profit/world-leap-link.ts` · `features/boss-profit/drops-loader.ts` · `storage/boss-profit.ts` · `app/boss-profit/character-groups.ts`
+> 관련 소스: `features/boss-profit/round-record.ts` · `features/schedule-sync/schedule-query.ts` · `features/schedule-sync/schedule-sync.ts` · `features/boss-profit/store.ts` · `features/boss-profit/auto-record.ts` · `features/boss-profit/rows.ts` · `features/boss-profit/period-snapshot.ts` · `features/boss-profit/defeat-dates.ts` · `features/boss-profit/world-leap-records.ts` · `features/boss-profit/world-leap-link.ts` · `features/boss-profit/drops-loader.ts` · `storage/boss-profit.ts` · `features/boss-profit/character-groups.ts`
 
 ## 배경
 
 넥슨 스케줄러 API 는 지금 이 순간의 완료 현황만 준다. 지난주에 무엇을 잡았는지, 며칟날 잡았는지,
 몇 명이 함께 잡았는지는 알려 주지 않는다. 그래서 앱은 처치를 확인하는 순간 기기 DB 에 한 줄씩 적어 두고,
-보스 수익 · 가계부 · 통계 · today 가 모두 이 기록을 읽는다. 처치 기록은 `boss_party_periods` 에서 `clear_status` 가
-`cleared` 인 행이다([[ADR-078]]).
+보스 수익 · 가계부 · 통계 · today 가 모두 이 기록을 읽는다. 처치 기록은 `boss_profit_entries` 에서 `clear_recorded_by` 가
+찬 줄이다([[ADR-078]]).
 이 문서는 그 기록을 언제 쓰고, 무엇을 함께 남기고, 무엇을 고치거나 지우는지를 정한다.
 
 ## 결정
@@ -20,12 +20,12 @@
 보스 수익 화면을 열었는지와는 관계없다. 키는 `(ocid, bossKey, difficulty, periodKey)` 라서 몇 번을
 다시 동기화해도 줄이 늘지 않는다.
 
-파티 인원과 비율은 기록할 때 한 번 정한다. 그 기간에 따로 고친 값(같은 기간 행의 분배 칸)이 있으면 그것을,
-없으면 파티 관리 설정(`boss_parties` 의 분배 칸)을, 둘 다 없으면 1명을 쓴다. 처치하면 그 값을 기간 행에
+파티 인원과 비율은 기록할 때 한 번 정한다. 그 기간에 따로 고친 값(같은 수익 건의 분배 칸)이 있으면 그것을,
+없으면 파티 관리 설정(`boss_split_settings`)을, 둘 다 없으면 1명을 쓴다. 처치하면 그 값을 수익 건에
 복사한다. 나중에 파티 관리 설정을 바꿔도 지난 정산이 바뀌지 않게 하기 위해서다. 금액은
 `crystalPayoutMeso` 로 낸다. 나누는 식은 [[ADR-038]] 에 있다.
 
-`payout_meso` 에는 결정석 몫만 적는다. 드롭 판매가는 화면이 읽을 때 더한다. 기록에 함께 적으면 가격을
+`crystal_received_meso` 에는 결정석 몫만 적는다. 드롭 판매가는 화면이 읽을 때 더한다. 기록에 함께 적으면 가격을
 고칠 때마다 지난 기록을 다시 써야 하기 때문이다.
 
 ### 결정 2. 지금의 사실이 아니면 기록하지 않는다
@@ -99,39 +99,41 @@
 
 ### 결정 6. 월드는 기록할 때의 값을 남긴다
 
-기간 행의 `world_key` 는 기록할 때 캐릭터가 있던 월드다. 이름은 저장하지 않고 읽을 때 `worldNameOf` 로 찾는다.
+수익 건의 `world_id` 는 기록할 때 캐릭터가 있던 월드의 줄 id 다. 저장 함수가 읽을 때 월드 key 를 찾고, 이름은 저장하지 않고
+`worldNameOf` 로 찾는다.
 행은 기록의 월드를 쓰고,
 기록이 없는 미완료 행만 캐릭터 캐시의 월드를 쓴다. 캐시만 보면 월드를 옮기는 순간 지난 주의 결정석
 판매량까지 새 월드로 옮겨 간다.
 
-월드 칸이 생기기 전 기록은 `fillMissingRecordWorlds` 가 지금 아는 월드로 한 번 채운다. `world_key IS NULL`
+월드 칸이 생기기 전 기록은 `fillMissingRecordWorlds` 가 지금 아는 월드로 한 번 채운다. `world_id IS NULL`
 인 처치 기록만 고치므로 다시 돌아도 지난 값을 덮지 않는다. 캐시에 월드가 없던 캐릭터의 기록은 `NULL` 로 남고
 결정석 칩의 월드 집계에서 빠진다.
 
 ### 결정 7. 처치 난이도가 정해지면 드롭을 그 난이도로 옮긴다
 
-드롭(`boss_drops`)은 기간 행을 가리키고, 기간 행은 난이도가 든 조합 행(`boss_parties`)에 매달린다. 익스트림으로
-등록하고 드롭을 적었는데 하드로 잡은 것으로 확정되면, 익스트림 쪽 기간 행의 드롭은 아무 화면에서도 읽히지 않는다. 그래서 완료 행을
-볼 때마다 같은 (캐릭터, 보스, 기간)의 다른 난이도 키에 남은 드롭을 확정 난이도로 옮긴다
-(`migrateDropsToConfirmedDifficulty`).
+드롭(`boss_drops`)은 수익 건을 가리키고, 수익 건은 보스 난이도(`boss_difficulty_id`)를 든다. 익스트림으로
+등록하고 드롭을 적었는데 하드로 잡은 것으로 확정되면, 익스트림 쪽 수익 건의 드롭은 아무 화면에서도 읽히지 않는다. 그래서 처치
+기록을 적은 뒤 같은 (캐릭터, 보스, 기간)의 다른 난이도 수익 건에 남은 드롭을 처치한 수익 건으로 옮긴다
+(`migrateDropsToConfirmedDifficulty`). 서버도 같은 규칙으로 옮긴다. 가리는 기준과 남는 차례는 [[ADR-099]] 결정 31 에 있다.
 
-- 확정 난이도에서 나올 수 없는 아이템은 옮기지 않고 지운다. 잘못된 기록이 금액과 연출에 섞이는 것이
-  한 줄을 잃는 것보다 나쁘다는 사용자 판단이다.
-- 확정 난이도에 이미 있는 드롭은 그대로 두고, 같은 드롭은 다시 넣지 않는다. 같은 드롭은 일반 아이템이면
-  이름, 상자 결과면 상자가 같은 것이다. 드롭 시트가 한 카드에 그 단위로 하나씩만 두기 때문이다.
-- 확정 키를 먼저 쓰고 옛 키를 나중에 비운다. 순서를 뒤집으면 중간에 앱이 꺼졌을 때 기록이 사라진다.
-- 옮기는 드롭은 자기 `id` 를 그대로 들고 확정 난이도의 기간 행으로 간다. 같은 저장에서 옛 기간 행의 그 드롭을
-  먼저 지운다. 옛 행을 남기면 같은 `id` 를 넣을 때 기본키가 부딪혀 저장이 실패하고, 뒤이어 옛 키를 비우는 쓰기가
-  드롭을 지운다. 드롭이 빠져 비어 남은 기간 행은 지운다(`deletePeriodIfEmpty`).
-- 계산은 순수 함수 `planConfirmedDifficultyDropMigration` 이 하고, 옮길 것이 없으면 `null` 을 돌려줘
-  쓰기가 일어나지 않는다. 사용자에게 알리지 않는다. 실패가 아니라 정정이다.
+- 처치한 난이도에서 그 기간에 얻을 수 없는 아이템은 옮기지 않고 지운다. 잘못된 기록이 금액과 연출에 섞이는 것이
+  한 줄을 잃는 것보다 나쁘다는 사용자 판단이다. 같은 물건을 다른 경로로만 얻을 수 있으면 같은 물건의 다른 줄로 바꿔 남긴다.
+- 처치한 수익 건에 이미 있는 드롭이 먼저 남고, 같은 드롭은 두 번 넣지 않는다. 같은 드롭은 직접 떨군 것이면 아이템이,
+  상자에서 나온 것이면 처치한 난이도에서 찾은 상자가 같은 것이다. 드롭 시트가 한 카드에 그 단위로 하나씩만 두기 때문이다.
+- 옮기는 드롭은 자기 `id` 와 가격을 그대로 들고 간다. 줄을 지우고 다시 넣지 않고 그 줄의 수익 건과 아이템 줄만 고친다. 드롭이
+  빠져 비어 남은 수익 건은 지운다(`deleteEntryIfEmpty`). 대기 줄이 남은 수익 건과, 대기 표로 올리는 이관에서 드롭을 옮겨 비운 수익
+  건은 남긴다. 그 수익 건의 지우기가 서버에 먼저 닿으면 서버가 아직 옮기지 않은 드롭을 함께 지우기 때문이다([[ADR-099]] 결정 31).
+  빈 수익 건은 어느 화면에도 나오지 않는다. 옮기고 지우는 쓰기는 한 트랜잭션이라 중간에 앱이 꺼져도 드롭이 사라지지 않는다.
+- 계산은 순수 함수 `planClearedDrops` 가 하고 쓰기는 `settleClearedBossDrops` 가 한다. 바꿀 것이 없으면 쓰지 않는다. 사용자에게
+  알리지 않는다. 실패가 아니라 정정이다.
+- 처치한 수익 건이 기기에 있으면 이 쓰기를 서버로 올리지 않는다. 서버가 같은 일을 하고 받기가 그 결과로 맞춘다([[ADR-099]] 결정 31).
 - 낡은 캐시에서 나온 행이나 미완료 행에서는 옮기지 않는다. 아직 처치 난이도가 정해지지 않았다.
 - 끝내 잡지 않은 보스에 남은 드롭을 지우는 규칙은 [[ADR-044]] 에 있다. 그 정리는 늘 이 이관 뒤에 실행된다.
 
-### 결정 8. 처치 날짜는 칸 하나(`defeated_date`)로 둔다
+### 결정 8. 처치 날짜는 칸 하나(`cleared_date`)로 둔다
 
 기간 키는 주(목요일)와 달뿐이라 며칟날 잡았는지를 담지 못한다. 기간 체계는 그대로 두고 nullable 칸
-`defeated_date`(KST `YYYY-MM-DD`)을 더했다. 기간을 일 단위로 바꾸면 기존 기록의 키가 전부 바뀌고, 주 단위
+`cleared_date`(KST `YYYY-MM-DD`)를 둔다. 기간을 일 단위로 바꾸면 기존 기록의 키가 전부 바뀌고, 주 단위
 게임 규칙(12마리 · 90개)과 일 단위 화면이 한 화면에 섞인다.
 
 보스 수익 화면은 이 날짜를 거의 쓰지 않는다. 쓰는 곳은 가계부 · 통계의 일별 금액과, 월간 보스를 어느
@@ -189,8 +191,8 @@
 
 | 대상 | 조건 | 적는 날 |
 |---|---|---|
-| 주간 보스(시즌 보스 포함) | `defeated_date IS NULL` 이고 그 주 마지막 날이 조회 범위 하한보다 앞 | 그 주 목요일 |
-| 월간 보스 | `defeated_date IS NULL` 이고 `period_key` 가 `2026-08` 이하 | 그 달 1일 |
+| 주간 보스(시즌 보스 포함) | `defeated_on IS NULL` 이고 그 주 마지막 날이 조회 범위 하한보다 앞 | 그 주 목요일 |
+| 월간 보스 | `defeated_on IS NULL` 이고 `period_key` 가 `2026-08` 이하 | 그 달 1일 |
 
 조회 범위에 걸친 기록은 건드리지 않는다. 날짜 찾기로 진짜 날짜를 알아낼 수 있는데, 여기서 날짜를 적으면
 다시 찾지 않게 된다. 이 이관은 한 번만 실행되고, 그 뒤에 범위를 벗어나는 `NULL` 은 다시 채우지 않는다.
@@ -224,7 +226,7 @@
 
 ### 결정 14. 두 캐릭터는 리프 안내가 남긴 연결로 잇는다
 
-옛 ocid 와 새 ocid 의 연결은 SQLite 표 `character_world_leaps`(`from_ocid` · `to_ocid` · `linked_at`)에
+옛 ocid 와 새 ocid 의 연결은 SQLite 표 `character_world_leaps`(`previous_ocid` · `ocid`)에
 남긴다. 이 표는 데이터 삭제가 지우지 않는다. 지우면 되살릴 방법이 없고, 남은 기록에서 월드 이전 기간이 두 번
 세어지기 때문이다([[ADR-053]] 결정 2).
 
@@ -279,7 +281,7 @@ today 위젯과 보스 수익 주간 탭은 같은 이번 주 행을 읽어야 �
 ### 결정 18. 추적에서 뺀 캐릭터도 기록이 있는 기간에는 행이 보인다
 
 화면에 그리는 캐릭터는 추적 캐릭터와 기록을 남긴 캐릭터의 합이다(`resolveDisplayOcids`, 기록 쪽은
-`getRecordedCharacterOcids` 가 `cleared` 기간 행이나 드롭이 붙은 기간 행에서 한 번에 찾는다). 추적 목록만 보면
+`getRecordedCharacterOcids` 가 처치한 수익 건이나 드롭이 붙은 수익 건에서 한 번에 찾는다). 추적 목록만 보면
 관리 목록에서 빼는 순간 지운 적 없는 지난 수익이 화면에서 사라진다.
 
 - 이번 주 · 이번 달에도 그 캐릭터의 기록이 있으면 행이 보인다. 주 중간에 빼도 그 주 앞부분 수익이 남는다.
@@ -297,7 +299,7 @@ today 위젯과 보스 수익 주간 탭은 같은 이번 주 행을 읽어야 �
 한 기간 안에서 잡은 보스가 미완료로 돌아가는 일은 없다. 그래서 같은 기간의 넥슨 응답이 미완료라고 하면 그 기록은
 잘못 적힌 것이다. 회차가 자동 기록보다 먼저 지운다.
 
-- 자동 기록(`source` 가 `manual` 이 아닌 것)만 지운다. 직접 적은 완료는 넥슨이 완료를 주지 않는 보스를 위한 것이라,
+- 자동 기록(`clear_recorded_by` 가 `manual` 이 아닌 것)만 지운다. 직접 적은 완료는 넥슨이 완료를 주지 않는 보스를 위한 것이라,
   넥슨이 미완료라고 해도 지우지 않는다([[ADR-037]] 결정 12).
 - 이번 주 · 이번 달 기록만 본다. 날짜 없는 오늘 응답은 지금 기간의 상태만 말하기 때문이다.
 - 넥슨이 그 보스를 이번 응답에 담아 보냈고, 그 보스의 어느 난이도도 완료가 아닐 때만 지운다. 다른 난이도가
@@ -310,7 +312,7 @@ today 위젯과 보스 수익 주간 탭은 같은 이번 주 행을 읽어야 �
   이 값이 없어 지우지 않는다.
 - 결정 2 의 기간이 다른 회차에서는 지우지 않는다.
 - 사용자에게 알리지 않는다(사용자 결정 2026-11-12).
-- 지우면 그 기간 행은 미완료로 돌아간다(`deleteBossProfitRecord`). 그 행에 적은 드롭은 남지만, 미완료 행의 드롭이라
+- 지우면 그 수익 건은 처치 전으로 돌아간다(`deleteBossProfitRecord`). 그 수익 건에 적은 드롭은 남지만, 미완료 행의 드롭이라
   금액에 들지 않는다(결정 4).
 
 ## 테스트
@@ -327,12 +329,12 @@ today 위젯과 보스 수익 주간 탭은 같은 이번 주 행을 읽어야 �
 | `features/boss-profit/__tests__/store.spec.ts` | 결정 5: `setRowParty` 가 기록만 쓰고 화면 사본을 고치지 않는지 본다 |
 | `features/boss-profit/__tests__/rows.spec.ts` | 결정 17: 시즌 보스 · 주간 한도 마감 · 보스 표에 없는 보스 · 유효 기간을 거르는지, 직접 적은 완료가 완료 행이 되는지 본다. 결정 5 · 6: `mergeRecordsIntoRows` 가 날짜 · 비율 · 수수료를 싣는지, 기록의 월드를 쓰고 없을 때만 캐릭터 월드로 채우는지 본다 |
 | `app/boss-profit/__tests__/character-groups.test.ts` | 결정 4: 미완료 행의 드롭이 금액과 고가 드롭에서 빠지고 완료로 바뀌면 돌아오는지, `collectGroupDrops` 는 거르지 않는지 본다 |
-| `lib/__tests__/boss-drops.spec.ts` · `features/boss-profit/__tests__/store.spec.ts` | 결정 7: 확정 난이도로 드롭을 옮기고 옛 키를 비우는지, 미완료 행은 그대로 두는지 본다 |
-| `features/boss-profit/__tests__/drop-moves-real-sqlite.test.ts` | 결정 7: 실제 SQLite 에서 드롭이 `id` 와 가격을 들고 확정 난이도로 옮겨 가고 옛 기간 행이 지워지는지, 못 얻는 드롭은 지우는지 본다 |
+| `lib/__tests__/drop-item-ids.spec.ts`(처치한 수익 건으로 모으기) · `features/boss-profit/__tests__/drops-loader.spec.ts` · `features/boss-profit/__tests__/auto-record.spec.ts` · `features/schedule-window/__tests__/records.spec.ts` | 결정 7: 처치한 난이도로 남기고 지우고 바꾸는지, 처치한 수익 건에 있던 드롭이 먼저 남는지, 다른 난이도에 드롭이 있을 때만 옮기는지, 처치 기록을 적은 뒤에 옮기는지, 미완료 행이나 낡은 캐시의 행은 옮기지 않는지 본다 |
+| `features/boss-profit/__tests__/drop-moves-real-sqlite.test.ts` | 결정 7: 실제 SQLite 에서 드롭이 `id` 와 가격을 들고 처치한 수익 건으로 옮겨 가고 옛 수익 건이 지워지는지, 못 얻는 드롭은 지우고 다른 경로로만 얻는 연마석은 상자용 줄로 바꾸는지, 처치 기록이 있으면 서버로 올리지 않는지 본다 |
 | `features/boss-profit/__tests__/defeat-dates.spec.ts` | 결정 9 · 10: 바뀐 날 · 초기화 당일 · 구멍 · 하한 앞 · 리프 경계 · 폴백 · 오늘 소거법을 본다. 결정 11: 원장이 본 날을 다시 부르지 않고, 옛 관측을 미조회로 보고, 겹친 호출이 한 번만 도는지, 키 없이도 오늘 판정을 하는지 본다 |
 | `features/boss-profit/__tests__/world-leap-records.spec.ts` | 결정 13: 짝짓기 기간 제한, 파티 인원 덮기 조건, 드롭 합치기, 새 쪽을 먼저 쓰는지 본다 |
 | `features/boss-profit/__tests__/world-leap-link.spec.ts` | 결정 14: 연결과 설정 복사가 한 번인지, 이름 · 직업 연결의 방향과 잇지 않는 조건을 본다 |
-| `storage/__tests__/boss-profit.spec.ts` | 결정 6: 월드 채우기가 빈 줄만 고치는지 본다. 결정 8: upsert 가 `defeated_date` 을 지우지 않는지 본다. 결정 16: 쓰기마다 개정 수가 오르고 읽기 · 실패에는 안 오르며, 반복 안에서는 구독자를 한 번 부르는지 본다 |
+| `storage/__tests__/boss-profit.spec.ts` | 결정 6: 월드 채우기가 빈 줄만 고치는지 본다. 결정 8: upsert 가 `cleared_date` 를 지우지 않는지 본다. 결정 16: 쓰기마다 개정 수가 오르고 읽기 · 실패에는 안 오르며, 반복 안에서는 구독자를 한 번 부르는지 본다 |
 | `storage/sqlite/__tests__/db-real-sqlite.test.ts` | 결정 12: 버전 11 이관이 조회 범위 밖의 날짜 없는 기록에만 기간 첫날을 적는지, 9월 검은 마법사와 이미 찾은 날짜를 건드리지 않는지 본다 |
 | `storage/sqlite/__tests__/world-leap-real-sqlite.test.ts` | 결정 13 · 14: 연결을 처음 쓸 때만 참인지, 설정 복사가 새 캐릭터 값을 덮지 않는지, 가장 이른 기간 키를 주기마다 따로 주는지 본다 |
 
@@ -340,3 +342,6 @@ today 위젯과 보스 수익 주간 탭은 같은 이번 주 행을 읽어야 �
 
 - ADR-040 (2026-10-19): 옛 ADR-017 · 032 · 035 · 067 · 069 · 111 · 172 · 189 · 219 · 237 · 253 · 274 · 335 · 336 을 합쳐 처음 작성
 - ADR-208 (2026-11-12): 결정 2 에 기간이 다른 회차를 더하고 결정 19 를 더했다. 자정을 넘긴 회차가 지난주 처치를 이번 주로 기록했고, 그 기록이 갱신해도 남았다(#980). 1.0.13 핫픽스로 낸다
+- (2026-11-24) 결정 7 을 [[ADR-099]] 결정 31 에 맞춰 다시 썼다. 처치 기록을 적은 뒤에 옮기고, 상자가 아니라 아이템으로 가리며, 같은
+  물건을 다른 경로로만 얻으면 같은 물건의 다른 줄로 바꾼다. 처치한 수익 건이 기기에 있으면 이 쓰기를 서버로 올리지 않는다(#947)
+- (2026-11-24) 결정 7 에 대기 줄이 남은 수익 건과 대기 표로 올리는 이관에서 비운 수익 건을 지우지 않는 것을 더했다([[ADR-099]] 결정 31)

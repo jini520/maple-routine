@@ -21,8 +21,8 @@ today 가 모두 이 목록을 기준으로 움직인다.
 
 예전에는 컨텐츠 화면과 보스 화면이 추적 목록을 따로 갖고 있었다. 그러자 같은 캐릭터를 두 화면에서
 한 번씩 등록해야 했고, 화면마다 다른 캐릭터를 보는 기능은 거의 쓰이지 않았다. 그래서 목록을
-Preferences 키 `trackedCharacters`(ocid 배열) 하나로 합쳤다. 마지막으로 고른 캐릭터도
-`lastSelectedCharacter` 하나다.
+Preferences 키 `trackedCharacters`(ocid 배열) 하나로 합쳤다. 화면에서 고른 캐릭터는 저장하지 않고
+메모리에만 둔다([[ADR-030]] 결정 6).
 
 - 저장된 순서가 곧 화면에 보이는 순서다.
 - `null` 은 한 번도 고른 적이 없다는 뜻이고, `[]` 는 사용자가 전부 해제했다는 뜻이다. 둘을 같은 값으로
@@ -50,12 +50,12 @@ Preferences 키 `trackedCharacters`(ocid 배열) 하나로 합쳤다. 마지막�
                  캐릭터 단위 항목을 하나라도 완료했다
 ```
 
-- 완료는 일간 · 주간 컨텐츠라면 `nowCount > 0` 이거나 `questState === 2`, 보스라면 자기 난이도의
+- 완료는 일일 · 주간 컨텐츠라면 `nowCount > 0` 이거나 `questState === 2`, 보스라면 자기 난이도의
   `ownComplete` 다. 등록만 하고 완료하지 않은 것은 활동으로 보지 않는다.
 - 월드 · 계정이 함께 쓰는 항목은 빼고 센다(`getShareScope`). 같은 월드의 다른 캐릭터가 완료했을 수
   있어서다. 몬스터파크 계열처럼 이름 앞에 꼬리표가 붙은 항목도 실제 API 이름으로 등록해 두었다.
-- 리셋 없이 계속 쌓이는 개인 점수(`[길드] 지하 수로` 등)도 뺀다(`isCumulativeScore`). 한 번 해 본
-  캐릭터는 이 값이 영원히 0 보다 커서, 그대로 두면 그 컨텐츠를 해 본 캐릭터가 전부 자격을 얻었다.
+- 점수로 완료를 가르는 컨텐츠(`checkType` 이 `score`. 길드 지하 수로 · 길드 플래그 레이스 · 무릉도장)도 뺀다(`isScoreContent`,
+  [[ADR-099]] 결정 42). 지하 수로의 점수는 리셋 뒤에도 줄지 않아, 그대로 두면 그 컨텐츠를 한 번 해 본 캐릭터가 전부 자격을 얻었다.
 - `access_flag: false` 는 최근에 접속하지 않았다는 뜻일 뿐이다. 조회는 여전히 된다. 그래서 `true` 일 때만
   바로 통과시키고, `false` 라고 해서 빼지는 않는다.
 - 자격이 없어도 **추적 중이면 목록에 남긴다.** 빼 버리면 추적 목록에 남은 그 ocid 를 해제할 방법이 없다.
@@ -175,7 +175,7 @@ Preferences 키 `trackedCharacters`(ocid 배열) 하나로 합쳤다. 마지막�
 - 동기화가 답하지 않은 추적 ocid 도 스케줄러 목록에 남긴다(`resolveStrandedCharacters`). 이름은
   `character_profiles` 에서 읽고, 이름을 모르면 목록에 넣지 않는다. 401 · 429 일 때는 모든 캐릭터에 폴백
   결과가 생기므로 여기에 걸리지 않는다.
-- 그 캐릭터의 일간 · 주간 · 보스 목록은 비우고 주간 처치 수는 `null` 로 둔다. 무엇을 했는지 모르는데
+- 그 캐릭터의 일일 · 주간 · 보스 목록은 비우고 주간 처치 수는 `null` 로 둔다. 무엇을 했는지 모르는데
   `0/12` 를 그리면 안 했다고 말하는 셈이다.
 - 앱을 켜고 처음 그릴 때도 원장을 읽어 같은 상태로 그린다(`applyKnownUnavailable`). 이 단계에서 캐시의 옛
   목록을 그대로 두면 진행 링이 옛 진행률을 그렸다가 동기화 뒤 빈 링으로 바뀐다. 그래서 동기화 뒤의 빈
@@ -217,8 +217,8 @@ ocid 의 마지막으로 알던 월드가 월드 표에서 챌린저스(`isChall
 - 모달(`WorldLeapNoticeModal`)은 `AppNavigation` 에 있어 어느 화면에서든 뜬다. API 키 안내 모달과
   업데이트 모달보다 아래에 그린다. 키가 무효면 이 질문에 답해도 할 수 있는 일이 없고, 업데이트는 앱을
   다시 띄우기 때문이다.
-- `나중에` 와 `캐릭터 관리로 이동` 은 이번 실행 동안만 다시 묻지 않는다(`dismissedOcids` 는 메모리에만
-  있다). 앱을 다시 켜면 또 묻는다. 사용자가 반드시 정리해야 하는 문제라서다(사용자 지정). 추적 목록에서
+- 모달을 닫는 것(오른쪽 위 닫기 X · 바깥 탭 · 뒤로 가기, [[ADR-062]] 결정 8)과 `캐릭터 관리로 이동` 은 이번 실행
+  동안만 다시 묻지 않는다(`dismissedOcids` 는 메모리에만 있다). 앱을 다시 켜면 또 묻는다. 사용자가 반드시 정리해야 하는 문제라서다(사용자 지정). 추적 목록에서
   그 ocid 를 빼면 판정 대상에서 빠지므로 그 뒤로는 묻지 않는다.
 
 ## 테스트
@@ -233,7 +233,7 @@ ocid 의 마지막으로 알던 월드가 월드 표에서 챌린저스(`isChall
 | `features/character-profile/__tests__/resolve.spec.ts` · `storage/__tests__/character-profiles.spec.ts` | 결정 7: 표를 먼저 읽고 없는 것만 캐시에서 찾아 표에 써 넣는지, 둘 다 없으면 결과에서 빠지는지, 표 조회가 실패하면 캐시로 넘어가는지, `IN` 한 번으로 읽는지 본다 |
 | `features/schedule-sync/__tests__/stranded-characters.spec.ts` | 결정 9: 답하지 않은 추적 ocid 를 남기고, 원장의 조회 불가를 첫 그리기에 반영하면서 내용을 비우고, 답한 캐릭터의 표식을 지우는지 본다 |
 | `features/character-manage/__tests__/world-leap.spec.ts` | 결정 10: 옛 월드가 챌린저스일 때만 묻는지, 세 결과(`confirmed` · `alreadyTracked` · `unknown`)를 조건대로 내는지 본다 |
-| `features/character-manage/__tests__/world-leap-store.spec.ts` · `app/__tests__/WorldLeapNoticeModal.test.tsx` | 결정 10: `나중에` 를 이번 실행 동안만 기억하는지, 버튼마다 목록을 바꾸고 바뀐 목록을 화면에 반영하는지, 실패하면 모달을 닫지 않는지, 두 ocid 의 연결을 남기는지 본다 |
+| `features/character-manage/__tests__/world-leap-store.spec.ts` · `app/__tests__/WorldLeapNoticeModal.test.tsx` | 결정 10: 닫기 X 로 닫은 것을 이번 실행 동안만 기억하는지, 버튼마다 목록을 바꾸고 바뀐 목록을 화면에 반영하는지, 실패하면 모달을 닫지 않는지, 두 ocid 의 연결을 남기는지 본다 |
 | `hooks/__tests__/useSelectionDraft.spec.tsx` 의 `월드 이전 교체를 초안이 이어받는다` | 결정 10: 편집 중인 초안이 교체와 빼기를 따라가는지 본다 |
 
 ## 번호 기록

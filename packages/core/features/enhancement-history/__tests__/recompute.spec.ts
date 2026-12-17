@@ -1,0 +1,40 @@
+import type { RecomputeRequest } from '../../../lib/enhancement/recompute-requests'
+import { recomputeDatesOf } from '../recompute'
+
+const request = (over: Partial<RecomputeRequest> = {}): RecomputeRequest => ({
+  id: 'pulse-2026-09',
+  from: '2026-09-16',
+  to: '2026-09-20',
+  kinds: ['cube', 'starforce', 'potential', 'soul_potential'],
+  superiorOnly: false,
+  ...over,
+})
+
+describe('이번 회차에 받을 날', () => {
+  it('하한 앞과 오늘 뒤를 잘라 앞에서부터 고른다', () => {
+    expect(recomputeDatesOf(request({ from: '2026-09-10', to: '2026-09-30' }), null, '2026-09-15', '2026-09-17', null)).toEqual({
+      dates: ['2026-09-15', '2026-09-16', '2026-09-17'],
+      last: true,
+    })
+  })
+
+  // 앞 회차가 받은 날은 다시 받지 않는다.
+  it('진행이 있으면 그 다음 날부터다', () => {
+    expect(recomputeDatesOf(request(), '2026-09-18', '2026-09-01', '2026-10-26', null)).toEqual({
+      dates: ['2026-09-19', '2026-09-20'],
+      last: true,
+    })
+  })
+
+  // 로그인 계정은 서버 스트림으로 받는다. 요청 하나가 16MB 를 넘으면 남은 날이 실패해 같은 날들을 끝없이 다시 받는다.
+  it('한도가 있으면 그만큼만 고르고 끝이 아니다', () => {
+    expect(recomputeDatesOf(request({ to: '2026-09-30' }), null, '2026-09-01', '2026-10-26', 7)).toEqual({
+      dates: ['2026-09-16', '2026-09-17', '2026-09-18', '2026-09-19', '2026-09-20', '2026-09-21', '2026-09-22'],
+      last: false,
+    })
+  })
+
+  it('기간이 통째로 하한 앞이면 받을 날 없이 끝이다', () => {
+    expect(recomputeDatesOf(request(), null, '2026-10-01', '2026-10-26', null)).toEqual({ dates: [], last: true })
+  })
+})

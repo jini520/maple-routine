@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-169 · ADR-189 결정 1 · 3 · 4 · ADR-170 결정 10 · 11 · 12 · 정정 1 · 2 · 3 · 8 · ADR-184 · ADR-185 · ADR-235 · ADR-246
-> 관련 소스: `app/cashbook/CashbookScreen.tsx` · `app/cashbook/useMonthDays.ts` · `lib/calendar.ts` · `features/cashbook/range.ts` · `features/cashbook/ledger-query.ts` · `features/cashbook/row-icon.ts` · `components/molecules/CalendarGrid/`
+> 관련 소스: `app/cashbook/CashbookScreen.tsx` · `features/cashbook/use-cashbook-period.ts` · `features/cashbook/use-month-days.ts` · `lib/calendar.ts` · `features/cashbook/range.ts` · `features/cashbook/ledger-query.ts` · `features/cashbook/row-icon.ts` · `components/molecules/CalendarGrid/`
 
 ## 배경
 
@@ -92,11 +92,11 @@ API 에서 받은 강화 사용 내역이다. 이것들을 날짜별로 모아 �
 - **값은 격자가 그린 칸을 그대로 더한다.** `periodTotals(weeks, amounts)` 가 화면이 격자에 넘긴 바로 그
   주 배열과 금액에서 `inPeriod` 칸만 더한다. 따로 조회하면 칸과 합계가 서로 다른 시점의 값이 된다.
   열지도용 달 격자(`heatWeeks`)를 넣으면 주간 보기에서 달 합계가 나오므로 보이는 격자를 넣는다.
-- **순 수익을 크게 보여 주고 수익 · 지출은 보조로 적는다.** 왼쪽에 `순 수익` 과 큰 숫자, 오른쪽에 수익 · 지출 두 줄이
-  쌓인다. 셋을 한 표에 나란히 두면 답이 셋인 것처럼 읽힌다. 실제로는 수익과 지출이 순 수익을 계산하는 데
+- **순수익을 크게 보여 주고 수입 · 지출은 보조로 적는다.** 왼쪽에 `순수익` 과 큰 숫자, 오른쪽에 수입 · 지출 두 줄이
+  쌓인다. 셋을 한 표에 나란히 두면 답이 셋인 것처럼 읽힌다. 실제로는 수입과 지출이 순수익을 계산하는 데
   쓰는 값이다.
-- **순 수익은 부호에 따라 색이 바뀐다.** 양수면 `+` · `rise-ink`, 음수면 `−` · `fall-ink` 와 절댓값, 0 이면
-  부호 없이 `text` 색이다. 수익 · 지출 줄도 0 이면 부호를 붙이지 않는다(`formatMesoSigned`). `+0` · `−0` 은
+- **순수익은 부호에 따라 색이 바뀐다.** 양수면 `+` · `rise-ink`, 음수면 `−` · `fall-ink` 와 절댓값, 0 이면
+  부호 없이 `text` 색이다. 수입 · 지출 줄도 0 이면 부호를 붙이지 않는다(`formatMesoSigned`). `+0` · `−0` 은
   없던 돈이 있었던 것처럼 읽힌다.
 - **단위 `메소` 는 큰 숫자에만 붙인다.** 셋이 같은 단위라 한 번만 적으면 된다. 숫자와 단위 사이에는 진짜
   공백을 둔다. 마진으로만 띄우면 스크린리더가 `N메소` 로 붙여 읽는다.
@@ -203,7 +203,7 @@ KST 자정을 넘기면(`useResetBoundaryTick`, [[ADR-142]] 결정 4) 보는 기
 | 줄 | 그림 |
 |---|---|
 | 보스 결정석 | 앱 그림 표의 `boss_crystal_weekly`(주간 결정석) |
-| 강화 다섯 | 앱 그림 표의 `enhancement_<갈래 key>`. 큐브 재설정 · 스타포스 · 잠재능력 · 에디셔널 잠재능력 · 소울 잠재능력이다 |
+| 강화 다섯 | 앱 그림 표의 `enhancement_<분류 key>`. 큐브 재설정 · 스타포스 · 잠재능력 · 에디셔널 잠재능력 · 소울 잠재능력이다 |
 | 사냥 · 솔 에르다 조각 정산 | 가계부 분류 표의 그 분류 그림. 분류 카드와 같다 |
 | 기타(수입) · 기타(지출) | 가계부 분류 표의 기타 그림(메소 주머니) |
 | 지출의 목록 분류 넷 | 시트에서 고른 타일의 그림. 항목 key 로 타일을 되짚는다 |
@@ -243,7 +243,7 @@ KST 자정을 넘기면(`useResetBoundaryTick`, [[ADR-142]] 결정 4) 보는 기
 | | 결정 5: 열지도가 그 달 최댓값에 비례하고, 1 메소라도 있으면 1 단계이며 0 과 음수는 칠하지 않는지 본다. 결정 6: `periodTotals` 가 앞뒤 달 칸을 빼고 주간 이레는 모두 더하는지 본다 |
 | `lib/__tests__/meso-compact.test.ts` | 결정 4: 칸 금액이 유효숫자 넷을 넘지 않고 억 · 조 경계에서 단위를 바르게 고르는지 본다. 결정 6: 0 에는 부호를 붙이지 않는지 본다 |
 | `features/cashbook/__tests__/range.spec.ts` | 결정 10: 창이 보는 달부터 가까운 순이고 이번 달이 상한이며 이번 달은 창 밖이어도 포함되는지 본다. 결정 11: 데이터 공급자에 알리는 범위가 창과 여섯 달을 덮고 한도에서 잘리는지, 첫 범위가 화면이 알리는 범위와 같은지 본다. 결정 8: 월간과 주간의 바닥이 맞는지 본다 |
-| `app/cashbook/__tests__/useMonthDays.test.ts` | 결정 10: 읽을 달을 창 순서대로 하나씩 고르는지 본다 |
+| `features/cashbook/__tests__/use-month-days.spec.ts` | 결정 10: 읽을 달을 창 순서대로 하나씩 고르는지 본다 |
 | `features/cashbook/__tests__/records.spec.ts` | 결정 10: 날짜별 줄을 칸 금액으로 합칠 때 기록 없는 날을 0 으로 채우지 않는지, 그날 합계와 칸 금액이 같은 수인지 본다 |
 | `features/cashbook/__tests__/ledger-query.spec.ts` | 결정 15: 범위가 열쇠이고, 기록 표의 판이 오르면 다시 읽는지 본다 |
 | `features/cashbook/__tests__/row-icon.spec.ts` | 결정 14: 손입력 줄이 이름을 적어도 분류 key 로 그림을 찾는지, 목록 분류가 고른 타일의 그림을 쓰는지, 그림 없는 타일과 못 찾은 기록은 그림이 없는지 본다 |

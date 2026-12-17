@@ -1,7 +1,7 @@
 # ADR-117 사냥 전리품 판매
 
 > 🟢 유효
-> 관련 소스: `app/cashbook/income/HuntLootSaleForm.tsx` · `app/cashbook/income/FragmentSettleForm.tsx` · `lib/cashbook/hunt-loot.ts` · `lib/cashbook/categories.ts` · `features/stats/aggregate.ts` · `storage/income.ts`
+> 관련 소스: `app/cashbook/income/HuntLootSaleForm.tsx` · `app/cashbook/income/FragmentSettleForm.tsx` · `features/cashbook/hunt-loot-sale-form.ts` · `lib/cashbook/hunt-loot.ts` · `lib/cashbook/categories.ts` · `features/stats/aggregate.ts` · `storage/income.ts`
 
 ## 배경
 
@@ -12,12 +12,12 @@
 
 ## 결정
 
-### 결정 1. 수입 갈래 `사냥 전리품 판매` 하나에 조각 정산을 합친다
+### 결정 1. 수입 분류 `사냥 전리품 판매` 하나에 조각 정산을 합친다
 
-- 솔 에르다 조각 정산은 이 갈래의 `조각` 칸으로 옮긴다(사용자 선택 2026-10-29). 사냥에서 얻어 파는 것을 한 곳에서 적기 위해서다.
-- 조각 칸에서 저장한 기록의 갈래는 지금처럼 `sol_erda_fragment` 다. 그래서 이미 적힌 정산 기록을 옮길 일이 없고, 옛 기록을 수정으로 열면 조각 칸이 열린다.
-- 수입 갈래 고르기에서 솔 에르다 조각 카드를 숨긴다. 단 서버 갈래 표에 `hunt_loot_sale` 줄이 있을 때만이다. 그 줄이 없을 때 숨기면 조각 정산을 적을 곳이 사라진다.
-- 서버 갈래 표의 솔 에르다 조각 줄은 지우지 않는다. 조각 정산 기록의 이름 · 카드 제목을 그 줄에서 찾기 때문이다.
+- 솔 에르다 조각 정산은 이 분류의 `조각` 칸으로 옮긴다(사용자 선택 2026-10-29). 사냥에서 얻어 파는 것을 한 곳에서 적기 위해서다.
+- 조각 칸에서 저장한 기록의 분류는 지금처럼 `sol_erda_fragment` 다. 그래서 이미 적힌 정산 기록을 옮길 일이 없고, 옛 기록을 수정으로 열면 조각 칸이 열린다.
+- 수입 분류 고르기에서 솔 에르다 조각 카드를 숨긴다. 단 서버 분류 표에 `hunt_loot_sale` 줄이 있을 때만이다. 그 줄이 없을 때 숨기면 조각 정산을 적을 곳이 사라진다.
+- 서버 분류 표의 솔 에르다 조각 줄은 지우지 않는다. 조각 정산 기록의 이름 · 카드 제목을 그 줄에서 찾기 때문이다.
 
 ### 결정 2. 전리품 목록은 서버 표에 두고, 분류는 조각 · 소비 · 이벤트 셋이다
 
@@ -29,10 +29,10 @@
 
 - 이벤트 아이템은 이벤트마다 정해진 아이템을 표에 줄로 두고, 이벤트 기간에만 폼에 선다. 아이템 이름을 사용자가 치지 않는다. 고를 수 있는 이름만 받아야 통계에서 같은 아이템이 갈리지 않기 때문이다.
 - 주문의 흔적은 넣지 않는다. 보스 전리품이기도 해서 사냥 판매로 묶기 애매하다(사용자 2026-10-28).
-- 서버 표는 `hunt_loot_items` 이고 이름 · 그림은 그 줄이 가리키는 아이템 표(`items`)의 줄에 있다. 게임 데이터 칸 `huntLoot` 로 나간다. 서버 관리 화면 `/admin/hunt-loot` 에서 고치고, 앱은 다른 게임 데이터처럼 받아서 기기에 저장한다([[ADR-020]]).
+- 서버 표는 `hunt_loot_items` 이고 이름 · 그림은 그 줄이 가리키는 아이템 표(`items`)의 줄에 있다. 게임 데이터 칸 `huntLoot` 로 나간다. 서버 관리 화면 `/hunt-loot` 에서 고치고, 앱은 다른 게임 데이터처럼 받아서 기기에 저장한다([[ADR-020]]).
 - 칸은 key · 분류 · 이름 · 그림 · NPC 개당 가격 · `from` · `until` · 차례다. 분류는 `fragment` · `consumable` · `event` 의 ENUM 이다. 앱 코드가 분류로 폼을 가르기 때문이다. NPC 개당 가격은 `consumable` 에만 있고, `consumable` 에는 반드시 있다.
 - 줄은 지우지 않는다. 기록이 key 를 들기 때문이다. 이벤트가 끝나면 `until` 로 닫는다. 기간 규칙은 다른 게임 데이터와 같다(`from` 은 그날부터, `until` 은 그날부터 아님).
-- 수입 갈래 표의 `hunt_loot_sale` 줄은 관리 화면에서 더한다. 출시된 1.0.12(스토어판 · OTA 1.0.12+6)는 갈래를 앱 번들에서 읽고 이 표를 안 보므로, 언제 더해도 그 사용자에게는 보이지 않는다.
+- 수입 분류 표의 `hunt_loot_sale` 줄은 관리 화면에서 더한다. 출시된 1.0.12(스토어판 · OTA 1.0.12+6)는 분류를 앱 번들에서 읽고 이 표를 안 보므로, 언제 더해도 그 사용자에게는 보이지 않는다.
 
 ### 결정 3. 보유 개수는 조각만 센다
 
@@ -56,20 +56,21 @@
 
 ## 테스트
 
-앞의 다섯 줄은 앱, 뒤의 세 줄은 서버 저장소(`maple-routine-server`)의 테스트다.
+앞의 여섯 줄은 앱, 뒤의 세 줄은 서버 저장소(`maple-routine-server`)의 테스트다.
 
 | 파일 | 확인하는 것 |
 |---|---|
-| `app/cashbook/__tests__/IncomeSheet.test.tsx` (`사냥 전리품 판매`) | 결정 1 · 3 · 4 · 5: 고르는 시트에 조각 카드 대신 이 갈래가 서는지, 열린 이벤트가 없으면 분류가 조각 · 소비 둘인지, 소비는 NPC 가격으로 수수료 없이 · 이벤트는 아이템마다 수수료를 떼어 친 아이템만 한 줄씩 저장하는지, 조각 칸이 보유를 보이고 `sol_erda_fragment` 로 저장하는지, 수정은 그 아이템 하나만 여는지 본다. 같은 파일의 `솔 에르다 조각 정산` 이 조각 칸의 보유 · 개수 상한 · 단가 되짚기를 본다 |
+| `app/cashbook/__tests__/IncomeSheet.test.tsx` (`사냥 전리품 판매`) | 결정 1 · 3 · 4 · 5: 고르는 시트에 조각 카드 대신 이 분류가 서는지, 열린 이벤트가 없으면 분류가 조각 · 소비 둘인지, 소비는 NPC 가격으로 수수료 없이 · 이벤트는 아이템마다 수수료를 떼어 친 아이템만 한 줄씩 저장하는지, 조각 칸이 보유를 보이고 `sol_erda_fragment` 로 저장하는지, 수정은 그 아이템 하나만 여는지 본다. 같은 파일의 `솔 에르다 조각 정산` 이 조각 칸의 보유 · 개수 상한 · 단가 되짚기를 본다 |
 | `lib/__tests__/hunt-loot.spec.ts` | 결정 2 · 4: NPC 가격이 분류와 안 맞으면 표를 버리는지, 이벤트 아이템이 시작 날부터 끝 날 전날까지만 서는지, 끝난 아이템도 key 로 찾는지 본다 |
-| `lib/__tests__/cashbook-categories.spec.ts` | 결정 1: 서버 표에 이 갈래가 있을 때만 조각 카드를 빼는지 본다 |
+| `lib/__tests__/cashbook-categories.spec.ts` | 결정 1: 서버 표에 이 분류가 있을 때만 조각 카드를 빼는지 본다 |
 | `storage/sqlite/__tests__/income-batch-real-sqlite.test.ts` | 결정 5: 여러 건을 한 번에 넣고, 하나라도 못 넣으면 아무것도 안 남는지 진짜 SQLite 로 본다 |
 | `features/stats/__tests__/aggregate.spec.ts` · `features/cashbook/__tests__/records.spec.ts` · `features/cashbook/__tests__/row-icon.spec.ts` | 결정 6: 판매 금액이 `사냥` 조각 안에서 아이템 이름으로 나뉘는지, 하루 상세 줄이 아이템 이름 · 개수와 그 아이템의 그림인지 본다 |
+| `features/cashbook/__tests__/hunt-forms.spec.ts` (`사냥 전리품 판매 폼`) | 결정 4 · 5: 앱과 웹이 함께 쓰는 폼 상태에서, 이벤트 전리품을 고쳐 열면 그 아이템 하나만 서고 그대로 저장하면 받은 돈과 뗀 몫이 그대로인지 본다 |
 | `src/modules/hunt-loot/hunt-loot.repository.spec.ts` | 결정 2: 더한 차례로 내고 고치기가 key · 분류를 안 바꾸는지, 차례를 옮기는지, NPC 가격이 분류와 안 맞으면 표의 CHECK 가 막아 `HuntLootPriceShape` 가 되는지 진짜 Postgres 로 본다 |
 | `src/modules/admin/admin.controller.spec.ts` (`사냥 전리품`) | 결정 2: 관리 API 가 NPC 가격이 분류와 안 맞거나 기간이 거꾸로이거나 그림이 그림 표에 없으면 400 으로 막고 리포지토리를 안 부르는지, 같은 key 는 409 · 모르는 key 는 404 인지 본다 |
-| `src/cli/seed-game-data.spec.ts` | 결정 2: 씨앗이 빈 표만 채우고, 소비인데 NPC 가격이 없는 씨앗은 던지는지 본다 |
+| `src/cli/seed-game-data.spec.ts` | 결정 2: 씨앗이 빈 표만 채우고, 소비인데 NPC 가격이 없는 씨앗은 던지는지 본다. 1.1.0 의 서버에서 지운다([[ADR-099]] 결정 65) |
 
 ## 번호 기록
 
-- ADR-117 (2026-10-28): 사냥 전리품 판매의 갈래 · 목록 · 판매처별 금액 규칙을 처음 작성했다(#747)
+- ADR-117 (2026-10-28): 사냥 전리품 판매의 분류 · 목록 · 판매처별 금액 규칙을 처음 작성했다(#747)
 - ADR-117 (2026-10-29): 시안을 보고 다시 썼다. 조각 정산을 합치고, 분류를 조각 · 소비 · 이벤트로 나누고, 이벤트 아이템을 기간이 있는 정해진 아이템으로 바꾸고, 여러 아이템을 한 번에 적는 폼과 통계 · 하루 상세의 이름을 정했다

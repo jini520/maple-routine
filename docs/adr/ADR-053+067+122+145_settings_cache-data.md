@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-052 · ADR-058 · ADR-117 결정 8
-> 관련 소스: `storage/cache-data.ts` · `storage/character-profiles.ts` · `storage/sqlite/db.ts` · `storage/pending-notice.ts` · `features/settings/cache-data.ts` · `features/query/persist.ts` · `app/settings/CacheClearConfirm.tsx` · `app/settings/SettingsAboutScreen.tsx`
+> 관련 소스: `storage/cache-data.ts` · `storage/character-profiles.ts` · `storage/sqlite/db.ts` · `storage/pending-notice.ts` · `features/settings/cache-data.ts` · `features/server-sync/clear.ts` · `features/server-sync/kick.ts` · `server/sync.ts` · `features/query/persist.ts` · `app/settings/CacheClearConfirm.tsx` · `app/settings/SettingsAboutScreen.tsx`
 
 ## 배경
 
@@ -26,7 +26,7 @@
 |---|---|---|---|---|
 | `manual` | 수동 선택 항목 | `manualTrackedContent:*` · `worldSharedProgress:*` · `accountSharedProgress:*` · `lastHunts` · `lastHuntSelection` · `lastHuntToggles` · `lastPointRate` · `hexaStorageChecks` · `lastBossIncomeTransfers` · `lastEpicDungeonRewards` | 보스 기록 표 셋의 분배 칸(파티 설정 · 그 기간만 고친 값) | 사용자가 다시 고른다 |
 | `boss` | 보스 처치 · 드롭 | 없음 | 보스 기록 표 셋의 처치 · 드롭 행 | 넥슨 API 가 최근 2주치 처치만 다시 준다. 드롭은 되살릴 수 없다 |
-| `cashbook` | 가계부 | 없음 | `cashbook_entries` · `cashbook_entry_items` · `cashbook_entry_hunt_inputs` · `cashbook_entry_fragment_uses` | 손으로 적은 기록이라 되살릴 수 없다 |
+| `cashbook` | 가계부 | 없음 | 가계부 기록 표 여섯(`cashbook_entries` · `cashbook_entry_items` · `cashbook_entry_hunt_inputs` · `cashbook_entry_fragment_uses` · `cashbook_entry_transfer_inputs` · `cashbook_entry_exchange_inputs`) · `inventory_items` · `remembered_levels` | 손으로 적은 기록이라 되살릴 수 없다. 인벤토리와 강화 레벨 기억은 가계부 기록에서 세거나 나온 값이라 함께 지운다([[ADR-209]] 결정 14 · [[ADR-137]] 결정 12) |
 | `enhancement` | 강화 | 없음 | `enhancement_totals` · `enhancement_history_checks` · `enhancement_recomputes` · `enhancement_refetches` · `character_dated_names` · `character_first_days` | 가계부 · 통계에서 그 달을 볼 때 넥슨 API 에서 다시 받는다. 조회 한도(약 18개월, `HISTORY_MONTHS_BACK`)보다 이른 날은 다시 받을 수 없다 |
 | `cache` | 캐시 | `schedulerCache:*` · `characterBasicCache:*` · `mesoRateCache:*` · `eventWorldNames` | `query_cache` | 다시 띄운 앱이 평소 켤 때처럼 회차와 공지를 받는다. 메소 획득량의 마지막 성공값은 다음 조회가 채울 때까지 빈다 |
 
@@ -37,13 +37,13 @@
 - 강화 합계와 그 확인 기록(`enhancement_history_checks`) · 다시 매기기 진행(`enhancement_recomputes`)은 한 그룹이다. 수집은
   확인 기록이 있는 지난 날짜를 다시 부르지 않는다. 그래서 확인 기록만 남으면 합계가 빈 채로 굳고, 둘을 함께 지워야 그 날짜를
   다시 받는다. 다시 받을 때는 날짜 × 종류만큼 넥슨 API 를 부른다.
-- 보스 기록 표 셋(`BOSS_TABLE_NAMES`)은 표를 통째로 지우지 않고 행 단위로 지운다([[ADR-078]] 결정 10). 한 표에 `manual` 의
-  분배 칸과 `boss` 의 처치 · 드롭 행이 섞여 있기 때문이다. 조합 행은 처치와 드롭의 부모라, 표를 통째로 지우면 외래키를 따라
-  처치 · 드롭까지 사라진다.
-  - `manual` 만 지우면 조합 행의 분배 칸을 비우고, 드롭이 없는 `open` 기간 행은 지운다. 드롭이 남은 `open` 기간 행은
-    분배 칸만 비운다.
-  - `boss` 만 지우면 드롭을 모두 지우고, `cleared` 기간 행과 분배 칸이 빈 기간 행을 지운다.
-  - 어느 쪽이든 마지막에 분배 칸도 기간 행도 없는 조합 행을 지운다. 남기면 기록을 지웠는데 조합만 남는다.
+- 수익 건 표(`boss_profit_entries`)는 표를 통째로 지우지 않고 줄 단위로 지운다([[ADR-078]] 결정 10). 한 줄에 `manual` 의
+  그 기간 값과 `boss` 의 처치가 섞여 있기 때문이다. 수익 건은 드롭의 부모라, 표를 통째로 지우면 외래키를 따라 드롭까지
+  사라진다. 지우는 문장은 `storage/cache-data.ts` 의 `CLEAR_BOSS_RECORDS` · `CLEAR_BOSS_SPLITS` 에 있다.
+  - `manual` 만 지우면 분배 설정 표(`boss_split_settings`)를 비우고, 드롭이 없는 처치 전 수익 건은 지운다. 드롭이 남은 처치 전
+    수익 건은 분배 칸만 비운다.
+  - `boss` 만 지우면 드롭을 모두 지우고, 처치한 수익 건과 분배 칸이 빈 수익 건을 지운다. 그 기간 값만 남은 처치 전 수익 건은
+    남는다.
 - 파티 분배 설정을 지워도 지난 금액은 바뀌지 않는다. 파티 인원은 저장할 때 기록에 복사되기 때문이다.
 - `캐시` 는 `character_profiles` 표를 지우지 않는다. 기록에 붙는 이름 · 이미지의 지워지지 않는 스냅샷이다. 그런데
   `characterBasicCache:*` 는 표에 없는 캐릭터의 프로필이 남은 마지막 자리일 수 있다([[ADR-142]] 결정 10). 그대로 지우면 가계부 ·
@@ -59,7 +59,7 @@
 | 캐릭터 이력(`character_profiles` · `character_accounts` · `character_world_leaps` · `mvp_grade_history`) | 기록을 화면에 그리는 데 쓰인다. 지우면 남은 기록이 이름 없이 화면에서 사라지거나, 월드 이전 기간이 두 번 세어진다. 등급 이력은 사용자가 적은 값이다([[ADR-050]]) |
 | 옛 강화 원본(`enhancement_history`) | 합계로 옮기기 전의 기기에만 있고, 옮긴 뒤 코드가 지운다([[ADR-101]] 결정 27). 옛 보스 · 가계부 표 여섯은 DB 버전 23 이 지운다([[ADR-078]] 결정 9) |
 | 추적 캐릭터 · 대표 캐릭터(`trackedCharacters` · `representativeCharacter`) | 추적 캐릭터가 없으면 앱을 쓸 수 없어 캐릭터 고르기부터 다시 한다. 대표 캐릭터는 사용자가 고른 값이다 |
-| 인증 · 사용자 설정 · 표시 키(`authMethods` · `theme` · `trackingMode` · 알림 구독 · `partyAppointments` · `pendingTasks` · `enhancementTotalsMoved` · `legacyCleanupDone` 등) | 지우면 로그인 화면으로 돌아가거나, 끈 알림이 다시 오거나, 반쯤 고친 작업이 굳는다. `enhancementTotalsMoved` 가 지워지면 옛 원본을 합계로 다시 옮겨 새로 받은 날의 합계를 옛 값으로 덮는다 |
+| 인증 · 사용자 설정 · 표시 키(`authMethods` · `theme` · `trackingType` · 알림 구독 · `partyAppointments` · `pendingTasks` · `enhancementTotalsMoved` · `legacyCleanupDone` 등) | 지우면 로그인 화면으로 돌아가거나, 끈 알림이 다시 오거나, 반쯤 고친 작업이 굳는다. `enhancementTotalsMoved` 가 지워지면 옛 원본을 합계로 다시 옮겨 새로 받은 날의 합계를 옛 값으로 덮는다 |
 
 ### 결정 3. 확인 창에서 그룹을 골라 지운다. 처음에는 아무것도 고르지 않은 상태다 (사용자 확정)
 
@@ -97,17 +97,19 @@ https://claude.ai/artifact/2gPc1rSReFaUKiCj1YV7Zo 의 `E2 문구 수정` 판이�
 | 그룹 | 세는 것 |
 |---|---|
 | `manual` | 수동 추적 항목(`manualTrackedContent:*`)이 있는 캐릭터 수 |
-| `boss` | `cleared` 기간 행 수와 드롭 행 수 |
-| `cashbook` | `cashbook_entries` 행 수 |
+| `boss` | 처치한 수익 건 수와 드롭 행 수 |
+| `cashbook` | `cashbook_entries` 행 수와 `inventory_items` 행 수의 합 |
 | `enhancement` | `enhancement_totals` 의 날짜(`history_date`) 수 |
 | `cache` | 저장된 쿼리 수와 이 그룹의 Preferences 키 수의 합. 저장된 쿼리는 `query_cache` 의 한 행에 JSON 으로 들어 있어 표로 셀 수 없으므로, 복원된 메모리 캐시에서 `shouldPersistQuery` 로 센다 |
 
-### 결정 5. 지운 뒤에는 선택과 관계없이 늘 앱을 다시 띄운다
+### 결정 5. 기기에서 지운 뒤에는 선택과 관계없이 늘 앱을 다시 띄운다
 
 어느 그룹을 지워도 화면 스토어가 메모리에 가지고 있는 값이 틀려진다. 다시 띄우지 않으려면 스토어마다 다시 읽는 방법을
 따로 만들어야 하고, 그것은 관리해야 할 흐름이 하나 더 생기는 일이다. 아끼는 것은 다시 띄우기 한 번뿐이다.
 
-`features/settings/cache-data.ts` 의 `clearCacheDataAndReload` 가 이 순서로 처리한다.
+확인 창의 `삭제` 는 `features/server-sync/clear.ts` 의 `clearRecordGroupsAndReload` 를 부른다. 서버에 올리는 그룹을 골랐으면
+서버에서 먼저 지운다(결정 6). 서버가 지우지 못하면 기기에서 아무것도 지우지 않고 다시 띄우지도 않는다. 서버가 지웠거나 서버를
+부를 일이 없으면 `features/settings/cache-data.ts` 의 `clearCacheDataAndReload` 가 이 순서로 처리한다.
 
 1. `캐시` 를 골랐으면 쿼리 저장기를 멈춘다(`stopQueryPersist`). 메모리의 쿼리 캐시가 살아 있어 그대로 두면 저장기가 방금 지운 표를
    다시 쓴다. `queryClient.clear()` 로는 막지 못한다. 저장기는 1초 간격으로 돌아서 비운 뒤의 쓰기가 DB 를 닫은 다음에 나갈 수
@@ -133,33 +135,53 @@ OTA 적용과 같은 순서다.
 `pendingNotice` 는 Preferences 에 둔다. React Native 에는 `sessionStorage` 가 없고, 표시를 남긴 직후 앱을 다시 띄우므로
 다음 부팅이 바로 읽는다. 읽으면 곧바로 지워서 한 번만 뜬다.
 
-### 결정 6. 데이터 삭제는 서버에 올린 데이터를 지우지 않는다 (사용자 확정)
+### 결정 6. 서버에 올리는 기록 그룹은 서버에서 먼저 지운다 (사용자 확인 2026-11-17 · 사용자 선택 2026-11-23)
 
-서버에 올라간 데이터는 어느 그룹을 지워도 서버에 남는다. 데이터 삭제는 서버에 지우기 요청을 보내지 않는다. 앱이 서버로
-보내는 기록은 드롭 가격 하나다([[ADR-099]] 결정 1).
+같은 사람의 기기끼리 기록을 맞추면서([[ADR-099]] 결정 1) 서버의 기록이 다른 기기와 이 기기에 다시 내려온다. 기기에서만 지우면
+다음 받기가 서버의 기록을 다시 넣는다. 그래서 기록 그룹(`manual` · `boss` · `cashbook` · `enhancement`)을 고르면 서버에서도
+지운다([[ADR-099]] 결정 16).
 
-서버 사본은 사용자 화면에 다시 나오지 않고, 여러 사용자의 통계를 내는 표본으로만 쓰인다. 그래서 기기에서 지워도 사용자가
-보는 것은 달라지지 않는다. 로그아웃도 같은 이유로 서버 데이터를 남기고, 계정 삭제는 30일 뒤 사람과의 연결만 끊어 표본을 남긴다([[ADR-017]] 결정 6).
+- 서버를 먼저 부른다(`POST /v1/sync/clear`, [[ADR-099]] 결정 66). 서버가 지웠다고 답한 뒤에만 기기에서 지운다. 기기에서 먼저
+  지우면, 서버가 지우지 못했을 때 다음 받기가 서버의 기록을 다시 넣는다.
+- 응답이 없거나 서버가 거절하면 아무것도 지우지 않는다. 확인 창을 닫고 `데이터를 삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.`
+  오류 토스트를 띄운다(사용자 선택 2026-11-23). 앱은 다시 띄우지 않는다. 계정 삭제가 실패할 때와 같은 꼴이다([[ADR-017]] 결정 7).
+- 서버는 이 신원이 쓸 수 있는 메이플 ID 의 기록 가운데 고른 그룹의 줄에 삭제 표식을 적는다. 다른 기기는 다음 받기에서 그 표식을
+  받아 지운다. 그룹마다 서버가 지우는 줄은 기기가 지우는 줄과 같다([[ADR-099]] 결정 66 의 표).
+- 신원이 없으면 서버를 부르지 않고 기기에서만 지운다. 로그인도 키도 없거나 키의 메이플 ID 를 아직 모르는 기기다. 이 기기의
+  기록은 서버에 올라간 적이 없다.
+- `캐시` 만 고르면 서버를 부르지 않는다. 캐시는 서버에 올리지 않는 값이다.
+- 기기에서 지우는 쓰기는 대기 표에 넣지 않는다(`withServerSyncPaused`). 서버가 이미 지운 줄이다. 지운 그룹의 대기 줄도 함께
+  지운다. 아직 못 올린 그 줄은 사용자가 지우기로 고른 기록이다. 고르지 않은 그룹의 대기 줄은 남긴다. 지우면 아직 못 올린 기록이
+  서버에 가지 않는다.
 
-그래서 기록 그룹(`manual` · `boss` · `cashbook` · `enhancement`)을 하나라도 고르면 서버 전송 대기 표(`server_sync_queue`)를 비운다.
-대기 표는 앱을 켤 때 줄마다 원본 기록을 찾고, 없으면 서버에 지우기 요청을 보낸다. 기록을 지우고 대기 표를 남기면, 방금 지운
-기록들의 지우기 요청이 서버로 간다.
+  | 그룹 | 지우는 대기 줄 |
+  |---|---|
+  | `cashbook` | 가계부 기록 · 인벤토리 · 기억한 레벨의 대기 줄 전부 |
+  | `enhancement` | 강화 합계 · 굳은 날의 대기 줄 전부 |
+  | `boss` | 드롭의 대기 줄 전부와 이번에 지우는 수익 건의 대기 줄 |
+  | `manual` | 분배 설정 · 수동 추적 항목 · 공유 진행의 대기 줄 전부와 이번에 지우는 수익 건의 대기 줄 |
 
-`캐시` 만 고르면 대기 표를 비우지 않는다. 기록이 그대로라 지우기 요청이 생기지 않고, 비우면 아직 못 보낸 드롭 시세가 사라진다.
-
-대가가 있다. 사용자가 그 전에 직접 지웠지만 아직 서버에 전하지 못한 기록도 서버에 남는다. 서버가 이 값을 모으는 목적이
-통계라 몇 건이 남는 것은 문제가 되지 않는다. 그래서 지우는 기록만 골라 대기 표에서 빼는 방법은 쓰지 않았다(사용자 확정).
+  - 수익 건은 이번에 지우는 줄의 대기 줄만 지운다. 기기에서 전에 지운 수익 건의 지우기가 대기 표에 있으면 남긴다. 그 수익 건이
+    이번에 서버가 지우지 않는 줄일 수 있기 때문이다. 분배 칸이 찬 처치 전 수익 건을 지운 뒤 `boss` 만 골랐을 때다. 그 지우기를
+    버리면 그 줄이 서버에 남는다. 서버가 이미 지운 줄의 지우기는 서버가 그대로 받는다.
+  - 남는 수익 건의 분배 칸을 비우는 쓰기(`manual`)도 대기 표에 넣지 않는다. 서버도 같은 줄의 분배 칸을 비웠다.
+- 지우는 동안에는 동기화를 멈춘다(`holdServerSync`). 도는 동기화가 있으면 끝나기를 기다린 뒤 서버를 부른다. 그 사이에 올리기가
+  돌면 서버가 지운 기록이 다시 올라간다. 기기에 id 가 없는 기록(수동 추적 항목 · 공유 진행)과 굳은 날은 서버가 그 올리기로
+  되살린다([[ADR-099]] 결정 66). 기기에서 지우고 앱을 다시 띄울 때까지 멈춘 채 둔다. 풀면 깨워 둔 동기화가 닫은 DB 를 다시 연다(결정 5). 서버가 지우지
+  못하면 멈춤을 풀고, 그 사이에 깨운 동기화가 한 번 돈다.
+- 계정 삭제는 지금처럼 30일 유예 뒤 서버의 기록을 지운다([[ADR-017]] 결정 6, [[ADR-099]] 결정 16).
 
 ## 테스트
 
 | 파일 | 확인하는 것 |
 |---|---|
-| `storage/__tests__/cache-data.spec.ts` | 결정 1: 그룹 하나만 고르면 그 그룹의 키와 표만 지우는지, 아무것도 고르지 않으면 아무것도 지우지 않는지 진짜 SQLite 로 본다. `캐시` 가 표에 없는 프로필만 심고 `character_profiles` 를 지우지 않는지 본다. 결정 2: 다섯 그룹을 다 골라도 목록에 없는 키 · 표가 남는지 본다. 결정 4: 그룹마다 지울 건수를 세는지 본다. 결정 5: 표 지우기가 중간에 실패하면 앞에서 지운 표도 되돌아가는지, 트랜잭션이 끝난 뒤 `VACUUM` 을 부르는지 본다. 결정 6: 기록 그룹을 고르면 대기 표가 비고 `캐시` 만 고르면 남는지 본다 |
-| `storage/__tests__/cache-data-boss.spec.ts` | 결정 1: 보스 기록 표 셋에서 `manual` 만 지우면 분배 칸만, `boss` 만 지우면 처치와 드롭만 사라지는지, 둘 다 지우면 세 표가 비는지 본다. 결정 4: 처치 · 드롭 건수를 세는지 본다 |
+| `storage/__tests__/cache-data.spec.ts` | 결정 1: 그룹 하나만 고르면 그 그룹의 키와 표만 지우는지, 아무것도 고르지 않으면 아무것도 지우지 않는지 진짜 SQLite 로 본다. `캐시` 가 표에 없는 프로필만 심고 `character_profiles` 를 지우지 않는지 본다. 결정 2: 다섯 그룹을 다 골라도 목록에 없는 키 · 표가 남는지 본다. 결정 4: 그룹마다 지울 건수를 세는지 본다. 결정 5: 표 지우기가 중간에 실패하면 앞에서 지운 표도 되돌아가는지, 트랜잭션이 끝난 뒤 `VACUUM` 을 부르는지 본다. 결정 6: 지우는 쓰기가 대기 표에 들어가지 않는지, 고른 그룹의 대기 줄만 지우고 고르지 않은 그룹의 대기 줄과 전에 지운 수익 건의 지우기는 남기는지, `캐시` 만 고르면 대기 표를 건드리지 않는지 본다 |
+| `storage/__tests__/cache-data-boss.spec.ts` | 결정 1: 보스 기록 표 셋에서 `manual` 만 지우면 분배 설정과 그 기간 값만, `boss` 만 지우면 처치와 드롭만 사라지는지, 둘 다 지우면 세 표가 비는지 본다. 결정 4: 처치 · 드롭 건수를 세는지 본다 |
+| `features/server-sync/__tests__/clear.spec.ts` | 결정 6: 기록 그룹을 고르면 서버를 먼저 부르고 서버가 지운 뒤에만 기기에서 지우는지, 응답이 없거나 거절이면 기기에서 아무것도 지우지 않고 멈춤을 푸는지, 신원이 없거나 `캐시` 만 고르면 서버를 부르지 않는지, 도는 동기화가 끝난 뒤에 서버를 부르는지 본다 |
 | `features/settings/__tests__/cache-data.spec.ts` | 결정 4: `캐시` 건수에 저장된 쿼리 수가 더해지는지 본다. 결정 5: `캐시` 를 고르면 삭제 전에 저장기를 멈추는지, 닫기 → 덮기 → 다시 띄우기 순서, 닫기가 끝나기 전에는 덮지 않는지, 덮기 실패에도 다시 띄우는지, 삭제가 실패하면 다시 띄운 뒤 오류 토스트가 한 번만 뜨는지 본다 |
 | `features/query/__tests__/persist.spec.ts` | 결정 5: 저장기를 멈추면 표에 쓰지 않는지 본다 |
 | `app/settings/__tests__/CacheClearConfirm.test.tsx` | 결정 3: 칸이 처음에 모두 해제되어 있고 삭제를 누를 수 없는지, 고른 그룹만 넘기는지, 다 풀면 삭제가 다시 꺼지는지, 다시 열면 해제 상태인지, 보스 건수를 설명 줄에만 적는지, 지우는 동안 모두 꺼지는지 본다 |
-| `app/settings/__tests__/SettingsAboutScreen.test.tsx` | 결정 3 · 5: 고른 그룹을 그대로 넘기는지, 다시 띄우는 함수를 넘기는지 본다 |
+| `app/settings/__tests__/SettingsAboutScreen.test.tsx` | 결정 3 · 5 · 6: 고른 그룹을 그대로 넘기는지, 다시 띄우는 함수를 넘기는지, 서버가 지우지 못하면 확인 창을 닫고 오류 토스트를 띄우는지 본다 |
 
 ## 번호 기록
 
@@ -171,3 +193,6 @@ OTA 적용과 같은 순서다.
   더했다(결정 5). 서버 데이터를 지우지 않고 대기 표를 비운다(결정 6)(#779)
 - ADR-122 (2026-10-30): 서버로 보내는 기록이 드롭 가격 하나로 줄어([[ADR-099]] 결정 1) 결정 6 의 서버 데이터 목록을 고쳤다
 - ADR-145 (2026-10-31): 전에 뺀 조회 캐시를 다섯째 그룹 `캐시` 로 더했다(결정 1 · 3 · 4). 지우기 전에 저장기를 멈추고(결정 5), `캐시` 만 고르면 대기 표를 남긴다(결정 6)(#819)
+- (2026-11-24) 결정 6 을 다시 썼다. 기기 간 동기화가 서버의 기록을 다시 내려보내게 되어, 서버에 올리는 그룹은 서버에서 먼저 지우고
+  서버가 지운 뒤에만 기기에서 지운다([[ADR-099]] 결정 16 · 67). 대기 표를 통째로 비우던 것을 지운 그룹의 대기 줄만 지우는 것으로
+  고쳤다. 결정 5 에 서버가 지우지 못하면 다시 띄우지 않는 것을 더했다

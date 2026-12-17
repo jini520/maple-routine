@@ -14,7 +14,7 @@ DEST="${DEPLOY_DEST:-/var/www/mapleroutine/}"
 cd "$(dirname "$0")/.."
 
 echo "빌드"
-npm run build:site
+pnpm build:site
 
 echo "올린다 → $HOST:$DEST"
 # --delete 로 지운 파일이 서버에 안 남게 한다. 옛 페이지가 남으면 그것도 열린다.

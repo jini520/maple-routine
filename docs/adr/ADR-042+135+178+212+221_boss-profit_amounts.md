@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-046 결정 1~4 · ADR-054 결정 1 · 2 · 7 · 8 · 9 · 정정 4 · 5 · 6 · 7 · ADR-059 결정 2~4 · 7 · 정정 1 · 2 · ADR-087 결정 6~8 · 정정 1 · 정정 3 결정 3-1 · ADR-124 결정 7 · ADR-253 결정 5 · 7 · ADR-258 · ADR-265 · ADR-272 · ADR-273 결정 2 · 4~8 · ADR-298 · ADR-304
-> 관련 소스: `app/boss-profit/BossProfitScreen.tsx` · `app/boss-profit/CharacterAccordion.tsx` · `app/boss-profit/HeadlineChips.tsx` · `app/boss-profit/ItemRevenuePopover.tsx` · `app/boss-profit/ItemRevenueTrigger.tsx` · `app/boss-profit/CharacterIssue.tsx` · `app/boss-profit/character-groups.ts` · `lib/boss/crystal-limit.ts` · `features/boss-profit/crystal-limit-judge.ts` · `app/boss-profit/DropPriceFab.tsx` · `features/boss-profit/monthly-crystals.ts` · `features/boss-profit/use-unpriced-drop-count.ts` · `lib/drop/drop-order.ts` · `components/atoms/AnimatedNumber/`
+> 관련 소스: `app/boss-profit/BossProfitScreen.tsx` · `app/boss-profit/CharacterAccordion.tsx` · `app/boss-profit/HeadlineChips.tsx` · `app/boss-profit/ItemRevenuePopover.tsx` · `app/boss-profit/ItemRevenueTrigger.tsx` · `app/boss-profit/CharacterIssue.tsx` · `features/boss-profit/character-groups.ts` · `lib/boss/crystal-limit.ts` · `features/boss-profit/crystal-limit-judge.ts` · `app/boss-profit/DropPriceFab.tsx` · `features/boss-profit/monthly-crystals.ts` · `features/boss-profit/use-unpriced-drop-count.ts` · `lib/drop/drop-order.ts` · `components/atoms/AnimatedNumber/`
 
 ## 배경
 
@@ -258,7 +258,7 @@
 먼저 읽어, 동기화 전 첫 화면부터 배지가 보인다. 추적에서 뺀 캐릭터에는 달지 않는다.
 
 화면이 `issue` 를 지금 기간(`isOnCurrentPeriod`)에서만 카드에 넘긴다. 그래서 지난 기간에서는 금액 위 배지 ·
-금액 칸 배지 · 주차 줄의 `조회 불가` · 초상 덮개가 모두 꺼진다. 지난 기간의 금액은 기기에 남은 기록에서 나온 값이라
+금액 칸 배지 · 주차 줄의 `조회 불가` · 초상 덮개가 모두 꺼진다. 지난 기간의 금액은 저장된 기록에서 나온 값이라
 조회가 막혀도 바뀌지 않는다. `characterIssues` 는 지금 기간의 동기화가 만든 사실이라 그 범위에서만 표시한다.
 지난 기간에는 배지가 없으므로 금액이 0 인 지난 카드도 펼쳐진다. 그 카드는 기록 행이 있는 카드다.
 
@@ -297,7 +297,7 @@
 
 - 한도 줄(결정 3)마다 센다. 그 주 그 한도 줄의 주간 보스 처치 기록에서 분배 방식 `제외`([[ADR-038]] 결정 12)를 먼저
   뺀다. 남은 기록이 한도(`WEEKLY_CRYSTAL_SALE_LIMIT`)보다 많으면 넘친 개수만큼을 0 메소로 센다.
-- 차례는 결정석 내 몫(`payout_meso`)이 낮은 것부터다. 결정석 가격이 아니라 내 몫인 것은 파티로 나눈 뒤 실제로 받는 메소가
+- 차례는 결정석 내 몫(`crystal_received_meso`)이 낮은 것부터다. 결정석 가격이 아니라 내 몫인 것은 파티로 나눈 뒤 실제로 받는 메소가
   사용자가 잃는 돈이기 때문이다.
 - 내 몫이 같으면 캐릭터 관리에서 정한 추적 순서의 앞 캐릭터부터 0 이 된다. 추적하지 않는 캐릭터의 기록은 추적 캐릭터
   뒤에 선다. 같은 캐릭터 안에서는 보스 표 차례의 앞 보스부터다. 차례가 끝까지 정해져 있어야 다시 판정해도 같은 처치가
@@ -314,7 +314,7 @@
   줄에 넣을 수 없는 처치와 같다(결정 3). 결정석 가격을 몰라 기록이 없는 처치도 판정하지 않는다. 0 으로 만들 금액이 없다.
 - 메이플 ID 소속을 못 읽으면 판정하지 않고 지난 판정을 그대로 둔다. 소속 없이 한 묶음으로 세면 다른 메이플 ID 의 처치까지
   합쳐서, 팔 수 있던 결정석을 0 으로 만든다.
-- 넘친 처치는 기간 행의 `over_crystal_limit` 를 `1` 로 적는다. `payout_meso` 는 그대로 두고 읽을 때 0 으로 읽는다. 다시 판정할
+- 넘친 처치는 수익 건의 `over_crystal_sale_limit` 를 `1` 로 적는다. `crystal_received_meso` 는 그대로 두고 읽을 때 0 으로 읽는다. 다시 판정할
   때 원래 내 몫으로 차례를 정하고, 한도 안으로 들어오면 그 금액을 되돌려야 하기 때문이다. 처치 기록을 읽는 두 함수
   (`getBossProfitRecords` · `getDatedBossProfitRecords`)가 모두 0 으로 읽으므로 보스 수익 · 가계부 · 통계 · today 가 같은 0 을 본다.
 - 보스 수익 행은 파티 인원 · 비율 배지 옆에 `제외` 배지(`muted`)를 붙이고, 금액은 `0 메소` 로 적는다(사용자 지정
@@ -342,7 +342,7 @@
 | `app/boss-profit/__tests__/AccordionBody.test.tsx` | 결정 11 · 12: 조회 불가 캐릭터의 주차 줄 표시와 기간 범위 밖 주의 회색 글자를 본다. 결정 14: 주차 줄의 `조회 불가` 와 `다시 시도` 에 상자가 없고 `다시 시도` 를 누르면 다시 읽는지 본다 |
 | `lib/boss/__tests__/crystal-limit.spec.ts` | 결정 15: 한도를 넘친 개수만큼 내 몫이 낮은 기록을 고르는지, `제외` 를 먼저 빼는지, 내 몫이 같으면 추적 순서의 앞 캐릭터와 보스 표의 앞 보스부터인지, 한도 줄 · 주마다 따로 세는지, 월간 · 시즌 보스와 월드 · 메이플 ID 를 모르는 기록을 넣지 않는지 본다 |
 | `features/boss-profit/__tests__/crystal-limit-judge.spec.ts` | 결정 15: 처음 판정은 모든 주, 그 뒤는 받은 주만 보는지, 한도 안으로 들어오면 0 이던 처치가 금액을 되찾는지, 소속을 못 읽으면 지난 판정을 그대로 두는지 본다 |
-| `storage/__tests__/boss-profit.spec.ts` | 결정 15: `over_crystal_limit` 인 기록을 두 읽기 함수가 0 메소로 읽고, 다시 판정할 때는 원래 내 몫을 쓰는지 본다 |
+| `storage/__tests__/boss-profit.spec.ts` | 결정 15: `over_crystal_sale_limit` 인 기록을 두 읽기 함수가 0 메소로 읽고, 다시 판정할 때는 원래 내 몫을 쓰는지 본다 |
 | `features/cashbook/__tests__/records.spec.ts` | 결정 15: 0 이 된 결정석이 `보스 결정석` 줄의 목록과 `n마리` 에서 빠지고, 모두 0 이면 줄이 안 서며, 드롭 판매 줄은 남는지 본다 |
 | `app/boss-profit/__tests__/BossProfitBossRow.test.tsx` | 결정 15: 넘친 처치에 인원 배지와 `제외` 배지가 함께 서고 금액이 `0 메소` 인지 본다 |
 
@@ -355,3 +355,4 @@
 - ADR-212 (2026-11-12): 결정 3 · 5 를 다시 썼다. 주간 결정석 판매 한도를 2026-11-19 주부터 메이플 ID 마다 세고(챌린저스 월드는
   따로), 팝오버는 한도 줄마다 칸 하나에 머리와 월드 줄을 둔다(#987). 결정 2 · 3 의 칸 모양을 분모 없는 지금 모양으로 맞췄다
 - ADR-221 (2026-11-14): 결정 15 를 더하고 결정 3 을 고쳤다. 주간 결정석 판매 한도를 넘긴 처치는 내 몫이 가장 낮은 것부터 0 메소로 세고, `제외` 와 넘친 처치는 판 수에 세지 않는다(#953)
+- (2026-11-24) 결정 12 의 `기기에 남은 기록` 을 `저장된 기록` 으로 고쳤다. 1.1.0 부터는 다른 기기의 기록도 받는다(#947)

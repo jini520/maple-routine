@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-004 · ADR-146 결정 1 · 2 · 5 · 6 · ADR-227 결정 5 · ADR-259 · ADR-278 · ADR-228 결정 2 · 3 · 정정 1 · 2 · ADR-247 결정 2 · 10 · 정정 1
-> 관련 소스: `features/local-notifications/` · `features/notice/store.ts` · `features/notice/topics.ts` · `features/notice/permission-gate.ts` · `native/adapters/rn-notifications.ts` · `native/adapters/notification-request.ts` · `native/adapters/rn-push.ts` · `app/settings/SettingsNoticeAlertsScreen.tsx` · `features/local-notifications/exact-alarm.ts` · `features/schedule-alert/` · `features/remaining-schedule/` · `native/background-task.ts` · `native/adapters/rn-background-task.ts` · `navigation/AppNavigation.tsx` · `index.ts` · `maple-routine-server` 의 `src/clients/fcm.client.ts`
+> 관련 소스: `features/local-notifications/` · `features/notice/store.ts` · `features/notice/topics.ts` · `features/notice/permission-gate.ts` · `native/adapters/rn-notifications.ts` · `native/adapters/notification-request.ts` · `native/adapters/rn-push.ts` · `app/settings/SettingsNoticeAlertsScreen.tsx` · `features/local-notifications/exact-alarm.ts` · `features/schedule-alert/` · `features/remaining-schedule/` · `native/background-task.ts` · `native/adapters/rn-background-task.ts` · `navigation/AppNavigation.tsx` · `apps/mobile/index.ts` · `maple-routine-server` 의 `src/clients/fcm.client.ts`
 
 ## 배경
 
@@ -21,7 +21,7 @@
 백그라운드 태스크(`expo-background-task`) 셋이다. 알림 종류 · 문구 · 시각 · 채널 선택 · 구독할 토픽 이름 · 태스크가
 하는 일은 모두 JS 에 있다. 네이티브에 적으면 OTA 로 바꿀 수 없기 때문이다.
 
-다만 `index.ts` 최상위에서 등록하는 세 줄은 위치가 정해져 있다. `setBackgroundMessageHandler` ·
+다만 `apps/mobile/index.ts` 최상위에서 등록하는 세 줄은 위치가 정해져 있다. `setBackgroundMessageHandler` ·
 `notifee.onBackgroundEvent` · `defineBackgroundRefreshTask` 는 모듈 최상위에 있어야 OS 가 꺼진 앱을 깨울 때 이
 핸들러를 찾는다. 나중에 OTA 로 등록을 추가하면 OS 가 그 핸들러를 모른다. 그래서 핸들러 몸통이 비어 있어도 등록은
 미리 넣어 두었다. 백그라운드 태스크의 네이티브 설정은 결정 20 에 있다.
@@ -116,7 +116,7 @@ id 는 `String(id)` 로 바꿔 notifee 에 넘긴다. 정수가 아니면 예외
 | 앱 상태 | 받는 곳 |
 |---|---|
 | 포그라운드에 있을 때 | `notifee.onForegroundEvent` |
-| 백그라운드에 있을 때 | `index.ts` 의 `onBackgroundEvent`. 화면이 리스너를 달기 전에 오면 쌓아 두었다가 리스너를 달 때 넘긴다 |
+| 백그라운드에 있을 때 | `apps/mobile/index.ts` 의 `onBackgroundEvent`. 화면이 리스너를 달기 전에 오면 쌓아 두었다가 리스너를 달 때 넘긴다 |
 | 꺼져 있다가 탭으로 열렸을 때 | `getInitialNotification`. 한 번만 답한다 |
 
 `useLocalNotificationPress` 가 셋을 모아 종류를 구분한다. 파티 약속 알림은 그 약속을 열고(`usePartyAppointmentOpenStore`),
@@ -132,8 +132,9 @@ iOS 는 꺼진 앱을 탭으로 열 때 같은 탭을 두 경로로 보내므로
 
 발송은 자체 호스팅 서버(`maple-routine-server`)가 한다. 서버는 FCM 에 토픽 이름만 넣어 보내고, 넥슨 공지 목록은
 서버 자신의 키(`NEXON_KEY`)로 받는다. 사용자의 API 키는 알림 발송에 쓰이지 않는다. 사용자마다 다른 알림(지금은 파티
-약속)은 서버가 보내지 않고 기기가 예약한다(결정 2). 서버가 사용자별로 판단해 보내려면 등록 토큰과 개인 기록이 서버에
-있어야 하는데, 지금 보내는 공지 알림은 대상을 사용자별로 고를 필요가 없다.
+약속)은 서버가 보내지 않고 기기가 예약한다(결정 2). 서버가 사용자별로 판단해 보내려면 사용자마다의 등록 토큰이 서버에
+있어야 한다. 1.1.0 부터 파티 약속은 서버에도 올라가지만([[ADR-099]] 결정 57) 서버는 등록 토큰을 갖지 않고, 지금 보내는 공지
+알림은 대상을 사용자별로 고를 필요가 없다.
 
 알림 문구는 서버가 만들어 `notification` 페이로드에 싣는다. data 만 보내면 앱이 꺼져 있을 때 iOS 가 배달을
 보장하지 않기 때문이다. 서버는 심사 없이 바로 고칠 수 있으므로 문구를 서버에 두어도 된다.
@@ -283,10 +284,10 @@ iOS 는 알림에 소리가 없으면 무음 알림으로 띄운다. 애플워�
 초기화 전에 아직 안 한 것이 있으면 알리는 로컬 알림이다. 종류 이름은 `schedule-alert` 이고
 `features/schedule-alert/notification.ts` 의 `planScheduleAlertKind` 가 계획한다.
 
-- **시각은 매일 21:00 KST 하나다.** 초기화 몇 시간 전이 아니라 하루 중 정한 시각이다(사용자 선택). 일간은 매일,
+- **시각은 매일 21:00 KST 하나다.** 초기화 몇 시간 전이 아니라 하루 중 정한 시각이다(사용자 선택). 일일은 매일,
   주간은 수요일(목요일 00:00 초기화 전날), 월간은 그 달의 마지막 날(1일 00:00 초기화 전날)에 든다. 기기 시간대와
   관계없이 KST 다.
-- **같은 날은 한 장이다.** 수요일은 일간 · 주간이, 말일은 일간 · 월간이 한 장에 든다. 같은 시각에 두 장이 뜨면
+- **같은 날은 한 장이다.** 수요일은 일일 · 주간이, 말일은 일일 · 월간이 한 장에 든다. 같은 시각에 두 장이 뜨면
   같은 말을 두 번 하는 것이다.
 - **캐릭터마다 쏘지 않는다.** 추적 캐릭터 전체를 한 장으로 접는다. 어느 캐릭터인지는 알림을 눌러 today 를 열면
   남은 스케줄 타일이 캐릭터마다 적는다. 캐릭터 수와 관계없이 하루 한 장이라 64개 한도(결정 3)를 정책 없이 피한다.
@@ -300,7 +301,7 @@ iOS 는 알림에 소리가 없으면 무음 알림으로 띄운다. 애플워�
 
 알림이 말하는 것과 화면이 말하는 것이 갈리면 사용자는 둘 중 하나를 못 믿는다. 그래서 세는 함수를 하나로 둔다.
 
-`features/remaining-schedule/remaining-schedule.ts` 의 `remainingScheduleOf` 가 캐릭터 하나의 남은 일간 컨텐츠 ·
+`features/remaining-schedule/remaining-schedule.ts` 의 `remainingScheduleOf` 가 캐릭터 하나의 남은 일일 컨텐츠 ·
 주간 컨텐츠 · 주간 보스 · 월간 보스를 낸다. today 뷰모델의 `buildScheduleRows` 와 알림 계획이 둘 다 이것을 부른다.
 규칙은 [[ADR-058]] 결정 6 · 18 · 23 그대로다.
 
@@ -311,7 +312,7 @@ iOS 는 알림에 소리가 없으면 무음 알림으로 띄운다. 애플워�
 | 요구 레벨에 못 미치는 항목은 세지 않는다 | `isContentBlocked` |
 | 완료 판정. 보스는 사용자가 직접 적은 완료도 본다 | `dailyContentCompletion` · `weeklyContentCompletion` · `manualCompletedByOcid` |
 
-- 세는 대상은 일간 컨텐츠 · 주간 컨텐츠와 주간 보스 · 월간 보스다(사용자 결정). today 의 세 탭과 같다. 공유
+- 세는 대상은 일일 컨텐츠 · 주간 컨텐츠와 주간 보스 · 월간 보스다(사용자 결정). today 의 세 탭과 같다. 공유
   컨텐츠는 today 에서도 따로 타일에 두므로 알림에도 넣지 않는다.
 - 한 주기에 남은 것이 있다는 것은 추적 캐릭터 중 하나라도 그 주기에 남은 항목이 있다는 뜻이다.
 - 완료 판정 `content-completion.ts` 는 `app/content-scheduler/` 에서 `features/content-scheduler/` 로 옮긴다. 알림
@@ -331,10 +332,10 @@ iOS 는 알림에 소리가 없으면 무음 알림으로 띄운다. 애플워�
 
 | 상태 | 제목 | 본문 |
 |---|---|---|
-| 마지막으로 확인했을 때 남은 것이 있다 | `일간 스케줄이 남은 것 같아요` | `마지막으로 확인했을 때 기준이에요. 끝냈다면 앱을 열어 갱신해 주세요. 자정에 초기화돼요` |
+| 마지막으로 확인했을 때 남은 것이 있다 | `일일 스케줄이 남은 것 같아요` | `마지막으로 확인했을 때 기준이에요. 끝냈다면 앱을 열어 갱신해 주세요. 자정에 초기화돼요` |
 | 초기화 뒤에 확인한 적이 없다(결정 18) | 같다 | `초기화 뒤에 확인하지 못했어요. 앱을 열면 갱신돼요. 자정에 초기화돼요` |
 
-- 제목의 주기는 그날 드는 주기 중 남았거나 모르는 것만 `일간 · 주간` 처럼 가운뎃점으로 잇는다.
+- 제목의 주기는 그날 드는 주기 중 남았거나 모르는 것만 `일일 · 주간` 처럼 가운뎃점으로 잇는다.
 - 드는 주기를 전부 다 한 것으로 확인되면 그날은 보내지 않는다(사용자 결정). 계획에서 빠지고, 이미 예약돼 있었다면
   재조정이 취소한다. 대상이 원래 없는 날도 같다.
 - 본문은 주기가 섞여도 하나다. 모르는 주기가 하나라도 있으면 둘째 줄, 아니면 첫째 줄이다.
@@ -345,9 +346,9 @@ iOS 는 알림에 소리가 없으면 무음 알림으로 띄운다. 애플워�
 ### 결정 18. 같은 기간의 상태만 믿고, 다른 기간은 남은 것으로 본다
 
 계획하는 지금과 알림이 울리는 날이 같은 기간이 아니면 마지막 상태는 그날의 상태가 아니다. 월요일에 세운 화요일
-알림은 화요일 일간을 모른다. 자정에 초기화됐기 때문이다.
+알림은 화요일 일일을 모른다. 자정에 초기화됐기 때문이다.
 
-- 일간은 같은 KST 날짜, 주간은 같은 리셋 주(`resetWeekStartOf`), 월간은 같은 달일 때만 마지막 상태를 믿는다.
+- 일일은 같은 KST 날짜, 주간은 같은 리셋 주(`resetWeekStartOf`), 월간은 같은 달일 때만 마지막 상태를 믿는다.
 - 다른 기간이면 모르는 것이다. 남은 것으로 보아 제목에 넣고 본문은 `확인하지 못했어요` 다. 초기화 뒤에는 아무것도
   안 한 상태가 사실이고, 앱을 열면 재조정이 그날 상태로 다시 쓴다.
 - 그래서 내일 이후의 알림은 `남은 것 같아요` 로 예약되고, 그날 앱을 열거나 백그라운드 태스크가 돌면 그날의
@@ -376,7 +377,7 @@ iOS 는 알림에 소리가 없으면 무음 알림으로 띄운다. 애플워�
   쉴 때 도는 일이 많다. 사용자가 앱 전환기에서 앱을 밀어 끄면 다음 실행까지 돌지 않는다. 안드로이드는
   WorkManager 이고 최소 간격 15분이다. 시뮬레이터에서는 돌지 않는다.
 - 포트는 `native/ports.ts` 의 `BackgroundTaskPort`(`register` · `unregister`)이고 어댑터는
-  `native/adapters/rn-background-task.ts` 다. 태스크 정의 `defineBackgroundRefreshTask` 는 `index.ts` 최상위에서
+  `native/adapters/rn-background-task.ts` 다. 태스크 정의 `defineBackgroundRefreshTask` 는 `apps/mobile/index.ts` 최상위에서
   부른다(결정 1).
 - 몸통은 `features/schedule-alert/background-refresh.ts` 의 `runBackgroundRefresh` 다. 쿼리 캐시 복원을
   기다리고(`whenQueryCacheRestored`), `refreshSchedules` 로 회차를 받고, `reconcileLocalNotifications` 를 돈다.
@@ -384,7 +385,7 @@ iOS 는 알림에 소리가 없으면 무음 알림으로 띄운다. 애플워�
   한다.
 - 등록은 앱을 켤 때 스위치가 켜져 있으면 `register(120)`(최소 간격 120분)이고 스위치를 끄면 `unregister` 다.
   간격은 하한이고 OS 가 더 늦게 돌릴 수 있다. 더 짧게 잡아도 iOS 는 무시하고, 안드로이드는 넥슨 호출만 는다.
-- 네이티브 설정은 `ios/app/Info.plist` 의 `UIBackgroundModes` 에 `processing`, `BGTaskSchedulerPermittedIdentifiers`
+- 네이티브 설정은 `apps/mobile/ios/app/Info.plist` 의 `UIBackgroundModes` 에 `processing`, `BGTaskSchedulerPermittedIdentifiers`
   에 `com.expo.modules.backgroundtask.processing` 이다. 안드로이드는 없다. 의존성이 들어 지문이 바뀌므로 v1.0.13
   스토어 빌드에 실린다. OTA 로는 못 더한다.
 - 개발 빌드에서는 `triggerTaskWorkerForTestingAsync` 로 바로 돌려 본다.
@@ -454,7 +455,7 @@ OS 가 정할 때 돌린다는 뜻이고, Doze 에서는 OS 가 잠깐 깨어나
 | `features/schedule-alert/__tests__/alert-settings.spec.ts` | 결정 19: 끄면 재조정과 등록 해제를, 켜면 재조정과 등록을 부르는지 본다 |
 | `features/schedule-alert/__tests__/background-refresh.spec.ts` | 결정 20: 캐시 복원을 기다린 뒤 회차를 받고 재조정하는지, 회차가 실패해도 재조정하는지 본다 |
 | `native/adapters/__tests__/rn-background-task.test.ts` | 결정 20: 제한된 기기에서는 걸지 않는지, 걸려 있을 때만 푸는지, 몸통이 던져도 OS 에 실패로 답하는지 본다 |
-| `src/__tests__/background-task-policy.test.ts` | 결정 1 · 20: `index.ts` 가 최상위에서 태스크를 정의하는지, Info.plist 에 `processing` 모드와 허용 식별자가 있는지 본다 |
+| `apps/mobile/src/__tests__/background-task-policy.test.ts` | 결정 1 · 20: `apps/mobile/index.ts` 가 최상위에서 태스크를 정의하는지, Info.plist 에 `processing` 모드와 허용 식별자가 있는지 본다 |
 | `app/today/widgets/__tests__/RemainingScheduleWidget.test.tsx` | 결정 6: 알림이 남긴 주기로 세그먼트가 서고 요청을 비우는지 본다 |
 
 ## 번호 기록
@@ -464,3 +465,5 @@ OS 가 정할 때 돌린다는 뜻이고, Doze 에서는 OS 가 잠깐 깨어나
 - ADR-164 (2026-11-04): 미완료 스케줄 알림(결정 15 ~ 20)을 더하고 결정 1 · 3 · 4 · 6 · 13 을 그에 맞췄다. 백그라운드 태스크 의존성이 들어 v1.0.13 스토어 빌드에 실린다
 - ADR-182 (2026-11-07): 결정 21 · 22 를 더하고 결정 2 · 13 을 그에 맞췄다. 안드로이드 로컬 알림이 WorkManager 로 예약되어 Doze 에서 몇 시간씩 늦었다
 - (2026-11-12) 결정 16 에 스케줄 캐시가 초기화를 넘긴 주기의 진행을 비워서 온다는 것을 적었다(#967)
+- (2026-11-24) 결정 7 의 `등록 토큰과 개인 기록이 서버에 있어야 하는데` 를 고쳤다. 1.1.0 부터 파티 약속은 서버에도 있지만 서버는
+  등록 토큰을 갖지 않는다(#947)

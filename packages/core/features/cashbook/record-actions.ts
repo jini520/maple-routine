@@ -1,0 +1,86 @@
+/**
+ * 가계부 창 · 시트의 저장 · 고치기 · 지우기. 앱과 웹이 같은 토스트 문구와 같은 고치기 규칙을 쓰도록 한 자리에 둔다.
+ *
+ * 실패하면 토스트를 띄우고 다시 던진다. 삼키면 창이 닫히고, 닫힌 뒤에는 친 것이 사라져 적혔다와 구분되지 않는 그림만 남는다.
+ * 저장소 실패를 말하는 것은 여기이고, 창을 지키는 것은 저장을 부른 쪽(`useSheetSubmit`)이다.
+ *
+ * 저장 뒤 다시 읽지 않는다. 쓰기가 표의 판을 올리면 그 표를 읽는 쿼리가 무효화된다.
+ */
+import { useToastStore } from '../toast/store'
+import {
+  editIncome,
+  editMesoMarketExchange,
+  editSpend,
+  isFragmentShortage,
+  recordIncome,
+  recordIncomes,
+  recordSpend,
+  removeRecord,
+  type IncomeDraft,
+  type ManualDayRecord,
+  type SpendDraft,
+  type SpendSheetState,
+} from './records'
+
+async function withErrorToast(write: () => Promise<void>, messageOf: (error: unknown) => string): Promise<void> {
+  try {
+    await write()
+  } catch (error) {
+    useToastStore.getState().showError(messageOf(error))
+    throw error
+  }
+}
+
+/** 사냥 기록의 조각을 정산 · 헥사 강화가 가져갔는가. 그때는 다시 해도 막혀서, 그 기록을 먼저 고쳐야 한다는 까닭을 말한다 */
+function fragmentBlocked(entry: ManualDayRecord, error: unknown): boolean {
+  return entry.kind === 'income' && entry.record.category === 'hunting' && isFragmentShortage(error)
+}
+
+/** 새 수입 하나 */
+export function saveIncomeRecord(draft: IncomeDraft): Promise<void> {
+  return withErrorToast(() => recordIncome(draft, new Date()), () => '수입을 적지 못했습니다')
+}
+
+/** 새 수입 여럿. 사냥 전리품 판매가 아이템마다 한 줄씩 적는다 */
+export function saveIncomeRecords(drafts: readonly IncomeDraft[]): Promise<void> {
+  return withErrorToast(() => recordIncomes(drafts, new Date()), () => '수입을 적지 못했습니다')
+}
+
+/** 새 지출 하나 */
+export function saveSpendRecord(draft: SpendDraft, sheet: SpendSheetState = {}): Promise<void> {
+  return withErrorToast(() => recordSpend(draft, new Date(), sheet), () => '지출을 적지 못했습니다')
+}
+
+/**
+ * 손으로 적은 기록을 고친다. 창은 `id` 와 `recordedAt` 을 모르므로(초안만 만든다) 여기서 원본의 것을 얹는다. 그래야 고친 시각이
+ * 적은 시각을 덮지 않는다.
+ */
+export function saveRecordEdit(entry: ManualDayRecord, draft: IncomeDraft | SpendDraft): Promise<void> {
+  return withErrorToast(
+    async () => {
+      // 메소마켓 환전 수수료는 금액의 부호로 지출 · 수입을 다시 고른다. 원본이 수입이어도 지출 창에서 고친다.
+      if ('exchange' in draft && draft.exchange !== undefined) {
+        await editMesoMarketExchange(entry, draft as SpendDraft)
+      } else if (entry.kind === 'spend') {
+        // 메소마켓 수수료율도 원본의 것을 얹는다. 창은 요율을 모르고, 적힌 요율은 고쳐도 그대로다.
+        await editSpend({
+          ...(draft as SpendDraft),
+          id: entry.record.id,
+          recordedAt: entry.record.recordedAt,
+          mesoMarketFeePercent: entry.record.mesoMarketFeePercent,
+        })
+      } else {
+        await editIncome({ ...(draft as IncomeDraft), id: entry.record.id, recordedAt: entry.record.recordedAt })
+      }
+    },
+    (error) => (fragmentBlocked(entry, error) ? '조각을 사용한 기록이 있어 고칠 수 없습니다' : '기록을 고치지 못했습니다'),
+  )
+}
+
+/** 손으로 적은 기록을 지운다 */
+export function removeManualRecord(entry: ManualDayRecord): Promise<void> {
+  return withErrorToast(
+    () => removeRecord(entry),
+    (error) => (fragmentBlocked(entry, error) ? '조각을 사용한 기록이 있어 지울 수 없습니다' : '기록을 지우지 못했습니다'),
+  )
+}

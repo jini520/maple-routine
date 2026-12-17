@@ -1,0 +1,90 @@
+import { COVER_CROP } from '../../image-crop'
+import { bossPortraitArt, bossPortraitIconArt, dailyQuestRegionArt } from '../asset-lookup'
+import { assetFilesTable } from '../asset-files'
+import { imageCropsTable } from '../image-crops'
+import type { ImageCropRow } from '../../../types/game-data'
+
+const sha = (seed: string) => seed.repeat(64)
+const file = (id: string, seed: string, width = 1000, height = 500) => ({
+  id,
+  file: `${sha(seed)}.webp`,
+  sha256: sha(seed),
+  sizeBytes: 10,
+  width,
+  height,
+})
+const crop = (type: ImageCropRow['type'], assetId: string, widthPercent: number, x: number, y: number): ImageCropRow => ({
+  type,
+  assetId,
+  widthPercent,
+  positionXPercent: x,
+  positionYPercent: y,
+})
+
+const fixtureFiles = assetFilesTable.get()
+const fixtureCrops = imageCropsTable.get()
+
+afterEach(() => {
+  assetFilesTable.set(fixtureFiles)
+  imageCropsTable.set(fixtureCrops)
+})
+
+describe('잘라 쓰는 그림의 조회', () => {
+  // 자른 그림은 폭 280 상자에서 보이던 모습이다. 상자를 덮고 크롭 줄의 세로 자리에 놓아야 넓은 카드에서도 원본을 크롭대로 그린 것과
+  // 같은 곳이 보인다. 가로는 자른 그림이 카드 폭에 맞아 자리가 상관없고, 280 보다 좁은 칸에서는 가운데가 보인다.
+  it('서버가 자른 그림이 있으면 그 그림을 덮어 그리고, 세로 자리는 크롭 줄의 값이다', () => {
+    assetFilesTable.set({
+      updatedAt: 't',
+      files: [file('lucid', 'a'), file('cut:boss_portrait:lucid', 'b', 1120, 224), file('cut:boss_portrait_icon:lucid', 'c', 144, 144)],
+    })
+    imageCropsTable.set({
+      updatedAt: 't',
+      imageCrops: [crop('boss_portrait', 'lucid', 150, 100, 30), crop('boss_portrait_icon', 'lucid', 300, 40, 15)],
+    })
+
+    expect(bossPortraitArt('lucid')).toEqual({
+      image: { uri: `${sha('b')}.webp`, width: 1120, height: 224 },
+      crop: { kind: 'cover', positionXPercent: 50, positionYPercent: 30 },
+    })
+    expect(bossPortraitIconArt('lucid')).toEqual({
+      image: { uri: `${sha('c')}.webp`, width: 144, height: 144 },
+      crop: { kind: 'cover', positionXPercent: 50, positionYPercent: 15 },
+    })
+  })
+
+  // 크롭 줄이 없는 짝은 서버가 가운데를 잘랐다. 지금 컨텐츠 배경 초상의 원형 아이콘이 그렇다.
+  it('크롭 줄이 없이 자른 그림은 가운데에 놓는다', () => {
+    assetFilesTable.set({ updatedAt: 't', files: [file('cut:boss_portrait_icon:arkarium', 'c', 144, 144)] })
+    imageCropsTable.set({ updatedAt: 't', imageCrops: [] })
+
+    expect(bossPortraitIconArt('arkarium')?.crop).toEqual(COVER_CROP)
+  })
+
+  // 서버가 자르지 못하면 원본을 싣는다. 자른 그림이 없는 옛 사본도 원본만 든다.
+  it('자른 그림이 없으면 원본을 크롭 줄대로 그리고, 줄이 없으면 상자를 덮는다', () => {
+    assetFilesTable.set({ updatedAt: 't', files: [file('lucid', 'a'), file('map', 'd')] })
+    imageCropsTable.set({ updatedAt: 't', imageCrops: [crop('boss_portrait', 'lucid', 150, 100, 30)] })
+
+    expect(bossPortraitArt('lucid')).toEqual({
+      image: { uri: `${sha('a')}.webp`, width: 1000, height: 500 },
+      crop: { kind: 'sized', widthPercent: 150, positionXPercent: 100, positionYPercent: 30 },
+    })
+    expect(dailyQuestRegionArt('map')).toEqual({ image: { uri: `${sha('d')}.webp`, width: 1000, height: 500 }, crop: COVER_CROP })
+  })
+
+  // 같은 원본이라도 크롭 종류마다 자른 그림이 다르다. 카드를 원형 아이콘 그림으로 그리면 얼굴만 늘어난다.
+  it('다른 크롭 종류로 자른 그림은 쓰지 않는다', () => {
+    assetFilesTable.set({ updatedAt: 't', files: [file('cut:boss_portrait:map', 'b', 1120, 224)] })
+
+    expect(dailyQuestRegionArt('map').image).toBeNull()
+  })
+
+  it.each([
+    ['그림 칸이 비면', null],
+    ['그림 목록에 없는 id 면', '없는 그림 id'],
+  ])('%s 그림이 없고 상자를 덮는다', (_label, assetId) => {
+    expect(bossPortraitArt(assetId)).toEqual({ image: null, crop: COVER_CROP })
+    expect(bossPortraitIconArt(assetId)).toEqual({ image: null, crop: COVER_CROP })
+    expect(dailyQuestRegionArt(assetId)).toEqual({ image: null, crop: COVER_CROP })
+  })
+})
