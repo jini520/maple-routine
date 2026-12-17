@@ -1,8 +1,5 @@
 /**
- * 검색엔진과 공유 미리보기가 읽는 페이지 정보.
- *
- * 대표 주소는 `www` 없는 `mapleroutine.store` 다. 스토어의 마케팅 URL · AdMob 의 `app-ads.txt` 도메인 · 넥슨 웹 애플리케이션의 서비스 URL 이
- * 모두 그 주소라서다. `www` 는 앱 박스 nginx 가 같은 경로의 이 주소로 넘긴다.
+ * 검색엔진과 공유 미리보기가 읽는 페이지 정보. 대표 주소는 `www` 없는 주소이고, `www` 는 앱 박스 nginx 가 같은 경로의 이 주소로 넘긴다.
  */
 import type { Metadata } from 'next'
 
