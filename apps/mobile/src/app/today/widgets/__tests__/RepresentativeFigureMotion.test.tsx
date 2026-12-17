@@ -29,8 +29,59 @@ jest.mock('../../FigureMotionSheet', () => {
   return { FigureMotionSheet: () => <View testID="figure-motion-sheet" /> }
 })
 
+/** 가짜 디스크 캐시. 주소마다 캐시 파일의 바이트를 둔다. 없는 주소는 디스크에 없다 */
+const mockDisk = new Map<string, Uint8Array>()
+/** 캐시 파일을 지운 주소 */
+const mockDeleted: string[] = []
+const CACHE_DIR = '/cache/'
+
+// 캐시 파일은 `Image.getCachePathAsync` 가 준 경로로 연다. 경로에서 주소를 되찾아 가짜 디스크를 읽는다.
+jest.mock('expo-file-system', () => ({
+  File: class {
+    private readonly url: string
+    constructor(uri: string) {
+      this.url = decodeURIComponent(uri.replace('file:///cache/', ''))
+    }
+    get exists(): boolean {
+      return mockDisk.has(this.url)
+    }
+    delete(): void {
+      mockDisk.delete(this.url)
+      mockDeleted.push(this.url)
+    }
+    async bytes(): Promise<Uint8Array> {
+      const bytes = mockDisk.get(this.url)
+      if (!bytes) throw new Error('없는 파일')
+      return bytes
+    }
+  },
+}))
+
 const prefetch = jest.spyOn(Image, 'prefetch') as unknown as jest.Mock
 const cachePath = jest.spyOn(Image, 'getCachePathAsync')
+
+/** 가로 · 세로가 그 크기인 PNG 의 머리(서명과 IHDR) */
+function png(width: number, height: number): Uint8Array {
+  const bytes = new Uint8Array(33)
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52])
+  const view = new DataView(bytes.buffer)
+  view.setUint32(16, width)
+  view.setUint32(20, height)
+  return bytes
+}
+
+/** 넥슨 프레임. 300×300 이다 */
+const FRAME = png(300, 300)
+/** 넥슨이 프레임을 못 줄 때 넘기는 빈 그림. 256×256 이다 */
+const EMPTY = png(256, 256)
+
+/** 받은 그림을 가짜 디스크에 남기는 받기. `그림` 이 주소마다 받는 바이트를 정한다 */
+function 받으면디스크에남는다(그림: (url: string) => Uint8Array = () => FRAME): void {
+  prefetch.mockImplementation(async (urls: string[]) => {
+    urls.forEach((url) => mockDisk.set(url, 그림(url)))
+    return true
+  })
+}
 
 const 찌르기: FigureMotion = { actions: ['A24'], emotions: ['E02'], durationMs: 5000, rest: false }
 
@@ -68,7 +119,9 @@ beforeEach(() => {
   mockReducedMotion(false)
   jest.mocked(useScreenFocused).mockReturnValue(true)
   prefetch.mockResolvedValue(true)
-  cachePath.mockResolvedValue(null)
+  mockDisk.clear()
+  mockDeleted.length = 0
+  cachePath.mockImplementation(async (url) => (mockDisk.has(url) ? `${CACHE_DIR}${encodeURIComponent(url)}` : null))
 })
 
 afterEach(() => {
@@ -175,8 +228,10 @@ describe('움직임', () => {
 
 // `Image.prefetch` 는 iOS 에서 캐시를 안 보고 항상 받는다. 실기기에서 앱을 켤 때마다 다시 받았다.
 describe('이미 받은 그림', () => {
+  const 모든주소 = 주소들(대표_캐릭터.imageUrl, [...figureFrames(DEFAULT_FIGURE_MOTION), ...SHEET_FRAMES])
+
   it('디스크에 다 있으면 받지 않고 바로 움직인다', async () => {
-    cachePath.mockResolvedValue('/cache/frame')
+    모든주소.forEach((url) => mockDisk.set(url, FRAME))
 
     const view = await 위젯()
 
@@ -186,11 +241,56 @@ describe('이미 받은 그림', () => {
 
   it('디스크에 없는 그림만 받는다', async () => {
     const 없는주소 = lookFrameUrl(대표_캐릭터.imageUrl, { action: 'A00', frame: 1, emotion: 'E00', emotionFrame: 0 })
-    cachePath.mockImplementation(async (url) => (url === 없는주소 ? null : '/cache/frame'))
+    모든주소.filter((url) => url !== 없는주소).forEach((url) => mockDisk.set(url, FRAME))
 
     await 위젯()
 
     expect(prefetch.mock.calls[0][0]).toEqual([없는주소])
+  })
+})
+
+// 넥슨은 프레임을 못 주면 빈 그림으로 넘기고, 그 그림이 프레임 주소로 디스크에 남는다. 거르지 않으면 회색 그림 표시가 움직인다.
+describe('300×300 이 아닌 그림', () => {
+  const 위젯주소 = 주소들(대표_캐릭터.imageUrl, figureFrames(DEFAULT_FIGURE_MOTION))
+  const 빈그림주소 = 위젯주소[0]
+
+  it('디스크에 있던 빈 그림은 지우고 다시 받아 움직인다', async () => {
+    위젯주소.forEach((url) => mockDisk.set(url, url === 빈그림주소 ? EMPTY : FRAME))
+    받으면디스크에남는다()
+
+    const view = await 위젯()
+
+    expect(mockDeleted).toEqual([빈그림주소])
+    expect(prefetch.mock.calls[0][0]).toEqual([빈그림주소])
+    expect(층(view).length).toBeGreaterThan(0)
+  })
+
+  it('받은 그림이 빈 그림이면 지우고 움직이지 않다가, 3초 뒤에 다시 받아 움직인다', async () => {
+    let 빈그림을준다 = true
+    받으면디스크에남는다((url) => (url === 빈그림주소 && 빈그림을준다 ? EMPTY : FRAME))
+
+    const view = await 위젯()
+
+    expect(층(view)).toHaveLength(0)
+    expect(mockDeleted).toEqual([빈그림주소])
+    expect(mockDisk.has(빈그림주소)).toBe(false)
+
+    빈그림을준다 = false
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(RETRY_DELAY_MS)
+    })
+
+    expect(층(view).length).toBeGreaterThan(0)
+  })
+
+  it('PNG 가 아닌 파일도 지우고 다시 받는다', async () => {
+    위젯주소.forEach((url) => mockDisk.set(url, url === 빈그림주소 ? new Uint8Array([0xff, 0xd8, 0xff, 0xe0]) : FRAME))
+    받으면디스크에남는다()
+
+    await 위젯()
+
+    expect(mockDeleted).toEqual([빈그림주소])
+    expect(prefetch.mock.calls[0][0]).toEqual([빈그림주소])
   })
 })
 

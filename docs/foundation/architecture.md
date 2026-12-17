@@ -58,7 +58,7 @@ apps/mobile/      앱
     ├── constants/    style(스타일 상수)
     ├── lib/          화면 치수 계산 · 직업 테마 · 테마 배경 그림 · 그림 자르기 배치
     ├── storage/      기기 저장소의 RN 어댑터(adapters/) · 직업 테마 저장
-    ├── native/       네이티브 기능의 RN 어댑터(adapters/) · 인앱 브라우저 · 테마 색 포트
+    ├── native/       네이티브 기능의 RN 어댑터(adapters/) · 인앱 브라우저 · 테마 색 포트 · 그림 디스크 캐시 확인
     ├── data/         직업 테마
     ├── assets/       그림. generated/ 에 커밋된 목록이 있다(ADR-009)
     ├── types/        직업 테마 타입

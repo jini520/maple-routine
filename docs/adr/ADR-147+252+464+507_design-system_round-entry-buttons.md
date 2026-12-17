@@ -1,7 +1,7 @@
-# ADR-147+252+464 진입 버튼과 대표 캐릭터의 움직임
+# ADR-147+252+464+507 진입 버튼과 대표 캐릭터의 움직임
 
 > 🟢 유효
-> 관련 소스: `app/boss-profit/DropPriceFab.tsx` · `app/boss-profit/drop-price-fab-motion.ts` · `app/today/CharacterManageButton.tsx` · `app/today/widgets/RepresentativeCharacterWidget.tsx` · `app/today/widgets/figure-motion.ts` · `app/today/widgets/useFigureStep.ts` · `app/today/widgets/RepresentativeFigure.tsx` · `app/today/FigureMotionSheet.tsx` · `features/figure-motion/` · `storage/figure-motions.ts` · `types/figure-motion.ts` · `lib/character-look.ts` · `hooks/useAppFocused.ts` · `hooks/useRetryAfterFailure.ts`
+> 관련 소스: `app/boss-profit/DropPriceFab.tsx` · `app/boss-profit/drop-price-fab-motion.ts` · `app/today/CharacterManageButton.tsx` · `app/today/widgets/RepresentativeCharacterWidget.tsx` · `app/today/widgets/figure-motion.ts` · `app/today/widgets/useFigureStep.ts` · `app/today/widgets/RepresentativeFigure.tsx` · `app/today/FigureMotionSheet.tsx` · `features/figure-motion/` · `storage/figure-motions.ts` · `types/figure-motion.ts` · `lib/character-look.ts` · `native/image-cache.ts` · `hooks/useAppFocused.ts` · `hooks/useRetryAfterFailure.ts`
 
 ## 배경
 
@@ -95,7 +95,7 @@
   같다([[ADR-463]] 결정 16). 다시 받지 않으면 한 번 실패한 뒤로는 앱을 다시 켤 때까지 움직이지 않는다. 기본 그림 한 장도 같은
   디스크 캐시로 그린다.
 
-### 결정 6. 받은 프레임은 기기 디스크에 남긴다
+### 결정 6. 받은 프레임은 기기 디스크에 남기고, 300×300 이 아닌 그림은 지운다
 
 앱을 켤 때마다 프레임을 다시 받지 않는다(사용자 지정). 넥슨 응답에는 `Cache-Control` · `ETag` 가 없어 HTTP 캐시에 맡길 수 없다.
 그래서 `expo-image` 의 디스크 캐시(`memory-disk`)에 그림 주소를 열쇠로 남긴다. `Image.prefetch` 는 iOS 에서 캐시를 안 보고
@@ -107,6 +107,22 @@
 7일이라 약 일주일에 한 번은 다시 받는다.
 일주일 넘게 네트워크 없이 쓰면 그림이 지워져 기본 그림 한 장으로 서지만, 그런 일은 드물어서 보관 기간을 늘리거나 앱 폴더에 따로
 저장하지 않는다(사용자 지정). 네트워크가 있으면 그 사이에 다시 받는다.
+
+디스크에 있는 프레임도 300×300 그림일 때만 받은 것으로 친다(#1603). 넥슨은 프레임을 주지 못하면 빈 그림(`empty_img.png`,
+256×256)으로 넘기고, `expo-image` 는 넘겨받은 그림을 원래 프레임 주소로 디스크에 남긴다. 거르지 않으면 회색 그림 표시가 든 빈
+그림이 캐시에서 지워질 때까지(iOS 는 7일) 위젯에서 움직인다. 넥슨 CDN 은 응답을 압축 방식마다 따로 저장한다. 그래서 빈 그림이
+한 번 `gzip` 응답으로 저장되면, 응답에 적힌 `max-age=600` 보다 오래 그 주소에 빈 그림을 준다. 앱도 `gzip` 을 보내므로 그동안
+받으면 빈 그림을 받는다.
+
+- 받기 전에 디스크에 있는 프레임의 크기를 본다. 300×300 이 아니면 지우고 받을 목록에 넣는다.
+- 받은 뒤에도 같은 방법으로 본다. 하나라도 300×300 이 아니면 그 그림을 지우고 못 받은 것으로 친다. 그러면 결정 5 의 때에 다시
+  받고, 그동안 위젯은 기본 그림 한 장이다. 넥슨이 계속 빈 그림을 주면 기본 그림 한 장으로 남는다.
+- 그 주소의 캐시 파일을 직접 지운다(`native/image-cache.ts`). `expo-image` 에는 주소 하나의 그림만 지우는 함수가 없다. 안드로이드의
+  `Image.prefetch` 는 디스크에 있는 그림을 다시 받지 않아서, 남겨 두면 다시 받아도 같은 빈 그림이 나온다. 시트의 칸도 디스크의
+  그림을 그리므로, 지워야 칸에 빈 그림이 서지 않는다.
+- 크기는 그림을 풀지 않고 캐시 파일의 PNG 머리에서 읽는다. 앱을 켤 때마다 시트의 칸 그림 약 150장까지 보므로, 그림을 풀어서
+  재면 그만큼 메모리와 시간이 든다. 크기를 읽지 못한 파일(PNG 가 아닌 것)도 지운다. 받은 뒤 디스크에 파일이 없는 그림은 크기를 볼
+  수 없으므로 받기 결과를 그대로 믿는다.
 
 ### 결정 7. 동작을 고르는 시트는 위젯의 전신 그림 칸을 눌러 연다
 
@@ -180,6 +196,7 @@
 | `lib/__tests__/character-look.test.ts` | 결정 4: 기본 표정은 행동 프레임과 같은 주소이고, 표정은 프레임 번호까지 붙는지 본다 |
 | `app/today/widgets/__tests__/RepresentativeFigureMotion.test.tsx` | 결정 3 ~ 7: 고른 조합을 다 받으면 움직이고, 시트 칸 그림을 그 다음에 받고, 움직이는 동안 새로 받지 않고, 모든 그림을 같은 자리에 두고, 그림 칸을 누르면 시트가 열리고 실루엣이면 안 열리는지 본다 |
 | `app/today/widgets/__tests__/RepresentativeFigureMotion.test.tsx` 의 `못 받은 그림` | 결정 5: 위젯 그림을 못 받으면 3초 뒤에 다시 받아 움직이는지, 3초 뒤에도 못 받으면 앱이 포그라운드로 돌아올 때 다시 받아 움직이는지 본다 |
+| `app/today/widgets/__tests__/RepresentativeFigureMotion.test.tsx` 의 `300×300 이 아닌 그림` | 결정 6: 디스크에 있던 빈 그림을 지우고 다시 받아 움직이는지, 받은 그림이 빈 그림이면 지우고 움직이지 않다가 3초 뒤에 다시 받아 움직이는지, PNG 가 아닌 파일도 지우는지 본다 |
 | `app/today/__tests__/FigureMotionSheet.test.tsx` | 결정 8: 행동 · 표정 세그먼트, 칸 이름, 개수 제한과 잠금, 고를 때 받기, `적용` 의 저장과 비활성을 본다 |
 | `features/figure-motion/__tests__/config.test.ts` | 결정 8 · 9: 후보와 이름, 고르기 상한, 저장된 값에서 모르는 값 · 깜빡임을 버리는지 본다 |
 | `storage/__tests__/figure-motions.spec.ts` · `storage/__tests__/cache-data.spec.ts` | 결정 9: 캐릭터마다 저장하고, 월드 리프 때 옮기고, 데이터 삭제가 지우지 않는지 본다 |
@@ -189,3 +206,4 @@
 - ADR-147 (2026-10-31): 처음 작성
 - ADR-252 (2026-11-17): 대표 캐릭터가 할 행동과 표정을 캐릭터마다 사용자가 고르게 했다(결정 3 · 7 · 8 · 9, #939). 행동마다 고른 동작 시간을 하고, 고르는 수는 행동 3개 · 표정 5개이고 고를 때 그 조합의 그림을 받는다. 쉬는 시간은 체크박스로 켜고 끄고, 점프는 서기나 걷기 사이에 끼운다. 고르지 않은 캐릭터는 서기 1 과 기본 표정을 계속하고, 무작위 다섯 동작과 휘두르기 이어 붙이기는 걷었다. 깜빡임은 목록에서 빼고 기본 표정 사이에 넣는다. 결정 4 를 넥슨 스펙의 값 범위와 조합 실측으로 고치고 머리 위치 보정을 걷었다. 결정 5 를 그림 받는 때로 다시 썼다(시트 칸 그림은 미리, 조합 그림은 고르는 그때). 같은 날 구현했다
 - ADR-464 (2026-12-08): 결정 5 에 못 받은 그림을 다시 받는 때를 더했다. 3초 뒤에 한 번 받고, 그 뒤로는 앱이 포그라운드로 돌아올 때마다 받는다(#1479). 같은 날 구현했다
+- ADR-507 (2026-12-17): 결정 6 에 300×300 이 아닌 프레임을 못 받은 것으로 치고 디스크에서 지우는 것을 더했다(#1603). 넥슨이 프레임 대신 넘긴 빈 그림이 디스크에 남아 위젯에서 움직였다. 같은 날 구현했다
