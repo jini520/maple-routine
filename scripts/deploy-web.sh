@@ -25,7 +25,7 @@ echo "확인 (웹)"
 for p in / /today /utility/maspi /auth/nexon /ads.txt; do
   printf '  %-16s %s\n' "$p" "$(code "$SITE$p")"
 done
-printf '  %-16s %s\n' "/없는-주소" "$(code "$SITE/no-such-page")"
+printf '  %-16s %s\n' "/no-such-page" "$(code "$SITE/no-such-page")"
 
 # 웹에 없는 루트 주소는 안내 사이트 폴더에서 낸다. 스토어 등록정보와 AdMob 이 루트로 찾는 넷과 그 페이지의 스타일은 200 이어야 한다.
 echo "확인 (루트의 안내 사이트 주소)"
