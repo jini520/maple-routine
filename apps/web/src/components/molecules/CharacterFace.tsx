@@ -98,8 +98,9 @@ export function CharacterFace({
     return (
       // 원 밖의 머리가 옆 버튼에 걸려도 그 자리의 누름은 그쪽이 받는다.
       <span className="pointer-events-none relative z-[1] block shrink-0 rounded-full" style={{ width: size, height: size }}>
+        {/* 마스크는 보이는 모양만 자르고 레이아웃 영역은 그대로 둔다. 상자 밖으로 나간 그림이 스크롤 상자의 스크롤 높이를 늘리지 않게 상자에서도 자른다. */}
         <span
-          className="absolute block"
+          className="absolute block overflow-hidden"
           style={{ left: frame.left, top: frame.top, width: frame.width, height: frame.height, mask, WebkitMask: mask }}
         >
           <img src={imageUrl} alt={name} style={imageStyle(overFrameCropStyle(size, 1, mirrored), unavailable, size)} />

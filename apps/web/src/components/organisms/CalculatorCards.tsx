@@ -7,7 +7,7 @@ import { activeDifficultiesNow, bossNameOf, bossPortraitAssetIdOf, bossShortName
 import { formatShareRatio } from '@maple-routine/core/lib/boss/party-shares'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import type { BossDifficulty } from '@maple-routine/core/types'
-import { ChevronRight, Ellipsis } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 
 import { usePopoverAnchor } from '../../lib/use-popover-anchor'
@@ -15,11 +15,9 @@ import { CropImage } from '../atoms/CropImage'
 import { DonutRing } from '../atoms/DonutRing'
 import { AnchoredPopover } from '../molecules/AnchoredPopover'
 import { CharacterFace } from '../molecules/CharacterFace'
+import { CharacterPortrait } from '../molecules/CharacterPortrait'
 import { DifficultyExpander } from '../molecules/DifficultyExpander'
 import { NumberStepper } from '../molecules/NumberStepper'
-
-/** 합계 카드 · 보스 카드 · 기록 줄의 그림자 두 겹. 테두리가 없어 이것이 카드를 바탕에서 띄운다 */
-export const CARD_LIFT = 'shadow-[0_1px_1px_rgba(0,0,0,0.14),0_8px_12px_rgba(0,0,0,0.17)]'
 
 /** 조각 색. 테마의 주색 한 색을 다섯 단계로 옅게 한 변수다 */
 function sliceColor(step: number): string {
@@ -80,7 +78,7 @@ export function CalculatorTotalCard({
   bossCount,
   selectedOcid,
 }: {
-  /** 레일 차례의 캐릭터와 금액. 범례는 금액 차례로 다시 늘어놓는다 */
+  /** 캐릭터 카드 차례의 캐릭터와 금액. 범례는 금액 차례로 다시 늘어놓는다 */
   readonly characters: readonly TotalCharacter[]
   readonly bossCount: number
   readonly selectedOcid: string
@@ -89,7 +87,7 @@ export function CalculatorTotalCard({
   const total = rows.reduce((sum, row) => sum + row.meso, 0)
   const earningCount = characters.filter((character) => character.meso > 0).length
   return (
-    <section aria-label="주간 보스 예상 수입" className={`flex flex-col gap-3.5 rounded-[22px] bg-panel px-[18px] pt-4 pb-3.5 ${CARD_LIFT}`}>
+    <section aria-label="주간 보스 예상 수입" className="flex flex-col gap-3.5 rounded-[14px] bg-panel px-[18px] pt-4 pb-3.5">
       <div className="flex items-center gap-[18px]">
         <DonutRing
           size={112}
@@ -125,6 +123,55 @@ export function CalculatorTotalCard({
         <span className={`text-2xl font-bold tabular-nums ${total === 0 ? 'text-text-subtle' : 'text-text'}`}>{formatMesoUnits(total)}</span>
       </div>
     </section>
+  )
+}
+
+/**
+ * 계산기 왼쪽 열의 캐릭터 카드. 보스 수입 페이지의 `ProfitRailCard` 와 같은 모양으로 초상 · 이름 · 금액 · 셰브런이고, 누르면 오른쪽 보스
+ * 카드가 이 캐릭터로 바뀐다. 초상의 링은 이 캐릭터가 고른 주간 보스 수를 12 칸에 채운다. 카드 버튼은 카드 전체를 덮는 뒤 층이다.
+ *
+ * @example <CalculatorCharacterCard character={{ name, imageUrl }} meso={total.meso} chosenBosses={board.countedBossesOf(ocid)} selected onSelect={select} />
+ */
+export function CalculatorCharacterCard({
+  character,
+  meso,
+  chosenBosses,
+  selected,
+  onSelect,
+}: {
+  readonly character: { readonly name: string; readonly imageUrl: string | null }
+  /** 이 캐릭터의 주간 수입 */
+  readonly meso: number
+  /** 12개 한도에 세는 고른 보스 수. 시즌 보스는 세지 않는다 */
+  readonly chosenBosses: number
+  readonly selected: boolean
+  readonly onSelect: () => void
+}) {
+  return (
+    <li className={`relative flex items-center gap-2.5 rounded-[16px] px-[13px] py-3 ${selected ? 'bg-accent-soft' : 'bg-panel'} ${selected ? '' : 'hover:bg-hover'}`}>
+      <button
+        type="button"
+        aria-label={`${character.name} 주간 수입 보기`}
+        aria-pressed={selected}
+        onClick={onSelect}
+        className="absolute inset-0 rounded-[inherit]"
+      />
+      <span className="pointer-events-none relative">
+        <CharacterPortrait
+          imageUrl={character.imageUrl}
+          name={character.name}
+          unavailable={false}
+          clears={{ cleared: chosenBosses, total: WEEKLY_BOSS_CLEAR_LIMIT, label: '주간' }}
+          ringLabel={`고른 주간 보스 ${chosenBosses} / ${WEEKLY_BOSS_CLEAR_LIMIT}`}
+        />
+      </span>
+      <span className="pointer-events-none relative min-w-0 flex-1 truncate text-sm font-bold text-text">{character.name}</span>
+      {/* 보스 수입 카드의 금액 칸과 같은 높이. 카드 높이가 두 페이지에서 같아야 한다 */}
+      <span className="pointer-events-none relative flex min-h-[46px] shrink-0 items-center">
+        <span className={`text-sm font-bold whitespace-nowrap tabular-nums ${meso === 0 ? 'text-text-subtle' : 'text-text'}`}>{formatMesoUnits(meso)}</span>
+      </span>
+      <ChevronRight size={18} strokeWidth={2} aria-hidden="true" className="pointer-events-none relative shrink-0 text-text-muted" />
+    </li>
   )
 }
 
@@ -197,66 +244,13 @@ export function CalcBossRow({
   )
 }
 
-/**
- * 보스 카드 `⋯` 메뉴의 항목. `스케줄러 데이터 가져오기` 와 빨간 `초기화` 이고, `초기화` 는 지울 보스가 있을 때만 선다.
- *
- * @example <CalculatorMenuItems canReset={bosses.length > 0} onImport={…} onReset={…} />
- */
-export function CalculatorMenuItems({ canReset, onImport, onReset }: { readonly canReset: boolean; readonly onImport: () => void; readonly onReset: () => void }) {
-  const item = 'flex h-10 w-full items-center rounded-[10px] px-3 text-left text-xs font-bold hover:bg-hover'
-  return (
-    <div role="menu" aria-label="보스 카드 메뉴" className="flex w-[172px] flex-col">
-      <button type="button" role="menuitem" onClick={onImport} className={`${item} text-text`}>
-        스케줄러 데이터 가져오기
-      </button>
-      {canReset ? (
-        <button type="button" role="menuitem" onClick={onReset} className={`${item} text-rise`}>
-          초기화
-        </button>
-      ) : null}
-    </div>
-  )
-}
-
-/** 보스 카드의 `⋯` 와 그 아래 팝오버 메뉴. 항목을 누르면 닫는다 */
-function BossCardMenu({ canReset, onImport, onReset }: { readonly canReset: boolean; readonly onImport: () => void; readonly onReset: () => void }) {
-  const { ref, rect, toggle, close } = usePopoverAnchor<HTMLButtonElement>()
-  return (
-    <>
-      <button
-        ref={ref}
-        type="button"
-        aria-label="더 보기"
-        aria-haspopup="menu"
-        aria-expanded={rect !== null}
-        onClick={toggle}
-        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-bg text-text-muted hover:bg-hover"
-      >
-        <Ellipsis size={14} strokeWidth={2.5} aria-hidden="true" />
-      </button>
-      {rect === null ? null : (
-        <AnchoredPopover anchor={ref} anchorRect={rect} align="end" label="보스 카드 메뉴" onClose={close} className="rounded-[16px] p-1.5">
-          <CalculatorMenuItems
-            canReset={canReset}
-            onImport={() => {
-              onImport()
-              close()
-            }}
-            onReset={() => {
-              onReset()
-              close()
-            }}
-          />
-        </AnchoredPopover>
-      )}
-    </>
-  )
-}
+/** 보스 카드 머리의 `accent-soft` 알약 버튼 */
+const HEAD_BUTTON = 'flex h-7 shrink-0 items-center rounded-full bg-accent-soft px-[11px] text-xs font-bold text-accent-ink hover:brightness-95'
 
 /**
  * 계산기 오른쪽 열의 보스 카드. 맨 위 줄은 고른 캐릭터의 얼굴 · `{이름} 주간 수입` · 그 합계다. 앱은 이 줄이 바닥 고정 영역에 있지만 웹은 바닥
- * 판을 두지 않아 카드 머리에 둔다. 그 아래 머리 줄은 보스가 없으면 안내 글, 있으면 `n / 12` 배지이고 오른쪽에 `보스 선택` · `⋯` 이다. 보스
- * 줄은 두 열로 놓는다.
+ * 판을 두지 않아 카드 머리에 둔다. 그 아래 머리 줄은 보스가 없으면 안내 글, 있으면 `n / 12` 배지이고 오른쪽에 `초기화` · `보스 선택` ·
+ * `스케줄러 데이터 가져오기` 다. `초기화` 는 지울 보스가 있을 때만 서고 묻지 않고 지운다. 보스 줄은 두 열로 놓는다.
  *
  * @example <CalculatorBossCard character={selected} total={board.selectedTotal} bosses={board.selectedBosses} … />
  */
@@ -288,7 +282,7 @@ export function CalculatorBossCard({
   readonly onOpenParty: (bossKey: string) => void
 }) {
   return (
-    <section aria-label={`${character.name} 보스`} className={`flex min-w-0 flex-1 flex-col rounded-[22px] bg-panel pb-1.5 ${CARD_LIFT}`}>
+    <section aria-label={`${character.name} 보스`} className="flex min-w-0 flex-1 flex-col rounded-[14px] bg-panel pb-1.5">
       <div className="flex items-center gap-2 px-4 pt-3.5 pb-2">
         <CharacterFace imageUrl={character.imageUrl} name={character.name} size={28} overFrame mirrored />
         <span className="truncate text-sm font-bold text-text">{`${character.name} 주간 수입`}</span>
@@ -304,14 +298,17 @@ export function CalculatorBossCard({
             </span>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onOpenPicker}
-          className="flex h-7 shrink-0 items-center rounded-full bg-accent-soft px-[11px] text-xs font-bold text-accent-ink hover:brightness-95"
-        >
+        {bosses.length === 0 ? null : (
+          <button type="button" onClick={onReset} className="flex h-7 shrink-0 items-center rounded-full bg-rise-soft px-[11px] text-xs font-bold text-rise hover:brightness-95">
+            초기화
+          </button>
+        )}
+        <button type="button" onClick={onOpenPicker} className={HEAD_BUTTON}>
           보스 선택
         </button>
-        <BossCardMenu canReset={bosses.length > 0} onImport={onImport} onReset={onReset} />
+        <button type="button" onClick={onImport} className={HEAD_BUTTON}>
+          스케줄러 데이터 가져오기
+        </button>
       </div>
       {bosses.length === 0 ? null : (
         <div className="grid grid-cols-2">

@@ -11,6 +11,7 @@ import { questMarkOf } from '@maple-routine/core/features/remaining-schedule/que
 import type { ChecklistBoss, ChecklistQuest } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
 import { CYCLE_LABEL } from '@maple-routine/core/features/schedule-alert/notification-text'
 import type { ScheduleRowView } from '@maple-routine/core/features/today/view-model'
+import { OVER_FRAME } from '@maple-routine/core/lib/face-crop'
 import { Check } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
@@ -22,12 +23,29 @@ import { BossIcon } from '../molecules/BossIcon'
 import { CharacterFace } from '../molecules/CharacterFace'
 import { QuestIcon } from '../molecules/QuestIcon'
 import { Segment } from '../molecules/Segment'
-import { WidgetPanel } from '../molecules/WidgetPanel'
+import { SideScroller } from '../molecules/SideScroller'
+import { WIDGET_PANEL_PADDING_X, WidgetPanel } from '../molecules/WidgetPanel'
 
 const CYCLES: readonly ScheduleCycle[] = ['daily', 'weekly', 'monthly']
 const ISSUE_LABEL = { unavailable: '조회 불가', failed: '동기화 실패' } as const
 /** 이만큼부터 캐릭터마다 세로 열이다. 하나 · 둘은 가로 줄로 넓게 쓴다 */
 const COLUMN_FROM = 3
+/** 한 번에 보이는 세로 열. 열 폭은 캐릭터 수와 상관없이 이만큼일 때의 폭이고, 넘치면 가로로 넘긴다 */
+const COLUMNS_SHOWN = 6
+/** 세로 열 사이. 띠의 `gap-2.5` 와 같아야 열 폭과 넘기는 폭이 열 경계에 맞는다 */
+const COLUMN_GAP = 10
+const COLUMN_WIDTH = `calc((100% - ${COLUMN_GAP * (COLUMNS_SHOWN - 1)}px) / ${COLUMNS_SHOWN})`
+/** 세로 열 머리의 얼굴 지름 */
+const COLUMN_FACE_SIZE = 32
+/** 세로 열 위끝에서 얼굴 원까지. 열의 `pt-2.5` 다 */
+const COLUMN_FACE_TOP = 10
+/** 열 위끝 위로 얼굴 머리가 나오는 높이. 오버 프레임은 원 위로 지름만큼 그린다 */
+const HEAD_ROOM = OVER_FRAME.top * COLUMN_FACE_SIZE - COLUMN_FACE_TOP
+
+/** 화살표 한 번에 넘기는 폭. 열 하나와 사이다 */
+function columnStep(track: HTMLElement): number {
+  return (track.clientWidth - COLUMN_GAP * (COLUMNS_SHOWN - 1)) / COLUMNS_SHOWN + COLUMN_GAP
+}
 
 function IssueBadge({ issue }: { readonly issue: keyof typeof ISSUE_LABEL }) {
   return <span className="shrink-0 rounded-full bg-rise-soft px-2 py-px text-xs font-bold whitespace-nowrap text-rise">{ISSUE_LABEL[issue]}</span>
@@ -97,13 +115,12 @@ function ColumnBosses({ section }: { readonly section: ChecklistSection<Checklis
   return (
     <div className="flex flex-col gap-1.5">
       <SectionLabel label="보스" section={section} spread />
+      {/* 이름이 열에 넘치면 이름만 다음 줄로 넘긴다. 말줄임으로 자르면 어느 보스인지 읽을 수 없다. */}
       {section.remaining.map((boss) => (
-        <div key={bossKeyOf(boss)} className="flex h-[34px] min-w-0 items-center gap-1.5">
-          <BossIcon bossKey={boss.bossKey} size={30} />
-          <span className="flex min-w-0 flex-1 flex-col items-start gap-px">
-            <DifficultyBadge difficulty={boss.difficulty} size="sm" />
-            <span className="w-full truncate text-xs font-bold text-text">{boss.name}</span>
-          </span>
+        <div key={bossKeyOf(boss)} className="flex min-h-6 min-w-0 items-center gap-1.5">
+          <BossIcon bossKey={boss.bossKey} size={24} />
+          <DifficultyBadge difficulty={boss.difficulty} size="sm" />
+          <span className="min-w-0 text-xs font-bold break-keep text-text">{boss.name}</span>
         </div>
       ))}
       {section.done.length === 0 ? null : (
@@ -120,16 +137,17 @@ function ColumnBosses({ section }: { readonly section: ChecklistSection<Checklis
   )
 }
 
-/** 캐릭터가 셋 이상일 때의 세로 열 */
+/** 캐릭터가 셋 이상일 때의 세로 열. 폭은 여섯 명일 때의 폭이다 */
 function CharacterColumn({ row, checklist }: { readonly row: ScheduleRowView; readonly checklist: CycleChecklist }) {
   const done = row.syncIssue === null && checklist.remainingCount === 0
   return (
     <article
       aria-label={row.characterName}
-      className={`flex min-w-0 flex-1 flex-col gap-[11px] self-stretch rounded-2xl px-2.5 pt-2.5 pb-[11px] ${done ? 'bg-success-soft' : 'bg-field'}`}
+      style={{ width: COLUMN_WIDTH }}
+      className={`flex shrink-0 flex-col gap-[11px] self-stretch rounded-2xl px-2.5 pt-2.5 pb-[11px] ${done ? 'bg-success-soft' : 'bg-field'}`}
     >
       <div className="flex items-center gap-[5px]">
-        <CharacterFace imageUrl={row.imageUrl} name={row.characterName} size={32} overFrame mirrored unavailable={row.syncIssue === 'unavailable'} />
+        <CharacterFace imageUrl={row.imageUrl} name={row.characterName} size={COLUMN_FACE_SIZE} overFrame mirrored unavailable={row.syncIssue === 'unavailable'} />
         <span className="flex min-w-0 items-center gap-[3px]">
           <WorldEmblem worldKey={row.worldKey} height={15} width={14} />
           <span className="truncate text-xs font-bold text-text">{row.characterName}</span>
@@ -249,8 +267,8 @@ function CharacterRow({ row, checklist }: { readonly row: ScheduleRowView; reado
 }
 
 /**
- * 남은 스케줄. `일일` · `주간` · `월간` 탭마다 캐릭터의 퀘스트와 보스를 끝낸 것까지 그린다. 캐릭터가 셋 이상이면 세로 열, 하나 · 둘이면
- * 가로 줄이다. 차례는 앱 위젯과 같다(실패가 맨 뒤 · 남은 수가 많은 순 · 캐릭터 관리 순서).
+ * 남은 스케줄. `일일` · `주간` · `월간` 탭마다 캐릭터의 퀘스트와 보스를 끝낸 것까지 그린다. 캐릭터가 셋 이상이면 여섯 명 폭의 세로 열이고
+ * 일곱 명부터 양옆 화살표로 넘긴다. 하나 · 둘이면 가로 줄이다. 차례는 앱 위젯과 같다(실패가 맨 뒤 · 남은 수가 많은 순 · 캐릭터 관리 순서).
  *
  * @example <RemainingScheduleWidget rows={view.schedule} />
  */
@@ -264,15 +282,28 @@ export function RemainingScheduleWidget({ rows, initialCycle = 'daily' }: { read
       trailing={<Segment label="남은 스케줄 주기" options={CYCLES} selected={cycle} onSelect={setCycle} labelOf={(one) => CYCLE_LABEL[one]} />}
     >
       {ordered.length === 0 ? <p className="text-xs text-text-muted">추적 중인 캐릭터가 없습니다</p> : null}
-      <div className={columns ? 'flex items-stretch gap-2.5' : 'flex flex-col gap-2'}>
-        {ordered.map((row) =>
-          columns ? (
+      {columns ? (
+        // 탭을 바꾸면 열 차례를 다시 세우므로 처음 자리로 돌아간다. 넘긴 자리를 두면 다른 캐릭터가 그 자리에 선다.
+        <SideScroller
+          labels={{ prev: '이전 캐릭터', next: '다음 캐릭터' }}
+          stepOf={columnStep}
+          startKey={cycle}
+          arrows={ordered.length > COLUMNS_SHOWN}
+          inset={WIDGET_PANEL_PADDING_X}
+          bleedTop={HEAD_ROOM}
+          className="flex items-stretch gap-2.5"
+        >
+          {ordered.map((row) => (
             <CharacterColumn key={row.ocid} row={row} checklist={cycleChecklistOf(row.checklist, cycle)} />
-          ) : (
+          ))}
+        </SideScroller>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {ordered.map((row) => (
             <CharacterRow key={row.ocid} row={row} checklist={cycleChecklistOf(row.checklist, cycle)} />
-          ),
-        )}
-      </div>
+          ))}
+        </div>
+      )}
     </WidgetPanel>
   )
 }

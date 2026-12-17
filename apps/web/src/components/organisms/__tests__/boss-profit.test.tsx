@@ -1,6 +1,6 @@
 // 웹 보스 수입. 앱과 같은 값(core `profit-view`)을 왼쪽 레일 카드 · 오른쪽 상세의 두 열 줄 · 요약 띠에 펼칠 때 웹에서 정한 것을 본다.
 // 고를 수 없는 카드, 키 없는 계정의 흐린 카드, 고가 드롭의 빛, 금액 위 칸과 상관없는 카드 높이, 금액 대신 서는 배지, 드롭 칩이 서는 조건,
-// 고칠 수 없는 파티 요약, 주차 줄의 상태, 캐릭터가 없을 때의 제목 줄이다.
+// 고칠 수 없는 파티 요약, 주차 줄의 상태, 캐릭터가 없을 때의 제목 줄, 상세 판 머리의 보스 관리 단추다.
 import type { CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
 import type { BossProfitWeeklySubtotal } from '@maple-routine/core/features/boss-profit/period-snapshot'
 import type { BossRowParty, CharacterCardFacts, PeriodSummaryFacts } from '@maple-routine/core/features/boss-profit/profit-view'
@@ -11,7 +11,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import { BossProfitBody, type BossProfitBodyState, type ProfitHeadView } from '../../templates/BossProfitBody'
 import { BossProfitRow, WeeklySubtotalRow } from '../BossProfitRows'
-import { ProfitRailCard } from '../ProfitCards'
+import { ProfitDetailCard, ProfitRailCard } from '../ProfitCards'
 import { ProfitSummaryBar } from '../ProfitSummaryBar'
 
 const noop = () => {}
@@ -77,7 +77,6 @@ const HEAD: ProfitHeadView = {
   onSelectTab: noop,
   period: { primary: '이번 주', secondary: '11.26 ~ 12.2', prev: STEP, next: { ...STEP, label: '다음' }, jumpForward: { ...STEP, label: '이번 주로' } },
   dropPrice: null,
-  onManage: noop,
 }
 
 function body(state: BossProfitBodyState, head: ProfitHeadView = HEAD): string {
@@ -221,15 +220,22 @@ describe('요약 띠', () => {
 describe('본문', () => {
   it('추적 캐릭터가 없으면 기간 · 탭 없이 제목과 고르러 가는 안내만 선다', () => {
     const markup = body({ kind: 'no-characters' })
-    expect(markup).toContain('href="/settings/app#characters"')
+    expect(markup).toContain('캐릭터 선택하러 가기</button>')
     expect(markup).not.toContain('role="radiogroup"')
     expect(markup).not.toContain('aria-label="이전"')
     expect(markup).not.toContain('보스 관리')
   })
 
-  it('고를 캐릭터가 없으면 보스 관리가 서지 않는다. 열 창의 캐릭터가 없다', () => {
-    expect(body({ kind: 'no-kills' })).toContain('보스 관리')
-    expect(body({ kind: 'no-kills' }, { ...HEAD, onManage: null })).not.toContain('보스 관리')
+  it('보스 관리는 제목 줄이 아니라 고른 캐릭터의 상세 판 머리에서 이름 뒤에 서는 단추다. 창을 열어 셰브런이 없다', () => {
+    expect(body({ kind: 'no-kills' })).not.toContain('보스 관리')
+    const detail = html(
+      <ProfitDetailCard group={GROUP} facts={facts()} issue={undefined} onManage={noop}>
+        {null}
+      </ProfitDetailCard>,
+    )
+    expect(detail).toMatch(/<button[^>]*>(?:(?!<\/button>).)*보스 관리<\/button>/)
+    expect(detail.indexOf('보스 관리')).toBeGreaterThan(detail.indexOf('<h2'))
+    expect(detail).not.toContain('lucide-chevron-right')
   })
 
   it('불러오지 못한 기간은 다시 시도가 서는 경고다', () => {

@@ -14,7 +14,6 @@ import { CharacterFace } from '../molecules/CharacterFace'
 import { EmptyState } from '../molecules/EmptyState'
 import { LoadingState } from '../molecules/LoadingState'
 import { BossPickerBody, BossPickerTray } from './BossPicker'
-import { CARD_LIFT } from './CalculatorCards'
 import { ModalFrame } from './ModalFrame'
 
 /** 창의 제목 줄. 굵은 18 제목과 오른쪽 위 X 다 */
@@ -115,7 +114,7 @@ export interface CalculatorRecordView {
   readonly totalMeso: number
 }
 
-/** 기록 줄. 연 기록은 `accent-soft` 판에 `열려 있음` 배지, 나머지는 `panel` 판 · 그림자다 */
+/** 기록 줄. 연 기록은 `accent-soft` 판에 `열려 있음` 배지, 나머지는 `panel` 판이다 */
 function RecordRow({
   record,
   opened,
@@ -129,8 +128,8 @@ function RecordRow({
 }) {
   const when = `${record.date} ${record.time}`
   return (
-    <div className={`flex items-center gap-1 rounded-[22px] py-1.5 pr-1.5 ${opened ? 'bg-accent-soft' : `bg-panel ${CARD_LIFT}`}`}>
-      <button type="button" aria-label={`${when} 기록 열기`} onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-2 rounded-[18px] py-2.5 pr-2 pl-[18px] text-left">
+    <div className={`flex items-center gap-1 rounded-[14px] py-1.5 pr-1.5 ${opened ? 'bg-accent-soft' : 'bg-panel'}`}>
+      <button type="button" aria-label={`${when} 기록 열기`} onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-2 rounded-[10px] py-2.5 pr-2 pl-[18px] text-left">
         <span className="flex items-center gap-2">
           <span className="text-sm font-bold text-text">{record.date}</span>
           <span className="text-xs text-text-muted tabular-nums">{record.time}</span>

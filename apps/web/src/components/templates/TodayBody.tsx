@@ -25,19 +25,22 @@ const MAPLE_IDS_PER_PAGE = 3
  *
  * 공유 컨텐츠와 결정석 판매는 같은 쪽을 함께 넘긴다. 같은 줄에 같은 메이플 ID 가 서게 하려는 것이다.
  *
- * @example <TodayBody view={view} fetchedAt={fetchedAt} party={shownOccurrences(view.nextParty, nowMs)} partyNowMs={nowMs} />
+ * @example <TodayBody view={view} fetchedAt={fetchedAt} party={shownOccurrences(view.nextParty, nowMs)} partyNowMs={nowMs} onOpenMotion={openMotion} />
  */
 export function TodayBody({
   view,
   fetchedAt,
   party,
   partyNowMs,
+  onOpenMotion,
 }: {
   readonly view: TodayViewModel
   readonly fetchedAt: string | null
   /** 그릴 파티 회차 */
   readonly party: readonly NextPartyView[]
   readonly partyNowMs: number
+  /** 인사 줄의 전신 그림 칸을 눌렀을 때 */
+  readonly onOpenMotion: () => void
 }) {
   const [page, setPage] = useState(0)
   const total = Math.max(view.sharedContentsByMapleId.length, view.crystalLimits.length)
@@ -52,6 +55,7 @@ export function TodayBody({
         fetchedAt={fetchedAt}
         dailyResetAtMs={view.resets.daily.atMs}
         weeklyResetAtMs={view.resets.weekly.atMs}
+        onOpenMotion={onOpenMotion}
       />
       <div className={TWO_THIRDS_ROW}>
         <SharedContentWidget

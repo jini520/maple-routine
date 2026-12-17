@@ -29,15 +29,14 @@ import { TrackingModeModal } from '../../../components/organisms/TrackingModeMod
 import { AppSettingsBody } from '../../../components/templates/AppSettingsBody'
 import { webAppInfoPort } from '../../../native/adapters/web-native'
 import { clearLocationHash, useLocationHash } from '../../../navigation/location-hash'
-import { ACCOUNT_MANAGE_HASH, CHARACTER_MANAGE_HASH } from '../../../navigation/settings-links'
+import { openCharacterManage } from '../../../features/session/character-manage-window'
+import { ACCOUNT_MANAGE_HASH } from '../../../navigation/settings-links'
 import { applyWebTheme, useDocumentTheme } from '../../../theme/web-theme'
 import { AccountManageHost } from './account-manage-host'
-import { CharactersHost } from './characters-host'
 import { MvpGradeSettingsHost } from './mvp-grade-settings-host'
 
 /** 지금 열린 창. 로그아웃 · 데이터 삭제 · 계정 삭제는 앱 정보 및 계정 창에서 열고, 닫으면 그 창으로 돌아간다 */
 type SettingsWindow =
-  | 'characters'
   | 'accounts'
   | 'theme'
   | 'trackingMode'
@@ -47,11 +46,9 @@ type SettingsWindow =
   | 'clearData'
   | 'deleteAccount'
 
-/** 주소의 꼬리로 여는 창. 캐릭터 관리는 다른 페이지의 링크가, 계정 관리는 넥슨 연동에서 돌아오는 주소가 연다 */
+/** 주소의 꼬리로 여는 창. 넥슨 연동에서 돌아오는 주소가 계정 관리를 연다 */
 function windowOfHash(hash: string): SettingsWindow | null {
-  if (hash === CHARACTER_MANAGE_HASH) return 'characters'
-  if (hash === ACCOUNT_MANAGE_HASH) return 'accounts'
-  return null
+  return hash === ACCOUNT_MANAGE_HASH ? 'accounts' : null
 }
 
 /**
@@ -60,7 +57,8 @@ function windowOfHash(hash: string): SettingsWindow | null {
  * 로그아웃 · 계정 삭제 · 데이터 삭제는 앱과 같은 core 함수를 부른다. 로그아웃하면 로그인해야 여는 이 주소에서 셸이 비로그인 홈으로
  * 보내고 로그인 창을 연다.
  *
- * `보스 관리` 는 창이 아니라 보스 스케줄러 페이지로 간다. 웹의 보스 관리 창은 그 페이지의 캐릭터 카드마다 있다.
+ * `보스 관리` 는 창이 아니라 보스 관리 페이지로 간다. 창은 판 · 상세 카드의 캐릭터만 다뤄 여기서 열 캐릭터가 없고, 페이지는 캐릭터를 고를 수 있다.
+ * `캐릭터 관리` 는 셸의 창을 연다. 다른 페이지의 입구도 같은 창을 보던 페이지 위에 연다.
  */
 export function SettingsHost() {
   const faq = useFaqSheet('app-settings')
@@ -159,15 +157,14 @@ export function SettingsHost() {
         trackingLabel={TRACKING_MODE_LABELS[mode]}
         themeLabel={WEB_THEME_LABELS[theme]}
         version={version}
-        onOpenCharacters={() => setOpen('characters')}
+        onOpenCharacters={openCharacterManage}
         onOpenAccounts={() => setOpen('accounts')}
-        onOpenBosses={() => router.push('/boss')}
+        onOpenBosses={() => router.push('/boss/manage')}
         onOpenTrackingMode={() => setOpen('trackingMode')}
         onOpenTheme={() => setOpen('theme')}
         onOpenMvpGrade={() => setOpen('mvpGrade')}
         onOpenAbout={() => setOpen('about')}
       />
-      {shown === 'characters' ? <CharactersHost onClose={close} /> : null}
       {/* 맡긴 것이 바뀌면 처음 설 창이 달라서 새로 세운다. */}
       {shown === 'accounts' ? <AccountManageHost key={requestKeyOf(accountRequest)} request={accountRequest} onClose={closeAccounts} /> : null}
       {shown === 'mvpGrade' ? <MvpGradeSettingsHost onClose={close} /> : null}

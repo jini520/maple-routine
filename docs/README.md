@@ -23,22 +23,22 @@ docs/
 
 | 카테고리 | 문서 | 다루는 것 | 결정 |
 |---|---|---|---|
-| `today` | [features/today.md](./features/today.md) | 첫 화면 위젯 격자 · 빠른 이동 · MASPI 위젯 · 대표 캐릭터 동작 · 웹 today 페이지 | [[ADR-058]] · [[ADR-089]] · [[ADR-147]] · [[ADR-335]] |
-| `content-scheduler` | [features/content-scheduler.md](./features/content-scheduler.md) | 일일 · 주간 컨텐츠와 메이플 ID 마다의 공유 컨텐츠 진행 · 웹 컨텐츠 스케줄러 페이지 | [[ADR-032]] · [[ADR-033]] · [[ADR-034]] · [[ADR-035]] · [[ADR-331]] · [[ADR-335]] |
-| `boss-scheduler` | [features/boss-scheduler.md](./features/boss-scheduler.md) | 보스 진행 · 파티 인원 · 보스 관리 · 웹 보스 스케줄러 페이지 | [[ADR-036]] · [[ADR-037]] · [[ADR-038]] · [[ADR-039]] · [[ADR-093]] · [[ADR-335]] |
-| `boss-profit` | [features/boss-profit.md](./features/boss-profit.md) | 보스 수익 기록과 기간 · 웹 보스 수입 페이지 | [[ADR-040]] · [[ADR-041]] · [[ADR-042]] · [[ADR-043]] · [[ADR-092]] · [[ADR-335]] |
-| `item-drop` | [features/item-drop.md](./features/item-drop.md) | 드롭 기록 · 판매 가격 · 연출 · 웹 드롭 기록 창 · 아이템 가격 입력 창 | [[ADR-044]] · [[ADR-045]] · [[ADR-335]] |
-| `cashbook` | [features/cashbook.md](./features/cashbook.md) | 수입 · 지출 캘린더와 손입력 · 웹 가계부 페이지 | [[ADR-046]] · [[ADR-047]] · [[ADR-048]] · [[ADR-049]] · [[ADR-095]] · [[ADR-100]] · [[ADR-117]] · [[ADR-137]] · [[ADR-160]] · [[ADR-161]] · [[ADR-335]] |
-| `stats` | [features/stats.md](./features/stats.md) | 기간별 수익 · 지출 통계 · 웹 통계 페이지 | [[ADR-002]] · [[ADR-335]] |
-| `inventory` | [features/inventory.md](./features/inventory.md) | 팔지 않고 가진 아이템 · 판매 · 수정 · 삭제 · 넣기 · 웹 인벤토리 창 | [[ADR-209]] · [[ADR-335]] |
-| `trade-history` | [features/trade-history.md](./features/trade-history.md) | 아이템을 사고판 기록의 목록 · 필터 · 상세 시트 · 웹 거래 내역 페이지 | [[ADR-228]] · [[ADR-335]] |
-| `party-appointments` | [features/party-appointments.md](./features/party-appointments.md) | 파티 일정과 알림 · 웹 파티 스케줄 페이지 | [[ADR-051]] · [[ADR-335]] |
-| `utility` | [features/utility.md](./features/utility.md) | 도구 목록 · MASPI · 판매 분배금 계산기 · 주간 보스 수입 계산기 · 웹 유틸리티 홈 · 판매 분배금 계산기 · MASPI · 주간 보스 수입 계산기 페이지 | [[ADR-001]] · [[ADR-074]] · [[ADR-071]] · [[ADR-335]] |
+| `today` | [features/today.md](./features/today.md) | 첫 화면 위젯 격자 · 빠른 이동 · MASPI 위젯 · 대표 캐릭터 동작 · 웹 today 페이지 | [[ADR-058]] · [[ADR-089]] · [[ADR-147]] · [[ADR-335]] · [[ADR-396]] |
+| `content-scheduler` | [features/content-scheduler.md](./features/content-scheduler.md) | 일일 · 주간 컨텐츠와 메이플 ID 마다의 공유 컨텐츠 진행 · 웹 컨텐츠 스케줄러 페이지 | [[ADR-032]] · [[ADR-033]] · [[ADR-034]] · [[ADR-035]] · [[ADR-331]] · [[ADR-335]] · [[ADR-493]] |
+| `boss-scheduler` | [features/boss-scheduler.md](./features/boss-scheduler.md) | 보스 진행 · 파티 인원 · 보스 관리 · 웹 보스 스케줄러 페이지 | [[ADR-036]] · [[ADR-037]] · [[ADR-038]] · [[ADR-039]] · [[ADR-093]] · [[ADR-335]] · [[ADR-364]] |
+| `boss-profit` | [features/boss-profit.md](./features/boss-profit.md) | 보스 수익 기록과 기간 · 웹 보스 수입 페이지 | [[ADR-040]] · [[ADR-041]] · [[ADR-042]] · [[ADR-043]] · [[ADR-092]] · [[ADR-335]] · [[ADR-400]] |
+| `item-drop` | [features/item-drop.md](./features/item-drop.md) | 드롭 기록 · 판매 가격 · 연출 · 웹 드롭 기록 창 · 아이템 가격 입력 창 | [[ADR-044]] · [[ADR-045]] · [[ADR-335]] · [[ADR-400]] |
+| `cashbook` | [features/cashbook.md](./features/cashbook.md) | 수입 · 지출 캘린더와 손입력 · 웹 가계부 페이지 | [[ADR-046]] · [[ADR-047]] · [[ADR-048]] · [[ADR-049]] · [[ADR-095]] · [[ADR-100]] · [[ADR-117]] · [[ADR-137]] · [[ADR-160]] · [[ADR-161]] · [[ADR-335]] · [[ADR-404]] |
+| `stats` | [features/stats.md](./features/stats.md) | 기간별 수익 · 지출 통계 · 웹 통계 페이지 | [[ADR-002]] · [[ADR-335]] · [[ADR-412]] |
+| `inventory` | [features/inventory.md](./features/inventory.md) | 팔지 않고 가진 아이템 · 판매 · 수정 · 삭제 · 넣기 · 웹 인벤토리 창 | [[ADR-209]] · [[ADR-335]] · [[ADR-422]] |
+| `trade-history` | [features/trade-history.md](./features/trade-history.md) | 아이템을 사고판 기록의 목록 · 필터 · 상세 시트 · 웹 거래 내역 페이지 | [[ADR-228]] · [[ADR-335]] · [[ADR-411]] |
+| `party-appointments` | [features/party-appointments.md](./features/party-appointments.md) | 파티 일정과 알림 · 웹 파티 스케줄 페이지 | [[ADR-051]] · [[ADR-335]] · [[ADR-459]] |
+| `utility` | [features/utility.md](./features/utility.md) | 도구 목록 · MASPI · 판매 분배금 계산기 · 주간 보스 수입 계산기 · 웹 유틸리티 홈 · 판매 분배금 계산기 · MASPI · 주간 보스 수입 계산기 페이지 | [[ADR-001]] · [[ADR-074]] · [[ADR-071]] · [[ADR-335]] · [[ADR-350]] |
 | `mvp-grade` | [features/mvp-grade.md](./features/mvp-grade.md) | MVP 등급과 수수료 | [[ADR-050]] |
 | `character` | [features/character.md](./features/character.md) | 추적 캐릭터 · 캐릭터 관리 · 선택 · 초상화 | [[ADR-028]] · [[ADR-029]] · [[ADR-030]] · [[ADR-031]] |
-| `auth` | [features/auth.md](./features/auth.md) | API 키 · 넥슨 로그인 · 로그인 뒤 기록 받기 모달 · 웹 로그인 창 · 인증 알림 창 | [[ADR-024]] · [[ADR-025]] · [[ADR-307]] · [[ADR-335]] |
-| `app-entry` | [features/app-entry.md](./features/app-entry.md) | 온보딩 · 첫 화면 · 웹 비로그인 홈 · 웹 부팅 · 주소 막기 · 온보딩 창 · 휴대폰 기록 먼저 올리기 · 이전 기기 기록 먼저 올리기 | [[ADR-026]] · [[ADR-027]] · [[ADR-099]] · [[ADR-307]] · [[ADR-335]] |
-| `settings` | [features/settings.md](./features/settings.md) | 더보기 · 설정 · 데이터 삭제 · 웹 더보기 페이지 · 개발 노트 · 문의 창 | [[ADR-052]] · [[ADR-053]] · [[ADR-335]] |
+| `auth` | [features/auth.md](./features/auth.md) | API 키 · 넥슨 로그인 · 로그인 뒤 기록 받기 모달 · 웹 로그인 창 · 인증 알림 창 | [[ADR-024]] · [[ADR-025]] · [[ADR-307]] · [[ADR-335]] · [[ADR-427]] |
+| `app-entry` | [features/app-entry.md](./features/app-entry.md) | 온보딩 · 첫 화면 · 웹 비로그인 홈 · 웹 부팅 · 주소 막기 · 온보딩 창 · 휴대폰 기록 먼저 올리기 · 이전 기기 기록 먼저 올리기 | [[ADR-026]] · [[ADR-027]] · [[ADR-099]] · [[ADR-307]] · [[ADR-335]] · [[ADR-458]] · [[ADR-427]] |
+| `settings` | [features/settings.md](./features/settings.md) | 더보기 · 설정 · 데이터 삭제 · 웹 더보기 페이지 · 개발 노트 · 문의 창 | [[ADR-052]] · [[ADR-053]] · [[ADR-335]] · [[ADR-416]] |
 | `theme` | [features/theme.md](./features/theme.md) | 테마 · 색 토큰 · 배경 그림 | [[ADR-054]] · [[ADR-055]] |
 | `notice` | [features/notice.md](./features/notice.md) | 운영자 공지 · 넥슨 공지 · 웹 공지 줄 · 소식 창 | [[ADR-057]] · [[ADR-335]] |
 | `notifications` | [features/notifications.md](./features/notifications.md) | 로컬 알림 · 공지 푸시 | [[ADR-056]] |

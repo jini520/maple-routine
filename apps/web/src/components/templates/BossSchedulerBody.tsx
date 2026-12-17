@@ -1,14 +1,13 @@
 'use client'
 
 import { BOSS_CARD_STATUS_LABEL, type BossCardStatus, type WeeklySeasonState } from '@maple-routine/core/features/boss-scheduler/boss-cards'
-import { bossPortraitArt } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitTileArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { PartyFilter } from '@maple-routine/core/features/boss-scheduler/store'
 import type { BossCycle, BossDifficulty } from '@maple-routine/core/types'
 import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import { Leaf, ListChecks, SlidersHorizontal, Users } from 'lucide-react'
-import Link from 'next/link'
 
-import { CHARACTER_MANAGE_HREF } from '../../navigation/settings-links'
+import { openCharacterManage } from '../../features/session/character-manage-window'
 import { DifficultyBadge } from '../atoms/DifficultyBadge'
 import { IconBadge } from '../atoms/IconBadge'
 import { Spinner } from '../atoms/Spinner'
@@ -27,6 +26,8 @@ import {
 
 const FILTERS: readonly PartyFilter[] = ['all', 'solo', 'party']
 const FILTER_LABELS: Record<PartyFilter, string> = { all: '전체', solo: '솔로', party: '파티' }
+/** 판의 묶음 차례. core 목록은 앱처럼 월간이 앞이지만 웹 페이지는 주간을 앞에 둔다 */
+const SECTION_ORDER: readonly BossCycle[] = ['weekly', 'monthly']
 
 /** 보스 타일 하나 */
 export interface BossRowView {
@@ -40,7 +41,7 @@ export interface BossRowView {
   readonly editable: boolean
 }
 
-/** 판 안 묶음 하나(`월간` · `주간`) */
+/** 판 안 묶음 하나(`주간` · `월간`) */
 export interface BossSectionView {
   readonly cycle: BossCycle
   readonly label: string
@@ -94,7 +95,12 @@ function SeasonBadge({ state }: { readonly state: WeeklySeasonState }) {
   )
 }
 
-function NoCharacters() {
+/**
+ * 추적 캐릭터가 없을 때의 전체 폭 안내. 보스 스케줄러와 보스 관리 페이지가 같은 안내를 쓴다.
+ *
+ * @example {state.kind === 'no-characters' ? <BossNoCharacters /> : null}
+ */
+export function BossNoCharacters() {
   return (
     <div className="flex items-center gap-[13px] rounded-[24px] bg-panel p-[22px]">
       <IconBadge icon={Leaf} tone="accent" size={48} />
@@ -102,14 +108,23 @@ function NoCharacters() {
         <p className="text-sm font-bold text-text">표시할 캐릭터가 없습니다</p>
         <p className="text-xs text-text-muted">캐릭터를 선택하면 주간·월간 보스 스케줄을 확인할 수 있습니다</p>
       </div>
-      <Link href={CHARACTER_MANAGE_HREF} className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent">
+      <button
+        type="button"
+        onClick={openCharacterManage}
+        className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent"
+      >
         캐릭터 선택하기
-      </Link>
+      </button>
     </div>
   )
 }
 
-function Loading() {
+/**
+ * 추적 목록이나 첫 조회를 기다리는 동안의 판. 보스 스케줄러와 보스 관리 페이지가 같은 판을 쓴다.
+ *
+ * @example {state.kind === 'loading' ? <BossLoading /> : null}
+ */
+export function BossLoading() {
   return (
     <div className="flex flex-col items-center gap-3 rounded-[24px] bg-panel px-4 py-8">
       <Spinner />
@@ -127,8 +142,8 @@ function BossTile({ row, onEdit }: { readonly row: BossRowView; readonly onEdit:
   const party = row.partySize !== undefined && row.partySize > 1 ? row.partySize : null
   return (
     <ScheduleTile
-      art={bossPortraitArt(row.portraitAssetId)}
-      mark={row.status === 'complete' ? { tone: 'complete', label: BOSS_CARD_STATUS_LABEL.complete } : null}
+      art={bossPortraitTileArt(row.portraitAssetId)}
+      complete={row.status === 'complete'}
       meta={
         <>
           {word === null ? null : <TileWord label={word} />}
@@ -152,7 +167,7 @@ function CardBody({ body, onEditBoss }: { readonly body: BossCardBodyView; reado
     case 'list':
       return (
         <TileGroups>
-          {body.sections.map((section) => (
+          {[...body.sections].sort((a, b) => SECTION_ORDER.indexOf(a.cycle) - SECTION_ORDER.indexOf(b.cycle)).map((section) => (
             <TileGroup
               key={section.cycle}
               label={section.label}
@@ -175,7 +190,7 @@ function CardBody({ body, onEditBoss }: { readonly body: BossCardBodyView; reado
 }
 
 /**
- * 보스 스케줄러 본문. 앱의 `BossScreen` 과 같은 필터(`전체 · 솔로 · 파티`)와 같은 목록이다. 앱은 레일에서 고른 캐릭터 하나를 보이지만, 웹은
+ * 보스 스케줄러 본문. 앱의 `BossScreen` 과 같은 필터(`전체 · 솔로 · 파티`)와 같은 목록이고, 묶음만 `주간` 을 앞에 둔다. 앱은 레일에서 고른 캐릭터 하나를 보이지만, 웹은
  * 넓은 화면을 살려 모든 캐릭터를 가로 한 줄 판으로 한 번에 위에서 아래로 쌓는다.
  *
  * @example <BossSchedulerBody faq={faq} caption={caption} filter={filter} onSelectFilter={setFilter} state={state} onManage={open} onEditBoss={edit} />
@@ -207,8 +222,8 @@ export function BossSchedulerBody({
           <Segment label="파티 필터" size="lg" options={FILTERS} selected={filter} onSelect={onSelectFilter} labelOf={(value) => FILTER_LABELS[value]} />
         ) : null}
       </PageTitleRow>
-      {state.kind === 'loading' ? <Loading /> : null}
-      {state.kind === 'no-characters' ? <NoCharacters /> : null}
+      {state.kind === 'loading' ? <BossLoading /> : null}
+      {state.kind === 'no-characters' ? <BossNoCharacters /> : null}
       {state.kind === 'cards' ? (
         <div className="flex flex-col gap-4">
           {state.cards.map((card) => (

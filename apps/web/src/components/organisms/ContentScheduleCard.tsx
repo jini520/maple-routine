@@ -1,4 +1,4 @@
-import { contentArtOf } from '@maple-routine/core/features/content-scheduler/content-art'
+import { contentTileArtOf } from '@maple-routine/core/features/content-scheduler/content-art'
 import { dailyContentCompletion, weeklyContentCompletion } from '@maple-routine/core/features/content-scheduler/content-completion'
 import type { ScheduledContent } from '@maple-routine/core/features/content-scheduler/content-groups'
 import type { ContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
@@ -12,26 +12,23 @@ import { contentTileNameOf } from '@maple-routine/core/features/content-schedule
 import type { ReactNode } from 'react'
 
 import { imageSrc } from '../../lib/image-ref'
-import { ScheduleTile, TileNameLine, TileNumber, TileWord, type TileMark } from '../molecules/ScheduleTile'
+import { ScheduleTile, TileNameLine, TileNumber, TileWord } from '../molecules/ScheduleTile'
 import { TileGroup, TileGroups, type CharacterCardHeadView } from './ScheduleCard'
 
-/** 글자 대신 모서리나 무표시로 보이는 상태. 타일은 이 글자를 쓰지 않는다 */
-const MARKED_LABELS = new Set(Object.values(QUEST_STATE_BADGES).map((badge) => badge.label))
-const COMPLETE_MARK: TileMark = { tone: 'complete', label: QUEST_STATE_BADGES[2].label }
-const ACTIVE_MARK: TileMark = { tone: 'active', label: QUEST_STATE_BADGES[1].label }
+/** 퀘스트 상태(`완료` · `진행 중` · `시작 안함`). 타일은 이 글자를 쓰지 않고, 완료만 `CLEAR` 로 보인다 */
+const QUEST_STATE_LABELS = new Set(Object.values(QUEST_STATE_BADGES).map((badge) => badge.label))
 
 /** 숫자로 시작하는 배지(`7/14` · `2400점` · `61층` · `2회 완료`)를 숫자와 단위로 나눈다 */
 const NUMBER_LABEL = /^(\d+)(.*)$/
 
 /**
- * 배지를 타일의 오른쪽 위 글자와 모서리로. 완료는 core 완료 판정을 따라서 다 찬 횟수 · 점수 · 층도 완료다. 그래야 묶음 제목의 완료 수와
- * 흐린 타일 수가 같다. `진행 불가` · `마감` 타일은 완료로 세지 않아 모서리가 없다.
+ * 배지를 타일의 오른쪽 위 글자와 완료로. 완료는 core 완료 판정을 따라서 다 찬 횟수 · 점수 · 층도 완료다. 그래야 묶음 제목의 완료 수와
+ * 흐린 타일 수가 같다. `진행 불가` · `마감` 타일은 완료로 세지 않아 `CLEAR` 가 없다.
  */
-function tileStateOf(badge: ContentBadge | null, complete: boolean): { readonly mark: TileMark | null; readonly meta: ReactNode } {
+function tileStateOf(badge: ContentBadge | null, completed: boolean): { readonly complete: boolean; readonly meta: ReactNode } {
   const number = badge === null ? null : NUMBER_LABEL.exec(badge.label)
-  if (badge !== null && number === null && !MARKED_LABELS.has(badge.label)) return { mark: null, meta: <TileWord label={badge.label} /> }
-  const mark = complete ? COMPLETE_MARK : badge?.label === ACTIVE_MARK.label ? ACTIVE_MARK : null
-  return { mark, meta: number === null ? null : <TileNumber value={number[1]} unit={number[2]} /> }
+  if (badge !== null && number === null && !QUEST_STATE_LABELS.has(badge.label)) return { complete: false, meta: <TileWord label={badge.label} /> }
+  return { complete: completed, meta: number === null ? null : <TileNumber value={number[1]} unit={number[2]} /> }
 }
 
 function ContentTile({ item, list }: { readonly item: ScheduledContent; readonly list: ContentList }) {
@@ -39,14 +36,14 @@ function ContentTile({ item, list }: { readonly item: ScheduledContent; readonly
     item.section === 'daily'
       ? dailyContentStatus(item.content, list.characterLevel)
       : weeklyContentStatus(item.content, list.characterLevel, item.content.contentKey !== null && list.closedKeys.has(item.content.contentKey))
-  const complete = (item.section === 'daily' ? dailyContentCompletion(item.content) : weeklyContentCompletion(item.content)) === 'complete'
-  const { mark, meta } = tileStateOf(status.badge, complete)
-  const art = status.illustrated ? contentArtOf(item.content.contentKey) : null
+  const completed = (item.section === 'daily' ? dailyContentCompletion(item.content) : weeklyContentCompletion(item.content)) === 'complete'
+  const { complete, meta } = tileStateOf(status.badge, completed)
+  const art = status.illustrated ? contentTileArtOf(item.content.contentKey) : null
   const { region, title } = contentTileNameOf(item.content.contentKey, status.name)
   const icon =
     art?.iconUrl == null ? null : <img src={imageSrc(art.iconUrl)} alt="" aria-hidden="true" className="size-4 shrink-0 rounded-[3.2px] object-contain" />
   return (
-    <ScheduleTile art={art === null ? null : { image: art.source, crop: art.crop }} mark={mark} meta={meta}>
+    <ScheduleTile art={art === null ? null : { image: art.source, crop: art.crop }} complete={complete} meta={meta}>
       {region === null ? (
         <TileNameLine lead={icon}>{title}</TileNameLine>
       ) : (
@@ -62,7 +59,7 @@ function ContentTile({ item, list }: { readonly item: ScheduledContent; readonly
 }
 
 /**
- * 한 판의 묶음 줄. 묶음마다 제목 줄과 두 줄로 놓은 컨텐츠 타일이다.
+ * 한 판의 묶음 줄. 묶음마다 제목 줄과 한 줄이나 두 줄로 놓은 컨텐츠 타일이다.
  *
  * @example <ContentGroups list={list} />
  */

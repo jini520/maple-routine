@@ -3,10 +3,9 @@
 import type { BossCycle } from '@maple-routine/core/types'
 import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import { AlertTriangle, Leaf, type LucideIcon } from 'lucide-react'
-import Link from 'next/link'
 import type { ComponentType, ReactNode } from 'react'
 
-import { CHARACTER_MANAGE_HREF } from '../../navigation/settings-links'
+import { openCharacterManage } from '../../features/session/character-manage-window'
 import { IconBadge, type IconBadgeTone } from '../atoms/IconBadge'
 import { ProfitIcon } from '../atoms/icons'
 import { Spinner } from '../atoms/Spinner'
@@ -17,7 +16,7 @@ import { PageTitleRow } from '../organisms/PageTitleRow'
 const TABS: readonly BossCycle[] = ['weekly', 'monthly']
 const TAB_LABELS: Record<BossCycle, string> = { weekly: '주간', monthly: '월간' }
 
-/** 제목 줄의 값. 기간 스테퍼 · 아이템 가격 입력 · 보스 관리 · 주간/월간 탭이다 */
+/** 제목 줄의 값. 기간 스테퍼 · 아이템 가격 입력 · 주간/월간 탭이다 */
 export interface ProfitHeadView {
   readonly tab: BossCycle
   readonly onSelectTab: (tab: BossCycle) => void
@@ -30,8 +29,6 @@ export interface ProfitHeadView {
   }
   /** 아이템 가격 입력 창을 여는 버튼(`DropPriceButton`) 자리. 주간 탭에만 서고 월간 탭이면 `null` 이다 */
   readonly dropPrice: ReactNode
-  /** 고른 캐릭터의 보스 관리 창을 여는 일. 고를 수 있는 캐릭터가 없으면 `null` 이고 버튼이 서지 않는다 */
-  readonly onManage: (() => void) | null
 }
 
 /**
@@ -86,9 +83,13 @@ function StateBody({ state }: { readonly state: Exclude<BossProfitBodyState, { k
           title="추적 중인 캐릭터가 없습니다"
           description="설정에서 캐릭터를 선택하면 수입 현황을 확인할 수 있습니다"
           action={
-            <Link href={CHARACTER_MANAGE_HREF} className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent">
+            <button
+              type="button"
+              onClick={openCharacterManage}
+              className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent"
+            >
               캐릭터 선택하러 가기
-            </Link>
+            </button>
           }
         />
       )
@@ -122,7 +123,7 @@ function StateBody({ state }: { readonly state: Exclude<BossProfitBodyState, { k
  * 보스 수입 본문. 앱의 `BossProfitScreen` 과 같은 값 · 같은 흐름이다. 앱은 캐릭터 카드를 펼쳐 보스 줄을 보지만, 웹은 넓은 화면을 살려 왼쪽
  * 레일에서 캐릭터를 고르고 오른쪽 상세에 그 캐릭터의 줄을 두 열로 펼친다.
  *
- * 제목 줄은 제목 · 기간 스테퍼 · (빈자리) · 아이템 가격 입력 · 보스 관리 · 주간/월간 탭이다. 추적 캐릭터가 없으면 제목만 선다. 고를 기간이 없다.
+ * 제목 줄은 제목 · 기간 스테퍼 · (빈자리) · 아이템 가격 입력 · 주간/월간 탭이다. 추적 캐릭터가 없으면 제목만 선다. 고를 기간이 없다.
  *
  * @example <BossProfitBody faq={faq} caption={caption} head={head} state={state} />
  */
@@ -151,11 +152,6 @@ export function BossProfitBody({
           lead={<PeriodStepper size="sm" {...head.period} />}
         >
           {head.dropPrice}
-          {head.onManage === null ? null : (
-            <button type="button" onClick={head.onManage} className="shrink-0 text-11 font-bold whitespace-nowrap text-text-muted hover:text-text">
-              보스 관리
-            </button>
-          )}
           <Segment label="보스 수입 주기" size="md" options={TABS} selected={head.tab} onSelect={head.onSelectTab} labelOf={(tab) => TAB_LABELS[tab]} />
         </PageTitleRow>
       )}

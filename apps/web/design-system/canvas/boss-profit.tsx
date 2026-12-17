@@ -390,7 +390,7 @@ function stateOf(view: ProfitView): BossProfitBodyState {
     )),
     detail:
       shown === null ? null : (
-        <ProfitDetailCard group={shown.group} facts={shown.facts} issue={shown.issue}>
+        <ProfitDetailCard group={shown.group} facts={shown.facts} issue={shown.issue} onManage={noop}>
           {detailSections(view, shown.group, shown.issue === 'unavailable')}
         </ProfitDetailCard>
       ),
@@ -412,7 +412,6 @@ export function ProfitPage({
   const faq = useFaqSheet('profit')
   const label = formatBossProfitPeriodLabel(view.tab, view.periodKey, NOW)
   const weeklyTab = view.tab === 'weekly'
-  const hasCard = view.status === null && factsOf(view).shown !== null
   const unpriced = Object.values(view.dropsByRowKey)
     .flat()
     .filter((drop) => drop.priceState === undefined).length
@@ -432,7 +431,6 @@ export function ProfitPage({
             jumpForward: { label: weeklyTab ? '이번 주로 이동' : '이번 달로 이동', disabled: true, onClick: noop },
           },
           dropPrice: weeklyTab ? <DropPriceButton unpriced={unpriced} onClick={noop} /> : null,
-          onManage: hasCard ? noop : null,
         }}
         state={stateOf(view)}
       />

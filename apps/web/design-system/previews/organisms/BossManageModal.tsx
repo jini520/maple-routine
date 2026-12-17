@@ -7,7 +7,12 @@ import { activeBossesInSection, activeDifficultiesNow, WEEKLY_BOSS_CLEAR_LIMIT, 
 import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
 import type { BossDifficulty } from '@maple-routine/core/types'
 
-import { BossManageWindow, type BossManageSectionView } from '../../../src/components/organisms/BossManageModal'
+import {
+  BossManageContent,
+  BossManageWindow,
+  UnsavedBossManageNotice,
+  type BossManageSectionView,
+} from '../../../src/components/organisms/BossManageModal'
 import type { Cards } from '../../card'
 import { ADELE, demoPartySize } from '../../demo'
 
@@ -115,6 +120,16 @@ function sectionsOf(mode: TrackingMode): BossManageSectionView[] {
 }
 
 export const cards = {
+  BossManageContent: {
+    height: 1120,
+    width: 820,
+    render: () => (
+      // 보스 관리 페이지의 오른쪽 판 안처럼 판 위에 놓는다
+      <div className="flex w-[780px] flex-col gap-4 rounded-[24px] bg-panel p-[22px]">
+        <BossManageContent head={HEAD} showAll={null} sections={sectionsOf('manual')} onToggle={noop} onSelectDifficulty={noop} onEditParty={noop} />
+      </div>
+    ),
+  },
   BossManageWindow: {
     height: 900,
     width: 800,
@@ -132,6 +147,10 @@ export const cards = {
         onClose={noop}
       />
     ),
+  },
+  UnsavedBossManageNotice: {
+    height: 320,
+    render: () => <UnsavedBossManageNotice saving={false} onSave={noop} onDiscard={noop} onCancel={noop} />,
   },
   BossManageModal: {
     height: 900,

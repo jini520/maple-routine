@@ -1,7 +1,9 @@
 // 웹 보스 스케줄러. 앱과 같은 목록 계산(core `boss-cards` · `manage-list`)을 캐릭터마다 가로 한 줄 판과 720 관리 창에 펼칠 때 웹에서 정한
-// 것을 본다. 보스 타일의 인원 큰 숫자 · `마감` 글자 · 완료 모서리 · 난이도 배지 크기, 판의 세 가지 안내, 관리 창의 고른 수 배지 · 흐린 줄 ·
-// 자동 모드의 `모든 보스 보기`, 파티 인원 창의 분배 방식마다 서는 줄, 관리 창이 스토어 · 쿼리 없이 배선이 넘긴 값으로 그리는 것이다.
+// 것을 본다. 판의 묶음 차례, 보스 타일의 인원 큰 숫자 · `마감` 글자 · 완료 `CLEAR` · 난이도 배지 크기, 판의 세 가지 안내, 관리 창의 고른
+// 수 배지 · 흐린 줄 · 자동 모드의 `모든 보스 보기`, 파티 인원 창의 분배 방식마다 서는 줄, 관리 창이 스토어 · 쿼리 없이 배선이 넘긴 값으로
+// 그리는 것과, 보스 관리 페이지의 왼쪽 캐릭터 카드 · 오른쪽 판 · 상태별 본문이다.
 import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
+import { assetFilesTable } from '@maple-routine/core/lib/assets/asset-files'
 import type { PartyShares } from '@maple-routine/core/lib/boss/party-shares'
 import type { BossPartyShareColumns } from '@maple-routine/core/storage/boss-party-settings'
 import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
@@ -10,6 +12,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import { Switch } from '../../atoms/Switch'
 import { BossSchedulerBody, type BossCardBodyView, type BossRowView, type BossSchedulerState } from '../../templates/BossSchedulerBody'
+import { BossManageBody, type BossManagePageState } from '../../templates/BossManageBody'
 import { BossManageModal, BossManageWindow, type BossManageRowView, type BossManageSectionView, type BossManageSource } from '../BossManageModal'
 import { PartySizeModal } from '../PartySizeModal'
 
@@ -61,25 +64,53 @@ describe('보스 타일', () => {
     expect(tiles([{ partySize: 1 }])).not.toContain('>인</span>')
   })
 
-  it('마감은 모서리 없는 흐린 글자이고, 인원과 함께면 인원 왼쪽이다. 초록으로 칠하면 잡은 것으로 읽힌다', () => {
+  it('마감은 `CLEAR` 없는 흐린 글자이고, 인원과 함께면 인원 왼쪽이다. 초록으로 칠하면 잡은 것으로 읽힌다', () => {
     const markup = tiles([{ status: 'closed', partySize: 3 }])
     expect(markup).toContain('마감')
-    expect(markup).not.toContain('aria-label="완료"')
-    expect(markup).not.toContain('bg-media-done-ink')
+    expect(markup).not.toContain('CLEAR')
     expect(markup.indexOf('마감')).toBeLessThan(markup.indexOf('>3</span>'))
   })
 
-  it('완료는 초록 모서리이고 그림과 글자를 흐린다', () => {
-    const markup = tiles([{ status: 'complete' }])
-    expect(markup).toContain('aria-label="완료"')
-    expect(markup).toContain('bg-media-done-ink')
-    expect(markup).toContain('opacity-45')
+  it('완료는 왼쪽 위에 `완료` 로 읽히는 Kalam `CLEAR` 를 두고 그림을 14%, 글자를 45% 로 흐린다. 완료 아닌 타일은 표시가 없고 그림을 흐리지 않으며, 오른쪽 위 인원 뒤에 그늘을 깐다', () => {
+    const fixture = assetFilesTable.get()
+    const sha = 'f'.repeat(64)
+    const tile = { id: 'cut:boss_portrait_tile:lotus-art', file: `${sha}.webp`, sha256: sha, sizeBytes: 10, width: 408, height: 222 }
+    assetFilesTable.set({ updatedAt: 't', files: [], webFiles: [tile] })
+    const artClass = (markup: string) => /<span aria-hidden="true" class="([^"]*)" style="background-image/.exec(markup)?.[1]
+    try {
+      const complete = tiles([{ status: 'complete', portraitAssetId: 'lotus-art' }])
+      expect(complete).toMatch(/<span role="img" aria-label="완료" class="[^"]*font-clear[^"]*text-media-clear[^"]*">CLEAR<\/span>/)
+      expect(complete).toContain('opacity-45')
+      expect(artClass(complete)).toContain('opacity-[.14]')
+      const open = tiles([{ status: null, portraitAssetId: 'lotus-art' }])
+      expect(open).not.toContain('CLEAR')
+      expect(open).not.toContain('opacity-45')
+      expect(artClass(open)).toBe('absolute inset-0')
+      expect(open).toMatch(/<span aria-hidden="true" class="absolute inset-0" style="background:radial-gradient\(ellipse 90px 46px at 100% 0%/)
+    } finally {
+      assetFilesTable.set(fixture)
+    }
   })
 
   it('난이도 배지는 가장 작은 `xs` 이고 이름은 넘치면 말줄임표다', () => {
     const markup = tiles([{}])
     expect(markup).toContain('text-chip-xs')
     expect(markup).toContain('truncate')
+  })
+
+  // 카드 줄의 280 × 56 그림을 타일에 덮으면 가운데만 보여 얼굴을 옮길 수 없다. 관리 화면에서 타일 모양으로 맞춘 그림을 깐다.
+  it('타일은 서버가 타일 모양으로 자른 그림을 깔고, 카드 줄 그림은 쓰지 않는다', () => {
+    const fixture = assetFilesTable.get()
+    const sha = (seed: string) => seed.repeat(64)
+    const asset = (id: string, seed: string) => ({ id, file: `${sha(seed)}.webp`, sha256: sha(seed), sizeBytes: 10, width: 408, height: 222 })
+    assetFilesTable.set({ updatedAt: 't', files: [asset('cut:boss_portrait:lotus-art', 'b')], webFiles: [asset('cut:boss_portrait_tile:lotus-art', 'f')] })
+    try {
+      const markup = tiles([{ portraitAssetId: 'lotus-art' }])
+      expect(markup).toContain(`${sha('f')}.webp`)
+      expect(markup).not.toContain(`${sha('b')}.webp`)
+    } finally {
+      assetFilesTable.set(fixture)
+    }
   })
 
   it('보스 표에 없는 보스의 타일은 누를 수 없다. 파티 설정을 저장할 key 가 없다', () => {
@@ -93,7 +124,7 @@ describe('본문', () => {
   it('카드가 있으면 전체 · 솔로 · 파티 필터가 서고, 캐릭터가 없으면 필터 없이 고르러 가는 안내다', () => {
     expect(body(card({ kind: 'pending' }))).toContain('role="radiogroup"')
     const empty = body({ kind: 'no-characters' })
-    expect(empty).toContain('href="/settings/app#characters"')
+    expect(empty).toContain('캐릭터 선택하기</button>')
     expect(empty).not.toContain('role="radiogroup"')
   })
 
@@ -101,6 +132,21 @@ describe('본문', () => {
     const markup = body(card({ kind: 'unavailable' }))
     expect(markup).not.toContain('추적할 보스가 없습니다')
     expect(markup).toContain('보스 관리')
+  })
+
+  it('판의 묶음은 core 가 준 차례(월간 → 주간)와 관계없이 주간 · 월간 차례다', () => {
+    const row: BossRowView = { key: 'row', name: '스우', difficulty: 'hard', portraitAssetId: null, partySize: undefined, status: null, editable: true }
+    const markup = body(
+      card({
+        kind: 'list',
+        sections: [
+          { cycle: 'monthly', label: '월간', count: null, season: null, rows: [{ ...row, key: 'black-mage', name: '검은 마법사' }] },
+          { cycle: 'weekly', label: '주간', count: '0/12', season: null, rows: [row] },
+        ],
+      }),
+    )
+    expect(markup.indexOf('>주간</span>')).toBeGreaterThan(-1)
+    expect(markup.indexOf('>주간</span>')).toBeLessThan(markup.indexOf('>월간</span>'))
   })
 
   it('주간 제목 끝에 처치 수와 시즌 배지가 선다', () => {
@@ -281,5 +327,40 @@ describe('보스 관리 창의 값', () => {
     const markup = html(<BossManageModal ocid="adele" source={source('auto')} onClose={noop} />)
     expect(markup).toContain('모든 보스 보기')
     expect(markup).not.toContain('1/12')
+  })
+})
+
+describe('보스 관리 페이지', () => {
+  const characters = [
+    { ocid: 'adele', name: '아델', level: 298, imageUrl: null, worldKey: null, unavailable: false },
+    { ocid: 'kang', name: '강은호', level: 299, imageUrl: null, worldKey: null, unavailable: false },
+  ]
+  const page = (state: BossManagePageState) => html(<BossManageBody faq={null} state={state} />)
+  const ready = (canSave: boolean): BossManagePageState => ({
+    kind: 'ready',
+    characters,
+    selectedOcid: 'kang',
+    onSelect: noop,
+    panel: <p>관리 목록</p>,
+    save: { canSave, saving: false, onSave: noop },
+  })
+
+  it('왼쪽에 추적 캐릭터 카드를 차례로 쌓고 고른 카드만 눌린 상태다. 오른쪽 판에 관리 목록과 바닥 저장이 선다', () => {
+    const markup = page(ready(true))
+    expect(markup).toContain('>보스 관리</h1>')
+    expect(markup.indexOf('아델')).toBeLessThan(markup.indexOf('강은호'))
+    expect(markup).toContain('aria-label="강은호 보스 관리" aria-pressed="true"')
+    expect(markup).toContain('aria-label="아델 보스 관리" aria-pressed="false"')
+    expect(markup.indexOf('관리 목록')).toBeLessThan(markup.lastIndexOf('저장'))
+  })
+
+  it('바꾼 것이 없으면 저장을 누를 수 없다', () => {
+    expect(page(ready(false))).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*저장/)
+    expect(page(ready(true))).not.toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*저장/)
+  })
+
+  it('추적 캐릭터가 없으면 고르러 가는 안내이고, 불러오는 동안은 불러오는 판이다', () => {
+    expect(page({ kind: 'no-characters' })).toContain('캐릭터 선택하기</button>')
+    expect(page({ kind: 'loading' })).toContain('불러오고 있어요')
   })
 })

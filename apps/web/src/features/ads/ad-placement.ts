@@ -25,9 +25,9 @@ export const AD_PATHS: readonly string[] = [
 
 /**
  * 광고를 띄우지 않는 페이지. 넥슨 로그인에서 돌아오는 페이지는 주소에 로그인을 마무리하는 값이 실려 와 광고 스크립트가 읽을 수 있고,
- * 설정은 AdSense 정책이 광고를 막는 조작 화면이다.
+ * 설정 · 보스 관리는 AdSense 정책이 광고를 막는 조작 화면이다.
  */
-export const AD_FREE_PATHS: readonly string[] = ['/auth/nexon', '/settings/app']
+export const AD_FREE_PATHS: readonly string[] = ['/auth/nexon', '/settings/app', '/boss/manage']
 
 /** 여백 광고를 띄우지 않는 페이지. 파티 스케줄 보드의 넘기기 화살표가 본문 밖 16~56 에 서서 여백 광고와 겹친다 */
 const MARGIN_AD_FREE_PATHS: readonly string[] = ['/appointments']

@@ -5,7 +5,7 @@ import { useReducedMotion } from 'react-native-reanimated'
 import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
 import { useRetryAfterFailure } from '../../../hooks/useRetryAfterFailure'
 import type { FigureMotion, LookAction, LookFrame } from '@maple-routine/core/types/figure-motion'
-import { figureFrames, planFigureSteps, type FigureStep } from './figure-motion'
+import { figureFrames, planFigureSteps, type FigureStep } from '@maple-routine/core/features/figure-motion/steps'
 
 /**
  * 프레임 그림의 캐시. 받은 그림을 기기 디스크에 남긴다.

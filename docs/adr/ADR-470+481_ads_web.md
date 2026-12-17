@@ -1,4 +1,4 @@
-# ADR-470 웹 광고
+# ADR-470+481 웹 광고
 
 > ⚪ 미구현
 > 관련 소스: `apps/web/src/features/ads/ad-config.ts`(환경 변수 · 광고 스크립트 주소 · `ads.txt` 내용) · `apps/web/src/features/ads/ad-placement.ts`(광고를 띄우는 페이지 · 여백 광고 크기) · `apps/web/src/components/atoms/AdUnit.tsx` · `apps/web/src/app/site-ads.tsx` · `apps/web/src/components/templates/PageFrame.tsx` 의 `banner` · `rails` · `apps/web/src/app/ads.txt/route.ts` · `apps/web/scripts/check-export.mjs` 의 `AD_PAGES` · `apps/web/.env.example`
@@ -40,12 +40,14 @@
   광고 대행사 Venatus 를 거친다. 세 사이트의 `ads.txt` 가 모두 `managerdomain=venatus.com` 이다. 대행사는 심사에 트래픽을 보는데
   웹은 아직 열지 않았고, 대행사의 스크립트를 실으면 결정 1 의 허락을 넓혀야 한다.
 
-### 결정 3. `/auth/nexon` · 설정(`/settings/app`) · 창(모달) 안에는 광고를 띄우지 않는다 (Claude 가 정함 2026-12-10)
+### 결정 3. `/auth/nexon` · 설정(`/settings/app`) · 보스 관리(`/boss/manage`) · 창(모달) 안에는 광고를 띄우지 않는다 (Claude 가 정함 2026-12-10 · 2026-12-16)
 
 - `/auth/nexon` 은 주소에 넥슨 로그인을 마무리하는 `receipt` 가 실려 온다([[ADR-307]] 결정 12). 페이지가 주소에서 지우기 전에 광고
   스크립트가 돌면 그 값을 읽을 수 있다. 그래서 이 페이지는 광고 스크립트를 싣지 않는다.
 - 설정은 행마다 지금 값을 보이고 설정 창을 여는 페이지다. AdSense 정책은 이동이나 조작에 쓰는 화면에 광고를 두지 못하게 한다
   (정책 `answer/11112688`). 더보기(`/settings`)는 소식과 개발 노트를 읽는 페이지라 광고를 띄운다.
+- 보스 관리(`/boss/manage`)는 추적할 보스와 파티 인원을 고르고 저장하는 조작 화면이라 설정과 같은 까닭으로 띄우지 않는다. 앱의 설정 아래
+  화면이고, 웹에서도 같은 목록을 창으로 열 때는 광고가 없다([[ADR-364]] 결정 1).
 - 창은 잠깐 떠서 일을 하는 곳이라 광고 자리로 두지 않는다.
 - 광고를 띄우는 페이지는 목록(`AD_PATHS`)으로 적고, 목록에 없는 주소에는 띄우지 않는다. 없는 주소에서 나오는 404 페이지가 그렇다.
   AdSense 정책은 오류 페이지에 광고를 두지 못하게 한다(정책 `answer/11112688`). 띄우지 않는 쪽을 적는 목록으로 두면 새 페이지와
@@ -138,3 +140,4 @@
 
 - ADR-470 (2026-12-10): 처음 작성. 사용자가 광고를 모든 페이지에 싣는 것, 웹 첫 출시에 함께 내는 것, 광고 자리, 동영상 광고를
   내지 않는 것을 골랐다. 구현하며 결정 3 에 광고를 띄우는 페이지를 목록으로 적는 것을, 결정 7 에 광고 요청이 실패할 때를 더했다(#1434). 처리방침 2.1 을 올리며 결정 5 · 6 을 고쳤다(사용자 확인 2026-12-10, #1434)
+- ADR-481 (2026-12-16): 결정 3 의 광고를 띄우지 않는 페이지에 새 보스 관리 페이지(`/boss/manage`)를 더했다(Claude 가 정함, #1576)

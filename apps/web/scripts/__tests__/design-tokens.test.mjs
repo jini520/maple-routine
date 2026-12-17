@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 
-import { USAGE, buildWebTokens, packageFile } from '../design-tokens.mjs'
+import { FONT_FILES, USAGE, buildWebTokens, packageFile } from '../design-tokens.mjs'
 
 const WEB_ROOT = path.join(__dirname, '..', '..')
 const GLOBALS = readFileSync(path.join(WEB_ROOT, 'src', 'app', 'globals.css'), 'utf8')
@@ -67,9 +67,9 @@ describe('이름', () => {
 })
 
 describe('글자', () => {
-  it('웹 Tailwind 설정의 크기마다 굵기 셋을 모두 둔다', () => {
+  it('웹 Tailwind 설정의 크기마다 굵기 셋을 모두 Pretendard 로 둔다', () => {
     const { theme } = require('./tailwind.config.cjs')
-    const styles = tokens.type.groups.flatMap((group) => group.styles)
+    const styles = tokens.type.groups.filter((group) => group.family === 'sans').flatMap((group) => group.styles)
 
     expect(styles).toHaveLength(Object.keys(theme.fontSize).length * Object.keys(theme.fontWeight).length)
     for (const [size, [fontSize, { lineHeight }]] of Object.entries(theme.fontSize)) {
@@ -79,15 +79,26 @@ describe('글자', () => {
     }
   })
 
-  // 웹은 가변 글꼴 하나를 쓴다. 굵기 범위가 패키지 CSS 와 다르면 아티팩트가 그 굵기를 다른 글꼴로 대신 그린다
-  it('글꼴 파일이 있고 굵기 범위가 웹이 쓰는 Pretendard CSS 와 같다', () => {
-    const css = readFileSync(packageFile(WEB_ROOT, 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'), 'utf8')
-    const [font] = tokens.type.fonts
+  // 웹은 본문의 Pretendard 가변 글꼴과 스케줄러 타일 `CLEAR` 의 Kalam 굵게를 쓴다. 굵기가 패키지 CSS 와 다르면 아티팩트가 그 굵기를
+  // 다른 글꼴로 대신 그린다
+  it('글꼴 파일이 있고 굵기가 웹이 가져오는 패키지 CSS 와 같다', () => {
+    const sansCss = readFileSync(packageFile(WEB_ROOT, 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'), 'utf8')
+    const clearCss = readFileSync(packageFile(WEB_ROOT, '@fontsource/kalam/latin-700.css'), 'utf8')
+    const [sans, clear] = tokens.type.fonts
 
-    expect(tokens.type.fonts).toHaveLength(1)
-    expect(font.weight).toBe(/font-weight:\s*([\d ]+);/.exec(css)[1])
-    expect(existsSync(packageFile(WEB_ROOT, `pretendard/dist/web/variable/woff2/${path.basename(font.file)}`))).toBe(true)
-    expect(tokens.type.families.sans).toContain(`'${font.family}'`)
+    expect(tokens.type.fonts).toHaveLength(2)
+    expect(sans.weight).toBe(/font-weight:\s*([\d ]+);/.exec(sansCss)[1])
+    expect(clear.weight).toBe(/font-weight:\s*(\d+);/.exec(clearCss)[1])
+    for (const font of tokens.type.fonts) expect([font.file, existsSync(packageFile(WEB_ROOT, FONT_FILES[font.file]))]).toEqual([font.file, true])
+    expect(tokens.type.families.sans).toContain(`'${sans.family}'`)
+    expect(tokens.type.families.clear).toContain(`'${clear.family}'`)
+    expect(GLOBALS).toContain("@import '@fontsource/kalam/latin-700.css';")
+  })
+
+  it('`CLEAR` 글자 스타일은 Kalam 으로 위젯 큰 값과 같은 크기 · 굵기다', () => {
+    const group = tokens.type.groups.find((candidate) => candidate.family === 'clear')
+
+    expect(group?.styles.map((item) => [item.usage, item.fontSize, item.fontWeight])).toEqual([['`text-base font-bold font-clear`', '16px', 700]])
   })
 })
 
