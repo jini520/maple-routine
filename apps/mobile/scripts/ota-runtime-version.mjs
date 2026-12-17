@@ -84,10 +84,8 @@ export const PINNED_RUNTIME_VERSIONS = {
  * 두 스토어의 게시 시점이 다르다.
  */
 export const IN_REVIEW_RUNTIME_VERSIONS = {
-  // 1.1.0(iOS 빌드 19 · Android versionCode 27). 빌드한 2026-12-16 에 api 주소의 서버 목록(DB 박스)에도 손으로 더했다(#1568).
-  // 바이너리에서 읽은 값이다. 플랫폼마다 게시를 조회로 확인하면 비운다.
-  ios: ['a8184eccfb3b61a0f3724de169ee2b12bf360f32'],
-  android: ['16ab9d47a4a2bbb4dcc59eec9540621b0f4d1fec'],
+  ios: [],
+  android: [],
 }
 
 /**
