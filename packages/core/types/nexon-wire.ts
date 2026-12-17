@@ -51,7 +51,8 @@ export type NexonRawDifficulty = 'easy' | 'normal' | 'hard' | 'chaos' | 'extreme
 export type NexonRawBossCycle = 'bossDaily' | 'bossWeekly' | 'bossMonthly'
 
 export interface NexonDailyContentWire {
-  content_name: string
+  /** 이름. 줄에 따라 `null`. */
+  content_name: string | null
   type: 'contents' | 'quest'
   registration_flag: 'true' | 'false'
   now_count: number
@@ -60,7 +61,8 @@ export interface NexonDailyContentWire {
 }
 
 export interface NexonWeeklyContentWire {
-  content_name: string
+  /** 이름. 줄에 따라 `null`. */
+  content_name: string | null
   type: 'contents' | 'quest'
   registration_flag: 'true' | 'false'
   now_count: number
@@ -69,7 +71,8 @@ export interface NexonWeeklyContentWire {
 }
 
 export interface NexonBossContentWire {
-  content_name: string
+  /** 이름. 줄에 따라 `null`. */
+  content_name: string | null
   difficulty: NexonRawDifficulty
   cycle: NexonRawBossCycle
   registration_flag: 'true' | 'false'
