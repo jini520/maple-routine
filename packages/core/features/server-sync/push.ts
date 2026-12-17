@@ -61,7 +61,13 @@ const FIRST_UPLOAD_GAP_MS = 1_000
 /**
  * 처음 올리기 경로로 보내는 표. 서버 `SYNC_IMPORT_TABLES` 와 같다. 처음 올리기 줄의 대부분이라 서버가 한 문장으로 여러 줄을 넣는다.
  */
-const IMPORT_TABLES: readonly SyncImportTable[] = ['enhancementTotals', 'enhancementSettledDays', 'rememberedLevels', 'bossProfitEntries']
+const IMPORT_TABLES: readonly SyncImportTable[] = [
+  'enhancementTotals',
+  'enhancementSettledDays',
+  'rememberedLevels',
+  'bossProfitEntries',
+  'cashbookEntries',
+]
 
 /** 처음 올리기 경로의 한 요청에 싣는 줄 수. 서버 `IMPORT_ROW_LIMIT` 과 같다. 넘으면 요청 전체가 400 이다. */
 const IMPORT_ROW_LIMIT = 1_000
