@@ -21,7 +21,10 @@ echo "올린다 → $HOST:$DEST"
 rsync -az --delete --stats dist-site/ "$HOST:$DEST" | grep -E "Number of files|Total transferred"
 
 echo "확인 (info)"
-for p in / /privacy /support /api-key /app-ads.txt /robots.txt /sitemap.xml; do
+# info 의 / 는 nginx 가 웹 홈으로 301 한다. 301 과 넘기는 주소를 찍는다.
+code=$(curl -s --max-time 15 -o /dev/null -w '%{http_code} %{redirect_url}' "https://info.mapleroutine.store/")
+printf '  %-14s %s\n' "/" "$code"
+for p in /privacy /support /api-key /app-ads.txt /robots.txt /sitemap.xml; do
   code=$(curl -sL --max-time 15 -o /dev/null -w '%{http_code}' "https://info.mapleroutine.store$p")
   printf '  %-14s %s\n' "$p" "$code"
 done
