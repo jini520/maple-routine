@@ -1,7 +1,7 @@
 # ADR-147+252+464+507 진입 버튼과 대표 캐릭터의 움직임
 
 > 🟢 유효
-> 관련 소스: `app/boss-profit/DropPriceFab.tsx` · `app/boss-profit/drop-price-fab-motion.ts` · `app/today/CharacterManageButton.tsx` · `app/today/widgets/RepresentativeCharacterWidget.tsx` · `app/today/widgets/figure-motion.ts` · `app/today/widgets/useFigureStep.ts` · `app/today/widgets/RepresentativeFigure.tsx` · `app/today/FigureMotionSheet.tsx` · `features/figure-motion/` · `storage/figure-motions.ts` · `types/figure-motion.ts` · `lib/character-look.ts` · `native/image-cache.ts` · `hooks/useAppFocused.ts` · `hooks/useRetryAfterFailure.ts`
+> 관련 소스: `app/boss-profit/DropPriceFab.tsx` · `app/boss-profit/drop-price-fab-motion.ts` · `app/today/CharacterManageButton.tsx` · `app/today/widgets/RepresentativeCharacterWidget.tsx` · `app/today/widgets/figure-motion.ts` · `app/today/widgets/useFigureStep.ts` · `app/today/widgets/RepresentativeFigure.tsx` · `app/today/FigureMotionSheet.tsx` · `features/figure-motion/` · `storage/figure-motions.ts` · `types/figure-motion.ts` · `lib/character-look.ts` · `native/adapters/rn-image-cache.ts` · `hooks/useAppFocused.ts` · `hooks/useRetryAfterFailure.ts`
 
 ## 배경
 
@@ -117,7 +117,7 @@
 - 받기 전에 디스크에 있는 프레임의 크기를 본다. 300×300 이 아니면 지우고 받을 목록에 넣는다.
 - 받은 뒤에도 같은 방법으로 본다. 하나라도 300×300 이 아니면 그 그림을 지우고 못 받은 것으로 친다. 그러면 결정 5 의 때에 다시
   받고, 그동안 위젯은 기본 그림 한 장이다. 넥슨이 계속 빈 그림을 주면 기본 그림 한 장으로 남는다.
-- 그 주소의 캐시 파일을 직접 지운다(`native/image-cache.ts`). `expo-image` 에는 주소 하나의 그림만 지우는 함수가 없다. 안드로이드의
+- 그 주소의 캐시 파일을 직접 지운다(`native/adapters/rn-image-cache.ts`). `expo-image` 에는 주소 하나의 그림만 지우는 함수가 없다. 안드로이드의
   `Image.prefetch` 는 디스크에 있는 그림을 다시 받지 않아서, 남겨 두면 다시 받아도 같은 빈 그림이 나온다. 시트의 칸도 디스크의
   그림을 그리므로, 지워야 칸에 빈 그림이 서지 않는다.
 - 크기는 그림을 풀지 않고 캐시 파일의 PNG 머리에서 읽는다. 앱을 켤 때마다 시트의 칸 그림 약 150장까지 보므로, 그림을 풀어서

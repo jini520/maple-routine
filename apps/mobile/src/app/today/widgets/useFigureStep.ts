@@ -5,7 +5,7 @@ import { useReducedMotion } from 'react-native-reanimated'
 import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
 import { FIGURE_SOURCE_SIZE } from '@maple-routine/core/lib/figure-crop'
 import { useRetryAfterFailure } from '../../../hooks/useRetryAfterFailure'
-import { checkCachedImages } from '../../../native/image-cache'
+import { checkCachedImages } from '../../../native/adapters/rn-image-cache'
 import type { FigureMotion, LookAction, LookFrame } from '@maple-routine/core/types/figure-motion'
 import { figureFrames, planFigureSteps, type FigureStep } from './figure-motion'
 

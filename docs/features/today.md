@@ -59,7 +59,7 @@ core 소스(`packages/core/`)
 | `app/today/NexonLinkButton.tsx` | 캐릭터 관리 버튼 왼쪽의 `넥슨 ID 연동하기`. 넥슨 로그인이 없을 때만 보이고, 누르면 연동 시트를 연다([[ADR-025]] 결정 6) |
 | `app/today/widgets/figure-motion.ts` · `useFigureStep.ts` · `RepresentativeFigure.tsx` | 대표 캐릭터 위젯의 전신 그림이 움직이는 값 · 받을 그림([[ADR-147]]) |
 | `app/today/FigureMotionSheet.tsx` | 대표 캐릭터 동작 시트([[ADR-147]] 결정 7 ~ 9) |
-| `native/image-cache.ts` | 디스크 캐시에 남은 그림의 크기를 보고, 크기가 다른 그림을 지운다. 대표 캐릭터 프레임이 넥슨의 빈 그림을 거를 때 쓴다([[ADR-507]] 결정 6) |
+| `native/adapters/rn-image-cache.ts` | 디스크 캐시에 남은 그림의 크기를 보고, 크기가 다른 그림을 지운다. 대표 캐릭터 프레임이 넥슨의 빈 그림을 거를 때 쓴다([[ADR-507]] 결정 6) |
 
 웹 소스(`apps/web/src/`)
 
