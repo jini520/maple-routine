@@ -34,7 +34,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/page.tsx` | 비로그인 홈. 본문 템플릿 `LandingBody` 를 그린다. 접근이 열림이면 그리지 않는다 |
+| `app/page.tsx` · `home-host.tsx` | 비로그인 홈. 페이지는 검색 정보와 앱 소개(구조화 데이터)를 HTML 에 굽고([[ADR-307]] 결정 15), `home-host.tsx` 가 본문 템플릿 `LandingBody` 를 그린다. 접근이 열림이면 본문을 그리지 않는다 |
 | `components/templates/LandingBody.tsx` | 머리 · 기능 · 소식 · 유틸리티 블록을 56 간격으로 쌓는다 |
 | `components/organisms/LandingHero.tsx` · `LandingFeatures.tsx` · `LandingTools.tsx` | 머리 · 기능 셋 · 유틸리티 카드 셋. 카드는 유틸리티 홈과 같은 `molecules/ToolCard.tsx` 이고, 이름 · 설명 · 색은 앱 유틸리티 탭과 함께 쓰는 `packages/core/constants/tool-cards.ts` 다 |
 | `components/organisms/LandingNotices.tsx` · `LandingBanners.tsx` | 공지 세 칸 · 이벤트 · 캐시샵 배너([features/notice.md](./notice.md) 의 `## 웹`) |

@@ -6,6 +6,7 @@ import { PageFrame } from '../components/templates/PageFrame'
 import { SIGNED_IN_BOOT_SCRIPT } from '../features/session/signed-in-boot'
 import { AD_CONFIG } from '../features/ads/ad-config'
 import { NoticeFeedProvider } from '../features/notices/NoticeFeedProvider'
+import { SEARCH_VERIFICATION, SHARED_OPEN_GRAPH, SITE_NAME, SITE_ORIGIN } from '../navigation/seo'
 import { THEME_BOOT_SCRIPT } from '../theme/theme-boot'
 import { SiteAdBanner, SiteAdRails, SiteAdScript } from './site-ads'
 import { SiteFooter } from './site-footer'
@@ -17,7 +18,11 @@ import { WebShell } from './web-shell'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: { default: '메이플 루틴', template: '%s · 메이플 루틴' },
+  metadataBase: new URL(SITE_ORIGIN),
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  openGraph: SHARED_OPEN_GRAPH,
+  twitter: { card: 'summary_large_image' },
+  verification: SEARCH_VERIFICATION,
 }
 
 /**

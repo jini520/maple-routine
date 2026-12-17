@@ -1,7 +1,7 @@
 # ADR-458 PC 웹 비로그인 홈
 
 > ⚪ 미구현
-> 관련 소스: `apps/web/src/app/page.tsx`. 지금 그림은 화면 캔버스의 `Web/비로그인` 페이지에 있다
+> 관련 소스: `apps/web/src/app/page.tsx` · `apps/web/src/app/home-host.tsx`. 지금 그림은 화면 캔버스의 `Web/비로그인` 페이지에 있다
 
 ## 배경
 

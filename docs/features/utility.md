@@ -87,8 +87,9 @@ core 소스(`packages/core/`)
 1. core `constants/tool-cards.ts` 에 이름 · 색 · 설명
 2. 앱: `routes.ts` 의 `ROUTE_TABLE` 에 한 줄(`origin: 'rn'`), `RootNavigator.tsx` 의 `STACK_SCREENS` 에 한 줄, `UtilityScreen.tsx` 에
    카드 하나와 그림 크기(`TOOLS`), `assets/utility/` 에 그림
-3. 웹: `navigation/menu.ts` 의 `utility` 묶음에 2차 메뉴 한 줄, `app/utility/` 에 페이지, `molecules/ToolCard.tsx` 의 `TOOL_LINKS` 에 주소와
-   그림 자리, `UtilityHomeBody.tsx` 의 분류에 카드 하나
+3. 웹: `navigation/menu.ts` 의 `utility` 묶음에 2차 메뉴 한 줄, `app/utility/` 에 페이지(검색 정보는 `pageMetadata` 에 카드 설명을 넘긴다),
+   `navigation/seo.ts` 의 `INDEXED_PATHS` 에 주소, `molecules/ToolCard.tsx` 의 `TOOL_LINKS` 에 주소와 그림 자리, `UtilityHomeBody.tsx` 의
+   분류에 카드 하나
 4. 이 문서와 ADR
 
 ## MASPI

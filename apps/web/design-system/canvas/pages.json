@@ -9,10 +9,12 @@
     "site-footer.tsx",
     "site-ads.tsx",
     "ads.txt/route.ts",
+    "robots.ts",
+    "sitemap.ts",
     "inventory/account-actions.tsx"
   ],
   "pages": {
-    "Web/비로그인": { "file": "landing", "owns": ["page.tsx"] },
+    "Web/비로그인": { "file": "landing", "owns": ["page.tsx", "home-host.tsx"] },
     "Web/진입": { "file": "entry", "owns": ["auth/", "mvp-grade/", "onboarding/"] },
     "Web/today": { "file": "today", "owns": ["today/"] },
     "Web/파티 스케줄": { "file": "party-appointments", "owns": ["appointments/"] },
