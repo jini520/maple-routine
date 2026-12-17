@@ -506,6 +506,22 @@ describe('처음 올리기 경로', () => {
     expect(h.sent.map(ids)).toEqual([['entry-new'], ['drop-1']])
   })
 
+  // 가계부 기록도 처음 올리기 줄이 많은 표다. 인벤토리 줄은 가계부 품목이 가리켜 가계부 앞 요청으로 올린다.
+  it('가계부 기록의 처음 올리기 줄도 이 경로로 보내고, 인벤토리 줄은 그 앞에 올리기로 보낸다', async () => {
+    const h = harness({
+      entries: [
+        entry('cashbookEntries', 'cash-1', 0, QUEUED_AT),
+        entry('inventoryItems', 'inv-1', 0, QUEUED_AT),
+        entry('cashbookEntries', 'cash-2', 0, QUEUED_AT),
+      ],
+    })
+
+    await pushServerSync({ firstQueuedAt: QUEUED_AT }, h.deps)
+
+    expect(h.events).toEqual(['send 1', 'import cashbookEntries 2'])
+    expect(h.imported[0]!.rows.map((row) => row.id)).toEqual(['cash-1', 'cash-2'])
+  })
+
   it('한 요청에 한 표의 줄을 1,000줄 · 본문 256KB 까지 싣는다', async () => {
     // 굳은 날의 줄은 짧아 1,000줄이 256KB 안에 든다. 합계의 줄은 길어 본문 한도에서 먼저 끊긴다.
     const many = harness({ entries: Array.from({ length: 1500 }, (_, i) => entry('enhancementSettledDays', `day-${i}`, 0, QUEUED_AT)) })
