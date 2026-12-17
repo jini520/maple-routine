@@ -4,7 +4,7 @@
  * ```
  * 대기 줄을 서버 표 차례 · 넣은 차례로 늘어놓는다
  *   원본을 읽어 서버 칸으로 바꾼다. 메이플 ID 를 모르면 두고, 보낼 것이 없으면 대기 줄만 지운다
- *   처음 올리기 경로의 세 표의 처음 올리기 줄 → 한 표의 줄만 1,000줄 · 256KB 까지 묶어 처음 올리기 경로로
+ *   처음 올리기 경로의 표의 처음 올리기 줄 → 한 표의 줄만 1,000줄 · 256KB 까지 묶어 처음 올리기 경로로
  *   그 밖의 줄 → 100건 · 256KB 까지, 가리키는 표와 가리켜지는 표는 따로 묶어 올리기로
  * 보낸다. 처음 올리기의 줄을 실은 올리기 요청은 앞 요청과 1초 띄운다
  *   처음 올리기 경로가 503 → Retry-After 만큼, 없으면 늘려 가는 폭에서 무작위로 기다려 같은 줄을 다시 보낸다
@@ -61,7 +61,7 @@ const FIRST_UPLOAD_GAP_MS = 1_000
 /**
  * 처음 올리기 경로로 보내는 표. 서버 `SYNC_IMPORT_TABLES` 와 같다. 처음 올리기 줄의 대부분이라 서버가 한 문장으로 여러 줄을 넣는다.
  */
-const IMPORT_TABLES: readonly SyncImportTable[] = ['enhancementTotals', 'enhancementSettledDays', 'rememberedLevels']
+const IMPORT_TABLES: readonly SyncImportTable[] = ['enhancementTotals', 'enhancementSettledDays', 'rememberedLevels', 'bossProfitEntries']
 
 /** 처음 올리기 경로의 한 요청에 싣는 줄 수. 서버 `IMPORT_ROW_LIMIT` 과 같다. 넘으면 요청 전체가 400 이다. */
 const IMPORT_ROW_LIMIT = 1_000
@@ -141,7 +141,7 @@ export interface PushProgress {
 
 export interface PushOptions {
   /**
-   * 처음 동기화가 대기 표에 넣기를 마친 시각. 이 시각까지 들어간 줄이 처음 올리기다. 그 줄의 거절은 알리지 않고, 세 표의 줄은 처음
+   * 처음 동기화가 대기 표에 넣기를 마친 시각. 이 시각까지 들어간 줄이 처음 올리기다. 그 줄의 거절은 알리지 않고, 처음 올리기 경로의 표의 줄은 처음
    * 올리기 경로로 보내며, 그 밖의 줄을 실은 요청은 앞 요청과 띄운다. 없으면 모든 줄이 평소의 올리기다
    */
   firstQueuedAt?: string
