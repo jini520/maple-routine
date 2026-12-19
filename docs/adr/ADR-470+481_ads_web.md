@@ -1,7 +1,7 @@
 # ADR-470+481 웹 광고
 
 > ⚪ 미구현
-> 관련 소스: `apps/web/src/features/ads/ad-config.ts`(환경 변수 · 광고 스크립트 주소 · `ads.txt` 내용) · `apps/web/src/features/ads/ad-placement.ts`(광고를 띄우는 페이지 · 여백 광고 크기) · `apps/web/src/components/atoms/AdUnit.tsx` · `apps/web/src/app/site-ads.tsx` · `apps/web/src/components/templates/PageFrame.tsx` 의 `banner` · `rails` · `apps/web/src/app/ads.txt/route.ts` · `apps/web/scripts/check-export.mjs` 의 `AD_PAGES` · `apps/web/.env.example`
+> 관련 소스: `apps/web/src/features/ads/ad-config.ts`(환경 변수 · 광고 스크립트 주소 · `ads.txt` 내용) · `apps/web/src/features/ads/ad-placement.ts`(광고를 띄우는 페이지 · 여백 광고 크기) · `apps/web/src/components/atoms/AdUnit.tsx` · `apps/web/src/app/site-ads.tsx` · `apps/web/src/components/templates/PageFrame.tsx` 의 `banner` · `rails` · `apps/web/src/app/ads.txt/route.ts` · `apps/web/scripts/check-export.mjs` 의 `AD_PAGES` · `apps/web/.env.example` · `scripts/deploy-web.sh`(판매자 줄 검사)
 
 ## 배경
 
@@ -68,9 +68,11 @@
 - 웹을 내려면 개인정보 처리방침에 웹을 넣어야 한다(#1206). 웹과 광고를 처리방침 2.1 한 번의 개정에 함께 적어(결정 6), 개정과
   시행 전 공지가 한 번으로 끝났다.
 - AdSense 는 사이트가 열려 있어야 심사하고, 루트의 `ads.txt` 로 사이트를 확인한다. `ads.txt` 는 빌드할 때마다 만들지만 Google 판매자
-  줄은 게시자 ID 를 넣어 빌드할 때만 적는다(`ad-config.ts` 의 `adsTxt`). 2026-12-17 에 올린 빌드는 게시자 ID 없이 빌드해 판매자 줄이
-  없다. 그래서 심사를 신청하기 전에 게시자 ID 를 넣어 다시 빌드해 올린다(결정 4). `ads.txt` 는 루트에 남겨 둔 안내 사이트 주소
-  (`/app-ads.txt` 등, [[ADR-307]] 결정 2)와 겹치지 않는다.
+  줄은 게시자 ID 를 넣어 빌드할 때만 적는다(`ad-config.ts` 의 `adsTxt`). 2026-12-20 에 게시자 ID 만 넣은 빌드(결정 4)를 올려
+  판매자 줄이 루트에 있다. `ads.txt` 는 루트에 남겨 둔 안내 사이트 주소(`/app-ads.txt` 등, [[ADR-307]] 결정 2)와 겹치지 않는다.
+- `pnpm deploy:web` 은 빌드한 `ads.txt` 에 판매자 줄이 없으면 올리지 않고 멈춘다(Claude 가 정함 2026-12-20). 게시자 ID 는 커밋하지 않는
+  `apps/web/.env.local` 에만 있어서, 그 파일이 없는 워크트리에서도 빌드는 성공한다. 그 빌드를 올리면 운영의 판매자 줄이 사라지는데
+  화면에는 아무 표시가 없다. 빌드는 막지 않는다. 광고 없는 빌드(결정 4)는 개발하며 그대로 쓴다.
 - 광고 자리와 광고 단위(결정 7)는 첫 출시에 함께 냈다. 승인 뒤에는 광고 단위 ID 를 넣고 다시 빌드해 올리기만 하면 광고가 나온다.
 
 ### 결정 6. 처리방침에 웹 광고를 적고, 유럽 사용자에게는 AdSense 의 동의 메시지를 띄운다 (Claude 가 정함 · 사용자 확인 2026-12-10)
@@ -130,6 +132,7 @@
 | `apps/web/src/app/__tests__/site-ads.test.tsx` | 결정 3 · 4 · 7: 광고를 띄우지 않는 페이지와 광고 단위 ID 가 하나도 없는 빌드에 광고 스크립트를 싣지 않는지, ID 가 빈 쪽 여백에는 광고가 없는지, 페이지를 옮기면 광고 단위를 새로 만드는지, 창 크기를 바꿔도 광고를 새로 받지 않는지, 스크롤 막대가 생겨 들어가지 않게 된 여백 광고를 지우는지 본다 |
 | `apps/web/src/components/atoms/__tests__/ad-unit.test.tsx` | 결정 4 · 7: 크기를 못박은 광고 단위를 그리는지, 테스트 광고 표시, 개발 서버의 StrictMode 에서도 광고를 한 번만 요청하는지, 광고 요청이 오류를 던져도 페이지를 그대로 그리는지 본다 |
 | `apps/web/src/components/templates/__tests__/page-frame.test.tsx` | 결정 4 · 7: 공지 줄 아래 광고 자리가 없으면 본문 위끝이 196 이고, 있으면 970×90 자리 아래 305 에서 본문이 시작해 최소 높이가 109 줄어드는지 본다 |
+| `scripts/__tests__/deploy-web.test.mjs` | 결정 5: `ads.txt` 에 판매자 줄이 없는 빌드는 올리지 않고 빠진 환경 변수를 알리는지, 있으면 올리는지 본다 |
 
 ## 열린 질문
 
@@ -149,3 +152,4 @@
   그때 적는다로, 광고 자리를 출시 전에 구현해 둔다는 문장을 첫 출시에 함께 냈다로 고쳤다(#1644)
 - (2026-12-19) 열린 질문의 AdSense 심사를 웹을 연 뒤에 안다에서 심사를 받아 봐야 안다로 고쳤다. 결정 5 의 심사 신청과 결정 6 의 유럽
   사용자 동의 메시지가 아직이라 문서는 ⚪ 로 둔다(#1644)
+- (2026-12-20) 결정 5 에 게시자 ID 만 넣은 빌드를 올린 것과, `pnpm deploy:web` 이 판매자 줄 없는 빌드를 올리지 않는 것을 적었다(#1434)
