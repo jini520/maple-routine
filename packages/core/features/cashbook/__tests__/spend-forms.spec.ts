@@ -2,6 +2,7 @@
 // 손대지 않고 저장하면 저장된 값 그대로여야 하고, 적힌 수수료율은 지금 규칙으로 덮지 않는다.
 import { act, renderHook } from '@testing-library/react-native'
 
+import { cashbookCategoriesTable } from '../../../lib/cashbook/categories'
 import { mesoMarketFeeOf, spentPointToMeso } from '../../../lib/cashbook/spend-catalog'
 import type { SpendRecord } from '../../../storage/spend'
 import { useBossIncomeTransferForm } from '../boss-income-transfer-form'
@@ -88,7 +89,33 @@ describe('아이템 구매 폼', () => {
     expect(result.current.draft).toEqual(draftOf(record))
   })
 
-  // 관세를 안 끄면 소비 · 기타처럼 관세 줄이 없는 종류에 화면에 없는 관세가 저장된다.
+  // 관세는 단가가 아니라 단가 × 수량에 붙고 내림이다. 단가마다 붙이면 게임에서 낸 값과 어긋난다.
+  it('표에서 관세를 켠 소비는 단가 × 수량에 관세가 붙고, 고쳐 열어 그대로 저장하면 총액 · 수량 · 관세가 그대로다', async () => {
+    const original = cashbookCategoriesTable.get()
+    cashbookCategoriesTable.set({
+      ...original,
+      cashbookItemTypes: original.cashbookItemTypes.map((type) => (type.key === 'consumable' ? { ...type, hasTariff: true } : type)),
+    })
+    try {
+      const record = spend({ category: 'item_purchase', item: '이름 없는 주문서', itemKind: 'consumable', quantity: 3, mesoAmount: 1_046, tariffMeso: 95 })
+      const { result } = await renderHook(() => useItemBuyForm(record, { dateKey: DATE }))
+      expect(result.current.showsTariff).toBe(true)
+      expect(result.current.typedText).toBe('317')
+      expect(result.current.draft).toMatchObject({ mesoAmount: 1_046, tariffMeso: 95, quantity: 3 })
+      await act(() => {
+        result.current.setHasTariff(false)
+      })
+      expect(result.current.draft).toMatchObject({ mesoAmount: 951, tariffMeso: null, quantity: 3 })
+      await act(() => {
+        result.current.setHasTariff(true)
+      })
+      expect(result.current.draft).toMatchObject({ mesoAmount: 1_046, tariffMeso: 95, quantity: 3 })
+    } finally {
+      cashbookCategoriesTable.set(original)
+    }
+  })
+
+  // 관세를 안 끄면 관세 줄이 없는 종류에 화면에 없는 관세가 저장된다.
   it('목록에 없는 이름의 종류를 세는 종류로 바꾸면 관세가 꺼지고 단가 × 수량이 된다', async () => {
     const { result } = await renderHook(() => useItemBuyForm(undefined, { dateKey: DATE }))
     await act(() => {
