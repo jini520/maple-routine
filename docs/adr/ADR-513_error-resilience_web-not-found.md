@@ -1,7 +1,7 @@
 # ADR-513 PC 웹 없는 주소(404) 페이지
 
 > 🟢 유효
-> 관련 소스: `apps/web/src/app/not-found.tsx` · `apps/web/src/components/molecules/EmptyState.tsx` · `apps/web/scripts/check-export.mjs`. 시안은 이슈 캔버스(https://claude.ai/artifact/TMzLsy65zyFW2oXEsatuZC)에 있다
+> 관련 소스: `apps/web/src/app/not-found.tsx` · `apps/web/src/components/molecules/EmptyState.tsx` · `apps/web/scripts/check-export.mjs`. 지금 그림은 화면 캔버스의 `Web/없는 주소` 페이지에 있다
 
 ## 배경
 
