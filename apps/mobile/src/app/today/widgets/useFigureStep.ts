@@ -3,7 +3,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useReducedMotion } from 'react-native-reanimated'
 
 import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
+import { FIGURE_SOURCE_SIZE } from '@maple-routine/core/lib/figure-crop'
 import { useRetryAfterFailure } from '../../../hooks/useRetryAfterFailure'
+import { checkCachedImages } from '../../../native/adapters/rn-image-cache'
 import type { FigureMotion, LookAction, LookFrame } from '@maple-routine/core/types/figure-motion'
 import { figureFrames, planFigureSteps, type FigureStep } from './figure-motion'
 
@@ -16,18 +18,22 @@ import { figureFrames, planFigureSteps, type FigureStep } from './figure-motion'
 export const FIGURE_CACHE_POLICY = 'memory-disk'
 
 /**
- * 프레임이 전부 디스크에 있게 만드는 함수.
+ * 프레임이 전부 디스크에 있게 만드는 함수. 300×300 이 아닌 그림은 지우고 못 받은 것으로 친다.
  *
  * `Image.prefetch` 는 iOS 에서 캐시를 안 보고 항상 받는다. 그래서 없는 프레임만 골라 넘긴다.
+ * 넥슨은 프레임을 못 주면 다른 크기의 빈 그림으로 넘기고, 그 그림이 프레임 주소로 디스크에 남는다.
  *
  * @param urls 프레임 주소들
  * @returns 전부 디스크에 있으면 참
  */
 async function cacheFrames(urls: string[]): Promise<boolean> {
-  const paths = await Promise.all(urls.map((url) => Image.getCachePathAsync(url)))
-  const missing = urls.filter((_, index) => !paths[index])
+  const cached = await checkCachedImages(urls, FIGURE_SOURCE_SIZE)
+  const missing = urls.filter((url) => !cached.fit.has(url))
+  if (missing.length === 0) return true
+  if (!(await Image.prefetch(missing, FIGURE_CACHE_POLICY))) return false
 
-  return missing.length === 0 || Image.prefetch(missing, FIGURE_CACHE_POLICY)
+  // 받은 뒤 디스크에 없는 그림은 크기를 볼 수 없어 받기 결과를 믿는다.
+  return (await checkCachedImages(missing, FIGURE_SOURCE_SIZE)).dropped.size === 0
 }
 
 /**
