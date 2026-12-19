@@ -51,28 +51,29 @@ it('가진 ETag 를 If-None-Match 로 보내고, 304 면 바뀐 것이 없다고
 })
 
 it('목록에서 계약을 어긴 줄만 빼고, 모르는 등급도 그 줄을 뺀다', async () => {
-  jest.spyOn(global, 'fetch').mockResolvedValue(
+  const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(
     ok({
       date: '2026-11-15',
       equipment: [줄, { ...줄, itemKey: 'broken', price: '33억' }, { ...줄, itemKey: 'odd', grade: 'lots' }],
-      consumable: { world: 'scania', items: [{ ...줄, itemKey: 'life_whetstone', changePct: null }] },
+      consumable: { world: 'general', items: [{ ...줄, itemKey: 'life_whetstone', changePct: null }] },
     }),
   )
 
-  const result = await fetchMarketItems('scania', null)
+  const result = await fetchMarketItems(null)
 
   expect(result).toMatchObject({ kind: 'ok' })
   if (result?.kind !== 'ok') throw new Error('받지 못했다')
   expect(result.body.equipment).toEqual([줄])
-  expect(result.body.consumable.items).toEqual([{ ...줄, itemKey: 'life_whetstone', changePct: null }])
+  expect(result.body.consumable).toEqual([{ ...줄, itemKey: 'life_whetstone', changePct: null }])
+  expect(fetchSpy.mock.calls[0]?.[0]).toBe('https://api.mapleroutine.store/v1/market/items')
 })
 
 it('7일 표가 모자라 범위가 없는 줄과 날은 low · high 가 null 로 오고, 빼지 않고 그대로 받는다', async () => {
   const 범위없음 = { ...줄, itemKey: 'life_whetstone', low: null, high: null }
   jest.spyOn(global, 'fetch').mockResolvedValue(
-    ok({ date: '2026-11-15', equipment: [], consumable: { world: 'scania', items: [범위없음] } }),
+    ok({ date: '2026-11-15', equipment: [], consumable: { world: 'general', items: [범위없음] } }),
   )
-  await expect(fetchMarketItems('scania', null)).resolves.toMatchObject({ body: { consumable: { items: [범위없음] } } })
+  await expect(fetchMarketItems(null)).resolves.toMatchObject({ body: { consumable: [범위없음] } })
 
   const series = [
     { date: '2026-11-14', price: 760_000_000, low: 740_000_000, high: 770_000_000 },
@@ -80,17 +81,17 @@ it('7일 표가 모자라 범위가 없는 줄과 날은 low · high 가 null �
   ]
   const { spark: _spark, ...head } = 범위없음
   jest.spyOn(global, 'fetch').mockResolvedValue(ok({ date: '2026-11-15', ...head, series }))
-  await expect(fetchMarketItem({ itemKey: 'life_whetstone', world: 'scania' }, null)).resolves.toMatchObject({
+  await expect(fetchMarketItem('life_whetstone', null)).resolves.toMatchObject({
     body: { low: null, high: null, series },
   })
 })
 
-it('그 월드의 시세가 없어 404 면 없다고 주고, 다른 실패와 계약을 어긴 몸은 null 이다', async () => {
+it('낸 시세가 없어 404 면 없다고 주고, 다른 실패와 계약을 어긴 몸은 null 이다', async () => {
   jest.spyOn(global, 'fetch').mockResolvedValue({ status: 404 } as Response)
-  await expect(fetchMarketItems('special', null)).resolves.toEqual({ kind: 'missing' })
+  await expect(fetchMarketItems(null)).resolves.toEqual({ kind: 'missing' })
 
   jest.spyOn(global, 'fetch').mockResolvedValue({ status: 502 } as Response)
-  await expect(fetchMarketItems('scania', null)).resolves.toBeNull()
+  await expect(fetchMarketItems(null)).resolves.toBeNull()
 
   jest.spyOn(global, 'fetch').mockRejectedValue(new Error('offline'))
   await expect(fetchMaspi(null)).resolves.toBeNull()
@@ -99,7 +100,7 @@ it('그 월드의 시세가 없어 404 면 없다고 주고, 다른 실패와 �
   await expect(fetchMaspi(null)).resolves.toBeNull()
 })
 
-it('상세는 아이템 key 와 월드로 부르고, 날마다 값을 준다. 반지도 레벨 줄의 key 로 부른다', async () => {
+it('상세는 아이템 key 로 부르고, 날마다 값을 준다. 반지도 레벨 줄의 key 로 부른다', async () => {
   const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(
     ok({
       date: '2026-11-15',
@@ -113,10 +114,10 @@ it('상세는 아이템 key 와 월드로 부르고, 날마다 값을 준다. �
     }),
   )
 
-  const result = await fetchMarketItem({ itemKey: 'magic_eyepatch', world: 'scania' }, null)
-  await fetchMarketItem({ itemKey: 'restraint_ring_lv4', world: 'general' }, null)
+  const result = await fetchMarketItem('magic_eyepatch', null)
+  await fetchMarketItem('restraint_ring_lv4', null)
 
-  expect(fetchSpy.mock.calls[0]?.[0]).toBe('https://api.mapleroutine.store/v1/market/items/magic_eyepatch?world=scania')
-  expect(fetchSpy.mock.calls[1]?.[0]).toBe('https://api.mapleroutine.store/v1/market/items/restraint_ring_lv4?world=general')
+  expect(fetchSpy.mock.calls[0]?.[0]).toBe('https://api.mapleroutine.store/v1/market/items/magic_eyepatch')
+  expect(fetchSpy.mock.calls[1]?.[0]).toBe('https://api.mapleroutine.store/v1/market/items/restraint_ring_lv4')
   expect(result).toMatchObject({ kind: 'ok', body: { itemKey: 'magic_eyepatch', grade: 'normal', series: [{ date: '2026-11-15', price: 2_600_000_000 }] } })
 })

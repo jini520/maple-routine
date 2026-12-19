@@ -110,10 +110,9 @@ export interface CashbookParams {
   trade?: CashbookTradeTarget
 }
 
-/** MASPI 상세 하나. 반지는 레벨 줄의 key 이고, 장비는 서버가 월드를 보지 않아 `general` 로 연다 */
+/** MASPI 상세 하나. 반지는 레벨 줄의 key 다 */
 export interface MarketItemParams {
   itemKey: string
-  world: string
 }
 
 /**
