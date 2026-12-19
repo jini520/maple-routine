@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { act, fireEvent, within } from '@testing-library/react-native'
 
-// 화면은 `storage/` 를 직접 안 부른다(CLAUDE.md CRITICAL). 그 층을 목으로 갈아 끼운다.
+// 화면은 `storage/` 를 직접 안 부른다(CLAUDE.md 규칙). 그 층을 목으로 갈아 끼운다.
 jest.mock('@maple-routine/core/features/cashbook/records', () => {
   const actual = jest.requireActual('@maple-routine/core/features/cashbook/records')
   return {
