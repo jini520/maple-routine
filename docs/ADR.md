@@ -270,7 +270,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-364+399](./adr/ADR-364+399_boss-scheduler_web-page.md) | 🟢 | boss-scheduler | PC 웹 보스 스케줄러 화면 |
 | [ADR-396+475+496+501](./adr/ADR-396+475+496+501_today_web-page.md) | 🟢 | today | PC 웹 today 화면 · 대표 캐릭터 동작 |
 | [ADR-400+402+403+467](./adr/ADR-400+402+403+467_boss-profit_web-page.md) | 🟢 | boss-profit | PC 웹 보스 수입 화면 |
-| [ADR-404+405+407+408+409+410](./adr/ADR-404+405+407+408+409+410_cashbook_web-page.md) | 🟢 | cashbook | PC 웹 가계부 화면 |
+| [ADR-404+405+407+408+409+410+503](./adr/ADR-404+405+407+408+409+410+503_cashbook_web-page.md) | 🟢 | cashbook | PC 웹 가계부 화면 |
 | [ADR-411](./adr/ADR-411_trade-history_web-page.md) | 🟢 | trade-history | PC 웹 거래 내역 화면 |
 | [ADR-412](./adr/ADR-412_stats_web-page.md) | 🟢 | stats | PC 웹 통계 화면 |
 | [ADR-416+417+418+419+420+498](./adr/ADR-416+417+418+419+420+498_settings_web-page.md) | 🟢 | settings | PC 웹 더보기 · 설정 화면 |
