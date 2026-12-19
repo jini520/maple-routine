@@ -1,18 +1,15 @@
-// MASPI 목록 화면. 값은 서버가 계산해 준 것이고, 화면은 그 차례대로 적고 고르개로 소비 월드만 바꾼다.
+// MASPI 목록 화면. 값은 서버가 계산해 준 것이고, 화면은 장비 · 소비를 바꿔 기준가 차례로 적는다.
 import { act, fireEvent, within } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { useMarketItems, useMaspi } from '@maple-routine/core/features/market/query'
-import { useRepresentativeWorldKey } from '@maple-routine/core/features/market/representative'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
-import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { MarketEntry, MarketItemsResponse } from '@maple-routine/core/server/market'
 import { MARKET_EMPTY_TITLE } from '@maple-routine/core/features/market/format'
 import { MaspiScreen } from '../MaspiScreen'
 
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 jest.mock('@maple-routine/core/features/market/query', () => ({ useMaspi: jest.fn(), useMarketItems: jest.fn() }))
-jest.mock('@maple-routine/core/features/market/representative', () => ({ useRepresentativeWorldKey: jest.fn() }))
 
 const navigate = jest.fn()
 
@@ -29,22 +26,19 @@ function 시세(부분: Partial<MarketEntry>): MarketEntry {
   }
 }
 
-function 목록(world: string, consumable: MarketEntry[]): MarketItemsResponse {
+function 목록(consumable: MarketEntry[]): MarketItemsResponse {
   return {
     date: '2026-11-15',
     // 서버는 판 사람 수 차례로 준다. 화면은 기준가가 높은 차례로 다시 세운다.
     equipment: [시세({ itemKey: 'brand_new_item', price: 100_000_000, changePct: null, low: null, high: null }), 시세({})],
-    consumable: { world, items: consumable },
+    consumable,
   }
 }
 
 beforeEach(() => {
   jest.mocked(useScreenNavigation).mockReturnValue({ navigate, goBack: jest.fn() } as unknown as ReturnType<typeof useScreenNavigation>)
   jest.mocked(useMaspi).mockReturnValue({ date: '2026-11-15', close: 9119, change: -24.82, series: [] })
-  jest.mocked(useRepresentativeWorldKey).mockReturnValue('scania')
-  jest.mocked(useMarketItems).mockImplementation((world) =>
-    world === 'eos' ? 목록('eos', []) : 목록(world ?? '', [시세({ itemKey: 'life_whetstone', price: 762_500_000 })]),
-  )
+  jest.mocked(useMarketItems).mockReturnValue(목록([시세({ itemKey: 'life_whetstone', price: 433_333_333 })]))
 })
 
 afterEach(() => {
@@ -86,36 +80,23 @@ describe('MaspiScreen', () => {
     expect(view.getByText('범위 -')).toBeTruthy()
   })
 
-  it('소비는 대표 캐릭터의 월드로 열리고, 그 월드에 신뢰 시세가 없으면 빈 상태 카드다', async () => {
-    jest.mocked(useRepresentativeWorldKey).mockReturnValue('eos')
+  it('소비에 신뢰 시세가 없으면 빈 상태 카드다', async () => {
+    jest.mocked(useMarketItems).mockReturnValue(목록([]))
     const view = await renderOverlay(<MaspiScreen />)
 
     await press(view.getByLabelText('소비'))
 
-    expect(jest.mocked(useMarketItems)).toHaveBeenLastCalledWith('eos')
-    expect(view.getByText('에오스')).toBeTruthy()
     expect(view.getByText(MARKET_EMPTY_TITLE)).toBeTruthy()
   })
 
-  it('월드 드롭다운은 닫힌 칸과 목록 줄 모두 월드 이름 앞에 월드 엠블럼을 둔다', async () => {
-    const view = await renderOverlay(<MaspiScreen />)
-    await press(view.getByLabelText('소비'))
-
-    expect(view.getByTestId('maspi-world-icon').props.source).toEqual(worldEmblemUrl('scania'))
-
-    await press(view.getByLabelText('월드'))
-
-    expect(view.getByTestId('maspi-world-option-bera-icon').props.source).toEqual(worldEmblemUrl('bera'))
-  })
-
-  it('줄을 누르면 상세를 민다. 반지는 레벨 줄의 key 로 열고, 장비는 서버가 월드를 보지 않아 general 로, 소비는 고른 월드로 연다', async () => {
+  it('줄을 누르면 상세를 민다. 반지는 레벨 줄의 key 로 연다', async () => {
     const view = await renderOverlay(<MaspiScreen />)
 
     await press(view.getByTestId('market-row-restraint_ring_lv4'))
-    expect(navigate).toHaveBeenLastCalledWith('UtilityMaspiItem', { itemKey: 'restraint_ring_lv4', world: 'general' })
+    expect(navigate).toHaveBeenLastCalledWith('UtilityMaspiItem', { itemKey: 'restraint_ring_lv4' })
 
     await press(view.getByLabelText('소비'))
     await press(view.getByTestId('market-row-life_whetstone'))
-    expect(navigate).toHaveBeenLastCalledWith('UtilityMaspiItem', { itemKey: 'life_whetstone', world: 'scania' })
+    expect(navigate).toHaveBeenLastCalledWith('UtilityMaspiItem', { itemKey: 'life_whetstone' })
   })
 })

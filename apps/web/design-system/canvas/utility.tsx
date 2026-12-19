@@ -13,8 +13,7 @@ import { recordCharactersLabel, recordTitle, recordTotalMeso } from '@maple-rout
 import type { TotalCharacter } from '@maple-routine/core/features/boss-profit-calculator/total-legend'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import type { ItemSplit } from '@maple-routine/core/features/item-split/use-item-split'
-import { openWorlds } from '@maple-routine/core/features/market/catalog'
-import { EQUIPMENT_SCOPE, type MarketBoard } from '@maple-routine/core/features/market/use-market-board'
+import type { MarketBoard } from '@maple-routine/core/features/market/use-market-board'
 import { autoFeeFrom, type AutoFee } from '@maple-routine/core/features/mvp-grade/store'
 import type { PickerTile } from '@maple-routine/core/features/party-appointments/boss-picker'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
@@ -169,7 +168,7 @@ const EQUIPMENT: readonly MarketEntry[] = [
 /** 신념의 연마석 목록 줄. 작은 꺾은선은 상세 그래프의 30일 기준가다 */
 const FAITH_ENTRY: MarketEntry = { ...entry('faith_whetstone', FAITH_TODAY.price, FAITH_TODAY.low, FAITH_TODAY.high, [0]), spark: FAITH_SERIES.map((point) => point.price) }
 
-/** 스카니아 소비 목록. 기준가가 높은 차례다 */
+/** 소비 목록. 기준가가 높은 차례다 */
 const CONSUMABLE: readonly MarketEntry[] = [
   FAITH_ENTRY,
   entry('life_whetstone', 700_000_000, 690_000_000, 701_000_000, [
@@ -204,15 +203,11 @@ const TODAY_KEY = getCurrentKstDateKey(NOW)
  * MASPI 목록 상태. 배선의 `useMarketBoard` 가 내는 값을 데모 값으로 채운다
  * @param entries 고른 목록. `undefined` 는 받는 중이다
  */
-function marketBoard(kind: MarketBoard['kind'], world: string, entries: readonly MarketEntry[] | undefined): MarketBoard {
+function marketBoard(kind: MarketBoard['kind'], entries: readonly MarketEntry[] | undefined): MarketBoard {
   return {
     kind,
     selectKind: noop,
-    worlds: openWorlds(TODAY_KEY),
-    world,
-    selectWorld: noop,
     entries,
-    scope: kind === '장비' ? EQUIPMENT_SCOPE : world,
     date: entries === undefined ? null : BASIS_DATE,
   }
 }
@@ -517,16 +512,16 @@ export const page: CanvasPage = {
       board('web-utility-maspi', '유틸리티 홈 · MASPI', [
         pageScene('유틸리티 · 홈', 843, (theme) => <UtilityHomePage theme={theme} />),
         pageScene('MASPI · 장비', 1615, (theme) => (
-          <MaspiPage theme={theme} maspi={MASPI} board={marketBoard('장비', 'scania', EQUIPMENT)} detail={COMPLETE_MARKET} />
+          <MaspiPage theme={theme} maspi={MASPI} board={marketBoard('장비', EQUIPMENT)} detail={COMPLETE_MARKET} />
         )),
         pageScene('MASPI · 소비', 1238, (theme) => (
-          <MaspiPage theme={theme} maspi={MASPI} board={marketBoard('소비', 'scania', CONSUMABLE)} detail={FAITH_MARKET} />
+          <MaspiPage theme={theme} maspi={MASPI} board={marketBoard('소비', CONSUMABLE)} detail={FAITH_MARKET} />
         )),
         pageScene('MASPI · 불러오는 중', 920, (theme) => (
-          <MaspiPage theme={theme} maspi={undefined} board={marketBoard('장비', 'scania', undefined)} detail={undefined} />
+          <MaspiPage theme={theme} maspi={undefined} board={marketBoard('장비', undefined)} detail={undefined} />
         )),
-        pageScene('MASPI · 시세 없음 · 에오스', 982, (theme) => (
-          <MaspiPage theme={theme} maspi={MASPI} board={marketBoard('소비', 'eos', [])} detail={null} />
+        pageScene('MASPI · 시세 없음', 982, (theme) => (
+          <MaspiPage theme={theme} maspi={MASPI} board={marketBoard('소비', [])} detail={null} />
         )),
       ]),
     ],

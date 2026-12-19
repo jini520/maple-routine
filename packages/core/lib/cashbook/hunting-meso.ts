@@ -112,6 +112,20 @@ export const UNION_TIERS: readonly UnionTier[] = [1, 2, 3]
  */
 export const LEVEL_PENALTY_PATCHED_ON = '2026-11-19'
 
+/** 게임이 305 레벨 이상의 레벨 차이를 304 레벨로 재기 시작한 패치 날짜. 이 날짜와 그 뒤의 기록에만 쓴다. */
+const LEVEL_CAPPED_ON = '2026-12-17'
+const LEVEL_CAP = 304
+
+/**
+ * 몬스터와의 레벨 차이를 잴 때 쓰는 캐릭터 레벨. 사냥터에 들어갈 수 있는지는 실제 레벨로 본다.
+ *
+ * @param earnedOn 기록 날짜(KST `YYYY-MM-DD`)
+ * @example penaltyLevelOn(310, '2026-12-17') // 304
+ */
+export function penaltyLevelOn(characterLevel: number, earnedOn: string): number {
+  return earnedOn < LEVEL_CAPPED_ON ? characterLevel : Math.min(characterLevel, LEVEL_CAP)
+}
+
 /**
  * 레벨 차이 페널티 표 하나. `freeDiff` 까지는 0% 이고 그 뒤의 감소폭이 `steps` 다.
  * 배열 자리가 곧 차이다(`[0]` = 차이 `freeDiff + 1`).
@@ -159,12 +173,13 @@ const PENALTY_MONSTER_LOWER: PenaltyTable = {
  *
  * 표 밖은 **-100% 에 머문다**. 배열을 넘어가면 `undefined` 가 더해져 `NaN` 이 되므로 길이로 먼저 자른다.
  *
- * @param earnedOn 기록 날짜(KST `YYYY-MM-DD`). 몬스터가 낮은 쪽의 표를 고른다
+ * @param earnedOn 기록 날짜(KST `YYYY-MM-DD`). 몬스터가 낮은 쪽의 표와 캐릭터 레벨의 상한을 고른다
  */
 export function levelPenaltyPercent(characterLevel: number, monsterLevel: number, earnedOn: string): number {
-  const diff = Math.abs(monsterLevel - characterLevel)
+  const level = penaltyLevelOn(characterLevel, earnedOn)
+  const diff = Math.abs(monsterLevel - level)
   const table =
-    monsterLevel > characterLevel
+    monsterLevel > level
       ? PENALTY_MONSTER_HIGHER
       : earnedOn < LEVEL_PENALTY_PATCHED_ON
         ? PENALTY_MONSTER_LOWER_BEFORE_PATCH
@@ -251,7 +266,7 @@ export interface HuntingMesoInput {
  *
  * **몬스터 레벨이 둘이면 레벨마다 재서 평균**낸다. 평균 레벨 하나로 접으면
  * 레벨 차이가 소수(20.5)가 되어 정수 표에 못 넣고, 내리든 올리든 임의의 선택이 하나 생긴다.
- * 레벨이 하나인 맵(408 중 356)에서는 평균(`perLevelMean`)이 그 레벨 하나의 값 그대로다.
+ * 레벨이 하나인 맵에서는 평균(`perLevelMean`)이 그 레벨 하나의 값 그대로다.
  */
 export function huntingMesoOf(input: HuntingMesoInput): number {
   const minutes = input.sojae * MINUTES_PER_SOJAE

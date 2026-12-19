@@ -16,7 +16,6 @@ import {
   type MarketFetch,
   type MarketItemResponse,
   type MarketItemsResponse,
-  type MarketItemTarget,
   type MaspiResponse,
 } from '../../server/market'
 import { queryClient } from '../query/client'
@@ -54,22 +53,22 @@ export function maspiOptions() {
   })
 }
 
-export function marketItemsOptions(world: string) {
-  const queryKey = queryKeys.marketItems(world)
+export function marketItemsOptions() {
+  const queryKey = queryKeys.marketItems()
   return queryOptions<StoredMarket<MarketItemsResponse>>({
     queryKey,
-    queryFn: () => receive(queryKey, (etag) => fetchMarketItems(world, etag)),
+    queryFn: () => receive(queryKey, fetchMarketItems),
     staleTime: 0,
     refetchOnWindowFocus: 'always',
     meta: META,
   })
 }
 
-export function marketItemOptions(target: MarketItemTarget) {
-  const queryKey = queryKeys.marketItem(target.itemKey, target.world)
+export function marketItemOptions(itemKey: string) {
+  const queryKey = queryKeys.marketItem(itemKey)
   return queryOptions<StoredMarket<MarketItemResponse>>({
     queryKey,
-    queryFn: () => receive(queryKey, (etag) => fetchMarketItem(target, etag)),
+    queryFn: () => receive(queryKey, (etag) => fetchMarketItem(itemKey, etag)),
     staleTime: 0,
     refetchOnWindowFocus: 'always',
     meta: META,
@@ -84,21 +83,21 @@ export function useMaspi(): MaspiResponse | undefined {
 }
 
 /**
- * 고른 월드의 목록. `undefined` 는 아직 모른다(첫 조회 중)이고, `null` 은 그 월드에 시세가 없다는 답이다.
+ * 장비와 소비의 목록. `undefined` 는 아직 모른다(첫 조회 중)이고, `null` 은 낸 시세가 없다는 답이다.
  * 받기에 실패했는데 든 값도 없으면 `null` 로 본다. 빈 상태가 영영 스피너로 남지 않게 하려는 것이다.
  */
-export function useMarketItems(world: string | null): MarketItemsResponse | null | undefined {
-  const query = useQuery({ ...marketItemsOptions(world ?? ''), enabled: world !== null })
+export function useMarketItems(): MarketItemsResponse | null | undefined {
+  const query = useQuery(marketItemsOptions())
   if (query.data !== undefined) return query.data.body
   return query.isError ? null : undefined
 }
 
 /**
- * 시세 하나. `undefined` · `null` 의 뜻은 `useMarketItems` 와 같다. 대상이 `null` 이면 부르지 않고 `undefined` 다. 웹 상세 열은 목록을
+ * 시세 하나. `undefined` · `null` 의 뜻은 `useMarketItems` 와 같다. key 가 `null` 이면 부르지 않고 `undefined` 다. 웹 상세 열은 목록을
  * 받기 전에 고른 아이템이 없다.
  */
-export function useMarketItem(target: MarketItemTarget | null): MarketItemResponse | null | undefined {
-  const query = useQuery({ ...marketItemOptions(target ?? { itemKey: '', world: '' }), enabled: target !== null })
+export function useMarketItem(itemKey: string | null): MarketItemResponse | null | undefined {
+  const query = useQuery({ ...marketItemOptions(itemKey ?? ''), enabled: itemKey !== null })
   if (query.data !== undefined) return query.data.body
   return query.isError ? null : undefined
 }

@@ -162,7 +162,7 @@ const EQUIPMENT: readonly MarketEntry[] = [
 /** 신념의 연마석 목록 줄. 작은 꺾은선은 상세 그래프의 30일 기준가다 */
 const FAITH_ENTRY: MarketEntry = { ...entry('faith_whetstone', FAITH_TODAY.price, FAITH_TODAY.low, FAITH_TODAY.high, [0]), spark: FAITH_SERIES.map((point) => point.price) }
 
-/** 스카니아 소비 목록. 기준가가 높은 차례다 */
+/** 소비 목록. 기준가가 높은 차례다 */
 const CONSUMABLE: readonly MarketEntry[] = [
   FAITH_ENTRY,
   entry('life_whetstone', 700_000_000, 690_000_000, 701_000_000, [
@@ -187,7 +187,7 @@ const FAITH_MARKET: MarketItemResponse = {
   series: FAITH_SERIES,
 }
 
-const EQUIPMENT_SCENE: MaspiScene = { maspi: MASPI, kind: '장비', world: 'scania', entries: EQUIPMENT, date: BASIS_DATE }
+const EQUIPMENT_SCENE: MaspiScene = { maspi: MASPI, kind: '장비', entries: EQUIPMENT, date: BASIS_DATE }
 const CONSUMABLE_SCENE: MaspiScene = { ...EQUIPMENT_SCENE, kind: '소비', entries: CONSUMABLE }
 const FAITH_SCENE: MaspiItemScene = { itemKey: 'faith_whetstone', market: FAITH_MARKET, period: '30일' }
 
@@ -431,7 +431,7 @@ export const page: CanvasPage = {
           stackScene('판매 분배금 · 판매가 없음', () => <ItemSplitScreen scene={{ ...ITEM_SPLIT, salePriceMeso: 0 }} />),
           stackScene('판매 분배금 · 비율', () => <ItemSplitScreen scene={{ ...ITEM_SPLIT, mode: '비율' }} />),
           maspiScene('MASPI · 불러오는 중', { ...EQUIPMENT_SCENE, entries: undefined }),
-          maspiScene('MASPI · 시세 없음 · 에오스', { ...CONSUMABLE_SCENE, world: 'eos', entries: [] }),
+          maspiScene('MASPI · 시세 없음', { ...CONSUMABLE_SCENE, entries: [] }),
           calculatorScene('주간 보스 수입 계산기 · 불러오는 중', { ...CALCULATOR, loaded: false }),
           calculatorScene('주간 보스 수입 계산기 · 보스 없음', { ...CALCULATOR, selectedOcid: ADELE.ocid }),
           calculatorScene('주간 보스 수입 계산기 · 보스 선택', { ...CALCULATOR, overlay: 'picker' }),

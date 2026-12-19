@@ -118,6 +118,18 @@ describe('levelPenaltyPercent', () => {
     expect(levelPenaltyPercent(208, 200, '2027-01-01')).toBe(70)
   })
 
+  describe('305 레벨 이상은 2026-12-17 부터 304 로 잰다', () => {
+    it('304 레벨 몬스터의 메소가 깎이지 않는다', () => {
+      expect(levelPenaltyPercent(310, 304, '2026-12-17')).toBe(0)
+      // 304 와의 차이 9. 새 표의 -80% 다
+      expect(levelPenaltyPercent(310, 295, '2026-12-17')).toBe(80)
+    })
+
+    it('그 앞 날짜의 기록은 실제 레벨로 잰다', () => {
+      expect(levelPenaltyPercent(310, 304, '2026-12-16')).toBe(50)
+    })
+  })
+
   it('세 표 모두 **정확히 -100% 에서 끝난다**. 옮겨 적다 틀리면 여기서 잡힌다', () => {
     expect(levelPenaltyPercent(200, 234, BEFORE_PATCH)).toBe(100)
     expect(levelPenaltyPercent(200, 233, BEFORE_PATCH)).toBe(95)

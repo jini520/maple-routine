@@ -1,8 +1,7 @@
-// 웹 MASPI 페이지. 목록의 상태(장비 · 소비 · 월드 · 줄 차례)는 앱과 같은 core `useMarketBoard` 가 내고(그쪽 시험은 core
-// `features/market`), 여기서는 웹이 정한 것을 본다. 오른쪽 상세가 어느 줄의 것인지, 고른 줄의 판, 월드 고르개가 서는 때, 받는 동안과
+// 웹 MASPI 페이지. 목록의 상태(장비 · 소비 · 줄 차례)는 앱과 같은 core `useMarketBoard` 가 내고(그쪽 시험은 core
+// `features/market`), 여기서는 웹이 정한 것을 본다. 오른쪽 상세가 어느 줄의 것인지, 고른 줄의 판, 받는 동안과
 // 빈 목록에서 두 열이 무엇을 그리는지다.
 import type { MarketBoard } from '@maple-routine/core/features/market/use-market-board'
-import { openWorlds } from '@maple-routine/core/features/market/catalog'
 import type { MarketEntry, MarketItemResponse } from '@maple-routine/core/server/market'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -23,11 +22,7 @@ function board(patch: Partial<MarketBoard> = {}): MarketBoard {
   return {
     kind: '장비',
     selectKind: noop,
-    worlds: openWorlds('2026-11-26'),
-    world: 'scania',
-    selectWorld: noop,
     entries: 장비,
-    scope: 'general',
     date: '2026-11-26',
     ...patch,
   }
@@ -86,11 +81,6 @@ describe('MaspiBody', () => {
     expect(body).toContain('>보통<')
   })
 
-  it('월드 고르개는 소비일 때만 선다', () => {
-    expect(page()).not.toContain('aria-label="월드"')
-    expect(page({ board: board({ kind: '소비', scope: 'scania' }) })).toMatch(/<button[^>]*aria-label="월드"/)
-  })
-
   // 시안의 불러오는 중 화면이다. 목록을 받기 전에는 고른 줄이 없어 상세도 기다린다.
   it('목록을 받는 동안은 목록 자리와 상세 자리 둘에 불러오는 카드가 선다', () => {
     const body = page({ board: board({ entries: undefined }), selectedKey: null, detail: undefined })
@@ -98,9 +88,9 @@ describe('MaspiBody', () => {
     expect(body.match(/불러오고 있어요/g)).toHaveLength(2)
   })
 
-  // 시안의 에오스 화면이다. 보여 줄 아이템이 없는데 상세 자리에 안내를 또 두면 같은 말을 두 번 한다.
+  // 시안의 시세 없음 화면이다. 보여 줄 아이템이 없는데 상세 자리에 안내를 또 두면 같은 말을 두 번 한다.
   it('목록이 비면 목록 자리에 빈 상태 카드가 서고 상세 열은 비운다', () => {
-    const body = page({ board: board({ kind: '소비', world: 'eos', scope: 'eos', entries: [] }), selectedKey: null, detail: undefined })
+    const body = page({ board: board({ kind: '소비', entries: [] }), selectedKey: null, detail: undefined })
 
     expect(body).toContain('신뢰 범위의 데이터가 수집되지 않았습니다')
     expect(body).not.toContain('불러오고 있어요')
