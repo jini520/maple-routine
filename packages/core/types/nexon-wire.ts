@@ -204,6 +204,12 @@ export interface NexonUnionArtifactEffect {
   name?: string | null
 }
 
+/** 아티팩트 프리셋 하나. 지금 적용본과 같은 칸을 든다. */
+export interface NexonUnionArtifactPreset {
+  union_artifact_effect?: NexonUnionArtifactEffect[] | null
+  union_artifact_crystal?: NexonUnionArtifactCrystal[] | null
+}
+
 /**
  * 유니온 아티팩트. **`effect` 만 읽는다**. `crystal` 을 같이 더하면 이중 계산이다
  * (발록 lv5 + 자쿰 lv5 가 이미 `{name: "메소 획득량 12% 증가", level: 10}` 으로 접혀 있다).
@@ -212,6 +218,10 @@ export interface NexonUnionArtifactEffect {
 export interface NexonUnionArtifactResponse {
   union_artifact_effect?: NexonUnionArtifactEffect[] | null
   union_artifact_crystal?: NexonUnionArtifactCrystal[] | null
+  /** 2026-12-17 점검 전의 데이터에는 프리셋 칸이 없다. */
+  union_artifact_preset_1?: NexonUnionArtifactPreset | null
+  union_artifact_preset_2?: NexonUnionArtifactPreset | null
+  union_artifact_preset_3?: NexonUnionArtifactPreset | null
 }
 
 /**
