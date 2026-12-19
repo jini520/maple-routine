@@ -69,6 +69,7 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
 ├── tailwind.config.cjs · postcss.config.mjs  Tailwind CSS v4. 글자 계단만 tokens 에서 읽고 나머지 테마는 globals.css
 ├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
 ├── .env.example  광고 환경 변수 목록. .env.local 로 복사해 채운다(features/ads.md)
+├── deploy/       앱 박스 nginx 가 루트에서 웹을 내는 설정(mapleroutine-web.conf). 올리기는 루트 scripts/deploy-web.sh(pnpm deploy:web)
 ├── scripts/      내보낸 파일 검사(check-export.mjs. pnpm build:web 이 빌드 뒤에 돌린다) · 웹 디자인 시스템 아티팩트에 올릴 부품 묶음 · 카드 ·
 │                 토큰 만들기(design-system.mjs. 토큰은 design-tokens.mjs) · 올린 때의 해시 기록(design-record.json)
 ├── design-system/  웹 디자인 시스템의 미리보기 카드. previews/ 가 components/ 와 같은 경로의 카드 소스이고, demo.ts 가 카드의 데모 값,

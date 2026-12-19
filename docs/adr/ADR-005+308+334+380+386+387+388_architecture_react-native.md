@@ -59,7 +59,7 @@ PlatformView 를 거쳐 성능이 떨어지며, 화면에 나오기 전에 노�
 앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단(`typography.cjs`) · 아이콘 좌표(`icon-paths.ts`) · 스플래시의 잎과 이름 글자는 `packages/tokens` 에, 웹(Next.js)은
 `apps/web` 에 있다(결정 8).
 저장소 루트에는 그 밖의 것이 남는다. `docs/` · `site/` · `ota/` · `workers/` · `__tests__/`(저장소 규칙 테스트)와, 저장소 전체를 보는
-스크립트(`scripts/adr-number.mjs` · `build-site.mjs` · `deploy-site.sh` · `probe-nexon-api.mjs` · `execute.py`)다. 앱을 발행하고 그림을
+스크립트(`scripts/adr-number.mjs` · `build-site.mjs` · `deploy-site.sh` · `deploy-web.sh` · `probe-nexon-api.mjs` · `execute.py`)다. 앱을 발행하고 그림을
 만드는 스크립트는 `apps/mobile/scripts/` 에 있다. 결정 8 의 1번 PR 로 옮겼다.
 
 패키지는 루트에서 `pnpm install` 한 번으로 작업 공간 전체를 깐다. 설치 설정은 모두 `pnpm-workspace.yaml` 에 있다.

@@ -44,6 +44,10 @@
 
 - `registration_flag` · `complete_flag` 는 불리언이 아니라 문자열 `"true"` · `"false"` 로 온다. `=== 'true'` 로
   바꾼다. 문자열을 그대로 참거짓으로 읽으면 `"false"` 도 참이 된다.
+- 이름(`content_name`)이 `null` 인 줄은 일일 · 주간 · 보스 모두 버린다. 이름이 없으면 key 를 찾을 수도, 화면에
+  이름을 적을 수도 없다. 2026-12-17 업데이트 뒤에 그날 접속한 캐릭터의 일일 목록에 이런 퀘스트 줄이 하나 왔다.
+  버리지 않으면 이름을 key 로 바꾸는 함수에서 TypeError 가 난다. 그 예외는 네트워크 실패로 분류되어, 그 캐릭터의
+  동기화가 다시 시도해도 계속 실패한다.
 - `boss_contents` 의 `cycle` 은 `bossWeekly` 를 주간, `bossMonthly` 를 월간으로 받고 나머지는 버린다.
   - `bossDaily` 는 일일로 내려간 보스(힐라 하드 · 핑크빈 카오스)라 이 앱이 다루지 않는다. 완료 승격 판정에서도 뺀다.
     같은 이름의 `bossDaily` 완료가 주간 항목을 완료로 만들면 안 되기 때문이다.
@@ -360,6 +364,7 @@ advance(slot, done, total?) 그 몫의 진척. 실제 분모가 오면 고친다
 | `features/ledger/__tests__/useLedgerData.spec.tsx` | 결정 10 · 11: 한 회차가 한 막대인지, 조각마다 부르는 것이 맞는지, 마운트가 만료된 회차만 받은 뒤 창을 채우는지 본다 |
 | `nexon/history/__tests__/client.spec.ts` | 결정 1 · 13: 넥슨이 준 커서도 인코딩하는지, 내역 칸이 배열이 아니면 빈 쪽이 아니라 던지는지 본다 |
 | `nexon/schedule/__tests__/normalize.spec.ts` (주기) | 결정 2: 주간 · 월간이 아닌 모르는 cycle 을 월간으로 받지 않고 버리는지 본다 |
+| `nexon/schedule/__tests__/normalize.spec.ts` (이름 없는 줄) | 결정 2: `content_name` 이 `null` 인 일일 · 주간 · 보스 줄을 받아도 던지지 않고 그 줄만 빼는지, 같은 응답의 다른 줄은 그대로 남는지 본다 |
 | `nexon/__tests__/http.spec.ts` (번들 개발자 키) | 결정 12: 429 를 받은 키를 빼지 않고 기다렸다 다시 부르는지, 두 번까지이고 기다림이 1초 · 2초를 0.5 ~ 1.5배로 흩뜨린 값인지, 무효 키(`OPENAPI00006` 포함)만 빼는지, 사용자 키의 429 는 다시 부르지 않는지 본다 |
 | `features/settlement/__tests__/query.spec.tsx` (다시 묻기) | 결정 15: 0시 ~ 2시 포그라운드에서 결산 아님 · 모름이면 1분마다 다시 묻는지, 결산 중이 되면 · 2시가 지나면 · 배경이면 묻지 않는지 본다 |
 | `features/schedule-sync/__tests__/schedule-query.spec.ts` (`refreshSchedules`) | 결정 15: 0시 ~ 2시에는 결산 답을 받은 뒤 회차를 시작하는지, 그 답이 결산 중이면 회차가 어제를 묻지 않는지, 2시 밖에서는 결산 답을 기다리지 않는지 본다 |

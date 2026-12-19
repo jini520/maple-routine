@@ -2,16 +2,17 @@
 
 앱이 부르는 우리 서버(`https://api.mapleroutine.store`)를 앱 쪽에서 정리한다. 어느 경로를 부르고, 무엇을 싣고, 무엇을
 받는지와 실패하면 어떻게 하는지를 적는다. 주소는 `server/base-url.ts` 의 `SERVER_ORIGIN` 하나이고 그림 주소도 이 값에서 만든다.
-1.0.14 까지의 앱은 루트 주소(`https://mapleroutine.store`)를 부른다. 지금 루트는 운영 서버로, api 는 DB 박스의 서버 develop 으로
-가고, 1.1.0 으로 전환하면 둘 다 새 서버로 간다([[ADR-016]] 결정 14 · [[ADR-099]] 결정 43). 서버를 어디에 어떤 구조로 두었는지는 [[ADR-016]], 서버가 사용자를 어떻게
+1.0.14 까지의 앱은 루트 주소(`https://mapleroutine.store`)를 부른다. 1.1.0 전환(2026-12-17) 뒤에는 루트와 api 가 같은 서버(앱 박스)로
+가고, 1.0.14 까지의 앱은 받는 지문 목록에서 빠져 스토어 업데이트 모달을 본다([[ADR-016]] 결정 14 · [[ADR-099]] 결정 43 · 64). 서버를 어디에 어떤 구조로 두었는지는 [[ADR-016]], 서버가 사용자를 어떻게
 구분하는지는 [[ADR-017]], 기록을 서버에 두고 기기끼리 맞추는 일은 [[ADR-099]], 게임 데이터 표는 [[ADR-020]] 에 이유가 있다.
 
 서버 코드는 별도 저장소 `maple-routine-server` 에 있다. 요청과 응답의 형식은 두 저장소에 따로 정의되어 있으므로, 칸을
 더하거나 바꿀 때는 양쪽을 함께 고친다.
 
-웹은 다른 주소에서 api 를 부르므로 서버가 CORS 로 허락해야 응답을 읽는다. 서버 develop 은 환경변수 `WEB_ORIGINS` 에 적은 주소만
+웹은 다른 주소에서 api 를 부르므로 서버가 CORS 로 허락해야 응답을 읽는다. 서버는 환경변수 `WEB_ORIGINS` 에 적은 주소만
 허락하고, 비면 CORS 를 켜지 않는다([[ADR-307]] 결정 5). 허락하는 메서드는 웹이 쓰는 GET · HEAD · POST · PUT · DELETE 이고, 캐릭터
-목록 스트림처럼 헤더를 직접 쓰는 응답도 허락 헤더를 싣는다. 앱은 브라우저가 아니라서 이 설정과 상관없다.
+목록 스트림처럼 헤더를 직접 쓰는 응답도 허락 헤더를 싣는다. 점검 상태(`/v1/maintenance`)는 서버가 아니라 앱 박스 nginx 가
+답하므로 nginx 가 같은 주소에 허락 헤더를 단다. 앱은 브라우저가 아니라서 이 설정과 상관없다.
 
 ## 관련 소스
 
@@ -57,7 +58,7 @@
 | `POST /v1/usage-events` | 세션 또는 메이플 ID 해시 | 사용 로그 묶음 | `{ ok: true }` | 10초 |
 | `POST /v1/enhancement-anomalies` | 세션 또는 메이플 ID 해시 | `{ items }`. 상황마다 그 내역을 받은 계정의 메이플 ID 해시(`mapleId`) | `{ ok: true }`. 보낸 신원이 쓸 수 없는 메이플 ID 의 상황은 버린다 | 10초 |
 | `POST /v1/sync/push` | 세션 또는 메이플 ID 해시 | `{ records: [{ table, action, row }] }`. 100건 · 256KB 까지 | `{ results }`. 기록마다 받았으면 `{ ok: true, id }`, 거절이면 `{ ok: false, code, reason }` | 10초 |
-| `POST /v1/sync/import` | 세션 또는 메이플 ID 해시 | `{ table, rows }`. 처음 올리기의 굳은 날 · 강화 합계 · 기억한 레벨 가운데 한 표의 줄. 1,000줄 · 256KB 까지 | 올리기와 같은 `{ results }`. 동시 상한(`SYNC_IMPORT_MAX_RUNS`)을 넘으면 503 과 `Retry-After`(2~10초) | 10초 |
+| `POST /v1/sync/import` | 세션 또는 메이플 ID 해시 | `{ table, rows }`. 처음 올리기의 굳은 날 · 강화 합계 · 기억한 레벨 · 보스 수익 건 · 가계부 기록 가운데 한 표의 줄. 1,000줄 · 256KB 까지 | 올리기와 같은 `{ results }`. 동시 상한(`SYNC_IMPORT_MAX_RUNS`)을 넘으면 503 과 `Retry-After`(2~10초) | 10초 |
 | `POST /v1/auth/nexon/login` | 없음 | `{ platform }` | `{ authorizeUrl, redeemKey }` | 15초 |
 | `POST /v1/auth/nexon/session` | 없음 | `{ redeemKey, receipt }` | `{ status: 'ok', session }` · `{ status: 'pending' }` · 404 | 15초 |
 | `DELETE /v1/auth/nexon/session` | 세션 | | | 15초 |

@@ -1,7 +1,7 @@
 // 내보낸 정적 파일 검사. 외부 스크립트가 없는지(브라우저 저장소의 로그인 정보를 다른 스크립트가 읽지 못하게), 테마 스크립트와
 // 로그인 표시 스크립트가 본문보다 먼저 도는지, 앱의 개발자 키가 웹 번들에 들지 않았는지 본다.
 import { AD_PATHS } from '../../src/features/ads/ad-placement'
-import { AD_PAGES, checkCss, checkHtml, checkSecrets, developerKeys } from '../check-export.mjs'
+import { AD_PAGES, checkCss, checkHtml, checkSearch, checkSecrets, developerKeys } from '../check-export.mjs'
 
 const SIGNED_IN = "<script>(function () { window.location.replace('/today'); })();</script>"
 const THEME = `${SIGNED_IN}<script>(function () { var root = document.documentElement; root.dataset.theme = "dark"; })();</script>`
@@ -41,6 +41,26 @@ describe('내보낸 HTML', () => {
 
   it('바깥으로 나가는 링크(a)는 부르는 파일이 아니라 통과한다', () => {
     expect(checkHtml(page(THEME, '<a href="https://github.com/jini520/maple-routine/issues">GitHub Issues</a>'))).toEqual([])
+  })
+})
+
+describe('검색', () => {
+  it('head 에 대표 주소가 있으면 통과한다', () => {
+    expect(checkSearch(page('<link rel="canonical" href="https://mapleroutine.store/utility"/>'))).toEqual([])
+  })
+
+  it('검색에서 뺀 페이지는 대표 주소가 없어도 통과한다', () => {
+    expect(checkSearch(page('<meta name="robots" content="noindex, nofollow"/>'))).toEqual([])
+  })
+
+  it('대표 주소도 noindex 도 없으면 잡는다', () => {
+    expect(checkSearch(page(THEME))).toEqual(['head 에 대표 주소(canonical)도 noindex 도 없다'])
+  })
+
+  it('본문에 든 대표 주소는 검색엔진이 읽지 않아 잡는다', () => {
+    expect(checkSearch(page(THEME, '<link rel="canonical" href="https://mapleroutine.store/"/>'))).toEqual([
+      'head 에 대표 주소(canonical)도 noindex 도 없다',
+    ])
   })
 })
 

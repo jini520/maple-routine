@@ -207,6 +207,7 @@ iOS 는 누르면 알약이 누른 칸으로 바로 가고, 하위가 있는 그
 | `apps/web/src/components/molecules/SubTabs.tsx` | 둘째 줄의 2차 메뉴. 커서를 올린 칸의 글자를 `accent-ink` 로 바꾼다 |
 | `apps/web/src/app/site-top-bar.tsx` | 지금 주소 · 접근 · 테마로 상단 바를 그리는 자리. 다크 모드 단추가 테마를 바꾸고, 얼굴을 꽂는다. 모든 페이지의 틀(`app/layout.tsx`)이 쓴다 |
 | `apps/web/src/navigation/access.ts` | 접근(`webAccessOf`)과 주소마다 보낼 곳(`guardRoute`). 셸(`app/web-shell.tsx`)이 주소를 막는다 |
+| `apps/web/src/navigation/seo.ts` | 페이지마다의 검색 정보(`pageMetadata`)와 검색에 내보내는 주소(`INDEXED_PATHS`). 로그인해야 쓰는 페이지는 `noindex` 다([[ADR-307]] 결정 15) |
 | `apps/web/src/app/**/page.tsx` | 페이지. 폴더 경로가 주소다 |
 
 ### 주소
