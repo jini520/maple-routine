@@ -537,6 +537,44 @@ describe('처음 올리기 경로', () => {
     for (const body of large.imported) expect(utf8ToBytes(JSON.stringify(body)).length).toBeLessThanOrEqual(256 * 1024)
   })
 
+  // 크기를 적게 세면 서버가 요청 전체를 413 으로 거절하고, 많게 세면 요청이 는다. 글자마다 바이트가 다른 줄과 두 경로를 모두 본다.
+  it.each([
+    ['처음 올리기 경로', QUEUED_AT],
+    ['올리기', undefined],
+  ])('%s 의 요청은 다음 줄을 실으면 256KB 를 넘을 때만 끊는다', async (_, firstQueuedAt) => {
+    const h = harness({ entries: Array.from({ length: 60 }, (_, i) => entry('enhancementTotals', `total-${i}`, 0, QUEUED_AT)) })
+    for (let i = 0; i < 60; i++) {
+      h.sources.set(`total-${i}`, { ...sourceOf('enhancementTotals', `total-${i}`), item_name: ['가', 'é', '😀', '"'][i % 4]!.repeat(4_000 + i * 37) })
+    }
+
+    await pushServerSync({ firstQueuedAt }, h.deps)
+
+    const bodies: { whole: unknown; withNext: (next: unknown) => unknown; first: unknown }[] =
+      firstQueuedAt === undefined
+        ? h.sent.map((records) => ({ whole: { records }, withNext: (next) => ({ records: [...records, next] }), first: records[0] }))
+        : h.imported.map(({ table, rows }) => ({ whole: { table, rows }, withNext: (next) => ({ table, rows: [...rows, next] }), first: rows[0] }))
+    const bytes = (body: unknown) => utf8ToBytes(JSON.stringify(body)).length
+    expect(bodies.length).toBeGreaterThan(2)
+    for (const [index, body] of bodies.entries()) {
+      expect(bytes(body.whole)).toBeLessThanOrEqual(256 * 1024)
+      const next = bodies[index + 1]
+      if (next !== undefined) expect(bytes(body.withNext(next.first))).toBeGreaterThan(256 * 1024)
+    }
+  })
+
+  // 줄마다 요청 전체를 다시 만들면 1,000줄에서 본문의 수백 배를 만들어, 기기가 요청 하나에 몇 초를 쓴다.
+  it('줄이 많아도 크기를 세려고 요청 전체를 다시 만들지 않는다', async () => {
+    const h = harness({ entries: Array.from({ length: 1000 }, (_, i) => entry('enhancementSettledDays', `day-${i}`, 0, QUEUED_AT)) })
+    const stringify = jest.spyOn(JSON, 'stringify')
+
+    await pushServerSync({ firstQueuedAt: QUEUED_AT }, h.deps)
+
+    const made = stringify.mock.results.reduce((sum, result) => sum + String(result.value).length, 0)
+    stringify.mockRestore()
+    expect(h.imported.map(({ rows }) => rows.length)).toEqual([1000])
+    expect(made).toBeLessThan(JSON.stringify(h.imported[0]).length * 10)
+  })
+
   // 함께 밀린 기기가 같은 때 다시 몰리지 않게 서버가 준 초를 따르고, 없으면 기다림을 늘리며 흩는다.
   it('503 이면 Retry-After 만큼 기다려 같은 줄을 다시 보내고, 없으면 5초부터 두 배씩 60초까지의 폭에서 무작위로 기다리며, 다시 보낼 시각을 알린다', async () => {
     jest.spyOn(Math, 'random').mockReturnValue(0.9999)
