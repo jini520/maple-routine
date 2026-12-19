@@ -63,7 +63,7 @@
 | `POST /v1/auth/nexon/session` | 없음 | `{ redeemKey, receipt }` | `{ status: 'ok', session }` · `{ status: 'pending' }` · 404 | 15초 |
 | `DELETE /v1/auth/nexon/session` | 세션 | | | 15초 |
 | `POST /v1/friends/stream` | 세션 | `{ tasks: [{ kind, date?, ocid? }] }` | gzip NDJSON 줄. 상한을 넘으면 503 · 세션이 죽었으면 401 | 130초 |
-| `POST /v1/nexon/request` | 세션 | `{ paths }`. 넥슨 경로와 쿼리(`ocid` · `date`)의 목록, 100개까지. 웹만 부른다 | NDJSON 스트림. 넥슨의 답이 오는 대로 경로마다 한 줄(`{ i, status, body }`)에 넥슨의 상태와 본문 그대로. 우리 키가 거절되면 그 줄이 502, 넥슨에 닿지 못하면 504, 줄이 밀리면 503. 정해 둔 경로 밖이 하나라도 있으면 요청 전체가 400, 세션이 죽었으면 401 | 경로마다 10초 |
+| `POST /v1/nexon/request` | 세션 | `{ paths }`. 넥슨 경로와 쿼리(`ocid` · `date` · `character_skill_grade`)의 목록, 100개까지. 웹만 부른다 | NDJSON 스트림. 넥슨의 답이 오는 대로 경로마다 한 줄(`{ i, status, body }`)에 넥슨의 상태와 본문 그대로. 우리 키가 거절되면 그 줄이 502, 넥슨에 닿지 못하면 504, 줄이 밀리면 503. 정해 둔 경로 밖이 하나라도 있으면 요청 전체가 400, 세션이 죽었으면 401 | 경로마다 10초 |
 
 쓰기 요청의 신원은 넥슨으로 로그인한 사용자는 세션, API 키 사용자는 메인 키의 메이플 ID 해시다. 1.1.0 서버는 키 해시를 받지
 않는다. 키 사용자가 로그인하면 앱은 같은 메이플 ID 의 키를 서버에 알리지 않고 기기에서 거둔다. 로그인 세션으로 메이플 ID 를
