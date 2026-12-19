@@ -53,7 +53,7 @@ features/* · app/*  →  storage/*.ts  →  storage/ports.ts  →  storage/adap
 
 | 키 | 저장소 | 값 |
 |---|---|---|
-| `web-theme` | `localStorage` | 설정에서 고른 라이트 · 다크. 고른 적이 없으면 없다([[ADR-307]] 결정 10) |
+| `web-theme` | `localStorage` | 설정이나 웹 머리의 다크 모드 단추로 고른 라이트 · 다크. 고른 적이 없으면 없다([[ADR-307]] 결정 10) |
 | `nexon-sign-in` | `sessionStorage` | 넥슨 로그인을 시작한 탭의 `redeemKey` · 새 로그인인지 · 시작한 주소. `/auth/nexon` 이 읽자마자 지운다([[ADR-307]] 결정 12). `apps/web/src/storage/nexon-sign-in.ts` |
 
 ## 여기서 다루지 않는 것

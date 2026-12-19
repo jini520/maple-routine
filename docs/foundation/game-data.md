@@ -75,7 +75,7 @@
   만들어 둔다(`derive`). key 가 없는 보스 난이도 줄은 보스 key 와 난이도 글자로 찾는다(`bossDifficultyIdOf`).
 - 계약 판(`GAME_DATA_CONTRACT`)은 칸의 모양이 바뀔 때 올린다. 판이 다른 사본은 켤 때 쓰지 않고, 잠금 화면이 새 모양을 처음부터
   받는다(아래 `값이 기기에 반영되는 순서`). 지금 판은 `2026-11-24` 다.
-- 테스트 fixture(`packages/core/__fixtures__/game-data/`)는 DB 박스 서버의 응답을 떠서 칸마다 나눠 둔다. 운영 DB 를 옮긴 사본의 값이라 게임
+- 테스트 fixture(`packages/core/__fixtures__/game-data/`)는 서버 응답을 떠서 칸마다 나눠 둔다(위 `관련 소스` 표). 운영 DB 의 값이라 게임
   수치를 지어 넣지 않는다. 칸마다 계약을 통과한 값이 서버 응답과 같은지는 `lib/game-data/__tests__/sections.spec.ts` 가 본다.
 - 컨텐츠의 완료 조건은 앱 코드가 컨텐츠 key 로 가르지 않고 `contents.checkType` 으로 읽는다([[ADR-099]] 결정 34, [[ADR-033]] 결정 5).
   공유 컨텐츠 위젯은 공유 범위가 캐릭터가 아니고 `checkType` 이 `count_only` · `both` 인 컨텐츠만 그린다. 최근 활동 판정은
@@ -118,8 +118,8 @@
 - 그림을 가리키는 칸(`portraitAssetId` · `iconAssetId` · `emblemAssetId` · `backgroundMapAssetId` 등)은 그림 목록(`assets` 칸)의
   id 다. 앱은 이 id 로 기기의 파일을 찾고, 경로는 보지 않는다. 서버는 쓰기 때 그림 표에 없는 그림을 거절한다. 그래서 새 보스나
   새 아이템도 관리 화면에서 그림을 먼저 올리면 앱 빌드 없이 그림까지 나온다([[ADR-187]] 결정 4).
-- 1.1.0 서버는 옛 글자 칸(`portraitSlug` · `iconFile` · `emblem` · `backgroundMap` 등)을 내지 않는다. 1.0.14 까지의 운영 서버는
-  스토어 1.0.13 이 읽던 이 칸을 함께 낸다. 관리 화면의 편집 칸이 같은 값을 읽기 때문이다([[ADR-187]] 결정 4).
+- 서버는 옛 글자 칸(`portraitSlug` · `iconFile` · `emblem` · `backgroundMap` 등)을 내지 않는다. 그 칸을 읽던 1.0.14 까지의 앱은
+  1.1.0 전환부터 받지 않기 때문이다([[ADR-187]] 결정 4).
 - 앱 코드가 그림을 이름으로 직접 찾지 않는다. 붙일 표가 없는 그림은 `appImages` 칸의 key 로 찾는다. key 는 앱 코드
   (`APP_IMAGE_KEYS`)가 정하고, 표에 없는 key 면 그림 없이 선다.
 
