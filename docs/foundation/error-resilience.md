@@ -22,6 +22,7 @@
 | `features/resumable-task/` | 이어서 하는 작업의 러너 · 등록부(`registry.ts`) · 이어서 하기 문구(`copy.ts`). 앱과 웹이 같이 쓴다 |
 | `app/resumable-task/TaskHost.tsx` | 앱의 진행률 · 이어서 하기 모달을 띄우는 자리 |
 | `apps/web/src/app/resumable-task/task-host.tsx` · `apps/web/src/components/organisms/TaskWindows.tsx` | 웹의 작업 진행 창 · 이어서 하기 창과 그 창을 세우는 자리 |
+| `apps/web/src/app/not-found.tsx` | 웹의 없는 주소 페이지. 정적 내보내기가 `404.html` 로 낸다 |
 | `storage/pending-tasks.ts` | 끝나지 않은 작업 표시(Preferences `pendingTasks`) |
 | `storage/record-revision-batch.ts` | 기록을 여러 건 쓰는 반복의 판 알림을 한 번으로 모은다 |
 | `features/query/invalidation.ts` | 표의 판이 오르면 그 표를 읽는 쿼리를 무효화한다. 기록을 쓴 쪽이 화면을 몰라도 된다([[ADR-142]] 결정 6) |
@@ -79,6 +80,20 @@
 | 기기 변환 | 1.1.0 기기 변환은 점검 중이면 시작하지 않고 잠금이 풀릴 때까지 기다린다. 돌 것이 남았을 때만 점검을 다시 묻는다. 부팅마다 물으면 모든 부팅이 답을 기다리게 된다. 기다리는 동안 시작 화면을 붙들지 않아 점검 잠금 화면이 보인다([[ADR-286]] 결정 1) |
 
 점검 상태를 켜고 끄는 방법과 nginx 설정은 서버 저장소의 `README.md` 에 있다.
+
+## 웹의 없는 주소
+
+웹에서 없는 주소를 열면 운영 nginx 가 `404.html` 을 낸다. 그 페이지는 `apps/web/src/app/not-found.tsx` 이고, 상단 바 · 공지 줄 ·
+바닥글은 다른 페이지와 같다([[ADR-513]]). 앱에는 이 화면이 없다. 앱의 화면은 주소가 아니라 앱 안의 이동으로 열리기 때문이다.
+
+| 항목 | 내용 |
+|---|---|
+| 화면 | 빈 목록과 같은 `EmptyState` 판(`panel`, 모서리 24)이 본문을 채우고, 가운데에 `SearchX` 아이콘 원 48 · 제목 `페이지를 찾을 수 없습니다` · `홈으로` 알약이 선다. 설명 줄은 없다 |
+| `홈으로` | `/` 로 가는 링크다. 로그인한 브라우저는 today 로, 아니면 비로그인 홈으로 간다 |
+| 판 높이 | 본문(`PageFrame` 의 `main`)의 최소 높이를 물려받는다(`min-height: inherit`). 광고 자리가 있는 빌드와 없는 빌드는 그 값이 달라서 다시 적지 않는다 |
+| 탭 제목 | `페이지를 찾을 수 없습니다 · 메이플 루틴` |
+| 광고 | 싣지 않는다. AdSense 가 오류 페이지의 광고를 금지한다(`features/ads/ad-placement.ts`) |
+| 빌드 검사 | `scripts/check-export.mjs` 가 `404.html` 에 Next 기본 404 의 제목(`next-error-h1`)이 있으면 빌드를 실패시킨다. 기본 404 는 영어 문구이고 문서 바탕을 흰색으로 덮어 다크에서도 흰 바탕이 된다 |
 
 ## 보스 수익의 기간 상태
 

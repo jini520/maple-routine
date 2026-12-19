@@ -1,7 +1,7 @@
 // 내보낸 정적 파일 검사. 외부 스크립트가 없는지(브라우저 저장소의 로그인 정보를 다른 스크립트가 읽지 못하게), 테마 스크립트와
 // 로그인 표시 스크립트가 본문보다 먼저 도는지, 앱의 개발자 키가 웹 번들에 들지 않았는지 본다.
 import { AD_PATHS } from '../../src/features/ads/ad-placement'
-import { AD_PAGES, checkCss, checkHtml, checkSearch, checkSecrets, developerKeys } from '../check-export.mjs'
+import { AD_PAGES, checkCss, checkHtml, checkNotFound, checkSearch, checkSecrets, developerKeys } from '../check-export.mjs'
 
 const SIGNED_IN = "<script>(function () { window.location.replace('/today'); })();</script>"
 const THEME = `${SIGNED_IN}<script>(function () { var root = document.documentElement; root.dataset.theme = "dark"; })();</script>`
@@ -61,6 +61,17 @@ describe('검색', () => {
     expect(checkSearch(page(THEME, '<link rel="canonical" href="https://mapleroutine.store/"/>'))).toEqual([
       'head 에 대표 주소(canonical)도 noindex 도 없다',
     ])
+  })
+})
+
+describe('없는 주소', () => {
+  it('404 에 사이트의 없는 주소 페이지가 서면 통과한다', () => {
+    expect(checkNotFound(page(THEME, '<main><div class="bg-panel"><p>페이지를 찾을 수 없습니다</p><a href="/">홈으로</a></div></main>'))).toEqual([])
+  })
+
+  it('Next 기본 404 가 서면 잡는다. 그 화면은 문서 바탕을 흰색으로 덮어 다크에서도 흰 바탕이 된다', () => {
+    const fallback = '<style>body{color:#000;background:#fff;margin:0}</style><h1 class="next-error-h1">404</h1><h2>This page could not be found.</h2>'
+    expect(checkNotFound(page(THEME, fallback))).toEqual(['없는 주소에 Next 기본 404 가 선다'])
   })
 })
 

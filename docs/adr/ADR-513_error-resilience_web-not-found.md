@@ -1,6 +1,6 @@
 # ADR-513 PC 웹 없는 주소(404) 페이지
 
-> ⚪ 미구현
+> 🟢 유효
 > 관련 소스: `apps/web/src/app/not-found.tsx` · `apps/web/src/components/molecules/EmptyState.tsx` · `apps/web/scripts/check-export.mjs`. 시안은 이슈 캔버스(https://claude.ai/artifact/TMzLsy65zyFW2oXEsatuZC)에 있다
 
 ## 배경
@@ -26,8 +26,8 @@
 - 탭 제목은 `페이지를 찾을 수 없습니다 · 메이플 루틴` 이다. 다른 페이지와 같은 틀(`%s · 메이플 루틴`)을 쓴다.
 - 상단 바 · 공지 줄 · 바닥글은 다른 페이지와 같다. 광고는 싣지 않는다. `ad-placement.ts` 가 이미 404 를 뺀다. AdSense 가 오류 페이지의
   광고를 금지하기 때문이다.
-- 내보낸 `404.html` 에 이 제목이 있고 Next 기본 화면의 제목(`next-error-h1`)이 없는지 `check-export.mjs` 가 본다. 이 페이지가 빠지면
-  다크에서도 바탕이 흰색인 기본 화면이 돌아오기 때문이다.
+- 내보낸 `404.html` 에 Next 기본 화면의 제목(`next-error-h1`)이 없는지 `check-export.mjs` 가 본다. 이 페이지가 빠지면 다크에서도
+  바탕이 흰색인 기본 화면이 돌아오기 때문이다.
 - 앱에는 이 화면이 없다. 앱의 화면은 주소가 아니라 앱 안의 이동으로 열려서 없는 주소가 생기지 않는다.
 
 ### 결정 2. 웹 `EmptyState` 에 앱처럼 갈 곳 단추를 단다 (Claude 가 정함 2026-12-19)
@@ -44,9 +44,10 @@
 
 | 파일 | 확인하는 것 |
 |---|---|
-| `apps/web/src/app/__tests__/not-found.test.tsx` | 결정 1 · 2: 제목, `/` 로 가는 `홈으로` 링크, 영어 문구가 없는 것, 탭 제목 |
-| `apps/web/scripts/__tests__/check-export.test.mjs` | 결정 1: 내보낸 `404.html` 에 제목이 없거나 `next-error-h1` 이 있으면 잡는다 |
+| `apps/web/src/app/__tests__/not-found.test.tsx` | 결정 1 · 2: 빈 목록 판에 제목과 `/` 로 가는 `홈으로` 링크만 서고 설명 줄 · 영어 문구가 없는 것, 판이 본문 최소 높이를 다시 적지 않고 물려받는 것 |
+| `apps/web/scripts/__tests__/check-export.test.mjs` | 결정 1: 내보낸 `404.html` 에 Next 기본 화면의 제목(`next-error-h1`)이 있으면 잡는다 |
 
 ## 번호 기록
 
 - ADR-513 (2026-12-19): 처음 작성(#1647)
+- (2026-12-19) 결정 1 · 2 를 구현하고 상태를 🟢 유효로 바꿨다(#1647)
