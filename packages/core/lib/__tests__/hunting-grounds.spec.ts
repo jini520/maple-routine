@@ -97,6 +97,31 @@ describe('huntingRegionsForLevel', () => {
     })
   })
 
+  /** 게임이 그 날짜부터 305 레벨 이상의 레벨 차이를 304 레벨과 같은 기준으로 잰다. */
+  describe('아래쪽. 305 레벨 이상은 2026-12-17 부터 304 로 잰다', () => {
+    it('lv.315 에게도 메소가 나오는 지역이 선다. 전날의 기록에는 하나도 없다', () => {
+      expect(이름들(315, '2026-12-17')).toEqual(['기어드락', '탈라하트']) // 최고 299 · 294 ≥ 294
+      expect(이름들(315, '2026-12-16')).toEqual([])
+    })
+
+    it('위쪽은 실제 레벨로 잰다. 305 레벨부터 들어가는 지역은 lv.304 에게 안 선다', () => {
+      const original = huntingGroundsTable.get()
+      const region = original.huntingRegions[0]!
+      huntingGroundsTable.set({
+        ...original,
+        huntingRegions: [{ ...region, id: 'r', key: 'r305', name: '305 지역' }],
+        huntingGrounds: [{ ...original.huntingGrounds[0]!, id: 'g', key: 'g305', regionId: 'r' }],
+        huntingGroundLevels: [{ groundId: 'g', mobLevel: 305 }],
+      })
+      try {
+        expect(이름들(305, '2026-12-17')).toEqual(['305 지역'])
+        expect(이름들(304, '2026-12-17')).toEqual([])
+      } finally {
+        huntingGroundsTable.set(original)
+      }
+    })
+  })
+
   it('lv.213 은 리버스 시티에서 가장 잘 잡는다. 그 지역이 목록에 선다', () => {
     // 사용자가 든 예시다: 추천 레벨은 205-209 지만 몬스터가 213 까지라
     // 213 짜리 캐릭터에게 효율이 가장 좋다.

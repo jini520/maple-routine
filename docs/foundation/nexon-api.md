@@ -106,7 +106,8 @@
   챌린저스 스킬과 섀도어의 그리드는 앱이 더한다(`nexon/meso-rate/client.ts`).
 - 장비는 `메소 획득량 +20%`, 어빌리티 · 유니온은 `메소 획득량 20% 증가` 로 표기가 다르다. 정규식 하나로 둘 다 읽는다.
 - 심볼만 숫자 칸(`symbol_meso_rate`, `"13%"`)이다.
-- 아티팩트는 `union_artifact_effect` 만 읽는다. 크리스탈 쪽 값은 이미 거기 합쳐져 있다.
+- 아티팩트는 `union_artifact_effect` 만 읽는다. 크리스탈 쪽 값은 이미 거기 합쳐져 있다. 2026-12-17 점검부터 같은 칸을 든 프리셋 셋
+  (`union_artifact_preset_1 ~ 3`)이 함께 오고(넥슨 스펙), 지금 적용본과 프리셋 가운데 가장 큰 것을 쓴다.
 - 유니온 공격대는 `union_raider_stat`(공격대원 효과) 만 읽는다. `union_occupied_stat` · `union_state_stat` ·
   `union_state_stat_preset` 에는 메소 획득량이 없다(사용자 확인 2026-11-11).
 - `character/stat` 의 메소 획득량은 쓰지 않는다. 지금 프리셋 값이고 일시 버프가 섞인다.

@@ -14,10 +14,11 @@
  * ```
  * 장비   = max(현재·프리셋 셋)  ← 프리셋마다 min(잠재 + 에디셔널, 100)
  * 어빌   = max(현재·프리셋 셋)
- * 최대치 = 장비 + 어빌 + 유니온 공격대 + 심볼 + 유니온 아티팩트 + 챌린저스 + 직업 스킬
+ * 아티팩트 = max(현재·프리셋 셋)
+ * 최대치 = 장비 + 어빌 + 유니온 공격대 + 심볼 + 아티팩트 + 챌린저스 + 직업 스킬
  * ```
  *
- * 축별 최댓값을 더한 것이 실제로 도달 가능한 세팅이다. 장비 프리셋과 어빌리티 프리셋이 서로
+ * 축별 최댓값을 더한 것이 실제로 도달 가능한 세팅이다. 장비 · 어빌리티 · 아티팩트 프리셋이 서로
  * 독립적으로 전환되므로 조합을 다 셀 필요가 없다.
  */
 import type {
@@ -113,13 +114,19 @@ function unionMeso(response: NexonUnionRaiderResponse): number {
 }
 
 /**
- * 유니온 아티팩트. **`effect` 만** 센다.
+ * 유니온 아티팩트의 최대 메획. 프리셋 셋 + 현재 적용본 중 최댓값. 저마다 **`effect` 만** 센다.
  *
  * `union_artifact_crystal` 의 메소 획득량 증가에는 수치가 없고, 그 크리스탈들의 레벨 합이
  * 이미 `effect` 에 접혀 있다(발록 lv5 + 자쿰 lv5 → `level: 10`). 같이 더하면 이중 계산이다.
  */
-function artifactMeso(response: NexonUnionArtifactResponse): number {
-  return sum((response.union_artifact_effect ?? []).map((each) => mesoPercentOf(each.name)))
+function maxArtifactMeso(response: NexonUnionArtifactResponse): number {
+  const presets = [
+    response.union_artifact_effect,
+    response.union_artifact_preset_1?.union_artifact_effect,
+    response.union_artifact_preset_2?.union_artifact_effect,
+    response.union_artifact_preset_3?.union_artifact_effect,
+  ]
+  return Math.max(0, ...presets.map((effects) => sum((effects ?? []).map((each) => mesoPercentOf(each.name)))))
 }
 
 /**
@@ -191,7 +198,7 @@ export function maxMesoRateOf(sources: MesoRateSources): number {
     maxAbilityMeso(sources.ability) +
     symbolMeso(sources.symbol) +
     unionMeso(sources.unionRaider) +
-    artifactMeso(sources.unionArtifact) +
+    maxArtifactMeso(sources.unionArtifact) +
     challengersMesoOf(sources.skill) +
     jobMesoOf(sources.jobClass)
   )
