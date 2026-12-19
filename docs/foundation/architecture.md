@@ -35,7 +35,7 @@ jest.config.js · tsconfig.json · eslint.config.mjs    저장소 전체의 테�
 __tests__/        저장소 규칙 테스트(ADR · 소스 문체)
 docs/             설계 문서
 ota/              Capacitor 앱 사용자를 스토어로 보내는 매니페스트(ADR-005 결정 6)
-scripts/          ADR 번호 받기 · 안내 사이트 빌드와 배포 · 넥슨 API 계측 · Harness 실행기
+scripts/          ADR 번호 받기 · 안내 사이트 빌드와 배포 · 넥슨 API 계측
 workers/          Cloudflare Worker(OTA 매니페스트)
 site/             안내 사이트(mapleroutine.store · info.mapleroutine.store)
 apps/mobile/      앱
