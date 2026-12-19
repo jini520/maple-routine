@@ -25,7 +25,7 @@ import {
 /**
  * 지출 아이템 구매 폼. 앱 시트의 아이템 구매 폼과 같은 줄 차례이고, 값과 저장할 기록은 core `useItemBuyForm` 이 낸다.
  *
- * 종류가 장비 · 캐시면 금액 줄이 `구매 비용` 이고 관세 줄이 선다. 소비 · 기타면 `단가` 와 수량 줄이 서고 관세는 없다. 관세는 친 금액을
+ * 종류가 장비면 금액 줄이 `구매 비용` 이고, 소비 · 기타 · 캐시면 `단가` 와 수량 줄이 선다. 관세 줄은 관세가 있는 종류에 선다. 관세는 친 금액을
  * 안 바꾸고 바닥의 큰 숫자에 더한다. 목록에서 고른 아이템은 메모 아래 체크로 인벤토리에 보관할 수 있다.
  *
  * @example <ItemBuyForm editing={record} dateKey={dateKey} characters={characters} loadStoreOwnerOf={load} onSave={save} onClose={close} />
