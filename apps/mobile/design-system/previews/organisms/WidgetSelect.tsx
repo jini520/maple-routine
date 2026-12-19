@@ -27,7 +27,7 @@ function MapleIdScene(props: { open: boolean }): React.JSX.Element {
 
 export const cards: Cards = {
   WidgetSelect: {
-    height: 180,
+    height: 184,
     width: cardWidth(SCENE_WIDTH * 2 + 24),
     render: () => (
       <View className="flex-row items-start gap-6" style={{ height: 150 }}>
