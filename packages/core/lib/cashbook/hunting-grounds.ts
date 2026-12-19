@@ -32,7 +32,7 @@ import {
   type Row,
 } from '../game-data/contract'
 import { gameTable, derive } from '../game-data/table'
-import { LEVEL_PENALTY_PATCHED_ON } from './hunting-meso'
+import { LEVEL_PENALTY_PATCHED_ON, penaltyLevelOn } from './hunting-meso'
 
 const FORCE_TYPES = ['arcane', 'authentic'] as const
 
@@ -165,7 +165,8 @@ export function monsterLevelRangeOf(region: HuntingRegion): { min: number; max: 
  * 두 끝을 몬스터 레벨로 잰다(`monsterLevelRangeOf`).
  *
  * - 천장. 그 지역의 가장 낮은 몬스터가 캐릭터 레벨 이하여야 간다.
- * - 바닥. 그 지역의 가장 높은 몬스터가 캐릭터 − 바닥(`levelBelowOn`) 이상이어야 한다. 한 맵이라도 걸리면 선다.
+ * - 바닥. 그 지역의 가장 높은 몬스터가 메소를 재는 레벨(`penaltyLevelOn`) − 바닥(`levelBelowOn`) 이상이어야 한다. 한 맵이라도
+ *   걸리면 선다.
  *
  * 지역 안의 맵까지 거르지는 않는다. 한 맵이라도 들면 지역이 서고 그 안에는 창 밖의 맵도 있다.
  * 사냥터 줄이 레벨을 적어 두므로 고르는 사람이 본다.
@@ -182,7 +183,7 @@ export function huntingRegionsForLevel(characterLevel: number | null, earnedOn: 
   const 높은데부터 = [...huntingRegions()].reverse()
   if (characterLevel === null) return 높은데부터
 
-  const floor = characterLevel - levelBelowOn(earnedOn)
+  const floor = penaltyLevelOn(characterLevel, earnedOn) - levelBelowOn(earnedOn)
   return 높은데부터.filter((region) => {
     const { min, max } = monsterLevelRangeOf(region)
     return min <= characterLevel && max >= floor

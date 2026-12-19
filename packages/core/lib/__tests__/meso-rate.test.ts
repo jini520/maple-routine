@@ -218,6 +218,20 @@ describe('유니온 · 아티팩트', () => {
       }),
     ).toBe(12)
   })
+
+  // 보스용 프리셋을 적용한 채 조회해도 사냥용 프리셋의 값이 나와야 한다. 더하면 동시에 켤 수 없는 값이 된다.
+  it('아티팩트는 지금 적용본과 프리셋 가운데 가장 큰 것 하나다', () => {
+    expect(
+      only({
+        unionArtifact: {
+          union_artifact_effect: [{ name: INC(5) }],
+          union_artifact_preset_1: { union_artifact_effect: [{ name: INC(5) }] },
+          union_artifact_preset_2: { union_artifact_effect: [{ name: INC(12) }] },
+          union_artifact_preset_3: null,
+        },
+      }),
+    ).toBe(12)
+  })
 })
 
 describe('실데이터 회귀. 2026-08-28 실측 캐릭터(렌)', () => {
