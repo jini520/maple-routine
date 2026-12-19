@@ -14,6 +14,12 @@ cd "$(dirname "$0")/.."
 echo "빌드"
 pnpm build:web
 
+# 게시자 ID 는 커밋하지 않는 파일에 있어, 그 파일이 없는 워크트리에서도 빌드는 성공한다. 그대로 올리면 운영의 광고 판매 권한이 사라진다.
+if ! grep -q '^google\.com, pub-' apps/web/out/ads.txt; then
+  echo "올리지 않는다: ads.txt 에 판매자 줄이 없다. apps/web/.env.local 에 NEXT_PUBLIC_ADSENSE_CLIENT 를 넣는다" >&2
+  exit 1
+fi
+
 echo "올린다 → $HOST:$DEST"
 # 바뀐 파일을 다 받은 뒤 한꺼번에 제자리에 두고(--delay-updates) 지울 파일은 그 뒤에 지운다(--delete-after). 열려 있던 페이지가
 # 새 HTML 과 옛 JS 를 섞어 받는 사이를 줄이려는 것이다. 지운 페이지와 옛 JS 는 서버에 남기지 않는다.
