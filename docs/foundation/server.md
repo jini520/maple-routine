@@ -2,16 +2,17 @@
 
 앱이 부르는 우리 서버(`https://api.mapleroutine.store`)를 앱 쪽에서 정리한다. 어느 경로를 부르고, 무엇을 싣고, 무엇을
 받는지와 실패하면 어떻게 하는지를 적는다. 주소는 `server/base-url.ts` 의 `SERVER_ORIGIN` 하나이고 그림 주소도 이 값에서 만든다.
-1.0.14 까지의 앱은 루트 주소(`https://mapleroutine.store`)를 부른다. 지금 루트는 운영 서버로, api 는 DB 박스의 서버 develop 으로
-가고, 1.1.0 으로 전환하면 둘 다 새 서버로 간다([[ADR-016]] 결정 14 · [[ADR-099]] 결정 43). 서버를 어디에 어떤 구조로 두었는지는 [[ADR-016]], 서버가 사용자를 어떻게
+1.0.14 까지의 앱은 루트 주소(`https://mapleroutine.store`)를 부른다. 1.1.0 전환(2026-12-17) 뒤에는 루트와 api 가 같은 서버(앱 박스)로
+가고, 1.0.14 까지의 앱은 받는 지문 목록에서 빠져 스토어 업데이트 모달을 본다([[ADR-016]] 결정 14 · [[ADR-099]] 결정 43 · 64). 서버를 어디에 어떤 구조로 두었는지는 [[ADR-016]], 서버가 사용자를 어떻게
 구분하는지는 [[ADR-017]], 기록을 서버에 두고 기기끼리 맞추는 일은 [[ADR-099]], 게임 데이터 표는 [[ADR-020]] 에 이유가 있다.
 
 서버 코드는 별도 저장소 `maple-routine-server` 에 있다. 요청과 응답의 형식은 두 저장소에 따로 정의되어 있으므로, 칸을
 더하거나 바꿀 때는 양쪽을 함께 고친다.
 
-웹은 다른 주소에서 api 를 부르므로 서버가 CORS 로 허락해야 응답을 읽는다. 서버 develop 은 환경변수 `WEB_ORIGINS` 에 적은 주소만
+웹은 다른 주소에서 api 를 부르므로 서버가 CORS 로 허락해야 응답을 읽는다. 서버는 환경변수 `WEB_ORIGINS` 에 적은 주소만
 허락하고, 비면 CORS 를 켜지 않는다([[ADR-307]] 결정 5). 허락하는 메서드는 웹이 쓰는 GET · HEAD · POST · PUT · DELETE 이고, 캐릭터
-목록 스트림처럼 헤더를 직접 쓰는 응답도 허락 헤더를 싣는다. 앱은 브라우저가 아니라서 이 설정과 상관없다.
+목록 스트림처럼 헤더를 직접 쓰는 응답도 허락 헤더를 싣는다. 점검 상태(`/v1/maintenance`)는 서버가 아니라 앱 박스 nginx 가
+답하므로 nginx 가 같은 주소에 허락 헤더를 단다. 앱은 브라우저가 아니라서 이 설정과 상관없다.
 
 ## 관련 소스
 
@@ -44,7 +45,7 @@
 | `GET /v1/notices?limit=&kind=` | 없음 | 개수 · 분류 | 공지 목록. 이벤트 · 캐시샵은 배너 그림 주소와 기간을 싣는다([[ADR-057]] 결정 4) | 8초 |
 | `GET /v1/notices/:id` | 없음 | | 공지 하나 | 8초 |
 | `GET /v1/settlement` | 없음 | | `{ settling, startedAt }` | 4초 |
-| `GET /v1/manual-completion` | 없음 | | `{ bosses: [{ boss, from }] }` | 4초 |
+| `GET /v1/manual-completion` | 없음 | | `{ bossManualCompletionPeriods: [{ bossId, fromDate }] }` | 4초 |
 | `GET /v1/game-data` | 없음 | | 스무 칸. 칸마다 `updatedAt`. `assets` 칸은 작은 그림을 묶은 파일 `pack` 도 싣고, 앱은 그 파일을 그림처럼 `/assets/` 에서 받는다([[ADR-020]] 결정 18) | 4초 |
 | `GET /v1/maintenance` | 없음 | | 점검 중이면 200 과 `{ maintenance: true, until }`, 아니면 204. 서버가 아니라 nginx 가 그 주소의 점검 파일로 답한다([[ADR-261]] 결정 3) | 4초 |
 | `DELETE /v1/me` | 세션 또는 메이플 ID 해시 | | 204 | 10초 |
@@ -57,7 +58,7 @@
 | `POST /v1/usage-events` | 세션 또는 메이플 ID 해시 | 사용 로그 묶음 | `{ ok: true }` | 10초 |
 | `POST /v1/enhancement-anomalies` | 세션 또는 메이플 ID 해시 | `{ items }`. 상황마다 그 내역을 받은 계정의 메이플 ID 해시(`mapleId`) | `{ ok: true }`. 보낸 신원이 쓸 수 없는 메이플 ID 의 상황은 버린다 | 10초 |
 | `POST /v1/sync/push` | 세션 또는 메이플 ID 해시 | `{ records: [{ table, action, row }] }`. 100건 · 256KB 까지 | `{ results }`. 기록마다 받았으면 `{ ok: true, id }`, 거절이면 `{ ok: false, code, reason }` | 10초 |
-| `POST /v1/sync/import` | 세션 또는 메이플 ID 해시 | `{ table, rows }`. 처음 올리기의 굳은 날 · 강화 합계 · 기억한 레벨 가운데 한 표의 줄. 1,000줄 · 256KB 까지 | 올리기와 같은 `{ results }`. 동시 상한(`SYNC_IMPORT_MAX_RUNS`)을 넘으면 503 과 `Retry-After`(2~10초) | 10초 |
+| `POST /v1/sync/import` | 세션 또는 메이플 ID 해시 | `{ table, rows }`. 처음 올리기의 굳은 날 · 강화 합계 · 기억한 레벨 · 보스 수익 건 · 가계부 기록 가운데 한 표의 줄. 1,000줄 · 256KB 까지 | 올리기와 같은 `{ results }`. 동시 상한(`SYNC_IMPORT_MAX_RUNS`)을 넘으면 503 과 `Retry-After`(2~10초) | 10초 |
 | `POST /v1/auth/nexon/login` | 없음 | `{ platform }` | `{ authorizeUrl, redeemKey }` | 15초 |
 | `POST /v1/auth/nexon/session` | 없음 | `{ redeemKey, receipt }` | `{ status: 'ok', session }` · `{ status: 'pending' }` · 404 | 15초 |
 | `DELETE /v1/auth/nexon/session` | 세션 | | | 15초 |
@@ -123,7 +124,6 @@ API 키 원문은 서버로 가지 않는다.
 운영자는 관리 화면(`https://admin.mapleroutine.store/`, nginx basic auth)에서 공지 · 직접 완료 보스 · 게임 데이터 표를 고치고 드롭 가격을 본다.
 화면 주소에는 `/admin` 접두가 없다(`/notices` · `/bosses` 처럼). 하위 도메인이 이미 관리 화면이라는 뜻이기 때문이다. 관리 경로는
 nginx 가 디스크에서 내는 `/assets/` · `/ota/files/` 와 api 주소가 인증 없이 넘기는 `/v1/` 을 피한다. 그래서 그림 화면은 `/images` 다.
-지금 운영 서버의 관리 화면은 아직 `/admin` 아래이고, 1.1.0 서버를 운영에 올릴 때 nginx 와 함께 바뀐다([[ADR-016]] 결정 14).
 공지는 마크다운으로 쓰고 그림을 올려 넣으며, 서버가 저장할 때 앱이 그리는 블록으로 바꾼다([[ADR-057]] 결정 13).
 사용자 수와 사용 로그는 `로그` 묶음의 `사용자` · `사용 로그` 대시보드에서 본다([[ADR-158]]). 관리 화면도 앱처럼 테두리와
 구분선을 쓰지 않는다([[ADR-016]] 결정 13).

@@ -1,6 +1,6 @@
 // 내보낸 정적 파일(`out/`) 검사. `next build` 뒤에 `pnpm build` 가 이어서 돌리고, 어기는 것이 있으면 실패로 끝낸다.
 //
-// 넷을 본다.
+// 다섯을 본다.
 //   1. 다른 출처의 스크립트 · 스타일시트 · CSS 의 url 이 없다. 로그인 정보가 브라우저 저장소에 있어 그 페이지에서 도는 스크립트는 모두
 //      그것을 읽을 수 있고, 정적 파일만 내는 웹이 다른 서버에 기대지 않게 하려는 것이다. Google 광고 스크립트 하나만 허락하고, 광고를
 //      띄우지 않는 페이지에는 그것도 없다
@@ -8,6 +8,7 @@
 //   3. 로그인한 채로 둔 브라우저의 `/` 를 today 로 보내는 스크립트가 `<head>` 에 있다. 본문을 그리기 전에 돌아야 비로그인 홈이 보였다가
 //      넘어가지 않는다
 //   4. 앱의 개발자 키 값이 어느 파일에도 없다. 웹 번들은 누구나 열어 볼 수 있어, 웹의 넥슨 로그인 사용자는 서버가 대신 부른다
+//   5. 페이지마다 `<head>` 에 대표 주소나 `noindex` 가 있다. 대표 주소가 빠진 페이지는 여러 주소로 검색에 잡힌다
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
@@ -67,6 +68,14 @@ export function checkHtml(html, page) {
   return problems
 }
 
+/** HTML 한 장의 `<head>` 에 대표 주소나 `noindex` 가 있는지. 검색엔진은 본문의 대표 주소를 읽지 않는다 */
+export function checkSearch(html) {
+  const head = /<head\b[^>]*>([\s\S]*?)<\/head>/i.exec(html)?.[1] ?? ''
+  const canonical = /<link\b[^>]*\brel="canonical"[^>]*>/i.test(head)
+  const noindex = /<meta\b[^>]*\bname="robots"[^>]*\bcontent="[^"]*noindex/i.test(head)
+  return canonical || noindex ? [] : ['head 에 대표 주소(canonical)도 noindex 도 없다']
+}
+
 /** CSS 한 장의 어긋난 것. 글꼴 · 그림 · `@import` 가 모두 `url()` 이다 */
 export function checkCss(css) {
   const problems = []
@@ -116,6 +125,7 @@ function main() {
     const text = /\.(html|css|js|txt|json)$/.test(file) ? readFileSync(file, 'utf8') : ''
     const found = [
       ...(file.endsWith('.html') ? checkHtml(text, file.slice(out.length + 1, -'.html'.length)) : file.endsWith('.css') ? checkCss(text) : []),
+      ...(file.endsWith('.html') ? checkSearch(text) : []),
       ...checkSecrets(text, keys),
     ]
     return found.map((problem) => `${file.slice(out.length + 1)}: ${problem}`)

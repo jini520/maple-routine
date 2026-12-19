@@ -1,7 +1,7 @@
 # ADR-458 PC 웹 비로그인 홈
 
-> ⚪ 미구현
-> 관련 소스: `apps/web/src/app/page.tsx`. 지금 그림은 화면 캔버스의 `Web/비로그인` 페이지에 있다
+> 🟢 유효
+> 관련 소스: `apps/web/src/app/page.tsx` · `apps/web/src/app/home-host.tsx`. 지금 그림은 화면 캔버스의 `Web/비로그인` 페이지에 있다
 
 ## 배경
 
@@ -47,3 +47,6 @@ ADR-335 에서 옮겨 온 줄의 결정 번호는 옮기기 전 ADR-335 의 번�
 
 - ADR-458 (2026-12-08): 결정 11 의 스토어 QR 을 애플 마케팅 도구의 QR 모양(오류 정정 H · 가운데 앱 아이콘)으로 바꾸고, App Store QR 이
   애플 도구가 준 짧은 주소를 담게 했다. Google Play 도 같은 모양으로 그린다(사용자, #1468)
+- (2026-12-19) 지금 트리에서 결정 1 이 모두 구현된 것을 확인해 🟢 로 바꿨다. 대표 그림(`apps/web/public/landing/hero-*.webp`) ·
+  QR(`LandingHero`) · 자물쇠 탭과 로그인 버튼(`WebTopBar`) · 소식 세 칸(`LandingNotices`) · 유틸리티 카드 문구(core
+  `constants/tool-cards.ts`)다(#1644)

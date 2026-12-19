@@ -21,7 +21,15 @@ export interface ScheduleNameResolvers {
   worldKey: (apiName: string) => string | null
 }
 
-function normalizeDailyContent(wire: NexonDailyContentWire, resolvers: ScheduleNameResolvers): DailyContent {
+/** 이름이 있는 줄. */
+type Named<T extends { content_name: string | null }> = T & { content_name: string }
+
+/** 이름이 있는 줄인가. 이름 없는 줄은 key 도 화면에 적을 이름도 없어서 해석 전에 거르는 대상. */
+function hasName<T extends { content_name: string | null }>(row: T): row is Named<T> {
+  return typeof row.content_name === 'string'
+}
+
+function normalizeDailyContent(wire: Named<NexonDailyContentWire>, resolvers: ScheduleNameResolvers): DailyContent {
   return {
     contentKey: resolvers.contentKey(wire.content_name),
     apiName: wire.content_name,
@@ -33,7 +41,7 @@ function normalizeDailyContent(wire: NexonDailyContentWire, resolvers: ScheduleN
   }
 }
 
-function normalizeWeeklyContent(wire: NexonWeeklyContentWire, resolvers: ScheduleNameResolvers): WeeklyContent {
+function normalizeWeeklyContent(wire: Named<NexonWeeklyContentWire>, resolvers: ScheduleNameResolvers): WeeklyContent {
   return {
     contentKey: resolvers.contentKey(wire.content_name),
     apiName: wire.content_name,
@@ -55,7 +63,7 @@ function normalizeWeeklyContent(wire: NexonWeeklyContentWire, resolvers: Schedul
 // 보존한다. 보스 수입 계산기가 "실제로 어느 난이도를 처치했는지" 판정할 때 isComplete만으론
 // 승격된 건지 진짜 완료인지 구분할 수 없어서 별도로 필요하다.
 function normalizeBossContent(
-  wire: NexonBossContentWire,
+  wire: Named<NexonBossContentWire>,
   completedNames: Set<string>,
   resolvers: ScheduleNameResolvers,
 ): BossContent | null {
@@ -85,9 +93,9 @@ export function normalizeSchedulerCharacterState(
 ): SchedulerCharacterState {
   // 캐릭터가 해당 리셋 주기 이후 접속하지 않으면 이 필드들이 비거나(빈 배열) 아예
   // 없이(undefined) 온다. 두 경우를 동일하게 "이 섹션은 지금 신뢰할 수 없음"으로 취급한다.
-  const dailyContentsWire = wire.daily_contents ?? []
-  const weeklyContentsWire = wire.weekly_contents ?? []
-  const bossContentsWire = wire.boss_contents ?? []
+  const dailyContentsWire = (wire.daily_contents ?? []).filter(hasName)
+  const weeklyContentsWire = (wire.weekly_contents ?? []).filter(hasName)
+  const bossContentsWire = (wire.boss_contents ?? []).filter(hasName)
   // bossDaily는 이 앱이 다루지 않는 대상이라 완료 승격 판정에서도 제외해야 한다.
   // 그렇지 않으면 같은 content_name이 bossDaily·bossWeekly에 함께 오는 보스(힐라 하드·핑크빈
   // 카오스 등)에서, 전혀 무관한 bossDaily 완료가 등록된 bossWeekly 항목을 잘못 완료로

@@ -271,6 +271,10 @@ describe('테마 상자', () => {
     expect(faces.filter((face) => /font-family:"?Pretendard Variable"?/.test(face)).map((face) => face.match(/url\("?([^")]+)"?\)/)?.[1])).toEqual([
       '../../ds/mapleweb/fonts/PretendardVariable.woff2',
     ])
+    expect(faces.filter((face) => /font-family:"?Kalam"?/.test(face)).map((face) => face.match(/url\("?([^")]+)"?\)/)?.[1])).toEqual([
+      '../../ds/mapleweb/fonts/Kalam-700.woff2',
+    ])
+    expect(css).not.toContain('kalam-latin-700-normal')
     expect(css).not.toMatch(/<\/style/i)
   })
 

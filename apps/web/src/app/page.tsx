@@ -1,18 +1,16 @@
-'use client'
+import type { Metadata } from 'next'
 
-import { LandingBody } from '../components/templates/LandingBody'
-import { useNoticeFeed } from '../features/notices/NoticeFeedProvider'
-import { useNoticeModal } from './site-notice-modals'
-import { useWebSession } from './web-shell'
+import { HOME_STRUCTURED_DATA, homeMetadata } from '../navigation/seo'
+import { HomeHost } from './home-host'
 
-/**
- * 비로그인 홈. 소식은 레이아웃이 받아 둔 것을 쓰고, 소식 창과 로그인 창도 레이아웃의 창을 연다. 로그인한 사람은 셸이 today 로 보내므로
- * 그 사이 홈을 그리지 않는다.
- */
+export const metadata: Metadata = homeMetadata()
+
+/** 비로그인 홈. 앱 소개(구조화 데이터)를 HTML 에 구워 검색엔진이 읽게 하고, 본문은 브라우저에서 그린다 */
 export default function HomePage() {
-  const feed = useNoticeFeed()
-  const { openDetail, openList } = useNoticeModal()
-  const { access, openSignIn } = useWebSession()
-  if (access === 'ready') return null
-  return <LandingBody feed={feed} onOpenDetail={openDetail} onOpenList={openList} onSignInPress={openSignIn} />
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(HOME_STRUCTURED_DATA) }} />
+      <HomeHost />
+    </>
+  )
 }

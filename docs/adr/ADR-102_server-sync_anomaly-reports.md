@@ -41,7 +41,7 @@
 
 ### 결정 3. 서버는 표에 남기고, 같은 넥슨 계정 · 날 · 종류 · 이유 · 장비 · 상세는 한 줄을 덮는다
 
-서버 표 `enhancement_anomalies` 에 적는다(사용자 선택). 컨테이너 로그는 다시 만들면 사라지고 모아 보기 어렵다.
+서버 표 `enhancement_anomalies` 에 적는다(사용자 선택). 서버 로그로만 남기면 모아 보기 어렵다.
 
 ```
 enhancement_anomalies   id · nexon_account_id · history_date · api_type · reason · item_name · row_count · detail
@@ -67,15 +67,6 @@ enhancement_anomalies   id · nexon_account_id · history_date · api_type · re
 - `identified_by` 는 기록의 값이 아니라 사람의 값이라 두지 않는다([[ADR-099]] 결정 8). `item_key` 는 운영의 모든 줄에서 비어 있고
   읽는 곳이 없어 두지 않는다([[ADR-099]] 결정 61).
 
-1.0.14 까지의 운영 서버는 칸과 기준이 다르다. 사람 칸(`user_id`)과 `identified_by` · `item_key` 를 두고, API 종류와 이유를
-`enhancement_type` · `anomaly_type` 으로 부른다. 한 줄의 기준에 상세가 없다(`UNIQUE (nexon_account_id, history_date,
-enhancement_type, anomaly_type, item_name)`). 요청 몸에 메이플 ID 가 없어 보낸 신원의 넥슨 계정 줄에 적는다.
-
-```
-1.0.14 enhancement_anomalies   id · user_id · nexon_account_id · identified_by · history_date · enhancement_type · anomaly_type
-                               · item_key · item_name · row_count · detail · created_at · updated_at
-```
-
 ## 테스트
 
 | 테스트 | 확인하는 것 |
@@ -99,3 +90,4 @@ enhancement_type, anomaly_type, item_name)`). 요청 몸에 메이플 ID 가 없
 - (2026-11-24) 결정 3 에서 상황마다 받은 계정의 메이플 ID 해시를 싣고, 서버가 그 메이플 ID 가 달린 넥슨 계정 줄에 적게 했다. 보낸
   신원의 넥슨 계정 줄에 적어 부계정의 상황이 메인의 줄을 덮었다([[ADR-101]] 결정 21, #1234). 결정 1 의 `event_world_unknown`
   에서 목록 요청의 실패 이유를 싣는다는 문장을 걷었다. 2026-11-10 에 줄을 캐릭터에 붙이게 바꾸며 그 상세가 없어졌다
+- (2026-12-19) 결정 3 의 컨테이너 로그를 서버 로그로 고치고, 1.0.14 까지의 운영 서버의 칸과 기준을 걷었다(#1644)

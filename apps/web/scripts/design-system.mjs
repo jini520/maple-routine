@@ -13,7 +13,7 @@ import { build } from 'esbuild'
 import ts from 'typescript'
 
 import { codeTokens, cssTokens, digest } from '../../../scripts/design-hash.mjs'
-import { buildWebTokens, packageFile } from './design-tokens.mjs'
+import { FONT_FILES, buildWebTokens, packageFile } from './design-tokens.mjs'
 
 /** 묶음이 `window` 에 두는 이름. 아티팩트 색인의 `namespace` 와 같아야 카드가 부품을 찾는다 */
 export const NAMESPACE = 'MapleWeb'
@@ -437,8 +437,8 @@ export async function buildLibraries(webRoot) {
 /** 웹 빌드와 같은 Tailwind 설정으로 컴파일한 `components/bundle.css` 의 글 */
 export async function buildStyles(webRoot) {
   const from = join(webRoot, 'src', 'app', 'globals.css')
-  // Pretendard 는 아티팩트의 토큰(`tokens.json` 의 글꼴)이 싣는다. 웹은 npm 패키지의 CSS 를 가져와서 아티팩트에서는 찾을 수 없다
-  const css = readFileSync(from, 'utf8').replace(/^@import 'pretendard[^\n]*\n/m, '')
+  // 글꼴은 아티팩트의 토큰(`tokens.json` 의 글꼴)이 싣는다. 웹은 npm 패키지의 CSS 를 가져와서 아티팩트에서는 찾을 수 없다
+  const css = readFileSync(from, 'utf8').replace(/^@import '(?:pretendard|@fontsource)\/[^\n]*\n/gm, '')
   // Tailwind 는 jest 가 읽지 못하는 ESM 패키지를 가져와서, 테스트가 이 파일을 읽을 때 같이 싣지 않게 여기서 가져온다
   const { default: postcss } = await import('postcss')
   const { default: tailwind } = await import('@tailwindcss/postcss')
@@ -657,7 +657,7 @@ async function buildAll(webRoot, out) {
   write(join(project, 'tokens.json'), `${JSON.stringify(tokens, null, 2)}\n`)
   for (const font of tokens.type.fonts) {
     mkdirSync(join(project, dirname(font.file)), { recursive: true })
-    copyFileSync(packageFile(webRoot, `pretendard/dist/web/variable/woff2/${basename(font.file)}`), join(project, font.file))
+    copyFileSync(packageFile(webRoot, FONT_FILES[font.file]), join(project, font.file))
   }
   const libraries = await buildLibraries(webRoot)
   write(join(project, 'components', 'lib', 'react.js'), libraries.react)

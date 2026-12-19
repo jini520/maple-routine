@@ -48,7 +48,7 @@
 | `enhancementCosts` | 잠재 재설정 비용 32줄(레벨 구간 시작 `minRequiredLevel`) · 소울 잠재 재설정 비용 4줄 · 스타포스 단계 30줄(`starforceCostSteps`) · 슈페리얼 계열 3줄(스타포스 1회 비용) · 슈페리얼 장비 50개(계열 줄 id `seriesId`). 식은 `lib/enhancement/cost.ts` 에 있고, 규칙 셋은 `gameRules` 칸에 있다 | `lib/enhancement/cost` | `/enhancement-costs` |
 | `mvpGrades` | MVP 등급 7개(`mvpGrades`. 줄 id · key · 경매장 수수료 · 스타포스 할인 · 명패 그림). 순서가 등급의 높낮이다. MVP 등급 기록은 기기 변환까지 등급 key 를 적는다 | `lib/mvp/grades` | `/mvp-grades` |
 | `huntingGrounds` | 사냥 지역 21(`huntingRegions`) · 사냥터 408(`huntingGrounds`. 지역 줄 id · 포스 요구치 `requiredForce` · 몬스터 수 `mobQuantity` · 인기 여부 `isPopular`) · 몬스터 레벨 줄 460(`huntingGroundLevels`. 사냥터 줄 id · `mobLevel`). 계산 상수는 `lib/cashbook/hunting-meso.ts` 에 있다. 지역 안에 사냥터, 사냥터 안에 레벨을 묶는 일은 조회 모듈이 한다 | `lib/cashbook/hunting-grounds` | `/hunting-grounds` |
-| `huntLoot` | 가계부 사냥 전리품 판매의 아이템 5줄(`huntLootItems`. 조각 1 · 소비 2 · 이벤트 2). 아이템 줄 id · 분류 `type` · NPC 개당 가격 · 유효 기간이고, 이름 · 그림은 아이템 표에서 읽는다 | `lib/cashbook/hunt-loot` | `/hunt-loot` |
+| `huntLoot` | 가계부 사냥 전리품 판매의 아이템 6줄(`huntLootItems`. 조각 1 · 소비 2 · 이벤트 3). 아이템 줄 id · 분류 `type` · NPC 개당 가격 · 유효 기간이고, 이름 · 그림은 아이템 표에서 읽는다 | `lib/cashbook/hunt-loot` | `/hunt-loot` · `/items` |
 | `assets` | 앱이 받는 그림 약 1,500장의 id · 파일 이름 · 내용 해시 · 바이트(`sizeBytes`) · 가로 · 세로. 내용이 같은 그림이 여러 줄일 수 있다. 보스 초상 · 컨텐츠 배경 초상 · 지도는 서버가 크롭대로 자른 그림이 `cut:<크롭 종류>:<원본 그림 id>` id 로 들고, 잘라 쓰기만 하는 원본과 어느 칸도 가리키지 않는 그림은 없다([[ADR-020]] 결정 19). png 그림은 서버가 무손실 webp 로 바꿔 같은 id 로 싣는다([[ADR-020]] 결정 20). 웹 타일 모양으로 자른 그림은 웹만 쓰므로 `files` 가 아니라 `webFiles` 에 같은 모양으로 든다. 16KB 이하의 그림을 한 파일로 묶은 `pack`(파일 이름 · 해시 · 바이트 · 묶은 수 · 묶는 크기 상한)도 싣는다([[ADR-020]] 결정 18). 1.1.0 응답에는 서버 경로가 없어, 테스트가 경로로 그림을 찾을 때는 1.0.14 응답에서 뜬 `packages/core/__fixtures__/asset-paths.json` 을 쓴다 | `lib/assets/asset-files` | `/images` |
 | `imageCrops` | 보스 초상(카드 · 원형 아이콘)과 컨텐츠 지역 지도의 크롭 90줄. 웹 타일 크롭은 1.1.0 앱이 모르는 종류라 싣지 않는다(`imageCrops`. 종류 `type` · 그림 id · 폭 `widthPercent` · 위치 `positionXPercent` · `positionYPercent`). 표에 없는 그림은 상자를 덮는다. 서버는 이 크롭대로 그림을 잘라 `assets` 칸에 싣고, 앱 · 웹은 자른 그림을 크롭의 세로 위치에 놓는다 | `lib/assets/image-crops` | `/images` |
 | `faqs` | 화면 FAQ 의 묶음(`faqSheets`. key · 제목)과 문항(`faqItems`. 묶음 줄 id · 질문 · 답 글). 묶음 하나가 시트 하나다([[ADR-150]]). 답 글은 빈 줄로 문단을 나누고, 조회 모듈이 문단 블록으로 바꿔 시트에 넘긴다 | `lib/faq/faqs` | `/faqs` |
@@ -64,8 +64,8 @@
 
 ## 앱 안의 값과 서버 응답
 
-칸의 모양은 서버가 정하고([[ADR-099]] 결정 39 · 43 · 59 ~ 63 · 65), 앱은 받은 값을 그 모양 그대로 둔다. develop 의 앱은 DB 박스의
-서버 develop 을 본다(`api.mapleroutine.store`).
+칸의 모양은 서버가 정하고([[ADR-099]] 결정 39 · 43 · 59 ~ 63 · 65), 앱은 받은 값을 그 모양 그대로 둔다. 앱은
+`api.mapleroutine.store` 의 서버를 본다. 이 주소는 앱 박스의 운영 서버로 간다([[ADR-016]] 결정 14).
 
 - 칸마다 앱 안의 값(`GameData[K]`)은 서버 응답과 같다(사용자 선택 2026-11-21). 타입(`types/game-data.ts`)은 응답의 칸 이름을 그대로
   쓴다. 배열 이름은 표 이름이고(`bossDifficulties`), 그림 목록(`assets` 칸)만 `files`, 앱 그림(`appImages` 칸)만 `images` 다. 다른
@@ -75,7 +75,7 @@
   만들어 둔다(`derive`). key 가 없는 보스 난이도 줄은 보스 key 와 난이도 글자로 찾는다(`bossDifficultyIdOf`).
 - 계약 판(`GAME_DATA_CONTRACT`)은 칸의 모양이 바뀔 때 올린다. 판이 다른 사본은 켤 때 쓰지 않고, 잠금 화면이 새 모양을 처음부터
   받는다(아래 `값이 기기에 반영되는 순서`). 지금 판은 `2026-11-24` 다.
-- 테스트 fixture(`packages/core/__fixtures__/game-data/`)는 DB 박스 서버의 응답을 떠서 칸마다 나눠 둔다. 운영 DB 를 옮긴 사본의 값이라 게임
+- 테스트 fixture(`packages/core/__fixtures__/game-data/`)는 서버 응답을 떠서 칸마다 나눠 둔다(위 `관련 소스` 표). 운영 DB 의 값이라 게임
   수치를 지어 넣지 않는다. 칸마다 계약을 통과한 값이 서버 응답과 같은지는 `lib/game-data/__tests__/sections.spec.ts` 가 본다.
 - 컨텐츠의 완료 조건은 앱 코드가 컨텐츠 key 로 가르지 않고 `contents.checkType` 으로 읽는다([[ADR-099]] 결정 34, [[ADR-033]] 결정 5).
   공유 컨텐츠 위젯은 공유 범위가 캐릭터가 아니고 `checkType` 이 `count_only` · `both` 인 컨텐츠만 그린다. 최근 활동 판정은
@@ -118,8 +118,8 @@
 - 그림을 가리키는 칸(`portraitAssetId` · `iconAssetId` · `emblemAssetId` · `backgroundMapAssetId` 등)은 그림 목록(`assets` 칸)의
   id 다. 앱은 이 id 로 기기의 파일을 찾고, 경로는 보지 않는다. 서버는 쓰기 때 그림 표에 없는 그림을 거절한다. 그래서 새 보스나
   새 아이템도 관리 화면에서 그림을 먼저 올리면 앱 빌드 없이 그림까지 나온다([[ADR-187]] 결정 4).
-- 1.1.0 서버는 옛 글자 칸(`portraitSlug` · `iconFile` · `emblem` · `backgroundMap` 등)을 내지 않는다. 1.0.14 까지의 운영 서버는
-  스토어 1.0.13 이 읽던 이 칸을 함께 낸다. 관리 화면의 편집 칸이 같은 값을 읽기 때문이다([[ADR-187]] 결정 4).
+- 서버는 옛 글자 칸(`portraitSlug` · `iconFile` · `emblem` · `backgroundMap` 등)을 내지 않는다. 그 칸을 읽던 1.0.14 까지의 앱은
+  1.1.0 전환부터 받지 않기 때문이다([[ADR-187]] 결정 4).
 - 앱 코드가 그림을 이름으로 직접 찾지 않는다. 붙일 표가 없는 그림은 `appImages` 칸의 key 로 찾는다. key 는 앱 코드
   (`APP_IMAGE_KEYS`)가 정하고, 표에 없는 key 면 그림 없이 선다.
 

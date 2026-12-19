@@ -12,8 +12,8 @@
 | 아티팩트 | 담는 것 |
 |---|---|
 | [앱 디자인 시스템](https://claude.ai/artifact/CNafC8yboqATsuyXFtuWP8) | 직업 테마 여섯의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 글꼴 파일 셋(400 · 600 · 700). 앱 부품의 브라우저 판을 묶은 `components/bundle.js` 와 부품 폴더마다의 카드. 지금은 atoms 16개 · molecules 34개 · organisms 31개 · templates 4개이고, atoms 의 아이콘이 99개(lucide 93 · 직접 그린 6)다. 혼테일 · 검은마법사의 테마 배경 그림은 묶음에 들어 있어, `ThemeBackdrop` 카드에서 그 테마를 고르면 보인다 |
-| [웹 디자인 시스템](https://claude.ai/artifact/LF3mpXjgguafhjQYVXe8rq) | 라이트 · 다크의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 가변 글꼴 파일. 웹 부품 전부를 묶은 `components/bundle.js` 와 두 페이지 이상이 쓰는 부품의 미리보기 카드 |
-| [스토어 이미지 · 홍보 그림 1.0.15](https://claude.ai/artifact/MkMH3qxqiy1X8eyFH4Rh61) | 앱 스토어 · 구글 플레이 스크린샷 줄(아이폰 1242 · 1206, 아이패드, 듀오 외부 · 안쪽, 안드로이드 폰)과 그래픽, 홍보 사이트의 콜라주 넷과 `og.png`. 출시 버전마다 캔버스 하나를 둔다. 원본은 홍보 데모 브랜치(`feat-debug-demo-seed`)의 `scripts/demo-shots/compose/` 이고, PNG 는 같은 원본을 헤드리스 Chrome 으로 찍어 만든다([[ADR-086]] 결정 16). 만드는 순서는 그 브랜치의 `docs/features/store-images.md` 와 `docs/features/site.md` 의 `그림 바꾸기` 에 있다 |
+| [웹 디자인 시스템](https://claude.ai/artifact/LF3mpXjgguafhjQYVXe8rq) | 라이트 · 다크의 색, 글자 스타일, 간격, 모서리 토큰과 글꼴 파일 둘(Pretendard 가변 · 스케줄러 타일의 `CLEAR` 에 쓰는 Kalam 700). 웹 부품 전부를 묶은 `components/bundle.js` 와 두 페이지 이상이 쓰는 부품의 미리보기 카드 |
+| [스토어 이미지 · 홍보 그림 1.0.15](https://claude.ai/artifact/MkMH3qxqiy1X8eyFH4Rh61) | 앱 스토어 · 구글 플레이 스크린샷 줄(아이폰 1242 · 1206, 아이패드, 듀오 외부 · 안쪽, 안드로이드 폰)과 그래픽, 공유 미리보기 그림 `og.png`. 홍보 사이트의 콜라주 넷은 info 의 홍보 페이지를 지운 뒤(2026-12-17, [[ADR-015]] 결정 8) 쓰지 않는다. 출시 버전마다 캔버스 하나를 둔다. 원본은 홍보 데모 브랜치(`feat-debug-demo-seed`)의 `scripts/demo-shots/compose/` 이고, PNG 는 같은 원본을 헤드리스 Chrome 으로 찍어 만든다([[ADR-086]] 결정 16). 만드는 순서는 그 브랜치의 `docs/features/store-images.md` 에 있다 |
 | [화면 캔버스](https://claude.ai/artifact/DU3JEGkAL22emoSUYnK1cu) | 앱 · 웹 화면의 지금 그림. 페이지는 앱 화면 11개(`App/today` · `App/파티 스케줄` · `App/컨텐츠 스케줄러` · `App/보스 스케줄러` · `App/보스 수입` · `App/가계부` · `App/통계` · `App/인벤토리` · `App/유틸리티` · `App/더보기` · `App/진입`)와 창 목록 `App/Modal`, 웹 화면 13개(`Web/today` · `Web/비로그인` · `Web/진입` · `Web/파티 스케줄` · `Web/컨텐츠 스케줄러` · `Web/보스 스케줄러` · `Web/보스 수입` · `Web/가계부` · `Web/거래 내역` · `Web/통계` · `Web/인벤토리` · `Web/더보기` · `Web/유틸리티`)와 창 목록 `Web/Modal` 이다. 섹션 하나가 캔버스 화면 하나이고, `Web/더보기` · `Web/유틸리티` 는 같은 종류의 섹션을 캔버스 화면 하나에 묶는다. 앱 · 웹 디자인 시스템이 설치되어 있다 |
 
 - 토큰은 코드에서 만든 `tokens.json` 을 올린 것이다. 웹 부품 · 앱 부품의 브라우저 판과 카드도 코드에서 만든 묶음이다. 아티팩트 페이지에서 고치지 않는다. 다음에
@@ -235,7 +235,7 @@ node apps/web/scripts/design-canvas.mjs build /Volumes/MapleDev/tmp/<세션 id>/
 | 경로 | 담는 것 |
 |---|---|
 | `web-<캔버스 화면 id>.dc.html` | 웹 캔버스 화면 하나. 웹 화면 묶음의 `CanvasBoard` 에 캔버스 화면 id 를 넘겨 끼운다 |
-| `web/js/screens.js` · `screens.css` | 페이지 정의 전부와 그것이 그리는 웹 부품의 묶음(전역 이름 `MapleWebScreens`)과, 웹 빌드와 같은 Tailwind 설정으로 컴파일한 CSS. CSS 가 칸 상자의 라이트 · 다크와 Pretendard 가변 글꼴을 싣는다 |
+| `web/js/screens.js` · `screens.css` | 페이지 정의 전부와 그것이 그리는 웹 부품의 묶음(전역 이름 `MapleWebScreens`)과, 웹 빌드와 같은 Tailwind 설정으로 컴파일한 CSS. CSS 가 칸 상자의 라이트 · 다크와 웹 디자인 시스템 사본의 글꼴 둘(Pretendard 가변 · Kalam 700)을 싣는다 |
 | `app/game-images/` | 웹 칸이 그리는 보스 · 아이템 그림. 앱과 함께 쓰는 폴더라 앱에 없는 그림만 새로 올라간다 |
 
 1. `web/demo-images/` 의 데모 캐릭터 그림은 `build` 가 만들지 않는다. 웹 디자인 시스템의 `project/demo-images/` 에서 아티팩트 MCP 의
@@ -288,7 +288,7 @@ node apps/web/scripts/design-system.mjs build /Volumes/MapleDev/tmp/<세션 id>/
 
 | 경로 | 담는 것 |
 |---|---|
-| `tokens.json` · `fonts/` | 웹 토큰과 Pretendard 가변 글꼴 |
+| `tokens.json` · `fonts/` | 웹 토큰과 글꼴 둘(Pretendard 가변 · Kalam 700) |
 | `components/bundle.js` · `bundle.css` · `index.d.ts` | 웹 부품 전부의 묶음, `globals.css` 를 웹 빌드와 같은 Tailwind 설정으로 컴파일한 CSS, 부품의 props 타입 |
 | `components/lib/react.js` · `react-dom.js` | 웹이 쓰는 React 19. 아티팩트가 기본으로 싣는 React 18 대신 쓴다 |
 | `components/<부품>/preview.html` · `README.md` | 두 페이지 이상이 쓰는 부품의 미리보기 카드와 props 설명 |

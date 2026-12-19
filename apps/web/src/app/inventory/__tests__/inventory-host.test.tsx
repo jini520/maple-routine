@@ -162,8 +162,8 @@ describe('웹 인벤토리 창의 배선', () => {
     expect(face?.querySelector('img')?.getAttribute('alt')).toBe('낮잠곰')
   })
 
-  // 셸은 로그아웃하면 창의 층을 내린다. 다음에 로그인한 사람에게 앞 사람이 옮긴 자리 · 열린 창이 남지 않게 한다.
-  it('창의 층이 내려가면 창을 닫고 처음 자리로 돌린다', () => {
+  // 셸은 로그아웃하면 가방 창을 내린다. 다음에 로그인한 사람에게 앞 사람이 옮긴 자리 · 열린 창이 남지 않게 한다.
+  it('로그아웃하면 창을 닫고 처음 자리로 돌린다', () => {
     click(bag())
     act(() => useInventoryWindowStore.getState().moveTo({ x: 10, y: 10 }))
     act(() => root.render(createElement('div', null, createElement(AccountActions))))

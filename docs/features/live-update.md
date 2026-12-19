@@ -122,8 +122,8 @@ OTA 부팅 확인은 `boot.ts` 의 `loadGameData()` 가 게임 데이터 사본�
 메모나 이전 대화에 적힌 버전을 믿지 않는다. 발행할 때마다 아래 세 가지를 직접 확인한다.
 
 1. 지금 서버에 발행돼 있는 것. 캐시를 피하려고 `t=` 를 붙인다. 두 값이 `null` 이면 아직 서버로 발행된 적이 없다.
-   주소는 발행할 트리의 `apps/mobile/app.json` 에 있는 매니페스트 주소의 서버다(아래 `서버와 Worker` 의 주소 표). develop 은 api 이고,
-   1.0.14 까지의 바이너리에 내는 patch · hotfix 트리는 루트다.
+   주소는 발행할 트리의 `apps/mobile/app.json` 에 있는 매니페스트 주소의 서버다(아래 `서버와 Worker` 의 주소 표). main 과 develop 은
+   모두 api 다.
 
    ```bash
    curl -s "https://api.mapleroutine.store/v1/ota/latest?platform=ios&t=$(date +%s)"
@@ -149,9 +149,8 @@ OTA 번들은 스토어 바이너리와 지문이 같은 트리에서만 받힌�
 
 ### 준비
 
-1. 스크립트의 `OTA_HOST` 로 `ssh` 가 비밀번호 없이 열려야 한다. 1.0.14 까지의 트리는 앱 박스(`ubuntu@158.179.175.230`)이고,
-   develop(1.1.0)은 전환까지 DB 박스(`ubuntu@152.69.225.126`)다(아래 `서버와 Worker` 의 주소 표). 스크립트가 rsync 로 그
-   박스의 `/srv/maple-routine-ota` 에 올린다.
+1. 스크립트의 `OTA_HOST` 로 `ssh` 가 비밀번호 없이 열려야 한다. 루트 · api 두 주소 모두 앱 박스(`ubuntu@158.179.175.230`)가
+   낸다(아래 `서버와 Worker` 의 주소 표). 스크립트가 rsync 로 그 박스의 `/srv/maple-routine-ota` 에 올린다.
    디렉터리가 없으면 서버 README 의 OTA 절대로 만든다. macOS 의 기본 rsync 는 openrsync 라 GNU rsync 의 옵션 일부를
    모른다(`--chmod=F644` 가 그랬다). 그래서 스크립트는 올릴 파일의 권한을 로컬에서 644 로 맞추고 rsync 에는 `-a` 만 준다.
 2. `apps/mobile/package.json` 의 `version` 을 올린다. 새 버전이면 `x.y.z`, 같은 버전의 버그 수정이면 `x.y.z+n`
@@ -180,19 +179,20 @@ OTA 번들은 스토어 바이너리와 지문이 같은 트리에서만 받힌�
    curl -s "https://api.mapleroutine.store/v1/ota/latest?platform=ios&t=$(date +%s)"
    ```
 
-5. 워크트리에서 발행한다면 git 이 무시하는 다음 파일을 원래 체크아웃에서 복사한다. 모두 지문 재료라서
-   빠지면 코드가 같아도 지문이 달라진다.
+5. 워크트리에서 발행한다면 git 이 무시하는 다음 파일을 **스토어 바이너리를 빌드한 체크아웃**에서 복사한다. 모두 지문 재료라서
+   빠지거나 다르면 코드가 같아도 지문이 달라진다. 본 체크아웃이 develop 에 있으면 그 파일이 바이너리를 빌드한 때와 다를 수
+   있다. 1.1.0+1 은 본 체크아웃에서 복사해 iOS 지문이 달랐고, 1.1.0 을 빌드한 워크트리에서 복사해 맞췄다.
 
    | 파일 | 바뀌는 지문 |
    |---|---|
    | `apps/mobile/.env` | 둘 다. `apps/mobile/app.config.js` 가 읽는다 |
    | `apps/mobile/android/keystore.properties` | android |
    | `apps/mobile/ios/.xcode.env.local` | ios |
-   | `apps/mobile/ios/app.xcodeproj/project.xcworkspace/` | ios |
+   | `apps/mobile/ios/app.xcodeproj/project.xcworkspace/` · `apps/mobile/ios/app.xcworkspace/xcshareddata/` | ios. 빌드한 체크아웃에 있는 쪽만 둔다 |
 
    옛 커밋으로 워크트리를 만들어 node_modules 를 새로 깔았다면
-   `node_modules/@react-native-masked-view/masked-view/android/src/main/AndroidManifest.xml` 도 원래 체크아웃에서
-   복사한다. 새로 깐 파일에는 `package` 속성이 있고 원래 체크아웃의 파일에는 없다. 스토어 바이너리는 속성이 없는
+   `node_modules/@react-native-masked-view/masked-view/android/src/main/AndroidManifest.xml` 도 바이너리를 빌드한 체크아웃에서
+   복사한다. 새로 깐 파일에는 `package` 속성이 있고 바이너리를 빌드한 체크아웃의 파일에는 없다. 스토어 바이너리는 속성이 없는
    쪽으로 빌드됐고, 이 파일 하나로 두 지문이 함께 바뀐다(1.0.12+6 에서 확인).
 
    node_modules 는 발행하는 트리에서 저장소 루트의 `pnpm install --frozen-lockfile` 로 깐다. 다른 체크아웃의 node_modules 를
@@ -296,21 +296,16 @@ v1.0.13 은 이 절차를 건너뛰었다. 서버의 `latest-<platform>.json` �
 
 | 바이너리 | 매니페스트 주소 | 번들 · 에셋 주소(`FILES_BASE`) | 올리는 박스(`OTA_HOST`) | 발행하는 트리 |
 |---|---|---|---|---|
-| 1.0.13 · 1.0.14 | `https://mapleroutine.store/v1/ota/manifest` | `https://mapleroutine.store/ota/files` | 앱 박스 | main 에서 딴 hotfix · 릴리즈 대기 단계의 patch |
-| 1.1.0 부터 | `https://api.mapleroutine.store/v1/ota/manifest` | `https://api.mapleroutine.store/ota/files` | 전환까지 DB 박스, 전환 뒤 앱 박스 | 1.1.0 바이너리를 빌드한 트리 |
+| 1.0.13 · 1.0.14 | `https://mapleroutine.store/v1/ota/manifest` | `https://mapleroutine.store/ota/files` | 없다 | 없다. 잠근 바이너리라 더 내지 않는다(아래) |
+| 1.1.0 부터 | `https://api.mapleroutine.store/v1/ota/manifest` | `https://api.mapleroutine.store/ota/files` | 앱 박스 | main 에서 딴 hotfix · 릴리즈 대기 단계의 patch |
 
-- 1.1.0 의 주소는 도메인을 나누며 api 로 바꿨다([[ADR-016]] 결정 14). 매니페스트 주소는 지문 재료라서 develop 의 지문이 1.0.14
-  와 달라졌다. 1.1.0 은 새 스토어 바이너리이므로 그래야 맞다. 그래서 develop 에서 발행한 번들은 1.0.14 바이너리가 받지 못하고,
-  1.0.14 의 OTA 는 지금처럼 patch · hotfix 트리의 스크립트로 낸다. 그 트리의 `apps/mobile/app.json` 과 `FILES_BASE` 는 루트 그대로다.
-- 발행 스크립트의 왕복 확인(`[6/6]`)은 그 트리의 `apps/mobile/app.json` 에 있는 매니페스트 주소로 묻는다. develop 에서 내면 api 로 묻는다.
-- 1.1.0 의 OTA 는 전환까지 DB 박스에 둔다([[ADR-099]] 결정 43). 매니페스트가 읽는 `latest-<platform>.json` 과 받는 지문
-  목록, 번들과 에셋이다. api 의 `/v1/ota/` · `/ota/files/` 가 upstream `maple_api` 를 따라 DB 박스로 가기 때문이다. 그래서
-  develop 의 `OTA_HOST` 는 DB 박스이고, 1.1.0 바이너리(TestFlight 포함)를 업로드하면 지문도 DB 박스의 목록에 넣는다
-  (`foundation/release.md` 의 `업로드하면 곧바로: 지문 등록`).
-- 트리마다 `OTA_HOST` 가 그 트리의 바이너리가 묻는 주소의 박스를 가리킨다. 그래서 develop 에서 발행해도 앱 박스의
-  `latest-<platform>.json` 은 바뀌지 않고, 루트로 묻는 1.0.14 사용자에게는 아무 일이 없다. 반대로 1.0.14 의 트리에서 발행해도
-  DB 박스의 목록은 바뀌지 않는다.
-- 전환할 때 upstream 을 앱 박스로 바꾸기 전에 DB 박스의 1.1.0 OTA 를 앱 박스로 옮기고, 다음에 발행할 트리의 `OTA_HOST` 를 앱
-  박스로 바꾼다([[ADR-099]] 결정 43). 바꾼 뒤 api 의 OTA 확인은 앱 박스의 목록을 읽으므로, 옮기지 않으면 1.1.0 사용자가
-  자기 지문이 없는 목록을 받아 스토어 업데이트 모달에 막힌다. 옮긴 목록은 루트로 묻는 1.0.14 사용자도 받으므로 1.1.0 이
-  스토어에 나온 뒤 루트를 잠글 때 옮긴다([[ADR-099]] 결정 64). 절차는 서버 저장소 `README.md` 의 OTA 에 있다.
+- 1.1.0 의 주소는 도메인을 나누며 api 로 바꿨다([[ADR-016]] 결정 14). 매니페스트 주소는 지문 재료라서 1.1.0 의 지문은 1.0.14
+  와 다르다. 1.1.0 은 새 스토어 바이너리이므로 그래야 맞다. 그래서 1.1.0 부터의 트리에서 발행한 번들은 1.0.14 바이너리가 받지 못한다.
+- 1.0.14 까지의 바이너리는 1.1.0 전환 때 잠가서(아래) 발행하는 트리가 없다. 발행 스크립트는 받는 지문 목록을 그 트리의 지문과
+  `IN_REVIEW_RUNTIME_VERSIONS` 로 다시 쓴다. 두 주소가 같은 목록을 읽으므로, 옛 트리에서 발행하면 1.0.14 의 잠금이 풀리고 1.1.0 의
+  지문이 목록에서 빠질 수 있다.
+- 발행 스크립트의 왕복 확인(`[6/6]`)은 그 트리의 `apps/mobile/app.json` 에 있는 매니페스트 주소로 묻는다. 1.1.0 부터의 트리에서 내면 api 로 묻는다.
+- 두 주소의 OTA 는 앱 박스 한 곳에 있다. 루트와 api 의 `/v1/ota/` 가 같은 서버로 가고, `latest-<platform>.json` 과 번들 · 에셋도
+  같은 `/srv/maple-routine-ota` 를 읽는다. 1.1.0 전환(2026-12-17) 때 1.1.0 의 목록을 DB 박스에서 앱 박스로 옮기고 1.0.14 의
+  지문을 뺐다([[ADR-099]] 결정 43 · 64). 그래서 1.0.14 바이너리는 루트로 물어도 1.1.0 지문만 든 목록을 받아 스토어 업데이트
+  모달을 본다.

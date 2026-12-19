@@ -143,7 +143,7 @@ function BossTile({ row, onEdit }: { readonly row: BossRowView; readonly onEdit:
   return (
     <ScheduleTile
       art={bossPortraitTileArt(row.portraitAssetId)}
-      mark={row.status === 'complete' ? { tone: 'complete', label: BOSS_CARD_STATUS_LABEL.complete } : null}
+      complete={row.status === 'complete'}
       meta={
         <>
           {word === null ? null : <TileWord label={word} />}
