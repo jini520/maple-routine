@@ -7,7 +7,8 @@ import type {
   WeeklyContent,
 } from '../../types'
 import { getCurrentBossProfitPeriod } from '../boss/boss-profit-period'
-import { findContent } from './contents'
+import { bossKeyOfApiName } from '../boss/bosses'
+import { contentKeyOfApiName, findContent } from './contents'
 import { getCurrentKstDateKey } from './reset-clock'
 import {
   contentMaxCountOf,
@@ -225,8 +226,26 @@ export function clearPastPeriodProgress(state: SchedulerCharacterState, syncedAt
   }
 }
 
+/**
+ * 캐시의 key 없는 줄에 지금 표로 key 를 다시 찾아 붙인 상태. 표에 등록하기 전에 받은 줄은 key 없이 남는데, 그대로 합치면 key 를
+ * 찾은 이번 줄과 다른 항목이 되어 같은 컨텐츠가 두 줄이 된다.
+ */
+function withCurrentKeys(state: SchedulerCharacterState): SchedulerCharacterState {
+  const keyed = <T extends ContentItem>(item: T): T =>
+    item.contentKey === null ? { ...item, contentKey: contentKeyOfApiName(item.apiName) } : item
+  return {
+    ...state,
+    dailyContents: state.dailyContents.map(keyed),
+    weeklyContents: state.weeklyContents.map(keyed),
+    bossContents: state.bossContents.map((boss) =>
+      boss.bossKey === null ? { ...boss, bossKey: bossKeyOfApiName(boss.apiName) } : boss,
+    ),
+  }
+}
+
 export function mergeSchedulerState(input: MergeInput): MergeOutput {
-  const { previous, fresh, worldLedger, accountLedger, now } = input
+  const { fresh, worldLedger, accountLedger, now } = input
+  const previous = input.previous === null ? null : withCurrentKeys(input.previous)
 
   const dailyBucket = getCurrentKstDateKey(now)
   const weeklyBucket = getCurrentBossProfitPeriod('weekly', now).periodKey
