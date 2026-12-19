@@ -45,7 +45,7 @@
 | `GET /v1/notices?limit=&kind=` | 없음 | 개수 · 분류 | 공지 목록. 이벤트 · 캐시샵은 배너 그림 주소와 기간을 싣는다([[ADR-057]] 결정 4) | 8초 |
 | `GET /v1/notices/:id` | 없음 | | 공지 하나 | 8초 |
 | `GET /v1/settlement` | 없음 | | `{ settling, startedAt }` | 4초 |
-| `GET /v1/manual-completion` | 없음 | | `{ bosses: [{ boss, from }] }` | 4초 |
+| `GET /v1/manual-completion` | 없음 | | `{ bossManualCompletionPeriods: [{ bossId, fromDate }] }` | 4초 |
 | `GET /v1/game-data` | 없음 | | 스무 칸. 칸마다 `updatedAt`. `assets` 칸은 작은 그림을 묶은 파일 `pack` 도 싣고, 앱은 그 파일을 그림처럼 `/assets/` 에서 받는다([[ADR-020]] 결정 18) | 4초 |
 | `GET /v1/maintenance` | 없음 | | 점검 중이면 200 과 `{ maintenance: true, until }`, 아니면 204. 서버가 아니라 nginx 가 그 주소의 점검 파일로 답한다([[ADR-261]] 결정 3) | 4초 |
 | `DELETE /v1/me` | 세션 또는 메이플 ID 해시 | | 204 | 10초 |
@@ -124,7 +124,6 @@ API 키 원문은 서버로 가지 않는다.
 운영자는 관리 화면(`https://admin.mapleroutine.store/`, nginx basic auth)에서 공지 · 직접 완료 보스 · 게임 데이터 표를 고치고 드롭 가격을 본다.
 화면 주소에는 `/admin` 접두가 없다(`/notices` · `/bosses` 처럼). 하위 도메인이 이미 관리 화면이라는 뜻이기 때문이다. 관리 경로는
 nginx 가 디스크에서 내는 `/assets/` · `/ota/files/` 와 api 주소가 인증 없이 넘기는 `/v1/` 을 피한다. 그래서 그림 화면은 `/images` 다.
-지금 운영 서버의 관리 화면은 아직 `/admin` 아래이고, 1.1.0 서버를 운영에 올릴 때 nginx 와 함께 바뀐다([[ADR-016]] 결정 14).
 공지는 마크다운으로 쓰고 그림을 올려 넣으며, 서버가 저장할 때 앱이 그리는 블록으로 바꾼다([[ADR-057]] 결정 13).
 사용자 수와 사용 로그는 `로그` 묶음의 `사용자` · `사용 로그` 대시보드에서 본다([[ADR-158]]). 관리 화면도 앱처럼 테두리와
 구분선을 쓰지 않는다([[ADR-016]] 결정 13).

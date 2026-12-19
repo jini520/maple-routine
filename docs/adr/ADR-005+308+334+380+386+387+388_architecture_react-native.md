@@ -56,10 +56,11 @@ PlatformView 를 거쳐 성능이 떨어지며, 화면에 나오기 전에 노�
 ### 결정 4. 저장소는 pnpm 작업 공간이고, 앱은 `apps/mobile` 에, 웹은 `apps/web` 에, 공용 로직은 `packages/core` 에, 공용 디자인 값은 `packages/tokens` 에 있다
 
 앱(`app.json` · `index.ts` · `App.tsx` · `android/` · `ios/` · `modules/` · `patches/` · `src/` · 앱 설정)은 `apps/mobile` 에 있다.
-앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단(`typography.cjs`) · 아이콘 좌표(`icon-paths.ts`) · 스플래시의 잎과 이름 글자는 `packages/tokens` 에, 웹(Next.js)은
-`apps/web` 에 있다(결정 8).
+앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단(`typography.cjs`) · 아이콘 좌표(`icon-paths.ts`) · 스플래시의 잎과 이름 글자(`splash-leaf.ts` ·
+`splash-wordmark.ts`) · 보스 난이도 배지 색(`difficulty-badge.ts`) · 고가 드롭의 오로라 색(`aurora.ts`) · 고가 드롭 연출의 배경색과 아이템
+자리(`drop-effect.ts`)는 `packages/tokens` 에, 웹(Next.js)은 `apps/web` 에 있다(결정 8).
 저장소 루트에는 그 밖의 것이 남는다. `docs/` · `site/` · `ota/` · `workers/` · `__tests__/`(저장소 규칙 테스트)와, 저장소 전체를 보는
-스크립트(`scripts/adr-number.mjs` · `build-site.mjs` · `deploy-site.sh` · `deploy-web.sh` · `probe-nexon-api.mjs` · `execute.py`)다. 앱을 발행하고 그림을
+스크립트(`scripts/adr-number.mjs` · `build-site.mjs` · `deploy-site.sh` · `deploy-web.sh` · `design-hash.mjs` · `probe-nexon-api.mjs` · `execute.py`)다. 앱을 발행하고 그림을
 만드는 스크립트는 `apps/mobile/scripts/` 에 있다. 결정 8 의 1번 PR 로 옮겼다.
 
 패키지는 루트에서 `pnpm install` 한 번으로 작업 공간 전체를 깐다. 설치 설정은 모두 `pnpm-workspace.yaml` 에 있다.
@@ -107,8 +108,8 @@ NativeWind 는 Tailwind v3 만 받는다. 그런데 화면 코드는 웹 시절 
 값을 기준으로 쓰여 있다. `apps/mobile/tailwind-v4-axes.cjs` 가 그 세 축의 값(tailwindcss 4.3.3 의 `--spacing` 0.25rem,
 `--container-*` 13개, `--radius-*` 8개)을 담고 있고, `apps/mobile/tailwind.config.js` 가 그것으로 v3 설정을 만든다.
 
-예전에는 웹 앱이 설치한 v4 의 `theme.css` 를 읽어 왔다. 웹 앱이 없어진 지금은 읽어 올 원본이 없으므로
-값을 파일에 고정했다.
+예전에는 Capacitor 시절의 웹 앱이 설치한 v4 의 `theme.css` 를 읽어 왔다. 그 웹 앱을 걷어 읽어 올 원본이 없어져서
+값을 파일에 고정했다. 지금의 웹(`apps/web`)도 Tailwind v4 를 깔지만, 앱의 `tailwind.config.js` 는 이 파일만 읽는다.
 
 ### 결정 6. Capacitor 앱 사용자는 `ota/latest.json` 의 플랫폼 목록으로 스토어에 보낸다
 
@@ -155,7 +156,8 @@ Metro 는 사이클을 찾으면 `Require cycle: …` 경고를 내고, 그 경�
 apps/mobile/      RN 앱. app.json · index.ts · ios/ · android/ · modules/ · 화면 · 저장소와 네이티브 어댑터
 apps/web/         Next.js 웹
 packages/core/    features · lib · storage · nexon · server · native 의 포트와 그 앞 함수, 이들이 쓰는 타입 · 상수
-packages/tokens/  글자 계단(크기 · 줄 높이 · 굵기) · 아이콘 좌표 · 스플래시의 잎과 이름 글자. 색은 앱(직업 테마)과 웹(라이트 · 다크)이 따로다
+packages/tokens/  글자 계단(크기 · 줄 높이 · 굵기) · 아이콘 좌표 · 스플래시의 잎과 이름 글자 · 테마와 상관없는 고정색(보스 난이도 배지 · 고가 드롭).
+                  테마 색은 앱(직업 테마)과 웹(라이트 · 다크)이 따로다
 ```
 
 **서버 저장소(`maple-routine-server`)는 합치지 않는다**(사용자 선택 2026-11-27). 서버 main 은 운영 박스에 배포된 코드를, 앱 main 은 스토어
@@ -208,10 +210,11 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
   가리키면 tsgo 가 확장자 없는 대상을 못 찾고, 확장자마다의 후보 배열을 주면 jest 가 첫 후보만 본다(2026-12-01 시험). 패키지 폴더를 바로
   가리키면 tsc · Metro · jest 가 확장자 · 폴더의 `index` · `.native` 접미사를 같은 규칙으로 찾는다. 그래서 앱은
   `@maple-routine/core/features/auth/store` 처럼 가져온다.
-- core 의 테스트는 코드와 함께 옮겼고, 앱의 jest 설정과 setup 을 그대로 쓴다(`packages/core/jest.config.js`). 테스트 412개 가운데 18개가
+- core 의 테스트는 코드와 함께 옮겼고, 앱의 jest 설정과 setup 을 그대로 쓴다(`packages/core/jest.config.js` 가 `apps/mobile/jest.config.js`
+  를 읽는다). 2번 PR 은 동작을 바꾸지 않고 옮기는 것이라 그대로 두었다. 2026-12-19 에는 테스트 파일 456개 가운데 27개가
   RN(`react-native` · `@testing-library/react-native` · `@gorhom/portal`)을 가져와 훅을 그리거나 목으로 바꾸고, 14개가 앱의 파일(테스트
-  도구 · 그림 경로 표 · 앱 `package.json` · 하단바 부품 · 라우트 표)을 가져온다. 겹치는 2개를 빼면 30개다. 2번 PR 은 동작을 바꾸지 않고
-  옮기는 것이라 그대로 두었다. 이 테스트들을 RN 없이 돌게 하고 core 의 jest 설정을 앱에서 떼는 일이 남았다(#1208).
+  도구 · 그림 경로 표 · 앱 `package.json` · 하단바 부품 · 라우트 표 · iOS 모달 닫기 · 직업 테마 표)을 가져온다. 겹치는 2개를 빼면 39개다.
+  2번 PR 때는 412개 가운데 30개였다. 이 테스트들을 RN 없이 돌게 하고 core 의 jest 설정을 앱에서 떼는 일이 남았다(#1208).
 - core 의 소스(테스트 밖)가 core `package.json` 밖의 패키지와 앱의 파일을 가져오지 않는지는 `packages/core/__tests__/package-boundary-policy.test.ts`
   가 import 를 읽어 본다. 타입 전용 import 도 센다. 웹이 타입을 검사할 때 RN 의 타입이 없기 때문이다.
 - core 에 남은 플랫폼 접미사 파일은 `types/image-asset.native.ts` 하나다. 번들 그림의 참조가 Metro 에서는 에셋 id(`number`), 웹 번들러에서는
@@ -221,22 +224,20 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
   그 폴더(`apps/mobile/src`), 없으면 패키지 폴더(`packages/core`)다. 앱의 정책 테스트 가운데 로직을 보는 것(import 사이클 · 계층 경계 ·
   게임 데이터 표 · 광고 · 서버 주소 · Vite 전용 API)은 core 도 함께 훑는다.
 
-옮기는 때와 순서는 이렇다.
+옮긴 때와 순서는 이렇다.
 
-- 옮기는 일은 지금 develop 에서 한다(사용자 선택 2026-11-30, #1208). 처음에는 `release/1.1.0` 을 딴 직후로 정했는데, 1.1.0 출시
+- 옮기는 일은 develop 에서 했다(사용자 선택 2026-11-30, #1208). 처음에는 `release/1.1.0` 을 딴 직후로 정했는데, 1.1.0 출시
   계획이 정해지지 않아 그때를 기다리면 웹(#1206)을 시작할 수 없었다. 웹 코드는 `apps/web` 과 `packages/core` 가 있어야 쓸 수 있다.
-- 옮긴 트리는 1.1.0 스토어 바이너리로 낸다. 옮기면서 두 플랫폼의 지문이 바뀌었고, 지문이 다른 트리에서는 지금 스토어 바이너리에 OTA 를
-  낼 수 없다([[ADR-011]]). 바뀐 재료는 `node_modules` 경로의 깊이,
+- 옮긴 트리는 1.1.0 스토어 바이너리로 냈다(2026-12-17 게시). 옮기면서 두 플랫폼의 지문이 바뀌어, 옮긴 트리에서는 그때의 스토어
+  바이너리(1.0.14)에 OTA 를 낼 수 없었다([[ADR-011]]). 바뀐 재료는 `node_modules` 경로의 깊이,
   `Podfile.lock` 의 상대 경로 255곳과 `project.pbxproj` 의 `REACT_NATIVE_PATH`(iOS), 앱 `.gitignore`, 패치 파일 형식, 앱 `package.json` 의
   `scripts` 다. 네이티브 모듈 폴더의 파일 내용은 두 플랫폼 모두 같다. develop 은 옮기기 전에 이미 네이티브가 바뀌어 있어서(op-sqlite
-  메이저 버전 · 로컬 모듈 · 패치) 1.1.0 은 어차피 새 스토어 바이너리다. 옮긴다고 바이너리가 하나 더 생기지는 않는다.
-- 1.1.0 은 기기 간 동기화([[ADR-099]])와 옮기기를 한 바이너리에 싣는다. 출시 뒤 문제가 나면 어느 쪽 탓인지 가리기 어렵다. 그래서 1번 PR
-  에서 옮기기가 앱의 동작을 바꾸지 않았음을 앞뒤로 견준다.
-- 2026-11-30 에는 열린 PR 이 없었다. 옮기는 동안 열려 있던 작업 브랜치는 1번 PR 을 머지한 뒤 develop 을 받아 이어 간다.
-- 1.1.0 이 게시될 때까지 main 은 옮기기 전 구조다. main 의 핫픽스를 develop(`release/1.1.0` 을 딴 뒤에는 `patch/1.1.0` 도)으로 머지하면
-  git 이 이름이 바뀐 파일을 찾아 맞춘다. 핫픽스가 새로 더한 파일은 git 이 옮긴 폴더에 넣으면서 충돌로 알리므로 자리를 확인한다. `docs/` ·
-  `site/` 는 루트에 남아서 문서와 안내 사이트의 핫픽스는 해당이 없다.
-- PR 은 넷으로 나눈다. 한 PR 에 이동과 로직 변경을 섞으면 리뷰에서 무엇이 바뀌었는지 가려낼 수 없다.
+  메이저 버전 · 로컬 모듈 · 패치) 1.1.0 은 어차피 새 스토어 바이너리였다. 옮긴다고 바이너리가 하나 더 생기지는 않았다.
+- 1.1.0 은 기기 간 동기화([[ADR-099]])와 옮기기를 한 바이너리에 실었다. 출시 뒤 문제가 나면 어느 쪽 탓인지 가리기 어려워서, 1번 PR
+  에서 옮기기가 앱의 동작을 바꾸지 않았음을 앞뒤로 견줬다.
+- 1.1.0 이 게시되기 전까지 main 은 옮기기 전 구조였고, main 의 핫픽스를 develop 으로 머지하면 git 이 이름이 바뀐 파일을 찾아 맞췄다.
+  1.1.0 을 main 에 머지한 뒤로는 main 도 옮긴 구조다.
+- PR 은 넷으로 나눴다. 한 PR 에 이동과 로직 변경을 섞으면 리뷰에서 무엇이 바뀌었는지 가려낼 수 없다.
   1. 동작은 그대로 두고 앱을 `apps/mobile` 로 옮기고 pnpm 으로 바꾼다. 구현했다(#1208). 앞뒤로 JS 번들에 든 모듈과 그 버전,
      `Podfile.lock` 의 pod 버전, `expo config --type introspect` 가 내는 Info.plist · AndroidManifest · entitlements 값을 견줘 같은 것을
      확인했다. 맥에서 iOS · Android 개발 빌드와 Release 설정 빌드도 돌렸다. 1.1.0 을 출시할 때 새 경로로 처음 돌리는 빌드의 문제를 미리
@@ -246,17 +247,16 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
      그대로인지 확인했다.
   3. `packages/tokens` 를 뺀다. 구현했다(#1208). 글자 계단(`typography.cjs`)만 옮겼다. 역할마다 어느 칸을 고르는지는
      `foundation/design-system/typography.md` 의 역할표에 있다. 앱은 `tailwind.config.js` 가 `@maple-routine/tokens/typography.cjs` 로
-     읽는다. 색과 Tailwind v4 축(`tailwind-v4-axes.cjs`)은 앱에 둔다. 색은 앱과 웹이 따로이고, 축은 NativeWind 가 쓰는 Tailwind v3 에 v4 값을
+     읽는다. 테마 색과 Tailwind v4 축(`tailwind-v4-axes.cjs`)은 앱에 둔다. 테마 색은 앱과 웹이 따로이고, 축은 NativeWind 가 쓰는 Tailwind v3 에 v4 값을
      옮겨 적은 파일이라 Tailwind v4 를 쓰는 웹에는 필요 없다. JS 만 옮기므로 앞뒤 번들 · 지문이 같은지 확인했다. 웹 상단 바와
      footer 를 만들면서(#1328) lucide 에 없는 그림 아이콘 셋의 좌표(`icon-paths.ts`)도 옮겼다. 웹은 `tailwind.config.cjs` 로 같은 글자
-     계단을 읽는다.
+     계단을 읽는다. 웹 보스 수입 페이지를 만들면서(#1358) 테마와 상관없는 고정색인 보스 난이도 배지 색(`difficulty-badge.ts`) · 고가
+     드롭의 오로라 색(`aurora.ts`) · 고가 드롭 연출의 배경색과 아이템 자리(`drop-effect.ts`)도 옮겼다.
   4. `apps/web` 시험 빌드. 구현했다(#1208). Next.js 16 의 정적 내보내기로 core 를 불러 첫 로딩 크기와 브라우저 SQLite 를 쟀다.
      고른 SQLite 와 잰 값은 [[ADR-307]] 결정 3 에 있다. 웹도 core 를 패키지 이름으로 가져오고, core 의 TS 원본은 Next 가
      `transpilePackages` 로 함께 컴파일한다. core 와 끌어올린 `node_modules` 가 `apps/web` 밖에 있어서 Turbopack 의 루트를 작업 공간
      루트로 둔다. 웹을 더해도 앱이 쓰는 패키지의 끌어올린 자리와 버전은 그대로였다(설치 앞뒤로 `node_modules` 의 패키지 목록을 견줌).
      웹의 의존(`next` · `sharp` · `@swc/helpers` 등)이 새로 깔릴 뿐이다.
-- 1번 PR 을 머지하면 열려 있는 워크트리는 develop 을 받은 뒤 `node_modules` 를 지우고 `pnpm install` 을 다시 한다. 맥의 DEV 빌드
-  워크트리(`device-1015`)도 같다.
 
 ## 테스트
 
@@ -298,3 +298,11 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
 - ADR-388 (2026-12-01): 결정 8 의 4번 PR 을 구현했다. `apps/web` 에 Next.js 시험 빌드를 두고, 결정 4 의 도구(타입 검사 · jest ·
   린트 · 웹 명령)에 웹을 더했다(#1208)
 - (2026-12-08) 결정 4 의 패치를 적는 법에 `patch-commit` 이 바꾸는 파일 이름 · 설정 순서 · 잠금 파일을 되돌리는 것을 더했다(#1452)
+- (2026-12-19) 결정 4 · 8 의 `packages/tokens` 목록에 보스 난이도 배지 색 · 고가 드롭의 오로라 색 · 고가 드롭 연출의 배경색과 아이템
+  자리를 더했다. 웹 보스 수입 페이지(#1358)에서 옮긴 뒤 문서에 빠져 있었다. 결정 4 의 루트 스크립트 목록에 `design-hash.mjs` 를 더했다(#1644)
+- (2026-12-19) 결정 5 의 `웹 앱이 없어진 지금` 을 고쳤다. 걷은 것은 Capacitor 시절의 웹 앱이고, 지금의 `apps/web` 은 Tailwind v4 를
+  깐다(#1644)
+- (2026-12-19) 결정 8 의 core 테스트 수를 다시 쟀다. RN 을 가져오는 27개와 앱의 파일을 가져오는 14개(겹침 2개)가 남았고, core 의 jest
+  설정도 앱의 설정을 읽는다. 이 일이 남아 상태는 ⚪ 로 둔다(#1644)
+- (2026-12-19) 결정 8 의 옮긴 때와 순서를 지난 일로 고쳤다. 1번 PR 을 머지한 뒤 작업 브랜치와 워크트리(`device-1015`)를 다시 까는
+  절차와, 1.1.0 게시 전의 핫픽스 머지 안내를 걷었다. 둘 다 한 번 하고 끝난 일이고, 1.1.0 이 게시되어 main 도 옮긴 구조다(#1644)

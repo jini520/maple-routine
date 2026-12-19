@@ -29,9 +29,9 @@
 
 ### 결정 2. 관리 방법을 고른 적이 없으면 아무 값도 저장하지 않는다
 
-온보딩은 `trackingMode` 를 쓰지 않고, `'auto'` 를 미리 넣어 두지도 않는다. 값을 읽는
-`features/tracking-mode/store.ts` 와 `features/boss-profit/store.ts` 가 둘 다 `?? 'auto'` 로 읽어서,
-저장된 값이 없으면 자동으로 동작한다.
+온보딩은 `trackingMode` 를 쓰지 않고, `'auto'` 를 미리 넣어 두지도 않는다. 값을 읽는 곳(`features/tracking-mode/store.ts` ·
+`features/boss-profit/period-snapshot.ts` · `features/boss-profit/round-record.ts` · `features/schedule-alert/notification.ts`)이 모두
+`?? 'auto'` 로 읽어서, 저장된 값이 없으면 자동으로 동작한다.
 
 `'auto'` 를 써 넣으면 사용자가 직접 고른 자동과 한 번도 고르지 않은 상태가 저장소에서 똑같아진다. 그러면
 나중에 고른 적이 있는지 다시 알고 싶어져도 구분할 방법이 없다.
@@ -59,8 +59,9 @@
 ### 결정 4. 수동 모드면 캐릭터 설정을 마칠 때 체크리스트를 미리 채운다
 
 온보딩에서 관리 방법을 묻지 않아도, 캐릭터 설정 화면에 수동 모드로 들어오는 경우가 있다. 로그인 화면에서 로그인하면
-추적 목록을 비우고 캐릭터 설정부터 다시 한다([[ADR-101]] 결정 14). 관리 방법(Preferences `trackingType`)은 로그아웃도 로그인도 데이터 삭제도
-지우지 않아서, 이때 수동 모드인 채로 캐릭터 설정에 들어온다.
+추적 목록을 비우고 캐릭터 설정부터 다시 한다([[ADR-101]] 결정 14). 관리 방법(Preferences `trackingType`)은 로그아웃과 데이터 삭제가
+지우지 않고, 같은 사람으로 다시 로그인해도 남는다. 다른 사람으로 로그인할 때만 서버 동기화가 맞추는 설정과 함께 비운다
+(`features/server-sync/owner-switch.ts`). 같은 사람이 다시 로그인하면 이때 수동 모드인 채로 캐릭터 설정에 들어온다.
 
 그래서 `completeCharacterSetup` 은 모드가 `manual` 이면 고른 캐릭터를 저장한 뒤
 `seedManualTrackedContent` 로 체크리스트를 채우고 나서 다음 단계로 넘어간다. 이 과정을 빼면 수동 모드
@@ -82,7 +83,9 @@ MVP 등급 고르기(`MvpGradePick`) · MVP 등급 확인(`MvpGradeConfirm`) 넷
 맨 아래라 거기서 안드로이드 뒤로 버튼을 누르면 앱이 내려간다.
 
 - 다음 화면은 화면이 직접 push 한다. 로그인이 성공하면 로그인 화면이 `CharacterSetup` 을, 캐릭터 설정이
-  `mvpGrade` 를 돌려주면 캐릭터 설정 화면이 `MvpGradePick` 을 push 한다. 진입 단계 값만 보고 화면을
+  `mvpGrade` 를 돌려주면 캐릭터 설정 화면이 `MvpGradePick` 을 push 한다. 진입 단계가 `characterSetup` 이면(로그인 뒤와, 그 단계에서
+  앱을 다시 켰을 때) 밀기 전에 이전 기기에서 먼저 올리라는 안내를 띄울지 서버에 묻고(`askPhoneFirstSyncInApp`, [[ADR-099]] 결정 73),
+  캐릭터 설정으로 가라는 답이 오면 민다. 진입 단계 값만 보고 화면을
   바꾸면 안 된다. 뒤로 갔다가 다시 앞으로 갈 때는 단계 값이 바뀌지 않아서, 그 값을 기다리면 앞으로 갈 수
   없다.
 - 앱을 다시 켰을 때도 같은 스택을 만든다. 부팅이 `characterSetup` 이나 `mvpGrade` 를 찾으면 스토어의
@@ -183,3 +186,10 @@ MVP 등급 고르기(`MvpGradePick`) · MVP 등급 확인(`MvpGradeConfirm`) 넷
 - (2026-11-06) 결정 4 에 캐릭터 설정을 마칠 때 추적 목록 쿼리를 덮는 것을 적었다. 처음 설치한 시뮬레이터에서 온보딩을 마치고
   today 가 빈 것을 보고 찾은 결함이다
 - ADR-309 (2026-11-24): 결정 10 을 더했다. 웹 버전과 함께 앱도 로그인하지 않아도 열기로 했다(#1206 · #1207)
+- (2026-12-19) 결정 2 의 `trackingMode` 를 읽는 곳을 지금 코드로 고쳤다. `features/boss-profit/store.ts` 는 이 값을 읽지 않고,
+  `period-snapshot.ts` · `round-record.ts` · `features/schedule-alert/notification.ts` 가 `?? 'auto'` 로 읽는다(#1644)
+- (2026-12-19) 결정 4 의 `trackingType` 을 로그인도 지우지 않는다는 문장을 1.1.0 의 동기화에 맞췄다. 다른 사람으로 로그인하면 맞추는
+  설정과 함께 비운다(#1644)
+- (2026-12-19) 결정 5 에 로그인 뒤 캐릭터 설정을 밀기 전에 이전 기기에서 먼저 올리라는 안내를 띄울지 묻는 것을 더했다(#1644)
+- (2026-12-19) 결정 10 은 앱에 아직 없다. 앱의 진입 단계(`deriveEntryStage`)가 인증 설정이 없으면 `signIn` 을 돌려주므로 상태는 ⚪ 로
+  둔다(#1644)
