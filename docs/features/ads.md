@@ -96,6 +96,7 @@
 | `apps/web/src/app/layout.tsx` | 광고 스크립트를 싣고 두 광고 자리를 틀에 넘긴다 |
 | `apps/web/src/app/ads.txt/route.ts` | 빌드할 때 루트의 `ads.txt` 를 만든다 |
 | `apps/web/scripts/check-export.mjs` | 내보낸 HTML 의 다른 출처 스크립트 가운데 광고를 띄우는 페이지(`AD_PAGES`)의 Google 광고 스크립트만 허락한다 |
+| `scripts/deploy-web.sh` | `pnpm deploy:web`. 빌드한 `ads.txt` 에 판매자 줄이 없으면 올리지 않는다 |
 | `apps/web/.env.example` | 광고 환경 변수 목록 |
 
 ### 환경 변수
@@ -109,6 +110,9 @@ JS 에 들어가므로, 바꾸면 다시 빌드한다.
 | `NEXT_PUBLIC_ADSENSE_SLOT_TOP` | 공지 줄 아래 광고 단위 ID(숫자) | 자리째 없다. 본문 위끝이 196 이다 |
 | `NEXT_PUBLIC_ADSENSE_SLOT_LEFT` | 왼쪽 여백 광고 단위 ID | 왼쪽 여백 광고가 없다 |
 | `NEXT_PUBLIC_ADSENSE_SLOT_RIGHT` | 오른쪽 여백 광고 단위 ID | 오른쪽 여백 광고가 없다 |
+
+운영에 올릴 때는 게시자 ID 가 꼭 있어야 한다. 없으면 `pnpm deploy:web` 이 빌드한 뒤 멈춘다. `apps/web/.env.local` 이 없는 워크트리에서
+올려 운영의 판매자 줄을 지우는 일을 막으려는 것이다([[ADR-470]] 결정 5).
 
 꼴이 틀린 값은 어느 환경 변수인지 적고 빌드를 멈춘다. 광고 단위 ID 가 하나도 없으면 게시자 ID 가 있어도 광고 스크립트를 싣지 않는다.
 
