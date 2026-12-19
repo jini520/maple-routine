@@ -130,7 +130,7 @@ const index = derive(symbolCostsTable, (table) => {
   return { groups, costsBySymbolLevel, earliestFrom }
 })
 
-/** 묶음 셋과 그 안의 심볼. 표의 차례 그대로다. */
+/** 묶음과 그 안의 심볼. 표의 차례 그대로다. */
 export function symbolGroups(): readonly SymbolCostGroup[] {
   return index().groups
 }
@@ -151,7 +151,7 @@ export function findSymbol(key: string | null): { group: SymbolCostGroup; symbol
 }
 
 /**
- * 드롭다운 목록. 캐릭터가 없으면 열넷 전부다.
+ * 드롭다운 목록. 캐릭터가 없으면 심볼 전부다.
  *
  * 캐릭터가 있으면 착용 레벨이 캐릭터 레벨 이하인 것만 서고, 넥슨이 준 레벨이 만렙인 심볼은 맨 끝
  * `만렙` 묶음으로 간다. 캐릭터 레벨을 모르면(`null`) 거르지 않는다.
