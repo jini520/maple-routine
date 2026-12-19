@@ -64,8 +64,8 @@
 
 ## 앱 안의 값과 서버 응답
 
-칸의 모양은 서버가 정하고([[ADR-099]] 결정 39 · 43 · 59 ~ 63 · 65), 앱은 받은 값을 그 모양 그대로 둔다. develop 의 앱은 DB 박스의
-서버 develop 을 본다(`api.mapleroutine.store`).
+칸의 모양은 서버가 정하고([[ADR-099]] 결정 39 · 43 · 59 ~ 63 · 65), 앱은 받은 값을 그 모양 그대로 둔다. 앱은
+`api.mapleroutine.store` 의 서버를 본다. 이 주소는 앱 박스의 운영 서버로 간다([[ADR-016]] 결정 14).
 
 - 칸마다 앱 안의 값(`GameData[K]`)은 서버 응답과 같다(사용자 선택 2026-11-21). 타입(`types/game-data.ts`)은 응답의 칸 이름을 그대로
   쓴다. 배열 이름은 표 이름이고(`bossDifficulties`), 그림 목록(`assets` 칸)만 `files`, 앱 그림(`appImages` 칸)만 `images` 다. 다른
