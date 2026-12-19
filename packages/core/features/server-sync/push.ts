@@ -169,20 +169,20 @@ function tableOrder(entry: SyncQueueEntry): number {
   return (SERVER_SYNC_TABLES as readonly string[]).indexOf(entry.recordType)
 }
 
-function bodyBytes(records: readonly SyncPushRecord[]): number {
-  return utf8Bytes(JSON.stringify({ records }))
-}
-
-function importBodyBytes(table: SyncImportTable, records: readonly SyncPushRecord[]): number {
-  return utf8Bytes(JSON.stringify({ table, rows: records.map((one) => one.row) }))
-}
-
 function separatedFrom(batch: readonly Batched[], table: string): boolean {
   return SEPARATE_REQUESTS.some(([first, second]) => table === second && batch.some((one) => one.table === first))
 }
 
-/** 한 요청. 처음 올리기 경로의 요청은 한 표의 줄만 싣는다. */
-type Batch = { kind: 'push'; items: Batched[] } | { kind: 'import'; table: SyncImportTable; items: Batched[] }
+/** 한 요청. 처음 올리기 경로의 요청은 한 표의 줄만 싣는다. `bytes` 는 지금 실은 줄까지의 본문 바이트다. */
+type Batch = { items: Batched[]; bytes: number } & ({ kind: 'push' } | { kind: 'import'; table: SyncImportTable })
+
+function emptyPush(): Batch {
+  return { kind: 'push', items: [], bytes: utf8Bytes(JSON.stringify({ records: [] })) }
+}
+
+function emptyImport(table: SyncImportTable): Batch {
+  return { kind: 'import', table, items: [], bytes: utf8Bytes(JSON.stringify({ table, rows: [] })) }
+}
 
 /**
  * 처음 올리기 경로로 보낼 줄인가. 그 경로는 넣기만 하므로 지우기는 올리기로 보낸다. 처음 동기화 뒤에 넣은 줄은 사용자가 고친 값이라
@@ -197,10 +197,10 @@ function isFull(batch: Batch, entry: SyncQueueEntry): boolean {
   return batch.items.length >= PUSH_RECORD_LIMIT || separatedFrom(batch.items, entry.recordType)
 }
 
-function overflows(batch: Batch, record: SyncPushRecord): boolean {
-  const records = [...batch.items.map((one) => one.record), record]
-  if (batch.kind === 'import') return importBodyBytes(batch.table, records) > PUSH_BODY_LIMIT_BYTES
-  return bodyBytes(records) > PUSH_BODY_LIMIT_BYTES
+/** 이 줄을 실으면 늘어나는 본문 바이트. 요청 전체를 다시 만들어 세면 1,000줄에서 몇 초가 걸린다. */
+function addedBytes(batch: Batch, record: SyncPushRecord): number {
+  const comma = batch.items.length > 0 ? 1 : 0
+  return utf8Bytes(JSON.stringify(batch.kind === 'import' ? record.row : record)) + comma
 }
 
 /**
@@ -231,10 +231,12 @@ async function nextBatch(deps: PushDeps, options: PushOptions, done: Set<string>
       continue
     }
     const importing = isImport(options, entry, plan.record)
-    batch ??= importing ? { kind: 'import', table: plan.record.table as SyncImportTable, items: [] } : { kind: 'push', items: [] }
+    batch ??= importing ? emptyImport(plan.record.table as SyncImportTable) : emptyPush()
     if (importing !== (batch.kind === 'import')) break
     // 한 건만으로 넘치면 혼자 보낸다. 서버가 413 으로 답하면 그 올리기가 멈춘다.
-    if (batch.items.length > 0 && overflows(batch, plan.record)) break
+    const added = addedBytes(batch, plan.record)
+    if (batch.items.length > 0 && batch.bytes + added > PUSH_BODY_LIMIT_BYTES) break
+    batch.bytes += added
     done.add(entry.recordId)
     batch.items.push({ entry, table, source, record: plan.record })
   }
