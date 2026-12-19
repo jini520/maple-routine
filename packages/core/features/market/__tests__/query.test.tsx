@@ -46,11 +46,11 @@ it('받지 못하면 가진 응답을 지킨다', async () => {
   expect(queryClient.getQueryData(queryKeys.marketMaspi())).toEqual({ etag: '"e1"', body: MASPI })
 })
 
-it('그 월드의 시세가 없으면(404) 빈 목록으로 본다', async () => {
+it('낸 시세가 없으면(404) 빈 목록으로 본다', async () => {
   itemsMock.mockResolvedValueOnce({ kind: 'missing' })
 
-  const result = await queryClient.fetchQuery(marketItemsOptions('special'))
+  const result = await queryClient.fetchQuery(marketItemsOptions())
 
-  expect(itemsMock).toHaveBeenCalledWith('special', null)
+  expect(itemsMock).toHaveBeenCalledWith(null)
   expect(result).toEqual({ etag: null, body: null })
 })

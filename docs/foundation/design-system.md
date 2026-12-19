@@ -206,7 +206,7 @@
 | `Modal` · `NoticeModal` | 가운데 모달(테두리 없는 패널 `Modal.Card` · 껍데기 `ModalSurface`) · 알림 모달 틀([[ADR-062]] 결정 8). `NoticeModal` 은 `icon` 을 비우면 배지 없이 제목만 선다. 아래 칸이 무엇을 다루는지 보여 주는 확인(인벤토리 삭제)이 쓴다([[ADR-209]] 결정 11). 닫을 수 있는 모달은 모두 오른쪽 위 닫기 X 를 둔다. `NoticeModal` 은 `onClose` 를 받으면 X 를 세우고, 잠금은 `onClose` 를 넘기지 않는다. 물러나기만 하는 길(`나중에` · `취소`)은 글자 버튼이 아니라 이 X 다 |
 | `LoadingModal` · `TaskProgressModal` · `TaskResumeModal` | 불러오는 중 모달 · 오래 걸리는 작업 진행률 · 이어서 하기([[ADR-023]]) |
 | `CalendarPopover` · `TimePopover` | 날짜 · 시각 팝오버 |
-| `SelectField` · `AccountSelect` · `WidgetSelect` | 드롭다운 · 메이플 ID 드롭다운 · 위젯 제목 줄 드롭다운. 자리 재기와 목록 오버레이는 `SelectField` 하나가 쥐고, 나머지 둘은 그 위에 칸과 줄 모양만 얹는다([[ADR-062]] 결정 19). `WidgetSelect` 를 카드 밖 화면 바탕에 두면 `onPage` 로 칸을 카드 색으로 칠한다. 보기에 그림(`icon`)을 주면 닫힌 칸과 목록 줄 모두 이름 앞에 16 크기로 선다. 가계부 캐릭터 드롭다운의 월드 엠블럼과 같은 크기다. 보기가 많으면 `listMaxHeight` 로 목록 높이에 상한을 두고 나머지는 스크롤시킨다(MASPI 월드 고르개). 드롭다운은 위로 열리면 펼치는 움직임과 그림자도 뒤집어, 칸에 닿는 쪽에서부터 펼쳐지고 그림자는 칸에서 먼 쪽으로 진다([[ADR-062]] 결정 9) |
+| `SelectField` · `AccountSelect` · `WidgetSelect` | 드롭다운 · 메이플 ID 드롭다운 · 위젯 제목 줄 드롭다운. 자리 재기와 목록 오버레이는 `SelectField` 하나가 쥐고, 나머지 둘은 그 위에 칸과 줄 모양만 얹는다([[ADR-062]] 결정 19). 보기가 많으면 `SelectField` 의 `listMaxHeight` 로 목록 높이에 상한을 두고 나머지는 스크롤시킨다(가계부 HEXA 지출의 코어 목록). 드롭다운은 위로 열리면 펼치는 움직임과 그림자도 뒤집어, 칸에 닿는 쪽에서부터 펼쳐지고 그림자는 칸에서 먼 쪽으로 진다([[ADR-062]] 결정 9) |
 | `SelectChevron` | 드롭다운 칸 끝의 화살표. 열리면 뒤집힌다. 칸 내용을 직접 그리는 드롭다운도 끝에 이것을 둔다 |
 | `FaqSheet` · `FaqButton` | 설명용 바텀시트 · 화면 머리 제목 옆에서 그 화면의 FAQ 시트를 여는 물음표. 진입 전 화면(로그인 · 캐릭터 설정 · MVP 등급 둘)은 같은 부품의 글자 모양 `자주 묻는 질문` 을 쓴다. 글자 모양은 진입 전 화면에서만 쓴다. 묶음에 문항이 없으면 아무것도 그리지 않는다([[ADR-150]]) |
 | `SpeedDial` | 펼치는 ＋. ＋ 는 `Fab` 이다 |
@@ -401,7 +401,6 @@
 | `apps/web/src/components/atoms/ModalBackButton.tsx` | 창 머리의 뒤로. 바탕 원 없는 24 꺾쇠(`‹`, 24 × 28)이고 제목 바로 앞에 6 띄워 둔다. 로그인 경고 · 키 입력, 온보딩, 드롭 상자, 가계부 폼, 파티 스케줄 보스 추가 · 수정이 같은 부품을 쓴다([[ADR-335]] 결정 34) |
 | `apps/web/src/components/molecules/EmptyState.tsx` | 빈 목록의 `panel` 판. 아이콘 원 48 · 굵은 제목 · 설명이고, 만드는 단추는 같은 페이지 제목 줄에 있어 두지 않는다 |
 | `apps/web/src/components/molecules/LoadingState.tsx` | 불러오는 중의 `panel` 판. 앱 `LoadingState` 와 같이 링과 흐린 글이고, 크기 `inline`(링 24 · 글 12) · `page`(링 32 · 글 14 · 높이 132 부터) 둘이다 |
-| `apps/web/src/components/molecules/WidgetSelect.tsx` | 제목 줄 오른쪽의 드롭다운. 앱 `WidgetSelect` 와 같이 고른 보기의 그림 · 이름과 ▾ 이고, 누르면 오른쪽 끝을 맞춰 목록이 뜬다. MASPI 의 소비 월드 고르개다 |
 | `apps/web/src/components/atoms/SparkLine.tsx` | 눈금 없는 작은 꺾은선. 앱 `SparkLine` 과 같이 옅은 채움과 끝 점을 고를 수 있다. 공지 줄의 MASPI 칩 · MASPI 카드 · 아이템 줄이 쓴다 |
 | `apps/web/src/components/molecules/AnchoredPopover.tsx` · `apps/web/src/lib/use-popover-anchor.ts` · `apps/web/src/lib/fixed-frame.ts` | 누른 자리에 붙는 팝오버 틀과 여닫는 훅, 판의 기준 상자를 재는 함수. `popover` 색 · 그림자 한 겹 · 둥근 꼬리이고 앵커에서 12 떨어진다. 자리와 넘침은 판의 기준 상자 안에서 센다. 기준 상자 아래로 넘치면 앵커 위로 올리고, 창 밖 누르기 · Esc · 바깥 스크롤로 닫는다([[ADR-335]] 결정 6). 가둘 가로 범위(`bounds`)를 주면 판을 그 안으로 밀고 꼬리는 그대로 앵커를 가리킨다 |
 | `apps/web/src/components/atoms/DonutRing.tsx` | 비중 도넛. 앱 `DonutRing` 과 같은 core `lib/donut-paths.ts` 로 조각 사이 틈 · 둥근 모서리를 그리고, 조각이 없으면 `hover` 색 링이다. 계산기 합계 카드는 `--color-donut-slice-*` 로 칠한다 |

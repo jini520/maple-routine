@@ -56,7 +56,7 @@ export const queryKeys = {
   /** 드롭 시세 지수 MASPI. today 위젯과 MASPI 카드가 같이 본다. */
   marketMaspi: () => ['market-maspi'] as const,
   /** 장비 신뢰 시세와 그 월드의 소비 신뢰 시세. */
-  marketItems: (world: string) => ['market-items', world] as const,
+  marketItems: () => ['market-items'] as const,
   /** 시세 하나의 날마다 값. 반지는 레벨 줄의 key 다. */
-  marketItem: (itemKey: string, world: string) => ['market-item', itemKey, world] as const,
+  marketItem: (itemKey: string) => ['market-item', itemKey] as const,
 }

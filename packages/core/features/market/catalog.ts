@@ -2,7 +2,6 @@
  * 시세 응답을 게임 데이터와 잇는 곳. 서버는 아이템을 key 로만 주고, 이름과 그림은 앱이 가진 게임 데이터에서 찾는다.
  */
 import { findItem, ringLevelOf } from '../../lib/item-catalog'
-import { isInWorldPeriod, openPeriodsOf, worlds, type WorldEntry } from '../../lib/world/worlds'
 
 export interface MarketItemFace {
   name: string
@@ -29,20 +28,4 @@ export function marketItemFace(itemKey: string): MarketItemFace {
  */
 export function byPriceDesc(a: { itemKey: string; price: number }, b: { itemKey: string; price: number }): number {
   return b.price - a.price || marketItemFace(a.itemKey).name.localeCompare(marketItemFace(b.itemKey).name, 'ko')
-}
-
-/**
- * 소비 월드 고르개의 월드. 기간이 없거나 그날이 든 기간이 있는 월드를 게임 데이터 차례대로 준다.
- * 닫힌 이벤트 월드는 서버가 시세를 만들지 않아 고르면 늘 빈 상태라 뺀다.
- *
- * @param todayKey KST `YYYY-MM-DD`
- */
-export function openWorlds(todayKey: string): WorldEntry[] {
-  return worlds().filter((world) => openPeriodsOf(world.key).length === 0 || isInWorldPeriod(world.key, todayKey))
-}
-
-/** 고르개의 처음 값. 대표 캐릭터의 월드가 고르개에 있으면 그 월드이고, 아니면 첫 월드다. */
-export function initialWorldKey(open: readonly WorldEntry[], representativeWorldKey: string | null): string | null {
-  if (representativeWorldKey !== null && open.some((world) => world.key === representativeWorldKey)) return representativeWorldKey
-  return open[0]?.key ?? null
 }

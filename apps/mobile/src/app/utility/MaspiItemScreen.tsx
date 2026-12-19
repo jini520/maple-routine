@@ -44,12 +44,11 @@ export function MaspiItemScreen(props: { route?: { params?: Partial<MarketItemPa
   const navigation = useScreenNavigation()
   // 목록과 제목이 같은 화면이라 FAQ 묶음도 목록과 같이 쓴다.
   const faq = useFaqSheet('utility-maspi')
-  const params = props.route?.params
   // 목록의 줄만 이 화면을 열어 값이 늘 있다. 스택이 파라미터 없이 되살린 경우에는 빈 key 로 불러 빈 상태가 선다.
-  const target: MarketItemParams = { itemKey: params?.itemKey ?? '', world: params?.world ?? 'general' }
-  const market = useMarketItem(target)
+  const itemKey = props.route?.params?.itemKey ?? ''
+  const market = useMarketItem(itemKey)
   const [period, setPeriod] = useState<MarketPeriod>('30일')
-  const face = marketItemFace(target.itemKey)
+  const face = marketItemFace(itemKey)
 
   return (
     <ScreenScroll

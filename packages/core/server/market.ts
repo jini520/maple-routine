@@ -44,7 +44,7 @@ export interface MarketEntry {
 export interface MarketItemsResponse {
   date: string
   equipment: MarketEntry[]
-  consumable: { world: string; items: MarketEntry[] }
+  consumable: MarketEntry[]
 }
 
 export interface MarketSeriesPoint {
@@ -61,15 +61,9 @@ export interface MarketItemResponse extends Omit<MarketEntry, 'spark'> {
   series: MarketSeriesPoint[]
 }
 
-/** 상세 하나를 가리키는 값. 장비는 서버가 월드를 보지 않는다. */
-export interface MarketItemTarget {
-  itemKey: string
-  world: string
-}
-
 export type MarketFetch<T> =
   | { kind: 'not-modified' }
-  /** 그 월드 · 아이템의 신뢰 시세가 없다(404) */
+  /** 낸 시세가 없거나 그 아이템이 신뢰 시세가 아니다(404) */
   | { kind: 'missing' }
   | { kind: 'ok'; etag: string | null; body: T }
 
@@ -142,9 +136,9 @@ export function parseMaspi(value: unknown): MaspiResponse | null {
 export function parseMarketItems(value: unknown): MarketItemsResponse | null {
   if (!isRecord(value) || !isDate(value.date) || !isRecord(value.consumable)) return null
   const equipment = entriesOf(value.equipment)
-  const items = entriesOf(value.consumable.items)
-  if (equipment === null || items === null || typeof value.consumable.world !== 'string') return null
-  return { date: value.date, equipment, consumable: { world: value.consumable.world, items } }
+  const consumable = entriesOf(value.consumable.items)
+  if (equipment === null || consumable === null) return null
+  return { date: value.date, equipment, consumable }
 }
 
 export function parseMarketItem(value: unknown): MarketItemResponse | null {
@@ -187,12 +181,12 @@ export function fetchMaspi(etag: string | null): Promise<MarketFetch<MaspiRespon
   return fetchStored('/market/maspi', etag, parseMaspi)
 }
 
-/** 장비(일반 거래권)와 그 월드의 소비 신뢰 시세. */
-export function fetchMarketItems(world: string, etag: string | null): Promise<MarketFetch<MarketItemsResponse> | null> {
-  return fetchStored(`/market/items?world=${encodeURIComponent(world)}`, etag, parseMarketItems)
+/** 일반 거래권의 장비 · 소비 신뢰 시세. */
+export function fetchMarketItems(etag: string | null): Promise<MarketFetch<MarketItemsResponse> | null> {
+  return fetchStored('/market/items', etag, parseMarketItems)
 }
 
 /** 시세 하나와 최대 1년의 날마다 값. */
-export function fetchMarketItem(target: MarketItemTarget, etag: string | null): Promise<MarketFetch<MarketItemResponse> | null> {
-  return fetchStored(`/market/items/${encodeURIComponent(target.itemKey)}?world=${encodeURIComponent(target.world)}`, etag, parseMarketItem)
+export function fetchMarketItem(itemKey: string, etag: string | null): Promise<MarketFetch<MarketItemResponse> | null> {
+  return fetchStored(`/market/items/${encodeURIComponent(itemKey)}`, etag, parseMarketItem)
 }

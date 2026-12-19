@@ -1,6 +1,3 @@
-import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
-import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
-
 import { cardWidth, type Cards } from '../../card'
 import { DEMO_MAPLE_ID, DEMO_MAPLE_ID_NAMES } from '../../demo'
 import { View } from '../../native'
@@ -8,8 +5,6 @@ import { WidgetSelect } from '../../parts/organisms/WidgetSelect'
 
 /** 공유 컨텐츠 위젯의 메이플 ID 보기 */
 const MAPLE_IDS = Object.entries(DEMO_MAPLE_ID_NAMES).map(([value, label]) => ({ value, label }))
-/** 데모 캐릭터의 월드. MASPI 월드 고르개처럼 엠블럼이 선다 */
-const WORLDS = ['scania', 'luna', 'elysium'].map((key) => ({ value: key, label: worldNameOf(key, key), icon: worldEmblemUrl(key) }))
 
 /** 버튼이 선 장면의 폭 */
 const SCENE_WIDTH = 240
@@ -30,37 +25,14 @@ function MapleIdScene(props: { open: boolean }): React.JSX.Element {
   )
 }
 
-/** 화면 바탕에 바로 선 월드 버튼 */
-function WorldScene(props: { open: boolean }): React.JSX.Element {
-  return (
-    <View className="items-end" style={{ width: SCENE_WIDTH }}>
-      <WidgetSelect
-        label="월드"
-        testID={`maspi-world-${props.open ? 'open' : 'closed'}`}
-        options={WORLDS}
-        selected="scania"
-        onSelect={() => undefined}
-        onPage
-        initialOpen={props.open}
-      />
-    </View>
-  )
-}
-
 export const cards: Cards = {
   WidgetSelect: {
-    height: 360,
+    height: 180,
     width: cardWidth(SCENE_WIDTH * 2 + 24),
     render: () => (
-      <View className="gap-6">
-        <View className="flex-row items-start gap-6" style={{ height: 150 }}>
-          <MapleIdScene open={false} />
-          <MapleIdScene open />
-        </View>
-        <View className="flex-row items-start gap-6" style={{ height: 150 }}>
-          <WorldScene open={false} />
-          <WorldScene open />
-        </View>
+      <View className="flex-row items-start gap-6" style={{ height: 150 }}>
+        <MapleIdScene open={false} />
+        <MapleIdScene open />
       </View>
     ),
   },

@@ -7,7 +7,7 @@ import { shiftDateKey } from '../../lib/calendar'
 import { formatMesoCompact } from '../../lib/cashbook/meso-compact'
 import type { MarketGrade } from '../../server/market'
 
-/** 고른 목록이나 아이템에 신뢰 시세가 없을 때의 글자. 지금은 에오스 · 핼리오스의 소비가 그렇다 */
+/** 고른 목록이나 아이템에 신뢰 시세가 없을 때의 글자 */
 export const MARKET_EMPTY_TITLE = '신뢰 범위의 데이터가 수집되지 않았습니다'
 
 /** 상세 `거래` 칸의 글자. 서버가 판 사람 수로 매긴 등급이라 숫자 대신 세 단계로 적는다 */
