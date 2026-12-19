@@ -1,6 +1,6 @@
 // 내보낸 정적 파일(`out/`) 검사. `next build` 뒤에 `pnpm build` 가 이어서 돌리고, 어기는 것이 있으면 실패로 끝낸다.
 //
-// 다섯을 본다.
+// 여섯을 본다.
 //   1. 다른 출처의 스크립트 · 스타일시트 · CSS 의 url 이 없다. 로그인 정보가 브라우저 저장소에 있어 그 페이지에서 도는 스크립트는 모두
 //      그것을 읽을 수 있고, 정적 파일만 내는 웹이 다른 서버에 기대지 않게 하려는 것이다. Google 광고 스크립트 하나만 허락하고, 광고를
 //      띄우지 않는 페이지에는 그것도 없다
@@ -9,6 +9,7 @@
 //      넘어가지 않는다
 //   4. 앱의 개발자 키 값이 어느 파일에도 없다. 웹 번들은 누구나 열어 볼 수 있어, 웹의 넥슨 로그인 사용자는 서버가 대신 부른다
 //   5. 페이지마다 `<head>` 에 대표 주소나 `noindex` 가 있다. 대표 주소가 빠진 페이지는 여러 주소로 검색에 잡힌다
+//   6. 없는 주소(`404.html`)에 Next 기본 404 가 서지 않는다. 그 화면은 문서 바탕을 흰색으로 덮어 다크에서도 흰 바탕이 된다
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
@@ -76,6 +77,11 @@ export function checkSearch(html) {
   return canonical || noindex ? [] : ['head 에 대표 주소(canonical)도 noindex 도 없다']
 }
 
+/** 없는 주소의 HTML 에 Next 기본 404 가 섰는지. 사이트의 `not-found.tsx` 가 빠지면 Next 가 그 화면을 낸다 */
+export function checkNotFound(html) {
+  return html.includes('next-error-h1') ? ['없는 주소에 Next 기본 404 가 선다'] : []
+}
+
 /** CSS 한 장의 어긋난 것. 글꼴 · 그림 · `@import` 가 모두 `url()` 이다 */
 export function checkCss(css) {
   const problems = []
@@ -126,6 +132,7 @@ function main() {
     const found = [
       ...(file.endsWith('.html') ? checkHtml(text, file.slice(out.length + 1, -'.html'.length)) : file.endsWith('.css') ? checkCss(text) : []),
       ...(file.endsWith('.html') ? checkSearch(text) : []),
+      ...(file === join(out, '404.html') ? checkNotFound(text) : []),
       ...checkSecrets(text, keys),
     ]
     return found.map((problem) => `${file.slice(out.length + 1)}: ${problem}`)

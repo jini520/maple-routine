@@ -56,7 +56,7 @@ docs/
 | `navigation` | [foundation/navigation.md](./foundation/navigation.md) | 앱의 화면 스택 · 하단바 · 하단바 순서, 웹의 주소 · 상단 바 | [[ADR-059]] · [[ADR-152]] · [[ADR-307]] · [[ADR-335]] |
 | `design-system` | [foundation/design-system.md](./foundation/design-system.md) · [글자 체계](./foundation/design-system/typography.md) · [디자인 아티팩트](./foundation/design-system/artifacts.md) | 디자인 원칙 · 공용 부품 · 시트 · 화면 틀 · 글자 · 시안 규칙, 웹의 색 · 글꼴 · 커서 · 페이지 틀 | [[ADR-060]] · [[ADR-061]] · [[ADR-062]] · [[ADR-063]] · [[ADR-064]] · [[ADR-086]] · [[ADR-150]] · [[ADR-335]] · [[ADR-191]] · [[ADR-250]] · [[ADR-307]] |
 | `nexon-api` | [foundation/nexon-api.md](./foundation/nexon-api.md) · [넥슨 AI 에이전트 가이드](./foundation/nexon-api/agent-guide.md) | 넥슨 Open API 호출과 동기화 · 넥슨이 낸 호출 규칙 원문 | [[ADR-021]] |
-| `error-resilience` | [foundation/error-resilience.md](./foundation/error-resilience.md) | 실패 처리 · 이어서 하는 작업 · 서버 점검 잠금 | [[ADR-022]] · [[ADR-023]] · [[ADR-261]] |
+| `error-resilience` | [foundation/error-resilience.md](./foundation/error-resilience.md) | 실패 처리 · 이어서 하는 작업 · 서버 점검 잠금 · 웹의 없는 주소 | [[ADR-022]] · [[ADR-023]] · [[ADR-261]] · [[ADR-513]] |
 | `game-data` | [foundation/game-data.md](./foundation/game-data.md) | 보스 · 드롭 · 지출 목록 같은 게임 수치와 화면 FAQ 문구 | [[ADR-019]] · [[ADR-020]] · [[ADR-150]] · [[ADR-187]] |
 | `server` | [foundation/server.md](./foundation/server.md) | 우리 서버의 경로와 인증 · 드롭 시세 · MASPI | [[ADR-016]] · [[ADR-017]] · [[ADR-071]] |
 | `server-sync` | [foundation/server-sync.md](./foundation/server-sync.md) | 앱이 서버로 올리는 값 · 신원 · 부계정 등록 · 기록이 바뀌면 대기 표에 넣기 · 처음 동기화와 그 잠금 화면 · 처음 올리기 경로 · 올리기 · 거절 알림 · 받기와 받은 줄 넣기 · 주인의 기록 비우기 · 키 없는 부계정의 기록 · 데이터 삭제 · 로그인과 로그아웃 · 로그인 뒤 받기 진행 모달 · 부계정 해제 | [[ADR-018]] · [[ADR-099]] · [[ADR-102]] · [[ADR-158]] |

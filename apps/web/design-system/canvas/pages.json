@@ -27,6 +27,7 @@
     "Web/인벤토리": { "file": "inventory", "owns": ["inventory/inventory-host.tsx"] },
     "Web/더보기": { "file": "settings", "owns": ["settings/", "resumable-task/"] },
     "Web/유틸리티": { "file": "utility", "owns": ["utility/"] },
+    "Web/없는 주소": { "file": "not-found", "owns": ["not-found.tsx"] },
     "Web/Modal": {
       "file": "modal",
       "owns": [],
