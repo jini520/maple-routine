@@ -545,15 +545,37 @@ describe('mergeSchedulerState: 컨텐츠 key', () => {
       expect(result.characterState.dailyContents).toEqual([unknown(0)])
     })
 
-    it('key 가 있는 항목과 API 이름이 같아도 다른 항목이다. 서로를 가리지 않는다', () => {
+    // 게임 데이터에 등록하기 전에 받은 줄은 key 없이 캐시에 남는다.
+    describe('그 뒤에 표에 등록된 컨텐츠', () => {
       const keyed = { ...unknown(1), contentKey: 'daily_quest_lacheln', apiName: '[일일 퀘스트] 레헬른의 평온한 밤' }
-      const unkeyed = { ...unknown(2), apiName: '[일일 퀘스트] 레헬른의 평온한 밤' }
-      const previous = baseState({ dailyContents: [unkeyed] })
-      const fresh = baseState({ dailyContents: [keyed] })
+      const unkeyed = { ...keyed, contentKey: null, questState: 2 as const }
 
-      const result = mergeSchedulerState({ previous, fresh, worldLedger: {}, accountLedger: {}, now: NOW })
+      it('이번 응답에 key 를 찾은 줄이 있으면 옛 줄을 되살리지 않는다', () => {
+        const previous = baseState({ dailyContents: [keyed, unkeyed] })
+        const fresh = baseState({ dailyContents: [keyed] })
 
-      expect(result.characterState.dailyContents).toEqual([keyed, { ...unkeyed, questState: 0 }])
+        const result = mergeSchedulerState({ previous, fresh, worldLedger: {}, accountLedger: {}, now: NOW })
+
+        expect(result.characterState.dailyContents).toEqual([keyed])
+      })
+
+      it('이번 응답에 없으면 key 를 찾아 한 줄로 되살린다', () => {
+        const previous = baseState({ dailyContents: [unkeyed] })
+        const fresh = baseState({ dailyContents: [], isDailyStale: true })
+
+        const result = mergeSchedulerState({ previous, fresh, worldLedger: {}, accountLedger: {}, now: NOW })
+
+        expect(result.characterState.dailyContents).toEqual([{ ...keyed, questState: 0 }])
+      })
+
+      it('공유 컨텐츠로 등록됐으면 원장이 채우므로 캐시에서 되살리지 않는다', () => {
+        const previous = baseState({ dailyContents: [{ ...monsterPark('몬스터파크', 7), contentKey: null }] })
+        const fresh = baseState({ dailyContents: [], isDailyStale: true })
+
+        const result = mergeSchedulerState({ previous, fresh, worldLedger: {}, accountLedger: {}, now: NOW })
+
+        expect(result.characterState.dailyContents).toEqual([])
+      })
     })
   })
 })
@@ -683,6 +705,21 @@ describe('mergeSchedulerState: 보스 (cycle별 독립 stale)', () => {
       { bossKey: 'kaling', apiName: '카링', difficulty: 'easy', cycle: 'weekly', isRegistered: true, isComplete: true, ownComplete: true },
       { bossKey: 'kaling', apiName: '카링', difficulty: 'hard', cycle: 'weekly', isRegistered: false, isComplete: false, ownComplete: false },
     ])
+  })
+})
+
+describe('mergeSchedulerState: 보스 key 가 없는 줄', () => {
+  it('그 뒤에 표에 등록된 보스의 옛 줄을 되살리지 않는다', () => {
+    const keyed = {
+      bossKey: 'lotus', apiName: '스우', difficulty: 'hard' as const, cycle: 'weekly' as const,
+      isRegistered: true, isComplete: true, ownComplete: true,
+    }
+    const previous = baseState({ bossContents: [{ ...keyed, bossKey: null }] })
+    const fresh = baseState({ bossContents: [keyed] })
+
+    const result = mergeSchedulerState({ previous, fresh, worldLedger: {}, accountLedger: {}, now: NOW })
+
+    expect(result.characterState.bossContents).toEqual([keyed])
   })
 })
 
