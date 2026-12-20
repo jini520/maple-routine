@@ -14,6 +14,7 @@ jest.mock('../../../storage/income', () => ({
   getIncomeRecordsBetween: jest.fn(),
   getIncomeMonthRows: jest.fn(),
   getFragmentStorage: jest.fn(),
+  getHuntCoreStorage: jest.fn(),
   bumpIncomeRecordsRevision: jest.fn(),
 }))
 jest.mock('../../../storage/spend', () => ({
@@ -941,6 +942,31 @@ describe('하루 목록 카드의 두 줄', () => {
       카드({ kind: 'income', record: { ...계산기, hunt: { ...계산기.hunt, fragmentPrice: 5_000_000 } }, characterName: '' }),
     ).toEqual(['사냥', '8소재, 솔 에르다 조각 30개 판매'])
     expect(카드({ kind: 'income', record: 수입행, characterName: '' })).toEqual(['사냥', '1소재'])
+
+    // 판 코어는 사냥 폼의 칸 차례(낮은 지역부터)로 잇는다. 보관한 코어는 조각처럼 적지 않는다.
+    const { seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS, NEXT_CORE, NEXT_REGION } =
+      require('../../../__fixtures__/game-data/core-regions') as typeof import('../../../__fixtures__/game-data/core-regions')
+    const restore = seedCoreRegions([ULTIMA_POLIS, NEXT_REGION])
+    const 코어든 = (fragmentPrice: number | null, ultima: number | null) => ({
+      ...계산기,
+      hunt: {
+        ...계산기.hunt,
+        fragmentPrice,
+        cores: [
+          { itemId: NEXT_CORE.id, quantity: 2, price: 0 },
+          { itemId: ULTIMA_CORE.id, quantity: 4, price: ultima },
+        ],
+      },
+    })
+    expect(카드({ kind: 'income', record: 코어든(5_000_000, 1_000), characterName: '' })).toEqual([
+      '사냥',
+      '8소재, 솔 에르다 조각 30개 · 어센틱코어 : 울티마 폴리스 4개 · 어센틱코어 : 다음 지역 2개 판매',
+    ])
+    expect(카드({ kind: 'income', record: 코어든(null, null), characterName: '' })).toEqual([
+      '사냥',
+      '8소재, 어센틱코어 : 다음 지역 2개 판매',
+    ])
+    restore()
   })
 
   it('솔 에르다 조각 정산은 사냥 제목과 판 개수다', () => {
@@ -1927,6 +1953,14 @@ describe('loadFragmentStorage', () => {
     const { loadFragmentStorage } = require('../records') as typeof import('../records')
 
     await expect(loadFragmentStorage('ocid-1', '2026-09-10', undefined)).resolves.toBeNull()
+  })
+
+  // 0 으로 읽으면 코어를 보관한 사람에게 `코어` 칸이 사라진다.
+  it('코어 보관도 못 읽으면 null 이다', async () => {
+    income.getHuntCoreStorage.mockRejectedValue(new Error('db'))
+    const { loadHuntCoreStorage } = require('../records') as typeof import('../records')
+
+    await expect(loadHuntCoreStorage('ocid-1', '2026-09-10', undefined)).resolves.toBeNull()
   })
 })
 

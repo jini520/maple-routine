@@ -8,7 +8,7 @@ import { getAllBossDropRecords } from '../../storage/boss-drops'
 import { getRecordedCharacterOcids } from '../../storage/boss-profit'
 import { getCharacterAccountSightings } from '../../storage/character-accounts'
 import { getRepresentativeCharacter, getTrackedCharacterOcids } from '../../storage/character-selection'
-import { getHuntFragmentTotal } from '../../storage/income'
+import { getHuntCoreTotals, getHuntFragmentTotal } from '../../storage/income'
 import { getInventoryItems } from '../../storage/inventory'
 import { getMapleIdNames } from '../../storage/maple-id-names'
 import { getScheduleProbeLedger } from '../../storage/schedule-probe-ledger'
@@ -57,14 +57,15 @@ async function ownerCharactersOf(
  * 격자의 칸 전부. 미입력 드롭은 추적 캐릭터와 기록이 있는 캐릭터의 것이다. 캐릭터를 관리 목록에서 빼도 그 캐릭터의 미입력
  * 드롭은 `아이템 가격 입력` 화면처럼 계속 선다.
  *
- * @param todayDateKey 사냥 조각을 세는 날
+ * @param todayDateKey 사냥 조각과 코어를 세는 날
  */
 export async function loadInventory(todayDateKey: string, now: Date): Promise<InventoryView> {
   const tracked = (await getTrackedCharacterOcids()) ?? []
   const recorded = await getRecordedCharacterOcids().catch(() => [])
-  const [drops, huntFragments, items, sightings, representativeOcid, mapleIdNames] = await Promise.all([
+  const [drops, huntFragments, huntCores, items, sightings, representativeOcid, mapleIdNames] = await Promise.all([
     getAllBossDropRecords([...new Set([...tracked, ...recorded])]),
     getHuntFragmentTotal(todayDateKey),
+    getHuntCoreTotals(todayDateKey),
     getInventoryItems(),
     getCharacterAccountSightings(),
     getRepresentativeCharacter(),
@@ -74,6 +75,7 @@ export async function loadInventory(todayDateKey: string, now: Date): Promise<In
   const cells = buildInventoryCells({
     pendingDrops: drops.filter((drop) => drop.priceState === null),
     huntFragments,
+    huntCores,
     items,
     faceOf: (accountId, worldKey) => ownerFaceOcid({ accountId, worldKey }, characters, representativeOcid),
   })
