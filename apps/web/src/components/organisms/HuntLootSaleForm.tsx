@@ -47,7 +47,7 @@ export interface HuntLootSaleFormProps extends HeldLootLoaders {
  * 수입 사냥 전리품 판매 폼. 맨 위 `분류` 세그먼트로 조각 · 코어 · 소비 · 이벤트 칸을 가른다. 앱 시트의 같은 폼과 줄 차례가 같고, 아이템 · 분류 칸 ·
  * 보유 개수 · 저장할 기록은 core `hunt-loot-sale-form` 이 낸다.
  *
- * 보유한 코어가 없으면 `코어` 칸이, 열린 이벤트가 없으면 `이벤트` 칸이 없다. 한 번에 여러 아이템을 치고 저장은 아이템마다 한 줄이다. 고쳐 열면 그 줄의 아이템 하나만 서고
+ * 열린 이벤트가 없으면 `이벤트` 칸이 없다. 한 번에 여러 아이템을 치고 저장은 아이템마다 한 줄이다. 고쳐 열면 그 줄의 아이템 하나만 서고
  * 분류 줄이 없다. 캐릭터 줄은 분류를 바꿔도 남는다.
  *
  * @example <HuntLootSaleForm category="hunt_loot_sale" dateKey={dateKey} characters={characters} loadFragmentStorage={loadFragmentStorage} loadHuntCoreStorage={loadHuntCoreStorage} onSave={save} onSaveMany={saveMany} onClose={close} />
@@ -55,7 +55,7 @@ export interface HuntLootSaleFormProps extends HeldLootLoaders {
 export function HuntLootSaleForm(props: HuntLootSaleFormProps) {
   const [ocid, setOcid] = useState<string | null>(props.editing?.ocid ?? null)
   const held = useHeldLoot(props)
-  const { items, kinds, kind, setKind } = useHuntLootKinds(props.editing, props.category, props.dateKey, held, props.startLootKind)
+  const { items, kinds, kind, setKind } = useHuntLootKinds(props.editing, props.category, props.dateKey, props.startLootKind)
   const notesOf = heldNotesOf(kind, held)
   const characters = characterSelectOptions(props.characters, { notesOf })
 
@@ -105,7 +105,7 @@ function SettleForm(
   props: HuntLootSaleFormProps & {
     readonly ocid: string | null
     readonly head: ReactNode
-    /** 블록으로 서는 아이템. 조각 칸은 조각 하나, 코어 칸은 보유한 코어다 */
+    /** 블록으로 서는 아이템. 조각 칸은 조각 하나, 코어 칸은 보유한 코어이고 아무도 없으면 코어 전부다 */
     readonly items: readonly SettleItem[]
     readonly held: HeldLoot | null
   },

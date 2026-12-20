@@ -8,7 +8,7 @@
  * | 소비 | NPC 가격이 정해진 아이템 | 개수 | 없다 |
  * | 이벤트 | 기간 안의 이벤트 아이템 | 아이템마다 개당 가격 · 개수 | 뗀다 |
  *
- * 소비 · 이벤트 아이템은 서버 전리품 표가, 코어는 서버의 사냥 지역 줄이 정한다. 보유한 코어가 없으면 `코어` 칸을, 열린
+ * 소비 · 이벤트 아이템은 서버 전리품 표가, 코어는 서버의 사냥 지역 줄이 정한다. `코어` 칸은 조각 칸처럼 보유한 것이 없어도 선다. 열린
  * 이벤트가 없으면 `이벤트` 칸을 뺀다. 고를 수 없는 칸을 흐리게 세워 두면 쓸모없는 칸이 하나 느는 것이라서다.
  *
  * 한 번에 여러 아이템을 치고, 저장은 아이템마다 한 줄이다. 한 줄로 묶으면 통계와 하루 상세에서 아이템별 수익을 못 나눈다.
@@ -53,7 +53,7 @@ export function HuntLootSaleForm(
   const [ocid, setOcid] = useState<string | null>(props.editing?.ocid ?? null)
   // 아이템 · 분류 칸 · 보유 개수 · 저장할 기록은 웹의 창과 같은 core 훅이 낸다.
   const held = useHeldLoot(props)
-  const { items, kinds, kind, setKind } = useHuntLootKinds(props.editing, props.category, props.dateKey, held, props.startLootKind)
+  const { items, kinds, kind, setKind } = useHuntLootKinds(props.editing, props.category, props.dateKey, props.startLootKind)
   const notesOf = heldNotesOf(kind, held)
   const characterDecor = characterDecorOf(props.characters, { notesOf })
 

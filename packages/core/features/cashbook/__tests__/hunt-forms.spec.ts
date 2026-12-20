@@ -145,9 +145,9 @@ describe('사냥 직접 입력 폼', () => {
 describe('사냥 전리품 판매 폼', () => {
   // 행에는 수수료를 뗀 돈과 뗀 몫, 개수만 있다. 요율로 역산하면 내림 때문에 단가가 1 메소 어긋나 고쳐 열고 저장만 해도 금액이 바뀐다.
   it('이벤트 전리품을 고쳐 열면 그 아이템 하나만 서고, 그대로 저장하면 받은 돈과 뗀 몫이 그대로다', async () => {
-    const all = await renderHook(() => useHuntLootKinds(undefined, 'hunt_loot_sale', '2026-11-01', null))
+    const all = await renderHook(() => useHuntLootKinds(undefined, 'hunt_loot_sale', '2026-11-01'))
     const event = all.result.current.items.find((item) => item.type === 'event')
-    expect(all.result.current.kinds).toEqual(['fragment', 'consumable', 'event'])
+    expect(all.result.current.kinds).toEqual(['fragment', 'core', 'consumable', 'event'])
     const record = income({
       category: 'hunt_loot_sale',
       earnedOn: '2026-11-01',
@@ -158,7 +158,7 @@ describe('사냥 전리품 판매 폼', () => {
       saleFeePercent: 5,
       quantity: 7,
     })
-    const kinds = await renderHook(() => useHuntLootKinds(record, 'hunt_loot_sale', '2026-11-01', null))
+    const kinds = await renderHook(() => useHuntLootKinds(record, 'hunt_loot_sale', '2026-11-01'))
     expect(kinds.result.current.items.map((item) => item.key)).toEqual([event?.key])
     const { result } = await renderHook(() =>
       useLootForm(record, { ocid: 'ocid-adel', dateKey: '2026-11-01', items: kinds.result.current.items, auction: true }),
@@ -196,7 +196,7 @@ function renderSale(over: {
   return renderHook(
     ({ ocid }: { ocid: string | null }) => {
       const held = useHeldLoot({ characters: CHARACTERS, dateKey: DATE, editing: over.editing, loadFragmentStorage, loadHuntCoreStorage })
-      const kinds = useHuntLootKinds(over.editing, 'hunt_loot_sale', DATE, held, over.kind)
+      const kinds = useHuntLootKinds(over.editing, 'hunt_loot_sale', DATE, over.kind)
       const items = settleItemsOf(kinds.kind === 'core' ? 'core' : 'fragment', { ocid, held, editing: over.editing })
       const form = useSettleForm(over.editing, { ocid, dateKey: DATE, characters: CHARACTERS, held, items })
       return { held, kinds, form }
@@ -327,26 +327,24 @@ describe('코어 판매', () => {
 
   const BOTH = { 'ocid-adel': { [ULTIMA_CORE.id]: 42, [NEXT_CORE.id]: 17 }, 'ocid-kang': { [ULTIMA_CORE.id]: 8 } }
 
-  it('`코어` 칸은 보관한 코어가 있을 때만 조각 다음에 선다. 읽는 동안에는 없고, 인벤토리의 코어 칸에서 열면 읽는 동안에도 있다', async () => {
-    const none = await renderSale({ ocid: null, cores: { 'ocid-adel': { [ULTIMA_CORE.id]: 0 }, 'ocid-kang': {} } })
-    await act(async () => {})
-    expect(none.result.current.kinds.kinds).not.toContain('core')
-    const some = await renderSale({ ocid: null, cores: BOTH })
-    await act(async () => {})
-    expect(some.result.current.kinds.kinds.slice(0, 2)).toEqual(['fragment', 'core'])
-    expect(some.result.current.kinds.kind).toBe('fragment')
-
-    const reading = await renderHook(() => useHuntLootKinds(undefined, 'hunt_loot_sale', DATE, null))
-    expect(reading.result.current.kinds).not.toContain('core')
-    const fromCell = await renderHook(() => useHuntLootKinds(undefined, 'hunt_loot_sale', DATE, null, 'core'))
+  it('`코어` 칸은 보관한 코어가 없어도 조각 다음에 서고, 처음에는 조각이 골라져 있다. 인벤토리의 코어 칸에서 열면 코어가 골라져 있다', async () => {
+    const sale = await renderHook(() => useHuntLootKinds(undefined, 'hunt_loot_sale', DATE))
+    expect(sale.result.current.kinds.slice(0, 2)).toEqual(['fragment', 'core'])
+    expect(sale.result.current.kind).toBe('fragment')
+    const fromCell = await renderHook(() => useHuntLootKinds(undefined, 'hunt_loot_sale', DATE, 'core'))
     expect(fromCell.result.current.kind).toBe('core')
   })
 
-  it('인벤토리의 코어 칸에서 열면 고를 수 있는 캐릭터가 아무도 보관하지 않아도 조각 칸으로 넘어가지 않고, 보유 0 으로 저장이 막힌다', async () => {
+  it('코어가 나오는 지역이 하나도 없으면 `코어` 칸이 없다', async () => {
+    restore()
+    restore = seedCoreRegions([])
+    const { result } = await renderHook(() => useHuntLootKinds(undefined, 'hunt_loot_sale', DATE))
+    expect(result.current.kinds).not.toContain('core')
+  })
+
+  it('아무도 보관하지 않으면 코어마다 블록이 보유 0 으로 서고 저장이 막힌다', async () => {
     const { result } = await renderSale({ ocid: 'ocid-adel', cores: { 'ocid-adel': {}, 'ocid-kang': {} }, kind: 'core' })
     await act(async () => {})
-    const fromCell = await renderHook(() => useHuntLootKinds(undefined, 'hunt_loot_sale', DATE, result.current.held, 'core'))
-    expect(fromCell.result.current.kind).toBe('core')
     await act(() => result.current.form.type(ULTIMA_CORE.id, 'count', '1'))
     expect(result.current.form.lines.map((line) => [line.id, line.storage])).toEqual([[ULTIMA_CORE.id, 0], [NEXT_CORE.id, 0]])
     expect(result.current.form.canSave).toBe(false)
