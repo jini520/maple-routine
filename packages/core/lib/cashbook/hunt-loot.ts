@@ -3,6 +3,9 @@
  *
  * 줄은 아이템을 줄 id 로 가리키고, 이름 · 그림은 아이템 표에서 찾는다. 기록은 아이템 key 만 저장한다. 이벤트가 끝난 줄도 표에
  * 남으므로 옛 기록이 이름을 잃지 않는다.
+ *
+ * 어센틱코어는 이 표가 아니라 사냥 지역 줄에서 온다. 앱은 모르는 분류가 든 표를 버려서, 옛 앱이 남은 동안 서버가 이 표에 새
+ * 분류를 실을 수 없기 때문이다.
  */
 import { HUNT_LOOT_TYPES, type HuntLootItemRow, type HuntLootTable, type HuntLootType } from '../../types/game-data'
 import {
@@ -20,13 +23,15 @@ import {
 } from '../game-data/contract'
 import { deriveAll, gameTable, type GameTable } from '../game-data/table'
 import { findItemById, itemsTable } from '../item-catalog'
+import { huntCores, huntingGroundsTable } from './hunting-grounds'
 
-export type { HuntLootType }
+/** 판매 폼의 분류. 코어는 사냥 지역 줄에서 오므로 서버 표의 분류(`HuntLootType`)에 없다. */
+export type HuntLootKind = HuntLootType | 'core'
 
 /** 사냥 전리품 한 줄에 아이템 표의 key · 이름 · 그림을 붙인 모양. */
 export interface HuntLoot {
   readonly key: string
-  readonly type: HuntLootType
+  readonly type: HuntLootKind
   readonly name: string
   readonly iconAssetId?: string
   readonly npcPriceMeso: number | null
@@ -62,9 +67,11 @@ export function parseHuntLoot(value: unknown): HuntLootTable | null {
 
 export const huntLootTable = gameTable<HuntLootTable>('huntLoot', { updatedAt: null, huntLootItems: [] }, parseHuntLoot)
 
-/** 아이템 표에 없는 아이템을 가리키는 줄은 뺀다. 보일 이름이 없다. */
-const loots = deriveAll([huntLootTable, itemsTable] as GameTable<unknown>[], (): readonly HuntLoot[] =>
-  huntLootTable.get().huntLootItems.flatMap((row) => {
+const SOURCES = [huntLootTable, itemsTable, huntingGroundsTable] as GameTable<unknown>[]
+
+/** 아이템 표에 없는 아이템을 가리키는 줄은 뺀다. 보일 이름이 없다. 사냥 지역의 코어는 표의 줄 뒤에 낮은 지역부터 선다. */
+const loots = deriveAll(SOURCES, (): readonly HuntLoot[] => [
+  ...huntLootTable.get().huntLootItems.flatMap((row) => {
     const item = findItemById(row.itemId)
     if (item === null) return []
     return [
@@ -79,9 +86,12 @@ const loots = deriveAll([huntLootTable, itemsTable] as GameTable<unknown>[], ():
       }),
     ]
   }),
-)
+  ...huntCores().map((core) =>
+    compact({ key: core.key, type: 'core' as const, name: core.name, iconAssetId: core.iconAssetId ?? undefined, npcPriceMeso: null }),
+  ),
+])
 
-const byKey = deriveAll([huntLootTable, itemsTable] as GameTable<unknown>[], () => new Map(loots().map((loot) => [loot.key, loot])))
+const byKey = deriveAll(SOURCES, () => new Map(loots().map((loot) => [loot.key, loot])))
 
 /** 표의 한 줄. 모르는 key 는 `null`. */
 export function findHuntLoot(key: string | null | undefined): HuntLoot | null {

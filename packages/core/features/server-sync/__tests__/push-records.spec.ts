@@ -138,6 +138,10 @@ describe('SQLite 기록', () => {
         transfer_input: { id: 't', entry_id: 'cash-1', receiver_ocid: 'ocid-2', transfer_meso: 100, fee_percent: 3, fee_follows_mvp_grade: 1 },
         exchange_input: null,
         fragment_uses: [{ id: 'u', entry_id: 'cash-1', fragment_source: 'inventory', ocid: null, fragment_quantity: 2 }],
+        hunt_cores: [
+          { id: 'c1', entry_id: 'cash-1', item_id: 'i-core-1', quantity: 3, price_meso: null },
+          { id: 'c2', entry_id: 'cash-1', item_id: 'i-core-2', quantity: 1, price_meso: 0 },
+        ],
       },
       OWNERS,
     )
@@ -164,6 +168,11 @@ describe('SQLite 기록', () => {
             feeFollowsMvpGrade: true,
           },
           fragmentUses: [{ fragmentSource: 'inventory', fragmentQuantity: 2 }],
+          // 가격이 빠진 코어는 보관이고 0 은 0 메소에 판 것이다.
+          huntCores: [
+            { itemId: 'i-core-1', quantity: 3 },
+            { itemId: 'i-core-2', quantity: 1, priceMeso: 0 },
+          ],
         },
       },
     })
@@ -192,7 +201,7 @@ describe('SQLite 기록', () => {
       OWNERS,
     )
 
-    expect(plan).toMatchObject({ kind: 'send', record: { row: { mapleId: h('maple-3'), memo: '메모', fragmentUses: [] } } })
+    expect(plan).toMatchObject({ kind: 'send', record: { row: { mapleId: h('maple-3'), memo: '메모', fragmentUses: [], huntCores: [] } } })
     expect((plan as { record: { row: Record<string, unknown> } }).record.row).not.toHaveProperty('ocid')
   })
 

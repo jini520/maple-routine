@@ -1,11 +1,12 @@
 /**
- * 화면이 쓰는 기록 모양(`SpendRecord` · `IncomeRecord`)과 가계부 기록 표 여섯의 행을 서로 옮기는 자리.
+ * 화면이 쓰는 기록 모양(`SpendRecord` · `IncomeRecord`)과 가계부 기록 표 일곱의 행을 서로 옮기는 자리.
  *
  * 저장 함수(`spend.ts` · `income.ts`)와 버전 15 이관(`sqlite/migrations.ts`)이 같은 변환을 쓴다. DB 를 안 열어서
  * 이관이 이것을 읽어도 순환이 안 생긴다.
  */
 import { SPEND_FORM_KEYS, type IncomeCategoryKey, type ItemKindKey, type SpendCategoryKey } from '../lib/cashbook/categories'
-import { UNION_TIERS, type UnionTier } from '../lib/cashbook/hunting-meso'
+import { sortHuntCores } from '../lib/cashbook/hunting-grounds'
+import { UNION_TIERS, type HuntCoreAmount, type UnionTier } from '../lib/cashbook/hunting-meso'
 import type { FeePercent } from '../lib/cashbook/item-split'
 import { spendItemOf } from '../lib/cashbook/spend-catalog'
 import { EMPTY_ITEM, type EntryHunt, type EntryItem, type StoredEntry } from './cashbook-entries'
@@ -174,8 +175,14 @@ export function spendRecordOf(entry: StoredEntry): SpendRecord {
  * **친 메소가 `0` 이어도 수동이다.** 조각만 먹은 사냥이 그렇다. `0` 과 `NULL` 이 갈리는 자리라 `??` 로 접으면 그
  * 행이 계산기 행으로 둔갑한다. 소재 수는 품목의 수량 칸이 든다. 수동 행의 빈 수량 칸은 소재 줄이 생기기 전 행이라 1 로 읽는다.
  */
-function huntOf(hunt: EntryHunt | null, sojae: number | null): HuntingIncomeDetail | null {
+function huntOf(
+  hunt: EntryHunt | null,
+  huntCores: readonly HuntCoreAmount[],
+  sojae: number | null,
+): HuntingIncomeDetail | null {
   if (hunt === null) return null
+  // 칸은 낮은 지역의 코어부터 선다. 다른 기기에서 받은 줄은 그 차례가 아닐 수 있다.
+  const cores = huntCores.length === 0 ? {} : { cores: sortHuntCores(huntCores) }
   if (hunt.typedMeso !== null) {
     return {
       mode: 'manual',
@@ -183,6 +190,7 @@ function huntOf(hunt: EntryHunt | null, sojae: number | null): HuntingIncomeDeta
       sojae: sojae ?? 1,
       fragments: hunt.fragments ?? 0,
       fragmentPrice: hunt.fragmentPrice,
+      ...cores,
     }
   }
   if (hunt.missedMobs === null) return null
@@ -198,6 +206,7 @@ function huntOf(hunt: EntryHunt | null, sojae: number | null): HuntingIncomeDeta
     // **`NULL` 은 메획 칸이 생기기 전 행**이고 0 으로 읽는다. 없는 값을 지어내면 옛 기록의 금액이 지금 세는 값과 안 맞는다.
     mesoRate: hunt.mesoRate ?? 0,
     unionTier: unionTierOf(hunt.unionTier),
+    ...cores,
   }
 }
 
@@ -266,6 +275,7 @@ export function incomeEntryOf(record: IncomeRecord): StoredEntry {
       },
     ],
     hunt: huntRowOf(record.hunt),
+    huntCores: (record.hunt?.cores ?? []).filter((core) => core.quantity > 0),
     exchange: record.exchange ?? null,
     fragmentUses: [],
     otherFragmentUses: record.otherFragmentUse === undefined ? [] : [record.otherFragmentUse],
@@ -292,7 +302,7 @@ export function incomeRecordOf(entry: StoredEntry): IncomeRecord {
     saleFeePercent: item.saleFeePercent as FeePercent | null,
     saleFeeMeso: item.saleFeeMeso,
     saleFeeAuto: item.saleFeeAuto,
-    hunt: huntOf(entry.hunt, hunting ? item.quantity : null),
+    hunt: huntOf(entry.hunt, entry.huntCores ?? [], hunting ? item.quantity : null),
     recordedAt: entry.head.createdAt,
     ...(item.inventoryItemId === null ? {} : { inventoryItemId: item.inventoryItemId }),
     ...(item.ringLevel === null ? {} : { ringLevel: item.ringLevel }),

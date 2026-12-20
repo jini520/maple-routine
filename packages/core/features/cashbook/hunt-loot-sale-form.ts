@@ -14,7 +14,7 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { COUNT_QUICK_ADDS } from '../../constants/domain/quick-adds'
-import { findHuntLoot, huntLootOn, type HuntLoot, type HuntLootType } from '../../lib/cashbook/hunt-loot'
+import { findHuntLoot, huntLootOn, type HuntLoot, type HuntLootKind } from '../../lib/cashbook/hunt-loot'
 import { netProceedsMeso, type FeePercent } from '../../lib/cashbook/item-split'
 import { mesoTextOf, mesoValueOf } from '../../lib/meso-input/meso-pad'
 import type { IncomeRecord } from '../../storage/income'
@@ -23,7 +23,7 @@ import type { IncomeDraft } from './records'
 import { useSaleFeeChoice } from './sale-fee-choice'
 
 /** 분류 칸의 이름 */
-export const HUNT_LOOT_KIND_NAMES: Readonly<Record<HuntLootType, string>> = { fragment: '조각', consumable: '소비', event: '이벤트' }
+export const HUNT_LOOT_KIND_NAMES: Readonly<Record<HuntLootKind, string>> = { fragment: '조각', core: '코어', consumable: '소비', event: '이벤트' }
 
 /** 캐릭터 고르개의 `모든 캐릭터` 값. ocid 와 겹치지 않는다 */
 export const ALL_CHARACTERS = 'all'
@@ -40,10 +40,10 @@ export type LoadFragmentStorage = (ocid: string, dateKey: string, excludeRecordI
  * @example const loot = useHuntLootKinds(props.editing, props.category, props.dateKey)
  */
 export function useHuntLootKinds(editing: IncomeRecord | undefined, category: 'sol_erda_fragment' | 'hunt_loot_sale', dateKey: string) {
-  const [chosen, setChosen] = useState<HuntLootType | null>(null)
+  const [chosen, setChosen] = useState<HuntLootKind | null>(null)
   const editingLoot = editing?.category === 'hunt_loot_sale' ? findHuntLoot(editing.itemKey) : null
   const items: readonly HuntLoot[] = editingLoot !== null ? [editingLoot] : huntLootOn(dateKey)
-  const kinds: readonly HuntLootType[] =
+  const kinds: readonly HuntLootKind[] =
     category === 'sol_erda_fragment' ? ['fragment'] : HUNT_LOOT_TYPES.filter((kind) => items.some((item) => item.type === kind))
   /** 날짜를 바꿔 이벤트가 닫히면 고른 칸이 사라진다. 그때는 첫 칸이다 */
   const kind = chosen !== null && kinds.includes(chosen) ? chosen : (kinds[0] ?? 'fragment')

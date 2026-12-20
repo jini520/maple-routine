@@ -18,6 +18,7 @@ import {
   CASHBOOK_ENTRY_HUNT_INPUTS_BODY,
   CASHBOOK_ENTRY_TRANSFER_INPUTS_BODY,
   CASHBOOK_ENTRY_EXCHANGE_INPUTS_BODY,
+  CASHBOOK_ENTRY_HUNT_CORES_BODY,
   CASHBOOK_ENTRY_ITEMS_BODY,
   INVENTORY_ITEMS_BODY,
   INVENTORY_ITEMS_OWNER_INDEX,
@@ -88,8 +89,9 @@ function bossTableDefinitions(converted: boolean): { name: string; createSql: st
 }
 
 /**
- * 가계부 기록 표 여섯 · 인벤토리 · 기억한 레벨. 기기 변환 전 DB 는 버전 15 이후의 모양이고 앞 버전 이관이 그 모양을 읽는다. 표 이름은
- * 변환 뒤에도 같다. 품목이 인벤토리를 가리키므로 인벤토리가 먼저 서고, 기록이 품목 · 입력보다 먼저 서야 외래키가 선다.
+ * 가계부 기록 표 일곱 · 인벤토리 · 기억한 레벨. 기기 변환 전 DB 는 버전 15 이후의 모양이고 앞 버전 이관이 그 모양을 읽는다. 표 이름은
+ * 변환 뒤에도 같다. 품목이 인벤토리를 가리키므로 인벤토리가 먼저 서고, 기록이 품목 · 입력보다 먼저 서야 외래키가 선다. 코어 줄 표는
+ * 변환 뒤에만 있다. 먼저 만들면 변환이 기록 표의 이름을 바꿀 때 그 외래키가 지울 표를 따라간다.
  */
 function cashbookTableDefinitions(converted: boolean): { name: string; createSql: string }[] {
   if (!converted) {
@@ -141,6 +143,10 @@ function cashbookTableDefinitions(converted: boolean): { name: string; createSql
     {
       name: 'cashbook_entry_fragment_uses',
       createSql: `CREATE TABLE IF NOT EXISTS cashbook_entry_fragment_uses ${CASHBOOK_ENTRY_FRAGMENT_USES_BODY}`,
+    },
+    {
+      name: 'cashbook_entry_hunt_cores',
+      createSql: `CREATE TABLE IF NOT EXISTS cashbook_entry_hunt_cores ${CASHBOOK_ENTRY_HUNT_CORES_BODY}`,
     },
     { name: 'remembered_levels', createSql: `CREATE TABLE IF NOT EXISTS remembered_levels ${REMEMBERED_LEVELS_BODY}` },
   ]

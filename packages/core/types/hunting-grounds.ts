@@ -25,11 +25,23 @@ export interface HuntingGround {
   readonly popular: boolean
 }
 
+/** 사냥 지역이 떨어뜨리는 어센틱코어. 이름과 그림은 아이템 표의 것이다. */
+export interface HuntCore {
+  /** 아이템 줄 id. 사냥 기록의 코어 줄이 이것으로 가리킨다. */
+  readonly itemId: string
+  /** 아이템 key. 사냥 전리품 판매 기록이 이것으로 가리킨다. */
+  readonly key: string
+  readonly name: string
+  readonly iconAssetId: string | null
+}
+
 export interface HuntingRegion {
   readonly key: string
   readonly name: string
   readonly forceType: ForceType
   /** 드롭다운에 서는 지역 아이콘의 그림 id. 없으면 이름만 선다. */
   readonly iconAssetId: string | null
+  /** 코어가 안 나오는 지역은 `null` 이다. */
+  readonly core: HuntCore | null
   readonly grounds: readonly HuntingGround[]
 }

@@ -16,7 +16,7 @@ import type {
   HuntingGroundsTable,
   HuntingRegionRow,
 } from '../../types/game-data'
-import type { HuntingGround, HuntingRegion } from '../../types/hunting-grounds'
+import type { HuntCore, HuntingGround, HuntingRegion } from '../../types/hunting-grounds'
 import {
   compact,
   isBoolean,
@@ -31,7 +31,8 @@ import {
   updatedAtOf,
   type Row,
 } from '../game-data/contract'
-import { gameTable, derive } from '../game-data/table'
+import { deriveAll, gameTable, type GameTable } from '../game-data/table'
+import { findItemById, itemsTable } from '../item-catalog'
 import { LEVEL_PENALTY_PATCHED_ON, penaltyLevelOn } from './hunting-meso'
 
 const FORCE_TYPES = ['arcane', 'authentic'] as const
@@ -40,8 +41,9 @@ function toRegion(row: Row): HuntingRegionRow | null {
   if (!isNonEmptyString(row.id) || !isNonEmptyString(row.key) || !isNonEmptyString(row.name)) return null
   if (!isOneOf(row.forceType, FORCE_TYPES)) return null
   const iconAssetId = optional(row.iconAssetId, isNonEmptyString)
-  if (iconAssetId === false) return null
-  return compact({ id: row.id, key: row.key, name: row.name, forceType: row.forceType, iconAssetId })
+  const coreItemId = optional(row.coreItemId, isNonEmptyString)
+  if (iconAssetId === false || coreItemId === false) return null
+  return compact({ id: row.id, key: row.key, name: row.name, forceType: row.forceType, iconAssetId, coreItemId })
 }
 
 function toGround(row: Row): HuntingGroundRow | null {
@@ -95,8 +97,15 @@ export const huntingGroundsTable = gameTable<HuntingGroundsTable>(
   parseHuntingGrounds,
 )
 
+/** 아이템 표에 없는 아이템이면 `null` 이다. 보일 이름과 그림이 없다. */
+function coreOf(itemId: string | undefined): HuntCore | null {
+  const item = itemId === undefined ? null : findItemById(itemId)
+  return item === null ? null : { itemId: item.id, key: item.key, name: item.name, iconAssetId: item.iconAssetId ?? null }
+}
+
 /** 줄 표를 지역 → 사냥터 → 레벨로 묶은 것. 차례는 표에 적힌 그대로다(사용자가 매긴 순서라 정렬하지 않는다). */
-const regions = derive(huntingGroundsTable, (table): readonly HuntingRegion[] => {
+const regions = deriveAll([huntingGroundsTable, itemsTable] as GameTable<unknown>[], (): readonly HuntingRegion[] => {
+  const table = huntingGroundsTable.get()
   const levelsByGround = new Map<string, number[]>()
   for (const row of table.huntingGroundLevels) {
     const levels = levelsByGround.get(row.groundId)
@@ -122,6 +131,7 @@ const regions = derive(huntingGroundsTable, (table): readonly HuntingRegion[] =>
     name: row.name,
     forceType: row.forceType,
     iconAssetId: row.iconAssetId ?? null,
+    core: coreOf(row.coreItemId),
     grounds: groundsByRegion.get(row.id) ?? [],
   }))
 })
@@ -231,6 +241,44 @@ export function huntingGroundsFor(
     if (a.popular !== b.popular) return a.popular ? -1 : 1
     return b.mobs - a.mobs
   })
+}
+
+/** 코어마다 그 코어가 나오는 가장 낮은 지역의 몬스터 레벨. 낮은 지역의 코어가 먼저다. */
+const cores = deriveAll([huntingGroundsTable, itemsTable] as GameTable<unknown>[], () => {
+  const rows = regions().flatMap((region) =>
+    region.core === null || region.grounds.length === 0 ? [] : [{ core: region.core, mobLevel: monsterLevelRangeOf(region).min }],
+  )
+  rows.sort((left, right) => left.mobLevel - right.mobLevel)
+  return rows.filter((row, at) => rows.findIndex((each) => each.core.itemId === row.core.itemId) === at)
+})
+
+/** 지역이 떨어뜨리는 코어 전부. 낮은 지역의 코어가 먼저다. */
+export function huntCores(): readonly HuntCore[] {
+  return cores().map((row) => row.core)
+}
+
+/**
+ * 캐릭터가 들어갈 수 있는 지역의 코어. 들어갈 수 있는지는 `huntingRegionsForLevel` 의 천장과 같이 그 지역의 가장 낮은 몬스터로 잰다.
+ * 레벨을 모르면(`null`) 빈 목록이다.
+ */
+export function huntCoresForLevel(characterLevel: number | null): readonly HuntCore[] {
+  return characterLevel === null ? [] : cores().flatMap((row) => (row.mobLevel <= characterLevel ? [row.core] : []))
+}
+
+/** 아이템 줄 id 로 코어 하나. 어느 지역에도 안 붙은 아이템은 `null` 이다. */
+export function findHuntCore(itemId: string): HuntCore | null {
+  return huntCores().find((core) => core.itemId === itemId) ?? null
+}
+
+/**
+ * 코어를 든 줄을 사냥 폼의 칸 차례(낮은 지역의 코어부터)로. 표에 없는 코어는 맨 뒤다.
+ *
+ * @example const cores = sortHuntCores(entry.huntCores)
+ */
+export function sortHuntCores<T extends { readonly itemId: string }>(rows: readonly T[]): T[] {
+  const order = new Map(huntCores().map((core, at) => [core.itemId, at]))
+  const orderOf = (row: T): number => order.get(row.itemId) ?? order.size
+  return [...rows].sort((left, right) => orderOf(left) - orderOf(right))
 }
 
 /** 지역 key 로 지역 하나. 없으면 `null`. 화면이 지운 key 를 들고 있을 수 있다. */
