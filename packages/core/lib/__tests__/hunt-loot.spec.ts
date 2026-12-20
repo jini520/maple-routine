@@ -1,4 +1,4 @@
-import { seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '../../__fixtures__/game-data/core-regions'
+import { NEXT_CORE, NEXT_REGION, seedCoreRegions } from '../../__fixtures__/game-data/core-regions'
 import fixture from '../../__fixtures__/game-data/hunt-loot.json'
 import { findHuntLoot, huntLootOn, parseHuntLoot } from '../cashbook/hunt-loot'
 
@@ -24,7 +24,7 @@ describe('huntLootOn', () => {
     expect(키들('2026-10-22')).toContain('suspicious_magnifier')
     expect(키들('2026-11-18')).toContain('suspicious_magnifier')
     expect(키들('2026-11-19')).not.toContain('suspicious_magnifier')
-    expect(키들('2026-11-19')).toEqual(['sol_erda_fragment', 'reindeer_milk', 'sunset_dew'])
+    expect(키들('2026-11-19')).toEqual(['sol_erda_fragment', 'reindeer_milk', 'sunset_dew', 'authentic_core_ultima_polis'])
   })
 
   it('기간이 끝난 이벤트 아이템도 key 로는 찾는다. 옛 기록의 이름과 그림이 그 줄에서 온다', () => {
@@ -36,17 +36,17 @@ describe('huntLootOn', () => {
 describe('지역의 코어', () => {
   /** 코어는 전리품 표가 아니라 사냥 지역 줄에서 온다. 기록의 이름 · 그림은 다른 전리품과 같은 함수로 찾는다. */
   it('지역에 붙은 코어를 key 로 찾고, 날짜와 관계없이 전리품 목록에 선다', () => {
-    const restore = seedCoreRegions([ULTIMA_POLIS])
-    expect(findHuntLoot(ULTIMA_CORE.key)).toEqual({
-      key: ULTIMA_CORE.key,
+    const restore = seedCoreRegions([NEXT_REGION])
+    expect(findHuntLoot(NEXT_CORE.key)).toEqual({
+      key: NEXT_CORE.key,
       type: 'core',
-      name: ULTIMA_CORE.name,
-      iconAssetId: ULTIMA_CORE.iconAssetId,
+      name: NEXT_CORE.name,
+      iconAssetId: NEXT_CORE.iconAssetId,
       npcPriceMeso: null,
     })
-    expect(huntLootOn('2026-11-19').map((each) => each.key)).toContain(ULTIMA_CORE.key)
+    expect(huntLootOn('2026-11-19').map((each) => each.key)).toContain(NEXT_CORE.key)
     restore()
-    expect(findHuntLoot(ULTIMA_CORE.key)).toBeNull()
+    expect(findHuntLoot(NEXT_CORE.key)).toBeNull()
   })
 
   // 1.1.0 앱은 모르는 분류가 든 전리품 표를 버리고, 그러면 게임 데이터 전체를 받지 못한다. 서버가 이 분류를 싣지 않는 이유다.

@@ -1,5 +1,6 @@
 /**
- * 코어가 나오는 사냥 지역을 게임 데이터 표에 더하는 테스트 도구. fixture 는 울티마 폴리스가 생기기 전에 뜬 값이라 이 지역이 없다.
+ * 게임 데이터 표의 코어가 나오는 사냥 지역을 테스트가 고른 지역으로 바꾸는 도구. fixture 의 울티마 폴리스도 빠진다. 다음 지역이 더해진 표와
+ * 코어가 아직 안 붙은 지역을 함께 보려는 것이다.
  */
 import { huntingGroundsTable } from '../../lib/cashbook/hunting-grounds'
 import { itemsTable } from '../../lib/item-catalog'
@@ -25,7 +26,7 @@ export const ULTIMA_POLIS: CoreRegionSeed = { key: 'ultima_polis', name: '울티
 export const NEXT_REGION: CoreRegionSeed = { key: 'next_region', name: '다음 지역', mobLevel: 305, core: NEXT_CORE }
 
 /**
- * 지역 · 사냥터 · 코어 아이템을 표에 더한다. 관리 화면에서 아이템을 더한 뒤 앱이 받는 표와 같은 모양이다.
+ * 코어가 나오는 지역 · 사냥터 · 코어 아이템을 준 것으로 바꾼다. 관리 화면에서 아이템을 더한 뒤 앱이 받는 표와 같은 모양이다.
  *
  * @returns 표를 되돌리는 함수
  * @example const restore = seedCoreRegions([ULTIMA_POLIS])
@@ -34,14 +35,17 @@ export function seedCoreRegions(seeds: readonly CoreRegionSeed[]): () => void {
   const grounds = huntingGroundsTable.get()
   const items = itemsTable.get()
   const cores = seeds.flatMap((seed) => (seed.core === null ? [] : [seed.core]))
+  const coreRegions = new Map(grounds.huntingRegions.flatMap((region) => (region.coreItemId ? [[region.id, region.coreItemId]] : [])))
+  const replacedItems = new Set(coreRegions.values())
+  const groundsKept = grounds.huntingGrounds.filter((ground) => !coreRegions.has(ground.regionId))
   itemsTable.set({
     ...items,
-    items: [...items.items, ...cores.map((core) => ({ ...core, isDrop: false, isValuable: false, isEquipment: false }))],
+    items: [...items.items.filter((item) => !replacedItems.has(item.id)), ...cores.map((core) => ({ ...core, isDrop: false, isValuable: false, isEquipment: false }))],
   })
   huntingGroundsTable.set({
     ...grounds,
     huntingRegions: [
-      ...grounds.huntingRegions,
+      ...grounds.huntingRegions.filter((region) => !coreRegions.has(region.id)),
       ...seeds.map(
         (seed): HuntingRegionRow => ({
           id: `r-${seed.key}`,
@@ -53,7 +57,7 @@ export function seedCoreRegions(seeds: readonly CoreRegionSeed[]): () => void {
       ),
     ],
     huntingGrounds: [
-      ...grounds.huntingGrounds,
+      ...groundsKept,
       ...seeds.map((seed) => ({
         id: `g-${seed.key}`,
         key: `${seed.key}_ground`,
@@ -65,7 +69,7 @@ export function seedCoreRegions(seeds: readonly CoreRegionSeed[]): () => void {
       })),
     ],
     huntingGroundLevels: [
-      ...grounds.huntingGroundLevels,
+      ...grounds.huntingGroundLevels.filter((row) => groundsKept.some((ground) => ground.id === row.groundId)),
       ...seeds.map((seed) => ({ groundId: `g-${seed.key}`, mobLevel: seed.mobLevel })),
     ],
   })
