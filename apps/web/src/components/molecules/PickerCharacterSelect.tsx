@@ -53,6 +53,7 @@ export function PickerCharacterSelect({
           anchor={menuRef}
           anchorRect={menuRect}
           align="start"
+          caret={false}
           label="캐릭터"
           onClose={closeMenu}
           className="rounded-[16px] p-1.5"
