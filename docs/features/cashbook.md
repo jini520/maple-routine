@@ -39,7 +39,7 @@ core 소스(`packages/core/`)
 | `features/cashbook/ledger-query.ts` | 날짜별 줄 쿼리 `ledgerDays(from, to)`. 기록 표의 판이 오르면 다시 읽는다. today · 통계도 같은 열쇠를 쓴다 |
 | `features/ledger/LedgerDataProvider.tsx` · `useLedgerData.ts` | 넥슨 API 회차를 관리하는 데이터 공급자와 그것을 읽는 훅. 진행률 · 모달 · 강화 범위를 들고 기록은 들지 않는다. 화면은 범위를 알리고 다시 받아 달라고 요청한다 |
 | `features/server-sync/discard.ts` | 키 없는 계정의 기록 지우기와 그 실패 토스트 문구. 앱과 웹의 키 없는 기록 창이 같은 글을 쓴다 |
-| `storage/income.ts` · `storage/spend.ts` · `storage/cashbook-entries.ts` · `storage/cashbook-entry-shape.ts` | 가계부 기록 표 여섯(`cashbook_entries` · `cashbook_entry_items` · `cashbook_entry_hunt_inputs` · `cashbook_entry_fragment_uses` · `cashbook_entry_transfer_inputs` · `cashbook_entry_exchange_inputs`). 표의 줄 id 와 화면이 드는 key 를 오간다 |
+| `storage/income.ts` · `storage/spend.ts` · `storage/cashbook-entries.ts` · `storage/cashbook-entry-shape.ts` | 가계부 기록 표 일곱(`cashbook_entries` · `cashbook_entry_items` · `cashbook_entry_hunt_inputs` · `cashbook_entry_hunt_cores` · `cashbook_entry_fragment_uses` · `cashbook_entry_transfer_inputs` · `cashbook_entry_exchange_inputs`). 표의 줄 id 와 화면이 드는 key 를 오간다 |
 | `lib/cashbook/entry-ids.ts` | 가계부 분류 · 품목의 대상 · 아이템 종류 · 추가 리워드 종류의 key 와 줄 id 를 오가는 함수 |
 | `storage/enhancement-totals.ts` · `storage/enhancement-history.ts` · `features/enhancement-history/` · `lib/enhancement/` | 강화 사용 내역 수집 · 비용 계산 · 합계 저장 · 지출 판정. 원장은 `enhancement-history.ts` 에 있다 |
 | `lib/cashbook/meso-market-exchange.ts` | 메소마켓 환전 수수료의 금액(`mesoMarketExchangeMeso`) |

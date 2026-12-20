@@ -11,7 +11,7 @@
 | `storage/sqlite/db.ts` | 테이블 정의(`TABLE_DEFINITIONS`) · 기기 변환 단계에 맞는 보스 · 가계부 · 강화 표 정의 고르기(`tableDefinitionsAt`) · DB 열기와 닫기 · 칸 보강(`ensureColumn`) · 버전 23 전 DB 의 옛 표 준비(`prepareLegacyTables`) · `income_records` 재작성 |
 | `storage/sqlite/legacy-tables.ts` | 버전 23 이 지우는 옛 표 여섯의 정의. 앞 버전 이관이 읽는 모양이라 고치지 않는다 |
 | `storage/sqlite/boss-tables.ts` | 보스 기록 표의 정의 세 무리. 버전 14 전의 옛 표 셋(버전 4 · 12 가 이 정의로 다시 만든다), 버전 14 의 표 셋(기기 변환 전 DB), 기기 변환이 만드는 지금 표 셋이다. 앞의 둘은 앞 버전 이관이 읽는 모양이라 고치지 않는다 |
-| `storage/sqlite/cashbook-tables.ts` | 가계부 기록 표 여섯과 인벤토리 표의 정의 두 무리 · 날짜 인덱스. 기기 변환 전의 표(`UNCONVERTED_…`, 앞 버전 이관이 읽는 모양)와 변환이 만드는 지금 표다. 인벤토리 한 줄 기준 인덱스는 변환 전 표에만 건다 |
+| `storage/sqlite/cashbook-tables.ts` | 가계부 기록 표 일곱과 인벤토리 표의 정의 두 무리 · 날짜 인덱스. 기기 변환 전의 표(`UNCONVERTED_…`, 앞 버전 이관이 읽는 모양)와 변환이 만드는 지금 표다. 인벤토리 한 줄 기준 인덱스는 변환 전 표에만 건다 |
 | `storage/sqlite/remembered-level-tables.ts` | 강화 레벨 기억 표의 정의. 기기 변환 전 표와 지금 표다 |
 | `storage/sqlite/record-key-tables.ts` | 버전 16 이 uuid 기본키로 다시 쓴 다섯 표(캐릭터 · 월드 리프 · 강화 조회 기록 · MVP 등급 · 메이플 ID 소속)의 정의. 월드 리프와 MVP 등급은 기기 변환 전 표(`UNCONVERTED_…`, 앞 버전 이관이 읽는 모양)와 변환이 만드는 지금 표 둘이다 |
 | `storage/sqlite/enhancement-tables.ts` | 강화 합계와 강화 내역을 받는 데 딸린 표(다시 매기기 · 그날 이름 · 처음 값이 온 날 · 다시 받을 날)의 정의 · 날짜 인덱스. 강화 합계는 기기 변환 전 표(버전 18 의 모양)와 지금 표 둘이다 |
@@ -68,9 +68,9 @@
 
 ## 테이블
 
-외래키는 보스 기록 표 둘과 가계부 기록 표 여섯에만 있다. `boss_profit_entries` → `boss_drops`, 그리고
-`cashbook_entries` → `cashbook_entry_items` · `cashbook_entry_hunt_inputs` · `cashbook_entry_fragment_uses` · `cashbook_entry_transfer_inputs` ·
-`cashbook_entry_exchange_inputs` 차례로 부모를 가리키고, 부모를 지우면 자식도
+외래키는 보스 기록 표 둘과 가계부 기록 표 일곱에만 있다. `boss_profit_entries` → `boss_drops`, 그리고
+`cashbook_entries` → `cashbook_entry_items` · `cashbook_entry_hunt_inputs` · `cashbook_entry_hunt_cores` · `cashbook_entry_fragment_uses` ·
+`cashbook_entry_transfer_inputs` · `cashbook_entry_exchange_inputs` 차례로 부모를 가리키고, 부모를 지우면 자식도
 지워진다(`ON DELETE CASCADE`). 보스 분배 설정(`boss_split_settings`)은 수익 건의 부모가 아니다. 가계부 품목의 `inventory_item_id` 도 `inventory_items` 를 가리키고, 그 줄을 지우면 비운다(`ON DELETE SET NULL`). 다른 표 사이의 관계는 앱 코드가 같은 키로 이어 읽는 것뿐이라서,
 한쪽만 지우면 짝이 없는 행이 남는다. 그래서 데이터 삭제는 서로 이어 읽는 표를 한 그룹으로 함께 지운다(`lifecycle.md`).
 
