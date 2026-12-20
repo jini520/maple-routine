@@ -75,7 +75,7 @@ export interface HeldStandIn {
 }
 
 /**
- * 추적 캐릭터와 함께 세는 뺀 캐릭터(`standIn`)마다 보유한 조각과 코어. 분류 칸에 `코어` 가 서는지, 캐릭터 목록의 개수, 판매 칸의 보유가 모두 이 값을 읽는다.
+ * 추적 캐릭터와 함께 세는 뺀 캐릭터(`standIn`)마다 보유한 조각과 코어. 캐릭터 목록의 개수와 판매 칸의 보유가 이 값을 읽는다.
  *
  * 날짜나 캐릭터를 바꾸면 다시 센다. 고르는 날짜마다 팔 수 있는 개수가 다르다.
  *
@@ -172,30 +172,26 @@ function heldCoreIdsOf(held: HeldLoot | null): string[] {
 /**
  * 이 폼에 서는 아이템과 분류 칸. 고치기는 그 줄의 아이템 하나, 새로 적을 때는 그 날 팔 수 있는 것 전부다.
  *
- * 보유한 코어가 없으면 `코어` 칸을, 열린 이벤트가 없으면 `이벤트` 칸을 뺀다. 고를 수 없는 칸을 흐리게 세워 두면 쓸모없는 칸이 하나 느는
- * 것이라서다.
+ * `코어` 칸은 조각 칸처럼 보유한 것이 없어도 선다. 열린 이벤트가 없으면 `이벤트` 칸을 뺀다. 고를 수 없는 칸을 흐리게 세워 두면 쓸모없는 칸이
+ * 하나 느는 것이라서다.
  *
  * @param category 어느 분류로 열었나. 솔 에르다 조각이면 조각 칸 하나뿐이다
- * @param held 읽는 동안(`null`)에는 이미 고른 `코어` 칸만 남는다. 날짜를 바꿀 때마다 칸이 사라졌다 서면 친 값이 함께 사라진다
- * @param first 처음에 골라진 칸. 인벤토리의 코어 칸에서 열면 `core` 다. 그때는 보유한 코어가 없어도 `코어` 칸이 남는다. 사냥 전 날짜로
- *   옮겼을 때 조각을 파는 칸으로 바뀌지 않게 한다
- * @example const loot = useHuntLootKinds(props.editing, props.category, props.dateKey, held)
+ * @param first 처음에 골라진 칸. 인벤토리의 코어 칸에서 열면 `core` 다
+ * @example const loot = useHuntLootKinds(props.editing, props.category, props.dateKey, props.startLootKind)
  */
 export function useHuntLootKinds(
   editing: IncomeRecord | undefined,
   category: 'sol_erda_fragment' | 'hunt_loot_sale',
   dateKey: string,
-  held: HeldLoot | null,
   first: HuntLootKind | null = null,
 ) {
   const [chosen, setChosen] = useState<HuntLootKind | null>(first)
   const editingLoot = editing?.category === 'hunt_loot_sale' ? findHuntLoot(editing.itemKey) : null
   const items: readonly HuntLoot[] = editingLoot !== null ? [editingLoot] : huntLootOn(dateKey)
-  const hasCore = editingLoot !== null || first === 'core' || (held === null ? chosen === 'core' : heldCoreIdsOf(held).length > 0)
   const kinds: readonly HuntLootKind[] =
     category === 'sol_erda_fragment'
       ? ['fragment']
-      : HUNT_LOOT_KINDS.filter((kind) => items.some((item) => item.type === kind) && (kind !== 'core' || hasCore))
+      : HUNT_LOOT_KINDS.filter((kind) => items.some((item) => item.type === kind))
   /** 날짜를 바꿔 이벤트가 닫히면 고른 칸이 사라진다. 그때는 첫 칸이다 */
   const kind = chosen !== null && kinds.includes(chosen) ? chosen : (kinds[0] ?? 'fragment')
   return { items, kinds, kind, setKind: setChosen }
