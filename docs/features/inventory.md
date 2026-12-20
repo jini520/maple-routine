@@ -34,7 +34,7 @@ core 소스(`packages/core/`)
 | `app/inventory/InventorySaleSheet.tsx` | 넣은 아이템 · 기타 조각 판매 시트와 아이템 블록(`InventoryItemBlock`, 거래 내역 상세 시트와 같이 쓰는 `ItemBlock`). 메모 칸은 `components/molecules/MemoField/` 다 |
 | `app/inventory/InventoryEditSheet.tsx` | 남은 개수를 고치는 시트 |
 | `app/inventory/InventoryAddSheet.tsx` | 아이템 넣기 시트. 아이템 칸은 입력 카드 안 목록에서 고른다 |
-| `app/inventory/HuntFragmentSaleSheet.tsx` | 사냥 조각 판매. 가계부 `IncomeSheet` 를 `사냥 전리품 판매` 로 바로 연다 |
+| `app/inventory/HuntSaleSheet.tsx` | 사냥 조각 · 코어 판매. 가계부 `IncomeSheet` 를 `사냥 전리품 판매` 의 그 아이템 칸(`조각` · `코어`)으로 바로 연다 |
 | `app/inventory/InventoryAddFab.tsx` | 넣기 시트를 여는 떠 있는 버튼 |
 | `app/inventory/InventoryTabs.tsx` | 판 위에 같은 폭으로 늘어선 탭. 고른 탭은 판과 같은 `surface`, 나머지는 `surface-2` 다 |
 | `navigation/routes.ts` | 인벤토리 화면의 주소(`/inventory`) |

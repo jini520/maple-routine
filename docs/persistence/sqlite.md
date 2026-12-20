@@ -15,7 +15,7 @@
 | `storage/sqlite/remembered-level-tables.ts` | 강화 레벨 기억 표의 정의. 기기 변환 전 표와 지금 표다 |
 | `storage/sqlite/record-key-tables.ts` | 버전 16 이 uuid 기본키로 다시 쓴 다섯 표(캐릭터 · 월드 리프 · 강화 조회 기록 · MVP 등급 · 메이플 ID 소속)의 정의. 월드 리프와 MVP 등급은 기기 변환 전 표(`UNCONVERTED_…`, 앞 버전 이관이 읽는 모양)와 변환이 만드는 지금 표 둘이다 |
 | `storage/sqlite/enhancement-tables.ts` | 강화 합계와 강화 내역을 받는 데 딸린 표(다시 매기기 · 그날 이름 · 처음 값이 온 날 · 다시 받을 날)의 정의 · 날짜 인덱스. 강화 합계는 기기 변환 전 표(버전 18 의 모양)와 지금 표 둘이다 |
-| `storage/sqlite/migrations.ts` | 값을 옮기는 버전 이관(`DB_VERSION` 23) |
+| `storage/sqlite/migrations.ts` | 값을 옮기는 버전 이관(`DB_VERSION` 24) |
 | `storage/sqlite/device-conversion.ts` | 1.1.0 기기 변환의 단계 목록과 돌리는 함수(`runDeviceConversion`). 아직 안 돈 단계를 한 트랜잭션으로 돌리고 마친 번호를 `device_conversion` 에 적는다. 돌 단계가 있으면 먼저 `…-before-1.1.0.db` 사본을 뜬다([[ADR-286]] 결정 1) |
 | `storage/sqlite/convert-boss-tables.ts` | 기기 변환의 보스 기록 단계(`convertBossTables`). 버전 14 의 표 셋을 지금 표 셋으로 옮기고 옛 표를 지운다([[ADR-286]] 결정 3) |
 | `storage/sqlite/convert-cashbook-tables.ts` | 기기 변환의 가계부 단계(`convertCashbookTables`). 주인을 모르는 옛 손입력을 붙인 뒤 가계부 기록 표 여섯 · 인벤토리 · 강화 레벨 기억을 지금 표로 옮기고 옛 표를 지운다([[ADR-286]] 결정 4 · 5 · 9 · 10) |
@@ -257,6 +257,7 @@
 | 21 | `addFragmentUseSources` | 조각 사용 표에 경로 칸(`fragment_source`)과 기타 조각의 주인 칸을 더하고 `ocid` 의 `NOT NULL` 을 떼려고 표를 다시 쓴다. 옛 줄은 모두 사냥 조각이다([[ADR-209]] 결정 12) |
 | 22 | `addCashbookMemo` | 가계부 기록 표에 메모 칸(`memo`)이 없으면 더한다. 새 기기도 버전 17 이 표 정의의 칸을 지우므로 여기서 다시 더한다. 옛 행은 `NULL` 이다([[ADR-048]] 결정 19) |
 | 23 | `dropLegacyTables` | 옛 보스 기록 표 넷과 옛 가계부 표 둘을 지운다. 버전 14 · 15 가 옮긴 뒤로 읽는 코드가 없다([[ADR-078]] 결정 9) |
+| 24 | `pullRecordsAgain` | 메이플 ID 마다 적어 둔 받기 번호를 0 으로 되돌려 서버의 기록을 한 번 처음부터 다시 받게 한다. 코어를 모르던 앱이 받은 사냥 기록에는 코어가 빠져 있다([[ADR-049]] 결정 20) |
 
 못 찾는 이름은 key 만 비우고 행과 이름은 남긴다.
 

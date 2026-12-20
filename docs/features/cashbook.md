@@ -66,7 +66,7 @@ core 소스(`packages/core/`)
 | `components/molecules/CalendarGrid/` | 받은 주 배열을 그린다. 판정은 하지 않는다 |
 | `components/molecules/PeriodStepper/` | 기간 이동 줄. 보스 수익 · 통계 · 파티 스케줄과 함께 쓴다 |
 | `app/cashbook/IncomeSheet.tsx` · `SpendSheet.tsx` · `CategoryPicker.tsx` · `sheet-fields.tsx` | 두 시트와 공용 부품 |
-| `app/cashbook/income/` · `app/cashbook/spend/` | 분류별 폼 |
+| `app/cashbook/income/` · `app/cashbook/spend/` | 분류별 폼. 두 사냥 폼이 함께 쓰는 조각 · 코어 칸은 `income/hunt-loot-cells.tsx` 다 |
 | `app/cashbook/open-drop-price-card.ts` | 거래 내역의 `거래로 이동` 으로 온 보스 드롭 판매의 가격 입력 카드 |
 | `app/cashbook/item-pick-field.tsx` | 아이템 구매 · 판매의 아이템 칸. 목록에서 고르거나 직접 친다. 고른 값은 core `use-item-pick.ts` 가 든다 |
 | `components/molecules/MemoField/` · `app/cashbook/sheet-fields.tsx` 의 `MemoInput` | 아이템 구매 · 판매 폼과 인벤토리 판매 시트의 메모 칸. 칸은 파티 스케줄 시트와 같은 부품이고, `MemoInput` 이 여러 줄 입력 카드를 연다 |

@@ -15,7 +15,7 @@ core 소스(`packages/core/`)
 | `features/trade-history/detail.ts` | 상세의 머리 · 칸 · 금액(`tradeDetailOf`) |
 | `features/trade-history/load.ts` · `query.ts` | 조회 한도부터 오늘까지의 기록 읽기와 쿼리. 가계부와 같은 저장소 읽기를 거치고, 수입 · 지출 · 드롭 · 보스 수익 표의 판이 오르면 다시 읽는다 |
 | `features/trade-history/target.ts` | `거래로 이동` 이 가계부에 넘기는 기록 |
-| `features/cashbook/records.ts` | 줄의 윗줄(`tradeLineOf`), 판 드롭 읽기(`loadSoldDropsBetween`). 이름 · 단위는 하루 목록 줄과 같은 표에서 찾는다 |
+| `features/cashbook/records.ts` | 줄의 윗줄(`tradeLineOf`, 사냥은 판 것마다 한 줄이라 `huntSalesOf`), 판 드롭 읽기(`loadSoldDropsBetween`). 이름 · 단위는 하루 목록 줄과 같은 표에서 찾는다 |
 | `features/boss-profit/drop-price-card.ts` | 보스 드롭 판매의 `거래로 이동` 이 여는 가격 입력의 값과 한 건짜리 확인 글자(`SINGLE_DROP_LABELS`) |
 
 앱 소스(`apps/mobile/src/`)
