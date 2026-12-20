@@ -2,8 +2,8 @@
 
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { FRAGMENT_PRICE_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
-import { fragmentCountContextOf } from '@maple-routine/core/features/cashbook/hunt-fragments'
-import { FORCE_LABELS, forceIconOf, getAssetImage, solErdaFragmentIcon } from '@maple-routine/core/lib/assets/asset-lookup'
+import { countContextOf, FRAGMENT_CELL_ID, type HuntLootCell } from '@maple-routine/core/features/cashbook/hunt-fragments'
+import { FORCE_LABELS, forceIconOf, getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { HuntingGround, HuntingRegion } from '@maple-routine/core/types/hunting-grounds'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import { Crown } from 'lucide-react'
@@ -11,11 +11,11 @@ import { useRef, type ReactNode } from 'react'
 
 import { imageSrc } from '../../lib/image-ref'
 import { CheckBox } from '../atoms/CheckBox'
-import { AmountInput, CheckLine, INPUT_ROW_CLASS, ROW_CLASS, type AmountInputProps } from './CashbookFields'
+import { AmountInput, CheckLine, ROW_CLASS, type AmountInputProps } from './CashbookFields'
 
 /** 치는 칸의 초점 표시. 줄 하나에 칸이 둘 이상이라 줄이 아닌 묶음이 그림자를 진다 */
 const FOCUS_RING = 'focus-within:shadow-[0_0_0_2px_var(--color-accent)]'
-/** 조각 개수 칸. 폭을 못박아 자릿수가 늘어도 가격 칸이 안 밀린다 */
+/** 조각 · 코어 개수 칸. 폭을 못박아 자릿수가 늘어도 칸이 안 움직인다 */
 const COUNT_INPUT_CLASS =
   'w-[52px] shrink-0 bg-transparent text-right text-sm font-bold text-text tabular-nums outline-none placeholder:font-normal placeholder:text-text-subtle'
 
@@ -155,53 +155,66 @@ export function BoostToggle({
 }
 
 /**
- * 솔 에르다 조각 줄. 이름은 그림이 지고 개수와 개당 가격이 한 줄에 선다. 가격의 빈 칸은 안 판 조각이라 그 캐릭터의 보관에 들고 0 은 0 메소에
- * 판 것이라 가격 칸은 0 을 접지 않는다. 고쳐 연 기록이면 정산 · 헥사 강화가 가져간 몫 아래로 개수를 못 줄인다.
+ * 사냥 폼 둘의 솔 에르다 조각 · 어센틱코어 칸. 칸이 둘이면 반 폭씩 나란히 서고, 하나거나 셋 이상이면 하나에 한 줄씩 폭을 다 쓴다. 두 모양의 줄
+ * 높이가 같아서 코어가 나오는 지역으로 바꿔도 아래의 수수료 줄이 움직이지 않는다.
  *
- * @example <FragmentRow fragment={form.fragment} />
+ * @example <HuntLootCells cells={form.fragment.cells} />
  */
-export function FragmentRow({
-  fragment,
-}: {
-  readonly fragment: {
-    readonly fragmentsText: string
-    readonly fragmentPriceText: string
-    readonly setFragments: (next: string) => void
-    readonly setFragmentPrice: (next: string) => void
-    readonly floor: number | undefined
+export function HuntLootCells({ cells }: { readonly cells: readonly HuntLootCell[] }) {
+  if (cells.length === 2) {
+    return (
+      <div className="flex gap-1">
+        {cells.map((cell) => (
+          <LootCell key={cell.id} cell={cell} half />
+        ))}
+      </div>
+    )
   }
-}) {
-  const row = useRef<HTMLDivElement>(null)
-  const icon = solErdaFragmentIcon()
+  return cells.map((cell) => <LootCell key={cell.id} cell={cell} />)
+}
+
+/**
+ * 조각이나 코어 하나. 첫 줄이 그림 · 이름 · 개수, 둘째 줄이 개당 가격이다. 가격의 빈 칸은 안 판 것이라 그 캐릭터의 보관에 들고 0 은 0 메소에
+ * 판 것이라 가격 칸은 0 을 접지 않는다. 고쳐 연 기록이면 이미 쓴 몫 아래로 개수를 못 줄인다.
+ *
+ * @param half 반 폭. 이름이 안 들어가서 그림이 이름을 지고, 칸 아래 판의 설명 줄이 이름을 적는다
+ */
+function LootCell({ cell, half = false }: { readonly cell: HuntLootCell; readonly half?: boolean }) {
+  const box = useRef<HTMLDivElement>(null)
   return (
-    <div ref={row} className={`${INPUT_ROW_CLASS} min-h-9 py-2`}>
-      {icon === null ? null : <img src={imageSrc(icon)} alt="" className="size-6 shrink-0 object-contain" />}
-      <label className="flex shrink-0 cursor-maple-text items-baseline gap-1">
+    <div ref={box} className={`flex flex-col gap-0.5 rounded-[10px] bg-field px-3 py-2 ${FOCUS_RING} ${half ? 'min-w-0 flex-1' : ''}`}>
+      <div className="flex min-h-[30px] items-center gap-2.5">
+        <LootIcon iconAssetId={cell.iconAssetId} name={half ? cell.name : undefined} />
+        {half ? null : <span className="min-w-0 truncate text-sm font-bold text-text">{cell.name}</span>}
+        <label className="ml-auto flex shrink-0 cursor-maple-text items-baseline gap-1">
+          <AmountInput
+            anchor={box}
+            label={cell.name}
+            value={cell.countText}
+            onChange={cell.setCount}
+            chips={COUNT_QUICK_ADDS}
+            min={cell.floor}
+            note={countContextOf(cell)}
+            className={COUNT_INPUT_CLASS}
+          />
+          <span className="text-xs text-text-muted">개</span>
+        </label>
+      </div>
+      <label className="flex min-h-7 cursor-maple-text items-center gap-3">
+        {half ? null : <span className="shrink-0 text-xs text-text-muted">개당 가격</span>}
         <AmountInput
-          anchor={row}
-          label="솔 에르다 조각"
-          value={fragment.fragmentsText}
-          onChange={fragment.setFragments}
-          chips={COUNT_QUICK_ADDS}
-          min={fragment.floor}
-          note={fragment.floor === undefined ? undefined : fragmentCountContextOf(fragment.floor)}
-          className={COUNT_INPUT_CLASS}
-        />
-        <span className="text-xs text-text-muted">개</span>
-      </label>
-      <label className="flex min-w-0 flex-1 cursor-maple-text items-baseline justify-end gap-1.5">
-        <AmountInput
-          anchor={row}
-          label="조각 가격"
-          value={fragment.fragmentPriceText}
-          onChange={fragment.setFragmentPrice}
+          anchor={box}
+          label={cell.id === FRAGMENT_CELL_ID ? '조각 가격' : `${cell.name} 가격`}
+          value={cell.priceText}
+          onChange={cell.setPrice}
           reading
           unitWord="메소"
+          note={cell.name}
           chips={FRAGMENT_PRICE_QUICK_ADDS}
           placeholder="미입력 시 보관"
           optional
         />
-        <span className="shrink-0 text-xs text-text-muted">메소</span>
+        <span className="-ml-1.5 shrink-0 text-xs text-text-muted">메소</span>
       </label>
     </div>
   )
@@ -221,14 +234,18 @@ export function HuntMesoLine({ value }: { readonly value: number }) {
   )
 }
 
-/** 아이템 그림. 그림을 못 찾으면 자리만 지킨다. 이름의 시작점이 줄마다 갈리지 않게 */
-function LootIcon({ iconAssetId }: { readonly iconAssetId?: string }) {
+/**
+ * 아이템 그림. 그림을 못 찾으면 자리만 지킨다. 이름의 시작점이 줄마다 갈리지 않게
+ *
+ * @param name 옆에 이름 글자가 없을 때 그림이 대신 읽어 주는 이름
+ */
+function LootIcon({ iconAssetId, name = '' }: { readonly iconAssetId?: string | null; readonly name?: string }) {
   const icon = getAssetImage(iconAssetId)
-  return icon === null ? <span className="size-[26px] shrink-0" /> : <img src={imageSrc(icon)} alt="" className="size-[26px] shrink-0 object-contain" />
+  return icon === null ? <span className="size-[26px] shrink-0" /> : <img src={imageSrc(icon)} alt={name} className="size-[26px] shrink-0 object-contain" />
 }
 
 /**
- * 경매장에 파는 아이템 블록. 머리는 그림 · 이름이고 오른쪽에 `right`(조각의 보유 개수)가 선다. 그 아래 개당 가격 · 개수 줄이다.
+ * 경매장에 파는 아이템 블록. 머리는 그림 · 이름이고 오른쪽에 `right`(조각 · 코어의 보유 개수)가 선다. 그 아래 개당 가격 · 개수 줄이다.
  *
  * @example <LootBlock iconAssetId={item.iconAssetId} name={item.name}><LootLine … /></LootBlock>
  */
@@ -238,7 +255,7 @@ export function LootBlock({
   right,
   children,
 }: {
-  readonly iconAssetId?: string
+  readonly iconAssetId?: string | null
   readonly name: string
   readonly right?: ReactNode
   readonly children: ReactNode
@@ -259,7 +276,7 @@ export function LootBlock({
 type LineInput = Omit<AmountInputProps, 'anchor' | 'className' | 'label'>
 
 /**
- * 블록 안의 값 한 줄. 이름 · 칸 · 단위다. 칸 대신 글자(`text`)가 서면 못 친다. 모든 캐릭터의 조각 정산은 보관을 전부 판다.
+ * 블록 안의 값 한 줄. 이름 · 칸 · 단위다. 칸 대신 글자(`text`)가 서면 못 친다. 모든 캐릭터는 보유를 전부 판다.
  *
  * @param item 읽어 주는 이름의 앞머리. 블록이 여럿이면 `개수` 하나로는 못 가른다
  * @example <LootLine item="솔 에르다 조각" label="개수" unit="개" input={{ value: count, onChange: setCount, chips: COUNT_QUICK_ADDS }} />

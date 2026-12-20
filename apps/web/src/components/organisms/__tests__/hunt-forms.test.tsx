@@ -1,5 +1,6 @@
 // 웹 가계부 창의 사냥 · 사냥 전리품 판매 폼. 값과 저장할 기록은 앱과 같은 core 훅이 내고(그쪽 시험은 core `hunt-forms.spec`), 여기서는 웹이
 // 480 창의 칸에 펼칠 때 정한 것을 본다. 새 사냥의 모양 고르기 체크와 잠긴 사냥 효율, 고쳐 연 기록이 어느 모양으로 서는지, 전리품의 분류 칸이다.
+import { NEXT_CORE, NEXT_REGION, seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '@maple-routine/core/__fixtures__/game-data/core-regions'
 import { huntLootOn } from '@maple-routine/core/lib/cashbook/hunt-loot'
 import type { IncomeRecord } from '@maple-routine/core/storage/income'
 import type { ReactElement } from 'react'
@@ -13,7 +14,10 @@ const html = (element: ReactElement) => renderToStaticMarkup(element)
 const never = () => new Promise<never>(() => {})
 
 const GROUND = 'tallahart_land_of_ash_and_silence_1'
-const characters = [{ ocid: 'ocid-eunho', name: '강은호', level: 299, worldKey: 'scania' }]
+const characters = [
+  { ocid: 'ocid-eunho', name: '강은호', level: 299, worldKey: 'scania' },
+  { ocid: 'ocid-cannon', name: '진격캐넌', level: 305, worldKey: 'luna' },
+]
 
 function income(over: Partial<IncomeRecord>): IncomeRecord {
   return {
@@ -47,6 +51,7 @@ function hunt(editing?: IncomeRecord) {
       lastHunts={{}}
       loadMesoRate={never}
       loadHuntFragmentFloor={() => Promise.resolve(0)}
+      loadHuntCoreFloors={() => Promise.resolve({})}
       onSave={noop}
       onDelete={editing === undefined ? undefined : noop}
       onClose={noop}
@@ -62,6 +67,7 @@ function loot(category: 'hunt_loot_sale' | 'sol_erda_fragment', dateKey: string,
       dateKey={dateKey}
       characters={characters}
       loadFragmentStorage={() => Promise.resolve(null)}
+      loadHuntCoreStorage={() => Promise.resolve(null)}
       onSave={noop}
       onSaveMany={noop}
       onDelete={editing === undefined ? undefined : noop}
@@ -112,6 +118,25 @@ describe('사냥 폼', () => {
     expect(markup).toMatch(/aria-label="조각 가격"[^>]*placeholder="미입력 시 보관"[^>]*value=""/)
     expect(markup).not.toContain('≈')
     expect(markup).toContain('11<span class="text-lg">억</span>')
+    expect(markup).not.toContain('어센틱코어')
+  })
+
+  // 지역을 고르지 않는 모양이라 캐릭터가 들어갈 수 있는 지역의 코어가 모두 선다. 낮은 지역의 코어가 조각 바로 아래다.
+  it('코어가 나오는 지역에 들어가는 캐릭터의 직접 입력은 조각 아래에 코어 칸이 낮은 지역부터 선다', () => {
+    const restore = seedCoreRegions([ULTIMA_POLIS, NEXT_REGION])
+    const markup = hunt(
+      income({
+        ocid: 'ocid-cannon',
+        mesoAmount: 1_100_000_000,
+        hunt: { mode: 'manual', typedMeso: 1_100_000_000, sojae: 4, fragments: 309, fragmentPrice: null, cores: [{ itemId: ULTIMA_CORE.id, quantity: 42, price: 5_000_000 }] },
+      }),
+    )
+    restore()
+    const at = ['솔 에르다 조각', ULTIMA_CORE.name, NEXT_CORE.name].map((name) => markup.indexOf(`aria-label="${name}"`))
+    expect(at[0]).toBeGreaterThan(-1)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+    expect(markup).toMatch(new RegExp(`aria-label="${ULTIMA_CORE.name}"[^>]*value="42"`))
+    expect(markup).toMatch(new RegExp(`aria-label="${ULTIMA_CORE.name} 가격"[^>]*value="5,000,000"`))
   })
 })
 

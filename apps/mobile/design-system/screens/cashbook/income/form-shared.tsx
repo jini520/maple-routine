@@ -1,23 +1,20 @@
 /**
- * 수입 시트의 분류별 폼이 함께 쓰는 것의 브라우저 판. 조각 두 줄 · 저장과 삭제 줄 · 판매 수수료 상태를 둔다.
+ * 수입 시트의 분류별 폼이 함께 쓰는 것의 브라우저 판. 저장과 삭제 줄 · 판매 수수료 상태를 둔다.
  *
  * 앱의 수수료 `자동` 은 등급 기록을 저장소에서 읽어 요율을 정한다. 브라우저 판은 그 등급을 `mvpGrade` 로 받고, 요율은 앱과 같은
  * core 등급 표에서 찾는다
  */
 import { useState } from 'react'
 
-import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
-import { FRAGMENT_PRICE_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import type { AutoFee } from '@maple-routine/core/features/mvp-grade/store'
 import type { FeePercent } from '@maple-routine/core/lib/cashbook/item-split'
 import { auctionFeePercentOf, type MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
 import type { IncomeRecord } from '@maple-routine/core/storage/income'
 
-import type { FragmentFields as AppFragmentFields, SaveRow as AppSaveRow, SheetCharacter } from '../../../../src/app/cashbook/income/form-shared'
+import type { SaveRow as AppSaveRow, SheetCharacter } from '../../../../src/app/cashbook/income/form-shared'
 import { Pressable } from '../../../native'
 import { Text } from '../../../parts/atoms/Text'
 import { SheetActionButton } from '../../../parts/organisms/BottomSheet'
-import { AmountInput, FieldRow } from '../sheet-fields'
 
 export type { IncomeDraft, SaveSlot, SheetCharacter } from '../../../../src/app/cashbook/income/form-shared'
 
@@ -68,46 +65,6 @@ export function useSaleFee(record: Pick<IncomeRecord, 'saleFeeAuto' | 'saleFeePe
       onSelect: (option: FeeOption) => setManual(feePercentOf(option)),
     },
   }
-}
-
-/**
- * 솔 에르다 조각 개수와 조각 가격 두 줄
- * @example <FragmentFields fragments="309" fragmentPrice="" onChangeFragments={setFragments} onChangeFragmentPrice={setPrice} />
- */
-export function FragmentFields(props: Parameters<typeof AppFragmentFields>[0]): React.JSX.Element {
-  return (
-    <>
-      <FieldRow label="솔 에르다 조각">
-        <AmountInput
-          testID="income-sheet-fragments"
-          label="조각 개수"
-          context="솔 에르다 조각"
-          icon="fragment"
-          unit="개"
-          chips={COUNT_QUICK_ADDS}
-          value={props.fragments}
-          onChange={props.onChangeFragments}
-        />
-        <Text className="ml-1.5 shrink-0 text-xs text-text-muted">개</Text>
-      </FieldRow>
-
-      <FieldRow label="조각 가격">
-        <AmountInput
-          testID="income-sheet-fragment-price"
-          label="조각 가격"
-          context="솔 에르다 조각 · 개당"
-          icon="meso"
-          unit="메소"
-          reading
-          chips={FRAGMENT_PRICE_QUICK_ADDS}
-          placeholder="미입력 시 보관"
-          value={props.fragmentPrice}
-          onChange={props.onChangeFragmentPrice}
-        />
-        <Text className="ml-1.5 shrink-0 text-xs text-text-muted">메소</Text>
-      </FieldRow>
-    </>
-  )
 }
 
 /**

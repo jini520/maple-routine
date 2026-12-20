@@ -5,7 +5,7 @@ import { mapleIdNameOf } from '@maple-routine/core/lib/maple-id-name'
 import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
 
 import {
-  HuntFragmentSaleModal,
+  HuntSaleModal,
   InventoryAddModal,
   InventoryDeleteConfirm,
   InventoryEditModal,
@@ -34,7 +34,7 @@ const OWNERS: readonly InventoryOwner[] = [
 ]
 
 function soulEtherCell(): InventoryItemCell {
-  const cells = buildInventoryCells({ pendingDrops: [], huntFragments: 0, items: [SOUL_ETHER], faceOf: () => ADELE.ocid })
+  const cells = buildInventoryCells({ pendingDrops: [], huntFragments: 0, huntCores: [], items: [SOUL_ETHER], faceOf: () => ADELE.ocid })
   const cell = cells.find((each): each is InventoryItemCell => each.kind === 'item')
   if (cell === undefined) throw new Error('데모 아이템 칸이 없다')
   return cell
@@ -57,10 +57,18 @@ export const cards = {
     height: 360,
     render: () => <InventoryDeleteConfirm cell={soulEtherCell()} owner={OWNER} onDelete={noop} onClose={noop} />,
   },
-  HuntFragmentSaleModal: {
+  HuntSaleModal: {
     height: 860,
     render: () => (
-      <HuntFragmentSaleModal characters={DEMO_CHARACTERS} loadFragmentStorage={unread} onSave={saved} onSaveMany={saved} onClose={noop} />
+      <HuntSaleModal
+        itemKey="sol_erda_fragment"
+        characters={DEMO_CHARACTERS}
+        loadFragmentStorage={unread}
+        loadHuntCoreStorage={unread}
+        onSave={saved}
+        onSaveMany={saved}
+        onClose={noop}
+      />
     ),
   },
 } satisfies Cards

@@ -33,14 +33,14 @@ import { useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { SINGLE_DROP_LABELS, dropPriceCardRequest } from '@maple-routine/core/features/boss-profit/drop-price-card'
-import { HuntFragmentSaleSheet } from './HuntFragmentSaleSheet'
+import { HuntSaleSheet } from './HuntSaleSheet'
 import { InventoryAddFab } from './InventoryAddFab'
 import { InventoryAddSheet } from './InventoryAddSheet'
 import { InventoryEditSheet } from './InventoryEditSheet'
 import { InventoryGrid, type CellRect } from './InventoryGrid'
 import { InventorySaleSheet } from './InventorySaleSheet'
 
-type Sheet = { kind: 'huntSale' } | { kind: 'itemSale'; cell: InventoryItemCell } | { kind: 'edit'; cell: InventoryItemCell } | { kind: 'add' }
+type Sheet = { kind: 'huntSale'; itemKey: string } | { kind: 'itemSale'; cell: InventoryItemCell } | { kind: 'edit'; cell: InventoryItemCell } | { kind: 'add' }
 
 export function InventoryScreen(): React.JSX.Element {
   const faq = useFaqSheet('inventory')
@@ -95,7 +95,7 @@ export function InventoryScreen(): React.JSX.Element {
       return
     }
     if (cell.kind === 'hunt') {
-      setSheet({ kind: 'huntSale' })
+      setSheet({ kind: 'huntSale', itemKey: cell.itemKey })
       return
     }
     if (label === '판매') setSheet({ kind: 'itemSale', cell })
@@ -171,7 +171,7 @@ export function InventoryScreen(): React.JSX.Element {
         />
       )}
 
-      {sheet?.kind === 'huntSale' && <HuntFragmentSaleSheet onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'huntSale' && <HuntSaleSheet itemKey={sheet.itemKey} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'itemSale' && (
         <InventorySaleSheet cell={sheet.cell} owner={data?.owners[sheet.cell.item.id] ?? ''} onClose={() => setSheet(null)} />
       )}

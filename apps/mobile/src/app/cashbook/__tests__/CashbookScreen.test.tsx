@@ -39,6 +39,7 @@ jest.mock('@maple-routine/core/features/cashbook/records', () => {
     removeRecord: jest.fn(),
     loadHuntFragmentFloor: jest.fn(async () => 0),
     loadHuntCoreFloors: jest.fn(async () => ({})),
+    loadHuntCoreStorage: jest.fn(async () => ({})),
     // 저장이 조각이나 코어 때문에 막혔는지는 저장소의 에러가 정한다. 화면이 그 에러를 고르는 규칙이라 진짜를 쓴다.
     isFragmentShortage: actual.isFragmentShortage,
     isCoreShortage: actual.isCoreShortage,

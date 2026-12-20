@@ -30,17 +30,22 @@ import type { HuntInputMode, IncomeRecord } from '@maple-routine/core/storage/in
 import { CategoryPicker } from './CategoryPicker'
 import { SheetDateField } from './sheet-fields'
 import { EtcForm } from './income/EtcForm'
-import type { LoadFragmentStorage } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
+import type { HeldLootLoaders } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
+import type { HuntLootKind } from '@maple-routine/core/lib/cashbook/hunt-loot'
 import { HuntLootSaleForm } from './income/HuntLootSaleForm'
 import { HuntCalculatorForm } from './income/HuntCalculatorForm'
 import { ItemSaleForm } from './income/ItemSaleForm'
 import { HuntManualForm } from './income/HuntManualForm'
 import { SaveRow, type IncomeDraft, type IncomeFormProps, type SaveSlot, type SheetCharacter } from './income/form-shared'
-import type { LoadHuntFragmentFloor } from '@maple-routine/core/features/cashbook/hunt-fragments'
+import type { HuntFloorLoaders } from '@maple-routine/core/features/cashbook/hunt-fragments'
 
 export type { IncomeDraft } from './income/form-shared'
 
-export interface IncomeSheetProps {
+/**
+ * 시트가 화면에서 받는 것. 사냥 전리품 판매의 보유 조회 둘(`HeldLootLoaders`)과, 수정으로 연 사냥 기록의 최소 개수 조회 둘
+ * (`HuntFloorLoaders`)도 화면이 넘긴다.
+ */
+export interface IncomeSheetProps extends HeldLootLoaders, HuntFloorLoaders {
   dateKey: string
   /**
    * 고를 수 있는 캐릭터. 화면이 읽어서 넘긴다(시트는 `storage/` 를 모른다). 비어 있고 메이플 ID 도
@@ -65,16 +70,14 @@ export interface IncomeSheetProps {
   loadMesoRate: (ocid: string) => Promise<MesoRateLoad>
   /** 캐릭터별 마지막 사냥. 사냥 계산기에서 캐릭터를 고르면 그 몫이 선다. 화면이 읽어서 넘긴다. */
   lastHunts: LastHunts
-  /** 솔 에르다 조각 보관 개수 조회. 사냥 전리품 판매의 조각 칸이 쓰고 화면이 넘긴다. */
-  loadFragmentStorage: LoadFragmentStorage
-  /** 수정으로 연 사냥 기록의 조각 최소 개수 조회. 사냥 폼의 조각 개수 카드가 쓰고 화면이 넘긴다. */
-  loadHuntFragmentFloor: LoadHuntFragmentFloor
   /**
    * 고칠 기록. 있으면 **수정 모드**다. 머리와 버튼 글자가 갈리고 삭제가 선다.
    */
   editing?: IncomeRecord
   /** 이 분류로 바로 연다. 분류 고르개와 되돌아가는 누르개가 없다. 인벤토리가 사냥 조각을 팔 때 쓴다 */
   startCategory?: IncomeCategoryKey
+  /** 사냥 전리품 판매에서 처음에 골라진 칸. 인벤토리가 사냥 코어를 팔 때 쓴다 */
+  startLootKind?: HuntLootKind
   onDelete?: () => void | Promise<void>
   /** 던지면 **안 닫는다**. 친 것을 잃지 않는다. 실패를 말하는 것은 화면 몫이다(토스트). */
   onSave: IncomeFormProps['onSave']
@@ -249,6 +252,8 @@ function IncomeForm(
         {...props.formProps}
         category={props.category}
         loadFragmentStorage={props.loadFragmentStorage}
+        loadHuntCoreStorage={props.loadHuntCoreStorage}
+        startLootKind={props.startLootKind}
         onSaveMany={props.onSaveMany}
       />
     )
@@ -258,13 +263,18 @@ function IncomeForm(
     return <EtcForm {...props.formProps} lastPointRate={props.lastPointRate} />
   }
   return props.huntMode === 'manual' ? (
-    <HuntManualForm {...props.formProps} loadHuntFragmentFloor={props.loadHuntFragmentFloor} />
+    <HuntManualForm
+      {...props.formProps}
+      loadHuntFragmentFloor={props.loadHuntFragmentFloor}
+      loadHuntCoreFloors={props.loadHuntCoreFloors}
+    />
   ) : (
     <HuntCalculatorForm
       {...props.formProps}
       loadMesoRate={props.loadMesoRate}
       lastHunts={props.lastHunts}
       loadHuntFragmentFloor={props.loadHuntFragmentFloor}
+      loadHuntCoreFloors={props.loadHuntCoreFloors}
     />
   )
 }

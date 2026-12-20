@@ -7,13 +7,12 @@
  */
 import { useEffect, useState } from 'react'
 
-import { getAssetImage, solErdaFragmentIcon } from '../../lib/assets/asset-lookup'
+import { findHuntLoot } from '../../lib/cashbook/hunt-loot'
 import { findHuntCore, sortHuntCores } from '../../lib/cashbook/hunting-grounds'
 import { hasHuntSale, huntSaleFeeOf, type HuntCoreAmount, type HuntFragmentsInput } from '../../lib/cashbook/hunting-meso'
 import { acceptMesoText, mesoTextOf, mesoValueOf, optionalMesoTextOf, optionalMesoValueOf, settleMesoText } from '../../lib/meso-input/meso-pad'
 import type { IncomeRecord } from '../../storage/income'
 import type { HuntCore } from '../../types/hunting-grounds'
-import type { ImageAssetRef } from '../../types/image-asset'
 import type { IncomeDraft } from './records'
 import { useSaleFeeChoice } from './sale-fee-choice'
 
@@ -34,7 +33,7 @@ export interface HuntLootCell {
   /** 조각은 `fragment`, 코어는 아이템 줄 id */
   readonly id: string
   readonly name: string
-  readonly icon: ImageAssetRef | null
+  readonly iconAssetId: string | null
   readonly countText: string
   readonly priceText: string
   /** 친 개수. 앞자리 0 을 걷고 0 이면 빈 칸이다 */
@@ -136,7 +135,7 @@ export function useHuntFragments(
     {
       id: FRAGMENT_CELL_ID,
       name: '솔 에르다 조각',
-      icon: solErdaFragmentIcon(),
+      iconAssetId: findHuntLoot('sol_erda_fragment')?.iconAssetId ?? null,
       countText: fragmentsText,
       priceText: fragmentPriceText,
       setCount: (next) => setFragmentsText(settleMesoText(acceptMesoText(fragmentsText, next))),
@@ -152,7 +151,7 @@ export function useHuntFragments(
         {
           id: itemId,
           name: core.name,
-          icon: getAssetImage(core.iconAssetId),
+          iconAssetId: core.iconAssetId,
           countText: typed.count,
           priceText: typed.price,
           setCount: (next) => typeCore(itemId, { count: settleMesoText(acceptMesoText(typed.count, next)) }),
