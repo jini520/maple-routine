@@ -447,6 +447,8 @@ export interface HuntingRegionRow {
   forceType: ForceType
   /** 지역 아이콘 그림 id. 없으면 빠진다. */
   iconAssetId?: string
+  /** 지역이 떨어뜨리는 어센틱코어의 아이템 줄 id(`items` 칸). 코어가 안 나오는 지역은 빠진다. */
+  coreItemId?: string
 }
 export interface HuntingGroundRow {
   id: string

@@ -12,6 +12,7 @@ import { findPriceEntry } from '@maple-routine/core/lib/boss/boss-crystal-prices
 import { compareBossOrder } from '@maple-routine/core/lib/boss/boss-matching'
 import { bossNameOf } from '@maple-routine/core/lib/boss/bosses'
 import { crystalPayoutMeso } from '@maple-routine/core/lib/boss/party-shares'
+import { huntCores } from '@maple-routine/core/lib/cashbook/hunting-grounds'
 import { netProceedsMeso, type FeePercent } from '@maple-routine/core/lib/cashbook/item-split'
 import { findSpendChoice } from '@maple-routine/core/lib/cashbook/spend-catalog'
 import { dropPayoutMeso } from '@maple-routine/core/lib/drop/drop-price'
@@ -240,6 +241,23 @@ export const HUNT = incomeOf(KANG_EUNHO, {
   mesoAmount: 1_100_000_000,
   hunt: { mode: 'manual', typedMeso: 1_100_000_000, sojae: 4, fragments: 309, fragmentPrice: null },
   recordedAt: '2026-11-26T08:30:00.000Z',
+})
+
+/** 300 레벨 캐릭터가 울티마 폴리스에서 한 사냥. 조각과 코어를 함께 보관했다. 수입 고치기 장면만 쓰고 장부에는 없다 */
+export const CORE_HUNT = incomeOf(JINGYEOK_CANNON, {
+  id: '3f6b9c12-7d48-4e05-8a3c-b1d7e94f2c60',
+  earnedOn: TODAY,
+  category: 'hunting',
+  mesoAmount: 1_100_000_000,
+  hunt: {
+    mode: 'manual',
+    typedMeso: 1_100_000_000,
+    sojae: 4,
+    fragments: 309,
+    fragmentPrice: null,
+    cores: huntCores().map((core) => ({ itemId: core.itemId, quantity: 42, price: null })),
+  },
+  recordedAt: '2026-11-26T09:30:00.000Z',
 })
 
 /** 그날 목록의 손입력 줄. 앱처럼 적은 시각 차례다 */

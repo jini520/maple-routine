@@ -45,6 +45,8 @@ import {
   bumpIncomeRecordsRevision,
   deleteIncomeRecord,
   getFragmentStorage,
+  getHuntCoreFloors,
+  getHuntCoreStorage,
   getIncomeRecordsBetween,
   insertIncomeRecord,
   insertIncomeRecords,
@@ -55,7 +57,7 @@ import { ensureEnhancementTotals } from '../enhancement-history/legacy-totals'
 import { getMvpGradeHistories } from '../../storage/mvp-grades'
 import { getCharacterAccountSightings } from '../../storage/character-accounts'
 import { getOtherFragmentStorage } from '../../storage/inventory'
-import { FragmentShortageError } from '../../storage/fragment-ledger'
+import { CoreShortageError, FragmentShortageError } from '../../storage/fragment-ledger'
 import { getHuntFragmentFloor, type HexaSources } from '../../storage/fragment-moves'
 import type { MvpGradeEntry } from '../../lib/mvp/history'
 import { starforceMvpDiscountOf } from '../../lib/mvp/starforce'
@@ -63,7 +65,7 @@ import { withMvpDiscount } from '../../lib/enhancement/cost'
 import { loadEnhancementTotals, type EnhancementTotal } from '../../storage/enhancement-totals'
 import { enhancementCategoryNameOf, type EnhancementCategory } from '../../lib/enhancement/categories'
 import { findHuntLoot } from '../../lib/cashbook/hunt-loot'
-import { findHuntingGround } from '../../lib/cashbook/hunting-grounds'
+import { findHuntCore, findHuntingGround, sortHuntCores } from '../../lib/cashbook/hunting-grounds'
 import { mesoMarketExchangeMeso } from '../../lib/cashbook/meso-market-exchange'
 import type { EntryExchange } from '../../storage/cashbook-entries'
 import { recordedItemNameOf, withRingLevel } from '../../lib/item-catalog'
@@ -1151,12 +1153,44 @@ function tradedItemQuantity(kind: ItemKindKey | null, quantity: number | null): 
   return kind !== null && countsQuantity(kind) && quantity !== null ? quantityText(quantity, itemKindUnitOf(kind)) : null
 }
 
-/** 사냥에서 조각 가격을 적었으면 판 개수. 보관한 조각은 안 적는다. */
-function fragmentSaleText(record: IncomeRecord): string | null {
-  const hunt = record.hunt
-  if (hunt === null || hunt.fragmentPrice === null || hunt.fragments <= 0) return null
-  const fragment = cashbookCategoryOf('income', 'sol_erda_fragment')
-  return `${fragment?.name ?? '솔 에르다 조각'} ${quantityText(hunt.fragments, fragment?.unit)} 판매`
+/** 사냥 기록에서 바로 판 조각이나 코어 하나 */
+export interface HuntSale {
+  /** 코어의 아이템 줄 id. 조각은 `null` 이다 */
+  readonly itemId: string | null
+  readonly name: string
+  readonly quantity: number
+  /** 개당 가격 */
+  readonly price: number
+}
+
+/** 사냥 기록에서 바로 판 것. 사냥 폼의 칸 차례대로 조각 다음에 코어가 낮은 지역부터 선다. 가격을 비워 보관한 것은 빠진다. */
+export function huntSalesOf(record: IncomeRecord): HuntSale[] {
+  const { hunt } = record
+  if (hunt === null) return []
+  const sales: HuntSale[] = sortHuntCores(hunt.cores ?? []).flatMap((core) =>
+    core.price === null
+      ? []
+      : [
+          {
+            itemId: core.itemId,
+            name: findHuntCore(core.itemId)?.name ?? cashbookCategoryOf('income', 'hunt_loot_sale')?.name ?? core.itemId,
+            quantity: core.quantity,
+            price: core.price,
+          },
+        ],
+  )
+  if (hunt.fragmentPrice === null || hunt.fragments <= 0) return sales
+  const name = cashbookCategoryOf('income', 'sol_erda_fragment')?.name ?? '솔 에르다 조각'
+  return [{ itemId: null, name, quantity: hunt.fragments, price: hunt.fragmentPrice }, ...sales]
+}
+
+/** 사냥에서 바로 판 것의 이름과 개수. 판 것이 없으면 `null` 이다. */
+function huntSaleText(record: IncomeRecord): string | null {
+  const sold = joined(
+    huntSalesOf(record).map((sale) => `${sale.name} ${quantityText(sale.quantity, '개')}`),
+    ' · ',
+  )
+  return sold === null ? null : `${sold} 판매`
 }
 
 /** 기타는 한 건을 적는 일이 대부분이라 2 이상일 때만 수량을 붙인다. */
@@ -1179,7 +1213,7 @@ function incomeParts(record: IncomeRecord): TileParts {
       // 계산기 전 기록은 소재 수를 몰라 1소재다. 통계의 소재 합과 같은 셈이다.
       const done = quantityText(record.hunt?.sojae ?? 1, category?.unit)
       const ground = record.itemKey === null ? null : findHuntingGround(record.itemKey)
-      return [ground?.ground.name ?? null, joined([done, fragmentSaleText(record)], ', ')]
+      return [ground?.ground.name ?? null, joined([done, huntSaleText(record)], ', ')]
     }
     case 'sol_erda_fragment':
       return [category?.name ?? null, record.quantity === null ? null : `${quantityText(record.quantity, category?.unit)} 판매`]
@@ -1291,8 +1325,8 @@ export interface TradeLine {
 }
 
 /**
- * 아이템을 사고판 기록의 윗줄. 이름 · 단위는 하루 목록 줄과 같은 표에서 찾는다. 거래가 아닌 기록(기타 · 심볼 · 헥사 · 조각을
- * 팔지 않은 사냥)은 `null` 이다.
+ * 아이템을 사고판 기록의 윗줄. 이름 · 단위는 하루 목록 줄과 같은 표에서 찾는다. 거래가 아닌 기록(기타 · 심볼 · 헥사)은
+ * `null` 이다. 사냥은 기록 하나에 판 것이 여럿일 수 있어 `huntSalesOf` 가 낸다.
  */
 export function tradeLineOf(entry: ManualDayRecord): TradeLine | null {
   if (entry.kind === 'income') {
@@ -1317,17 +1351,7 @@ export function tradeLineOf(entry: ManualDayRecord): TradeLine | null {
           quantity: record.quantity === null ? null : quantityText(record.quantity, '개'),
           searchable: true,
         }
-      case 'hunting': {
-        // 조각 가격을 적은 사냥만 판 기록이다. 가격이 `null` 이면 조각은 보관에 든다.
-        const hunt = record.hunt
-        if (hunt === null || hunt.fragmentPrice === null || hunt.fragments <= 0) return null
-        const fragment = cashbookCategoryOf('income', 'sol_erda_fragment')
-        return {
-          name: fragment?.name ?? 'sol_erda_fragment',
-          quantity: quantityText(hunt.fragments, fragment?.unit),
-          searchable: true,
-        }
-      }
+      case 'hunting':
       case 'etc':
         return null
     }
@@ -1446,6 +1470,19 @@ export function loadFragmentStorage(
   excludeRecordId: string | undefined,
 ): Promise<number | null> {
   return withSqliteFallback<number | null>(getFragmentStorage(ocid, dateKey, excludeRecordId), null)
+}
+
+/**
+ * 한 캐릭터가 그 날 팔 수 있는 어센틱코어. 조각 보관과 같은 셈이고 코어의 아이템 줄 id 별이다. 못 읽으면 `null` 이다.
+ *
+ * @param excludeRecordId 수정 중인 판매 기록
+ */
+export function loadHuntCoreStorage(
+  ocid: string,
+  dateKey: string,
+  excludeRecordId: string | undefined,
+): Promise<Readonly<Record<string, number>> | null> {
+  return withSqliteFallback<Readonly<Record<string, number>> | null>(getHuntCoreStorage(ocid, dateKey, excludeRecordId), null)
 }
 
 /**
@@ -1571,9 +1608,19 @@ export function loadHuntFragmentFloor(record: IncomeRecord): Promise<number> {
     .catch(() => 0)
 }
 
+/** 수정으로 연 사냥 기록의 코어를 이보다 적게 저장할 수 없는 개수. 이미 판 몫이고 코어의 아이템 줄 id 별이다. 못 읽으면 빈 값이다. */
+export function loadHuntCoreFloors(record: IncomeRecord): Promise<Readonly<Record<string, number>>> {
+  return getHuntCoreFloors(record).catch(() => ({}))
+}
+
 /** 조각 장부가 모자라 저장이 막혔는가. 다시 저장해도 같아서 화면이 다른 실패와 문구를 가른다. */
 export function isFragmentShortage(error: unknown): boolean {
   return error instanceof FragmentShortageError
+}
+
+/** 코어 장부가 모자라 저장이 막혔는가. 조각도 모자라면 조각의 에러가 먼저 온다. */
+export function isCoreShortage(error: unknown): boolean {
+  return error instanceof CoreShortageError
 }
 
 /** 지우기. 종류마다 어느 테이블인지를 안다. 손입력만 받는다. */

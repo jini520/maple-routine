@@ -313,6 +313,7 @@ describe('가계부 기록', () => {
     transferInput: null,
     exchangeInput: null,
     fragmentUses: [{ fragment_source: 'hunt', ocid: 'ocid-2', fragment_quantity: 3 }],
+    huntCores: [{ item_id: 'i-core', quantity: 2, price_meso: null }],
   }
   const head = {
     id: 'cash-1',
@@ -334,6 +335,7 @@ describe('가계부 기록', () => {
     )
     await db.run(`INSERT INTO cashbook_entries (id, ocid, category_id, date, recorded_at, updated_at) VALUES ('cash-1', 'ocid-1', 'c', '2026-11-19', ?, ?)`, [AT, AT])
     await db.run(`INSERT INTO cashbook_entry_items (id, entry_id, item_name, amount_meso) VALUES ('old-item', 'cash-1', '옛', 9)`)
+    await db.run(`INSERT INTO cashbook_entry_hunt_cores (id, entry_id, item_id, quantity) VALUES ('old-core', 'cash-1', 'i-old', 9)`)
     clearQueue()
 
     await applyPulledSqliteRecord({ table: 'cashbookEntries', id: 'cash-1', deleted: false, row: head, children })
@@ -345,6 +347,7 @@ describe('가계부 기록', () => {
     ])
     expect(rows('SELECT typed_meso FROM cashbook_entry_hunt_inputs')).toEqual([{ typed_meso: 100 }])
     expect(rows('SELECT ocid, fragment_quantity FROM cashbook_entry_fragment_uses')).toEqual([{ ocid: 'ocid-2', fragment_quantity: 3 }])
+    expect(rows('SELECT item_id, quantity, price_meso FROM cashbook_entry_hunt_cores')).toEqual([{ item_id: 'i-core', quantity: 2, price_meso: null }])
     expect(queue()).toEqual([])
   })
 
@@ -355,7 +358,7 @@ describe('가계부 기록', () => {
       id,
       deleted: false,
       row: { ...head, id, category_id: cashbookCategoryIdOf('income', 'etc'), recorded_at: recordedAt, updated_at: recordedAt },
-      children: { items: [{ item_name: id, amount_meso: 1_000 }], huntInput: null, transferInput: null, exchangeInput: null, fragmentUses: [] },
+      children: { items: [{ item_name: id, amount_meso: 1_000 }], huntInput: null, transferInput: null, exchangeInput: null, fragmentUses: [], huntCores: [] },
     })
     // 늦게 저장한 기록을 먼저 받고, 그 기록의 id 가 앞선다.
     await applyPulledSqliteRecord(received('cash-a', '2026-11-20T10:00:00.000Z'))

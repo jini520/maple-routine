@@ -21,6 +21,7 @@ import {
   CASHBOOK_ENTRIES_DATE_INDEX,
   CASHBOOK_ENTRY_EXCHANGE_INPUTS_BODY,
   CASHBOOK_ENTRY_FRAGMENT_USES_BODY,
+  CASHBOOK_ENTRY_HUNT_CORES_BODY,
   CASHBOOK_ENTRY_HUNT_INPUTS_BODY,
   CASHBOOK_ENTRY_ITEMS_BODY,
   CASHBOOK_ENTRY_TRANSFER_INPUTS_BODY,
@@ -293,6 +294,8 @@ export async function convertCashbookTables(db: SqliteDbConnection, context: Dev
   await attachOwnerlessEntries(db, context)
   for (const [table] of TABLES) await db.execute(`ALTER TABLE ${table} RENAME TO ${unconverted(table)}`)
   for (const [table, body] of TABLES) await db.execute(`CREATE TABLE ${table} ${body}`)
+  // 변환 전 기록에는 코어가 없어 옮길 줄이 없다.
+  await db.execute(`CREATE TABLE cashbook_entry_hunt_cores ${CASHBOOK_ENTRY_HUNT_CORES_BODY}`)
 
   const profiles = await rowsOf(db, 'SELECT ocid, job_class FROM character_profiles')
   const jobOf = new Map(profiles.map((row) => [row.ocid as string, text(row.job_class)]))

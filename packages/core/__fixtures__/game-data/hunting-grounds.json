@@ -147,6 +147,14 @@
       "name": "기어드락",
       "forceType": "authentic",
       "iconAssetId": "3b9fc9b6-8109-43f4-aac3-8a0e0dc3199b"
+    },
+    {
+      "id": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "key": "ultima_polis",
+      "name": "울티마 폴리스",
+      "forceType": "authentic",
+      "iconAssetId": "8b5f306d-a03d-4da7-8499-91102cab883b",
+      "coreItemId": "373e0b6c-9570-4859-89e2-7902843acb91"
     }
   ],
   "huntingGrounds": [
@@ -3821,6 +3829,222 @@
       "requiredForce": 810,
       "mobQuantity": 40,
       "isPopular": true
+    },
+    {
+      "id": "8a1d2049-cfe5-4ca9-aba7-6c728db495be",
+      "key": "ultima_polis_oriens_back_alley_1",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "오리엔스 뒤안길 1",
+      "requiredForce": 850,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "1bc08ce6-3a61-4827-876c-0c961b6c9b65",
+      "key": "ultima_polis_oriens_back_alley_2",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "오리엔스 뒤안길 2",
+      "requiredForce": 850,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "04afc9ca-3778-4ea2-8c2d-b59d5a836a37",
+      "key": "ultima_polis_oriens_back_alley_3",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "오리엔스 뒤안길 3",
+      "requiredForce": 850,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "6fa9e2f0-31d2-4a8f-bdcc-49cf161c7460",
+      "key": "ultima_polis_oriens_main_street_1",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "오리엔스 중심가 1",
+      "requiredForce": 850,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "e93ca4d7-c91b-44d2-a3c0-00758985d90e",
+      "key": "ultima_polis_oriens_main_street_2",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "오리엔스 중심가 2",
+      "requiredForce": 850,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "dc21d4f2-1272-49bd-a393-7c1a00a90fbb",
+      "key": "ultima_polis_oriens_main_street_3",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "오리엔스 중심가 3",
+      "requiredForce": 850,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "1daabd17-f960-44fa-90e2-8255306964bc",
+      "key": "ultima_polis_caligo_ferry_1",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "칼리고 나루터 1",
+      "requiredForce": 880,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "01f279ab-c5d5-4a1e-a3d5-2d1a78647d38",
+      "key": "ultima_polis_caligo_ferry_2",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "칼리고 나루터 2",
+      "requiredForce": 880,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "ed80f4de-2a11-4bbb-b9c7-8fc08bdd1480",
+      "key": "ultima_polis_caligo_ferry_3",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "칼리고 나루터 3",
+      "requiredForce": 880,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "97d7c22e-8aee-41aa-ada6-4ef9c58d59fb",
+      "key": "ultima_polis_caligo_market_street_1",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "칼리고 상점가 1",
+      "requiredForce": 880,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "9e6e17f0-ed15-424d-be0a-9a4243e24501",
+      "key": "ultima_polis_caligo_market_street_2",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "칼리고 상점가 2",
+      "requiredForce": 880,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "ccf3b324-244d-436b-9f1a-6222ee51d3e2",
+      "key": "ultima_polis_caligo_market_street_3",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "칼리고 상점가 3",
+      "requiredForce": 880,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "2554f2ff-349f-4aff-af3f-9fb6a4f0873d",
+      "key": "ultima_polis_vianos_lower_orbit_1",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "비아노스 하부 궤도 1",
+      "requiredForce": 900,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "4da16f36-d144-440e-9b42-24cf396b5ff4",
+      "key": "ultima_polis_vianos_lower_orbit_2",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "비아노스 하부 궤도 2",
+      "requiredForce": 900,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "398adb35-7ad3-4405-b61b-f22962d727cf",
+      "key": "ultima_polis_vianos_lower_orbit_3",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "비아노스 하부 궤도 3",
+      "requiredForce": 900,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "2e8c3ec2-fc94-40eb-a972-6c841c8c4603",
+      "key": "ultima_polis_vianos_upper_orbit_1",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "비아노스 상부 궤도 1",
+      "requiredForce": 900,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "ee086c1d-2c4a-4b66-adad-9f0a55d7e16f",
+      "key": "ultima_polis_vianos_upper_orbit_2",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "비아노스 상부 궤도 2",
+      "requiredForce": 900,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "a7b22cd3-6a1f-47ce-b7ae-6d4b71d1b50e",
+      "key": "ultima_polis_vianos_upper_orbit_3",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "비아노스 상부 궤도 3",
+      "requiredForce": 900,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "c133cd88-4148-411a-a632-66812c21b2d4",
+      "key": "ultima_polis_tower_of_life_middle_1",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "생명의 탑 중층 1",
+      "requiredForce": 920,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "b856a580-a585-4168-ab89-c47faf9fe8ff",
+      "key": "ultima_polis_tower_of_life_middle_2",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "생명의 탑 중층 2",
+      "requiredForce": 920,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "d892f515-2f00-4dd9-b258-c4369e9ec3e3",
+      "key": "ultima_polis_tower_of_life_middle_3",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "생명의 탑 중층 3",
+      "requiredForce": 920,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "cb5da034-48f9-4dc6-8de2-fa377346854e",
+      "key": "ultima_polis_tower_of_life_middle_4",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "생명의 탑 중층 4",
+      "requiredForce": 920,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "083e975f-cf3e-4037-a42b-db2fc8b9d117",
+      "key": "ultima_polis_tower_of_life_middle_5",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "생명의 탑 중층 5",
+      "requiredForce": 920,
+      "mobQuantity": 40,
+      "isPopular": false
+    },
+    {
+      "id": "c680bada-69e0-4f08-9fe3-3f4a5158dc86",
+      "key": "ultima_polis_tower_of_life_middle_6",
+      "regionId": "ba196ec7-7feb-4bab-9c99-3aeddd003abf",
+      "name": "생명의 탑 중층 6",
+      "requiredForce": 920,
+      "mobQuantity": 40,
+      "isPopular": false
     }
   ],
   "huntingGroundLevels": [
@@ -5663,6 +5887,102 @@
     {
       "groundId": "82d032ad-b73c-408f-aab9-51e5e93fafa0",
       "mobLevel": 299
+    },
+    {
+      "groundId": "8a1d2049-cfe5-4ca9-aba7-6c728db495be",
+      "mobLevel": 300
+    },
+    {
+      "groundId": "1bc08ce6-3a61-4827-876c-0c961b6c9b65",
+      "mobLevel": 300
+    },
+    {
+      "groundId": "04afc9ca-3778-4ea2-8c2d-b59d5a836a37",
+      "mobLevel": 300
+    },
+    {
+      "groundId": "6fa9e2f0-31d2-4a8f-bdcc-49cf161c7460",
+      "mobLevel": 300
+    },
+    {
+      "groundId": "e93ca4d7-c91b-44d2-a3c0-00758985d90e",
+      "mobLevel": 300
+    },
+    {
+      "groundId": "dc21d4f2-1272-49bd-a393-7c1a00a90fbb",
+      "mobLevel": 300
+    },
+    {
+      "groundId": "1daabd17-f960-44fa-90e2-8255306964bc",
+      "mobLevel": 301
+    },
+    {
+      "groundId": "01f279ab-c5d5-4a1e-a3d5-2d1a78647d38",
+      "mobLevel": 301
+    },
+    {
+      "groundId": "ed80f4de-2a11-4bbb-b9c7-8fc08bdd1480",
+      "mobLevel": 301
+    },
+    {
+      "groundId": "97d7c22e-8aee-41aa-ada6-4ef9c58d59fb",
+      "mobLevel": 302
+    },
+    {
+      "groundId": "9e6e17f0-ed15-424d-be0a-9a4243e24501",
+      "mobLevel": 302
+    },
+    {
+      "groundId": "ccf3b324-244d-436b-9f1a-6222ee51d3e2",
+      "mobLevel": 302
+    },
+    {
+      "groundId": "2554f2ff-349f-4aff-af3f-9fb6a4f0873d",
+      "mobLevel": 303
+    },
+    {
+      "groundId": "4da16f36-d144-440e-9b42-24cf396b5ff4",
+      "mobLevel": 303
+    },
+    {
+      "groundId": "398adb35-7ad3-4405-b61b-f22962d727cf",
+      "mobLevel": 303
+    },
+    {
+      "groundId": "2e8c3ec2-fc94-40eb-a972-6c841c8c4603",
+      "mobLevel": 303
+    },
+    {
+      "groundId": "ee086c1d-2c4a-4b66-adad-9f0a55d7e16f",
+      "mobLevel": 303
+    },
+    {
+      "groundId": "a7b22cd3-6a1f-47ce-b7ae-6d4b71d1b50e",
+      "mobLevel": 303
+    },
+    {
+      "groundId": "c133cd88-4148-411a-a632-66812c21b2d4",
+      "mobLevel": 304
+    },
+    {
+      "groundId": "b856a580-a585-4168-ab89-c47faf9fe8ff",
+      "mobLevel": 304
+    },
+    {
+      "groundId": "d892f515-2f00-4dd9-b258-c4369e9ec3e3",
+      "mobLevel": 304
+    },
+    {
+      "groundId": "cb5da034-48f9-4dc6-8de2-fa377346854e",
+      "mobLevel": 304
+    },
+    {
+      "groundId": "083e975f-cf3e-4037-a42b-db2fc8b9d117",
+      "mobLevel": 304
+    },
+    {
+      "groundId": "c680bada-69e0-4f08-9fe3-3f4a5158dc86",
+      "mobLevel": 304
     }
   ]
 }

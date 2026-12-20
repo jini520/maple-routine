@@ -178,7 +178,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-046](./adr/ADR-046_cashbook_calendar.md) | 🟢 | cashbook | 가계부 캘린더 |
 | [ADR-047+190+217+225+231+245+296+441](./adr/ADR-047+190+217+225+231+245+296+441_cashbook_entries.md) | 🟢 | cashbook | 가계부 기록과 금액 · 메포 지출의 억 단위 판매 · 같은 날 같은 분류의 손입력 줄 합치기 · 주간 보스 수입 이전과 그 마지막 입력 기억 · 메소마켓 환전 수수료 · 펼친 강화 줄의 장비 그림 |
 | [ADR-048+070+118+126+214+226+246+256+406](./adr/ADR-048+070+118+126+214+226+246+256+406_cashbook_entry-sheet.md) | 🟢 | cashbook | 가계부 입력 시트 · 아이템 구매 · 판매 메모 · 에픽던전 리워드의 마지막 입력 기억 · 닫힌 묶음 숨기기 |
-| [ADR-049+127+157+199+206+211+215+253+367](./adr/ADR-049+127+157+199+206+211+215+253+367_cashbook_hunting.md) | 🟢 | cashbook | 사냥 수입 |
+| [ADR-049+127+157+199+206+211+215+253+367+515](./adr/ADR-049+127+157+199+206+211+215+253+367+515_cashbook_hunting.md) | 🟢 | cashbook | 사냥 수입 |
 | [ADR-095](./adr/ADR-095_cashbook_redesign.md) | 🟢 | cashbook | 가계부 고른 날 목록과 기간 이동 줄 리디자인 |
 | [ADR-050+110+128](./adr/ADR-050+110+128_mvp-grade_fees.md) | 🟢 | mvp-grade | MVP 등급과 수수료 · 스타포스 비용 |
 | [ADR-051+075+090+236+300+354+357](./adr/ADR-051+075+090+236+300+354+357_party-appointments_schedule.md) | 🟢 | party-appointments | 파티 스케줄 |
@@ -205,7 +205,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-100+174+189+234+295+327](./adr/ADR-100+174+189+234+295+327_cashbook_enhancement-totals.md) | 🟢 | cashbook | 강화 합계 저장과 재계산 요청 · 스타포스 첫 성과 끝 성 · 이벤트 월드 판정과 월드 기간 · 슈페리얼 장비 스타포스 비용 |
 | [ADR-101+186+193+201+259+277+285+294+297+375](./adr/ADR-101+186+193+201+259+277+285+294+297+375_auth_multi-account.md) | 🟢 | auth | 다계정 |
 | [ADR-102](./adr/ADR-102_server-sync_anomaly-reports.md) | 🟢 | server-sync | 예상하지 못한 상황의 서버 로그 |
-| [ADR-117](./adr/ADR-117_cashbook_hunt-loot-sale.md) | 🟢 | cashbook | 사냥 전리품 판매 |
+| [ADR-117+516](./adr/ADR-117+516_cashbook_hunt-loot-sale.md) | 🟢 | cashbook | 사냥 전리품 판매 |
 | [ADR-086+317+324+336+339+382+462+465+466+469+472+473+474](./adr/ADR-086+317+324+336+339+382+462+465+466+469+472+473+474_design-system_figma-library.md) | 🟢 | design-system | 디자인 시스템 · 화면 캔버스 아티팩트 · 앱과 웹 |
 | [ADR-137+168+292+437](./adr/ADR-137+168+292+437_cashbook_hexa-spend.md) | 🟢 | cashbook | 헥사 강화 지출과 강화 레벨 기억 · 같은 코어 기록 합치기 |
 | [ADR-142+144+229+275+322](./adr/ADR-142+144+229+275+322_architecture_query-cache.md) | 🟢 | architecture | 받은 값과 읽은 값을 TanStack Query 캐시 하나에 둔다 |

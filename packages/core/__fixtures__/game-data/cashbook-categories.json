@@ -8,7 +8,7 @@
       "name": "사냥",
       "cardTitle": "사냥",
       "iconAssetId": "3dd19744-c713-4c12-adb3-c41e0556c49b",
-      "description": "메소 · 조각 수익 기록",
+      "description": "메소 · 조각 · 코어 수익",
       "unit": "소재"
     },
     {
@@ -28,7 +28,7 @@
       "name": "사냥 전리품 판매",
       "cardTitle": "사냥",
       "iconAssetId": "ee64d8fa-0fce-41d3-aee9-abf058a3cab3",
-      "description": "조각 · 소비 · 이벤트 판매",
+      "description": "조각 · 코어 · 소비 · 이벤트",
       "unit": null
     },
     {

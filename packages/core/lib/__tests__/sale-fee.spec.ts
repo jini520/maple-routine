@@ -23,6 +23,31 @@ describe('수입 기록에 새 판매 수수료', () => {
     expect(withSaleFee(record, 3)).toEqual({ mesoAmount: 597_000_000, saleFeePercent: 3, saleFeeMeso: 3_000_000 })
   })
 
+  it('사냥 전리품 판매도 아이템 판매와 같이 다시 뗀다', () => {
+    const record = { category: 'hunt_loot_sale' as const, mesoAmount: 95_000_000, saleFeeMeso: 5_000_000, hunt: null }
+    expect(withSaleFee(record, 3)).toEqual({ mesoAmount: 97_000_000, saleFeePercent: 3, saleFeeMeso: 3_000_000 })
+  })
+
+  // 333 메소의 3% 는 내려서 9 다. 셋을 더해 한 번에 떼면 29 라, 통계와 거래 내역이 아이템마다 나눌 때 2 메소가 남는다.
+  it('코어를 판 사냥은 조각 몫과 코어마다의 몫에서 따로 떼어 더한다. 보관한 코어에는 안 붙는다', () => {
+    const hunt = {
+      fragments: 1,
+      fragmentPrice: 333,
+      cores: [
+        { itemId: 'a', quantity: 1, price: 333 },
+        { itemId: 'b', quantity: 1, price: 333 },
+        { itemId: 'c', quantity: 9, price: null },
+      ],
+    }
+    expect(withSaleFee({ category: 'hunting', mesoAmount: 1_999, saleFeeMeso: null, hunt }, 3)).toEqual({
+      mesoAmount: 1_972,
+      saleFeePercent: 3,
+      saleFeeMeso: 27,
+    })
+    const coreOnly = { ...hunt, fragmentPrice: null }
+    expect(withSaleFee({ category: 'hunting', mesoAmount: 1_666, saleFeeMeso: null, hunt: coreOnly }, 3)?.saleFeeMeso).toBe(18)
+  })
+
   it('조각 가격을 안 적은 사냥과 그 밖의 분류는 수수료를 안 붙인다', () => {
     expect(withSaleFee({ category: 'hunting', mesoAmount: 500_000_000, saleFeeMeso: null, hunt: { fragments: 20, fragmentPrice: null } }, 3)).toBeNull()
     expect(withSaleFee({ category: 'etc', mesoAmount: 500_000_000, saleFeeMeso: null, hunt: null }, 3)).toBeNull()

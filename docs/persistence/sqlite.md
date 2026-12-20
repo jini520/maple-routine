@@ -11,11 +11,11 @@
 | `storage/sqlite/db.ts` | 테이블 정의(`TABLE_DEFINITIONS`) · 기기 변환 단계에 맞는 보스 · 가계부 · 강화 표 정의 고르기(`tableDefinitionsAt`) · DB 열기와 닫기 · 칸 보강(`ensureColumn`) · 버전 23 전 DB 의 옛 표 준비(`prepareLegacyTables`) · `income_records` 재작성 |
 | `storage/sqlite/legacy-tables.ts` | 버전 23 이 지우는 옛 표 여섯의 정의. 앞 버전 이관이 읽는 모양이라 고치지 않는다 |
 | `storage/sqlite/boss-tables.ts` | 보스 기록 표의 정의 세 무리. 버전 14 전의 옛 표 셋(버전 4 · 12 가 이 정의로 다시 만든다), 버전 14 의 표 셋(기기 변환 전 DB), 기기 변환이 만드는 지금 표 셋이다. 앞의 둘은 앞 버전 이관이 읽는 모양이라 고치지 않는다 |
-| `storage/sqlite/cashbook-tables.ts` | 가계부 기록 표 여섯과 인벤토리 표의 정의 두 무리 · 날짜 인덱스. 기기 변환 전의 표(`UNCONVERTED_…`, 앞 버전 이관이 읽는 모양)와 변환이 만드는 지금 표다. 인벤토리 한 줄 기준 인덱스는 변환 전 표에만 건다 |
+| `storage/sqlite/cashbook-tables.ts` | 가계부 기록 표 일곱과 인벤토리 표의 정의 두 무리 · 날짜 인덱스. 기기 변환 전의 표(`UNCONVERTED_…`, 앞 버전 이관이 읽는 모양)와 변환이 만드는 지금 표다. 인벤토리 한 줄 기준 인덱스는 변환 전 표에만 건다 |
 | `storage/sqlite/remembered-level-tables.ts` | 강화 레벨 기억 표의 정의. 기기 변환 전 표와 지금 표다 |
 | `storage/sqlite/record-key-tables.ts` | 버전 16 이 uuid 기본키로 다시 쓴 다섯 표(캐릭터 · 월드 리프 · 강화 조회 기록 · MVP 등급 · 메이플 ID 소속)의 정의. 월드 리프와 MVP 등급은 기기 변환 전 표(`UNCONVERTED_…`, 앞 버전 이관이 읽는 모양)와 변환이 만드는 지금 표 둘이다 |
 | `storage/sqlite/enhancement-tables.ts` | 강화 합계와 강화 내역을 받는 데 딸린 표(다시 매기기 · 그날 이름 · 처음 값이 온 날 · 다시 받을 날)의 정의 · 날짜 인덱스. 강화 합계는 기기 변환 전 표(버전 18 의 모양)와 지금 표 둘이다 |
-| `storage/sqlite/migrations.ts` | 값을 옮기는 버전 이관(`DB_VERSION` 23) |
+| `storage/sqlite/migrations.ts` | 값을 옮기는 버전 이관(`DB_VERSION` 24) |
 | `storage/sqlite/device-conversion.ts` | 1.1.0 기기 변환의 단계 목록과 돌리는 함수(`runDeviceConversion`). 아직 안 돈 단계를 한 트랜잭션으로 돌리고 마친 번호를 `device_conversion` 에 적는다. 돌 단계가 있으면 먼저 `…-before-1.1.0.db` 사본을 뜬다([[ADR-286]] 결정 1) |
 | `storage/sqlite/convert-boss-tables.ts` | 기기 변환의 보스 기록 단계(`convertBossTables`). 버전 14 의 표 셋을 지금 표 셋으로 옮기고 옛 표를 지운다([[ADR-286]] 결정 3) |
 | `storage/sqlite/convert-cashbook-tables.ts` | 기기 변환의 가계부 단계(`convertCashbookTables`). 주인을 모르는 옛 손입력을 붙인 뒤 가계부 기록 표 여섯 · 인벤토리 · 강화 레벨 기억을 지금 표로 옮기고 옛 표를 지운다([[ADR-286]] 결정 4 · 5 · 9 · 10) |
@@ -68,9 +68,9 @@
 
 ## 테이블
 
-외래키는 보스 기록 표 둘과 가계부 기록 표 여섯에만 있다. `boss_profit_entries` → `boss_drops`, 그리고
-`cashbook_entries` → `cashbook_entry_items` · `cashbook_entry_hunt_inputs` · `cashbook_entry_fragment_uses` · `cashbook_entry_transfer_inputs` ·
-`cashbook_entry_exchange_inputs` 차례로 부모를 가리키고, 부모를 지우면 자식도
+외래키는 보스 기록 표 둘과 가계부 기록 표 일곱에만 있다. `boss_profit_entries` → `boss_drops`, 그리고
+`cashbook_entries` → `cashbook_entry_items` · `cashbook_entry_hunt_inputs` · `cashbook_entry_hunt_cores` · `cashbook_entry_fragment_uses` ·
+`cashbook_entry_transfer_inputs` · `cashbook_entry_exchange_inputs` 차례로 부모를 가리키고, 부모를 지우면 자식도
 지워진다(`ON DELETE CASCADE`). 보스 분배 설정(`boss_split_settings`)은 수익 건의 부모가 아니다. 가계부 품목의 `inventory_item_id` 도 `inventory_items` 를 가리키고, 그 줄을 지우면 비운다(`ON DELETE SET NULL`). 다른 표 사이의 관계는 앱 코드가 같은 키로 이어 읽는 것뿐이라서,
 한쪽만 지우면 짝이 없는 행이 남는다. 그래서 데이터 삭제는 서로 이어 읽는 표를 한 그룹으로 함께 지운다(`lifecycle.md`).
 
@@ -102,7 +102,8 @@
 | `character_first_days` | `id`(uuid, `ocid` 는 UNIQUE) | 캐릭터의 만든 날과 처음 값이 온 날 · 그날 이름. 리프 전 기간을 가른다 | `storage/character-first-days.ts` | 지운다 (강화) | [[ADR-101]] |
 | `cashbook_entries` | `id`(uuid) | 가계부에 손으로 적은 수입 · 지출 한 건. 날짜 · 분류 줄 · 캐릭터나 메이플 ID. 수입인지 지출인지는 분류 줄이 안다. 캐릭터 기록은 적을 때의 월드를, 인벤토리에서 판 기타 조각 기록은 판 조각의 월드를 든다. 아이템 구매 · 판매는 메모를 든다 | `storage/income.ts` · `storage/spend.ts` | 지운다 (가계부) | [[ADR-096]] · [[ADR-161]] · [[ADR-048]] |
 | `cashbook_entry_items` | `id`(uuid, `(entry_id, spend_reward_type_id)` 는 UNIQUE) | 기록의 품목. 분류가 정한 표의 줄(대상) 또는 직접 친 이름, 수량 · 레벨, 금액 · 수수료 · 관세, 헥사 강화의 조각 칸 넷과 보관 체크 칸 둘, 인벤토리에서 판 판매가 가리키는 인벤토리 줄 | `storage/cashbook-entries.ts` | 지운다 (가계부) | [[ADR-096]] · [[ADR-209]] |
-| `cashbook_entry_hunt_inputs` | `id`(uuid, `entry_id` 는 UNIQUE) | 사냥 기록의 계산기 입력 | `storage/cashbook-entries.ts` | 지운다 (가계부) | [[ADR-096]] |
+| `cashbook_entry_hunt_inputs` | `id`(uuid, `entry_id` 는 UNIQUE) | 사냥 기록의 계산기 입력과 얻은 조각의 개수 · 개당 가격. 가격이 `NULL` 이면 캐릭터 보관에 든다 | `storage/cashbook-entries.ts` | 지운다 (가계부) | [[ADR-096]] |
+| `cashbook_entry_hunt_cores` | `id`(uuid, `(entry_id, item_id)` 는 UNIQUE) | 사냥 기록에서 얻은 어센틱코어를 코어마다 한 줄. 개당 가격이 `NULL` 이면 캐릭터 · 코어마다 세는 보관에 든다 | `storage/cashbook-entries.ts` | 지운다 (가계부) | [[ADR-049]] |
 | `cashbook_entry_transfer_inputs` | `id`(uuid, `entry_id` 는 UNIQUE) | `주간 보스 수입 이전` 시트 입력. 이 줄이 있는 `기타` 지출은 그 시트로 연다 | `storage/cashbook-entries.ts` | 지운다 (가계부) | [[ADR-047]] |
 | `cashbook_entry_exchange_inputs` | `id`(uuid, `entry_id` 는 UNIQUE) | `메소마켓 환전 수수료` 시트 입력. 이 줄이 있는 `기타` 지출 · 수입은 그 시트로 연다 | `storage/cashbook-entries.ts` | 지운다 (가계부) | [[ADR-047]] |
 | `cashbook_entry_fragment_uses` | `id`(uuid, `(entry_id, fragment_source, ocid)` 는 UNIQUE) | 기록이 보관에서 가져온 조각을 보관마다 한 줄. 사냥 조각(`hunt`)은 캐릭터, 인벤토리의 기타 조각(`inventory`)은 그 기록의 메이플 ID · 월드의 것이다. 보관 개수가 이것을 뺀다 | `storage/cashbook-entries.ts` | 지운다 (가계부) | [[ADR-137]] · [[ADR-209]] |
@@ -143,6 +144,7 @@
 | `cashbook_entries` | `id` NN · `ocid` · `account_id` · `world_id` · `category_id` NN · `date` NN · `memo` · `recorded_at` NN · `updated_at` NN |
 | `cashbook_entry_items` | `id` NN · `entry_id` NN · `target_type`(`hunting_ground` · `item` · `spend_item` · `symbol` · `hexa_core` · `hexa_stat`) · `target_id` · `item_name` · `spend_reward_type_id` · `item_type_id` · `quantity` · `from_level` · `to_level` · `amount_meso` · `tariff_meso` · `sale_fee_percent` · `sale_fee_meso` · `sale_fee_follows_mvp_grade`(1 · 0) · `amount_maple_point` · `maple_point_per_100m_meso` · `meso_market_fee_percent` · `amount_cash` · `fragment_quantity` · `untradable_fragment_quantity` · `fragment_price_meso` · `includes_hexa_activation` · `uses_stored_fragments` · `counts_stored_fragments_as_spend` · `inventory_item_id` |
 | `cashbook_entry_hunt_inputs` | `id` NN · `entry_id` NN UNIQUE · `character_level` · `missed_mob_quantity` · `uses_wealth_potion` · `uses_union_wealth` · `union_wealth_tier` · `fragment_quantity` · `fragment_price_meso` · `meso_acquisition_percent` · `typed_meso` |
+| `cashbook_entry_hunt_cores` | `id` NN · `entry_id` NN · `item_id` NN · `quantity` NN · `price_meso` |
 | `cashbook_entry_transfer_inputs` | `id` NN · `entry_id` NN UNIQUE · `receiver_ocid` NN · `transfer_meso` NN · `fee_percent` NN · `fee_follows_mvp_grade` NN(1 자동 · 0 손으로 고름) |
 | `cashbook_entry_exchange_inputs` | `id` NN · `entry_id` NN UNIQUE · `sold_meso` NN · `sell_maple_point_per_100m_meso` NN · `bought_meso`(판매만 적었으면 `NULL`) · `buy_maple_point_per_100m_meso`(같음) · `meso_market_fee_percent` NN |
 | `cashbook_entry_fragment_uses` | `id` NN · `entry_id` NN · `fragment_source` NN(`hunt` · `inventory`) · `ocid`(`hunt` 만) · `fragment_quantity` NN |
@@ -255,6 +257,7 @@
 | 21 | `addFragmentUseSources` | 조각 사용 표에 경로 칸(`fragment_source`)과 기타 조각의 주인 칸을 더하고 `ocid` 의 `NOT NULL` 을 떼려고 표를 다시 쓴다. 옛 줄은 모두 사냥 조각이다([[ADR-209]] 결정 12) |
 | 22 | `addCashbookMemo` | 가계부 기록 표에 메모 칸(`memo`)이 없으면 더한다. 새 기기도 버전 17 이 표 정의의 칸을 지우므로 여기서 다시 더한다. 옛 행은 `NULL` 이다([[ADR-048]] 결정 19) |
 | 23 | `dropLegacyTables` | 옛 보스 기록 표 넷과 옛 가계부 표 둘을 지운다. 버전 14 · 15 가 옮긴 뒤로 읽는 코드가 없다([[ADR-078]] 결정 9) |
+| 24 | `pullRecordsAgain` | 메이플 ID 마다 적어 둔 받기 번호를 0 으로 되돌려 서버의 기록을 한 번 처음부터 다시 받게 한다. 코어를 모르던 앱이 받은 사냥 기록에는 코어가 빠져 있다([[ADR-049]] 결정 20) |
 
 못 찾는 이름은 key 만 비우고 행과 이름은 남긴다.
 

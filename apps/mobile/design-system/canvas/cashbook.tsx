@@ -32,7 +32,7 @@ import { SpendSheet } from '../screens/cashbook/SpendSheet'
 import { TradeDetailSheet } from '../screens/trade-history/TradeDetailSheet'
 import { TradeDayHeader, TradeFilterCard, TradeHistoryScreen, TradeRowCard, type TradeHistoryScene } from '../screens/trade-history/TradeHistoryScreen'
 import { ScrollAt, StackScreen, TabScreen, type ScrollPosition } from './frame'
-import { BUFF_SPEND, crystalOf, FAITH_SOLD, HUNT, incomeOf, ITEM_SALE, KANG_EUNHO_DROP_SALE, LEDGER_DAYS, LEDGER_NOW, LIFE_SOLD, MANUAL_RECORDS, soldDropOf, spendOf, TODAY, TODAY_RECORDS } from './ledger'
+import { BUFF_SPEND, CORE_HUNT, crystalOf, FAITH_SOLD, HUNT, incomeOf, ITEM_SALE, KANG_EUNHO_DROP_SALE, LEDGER_DAYS, LEDGER_NOW, LIFE_SOLD, MANUAL_RECORDS, soldDropOf, spendOf, TODAY, TODAY_RECORDS } from './ledger'
 import type { CanvasPage, PartItem, Scene } from './layout'
 
 /** 머리 아래 `기준` 줄의 시각 */
@@ -121,9 +121,9 @@ const PARTS_ITEMS: readonly PartItem[] = [
 /** 입력 시트가 고르는 캐릭터. 데모 캐릭터 전부다 */
 const SHEET_CHARACTERS: readonly SheetCharacter[] = DEMO_CHARACTERS.map(({ ocid, name, level, worldKey }) => ({ ocid, name, level, worldKey }))
 
-/** 수입 기록 시트. `category` 는 분류 고르기, `hunt` · `itemSale` 은 그 기록을 고치는 시트다. 탭 화면의 `overlay` 와 창 · 시트 칸이 함께 쓴다 */
-function incomeSheet(state: 'category' | 'hunt' | 'itemSale'): ReactNode {
-  const editing = state === 'hunt' ? HUNT.record : state === 'itemSale' ? ITEM_SALE.record : undefined
+/** 수입 기록 시트. `category` 는 분류 고르기, `hunt` · `coreHunt` · `itemSale` 은 그 기록을 고치는 시트다. 탭 화면의 `overlay` 와 창 · 시트 칸이 함께 쓴다 */
+function incomeSheet(state: 'category' | 'hunt' | 'coreHunt' | 'itemSale'): ReactNode {
+  const editing = { category: undefined, hunt: HUNT.record, coreHunt: CORE_HUNT.record, itemSale: ITEM_SALE.record }[state]
   return <IncomeSheet dateKey={TODAY} characters={SHEET_CHARACTERS} editing={editing} mvpGrade={DEMO_MVP_GRADE} onClose={noop} />
 }
 
@@ -140,7 +140,8 @@ function layer(name: string, height: number, render: () => ReactNode): PartItem 
 /** 시트 칸의 높이는 브라우저에 그린 시트 높이에 아래 여백 10 을 더한 값이다 */
 const LAYER_ITEMS: readonly PartItem[] = [
   layer('IncomeSheet · 추가 · 분류', 213, () => incomeSheet('category')),
-  layer('IncomeSheet · 고치기 · 사냥', 471, () => incomeSheet('hunt')),
+  layer('IncomeSheet · 고치기 · 사냥', 503, () => incomeSheet('hunt')),
+  layer('IncomeSheet · 고치기 · 사냥 · 코어가 나오는 지역', 503, () => incomeSheet('coreHunt')),
   layer('IncomeSheet · 고치기 · 아이템 판매', 485, () => incomeSheet('itemSale')),
   layer('SpendSheet · 추가 · 분류', 381, () => <SpendSheet onClose={noop} />),
   layer('EnhancementCorrectionSheet · 처음', 350, () => (
@@ -307,6 +308,7 @@ export const page: CanvasPage = {
           cashbookScene('기록 추가', { ...WEEKLY, dialOpen: true }),
           cashbookScene('수입 추가 · 분류', WEEKLY, 'top', incomeSheet('category')),
           cashbookScene('수입 고치기 · 사냥', WEEKLY, 'top', incomeSheet('hunt')),
+          cashbookScene('수입 고치기 · 사냥 · 코어가 나오는 지역', WEEKLY, 'top', incomeSheet('coreHunt')),
           cashbookScene('수입 고치기 · 아이템 판매', WEEKLY, 'top', incomeSheet('itemSale')),
           cashbookScene('지출 추가 · 분류', WEEKLY, 'top', <SpendSheet onClose={noop} />),
         ],

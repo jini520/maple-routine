@@ -21,6 +21,7 @@ export const cards = {
               dateKey={DATE_KEY}
               characters={DEMO_CHARACTERS}
               loadFragmentStorage={unread}
+              loadHuntCoreStorage={unread}
               onSave={saved}
               onSaveMany={saved}
               onClose={noop}

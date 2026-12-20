@@ -6,6 +6,8 @@
 import { dayTotalsOf, recordMesoOf, type DayRecord } from '../cashbook/records'
 import { incomeCategoryNameOf, spendCategoryNameOf } from '../../lib/cashbook/categories'
 import { findHuntLoot } from '../../lib/cashbook/hunt-loot'
+import { findHuntCore } from '../../lib/cashbook/hunting-grounds'
+import { coreSaleFeeOf } from '../../lib/cashbook/hunting-meso'
 import { recordedItemNameOf } from '../../lib/item-catalog'
 import { findSpendChoice, findSpendRewardChoice, spendGroupOf } from '../../lib/cashbook/spend-catalog'
 import { hexaTargetOf } from '../../lib/cashbook/hexa-matrix'
@@ -211,17 +213,33 @@ function hexaPart(record: SpendRecord, meso: number): Part {
 }
 
 /**
- * 사냥 기록 하나의 사냥 메소와 조각 판매 대금. 수입 내역의 사냥 조각과 사냥 수입 카드가 함께 쓰는 나눔.
+ * 사냥 기록 하나의 사냥 메소와 조각 · 코어 판매 대금. 수입 내역의 사냥 조각과 사냥 수입 카드가 함께 쓰는 나눔.
  *
- * 기록 금액에는 수수료를 뗀 조각 값이 들어 있어서 수수료도 함께 빼야 한다. 떼기 전 값을 빼면 사냥 메소가 수수료만큼 작다.
+ * 기록 금액에는 수수료를 뗀 판매 값이 들어 있어서 수수료도 함께 빼야 한다. 떼기 전 값을 빼면 사냥 메소가 수수료만큼 작다. 기록에는 뗀
+ * 수수료의 합만 남아, 코어마다 저장한 요율로 다시 세고 나머지를 조각 몫으로 본다.
  *
  * @param meso 그 기록의 금액(`recordMesoOf`)
  */
-function huntSplitOf(record: IncomeRecord, meso: number): { huntMeso: number; fragmentSaleMeso: number } {
+function huntSplitOf(
+  record: IncomeRecord,
+  meso: number,
+): { huntMeso: number; fragmentSaleMeso: number; coreSales: { itemId: string; meso: number }[] } {
   const hunt = record.hunt
+  let coreFee = 0
+  const coreSales = (hunt?.cores ?? []).flatMap((core) => {
+    if (core.price === null) return []
+    const fee = coreSaleFeeOf(core, record.saleFeePercent)
+    coreFee += fee
+    return [{ itemId: core.itemId, meso: core.quantity * core.price - fee }]
+  })
   const fragmentSaleMeso =
-    hunt === null || hunt.fragmentPrice === null ? 0 : hunt.fragments * hunt.fragmentPrice - (record.saleFeeMeso ?? 0)
-  return { huntMeso: meso - fragmentSaleMeso, fragmentSaleMeso }
+    hunt === null || hunt.fragmentPrice === null ? 0 : hunt.fragments * hunt.fragmentPrice - ((record.saleFeeMeso ?? 0) - coreFee)
+  return { huntMeso: coreSales.reduce((rest, sale) => rest - sale.meso, meso - fragmentSaleMeso), fragmentSaleMeso, coreSales }
+}
+
+/** 사냥 조각 안의 전리품 한 줄. 사냥하면서 바로 판 코어와 사냥 전리품 판매의 같은 코어가 한 줄로 합쳐진다. */
+function lootPart(itemKey: string | null, meso: number): Part {
+  return { key: `hunt_loot:${itemKey ?? ''}`, name: findHuntLoot(itemKey)?.name ?? incomeCategoryNameOf('hunt_loot_sale'), meso }
 }
 
 /**
@@ -229,7 +247,7 @@ function huntSplitOf(record: IncomeRecord, meso: number): { huntMeso: number; fr
  * 보스 · 난이도로 이미 나눈다.
  *
  * 줄의 축은 분류마다 하나다. 보스 드롭은 아이템, 강화는 장비, 컨텐츠 · 이벤트·BM · 주문서는 선택 목록의 타일,
- * 버프는 묶음, 심볼 강화는 심볼, 헥사 매트릭스는 코어 · 스탯, 아이템 판매 · 구매 · 기타는 친 이름, 사냥은 메소와 조각이다.
+ * 버프는 묶음, 심볼 강화는 심볼, 헥사 매트릭스는 코어 · 스탯, 아이템 판매 · 구매 · 기타는 친 이름, 사냥은 메소와 조각 · 전리품이다.
  */
 function sliceOf(entry: DayRecord): { slice: { key: string; name: string }; parts: Part[] } {
   const meso = recordMesoOf(entry)
@@ -257,18 +275,15 @@ function sliceOf(entry: DayRecord): { slice: { key: string; name: string }; part
     case 'income': {
       const { category } = entry.record
       if (category === 'sol_erda_fragment') return { slice: hunting(), parts: [{ ...solErdaFragment(), meso }] }
-      if (category === 'hunt_loot_sale') {
-        const { itemKey } = entry.record
-        const name = findHuntLoot(itemKey)?.name ?? incomeCategoryNameOf(category)
-        return { slice: hunting(), parts: [{ key: `hunt_loot:${itemKey ?? ''}`, name, meso }] }
-      }
+      if (category === 'hunt_loot_sale') return { slice: hunting(), parts: [lootPart(entry.record.itemKey, meso)] }
       if (category === 'hunting') {
-        const { huntMeso, fragmentSaleMeso } = huntSplitOf(entry.record, meso)
+        const { huntMeso, fragmentSaleMeso, coreSales } = huntSplitOf(entry.record, meso)
         return {
           slice: hunting(),
           parts: [
             { ...HUNTING_MESO, meso: huntMeso },
             { ...solErdaFragment(), meso: fragmentSaleMeso },
+            ...coreSales.map((sale) => lootPart(findHuntCore(sale.itemId)?.key ?? null, sale.meso)),
           ],
         }
       }
@@ -405,9 +420,10 @@ export function huntTotalsBetween(
     totals.sojae += hunt?.sojae ?? 1
     if (hunt?.mode !== 'calculator') totals.manualCount += 1
     totals.fragments += hunt?.fragments ?? 0
-    const { huntMeso, fragmentSaleMeso } = huntSplitOf(record, recordMesoOf(entry))
+    const { huntMeso, fragmentSaleMeso, coreSales } = huntSplitOf(record, recordMesoOf(entry))
     totals.huntMeso += huntMeso
     totals.fragmentSaleMeso += fragmentSaleMeso
+    for (const sale of coreSales) totals.lootSaleMeso += sale.meso
   }
   totals.totalMeso = totals.huntMeso + totals.fragmentSaleMeso + totals.lootSaleMeso
   // 0 아래인 캐릭터를 더하면 옛 기록 때문에 다른 캐릭터의 개수가 깎인다

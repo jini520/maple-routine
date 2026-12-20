@@ -71,6 +71,7 @@ const HUNT_FRAGMENTS = [...new Set(FRAGMENT_MOVES.map((move) => move.ocid))]
 const CELLS = buildInventoryCells({
   pendingDrops: [],
   huntFragments: HUNT_FRAGMENTS,
+  huntCores: [],
   items: ITEMS,
   faceOf: (accountId, worldKey) => ownerFaceOcid({ accountId, worldKey }, OWNER_CHARACTERS, REPRESENTATIVE_OCID),
 })

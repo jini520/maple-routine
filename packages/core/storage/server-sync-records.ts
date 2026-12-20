@@ -43,6 +43,7 @@ export const REFERENCES: Partial<Record<ServerSyncTable, readonly { table: strin
     { table: 'cashbook_entry_transfer_inputs', column: 'entry_id' },
     { table: 'cashbook_entry_exchange_inputs', column: 'entry_id' },
     { table: 'cashbook_entry_fragment_uses', column: 'entry_id' },
+    { table: 'cashbook_entry_hunt_cores', column: 'entry_id' },
   ],
 }
 
@@ -179,7 +180,7 @@ async function preferenceSourceOf(table: ServerSyncTable, recordId: string): Pro
   }
 }
 
-/** 가계부 기록과 딸린 줄 다섯. 품목과 조각 사용은 넣은 차례(rowid)다. */
+/** 가계부 기록과 딸린 줄 여섯. 품목 · 조각 사용 · 코어는 넣은 차례(rowid)다. */
 async function cashbookSourceOf(id: string): Promise<ServerSyncSource | null> {
   const db = await getBossProfitDb()
   const head = (await db.query('SELECT * FROM cashbook_entries WHERE id = ?', [id])).values?.[0]
@@ -193,6 +194,7 @@ async function cashbookSourceOf(id: string): Promise<ServerSyncSource | null> {
     transfer_input: (await children('cashbook_entry_transfer_inputs'))[0] ?? null,
     exchange_input: (await children('cashbook_entry_exchange_inputs'))[0] ?? null,
     fragment_uses: await children('cashbook_entry_fragment_uses'),
+    hunt_cores: await children('cashbook_entry_hunt_cores'),
   }
 }
 

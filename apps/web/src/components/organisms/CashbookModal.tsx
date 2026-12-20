@@ -1,8 +1,8 @@
 'use client'
 
 import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
-import type { LoadHuntFragmentFloor } from '@maple-routine/core/features/cashbook/hunt-fragments'
-import type { LoadFragmentStorage } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
+import type { HuntFloorLoaders } from '@maple-routine/core/features/cashbook/hunt-fragments'
+import type { HeldLootLoaders } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import type { MesoRateLoad } from '@maple-routine/core/features/cashbook/meso-rate'
 import type { IncomeDraft, SpendDraft, SpendSheetState } from '@maple-routine/core/features/cashbook/records'
 import { spendFormCategoryOf } from '@maple-routine/core/features/cashbook/spend-form-category'
@@ -101,7 +101,7 @@ function editingCategoryOf(editing: CashbookEditing | undefined): WebIncomeKey |
  *
  * @example <CashbookModal kind="income" dateKey={selectedDateKey} todayDateKey={today} floorDateKey={floor} … onClose={close} />
  */
-export function CashbookModal(props: {
+export function CashbookModal(props: HeldLootLoaders & HuntFloorLoaders & {
   /** 새 기록이 수입인지 지출인지. 고치기는 고치는 기록의 쪽과 같다 */
   readonly kind: 'income' | 'spend'
   /** 고치는 기록. 없으면 새 기록이다 */
@@ -118,10 +118,6 @@ export function CashbookModal(props: {
   readonly lastHunts: LastHunts
   /** 캐릭터의 메소 획득량 조회 */
   readonly loadMesoRate: (ocid: string) => Promise<MesoRateLoad>
-  /** 캐릭터의 조각 보관 개수 조회 */
-  readonly loadFragmentStorage: LoadFragmentStorage
-  /** 고쳐 연 사냥 기록의 조각 최소 개수 조회 */
-  readonly loadHuntFragmentFloor: LoadHuntFragmentFloor
   /** 보내는 캐릭터마다 마지막 주간 보스 수입 이전 */
   readonly lastBossIncomeTransfers: LastBossIncomeTransfers
   /** 던전마다 마지막 에픽던전 리워드. 새 컨텐츠 지출이 던전을 고르면 그 주인과 단계로 연다 */
@@ -185,7 +181,7 @@ export function CashbookModal(props: {
   const spendProps = { ...shared, editing: editing?.kind === 'spend' ? editing.record : undefined, onSave: props.onSaveSpend }
 
   return (
-    <ModalFrame width={480} labelledBy={titleId} onClose={onClose} className="h-[680px] overflow-hidden rounded-[28px]">
+    <ModalFrame width={480} labelledBy={titleId} onClose={onClose} className="h-[716px] overflow-hidden rounded-[28px]">
       {category === null ? (
         <>
           <div className="flex shrink-0 items-center gap-2.5 px-[22px] pt-[22px] pb-[19px]">
@@ -262,11 +258,20 @@ function IncomeForm({
         lastHunts={modal.lastHunts}
         loadMesoRate={modal.loadMesoRate}
         loadHuntFragmentFloor={modal.loadHuntFragmentFloor}
+        loadHuntCoreFloors={modal.loadHuntCoreFloors}
       />
     )
   }
   if (category === 'hunt_loot_sale' || category === 'sol_erda_fragment') {
-    return <HuntLootSaleForm {...formProps} category={category} loadFragmentStorage={modal.loadFragmentStorage} onSaveMany={modal.onSaveMany} />
+    return (
+      <HuntLootSaleForm
+        {...formProps}
+        category={category}
+        loadFragmentStorage={modal.loadFragmentStorage}
+        loadHuntCoreStorage={modal.loadHuntCoreStorage}
+        onSaveMany={modal.onSaveMany}
+      />
+    )
   }
   if (category === 'etc') {
     // 메이플 ID 에 붙일 수 있는 분류만 ID 보기가 선다.

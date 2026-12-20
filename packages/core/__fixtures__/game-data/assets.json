@@ -12264,6 +12264,22 @@
       "sizeBytes": 110,
       "width": 38,
       "height": 598
+    },
+    {
+      "id": "8b5f306d-a03d-4da7-8499-91102cab883b",
+      "file": "43c21ce4ba55a86de73fbf095d0a14c163af9075bd38ad765643d02dbea3a9fd.webp",
+      "sha256": "43c21ce4ba55a86de73fbf095d0a14c163af9075bd38ad765643d02dbea3a9fd",
+      "sizeBytes": 1052,
+      "width": 38,
+      "height": 38
+    },
+    {
+      "id": "b976b84f-8884-4bce-aca6-673415d6cef1",
+      "file": "83a4681aa16ac9912deea9fdb4415fc571d6c2e8d086b1fb73fdf9ce20174fcc.webp",
+      "sha256": "83a4681aa16ac9912deea9fdb4415fc571d6c2e8d086b1fb73fdf9ce20174fcc",
+      "sizeBytes": 1598,
+      "width": 33,
+      "height": 30
     }
   ]
 }

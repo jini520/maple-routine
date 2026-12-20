@@ -7678,6 +7678,17 @@
       "isDrop": false,
       "isEquipment": true,
       "requiredLevel": 120
+    },
+    {
+      "id": "373e0b6c-9570-4859-89e2-7902843acb91",
+      "key": "authentic_core_ultima_polis",
+      "name": "어센틱코어 : 울티마 폴리스",
+      "groupId": "254568c2-fad6-47ef-8ff1-2b30b24b8a80",
+      "iconAssetId": "b976b84f-8884-4bce-aca6-673415d6cef1",
+      "isValuable": false,
+      "isDrop": false,
+      "isEquipment": false,
+      "requiredLevel": null
     }
   ],
   "itemGroups": [

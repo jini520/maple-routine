@@ -5,16 +5,20 @@ import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-add
 import {
   ALL_CHARACTERS,
   HUNT_LOOT_KIND_NAMES,
-  useFragmentSettleForm,
-  useHeldNotes,
+  heldNotesOf,
+  isHeldLootKind,
+  settleItemsOf,
+  useHeldLoot,
   useHuntLootKinds,
   useLootForm,
-  type LoadFragmentStorage,
+  useSettleForm,
+  type HeldLoot,
+  type HeldLootLoaders,
+  type SettleItem,
 } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import type { IncomeDraft } from '@maple-routine/core/features/cashbook/records'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
-import { cashbookCategoryOf } from '@maple-routine/core/lib/cashbook/categories'
-import type { HuntLoot } from '@maple-routine/core/lib/cashbook/hunt-loot'
+import type { HuntLoot, HuntLootKind } from '@maple-routine/core/lib/cashbook/hunt-loot'
 import type { IncomeRecord } from '@maple-routine/core/storage/income'
 import { useState, type ReactNode } from 'react'
 
@@ -24,14 +28,14 @@ import { FeeFieldRow, FieldCard, FieldRow, SaveFooter, SelectRow, characterSelec
 import { LootBlock, LootLine, NpcLootRow } from './HuntFields'
 
 /** 사냥 전리품 판매 폼이 받는 것. 앱 시트가 이 폼에 넘기는 값이다 */
-export interface HuntLootSaleFormProps {
+export interface HuntLootSaleFormProps extends HeldLootLoaders {
   /** 어느 분류로 열었나. 솔 에르다 조각이면 조각 칸 하나뿐이다. 옛 조각 정산 기록이 그 분류다 */
   readonly category: 'sol_erda_fragment' | 'hunt_loot_sale'
+  /** 처음에 골라진 칸. 인벤토리의 코어 칸에서 열면 `core` 다 */
+  readonly startLootKind?: HuntLootKind
   readonly editing?: IncomeRecord
   readonly dateKey: string
   readonly characters: readonly CashbookCharacter[]
-  /** 캐릭터의 조각 보관 개수 조회. 창은 저장소를 모른다 */
-  readonly loadFragmentStorage: LoadFragmentStorage
   readonly onSave: (draft: IncomeDraft) => void | Promise<void>
   /** 여러 줄을 한 번에. 아이템마다 · 캐릭터마다 한 줄씩 적는다 */
   readonly onSaveMany: (drafts: readonly IncomeDraft[]) => void | Promise<void>
@@ -40,29 +44,30 @@ export interface HuntLootSaleFormProps {
 }
 
 /**
- * 수입 사냥 전리품 판매 폼. 맨 위 `분류` 세그먼트로 조각 · 소비 · 이벤트 칸을 가른다. 앱 시트의 같은 폼과 줄 차례가 같고, 아이템 · 분류 칸 ·
+ * 수입 사냥 전리품 판매 폼. 맨 위 `분류` 세그먼트로 조각 · 코어 · 소비 · 이벤트 칸을 가른다. 앱 시트의 같은 폼과 줄 차례가 같고, 아이템 · 분류 칸 ·
  * 보유 개수 · 저장할 기록은 core `hunt-loot-sale-form` 이 낸다.
  *
- * 열린 이벤트가 없으면 `이벤트` 칸이 없다. 한 번에 여러 아이템을 치고 저장은 아이템마다 한 줄이다. 고쳐 열면 그 줄의 아이템 하나만 서고
+ * 보유한 코어가 없으면 `코어` 칸이, 열린 이벤트가 없으면 `이벤트` 칸이 없다. 한 번에 여러 아이템을 치고 저장은 아이템마다 한 줄이다. 고쳐 열면 그 줄의 아이템 하나만 서고
  * 분류 줄이 없다. 캐릭터 줄은 분류를 바꿔도 남는다.
  *
- * @example <HuntLootSaleForm category="hunt_loot_sale" dateKey={dateKey} characters={characters} loadFragmentStorage={load} onSave={save} onSaveMany={saveMany} onClose={close} />
+ * @example <HuntLootSaleForm category="hunt_loot_sale" dateKey={dateKey} characters={characters} loadFragmentStorage={loadFragmentStorage} loadHuntCoreStorage={loadHuntCoreStorage} onSave={save} onSaveMany={saveMany} onClose={close} />
  */
 export function HuntLootSaleForm(props: HuntLootSaleFormProps) {
   const [ocid, setOcid] = useState<string | null>(props.editing?.ocid ?? null)
-  const { items, kinds, kind, setKind } = useHuntLootKinds(props.editing, props.category, props.dateKey)
-  const heldNotes = useHeldNotes(kind === 'fragment', props)
-  const characters = characterSelectOptions(props.characters, { notes: heldNotes })
+  const held = useHeldLoot(props)
+  const { items, kinds, kind, setKind } = useHuntLootKinds(props.editing, props.category, props.dateKey, held, props.startLootKind)
+  const notesOf = heldNotesOf(kind, held)
+  const characters = characterSelectOptions(props.characters, { notesOf })
 
   const head = (
     <>
       <SelectRow
         label="캐릭터"
         placeholder="캐릭터 선택"
-        // 모든 캐릭터는 새 조각 정산에만 있다. 고치기는 기록 한 줄을 고치는 일이다.
+        // 모든 캐릭터는 보유를 세어 파는 새 기록에만 있다. 고치기는 기록 한 줄을 고치는 일이다.
         options={
-          kind === 'fragment' && props.editing === undefined
-            ? [{ value: ALL_CHARACTERS, label: '모든 캐릭터', note: heldNotes[ALL_CHARACTERS] ?? null }, ...characters]
+          isHeldLootKind(kind) && props.editing === undefined
+            ? [{ value: ALL_CHARACTERS, label: '모든 캐릭터', notes: notesOf(ALL_CHARACTERS) }, ...characters]
             : characters
         }
         selected={ocid}
@@ -76,25 +81,14 @@ export function HuntLootSaleForm(props: HuntLootSaleFormProps) {
     </>
   )
 
-  if (kind === 'fragment') {
-    // 표에 조각 줄이 없으면 분류 줄의 이름 · 그림을 쓴다. 옛 조각 정산 카드가 그 분류다.
-    const fragment = items.find((item) => item.type === 'fragment')
-    const category = cashbookCategoryOf('income', 'sol_erda_fragment')
-    return (
-      <FragmentSettleForm
-        {...props}
-        ocid={ocid}
-        head={head}
-        iconAssetId={fragment?.iconAssetId ?? category?.iconAssetId ?? ''}
-        name={fragment?.name ?? category?.name ?? ''}
-      />
-    )
+  if (isHeldLootKind(kind)) {
+    return <SettleForm key={kind} {...props} ocid={ocid} head={head} held={held} items={settleItemsOf(kind, { ocid, held, editing: props.editing })} />
   }
   return (
     <LootForm
       key={kind}
       {...props}
-      // 조각 칸에서 고른 모든 캐릭터는 이 칸에 없는 보기라 안 고른 것이다.
+      // 조각 · 코어 칸에서 고른 모든 캐릭터는 이 칸에 없는 보기라 안 고른 것이다.
       ocid={ocid === ALL_CHARACTERS ? null : ocid}
       head={head}
       items={items.filter((item) => item.type === kind)}
@@ -104,26 +98,28 @@ export function HuntLootSaleForm(props: HuntLootSaleFormProps) {
 }
 
 /**
- * 조각 칸. 사냥에서 가격을 비워 보관한 조각을 판 날에 적는다. 보관은 캐릭터별이라 캐릭터가 있어야 하고, 개수 칩 `모두` 가 그 보관이다.
- * `모든 캐릭터` 를 고르면 개수를 못 치고 보관이 있는 캐릭터마다 한 줄씩 저장한다.
+ * 조각 · 코어 칸. 사냥에서 가격을 비워 보관한 것을 판 날에 적는다. 보유는 캐릭터별이라 캐릭터가 있어야 하고, 개수 칩 `모두` 가 그 보유다.
+ * `모든 캐릭터` 를 고르면 개수를 못 치고 보유가 있는 캐릭터와 아이템마다 한 줄씩 저장한다.
  */
-function FragmentSettleForm(
-  props: HuntLootSaleFormProps & { readonly ocid: string | null; readonly head: ReactNode; readonly iconAssetId: string; readonly name: string },
+function SettleForm(
+  props: HuntLootSaleFormProps & {
+    readonly ocid: string | null
+    readonly head: ReactNode
+    /** 블록으로 서는 아이템. 조각 칸은 조각 하나, 코어 칸은 보유한 코어다 */
+    readonly items: readonly SettleItem[]
+    readonly held: HeldLoot | null
+  },
 ) {
-  const form = useFragmentSettleForm(props.editing, {
-    ocid: props.ocid,
-    dateKey: props.dateKey,
-    characters: props.characters,
-    loadFragmentStorage: props.loadFragmentStorage,
-  })
+  const form = useSettleForm(props.editing, props)
+  const { all, drafts } = form
   const { saving, submit, submitMany, remove } = useSheetSubmit(props)
 
   function save(): void {
-    if (form.all) {
-      void submitMany(form.drafts)
+    if (all || drafts.length > 1) {
+      void submitMany(drafts)
       return
     }
-    if (form.drafts[0] !== undefined) void submit(form.drafts[0])
+    if (drafts[0] !== undefined) void submit(drafts[0])
   }
 
   return (
@@ -131,30 +127,44 @@ function FragmentSettleForm(
       <div className="min-h-0 flex-1 overflow-y-auto px-[22px]">
         <FieldCard>
           {props.head}
-          {/* 개수를 치면서 상한인 보유 개수를 같은 블록 머리에서 본다 */}
-          <LootBlock
-            iconAssetId={props.iconAssetId}
-            name={props.name}
-            right={
-              <>
-                <span className="text-11 text-text-muted">보유</span>
-                <span className="text-xs font-bold text-text tabular-nums">{form.storage === null ? '-' : `${form.storage.toLocaleString()}개`}</span>
-              </>
-            }
-          >
-            <LootLine
-              item={props.name}
-              label="개당 가격"
-              unit="메소"
-              input={{ value: form.priceText, onChange: form.setPriceText, reading: true, unitWord: '메소', chips: FRAGMENT_PRICE_QUICK_ADDS }}
-            />
-            {form.all ? (
-              // 모든 캐릭터는 보관을 전부 판다. 칠 값이 없어 칸이 아니다.
-              <LootLine item={props.name} label="개수" unit="개" text={form.count.toLocaleString()} />
-            ) : (
-              <LootLine item={props.name} label="개수" unit="개" input={{ value: form.countText, onChange: form.setCountText, chips: form.countChips }} />
-            )}
-          </LootBlock>
+          {form.lines.map((line) => (
+            // 개수를 치면서 상한인 보유 개수를 같은 블록 머리에서 본다
+            <LootBlock
+              key={line.id}
+              iconAssetId={line.iconAssetId}
+              name={line.name}
+              right={
+                <>
+                  <span className="text-11 text-text-muted">보유</span>
+                  <span className="text-xs font-bold text-text tabular-nums">{line.storage === null ? '-' : `${line.storage.toLocaleString()}개`}</span>
+                </>
+              }
+            >
+              <LootLine
+                item={line.name}
+                label="개당 가격"
+                unit="메소"
+                input={{
+                  value: line.priceText,
+                  onChange: (next) => form.type(line.id, 'price', next),
+                  reading: true,
+                  unitWord: '메소',
+                  chips: FRAGMENT_PRICE_QUICK_ADDS,
+                }}
+              />
+              {all ? (
+                // 모든 캐릭터는 보유를 전부 판다. 칠 값이 없어 칸이 아니다.
+                <LootLine item={line.name} label="개수" unit="개" text={line.count.toLocaleString()} />
+              ) : (
+                <LootLine
+                  item={line.name}
+                  label="개수"
+                  unit="개"
+                  input={{ value: line.countText, onChange: (next) => form.type(line.id, 'count', next), chips: line.countChips }}
+                />
+              )}
+            </LootBlock>
+          ))}
           <FeeFieldRow {...form.fee.row} />
         </FieldCard>
       </div>

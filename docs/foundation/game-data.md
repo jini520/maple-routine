@@ -28,7 +28,7 @@
 | `server/game-data.ts` | `GET /v1/game-data` 를 ETag 와 함께 받고 칸마다 검사한다 |
 | `storage/game-data-copy.ts` | 기기 사본(SQLite `game_data_sections` · `game_data_meta`) |
 | `storage/adapters/rn-asset-files.ts` | 그림 파일(문서 디렉터리 `game-assets/`) |
-| `packages/core/__fixtures__/game-data/` | 테스트가 쓰는 칸 스물. DB 박스 서버(운영 DB 사본)의 응답을 2026-11-21 에 떠 둔 것이다. 서버가 그림을 자르기([[ADR-020]] 결정 19) 전의 응답이라 보스 초상 · 지도는 원본이 들어 있고, 테스트에서는 원본을 크롭대로 그린다 |
+| `packages/core/__fixtures__/game-data/` | 테스트가 쓰는 칸 스물. DB 박스 서버(운영 DB 사본)의 응답을 2026-11-21 에 떠 둔 것이고, 울티마 폴리스(지역 · 사냥터 24곳 · 코어 아이템 · 그림 둘)만 2026-12-20 운영 서버의 값으로 더했다. 서버가 그림을 자르기([[ADR-020]] 결정 19) 전의 응답이라 보스 초상 · 지도는 원본이 들어 있고, 테스트에서는 원본을 크롭대로 그린다 |
 | `lib/boss/boss-profit-period.ts` | 줄의 유효 기간 판정(`isEffectiveIn` · `isEffectiveAnytimeIn`) |
 
 ## 칸 스물
@@ -47,8 +47,8 @@
 | `contents` | 컨텐츠 분류 8(`contentCategories`. 참고 태그 · 태그 숨김 `hidesCountTag` · 주간 완료 한도 `weeklyMaxCount` · 공유 위젯 차례 `sharedSortOrder`) · 컨텐츠 41개(`contents`. 분류 줄 id · 주기 `cycle` · 넥슨 이름 · 이름 · 짧은 이름 · 배경 · 지역 아이콘 · 완료 방법 `checkType` · 최대 횟수 `maxCount` · 요구 레벨 · 공유 범위 · 유효 기간). 컨텐츠 key 마스터 표다. 완료 판정 · 공유 위젯 · 등록 판정 · 최근 활동 판정이 `checkType` 과 공유 범위로 가른다([[ADR-099]] 결정 34 · 42 · 52) | `lib/scheduler/contents` · `scheduler-content-scope` · `content-categories` | `/contents` |
 | `enhancementCosts` | 잠재 재설정 비용 32줄(레벨 구간 시작 `minRequiredLevel`) · 소울 잠재 재설정 비용 4줄 · 스타포스 단계 30줄(`starforceCostSteps`) · 슈페리얼 계열 3줄(스타포스 1회 비용) · 슈페리얼 장비 50개(계열 줄 id `seriesId`). 식은 `lib/enhancement/cost.ts` 에 있고, 규칙 셋은 `gameRules` 칸에 있다 | `lib/enhancement/cost` | `/enhancement-costs` |
 | `mvpGrades` | MVP 등급 7개(`mvpGrades`. 줄 id · key · 경매장 수수료 · 스타포스 할인 · 명패 그림). 순서가 등급의 높낮이다. MVP 등급 기록은 기기 변환까지 등급 key 를 적는다 | `lib/mvp/grades` | `/mvp-grades` |
-| `huntingGrounds` | 사냥 지역 21(`huntingRegions`) · 사냥터 408(`huntingGrounds`. 지역 줄 id · 포스 요구치 `requiredForce` · 몬스터 수 `mobQuantity` · 인기 여부 `isPopular`) · 몬스터 레벨 줄 460(`huntingGroundLevels`. 사냥터 줄 id · `mobLevel`). 계산 상수는 `lib/cashbook/hunting-meso.ts` 에 있다. 지역 안에 사냥터, 사냥터 안에 레벨을 묶는 일은 조회 모듈이 한다 | `lib/cashbook/hunting-grounds` | `/hunting-grounds` |
-| `huntLoot` | 가계부 사냥 전리품 판매의 아이템 5줄(`huntLootItems`. 조각 1 · 소비 2 · 이벤트 2). 아이템 줄 id · 분류 `type` · NPC 개당 가격 · 유효 기간이고, 이름 · 그림은 아이템 표에서 읽는다 | `lib/cashbook/hunt-loot` | `/hunt-loot` |
+| `huntingGrounds` | 사냥 지역 22(`huntingRegions`. 지역이 떨어뜨리는 코어의 아이템 줄 id `coreItemId`. 코어가 안 나오는 지역은 비어 있다) · 사냥터 432(`huntingGrounds`. 지역 줄 id · 포스 요구치 `requiredForce` · 몬스터 수 `mobQuantity` · 인기 여부 `isPopular`) · 몬스터 레벨 줄 484(`huntingGroundLevels`. 사냥터 줄 id · `mobLevel`). 계산 상수는 `lib/cashbook/hunting-meso.ts` 에 있다. 지역 안에 사냥터, 사냥터 안에 레벨을 묶는 일은 조회 모듈이 한다 | `lib/cashbook/hunting-grounds` | `/hunting-grounds` · `/items`(코어) |
+| `huntLoot` | 가계부 사냥 전리품 판매의 아이템 6줄(`huntLootItems`. 조각 1 · 소비 2 · 이벤트 3). 아이템 줄 id · 분류 `type` · NPC 개당 가격 · 유효 기간이고, 이름 · 그림은 아이템 표에서 읽는다 | `lib/cashbook/hunt-loot` | `/hunt-loot` · `/items` |
 | `assets` | 앱이 받는 그림 약 1,500장의 id · 파일 이름 · 내용 해시 · 바이트(`sizeBytes`) · 가로 · 세로. 내용이 같은 그림이 여러 줄일 수 있다. 보스 초상 · 컨텐츠 배경 초상 · 지도는 서버가 크롭대로 자른 그림이 `cut:<크롭 종류>:<원본 그림 id>` id 로 들고, 잘라 쓰기만 하는 원본과 어느 칸도 가리키지 않는 그림은 없다([[ADR-020]] 결정 19). 16KB 이하의 그림을 한 파일로 묶은 `pack`(파일 이름 · 해시 · 바이트 · 묶은 수 · 묶는 크기 상한)도 싣는다([[ADR-020]] 결정 18). 1.1.0 응답에는 서버 경로가 없어, 테스트가 경로로 그림을 찾을 때는 1.0.14 응답에서 뜬 `packages/core/__fixtures__/asset-paths.json` 을 쓴다 | `lib/assets/asset-files` | `/images` |
 | `imageCrops` | 보스 초상(카드 · 원형 아이콘)과 컨텐츠 지역 지도의 크롭 82줄(`imageCrops`. 종류 `type` · 그림 id · 폭 `widthPercent` · 위치 `positionXPercent` · `positionYPercent`). 표에 없는 그림은 상자를 덮는다. 서버는 이 크롭대로 그림을 잘라 `assets` 칸에 싣고, 앱 · 웹은 자른 그림을 크롭의 세로 위치에 놓는다 | `lib/assets/image-crops` | `/images` |
 | `faqs` | 화면 FAQ 의 묶음(`faqSheets`. key · 제목)과 문항(`faqItems`. 묶음 줄 id · 질문 · 답 글). 묶음 하나가 시트 하나다([[ADR-150]]). 답 글은 빈 줄로 문단을 나누고, 조회 모듈이 문단 블록으로 바꿔 시트에 넘긴다 | `lib/faq/faqs` | `/faqs` |
@@ -58,6 +58,9 @@
 
 응답은 서버 표의 줄을 그대로 펼친 목록이다. 보스 · 난이도 · 분류로 묶거나 지역 안에 사냥터를 묶는 일은 조회 모듈이 한다.
 부르는 쪽은 값이 기기 사본에서 왔는지 서버 응답인지 모른다.
+
+표의 줄 수는 2026-12-19 에 울티마 폴리스 지역과 직업별 아스트라 보조무기를 넣은 뒤 서버가 내는 값이다. 테스트 fixture 는 2026-11-21 에 떠서 시즌 보스
+힐데와 울티마 폴리스의 심볼이 없고 크롭도 82줄이라 이 수보다 적다.
 
 ## 앱 안의 값과 서버 응답
 

@@ -19,6 +19,7 @@ import { appImage, getAssetImage, mesoBoostIconOf } from '@maple-routine/core/li
 import type { SpendCategoryKey } from '@maple-routine/core/lib/cashbook/categories'
 import { availableFragmentsOn } from '@maple-routine/core/lib/cashbook/fragment-ledger'
 import { huntLootOn } from '@maple-routine/core/lib/cashbook/hunt-loot'
+import { huntCores } from '@maple-routine/core/lib/cashbook/hunting-grounds'
 import { MESO_BOOSTS } from '@maple-routine/core/lib/cashbook/hunting-meso'
 import { spendGroupsOf } from '@maple-routine/core/lib/cashbook/spend-catalog'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
@@ -49,10 +50,10 @@ import { SpeedDial } from '../../src/components/organisms/SpeedDial'
 import { CashbookBody } from '../../src/components/templates/CashbookBody'
 import { imageSrc } from '../../src/lib/image-ref'
 import type { WebTheme } from '../../src/theme/theme-boot'
-import { DEMO_CHARACTERS, KANG_EUNHO } from '../demo'
+import { DEMO_CHARACTERS, JINGYEOK_CANNON, KANG_EUNHO } from '../demo'
 import { noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
-import { FRAGMENT_MOVES, HUNT, ITEM_SALE, LEDGER_DAYS, TODAY, TODAY_RECORDS } from './ledger'
+import { CORE_HUNT, FRAGMENT_MOVES, HUNT, ITEM_SALE, LEDGER_DAYS, TODAY, TODAY_RECORDS } from './ledger'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
 
@@ -204,6 +205,11 @@ export async function loadFragmentStorage(ocid: string, dateKey: string): Promis
   )
 }
 
+/** 그 캐릭터가 보관한 코어. 코어가 나오는 지역에 들어가는 300 레벨 캐릭터 하나만 보유한다 */
+export async function loadHuntCoreStorage(ocid: string): Promise<Record<string, number>> {
+  return ocid === JINGYEOK_CANNON.ocid ? Object.fromEntries(huntCores().map((core) => [core.itemId, 42])) : {}
+}
+
 /**
  * 기록 추가 · 고치기 창. 배선이 저장소에서 읽어 넘기는 값은 처음 쓰는 사람의 빈 값이다. 메포 시세 · 마지막 사냥 · 수입 이전 · 에픽던전
  * 리워드 · 기억한 레벨이 없다
@@ -224,7 +230,9 @@ function RecordModal({ kind, editing }: { readonly kind: 'income' | 'spend'; rea
       lastEpicDungeonRewards={{}}
       loadMesoRate={async () => ({ kind: 'fallback', percent: null })}
       loadFragmentStorage={loadFragmentStorage}
+      loadHuntCoreStorage={loadHuntCoreStorage}
       loadHuntFragmentFloor={async () => 0}
+      loadHuntCoreFloors={async () => ({})}
       loadStoreOwnerOf={async () => () => null}
       loadWeekCrystalMeso={async () => 0}
       loadRememberedLevels={async () => ({})}
@@ -285,10 +293,10 @@ function modalScene(name: string, step: ModalStep): Scene {
   }
 }
 
-/** 창만 그린 칸. 창 장면과 같은 창에서 같은 것을 한다. 가계부 창은 높이가 680 으로 정해져 있어 칸 높이가 모두 같다 */
+/** 창만 그린 칸. 창 장면과 같은 창에서 같은 것을 한다. 가계부 창은 높이가 716 으로 정해져 있어 칸 높이가 모두 같다 */
 function modalCell(name: string, step: ModalStep): Scene {
   return {
-    ...windowScene(name, 480, 760, () => (
+    ...windowScene(name, 480, 796, () => (
       <Pressed names={step.names} focus={step.focus}>
         {step.modal}
       </Pressed>
@@ -321,7 +329,8 @@ const STEP = {
   incomeCategory: income(),
   spendCategory: spend(),
   hunt: income(['사냥'], sources(MESO_BOOSTS.map((boost) => mesoBoostIconOf(boost.id)))),
-  lootFragment: income(['사냥 전리품 판매', '캐릭터 고르기', '강은호보유 845개']),
+  lootFragment: income(['사냥 전리품 판매', '캐릭터 고르기', '강은호845개845개']),
+  lootCore: income(['사냥 전리품 판매', '코어', '캐릭터 고르기', '진격캐넌42개42개']),
   lootConsumable: income(
     ['사냥 전리품 판매', '소비', '캐릭터 고르기', '강은호'],
     sources(huntLootOn(TODAY).flatMap((item) => (item.type === 'consumable' ? [getAssetImage(item.iconAssetId)] : []))),
@@ -329,6 +338,7 @@ const STEP = {
   otherIncome: income(['기타']),
   mepo: income(['기타', '메포']),
   editHunt: { modal: <RecordModal kind="income" editing={{ kind: 'income', record: HUNT.record }} /> },
+  editCoreHunt: { modal: <RecordModal kind="income" editing={{ kind: 'income', record: CORE_HUNT.record }} /> },
   editItemSale: { modal: EDIT_ITEM_SALE },
   amount: { modal: EDIT_ITEM_SALE, focus: { label: '판매 대금' } },
   matchedName: { modal: EDIT_ITEM_SALE, focus: { label: '판매 아이템', text: '익셉셔널' } },
@@ -409,10 +419,12 @@ const MODALS: readonly Scene[] = (
     ['지출 추가 · 분류', STEP.spendCategory],
     ['수입 추가 · 사냥', STEP.hunt],
     ['수입 추가 · 사냥 전리품 판매 · 조각', STEP.lootFragment],
+    ['수입 추가 · 사냥 전리품 판매 · 코어', STEP.lootCore],
     ['수입 추가 · 사냥 전리품 판매 · 소비', STEP.lootConsumable],
     ['수입 추가 · 기타', STEP.otherIncome],
     ['수입 추가 · 기타 · 메포', STEP.mepo],
     ['수입 고치기 · 사냥 직접 입력', STEP.editHunt],
+    ['수입 고치기 · 사냥 직접 입력 · 코어가 나오는 지역', STEP.editCoreHunt],
     ['수입 고치기 · 아이템 판매', STEP.editItemSale],
     ['금액 입력 · 판매 대금', STEP.amount],
     ['아이템 이름 입력 · 맞는 아이템', STEP.matchedName],
@@ -493,12 +505,19 @@ export const page: CanvasPage = {
       board('web-cashbook-income-add', '가계부 · 수입 추가', [
         modalScene('사냥', STEP.hunt),
         modalScene('사냥 전리품 판매 · 조각 · 강은호 고름', STEP.lootFragment),
+        modalScene('사냥 전리품 판매 · 코어 · 진격캐넌 고름', STEP.lootCore),
         modalScene('사냥 전리품 판매 · 소비 · 강은호 고름', STEP.lootConsumable),
         modalScene('기타', STEP.otherIncome),
         modalScene('기타 · 메포', STEP.mepo),
       ]),
     ],
-    [board('web-cashbook-income-edit', '가계부 · 수입 고치기', [modalScene('사냥 · 직접 입력', STEP.editHunt), modalScene('아이템 판매', STEP.editItemSale)])],
+    [
+      board('web-cashbook-income-edit', '가계부 · 수입 고치기', [
+        modalScene('사냥 · 직접 입력', STEP.editHunt),
+        modalScene('사냥 · 직접 입력 · 코어가 나오는 지역', STEP.editCoreHunt),
+        modalScene('아이템 판매', STEP.editItemSale),
+      ]),
+    ],
     [board('web-cashbook-amount', '가계부 · 입력 방식 · 금액 입력', [modalScene('판매 대금 칸에 들어가면', STEP.amount)])],
     [
       board('web-cashbook-item-name', '가계부 · 입력 방식 · 아이템 이름 입력', [

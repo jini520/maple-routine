@@ -18,7 +18,7 @@ import { SOL_ERDA_FRAGMENT_ITEM_KEY, type InventoryItem } from '@maple-routine/c
 import { cellLabelOf } from '../../src/components/molecules/InventoryCell'
 import { InventoryCellMenu } from '../../src/components/organisms/InventoryCellMenu'
 import {
-  HuntFragmentSaleModal,
+  HuntSaleModal,
   InventoryAddModal,
   InventoryDeleteConfirm,
   InventoryEditModal,
@@ -79,6 +79,7 @@ function cellsOf(items: readonly InventoryItem[]): InventoryCell[] {
   return buildInventoryCells({
     pendingDrops: [],
     huntFragments: HUNT_FRAGMENTS,
+    huntCores: [],
     items: [...items],
     faceOf: (accountId, worldKey) => ownerFaceOcid({ accountId, worldKey }, OWNER_CHARACTERS, ADELE.ocid),
   })
@@ -216,7 +217,15 @@ const ADD_PICKED = (): React.JSX.Element => (
   <InventoryAddModal owners={OWNERS} initial={{ ownerKey: `${DEMO_MAPLE_ID}|scania`, item: catalogItem('life_whetstone'), quantityText: '10' }} onSave={saved} onClose={noop} />
 )
 const HUNT_SALE = (): React.JSX.Element => (
-  <HuntFragmentSaleModal characters={CHARACTERS} loadFragmentStorage={loadFragmentStorage} onSave={saved} onSaveMany={saved} onClose={noop} />
+  <HuntSaleModal
+    itemKey="sol_erda_fragment"
+    characters={CHARACTERS}
+    loadFragmentStorage={loadFragmentStorage}
+    loadHuntCoreStorage={async () => ({})}
+    onSave={saved}
+    onSaveMany={saved}
+    onClose={noop}
+  />
 )
 const DELETE = (): React.JSX.Element => <InventoryDeleteConfirm cell={LIFE} owner={OWNER_LABEL} onDelete={noop} onClose={noop} />
 
@@ -230,7 +239,7 @@ const MODALS: readonly Scene[] = [
   windowScene('InventoryModals · 웹 · 수정', 480, 365, EDIT),
   windowScene('InventoryModals · 웹 · 넣기', 480, 333, ADD),
   windowScene('InventoryModals · 웹 · 넣기 · 고름', 480, 373, ADD_PICKED),
-  windowScene('InventoryModals · 웹 · 사냥 전리품 판매', 480, 760, HUNT_SALE),
+  windowScene('InventoryModals · 웹 · 사냥 전리품 판매', 480, 796, HUNT_SALE),
   windowScene('InventoryModals · 웹 · 삭제 확인', 400, 328, DELETE),
 ]
 

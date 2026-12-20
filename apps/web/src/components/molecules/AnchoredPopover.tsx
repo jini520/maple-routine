@@ -7,6 +7,8 @@ import { fixedFrameOf } from '../../lib/fixed-frame'
 
 /** 앵커와 팝오버 판 사이. 꼬리(높이 7)가 이 사이에 든다 */
 const GAP = 12
+/** 꼬리 없는 드롭다운 목록과 칸 사이 */
+const LIST_GAP = 6
 /** 화면 끝과 판 사이에 남기는 여백 */
 const EDGE = 8
 /** 꼬리가 판의 둥근 모서리에 걸리지 않게 끝에서 떼는 폭 */
@@ -26,7 +28,7 @@ interface Placement {
 export type PopoverBounds = Pick<DOMRect, 'left' | 'right'>
 
 /**
- * 판의 자리. 앵커 아래에 12 띄워 놓고, 화면 아래로 넘치면 앵커 위에 놓는다. 좌우는 화면 안으로 밀고 꼬리는 앵커 가운데를 가리킨다.
+ * 판의 자리. 앵커 아래에 `gap` 만큼 띄워 놓고, 화면 아래로 넘치면 앵커 위에 놓는다. 좌우는 화면 안으로 밀고 꼬리는 앵커 가운데를 가리킨다.
  * `bounds` 를 주면 좌우를 그 안으로도 민다.
  *
  * @example placePopover(rect, { width: 240, height: 120 }, 'end', { width: 1440, height: 900 })
@@ -37,16 +39,17 @@ export function placePopover(
   align: PopoverAlign,
   viewport: { readonly width: number; readonly height: number },
   bounds?: PopoverBounds,
+  gap = GAP,
 ): Placement {
   const center = (anchor.left + anchor.right) / 2
   const wanted = align === 'start' ? anchor.left : align === 'end' ? anchor.right - box.width : center - box.width / 2
   const lowest = Math.max(EDGE, bounds?.left ?? EDGE)
   const highest = Math.min(viewport.width - EDGE, bounds?.right ?? viewport.width - EDGE) - box.width
   const left = Math.min(Math.max(lowest, wanted), Math.max(lowest, highest))
-  const below = anchor.bottom + GAP
-  const above = below + box.height > viewport.height - EDGE && anchor.top - GAP - box.height >= EDGE
+  const below = anchor.bottom + gap
+  const above = below + box.height > viewport.height - EDGE && anchor.top - gap - box.height >= EDGE
   const caretX = Math.min(Math.max(CARET_INSET, center - left), box.width - CARET_INSET)
-  return { left, top: above ? anchor.top - GAP - box.height : below, caretX, above }
+  return { left, top: above ? anchor.top - gap - box.height : below, caretX, above }
 }
 
 /** 끝만 둥근 삼각형 꼬리. 판과 같은 색이다. 가계부 칸 아래에 붙는 판(`AmountPopover` · `ItemSuggest`)도 같은 꼬리를 쓴다 */
@@ -88,6 +91,7 @@ export function AnchoredPopover({
   anchorRect,
   align = 'center',
   bounds,
+  caret = true,
   label,
   onClose,
   className = '',
@@ -100,6 +104,8 @@ export function AnchoredPopover({
   readonly align?: PopoverAlign
   /** 판을 가둘 가로 범위. 연 쪽이 누를 때 잰다. 없으면 화면 안이다 */
   readonly bounds?: PopoverBounds
+  /** 꼬리를 다는가. 드롭다운 목록은 칸과 같은 폭으로 칸에 붙어 서서 어느 칸의 목록인지 이미 보이므로 안 단다 */
+  readonly caret?: boolean
   readonly label: string
   readonly onClose: () => void
   /** 판의 모서리 · 여백 · 배치 */
@@ -120,9 +126,10 @@ export function AnchoredPopover({
         align,
         { width: frame.width, height: frame.height },
         bounds === undefined ? undefined : { left: bounds.left - frame.left, right: bounds.right - frame.left },
+        caret ? GAP : LIST_GAP,
       ),
     )
-  }, [anchorRect, align, bounds])
+  }, [anchorRect, align, bounds, caret])
 
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
@@ -158,7 +165,7 @@ export function AnchoredPopover({
       className={`fixed z-[55] bg-popover drop-shadow-[0_8px_12px_rgba(0,0,0,0.18)] ${className}`}
       style={placement === null ? { left: 0, top: 0, visibility: 'hidden' } : { left: placement.left, top: placement.top }}
     >
-      {placement === null ? null : <PopoverCaret x={placement.caretX} above={placement.above} />}
+      {placement === null || !caret ? null : <PopoverCaret x={placement.caretX} above={placement.above} />}
       {children}
     </div>
   )

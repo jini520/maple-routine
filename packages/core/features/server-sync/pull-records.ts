@@ -152,6 +152,11 @@ function cashbookChildrenOf(row: Row, resolver: NexonIdResolver): CashbookChildr
       ocid: typeof use.ocid === 'string' ? ocidOf(resolver, use.ocid) : null,
       fragment_quantity: value(use, 'fragmentQuantity'),
     })),
+    huntCores: rowsOf(row.huntCores).map((core) => ({
+      item_id: value(core, 'itemId'),
+      quantity: value(core, 'quantity'),
+      price_meso: value(core, 'priceMeso'),
+    })),
   }
 }
 

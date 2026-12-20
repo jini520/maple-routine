@@ -75,6 +75,8 @@ import {
   nextLastBossIncomeTransfers,
   nextLastEpicDungeonRewards,
   loadFragmentStorage,
+  loadHuntCoreFloors,
+  loadHuntCoreStorage,
   loadHuntFragmentFloor,
   loadHexaStorageChecks,
   loadHexaStorages,
@@ -1206,7 +1208,9 @@ export function CashbookScreen(): React.JSX.Element {
           // 캐릭터의 메소 획득량. 시트는 `nexon/` 도 `storage/` 도 모른다.
           loadMesoRate={loadMesoRate}
           loadFragmentStorage={loadFragmentStorage}
+          loadHuntCoreStorage={loadHuntCoreStorage}
           loadHuntFragmentFloor={loadHuntFragmentFloor}
+          loadHuntCoreFloors={loadHuntCoreFloors}
           dateKey={typeof sheet === 'object' ? sheet.record.earnedOn : selectedDateKey}
           todayDateKey={todayDateKey}
           earliestDateKey={historyFloorDateKey(todayDateKey)}

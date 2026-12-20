@@ -73,7 +73,7 @@ async function insertDrop(id: string, entryId: string): Promise<void> {
 }
 
 describe('원본 읽기', () => {
-  it('가계부 기록은 딸린 줄 다섯을 넣은 차례로 함께 읽는다', async () => {
+  it('가계부 기록은 딸린 줄 여섯을 넣은 차례로 함께 읽는다', async () => {
     await db.run(
       `INSERT INTO cashbook_entries (id, ocid, category_id, date, recorded_at, updated_at) VALUES ('cash-1', 'ocid-1', 'category-1', '2026-11-20', ?, ?)`,
       [AT, AT],
@@ -85,8 +85,15 @@ describe('원본 읽기', () => {
       `INSERT INTO cashbook_entry_fragment_uses (id, entry_id, fragment_source, ocid, fragment_quantity) VALUES ('use-1', 'cash-1', 'hunt', 'ocid-2', 3)`,
     )
 
+    await db.run(`INSERT INTO cashbook_entry_hunt_cores (id, entry_id, item_id, quantity, price_meso) VALUES ('core-b', 'cash-1', 'i-b', 2, NULL)`)
+    await db.run(`INSERT INTO cashbook_entry_hunt_cores (id, entry_id, item_id, quantity, price_meso) VALUES ('core-a', 'cash-1', 'i-a', 1, 0)`)
+
     const source = await readServerSyncSource('cashbookEntries', 'cash-1')
 
+    expect(source!.hunt_cores).toEqual([
+      expect.objectContaining({ item_id: 'i-b', quantity: 2, price_meso: null }),
+      expect.objectContaining({ item_id: 'i-a', quantity: 1, price_meso: 0 }),
+    ])
     expect(source).toMatchObject({ id: 'cash-1', ocid: 'ocid-1', category_id: 'category-1' })
     expect((source!.items as Record<string, unknown>[]).map((item) => item.item_name)).toEqual(['둘째', '첫째'])
     expect(source!.hunt_input).toMatchObject({ typed_meso: 100 })

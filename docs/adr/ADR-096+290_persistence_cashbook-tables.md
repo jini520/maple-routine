@@ -37,6 +37,7 @@ cashbook_entries               id · ocid · account_id · world_id · category_
   ├ cashbook_entry_items       id · entry_id · target_type · target_id · item_name · spend_reward_type_id · item_type_id
   │                            · quantity · from_level · to_level · 금액 칸 · inventory_item_id
   ├ cashbook_entry_hunt_inputs id · entry_id · 사냥 계산기 입력
+  ├ cashbook_entry_hunt_cores id · entry_id · item_id · quantity · price_meso
   ├ cashbook_entry_fragment_uses id · entry_id · fragment_source · ocid · fragment_quantity
   ├ cashbook_entry_transfer_inputs id · entry_id · 주간 보스 수입 이전 시트 입력
   └ cashbook_entry_exchange_inputs id · entry_id · 메소마켓 환전 수수료 시트 입력
@@ -59,8 +60,9 @@ cashbook_entries               id · ocid · account_id · world_id · category_
 - 기록에는 묶음 key 를 두지 않는다(사용자 선택). 품목의 대상이 이미 묶음을 알아서, 두면 같은 값이 두 곳에 생긴다. 한 기록의
   품목은 모두 같은 묶음이다.
 - 헥사 기록이 보관에서 가져온 조각은 보관마다 한 줄이라 `cashbook_entry_fragment_uses` 로 뺀다([[ADR-137]] 결정 16).
-- 사냥 계산기 입력은 수입 사냥에만 있어서 `cashbook_entry_hunt_inputs` 로 뺀다. 기록 하나에 0개나 1개다. 합친 테이블에 두면
+- 사냥 계산기 입력과 얻은 조각은 수입 사냥에만 있어서 `cashbook_entry_hunt_inputs` 로 뺀다. 기록 하나에 0개나 1개다. 합친 테이블에 두면
   지출 행마다 빈 칸이 열 개 넘게 붙는다.
+- 사냥에서 얻은 어센틱코어는 한 기록에 여러 가지일 수 있어 코어마다 한 줄로 `cashbook_entry_hunt_cores` 에 둔다([[ADR-049]] 결정 10).
 - `주간 보스 수입 이전` 과 `메소마켓 환전 수수료` 시트의 입력도 같은 이유로 `cashbook_entry_transfer_inputs` ·
   `cashbook_entry_exchange_inputs` 로 뺀다. 두 시트의 기록은 `기타` 로 저장하므로, 이 줄이 있는지로 어느 시트에서 적었는지
   안다([[ADR-047]] 결정 19 · 20).
@@ -95,7 +97,7 @@ cashbook_entries               id · ocid · account_id · world_id · category_
   | 심볼 강화 | 분류 `card_title` | 심볼 이름 `강화 전 → 강화 후` |
   | 아이템 구매 · 판매 | 분류 `card_title` | 직접 친 이름. 소비 · 기타는 수량 + 종류 `unit` 을 붙인다 |
   | 지출 · 수입 기타 | 분류 `card_title` | 직접 친 이름. 수량이 2 이상일 때만 수량 + 단위를 붙인다 |
-  | 사냥 | 분류 `card_title` | 소재 수 + 분류 `unit`. 계산기 · 직접 입력 모두 같고, 수량 칸이 빈 옛 기록은 `1소재` 다([[ADR-049]] 결정 14). 조각 가격을 적었으면 `, 솔 에르다 조각 n개 판매` 를 잇는다 |
+  | 사냥 | 분류 `card_title` | 소재 수 + 분류 `unit`. 계산기 · 직접 입력 모두 같고, 수량 칸이 빈 옛 기록은 `1소재` 다([[ADR-049]] 결정 14). 조각이나 코어의 가격을 적었으면 `, 솔 에르다 조각 n개 · 어센틱코어 : 울티마 폴리스 n개 판매` 처럼 판 것을 잇는다 |
   | 솔 에르다 조각 정산 | 분류 `card_title`(`사냥`) | `솔 에르다 조각 n개 판매` |
   | 보스 결정석 · 보스 드롭 판매 · 강화 | 앱 상수 `보스 결정석` · `보스 드롭 판매` · `강화` | `n마리` · `n건` · 강화 분류 이름 + `n회` |
 
@@ -184,3 +186,4 @@ cashbook_entries               id · ocid · account_id · world_id · category_
   ([[ADR-099]] 결정 60). 1.1.0 서버에 없는 `seed-game-data.spec.ts` 를 테스트 표에서 뺐다(#947)
 - (2026-11-30) 결정 3 의 카드 이름표에서 사냥 줄 둘을 하나로 합쳤다. 직접 입력 기록도 소재 수를 적고 옛 기록은 1소재다([[ADR-049]]
   결정 1 · 14, #1314)
+- (2026-12-20) 사냥에서 얻은 코어를 담는 `cashbook_entry_hunt_cores` 를 더하고 사냥 줄이 판 코어도 적는다([[ADR-049]] 결정 10 · 19, #1687)

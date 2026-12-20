@@ -40,6 +40,7 @@ export interface CashbookChildren {
   transferInput: Row | null
   exchangeInput: Row | null
   fragmentUses: Row[]
+  huntCores: Row[]
 }
 
 /** 받은 기록 하나. `row` 는 기기 표의 칸이고, 기기만 쓰는 칸은 빠져 있어 있던 값이 남는다. */
@@ -81,6 +82,7 @@ const CASHBOOK_CHILD_TABLES = [
   'cashbook_entry_transfer_inputs',
   'cashbook_entry_exchange_inputs',
   'cashbook_entry_fragment_uses',
+  'cashbook_entry_hunt_cores',
 ] as const
 
 async function isQueued(db: SqliteDbConnection, recordId: string): Promise<boolean> {
@@ -167,6 +169,7 @@ async function replaceCashbookChildren(db: SqliteDbConnection, entryId: string, 
   if (children.transferInput !== null) await insertChild(db, 'cashbook_entry_transfer_inputs', entryId, children.transferInput)
   if (children.exchangeInput !== null) await insertChild(db, 'cashbook_entry_exchange_inputs', entryId, children.exchangeInput)
   for (const use of children.fragmentUses) await insertChild(db, 'cashbook_entry_fragment_uses', entryId, use)
+  for (const core of children.huntCores) await insertChild(db, 'cashbook_entry_hunt_cores', entryId, core)
 }
 
 /** 받은 쪽 하나에 실린, SQLite 에 넣는 줄. */

@@ -1,4 +1,5 @@
 // 거래 내역의 줄 · 필터 · 날짜 묶음. 가계부 기록과 판 드롭에서 아이템을 사고판 것만 골라 한 줄씩 세운다.
+import { NEXT_CORE, NEXT_REGION, seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '../../../__fixtures__/game-data/core-regions'
 import type { ManualDayRecord, DatedSoldDrop } from '../../cashbook/records'
 import type { BossDropRecord } from '../../../storage/boss-drops'
 import type { IncomeRecord } from '../../../storage/income'
@@ -136,6 +137,29 @@ describe('tradeRowsOf', () => {
     )
 
     expect(new Set(ids(rows))).toEqual(new Set(['sale', 'loot', 'settle', 'hunt-sold', 'hunt-zero', 'buy', 'scroll']))
+  })
+
+  // 한 줄로 합치면 아이템으로 찾을 때 하나만 나온다.
+  it('조각과 코어 둘을 모두 판 사냥은 판 아이템마다 한 줄이고, 금액은 그 아이템의 몫이다. 보관한 코어는 줄이 없다', () => {
+    const restore = seedCoreRegions([ULTIMA_POLIS, NEXT_REGION])
+    const cores = [{ itemId: ULTIMA_CORE.id, quantity: 4, price: 12_000_000 }, { itemId: NEXT_CORE.id, quantity: 2, price: 0 }]
+    const rows = tradeRowsOf(
+      [
+        income({ id: 'all', category: 'hunting', hunt: { ...hunt(30, 5_700_000)!, cores } }),
+        income({ id: 'core', category: 'hunting', hunt: { ...hunt(30, null)!, cores: [cores[0]!, { ...cores[1]!, price: null }] } }),
+      ],
+      [],
+    )
+
+    expect(new Set(ids(rows)).size).toBe(4)
+    expect(rows.map((row) => [row.source.kind === 'entry' && row.source.entry.record.id, row.name, row.quantity, row.amountText])).toEqual([
+      ['all', '솔 에르다 조각', '30개', '+1.71억'],
+      ['all', ULTIMA_CORE.name, '4개', '+4,800만'],
+      ['all', NEXT_CORE.name, '2개', '0'],
+      ['core', ULTIMA_CORE.name, '4개', '+4,800만'],
+    ])
+    expect(filterTradeRows(rows, { ...ALL, query: '울티마' }).map((row) => row.name)).toEqual([ULTIMA_CORE.name, ULTIMA_CORE.name])
+    restore()
   })
 
   // 장비 · 장신구는 늘 하나라 개수를 안 보인다. 사냥 기록 줄은 사냥 메소를 빼고 판 조각 몫만 금액이다.
