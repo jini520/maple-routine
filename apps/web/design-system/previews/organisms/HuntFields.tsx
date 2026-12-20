@@ -1,7 +1,7 @@
 import { FRAGMENT_PRICE_QUICK_ADDS, MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { mesoBoostIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
-import { huntingGroundsFor, huntingRegionsForLevel } from '@maple-routine/core/lib/cashbook/hunting-grounds'
+import { huntCores, huntingGroundsFor, huntingRegionsForLevel } from '@maple-routine/core/lib/cashbook/hunting-grounds'
 import {
   MESO_BOOSTS,
   MISSED_MOB_OPTIONS,
@@ -10,15 +10,16 @@ import {
   huntingMesoOf,
   killedMobsOf,
 } from '@maple-routine/core/lib/cashbook/hunting-meso'
-import { huntLootOn, huntLootTable } from '@maple-routine/core/lib/cashbook/hunt-loot'
+import { findHuntLoot, huntLootOn, huntLootTable } from '@maple-routine/core/lib/cashbook/hunt-loot'
+import { FRAGMENT_CELL_ID, type HuntLootCell } from '@maple-routine/core/features/cashbook/hunt-fragments'
 import type { ReactNode } from 'react'
 
 import { FieldCard } from '../../../src/components/organisms/CashbookFields'
 import {
   BoostToggle,
-  FragmentRow,
   GroundOption,
   GroundSummary,
+  HuntLootCells,
   HuntMesoLine,
   HuntModeToggle,
   LootBlock,
@@ -58,7 +59,16 @@ function Form({ children }: { readonly children: ReactNode }) {
   )
 }
 
-const EMPTY_FRAGMENT = { fragmentsText: '', fragmentPriceText: '', setFragments: noop, setFragmentPrice: noop, floor: undefined }
+const EMPTY_CELL = { countText: '', priceText: '', setCount: noop, setPrice: noop, floor: undefined }
+
+/** 안 친 조각 칸과 코어 칸. 코어는 게임 데이터 표의 지역에 붙은 것 전부다 */
+function demoCells(): { readonly fragment: HuntLootCell; readonly cores: readonly HuntLootCell[] } {
+  const fragment = findHuntLoot('sol_erda_fragment')
+  return {
+    fragment: { id: FRAGMENT_CELL_ID, name: fragment?.name ?? '', iconAssetId: fragment?.iconAssetId ?? null, ...EMPTY_CELL },
+    cores: huntCores().map((core) => ({ id: core.itemId, name: core.name, iconAssetId: core.iconAssetId, ...EMPTY_CELL })),
+  }
+}
 
 export const cards = {
   GroundSummary: {
@@ -105,13 +115,21 @@ export const cards = {
       </div>
     ),
   },
-  FragmentRow: {
-    height: 100,
-    render: () => (
-      <Form>
-        <FragmentRow fragment={EMPTY_FRAGMENT} />
-      </Form>
-    ),
+  HuntLootCells: {
+    height: 220,
+    render: () => {
+      const { fragment, cores } = demoCells()
+      return (
+        <div className="flex flex-col gap-3">
+          <Form>
+            <HuntLootCells cells={[fragment]} />
+          </Form>
+          <Form>
+            <HuntLootCells cells={[fragment, ...cores]} />
+          </Form>
+        </div>
+      )
+    },
   },
   HuntMesoLine: {
     height: 100,

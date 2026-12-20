@@ -201,6 +201,13 @@ describe('가계부의 딸린 줄', () => {
     expect(queue()).toEqual([['cashbookEntries', 'cash-2']])
 
     clearQueue()
+    await db.run(`INSERT INTO cashbook_entry_hunt_cores (id, entry_id, item_id, quantity) VALUES ('core-1', 'cash-1', 'i-core', 2)`)
+    expect(queue()).toEqual([['cashbookEntries', 'cash-1']])
+    clearQueue()
+    await db.run(`UPDATE cashbook_entry_hunt_cores SET price_meso = 0 WHERE id = 'core-1'`)
+    expect(queue()).toEqual([['cashbookEntries', 'cash-1']])
+
+    clearQueue()
     await db.run(`UPDATE cashbook_entry_items SET entry_id = 'cash-2' WHERE id = 'item-1'`)
     expect(queue()).toEqual([
       ['cashbookEntries', 'cash-2'],

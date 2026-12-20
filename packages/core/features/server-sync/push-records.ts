@@ -167,6 +167,11 @@ async function cashbookEntryOf(row: Row, owners: RecordOwners): Promise<Row> {
       ocid: typeof use.ocid === 'string' ? nexonIdHashOf(use.ocid) : null,
       fragmentQuantity: use.fragment_quantity,
     })),
+    huntCores: (Array.isArray(row.hunt_cores) ? row.hunt_cores.filter(isRow) : []).map((core) => ({
+      itemId: core.item_id,
+      quantity: core.quantity,
+      priceMeso: core.price_meso,
+    })),
   }
 }
 

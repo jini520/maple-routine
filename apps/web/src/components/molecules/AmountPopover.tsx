@@ -54,7 +54,8 @@ export function AmountPopover({
     >
       <PopoverCaret x={CARET_X} />
       {head ? (
-        <div className="flex items-center gap-2">
+        // 사냥 폼의 반 폭 칸 아래에서는 설명 줄과 읽기가 한 줄에 안 들어간다.
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           {note === undefined ? null : <span className="text-11 text-text-muted">{note}</span>}
           {reading === null ? null : (
             <>

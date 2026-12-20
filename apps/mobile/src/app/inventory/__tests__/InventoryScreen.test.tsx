@@ -30,6 +30,12 @@ jest.mock('@maple-routine/core/features/inventory/load', () => ({
     { accountId: 'maple-a', worldKey: 'bera', mapleIdName: '메이플ID-maple-a', characterName: '단풍줍기', label: '메이플ID-maple-a · 베라' },
   ]),
 }))
+jest.mock('@maple-routine/core/features/cashbook/records', () => ({
+  ...jest.requireActual<typeof import('@maple-routine/core/features/cashbook/records')>('@maple-routine/core/features/cashbook/records'),
+  loadTrackedCharacters: jest.fn(async () => [{ ocid: 'ocid-a', name: '낮잠곰', level: 304, worldKey: 'scania' }]),
+  loadFragmentStorage: jest.fn(async () => 120),
+  loadHuntCoreStorage: jest.fn(async () => ({ 'i-core-ultima': 42 })),
+}))
 jest.mock('@maple-routine/core/features/inventory/actions', () => ({
   loadDropForSale: jest.fn(),
   sellDrop: jest.fn(async () => undefined),
@@ -40,6 +46,7 @@ jest.mock('@maple-routine/core/features/inventory/actions', () => ({
 }))
 
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
+import { seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '@maple-routine/core/__fixtures__/game-data/core-regions'
 import type { BossDropRecord } from '@maple-routine/core/storage/boss-drops'
 import type { InventoryCell } from '@maple-routine/core/features/inventory/cells'
 import type { InventoryView } from '@maple-routine/core/features/inventory/load'
@@ -203,6 +210,23 @@ describe('InventoryScreen', () => {
     for (const row of view.getAllByTestId(/^inventory-add-owner-row-/, { includeHiddenElements: true })) {
       expect(flattenStyle(row.props.style).flexBasis).toBeUndefined()
     }
+  })
+
+  // 사냥 조각과 코어는 같은 판매 시트를 연다. 누른 칸과 다른 분류가 골라져 있으면 한 번 더 눌러야 한다.
+  it.each([
+    ['sol_erda_fragment', 'income-sheet-fragment-storage'],
+    [ULTIMA_CORE.key, `income-sheet-core-storage-${ULTIMA_CORE.key}`],
+  ])('사냥에서 생긴 %s 칸의 판매는 그 아이템의 분류가 골라진 채 열린다', async (itemKey, 보유줄) => {
+    const 되돌리기 = seedCoreRegions([ULTIMA_POLIS])
+    useInventory.mockReturnValue({
+      data: { ...VIEW, cells: [{ kind: 'hunt', itemKey, itemKindKey: 'material', count: 42, ringLevel: null, faceOcid: null, tag: '사냥' }] },
+    })
+    const view = await 열기()
+    await 누르기(view, 'inventory-cell-0')
+    await 누르기(view, '판매')
+
+    expect(view.getByTestId(보유줄)).toBeTruthy()
+    되돌리기()
   })
 
   it('탭을 고르면 그 종류의 칸만 선다', async () => {

@@ -6,7 +6,7 @@ import { dropPayoutMeso } from '../../lib/drop/drop-price'
 import type { BossDropRecord } from '../../storage/boss-drops'
 import type { IncomeRecord } from '../../storage/income'
 import type { SpendRecord } from '../../storage/spend'
-import { incomeMesoOf, spendMesoOf, type ManualDayRecord } from '../cashbook/records'
+import { incomeMesoOf, spendMesoOf, type HuntSale, type ManualDayRecord } from '../cashbook/records'
 import type { TradeRow } from './rows'
 
 export interface TradeDetailCell {
@@ -39,8 +39,6 @@ function perUnit(total: number, quantity: number | null): number {
 function incomeCells(record: IncomeRecord): TradeDetailCell[] {
   const gross = (record.mesoAmount ?? 0) + (record.saleFeeMeso ?? 0)
   switch (record.category) {
-    case 'hunting':
-      return [meso('개당 가격', record.hunt?.fragmentPrice ?? 0)]
     case 'item_sale': {
       // 장비는 하나라 판매 대금을 친다. 인벤토리에서 판 기타 조각은 그 시트처럼 개당 가격이다.
       const equipment = (record.itemKind ?? 'equipment') === 'equipment'
@@ -74,12 +72,13 @@ function spendCells(record: SpendRecord): TradeDetailCell[] {
   return [meso(label, perUnit(total, record.quantity))]
 }
 
-function entryDetail(entry: ManualDayRecord, title: string): TradeDetail {
+/** @param huntSale 사냥 기록에서 그 줄이 판 조각이나 코어. 기록 금액에는 사냥 메소가 들어 있어 이것의 몫만 보인다 */
+function entryDetail(entry: ManualDayRecord, title: string, huntSale: HuntSale | undefined): TradeDetail {
+  if (huntSale !== undefined) {
+    return { title, cells: [meso('개당 가격', huntSale.price)], amount: { value: huntSale.quantity * huntSale.price, unit: '메소' } }
+  }
   if (entry.kind === 'income') {
-    const record = entry.record
-    const hunt = record.category === 'hunting' ? record.hunt : null
-    const value = hunt !== null ? hunt.fragments * (hunt.fragmentPrice ?? 0) : incomeMesoOf(record)
-    return { title, cells: incomeCells(record), amount: { value, unit: '메소' } }
+    return { title, cells: incomeCells(entry.record), amount: { value: incomeMesoOf(entry.record), unit: '메소' } }
   }
   const record = entry.record
   return {
@@ -113,6 +112,6 @@ function dropDetail(drop: BossDropRecord, title: string): TradeDetail {
 /** 머리의 기록 이름은 줄 둘째 줄의 경로 이름과 같다. 줄과 시트가 같은 기록으로 읽히게 한다. */
 export function tradeDetailOf(row: TradeRow): TradeDetail {
   return row.source.kind === 'entry'
-    ? entryDetail(row.source.entry, row.originName)
+    ? entryDetail(row.source.entry, row.originName, row.source.huntSale)
     : dropDetail(row.source.drop, row.originName)
 }

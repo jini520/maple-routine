@@ -5,14 +5,19 @@
  */
 import fc from 'fast-check'
 
+import { NEXT_CORE, NEXT_REGION, seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '../../../__fixtures__/game-data/core-regions'
 import { allocateHexaStorage } from '../../../lib/cashbook/hexa-matrix'
 import { recordCharacterAccounts } from '../../character-accounts'
 import { saveCharacterProfile } from '../../character-profiles'
-import { FragmentShortageError, readFragmentMoves } from '../../fragment-ledger'
+import { CoreShortageError, FragmentShortageError, readFragmentMoves } from '../../fragment-ledger'
 import { getHuntFragmentFloor } from '../../fragment-moves'
 import {
   deleteIncomeRecord,
+  getBulkFeeIncomeRecords,
   getFragmentStorage,
+  getHuntCoreFloors,
+  getHuntCoreStorage,
+  getHuntCoreTotals,
   getIncomeRecordsBetween,
   insertIncomeRecord,
   updateIncomeRecord,
@@ -273,6 +278,93 @@ describe('getHuntFragmentFloor: 사냥 기록의 최소 개수', () => {
     await expect(getHuntFragmentFloor((await incomeOf('hunt-a'))!, ONLY_SELF)).resolves.toBe(20)
     await expect(getHuntFragmentFloor(sold, ONLY_SELF)).resolves.toBe(0)
     await expect(getHuntFragmentFloor(hunt('hunt-new', 'a', '2026-09-20', 10), ONLY_SELF)).resolves.toBe(0)
+  })
+})
+
+describe('코어 장부', () => {
+  let restore = (): void => {}
+  beforeEach(() => {
+    restore = seedCoreRegions([ULTIMA_POLIS, NEXT_REGION])
+  })
+  afterEach(() => restore())
+
+  /** 조각과 코어를 함께 얻은 사냥. 코어 가격을 안 적으면 그 코어가 캐릭터 보관이 된다. */
+  function coreHunt(
+    id: string,
+    ocid: string,
+    earnedOn: string,
+    cores: { itemId: string; quantity: number; price: number | null }[],
+    fragments = 0,
+  ): IncomeRecord {
+    return { ...hunt(id, ocid, earnedOn, fragments), hunt: { mode: 'manual', typedMeso: 0, sojae: 1, fragments, fragmentPrice: null, cores } }
+  }
+
+  /** 사냥 전리품 판매에서 판 코어. */
+  function coreSale(id: string, ocid: string, earnedOn: string, itemKey: string, quantity: number): IncomeRecord {
+    return { ...hunt(id, ocid, earnedOn, 0), category: 'hunt_loot_sale', itemKey, mesoAmount: quantity * 1_000_000, quantity, hunt: null }
+  }
+
+  const kept = (itemId: string, quantity: number) => ({ itemId, quantity, price: null })
+
+  it('코어를 여럿 적은 기록을 낮은 지역의 코어부터 읽고, 고치면 코어 줄을 갈아 끼운다', async () => {
+    await insertIncomeRecord(coreHunt('h', 'a', '2026-09-01', [kept(NEXT_CORE.id, 2), { itemId: ULTIMA_CORE.id, quantity: 3, price: 0 }]))
+    expect((await incomeOf('h'))?.hunt?.cores).toEqual([{ itemId: ULTIMA_CORE.id, quantity: 3, price: 0 }, kept(NEXT_CORE.id, 2)])
+
+    await updateIncomeRecord(coreHunt('h', 'a', '2026-09-01', [kept(ULTIMA_CORE.id, 5)]))
+    expect((await incomeOf('h'))?.hunt?.cores).toEqual([kept(ULTIMA_CORE.id, 5)])
+
+    await updateIncomeRecord(hunt('h', 'a', '2026-09-01', 0))
+    expect((await incomeOf('h'))?.hunt).not.toHaveProperty('cores')
+  })
+
+  it('보관을 캐릭터 · 코어마다 따로 세고 조각 보관과 섞지 않는다. 가격을 적은 코어와 다른 전리품 판매는 세지 않는다', async () => {
+    await insertIncomeRecord(coreHunt('a1', 'a', '2026-09-01', [kept(ULTIMA_CORE.id, 4), kept(NEXT_CORE.id, 1)], 30))
+    await insertIncomeRecord(coreHunt('a2', 'a', '2026-09-05', [{ itemId: ULTIMA_CORE.id, quantity: 9, price: 5_000_000 }]))
+    await insertIncomeRecord(coreHunt('b1', 'b', '2026-09-03', [kept(ULTIMA_CORE.id, 7)]))
+    await insertIncomeRecord(coreSale('s1', 'a', '2026-09-10', ULTIMA_CORE.key, 3))
+    await insertIncomeRecord(coreSale('s2', 'a', '2026-09-10', 'reindeer_milk', 50))
+
+    await expect(getHuntCoreStorage('a', '2026-09-10')).resolves.toEqual({ [ULTIMA_CORE.id]: 1, [NEXT_CORE.id]: 1 })
+    // 고쳐 여는 판매의 몫을 빼야 그 판매의 상한이 자기 몫을 포함한다.
+    await expect(getHuntCoreStorage('a', '2026-09-10', 's1')).resolves.toEqual({ [ULTIMA_CORE.id]: 4, [NEXT_CORE.id]: 1 })
+    await expect(getHuntCoreStorage('b', '2026-09-02')).resolves.toEqual({ [ULTIMA_CORE.id]: 0 })
+    await expect(getHuntCoreStorage('c', '2026-09-10')).resolves.toEqual({})
+    await expect(getFragmentStorage('a', '2026-09-10')).resolves.toBe(30)
+    await expect(getHuntCoreTotals('2026-09-10')).resolves.toEqual([
+      { itemId: ULTIMA_CORE.id, quantity: 8 },
+      { itemId: NEXT_CORE.id, quantity: 1 },
+    ])
+  })
+
+  it('판 개수 아래로 줄이는 고치기와 지우기는 던지고 아무것도 바꾸지 않는다. 최소 개수로는 저장된다', async () => {
+    await insertIncomeRecord(coreHunt('h', 'a', '2026-09-01', [kept(ULTIMA_CORE.id, 10), kept(NEXT_CORE.id, 2)], 20))
+    await insertIncomeRecord(coreSale('s', 'a', '2026-09-02', ULTIMA_CORE.key, 4))
+    const stored = (await incomeOf('h'))!
+
+    await expect(getHuntCoreFloors(stored)).resolves.toEqual({ [ULTIMA_CORE.id]: 4, [NEXT_CORE.id]: 0 })
+    await expect(updateIncomeRecord(coreHunt('h', 'a', '2026-09-01', [kept(ULTIMA_CORE.id, 3)], 20))).rejects.toBeInstanceOf(CoreShortageError)
+    await expect(deleteIncomeRecord('h')).rejects.toBeInstanceOf(CoreShortageError)
+    // 판 날보다 늦은 날로 옮겨도 판 날에는 코어가 없다.
+    await expect(updateIncomeRecord({ ...stored, earnedOn: '2026-09-03' })).rejects.toBeInstanceOf(CoreShortageError)
+    expect(await incomeOf('h')).toEqual(stored)
+
+    await updateIncomeRecord(coreHunt('h', 'a', '2026-09-01', [kept(ULTIMA_CORE.id, 4)], 0))
+    await expect(getHuntCoreStorage('a', '2026-09-02')).resolves.toEqual({ [ULTIMA_CORE.id]: 0 })
+  })
+
+  it('보유보다 많이 파는 판매는 던지고, 조각과 코어가 함께 모자라면 조각의 실패를 던진다', async () => {
+    await insertIncomeRecord(coreHunt('h', 'a', '2026-09-01', [kept(ULTIMA_CORE.id, 2)], 10))
+    await expect(insertIncomeRecord(coreSale('s', 'a', '2026-09-02', ULTIMA_CORE.key, 3))).rejects.toBeInstanceOf(CoreShortageError)
+
+    await insertIncomeRecord(coreSale('s', 'a', '2026-09-02', ULTIMA_CORE.key, 2))
+    await insertIncomeRecord(settle('f', 'a', '2026-09-02', 10))
+    await expect(deleteIncomeRecord('h')).rejects.toBeInstanceOf(FragmentShortageError)
+  })
+
+  it('조각 없이 코어만 판 사냥도 수수료를 한 번에 채울 기록에 든다', async () => {
+    await insertIncomeRecord(coreHunt('sold', 'a', '2026-09-01', [{ itemId: ULTIMA_CORE.id, quantity: 1, price: 5_000_000 }]))
+    await insertIncomeRecord(coreHunt('kept', 'a', '2026-09-01', [kept(ULTIMA_CORE.id, 1)]))
+    expect((await getBulkFeeIncomeRecords()).map((record) => record.id)).toEqual(['sold'])
   })
 })
 

@@ -1,9 +1,11 @@
 /**
  * 거래 내역의 줄 · 필터 · 날짜 묶음. 가계부 기록과 판 드롭에서 아이템을 사고판 것만 골라 기록 하나를 한 줄로 세운다.
+ * 사냥 기록 하나에서 바로 판 조각과 코어만 아이템마다 한 줄이다. 한 줄로 합치면 아이템으로 찾을 때 하나만 나온다.
  * 이름 · 그림 · 금액은 가계부 하루 목록과 같은 함수에서 낸다. 같은 기록이 두 화면에서 다르게 보이면 안 되기 때문이다.
  */
-import { solErdaFragmentIcon, dropItemIconOf } from '../../lib/assets/asset-lookup'
+import { dropItemIconOf, getAssetImage, solErdaFragmentIcon } from '../../lib/assets/asset-lookup'
 import { formatDayLabel, formatMonthDay, getAdjacentMonthKey, monthBounds, monthKeyOf } from '../../lib/calendar'
+import { findHuntCore } from '../../lib/cashbook/hunting-grounds'
 import { formatMesoSigned } from '../../lib/cashbook/meso-compact'
 import { compareByName } from '../../lib/character-order'
 import { dropItemNameOf } from '../../lib/drop/drop-items'
@@ -15,13 +17,16 @@ import type { ImageAssetRef } from '../../types/image-asset'
 import {
   autoRecordTitleOf,
   dropTradeQuantityOf,
+  huntSalesOf,
   incomeMesoOf,
   recordCardOf,
   recordCashOf,
   spendMesoOf,
   tradeLineOf,
   type DatedSoldDrop,
+  type HuntSale,
   type ManualDayRecord,
+  type TradeLine,
 } from '../cashbook/records'
 import { recordIconOf } from '../cashbook/row-icon'
 import { dropItemKindOf } from '../inventory/cells'
@@ -33,7 +38,8 @@ export type TradeOwner = { kind: 'character'; ocid: string } | { kind: 'account'
 
 /** 줄이 나온 기록. `거래로 이동` 이 이것으로 가계부에서 열 것을 고른다 */
 export type TradeSource =
-  | { kind: 'entry'; entry: ManualDayRecord }
+  /** `huntSale` 은 사냥 기록에서 이 줄이 판 것 */
+  | { kind: 'entry'; entry: ManualDayRecord; huntSale?: HuntSale }
   | { kind: 'drop'; drop: BossDropRecord; characterName: string }
 
 /** 판 드롭과 그 드롭을 가진 캐릭터의 이름. */
@@ -42,7 +48,7 @@ export interface TradeDrop extends DatedSoldDrop {
 }
 
 export interface TradeRow {
-  /** 손입력은 기록 id, 드롭은 `drop:{dropRecordId}` */
+  /** 손입력은 기록 id(사냥에서 판 코어는 뒤에 아이템 줄 id 가 붙는다), 드롭은 `drop:{dropRecordId}` */
   key: string
   dateKey: string
   side: TradeSide
@@ -96,28 +102,43 @@ function cashText(cash: number, sign: '+' | '−'): string {
   return `${cash === 0 ? '' : sign}${cash.toLocaleString()}원`
 }
 
-function entryRowOf(entry: ManualDayRecord): TradeRow | null {
+/** 사냥 기록 금액에는 사냥 메소가 들어 있어, 줄마다 판 아이템의 몫만 센다. */
+function huntSaleRowOf(entry: ManualDayRecord, sale: HuntSale): TradeRow {
+  const line = { name: sale.name, quantity: `${sale.quantity.toLocaleString()}개`, searchable: true }
+  const row = entryRowOf(entry, line)
+  return {
+    ...row,
+    key: sale.itemId === null ? row.key : `${row.key}:${sale.itemId}`,
+    icon: sale.itemId === null ? solErdaFragmentIcon() : getAssetImage(findHuntCore(sale.itemId)?.iconAssetId),
+    amountText: formatMesoSigned(sale.quantity * sale.price, '+'),
+    source: { kind: 'entry', entry, huntSale: sale },
+  }
+}
+
+function entryRowsOf(entry: ManualDayRecord): TradeRow[] {
+  if (entry.kind === 'income' && entry.record.category === 'hunting') {
+    return huntSalesOf(entry.record).map((sale) => huntSaleRowOf(entry, sale))
+  }
   const line = tradeLineOf(entry)
-  if (line === null) return null
+  return line === null ? [] : [entryRowOf(entry, line)]
+}
+
+function entryRowOf(entry: ManualDayRecord, line: TradeLine): TradeRow {
   const sale = entry.kind === 'income'
   const sign = sale ? '+' : '−'
   const record = entry.record
-  // 사냥 기록의 금액에는 사냥 메소가 들어 있어, 판 조각의 몫만 센다.
-  const huntDetail = entry.kind === 'income' && entry.record.category === 'hunting' ? entry.record.hunt : null
   const cash = recordCashOf(entry)
   const amountText =
-    huntDetail !== null
-      ? formatMesoSigned(huntDetail.fragments * (huntDetail.fragmentPrice ?? 0), '+')
-      : cash !== null
-        ? cashText(cash, sign)
-        : formatMesoSigned(entry.kind === 'income' ? incomeMesoOf(entry.record) : spendMesoOf(entry.record), sign)
+    cash !== null
+      ? cashText(cash, sign)
+      : formatMesoSigned(entry.kind === 'income' ? incomeMesoOf(entry.record) : spendMesoOf(entry.record), sign)
   return {
     key: record.id,
     dateKey: entry.kind === 'income' ? entry.record.earnedOn : entry.record.spentOn,
     side: sale ? 'sale' : 'purchase',
     name: line.name,
     quantity: line.quantity,
-    icon: huntDetail !== null ? solErdaFragmentIcon() : recordIconOf(entry),
+    icon: recordIconOf(entry),
     owner: ownerOfRecord(record),
     ownerName: entry.characterName,
     originName: recordCardOf({ ...entry, characterName: '' }).title,
@@ -162,10 +183,7 @@ export function tradeOwnerLineOf(row: TradeRow): string {
 /** 아이템을 사고판 기록의 줄. 최신 날짜가 위이고, 같은 날은 나중에 적은 기록이 위다. */
 export function tradeRowsOf(entries: readonly ManualDayRecord[], drops: readonly TradeDrop[]): TradeRow[] {
   const rows = [
-    ...entries.flatMap((entry) => {
-      const row = entryRowOf(entry)
-      return row === null ? [] : [row]
-    }),
+    ...entries.flatMap(entryRowsOf),
     ...drops.map(dropRowOf),
   ]
   return rows.sort((left, right) =>

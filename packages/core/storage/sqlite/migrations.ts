@@ -32,6 +32,7 @@ import { BOSS_DIFFICULTIES, type BossDifficulty } from '../../types/scheduler'
 import { incomeEntryOf, spendEntryOf } from '../cashbook-entry-shape'
 import type { HuntingIncomeDetail, IncomeRecord } from '../income'
 import type { SqliteDbConnection } from '../ports'
+import { getServerSyncCursors, setServerSyncCursors } from '../server-sync-cursors'
 import type { SpendRecord } from '../spend'
 import { BOSS_DROP_RECORDS_BODY, BOSS_KEYED_TABLES } from './boss-tables'
 import { UNCONVERTED_CASHBOOK_ENTRY_FRAGMENT_USES_BODY } from './cashbook-tables'
@@ -48,7 +49,7 @@ import {
 import { NEW_UUID_SQL } from './uuid'
 
 /** 이 앱의 마지막 DB 버전. 새 기기는 곧바로 이 값이 된다. */
-export const DB_VERSION = 23
+export const DB_VERSION = 24
 
 /**
  * 분류와 항목 이름을 바꾸며 옛 기록을 옮기던 문장들. 버전 1 이 한 번 돌린다.
@@ -935,6 +936,19 @@ async function dropLegacyTables(db: SqliteDbConnection): Promise<void> {
   for (const table of LEGACY_TABLE_NAMES) await db.execute(`DROP TABLE IF EXISTS ${table}`)
 }
 
+/**
+ * 메이플 ID 의 받기 번호를 0 으로 되돌려 서버의 기록을 한 번 처음부터 다시 받게 한다. 코어를 모르던 앱이 받은 기록에는 코어가 빠져 있고
+ * 번호는 이미 지나가 다시 오지 않는다. 코어 줄 표가 없는 DB 는 기기 변환 전이라 서버에서 받은 적이 없다.
+ */
+async function pullRecordsAgain(db: SqliteDbConnection): Promise<void> {
+  const { values } = await db.query(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'cashbook_entry_hunt_cores'`)
+  if ((values ?? []).length === 0) return
+  const cursors = await getServerSyncCursors()
+  const hashes = Object.keys(cursors.mapleIds)
+  if (hashes.length === 0) return
+  await setServerSyncCursors({ ...cursors, mapleIds: Object.fromEntries(hashes.map((hash) => [hash, 0])) })
+}
+
 const STEPS: ReadonlyArray<(db: SqliteDbConnection) => Promise<void>> = [
   async (db) => {
     for (const statement of LEGACY_NAME_MIGRATIONS) await db.execute(statement)
@@ -961,6 +975,7 @@ const STEPS: ReadonlyArray<(db: SqliteDbConnection) => Promise<void>> = [
   addFragmentUseSources,
   addCashbookMemo,
   dropLegacyTables,
+  pullRecordsAgain,
 ]
 
 /** 옛 표 여섯을 지우는 버전. 이 버전 전 DB 만 옛 표를 만든다. */

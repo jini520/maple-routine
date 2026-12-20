@@ -1,3 +1,4 @@
+import { NEXT_CORE, NEXT_REGION, seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '../../../__fixtures__/game-data/core-regions'
 import type { DayRecord } from '../../cashbook/records'
 import type { HuntingCalculatorDetail, IncomeRecord } from '../../../storage/income'
 import type { SpendRecord } from '../../../storage/spend'
@@ -661,6 +662,51 @@ describe('사냥 기록의 조각 판매 대금', () => {
         ],
       },
     ])
+  })
+
+  // 기록에는 뗀 수수료의 합만 남는다. 아이템마다 다시 세지 않으면 조각과 코어의 몫이 갈리지 않는다.
+  it('바로 판 코어는 사냥 메소에서 빼고 아이템마다 나눈다. 같은 코어의 전리품 판매와 합쳐지고, 사냥 수입 카드에서는 전리품 판매다', () => {
+    const restore = seedCoreRegions([ULTIMA_POLIS, NEXT_REGION])
+    const byDate = {
+      '2026-09-24': [
+        income(null, '', {
+          category: 'hunting',
+          // 700 + (333 − 9) + (333 − 9) + (666 − 19)
+          mesoAmount: 1_995,
+          saleFeePercent: 3,
+          saleFeeMeso: 37,
+          hunt: {
+            mode: 'manual', typedMeso: 700, sojae: 1, fragments: 1, fragmentPrice: 333,
+            cores: [
+              { itemId: ULTIMA_CORE.id, quantity: 1, price: 333 },
+              { itemId: NEXT_CORE.id, quantity: 2, price: 333 },
+            ],
+          },
+        }),
+        // 조각과 한 코어를 보관한 사냥
+        income(null, '', {
+          category: 'hunting',
+          mesoAmount: 110,
+          hunt: {
+            mode: 'manual', typedMeso: 100, sojae: 1, fragments: 5, fragmentPrice: null,
+            cores: [
+              { itemId: ULTIMA_CORE.id, quantity: 3, price: null },
+              { itemId: NEXT_CORE.id, quantity: 1, price: 10 },
+            ],
+          },
+        }),
+        income(null, '', { category: 'hunt_loot_sale', itemKey: ULTIMA_CORE.key, mesoAmount: 1_000, quantity: 1 }),
+      ],
+    }
+    const [hunting] = categoryTotalsBetween(byDate, WEEK, 'income')
+    expect(hunting?.parts).toEqual([
+      { key: `hunt_loot:${ULTIMA_CORE.key}`, name: ULTIMA_CORE.name, meso: 1_324 },
+      { key: 'hunting_meso', name: '사냥 메소', meso: 800 },
+      { key: `hunt_loot:${NEXT_CORE.key}`, name: NEXT_CORE.name, meso: 657 },
+      { key: 'sol_erda_fragment', name: '솔 에르다 조각', meso: 324 },
+    ])
+    expect(huntTotalsBetween(byDate, WEEK, [])).toMatchObject({ huntMeso: 800, fragmentSaleMeso: 324, lootSaleMeso: 1_981, totalMeso: 3_105 })
+    restore()
   })
 })
 

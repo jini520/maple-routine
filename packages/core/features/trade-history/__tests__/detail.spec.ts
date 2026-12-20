@@ -1,4 +1,5 @@
 // 거래 내역 상세 시트의 칸. 그 기록을 적은 폼의 금액 칸과 같은 이름 · 값을 읽기 전용으로 보인다.
+import { seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '../../../__fixtures__/game-data/core-regions'
 import type { ManualDayRecord } from '../../cashbook/records'
 import type { BossDropRecord } from '../../../storage/boss-drops'
 import type { IncomeRecord } from '../../../storage/income'
@@ -77,6 +78,18 @@ describe('tradeDetailOf', () => {
 
     expect(detail.cells).toEqual([{ label: '개당 가격', value: '5,700,000', unit: '메소' }])
     expect(detail.amount).toEqual({ value: 171_000_000, unit: '메소' })
+  })
+
+  it('사냥 기록의 코어 판매는 그 코어의 개당 가격과 코어 몫 금액이다', () => {
+    const restore = seedCoreRegions([ULTIMA_POLIS])
+    const cores = [{ itemId: ULTIMA_CORE.id, quantity: 4, price: 12_000_000 }]
+    const detail = tradeDetailOf(
+      only([income({ id: 'hunt', category: 'hunting', hunt: { mode: 'manual', typedMeso: 1, sojae: 1, fragments: 30, fragmentPrice: null, cores } })]),
+    )
+
+    expect(detail.cells).toEqual([{ label: '개당 가격', value: '12,000,000', unit: '메소' }])
+    expect(detail.amount).toEqual({ value: 48_000_000, unit: '메소' })
+    restore()
   })
 
   // 드롭은 가격 입력 카드의 판매 가격 · 분배 · 수수료다.

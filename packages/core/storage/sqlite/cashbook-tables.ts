@@ -1,5 +1,5 @@
 /**
- * 가계부 손입력 기록의 표 여섯과 인벤토리 표의 본문. 두 무리다.
+ * 가계부 손입력 기록의 표와 인벤토리 표의 본문. 두 무리다.
  *
  * 1. 1.1.0 기기 변환 전의 표(`UNCONVERTED_…`). 버전 15 가 옛 `spend_records` · `income_records` 를 이 모양으로 옮겼다. 변환 전
  *    DB 를 열 때와 앞 버전 이관이 쓴다. 변환이 2 로 옮긴 뒤 지운다.
@@ -304,6 +304,21 @@ export const CASHBOOK_ENTRY_FRAGMENT_USES_BODY = `(
     fragment_quantity INTEGER NOT NULL,
     CHECK ((fragment_source = 'hunt') = (ocid IS NOT NULL)),
     UNIQUE (entry_id, fragment_source, ocid)
+  )`
+
+/**
+ * 사냥 기록에서 얻은 어센틱코어를 코어마다 한 줄. 직접 입력은 한 기록에 코어를 여럿 적을 수 있어 사냥 입력 표와 따로 둔다. 서버의 같은
+ * 이름 표와 칸이 같다.
+ */
+export const CASHBOOK_ENTRY_HUNT_CORES_BODY = `(
+    id TEXT NOT NULL PRIMARY KEY,
+    entry_id TEXT NOT NULL REFERENCES cashbook_entries(id) ON DELETE CASCADE,
+    -- 코어의 아이템 줄 id.
+    item_id TEXT NOT NULL,
+    quantity INTEGER NOT NULL CHECK (quantity >= 1),
+    -- 개당 가격. NULL 은 캐릭터 · 코어마다 세는 보관이고 0 은 0 메소에 판 것이다.
+    price_meso INTEGER,
+    UNIQUE (entry_id, item_id)
   )`
 
 /**

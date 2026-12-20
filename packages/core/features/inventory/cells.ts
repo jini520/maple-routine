@@ -1,7 +1,8 @@
 /**
- * 인벤토리 격자의 칸. 미입력 보스 드롭 · 사냥 조각 · 넣은 아이템을 게임 인벤토리처럼 아이템 칸으로 세운다.
+ * 인벤토리 격자의 칸. 미입력 보스 드롭 · 사냥 조각과 코어 · 넣은 아이템을 게임 인벤토리처럼 아이템 칸으로 세운다.
  */
 import { ITEM_KIND_KEYS, itemKindNameOf, type ItemKindKey } from '../../lib/cashbook/categories'
+import { findHuntCore } from '../../lib/cashbook/hunting-grounds'
 import type { BossDropRecord } from '../../storage/boss-drops'
 import { SOL_ERDA_FRAGMENT_ITEM_KEY, type InventoryItem } from '../../storage/inventory'
 import { catalogKindOf } from './catalog'
@@ -15,7 +16,7 @@ interface CellBase {
   ringLevel: number | null
   /** 칸 왼쪽 위의 얼굴. 보스 드롭은 드롭을 가진 캐릭터, 넣은 아이템은 그 메이플 ID · 월드의 대표 캐릭터 */
   faceOcid: string | null
-  /** 칸 오른쪽 위의 경로 글자. 솔 에르다 조각만 `사냥` · `기타` 로 가른다 */
+  /** 칸 오른쪽 위의 경로 글자. 솔 에르다 조각은 `사냥` · `기타` 로 가르고, 사냥에서 얻은 코어는 `사냥` 이다 */
   tag: '사냥' | '기타' | null
 }
 
@@ -40,11 +41,11 @@ export function cellsOfInventoryTab(cells: readonly InventoryCell[], tab: Invent
   return tab === 'all' ? cells : cells.filter((cell) => cell.itemKindKey === tab)
 }
 
-/** 칸 하나의 key. 같은 아이템의 칸이 여럿이어도 드롭 기록 · 넣은 줄마다 다르다. 사냥 조각은 늘 한 칸이다 */
+/** 칸 하나의 key. 같은 아이템의 칸이 여럿이어도 드롭 기록 · 넣은 줄마다 다르다. 사냥 조각과 코어는 아이템마다 한 칸이다 */
 export function inventoryCellKeyOf(cell: InventoryCell): string {
   if (cell.kind === 'drop') return `drop-${cell.drop.dropRecordId}`
   if (cell.kind === 'item') return `item-${cell.item.id}`
-  return 'hunt'
+  return `hunt-${cell.itemKey}`
 }
 
 /** 팝오버의 글자. 칸에 따라 다르다. 장비는 늘 하나라 고칠 개수가 없어 `수정` 이 없다. */
@@ -73,16 +74,22 @@ function itemKindOf(key: string): ItemKindKey {
   return (ITEM_KIND_KEYS as readonly string[]).includes(key) ? (key as ItemKindKey) : 'etc'
 }
 
+function huntCellOf(itemKey: string, itemKindKey: ItemKindKey, count: number): InventoryCell {
+  return { kind: 'hunt', itemKey, itemKindKey, count, ringLevel: null, faceOcid: null, tag: '사냥' }
+}
+
 /**
  * 격자의 칸 차례. 종류는 장비 · 소비 · 기타 · 캐시 차례이고, 같은 종류 안에서는 같은 아이템의 칸이 붙어 선다. 아이템끼리는
- * 처음 나온 차례(보스 드롭 · 사냥 조각 · 넣은 아이템)다.
+ * 처음 나온 차례(보스 드롭 · 사냥 조각과 코어 · 넣은 아이템)다.
  *
  * @param input.huntFragments 보유가 1개 이상인 캐릭터의 사냥 조각 합
+ * @param input.huntCores 코어마다 같은 합. 낮은 지역의 코어가 먼저다
  * @param input.faceOf 넣은 아이템의 메이플 ID · 월드에 얼굴을 보일 캐릭터
  */
 export function buildInventoryCells(input: {
   pendingDrops: readonly BossDropRecord[]
   huntFragments: number
+  huntCores: readonly { readonly itemId: string; readonly quantity: number }[]
   items: readonly InventoryItem[]
   faceOf: (accountId: string, worldKey: string) => string | null
 }): InventoryCell[] {
@@ -101,19 +108,11 @@ export function buildInventoryCells(input: {
           tag: null,
         }),
       ),
-    ...(input.huntFragments > 0
-      ? [
-          {
-            kind: 'hunt',
-            itemKey: SOL_ERDA_FRAGMENT_ITEM_KEY,
-            itemKindKey: 'etc',
-            count: input.huntFragments,
-            ringLevel: null,
-            faceOcid: null,
-            tag: '사냥',
-          } satisfies InventoryCell,
-        ]
-      : []),
+    ...(input.huntFragments > 0 ? [huntCellOf(SOL_ERDA_FRAGMENT_ITEM_KEY, 'etc', input.huntFragments)] : []),
+    ...input.huntCores.flatMap(({ itemId, quantity }) => {
+      const core = findHuntCore(itemId)
+      return core === null ? [] : [huntCellOf(core.key, catalogKindOf(core.key) ?? 'etc', quantity)]
+    }),
     ...input.items
       .filter((item) => item.remaining > 0)
       .map(

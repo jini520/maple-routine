@@ -3,7 +3,7 @@
  *
  * 고른 값은 알약이 아니라 다른 칸의 값과 같은 글자다. 안 골랐으면 그 자리에 자리표시자가 선다.
  */
-import { act, fireEvent } from '@testing-library/react-native'
+import { act, fireEvent, within } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { SelectRow } from '../sheet-fields'
@@ -64,7 +64,7 @@ describe('SelectRow', () => {
 describe('SelectRow 의 아이콘 · 레벨 · 보유', () => {
   const 엠블럼 = { uri: 'file:///worlds/scania.png', width: 16, height: 16 }
   const decorOf = (value: string) =>
-    value === 'ocid-1' ? { icon: 엠블럼, iconSize: 16, level: 294, listNote: '보유 120개' } : { icon: null, iconSize: 16 }
+    value === 'ocid-1' ? { icon: 엠블럼, iconSize: 16, level: 294, listNotes: [{ id: 'fragment', name: '솔 에르다 조각', iconAssetId: null, text: '42개', widest: '120개' }] } : { icon: null, iconSize: 16 }
 
   async function 꾸민줄(selected: string | null) {
     const view = await renderOverlay(
@@ -97,7 +97,7 @@ describe('SelectRow 의 아이콘 · 레벨 · 보유', () => {
   it('`보유` 는 목록 줄에만 서고 닫힌 줄에는 없다', async () => {
     const view = await 꾸민줄('ocid-1')
 
-    expect(view.getByTestId('row-option-ocid-1-note')).toHaveTextContent('보유 120개')
+    expect(within(view.getByTestId('row-option-ocid-1-note')).getByLabelText('솔 에르다 조각 42개')).toBeTruthy()
     expect(view.queryByTestId('row-value-note')).toBeNull()
   })
 

@@ -11,7 +11,8 @@
  * 배지는 여러 원천을 읽어 합칠 때 붙는 뷰 모델의 값이지 컬럼이 아니다.
  */
 import type { IncomeCategoryKey, ItemKindKey } from '../lib/cashbook/categories'
-import type { UnionTier } from '../lib/cashbook/hunting-meso'
+import { sortHuntCores } from '../lib/cashbook/hunting-grounds'
+import type { HuntCoreAmount, UnionTier } from '../lib/cashbook/hunting-meso'
 import type { FeePercent } from '../lib/cashbook/item-split'
 import {
   categorySql,
@@ -26,7 +27,7 @@ import {
 import { availableFragmentsOn } from '../lib/cashbook/fragment-ledger'
 import type { EntryExchange, OtherFragmentUse } from './cashbook-entries'
 import { incomeEntryOf, incomeRecordOf } from './cashbook-entry-shape'
-import { readFragmentMoves, writeCheckingFragments, type StoredFragmentMove } from './fragment-ledger'
+import { readCoreMoves, readFragmentMoves, writeCheckingFragments, type StoredCoreMove, type StoredFragmentMove } from './fragment-ledger'
 import { moveHexaAfterWrite, type HexaSources } from './fragment-moves'
 import type { SqliteDbConnection } from './ports'
 import { notifyAfterBatch } from './record-revision-batch'
@@ -155,6 +156,8 @@ export interface HuntingManualDetail {
   fragments: number
   /** 조각 개당 메소. `null` 이면 가격을 안 적었고 조각 값이 합계에 없으며 개수가 그 캐릭터의 보관에 든다. */
   fragmentPrice: number | null
+  /** 얻은 코어. 개수가 1 이상인 코어만 들고, 코어가 없는 기록은 칸이 없다. 한 기록에 여럿일 수 있다. */
+  cores?: readonly HuntCoreAmount[]
 }
 
 /** 계산기로 적은 사냥. 계산에 쓴 입력 한 벌이고 일곱이 **함께 있거나 함께 없다**. */
@@ -192,6 +195,8 @@ export interface HuntingCalculatorDetail {
   mesoRate: number
   /** 유니온의 부 단계. 칸이 `NULL` 인 옛 행은 3단계다(그동안 사냥 전체에 걸렸다). */
   unionTier: UnionTier
+  /** 얻은 코어. 직접 입력과 같은 뜻이고, 고른 지역의 코어 하나까지다. */
+  cores?: readonly HuntCoreAmount[]
 }
 
 /**
@@ -223,7 +228,7 @@ export function bumpIncomeRecordsRevision(): void {
   notifyAfterBatch(notifyRevisionListeners)
 }
 
-/** 조각 장부를 모자라게 하면 던진다(`FragmentShortageError`). 넣기 · 고치기 · 지우기가 모두 같다. */
+/** 조각이나 코어 장부를 모자라게 하면 던진다(`FragmentShortageError` · `CoreShortageError`). 넣기 · 고치기 · 지우기가 모두 같다. */
 export async function insertIncomeRecord(record: IncomeRecord): Promise<void> {
   const db = await getBossProfitDb()
   await inTransaction(db, () => writeCheckingFragments(db, () => insertEntry(db, incomeEntryOf(record))))
@@ -348,7 +353,7 @@ export async function updateIncomeSaleFees(updates: readonly IncomeSaleFeeUpdate
 }
 
 /**
- * 일괄 적용 대상. 수수료가 빈 아이템 판매 · 조각 정산 · 조각 가격을 적은 사냥이다.
+ * 일괄 적용 대상. 수수료가 빈 아이템 판매 · 조각 정산 · 조각이나 코어의 가격을 적은 사냥이다.
  * 저장된 금액이 수수료를 안 뗀 값이라 되짚을 것이 없다.
  */
 export async function getBulkFeeIncomeRecords(): Promise<IncomeRecord[]> {
@@ -358,7 +363,8 @@ export async function getBulkFeeIncomeRecords(): Promise<IncomeRecord[]> {
     `EXISTS (SELECT 1 FROM cashbook_entry_items i WHERE i.entry_id = e.id AND i.sale_fee_percent IS NULL)
      AND (${categorySql('income', 'item_sale')} OR ${categorySql('income', 'sol_erda_fragment')}
           OR (${categorySql('income', 'hunting')}
-              AND EXISTS (SELECT 1 FROM cashbook_entry_hunt_inputs h WHERE h.entry_id = e.id AND h.fragment_price_meso IS NOT NULL)))`,
+              AND (EXISTS (SELECT 1 FROM cashbook_entry_hunt_inputs h WHERE h.entry_id = e.id AND h.fragment_price_meso IS NOT NULL)
+                   OR EXISTS (SELECT 1 FROM cashbook_entry_hunt_cores c WHERE c.entry_id = e.id AND c.price_meso IS NOT NULL))))`,
     [],
   )
   return entries.map(incomeRecordOf)
@@ -412,4 +418,51 @@ export async function getHuntFragmentTotal(dateKey: string): Promise<number> {
     .map((ocid) => availableFragmentsOn(moves.filter((move) => move.ocid === ocid), dateKey))
     .filter((stored) => stored > 0)
     .reduce((sum, stored) => sum + stored, 0)
+}
+
+/** 코어마다의 장부. 아이템 줄 id 가 열쇠다. */
+function coreMovesByItem(moves: readonly StoredCoreMove[]): Map<string, StoredCoreMove[]> {
+  const byItem = new Map<string, StoredCoreMove[]>()
+  for (const move of moves) byItem.set(move.itemId, [...(byItem.get(move.itemId) ?? []), move])
+  return byItem
+}
+
+/**
+ * 한 캐릭터가 그 날 팔 수 있는 코어. 조각 보관(`getFragmentStorage`)과 같은 셈을 코어마다 한다.
+ *
+ * @param exclude 수정 중인 판매 기록. 그 몫을 빼야 보관을 다 판 기록을 열어 저장할 수 있다
+ * @returns 아이템 줄 id 별 개수. 보관한 적이 없는 코어는 칸이 없다
+ */
+export async function getHuntCoreStorage(ocid: string, dateKey: string, exclude?: string): Promise<Record<string, number>> {
+  const moves = (await readCoreMoves(await getBossProfitDb(), ocid)).filter((move) => move.entryId !== exclude)
+  return Object.fromEntries([...coreMovesByItem(moves)].map(([itemId, mine]) => [itemId, availableFragmentsOn(mine, dateKey)]))
+}
+
+/** 인벤토리의 사냥 코어 칸 개수. 사냥 조각 칸(`getHuntFragmentTotal`)과 같은 셈을 코어마다 하고, 1개 이상인 코어만 낮은 지역부터 낸다. */
+export async function getHuntCoreTotals(dateKey: string): Promise<{ itemId: string; quantity: number }[]> {
+  const totals = [...coreMovesByItem(await readCoreMoves(await getBossProfitDb()))].map(([itemId, moves]) => ({
+    itemId,
+    quantity: [...new Set(moves.map((move) => move.ocid))]
+      .map((ocid) => availableFragmentsOn(moves.filter((move) => move.ocid === ocid), dateKey))
+      .reduce((sum, stored) => sum + Math.max(stored, 0), 0),
+  }))
+  return sortHuntCores(totals.filter((total) => total.quantity > 0))
+}
+
+/**
+ * 사냥 기록의 코어를 이보다 적게 저장하면 장부가 모자라게 되는 경계. 이미 판 몫이다. 저장된 기록의 캐릭터 · 날짜 그대로 센다.
+ *
+ * @param record 수정으로 연 사냥 기록
+ * @returns 아이템 줄 id 별 개수. 보관이 아닌 코어(가격이 있다)와 아직 저장하지 않은 기록은 칸이 없다
+ */
+export async function getHuntCoreFloors(record: IncomeRecord): Promise<Record<string, number>> {
+  if (record.ocid === null) return {}
+  const byItem = coreMovesByItem(await readCoreMoves(await getBossProfitDb(), record.ocid))
+  return Object.fromEntries(
+    [...byItem].flatMap(([itemId, moves]) => {
+      const stored = moves.find((move) => move.kind === 'hunt' && move.entryId === record.id)
+      if (stored === undefined) return []
+      return [[itemId, Math.max(stored.delta - Math.max(availableFragmentsOn(moves, stored.date), 0), 0)]]
+    }),
+  )
 }

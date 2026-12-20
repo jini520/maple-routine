@@ -1,7 +1,7 @@
 'use client'
 
 import { saveIncomeRecord, saveIncomeRecords } from '@maple-routine/core/features/cashbook/record-actions'
-import { loadFragmentStorage, loadTrackedCharacters } from '@maple-routine/core/features/cashbook/records'
+import { loadFragmentStorage, loadHuntCoreStorage, loadTrackedCharacters } from '@maple-routine/core/features/cashbook/records'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { addToInventory, editInventoryRemaining, removeInventoryRemaining, skipDrop } from '@maple-routine/core/features/inventory/actions'
 import { useInventoryOwners } from '@maple-routine/core/features/inventory/add-form'
@@ -18,7 +18,7 @@ import { DropPriceEntryModal } from '../../components/organisms/DropPriceEntryMo
 import { FaqModal } from '../../components/organisms/FaqModal'
 import { InventoryCellMenu } from '../../components/organisms/InventoryCellMenu'
 import {
-  HuntFragmentSaleModal,
+  HuntSaleModal,
   InventoryAddModal,
   InventoryDeleteConfirm,
   InventoryEditModal,
@@ -34,7 +34,7 @@ type DropCell = Extract<InventoryCell, { kind: 'drop' }>
 /** 칸 메뉴나 바닥 버튼이 연 창 */
 type Opened =
   | { readonly kind: 'dropSale'; readonly cell: DropCell }
-  | { readonly kind: 'huntSale' }
+  | { readonly kind: 'huntSale'; readonly itemKey: string }
   | { readonly kind: 'itemSale'; readonly cell: InventoryItemCell }
   | { readonly kind: 'edit'; readonly cell: InventoryItemCell }
   | { readonly kind: 'delete'; readonly cell: InventoryItemCell }
@@ -129,7 +129,7 @@ function InventoryWindowHost() {
       return
     }
     if (cell.kind === 'hunt') {
-      setOpened({ kind: 'huntSale' })
+      setOpened({ kind: 'huntSale', itemKey: cell.itemKey })
       return
     }
     if (label === '판매') setOpened({ kind: 'itemSale', cell })
@@ -169,7 +169,7 @@ function InventoryWindowHost() {
       {opened?.kind === 'dropSale' ? (
         <DropPriceEntryModal drop={opened.cell.drop} characterName={data?.faces[opened.cell.drop.ocid]?.name ?? ''} onClose={close} />
       ) : null}
-      {opened?.kind === 'huntSale' ? <HuntFragmentSaleHost onClose={close} /> : null}
+      {opened?.kind === 'huntSale' ? <HuntSaleHost itemKey={opened.itemKey} onClose={close} /> : null}
       {opened?.kind === 'itemSale' ? <InventorySaleModal cell={opened.cell} owner={ownerOf(opened.cell)} onSave={saveIncomeRecord} onClose={close} /> : null}
       {opened?.kind === 'edit' ? (
         <InventoryEditModal
@@ -203,16 +203,18 @@ function InventoryAddHost({ onClose }: { readonly onClose: () => void }) {
   return <InventoryAddModal owners={owners} onSave={(item) => withFailure(INVENTORY_FAILURES.add, () => addToInventory(item))} onClose={onClose} />
 }
 
-/** 사냥 조각 판매 창. 가계부 기록 창처럼 추적 캐릭터를 읽어 폼에 준다 */
-function HuntFragmentSaleHost({ onClose }: { readonly onClose: () => void }) {
+/** 사냥 조각 · 코어 판매 창. 가계부 기록 창처럼 추적 캐릭터를 읽어 폼에 준다 */
+function HuntSaleHost({ itemKey, onClose }: { readonly itemKey: string; readonly onClose: () => void }) {
   const [characters, setCharacters] = useState<readonly CashbookCharacter[]>([])
   useEffect(() => {
     void loadTrackedCharacters().then(setCharacters, () => undefined)
   }, [])
   return (
-    <HuntFragmentSaleModal
+    <HuntSaleModal
+      itemKey={itemKey}
       characters={characters}
       loadFragmentStorage={loadFragmentStorage}
+      loadHuntCoreStorage={loadHuntCoreStorage}
       onSave={saveIncomeRecord}
       onSaveMany={saveIncomeRecords}
       onClose={onClose}

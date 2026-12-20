@@ -1,5 +1,5 @@
 /**
- * 가계부 기록 표 여섯(`cashbook_entries` · `cashbook_entry_items` · `cashbook_entry_hunt_inputs` ·
+ * 가계부 기록 표 일곱(`cashbook_entries` · `cashbook_entry_items` · `cashbook_entry_hunt_inputs` · `cashbook_entry_hunt_cores` ·
  * `cashbook_entry_transfer_inputs` · `cashbook_entry_exchange_inputs` · `cashbook_entry_fragment_uses`)을 읽고 쓰는 자리.
  *
  * 수입(`income.ts`)과 지출(`spend.ts`)이 이것을 함께 쓴다. 두 어댑터는 화면이 쓰는 기록 모양(`IncomeRecord` ·
@@ -22,6 +22,7 @@ import {
   type CashbookEntryType,
   type CashbookItemTargetType,
 } from '../lib/cashbook/entry-ids'
+import type { HuntCoreAmount } from '../lib/cashbook/hunting-meso'
 import { findWorld, findWorldById } from '../lib/world/worlds'
 import type { SqliteDbConnection } from './ports'
 import { NEW_UUID_SQL } from './sqlite/uuid'
@@ -130,6 +131,8 @@ export interface StoredEntry {
   /** 차례대로다. 하나 이상이다. */
   items: EntryItem[]
   hunt: EntryHunt | null
+  /** 사냥에서 얻은 코어. 개수가 1 이상인 코어만 든다. 다른 기록은 비운다 */
+  huntCores?: readonly HuntCoreAmount[]
   /** 이 줄이 있으면 `주간 보스 수입 이전` 시트로 연다 */
   transfer?: EntryTransfer | null
   /** 이 줄이 있으면 `메소마켓 환전 수수료` 시트로 연다 */
@@ -290,6 +293,11 @@ const INSERT_HUNT_SQL = `
   VALUES (${NEW_UUID_SQL}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
+const INSERT_HUNT_CORE_SQL = `
+  INSERT INTO cashbook_entry_hunt_cores (id, entry_id, item_id, quantity, price_meso)
+  VALUES (${NEW_UUID_SQL}, ?, ?, ?, ?)
+`
+
 /** 켠 효과 글자(`potion,union`)를 두 칸으로. 직접 입력 사냥은 글자가 비어 둘 다 비운다. */
 function boostColumnsOf(boosts: string | null): [number | null, number | null] {
   if (boosts === null) return [null, null]
@@ -339,6 +347,9 @@ async function writeChildren(db: SqliteDbConnection, entry: StoredEntry, job: st
   }
   for (const use of entry.otherFragmentUses) {
     await db.run(INSERT_FRAGMENT_USE_SQL, [entry.head.id, 'inventory', null, use.fragments])
+  }
+  for (const core of entry.huntCores ?? []) {
+    await db.run(INSERT_HUNT_CORE_SQL, [entry.head.id, core.itemId, core.quantity, core.price])
   }
   const { transfer, exchange } = entry
   if (transfer != null) {
@@ -405,7 +416,7 @@ export async function insertEntry(db: SqliteDbConnection, entry: StoredEntry): P
 }
 
 /**
- * 갈아 끼우기. 기록 행은 고치고 품목 · 사냥 입력은 지우고 다시 쓴다. `recorded_at` 은 그대로라 같은 날 안의 차례가
+ * 갈아 끼우기. 기록 행은 고치고 딸린 줄은 지우고 다시 쓴다. `recorded_at` 은 그대로라 같은 날 안의 차례가
  * 안 바뀐다. 부르는 쪽이 트랜잭션으로 감싼다.
  *
  * 캐릭터 기록의 월드는 캐릭터를 바꿨을 때만 다시 채운다. 리프로 옮긴 기록을 새 ocid 의 월드로 덮으면 리프 전 기록이 새 월드로
@@ -432,13 +443,14 @@ export async function replaceEntry(db: SqliteDbConnection, entry: StoredEntry, n
   )
   await db.run(`DELETE FROM cashbook_entry_items WHERE entry_id = ?`, [head.id])
   await db.run(`DELETE FROM cashbook_entry_hunt_inputs WHERE entry_id = ?`, [head.id])
+  await db.run(`DELETE FROM cashbook_entry_hunt_cores WHERE entry_id = ?`, [head.id])
   await db.run(`DELETE FROM cashbook_entry_transfer_inputs WHERE entry_id = ?`, [head.id])
   await db.run(`DELETE FROM cashbook_entry_exchange_inputs WHERE entry_id = ?`, [head.id])
   await db.run(`DELETE FROM cashbook_entry_fragment_uses WHERE entry_id = ?`, [head.id])
   await writeChildren(db, entry, profile.job)
 }
 
-/** 품목 · 사냥 입력 · 보관에서 가져온 조각은 외래키를 따라 함께 지워진다. */
+/** 품목 · 사냥 입력 · 코어 · 보관에서 가져온 조각은 외래키를 따라 함께 지워진다. */
 export async function deleteEntry(db: SqliteDbConnection, id: string): Promise<void> {
   await db.run(`DELETE FROM cashbook_entries WHERE id = ?`, [id])
 }
@@ -590,10 +602,11 @@ function headOf(row: Record<string, unknown>): EntryHead | null {
  */
 export async function readEntries(db: SqliteDbConnection, where: string, params: unknown[]): Promise<StoredEntry[]> {
   const ids = `SELECT e.id FROM cashbook_entries e WHERE ${where}`
-  const [heads, items, hunts, uses, transfers, exchanges] = await Promise.all([
+  const [heads, items, hunts, cores, uses, transfers, exchanges] = await Promise.all([
     db.query(`SELECT e.* FROM cashbook_entries e WHERE ${where} ORDER BY e.date, e.recorded_at, e.id`, params),
     db.query(`SELECT * FROM cashbook_entry_items WHERE entry_id IN (${ids}) ORDER BY entry_id, rowid`, params),
     db.query(`SELECT * FROM cashbook_entry_hunt_inputs WHERE entry_id IN (${ids})`, params),
+    db.query(`SELECT * FROM cashbook_entry_hunt_cores WHERE entry_id IN (${ids}) ORDER BY rowid`, params),
     // 차례 칸이 없어 rowid 로 넣은 차례(강화한 캐릭터 먼저, 그다음 캐릭터 관리 순서)를 지킨다.
     db.query(
       `SELECT u.*, ${entryAccountSql('e')} AS owner_account_id, e.world_id AS owner_world_id
@@ -637,6 +650,13 @@ export async function readEntries(db: SqliteDbConnection, where: string, params:
     list.push(itemOf(row, head))
     itemsOf.set(id, list)
   }
+  const coresOf = new Map<string, HuntCoreAmount[]>()
+  for (const row of cores.values ?? []) {
+    const id = row.entry_id as string
+    const list = coresOf.get(id) ?? []
+    list.push({ itemId: row.item_id as string, quantity: Number(row.quantity), price: numberOrNull(row.price_meso) })
+    coresOf.set(id, list)
+  }
   const huntOfEntry = new Map((hunts.values ?? []).map((row) => [row.entry_id as string, huntOf(row)]))
   const transferOfEntry = new Map((transfers.values ?? []).map((row) => [row.entry_id as string, transferOf(row)]))
   const exchangeOfEntry = new Map((exchanges.values ?? []).map((row) => [row.entry_id as string, exchangeOf(row)]))
@@ -644,6 +664,7 @@ export async function readEntries(db: SqliteDbConnection, where: string, params:
     head,
     items: [...(itemsOf.get(head.id) ?? [{ ...EMPTY_ITEM }])].sort((a, b) => itemOrderOf(a) - itemOrderOf(b)),
     hunt: huntOfEntry.get(head.id) ?? null,
+    huntCores: coresOf.get(head.id) ?? [],
     transfer: transferOfEntry.get(head.id) ?? null,
     exchange: exchangeOfEntry.get(head.id) ?? null,
     fragmentUses: usesOf.get(head.id) ?? [],

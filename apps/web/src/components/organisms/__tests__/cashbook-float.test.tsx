@@ -6,7 +6,7 @@
 import { act, useRef, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
-import { AmountInput, ItemNameRow } from '../CashbookFields'
+import { AmountInput, ItemNameRow, SelectRow } from '../CashbookFields'
 
 /** 화면 기준의 상자 */
 function box(left: number, top: number, width: number, height: number): DOMRect {
@@ -28,7 +28,7 @@ beforeEach(() => {
   root = createRoot(container)
   jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     if (this.style.position === 'fixed' && this.style.visibility === 'hidden') return FRAME
-    if (this.dataset.row !== undefined || this.tagName === 'LABEL') return ROW
+    if (this.dataset.row !== undefined || this.tagName === 'LABEL' || this.firstElementChild?.getAttribute('aria-haspopup') === 'listbox') return ROW
     return box(0, 0, 0, 0)
   })
 })
@@ -70,5 +70,17 @@ describe('가계부 칸 아래 판', () => {
     act(() => container.querySelector('input')?.focus())
 
     expect(floating()).toEqual({ left: '180px', top: '364px', width: '480px' })
+  })
+
+  // 목록은 칸과 같은 폭으로 칸에 붙어 서서 어느 칸의 것인지 이미 보인다. 꼬리를 달면 떠 있는 안내로 읽힌다.
+  it('고르는 칸의 목록은 꼬리 없이 칸 아래 6 에 서고, 보유 개수는 아이템 이름으로 읽힌다', () => {
+    const notes = [{ id: 'fragment', name: '솔 에르다 조각', iconAssetId: null, text: '42개', widest: '120개' }]
+    act(() => root.render(<SelectRow label="캐릭터" placeholder="캐릭터 선택" options={[{ value: 'a', label: '강은호', notes }]} selected={null} onSelect={() => {}} />))
+    act(() => container.querySelector('button')?.click())
+
+    expect(floating().top).toBe('362px')
+    const list = container.querySelector('[role="dialog"]')
+    expect(list?.querySelector('svg')).toBeNull()
+    expect(list?.querySelector('[aria-label="솔 에르다 조각 42개"]')).not.toBeNull()
   })
 })

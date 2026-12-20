@@ -34,6 +34,9 @@ beforeEach(async () => {
     createConnection: createConnectionMock,
     removeFile: jest.fn(),
   })
+  // 버전 24 이관이 Preferences 의 받기 번호를 읽는다.
+  const { installFakePreferences } = require('../../__tests__/fake-preferences') as typeof import('../../__tests__/fake-preferences')
+  installFakePreferences()
 })
 
 describe('getBossProfitDb', () => {

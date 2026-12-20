@@ -1,7 +1,9 @@
 /**
- * 시트 드롭다운 값 한 줄의 브라우저 판. 아이콘 · 레벨 · 이름을 앱과 같은 크기 · 간격으로 한 줄에 세우고, 아이콘은 `<img>` 로 그린다
+ * 시트 드롭다운 값 한 줄과 목록 줄 오른쪽 끝 보유 개수의 브라우저 판. 앱과 같은 크기 · 간격으로 세우고, 아이콘은 `<img>` 로 그린다
  */
-import type { SelectValue as AppSelectValue } from '../../../src/app/cashbook/select-value'
+import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
+
+import type { HeldNotes as AppHeldNotes, SelectValue as AppSelectValue } from '../../../src/app/cashbook/select-value'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import { imageUri } from '../../image'
 import { View } from '../../native'
@@ -46,6 +48,38 @@ export function SelectValue(props: Parameters<typeof AppSelectValue>[0]): React.
       <Text testID={props.nameTestID} numberOfLines={1} className={`shrink text-sm ${ink}`}>
         {props.label}
       </Text>
+    </View>
+  )
+}
+
+/** 보유 개수 앞 아이템 그림의 한 변 */
+const HELD_ICON_SIZE = 16
+
+/**
+ * 목록 줄 오른쪽 끝의 `[아이템 그림] n개`. 아이템마다 하나씩 옆으로 서고, 그 아이템의 가장 긴 개수가 개수 칸의 폭을 정한다
+ * @example <HeldNotes notes={decor.listNotes} selected={isSelected} testID="income-sheet-chain-option-ocid-1-note" />
+ */
+export function HeldNotes(props: Parameters<typeof AppHeldNotes>[0]): React.JSX.Element {
+  const ink = props.selected ? 'text-primary-ink' : 'text-text-muted'
+  return (
+    <View testID={props.testID} className="ml-auto shrink-0 flex-row items-center gap-2.5">
+      {props.notes.map((note) => {
+        const icon = getAssetImage(note.iconAssetId)
+        const size = { width: HELD_ICON_SIZE, height: HELD_ICON_SIZE }
+        return (
+          <View key={note.id} aria-label={`${note.name} ${note.text}`} className="flex-row items-center gap-1">
+            {icon === null ? <View style={size} /> : <img src={imageUri(icon)} alt="" style={{ ...size, objectFit: 'contain' }} />}
+            <View>
+              <Text className="text-11 opacity-0" style={TABULAR_NUMS}>
+                {note.widest}
+              </Text>
+              <Text className={`absolute right-0 text-11 ${ink}`} style={TABULAR_NUMS}>
+                {note.text}
+              </Text>
+            </View>
+          </View>
+        )
+      })}
     </View>
   )
 }

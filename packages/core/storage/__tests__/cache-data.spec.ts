@@ -122,6 +122,7 @@ async function seedAll(): Promise<void> {
   for (const table of [
     'cashbook_entries',
     'cashbook_entry_items',
+    'cashbook_entry_hunt_cores',
     'inventory_items',
     'enhancement_totals',
     'enhancement_history_checks',
@@ -165,7 +166,7 @@ describe('clearCacheData', () => {
 
     await clearCacheData({ ...NONE, cashbook: true })
 
-    expect([count('cashbook_entries'), count('cashbook_entry_items'), count('inventory_items')]).toEqual([0, 0, 0])
+    expect([count('cashbook_entries'), count('cashbook_entry_items'), count('cashbook_entry_hunt_cores'), count('inventory_items')]).toEqual([0, 0, 0, 0])
     expect([count('enhancement_totals'), count('enhancement_history_checks')]).toEqual([1, 1])
     expect(await remainingKeys()).toEqual([...MANUAL_KEYS, ...CACHE_KEYS, ...KEPT_KEYS].sort())
   })

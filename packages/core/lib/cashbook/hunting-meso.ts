@@ -285,25 +285,61 @@ export function huntingMesoOf(input: HuntingMesoInput): number {
   return Math.floor(perLevelMean * (1 + input.boostPercent / 100) * input.boostMultiplier)
 }
 
-/** 조각 줄의 입력. 사냥 폼 둘이 같은 모양으로 넘긴다. */
+/** 사냥에서 얻은 어센틱코어 하나의 개수와 개당 가격. 가격은 조각과 같아 `null` 이면 안 팔고 보관한 것이다. */
+export interface HuntCoreAmount {
+  /** 코어의 아이템 줄 id */
+  itemId: string
+  quantity: number
+  price: number | null
+}
+
+/** 조각 · 코어 칸의 입력. 사냥 폼 둘이 같은 모양으로 넘긴다. */
 export interface HuntFragmentsInput {
   /** 솔 에르다 조각 **획득 개수**. 앱이 추정하지 않는다. */
   fragments: number
   /** 조각 개당 메소. `null` 이면 가격을 안 적었고, 조각을 판 날에 정산하므로 조각 값이 합계에서 빠진다. */
   fragmentPrice: number | null
+  /** 얻은 코어. 안 넘기면 코어가 없다. */
+  cores?: readonly HuntCoreAmount[]
+}
+
+/** 코어 하나를 판 돈. 수수료를 떼기 전이고 보관한 코어는 0 이다. */
+function coreGrossOf(core: HuntCoreAmount): number {
+  return core.price === null ? 0 : core.quantity * core.price
 }
 
 /**
- * 사냥 기록의 합계. **획득 메소 + 조각 × 개당 가격**이고, 가격을 안 적었으면 획득 메소뿐이다.
+ * 사냥 기록의 합계. **획득 메소 + 조각 × 개당 가격 + 코어 × 개당 가격**이고, 가격을 안 적은 조각 · 코어는 더하지 않는다.
  *
  * 계산기와 수동 입력이 이 함수 하나를 부른다. 폼마다 따로 세면 한쪽만 고쳐져 두 폼의 합계가 갈린다.
  */
 export function huntTotalOf(meso: number, input: HuntFragmentsInput): number {
-  return input.fragmentPrice === null ? meso : meso + input.fragments * input.fragmentPrice
+  const fragments = input.fragmentPrice === null ? 0 : input.fragments * input.fragmentPrice
+  return meso + fragments + (input.cores ?? []).reduce((sum, core) => sum + coreGrossOf(core), 0)
+}
+
+/** 코어 하나의 몫에 붙는 판매 수수료. 가격을 안 적었거나 요율이 없으면 0 이다. */
+export function coreSaleFeeOf(core: HuntCoreAmount, percent: FeePercent | null): number {
+  const gross = coreGrossOf(core)
+  return percent === null ? 0 : gross - netProceedsMeso(gross, percent)
 }
 
 /**
- * 조각 몫에 붙는 판매 수수료. 가격을 안 적었거나 요율이 없으면 0 이고, 사냥 합계에서 이만큼 뺀다.
+ * 사냥 기록의 판매 수수료. 조각 몫과 코어마다의 몫에서 따로 떼어 더한다. 합쳐서 한 번에 떼면 내림 때문에 아이템마다 나눌 때 1 메소가 남는다.
+ *
+ * @param percent 수수료율. `null` 은 없음
+ */
+export function huntSaleFeeOf(input: HuntFragmentsInput, percent: FeePercent | null): number {
+  return fragmentSaleFeeOf(input, percent) + (input.cores ?? []).reduce((sum, core) => sum + coreSaleFeeOf(core, percent), 0)
+}
+
+/** 사냥 기록에서 판 것이 있는가. 조각이나 코어 하나라도 가격을 적었으면 판 것이다. */
+export function hasHuntSale(input: Pick<HuntFragmentsInput, 'fragmentPrice' | 'cores'>): boolean {
+  return input.fragmentPrice !== null || (input.cores ?? []).some((core) => core.price !== null)
+}
+
+/**
+ * 조각 몫에 붙는 판매 수수료. 가격을 안 적었거나 요율이 없으면 0 이다.
  *
  * @param percent 수수료율. `null` 은 없음
  */

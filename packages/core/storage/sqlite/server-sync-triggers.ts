@@ -168,6 +168,13 @@ const SPECS: readonly TriggerSpec[] = [
     deletes: true,
   },
   {
+    table: 'cashbook_entry_hunt_cores',
+    serverTable: 'cashbookEntries',
+    key: 'entry_id',
+    columns: ['entry_id', 'item_id', 'quantity', 'price_meso'],
+    deletes: true,
+  },
+  {
     table: 'inventory_items',
     serverTable: 'inventoryItems',
     key: 'id',

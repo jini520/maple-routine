@@ -5,6 +5,7 @@
  */
 import type { SelectOption } from '../../components/organisms/SelectField/SelectField'
 import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
+import type { HeldNote } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import { accountOwnerValue } from '@maple-routine/core/features/cashbook/owner-value'
 import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { SelectDecor } from './select-value'
@@ -48,16 +49,16 @@ export function ownerOptions(
 const WORLD_ICON_SIZE = 16
 
 /**
- * 캐릭터 드롭다운 줄에 붙는 것. 월드 엠블럼은 늘, 레벨과 목록 글자는 자리마다 고른다.
+ * 캐릭터 드롭다운 줄에 붙는 것. 월드 엠블럼은 늘, 레벨과 목록의 보유는 자리마다 고른다.
  *
  * 목록에 없는 값(메이플 ID 보기)은 `null` 이라 글자만 선다.
  *
  * @param characters 시트가 받은 캐릭터
- * @param extra `level` 은 사냥 폼, `notes` 는 조각 칸의 `보유 n개`(ocid 별)
+ * @param extra `level` 은 사냥 폼, `notesOf` 는 조각 · 코어 칸의 보유(ocid 를 받는다)
  */
 export function characterDecorOf(
   characters: ReadonlyArray<{ ocid: string; worldKey: string | null; level?: number | null }>,
-  extra: { level?: boolean; notes?: Readonly<Record<string, string>> } = {},
+  extra: { level?: boolean; notesOf?: (ocid: string) => readonly HeldNote[] | null } = {},
 ): (ocid: string) => SelectDecor | null {
   return (ocid) => {
     const character = characters.find((each) => each.ocid === ocid)
@@ -66,7 +67,7 @@ export function characterDecorOf(
       icon: worldEmblemUrl(character.worldKey),
       iconSize: WORLD_ICON_SIZE,
       level: extra.level === true ? (character.level ?? null) : null,
-      listNote: extra.notes?.[ocid] ?? null,
+      listNotes: extra.notesOf?.(ocid) ?? null,
     }
   }
 }

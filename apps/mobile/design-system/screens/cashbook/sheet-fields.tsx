@@ -26,7 +26,7 @@ import { DateSelect } from '../../parts/molecules/DateSelect'
 import { MemoField } from '../../parts/molecules/MemoField'
 import { Stepper } from '../../parts/molecules/Stepper'
 import { SelectChevron, SelectField } from '../../parts/organisms/SelectField'
-import { SelectValue } from './select-value'
+import { HeldNotes, SelectValue } from './select-value'
 
 function noop(): void {}
 
@@ -75,11 +75,7 @@ export function SelectRow(props: Parameters<typeof AppSelectRow>[0]): React.JSX.
                 decor={decor}
                 tone={isSelected ? 'selected' : option.value === null ? 'muted' : 'option'}
               />
-              {decor?.listNote != null && (
-                <Text testID={`${id}-note`} className={`ml-auto text-11 ${isSelected ? 'text-primary-ink' : 'text-text-muted'}`}>
-                  {decor.listNote}
-                </Text>
-              )}
+              {decor?.listNotes != null && <HeldNotes testID={`${id}-note`} notes={decor.listNotes} selected={isSelected} />}
             </View>
           )
         })

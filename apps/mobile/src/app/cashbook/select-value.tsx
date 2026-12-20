@@ -8,6 +8,8 @@ import { Image, View } from 'react-native'
 
 import { Text } from '../../components/atoms'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
+import type { HeldNote } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
+import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 
 /** 값 하나에 붙는 것. 드롭다운마다 호출부가 값에서 찾아 준다. */
@@ -16,8 +18,8 @@ export interface SelectDecor {
   iconSize: number
   /** 이름 앞의 `Lv.n`. 모르면 안 선다. */
   level?: number | null
-  /** 목록 줄 오른쪽 끝에만 서는 글자. 닫힌 줄에는 아래에 같은 값의 줄이 따로 있어 적지 않는다. */
-  listNote?: string | null
+  /** 목록 줄 오른쪽 끝에만 서는 보유 개수. 닫힌 줄에는 아래에 같은 값의 줄이 따로 있어 적지 않는다. */
+  listNotes?: readonly HeldNote[] | null
 }
 
 /**
@@ -66,6 +68,41 @@ export function SelectValue(props: {
       <Text testID={props.nameTestID} numberOfLines={1} className={`shrink text-sm ${ink}`}>
         {props.label}
       </Text>
+    </View>
+  )
+}
+
+/** 보유 개수 앞 아이템 그림의 한 변 */
+const HELD_ICON_SIZE = 16
+
+/**
+ * 목록 줄 오른쪽 끝의 `[아이템 그림] n개`. 아이템마다 하나씩 옆으로 선다.
+ *
+ * 개수 칸은 그 아이템의 가장 긴 개수가 폭을 정한다. 줄마다 그림이 세로로 한 줄에 서게 하려는 것이다.
+ *
+ * @example <HeldNotes notes={decor.listNotes} selected={isSelected} testID="income-sheet-chain-option-ocid-1-note" />
+ */
+export function HeldNotes(props: { notes: readonly HeldNote[]; selected: boolean; testID: string }): React.JSX.Element {
+  const ink = props.selected ? 'text-primary-ink' : 'text-text-muted'
+  return (
+    <View testID={props.testID} className="ml-auto shrink-0 flex-row items-center gap-2.5">
+      {props.notes.map((note) => {
+        const icon = getAssetImage(note.iconAssetId)
+        const size = { width: HELD_ICON_SIZE, height: HELD_ICON_SIZE }
+        return (
+          <View key={note.id} accessible aria-label={`${note.name} ${note.text}`} className="flex-row items-center gap-1">
+            {icon === null ? <View style={size} /> : <Image source={icon} resizeMode="contain" style={size} />}
+            <View>
+              <Text aria-hidden className="text-11 opacity-0" style={TABULAR_NUMS}>
+                {note.widest}
+              </Text>
+              <Text className={`absolute right-0 text-11 ${ink}`} style={TABULAR_NUMS}>
+                {note.text}
+              </Text>
+            </View>
+          </View>
+        )
+      })}
     </View>
   )
 }

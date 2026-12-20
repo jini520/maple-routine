@@ -1,27 +1,33 @@
 /**
- * 사냥 직접 입력 폼의 브라우저 판. 캐릭터 · 소재 · 획득 메소 · 솔 에르다 조각 · 수수료 칸과 그 아래 합계를 그린다.
+ * 사냥 직접 입력 폼의 브라우저 판. 캐릭터 · 소재 · 획득 메소 · 솔 에르다 조각 · 어센틱코어 · 수수료 칸과 그 아래 합계를 그린다.
  *
- * 앱은 값을 core 폼 훅으로 들고, 조각 개수 · 가격 칸을 누르면 입력 카드를 연다. 브라우저 판은 고칠 기록의 값으로 시작해 캐릭터 · 소재 ·
- * 수수료만 바꾸고 카드를 열지 않는다. 합계와 조각 수수료는 앱과 같은 core 함수로 센다
+ * 앱은 값을 core 폼 훅으로 들고, 조각 · 코어의 개수 · 가격 칸을 누르면 입력 카드를 연다. 브라우저 판은 고칠 기록의 값으로 시작해 캐릭터 · 소재 ·
+ * 수수료만 바꾸고 카드를 열지 않는다. 코어 칸은 고른 캐릭터가 들어갈 수 있는 지역의 코어이고, 합계와 수수료는 앱과 같은 core 함수로 센다
  */
 import { useState } from 'react'
 
 import { useCountField } from '@maple-routine/core/features/cashbook/use-count-field'
-import { mesoBoostIconOf, solErdaFragmentIcon } from '@maple-routine/core/lib/assets/asset-lookup'
-import { fragmentSaleFeeOf, huntTotalOf } from '@maple-routine/core/lib/cashbook/hunting-meso'
-import { mesoTextOf } from '@maple-routine/core/lib/meso-input/meso-pad'
+import { FRAGMENT_CELL_ID, type HuntLootCell } from '@maple-routine/core/features/cashbook/hunt-fragments'
+import { mesoBoostIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
+import { findHuntLoot } from '@maple-routine/core/lib/cashbook/hunt-loot'
+import { huntCoresForLevel } from '@maple-routine/core/lib/cashbook/hunting-grounds'
+import { huntSaleFeeOf, huntTotalOf } from '@maple-routine/core/lib/cashbook/hunting-meso'
+import { mesoTextOf, optionalMesoTextOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 
 import { characterDecorOf, requiredCharacterOptions } from '../../../../src/app/cashbook/character-options'
-import { TABULAR_NUMS } from '../../../../src/constants/style/text-styles'
 import { imageUri } from '../../../image'
-import { Pressable, View } from '../../../native'
+import { View } from '../../../native'
 import { Text } from '../../../parts/atoms/Text'
 import { AmountFigure } from '../../../parts/molecules/AmountFigure'
 import { FeeRow } from '../../../parts/organisms/FeeRow'
 import { AmountInput, FIELD_CELL_CLASS, FieldCard, FieldRow, QuantityStepper, SelectRow } from '../sheet-fields'
 import { useSaleFee, type IncomeFormProps } from './form-shared'
+import { HuntLootCells } from './hunt-loot-cells'
 
 function noop(): void {}
+
+/** 브라우저 판이 안 쓰는 칸의 값. 치는 카드가 없고 최소 개수도 안 읽는다 */
+const STILL = { setCount: noop, setPrice: noop, floor: undefined } as const
 
 /**
  * 획득 메소를 사람이 친 사냥 기록의 폼
@@ -33,12 +39,32 @@ export function HuntManualForm(props: IncomeFormProps): React.JSX.Element {
   const [ocid, setOcid] = useState<string | null>(record.ocid)
   const sojae = useCountField(detail?.sojae)
   const typedMeso = detail?.typedMeso ?? record.mesoAmount ?? 0
-  const fragments = detail?.fragments ?? 0
-  const fragmentPrice = detail?.fragmentPrice ?? null
+  const loot = { fragments: detail?.fragments ?? 0, fragmentPrice: detail?.fragmentPrice ?? null, cores: detail?.cores ?? [] }
   const fee = useSaleFee(record, ocid, props.mvpGrade)
-  const total = huntTotalOf(typedMeso, { fragments, fragmentPrice }) - fragmentSaleFeeOf({ fragments, fragmentPrice }, fee.percent)
+  const total = huntTotalOf(typedMeso, loot) - huntSaleFeeOf(loot, fee.percent)
+  const level = props.characters.find((character) => character.ocid === ocid)?.level ?? null
+  const cells: HuntLootCell[] = [
+    {
+      id: FRAGMENT_CELL_ID,
+      name: '솔 에르다 조각',
+      iconAssetId: findHuntLoot('sol_erda_fragment')?.iconAssetId ?? null,
+      countText: mesoTextOf(loot.fragments),
+      priceText: optionalMesoTextOf(loot.fragmentPrice),
+      ...STILL,
+    },
+    ...huntCoresForLevel(level).map((core) => {
+      const typed = loot.cores.find((each) => each.itemId === core.itemId)
+      return {
+        id: core.itemId,
+        name: core.name,
+        iconAssetId: core.iconAssetId,
+        countText: mesoTextOf(typed?.quantity ?? 0),
+        priceText: optionalMesoTextOf(typed?.price ?? null),
+        ...STILL,
+      }
+    }),
+  ]
 
-  const fragmentIcon = solErdaFragmentIcon()
   const potionIcon = mesoBoostIconOf('potion')
 
   return (
@@ -84,48 +110,7 @@ export function HuntManualForm(props: IncomeFormProps): React.JSX.Element {
           <Text className="ml-1.5 shrink-0 text-xs text-text-muted">메소</Text>
         </FieldRow>
 
-        <View className={FIELD_CELL_CLASS}>
-          {fragmentIcon !== null && (
-            <img
-              src={imageUri(fragmentIcon)}
-              alt=""
-              aria-label="솔 에르다 조각"
-              className="h-6 w-6 shrink-0"
-              style={{ objectFit: 'contain' }}
-            />
-          )}
-          <Pressable
-            testID="income-sheet-fragments"
-            role="button"
-            aria-label="솔 에르다 조각"
-            onPress={noop}
-            className="shrink-0 flex-row items-baseline gap-1"
-          >
-            <Text
-              className={`w-[52px] text-right text-sm ${fragments === 0 ? 'text-text-disabled' : 'font-semibold text-text'}`}
-              style={TABULAR_NUMS}
-            >
-              {fragments.toLocaleString()}
-            </Text>
-            <Text className="text-xs text-text-muted">개</Text>
-          </Pressable>
-          <Pressable
-            testID="income-sheet-fragment-price"
-            role="button"
-            aria-label="조각 가격"
-            onPress={noop}
-            className="ml-auto min-w-0 flex-1 flex-row items-baseline justify-end gap-1.5"
-          >
-            <Text
-              numberOfLines={1}
-              className={`shrink text-right text-sm ${fragmentPrice === null ? 'text-text-disabled' : 'font-semibold text-text'}`}
-              style={TABULAR_NUMS}
-            >
-              {fragmentPrice === null ? '미입력 시 보관' : fragmentPrice.toLocaleString()}
-            </Text>
-            <Text className="shrink-0 text-xs text-text-muted">메소</Text>
-          </Pressable>
-        </View>
+        <HuntLootCells cells={cells} />
 
         <FeeRow testID="income-sheet-fee" label="수수료" {...fee.row} />
       </FieldCard>

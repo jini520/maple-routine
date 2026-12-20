@@ -11,41 +11,30 @@
  *
  * 어느 폼이 서는지는 `IncomeSheet` 가 정하고 수정 중에는 안 바뀐다.
  */
-import { Image, Pressable, View } from 'react-native'
+import { Image, View } from 'react-native'
 
-import { acceptMesoText, mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
-import { mesoBoostIconOf, solErdaFragmentIcon } from '@maple-routine/core/lib/assets/asset-lookup'
+import { mesoBoostIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 import { FeeRow } from '../../../components/organisms/FeeRow/FeeRow'
-import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { characterDecorOf, requiredCharacterOptions } from '../character-options'
 import { AmountInput, FIELD_CELL_CLASS, FieldCard, FieldRow, QuantityStepper, SelectRow } from '../sheet-fields'
-import { openInputCard } from '@maple-routine/core/features/input-card/store'
-import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
-import { FRAGMENT_PRICE_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { type IncomeFormProps } from './form-shared'
 import { useSaveSlot } from './form-slots'
-import { fragmentCountContextOf, type LoadHuntFragmentFloor } from '@maple-routine/core/features/cashbook/hunt-fragments'
+import { HuntLootCells } from './hunt-loot-cells'
+import type { HuntFloorLoaders } from '@maple-routine/core/features/cashbook/hunt-fragments'
 import { useHuntManualForm } from '@maple-routine/core/features/cashbook/hunt-manual-form'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
 
-export function HuntManualForm(
-  props: IncomeFormProps & {
-    /** 수정으로 연 기록의 조각 최소 개수 조회. 조각 개수 카드가 쓴다 */
-    loadHuntFragmentFloor: LoadHuntFragmentFloor
-  },
-): React.JSX.Element {
+export function HuntManualForm(props: IncomeFormProps & HuntFloorLoaders): React.JSX.Element {
   const editing = props.editing !== undefined
   // 값 · 저장할 기록은 웹의 창과 같은 core 훅이 낸다.
-  const form = useHuntManualForm(props.editing, { dateKey: props.dateKey, loadHuntFragmentFloor: props.loadHuntFragmentFloor })
-  const { ocid, setOcid, typedMesoText, setTypedMesoText, fragment, total } = form
+  const form = useHuntManualForm(props.editing, props)
+  const { ocid, selectCharacter, typedMesoText, setTypedMesoText, fragment, total } = form
   const { text: sojaeText, pristine: sojaePristine, set: setSojaeText } = form.sojae
-  const { fragmentsText, fragmentPriceText, floor: fragmentFloor, fee } = fragment
+  const { fee } = fragment
   const { saving, submit, remove } = useSheetSubmit(props)
 
-  /** 조각 줄의 그림. 계산기와 같은 파일을 본다. */
-  const fragmentIcon = solErdaFragmentIcon()
   /** 소재 줄의 그림. 1소재가 이 비약 하나를 쓴다. */
   const potionIcon = mesoBoostIconOf('potion')
 
@@ -71,12 +60,12 @@ export function HuntManualForm(
           placeholder="캐릭터 선택"
           options={requiredCharacterOptions(props.characters)}
           selected={ocid}
-          onSelect={setOcid}
+          onSelect={selectCharacter}
           decorOf={characterDecorOf(props.characters, { level: true })}
         />
 
         {/*
-          캐릭터 줄 바로 아래다(사용자 선택 2026-11-30). 조각 줄처럼 이름은 그림이 지고, 스테퍼와 단위는 계산기의 메소 획득량
+          캐릭터 줄 바로 아래다(사용자 선택 2026-11-30). 이름은 그림이 지고, 스테퍼와 단위는 계산기의 메소 획득량
           줄 오른쪽 그대로 줄 끝에 붙는다. 그림은 통계 사냥 수입 카드의 소재 줄과 같은 소형 재물 획득의 비약이다.
         */}
         <View className={FIELD_CELL_CLASS}>
@@ -113,79 +102,10 @@ export function HuntManualForm(
           <Text className="ml-1.5 shrink-0 text-xs text-text-muted">메소</Text>
         </FieldRow>
 
-        {/* 계산기와 같은 줄이다. 이름은 그림이 지고 개수와 가격이 한 줄에 선다. */}
-        <View className={FIELD_CELL_CLASS}>
-          {fragmentIcon !== null && (
-            // (`&& ( … )` 안은 JS 표현식 자리라 `{/* */}` 이 아니라 `//` 다.)
-            <Image
-              source={fragmentIcon}
-              className="h-6 w-6 shrink-0"
-              resizeMode="contain"
-              aria-label="솔 에르다 조각"
-            />
-          )}
-          <Pressable
-            testID="income-sheet-fragments"
-            role="button"
-            aria-label="솔 에르다 조각"
-            onPress={() =>
-              openInputCard({
-                label: '조각 개수',
-                context: fragmentCountContextOf(fragmentFloor),
-                ...(fragmentFloor === undefined ? {} : { min: fragmentFloor }),
-                icon: 'fragment',
-                unit: '개',
-                chips: COUNT_QUICK_ADDS,
-                value: fragmentsText,
-                onConfirm: (next) => fragment.setFragments(acceptMesoText(fragmentsText, next)),
-              })
-            }
-            className="shrink-0 flex-row items-baseline gap-1"
-          >
-            <Text
-              className={`w-[52px] text-right text-sm ${
-                fragmentsText === '' ? 'text-text-disabled' : 'font-semibold text-text'
-              }`}
-              style={TABULAR_NUMS}
-            >
-              {fragmentsText === '' ? '0' : mesoValueOf(fragmentsText).toLocaleString()}
-            </Text>
-            <Text className="text-xs text-text-muted">개</Text>
-          </Pressable>
-          <Pressable
-            testID="income-sheet-fragment-price"
-            role="button"
-            aria-label="조각 가격"
-            onPress={() =>
-              openInputCard({
-                label: '조각 가격',
-                context: '솔 에르다 조각 · 개당',
-                icon: 'meso',
-                unit: '메소',
-                reading: true,
-                chips: FRAGMENT_PRICE_QUICK_ADDS,
-                placeholder: '미입력 시 보관',
-                value: fragmentPriceText,
-                // 0 을 빈 칸으로 접지 않는다. 빈 칸은 보관이고 0 은 0 메소에 판 것이다.
-                onConfirm: (next) => fragment.setFragmentPrice(acceptMesoText(fragmentPriceText, next)),
-              })
-            }
-            className="ml-auto min-w-0 flex-1 flex-row items-baseline justify-end gap-1.5"
-          >
-            <Text
-              numberOfLines={1}
-              className={`shrink text-right text-sm ${
-                fragmentPriceText === '' ? 'text-text-disabled' : 'font-semibold text-text'
-              }`}
-              style={TABULAR_NUMS}
-            >
-              {fragmentPriceText === '' ? '미입력 시 보관' : mesoValueOf(fragmentPriceText).toLocaleString()}
-            </Text>
-            <Text className="shrink-0 text-xs text-text-muted">메소</Text>
-          </Pressable>
-        </View>
+        {/* 지역을 고르지 않으므로 캐릭터가 들어갈 수 있는 지역의 코어가 모두 선다. */}
+        <HuntLootCells cells={fragment.cells} />
 
-        {/* 조각 가격을 안 적어도 선다. 비면 판 것이 없어 떼는 돈이 0 이다. */}
+        {/* 조각 · 코어 가격을 안 적어도 선다. 비면 판 것이 없어 떼는 돈이 0 이다. */}
         <FeeRow testID="income-sheet-fee" label="수수료" {...fee.row} />
       </FieldCard>
 
