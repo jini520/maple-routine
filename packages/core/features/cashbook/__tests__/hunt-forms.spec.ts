@@ -342,6 +342,16 @@ describe('코어 판매', () => {
     expect(fromCell.result.current.kind).toBe('core')
   })
 
+  it('인벤토리의 코어 칸에서 열면 고를 수 있는 캐릭터가 아무도 보관하지 않아도 조각 칸으로 넘어가지 않고, 보유 0 으로 저장이 막힌다', async () => {
+    const { result } = await renderSale({ ocid: 'ocid-adel', cores: { 'ocid-adel': {}, 'ocid-kang': {} }, kind: 'core' })
+    await act(async () => {})
+    const fromCell = await renderHook(() => useHuntLootKinds(undefined, 'hunt_loot_sale', DATE, result.current.held, 'core'))
+    expect(fromCell.result.current.kind).toBe('core')
+    await act(() => result.current.form.type(ULTIMA_CORE.id, 'count', '1'))
+    expect(result.current.form.lines.map((line) => [line.id, line.storage])).toEqual([[ULTIMA_CORE.id, 0], [NEXT_CORE.id, 0]])
+    expect(result.current.form.canSave).toBe(false)
+  })
+
   it('고른 캐릭터가 보관한 코어마다 블록이 서고, 보유를 넘으면 저장이 꺼진다. 개수를 친 코어만 사냥 전리품 판매로 적는다', async () => {
     const { result, rerender } = await renderSale({ ocid: 'ocid-kang', cores: BOTH, kind: 'core' })
     await act(async () => {})

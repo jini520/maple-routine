@@ -75,7 +75,7 @@ export function SettleForm(
                     className="text-xs font-bold text-text"
                     style={TABULAR_NUMS}
                   >
-                    {line.storage === null ? '-' : `${line.storage}개`}
+                    {line.storage === null ? '-' : `${line.storage.toLocaleString()}개`}
                   </Text>
                 </>
               }

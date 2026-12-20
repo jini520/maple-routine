@@ -9,8 +9,8 @@
  * | 소비 | NPC 가격이 정해진 아이템 | 개수 | 없다 |
  * | 이벤트 | 기간 안의 이벤트 아이템 | 아이템마다 개당 가격 · 개수 | 뗀다 |
  *
- * 소비 · 이벤트 아이템은 서버 전리품 표가, 코어는 서버의 사냥 지역 줄이 정한다. 한 번에 여러 아이템을 치고 저장은 아이템마다 한 줄이다. 한 줄로 묶으면 통계와 하루 상세에서 아이템별 수익을
- * 못 나눈다. 조각 칸은 옛 조각 정산 그대로 `sol_erda_fragment` 한 줄이다.
+ * 소비 · 이벤트 아이템은 서버 전리품 표가, 코어는 서버의 사냥 지역 줄이 정한다. 한 번에 여러 아이템을 치고 저장은 아이템마다 한 줄이다. 한
+ * 줄로 묶으면 통계와 하루 상세에서 아이템별 수익을 못 나눈다. 조각 칸은 옛 조각 정산 그대로 `sol_erda_fragment` 한 줄이다.
  */
 import { useEffect, useState } from 'react'
 
@@ -130,7 +130,8 @@ function heldCoreIdsOf(held: HeldLoot | null): string[] {
  *
  * @param category 어느 분류로 열었나. 솔 에르다 조각이면 조각 칸 하나뿐이다
  * @param held 읽는 동안(`null`)에는 이미 고른 `코어` 칸만 남는다. 날짜를 바꿀 때마다 칸이 사라졌다 서면 친 값이 함께 사라진다
- * @param first 처음에 골라진 칸. 인벤토리의 코어 칸에서 열면 `core` 다
+ * @param first 처음에 골라진 칸. 인벤토리의 코어 칸에서 열면 `core` 다. 그때는 보유한 코어가 없어도 `코어` 칸이 남는다. 추적을 푼 캐릭터만
+ *   보유했거나 사냥 전 날짜로 옮겼을 때 조각을 파는 칸으로 바뀌지 않게 한다
  * @example const loot = useHuntLootKinds(props.editing, props.category, props.dateKey, held)
  */
 export function useHuntLootKinds(
@@ -143,7 +144,7 @@ export function useHuntLootKinds(
   const [chosen, setChosen] = useState<HuntLootKind | null>(first)
   const editingLoot = editing?.category === 'hunt_loot_sale' ? findHuntLoot(editing.itemKey) : null
   const items: readonly HuntLoot[] = editingLoot !== null ? [editingLoot] : huntLootOn(dateKey)
-  const hasCore = editingLoot !== null || (held === null ? chosen === 'core' : heldCoreIdsOf(held).length > 0)
+  const hasCore = editingLoot !== null || first === 'core' || (held === null ? chosen === 'core' : heldCoreIdsOf(held).length > 0)
   const kinds: readonly HuntLootKind[] =
     category === 'sol_erda_fragment'
       ? ['fragment']
@@ -223,7 +224,7 @@ function heldItemsOf(kind: HeldLootKind, held: HeldLoot): SettleItem[] {
  * 조각 · 코어 칸에 블록으로 서는 아이템.
  *
  * 코어는 고른 캐릭터가 1개 이상 보유한 것이 낮은 지역부터 선다. 캐릭터를 고르기 전이거나 고른 캐릭터가 하나도 없으면 다른 캐릭터가 보유한
- * 코어가 선다. 칸이 비면 무엇을 파는 곳인지 보이지 않는다. 고치기는 그 기록의 아이템 하나다.
+ * 코어가, 아무도 없으면 모든 코어가 선다. 칸이 비면 무엇을 파는 곳인지 보이지 않는다. 고치기는 그 기록의 아이템 하나다.
  *
  * @example const items = settleItemsOf(kind, { ocid, held, editing: props.editing })
  */
@@ -234,8 +235,8 @@ export function settleItemsOf(
   const { ocid, held, editing } = now
   if (kind === 'fragment') return [fragmentItem()]
   if (editing !== undefined) return coreItems().filter((item) => item.itemKey === editing.itemKey)
-  if (held === null) return coreItems()
-  const anyone = heldItemsOf('core', held)
+  const anyone = held === null ? [] : heldItemsOf('core', held)
+  if (anyone.length === 0) return coreItems()
   const mine = ocid === null ? [] : anyone.filter((item) => (heldCountOf(held, ocid, item.id) ?? 0) > 0)
   return mine.length === 0 ? anyone : mine
 }
