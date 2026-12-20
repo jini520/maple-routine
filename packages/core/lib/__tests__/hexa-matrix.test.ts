@@ -213,7 +213,7 @@ describe('parseHexaMatrix: 계약을 어긴 표는 통째로 버린다', () => {
   })
 
   it('활성화 비용을 모르는 스탯은 비용 없이 받는다', () => {
-    const hexaStats = [...hexaMatrix.hexaStats, { id: 's4', key: 'hexa_stat_4', name: '헥사 스탯 Ⅳ', activationFragmentQuantity: null }]
-    expect(parseHexaMatrix(표({ hexaStats }))?.hexaStats.at(-1)).toEqual({ id: 's4', key: 'hexa_stat_4', name: '헥사 스탯 Ⅳ' })
+    const hexaStats = [...hexaMatrix.hexaStats, { id: 's5', key: 'hexa_stat_5', name: '헥사 스탯 Ⅴ', activationFragmentQuantity: null }]
+    expect(parseHexaMatrix(표({ hexaStats }))?.hexaStats.at(-1)).toEqual({ id: 's5', key: 'hexa_stat_5', name: '헥사 스탯 Ⅴ' })
   })
 })
