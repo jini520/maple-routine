@@ -32,7 +32,7 @@ import { openInputCard } from '@maple-routine/core/features/input-card/store'
 import type { InputCardChip, InputCardIcon } from '../../components/organisms/InputCard/InputCard'
 import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
 import { characterDecorOf, characterOptions, ownerOptions } from './character-options'
-import { SelectValue, type SelectDecor } from './select-value'
+import { HeldNotes, SelectValue, type SelectDecor } from './select-value'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { monthKeyOf } from '@maple-routine/core/lib/calendar'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
@@ -124,7 +124,7 @@ export function SelectRow(props: {
   testID: string
   renderOption?: (option: SelectOption, isSelected: boolean) => React.ReactNode
   /**
-   * 값에 붙는 아이콘 · 레벨 · 목록 글자. 주면 닫힌 줄과 목록 줄이 `SelectValue` 하나로 서고 목록 줄은 왼쪽에 붙는다.
+   * 값에 붙는 아이콘 · 레벨 · 목록의 보유 개수. 주면 닫힌 줄과 목록 줄이 `SelectValue` 하나로 서고 목록 줄은 왼쪽에 붙는다.
    * `{testID}-value-icon` · `{testID}-option-{value}-icon` · `-level` · `-note`
    */
   decorOf?: (value: string) => SelectDecor | null
@@ -149,11 +149,7 @@ export function SelectRow(props: {
                 decor={decor}
                 tone={isSelected ? 'selected' : option.value === null ? 'muted' : 'option'}
               />
-              {decor?.listNote != null && (
-                <Text testID={`${id}-note`} className={`ml-auto text-11 ${isSelected ? 'text-primary-ink' : 'text-text-muted'}`}>
-                  {decor.listNote}
-                </Text>
-              )}
+              {decor?.listNotes != null && <HeldNotes testID={`${id}-note`} notes={decor.listNotes} selected={isSelected} />}
             </View>
           )
         })

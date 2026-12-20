@@ -2,6 +2,7 @@
 
 import { POINT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
+import type { HeldNote } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import { accountOwnerValue } from '@maple-routine/core/features/cashbook/owner-value'
 import { mesoUnitOf, rememberMesoUnit } from '@maple-routine/core/features/input-card/meso-unit'
 import { catalogMatches, inventoryCatalog, type CatalogItem } from '@maple-routine/core/features/inventory/catalog'
@@ -150,8 +151,8 @@ export interface SelectRowOption<V extends string | null = string> {
   readonly level?: number | null
   /** 이름 앞의 그림. 사냥 폼의 지역 아이콘이다 */
   readonly icon?: ImageAssetRef | null
-  /** 목록 줄 오른쪽 끝의 글자. 조각 칸 캐릭터의 `보유 n개` 다. 닫힌 줄에는 적지 않는다 */
-  readonly note?: string | null
+  /** 목록 줄 오른쪽 끝의 보유 개수. 조각 · 코어 칸의 캐릭터다. 닫힌 줄에는 적지 않는다 */
+  readonly notes?: readonly HeldNote[] | null
   /** 목록의 묶음 이름. 앞 보기와 다르면 그 앞에 묶음 머리가 선다. 심볼(아케인 · 어센틱 · 만렙)과 헥사 코어 종류다 */
   readonly group?: string
 }
@@ -169,18 +170,18 @@ export interface CashbookCharacter {
 /**
  * 캐릭터 고르개의 보기. 추적 캐릭터를 모두 세운다. 앱의 `requiredCharacterOptions` 처럼 `선택 안함` 이 없다.
  *
- * @param extra `level` 은 사냥 폼의 `Lv.n`, `notes` 는 조각 칸의 `보유 n개`(ocid 별)
+ * @param extra `level` 은 사냥 폼의 `Lv.n`, `notesOf` 는 조각 · 코어 칸의 보유(ocid 를 받는다)
  */
 export function characterSelectOptions(
   characters: readonly CashbookCharacter[],
-  extra: { readonly level?: boolean; readonly notes?: Readonly<Record<string, string>> } = {},
+  extra: { readonly level?: boolean; readonly notesOf?: (ocid: string) => readonly HeldNote[] | null } = {},
 ): SelectRowOption[] {
   return characters.map((character) => ({
     value: character.ocid,
     label: character.name,
     worldKey: character.worldKey,
     level: extra.level === true ? (character.level ?? null) : null,
-    note: extra.notes?.[character.ocid] ?? null,
+    notes: extra.notesOf?.(character.ocid) ?? null,
   }))
 }
 
@@ -202,6 +203,29 @@ function OptionValue({ option, ink, sub }: { readonly option: SelectRowOption<st
       {option.level == null ? null : <span className={`shrink-0 text-11 tabular-nums ${sub}`}>{`Lv.${option.level}`}</span>}
       <span className={`truncate text-sm ${ink}`}>{option.label}</span>
     </>
+  )
+}
+
+/**
+ * 목록 줄 오른쪽 끝의 `[아이템 그림] n개`. 아이템마다 하나씩 옆으로 선다. 개수 칸은 그 아이템의 가장 긴 개수가 폭을 정한다. 줄마다 그림이 세로로
+ * 한 줄에 서게 하려는 것이다.
+ */
+function HeldNotes({ notes, ink }: { readonly notes: readonly HeldNote[]; readonly ink: string }) {
+  return (
+    <span className={`ml-auto flex shrink-0 items-center gap-2.5 text-11 tabular-nums ${ink}`}>
+      {notes.map((note) => {
+        const icon = getAssetImage(note.iconAssetId)
+        return (
+          <span key={note.id} role="img" aria-label={`${note.name} ${note.text}`} className="flex items-center gap-1">
+            {icon === null ? <span className="size-4" /> : <img src={imageSrc(icon)} alt="" className="size-4 object-contain" />}
+            <span className="grid text-right">
+              <span className="invisible col-start-1 row-start-1">{note.widest}</span>
+              <span className="col-start-1 row-start-1">{note.text}</span>
+            </span>
+          </span>
+        )
+      })}
+    </span>
   )
 }
 
@@ -229,7 +253,7 @@ export function SelectRow<V extends string | null = string>({
   readonly options: readonly SelectRowOption<V>[]
   readonly selected: string | null
   readonly onSelect: (value: V) => void
-  /** 목록 줄의 내용. 없으면 그림 · 레벨 · 이름 · 오른쪽 글자다 */
+  /** 목록 줄의 내용. 없으면 그림 · 레벨 · 이름 · 오른쪽 보유 개수다 */
   readonly renderOption?: (option: SelectRowOption<V>, selected: boolean) => ReactNode
   /** 닫힌 줄의 값. 없으면 고른 보기의 그림 · 이름이다. 헥사 코어는 종류와 이름을 한 줄에 둔다 */
   readonly value?: ReactNode
@@ -273,7 +297,7 @@ export function SelectRow<V extends string | null = string>({
         {below}
       </div>
       {rect === null ? null : (
-        <AnchoredPopover anchor={ref} anchorRect={rect} align="end" label={label} onClose={close} className="rounded-[16px] p-1.5">
+        <AnchoredPopover anchor={ref} anchorRect={rect} align="end" caret={false} label={label} onClose={close} className="rounded-[16px] p-1.5">
           <div ref={list} role="listbox" aria-label={label} className="flex max-h-[300px] flex-col gap-0.5 overflow-y-auto" style={{ width: rect.width - 12 }}>
             {options.map((option, index) => {
               const on = option.value === selected
@@ -303,9 +327,7 @@ export function SelectRow<V extends string | null = string>({
                           ink={on ? 'font-bold text-accent-ink' : option.value === null ? 'text-text-subtle' : 'font-bold text-text'}
                           sub={on ? 'text-accent-ink' : 'text-text-muted'}
                         />
-                        {option.note == null ? null : (
-                          <span className={`ml-auto shrink-0 text-11 tabular-nums ${on ? 'text-accent-ink' : 'text-text-muted'}`}>{option.note}</span>
-                        )}
+                        {option.notes == null ? null : <HeldNotes notes={option.notes} ink={on ? 'text-accent-ink' : 'text-text-muted'} />}
                       </>
                     ) : (
                       renderOption(option, on)

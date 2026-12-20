@@ -38,8 +38,11 @@ jest.mock('@maple-routine/core/features/cashbook/records', () => {
     exchangeSpendViewOf: actual.exchangeSpendViewOf,
     removeRecord: jest.fn(),
     loadHuntFragmentFloor: jest.fn(async () => 0),
-    // 저장이 조각 때문에 막혔는지는 저장소의 에러가 정한다. 화면이 그 에러를 고르는 규칙이라 진짜를 쓴다.
+    loadHuntCoreFloors: jest.fn(async () => ({})),
+    loadHuntCoreStorage: jest.fn(async () => ({})),
+    // 저장이 조각이나 코어 때문에 막혔는지는 저장소의 에러가 정한다. 화면이 그 에러를 고르는 규칙이라 진짜를 쓴다.
     isFragmentShortage: actual.isFragmentShortage,
+    isCoreShortage: actual.isCoreShortage,
   }
 })
 
@@ -134,7 +137,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useAccountManageOpenStore } from '@maple-routine/core/features/account-manage/open-request'
-import { FragmentShortageError } from '@maple-routine/core/storage/fragment-ledger'
+import { CoreShortageError, FragmentShortageError } from '@maple-routine/core/storage/fragment-ledger'
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useSettlementBanner } from '@maple-routine/core/features/settlement/query'
@@ -1434,7 +1437,11 @@ describe('줄을 누르면 고칠 수 있다', () => {
       itemKind: null,
       hunt: { mode: 'manual', typedMeso: 100_000_000, sojae: 1, fragments: 100, fragmentPrice: null },
     }
-    const 막힘 = new FragmentShortageError([{ ocid: 'ocid-1', days: [{ date: 고른날, missing: 10 }] }])
+    const 모자람 = { ocid: 'ocid-1', days: [{ date: 고른날, missing: 10 }] }
+    const 막힘 = [
+      ['조각', new FragmentShortageError([모자람]), '조각을 사용한 기록이 있어'],
+      ['코어', new CoreShortageError([{ ...모자람, itemId: 'core-1' }]), '코어를 판매한 기록이 있어'],
+    ] as const
 
     beforeEach(() => {
       useToastStore.setState({ toasts: [], queue: [] })
@@ -1442,8 +1449,8 @@ describe('줄을 누르면 고칠 수 있다', () => {
       그날줄을(고른날, [{ kind: 'income', record: 그날사냥, characterName: '' }])
     })
 
-    it('고치기가 조각 때문에 막히면 시트가 남고 그 까닭의 토스트가 뜬다', async () => {
-      records.editIncome.mockReset().mockRejectedValue(막힘)
+    it.each(막힘)('고치기가 %s 때문에 막히면 시트가 남고 그 까닭의 토스트가 뜬다', async (_무엇, 까닭, 문구) => {
+      records.editIncome.mockReset().mockRejectedValue(까닭)
       const view = await 그리기()
       await 누르기(view, 'cashbook-row-hunt-1')
 
@@ -1452,11 +1459,11 @@ describe('줄을 누르면 고칠 수 있다', () => {
 
       expect(records.editIncome.mock.calls[0]?.[0]).toMatchObject({ id: 'hunt-1' })
       expect(view.getByTestId('income-sheet-amount')).toBeTruthy()
-      expect(useToastStore.getState().toasts[0]?.message).toBe('조각을 사용한 기록이 있어 고칠 수 없습니다')
+      expect(useToastStore.getState().toasts[0]?.message).toBe(`${문구} 고칠 수 없습니다`)
     })
 
-    it('지우기가 조각 때문에 막히면 시트가 남고 그 까닭의 토스트가 뜬다', async () => {
-      records.removeRecord.mockReset().mockRejectedValue(막힘)
+    it.each(막힘)('지우기가 %s 때문에 막히면 시트가 남고 그 까닭의 토스트가 뜬다', async (_무엇, 까닭, 문구) => {
+      records.removeRecord.mockReset().mockRejectedValue(까닭)
       const view = await 그리기()
       await 누르기(view, 'cashbook-row-hunt-1')
 
@@ -1465,7 +1472,7 @@ describe('줄을 누르면 고칠 수 있다', () => {
 
       expect(records.removeRecord.mock.calls[0]?.[0]).toMatchObject({ kind: 'income', record: { id: 'hunt-1' } })
       expect(view.getByTestId('income-sheet-amount')).toBeTruthy()
-      expect(useToastStore.getState().toasts[0]?.message).toBe('조각을 사용한 기록이 있어 지울 수 없습니다')
+      expect(useToastStore.getState().toasts[0]?.message).toBe(`${문구} 지울 수 없습니다`)
     })
 
     it('다른 까닭으로 실패하면 지금 문구 그대로다', async () => {

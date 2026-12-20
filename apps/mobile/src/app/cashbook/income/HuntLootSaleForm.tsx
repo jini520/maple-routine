@@ -1,14 +1,15 @@
 /**
- * 사냥 전리품 판매 폼. 맨 위 `분류` 세그먼트로 조각 · 소비 · 이벤트 칸을 가른다.
+ * 사냥 전리품 판매 폼. 맨 위 `분류` 세그먼트로 조각 · 코어 · 소비 · 이벤트 칸을 가른다.
  *
  * | 분류 | 아이템 | 치는 것 | 수수료 |
  * |---|---|---|---|
  * | 조각 | 솔 에르다 조각 | 개당 가격 · 개수(보유까지) | 뗀다 |
+ * | 코어 | 보관한 어센틱코어 | 아이템마다 개당 가격 · 개수(보유까지) | 뗀다 |
  * | 소비 | NPC 가격이 정해진 아이템 | 개수 | 없다 |
  * | 이벤트 | 기간 안의 이벤트 아이템 | 아이템마다 개당 가격 · 개수 | 뗀다 |
  *
- * 아이템은 서버 전리품 표가 정한다. 열린 이벤트가 없으면 세그먼트에서 `이벤트` 칸을 뺀다. 고를 수 없는 칸을 흐리게
- * 세워 두면 쓸모없는 칸이 하나 느는 것이라서다.
+ * 소비 · 이벤트 아이템은 서버 전리품 표가, 코어는 서버의 사냥 지역 줄이 정한다. 보유한 코어가 없으면 `코어` 칸을, 열린
+ * 이벤트가 없으면 `이벤트` 칸을 뺀다. 고를 수 없는 칸을 흐리게 세워 두면 쓸모없는 칸이 하나 느는 것이라서다.
  *
  * 한 번에 여러 아이템을 치고, 저장은 아이템마다 한 줄이다. 한 줄로 묶으면 통계와 하루 상세에서 아이템별 수익을 못 나눈다.
  * 조각 칸은 옛 조각 정산 그대로 `sol_erda_fragment` 한 줄이다. 수정으로 열면 그 줄의 아이템 하나만 서고 분류 줄이 없다.
@@ -20,37 +21,41 @@ import { Segment } from '../../../components/molecules/Segment/Segment'
 import { FeeRow } from '../../../components/organisms/FeeRow/FeeRow'
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
-import { cashbookCategoryOf } from '@maple-routine/core/lib/cashbook/categories'
-import type { HuntLoot } from '@maple-routine/core/lib/cashbook/hunt-loot'
+import type { HuntLoot, HuntLootKind } from '@maple-routine/core/lib/cashbook/hunt-loot'
 import {
   ALL_CHARACTERS,
   HUNT_LOOT_KIND_NAMES,
-  useHeldNotes,
+  heldNotesOf,
+  isHeldLootKind,
+  settleItemsOf,
+  useHeldLoot,
   useHuntLootKinds,
   useLootForm,
-  type LoadFragmentStorage,
+  type HeldLootLoaders,
 } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
 import { characterDecorOf, requiredCharacterOptions } from '../character-options'
 import { AmountInput, FieldCard, FieldRow, SelectRow } from '../sheet-fields'
-import { FragmentSettleForm } from './FragmentSettleForm'
 import { type IncomeDraft, type IncomeFormProps } from './form-shared'
 import { useSaveSlot } from './form-slots'
 import { LootBlock, LootLine, NpcLootRow } from './loot-block'
+import { SettleForm } from './SettleForm'
 
 export function HuntLootSaleForm(
-  props: IncomeFormProps & {
+  props: IncomeFormProps & HeldLootLoaders & {
     /** 어느 분류로 열었나. 솔 에르다 조각이면 조각 칸 하나뿐이다. */
     category: 'sol_erda_fragment' | 'hunt_loot_sale'
-    loadFragmentStorage: LoadFragmentStorage
+    /** 처음에 골라진 칸. 인벤토리의 코어 칸에서 열면 `core` 다. */
+    startLootKind?: HuntLootKind
     onSaveMany: (drafts: readonly IncomeDraft[]) => void | Promise<void>
   },
 ): React.JSX.Element {
   const [ocid, setOcid] = useState<string | null>(props.editing?.ocid ?? null)
   // 아이템 · 분류 칸 · 보유 개수 · 저장할 기록은 웹의 창과 같은 core 훅이 낸다.
-  const { items, kinds, kind, setKind } = useHuntLootKinds(props.editing, props.category, props.dateKey)
-  const heldNotes = useHeldNotes(kind === 'fragment', props)
-  const characterDecor = characterDecorOf(props.characters, { notes: heldNotes })
+  const held = useHeldLoot(props)
+  const { items, kinds, kind, setKind } = useHuntLootKinds(props.editing, props.category, props.dateKey, held, props.startLootKind)
+  const notesOf = heldNotesOf(kind, held)
+  const characterDecor = characterDecorOf(props.characters, { notesOf })
 
   const head = (
     <>
@@ -59,8 +64,8 @@ export function HuntLootSaleForm(
         label="캐릭터"
         placeholder="캐릭터 선택"
         options={
-          // 모든 캐릭터는 새 조각 정산에만 있다. 수정은 기록 한 줄을 고치는 일이다.
-          kind === 'fragment' && props.editing === undefined
+          // 모든 캐릭터는 보유를 세어 파는 새 기록에만 있다. 수정은 기록 한 줄을 고치는 일이다.
+          isHeldLootKind(kind) && props.editing === undefined
             ? [{ value: ALL_CHARACTERS, label: '모든 캐릭터' }, ...requiredCharacterOptions(props.characters)]
             : requiredCharacterOptions(props.characters)
         }
@@ -68,7 +73,7 @@ export function HuntLootSaleForm(
         onSelect={setOcid}
         decorOf={(value) =>
           value === ALL_CHARACTERS
-            ? { icon: null, iconSize: 0, listNote: heldNotes[ALL_CHARACTERS] ?? null }
+            ? { icon: null, iconSize: 0, listNotes: notesOf(value) }
             : characterDecor(value)
         }
       />
@@ -86,17 +91,15 @@ export function HuntLootSaleForm(
     </>
   )
 
-  if (kind === 'fragment') {
-    // 표에 조각 줄이 없으면 분류 줄의 이름 · 그림을 쓴다. 옛 조각 정산 카드가 그 분류다.
-    const fragment = items.find((item) => item.type === 'fragment')
-    const category = cashbookCategoryOf('income', 'sol_erda_fragment')
+  if (isHeldLootKind(kind)) {
     return (
-      <FragmentSettleForm
+      <SettleForm
+        key={kind}
         {...props}
         ocid={ocid}
         head={head}
-        iconAssetId={fragment?.iconAssetId ?? category?.iconAssetId ?? ''}
-        name={fragment?.name ?? category?.name ?? ''}
+        held={held}
+        items={settleItemsOf(kind, { ocid, held, editing: props.editing })}
       />
     )
   }
@@ -104,7 +107,7 @@ export function HuntLootSaleForm(
     <LootForm
       key={kind}
       {...props}
-      // 조각 칸에서 고른 모든 캐릭터는 이 칸에 없는 보기라 안 고른 것이다.
+      // 조각 · 코어 칸에서 고른 모든 캐릭터는 이 칸에 없는 보기라 안 고른 것이다.
       ocid={ocid === ALL_CHARACTERS ? null : ocid}
       head={head}
       items={items.filter((item) => item.type === kind)}

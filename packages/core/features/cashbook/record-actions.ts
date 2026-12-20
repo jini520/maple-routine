@@ -11,6 +11,7 @@ import {
   editIncome,
   editMesoMarketExchange,
   editSpend,
+  isCoreShortage,
   isFragmentShortage,
   recordIncome,
   recordIncomes,
@@ -31,9 +32,20 @@ async function withErrorToast(write: () => Promise<void>, messageOf: (error: unk
   }
 }
 
-/** 사냥 기록의 조각을 정산 · 헥사 강화가 가져갔는가. 그때는 다시 해도 막혀서, 그 기록을 먼저 고쳐야 한다는 까닭을 말한다 */
-function fragmentBlocked(entry: ManualDayRecord, error: unknown): boolean {
-  return entry.kind === 'income' && entry.record.category === 'hunting' && isFragmentShortage(error)
+/**
+ * 사냥 기록의 조각이나 코어를 뒤 기록이 가져갔을 때의 까닭. 다른 실패는 `null` 이다. 다시 해도 막혀서, 그 기록을 먼저 고쳐야 한다고
+ * 말한다
+ */
+function huntBlockedBy(entry: ManualDayRecord, error: unknown): string | null {
+  if (entry.kind !== 'income' || entry.record.category !== 'hunting') return null
+  if (isFragmentShortage(error)) return '조각을 사용한 기록이 있어'
+  return isCoreShortage(error) ? '코어를 판매한 기록이 있어' : null
+}
+
+/** 고치기 · 지우기 실패의 문구 */
+function failureMessageOf(entry: ManualDayRecord, error: unknown, blocked: string, failed: string): string {
+  const reason = huntBlockedBy(entry, error)
+  return reason === null ? failed : `${reason} ${blocked}`
 }
 
 /** 새 수입 하나 */
@@ -73,7 +85,7 @@ export function saveRecordEdit(entry: ManualDayRecord, draft: IncomeDraft | Spen
         await editIncome({ ...(draft as IncomeDraft), id: entry.record.id, recordedAt: entry.record.recordedAt })
       }
     },
-    (error) => (fragmentBlocked(entry, error) ? '조각을 사용한 기록이 있어 고칠 수 없습니다' : '기록을 고치지 못했습니다'),
+    (error) => failureMessageOf(entry, error, '고칠 수 없습니다', '기록을 고치지 못했습니다'),
   )
 }
 
@@ -81,6 +93,6 @@ export function saveRecordEdit(entry: ManualDayRecord, draft: IncomeDraft | Spen
 export function removeManualRecord(entry: ManualDayRecord): Promise<void> {
   return withErrorToast(
     () => removeRecord(entry),
-    (error) => (fragmentBlocked(entry, error) ? '조각을 사용한 기록이 있어 지울 수 없습니다' : '기록을 지우지 못했습니다'),
+    (error) => failureMessageOf(entry, error, '지울 수 없습니다', '기록을 지우지 못했습니다'),
   )
 }

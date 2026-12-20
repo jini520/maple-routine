@@ -2,7 +2,7 @@
 
 import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
-import type { LoadHuntFragmentFloor } from '@maple-routine/core/features/cashbook/hunt-fragments'
+import type { HuntFloorLoaders } from '@maple-routine/core/features/cashbook/hunt-fragments'
 import { useHuntCalculatorForm } from '@maple-routine/core/features/cashbook/hunt-calculator-form'
 import { useHuntManualForm } from '@maple-routine/core/features/cashbook/hunt-manual-form'
 import type { MesoRateLoad } from '@maple-routine/core/features/cashbook/meso-rate'
@@ -31,10 +31,10 @@ import {
   characterSelectOptions,
   type CashbookCharacter,
 } from './CashbookFields'
-import { BoostToggle, FragmentRow, GroundOption, GroundSummary, HuntMesoLine, HuntModeToggle } from './HuntFields'
+import { BoostToggle, GroundOption, GroundSummary, HuntLootCells, HuntMesoLine, HuntModeToggle } from './HuntFields'
 
 /** 사냥 폼 둘이 받는 것. 앱 시트의 `IncomeSheet` 가 사냥 폼에 넘기는 값이다 */
-export interface HuntFormProps {
+export interface HuntFormProps extends HuntFloorLoaders {
   readonly editing?: IncomeRecord
   readonly dateKey: string
   readonly characters: readonly CashbookCharacter[]
@@ -42,8 +42,6 @@ export interface HuntFormProps {
   readonly lastHunts: LastHunts
   /** 캐릭터의 메소 획득량 조회. 창은 넥슨도 저장소도 모른다 */
   readonly loadMesoRate: (ocid: string) => Promise<MesoRateLoad>
-  /** 고쳐 연 기록의 조각 최소 개수 조회 */
-  readonly loadHuntFragmentFloor: LoadHuntFragmentFloor
   readonly onSave: (draft: IncomeDraft) => void | Promise<void>
   readonly onDelete?: () => void | Promise<void>
   readonly onClose: () => void
@@ -99,6 +97,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
     lastHunts: props.lastHunts,
     loadMesoRate: props.loadMesoRate,
     loadHuntFragmentFloor: props.loadHuntFragmentFloor,
+    loadHuntCoreFloors: props.loadHuntCoreFloors,
   })
   const { ocid, region, ground, efficiencyMobs, missedMobs, mesoRate, fragment } = form
   const { saving, submit, remove } = useSheetSubmit(props)
@@ -217,8 +216,8 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
           </span>
           <CountStepper anchor={mesoLine} label="소재" unitWord="소재" field={form.sojae} />
         </div>
-        <FragmentRow fragment={fragment} />
-        {/* 조각 가격을 안 적어도 선다. 비면 판 것이 없어 떼는 돈이 0 이다 */}
+        <HuntLootCells cells={fragment.cells} />
+        {/* 조각 · 코어 가격을 안 적어도 선다. 비면 판 것이 없어 떼는 돈이 0 이다 */}
         <FeeFieldRow {...fragment.fee.row} />
       </FormBody>
       <SaveFooter
@@ -230,7 +229,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
       >
         <div className="flex flex-col gap-3">
           <HuntMesoLine value={form.huntMeso} />
-          {/* 합계도 어림이다. 조각 값만 실제로 받은 값이고 메소 쪽은 센 값이다 */}
+          {/* 합계도 어림이다. 조각 · 코어 값만 실제로 받은 값이고 메소 쪽은 센 값이다 */}
           <AmountFigure value={form.total} unit="메소" approximate />
         </div>
       </SaveFooter>
@@ -243,7 +242,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
  * 아래에서 계산기와 같은 스테퍼로 받는다. 큰 숫자는 사람이 본 값이라 `≈` 가 없다.
  */
 function HuntManualForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
-  const form = useHuntManualForm(props.editing, { dateKey: props.dateKey, loadHuntFragmentFloor: props.loadHuntFragmentFloor })
+  const form = useHuntManualForm(props.editing, props)
   const { saving, submit, remove } = useSheetSubmit(props)
   const sojaeLine = useRef<HTMLDivElement>(null)
   const potion = mesoBoostIconOf('potion')
@@ -256,7 +255,7 @@ function HuntManualForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
           placeholder="캐릭터 선택"
           options={characterSelectOptions(props.characters, { level: true })}
           selected={form.ocid}
-          onSelect={form.setOcid}
+          onSelect={form.selectCharacter}
         />
         {/* 이름은 그림이 진다. 1소재가 이 비약 하나를 쓴다 */}
         <div ref={sojaeLine} className={`${INPUT_ROW_CLASS} min-h-9 py-2`}>
@@ -266,7 +265,8 @@ function HuntManualForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
         </div>
         {/* 계산기에서 앱이 세는 줄이 여기서는 치는 칸이다. 같은 이름이라 두 모양을 오가도 눈이 안 미끄러진다 */}
         <AmountRow label="획득 메소" value={form.typedMesoText} onChange={form.setTypedMesoText} unitWord="메소" reading chips={MESO_QUICK_ADDS} />
-        <FragmentRow fragment={form.fragment} />
+        {/* 지역을 고르지 않으므로 캐릭터가 들어갈 수 있는 지역의 코어가 모두 선다 */}
+        <HuntLootCells cells={form.fragment.cells} />
         <FeeFieldRow {...form.fragment.fee.row} />
       </FormBody>
       <SaveFooter

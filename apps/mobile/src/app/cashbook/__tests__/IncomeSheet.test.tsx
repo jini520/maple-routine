@@ -40,6 +40,7 @@ jest.mock('@maple-routine/core/features/mvp-grade/fee-context', () => ({
   })),
 }))
 
+import { NEXT_CORE, NEXT_REGION, seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '@maple-routine/core/__fixtures__/game-data/core-regions'
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
 import { IncomeSheet } from '../IncomeSheet'
 import { cashbookCategoriesTable } from '@maple-routine/core/lib/cashbook/categories'
@@ -113,8 +114,10 @@ async function 시트열기(overrides: Partial<React.ComponentProps<typeof Incom
       lastHunts={{}}
       // 보관이 없는 상태가 기본이다. 정산을 보는 케이스만 값을 준다.
       loadFragmentStorage={async () => 0}
+      loadHuntCoreStorage={async () => ({})}
       // 가져간 조각이 없는 상태가 기본이다. 최소 개수를 보는 케이스만 값을 준다.
       loadHuntFragmentFloor={async () => 0}
+      loadHuntCoreFloors={async () => ({})}
       onSave={jest.fn()}
       onSaveMany={jest.fn()}
       onClose={jest.fn()}
@@ -276,6 +279,13 @@ async function 사슬고르기(view: Rendered, value: string): Promise<void> {
     await 아이디로누르기(view, `${사슬}-backdrop`)
   }
   throw new Error(`고르는 줄에서 ${value} 를 못 찾았다`)
+}
+
+/** 펼친 캐릭터 목록 줄의 보유 개수. 그림이 이름을 대신하므로 읽어 주는 이름으로 본다 */
+function 목록보유(view: Rendered, value: string): string[] {
+  return within(view.getByTestId(`income-sheet-chain-option-${value}-note`))
+    .getAllByLabelText(/개$/)
+    .map((each) => String(each.props.accessibilityLabel ?? each.props['aria-label']))
 }
 
 async function 누르기(view: Rendered, label: string): Promise<void> {
@@ -2692,7 +2702,7 @@ describe('솔 에르다 조각 정산', () => {
 
     await 사슬고르기(view, 'ocid-1')
 
-    expect(loadFragmentStorage).toHaveBeenLastCalledWith('ocid-1', '2026-08-23', undefined)
+    expect(loadFragmentStorage).toHaveBeenCalledWith('ocid-1', '2026-08-23', undefined)
     expect(view.getByTestId('income-sheet-fragment-storage')).toHaveTextContent('120개')
   })
 
@@ -2896,7 +2906,7 @@ describe('솔 에르다 조각 정산', () => {
 
       await 아이디로누르기(view, 'income-sheet-chain-open')
 
-      expect(view.getByTestId('income-sheet-chain-option-all-note')).toHaveTextContent('보유 160개')
+      expect(목록보유(view, 'all')).toEqual(['솔 에르다 조각 160개'])
     })
 
     it('판 개수는 보관을 더한 값으로 서고 칠 수 없다', async () => {
@@ -2988,7 +2998,7 @@ describe('드롭다운의 아이콘 · 레벨 · 보유', () => {
     await 사슬고르기(view, 'ocid-1')
     await 아이디로누르기(view, 'income-sheet-chain-open')
 
-    expect(view.getByTestId('income-sheet-chain-option-ocid-1-note')).toHaveTextContent('보유 120개')
+    expect(목록보유(view, 'ocid-1')).toEqual(['솔 에르다 조각 120개'])
     expect(view.queryByTestId('income-sheet-chain-option-ocid-2-note')).toBeNull()
     expect(view.queryByTestId('income-sheet-chain-value-note')).toBeNull()
   })
@@ -3179,6 +3189,82 @@ describe('사냥 전리품 판매', () => {
  * **최대 세팅**으로 읽어 계산에 넣는다. 화면에서는 **자동값이고 못 친다**. 앱이 센 값을 사람이
  * 덮어쓰면 어느 쪽이 참인지 사라진다.
  */
+/** 지역마다 떨어지는 어센틱코어. 코어가 나오는 지역은 서버 표가 정하고, 앱은 그 표에 있는 만큼 칸을 세운다. */
+describe('어센틱코어', () => {
+  let 되돌리기 = () => {}
+  beforeEach(() => {
+    되돌리기 = seedCoreRegions([ULTIMA_POLIS, NEXT_REGION])
+  })
+  afterEach(() => 되돌리기())
+
+  const 고레벨 = [
+    { ocid: 'ocid-1', name: '루디', level: 305, worldKey: 'scania' },
+    { ocid: 'ocid-2', name: '아델', level: 210, worldKey: null },
+  ]
+  const 코어개수 = `income-sheet-cores-${ULTIMA_CORE.id}`
+  const 코어가격 = `income-sheet-core-price-${ULTIMA_CORE.id}`
+
+  async function 사냥터고르기(view: Rendered, region: string, ground: string): Promise<void> {
+    await 사슬고르기(view, 'ocid-1')
+    await 사슬고르기(view, region)
+    await 사슬고르기(view, ground)
+  }
+
+  it('코어가 나오는 지역을 고르면 코어 칸이 서고, 개수 · 가격이 기록에 든다', async () => {
+    const onSave = jest.fn()
+    const view = await 그리기({ characters: 고레벨, onSave })
+    expect(view.queryByTestId(코어개수)).toBeNull()
+
+    await 사냥터고르기(view, 'ultima_polis', 'ultima_polis_ground')
+    await 칸에치기(view, 코어개수, '12')
+    await 칸에치기(view, 코어가격, '5000000')
+    await 이름으로누르기(view, '저장')
+
+    expect(onSave.mock.calls[0][0].hunt.cores).toEqual([{ itemId: ULTIMA_CORE.id, quantity: 12, price: 5_000_000 }])
+  })
+
+  // 지역을 고르지 않는 폼이라, 캐릭터가 들어갈 수 있는 지역의 코어가 모두 선다.
+  it('직접 입력은 코어마다 한 줄씩, 낮은 지역부터 조각 아래에 선다', async () => {
+    const view = await 그리기({ characters: 고레벨 })
+    await 이름으로누르기(view, '획득 메소 직접 입력')
+    await 사슬고르기(view, 'ocid-1')
+
+    const tree = JSON.stringify(view.toJSON())
+    const 차례 = ['income-sheet-fragments', 코어개수, `income-sheet-cores-${NEXT_CORE.id}`].map((id) => tree.indexOf(`"${id}"`))
+    expect(차례.every((at) => at > -1)).toBe(true)
+    expect([...차례].sort((a, b) => a - b)).toEqual(차례)
+  })
+
+  it('판매의 `코어` 칸은 목록에 코어 그림과 보유를 세우고, 코어만 판다', async () => {
+    const onSave = jest.fn()
+    const loadHuntCoreStorage = async (ocid: string) => (ocid === 'ocid-1' ? { [ULTIMA_CORE.id]: 42 } : {})
+    const view = await 그리기(
+      { characters: 고레벨, loadFragmentStorage: async () => 120, loadHuntCoreStorage, onSave },
+      'hunt_loot_sale',
+    )
+    await 누르기(view, '코어')
+    await 아이디로누르기(view, 'income-sheet-chain-open')
+    expect(목록보유(view, 'ocid-1')).toEqual([`${ULTIMA_CORE.name} 42개`])
+    await 아이디로누르기(view, 'income-sheet-chain-option-ocid-1')
+
+    expect(view.queryByTestId('income-sheet-settle-count')).toBeNull()
+    expect(view.getByTestId(`income-sheet-core-storage-${ULTIMA_CORE.key}`)).toHaveTextContent('42개')
+    await 칸에치기(view, `income-sheet-settle-count-${ULTIMA_CORE.key}`, '40')
+    await 칸에치기(view, `income-sheet-settle-price-${ULTIMA_CORE.key}`, '1000000')
+    await 이름으로누르기(view, '저장')
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ category: 'hunt_loot_sale', itemKey: ULTIMA_CORE.key, quantity: 40, mesoAmount: 38_800_000 }),
+    )
+  })
+
+  it('보유한 코어가 없으면 `코어` 칸이 없다', async () => {
+    const view = await 그리기({ characters: 고레벨 }, 'hunt_loot_sale')
+
+    expect(view.queryByLabelText('코어')).toBeNull()
+  })
+})
+
 describe('메소 획득량', () => {
   /** 캐릭터 → 지역 → 사냥터. 앞을 안 고르면 뒤에 못 간다. 루디는 294 로 밤의 길 3 과 같다. */
   async function 밤의길3(view: Rendered): Promise<void> {

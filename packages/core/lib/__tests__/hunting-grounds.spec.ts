@@ -1,11 +1,15 @@
 import { imageOfPath } from '../../../../apps/mobile/src/assets/__tests__/asset-uri'
+import { NEXT_CORE, NEXT_REGION, seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '../../__fixtures__/game-data/core-regions'
 import type { HuntingGround, HuntingRegion } from '../../types/hunting-grounds'
 import { getHuntingRegionIconUrl } from '../assets/asset-lookup'
+import { itemsTable } from '../item-catalog'
 import {
   huntingRegions,
+  findHuntCore,
   findHuntingGround,
   findHuntingGroundByName,
   findHuntingRegion,
+  huntCoresForLevel,
   huntingGroundsFor,
   huntingRegionsForLevel,
   levelGapOf,
@@ -100,7 +104,7 @@ describe('huntingRegionsForLevel', () => {
   /** 게임이 그 날짜부터 305 레벨 이상의 레벨 차이를 304 레벨과 같은 기준으로 잰다. */
   describe('아래쪽. 305 레벨 이상은 2026-12-17 부터 304 로 잰다', () => {
     it('lv.315 에게도 메소가 나오는 지역이 선다. 전날의 기록에는 하나도 없다', () => {
-      expect(이름들(315, '2026-12-17')).toEqual(['기어드락', '탈라하트']) // 최고 299 · 294 ≥ 294
+      expect(이름들(315, '2026-12-17')).toEqual(['울티마 폴리스', '기어드락', '탈라하트']) // 최고 304 · 299 · 294 ≥ 294
       expect(이름들(315, '2026-12-16')).toEqual([])
     })
 
@@ -220,6 +224,7 @@ describe('huntingGroundsFor', () => {
       name: '지역',
       forceType: 'arcane',
       iconAssetId: null,
+      core: null,
       grounds: [
         사냥터('먼 곳', 270, 40, false),
         사냥터('먼 인기', 270, 40, true),
@@ -323,5 +328,57 @@ describe('다른 줄을 가리키는 칸', () => {
     expect(parseHuntingGrounds(표)).not.toBeNull()
     expect(parseHuntingGrounds({ ...표, huntingGrounds: [{ ...표.huntingGrounds[0], regionId: 'nope' }] })).toBeNull()
     expect(parseHuntingGrounds({ ...표, huntingGroundLevels: [{ groundId: 'nope', mobLevel: 265 }] })).toBeNull()
+  })
+})
+
+describe('지역의 코어', () => {
+  let restore = (): void => {}
+  afterEach(() => restore())
+
+  const 코어들 = (level: number | null): string[] => huntCoresForLevel(level).map((core) => core.itemId)
+
+  it('지역의 코어에 아이템 표의 key · 이름 · 그림이 붙는다. 새 지역도 표에 줄만 있으면 된다', () => {
+    restore = seedCoreRegions([ULTIMA_POLIS, NEXT_REGION])
+    expect(findHuntingRegion('ultima_polis')?.core).toEqual({
+      itemId: ULTIMA_CORE.id,
+      key: ULTIMA_CORE.key,
+      name: ULTIMA_CORE.name,
+      iconAssetId: ULTIMA_CORE.iconAssetId,
+    })
+    expect(findHuntingGround('next_region_ground')?.region.core?.name).toBe(NEXT_CORE.name)
+    expect(findHuntCore(NEXT_CORE.id)?.key).toBe(NEXT_CORE.key)
+    expect(findHuntingRegion('geardrak')?.core).toBeNull()
+  })
+
+  // 아이템 표와 지역 표는 따로 갱신된다. 이름을 모르는 코어를 세우면 빈 칸이 선다.
+  it('아이템 표에 없는 아이템을 가리키면 코어가 없는 지역이다', () => {
+    restore = seedCoreRegions([ULTIMA_POLIS])
+    itemsTable.set({ ...itemsTable.get(), items: itemsTable.get().items.filter((item) => item.id !== ULTIMA_CORE.id) })
+    expect(findHuntingRegion('ultima_polis')?.core).toBeNull()
+    expect(코어들(300)).toEqual([])
+    expect(findHuntCore(ULTIMA_CORE.id)).toBeNull()
+  })
+
+  /** 직접 입력은 지역을 고르지 않는다. 지역에 들어갈 수 있는지는 목록의 위 끝과 같은 기준이다. */
+  it('캐릭터가 들어갈 수 있는 지역의 코어만 낮은 지역부터 낸다. 표의 차례와 관계없다', () => {
+    restore = seedCoreRegions([NEXT_REGION, ULTIMA_POLIS])
+    expect(코어들(299)).toEqual([])
+    expect(코어들(300)).toEqual([ULTIMA_CORE.id])
+    expect(코어들(305)).toEqual([ULTIMA_CORE.id, NEXT_CORE.id])
+    expect(코어들(null)).toEqual([])
+  })
+
+  it('두 지역이 같은 코어를 떨어뜨리면 한 번만 낸다', () => {
+    restore = seedCoreRegions([ULTIMA_POLIS, { ...NEXT_REGION, core: ULTIMA_CORE }])
+    expect(코어들(305)).toEqual([ULTIMA_CORE.id])
+  })
+
+  it('표는 `coreItemId` 가 비었거나 없는 지역도 받고, 글자가 아니면 버린다', () => {
+    const { huntingRegions: rows, ...rest } = huntingGroundsTable.get()
+    const withCore = (coreItemId: unknown) =>
+      parseHuntingGrounds({ ...rest, huntingRegions: rows.map((row) => ({ ...row, coreItemId })) })
+    expect(withCore(null)?.huntingRegions[0]).not.toHaveProperty('coreItemId')
+    expect(withCore('i-core')?.huntingRegions[0]?.coreItemId).toBe('i-core')
+    expect(withCore(3)).toBeNull()
   })
 })

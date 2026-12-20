@@ -13,6 +13,8 @@ import {
   loadHexaOwnerOf,
   loadHexaStorageChecks,
   loadHexaStorages,
+  loadHuntCoreFloors,
+  loadHuntCoreStorage,
   loadHuntFragmentFloor,
   loadLastBossIncomeTransfers,
   loadLastEpicDungeonRewards,
@@ -289,7 +291,9 @@ function CashbookContent() {
           lastEpicDungeonRewards={lastEpicDungeonRewards}
           loadMesoRate={loadMesoRate}
           loadFragmentStorage={loadFragmentStorage}
+          loadHuntCoreStorage={loadHuntCoreStorage}
           loadHuntFragmentFloor={loadHuntFragmentFloor}
+          loadHuntCoreFloors={loadHuntCoreFloors}
           loadStoreOwnerOf={loadHexaOwnerOf}
           loadWeekCrystalMeso={loadWeekCrystal}
           loadRememberedLevels={loadRememberedLevels}

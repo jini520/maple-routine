@@ -278,7 +278,7 @@
 
 ## 테스트
 
-앞의 열다섯 줄은 앱 · core, 뒤의 두 줄은 서버 저장소(`maple-routine-server`)의 테스트다.
+앞의 열다섯 줄은 앱 · core, 마지막 한 줄은 서버 저장소(`maple-routine-server`)의 테스트다.
 
 | 파일 | 확인하는 것 |
 |---|---|
@@ -298,7 +298,6 @@
 | `features/cashbook/__tests__/records.spec.ts` (core, `같은 코어 합치기`) | 결정 18: 같은 날 같은 캐릭터 같은 코어를 저장하면 먼저 적은 기록 하나만 남는지, 다른 날 · 다른 캐릭터 · 다른 코어 · 헥사 스탯은 따로 남는지, 고쳐서 겹치면 합치는지, 보관을 묶인 기록의 몫을 되돌린 값에서 다시 가져오는지, 기억이 합친 강화 후로 가는지 본다 |
 | `storage/sqlite/__tests__/hexa-spend-real-sqlite.test.ts` (core, `같은 코어 합치기`) · `inventory-real-sqlite.test.ts` (core) | 결정 18: 남길 기록을 고치고 나머지를 지우는 일이 한 트랜잭션이라 조각 장부가 모자라면 둘 다 되돌아가는지, 남은 기록이 처음 id 와 저장 시각 그대로인지, 사냥 조각 · 기타 조각 보관을 읽을 때 묶인 기록 여럿의 몫을 함께 되돌리는지 진짜 SQLite 로 본다 |
 | `src/modules/hexa-matrix/hexa-matrix.repository.spec.ts` | 결정 5 · 6: API 타입마다 기본 종류가 하나인지, 비용 줄이 0 부터 만렙 − 1 까지 다 있어야 하는지, 직업별 코어의 차례를 진짜 Postgres 로 본다 |
-| `src/cli/seed-game-data.spec.ts` | 결정 5 · 7: 헥사 씨앗이 종류 6 · 비용 180 · 이름 50 · 직업 코어 672 · 스탯 3 으로 빈 표만 채우는지 본다. 1.1.0 의 서버에서 지운다([[ADR-099]] 결정 65) |
 
 ## 번호 기록
 

@@ -1,6 +1,7 @@
+import { NEXT_CORE, NEXT_REGION, seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '../../../__fixtures__/game-data/core-regions'
 import type { BossDropRecord } from '../../../storage/boss-drops'
 import { SOL_ERDA_FRAGMENT_ITEM_KEY, type InventoryItem } from '../../../storage/inventory'
-import { buildInventoryCells, inventoryMenuOf } from '../cells'
+import { buildInventoryCells, inventoryCellKeyOf, inventoryMenuOf } from '../cells'
 
 function drop(id: string, itemKey: string, category: BossDropRecord['category'], ocid = 'ocid-a'): BossDropRecord {
   return { dropRecordId: id, ocid, itemKey, category, quantity: 1, priceState: null, ringLevel: null } as BossDropRecord
@@ -17,6 +18,7 @@ describe('buildInventoryCells', () => {
     const cells = buildInventoryCells({
       pendingDrops: [drop('d1', 'stone', 'consumable', 'ocid-a'), drop('d2', 'stone', 'consumable', 'ocid-b')],
       huntFragments: 0,
+      huntCores: [],
       items: [],
       faceOf,
     })
@@ -31,6 +33,7 @@ describe('buildInventoryCells', () => {
     const cells = buildInventoryCells({
       pendingDrops: [],
       huntFragments: 0,
+      huntCores: [],
       items: [item('i1', 'stone', 'consumable', 1, 'maple-a'), item('i2', 'stone', 'consumable', 1, 'maple-b')],
       faceOf,
     })
@@ -46,6 +49,7 @@ describe('buildInventoryCells', () => {
     const cells = buildInventoryCells({
       pendingDrops: [{ ...drop('d1', 'weapon_puff_l_ring', 'consumable'), ringLevel: 4 }, drop('d2', 'stone', 'consumable')],
       huntFragments: 0,
+      huntCores: [],
       items: [{ ...item('i1', 'risk_taker_ring', 'equipment', 1), ringLevel: 2 }],
       faceOf,
     })
@@ -58,7 +62,7 @@ describe('buildInventoryCells', () => {
   })
 
   it('남은 개수가 0 인 넣은 아이템과 보유가 0 인 사냥 조각은 서지 않는다', () => {
-    const cells = buildInventoryCells({ pendingDrops: [], huntFragments: 0, items: [item('i1', 'stone', 'consumable', 0)], faceOf })
+    const cells = buildInventoryCells({ pendingDrops: [], huntFragments: 0, huntCores: [], items: [item('i1', 'stone', 'consumable', 0)], faceOf })
 
     expect(cells).toEqual([])
   })
@@ -67,6 +71,7 @@ describe('buildInventoryCells', () => {
     const cells = buildInventoryCells({
       pendingDrops: [],
       huntFragments: 1240,
+      huntCores: [],
       items: [item('f1', SOL_ERDA_FRAGMENT_ITEM_KEY, 'etc', 30)],
       faceOf,
     })
@@ -77,10 +82,35 @@ describe('buildInventoryCells', () => {
     ])
   })
 
+  // 칸 key 가 겹치면 격자가 둘째 코어 칸을 그리지 않고, 메뉴가 앞 코어의 것으로 열린다.
+  it('사냥에서 얻은 코어는 코어마다 한 칸이고 얼굴이 없으며, 다른 경로로 넣은 같은 코어와 나란히 선다', () => {
+    const restore = seedCoreRegions([ULTIMA_POLIS, NEXT_REGION])
+    const cells = buildInventoryCells({
+      pendingDrops: [],
+      huntFragments: 7,
+      huntCores: [
+        { itemId: ULTIMA_CORE.id, quantity: 42 },
+        { itemId: NEXT_CORE.id, quantity: 17 },
+      ],
+      items: [item('c1', ULTIMA_CORE.key, 'etc', 3)],
+      faceOf,
+    })
+
+    expect(cells.map((cell) => [cell.kind, cell.itemKey, cell.count, cell.tag, cell.faceOcid])).toEqual([
+      ['hunt', SOL_ERDA_FRAGMENT_ITEM_KEY, 7, '사냥', null],
+      ['hunt', ULTIMA_CORE.key, 42, '사냥', null],
+      ['item', ULTIMA_CORE.key, 3, null, 'ocid-a'],
+      ['hunt', NEXT_CORE.key, 17, '사냥', null],
+    ])
+    expect(new Set(cells.map(inventoryCellKeyOf)).size).toBe(4)
+    restore()
+  })
+
   it('종류는 장비 · 소비 · 기타 · 캐시 차례이고, 같은 종류 안에서는 같은 아이템 칸이 붙어 선다', () => {
     const cells = buildInventoryCells({
       pendingDrops: [drop('d1', 'stone', 'consumable'), drop('d2', 'belt', 'equipment')],
       huntFragments: 0,
+      huntCores: [],
       items: [item('i1', 'cube', 'cash', 2), item('i2', 'scroll', 'consumable', 1), item('i3', 'stone', 'consumable', 1)],
       faceOf,
     })

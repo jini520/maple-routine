@@ -117,7 +117,7 @@ describe('SQLite 기록은 올리기와 왕복해 같은 값이다', () => {
     expect(pulled).toEqual({ table, id: source.id, deleted: false, row: source })
   })
 
-  it('가계부 기록은 딸린 줄 다섯과 함께 왕복한다. 캐릭터 기록은 메이플 ID 칸을 비운다', async () => {
+  it('가계부 기록은 딸린 줄 여섯과 함께 왕복한다. 캐릭터 기록은 메이플 ID 칸을 비운다', async () => {
     const source = {
       id: 'cash-1',
       ocid: OCID,
@@ -178,18 +178,29 @@ describe('SQLite 기록은 올리기와 왕복해 같은 값이다', () => {
         { fragment_source: 'hunt', ocid: RECEIVER, fragment_quantity: 2 },
         { fragment_source: 'inventory', ocid: null, fragment_quantity: 1 },
       ],
+      hunt_cores: [
+        { item_id: 'i-core-1', quantity: 3, price_meso: null },
+        { item_id: 'i-core-2', quantity: 1, price_meso: 0 },
+      ],
     }
     const server = await serverRowOf('cashbookEntries', 'cash-1', source)
 
     const pulled = pulledRecordOf('cashbookEntries', server, resolver)
 
-    const { items, hunt_input, transfer_input, exchange_input, fragment_uses, ...head } = source
+    const { items, hunt_input, transfer_input, exchange_input, fragment_uses, hunt_cores, ...head } = source
     expect(pulled).toEqual({
       table: 'cashbookEntries',
       id: 'cash-1',
       deleted: false,
       row: { ...head, updated_at: AT },
-      children: { items, huntInput: hunt_input, transferInput: transfer_input, exchangeInput: exchange_input, fragmentUses: fragment_uses },
+      children: {
+        items,
+        huntInput: hunt_input,
+        transferInput: transfer_input,
+        exchangeInput: exchange_input,
+        fragmentUses: fragment_uses,
+        huntCores: hunt_cores,
+      },
     })
   })
 
@@ -405,7 +416,8 @@ describe('기기가 비울 수 없는 칸', () => {
       resolver,
     )
 
-    expect(pulled).toMatchObject({ id: 'cash-3', children: { transferInput: null, exchangeInput: null } })
+    // 이 기록에는 `huntCores` 칸도 없다. 코어를 모르는 서버의 응답이고 코어가 없는 기록이다.
+    expect(pulled).toMatchObject({ id: 'cash-3', children: { transferInput: null, exchangeInput: null, huntCores: [] } })
   })
 
   it('공유 진행의 빈 횟수는 0 이다', () => {

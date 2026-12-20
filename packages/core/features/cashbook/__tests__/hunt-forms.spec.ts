@@ -2,9 +2,11 @@
 // 값 그대로여야 하고, 늦게 온 조회가 금액을 바꾸면 안 된다.
 import { act, renderHook } from '@testing-library/react-native'
 
+import { NEXT_CORE, NEXT_REGION, seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '../../../__fixtures__/game-data/core-regions'
 import type { IncomeRecord } from '../../../storage/income'
 import { useHuntCalculatorForm } from '../hunt-calculator-form'
-import { useHuntLootKinds, useFragmentSettleForm, useLootForm } from '../hunt-loot-sale-form'
+import { heldNotesOf, settleItemsOf, useHeldLoot, useHuntLootKinds, useLootForm, useSettleForm } from '../hunt-loot-sale-form'
+import type { HuntLootCell } from '../hunt-fragments'
 import { useHuntManualForm } from '../hunt-manual-form'
 import type { MesoRateLoad } from '../meso-rate'
 import type { IncomeDraft } from '../records'
@@ -16,6 +18,8 @@ const CHARACTERS = [
   { ocid: 'ocid-kang', level: 292 },
 ]
 const noFloor = () => Promise.resolve(0)
+const noCoreFloors = () => Promise.resolve({})
+const FLOORS = { loadHuntFragmentFloor: noFloor, loadHuntCoreFloors: noCoreFloors }
 
 function income(over: Partial<IncomeRecord>): IncomeRecord {
   return {
@@ -58,7 +62,7 @@ describe('사냥 계산기 폼', () => {
     const rates = deferredMesoRates()
     const lastHunts = { 'ocid-kang': { groundKey: GROUND, boosts: ['potion', 'retired-boost'], unionTier: 2 as const } }
     const { result } = await renderHook(() =>
-      useHuntCalculatorForm(undefined, { dateKey: DATE, characters: CHARACTERS, lastHunts, loadMesoRate: rates.load, loadHuntFragmentFloor: noFloor }),
+      useHuntCalculatorForm(undefined, { dateKey: DATE, characters: CHARACTERS, lastHunts, loadMesoRate: rates.load, ...FLOORS }),
     )
     await act(() => result.current.selectCharacter('ocid-adel'))
     expect(result.current.ground).toBeNull()
@@ -79,15 +83,15 @@ describe('사냥 계산기 폼', () => {
     const rates = deferredMesoRates()
     const lastHunts = { 'ocid-adel': { groundKey: GROUND, boosts: ['union'], unionTier: 3 as const } }
     const fresh = await renderHook(() =>
-      useHuntCalculatorForm(undefined, { dateKey: DATE, characters: CHARACTERS, lastHunts, loadMesoRate: rates.load, loadHuntFragmentFloor: noFloor }),
+      useHuntCalculatorForm(undefined, { dateKey: DATE, characters: CHARACTERS, lastHunts, loadMesoRate: rates.load, ...FLOORS }),
     )
     await act(() => fresh.result.current.selectCharacter('ocid-adel'))
     await act(async () => rates.resolve('ocid-adel', { kind: 'read', percent: 180 }))
     await act(() => {
       fresh.result.current.setMissedMobs(1)
       fresh.result.current.sojae.set('4')
-      fresh.result.current.fragment.setFragments('120')
-      fresh.result.current.fragment.setFragmentPrice('5000000')
+      fresh.result.current.fragment.cells[0]!.setCount('120')
+      fresh.result.current.fragment.cells[0]!.setPrice('5000000')
       fresh.result.current.fragment.fee.row.onAutoChange(false)
     })
     await act(() => fresh.result.current.fragment.fee.row.onSelect('5%'))
@@ -97,7 +101,7 @@ describe('사냥 계산기 폼', () => {
     // 캐릭터가 그 뒤 레벨업했어도 기록의 레벨로 연다.
     const leveled = [{ ocid: 'ocid-adel', level: 299 }]
     const reopened = await renderHook(() =>
-      useHuntCalculatorForm(record, { dateKey: DATE, characters: leveled, lastHunts: {}, loadMesoRate: rates.load, loadHuntFragmentFloor: noFloor }),
+      useHuntCalculatorForm(record, { dateKey: DATE, characters: leveled, lastHunts: {}, loadMesoRate: rates.load, ...FLOORS }),
     )
     expect(reopened.result.current.draft).toEqual(fresh.result.current.draft)
   })
@@ -107,7 +111,7 @@ describe('사냥 직접 입력 폼', () => {
   // 계산기 도입 전에 적힌 행은 조각이 없어 합계가 곧 획득 메소다. 되짚는 것이지 지어내는 것이 아니다.
   it('계산기 전에 적은 옛 사냥 행은 합계를 획득 메소로 열고, 그대로 저장하면 금액과 사냥터가 남는다', async () => {
     const record = income({ item: '재와 침묵의 땅 1', itemKey: GROUND, mesoAmount: 1_100_000_000 })
-    const { result } = await renderHook(() => useHuntManualForm(record, { dateKey: DATE, loadHuntFragmentFloor: noFloor }))
+    const { result } = await renderHook(() => useHuntManualForm(record, { dateKey: DATE, characters: CHARACTERS, ...FLOORS }))
     expect(result.current.typedMesoText).toBe('1100000000')
     expect(result.current.canSave).toBe(true)
     expect(result.current.draft).toMatchObject({
@@ -120,20 +124,20 @@ describe('사냥 직접 입력 폼', () => {
 
   // 빈 가격은 안 판 조각이라 보관에 들고, 0 은 0 메소에 판 기록이다. 둘을 접으면 판 조각이 보관으로 바뀐다.
   it('조각 가격의 빈 칸과 0 을 가른다. 가격을 적었을 때만 수수료 칸이 찬다', async () => {
-    const { result } = await renderHook(() => useHuntManualForm(undefined, { dateKey: DATE, loadHuntFragmentFloor: noFloor }))
+    const { result } = await renderHook(() => useHuntManualForm(undefined, { dateKey: DATE, characters: CHARACTERS, ...FLOORS }))
     await act(() => {
-      result.current.setOcid('ocid-adel')
+      result.current.selectCharacter('ocid-adel')
       result.current.setTypedMesoText('500000000')
-      result.current.fragment.setFragments('0030')
+      result.current.fragment.cells[0]!.setCount('0030')
       result.current.fragment.fee.row.onAutoChange(false)
     })
     await act(() => result.current.fragment.fee.row.onSelect('3%'))
-    expect(result.current.fragment.fragmentsText).toBe('30')
+    expect(result.current.fragment.cells[0]?.countText).toBe('30')
     expect(result.current.draft).toMatchObject({ saleFeePercent: null, saleFeeMeso: null, mesoAmount: 500_000_000 })
-    await act(() => result.current.fragment.setFragmentPrice('000'))
-    expect(result.current.fragment.fragmentPriceText).toBe('0')
+    await act(() => result.current.fragment.cells[0]!.setPrice('000'))
+    expect(result.current.fragment.cells[0]?.priceText).toBe('0')
     expect(result.current.draft).toMatchObject({ saleFeePercent: 3, saleFeeMeso: 0, hunt: { fragmentPrice: 0 } })
-    await act(() => result.current.fragment.setFragmentPrice(''))
+    await act(() => result.current.fragment.cells[0]!.setPrice(''))
     expect(result.current.draft).toMatchObject({ saleFeePercent: null, hunt: { fragmentPrice: null } })
   })
 })
@@ -141,7 +145,7 @@ describe('사냥 직접 입력 폼', () => {
 describe('사냥 전리품 판매 폼', () => {
   // 행에는 수수료를 뗀 돈과 뗀 몫, 개수만 있다. 요율로 역산하면 내림 때문에 단가가 1 메소 어긋나 고쳐 열고 저장만 해도 금액이 바뀐다.
   it('이벤트 전리품을 고쳐 열면 그 아이템 하나만 서고, 그대로 저장하면 받은 돈과 뗀 몫이 그대로다', async () => {
-    const all = await renderHook(() => useHuntLootKinds(undefined, 'hunt_loot_sale', '2026-11-01'))
+    const all = await renderHook(() => useHuntLootKinds(undefined, 'hunt_loot_sale', '2026-11-01', null))
     const event = all.result.current.items.find((item) => item.type === 'event')
     expect(all.result.current.kinds).toEqual(['fragment', 'consumable', 'event'])
     const record = income({
@@ -154,7 +158,7 @@ describe('사냥 전리품 판매 폼', () => {
       saleFeePercent: 5,
       quantity: 7,
     })
-    const kinds = await renderHook(() => useHuntLootKinds(record, 'hunt_loot_sale', '2026-11-01'))
+    const kinds = await renderHook(() => useHuntLootKinds(record, 'hunt_loot_sale', '2026-11-01', null))
     expect(kinds.result.current.items.map((item) => item.key)).toEqual([event?.key])
     const { result } = await renderHook(() =>
       useLootForm(record, { ocid: 'ocid-adel', dateKey: '2026-11-01', items: kinds.result.current.items, auction: true }),
@@ -166,21 +170,250 @@ describe('사냥 전리품 판매 폼', () => {
 
   // 한 줄로 묶으면 캐릭터별로 세는 보관이 어느 캐릭터에서도 줄지 않는다.
   it('모든 캐릭터로 정산하면 보관이 있는 캐릭터마다 그 보관을 한 줄씩 저장한다', async () => {
-    const storage: Record<string, number> = { 'ocid-adel': 40, 'ocid-kang': 0 }
-    const loadFragmentStorage = (ocid: string) => Promise.resolve(storage[ocid] ?? null)
-    const { result } = await renderHook(() =>
-      useFragmentSettleForm(undefined, { ocid: 'all', dateKey: DATE, characters: CHARACTERS, loadFragmentStorage }),
-    )
-    await act(async () => {})
+    const { result } = await renderSale({ ocid: 'all', fragments: { 'ocid-adel': 40, 'ocid-kang': 0 } })
     await act(() => {
-      result.current.setPriceText('5000000')
-      result.current.fee.row.onAutoChange(false)
+      result.current.form.type('fragment', 'price', '5000000')
+      result.current.form.fee.row.onAutoChange(false)
     })
-    expect(result.current.storage).toBe(40)
-    expect(result.current.count).toBe(40)
-    expect(result.current.canSave).toBe(true)
-    expect(result.current.drafts).toEqual([
+    expect(result.current.form.lines).toEqual([expect.objectContaining({ storage: 40, count: 40 })])
+    expect(result.current.form.canSave).toBe(true)
+    expect(result.current.form.drafts).toEqual([
       expect.objectContaining({ ocid: 'ocid-adel', category: 'sol_erda_fragment', quantity: 40, mesoAmount: 200_000_000 }),
     ])
+  })
+})
+
+/** 앱의 시트와 웹의 창이 부르는 차례 그대로 부른 사냥 전리품 판매의 조각 · 코어 칸 */
+function renderSale(over: {
+  ocid: string | null
+  fragments?: Record<string, number>
+  cores?: Record<string, Record<string, number> | null>
+  editing?: IncomeRecord
+  kind?: 'core'
+}) {
+  const loadFragmentStorage = (ocid: string) => Promise.resolve(over.fragments?.[ocid] ?? 0)
+  const loadHuntCoreStorage = (ocid: string) => Promise.resolve(over.cores === undefined ? {} : (over.cores[ocid] ?? null))
+  return renderHook(
+    ({ ocid }: { ocid: string | null }) => {
+      const held = useHeldLoot({ characters: CHARACTERS, dateKey: DATE, editing: over.editing, loadFragmentStorage, loadHuntCoreStorage })
+      const kinds = useHuntLootKinds(over.editing, 'hunt_loot_sale', DATE, held, over.kind)
+      const items = settleItemsOf(kinds.kind === 'core' ? 'core' : 'fragment', { ocid, held, editing: over.editing })
+      const form = useSettleForm(over.editing, { ocid, dateKey: DATE, characters: CHARACTERS, held, items })
+      return { held, kinds, form }
+    },
+    { initialProps: { ocid: over.ocid } },
+  )
+}
+
+describe('코어 칸', () => {
+  const LEVELS = [...CHARACTERS, { ocid: 'ocid-300', level: 300 }, { ocid: 'ocid-305', level: 305 }]
+  let restore = (): void => {}
+  beforeEach(() => {
+    restore = seedCoreRegions([ULTIMA_POLIS, NEXT_REGION])
+  })
+  afterEach(() => restore())
+
+  /** 조각 칸 다음에 서는 코어 칸들 */
+  const coresOf = (form: { fragment: { cells: readonly HuntLootCell[] } }) => form.fragment.cells.slice(1)
+  const idsOf = (form: Parameters<typeof coresOf>[0]) => coresOf(form).map((cell) => cell.id)
+  const noRate = () => Promise.resolve<MesoRateLoad>({ kind: 'read', percent: 0 })
+  const calculator = (editing?: IncomeRecord) =>
+    renderHook(() => useHuntCalculatorForm(editing, { dateKey: DATE, characters: LEVELS, lastHunts: {}, loadMesoRate: noRate, ...FLOORS }))
+  const manual = (editing?: IncomeRecord) => renderHook(() => useHuntManualForm(editing, { dateKey: DATE, characters: LEVELS, ...FLOORS }))
+
+  it('계산기는 코어가 나오는 지역에서만 그 코어를 세우고, 코어가 다른 지역으로 옮기면 개수와 가격을 비운다', async () => {
+    const { result } = await calculator()
+    await act(() => result.current.selectCharacter('ocid-305'))
+    expect(idsOf(result.current)).toEqual([])
+    await act(() => result.current.selectRegion(ULTIMA_POLIS.key))
+    expect(idsOf(result.current)).toEqual([ULTIMA_CORE.id])
+    await act(() => {
+      result.current.fragment.cells[0]!.setCount('30')
+      coresOf(result.current)[0]!.setCount('4')
+      coresOf(result.current)[0]!.setPrice('1000')
+    })
+    expect(result.current.draft.hunt?.cores).toEqual([{ itemId: ULTIMA_CORE.id, quantity: 4, price: 1000 }])
+
+    await act(() => result.current.selectRegion(NEXT_REGION.key))
+    expect(coresOf(result.current)).toEqual([expect.objectContaining({ countText: '', priceText: '' })])
+    expect(idsOf(result.current)).toEqual([NEXT_CORE.id])
+    await act(() => result.current.selectRegion(ULTIMA_POLIS.key))
+    expect(result.current.draft.hunt).not.toHaveProperty('cores')
+    // 조각은 지역과 상관없는 같은 물건이라 그대로다.
+    expect(result.current.draft.hunt?.fragments).toBe(30)
+  })
+
+  it('직접 입력은 캐릭터가 들어갈 수 있는 지역의 코어를 낮은 지역부터 모두 세우고, 캐릭터를 바꿔 사라진 코어는 저장하지 않는다', async () => {
+    const { result } = await manual()
+    expect(idsOf(result.current)).toEqual([])
+    await act(() => result.current.selectCharacter('ocid-305'))
+    expect(idsOf(result.current)).toEqual([ULTIMA_CORE.id, NEXT_CORE.id])
+    await act(() => {
+      result.current.setTypedMesoText('100000000')
+      coresOf(result.current)[0]!.setCount('3')
+      coresOf(result.current)[1]!.setCount('2')
+    })
+    await act(() => result.current.selectCharacter('ocid-300'))
+    expect(idsOf(result.current)).toEqual([ULTIMA_CORE.id])
+    expect(result.current.draft.hunt?.cores).toEqual([{ itemId: ULTIMA_CORE.id, quantity: 3, price: null }])
+    await act(() => result.current.selectCharacter('ocid-305'))
+    expect(result.current.draft.hunt?.cores).toEqual([{ itemId: ULTIMA_CORE.id, quantity: 3, price: null }])
+    await act(() => result.current.selectCharacter('ocid-adel'))
+    expect(result.current.draft.hunt).not.toHaveProperty('cores')
+  })
+
+  it('합계와 수수료는 조각과 코어마다 따로 떼어 더한 값이다. 조각을 보관해도 판 코어에는 뗀다', async () => {
+    const { result } = await manual()
+    await act(() => {
+      result.current.selectCharacter('ocid-305')
+      result.current.setTypedMesoText('1000')
+      result.current.fragment.fee.row.onAutoChange(false)
+    })
+    await act(() => {
+      result.current.fragment.fee.row.onSelect('3%')
+      result.current.fragment.cells[0]!.setCount('1')
+      result.current.fragment.cells[0]!.setPrice('333')
+      for (const core of coresOf(result.current)) {
+        core.setCount('1')
+        core.setPrice('333')
+      }
+    })
+    expect(result.current.draft).toMatchObject({ mesoAmount: 1_972, saleFeePercent: 3, saleFeeMeso: 27 })
+    await act(() => result.current.fragment.cells[0]!.setPrice(''))
+    expect(result.current.draft).toMatchObject({ mesoAmount: 1_648, saleFeePercent: 3, saleFeeMeso: 18 })
+    // 개수를 안 적은 코어의 가격은 판 것이 아니다.
+    await act(() => {
+      for (const core of coresOf(result.current)) core.setCount('')
+    })
+    expect(result.current.draft).toMatchObject({ mesoAmount: 1_000, saleFeePercent: null, saleFeeMeso: null })
+  })
+
+  // 지역이 없는 직접 입력은 지금 레벨로 칸을 정한다. 기록에 든 코어를 빼면 고쳐 저장할 때 사라진다.
+  it('들어갈 수 없는 지역의 코어가 든 기록도 고쳐 열고 그대로 저장하면 값이 같다', async () => {
+    const cores = [{ itemId: ULTIMA_CORE.id, quantity: 2, price: null }, { itemId: NEXT_CORE.id, quantity: 5, price: 1_000 }]
+    const typed = income({
+      mesoAmount: 100_005_000,
+      saleFeeAuto: false,
+      hunt: { mode: 'manual', typedMeso: 100_000_000, sojae: 2, fragments: 0, fragmentPrice: null, cores },
+    })
+    const opened = await manual(typed)
+    expect(idsOf(opened.result.current)).toEqual([ULTIMA_CORE.id, NEXT_CORE.id])
+    expect(stored(opened.result.current.draft)).toEqual(typed)
+  })
+
+  it('고쳐 연 기록에서 보관한 코어는 판 개수를 최소 개수로 알리고, 가격을 적으면 알리지 않는다', async () => {
+    const record = income({
+      ocid: 'ocid-300',
+      mesoAmount: 100,
+      hunt: { mode: 'manual', typedMeso: 100, sojae: 1, fragments: 0, fragmentPrice: null, cores: [{ itemId: ULTIMA_CORE.id, quantity: 6, price: null }] },
+    })
+    const loadHuntCoreFloors = () => Promise.resolve({ [ULTIMA_CORE.id]: 4 })
+    const { result } = await renderHook(() =>
+      useHuntManualForm(record, { dateKey: DATE, characters: LEVELS, loadHuntFragmentFloor: noFloor, loadHuntCoreFloors }),
+    )
+    await act(async () => {})
+    expect(coresOf(result.current)[0]?.floor).toBe(4)
+    await act(() => coresOf(result.current)[0]!.setPrice('0'))
+    expect(coresOf(result.current)[0]?.floor).toBeUndefined()
+  })
+})
+
+describe('코어 판매', () => {
+  let restore = (): void => {}
+  beforeEach(() => {
+    restore = seedCoreRegions([ULTIMA_POLIS, NEXT_REGION])
+  })
+  afterEach(() => restore())
+
+  const BOTH = { 'ocid-adel': { [ULTIMA_CORE.id]: 42, [NEXT_CORE.id]: 17 }, 'ocid-kang': { [ULTIMA_CORE.id]: 8 } }
+
+  it('`코어` 칸은 보관한 코어가 있을 때만 조각 다음에 선다. 읽는 동안에는 없고, 인벤토리의 코어 칸에서 열면 읽는 동안에도 있다', async () => {
+    const none = await renderSale({ ocid: null, cores: { 'ocid-adel': { [ULTIMA_CORE.id]: 0 }, 'ocid-kang': {} } })
+    await act(async () => {})
+    expect(none.result.current.kinds.kinds).not.toContain('core')
+    const some = await renderSale({ ocid: null, cores: BOTH })
+    await act(async () => {})
+    expect(some.result.current.kinds.kinds.slice(0, 2)).toEqual(['fragment', 'core'])
+    expect(some.result.current.kinds.kind).toBe('fragment')
+
+    const reading = await renderHook(() => useHuntLootKinds(undefined, 'hunt_loot_sale', DATE, null))
+    expect(reading.result.current.kinds).not.toContain('core')
+    const fromCell = await renderHook(() => useHuntLootKinds(undefined, 'hunt_loot_sale', DATE, null, 'core'))
+    expect(fromCell.result.current.kind).toBe('core')
+  })
+
+  it('인벤토리의 코어 칸에서 열면 고를 수 있는 캐릭터가 아무도 보관하지 않아도 조각 칸으로 넘어가지 않고, 보유 0 으로 저장이 막힌다', async () => {
+    const { result } = await renderSale({ ocid: 'ocid-adel', cores: { 'ocid-adel': {}, 'ocid-kang': {} }, kind: 'core' })
+    await act(async () => {})
+    const fromCell = await renderHook(() => useHuntLootKinds(undefined, 'hunt_loot_sale', DATE, result.current.held, 'core'))
+    expect(fromCell.result.current.kind).toBe('core')
+    await act(() => result.current.form.type(ULTIMA_CORE.id, 'count', '1'))
+    expect(result.current.form.lines.map((line) => [line.id, line.storage])).toEqual([[ULTIMA_CORE.id, 0], [NEXT_CORE.id, 0]])
+    expect(result.current.form.canSave).toBe(false)
+  })
+
+  it('고른 캐릭터가 보관한 코어마다 블록이 서고, 보유를 넘으면 저장이 꺼진다. 개수를 친 코어만 사냥 전리품 판매로 적는다', async () => {
+    const { result, rerender } = await renderSale({ ocid: 'ocid-kang', cores: BOTH, kind: 'core' })
+    await act(async () => {})
+    expect(result.current.form.lines.map((line) => line.id)).toEqual([ULTIMA_CORE.id])
+    await rerender({ ocid: 'ocid-adel' })
+    expect(result.current.form.lines.map((line) => [line.id, line.storage])).toEqual([[ULTIMA_CORE.id, 42], [NEXT_CORE.id, 17]])
+    expect(result.current.form.canSave).toBe(false)
+
+    await act(() => {
+      result.current.form.fee.row.onAutoChange(false)
+      result.current.form.type(NEXT_CORE.id, 'count', '18')
+    })
+    expect(result.current.form.canSave).toBe(false)
+    await act(() => {
+      result.current.form.type(NEXT_CORE.id, 'count', '17')
+      result.current.form.type(NEXT_CORE.id, 'price', '1000')
+    })
+    expect(result.current.form.canSave).toBe(true)
+    expect(result.current.form.drafts).toEqual([
+      expect.objectContaining({ ocid: 'ocid-adel', category: 'hunt_loot_sale', itemKey: NEXT_CORE.key, quantity: 17, mesoAmount: 17_000 }),
+    ])
+  })
+
+  it('모든 캐릭터로 팔면 보유가 있는 캐릭터와 코어마다 한 줄씩 저장한다', async () => {
+    const { result } = await renderSale({ ocid: 'all', cores: BOTH, kind: 'core' })
+    await act(async () => {})
+    await act(() => result.current.form.fee.row.onAutoChange(false))
+    expect(result.current.form.lines.map((line) => line.count)).toEqual([50, 17])
+    expect(result.current.form.drafts.map((draft) => [draft.itemKey, draft.ocid, draft.quantity])).toEqual([
+      [ULTIMA_CORE.key, 'ocid-adel', 42],
+      [ULTIMA_CORE.key, 'ocid-kang', 8],
+      [NEXT_CORE.key, 'ocid-adel', 17],
+    ])
+  })
+
+  it('코어 판매를 고쳐 열면 그 코어 하나만 서고, 그대로 저장하면 받은 돈과 뗀 몫이 그대로다', async () => {
+    const record = income({
+      category: 'hunt_loot_sale', itemKey: NEXT_CORE.key, mesoAmount: 22_166_665, saleFeeMeso: 1_166_666, saleFeePercent: 5, quantity: 7,
+    })
+    const { result } = await renderSale({ ocid: 'ocid-adel', cores: BOTH, editing: record })
+    await act(async () => {})
+    expect(result.current.kinds.kinds).toEqual(['core'])
+    expect(result.current.form.lines).toEqual([expect.objectContaining({ id: NEXT_CORE.id, priceText: '3333333', countText: '7' })])
+    const { id: _id, recordedAt: _recordedAt, ...draft } = record
+    expect(result.current.form.drafts).toEqual([draft])
+  })
+
+  it('캐릭터 목록에는 고른 칸의 아이템만 개수로 적는다. 모두 0 인 코어는 안 세우고, 못 읽은 캐릭터와 그때의 합은 안 적는다', async () => {
+    const { result } = await renderSale({ ocid: null, fragments: { 'ocid-adel': 1204, 'ocid-kang': -3 }, cores: { ...BOTH, 'ocid-adel': { [ULTIMA_CORE.id]: 98, [NEXT_CORE.id]: 0 } } })
+    await act(async () => {})
+    const textsOf = (kind: 'fragment' | 'core', value: string) => heldNotesOf(kind, result.current.held)(value)?.map((note) => note.text)
+    expect(textsOf('fragment', 'ocid-kang')).toEqual(['-3개'])
+    expect(textsOf('fragment', 'all')).toEqual(['1,204개'])
+    expect(textsOf('core', 'ocid-adel')).toEqual(['98개'])
+    expect(textsOf('core', 'all')).toEqual(['106개'])
+    expect(heldNotesOf('core', result.current.held)('ocid-kang')).toEqual([
+      { id: ULTIMA_CORE.id, name: ULTIMA_CORE.name, iconAssetId: ULTIMA_CORE.iconAssetId, text: '8개', widest: '106개' },
+    ])
+
+    const failed = await renderSale({ ocid: null, cores: { 'ocid-adel': { [ULTIMA_CORE.id]: 42 }, 'ocid-kang': null } })
+    await act(async () => {})
+    const note = heldNotesOf('core', failed.result.current.held)
+    expect([note('ocid-adel')?.[0]?.text, note('ocid-kang'), note('all')]).toEqual(['42개', null, null])
   })
 })
