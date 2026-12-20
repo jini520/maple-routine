@@ -29,7 +29,7 @@ export function SettleForm(
     ocid: string | null
     /** 카드 맨 위에 서는 캐릭터 · 분류 줄. */
     head: React.ReactNode
-    /** 블록으로 서는 아이템. 조각 칸은 조각 하나, 코어 칸은 보유한 코어다. */
+    /** 블록으로 서는 아이템. 조각 칸은 조각 하나, 코어 칸은 보유한 코어이고 아무도 없으면 코어 전부다. */
     items: readonly SettleItem[]
     held: HeldLoot | null
     onSaveMany: (drafts: readonly IncomeDraft[]) => void | Promise<void>

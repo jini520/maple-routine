@@ -3039,9 +3039,9 @@ describe('사냥 전리품 판매', () => {
   })
 
   /** 고를 것이 하나뿐인 칸은 쓸모가 없다. 흐리게 막지 않고 뺀다(사용자 지정 2026-10-29). */
-  it('열린 이벤트가 없으면 분류가 조각 · 소비 둘이고 이벤트 기간에는 셋이다', async () => {
-    expect(분류들(await 전리품시트())).toEqual(['조각', '소비'])
-    expect(분류들(await 전리품시트(이벤트날))).toEqual(['조각', '소비', '이벤트'])
+  it('열린 이벤트가 없으면 분류가 조각 · 코어 · 소비 셋이고 이벤트 기간에는 넷이다', async () => {
+    expect(분류들(await 전리품시트())).toEqual(['조각', '코어', '소비'])
+    expect(분류들(await 전리품시트(이벤트날))).toEqual(['조각', '코어', '소비', '이벤트'])
   })
 
   it('조각 칸에서 고른 모든 캐릭터는 소비 칸에서 캐릭터를 안 고른 것이다', async () => {
@@ -3258,10 +3258,12 @@ describe('어센틱코어', () => {
     )
   })
 
-  it('보유한 코어가 없으면 `코어` 칸이 없다', async () => {
+  it('보유한 코어가 없어도 `코어` 칸이 서고, 고른 캐릭터의 보유가 0개다', async () => {
     const view = await 그리기({ characters: 고레벨 }, 'hunt_loot_sale')
+    await 누르기(view, '코어')
+    await 사슬고르기(view, 'ocid-1')
 
-    expect(view.queryByLabelText('코어')).toBeNull()
+    expect(view.getByTestId(`income-sheet-core-storage-${ULTIMA_CORE.key}`)).toHaveTextContent('0개')
   })
 })
 

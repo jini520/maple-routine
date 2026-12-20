@@ -141,10 +141,10 @@ describe('사냥 폼', () => {
 })
 
 describe('사냥 전리품 판매 폼', () => {
-  // 열린 이벤트가 있는 날이면 세 칸이다. 조각 칸이 먼저이고, 보관 개수를 읽기 전에는 `-` 다.
-  it('새 판매는 분류 세 칸 가운데 조각이 서고, 조각 블록 머리에 보유 자리가 있다', () => {
+  // 열린 이벤트가 있는 날이면 네 칸이다. 조각 칸이 먼저이고, 보관 개수를 읽기 전에는 `-` 다.
+  it('새 판매는 분류 네 칸 가운데 조각이 서고, 조각 블록 머리에 보유 자리가 있다', () => {
     const markup = loot('hunt_loot_sale', '2026-11-01')
-    expect(markup).toMatch(/aria-label="분류"[\s\S]*>조각<[\s\S]*>소비<[\s\S]*>이벤트</)
+    expect(markup).toMatch(/aria-label="분류"[\s\S]*>조각<[\s\S]*>코어<[\s\S]*>소비<[\s\S]*>이벤트</)
     expect(markup).toContain('솔 에르다 조각')
     expect(markup).toContain('보유')
   })
