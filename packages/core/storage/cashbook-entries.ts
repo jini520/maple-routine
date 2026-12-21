@@ -107,6 +107,7 @@ export interface EntryHunt {
   mesoRate: number | null
   typedMeso: number | null
   unionTier: number | null
+  handsHours: number | null
 }
 
 /** `주간 보스 수입 이전` 시트의 입력. */
@@ -289,8 +290,8 @@ const INSERT_FRAGMENT_USE_SQL = `
 const INSERT_HUNT_SQL = `
   INSERT INTO cashbook_entry_hunt_inputs
     (id, entry_id, character_level, missed_mob_quantity, uses_wealth_potion, uses_union_wealth, union_wealth_tier,
-     fragment_quantity, fragment_price_meso, meso_acquisition_percent, typed_meso)
-  VALUES (${NEW_UUID_SQL}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     fragment_quantity, fragment_price_meso, meso_acquisition_percent, typed_meso, hands_hours)
+  VALUES (${NEW_UUID_SQL}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 const INSERT_HUNT_CORE_SQL = `
@@ -388,6 +389,7 @@ async function writeChildren(db: SqliteDbConnection, entry: StoredEntry, job: st
     hunt.fragmentPrice,
     hunt.mesoRate,
     hunt.typedMeso,
+    hunt.handsHours,
   ])
 }
 
@@ -554,6 +556,7 @@ function huntOf(row: Record<string, unknown>): EntryHunt {
     mesoRate: numberOrNull(row.meso_acquisition_percent),
     typedMeso: numberOrNull(row.typed_meso),
     unionTier: numberOrNull(row.union_wealth_tier),
+    handsHours: numberOrNull(row.hands_hours),
   }
 }
 

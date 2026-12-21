@@ -88,6 +88,15 @@ const calculatorHunt: IncomeRecord = {
   },
 }
 
+/** 몬스터파크 핸즈로 센 사냥. 사냥터가 없고 시간을 사냥 입력 표에 둔다. */
+const handsHunt: IncomeRecord = {
+  ...calculatorHunt,
+  id: idOf(),
+  itemKey: null,
+  mesoAmount: 245_405_745,
+  hunt: { mode: 'hands', characterLevel: 299, hours: 2, mesoRate: 149, fragments: 52, fragmentPrice: null },
+}
+
 describe('넣은 수입을 같은 모양으로 되읽는다', () => {
   it.each<[string, IncomeRecord]>([
     ['수수료를 뗀 장비 판매', sale],
@@ -98,6 +107,7 @@ describe('넣은 수입을 같은 모양으로 되읽는다', () => {
       '친 메소가 0 인 수동 사냥',
       { ...calculatorHunt, id: idOf(), mesoAmount: 0, hunt: { mode: 'manual', typedMeso: 0, sojae: 3, fragments: 12, fragmentPrice: 0 } },
     ],
+    ['핸즈 사냥', handsHunt],
     ['계산 입력이 없던 옛 사냥', { ...calculatorHunt, id: idOf(), itemKey: null, item: '츄츄 아일랜드', hunt: null }],
     ['메이플 ID 에 붙은 기타', { ...sale, id: idOf(), ocid: null, accountId: 'maple-a', category: 'etc', itemKind: null }],
     [
@@ -138,6 +148,40 @@ describe('넣은 수입을 같은 모양으로 되읽는다', () => {
     expect(
       all('SELECT missed_mob_quantity, uses_wealth_potion, uses_union_wealth, typed_meso, union_wealth_tier FROM cashbook_entry_hunt_inputs'),
     ).toEqual([{ missed_mob_quantity: 2, uses_wealth_potion: 1, uses_union_wealth: 1, typed_meso: null, union_wealth_tier: 2 }])
+  })
+
+  // 핸즈는 소재가 아니라 시간으로 적는다. 품목의 수량 칸에 시간을 두면 하루 목록 · 통계가 소재로 읽는다.
+  it('핸즈 사냥은 시간을 사냥 입력 표에 두고 계산기 칸 · 친 메소 · 품목 수량을 비운다', async () => {
+    await insertIncomeRecord(handsHunt)
+
+    expect(all('SELECT target_type, quantity FROM cashbook_entry_items')).toEqual([{ target_type: null, quantity: null }])
+    expect(
+      all(
+        `SELECT character_level, missed_mob_quantity, uses_wealth_potion, uses_union_wealth, union_wealth_tier, meso_acquisition_percent,
+                typed_meso, hands_hours FROM cashbook_entry_hunt_inputs`,
+      ),
+    ).toEqual([
+      {
+        character_level: 299,
+        missed_mob_quantity: null,
+        uses_wealth_potion: null,
+        uses_union_wealth: null,
+        union_wealth_tier: null,
+        meso_acquisition_percent: 149,
+        typed_meso: null,
+        hands_hours: 2,
+      },
+    ])
+  })
+
+  // 종류 칸이 없어 칸이 찼는지로 가른다. 시간이 찬 줄은 다른 칸이 어떻든 핸즈다.
+  it('시간 칸이 찬 사냥 입력은 핸즈로 읽는다', async () => {
+    await insertIncomeRecord(handsHunt)
+    real.inspect((db) => db.prepare('UPDATE cashbook_entry_hunt_inputs SET missed_mob_quantity = 0').run())
+
+    const [read] = await getIncomeRecordsBetween(handsHunt.earnedOn, handsHunt.earnedOn)
+
+    expect(read!.hunt).toEqual(handsHunt.hunt)
   })
 
   it('수동 사냥도 소재 수를 품목의 수량에 둔다', async () => {

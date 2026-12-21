@@ -262,7 +262,9 @@ export const CASHBOOK_ENTRY_HUNT_INPUTS_BODY = `(
     -- 그때의 캐릭터 메소 획득량(%).
     meso_acquisition_percent INTEGER,
     -- NULL 이 아니면 직접 입력 사냥의 친 메소다.
-    typed_meso INTEGER
+    typed_meso INTEGER,
+    -- NULL 이 아니면 몬스터파크 핸즈 사냥의 쓴 시간이다. 그때 계산기 칸과 typed_meso 는 NULL 이다.
+    hands_hours INTEGER
   )`
 
 /** `주간 보스 수입 이전` 시트의 입력. 이 줄이 있는 `기타` 지출은 그 시트로 연다. */

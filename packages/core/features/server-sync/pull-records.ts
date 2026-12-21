@@ -127,6 +127,7 @@ function cashbookChildrenOf(row: Row, resolver: NexonIdResolver): CashbookChildr
             fragment_price_meso: value(hunt, 'fragmentPriceMeso'),
             meso_acquisition_percent: value(hunt, 'mesoAcquisitionPercent'),
             typed_meso: value(hunt, 'typedMeso'),
+            hands_hours: value(hunt, 'handsHours'),
           },
     transferInput:
       transfer === null || !hasAll(transfer, ['receiverOcid', 'transferMeso', 'feePercent', 'feeFollowsMvpGrade'])
