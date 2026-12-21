@@ -285,8 +285,8 @@ export function huntingMesoOf(input: HuntingMesoInput): number {
   return Math.floor(perLevelMean * (1 + input.boostPercent / 100) * input.boostMultiplier)
 }
 
-/** 몬스터파크 핸즈가 1분에 잡는 마릿수. 실측 300 ~ 310 의 가운데 값이다(사용자 지정) */
-export const HANDS_KILLS_PER_MINUTE = 305
+/** 몬스터파크 핸즈가 1분에 잡는 마릿수. 사용자의 2시간 실측(분당 310.3마리)에 가장 가까운 정수다(사용자 지정) */
+export const HANDS_KILLS_PER_MINUTE = 310
 
 /** 몬스터파크 핸즈의 메소 획득량 혜택(%). 캐릭터 메소 획득량에 더한다(사용자 확인) */
 export const HANDS_MESO_RATE_PERCENT = 50
