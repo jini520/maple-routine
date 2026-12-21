@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: '페이지를 찾을 수 없습니다
  */
 export default function NotFound() {
   return (
-    <div className="grid flex-1">
+    <div className="grid flex-1 phone:px-4">
       <EmptyState icon={SearchX} title="페이지를 찾을 수 없습니다" action={{ label: '홈으로', href: '/' }} />
     </div>
   )

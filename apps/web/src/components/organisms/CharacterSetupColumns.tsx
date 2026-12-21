@@ -109,7 +109,10 @@ function SelectedCard({ manage }: { readonly manage: CharacterManageController }
   const [dragging, setDragging] = useState<number | null>(null)
   const views = manage.selectedViews
   return (
-    <section aria-label="선택된 캐릭터" className="flex min-w-0 flex-1 flex-col gap-1.5 overflow-y-auto rounded-[14px] bg-field px-1.5 pb-2">
+    <section
+      aria-label="선택된 캐릭터"
+      className="flex min-w-0 flex-1 flex-col gap-1.5 overflow-y-auto rounded-[14px] bg-field px-1.5 pb-2 phone:flex-none phone:overflow-visible"
+    >
       <div className="flex items-center justify-between px-2.5 pt-3 pb-[5px]">
         <h3 className="text-sm font-bold text-text">선택된 캐릭터</h3>
         <span className="text-xs font-bold text-accent-ink">{manage.selectedOcids.length}개</span>
@@ -202,7 +205,7 @@ function SelectedCard({ manage }: { readonly manage: CharacterManageController }
  */
 function AddCard({ manage }: { readonly manage: CharacterManageController }) {
   return (
-    <section aria-label="캐릭터 추가" className="flex min-w-0 flex-1 flex-col gap-2 rounded-[14px] bg-field pt-3 pb-2">
+    <section aria-label="캐릭터 추가" className="flex min-w-0 flex-1 flex-col gap-2 rounded-[14px] bg-field pt-3 pb-2 phone:flex-none">
       {manage.isAccountsLoading && manage.accounts.length === 0 ? (
         <div className="px-3">
           <Waiting label="메이플 ID 를 불러오고 있어요" />
@@ -224,7 +227,7 @@ function AddCard({ manage }: { readonly manage: CharacterManageController }) {
               />
             </div>
           )}
-          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3">
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 phone:flex-none phone:overflow-visible">
             <h3 className="px-1 pt-1.5 text-sm font-bold text-text">캐릭터 추가</h3>
             <CandidateNotice manage={manage} />
             {manage.candidates.length === 0 ? null : (
@@ -277,6 +280,8 @@ function AccountsError({ manage }: { readonly manage: CharacterManageController 
  * 대기와 실패는 오른쪽에만 그린다. 왼쪽은 기기에 둔 값으로 그려 메이플 ID 를 바꿔도 흔들리지 않는다. 창이 높이를 정해 두고 두 칸이
  * 따로 구르므로, 본문은 창의 남은 높이를 채운다.
  *
+ * 좁은 폭에서는 앱처럼 두 칸을 위아래 한 열로 놓고(고른 캐릭터가 위) 본문이 함께 구른다. 두 칸을 나란히 두기에는 폭이 모자란다.
+ *
  * @example <CharacterSetupColumns manage={manage} onBackToSignIn={back} />
  */
 export function CharacterSetupColumns({
@@ -291,7 +296,7 @@ export function CharacterSetupColumns({
     return <NoAccounts manage={manage} onBackToSignIn={onBackToSignIn} />
   }
   return (
-    <div className="flex min-h-0 flex-1 items-stretch gap-3">
+    <div className="flex min-h-0 flex-1 items-stretch gap-3 phone:-mr-4 phone:flex-col phone:overflow-y-auto phone:pt-1 phone:pr-4">
       <SelectedCard manage={manage} />
       <AddCard manage={manage} />
     </div>

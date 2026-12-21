@@ -275,8 +275,8 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-412](./adr/ADR-412_stats_web-page.md) | 🟢 | stats | PC 웹 통계 화면 |
 | [ADR-416+417+418+419+420+498](./adr/ADR-416+417+418+419+420+498_settings_web-page.md) | 🟢 | settings | PC 웹 더보기 · 설정 화면 |
 | [ADR-422+499](./adr/ADR-422+499_inventory_web-page.md) | 🟢 | inventory | PC 웹 인벤토리 창 |
-| [ADR-427+453](./adr/ADR-427+453_app-entry_web-entry.md) | 🟢 | app-entry | PC 웹 로그인 · 온보딩 창 |
-| [ADR-458](./adr/ADR-458_app-entry_web-landing.md) | 🟢 | app-entry | PC 웹 비로그인 홈 |
+| [ADR-427+453+522](./adr/ADR-427+453+522_app-entry_web-entry.md) | 🟢 | app-entry | PC 웹 로그인 · 온보딩 창 |
+| [ADR-458+521](./adr/ADR-458+521_app-entry_web-landing.md) | 🟢 | app-entry | PC 웹 비로그인 홈 |
 | [ADR-459+495](./adr/ADR-459+495_party-appointments_web-page.md) | 🟢 | party-appointments | PC 웹 파티 스케줄 화면 |
 | [ADR-470+481+519](./adr/ADR-470+481+519_ads_web.md) | ⚪ | ads | 웹 광고 |
 | [ADR-493](./adr/ADR-493_content-scheduler_web-page.md) | 🟢 | content-scheduler | PC 웹 컨텐츠 스케줄러 화면 |
