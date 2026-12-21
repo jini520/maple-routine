@@ -285,6 +285,36 @@ export function huntingMesoOf(input: HuntingMesoInput): number {
   return Math.floor(perLevelMean * (1 + input.boostPercent / 100) * input.boostMultiplier)
 }
 
+/** 몬스터파크 핸즈가 1분에 잡는 마릿수. 실측 300 ~ 310 의 가운데 값이다(사용자 지정) */
+export const HANDS_KILLS_PER_MINUTE = 305
+
+/** 몬스터파크 핸즈의 메소 획득량 혜택(%). 캐릭터 메소 획득량에 더한다(사용자 확인) */
+export const HANDS_MESO_RATE_PERCENT = 50
+
+/** 핸즈 메소를 세는 입력 */
+export interface HandsMesoInput {
+  /** `null` 이면 캐릭터를 안 골라 필드 레벨을 몰라 0 이다 */
+  characterLevel: number | null
+  /** 핸즈를 쓴 시간 */
+  hours: number
+  /** 캐릭터 메소 획득량(%). 핸즈 혜택은 이 함수가 더한다 */
+  mesoRatePercent: number
+  /** 기록 날짜(KST `YYYY-MM-DD`). 305레벨 이상을 304 로 재는 날짜를 가른다 */
+  earnedOn: string
+}
+
+/**
+ * 몬스터파크 핸즈에서 나오는 메소. 필드 레벨은 캐릭터 레벨을 따르므로 레벨 차이 페널티가 없다. 내림은 맨 끝에 한 번이다.
+ * 배율을 소수로 곱하지 않고 정수로 곱한 뒤 100 으로 나눈다. `1 + 184 / 100` 을 곱하면 436,564,800 이 436,564,799 로 떨어진다
+ * @example handsMesoOf({ characterLevel: 280, hours: 4, mesoRatePercent: 134, earnedOn: '2026-12-21' })
+ */
+export function handsMesoOf(input: HandsMesoInput): number {
+  if (input.characterLevel === null) return 0
+  const fieldLevel = penaltyLevelOn(input.characterLevel, input.earnedOn)
+  const base = fieldLevel * MESO_PER_MONSTER_LEVEL * HANDS_KILLS_PER_MINUTE * input.hours * 60
+  return Math.floor((base * (100 + input.mesoRatePercent + HANDS_MESO_RATE_PERCENT)) / 100)
+}
+
 /** 사냥에서 얻은 어센틱코어 하나의 개수와 개당 가격. 가격은 조각과 같아 `null` 이면 안 팔고 보관한 것이다. */
 export interface HuntCoreAmount {
   /** 코어의 아이템 줄 id */

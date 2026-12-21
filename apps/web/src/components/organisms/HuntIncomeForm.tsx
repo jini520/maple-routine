@@ -4,6 +4,7 @@ import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import type { HuntFloorLoaders } from '@maple-routine/core/features/cashbook/hunt-fragments'
 import { useHuntCalculatorForm } from '@maple-routine/core/features/cashbook/hunt-calculator-form'
+import { useHuntHandsForm } from '@maple-routine/core/features/cashbook/hunt-hands-form'
 import { useHuntManualForm } from '@maple-routine/core/features/cashbook/hunt-manual-form'
 import type { MesoRateLoad } from '@maple-routine/core/features/cashbook/meso-rate'
 import type { IncomeDraft } from '@maple-routine/core/features/cashbook/records'
@@ -31,9 +32,9 @@ import {
   characterSelectOptions,
   type CashbookCharacter,
 } from './CashbookFields'
-import { BoostToggle, GroundOption, GroundSummary, HuntLootCells, HuntMesoLine, HuntModeToggle } from './HuntFields'
+import { BoostToggle, GroundOption, GroundSummary, HuntLootCells, HuntMesoLine } from './HuntFields'
 
-/** 사냥 폼 둘이 받는 것. 앱 시트의 `IncomeSheet` 가 사냥 폼에 넘기는 값이다 */
+/** 사냥 폼 셋이 받는 것. 앱 시트의 `IncomeSheet` 가 사냥 폼에 넘기는 값이다 */
 export interface HuntFormProps extends HuntFloorLoaders {
   readonly editing?: IncomeRecord
   readonly dateKey: string
@@ -56,24 +57,29 @@ function huntModeOf(editing: IncomeRecord | undefined): HuntInputMode {
   return editing.hunt?.mode ?? 'manual'
 }
 
-/** 폼 몸통. 칸 판 위에 `획득 메소 직접 입력` 이 서고 칸이 넘치면 창 안에서 굴린다 */
+/** 폼 몸통. 칸 판 첫 줄에 `입력 방식` 이 서고 칸이 넘치면 창 안에서 굴린다 */
 function FormBody({ toggle, children }: { readonly toggle: ReactNode; readonly children: ReactNode }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-[22px]">
-      <div className="flex flex-col gap-3">
+      <FieldCard>
         {toggle}
-        <FieldCard>{children}</FieldCard>
-      </div>
+        {children}
+      </FieldCard>
     </div>
   )
 }
 
+/** `입력 방식` 줄의 칸. 새로 적을 때는 앞의 간편 입력으로 시작한다 */
+const HUNT_INPUT_MODES: readonly HuntInputMode[] = ['calculator', 'hands', 'manual']
+
+const HUNT_INPUT_MODE_LABELS: Record<HuntInputMode, string> = { calculator: '간편 입력', hands: '핸즈', manual: '직접 입력' }
+
 /**
- * 수입 사냥 폼. 계산기와 직접 입력 두 모양이고 `획득 메소 직접 입력` 체크가 고른다. 앱 시트의 사냥과 같은 줄 차례이고, 값과 저장할 기록은
- * core `useHuntCalculatorForm` · `useHuntManualForm` 이 낸다.
+ * 수입 사냥 폼. 계산기 · 핸즈 · 직접 입력 세 모양이고 칸 판 첫 줄의 `입력 방식` 이 고른다. 앱 시트의 사냥과 같은 줄 차례이고, 값과 저장할
+ * 기록은 core `useHuntCalculatorForm` · `useHuntHandsForm` · `useHuntManualForm` 이 낸다.
  *
- * 고치기에는 체크가 없다. 어느 모양인지는 기록이 정하고 바꾸면 다른 기록이 된다. 모양을 바꾸면 폼을 새로 세운다. 두 모양은 받는 값이 달라
- * 한 모양에서 친 것을 다른 모양으로 옮기면 지어낸 값이 된다.
+ * 고치기에는 `입력 방식` 줄이 없다. 어느 모양인지는 기록이 정하고 바꾸면 다른 기록이 된다. 모양을 바꾸면 폼을 새로 세운다. 세 모양은 받는
+ * 값이 달라 한 모양에서 친 것을 다른 모양으로 옮기면 지어낸 값이 된다.
  *
  * @example <HuntIncomeForm editing={record} dateKey={dateKey} characters={characters} lastHunts={lastHunts} … onClose={close} />
  */
@@ -81,9 +87,13 @@ export function HuntIncomeForm(props: HuntFormProps) {
   const [mode, setMode] = useState<HuntInputMode>(huntModeOf(props.editing))
   const toggle =
     props.editing === undefined ? (
-      <HuntModeToggle manual={mode === 'manual'} onToggle={() => setMode(mode === 'manual' ? 'calculator' : 'manual')} />
+      <FieldRow label="입력 방식">
+        <Segment label="입력 방식" size="xs" options={HUNT_INPUT_MODES} selected={mode} labelOf={(each) => HUNT_INPUT_MODE_LABELS[each]} onSelect={setMode} />
+      </FieldRow>
     ) : null
-  return mode === 'manual' ? <HuntManualForm key={mode} {...props} toggle={toggle} /> : <HuntCalculatorForm key={mode} {...props} toggle={toggle} />
+  if (mode === 'manual') return <HuntManualForm key={mode} {...props} toggle={toggle} />
+  if (mode === 'hands') return <HuntHandsForm key={mode} {...props} toggle={toggle} />
+  return <HuntCalculatorForm key={mode} {...props} toggle={toggle} />
 }
 
 /**
@@ -230,6 +240,71 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
         <div className="flex flex-col gap-3">
           <HuntMesoLine value={form.huntMeso} />
           {/* 합계도 어림이다. 조각 · 코어 값만 실제로 받은 값이고 메소 쪽은 센 값이다 */}
+          <AmountFigure value={form.total} unit="메소" approximate />
+        </div>
+      </SaveFooter>
+    </>
+  )
+}
+
+/**
+ * 몬스터파크 핸즈. 필드 레벨이 캐릭터 레벨을 따라 사냥터를 고르지 않고, 쓴 시간 · 캐릭터 레벨 · 메획으로 센다. 지역 · 사냥터 · 사냥 효율 ·
+ * 소비 줄이 없다. 소형 재물 획득의 비약과 유니온의 부는 핸즈에 걸리지 않는다. 메획 줄은 캐릭터 메획에 핸즈 혜택을 더한 값이고, 계산기의 소재
+ * 자리에 시간 스테퍼가 선다. 미리 센 값이라 `≈` 가 붙는다.
+ */
+function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
+  const form = useHuntHandsForm(props.editing, props)
+  const { ocid, mesoRate, fragment } = form
+  const { saving, submit, remove } = useSheetSubmit(props)
+  const mesoLine = useRef<HTMLDivElement>(null)
+
+  return (
+    <>
+      <FormBody toggle={props.toggle}>
+        <SelectRow
+          label="캐릭터"
+          placeholder="캐릭터 선택"
+          options={characterSelectOptions(props.characters, { level: true })}
+          selected={ocid}
+          onSelect={form.selectCharacter}
+        />
+        {/* 계산기의 메소 획득량 · 소재 줄과 같은 자리 · 같은 모양이다. 치는 것은 캐릭터 메획이고 떠나 있으면 혜택까지 더한 결과를 보인다 */}
+        <div ref={mesoLine} className={`${INPUT_ROW_CLASS} min-h-9 justify-between py-2`}>
+          <RowLabel label="메소 획득량" />
+          <span className="flex h-5 w-14 shrink-0 items-center justify-end">
+            {ocid !== null && mesoRate.kind === 'fallback' ? (
+              <label className="flex min-w-0 cursor-maple-text items-baseline gap-1">
+                <AmountInput
+                  anchor={mesoLine}
+                  label="메소 획득량"
+                  value={form.mesoRateText}
+                  onChange={form.setMesoRateText}
+                  chips={COUNT_QUICK_ADDS}
+                  note="캐릭터에서 못 읽어 직접 입력"
+                  idleText={String(form.appliedRate)}
+                  className="w-full min-w-0 bg-transparent text-right text-sm font-bold text-text tabular-nums outline-none"
+                />
+                <span className="shrink-0 text-xs text-text-muted">%</span>
+              </label>
+            ) : (
+              <span className="text-sm font-bold text-text tabular-nums">{mesoRate.kind === 'loading' ? '…' : `${form.appliedRate}%`}</span>
+            )}
+          </span>
+          <CountStepper anchor={mesoLine} label="시간" unitWord="시간" field={form.hours} />
+        </div>
+        {/* 지역을 고르지 않으므로 캐릭터가 들어갈 수 있는 지역의 코어가 모두 선다 */}
+        <HuntLootCells cells={fragment.cells} />
+        <FeeFieldRow {...fragment.fee.row} />
+      </FormBody>
+      <SaveFooter
+        editing={props.editing !== undefined}
+        canSave={form.canSave}
+        saving={saving}
+        onSave={() => void submit(form.draft)}
+        onDelete={props.onDelete === undefined ? undefined : () => void remove()}
+      >
+        <div className="flex flex-col gap-3">
+          <HuntMesoLine value={form.huntMeso} />
           <AmountFigure value={form.total} unit="메소" approximate />
         </div>
       </SaveFooter>

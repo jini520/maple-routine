@@ -367,6 +367,8 @@ export interface HuntTotals {
   sojae: number
   /** 계산기로 적지 않은 사냥 기록의 수. 직접 입력 기록과 계산기 전 기록이고, 이 기록의 소재도 `sojae` 에 든다 */
   manualCount: number
+  /** 핸즈로 적은 사냥 기록의 시간 합. 핸즈 기록은 소재 합과 직접 입력 건수에 들지 않는다 */
+  handsHours: number
   /** 사냥 기록의 조각 수 합. 그 자리에서 판 조각과 보관한 조각 모두 */
   fragments: number
   /** 기간의 마지막 날 캐릭터마다 들고 있는 조각의 합. 0 아래인 캐릭터는 0 이다 */
@@ -376,6 +378,17 @@ export interface HuntTotals {
   fragmentSaleMeso: number
   lootSaleMeso: number
   totalMeso: number
+}
+
+/**
+ * 소재 줄 오른쪽 글자. 소재 합에 들지 않는 기록을 적는다. 0 인 쪽은 빠지고, 둘 다 0 이면 빈 글자다
+ * @example sojaeNoteOf(totals) // '직접 입력 12건 · 핸즈 6시간'
+ */
+export function sojaeNoteOf(totals: Pick<HuntTotals, 'manualCount' | 'handsHours'>): string {
+  const parts: string[] = []
+  if (totals.manualCount !== 0) parts.push(`직접 입력 ${totals.manualCount.toLocaleString()}건`)
+  if (totals.handsHours !== 0) parts.push(`핸즈 ${totals.handsHours.toLocaleString()}시간`)
+  return parts.join(' · ')
 }
 
 /**
@@ -393,6 +406,7 @@ export function huntTotalsBetween(
     recorded: false,
     sojae: 0,
     manualCount: 0,
+    handsHours: 0,
     fragments: 0,
     heldFragments: 0,
     huntMeso: 0,
@@ -416,9 +430,13 @@ export function huntTotalsBetween(
     if (record.category !== 'hunting') continue
     totals.recorded = true
     const { hunt } = record
-    // 계산기 전 기록은 소재 수를 몰라 하루 목록처럼 1소재로 센다.
-    totals.sojae += hunt?.sojae ?? 1
-    if (hunt?.mode !== 'calculator') totals.manualCount += 1
+    if (hunt?.mode === 'hands') {
+      totals.handsHours += hunt.hours
+    } else {
+      // 계산기 전 기록은 소재 수를 몰라 하루 목록처럼 1소재로 센다.
+      totals.sojae += hunt?.sojae ?? 1
+      if (hunt?.mode !== 'calculator') totals.manualCount += 1
+    }
     totals.fragments += hunt?.fragments ?? 0
     const { huntMeso, fragmentSaleMeso, coreSales } = huntSplitOf(record, recordMesoOf(entry))
     totals.huntMeso += huntMeso

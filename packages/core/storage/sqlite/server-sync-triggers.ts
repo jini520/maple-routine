@@ -136,6 +136,7 @@ const SPECS: readonly TriggerSpec[] = [
       'fragment_price_meso',
       'meso_acquisition_percent',
       'typed_meso',
+      'hands_hours',
     ],
     deletes: true,
   },
