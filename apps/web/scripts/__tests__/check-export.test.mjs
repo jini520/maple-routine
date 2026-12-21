@@ -1,10 +1,11 @@
-// 내보낸 정적 파일 검사. 외부 스크립트가 없는지(브라우저 저장소의 로그인 정보를 다른 스크립트가 읽지 못하게), 테마 스크립트와
+// 내보낸 정적 파일 검사. 외부 스크립트가 없는지(브라우저 저장소의 로그인 정보를 다른 스크립트가 읽지 못하게), 테마 · 폭 구간 스크립트와
 // 로그인 표시 스크립트가 본문보다 먼저 도는지, 앱의 개발자 키가 웹 번들에 들지 않았는지 본다.
 import { AD_PATHS } from '../../src/features/ads/ad-placement'
 import { AD_PAGES, checkCss, checkHtml, checkNotFound, checkSearch, checkSecrets, developerKeys } from '../check-export.mjs'
 
 const SIGNED_IN = "<script>(function () { window.location.replace('/today'); })();</script>"
-const THEME = `${SIGNED_IN}<script>(function () { var root = document.documentElement; root.dataset.theme = "dark"; })();</script>`
+const FRAME = "<script>(function () { var root = document.documentElement; root.dataset.frame = 'wide'; })();</script>"
+const THEME = `${SIGNED_IN}<script>(function () { var root = document.documentElement; root.dataset.theme = "dark"; })();</script>${FRAME}`
 const page = (head, body = '<div>본문</div>') => `<!DOCTYPE html><html lang="ko"><head>${head}</head><body>${body}</body></html>`
 
 describe('내보낸 HTML', () => {
@@ -31,7 +32,13 @@ describe('내보낸 HTML', () => {
   })
 
   it('테마 스크립트가 head 에 없으면 잡는다', () => {
-    expect(checkHtml(page(`${SIGNED_IN}<script src="/_next/a.js"></script>`, THEME))).toEqual(['head 에 테마를 거는 스크립트가 없다'])
+    expect(checkHtml(page(`${SIGNED_IN}${FRAME}<script src="/_next/a.js"></script>`, THEME))).toEqual(['head 에 테마를 거는 스크립트가 없다'])
+  })
+
+  // 번들이 돈 뒤에 폭 구간을 걸면 첫 그림이 넓은 틀로 나왔다가 바뀐다
+  it('폭 구간을 거는 스크립트가 head 에 없으면 잡는다', () => {
+    const withoutFrame = THEME.slice(0, -FRAME.length)
+    expect(checkHtml(page(withoutFrame, FRAME))).toEqual(['head 에 폭 구간을 거는 스크립트가 없다'])
   })
 
   it('로그인한 브라우저를 today 로 보내는 스크립트가 head 에 없으면 잡는다', () => {

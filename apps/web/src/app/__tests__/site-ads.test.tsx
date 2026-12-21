@@ -2,19 +2,20 @@
  * @jest-environment jsdom
  */
 /**
- * 사이트의 광고 배선. 페이지마다 광고 스크립트 · 공지 줄 아래 광고 · 여백 광고를 띄우는지, 여백 광고 크기를 창 폭으로 정하고 창 크기를
+ * 사이트의 광고 배선. 페이지마다 광고 스크립트 · 맨 위 광고 · 여백 광고 · 본문 끝 광고를 띄우는지, 광고 크기를 창 폭으로 정하고 창 크기를
  * 바꿔도 새로 받지 않는지, 페이지를 옮기면 광고 단위를 새로 만드는지 본다.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
 import type { AdConfig, AdSlots } from '../../features/ads/ad-config'
-import { SiteAdBanner, SiteAdRails, SiteAdScript } from '../site-ads'
+import { SiteAdBanner, SiteAdEnd, SiteAdRails, SiteAdScript } from '../site-ads'
 
 let mockPath = '/today'
 let mockWidth = 1903
+let mockResponsive = false
 
-const SLOTS: AdSlots = { top: '1111111111', left: '2222222222', right: '3333333333' }
+const SLOTS: AdSlots = { top: '1111111111', left: '2222222222', right: '3333333333', end: '4444444444' }
 let mockSlots: AdSlots = SLOTS
 
 jest.mock('next/navigation', () => ({ usePathname: () => mockPath }))
@@ -23,6 +24,12 @@ jest.mock('../../features/ads/ad-config', () => ({
   ...jest.requireActual('../../features/ads/ad-config'),
   get AD_CONFIG(): AdConfig {
     return { client: 'ca-pub-1234567890123456', slots: mockSlots, test: true }
+  },
+}))
+jest.mock('../../frame/frame-boot', () => ({
+  ...jest.requireActual('../../frame/frame-boot'),
+  get FRAME_RESPONSIVE() {
+    return mockResponsive
   },
 }))
 
@@ -57,6 +64,7 @@ beforeAll(() => {
 beforeEach(() => {
   mockPath = '/today'
   mockWidth = 1903
+  mockResponsive = false
   mockSlots = SLOTS
   delete window.adsbygoogle
   host = document.createElement('div')
@@ -87,6 +95,11 @@ function renderedAdScript(): string | null {
 /** 광고 단위 ID 별 `ins` 의 폭 */
 function units(): Record<string, string> {
   return Object.fromEntries([...host.querySelectorAll('ins')].map((ins) => [ins.dataset.adSlot ?? '', ins.style.width]))
+}
+
+/** 광고 단위 ID 별 `ins` 의 크기 */
+function sizes(): Record<string, string> {
+  return Object.fromEntries([...host.querySelectorAll('ins')].map((ins) => [ins.dataset.adSlot ?? '', `${ins.style.width}×${ins.style.height}`]))
 }
 
 /** 창 크기를 바꾼다. 문서 요소의 폭도 함께 바뀐다 */
@@ -120,7 +133,7 @@ describe('광고 스크립트', () => {
   })
 
   it('광고 단위 ID 가 하나도 없으면 게시자 ID 가 있어도 싣지 않는다', () => {
-    mockSlots = { top: null, left: null, right: null }
+    mockSlots = { top: null, left: null, right: null, end: null }
 
     expect(renderedAdScript()).toBeNull()
   })
@@ -223,5 +236,70 @@ describe('여백 광고', () => {
     resize(1903)
 
     expect(units()).toEqual({ '2222222222': '160px', '3333333333': '160px' })
+  })
+})
+
+describe('폭이 1024 보다 좁은 틀의 광고', () => {
+  it('구간이 켜지면 맨 위 광고가 틀 폭에 맞는 크기로 나온다', () => {
+    mockResponsive = true
+    for (const [width, expected] of [
+      [390, '320px×100px'],
+      [700, '468px×60px'],
+      [820, '728px×90px'],
+      [1903, '970px×90px'],
+    ] as const) {
+      mockWidth = width
+      act(() => root.render(<SiteAdBanner key={width} />))
+
+      expect({ width, units: sizes() }).toEqual({ width, units: { '1111111111': expected } })
+    }
+  })
+
+  it('본문 끝 광고는 좁음에서 300×250, 중간에서 맨 위와 같은 크기다', () => {
+    mockResponsive = true
+    for (const [width, expected] of [
+      [390, '300px×250px'],
+      [700, '468px×60px'],
+      [820, '728px×90px'],
+    ] as const) {
+      mockWidth = width
+      act(() => root.render(<SiteAdEnd key={width} />))
+
+      expect({ width, units: sizes() }).toEqual({ width, units: { '4444444444': expected } })
+    }
+  })
+
+  it('본문 끝 광고는 넓은 폭과 광고를 띄우지 않는 페이지에는 자리째 없다', () => {
+    mockResponsive = true
+    act(() => root.render(<SiteAdEnd key="wide" />))
+    expect(units()).toEqual({})
+
+    mockWidth = 390
+    mockPath = '/settings/app'
+    act(() => root.render(<SiteAdEnd key="free" />))
+    expect(host.innerHTML).toBe('')
+  })
+
+  // 고정을 풀기 전에는 지금 화면 그대로여야 작업 중에도 배포할 수 있다
+  it('구간이 꺼져 있으면 폰 폭에서도 맨 위 광고는 970×90 이고 본문 끝 광고는 없다', () => {
+    mockWidth = 390
+    act(() => root.render(<SiteAdBanner />))
+    expect(sizes()).toEqual({ '1111111111': '970px×90px' })
+
+    act(() => root.render(<SiteAdEnd />))
+    expect(units()).toEqual({})
+  })
+
+  it('창을 줄여 자리가 광고보다 작아지면 지우고, 다시 늘려도 다음 페이지로 옮길 때까지 만들지 않는다', () => {
+    mockResponsive = true
+    mockWidth = 820
+    act(() => root.render(<SiteAdBanner />))
+    expect(sizes()).toEqual({ '1111111111': '728px×90px' })
+
+    resize(700)
+    expect(units()).toEqual({})
+
+    resize(820)
+    expect(units()).toEqual({})
   })
 })

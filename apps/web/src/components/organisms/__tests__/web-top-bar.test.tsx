@@ -72,26 +72,26 @@ describe('상단 바 로고', () => {
 })
 
 describe('상단 바 오른쪽', () => {
-  // 인벤토리 가방이 있던 자리에 다크 모드 · 설정을 둔다. 얼굴은 캐릭터 관리로 가는 길이라 그대로다.
-  it('로그인하면 다크 모드 · 설정 · 얼굴 차례이고 가방이 없다', () => {
+  // 인벤토리 가방이 있던 자리에 다크 모드 · 설정을 둔다. 얼굴은 캐릭터 관리로 가는 길이라 그대로다. 메뉴 단추는 폰 폭에서만 보인다.
+  it('로그인하면 다크 모드 · 설정 · 얼굴 · 메뉴 차례이고 가방이 없다', () => {
     render()
 
-    expect(rightSide()).toEqual(['다크 모드로 바꾸기', '설정', '캐릭터 관리'])
+    expect(rightSide()).toEqual(['다크 모드로 바꾸기', '설정', '캐릭터 관리', '메뉴 열기'])
     expect(host.querySelector('a[aria-label="설정"]')?.getAttribute('href')).toBe('/settings/app')
   })
 
   // 설정은 로그인해야 여는 페이지라 비로그인에게는 단추가 없다. 다크 모드는 로그인과 상관없다.
-  it('비로그인은 다크 모드와 로그인뿐이다', () => {
+  it('비로그인은 다크 모드 · 로그인 · 메뉴다', () => {
     render({ signedIn: false, pathname: '/' })
 
-    expect(rightSide()).toEqual(['다크 모드로 바꾸기', '로그인'])
+    expect(rightSide()).toEqual(['다크 모드로 바꾸기', '로그인', '메뉴 열기'])
   })
 
-  // 다크 모드만 먼저 세우면 읽은 뒤 붙는 단추에 밀려 옆으로 움직인다.
-  it('저장된 로그인을 읽기 전에는 오른쪽이 비어 있다', () => {
+  // 다크 모드만 먼저 세우면 읽은 뒤 붙는 단추에 밀려 옆으로 움직인다. 메뉴 단추는 맨 끝이라 앞에 단추가 붙어도 움직이지 않는다.
+  it('저장된 로그인을 읽기 전에는 오른쪽에 메뉴 단추만 있다', () => {
     render({ restoring: true })
 
-    expect(rightSide()).toEqual([])
+    expect(rightSide()).toEqual(['메뉴 열기'])
   })
 
   it('다크 모드 단추는 지금 테마의 반대를 이름으로 읽어 주고, 누르면 테마를 바꾼다', () => {
@@ -117,14 +117,14 @@ function boxOf(element: Element) {
 }
 
 describe('상단 바 오른쪽 칸의 모양', () => {
-  // 44 × 36 알약은 찌그러진 원으로 보인다. 세 칸이 같은 원이어야 한 줄로 읽힌다.
-  it('다크 모드 · 설정 단추와 얼굴 칸이 모두 같은 지름의 원이다', () => {
+  // 44 × 36 알약은 찌그러진 원으로 보인다. 칸이 모두 같은 원이어야 한 줄로 읽힌다.
+  it('다크 모드 · 설정 · 메뉴 단추와 얼굴 칸이 모두 같은 지름의 원이다', () => {
     render({ accountActions: <AccountActions /> })
 
     const row = host.querySelector('header > div')?.lastElementChild
     const boxes = [...(row?.querySelectorAll(':scope > a, :scope > button') ?? [])].map(boxOf)
 
-    expect(boxes).toHaveLength(3)
+    expect(boxes).toHaveLength(4)
     for (const box of boxes) {
       expect(box.round).toBe(true)
       expect(box.width).not.toBeNull()
@@ -145,7 +145,7 @@ describe('상단 바 오른쪽 칸의 모양', () => {
   })
 
   // 캐릭터 그림은 바탕이 없는 그림이다. 얼굴 칸에 원 바탕을 깔면 캐릭터 뒤에 판이 하나 더 보인다.
-  it('얼굴 칸은 바탕 없이 캐릭터만 그리고, 다크 모드 · 설정만 원 바탕을 깐다', () => {
+  it('얼굴 칸은 바탕 없이 캐릭터만 그리고, 다크 모드 · 설정 · 메뉴만 원 바탕을 깐다', () => {
     render({ accountActions: <AccountActions /> })
 
     const row = host.querySelector('header > div')?.lastElementChild
@@ -158,6 +158,7 @@ describe('상단 바 오른쪽 칸의 모양', () => {
       [expect.stringContaining('모드'), true],
       ['설정', true],
       ['캐릭터 관리', false],
+      ['메뉴 열기', true],
     ])
   })
 })
