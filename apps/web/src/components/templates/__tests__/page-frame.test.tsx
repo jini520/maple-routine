@@ -86,7 +86,8 @@ describe('페이지 틀의 높이', () => {
     expect(classes(column)).toEqual(expect.arrayContaining(['flex', 'flex-col', 'min-h-[calc(100dvh-300px)]']))
     expect(column?.contains(main ?? null)).toBe(true)
     expect(column?.contains(host.querySelector('[data-slot="banner"]'))).toBe(true)
-    expect(classes(main)).toContain('flex-1')
+    // 본문이 세로 flex 라 페이지의 판(없는 주소의 빈 목록 판)이 `flex-1` 로 남는 높이를 채울 수 있다
+    expect(classes(main)).toEqual(expect.arrayContaining(['flex', 'flex-col', 'flex-1']))
     expect(classes(main?.parentElement)).toEqual(expect.arrayContaining(['flex', 'flex-col', 'flex-1']))
   })
 })

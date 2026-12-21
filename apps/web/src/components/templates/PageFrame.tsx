@@ -11,7 +11,7 @@ import { FRAME_RESPONSIVE } from '../../frame/frame-boot'
  *
  * 공지 줄의 자리는 높이를 못박아 공지가 없는 때도 비워 두어 페이지마다 본문 위치가 같게 한다. 상단 바부터 본문까지를 묶은 판은 화면 높이에서
  * 위 여백 24, footer 위 여백 48, footer 의 단풍잎 칸 위끝 228 을 뺀 높이보다 짧지 않고, 본문이 남는 높이를 채운다. 내용이 짧아도 스크롤 맨
- * 위에서 단풍잎 칸이 보이지 않게 하려는 것이다. 좁음은 위 여백이 없고 footer 가 두 열이라 단풍잎 칸 위끝이 430(저작 고지가 한 줄인 폭)이어서
+ * 위에서 단풍잎 칸이 보이지 않게 하려는 것이다. 본문은 세로 flex 라 페이지의 판이 `flex-1` 로 남는 높이를 채울 수 있다. 좁음은 위 여백이 없고 footer 가 두 열이라 단풍잎 칸 위끝이 430(저작 고지가 한 줄인 폭)이어서
  * 화면 높이에서 478 을 뺀다. 화면 캔버스는 창이 없어
  * `data-frame-column` 으로 이 판을 찾아 최소 높이를 걷는다.
  *
@@ -58,7 +58,7 @@ export function PageFrame({
             </div>
           )}
           <div className={`relative mt-[19px] flex flex-1 flex-col ${banner === undefined ? 'phone:mt-0' : 'phone:mt-3'}`}>
-            <main className="flex-1">{children}</main>
+            <main className="flex flex-1 flex-col">{children}</main>
             {rails}
           </div>
         </div>
