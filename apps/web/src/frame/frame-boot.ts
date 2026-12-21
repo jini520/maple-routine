@@ -41,7 +41,7 @@ export function frameAdKey(frame: FrameKind, layoutWidth: number): string {
  * `<html data-frame>` 과 맨 위 광고 자리 크기(`data-frame-ad`)를 첫 그림 전에 거는 스크립트. `app/layout.tsx` 가 `<head>` 에 굽는다.
  *
  * 번들이 아니라 문자열인 것은 HTML 을 읽는 도중에 돌아야 해서다. 번들을 기다리면 정적 HTML 이 다른 배치로 한 번 그려진다. 창 크기와
- * 스크롤 막대가 바뀌면 다시 건다. 창이 열려 스크롤을 잠근 동안은 막대가 사라져 폭이 늘어도 건드리지 않는다.
+ * 스크롤 막대가 바뀌면 다시 건다. 창이 열려 스크롤을 잠근 동안은 막대가 사라져 폭이 늘어도 건드리지 않고, 창을 닫으면 다시 건다.
  */
 export function frameBootScript(responsive: boolean): string {
   const ad = (frame: FrameKind, width: number) => `'${frameAdKey(frame, width)}'`
@@ -58,6 +58,7 @@ export function frameBootScript(responsive: boolean): string {
   apply();
   window.addEventListener('resize', apply);
   if (typeof ResizeObserver === 'function') new ResizeObserver(apply).observe(root);
+  if (typeof MutationObserver === 'function') new MutationObserver(apply).observe(root, { attributeFilter: ['data-modal-open'] });
 })();`
 }
 

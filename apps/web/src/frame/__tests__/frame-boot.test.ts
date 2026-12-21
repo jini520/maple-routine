@@ -13,6 +13,7 @@ function browser(width: number, responsive: boolean) {
   }
   const resizeListeners: (() => void)[] = []
   const observers: (() => void)[] = []
+  const attributeWatchers: (() => void)[] = []
   const window = { addEventListener: (type: string, listener: () => void) => type === 'resize' && resizeListeners.push(listener) }
   class FakeResizeObserver {
     constructor(callback: () => void) {
@@ -21,8 +22,20 @@ function browser(width: number, responsive: boolean) {
 
     observe(): void {}
   }
+  class FakeMutationObserver {
+    constructor(callback: () => void) {
+      attributeWatchers.push(callback)
+    }
 
-  new Function('window', 'document', 'ResizeObserver', frameBootScript(responsive))(window, { documentElement: root }, FakeResizeObserver)
+    observe(): void {}
+  }
+
+  new Function('window', 'document', 'ResizeObserver', 'MutationObserver', frameBootScript(responsive))(
+    window,
+    { documentElement: root },
+    FakeResizeObserver,
+    FakeMutationObserver,
+  )
 
   return {
     frame: () => root.dataset.frame,
@@ -36,8 +49,14 @@ function browser(width: number, responsive: boolean) {
       root.clientWidth = next
       observers.forEach((observer) => observer())
     },
-    openModal: () => attributes.add('data-modal-open'),
-    closeModal: () => attributes.delete('data-modal-open'),
+    openModal: () => {
+      attributes.add('data-modal-open')
+      attributeWatchers.forEach((watcher) => watcher())
+    },
+    closeModal: () => {
+      attributes.delete('data-modal-open')
+      attributeWatchers.forEach((watcher) => watcher())
+    },
   }
 }
 
@@ -72,15 +91,24 @@ describe('첫 그림 전에 거는 폭 구간', () => {
   })
 
   // 창이 스크롤을 잠그면 막대가 사라져 폭이 늘어난다. 경계에서 창 뒤의 배치가 바뀌면 안 된다
-  it('창이 열려 있는 동안에는 막대가 사라져 폭이 늘어도 구간을 바꾸지 않고, 닫은 뒤에 다시 건다', () => {
+  it('창이 열려 있는 동안에는 막대가 사라져 폭이 늘어도 구간을 바꾸지 않는다', () => {
     const page = browser(1015, true)
 
     page.openModal()
     page.scrollbar(1030)
+
+    expect(page.frame()).toBe('mid')
+  })
+
+  // 막대가 없는 짧은 페이지는 창을 닫아도 폭이 바뀌지 않아, 닫는 것만으로 다시 걸어야 연 동안 바뀐 창 크기를 따라간다
+  it('창이 열린 동안 창 크기가 바뀌었으면, 닫을 때 폭이 그대로여도 다시 건다', () => {
+    const page = browser(820, true)
+
+    page.openModal()
+    page.resize(1100)
     expect(page.frame()).toBe('mid')
 
     page.closeModal()
-    page.resize(1100)
     expect(page.frame()).toBe('wide')
   })
 
