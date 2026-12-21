@@ -293,7 +293,7 @@ export async function buildScreensStyles(webRoot) {
     '.canvas-board{font-family:"Pretendard Variable",sans-serif;background:#f4f4f5}',
     '.canvas-label{margin:0;font-size:13px;line-height:20px;color:#52525b;white-space:nowrap}',
     // 캔버스에는 창이 없다. 창 높이에서 센 본문 최소 높이를 걷고 Figma 의 페이지 프레임처럼 내용 높이로 그린다
-    '.canvas-page main{min-height:0}',
+    '.canvas-page [data-frame-column]{min-height:0}',
     // 화면 한 장(1440×1006)의 1%. 창 · 팝오버 장면을 자르는 높이다
     `.canvas-theme{--canvas-vh:${VIEWPORT_HEIGHT / 100}px}`,
   ]

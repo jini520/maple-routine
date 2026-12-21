@@ -1,7 +1,6 @@
 'use client'
 
-import type { GroupId } from '@maple-routine/core/navigation/bar-groups'
-import { CalendarCheck, LayoutDashboard, Lock, Menu, Moon, Settings, Sun, Wallet, Wrench, type LucideIcon } from 'lucide-react'
+import { Lock, Menu, Moon, Settings, Sun } from 'lucide-react'
 import Link from 'next/link'
 import { useState, type FocusEvent, type ReactNode } from 'react'
 
@@ -9,15 +8,7 @@ import { locateMenu, subMenuRow, WEB_MENU, type WebMenuGroup } from '../../navig
 import type { WebTheme } from '../../theme/theme-boot'
 import { SubTabs } from '../molecules/SubTabs'
 import { BrandLogo } from '../molecules/BrandLogo'
-
-/** 1차 칸의 아이콘. 앱 하단 바의 묶음 아이콘과 같은 그림이다 */
-const GROUP_ICONS: Record<GroupId, LucideIcon> = {
-  today: LayoutDashboard,
-  schedule: CalendarCheck,
-  ledger: Wallet,
-  utility: Wrench,
-  settings: Menu,
-}
+import { GROUP_ICONS, WebMenuDrawer } from './WebMenuDrawer'
 
 export interface WebTopBarProps {
   readonly pathname: string
@@ -38,9 +29,12 @@ export interface WebTopBarProps {
 const RIGHT_BUTTON_CLASS = 'flex size-9 shrink-0 items-center justify-center rounded-full bg-panel text-text-muted hover:bg-field'
 
 /**
- * 웹 상단 바. 첫 줄은 로고 · 1차 메뉴 캡슐 · 오른쪽 단추이고, 둘째 줄은 2차 메뉴다. 오른쪽은 다크 모드 · 설정 · 얼굴이고, 비로그인은
+ * 웹 상단 바. 넓은 폭은 첫 줄이 로고 · 1차 메뉴 캡슐 · 오른쪽 단추이고, 둘째 줄은 2차 메뉴다. 오른쪽은 다크 모드 · 설정 · 얼굴이고, 비로그인은
  * 다크 모드 · 로그인이다. 설정은 로그인해야 여는 페이지라 비로그인에게 두지 않는다. 2차가 없는 페이지에서도 둘째 줄 자리를 비워 두어
  * 높이가 늘 86 이다. 페이지마다 높이가 달라지면 메뉴를 오갈 때 본문이 위아래로 튄다.
+ *
+ * 중간 폭은 캡슐을 로고 줄 아래 줄로 내려 높이가 140 이다. 좁은 폭은 캡슐 대신 오른쪽 끝의 ≡ 가 메뉴 서랍을 열고, 머리 56 아래에 2차
+ * 메뉴가 있는 묶음만 2차 메뉴 줄을 둔다. 줄이 넘치면 옆으로 민다. 서랍은 다른 페이지로 옮기면 닫힌다.
  *
  * 다른 묶음에 커서를 올리면 둘째 줄이 그 묶음의 2차 메뉴로 바뀌고, 상단 바를 벗어나면 지금 묶음으로 돌아온다.
  *
@@ -57,6 +51,8 @@ export function WebTopBar({
   accountActions,
 }: WebTopBarProps) {
   const [hovered, setHovered] = useState<WebMenuGroup | null>(null)
+  // 서랍을 연 페이지. 다른 페이지로 옮기면 주소가 달라져 서랍이 닫힌다.
+  const [drawerAt, setDrawerAt] = useState<string | null>(null)
   const location = locateMenu(pathname)
   const row = subMenuRow(location, hovered, signedIn)
 
@@ -65,14 +61,18 @@ export function WebTopBar({
   }
 
   return (
-    <header className="flex h-[86px] w-[1200px] flex-col gap-2" onMouseLeave={() => setHovered(null)} onBlur={leaveIfOutside}>
-      <div className="flex h-[46px] items-center">
-        <div className="flex w-[280px] items-center">
+    <header
+      className="flex h-[86px] w-full flex-col gap-2 mid:h-[140px] phone:h-auto phone:gap-0"
+      onMouseLeave={() => setHovered(null)}
+      onBlur={leaveIfOutside}
+    >
+      <div className="flex h-[46px] items-center mid:h-auto mid:flex-wrap phone:h-14 phone:gap-2.5 phone:px-4">
+        <div className="flex w-[280px] items-center mid:h-[46px] mid:w-auto mid:flex-1 phone:w-auto phone:flex-1">
           <Link href={signedIn ? '/today' : '/'} aria-label="메이플 루틴 처음으로">
             <BrandLogo large />
           </Link>
         </div>
-        <nav aria-label="메뉴" className="flex flex-1 justify-center">
+        <nav aria-label="메뉴" className="flex flex-1 justify-center mid:order-last mid:mt-2 mid:basis-full phone:hidden">
           <ul className="flex items-center gap-0.5 rounded-full bg-panel p-[3px]">
             {WEB_MENU.map((group) => (
               <li key={group.id} onMouseEnter={() => setHovered(group)} onFocus={() => setHovered(group)}>
@@ -86,7 +86,7 @@ export function WebTopBar({
             ))}
           </ul>
         </nav>
-        <div className="flex w-[280px] items-center justify-end gap-1.5">
+        <div className="flex w-[280px] items-center justify-end gap-1.5 mid:w-auto phone:w-auto">
           {restoring ? null : (
             <>
               <ThemeToggle theme={theme} onPress={onToggleTheme} />
@@ -108,9 +108,27 @@ export function WebTopBar({
               )}
             </>
           )}
+          <button
+            type="button"
+            aria-label="메뉴 열기"
+            aria-expanded={drawerAt === pathname}
+            onClick={() => setDrawerAt(pathname)}
+            className="hidden size-9 shrink-0 items-center justify-center rounded-full bg-panel text-text-muted hover:bg-field phone:ml-1 phone:flex"
+          >
+            <Menu size={20} strokeWidth={2} aria-hidden="true" />
+          </button>
         </div>
       </div>
-      <div className="flex h-8 justify-center">{row === null ? null : <SubTabs row={row} />}</div>
+      <div
+        className={`flex h-8 justify-center phone:h-auto phone:justify-start phone:overflow-x-auto phone:px-4 phone:pt-1 phone:pb-2 ${
+          row === null ? 'phone:hidden' : ''
+        }`}
+      >
+        {row === null ? null : <SubTabs row={row} />}
+      </div>
+      {drawerAt === pathname ? (
+        <WebMenuDrawer pathname={pathname} signedIn={signedIn} onClose={() => setDrawerAt(null)} onSignInPress={onSignInPress} />
+      ) : null}
     </header>
   )
 }

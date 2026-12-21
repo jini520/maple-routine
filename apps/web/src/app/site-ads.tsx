@@ -7,12 +7,16 @@ import { AdUnit } from '../components/atoms/AdUnit'
 import { AD_CONFIG, adScriptUrl, hasAdUnits } from '../features/ads/ad-config'
 import {
   MARGIN_AD_HEIGHT,
-  TOP_AD_SIZE,
+  adSizeAfter,
+  endAdSlot,
   railWidthAfter,
   showsAds,
   showsMarginAds,
+  topAdSlot,
+  type AdSize,
   type MarginAdWidth,
 } from '../features/ads/ad-placement'
+import { FRAME_RESPONSIVE, frameOf, type FrameKind } from '../frame/frame-boot'
 
 /**
  * Google 광고 스크립트. 광고를 띄우는 페이지에만 싣는다. 구운 HTML 에 들어가 내보낸 파일 검사가 페이지마다 본다.
@@ -26,15 +30,44 @@ export function SiteAdScript() {
 }
 
 /**
- * 공지 줄 아래 광고. 자리는 `PageFrame` 이 잡고, 광고를 띄우지 않는 페이지에서는 빈 자리로 둔다.
+ * 맨 위 광고. 자리는 `PageFrame` 이 구간마다의 크기로 잡고, 광고를 띄우지 않는 페이지에서는 빈 자리로 둔다.
  *
  * 페이지를 옮기면 광고 단위를 새로 만든다. 사용자가 다른 페이지를 연 것이라 정적 사이트에서 새 페이지를 불러온 것과 같다.
  */
 export function SiteAdBanner() {
   const pathname = usePathname()
-  const { client, slots, test } = AD_CONFIG
+  const { client, slots } = AD_CONFIG
   if (client === null || slots.top === null || !showsAds(pathname)) return null
-  return <AdUnit key={pathname} client={client} slot={slots.top} width={TOP_AD_SIZE.width} height={TOP_AD_SIZE.height} test={test} />
+  return <SizedAd key={pathname} client={client} slot={slots.top} pick={topAdSlot} />
+}
+
+/**
+ * 폭이 1024 보다 좁은 틀의 본문 끝 광고. 본문 아래 48 에 자리를 잡고, 넓은 틀에서는 자리를 숨긴다. 광고를 띄우지 않는 페이지에는 자리도 없다.
+ */
+export function SiteAdEnd() {
+  const pathname = usePathname()
+  const { client, slots } = AD_CONFIG
+  if (client === null || slots.end === null || !showsAds(pathname)) return null
+  return (
+    <div className="mt-12 hidden justify-center phone:flex mid:flex">
+      <div className="flex h-[250px] w-[300px] mid:h-[90px] mid:w-[728px] ad-468:h-[60px] ad-468:w-[468px]">
+        <SizedAd key={pathname} client={client} slot={slots.end} pick={endAdSlot} />
+      </div>
+    </div>
+  )
+}
+
+/**
+ * 틀의 폭 구간에 맞춘 크기의 광고 하나. 크기는 처음 창 폭을 알 때 정하고, 창이 바뀌어 자리가 광고보다 작아지면 지운다(`adSizeAfter`).
+ * 폭 구간이 꺼져 있으면 구운 HTML 에서도 넓은 틀의 크기다.
+ */
+function SizedAd({ client, slot, pick }: { readonly client: string; readonly slot: string; readonly pick: (frame: FrameKind, layoutWidth: number) => AdSize | null }) {
+  const layoutWidth = useLayoutWidth()
+  const [size, setSize] = useState<AdSize | null | undefined>(undefined)
+  const next = adSizeAfter(size, layoutWidth === 0 && FRAME_RESPONSIVE ? undefined : pick(frameOf(layoutWidth, FRAME_RESPONSIVE), layoutWidth))
+  if (next !== size) setSize(next)
+  if (next === null || next === undefined) return null
+  return <AdUnit client={client} slot={slot} width={next.width} height={next.height} test={AD_CONFIG.test} />
 }
 
 /** 여백 광고. 페이지를 옮기면 크기를 다시 정하고 광고 단위를 새로 만든다 */

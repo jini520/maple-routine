@@ -1,6 +1,7 @@
 /**
- * 광고를 어느 페이지에 어떤 크기로 띄우는지. 수치는 1200 폭 본문(`PageFrame`) 기준이다.
+ * 광고를 어느 페이지에 어떤 크기로 띄우는지. 여백 광고 수치는 1200 폭 본문(`PageFrame`) 기준이다.
  */
+import type { FrameKind } from '../../frame/frame-boot'
 
 /**
  * 광고를 띄우는 페이지. 웹의 페이지마다 여기나 `AD_FREE_PATHS` 의 한쪽에 적는다. 적지 않은 주소에는 광고가 없어서, 없는 주소를 받는
@@ -32,8 +33,22 @@ export const AD_FREE_PATHS: readonly string[] = ['/auth/nexon', '/settings/app',
 /** 여백 광고를 띄우지 않는 페이지. 파티 스케줄 보드의 넘기기 화살표가 본문 밖 16~56 에 서서 여백 광고와 겹친다 */
 const MARGIN_AD_FREE_PATHS: readonly string[] = ['/appointments']
 
-/** 공지 줄 아래 광고의 크기 */
-export const TOP_AD_SIZE = { width: 970, height: 90 } as const
+export interface AdSize {
+  readonly width: number
+  readonly height: number
+}
+
+/** 넓은 틀의 공지 줄 아래 광고 크기 */
+const TOP_AD_SIZE: AdSize = { width: 970, height: 90 }
+
+/** 폭이 1024 보다 좁은 틀의 광고 크기. 모두 AdSense 의 표준 크기다 */
+const LARGE_MOBILE_BANNER: AdSize = { width: 320, height: 100 }
+const MEDIUM_RECTANGLE: AdSize = { width: 300, height: 250 }
+const LEADERBOARD: AdSize = { width: 728, height: 90 }
+const BANNER: AdSize = { width: 468, height: 60 }
+
+/** 중간 틀에서 728 광고가 들어가는 가장 좁은 폭. 본문 728 과 양옆 여백 24 다 */
+export const LEADERBOARD_FRAME_MIN = LEADERBOARD.width + 2 * 24
 
 /** 여백 광고의 폭. AdSense 가 따라 내려오는 광고에 허락하는 세로 광고이고, 큰 것부터 들어가는지 본다 */
 export const MARGIN_AD_WIDTHS = [300, 160, 120] as const
@@ -75,4 +90,39 @@ export function railWidthAfter(previous: MarginAdWidth | null | undefined, layou
   if (previous === undefined) return marginAdWidth(layoutWidth)
   if (previous === null) return null
   return CONTENT_WIDTH + 2 * (MARGIN_AD_GAP + previous) <= layoutWidth ? previous : null
+}
+
+/**
+ * 맨 위 광고 자리의 크기. 넓음은 공지 줄 아래, 중간은 공지 줄 아래, 좁음은 머리 아래 자리다.
+ *
+ * @param layoutWidth 스크롤 막대를 뺀 창 폭
+ */
+export function topAdSlot(frame: FrameKind, layoutWidth: number): AdSize {
+  if (frame === 'wide') return TOP_AD_SIZE
+  if (frame === 'phone') return LARGE_MOBILE_BANNER
+  return layoutWidth >= LEADERBOARD_FRAME_MIN ? LEADERBOARD : BANNER
+}
+
+/**
+ * 본문과 footer 사이 광고 자리의 크기. 넓음에는 자리가 없다.
+ *
+ * @param layoutWidth 스크롤 막대를 뺀 창 폭
+ */
+export function endAdSlot(frame: FrameKind, layoutWidth: number): AdSize | null {
+  if (frame === 'wide') return null
+  return frame === 'phone' ? MEDIUM_RECTANGLE : topAdSlot(frame, layoutWidth)
+}
+
+/**
+ * 창 폭이 바뀐 뒤의 맨 위 · 본문 끝 광고 크기. 여백 광고(`railWidthAfter`)와 같이 처음 자리 크기를 알 때 한 번 정하고, 그 뒤에는 자리보다
+ * 커진 광고를 지우기만 한다.
+ *
+ * @param previous 지금 크기. `undefined` 는 아직 정하지 않은 것이고 `null` 은 광고가 없는 것이다
+ * @param slot 지금 자리 크기. `undefined` 는 아직 모르는 것이고 `null` 은 자리가 없는 것이다
+ */
+export function adSizeAfter(previous: AdSize | null | undefined, slot: AdSize | null | undefined): AdSize | null | undefined {
+  if (slot === undefined) return previous
+  if (previous === undefined) return slot
+  if (previous === null || slot === null) return null
+  return previous.width <= slot.width && previous.height <= slot.height ? previous : null
 }

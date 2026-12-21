@@ -7,6 +7,15 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /*
+ * 폭 구간. `frame/frame-boot.ts` 가 첫 그림 전에 `<html data-frame>` 을 건다. 아무 변형이 없는 클래스가 넓음이고, `phone:` · `mid:` 가
+ * 좁음 · 중간에서 덮는다. `ad-468:` 은 중간 틀의 맨 위 광고 자리가 468×60 인 폭이다(본문 폭에 728 이 들어가지 않는다).
+ * CSS 컨테이너 쿼리를 쓰지 않는 것은 Safari 18.2 전 버전에서 쿼리 컨테이너 안의 고정 판이 화면이 아니라 컨테이너를 기준으로 서기 때문이다.
+ */
+@custom-variant phone (&:where([data-frame='phone'], [data-frame='phone'] *));
+@custom-variant mid (&:where([data-frame='mid'], [data-frame='mid'] *));
+@custom-variant ad-468 (&:where([data-frame-ad='468x60'], [data-frame-ad='468x60'] *));
+
+/*
  * 웹의 색 · 글꼴. 글자 크기와 굵기는 앱과 같은 표를 `tailwind.config.cjs` 로 읽는다.
  * 색은 라이트 · 다크 두 벌이고, 이름은 앱과 같은 `--color-*` 규칙이다.
  * Tailwind 기본 색은 지운다. 화면이 표에 없는 색을 골라 쓰면 라이트 · 다크 한쪽에서만 맞는 색이 생기기 때문이다.

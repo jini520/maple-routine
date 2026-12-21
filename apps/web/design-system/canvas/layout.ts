@@ -4,6 +4,7 @@
  */
 import type { ReactNode } from 'react'
 
+import type { FrameKind } from '../../src/frame/frame-boot'
 import type { WebTheme } from '../../src/theme/theme-boot'
 
 /** 줄 하나에 그리는 장면. 크기는 칸 안에 그릴 그림의 크기다 */
@@ -16,6 +17,8 @@ export interface Scene {
   readonly render: (theme: WebTheme) => ReactNode
   /** 누르거나 초점을 준 뒤에야 서는 게임 그림의 주소. 정적 HTML 에 없어 빌드가 이 목록에서 함께 모은다 */
   readonly images?: readonly string[]
+  /** 틀의 폭 구간. 없으면 넓음이다 */
+  readonly frame?: FrameKind
 }
 
 /**
@@ -68,6 +71,7 @@ export interface Cell {
   readonly width: number
   readonly height: number
   readonly theme: WebTheme
+  readonly frame?: FrameKind
   readonly render: () => ReactNode
 }
 
@@ -113,6 +117,7 @@ export function boardLayout(board: Board): BoardLayout {
         width: item.width,
         height: item.height,
         theme,
+        frame: item.frame,
         render: () => item.render(theme),
       })
     })

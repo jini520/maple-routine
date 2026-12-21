@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 
 /** 창 폭. 내용이 몇 열인지로 셋 가운데 하나를 고른다 */
 export type WebModalWidth = 400 | 480 | 720
@@ -21,33 +21,13 @@ export const MODAL_OPEN_ATTRIBUTE = 'data-modal-open'
 export const SCROLLBAR_GAP_PROPERTY = '--scrollbar-gap'
 
 /**
- * 가운데 창의 바탕. 어두운 막 · 창의 폭 · 둥근 판만 들고, 머리와 내용은 부르는 쪽이 채운다.
+ * 화면을 덮는 판 하나가 열려 있는 동안의 일. 뒤 페이지의 스크롤을 잠그고, `onClose` 가 있으면 맨 위 판일 때 Esc 로 닫고, 판에 초점을
+ * 옮겼다가 닫으면 연 자리로 돌린다. 가운데 창과 메뉴 서랍이 함께 쓴다. 판 위에 판을 열었을 때 Esc 가 둘을 함께 닫지 않게 차례를 하나로 둔다.
  *
- * `onClose` 를 주면 창 밖 누르기와 Esc 로 닫는다. 주지 않는 창은 잠금이나 골라야 지나가는 창이라 닫히지 않는다. 열려 있는 동안
- * 페이지는 스크롤하지 않는다. 창 안을 굴리다 끝에 닿으면 뒤 페이지가 따라 움직이기 때문이다.
- *
- * @example
- * <ModalFrame width={400} label="서버 점검 중입니다">…</ModalFrame>
+ * @param panel 열릴 때 초점을 받을 판
  */
-export function ModalFrame({
-  width,
-  label,
-  labelledBy,
-  onClose,
-  className = 'rounded-[28px] p-[22px]',
-  children,
-}: {
-  readonly width: WebModalWidth
-  /** 창의 이름. 제목 요소가 있으면 `labelledBy` 로 그 id 를 준다 */
-  readonly label?: string
-  readonly labelledBy?: string
-  readonly onClose?: () => void
-  /** 판의 모서리 · 여백 · 높이 · 배치. 기본은 모서리 28 · 사방 22 */
-  readonly className?: string
-  readonly children: ReactNode
-}) {
+export function useModalLayer(onClose: (() => void) | undefined, panel: RefObject<HTMLElement | null>): void {
   const frameId = useId()
-  const dialog = useRef<HTMLDivElement>(null)
 
   // 그리기 전에 잠근다. 그린 뒤에 잠그면 막대가 사라져 넓어진 화면의 가운데로 이 창이 한 번 옮겨 간다.
   useLayoutEffect(() => {
@@ -78,9 +58,39 @@ export function ModalFrame({
   useEffect(() => {
     // 연 자리로 초점을 돌려 둔다. 닫은 뒤 키보드 사용자가 페이지 처음으로 튀지 않게 한다.
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    dialog.current?.focus()
+    panel.current?.focus()
     return () => opener?.focus()
-  }, [])
+  }, [panel])
+}
+
+/**
+ * 가운데 창의 바탕. 어두운 막 · 창의 폭 · 둥근 판만 들고, 머리와 내용은 부르는 쪽이 채운다.
+ *
+ * `onClose` 를 주면 창 밖 누르기와 Esc 로 닫는다. 주지 않는 창은 잠금이나 골라야 지나가는 창이라 닫히지 않는다. 열려 있는 동안
+ * 페이지는 스크롤하지 않는다. 창 안을 굴리다 끝에 닿으면 뒤 페이지가 따라 움직이기 때문이다. 화면이 좁으면 양옆 16 을 남기고 줄어든다.
+ *
+ * @example
+ * <ModalFrame width={400} label="서버 점검 중입니다">…</ModalFrame>
+ */
+export function ModalFrame({
+  width,
+  label,
+  labelledBy,
+  onClose,
+  className = 'rounded-[28px] p-[22px]',
+  children,
+}: {
+  readonly width: WebModalWidth
+  /** 창의 이름. 제목 요소가 있으면 `labelledBy` 로 그 id 를 준다 */
+  readonly label?: string
+  readonly labelledBy?: string
+  readonly onClose?: () => void
+  /** 판의 모서리 · 여백 · 높이 · 배치. 기본은 모서리 28 · 사방 22 */
+  readonly className?: string
+  readonly children: ReactNode
+}) {
+  const dialog = useRef<HTMLDivElement>(null)
+  useModalLayer(onClose, dialog)
 
   return (
     <div
@@ -97,7 +107,7 @@ export function ModalFrame({
         aria-label={labelledBy === undefined ? label : undefined}
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        className={`relative flex max-h-[82dvh] flex-col bg-panel outline-none ${WIDTH_CLASS[width]} ${className}`}
+        className={`relative flex max-h-[82dvh] max-w-[calc(100%-32px)] flex-col bg-panel outline-none ${WIDTH_CLASS[width]} ${className}`}
       >
         {children}
       </div>
