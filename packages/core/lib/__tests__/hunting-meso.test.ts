@@ -467,22 +467,22 @@ describe('표', () => {
 })
 
 describe('handsMesoOf: 몬스터파크 핸즈', () => {
-  // 사용자가 준 값이다. 1분에 305마리, 핸즈 혜택 50% 는 캐릭터 메획에 더한다. 280 × 7.5 × 305 × 60 × 4 × 2.84.
-  // 2.84 를 소수로 곱하면 436,564,799 로 떨어진다. 정수로 세어야 손으로 센 값과 맞는다.
-  it('레벨 × 7.5 × 305마리 × 분 × (1 + (메획 + 50) ÷ 100) 이고 내림은 맨 끝에 한 번이다', () => {
-    expect(handsMesoOf({ characterLevel: 280, hours: 4, mesoRatePercent: 134, earnedOn: '2026-12-21' })).toBe(436_564_800)
+  // 사용자가 준 값이다. 1분에 310마리, 핸즈 혜택 50% 는 캐릭터 메획에 더한다. 280 × 7.5 × 310 × 60 × 4 × 2.76.
+  // 2.76 을 소수로 곱하면 431,222,399 로 떨어진다. 정수로 세어야 손으로 센 값과 맞는다.
+  it('레벨 × 7.5 × 310마리 × 분 × (1 + (메획 + 50) ÷ 100) 이고 내림은 맨 끝에 한 번이다', () => {
+    expect(handsMesoOf({ characterLevel: 280, hours: 4, mesoRatePercent: 126, earnedOn: '2026-12-21' })).toBe(431_222_400)
   })
 
   it('필드 레벨이 캐릭터 레벨을 따라 레벨 차이 페널티가 없다', () => {
     const at = (characterLevel: number) => handsMesoOf({ characterLevel, hours: 1, mesoRatePercent: 0, earnedOn: '2026-12-21' })
-    expect(at(260)).toBe(260 * 7.5 * 305 * 60 * 1.5)
-    expect(at(200)).toBe(200 * 7.5 * 305 * 60 * 1.5)
+    expect(at(260)).toBe(260 * 7.5 * 310 * 60 * 1.5)
+    expect(at(200)).toBe(200 * 7.5 * 310 * 60 * 1.5)
   })
 
   it('305 레벨 이상은 2026-12-17 부터 304 로 재고, 그 앞 날짜는 실제 레벨로 잰다', () => {
     const at = (characterLevel: number, earnedOn: string) => handsMesoOf({ characterLevel, hours: 1, mesoRatePercent: 0, earnedOn })
     expect(at(310, '2026-12-17')).toBe(at(304, '2026-12-17'))
-    expect(at(310, '2026-12-16')).toBe(310 * 7.5 * 305 * 60 * 1.5)
+    expect(at(310, '2026-12-16')).toBe(310 * 7.5 * 310 * 60 * 1.5)
   })
 
   it('캐릭터를 안 골라 레벨을 모르면 0 이다', () => {

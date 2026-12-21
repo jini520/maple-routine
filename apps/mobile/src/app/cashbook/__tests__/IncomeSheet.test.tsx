@@ -2383,8 +2383,8 @@ describe('사냥 핸즈', () => {
     await 이름으로누르기(view, '핸즈')
   }
 
-  /** 루디(294) · 메획 165. 핸즈 혜택 50 을 더해 215% 다. 294 × 7.5 × 305마리 × 60분 × 3.15 */
-  const 루디한시간 = 127_107_225
+  /** 루디(294) · 메획 165. 핸즈 혜택 50 을 더해 215% 다. 294 × 7.5 × 310마리 × 60분 × 3.15 */
+  const 루디한시간 = 129_190_950
 
   // 핸즈는 사냥터를 고르지 않고 쓴 시간만큼 사냥한다. 소형 재물 획득의 비약과 유니온의 부도 안 걸린다.
   it('핸즈를 고르면 지역 · 사냥터 · 사냥 효율 · 소비 줄이 걷히고 메소 획득량과 시간이 한 줄에 선다', async () => {
@@ -2410,7 +2410,7 @@ describe('사냥 핸즈', () => {
 
     await 칸에치기(view, 'income-sheet-hours', '3')
     expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent(`≈ ${(루디한시간 * 3).toLocaleString()}`)
-    expect(view.getByTestId('income-sheet-amount')).toHaveTextContent('≈ 3억 8132만 1675')
+    expect(view.getByTestId('income-sheet-amount')).toHaveTextContent('≈ 3억 8757만 2850')
 
     await 이름으로누르기(view, '저장')
     expect(onSave.mock.calls[0][0]).toMatchObject({
@@ -2442,7 +2442,7 @@ describe('사냥 핸즈', () => {
     // 그때의 메획으로 다시 센다. 지금 메획을 읽으면 옛 기록의 금액이 열 때마다 달라진다.
     expect(view.getByTestId('income-sheet-meso-rate')).toHaveTextContent('215%')
     expect(loadMesoRate).not.toHaveBeenCalled()
-    expect(view.getByTestId('income-sheet-amount')).toHaveTextContent('≈ 2억 5421만 4450')
+    expect(view.getByTestId('income-sheet-amount')).toHaveTextContent('≈ 2억 5838만 1900')
   })
 })
 
