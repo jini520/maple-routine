@@ -354,7 +354,7 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "0196eece92beffec"
+      "hash": "1e32ac3ad4746c70"
     },
     "App/today": {
       "hash": "9800744ade951593"
@@ -372,10 +372,10 @@
       "hash": "4829ebfba1d3c5a2"
     },
     "App/가계부": {
-      "hash": "434d5b1f976e09cf"
+      "hash": "bba7fc63ceb4f6b6"
     },
     "App/통계": {
-      "hash": "06e17a9630501903"
+      "hash": "38e5dd7ac266a26d"
     },
     "App/인벤토리": {
       "hash": "4a60208d31fb3abd"
@@ -390,7 +390,7 @@
       "hash": "fa33fc2a706015b3"
     },
     "App/Modal": {
-      "hash": "7ac594d4d9af4438"
+      "hash": "bd3822b84958890e"
     }
   }
 }
