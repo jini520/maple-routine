@@ -1,7 +1,10 @@
-// 로그인 · 온보딩 · 인증 알림 창의 틀. 단계를 바꿔도 같은 창인지, 닫기 X 가 앱과 같은 창에만 있는지, 토스트가 창 위에 서는지 본다.
+// 로그인 · 온보딩 · 인증 알림 창의 틀. 단계를 바꿔도 같은 창인지, 닫기 X 가 앱과 같은 창에만 있는지, 토스트가 창 위에 서는지,
+// 좁은 폭에서 로그인 · 온보딩이 페이지로 서는지 본다.
 import type { ToastItem } from '@maple-routine/core/features/toast/store'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+
+import { FrameScope } from '../../../frame/use-frame'
 
 import {
   AccountDeletionNotice,
@@ -23,6 +26,22 @@ function frame(element: ReactElement): { size: string; close: boolean; back: boo
   const dialog = /role="dialog"[^>]*class="([^"]*)"/.exec(html)?.[1] ?? ''
   const size = ['w-', 'h-'].map((prefix) => dialog.split(' ').find((name) => name.startsWith(`${prefix}[`)) ?? '').join(' ')
   return { size, close: html.includes('aria-label="닫기"'), back: html.includes('aria-label="뒤로"') }
+}
+
+/** 좁은 폭에서 그린 HTML */
+function phone(element: ReactElement): string {
+  return renderToStaticMarkup(<FrameScope value="phone">{element}</FrameScope>)
+}
+
+/** 판(`role="dialog"`)마다의 클래스 */
+function dialogs(html: string): string[][] {
+  return [...html.matchAll(/role="dialog"[^>]*class="([^"]*)"/g)].map((match) => match[1].split(' '))
+}
+
+/** 어두운 막 없이 화면을 채우는 페이지인가 */
+function isPage(html: string): boolean {
+  const panels = dialogs(html)
+  return !html.includes('bg-scrim') && panels.length === 1 && !panels[0].some((name) => name.startsWith('rounded-'))
 }
 
 function signIn(step: SignInStep) {
@@ -115,6 +134,47 @@ describe('휴대폰 기록 먼저 올리기 창', () => {
 
     expect(button(renderToStaticMarkup(guide(false, true)))).toMatch(/aria-busy="true"|disabled=""/)
     expect(button(renderToStaticMarkup(guide(false)))).not.toMatch(/aria-busy="true"|disabled=""/)
+  })
+})
+
+describe('좁은 폭', () => {
+  // 휴대폰에서는 로그인 · 온보딩을 앱 화면처럼 페이지로 본다. 창으로 두면 어두운 막 너머로 홈이 비친다.
+  it('로그인 · 키 입력 단계는 어두운 막과 둥근 판이 없는 페이지다', () => {
+    expect(isPage(phone(signIn('login')))).toBe(true)
+    expect(isPage(phone(signIn('key')))).toBe(true)
+  })
+
+  it('경고는 로그인 페이지 위의 480 창이고, 높이를 굳히지 않는다', () => {
+    const html = phone(signIn('warning'))
+    const [page, warning] = dialogs(html)
+
+    expect(html).toContain('API 키로 시작할까요?')
+    expect(html).toContain('넥슨 Open API의')
+    expect(page.some((name) => name.startsWith('rounded-'))).toBe(false)
+    expect(warning).toContain('w-[480px]')
+    expect(warning.some((name) => name.startsWith('h-['))).toBe(false)
+  })
+
+  it('온보딩의 캐릭터 설정 · 기다림 · MVP 단계도 페이지다', () => {
+    const setup = (
+      <OnboardingWindow title="관리할 캐릭터를 선택해주세요" description="설명" onBack={noop} onOpenFaq={noop} action={{ label: '계속하기', onClick: noop }}>
+        <div />
+      </OnboardingWindow>
+    )
+    const mvp = (
+      <OnboardingWindow width={480} title="이 등급이 맞나요?" description="설명" onBack={noop} onOpenFaq={noop} action={{ label: '시작하기', onClick: noop }}>
+        <div />
+      </OnboardingWindow>
+    )
+
+    expect(isPage(phone(setup))).toBe(true)
+    expect(isPage(phone(<OnboardingWaitWindow label="체크리스트를 준비하고 있어요" />))).toBe(true)
+    expect(isPage(phone(mvp))).toBe(true)
+  })
+
+  it('넥슨 로그인 마무리와 휴대폰 기록 먼저 올리기는 창으로 남는다', () => {
+    expect(phone(<NexonFinishingWindow />)).toContain('bg-scrim')
+    expect(phone(<PhoneFirstSyncWindow notYet={false} checking={false} onRecheck={noop} onStartWithoutPhone={noop} />)).toContain('bg-scrim')
   })
 })
 

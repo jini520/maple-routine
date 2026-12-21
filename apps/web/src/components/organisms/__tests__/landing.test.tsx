@@ -1,5 +1,5 @@
-// 비로그인 홈의 머리와 소식 블록. 스토어 QR 이 가는 곳, 칸마다 줄 수, 받는 중 · 빈 목록 · 실패의 갈림, 공지를 누르면 어디로 가는지,
-// 배너 넘기기를 막는 자리를 본다.
+// 비로그인 홈의 머리와 소식 블록. 스토어 QR 이 가는 곳, 줄바꿈을 숨기는 폭에서 머리 설명의 낱말이 붙지 않는지, 칸마다 줄 수, 받는 중 · 빈 목록 ·
+// 실패의 갈림, 공지를 누르면 어디로 가는지, 배너 넘기기를 막는 자리를 본다.
 import { APP_STORE_QR_URL, APP_STORE_URL, PLAY_STORE_URL } from '@maple-routine/core/constants/links'
 import type { Notice, NoticeKind } from '@maple-routine/core/types/notice'
 import jsQR from 'jsqr'
@@ -72,6 +72,15 @@ describe('LandingHero', () => {
     expect(scanQr(html, 'Google Play QR 코드')).toBe(PLAY_STORE_URL)
     expect(html.match(/<image[^>]*href="\/landing\/qr-app-icon\.webp"/g)).toHaveLength(2)
   })
+  // 좁음 · 중간 폭은 설명의 줄바꿈을 숨기고 폭대로 흐르게 한다. 줄바꿈 자리에 띄어쓰기가 없으면 두 줄의 낱말이 붙는다.
+  it('머리 설명의 줄바꿈을 숨겨도 두 줄의 낱말이 붙지 않는다', () => {
+    const html = renderToStaticMarkup(<LandingHero onSignInPress={noop} />)
+    const description = /<p class="mt-4[^"]*">(.*?)<\/p>/.exec(html)?.[1] ?? ''
+    const [first, second] = description.split(/<br[^>]*>/)
+
+    expect(second).toBeDefined()
+    expect(description.replace(/<br[^>]*>/g, '')).toBe(`${first.trimEnd()} ${second.trimStart()}`)
+  })
 })
 
 describe('LandingNotices', () => {
@@ -127,7 +136,7 @@ describe('LandingNotices', () => {
 describe('BannerBlock', () => {
   function render(notices: readonly Notice[]): string {
     return renderToStaticMarkup(
-      <BannerBlock kind="event" width={482} feed={{ status: 'ready', notices }} onOpenDetail={noop} onOpenList={noop} />,
+      <BannerBlock kind="event" widthClass="w-[482px]" feed={{ status: 'ready', notices }} onOpenDetail={noop} onOpenList={noop} />,
     )
   }
 
