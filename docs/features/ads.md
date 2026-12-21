@@ -92,7 +92,7 @@
 | `apps/web/src/features/ads/ad-placement.ts` | 광고를 띄우는 페이지(`AD_PATHS`) · 띄우지 않는 페이지(`AD_FREE_PATHS`) · 창 폭에 맞는 여백 광고 크기(`marginAdWidth` · `railWidthAfter`) |
 | `apps/web/src/components/atoms/AdUnit.tsx` | 크기를 못박은 광고 단위 하나. 붙을 때 광고를 한 번 요청한다 |
 | `apps/web/src/app/site-ads.tsx` | 페이지마다 광고 스크립트 · 공지 줄 아래 광고 · 여백 광고를 놓는다 |
-| `apps/web/src/components/templates/PageFrame.tsx` | 공지 줄 아래 광고 자리(`banner`)와 여백 광고(`rails`)를 본문 판에 놓는다 |
+| `apps/web/src/components/templates/PageFrame.tsx` | 공지 줄 아래 광고 자리(`banner`) · 여백 광고(`rails`) · 본문 끝 광고(`endBanner`)를 본문 판에 놓는다 |
 | `apps/web/src/app/layout.tsx` | 광고 스크립트를 싣고 두 광고 자리를 틀에 넘긴다 |
 | `apps/web/src/app/ads.txt/route.ts` | 빌드할 때 루트의 `ads.txt` 를 만든다 |
 | `apps/web/scripts/check-export.mjs` | 내보낸 HTML 의 다른 출처 스크립트 가운데 광고를 띄우는 페이지(`AD_PAGES`)의 Google 광고 스크립트만 허락한다 |
@@ -107,9 +107,10 @@ JS 에 들어가므로, 바꾸면 다시 빌드한다.
 | 환경 변수 | 값 | 비었을 때 |
 |---|---|---|
 | `NEXT_PUBLIC_ADSENSE_CLIENT` | 게시자 ID(`ca-pub-` 와 숫자 16자리) | 어느 자리에도 광고가 없고, `ads.txt` 에 판매자를 적지 않는다 |
-| `NEXT_PUBLIC_ADSENSE_SLOT_TOP` | 공지 줄 아래 광고 단위 ID(숫자) | 자리째 없다. 본문 위끝이 196 이다 |
+| `NEXT_PUBLIC_ADSENSE_SLOT_TOP` | 공지 줄 아래 광고 단위 ID(숫자). 폭이 1024 보다 좁은 틀의 맨 위 광고도 이 단위다 | 자리째 없다. 본문 위끝이 196 이다 |
 | `NEXT_PUBLIC_ADSENSE_SLOT_LEFT` | 왼쪽 여백 광고 단위 ID | 왼쪽 여백 광고가 없다 |
 | `NEXT_PUBLIC_ADSENSE_SLOT_RIGHT` | 오른쪽 여백 광고 단위 ID | 오른쪽 여백 광고가 없다 |
+| `NEXT_PUBLIC_ADSENSE_SLOT_END` | 본문 끝 광고 단위 ID. 폭이 1024 보다 좁은 틀에서만 쓴다([[ADR-470]] 결정 8) | 본문 끝 광고가 없다 |
 
 운영에 올릴 때는 게시자 ID 가 꼭 있어야 한다. 없으면 `pnpm deploy:web` 이 빌드한 뒤 멈춘다. `apps/web/.env.local` 이 없는 워크트리에서
 올려 운영의 판매자 줄을 지우는 일을 막으려는 것이다([[ADR-470]] 결정 5).
