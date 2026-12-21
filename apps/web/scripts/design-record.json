@@ -2,7 +2,7 @@
   "artifact": "9bd3c18e-f343-40fd-8a72-51b009f601ae",
   "canvas": "64f4294c-0757-4ebd-860e-402ade3caa62",
   "entries": {
-    "Tokens": "9401d153789dd10b",
+    "Tokens": "734fffb0e3f67bda",
     "Bundle": "ee48765de5f4a717",
     "atoms/AdUnit": "8b18c18222301f5c",
     "atoms/AnimatedCursor": "fb858c9b46ddc790",
@@ -39,7 +39,7 @@
     "molecules/BossIcon": "b826d8b5ff5ffb09",
     "molecules/BossManageRow": "475844c5cc9cb865",
     "molecules/BossRingPortrait": "7dc71279f61c5da2",
-    "molecules/BrandLogo": "946d657a97b1c2f8",
+    "molecules/BrandLogo": "d61c68947c4557ee",
     "molecules/CharacterFace": "fc07e8dc5a1b073d",
     "molecules/CharacterPortrait": "494e27f91acb33fd",
     "molecules/CharacterRow": "f934daf3a36ee4f7",
@@ -161,7 +161,7 @@
     "organisms/MarketChart": "a5963d963aa037d7",
     "organisms/MaspiCards": "20fff12cdbe66bf5",
     "organisms/MesoMarketExchangeForm": "cc593f7ff0179ae0",
-    "organisms/ModalFrame": "072f98d559ace372",
+    "organisms/ModalFrame": "2e696303ae4615c8",
     "organisms/MvpAskModal": "5b0ec6a5b6fbd86f",
     "organisms/MvpGradeCards": "acd464d93dfebb5d",
     "organisms/MvpGradeSettingsModals": "7198791a8b702b4a",
@@ -207,10 +207,11 @@
     "organisms/TradeFilterCard": "2d51af4bf3261aed",
     "organisms/TradeRows": "e991834d3463c7d4",
     "organisms/UnpricedWidget": "24db4ebb54fa37b5",
-    "organisms/WebFooter": "7a8006eb44da55d8",
+    "organisms/WebFooter": "eaaeea79339938e4",
+    "organisms/WebMenuDrawer": "dbed0971353c40b1",
     "organisms/WebModal": "48bbf517880665e7",
     "organisms/WebNoticeBar": "73d900c4346eb885",
-    "organisms/WebTopBar": "367383719ce9835b",
+    "organisms/WebTopBar": "dbdad42c582a6c42",
     "organisms/WeeklyIncomeWidget": "62717caef8ab5ae7",
     "organisms/WorldCrystalPopover": "fafefb74b0be1c9a",
     "templates/AppSettingsBody": "509e84cd247f0fb5",
@@ -224,7 +225,7 @@
     "templates/LandingBody": "d4804d8d1ae8e3b6",
     "templates/MaspiBody": "5f5ade089c8b6294",
     "templates/MoreBody": "4f4dd7f57ea70eb2",
-    "templates/PageFrame": "8521e62f62b17144",
+    "templates/PageFrame": "061c832075aabe38",
     "templates/PartyScheduleBody": "13af741d4a2eda18",
     "templates/StatsBody": "1c9ee374edc77bfe",
     "templates/TodayBody": "f8d9fd14e5ce3a36",
@@ -233,52 +234,52 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "c6ae8d060ba2ab0a"
+      "hash": "1088dd272b4d2e0d"
     },
     "Web/비로그인": {
-      "hash": "824858041f85fc4b"
+      "hash": "01fd2be8a2448d52"
     },
     "Web/진입": {
-      "hash": "b082cbc53505bd03"
+      "hash": "8532d8d38df47486"
     },
     "Web/today": {
-      "hash": "7582380f16d7be64"
+      "hash": "591b8530099a61b8"
     },
     "Web/파티 스케줄": {
-      "hash": "74c951338257e7a4"
+      "hash": "48f20b45a8b2d852"
     },
     "Web/컨텐츠 스케줄러": {
-      "hash": "a4eff571dd00cd75"
+      "hash": "337f3c126de7c2d7"
     },
     "Web/보스 스케줄러": {
-      "hash": "c5d6da612657ba82"
+      "hash": "fa50e13d95e0db26"
     },
     "Web/보스 수입": {
-      "hash": "e9d9d17740035bd1"
+      "hash": "85be8cbc5a43932d"
     },
     "Web/가계부": {
-      "hash": "aefac96c7fdece64"
+      "hash": "10578b592f163e94"
     },
     "Web/거래 내역": {
-      "hash": "8bf2610bc1b9b3f1"
+      "hash": "e528a7237e1b429a"
     },
     "Web/통계": {
-      "hash": "b94c565e41c53622"
+      "hash": "e755869d988dbcae"
     },
     "Web/인벤토리": {
-      "hash": "3949ca49a779965d"
+      "hash": "326b2ae3f4945fce"
     },
     "Web/더보기": {
-      "hash": "036b811296ea595a"
+      "hash": "d0bd1650fa450b45"
     },
     "Web/유틸리티": {
-      "hash": "26283fb555170e40"
+      "hash": "9f55b15135e82d72"
     },
     "Web/없는 주소": {
-      "hash": "727538b7c5271673"
+      "hash": "537fdde4b83522d3"
     },
     "Web/Modal": {
-      "hash": "78d1a6bb24af6f83"
+      "hash": "49572c2bd093ffd2"
     }
   }
 }

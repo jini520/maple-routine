@@ -287,7 +287,7 @@ describe('테마 상자', () => {
 
     expect(scenes.length).toBeGreaterThan(0)
     expect(scenes.filter((html) => !/class="canvas-page"[^>]*>[\s\S]*<main/.test(html))).toEqual([])
-    expect(css).toContain('.canvas-page main{min-height:0}')
+    expect(css).toContain('.canvas-page [data-frame-column]{min-height:0}')
   })
 
   // 칸 문서는 캔버스 화면만큼 높아서, `dvh` 로 센 창 높이(`82dvh`)가 화면 한 장이 아니라 캔버스 화면 높이에서 선다

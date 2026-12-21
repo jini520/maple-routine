@@ -15,9 +15,9 @@ describe('없는 주소', () => {
     expect(markup).not.toMatch(/could not be found/i)
   })
 
-  it('판이 본문 최소 높이를 물려받아, 광고 자리가 있는 빌드와 없는 빌드 모두에서 바닥글 바로 위까지 찬다', () => {
-    // 높이 값을 이 페이지에 다시 적으면 광고 자리에 따라 본문 최소 높이가 다른 두 빌드 가운데 한쪽에서 어긋난다
-    expect(markup).toContain('min-h-[inherit]')
+  it('판이 본문의 남는 높이를 채워, 광고 자리와 폭 구간이 달라도 바닥글 바로 위까지 찬다', () => {
+    // 높이 값을 이 페이지에 다시 적으면 상단 바 높이와 맨 위 광고 자리가 다른 빌드 · 폭 구간 가운데 한쪽에서 어긋난다
+    expect(markup).toMatch(/^<div class="[^"]*\bflex-1\b/)
     expect(markup).not.toMatch(/min-h-\[calc/)
   })
 })

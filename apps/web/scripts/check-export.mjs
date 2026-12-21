@@ -43,6 +43,9 @@ export const AD_PAGES = [
 /** 테마 스크립트임을 알아보는 글자. `src/theme/theme-boot.ts` 의 스크립트가 문서에 테마를 거는 자리다 */
 const THEME_MARK = 'root.dataset.theme'
 
+/** 폭 구간 스크립트임을 알아보는 글자. `src/frame/frame-boot.ts` 의 스크립트가 문서에 구간을 거는 자리다 */
+const FRAME_MARK = 'root.dataset.frame ='
+
 /** 로그인 표시 스크립트임을 알아보는 글자. `src/storage/signed-in-mark.ts` 의 스크립트가 today 로 보내는 자리다 */
 const SIGNED_IN_MARK = "location.replace('/today')"
 
@@ -65,6 +68,7 @@ export function checkHtml(html, page) {
   const head = /<head\b[^>]*>([\s\S]*?)<\/head>/i.exec(html)?.[1] ?? ''
   const inline = [...head.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((match) => match[1])
   if (!inline.some((script) => script.includes(THEME_MARK))) problems.push('head 에 테마를 거는 스크립트가 없다')
+  if (!inline.some((script) => script.includes(FRAME_MARK))) problems.push('head 에 폭 구간을 거는 스크립트가 없다')
   if (!inline.some((script) => script.includes(SIGNED_IN_MARK))) problems.push('head 에 로그인한 브라우저를 today 로 보내는 스크립트가 없다')
   return problems
 }
