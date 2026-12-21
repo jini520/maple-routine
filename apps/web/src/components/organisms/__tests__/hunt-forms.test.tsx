@@ -1,5 +1,5 @@
 // 웹 가계부 창의 사냥 · 사냥 전리품 판매 폼. 값과 저장할 기록은 앱과 같은 core 훅이 내고(그쪽 시험은 core `hunt-forms.spec`), 여기서는 웹이
-// 480 창의 칸에 펼칠 때 정한 것을 본다. 새 사냥의 모양 고르기 체크와 잠긴 사냥 효율, 고쳐 연 기록이 어느 모양으로 서는지, 전리품의 분류 칸이다.
+// 480 창의 칸에 펼칠 때 정한 것을 본다. 새 사냥의 `입력 방식` 줄과 잠긴 사냥 효율, 고쳐 연 기록이 어느 모양으로 서는지, 전리품의 분류 칸이다.
 import { NEXT_CORE, NEXT_REGION, seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '@maple-routine/core/__fixtures__/game-data/core-regions'
 import { huntLootOn } from '@maple-routine/core/lib/cashbook/hunt-loot'
 import type { IncomeRecord } from '@maple-routine/core/storage/income'
@@ -42,14 +42,14 @@ function income(over: Partial<IncomeRecord>): IncomeRecord {
   }
 }
 
-function hunt(editing?: IncomeRecord) {
+function hunt(editing?: IncomeRecord, loadMesoRate: () => Promise<never> = never) {
   return html(
     <HuntIncomeForm
       editing={editing}
       dateKey={editing?.earnedOn ?? '2026-11-26'}
       characters={characters}
       lastHunts={{}}
-      loadMesoRate={never}
+      loadMesoRate={loadMesoRate}
       loadHuntFragmentFloor={() => Promise.resolve(0)}
       loadHuntCoreFloors={() => Promise.resolve({})}
       onSave={noop}
@@ -78,9 +78,10 @@ function loot(category: 'hunt_loot_sale' | 'sol_erda_fragment', dateKey: string,
 
 describe('사냥 폼', () => {
   // 새 사냥은 계산기로 연다. 사냥터 전에는 효율 줄을 없애지 않고 40마리 기준 글자를 흐리게 잠가, 고르는 순간 아래 줄이 밀리지 않는다.
-  it('새 사냥은 직접 입력 체크 아래 계산기로 열리고, 사냥터 전에는 효율이 잠기고 요약이 비며 저장을 못 누른다', () => {
+  it('새 사냥은 칸 판 첫 줄의 입력 방식이 간편 입력인 계산기로 열리고, 사냥터 전에는 효율이 잠기고 요약이 비며 저장을 못 누른다', () => {
     const markup = hunt()
-    expect(markup).toContain('획득 메소 직접 입력')
+    expect(markup).toMatch(/role="radiogroup" aria-label="입력 방식"[\s\S]*?aria-checked="true"[^>]*>간편 입력<[\s\S]*?>핸즈<[\s\S]*?>직접 입력</)
+    expect(markup.indexOf('aria-label="입력 방식"')).toBeLessThan(markup.indexOf('캐릭터 선택'))
     expect(markup).toMatch(/role="radiogroup" aria-label="사냥 효율" aria-disabled="true"/)
     expect(markup).toContain('lv.-')
     expect(markup).toContain('-마리')
@@ -88,7 +89,7 @@ describe('사냥 폼', () => {
   })
 
   // 어느 모양인지는 기록이 정하고 바꾸면 다른 기록이 된다. 계산기 기록은 그때의 레벨 · 메획으로 다시 센 값이라 `≈` 가 붙는다.
-  it('계산기 기록을 고쳐 열면 체크 없이 계산기가 서고, 사냥터 요약과 어림 합계가 선다', () => {
+  it('계산기 기록을 고쳐 열면 입력 방식 줄 없이 계산기가 서고, 사냥터 요약과 어림 합계가 선다', () => {
     const markup = hunt(
       income({
         item: '재와 침묵의 땅 1',
@@ -97,7 +98,7 @@ describe('사냥 폼', () => {
         hunt: { mode: 'calculator', characterLevel: 294, missedMobs: 0, boosts: [], sojae: 4, fragments: 0, fragmentPrice: null, mesoRate: 180, unionTier: 3 },
       }),
     )
-    expect(markup).not.toContain('획득 메소 직접 입력')
+    expect(markup).not.toContain('aria-label="입력 방식"')
     expect(markup).toContain('40마리')
     expect(markup).toContain('180%')
     expect(markup).toContain('≈ ')
@@ -119,6 +120,21 @@ describe('사냥 폼', () => {
     expect(markup).not.toContain('≈')
     expect(markup).toContain('11<span class="text-lg">억</span>')
     expect(markup).not.toContain('어센틱코어')
+  })
+
+  // 핸즈는 사냥터를 고르지 않고 쓴 시간만큼 센다. 그때의 레벨 · 메획으로 다시 세어 `≈` 가 붙고, 메획 줄은 핸즈 혜택을 더한 값이다.
+  it('핸즈 기록을 고쳐 열면 지역 · 사냥터 · 효율 · 소비 줄 없이 메소 획득량과 시간이 서고, 어림 합계가 선다', () => {
+    const markup = hunt(
+      income({
+        mesoAmount: 254_214_450,
+        hunt: { mode: 'hands', characterLevel: 294, hours: 2, mesoRate: 165, fragments: 0, fragmentPrice: null },
+      }),
+    )
+    expect(markup).not.toContain('aria-label="입력 방식"')
+    for (const label of ['지역 선택', '사냥터 선택', 'aria-label="사냥 효율"', '>소비<']) expect(markup).not.toContain(label)
+    expect(markup).toContain('215%')
+    expect(markup).toMatch(/role="group" aria-label="시간"[\s\S]*?value="2"/)
+    expect(markup).toContain('≈ 254,214,450')
   })
 
   // 지역을 고르지 않는 모양이라 캐릭터가 들어갈 수 있는 지역의 코어가 모두 선다. 낮은 지역의 코어가 조각 바로 아래다.

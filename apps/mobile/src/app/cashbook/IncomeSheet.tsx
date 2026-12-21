@@ -1,7 +1,7 @@
 /**
  * 수입 기록 시트의 껍데기. 분류가 안 바꾸는 것만 여기 있다.
  *
- * 제목 · 날짜 · 1차의 분류 카드 · 사냥의 `획득 메소 직접 입력` 체크박스가 전부이고 그 아래는 분류별 폼(`income/`)이
+ * 제목 · 날짜 · 1차의 분류 카드 · 사냥의 `입력 방식` 줄이 전부이고 그 아래는 분류별 폼(`income/`)이
  * 든다. 다른 분류로 옮기면 폼이 언마운트되므로 고른 값이 함께 사라진다. **옮길 때 무엇을 지울까가 규칙이 아니라 기본값이다.**
  *
  * 여기 서는 것은 손입력 수익뿐이다. 보스 드롭은 안 들어온다. 이미 보스 수익 탭이 기록하고, 두
@@ -14,7 +14,8 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
-import { CheckBox, ChevronLeftIcon, Text } from '../../components/atoms'
+import { ChevronLeftIcon, Text } from '../../components/atoms'
+import { Segment } from '../../components/molecules/Segment/Segment'
 import { BottomSheet } from '../../components/organisms/BottomSheet/BottomSheet'
 import type { MesoRateLoad } from '@maple-routine/core/features/cashbook/meso-rate'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
@@ -28,12 +29,13 @@ import {
 } from '@maple-routine/core/lib/cashbook/categories'
 import type { HuntInputMode, IncomeRecord } from '@maple-routine/core/storage/income'
 import { CategoryPicker } from './CategoryPicker'
-import { SheetDateField } from './sheet-fields'
+import { FieldRow, SheetDateField } from './sheet-fields'
 import { EtcForm } from './income/EtcForm'
 import type { HeldLootLoaders } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import type { HuntLootKind } from '@maple-routine/core/lib/cashbook/hunt-loot'
 import { HuntLootSaleForm } from './income/HuntLootSaleForm'
 import { HuntCalculatorForm } from './income/HuntCalculatorForm'
+import { HuntHandsForm } from './income/HuntHandsForm'
 import { ItemSaleForm } from './income/ItemSaleForm'
 import { HuntManualForm } from './income/HuntManualForm'
 import { SaveRow, type IncomeDraft, type IncomeFormProps, type SaveSlot, type SheetCharacter } from './income/form-shared'
@@ -106,6 +108,22 @@ export function IncomeSheet(props: IncomeSheetProps): React.JSX.Element {
    * 합계가 사람이 친 값으로 둔갑한다.
    */
   const [huntMode, setHuntMode] = useState<HuntInputMode>(huntModeOf(props.editing))
+  /**
+   * 사냥 폼의 칸 판 첫 줄. 계산기로 셀지 · 핸즈 시간으로 셀지 · 획득 메소를 직접 적을지 고른다. 다른 칸과 같은 줄 모양이라 칸 판 안에
+   * 든다. 수정에서는 모드를 못 바꾸므로 줄째 안 선다.
+   */
+  const huntModeRow =
+    category === 'hunting' && !editing ? (
+      <FieldRow label="입력 방식" testID="income-sheet-hunt-mode">
+        <Segment
+          size="sm"
+          options={HUNT_INPUT_MODES}
+          selected={huntMode}
+          labelOf={(mode) => HUNT_INPUT_MODE_LABELS[mode]}
+          onSelect={setHuntMode}
+        />
+      </FieldRow>
+    ) : null
   /**
    * 시트 바닥에 서는 저장 줄의 값. 폼이 마운트 뒤에 올린다.
    *
@@ -191,33 +209,11 @@ export function IncomeSheet(props: IncomeSheetProps): React.JSX.Element {
         ) : (
       // 아래 여백을 안 붙인다. 바닥의 숨돌림은 껍데기가 한 값으로 낸다.
       <View className="gap-3 px-4">
-        {/*
-          사냥만 갖는 줄. 계산기로 셀지 획득 메소를 직접 적을지 고른다. 수정에서는 모드를 못 바꾸므로
-          줄째 안 선다. 빈 줄을 두면 간격만 한 칸 더 생긴다.
-
-          체크박스가 가로줄의 자식이라 글자 폭만 누르는 자리다. 세로 스택의 자식으로 두면 줄
-          끝까지 늘어나 빈 자리를 눌러도 체크가 켜졌다(사용자 지적).
-        */}
-        {category === 'hunting' && !editing && (
-          <View testID="income-sheet-hunt-toggles" className="flex-row items-center gap-4">
-            <Pressable
-              role="checkbox"
-              aria-label="획득 메소 직접 입력"
-              aria-checked={huntMode === 'manual'}
-              onPress={() => setHuntMode(huntMode === 'manual' ? 'calculator' : 'manual')}
-              hitSlop={8}
-              className="flex-row items-center gap-2"
-            >
-              <CheckBox checked={huntMode === 'manual'} />
-              <Text className="text-xs text-text-muted">획득 메소 직접 입력</Text>
-            </Pressable>
-          </View>
-        )}
-
         <IncomeForm
           key={`${category}:${huntMode}`}
           category={category}
           huntMode={huntMode}
+          huntModeRow={huntModeRow}
           {...props}
           formProps={formProps}
         />
@@ -226,6 +222,11 @@ export function IncomeSheet(props: IncomeSheetProps): React.JSX.Element {
     </BottomSheet>
   )
 }
+
+/** `입력 방식` 줄의 칸. 새로 적을 때는 앞의 간편 입력으로 시작한다 */
+const HUNT_INPUT_MODES: readonly HuntInputMode[] = ['calculator', 'hands', 'manual']
+
+const HUNT_INPUT_MODE_LABELS: Record<HuntInputMode, string> = { calculator: '간편 입력', hands: '핸즈', manual: '직접 입력' }
 
 /**
  * 이 기록을 어느 폼으로 여나. 기록에 박힌 값이 정한다.
@@ -243,6 +244,8 @@ function IncomeForm(
   props: IncomeSheetProps & {
     category: IncomeCategoryKey
     huntMode: HuntInputMode
+    /** 사냥 폼이 칸 판 맨 위에 세우는 `입력 방식` 줄. 수정에서는 `null` 이다 */
+    huntModeRow: React.ReactNode
     formProps: IncomeFormProps
   },
 ): React.JSX.Element {
@@ -262,19 +265,18 @@ function IncomeForm(
   if (props.category === 'etc') {
     return <EtcForm {...props.formProps} lastPointRate={props.lastPointRate} />
   }
-  return props.huntMode === 'manual' ? (
-    <HuntManualForm
-      {...props.formProps}
-      loadHuntFragmentFloor={props.loadHuntFragmentFloor}
-      loadHuntCoreFloors={props.loadHuntCoreFloors}
-    />
-  ) : (
+  const loaders = { loadHuntFragmentFloor: props.loadHuntFragmentFloor, loadHuntCoreFloors: props.loadHuntCoreFloors }
+  if (props.huntMode === 'manual') return <HuntManualForm {...props.formProps} {...loaders} top={props.huntModeRow} />
+  if (props.huntMode === 'hands') {
+    return <HuntHandsForm {...props.formProps} {...loaders} loadMesoRate={props.loadMesoRate} top={props.huntModeRow} />
+  }
+  return (
     <HuntCalculatorForm
       {...props.formProps}
+      {...loaders}
       loadMesoRate={props.loadMesoRate}
       lastHunts={props.lastHunts}
-      loadHuntFragmentFloor={props.loadHuntFragmentFloor}
-      loadHuntCoreFloors={props.loadHuntCoreFloors}
+      top={props.huntModeRow}
     />
   )
 }

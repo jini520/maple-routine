@@ -10,7 +10,7 @@ import { Image, View } from 'react-native'
 
 import { Text } from '../../components/atoms'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import type { HuntTotals } from '@maple-routine/core/features/stats/aggregate'
+import { sojaeNoteOf, type HuntTotals } from '@maple-routine/core/features/stats/aggregate'
 import { mesoBoostIconOf, solErdaFragmentIcon } from '@maple-routine/core/lib/assets/asset-lookup'
 import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
@@ -129,8 +129,8 @@ export function HuntSection(props: { totals: HuntTotals }): React.JSX.Element {
                 </>
               }
               noteTestID="stats-hunt-manual"
-              note={`직접 입력 ${totals.manualCount.toLocaleString()}건`}
-              noteHidden={totals.manualCount === 0}
+              note={sojaeNoteOf(totals)}
+              noteHidden={totals.manualCount === 0 && totals.handsHours === 0}
             />
             <HuntRow
               icon={<ItemIcon testID="stats-hunt-icon-fragment" icon={solErdaFragmentIcon()} />}

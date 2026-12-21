@@ -803,7 +803,7 @@ export function MemoField(props: { readonly value: string } & ({ readonly readOn
 
 /**
  * 체크 상자와 글자 한 줄. 누름은 줄 전체가 받는다. 못 누르는 동안은 흐린 채 꺼져 있다. 앱 시트의 체크 줄(`인벤토리에 보관` ·
- * `이번주 보스 수입 옮기기` · `획득 메소 직접 입력`)과 같은 모양이다.
+ * `이번주 보스 수입 옮기기`)과 같은 모양이다.
  *
  * @example <CheckLine label="인벤토리에 보관" checked={form.stored} disabled={!form.canStore} onToggle={form.toggleStore} />
  */
