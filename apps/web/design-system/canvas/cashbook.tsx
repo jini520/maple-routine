@@ -53,7 +53,7 @@ import type { WebTheme } from '../../src/theme/theme-boot'
 import { DEMO_CHARACTERS, JINGYEOK_CANNON, KANG_EUNHO } from '../demo'
 import { noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
-import { CORE_HUNT, FRAGMENT_MOVES, HUNT, ITEM_SALE, LEDGER_DAYS, TODAY, TODAY_RECORDS } from './ledger'
+import { CORE_HUNT, FRAGMENT_MOVES, HANDS_HUNT, HUNT, ITEM_SALE, LEDGER_DAYS, TODAY, TODAY_RECORDS } from './ledger'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
 
@@ -329,6 +329,8 @@ const STEP = {
   incomeCategory: income(),
   spendCategory: spend(),
   hunt: income(['사냥'], sources(MESO_BOOSTS.map((boost) => mesoBoostIconOf(boost.id)))),
+  huntHands: income(['사냥', '핸즈']),
+  huntManual: income(['사냥', '직접 입력'], sources([mesoBoostIconOf('potion')])),
   lootFragment: income(['사냥 전리품 판매', '캐릭터 고르기', '강은호845개845개']),
   lootCore: income(['사냥 전리품 판매', '코어', '캐릭터 고르기', '진격캐넌42개42개']),
   lootConsumable: income(
@@ -339,6 +341,7 @@ const STEP = {
   mepo: income(['기타', '메포']),
   editHunt: { modal: <RecordModal kind="income" editing={{ kind: 'income', record: HUNT.record }} /> },
   editCoreHunt: { modal: <RecordModal kind="income" editing={{ kind: 'income', record: CORE_HUNT.record }} /> },
+  editHandsHunt: { modal: <RecordModal kind="income" editing={{ kind: 'income', record: HANDS_HUNT.record }} /> },
   editItemSale: { modal: EDIT_ITEM_SALE },
   amount: { modal: EDIT_ITEM_SALE, focus: { label: '판매 대금' } },
   matchedName: { modal: EDIT_ITEM_SALE, focus: { label: '판매 아이템', text: '익셉셔널' } },
@@ -418,6 +421,8 @@ const MODALS: readonly Scene[] = (
     ['수입 추가 · 분류', STEP.incomeCategory],
     ['지출 추가 · 분류', STEP.spendCategory],
     ['수입 추가 · 사냥', STEP.hunt],
+    ['수입 추가 · 사냥 · 핸즈', STEP.huntHands],
+    ['수입 추가 · 사냥 · 직접 입력', STEP.huntManual],
     ['수입 추가 · 사냥 전리품 판매 · 조각', STEP.lootFragment],
     ['수입 추가 · 사냥 전리품 판매 · 코어', STEP.lootCore],
     ['수입 추가 · 사냥 전리품 판매 · 소비', STEP.lootConsumable],
@@ -425,6 +430,7 @@ const MODALS: readonly Scene[] = (
     ['수입 추가 · 기타 · 메포', STEP.mepo],
     ['수입 고치기 · 사냥 직접 입력', STEP.editHunt],
     ['수입 고치기 · 사냥 직접 입력 · 코어가 나오는 지역', STEP.editCoreHunt],
+    ['수입 고치기 · 사냥 핸즈', STEP.editHandsHunt],
     ['수입 고치기 · 아이템 판매', STEP.editItemSale],
     ['금액 입력 · 판매 대금', STEP.amount],
     ['아이템 이름 입력 · 맞는 아이템', STEP.matchedName],
@@ -502,8 +508,14 @@ export const page: CanvasPage = {
     [board('web-cashbook-income-category', '가계부 · 수입 추가 · 분류', [modalScene('메뉴의 수입을 누르면', STEP.incomeCategory)])],
     [board('web-cashbook-spend-category', '가계부 · 지출 추가 · 분류', [modalScene('메뉴의 지출을 누르면', STEP.spendCategory)])],
     [
+      board('web-cashbook-income-hunt', '가계부 · 수입 추가 · 사냥', [
+        modalScene('간편 입력', STEP.hunt),
+        modalScene('핸즈', STEP.huntHands),
+        modalScene('직접 입력', STEP.huntManual),
+      ]),
+    ],
+    [
       board('web-cashbook-income-add', '가계부 · 수입 추가', [
-        modalScene('사냥', STEP.hunt),
         modalScene('사냥 전리품 판매 · 조각 · 강은호 고름', STEP.lootFragment),
         modalScene('사냥 전리품 판매 · 코어 · 진격캐넌 고름', STEP.lootCore),
         modalScene('사냥 전리품 판매 · 소비 · 강은호 고름', STEP.lootConsumable),
@@ -515,6 +527,7 @@ export const page: CanvasPage = {
       board('web-cashbook-income-edit', '가계부 · 수입 고치기', [
         modalScene('사냥 · 직접 입력', STEP.editHunt),
         modalScene('사냥 · 직접 입력 · 코어가 나오는 지역', STEP.editCoreHunt),
+        modalScene('사냥 · 핸즈', STEP.editHandsHunt),
         modalScene('아이템 판매', STEP.editItemSale),
       ]),
     ],

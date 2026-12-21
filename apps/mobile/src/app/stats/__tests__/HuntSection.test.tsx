@@ -11,6 +11,7 @@ const 기본: HuntTotals = {
   recorded: true,
   sojae: 112,
   manualCount: 12,
+  handsHours: 0,
   fragments: 10_512,
   heldFragments: 7_512,
   huntMeso: 12_410_000_000,
@@ -77,6 +78,17 @@ describe('HuntSection', () => {
     }
   })
 
+  // 핸즈는 소재가 아니라 시간으로 적어 소재 합에 들지 않는다. 줄을 따로 두지 않고 직접 입력 건수와 나란히 적는다(사용자 선택 2026-12-21).
+  it.each([
+    [12, 6, '직접 입력 12건 · 핸즈 6시간'],
+    [0, 6, '핸즈 6시간'],
+  ])('소재 줄 오른쪽은 직접 입력 %i건과 핸즈 %i시간을 잇고, 0 인 쪽만 빠진다', async (manualCount, handsHours, note) => {
+    const view = await renderOverlay(<HuntSection totals={{ ...기본, manualCount, handsHours }} />)
+
+    expect(view.getByTestId('stats-hunt-manual').props.children).toBe(note)
+    expect(opacityOf(view.getByTestId('stats-hunt-manual'))).not.toBe(0)
+  })
+
   // 줄이 생기고 사라지면 기간을 옮길 때마다 아래 카드가 움직인다
   it('0 인 오른쪽 글자는 숨기고 자리는 남긴다', async () => {
     const view = await renderOverlay(<HuntSection totals={{ ...기본, manualCount: 0, heldFragments: 0 }} />)
@@ -99,6 +111,7 @@ describe('HuntSection', () => {
       recorded: false,
       sojae: 0,
       manualCount: 0,
+      handsHours: 0,
       fragments: 0,
       heldFragments: 0,
       huntMeso: 0,
