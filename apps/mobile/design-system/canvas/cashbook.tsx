@@ -11,6 +11,7 @@ import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import type { TradeHistoryData } from '@maple-routine/core/features/trade-history/load'
 import { defaultTradePeriod, tradeDateLabel, tradeOwnerOptionsOf, tradeRowsOf, type TradeFilter, type TradeRow } from '@maple-routine/core/features/trade-history/rows'
 import type { CalendarAmounts } from '@maple-routine/core/lib/calendar'
+import type { IncomeRecord } from '@maple-routine/core/storage/income'
 
 import type { ThemeName } from '../../src/types/theme'
 import { SceneClockContext } from '../clock'
@@ -32,7 +33,7 @@ import { SpendSheet } from '../screens/cashbook/SpendSheet'
 import { TradeDetailSheet } from '../screens/trade-history/TradeDetailSheet'
 import { TradeDayHeader, TradeFilterCard, TradeHistoryScreen, TradeRowCard, type TradeHistoryScene } from '../screens/trade-history/TradeHistoryScreen'
 import { ScrollAt, StackScreen, TabScreen, type ScrollPosition } from './frame'
-import { BUFF_SPEND, CORE_HUNT, crystalOf, FAITH_SOLD, HUNT, incomeOf, ITEM_SALE, KANG_EUNHO_DROP_SALE, LEDGER_DAYS, LEDGER_NOW, LIFE_SOLD, MANUAL_RECORDS, soldDropOf, spendOf, TODAY, TODAY_RECORDS } from './ledger'
+import { BUFF_SPEND, CORE_HUNT, crystalOf, FAITH_SOLD, HANDS_HUNT, HUNT, incomeOf, ITEM_SALE, KANG_EUNHO_DROP_SALE, LEDGER_DAYS, LEDGER_NOW, LIFE_SOLD, MANUAL_RECORDS, soldDropOf, spendOf, TODAY, TODAY_RECORDS } from './ledger'
 import type { CanvasPage, PartItem, Scene } from './layout'
 
 /** 머리 아래 `기준` 줄의 시각 */
@@ -116,15 +117,37 @@ const PARTS_ITEMS: readonly PartItem[] = [
   part('DayRecordRow · 강화 · 펼침', 358, 226, () => <DayRecordRow entry={KANG_EUNHO_STARFORCE} expanded />),
   part('DayRecordRow · 지출', 358, 58, () => <DayRecordRow entry={BUFF_SPEND} expanded={false} />),
   part('DayRecordRow · 수입', 358, 58, () => <DayRecordRow entry={HUNT} expanded={false} />),
+  part('DayRecordRow · 수입 · 핸즈', 358, 58, () => <DayRecordRow entry={HANDS_HUNT} expanded={false} />),
 ]
 
 /** 입력 시트가 고르는 캐릭터. 데모 캐릭터 전부다 */
 const SHEET_CHARACTERS: readonly SheetCharacter[] = DEMO_CHARACTERS.map(({ ocid, name, level, worldKey }) => ({ ocid, name, level, worldKey }))
 
-/** 수입 기록 시트. `category` 는 분류 고르기, `hunt` · `coreHunt` · `itemSale` 은 그 기록을 고치는 시트다. 탭 화면의 `overlay` 와 창 · 시트 칸이 함께 쓴다 */
-function incomeSheet(state: 'category' | 'hunt' | 'coreHunt' | 'itemSale'): ReactNode {
-  const editing = { category: undefined, hunt: HUNT.record, coreHunt: CORE_HUNT.record, itemSale: ITEM_SALE.record }[state]
+/** 수입 기록 시트. `category` 는 분류 고르기, `hunt` · `coreHunt` · `handsHunt` · `itemSale` 은 그 기록을 고치는 시트다. 탭 화면의 `overlay` 와 창 · 시트 칸이 함께 쓴다 */
+function incomeSheet(state: 'category' | 'hunt' | 'coreHunt' | 'handsHunt' | 'itemSale'): ReactNode {
+  const editing = { category: undefined, hunt: HUNT.record, coreHunt: CORE_HUNT.record, handsHunt: HANDS_HUNT.record, itemSale: ITEM_SALE.record }[state]
   return <IncomeSheet dateKey={TODAY} characters={SHEET_CHARACTERS} editing={editing} mvpGrade={DEMO_MVP_GRADE} onClose={noop} />
+}
+
+/** 새로 적는 사냥 기록. 칸마다 폼의 처음 값이다. 강은호(299)가 고른 채이고 계산기는 메획 149 를 읽었다 */
+const NEW_HUNT_BASE = { id: '9d4b2e6a-0c81-4f37-b5e2-8a1c6d3f9e07', earnedOn: TODAY, category: 'hunting', recordedAt: '2026-11-26T12:00:00.000Z', saleFeeAuto: true } as const
+const NEW_HUNTS: Record<'간편 입력' | '핸즈' | '직접 입력', IncomeRecord> = {
+  '간편 입력': incomeOf(KANG_EUNHO, NEW_HUNT_BASE).record,
+  핸즈: incomeOf(KANG_EUNHO, { ...NEW_HUNT_BASE, hunt: { mode: 'hands', characterLevel: KANG_EUNHO.level, hours: 1, mesoRate: 149, fragments: 52, fragmentPrice: null } }).record,
+  '직접 입력': incomeOf(KANG_EUNHO, { ...NEW_HUNT_BASE, hunt: { mode: 'manual', typedMeso: 258_000_000, sojae: 4, fragments: 52, fragmentPrice: null } }).record,
+}
+
+/** 새 사냥 기록 시트. 칸 판 첫 줄의 `입력 방식` 이 고른 칸의 폼이다 */
+function newHuntSheet(mode: '간편 입력' | '핸즈' | '직접 입력'): ReactNode {
+  return (
+    <IncomeSheet
+      dateKey={TODAY}
+      characters={SHEET_CHARACTERS}
+      mvpGrade={DEMO_MVP_GRADE}
+      newHunt={{ mode, record: NEW_HUNTS[mode], mesoRate: 149 }}
+      onClose={noop}
+    />
+  )
 }
 
 function FaqOf(): React.JSX.Element | null {
@@ -142,6 +165,10 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('IncomeSheet · 추가 · 분류', 213, () => incomeSheet('category')),
   layer('IncomeSheet · 고치기 · 사냥', 503, () => incomeSheet('hunt')),
   layer('IncomeSheet · 고치기 · 사냥 · 코어가 나오는 지역', 503, () => incomeSheet('coreHunt')),
+  layer('IncomeSheet · 고치기 · 사냥 · 핸즈', 477, () => incomeSheet('handsHunt')),
+  layer('IncomeSheet · 추가 · 사냥 · 간편 입력', 716, () => newHuntSheet('간편 입력')),
+  layer('IncomeSheet · 추가 · 사냥 · 핸즈', 492, () => newHuntSheet('핸즈')),
+  layer('IncomeSheet · 추가 · 사냥 · 직접 입력', 518, () => newHuntSheet('직접 입력')),
   layer('IncomeSheet · 고치기 · 아이템 판매', 485, () => incomeSheet('itemSale')),
   layer('SpendSheet · 추가 · 분류', 381, () => <SpendSheet onClose={noop} />),
   layer('EnhancementCorrectionSheet · 처음', 350, () => (

@@ -12,6 +12,7 @@ import { compareBossOrder } from '@maple-routine/core/lib/boss/boss-matching'
 import { bossNameOf } from '@maple-routine/core/lib/boss/bosses'
 import { crystalPayoutMeso } from '@maple-routine/core/lib/boss/party-shares'
 import { huntCores } from '@maple-routine/core/lib/cashbook/hunting-grounds'
+import { handsMesoOf } from '@maple-routine/core/lib/cashbook/hunting-meso'
 import { netProceedsMeso, type FeePercent } from '@maple-routine/core/lib/cashbook/item-split'
 import { findSpendChoice } from '@maple-routine/core/lib/cashbook/spend-catalog'
 import { dropPayoutMeso } from '@maple-routine/core/lib/drop/drop-price'
@@ -599,6 +600,19 @@ export const LEDGER_DAYS: DaysByDate = (() => {
   for (const [dateKey, record] of entries) (days[dateKey] ??= []).push(record)
   return days
 })()
+
+/** 세나(297)의 몬스터파크 핸즈 2시간. 메획 165 로 센 메소이고, 가격을 안 적은 조각 52개는 보관에 들었다. 수입 고치기와 핸즈를 보이는 장면만 쓰고 장부에는 없다 */
+export const HANDS_HUNT = incomeOf(SENA, {
+  id: '0a7e4c1b-93d2-4f68-b5a0-7c2e9d1f3b84',
+  earnedOn: TODAY,
+  category: 'hunting',
+  mesoAmount: handsMesoOf({ characterLevel: SENA.level, hours: 2, mesoRatePercent: 165, earnedOn: TODAY }),
+  hunt: { mode: 'hands', characterLevel: SENA.level, hours: 2, mesoRate: 165, fragments: 52, fragmentPrice: null },
+  recordedAt: '2026-11-26T10:30:00.000Z',
+})
+
+/** 그날 기록에 핸즈 사냥 하나를 더한 장부. 통계 사냥 수입 카드의 `핸즈 n시간` 을 보이는 장면이 쓴다 */
+export const HANDS_LEDGER_DAYS: DaysByDate = { ...LEDGER_DAYS, [TODAY]: [...(LEDGER_DAYS[TODAY] ?? []), HANDS_HUNT] }
 
 /** 11월 25일 헥사 강화 뒤에 강은호에게 남은 조각. Figma 사냥 카드의 `보유 조각 845개` 에서 26일 사냥의 조각을 뺀 수다 */
 const HELD_BEFORE_TODAY = 845 - (HUNT.record.hunt?.fragments ?? 0)
