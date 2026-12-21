@@ -11,7 +11,8 @@ import { FRAME_RESPONSIVE } from '../../frame/frame-boot'
  *
  * 공지 줄의 자리는 높이를 못박아 공지가 없는 때도 비워 두어 페이지마다 본문 위치가 같게 한다. 상단 바부터 본문까지를 묶은 판은 화면 높이에서
  * 위 여백 24, footer 위 여백 48, footer 의 단풍잎 칸 위끝 228 을 뺀 높이보다 짧지 않고, 본문이 남는 높이를 채운다. 내용이 짧아도 스크롤 맨
- * 위에서 단풍잎 칸이 보이지 않게 하려는 것이다. 좁음은 위 여백이 없고 단풍잎 칸 위끝이 달라 값이 다르다. 화면 캔버스는 창이 없어
+ * 위에서 단풍잎 칸이 보이지 않게 하려는 것이다. 좁음은 위 여백이 없고 footer 가 두 열이라 단풍잎 칸 위끝이 430(저작 고지가 한 줄인 폭)이어서
+ * 화면 높이에서 478 을 뺀다. 화면 캔버스는 창이 없어
  * `data-frame-column` 으로 이 판을 찾아 최소 높이를 걷는다.
  *
  * 맨 위 광고(`banner`)를 주면 공지 줄 아래 19(좁음은 머리 아래 12)에 구간마다의 크기로 자리를 둔다. 광고를 띄우지 않는 페이지도 자리는
@@ -48,7 +49,7 @@ export function PageFrame({
   return (
     <div className={FRAME_RESPONSIVE ? 'overflow-x-clip' : 'min-w-[1200px] overflow-x-clip'}>
       <div className={`mx-auto flex flex-col pt-6 ${width}`}>
-        <div data-frame-column className="flex min-h-[calc(100dvh-300px)] flex-col phone:min-h-[calc(100dvh-490px)]">
+        <div data-frame-column className="flex min-h-[calc(100dvh-300px)] flex-col phone:min-h-[calc(100dvh-478px)]">
           {topBar}
           <div className="mt-[13px] h-[54px] phone:hidden">{noticeBar}</div>
           {banner === undefined ? null : (
