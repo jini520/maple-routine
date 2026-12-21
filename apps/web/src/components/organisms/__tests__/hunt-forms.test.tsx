@@ -126,7 +126,7 @@ describe('사냥 폼', () => {
   it('핸즈 기록을 고쳐 열면 지역 · 사냥터 · 효율 · 소비 줄 없이 메소 획득량과 시간이 서고, 어림 합계가 선다', () => {
     const markup = hunt(
       income({
-        mesoAmount: 254_214_450,
+        mesoAmount: 258_381_900,
         hunt: { mode: 'hands', characterLevel: 294, hours: 2, mesoRate: 165, fragments: 0, fragmentPrice: null },
       }),
     )
@@ -134,7 +134,7 @@ describe('사냥 폼', () => {
     for (const label of ['지역 선택', '사냥터 선택', 'aria-label="사냥 효율"', '>소비<']) expect(markup).not.toContain(label)
     expect(markup).toContain('215%')
     expect(markup).toMatch(/role="group" aria-label="시간"[\s\S]*?value="2"/)
-    expect(markup).toContain('≈ 254,214,450')
+    expect(markup).toContain('≈ 258,381,900')
   })
 
   // 지역을 고르지 않는 모양이라 캐릭터가 들어갈 수 있는 지역의 코어가 모두 선다. 낮은 지역의 코어가 조각 바로 아래다.
