@@ -151,11 +151,11 @@ function WarningStep(props: SignInWindowProps & { readonly titleId: string }) {
       </StepHead>
       <div className="flex flex-col gap-1.5">
         {/* 자물쇠인 것은 머리의 경고 삼각형과 겹치지 않게 하려는 것이다. 이 칸이 말하는 것은 잠긴 기능이다. */}
-        <p className="flex items-center gap-2.5 rounded-[12px] bg-field px-3 py-2.5 text-sm text-text">
+        <p className="flex items-center gap-2.5 rounded-[12px] bg-field px-3 py-2.5 text-sm break-keep text-text">
           <Lock size={18} strokeWidth={1.75} className="shrink-0 text-rise" aria-hidden="true" />
           일부 기능은 넥슨 로그인으로만 쓸 수 있어요
         </p>
-        <p className="rounded-[12px] bg-field px-3 py-2.5 text-sm text-text-muted">앞으로 나오는 기능도 넥슨 로그인을 기준으로 만들어요.</p>
+        <p className="rounded-[12px] bg-field px-3 py-2.5 text-sm break-keep text-text-muted">앞으로 나오는 기능도 넥슨 로그인을 기준으로 만들어요.</p>
       </div>
       <div className="flex flex-col items-center gap-1">
         <NexonLoginButton onClick={props.onNexonLogin} className="h-12 w-full" />
