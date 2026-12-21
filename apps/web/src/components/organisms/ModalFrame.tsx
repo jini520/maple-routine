@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 
+import { useFrame } from '../../frame/use-frame'
+
 /** 창 폭. 내용이 몇 열인지로 셋 가운데 하나를 고른다 */
 export type WebModalWidth = 400 | 480 | 720
 
@@ -69,6 +71,9 @@ export function useModalLayer(onClose: (() => void) | undefined, panel: RefObjec
  * `onClose` 를 주면 창 밖 누르기와 Esc 로 닫는다. 주지 않는 창은 잠금이나 골라야 지나가는 창이라 닫히지 않는다. 열려 있는 동안
  * 페이지는 스크롤하지 않는다. 창 안을 굴리다 끝에 닿으면 뒤 페이지가 따라 움직이기 때문이다. 화면이 좁으면 양옆 16 을 남기고 줄어든다.
  *
+ * `phonePage` 를 주면 좁은 폭에서 어두운 막과 둥근 판 없이 화면 전체를 덮는 페이지로 선다. 로그인 · 온보딩처럼 앱에서 한 화면인 것이다.
+ * 그때 판의 클래스는 `className` 대신 `pageClassName` 이다.
+ *
  * @example
  * <ModalFrame width={400} label="서버 점검 중입니다">…</ModalFrame>
  */
@@ -78,6 +83,8 @@ export function ModalFrame({
   labelledBy,
   onClose,
   className = 'rounded-[28px] p-[22px]',
+  phonePage = false,
+  pageClassName = '',
   children,
 }: {
   readonly width: WebModalWidth
@@ -87,10 +94,33 @@ export function ModalFrame({
   readonly onClose?: () => void
   /** 판의 모서리 · 여백 · 높이 · 배치. 기본은 모서리 28 · 사방 22 */
   readonly className?: string
+  /** 좁은 폭에서 화면 전체를 덮는 페이지로 서는가 */
+  readonly phonePage?: boolean
+  /** 페이지일 때 판의 배치. 여백과 바탕은 페이지가 정한다 */
+  readonly pageClassName?: string
   readonly children: ReactNode
 }) {
   const dialog = useRef<HTMLDivElement>(null)
   useModalLayer(onClose, dialog)
+  const page = useFrame() === 'phone' && phonePage
+
+  if (page) {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col bg-bg">
+        <div
+          ref={dialog}
+          role="dialog"
+          aria-modal="true"
+          aria-label={labelledBy === undefined ? label : undefined}
+          aria-labelledby={labelledBy}
+          tabIndex={-1}
+          className={`flex min-h-0 flex-1 flex-col px-4 pt-3 pb-6 outline-none ${pageClassName}`}
+        >
+          {children}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div

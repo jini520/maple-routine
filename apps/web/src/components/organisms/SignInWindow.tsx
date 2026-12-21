@@ -11,6 +11,7 @@ import { ModalBackButton } from '../atoms/ModalBackButton'
 import { NameLockup } from '../molecules/NameLockup'
 import { NexonLoginButton } from '../molecules/NexonLoginButton'
 import { TextLink } from '../molecules/TextLink'
+import { useFrame } from '../../frame/use-frame'
 import { ModalFrame } from './ModalFrame'
 
 /** 로그인 창의 단계. 로그인 → API 키 경고 → API 키 입력이다 */
@@ -37,6 +38,9 @@ export interface SignInWindowProps {
  * 로그인 창. 로그인 · API 키 경고 · API 키 입력이 480 창 하나에서 내용만 바뀐다. 창이 커지거나 움직이면 어디가 바뀌었는지 놓치기 때문에,
  * 높이도 가장 긴 로그인 단계(424)로 둔다.
  *
+ * 좁은 폭에서는 로그인 · 키 입력이 화면 전체를 덮는 페이지이고, 경고는 로그인 페이지 위의 창이다. 앱의 로그인 화면과 그 위의 경고
+ * 모달과 같은 짜임이다. 경고 창은 다른 단계와 한 판을 쓰지 않아 높이가 내용을 따르고, 창 밖을 누르면 로그인 페이지로 돌아간다.
+ *
  * 세 단계 모두 오른쪽 위 X 로 닫고 로그인 없이 홈을 계속 본다. 경고와 키 입력은 왼쪽 위 뒤로로 앞 단계에 간다.
  *
  * @example
@@ -44,6 +48,24 @@ export interface SignInWindowProps {
  */
 export function SignInWindow(props: SignInWindowProps) {
   const titleId = useId()
+  const page = useFrame() === 'phone'
+
+  if (page) {
+    const key = props.step === 'key'
+    return (
+      <>
+        <ModalFrame width={480} phonePage label={key ? undefined : '로그인'} labelledBy={key ? titleId : undefined} onClose={props.onClose}>
+          {key ? <KeyStep {...props} titleId={titleId} page /> : <LoginStep {...props} page />}
+        </ModalFrame>
+        {props.step === 'warning' ? (
+          <ModalFrame width={480} labelledBy={titleId} onClose={props.onBack}>
+            <WarningStep {...props} titleId={titleId} />
+          </ModalFrame>
+        ) : null}
+      </>
+    )
+  }
+
   return (
     <ModalFrame
       width={480}
@@ -63,7 +85,12 @@ export function SignInWindow(props: SignInWindowProps) {
   )
 }
 
-function LoginStep(props: SignInWindowProps) {
+function LoginStep(
+  props: SignInWindowProps & {
+    /** 좁은 폭의 페이지인가. 내용을 세로 가운데에 두고 손으로 나눈 줄을 푼다 */
+    readonly page?: boolean
+  },
+) {
   return (
     <>
       <div className="flex h-7 shrink-0 items-center">
@@ -75,19 +102,18 @@ function LoginStep(props: SignInWindowProps) {
         <span className="flex-1" />
         <IconButton label="닫기" icon="x" onClick={props.onClose} />
       </div>
-      <div className="flex flex-1 flex-col items-center gap-8 px-5 pt-12 pb-10">
+      <div className={`flex flex-1 flex-col items-center gap-8 ${props.page ? 'justify-center pb-7' : 'px-5 pt-12 pb-10'}`}>
         <div className="flex flex-col items-center gap-12">
           <NameLockup />
-          {/* 두 줄이 한 문장이라 사이를 벌리지 않는다. 줄은 손으로 나눈다. 넥슨 로그인이 꺼져 있으면 없는 수단을 말하지 않는다. */}
-          <p className="text-center text-sm text-text-muted">
-            넥슨 Open API의 메이플스토리 스케줄러와 강화 기록을
-            <br />
+          {/* 두 줄이 한 문장이라 사이를 벌리지 않는다. 줄은 창 폭에 맞춰 손으로 나누고, 페이지는 폭대로 흐른다. 넥슨 로그인이 꺼져 있으면 없는 수단을 말하지 않는다. */}
+          <p className="text-center text-sm break-keep text-text-muted">
+            넥슨 Open API의 메이플스토리 스케줄러와 강화 기록을{props.page ? ' ' : <br />}
             {props.nexonLoginEnabled ? '불러오려면 넥슨 로그인이 필요해요.' : '불러오려면 API 키 입력이 필요해요.'}
           </p>
         </div>
         {props.nexonLoginEnabled ? (
           <div className="flex flex-col items-center gap-3">
-            <NexonLoginButton onClick={props.onNexonLogin} className="h-[46px] w-[342px]" />
+            <NexonLoginButton onClick={props.onNexonLogin} className={`h-[46px] ${props.page ? 'w-full max-w-[420px]' : 'w-[342px]'}`} />
             <TextLink href={DATA_UTIL_LOGIN_URL} size="xs" className="px-3 py-0.5">
               게임 데이터 활용 로그인이란?
             </TextLink>
@@ -141,16 +167,22 @@ function WarningStep(props: SignInWindowProps & { readonly titleId: string }) {
   )
 }
 
-function KeyStep(props: SignInWindowProps & { readonly titleId: string }) {
+function KeyStep(
+  props: SignInWindowProps & {
+    readonly titleId: string
+    /** 좁은 폭의 페이지인가. 열쇠 배지를 빼야 제목과 `일부 기능 제한` 이 한 줄에 든다 */
+    readonly page?: boolean
+  },
+) {
   return (
     <div className="flex flex-col gap-4">
       <StepHead onBack={props.onBack} onClose={props.onClose}>
-        <IconBadge icon={KeyRound} tone="accent" size={32} />
-        <h2 id={props.titleId} className="text-base font-bold text-text">
+        {props.page ? null : <IconBadge icon={KeyRound} tone="accent" size={32} />}
+        <h2 id={props.titleId} className="text-base font-bold whitespace-nowrap text-text">
           API 키로 시작하기
         </h2>
         {props.nexonLoginEnabled ? (
-          <span className="flex items-center gap-1 rounded-full bg-rise-soft px-2 py-[3px] text-chip font-bold text-rise">
+          <span className="flex items-center gap-1 rounded-full bg-rise-soft px-2 py-[3px] text-chip font-bold whitespace-nowrap text-rise">
             <AlertTriangle size={12} strokeWidth={2} aria-hidden="true" />
             일부 기능 제한
           </span>

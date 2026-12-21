@@ -17,6 +17,8 @@ export interface OnboardingAction {
 
 const FRAME_CLASS = 'gap-4 rounded-[28px] p-[22px]'
 const WIDE_FRAME_CLASS = `h-[640px] ${FRAME_CLASS}`
+/** 좁은 폭의 페이지. 여백과 바탕은 페이지가 정한다 */
+const PAGE_CLASS = 'gap-4'
 
 /**
  * 진입 온보딩의 창. 캐릭터 설정은 두 열이라 720 × 640 이고, MVP 등급 고르기 · 확인은 한 열 카드라 `width={480}` 으로 높이가 내용을
@@ -25,6 +27,9 @@ const WIDE_FRAME_CLASS = `h-[640px] ${FRAME_CLASS}`
  * 마쳐야 앱이 열려 닫기 X 가 없고 창 밖을 눌러도 닫히지 않는다. 위는 `‹` · 제목 · `자주 묻는 질문` 한 줄과 그 아래 설명, 아래는 주
  * 버튼이고 그 사이의 내용만 창 안에서 스크롤한다. 720 은 캐릭터 설정의 두 칸이 따로 굴러 본문을 굴리지 않는다. 본문이 통째로 구르면
  * 메이플 ID 고르개 얼굴의 머리가 본문 끝에서 잘린다.
+ *
+ * 좁은 폭에서는 화면 전체를 덮는 페이지다. 머리 줄에 `‹` 와 `자주 묻는 질문` 만 두고 제목은 그 아래 줄로 내린다. 앱 화면과 같은 짜임이고,
+ * 한 줄에 두면 제목이 말줄임으로 잘린다.
  *
  * @example
  * <OnboardingWindow title="관리할 캐릭터를 선택해주세요" description="…" onBack={back} onOpenFaq={openFaq} action={{ label: '계속하기', onClick: next }}>…</OnboardingWindow>
@@ -50,10 +55,11 @@ export function OnboardingWindow({
 }) {
   const titleId = useId()
   return (
-    <ModalFrame width={width} labelledBy={titleId} className={width === 720 ? WIDE_FRAME_CLASS : FRAME_CLASS}>
-      <div className="flex h-7 shrink-0 items-center gap-1.5">
+    <ModalFrame width={width} labelledBy={titleId} className={width === 720 ? WIDE_FRAME_CLASS : FRAME_CLASS} phonePage pageClassName={PAGE_CLASS}>
+      <div className="flex h-7 shrink-0 items-center gap-1.5 phone:h-auto phone:flex-wrap phone:gap-y-2">
         <ModalBackButton onClick={onBack} />
-        <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text">
+        <span className="hidden flex-1 phone:block" />
+        <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text phone:order-last phone:basis-full phone:whitespace-normal">
           {title}
         </h2>
         {onOpenFaq === null ? null : (
@@ -83,7 +89,7 @@ export function OnboardingWindow({
  */
 export function OnboardingWaitWindow({ label }: { readonly label: string }) {
   return (
-    <ModalFrame width={720} label={label} className={`${WIDE_FRAME_CLASS} items-center justify-center`}>
+    <ModalFrame width={720} label={label} className={`${WIDE_FRAME_CLASS} items-center justify-center`} phonePage pageClassName="items-center justify-center">
       <div role="status" aria-busy="true" className="flex flex-col items-center gap-3">
         <Spinner size={24} />
         <p className="text-sm text-text-muted">{label}</p>

@@ -35,6 +35,7 @@ import { ToastStack } from '../components/organisms/ToastStack'
 import { useSignInWindow } from '../features/session/sign-in-window'
 import { rememberWebAccess } from '../features/session/signed-in-boot'
 import { guardRoute, webAccessOf, type WebAccess } from '../navigation/access'
+import { afterPageEntryReleased } from '../navigation/back-closes-page'
 
 export interface WebSession {
   readonly access: WebAccess
@@ -91,7 +92,8 @@ export function WebShell({ children }: { readonly children: ReactNode }) {
   useEffect(() => {
     const redirect = guardRoute(pathname, access)
     if (redirect === null) return
-    router.replace(redirect.to)
+    // 닫은 로그인 페이지의 방문 기록을 걷는 중이면 걷은 뒤에 옮긴다. 먼저 옮기면 늦게 끝난 뒤로 가기가 옮긴 주소를 되돌린다.
+    afterPageEntryReleased(() => router.replace(redirect.to))
     if (redirect.openSignIn) useSignInWindow.getState().show()
   }, [pathname, access, router])
 
