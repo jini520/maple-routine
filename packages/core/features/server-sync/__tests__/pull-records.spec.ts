@@ -165,6 +165,7 @@ describe('SQLite 기록은 올리기와 왕복해 같은 값이다', () => {
         fragment_price_meso: null,
         meso_acquisition_percent: 120,
         typed_meso: null,
+        hands_hours: null,
       },
       transfer_input: { receiver_ocid: RECEIVER, transfer_meso: 500, fee_percent: 3, fee_follows_mvp_grade: 1 },
       exchange_input: {
@@ -201,6 +202,45 @@ describe('SQLite 기록은 올리기와 왕복해 같은 값이다', () => {
         fragmentUses: fragment_uses,
         huntCores: hunt_cores,
       },
+    })
+  })
+
+  // 핸즈는 시간 칸이 찼는지로 가른다. 이 칸을 모르는 서버 · 앱이 보낸 응답에는 칸이 없고, 그 기록은 시간 없는 기록이다.
+  it('핸즈 기록의 시간이 올라갔다 내려오고, 시간 칸이 없는 응답은 시간 없는 기록으로 받는다', async () => {
+    const hands = {
+      character_level: 299,
+      missed_mob_quantity: null,
+      uses_wealth_potion: null,
+      uses_union_wealth: null,
+      union_wealth_tier: null,
+      fragment_quantity: 52,
+      fragment_price_meso: null,
+      meso_acquisition_percent: 149,
+      typed_meso: null,
+      hands_hours: 2,
+    }
+    const server = await serverRowOf('cashbookEntries', 'cash-3', {
+      id: 'cash-3',
+      ocid: OCID,
+      account_id: null,
+      world_id: 'w',
+      category_id: 'c',
+      date: '2026-12-21',
+      memo: null,
+      recorded_at: AT,
+      items: [],
+      hunt_input: hands,
+      transfer_input: null,
+      exchange_input: null,
+      fragment_uses: [],
+      hunt_cores: [],
+    })
+    expect(server.huntInput).toMatchObject({ handsHours: 2, characterLevel: 299, mesoAcquisitionPercent: 149 })
+    expect(pulledRecordOf('cashbookEntries', server, resolver)).toMatchObject({ children: { huntInput: hands } })
+
+    const { handsHours: _, ...before } = server.huntInput as Record<string, unknown>
+    expect(pulledRecordOf('cashbookEntries', { ...server, huntInput: before }, resolver)).toMatchObject({
+      children: { huntInput: { ...hands, hands_hours: null } },
     })
   })
 

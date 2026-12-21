@@ -28,7 +28,7 @@ import { StatsSectionHead, useBoxSize } from '../screens/stats/StatsSection'
 import { ChartBubble } from '../screens/stats/TrendSection'
 import { ScrollAt, TabScreen, type ScrollPosition } from './frame'
 import type { CanvasPage, PartItem, Scene } from './layout'
-import { FRAGMENT_MOVES, LEDGER_DAYS, LEDGER_NOW, TODAY } from './ledger'
+import { FRAGMENT_MOVES, HANDS_LEDGER_DAYS, LEDGER_DAYS, LEDGER_NOW, TODAY } from './ledger'
 
 /** 머리 아래 `기준` 줄의 시각 */
 const FETCHED_AT = '2026-11-26T12:34:56'
@@ -42,6 +42,8 @@ const WEEKLY: StatsScene = { cycle: 'weekly', periodKey: TODAY, days: LEDGER_DAY
 const MONTHLY: StatsScene = { ...WEEKLY, cycle: 'monthly', periodKey: TODAY.slice(0, 7) }
 /** 이번 주 기록이 없는 장부. 지난 기록은 그대로라 추이와 누적이 선다 */
 const EMPTY_WEEK: StatsScene = { ...WEEKLY, days: Object.fromEntries(Object.entries(LEDGER_DAYS).filter(([dateKey]) => dateKey < TODAY)) }
+/** 오늘 핸즈 사냥이 하나 더 있는 장부. 사냥 수입 카드의 소재 줄 오른쪽에 `핸즈 n시간` 이 선다 */
+const HANDS_WEEK: StatsScene = { ...WEEKLY, days: HANDS_LEDGER_DAYS }
 
 /** 장면의 시각 상자. 오늘 · 기간 이름이 화면의 지금으로 선다 */
 function AtNow({ children }: { readonly children: ReactNode }): React.JSX.Element {
@@ -199,6 +201,7 @@ export const page: CanvasPage = {
           statsScene('누적 고름', { ...WEEKLY, cumulativePick: TODAY }, 'bottom'),
           statsScene('기록 없는 주 · 맨 위', EMPTY_WEEK),
           statsScene('기록 없는 주 · 맨 아래', EMPTY_WEEK, 'bottom'),
+          statsScene('핸즈 기록이 있는 주 · 맨 아래', HANDS_WEEK, 'bottom'),
         ],
       },
     ],

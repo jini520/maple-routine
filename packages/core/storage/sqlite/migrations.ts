@@ -49,7 +49,7 @@ import {
 import { NEW_UUID_SQL } from './uuid'
 
 /** 이 앱의 마지막 DB 버전. 새 기기는 곧바로 이 값이 된다. */
-export const DB_VERSION = 24
+export const DB_VERSION = 25
 
 /**
  * 분류와 항목 이름을 바꾸며 옛 기록을 옮기던 문장들. 버전 1 이 한 번 돌린다.
@@ -949,6 +949,19 @@ async function pullRecordsAgain(db: SqliteDbConnection): Promise<void> {
   await setServerSyncCursors({ ...cursors, mapleIds: Object.fromEntries(hashes.map((hash) => [hash, 0])) })
 }
 
+/**
+ * 사냥 입력 표에 핸즈 시간 칸을 더하고 서버의 기록을 한 번 처음부터 다시 받게 한다. 핸즈를 모르던 앱이 받은 핸즈 기록에는 시간이 빠져 있고
+ * 번호는 이미 지나가 다시 오지 않는다. 코어 줄 표가 없는 DB 는 기기 변환 전이라 변환이 지금 표 정의로 칸까지 만든다.
+ */
+async function addHuntHandsHours(db: SqliteDbConnection): Promise<void> {
+  const { values } = await db.query(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'cashbook_entry_hunt_cores'`)
+  if ((values ?? []).length === 0) return
+  if (!(await columnsOf(db, 'cashbook_entry_hunt_inputs')).has('hands_hours')) {
+    await db.execute('ALTER TABLE cashbook_entry_hunt_inputs ADD COLUMN hands_hours INTEGER')
+  }
+  await pullRecordsAgain(db)
+}
+
 const STEPS: ReadonlyArray<(db: SqliteDbConnection) => Promise<void>> = [
   async (db) => {
     for (const statement of LEGACY_NAME_MIGRATIONS) await db.execute(statement)
@@ -976,6 +989,7 @@ const STEPS: ReadonlyArray<(db: SqliteDbConnection) => Promise<void>> = [
   addCashbookMemo,
   dropLegacyTables,
   pullRecordsAgain,
+  addHuntHandsHours,
 ]
 
 /** 옛 표 여섯을 지우는 버전. 이 버전 전 DB 만 옛 표를 만든다. */

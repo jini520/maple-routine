@@ -11,7 +11,7 @@ import { useRef, type ReactNode } from 'react'
 
 import { imageSrc } from '../../lib/image-ref'
 import { CheckBox } from '../atoms/CheckBox'
-import { AmountInput, CheckLine, ROW_CLASS, type AmountInputProps } from './CashbookFields'
+import { AmountInput, ROW_CLASS, type AmountInputProps } from './CashbookFields'
 
 /** 치는 칸의 초점 표시. 줄 하나에 칸이 둘 이상이라 줄이 아닌 묶음이 그림자를 진다 */
 const FOCUS_RING = 'focus-within:shadow-[0_0_0_2px_var(--color-accent)]'
@@ -340,12 +340,3 @@ export function NpcLootRow({
   )
 }
 
-/**
- * 사냥의 `획득 메소 직접 입력` 체크. 계산기로 셀지 획득 메소를 직접 적을지 고른다. 글자 폭만 누르는 자리다. 고치기에는 없다. 고치는 기록의
- * 모양은 기록에 박혀 있다.
- *
- * @example <HuntModeToggle manual={mode === 'manual'} onToggle={toggle} />
- */
-export function HuntModeToggle({ manual, onToggle }: { readonly manual: boolean; readonly onToggle: () => void }) {
-  return <CheckLine label="획득 메소 직접 입력" checked={manual} onToggle={onToggle} />
-}
