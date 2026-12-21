@@ -21,7 +21,6 @@ import {
   GroundSummary,
   HuntLootCells,
   HuntMesoLine,
-  HuntModeToggle,
   LootBlock,
   LootLine,
   NpcLootRow,
@@ -229,15 +228,6 @@ export const cards = {
           />
         ))}
       </Form>
-    ),
-  },
-  HuntModeToggle: {
-    height: 100,
-    render: () => (
-      <div className="flex flex-col gap-3">
-        <HuntModeToggle manual={false} onToggle={noop} />
-        <HuntModeToggle manual onToggle={noop} />
-      </div>
     ),
   },
 } satisfies Cards

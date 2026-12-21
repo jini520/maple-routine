@@ -489,11 +489,9 @@ describe('사냥의 조각 판매 수수료', () => {
     expect(within(view.getByTestId('income-sheet-fee')).getByLabelText('MVP 다이아')).toBeTruthy()
   })
 
-  it('획득 메소 직접 입력 폼에도 늘 선다', async () => {
+  it('직접 입력 폼에도 늘 선다', async () => {
     const view = await 그리기({}, 'hunting')
-    await act(async () => {
-      fireEvent.press(view.getByRole('checkbox', { name: '획득 메소 직접 입력' }))
-    })
+    await 이름으로누르기(view, '직접 입력')
 
     expect(view.getByTestId('income-sheet-fee')).toBeTruthy()
   })
@@ -1948,7 +1946,7 @@ describe('사냥 계산기', () => {
     })
 
     expect(view.getByTestId('income-sheet-chain-open')).toBeTruthy()
-    expect(view.queryByLabelText('획득 메소 직접 입력')).toBeNull()
+    expect(view.queryByTestId('income-sheet-hunt-mode')).toBeNull()
   })
 })
 
@@ -2204,20 +2202,23 @@ describe('유니온의 부 단계', () => {
 
 describe('사냥 수동 입력', () => {
   async function 직접입력켜기(view: Rendered): Promise<void> {
-    await 이름으로누르기(view, '획득 메소 직접 입력')
+    await 이름으로누르기(view, '직접 입력')
   }
 
-  /**
-   * 누르는 자리가 **체크박스와 라벨까지**다. 세로 스택의 자식이라 그냥 두면 줄 끝까지 늘어나,
-   * 오른쪽 빈 자리를 눌러도 켜졌다(사용자 지적).
-   */
-  it('누르는 자리가 줄 전체로 안 늘어난다', async () => {
+  // 사냥을 적는 방법이 셋이라 체크 하나로는 못 고른다. 다른 칸과 같은 줄 모양으로 칸 판 맨 위에 둔다(사용자 선택 2026-12-21).
+  it('입력 방식 줄은 칸 판의 첫 줄이고 간편 입력으로 시작한다', async () => {
     const view = await 그리기({}, 'hunting')
 
-    // 체크박스가 가로줄의 자식이라 글자 폭만 차지한다.
-    const 줄 = view.getByTestId('income-sheet-hunt-toggles')
-    expect(flattenStyle(줄.props.style).flexDirection).toBe('row')
-    expect(within(줄).getByLabelText('획득 메소 직접 입력')).toBeTruthy()
+    const 줄 = view.getByTestId('income-sheet-hunt-mode')
+    expect(within(줄).getByText('입력 방식')).toBeTruthy()
+    expect(['간편 입력', '핸즈', '직접 입력'].map((이름) => within(줄).getByLabelText(이름).props.accessibilityState?.selected)).toEqual([
+      true,
+      false,
+      false,
+    ])
+    // 캐릭터 줄보다 앞이다.
+    const 차례 = view.getAllByTestId(/^income-sheet-(hunt-mode|chain-open)$/).map((node) => node.props.testID)
+    expect(차례).toEqual(['income-sheet-hunt-mode', 'income-sheet-chain-open'])
   })
 
   it('켜면 계산기 줄이 걷히고 획득 메소가 치는 칸이 된다', async () => {
@@ -2352,7 +2353,7 @@ describe('사냥 수동 입력', () => {
     expect(줄글자(view, 'income-sheet-hunt-meso')).toBe('1,200,000,000')
     expect(view.getByTestId('income-sheet-amount')).toHaveTextContent('12억')
     // 모드는 기록이 정했다. 바꾸는 칸이 없다.
-    expect(view.queryByLabelText('획득 메소 직접 입력')).toBeNull()
+    expect(view.queryByTestId('income-sheet-hunt-mode')).toBeNull()
   })
 
   // 칸이 없다는 것과 값을 지운다는 것은 다르다. 목록이 그 이름을 적고 있다.
@@ -2374,6 +2375,74 @@ describe('사냥 수동 입력', () => {
         hunt: { mode: 'manual', typedMeso: 900_000_000, sojae: 1, fragments: 0, fragmentPrice: null },
       }),
     )
+  })
+})
+
+describe('사냥 핸즈', () => {
+  async function 핸즈고르기(view: Rendered): Promise<void> {
+    await 이름으로누르기(view, '핸즈')
+  }
+
+  /** 루디(294) · 메획 165. 핸즈 혜택 50 을 더해 215% 다. 294 × 7.5 × 310마리 × 60분 × 3.15 */
+  const 루디한시간 = 129_190_950
+
+  // 핸즈는 사냥터를 고르지 않고 쓴 시간만큼 사냥한다. 소형 재물 획득의 비약과 유니온의 부도 안 걸린다.
+  it('핸즈를 고르면 지역 · 사냥터 · 사냥 효율 · 소비 줄이 걷히고 메소 획득량과 시간이 한 줄에 선다', async () => {
+    const view = await 그리기({}, 'hunting')
+    await 핸즈고르기(view)
+
+    for (const testID of ['income-sheet-region', 'income-sheet-ground', 'income-sheet-efficiency', 'income-sheet-boost-line', 'income-sheet-sojae']) {
+      expect(view.queryByTestId(testID)).toBeNull()
+    }
+    expect(view.getByTestId('income-sheet-hunt-mode')).toBeTruthy()
+    expect(within(view.getByTestId('income-sheet-meso-line')).getByTestId('income-sheet-hours')).toHaveTextContent('1')
+    expect(view.getByLabelText('저장').props.accessibilityState?.disabled).toBe(true)
+  })
+
+  it('캐릭터를 고르면 메획에 핸즈 혜택을 더해 적고, 시간만큼 센 메소를 저장한다', async () => {
+    const onSave = jest.fn()
+    const view = await 그리기({ onSave, loadMesoRate: async () => ({ kind: 'read' as const, percent: 165 }) }, 'hunting')
+    await 핸즈고르기(view)
+    await 사슬고르기(view, 'ocid-1')
+
+    expect(view.getByTestId('income-sheet-meso-rate')).toHaveTextContent('215%')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent(`≈ ${루디한시간.toLocaleString()}`)
+
+    await 칸에치기(view, 'income-sheet-hours', '3')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent(`≈ ${(루디한시간 * 3).toLocaleString()}`)
+    expect(view.getByTestId('income-sheet-amount')).toHaveTextContent('≈ 3억 8757만 2850')
+
+    await 이름으로누르기(view, '저장')
+    expect(onSave.mock.calls[0][0]).toMatchObject({
+      category: 'hunting',
+      ocid: 'ocid-1',
+      itemKey: null,
+      quantity: null,
+      mesoAmount: 루디한시간 * 3,
+      hunt: { mode: 'hands', characterLevel: 294, hours: 3, mesoRate: 165, fragments: 0, fragmentPrice: null },
+    })
+  })
+
+  it('핸즈로 적은 기록은 핸즈 폼으로 열리고 입력 방식 줄이 없다', async () => {
+    const 핸즈기록: IncomeRecord = {
+      ...옛사냥행,
+      id: 'inc-hands',
+      ocid: 'ocid-1',
+      item: null,
+      itemKey: null,
+      quantity: null,
+      mesoAmount: 루디한시간 * 2,
+      hunt: { mode: 'hands', characterLevel: 294, hours: 2, mesoRate: 165, fragments: 0, fragmentPrice: null },
+    }
+    const loadMesoRate = jest.fn(async () => ({ kind: 'read' as const, percent: 0 }))
+    const view = await 그리기({ editing: 핸즈기록, loadMesoRate, onDelete: jest.fn() })
+
+    expect(view.queryByTestId('income-sheet-hunt-mode')).toBeNull()
+    expect(view.getByTestId('income-sheet-hours')).toHaveTextContent('2')
+    // 그때의 메획으로 다시 센다. 지금 메획을 읽으면 옛 기록의 금액이 열 때마다 달라진다.
+    expect(view.getByTestId('income-sheet-meso-rate')).toHaveTextContent('215%')
+    expect(loadMesoRate).not.toHaveBeenCalled()
+    expect(view.getByTestId('income-sheet-amount')).toHaveTextContent('≈ 2억 5838만 1900')
   })
 })
 
@@ -2418,11 +2487,11 @@ describe('조각 가격을 비우면 보관', () => {
     }
   }
 
-  // 수정에서는 `획득 메소 직접 입력` 도 안 선다. 빈 줄을 두면 간격만 한 칸 더 생긴다.
-  it('수정으로 열면 체크 줄이 없다', async () => {
+  // 수정에서는 `입력 방식` 줄도 안 선다. 방식을 바꾸면 앱이 센 합계가 사람이 친 값으로 둔갑한다.
+  it('수정으로 열면 입력 방식 줄이 없다', async () => {
     const view = await 그리기({ editing: 사냥기록(계산기(40, null), 21_168_000), onDelete: jest.fn() })
 
-    expect(view.queryByTestId('income-sheet-hunt-toggles')).toBeNull()
+    expect(view.queryByTestId('income-sheet-hunt-mode')).toBeNull()
   })
 
   // 정산의 `개당 가격` 도 조각 개당 값이다. 이름이 달라도 넣는 값이 같아서 눈금을 맞춘다.
@@ -2440,7 +2509,7 @@ describe('조각 가격을 비우면 보관', () => {
   // 손으로 적는 폼은 칩을 아예 안 넘기고 있었다. 같은 이름의 칸이 두 폼에서 다르게 선다.
   it('손입력 폼의 같은 칸도 같은 칩을 든다', async () => {
     const view = await 그리기({}, 'hunting')
-    await 이름으로누르기(view, '획득 메소 직접 입력')
+    await 이름으로누르기(view, '직접 입력')
 
     await 아이디로누르기(view, 'income-sheet-fragment-price')
 
@@ -2467,7 +2536,7 @@ describe('조각 가격을 비우면 보관', () => {
   it('수동 입력에서 가격을 비우면 합계가 친 메소뿐이다', async () => {
     const onSave = jest.fn()
     const view = await 그리기({ onSave }, 'hunting')
-    await 이름으로누르기(view, '획득 메소 직접 입력')
+    await 이름으로누르기(view, '직접 입력')
     await 사슬고르기(view, 'ocid-1')
     await 아이디로치기(view, 'income-sheet-hunt-meso', '1000000000')
     await 칸에치기(view, 'income-sheet-fragments', '83')
@@ -2594,7 +2663,7 @@ describe('조각 가격을 비우면 보관', () => {
     it('새 기록은 최소 개수를 읽지 않는다', async () => {
       const loadHuntFragmentFloor = jest.fn(async () => 60)
       const view = await 그리기({ loadHuntFragmentFloor }, 'hunting')
-      await 이름으로누르기(view, '획득 메소 직접 입력')
+      await 이름으로누르기(view, '직접 입력')
 
       await 조각카드열기(view)
 
@@ -2631,7 +2700,7 @@ describe('사냥 기록의 캐릭터', () => {
   it('수동 입력은 획득 메소를 쳐도 캐릭터가 없으면 저장이 꺼진다', async () => {
     const onSave = jest.fn()
     const view = await 그리기({ onSave }, 'hunting')
-    await 이름으로누르기(view, '획득 메소 직접 입력')
+    await 이름으로누르기(view, '직접 입력')
     await 아이디로치기(view, 'income-sheet-hunt-meso', '1000000000')
 
     expect(view.getByLabelText('저장').props.accessibilityState?.disabled).toBe(true)
@@ -2641,7 +2710,7 @@ describe('사냥 기록의 캐릭터', () => {
 
   it('수동 입력의 캐릭터 목록에 `선택 안함` 이 없다', async () => {
     const view = await 그리기({}, 'hunting')
-    await 이름으로누르기(view, '획득 메소 직접 입력')
+    await 이름으로누르기(view, '직접 입력')
 
     await 아이디로누르기(view, 'income-sheet-chain-open')
 
@@ -3226,7 +3295,7 @@ describe('어센틱코어', () => {
   // 지역을 고르지 않는 폼이라, 캐릭터가 들어갈 수 있는 지역의 코어가 모두 선다.
   it('직접 입력은 코어마다 한 줄씩, 낮은 지역부터 조각 아래에 선다', async () => {
     const view = await 그리기({ characters: 고레벨 })
-    await 이름으로누르기(view, '획득 메소 직접 입력')
+    await 이름으로누르기(view, '직접 입력')
     await 사슬고르기(view, 'ocid-1')
 
     const tree = JSON.stringify(view.toJSON())

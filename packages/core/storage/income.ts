@@ -129,7 +129,7 @@ export interface IncomeRecord {
  * 값이 아예 없다. 한 벌로 두면 수동 행에 뜻 없는 0 이 들어가고, 읽는 쪽이 그것을 진짜 값으로
  * 읽는다.
  */
-export type HuntingIncomeDetail = HuntingCalculatorDetail | HuntingManualDetail
+export type HuntingIncomeDetail = HuntingCalculatorDetail | HuntingManualDetail | HuntingHandsDetail
 
 /** 사냥을 어느 폼으로 적나. 기록에 박히고 수정 중에는 안 바뀐다. */
 export type HuntInputMode = HuntingIncomeDetail['mode']
@@ -157,6 +157,20 @@ export interface HuntingManualDetail {
   /** 조각 개당 메소. `null` 이면 가격을 안 적었고 조각 값이 합계에 없으며 개수가 그 캐릭터의 보관에 든다. */
   fragmentPrice: number | null
   /** 얻은 코어. 개수가 1 이상인 코어만 들고, 코어가 없는 기록은 칸이 없다. 한 기록에 여럿일 수 있다. */
+  cores?: readonly HuntCoreAmount[]
+}
+
+/** 몬스터파크 핸즈로 적은 사냥. 앱이 그때의 캐릭터 레벨 · 쓴 시간 · 캐릭터 메소 획득량으로 센다. */
+export interface HuntingHandsDetail {
+  mode: 'hands'
+  /** **그때의** 캐릭터 레벨. 계산기와 같은 이유로 지금 레벨을 다시 읽지 않는다. */
+  characterLevel: number | null
+  /** 핸즈를 쓴 시간. 1시간 단위다. */
+  hours: number
+  /** **그때의** 캐릭터 메소 획득량(%). 핸즈 혜택 50% 는 들지 않는다. */
+  mesoRate: number
+  fragments: number
+  fragmentPrice: number | null
   cores?: readonly HuntCoreAmount[]
 }
 

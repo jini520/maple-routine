@@ -334,6 +334,24 @@ describe('캐릭터별 마지막 사냥을 기억한다', () => {
     expect(lastHunts.setLastHunt).not.toHaveBeenCalled()
   })
 
+  // 핸즈 폼에도 사냥터 · 아이템 줄이 없다. 남기면 계산기에서 골라 두던 것이 지워진다.
+  it('핸즈로 적은 사냥은 안 남긴다', async () => {
+    const { recordIncome } = require('../records') as typeof import('../records')
+
+    await recordIncome(
+      {
+        ...수입,
+        ocid: 'ocid-1',
+        item: null,
+        itemKey: null,
+        hunt: { mode: 'hands', characterLevel: 299, hours: 2, mesoRate: 149, fragments: 0, fragmentPrice: null },
+      },
+      지금,
+    )
+
+    expect(lastHunts.setLastHunt).not.toHaveBeenCalled()
+  })
+
   // 캐릭터 없는 몫은 없다. 사냥 기록은 캐릭터를 골라야 저장된다.
   it('캐릭터가 없는 행 · 계산 입력이 없는 옛 행 · 다른 분류는 안 남긴다', async () => {
     const { recordIncome } = require('../records') as typeof import('../records')
@@ -942,6 +960,11 @@ describe('하루 목록 카드의 두 줄', () => {
       카드({ kind: 'income', record: { ...계산기, hunt: { ...계산기.hunt, fragmentPrice: 5_000_000 } }, characterName: '' }),
     ).toEqual(['사냥', '8소재, 솔 에르다 조각 30개 판매'])
     expect(카드({ kind: 'income', record: 수입행, characterName: '' })).toEqual(['사냥', '1소재'])
+    const 핸즈 = {
+      ...수입행,
+      hunt: { mode: 'hands' as const, characterLevel: 299, hours: 2, mesoRate: 149, fragments: 52, fragmentPrice: 110_000 },
+    }
+    expect(카드({ kind: 'income', record: 핸즈, characterName: '' })).toEqual(['사냥', '핸즈 2시간, 솔 에르다 조각 52개 판매'])
 
     // 판 코어는 사냥 폼의 칸 차례(낮은 지역부터)로 잇는다. 보관한 코어는 조각처럼 적지 않는다.
     const { seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS, NEXT_CORE, NEXT_REGION } =
@@ -1632,6 +1655,23 @@ describe('사냥 줄의 이름과 셈', () => {
 
     expect(titleOf(rows[0])).toBe('루디 · 사냥')
     expect(detailOf(rows[0])).toBe('4소재')
+  })
+
+  // 핸즈는 소재가 아니라 시간으로 적는다. `n소재` 로 적으면 30분 단위로 읽힌다.
+  it('핸즈 행은 소재가 아니라 쓴 시간을 센다', async () => {
+    income.getIncomeRecordsBetween.mockResolvedValue([
+      {
+        ...사냥기록,
+        item: null,
+        itemKey: null,
+        hunt: { mode: 'hands' as const, characterLevel: 299, hours: 3, mesoRate: 149, fragments: 40, fragmentPrice: null },
+      },
+    ])
+
+    const rows = await loadDayRecords('2026-08-21')
+
+    expect(titleOf(rows[0])).toBe('루디 · 사냥')
+    expect(detailOf(rows[0])).toBe('핸즈 3시간')
   })
 
   // 계산기 이전에 적힌 사냥 행은 계산 입력이 없어 소재 수를 모른다. 업데이트 전 직접 입력 행과 같이 1소재로 센다.

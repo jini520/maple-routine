@@ -135,9 +135,10 @@ export function useHuntCalculatorForm(
   const total = huntingTotalOf({ ...huntInput, ground, ...fragment.amounts }) - fragment.saleFee
   /**
    * 사냥터가 세는 메소와 캐릭터가 있어야 저장된다. 이 기록의 본체는 획득 메소이고 계산기에서 그것은 사냥터가 정한다. 조각은 곁다리라 그것만
-   * 적힌 행은 사냥 기록이 아니다(사용자 지시). 캐릭터는 조각 보관이 캐릭터별이라 필요하다.
+   * 적힌 행은 사냥 기록이 아니다(사용자 지시). 캐릭터는 조각 보관이 캐릭터별이라 필요하다. 메획을 읽는 동안에는 메획 0 으로 센 금액이라
+   * 저장하지 않는다.
    */
-  const canSave = huntMeso > 0 && ocid !== null && fragment.ready
+  const canSave = huntMeso > 0 && ocid !== null && mesoRate.kind !== 'loading' && fragment.ready
 
   const draft: IncomeDraft = {
     ocid,

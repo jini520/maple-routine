@@ -5,8 +5,8 @@
  * 낸다. 그래서 이 폼에만 줄이 여럿 서고(지역 · 사냥터 · 효율 · 메획 · 소재 · 조각) 큰 숫자가
  * 못 치는 합계가 된다.
  *
- * 사냥의 다른 한 모양은 `HuntManualForm` 이다. 그쪽은 계산기가 못 세는 사냥에 쓰고, 어느 폼이
- * 서는지는 기록에 박힌 값이 정한다.
+ * 사냥의 다른 두 모양은 `HuntHandsForm` 과 `HuntManualForm` 이다. 앞은 몬스터파크 핸즈에, 뒤는 계산기가 못 세는 사냥에 쓰고,
+ * 어느 폼이 서는지는 기록에 박힌 값이 정한다.
  *
  * 계산은 한 자리에 있다(`lib/cashbook/hunting-meso`). 폼의 값과 저장할 기록은 웹의 창과 같은 core
  * `features/cashbook/hunt-calculator-form` 이 내고, 이 파일은 카드를 열고 받은 숫자를 그린다.
@@ -241,6 +241,8 @@ export function HuntCalculatorForm(
     loadMesoRate: (ocid: string) => Promise<MesoRateLoad>
     /** 캐릭터별 마지막 사냥. 캐릭터를 고르면 그 몫이 선다. 화면이 읽어서 넘긴다. */
     lastHunts: LastHunts
+    /** 칸 판 첫 줄. 시트의 `입력 방식` 줄이다 */
+    top?: React.ReactNode
   },
 ): React.JSX.Element {
   const editing = props.editing !== undefined
@@ -309,6 +311,7 @@ export function HuntCalculatorForm(
   return (
     <>
       <FieldCard>
+        {props.top}
         {/* 캐릭터 · 지역 · 사냥터가 한 칸씩이다. 앞을 골라야 뒤의 목록이 선다. */}
         <SelectRow
           testID="income-sheet-chain"

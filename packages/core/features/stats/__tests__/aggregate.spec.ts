@@ -761,6 +761,20 @@ describe('huntTotalsBetween', () => {
     expect(totals.manualCount).toBe(2)
   })
 
+  // 핸즈는 소재(30분)가 아니라 시간으로 적는다. 소재 합에 넣으면 단위가 섞인다(사용자 지정 2026-12-21).
+  it('핸즈 기록은 소재 합과 직접 입력 건수에 넣지 않고 시간을 따로 더하며, 메소 · 조각은 다른 사냥처럼 센다', () => {
+    const hands = (ocid: string, hours: number) =>
+      income(ocid, '', {
+        category: 'hunting',
+        mesoAmount: 3_000,
+        hunt: { mode: 'hands', characterLevel: 290, hours, mesoRate: 100, fragments: 20, fragmentPrice: null },
+      })
+    const totals = huntTotalsBetween({ ...byDate, '2026-09-25': [hands('a', 2), hands('b', 3)] }, WEEK, moves)
+
+    expect(totals).toMatchObject({ sojae: 9, manualCount: 2, handsHours: 5, fragments: 200, huntMeso: 43_500 })
+    expect(huntTotalsBetween(byDate, WEEK, moves).handsHours).toBe(0)
+  })
+
   it('조각은 그 기간 사냥 기록에서 얻은 것을 판 것과 보관한 것 모두 센다', () => {
     expect(huntTotalsBetween(byDate, WEEK, moves).fragments).toBe(160)
   })

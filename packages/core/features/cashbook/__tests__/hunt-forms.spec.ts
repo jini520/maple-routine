@@ -1,4 +1,4 @@
-// 사냥 계산기 · 직접 입력 · 사냥 전리품 판매 폼의 상태. 앱의 시트와 웹의 창이 같은 훅을 쓴다. 고쳐 연 기록을 손대지 않고 저장하면 저장된
+// 사냥 계산기 · 핸즈 · 직접 입력 · 사냥 전리품 판매 폼의 상태. 앱의 시트와 웹의 창이 같은 훅을 쓴다. 고쳐 연 기록을 손대지 않고 저장하면 저장된
 // 값 그대로여야 하고, 늦게 온 조회가 금액을 바꾸면 안 된다.
 import { act, renderHook } from '@testing-library/react-native'
 
@@ -7,6 +7,7 @@ import type { IncomeRecord } from '../../../storage/income'
 import { useHuntCalculatorForm } from '../hunt-calculator-form'
 import { heldNotesOf, settleItemsOf, useHeldLoot, useHuntLootKinds, useLootForm, useSettleForm } from '../hunt-loot-sale-form'
 import type { HuntLootCell } from '../hunt-fragments'
+import { useHuntHandsForm } from '../hunt-hands-form'
 import { useHuntManualForm } from '../hunt-manual-form'
 import type { MesoRateLoad } from '../meso-rate'
 import type { IncomeDraft } from '../records'
@@ -58,7 +59,8 @@ function deferredMesoRates() {
 
 describe('사냥 계산기 폼', () => {
   // 캐릭터를 빠르게 바꾸면 먼저 부른 응답이 늦게 올 수 있다. 그 값을 받으면 남의 메획이 금액에 박힌다.
-  it('캐릭터를 고르면 그 캐릭터의 마지막 사냥이 서고, 늦게 온 앞 캐릭터의 메획은 버린다', async () => {
+  // 마지막 사냥이 서면 메획을 읽기 전에도 금액이 차서, 그때 저장하면 메획 0 으로 센 금액이 박힌다.
+  it('캐릭터를 고르면 그 캐릭터의 마지막 사냥이 서고, 메획을 읽는 동안에는 저장이 꺼지며, 늦게 온 앞 캐릭터의 메획은 버린다', async () => {
     const rates = deferredMesoRates()
     const lastHunts = { 'ocid-kang': { groundKey: GROUND, boosts: ['potion', 'retired-boost'], unionTier: 2 as const } }
     const { result } = await renderHook(() =>
@@ -73,6 +75,8 @@ describe('사냥 계산기 폼', () => {
     expect(result.current.unionTier).toBe(2)
     await act(async () => rates.resolve('ocid-adel', { kind: 'read', percent: 200 }))
     expect(result.current.mesoRate).toEqual({ kind: 'loading' })
+    expect(result.current.huntMeso).toBeGreaterThan(0)
+    expect(result.current.canSave).toBe(false)
     await act(async () => rates.resolve('ocid-kang', { kind: 'read', percent: 120 }))
     expect(result.current.mesoRate).toEqual({ kind: 'read', percent: 120 })
     expect(result.current.canSave).toBe(true)
@@ -139,6 +143,89 @@ describe('사냥 직접 입력 폼', () => {
     expect(result.current.draft).toMatchObject({ saleFeePercent: 3, saleFeeMeso: 0, hunt: { fragmentPrice: 0 } })
     await act(() => result.current.fragment.cells[0]!.setPrice(''))
     expect(result.current.draft).toMatchObject({ saleFeePercent: null, hunt: { fragmentPrice: null } })
+  })
+})
+
+describe('사냥 핸즈 폼', () => {
+  /** 294레벨 · 1시간 · 메획 165 + 50. 294 × 7.5 × 305 × 60 × 3.15 */
+  const ADEL_ONE_HOUR = 129_190_950
+
+  // 핸즈 혜택은 캐릭터 메획에 더한다. 캐릭터를 빠르게 바꾸면 먼저 부른 응답이 늦게 올 수 있고, 그 값을 받으면 남의 메획이 금액에 박힌다.
+  // 핸즈는 캐릭터만 고르면 레벨과 1시간으로 금액이 차서, 읽는 동안 저장하면 혜택 50% 만으로 센 금액이 박힌다.
+  it('캐릭터를 고르면 메획을 읽어 `메획 + 50` 으로 세고, 읽는 동안에는 저장이 꺼지며, 늦게 온 앞 캐릭터의 메획은 버린다', async () => {
+    const rates = deferredMesoRates()
+    const { result } = await renderHook(() =>
+      useHuntHandsForm(undefined, { dateKey: DATE, characters: CHARACTERS, loadMesoRate: rates.load, ...FLOORS }),
+    )
+    expect(result.current.hours.text).toBe('1')
+    expect(result.current.canSave).toBe(false)
+    await act(() => result.current.selectCharacter('ocid-kang'))
+    await act(() => result.current.selectCharacter('ocid-adel'))
+    await act(async () => rates.resolve('ocid-kang', { kind: 'read', percent: 300 }))
+    expect(result.current.mesoRate).toEqual({ kind: 'loading' })
+    expect(result.current.huntMeso).toBeGreaterThan(0)
+    expect(result.current.canSave).toBe(false)
+    await act(async () => rates.resolve('ocid-adel', { kind: 'read', percent: 165 }))
+    expect(result.current.appliedRate).toBe(215)
+    expect(result.current.huntMeso).toBe(ADEL_ONE_HOUR)
+    expect(result.current.canSave).toBe(true)
+    expect(result.current.draft).toMatchObject({
+      ocid: 'ocid-adel',
+      category: 'hunting',
+      item: null,
+      itemKey: null,
+      quantity: null,
+      mesoAmount: ADEL_ONE_HOUR,
+      hunt: { mode: 'hands', characterLevel: 294, hours: 1, mesoRate: 165, fragments: 0, fragmentPrice: null },
+    })
+  })
+
+  it('시간을 늘리면 그만큼 곱하고, 시간을 비우면 저장이 꺼진다', async () => {
+    const read = () => Promise.resolve<MesoRateLoad>({ kind: 'read', percent: 165 })
+    const { result } = await renderHook(() => useHuntHandsForm(undefined, { dateKey: DATE, characters: CHARACTERS, loadMesoRate: read, ...FLOORS }))
+    await act(() => result.current.selectCharacter('ocid-adel'))
+    await act(() => result.current.hours.set('3'))
+    expect(result.current.huntMeso).toBe(ADEL_ONE_HOUR * 3)
+    expect(result.current.draft.hunt).toMatchObject({ hours: 3 })
+    await act(() => result.current.hours.set(''))
+    expect(result.current.canSave).toBe(false)
+  })
+
+  // 친 값에 혜택이 한 번 더 붙지 않도록 치는 것도 저장하는 것도 캐릭터 몫이다.
+  it('메획을 못 읽은 캐릭터는 치는 칸이 되고, 친 캐릭터 메획에 혜택을 더해 센다', async () => {
+    const fallback = () => Promise.resolve<MesoRateLoad>({ kind: 'fallback', percent: 120 })
+    const { result } = await renderHook(() =>
+      useHuntHandsForm(undefined, { dateKey: DATE, characters: CHARACTERS, loadMesoRate: fallback, ...FLOORS }),
+    )
+    await act(() => result.current.selectCharacter('ocid-adel'))
+    expect(result.current.mesoRateText).toBe('120')
+    expect(result.current.appliedRate).toBe(170)
+    await act(() => result.current.setMesoRateText('100'))
+    expect(result.current.appliedRate).toBe(150)
+    expect(result.current.draft.hunt).toMatchObject({ mesoRate: 100 })
+  })
+
+  // 그때의 레벨 · 메획으로 다시 세어야 금액이 열 때마다 달라지지 않는다.
+  it('핸즈로 적은 기록을 고쳐 열고 그대로 저장하면 저장된 값 그대로이고, 메획을 다시 부르지 않는다', async () => {
+    const read = jest.fn(() => Promise.resolve<MesoRateLoad>({ kind: 'read', percent: 165 }))
+    const fresh = await renderHook(() => useHuntHandsForm(undefined, { dateKey: DATE, characters: CHARACTERS, loadMesoRate: read, ...FLOORS }))
+    await act(() => fresh.result.current.selectCharacter('ocid-adel'))
+    await act(() => {
+      fresh.result.current.hours.set('2')
+      fresh.result.current.fragment.cells[0]!.setCount('52')
+      fresh.result.current.fragment.cells[0]!.setPrice('110000')
+      fresh.result.current.fragment.fee.row.onAutoChange(false)
+    })
+    await act(() => fresh.result.current.fragment.fee.row.onSelect('5%'))
+    const record = stored(fresh.result.current.draft)
+    expect(record).toMatchObject({ saleFeePercent: 5, hunt: { mode: 'hands', characterLevel: 294, hours: 2, mesoRate: 165, fragments: 52 } })
+    read.mockClear()
+
+    // 캐릭터가 그 뒤 레벨업했어도 기록의 레벨로 연다.
+    const leveled = [{ ocid: 'ocid-adel', level: 299 }]
+    const reopened = await renderHook(() => useHuntHandsForm(record, { dateKey: DATE, characters: leveled, loadMesoRate: read, ...FLOORS }))
+    expect(reopened.result.current.draft).toEqual(fresh.result.current.draft)
+    expect(read).not.toHaveBeenCalled()
   })
 })
 
@@ -220,6 +307,8 @@ describe('코어 칸', () => {
   const calculator = (editing?: IncomeRecord) =>
     renderHook(() => useHuntCalculatorForm(editing, { dateKey: DATE, characters: LEVELS, lastHunts: {}, loadMesoRate: noRate, ...FLOORS }))
   const manual = (editing?: IncomeRecord) => renderHook(() => useHuntManualForm(editing, { dateKey: DATE, characters: LEVELS, ...FLOORS }))
+  const hands = (editing?: IncomeRecord) =>
+    renderHook(() => useHuntHandsForm(editing, { dateKey: DATE, characters: LEVELS, loadMesoRate: noRate, ...FLOORS }))
 
   it('계산기는 코어가 나오는 지역에서만 그 코어를 세우고, 코어가 다른 지역으로 옮기면 개수와 가격을 비운다', async () => {
     const { result } = await calculator()
@@ -259,6 +348,19 @@ describe('코어 칸', () => {
     await act(() => result.current.selectCharacter('ocid-305'))
     expect(result.current.draft.hunt?.cores).toEqual([{ itemId: ULTIMA_CORE.id, quantity: 3, price: null }])
     await act(() => result.current.selectCharacter('ocid-adel'))
+    expect(result.current.draft.hunt).not.toHaveProperty('cores')
+  })
+
+  // 핸즈도 지역을 고르지 않는다. 캐릭터 레벨까지의 지역에서 사냥하므로 직접 입력과 같은 규칙이다.
+  it('핸즈도 캐릭터가 들어갈 수 있는 지역의 코어를 모두 세우고, 캐릭터를 바꿔 사라진 코어는 저장하지 않는다', async () => {
+    const { result } = await hands()
+    expect(idsOf(result.current)).toEqual([])
+    await act(() => result.current.selectCharacter('ocid-305'))
+    expect(idsOf(result.current)).toEqual([ULTIMA_CORE.id, NEXT_CORE.id])
+    await act(() => coresOf(result.current)[1]!.setCount('2'))
+    expect(result.current.draft.hunt?.cores).toEqual([{ itemId: NEXT_CORE.id, quantity: 2, price: null }])
+    await act(() => result.current.selectCharacter('ocid-300'))
+    expect(idsOf(result.current)).toEqual([ULTIMA_CORE.id])
     expect(result.current.draft.hunt).not.toHaveProperty('cores')
   })
 

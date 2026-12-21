@@ -141,6 +141,7 @@ async function cashbookEntryOf(row: Row, owners: RecordOwners): Promise<Row> {
             fragmentPriceMeso: hunt.fragment_price_meso,
             mesoAcquisitionPercent: hunt.meso_acquisition_percent,
             typedMeso: hunt.typed_meso,
+            handsHours: hunt.hands_hours,
           },
     transferInput:
       transfer === null

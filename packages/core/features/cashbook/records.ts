@@ -1210,8 +1210,9 @@ function incomeParts(record: IncomeRecord): TileParts {
   const category = cashbookCategoryOf('income', record.category)
   switch (record.category) {
     case 'hunting': {
-      // 계산기 전 기록은 소재 수를 몰라 1소재다. 통계의 소재 합과 같은 셈이다.
-      const done = quantityText(record.hunt?.sojae ?? 1, category?.unit)
+      // 핸즈는 소재가 아니라 쓴 시간이다. 계산기 전 기록은 소재 수를 몰라 1소재다. 통계의 소재 합과 같은 셈이다.
+      const done =
+        record.hunt?.mode === 'hands' ? `핸즈 ${record.hunt.hours.toLocaleString()}시간` : quantityText(record.hunt?.sojae ?? 1, category?.unit)
       const ground = record.itemKey === null ? null : findHuntingGround(record.itemKey)
       return [ground?.ground.name ?? null, joined([done, huntSaleText(record)], ', ')]
     }
