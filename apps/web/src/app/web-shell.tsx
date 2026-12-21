@@ -35,7 +35,7 @@ import { ToastStack } from '../components/organisms/ToastStack'
 import { useSignInWindow } from '../features/session/sign-in-window'
 import { rememberWebAccess } from '../features/session/signed-in-boot'
 import { guardRoute, webAccessOf, type WebAccess } from '../navigation/access'
-import { afterPageEntryReleased } from '../navigation/back-closes-page'
+import { afterPageEntryReleased, releasePageEntry } from '../navigation/back-closes-page'
 
 export interface WebSession {
   readonly access: WebAccess
@@ -83,7 +83,7 @@ export function WebShell({ children }: { readonly children: ReactNode }) {
 
   // 로그인하면 열려 있던 로그인 창의 상태도 닫는다. 남겨 두면 로그아웃하는 순간 그 창이 다시 선다.
   useEffect(() => {
-    if (access === 'ready' || access === 'onboarding') useSignInWindow.getState().close()
+    if (access === 'ready' || access === 'onboarding') closeSignIn()
   }, [access])
 
   // 다음에 `/` 를 열 때 머리 스크립트가 그리기 전에 today 로 보내게 남긴다.
@@ -112,7 +112,7 @@ export function WebShell({ children }: { readonly children: ReactNode }) {
           <ShellLayers
             // 온보딩 중에도 연다. 캐릭터 설정의 뒤로가 로그인 창을 연다.
             signInOpen={signInOpen && (access === 'signedOut' || access === 'onboarding')}
-            onCloseSignIn={useSignInWindow.getState().close}
+            onCloseSignIn={closeSignIn}
             // 로그인 창이 서 있는 동안은 내린다. 닫으면 다시 선다.
             showOnboarding={access === 'onboarding' && pathname === '/' && !signInOpen}
           />
@@ -123,6 +123,12 @@ export function WebShell({ children }: { readonly children: ReactNode }) {
 }
 
 const subscribeNothing = () => () => {}
+
+/** 로그인 창을 닫는 함수. 좁은 폭에서 연 로그인 페이지가 더한 방문 기록도 함께 걷는다 */
+function closeSignIn(): void {
+  releasePageEntry()
+  useSignInWindow.getState().close()
+}
 
 /** 브라우저에서 하이드레이션을 마쳤는가. 구운 HTML 과 하이드레이션 렌더에서는 거짓이다 */
 function useIsClient(): boolean {
