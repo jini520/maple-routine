@@ -362,12 +362,14 @@
 | `apps/web/src/theme/theme-boot.ts` | 첫 그림 전에 `<html data-theme>` 을 거는 스크립트(`THEME_BOOT_SCRIPT`)와 고른 테마의 저장 키 |
 | `apps/web/src/components/atoms/icons.tsx` | `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkGlyph`(동그라미 없는 물음표. 드롭 기록 창의 상자 표식). 좌표는 앱과 같은 `packages/tokens/icon-paths.ts` 다 |
 | `apps/web/src/components/atoms/InventoryButton.tsx` | 오른쪽 아래에 떠 있는 인벤토리 창 가방 단추 |
-| `apps/web/src/components/molecules/BrandLogo.tsx` | 단풍잎과 `메이플 루틴` 글자. 글자는 앱 스플래시와 같은 메이플스토리 서체를 그린 그림(`Wordmark`)이다. 상단 바는 큰 것(잎 28 · 글자 18), footer 는 잎 24 · 글자 16 을 쓴다 |
+| `apps/web/src/components/molecules/BrandLogo.tsx` | 단풍잎과 `메이플 루틴` 글자. 글자는 앱 스플래시와 같은 메이플스토리 서체를 그린 그림(`Wordmark`)이다. 상단 바는 큰 것(잎 28 · 글자 18), footer 와 메뉴 서랍은 잎 24 · 글자 16 을 쓴다. 좁은 폭의 머리도 잎 24 · 글자 16 이다 |
 | `apps/web/src/components/atoms/Wordmark.tsx` | `packages/tokens/splash-wordmark.ts` 의 글자 패스로 그린 `메이플 루틴`. 높이를 받고, 윤곽선 두께는 앱 스플래시와 같다. 로고와 로그인 창의 이름 묶음이 쓴다 |
 | `apps/web/src/components/molecules/SubTabs.tsx` | 상단 바 둘째 줄의 2차 메뉴 |
 | `apps/web/src/components/organisms/WebTopBar.tsx` | 상단 바. 동작은 [내비게이션](./navigation.md) 의 `웹` 에 있다 |
+| `apps/web/src/components/organisms/WebMenuDrawer.tsx` | 좁은 폭 상단 바의 ≡ 가 여는 오른쪽 메뉴 서랍(폭 300). 동작은 [내비게이션](./navigation.md) 의 `웹` 에 있다 |
 | `apps/web/src/components/organisms/WebFooter.tsx` | 모든 페이지 끝의 footer |
-| `apps/web/src/components/templates/PageFrame.tsx` | 상단 바 · 공지 줄 · 공지 줄 아래 광고 자리 · 본문 · footer 를 쌓는 페이지 틀. 양쪽 여백 광고는 본문 판에 놓는다 |
+| `apps/web/src/components/templates/PageFrame.tsx` | 상단 바 · 공지 줄 · 맨 위 광고 자리 · 본문 · 본문 끝 광고 · footer 를 쌓는 페이지 틀. 양쪽 여백 광고는 본문 판에 놓는다 |
+| `apps/web/src/frame/frame-boot.ts` | 틀의 폭 구간(`frameOf`)과 구간 스위치(`FRAME_RESPONSIVE`), 첫 그림 전에 `<html data-frame>` 을 거는 스크립트(`FRAME_BOOT_SCRIPT`) |
 | `apps/web/src/components/atoms/AdUnit.tsx` | 크기를 못박은 AdSense 광고 단위 하나. 놓는 자리와 크기는 [광고](../features/ads.md) 의 `## 웹` 에 있다 |
 | `apps/web/src/components/organisms/WebNoticeBar.tsx` | 상단 바 아래의 공지 줄(MASPI 칩 · 최근 앱 공지). 동작은 [공지](../features/notice.md) 의 `## 웹` 에 있다 |
 | `apps/web/src/components/organisms/ModalFrame.tsx` | 가운데 창의 바탕. 어두운 막 · 폭 · 둥근 판과 창 밖 누르기 · Esc 닫기다. 열려 있는 동안 `<html data-modal-open>` 을 걸어 뒤 페이지의 스크롤을 잠그고, 사라질 스크롤 막대의 폭을 `--scrollbar-gap` 에 넣는다. `WebModal` · 알림 창 · 진입 창 · 잠금 창이 이 위에 선다 |
@@ -522,28 +524,44 @@ Chrome 은 그림이 스크롤 막대를 뺀 화면 안에 다 들어오지 않�
 
 ### 페이지 틀
 
-모든 페이지는 `PageFrame` 하나로 쌓는다. 본문은 화면 가운데 폭 1200 이다([[ADR-335]] 결정 20).
+모든 페이지는 `PageFrame` 하나로 쌓는다. 틀은 폭을 좁음(600 미만) · 중간(600 ~ 1023) · 넓음(1024 이상) 세 구간으로 나눈다([[ADR-335]]
+결정 37). `<head>` 의 스크립트(`frame/frame-boot.ts` 의 `FRAME_BOOT_SCRIPT`)가 첫 그림 전에 스크롤 막대를 뺀 창 폭으로 `<html data-frame>`
+에 구간을 걸고, CSS 의 `phone:` · `mid:` 변형이 배치를 바꾼다. 아무 변형이 없는 클래스가 넓음이다.
 
-| 위에서부터 | 높이 · 간격 |
-|---|---|
-| 위 여백 | 24 |
-| 상단 바(`WebTopBar`) | 86. 2차 메뉴가 없는 페이지도 같다([[ADR-335]] 결정 27) |
-| 공지 줄(`WebNoticeBar`) | 위 13 · 높이 54 · 아래 19. 앱 공지가 없어도 자리는 그대로 둔다 |
-| 공지 줄 아래 광고 | 970 × 90 · 아래 19. 그 자리의 광고 단위 ID 를 넣고 빌드했을 때만 있다([광고](../features/ads.md) 의 `## 웹`) |
-| 본문 | 위끝 196, 광고 자리가 있으면 305. 최소 높이 `calc(100dvh - 472px)`, 광고 자리가 있으면 `calc(100dvh - 581px)` |
-| footer(`WebFooter`) | 본문 아래 48. 단풍잎 칸은 footer 위끝에서 228 아래에 높이 120 이다 |
+구간 스위치 `FRAME_RESPONSIVE` 가 꺼져 있는 동안은 늘 넓음이고 본문은 화면 가운데 폭 1200 에 고정이다([[ADR-335]] 결정 20). 모든 페이지를
+구간에 맞춘 뒤 켠다. 켜면 넓음은 본문 1200 과 양옆 여백 24 까지만 넓어지고, 창이 그보다 좁으면 본문 폭이 줄어든다.
 
-본문 최소 높이는 화면 높이에서 본문 위끝(196 · 305), footer 위 여백 48, 단풍잎 칸 위끝 228 을 뺀 값이다. 내용이 짧아도 스크롤 맨 위에서
-단풍잎 칸이 보이지 않게 하려는 것이다([[ADR-335]] 결정 8). 고정 값으로 두면 더 큰 화면에서 단풍잎 칸이 올라온다.
+| 위에서부터 | 넓음 | 중간 | 좁음 |
+|---|---|---|---|
+| 위 여백 | 24 | 24 | 없다 |
+| 양옆 여백 | 24(스위치를 켰을 때) | 24 | 없다. 머리와 footer 가 양옆 16 을 둔다 |
+| 상단 바(`WebTopBar`) | 86. 2차 메뉴가 없는 페이지도 같다([[ADR-335]] 결정 27) | 140(로고 줄 46 · 8 · 캡슐 46 · 8 · 2차 메뉴 32) | 머리 56. 2차 메뉴가 있는 묶음만 그 아래 2차 메뉴 줄(위 4 · 32 · 아래 8) |
+| 공지 줄(`WebNoticeBar`) | 위 13 · 높이 54 · 아래 19. 앱 공지가 없어도 자리는 그대로 둔다 | 넓음과 같다 | 없다 |
+| 맨 위 광고 | 970 × 90 · 아래 19 | 728 × 90(창 776 미만은 468 × 60) · 아래 19 | 머리 아래 12 에 320 × 100 · 아래 12 |
+| 본문 끝 광고 | 없다 | 본문 아래 48 에 맨 위와 같은 크기 | 본문 아래 48 에 300 × 250 |
+| footer(`WebFooter`) | 본문 아래 48. 단풍잎 칸은 footer 위끝에서 228 아래에 높이 120 이다 | 넓음과 같다 | 본문 아래 48. 세 열을 두 열로 접는다. 단풍잎 칸은 footer 위끝에서 430 아래다(저작 고지가 두 줄이면 448) |
 
-틀의 바깥 판은 창 밖으로 나간 것을 자르고(`overflow-x: clip`) 본문 폭 1200 보다 좁아지지 않는다. 그래서 페이지는 창이 1200 보다
-좁을 때만 본문을 보려고 가로로 넘어간다. 본문 밖 여백에 그리는 것(파티 스케줄 보드의 화살표 · 통계 단상 그림의 투명한 테두리)은
+광고 자리는 그 자리의 광고 단위 ID 를 넣고 빌드했을 때만 있다([광고](../features/ads.md) 의 `## 웹`). 맨 위 자리는 광고를 띄우지 않는
+페이지에도 비워 두고, 본문 끝 자리는 그런 페이지에 두지 않는다. 중간 틀의 맨 위 자리가 468 × 60 인지는 부팅 스크립트가 `data-frame-ad` 에
+함께 건다(`ad-468:` 변형).
+
+상단 바부터 본문까지를 묶은 판은 화면 높이에서 넓음 · 중간은 300(위 여백 24 · footer 위 여백 48 · 단풍잎 칸 위끝 228), 좁음은 478(footer 위
+여백 48 · 단풍잎 칸 위끝 430)을 뺀 높이보다 짧지 않고, 본문이 남는 높이를 채운다. 내용이 짧아도 스크롤 맨 위에서 단풍잎 칸이 보이지 않게
+하려는 것이다([[ADR-335]] 결정 8). 고정 값으로 두면 더 큰 화면에서 단풍잎 칸이 올라온다. 본문 위치를 식에 넣지 않아, 상단 바 높이와 맨 위
+광고 자리가 구간과 페이지마다 달라도 같은 식이다.
+
+틀의 바깥 판은 창 밖으로 나간 것을 자른다(`overflow-x: clip`). 스위치가 꺼져 있는 동안은 본문 폭 1200 보다 좁아지지 않아, 페이지는 창이
+1200 보다 좁을 때만 본문을 보려고 가로로 넘어간다. 본문 밖 여백에 그리는 것(파티 스케줄 보드의 화살표 · 통계 단상 그림의 투명한 테두리)은
 여백이 모자라면 창 끝에서 잘린다([[ADR-335]] 결정 20). 자르지 않으면 이것들이 문서 폭을 늘려, 넘겨도 빈 곳만 나오는 가로 스크롤이
 생긴다. `hidden` 이 아니라 `clip` 이라 바깥 판이 스크롤 상자가 되지 않고, 거래 내역의 필터 카드처럼 `sticky` 로 붙는 것이 그대로 창에 붙는다.
+
+창(`ModalFrame`)은 모든 구간에서 가운데 창이다. 폭 400 · 480 · 720 이 화면 폭에서 양옆 16 을 뺀 폭보다 넓으면 그 폭으로 줄어든다.
 
 footer 는 로고와 소개 한 줄, `안내` · `문의 · 버그 제보` · `앱 받기` 링크 열, 저작권과 NEXON 출처 · 비제휴 고지, 흩뿌린 단풍잎 열다섯이다.
 바깥 주소는 앱과 같은 core 의 `constants/links.ts` 에서 가져오고 새 탭에서 연다. `개발 노트` 는 페이지가 아니라 더보기와 같은 개발 노트
 창을 연다(`features/settings.md` 의 `## 웹`). 단풍잎은 `accent` 색이고, 자리 · 크기 · 각도 · 불투명도는 Figma 의 `WebFooter` 에서 옮긴 값이다.
+좁은 폭은 링크 열을 로고 아래에 두 열(`안내` · `문의 · 버그 제보`, 그 아래 `앱 받기`)로 두고 저작권과 고지를 두 줄로 쌓는다. 중간 폭은
+넓은 폭과 같고, 한 줄에 들어가지 않으면 링크 열을 로고 아래로 내린다.
 
 ## 테스트
 

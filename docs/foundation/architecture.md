@@ -84,10 +84,11 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
     ├── navigation/   상단 바의 메뉴 표와 주소로 지금 칸을 찾는 함수(menu.ts) · 로그인 상태로 주소를 막는 함수(access.ts) ·
     │                 넥슨 연동에서 돌아와 계정 관리 창을 여는 주소(settings-links.ts) · 그 주소의 꼬리를 읽고 지우는 훅(location-hash.ts)
     ├── theme/        첫 그림 전에 라이트 · 다크를 거는 스크립트
+    ├── frame/        페이지 틀의 폭 구간(좁음 · 중간 · 넓음)과, 첫 그림 전에 그 구간을 `<html data-frame>` 에 거는 스크립트(frame-boot.ts)
     ├── features/     웹만 쓰는 기능. notices/(서버에서 받은 공지를 나눠 주는 자리 · 소식 창의 상태 · 그릴 글을 고르는 함수) ·
     │                 auth/(넥슨 로그인으로 탭을 보냈다 돌아오는 왕복) · session/(로그인 창 · 캐릭터 관리 창의 열림과 로그인 창의 단계) ·
     │                 cashbook/(거래 내역의 `거래로 이동` 이 가계부에 넘기는 기록) · inventory/(인벤토리 창의 열림 · 접힘 · 옮긴 자리와
-    │                 화면 안에 가둔 창의 자리) · ads/(광고 환경 변수 · 광고를 띄우는 페이지 · 여백 광고 크기)
+    │                 화면 안에 가둔 창의 자리) · ads/(광고 환경 변수 · 광고를 띄우는 페이지 · 여백 광고와 폭 구간마다의 맨 위 · 본문 끝 광고 크기)
     ├── lib/          범용 함수와 훅. 꺾은선 경로(spark-path.ts) · 게임 데이터 그림의 주소(image-ref.ts) · 그림 자르기(image-crop.ts) ·
     │                 남은 시간 숫자(countdown.ts) · 쪽 나누기(paging.ts) · 일정 간격으로 도는 시계(use-now.ts) · 팝오버를 붙일 자리(use-popover-anchor.ts) ·
     │                 이름 칸 줄 나누기(name-lines.ts) · 화면 크기(use-viewport-size.ts)
