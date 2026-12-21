@@ -370,9 +370,10 @@
 | `apps/web/src/components/organisms/WebFooter.tsx` | 모든 페이지 끝의 footer |
 | `apps/web/src/components/templates/PageFrame.tsx` | 상단 바 · 공지 줄 · 맨 위 광고 자리 · 본문 · 본문 끝 광고 · footer 를 쌓는 페이지 틀. 양쪽 여백 광고는 본문 판에 놓는다 |
 | `apps/web/src/frame/frame-boot.ts` | 틀의 폭 구간(`frameOf`)과 구간 스위치(`FRAME_RESPONSIVE`), 첫 그림 전에 `<html data-frame>` 을 거는 스크립트(`FRAME_BOOT_SCRIPT`) |
+| `apps/web/src/frame/use-frame.ts` | 지금 폭 구간을 읽는 훅(`useFrame`). 구간에 따라 그리는 것 자체가 바뀔 때 쓴다. 화면 캔버스는 장면마다 `FrameScope` 로 구간을 준다 |
 | `apps/web/src/components/atoms/AdUnit.tsx` | 크기를 못박은 AdSense 광고 단위 하나. 놓는 자리와 크기는 [광고](../features/ads.md) 의 `## 웹` 에 있다 |
 | `apps/web/src/components/organisms/WebNoticeBar.tsx` | 상단 바 아래의 공지 줄(MASPI 칩 · 최근 앱 공지). 동작은 [공지](../features/notice.md) 의 `## 웹` 에 있다 |
-| `apps/web/src/components/organisms/ModalFrame.tsx` | 가운데 창의 바탕. 어두운 막 · 폭 · 둥근 판과 창 밖 누르기 · Esc 닫기다. 열려 있는 동안 `<html data-modal-open>` 을 걸어 뒤 페이지의 스크롤을 잠그고, 사라질 스크롤 막대의 폭을 `--scrollbar-gap` 에 넣는다. `WebModal` · 알림 창 · 진입 창 · 잠금 창이 이 위에 선다 |
+| `apps/web/src/components/organisms/ModalFrame.tsx` | 가운데 창의 바탕. 어두운 막 · 폭 · 둥근 판과 창 밖 누르기 · Esc 닫기다. `phonePage` 를 주면 좁은 폭에서 화면 전체를 덮는 페이지로 선다([[ADR-427]] 결정 2). 열려 있는 동안 `<html data-modal-open>` 을 걸어 뒤 페이지의 스크롤을 잠그고, 사라질 스크롤 막대의 폭을 `--scrollbar-gap` 에 넣는다. `WebModal` · 알림 창 · 진입 창 · 잠금 창이 이 위에 선다 |
 | `apps/web/src/components/organisms/WebModal.tsx` | 가운데 모달의 틀. 폭 400 · 480 · 720, 오른쪽 위 X · 창 밖 누르기 · Esc 로 닫는다([[ADR-335]] 결정 4). 버튼 줄(`footer`)은 스크롤 밖 맨 아래에 남는다. `onOpenFaq` 를 주면 제목 옆에 그 자리의 FAQ 를 여는 물음표가 선다 |
 | `apps/web/src/components/molecules/ModalActions.tsx` | 창 아래 버튼 줄. 창 폭의 주 버튼과 그 아래 글자 한 줄(빨간 `danger` · 흐린 글자 · 바깥 링크)이다. 알림 창도 같은 글자 줄을 쓴다 |
 | `apps/web/src/components/molecules/WidgetPanel.tsx` | 위젯 판. `panel` 색 · 모서리 24 에 왼쪽 위 제목(굵은 12, `text-muted`)과 오른쪽 끝 자리를 둔다([[ADR-335]] 결정 26) |
@@ -534,7 +535,7 @@ Chrome 은 그림이 스크롤 막대를 뺀 화면 안에 다 들어오지 않�
 | 위에서부터 | 넓음 | 중간 | 좁음 |
 |---|---|---|---|
 | 위 여백 | 24 | 24 | 없다 |
-| 양옆 여백 | 24(스위치를 켰을 때) | 24 | 없다. 머리와 footer 가 양옆 16 을 둔다 |
+| 양옆 여백 | 24(스위치를 켰을 때) | 24 | 없다. 머리 · footer 와 페이지 본문이 양옆 16 을 둔다 |
 | 상단 바(`WebTopBar`) | 86. 2차 메뉴가 없는 페이지도 같다([[ADR-335]] 결정 27) | 140(로고 줄 46 · 8 · 캡슐 46 · 8 · 2차 메뉴 32) | 머리 56. 2차 메뉴가 있는 묶음만 그 아래 2차 메뉴 줄(위 4 · 32 · 아래 8) |
 | 공지 줄(`WebNoticeBar`) | 위 13 · 높이 54 · 아래 19. 앱 공지가 없어도 자리는 그대로 둔다 | 넓음과 같다 | 없다 |
 | 맨 위 광고 | 970 × 90 · 아래 19 | 728 × 90(창 776 미만은 468 × 60) · 아래 19 | 머리 아래 12 에 320 × 100 · 아래 12 |
