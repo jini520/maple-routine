@@ -59,7 +59,8 @@ function deferredMesoRates() {
 
 describe('사냥 계산기 폼', () => {
   // 캐릭터를 빠르게 바꾸면 먼저 부른 응답이 늦게 올 수 있다. 그 값을 받으면 남의 메획이 금액에 박힌다.
-  it('캐릭터를 고르면 그 캐릭터의 마지막 사냥이 서고, 늦게 온 앞 캐릭터의 메획은 버린다', async () => {
+  // 마지막 사냥이 서면 메획을 읽기 전에도 금액이 차서, 그때 저장하면 메획 0 으로 센 금액이 박힌다.
+  it('캐릭터를 고르면 그 캐릭터의 마지막 사냥이 서고, 메획을 읽는 동안에는 저장이 꺼지며, 늦게 온 앞 캐릭터의 메획은 버린다', async () => {
     const rates = deferredMesoRates()
     const lastHunts = { 'ocid-kang': { groundKey: GROUND, boosts: ['potion', 'retired-boost'], unionTier: 2 as const } }
     const { result } = await renderHook(() =>
@@ -74,6 +75,8 @@ describe('사냥 계산기 폼', () => {
     expect(result.current.unionTier).toBe(2)
     await act(async () => rates.resolve('ocid-adel', { kind: 'read', percent: 200 }))
     expect(result.current.mesoRate).toEqual({ kind: 'loading' })
+    expect(result.current.huntMeso).toBeGreaterThan(0)
+    expect(result.current.canSave).toBe(false)
     await act(async () => rates.resolve('ocid-kang', { kind: 'read', percent: 120 }))
     expect(result.current.mesoRate).toEqual({ kind: 'read', percent: 120 })
     expect(result.current.canSave).toBe(true)
@@ -148,7 +151,8 @@ describe('사냥 핸즈 폼', () => {
   const ADEL_ONE_HOUR = 127_107_225
 
   // 핸즈 혜택은 캐릭터 메획에 더한다. 캐릭터를 빠르게 바꾸면 먼저 부른 응답이 늦게 올 수 있고, 그 값을 받으면 남의 메획이 금액에 박힌다.
-  it('캐릭터를 고르면 메획을 읽어 `메획 + 50` 으로 세고, 늦게 온 앞 캐릭터의 메획은 버린다', async () => {
+  // 핸즈는 캐릭터만 고르면 레벨과 1시간으로 금액이 차서, 읽는 동안 저장하면 혜택 50% 만으로 센 금액이 박힌다.
+  it('캐릭터를 고르면 메획을 읽어 `메획 + 50` 으로 세고, 읽는 동안에는 저장이 꺼지며, 늦게 온 앞 캐릭터의 메획은 버린다', async () => {
     const rates = deferredMesoRates()
     const { result } = await renderHook(() =>
       useHuntHandsForm(undefined, { dateKey: DATE, characters: CHARACTERS, loadMesoRate: rates.load, ...FLOORS }),
@@ -159,6 +163,8 @@ describe('사냥 핸즈 폼', () => {
     await act(() => result.current.selectCharacter('ocid-adel'))
     await act(async () => rates.resolve('ocid-kang', { kind: 'read', percent: 300 }))
     expect(result.current.mesoRate).toEqual({ kind: 'loading' })
+    expect(result.current.huntMeso).toBeGreaterThan(0)
+    expect(result.current.canSave).toBe(false)
     await act(async () => rates.resolve('ocid-adel', { kind: 'read', percent: 165 }))
     expect(result.current.appliedRate).toBe(215)
     expect(result.current.huntMeso).toBe(ADEL_ONE_HOUR)

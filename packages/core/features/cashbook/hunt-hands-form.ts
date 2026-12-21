@@ -61,7 +61,8 @@ export function useHuntHandsForm(
   const huntMeso = handsMesoOf({ characterLevel: level, hours, mesoRatePercent, earnedOn: dateKey })
   const total = huntTotalOf(huntMeso, fragment.amounts) - fragment.saleFee
   // 본체는 앱이 센 메소다. 조각만 적힌 행은 사냥 기록이 아니다. 캐릭터는 조각 보관이 캐릭터별이라 필요하다.
-  const canSave = huntMeso > 0 && ocid !== null && fragment.ready
+  // 메획을 읽는 동안에는 메획 0 으로 센 금액이라 저장하지 않는다.
+  const canSave = huntMeso > 0 && ocid !== null && mesoRate.kind !== 'loading' && fragment.ready
 
   const draft: IncomeDraft = {
     ocid,
