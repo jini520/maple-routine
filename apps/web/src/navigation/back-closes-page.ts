@@ -6,7 +6,7 @@ import { useEffect } from 'react'
 /** 뒤로 가기로 닫을 페이지가 더한 방문 기록 칸의 표시 */
 const MARK = 'mapleClosablePage'
 
-/** 걷는 뒤로 가기가 끝나기를 기다리는 일. 비어 있지 않으면 걷는 중 */
+/** 걷는 뒤로 가기가 끝나기를 기다리는 일. `null` 이 아니면 걷는 중 */
 let pending: (() => void)[] | null = null
 
 function onPageEntry(): boolean {
