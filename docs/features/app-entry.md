@@ -14,7 +14,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `features/app-entry/stage.ts` | `EntryStage` 와 저장된 값에서 단계를 정하는 `deriveEntryStage` |
-| `features/app-entry/store.ts` | 부팅(`resolveFromStorage`) · 로그인 직후(`resolveAfterSignIn`) · 캐릭터 설정 완료(`completeCharacterSetup`) · MVP 온보딩 완료(`finishMvpOnboarding`) |
+| `features/app-entry/store.ts` | 부팅(`resolveFromStorage`) · 로그인 직후(`resolveAfterSignIn`) · 캐릭터 설정 완료(`completeCharacterSetup`) · MVP 온보딩 완료(`finishMvpOnboarding`) · 기록 시작일 온보딩 완료(`finishDataStartOnboarding`) |
 | `navigation/RootNavigator.tsx` | `ready` 가 아니면 온보딩 화면 다섯을, `ready` 면 탭과 하위 페이지를 등록한다 |
 | `app/auth/SignInScreen.tsx` | 로그인 화면. 부팅이 찾은 단계까지 스택을 다시 쌓는다. 캐릭터 설정으로 가기 전에 이전 기기 기록 먼저 올리기를 묻는다 |
 | `app/server-sync/FirstSyncGuide.tsx` | 이전 기기 기록 먼저 올리기 카드. 로그인 화면 위에 선다 |
@@ -22,12 +22,14 @@
 | `storage/server-sync-first.ts` | 이 기기에 처음 올리기 줄이 있는지(`hasFirstUploadRows`) |
 | `app/character-setup/CharacterSetupScreen.tsx` | 캐릭터 설정 화면. 제목 · `계속하기` · 최소 1개 조건 · 저장 배선만 있고 본문은 `CharacterManageBody` 다 |
 | `app/mvp-grade/MvpGradeOnboarding.tsx` | MVP 등급 고르기 · 확인 화면 |
+| `app/data-start-date/DataStartDateScreen.tsx` | 기록 시작일 화면. 온보딩 마지막 단계다 |
 | `components/templates/EntryScroll/EntryScroll.tsx` | 온보딩 화면의 스크롤과 아래 고정 버튼 줄, 뒤로가기 버튼이 있는 헤더 줄 |
 | `features/mvp-grade/onboarding.ts` | MVP 화면으로 갈지 정하는 `needsMvpOnboarding` |
 | `storage/mvp-grade-prefs.ts` | MVP 화면에서 꺼졌는지 표시하는 `mvpOnboardingPending` |
+| `storage/data-start-date.ts` | 기록 시작일 화면에서 꺼졌는지 표시하는 `dataStartOnboardingPending` |
 | `features/auth/saved-key.ts` | 로그인 화면에 채울 저장된 키(`loadSavedApiKey`) |
 | `features/tracking-mode/seed.ts` | 수동 모드일 때 체크리스트를 채우는 `seedManualTrackedContent` |
-| `app/AppShell.tsx` | 부팅 때 진입 단계를 정하고, 앱이 열리면 탭 스토어를 미리 읽는다 |
+| `app/AppShell.tsx` | 부팅 때 진입 단계를 정하고, 앱이 열리면 탭 스토어를 미리 읽는다. 기록 시작일을 읽고 업데이트 뒤 묻는 모달의 자리를 둔다 |
 | `app/prehydrate.ts` · `features/prehydrate.ts` | 탭 스토어 셋을 차례대로 미리 읽는 `prehydrateTabStores` |
 
 웹 소스(`apps/web/src/`)
@@ -39,13 +41,13 @@
 | `components/organisms/LandingHero.tsx` · `LandingFeatures.tsx` · `LandingTools.tsx` | 머리 · 기능 셋 · 유틸리티 카드 셋. 카드는 유틸리티 홈과 같은 `molecules/ToolCard.tsx` 이고, 이름 · 설명 · 색은 앱 유틸리티 탭과 함께 쓰는 `packages/core/constants/tool-cards.ts` 다 |
 | `components/organisms/LandingNotices.tsx` · `LandingBanners.tsx` | 공지 세 칸 · 이벤트 · 캐시샵 배너([features/notice.md](./notice.md) 의 `## 웹`) |
 | `public/landing/` | 머리 그림 · 기능 그림 · 도구 그림 · 스토어 배지. 그린 크기의 2배 WebP 다 |
-| `boot.ts` | 첫 렌더에 한 번 하는 부팅(`bootWebOnce`). 포트를 꽂고, 쿼리 캐시를 탭이 보이는지에 잇고, 기기 변환과 게임 데이터를 연다. 금액 칸의 단위 · 드롭 연출 켜기 · 스케줄 관리 방법 · 오버 프레임 · 대표 캐릭터 모션 · 메이플 ID 이름을 미리 읽는다 |
-| `app/web-shell.tsx` | 잠금 창 · 로그인 층 · 토스트를 그리고 주소를 막는다. 로그인 층에 로그인 · 온보딩 · MVP 등급 묻는 창 · 인증 알림 창이 선다. 페이지가 접근을 읽는 `useWebSession` |
+| `boot.ts` | 첫 렌더에 한 번 하는 부팅(`bootWebOnce`). 포트를 꽂고, 쿼리 캐시를 탭이 보이는지에 잇고, 기기 변환과 게임 데이터를 연다. 금액 칸의 단위 · 드롭 연출 켜기 · 스케줄 관리 방법 · 오버 프레임 · 대표 캐릭터 모션 · 메이플 ID 이름 · 기록 시작일을 미리 읽는다 |
+| `app/web-shell.tsx` | 잠금 창 · 로그인 층 · 토스트를 그리고 주소를 막는다. 로그인 층에 로그인 · 온보딩 · MVP 등급 묻는 창 · 기록 시작일 묻는 창 · 인증 알림 창이 선다. 페이지가 접근을 읽는 `useWebSession` |
 | `navigation/access.ts` | 저장된 로그인과 진입 단계로 정하는 접근(`webAccessOf`), 주소마다 보낼 곳(`guardRoute`) |
 | `features/session/signed-in-boot.ts` · `storage/signed-in-mark.ts` | 로그인 표시를 남기고 지우는 `rememberWebAccess`, 표시가 있으면 `/` 를 그리기 전에 `/today` 로 보내는 머리 스크립트 `SIGNED_IN_BOOT_SCRIPT` |
 | `components/organisms/ServerMaintenanceLock.tsx` · `GameDataFailedLock.tsx` | 서버 점검 · 게임 데이터를 받지 못했을 때의 400 잠금 창 |
 | `components/organisms/ToastStack.tsx` | 토스트. 화면 위 가운데에 쌓이고 창보다 위에 선다 |
-| `app/onboarding/onboarding-host.tsx` | 온보딩 창 셋을 진입 단계와 core 에 잇는다. 캐릭터 설정을 세우기 전에 휴대폰 기록 먼저 올리기를 묻는다 |
+| `app/onboarding/onboarding-host.tsx` | 온보딩 창 넷을 진입 단계와 core 에 잇는다. 캐릭터 설정을 세우기 전에 휴대폰 기록 먼저 올리기를 묻는다 |
 | `components/organisms/PhoneFirstSyncWindow.tsx` | 휴대폰 기록 먼저 올리기 480 창 |
 | `packages/core/features/server-sync/phone-first-sync-guide.ts` · `packages/core/server/first-sync.ts` | 서버에 묻고 안내 창 · 캐릭터 설정 · 받기 가운데 무엇을 세울지 정한다 |
 | `components/organisms/OnboardingWindow.tsx` | 온보딩 창 틀(캐릭터 설정은 720 × 640, MVP 단계는 높이가 내용을 따르는 480)과 기다리는 창(`OnboardingWaitWindow`) |
@@ -83,8 +85,9 @@ signIn → characterSetup → mvpGrade → dataStartDate → ready
 | MVP 등급 확인 | `MvpGradeConfirm` | `다음` 으로 저장하고 `DataStartDate` 를 push. 기록 시작일 단계가 없으면 `시작하기` 로 저장하고 앱을 연다 | MVP 등급 고르기 |
 | 기록 시작일 | `DataStartDate` | `시작하기` 로 저장하고 앱을 연다 | 앞 단계. 앱을 다시 켜 이 단계부터 섰으면 캐릭터 설정 |
 
-- 기록 시작일 단계는 로그인 뒤 받기에서 서버의 기록 시작일이 온 사람에게는 서지 않는다. 다른 기기나 웹에서 이미 골랐다
-  (`features/settings.md` 의 `기록 시작일`). 받은 값이 없으면 이 기기에 앞 사람이 고른 값이 남아 있어도 선다. 화면은 제목 `기록을 시작할 날짜를 골라 주세요` · 설명 아래
+- 기록 시작일 단계는 이 기기에 기록 시작일이 이미 있으면 서지 않는다. 로그인 뒤 받기로 다른 기기나 웹에서 고른 값이 왔거나, 같은
+  사람이 이 기기에서 고른 값이다(`features/settings.md` 의 `기록 시작일`). 다른 사람으로 로그인하면 맞추는 설정을 기본값으로 돌려 앞
+  사람의 값이 남지 않는다(`foundation/server-sync.md` 의 `다른 사람으로 로그인`). 화면은 제목 `기록을 시작할 날짜를 골라 주세요` · 설명 아래
   `기록 시작일` 날짜 줄 하나이고, 처음 값은 18개월 하한이다. 설명은 `고른 날짜부터 넥슨 Open API의 기록을 불러와요. 보스 처치 기록은 최근 2주 치만 불러올 수 있어요. 날짜는 설정에서 바꿀 수 있어요.` 다.
 - 다섯 화면은 한 스택에 있어서 기기 뒤로가기와 헤더 줄의 뒤로가기 버튼이 모두 동작한다. 로그인 화면에는
   뒤로가기 버튼이 없다.

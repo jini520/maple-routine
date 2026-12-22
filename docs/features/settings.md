@@ -17,6 +17,9 @@ core 소스(`packages/core/`)
 | `lib/contact-mail.ts` | 문의 메일의 제목 · 본문 · 앱의 기기 정보 줄. 앱 문의 모달과 웹 문의 창이 같이 쓴다 |
 | `features/settings/cache-data-groups.ts` | 데이터 삭제 칸 다섯의 이름 · 건수 · 설명. 앱 데이터 삭제 확인과 웹 데이터 삭제 창이 같이 쓴다 |
 | `features/settings/account-copy.ts` | 로그아웃 · 계정 삭제 확인의 설명과 계정 삭제 · 데이터 삭제의 토스트 문구. 앱 화면과 웹 창이 같이 쓴다 |
+| `features/data-start-date/store.ts` · `choice.ts` · `copy.ts` | 기록 시작일 스토어(업데이트 뒤 묻기 · 적용) · 고를 수 있는 날을 읽는 훅 · 문구. 앱과 웹이 같이 쓴다 |
+| `storage/data-start-date.ts` | 기록 시작일 · 온보딩 대기 표시 · 가장 이른 손입력 |
+| `features/server-sync/pulled.ts` | 이번 실행에서 서버의 기록을 끝까지 받았는지. 업데이트 뒤 묻는 창이 이것을 기다린다 |
 
 앱 소스(`apps/mobile/src/`)
 
@@ -39,6 +42,9 @@ core 소스(`packages/core/`)
 | `app/settings/SettingsBarOrderScreen.tsx` | 하단 탭 순서 페이지. 카드마다 바 미리보기와 끄는 목록([[ADR-152]] 결정 4) |
 | `app/settings/SettingsActionBar.tsx` | 하위 페이지 아래에 고정하는 버튼 바. 캐릭터 관리 · 보스 관리 · 컨텐츠 관리의 `저장`, 테마 · 글자 크기 · 하단 탭 순서의 `적용` |
 | `app/settings/TrackingModeModal.tsx` · `TrackingModeSelector.tsx` | 스케줄 관리 방법 고르기 |
+| `app/data-start-date/DataStartDateRow.tsx` | 기록 시작일 날짜 줄. 누르면 달력이 열린다 |
+| `app/data-start-date/DataStartDateModal.tsx` | 설정의 기록 시작일 모달 |
+| `app/data-start-date/DataStartDateAskModal.tsx` · `DataStartDateHost.tsx` | 업데이트 뒤 기록 시작일을 묻는 모달과 그것을 띄우는 자리(`AppShell`) |
 | `app/settings/reload-tab-stores.ts` | 스케줄 관리 방법을 바꾼 뒤 컨텐츠 · 보스 · 수익 스토어를 차례로 다시 읽게 한다 |
 | `features/settings/cache-data.ts` · `storage/cache-data.ts` | 데이터 삭제 그룹 · 건수 · 삭제 · 다시 띄우기 |
 | `features/server-sync/clear.ts` | 데이터 삭제의 서버 쪽. 기록 그룹은 서버에서 먼저 지우고, 지운 뒤에만 기기에서 지운다 |
@@ -52,6 +58,8 @@ core 소스(`packages/core/`)
 | `components/templates/AppSettingsBody.tsx` | 설정 본문. 제목 줄의 ← 와 두 열의 카드 다섯 |
 | `components/organisms/ThemeModal.tsx` · `components/molecules/ThemeTile.tsx` | 테마 창. 오버 프레임 스위치와 라이트 · 다크 칸 |
 | `components/organisms/TrackingModeModal.tsx` | 스케줄 관리 방법 창 |
+| `components/organisms/DataStartDateModals.tsx` | 기록 시작일 날짜 줄 · 업데이트 뒤 묻는 창 · 설정 창 |
+| `app/data-start-date/data-start-date-host.tsx` | 업데이트 뒤 묻는 창을 띄우는 자리(`web-shell.tsx`) |
 | `components/organisms/AboutModal.tsx` | 앱 정보 및 계정 창 |
 | `components/organisms/AccountConfirms.tsx` | 로그아웃 확인 · 계정 삭제 확인 · 데이터 삭제 창 |
 | `components/organisms/CharacterManageModal.tsx` | 캐릭터 관리 창. 두 열은 온보딩 창과 같은 `CharacterSetupColumns` 다 |
@@ -86,7 +94,7 @@ core 소스(`packages/core/`)
 | 묻는 때 | 화면 |
 |---|---|
 | 새로 로그인 | 온보딩의 마지막 단계(`features/app-entry.md` 의 `온보딩 화면` · `온보딩 창`) |
-| 업데이트 뒤 처음 | 앱은 today 위 모달, 웹은 MVP 등급을 묻는 창과 같은 자리의 480 창. 온보딩 단계와 같은 제목 · 설명 · 날짜 줄에 `확인` 하나다. MVP 등급을 묻는 창이 함께 서야 하면 그 창이 먼저다 |
+| 업데이트 뒤 처음 | 앱은 today 위 모달, 웹은 MVP 등급을 묻는 창과 같은 자리의 480 창. 온보딩 단계와 같은 제목 · 설명 · 날짜 줄에 `확인` 하나다. 그 실행에서 서버의 기록을 끝까지 받은 뒤 값이 없을 때만 묻는다. 받기 전에 물으면 다른 기기에서 이미 고른 사람에게도 뜨기 때문이다. MVP 등급을 묻는 창이 함께 서야 하면 그 창이 먼저다 |
 | 언제든 | 설정의 `앱 데이터` 카드 맨 위 `기록 시작일` 행 |
 
 - 고를 수 있는 날은 18개월 하한(`historyFloorDateKey`)부터 이번 리셋 주의 목요일까지이고, 처음 값은 18개월 하한이다. 이번 주
@@ -94,7 +102,8 @@ core 소스(`packages/core/`)
   나뉘면 오늘 응답은 완료인데 기록은 숨은 줄이 생긴다.
 - 손으로 적은 기록이 있으면 그보다 뒤로는 고를 수 없다. 가계부 수입 · 지출 기록은 그 날짜까지, 드롭과 직접 완료는 그 기록의 날(드롭은
   짝인 처치의 잡은 날)이 든 리셋 주의 수요일까지다. 둘은 보스 기록이라 시작 주 목요일(아래)로 갈리기 때문이다. 손으로 적은 기록이
-  숨지 않게 하려는 것이다. 막힌 날은 달력에서 흐려지기만 하고 따로 알리지 않는다.
+  숨지 않게 하려는 것이다. 막힌 날은 달력에서 흐려지기만 하고 따로 알리지 않는다. 손으로 적은 기록이 18개월 하한보다
+  이르면 하한 하나만 고른다.
 - 강화 기록은 시작일부터 받는다.
 - 보스 처치는 스케줄러가 오늘−13일까지만 조회되어, 그보다 앞은 시작일과 상관없이 받을 수 없다. 그 13일 안에 시작일이 들 때만
   시작일이 든 리셋 주의 목요일(시작 주 목요일)부터 받고, 그 앞의 날짜로는 보스 처치 기록을 새로 만들지 않는다.
@@ -254,7 +263,7 @@ core 소스(`packages/core/`)
 | 테마 | 480 | `오버 프레임` 스위치 줄, `라이트` · `다크` 칸 둘, `적용`. 둘 다 지금과 같으면 `적용` 이 꺼진다 |
 | MVP 등급 | 480 | 제목 옆 FAQ 물음표, 메이플 ID 마다 지금 등급 한 줄과 `이력 N건 보기`, 맨 아래 `매주 등급 확인` 스위치. 이력 · 등급 변경 창은 `features/mvp-grade.md` 의 `## 웹` |
 | 스케줄 관리 방법 | 480 | 설명 한 줄, `자동` · `수동` 칸, `적용` · `취소`. 같은 값이면 `적용` 이 꺼지고, 바꾸는 동안에는 닫히지 않는다 |
-| 기록 시작일 | 480 | 달력 배지 · `기록 시작일` · 설명, 날짜 줄, `적용`. 고른 날이 지금 시작일과 같으면 `적용` 이 꺼진다 |
+| 기록 시작일 | 480 | 달력 배지 · `기록 시작일` · 설명, 날짜 줄, `적용` · `취소`. 고른 날이 지금 시작일과 같으면 `적용` 이 꺼진다 |
 | 앱 정보 및 계정 | 480 | `앱 정보` 에 현재 버전 · 개인정보 처리방침, `계정` 에 로그아웃 · 데이터 삭제 · 계정 삭제 |
 | 로그아웃 확인 | 400 | `로그아웃할까요?` · `로그아웃` |
 | 데이터 삭제 | 480 | 지울 칸 다섯을 고른다. 처음에는 아무것도 고르지 않는다. 큰 버튼이 `취소` 이고 `삭제` 는 아래 빨간 글자다 |

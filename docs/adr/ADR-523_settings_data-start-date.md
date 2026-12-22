@@ -1,7 +1,7 @@
 # ADR-523 기록 시작일
 
-> ⚪ 미구현
-> 관련 소스: `packages/core/storage/keys.ts` 의 `dataStartDate` · `packages/core/storage/server-sync-records.ts` 의 `SETTINGS` · `packages/core/storage/server-sync-pull-preferences.ts` · `packages/core/features/cashbook/range.ts`(강화 기록 조회 하한) · `packages/core/features/enhancement-history/collect.ts` · `packages/core/features/schedule-window/window.ts` · `packages/core/features/schedule-window/records.ts` · `packages/core/features/boss-profit/defeat-dates.ts`(스케줄러 조회 하한) · `packages/core/storage/boss-profit.ts`(화면이 읽는 보스 기록) · `packages/core/features/cashbook/records.ts`(가계부 줄) · `packages/core/features/app-entry/stage.ts` · `packages/core/features/app-entry/store.ts` · 앱 `apps/mobile/src/app/mvp-grade/MvpGradeOnboarding.tsx` · 웹 `apps/web/src/app/onboarding/onboarding-host.tsx` · 웹 `apps/web/src/app/settings/app/` · 서버 `account_settings.data_start_date`
+> 🟢 유효
+> 관련 소스: `packages/core/storage/data-start-date.ts`(시작일 · 가장 이른 손입력) · `packages/core/storage/keys.ts` 의 `dataStartDate` · `dataStartOnboardingPending` · `packages/core/storage/server-sync-records.ts` 의 `SETTINGS` · `packages/core/storage/server-sync-pull-preferences.ts` · `packages/core/features/data-start-date/`(스토어 · 고르기 · 문구) · `packages/core/features/server-sync/pulled.ts` · `packages/core/features/cashbook/range.ts`(하한과 고를 수 있는 날) · `packages/core/features/enhancement-history/collect.ts` · `packages/core/lib/boss/boss-profit-period.ts`(스케줄러 조회 하한) · `packages/core/features/schedule-window/window.ts` · `packages/core/features/schedule-window/records.ts` · `packages/core/features/boss-profit/defeat-dates.ts` · `packages/core/storage/boss-periods.ts`(숨는 기간의 조건) · `packages/core/storage/boss-profit.ts`(화면이 읽는 보스 기록) · `packages/core/features/cashbook/records.ts`(가계부 줄) · `packages/core/features/app-entry/stage.ts` · `packages/core/features/app-entry/store.ts` · 앱 `apps/mobile/src/app/data-start-date/` · `apps/mobile/src/app/mvp-grade/MvpGradeOnboarding.tsx` · 웹 `apps/web/src/components/organisms/DataStartDateModals.tsx` · `apps/web/src/app/data-start-date/` · `apps/web/src/app/onboarding/onboarding-host.tsx` · `apps/web/src/app/settings/app/` · 서버 `account_settings.data_start_date`
 
 ## 배경
 
@@ -42,10 +42,15 @@
 아래에서 시작일이 든 리셋 주의 목요일(`resetWeekStartOf(시작일)`)을 **시작 주 목요일**이라 부른다. 시작일이 2026-12-15(화)이면 시작 주
 목요일은 2026-12-10 이다.
 
-- 강화 기록의 조회 하한은 시작일과 18개월 하한 가운데 늦은 날이다. 가계부와 통계가 받는 범위(`apiWindowRange`), 이관이 지운 날을 다시
-  받는 일, 다시 매기기가 모두 이 하한을 쓴다. 고른 날을 주에 맞추지 않는다(사용자 선택 2026-12-21).
-- 스케줄러의 조회 하한은 시작 주 목요일 · 오늘−13일 · `MIN_SCHEDULER_DATE` 가운데 가장 늦은 날이다. 13일 창과 처치 날짜 찾기가 이
-  하한을 쓴다. 스케줄러는 원래 오늘−13일까지만 조회되므로, 시작일이 이 하한을 바꾸는 것은 최근 2주 안의 날을 고른 때뿐이다.
+- 강화 기록의 조회 하한은 시작일과 18개월 하한 가운데 늦은 날이다(`dataStartFloorDateKey`). 고른 날을 주에 맞추지 않는다(사용자 선택
+  2026-12-21). 한 회차가 부를 날을 정할 때(`planRound`) 가계부와 통계가 알린 범위(`apiWindowRange`)의 날, 이관이 지운 날을 다시 받는
+  일, 다시 매기기가 모두 이 하한 앞의 날을 뺀다.
+- 이관이 지운 날 가운데 시작일 앞의 날은 받지 않고 목록에서 지우지도 않는다. 시작일을 다시 앞당기면 받는다. 18개월 하한 앞의 날은
+  받을 수 없어 지금처럼 지운다(Claude 가 정함 2026-12-22).
+- 다시 매기기는 하한 앞의 날을 건너뛰고 지나간다. 진행을 날짜 하나(`doneThroughDate`)로 적어서 건너뛴 날만 남겨 둘 수 없기 때문이다.
+  그래서 시작일을 늦춘 동안 다시 매기기가 지나간 날은 시작일을 다시 앞당겨도 다시 매기지 않는다(Claude 가 정함 2026-12-22).
+- 스케줄러의 조회 하한은 시작 주 목요일 · 오늘−13일 · `MIN_SCHEDULER_DATE` 가운데 가장 늦은 날이다(`schedulerFloorDateKey`). 13일
+  창과 처치 날짜 찾기가 이 하한을 쓴다. 스케줄러는 원래 오늘−13일까지만 조회되므로, 시작일이 이 하한을 바꾸는 것은 최근 2주 안의 날을 고른 때뿐이다.
 - 스케줄러를 주에 맞추는 이유는 보스 기록이 리셋 주(목요일 시작)와 달 단위이기 때문이다. 주 중간부터 부르면 그 주의 앞 처치일을 모른다.
   그러면 같은 처치가 서버에 실제 날짜가 있는 기존 사용자에게는 숨고, 새로 시작한 사용자에게는 시작일로 적혀 보인다.
 - 시작 주 목요일 앞의 날짜로는 보스 처치 기록을 새로 만들지 않는다. 다른 조회가 받아 둔 그 날의 응답이 기기에 있어도 그렇다. 숨기기만
@@ -71,7 +76,7 @@
 - 손으로 적은 기록을 숨기면, 숨긴 사냥 기록으로 보관한 조각 · 코어 가운데 쓰지 않은 개수를 보유에서 다시 세야 한다. 그래서 숨기지
   않고 시작일 앞에 놓이지 않게 막는다(사용자 지정 2026-12-22).
 - 보스 기록(자동 처치 · 직접 완료 · 드롭)은 시작 주 목요일 앞의 기간이면 숨고, 강화 합계는 날짜가 시작일 앞이면 숨는다. 가계부 · 통계 ·
-  거래 내역 · 드롭 기록 · 인벤토리에서도 보스 기록은 시작 주 목요일로 가른다(사용자 선택 2026-12-22). 받는 범위와 보이는 범위가
+  거래 내역 · 드롭 기록에서도 보스 기록은 시작 주 목요일로 가른다(사용자 선택 2026-12-22). 받는 범위와 보이는 범위가
   같아지기 때문이다. 스케줄러는 시작 주 목요일부터, 강화 기록은 시작일부터 받는다(결정 3). 결정 4 로 시작 주 목요일에 보이는 월간
   보스도 가계부의 그 날에 선다.
 - 드롭은 어느 화면에서나 짝인 처치와 함께 숨고 함께 보인다. 결정 10 으로 드롭을 적은 처치는 숨지 않는다.
@@ -89,6 +94,9 @@
   수 없다(사용자 선택 2026-12-22). 월간 보기에서 시작 주 목요일이 든 달의 그 목요일 앞 날이 그렇다. 이미 있는 모양이라 새 부품이 필요
   없고, 볼 기록도 적을 기록도 없는 날임이 보인다.
 - 숨기기는 화면이 읽을 때만 건다. 기기 DB 와 서버의 줄은 지우지도 고치지도 않는다.
+  - 화면이 읽는 보스 기록 조회는 시작 주 목요일을 인자(`startWeekKey`)로 받아 거른다. 주지 않으면 거르지 않는다. 기록을 적거나
+    판정하는 쪽은 주지 않는다. 숨긴 기록도 봐야 같은 처치를 두 번 적지 않기 때문이다(Claude 가 정함 2026-12-22).
+  - 시작일이 바뀌면 보스 · 드롭 · 강화 기록 판을 올린다. 이미 열린 화면은 판이 올라야 다시 읽기 때문이다(Claude 가 정함 2026-12-22).
   - 고아 드롭 정리(`sweepOrphanDrops`) · 결정석 한도 판정 · 처치 날짜 찾기 · 서버 보내기는 숨긴 기록도 본다. 숨긴 기록을 빼고 고아 드롭을
     판정하면 그 드롭이 지워진다.
   - 보스 수익 기간 화면의 이전 화살표는 보이는 기록이 있는 기간으로 간다. 숨긴 기록만 있는 기간은 건너뛰므로 빈 기간을 그리는 새 상태가
@@ -97,6 +105,7 @@
   가 아니다. 조회할 수 없는 주가 아니라 기록하지 않기로 한 주이기 때문이다.
 - 인벤토리의 개수와 통계의 보유 조각은 지금처럼 센다. 보유를 만드는 기록(사냥 · 구매 · 넣기 · 판매 · 헥사 강화)은 모두 손으로 적은
   기록이라 숨지 않기 때문이다. 조각 장부(`readFragmentMoves`)에는 보스 기록이 들지 않는다.
+- 인벤토리의 값을 매길 드롭도 거르지 않는다. 결정 10 으로 드롭은 숨는 기간에 놓이지 않기 때문이다(Claude 가 정함 2026-12-22).
 - MVP 등급 이력은 숨기지 않는다. 시작일 앞에 시작한 등급이 시작일 뒤 기록의 수수료를 정하므로, 숨기면 시작일에 등급이 없는 것처럼
   보이기 때문이다(Claude 가 정함 2026-12-21).
 
@@ -113,9 +122,14 @@
 
 - 진입 단계는 `signIn → characterSetup → mvpGrade → dataStartDate → ready` 다. MVP 등급 단계를 건너뛰는 사람은 캐릭터 설정 바로 다음에 선다.
 - MVP 등급 확인 단계의 `시작하기` 는 `다음` 이 되고, 이 단계가 `시작하기` 를 쓴다. 앱과 웹이 같다.
-- MVP 등급 확인의 `다음` 이 MVP 등급을 저장하고 이 단계로 넘어간다. MVP 대기 표시를 끄고 이 단계의 대기 표시
-  (Preferences `dataStartOnboardingPending`)를 켠 뒤 화면을 민다. 그래서 이 단계에서 앱이 꺼지면 다시 켤 때 이 단계부터 선다. MVP 등급은
-  이미 저장했기 때문이다. 뒤로 가서 다시 `다음` 을 눌러도 같은 저장이라 결과가 같다(Claude 가 정함 2026-12-21).
+- MVP 등급 확인의 `다음` 이 MVP 등급을 저장하고 이 단계로 넘어간다. 이 단계의 대기 표시(Preferences `dataStartOnboardingPending`)를
+  켜고 MVP 대기 표시를 끈 뒤 화면을 민다. 둘 다 꺼진 사이에 앱이 꺼지면 다음에 켤 때 이 단계를 건너뛰기 때문이다. 그래서 이 단계에서
+  앱이 꺼지면 다시 켤 때 이 단계부터 선다. MVP 등급은 이미 저장했기 때문이다. 뒤로 가서 다시 `다음` 을 눌러도 같은 저장이라 결과가
+  같다(Claude 가 정함 2026-12-21).
+- 이 단계에서 꺼진 뒤 다시 켜면 앱은 로그인 · 캐릭터 설정 · 기록 시작일 화면을 쌓고, 웹은 이 단계부터 연다. MVP 등급 화면은 쌓지
+  않는다. 등급은 이미 저장했고 그 단계의 대기 표시도 꺼져 있기 때문이다(Claude 가 정함 2026-12-22).
+- 웹에서 이 단계의 뒤로는 MVP 등급 확인이다. 그 단계를 건너뛰었거나 페이지를 다시 열어 이 단계부터 섰으면 캐릭터 설정이다(Claude 가
+  정함 2026-12-22).
 - 화면은 제목 · 설명 아래 날짜 줄 하나다. 누르면 달력이 열린다. FAQ 버튼은 두지 않는다(사용자 선택 2026-12-21).
 - 제목은 `기록을 시작할 날짜를 골라 주세요`, 설명은 `고른 날짜부터 넥슨 Open API의 기록을 불러와요. 보스 처치 기록은 최근 2주 치만 불러올 수 있어요. 날짜는 설정에서 바꿀 수 있어요.`, 날짜 줄 이름은 `기록 시작일` 이다(사용자 선택 2026-12-22).
   설명의 둘째 문장은 고른 날이 2주보다 이르면 보스 처치가 그 날부터 오지 않는 것을 미리 알린다.
@@ -123,12 +137,13 @@
   가를 수 없기 때문이다. 기존 사용자는 결정 8 의 창으로 묻는다.
 - 로그인 뒤 받기에서 서버 값이 온 사람(다른 기기나 웹에서 이미 고른 사람)에게는 묻지 않는다. 그때는 앞 단계가 마지막이라 그 버튼이
   지금처럼 `시작하기` 다. 마지막 단계가 `시작하기` 를 쓰기 때문이다(Claude 가 정함 2026-12-21).
-- 이 기기에 남은 값만으로는 건너뛰지 않는다. 다른 사람이 로그인해도 앞 사람의 설정은 기기에 남는다(`foundation/server-sync.md` 의
-  `주인의 기록 비우기`). 남은 값으로 건너뛰면 앞 사람이 고른 날이 새 사람의 기록을 숨긴다. 받은 값이 없으면 묻고, 고른 값으로 덮는다.
+- 이 기기에 값이 있으면 묻지 않는다. 다른 사람으로 로그인하면 맞추는 설정을 기본값으로 돌려 키를 지우므로(`foundation/server-sync.md`
+  의 `다른 사람으로 로그인`), 남은 값은 같은 사람이 고른 것이다(Claude 가 정함 2026-12-22).
 
 ### 결정 8. 이미 로그인해 둔 기기는 업데이트 뒤 처음 열 때 today 위 창으로 한 번 묻는다 (사용자 선택 2026-12-21)
 
-- 값이 없을 때만 묻는다. 서버 값을 받은 뒤에 판단해서, 다른 기기에서 이미 고른 사람에게는 띄우지 않는다.
+- 값이 없을 때만 묻는다. 이번 실행에서 받기가 `hasMore` 가 꺼질 때까지 간 뒤(`markServerPulledToEnd`) 판단해서, 다른 기기에서 이미
+  고른 사람에게는 띄우지 않는다. 받기 전에 물으면 그 답이 서버 값을 덮는다(Claude 가 정함 2026-12-22).
 - 창은 온보딩 단계와 같은 제목 · 설명 · 날짜 줄이고 버튼 `확인` 하나로 닫는다(사용자 선택 2026-12-22). 기본값이 18개월 하한이라
   그대로 닫으면 보이는 기록이 바뀌지 않는다.
 - MVP 등급을 묻는 창과 같이 서야 하면 MVP 등급 창을 먼저 띄운다. 온보딩의 차례와 같게 하려는 것이다(Claude 가 정함 2026-12-21).
@@ -138,7 +153,7 @@
 - 행은 이름 `기록 시작일` 과 지금 시작일(연도 포함)을 보인다. 누르면 날짜 줄과 설명이 든 창이 열리고 `적용` 으로 바꾼다. 설명은
   `날짜를 늦추면 그 앞에 불러온 기록을 숨겨요. 지우지 않아서 다시 앞당기면 보여요.` 다(사용자 선택 2026-12-22).
 - 고른 날이 지금 시작일과 같으면 `적용` 이 꺼진다. 스케줄 관리 방법 창 · 테마 창과 같다(Claude 가 정함 2026-12-21).
-- 웹은 설정 페이지의 `앱 데이터` 섹션 맨 위 행이고, 누르면 같은 창이 열린다.
+- 웹은 설정 페이지의 `앱 데이터` 섹션 맨 위 행이고, 누르면 같은 창이 열린다. 웹 창은 `적용` 아래에 `취소` 를 둔다.
 
 ### 결정 10. 시작일은 가장 이른 손입력의 날 뒤로 옮길 수 없다 (사용자 지정 2026-12-22)
 
@@ -147,6 +162,7 @@
 
 - 고를 수 있는 가장 늦은 날은 이번 주 목요일(결정 2)과 가장 이른 손입력의 날 가운데 이른 날이다. 온보딩 단계 · 업데이트 뒤 창 · 설정
   창이 모두 같다. 앞당기는 쪽은 막지 않는다.
+- 가장 이른 손입력이 18개월 하한보다 이르면 하한 하나만 고른다. 하한보다 이른 날은 고를 수 없기 때문이다(Claude 가 정함 2026-12-22).
 - 이 기능은 앱을 쓰기 시작한 날부터의 기록만 보려는 사람을 위한 것이다. 적어 둔 기록보다 뒤로 옮길 사람은 없다고 본다(사용자
   2026-12-22).
 - 막으면 숨는 것이 넥슨에서 받은 기록뿐이라, 손으로 적은 기록으로 만든 보관 개수가 꼬이지 않는다(결정 5).
@@ -163,19 +179,28 @@
 
 | 테스트 | 확인하는 것 |
 | --- | --- |
-| `packages/core/features/cashbook/__tests__/range.spec.ts` | 결정 2 · 3 · 10: 고를 수 있는 날의 끝이 18개월 하한과 이번 주 목요일인지, 가계부 기록이 그보다 이르면 그 날이, 드롭 · 직접 완료가 이르면 그 리셋 주의 수요일이 끝인지, 강화 기록 조회 범위가 시작일 앞으로 내려가지 않는지, 시작일이 하한보다 이르면 하한을 쓰는지 본다 |
-| `packages/core/features/schedule-window/__tests__/window.spec.ts` | 결정 3: 시작 주 목요일 앞의 날을 창에 넣지 않는지, 오늘−13일이 더 늦으면 그것을 쓰는지 본다 |
+| `packages/core/features/cashbook/__tests__/range.spec.ts` | 결정 2 · 3 · 5 · 10: 손입력이 없으면 18개월 하한부터 이번 주 목요일까지 고르는지, 가계부 기록이 이르면 그 날이, 드롭 · 직접 완료가 이르면 그 리셋 주의 수요일이 끝인지, 손입력이 하한보다 이르면 하한 하나만 고르는지, 강화 기록 하한은 시작일이고 보는 자리의 가장 이른 날 · 달 · 주는 시작 주 목요일에서 오는지, 시작일이 하한보다 이르거나 없으면 하한을 쓰는지 본다 |
+| `packages/core/features/enhancement-history/__tests__/collect.spec.ts` | 결정 3: 강화 기록 회차가 시작일 앞의 날을 부르지 않는지, 이관이 지운 날 가운데 시작일 앞의 날은 받지 않고 지우지도 않는지 본다 |
+| `packages/core/features/schedule-window/__tests__/window.spec.ts` | 결정 3: 시작 주 목요일 앞의 날을 창에 넣지 않는지, 오늘−13일이 더 늦으면 창 그대로인지 본다 |
 | `packages/core/features/schedule-window/__tests__/records.spec.ts` | 결정 3: 받아 둔 응답이 있어도 시작 주 목요일 앞의 날짜로 보스 기록을 만들지 않는지 본다 |
-| `packages/core/features/boss-profit/__tests__/defeat-dates.spec.ts` | 결정 4 · 6: 시작 주 목요일 앞에 잡은 월간 보스를 그 목요일로 적는지, 하한을 앞당기면 옛 목요일로 적힌 기록을 다시 캐고 실제로 그날 잡은 기록은 두는지 본다 |
-| `packages/core/storage/__tests__/boss-profit.spec.ts` | 결정 4 · 5: 화면이 읽는 보스 기록에서 시작 주 목요일 앞 기간의 자동 기록과 직접 완료가 함께 빠지는지, 그 달의 월간 기록 날짜가 시작 주 목요일로 읽히는지, 고아 드롭 정리 · 결정석 한도 판정이 읽는 기록에는 숨긴 기록도 드는지 본다 |
-| `packages/core/features/cashbook/__tests__/records.spec.ts` | 결정 5: 시작일 앞의 강화 합계(보정한 줄 포함)가 가계부 줄에서 빠지는지 본다 |
-| `packages/core/features/boss-profit/__tests__/period-navigation.spec.ts` | 결정 5: 숨긴 기록만 있는 기간을 이전 화살표가 건너뛰는지 본다 |
-| `packages/core/features/boss-profit/__tests__/period-snapshot.spec.ts` | 결정 5: 월간 탭에서 시작 주 목요일 앞의 주가 13일보다 오래된 주여도 `기간 외` 상태인지 본다 |
-| `packages/core/features/app-entry/__tests__/stage.spec.ts` · `store.spec.ts` | 결정 7: MVP 등급 단계 뒤, MVP 를 건너뛰면 캐릭터 설정 뒤에 이 단계가 서는지, MVP 확인의 저장이 이 단계의 대기 표시를 켜는지, 대기 표시로 되살리는지, 서버 값이 온 사람은 건너뛰고 앞 단계가 앱을 여는지 본다 |
+| `packages/core/features/boss-profit/__tests__/defeat-dates.spec.ts` | 결정 4 · 6: 시작 주 목요일부터 묻고 그 앞에 잡은 월간 보스를 그 목요일로 적는지, 하한을 앞당기면 옛 목요일로 적힌 자동 기록의 날짜를 비워 다시 캐게 하는지, 늦추거나 하한이 그대로면 아무것도 비우지 않는지 본다 |
+| `packages/core/storage/__tests__/boss-profit.spec.ts` | 결정 4 · 5: 시작 주 목요일을 주면 그 앞 기간의 자동 처치와 직접 완료가 빠지고 그 달의 월간 보스가 그 목요일로 읽히는지, 날짜 범위 읽기 · 이전 기간 찾기 · 월간 처치일 · 기록이 있는 주도 그 앞을 보지 않는지, 주지 않으면 숨긴 기록도 제 날짜로 모두 읽는지 본다 |
+| `packages/core/features/cashbook/__tests__/records.spec.ts` · `week-crystal.spec.ts` | 결정 5: 시작일 앞의 강화 합계(보정한 줄 포함)가 가계부 줄에서 빠지는지, 가계부 줄과 주간 결정석이 보스 기록을 시작 주 목요일을 주어 읽는지 본다 |
+| `packages/core/features/boss-profit/__tests__/drop-history-query.spec.ts` | 결정 5: 드롭 기록이 시작 주 목요일 앞 기간의 드롭을 담지 않는지 본다 |
+| `packages/core/features/boss-profit/__tests__/period-navigation.spec.ts` | 결정 5: 이전 기간과 월간 처치일을 시작 주 목요일 뒤에서만 찾아, 숨긴 기록만 있는 기간을 이전 화살표가 건너뛰는지 본다 |
+| `packages/core/features/boss-profit/__tests__/period-snapshot.spec.ts` | 결정 5: 월간 탭에서 시작 주 목요일 앞의 주가 13일보다 오래된 주여도 기록 금액 없이 `기간 외` 상태인지 본다 |
+| `packages/core/features/app-entry/__tests__/stage.spec.ts` · `store.spec.ts` | 결정 7: MVP 등급 단계 뒤, MVP 를 건너뛰면 캐릭터 설정 뒤에 이 단계가 서는지, MVP 확인의 저장이 이 단계의 대기 표시를 켜는지, 대기 표시로 되살리고 MVP 표시가 남았으면 그 단계가 먼저인지, 서버 값이 온 사람은 건너뛰고 앞 단계가 앱을 여는지 본다 |
+| `packages/core/features/data-start-date/__tests__/store.spec.ts` | 결정 5 · 6 · 8: 받기를 끝까지 마치기 전에는 묻지 않고 마친 뒤 값이 없을 때만 묻는지, 앞당길 때만 처치일을 다시 캐게 하는지, 시작일이 바뀔 때만 보스 · 드롭 · 강화 기록 판을 올리는지 본다 |
 | `packages/core/storage/__tests__/data-start-date.spec.ts` | 결정 1 · 10: 날짜 꼴이 아닌 값을 없는 값으로 읽는지, 저장하면 서버로 보낼 설정 칸이 대기에 드는지, 서버에서 받은 값을 기기 키에 적는지, 가장 이른 손입력을 가계부 기록 · 드롭 · 직접 완료에서 읽고 드롭이 없는 자동 처치는 세지 않는지 본다 |
+| `apps/mobile/src/app/data-start-date/__tests__/DataStartDate.test.tsx` | 결정 7 · 8 · 9 · 10: 온보딩 화면의 기본값이 18개월 하한이고 `시작하기` 가 고른 날로 끝내는지, 손입력 뒤의 날이 흐리게 막히는지, 업데이트 뒤 창이 받기를 마친 뒤에만 MVP 등급 창 뒤에 서는지, 설정 창의 `적용` 이 같은 날이면 꺼지는지 본다 |
+| `apps/mobile/src/app/mvp-grade/__tests__/MvpGradeOnboarding.test.tsx` · `apps/mobile/src/app/character-setup/__tests__/CharacterSetupScreen.test.tsx` · `apps/mobile/src/navigation/__tests__/RootNavigator.test.tsx` | 결정 7: MVP 확인의 `다음` 과 캐릭터 설정의 계속하기가 기록 시작일 화면을 미는지, 이 단계로 부팅하면 로그인 · 캐릭터 설정 · 기록 시작일이 쌓이는지 본다 |
+| `apps/mobile/src/app/cashbook/__tests__/CashbookScreen.test.tsx` · `apps/mobile/src/app/stats/__tests__/StatsScreen.test.tsx` | 결정 5: 주간 · 월간이 시작 주와 그 달까지만 가는지, 그 앞의 달력 칸이 흐리게 막히는지, 시작 주 목요일과 시작일 사이에서 연 시트가 시작일로 서는지, 기억한 누적 시작 날짜가 이르면 시작 주 목요일부터 보이는지 본다 |
+| `apps/web/src/components/organisms/__tests__/settings.test.tsx` | 결정 8 · 9: `앱 데이터` 섹션 맨 위 행이 시작일을 연도와 함께 보이는지, 설정 창이 늦추면 숨긴다고 알리고 같은 날이면 `적용` 을 끄는지, 업데이트 뒤 창이 온보딩과 같은 제목 · 설명에 `확인` 하나인지 본다 |
 
 ## 번호 기록
 
 - ADR-523 (2026-12-21): 처음 작성(#1696). 사용자가 기본값과 고를 수 있는 범위, 기존 사용자에게 한 번 묻는 것, 시작일 앞의 넥슨 기록을 숨기고 손입력은 그 앞에 놓이지 않게 가장 이른 손입력 뒤로 시작일을 못 옮기게 막는 것,
   후보 자격 판정과 빈 섹션 채우기를 그대로 부르는 것, 온보딩 단계의 자리와 모양, 설정 행, 최근 13일 안에서 스케줄러를 시작 주 목요일부터 부르는 것,
-  그 달의 월간 보스를 시작 주 목요일에 잡은 것으로 보이는 것, 드롭 · 직접 완료도 손입력으로 세는 것, 주차 줄의 `기간 외`, 문구, 보스 수익 기간 화면에서 숨긴 처치의 드롭을 함께 숨기는 것을 골랐다
+  그 달의 월간 보스를 시작 주 목요일에 잡은 것으로 보이는 것, 드롭 · 직접 완료도 손입력으로 세는 것, 주차 줄의 `기간 외`, 문구, 보스 수익 기간 화면에서 숨긴 처치의 드롭을 함께 숨기는 것을 골랐다.
+  구현하며 Claude 가 이관이 지운 날과 다시 매기기의 시작일 처리, 화면이 읽는 조회만 거르는 것, 바뀌면 기록 판을 올리는 것, 인벤토리의 드롭을 거르지 않는 것,
+  되살릴 때의 화면과 웹의 뒤로, 남은 값이 있으면 묻지 않는 것, 받기를 끝까지 마친 뒤 묻는 것, 손입력이 하한보다 이를 때를 정했다(2026-12-22)
