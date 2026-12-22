@@ -309,7 +309,7 @@ const MODALS: readonly Scene[] = [
   windowScene('EntryModal · 웹 · 체크리스트 준비 중', 720, 720, CHECKLIST_WAIT),
   windowScene('EntryModal · 웹 · MVP 등급 고르기', 480, 713, () => <MvpPickScene />),
   windowScene('EntryModal · 웹 · MVP 등급 확인', 480, 668, () => <MvpConfirmScene asksDataStartDate />),
-  windowScene('EntryModal · 웹 · 기록 시작일', 480, 290, () => <DataStartScene />),
+  windowScene('EntryModal · 웹 · 기록 시작일', 480, 328, () => <DataStartScene />),
   windowScene('EntryModal · 웹 · 서버 점검', 400, 219, MAINTENANCE),
   windowScene('EntryModal · 웹 · 게임 데이터 받지 못함', 400, 250, GAME_DATA_FAILED),
   windowScene('EntryModal · 웹 · 넥슨 로그인 마무리', 480, 504, () => <NexonFinishingWindow />),

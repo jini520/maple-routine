@@ -358,7 +358,7 @@ const MODALS: readonly Scene[] = [
   windowScene('MoreModal · 웹 · 앱 정보 및 계정', 480, 499, ABOUT),
   windowScene('MoreModal · 웹 · 테마', 480, 405, THEME),
   windowScene('MoreModal · 웹 · 스케줄 관리 방법', 480, 470, TRACKING),
-  windowScene('MoreModal · 웹 · 기록 시작일', 480, 330, DATA_START_SETTINGS),
+  windowScene('MoreModal · 웹 · 기록 시작일', 480, 366, DATA_START_SETTINGS),
   windowScene('MoreModal · 웹 · 로그아웃 확인', 400, 233, SIGN_OUT),
   windowScene('MoreModal · 웹 · 계정 관리', 480, 434, ACCOUNT_MANAGE),
   windowScene('MoreModal · 웹 · 계정 설정', 480, 469, ACCOUNT_SETTINGS),
@@ -376,7 +376,7 @@ const MODALS: readonly Scene[] = [
   withFaq('MoreModal · 웹 · MVP 등급 · FAQ · 2', 480, 670, MVP_GRADE),
   windowScene('MvpAskModal · 웹 · 새 메이플 ID', 480, 464, MVP_ASK_NEW),
   windowScene('MvpAskModal · 웹 · 주간 확인', 480, 633, MVP_ASK_WEEKLY),
-  windowScene('DataStartAskModal · 웹', 480, 350, DATA_START_ASK),
+  windowScene('DataStartAskModal · 웹', 480, 308, DATA_START_ASK),
 ]
 
 export const page: CanvasPage = {
@@ -427,7 +427,7 @@ export const page: CanvasPage = {
       ]),
     ],
     [board('web-settings-mvp-ask', 'MVP 등급 묻는 창', [windowScene('새 메이플 ID', 480, 464, MVP_ASK_NEW), windowScene('주간 확인', 480, 633, MVP_ASK_WEEKLY)])],
-    [board('web-settings-data-start-ask', '기록 시작일 묻는 창 · 업데이트 뒤 서버를 받으면 한 번', [windowScene('기록 시작일', 480, 350, DATA_START_ASK)])],
+    [board('web-settings-data-start-ask', '기록 시작일 묻는 창 · 업데이트 뒤 서버를 받으면 한 번', [windowScene('기록 시작일', 480, 308, DATA_START_ASK)])],
     [
       board('web-settings-mvp-change', 'MVP 등급 변경 · 작업 창', [
         windowScene('등급 변경', 480, 392, () => (

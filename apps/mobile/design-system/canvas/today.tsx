@@ -490,7 +490,7 @@ const LAYER_ITEMS: readonly PartItem[] = [
       initialGrades: { [DEMO_MAPLE_ID]: 'black' },
     }),
   ),
-  layer('DataStartDateAskModal', 320, () => (
+  layer('DataStartDateAskModal', 324, () => (
     <DataStartDateAskModal
       scene={{ selected: historyFloorDateKey('2026-11-26'), range: dataStartChoiceRange('2026-11-26', { cashbookDateKey: null, bossDateKey: null }) }}
     />

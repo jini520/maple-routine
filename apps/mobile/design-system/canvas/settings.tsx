@@ -333,7 +333,7 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('SettingsAccountsScreen · NoticeModal · 이미 등록된 키', 228, () => <ReplaceExistingKeyNotice label={SUB_KEY_ACCOUNT.label} />),
   layer('ContactModal', 302, () => <ContactModal onClose={noop} />),
   layer('TrackingModeModal', 464, () => <TrackingModeModal mode="auto" onClose={noop} />),
-  layer('DataStartDateModal', 300, () => (
+  layer('DataStartDateModal', 307, () => (
     <DataStartDateModal onClose={noop} current={DATA_START_DATE} scene={{ selected: DATA_START_DATE, range: APP_SETTINGS.dataStartRange }} />
   )),
   layer('UnregistrableKeyModal · 개발 단계 키', 356, () => <UnregistrableKeyModal reason="developmentStage" onClose={noop} />),
