@@ -14,8 +14,11 @@ function item(id: string, itemKey: string, itemKindKey: string, remaining: numbe
 
 const faceOf = (accountId: string): string | null => ({ 'maple-a': 'ocid-a', 'maple-b': 'ocid-b' })[accountId] ?? null
 
-const MAIN: HuntOwner = { key: 'maple-a/scania', faceOcid: 'ocid-a', ocids: ['ocid-a'] }
-const SUB: HuntOwner = { key: 'maple-b/scania', faceOcid: 'ocid-b', ocids: ['ocid-b'] }
+/** 드롭을 가진 캐릭터의 칸에 보일 얼굴. `ocid-gone` 은 캐릭터 관리에서 뺀 캐릭터이고, `ocid-lost` 는 대표 캐릭터를 정할 수 없는 뺀 캐릭터다 */
+const dropFaceOf = (ocid: string): string | null => ({ 'ocid-a': 'ocid-a', 'ocid-b': 'ocid-b', 'ocid-gone': 'ocid-a' })[ocid] ?? null
+
+const MAIN: HuntOwner = { key: 'maple-a/scania', faceOcid: 'ocid-a', ocids: ['ocid-a'], untracked: [] }
+const SUB: HuntOwner = { key: 'maple-b/scania', faceOcid: 'ocid-b', ocids: ['ocid-b'], untracked: [] }
 
 describe('buildInventoryCells', () => {
   it('보스 드롭은 드롭 하나가 칸 하나이고 드롭을 가진 캐릭터의 얼굴이 선다', () => {
@@ -24,6 +27,7 @@ describe('buildInventoryCells', () => {
       hunts: [],
       items: [],
       faceOf,
+      dropFaceOf,
     })
 
     expect(cells.map((cell) => [cell.kind, cell.faceOcid])).toEqual([
@@ -32,12 +36,26 @@ describe('buildInventoryCells', () => {
     ])
   })
 
+  // 인벤토리에서 캐릭터는 어느 창고의 아이템인지 보이는 표시다. 보일 대표 캐릭터가 없으면 그 월드의 캐릭터를 다시 관리할 때까지 서지 않는다.
+  it('캐릭터 관리에서 뺀 캐릭터의 드롭은 대표 캐릭터의 얼굴로 서고, 얼굴을 정할 수 없는 드롭과 넣은 아이템은 칸이 되지 않는다', () => {
+    const cells = buildInventoryCells({
+      pendingDrops: [drop('d1', 'stone', 'consumable', 'ocid-gone'), drop('d2', 'stone', 'consumable', 'ocid-lost')],
+      hunts: [],
+      items: [item('i1', 'stone', 'consumable', 1, 'maple-c')],
+      faceOf,
+      dropFaceOf,
+    })
+
+    expect(cells.map((cell) => [cell.kind, cell.kind === 'drop' ? cell.drop.ocid : null, cell.faceOcid])).toEqual([['drop', 'ocid-gone', 'ocid-a']])
+  })
+
   it('넣은 아이템은 메이플 ID · 월드마다 칸이 따로 서고 그 주인의 대표 얼굴이 선다', () => {
     const cells = buildInventoryCells({
       pendingDrops: [],
       hunts: [],
       items: [item('i1', 'stone', 'consumable', 1, 'maple-a'), item('i2', 'stone', 'consumable', 1, 'maple-b')],
       faceOf,
+      dropFaceOf,
     })
 
     expect(cells.map((cell) => [cell.kind, cell.count, cell.faceOcid])).toEqual([
@@ -53,6 +71,7 @@ describe('buildInventoryCells', () => {
       hunts: [],
       items: [{ ...item('i1', 'risk_taker_ring', 'equipment', 1), ringLevel: 2 }],
       faceOf,
+      dropFaceOf,
     })
 
     expect(cells.map((cell) => [cell.itemKey, cell.itemKindKey, cell.ringLevel])).toEqual([
@@ -63,7 +82,7 @@ describe('buildInventoryCells', () => {
   })
 
   it('남은 개수가 0 인 넣은 아이템은 서지 않는다', () => {
-    const cells = buildInventoryCells({ pendingDrops: [], hunts: [], items: [item('i1', 'stone', 'consumable', 0)], faceOf })
+    const cells = buildInventoryCells({ pendingDrops: [], hunts: [], items: [item('i1', 'stone', 'consumable', 0)], faceOf, dropFaceOf })
 
     expect(cells).toEqual([])
   })
@@ -77,6 +96,7 @@ describe('buildInventoryCells', () => {
       ],
       items: [item('f1', SOL_ERDA_FRAGMENT_ITEM_KEY, 'etc', 30)],
       faceOf,
+      dropFaceOf,
     })
 
     expect(cells.map((cell) => [cell.kind, cell.count, cell.tag, cell.faceOcid])).toEqual([
@@ -98,6 +118,7 @@ describe('buildInventoryCells', () => {
       ],
       items: [item('c1', ULTIMA_CORE.key, 'etc', 3)],
       faceOf,
+      dropFaceOf,
     })
 
     expect(cells.map((cell) => [cell.kind, cell.itemKey, cell.count, cell.tag, cell.faceOcid])).toEqual([
@@ -116,6 +137,7 @@ describe('buildInventoryCells', () => {
       hunts: [],
       items: [item('i1', 'cube', 'cash', 2), item('i2', 'scroll', 'consumable', 1), item('i3', 'stone', 'consumable', 1)],
       faceOf,
+      dropFaceOf,
     })
 
     expect(cells.map((cell) => `${cell.itemKindKey}:${cell.itemKey}`)).toEqual([

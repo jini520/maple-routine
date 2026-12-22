@@ -19,6 +19,7 @@ import {
   recordIncomes,
 } from '@maple-routine/core/features/cashbook/records'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
+import type { HuntOwner } from '@maple-routine/core/features/inventory/hunt-owners'
 import { findHuntLoot } from '@maple-routine/core/lib/cashbook/hunt-loot'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
@@ -27,9 +28,11 @@ import type { SheetCharacter } from '../cashbook/income/form-shared'
 
 /**
  * @param props.itemKey 판매를 누른 칸의 아이템
- * @param props.ocids 그 칸의 메이플 ID · 월드 캐릭터. 목록과 `모든 캐릭터` 가 이 캐릭터만 세야 그 칸의 조각만 판다
+ * @param props.owner 그 칸의 주인. 목록은 그 메이플 ID · 월드의 캐릭터 관리 캐릭터이고, 칸에 든 뺀 캐릭터의 보유는 얼굴 캐릭터의 줄이
+ *   함께 센다. 목록과 `모든 캐릭터` 가 칸의 개수와 같아야 그 칸의 조각만 판다
  */
-export function HuntSaleSheet(props: { itemKey: string; ocids: readonly string[]; onClose: () => void }): React.JSX.Element {
+export function HuntSaleSheet(props: { itemKey: string; owner: HuntOwner; onClose: () => void }): React.JSX.Element {
+  const { ocids, faceOcid, untracked } = props.owner
   const [todayDateKey] = useState(() => getCurrentKstDateKey(new Date()))
   const [characters, setCharacters] = useState<readonly SheetCharacter[]>([])
   const [accounts, setAccounts] = useState<readonly SheetAccount[]>([])
@@ -37,8 +40,8 @@ export function HuntSaleSheet(props: { itemKey: string; ocids: readonly string[]
   const dataStartDate = useDataStartDateStore((state) => state.startDateKey)
 
   useEffect(() => {
-    void loadTrackedCharacters().then((all) => setCharacters(all.filter((each) => props.ocids.includes(each.ocid))))
-  }, [props.ocids])
+    void loadTrackedCharacters().then((all) => setCharacters(all.filter((each) => ocids.includes(each.ocid))))
+  }, [ocids])
 
   useEffect(() => {
     void loadSheetAccounts().then(setAccounts, () => undefined)
@@ -58,6 +61,7 @@ export function HuntSaleSheet(props: { itemKey: string; ocids: readonly string[]
     <IncomeSheet
       startCategory="hunt_loot_sale"
       startLootKind={findHuntLoot(props.itemKey)?.type}
+      standIn={{ ocid: faceOcid, untracked }}
       characters={characters}
       accounts={accounts}
       lastPointRate={null}

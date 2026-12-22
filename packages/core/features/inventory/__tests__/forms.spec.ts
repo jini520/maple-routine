@@ -29,7 +29,7 @@ function itemCell(over: Partial<InventoryItemCell['item']> & { itemKindKey?: Inv
     ringLevel: null,
     ...item,
   }
-  return { kind: 'item', item: stored, itemKey: stored.itemKey, itemKindKey, count: stored.remaining, ringLevel: null, faceOcid: null, tag: null }
+  return { kind: 'item', item: stored, itemKey: stored.itemKey, itemKindKey, count: stored.remaining, ringLevel: null, faceOcid: 'ocid-face', tag: null }
 }
 
 /** 등급을 모르는 테스트에서는 자동 수수료가 서지 않는다. 수수료를 끄면 뗀 것 없이 저장된다 */

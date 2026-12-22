@@ -1,4 +1,4 @@
-import { ownerFaceOcid, type OwnerCharacter } from '../owner-face'
+import { holderFaceOcid, ownerFaceOcid, type OwnerCharacter } from '../owner-face'
 
 const SCANIA = { accountId: 'maple-a', worldKey: 'scania' }
 
@@ -39,5 +39,23 @@ describe('ownerFaceOcid', () => {
 
   it('그 메이플 ID · 월드에 추적 캐릭터가 없으면 얼굴이 없다', () => {
     expect(ownerFaceOcid(SCANIA, [character('other', 250, { accountId: 'maple-b' })], null)).toBeNull()
+  })
+})
+
+// 인벤토리에서 캐릭터는 어느 창고의 아이템인지 보이는 표시다. 관리하지 않는 캐릭터의 얼굴은 세우지 않는다.
+describe('holderFaceOcid', () => {
+  const characters = [character('rep', 290), character('nowhere', 250, { accountId: null, worldKey: null })]
+
+  it('캐릭터 관리의 캐릭터는 메이플 ID · 월드를 몰라도 그 캐릭터다', () => {
+    expect(holderFaceOcid('nowhere', { accountId: null, worldKey: null }, characters, null)).toBe('nowhere')
+  })
+
+  it('캐릭터 관리에서 뺀 캐릭터는 그 메이플 ID · 월드의 대표 캐릭터다', () => {
+    expect(holderFaceOcid('gone', SCANIA, characters, null)).toBe('rep')
+  })
+
+  it('대표 캐릭터를 정할 수 없는 뺀 캐릭터는 얼굴이 없다', () => {
+    expect(holderFaceOcid('gone', { ...SCANIA, worldKey: 'bera' }, characters, null)).toBeNull()
+    expect(holderFaceOcid('gone', { ...SCANIA, worldKey: null }, characters, null)).toBeNull()
   })
 })

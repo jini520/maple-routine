@@ -12,7 +12,7 @@ export const cards = {
   InventoryWindow: {
     height: 520,
     render: () => {
-      const cells = buildInventoryCells({ pendingDrops: [], hunts: [], items: DEMO_INVENTORY, faceOf: () => ADELE.ocid })
+      const cells = buildInventoryCells({ pendingDrops: [], hunts: [], items: DEMO_INVENTORY, faceOf: () => ADELE.ocid, dropFaceOf: (ocid) => ocid })
       const common = {
         cells,
         faces: FACES,

@@ -27,6 +27,7 @@ import {
 } from '@maple-routine/core/features/inventory/cells'
 import { INVENTORY_DELETE_TITLE, INVENTORY_FAILURES } from '@maple-routine/core/features/inventory/copy'
 import { inventoryItemIconOf, inventoryItemNameOf } from '@maple-routine/core/features/inventory/item-look'
+import type { HuntOwner } from '@maple-routine/core/features/inventory/hunt-owners'
 import { useInventory } from '@maple-routine/core/features/inventory/query'
 import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
 import { useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
@@ -40,7 +41,7 @@ import { InventoryEditSheet } from './InventoryEditSheet'
 import { InventoryGrid, type CellRect } from './InventoryGrid'
 import { InventorySaleSheet } from './InventorySaleSheet'
 
-type Sheet = { kind: 'huntSale'; itemKey: string; ocids: readonly string[] } | { kind: 'itemSale'; cell: InventoryItemCell } | { kind: 'edit'; cell: InventoryItemCell } | { kind: 'add' }
+type Sheet = { kind: 'huntSale'; itemKey: string; owner: HuntOwner } | { kind: 'itemSale'; cell: InventoryItemCell } | { kind: 'edit'; cell: InventoryItemCell } | { kind: 'add' }
 
 export function InventoryScreen(): React.JSX.Element {
   const faq = useFaqSheet('inventory')
@@ -67,7 +68,8 @@ export function InventoryScreen(): React.JSX.Element {
     openInputCard(
       dropPriceCardRequest({
         target,
-        characterName: data?.faces[cell.drop.ocid]?.name ?? '',
+        // 칸 얼굴과 같은 캐릭터다. 캐릭터 관리에서 뺀 캐릭터의 드롭은 대표 캐릭터로 보인다.
+        characterName: data?.faces[cell.faceOcid]?.name ?? '',
         edit: undefined,
         gradeContext,
         labels: SINGLE_DROP_LABELS,
@@ -95,7 +97,7 @@ export function InventoryScreen(): React.JSX.Element {
       return
     }
     if (cell.kind === 'hunt') {
-      setSheet({ kind: 'huntSale', itemKey: cell.itemKey, ocids: cell.owner.ocids })
+      setSheet({ kind: 'huntSale', itemKey: cell.itemKey, owner: cell.owner })
       return
     }
     if (label === '판매') setSheet({ kind: 'itemSale', cell })
@@ -171,7 +173,7 @@ export function InventoryScreen(): React.JSX.Element {
         />
       )}
 
-      {sheet?.kind === 'huntSale' && <HuntSaleSheet itemKey={sheet.itemKey} ocids={sheet.ocids} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'huntSale' && <HuntSaleSheet itemKey={sheet.itemKey} owner={sheet.owner} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'itemSale' && (
         <InventorySaleSheet cell={sheet.cell} owner={data?.owners[sheet.cell.item.id] ?? ''} onClose={() => setSheet(null)} />
       )}

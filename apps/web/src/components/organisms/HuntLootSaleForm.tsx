@@ -14,6 +14,7 @@ import {
   useSettleForm,
   type HeldLoot,
   type HeldLootLoaders,
+  type HeldStandIn,
   type SettleItem,
 } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import type { IncomeDraft } from '@maple-routine/core/features/cashbook/records'
@@ -33,6 +34,8 @@ export interface HuntLootSaleFormProps extends HeldLootLoaders {
   readonly category: 'sol_erda_fragment' | 'hunt_loot_sale'
   /** 처음에 골라진 칸. 인벤토리의 코어 칸에서 열면 `core` 다 */
   readonly startLootKind?: HuntLootKind
+  /** 대표 캐릭터 줄이 함께 세는 뺀 캐릭터. 인벤토리의 사냥 칸에서 열면 있다 */
+  readonly standIn?: HeldStandIn
   readonly editing?: IncomeRecord
   readonly dateKey: string
   readonly characters: readonly CashbookCharacter[]
@@ -56,7 +59,7 @@ export function HuntLootSaleForm(props: HuntLootSaleFormProps) {
   const [ocid, setOcid] = useState<string | null>(props.editing?.ocid ?? null)
   const held = useHeldLoot(props)
   const { items, kinds, kind, setKind } = useHuntLootKinds(props.editing, props.category, props.dateKey, held, props.startLootKind)
-  const notesOf = heldNotesOf(kind, held)
+  const notesOf = heldNotesOf(kind, held, props.standIn)
   const characters = characterSelectOptions(props.characters, { notesOf })
 
   const head = (
@@ -82,7 +85,7 @@ export function HuntLootSaleForm(props: HuntLootSaleFormProps) {
   )
 
   if (isHeldLootKind(kind)) {
-    return <SettleForm key={kind} {...props} ocid={ocid} head={head} held={held} items={settleItemsOf(kind, { ocid, held, editing: props.editing })} />
+    return <SettleForm key={kind} {...props} ocid={ocid} head={head} held={held} items={settleItemsOf(kind, { ocid, held, editing: props.editing, standIn: props.standIn })} />
   }
   return (
     <LootForm

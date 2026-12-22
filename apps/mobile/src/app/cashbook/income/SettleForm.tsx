@@ -11,7 +11,7 @@
  * 기록과 같고, 코어는 소비 · 이벤트와 같은 `hunt_loot_sale` 이다.
  */
 import { FRAGMENT_PRICE_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
-import { useSettleForm, type HeldLoot, type SettleItem } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
+import { useSettleForm, type HeldLoot, type HeldStandIn, type SettleItem } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
 import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
 import { Text } from '../../../components/atoms'
@@ -32,6 +32,8 @@ export function SettleForm(
     /** 블록으로 서는 아이템. 조각 칸은 조각 하나, 코어 칸은 보유한 코어다. */
     items: readonly SettleItem[]
     held: HeldLoot | null
+    /** 대표 캐릭터 줄이 함께 세는 뺀 캐릭터. 인벤토리의 사냥 칸에서 열면 있다. */
+    standIn?: HeldStandIn
     onSaveMany: (drafts: readonly IncomeDraft[]) => void | Promise<void>
   },
 ): React.JSX.Element {

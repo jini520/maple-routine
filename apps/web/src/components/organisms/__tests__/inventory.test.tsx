@@ -28,7 +28,7 @@ function itemCell(over: Partial<InventoryItemCell['item']> & { itemKindKey?: Inv
     ringLevel: null,
     ...item,
   }
-  return { kind: 'item', item: stored, itemKey: stored.itemKey, itemKindKey, count: stored.remaining, ringLevel: stored.ringLevel, faceOcid: null, tag }
+  return { kind: 'item', item: stored, itemKey: stored.itemKey, itemKindKey, count: stored.remaining, ringLevel: stored.ringLevel, faceOcid: 'ocid-face', tag }
 }
 
 const ring = itemCell({ id: 'item-2', itemKey: 'risk_taker_ring', itemKindKey: 'equipment', remaining: 1, ringLevel: 4 })

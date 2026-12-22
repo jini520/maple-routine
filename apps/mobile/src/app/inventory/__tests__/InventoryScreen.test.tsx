@@ -52,6 +52,7 @@ import { flattenStyle, renderOverlay } from '../../../components/__tests__/rende
 import { seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '@maple-routine/core/__fixtures__/game-data/core-regions'
 import type { BossDropRecord } from '@maple-routine/core/storage/boss-drops'
 import type { InventoryCell } from '@maple-routine/core/features/inventory/cells'
+import { useInputCardStore } from '@maple-routine/core/features/input-card/store'
 import type { InventoryView } from '@maple-routine/core/features/inventory/load'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { InventoryScreen } from '../InventoryScreen'
@@ -64,16 +65,16 @@ const 넣은것 = { id: 'item-1', accountId: 'maple-a', worldKey: 'scania', item
 const 넣은장비 = { ...넣은것, id: 'item-2', itemKey: 'belt', itemKindKey: 'equipment', quantity: 1, remaining: 1 }
 
 const CELLS: InventoryCell[] = [
-  { kind: 'item', item: 넣은장비, itemKey: 'belt', itemKindKey: 'equipment', count: 1, ringLevel: null, faceOcid: null, tag: null },
+  { kind: 'item', item: 넣은장비, itemKey: 'belt', itemKindKey: 'equipment', count: 1, ringLevel: null, faceOcid: 'ocid-a', tag: null },
   { kind: 'drop', drop: 드롭, itemKey: 'stone', itemKindKey: 'consumable', count: 1, ringLevel: null, faceOcid: 'ocid-a', tag: null },
-  { kind: 'item', item: 넣은것, itemKey: 'stone', itemKindKey: 'consumable', count: 3, ringLevel: null, faceOcid: null, tag: null },
+  { kind: 'item', item: 넣은것, itemKey: 'stone', itemKindKey: 'consumable', count: 3, ringLevel: null, faceOcid: 'ocid-a', tag: null },
 ]
 
-/** 주계정 · 스카니아의 사냥 칸. 판매 시트에는 낮잠곰만 서야 한다 */
-function 사냥칸(itemKey: string): InventoryCell {
+/** 주계정 · 스카니아의 사냥 칸. 판매 시트에는 낮잠곰만 서야 한다. `뺀캐릭터` 는 캐릭터 관리에서 뺀 같은 월드의 캐릭터다 */
+function 사냥칸(itemKey: string, 뺀캐릭터: readonly string[] = []): InventoryCell {
   return {
     kind: 'hunt',
-    owner: { key: 'maple-a/scania', faceOcid: 'ocid-a', ocids: ['ocid-a'] },
+    owner: { key: 'maple-a/scania', faceOcid: 'ocid-a', ocids: ['ocid-a'], untracked: 뺀캐릭터 },
     itemKey,
     itemKindKey: 'etc',
     count: 42,
@@ -247,8 +248,8 @@ describe('InventoryScreen', () => {
   })
 
   // 칸의 개수와 `모든 캐릭터` 의 개수가 같아야, 칸에서 연 판매가 그 칸의 조각만 판다.
-  it('사냥 칸의 판매 시트에는 그 칸의 메이플 ID · 월드 캐릭터만 서고 모든 캐릭터가 그 앞이다', async () => {
-    useInventory.mockReturnValue({ data: { ...VIEW, cells: [사냥칸('sol_erda_fragment')] } })
+  it('사냥 칸의 판매 시트에는 그 칸의 메이플 ID · 월드 캐릭터만 서고 모든 캐릭터가 그 앞이며, 칸에 든 뺀 캐릭터의 보유는 대표 캐릭터 줄에 더해 선다', async () => {
+    useInventory.mockReturnValue({ data: { ...VIEW, cells: [사냥칸('sol_erda_fragment', ['ocid-gone'])] } })
     const view = await 열기()
     await 누르기(view, 'inventory-cell-0')
     await 누르기(view, '판매')
@@ -263,6 +264,31 @@ describe('InventoryScreen', () => {
       .map((option) => String(option.props.testID).slice('income-sheet-chain-option-'.length))
       .filter((value) => !/-(icon|level|note)(-|$)/.test(value))
     expect(목록).toEqual(['all', 'ocid-a'])
+    // 보유 조회는 캐릭터마다 120개를 낸다. 낮잠곰 줄과 모든 캐릭터가 뺀 캐릭터의 120개를 함께 센다.
+    expect(view.getAllByText('240개')).toHaveLength(2)
+    expect(view.queryByText('120개')).toBeNull()
+  })
+
+  // 인벤토리에서 캐릭터는 어느 창고의 아이템인지 보이는 표시라, 칸과 카드가 같은 캐릭터를 말해야 누른 칸의 카드로 읽힌다.
+  it('보스 드롭의 판매 카드 머리는 드롭을 가진 캐릭터가 아니라 칸 얼굴의 캐릭터 이름이다', async () => {
+    const 뺀드롭 = { ...드롭, ocid: 'ocid-gone' }
+    actions.loadDropForSale!.mockResolvedValueOnce({
+      ocid: 'ocid-gone',
+      bossKey: 'lucid',
+      bossName: '루시드',
+      difficulty: 'hard',
+      periodKey: '2026-12-17',
+      drop: { itemKey: 'stone', itemName: null, priceMeso: null },
+      defaultShare: { mode: 'equal', partySize: 1, myShare: 1, sharesTotal: 1 },
+    })
+    useInventory.mockReturnValue({
+      data: { ...VIEW, cells: [{ ...CELLS[1]!, drop: 뺀드롭, faceOcid: 'ocid-a' } as InventoryCell] },
+    })
+    const view = await 열기()
+    await 누르기(view, 'inventory-cell-0')
+    await 누르기(view, '판매')
+
+    expect(useInputCardStore.getState().request?.context).toBe('낮잠곰 · 루시드')
   })
 
   it('탭을 고르면 그 종류의 칸만 선다', async () => {

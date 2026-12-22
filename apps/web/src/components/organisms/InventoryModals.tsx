@@ -2,7 +2,7 @@
 
 import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
-import type { HeldLootLoaders } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
+import type { HeldLootLoaders, HeldStandIn } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import { dataStartFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import type { IncomeDraft } from '@maple-routine/core/features/cashbook/records'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
@@ -333,6 +333,8 @@ export function HuntSaleModal(props: HeldLootLoaders & {
   /** 판매를 누른 칸의 아이템 */
   readonly itemKey: string
   readonly characters: readonly CashbookCharacter[]
+  /** 대표 캐릭터 줄이 함께 세는 뺀 캐릭터. 칸에 든 뺀 캐릭터의 보유를 얼굴 캐릭터의 줄이 센다 */
+  readonly standIn?: HeldStandIn
   /** 기록 시작일. 손으로 적는 날의 가장 이른 날이고, 없으면 18개월 하한이다 */
   readonly dataStartDate: string | null
   readonly onSave: (draft: IncomeDraft) => Promise<void>
@@ -357,6 +359,7 @@ export function HuntSaleModal(props: HeldLootLoaders & {
       <HuntLootSaleForm
         category="hunt_loot_sale"
         startLootKind={findHuntLoot(props.itemKey)?.type}
+        standIn={props.standIn}
         dateKey={dateKey}
         characters={props.characters}
         loadFragmentStorage={props.loadFragmentStorage}
