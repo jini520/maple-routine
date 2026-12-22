@@ -1,6 +1,7 @@
 /**
- * 온보딩의 MVP 등급 화면 둘. 캐릭터 설정 다음에 고르기(`다음`) → 확인(`시작하기`)으로 선다. 확인에 `수정` 이 없고 고르기로
- * 돌아가는 길은 뒤로가기(기기 · 머리 줄 버튼)다. 카드와 문구는 today 위 모달과 같다.
+ * 온보딩의 MVP 등급 화면 둘. 캐릭터 설정 다음에 고르기(`다음`) → 확인으로 선다. 확인의 버튼은 기록 시작일 단계가 뒤에 있으면 `다음`,
+ * 이 단계가 마지막이면 `시작하기` 다. 확인에 `수정` 이 없고 고르기로 돌아가는 길은 뒤로가기(기기 · 머리 줄 버튼)다. 카드와 문구는
+ * today 위 모달과 같다.
  *
  * @see docs/features/mvp-grade.md 묻는 때와 화면
  */
@@ -43,14 +44,22 @@ export function MvpGradePickScreen(): React.JSX.Element {
   const starts = useMvpOnboardingDraft((state) => state.starts)
   const today = getCurrentKstDateKey(new Date())
 
-  // 캐릭터 설정이 막 끝났거나 앱을 다시 켰으면 물을 것을 잰다. 물을 ID 가 없으면 온보딩을 끝낸다.
+  // 캐릭터 설정이 막 끝났거나 앱을 다시 켰으면 물을 것을 잰다. 물을 ID 가 없으면 이 단계를 끝내고, 기록 시작일을 물으면 그 화면을 민다.
   useEffect(() => {
     if (useMvpAskStore.getState().ask !== null) return
     const finishIfNothing = (): void => {
       const next = useMvpAskStore.getState().ask
-      if (next === null || next.kind === 'weekly') void useAppEntryStore.getState().finishMvpOnboarding()
+      if (next !== null && next.kind !== 'weekly') return
+      void useAppEntryStore
+        .getState()
+        .finishMvpOnboarding()
+        .then((stage) => {
+          if (stage === 'dataStartDate') navigation.navigate('DataStartDate')
+        })
     }
     void useMvpAskStore.getState().evaluate(new Date()).then(finishIfNothing, finishIfNothing)
+    // 마운트 때 한 번 잰다. 내비게이션은 화면이 사는 동안 같은 객체다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const accountIds = accounts.map((account) => account.accountId)
@@ -120,6 +129,7 @@ export function MvpGradeConfirmScreen(): React.JSX.Element {
   const starts = useMvpOnboardingDraft((state) => state.starts)
   const weeklyOff = useMvpOnboardingDraft((state) => state.weeklyOff)
   const [busy, setBusy] = useState(false)
+  const asksDataStartDate = useAppEntryStore((state) => state.asksDataStartDate)
   const today = getCurrentKstDateKey(new Date())
 
   async function start(): Promise<void> {
@@ -138,7 +148,8 @@ export function MvpGradeConfirmScreen(): React.JSX.Element {
         },
         new Date(),
       )
-      await useAppEntryStore.getState().finishMvpOnboarding()
+      const stage = await useAppEntryStore.getState().finishMvpOnboarding()
+      if (stage === 'dataStartDate') navigation.navigate('DataStartDate')
     } catch {
       useToastStore.getState().showError('저장하지 못했습니다')
     } finally {
@@ -158,7 +169,7 @@ export function MvpGradeConfirmScreen(): React.JSX.Element {
             onPress={() => void start()}
             className="w-full flex-row items-center justify-center"
           >
-            시작하기
+            {asksDataStartDate ? '다음' : '시작하기'}
           </Button>
         }
       >

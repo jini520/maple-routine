@@ -54,6 +54,7 @@ export function CalendarGrid(props: CalendarGridProps): React.JSX.Element {
                   testID={`calendar-day-${day.dateKey}`}
                   role="button"
                   aria-label={isToday ? `${formatDayLabel(day.dateKey)} 오늘` : formatDayLabel(day.dateKey)}
+                  disabled={props.earliestDateKey != null && day.dateKey < props.earliestDateKey}
                   onPress={() => props.onSelectDate(day.dateKey)}
                   className="flex-1 items-center pb-1.5 pt-1"
                 >

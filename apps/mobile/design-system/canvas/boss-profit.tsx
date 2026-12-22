@@ -15,6 +15,7 @@ import { findPriceEntry } from '@maple-routine/core/lib/boss/boss-crystal-prices
 import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { bossCycleOf, bossNameOf, getMaxPartySize } from '@maple-routine/core/lib/boss/bosses'
 import { crystalPayoutMeso } from '@maple-routine/core/lib/boss/party-shares'
+import { resetWeekStartOf } from '@maple-routine/core/lib/calendar'
 import type { FeePercent } from '@maple-routine/core/lib/cashbook/item-split'
 import { sumDropPayout } from '@maple-routine/core/lib/drop/drop-price'
 import { auctionFeePercentOf } from '@maple-routine/core/lib/mvp/grades'
@@ -252,6 +253,22 @@ const MONTHLY: BossProfitScene = {
 
 /** 기간의 기록을 아직 못 읽은 장면 값 */
 const LOADING: BossProfitScene = { ...WEEKLY, loading: true, rows: [] }
+
+/** 기록 시작일 장면의 시작 주 목요일. 시작일 11월 24일(화)이 든 리셋 주의 목요일(11월 19일)이다 */
+const START_WEEK = resetWeekStartOf('2026-11-24')
+
+/**
+ * 기록 시작일이 11월 24일인 월간 장면 값. 시작 주 목요일 앞의 주는 `기간 외` 이고, 그 앞에 잡은 월간 보스는 시작 주 목요일에 잡은 것으로
+ * 선다. 이번 달 앞으로는 넘어가지 않는다
+ */
+const START_MONTHLY: BossProfitScene = {
+  ...MONTHLY,
+  canGoPreviousPeriod: false,
+  rows: MONTHLY.rows.map((row) => (row.defeatedOn !== null && row.defeatedOn < START_WEEK ? { ...row, defeatedOn: START_WEEK } : row)),
+  weeklySubtotals: MONTHLY.weeklySubtotals.map((subtotal) =>
+    subtotal.periodKey < START_WEEK ? { ...subtotal, totalMeso: 0, drops: [], state: 'beforeStart' as const } : subtotal,
+  ),
+}
 
 /** 이번 주 강은호의 보스 줄 하나 */
 function kangEunhoRow(bossKey: string): BossProfitRow {
@@ -517,6 +534,8 @@ export const page: CanvasPage = {
           dropPriceScene('아이템 가격 입력 · 불러오지 못함', { ...DROP_PRICE, status: 'failed' }),
           profitScene('상자 결과 고르기 · 장신구', WEEKLY, 'top', dropSheet('accessory')),
           profitScene('상자 결과 고르기 · 반지', WEEKLY, 'top', dropSheet('ring')),
+          profitScene('기록 시작일 11월 24일 · 월간 · 맨 위', START_MONTHLY),
+          profitScene('기록 시작일 11월 24일 · 월간 · 맨 아래 · 앞의 두 주 기간 외', START_MONTHLY, 'bottom'),
         ],
       },
     ],

@@ -8,6 +8,7 @@ import { useFigureMotionStore } from '@maple-routine/core/features/figure-motion
 import { removeLegacySharedMapleId } from '@maple-routine/core/features/today/shared-maple-id'
 import { removeLegacySelection } from '@maple-routine/core/features/character-selection/store'
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
+import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { startKeyboardHeightRecorder } from '../features/input-card/keyboard-height'
 import { loadMesoUnits } from '@maple-routine/core/features/input-card/meso-unit'
 import { useNoticeStore } from '@maple-routine/core/features/notice/store'
@@ -51,6 +52,7 @@ import { ThemeBackdrop } from '../components/templates/ThemeBackdrop/ThemeBackdr
 import { ApiKeyNoticeModal } from './auth/ApiKeyNoticeModal'
 import { AccountDeletionPrompt } from './auth/AccountDeletionPrompt'
 import { UnsyncedRecordsModal } from './auth/UnsyncedRecordsModal'
+import { DataStartDateHost } from './data-start-date/DataStartDateHost'
 import { MvpGradeHost } from './mvp-grade/MvpGradeHost'
 import { TaskHost } from './resumable-task/TaskHost'
 import { prehydrateTabStores } from './prehydrate'
@@ -116,6 +118,7 @@ function ReadyShell(): React.JSX.Element {
   const restoreQuickLinks = useQuickLinksStore((state) => state.restoreFromStorage)
   const restoreFigureMotions = useFigureMotionStore((state) => state.restoreFromStorage)
   const restoreMapleIdNames = useMapleIdNamesStore((state) => state.restoreFromStorage)
+  const restoreDataStartDate = useDataStartDateStore((state) => state.restoreFromStorage)
   const restoreNotice = useNoticeStore((state) => state.restore)
   const resubscribeNotice = useNoticeStore((state) => state.resubscribe)
   const isKeyboardVisible = useKeyboardVisible()
@@ -151,6 +154,11 @@ function ReadyShell(): React.JSX.Element {
 
   useEffect(() => {
     void restoreOverFrame()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    void restoreDataStartDate()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -277,6 +285,8 @@ function ReadyShell(): React.JSX.Element {
       <AppNavigation />
       {/* MVP 등급을 묻는 모달. 키 안내 모달보다 앞이라 둘이 겹치면 키 안내가 위에 선다. */}
       <MvpGradeHost />
+      {/* 업데이트한 기기에 한 번 기록 시작일을 묻는 창. MVP 등급 창이 닫힌 뒤에 선다. */}
+      <DataStartDateHost />
       {/* 이어서 하는 작업의 진행률 · 재진행 확인. 등급 모달이 닫힌 뒤 도는 작업이 그 위에 선다. */}
       <TaskHost />
       {/* 저장된 키가 무효화되거나 호출 한도를 넘기면

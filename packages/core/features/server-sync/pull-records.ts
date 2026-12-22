@@ -327,6 +327,7 @@ const SETTING_COLUMNS = [
   'quickLinkKeys',
   'barGroupKeys',
   'statsCumulativeStartDate',
+  'dataStartDate',
   'isMvpWeeklyCheckOff',
   'mvpLastCheckedWeekCode',
   'isMvpBulkApplyAsked',

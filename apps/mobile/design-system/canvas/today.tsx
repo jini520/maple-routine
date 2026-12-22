@@ -2,6 +2,7 @@
  * Figma `App/today` 페이지의 캔버스 화면과 그 화면이 쓰는 데모 값. 부품 · 화면 · 상태 · 모달 섹션마다 캔버스 화면 하나다.
  * 값은 Figma 화면에 그려 둔 그대로이고, 이름은 게임 데이터 fixture 에서 읽는다
  */
+import { dataStartChoiceRange, historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import type { WorldLeapNotice } from '@maple-routine/core/features/character-manage/world-leap'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motion/config'
@@ -27,6 +28,7 @@ import { Card } from '../parts/atoms/Card'
 import { FaqSheet } from '../parts/organisms/FaqSheet'
 import { NexonLinkSheet } from '../screens/auth/NexonLinkSheet'
 import { KeyLostRecordModal } from '../screens/KeyLostRecordModal'
+import { DataStartDateAskModal } from '../screens/data-start-date/DataStartDateAskModal'
 import { MvpGradeModal } from '../screens/mvp-grade/MvpGradeModal'
 import { CharacterManageButton } from '../screens/today/CharacterManageButton'
 import { FigureMotionSheet } from '../screens/today/FigureMotionSheet'
@@ -488,6 +490,11 @@ const LAYER_ITEMS: readonly PartItem[] = [
       initialGrades: { [DEMO_MAPLE_ID]: 'black' },
     }),
   ),
+  layer('DataStartDateAskModal', 324, () => (
+    <DataStartDateAskModal
+      scene={{ selected: historyFloorDateKey('2026-11-26'), range: dataStartChoiceRange('2026-11-26', { cashbookDateKey: null, bossDateKey: null }) }}
+    />
+  )),
   layer('QuickLinksSheet', 749, () => <QuickLinksSheet config={QUICK_LINKS} onClose={noop} />),
   layer('FigureMotionSheet · 행동', 749, () => figureMotion('action')),
   layer('FigureMotionSheet · 표정', 749, () => figureMotion('emotion')),

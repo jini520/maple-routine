@@ -14,8 +14,10 @@ import {
   getTrackedCharacterOcids,
   setTrackedCharacterOcids,
 } from '../../storage/character-selection'
+import { getDataStartDate, setDataStartOnboardingPending } from '../../storage/data-start-date'
 import { setMvpOnboardingPending } from '../../storage/mvp-grade-prefs'
 import type { MapleAccount } from '../../types'
+import { useDataStartDateStore } from '../data-start-date/store'
 import { needsMvpOnboarding } from '../mvp-grade/onboarding'
 import { queryClient } from '../query/client'
 import { queryKeys } from '../query/keys'
@@ -34,10 +36,15 @@ export interface AppEntryState {
    * 온보딩은 뒤로 갈 수 있는 한 스택이라 그 화면 하나만 세우면 돌아갈 곳이 없다.
    */
   resumeTo: EntryStage | null
+  /**
+   * 캐릭터 설정 뒤에 기록 시작일을 묻는가. 로그인 뒤 받기에서 서버 값이 온 사람에게는 묻지 않는다. MVP 등급 확인의 버튼이 이것으로
+   * `다음` 과 `시작하기` 를 가른다. 마지막 단계가 `시작하기` 를 쓴다
+   */
+  asksDataStartDate: boolean
 }
 
 /** 부팅 직후. 저장소를 아직 안 읽었으므로 가장 앞 단계에 선다. */
-export const initialAppEntryState: AppEntryState = { stage: 'signIn', resolved: false, resumeTo: null }
+export const initialAppEntryState: AppEntryState = { stage: 'signIn', resolved: false, resumeTo: null, asksDataStartDate: true }
 
 export interface AppEntryStore extends AppEntryState {
   /** 부팅. 저장된 값에서 단계를 파생한다. */
@@ -46,26 +53,37 @@ export interface AppEntryStore extends AppEntryState {
   resolveAfterSignIn(accounts: MapleAccount[]): Promise<void>
   /**
    * 고른 캐릭터를 저장하고 다음 단계로 간다. 앱에서 직접 체크하는 모드면 저장한 캐릭터 전원을 시드한다.
-   * 등급을 물을 메이플 ID 가 있으면 `mvpGrade`, 없으면 앱을 연다. 다음 단계를 돌려준다(화면이 그 화면을 민다).
+   * 등급을 물을 메이플 ID 가 있으면 `mvpGrade`, 없고 기록 시작일을 물으면 `dataStartDate`, 둘 다 아니면 앱을 연다. 다음 단계를
+   * 돌려준다(화면이 그 화면을 민다).
    *
    * @param onSeedStart 시드가 실제로 시작될 때 한 번. 화면이 대기 표시를 CTA 에서 전체 화면으로
    *   바꾸는 신호다. 자동 모드에서는 시드가 없어 안 불린다.
    */
   completeCharacterSetup(ocids: string[], onSeedStart?: () => void): Promise<EntryStage>
-  /** 온보딩 MVP 등급 화면의 `시작하기` 뒤. 표시를 지우고 앱을 연다. */
-  finishMvpOnboarding(): Promise<void>
+  /** 온보딩 MVP 등급 화면의 `다음` · `시작하기` 뒤. 표시를 지우고 기록 시작일 단계나 앱으로 간다. 다음 단계를 돌려준다. */
+  finishMvpOnboarding(): Promise<EntryStage>
+  /** 온보딩 기록 시작일 화면의 `시작하기` 뒤. 고른 날을 적고 표시를 지운 뒤 앱을 연다. */
+  finishDataStartOnboarding(startDateKey: string): Promise<void>
   /** 로그인 화면이 `resumeTo` 까지 스택을 다시 놓은 뒤 지운다. */
   consumeResume(): void
   /** 로그아웃. 화면을 로그인으로 되돌린다. */
   reset(): void
 }
 
+/** 온보딩 중간에서 멈추면 그 단계까지 스택을 다시 놓는 단계 */
+const RESUMED_STAGES: readonly EntryStage[] = ['characterSetup', 'mvpGrade', 'dataStartDate']
+
 export const useAppEntryStore = create<AppEntryStore>()((set) => ({
   ...initialAppEntryState,
 
   async resolveFromStorage() {
     const stage = await deriveEntryStage()
-    set({ stage, resolved: true, resumeTo: stage === 'characterSetup' || stage === 'mvpGrade' ? stage : null })
+    set({
+      stage,
+      resolved: true,
+      resumeTo: RESUMED_STAGES.includes(stage) ? stage : null,
+      asksDataStartDate: await readAsksDataStartDate(),
+    })
   },
 
   async resolveAfterSignIn(accounts) {
@@ -118,6 +136,9 @@ export const useAppEntryStore = create<AppEntryStore>()((set) => ({
     // 빈 목록을 본다. 시드 뒤에 덮는다. 덮는 순간 화면이 멤버십을 읽는데, 시드 전이면 빈 멤버십이 선다.
     queryClient.setQueryData(queryKeys.trackedOcids(), ocids)
 
+    const asksDataStartDate = await readAsksDataStartDate()
+    set({ asksDataStartDate })
+
     // 표시를 먼저 적는다. 그 사이 앱이 꺼져도 다시 켤 때 MVP 화면부터 잇는다.
     if (await needsMvpOnboarding()) {
       await setMvpOnboardingPending(true)
@@ -126,12 +147,19 @@ export const useAppEntryStore = create<AppEntryStore>()((set) => ({
     }
     // MVP 화면에서 로그인까지 되돌아가 다른 캐릭터를 골랐을 수 있다. 앞서 적은 표시가 남으면 다음 부팅이 MVP 화면을 세운다.
     await setMvpOnboardingPending(false)
-    set({ stage: 'ready' })
-    return 'ready'
+    return enterDataStartStage(asksDataStartDate)
   },
 
   async finishMvpOnboarding() {
+    // 이 단계의 표시를 먼저 켠다. 둘 다 꺼진 사이에 앱이 꺼지면 다음 부팅이 기록 시작일 단계를 건너뛴다.
+    const stage = await enterDataStartStage(await readAsksDataStartDate())
     await setMvpOnboardingPending(false)
+    return stage
+  },
+
+  async finishDataStartOnboarding(startDateKey) {
+    await useDataStartDateStore.getState().apply(startDateKey, new Date())
+    await setDataStartOnboardingPending(false)
     set({ stage: 'ready' })
   },
 
@@ -143,3 +171,19 @@ export const useAppEntryStore = create<AppEntryStore>()((set) => ({
     set({ stage: 'signIn' })
   },
 }))
+
+/**
+ * 기록 시작일을 묻는가. 값이 없을 때만 묻는다. 로그인 화면이 서버의 기록을 받은 뒤라 다른 기기에서 고른 값이 있으면 이미 기기에 있고,
+ * 다른 사람으로 로그인하면 받기가 앞 사람의 설정을 비우므로 남은 값도 이 사람의 것이다.
+ */
+async function readAsksDataStartDate(): Promise<boolean> {
+  return (await getDataStartDate().catch(() => null)) === null
+}
+
+/** 기록 시작일을 물으면 표시를 켜고 그 단계로, 아니면 표시를 지우고 앱을 연다. */
+async function enterDataStartStage(asks: boolean): Promise<EntryStage> {
+  const stage: EntryStage = asks ? 'dataStartDate' : 'ready'
+  await setDataStartOnboardingPending(asks)
+  useAppEntryStore.setState({ stage })
+  return stage
+}

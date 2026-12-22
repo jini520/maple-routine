@@ -53,6 +53,7 @@ jest.mock('../../../storage/boss-drops', () => ({
 jest.mock('../../../storage/character-selection', () => ({ getTrackedCharacterOcids: jest.fn() }))
 jest.mock('../../character-profile/resolve', () => ({ resolveDisplayProfiles: jest.fn() }))
 jest.mock('../../../storage/enhancement-totals', () => ({ loadEnhancementTotals: jest.fn() }))
+jest.mock('../../../storage/data-start-date', () => ({ getDataStartDate: jest.fn() }))
 jest.mock('../../enhancement-history/legacy-totals', () => ({ ensureEnhancementTotals: jest.fn() }))
 jest.mock('../../../storage/mvp-grades', () => ({ getMvpGradeHistories: jest.fn() }))
 jest.mock('../../../storage/character-accounts', () => ({ getCharacterAccountSightings: jest.fn() }))
@@ -82,6 +83,7 @@ const bossDrops = jest.requireMock('../../../storage/boss-drops') as Record<stri
 const selection = jest.requireMock('../../../storage/character-selection') as Record<string, jest.Mock>
 const profileLookup = jest.requireMock('../../character-profile/resolve') as Record<string, jest.Mock>
 const enhancementTotals = jest.requireMock('../../../storage/enhancement-totals') as Record<string, jest.Mock>
+const dataStart = jest.requireMock('../../../storage/data-start-date') as Record<string, jest.Mock>
 const appReview = jest.requireMock('../../app-review/request') as Record<string, jest.Mock>
 const legacyTotals = jest.requireMock('../../enhancement-history/legacy-totals') as Record<string, jest.Mock>
 const mvpGrades = jest.requireMock('../../../storage/mvp-grades') as Record<string, jest.Mock>
@@ -113,6 +115,7 @@ beforeEach(() => {
   bossProfit.getRecordedCharacterOcids.mockResolvedValue([])
   seedBasic('ocid-1', { name: '루디' })
   enhancementTotals.loadEnhancementTotals.mockResolvedValue([])
+  dataStart.getDataStartDate.mockResolvedValue(null)
   legacyTotals.ensureEnhancementTotals.mockResolvedValue(undefined)
   mvpGrades.getMvpGradeHistories.mockResolvedValue(new Map())
   characterAccounts.getCharacterAccountSightings.mockResolvedValue([])
@@ -1433,6 +1436,7 @@ describe('loadDayRecords: 캐릭터당 두 줄', () => {
       ['ocid-1', 'ocid-해제'],
       '2026-08-21',
       '2026-08-21',
+      null,
     )
   })
 
@@ -1446,6 +1450,7 @@ describe('loadDayRecords: 캐릭터당 두 줄', () => {
       ['ocid-해제'],
       '2026-08-21',
       '2026-08-21',
+      null,
     )
   })
 
@@ -2027,6 +2032,23 @@ const 합계 = (over: Partial<EnhancementTotal> = {}): EnhancementTotal => ({
 })
 
 const 스타포스합계 = (over: Partial<EnhancementTotal> = {}) => 합계({ enhancementCategory: 'starforce', ...over })
+
+/**
+ * 기록 시작일이 2026-08-23(일)이면 시작 주 목요일은 08-20 이다. 강화 합계는 시작일로, 보스 기록은 시작 주 목요일로 가른다. 스케줄러는
+ * 시작 주 목요일부터, 강화 기록은 시작일부터 받으므로 받는 범위와 보이는 범위가 같다.
+ */
+describe('기록 시작일 앞의 기록', () => {
+  it('시작일 앞의 강화 합계는 보정한 줄도 빠지고, 보스 기록은 시작 주 목요일을 주어 읽는다', async () => {
+    dataStart.getDataStartDate.mockResolvedValue('2026-08-23')
+    enhancementTotals.loadEnhancementTotals.mockResolvedValue([
+      합계({ id: 't1', historyDate: '2026-08-22', correctedCostMeso: 100 }),
+      합계({ id: 't2', historyDate: '2026-08-23' }),
+    ])
+
+    expect(Object.keys(await 칸금액('2026-08-01', '2026-08-31'))).toEqual(['2026-08-23'])
+    expect(bossProfit.getDatedBossProfitRecords).toHaveBeenCalledWith(['ocid-1'], '2026-08-01', '2026-08-31', '2026-08-20')
+  })
+})
 
 // 강화 합계는 넷째 원천이다. 저장된 값은 MVP 할인 전이라 할인은 여기서 붙인다.
 describe('강화 지출이 칸에 든다', () => {

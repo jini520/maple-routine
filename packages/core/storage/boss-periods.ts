@@ -42,6 +42,21 @@ export function entryKeyValues(key: BossPeriodKey): string[] {
   return [key.ocid, bossDifficultyIdFor(key.bossKey, key.difficulty), periodCodeFor(key.periodKey)]
 }
 
+/**
+ * 시작 주 목요일 앞의 기간을 빼는 SQL 조건과 그 값. 주간은 그 주 앞, 월간은 그 목요일이 든 달 앞의 기간이 빠진다. 기간 값은 같은
+ * 주기 안에서 글자 차례가 날짜 차례라 글자로 견준다. 목요일을 안 주면 조건이 없다.
+ *
+ * @param startWeekKey 시작 주 목요일(`YYYY-MM-DD`)
+ * @param column 기간 값 칸. 다른 표와 이을 때 별칭을 붙인다
+ */
+export function visiblePeriodsSql(startWeekKey: string | null | undefined, column = 'period_code'): { sql: string; values: string[] } {
+  if (startWeekKey == null) return { sql: '', values: [] }
+  return {
+    sql: ` AND ((${column} LIKE 'W%' AND ${column} >= ?) OR (${column} LIKE 'M%' AND ${column} >= ?))`,
+    values: [periodCodeFor(startWeekKey), periodCodeFor(startWeekKey.slice(0, 7))],
+  }
+}
+
 /** 기간 key 들의 기간 값. 꼴이 다른 key 는 빠진다. */
 export function periodCodesOf(periodKeys: readonly string[]): string[] {
   return periodKeys.flatMap((key) => periodCodeOf(key) ?? [])

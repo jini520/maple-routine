@@ -36,6 +36,16 @@ it.each([null, undefined, '내일 새벽', 20261202])('종료 예정 시각이 %
   await expect(fetchServerMaintenance()).resolves.toEqual({ state: 'on', until: null })
 })
 
+// 웹은 api 주소를 다른 출처로 부른다. 안전 목록 밖의 머리를 실으면 브라우저가 사전 요청을 먼저 보내는데, nginx 의 사전 응답에는
+// 허락할 머리가 없어 브라우저가 응답을 막고 웹은 점검을 모른다.
+it('브라우저가 사전 요청을 보내지 않도록 머리를 싣지 않는다', async () => {
+  const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(answer(204))
+
+  await fetchServerMaintenance()
+
+  expect(fetchSpy.mock.calls[0]?.[1]?.headers).toBeUndefined()
+})
+
 // 404 는 nginx 설정을 넣기 전의 답이다. 그때는 이 경로가 서버로 넘어가고 서버는 이 경로를 모른다.
 it.each([204, 404])('%p 는 점검이 아니다', async (status) => {
   jest.spyOn(global, 'fetch').mockResolvedValue(answer(status))

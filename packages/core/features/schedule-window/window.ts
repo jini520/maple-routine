@@ -13,7 +13,8 @@
  * 채워 둔 것을 그대로 보므로 **조회가 저절로 0 이 된다.** 지우지 않아도 통합된다.
  */
 import type { NexonCredential } from '../../types/auth'
-import { getMaxQueryableDate, getMinQueryableDate, MIN_SCHEDULER_DATE } from '../../lib/boss/boss-profit-period'
+import { getMaxQueryableDate, schedulerFloorDateKey } from '../../lib/boss/boss-profit-period'
+import { getDataStartDate } from '../../storage/data-start-date'
 import { getKstDateKeyDaysAgo } from '../../lib/scheduler/reset-clock'
 import { toProbeObservation } from '../../lib/scheduler/scheduler-activity'
 import { fetchSchedulerCharacterState } from '../../nexon/schedule'
@@ -125,8 +126,7 @@ export async function planScheduleWindow(
   const credentials = await credentialsOfOcids(ocids)
   if (![...credentials.values()].some((credential) => credential !== null)) return EMPTY_PLAN
 
-  const rollingFloor = getMinQueryableDate(now)
-  const floorDateKey = rollingFloor > MIN_SCHEDULER_DATE ? rollingFloor : MIN_SCHEDULER_DATE
+  const floorDateKey = schedulerFloorDateKey(now, await getDataStartDate().catch(() => null))
   const ceilingDateKey = getMaxQueryableDate(now)
   const todayDateKey = getKstDateKeyDaysAgo(now, 0)
   // 결산 중이면 어제를 묻지 않는다. 원장에 안 남아 결산이 끝난 뒤의 회차가 채운다.

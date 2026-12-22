@@ -53,6 +53,7 @@ import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { useSettlementBanner } from '@maple-routine/core/features/settlement/query'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { apiWindowRange, historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { StatsScreen } from '../StatsScreen'
 
 const { useLedgerDays } = jest.requireMock('@maple-routine/core/features/cashbook/ledger-query') as { useLedgerDays: jest.Mock }
@@ -92,6 +93,7 @@ const 기록 = {
 }
 
 beforeEach(() => {
+  useDataStartDateStore.setState({ startDateKey: null })
   installNoopNativePorts()
   jest.useFakeTimers({ now: 지금 })
   mockReload.mockReset().mockResolvedValue(undefined)
@@ -193,6 +195,32 @@ describe('StatsScreen', () => {
 
     const 물은범위 = new Set(useLedgerDays.mock.calls.map(([range]: [{ from: string; to: string }]) => `${range.from}~${range.to}`))
     expect([...물은범위]).toEqual([`${전기간.from}~${전기간.to}`])
+  })
+
+  // 기록 시작일이 2026-09-22(화)라 시작 주 목요일은 2026-09-17 이다. 그 앞의 보스 기록은 숨어서 보일 것이 없다.
+  describe('기록 시작일', () => {
+    beforeEach(() => {
+      useDataStartDateStore.setState({ startDateKey: '2026-09-22' })
+    })
+
+    it('주간은 시작 주까지만 간다', async () => {
+      const view = await 그리기()
+
+      await act(async () => {
+        fireEvent.press(view.getByLabelText('이전 주'))
+      })
+
+      expect(view.getByTestId('stats-period-label').props.children).toBe('지난 주')
+      expect(view.getByLabelText('이전 주').props.accessibilityState?.disabled).toBe(true)
+    })
+
+    it('기억한 누적 시작 날짜가 시작 주 목요일보다 이르면 그 목요일부터 보인다', async () => {
+      const { loadCumulativeStart } = jest.requireMock('@maple-routine/core/features/stats/load') as { loadCumulativeStart: jest.Mock }
+      loadCumulativeStart.mockResolvedValueOnce('2026-09-01')
+      const view = await 그리기()
+
+      expect(view.getByTestId('stats-cumulative-start')).toHaveTextContent('9월 17일 (목)')
+    })
   })
 
   // 읽기 전에 `0 메소` 를 그리면 기록이 없다는 말로 읽힌다. 기간 줄과 카드 제목은 그대로 선다.

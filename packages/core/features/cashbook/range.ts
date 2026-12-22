@@ -10,6 +10,7 @@ import {
   monthBounds,
   monthKeyOf,
   resetWeekStartOf,
+  shiftDateKey,
 } from '../../lib/calendar'
 import { getCurrentKstDateKey } from '../../lib/scheduler/reset-clock'
 
@@ -120,6 +121,76 @@ export function floorWeekStartKey(todayMonthKey: string): string {
  */
 export function historyFloorDateKey(todayDateKey: string): string {
   return floorWeekStartKey(monthKeyOf(todayDateKey))
+}
+
+/**
+ * 강화 기록을 받고 손으로 적을 수 있는 가장 이른 날. 기록 시작일이고, 시작일이 18개월 하한보다 이르거나 없으면 하한이다.
+ *
+ * 고른 날을 주에 맞추지 않는다. 강화 기록은 주 단위가 아니기 때문이다.
+ *
+ * @param todayDateKey KST `YYYY-MM-DD`
+ */
+export function dataStartFloorDateKey(todayDateKey: string, startDateKey: string | null): string {
+  const floor = historyFloorDateKey(todayDateKey)
+  return startDateKey !== null && startDateKey > floor ? startDateKey : floor
+}
+
+/**
+ * 보는 자리의 가장 이른 날. 시작 주 목요일(기록 시작일이 든 리셋 주의 목요일)이고, 그 날이 18개월 하한보다 이르거나 시작일이 없으면 하한이다.
+ *
+ * 보스 기록이 시작 주 목요일 앞의 기간이면 숨어, 그 앞에는 보이는 기록이 없다.
+ *
+ * @param todayDateKey KST `YYYY-MM-DD`
+ */
+export function startWeekFloorDateKey(todayDateKey: string, startDateKey: string | null): string {
+  const floor = historyFloorDateKey(todayDateKey)
+  if (startDateKey === null) return floor
+  const thursday = resetWeekStartOf(startDateKey)
+  return thursday > floor ? thursday : floor
+}
+
+/** 월간이 갈 수 있는 가장 이른 달. 시작 주 목요일이 든 달이고, 그보다 18개월 하한의 달이 늦으면 그 달이다. */
+export function startWeekFloorMonthKey(todayMonthKey: string, startDateKey: string | null): string {
+  const floor = floorMonthKey(todayMonthKey)
+  if (startDateKey === null) return floor
+  const month = monthKeyOf(resetWeekStartOf(startDateKey))
+  return month > floor ? month : floor
+}
+
+/** 주간이 갈 수 있는 가장 이른 주. 시작 주 목요일이고, 그보다 18개월 하한의 주가 늦으면 그 주다. */
+export function startWeekFloorWeekKey(todayMonthKey: string, startDateKey: string | null): string {
+  const floor = floorWeekStartKey(todayMonthKey)
+  if (startDateKey === null) return floor
+  const thursday = resetWeekStartOf(startDateKey)
+  return thursday > floor ? thursday : floor
+}
+
+/** 기록 시작일로 고를 수 있는 날. 두 끝을 포함한다. */
+export interface DataStartChoiceRange {
+  min: string
+  max: string
+}
+
+/**
+ * 기록 시작일로 고를 수 있는 날. 18개월 하한부터 이번 주 목요일과 가장 이른 손입력의 끝 가운데 이른 날까지다.
+ *
+ * 이번 주 목요일에서 막는 것은 이번 주가 시작일로 나뉘지 않게 하려는 것이다. 손입력의 끝에서 막는 것은 손으로 적은 기록이 숨는 자리에
+ * 놓이지 않게 하려는 것이다. 가계부 기록은 그 날이 끝이고, 보스 기록은 시작 주 목요일로 갈려 그 기록이 든 리셋 주의 수요일이 끝이다.
+ * 손입력이 하한보다 이르면 하한 하나만 고른다.
+ *
+ * @param todayDateKey KST `YYYY-MM-DD`
+ * @param earliest 가장 이른 가계부 기록의 날과 보스 기록(드롭 · 직접 완료)의 날
+ */
+export function dataStartChoiceRange(
+  todayDateKey: string,
+  earliest: { cashbookDateKey: string | null; bossDateKey: string | null },
+): DataStartChoiceRange {
+  const min = historyFloorDateKey(todayDateKey)
+  const ends = [resetWeekStartOf(todayDateKey)]
+  if (earliest.cashbookDateKey !== null) ends.push(earliest.cashbookDateKey)
+  if (earliest.bossDateKey !== null) ends.push(shiftDateKey(resetWeekStartOf(earliest.bossDateKey), 6))
+  const max = ends.reduce((a, b) => (a < b ? a : b))
+  return { min, max: max < min ? min : max }
 }
 
 /** 층에 알리는 범위가 보는 달에서 거슬러 덮는 달 수. 통계의 월간 추이가 여섯 달이다 */

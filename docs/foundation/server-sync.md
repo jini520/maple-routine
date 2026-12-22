@@ -162,7 +162,7 @@
 | SQLite 기록 표 열다섯(보스 셋 · 가계부 여섯 · 인벤토리 · 강화 합계 · 강화 조회 기록 · 강화 레벨 기억 · MVP 등급 · 월드 리프) | 트리거(`storage/sqlite/server-sync-triggers.ts`) | 서버 표 이름. 가계부의 딸린 줄 다섯은 `cashbookEntries`, 강화 조회 기록은 `enhancementSettledDays` | 줄의 id. 가계부의 딸린 줄은 기록의 id |
 | Preferences 의 약속 · 계산기 기록 | 저장 함수 | `partyAppointments` · `bossProfitCalculatorRecords` | 기록의 id |
 | Preferences 의 수동 추적 항목 · 공유 진행 · 메이플 ID 이름 · 추적 캐릭터와 대표 · 대표 캐릭터 동작 | 저장 함수 | `manualTrackedItems` · `sharedContentProgress` · `mapleIdNames` · `trackedCharacters` · `representativeCharacterMotions` | `표 이름:유일 기준의 값`. 값은 `/` 로 잇는다(`manualTrackedItems:{ocid}/{type}/{targetId}`) |
-| Preferences 의 설정 일곱 키 | 저장 함수 | `accountSettings` · `bottomBarSubPageOrders` | `accountSettings:{칸 이름}` · `bottomBarSubPageOrders:{그룹}`. 서버가 실은 칸과 그룹만 고쳐서 칸마다, 그룹마다 넣는다 |
+| Preferences 의 설정 여덟 키 | 저장 함수 | `accountSettings` · `bottomBarSubPageOrders` | `accountSettings:{칸 이름}` · `bottomBarSubPageOrders:{그룹}`. 서버가 실은 칸과 그룹만 고쳐서 칸마다, 그룹마다 넣는다 |
 
 - 트리거는 줄을 넣거나, 서버로 가는 칸의 값을 바꾸거나, 줄을 지울 때 넣는다. 기기만 쓰는 칸(수익 건의 `over_crystal_sale_limit`)만
   고쳤거나 같은 값을 다시 적은 쓰기는 넣지 않는다. 강화 조회 기록은 굳은 날(`settled` 1)이 된 줄만 넣는다.

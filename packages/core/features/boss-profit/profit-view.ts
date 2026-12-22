@@ -157,6 +157,7 @@ const SUBTOTAL_STATIC_LABEL: Partial<Record<WeeklySubtotalState, string>> = {
   upcoming: '예정',
   outOfRange: '조회 불가',
   notCollected: '집계 전',
+  beforeStart: '기간 외',
 }
 
 /** 주차 줄 하나가 그리는 것 */
@@ -165,7 +166,7 @@ export interface WeeklySubtotalFacts {
   readonly cannotStateWeek: boolean
   /** 금액을 그린다. 기록이 있거나 0 으로 확정됐거나 진행 중인 주다 */
   readonly showsMeso: boolean
-  /** 금액 대신 서는 흐린 글자(`예정` · `조회 불가` · `집계 전`). 줄 전체가 흐리다 */
+  /** 금액 대신 서는 흐린 글자(`예정` · `조회 불가` · `집계 전` · `기간 외`). 줄 전체가 흐리다 */
   readonly staticLabel: string | undefined
   /** 불러오지 못해 `다시 시도` 가 선다 */
   readonly retry: boolean
@@ -181,7 +182,8 @@ export interface WeeklySubtotalFacts {
  * @example const facts = weeklySubtotalFacts(subtotal, issue === 'unavailable')
  */
 export function weeklySubtotalFacts(subtotal: BossProfitWeeklySubtotal, unavailable: boolean): WeeklySubtotalFacts {
-  const cannotStateWeek = unavailable && subtotal.state !== 'recorded'
+  // 기록 시작일 앞의 주는 조회할 수 있어도 안 보이는 주라 `기간 외` 가 앞선다.
+  const cannotStateWeek = unavailable && subtotal.state !== 'recorded' && subtotal.state !== 'beforeStart'
   return {
     cannotStateWeek,
     showsMeso:

@@ -4,7 +4,7 @@
  * 장부(`ledger.ts`)에서 낸다. 창의 분류 · 항목 · 캐릭터는 단추를 눌러 고르고(`Pressed`), 금액 판 · 아이템 이름 목록은 칸에 초점 신호를
  * 보내 연다. `가계부 · 부품` 섹션의 부품은 모두 페이지 섹션에 있어 옮기지 않는다
  */
-import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { historyFloorDateKey, startWeekFloorDateKey, startWeekFloorMonthKey, startWeekFloorWeekKey } from '@maple-routine/core/features/cashbook/range'
 import { dayColumnsOf, dayRowFacts } from '@maple-routine/core/features/cashbook/day-rows'
 import {
   dayTotalsOf,
@@ -31,7 +31,9 @@ import {
   formatDayLabel,
   monthIncomeMax,
   periodTotals,
+  resetWeekStartOf,
   type CalendarAmounts,
+  type CalendarWeek,
 } from '@maple-routine/core/lib/calendar'
 import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
@@ -85,6 +87,12 @@ interface CashbookView {
   readonly records: readonly DayRecord[]
   /** 펼친 줄의 신원(`dayRowFacts(row).key`). 없으면 모두 접힌다 */
   readonly expandedKey?: string
+  /** 고른 날. 없으면 오늘이다 */
+  readonly selectedDateKey?: string
+  /** 칸 금액. 없으면 장부의 금액이다 */
+  readonly amounts?: CalendarAmounts
+  /** 기록 시작일. 배선은 기록 시작일 스토어에서 읽는다. 없으면 18개월 하한까지 보인다 */
+  readonly startDateKey?: string
 }
 
 export const WEEKLY: CashbookView = { weekly: true, records: TODAY_RECORDS }
@@ -121,10 +129,20 @@ export function CashbookPage({
 }): React.JSX.Element {
   const faq = useFaqSheet('cashbook')
   const addRef = useRef<HTMLSpanElement>(null)
-  const weeks = view.weekly ? [buildResetWeek(TODAY)] : buildCalendarMonth(MONTH)
-  const label = view.weekly ? formatBossProfitPeriodLabel('weekly', TODAY, NOW) : formatBossProfitPeriodLabel('monthly', MONTH, NOW)
-  const latest = isLatestPeriod(view.weekly ? 'weekly' : 'monthly', view.weekly ? TODAY : MONTH, NOW)
-  const amounts: CalendarAmounts = { ...AMOUNTS, [TODAY]: dayTotalsOf(view.records) }
+  const selected = view.selectedDateKey ?? TODAY
+  const weekStart = resetWeekStartOf(selected)
+  // 배선의 `useCashbookPeriod` 처럼 시작 주 목요일 앞의 칸을 앞뒤 달 칸처럼 접고, 이전 화살표를 그 주 · 달에서 멈춘다.
+  const startDateKey = view.startDateKey ?? null
+  const earliestDateKey = startDateKey === null ? null : startWeekFloorDateKey(TODAY, startDateKey)
+  const cut = (list: readonly CalendarWeek[]): CalendarWeek[] =>
+    list.map((week) => week.map((day) => (earliestDateKey !== null && day.dateKey < earliestDateKey ? { ...day, inPeriod: false } : day)))
+  const weeks = cut(view.weekly ? [buildResetWeek(weekStart)] : buildCalendarMonth(MONTH))
+  const label = view.weekly ? formatBossProfitPeriodLabel('weekly', weekStart, NOW) : formatBossProfitPeriodLabel('monthly', MONTH, NOW)
+  const latest = isLatestPeriod(view.weekly ? 'weekly' : 'monthly', view.weekly ? weekStart : MONTH, NOW)
+  const earliest = view.weekly
+    ? weekStart <= startWeekFloorWeekKey(MONTH, startDateKey)
+    : MONTH <= startWeekFloorMonthKey(MONTH, startDateKey)
+  const amounts: CalendarAmounts = view.amounts ?? { ...AMOUNTS, [TODAY]: dayTotalsOf(view.records) }
   const sums = periodTotals(weeks, amounts)
   return (
     <WebPage pathname="/cashbook" theme={theme} bagRaised={speedDial} bagOpen={bagOpen}>
@@ -143,7 +161,7 @@ export function CashbookPage({
             primary: label.primary,
             secondary: label.secondary,
             year: null,
-            prev: { label: view.weekly ? '이전 주' : '이전 달', disabled: false, onClick: noop },
+            prev: { label: view.weekly ? '이전 주' : '이전 달', disabled: earliest, onClick: noop },
             next: { label: view.weekly ? '다음 주' : '다음 달', disabled: latest, onClick: noop },
             jumpForward: { label: view.weekly ? '이번 주로 이동' : '이번 달로 이동', disabled: latest, onClick: noop },
           },
@@ -152,17 +170,18 @@ export function CashbookPage({
         calendar={
           <CalendarGrid
             weeks={weeks}
-            selectedDateKey={TODAY}
+            selectedDateKey={selected}
             todayDateKey={TODAY}
             amounts={amounts}
             weekdayLabels={view.weekly ? WEEKDAY_LABELS_RESET : undefined}
-            incomeMax={monthIncomeMax(buildCalendarMonth(MONTH), amounts)}
+            incomeMax={monthIncomeMax(cut(buildCalendarMonth(MONTH)), amounts)}
+            earliestDateKey={earliestDateKey}
             onSelectDate={noop}
           />
         }
         day={
           <LedgerDayColumns
-            label={formatDayLabel(TODAY)}
+            label={formatDayLabel(selected)}
             columns={dayColumnsOf(view.records)}
             totals={dayTotalsOf(view.records)}
             expandedKey={view.expandedKey ?? null}
@@ -485,11 +504,48 @@ function board(id: string, title: string, items: readonly Scene[]): Board {
   return { id, title, themes: BOTH, items }
 }
 
+/** 기록 시작일 장면의 시작일. 화요일이라 시작 주 목요일은 11월 19일이다 */
+const START = '2026-11-24'
+const START_WEEK = resetWeekStartOf(START)
+
+/** 그날 보이는 기록. 시작 주 목요일 앞은 없고, 시작일 앞은 넥슨에서 받은 보스 결정석 · 드롭 판매만 선다 */
+function visibleOn(dateKey: string, records: readonly DayRecord[]): readonly DayRecord[] {
+  if (dateKey < START_WEEK) return []
+  if (dateKey < START) return records.filter((record) => record.kind === 'bossCrystal' || record.kind === 'dropSale')
+  return records
+}
+
+const START_AMOUNTS: CalendarAmounts = Object.fromEntries(
+  Object.entries(LEDGER_DAYS)
+    .filter(([dateKey]) => dateKey.startsWith('2026-11-'))
+    .map(([dateKey, records]) => [dateKey, dayTotalsOf(visibleOn(dateKey, records))]),
+)
+
+/** 시작 주 목요일과 시작일 사이에서 보스 기록이 있는 날 */
+const BOSS_ONLY_DAY =
+  ['2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23'].find((dateKey) => visibleOn(dateKey, LEDGER_DAYS[dateKey] ?? []).length > 0) ??
+  '2026-11-20'
+
+const START_MONTHLY: CashbookView = { weekly: false, records: TODAY_RECORDS, amounts: START_AMOUNTS, startDateKey: START }
+const START_WEEKLY: CashbookView = {
+  weekly: true,
+  records: visibleOn(BOSS_ONLY_DAY, LEDGER_DAYS[BOSS_ONLY_DAY] ?? []),
+  amounts: START_AMOUNTS,
+  selectedDateKey: BOSS_ONLY_DAY,
+  startDateKey: START,
+}
+
 export const page: CanvasPage = {
   name: 'Web/가계부',
   rows: [
     [board('web-cashbook-weekly', '가계부 · 주간', [pageScene('이번 주 · 11월 26일 고름', 1429, WEEKLY)])],
     [board('web-cashbook-monthly', '가계부 · 월간', [pageScene('이번 달 · 11월 26일 고름', 1653, MONTHLY)])],
+    [
+      board('web-cashbook-start', '가계부 · 기록 시작일 11월 24일(화) · 시작 주 목요일 11월 19일', [
+        pageScene('월간 · 19일 앞은 흐린 칸 · 이전 달 잠김', 1653, START_MONTHLY),
+        pageScene(`주간 · 시작 주 · ${formatDayLabel(BOSS_ONLY_DAY)} 고름 · 보스 기록만`, 1429, START_WEEKLY),
+      ]),
+    ],
     [
       board('web-cashbook-enhancement', '가계부 · 강화 줄 펼침 · 보정', [
         pageScene('스타포스 줄을 펴면', 1429, ENHANCEMENT_VIEW),

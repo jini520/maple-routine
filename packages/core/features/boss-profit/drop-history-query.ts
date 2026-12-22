@@ -23,6 +23,8 @@ import { EMPTY_KEY_LOST_SCOPE, loadKeyLostScope } from '../server-sync/keyless'
 import { queryKeys } from '../query/keys'
 import { withSqliteTimeout } from './sqlite-guards'
 import { useQuerySubscribed } from '../query/subscription'
+import { isPeriodShownFrom } from '../../lib/boss/boss-profit-period'
+import { getStartWeekKey } from '../../storage/data-start-date'
 
 export interface DropHistoryCharacter {
   ocid: string
@@ -100,15 +102,18 @@ export async function loadDropHistory(now = new Date()): Promise<DropHistoryData
   if (ocids.length === 0) return EMPTY
 
   // 드롭 기록과 처치 난이도가 확정된 조합의 키를 함께 읽는다. 후자는 획득 불가 기록을 거를 범위를 정하는 데만 쓴다.
-  const [dropRecords, profitKeys, keyLost] = await Promise.all([
+  const [dropRecords, profitKeys, keyLost, startWeekKey] = await Promise.all([
     withSqliteTimeout(getAllBossDropRecords(ocids)),
     withSqliteTimeout(getAllBossProfitRecordKeys(ocids)),
     loadKeyLostScope().catch(() => EMPTY_KEY_LOST_SCOPE),
+    getStartWeekKey().catch(() => null),
   ])
   const confirmedKeys = new Set(
     profitKeys.map((key) => confirmedDropKey(key.ocid, key.bossKey, key.difficulty, key.periodKey)),
   )
-  const records = filterUnobtainableConfirmedDrops(dropRecords.map(toHistoryRecord), confirmedKeys)
+  // 드롭은 짝인 처치와 함께 숨는다. 처치는 시작 주 목요일 앞의 기간이면 숨는다.
+  const shown = dropRecords.filter((record) => isPeriodShownFrom(record.periodKey, startWeekKey))
+  const records = filterUnobtainableConfirmedDrops(shown.map(toHistoryRecord), confirmedKeys)
 
   // 캐릭터명 · 아바타는 지워지지 않는 스냅샷이 출처다. 이름이 없으면 ocid 를 대신 쓰지 않는다. 화면이 부재를 판단하도록
   // 항목을 만들지 않는다.

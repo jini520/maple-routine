@@ -12,6 +12,7 @@ import {
   getCurrentBossProfitPeriod,
   getWeeklyPeriodKeysInMonth,
   isPeriodQueryable,
+  isPeriodShownFrom,
   resolvePagePeriodState,
   resolvePeriodDataState,
   type PeriodDataState,
@@ -27,6 +28,7 @@ import {
   getWeeklyPeriodKeysWithRecords,
   type BossProfitRecord,
 } from '../../storage/boss-profit'
+import { getStartWeekKey } from '../../storage/data-start-date'
 import { getScheduleProbeLedger } from '../../storage/schedule-probe-ledger'
 import { getTrackingMode } from '../../storage/tracking-mode'
 import type { RecordedDrop } from '../../types/drops'
@@ -65,13 +67,13 @@ import {
 import { withSqliteFallback } from './sqlite-guards'
 
 /**
- * 월간 탭 주차 행의 상태. 기간 6상태에 이 화면 고유의 두 상태를 더한다. `inProgress`(지금
- * 진행 중인 주)와 `upcoming`(아직 시작하지 않은 주).
+ * 월간 탭 주차 행의 상태. 기간 6상태에 이 화면 고유의 세 상태를 더한다. `inProgress`(지금
+ * 진행 중인 주), `upcoming`(아직 시작하지 않은 주), `beforeStart`(시작 주 목요일 앞이라 기록을 숨긴 주).
  *
  * `notChecked` 가 따로 있는 것은 조회한 적 없는 주를 `confirmed` 0메소로 위장하지 않기
  * 위해서다.
  */
-export type WeeklySubtotalState = PeriodDataState | 'inProgress' | 'upcoming'
+export type WeeklySubtotalState = PeriodDataState | 'inProgress' | 'upcoming' | 'beforeStart'
 
 export interface BossProfitWeeklySubtotal {
   ocid: string
@@ -178,8 +180,8 @@ export async function getSortedCharacterInfo(ocids: readonly string[], now = new
 }
 
 /** 그 달에서 주간 기록이 있는 주차들. 날짜를 모르는 월간 보스가 설 주를 이것이 고른다. 못 읽으면 빈 배열이다. */
-async function loadWeeksWithRecords(ocids: readonly string[], monthKey: string): Promise<string[]> {
-  return withSqliteFallback(getWeeklyPeriodKeysWithRecords([...ocids], monthKey), [])
+async function loadWeeksWithRecords(ocids: readonly string[], monthKey: string, startWeekKey: string | null): Promise<string[]> {
+  return withSqliteFallback(getWeeklyPeriodKeysWithRecords([...ocids], monthKey, startWeekKey), [])
 }
 
 /** 이번 주 기간 키의 달. 주차 목록을 읽을 범위다. 달 경계 주의 둘째 달은 읽을 필요가 없다. */
@@ -192,6 +194,7 @@ function currentWeekMonthKey(now: Date): string {
  * 한 주가 달 경계를 걸치면(7월 5주차 = 7/30~8/5) 다음 달에서는 그 주도 기록에서 더한다.
  *
  * @param trackedOcids 추적 목록. 여기 없는 캐릭터는 이 달에 기록이 있을 때만 카드를 갖고 앞으로의 주는 조회 불가다
+ * @param startWeekKey 시작 주 목요일. 그 앞의 주는 `beforeStart` 이고 금액과 드롭을 안 담는다
  * @param outcomes 이번 로드에서 그 주를 채운 결과. 키는 `periodStateKey`
  */
 export async function buildWeeklySubtotalsForMonth(
@@ -201,6 +204,7 @@ export async function buildWeeklySubtotalsForMonth(
   liveRows: readonly BossProfitRow[],
   knownProfiles: Map<string, CharacterProfileInfo>,
   now: Date,
+  startWeekKey: string | null,
   outcomes?: Map<string, PeriodQueryOutcome | null>,
 ): Promise<BossProfitWeeklySubtotal[]> {
   if (ocids.length === 0) return []
@@ -212,7 +216,7 @@ export async function buildWeeklySubtotalsForMonth(
   const recordWeekKeys =
     !hasLiveSource && weekKeys.includes(currentWeeklyPeriodKey) ? [...pastWeekKeys, currentWeeklyPeriodKey] : pastWeekKeys
   // 달 키를 함께 읽는 것은 이 캐릭터가 이 달에 뭔가 했나를 월간 보스 기록도 증명하기 때문이다. 금액은 안 담는다.
-  const records = await withSqliteFallback(getBossProfitRecords([...ocids], [...recordWeekKeys, monthPeriodKey]), [])
+  const records = await withSqliteFallback(getBossProfitRecords([...ocids], [...recordWeekKeys, monthPeriodKey], startWeekKey), [])
 
   const [observedKeys, unqueryableKeys] = await Promise.all([
     loadObservedPeriodKeys(ocids, now),
@@ -220,7 +224,9 @@ export async function buildWeeklySubtotalsForMonth(
   ])
 
   // 아이템 수익도 소계에 넣는다. 미완료 보스의 드롭은 돈으로 안 센다(주간 탭과 같은 규칙).
-  const weekDrops = await withSqliteFallback(getBossDropRecords([...ocids], [...weekKeys, monthPeriodKey]), [])
+  const weekDrops = (await withSqliteFallback(getBossDropRecords([...ocids], [...weekKeys, monthPeriodKey]), [])).filter(
+    (drop) => isPeriodShownFrom(drop.periodKey, startWeekKey),
+  )
   const unpaidRowKeys = new Set(
     liveRows.filter((row) => !row.isComplete).map((row) => dropRowKey(row.ocid, row.bossKey, row.difficulty, row.periodKey)),
   )
@@ -264,6 +270,10 @@ export async function buildWeeklySubtotalsForMonth(
           drops: [],
           state: isTracked ? 'upcoming' : 'outOfRange',
         })
+        continue
+      }
+      if (startWeekKey !== null && weekKey < startWeekKey) {
+        characterSubtotals.push({ ocid, characterName, imageUrl, periodKey: weekKey, totalMeso: 0, drops: [], state: 'beforeStart' })
         continue
       }
 
@@ -328,13 +338,14 @@ async function buildRowsFromRecords(
   periodKey: string,
   now: Date,
   knownProfiles: Map<string, CharacterProfileInfo>,
+  startWeekKey: string | null,
 ): Promise<BossProfitRow[]> {
   if (ocids.length === 0) return []
 
   const monthKeys = cycle === 'weekly' ? monthsOfWeek(periodKey) : []
   const [allRecords, weekLists] = await Promise.all([
-    withSqliteFallback(getBossProfitRecords([...ocids], [periodKey, ...monthKeys]), []),
-    Promise.all(monthKeys.map((monthKey) => loadWeeksWithRecords(ocids, monthKey))),
+    withSqliteFallback(getBossProfitRecords([...ocids], [periodKey, ...monthKeys], startWeekKey), []),
+    Promise.all(monthKeys.map((monthKey) => loadWeeksWithRecords(ocids, monthKey, startWeekKey))),
   ])
   const weeksWithRecords = weekLists.flat()
   const records = allRecords.filter(
@@ -406,12 +417,15 @@ export interface CurrentPeriodRows {
  * 지금 기간의 행. 스케줄 캐시에서 완료 · 미완료 보스를 고르고 기록을 합친다.
  *
  * 캐시가 없는 캐릭터는 행이 없다. 기록이 있으면 `appendRecordOnlyRows` 가 그 기록을 행으로 되살린다.
+ *
+ * @param startWeekKey 시작 주 목요일. 이번 달의 월간 보스를 그 앞에 잡았으면 그 목요일에 잡은 것으로 읽는다
  */
 export async function buildCurrentPeriodRows(
   ocids: readonly string[],
   displayOcids: readonly string[],
   sortedCharacterInfo: readonly SortedCharacterInfo[],
   now: Date,
+  startWeekKey: string | null,
 ): Promise<CurrentPeriodRows> {
   const snapshot = readScheduleSnapshot()
   const [trackingMode, manualCompletedKeys] = await Promise.all([
@@ -451,7 +465,7 @@ export async function buildCurrentPeriodRows(
 
   // 행에서 나온 기간에 지금 주 · 달을 더한다. 행이 없는 기간의 기록을 조회조차 안 하면 되살릴 재료가 없다.
   const periodKeys = [...new Set([...rows.map((row) => row.periodKey), ...currentPeriodKeys(now)])]
-  const records: BossProfitRecord[] = await withSqliteFallback(getBossProfitRecords([...displayOcids], periodKeys), [])
+  const records: BossProfitRecord[] = await withSqliteFallback(getBossProfitRecords([...displayOcids], periodKeys, startWeekKey), [])
   const sortedOcids = sortedCharacterInfo.map((info) => info.ocid)
   const merged = appendRecordOnlyRows(mergeRecordsIntoRows(rows, records), records, characterProfiles, now)
 
@@ -465,7 +479,7 @@ export async function buildCurrentPeriodRows(
     rows: sortRowsByOcidOrder(merged, sortedOcids),
     characterProfiles,
     strandedOcids: [...stranded],
-    weeksWithRecords: await loadWeeksWithRecords(sortedOcids, currentWeekMonthKey(now)),
+    weeksWithRecords: await loadWeeksWithRecords(sortedOcids, currentWeekMonthKey(now), startWeekKey),
   }
 }
 
@@ -519,13 +533,15 @@ export async function buildPeriodSnapshot(input: PeriodBuildInput): Promise<Peri
 async function buildPeriodRows(input: PeriodBuildInput): Promise<Omit<PeriodSnapshot, 'keyLostMapleIdByOcid'>> {
   const { tab, periodKey, ocids, now } = input
   const currentPeriodKey = getCurrentBossProfitPeriod(tab, now).periodKey
+  // 못 읽으면 숨기지 않는다. 숨긴 기록은 지우지 않아 다음에 읽을 때 다시 숨는다.
+  const startWeekKey = (await getStartWeekKey().catch(() => null)) ?? null
   const displayOcids = await resolveDisplayOcids(ocids)
   const sortedCharacterInfo = await getSortedCharacterInfo(displayOcids, now)
   const sortedOcids = sortedCharacterInfo.map((info) => info.ocid)
   const profileSnapshot = toProfileSnapshot(sortedCharacterInfo)
 
   if (periodKey === currentPeriodKey) {
-    const current = await buildCurrentPeriodRows(ocids, displayOcids, sortedCharacterInfo, now)
+    const current = await buildCurrentPeriodRows(ocids, displayOcids, sortedCharacterInfo, now, startWeekKey)
     const tabRows = filterRowsForTab(current.rows, tab, periodKey, now, current.weeksWithRecords)
     // 캐시가 한 줄도 안 그린 캐릭터는 기록에서 만든다. 추적을 해제해도 이번 주에 이미 잡은 것이 사라지면 안 된다.
     const drawnOcids = new Set(tabRows.map((row) => row.ocid))
@@ -538,13 +554,14 @@ async function buildPeriodRows(input: PeriodBuildInput): Promise<Omit<PeriodSnap
           periodKey,
           now,
           current.characterProfiles,
+          startWeekKey,
         )),
       ],
       sortedOcids,
     )
     const weeklySubtotals =
       tab === 'monthly'
-        ? await buildWeeklySubtotalsForMonth(sortedOcids, new Set(ocids), periodKey, current.rows, current.characterProfiles, now)
+        ? await buildWeeklySubtotalsForMonth(sortedOcids, new Set(ocids), periodKey, current.rows, current.characterProfiles, now, startWeekKey)
         : []
     const [canGoPreviousPeriod, dropsByRowKey] = await Promise.all([
       canReachPreviousPeriod(tab, periodKey, displayOcids),
@@ -579,10 +596,13 @@ async function buildPeriodRows(input: PeriodBuildInput): Promise<Omit<PeriodSnap
   }
 
   const outcomes = toPeriodOutcomes(getLastWindowFailures())
-  const rows = sortRowsByOcidOrder(await buildRowsFromRecords(displayOcids, tab, periodKey, now, profileSnapshot), sortedOcids)
+  const rows = sortRowsByOcidOrder(
+    await buildRowsFromRecords(displayOcids, tab, periodKey, now, profileSnapshot, startWeekKey),
+    sortedOcids,
+  )
   const weeklySubtotals =
     tab === 'monthly'
-      ? await buildWeeklySubtotalsForMonth(sortedOcids, new Set(ocids), periodKey, [], profileSnapshot, now, outcomes)
+      ? await buildWeeklySubtotalsForMonth(sortedOcids, new Set(ocids), periodKey, [], profileSnapshot, now, startWeekKey, outcomes)
       : []
 
   // 지난 기간의 고아 드롭을 지운다. 과거 기간은 기록이 곧 사실이라 동기화 신선도를 따질 것이 없다. 정리 뒤에 읽어야
