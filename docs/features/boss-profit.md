@@ -40,7 +40,7 @@ core 소스(`packages/core/`)
 | `features/boss-profit/period-cache.ts` | 보스 기록 · 드롭 기록의 판 묶음(`bossRecordsStamp`). 아이템 가격 화면과 미입력 건수가 본다 |
 | `features/boss-profit/monthly-crystals.ts` | 주간 탭 칩의 그 달 월간 결정석 누적 |
 | `features/boss-profit/crystal-limit-judge.ts` | 주간 결정석 판매 한도를 넘긴 처치를 판정해 수익 건에 적는다(`judgeCrystalLimit`) |
-| `features/boss-profit/use-unpriced-drop-count.ts` | 버튼 배지의 미입력 건수. 기록이나 추적 목록이 바뀌면 다시 센다 |
+| `features/boss-profit/use-unpriced-drop-count.ts` | 버튼 배지의 미입력 건수. 기록이나 추적 목록, 인증 수단이 바뀌면 다시 센다 |
 | `features/boss-profit/use-period-error-toast.ts` | 기간 읽기 실패 토스트 |
 | `lib/boss/boss-profit-period.ts` | 기간 키 · 기간 이름 · 조회 가능 범위 · 기간 상태 판정 |
 | `lib/boss/monthly-boss-week.ts` | 월간 보스가 들어가는 주 |
