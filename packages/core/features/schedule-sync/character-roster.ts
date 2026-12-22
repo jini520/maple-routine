@@ -475,7 +475,7 @@ export async function getCharacterPickerRoster(
       }
       liveEntries.set(character.ocid, {
         ocid: character.ocid,
-        name: cached.profile.name,
+        name: character.name,
         level: cached.profile.level,
         imageUrl: cached.profile.imageUrl,
         world: character.world,
@@ -495,7 +495,7 @@ export async function getCharacterPickerRoster(
       try {
         // 캐시 쓰기까지 공유 경로 안이다. 온보딩 한 바퀴(프로브 → 예열 → 피커)가 5분 안에 끝나면
         // 여기서는 네트워크가 나가지 않고 방금 채워진 캐시를 그대로 쓴다.
-        const profile = await fetchCharacterBasicCached(credential, character.ocid, now, character.jobClass)
+        const profile = await fetchCharacterBasicCached(credential, character.ocid, now, character)
         // 여기서 스윕이 일어난다. 예열이 이미 훑었으면 원장이 채워져 있어
         // 추가 호출이 없고, 예열이 중간에 끊겼으면 이 경로가 이어서 완성한다.
         const eligibility = await resolveCharacterEligibility(
@@ -507,7 +507,7 @@ export async function getCharacterPickerRoster(
         if (shouldShowEntry(eligibility, trackedOcids.has(character.ocid))) {
           liveEntries.set(character.ocid, {
             ocid: character.ocid,
-            name: profile.name,
+            name: character.name,
             level: profile.level,
             imageUrl: profile.imageUrl,
             world: character.world,

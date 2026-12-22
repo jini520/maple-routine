@@ -4,9 +4,12 @@
  *
  * 충돌 무시(`INSERT OR IGNORE ... SELECT`)와 칸별 최솟값은 엔진이 판정하는 것이라 목으로는 못 본다.
  */
+import type { RecordedDrop } from '../../../types/drops'
 import { findWorld } from '../../../lib/world/worlds'
-import { closeBossProfitDb } from '../db'
+import { closeBossProfitDb, getBossProfitDb } from '../db'
 import { __resetStoragePortsForTest, setSqlitePort } from '../../ports'
+import { NO_WORLD, getBossDropRecords, replaceBossDropRecords } from '../../boss-drops'
+import { setBossPartyPeriodOverride } from '../../boss-party-period-overrides'
 import { copyMissingBossPartySettings, getBossPartySettings, setBossPartySetting } from '../../boss-party-settings'
 import {
   deleteBossProfitRecord,
@@ -14,6 +17,7 @@ import {
   getBossProfitRecordsRevision,
   getEarliestBossProfitPeriodKeys,
   moveBossRecordsToOcid,
+  setBossProfitDefeatedOn,
   upsertBossProfitRecord,
   type BossProfitRecord,
 } from '../../boss-profit'
@@ -200,6 +204,55 @@ describe('월드 리프 옮기기', () => {
       { ocid: 'old', periodKey: '2026-09-10', worldKey: 'challengers_2' },
     ])
     expect((await getBossPartySettings(['new'])).map(({ partySize }) => partySize)).toEqual([6])
+  })
+
+  /** 그 기간의 파티 인원만 고친 처치 전 줄. */
+  const periodSetting = (ocid: string, partySize: number) =>
+    setBossPartyPeriodOverride({ ocid, bossKey: 'lotus', difficulty: 'hard', periodKey: '2026-09-10', partySize, ...EVEN, updatedAt: '2026-09-12T00:00:00.000Z' })
+
+  const entryIds = async (): Promise<Record<string, string>> => {
+    const { values } = await (await getBossProfitDb()).query('SELECT id, ocid FROM boss_profit_entries')
+    return Object.fromEntries((values ?? []).map((row) => [row.ocid as string, row.id as string]))
+  }
+
+  // 새 줄을 지우고 옛 줄을 옮기면 서버가 옛 줄을 먼저 받았을 때 중복으로 거절하고, 기기가 그 처치 기록을 지운다.
+  it('보스 기록: 새 캐릭터의 처치 전 줄에는 id 를 지키고 옛 처치와 드롭을 옮겨 적는다', async () => {
+    const drop = (itemKey: string, priceMeso?: number): RecordedDrop => ({
+      dropRecordId: null,
+      category: 'equipment',
+      itemKey,
+      itemName: itemKey,
+      quantity: 1,
+      ...(priceMeso === undefined ? {} : { priceState: 'entered', priceMeso, priceShare: 1 }),
+    })
+    await upsertBossProfitRecord(record({ ocid: 'old', partySize: 2, payoutMeso: 500_000 }))
+    await setBossProfitDefeatedOn({ ocid: 'old', bossKey: 'lotus', difficulty: 'hard', periodKey: '2026-09-10' }, '2026-09-10')
+    await replaceBossDropRecords('old', 'lotus', 'hard', '2026-09-10', [drop('loose_control_machine_mark', 1_000_000_000), drop('dreamy_belt', 70_000_000)], '2026-09-11T00:00:00.000Z', NO_WORLD)
+    await periodSetting('new', 6)
+    await replaceBossDropRecords('new', 'lotus', 'hard', '2026-09-10', [drop('dreamy_belt', 80_000_000)], '2026-09-12T00:00:00.000Z', NO_WORLD)
+    const before = await entryIds()
+
+    await expect(moveBossRecordsToOcid('old', 'new')).resolves.toBe(1)
+
+    expect(await entryIds()).toEqual({ new: before.new })
+    expect(await getBossProfitRecords(['old', 'new'], ['2026-09-10'])).toEqual([
+      expect.objectContaining({ ocid: 'new', partySize: 2, payoutMeso: 500_000, worldKey: 'challengers_2', defeatedOn: '2026-09-10' }),
+    ])
+    expect((await getBossDropRecords(['old', 'new'], ['2026-09-10'])).map(({ ocid, itemKey, priceMeso }) => [ocid, itemKey, priceMeso]).sort()).toEqual([
+      ['new', 'dreamy_belt', 80_000_000],
+      ['new', 'loose_control_machine_mark', 1_000_000_000],
+    ])
+  })
+
+  it('보스 기록: 옛 처치 전 줄은 새 캐릭터에 같은 기간의 줄이 있으면 지우고 새 줄을 둔다', async () => {
+    await periodSetting('old', 6)
+    await upsertBossProfitRecord(record({ ocid: 'new', partySize: 1, world: '엘리시움', worldKey: 'elysium' }))
+    const before = await entryIds()
+
+    await moveBossRecordsToOcid('old', 'new')
+
+    expect(await entryIds()).toEqual({ new: before.new })
+    expect(await getBossProfitRecords(['new'], ['2026-09-10'])).toEqual([expect.objectContaining({ partySize: 1, worldKey: 'elysium' })])
   })
 
   it('보스 기록: 옮길 것이 없으면 0 이고 기록 표의 수를 올리지 않는다', async () => {

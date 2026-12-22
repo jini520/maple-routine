@@ -18,6 +18,7 @@ import {
   visiblePeriodsSql,
 } from './boss-periods'
 import { bumpBossDropRecordsRevision } from './boss-drops'
+import type { SqliteDbConnection } from './ports'
 import { notifyAfterBatch } from './record-revision-batch'
 import { moveServerSyncAfter } from './server-sync-queue'
 import { getBossProfitDb } from './sqlite/db'
@@ -674,12 +675,74 @@ export async function getEarliestBossProfitPeriodKeys(
   return earliest
 }
 
+/** 처치 기록이 적는 칸. 처치 전 줄에 옛 처치를 옮겨 적을 때 이 칸을 모두 옮긴다. */
+const CLEAR_COLUMNS = [
+  'world_id',
+  'crystal_price_meso',
+  'crystal_received_meso',
+  ...SPLIT_COLUMN_NAMES,
+  'cleared_date',
+  'clear_recorded_by',
+  'over_crystal_sale_limit',
+]
+
+const DROP_COLUMNS = [
+  'item_id',
+  'category',
+  'price_status',
+  'sale_price_meso',
+  'sale_received_meso',
+  'priced_at',
+  'sale_fee_percent',
+  'sale_fee_follows_mvp_grade',
+  ...SPLIT_COLUMN_NAMES,
+  'created_at',
+  'updated_at',
+].join(', ')
+
+/**
+ * 두 ocid 에 같은 보스 난이도 · 기간의 줄이 있고 한쪽이 처치 전이면 새 줄 하나로 합친다. 합친 수를 돌려준다.
+ *
+ * 옛 줄만 처치했으면 그 처치를 새 줄에 옮겨 적고, 새 줄에 없는 드롭을 더한 뒤 옛 줄을 지운다. 새 줄을 지우고 옛 줄을 옮기면
+ * 안 된다. 서버가 옮긴 줄을 먼저 받으면 중복으로 거절하고, 기기는 거절된 처치 기록을 지운다. 드롭도 같은 까닭으로 새 id 로 적는다.
+ */
+async function mergeUnclearedEntries(db: SqliteDbConnection, fromOcid: string, toOcid: string): Promise<number> {
+  const { values } = await db.query(
+    `SELECT src.id AS from_id, dst.id AS to_id, src.clear_recorded_by IS NOT NULL AS from_cleared
+       FROM boss_profit_entries src
+       JOIN boss_profit_entries dst
+         ON dst.ocid = ? AND dst.boss_difficulty_id = src.boss_difficulty_id AND dst.period_code = src.period_code
+      WHERE src.ocid = ? AND (src.clear_recorded_by IS NULL OR dst.clear_recorded_by IS NULL)`,
+    [toOcid, fromOcid],
+  )
+  const pairs = values ?? []
+  for (const { from_id: fromId, to_id: toId, from_cleared: fromCleared } of pairs) {
+    if (fromCleared === 1) {
+      await db.run(
+        `UPDATE boss_profit_entries SET (${CLEAR_COLUMNS.join(', ')}, updated_at) =
+           (SELECT ${CLEAR_COLUMNS.join(', ')}, updated_at FROM boss_profit_entries WHERE id = ?)
+          WHERE id = ?`,
+        [fromId, toId],
+      )
+    }
+    await db.run(
+      `INSERT INTO boss_drops (id, profit_entry_id, ${DROP_COLUMNS})
+       SELECT ${NEW_UUID_SQL}, ?, ${DROP_COLUMNS} FROM boss_drops
+        WHERE profit_entry_id = ? AND item_id NOT IN (SELECT item_id FROM boss_drops WHERE profit_entry_id = ?)`,
+      [toId, fromId, toId],
+    )
+    await db.run('DELETE FROM boss_drops WHERE profit_entry_id = ?', [fromId])
+    await db.run('DELETE FROM boss_profit_entries WHERE id = ?', [fromId])
+  }
+  return pairs.length
+}
+
 /**
  * 월드 리프한 캐릭터의 보스 기록을 새 ocid 로 옮긴다. 옮긴 수익 건 수를 돌려준다.
  *
- * 새 캐릭터에 같은 보스 난이도 설정이 없으면 옛 설정도 따라간다. 있으면 리프 뒤에 고른 새 것을 둔다. 새 캐릭터에 이미 있는
- * 기간은 옮기지 않는다. 리프 중복 정리가 짝을 짓지 않은 기간이라 어느 쪽이 맞는지 모른다. 수익 건의 월드는 그대로라 리프 전
- * 월드로 센다. 드롭은 수익 건을 따라간다.
+ * 새 캐릭터에 같은 보스 난이도 설정이 없으면 옛 설정도 따라간다. 있으면 리프 뒤에 고른 새 것을 둔다. 같은 기간에 둘 다 처치
+ * 기록이 있으면 옮기지 않는다. 리프 중복 정리가 짝을 짓지 않은 기간이라 어느 쪽이 맞는지 모른다. 한쪽이 처치 전 줄이면 새 줄
+ * 하나로 합친다. 수익 건의 월드는 그대로라 리프 전 월드로 센다. 드롭은 수익 건을 따라간다.
  */
 export async function moveBossRecordsToOcid(fromOcid: string, toOcid: string): Promise<number> {
   const db = await getBossProfitDb()
@@ -689,8 +752,9 @@ export async function moveBossRecordsToOcid(fromOcid: string, toOcid: string): P
        WHERE dst.ocid = ? AND dst.boss_difficulty_id = boss_profit_entries.boss_difficulty_id
          AND dst.period_code = boss_profit_entries.period_code)`
     const { values } = await db.query(`SELECT COUNT(*) AS n FROM boss_profit_entries WHERE ${free}`, [fromOcid, toOcid])
-    const count = Number(values?.[0]?.n ?? 0)
-    if (count > 0) await db.run(`UPDATE boss_profit_entries SET ocid = ? WHERE ${free}`, [toOcid, fromOcid, toOcid])
+    const freeCount = Number(values?.[0]?.n ?? 0)
+    if (freeCount > 0) await db.run(`UPDATE boss_profit_entries SET ocid = ? WHERE ${free}`, [toOcid, fromOcid, toOcid])
+    const count = freeCount + (await mergeUnclearedEntries(db, fromOcid, toOcid))
     await db.run(
       `UPDATE boss_split_settings SET ocid = ?
         WHERE ocid = ? AND NOT EXISTS (

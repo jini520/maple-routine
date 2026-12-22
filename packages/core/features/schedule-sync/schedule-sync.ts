@@ -270,8 +270,8 @@ async function refreshCharacterBasics(
   await Promise.all(
     targets.map(async ({ character }) => {
       try {
-        // jobClass 는 character/list 가 준 값을 그대로 실어 보낸다. basic 응답에는 없는 값이다.
-        await fetchCharacterBasicCached(credential, character.ocid, now, character.jobClass, {
+        // 이름과 직업은 character/list 의 것을 실어 보낸다. basic 은 옛 이름을 줄 수 있고 직업은 안 준다.
+        await fetchCharacterBasicCached(credential, character.ocid, now, character, {
           force: character.ocid === forcedOcid,
         })
       } catch {
@@ -334,7 +334,8 @@ async function syncOneCharacter(
       ocid: character.ocid,
       characterName: character.name,
       worldKey: character.worldKey,
-      state: characterState,
+      // 닉네임을 바꾼 캐릭터를 화면마다 다른 이름으로 부르지 않게 이름은 character/list 의 것만 쓴다.
+      state: { ...characterState, characterName: character.name },
       syncedAt,
       isStale: false,
       error: null,
