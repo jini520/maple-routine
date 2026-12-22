@@ -93,7 +93,7 @@ describe('받은 프로필은 지워지지 않는 스냅샷에도 함께 쓴다'
   it('호출부가 직업을 넘기면 스냅샷에도 실린다', async () => {
     fetchCharacterBasicMock.mockResolvedValue(profile({ name: '지내우시', level: 285 }))
 
-    await fetchCharacterBasicCached(자격('key'), OCID, NOW, '레테')
+    await fetchCharacterBasicCached(자격('key'), OCID, NOW, { name: '지내우시', jobClass: '레테' })
 
     expect(saveCharacterProfileMock).toHaveBeenCalledWith(
       expect.objectContaining({ jobClass: '레테' }),
@@ -256,7 +256,7 @@ describe('jobClass: character/list 가 준 값을 엔트리에 함께 싣는다'
   it('넘긴 값이 profile 에 실려 캐시에 들고 그대로 반환된다', async () => {
     fetchCharacterBasicMock.mockResolvedValue(profile())
 
-    await expect(fetchCharacterBasicCached(자격('key'), OCID, NOW, '렌')).resolves.toEqual(
+    await expect(fetchCharacterBasicCached(자격('key'), OCID, NOW, { name: '낟낟', jobClass: '렌' })).resolves.toEqual(
       profile({ jobClass: '렌' }),
     )
     expect(cachedEntry()).toEqual({
@@ -278,7 +278,7 @@ describe('jobClass: character/list 가 준 값을 엔트리에 함께 싣는다'
     seedCache(CHARACTER_BASIC_TTL_MS + 1, profile({ jobClass: '비숍' }))
     fetchCharacterBasicMock.mockResolvedValue(profile())
 
-    await expect(fetchCharacterBasicCached(자격('key'), OCID, NOW, '렌')).resolves.toEqual(
+    await expect(fetchCharacterBasicCached(자격('key'), OCID, NOW, { name: '낟낟', jobClass: '렌' })).resolves.toEqual(
       profile({ jobClass: '렌' }),
     )
   })
@@ -319,5 +319,36 @@ describe('실패는 캐시로 폴백하지 않고 그대로 전파한다', () =>
     const entry = cachedEntry()
     expect(entry?.profile).toEqual(stale)
     expect(entry?.cachedAt).not.toBe(NOW.toISOString())
+  })
+})
+
+// 닉네임을 다른 캐릭터로 옮긴 뒤에도 `character/basic` 은 옛 이름을 준다. 그 이름을 쓰면 두 캐릭터가 같은 이름으로 선다.
+describe('이름은 character/list 의 것을 쓴다', () => {
+  const LISTED = { name: '새이름', jobClass: '키네시스' }
+
+  it('받은 이름이 옛 이름이어도 목록의 이름을 돌려주고 쿼리 캐시와 스냅샷에 쓴다', async () => {
+    fetchCharacterBasicMock.mockResolvedValue(profile({ name: '옛이름' }))
+
+    await expect(fetchCharacterBasicCached(자격('key'), OCID, NOW, LISTED)).resolves.toMatchObject({ name: '새이름' })
+
+    expect(cachedEntry()?.profile.name).toBe('새이름')
+    expect(saveCharacterProfileMock).toHaveBeenCalledWith(expect.objectContaining({ name: '새이름' }))
+  })
+
+  it('5분 안의 캐시도 이름이 다르면 부르지 않고 이름만 고쳐 쓴다. 받은 시각은 그대로다', async () => {
+    seedCache(60_000, profile({ name: '옛이름', jobClass: '키네시스' }))
+    const before = cachedEntry()!
+
+    await expect(fetchCharacterBasicCached(자격('key'), OCID, NOW, LISTED)).resolves.toMatchObject({ name: '새이름' })
+
+    expect(fetchCharacterBasicMock).not.toHaveBeenCalled()
+    expect(cachedEntry()).toEqual({ profile: { ...before.profile, name: '새이름' }, cachedAt: before.cachedAt })
+    expect(saveCharacterProfileMock).toHaveBeenCalledWith(expect.objectContaining({ name: '새이름', updatedAt: before.cachedAt }))
+  })
+
+  it('목록의 이름이 비었으면 받은 이름을 쓴다', async () => {
+    fetchCharacterBasicMock.mockResolvedValue(profile())
+
+    await expect(fetchCharacterBasicCached(자격('key'), OCID, NOW, { ...LISTED, name: '' })).resolves.toMatchObject({ name: '낟낟' })
   })
 })

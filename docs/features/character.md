@@ -20,7 +20,7 @@
 | `storage/character-profiles.ts` | 지워지지 않는 이름 · 얼굴 표(`character_profiles`) |
 | `features/schedule-sync/character-roster.ts` | 후보 목록을 단계마다 나눠 내보낸다(`getCharacterPickerRoster`). 메이플 ID 의 캐릭터(`resolveRegisteredCharacters`)와 추적 캐릭터의 메이플 ID(`resolveTrackedCharacterContext`)는 넥슨 계정마다 받은 `character/list` 응답에서 찾는다. 캐릭터는 그 캐릭터가 속한 넥슨 계정의 자격으로 부른다([[ADR-101]] 결정 4) |
 | `features/schedule-sync/read-schedule.ts` | 쿼리 캐시를 렌더 밖에서 읽는다(`readCharacterBasic` · `readScheduleEntry` · `readCachedBasicOcids`). 후보 목록의 첫 그리기, 캐릭터 관리의 위 목록, 가계부 시트의 캐릭터 이름이 쓴다 |
-| `features/schedule-sync/character-basic-fetch.ts` | `character/basic` 통과 지점(`fetchCharacterBasicCached`). 5분 안은 쿼리 캐시 `characterBasic(ocid)` 의 값을 돌려주고, 받은 값은 그 열쇠에만 넣는다 |
+| `features/schedule-sync/character-basic-fetch.ts` | `character/basic` 통과 지점(`fetchCharacterBasicCached`). 5분 안은 쿼리 캐시 `characterBasic(ocid)` 의 값을 돌려주고, 받은 값은 그 열쇠와 `character_profiles` 에 넣는다. 이름은 부르는 쪽이 넘긴 `character/list` 의 것으로 바꾼다 |
 | `features/mvp-grade/character-list.ts` | `character/list` 를 5분 안에 한 번만 받는다(`fetchCharacterListCached`, 쿼리 `characterList(credentialKey)`). 넥슨 계정마다 받고, 한 계정이 실패해도 다른 계정의 목록은 낸다(`fetchCharacterListsCached`). 캐릭터 관리의 계정 목록과 후보 목록이 나눠 쓴다 |
 | `features/schedule-sync/character-eligibility.ts` | 후보 자격 판정(`resolveCharacterEligibility`) |
 | `features/schedule-sync/stranded-characters.ts` | `character/list` 에 없는 추적 ocid 를 따로 조회한다 |
@@ -63,6 +63,7 @@
 | 동기화 | 넥슨 스케줄러 API 는 추적 캐릭터만 부른다 |
 | 후보 자격 | `access_flag` 가 `true` 이거나 최근 14일 안에 캐릭터 단위 항목을 하나라도 완료한 캐릭터. 추적 중이면 자격이 없어도 남긴다 |
 | 후보 표시 | 쿼리 캐시에 든 `characterBasic`(그 계정 소속으로 기록된 것만) → `character/list` → 캐릭터마다 자격 확인 순서로, 확인된 캐릭터만 차례로 보여 준다 |
+| 이름 | `character/list` 의 이름을 쓴다. `character/basic` 은 닉네임을 바꾼 뒤에도 옛 이름을 준다([[ADR-028]] 결정 7) |
 | 기록 | 추적에서 빼도 보스 수익 · 가계부 기록은 남는다. 이름과 얼굴은 `character_profiles` 에서 읽는다 |
 | 비활성화 | 추적 캐릭터가 하나도 없는 메이플 ID 다. 저장하지 않고 추적 목록과 캐릭터의 메이플 ID 로 계산한다. 그 메이플 ID 의 기록은 캐릭터 관리의 드롭다운과 계정 관리 밖의 모든 곳에서 숨고, 캐릭터를 고르고 저장하면 다시 보인다([[ADR-028]] 결정 11 · 12) |
 | 조회 불가 | 지우지 않는다. `조회 불가` 배지를 달고 얼굴 원을 흐린 뒤 경고 아이콘으로 덮으며, 스케줄러에서 고르면 `캐릭터 관리로 이동하기` 안내를 보여 준다 |

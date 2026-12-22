@@ -110,10 +110,10 @@ import { queryKeys } from '../../query/keys'
 /** 넥슨에 넘기는 자격. 지금은 API 키 한 종류뿐이다. */
 const 자격 = (value: string): NexonCredential => ({ type: 'key', value, accountId: 'account-key' })
 
-function mockCharacter(ocid: string): MapleCharacter {
+function mockCharacter(ocid: string, name = `캐릭터-${ocid}`): MapleCharacter {
   return {
     ocid,
-    name: `캐릭터-${ocid}`,
+    name,
     world: '베라',
     worldKey: 'bera',
     jobClass: '렌',
@@ -294,8 +294,8 @@ describe('syncSchedules', () => {
     const characters = [mockCharacter('ocid-1'), mockCharacter('ocid-2')]
     fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
     fetchSchedulerCharacterStateMock
-      .mockResolvedValueOnce(schedulerState('캐릭터1'))
-      .mockResolvedValueOnce(schedulerState('캐릭터2'))
+      .mockResolvedValueOnce(schedulerState('캐릭터-ocid-1'))
+      .mockResolvedValueOnce(schedulerState('캐릭터-ocid-2'))
 
     const results = await syncSchedules(['ocid-1', 'ocid-2'])
 
@@ -304,7 +304,7 @@ describe('syncSchedules', () => {
         ocid: 'ocid-1',
         characterName: '캐릭터-ocid-1',
         worldKey: 'bera',
-        state: schedulerState('캐릭터1'),
+        state: schedulerState('캐릭터-ocid-1'),
         syncedAt: NOW,
         isStale: false,
         error: null,
@@ -314,13 +314,23 @@ describe('syncSchedules', () => {
         ocid: 'ocid-2',
         characterName: '캐릭터-ocid-2',
         worldKey: 'bera',
-        state: schedulerState('캐릭터2'),
+        state: schedulerState('캐릭터-ocid-2'),
         syncedAt: NOW,
         isStale: false,
         error: null,
         reportedBossKeys: [],
       },
     ])
+  })
+
+  // 스케줄러 · 보스 수입 · today 가 이 이름을 읽는다.
+  it('스케줄 응답의 이름이 옛 이름이어도 state 의 이름은 character/list 의 것이다', async () => {
+    fetchCharacterListMock.mockResolvedValue([account('acc-1', [mockCharacter('ocid-1')])])
+    fetchSchedulerCharacterStateMock.mockResolvedValue(schedulerState('옛이름'))
+
+    const [result] = await syncSchedules(['ocid-1'])
+
+    expect(result?.state?.characterName).toBe('캐릭터-ocid-1')
   })
 
   it('onProgress는 시작 시 (0,total)로 호출되고, 마지막 호출은 (total,total)이다', async () => {
@@ -473,7 +483,7 @@ describe('syncSchedules', () => {
     fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
     fetchSchedulerCharacterStateMock
       .mockRejectedValueOnce(new NexonNetworkError('timeout'))
-      .mockResolvedValueOnce(schedulerState('캐릭터2'))
+      .mockResolvedValueOnce(schedulerState('캐릭터-ocid-2'))
 
     const results = await syncSchedules(['ocid-1', 'ocid-2'])
 
@@ -483,7 +493,7 @@ describe('syncSchedules', () => {
       ocid: 'ocid-2',
       characterName: '캐릭터-ocid-2',
       worldKey: 'bera',
-      state: schedulerState('캐릭터2'),
+      state: schedulerState('캐릭터-ocid-2'),
       syncedAt: NOW,
       isStale: false,
       error: null,
@@ -793,7 +803,7 @@ describe('syncSchedules', () => {
     })
 
     it('mergeSchedulerState 결과(characterState)를 결과의 state 로 반환한다', async () => {
-      const characters = [mockCharacter('ocid-1')]
+      const characters = [mockCharacter('ocid-1', '병합된-캐릭터1')]
       fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
       fetchSchedulerCharacterStateMock.mockResolvedValue(schedulerState('캐릭터1'))
       const mergedState = schedulerState('병합된-캐릭터1')
@@ -955,7 +965,7 @@ describe('syncSchedules', () => {
     })
 
     it('주간 보스가 stale이면 -1일부터 조회하고, 그 날짜 응답이 그 섹션에 대해 stale이 아니면 거기서 멈춘다', async () => {
-      const characters = [mockCharacter('ocid-1')]
+      const characters = [mockCharacter('ocid-1', '병합결과')]
       fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
 
       const stage1State = { ...schedulerState('캐릭터1'), isWeeklyBossStale: true, bossContents: [] }
@@ -1017,7 +1027,7 @@ describe('syncSchedules', () => {
     })
 
     it('13일을 다 써도 못 찾으면 조회를 멈추고 그동안 누적된 결과를 그대로 쓴다', async () => {
-      const characters = [mockCharacter('ocid-1')]
+      const characters = [mockCharacter('ocid-1', '캐릭터1')]
       fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
 
       const stage1State = { ...schedulerState('캐릭터1'), isWeeklyBossStale: true, bossContents: [] }
@@ -1038,7 +1048,7 @@ describe('syncSchedules', () => {
     // 참이 되지 않고 상태가 변하지 않기 때문이다.
     describe('조회 원장. 같은 날짜를 두 번 조회하지 않는다', () => {
       it('두 번째 동기화는 오늘 응답 1회로 끝난다. 해결하지 못한 13일을 다시 훑지 않는다', async () => {
-        const characters = [mockCharacter('ocid-1')]
+        const characters = [mockCharacter('ocid-1', '캐릭터1')]
         fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
 
         const stage1State = { ...schedulerState('캐릭터1'), isWeeklyBossStale: true, bossContents: [] }
@@ -1071,7 +1081,7 @@ describe('syncSchedules', () => {
           sections: { daily: true, weekly: true, weeklyBoss: true, monthlyBoss: true },
         })
 
-        const characters = [mockCharacter('ocid-1')]
+        const characters = [mockCharacter('ocid-1', '캐릭터1')]
         fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
 
         const stage1State = { ...schedulerState('캐릭터1'), isWeeklyBossStale: true, bossContents: [] }
@@ -1099,7 +1109,7 @@ describe('syncSchedules', () => {
         const { markScheduleProbeUnavailable } = require('../../../storage/schedule-probe-ledger') as typeof import('../../../storage/schedule-probe-ledger')
         await markScheduleProbeUnavailable('ocid-1')
 
-        const characters = [mockCharacter('ocid-1')]
+        const characters = [mockCharacter('ocid-1', '캐릭터1')]
         fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
 
         const stage1State = { ...schedulerState('캐릭터1'), isWeeklyBossStale: true, bossContents: [] }
@@ -1116,7 +1126,7 @@ describe('syncSchedules', () => {
       })
 
       it('네트워크 실패는 기록하지 않는다. 다음 동기화에서 그 날짜를 다시 시도한다', async () => {
-        const characters = [mockCharacter('ocid-1')]
+        const characters = [mockCharacter('ocid-1', '캐릭터1')]
         fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
 
         const stage1State = { ...schedulerState('캐릭터1'), isWeeklyBossStale: true, bossContents: [] }
@@ -1151,7 +1161,7 @@ describe('syncSchedules', () => {
     })
 
     it('과거 날짜 조회가 실패해도(네트워크 등) 그 날짜만 건너뛰고 다음 날짜로 계속한다', async () => {
-      const characters = [mockCharacter('ocid-1')]
+      const characters = [mockCharacter('ocid-1', '병합결과')]
       fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
 
       const stage1State = { ...schedulerState('캐릭터1'), isWeeklyBossStale: true, bossContents: [] }
@@ -1240,7 +1250,7 @@ describe('syncSchedules', () => {
     }
 
     it('당일 daily에 월드공유 항목(몬스터파크)만 남고 mockCharacter 일일이 빠졌으면 isDailyStale이 false여도 백필한다', async () => {
-      const characters = [mockCharacter('ocid-1')]
+      const characters = [mockCharacter('ocid-1', '병합결과')]
       fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
 
       const stage1State = { ...schedulerState('캐릭터1'), dailyContents: [monsterParkOnly], isDailyStale: false }
@@ -1311,7 +1321,7 @@ describe('syncSchedules', () => {
   // 실제로 도는 회차에 편승시켜 그 스냅샷을 푼다.
   describe('mockCharacter/basic 편승 갱신', () => {
     it('추적 캐릭터 N명을 동기화하면 mockCharacter/basic을 N회 호출하고 cachedAt 과 함께 쿼리 캐시에 든다', async () => {
-      const characters = [mockCharacter('ocid-1'), mockCharacter('ocid-2')]
+      const characters = [mockCharacter('ocid-1', '갱신-ocid-1'), mockCharacter('ocid-2', '갱신-ocid-2')]
       fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
       fetchSchedulerCharacterStateMock.mockResolvedValue(schedulerState('캐릭터1'))
       fetchCharacterBasicMock.mockImplementation(async (_apiKey: string, ocid: string) =>
@@ -1350,7 +1360,7 @@ describe('syncSchedules', () => {
     })
 
     it('한 캐릭터의 mockCharacter/basic 실패가 다른 캐릭터의 갱신을 막지 않는다', async () => {
-      const characters = [mockCharacter('ocid-1'), mockCharacter('ocid-2')]
+      const characters = [mockCharacter('ocid-1'), mockCharacter('ocid-2', '갱신-ocid-2')]
       fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
       fetchSchedulerCharacterStateMock.mockResolvedValue(schedulerState('캐릭터1'))
       fetchCharacterBasicMock.mockImplementation(async (_apiKey: string, ocid: string) => {
@@ -1393,7 +1403,7 @@ describe('syncSchedules', () => {
     // 그대로 서고(동기화 자체는 돈다) basic 만 5분 가드에 걸려 건너뛴다.
     it('5분 TTL 안에 캐시된 캐릭터는 편승 갱신에서 mockCharacter/basic 을 부르지 않는다', async () => {
       // 대표(`ocid-1`)는 가드를 건너뛰므로, 가드가 서는 것을 보려면 대표가 **아닌** 캐릭터를 봐야 한다.
-      const characters = [mockCharacter('ocid-1'), mockCharacter('ocid-2')]
+      const characters = [mockCharacter('ocid-1'), mockCharacter('ocid-2', '방금받음')]
       fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
       fetchSchedulerCharacterStateMock.mockResolvedValue(schedulerState('캐릭터1'))
       const fresh = { profile: basicProfile({ name: '방금받음', level: 293 }), cachedAt: NOW }
@@ -1422,7 +1432,7 @@ describe('syncSchedules', () => {
       it('저장된 대표만 부르고 나머지는 가드에 걸린다', async () => {
         await setRepresentativeCharacter('ocid-2')
         fetchCharacterListMock.mockResolvedValue([
-          account('acc-1', [mockCharacter('ocid-1'), mockCharacter('ocid-2')]),
+          account('acc-1', [mockCharacter('ocid-1'), mockCharacter('ocid-2', '방금받음')]),
         ])
         fetchSchedulerCharacterStateMock.mockResolvedValue(schedulerState('캐릭터1'))
         fetchCharacterBasicMock.mockResolvedValue(basicProfile({ name: '갱신됨', level: 294 }))
@@ -1437,7 +1447,7 @@ describe('syncSchedules', () => {
       // 화면이 그리는 캐릭터와 다시 받는 캐릭터가 갈리면 안 된다.
       it('대표를 안 골랐으면 목록의 첫 번째를 부른다', async () => {
         fetchCharacterListMock.mockResolvedValue([
-          account('acc-1', [mockCharacter('ocid-1'), mockCharacter('ocid-2')]),
+          account('acc-1', [mockCharacter('ocid-1'), mockCharacter('ocid-2', '방금받음')]),
         ])
         fetchSchedulerCharacterStateMock.mockResolvedValue(schedulerState('캐릭터1'))
         fetchCharacterBasicMock.mockResolvedValue(basicProfile({ name: '갱신됨', level: 294 }))
@@ -1681,7 +1691,7 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
     // 캐시로 활성이 확인된 캐릭터만 남는다. `character/list` 응답 시점에 캐시 없는 캐릭터까지
     // 채워 넣지 않는다.
     it('mockCharacter/list 응답이 도착해도 캐시로 활성이 확인된 캐릭터만 담긴 목록으로 교체된다', async () => {
-      const characters = [mockCharacter('ocid-1'), mockCharacter('ocid-2')]
+      const characters = [mockCharacter('ocid-1', '캐싱된캐릭'), mockCharacter('ocid-2')]
       fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
       seenIn('acc-1', ['ocid-1'])
       seedBasic('ocid-1', { profile: basicProfile({ name: '캐싱된캐릭', level: 180 }), cachedAt: STALE_CACHED_AT })
@@ -1705,6 +1715,20 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
         },
       ])
     })
+  })
+
+  // 닉네임을 다른 캐릭터로 옮긴 뒤에도 캐시와 `character/basic` 은 옛 이름이다.
+  it('목록 응답 뒤의 후보 이름은 basic 을 받기 전에도 받은 뒤에도 character/list 의 것이다', async () => {
+    fetchCharacterListMock.mockResolvedValue([account('acc-1', [mockCharacter('ocid-1')])])
+    seedBasic('ocid-1', { profile: basicProfile({ name: '옛이름', level: 180 }), cachedAt: STALE_CACHED_AT })
+    fetchCharacterBasicMock.mockResolvedValue(basicProfile({ name: '옛이름', level: 293 }))
+
+    const onUpdate = jest.fn()
+    await getCharacterPickerRoster(onUpdate, { accountId: 'acc-1' })
+
+    const names = onUpdate.mock.calls.map(([entries]) => (entries as CharacterPickerEntry[]).map((entry) => entry.name))
+    expect(names.length).toBeGreaterThan(1)
+    expect(names.every((one) => one.join() === '캐릭터-ocid-1')).toBe(true)
   })
 
   // 후보 행 2줄의 직업. 목록 전 stub 은 캐시가 기억하는 직업을, 목록 뒤에는 `character/list` 가 준 직업을 싣는다.
@@ -1985,7 +2009,7 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
   })
 
   it('캐시된 캐릭터는 mockCharacter/basic 응답을 기다리지 않고 첫 onUpdate에 즉시 포함된다', async () => {
-    const characters = [mockCharacter('ocid-1')]
+    const characters = [mockCharacter('ocid-1', '캐시캐릭')]
     fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
     seenIn('acc-1', ['ocid-1'])
     seedBasic('ocid-1', {
@@ -2212,7 +2236,7 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
   })
 
   it('mockCharacter/basic 응답이 도착하면 값을 갱신하고 쿼리 캐시에 든다', async () => {
-    const characters = [mockCharacter('ocid-1')]
+    const characters = [mockCharacter('ocid-1', '최신캐릭')]
     fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
     fetchCharacterBasicMock.mockResolvedValue(basicProfile({ name: '최신캐릭', level: 293 }))
 
@@ -2231,7 +2255,7 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
   // 온보딩 한 바퀴(프로브 → 예열 → 피커)가 5분 안에 끝나면 피커는 방금 채워진
   // 캐시를 그대로 쓴다. 같은 캐릭터로 세 번 나가던 요청이 한 번이 된다.
   it('5분 TTL 안에 캐시된 캐릭터는 live 루프에서 mockCharacter/basic 을 부르지 않는다', async () => {
-    const characters = [mockCharacter('ocid-1')]
+    const characters = [mockCharacter('ocid-1', '방금받음')]
     fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
     seenIn('acc-1', ['ocid-1'])
     seedBasic('ocid-1', {
@@ -2302,7 +2326,7 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
   })
 
   it('개별 실패는 기존 캐시 값을 유지한 채 조용히 넘어간다', async () => {
-    const characters = [mockCharacter('ocid-1')]
+    const characters = [mockCharacter('ocid-1', '캐시캐릭')]
     fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
     seedBasic('ocid-1', {
       profile: basicProfile({ name: '캐시캐릭', level: 150 }),
@@ -2349,7 +2373,7 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
 
   describe(': access_flag 확인된 캐릭터만 방출 + 콜드 스타트 중간 방출 억제', () => {
     it('웜 캐시. mockCharacter/list 응답 전 stub을 방출하고, 이후 응답마다 추가로 방출한다(SWR 유지)', async () => {
-      const characters = [mockCharacter('ocid-1'), mockCharacter('ocid-2')]
+      const characters = [mockCharacter('ocid-1', '최신-1'), mockCharacter('ocid-2', '최신-2')]
       let resolveList: (accounts: MapleAccount[]) => void = () => {}
       fetchCharacterListMock.mockImplementation(
         () =>
@@ -2401,7 +2425,7 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
     // 아래 둘은 **콜드 스타트에서는 완료 후 1회만** 을 단언하던 자리다. ③에 담기는
     // 항목은 mockCharacter/basic 응답과 자격 판정을 통과한 **확인된** 것이라, 형제를 기다릴 이유가 없다.
     it('콜드 캐시. 확인된 캐릭터는 형제를 기다리지 않고 그 자리에서 방출한다', async () => {
-      const characters = [mockCharacter('ocid-1'), mockCharacter('ocid-2')]
+      const characters = [mockCharacter('ocid-1', '캐릭1'), mockCharacter('ocid-2', '캐릭2')]
       fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
       const resolvers: Array<(profile: ReturnType<typeof basicProfile>) => void> = []
       fetchCharacterBasicMock.mockImplementation(
@@ -2433,7 +2457,7 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
     })
 
     it('콜드 캐시. 캐시에 ocid 가 있어도 전부 access_flag: false 면 stub 을 흘리지 않는다', async () => {
-      const characters = [mockCharacter('ocid-1'), mockCharacter('ocid-2')]
+      const characters = [mockCharacter('ocid-1', '이제활성'), mockCharacter('ocid-2', '이제활성2')]
       fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
       seenIn('acc-1', ['ocid-1', 'ocid-2'])
       for (const ocid of ['ocid-1', 'ocid-2']) {
@@ -2531,7 +2555,7 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
   })
 
   it('정렬은 레벨 내림차순이고, 동레벨이면 대표 캐릭터 비교 로직(한글 우선)으로 2차 정렬한다', async () => {
-    const characters = [mockCharacter('ocid-1'), mockCharacter('ocid-2'), mockCharacter('ocid-3')]
+    const characters = [mockCharacter('ocid-1', 'Alpha'), mockCharacter('ocid-2', '한글캐릭'), mockCharacter('ocid-3', '최고레벨')]
     fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
     fetchCharacterBasicMock.mockImplementation(async (_apiKey: string, ocid: string) => {
       const byOcid: Record<string, ReturnType<typeof basicProfile>> = {

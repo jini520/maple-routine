@@ -4,7 +4,7 @@ import { fetchCharacterBasic } from '../../nexon/character'
 import type { CachedCharacterBasicEntry } from '../../storage/character-basic-cache'
 import { saveCharacterProfile } from '../../storage/character-profiles'
 import { markScheduleProbeUnavailable } from '../../storage/schedule-probe-ledger'
-import type { CharacterBasicProfile } from '../../types'
+import type { CharacterBasicProfile, MapleCharacter } from '../../types'
 import { queryClient } from '../query/client'
 import { queryKeys } from '../query/keys'
 import { readCharacterBasic } from './read-schedule'
@@ -65,42 +65,12 @@ function putInQueryCache(ocid: string, entry: CachedCharacterBasicEntry): void {
 }
 
 /**
- * `jobClass` 는 `character/basic` 이 아니라 `character/list` 가 주는 값이다. 저장 경로가 이
- * 함수 하나뿐이라, 그 값을 손에 든 호출부가 여기로 함께 넘겨 엔트리에 실린다.
+ * 지워지지 않는 스냅샷에도 같은 값을 남긴다. 이름이 사라지면 기록에서 행을 만드는 자리가 그 ocid 를 건너뛰어 지운 적 없는 과거
+ * 수익이 화면에서 사라진다. 한 번이라도 조회된 캐릭터는 추적을 해제해도 이름과 얼굴을 갖는다.
  *
- * 모르면 넘기지 않는다. 그때는 캐시에 이미 있던 값을 그대로 유지한다. 아는 값을 `undefined`
- * 로 덮으면 화면에서 직업이 사라진다.
+ * 실패는 삼킨다. 이 저장은 호출부가 기다리는 값이 아니라 뒷정리라, 못 썼다고 조회가 실패하면 안 된다.
  */
-export async function fetchCharacterBasicCached(
-  credential: NexonCredential,
-  ocid: string,
-  now: Date,
-  jobClass?: string,
-  options?: FetchCharacterBasicOptions,
-): Promise<CharacterBasicProfile> {
-  const cached = readCharacterBasic(ocid)
-  if (cached !== null && options?.force !== true && isFresh(cached.cachedAt, now)) {
-    return cached.profile
-  }
-
-  // 실패는 캐시로 폴백하지 않고 그대로 던진다. 호출부들이 그 예외에 판정을 걸고 있다.
-  // 400 `OPENAPI00003` 로 계정의 조회 불가를 확정하고 401·429 는 전역 실패로 갈라진다.
-  // 여기서 삼키면 그 판정이 통째로 죽는다.
-  const fetched = await fetchCharacterBasic(credential, ocid, worldKeyOfApiName)
-
-  const resolvedJobClass = jobClass ?? cached?.profile.jobClass
-  const profile: CharacterBasicProfile =
-    resolvedJobClass === undefined ? fetched : { ...fetched, jobClass: resolvedJobClass }
-
-  // cachedAt 은 호출부가 이미 잡아둔 `now` 다(여기서 시계를 다시 읽지 않는다). 판정이 결정적이고,
-  // 오차는 항상 TTL 이 짧아지는 보수적인 방향으로만 난다.
-  // 여기가 앱 전체의 basic 통과 지점이라, 캐릭터 관리가 받은 레벨도 today 에 닿는다.
-  putInQueryCache(ocid, { profile, cachedAt: now.toISOString() })
-
-  // 지워지지 않는 스냅샷에도 같은 값을 남긴다. 이름이 사라지면 기록에서 행을 만드는 자리가 그 ocid 를 건너뛰어 지운 적 없는
-  // 과거 수익이 화면에서 사라진다. 한 번이라도 조회된 캐릭터는 추적을 해제해도 이름과 얼굴을 갖는다.
-  //
-  // 실패는 삼킨다. 이 저장은 호출부가 기다리는 값이 아니라 뒷정리라, 못 썼다고 조회가 실패하면 안 된다.
+async function saveSnapshot(ocid: string, { profile, cachedAt }: CachedCharacterBasicEntry): Promise<void> {
   await saveCharacterProfile({
     ocid,
     name: profile.name,
@@ -109,11 +79,53 @@ export async function fetchCharacterBasicCached(
     worldKey: profile.worldKey ?? null,
     level: profile.level,
     // 월드 이전 판정이 읽는다. 출처는 `character/list` 라 이 경로에서만 알 수 있고, 모르면
-    // 위 UPSERT 의 COALESCE 가 이미 박아 둔 값을 지킨다.
+    // UPSERT 의 COALESCE 가 이미 박아 둔 값을 지킨다.
     jobClass: profile.jobClass ?? null,
     createdDate: profile.createdDate ?? null,
-    updatedAt: now.toISOString(),
+    updatedAt: cachedAt,
   }).catch(() => undefined)
+}
+
+/**
+ * `character/basic` 을 받아 쿼리 캐시와 스냅샷에 쓴다.
+ *
+ * @param listed `character/list` 가 준 이름과 직업. 닉네임을 바꾼 뒤에도 `character/basic` 은 옛 이름을 줘서 이름은 목록의 것을
+ *   쓰고, 직업은 `character/basic` 에 없다. 모르면 넘기지 않는다. 그때는 받은 이름과 캐시에 있던 직업을 쓴다
+ */
+export async function fetchCharacterBasicCached(
+  credential: NexonCredential,
+  ocid: string,
+  now: Date,
+  listed?: Pick<MapleCharacter, 'name' | 'jobClass'>,
+  options?: FetchCharacterBasicOptions,
+): Promise<CharacterBasicProfile> {
+  const cached = readCharacterBasic(ocid)
+  if (cached !== null && options?.force !== true && isFresh(cached.cachedAt, now)) {
+    if (!listed?.name || listed.name === cached.profile.name) return cached.profile
+    const renamed = { ...cached, profile: { ...cached.profile, name: listed.name } }
+    putInQueryCache(ocid, renamed)
+    await saveSnapshot(ocid, renamed)
+    return renamed.profile
+  }
+
+  // 실패는 캐시로 폴백하지 않고 그대로 던진다. 호출부들이 그 예외에 판정을 걸고 있다.
+  // 400 `OPENAPI00003` 로 계정의 조회 불가를 확정하고 401·429 는 전역 실패로 갈라진다.
+  // 여기서 삼키면 그 판정이 통째로 죽는다.
+  const fetched = await fetchCharacterBasic(credential, ocid, worldKeyOfApiName)
+
+  const jobClass = listed?.jobClass ?? cached?.profile.jobClass
+  const profile: CharacterBasicProfile = {
+    ...fetched,
+    name: listed?.name || fetched.name,
+    ...(jobClass === undefined ? {} : { jobClass }),
+  }
+
+  // cachedAt 은 호출부가 이미 잡아둔 `now` 다(여기서 시계를 다시 읽지 않는다). 판정이 결정적이고,
+  // 오차는 항상 TTL 이 짧아지는 보수적인 방향으로만 난다.
+  // 여기가 앱 전체의 basic 통과 지점이라, 캐릭터 관리가 받은 레벨도 today 에 닿는다.
+  const entry = { profile, cachedAt: now.toISOString() }
+  putInQueryCache(ocid, entry)
+  await saveSnapshot(ocid, entry)
 
   // 여기 왔다는 것은 `character/basic` 이 **캐릭터를 줬다**는 뜻이다(안 주면 위에서 던진다).
   // 조회 불가로 굳어 있던 캐릭터가 다시 살아나면 이 한 줄이 그 표식을 내린다. 표식이 사는 곳은
