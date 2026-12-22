@@ -1,4 +1,4 @@
-import type { HuntTotals } from '@maple-routine/core/features/stats/aggregate'
+import { sojaeNoteOf, type HuntTotals } from '@maple-routine/core/features/stats/aggregate'
 import { mesoBoostIconOf, solErdaFragmentIcon } from '@maple-routine/core/lib/assets/asset-lookup'
 import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
@@ -58,8 +58,8 @@ export function StatsHuntCard({ totals }: { readonly totals: HuntTotals }) {
                   <span className={UNIT}>소재</span>
                 </>
               }
-              note={`직접 입력 ${totals.manualCount.toLocaleString()}건`}
-              noteHidden={totals.manualCount === 0}
+              note={sojaeNoteOf(totals)}
+              noteHidden={totals.manualCount === 0 && totals.handsHours === 0}
             />
             <HuntTile
               icon={solErdaFragmentIcon()}

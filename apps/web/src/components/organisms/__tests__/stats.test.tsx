@@ -96,6 +96,7 @@ const hunt: HuntTotals = {
   recorded: true,
   sojae: 4,
   manualCount: 1,
+  handsHours: 3,
   fragments: 309,
   heldFragments: 845,
   huntMeso: 11 * 억,
@@ -246,7 +247,7 @@ describe('통계 페이지', () => {
     const markup = html(cards.hunt)
     expect(markup).toMatch(/text-lg font-bold text-rise[^"]*">11억<span[^>]*> 메소</)
     expect(markup).toContain('>사냥 메소 11억<')
-    expect(markup).toMatch(/>4 <span[^>]*>소재<[\s\S]*?>직접 입력 1건</)
+    expect(markup).toMatch(/>4 <span[^>]*>소재<[\s\S]*?>직접 입력 1건 · 핸즈 3시간</)
     expect(markup).toMatch(/>조각<\/span> 309<span[^>]*>개<[\s\S]*?>보유 조각 845개</)
     const empty = html(<StatsHuntCard totals={{ ...hunt, recorded: false }} />)
     expect(empty).toContain('>이 기간에 사냥 기록이 없어요<')

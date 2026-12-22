@@ -233,6 +233,8 @@ describe('db.ts 와 맞물리는가', () => {
       'ALTER TABLE boss_party_periods ADD COLUMN over_crystal_limit INTEGER',
       // 아이템 구매 · 판매의 메모. 버전 17 이 지운 칸이라 `ensureColumn` 이 아니라 버전 22 가 더한다.
       'ALTER TABLE cashbook_entries ADD COLUMN memo TEXT',
+      // 핸즈 사냥의 시간. 기기 변환을 마친 DB 라 버전 25 가 더한다.
+      'ALTER TABLE cashbook_entry_hunt_inputs ADD COLUMN hands_hours INTEGER',
     ])
   })
 

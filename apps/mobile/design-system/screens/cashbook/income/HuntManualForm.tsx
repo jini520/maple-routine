@@ -33,7 +33,7 @@ const STILL = { setCount: noop, setPrice: noop, floor: undefined } as const
  * 획득 메소를 사람이 친 사냥 기록의 폼
  * @example <HuntManualForm dateKey="2026-11-26" characters={characters} editing={record} mvpGrade="black" />
  */
-export function HuntManualForm(props: IncomeFormProps): React.JSX.Element {
+export function HuntManualForm(props: IncomeFormProps & { readonly top?: React.ReactNode }): React.JSX.Element {
   const record = props.editing
   const detail = record.hunt?.mode === 'manual' ? record.hunt : null
   const [ocid, setOcid] = useState<string | null>(record.ocid)
@@ -70,6 +70,7 @@ export function HuntManualForm(props: IncomeFormProps): React.JSX.Element {
   return (
     <>
       <FieldCard>
+        {props.top}
         <SelectRow
           testID="income-sheet-chain"
           label="캐릭터"

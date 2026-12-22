@@ -14,14 +14,18 @@ import {
 import type { MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
 import type { IncomeRecord } from '@maple-routine/core/storage/income'
 
-import { View } from '../../native'
+import { Pressable, View } from '../../native'
+import { ChevronLeftIcon } from '../../parts/atoms/Icon'
+import { Segment } from '../../parts/molecules/Segment'
 import { Text } from '../../parts/atoms/Text'
 import { BottomSheet } from '../../parts/organisms/BottomSheet'
 import { CategoryPicker } from './CategoryPicker'
+import { HuntCalculatorForm } from './income/HuntCalculatorForm'
+import { HuntHandsForm } from './income/HuntHandsForm'
 import { HuntManualForm } from './income/HuntManualForm'
 import { ItemSaleForm } from './income/ItemSaleForm'
 import { SaveRow, type IncomeFormProps, type SheetCharacter } from './income/form-shared'
-import { SheetDateField } from './sheet-fields'
+import { FieldRow, SheetDateField } from './sheet-fields'
 
 export type { IncomeDraft } from './income/form-shared'
 
@@ -35,8 +39,14 @@ export interface IncomeSheetProps {
   readonly editing?: IncomeRecord
   /** 캐릭터가 속한 메이플 ID 의 MVP 등급. 수수료 `자동` 이 이 등급의 요율을 세운다 */
   readonly mvpGrade: MvpGradeKey | null
+  /** 새 사냥 기록. `입력 방식` 줄이 고른 칸과 폼의 처음 값을 줄 기록, 계산기가 읽은 캐릭터 메획이다 */
+  readonly newHunt?: { readonly mode: HuntMode; readonly record: IncomeRecord; readonly mesoRate: number }
   readonly onClose: () => void
 }
+
+/** `입력 방식` 줄의 칸. 앞에서부터 간편 입력 · 핸즈 · 직접 입력이다 */
+const HUNT_MODES = ['간편 입력', '핸즈', '직접 입력'] as const
+type HuntMode = (typeof HUNT_MODES)[number]
 
 function noop(): void {}
 
@@ -45,6 +55,7 @@ function noop(): void {}
  * @example <IncomeSheet dateKey="2026-11-26" characters={characters} editing={HUNT_INCOME} mvpGrade="black" onClose={close} />
  */
 export function IncomeSheet(props: IncomeSheetProps): React.JSX.Element {
+  if (props.newHunt !== undefined) return <NewHuntSheet {...props} newHunt={props.newHunt} />
   const { editing } = props
   return (
     <BottomSheet
@@ -80,6 +91,47 @@ export function IncomeSheet(props: IncomeSheetProps): React.JSX.Element {
 function IncomeForm(props: IncomeFormProps): React.JSX.Element | null {
   const { editing } = props
   if (editing.category === 'item_sale') return <ItemSaleForm {...props} />
+  if (editing.category === 'hunting' && editing.hunt?.mode === 'hands') return <HuntHandsForm {...props} />
   if (editing.category === 'hunting' && editing.hunt?.mode !== 'calculator') return <HuntManualForm {...props} />
   return null
+}
+
+/** 새 사냥 기록 시트. 머리의 되돌아가는 제목 · 날짜, 칸 판 첫 줄의 `입력 방식`, 고른 칸의 폼, 바닥의 `저장` 이다 */
+function NewHuntSheet(props: IncomeSheetProps & { readonly newHunt: NonNullable<IncomeSheetProps['newHunt']> }): React.JSX.Element {
+  const { mode, record, mesoRate } = props.newHunt
+  const top = (
+    <FieldRow label="입력 방식" testID="income-sheet-hunt-mode">
+      <Segment size="sm" options={HUNT_MODES} selected={mode} onSelect={noop} />
+    </FieldRow>
+  )
+  const form = { dateKey: props.dateKey, characters: props.characters, editing: record, mvpGrade: props.mvpGrade, top }
+  return (
+    <BottomSheet
+      testId="income-sheet"
+      onClose={props.onClose}
+      label="수입 기록"
+      header={
+        <View className="flex-row items-center justify-between gap-2">
+          <Pressable role="button" aria-label="분류 다시 고르기" onPress={noop} className="-ml-1 shrink flex-row items-center gap-1">
+            <ChevronLeftIcon className="h-5 w-5 shrink-0 text-text" strokeWidth={2} aria-hidden />
+            <Text numberOfLines={1} className="shrink text-base font-bold text-text">
+              사냥
+            </Text>
+          </Pressable>
+          <SheetDateField dateKey={props.dateKey} testID="income-sheet-date" />
+        </View>
+      }
+      footer={<SaveRow editing={false} canSave saving={false} onSave={noop} />}
+    >
+      <View className="gap-3 px-4">
+        {mode === '간편 입력' ? (
+          <HuntCalculatorForm {...form} mesoRate={mesoRate} />
+        ) : mode === '핸즈' ? (
+          <HuntHandsForm {...form} />
+        ) : (
+          <HuntManualForm {...form} />
+        )}
+      </View>
+    </BottomSheet>
+  )
 }

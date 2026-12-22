@@ -26,7 +26,12 @@ import type { HuntFloorLoaders } from '@maple-routine/core/features/cashbook/hun
 import { useHuntManualForm } from '@maple-routine/core/features/cashbook/hunt-manual-form'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
 
-export function HuntManualForm(props: IncomeFormProps & HuntFloorLoaders): React.JSX.Element {
+export function HuntManualForm(
+  props: IncomeFormProps & HuntFloorLoaders & {
+    /** 칸 판 첫 줄. 시트의 `입력 방식` 줄이다 */
+    top?: React.ReactNode
+  },
+): React.JSX.Element {
   const editing = props.editing !== undefined
   // 값 · 저장할 기록은 웹의 창과 같은 core 훅이 낸다.
   const form = useHuntManualForm(props.editing, props)
@@ -49,6 +54,7 @@ export function HuntManualForm(props: IncomeFormProps & HuntFloorLoaders): React
   return (
     <>
       <FieldCard>
+        {props.top}
         {/*
           계산에 안 들고 **기록을 누구에게 붙일지**만 정한다. 조각 보관이 캐릭터별이라 `선택 안함` 이
           없다. 고르는 자리의 모양은 계산기와 같다. 자리표시자가 이름을 말하고 고른 것은 알약이 된다.

@@ -26,7 +26,7 @@ import type { WebTheme } from '../../src/theme/theme-boot'
 import { DEMO_CHARACTERS } from '../demo'
 import { FaqWindow, noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
 import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
-import { FRAGMENT_MOVES, LEDGER_DAYS, TODAY } from './ledger'
+import { FRAGMENT_MOVES, HANDS_LEDGER_DAYS, LEDGER_DAYS, TODAY } from './ledger'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
 
@@ -46,6 +46,8 @@ const WEEKLY: StatsView = { cycle: 'weekly', days: LEDGER_DAYS, moves: FRAGMENT_
 const MONTHLY: StatsView = { ...WEEKLY, cycle: 'monthly' }
 /** 이번 주(11월 26일부터)에 기록이 없는 주. 지난 주까지의 기록은 추이 · 누적에 그대로 선다 */
 const EMPTY_WEEK: StatsView = { ...WEEKLY, days: Object.fromEntries(Object.entries(LEDGER_DAYS).filter(([dateKey]) => dateKey < TODAY)) }
+/** 오늘 핸즈 사냥이 하나 더 있는 주. 사냥 수입 카드의 소재 줄 오른쪽에 `핸즈 n시간` 이 선다 */
+const HANDS_WEEK: StatsView = { ...WEEKLY, days: HANDS_LEDGER_DAYS }
 
 /** 이번 주의 범위. 고르는 막대 · 점의 단추 이름을 낸다 */
 const WEEK_RANGES = statsRanges('weekly', getCurrentBossProfitPeriod('weekly', NOW).periodKey)
@@ -169,6 +171,7 @@ export const page: CanvasPage = {
     [board('web-stats-monthly', '통계 · 월간', [pageScene('이번 달', 1545, MONTHLY)])],
     [board('web-stats-loading', '통계 · 불러오는 중', [pageScene('불러오는 중', 1499, { ...WEEKLY, days: null, moves: null })])],
     [board('web-stats-empty-week', '통계 · 기록 없는 주', [pageScene('기록 없는 이번 주', 1422, EMPTY_WEEK)])],
+    [board('web-stats-hands-week', '통계 · 핸즈 기록이 있는 주', [pageScene('핸즈 2시간이 있는 이번 주', 1511, HANDS_WEEK)])],
     [board('web-stats-trend-pick', '통계 · 추이 막대 고름', [pageScene('11월 2주차 막대를 누르면', 1511, WEEKLY, [PICKED_BAR])])],
     [board('web-stats-income-slice', '통계 · 수입 내역 조각 고름', [screenScene('보스 드롭 조각을 누르면', ['보스 드롭 세부 항목'])])],
     [board('web-stats-cumulative-pick', '통계 · 누적 고름', [pageScene('마지막 점을 누르면', 1511, WEEKLY, [PICKED_POINT])])],
