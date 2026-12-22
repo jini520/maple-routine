@@ -15,12 +15,13 @@
  *    로딩 아님, 즉 `모두 조회할 수 없어요` 화면이 한 장 스친다.
  *
  * @example
- * const roster = useAccountRosters()
+ * const roster = useAccountRosters(null)
  */
 import { currentCredentials } from '../auth/current-credential'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { groupAccountSummaries, type AccountSummaryView } from './derivations'
+import { mapleIdsOfCharacters } from './deactivation'
 import { CHARACTER_BASIC_TTL_MS } from '../schedule-sync/character-basic-fetch'
 import {
   getCharacterPickerRoster,
@@ -29,6 +30,7 @@ import {
 } from '../schedule-sync/schedule-sync'
 import { fetchCharacterListsCached } from '../mvp-grade/character-list'
 import { CredentialFailure } from '../schedule-sync/errors'
+import { getCharacterAccountSightings } from '../../storage/character-accounts'
 import type { CharacterPickerEntry } from '../../types'
 import type { NexonCredential } from '../../types/auth'
 import { apiKeyValueOf } from '../../lib/nexon-credential'
@@ -49,6 +51,10 @@ export interface AccountRosters {
   /** `accounts` 를 부른 자격의 종류. 빈 목록일 때 화면이 넥슨 로그인과 API 키의 문구를 가른다 */
   accountsCredentialType: NexonCredential['type'] | null
 
+  /**
+   * 캐릭터 → 메이플 ID. 받은 목록에 없는 캐릭터(리프 전 ocid · 목록을 못 받은 계정)는 본 기록에서 찾는다. 계정 목록을 받기 전에는 비어 있다
+   */
+  mapleIdByOcid: ReadonlyMap<string, string>
   /** 열어 본 계정 전부의 후보. 캐시가 모르는 얼굴을 여기서 채운다. */
   loadedEntries: CharacterPickerEntry[]
   /** 지금 계정에서 **고를 수 있는** 후보. 조회 불가는 빠져 있다. */
@@ -61,7 +67,8 @@ export interface AccountRosters {
   retryRoster: () => void
 }
 
-export function useAccountRosters(): AccountRosters {
+/** @param initialAccountId 처음 열 메이플 ID. 없거나 목록에 없으면 첫 계정을 연다 */
+export function useAccountRosters(initialAccountId: string | null): AccountRosters {
   const [accounts, setAccounts] = useState<AccountSummaryView[]>([])
   const [accountGroups, setAccountGroups] = useState<Record<string, string>>({})
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null)
@@ -69,6 +76,7 @@ export function useAccountRosters(): AccountRosters {
   const [accountsError, setAccountsError] = useState<ScheduleSyncError | null>(null)
   const [accountsCredentialType, setAccountsCredentialType] = useState<NexonCredential['type'] | null>(null)
   const [accountsNonce, setAccountsNonce] = useState(0)
+  const [mapleIdByOcid, setMapleIdByOcid] = useState<ReadonlyMap<string, string>>(new Map())
 
   const [rosters, setRosters] = useState<Record<string, AccountRoster>>({})
   const [isRosterLoading, setIsRosterLoading] = useState(false)
@@ -78,7 +86,7 @@ export function useAccountRosters(): AccountRosters {
   // 일어난다. **쓰기도 전부 그 자리에서만** 하므로 렌더 중에 ref 를 만지지 않는다.
   const rostersRef = useRef<Record<string, AccountRoster>>({})
   /** 지금 열려 있는 계정. 늦게 도착한 회차의 결과를 버릴 기준이다. */
-  const openAccountRef = useRef<string | null>(null)
+  const openAccountRef = useRef<string | null>(initialAccountId)
 
   function commitRosters(next: Record<string, AccountRoster>): void {
     rostersRef.current = next
@@ -147,6 +155,8 @@ export function useAccountRosters(): AccountRosters {
         if (failed !== undefined && lists.every((one) => one.accounts === null)) {
           throw new CredentialFailure(failed.error, apiKeyValueOf(failed.credential))
         }
+        const sightings = await getCharacterAccountSightings().catch(() => [])
+        if (cancelled) return
         // 넥슨 계정마다 묶고 묶음 안은 대표 레벨 차례다(`groupAccountSummaries`). 그래서 아래 `[0]` 이 고르는 첫 계정은
         // 넥슨 ID 계정의 주력 ID 다.
         const grouped = groupAccountSummaries(lists)
@@ -157,6 +167,7 @@ export function useAccountRosters(): AccountRosters {
             ? open
             : (summaries[0]?.accountId ?? null)
         setAccounts(summaries)
+        setMapleIdByOcid(mapleIdsOfCharacters(sightings, lists.flatMap((one) => one.accounts ?? [])))
         setAccountGroups(grouped.groupOf)
         // 메인 수단이 맨 앞이다. 모두 비었을 때 화면이 그 수단의 문구를 고른다.
         setAccountsCredentialType(credentials[0]?.type ?? null)
@@ -215,6 +226,7 @@ export function useAccountRosters(): AccountRosters {
     isAccountsLoading,
     accountsError,
     accountsCredentialType,
+    mapleIdByOcid,
     loadedEntries,
     selectable,
     isRosterLoading,

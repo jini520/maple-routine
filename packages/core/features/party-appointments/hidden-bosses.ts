@@ -1,21 +1,21 @@
 /**
- * 이 기기에 키가 없는 부계정 캐릭터의 보스를 파티 스케줄에서 숨기는 계산. 숨긴 보스는 화면 · 위젯 · `등록됨` · 알림에 들지 않고,
+ * 숨은 메이플 ID 의 캐릭터의 보스를 파티 스케줄에서 숨기는 계산. 숨긴 보스는 화면 · 위젯 · `등록됨` · 알림에 들지 않고,
  * 보스가 모두 숨은 회차는 서지 않는다. 기록은 그대로 두고, 이 기기에서 고쳐 저장해도 숨은 보스를 남긴다.
  *
  * @see docs/features/party-appointments.md `키가 없는 부계정 캐릭터`
  */
 import { isUnmatchedNexonId } from '../../lib/crypto/nexon-id-hash'
 import type { PartyAppointment, PartyAppointmentBoss } from '../../types/party-appointment'
-import type { KeyLostScope } from '../server-sync/keyless'
+import type { HiddenMapleIds } from '../maple-id/inactive'
 import type { AppointmentDraft } from './draft'
 
 /** 숨길 캐릭터인가 */
 export type HiddenOcid = (ocid: string) => boolean
 
 /**
- * 키가 있던 기기의 부계정 캐릭터와, 이 기기가 몰라 `#` 로 적은 캐릭터. `#` 캐릭터는 이름을 그릴 수도 넥슨을 부를 수도 없다.
+ * 숨은 메이플 ID 의 캐릭터와, 이 기기가 몰라 `#` 로 적은 캐릭터. `#` 캐릭터는 이름을 그릴 수도 넥슨을 부를 수도 없다.
  */
-export function hiddenOcidOf(scope: KeyLostScope): HiddenOcid {
+export function hiddenOcidOf(scope: HiddenMapleIds): HiddenOcid {
   return (ocid) => isUnmatchedNexonId(ocid) || scope.ocids.has(ocid)
 }
 

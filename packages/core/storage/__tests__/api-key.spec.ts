@@ -183,7 +183,7 @@ describe('무효화된 키 하나만 지운다', () => {
 
     await removeAllApiKeys()
 
-    // 부계정 키를 지우면 계정 관리에서 그 계정이 사라지고, 그 기록이 키 없는 기록으로 흐려진다.
+    // 부계정 키를 지우면 계정 관리에서 그 계정이 사라지고, 그 기록이 숨는다.
     expect(await getAuthConfig()).toEqual({ login: null, apiKeys: [키('account-부', 'account-로그인')], mainKeyId: null })
   })
 

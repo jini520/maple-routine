@@ -287,6 +287,7 @@ export function CharacterManageBody({ manage, place, onBackToSignIn }: BodyProps
                       groupOf={manage.accountGroups}
                       selectedAccountId={manage.selectedAccountId}
                       portraitByAccountId={manage.portraitByAccountId}
+                      inactiveMapleIds={manage.inactiveMapleIds}
                       onSelect={manage.selectAccount}
                     />
                   )}

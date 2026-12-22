@@ -1,6 +1,6 @@
 'use client'
 
-import { usableDropGroups, useDropHistory } from '@maple-routine/core/features/boss-profit/drop-history-query'
+import { useDropHistory } from '@maple-routine/core/features/boss-profit/drop-history-query'
 import { useBossProfitPeriod } from '@maple-routine/core/features/boss-profit/period-query'
 import { useBossProfitRound } from '@maple-routine/core/features/boss-profit/round-view'
 import { useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
@@ -110,10 +110,9 @@ function TodayContent() {
     manualBossByOcid: bossStore.manualTrackedByOcid,
     manualCompletedByOcid: boss.manualCompletedByOcid,
     characterIssues: round.characterIssues,
-    // 키가 없는 부계정의 캐릭터는 보스 수입 화면처럼 결정석 한도와 이번 주 드롭에서 뺀다.
-    profitRows: (week.snapshot?.rows ?? []).filter((row) => week.snapshot?.keyLostMapleIdByOcid[row.ocid] === undefined),
+    profitRows: week.snapshot?.rows ?? [],
     profitDropsByRowKey: week.snapshot?.dropsByRowKey ?? EMPTY_DROPS,
-    dropGroups: usableDropGroups(dropHistory.groups, dropHistory.keyLostMapleIdByOcid),
+    dropGroups: dropHistory.groups,
     statsDays,
     partyAppointments,
     quickLinks,

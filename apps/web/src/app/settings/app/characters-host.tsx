@@ -10,6 +10,7 @@ import { Users } from 'lucide-react'
 import { useState } from 'react'
 
 import { CharacterManageModal } from '../../../components/organisms/CharacterManageModal'
+import { DeactivateMapleIdModal } from '../../../components/organisms/DeactivateMapleIdModal'
 import { TaskProgressWindow } from '../../../components/organisms/TaskWindows'
 
 /**
@@ -18,11 +19,21 @@ import { TaskProgressWindow } from '../../../components/organisms/TaskWindows'
  * 저장하는 동안은 창 대신 진행 창이 선다. 새 캐릭터마다 넥슨을 불러 길어지기 때문이다. 대표는 목록을 저장한 뒤에 적는다. 먼저 적으면 목록
  * 저장이 아직 목록에 없는 대표를 지운다. 저장을 마치면 다른 메이플 ID 를 더했는지 재서 MVP 등급을 묻는다.
  *
- * @example {open ? <CharactersHost onClose={close} /> : null}
+ * 이번 저장으로 비활성화되는 메이플 ID 가 있으면 저장하기 전에 묻는다.
+ *
+ * @example {open ? <CharactersHost mapleId={null} onClose={close} /> : null}
  */
-export function CharactersHost({ onClose }: { readonly onClose: () => void }) {
+export function CharactersHost({
+  mapleId,
+  onClose,
+}: {
+  /** 고르개에 골라 둘 메이플 ID. 새 계정을 등록하고 왔을 때만 있다 */
+  readonly mapleId: string | null
+  readonly onClose: () => void
+}) {
   const faq = useFaqSheet('settings-characters')
-  const manage = useCharacterManage()
+  const manage = useCharacterManage(mapleId)
+  const [confirming, setConfirming] = useState(false)
   const [progress, setProgress] = useState<{ readonly done: number; readonly total: number } | null>(null)
 
   // 두 조회가 맞는 401 · 429 도 키 다시 입력 창으로 간다. 두 번 부르는 것은 훅이 값 하나를 지켜봐서고, 같은 알림을 두 번 띄우지는 않는다.
@@ -30,6 +41,7 @@ export function CharactersHost({ onClose }: { readonly onClose: () => void }) {
   useApiKeyNotice(manage.accountsError)
 
   const save = async () => {
+    setConfirming(false)
     const ocids = manage.selectedOcids
     const representative = manage.representativeOcid
     setProgress({ done: 0, total: ocids.length })
@@ -50,5 +62,25 @@ export function CharactersHost({ onClose }: { readonly onClose: () => void }) {
   if (progress !== null) {
     return <TaskProgressWindow icon={Users} title="캐릭터 정보를 저장하고 있어요" unit="개" done={progress.done} total={progress.total} />
   }
-  return <CharacterManageModal manage={manage} faq={faq} onSave={() => void save()} onClose={onClose} />
+  return (
+    <>
+      <CharacterManageModal
+        manage={manage}
+        faq={faq}
+        onSave={() => {
+          if (manage.deactivatedBySave.length > 0) setConfirming(true)
+          else void save()
+        }}
+        onClose={onClose}
+      />
+      {confirming ? (
+        <DeactivateMapleIdModal
+          accounts={manage.accounts.filter((account) => manage.deactivatedBySave.includes(account.accountId))}
+          portraitByAccountId={manage.portraitByAccountId}
+          onSave={() => void save()}
+          onClose={() => setConfirming(false)}
+        />
+      ) : null}
+    </>
+  )
 }

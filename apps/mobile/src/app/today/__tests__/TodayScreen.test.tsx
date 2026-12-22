@@ -181,7 +181,6 @@ function setStores(
       periodPendingAggregation: false,
       canGoPreviousPeriod: false,
       unqueryableCards: [],
-      keyLostMapleIdByOcid: {},
       ...overrides.period,
     },
     loadedTab: 'weekly',
@@ -201,7 +200,6 @@ function setStores(
   mockedDropHistory.mockReturnValue({
     status: 'ready',
     groups: [],
-    keyLostMapleIdByOcid: {},
     drought: null,
     charactersByOcid: {},
     reload: jest.fn().mockResolvedValue(undefined),

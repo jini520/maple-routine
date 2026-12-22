@@ -20,6 +20,8 @@ import {
   type AccountSummaryView,
   type SelectedCharacterView,
 } from './derivations'
+import { inactiveMapleIdsOf } from '../maple-id/inactive'
+import { deactivatedBySaveOf } from './deactivation'
 import { useTrackedOcids } from '../schedule-sync/use-schedule-queries'
 import type { ScheduleSyncError } from '../schedule-sync/schedule-sync'
 import type { CharacterPickerEntry } from '../../types'
@@ -35,6 +37,10 @@ export interface CharacterManageController {
   /** 메이플 ID → 넥슨 계정 묶음 라벨. 보이는 넥슨 계정이 하나면 비어 있다 */
   accountGroups: Record<string, string>
   portraitByAccountId: Record<string, string | null>
+  /** 고른 캐릭터가 하나도 없는 메이플 ID. 드롭다운의 줄에 `비활성화` 배지가 선다 */
+  inactiveMapleIds: ReadonlySet<string>
+  /** 저장하면 비활성화되는 메이플 ID. 비어 있지 않으면 저장하기 전에 묻는다 */
+  deactivatedBySave: string[]
   selectedAccountId: string | null
   isAccountsLoading: boolean
   accountsError: ScheduleSyncError | null
@@ -69,11 +75,12 @@ export interface CharacterManageController {
   retryRoster: () => void
 }
 
-export function useCharacterManage(): CharacterManageController {
+/** @param initialAccountId 처음 열 메이플 ID. 새 계정을 등록하고 온 화면이 넘긴다 */
+export function useCharacterManage(initialAccountId: string | null = null): CharacterManageController {
   // 추적 목록의 진실은 쿼리 캐시 하나다(사본을 만들지 않는다).
   const trackedOcids = useTrackedOcids()
   const draft = useSelectionDraft(trackedOcids)
-  const roster = useAccountRosters()
+  const roster = useAccountRosters(initialAccountId)
 
   // 표에 있어야 하는 것은 위 층이 그리는 캐릭터와 드롭다운 행의 얼굴 둘이다. 얼굴 하나 때문에
   // 프로브를 돌리지는 않는다.
@@ -110,10 +117,22 @@ export function useCharacterManage(): CharacterManageController {
     [roster.accounts, knownProfiles],
   )
 
+  const { inactiveMapleIds, deactivatedBySave } = useMemo(() => {
+    // 둘 다 읽기 전에는 고른 캐릭터나 그 메이플 ID 를 몰라 모든 줄이 비활성화로 보인다.
+    if (trackedOcids === null || roster.mapleIdByOcid.size === 0) return { inactiveMapleIds: new Set<string>(), deactivatedBySave: [] }
+    const ownerOf = (ocid: string): string | null => roster.mapleIdByOcid.get(ocid) ?? null
+    return {
+      inactiveMapleIds: inactiveMapleIdsOf(draft.selectedOcids, ownerOf, roster.accounts.map((account) => account.accountId)),
+      deactivatedBySave: deactivatedBySaveOf(trackedOcids, draft.selectedOcids, ownerOf),
+    }
+  }, [trackedOcids, roster.mapleIdByOcid, roster.accounts, draft.selectedOcids])
+
   return {
     accounts: roster.accounts,
     accountGroups: roster.accountGroups,
     portraitByAccountId,
+    inactiveMapleIds,
+    deactivatedBySave,
     selectedAccountId: roster.selectedAccountId,
     isAccountsLoading: roster.isAccountsLoading,
     accountsError: roster.accountsError,

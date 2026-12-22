@@ -22,6 +22,7 @@ import type { NexonApiKeyMethod, NexonAuthConfig, NexonLoginMethod } from '../..
 import { currentCredentials } from '../auth/current-credential'
 import { formatAuthError } from '../auth/format'
 import { reusableNexonAccountId } from '../auth/reentry-account-id'
+import { mapleIdToOpenOf } from '../character-manage/deactivation'
 import { untrackCharacters } from '../character-selection/untrack'
 import {
   fetchCharacterListsCached,
@@ -41,7 +42,8 @@ export type RegistrationRejection = 'registeredElsewhere' | 'hasSubAccounts' | '
 export type UnregistrableReason = KeyRejection | RegistrationRejection
 
 export type KeyActionResult =
-  | { outcome: 'saved' }
+  /** `mapleIdToOpen` 은 새로 등록한 계정에서 캐릭터 관리가 열 메이플 ID 다. 열지 않으면 없다 */
+  | { outcome: 'saved'; mapleIdToOpen?: string }
   | { outcome: 'rejected'; reason: UnregistrableReason }
   /** 이 기기의 넥슨 계정이 이미 5개다 */
   | { outcome: 'limit' }
@@ -245,7 +247,8 @@ export const useAccountManageStore = create<AccountManageStore>()((set, get) => 
 
     useToastStore.getState().showSuccess(SAVED_MESSAGE)
     void get().load()
-    return { outcome: 'saved' }
+    const mapleIdToOpen = mapleIdToOpenOf(check.accounts, (await getTrackedCharacterOcids().catch(() => null)) ?? [])
+    return mapleIdToOpen === null ? { outcome: 'saved' } : { outcome: 'saved', mapleIdToOpen }
   },
 
   async changeKey(accountKey, apiKey) {

@@ -36,7 +36,7 @@ export type AccountManageStep =
  */
 export function firstAccountManageStep(request: AccountManageOpenRequest | null): AccountManageStep {
   if (request === null) return { kind: 'list' }
-  if (request.accountKey === null) return request.openKeySheet ? { kind: 'add' } : { kind: 'list' }
+  if (request.accountKey === null) return { kind: 'list' }
   return request.openKeySheet ? { kind: 'change', accountKey: request.accountKey } : { kind: 'detail', accountKey: request.accountKey }
 }
 
@@ -57,14 +57,17 @@ export function previousAccountManageStep(step: AccountManageStep): AccountManag
  * 보인다. 로그인하지 않은 사용자의 키(메인 키)를 바꾸는 것은 호출 한도 알림의 키 바꾸기와 같은 `replaceMainApiKey` 다. 그 키가 개발 단계
  * 키면 셸의 개발 단계 키 창이 알린다.
  *
- * @example {shown === 'accounts' ? <AccountManageHost key={requestKey} request={request} onClose={closeAccounts} /> : null}
+ * @example {shown === 'accounts' ? <AccountManageHost key={requestKey} request={request} onOpenCharacters={openCharactersOf} onClose={closeAccounts} /> : null}
  */
 export function AccountManageHost({
   request,
+  onOpenCharacters,
   onClose,
 }: {
   /** 다른 창이 맡긴 요청. 이 창을 처음 세울 자리만 정한다 */
   readonly request: AccountManageOpenRequest | null
+  /** 새로 등록한 계정의 메이플 ID 를 고른 채 캐릭터 관리 창으로 넘어간다 */
+  readonly onOpenCharacters: (mapleId: string) => void
   readonly onClose: () => void
 }) {
   const view = useAccountManageStore((state) => state.view)
@@ -100,8 +103,10 @@ export function AccountManageHost({
     setSubmitting(true)
     const result = await useAccountManageStore.getState().addKey(apiKey)
     setSubmitting(false)
-    if (result.outcome === 'saved') setStep({ kind: 'list' })
-    else if (result.outcome === 'rejected') setRejection(result.reason)
+    if (result.outcome === 'saved') {
+      if (result.mapleIdToOpen === undefined) setStep({ kind: 'list' })
+      else onOpenCharacters(result.mapleIdToOpen)
+    } else if (result.outcome === 'rejected') setRejection(result.reason)
     else if (result.outcome === 'existing') setReplacing({ accountKey: result.accountKey, label: result.label, apiKey })
     else if (result.outcome === 'limit') {
       setStep({ kind: 'list' })

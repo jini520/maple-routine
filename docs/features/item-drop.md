@@ -21,7 +21,7 @@ core 소스(`packages/core/`)
 | `features/boss-profit/drops-loader.ts` | 기간의 드롭 읽기, 완료 행의 정리, 처치 난이도 확정 이관 |
 | `features/boss-profit/orphan-drops.ts` | 잡지 않은 보스에 남은 드롭 기록 정리 |
 | `features/boss-profit/drop-price-store.ts` | 가격 입력 화면의 상태와 가격 저장. 기간별 미입력 건수 |
-| `features/boss-profit/use-unpriced-drop-count.ts` | 아이템 가격 입력 버튼 배지의 미입력 건수 |
+| `features/boss-profit/use-unpriced-drop-count.ts` | 아이템 가격 입력 버튼 배지의 미입력 건수. 기록이나 추적 목록이 바뀌면 다시 센다 |
 | `features/boss-profit/drop-history-query.ts` | 히스토리의 전 기간 쿼리 `dropHistory()`. today 위젯도 같은 열쇠를 본다. 드롭 · 보스 기록의 판이 오르면 다시 읽는다 |
 | `features/boss-profit/drop-fees.ts` | 가격 카드의 판매 · 분배 수수료 처음 값. 가격을 고치는 패치가 저장된 받는 메소를 비운다(`dropFeeFields`) |
 | `features/drop-effect/store.ts` · `storage/drop-effect.ts` | 연출 켜기 · 끄기(Preferences `dropEffect`) |
@@ -174,7 +174,7 @@ OS 숫자 키보드 위에 뜬다. 금액 아래에 억 · 만 환산이 붙고,
 | 기간 구분 | 양옆 선 사이의 기간 라벨과 그 아래 날짜 범위. 최신 기간이 위 |
 | 기록 한 줄 | `{캐릭터}님이 {보스}({난이도})에서 {아이템}을(를) 획득하였습니다.` 상자 결과는 `{상자}를 열어` 를 넣는다 |
 | 고가 기록 | 아이템 이름에 골드 배경과 그림, 줄 글자색이 진하다 |
-| 키가 없는 부계정의 기록 | 줄이 흐리게 서고 맨 위 요약에서 빠진다. 누르면 `키가 없는 계정의 기록이에요` 모달이 뜬다([[ADR-099]] 결정 68). 모달은 가계부와 같다 |
+| 비활성화된 메이플 ID 의 기록 | 서지 않고 맨 위 요약에서도 빠진다([[ADR-028]] 결정 12) |
 | 빈 상태 | `아직 기록된 드롭이 없습니다`, `보스 수익으로` 버튼(뒤로 가기) |
 | 실패 | `히스토리를 불러오지 못했습니다`, `다시 시도` |
 

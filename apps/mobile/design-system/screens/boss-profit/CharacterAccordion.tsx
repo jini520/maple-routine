@@ -42,10 +42,9 @@ export function ProfitCharacterHeader(props: Omit<CardProps, 'onOpenCharacterMan
   const { tab, loadedTab, loadedPeriodKey, dropsByRowKey } = useBossProfitContext()
   const themeMode = useThemeAppearance().definition.mode
   const { group } = props
-  const keyLost = props.onKeyLost !== undefined
-  const facts = characterCardFacts(group, dropsByRowKey, { tab, issue: props.issue, keyLost })
+  const facts = characterCardFacts(group, dropsByRowKey, { tab, issue: props.issue })
   const { totalMeso, cannotStateAmount, badgeIssue, valuableDrops, hasValuable, hasItemRevenue } = facts
-  const isExpanded = props.expanded === true && !cannotStateAmount && !keyLost
+  const isExpanded = props.expanded === true && !cannotStateAmount
   const amountText = (
     <>
       <AnimatedNumber identity={`character|${group.ocid}|${loadedTab}|${loadedPeriodKey}`} value={totalMeso} />
@@ -69,11 +68,7 @@ export function ProfitCharacterHeader(props: Omit<CardProps, 'onOpenCharacterMan
   )
 
   return (
-    <Pressable
-      role="button"
-      aria-label={keyLost ? `${group.characterName} 키가 없는 계정의 기록` : undefined}
-      className="w-full flex-row items-center gap-3 px-4 py-3"
-    >
+    <Pressable role="button" className="w-full flex-row items-center gap-3 px-4 py-3">
       <CharacterPortrait
         variant="compact"
         mirrored
@@ -107,7 +102,7 @@ export function ProfitCharacterHeader(props: Omit<CardProps, 'onOpenCharacterMan
         </View>
       </View>
 
-      {!keyLost && !cannotStateAmount && (
+      {!cannotStateAmount && (
         <View testID="accordion-chevron">
           {isExpanded ? (
             <ChevronUpIcon className="h-4 w-4 text-text-muted" strokeWidth={2} aria-hidden />
@@ -123,16 +118,15 @@ export function ProfitCharacterHeader(props: Omit<CardProps, 'onOpenCharacterMan
 export function CharacterAccordion(props: CardProps): React.JSX.Element {
   const { tab, dropsByRowKey } = useBossProfitContext()
   const { group } = props
-  const keyLost = props.onKeyLost !== undefined
-  const facts = characterCardFacts(group, dropsByRowKey, { tab, issue: props.issue, keyLost })
-  // 금액을 말할 수 없는 카드와 키가 없는 카드는 펴지 않는다
-  const isExpanded = props.expanded === true && !facts.cannotStateAmount && !keyLost
+  const facts = characterCardFacts(group, dropsByRowKey, { tab, issue: props.issue })
+  // 금액을 말할 수 없는 카드는 펴지 않는다
+  const isExpanded = props.expanded === true && !facts.cannotStateAmount
 
   return (
     <View testID="character-accordion" className="relative">
-      <View testID="character-card-shell" className={`rounded-[14px] bg-surface${keyLost ? ' opacity-40' : ''}`}>
+      <View testID="character-card-shell" className="rounded-[14px] bg-surface">
         {facts.hasValuable && <HologramSheen variant="card" testID="character-card-sheen" />}
-        <ProfitCharacterHeader group={group} issue={props.issue} onKeyLost={props.onKeyLost} expanded={props.expanded} itemOpen={props.itemOpen} />
+        <ProfitCharacterHeader group={group} issue={props.issue} expanded={props.expanded} itemOpen={props.itemOpen} />
         {isExpanded &&
           (tab === 'weekly' ? (
             <WeeklyAccordionBody rows={group.bossRows} />

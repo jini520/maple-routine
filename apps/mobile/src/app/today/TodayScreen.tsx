@@ -33,7 +33,7 @@ import { SETTLEMENT_BANNER_DETAIL_TODAY } from '@maple-routine/core/features/set
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { refreshNoticeKinds } from '@maple-routine/core/features/notice/notice-query'
-import { usableDropGroups, useDropHistory } from '@maple-routine/core/features/boss-profit/drop-history-query'
+import { useDropHistory } from '@maple-routine/core/features/boss-profit/drop-history-query'
 import { useBossProfitPeriod } from '@maple-routine/core/features/boss-profit/period-query'
 import { useBossProfitRound } from '@maple-routine/core/features/boss-profit/round-view'
 import { useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
@@ -138,11 +138,9 @@ export function TodayScreen(): React.JSX.Element {
     manualCompletedByOcid: boss.manualCompletedByOcid,
     characterIssues: round.characterIssues,
     // 이번 주 행은 주간 보스 + 그 주에 선 월간 보스다. 자르는 일은 기간 스냅샷이 했다. 뷰모델은 다시 자르지 않는다.
-    // 이 기기에 쓸 수 있는 키가 없는 부계정의 캐릭터는 보스 수익 화면처럼 결정석 한도와 이번 주 드롭에서 뺀다.
-    profitRows: (week.snapshot?.rows ?? []).filter((row) => week.snapshot?.keyLostMapleIdByOcid[row.ocid] === undefined),
+    profitRows: week.snapshot?.rows ?? [],
     profitDropsByRowKey: week.snapshot?.dropsByRowKey ?? EMPTY_DROPS,
-    // 키가 없는 부계정의 드롭은 이번 주 드롭 위젯에서 뺀다. 히스토리는 흐리게 두고 여기서는 세지 않는다.
-    dropGroups: usableDropGroups(dropHistory.groups, dropHistory.keyLostMapleIdByOcid),
+    dropGroups: dropHistory.groups,
     statsDays,
     partyAppointments,
     quickLinks,

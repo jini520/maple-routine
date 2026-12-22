@@ -25,6 +25,8 @@ const LOADED: CharacterManageController = {
     },
   ],
   accountGroups: {},
+  inactiveMapleIds: new Set(),
+  deactivatedBySave: [],
   portraitByAccountId: {},
   selectedAccountId: 'maple-1',
   isAccountsLoading: false,

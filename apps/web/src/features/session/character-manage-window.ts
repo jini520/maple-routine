@@ -6,14 +6,17 @@ import { create } from 'zustand'
 
 interface CharacterManageWindowState {
   readonly open: boolean
-  show(): void
+  /** 고르개에 골라 둘 메이플 ID. 새 계정을 등록하고 왔을 때만 있다 */
+  readonly mapleId: string | null
+  show(mapleId?: string): void
   close(): void
 }
 
 export const useCharacterManageWindow = create<CharacterManageWindowState>()((set) => ({
   open: false,
-  show: () => set({ open: true }),
-  close: () => set({ open: false }),
+  mapleId: null,
+  show: (mapleId) => set({ open: true, mapleId: mapleId ?? null }),
+  close: () => set({ open: false, mapleId: null }),
 }))
 
 /**

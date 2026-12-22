@@ -35,7 +35,6 @@ import { DropPriceButton } from '../../src/components/molecules/DropPriceButton'
 import { BossDropModal } from '../../src/components/organisms/BossDropModal'
 import { BossProfitRow as BossProfitRowView, MonthlyBossViewRow, WeeklySubtotalRow } from '../../src/components/organisms/BossProfitRows'
 import { DropPriceModal, type DropPriceSource } from '../../src/components/organisms/DropPriceModal'
-import { KeyLostRecordModal } from '../../src/components/organisms/KeyLostRecordModal'
 import { PartySizeModal } from '../../src/components/organisms/PartySizeModal'
 import { CharacterIssueBadge, ProfitDetailCard, ProfitRailCard, ProfitRowGrid, SectionHeader } from '../../src/components/organisms/ProfitCards'
 import { ProfitSummaryBar, type CrystalCountView } from '../../src/components/organisms/ProfitSummaryBar'
@@ -249,8 +248,6 @@ interface ProfitView {
   readonly dropsByRowKey: Readonly<Record<string, RecordedDrop[]>>
   readonly selected: string
   readonly issues: Readonly<Record<string, CharacterIssue>>
-  /** 키 없는 계정의 캐릭터 → 그 메이플 ID */
-  readonly keyLost: Readonly<Record<string, string>>
   /** 카드 대신 서는 상태. 없으면 카드다 */
   readonly status: 'no-characters' | 'loading' | 'failed' | 'no-kills' | null
   /** 이전 화살표가 잠기나. 기록 시작일이 든 기간에서 잠긴다 */
@@ -266,27 +263,23 @@ export const WEEKLY: ProfitView = {
   dropsByRowKey: KANG_EUNHO_DROPS,
   selected: KANG_EUNHO.ocid,
   issues: {},
-  keyLost: {},
   status: null,
 }
 
 /** 이번 달 강은호를 고른 값 */
 const MONTHLY: ProfitView = { ...WEEKLY, tab: 'monthly', periodKey: MONTH, rows: MONTHLY_ROWS, weeklySubtotals: WEEKLY_SUBTOTALS, dropsByRowKey: {} }
 
-/** 카드 상태. 세나는 동기화가 실패했고, 부계정(진격캐넌 · 청묘)은 이 브라우저에 키가 없다. 키는 메이플 ID 마다라 한 계정의 캐릭터가 함께 흐려진다 */
+/** 카드 상태. 세나는 동기화가 실패했다 */
 const CARD_STATES: ProfitView = {
   ...WEEKLY,
   issues: { [SENA.ocid]: 'failed' },
-  keyLost: { [JINGYEOK_CANNON.ocid]: DEMO_SECOND_MAPLE_ID, [CHEONGMYO.ocid]: DEMO_SECOND_MAPLE_ID },
 }
 
 /** 기간의 카드 · 요약 · 결정석. 배선(`profit-host.tsx`)과 같은 core 계산이다 */
 function factsOf(view: ProfitView) {
   const groups = orderByTracked(buildCharacterGroups([...view.rows], [...view.weeklySubtotals], []), [...TRACKED])
-  // 키 없는 계정의 카드는 흐리게 서고 총 수입 · 결정석에서 빠진다.
-  const counted = groups.filter((group) => view.keyLost[group.ocid] === undefined)
   const weeklyTab = view.tab === 'weekly'
-  const worlds = summarizeWorldCrystals(counted, weeklyTab ? MONTHLY_BY_WORLD : undefined, MAPLE_ID_OF)
+  const worlds = summarizeWorldCrystals(groups, weeklyTab ? MONTHLY_BY_WORLD : undefined, MAPLE_ID_OF)
   const crystals: CrystalCountView | null =
     worlds.length === 0
       ? null
@@ -297,12 +290,11 @@ function factsOf(view: ProfitView) {
         }
   const cards = groups.map((group) => {
     const issue = view.issues[group.ocid]
-    const keyLost = view.keyLost[group.ocid] !== undefined
-    const facts = characterCardFacts(group, view.dropsByRowKey, { tab: view.tab, issue, keyLost })
-    return { group, issue, facts, keyLost, selectable: !keyLost && !facts.cannotStateAmount }
+    const facts = characterCardFacts(group, view.dropsByRowKey, { tab: view.tab, issue })
+    return { group, issue, facts, selectable: !facts.cannotStateAmount }
   })
   const shown = cards.find((card) => card.selectable && card.group.ocid === view.selected) ?? cards.find((card) => card.selectable) ?? null
-  return { groups, summary: periodSummaryFacts(counted, view.dropsByRowKey), crystals, cards, shown }
+  return { groups, summary: periodSummaryFacts(groups, view.dropsByRowKey), crystals, cards, shown }
 }
 
 /** 이번 주 요약의 결정석 칩. 월드별 결정석 장면이 누를 칩의 이름을 짓는다 */
@@ -388,7 +380,6 @@ function stateOf(view: ProfitView): BossProfitBodyState {
         issue={card.issue}
         selected={card === shown}
         onSelect={noop}
-        onKeyLost={card.keyLost ? noop : undefined}
       />
     )),
     detail:
@@ -589,7 +580,6 @@ const PENDANT = (): ReactNode => <DropModal row={weeklyRow(KANG_EUNHO, 'verus_hi
 /** 상자 장면이 누르는 단추. 상자를 열어 반지와 레벨을 고른다 */
 const BOX_STEPS = ['흑옥의 보스 반지 상자', '리스트레인트 링', '4레벨']
 const BARDRIX = (): ReactNode => <DropModal row={weeklyRow(JINGYEOK_CANNON, 'bardrix')} picked={[OATH_DROP]} shown="hard" />
-const KEY_LOST = (): ReactNode => <KeyLostRecordModal mapleId={DEMO_SECOND_MAPLE_ID} onClose={noop} />
 
 /** `Web/Modal` 의 보스 수입 섹션 칸. 높이는 그린 창을 잰 값이다 */
 const MODALS: readonly Scene[] = [
@@ -600,7 +590,6 @@ const MODALS: readonly Scene[] = [
   windowScene('BossProfitModal · 웹 · 드롭 기록 · 하드 발드릭스', 480, 699, BARDRIX),
   windowScene('BossProfitFaqModal · 웹', 480, 790, () => <FaqWindow sheet="profit" />),
   windowScene('PartySizeModal · 웹 · 파티 인원 (보스 스케줄러와 같은 창)', 400, 369, () => <Party />),
-  windowScene('NoticeModal · 키 없는 계정 기록', 400, 326, KEY_LOST),
 ]
 
 function board(id: string, title: string, items: readonly Scene[], themes: readonly WebTheme[] = BOTH): Board {
@@ -657,15 +646,10 @@ export const page: CanvasPage = {
     [board('web-profit-party', '보스 수입 · 파티 인원', [overlayScene('파티 인원 · 보스 줄의 변경을 누르면', <Party />)])],
     [board('web-profit-faq', '보스 수입 · FAQ', [overlayScene('FAQ · 제목 옆 물음표를 누르면', null, WEEKLY, ['자주 묻는 질문'])])],
     [board('web-profit-total', '보스 수입 · 총 수입 자세히', [overlayScene('총 수입 자세히 · 요약의 자세히를 누르면', null, WEEKLY, ['자세히'])])],
-    [
-      board('web-profit-key-lost', '보스 수입 · 키 없는 계정 기록', [
-        overlayScene('키 없는 계정 기록 · 흐린 카드를 누르면', KEY_LOST(), CARD_STATES),
-      ]),
-    ],
     [board('web-profit-empty-characters', '보스 수입 · 빈 상태 · 캐릭터 없음', [pageScene('추적 중인 캐릭터가 없을 때', 731, { ...WEEKLY, status: 'no-characters' })])],
     [board('web-profit-empty-kills', '보스 수입 · 빈 상태 · 처치 없음', [pageScene('이 기간에 처치한 보스가 없을 때', 750, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'no-kills' })])],
     [board('web-profit-failed', '보스 수입 · 빈 상태 · 불러오기 실패', [pageScene('이 기간을 불러오지 못했을 때', 750, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'failed' })])],
-    [board('web-profit-card-state', '보스 수입 · 카드 상태 · 동기화 실패 · 키 없음', [pageScene('세나 동기화 실패 · 부계정 키 없음', 1312, CARD_STATES)])],
+    [board('web-profit-card-state', '보스 수입 · 카드 상태 · 동기화 실패', [pageScene('세나 동기화 실패', 1312, CARD_STATES)])],
     [board('web-profit-loading', '보스 수입 · 불러오는 중', [pageScene('이 기간을 처음 읽는 동안', 775, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'loading' })])],
     [
       board('web-profit-world', '보스 수입 · 월드별 결정석', [

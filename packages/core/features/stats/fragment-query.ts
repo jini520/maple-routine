@@ -14,7 +14,7 @@ export function fragmentMovesOptions() {
     queryKey: queryKeys.fragmentMoves(),
     queryFn: loadFragmentMoves,
     staleTime: Number.POSITIVE_INFINITY,
-    meta: { tables: ['income_records', 'spend_records'] },
+    meta: { tables: ['income_records', 'spend_records', 'auth_methods'], dependsOn: ['tracked-ocids'] },
   })
 }
 

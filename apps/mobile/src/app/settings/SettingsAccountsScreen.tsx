@@ -34,21 +34,21 @@ import {
 import { useAccountManageStore, type UnregistrableReason } from '@maple-routine/core/features/account-manage/store'
 import { NEXON_LOGIN_ENABLED } from '@maple-routine/core/features/auth/nexon-login-enabled'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
+import { linkedMapleIdToOpen } from '@maple-routine/core/features/character-manage/open-after-link'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useMapleIdNameOf } from '@maple-routine/core/features/maple-id/names'
 import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
-import type { AccountsParams } from '../../navigation/routes'
 import { ApiKeySheet } from '../auth/ApiKeySheet'
 import { UnregistrableKeyModal } from '../auth/UnregistrableKeyModal'
 import { SETTINGS_CARD_CLASS } from './row-class'
 import { SettingsRow } from './SettingsRow'
 
-export function SettingsAccountsScreen(props: { route?: { params?: AccountsParams } }): React.JSX.Element {
+export function SettingsAccountsScreen(): React.JSX.Element {
   // 계정 관리는 앱 설정의 하위 페이지라 그 묶음을 함께 쓴다.
   const faq = useFaqSheet('app-settings')
   const navigation = useSettingsNavigation()
   const view = useAccountManageStore((state) => state.view)
-  const [adding, setAdding] = useState(props.route?.params?.openAddSheet === true)
+  const [adding, setAdding] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [rejection, setRejection] = useState<UnregistrableReason | null>(null)
   const [limitOpen, setLimitOpen] = useState(false)
@@ -66,6 +66,11 @@ export function SettingsAccountsScreen(props: { route?: { params?: AccountsParam
     navigation.navigate('SettingsAccountDetail', { accountKey: account.key })
   }
 
+  /** 새로 등록한 계정의 메이플 ID 를 고른 채 캐릭터 관리를 연다. 캐릭터를 고르기 전에는 그 기록이 어디에도 보이지 않는다. */
+  const openCharacters = (mapleId: string): void => {
+    navigation.navigate('SettingsCharacters', { mapleId })
+  }
+
   const startAdding = (): void => {
     if (view?.canAdd === true) setAdding(true)
     else setLimitOpen(true)
@@ -75,8 +80,10 @@ export function SettingsAccountsScreen(props: { route?: { params?: AccountsParam
     setSubmitting(true)
     const result = await useAccountManageStore.getState().addKey(apiKey)
     setSubmitting(false)
-    if (result.outcome === 'saved') setAdding(false)
-    else if (result.outcome === 'rejected') setRejection(result.reason)
+    if (result.outcome === 'saved') {
+      setAdding(false)
+      if (result.mapleIdToOpen !== undefined) openCharacters(result.mapleIdToOpen)
+    } else if (result.outcome === 'rejected') setRejection(result.reason)
     else if (result.outcome === 'existing') setReplacing({ accountKey: result.accountKey, label: result.label, apiKey })
     else if (result.outcome === 'limit') {
       setAdding(false)
@@ -96,7 +103,10 @@ export function SettingsAccountsScreen(props: { route?: { params?: AccountsParam
 
   const linkNexon = async (): Promise<void> => {
     // 로그인 화면의 새 로그인이 아니라 today 의 `넥슨 ID 연동하기` 와 같은 연동이다. 추적 목록을 비우지 않는다.
-    if (await useAuthStore.getState().signInWithNexonAccount()) void useAccountManageStore.getState().load()
+    if (!(await useAuthStore.getState().signInWithNexonAccount())) return
+    void useAccountManageStore.getState().load()
+    const mapleId = await linkedMapleIdToOpen()
+    if (mapleId !== null) openCharacters(mapleId)
   }
 
   const [main, ...subs] = view?.accounts ?? []

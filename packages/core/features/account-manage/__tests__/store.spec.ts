@@ -63,7 +63,7 @@ function 설정(...apiKeys: NexonAuthConfig['apiKeys']): NexonAuthConfig {
   return { login: 로그인, apiKeys, mainKeyId: null }
 }
 
-const 통과 = { outcome: 'ok', accounts: [{ accountId: 'm-new', characters: [] }], mapleIdHashes: [h('m-new')] }
+const 통과 = { outcome: 'ok', accounts: [{ accountId: 'm-new', characters: [{ ocid: 'o-new', name: '새캐릭터', world: '스카니아', worldKey: 'scania', jobClass: '아델', level: 285 }] }], mapleIdHashes: [h('m-new')] }
 
 beforeEach(async () => {
   jest.clearAllMocks()
@@ -82,7 +82,7 @@ describe('추가', () => {
   it('검증을 거쳐 메이플 ID 해시로 서버에 등록한 뒤 그 로그인의 부계정 키로 저장한다', async () => {
     validate.checkApiKey.mockResolvedValue(통과)
 
-    await expect(useAccountManageStore.getState().addKey('새-키')).resolves.toEqual({ outcome: 'saved' })
+    await expect(useAccountManageStore.getState().addKey('새-키')).resolves.toEqual({ outcome: 'saved', mapleIdToOpen: 'm-new' })
 
     // 막는 겹침은 로그인의 메이플 ID 다. 부계정과 겹치면 막지 않고 그 계정의 키를 바꿀지 묻는다.
     expect(validate.checkApiKey).toHaveBeenCalledWith('새-키', { taken: [h('m-main')], target: null })
@@ -121,7 +121,7 @@ describe('추가', () => {
     validate.checkApiKey.mockResolvedValue(통과)
     server.registerSubAccountOnServer.mockResolvedValue('failed')
 
-    await expect(useAccountManageStore.getState().addKey('새-키')).resolves.toEqual({ outcome: 'saved' })
+    await expect(useAccountManageStore.getState().addKey('새-키')).resolves.toEqual({ outcome: 'saved', mapleIdToOpen: 'm-new' })
     expect(apiKeyStore.addSubApiKey).toHaveBeenCalled()
   })
 

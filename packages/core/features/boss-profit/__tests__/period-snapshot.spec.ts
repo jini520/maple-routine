@@ -33,9 +33,9 @@ jest.mock('../../../storage/manual-tracked-content', () => ({ getManualTrackedCo
 jest.mock('../../character-profile/resolve', () => ({ resolveDisplayProfiles: jest.fn() }))
 jest.mock('../../schedule-window/sync', () => ({ syncScheduleWindow: jest.fn() }))
 jest.mock('../../schedule-window/window', () => ({ getLastWindowFailures: jest.fn(() => []) }))
-jest.mock('../../server-sync/keyless', () => ({
-  ...jest.requireActual('../../server-sync/keyless'),
-  loadKeyLostScope: jest.fn(),
+jest.mock('../../maple-id/inactive', () => ({
+  ...jest.requireActual('../../maple-id/inactive'),
+  loadHiddenMapleIds: jest.fn(),
 }))
 
 import { getAdjacentPeriodKey, getCurrentBossProfitPeriod } from '../../../lib/boss/boss-profit-period'
@@ -75,7 +75,7 @@ const { getManualTrackedContent: getManualTrackedContentMock } = jest.requireMoc
 >
 const { resolveDisplayProfiles: resolveDisplayProfilesMock } = jest.requireMock('../../character-profile/resolve') as Record<string, jest.Mock>
 const { syncScheduleWindow: syncWindowMock } = jest.requireMock('../../schedule-window/sync') as Record<string, jest.Mock>
-const { loadKeyLostScope: loadKeyLostScopeMock } = jest.requireMock('../../server-sync/keyless') as Record<string, jest.Mock>
+const { loadHiddenMapleIds: loadHiddenMapleIdsMock } = jest.requireMock('../../maple-id/inactive') as Record<string, jest.Mock>
 const { getLastWindowFailures: windowFailuresMock } = jest.requireMock('../../schedule-window/window') as Record<string, jest.Mock>
 
 // Date 만 가짜다. 타이머까지 가짜면 SQLite 폴백의 실제 `setTimeout` 경주가 영영 안 끝난다.
@@ -244,7 +244,7 @@ beforeEach(() => {
   startWeekMock.mockResolvedValue(null)
   dataStartMock.mockResolvedValue(null)
   profiles = {}
-  loadKeyLostScopeMock.mockResolvedValue({ mapleIds: new Set(), ocids: new Map() })
+  loadHiddenMapleIdsMock.mockResolvedValue({ mapleIds: new Set(), ocids: new Map() })
   resolveDisplayProfilesMock.mockImplementation(async (ocids: readonly string[]) => {
     const map = new Map<string, DisplayProfile>()
     for (const ocid of new Set(ocids)) {
@@ -410,31 +410,25 @@ describe('지금 기간은 스케줄 캐시에서 행을 만든다', () => {
   })
 })
 
-describe('키가 없는 부계정의 캐릭터', () => {
-  // 화면이 이 값으로 카드를 흐리게 두고 총 수익 · 결정석 칩에서 뺀다. 행이 선 캐릭터만 든다.
-  it('행이 선 캐릭터 가운데 키가 없는 부계정의 캐릭터와 그 메이플 ID 를 든다', async () => {
+describe('숨은 메이플 ID 의 캐릭터', () => {
+  it('추적 중이어도 카드가 서지 않고, 그 캐릭터의 기록은 읽지 않는다', async () => {
     track(['ocid-1', 'ocid-2'])
     schedule('ocid-1', [bossContent()])
     schedule('ocid-2', [bossContent()])
-    loadKeyLostScopeMock.mockResolvedValueOnce({
-      mapleIds: new Set(['maple-sub']),
+    getRecordedCharacterOcidsMock.mockResolvedValue(['ocid-1', 'ocid-idle', 'ocid-removed'])
+    loadHiddenMapleIdsMock.mockResolvedValue({
+      mapleIds: new Set(['maple-idle']),
       ocids: new Map([
-        ['ocid-2', 'maple-sub'],
-        ['ocid-none', 'maple-sub'],
+        ['ocid-2', 'maple-idle'],
+        ['ocid-idle', 'maple-idle'],
       ]),
     })
 
     const snapshot = await build('weekly', currentKey('weekly'), ['ocid-1', 'ocid-2'])
 
-    expect(snapshot.keyLostMapleIdByOcid).toEqual({ 'ocid-2': 'maple-sub' })
-  })
-
-  it('가를 수 없으면 아무 카드도 흐리게 두지 않는다', async () => {
-    track(['ocid-1'])
-    schedule('ocid-1', [bossContent()])
-    loadKeyLostScopeMock.mockRejectedValueOnce(new Error('auth'))
-
-    expect((await build('weekly', currentKey('weekly'))).keyLostMapleIdByOcid).toEqual({})
+    expect([...new Set(snapshot.rows.map((row) => row.ocid))]).toEqual(['ocid-1'])
+    expect(getBossProfitRecordsMock.mock.calls.map(([ocids]) => ocids)).toContainEqual(['ocid-1', 'ocid-removed'])
+    expect(getBossProfitRecordsMock.mock.calls.flatMap(([ocids]) => ocids as string[])).not.toContain('ocid-idle')
   })
 })
 
@@ -848,6 +842,20 @@ describe('지난 기간은 기록에서 행을 만든다', () => {
 
     expect(replaceBossDropRecordsMock).toHaveBeenCalledTimes(1)
     expect(replaceBossDropRecordsMock).toHaveBeenCalledWith('ocid-1', 'zakum', 'chaos', previous(), [], expect.any(String), { name: null, key: null })
+  })
+
+  // 숨은 캐릭터는 행이 없어, 정리에 넘기면 그 드롭이 모두 짝 없는 드롭으로 지워진다.
+  it('추적 중인데 숨은 메이플 ID 의 캐릭터의 드롭은 정리하지 않는다', async () => {
+    recordsAre([record({ periodKey: previous() })])
+    dropsAre([
+      dropRecord({ periodKey: previous() }),
+      dropRecord({ dropRecordId: 'drop-2', ocid: 'ocid-idle', bossKey: 'lotus', boss: '스우', difficulty: 'hard', periodKey: previous() }),
+    ])
+    loadHiddenMapleIdsMock.mockResolvedValue({ mapleIds: new Set(['maple-idle']), ocids: new Map([['ocid-idle', 'maple-idle']]) })
+
+    await build('weekly', previous(), ['ocid-1', 'ocid-idle'])
+
+    expect(replaceBossDropRecordsMock).not.toHaveBeenCalled()
   })
 
   it('기록이 하나도 없는 지난 주의 드롭은 손대지 않는다', async () => {

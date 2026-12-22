@@ -63,7 +63,6 @@ export function LedgerDayColumns({
   expandedKey,
   emptyHint,
   onToggle,
-  onKeyLost,
   onOpenRecord,
   canOpenRecord,
   onOpenEnhancedItem,
@@ -75,7 +74,6 @@ export function LedgerDayColumns({
   /** 빈 열 안내의 둘째 줄. 기록을 더하는 곳을 가리킨다 */
   readonly emptyHint: string
   readonly onToggle: (key: string) => void
-  readonly onKeyLost: (mapleId: string) => void
   readonly onOpenRecord?: (entry: ManualDayRecord) => void
   /** 고치는 창을 열 수 있는 기록. 줄(`LedgerRow`)에 그대로 넘긴다 */
   readonly canOpenRecord?: (entry: ManualDayRecord) => boolean
@@ -96,7 +94,6 @@ export function LedgerDayColumns({
               row={row}
               expanded={expandedKey === key}
               onToggle={() => onToggle(key)}
-              onKeyLost={onKeyLost}
               onOpenRecord={onOpenRecord}
               canOpenRecord={canOpenRecord}
               onOpenEnhancedItem={onOpenEnhancedItem}

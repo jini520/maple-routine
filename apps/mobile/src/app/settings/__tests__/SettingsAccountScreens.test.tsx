@@ -159,11 +159,17 @@ describe('SettingsAccountsScreen', () => {
     expect(view.queryByText('이 기기에 키가 없는 부계정이 있어요')).toBeNull()
   })
 
-  it('흐린 기록의 API 키 등록으로 들어오면 API 키 추가 시트가 열린 채 선다', async () => {
+  // 캐릭터를 고르지 않으면 등록한 계정이 비활성화된 채라 아무것도 보이지 않는다.
+  it('새 계정을 등록하면 그 메이플 ID 를 고른 채 캐릭터 관리를 연다', async () => {
     보기({ accounts: [넥슨ID] })
-    const view = await renderOverlay(<SettingsAccountsScreen route={{ params: { openAddSheet: true } }} />)
+    addKey.mockResolvedValueOnce({ outcome: 'saved', mapleIdToOpen: '4f1c08abbb' })
+    const view = await renderOverlay(<SettingsAccountsScreen />)
 
-    expect(view.getByTestId('api-key-sheet')).toBeTruthy()
+    await fireEvent.press(view.getByText('API 키 추가'))
+    await fireEvent.changeText(view.getByLabelText('Nexon Open API 키'), '새-키')
+    await fireEvent.press(view.getByText('확인'))
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('SettingsCharacters', { mapleId: '4f1c08abbb' }))
   })
 
   // 모달에서 읽은 말과 목록의 표시가 이어져야 어느 계정의 키가 문제인지 찾는다.

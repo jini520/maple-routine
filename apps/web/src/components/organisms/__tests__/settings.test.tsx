@@ -165,6 +165,8 @@ function manageOf(overrides: Partial<CharacterManageController> = {}): Character
   return {
     accounts: [],
     accountGroups: {},
+    inactiveMapleIds: new Set(),
+    deactivatedBySave: [],
     portraitByAccountId: {},
     selectedAccountId: null,
     isAccountsLoading: true,
