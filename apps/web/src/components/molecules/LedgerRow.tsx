@@ -173,17 +173,15 @@ function MergedRecordTile({ entry, onOpen }: { readonly entry: ManualDayRecord; 
  * 가계부 하루 목록의 한 줄. 앱의 줄 카드와 같은 생김새다. 왼쪽 28 칸에 게임 그림이나 수입 · 지출 표식, 두 줄 글, 금액, 할 일을 미리
  * 말하는 화살촉이 선다. 금액 · 수입 지출 · 그림 · 펼침은 앱과 같은 core `dayRowFacts` 가 정한다.
  *
- * 누르면 셋 중 하나다. 자동 줄과 합친 줄은 그 자리에서 펼치고(`⌄` · `⌃`), 손으로 적은 줄은 고치는 창을 열고(`›`), 키 없는 계정의 줄은
- * 흐리게 서고 키 없는 기록 창을 연다. 고치는 창을 열 수 없으면(`onOpenRecord` 가 없거나 `canOpenRecord` 가 거짓이면) 손입력 줄은 누를
+ * 누르면 둘 중 하나다. 자동 줄과 합친 줄은 그 자리에서 펼치고(`⌄` · `⌃`), 손으로 적은 줄은 고치는 창을 연다(`›`). 고치는 창을 열 수 없으면(`onOpenRecord` 가 없거나 `canOpenRecord` 가 거짓이면) 손입력 줄은 누를
  * 수 없고 화살촉이 없다. 웹에 아직 폼이 없는 분류의 줄이 그렇다.
  *
- * @example <LedgerRow row={row} expanded={expanded === key} onToggle={() => toggle(key)} onKeyLost={setKeyLost} />
+ * @example <LedgerRow row={row} expanded={expanded === key} onToggle={() => toggle(key)} />
  */
 export function LedgerRow({
   row,
   expanded,
   onToggle,
-  onKeyLost,
   onOpenRecord,
   canOpenRecord = () => true,
   onOpenEnhancedItem,
@@ -191,7 +189,6 @@ export function LedgerRow({
   readonly row: DayRow
   readonly expanded: boolean
   readonly onToggle: () => void
-  readonly onKeyLost: (mapleId: string) => void
   readonly onOpenRecord?: (entry: ManualDayRecord) => void
   /** 고치는 창을 열 수 있는 기록. 웹에 폼이 있는 분류만 참이다 */
   readonly canOpenRecord?: (entry: ManualDayRecord) => boolean
@@ -200,18 +197,10 @@ export function LedgerRow({
 }) {
   const facts = dayRowFacts(row)
   const openOf = (entry: ManualDayRecord) => (onOpenRecord === undefined || !canOpenRecord(entry) ? null : () => onOpenRecord(entry))
-  const keyLost = facts.keyLostMapleId
   const open = expanded && facts.expandable
-  const onPress =
-    keyLost !== null
-      ? () => onKeyLost(keyLost)
-      : facts.expandable
-        ? onToggle
-        : row.kind !== 'merged' && isManualRecord(row)
-          ? openOf(row)
-          : null
+  const onPress = facts.expandable ? onToggle : row.kind !== 'merged' && isManualRecord(row) ? openOf(row) : null
   const Chevron = facts.expandable ? (open ? ChevronUp : ChevronDown) : ChevronRight
-  const action = keyLost !== null ? '키가 없는 계정의 기록' : facts.expandable ? (open ? '접기' : '펼치기') : '고치기'
+  const action = facts.expandable ? (open ? '접기' : '펼치기') : '고치기'
   const { card, icon, income } = facts
   const head = (
     <>
@@ -240,7 +229,7 @@ export function LedgerRow({
   )
   const headClass = 'flex w-full items-center gap-2.5 rounded-[14px] py-3 pr-2.5 pl-3 text-left'
   return (
-    <div data-ledger-row={facts.key} className={`rounded-[14px] bg-panel ${keyLost !== null ? 'opacity-40' : ''}`}>
+    <div data-ledger-row={facts.key} className="rounded-[14px] bg-panel">
       {onPress === null ? (
         <div className={headClass}>{head}</div>
       ) : (

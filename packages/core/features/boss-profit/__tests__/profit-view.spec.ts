@@ -82,7 +82,6 @@ describe('characterCardFacts: 금액을 말할 수 없는 카드', () => {
     const facts = characterCardFacts(카드([보스행({ isComplete: false, payoutMeso: null })]), {}, {
       tab: 'weekly',
       issue: 'unavailable',
-      keyLost: false,
     })
 
     expect(facts.cannotStateAmount).toBe(true)
@@ -90,14 +89,14 @@ describe('characterCardFacts: 금액을 말할 수 없는 카드', () => {
   })
 
   it('조회할 수 없어도 기록에서 온 금액이 있으면 덮지 않고 주간 탭은 배지를 세운다', () => {
-    const facts = characterCardFacts(카드([보스행()]), {}, { tab: 'weekly', issue: 'unavailable', keyLost: false })
+    const facts = characterCardFacts(카드([보스행()]), {}, { tab: 'weekly', issue: 'unavailable' })
 
     expect(facts.cannotStateAmount).toBe(false)
     expect(facts.badgeIssue).toBe('unavailable')
   })
 
   it('월간 탭의 조회 불가는 주차 줄마다 적혀 카드 배지에서 뺀다. 동기화 실패는 카드 전체의 사실이라 남는다', () => {
-    const input = { tab: 'monthly' as const, keyLost: false }
+    const input = { tab: 'monthly' as const }
 
     expect(characterCardFacts(카드([보스행()]), {}, { ...input, issue: 'unavailable' }).badgeIssue).toBeUndefined()
     expect(characterCardFacts(카드([보스행()]), {}, { ...input, issue: 'failed' }).badgeIssue).toBe('failed')
@@ -106,7 +105,7 @@ describe('characterCardFacts: 금액을 말할 수 없는 카드', () => {
 
 describe('characterCardFacts: 고가 드롭 강조와 아이템 내역', () => {
   it('고가 드롭이 있으면 빛나고 금액이 내역을 연다', () => {
-    const facts = characterCardFacts(카드([보스행()]), 고가드롭기록, { tab: 'weekly', issue: undefined, keyLost: false })
+    const facts = characterCardFacts(카드([보스행()]), 고가드롭기록, { tab: 'weekly', issue: undefined })
 
     expect(facts.hasValuable).toBe(true)
     expect(facts.hasItemRevenue).toBe(true)
@@ -114,16 +113,9 @@ describe('characterCardFacts: 고가 드롭 강조와 아이템 내역', () => {
   })
 
   it('배지가 서면 빛을 끈다. 경고와 축하가 한 카드에 겹치지 않게 한다', () => {
-    const facts = characterCardFacts(카드([보스행()]), 고가드롭기록, { tab: 'weekly', issue: 'failed', keyLost: false })
+    const facts = characterCardFacts(카드([보스행()]), 고가드롭기록, { tab: 'weekly', issue: 'failed' })
 
     expect(facts.hasValuable).toBe(false)
-  })
-
-  it('키 없는 계정의 카드는 빛도 내역도 없다. 총 수익에서 빠진 돈이다', () => {
-    const facts = characterCardFacts(카드([보스행()]), 고가드롭기록, { tab: 'weekly', issue: undefined, keyLost: true })
-
-    expect(facts.hasValuable).toBe(false)
-    expect(facts.hasItemRevenue).toBe(false)
   })
 
   it('월간 내역 상자의 주차 줄은 아이템이 든 주만 서고 이름은 그 달의 차례다', () => {
@@ -132,7 +124,7 @@ describe('characterCardFacts: 고가 드롭 강조와 아이템 내역', () => {
       주차({ periodKey: '2026-08-13', drops: [고가드롭] }),
     ]
 
-    const facts = characterCardFacts(카드([], subtotals), {}, { tab: 'monthly', issue: undefined, keyLost: false })
+    const facts = characterCardFacts(카드([], subtotals), {}, { tab: 'monthly', issue: undefined })
 
     expect(facts.weeklyItemLines.map((line) => [line.label, line.periodKey])).toEqual([['2주차', '2026-08-13']])
   })

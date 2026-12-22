@@ -8,8 +8,9 @@ import { queryKeys } from '../query/keys'
 import type { RecordTable } from '../query/meta'
 import { loadTradeHistory, type TradeHistoryData } from './load'
 
-/** 보스 수익 표는 드롭의 처치 날짜를 준다. 드롭 · 수입 · 지출 표가 줄의 원천이다. */
+/** 보스 수익 표는 드롭의 처치 날짜를 준다. 드롭 · 수입 · 지출 표가 줄의 원천이다. 인증 수단은 숨는 메이플 ID 를 가른다. */
 export const TRADE_HISTORY_TABLES: readonly RecordTable[] = [
+  'auth_methods',
   'boss_profit_records',
   'boss_drop_records',
   'income_records',
@@ -21,7 +22,7 @@ export function tradeHistoryOptions(todayDateKey: string) {
     queryKey: queryKeys.tradeHistory(todayDateKey),
     queryFn: () => loadTradeHistory(todayDateKey),
     staleTime: Number.POSITIVE_INFINITY,
-    meta: { tables: TRADE_HISTORY_TABLES },
+    meta: { tables: TRADE_HISTORY_TABLES, dependsOn: ['tracked-ocids'] },
   })
 }
 

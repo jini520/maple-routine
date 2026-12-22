@@ -40,8 +40,6 @@ function mergeTargetOf(entry: DayRecord): MergeTarget | null {
   const owner = ocid ?? (accountId === undefined ? null : `account:${accountId}`)
   // 캐릭터도 메이플 ID 도 없는 옛 기록은 누구 것인지 몰라 묶지 않는다.
   if (owner === null) return null
-  // 키가 없는 부계정의 기록은 흐리게 따로 서야 누르면 모달이 뜬다. 합친 줄에 들면 합친 금액에 섞인다.
-  if (entry.keyLostMapleId !== undefined) return null
   // 캐시는 메소로 바꾸지 않아 메소 기록과 금액을 더할 수 없다.
   if (cashAmount !== null) return null
   return { key: `${entry.kind}:${category}:${owner}`, owner, entry }

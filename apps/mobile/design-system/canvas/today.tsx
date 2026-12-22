@@ -27,7 +27,6 @@ import { ADELE, CHEONGMYO, DEMO_MAPLE_ID, DEMO_SECOND_MAPLE_ID, JINGYEOK_CANNON,
 import { Card } from '../parts/atoms/Card'
 import { FaqSheet } from '../parts/organisms/FaqSheet'
 import { NexonLinkSheet } from '../screens/auth/NexonLinkSheet'
-import { KeyLostRecordModal } from '../screens/KeyLostRecordModal'
 import { DataStartDateAskModal } from '../screens/data-start-date/DataStartDateAskModal'
 import { MvpGradeModal } from '../screens/mvp-grade/MvpGradeModal'
 import { CharacterManageButton } from '../screens/today/CharacterManageButton'
@@ -469,7 +468,6 @@ const PARTS_ITEMS: readonly PartItem[] = [
 const LAYER_ITEMS: readonly PartItem[] = [
   ...UPDATE_STATES.map(([name, state, height]) => layer(`UpdatePromptModal · ${name}`, height + 80, () => updatePrompt(state))),
   layer('UpdatePromptModal · 스토어 업데이트 필요', 299, () => updatePrompt({ status: 'store-required' })),
-  layer('KeyLostRecordModal', 279, () => <KeyLostRecordModal mapleId={DEMO_SECOND_MAPLE_ID} onClose={noop} />),
   layer('WorldLeapNoticeModal', 302, () => <WorldLeapNoticeModal notice={WORLD_LEAP} onOpenCharacterManage={noop} />),
   layer('MvpGradeModal · 이번 주 확인', 623, () => mvpGrade(WEEKLY_ASK, [MAIN_BLACK, SECOND_NORMAL])),
   layer('MvpGradeModal · 새 메이플 ID', 461, () =>
@@ -558,7 +556,6 @@ export const page: CanvasPage = {
           modalScene('MVP 등급 · 이번 주 확인', mvpGrade(WEEKLY_ASK, [MAIN_BLACK, SECOND_NORMAL])),
           modalScene('MVP 등급 · 새 메이플 ID', mvpGrade({ kind: 'newId', accountIds: [DEMO_SECOND_MAPLE_ID], bulk: false }, [mvpAccount(JINGYEOK_CANNON, 2, null)])),
           ...UPDATE_STATES.map(([name, state]) => modalScene(`업데이트 · ${name}`, updatePrompt(state))),
-          modalScene('키가 없는 계정의 기록', <KeyLostRecordModal mapleId={DEMO_SECOND_MAPLE_ID} onClose={noop} />),
           modalScene('월드 이전 안내', <WorldLeapNoticeModal notice={WORLD_LEAP} onOpenCharacterManage={noop} />),
           modalScene('빠른 이동 편집', <QuickLinksSheet config={QUICK_LINKS} onClose={noop} />),
           modalScene('대표 캐릭터 동작 · 행동', figureMotion('action')),

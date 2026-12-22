@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 
+import { API_KEY_DELETE_COPY } from '@maple-routine/core/features/account-manage/copy'
 import { deletionDateText } from '@maple-routine/core/features/auth/account-deletion'
 
 import type { Cards } from '../../card'
 import { View } from '../../native'
-import { CalendarClockIcon, KeyRoundIcon, StoreIcon } from '../../parts/atoms/Icon'
+import { AlertTriangleIcon, CalendarClockIcon, KeyRoundIcon, StoreIcon } from '../../parts/atoms/Icon'
 import { InsetNote, InsetRow } from '../../parts/molecules/InsetRow'
 import { NoticeModal } from '../../parts/organisms/NoticeModal'
 
@@ -26,7 +27,7 @@ function Scene(props: { label: string; height: number; children: ReactNode }): R
 }
 
 /**
- * 닫기 X 와 부 버튼의 네 조합. 문구는 그 조합을 쓰는 앱의 모달 그대로다(스토어 업데이트 · 계정 삭제 예정 · 개발 단계 키 · 키 없는 기록)
+ * 닫기 X 와 부 버튼의 네 조합. 문구는 그 조합을 쓰는 앱의 모달 그대로다(스토어 업데이트 · 계정 삭제 예정 · 개발 단계 키 · API 키 삭제)
  */
 export const cards: Cards = {
   NoticeModal: {
@@ -73,16 +74,16 @@ export const cards: Cards = {
             testId="notice-development-key"
           />
         </Scene>
-        <Scene label="close · secondary danger" height={280}>
+        <Scene label="close · secondary danger" height={360}>
           <NoticeModal
-            icon={KeyRoundIcon}
-            tone="primary"
-            title="키가 없는 계정의 기록이에요"
-            description="이 계정의 API 키가 없거나 유효하지 않아 합계에서 뺐어요."
-            action={{ label: 'API 키 등록', onPress: noop }}
-            secondaryAction={{ label: '기록 삭제', onPress: noop, danger: true }}
+            icon={AlertTriangleIcon}
+            tone="error"
+            title={API_KEY_DELETE_COPY.title}
+            content={<InsetNote>{API_KEY_DELETE_COPY.note}</InsetNote>}
+            action={{ label: API_KEY_DELETE_COPY.keep, onPress: noop }}
+            secondaryAction={{ label: API_KEY_DELETE_COPY.remove, onPress: noop, danger: true }}
             onClose={noop}
-            testId="notice-key-lost"
+            testId="notice-key-delete"
           />
         </Scene>
       </div>

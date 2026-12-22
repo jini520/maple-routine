@@ -74,6 +74,14 @@ const { getBossPartyPeriodOverrides: getBossPartyPeriodOverridesMock } = jest.re
   '../../../storage/boss-party-period-overrides',
 ) as Record<string, jest.Mock>
 
+var mockInactive: Record<string, unknown>
+jest.mock('../../maple-id/inactive', () => {
+  // `jest.resetModules` 가 레지스트리를 비워도 **같은 목**을 돌려준다.
+  mockInactive = mockInactive ?? { loadHiddenMapleIds: jest.fn() }
+  return mockInactive
+})
+const { loadHiddenMapleIds: loadHiddenMapleIdsMock } = jest.requireMock('../../maple-id/inactive') as Record<string, jest.Mock>
+
 const PERIOD = '2026-08-06'
 const MONTH = '2026-08'
 /** 그 주에 실제로 든 날. 주차 경계를 테스트가 베끼지 않게 표에서 뽑는다. */
@@ -125,6 +133,7 @@ beforeEach(async () => {
   getWeeklyPeriodKeysWithRecordsMock.mockReset().mockResolvedValue([])
   getTrackedCharacterOcidsMock.mockReset().mockResolvedValue(['ocid-1'])
   getRecordedCharacterOcidsMock.mockReset().mockResolvedValue([])
+  loadHiddenMapleIdsMock.mockReset().mockResolvedValue({ mapleIds: new Set(), ocids: new Map() })
   getBossPartySettingsMock.mockReset().mockResolvedValue([])
   getBossPartyPeriodOverridesMock.mockReset().mockResolvedValue([])
   resolveDisplayProfilesMock
@@ -168,6 +177,23 @@ describe('load', () => {
       ['ocid-1', 'ocid-해제'],
       expect.arrayContaining([PERIOD, MONTH]),
     )
+  })
+
+  // 보스 수익과 가계부에서 숨은 드롭이 여기에만 남으면 `미입력 n` 이 사용자가 볼 수 없는 기록을 센다.
+  it('숨은 메이플 ID 의 드롭은 읽지 않고, 추적 목록이 바뀌면 창을 다시 읽는다', async () => {
+    getRecordedCharacterOcidsMock.mockResolvedValue(['ocid-1', 'ocid-idle'])
+    loadHiddenMapleIdsMock.mockResolvedValue({ mapleIds: new Set(['maple-idle']), ocids: new Map([['ocid-idle', 'maple-idle']]) })
+    const { useDropPriceStore } = require('../drop-price-store') as typeof import('../drop-price-store')
+    const { queryClient } = require('../../query/client') as typeof import('../../query/client')
+    const { queryKeys } = require('../../query/keys') as typeof import('../../query/keys')
+
+    await useDropPriceStore.getState().load(PERIOD)
+    expect(getBossDropRecordsMock).toHaveBeenLastCalledWith(['ocid-1'], expect.anything())
+
+    loadHiddenMapleIdsMock.mockResolvedValue({ mapleIds: new Set(), ocids: new Map() })
+    queryClient.setQueryData(queryKeys.trackedOcids(), ['ocid-1', 'ocid-idle'])
+    await useDropPriceStore.getState().load(PERIOD)
+    expect(getBossDropRecordsMock).toHaveBeenLastCalledWith(['ocid-1', 'ocid-idle'], expect.anything())
   })
 
   it('이름을 모르는 캐릭터는 그룹을 만들지 않는다. ocid 를 이름 대신 쓰지 않는다', async () => {

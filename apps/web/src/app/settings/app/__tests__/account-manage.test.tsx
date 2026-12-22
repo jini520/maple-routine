@@ -24,7 +24,6 @@ describe('계정 관리 창의 차례', () => {
   it('맡긴 요청으로 처음 설 창은 계정이 정해지면 계정 설정, 키 입력까지 맡기면 그 키 입력이다', () => {
     expect(firstAccountManageStep(null)).toEqual({ kind: 'list' })
     expect(firstAccountManageStep({ accountKey: null, openKeySheet: false })).toEqual({ kind: 'list' })
-    expect(firstAccountManageStep({ accountKey: null, openKeySheet: true })).toEqual({ kind: 'add' })
     expect(firstAccountManageStep({ accountKey: 'n2', openKeySheet: false })).toEqual({ kind: 'detail', accountKey: 'n2' })
     expect(firstAccountManageStep({ accountKey: 'n2', openKeySheet: true })).toEqual({ kind: 'change', accountKey: 'n2' })
   })

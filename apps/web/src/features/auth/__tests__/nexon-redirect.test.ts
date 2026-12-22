@@ -1,6 +1,7 @@
 // 웹 넥슨 로그인의 두 끝. 시작한 탭만 짝을 들고 넥슨으로 가는지, 돌아온 페이지가 주소의 receipt 를 지우고 짝을 꺼내 한 번만 쓰는지,
 // 넥슨 화면에서 그만둔 것 · 짝이 없는 것 · 끝난 로그인을 갈라 갈 곳을 정하는지 본다.
 import { nexonPendingStore, type NexonPendingStore } from '../../../storage/nexon-sign-in'
+import { useCharacterManageWindow } from '../../session/character-manage-window'
 import { finishNexonReturn, isFreshSignInReturn, readNexonReturn, startNexonRedirect, type RedirectEnv } from '../nexon-redirect'
 
 jest.mock('@maple-routine/core/features/auth/nexon-login', () => ({ startNexonSignIn: jest.fn() }))
@@ -8,6 +9,7 @@ jest.mock('@maple-routine/core/features/auth/store', () => {
   const finishNexonAccount = jest.fn()
   return { useAuthStore: { getState: () => ({ finishNexonAccount }) } }
 })
+jest.mock('@maple-routine/core/features/character-manage/open-after-link', () => ({ linkedMapleIdToOpen: jest.fn() }))
 jest.mock('@maple-routine/core/features/toast/store', () => {
   const showError = jest.fn()
   return { useToastStore: { getState: () => ({ showError }) } }
@@ -17,6 +19,7 @@ const { startNexonSignIn } = jest.requireMock('@maple-routine/core/features/auth
 const { finishNexonAccount } = (
   jest.requireMock('@maple-routine/core/features/auth/store') as { useAuthStore: { getState: () => { finishNexonAccount: jest.Mock } } }
 ).useAuthStore.getState()
+const { linkedMapleIdToOpen } = jest.requireMock('@maple-routine/core/features/character-manage/open-after-link') as { linkedMapleIdToOpen: jest.Mock }
 const { showError } = (
   jest.requireMock('@maple-routine/core/features/toast/store') as { useToastStore: { getState: () => { showError: jest.Mock } } }
 ).useToastStore.getState()
@@ -41,6 +44,8 @@ beforeEach(() => {
   jest.clearAllMocks()
   startNexonSignIn.mockResolvedValue({ authorizeUrl: 'https://auth.nexon.com/authorize?x=1', redeemKey: '열쇠' })
   finishNexonAccount.mockResolvedValue(true)
+  linkedMapleIdToOpen.mockResolvedValue(null)
+  useCharacterManageWindow.getState().close()
 })
 
 describe('startNexonRedirect', () => {
@@ -151,6 +156,16 @@ describe('finishNexonReturn', () => {
     await startNexonRedirect({ fresh: false, returnTo: '/today' }, start)
 
     expect(await finishNexonReturn(env('https://mapleroutine.store/auth/nexon?receipt=영수증', start.pending))).toBe('/today')
+  })
+
+  // 메이플 ID 는 주소에 싣지 않고 스토어에 맡긴다. 주소는 방문 기록과 서버 로그에 남는다.
+  it('연동한 계정에 고른 캐릭터가 없으면 그 메이플 ID 의 캐릭터 관리를 맡기고 설정으로 간다', async () => {
+    linkedMapleIdToOpen.mockResolvedValue('메이플ID-2')
+    const start = env('https://mapleroutine.store/settings/app')
+    await startNexonRedirect({ fresh: false, returnTo: '/settings/app#accounts' }, start)
+
+    expect(await finishNexonReturn(env('https://mapleroutine.store/auth/nexon?receipt=영수증', start.pending))).toBe('/settings/app')
+    expect(useCharacterManageWindow.getState().mapleId).toBe('메이플ID-2')
   })
 
   it('마무리가 실패하면 시작한 주소로 돌아간다. 알림은 core 가 띄운다', async () => {

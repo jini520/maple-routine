@@ -12,6 +12,7 @@ import { ROW_PADDING } from '../../../src/components/organisms/AccountSelect/acc
 import type { SelectOption } from '../../../src/components/organisms/SelectField/SelectField'
 import { imageUri } from '../../image'
 import { Pressable, View } from '../../native'
+import { Badge } from '../atoms/Badge'
 import { Text } from '../atoms/Text'
 import { CharacterAvatar, UnknownCharacterFace } from '../molecules/CharacterAvatar'
 import { SelectChevron, SelectField } from './SelectField'
@@ -55,6 +56,15 @@ export function AccountRow(props: AccountRowProps): React.JSX.Element {
   )
 }
 
+/** 고른 캐릭터가 없어 기록이 숨은 메이플 ID 의 배지 */
+function InactiveBadge(): React.JSX.Element {
+  return (
+    <Badge variant="muted" className="shrink-0">
+      비활성화
+    </Badge>
+  )
+}
+
 export function AccountSelect(props: AccountSelectProps & { readonly initialOpen?: boolean }): React.JSX.Element {
   const nameOf = useMapleIdNameOf()
   const selected = props.accounts.find((account) => account.accountId === props.selectedAccountId)
@@ -64,9 +74,10 @@ export function AccountSelect(props: AccountSelectProps & { readonly initialOpen
   const options: SelectOption[] = props.accounts.map((account) => {
     const { representative } = account
     const worldName = worldNameOf(representative.worldKey, representative.world)
+    const inactive = props.inactiveMapleIds.has(account.accountId) ? ', 비활성화' : ''
     return {
       value: account.accountId,
-      label: `${nameOf(account.accountId)}, ${worldName} Lv.${representative.level} ${representative.name}`,
+      label: `${nameOf(account.accountId)}, ${worldName} Lv.${representative.level} ${representative.name}${inactive}`,
       group: props.groupOf?.[account.accountId],
     }
   })
@@ -87,13 +98,24 @@ export function AccountSelect(props: AccountSelectProps & { readonly initialOpen
           <AccountRow
             summary={selected}
             portraitUrl={props.portraitByAccountId[selected.accountId] ?? null}
-            trailing={<SelectChevron open={isOpen} />}
+            trailing={
+              <>
+                {props.inactiveMapleIds.has(selected.accountId) && <InactiveBadge />}
+                <SelectChevron open={isOpen} />
+              </>
+            }
           />
         </Pressable>
       )}
       renderOption={(option) => {
         const account = option.value === null ? undefined : byId.get(option.value)
-        return account === undefined ? null : <AccountRow summary={account} portraitUrl={props.portraitByAccountId[account.accountId] ?? null} />
+        return account === undefined ? null : (
+          <AccountRow
+            summary={account}
+            portraitUrl={props.portraitByAccountId[account.accountId] ?? null}
+            trailing={props.inactiveMapleIds.has(account.accountId) ? <InactiveBadge /> : undefined}
+          />
+        )
       }}
     />
   )

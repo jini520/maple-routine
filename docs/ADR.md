@@ -195,7 +195,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-025+068+083+105+166+169+170+171+192+207+233](./adr/ADR-025+068+083+105+166+169+170+171+192+207+233_auth_nexon-login.md) | 🟢 | auth | 넥슨 로그인 |
 | [ADR-026+309](./adr/ADR-026+309_app-entry_onboarding.md) | ⚪ | app-entry | 온보딩 흐름 · 로그인 없이 열기 |
 | [ADR-027](./adr/ADR-027_app-entry_cold-start.md) | 🟢 | app-entry | 콜드 스타트 첫 화면 |
-| [ADR-028](./adr/ADR-028_character_tracking.md) | 🟢 | character | 추적 캐릭터 |
+| [ADR-028+529](./adr/ADR-028+529_character_tracking.md) | 🟢 | character | 추적 캐릭터 · 메이플 ID 비활성화 |
 | [ADR-029+108](./adr/ADR-029+108_character_manage.md) | 🟢 | character | 캐릭터 관리 화면 |
 | [ADR-030+371](./adr/ADR-030+371_character_selection.md) | 🟢 | character | 캐릭터 선택 |
 | [ADR-031+155+177+219+450+463](./adr/ADR-031+155+177+219+450+463_character_portrait.md) | 🟢 | character | 캐릭터 초상화 |

@@ -2,7 +2,7 @@
  * 파티 약속 목록을 드는 쿼리. 화면은 `usePartyAppointments` 로 보고, 바꿀 때는 `savePartyAppointments` 로 저장소와 캐시를
  * 함께 바꾼다. 다른 기기에서 고친 약속은 동기화가 받아 저장소에 넣은 뒤 이 쿼리를 무효로 한다.
  *
- * 화면이 보는 목록은 이 기기에 키가 없는 부계정 캐릭터의 보스를 뺀 것이고, 저장은 기기에 저장된 그대로의 목록(`stored`)으로 한다.
+ * 화면이 보는 목록은 숨은 메이플 ID 의 캐릭터의 보스를 뺀 것이고, 저장은 기기에 저장된 그대로의 목록(`stored`)으로 한다.
  */
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
@@ -10,9 +10,9 @@ import { useMemo } from 'react'
 import { getPartyAppointments, setPartyAppointments } from '../../storage/party-appointments'
 import type { PartyAppointment } from '../../types/party-appointment'
 import { requestNotificationReconcile } from '../local-notifications/run'
+import { loadHiddenMapleIds, NO_HIDDEN_MAPLE_IDS } from '../maple-id/inactive'
 import { queryClient } from '../query/client'
 import { queryKeys } from '../query/keys'
-import { EMPTY_KEY_LOST_SCOPE, loadKeyLostScope } from '../server-sync/keyless'
 import { hiddenOcidOf, visibleAppointments, type HiddenOcid } from './hidden-bosses'
 
 export const partyAppointmentsOptions = queryOptions<PartyAppointment[]>({
@@ -21,10 +21,10 @@ export const partyAppointmentsOptions = queryOptions<PartyAppointment[]>({
   staleTime: Number.POSITIVE_INFINITY,
 })
 
-/** 키를 등록 · 변경 · 삭제하거나 무효 표시가 붙으면(`auth_methods`), 캐릭터의 계정을 새로 보면 다시 읽는다. */
-export const keyLostScopeOptions = queryOptions({
-  queryKey: queryKeys.keyLostScope(),
-  queryFn: loadKeyLostScope,
+/** 추적 목록이 바뀌거나, 키를 등록 · 변경 · 삭제하거나 무효 표시가 붙으면(`auth_methods`), 캐릭터의 계정을 새로 보면 다시 읽는다. */
+export const hiddenMapleIdsOptions = queryOptions({
+  queryKey: queryKeys.hiddenMapleIds(),
+  queryFn: loadHiddenMapleIds,
   staleTime: Number.POSITIVE_INFINITY,
   meta: { tables: ['auth_methods'], dependsOn: ['schedule-round', 'tracked-ocids'] },
 })
@@ -44,8 +44,8 @@ export interface PartyAppointments {
 
 export function usePartyAppointments(): PartyAppointments {
   const { data } = useQuery(partyAppointmentsOptions)
-  const { data: scope } = useQuery(keyLostScopeOptions)
-  const hidden = useMemo(() => hiddenOcidOf(scope ?? EMPTY_KEY_LOST_SCOPE), [scope])
+  const { data: scope } = useQuery(hiddenMapleIdsOptions)
+  const hidden = useMemo(() => hiddenOcidOf(scope ?? NO_HIDDEN_MAPLE_IDS), [scope])
   const stored = data ?? EMPTY
   const appointments = useMemo(() => visibleAppointments(stored, hidden), [stored, hidden])
   return { appointments, stored, hidden, loaded: data !== undefined }
@@ -55,7 +55,7 @@ export function usePartyAppointments(): PartyAppointments {
 export async function loadPartyAppointments(): Promise<PartyAppointment[]> {
   const [appointments, scope] = await Promise.all([
     queryClient.ensureQueryData(partyAppointmentsOptions),
-    queryClient.ensureQueryData(keyLostScopeOptions).catch(() => EMPTY_KEY_LOST_SCOPE),
+    queryClient.ensureQueryData(hiddenMapleIdsOptions),
   ])
   return visibleAppointments(appointments, hiddenOcidOf(scope))
 }

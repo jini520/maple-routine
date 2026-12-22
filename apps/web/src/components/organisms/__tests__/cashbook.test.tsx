@@ -23,7 +23,7 @@ function cell(markup: string, dateKey: string): string {
   return markup.slice(start, markup.indexOf('</button>', start))
 }
 
-const 결정석 = (keyLostMapleId?: string): DayRecord => ({
+const 결정석 = (): DayRecord => ({
   kind: 'bossCrystal',
   ocid: 'ocid-adel',
   characterName: '아델',
@@ -33,7 +33,6 @@ const 결정석 = (keyLostMapleId?: string): DayRecord => ({
     { bossKey: 'lotus', bossName: '스우', difficulty: 'hard', payoutMeso: 1_000_000_000 },
     { bossKey: 'damien', bossName: '데미안', difficulty: 'hard', payoutMeso: 1_000_000_000 },
   ],
-  ...(keyLostMapleId === undefined ? {} : { keyLostMapleId }),
 })
 
 function spend(id: string, over: Partial<SpendRecord> = {}): DayRecord {
@@ -123,30 +122,21 @@ describe('달력', () => {
 
 describe('하루 목록 줄', () => {
   it('결정석 줄은 그 자리에서 펴는 버튼이고, 펴면 잡은 보스가 난이도 배지와 함께 선다', () => {
-    const closed = html(<LedgerRow row={결정석()} expanded={false} onToggle={noop} onKeyLost={noop} />)
+    const closed = html(<LedgerRow row={결정석()} expanded={false} onToggle={noop} />)
     expect(closed).toContain('aria-label="아델 · 보스 결정석 2마리 펼치기" aria-expanded="false"')
-    const open = html(<LedgerRow row={결정석()} expanded onToggle={noop} onKeyLost={noop} />)
+    const open = html(<LedgerRow row={결정석()} expanded onToggle={noop} />)
     expect(open).toContain('aria-expanded="true"')
     expect(open).toContain('aria-label="하드 스우"')
     expect(open).toContain('하드')
   })
 
-  // 키 없는 계정의 줄은 펴지도 고치지도 않고 키 없는 기록 창을 연다. 합계에서 빠지므로 흐리게 선다.
-  it('키 없는 계정의 줄은 흐리고, 펼친 값을 받아도 펴지 않는다', () => {
-    const markup = html(<LedgerRow row={결정석('메이플ID-1')} expanded onToggle={noop} onKeyLost={noop} />)
-    expect(markup).toContain('opacity-40')
-    expect(markup).toContain('키가 없는 계정의 기록"')
-    expect(markup).not.toContain('aria-expanded')
-    expect(markup).not.toContain('aria-label="하드 스우"')
-  })
-
   // 눌러도 아무 일이 없는 줄이 화살촉을 달면 고장으로 읽힌다.
   it('손으로 적은 줄은 고치는 창이 있을 때만 누를 수 있다', () => {
-    expect(html(<LedgerRow row={spend('etc-1')} expanded={false} onToggle={noop} onKeyLost={noop} />)).not.toContain('<button')
-    expect(html(<LedgerRow row={spend('etc-1')} expanded={false} onToggle={noop} onKeyLost={noop} onOpenRecord={noop} />)).toContain(' 고치기"')
+    expect(html(<LedgerRow row={spend('etc-1')} expanded={false} onToggle={noop} />)).not.toContain('<button')
+    expect(html(<LedgerRow row={spend('etc-1')} expanded={false} onToggle={noop} onOpenRecord={noop} />)).toContain(' 고치기"')
     // 웹에 아직 폼이 없는 분류의 줄도 같다.
     expect(
-      html(<LedgerRow row={spend('etc-1')} expanded={false} onToggle={noop} onKeyLost={noop} onOpenRecord={noop} canOpenRecord={() => false} />),
+      html(<LedgerRow row={spend('etc-1')} expanded={false} onToggle={noop} onOpenRecord={noop} canOpenRecord={() => false} />),
     ).not.toContain('<button')
   })
 
@@ -173,22 +163,22 @@ describe('하루 목록 줄', () => {
         },
       ],
     })
-    const plain = html(<LedgerRow row={강화(false)} expanded onToggle={noop} onKeyLost={noop} onOpenEnhancedItem={noop} />)
+    const plain = html(<LedgerRow row={강화(false)} expanded onToggle={noop} onOpenEnhancedItem={noop} />)
     expect(plain).toContain('aria-label="에테르넬 시프케이프 17성 → 22성 87회 고치기"')
     expect(plain).not.toContain('line-through')
 
-    const corrected = html(<LedgerRow row={강화(true)} expanded onToggle={noop} onKeyLost={noop} onOpenEnhancedItem={noop} />)
+    const corrected = html(<LedgerRow row={강화(true)} expanded onToggle={noop} onOpenEnhancedItem={noop} />)
     expect(corrected).toContain('>−51억<')
     expect(corrected).toMatch(/line-through[^>]*>−82억</)
   })
 
   it('캐시로 낸 지출은 메소가 아니라 원으로 적는다', () => {
-    expect(html(<LedgerRow row={spend('cash-1', { cashAmount: 33_000 })} expanded={false} onToggle={noop} onKeyLost={noop} />)).toContain('−33,000원')
+    expect(html(<LedgerRow row={spend('cash-1', { cashAmount: 33_000 })} expanded={false} onToggle={noop} />)).toContain('−33,000원')
   })
   // 번 돈을 합친 줄이 `−` 지출 색으로 서면 나간 돈으로 읽힌다. 펼친 칸도 그 기록의 종류를 따른다.
   it('수입을 합친 줄은 `+` 수입 색이고, 펼친 칸의 금액도 `+` 수입 색이다', () => {
     const [row] = mergeDayRows([hunt('hunt-1', '2026-11-26T01:00:00Z'), hunt('hunt-2', '2026-11-26T02:00:00Z')])
-    const markup = html(<LedgerRow row={row} expanded onToggle={noop} onKeyLost={noop} onOpenRecord={noop} />)
+    const markup = html(<LedgerRow row={row} expanded onToggle={noop} onOpenRecord={noop} />)
 
     expect(markup).toContain('aria-label="아델 · 사냥 2건 접기"')
     expect(markup).toContain('text-rise">+2억<')
@@ -201,7 +191,7 @@ describe('하루 목록 줄', () => {
 describe('수입 | 지출 두 열', () => {
   // 한쪽이 비어도 열은 그대로다. 머리는 색 없는 `0` · `0건` 이고 그 아래 빈 안내가 선다.
   it('줄이 없는 열은 0 과 0건, 빈 안내를 보이고 다른 열은 그날 합계와 센 줄 수다', () => {
-    const records = [결정석(), 결정석('메이플ID-1')]
+    const records = [결정석()]
     const markup = html(
       <LedgerDayColumns
         label="11월 26일 (목)"
@@ -210,7 +200,6 @@ describe('수입 | 지출 두 열', () => {
         expandedKey={null}
         emptyHint="안내"
         onToggle={noop}
-        onKeyLost={noop}
       />,
     )
     expect(markup).toContain('이 날 지출 기록이 없어요')
@@ -237,7 +226,6 @@ describe('수입 | 지출 두 열', () => {
         expandedKey={null}
         emptyHint="안내"
         onToggle={noop}
-        onKeyLost={noop}
       />,
     )
 

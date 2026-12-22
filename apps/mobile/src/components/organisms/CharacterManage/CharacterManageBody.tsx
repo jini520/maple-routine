@@ -36,6 +36,7 @@ import { EmptyState } from '../../molecules/EmptyState/EmptyState'
 import { ErrorState } from '../../molecules/ErrorState/ErrorState'
 import { StaleBanner } from '../../molecules/ErrorState/StaleBanner'
 import { AccountSelect } from '../AccountSelect/AccountSelect'
+import { useRevealAccountSelect } from './use-reveal-account-select'
 import type { CharacterManageController } from '@maple-routine/core/features/character-manage/use-character-manage'
 
 export interface CharacterManageBodyProps {
@@ -55,6 +56,8 @@ export interface CharacterManageBodyProps {
    * 틀린 자리의 문구를 조용히 물려받는다.
    */
   place: RosterErrorPlace
+  /** 메이플 ID 드롭다운이 화면 아래에 가려져 있으면 보이게 굴린다. 새 계정을 등록하고 온 화면만 켠다 */
+  revealsAccountSelect?: boolean
   /** 빈 넥슨 로그인을 떼고 남은 수단이 없을 때. 같은 온보딩 스택 위의 화면은 스스로 빠져야 로그인 화면이 보인다 */
   onBackToSignIn?: () => void
 }
@@ -147,10 +150,17 @@ export function CharacterManageBody({
   manage,
   scrollableRef,
   place,
+  revealsAccountSelect = false,
   onBackToSignIn,
 }: CharacterManageBodyProps): React.JSX.Element {
   const headerHeight = useSharedValue(0)
   const separatorTop = useSharedValue<number | null>(null)
+  const bodyRef = useRevealAccountSelect({
+    enabled: revealsAccountSelect && manage.selectedAccountId !== null && !manage.isDirty,
+    scrollableRef,
+    headerHeight,
+    separatorTop,
+  })
 
   // 계정을 하나도 못 고르면 본문 전체가 이 화면이다(넷째 줄).
   if (!manage.isAccountsLoading && manage.accountsError === null && manage.accounts.length === 0) {
@@ -192,7 +202,7 @@ export function CharacterManageBody({
   }
 
   return (
-    <View testID="character-manage-body">
+    <View ref={bodyRef} testID="character-manage-body">
       <CardBackdrop headerHeight={headerHeight} separatorTop={separatorTop} />
 
       {/* 위 카드의 머리글. 격자 밖 위에 남는다. 안에 넣으면 첫 칸이 고정 항목이 되어 맨 위로 옮기려는 카드가
@@ -237,6 +247,7 @@ export function CharacterManageBody({
                       groupOf={manage.accountGroups}
                       selectedAccountId={manage.selectedAccountId}
                       portraitByAccountId={manage.portraitByAccountId}
+                      inactiveMapleIds={manage.inactiveMapleIds}
                       onSelect={manage.selectAccount}
                     />
                   )}

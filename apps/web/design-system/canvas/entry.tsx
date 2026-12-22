@@ -107,6 +107,8 @@ const ACCOUNTS = sortAccountSummaries(
 export const MANAGE: CharacterManageController = {
   accounts: ACCOUNTS,
   accountGroups: {},
+  inactiveMapleIds: new Set(),
+  deactivatedBySave: [],
   portraitByAccountId: Object.fromEntries(
     ACCOUNTS.map((account) => [account.accountId, DEMO_CHARACTERS.find((character) => character.ocid === account.representative.ocid)?.imageUrl ?? null]),
   ),

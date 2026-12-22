@@ -56,7 +56,6 @@ import type { CashbookCharacter } from '../../components/organisms/CashbookField
 import { CashbookModal, isWebIncomeKey, isWebSpendRecord, type CashbookEditing } from '../../components/organisms/CashbookModal'
 import { DropPriceEntryModal } from '../../components/organisms/DropPriceEntryModal'
 import { EnhancementCorrectionModal } from '../../components/organisms/EnhancementCorrectionModal'
-import { KeyLostRecordModal } from '../../components/organisms/KeyLostRecordModal'
 import { LedgerDayColumns } from '../../components/organisms/LedgerDayColumns'
 import { PeriodSummary } from '../../components/organisms/PeriodSummary'
 import { SpeedDial } from '../../components/organisms/SpeedDial'
@@ -118,7 +117,6 @@ function CashbookContent() {
   const fetchedAt = useRealtimeFetchedAt()
   /** 펼친 줄. 한 번에 하나다. 줄의 신원이 날짜를 안 들어 날 · 기간을 바꿀 때 접는다 */
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
-  const [keyLostMapleId, setKeyLostMapleId] = useState<string | null>(null)
   /** 보정 창이 연 강화 장비 칸. 창은 고른 날의 줄에서만 열려 그 날이 강화한 날이다 */
   const [correctingItem, setCorrectingItem] = useState<EnhancedItem | null>(null)
   /** 거래 내역의 `거래로 이동` 이 넘긴 기록. 들어올 때 한 번 본다 */
@@ -258,7 +256,6 @@ function CashbookContent() {
               expandedKey={expandedKey}
               emptyHint={EMPTY_HINT}
               onToggle={(key) => setExpandedKey((current) => (current === key ? null : key))}
-              onKeyLost={setKeyLostMapleId}
               onOpenRecord={(entry) => {
                 if (canOpenOnWeb(entry)) setRecordWindow({ kind: 'edit', entry })
               }}
@@ -318,7 +315,6 @@ function CashbookContent() {
       {correctingItem === null ? null : (
         <EnhancementCorrectionModal item={correctingItem} dateKey={selectedDateKey} onClose={() => setCorrectingItem(null)} />
       )}
-      {keyLostMapleId === null ? null : <KeyLostRecordModal mapleId={keyLostMapleId} onClose={() => setKeyLostMapleId(null)} />}
     </>
   )
 }

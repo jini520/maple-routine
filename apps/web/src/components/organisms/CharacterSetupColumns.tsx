@@ -223,6 +223,7 @@ function AddCard({ manage }: { readonly manage: CharacterManageController }) {
                 groupOf={manage.accountGroups}
                 selectedAccountId={manage.selectedAccountId}
                 portraitByAccountId={manage.portraitByAccountId}
+                inactiveMapleIds={manage.inactiveMapleIds}
                 onSelect={manage.selectAccount}
               />
             </div>

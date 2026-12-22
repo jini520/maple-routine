@@ -16,6 +16,9 @@ const PORTRAITS = Object.fromEntries(
   ACCOUNTS.map((account) => [account.accountId, DEMO_CHARACTERS.find((character) => character.ocid === account.representative.ocid)?.imageUrl ?? null]),
 )
 
+/** 둘째 메이플 ID 는 고른 캐릭터가 없어 배지가 선다 */
+const INACTIVE = new Set([DEMO_SECOND_MAPLE_ID])
+
 /** 메이플 ID 고르개가 선 카드의 폭 */
 const SCENE_WIDTH = 300
 
@@ -26,6 +29,7 @@ function Scene(props: { open: boolean }): React.JSX.Element {
         accounts={ACCOUNTS}
         selectedAccountId={DEMO_MAPLE_ID}
         portraitByAccountId={PORTRAITS}
+        inactiveMapleIds={INACTIVE}
         onSelect={() => undefined}
         initialOpen={props.open}
       />
