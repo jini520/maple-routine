@@ -143,7 +143,7 @@
 | 키 | 값 | 어댑터 | 메모 |
 |---|---|---|---|
 | `schedulerCache:{ocid}` | JSON `{ state, syncedAt, version: 4 }` | `scheduler-cache.ts` | 1.0.12 까지의 스케줄 캐시. 업데이트 뒤 첫 실행이 추적 캐릭터 중 쿼리 캐시 `schedule(ocid)` 에 없는 것만 옮긴 뒤 지운다(`seedScheduleQueriesFromLegacyCache`, [[ADR-142]] 결정 7). `version` 이 다르면 옮기지 않는다. 추적하지 않는 캐릭터의 키는 `캐시` 가 지울 때까지 남는다 |
-| `characterBasicCache:{ocid}` | JSON `{ profile, cachedAt }` | `character-basic-cache.ts` | 1.0.12 까지의 기본 정보 캐시. 위와 같이 쿼리 캐시 `characterBasic(ocid)` 로 옮긴 뒤 지운다. 남은 키는 프로필 조회의 마지막 폴백이고, 조회가 표에 심은 뒤 지운다([[ADR-142]] 결정 10) |
+| `characterBasicCache:{ocid}` | JSON `{ profile, cachedAt }` | `character-basic-cache.ts` | 1.0.12 까지의 기본 정보 캐시. 위와 같이 쿼리 캐시 `characterBasic(ocid)` 로 옮긴 뒤 지운다. 남은 키는 프로필 조회의 마지막 폴백이고, 조회가 표에 심은 뒤 지운다([[ADR-142]] 결정 10). 월드 리프 자동 잇기도 프로필에 직업이 없을 때 이 키의 직업을 읽는다([[ADR-040]] 결정 14) |
 | `characterBasicCache:index:{accountId}` · `characterBasicCache:index` | JSON ocid 배열 | `legacy-cleanup.ts` | 1.0.12 까지의 계정별 인덱스와 그 전의 전역 인덱스. 옮기지 않고 옛 키 정리가 지운다. 캐릭터 관리의 첫 후보 목록은 쿼리 캐시에 든 `characterBasic` 을 계정 소속 기록으로 걸러 센다 |
 | `scheduleProbe:{ocid}` | JSON `{ unavailable?, dates, version: 2 }` | `schedule-probe-ledger.ts` | 캐릭터 · 날짜별 조회 기록. 조회할 수 없는 캐릭터 표시(`unavailable`)도 여기 있다 |
 | `mesoRateCache:{ocid}` | 숫자 문자열(%) | `legacy-cleanup.ts` | 1.0.12 까지의 메소 획득량 마지막 성공값. 첫 실행이 쿼리 `mesoRate(ocid)` 로 옮긴 뒤 지운다([[ADR-142]] 결정 11) |

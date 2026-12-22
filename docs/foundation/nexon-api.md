@@ -30,7 +30,7 @@
 | `storage/schedule-probe-ledger.ts` | 조회 원장(Preferences `scheduleProbe:{ocid}`) |
 | `features/schedule-sync/read-schedule.ts` · `character-basic-fetch.ts` | 쿼리 캐시를 렌더 밖에서 읽는 함수(`readScheduleEntry` · `readCharacterBasic`) · `character/basic` 통과 지점(`fetchCharacterBasicCached`). 받은 값은 쿼리 캐시 `characterBasic(ocid)` 에만 넣는다 |
 | `features/mvp-grade/character-list.ts` | `character/list` 를 5분 안에 한 번만 받는 `fetchCharacterListCached`(쿼리 `characterList(credentialKey)`). 캐릭터 관리 · MVP 등급 · 회차 · 강화 수집이 같은 응답을 쓴다 |
-| `storage/scheduler-cache.ts` · `storage/character-basic-cache.ts` | 1.0.12 까지의 Preferences 캐시(`schedulerCache:{ocid}` · `characterBasicCache:{ocid}`) 읽기 · 지우기. 업데이트 뒤 첫 실행이 추적 캐릭터의 키를 쿼리 캐시로 옮긴 뒤 지운다([[ADR-142]] 결정 7). 남은 `characterBasicCache:{ocid}` 는 프로필 조회의 마지막 폴백이다([[ADR-142]] 결정 10) |
+| `storage/scheduler-cache.ts` · `storage/character-basic-cache.ts` | 1.0.12 까지의 Preferences 캐시(`schedulerCache:{ocid}` · `characterBasicCache:{ocid}`) 읽기 · 지우기. 업데이트 뒤 첫 실행이 추적 캐릭터의 키를 쿼리 캐시로 옮긴 뒤 지운다([[ADR-142]] 결정 7). 남은 `characterBasicCache:{ocid}` 는 프로필 조회의 마지막 폴백이고([[ADR-142]] 결정 10), 월드 리프 자동 잇기가 프로필에 없는 직업을 읽는 곳이다([[ADR-040]] 결정 14) |
 | `lib/scheduler/sync-freshness.ts` | 5분 값 `SYNC_TTL_MS`. `features/query/freshness.ts` 의 `scheduleStaleTime` 이 쓴다 |
 | `lib/boss/boss-profit-period.ts` | 조회 가능한 날짜의 상한과 하한 |
 
