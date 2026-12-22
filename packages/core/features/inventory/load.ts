@@ -18,7 +18,7 @@ import { loadHiddenMapleIds } from '../maple-id/inactive'
 import { readCharacterBasic } from '../schedule-sync/read-schedule'
 import { buildInventoryCells, type InventoryCell } from './cells'
 import { huntHoldingsByOwner } from './hunt-owners'
-import { ownerFaceOcid, type OwnerCharacter } from './owner-face'
+import { holderFaceOcid, ownerFaceOcid, type OwnerCharacter } from './owner-face'
 
 /** 칸 오른쪽 위에 서는 얼굴 하나. */
 export interface InventoryFace {
@@ -60,7 +60,8 @@ async function ownerCharactersOf(tracked: readonly string[], sightings: Sighting
 
 /**
  * 격자의 칸 전부. 미입력 드롭은 추적 캐릭터와 기록이 있는 캐릭터의 것이다. 캐릭터를 관리 목록에서 빼도 그 캐릭터의 미입력
- * 드롭은 `아이템 가격 입력` 화면처럼 계속 선다. 숨은 메이플 ID 의 것은 칸이 되지 않는다.
+ * 드롭은 `아이템 가격 입력` 화면처럼 계속 서고, 얼굴은 그 메이플 ID · 월드의 대표 캐릭터다. 숨은 메이플 ID 의 것과, 캐릭터 관리의
+ * 캐릭터가 없어 대표 캐릭터를 정할 수 없는 것은 칸이 되지 않는다.
  *
  * @param todayDateKey 사냥 조각과 코어를 세는 날
  */
@@ -91,14 +92,16 @@ export async function loadInventory(todayDateKey: string, now: Date): Promise<In
     characters,
     (ocid) => homeOf(sightings, ocid),
     representativeOcid,
+    (ocid) => readCharacterBasic(ocid)?.profile?.name ?? '',
   )
   const cells = buildInventoryCells({
     pendingDrops: drops.filter((drop) => drop.priceState === null),
     hunts,
     items,
     faceOf: (accountId, worldKey) => ownerFaceOcid({ accountId, worldKey }, characters, representativeOcid),
+    dropFaceOf: (ocid) => holderFaceOcid(ocid, homeOf(sightings, ocid), characters, representativeOcid),
   })
-  const faceOcids = [...new Set(cells.flatMap((cell) => (cell.faceOcid === null ? [] : [cell.faceOcid])))]
+  const faceOcids = [...new Set(cells.map((cell) => cell.faceOcid))]
   const profiles = await resolveDisplayProfiles(faceOcids)
   const faces: Record<string, InventoryFace> = {}
   for (const ocid of faceOcids) {

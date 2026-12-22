@@ -92,7 +92,7 @@ export function CellView(props: {
           {cell.tag}
         </Text>
       )}
-      {cell.faceOcid !== null && props.face !== null && (
+      {props.face !== null && (
         <View className="absolute left-[3px] top-[3px]" aria-hidden>
           <CharacterAvatar
             overFrame
@@ -193,7 +193,7 @@ export function InventoryGrid(props: Parameters<typeof AppInventoryGrid>[0]): Re
           key={inventoryCellKeyOf(cell)}
           cell={cell}
           size={size}
-          face={cell.faceOcid === null ? null : (props.faces[cell.faceOcid] ?? null)}
+          face={props.faces[cell.faceOcid] ?? null}
           index={index}
           onPress={noop}
         />

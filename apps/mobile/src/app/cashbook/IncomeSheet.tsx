@@ -31,7 +31,7 @@ import type { HuntInputMode, IncomeRecord } from '@maple-routine/core/storage/in
 import { CategoryPicker } from './CategoryPicker'
 import { FieldRow, SheetDateField } from './sheet-fields'
 import { EtcForm } from './income/EtcForm'
-import type { HeldLootLoaders } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
+import type { HeldLootLoaders, HeldStandIn } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import type { HuntLootKind } from '@maple-routine/core/lib/cashbook/hunt-loot'
 import { HuntLootSaleForm } from './income/HuntLootSaleForm'
 import { HuntCalculatorForm } from './income/HuntCalculatorForm'
@@ -80,6 +80,8 @@ export interface IncomeSheetProps extends HeldLootLoaders, HuntFloorLoaders {
   startCategory?: IncomeCategoryKey
   /** 사냥 전리품 판매에서 처음에 골라진 칸. 인벤토리가 사냥 코어를 팔 때 쓴다 */
   startLootKind?: HuntLootKind
+  /** 사냥 전리품 판매의 대표 캐릭터 줄이 함께 세는 뺀 캐릭터. 인벤토리가 사냥 칸을 팔 때 쓴다 */
+  standIn?: HeldStandIn
   onDelete?: () => void | Promise<void>
   /** 던지면 **안 닫는다**. 친 것을 잃지 않는다. 실패를 말하는 것은 화면 몫이다(토스트). */
   onSave: IncomeFormProps['onSave']
@@ -257,6 +259,7 @@ function IncomeForm(
         loadFragmentStorage={props.loadFragmentStorage}
         loadHuntCoreStorage={props.loadHuntCoreStorage}
         startLootKind={props.startLootKind}
+        standIn={props.standIn}
         onSaveMany={props.onSaveMany}
       />
     )

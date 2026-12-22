@@ -8,6 +8,7 @@ import { addToInventory, editInventoryRemaining, removeInventoryRemaining, skipD
 import { useInventoryOwners } from '@maple-routine/core/features/inventory/add-form'
 import { cellsOfInventoryTab, inventoryCellKeyOf, type InventoryCell, type InventoryTab } from '@maple-routine/core/features/inventory/cells'
 import { INVENTORY_FAILURES } from '@maple-routine/core/features/inventory/copy'
+import type { HuntOwner } from '@maple-routine/core/features/inventory/hunt-owners'
 import { useInventory } from '@maple-routine/core/features/inventory/query'
 import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
@@ -35,7 +36,7 @@ type DropCell = Extract<InventoryCell, { kind: 'drop' }>
 /** 칸 메뉴나 바닥 버튼이 연 창 */
 type Opened =
   | { readonly kind: 'dropSale'; readonly cell: DropCell }
-  | { readonly kind: 'huntSale'; readonly itemKey: string; readonly ocids: readonly string[] }
+  | { readonly kind: 'huntSale'; readonly itemKey: string; readonly owner: HuntOwner }
   | { readonly kind: 'itemSale'; readonly cell: InventoryItemCell }
   | { readonly kind: 'edit'; readonly cell: InventoryItemCell }
   | { readonly kind: 'delete'; readonly cell: InventoryItemCell }
@@ -131,7 +132,7 @@ function InventoryWindowHost() {
       return
     }
     if (cell.kind === 'hunt') {
-      setOpened({ kind: 'huntSale', itemKey: cell.itemKey, ocids: cell.owner.ocids })
+      setOpened({ kind: 'huntSale', itemKey: cell.itemKey, owner: cell.owner })
       return
     }
     if (label === '판매') setOpened({ kind: 'itemSale', cell })
@@ -169,9 +170,10 @@ function InventoryWindowHost() {
       )}
 
       {opened?.kind === 'dropSale' ? (
-        <DropPriceEntryModal drop={opened.cell.drop} characterName={data?.faces[opened.cell.drop.ocid]?.name ?? ''} onClose={close} />
+        // 칸 얼굴과 같은 캐릭터다. 캐릭터 관리에서 뺀 캐릭터의 드롭은 대표 캐릭터로 보인다.
+        <DropPriceEntryModal drop={opened.cell.drop} characterName={data?.faces[opened.cell.faceOcid]?.name ?? ''} onClose={close} />
       ) : null}
-      {opened?.kind === 'huntSale' ? <HuntSaleHost itemKey={opened.itemKey} ocids={opened.ocids} onClose={close} /> : null}
+      {opened?.kind === 'huntSale' ? <HuntSaleHost itemKey={opened.itemKey} owner={opened.owner} onClose={close} /> : null}
       {opened?.kind === 'itemSale' ? <InventorySaleModal cell={opened.cell} owner={ownerOf(opened.cell)} onSave={saveIncomeRecord} onClose={close} /> : null}
       {opened?.kind === 'edit' ? (
         <InventoryEditModal
@@ -206,10 +208,11 @@ function InventoryAddHost({ onClose }: { readonly onClose: () => void }) {
 }
 
 /**
- * 사냥 조각 · 코어 판매 창. 가계부 기록 창처럼 추적 캐릭터를 읽되, 그 칸의 메이플 ID · 월드 캐릭터만 폼에 준다. 목록과 `모든 캐릭터` 가
- * 이 캐릭터만 세야 그 칸의 조각만 판다.
+ * 사냥 조각 · 코어 판매 창. 가계부 기록 창처럼 추적 캐릭터를 읽되, 그 칸의 메이플 ID · 월드 캐릭터만 폼에 준다. 칸에 든 뺀 캐릭터의
+ * 보유는 얼굴 캐릭터의 줄이 함께 센다. 목록과 `모든 캐릭터` 가 칸의 개수와 같아야 그 칸의 조각만 판다.
  */
-function HuntSaleHost({ itemKey, ocids, onClose }: { readonly itemKey: string; readonly ocids: readonly string[]; readonly onClose: () => void }) {
+function HuntSaleHost({ itemKey, owner, onClose }: { readonly itemKey: string; readonly owner: HuntOwner; readonly onClose: () => void }) {
+  const { ocids, faceOcid, untracked } = owner
   const [characters, setCharacters] = useState<readonly CashbookCharacter[]>([])
   const dataStartDate = useDataStartDateStore((state) => state.startDateKey)
   useEffect(() => {
@@ -219,6 +222,7 @@ function HuntSaleHost({ itemKey, ocids, onClose }: { readonly itemKey: string; r
     <HuntSaleModal
       itemKey={itemKey}
       characters={characters}
+      standIn={{ ocid: faceOcid, untracked }}
       dataStartDate={dataStartDate}
       loadFragmentStorage={loadFragmentStorage}
       loadHuntCoreStorage={loadHuntCoreStorage}

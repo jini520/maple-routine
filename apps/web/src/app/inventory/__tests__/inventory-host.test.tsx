@@ -18,14 +18,15 @@ import { InventoryHost } from '../inventory-host'
 const mockSkipDrop = jest.fn<Promise<void>, [BossDropRecord]>(async () => {})
 const mockRemove = jest.fn<Promise<void>, [string]>(async () => {})
 
-// 사냥 판매 창은 캐릭터 관리의 캐릭터를 읽어 칸의 캐릭터만 넘긴다. 단풍줍기는 다른 메이플 ID · 월드다.
+// 사냥 판매 창은 캐릭터 관리의 캐릭터를 읽어 칸의 캐릭터만 넘긴다. 단풍줍기는 다른 메이플 ID · 월드이고, ocid-gone 은 캐릭터 관리에서 뺀
+// 같은 월드의 캐릭터다.
 jest.mock('@maple-routine/core/features/cashbook/records', () => ({
   ...jest.requireActual<typeof import('@maple-routine/core/features/cashbook/records')>('@maple-routine/core/features/cashbook/records'),
   loadTrackedCharacters: async () => [
     { ocid: 'ocid-a', name: '낮잠곰', level: 280, worldKey: 'scania' },
     { ocid: 'ocid-b', name: '단풍줍기', level: 281, worldKey: 'luna' },
   ],
-  loadFragmentStorage: async () => 42,
+  loadFragmentStorage: async (ocid: string) => (ocid === 'ocid-gone' ? 8 : 42),
   loadHuntCoreStorage: async () => ({}),
 }))
 
@@ -47,15 +48,15 @@ const mockCells: InventoryCell[] = [
     itemKindKey: 'consumable',
     count: 5,
     ringLevel: null,
-    faceOcid: null,
+    faceOcid: 'ocid-a',
     tag: null,
   },
   {
     kind: 'hunt',
-    owner: { key: 'maple-a/scania', faceOcid: 'ocid-a', ocids: ['ocid-a'] },
+    owner: { key: 'maple-a/scania', faceOcid: 'ocid-a', ocids: ['ocid-a'], untracked: ['ocid-gone'] },
     itemKey: 'sol_erda_fragment',
     itemKindKey: 'etc',
-    count: 42,
+    count: 50,
     ringLevel: null,
     faceOcid: 'ocid-a',
     tag: '사냥',
@@ -145,9 +146,10 @@ describe('웹 인벤토리 창의 배선', () => {
   })
 
   // 칸의 개수와 `모든 캐릭터` 의 개수가 같아야, 칸에서 연 판매가 그 칸의 조각만 판다.
-  it('사냥 칸의 판매 창에는 그 칸의 메이플 ID · 월드 캐릭터만 서고 모든 캐릭터가 그 앞이다', async () => {
+  // 칸의 개수와 `모든 캐릭터` 의 개수가 같아야, 칸에서 연 판매가 그 칸의 조각만 판다.
+  it('사냥 칸의 판매 창에는 그 칸의 메이플 ID · 월드 캐릭터만 서고 모든 캐릭터가 그 앞이며, 칸에 든 뺀 캐릭터의 보유는 대표 캐릭터 줄에 더해 선다', async () => {
     click(bag())
-    click(button('솔 에르다 조각 사냥 42개'))
+    click(button('솔 에르다 조각 사냥 50개'))
     click(button('판매'))
     await act(async () => {})
     click(button('캐릭터 고르기'))
@@ -156,7 +158,9 @@ describe('웹 인벤토리 창의 배선', () => {
     const options = [...host.ownerDocument.querySelectorAll('[role="listbox"][aria-label="캐릭터"] [role="option"]')].map((option) => option.textContent ?? '')
     expect(options).toHaveLength(2)
     expect(options[0]).toContain('모든 캐릭터')
+    expect(options[0]).toContain('50개')
     expect(options[1]).toContain('낮잠곰')
+    expect(options[1]).toContain('50개')
   })
 
   it('접으면 탭과 판이 사라지고, 닫았다 가방으로 다시 열면 펼친 채 선다', () => {

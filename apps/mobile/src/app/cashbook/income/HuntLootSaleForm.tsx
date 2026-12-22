@@ -32,6 +32,7 @@ import {
   useHuntLootKinds,
   useLootForm,
   type HeldLootLoaders,
+  type HeldStandIn,
 } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
 import { characterDecorOf, requiredCharacterOptions } from '../character-options'
@@ -47,6 +48,8 @@ export function HuntLootSaleForm(
     category: 'sol_erda_fragment' | 'hunt_loot_sale'
     /** 처음에 골라진 칸. 인벤토리의 코어 칸에서 열면 `core` 다. */
     startLootKind?: HuntLootKind
+    /** 대표 캐릭터 줄이 함께 세는 뺀 캐릭터. 인벤토리의 사냥 칸에서 열면 있다. */
+    standIn?: HeldStandIn
     onSaveMany: (drafts: readonly IncomeDraft[]) => void | Promise<void>
   },
 ): React.JSX.Element {
@@ -54,7 +57,7 @@ export function HuntLootSaleForm(
   // 아이템 · 분류 칸 · 보유 개수 · 저장할 기록은 웹의 창과 같은 core 훅이 낸다.
   const held = useHeldLoot(props)
   const { items, kinds, kind, setKind } = useHuntLootKinds(props.editing, props.category, props.dateKey, props.startLootKind)
-  const notesOf = heldNotesOf(kind, held)
+  const notesOf = heldNotesOf(kind, held, props.standIn)
   const characterDecor = characterDecorOf(props.characters, { notesOf })
 
   const head = (
@@ -99,7 +102,7 @@ export function HuntLootSaleForm(
         ocid={ocid}
         head={head}
         held={held}
-        items={settleItemsOf(kind, { ocid, held, editing: props.editing })}
+        items={settleItemsOf(kind, { ocid, held, editing: props.editing, standIn: props.standIn })}
       />
     )
   }
