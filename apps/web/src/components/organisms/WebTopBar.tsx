@@ -6,7 +6,7 @@ import { useState, type FocusEvent, type ReactNode } from 'react'
 
 import { locateMenu, subMenuRow, WEB_MENU, type WebMenuGroup } from '../../navigation/menu'
 import type { WebTheme } from '../../theme/theme-boot'
-import { SubTabs } from '../molecules/SubTabs'
+import { SubTabs, SubTabsFold } from '../molecules/SubTabs'
 import { BrandLogo } from '../molecules/BrandLogo'
 import { GROUP_ICONS, WebMenuDrawer } from './WebMenuDrawer'
 
@@ -33,8 +33,9 @@ const RIGHT_BUTTON_CLASS = 'flex size-9 shrink-0 items-center justify-center rou
  * 다크 모드 · 로그인이다. 설정은 로그인해야 여는 페이지라 비로그인에게 두지 않는다. 2차가 없는 페이지에서도 둘째 줄 자리를 비워 두어
  * 높이가 늘 86 이다. 페이지마다 높이가 달라지면 메뉴를 오갈 때 본문이 위아래로 튄다.
  *
- * 중간 폭은 캡슐을 로고 줄 아래 줄로 내려 높이가 140 이다. 좁은 폭은 캡슐 대신 오른쪽 끝의 ≡ 가 메뉴 서랍을 열고, 머리 56 아래에 2차
- * 메뉴가 있는 묶음만 2차 메뉴 줄을 둔다. 줄이 넘치면 옆으로 민다. 서랍은 다른 페이지로 옮기면 닫힌다.
+ * 중간 폭은 캡슐을 로고 줄 아래 줄로 내려 높이가 140 이다. 좁은 폭은 캡슐 대신 오른쪽 끝의 ≡ 가 메뉴 서랍을 열고, 머리 56 아래에 하위
+ * 페이지를 보고 있을 때만 접는 2차 메뉴 줄(`SubTabsFold`)을 둔다. 고른 하위 페이지가 없는 묶음의 첫 페이지(`/utility`)는 줄이 없다. 접힌
+ * 줄에 묶음 이름만 서면 지금 페이지를 말해 주지 못하기 때문이다. 서랍은 다른 페이지로 옮기면 닫힌다.
  *
  * 다른 묶음에 커서를 올리면 둘째 줄이 그 묶음의 2차 메뉴로 바뀌고, 상단 바를 벗어나면 지금 묶음으로 돌아온다.
  *
@@ -119,12 +120,13 @@ export function WebTopBar({
           </button>
         </div>
       </div>
-      <div
-        className={`flex h-8 justify-center phone:h-auto phone:justify-start phone:overflow-x-auto phone:px-4 phone:pt-1 phone:pb-2 ${
-          row === null ? 'phone:hidden' : ''
-        }`}
-      >
-        {row === null ? null : <SubTabs row={row} />}
+      <div className={`flex h-8 justify-center phone:h-auto phone:px-4 phone:pt-1 phone:pb-2 ${row === null || row.selected === null ? 'phone:hidden' : ''}`}>
+        {row === null ? null : (
+          <>
+            <SubTabs row={row} />
+            <SubTabsFold row={row} />
+          </>
+        )}
       </div>
       {drawerAt === pathname ? (
         <WebMenuDrawer pathname={pathname} signedIn={signedIn} onClose={() => setDrawerAt(null)} onSignInPress={onSignInPress} />

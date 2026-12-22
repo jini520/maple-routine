@@ -20,6 +20,10 @@ function SettingsSection({ title, children }: { readonly title: string; readonly
  * `MVP 등급` · `앱 데이터` 카드다. 앱 설정의 `알림` · `글자 크기` · `하단 탭 순서` 는 앱 기기에만 있는 행이라 두지 않는다. `앱 데이터` 의
  * 맨 위는 `기록 시작일` 이다.
  *
+ * 좁은 폭은 한 열이고 앱 설정 화면의 차례(`계정 · 캐릭터 · 보스` · `테마` · `MVP 등급` · `스케줄` · `앱 데이터`)다. 두 열을 쌓기만 하면
+ * `스케줄` 이 `테마` 앞에 서서, `스케줄` 카드를 두 곳에 그리고 CSS 의 구간 변형으로 한 곳만 보인다. 읽는 차례가 보이는 차례와 같아야
+ * 하고, 구운 HTML 의 첫 그림부터 그 차례여야 한다.
+ *
  * @param characterCount 추적 캐릭터 수. 읽기 전이면 `null` 이고 배지를 그리지 않는다. 0개가 아니기 때문이다
  * @param dataStartLabel 지금 기록 시작일의 글자. 연도까지 적는다
  * @example
@@ -56,10 +60,15 @@ export function AppSettingsBody({
   readonly onOpenMvpGrade: () => void
   readonly onOpenAbout: () => void
 }) {
+  const schedule = (
+    <SettingsSection title="스케줄">
+      <SettingsRow label="스케줄 관리 방법" kind="chevron" value={trackingLabel} onClick={onOpenTrackingMode} />
+    </SettingsSection>
+  )
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 phone:px-4">
       <PageTitleRow title="설정" faq={faq} backHref="/settings" />
-      <div className="grid grid-cols-2 items-start gap-4">
+      <div className="grid grid-cols-2 items-start gap-4 phone:grid-cols-1 phone:gap-6">
         <div className="flex flex-col gap-6">
           <SettingsSection title="계정 · 캐릭터 · 보스">
             <SettingsRow label="계정 관리" kind="chevron" onClick={onOpenAccounts} />
@@ -71,9 +80,7 @@ export function AppSettingsBody({
             />
             <SettingsRow label="보스 관리" kind="chevron" onClick={onOpenBosses} />
           </SettingsSection>
-          <SettingsSection title="스케줄">
-            <SettingsRow label="스케줄 관리 방법" kind="chevron" value={trackingLabel} onClick={onOpenTrackingMode} />
-          </SettingsSection>
+          <div className="contents phone:hidden">{schedule}</div>
         </div>
         <div className="flex flex-col gap-6">
           <SettingsSection title="테마">
@@ -82,6 +89,7 @@ export function AppSettingsBody({
           <SettingsSection title="MVP 등급">
             <SettingsRow label="MVP 등급" kind="chevron" onClick={onOpenMvpGrade} />
           </SettingsSection>
+          <div className="hidden phone:contents">{schedule}</div>
           <SettingsSection title="앱 데이터">
             <SettingsRow label="기록 시작일" kind="chevron" value={dataStartLabel} onClick={onOpenDataStart} />
             <SettingsRow label="앱 정보 및 계정" kind="chevron" summary={version} onClick={onOpenAbout} />

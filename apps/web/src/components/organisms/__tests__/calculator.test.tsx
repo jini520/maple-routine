@@ -1,6 +1,6 @@
 // 웹 주간 보스 수입 계산기. 금액 · 범례 줄 · 기록 줄은 앱과 같은 core(`features/boss-profit-calculator`)가 세고 그쪽 시험이 본다. 여기서는
 // 웹이 정한 것을 본다. 제목 줄의 버튼이 상태마다 무엇인지, 캐릭터 카드의 모양과 링, 보스 카드 머리와 버튼 차례, 비율 보스의 배지, 보스 선택의
-// 12개 잠금, 계산 기록 창의 연 기록 · 빈 상태, 카드 모양이다.
+// 12개 잠금, 계산 기록 창의 연 기록 · 빈 상태, 카드 모양이다. 좁음 · 중간 폭은 `calculator-narrow.test.tsx` 가 본다.
 import type { CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
 import type { CharacterCardFacts } from '@maple-routine/core/features/boss-profit/profit-view'
 import { calculatorPickerSections } from '@maple-routine/core/features/boss-profit-calculator/picker'

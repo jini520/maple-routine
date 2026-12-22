@@ -7,9 +7,10 @@ import { activeDifficultiesNow, bossNameOf, bossPortraitAssetIdOf, bossShortName
 import { formatShareRatio } from '@maple-routine/core/lib/boss/party-shares'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import type { BossDifficulty } from '@maple-routine/core/types'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Ellipsis } from 'lucide-react'
 import { useState } from 'react'
 
+import { useFrame } from '../../frame/use-frame'
 import { usePopoverAnchor } from '../../lib/use-popover-anchor'
 import { CropImage } from '../atoms/CropImage'
 import { DonutRing } from '../atoms/DonutRing'
@@ -130,6 +131,9 @@ export function CalculatorTotalCard({
  * 계산기 왼쪽 열의 캐릭터 카드. 보스 수입 페이지의 `ProfitRailCard` 와 같은 모양으로 초상 · 이름 · 금액 · 셰브런이고, 누르면 오른쪽 보스
  * 카드가 이 캐릭터로 바뀐다. 초상의 링은 이 캐릭터가 고른 주간 보스 수를 12 칸에 채운다. 카드 버튼은 카드 전체를 덮는 뒤 층이다.
  *
+ * 중간 · 좁은 폭에서는 옆으로 미는 초상화 레일의 폭 76 칸으로 초상과 이름만 그린다. 왼쪽 열을 두지 않아 카드 목록을 놓을 곳이 없다. 고른
+ * 캐릭터의 금액은 보스 카드(중간)와 바닥 고정 영역(좁음)에 있다.
+ *
  * @example <CalculatorCharacterCard character={{ name, imageUrl }} meso={total.meso} chosenBosses={board.countedBossesOf(ocid)} selected onSelect={select} />
  */
 export function CalculatorCharacterCard({
@@ -147,24 +151,44 @@ export function CalculatorCharacterCard({
   readonly selected: boolean
   readonly onSelect: () => void
 }) {
+  const rail = useFrame() !== 'wide'
+  const button = (
+    <button
+      type="button"
+      aria-label={`${character.name} 주간 수입 보기`}
+      aria-pressed={selected}
+      onClick={onSelect}
+      className="absolute inset-0 rounded-[inherit]"
+    />
+  )
+  const portrait = (
+    <span className="pointer-events-none relative">
+      <CharacterPortrait
+        imageUrl={character.imageUrl}
+        name={character.name}
+        unavailable={false}
+        clears={{ cleared: chosenBosses, total: WEEKLY_BOSS_CLEAR_LIMIT, label: '주간' }}
+        ringLabel={`고른 주간 보스 ${chosenBosses} / ${WEEKLY_BOSS_CLEAR_LIMIT}`}
+      />
+    </span>
+  )
+  if (rail) {
+    return (
+      <li
+        className={`relative flex w-[76px] shrink-0 flex-col items-center gap-1.5 rounded-[14px] px-1 pt-2.5 pb-2 ${selected ? 'bg-accent-soft' : 'bg-panel hover:bg-hover'}`}
+      >
+        {button}
+        {portrait}
+        <span className={`pointer-events-none relative w-full truncate text-center text-xs font-bold ${selected ? 'text-accent-ink' : 'text-text'}`}>
+          {character.name}
+        </span>
+      </li>
+    )
+  }
   return (
     <li className={`relative flex items-center gap-2.5 rounded-[16px] px-[13px] py-3 ${selected ? 'bg-accent-soft' : 'bg-panel'} ${selected ? '' : 'hover:bg-hover'}`}>
-      <button
-        type="button"
-        aria-label={`${character.name} 주간 수입 보기`}
-        aria-pressed={selected}
-        onClick={onSelect}
-        className="absolute inset-0 rounded-[inherit]"
-      />
-      <span className="pointer-events-none relative">
-        <CharacterPortrait
-          imageUrl={character.imageUrl}
-          name={character.name}
-          unavailable={false}
-          clears={{ cleared: chosenBosses, total: WEEKLY_BOSS_CLEAR_LIMIT, label: '주간' }}
-          ringLabel={`고른 주간 보스 ${chosenBosses} / ${WEEKLY_BOSS_CLEAR_LIMIT}`}
-        />
-      </span>
+      {button}
+      {portrait}
       <span className="pointer-events-none relative min-w-0 flex-1 truncate text-sm font-bold text-text">{character.name}</span>
       {/* 보스 수입 카드의 금액 칸과 같은 높이. 카드 높이가 두 페이지에서 같아야 한다 */}
       <span className="pointer-events-none relative flex min-h-[46px] shrink-0 items-center">
@@ -247,10 +271,110 @@ export function CalcBossRow({
 /** 보스 카드 머리의 `accent-soft` 알약 버튼 */
 const HEAD_BUTTON = 'flex h-7 shrink-0 items-center rounded-full bg-accent-soft px-[11px] text-xs font-bold text-accent-ink hover:brightness-95'
 
+/** 고른 캐릭터의 얼굴 · `{이름} 주간 수입` · 합계 줄. 넓음 · 중간 폭은 보스 카드 맨 위에, 좁은 폭은 바닥 고정 영역에 선다 */
+function CharacterTotalLine({
+  character,
+  total,
+  className,
+}: {
+  readonly character: { readonly name: string; readonly imageUrl: string | null }
+  readonly total: number
+  readonly className: string
+}) {
+  return (
+    <div className={`flex items-center gap-2 ${className}`}>
+      <CharacterFace imageUrl={character.imageUrl} name={character.name} size={28} overFrame mirrored />
+      <span className="truncate text-sm font-bold text-text">{`${character.name} 주간 수입`}</span>
+      <span className={`ml-auto shrink-0 text-lg font-bold tabular-nums ${total === 0 ? 'text-text-subtle' : 'text-text'}`}>{formatMesoUnits(total)}</span>
+    </div>
+  )
+}
+
+/** 좁은 폭 보스 카드 머리의 `⋯` 와 그 아래에 펴지는 메뉴. `초기화` 는 지울 보스가 있을 때만 선다 */
+function BossCardMenu({ canReset, onImport, onReset }: { readonly canReset: boolean; readonly onImport: () => void; readonly onReset: () => void }) {
+  const { ref, rect, toggle, close } = usePopoverAnchor<HTMLButtonElement>()
+  const items = [
+    { label: '스케줄러 데이터 가져오기', className: 'text-text', run: onImport },
+    ...(canReset ? [{ label: '초기화', className: 'text-rise', run: onReset }] : []),
+  ]
+  return (
+    <>
+      <button
+        ref={ref}
+        type="button"
+        aria-label="더 보기"
+        aria-haspopup="menu"
+        aria-expanded={rect !== null}
+        onClick={toggle}
+        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-bg text-text-muted hover:bg-hover"
+      >
+        <Ellipsis size={14} strokeWidth={2.5} aria-hidden="true" />
+      </button>
+      {rect === null ? null : (
+        <AnchoredPopover anchor={ref} anchorRect={rect} align="end" label="보스 카드 메뉴" onClose={close} className="rounded-xl p-[5px]">
+          <div role="menu" aria-label="보스 카드 메뉴" className="flex flex-col">
+            {items.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  close()
+                  item.run()
+                }}
+                className={`flex h-8 items-center rounded-lg px-3 text-xs font-bold whitespace-nowrap hover:bg-field ${item.className}`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </AnchoredPopover>
+      )}
+    </>
+  )
+}
+
 /**
- * 계산기 오른쪽 열의 보스 카드. 맨 위 줄은 고른 캐릭터의 얼굴 · `{이름} 주간 수입` · 그 합계다. 앱은 이 줄이 바닥 고정 영역에 있지만 웹은 바닥
- * 판을 두지 않아 카드 머리에 둔다. 그 아래 머리 줄은 보스가 없으면 안내 글, 있으면 `n / 12` 배지이고 오른쪽에 `초기화` · `보스 선택` ·
- * `스케줄러 데이터 가져오기` 다. `초기화` 는 지울 보스가 있을 때만 서고 묻지 않고 지운다. 보스 줄은 두 열로 놓는다.
+ * 좁은 폭 계산기의 바닥 고정 영역. 앱처럼 화면 아래에 붙어 구르지 않는다. 고른 캐릭터의 얼굴 · `{이름} 주간 수입` · 합계 줄과 높이 52 의
+ * `결과 저장` 이다. 높이 134 는 `globals.css` 의 `[data-bottom-dock]` 규칙(문서 끝 여백 · 가방 단추 올림)과 같아야 한다. 다르면 footer
+ * 끝이 가려지거나 가방 단추가 영역에 겹친다.
+ *
+ * @example <CalculatorSaveBar character={{ name, imageUrl }} total={board.selectedTotal} onSave={save} />
+ */
+export function CalculatorSaveBar({
+  character,
+  total,
+  onSave,
+}: {
+  readonly character: { readonly name: string; readonly imageUrl: string | null }
+  /** 고른 캐릭터의 주간 수입 */
+  readonly total: number
+  readonly onSave: () => void
+}) {
+  return (
+    <div
+      data-bottom-dock
+      className="fixed inset-x-0 bottom-0 z-20 flex h-[134px] flex-col gap-2.5 bg-bg pt-3 pr-[calc(1rem+var(--scrollbar-gap))] pb-4 pl-4 shadow-[0_-6px_16px_rgba(0,0,0,0.08)]"
+    >
+      <CharacterTotalLine character={character} total={total} className="px-1 py-2" />
+      <button
+        type="button"
+        onClick={onSave}
+        className="flex h-[52px] shrink-0 items-center justify-center rounded-full bg-accent text-base font-bold text-on-accent hover:brightness-105"
+      >
+        결과 저장
+      </button>
+    </div>
+  )
+}
+
+/**
+ * 계산기 오른쪽 열의 보스 카드. 맨 위 줄은 고른 캐릭터의 얼굴 · `{이름} 주간 수입` · 그 합계다. 앱은 이 줄이 바닥 고정 영역에 있지만 넓음 ·
+ * 중간 폭은 바닥 판을 두지 않아 카드 머리에 둔다. 그 아래 머리 줄은 보스가 없으면 안내 글, 있으면 `n / 12` 배지이고 오른쪽에 `초기화` ·
+ * `보스 선택` · `스케줄러 데이터 가져오기` 다. `초기화` 는 지울 보스가 있을 때만 서고 묻지 않고 지운다. 보스 줄은 두 열로 놓는다.
+ *
+ * 좁은 폭은 앱의 보스 카드다. 맨 위 줄은 바닥 고정 영역(`CalculatorSaveBar`)으로 옮기고, 머리 줄은 배지 · `보스 선택` · `⋯` 이고, 보스
+ * 줄은 한 열이다. `⋯` 메뉴가 `스케줄러 데이터 가져오기` 와 `초기화` 를 담는다. 폭 358 의 머리 줄에 버튼 셋이 들어가지 않는다.
  *
  * @example <CalculatorBossCard character={selected} total={board.selectedTotal} bosses={board.selectedBosses} … />
  */
@@ -281,13 +405,10 @@ export function CalculatorBossCard({
   readonly onChangePartySize: (bossKey: string, partySize: number) => void
   readonly onOpenParty: (bossKey: string) => void
 }) {
+  const phone = useFrame() === 'phone'
   return (
     <section aria-label={`${character.name} 보스`} className="flex min-w-0 flex-1 flex-col rounded-[14px] bg-panel pb-1.5">
-      <div className="flex items-center gap-2 px-4 pt-3.5 pb-2">
-        <CharacterFace imageUrl={character.imageUrl} name={character.name} size={28} overFrame mirrored />
-        <span className="truncate text-sm font-bold text-text">{`${character.name} 주간 수입`}</span>
-        <span className={`ml-auto shrink-0 text-lg font-bold tabular-nums ${total === 0 ? 'text-text-subtle' : 'text-text'}`}>{formatMesoUnits(total)}</span>
-      </div>
+      {phone ? null : <CharacterTotalLine character={character} total={total} className="px-4 pt-3.5 pb-2" />}
       <div className="flex items-center gap-2 pt-3.5 pr-3 pb-2.5 pl-4">
         <div className="flex min-w-0 flex-1">
           {bosses.length === 0 ? (
@@ -298,7 +419,7 @@ export function CalculatorBossCard({
             </span>
           )}
         </div>
-        {bosses.length === 0 ? null : (
+        {phone || bosses.length === 0 ? null : (
           <button type="button" onClick={onReset} className="flex h-7 shrink-0 items-center rounded-full bg-rise-soft px-[11px] text-xs font-bold text-rise hover:brightness-95">
             초기화
           </button>
@@ -306,12 +427,16 @@ export function CalculatorBossCard({
         <button type="button" onClick={onOpenPicker} className={HEAD_BUTTON}>
           보스 선택
         </button>
-        <button type="button" onClick={onImport} className={HEAD_BUTTON}>
-          스케줄러 데이터 가져오기
-        </button>
+        {phone ? (
+          <BossCardMenu canReset={bosses.length > 0} onImport={onImport} onReset={onReset} />
+        ) : (
+          <button type="button" onClick={onImport} className={HEAD_BUTTON}>
+            스케줄러 데이터 가져오기
+          </button>
+        )}
       </div>
       {bosses.length === 0 ? null : (
-        <div className="grid grid-cols-2">
+        <div className={`grid ${phone ? 'grid-cols-1' : 'grid-cols-2'}`}>
           {bosses.map((boss) => (
             <CalcBossRow
               key={boss.bossKey}

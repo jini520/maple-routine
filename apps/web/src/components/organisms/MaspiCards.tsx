@@ -1,3 +1,5 @@
+'use client'
+
 import { marketItemFace } from '@maple-routine/core/features/market/catalog'
 import {
   formatChangePct,
@@ -14,10 +16,11 @@ import type { MarketEntry, MarketItemResponse, MaspiResponse } from '@maple-rout
 
 import { imageSrc } from '../../lib/image-ref'
 import { TONE_CHIP, TONE_TEXT } from '../../lib/market-tone'
+import { useElementWidth } from '../../lib/use-element-width'
 import { SparkLine } from '../atoms/SparkLine'
 import { InsetRow } from '../molecules/InsetRow'
 
-/** MASPI 카드 꺾은선의 폭. 목록 열 400 에서 카드 안쪽 14 씩을 뺀 값이다 */
+/** MASPI 카드 꺾은선의 처음 폭. 넓은 폭 목록 열 400 에서 카드 안쪽 14 씩을 뺀 값이고, 붙은 뒤에는 카드 안쪽 폭을 재서 그린다 */
 const INDEX_SPARK_WIDTH = 372
 
 /**
@@ -37,12 +40,15 @@ export function MarketItemIcon({ iconAssetId }: { readonly iconAssetId: string |
 /**
  * 목록 열 맨 위의 지수 카드. 앱의 MASPI 카드와 같이 `MASPI` 라벨, 큰 종가와 전일 대비, 폭 전체의 최근 30일 꺾은선 · 옅은 채움 · 끝 점이다.
  * 꺾은선 색은 30일 흐름, 전일 대비 색은 그날 등락이라 두 색이 엇갈리는 날이 있다. 값이 없으면 `0.00` 과 평평한 회색 선이다.
+ * 꺾은선은 카드 안쪽 폭으로 그린다. 목록 열은 좁음 · 중간 폭에서 400 보다 좁다. 구운 HTML 은 처음 폭으로 그려 좁은 카드를 넘으므로, 재기
+ * 전까지 넘는 끝을 자른다.
  *
  * @example <MaspiIndexCard maspi={useMaspi()} />
  */
 export function MaspiIndexCard({ maspi }: { readonly maspi: MaspiResponse | undefined }) {
   const values = maspi?.series.map((point) => point.value) ?? []
   const change = maspi?.change ?? null
+  const [sparkRef, sparkWidth] = useElementWidth<HTMLSpanElement>(INDEX_SPARK_WIDTH)
   return (
     <section aria-label="MASPI 지수" className="flex flex-col rounded-[14px] bg-panel px-3.5 pt-3 pb-3.5">
       <span className="text-11 font-bold text-text-muted">MASPI</span>
@@ -50,10 +56,10 @@ export function MaspiIndexCard({ maspi }: { readonly maspi: MaspiResponse | unde
         <span className="text-2xl font-bold text-text">{formatIndex(maspi?.close ?? null)}</span>
         <span className={`text-sm font-bold ${TONE_TEXT[toneOf(change)]}`}>{formatIndexSigned(change)}</span>
       </span>
-      <span className="pt-2.5">
+      <span ref={sparkRef} className="overflow-hidden pt-2.5">
         <SparkLine
           values={values}
-          width={INDEX_SPARK_WIDTH}
+          width={sparkWidth}
           height={48}
           strokeWidth={2}
           inset={5}

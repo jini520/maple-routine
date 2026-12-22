@@ -99,7 +99,7 @@ export function WebPage({
         </PageFrame>
       </div>
       {signedIn ? (
-        <div className={`fixed right-7 z-30 ${bagRaised ? 'bottom-[92px]' : 'bottom-7'}`}>
+        <div data-inventory-toggle className={`fixed right-7 z-30 ${bagRaised ? 'bottom-[92px]' : 'bottom-7'}`}>
           <InventoryButton open={bagOpen} onPress={noop} />
         </div>
       ) : null}

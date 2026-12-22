@@ -3,6 +3,7 @@ import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import { History, LogIn } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { useFrame } from '../../frame/use-frame'
 import { EmptyState } from '../molecules/EmptyState'
 import { LoadingState } from '../molecules/LoadingState'
 import { PageTitleRow } from '../organisms/PageTitleRow'
@@ -21,7 +22,11 @@ export type CalculatorBodyState = 'loading' | 'signedOut' | 'noCharacter' | 'rea
  * 주간 보스 수입 계산기의 본문. 제목 줄 아래 왼쪽 360 열(합계 카드 · 캐릭터 카드 목록)과 오른쪽 보스 카드다. `결과 저장` 은 앱의 바닥 고정 영역 대신 제목
  * 줄에 선다. 읽는 동안에는 `계산 기록` 만, 로그인 전에는 버튼 없이 제목만 둔다.
  *
- * @example <BossProfitCalculatorBody faq={faq} state="ready" onOpenRecords={…} onSave={…} totalCard={…} characterCards={…} bossCard={…} />
+ * 중간 폭은 위에서부터 합계 카드 · 옆으로 미는 초상화 레일 · 보스 카드다. 360 열을 두면 보스 카드가 396 이라 보스 줄 두 열이 들어가지
+ * 않는다. 좁은 폭은 같은 차례에 바닥 고정 영역(`saveBar`)을 더한 앱 화면의 짜임이고, `결과 저장` 은 그 영역에만 선다. 제목 줄의
+ * `계산 기록` 은 좁은 폭에서 글자를 숨긴 아이콘 원이다. 읽는 중의 구운 HTML 에도 서는 버튼이라 CSS 의 구간 변형으로 모양을 바꾼다.
+ *
+ * @example <BossProfitCalculatorBody faq={faq} state="ready" onOpenRecords={…} onSave={…} totalCard={…} characterCards={…} bossCard={…} saveBar={…} />
  */
 export function BossProfitCalculatorBody({
   faq,
@@ -31,6 +36,7 @@ export function BossProfitCalculatorBody({
   totalCard,
   characterCards,
   bossCard,
+  saveBar,
 }: {
   readonly faq: FaqSheetContent | null
   readonly state: CalculatorBodyState
@@ -41,7 +47,10 @@ export function BossProfitCalculatorBody({
   /** `CalculatorCharacterCard` 들. 목록(`ul`)은 여기서 감싼다 */
   readonly characterCards?: ReactNode
   readonly bossCard?: ReactNode
+  /** 좁은 폭의 바닥 고정 영역(`CalculatorSaveBar`) */
+  readonly saveBar?: ReactNode
 }) {
+  const frame = useFrame()
   let content: ReactNode
   if (state === 'loading') content = <LoadingState size="page" message="불러오고 있어요" />
   else if (state === 'signedOut')
@@ -51,6 +60,18 @@ export function BossProfitCalculatorBody({
       <p className="rounded-[14px] bg-panel px-[22px] py-5 text-sm text-text-muted">
         캐릭터를 먼저 선택해주세요. 설정의 ‘캐릭터 관리’에서 추가할 수 있어요.
       </p>
+    )
+  else if (frame !== 'wide')
+    content = (
+      <div className="flex flex-col gap-4">
+        {totalCard}
+        {/* 좁은 폭은 본문의 양옆 16 까지 넓혀 칸이 화면 끝에서 들어오고 나간다 */}
+        <ul aria-label="캐릭터" className={`flex gap-2 overflow-x-auto ${frame === 'phone' ? '-mx-4 px-4' : ''}`}>
+          {characterCards}
+        </ul>
+        {bossCard}
+        {frame === 'phone' ? saveBar : null}
+      </div>
     )
   else
     content = (
@@ -66,19 +87,20 @@ export function BossProfitCalculatorBody({
     )
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 phone:px-4">
       <PageTitleRow title={TOOL_CARDS.bossProfit.name} faq={faq}>
         {state === 'signedOut' ? null : (
           <button
             type="button"
+            aria-label="계산 기록"
             onClick={onOpenRecords}
-            className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-field px-3.5 text-sm font-bold text-text hover:bg-hover"
+            className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-field px-3.5 text-sm font-bold text-text hover:bg-hover phone:w-9 phone:px-0"
           >
-            <History size={16} strokeWidth={2} aria-hidden="true" />
-            계산 기록
+            <History size={16} strokeWidth={2} aria-hidden="true" className="phone:size-[18px]" />
+            <span className="phone:hidden">계산 기록</span>
           </button>
         )}
-        {state === 'ready' ? (
+        {state === 'ready' && frame !== 'phone' ? (
           <button
             type="button"
             onClick={onSave}
