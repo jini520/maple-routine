@@ -727,6 +727,17 @@ describe('기록 시작일', () => {
     expect(view.getByTestId('calendar-day-2026-08-13').props.accessibilityState?.disabled).not.toBe(true)
   })
 
+  // 시작 주 목요일 앞의 날은 누를 수 없는 칸이다. 그 칸을 고른 채로 두지 않게 그 달로 옮기면 1일이 아니라 그 목요일을 고른다.
+  it('시작 주 목요일이 든 달로 옮기면 1일이 아니라 그 목요일을 고른다', async () => {
+    useDataStartDateStore.setState({ startDateKey: '2026-07-21' })
+    const view = await 그리기()
+    await 월간으로(view)
+
+    await 이름으로누르기(view, '이전 달')
+
+    expect(view.getByTestId('cashbook-selected-day')).toHaveTextContent('7월 16일 (목)')
+  })
+
   // 시작 주 목요일과 시작일 사이는 보스 기록만 보이는 날이다. 손으로 적는 기록은 시작일부터라 시트가 시작일로 열린다.
   it('시작 주 목요일과 시작일 사이의 날에서 연 시트는 시작일로 연다', async () => {
     const view = await 그리기()

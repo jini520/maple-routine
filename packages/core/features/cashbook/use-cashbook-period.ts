@@ -94,6 +94,7 @@ export function useCashbookPeriod(now: Date): CashbookPeriod {
   const todayDateKey = getCurrentKstDateKey(now)
   const todayMonthKey = getCurrentMonthKey(now)
   const startDateKey = useDataStartDateStore(selectStartDateKey)
+  const earliestDateKey = startDateKey === null ? null : startWeekFloorDateKey(todayDateKey, startDateKey)
   // 들어오면 주간이다. 고른 값은 기억하지 않는다. 보스 수익의 탭과 같은 화면 상태다.
   const [isWeekly, setIsWeekly] = useState(true)
   const [monthKey, setMonthKey] = useState(() => getCurrentMonthKey(now))
@@ -136,9 +137,12 @@ export function useCashbookPeriod(now: Date): CashbookPeriod {
       }
       const nextMonthKey = getAdjacentMonthKey(monthKey, delta)
       setMonthKey(nextMonthKey)
-      setSelectedDateKey(`${nextMonthKey}-01`)
+      // 시작 주 목요일이 든 달은 그 목요일부터 고른다. 그 앞의 칸은 누를 수 없어 1일을 고른 채로 두면 볼 수 없는 날이 선다.
+      const firstDateKey = `${nextMonthKey}-01`
+      const startsMidMonth = earliestDateKey !== null && monthKeyOf(earliestDateKey) === nextMonthKey && earliestDateKey > firstDateKey
+      setSelectedDateKey(startsMidMonth ? earliestDateKey : firstDateKey)
     },
-    [isWeekly, weekStartKey, monthKey],
+    [isWeekly, weekStartKey, monthKey, earliestDateKey],
   )
 
   const goToToday = useCallback(() => {
@@ -165,7 +169,6 @@ export function useCashbookPeriod(now: Date): CashbookPeriod {
     [isWeekly, selectDate],
   )
 
-  const earliestDateKey = startDateKey === null ? null : startWeekFloorDateKey(todayDateKey, startDateKey)
   const monthWeeks = beforeStartOutOfPeriod(buildCalendarMonth(monthKey), earliestDateKey)
   const heatMonthKey = isWeekly ? monthKeyOf(weekStartKey) : monthKey
   return {
