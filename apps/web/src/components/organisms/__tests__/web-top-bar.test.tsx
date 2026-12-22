@@ -195,7 +195,8 @@ describe('인벤토리', () => {
     render({ pathname: '/profit' })
 
     expect(rightSide()).not.toContain('인벤토리')
-    expect([...host.querySelectorAll('nav[aria-label="수입·지출 메뉴"] > *')].map((each) => each.textContent)).toEqual([
+    // 첫 메뉴가 넓은 폭의 밑줄 메뉴이고, 둘째가 좁은 폭의 접는 줄이다.
+    expect([...(host.querySelector('nav[aria-label="수입·지출 메뉴"]')?.children ?? [])].map((each) => each.textContent)).toEqual([
       '수입·지출',
       '보스 수입',
       '가계부',
@@ -221,5 +222,67 @@ describe('2차 메뉴 칸에 커서를 올림', () => {
     expect(link('가계부').underline).not.toContain('bg-')
     expect(link('보스 수입').text).toContain('font-bold')
     expect(link('보스 수입').underline).toContain('bg-accent')
+  })
+})
+
+describe('좁은 폭의 2차 메뉴', () => {
+  // 옆으로 미는 줄은 폭 390 에서 쓸 수 있는 폭이 358 이라 유틸리티 줄(418)의 끝이 잘렸다. 그래서 지금 페이지 한 줄로 접어 둔다.
+  const fold = () => host.querySelector<HTMLButtonElement>('nav button[aria-expanded]')
+  const foldLinks = () => [...(fold()?.closest('nav')?.querySelectorAll('a') ?? [])].map((link) => link.textContent)
+  const secondRow = () => (host.querySelector('header > div:nth-child(2)')?.getAttribute('class') ?? '').split(/\s+/)
+
+  it('묶음과 지금 페이지 한 줄로 접혀 있고, 누르면 하위 페이지를 모두 펴며 다시 누르면 접힌다', () => {
+    render({ pathname: '/utility/maspi' })
+
+    expect(fold()?.textContent).toBe('유틸리티MASPI')
+    expect(fold()?.getAttribute('aria-expanded')).toBe('false')
+    expect(foldLinks()).toEqual([])
+
+    act(() => fold()?.click())
+    expect(fold()?.getAttribute('aria-expanded')).toBe('true')
+    expect(foldLinks()).toEqual(['MASPI', '판매 분배금 계산기', '주간 보스 수입 계산기'])
+
+    act(() => fold()?.click())
+    expect(fold()?.getAttribute('aria-expanded')).toBe('false')
+    expect(foldLinks()).toEqual([])
+  })
+
+  it('펼친 하위 페이지를 누르면 접힌다', () => {
+    render({ pathname: '/utility/maspi' })
+    act(() => fold()?.click())
+
+    const link = [...(fold()?.closest('nav')?.querySelectorAll('a') ?? [])].find((each) => each.textContent === 'MASPI')
+    // 이 시험에는 Next 의 라우터가 없다. Ctrl 을 함께 누르면 `Link` 가 주소를 옮기지 않고 누름만 남는다.
+    act(() => link?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true })))
+
+    expect(fold()?.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('다른 하위 페이지로 옮기면 접힌 채 그 페이지를 보인다', () => {
+    render({ pathname: '/utility/maspi' })
+    act(() => fold()?.click())
+    render({ pathname: '/utility/item-split' })
+
+    expect(fold()?.textContent).toBe('유틸리티판매 분배금 계산기')
+    expect(fold()?.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  // 접힌 줄에 묶음 이름만 서면 지금 페이지를 말해 주지 못한다. 스케줄러 · 수입·지출은 묶음의 첫 페이지가 하위 페이지다.
+  it('고른 하위 페이지가 없는 유틸리티 홈에서는 줄을 두지 않고, 스케줄러 첫 페이지에는 줄이 선다', () => {
+    render({ pathname: '/utility' })
+    expect(secondRow()).toContain('phone:hidden')
+
+    render({ pathname: '/appointments' })
+    expect(secondRow()).not.toContain('phone:hidden')
+    expect(fold()?.textContent).toBe('스케줄러파티 스케줄')
+  })
+
+  it('넓은 폭의 밑줄 메뉴는 좁은 폭에서 숨고, 접는 줄은 좁은 폭에서만 보인다', () => {
+    render({ pathname: '/utility/maspi' })
+    const navs = [...host.querySelectorAll('nav[aria-label="유틸리티 메뉴"]')].map((nav) => (nav.getAttribute('class') ?? '').split(/\s+/))
+
+    expect(navs).toHaveLength(2)
+    expect(navs[0]).toContain('phone:hidden')
+    expect(navs[1]).toEqual(expect.arrayContaining(['hidden', 'phone:flex']))
   })
 })

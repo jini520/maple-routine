@@ -1,0 +1,154 @@
+/**
+ * @jest-environment jsdom
+ */
+// 좁은 폭의 웹 MASPI. 목록만 서고 줄을 누르면 그 아이템의 상세 페이지가 서는지, 그 페이지가 더한 방문 기록과 뒤로 가기 · 제목 줄의 뒤로
+// 단추, 중간 폭은 페이지를 옮기지 않는지 본다. 넓은 폭의 두 열은 `maspi.test.tsx` 가 본다.
+import { marketItemFace } from '@maple-routine/core/features/market/catalog'
+import type { MarketBoard } from '@maple-routine/core/features/market/use-market-board'
+import type { MarketEntry, MarketItemResponse } from '@maple-routine/core/server/market'
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+
+import { MaspiHost } from '../../../app/utility/maspi/maspi-host'
+import type { FrameKind } from '../../../frame/frame-boot'
+import { FrameScope } from '../../../frame/use-frame'
+
+jest.mock('next/navigation', () => ({ usePathname: () => '/utility/maspi' }))
+jest.mock('@maple-routine/core/features/faq/use-faq-sheet', () => ({ useFaqSheet: () => null }))
+jest.mock('@maple-routine/core/features/game-data/sync', () => ({ useGameTable: () => undefined }))
+jest.mock('@maple-routine/core/features/market/query', () => ({
+  useMaspi: () => undefined,
+  useMarketItem: (itemKey: string | null) => (itemKey === null ? undefined : mockDetailOf(itemKey)),
+}))
+jest.mock('@maple-routine/core/features/market/use-market-board', () => ({
+  ...jest.requireActual('@maple-routine/core/features/market/use-market-board'),
+  useMarketBoard: () => mockBoard(),
+}))
+
+const 억 = 100_000_000
+
+function 시세(itemKey: string, price: number): MarketEntry {
+  return { itemKey, price, changePct: 0, low: price, high: price + 4_000_000, grade: 'normal', spark: [price, price] }
+}
+
+/** 배선이 받는 목록 상태. 장비 두 줄이다 */
+function mockBoard(): MarketBoard {
+  return { kind: '장비', selectKind: () => {}, entries: [시세('restraint_ring_lv4', 32 * 억), 시세('magic_eyepatch', 26 * 억)], date: '2026-11-26' }
+}
+
+/** 배선이 받는 상세 시세. 어느 아이템이든 같은 시세에 그 아이템의 키다 */
+function mockDetailOf(itemKey: string): MarketItemResponse {
+  return {
+    date: '2026-11-26',
+    itemKey,
+    price: 32 * 억,
+    changePct: 0,
+    low: 31 * 억,
+    high: 33 * 억,
+    grade: 'normal',
+    series: [
+      { date: '2026-11-25', price: 32 * 억, low: 31 * 억, high: 33 * 억 },
+      { date: '2026-11-26', price: 32 * 억, low: 31 * 억, high: 33 * 억 },
+    ],
+  }
+}
+
+describe('MASPI 의 좁은 폭', () => {
+  let container: HTMLDivElement
+  let root: Root
+
+  beforeAll(() => {
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    // jsdom 에 없다. 그래프가 폭을 재는 데 쓴다.
+    ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
+      observe() {}
+      disconnect() {}
+    }
+  })
+
+  beforeEach(() => {
+    window.history.replaceState({ at: 'maspi' }, '', '/utility/maspi')
+    window.scrollTo = jest.fn()
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+  })
+
+  afterEach(() => {
+    act(() => root.unmount())
+    container.remove()
+  })
+
+  const show = (frame: FrameKind) =>
+    act(() =>
+      root.render(
+        <FrameScope value={frame}>
+          <MaspiHost />
+        </FrameScope>,
+      ),
+    )
+  const rows = () => [...container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')]
+  const press = (index: number) => act(() => rows()[index].click())
+  const backButton = () => container.querySelector<HTMLButtonElement>('button[aria-label="뒤로"]')
+  const detailColumn = () => (container.querySelector('section[aria-label="시세 그래프"]')?.parentElement?.getAttribute('class') ?? '').split(/\s+/)
+  const nextPop = () => new Promise<void>((resolve) => window.addEventListener('popstate', () => resolve(), { once: true }))
+
+  // 앱은 줄을 누르면 상세 화면을 민다. 폭 358 에 두 열을 두면 상세 열이 들어가지 않는다.
+  it('목록만 서고, 줄을 누르면 그 아이템의 상세 페이지가 서며 방문 기록이 하나 늘어난다', () => {
+    show('phone')
+    expect(rows()).toHaveLength(2)
+    expect(detailColumn()).toContain('phone:hidden')
+
+    const visits = window.history.length
+    press(1)
+
+    expect(rows()).toHaveLength(0)
+    expect(backButton()).not.toBeNull()
+    expect(container.textContent).toContain(marketItemFace('magic_eyepatch').name)
+    expect(window.history.length).toBe(visits + 1)
+  })
+
+  // 기록을 더하지 않으면 휴대폰의 뒤로 가기가 MASPI 를 떠난다.
+  it('휴대폰의 뒤로 가기는 목록으로 돌아가고, 상세를 연 때의 스크롤 위치에서 보인다', async () => {
+    show('phone')
+    Object.defineProperty(window, 'scrollY', { value: 640, configurable: true })
+    press(1)
+    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 0)
+
+    const popped = nextPop()
+    await act(async () => {
+      window.history.back()
+      await popped
+    })
+
+    expect(rows()).toHaveLength(2)
+    expect(rows()[1].getAttribute('aria-pressed')).toBe('true')
+    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 640)
+  })
+
+  // 남기면 목록으로 돌아온 뒤의 뒤로 가기 한 번이 아무 일도 하지 않는다.
+  it('제목 줄의 뒤로 단추는 더한 방문 기록을 걷고 목록으로 돌아간다', async () => {
+    show('phone')
+    press(0)
+
+    const popped = nextPop()
+    await act(async () => {
+      backButton()?.click()
+      await popped
+    })
+
+    expect(rows()).toHaveLength(2)
+    expect(window.history.state).toEqual({ at: 'maspi' })
+  })
+
+  it('중간 폭에서 줄을 누르면 페이지를 옮기지 않고 오른쪽 상세만 바꾼다', () => {
+    show('mid')
+    const visits = window.history.length
+    press(1)
+
+    expect(rows()).toHaveLength(2)
+    expect(rows()[1].getAttribute('aria-pressed')).toBe('true')
+    expect(backButton()).toBeNull()
+    expect(window.history.length).toBe(visits)
+  })
+})
