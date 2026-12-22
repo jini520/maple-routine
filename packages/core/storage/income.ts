@@ -422,16 +422,15 @@ export async function getFragmentMoves(): Promise<StoredFragmentMove[]> {
 }
 
 /**
- * 인벤토리의 사냥 조각 칸 개수. 캐릭터마다 그 날 쓸 수 있는 조각을 세어, 1개 이상인 캐릭터만 더한다. 인벤토리는 가진 것을
- * 파는 화면이라 팔 수 없는 마이너스는 더하지 않는다.
+ * 인벤토리의 사냥 조각 칸이 읽는 보유. 장부가 있는 캐릭터마다 그 날 쓸 수 있는 조각이고, 마이너스도 그대로 낸다. 칸은 이것을
+ * 메이플 ID · 월드마다 더한다.
  */
-export async function getHuntFragmentTotal(dateKey: string): Promise<number> {
+export async function getHuntFragmentHoldings(dateKey: string): Promise<{ ocid: string; quantity: number }[]> {
   const moves = await readFragmentMoves(await getBossProfitDb())
-  const ocids = [...new Set(moves.map((move) => move.ocid))]
-  return ocids
-    .map((ocid) => availableFragmentsOn(moves.filter((move) => move.ocid === ocid), dateKey))
-    .filter((stored) => stored > 0)
-    .reduce((sum, stored) => sum + stored, 0)
+  return [...new Set(moves.map((move) => move.ocid))].map((ocid) => ({
+    ocid,
+    quantity: availableFragmentsOn(moves.filter((move) => move.ocid === ocid), dateKey),
+  }))
 }
 
 /** 코어마다의 장부. 아이템 줄 id 가 열쇠다. */
@@ -452,15 +451,16 @@ export async function getHuntCoreStorage(ocid: string, dateKey: string, exclude?
   return Object.fromEntries([...coreMovesByItem(moves)].map(([itemId, mine]) => [itemId, availableFragmentsOn(mine, dateKey)]))
 }
 
-/** 인벤토리의 사냥 코어 칸 개수. 사냥 조각 칸(`getHuntFragmentTotal`)과 같은 셈을 코어마다 하고, 1개 이상인 코어만 낮은 지역부터 낸다. */
-export async function getHuntCoreTotals(dateKey: string): Promise<{ itemId: string; quantity: number }[]> {
-  const totals = [...coreMovesByItem(await readCoreMoves(await getBossProfitDb()))].map(([itemId, moves]) => ({
-    itemId,
-    quantity: [...new Set(moves.map((move) => move.ocid))]
-      .map((ocid) => availableFragmentsOn(moves.filter((move) => move.ocid === ocid), dateKey))
-      .reduce((sum, stored) => sum + Math.max(stored, 0), 0),
-  }))
-  return sortHuntCores(totals.filter((total) => total.quantity > 0))
+/** 인벤토리의 사냥 코어 칸이 읽는 보유. 사냥 조각(`getHuntFragmentHoldings`)과 같은 셈을 캐릭터 · 코어마다 하고, 낮은 지역의 코어부터 낸다. */
+export async function getHuntCoreHoldings(dateKey: string): Promise<{ ocid: string; itemId: string; quantity: number }[]> {
+  const holdings = [...coreMovesByItem(await readCoreMoves(await getBossProfitDb()))].flatMap(([itemId, moves]) =>
+    [...new Set(moves.map((move) => move.ocid))].map((ocid) => ({
+      ocid,
+      itemId,
+      quantity: availableFragmentsOn(moves.filter((move) => move.ocid === ocid), dateKey),
+    })),
+  )
+  return sortHuntCores(holdings)
 }
 
 /**

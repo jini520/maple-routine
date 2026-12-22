@@ -13,7 +13,8 @@ core 소스(`packages/core/`)
 |---|---|
 | `features/inventory/load.ts` | 칸 · 칸 얼굴 · 넣은 아이템의 주인 글자, 넣기의 메이플 ID · 월드 보기 |
 | `features/inventory/cells.ts` | 칸 세우기 · 차례 · 칸 메뉴 글자 · 종류 탭과 탭의 칸 거르기 |
-| `features/inventory/owner-face.ts` | 넣은 아이템 칸의 얼굴 고르기 |
+| `features/inventory/owner-face.ts` | 넣은 아이템 칸과 사냥 칸의 얼굴 고르기 |
+| `features/inventory/hunt-owners.ts` | 캐릭터마다의 사냥 조각 · 코어 보유를 메이플 ID · 월드마다 더하기. 칸의 얼굴과 판매 시트에 넘길 캐릭터도 정한다 |
 | `features/inventory/query.ts` | 격자 쿼리. 드롭 · 가계부 · 인벤토리 표의 판이 오르면 다시 읽는다 |
 | `features/inventory/actions.ts` | 판매 · 기록 안함 · 넣기 · 수정 · 삭제 |
 | `features/inventory/sale-form.ts` · `edit-form.ts` · `add-form.ts` | 판매 · 수정 · 넣기의 값과 저장할 기록. 앱 시트와 웹 창이 같이 쓴다. 넣기 폼은 메이플 ID · 월드 보기를 받고, 보기는 `useInventoryOwners` 가 읽는다 |
@@ -34,7 +35,7 @@ core 소스(`packages/core/`)
 | `app/inventory/InventorySaleSheet.tsx` | 넣은 아이템 · 기타 조각 판매 시트와 아이템 블록(`InventoryItemBlock`, 거래 내역 상세 시트와 같이 쓰는 `ItemBlock`). 메모 칸은 `components/molecules/MemoField/` 다 |
 | `app/inventory/InventoryEditSheet.tsx` | 남은 개수를 고치는 시트 |
 | `app/inventory/InventoryAddSheet.tsx` | 아이템 넣기 시트. 아이템 칸은 입력 카드 안 목록에서 고른다 |
-| `app/inventory/HuntSaleSheet.tsx` | 사냥 조각 · 코어 판매. 가계부 `IncomeSheet` 를 `사냥 전리품 판매` 의 그 아이템 칸(`조각` · `코어`)으로 바로 연다 |
+| `app/inventory/HuntSaleSheet.tsx` | 사냥 조각 · 코어 판매. 가계부 `IncomeSheet` 를 `사냥 전리품 판매` 의 그 아이템 칸(`조각` · `코어`)으로 바로 열고, 캐릭터는 그 칸의 메이플 ID · 월드 캐릭터만 넘긴다 |
 | `app/inventory/InventoryAddFab.tsx` | 넣기 시트를 여는 떠 있는 버튼 |
 | `app/inventory/InventoryTabs.tsx` | 판 위에 같은 폭으로 늘어선 탭. 고른 탭은 판과 같은 `surface`, 나머지는 `surface-2` 다 |
 | `navigation/routes.ts` | 인벤토리 화면의 주소(`/inventory`) |
@@ -46,7 +47,7 @@ core 소스(`packages/core/`)
 | `app/site-top-bar.tsx` · `app/inventory/account-actions.tsx` | 상단 바 오른쪽 끝의 대표 캐릭터 얼굴 |
 | `components/atoms/InventoryButton.tsx` | 오른쪽 아래에 떠 있는 가방 단추. 창이 열려 있으면 켜진 모양이다 |
 | `features/inventory/window-store.ts` · `window-place.ts` | 창이 열렸는지 · 접혔는지 · 옮긴 자리, 가방 단추가 가계부의 ＋ 위로 올라갔는지와, 화면 안에 가둔 창의 자리. 화면 크기는 `lib/use-viewport-size.ts` 가 읽는다 |
-| `app/inventory/inventory-host.tsx` | 가방 단추와 창의 배선. 칸을 읽고 칸 메뉴와 판매 · 수정 · 넣기 · 삭제 창을 연다. 로그인한 셸(`SessionLayer`)에 선다 |
+| `app/inventory/inventory-host.tsx` | 가방 단추와 창의 배선. 칸을 읽고 칸 메뉴와 판매 · 수정 · 넣기 · 삭제 창을 연다. 사냥 조각 · 코어 판매 창에는 그 칸의 메이플 ID · 월드 캐릭터만 넘긴다. 로그인한 셸(`SessionLayer`)에 선다 |
 | `components/organisms/InventoryWindow.tsx` | 떠 있는 창. 끄는 머리 · 종류 탭 · 다섯 칸 판 · `＋ 아이템 넣기` |
 | `components/organisms/InventoryCellMenu.tsx` | 칸 아래에 붙는 메뉴. 배선과 화면 캔버스가 같은 메뉴를 그리도록 따로 둔다 |
 | `components/molecules/InventoryCell.tsx` · `InventoryKindTabs.tsx` | 칸 · 빈 칸과 종류 탭 |
@@ -59,13 +60,16 @@ core 소스(`packages/core/`)
 - 칸에는 아이템 그림, 왼쪽 아래 개수(장비는 없음), 왼쪽 위 얼굴, 오른쪽 위 경로 글자(솔 에르다 조각의 `사냥` · `기타`, 사냥에서 얻은 코어의 `사냥`), 오른쪽 아래
   특수스킬 반지의 레벨 배지(`lv4`)가 선다. 탭은 `전체` · `장비` · `소비` · `기타` · `캐시` 이고 한 줄에 다섯 칸이다.
 - 보스 드롭은 드롭 하나가 칸 하나이고 얼굴은 드롭을 가진 캐릭터다. 기간을 가리지 않고 가격을 안 매긴 드롭이 모두 선다.
-- 사냥 조각은 한 칸, 사냥에서 얻은 어센틱코어는 코어마다 한 칸이고 보유가 1개 이상인 캐릭터의 보유만 더한다. 얼굴이 없다.
+- 사냥 조각과 사냥에서 얻은 어센틱코어는 아이템과 메이플 ID · 월드마다 한 칸이다. 보유는 캐릭터마다 세고, 그 메이플 ID · 월드의
+  캐릭터 가운데 보유가 1개 이상인 캐릭터의 보유만 더한다. 캐릭터 관리에서 뺀 캐릭터의 보유도 든다. 얼굴은 넣은 아이템 칸과 같이 그
+  메이플 ID · 월드의 대표 캐릭터다. 메이플 ID 나 월드를 모르는 캐릭터의 보유는 그 캐릭터 혼자의 칸이고 얼굴은 그 캐릭터다.
 - 넣은 아이템은 메이플 ID · 월드마다 칸이 따로 선다. 얼굴은 그 메이플 ID · 월드의 대표 캐릭터다. 앱의 대표 캐릭터가 거기 있으면
   그 캐릭터, 없으면 조회 가능한 캐릭터 가운데 레벨이 가장 높은 캐릭터, 모두 조회 불가면 레벨이 가장 높은 캐릭터다.
 - 칸의 종류는 아이템 목록(`items` 칸)의 종류다. 반지 상자에서 나온 반지는 드롭 기록에 소비로 남아 있지만 장비 탭에 선다. 목록에 없는
   아이템만 드롭 표의 종류나 저장된 종류를 쓴다.
 - 장비는 칸 · 판매 · 삭제 확인 어디에도 수량을 적지 않는다.
-- 칸의 차례는 종류 차례이고, 같은 종류 안에서는 처음 나온 아이템이 앞이다. 같은 아이템의 칸은 붙어 선다.
+- 칸의 차례는 종류 차례이고, 같은 종류 안에서는 처음 나온 아이템이 앞이다. 같은 아이템의 칸은 붙어 선다. 같은 아이템의 사냥 칸끼리는
+  그 메이플 ID · 월드의 캐릭터 가운데 캐릭터 관리에서 가장 앞선 캐릭터의 차례이고, 캐릭터 관리의 캐릭터가 없는 칸은 뒤다.
 
 ## 칸을 누르면
 
@@ -74,7 +78,7 @@ core 소스(`packages/core/`)
 | 칸 | 메뉴 글자 | 누르면 |
 |---|---|---|
 | 보스 드롭 | `판매` · `기록 안함` | 판매는 드롭 가격 입력. 기록 안함은 확인 없이 바로 `skipped` 로 적는다 |
-| 사냥 조각 · 사냥 코어 | `판매` | 가계부 `사냥 전리품 판매` 의 `조각` · `코어` 칸 |
+| 사냥 조각 · 사냥 코어 | `판매` | 가계부 `사냥 전리품 판매` 의 `조각` · `코어` 칸. 캐릭터 목록에는 그 칸의 메이플 ID · 월드의 캐릭터만 서고, `모든 캐릭터` 도 그 캐릭터들의 합이다 |
 | 넣은 아이템 · 기타 조각 | `판매` · `수정` · `삭제` | 판매 · 수정 · 삭제 확인. 넣은 장비는 `수정` 이 없다 |
 
 - 판매는 아이템 블록(그림 · 이름 · 메이플 ID · 월드 · 남은 개수) 아래에 단가 · 수량(장비는 판매 대금), 수수료, 판 날짜를 받는다. 기타 조각은

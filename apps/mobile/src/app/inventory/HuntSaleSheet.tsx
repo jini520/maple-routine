@@ -24,15 +24,21 @@ import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
 import { IncomeSheet, type IncomeDraft } from '../cashbook/IncomeSheet'
 import type { SheetCharacter } from '../cashbook/income/form-shared'
 
-/** @param props.itemKey 판매를 누른 칸의 아이템 */
-export function HuntSaleSheet(props: { itemKey: string; onClose: () => void }): React.JSX.Element {
+/**
+ * @param props.itemKey 판매를 누른 칸의 아이템
+ * @param props.ocids 그 칸의 메이플 ID · 월드 캐릭터. 목록과 `모든 캐릭터` 가 이 캐릭터만 세야 그 칸의 조각만 판다
+ */
+export function HuntSaleSheet(props: { itemKey: string; ocids: readonly string[]; onClose: () => void }): React.JSX.Element {
   const [todayDateKey] = useState(() => getCurrentKstDateKey(new Date()))
   const [characters, setCharacters] = useState<readonly SheetCharacter[]>([])
   const [accounts, setAccounts] = useState<readonly SheetAccount[]>([])
   const [lastHunts, setLastHunts] = useState<LastHunts>({})
 
   useEffect(() => {
-    void loadTrackedCharacters().then(setCharacters)
+    void loadTrackedCharacters().then((all) => setCharacters(all.filter((each) => props.ocids.includes(each.ocid))))
+  }, [props.ocids])
+
+  useEffect(() => {
     void loadSheetAccounts().then(setAccounts, () => undefined)
     void loadLastHunts().then(setLastHunts)
   }, [])

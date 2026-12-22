@@ -18,6 +18,17 @@ import { InventoryHost } from '../inventory-host'
 const mockSkipDrop = jest.fn<Promise<void>, [BossDropRecord]>(async () => {})
 const mockRemove = jest.fn<Promise<void>, [string]>(async () => {})
 
+// 사냥 판매 창은 캐릭터 관리의 캐릭터를 읽어 칸의 캐릭터만 넘긴다. 단풍줍기는 다른 메이플 ID · 월드다.
+jest.mock('@maple-routine/core/features/cashbook/records', () => ({
+  ...jest.requireActual<typeof import('@maple-routine/core/features/cashbook/records')>('@maple-routine/core/features/cashbook/records'),
+  loadTrackedCharacters: async () => [
+    { ocid: 'ocid-a', name: '낮잠곰', level: 280, worldKey: 'scania' },
+    { ocid: 'ocid-b', name: '단풍줍기', level: 281, worldKey: 'luna' },
+  ],
+  loadFragmentStorage: async () => 42,
+  loadHuntCoreStorage: async () => ({}),
+}))
+
 jest.mock('@maple-routine/core/features/inventory/actions', () => ({
   skipDrop: (drop: BossDropRecord) => mockSkipDrop(drop),
   removeInventoryRemaining: (id: string) => mockRemove(id),
@@ -38,6 +49,16 @@ const mockCells: InventoryCell[] = [
     ringLevel: null,
     faceOcid: null,
     tag: null,
+  },
+  {
+    kind: 'hunt',
+    owner: { key: 'maple-a/scania', faceOcid: 'ocid-a', ocids: ['ocid-a'] },
+    itemKey: 'sol_erda_fragment',
+    itemKindKey: 'etc',
+    count: 42,
+    ringLevel: null,
+    faceOcid: 'ocid-a',
+    tag: '사냥',
   },
 ]
 const mockView: InventoryView = { cells: mockCells, faces: {}, owners: { 'item-1': '메이플ID-a · 스카니아' } }
@@ -123,6 +144,21 @@ describe('웹 인벤토리 창의 배선', () => {
     expect(query('[aria-modal="true"]')).toBeNull()
   })
 
+  // 칸의 개수와 `모든 캐릭터` 의 개수가 같아야, 칸에서 연 판매가 그 칸의 조각만 판다.
+  it('사냥 칸의 판매 창에는 그 칸의 메이플 ID · 월드 캐릭터만 서고 모든 캐릭터가 그 앞이다', async () => {
+    click(bag())
+    click(button('솔 에르다 조각 사냥 42개'))
+    click(button('판매'))
+    await act(async () => {})
+    click(button('캐릭터 고르기'))
+    await act(async () => {})
+
+    const options = [...host.ownerDocument.querySelectorAll('[role="listbox"][aria-label="캐릭터"] [role="option"]')].map((option) => option.textContent ?? '')
+    expect(options).toHaveLength(2)
+    expect(options[0]).toContain('모든 캐릭터')
+    expect(options[1]).toContain('낮잠곰')
+  })
+
   it('접으면 탭과 판이 사라지고, 닫았다 가방으로 다시 열면 펼친 채 선다', () => {
     click(bag())
     click(button('접기'))
@@ -136,7 +172,7 @@ describe('웹 인벤토리 창의 배선', () => {
   it('탭을 고르면 그 종류의 칸만 선다', () => {
     click(bag())
     const cellCount = () => host.querySelectorAll('button[aria-haspopup="menu"]').length
-    expect(cellCount()).toBe(2)
+    expect(cellCount()).toBe(3)
 
     click(host.querySelector('[role="tab"]:nth-child(2)') as HTMLButtonElement)
     expect(cellCount()).toBe(1)

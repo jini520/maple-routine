@@ -17,7 +17,8 @@ import {
   getFragmentStorage,
   getHuntCoreFloors,
   getHuntCoreStorage,
-  getHuntCoreTotals,
+  getHuntCoreHoldings,
+  getHuntFragmentHoldings,
   getIncomeRecordsBetween,
   insertIncomeRecord,
   updateIncomeRecord,
@@ -330,9 +331,22 @@ describe('코어 장부', () => {
     await expect(getHuntCoreStorage('b', '2026-09-02')).resolves.toEqual({ [ULTIMA_CORE.id]: 0 })
     await expect(getHuntCoreStorage('c', '2026-09-10')).resolves.toEqual({})
     await expect(getFragmentStorage('a', '2026-09-10')).resolves.toBe(30)
-    await expect(getHuntCoreTotals('2026-09-10')).resolves.toEqual([
-      { itemId: ULTIMA_CORE.id, quantity: 8 },
-      { itemId: NEXT_CORE.id, quantity: 1 },
+  })
+
+  // 인벤토리는 이 보유를 메이플 ID · 월드마다 더한다. 여기서 캐릭터를 합치면 다른 창고의 조각이 한 칸에 섞인다.
+  it('인벤토리가 읽는 사냥 조각 · 코어 보유는 캐릭터마다(코어는 캐릭터 · 코어마다) 따로 나오고 낮은 지역의 코어가 먼저다', async () => {
+    await insertIncomeRecord(coreHunt('a1', 'a', '2026-09-01', [kept(NEXT_CORE.id, 1), kept(ULTIMA_CORE.id, 4)], 30))
+    await insertIncomeRecord(coreHunt('b1', 'b', '2026-09-03', [kept(ULTIMA_CORE.id, 7)], 12))
+    await insertIncomeRecord(coreSale('s1', 'a', '2026-09-10', ULTIMA_CORE.key, 3))
+
+    await expect(getHuntFragmentHoldings('2026-09-10')).resolves.toEqual([
+      { ocid: 'a', quantity: 30 },
+      { ocid: 'b', quantity: 12 },
+    ])
+    await expect(getHuntCoreHoldings('2026-09-10')).resolves.toEqual([
+      { ocid: 'a', itemId: ULTIMA_CORE.id, quantity: 1 },
+      { ocid: 'b', itemId: ULTIMA_CORE.id, quantity: 7 },
+      { ocid: 'a', itemId: NEXT_CORE.id, quantity: 1 },
     ])
   })
 
