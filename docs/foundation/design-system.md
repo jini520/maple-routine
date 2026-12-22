@@ -364,7 +364,7 @@
 | `apps/web/src/components/atoms/InventoryButton.tsx` | 오른쪽 아래에 떠 있는 인벤토리 창 가방 단추 |
 | `apps/web/src/components/molecules/BrandLogo.tsx` | 단풍잎과 `메이플 루틴` 글자. 글자는 앱 스플래시와 같은 메이플스토리 서체를 그린 그림(`Wordmark`)이다. 상단 바는 큰 것(잎 28 · 글자 18), footer 와 메뉴 서랍은 잎 24 · 글자 16 을 쓴다. 좁은 폭의 머리도 잎 24 · 글자 16 이다 |
 | `apps/web/src/components/atoms/Wordmark.tsx` | `packages/tokens/splash-wordmark.ts` 의 글자 패스로 그린 `메이플 루틴`. 높이를 받고, 윤곽선 두께는 앱 스플래시와 같다. 로고와 로그인 창의 이름 묶음이 쓴다 |
-| `apps/web/src/components/molecules/SubTabs.tsx` | 상단 바 둘째 줄의 2차 메뉴. 좁은 폭에서는 지금 페이지 한 줄로 접고 눌러 편다 |
+| `apps/web/src/components/molecules/SubTabs.tsx` | 상단 바 둘째 줄의 2차 메뉴(`SubTabs`). 좁은 폭에서는 그 대신 지금 페이지 한 줄로 접고 눌러 펴는 `SubTabsFold` 가 선다 |
 | `apps/web/src/components/organisms/WebTopBar.tsx` | 상단 바. 동작은 [내비게이션](./navigation.md) 의 `웹` 에 있다 |
 | `apps/web/src/components/organisms/WebMenuDrawer.tsx` | 좁은 폭 상단 바의 ≡ 가 여는 오른쪽 메뉴 서랍(폭 300). 동작은 [내비게이션](./navigation.md) 의 `웹` 에 있다 |
 | `apps/web/src/components/organisms/WebFooter.tsx` | 모든 페이지 끝의 footer |

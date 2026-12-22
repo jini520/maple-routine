@@ -205,7 +205,7 @@ iOS 는 누르면 알약이 누른 칸으로 바로 가고, 하위가 있는 그
 | `apps/web/src/navigation/menu.ts` | 상단 바의 묶음 · 2차 칸 표(`WEB_MENU`), 주소로 지금 묶음과 칸을 찾는 `locateMenu`, 둘째 줄에 펼칠 2차 메뉴를 고르는 `subMenuRow`, 페이지 제목(`menuTitle`) |
 | `apps/web/src/components/organisms/WebTopBar.tsx` | 상단 바. 커서를 올린 묶음과 메뉴 서랍을 연 페이지를 기억한다 |
 | `apps/web/src/components/organisms/WebMenuDrawer.tsx` | 좁은 폭의 메뉴 서랍. 묶음과 하위 페이지를 모두 편다 |
-| `apps/web/src/components/molecules/SubTabs.tsx` | 둘째 줄의 2차 메뉴. 커서를 올린 칸의 글자를 `accent-ink` 로 바꾼다. 좁은 폭에서는 지금 페이지 한 줄로 접고 눌러 편다 |
+| `apps/web/src/components/molecules/SubTabs.tsx` | 둘째 줄의 2차 메뉴(`SubTabs`). 커서를 올린 칸의 글자를 `accent-ink` 로 바꾼다. 좁은 폭에서는 그 대신 지금 페이지 한 줄로 접고 눌러 펴는 `SubTabsFold` 가 선다 |
 | `apps/web/src/app/site-top-bar.tsx` | 지금 주소 · 접근 · 테마로 상단 바를 그리는 자리. 다크 모드 단추가 테마를 바꾸고, 얼굴을 꽂는다. 모든 페이지의 틀(`app/layout.tsx`)이 쓴다 |
 | `apps/web/src/navigation/access.ts` | 접근(`webAccessOf`)과 주소마다 보낼 곳(`guardRoute`). 셸(`app/web-shell.tsx`)이 주소를 막는다 |
 | `apps/web/src/navigation/seo.ts` | 페이지마다의 검색 정보(`pageMetadata`)와 검색에 내보내는 주소(`INDEXED_PATHS`). 로그인해야 쓰는 페이지는 `noindex` 다([[ADR-307]] 결정 15) |
