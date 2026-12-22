@@ -46,7 +46,7 @@
 | `features/server-sync/push-records.ts` | 표마다 기기 값을 서버 칸으로 바꾼다. 넥슨 식별자의 해시 · 참 거짓 · 메이플 ID 찾기(`pushRecordOf`) |
 | `features/server-sync/pull.ts` | 받기. 번호를 보내고 받은 줄을 넣은 뒤 번호를 갈아 끼운다. `purgedChangeSeq` 가 바뀌었으면 번호가 그보다 작은 주인을 비우고, 다른 기기가 해제한 부계정을 뺀다. 쪽마다 알릴 곳(`onPage`)을 주면 요청마다 남은 줄 수를 묻는다(`pullServerSync`) |
 | `features/server-sync/pull-records.ts` | 표마다 서버 줄을 기기 칸으로 바꾼다. 해시를 원문으로, 짝이 없으면 `#` 를 붙인 해시로(`pulledRecordOf`) |
-| `features/server-sync/keyless.ts` | 이 기기에 쓸 수 있는 키가 없는 부계정 가르기. 넥슨을 부를 수 있는 넥슨 계정(`usableNexonAccountIdsOf`) · 키가 있던 기기의 메이플 ID 와 그 캐릭터(`keyLostScopeOf`) |
+| `features/server-sync/keyless.ts` | 이 기기에 쓸 수 있는 키가 없는 부계정 가르기. 넥슨을 부를 수 있는 넥슨 계정(`usableNexonAccountIdsOf`) · 키가 있던 기기의 메이플 ID(`keyLostMapleIdsOf`) |
 | `storage/server-sync-skipped.ts` | 받기가 건너뛰는 메이플 ID 해시와 까닭(Preferences `serverSyncSkippedMapleIds`), 메이플 ID 를 모르는 기록을 한 번 비웠다는 표시(`serverSyncUnmatchedCleared`) |
 | `features/server-sync/refresh.ts` | 기기 줄을 고친 표의 화면을 다시 읽게 한다. 동기화가 올린 판은 동기화를 다시 깨우지 않는다 |
 | `features/server-sync/rejection-notice.ts` | 두 거절의 알림 문구와 기록 이름 |
@@ -471,7 +471,7 @@
 계정 관리의 API 키 카드 아래에 `이 기기에 키가 없는 부계정이 있어요` 줄이 선다. 번호(`serverSyncCursors`)의 메이플 ID 열쇠 가운데
 계정 관리 목록의 어느 계정에도 없는 것이 있을 때다(`hasKeylessSubAccount`). 누르면 `API 키 추가` 와 같은 키 입력 시트가 열린다.
 
-**키가 있던 기기.** 키가 무효 표시를 받거나 지워진 부계정의 기록이다(`keyLostScopeOf`). 추적 캐릭터가 없어 비활성화된 메이플 ID 와 함께
+**키가 있던 기기.** 키가 무효 표시를 받거나 지워진 부계정의 기록이다(`keyLostMapleIdsOf`). 추적 캐릭터가 없어 비활성화된 메이플 ID 와 함께
 `loadHiddenMapleIds` 하나로 숨긴다([[ADR-028]] 결정 12). 화면마다 무엇이 숨는지는 그 결정의 표에 있다. 인증 수단(`auth_methods`)이나 추적
 목록이 바뀌면 기록 쿼리를 다시 읽어, 키를 다시 등록하면 그 자리에서 다시 보인다.
 

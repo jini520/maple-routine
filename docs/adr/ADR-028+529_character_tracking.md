@@ -261,7 +261,7 @@ ocid 의 마지막으로 알던 월드가 월드 표에서 챌린저스(`isChall
   캐릭터가 남은 메이플 ID 에서는 뺀 캐릭터의 기록이 보인다(결정 7).
 - 주인을 모르는 옛 기록은 숨기지 않는다. 어느 메이플 ID 의 것인지 가를 수 없다.
 - 쓸 수 있는 키가 없는 부계정의 기록도 같은 계산으로 함께 숨긴다([[ADR-099]] 결정 68).
-- 기록은 지우지 않는다. 강화 내역도 계속 받는다. 다시 풀었을 때 그사이의 기록이 빠져 있지 않게 하려는 것이다.
+- 기록은 지우지 않는다. 숨은 캐릭터의 드롭도 고아로 보고 정리하지 않는다. 강화 내역도 계속 받는다. 다시 풀었을 때 그사이의 기록이 빠져 있지 않게 하려는 것이다.
 - 흐리게 두고 합계에서만 빼지 않는 것은 사용자가 정했다.
 
 ### 결정 13. 메이플 ID 가 비활성화되는 저장은 확인을 받고, 새 계정을 등록하면 캐릭터 관리를 연다 (사용자 지정 2026-12-22)
@@ -306,9 +306,12 @@ ocid 의 마지막으로 알던 월드가 월드 표에서 챌린저스(`isChall
 | `features/character-manage/__tests__/world-leap.spec.ts` | 결정 10: 옛 월드가 챌린저스일 때만 묻는지, 세 결과(`confirmed` · `alreadyTracked` · `unknown`)를 조건대로 내는지 본다 |
 | `features/character-manage/__tests__/world-leap-store.spec.ts` · `app/__tests__/WorldLeapNoticeModal.test.tsx` | 결정 10: 닫기 X 로 닫은 것을 이번 실행 동안만 기억하는지, 버튼마다 목록을 바꾸고 바뀐 목록을 화면에 반영하는지, 실패하면 모달을 닫지 않는지, 두 ocid 의 연결을 남기는지 본다 |
 | `features/maple-id/__tests__/inactive.spec.ts` | 결정 11 · 12: 추적 캐릭터가 없는 메이플 ID 와 쓸 수 있는 키가 없는 메이플 ID 를 숨기는지, 메이플 ID 를 모르는 추적 캐릭터가 있으면 비활성화하지 않는지, 주인을 모르는 기록을 숨기지 않는지 본다 |
-| `features/cashbook/__tests__/records.spec.ts` · `features/boss-profit/__tests__/period-snapshot.spec.ts` · `drop-history-query.spec.ts` · `features/inventory/__tests__/load.spec.ts` · `features/trade-history/__tests__/load.spec.ts` · `features/party-appointments/__tests__/hidden-bosses.spec.ts` | 결정 12: 비활성화된 메이플 ID 의 기록이 줄과 합계에서 빠지고, 추적 캐릭터가 남은 메이플 ID 에서는 뺀 캐릭터의 기록이 남는지 본다 |
+| `features/cashbook/__tests__/records.spec.ts` · `features/boss-profit/__tests__/period-snapshot.spec.ts` · `drop-history-query.spec.ts` · `features/inventory/__tests__/load.spec.ts` · `features/trade-history/__tests__/load.spec.ts` · `features/stats/__tests__/load.spec.ts` · `features/party-appointments/__tests__/hidden-bosses.spec.ts` | 결정 12: 비활성화된 메이플 ID 의 기록이 줄과 합계에서 빠지고, 추적 캐릭터가 남은 메이플 ID 에서는 뺀 캐릭터의 기록이 남는지 본다. `period-snapshot` 은 숨은 추적 캐릭터의 드롭을 지우지 않는 것도 본다 |
+| `features/boss-profit/__tests__/use-unpriced-drop-count.spec.tsx` · `features/local-notifications/__tests__/run.spec.ts` | 결정 12: 추적 목록이 바뀌면 미입력 건수를 다시 세고 파티 스케줄 알림을 다시 맞추는지 본다 |
 | `features/character-manage/__tests__/deactivation.spec.ts` | 결정 13: 이번 저장으로 비활성화되는 메이플 ID 만 고르는지, 새 계정에서 열 메이플 ID 를 대표 레벨로 고르고 추적 캐릭터가 있으면 열지 않는지 본다 |
-| `app/settings/__tests__/SettingsCharactersScreen.test.tsx` · `SettingsAccountScreens.test.tsx` 와 웹의 `characters-host` · `account-manage-host` 테스트 | 결정 13: 확인 창의 `저장` 과 X 가 맞게 도는지, 계정을 추가하면 그 메이플 ID 로 캐릭터 관리를 여는지 본다 |
+| `app/settings/__tests__/SettingsCharactersScreen.test.tsx` · `SettingsAccountScreens.test.tsx` 와 웹의 `characters-host.test.tsx` · `nexon-redirect.test.ts` | 결정 13: 확인 창의 `저장` 과 X 가 맞게 도는지, 계정을 추가하거나 연동하면 그 메이플 ID 로 캐릭터 관리를 여는지 본다 |
+| `features/character-manage/__tests__/open-after-link.spec.ts` | 결정 13: 연동이 캐릭터 설정으로 보냈을 때는 캐릭터 관리를 열지 않는지 본다 |
+| `components/organisms/AccountSelect/__tests__/AccountSelect.test.tsx` | 결정 12: 비활성화된 메이플 ID 의 줄과 닫힌 칸에만 배지가 서고, 그 줄을 고를 수 있는지 본다 |
 | `features/server-sync/__tests__/refresh.spec.ts` | 결정 6: 받은 뒤 추적 목록이 비면 진입 단계를 다시 판정하는지 본다 |
 | `hooks/__tests__/useSelectionDraft.spec.tsx` 의 `월드 이전 교체를 초안이 이어받는다` | 결정 10: 편집 중인 초안이 교체와 빼기를 따라가는지 본다 |
 

@@ -39,6 +39,11 @@
 | `features/character-selection/store.ts` · `use-selection.ts` | 페이지마다 고른 캐릭터와 대표 표식을 갖는 스토어, 화면이 고른 캐릭터를 읽고 쓰는 훅(`useCharacterSelection`) |
 | `features/maple-id/inactive.ts` | 숨길 메이플 ID(`loadHiddenMapleIds`)와 기록이 숨는가. 비활성화된 메이플 ID 와 쓸 수 있는 키가 없는 부계정의 메이플 ID 를 함께 든다 |
 | `features/character-manage/deactivation.ts` | 이번 저장으로 비활성화되는 메이플 ID 와, 새 계정을 등록한 뒤 캐릭터 관리에서 열 메이플 ID |
+| `features/character-manage/open-after-link.ts` | 넥슨 ID 를 연동한 뒤 캐릭터 관리에서 열 메이플 ID(`linkedMapleIdToOpen`) |
+| `features/character-manage/copy.ts` | 비활성화 확인 창의 글. 앱과 웹이 함께 쓴다 |
+| `app/settings/DeactivateMapleIdModal.tsx` · 웹 `components/organisms/DeactivateMapleIdModal.tsx` | 비활성화 확인 창 |
+| `components/organisms/CharacterManage/use-reveal-account-select.ts` | 새 계정을 등록하고 왔을 때 화면 밖에 있는 드롭다운이 보이게 굴린다 |
+| 웹 `features/character-manage/open-request.ts` | 새 계정을 등록한 뒤 열 캐릭터 관리 창과 고를 메이플 ID(`useCharacterManageOpenStore`). 설정 페이지가 창을 연다 |
 | `features/character-selection/untrack.ts` | 추적 캐릭터 일부를 뺀다. 하나도 남지 않으면 진입 단계를 다시 판정한다. 부계정 삭제와 무효가 된 부계정 키가 부른다 |
 | `features/character-selection/selected-character.ts` | 고른 캐릭터가 목록에 없을 때 대신 보여 줄 캐릭터 |
 | `lib/scheduler/tracked-order.ts` | 추적 목록 저장 순서로 정렬(`orderByTracked`) |
@@ -79,7 +84,7 @@
 이고, 그 아래에 비활성화될 메이플 ID 의 줄이 선다. `저장` 은 저장하고, 오른쪽 위 X 는 저장하지 않고 고르던 목록으로 돌아간다([[ADR-028]] 결정 13).
 
 계정 관리에서 API 키를 추가하거나 넥슨 ID 를 연동하면 그 계정의 메이플 ID 를 고른 채 이 화면이 열린다. 메이플 ID 가 여럿이면 대표 캐릭터의
-레벨이 가장 높은 것이다.
+레벨이 가장 높은 것이다. 웹은 메이플 ID 를 주소에 싣지 않고 스토어에 맡긴다. 주소는 방문 기록과 서버 로그에 남기 때문이다.
 
 두 층은 각각 테두리 없는 카드 하나에 담고, 행과 메이플 ID 드롭다운은 그 안의 `card-inset` 칸이다. 대표 별과
 `✕` 는 각자 40×44 누름 상자로 붙어 서서, 별을 누르려다 `✕` 가 눌리지 않는다. 이유는 [[ADR-029]] 결정 4 · 13 에 있다.

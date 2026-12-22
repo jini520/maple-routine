@@ -29,7 +29,7 @@ core 소스(`packages/core/`)
 | `features/manual-completion/query.ts` | 직접 완료를 연 보스 쿼리 `manualCompletion()`. `BossProfitBossRow` 가 `useManualCompletionBosses` 로 단추를 세울지 가른다. 화면 포커스 · 앱 복귀마다 다시 받는다 |
 | `features/boss-profit/period-query.ts` | 기간 쿼리 `bossProfitPeriod(tab, periodKey)` · 앞뒤 기간 미리 읽기 · 이번 주 예열 |
 | `features/boss-profit/period-snapshot.ts` | 한 기간의 스냅샷. 지금 기간은 스케줄 쿼리 캐시에서, 지난 기간은 기록에서 만든다 |
-| `features/boss-profit/round-record.ts` | 스케줄 회차 안의 자동 기록 · 월드 리프 중복 정리 · 고아 드롭 정리 |
+| `features/boss-profit/round-record.ts` | 스케줄 회차 안의 자동 기록 · 월드 리프 중복 정리 · 고아 드롭 정리. 숨은 메이플 ID 의 캐릭터는 줄이 서지 않으므로 그 드롭을 고아로 보지 않는다 |
 | `features/boss-profit/round-view.ts` | 회차의 실패 · 캐시로 채운 캐릭터를 배지와 토스트로 |
 | `features/boss-profit/rows.ts` | 행 만들기 · 기록 합치기 · 탭별로 자르기 |
 | `features/boss-profit/auto-record.ts` | 자동 기록과 처치 난이도 드롭 이관 |
@@ -40,7 +40,7 @@ core 소스(`packages/core/`)
 | `features/boss-profit/period-cache.ts` | 보스 기록 · 드롭 기록의 판 묶음(`bossRecordsStamp`). 아이템 가격 화면과 미입력 건수가 본다 |
 | `features/boss-profit/monthly-crystals.ts` | 주간 탭 칩의 그 달 월간 결정석 누적 |
 | `features/boss-profit/crystal-limit-judge.ts` | 주간 결정석 판매 한도를 넘긴 처치를 판정해 수익 건에 적는다(`judgeCrystalLimit`) |
-| `features/boss-profit/use-unpriced-drop-count.ts` | 버튼 배지의 미입력 건수 |
+| `features/boss-profit/use-unpriced-drop-count.ts` | 버튼 배지의 미입력 건수. 기록이나 추적 목록이 바뀌면 다시 센다 |
 | `features/boss-profit/use-period-error-toast.ts` | 기간 읽기 실패 토스트 |
 | `lib/boss/boss-profit-period.ts` | 기간 키 · 기간 이름 · 조회 가능 범위 · 기간 상태 판정 |
 | `lib/boss/monthly-boss-week.ts` | 월간 보스가 들어가는 주 |
