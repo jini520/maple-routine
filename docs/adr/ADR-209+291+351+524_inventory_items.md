@@ -1,7 +1,7 @@
 # ADR-209+291+351+524 인벤토리
 
 > 🟢 유효
-> 관련 소스: `navigation/bar-groups.ts` · `storage/income.ts`(`getFragmentStorage` · `getHuntFragmentHoldings` · `getHuntCoreHoldings`) · `features/inventory/hunt-owners.ts` · `lib/cashbook/hexa-matrix.ts`(`allocateHexaStorage`) · `lib/character-order.ts`(`pickRepresentativeCharacter`) · `storage/sqlite/cashbook-tables.ts` · `storage/inventory.ts` · `storage/cache-data.ts` · `app/inventory/InventorySaleSheet.tsx` · `app/inventory/InventoryTabs.tsx` · 이슈 #911 · #912
+> 관련 소스: `navigation/bar-groups.ts` · `storage/income.ts`(`getFragmentStorage` · `getHuntFragmentHoldings` · `getHuntCoreHoldings`) · `features/inventory/hunt-owners.ts` · `features/inventory/owner-face.ts`(`holderFaceOcid`) · `lib/cashbook/hexa-matrix.ts`(`allocateHexaStorage`) · `lib/character-order.ts`(`pickRepresentativeCharacter`) · `storage/sqlite/cashbook-tables.ts` · `storage/inventory.ts` · `storage/cache-data.ts` · `app/inventory/InventorySaleSheet.tsx` · `app/inventory/InventoryTabs.tsx` · 이슈 #911 · #912
 
 ## 배경
 

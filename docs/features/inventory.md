@@ -13,8 +13,8 @@ core 소스(`packages/core/`)
 |---|---|
 | `features/inventory/load.ts` | 칸 · 칸 얼굴 · 넣은 아이템의 주인 글자, 넣기의 메이플 ID · 월드 보기 |
 | `features/inventory/cells.ts` | 칸 세우기 · 차례 · 칸 메뉴 글자 · 종류 탭과 탭의 칸 거르기 |
-| `features/inventory/owner-face.ts` | 넣은 아이템 칸과 사냥 칸의 얼굴 고르기 |
-| `features/inventory/hunt-owners.ts` | 캐릭터마다의 사냥 조각 · 코어 보유를 메이플 ID · 월드마다 더하기. 칸의 얼굴과 판매 시트에 넘길 캐릭터도 정한다 |
+| `features/inventory/owner-face.ts` | 넣은 아이템 칸과 사냥 칸의 얼굴 고르기. 캐릭터 관리에서 뺀 캐릭터의 드롭 · 보유는 그 메이플 ID · 월드의 대표 캐릭터로 고른다 |
+| `features/inventory/hunt-owners.ts` | 캐릭터마다의 사냥 조각 · 코어 보유를 메이플 ID · 월드마다 더하기. 칸의 얼굴과 판매 시트에 넘길 캐릭터, 대표 캐릭터 줄이 함께 셀 뺀 캐릭터도 정한다 |
 | `features/inventory/query.ts` | 격자 쿼리. 드롭 · 가계부 · 인벤토리 표의 판이 오르면 다시 읽는다 |
 | `features/inventory/actions.ts` | 판매 · 기록 안함 · 넣기 · 수정 · 삭제 |
 | `features/inventory/sale-form.ts` · `edit-form.ts` · `add-form.ts` | 판매 · 수정 · 넣기의 값과 저장할 기록. 앱 시트와 웹 창이 같이 쓴다. 넣기 폼은 메이플 ID · 월드 보기를 받고, 보기는 `useInventoryOwners` 가 읽는다 |
