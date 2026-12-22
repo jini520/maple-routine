@@ -63,7 +63,6 @@ jest.mock('@maple-routine/core/features/boss-profit/period-query', () => ({ useB
 jest.mock('@maple-routine/core/features/boss-profit/round-view', () => ({ useBossProfitRound: jest.fn() }))
 jest.mock('@maple-routine/core/features/boss-profit/drop-history-query', () => ({
   useDropHistory: jest.fn(),
-  usableDropGroups: jest.requireActual('@maple-routine/core/features/boss-profit/drop-history-query').usableDropGroups,
 }))
 jest.mock('@maple-routine/core/features/cashbook/ledger-query', () => ({ useLedgerDays: jest.fn() }))
 jest.mock('../../../hooks/useRefetchStaleOnFocus', () => ({ useRefetchStaleOnFocus: jest.fn() }))

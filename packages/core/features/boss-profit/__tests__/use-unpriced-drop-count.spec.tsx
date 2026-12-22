@@ -47,6 +47,7 @@ jest.mock('../../character-profile/resolve', () => ({
 
 const getBossDropRecordsMock = jest.requireMock('../../../storage/boss-drops').getBossDropRecords as jest.Mock
 
+import { signOutAuth } from '../../../storage/api-key'
 import { queryClient } from '../../query/client'
 import { queryKeys } from '../../query/keys'
 import { useDropPriceStore } from '../drop-price-store'
@@ -147,6 +148,19 @@ describe('useUnpricedDropCount', () => {
     getBossDropRecordsMock.mockResolvedValue([record(0)])
     await act(async () => {
       queryClient.setQueryData(queryKeys.trackedOcids(), ['ocid-1', 'ocid-2'])
+    })
+
+    await waitFor(() => expect(result.current).toBe(1))
+  })
+
+  // 부계정 키가 무효가 되면 그 메이플 ID 의 드롭이 숨는다. 추적 목록과 기록의 판은 그대로다.
+  it('인증 수단이 바뀌면 다시 센다', async () => {
+    const { result } = await renderHook(() => useUnpricedDropCount(PERIOD), { wrapper })
+    await waitFor(() => expect(result.current).toBe(2))
+
+    getBossDropRecordsMock.mockResolvedValue([record(0)])
+    await act(async () => {
+      await signOutAuth()
     })
 
     await waitFor(() => expect(result.current).toBe(1))

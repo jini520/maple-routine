@@ -1,8 +1,9 @@
 import { useCallback, useRef } from 'react'
-import { useWindowDimensions, type ScrollView, type View } from 'react-native'
+import type { ScrollView, View } from 'react-native'
 import { runOnJS, useAnimatedReaction, type AnimatedRef, type SharedValue } from 'react-native-reanimated'
 
 import { useTopSafeAreaPx } from '../../../lib/safe-area'
+import { useScreenLayout } from '../../../lib/screen-layout'
 
 /** 드롭다운 줄과 고정된 저장 바의 높이. 구분자 칸이 이보다 화면 아래에 가까우면 드롭다운이 가려진다. */
 const HIDDEN_BELOW_PX = 200
@@ -24,19 +25,19 @@ export function useRevealAccountSelect(input: {
   const { enabled, scrollableRef, headerHeight, separatorTop } = input
   const bodyRef = useRef<View>(null)
   const revealed = useRef(false)
-  const { height } = useWindowDimensions()
+  const { windowHeightPx } = useScreenLayout()
   const topSafeAreaPx = useTopSafeAreaPx()
 
   const reveal = useCallback(
     (offset: number) => {
       bodyRef.current?.measureInWindow((_x, bodyY) => {
         const top = bodyY + offset
-        if (revealed.current || top < height - HIDDEN_BELOW_PX) return
+        if (revealed.current || top < windowHeightPx - HIDDEN_BELOW_PX) return
         revealed.current = true
         scrollableRef.current?.scrollTo({ y: top - topSafeAreaPx - TOP_GAP_PX, animated: true })
       })
     },
-    [height, scrollableRef, topSafeAreaPx],
+    [windowHeightPx, scrollableRef, topSafeAreaPx],
   )
 
   useAnimatedReaction(

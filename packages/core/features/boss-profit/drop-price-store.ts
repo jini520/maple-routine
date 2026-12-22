@@ -59,6 +59,7 @@ import type { BossCycle } from '../../types'
 import { resolveDisplayProfiles } from '../character-profile/resolve'
 import { loadHiddenMapleIds } from '../maple-id/inactive'
 import { readTrackedOcidsSync } from '../schedule-sync/read-schedule'
+import { getAuthMethodsRevision } from '../../storage/api-key'
 import { getTrackedCharacterOcids } from '../../storage/character-selection'
 import type { BossDifficulty } from '../../types'
 import type { RecordedDrop } from '../../types/drops'
@@ -213,9 +214,9 @@ interface WindowEntry {
  */
 const windowCache = new Map<string, WindowEntry>()
 
-/** 창의 판. 기록의 판에 추적 목록을 더했다. 추적 목록이 바뀌면 숨는 메이플 ID 가 바뀐다 */
+/** 창의 판. 기록의 판에 추적 목록과 인증 수단의 판을 더했다. 둘 중 하나가 바뀌면 숨는 메이플 ID 가 바뀐다 */
 function dropWindowStamp(): string {
-  return `${bossRecordsStamp()}|${(readTrackedOcidsSync() ?? []).join(',')}`
+  return `${bossRecordsStamp()}|${getAuthMethodsRevision()}|${(readTrackedOcidsSync() ?? []).join(',')}`
 }
 
 function readWindowCache(periodKey: string, stamp: string): DropPriceGroup[] | null {
