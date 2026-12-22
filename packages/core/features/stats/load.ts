@@ -5,6 +5,7 @@
  * 무효화되므로 여기서 판을 견주지 않는다.
  */
 import { withSqliteFallback } from '../boss-profit/sqlite-guards'
+import { loadHiddenMapleIds } from '../maple-id/inactive'
 import { getFragmentMoves } from '../../storage/income'
 import type { StoredFragmentMove } from '../../storage/fragment-ledger'
 import { getStatsCumulativeStart, setStatsCumulativeStart } from '../../storage/stats-cumulative-start'
@@ -51,7 +52,8 @@ export async function saveCumulativeStart(dateKey: string): Promise<void> {
   await setStatsCumulativeStart(dateKey).catch(() => undefined)
 }
 
-/** 모든 캐릭터의 조각 장부. 날짜별 줄과 같이 읽지 못하면 빈 장부다. */
-export function loadFragmentMoves(): Promise<StoredFragmentMove[]> {
-  return withSqliteFallback(getFragmentMoves(), [])
+/** 숨은 메이플 ID 를 뺀 모든 캐릭터의 조각 장부. 날짜별 줄과 같이 읽지 못하면 빈 장부다. */
+export async function loadFragmentMoves(): Promise<StoredFragmentMove[]> {
+  const [moves, hidden] = await Promise.all([withSqliteFallback(getFragmentMoves(), []), loadHiddenMapleIds()])
+  return moves.filter((move) => !hidden.ocids.has(move.ocid))
 }

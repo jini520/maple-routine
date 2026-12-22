@@ -13,7 +13,13 @@ jest.mock('../../../storage/stats-cumulative-start', () => ({
   setStatsCumulativeStart: jest.fn().mockResolvedValue(undefined),
 }))
 
-import { loadCumulativeStart, loadStatsImages } from '../load'
+jest.mock('../../../storage/income', () => ({ getFragmentMoves: jest.fn() }))
+jest.mock('../../maple-id/inactive', () => ({ loadHiddenMapleIds: jest.fn() }))
+
+import { loadCumulativeStart, loadFragmentMoves, loadStatsImages } from '../load'
+
+const { getFragmentMoves } = jest.requireMock('../../../storage/income') as Record<string, jest.Mock>
+const { loadHiddenMapleIds } = jest.requireMock('../../maple-id/inactive') as Record<string, jest.Mock>
 
 describe('loadStatsImages', () => {
   // 과거 주는 보스 기록이 날짜를 몰라 빠지면 이름만 든 강화 줄이 남는다. 그 줄도 이름으로 그림을 찾는다.
@@ -37,5 +43,17 @@ describe('loadCumulativeStart', () => {
   // 못 읽으면 처음부터 더한다. 통계 화면이 설정 하나 때문에 죽을 일은 아니다.
   it('읽기에 실패하면 null 이다', async () => {
     expect(await loadCumulativeStart()).toBeNull()
+  })
+})
+
+describe('loadFragmentMoves', () => {
+  it('숨은 메이플 ID 의 캐릭터가 얻고 쓴 조각은 뺀다', async () => {
+    getFragmentMoves.mockResolvedValue([
+      { entryId: 'a', ocid: 'ocid-1' },
+      { entryId: 'b', ocid: 'ocid-idle' },
+    ])
+    loadHiddenMapleIds.mockResolvedValue({ mapleIds: new Set(['maple-idle']), ocids: new Map([['ocid-idle', 'maple-idle']]) })
+
+    expect((await loadFragmentMoves()).map((move) => move.entryId)).toEqual(['a'])
   })
 })

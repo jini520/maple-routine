@@ -6,6 +6,7 @@
  */
 import type { ReactNode } from 'react'
 
+import { summarizeAccount } from '@maple-routine/core/features/character-manage/derivations'
 import type { ManagedAccount } from '@maple-routine/core/features/account-manage/accounts'
 import { dataStartChoiceRange, historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
@@ -51,6 +52,7 @@ import {
   type SettingsAccountsScene,
 } from '../screens/settings/SettingsAccountsScreen'
 import { SettingsBarOrderScreen } from '../screens/settings/SettingsBarOrderScreen'
+import { DeactivateMapleIdModal } from '../screens/settings/DeactivateMapleIdModal'
 import { CharacterSaveProgress, SettingsCharactersScreen, type SettingsCharactersScene } from '../screens/settings/SettingsCharactersScreen'
 import { SettingsLinkRow } from '../screens/settings/SettingsLinkRow'
 import { MvpGradeDeleteNotice, SettingsMvpGradeHistoryScreen } from '../screens/settings/SettingsMvpGradeHistoryScreen'
@@ -183,6 +185,24 @@ const CHARACTERS: SettingsCharactersScene = {
   selectedOcids: DEMO_CHARACTERS.map((character) => character.ocid),
   representativeOcid: ADELE.ocid,
   selectedAccountId: DEMO_MAPLE_ID,
+}
+
+/** 둘째 메이플 ID 의 캐릭터를 모두 뺀 값. 저장하면 그 메이플 ID 가 비활성화된다 */
+const SECOND_REMOVED: SettingsCharactersScene = {
+  ...CHARACTERS,
+  selectedOcids: DEMO_CHARACTERS.filter((character) => character.mapleId === DEMO_MAPLE_ID).map((character) => character.ocid),
+  selectedAccountId: DEMO_SECOND_MAPLE_ID,
+  isDirty: true,
+}
+
+const SECOND_CHARACTERS = DEMO_CHARACTERS.filter((character) => character.mapleId === DEMO_SECOND_MAPLE_ID)
+
+/** 둘째 메이플 ID 를 비활성화할지 묻는 창 */
+function DeactivateSecond(): React.JSX.Element | null {
+  const summary = summarizeAccount({ accountId: DEMO_SECOND_MAPLE_ID, characters: SECOND_CHARACTERS })
+  if (summary === null) return null
+  const face = SECOND_CHARACTERS.find((character) => character.ocid === summary.representative.ocid)?.imageUrl ?? null
+  return <DeactivateMapleIdModal accounts={[summary]} portraitByAccountId={{ [DEMO_SECOND_MAPLE_ID]: face }} onSave={noop} onClose={noop} />
 }
 
 /** 등급 기록 고치기 시트 · 등급 기록 삭제 창의 기록. 11월 27일부터 골드다 */
@@ -344,6 +364,7 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('TaskHost · 진행 · 자동 수수료 다시 계산', 399, () => <TaskHost scene={RECALC_FEE_PROGRESS} />),
   layer('TaskHost · 이어서 진행', 366, () => <TaskHost scene={RESUME} />),
   layer('SettingsCharactersScreen · TaskProgressModal · 저장 중', 213, () => <CharacterSaveProgress completed={4} total={9} />),
+  layer('DeactivateMapleIdModal', 356, () => <DeactivateSecond />),
   layer('GradeChangeSheet', 278, () => (
     <GradeChangeSheet history={BLACK_SINCE_JUNE} todayDateKey="2026-11-30" onSave={noopAsync} onClose={noop} />
   )),
@@ -413,6 +434,13 @@ export const page: CanvasPage = {
           aboutScene('계정 삭제 물음', { ...ABOUT, overlay: 'deleteAccount' }),
           stackScene('API 키 삭제 물음', () => <SettingsAccountDetailScreen scene={{ account: SUB_KEY_ACCOUNT, overlay: 'deleteKey' }} />),
           stackScene('계정 한도 안내', () => <SettingsAccountsScreen scene={{ ...ACCOUNTS, overlay: 'limit' }} />),
+          stackScene('캐릭터 관리 · 비활성화된 메이플 ID', () => <SettingsCharactersScreen scene={{ ...SECOND_REMOVED, isDirty: false }} />),
+          stackScene('메이플 ID 비활성화 물음', () => (
+            <>
+              <SettingsCharactersScreen scene={SECOND_REMOVED} />
+              <DeactivateSecond />
+            </>
+          )),
           tabScene('문의 · 버그 제보', 'top', <ContactModal onClose={noop} />),
           stackScene('스케줄 관리 방법', () => <AppSettingsAtTheme overlay="tracking-mode" />),
           stackScene('설정 · 맨 아래', () => <AppSettingsAtTheme />, 'bottom'),

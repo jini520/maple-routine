@@ -8,11 +8,13 @@
  */
 import { bumpBossDropRecordsRevision } from '../../storage/boss-drops'
 import { bumpBossProfitRecordsRevision } from '../../storage/boss-profit'
+import { getTrackedCharacterOcids } from '../../storage/character-selection'
 import { bumpEnhancementTotalsRevision } from '../../storage/enhancement-totals'
 import { bumpIncomeRecordsRevision } from '../../storage/income'
 import { bumpInventoryItemsRevision } from '../../storage/inventory'
 import type { ServerSyncTable } from '../../storage/server-sync-queue'
 import { bumpSpendRecordsRevision } from '../../storage/spend'
+import { useAppEntryStore } from '../app-entry/store'
 import { useBarOrderStore } from '../bar-order/store'
 import { useBossProfitCalculatorStore } from '../boss-profit-calculator/store'
 import { useBossSchedulerStore } from '../boss-scheduler/store'
@@ -44,6 +46,12 @@ function bumpRecordTables(tables: ReadonlySet<ServerSyncTable>): void {
   if (tables.has('enhancementTotals') || tables.has('enhancementSettledDays')) bumpEnhancementTotalsRevision()
 }
 
+/** 받은 추적 목록이 비면 진입 단계를 다시 판정해 캐릭터 설정으로 보낸다. 로그인 뒤 받기는 앱을 열기 전이라 로그인이 단계를 정한다. */
+async function leaveIfNothingTracked(): Promise<void> {
+  if (useAppEntryStore.getState().stage !== 'ready') return
+  if (((await getTrackedCharacterOcids()) ?? []).length === 0) await useAppEntryStore.getState().resolveFromStorage()
+}
+
 /**
  * 표를 읽는 화면을 다시 읽게 한다. 기다리지 않는다. 스토어의 다시 읽기는 실패해도 그 화면이 다음에 열릴 때 다시 읽는다.
  *
@@ -68,6 +76,7 @@ export function refreshAfterServerSync(tables: ReadonlySet<ServerSyncTable>): vo
   if (has('trackedCharacters')) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.trackedOcids() })
     void useCharacterSelectionStore.getState().reloadRepresentative().catch(ignore)
+    void leaveIfNothingTracked().catch(ignore)
   }
   if (has('accountSettings')) {
     void useTrackingModeStore.getState().restoreFromStorage().catch(ignore)

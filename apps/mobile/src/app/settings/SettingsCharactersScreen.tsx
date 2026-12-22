@@ -37,18 +37,23 @@ import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { SettingsActionBar } from './SettingsActionBar'
 import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
+import type { CharactersParams } from '../../navigation/routes'
+import { DeactivateMapleIdModal } from './DeactivateMapleIdModal'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 
-export function SettingsCharactersScreen(): React.JSX.Element {
+export function SettingsCharactersScreen(props: { route?: { params?: CharactersParams } }): React.JSX.Element {
   const faq = useFaqSheet('settings-characters')
   const setRepresentative = useCharacterSelectionStore((state) => state.setRepresentative)
   const navigation = useSettingsNavigation()
-  const manage = useCharacterManage()
+  const newMapleId = props.route?.params?.mapleId ?? null
+  const manage = useCharacterManage(newMapleId)
   // 끌어서 순서를 바꾸는 동안 화면 가장자리에서 자동으로 굴러간다. 이 화면에는 고정 영역이
   // 없어 굴릴 것이 페이지 자신뿐이고, 그래서 그 ref 는 스크롤 뷰를 가진 화면의 것이다.
   // 컨트롤러에 실으면 그 객체가 ref 를 품어 읽는 자리마다 `react-hooks/refs` 에 걸린다.
   const scrollableRef = useAnimatedRef<ScrollView>()
   const [saveProgress, setSaveProgress] = useState<{ completed: number; total: number } | null>(null)
+  /** 저장하면 비활성화되는 메이플 ID 가 있어 확인을 받는 중 */
+  const [confirming, setConfirming] = useState(false)
   // 고정 바가 덮는 높이. 잰 값이 오기 전에는 0이라 마지막 행이 한 프레임 가려질 수 있지만, 그
   // 프레임은 바가 그려지는 바로 그 프레임이라 사용자가 스크롤을 시작하기 전이다.
   const [actionBarHeightPx, setActionBarHeightPx] = useState(0)
@@ -105,7 +110,7 @@ export function SettingsCharactersScreen(): React.JSX.Element {
         >
           {/* 이 자리의 401·429 는 곧 키 입력 화면으로 옮겨간다(위 `useApiKeyNotice`). 그래서
               실패 문구도 그렇게 말하는 피커 어휘다. */}
-          <CharacterManageBody manage={manage} scrollableRef={scrollableRef} place="picker" />
+          <CharacterManageBody manage={manage} scrollableRef={scrollableRef} place="picker" revealsAccountSelect={newMapleId !== null} />
         </View>
       </ScreenScroll>
 
@@ -113,7 +118,8 @@ export function SettingsCharactersScreen(): React.JSX.Element {
         <Button
           variant="primary"
           onPress={() => {
-            void handleSave()
+            if (manage.deactivatedBySave.length > 0) setConfirming(true)
+            else void handleSave()
           }}
           disabled={isSaveDisabled}
           // CSS 의사 클래스가 없어 `disabled` 프롭과 이어지지
@@ -124,6 +130,17 @@ export function SettingsCharactersScreen(): React.JSX.Element {
         </Button>
       </SettingsActionBar>
 
+      {confirming && (
+        <DeactivateMapleIdModal
+          accounts={manage.accounts.filter((account) => manage.deactivatedBySave.includes(account.accountId))}
+          portraitByAccountId={manage.portraitByAccountId}
+          onSave={() => {
+            setConfirming(false)
+            void handleSave()
+          }}
+          onClose={() => setConfirming(false)}
+        />
+      )}
       {saveProgress !== null && (
         <TaskProgressModal
           icon={UsersIcon}

@@ -67,9 +67,9 @@ jest.mock('../remembered-levels', () => ({
   rememberAfterSave: jest.fn(),
   rememberAfterEdit: jest.fn(),
 }))
-jest.mock('../../server-sync/keyless', () => ({
-  ...jest.requireActual('../../server-sync/keyless'),
-  loadKeyLostScope: jest.fn(),
+jest.mock('../../maple-id/inactive', () => ({
+  ...jest.requireActual('../../maple-id/inactive'),
+  loadHiddenMapleIds: jest.fn(),
 }))
 
 const income = jest.requireMock('../../../storage/income') as Record<string, jest.Mock>
@@ -91,7 +91,7 @@ const characterAccounts = jest.requireMock('../../../storage/character-accounts'
 const hexaChecks = jest.requireMock('../../../storage/hexa-storage-checks') as Record<string, jest.Mock>
 const mvp = jest.requireMock('../../../lib/mvp/starforce') as Record<string, jest.Mock>
 const accountNames = jest.requireMock('../account-names') as Record<string, jest.Mock>
-const keyless = jest.requireMock('../../server-sync/keyless') as Record<string, jest.Mock>
+const inactive = jest.requireMock('../../maple-id/inactive') as Record<string, jest.Mock>
 const remembered = jest.requireMock('../remembered-levels') as Record<string, jest.Mock>
 
 const 지금 = new Date('2026-08-23T05:00:00.000Z')
@@ -119,7 +119,7 @@ beforeEach(() => {
   legacyTotals.ensureEnhancementTotals.mockResolvedValue(undefined)
   mvpGrades.getMvpGradeHistories.mockResolvedValue(new Map())
   characterAccounts.getCharacterAccountSightings.mockResolvedValue([])
-  keyless.loadKeyLostScope.mockResolvedValue({ mapleIds: new Set(), ocids: new Map() })
+  inactive.loadHiddenMapleIds.mockResolvedValue({ mapleIds: new Set(), ocids: new Map() })
   mvp.starforceMvpDiscountOf.mockReturnValue(0)
   lastHunts.getLastHunts.mockResolvedValue({})
   income.getIncomeMonthRows.mockResolvedValue([])
@@ -698,26 +698,25 @@ describe('칸 금액', () => {
     expect(await 칸금액('2026-08-01', '2026-08-31')).toEqual({})
   })
 
-  it('키가 없는 부계정의 기록은 그 메이플 ID 를 달고 칸 금액에서 빠진다', async () => {
-    keyless.loadKeyLostScope.mockResolvedValue({ mapleIds: new Set(['maple-sub']), ocids: new Map([['ocid-sub', 'maple-sub']]) })
+  // 관리하지 않는 메이플 ID 의 기록이 줄이나 합계에 하나라도 남으면 가계부와 통계의 합이 사용자가 아는 금액과 어긋난다.
+  it('숨은 메이플 ID 의 기록은 손입력도 자동 줄도 서지 않고 칸 금액에서 빠진다', async () => {
+    inactive.loadHiddenMapleIds.mockResolvedValue({ mapleIds: new Set(['maple-idle']), ocids: new Map([['ocid-idle', 'maple-idle']]) })
+    bossProfit.getRecordedCharacterOcids.mockResolvedValue(['ocid-1', 'ocid-idle'])
     income.getIncomeRecordsBetween.mockResolvedValue([
       { ...수입, id: 'a', recordedAt: '' },
-      { ...수입, id: 'b', recordedAt: '', ocid: 'ocid-sub', mesoAmount: 543_000_000 },
-      { ...수입, id: 'c', recordedAt: '', accountId: 'maple-sub', mesoAmount: 7_000_000 },
+      { ...수입, id: 'b', recordedAt: '', ocid: 'ocid-idle', mesoAmount: 543_000_000 },
+      { ...수입, id: 'c', recordedAt: '', accountId: 'maple-idle', mesoAmount: 7_000_000 },
     ])
+    spend.getSpendRecordsBetween.mockResolvedValue([{ ...메포지출, id: 'd', recordedAt: '', ocid: 'ocid-idle' }])
+    enhancementTotals.loadEnhancementTotals.mockResolvedValue([합계({ ocid: 'ocid-idle' })])
 
     const days = await loadDayRecords('2026-08-23')
     const amounts = await 칸금액('2026-08-01', '2026-08-31')
 
-    expect(days.map((entry) => entry.keyLostMapleId).sort()).toEqual(['maple-sub', 'maple-sub', undefined])
+    expect(days.map((entry) => (entry.kind === 'income' ? entry.record.id : entry.kind))).toEqual(['a'])
     expect(amounts['2026-08-23']).toEqual({ incomeMeso: 1_200_000_000, expenseMeso: 0 })
-  })
-
-  it('키가 없는 부계정을 가를 수 없으면 모든 기록을 합계에 넣는다', async () => {
-    keyless.loadKeyLostScope.mockRejectedValue(new Error('auth'))
-    income.getIncomeRecordsBetween.mockResolvedValue([{ ...수입, id: 'a', recordedAt: '', ocid: 'ocid-sub' }])
-
-    expect((await 칸금액('2026-08-01', '2026-08-31'))['2026-08-23']?.incomeMeso).toBe(1_200_000_000)
+    // 결정석과 판매 줄은 읽는 캐릭터에서 빠진다.
+    expect(bossProfit.getDatedBossProfitRecords.mock.calls.every(([ocids]) => !(ocids as string[]).includes('ocid-idle'))).toBe(true)
   })
 
   it('범위를 두 어댑터에 그대로 넘긴다', async () => {

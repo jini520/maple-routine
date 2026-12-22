@@ -8,7 +8,7 @@ import { getPartyAlarmEnabled } from '../../storage/party-appointment-settings'
 import { getPartyAppointments } from '../../storage/party-appointments'
 import type { PartyAppointment } from '../../types/party-appointment'
 import { notificationId, type PlannedNotification } from '../local-notifications/reconcile'
-import { EMPTY_KEY_LOST_SCOPE, loadKeyLostScope } from '../server-sync/keyless'
+import { loadHiddenMapleIds } from '../maple-id/inactive'
 import { hiddenOcidOf, visibleAppointments } from './hidden-bosses'
 import { notificationText } from './notification-text'
 import { occurrencesInWeek } from './occurrences'
@@ -63,14 +63,11 @@ async function characterNames(appointments: readonly PartyAppointment[]): Promis
 }
 
 /**
- * `파티 스케줄 알림` 이 꺼져 있으면 빈 계획이다. 이 기기에 키가 없는 부계정 캐릭터의 보스는 알리지 않고, 문구도 남은 보스로 짓는다.
+ * `파티 스케줄 알림` 이 꺼져 있으면 빈 계획이다. 숨은 메이플 ID 의 캐릭터의 보스는 알리지 않고, 문구도 남은 보스로 짓는다.
  */
 export async function planPartyAppointmentKind(now: Date): Promise<PlannedNotification[]> {
   if (!(await getPartyAlarmEnabled())) return []
-  const [stored, scope] = await Promise.all([
-    getPartyAppointments(),
-    loadKeyLostScope().catch(() => EMPTY_KEY_LOST_SCOPE),
-  ])
+  const [stored, scope] = await Promise.all([getPartyAppointments(), loadHiddenMapleIds()])
   const appointments = visibleAppointments(stored, hiddenOcidOf(scope))
   return planPartyNotifications(appointments, await characterNames(appointments), now)
 }

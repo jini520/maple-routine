@@ -1,7 +1,7 @@
 /**
  * 가계부의 날짜별 줄을 드는 쿼리. today 의 이번 주 수입 · 가계부의 달 · 통계의 전 기간이 범위만 달리 같은 열쇠를 쓴다.
  *
- * 기기 DB 읽기라 저장하지 않고 신선함도 재지 않는다. 읽는 표 다섯의 판이 오르면 무효화된다(`features/query/invalidation.ts`).
+ * 기기 DB 읽기라 저장하지 않고 신선함도 재지 않는다. 읽는 표의 판이 오르거나 추적 목록이 바뀌면 무효화된다(`features/query/invalidation.ts`).
  * 그래서 화면은 판을 견주지 않는다. 다른 화면이 기록을 쓰면 보고 있는 화면은 그 자리에서, 아닌 화면은 다시 보일 때 읽는다.
  */
 import { queryOptions, useQuery } from '@tanstack/react-query'
@@ -12,7 +12,7 @@ import { loadMonthDays, type DayRecord } from './records'
 import { useQuerySubscribed } from '../query/subscription'
 
 /**
- * 이 쿼리가 읽는 표. 보스 결정석 · 드롭 판매 · 수입 · 지출 · 강화 지출이 한 줄 묶음에 든다. 인증 수단은 키 없는 부계정의 기록을 가른다.
+ * 이 쿼리가 읽는 표. 보스 결정석 · 드롭 판매 · 수입 · 지출 · 강화 지출이 한 줄 묶음에 든다. 인증 수단은 숨는 메이플 ID 를 가른다.
  */
 export const LEDGER_TABLES: readonly RecordTable[] = [
   'auth_methods',
@@ -36,7 +36,7 @@ export function ledgerDaysOptions(from: string, to: string) {
     queryKey: queryKeys.ledgerDays(from, to),
     queryFn: () => loadMonthDays(from, to),
     staleTime: Number.POSITIVE_INFINITY,
-    meta: { tables: LEDGER_TABLES },
+    meta: { tables: LEDGER_TABLES, dependsOn: ['tracked-ocids'] },
   })
 }
 

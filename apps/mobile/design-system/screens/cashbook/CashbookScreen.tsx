@@ -336,10 +336,9 @@ export function DayRecordRow(props: { entry: DayRecord; expanded: boolean }): Re
   const { entry } = props
   const facts = dayRowFacts(entry)
   const rowKey = facts.key
-  const keyLost = facts.keyLostMapleId !== null
   const isOpen = props.expanded && facts.expandable
   return (
-    <View testID={`cashbook-row-card-${rowKey}`} className={`rounded-[14px] bg-surface${keyLost ? ' opacity-40' : ''}`}>
+    <View testID={`cashbook-row-card-${rowKey}`} className="rounded-[14px] bg-surface">
       <RowHeader
         rowKey={rowKey}
         card={facts.card}

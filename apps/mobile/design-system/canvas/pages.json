@@ -5,7 +5,6 @@
       "owns": [
         "today/",
         "UpdatePromptModal.tsx",
-        "KeyLostRecordModal.tsx",
         "WorldLeapNoticeModal.tsx",
         "SettlementBanner.tsx",
         "NexonMaintenanceBanner.tsx",

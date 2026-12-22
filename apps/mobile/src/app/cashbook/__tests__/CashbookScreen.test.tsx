@@ -98,15 +98,6 @@ jest.mock('../../../hooks/useScreenNavigation', () => ({
 const mockRunAfterTransition = jest.fn((task: () => void) => task())
 jest.mock('../../../hooks/useRunAfterTransition', () => ({ useRunAfterTransition: () => mockRunAfterTransition }))
 // 드롭의 가격 입력 카드는 인벤토리 · 가격 입력 화면과 같은 카드라 그 테스트가 본다. 여기서는 무엇을 열었나만 본다.
-jest.mock('@maple-routine/core/features/server-sync/discard', () => ({
-  ...jest.requireActual('@maple-routine/core/features/server-sync/discard'),
-  discardKeyLostMapleId: jest.fn(),
-}))
-jest.mock('@maple-routine/core/features/server-sync/keyless', () => ({
-  ...jest.requireActual('@maple-routine/core/features/server-sync/keyless'),
-  loadKeyRegisterTarget: jest.fn(),
-}))
-
 jest.mock('../open-drop-price-card', () => ({ openDropPriceCardOf: jest.fn(async () => undefined) }))
 
 // 시트 껍데기는 `BossDropSheet.test.tsx` 와 같은 방식으로 세운다.
@@ -137,7 +128,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
-import { useAccountManageOpenStore } from '@maple-routine/core/features/account-manage/open-request'
 import { CoreShortageError, FragmentShortageError } from '@maple-routine/core/storage/fragment-ledger'
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
@@ -148,8 +138,6 @@ import { setHapticsPort } from '@maple-routine/core/native/ports'
 import { BOSS_SLOT_GAP_PX, BOSS_SLOT_PX, CashbookScreen } from '../CashbookScreen'
 
 const records = jest.requireMock('@maple-routine/core/features/cashbook/records') as Record<string, jest.Mock>
-const discard = jest.requireMock('@maple-routine/core/features/server-sync/discard') as Record<string, jest.Mock>
-const keyless = jest.requireMock('@maple-routine/core/features/server-sync/keyless') as Record<string, jest.Mock>
 
 type Rendered = Awaited<ReturnType<typeof renderOverlay>>
 
@@ -1549,93 +1537,6 @@ describe('줄을 누르면 고칠 수 있다', () => {
     await 이름으로누르기(view, '지출 추가')
 
     expect(view.queryByTestId('spend-sheet-delete')).toBeNull()
-  })
-})
-
-describe('키가 없는 부계정의 기록', () => {
-  beforeEach(() => {
-    그날줄을(고른날, [
-      { kind: 'income', record: 그날수입, characterName: '' },
-      { kind: 'spend', record: 그날지출, characterName: '', keyLostMapleId: 'maple-sub' },
-    ])
-    useAccountManageOpenStore.getState().clear()
-    discard.discardKeyLostMapleId.mockReset().mockResolvedValue('discarded')
-    keyless.loadKeyRegisterTarget.mockReset().mockResolvedValue('account-sub')
-  })
-
-  it('흐리게 서고 그날 합계에 들지 않는다', async () => {
-    const view = await 그리기()
-
-    expect(flattenStyle(view.getByTestId('cashbook-row-card-spd-1').props.style).opacity).toBeCloseTo(0.4)
-    expect(flattenStyle(view.getByTestId('cashbook-row-card-inc-1').props.style).opacity).toBeUndefined()
-    expect(view.getByTestId('cashbook-day-total')).toHaveTextContent(/지출\s*0/)
-  })
-
-  it('누르면 시트가 아니라 모달이 뜨고 닫기 X 는 아무것도 바꾸지 않는다', async () => {
-    const view = await 그리기()
-
-    await 누르기(view, 'cashbook-row-spd-1')
-
-    expect(view.queryByTestId('spend-sheet-title')).toBeNull()
-    expect(view.getByText('키가 없는 계정의 기록이에요')).toBeTruthy()
-    expect(view.queryByText('취소')).toBeNull()
-    await 누르기(view, 'key-lost-record-modal-close')
-    expect(view.queryByText('키가 없는 계정의 기록이에요')).toBeNull()
-    expect(discard.discardKeyLostMapleId).not.toHaveBeenCalled()
-  })
-
-  // 지우는 동안 닫히면 그만둔 것처럼 보이지만 지우기는 끝까지 돈다.
-  it('지우는 동안에는 닫기 X 가 막힌다', async () => {
-    discard.discardKeyLostMapleId.mockReturnValue(new Promise(() => {}))
-    const view = await 그리기()
-
-    await 누르기(view, 'cashbook-row-spd-1')
-    await act(async () => {
-      fireEvent.press(view.getByText('기록 삭제'))
-    })
-
-    expect(view.getByTestId('key-lost-record-modal-close').props.accessibilityState).toMatchObject({ disabled: true })
-    await 누르기(view, 'key-lost-record-modal-close')
-    expect(view.getByText('키가 없는 계정의 기록이에요')).toBeTruthy()
-  })
-
-  it('API 키 등록은 그 계정의 키 시트를 열어 달라고 한다', async () => {
-    const view = await 그리기()
-
-    await 누르기(view, 'cashbook-row-spd-1')
-    await 누르기(view, 'key-lost-record-modal-primary')
-
-    expect(keyless.loadKeyRegisterTarget).toHaveBeenCalledWith('maple-sub')
-    expect(useAccountManageOpenStore.getState().request).toEqual({ accountKey: 'account-sub', openKeySheet: true })
-  })
-
-  it('기록 삭제는 그 메이플 ID 를 지우고, 올리지 못한 기록이 남으면 토스트로 알린다', async () => {
-    discard.discardKeyLostMapleId.mockResolvedValue('pending')
-    const showError = jest.spyOn(useToastStore.getState(), 'showError')
-    const view = await 그리기()
-
-    await 누르기(view, 'cashbook-row-spd-1')
-    await act(async () => {
-      fireEvent.press(view.getByText('기록 삭제'))
-    })
-
-    expect(discard.discardKeyLostMapleId).toHaveBeenCalledWith('maple-sub')
-    expect(showError).toHaveBeenCalledWith(expect.stringContaining('올리지 못한 기록'))
-    showError.mockRestore()
-  })
-
-  it('지우다 실패하면 대기 줄 탓이 아니라 실패로 알린다', async () => {
-    discard.discardKeyLostMapleId.mockRejectedValue(new Error('sqlite'))
-    const showError = jest.spyOn(useToastStore.getState(), 'showError')
-    const view = await 그리기()
-
-    await 누르기(view, 'cashbook-row-spd-1')
-    await act(async () => {
-      fireEvent.press(view.getByText('기록 삭제'))
-    })
-
-    expect(showError).toHaveBeenCalledWith('기록을 지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.')
-    showError.mockRestore()
   })
 })
 

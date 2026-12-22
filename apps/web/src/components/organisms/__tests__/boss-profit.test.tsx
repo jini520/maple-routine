@@ -1,5 +1,5 @@
 // 웹 보스 수입. 앱과 같은 값(core `profit-view`)을 왼쪽 레일 카드 · 오른쪽 상세의 두 열 줄 · 요약 띠에 펼칠 때 웹에서 정한 것을 본다.
-// 고를 수 없는 카드, 키 없는 계정의 흐린 카드, 고가 드롭의 빛, 금액 위 칸과 상관없는 카드 높이, 금액 대신 서는 배지, 드롭 칩이 서는 조건,
+// 고를 수 없는 카드, 고가 드롭의 빛, 금액 위 칸과 상관없는 카드 높이, 금액 대신 서는 배지, 드롭 칩이 서는 조건,
 // 고칠 수 없는 파티 요약, 주차 줄의 상태, 캐릭터가 없을 때의 제목 줄이다.
 import type { CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
 import type { BossProfitWeeklySubtotal } from '@maple-routine/core/features/boss-profit/period-snapshot'
@@ -89,14 +89,6 @@ describe('레일 카드', () => {
     const markup = html(<ProfitRailCard group={GROUP} facts={facts()} issue={undefined} selected onSelect={noop} />)
     expect(markup).toContain('aria-label="아델 보스 수입 보기" aria-pressed="true"')
     expect(markup).toContain('lucide-chevron-right')
-  })
-
-  it('키 없는 계정의 카드는 흐리고, 누르면 고르지 않고 기록 창을 연다', () => {
-    const markup = html(<ProfitRailCard group={GROUP} facts={facts()} issue={undefined} selected={false} onSelect={noop} onKeyLost={noop} />)
-    expect(markup).toMatch(/[" ]opacity-40/)
-    expect(markup).toContain('아델 키가 없는 계정의 기록')
-    expect(markup).not.toContain('aria-pressed')
-    expect(markup).not.toContain('lucide-chevron-right')
   })
 
   it('금액을 말할 수 없는 카드는 고를 수 없고, 금액 자리에 0 메소가 아니라 조회 불가 알약이 선다', () => {

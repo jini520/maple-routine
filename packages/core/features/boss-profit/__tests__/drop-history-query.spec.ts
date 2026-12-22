@@ -8,12 +8,12 @@ jest.mock('../../../storage/boss-profit', () => ({
 jest.mock('../../../storage/character-selection', () => ({ getTrackedCharacterOcids: jest.fn() }))
 jest.mock('../../../storage/data-start-date', () => ({ getStartWeekKey: jest.fn() }))
 jest.mock('../../character-profile/resolve', () => ({ resolveDisplayProfiles: jest.fn() }))
-jest.mock('../../server-sync/keyless', () => ({
-  ...jest.requireActual('../../server-sync/keyless'),
-  loadKeyLostScope: jest.fn(),
+jest.mock('../../maple-id/inactive', () => ({
+  ...jest.requireActual('../../maple-id/inactive'),
+  loadHiddenMapleIds: jest.fn(),
 }))
 
-import { dropHistoryOptions, loadDropHistory, usableDropGroups } from '../drop-history-query'
+import { dropHistoryOptions, loadDropHistory } from '../drop-history-query'
 
 const { getAllBossDropRecords: getAllBossDropRecordsMock } = jest.requireMock('../../../storage/boss-drops') as Record<string, jest.Mock>
 const {
@@ -21,7 +21,7 @@ const {
   getRecordedCharacterOcids: getRecordedCharacterOcidsMock,
 } = jest.requireMock('../../../storage/boss-profit') as Record<string, jest.Mock>
 const { getTrackedCharacterOcids: getTrackedCharacterOcidsMock } = jest.requireMock('../../../storage/character-selection') as Record<string, jest.Mock>
-const { loadKeyLostScope: loadKeyLostScopeMock } = jest.requireMock('../../server-sync/keyless') as Record<string, jest.Mock>
+const { loadHiddenMapleIds: loadHiddenMapleIdsMock } = jest.requireMock('../../maple-id/inactive') as Record<string, jest.Mock>
 const { resolveDisplayProfiles: resolveDisplayProfilesMock } = jest.requireMock('../../character-profile/resolve') as Record<string, jest.Mock>
 const { getStartWeekKey: startWeekMock } = jest.requireMock('../../../storage/data-start-date') as Record<string, jest.Mock>
 
@@ -66,7 +66,7 @@ beforeEach(() => {
   getAllBossProfitRecordKeysMock.mockReset().mockResolvedValue([])
   getTrackedCharacterOcidsMock.mockReset().mockResolvedValue(['ocid-1'])
   getRecordedCharacterOcidsMock.mockReset().mockResolvedValue([])
-  loadKeyLostScopeMock.mockReset().mockResolvedValue({ mapleIds: new Set(), ocids: new Map() })
+  loadHiddenMapleIdsMock.mockReset().mockResolvedValue({ mapleIds: new Set(), ocids: new Map() })
   startWeekMock.mockReset().mockResolvedValue(null)
   resolveDisplayProfilesMock
     .mockReset()
@@ -83,26 +83,24 @@ beforeEach(() => {
 describe('dropHistoryOptions', () => {
   // 드롭 입력 시트가 쓰고 자동 기록이 난이도를 확정하면 이 쿼리가 다시 읽혀야 한다. 표를 안 적으면 무효화가 안 닿아
   // 히스토리와 today 의 드롭 위젯이 옛 값에 머문다.
-  it('드롭 기록 · 보스 기록 · 인증 수단 표를 읽는 쿼리로 적는다', () => {
-    expect(dropHistoryOptions.meta?.tables).toEqual(['boss_drop_records', 'boss_profit_records', 'auth_methods'])
+  // 추적 목록이 바뀌면 숨는 메이플 ID 가 바뀐다.
+  it('드롭 기록 · 보스 기록 · 인증 수단 표를 읽고 추적 목록에 기대는 쿼리로 적는다', () => {
+    expect(dropHistoryOptions.meta).toEqual({
+      tables: ['boss_drop_records', 'boss_profit_records', 'auth_methods'],
+      dependsOn: ['tracked-ocids'],
+    })
   })
 })
 
-describe('키가 없는 부계정의 드롭', () => {
-  // 히스토리는 흐리게 그리려고 기록을 남기고, today 의 드롭 위젯과 가뭄 요약은 이 계정의 기록을 세지 않는다.
-  it('기록은 남기고 그 캐릭터를 알리며, 가뭄 요약과 쓸 수 있는 묶음에서는 뺀다', async () => {
-    getTrackedCharacterOcidsMock.mockResolvedValue(['ocid-1', 'ocid-sub'])
-    loadKeyLostScopeMock.mockResolvedValue({ mapleIds: new Set(['maple-sub']), ocids: new Map([['ocid-sub', 'maple-sub']]) })
-    getAllBossDropRecordsMock.mockResolvedValue([
-      dropRecord({ ocid: 'ocid-sub', periodKey: '2026-07-16' }),
-      dropRecord({ periodKey: '2026-07-09' }),
-    ])
+describe('숨은 메이플 ID 의 드롭', () => {
+  it('숨은 캐릭터의 드롭은 읽지 않고, 추적에서 뺐어도 숨지 않은 캐릭터의 드롭은 읽는다', async () => {
+    getRecordedCharacterOcidsMock.mockResolvedValue(['ocid-removed', 'ocid-idle'])
+    loadHiddenMapleIdsMock.mockResolvedValue({ mapleIds: new Set(['maple-idle']), ocids: new Map([['ocid-idle', 'maple-idle']]) })
 
-    const data = await loadDropHistory()
+    await loadDropHistory()
 
-    expect(data.groups.map((group) => group.periodKey)).toEqual(['2026-07-16', '2026-07-09'])
-    expect(data.keyLostMapleIdByOcid).toEqual({ 'ocid-sub': 'maple-sub' })
-    expect(usableDropGroups(data.groups, data.keyLostMapleIdByOcid).map((group) => group.periodKey)).toEqual(['2026-07-09'])
+    expect(getAllBossDropRecordsMock).toHaveBeenCalledWith(['ocid-1', 'ocid-removed'])
+    expect(getAllBossProfitRecordKeysMock).toHaveBeenCalledWith(['ocid-1', 'ocid-removed'])
   })
 })
 

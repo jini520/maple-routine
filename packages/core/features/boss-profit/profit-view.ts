@@ -66,12 +66,12 @@ export interface CharacterCardFacts {
 /**
  * 캐릭터 카드 하나의 값.
  *
- * @example const facts = characterCardFacts(group, dropsByRowKey, { tab, issue: round.characterIssues[group.ocid], keyLost })
+ * @example const facts = characterCardFacts(group, dropsByRowKey, { tab, issue: round.characterIssues[group.ocid] })
  */
 export function characterCardFacts(
   group: CharacterGroup,
   dropsByRowKey: Record<string, RecordedDrop[]>,
-  input: { readonly tab: BossCycle; readonly issue: CharacterIssueKind | undefined; readonly keyLost: boolean },
+  input: { readonly tab: BossCycle; readonly issue: CharacterIssueKind | undefined },
 ): CharacterCardFacts {
   const totalMeso = groupTotalMeso(group, dropsByRowKey)
   const cannotStateAmount = input.issue === 'unavailable' && totalMeso === 0
@@ -83,11 +83,11 @@ export function characterCardFacts(
     totalMeso,
     itemMeso,
     revenueDrops,
-    hasItemRevenue: !input.keyLost && itemMeso > 0,
+    hasItemRevenue: itemMeso > 0,
     cannotStateAmount,
     badgeIssue,
     valuableDrops,
-    hasValuable: !input.keyLost && !cannotStateAmount && badgeIssue === undefined && valuableDrops.length > 0,
+    hasValuable: !cannotStateAmount && badgeIssue === undefined && valuableDrops.length > 0,
     weeklyItemLines: group.weeklySubtotals
       .map((subtotal, index) => ({ periodKey: subtotal.periodKey, label: `${index + 1}주차`, meso: sumDropPayout(subtotal.drops) }))
       .filter((line) => line.meso > 0),

@@ -163,8 +163,8 @@ async function press(element: AtomElement): Promise<void> {
 }
 
 /** 화면을 그리는 도우미. 마운트 직후 계정 조회 → 후보 조회가 연달아 돌아 여러 번 흘려보낸다. */
-async function renderScreen(): Promise<Rendered> {
-  const view = await renderOverlay(<SettingsCharactersScreen />)
+async function renderScreen(mapleId?: string): Promise<Rendered> {
+  const view = await renderOverlay(<SettingsCharactersScreen route={mapleId === undefined ? undefined : { params: { mapleId } }} />)
   for (let i = 0; i < 4; i += 1) await act(async () => {})
   return view
 }
@@ -988,4 +988,52 @@ describe('캐릭터 카드의 촉각', () => {
     expect(select).toHaveBeenCalledTimes(1)
     expect(tap).not.toHaveBeenCalled()
   })
+})
+
+describe('비활성화. 고른 캐릭터가 하나도 없는 메이플 ID', () => {
+  it('드롭다운의 줄에 배지가 서고, 캐릭터를 고르면 사라진다', async () => {
+    mockTrackedOcids(['a1'])
+    const view = await renderScreen()
+    expect(view.queryByText('비활성화')).toBeNull()
+
+    await switchAccount(view, 'account-b')
+    expect(view.getByText('비활성화')).toBeTruthy()
+
+    await press(view.getByText('밤샘메린'))
+    expect(view.queryByText('비활성화')).toBeNull()
+  })
+
+  it('마지막 캐릭터를 뺀 저장은 묻고, X 는 저장하지 않으며 저장은 저장한다', async () => {
+    mockTrackedOcids(['a1', 'b1'])
+    const view = await renderScreen()
+    await press(view.getByLabelText('밤샘메린 선택 해제'))
+
+    await press(view.getByText('저장'))
+    expect(view.getByText('메이플 ID를 비활성화할까요?')).toBeTruthy()
+    await press(view.getByTestId('deactivate-maple-id-close'))
+    expect(view.queryByText('메이플 ID를 비활성화할까요?')).toBeNull()
+    expect(mockedSaveTracked).not.toHaveBeenCalled()
+
+    await press(view.getByText('저장'))
+    await press(view.getByTestId('deactivate-maple-id-primary'))
+    expect(mockedSaveTracked).toHaveBeenCalledWith(['a1'], expect.any(Function))
+  })
+
+  it('캐릭터가 남는 저장은 묻지 않는다', async () => {
+    mockTrackedOcids(['a1', 'a2'])
+    const view = await renderScreen()
+
+    await press(view.getByLabelText('달의아이 선택 해제'))
+    await press(view.getByText('저장'))
+
+    expect(mockedSaveTracked).toHaveBeenCalledWith(['a1'], expect.any(Function))
+  })
+})
+
+it('새 계정을 등록하고 오면 그 메이플 ID 의 후보가 열려 있다', async () => {
+  mockTrackedOcids(['a1'])
+
+  const view = await renderScreen('account-b')
+
+  expect(namesIn(view, 'character-manage-candidates')).toEqual(['밤샘메린'])
 })

@@ -17,7 +17,7 @@ import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
 import { FACE_AVATAR_SIZE } from '@maple-routine/core/lib/face-crop'
 import { CharacterAvatar } from '../../molecules/CharacterAvatar/CharacterAvatar'
 import { UnknownCharacterFace } from '../../molecules/CharacterAvatar/UnknownCharacterFace'
-import { Text } from '../../atoms'
+import { Badge, Text } from '../../atoms'
 import { naturalAspectStyle } from '../../../lib/image-aspect'
 import { SelectChevron, SelectField, type SelectOption } from '../SelectField/SelectField'
 import { ROW_PADDING } from './account-row-padding'
@@ -28,7 +28,7 @@ export interface AccountRowProps {
   summary: AccountSummaryView
   /** 캐시에 있을 때만 오는 초상 주소. 없으면 대표 이름의 첫 글자를 그린다. */
   portraitUrl: string | null
-  /** 오른쪽 슬롯: 트리거만 `▾` 를 갖는다. */
+  /** 오른쪽 슬롯. 비활성화된 메이플 ID 의 배지와, 트리거의 `▾` 가 선다. */
   trailing?: React.ReactNode
 }
 
@@ -84,6 +84,15 @@ export function AccountRow(props: AccountRowProps): React.JSX.Element {
   )
 }
 
+/** 고른 캐릭터가 없어 기록이 숨은 메이플 ID 의 배지. */
+function InactiveBadge(): React.JSX.Element {
+  return (
+    <Badge variant="muted" className="shrink-0">
+      비활성화
+    </Badge>
+  )
+}
+
 export interface AccountSelectProps {
 /** 파생값. 값 규칙(대표 · 월드 둘까지)은 이미 여기 담겨 온다. */
   accounts: AccountSummaryView[]
@@ -92,6 +101,8 @@ export interface AccountSelectProps {
   selectedAccountId: string
   /** 그 계정의 대표 캐릭터 얼굴. **캐시에 있을 때만**. 없으면 이니셜. */
   portraitByAccountId: Record<string, string | null>
+  /** 고른 캐릭터가 없는 메이플 ID. 목록의 줄과 닫힌 칸에 `비활성화` 배지가 선다 */
+  inactiveMapleIds: ReadonlySet<string>
   onSelect: (accountId: string) => void
 }
 
@@ -107,9 +118,10 @@ export function AccountSelect(props: AccountSelectProps): React.JSX.Element {
   const options: SelectOption[] = props.accounts.map((account) => {
     const { representative } = account
     const worldName = worldNameOf(representative.worldKey, representative.world)
+    const inactive = props.inactiveMapleIds.has(account.accountId) ? ', 비활성화' : ''
     return {
       value: account.accountId,
-      label: `${nameOf(account.accountId)}, ${worldName} Lv.${representative.level} ${representative.name}`,
+      label: `${nameOf(account.accountId)}, ${worldName} Lv.${representative.level} ${representative.name}${inactive}`,
       group: props.groupOf?.[account.accountId],
     }
   })
@@ -130,14 +142,23 @@ export function AccountSelect(props: AccountSelectProps): React.JSX.Element {
           <AccountRow
             summary={selected}
             portraitUrl={props.portraitByAccountId[selected.accountId] ?? null}
-            trailing={<SelectChevron open={isOpen} />}
+            trailing={
+              <>
+                {props.inactiveMapleIds.has(selected.accountId) && <InactiveBadge />}
+                <SelectChevron open={isOpen} />
+              </>
+            }
           />
         </Pressable>
       )}
       renderOption={(option) => {
         const account = option.value === null ? undefined : byId.get(option.value)
         return account === undefined ? null : (
-          <AccountRow summary={account} portraitUrl={props.portraitByAccountId[account.accountId] ?? null} />
+          <AccountRow
+            summary={account}
+            portraitUrl={props.portraitByAccountId[account.accountId] ?? null}
+            trailing={props.inactiveMapleIds.has(account.accountId) ? <InactiveBadge /> : undefined}
+          />
         )
       }}
     />

@@ -282,7 +282,7 @@ describe('알림 체크 상자를 켤 때', () => {
     }
 
     // 화면에 없는 보스를 저장이 빠뜨리면 서버와 키가 멀쩡한 다른 기기에서까지 그 보스가 지워진다.
-    it('키 없는 부계정 캐릭터의 보스가 숨은 스케줄을 고쳐도 숨은 보스를 남긴다', async () => {
+    it('숨은 메이플 ID 의 캐릭터의 보스가 든 스케줄을 고쳐도 숨은 보스를 남긴다', async () => {
       const hiddenBoss = { bossKey: 'lucid', difficulty: 'hard', ocid: '#a1b2' }
       const mixed = { ...weekly, bosses: [...weekly.bosses, hiddenBoss] }
       mockAppointments = [mixed]
