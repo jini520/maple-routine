@@ -56,9 +56,9 @@ import { forgetReleasedSubAccounts } from '../account-manage/store'
 import { serverIdentityHeaders } from '../auth/server-identity'
 import { loadUsableMapleIdHashes } from './keyless'
 import { pulledRecordOf, type NexonIdResolver } from './pull-records'
+import { markServerPulledToEnd } from './pulled'
 import { nexonIdHashOf } from './push-records'
 import { refreshAfterServerSync } from './refresh'
-import { markServerPulledToEnd } from './pulled'
 
 /** 한 동기화에서 이어 받는 쪽의 상한. 한 쪽이 500줄이라 5만 줄이다. 넘으면 다음 동기화가 이어 받는다. */
 const MAX_PAGES = 100

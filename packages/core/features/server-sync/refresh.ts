@@ -18,6 +18,7 @@ import { useBossProfitCalculatorStore } from '../boss-profit-calculator/store'
 import { useBossSchedulerStore } from '../boss-scheduler/store'
 import { useCharacterSelectionStore } from '../character-selection/store'
 import { useContentSchedulerStore } from '../content-scheduler/store'
+import { useDataStartDateStore } from '../data-start-date/store'
 import { useFigureMotionStore } from '../figure-motion/store'
 import { requestNotificationReconcile } from '../local-notifications/run'
 import { useMapleIdNamesStore } from '../maple-id/names'
@@ -28,7 +29,6 @@ import { queryKeys } from '../query/keys'
 import { useQuickLinksStore } from '../quick-links/store'
 import { useTrackingModeStore } from '../tracking-mode/store'
 import { withoutWakingServerSync } from './wake-guard'
-import { useDataStartDateStore } from '../data-start-date/store'
 
 const ignore = (): undefined => undefined
 
