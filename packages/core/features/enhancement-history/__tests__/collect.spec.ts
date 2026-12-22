@@ -21,6 +21,7 @@ jest.mock('../../../storage/character-accounts', () => ({
   getOwnerSightings: jest.fn(),
   recordCharacterAccounts: jest.fn(async () => undefined),
 }))
+jest.mock('../../../storage/character-world-leaps', () => ({ getCharacterWorldLeaps: jest.fn() }))
 jest.mock('../../../storage/enhancement-refetches', () => ({
   loadEnhancementRefetches: jest.fn(),
   removeEnhancementRefetch: jest.fn(),
@@ -45,6 +46,7 @@ const { saveEventWorldNames } = jest.requireMock('../event-world-names') as Reco
 const { fillLegacyAccountIds } = jest.requireMock('../../auth/legacy-account-ids') as Record<string, jest.Mock>
 const { replaceEnhancementTotals, findPreLeapWorldKey } = jest.requireMock('../../../storage/enhancement-totals') as Record<string, jest.Mock>
 const { getOwnerSightings } = jest.requireMock('../../../storage/character-accounts') as Record<string, jest.Mock>
+const { getCharacterWorldLeaps } = jest.requireMock('../../../storage/character-world-leaps') as Record<string, jest.Mock>
 const refetches = jest.requireMock('../../../storage/enhancement-refetches') as Record<string, jest.Mock>
 const { createOwnerResolver } = jest.requireMock('../owners') as Record<string, jest.Mock>
 
@@ -89,6 +91,7 @@ beforeEach(() => {
   replaceEnhancementTotals.mockReset().mockResolvedValue(undefined)
   findPreLeapWorldKey.mockReset().mockResolvedValue(null)
   getOwnerSightings.mockReset().mockResolvedValue([])
+  getCharacterWorldLeaps.mockReset().mockResolvedValue([])
   refetches.loadEnhancementRefetches.mockReset().mockResolvedValue([])
   refetches.removeEnhancementRefetch.mockReset().mockResolvedValue(undefined)
   ownerTable = {}
@@ -440,6 +443,18 @@ describe('캐릭터에 붙이기', () => {
     const accountOcids = replaceEnhancementTotals.mock.calls[0]?.[5] as string[]
     expect(accountOcids).toEqual(expect.arrayContaining(['1', 'o-본']))
     expect(accountOcids).not.toContain('o-남')
+  })
+
+  // 앱이 직접 본 기간의 줄은 옛 ocid 로 찾는다. 그대로 적으면 새 ocid 로 옮긴 줄이 지워지며 대리강화로 보정한 금액이 사라진다.
+  it('리프로 이어진 옛 ocid 로 찾은 줄은 새 ocid 에 적고 월드는 옛 월드로 둔다', async () => {
+    ownerTable = { 낟낟: { ocid: 'o-옛', worldName: null, worldKey: 'bera', preLeap: false, leapDate: null } }
+    getCharacterWorldLeaps.mockResolvedValue([{ fromOcid: 'o-옛', toOcid: 'o-새' }])
+    fetchEnhancementHistory.mockImplementation(async (_credential: unknown, kind: string) => (kind === 'cube' ? page(['a']) : page([])))
+
+    await collectEnhancementHistory(['2026-09-05'], NOW)
+
+    const cubeTotals = replaceEnhancementTotals.mock.calls.find((call) => call[1] === 'cube')
+    expect(cubeTotals?.[3]).toEqual([expect.objectContaining({ ocid: 'o-새', worldKey: 'bera' })])
   })
 
   // 리프 전 줄은 리프 뒤 ocid 에 붙지만, 그 줄의 월드는 리프 전 월드다.

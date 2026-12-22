@@ -3,6 +3,7 @@
 jest.mock('../../../storage/character-world-leaps', () => ({ linkCharacterWorldLeap: jest.fn() }))
 jest.mock('../../../storage/boss-party-settings', () => ({ copyMissingBossPartySettings: jest.fn() }))
 jest.mock('../../../storage/character-profiles', () => ({ getCharacterProfilesByNames: jest.fn() }))
+jest.mock('../../../storage/character-basic-cache', () => ({ getCachedCharacterBasic: jest.fn() }))
 
 import type { MapleCharacter } from '../../../types'
 import { linkWorldLeap, linkWorldLeapsByNameAndJob } from '../world-leap-link'
@@ -21,12 +22,18 @@ const { getCharacterProfilesByNames: profilesByNamesMock } = jest.requireMock('.
   jest.Mock
 >
 
+const { getCachedCharacterBasic: basicCacheMock } = jest.requireMock('../../../storage/character-basic-cache') as Record<
+  string,
+  jest.Mock
+>
+
 const NOW = new Date('2026-09-14T03:00:00.000Z')
 
 beforeEach(() => {
   linkMock.mockReset().mockResolvedValue(true)
   copyMock.mockReset().mockResolvedValue(undefined)
   profilesByNamesMock.mockReset().mockResolvedValue([])
+  basicCacheMock.mockReset().mockResolvedValue(null)
 })
 
 it('연결을 남기고 옛 캐릭터 설정을 새 캐릭터로 복사한다', async () => {
@@ -78,6 +85,27 @@ describe('linkWorldLeapsByNameAndJob', () => {
   it('직업이 다르면 잇지 않는다', async () => {
     profilesByNamesMock.mockResolvedValue([profile('old', { jobClass: '아크메이지' })])
 
+    await linkWorldLeapsByNameAndJob([새캐릭터], NOW)
+
+    expect(linkMock).not.toHaveBeenCalled()
+  })
+
+  // 직업 칸이 생기기 전에 저장한 프로필이다. 옛 ocid 는 다시 부를 수 없어 직업이 스스로 채워지지 않는다.
+  it('프로필에 직업이 없으면 옛 캐시의 직업으로 견준다', async () => {
+    profilesByNamesMock.mockResolvedValue([profile('old', { jobClass: null }), profile('new', { jobClass: null })])
+    basicCacheMock.mockResolvedValue({ profile: { jobClass: '레테' }, cachedAt: '2026-09-10T00:00:00.000Z' })
+
+    await linkWorldLeapsByNameAndJob([새캐릭터], NOW)
+
+    expect(basicCacheMock.mock.calls).toEqual([['old']])
+    expect(linkMock.mock.calls).toEqual([['old', 'new']])
+  })
+
+  it('옛 캐시의 직업이 다르거나 캐시를 못 읽으면 잇지 않는다', async () => {
+    profilesByNamesMock.mockResolvedValue([profile('old', { jobClass: null })])
+    basicCacheMock.mockResolvedValueOnce({ profile: { jobClass: '아크메이지' }, cachedAt: '2026-09-10T00:00:00.000Z' })
+    await linkWorldLeapsByNameAndJob([새캐릭터], NOW)
+    basicCacheMock.mockRejectedValueOnce(new Error('preferences'))
     await linkWorldLeapsByNameAndJob([새캐릭터], NOW)
 
     expect(linkMock).not.toHaveBeenCalled()

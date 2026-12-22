@@ -120,6 +120,7 @@ Preferences 키 `trackedCharacters`(ocid 배열) 하나로 합쳤다. 화면에�
 - 캐릭터가 한 명도 없는 메이플 ID 는 `normalizeCharacterList` 에서 걸러 낸다. 그런 계정을 받은 화면이
   대표 캐릭터를 뽑다가 오류를 내 앱이 첫 화면에서 멈춘 적이 있다. 그래서 고를 수 없는 계정은 처음부터
   들어오지 않게 했다.
+- 후보의 이름은 `character/list` 의 것이다(결정 7).
 
 ### 결정 6. 추적 캐릭터는 최소 1개다
 
@@ -145,6 +146,14 @@ Preferences 키 `trackedCharacters`(ocid 배열) 하나로 합쳤다. 화면에�
 - 캐릭터 이름 · 얼굴 URL · 월드 · 레벨 · 직업을 SQLite 표 `character_profiles` 에 둔다.
   `fetchCharacterBasicCached` 가 `character/basic` 을 받을 때마다 이 표에도 쓴다. 한 번이라도 조회된
   캐릭터는 그 뒤로 조회가 막혀도 이름과 얼굴이 남는다.
+- **이름은 `character/list` 의 것을 쓴다**(사용자 확인 2026-12-22). 얼굴 · 레벨 · 경험치 등은 `character/basic` 에서 받는다. 닉네임을 다른
+  캐릭터로 옮기면 `character/list` 는 바뀐 이름을 주는데 `character/basic` 은 옛 이름을 계속 준다(`foundation/nexon-api.md` 의
+  `닉네임 변경`). `character/basic` 의 이름을 쓰면 이름을 내준 캐릭터와 받은 캐릭터가 같은 이름으로 선다.
+  - `fetchCharacterBasicCached` 가 부르는 쪽이 넘긴 목록의 이름으로 바꿔 쿼리 캐시와 이 표에 쓴다. 가계부 · 거래 내역 · 파티 알림이 이
+    두 곳에서 이름을 읽는다.
+  - 동기화 회차는 `scheduler/character-state` 응답의 이름도 목록의 이름으로 바꿔 저장한다. 스케줄러 · 보스 수입 · today 가 그 이름을
+    읽는다. 이 경로도 옛 이름을 주는지는 재지 못했지만, 이름을 가져오는 곳을 하나로 두면 화면마다 이름이 갈리지 않는다. Claude 가 정했다.
+  - 이름은 그 캐릭터를 다시 조회할 때 고쳐진다. 추적하지 않는 캐릭터는 캐릭터 관리에서 그 메이플 ID 를 열 때다.
 - 얼굴은 이미지 파일을 내려받지 않고 URL 만 저장한다(사용자 지정). 넥슨의 정적 이미지 주소는 API 키
   없이 열린다. 캐릭터를 삭제한 뒤에도 이 주소가 열리는지는 확인하지 못했다. 열리지 않으면 얼굴만
   기본 그림으로 바뀌고 기록과 이름은 그대로 남는다.
@@ -299,7 +308,8 @@ ocid 의 마지막으로 알던 월드가 월드 표에서 챌린저스(`isChall
 | `storage/__tests__/character-selection.spec.ts` | 결정 1: `null` 과 `[]` 를 구분하는지, 깨진 JSON 을 `null` 로 읽는지, 네 옛 키를 한 번만 합쳐 옮기고 지우는지, 동시에 읽어도 합집합을 잃지 않는지 본다. 결정 10: 교체가 순서를 지키고 대표 · 마지막 선택을 함께 옮기는지, 빼기가 남은 순서를 건드리지 않는지 본다 |
 | `features/schedule-sync/__tests__/character-eligibility.spec.ts` | 결정 3: `access_flag: true` 면 바로 통과하는지, 과거 날짜를 한꺼번에 조회하는지 본다. 결정 3: 조회가 실패한 날짜가 있으면 판정을 보류하고, 집계 전은 실패로 치지 않는지 본다. 결정 4: 같은 날짜를 두 번 조회하지 않는지, 실패 종류별로 원장에 남기는 것이 맞는지, 캐시된 `access_flag` 가 원장을 덮지 못하는지 본다 |
 | `storage/__tests__/schedule-probe-ledger.spec.ts` | 결정 4: 남긴 관측 기록을 다시 읽으면 확정으로 판정되는지, 캐릭터 단위 조회 불가, 14일 범위 밖 날짜 정리, 조회 불가 표식을 지우는 것을 본다 |
-| `features/schedule-sync/__tests__/schedule-sync.spec.ts` 의 `getCharacterPickerRoster` 묶음 | 결정 5: 캐시가 있으면 `character/list` 전에 먼저 보여 주는지, 한 명도 확인하지 못했으면 빈 목록을 내보내지 않는지, 자격이 없어도 추적 중이면 남기는지, 판정을 보류한 캐릭터를 넣는지 본다. 결정 8: 목록 밖 추적 ocid 를 따로 묻고, 이미 조회 불가면 다시 안 부르는지 본다 |
+| `features/schedule-sync/__tests__/schedule-sync.spec.ts` 의 `getCharacterPickerRoster` 묶음 | 결정 5: 캐시가 있으면 `character/list` 전에 먼저 보여 주는지, 한 명도 확인하지 못했으면 빈 목록을 내보내지 않는지, 자격이 없어도 추적 중이면 남기는지, 판정을 보류한 캐릭터를 넣는지 본다. 결정 7: 후보와 스케줄 상태의 이름이 `character/list` 의 것인지 본다. 결정 8: 목록 밖 추적 ocid 를 따로 묻고, 이미 조회 불가면 다시 안 부르는지 본다 |
+| `features/schedule-sync/__tests__/character-basic-fetch.spec.ts` | 결정 7: `character/basic` 이 옛 이름을 줘도 목록의 이름을 돌려주고 쿼리 캐시와 `character_profiles` 에 쓰는지 본다 |
 | `nexon/character/__tests__/normalize.spec.ts` | 결정 5: 캐릭터가 없는 메이플 ID 를 걸러 내는지 본다 |
 | `features/character-profile/__tests__/resolve.spec.ts` · `storage/__tests__/character-profiles.spec.ts` | 결정 7: 표를 먼저 읽고 없는 것만 캐시에서 찾아 표에 써 넣는지, 둘 다 없으면 결과에서 빠지는지, 표 조회가 실패하면 캐시로 넘어가는지, `IN` 한 번으로 읽는지 본다 |
 | `features/schedule-sync/__tests__/stranded-characters.spec.ts` | 결정 9: 답하지 않은 추적 ocid 를 남기고, 원장의 조회 불가를 첫 그리기에 반영하면서 내용을 비우고, 답한 캐릭터의 표식을 지우는지 본다 |
@@ -322,3 +332,5 @@ ocid 의 마지막으로 알던 월드가 월드 표에서 챌린저스(`isChall
   조회가 nginx 503 에 걸려, 그 실패만으로 활동 중인 캐릭터가 자격 없음이 돼 목록에서 빠졌다([[ADR-016]] 결정 9)
 - ADR-529 (2026-12-22): 결정 11 · 12 · 13 을 더하고 결정 6 · 7 을 고쳤다. 추적 캐릭터가 없는 메이플 ID 를 비활성화해 기록을 숨기고, 전체
   0개를 막지 못하던 받기를 고친다(#1712). 정책과 숨기는 방식, 알리지 않는 것, 시안은 사용자가 정했다. 1.1.0+6 핫픽스로 낸다
+- (2026-12-22) 결정 5 · 7 에 이름은 `character/list` 의 것을 쓰는 것을 더했다. 닉네임을 다른 캐릭터로 옮긴 뒤에도 `character/basic` 이 옛
+  이름을 줘서 캐릭터 관리에 같은 이름이 두 명 섰다(#1720). 1.1.0+6 핫픽스로 낸다

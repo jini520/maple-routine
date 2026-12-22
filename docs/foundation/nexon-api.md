@@ -30,7 +30,7 @@
 | `storage/schedule-probe-ledger.ts` | 조회 원장(Preferences `scheduleProbe:{ocid}`) |
 | `features/schedule-sync/read-schedule.ts` · `character-basic-fetch.ts` | 쿼리 캐시를 렌더 밖에서 읽는 함수(`readScheduleEntry` · `readCharacterBasic`) · `character/basic` 통과 지점(`fetchCharacterBasicCached`). 받은 값은 쿼리 캐시 `characterBasic(ocid)` 에만 넣는다 |
 | `features/mvp-grade/character-list.ts` | `character/list` 를 5분 안에 한 번만 받는 `fetchCharacterListCached`(쿼리 `characterList(credentialKey)`). 캐릭터 관리 · MVP 등급 · 회차 · 강화 수집이 같은 응답을 쓴다 |
-| `storage/scheduler-cache.ts` · `storage/character-basic-cache.ts` | 1.0.12 까지의 Preferences 캐시(`schedulerCache:{ocid}` · `characterBasicCache:{ocid}`) 읽기 · 지우기. 업데이트 뒤 첫 실행이 추적 캐릭터의 키를 쿼리 캐시로 옮긴 뒤 지운다([[ADR-142]] 결정 7). 남은 `characterBasicCache:{ocid}` 는 프로필 조회의 마지막 폴백이다([[ADR-142]] 결정 10) |
+| `storage/scheduler-cache.ts` · `storage/character-basic-cache.ts` | 1.0.12 까지의 Preferences 캐시(`schedulerCache:{ocid}` · `characterBasicCache:{ocid}`) 읽기 · 지우기. 업데이트 뒤 첫 실행이 추적 캐릭터의 키를 쿼리 캐시로 옮긴 뒤 지운다([[ADR-142]] 결정 7). 남은 `characterBasicCache:{ocid}` 는 프로필 조회의 마지막 폴백이고([[ADR-142]] 결정 10), 월드 리프 자동 잇기가 프로필에 없는 직업을 읽는 곳이다([[ADR-040]] 결정 14) |
 | `lib/scheduler/sync-freshness.ts` | 5분 값 `SYNC_TTL_MS`. `features/query/freshness.ts` 의 `scheduleStaleTime` 이 쓴다 |
 | `lib/boss/boss-profit-period.ts` | 조회 가능한 날짜의 상한과 하한 |
 
@@ -64,8 +64,8 @@
 
 | 경로 | 부르는 때 | 읽는 것 |
 |---|---|---|
-| `character/list` | 키 입력 · 동기화 회차 · 캐릭터 관리 | 계정(`account_id`)마다 캐릭터 목록. 한 키가 메이플 ID 여럿을 줄 수 있다 |
-| `character/basic` | 동기화 회차에 함께 · 캐릭터 관리. 5분 안에 받은 캐릭터는 다시 안 부른다 | 이름 · 레벨 · 외형 · 월드 · 길드 · `access_flag` · EXP 진행률 |
+| `character/list` | 키 입력 · 동기화 회차 · 캐릭터 관리 | 계정(`account_id`)마다 캐릭터 목록. 캐릭터 이름은 이 응답의 것을 쓴다(아래 `닉네임 변경`). 한 키가 메이플 ID 여럿을 줄 수 있다 |
+| `character/basic` | 동기화 회차에 함께 · 캐릭터 관리. 5분 안에 받은 캐릭터는 다시 안 부른다 | 레벨 · 외형 · 월드 · 길드 · `access_flag` · EXP 진행률 |
 | `character/basic` 의 그림 주소 | today 대표 캐릭터 위젯 | 주소에 `action` · `emotion` 값을 붙이면 동작 · 표정 프레임을 준다([[ADR-147]] 결정 4) |
 | `scheduler/character-state` | 동기화 회차(오늘) · 13일 창 · 자격 판정 · 섹션 채우기 | 일일 · 주간 컨텐츠, 보스 |
 | `history/*` 넷 | 가계부의 강화 내역 수집 | 날짜마다 강화 사용 내역. `count=1000`, 다음 쪽은 `cursor` 만 보낸다 |
@@ -205,6 +205,21 @@
 - 이전하기 전에 잡은 주간 · 월간 보스의 완료와 스케줄러 등록은 새 ocid 응답에도 그대로 보인다. 같은 처치를 두 번
   기록하지 않는 규칙은 [[ADR-040]] 에 있다. 넥슨은 등록하지 않은 일반 월드 캐릭터에도 시즌 보스를 미등록으로 목록에 넣는다.
 - 이전은 보통 캐릭터 한두 개 단위로 일어난다. 조회 가능 여부는 항상 ocid 단위로 판단한다.
+
+## 닉네임 변경
+
+닉네임이 바뀌어도 ocid 는 그대로다. 바뀐 이름을 `character/basic` 은 늦게까지 주지 않는다. 닉네임을 같은 계정의 다른 캐릭터로 옮긴 지 닷새
+뒤인 2026-12-22 에 잰 결과다.
+
+| 부른 것 | 이름을 내준 캐릭터 | 이름을 받은 캐릭터 |
+|---|---|---|
+| `character/list` | 새 이름 | 옮긴 이름 |
+| `id?character_name=` | 새 이름으로 부르면 이 ocid 를 준다 | 옮긴 이름으로 부르면 이 ocid 를 준다 |
+| `character/basic` | **옛 이름** | 옮긴 이름 |
+
+- 이름을 내준 캐릭터의 `access_flag` 는 `true` 였다. 최근에 접속한 캐릭터여도 옛 이름이 온다. 언제 바뀐 이름을 주는지는 모른다.
+- 115캐릭터 가운데 2명의 이름이 `character/list` 와 `character/basic` 에서 달랐다. 둘 다 `id` 조회는 `character/list` 와 같았다.
+- 그래서 앱은 이름을 `character/list` 에서만 가져온다([[ADR-028]] 결정 7).
 
 ## 조회 불가 ocid
 

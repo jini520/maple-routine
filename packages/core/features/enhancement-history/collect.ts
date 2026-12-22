@@ -16,6 +16,7 @@ import type { EnhancementHistoryRow, EnhancementKind } from '../../nexon/history
 import { equipmentItemKeyOfApiName } from '../../lib/equipment/equipment-items'
 import { fetchEnhancementHistory } from '../../nexon/history/client'
 import { getOwnerSightings } from '../../storage/character-accounts'
+import { getCharacterWorldLeaps } from '../../storage/character-world-leaps'
 import { checkKey, loadEnhancementChecks, markEnhancementChecked } from '../../storage/enhancement-history'
 import { loadEnhancementRefetches, removeEnhancementRefetch } from '../../storage/enhancement-refetches'
 import { findPreLeapWorldKey, replaceEnhancementTotals } from '../../storage/enhancement-totals'
@@ -408,6 +409,9 @@ async function collectAccount(
   if (accounts !== null && plan.main) saveEventWorldNames(eventWorldCharacterNames(accounts))
   const sightings = await getOwnerSightings().catch(() => [])
   const ownerOf = createOwnerResolver({ credential, nexonAccountId: accountId, accounts, sightings, todayDateKey, now })
+  // 앱이 직접 본 기간의 줄은 리프 전 ocid 로 찾는다. 합계는 새 ocid 로 옮겨 두므로 다시 받은 줄도 새 ocid 에 적는다.
+  const leaps = await getCharacterWorldLeaps().catch(() => [])
+  const currentOcids = new Map(leaps.map((leap) => [leap.fromOcid, leap.toOcid]))
   const accountOcids = [
     ...(accounts ?? []).flatMap((account) => account.characters.map((character) => character.ocid)),
     ...sightings.filter((sighting) => sighting.nexonAccountId === accountId).map((sighting) => sighting.ocid),
@@ -422,7 +426,7 @@ async function collectAccount(
       const sources: EnhancementSource[] = rows.map((row) => ({ ...row, kind: job.kind }))
       // 슈페리얼 장비의 줄이 없는 날은 받은 때의 합계 · 굳음 · 이상 보고를 그대로 둔다. 받은 날이라 진행에는 든다.
       if (job.superiorOnly === true && !hasSuperiorItem(sources)) return true
-      const owners = await ownersOf(sources, job.dateKey, ownerOf)
+      const owners = await ownersOf(sources, job.dateKey, ownerOf, currentOcids)
       // 그날 이름을 묻다 실패한 이름이 있으면 그 날을 갈아 끼우지 않는다. 그 이름의 줄이 지워진 채 굳는다.
       if ([...owners.values()].includes('retry')) {
         await markEnhancementChecked(accountId, job.kind, job.dateKey, firstCursor, false, checkedAt)
@@ -454,16 +458,24 @@ async function collectAccount(
  * 그날 줄의 이름마다 붙인 캐릭터. 리프 전 줄에는 리프 전 월드를 같은 기간의 스타포스 줄에서 찾아 적는다.
  *
  * 응답은 그날 줄만 준다. 그래서 이름 하나를 그 날짜로 한 번만 묻는다.
+ *
+ * @param currentOcids 리프로 이어진 옛 ocid → 지금 ocid
  */
 async function ownersOf(
   sources: readonly EnhancementSource[],
   dateKey: string,
   ownerOf: (name: string, dateKey: string) => Promise<OwnerResult>,
+  currentOcids: ReadonlyMap<string, string>,
 ): Promise<Map<string, OwnerResult>> {
   const owners = new Map<string, OwnerResult>()
   for (const name of new Set(sources.map((source) => source.characterName))) {
-    const owner = await ownerOf(name, dateKey)
-    owners.set(name, typeof owner === 'string' || !owner.preLeap ? owner : await withPreLeapWorld(owner, dateKey))
+    const found = await ownerOf(name, dateKey)
+    if (typeof found === 'string') {
+      owners.set(name, found)
+      continue
+    }
+    const owner = { ...found, ocid: currentOcids.get(found.ocid) ?? found.ocid }
+    owners.set(name, owner.preLeap ? await withPreLeapWorld(owner, dateKey) : owner)
   }
   return owners
 }

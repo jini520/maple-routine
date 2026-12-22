@@ -14,6 +14,7 @@ import {
   findPreLeapWorldKey,
   getEnhancementTotalsRevision,
   loadEnhancementTotals,
+  moveEnhancementTotalsToOcid,
   replaceEnhancementTotals,
   saveEnhancementCorrection,
 } from '../../enhancement-totals'
@@ -438,5 +439,33 @@ describe('옛 원본을 합계로 옮기기', () => {
     readEventWorldNames.mockReturnValue(new Set())
     await ensureEnhancementTotals()
     expect(await loadEnhancementTotals('2026-10-01', '2026-10-01')).toHaveLength(1)
+  })
+})
+
+// 옮기지 않으면 통계의 캐릭터별 합계에 리프한 캐릭터가 두 명 선다.
+describe('moveEnhancementTotalsToOcid', () => {
+  it('월드와 보정한 금액을 지키며 새 ocid 로 옮기고, 새 ocid 에 같은 합계가 있으면 새 것을 두고 옛 줄을 지운다', async () => {
+    await replaceEnhancementTotals('account-main', 'cube', '2026-10-19', [draft({ ocid: 'old', historyDate: '2026-10-19', worldKey: 'bera' })], NOW)
+    await replaceEnhancementTotals('account-main', 'cube', '2026-10-20', [draft({ ocid: 'old', attempts: 2 }), draft({ ocid: 'new', attempts: 5 })], NOW)
+    const [corrected] = await loadEnhancementTotals('2026-10-19', '2026-10-19')
+    await saveEnhancementCorrection(corrected!.id, 1_000, NOW)
+    const before = getEnhancementTotalsRevision()
+
+    await moveEnhancementTotalsToOcid('old', 'new')
+
+    expect(await loadEnhancementTotals('2026-10-19', '2026-10-20')).toEqual([
+      expect.objectContaining({ id: corrected!.id, ocid: 'new', worldKey: 'bera', correctedCostMeso: 1_000 }),
+      expect.objectContaining({ ocid: 'new', historyDate: '2026-10-20', attempts: 5 }),
+    ])
+    expect(getEnhancementTotalsRevision()).toBe(before + 1)
+  })
+
+  // 다 옮긴 연결도 회차마다 부른다. 판을 올리면 가계부와 통계가 회차마다 다시 읽는다.
+  it('옮길 줄이 없으면 판을 올리지 않는다', async () => {
+    const before = getEnhancementTotalsRevision()
+
+    await moveEnhancementTotalsToOcid('old', 'new')
+
+    expect(getEnhancementTotalsRevision()).toBe(before)
   })
 })
