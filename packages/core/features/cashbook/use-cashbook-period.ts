@@ -26,7 +26,8 @@ import {
   type CalendarWeek,
 } from '../../lib/calendar'
 import { getCurrentKstDateKey } from '../../lib/scheduler/reset-clock'
-import { floorMonthKey, floorWeekStartKey } from './range'
+import { useDataStartDateStore } from '../data-start-date/store'
+import { dataStartFloorDateKey, startWeekFloorDateKey, startWeekFloorMonthKey, startWeekFloorWeekKey } from './range'
 
 export interface CashbookPeriod {
   readonly isWeekly: boolean
@@ -56,9 +57,17 @@ export interface CashbookPeriod {
   readonly isLatest: boolean
   /**
    * 조회 한도(1년 6개월 전 그 달)가 바닥이다. 그 아래에 기기 DB 의 기록이 남아 있어도 안 간다. 한도 아래는 새로 받을 길이 없어 반쪽만
-   * 채워진 달이 된다. 주간은 그 달 1일이 든 주까지라 월간보다 며칠 더 간다.
+   * 채워진 달이 된다. 주간은 그 달 1일이 든 주까지라 월간보다 며칠 더 간다. 기록 시작일이 있으면 시작 주 목요일이 든 주 · 달이
+   * 바닥이다. 그 앞의 보스 기록은 숨어서 보일 것이 없다.
    */
   readonly isEarliest: boolean
+  /**
+   * 보이는 가장 이른 날(시작 주 목요일). 그 앞의 칸은 앞뒤 달 칸처럼 흐리고 누르지 못한다(`inPeriod` 가 거짓). 기록 시작일이 없으면
+   * `null` 이고 막지 않는다
+   */
+  readonly earliestDateKey: string | null
+  /** 손으로 적는 기록의 가장 이른 날. 기록 시작일이고, 없으면 18개월 하한이다 */
+  readonly entryFloorDateKey: string
   /**
    * 날 고르기. 월간 격자의 앞뒤 달 칸을 누르면 보는 달도 따라간다. 아니면 고른 날이 격자 밖에 놓인다. 이번 달과 한도 사이에서만
    * 따라가서, 한 번의 탭이 화살표가 막은 곳에 도착하지 않는다. 고른 날은 그대로 바뀐다. 미래의 날에도 적을 수 있어야 한다.
@@ -74,12 +83,17 @@ export interface CashbookPeriod {
   readonly showDate: (dateKey: string) => void
 }
 
+function selectStartDateKey(state: { startDateKey: string | null }): string | null {
+  return state.startDateKey
+}
+
 /**
  * @param now 렌더당 한 번 만든 지금. 두 번 만들면 기간 경계를 사이에 두고 오늘과 기간 이름이 서로 다른 기간을 가리킬 수 있다
  */
 export function useCashbookPeriod(now: Date): CashbookPeriod {
   const todayDateKey = getCurrentKstDateKey(now)
   const todayMonthKey = getCurrentMonthKey(now)
+  const startDateKey = useDataStartDateStore(selectStartDateKey)
   // 들어오면 주간이다. 고른 값은 기억하지 않는다. 보스 수익의 탭과 같은 화면 상태다.
   const [isWeekly, setIsWeekly] = useState(true)
   const [monthKey, setMonthKey] = useState(() => getCurrentMonthKey(now))
@@ -104,9 +118,11 @@ export function useCashbookPeriod(now: Date): CashbookPeriod {
     (dateKey: string) => {
       setSelectedDateKey(dateKey)
       const nextMonthOfDay = monthKeyOf(dateKey)
-      if (!isWeekly && nextMonthOfDay <= todayMonthKey && nextMonthOfDay >= floorMonthKey(todayMonthKey)) setMonthKey(nextMonthOfDay)
+      if (!isWeekly && nextMonthOfDay <= todayMonthKey && nextMonthOfDay >= startWeekFloorMonthKey(todayMonthKey, startDateKey)) {
+        setMonthKey(nextMonthOfDay)
+      }
     },
-    [isWeekly, todayMonthKey],
+    [isWeekly, todayMonthKey, startDateKey],
   )
 
   const movePeriod = useCallback(
@@ -149,7 +165,8 @@ export function useCashbookPeriod(now: Date): CashbookPeriod {
     [isWeekly, selectDate],
   )
 
-  const monthWeeks = buildCalendarMonth(monthKey)
+  const earliestDateKey = startDateKey === null ? null : startWeekFloorDateKey(todayDateKey, startDateKey)
+  const monthWeeks = beforeStartOutOfPeriod(buildCalendarMonth(monthKey), earliestDateKey)
   const heatMonthKey = isWeekly ? monthKeyOf(weekStartKey) : monthKey
   return {
     isWeekly,
@@ -160,11 +177,15 @@ export function useCashbookPeriod(now: Date): CashbookPeriod {
     todayMonthKey,
     weeks: isWeekly ? [buildResetWeek(weekStartKey)] : monthWeeks,
     heatMonthKey,
-    heatWeeks: isWeekly ? buildCalendarMonth(heatMonthKey) : monthWeeks,
+    heatWeeks: isWeekly ? beforeStartOutOfPeriod(buildCalendarMonth(heatMonthKey), earliestDateKey) : monthWeeks,
     label: isWeekly ? formatBossProfitPeriodLabel('weekly', weekStartKey, now) : formatBossProfitPeriodLabel('monthly', monthKey, now),
     year: isWeekly && weekStartKey.slice(0, 4) !== todayDateKey.slice(0, 4) ? weekStartKey.slice(0, 4) : null,
     isLatest: isLatestPeriod(isWeekly ? 'weekly' : 'monthly', isWeekly ? weekStartKey : monthKey, now),
-    isEarliest: isWeekly ? weekStartKey <= floorWeekStartKey(todayMonthKey) : monthKey <= floorMonthKey(todayMonthKey),
+    isEarliest: isWeekly
+      ? weekStartKey <= startWeekFloorWeekKey(todayMonthKey, startDateKey)
+      : monthKey <= startWeekFloorMonthKey(todayMonthKey, startDateKey),
+    earliestDateKey,
+    entryFloorDateKey: dataStartFloorDateKey(todayDateKey, startDateKey),
     selectDate,
     movePeriod,
     goToToday,
@@ -172,4 +193,10 @@ export function useCashbookPeriod(now: Date): CashbookPeriod {
     showMonthly,
     showDate,
   }
+}
+
+/** 시작 주 목요일 앞의 칸을 앞뒤 달 칸으로 바꾼 격자. 그 칸은 금액 · 열지도를 그리지 않고 기간 합에도 안 든다 */
+function beforeStartOutOfPeriod(weeks: readonly CalendarWeek[], earliestDateKey: string | null): readonly CalendarWeek[] {
+  if (earliestDateKey === null) return weeks
+  return weeks.map((week) => week.map((day) => (day.inPeriod && day.dateKey < earliestDateKey ? { ...day, inPeriod: false } : day)))
 }

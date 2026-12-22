@@ -3,7 +3,8 @@
 import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import type { HeldLootLoaders } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
-import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { dataStartFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import type { IncomeDraft } from '@maple-routine/core/features/cashbook/records'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
 import { inventoryOwnerKeyOf, useInventoryAddForm, type InventoryAddInitial } from '@maple-routine/core/features/inventory/add-form'
@@ -341,7 +342,9 @@ export function HuntSaleModal(props: HeldLootLoaders & {
   const nowMs = useNowMs(NOW_TICK_MS)
   const [todayDateKey] = useState(() => getCurrentKstDateKey(new Date(nowMs)))
   const [dateKey, setDateKey] = useState(todayDateKey)
-  const date = useDatePick('적는 날', dateKey, setDateKey, { min: historyFloorDateKey(todayDateKey), max: todayDateKey })
+  // 손으로 적는 기록의 가장 이른 날은 기록 시작일이다.
+  const dataStartDate = useDataStartDateStore((state) => state.startDateKey)
+  const date = useDatePick('적는 날', dateKey, setDateKey, { min: dataStartFloorDateKey(todayDateKey, dataStartDate), max: todayDateKey })
   return (
     <ModalFrame width={480} labelledBy={titleId} onClose={props.onClose} className="h-[716px] overflow-hidden rounded-[28px]">
       <div className="flex shrink-0 items-center gap-2.5 px-[22px] pt-[22px] pb-[19px]">

@@ -3,7 +3,7 @@
 import { loadSheetAccounts, type SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
 import { dayColumnsOf } from '@maple-routine/core/features/cashbook/day-rows'
 import { useLedgerDays } from '@maple-routine/core/features/cashbook/ledger-query'
-import { apiWindowRange, historyFloorDateKey, monthWindow } from '@maple-routine/core/features/cashbook/range'
+import { apiWindowRange, monthWindow } from '@maple-routine/core/features/cashbook/range'
 import { loadMesoRate } from '@maple-routine/core/features/cashbook/meso-rate'
 import { removeManualRecord, saveIncomeRecord, saveIncomeRecords, saveRecordEdit, saveSpendRecord } from '@maple-routine/core/features/cashbook/record-actions'
 import {
@@ -245,6 +245,7 @@ function CashbookContent() {
             weekdayLabels={isWeekly ? WEEKDAY_LABELS_RESET : undefined}
             // 열지도 기준은 그 달 격자(`heatWeeks`)다. 주간이 받은 이레로 내면 아무것도 안 한 주도 한 칸이 새까매진다.
             incomeMax={monthIncomeMax(heatWeeks, amounts)}
+            earliestDateKey={period.earliestDateKey}
             onSelectDate={selectDate}
           />
         }
@@ -279,10 +280,17 @@ function CashbookContent() {
         <CashbookModal
           kind={recordWindow.kind === 'edit' ? editingOf(recordWindow.entry).kind : recordWindow.kind}
           editing={recordWindow.kind === 'edit' ? editingOf(recordWindow.entry) : undefined}
-          // 고치는 것이면 그 기록의 날짜로 연다. 고른 날이 아니다.
-          dateKey={recordWindow.kind === 'edit' ? recordDateKeyOf(recordWindow.entry) : selectedDateKey}
+          // 고치는 것이면 그 기록의 날짜로 연다. 고른 날이 아니다. 새 기록은 손으로 적는 기록의 가장 이른 날(기록 시작일) 앞에 열지 않는다.
+          // 시작 주 목요일과 시작일 사이의 날은 보스 기록만 보이는 날이다.
+          dateKey={
+            recordWindow.kind === 'edit'
+              ? recordDateKeyOf(recordWindow.entry)
+              : selectedDateKey < period.entryFloorDateKey
+                ? period.entryFloorDateKey
+                : selectedDateKey
+          }
           todayDateKey={todayDateKey}
-          floorDateKey={historyFloorDateKey(todayDateKey)}
+          floorDateKey={period.entryFloorDateKey}
           characters={characters}
           accounts={accounts}
           lastPointRate={lastPointRate}

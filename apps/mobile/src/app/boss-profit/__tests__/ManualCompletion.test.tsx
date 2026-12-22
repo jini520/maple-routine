@@ -40,9 +40,11 @@ import type { render } from '@testing-library/react-native'
 
 import { useBossProfitStore } from '@maple-routine/core/features/boss-profit/store'
 import { useManualCompletionBosses } from '@maple-routine/core/features/manual-completion/query'
+import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { BossProfitBossRow } from '../BossProfitBossRow'
+import { ManualCompletionSheet } from '../ManualCompletionSheet'
 import { loadConfiguredPartySize } from '@maple-routine/core/features/manual-completion/record'
-import { 보스행, 컨텍스트값, renderProfit, 주간보스, 주간보스이름, 주간보스줄, PERIOD, NOW } from './harness'
+import { 보스행, 컨텍스트값, renderProfit, 월간보스, 주간보스, 주간보스이름, 주간보스줄, PERIOD, NOW } from './harness'
 
 const saveManualCompletion = jest.fn().mockResolvedValue(undefined)
 const cancelManualCompletion = jest.fn().mockResolvedValue(undefined)
@@ -65,6 +67,7 @@ beforeEach(() => {
   jest.mocked(useManualCompletionBosses).mockReturnValue(null)
   // 행이 쓰기는 스토어에서, 조회 불가 표식은 컨텍스트에서 읽는다.
   useBossProfitStore.setState({ saveManualCompletion, cancelManualCompletion })
+  useDataStartDateStore.setState({ startDateKey: null })
 })
 
 type Rendered = Awaited<ReturnType<typeof render>>
@@ -150,6 +153,21 @@ describe('시트', () => {
       expect.objectContaining({ partySize: 2, difficulty: 'chaos' }),
     )
   })
+})
+
+// 시작 주 목요일 앞의 월간 보스는 그 목요일에 잡은 것으로 선다. 그래서 그 앞의 날은 고르지 못한다.
+it('기록 시작일이 있으면 시작 주 목요일 앞의 날은 고르지 못한다', async () => {
+  useDataStartDateStore.setState({ startDateKey: '2026-08-06' })
+  const row = 보스행({ bossKey: 월간보스, cycle: 'monthly', periodKey: '2026-08', isComplete: false })
+  const view = await renderProfit(
+    <ManualCompletionSheet row={row} mode="create" now={NOW} onSave={jest.fn()} onClose={jest.fn()} />,
+    컨텍스트값({ now: NOW }),
+  )
+
+  await press(view, '잡은 날 고르기')
+
+  expect(view.getByLabelText('2026-08-05').props.accessibilityState?.disabled).toBe(true)
+  expect(view.getByLabelText('2026-08-06').props.accessibilityState?.disabled).toBe(false)
 })
 
 /**

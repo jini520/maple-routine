@@ -111,7 +111,8 @@ export function SignInScreen(): React.JSX.Element {
   }, [])
 
   // 부팅이 찾은 단계까지 한 번 쌓는다. 스플래시가 덮고 있어 밀리는 것이 안 보인다. 캐릭터 설정 단계는 로그인하고 캐릭터 설정 전에
-  // 앱을 끈 기기라 로그인 뒤와 같이 먼저 묻는다. MVP 등급 단계는 캐릭터 설정을 이미 저장했다.
+  // 앱을 끈 기기라 로그인 뒤와 같이 먼저 묻는다. MVP 등급 단계는 캐릭터 설정을 이미 저장했다. 기록 시작일 단계는 MVP 등급까지 저장해
+  // MVP 화면을 쌓지 않는다. 쌓으면 고르기 화면이 물을 것을 다시 잰다.
   useEffect(() => {
     if (resumeTo === null) return
     useAppEntryStore.getState().consumeResume()
@@ -121,7 +122,7 @@ export function SignInScreen(): React.JSX.Element {
       return
     }
     navigation.navigate('CharacterSetup')
-    navigation.navigate('MvpGradePick')
+    navigation.navigate(resumeTo === 'dataStartDate' ? 'DataStartDate' : 'MvpGradePick')
   }, [resumeTo, navigation])
 
   // 묻기가 캐릭터 설정으로 가라고 답했다. 안내를 걷어 두어 캐릭터 설정에서 뒤로 돌아와 다시 로그인하면 다시 묻는다. 올라온 기록을

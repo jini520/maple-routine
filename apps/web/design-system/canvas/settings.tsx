@@ -12,6 +12,7 @@ import type { ManagedAccount } from '@maple-routine/core/features/account-manage
 import { API_KEY_FORM_TITLES } from '@maple-routine/core/features/auth/api-key-titles'
 import { NEXON_LOGIN_ENABLED } from '@maple-routine/core/features/auth/nexon-login-enabled'
 import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { dataStartDateText } from '@maple-routine/core/features/data-start-date/copy'
 import type { CharacterManageController } from '@maple-routine/core/features/character-manage/use-character-manage'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import type { MvpGradeAccountView } from '@maple-routine/core/features/mvp-grade/settings-store'
@@ -194,6 +195,9 @@ function SettingsPage({ theme, children }: { readonly theme: WebTheme; readonly 
         trackingLabel={TRACKING_MODE_LABELS.auto}
         themeLabel={WEB_THEME_LABELS[theme]}
         version={VERSION}
+        // 기록 시작일을 고르지 않은 브라우저처럼 기본값인 18개월 하한을 보인다.
+        dataStartLabel={dataStartDateText(historyFloorDateKey(TODAY))}
+        onOpenDataStart={noop}
         onOpenAccounts={noop}
         onOpenCharacters={noop}
         onOpenBosses={noop}
