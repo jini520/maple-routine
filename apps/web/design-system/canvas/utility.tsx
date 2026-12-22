@@ -29,7 +29,7 @@ import type { BossProfitCalculatorRecord } from '@maple-routine/core/storage/bos
 import type { BossDifficulty } from '@maple-routine/core/types'
 import { FileText } from 'lucide-react'
 
-import { CalculatorBossCard, CalculatorCharacterCard, CalculatorTotalCard } from '../../src/components/organisms/CalculatorCards'
+import { CalculatorBossCard, CalculatorCharacterCard, CalculatorSaveBar, CalculatorTotalCard } from '../../src/components/organisms/CalculatorCards'
 import { CalculatorBossPickerModal, CalculatorRecordsModal } from '../../src/components/organisms/CalculatorModals'
 import { NoticeModal } from '../../src/components/organisms/NoticeModal'
 import { PartySizeModal } from '../../src/components/organisms/PartySizeModal'
@@ -375,6 +375,7 @@ function CalculatorPage({
   }
   const bosses = bossesOf(selected.ocid)
   const feePercent = autoFeePercentOf(selected.ocid)
+  const total = totalPayoutMeso(bosses, NOW, feePercent)
   return (
     <WebPage pathname="/utility/boss-profit-calculator" theme={theme}>
       <BossProfitCalculatorBody
@@ -396,7 +397,7 @@ function CalculatorPage({
         bossCard={
           <CalculatorBossCard
             character={{ name: selected.name, imageUrl: selected.imageUrl }}
-            total={totalPayoutMeso(bosses, NOW, feePercent)}
+            total={total}
             bosses={bosses}
             countedBosses={bosses.filter((boss) => !isSeasonBoss(boss.bossKey)).length}
             payoutOf={(boss) => bossPayoutMeso(boss, NOW, feePercent)}
@@ -408,6 +409,7 @@ function CalculatorPage({
             onOpenParty={noop}
           />
         }
+        saveBar={<CalculatorSaveBar character={{ name: selected.name, imageUrl: selected.imageUrl }} total={total} onSave={noop} />}
       />
       {children}
     </WebPage>
