@@ -13,7 +13,7 @@ import type { BossDifficulty } from '@maple-routine/core/types'
 import { FileText } from 'lucide-react'
 import { useState } from 'react'
 
-import { CalculatorBossCard, CalculatorCharacterCard, CalculatorTotalCard } from '../../../components/organisms/CalculatorCards'
+import { CalculatorBossCard, CalculatorCharacterCard, CalculatorSaveBar, CalculatorTotalCard } from '../../../components/organisms/CalculatorCards'
 import { CalculatorBossPickerModal, CalculatorRecordsModal } from '../../../components/organisms/CalculatorModals'
 import { NoticeModal } from '../../../components/organisms/NoticeModal'
 import { PartySizeModal } from '../../../components/organisms/PartySizeModal'
@@ -95,14 +95,19 @@ function CalculatorContent({ faq }: { readonly faq: ReturnType<typeof useFaqShee
     })
   }
 
+  // 연 기록이 없으면 묻지 않는다. 덮을 것이 없다.
+  const startSave = () => (calculator.openedId === null ? void save('new') : setOpen({ kind: 'save' }))
+
   return (
     <>
       <BossProfitCalculatorBody
         faq={faq}
         state="ready"
         onOpenRecords={() => setOpen({ kind: 'records' })}
-        // 연 기록이 없으면 묻지 않는다. 덮을 것이 없다.
-        onSave={() => (calculator.openedId === null ? void save('new') : setOpen({ kind: 'save' }))}
+        onSave={startSave}
+        saveBar={
+          <CalculatorSaveBar character={{ name: selected.characterName, imageUrl: selected.imageUrl ?? null }} total={board.selectedTotal} onSave={startSave} />
+        }
         totalCard={<CalculatorTotalCard characters={board.characterTotals} bossCount={board.bossCount} selectedOcid={selected.ocid} />}
         characterCards={board.characters.map((character) => (
           <CalculatorCharacterCard
