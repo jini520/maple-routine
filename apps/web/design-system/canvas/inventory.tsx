@@ -227,6 +227,7 @@ const HUNT_SALE = (): React.JSX.Element => (
     itemKey="sol_erda_fragment"
     // 인벤토리는 누른 칸의 메이플 ID · 월드 캐릭터만 넘긴다.
     characters={CHARACTERS.filter((each) => HUNTS[0]?.owner.ocids.includes(each.ocid) === true)}
+    dataStartDate={null}
     loadFragmentStorage={loadFragmentStorage}
     loadHuntCoreStorage={async () => ({})}
     onSave={saved}

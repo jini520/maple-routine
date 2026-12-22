@@ -6,6 +6,7 @@ jest.mock('../../../storage/boss-profit', () => ({
   getRecordedCharacterOcids: jest.fn(),
 }))
 jest.mock('../../../storage/character-selection', () => ({ getTrackedCharacterOcids: jest.fn() }))
+jest.mock('../../../storage/data-start-date', () => ({ getStartWeekKey: jest.fn() }))
 jest.mock('../../character-profile/resolve', () => ({ resolveDisplayProfiles: jest.fn() }))
 jest.mock('../../server-sync/keyless', () => ({
   ...jest.requireActual('../../server-sync/keyless'),
@@ -22,6 +23,7 @@ const {
 const { getTrackedCharacterOcids: getTrackedCharacterOcidsMock } = jest.requireMock('../../../storage/character-selection') as Record<string, jest.Mock>
 const { loadKeyLostScope: loadKeyLostScopeMock } = jest.requireMock('../../server-sync/keyless') as Record<string, jest.Mock>
 const { resolveDisplayProfiles: resolveDisplayProfilesMock } = jest.requireMock('../../character-profile/resolve') as Record<string, jest.Mock>
+const { getStartWeekKey: startWeekMock } = jest.requireMock('../../../storage/data-start-date') as Record<string, jest.Mock>
 
 function dropRecord(overrides: Partial<BossDropRecord>): BossDropRecord {
   return {
@@ -65,6 +67,7 @@ beforeEach(() => {
   getTrackedCharacterOcidsMock.mockReset().mockResolvedValue(['ocid-1'])
   getRecordedCharacterOcidsMock.mockReset().mockResolvedValue([])
   loadKeyLostScopeMock.mockReset().mockResolvedValue({ mapleIds: new Set(), ocids: new Map() })
+  startWeekMock.mockReset().mockResolvedValue(null)
   resolveDisplayProfilesMock
     .mockReset()
     .mockImplementation(async (ocids: readonly string[]) =>
@@ -104,6 +107,21 @@ describe('키가 없는 부계정의 드롭', () => {
 })
 
 describe('loadDropHistory', () => {
+  // 드롭은 짝인 처치와 함께 숨는다. 시작 주 목요일 07-16 의 달 7월은 그 목요일 앞이어도 보이는 기간이다.
+  it('시작 주 목요일 앞 기간의 드롭은 담지 않는다', async () => {
+    startWeekMock.mockResolvedValue('2026-07-16')
+    getAllBossDropRecordsMock.mockResolvedValue([
+      dropRecord({ periodKey: '2026-07-16' }),
+      dropRecord({ periodKey: '2026-07-09' }),
+      dropRecord({ bossKey: 'black_mage', periodKey: '2026-07' }),
+      dropRecord({ bossKey: 'black_mage', periodKey: '2026-06' }),
+    ])
+
+    const data = await loadDropHistory()
+
+    expect(data.groups.flatMap((group) => group.records.map((record) => record.periodKey)).sort()).toEqual(['2026-07', '2026-07-16'])
+  })
+
   it('전 기간 드롭 기록을 기간별로 묶어 최신 순으로 담는다', async () => {
     getAllBossDropRecordsMock.mockResolvedValue([
       dropRecord({ periodKey: '2026-07-16' }),

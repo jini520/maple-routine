@@ -23,7 +23,8 @@ import { findPriceEntry } from '@maple-routine/core/lib/boss/boss-crystal-prices
 import { getPeriodDateKeys } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { activeDifficultiesOf, getMaxPartySize, withOwnDifficulty } from '@maple-routine/core/lib/boss/bosses'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
-import { monthKeyOf } from '@maple-routine/core/lib/calendar'
+import { monthKeyOf, resetWeekStartOf } from '@maple-routine/core/lib/calendar'
+import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import type { BossProfitRow } from '@maple-routine/core/features/boss-profit/rows'
 import { loadConfiguredPartySize } from '@maple-routine/core/features/manual-completion/record'
 import type { BossDifficulty } from '@maple-routine/core/types'
@@ -42,9 +43,12 @@ export interface ManualCompletionSheetProps {
 export function ManualCompletionSheet(props: ManualCompletionSheetProps): React.JSX.Element {
   const { row } = props
   const todayDateKey = getCurrentKstDateKey(props.now)
-  // 그 기간의 첫날부터 오늘까지. 아직 오지 않은 날에 잡을 수는 없다.
+  // 그 기간의 첫날부터 오늘까지. 아직 오지 않은 날에 잡을 수는 없다. 기록 시작일이 있으면 시작 주 목요일부터다. 시작 주 목요일이 든
+  // 달의 월간 보스는 그 앞에 잡았어도 그 목요일에 잡은 것으로 선다.
   const periodDays = getPeriodDateKeys(row.cycle, row.periodKey)
-  const minDateKey = periodDays[0] ?? todayDateKey
+  const startWeekKey = useDataStartDateStore((state) => (state.startDateKey === null ? null : resetWeekStartOf(state.startDateKey)))
+  const periodFirstDay = periodDays[0] ?? todayDateKey
+  const minDateKey = startWeekKey !== null && startWeekKey > periodFirstDay ? startWeekKey : periodFirstDay
   const lastDay = periodDays[periodDays.length - 1] ?? todayDateKey
   const maxDateKey = lastDay < todayDateKey ? lastDay : todayDateKey
 

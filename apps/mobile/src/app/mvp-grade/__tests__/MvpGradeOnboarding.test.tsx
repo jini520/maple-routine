@@ -39,7 +39,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   evaluate = jest.fn(async () => {})
   complete = jest.fn(async () => {})
-  finishMvpOnboarding = jest.fn(async () => {})
+  finishMvpOnboarding = jest.fn(async () => 'ready')
   useMvpAskStore.setState({
     ask: { kind: 'select', accountIds: ['A'], bulk: false },
     accounts: [A],
@@ -47,7 +47,7 @@ beforeEach(() => {
     evaluate,
     complete,
   })
-  useAppEntryStore.setState({ stage: 'mvpGrade', finishMvpOnboarding })
+  useAppEntryStore.setState({ stage: 'mvpGrade', asksDataStartDate: false, finishMvpOnboarding })
   useMvpOnboardingDraft.setState({ grades: {}, starts: {}, weeklyOff: false, seededFor: null })
 })
 
@@ -73,6 +73,15 @@ describe('MvpGradePickScreen', () => {
 
     expect(evaluate).toHaveBeenCalled()
     expect(finishMvpOnboarding).toHaveBeenCalled()
+  })
+
+  it('물을 ID 가 없고 기록 시작일을 물으면 기록 시작일 화면을 민다', async () => {
+    finishMvpOnboarding.mockResolvedValue('dataStartDate')
+    useMvpAskStore.setState({ ask: null, accounts: [] })
+
+    await renderOverlay(<MvpGradePickScreen />)
+
+    expect(mockNavigate).toHaveBeenCalledWith('DataStartDate')
   })
 })
 
@@ -104,6 +113,20 @@ describe('MvpGradeConfirmScreen', () => {
       expect.any(Date),
     )
     expect(finishMvpOnboarding).toHaveBeenCalled()
+  })
+
+  // 기록 시작일 단계가 뒤에 있으면 이 단계가 마지막이 아니라서 `다음` 이고, 저장한 뒤 그 단계를 민다.
+  it('기록 시작일을 물을 때는 다음이 등급을 적고 기록 시작일 화면을 민다', async () => {
+    finishMvpOnboarding.mockResolvedValue('dataStartDate')
+    useAppEntryStore.setState({ asksDataStartDate: true })
+    useMvpOnboardingDraft.setState({ grades: { A: 'red' }, starts: { A: '2026-09-17' }, seededFor: 'A' })
+    const view = await renderOverlay(<MvpGradeConfirmScreen />)
+
+    expect(view.queryByRole('button', { name: '시작하기' })).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: '다음' }))
+
+    expect(complete).toHaveBeenCalled()
+    expect(mockNavigate).toHaveBeenCalledWith('DataStartDate')
   })
 
   /**

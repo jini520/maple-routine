@@ -10,12 +10,12 @@ import { findPriceEntry } from '../../lib/boss/boss-crystal-prices'
 import {
   getCurrentBossProfitPeriod,
   getMaxQueryableDate,
-  getMinQueryableDate,
   getPeriodDateKeys,
   getAdjacentPeriodKey,
-  MIN_SCHEDULER_DATE,
   periodStartDateKey,
+  schedulerFloorDateKey,
 } from '../../lib/boss/boss-profit-period'
+import { getDataStartDate } from '../../storage/data-start-date'
 import { getBossDropRecords } from '../../storage/boss-drops'
 import { crystalPayoutMeso } from '../../lib/boss/party-shares'
 import { lazyAutoFeePercent, settingSplitFee, type AutoFeePercentOf } from '../mvp-grade/auto-fee'
@@ -49,6 +49,11 @@ interface CompletedBoss {
   difficulty: BossDifficulty
 }
 
+/** 창의 하한. 기록 시작일을 못 읽으면 시작일로 막지 않는다. */
+async function windowFloorDateKey(now: Date): Promise<string> {
+  return schedulerFloorDateKey(now, await getDataStartDate().catch(() => null))
+}
+
 /** 창에 **하루라도 걸치는** 기간들. 걸친 날에서 그 기간의 상태를 읽는다. */
 function periodsInWindow(now: Date, floorDateKey: string): { cycle: BossCycle; periodKey: string }[] {
   const periods: { cycle: BossCycle; periodKey: string }[] = []
@@ -74,9 +79,11 @@ function settledObservation(
   dates: Record<string, { kind: string; bosses?: readonly string[] }>,
   cycle: BossCycle,
   periodKey: string,
+  floorDateKey: string,
   ceilingDateKey: string,
 ): readonly string[] | null {
-  const days = getPeriodDateKeys(cycle, periodKey).filter((day) => day <= ceilingDateKey)
+  // 하한 앞의 응답으로는 기록을 만들지 않는다. 다른 조회가 받아 둔 시작 주 목요일 앞의 응답이 원장에 남아 있을 수 있다.
+  const days = getPeriodDateKeys(cycle, periodKey).filter((day) => day >= floorDateKey && day <= ceilingDateKey)
   for (const day of [...days].reverse()) {
     const record = dates[day]
     if (record?.kind === 'observed' && record.bosses !== undefined) {
@@ -200,8 +207,7 @@ async function recordWindow(ocids: readonly string[], now: Date): Promise<void> 
     return
   }
 
-  const rollingFloor = getMinQueryableDate(now)
-  const floorDateKey = rollingFloor > MIN_SCHEDULER_DATE ? rollingFloor : MIN_SCHEDULER_DATE
+  const floorDateKey = await windowFloorDateKey(now)
   const ceilingDateKey = getMaxQueryableDate(now)
   const periods = periodsInWindow(now, floorDateKey)
   const autoFee = lazyAutoFeePercent()
@@ -211,7 +217,7 @@ async function recordWindow(ocids: readonly string[], now: Date): Promise<void> 
     if (ledger === null || ledger.unavailable) continue
 
     for (const { cycle, periodKey } of periods) {
-      const bosses = settledObservation(ledger.dates, cycle, periodKey, ceilingDateKey)
+      const bosses = settledObservation(ledger.dates, cycle, periodKey, floorDateKey, ceilingDateKey)
       if (bosses === null) continue
 
       const completed = bosses
@@ -251,8 +257,7 @@ export async function loadObservedPeriodKeys(
     return observed
   }
 
-  const rollingFloor = getMinQueryableDate(now)
-  const floorDateKey = rollingFloor > MIN_SCHEDULER_DATE ? rollingFloor : MIN_SCHEDULER_DATE
+  const floorDateKey = await windowFloorDateKey(now)
   const ceilingDateKey = getMaxQueryableDate(now)
   const periods = periodsInWindow(now, floorDateKey)
 
@@ -260,7 +265,7 @@ export async function loadObservedPeriodKeys(
     const ledger = await getScheduleProbeLedger(ocid, now).catch(() => null)
     if (ledger === null || ledger.unavailable) continue
     for (const { cycle, periodKey } of periods) {
-      if (settledObservation(ledger.dates, cycle, periodKey, ceilingDateKey) !== null) {
+      if (settledObservation(ledger.dates, cycle, periodKey, floorDateKey, ceilingDateKey) !== null) {
         observed.add(periodStateKey(ocid, cycle, periodKey))
       }
     }
@@ -288,8 +293,7 @@ export async function loadUnqueryablePeriodKeys(
     return unqueryable
   }
 
-  const rollingFloor = getMinQueryableDate(now)
-  const floorDateKey = rollingFloor > MIN_SCHEDULER_DATE ? rollingFloor : MIN_SCHEDULER_DATE
+  const floorDateKey = await windowFloorDateKey(now)
   const ceilingDateKey = getMaxQueryableDate(now)
   const periods = periodsInWindow(now, floorDateKey)
 

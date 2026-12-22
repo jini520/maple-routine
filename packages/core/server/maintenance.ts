@@ -28,10 +28,8 @@ export async function fetchServerMaintenance(): Promise<ServerMaintenance> {
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
 
   try {
-    const response = await fetch(`${API_BASE_URL}/maintenance`, {
-      headers: { 'cache-control': 'no-cache' },
-      signal: controller.signal,
-    })
+    // 머리를 실으면 브라우저가 사전 요청을 보내고, nginx 의 사전 응답에 허락할 머리가 없어 웹이 점검을 모른다. 캐시는 응답의 `no-store` 가 막는다.
+    const response = await fetch(`${API_BASE_URL}/maintenance`, { signal: controller.signal })
     // 404 는 nginx 설정을 넣기 전의 답이다. 그때는 이 경로가 서버로 넘어가고 서버는 이 경로를 모른다.
     if (response.status === 204 || response.status === 404) return { state: 'off' }
     // nginx 는 속도 제한에 걸린 요청에도 503 을 낸다. 상태 코드로는 점검을 가리지 못한다.

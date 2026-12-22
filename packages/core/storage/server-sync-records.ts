@@ -66,6 +66,10 @@ const SETTINGS: Record<string, { key: string; read: () => Promise<unknown> }> = 
     key: STORAGE_KEYS.statsCumulativeStartDate,
     read: async () => preferences.get(STORAGE_KEYS.statsCumulativeStartDate),
   },
+  dataStartDate: {
+    key: STORAGE_KEYS.dataStartDate,
+    read: async () => preferences.get(STORAGE_KEYS.dataStartDate),
+  },
   isMvpWeeklyCheckOff: {
     key: STORAGE_KEYS.isMvpWeeklyCheckOff,
     read: async () => (await preferences.get(STORAGE_KEYS.isMvpWeeklyCheckOff)) === 'true',

@@ -20,6 +20,11 @@ jest.mock('../../../storage/mvp-grade-prefs', () => ({
 }))
 const { getMvpOnboardingPending: getMvpOnboardingPendingMock } = jest.requireMock('../../../storage/mvp-grade-prefs') as Record<string, jest.Mock>
 
+jest.mock('../../../storage/data-start-date', () => ({
+  getDataStartOnboardingPending: jest.fn(),
+}))
+const { getDataStartOnboardingPending: dataStartPendingMock } = jest.requireMock('../../../storage/data-start-date') as Record<string, jest.Mock>
+
 import { deriveEntryStage } from '../stage'
 
 beforeEach(() => {
@@ -29,6 +34,7 @@ beforeEach(() => {
   getTrackedCharacterOcidsMock.mockResolvedValue(['ocid-1'])
   setTrackingModeMock.mockResolvedValue(undefined)
   getMvpOnboardingPendingMock.mockResolvedValue(false)
+  dataStartPendingMock.mockResolvedValue(false)
 })
 
 afterEach(() => {
@@ -84,6 +90,15 @@ describe('deriveEntryStage', () => {
   it('캐릭터 설정을 마치고 MVP 화면에서 꺼졌으면 mvpGrade 다', async () => {
     getMvpOnboardingPendingMock.mockResolvedValue(true)
 
+    await expect(deriveEntryStage()).resolves.toBe('mvpGrade')
+  })
+
+  // 값이 없는 것만으로는 온보딩 중인 사용자와 업데이트한 기존 사용자를 가를 수 없다. 기존 사용자는 today 위 창으로 묻는다.
+  it('기록 시작일 단계에서 꺼졌으면 dataStartDate 다. MVP 화면의 표시가 남았으면 그 단계가 먼저다', async () => {
+    dataStartPendingMock.mockResolvedValue(true)
+    await expect(deriveEntryStage()).resolves.toBe('dataStartDate')
+
+    getMvpOnboardingPendingMock.mockResolvedValue(true)
     await expect(deriveEntryStage()).resolves.toBe('mvpGrade')
   })
 

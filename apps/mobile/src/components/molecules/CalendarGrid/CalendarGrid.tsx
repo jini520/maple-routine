@@ -2,7 +2,7 @@
  * 달력 격자. **그리기만 한다**. 어떤 칸이 서는지는 `lib/calendar` 이 정하고,
  * `weeks` 에 주 하나만 넘기면 그대로 주간 격자다.
  *
- * 앞뒤 달 칸도 눌린다. 달을 옮길지는 받는 쪽이 정한다.
+ * 앞뒤 달 칸도 눌린다. 달을 옮길지는 받는 쪽이 정한다. 보이는 가장 이른 날(`earliestDateKey`) 앞의 칸은 누르지 못한다.
  */
 import { Pressable, View } from 'react-native'
 
@@ -32,6 +32,8 @@ export interface CalendarGridProps {
    * 잊었을 때 받은 이레가 기준이 되는데, 색이 그럴듯해서 화면에서 안 걸린다.
    */
   readonly incomeMax: number
+  /** 보이는 가장 이른 날. 그 앞의 칸은 누르지 못한다. 흐리게 그리는 것은 `weeks` 의 `inPeriod` 가 정한다 */
+  readonly earliestDateKey?: string | null
 }
 
 const NO_AMOUNTS = { incomeMeso: 0, expenseMeso: 0 } as const
@@ -76,6 +78,7 @@ export function CalendarGrid(props: CalendarGridProps): React.JSX.Element {
             // 칸에만 남으면 ‘9월 수익’ 아래 8월 숫자가 선다. 금액 두 줄도 열지도도 이 값에서 나온다.
             const amounts = day.inPeriod ? (props.amounts[day.dateKey] ?? NO_AMOUNTS) : NO_AMOUNTS
             const heat = HEAT_OPACITY[heatLevel(amounts.incomeMeso, props.incomeMax)] ?? 0
+            const beforeEarliest = props.earliestDateKey != null && day.dateKey < props.earliestDateKey
 
             return (
               <Pressable
@@ -85,6 +88,7 @@ export function CalendarGrid(props: CalendarGridProps): React.JSX.Element {
                 // 오늘은 이름으로도 갈린다. 채움과 테두리 차이는 스크린리더에 안 들린다.
                 aria-label={isToday ? `${formatDayLabel(day.dateKey)} 오늘` : formatDayLabel(day.dateKey)}
                 aria-selected={isSelected}
+                disabled={beforeEarliest}
                 // 고른 날이 바뀔 때만 두드린다. 같은 날을 다시 눌러도 바뀌는 것이 없다.
                 onPress={() => {
                   if (!isSelected) selectionFeedback()

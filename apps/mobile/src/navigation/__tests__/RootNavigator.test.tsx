@@ -98,6 +98,21 @@ describe('진입 분기', () => {
     expect(screen.getByTestId('screen-CharacterSetup')).toBeTruthy()
   })
 
+  // MVP 등급은 이미 저장해 그 화면을 다시 쌓지 않는다. 쌓으면 고르기 화면이 물을 것을 다시 잰다.
+  it('기록 시작일 단계로 부팅하면 로그인 · 캐릭터 설정 · 기록 시작일이 쌓인다', async () => {
+    useAppEntryStore.setState({ stage: 'dataStartDate', resumeTo: 'dataStartDate' })
+    const navigationRef = createNavigationContainerRef<RootStackParamList>()
+
+    await render(<NavigationHarness navigationRef={navigationRef} />)
+
+    expect(screen.getByTestId('screen-DataStartDate')).toBeTruthy()
+    expect(screen.queryByTestId('screen-MvpGradePick', { includeHiddenElements: true })).toBeNull()
+    await act(async () => {
+      navigationRef.goBack()
+    })
+    expect(screen.getByTestId('screen-CharacterSetup')).toBeTruthy()
+  })
+
   it('열리면 탭이 그려지고 진입 화면은 사라진다', async () => {
     useAppEntryStore.setState({ stage: 'ready' })
 

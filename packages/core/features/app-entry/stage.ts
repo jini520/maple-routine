@@ -1,15 +1,16 @@
 import { credentialOf } from '../../lib/nexon-credential'
 import { getAuthConfig } from '../../storage/api-key'
 import { getTrackedCharacterOcids } from '../../storage/character-selection'
+import { getDataStartOnboardingPending } from '../../storage/data-start-date'
 import { getMvpOnboardingPending } from '../../storage/mvp-grade-prefs'
 
 /**
  * 온보딩을 어디까지 끝냈는가.
  *
- * `ready` 만 탭과 하위 페이지 전체를 연다. 그 앞이면 온보딩 화면 넷이 한 스택에 쌓이고, 이 값은 부팅 때 그 스택을
+ * `ready` 만 탭과 하위 페이지 전체를 연다. 그 앞이면 온보딩 화면 다섯이 한 스택에 쌓이고, 이 값은 부팅 때 그 스택을
  * 어디까지 다시 놓을지를 정한다. 앞으로 가는 것은 화면이 다음 화면을 밀어서 한다.
  */
-export type EntryStage = 'signIn' | 'characterSetup' | 'mvpGrade' | 'ready'
+export type EntryStage = 'signIn' | 'characterSetup' | 'mvpGrade' | 'dataStartDate' | 'ready'
 
 /**
  * 저장된 값에서 진입 단계를 파생한다. 부팅과 로그인 직후 두 경로가 이 함수 하나를 공유한다.
@@ -34,10 +35,13 @@ export async function deriveEntryStage(): Promise<EntryStage> {
     return 'characterSetup'
   }
 
-  // MVP 단계만 전용 표시로 되살린다. 산출물(등급 이력)이 없는 것만으로는 온보딩 중인 사용자와 업데이트한 기존
-  // 사용자를 못 가른다. 기존 사용자는 today 위 모달로 묻는다.
+  // MVP 와 기록 시작일 단계만 전용 표시로 되살린다. 산출물(등급 이력 · 시작일)이 없는 것만으로는 온보딩 중인 사용자와 업데이트한
+  // 기존 사용자를 못 가른다. 기존 사용자는 today 위 모달로 묻는다.
   if (await getMvpOnboardingPending()) {
     return 'mvpGrade'
+  }
+  if (await getDataStartOnboardingPending()) {
+    return 'dataStartDate'
   }
 
   return 'ready'

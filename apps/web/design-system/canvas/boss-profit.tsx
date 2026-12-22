@@ -23,6 +23,7 @@ import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-match
 import { formatBossProfitPeriodLabel, isLatestPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { activeDifficultiesOf, bossCycleOf, bossNameOf, getMaxPartySize, withOwnDifficulty } from '@maple-routine/core/lib/boss/bosses'
 import { crystalPayoutMeso } from '@maple-routine/core/lib/boss/party-shares'
+import { resetWeekStartOf } from '@maple-routine/core/lib/calendar'
 import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
 import { sumDropPayout } from '@maple-routine/core/lib/drop/drop-price'
 import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
@@ -252,6 +253,8 @@ interface ProfitView {
   readonly keyLost: Readonly<Record<string, string>>
   /** 카드 대신 서는 상태. 없으면 카드다 */
   readonly status: 'no-characters' | 'loading' | 'failed' | 'no-kills' | null
+  /** 이전 화살표가 잠기나. 기록 시작일이 든 기간에서 잠긴다 */
+  readonly prevDisabled?: boolean
 }
 
 /** 이번 주 강은호를 고른 값 */
@@ -426,7 +429,7 @@ export function ProfitPage({
           period: {
             primary: label.primary,
             secondary: label.secondary,
-            prev: { label: '이전 기간', disabled: false, onClick: noop },
+            prev: { label: '이전 기간', disabled: view.prevDisabled === true, onClick: noop },
             next: { label: '다음 기간', disabled: isLatestPeriod(view.tab, view.periodKey, NOW), onClick: noop },
             jumpForward: { label: weeklyTab ? '이번 주로 이동' : '이번 달로 이동', disabled: true, onClick: noop },
           },
@@ -604,11 +607,28 @@ function board(id: string, title: string, items: readonly Scene[], themes: reado
   return { id, title, themes, items }
 }
 
+/** 기록 시작일 장면의 시작 주 목요일. 시작일 11월 24일(화)이 든 리셋 주의 목요일(11월 19일)이다 */
+const START_WEEK = resetWeekStartOf('2026-11-24')
+
+/**
+ * 기록 시작일이 11월 24일인 월간 값. 시작 주 목요일 앞의 주는 `기간 외` 이고, 그 앞에 잡은 월간 보스는 시작 주 목요일에 잡은 것으로 선다.
+ * 이번 달 앞으로는 넘어가지 않는다
+ */
+const START_MONTHLY: ProfitView = {
+  ...MONTHLY,
+  prevDisabled: true,
+  rows: MONTHLY.rows.map((row) => (row.defeatedOn !== null && row.defeatedOn < START_WEEK ? { ...row, defeatedOn: START_WEEK } : row)),
+  weeklySubtotals: MONTHLY.weeklySubtotals.map((subtotal) =>
+    subtotal.periodKey < START_WEEK ? { ...subtotal, totalMeso: 0, drops: [], state: 'beforeStart' as const } : subtotal,
+  ),
+}
+
 export const page: CanvasPage = {
   name: 'Web/보스 수입',
   rows: [
     [board('web-profit-page', '보스 수입 · 페이지', [pageScene('강은호 고름', 1312, WEEKLY), pageScene('진격캐넌 고름', 1312, { ...WEEKLY, selected: JINGYEOK_CANNON.ocid })])],
     [board('web-profit-monthly', '보스 수입 · 월간', [pageScene('월간 · 강은호 고름', 1232, MONTHLY)])],
+    [board('web-profit-start', '보스 수입 · 월간 · 기록 시작일 11월 24일(화)', [pageScene('월간 · 앞의 두 주 기간 외', 1232, START_MONTHLY)])],
     [board('web-profit-price-list', '보스 수입 · 아이템 가격 입력 · 목록', [overlayScene('아이템 가격 입력 · 머리 줄의 버튼을 누르면', PRICES())])],
     [
       board('web-profit-price', '보스 수입 · 아이템 가격 입력 · 가격', [

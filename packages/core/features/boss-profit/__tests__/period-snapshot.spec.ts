@@ -28,6 +28,7 @@ jest.mock('../../../storage/schedule-probe-ledger', () => ({
   subscribeScheduleProbeLedgerRevision: jest.fn(() => () => undefined),
 }))
 jest.mock('../../../storage/tracking-mode', () => ({ getTrackingMode: jest.fn() }))
+jest.mock('../../../storage/data-start-date', () => ({ getStartWeekKey: jest.fn(), getDataStartDate: jest.fn() }))
 jest.mock('../../../storage/manual-tracked-content', () => ({ getManualTrackedContent: jest.fn() }))
 jest.mock('../../character-profile/resolve', () => ({ resolveDisplayProfiles: jest.fn() }))
 jest.mock('../../schedule-window/sync', () => ({ syncScheduleWindow: jest.fn() }))
@@ -67,6 +68,7 @@ const { getScheduleProbeLedger: getScheduleProbeLedgerMock } = jest.requireMock(
   jest.Mock
 >
 const { getTrackingMode: getTrackingModeMock } = jest.requireMock('../../../storage/tracking-mode') as Record<string, jest.Mock>
+const { getStartWeekKey: startWeekMock, getDataStartDate: dataStartMock } = jest.requireMock('../../../storage/data-start-date') as Record<string, jest.Mock>
 const { getManualTrackedContent: getManualTrackedContentMock } = jest.requireMock('../../../storage/manual-tracked-content') as Record<
   string,
   jest.Mock
@@ -239,6 +241,8 @@ beforeEach(() => {
   jest.useFakeTimers({ doNotFake: NOT_FAKED })
   at(PINNED_NOW)
   queryClient.clear()
+  startWeekMock.mockResolvedValue(null)
+  dataStartMock.mockResolvedValue(null)
   profiles = {}
   loadKeyLostScopeMock.mockResolvedValue({ mapleIds: new Set(), ocids: new Map() })
   resolveDisplayProfilesMock.mockImplementation(async (ocids: readonly string[]) => {
@@ -368,7 +372,7 @@ describe('지금 기간은 스케줄 캐시에서 행을 만든다', () => {
     expect(snapshot.rows).toHaveLength(1)
     expect(snapshot.rows[0]).toMatchObject({ bossName: '검은 마법사', periodKey: month, payoutMeso: 665_000_000, characterName: '행없는캐릭터' })
     // 행이 없는 기간의 기록을 조회조차 안 하면 되살릴 재료가 없다.
-    expect(getBossProfitRecordsMock).toHaveBeenCalledWith(['ocid-1'], expect.arrayContaining([currentKey('weekly'), month]))
+    expect(getBossProfitRecordsMock).toHaveBeenCalledWith(['ocid-1'], expect.arrayContaining([currentKey('weekly'), month]), null)
   })
 
   it('캐릭터 순서는 레벨 내림차순이고 같으면 이름순이다. 추적 순서와 되살린 행인지는 안 본다', async () => {
@@ -509,7 +513,7 @@ describe('추적에서 빠진 캐릭터의 기록', () => {
 
     const snapshot = await build('weekly', previous)
 
-    expect(getBossProfitRecordsMock).toHaveBeenCalledWith(['ocid-1', 'ocid-해제'], expect.arrayContaining([previous]))
+    expect(getBossProfitRecordsMock).toHaveBeenCalledWith(['ocid-1', 'ocid-해제'], expect.arrayContaining([previous]), null)
     expect(snapshot.rows.map((row) => [row.ocid, row.characterName])).toEqual([['ocid-해제', '캐릭터-ocid-해제']])
   })
 
@@ -583,6 +587,20 @@ describe('월간 탭의 주차 소계', () => {
     expect(snapshot.weeklySubtotals.find((subtotal) => subtotal.periodKey === '2026-07-16')).toMatchObject({
       state: 'inProgress',
       totalMeso: 8_080_000,
+    })
+  })
+
+  // 기록 시작일 2026-07-14(화)의 시작 주 목요일은 07-09 다. 그 앞 주는 조회할 수 없는 주가 아니라 기록하지 않기로 한 주다.
+  it('시작 주 목요일 앞의 주는 13일보다 오래된 주여도 기록 금액 없이 기간 외다', async () => {
+    startWeekMock.mockResolvedValue('2026-07-09')
+    recordsAre([record({ periodKey: '2026-07-02', partySize: 2, payoutMeso: 4_040_000 })])
+
+    const snapshot = await build('monthly', '2026-07')
+
+    expect(snapshot.weeklySubtotals.find((subtotal) => subtotal.periodKey === '2026-07-02')).toMatchObject({
+      state: 'beforeStart',
+      totalMeso: 0,
+      drops: [],
     })
   })
 

@@ -136,6 +136,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { useAccountManageOpenStore } from '@maple-routine/core/features/account-manage/open-request'
 import { CoreShortageError, FragmentShortageError } from '@maple-routine/core/storage/fragment-ledger'
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
@@ -179,6 +180,7 @@ const 지금 = Date.parse('2026-08-23T05:00:00Z')
 const 고른날 = '2026-08-23'
 
 beforeEach(() => {
+  useDataStartDateStore.setState({ startDateKey: null })
   // 시트의 큰 숫자는 카운트업을 타고, 그 기억은 **모듈 수준**이라 케이스 사이로 샌다.
   clearCountUpMemory()
   jest.useFakeTimers({ now: 지금 })
@@ -696,6 +698,58 @@ describe('뒤로는 조회 한도까지만', () => {
     expect(view.getByTestId('cashbook-selected-day')).toHaveTextContent('1월 26일 (일)')
     expect(view.getByTestId('cashbook-period-label')).toHaveTextContent('2025년 2월')
   }, 20_000)
+})
+
+/**
+ * 기록 시작일이 있으면 시작 주 목요일이 바닥이다. 그 앞의 보스 기록은 숨어서 보일 것이 없다. 시작일이 2026-08-18(화)이라 시작 주 목요일은
+ * 2026-08-13 이다.
+ */
+describe('기록 시작일', () => {
+  beforeEach(() => {
+    useDataStartDateStore.setState({ startDateKey: '2026-08-18' })
+  })
+
+  it('주간은 시작 주까지만 간다', async () => {
+    const view = await 그리기()
+
+    await 이름으로누르기(view, '이전 주')
+
+    expect(view.getByTestId('cashbook-period-range')).toHaveTextContent('8월 13일 ~ 8월 19일')
+    expect(view.getByLabelText('이전 주').props.accessibilityState?.disabled).toBe(true)
+  })
+
+  it('월간은 시작 주 목요일이 든 달까지만 가고, 그 앞의 칸은 흐리게 막는다', async () => {
+    const view = await 그리기()
+    await 월간으로(view)
+
+    expect(view.getByLabelText('이전 달').props.accessibilityState?.disabled).toBe(true)
+    expect(view.getByTestId('calendar-day-2026-08-12').props.accessibilityState?.disabled).toBe(true)
+    expect(view.getByTestId('calendar-day-2026-08-13').props.accessibilityState?.disabled).not.toBe(true)
+  })
+
+  // 시작 주 목요일 앞의 날은 누를 수 없는 칸이다. 그 칸을 고른 채로 두지 않게 그 달로 옮기면 1일이 아니라 그 목요일을 고른다.
+  it('시작 주 목요일이 든 달로 옮기면 1일이 아니라 그 목요일을 고른다', async () => {
+    useDataStartDateStore.setState({ startDateKey: '2026-07-21' })
+    const view = await 그리기()
+    await 월간으로(view)
+
+    await 이름으로누르기(view, '이전 달')
+
+    expect(view.getByTestId('cashbook-selected-day')).toHaveTextContent('7월 16일 (목)')
+  })
+
+  // 시작 주 목요일과 시작일 사이는 보스 기록만 보이는 날이다. 손으로 적는 기록은 시작일부터라 시트가 시작일로 열린다.
+  it('시작 주 목요일과 시작일 사이의 날에서 연 시트는 시작일로 연다', async () => {
+    const view = await 그리기()
+    await 이름으로누르기(view, '이전 주')
+    await 누르기(view, 'calendar-day-2026-08-14')
+
+    await 이름으로누르기(view, '기록 추가')
+    await 이름으로누르기(view, '수입 추가')
+    await 누르기(view, 'income-sheet-category-hunting')
+
+    expect(view.getByTestId('income-sheet-date')).toHaveTextContent('8월 18일 (화)')
+  })
 })
 
 describe('CashbookScreen: 날짜 선택', () => {

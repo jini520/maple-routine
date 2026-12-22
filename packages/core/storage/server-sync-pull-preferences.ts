@@ -191,6 +191,7 @@ async function applySettings(values: Row, subPages: readonly Pulled<'bottomBarSu
   if (typeof given.statsCumulativeStartDate === 'string') {
     await preferences.set(STORAGE_KEYS.statsCumulativeStartDate, given.statsCumulativeStartDate)
   }
+  if (typeof given.dataStartDate === 'string') await preferences.set(STORAGE_KEYS.dataStartDate, given.dataStartDate)
   if (typeof given.mvpLastCheckedWeekCode === 'string') await preferences.set(STORAGE_KEYS.mvpLastCheckedWeekCode, given.mvpLastCheckedWeekCode)
   if ('isMvpWeeklyCheckOff' in given) await writeFlag(STORAGE_KEYS.isMvpWeeklyCheckOff, given.isMvpWeeklyCheckOff)
   if ('isMvpBulkApplyAsked' in given) await writeFlag(STORAGE_KEYS.isMvpBulkApplyAsked, given.isMvpBulkApplyAsked)

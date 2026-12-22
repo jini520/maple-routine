@@ -6,11 +6,11 @@
 import type { ReactNode } from 'react'
 
 import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
-import { dayTotalsOf, rowKeyOf, type EnhancementDayRecord } from '@maple-routine/core/features/cashbook/records'
+import { dayTotalsOf, rowKeyOf, type DayRecord, type EnhancementDayRecord } from '@maple-routine/core/features/cashbook/records'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import type { TradeHistoryData } from '@maple-routine/core/features/trade-history/load'
 import { defaultTradePeriod, tradeDateLabel, tradeOwnerOptionsOf, tradeRowsOf, type TradeFilter, type TradeRow } from '@maple-routine/core/features/trade-history/rows'
-import type { CalendarAmounts } from '@maple-routine/core/lib/calendar'
+import { formatDayLabel, resetWeekStartOf, type CalendarAmounts } from '@maple-routine/core/lib/calendar'
 import type { IncomeRecord } from '@maple-routine/core/storage/income'
 
 import type { ThemeName } from '../../src/types/theme'
@@ -48,6 +48,36 @@ const AMOUNTS: CalendarAmounts = Object.fromEntries(Object.entries(LEDGER_DAYS).
 
 const WEEKLY: CashbookScene = { tab: 'weekly', selectedDateKey: TODAY, amounts: AMOUNTS, dayRecords: TODAY_RECORDS, expandedRowKey: null }
 const MONTHLY: CashbookScene = { ...WEEKLY, tab: 'monthly' }
+
+/** 기록 시작일 장면의 시작일. 화요일이라 시작 주 목요일은 11월 19일이다 */
+const START = '2026-11-24'
+const START_WEEK = resetWeekStartOf(START)
+
+/** 그날 보이는 기록. 시작 주 목요일 앞은 없고, 시작일 앞은 넥슨에서 받은 보스 결정석 · 드롭 판매만 선다 */
+function visibleOn(dateKey: string, records: readonly DayRecord[]): readonly DayRecord[] {
+  if (dateKey < START_WEEK) return []
+  if (dateKey < START) return records.filter((record) => record.kind === 'bossCrystal' || record.kind === 'dropSale')
+  return records
+}
+
+const START_AMOUNTS: CalendarAmounts = Object.fromEntries(
+  Object.entries(LEDGER_DAYS)
+    .filter(([dateKey]) => dateKey.startsWith('2026-11-'))
+    .map(([dateKey, records]) => [dateKey, dayTotalsOf(visibleOn(dateKey, records))]),
+)
+
+/** 시작 주 목요일과 시작일 사이에서 보스 기록이 있는 날 */
+const BOSS_ONLY_DAY =
+  ['2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23'].find((dateKey) => visibleOn(dateKey, LEDGER_DAYS[dateKey] ?? []).length > 0) ??
+  '2026-11-20'
+
+const START_MONTHLY: CashbookScene = { ...MONTHLY, amounts: START_AMOUNTS, startDateKey: START }
+const START_WEEKLY: CashbookScene = {
+  ...START_MONTHLY,
+  tab: 'weekly',
+  selectedDateKey: BOSS_ONLY_DAY,
+  dayRecords: visibleOn(BOSS_ONLY_DAY, LEDGER_DAYS[BOSS_ONLY_DAY] ?? []),
+}
 
 /** 장면의 시각 상자. 오늘 · 기간 이름 · 결정석 가격 기간이 화면의 지금으로 선다 */
 function AtNow({ children }: { readonly children: ReactNode }): React.JSX.Element {
@@ -338,6 +368,8 @@ export const page: CanvasPage = {
           cashbookScene('수입 고치기 · 사냥 · 코어가 나오는 지역', WEEKLY, 'top', incomeSheet('coreHunt')),
           cashbookScene('수입 고치기 · 아이템 판매', WEEKLY, 'top', incomeSheet('itemSale')),
           cashbookScene('지출 추가 · 분류', WEEKLY, 'top', <SpendSheet onClose={noop} />),
+          cashbookScene('기록 시작일 11월 24일 · 월간 · 19일 앞은 흐린 칸 · 이전 달 잠김', START_MONTHLY),
+          cashbookScene(`기록 시작일 11월 24일 · 주간 · ${formatDayLabel(BOSS_ONLY_DAY)} 고름 · 보스 기록만`, START_WEEKLY),
         ],
       },
     ],

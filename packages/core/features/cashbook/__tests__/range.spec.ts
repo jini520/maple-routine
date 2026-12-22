@@ -1,12 +1,17 @@
 // 가계부가 읽는 날짜 범위. 화면과 층이 **같은 범위**를 봐야 한다.
 import {
   apiWindowRange,
+  dataStartChoiceRange,
+  dataStartFloorDateKey,
   defaultCashbookRange,
   floorMonthKey,
   floorWeekStartKey,
   historyFloorDateKey,
   monthWindow,
   monthWindowRange,
+  startWeekFloorDateKey,
+  startWeekFloorMonthKey,
+  startWeekFloorWeekKey,
 } from '../range'
 
 describe('monthWindow: 채워 둘 달', () => {
@@ -164,5 +169,70 @@ describe('갈 수 있는 바닥', () => {
 
   it('조회 한도와 주간의 바닥이 같은 날이다', () => {
     expect(historyFloorDateKey('2026-09-10')).toBe(floorWeekStartKey('2026-09'))
+  })
+})
+
+/**
+ * 기록 시작일로 고를 수 있는 날. 2026-12-22(화)의 18개월 하한은 2025-05-29, 이번 주 목요일은 2026-12-17 이다.
+ * 끝을 이번 주 목요일로 막는 것은 이번 주가 시작일로 나뉘지 않게 하려는 것이고, 가장 이른 손입력으로 막는 것은
+ * 손으로 적은 기록이 숨는 자리에 놓이지 않게 하려는 것이다.
+ */
+describe('dataStartChoiceRange: 기록 시작일로 고를 수 있는 날', () => {
+  const TODAY = '2026-12-22'
+
+  it('손입력이 없으면 18개월 하한부터 이번 주 목요일까지다', () => {
+    expect(dataStartChoiceRange(TODAY, { cashbookDateKey: null, bossDateKey: null })).toEqual({
+      min: '2025-05-29',
+      max: '2026-12-17',
+    })
+  })
+
+  it('가계부 기록이 이번 주 목요일보다 이르면 그 기록의 날이 끝이다', () => {
+    expect(dataStartChoiceRange(TODAY, { cashbookDateKey: '2026-11-24', bossDateKey: null }).max).toBe('2026-11-24')
+  })
+
+  // 보스 기록은 시작 주 목요일로 갈린다. 12-11(금)의 리셋 주는 12-10 목요일부터 12-16 수요일까지라, 12-16 까지는 그 기록이 보인다.
+  it('드롭 · 직접 완료가 이르면 그 기록이 든 리셋 주의 수요일이 끝이다', () => {
+    expect(dataStartChoiceRange(TODAY, { cashbookDateKey: null, bossDateKey: '2026-12-11' }).max).toBe('2026-12-16')
+  })
+
+  it('가계부 기록과 보스 기록이 함께 있으면 더 이른 끝을 쓴다', () => {
+    expect(dataStartChoiceRange(TODAY, { cashbookDateKey: '2026-12-14', bossDateKey: '2026-12-11' }).max).toBe('2026-12-14')
+  })
+
+  // 하한보다 앞으로는 고를 수 없어 고를 수 있는 날이 하한 하나만 남는다.
+  it('손입력이 18개월 하한보다 이르면 하한 하나만 고른다', () => {
+    expect(dataStartChoiceRange(TODAY, { cashbookDateKey: '2025-03-02', bossDateKey: null })).toEqual({
+      min: '2025-05-29',
+      max: '2025-05-29',
+    })
+  })
+})
+
+describe('기록 시작일이 정하는 하한', () => {
+  const TODAY = '2026-12-22'
+
+  // 강화 기록은 고른 날을 주에 맞추지 않는다(사용자 선택).
+  it('강화 기록과 손입력의 하한은 시작일이고, 시작일이 18개월 하한보다 이르면 하한이다', () => {
+    expect(dataStartFloorDateKey(TODAY, '2026-12-15')).toBe('2026-12-15')
+    expect(dataStartFloorDateKey(TODAY, '2025-01-02')).toBe('2025-05-29')
+    expect(dataStartFloorDateKey(TODAY, null)).toBe('2025-05-29')
+  })
+
+  // 보스 기록이 시작 주 목요일 앞의 기간이면 숨으므로, 보는 자리는 그 목요일에서 멈춘다.
+  it('보는 자리의 가장 이른 날은 시작 주 목요일이다', () => {
+    expect(startWeekFloorDateKey(TODAY, '2026-12-15')).toBe('2026-12-10')
+    expect(startWeekFloorDateKey(TODAY, '2025-01-02')).toBe('2025-05-29')
+  })
+
+  // 2026-11-02(월)의 시작 주 목요일은 앞 달의 10-29 다. 그 목요일이 든 달까지 간다.
+  it('가장 이른 달과 주는 시작 주 목요일이 든 달과 주다', () => {
+    expect(startWeekFloorMonthKey('2026-12', '2026-11-02')).toBe('2026-10')
+    expect(startWeekFloorWeekKey('2026-12', '2026-11-02')).toBe('2026-10-29')
+  })
+
+  it('시작일이 없으면 지금의 바닥 그대로다', () => {
+    expect(startWeekFloorMonthKey('2026-12', null)).toBe(floorMonthKey('2026-12'))
+    expect(startWeekFloorWeekKey('2026-12', null)).toBe(floorWeekStartKey('2026-12'))
   })
 })

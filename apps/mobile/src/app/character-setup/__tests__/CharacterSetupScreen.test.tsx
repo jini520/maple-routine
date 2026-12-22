@@ -303,6 +303,16 @@ describe('CharacterSetupScreen: 머리와 CTA', () => {
     expect(mockNavigate).toHaveBeenCalledWith('MvpGradePick')
   })
 
+  it('MVP 등급을 건너뛰고 기록 시작일을 물으면 계속하기 뒤 기록 시작일 화면을 민다', async () => {
+    mockCompleteCharacterSetup.mockResolvedValue('dataStartDate')
+    const { view } = await renderStep()
+    await press(pressableOf(view.getByText('낟낟')))
+
+    await press(button(view, '계속하기'))
+
+    expect(mockNavigate).toHaveBeenCalledWith('DataStartDate')
+  })
+
   // 대기의 첫 단. 저장이 도는 동안에는 CTA 만 스피너다.
   it('저장 중에는 `계속하기`에 스피너가 겹치고 비활성이 된다', async () => {
     let release: () => void = () => {}

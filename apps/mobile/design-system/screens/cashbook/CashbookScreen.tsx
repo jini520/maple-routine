@@ -8,7 +8,7 @@
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { dayRowFacts, enhancedItemFactsOf } from '@maple-routine/core/features/cashbook/day-rows'
 import { mergeDayRows, mergedRowKeyOf, type MergedDayRow } from '@maple-routine/core/features/cashbook/merged-rows'
-import { floorMonthKey, floorWeekStartKey } from '@maple-routine/core/features/cashbook/range'
+import { startWeekFloorDateKey, startWeekFloorMonthKey, startWeekFloorWeekKey } from '@maple-routine/core/features/cashbook/range'
 import {
   dayTotalsOf,
   recordMesoOf,
@@ -38,6 +38,7 @@ import {
   periodTotals,
   resetWeekStartOf,
   type CalendarAmounts,
+  type CalendarWeek,
 } from '@maple-routine/core/lib/calendar'
 import { formatMesoCompact, formatMesoSigned } from '@maple-routine/core/lib/cashbook/meso-compact'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
@@ -87,6 +88,8 @@ export interface CashbookScene {
   readonly expandedRowKey: string | null
   /** ＋ 를 눌러 수입 · 지출 고르개를 편 장면 */
   readonly dialOpen?: boolean
+  /** 기록 시작일. 앱은 기록 시작일 스토어의 값이다. 없으면 18개월 하한까지 보인다 */
+  readonly startDateKey?: string
 }
 
 const PERIOD_TABS = ['weekly', 'monthly'] as const
@@ -409,23 +412,34 @@ function MergedRecordTile(props: { entry: ManualDayRecord }): React.JSX.Element 
   )
 }
 
+/** 보이는 가장 이른 날 앞의 칸을 앞뒤 달 칸처럼 접은 격자. 앱의 `useCashbookPeriod` 와 같다 */
+function beforeStartOutOfPeriod(weeks: readonly CalendarWeek[], earliestDateKey: string | null): CalendarWeek[] {
+  if (earliestDateKey === null) return [...weeks]
+  return weeks.map((week) => week.map((day) => (day.dateKey < earliestDateKey ? { ...day, inPeriod: false } : day)))
+}
+
 /** 고른 날이 든 기간. 앱의 `useCashbookPeriod` 가 고른 날을 옮길 때 서는 값과 같다 */
 function periodOf(scene: CashbookScene, now: Date) {
   const isWeekly = scene.tab === 'weekly'
   const todayDateKey = getCurrentKstDateKey(now)
   const todayMonthKey = getCurrentMonthKey(now)
+  const startDateKey = scene.startDateKey ?? null
+  const earliestDateKey = startDateKey === null ? null : startWeekFloorDateKey(todayDateKey, startDateKey)
   const weekStartKey = resetWeekStartOf(scene.selectedDateKey)
   const monthKey = monthKeyOf(scene.selectedDateKey)
-  const monthWeeks = buildCalendarMonth(monthKey)
+  const monthWeeks = beforeStartOutOfPeriod(buildCalendarMonth(monthKey), earliestDateKey)
   return {
     isWeekly,
     todayDateKey,
-    weeks: isWeekly ? [buildResetWeek(weekStartKey)] : monthWeeks,
-    heatWeeks: isWeekly ? buildCalendarMonth(monthKeyOf(weekStartKey)) : monthWeeks,
+    earliestDateKey,
+    weeks: isWeekly ? beforeStartOutOfPeriod([buildResetWeek(weekStartKey)], earliestDateKey) : monthWeeks,
+    heatWeeks: isWeekly ? beforeStartOutOfPeriod(buildCalendarMonth(monthKeyOf(weekStartKey)), earliestDateKey) : monthWeeks,
     label: isWeekly ? formatBossProfitPeriodLabel('weekly', weekStartKey, now) : formatBossProfitPeriodLabel('monthly', monthKey, now),
     year: isWeekly && weekStartKey.slice(0, 4) !== todayDateKey.slice(0, 4) ? weekStartKey.slice(0, 4) : null,
     isLatest: isLatestPeriod(isWeekly ? 'weekly' : 'monthly', isWeekly ? weekStartKey : monthKey, now),
-    isEarliest: isWeekly ? weekStartKey <= floorWeekStartKey(todayMonthKey) : monthKey <= floorMonthKey(todayMonthKey),
+    isEarliest: isWeekly
+      ? weekStartKey <= startWeekFloorWeekKey(todayMonthKey, startDateKey)
+      : monthKey <= startWeekFloorMonthKey(todayMonthKey, startDateKey),
   }
 }
 
@@ -481,6 +495,7 @@ export function CashbookScreen(props: { readonly scene: CashbookScene; readonly 
             amounts={scene.amounts}
             weekdayLabels={isWeekly ? WEEKDAY_LABELS_RESET : undefined}
             incomeMax={monthIncomeMax(period.heatWeeks, scene.amounts)}
+            earliestDateKey={period.earliestDateKey}
             onSelectDate={noop}
           />
           <View className="gap-2">

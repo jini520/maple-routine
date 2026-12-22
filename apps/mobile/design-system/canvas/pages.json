@@ -12,7 +12,8 @@
         "mvp-grade/MvpGradeModal.tsx",
         "mvp-grade/MvpGradeCards.tsx",
         "auth/NexonLinkSheet.tsx",
-        "auth/DataUtilLoginLink.tsx"
+        "auth/DataUtilLoginLink.tsx",
+        "data-start-date/DataStartDateAskModal.tsx"
       ],
       "uses": [
         "party-appointments/OccurrenceCard.tsx",
@@ -22,7 +23,8 @@
         "party-appointments/name-lines.ts",
         "party-appointments/name-widths.ts",
         "party-appointments/occurrence-characters.ts",
-        "utility/maspi/tone.ts"
+        "utility/maspi/tone.ts",
+        "data-start-date/DataStartDateRow.tsx"
       ]
     },
     "App/파티 스케줄": {
@@ -100,7 +102,11 @@
         "auth/UnregistrableKeyModal.tsx",
         "mvp-grade/MvpGradeSheets.tsx",
         "mvp-grade/GradeTimelineRow.tsx",
-        "resumable-task/"
+        "resumable-task/",
+        "data-start-date/DataStartDateModal.tsx"
+      ],
+      "uses": [
+        "data-start-date/DataStartDateRow.tsx"
       ]
     },
     "App/진입": {
@@ -119,6 +125,8 @@
         "auth/SignInScreen.tsx",
         "auth/UnsyncedRecordsModal.tsx",
         "character-setup/",
+        "data-start-date/DataStartDateRow.tsx",
+        "data-start-date/DataStartDateScreen.tsx",
         "device-conversion/",
         "game-data/",
         "mvp-grade/MvpGradeOnboarding.tsx",
@@ -154,6 +162,7 @@
     "AppShell.tsx": "탭 화면과 층을 잇는 틀이라 자기 그림이 없다. 하단 바와 창은 공용 부품과 각 화면 페이지가 그린다",
     "QueryCacheProvider.tsx": "쿼리 캐시를 내려 주는 공급자라 그리는 것이 없다",
     "prehydrate.ts": "첫 화면 전에 저장값을 읽어 두는 일이라 그리는 것이 없다",
-    "mvp-grade/MvpGradeHost.tsx": "MVP 등급 창을 띄울 때를 정하는 호스트라 그리는 것이 없다. 창은 App/today 가 그린다"
+    "mvp-grade/MvpGradeHost.tsx": "MVP 등급 창을 띄울 때를 정하는 호스트라 그리는 것이 없다. 창은 App/today 가 그린다",
+    "data-start-date/DataStartDateHost.tsx": "기록 시작일 창을 띄울 때를 정하는 호스트라 그리는 것이 없다. 창은 App/today 가 그린다"
   }
 }
