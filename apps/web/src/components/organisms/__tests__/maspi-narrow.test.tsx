@@ -142,6 +142,23 @@ describe('MASPI 의 좁은 폭', () => {
     expect(window.history.state).toEqual({ at: 'maspi' })
   })
 
+  // 폰을 가로로 돌리면 중간 폭이 된다. 그때 뒤로 가기가 더한 칸만 걷으면, 다시 세로로 돌렸을 때 닫은 줄 안 상세가 다시 선다.
+  it('상세를 연 뒤 중간 폭으로 바뀌어도 휴대폰의 뒤로 가기가 상세 페이지를 닫는다', async () => {
+    show('phone')
+    press(1)
+    show('mid')
+
+    const popped = nextPop()
+    await act(async () => {
+      window.history.back()
+      await popped
+    })
+    show('phone')
+
+    expect(rows()).toHaveLength(2)
+    expect(backButton()).toBeNull()
+  })
+
   // 폭 372 로 그리면 폭 358 목록 열의 카드 밖으로 선이 넘친다.
   it('지수 카드의 꺾은선은 카드 안쪽 폭으로 그린다', () => {
     jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(330)

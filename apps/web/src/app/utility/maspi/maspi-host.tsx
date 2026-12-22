@@ -31,6 +31,7 @@ export function MaspiHost() {
   const selectedKey = shownItemKey(board.entries, picked)
   const detail = useMarketItem(selectedKey)
   const phone = useFrame() === 'phone'
+  // 좁은 폭에서 연 상세 페이지. 폰을 가로로 돌려 중간 폭이 되어도 켜 두어, 더한 방문 기록 칸을 뒤로 가기가 걷으면 상세가 닫힌다.
   const [detailOpen, setDetailOpen] = useState(false)
   // 상세 페이지를 연 때의 목록 스크롤 위치. 목록으로 돌아오면 그 위치에서 보인다.
   const listScroll = useRef(0)
@@ -39,7 +40,7 @@ export function MaspiHost() {
     flushSync(() => setDetailOpen(false))
     window.scrollTo(0, listScroll.current)
   }, [])
-  useBackClosesPage(phone && detailOpen, backToList)
+  useBackClosesPage(detailOpen, backToList)
 
   const select = (itemKey: string) => {
     setPicked(itemKey)
