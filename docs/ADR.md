@@ -225,7 +225,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-055+468](./adr/ADR-055+468_theme_backdrops.md) | 🟢 | theme | 테마 배경 그림 |
 | [ADR-056+072+164+182](./adr/ADR-056+072+164+182_notifications_local.md) | 🟢 | notifications | 알림 예약과 공지 구독 |
 | [ADR-057+125+198+227+262+282+391](./adr/ADR-057+125+198+227+262+282+391_notice_feed.md) | 🟢 | notice | 운영자 공지와 넥슨 공지 |
-| [ADR-058+087+176+179+248+355+421+423](./adr/ADR-058+087+176+179+248+355+421+423_today_widgets.md) | 🟢 | today | today 위젯 격자 · MASPI 위젯 |
+| [ADR-058+087+176+179+248+355+421+423+531](./adr/ADR-058+087+176+179+248+355+421+423+531_today_widgets.md) | ⚪ | today | today 위젯 격자 · MASPI 위젯 |
 | [ADR-059+136+224+346+348+370+377+384+385+439](./adr/ADR-059+136+224+346+348+370+377+384+385+439_navigation_stack.md) | 🟢 | navigation | 화면 스택과 하단바 |
 | [ADR-060+073+079+085+088+107+109+130+133+314+376](./adr/ADR-060+073+079+085+088+107+109+130+133+314+376_design-system_components.md) | 🟢 | design-system | 공용 부품의 계층과 기본 부품 |
 | [ADR-061+149+315+454](./adr/ADR-061+149+315+454_design-system_states.md) | 🟢 | design-system | 빈 상태 · 로딩 · 실패 · 갱신 시각 · 토스트 · 안내 띠 표시 |
@@ -257,7 +257,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-161+202+293](./adr/ADR-161+202+293_cashbook_account-records.md) | 🟢 | cashbook | 가계부 메이플 ID 기록 |
 | [ADR-187+213+216+278+281+330+511](./adr/ADR-187+213+216+278+281+330+511_game-data_item-catalog.md) | 🟢 | game-data | 서버 아이템 표와 그림 연결 · 관리 화면 · 고르기 목록 칸 · 묶음 표 |
 | [ADR-188+260+269+321+340+347+431+457+460+461+494+497+512+514](./adr/ADR-188+260+269+321+340+347+431+457+460+461+494+497+512+514_release_branches.md) | 🟢 | release | 브랜치 전략(main · develop · release · hotfix)과 ADR 번호 받기, 사용자에게 묻기 전에 확인할 것, 버전의 역할과 릴리즈 대기 단계, 찾은 잘못을 그 자리에서 고치기, 전제가 바뀌면 옛 말로 찾아 고치기, 구현 전의 일은 미구현 ADR 에만 적기, 구현 뒤 코드 리뷰, 화면을 바꾸는 작업의 순서, 작업 중에 만드는 파일은 외장 SSD 에 두고 끝나면 지우기, 머지하면 GitHub 가 작업 브랜치를 지우기, 작업 하나의 차례와 보고 형태 |
-| [ADR-191+230+518+528](./adr/ADR-191+230+518+528_design-system_screen-size.md) | ⚪ | design-system | 태블릿과 접는 폰 외부 화면의 배치 |
+| [ADR-191+230+518+528+532](./adr/ADR-191+230+518+528+532_design-system_screen-size.md) | ⚪ | design-system | 태블릿과 접는 폰 외부 화면의 배치 |
 | [ADR-209+291+351+524](./adr/ADR-209+291+351+524_inventory_items.md) | 🟢 | inventory | 인벤토리 |
 | [ADR-228](./adr/ADR-228_trade-history_page.md) | 🟢 | trade-history | 거래 내역 |
 | [ADR-250](./adr/ADR-250_design-system_press-feedback.md) | 🟢 | design-system | 누를 때 흐려지지 않는다 |
@@ -268,7 +268,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-335+341+342+353+356+366+369+378+394+397+398+432+433+434+436+438+440+442+476+478+480+486+491+492+500+502+517+525](./adr/ADR-335+341+342+353+356+366+369+378+394+397+398+432+433+434+436+438+440+442+476+478+480+486+491+492+500+502+517+525_design-system_web-screens.md) | ⚪ | design-system | PC 웹 화면 디자인 공통 규칙 |
 | [ADR-350+413+414+415+488+490+526](./adr/ADR-350+413+414+415+488+490+526_utility_web-page.md) | 🟢 | utility | PC 웹 유틸리티 화면 |
 | [ADR-364+399](./adr/ADR-364+399_boss-scheduler_web-page.md) | 🟢 | boss-scheduler | PC 웹 보스 스케줄러 화면 |
-| [ADR-396+475+496+501](./adr/ADR-396+475+496+501_today_web-page.md) | 🟢 | today | PC 웹 today 화면 · 대표 캐릭터 동작 |
+| [ADR-396+475+496+501+530](./adr/ADR-396+475+496+501+530_today_web-page.md) | 🟢 | today | 웹 today 화면 · 대표 캐릭터 동작 · 좁음 · 중간 폭 |
 | [ADR-400+402+403+467](./adr/ADR-400+402+403+467_boss-profit_web-page.md) | 🟢 | boss-profit | PC 웹 보스 수입 화면 |
 | [ADR-404+405+407+408+409+410+503](./adr/ADR-404+405+407+408+409+410+503_cashbook_web-page.md) | 🟢 | cashbook | PC 웹 가계부 화면 |
 | [ADR-411](./adr/ADR-411_trade-history_web-page.md) | 🟢 | trade-history | PC 웹 거래 내역 화면 |
