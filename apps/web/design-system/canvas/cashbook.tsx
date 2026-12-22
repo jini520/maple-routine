@@ -187,7 +187,6 @@ export function CashbookPage({
             expandedKey={view.expandedKey ?? null}
             emptyHint={EMPTY_HINT}
             onToggle={noop}
-            onKeyLost={noop}
             onOpenRecord={noop}
             canOpenRecord={canOpenOnWeb}
             onOpenEnhancedItem={noop}

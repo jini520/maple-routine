@@ -9,6 +9,7 @@ import { useState } from 'react'
 
 import { summarizeAccount, type AccountSummaryView } from '@maple-routine/core/features/character-manage/derivations'
 import type { CharacterManageController } from '@maple-routine/core/features/character-manage/use-character-manage'
+import { inactiveMapleIdsOf } from '@maple-routine/core/features/maple-id/inactive'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 
 import type { DemoCharacter } from '../../demo'
@@ -74,6 +75,12 @@ export function characterManageOf(scene: SettingsCharactersScene): CharacterMana
     accounts,
     accountGroups: { ...scene.accountGroups },
     portraitByAccountId: Object.fromEntries(accounts.map((account) => [account.accountId, imageOf(account.representative.ocid)])),
+    inactiveMapleIds: inactiveMapleIdsOf(
+      scene.selectedOcids,
+      (ocid) => scene.characters.find((character) => character.ocid === ocid)?.mapleId ?? null,
+      mapleIds,
+    ),
+    deactivatedBySave: [],
     selectedAccountId: scene.selectedAccountId,
     isAccountsLoading: false,
     accountsError: null,

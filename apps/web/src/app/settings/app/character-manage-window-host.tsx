@@ -14,6 +14,7 @@ import { CharactersHost } from './characters-host'
  */
 export function CharacterManageWindowHost() {
   const open = useCharacterManageWindow((state) => state.open)
+  const mapleId = useCharacterManageWindow((state) => state.mapleId)
   useEffect(() => () => useCharacterManageWindow.getState().close(), [])
-  return open ? <CharactersHost onClose={useCharacterManageWindow.getState().close} /> : null
+  return open ? <CharactersHost mapleId={mapleId} onClose={useCharacterManageWindow.getState().close} /> : null
 }

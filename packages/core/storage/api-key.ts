@@ -151,9 +151,15 @@ export async function getAuthConfig(): Promise<NexonAuthConfig | null> {
 }
 
 const authMethodsListeners = new Set<() => void>()
+let authMethodsRevision = 0
+
+/** 인증 수단의 판. 쓸 때마다 오른다. */
+export function getAuthMethodsRevision(): number {
+  return authMethodsRevision
+}
 
 /**
- * 인증 수단이 바뀔 때 부를 함수를 건다. 풀 함수를 돌려준다. 키가 무효가 되거나 바뀌면 어느 부계정의 기록이 흐려지는지가 바뀌어, 그
+ * 인증 수단이 바뀔 때 부를 함수를 건다. 풀 함수를 돌려준다. 키가 무효가 되거나 바뀌면 어느 부계정의 기록이 숨는지가 바뀌어, 그
  * 기록을 읽는 쿼리가 다시 읽는다.
  */
 export function subscribeAuthMethods(listener: () => void): () => void {
@@ -164,6 +170,7 @@ export function subscribeAuthMethods(listener: () => void): () => void {
 }
 
 function notifyAuthMethods(): void {
+  authMethodsRevision += 1
   for (const listener of authMethodsListeners) listener()
 }
 

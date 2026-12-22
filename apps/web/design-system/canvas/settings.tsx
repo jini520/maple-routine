@@ -39,6 +39,7 @@ import { AboutModal } from '../../src/components/organisms/AboutModal'
 import { ApiKeyForm } from '../../src/components/organisms/ApiKeyForm'
 import { ApiKeyWindow } from '../../src/components/organisms/ApiKeyWindow'
 import { CharacterManageModal } from '../../src/components/organisms/CharacterManageModal'
+import { DeactivateMapleIdModal } from '../../src/components/organisms/DeactivateMapleIdModal'
 import { ContactModal } from '../../src/components/organisms/ContactModal'
 import { DataStartAskModal, DataStartSettingsModal } from '../../src/components/organisms/DataStartDateModals'
 import { MvpAskModal } from '../../src/components/organisms/MvpAskModal'
@@ -96,6 +97,22 @@ const CHARACTER_MANAGE: CharacterManageController = {
   representativeOcid: ADELE.ocid,
   candidates: [],
   isDirty: false,
+}
+
+const FIRST_CHARACTERS = DEMO_CHARACTERS.filter((character) => character.mapleId === DEMO_MAPLE_ID)
+const SECOND_CHARACTERS = DEMO_CHARACTERS.filter((character) => character.mapleId === DEMO_SECOND_MAPLE_ID)
+
+/** 둘째 메이플 ID 의 캐릭터를 모두 뺀 값. 저장하면 그 메이플 ID 가 비활성화된다 */
+const SECOND_REMOVED: CharacterManageController = {
+  ...CHARACTER_MANAGE,
+  selectedOcids: FIRST_CHARACTERS.map((character) => character.ocid),
+  selectedViews: CHARACTER_MANAGE.selectedViews.filter((view) => FIRST_CHARACTERS.some((character) => character.ocid === view.ocid)),
+  inactiveMapleIds: new Set([DEMO_SECOND_MAPLE_ID]),
+  deactivatedBySave: [DEMO_SECOND_MAPLE_ID],
+  selectedAccountId: DEMO_SECOND_MAPLE_ID,
+  candidates: SECOND_CHARACTERS.map(({ ocid, name, level, imageUrl, world, worldKey, jobClass }) => ({ ocid, name, level, imageUrl, world, worldKey, jobClass })),
+  selectableCount: SECOND_CHARACTERS.length,
+  isDirty: true,
 }
 
 /** 메이플 ID 의 보이는 이름. 배선의 `useMapleIdNameOf` 처럼 바꾼 이름이 있으면 그것이다 */
@@ -214,9 +231,21 @@ function SettingsPage({ theme, children }: { readonly theme: WebTheme; readonly 
 }
 
 /** 캐릭터 관리 창. 배선(`characters-host.tsx`)처럼 FAQ 는 캐릭터 관리의 것이다 */
-function CharactersWindow(): React.JSX.Element {
+function CharactersWindow({ manage = CHARACTER_MANAGE }: { readonly manage?: CharacterManageController }): React.JSX.Element {
   const faq = useFaqSheet('settings-characters')
-  return <CharacterManageModal manage={CHARACTER_MANAGE} faq={faq} onSave={noop} onClose={noop} />
+  return <CharacterManageModal manage={manage} faq={faq} onSave={noop} onClose={noop} />
+}
+
+/** 둘째 메이플 ID 를 비활성화할지 묻는 창. 캐릭터 관리 창 위에 선다 */
+function DeactivateWindow(): React.JSX.Element {
+  return (
+    <DeactivateMapleIdModal
+      accounts={SECOND_REMOVED.accounts.filter((account) => account.accountId === DEMO_SECOND_MAPLE_ID)}
+      portraitByAccountId={SECOND_REMOVED.portraitByAccountId}
+      onSave={noop}
+      onClose={noop}
+    />
+  )
 }
 
 /** MVP 등급 창. 배선(`mvp-grade-settings-host.tsx`)의 목록 창이다 */
@@ -364,6 +393,7 @@ const MODALS: readonly Scene[] = [
   windowScene('MoreModal · 웹 · 계정 관리', 480, 434, ACCOUNT_MANAGE),
   windowScene('MoreModal · 웹 · 계정 설정', 480, 469, ACCOUNT_SETTINGS),
   windowScene('MoreModal · 웹 · 캐릭터 관리', 720, 720, CHARACTERS),
+  windowScene('MoreModal · 웹 · 메이플 ID 비활성화 확인', 400, 360, () => <DeactivateWindow />),
   windowScene('MoreModal · 웹 · MVP 등급', 480, 507, MVP_GRADE),
   windowScene('MoreModal · 웹 · MVP 등급 이력', 480, 458, MVP_HISTORY),
   windowScene('MoreModal · 웹 · 데이터 삭제 확인', 480, 629, CLEAR_DATA),
@@ -425,6 +455,17 @@ export const page: CanvasPage = {
         overScene('MVP 등급', 'settings', MVP_GRADE),
         overScene('MVP 등급 이력', 'settings', MVP_HISTORY),
         overScene('MVP 등급 · FAQ', 'settings', MVP_GRADE, openModalFaq),
+      ]),
+    ],
+    [
+      board('web-settings-inactive-maple-id', '설정 · 캐릭터 관리 · 메이플 ID 비활성화', [
+        overScene('캐릭터 관리 · 비활성화된 메이플 ID', 'settings', () => <CharactersWindow manage={{ ...SECOND_REMOVED, isDirty: false }} />),
+        overScene('메이플 ID 비활성화 확인', 'settings', () => (
+          <>
+            <CharactersWindow manage={SECOND_REMOVED} />
+            <DeactivateWindow />
+          </>
+        )),
       ]),
     ],
     [board('web-settings-mvp-ask', 'MVP 등급 묻는 창', [windowScene('새 메이플 ID', 480, 464, MVP_ASK_NEW), windowScene('주간 확인', 480, 633, MVP_ASK_WEEKLY)])],

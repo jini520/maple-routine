@@ -8,6 +8,9 @@ const noop = () => undefined
 
 const MAPLE_IDS = [DEMO_MAPLE_ID, DEMO_SECOND_MAPLE_ID] as const
 
+/** 둘째 메이플 ID 는 고른 캐릭터가 없어 배지가 선다 */
+const INACTIVE = new Set([DEMO_SECOND_MAPLE_ID])
+
 export const cards = {
   AccountSelect: {
     height: 120,
@@ -26,7 +29,7 @@ export const cards = {
         <div className="flex gap-4">
           {MAPLE_IDS.map((accountId) => (
             <div key={accountId} className="w-[320px] rounded-[14px] bg-field px-3 pt-3 pb-2">
-              <AccountSelect accounts={accounts} selectedAccountId={accountId} portraitByAccountId={portraits} onSelect={noop} />
+              <AccountSelect accounts={accounts} selectedAccountId={accountId} portraitByAccountId={portraits} inactiveMapleIds={INACTIVE} onSelect={noop} />
             </div>
           ))}
         </div>

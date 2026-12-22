@@ -239,7 +239,7 @@ describe('watchReconcileTriggers', () => {
 
     queryClient.setQueryData(queryKeys.scheduleRound(), round())
     expect(reconcile).toHaveBeenCalledTimes(1)
-    queryClient.setQueryData(queryKeys.trackedOcids(), ['ocid-1'])
+    queryClient.setQueryData(queryKeys.partyAppointments(), [])
     expect(reconcile).toHaveBeenCalledTimes(1)
 
     stop()
@@ -260,6 +260,17 @@ describe('watchReconcileTriggers', () => {
     expect(reconcile).toHaveBeenCalledTimes(2)
 
     focusManager.setFocused(undefined)
+    stop()
+  })
+
+  // 메이플 ID 가 비활성화되면 그 캐릭터의 파티 스케줄 알림을 거둔다. 배경으로 갈 때까지 미루면 그사이 울린다.
+  it('추적 목록이 바뀌면 부른다', () => {
+    const reconcile = jest.fn()
+    const stop = watchReconcileTriggers(reconcile)
+
+    queryClient.setQueryData(queryKeys.trackedOcids(), ['ocid-1'])
+    expect(reconcile).toHaveBeenCalledTimes(1)
+
     stop()
   })
 

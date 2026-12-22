@@ -72,7 +72,7 @@ function CrystalChips({ tab, crystals }: { readonly tab: BossCycle; readonly cry
 
 /**
  * 총 수입 요약. 왼쪽은 기간의 총 수입과 고가 드롭 표시, 오른쪽은 결정석 칩과 `자세히` 다. 앱의 총 수익 헤드라인과 같은 값(core
- * `periodSummaryFacts`)이고, 키 없는 계정의 카드는 빠진 합이다. `자세히` 는 아이템 상위 10 건과 결정석 · 아이템 나눔을 연다.
+ * `periodSummaryFacts`)이다. `자세히` 는 아이템 상위 10 건과 결정석 · 아이템 나눔을 연다.
  *
  * @example <ProfitSummaryBar tab="weekly" periodName="이번 주" summary={summary} crystals={crystals} />
  */

@@ -14,6 +14,7 @@ import { getInventoryItems, SOL_ERDA_FRAGMENT_ITEM_KEY } from '../../storage/inv
 import { getMapleIdNames } from '../../storage/maple-id-names'
 import { getScheduleProbeLedger } from '../../storage/schedule-probe-ledger'
 import { resolveDisplayProfiles } from '../character-profile/resolve'
+import { loadHiddenMapleIds } from '../maple-id/inactive'
 import { readCharacterBasic } from '../schedule-sync/read-schedule'
 import { buildInventoryCells, type InventoryCell } from './cells'
 import { huntHoldingsByOwner } from './hunt-owners'
@@ -59,15 +60,16 @@ async function ownerCharactersOf(tracked: readonly string[], sightings: Sighting
 
 /**
  * 격자의 칸 전부. 미입력 드롭은 추적 캐릭터와 기록이 있는 캐릭터의 것이다. 캐릭터를 관리 목록에서 빼도 그 캐릭터의 미입력
- * 드롭은 `아이템 가격 입력` 화면처럼 계속 선다.
+ * 드롭은 `아이템 가격 입력` 화면처럼 계속 선다. 숨은 메이플 ID 의 것은 칸이 되지 않는다.
  *
  * @param todayDateKey 사냥 조각과 코어를 세는 날
  */
 export async function loadInventory(todayDateKey: string, now: Date): Promise<InventoryView> {
   const tracked = (await getTrackedCharacterOcids()) ?? []
-  const recorded = await getRecordedCharacterOcids().catch(() => [])
-  const [drops, fragmentHoldings, coreHoldings, items, sightings, representativeOcid, mapleIdNames] = await Promise.all([
-    getAllBossDropRecords([...new Set([...tracked, ...recorded])]),
+  const [recorded, hidden] = await Promise.all([getRecordedCharacterOcids().catch(() => []), loadHiddenMapleIds()])
+  const shown = ({ ocid }: { ocid: string }): boolean => !hidden.ocids.has(ocid)
+  const [drops, fragmentHoldings, coreHoldings, allItems, sightings, representativeOcid, mapleIdNames] = await Promise.all([
+    getAllBossDropRecords([...new Set([...tracked, ...recorded])].filter((ocid) => shown({ ocid }))),
     getHuntFragmentHoldings(todayDateKey),
     getHuntCoreHoldings(todayDateKey),
     getInventoryItems(),
@@ -75,12 +77,13 @@ export async function loadInventory(todayDateKey: string, now: Date): Promise<In
     getRepresentativeCharacter(),
     getMapleIdNames().catch(() => ({})),
   ])
+  const items = allItems.filter((item) => !hidden.mapleIds.has(item.accountId))
   const characters = await ownerCharactersOf(tracked, sightings, now)
   const hunts = huntHoldingsByOwner(
     [
-      ...fragmentHoldings.map(({ ocid, quantity }) => ({ ocid, itemKey: SOL_ERDA_FRAGMENT_ITEM_KEY, quantity })),
+      ...fragmentHoldings.filter(shown).map(({ ocid, quantity }) => ({ ocid, itemKey: SOL_ERDA_FRAGMENT_ITEM_KEY, quantity })),
       // 사냥 지역 표에 없는 코어는 아이템 key 를 몰라 칸을 세우지 않는다.
-      ...coreHoldings.flatMap(({ ocid, itemId, quantity }) => {
+      ...coreHoldings.filter(shown).flatMap(({ ocid, itemId, quantity }) => {
         const core = findHuntCore(itemId)
         return core === null ? [] : [{ ocid, itemKey: core.key, quantity }]
       }),

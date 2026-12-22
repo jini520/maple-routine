@@ -15,7 +15,7 @@ export function inventoryOptions(now: Date) {
     queryFn: () => loadInventory(todayDateKey, new Date()),
     staleTime: Number.POSITIVE_INFINITY,
     meta: {
-      tables: ['boss_drop_records', 'income_records', 'spend_records', 'inventory_items'],
+      tables: ['boss_drop_records', 'income_records', 'spend_records', 'inventory_items', 'auth_methods'],
       dependsOn: ['tracked-ocids'],
     },
   })

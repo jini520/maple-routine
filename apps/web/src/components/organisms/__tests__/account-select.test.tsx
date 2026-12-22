@@ -53,7 +53,7 @@ afterEach(() => {
 function openList(contentHeight: number): HTMLElement {
   listContentHeight = contentHeight
   act(() =>
-    root.render(<AccountSelect accounts={accounts} selectedAccountId="maple-1" portraitByAccountId={{}} onSelect={() => {}} />),
+    root.render(<AccountSelect accounts={accounts} selectedAccountId="maple-1" portraitByAccountId={{}} inactiveMapleIds={new Set()} onSelect={() => {}} />),
   )
   act(() => (host.querySelector('button[aria-haspopup="listbox"]') as HTMLButtonElement).click())
   const list = host.querySelector<HTMLElement>('[role="listbox"]')

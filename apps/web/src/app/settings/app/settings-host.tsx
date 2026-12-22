@@ -35,7 +35,7 @@ import { TrackingModeModal } from '../../../components/organisms/TrackingModeMod
 import { AppSettingsBody } from '../../../components/templates/AppSettingsBody'
 import { webAppInfoPort } from '../../../native/adapters/web-native'
 import { clearLocationHash, useLocationHash } from '../../../navigation/location-hash'
-import { openCharacterManage } from '../../../features/session/character-manage-window'
+import { openCharacterManage, useCharacterManageWindow } from '../../../features/session/character-manage-window'
 import { ACCOUNT_MANAGE_HASH } from '../../../navigation/settings-links'
 import { applyWebTheme, useDocumentTheme } from '../../../theme/web-theme'
 import { AccountManageHost } from './account-manage-host'
@@ -113,6 +113,10 @@ export function SettingsHost() {
     useAccountManageOpenStore.getState().clear()
     close()
   }
+  const openCharactersOf = (mapleId: string) => {
+    closeAccounts()
+    useCharacterManageWindow.getState().show(mapleId)
+  }
 
   function applyTheme(choice: ThemeChoice): void {
     // 같은 테마를 다시 남기지 않는다. 고른 적 없이 기기 설정을 따르던 브라우저가 오버 프레임만 바꿨는데 테마가 고정되면 안 된다.
@@ -186,7 +190,14 @@ export function SettingsHost() {
         onOpenAbout={() => setOpen('about')}
       />
       {/* 맡긴 것이 바뀌면 처음 설 창이 달라서 새로 세운다. */}
-      {shown === 'accounts' ? <AccountManageHost key={requestKeyOf(accountRequest)} request={accountRequest} onClose={closeAccounts} /> : null}
+      {shown === 'accounts' ? (
+        <AccountManageHost
+          key={requestKeyOf(accountRequest)}
+          request={accountRequest}
+          onOpenCharacters={openCharactersOf}
+          onClose={closeAccounts}
+        />
+      ) : null}
       {shown === 'mvpGrade' ? <MvpGradeSettingsHost onClose={close} /> : null}
       {shown === 'theme' ? <ThemeModal current={theme} overFrame={overFrame} onApply={applyTheme} onClose={close} /> : null}
       {shown === 'trackingMode' ? <TrackingModeModal mode={mode} onApply={applyTrackingMode} onClose={close} /> : null}
@@ -210,7 +221,6 @@ export function SettingsHost() {
   )
 }
 
-/** 맡긴 요청마다 다른 열쇠. 맡긴 것이 없으면 `none` 이다 */
 /** 기록 시작일 창. 열 때 지금 시작일로 고르기를 시작하게 설정 배선에서 뗐다 */
 function DataStartWindow({
   current,
@@ -234,6 +244,7 @@ function DataStartWindow({
   )
 }
 
+/** 맡긴 요청마다 다른 열쇠. 맡긴 것이 없으면 `none` 이다 */
 function requestKeyOf(request: AccountManageOpenRequest | null): string {
   if (request === null) return 'none'
   return `${request.accountKey ?? 'list'}:${request.openKeySheet ? 'key' : 'view'}`

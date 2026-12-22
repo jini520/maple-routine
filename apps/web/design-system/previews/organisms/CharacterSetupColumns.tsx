@@ -27,6 +27,8 @@ const ON_FIRST_ID = DEMO_CHARACTERS.filter((character) => character.mapleId === 
 export const MANAGE: CharacterManageController = {
   accounts: ACCOUNTS,
   accountGroups: {},
+  inactiveMapleIds: new Set(),
+  deactivatedBySave: [],
   portraitByAccountId: PORTRAITS,
   selectedAccountId: DEMO_MAPLE_ID,
   isAccountsLoading: false,

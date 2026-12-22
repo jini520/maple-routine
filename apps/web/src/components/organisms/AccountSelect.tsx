@@ -13,6 +13,11 @@ const GAP = 6
 /** 목록 높이의 상한. 줄이 이 안에 들면 목록을 스크롤 상자로 만들지 않는다 */
 const LIST_MAX_PX = 320
 
+/** 고른 캐릭터가 없어 기록이 숨은 메이플 ID 의 배지 */
+function InactiveBadge() {
+  return <span className="shrink-0 rounded-full bg-line px-2 py-0.5 text-xs font-semibold text-text-muted">비활성화</span>
+}
+
 /**
  * 메이플 ID 고르개. 캐릭터 추가 칸의 머리에 선다. 앱의 `AccountSelect` 와 같이 칸과 목록 줄이 같은 `AccountRow` 다. 모양이 갈리면 지금
  * 고른 것과 고를 수 있는 것이 다른 종류로 보인다.
@@ -21,19 +26,22 @@ const LIST_MAX_PX = 320
  * 위에 단다. 줄이 상한 안에 들면 목록을 스크롤 상자로 만들지 않는다. 스크롤 상자는 네 변을 모두 잘라 첫 줄 얼굴의 머리가 목록 끝에서
  * 잘린다. 넘칠 때만 상한 안에서 굴린다.
  *
- * @example <AccountSelect accounts={manage.accounts} selectedAccountId={id} portraitByAccountId={faces} onSelect={pick} />
+ * @example <AccountSelect accounts={manage.accounts} selectedAccountId={id} portraitByAccountId={faces} inactiveMapleIds={off} onSelect={pick} />
  */
 export function AccountSelect({
   accounts,
   groupOf,
   selectedAccountId,
   portraitByAccountId,
+  inactiveMapleIds,
   onSelect,
 }: {
   readonly accounts: readonly AccountSummaryView[]
   readonly groupOf?: Readonly<Record<string, string>>
   readonly selectedAccountId: string
   readonly portraitByAccountId: Readonly<Record<string, string | null>>
+  /** 고른 캐릭터가 없는 메이플 ID. 목록의 줄과 닫힌 칸에 `비활성화` 배지가 선다 */
+  readonly inactiveMapleIds: ReadonlySet<string>
   readonly onSelect: (accountId: string) => void
 }) {
   const nameOf = useMapleIdNameOf()
@@ -95,7 +103,7 @@ export function AccountSelect({
       <button
         ref={trigger}
         type="button"
-        aria-label={`메이플 ID, ${nameOf(selected.accountId)}`}
+        aria-label={`메이플 ID, ${nameOf(selected.accountId)}${inactiveMapleIds.has(selected.accountId) ? ', 비활성화' : ''}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
@@ -106,12 +114,15 @@ export function AccountSelect({
           summary={selected}
           portraitUrl={portraitByAccountId[selected.accountId] ?? null}
           trailing={
-            <ChevronDown
-              size={16}
-              strokeWidth={2}
-              className={`shrink-0 text-text-muted transition-transform ${open ? 'rotate-180' : ''}`}
-              aria-hidden="true"
-            />
+            <>
+              {inactiveMapleIds.has(selected.accountId) ? <InactiveBadge /> : null}
+              <ChevronDown
+                size={16}
+                strokeWidth={2}
+                className={`shrink-0 text-text-muted transition-transform ${open ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </>
           }
         />
       </button>
@@ -130,13 +141,14 @@ export function AccountSelect({
             const { representative } = account
             const worldName = worldNameOf(representative.worldKey, representative.world)
             const isSelected = account.accountId === selectedAccountId
+            const inactive = inactiveMapleIds.has(account.accountId)
             return (
               <Fragment key={account.accountId}>
                 {showGroup ? <li className="px-2.5 pt-2 pb-1 text-xs font-bold text-text-muted">{group}</li> : null}
                 <li
                   role="option"
                   aria-selected={isSelected}
-                  aria-label={`${nameOf(account.accountId)}, ${worldName} Lv.${representative.level} ${representative.name}`}
+                  aria-label={`${nameOf(account.accountId)}, ${worldName} Lv.${representative.level} ${representative.name}${inactive ? ', 비활성화' : ''}`}
                   tabIndex={0}
                   onClick={() => {
                     setFrame(null)
@@ -150,7 +162,11 @@ export function AccountSelect({
                   }}
                   className={`flex cursor-maple-link rounded-[10px] px-2.5 py-2 ${isSelected ? 'bg-accent-soft' : 'hover:bg-hover'}`}
                 >
-                  <AccountRow summary={account} portraitUrl={portraitByAccountId[account.accountId] ?? null} />
+                  <AccountRow
+                    summary={account}
+                    portraitUrl={portraitByAccountId[account.accountId] ?? null}
+                    trailing={inactive ? <InactiveBadge /> : undefined}
+                  />
                 </li>
               </Fragment>
             )
