@@ -1,6 +1,7 @@
 /**
  * 인벤토리 격자가 읽는 값. 미입력 보스 드롭은 기간을 가리지 않고 모은다.
  */
+import { findHuntCore } from '../../lib/cashbook/hunting-grounds'
 import { mapleIdNameOf } from '../../lib/maple-id-name'
 import { accountOfOcid } from '../../lib/mvp/membership'
 import { worldNameOf } from '../../lib/world/worlds'
@@ -8,13 +9,14 @@ import { getAllBossDropRecords } from '../../storage/boss-drops'
 import { getRecordedCharacterOcids } from '../../storage/boss-profit'
 import { getCharacterAccountSightings } from '../../storage/character-accounts'
 import { getRepresentativeCharacter, getTrackedCharacterOcids } from '../../storage/character-selection'
-import { getHuntCoreTotals, getHuntFragmentTotal } from '../../storage/income'
-import { getInventoryItems } from '../../storage/inventory'
+import { getHuntCoreHoldings, getHuntFragmentHoldings } from '../../storage/income'
+import { getInventoryItems, SOL_ERDA_FRAGMENT_ITEM_KEY } from '../../storage/inventory'
 import { getMapleIdNames } from '../../storage/maple-id-names'
 import { getScheduleProbeLedger } from '../../storage/schedule-probe-ledger'
 import { resolveDisplayProfiles } from '../character-profile/resolve'
 import { readCharacterBasic } from '../schedule-sync/read-schedule'
 import { buildInventoryCells, type InventoryCell } from './cells'
+import { huntHoldingsByOwner } from './hunt-owners'
 import { ownerFaceOcid, type OwnerCharacter } from './owner-face'
 
 /** 칸 오른쪽 위에 서는 얼굴 하나. */
@@ -32,12 +34,15 @@ export interface InventoryView {
   owners: Readonly<Record<string, string>>
 }
 
-/** 얼굴을 고를 때 보는 추적 캐릭터. 메이플 ID 는 본 기록에서, 월드 · 이름 · 레벨은 캐릭터 기본 정보 캐시에서 읽는다. */
-async function ownerCharactersOf(
-  tracked: readonly string[],
-  sightings: Awaited<ReturnType<typeof getCharacterAccountSightings>>,
-  now: Date,
-): Promise<OwnerCharacter[]> {
+type Sightings = Awaited<ReturnType<typeof getCharacterAccountSightings>>
+
+/** 캐릭터의 메이플 ID · 월드. 메이플 ID 는 본 기록에서, 월드는 캐릭터 기본 정보 캐시에서 읽는다. 추적을 푼 캐릭터도 남아 있다. */
+function homeOf(sightings: Sightings, ocid: string): { accountId: string | null; worldKey: string | null } {
+  return { accountId: accountOfOcid(sightings, ocid), worldKey: readCharacterBasic(ocid)?.profile?.worldKey ?? null }
+}
+
+/** 얼굴을 고를 때 보는 추적 캐릭터. 이름 · 레벨은 캐릭터 기본 정보 캐시에서 읽는다. */
+async function ownerCharactersOf(tracked: readonly string[], sightings: Sightings, now: Date): Promise<OwnerCharacter[]> {
   return Promise.all(
     tracked.map(async (ocid) => {
       const profile = readCharacterBasic(ocid)?.profile
@@ -45,8 +50,7 @@ async function ownerCharactersOf(
         ocid,
         name: profile?.name ?? '',
         level: profile?.level ?? 0,
-        accountId: accountOfOcid(sightings, ocid),
-        worldKey: profile?.worldKey ?? null,
+        ...homeOf(sightings, ocid),
         unavailable: (await getScheduleProbeLedger(ocid, now)).unavailable,
       }
     }),
@@ -62,20 +66,32 @@ async function ownerCharactersOf(
 export async function loadInventory(todayDateKey: string, now: Date): Promise<InventoryView> {
   const tracked = (await getTrackedCharacterOcids()) ?? []
   const recorded = await getRecordedCharacterOcids().catch(() => [])
-  const [drops, huntFragments, huntCores, items, sightings, representativeOcid, mapleIdNames] = await Promise.all([
+  const [drops, fragmentHoldings, coreHoldings, items, sightings, representativeOcid, mapleIdNames] = await Promise.all([
     getAllBossDropRecords([...new Set([...tracked, ...recorded])]),
-    getHuntFragmentTotal(todayDateKey),
-    getHuntCoreTotals(todayDateKey),
+    getHuntFragmentHoldings(todayDateKey),
+    getHuntCoreHoldings(todayDateKey),
     getInventoryItems(),
     getCharacterAccountSightings(),
     getRepresentativeCharacter(),
     getMapleIdNames().catch(() => ({})),
   ])
   const characters = await ownerCharactersOf(tracked, sightings, now)
+  const hunts = huntHoldingsByOwner(
+    [
+      ...fragmentHoldings.map(({ ocid, quantity }) => ({ ocid, itemKey: SOL_ERDA_FRAGMENT_ITEM_KEY, quantity })),
+      // 사냥 지역 표에 없는 코어는 아이템 key 를 몰라 칸을 세우지 않는다.
+      ...coreHoldings.flatMap(({ ocid, itemId, quantity }) => {
+        const core = findHuntCore(itemId)
+        return core === null ? [] : [{ ocid, itemKey: core.key, quantity }]
+      }),
+    ],
+    characters,
+    (ocid) => homeOf(sightings, ocid),
+    representativeOcid,
+  )
   const cells = buildInventoryCells({
     pendingDrops: drops.filter((drop) => drop.priceState === null),
-    huntFragments,
-    huntCores,
+    hunts,
     items,
     faceOf: (accountId, worldKey) => ownerFaceOcid({ accountId, worldKey }, characters, representativeOcid),
   })

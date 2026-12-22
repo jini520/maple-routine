@@ -12,7 +12,7 @@ import {
   InventorySaleModal,
 } from '../../../src/components/organisms/InventoryModals'
 import type { Cards } from '../../card'
-import { ADELE, DEMO_CHARACTERS, DEMO_INVENTORY, DEMO_MAPLE_ID_NAMES } from '../../demo'
+import { ADELE, DEMO_CHARACTERS, DEMO_INVENTORY, DEMO_MAPLE_ID, DEMO_MAPLE_ID_NAMES } from '../../demo'
 
 const noop = () => undefined
 const saved = () => Promise.resolve()
@@ -34,7 +34,7 @@ const OWNERS: readonly InventoryOwner[] = [
 ]
 
 function soulEtherCell(): InventoryItemCell {
-  const cells = buildInventoryCells({ pendingDrops: [], huntFragments: 0, huntCores: [], items: [SOUL_ETHER], faceOf: () => ADELE.ocid })
+  const cells = buildInventoryCells({ pendingDrops: [], hunts: [], items: [SOUL_ETHER], faceOf: () => ADELE.ocid })
   const cell = cells.find((each): each is InventoryItemCell => each.kind === 'item')
   if (cell === undefined) throw new Error('데모 아이템 칸이 없다')
   return cell
@@ -62,7 +62,8 @@ export const cards = {
     render: () => (
       <HuntSaleModal
         itemKey="sol_erda_fragment"
-        characters={DEMO_CHARACTERS}
+        // 인벤토리는 누른 칸의 메이플 ID · 월드 캐릭터만 넘긴다.
+        characters={DEMO_CHARACTERS.filter((each) => each.mapleId === DEMO_MAPLE_ID && each.worldKey === 'scania')}
         dataStartDate={null}
         loadFragmentStorage={unread}
         loadHuntCoreStorage={unread}
