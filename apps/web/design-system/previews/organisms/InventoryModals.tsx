@@ -63,6 +63,7 @@ export const cards = {
       <HuntSaleModal
         itemKey="sol_erda_fragment"
         characters={DEMO_CHARACTERS}
+        dataStartDate={null}
         loadFragmentStorage={unread}
         loadHuntCoreStorage={unread}
         onSave={saved}

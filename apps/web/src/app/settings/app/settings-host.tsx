@@ -4,6 +4,7 @@ import { PRIVACY_URL } from '@maple-routine/core/constants/links'
 import { useAccountManageOpenStore, type AccountManageOpenRequest } from '@maple-routine/core/features/account-manage/open-request'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { useDataStartChoice } from '@maple-routine/core/features/data-start-date/choice'
 import { dataStartDateText } from '@maple-routine/core/features/data-start-date/copy'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
@@ -192,7 +193,7 @@ export function SettingsHost() {
       {shown === 'mvpGrade' ? <MvpGradeSettingsHost onClose={close} /> : null}
       {shown === 'theme' ? <ThemeModal current={theme} overFrame={overFrame} onApply={applyTheme} onClose={close} /> : null}
       {shown === 'trackingMode' ? <TrackingModeModal mode={mode} onApply={applyTrackingMode} onClose={close} /> : null}
-      {shown === 'dataStart' ? <DataStartSettingsModal current={dataStartDate} onApply={applyDataStart} onClose={close} /> : null}
+      {shown === 'dataStart' ? <DataStartWindow current={dataStartDate} onApply={applyDataStart} onClose={close} /> : null}
       {shown === 'about' ? (
         <AboutModal
           version={version}
@@ -213,6 +214,29 @@ export function SettingsHost() {
 }
 
 /** 맡긴 요청마다 다른 열쇠. 맡긴 것이 없으면 `none` 이다 */
+/** 기록 시작일 창. 열 때 지금 시작일로 고르기를 시작하게 설정 배선에서 뗐다 */
+function DataStartWindow({
+  current,
+  onApply,
+  onClose,
+}: {
+  readonly current: string
+  readonly onApply: (dateKey: string) => Promise<void>
+  readonly onClose: () => void
+}) {
+  const choice = useDataStartChoice(current)
+  return (
+    <DataStartSettingsModal
+      current={current}
+      selected={choice.selected}
+      range={choice.range}
+      onSelect={choice.setSelected}
+      onApply={onApply}
+      onClose={onClose}
+    />
+  )
+}
+
 function requestKeyOf(request: AccountManageOpenRequest | null): string {
   if (request === null) return 'none'
   return `${request.accountKey ?? 'list'}:${request.openKeySheet ? 'key' : 'view'}`

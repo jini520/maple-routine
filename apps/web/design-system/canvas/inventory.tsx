@@ -220,6 +220,7 @@ const HUNT_SALE = (): React.JSX.Element => (
   <HuntSaleModal
     itemKey="sol_erda_fragment"
     characters={CHARACTERS}
+    dataStartDate={null}
     loadFragmentStorage={loadFragmentStorage}
     loadHuntCoreStorage={async () => ({})}
     onSave={saved}

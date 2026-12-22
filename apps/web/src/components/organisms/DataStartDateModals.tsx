@@ -1,7 +1,6 @@
 'use client'
 
 import type { DataStartChoiceRange } from '@maple-routine/core/features/cashbook/range'
-import { useDataStartChoice } from '@maple-routine/core/features/data-start-date/choice'
 import {
   DATA_START_DESCRIPTION,
   DATA_START_LABEL,
@@ -69,20 +68,33 @@ export function DataStartDateRow({
   )
 }
 
+/** 창이 받는 고른 날과 고를 수 있는 날. 배선이 `useDataStartChoice` 에서 읽는다 */
+export interface DataStartChoiceProps {
+  readonly selected: string
+  /** 고를 수 있는 날. `null` 이면 아직 못 읽어 단추가 꺼진다 */
+  readonly range: DataStartChoiceRange | null
+  readonly onSelect: (dateKey: string) => void
+}
+
 /**
  * 이미 로그인해 둔 브라우저에 업데이트 뒤 한 번 묻는 창(480). MVP 등급을 묻는 창과 같은 틀(배지 · 제목 · 설명 · 단추)이고 단추는 `확인`
  * 하나다. 그대로 누르면 기본값인 18개월 하한이 적혀 보이는 기록이 바뀌지 않는다.
  *
- * @example <DataStartAskModal busy={busy} onConfirm={(dateKey) => void confirm(dateKey)} />
+ * @example <DataStartAskModal selected={choice.selected} range={choice.range} onSelect={choice.setSelected} busy={busy} onConfirm={confirm} />
  */
-export function DataStartAskModal({ busy, onConfirm }: { readonly busy: boolean; readonly onConfirm: (dateKey: string) => void }) {
+export function DataStartAskModal({
+  selected,
+  range,
+  onSelect,
+  busy,
+  onConfirm,
+}: DataStartChoiceProps & { readonly busy: boolean; readonly onConfirm: () => void }) {
   const titleId = useId()
-  const choice = useDataStartChoice(null)
   return (
     <ModalFrame width={480} labelledBy={titleId} className="gap-[19px] rounded-[28px] p-[22px]">
       <ModalHeader icon={Calendar} tone="accent" title={DATA_START_TITLE} description={DATA_START_DESCRIPTION} titleId={titleId} />
-      <DataStartDateRow dateKey={choice.selected} range={choice.range} onChange={choice.setSelected} />
-      <ModalActions action={{ label: '확인', onClick: () => onConfirm(choice.selected), disabled: choice.range === null, busy }} />
+      <DataStartDateRow dateKey={selected} range={range} onChange={onSelect} />
+      <ModalActions action={{ label: '확인', onClick: onConfirm, disabled: range === null, busy }} />
     </ModalFrame>
   )
 }
@@ -92,18 +104,20 @@ export function DataStartAskModal({ busy, onConfirm }: { readonly busy: boolean;
  * 꺼지고, 누르면 `onApply` 가 끝날 때까지 돈다.
  *
  * @param current 지금 시작일. 값이 없는 브라우저는 18개월 하한부터 받으므로 하한이다
- * @example <DataStartSettingsModal current={current} onApply={apply} onClose={close} />
+ * @example <DataStartSettingsModal current={current} selected={choice.selected} range={choice.range} onSelect={choice.setSelected} onApply={apply} onClose={close} />
  */
 export function DataStartSettingsModal({
   current,
+  selected,
+  range,
+  onSelect,
   onApply,
   onClose,
-}: {
+}: DataStartChoiceProps & {
   readonly current: string
   readonly onApply: (dateKey: string) => Promise<void>
   readonly onClose: () => void
 }) {
-  const choice = useDataStartChoice(current)
   const [busy, setBusy] = useState(false)
   const close = () => {
     if (!busy) onClose()
@@ -112,7 +126,7 @@ export function DataStartSettingsModal({
   async function apply(): Promise<void> {
     setBusy(true)
     try {
-      await onApply(choice.selected)
+      await onApply(selected)
     } finally {
       setBusy(false)
     }
@@ -125,14 +139,14 @@ export function DataStartSettingsModal({
       onClose={close}
       footer={
         <ModalActions
-          action={{ label: '적용', onClick: () => void apply(), disabled: choice.selected === current || choice.range === null, busy }}
+          action={{ label: '적용', onClick: () => void apply(), disabled: selected === current || range === null, busy }}
           secondary={{ label: '취소', onClick: close, disabled: busy }}
         />
       }
     >
       <div className="flex flex-col gap-3">
         <p className="text-sm text-text-muted">{DATA_START_SETTINGS_DESCRIPTION}</p>
-        <DataStartDateRow dateKey={choice.selected} range={choice.range} onChange={choice.setSelected} />
+        <DataStartDateRow dateKey={selected} range={range} onChange={onSelect} />
       </div>
     </WebModal>
   )

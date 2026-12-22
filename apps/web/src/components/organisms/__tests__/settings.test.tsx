@@ -117,7 +117,10 @@ describe('기록 시작일', () => {
 
   // 고른 날이 지금 시작일과 같으면 바꿀 것이 없다. 스케줄 관리 방법 창과 같다.
   it('설정 창은 늦추면 숨긴다고 알리고, 고른 날이 지금 시작일이면 적용이 꺼진다', () => {
-    const markup = html(<DataStartSettingsModal current="2026-09-03" onApply={async () => {}} onClose={noop} />)
+    const range = { min: '2025-02-27', max: '2026-09-17' }
+    const markup = html(
+      <DataStartSettingsModal current="2026-09-03" selected="2026-09-03" range={range} onSelect={noop} onApply={async () => {}} onClose={noop} />,
+    )
 
     expect(markup).toContain('날짜를 늦추면 그 앞에 불러온 기록을 숨겨요. 지우지 않아서 다시 앞당기면 보여요.')
     expect(markup).toContain('2026년 9월 3일 (목)')
@@ -125,7 +128,7 @@ describe('기록 시작일', () => {
   })
 
   it('업데이트 뒤 창은 온보딩과 같은 제목 · 설명에 확인 하나다', () => {
-    const markup = html(<DataStartAskModal busy={false} onConfirm={noop} />)
+    const markup = html(<DataStartAskModal selected="2025-02-27" range={{ min: '2025-02-27', max: '2026-09-17' }} onSelect={noop} busy={false} onConfirm={noop} />)
 
     expect(markup).toContain('기록을 시작할 날짜를 골라 주세요')
     expect(markup).toContain('보스 처치 기록은 최근 2주 치만 불러올 수 있어요.')

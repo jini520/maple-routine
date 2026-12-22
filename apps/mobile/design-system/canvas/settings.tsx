@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react'
 
 import type { ManagedAccount } from '@maple-routine/core/features/account-manage/accounts'
+import { dataStartChoiceRange, historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import type { MvpGradeAccountView } from '@maple-routine/core/features/mvp-grade/settings-store'
 import { mvpBulkFeeTask, mvpRecalcFeeTask } from '@maple-routine/core/features/mvp-grade/tasks'
@@ -65,11 +66,12 @@ import { SettingsThemeScreen } from '../screens/settings/SettingsThemeScreen'
 import { SignOutConfirm } from '../screens/settings/SignOutConfirm'
 import { ThemePreview, ThemeTile } from '../screens/settings/ThemeSelector'
 import { TrackingModeModal } from '../screens/settings/TrackingModeModal'
+import { DataStartDateModal } from '../screens/data-start-date/DataStartDateModal'
 import { ValueBadge } from '../screens/settings/ValueBadge'
 import { useThemeAppearance } from '../theme'
 import { ScrollAt, StackScreen, TabScreen } from './frame'
 import type { CanvasPage, PartItem, Scene } from './layout'
-import { LEDGER_NOW } from './ledger'
+import { LEDGER_NOW, TODAY } from './ledger'
 import { DEMO_NOTICES, DEMO_UPDATE_BLOCKS } from './notices'
 
 function noop(): void {}
@@ -88,11 +90,16 @@ function noticesOf(kind: NoticeKind, notices: readonly Notice[] | null | undefin
 
 const UPDATE_NOTICE: Notice = { ...DEMO_NOTICES.app[0], blocks: [...DEMO_UPDATE_BLOCKS] }
 
+/** 기록 시작일. 고른 적이 없는 기기처럼 18개월 하한이다 */
+const DATA_START_DATE = historyFloorDateKey(TODAY)
+
 /** 설정 장면의 값. 테마는 그 줄의 테마라 그리는 자리에서 넣는다 */
 const APP_SETTINGS: Omit<AppSettingsScene, 'theme'> = {
   trackedCount: DEMO_CHARACTERS.length,
   textSize: 'default',
   trackingMode: 'auto',
+  dataStartDate: DATA_START_DATE,
+  dataStartRange: dataStartChoiceRange(TODAY, { cashbookDateKey: null, bossDateKey: null }),
   version: APP_VERSION,
 }
 
@@ -326,6 +333,9 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('SettingsAccountsScreen · NoticeModal · 이미 등록된 키', 228, () => <ReplaceExistingKeyNotice label={SUB_KEY_ACCOUNT.label} />),
   layer('ContactModal', 302, () => <ContactModal onClose={noop} />),
   layer('TrackingModeModal', 464, () => <TrackingModeModal mode="auto" onClose={noop} />),
+  layer('DataStartDateModal', 300, () => (
+    <DataStartDateModal onClose={noop} current={DATA_START_DATE} scene={{ selected: DATA_START_DATE, range: APP_SETTINGS.dataStartRange }} />
+  )),
   layer('UnregistrableKeyModal · 개발 단계 키', 356, () => <UnregistrableKeyModal reason="developmentStage" onClose={noop} />),
   layer('UnregistrableKeyModal · 확인 안 되는 키', 330, () => <UnregistrableKeyModal reason="invalid" onClose={noop} />),
   layer('UnregistrableKeyModal · 이미 등록된 계정', 297, () => <UnregistrableKeyModal reason="alreadyRegistered" onClose={noop} />),
@@ -405,6 +415,16 @@ export const page: CanvasPage = {
           stackScene('계정 한도 안내', () => <SettingsAccountsScreen scene={{ ...ACCOUNTS, overlay: 'limit' }} />),
           tabScene('문의 · 버그 제보', 'top', <ContactModal onClose={noop} />),
           stackScene('스케줄 관리 방법', () => <AppSettingsAtTheme overlay="tracking-mode" />),
+          stackScene('설정 · 맨 아래', () => (
+            <ScrollAt position="bottom">
+              <AppSettingsAtTheme />
+            </ScrollAt>
+          )),
+          stackScene('기록 시작일', () => (
+            <ScrollAt position="bottom">
+              <AppSettingsAtTheme overlay="data-start-date" />
+            </ScrollAt>
+          )),
         ],
       },
     ],

@@ -1,20 +1,25 @@
 /**
- * 화면 캔버스의 `App/진입` 페이지. 앱을 처음 켜서 앱이 열리기까지 서는 스플래시 · 로그인 · 캐릭터 설정 · MVP 등급 온보딩과, 앱을 잠그는
+ * 화면 캔버스의 `App/진입` 페이지. 앱을 처음 켜서 앱이 열리기까지 서는 스플래시 · 로그인 · 캐릭터 설정 · MVP 등급 · 기록 시작일 온보딩과, 앱을 잠그는
  * 서버 점검 · 게임 데이터 · 처음 동기화 · 로그인 뒤 받기 화면의 부품 · 창 · 시트 · 화면 · 상태다.
  *
  * 캐릭터 · 메이플 ID 는 데모 값이다. 받을 크기 · 건수 · 점검 종료 시각 · 삭제 날짜는 Figma 의 같은 창에 적힌 값이다
  */
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+
+import { dataStartChoiceRange, historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { DATA_START_LABEL } from '@maple-routine/core/features/data-start-date/copy'
 
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import type { GameDataStatus } from '@maple-routine/core/features/game-data/sync'
 import type { MvpAskAccount } from '@maple-routine/core/features/mvp-grade/flow-store'
 import type { FirstSyncLockState } from '@maple-routine/core/features/server-sync/first-sync-lock'
+import { monthKeyOf } from '@maple-routine/core/lib/calendar'
 
 import type { UpdatePromptActions, UpdatePromptState } from '../../src/app/UpdatePromptModal'
 import type { ThemeName } from '../../src/types/theme'
 import { SceneClockContext } from '../clock'
 import { ADELE, DEMO_CHARACTERS, DEMO_MAPLE_ID, DEMO_SECOND_MAPLE_ID, JINGYEOK_CANNON, KANG_EUNHO, type DemoCharacter } from '../demo'
+import { CalendarPopover } from '../parts/organisms/CalendarPopover'
 import { FaqSheet } from '../parts/organisms/FaqSheet'
 import { AccountDeletionPrompt } from '../screens/auth/AccountDeletionPrompt'
 import { ApiKeyNoticeModal, type ApiKeyNoticeModalScene } from '../screens/auth/ApiKeyNoticeModal'
@@ -25,6 +30,7 @@ import { NameLockup, SignInScreen, type SignInScene } from '../screens/auth/Sign
 import { UnsyncedRecordsModal } from '../screens/auth/UnsyncedRecordsModal'
 import { BootSplash } from '../screens/BootSplash'
 import { CharacterSetupScreen, type CharacterSetupScene } from '../screens/character-setup/CharacterSetupScreen'
+import { DataStartDateScreen, type DataStartDateScene } from '../screens/data-start-date/DataStartDateScreen'
 import { DeviceConversionFailed } from '../screens/device-conversion/DeviceConversionFailed'
 import { GameDataLock } from '../screens/game-data/GameDataLock'
 import { MvpGradeConfirmScreen, MvpGradePickScreen, type MvpGradeOnboardingScene } from '../screens/mvp-grade/MvpGradeOnboarding'
@@ -35,7 +41,7 @@ import { SignInPullLock, type SignInPullLockScene } from '../screens/server-sync
 import { UpdatePromptModal } from '../screens/UpdatePromptModal'
 import { StackScreen } from './frame'
 import type { CanvasPage, PartItem, Scene } from './layout'
-import { LEDGER_NOW } from './ledger'
+import { LEDGER_NOW, TODAY } from './ledger'
 
 function noop(): void {}
 
@@ -81,6 +87,54 @@ const MVP_ONBOARDING: MvpGradeOnboardingScene = {
   grades: { [DEMO_MAPLE_ID]: 'black', [DEMO_SECOND_MAPLE_ID]: 'normal' },
   starts: {},
   weeklyOff: false,
+  asksDataStartDate: true,
+}
+
+/** 기록 시작일 단계의 값. 처음 값인 18개월 하한을 골랐고, 손으로 적은 기록이 없는 새 사용자라 이번 주 목요일까지 고른다 */
+const DATA_START: DataStartDateScene = {
+  selected: historyFloorDateKey(TODAY),
+  range: dataStartChoiceRange(TODAY, { cashbookDateKey: null, bossDateKey: null }),
+}
+
+/**
+ * 안의 기록 시작일 날짜 칸 밑에 달력을 연 상자. 칸의 자리를 상자 안에서 재어 앵커로 넘긴다. 캔버스가 화면을 줄여 그리면 잰 값도 줄어 있어
+ * 상자의 실제 폭과 견줘 되돌린다
+ */
+function WithDataStartCalendar(props: { readonly scene: DataStartDateScene; readonly children: ReactNode }): React.JSX.Element {
+  const box = useRef<HTMLDivElement>(null)
+  const [anchor, setAnchor] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
+  const [monthKey, setMonthKey] = useState(monthKeyOf(props.scene.selected))
+  useLayoutEffect(() => {
+    const root = box.current
+    const target = root?.querySelector<HTMLElement>(`[aria-label="${DATA_START_LABEL} 고르기"]`)
+    if (root === null || root === undefined || target === null || target === undefined) return
+    const outer = root.getBoundingClientRect()
+    const inner = target.getBoundingClientRect()
+    const scale = outer.width / root.offsetWidth || 1
+    setAnchor({
+      left: (inner.left - outer.left) / scale,
+      top: (inner.top - outer.top) / scale,
+      width: inner.width / scale,
+      height: inner.height / scale,
+    })
+  }, [])
+  return (
+    <div ref={box} className="relative flex flex-1 flex-col" style={{ minHeight: 0 }}>
+      {props.children}
+      {anchor !== null && (
+        <CalendarPopover
+          selected={props.scene.selected}
+          min={props.scene.range.min}
+          max={props.scene.range.max}
+          monthKey={monthKey}
+          onChangeMonth={setMonthKey}
+          onConfirm={noop}
+          anchor={anchor}
+          onClose={noop}
+        />
+      )}
+    </div>
+  )
 }
 
 /** 받기 전 확인 · 받는 중 창의 크기. Figma 의 같은 창에 적힌 값이고, 앱처럼 1MB 를 1,000,000 바이트로 센다 */
@@ -259,6 +313,7 @@ export const page: CanvasPage = {
           scene('캐릭터 설정', () => <CharacterSetupScreen scene={CHARACTER_SETUP} />),
           scene('MVP 등급 고르기', () => <MvpGradePickScreen scene={MVP_ONBOARDING} />),
           scene('MVP 등급 확인', () => <MvpGradeConfirmScreen scene={MVP_ONBOARDING} />),
+          scene('기록 시작일', () => <DataStartDateScreen scene={DATA_START} />),
           scene('처음 동기화 · 받는 중', () => <FirstSyncLock state={FIRST_SYNC_PULLING} />),
           scene('처음 동기화 · 올리는 중', () => <FirstSyncLock state={FIRST_SYNC_PUSHING} />),
           scene('처음 동기화 · 차례 기다림', () => <FirstSyncLock state={FIRST_SYNC_WAITING} />),
@@ -280,6 +335,12 @@ export const page: CanvasPage = {
           signIn('API 키 경고', { overlay: 'apiKeyWarning' }),
           signIn('API 키 시트', { overlay: 'apiKeySheet' }),
           scene('캐릭터 설정 · 불러오는 중', () => <CharacterSetupScreen scene={{ ...CHARACTER_SETUP, phase: 'seeding' }} />),
+          scene('MVP 등급 확인 · 서버의 기록 시작일이 옴', () => <MvpGradeConfirmScreen scene={{ ...MVP_ONBOARDING, asksDataStartDate: false }} />),
+          scene('기록 시작일 · 날짜 칸을 누름', () => (
+            <WithDataStartCalendar scene={DATA_START}>
+              <DataStartDateScreen scene={DATA_START} />
+            </WithDataStartCalendar>
+          )),
           scene('서버 점검', () => <ServerMaintenanceLock until={MAINTENANCE_UNTIL} />),
           scene('게임 데이터 · 받기 전 확인', () => <GameDataLock status={GAME_DATA_CONFIRM} />),
           scene('게임 데이터 · 받는 중', () => <GameDataLock status={GAME_DATA_DOWNLOADING} />),

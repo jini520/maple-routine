@@ -409,7 +409,10 @@ describe('캔버스 화면', () => {
       if (total === null) continue
       const [, month, day] = /(\d+)월 (\d+)일/.exec(box.querySelector('[data-testid="cashbook-selected-day"]').textContent)
       const dateKey = `-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
-      const calendar = ['income', 'expense'].map((kind) => box.querySelector(`[data-testid^="calendar-${kind}-"][data-testid$="${dateKey}"]`).textContent)
+      // 칸은 0 인 금액을 비워 두고 합계 카드는 0 을 적는다. 보스 기록만 선 날은 지출 칸이 비어 있다
+      const calendar = ['income', 'expense']
+        .map((kind) => box.querySelector(`[data-testid^="calendar-${kind}-"][data-testid$="${dateKey}"]`).textContent)
+        .map((text) => (text.trim() === '' ? '0' : text))
       const halves = [...total.firstElementChild.children].map((half) => half.lastElementChild.textContent)
       expect([cell.label, ...calendar]).toEqual([cell.label, ...halves])
       checked.push(cell.label)

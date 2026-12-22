@@ -1,6 +1,7 @@
 'use client'
 
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
+import { useDataStartChoice } from '@maple-routine/core/features/data-start-date/choice'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { useMvpAskStore } from '@maple-routine/core/features/mvp-grade/flow-store'
 import { useServerPullStore } from '@maple-routine/core/features/server-sync/pulled'
@@ -22,18 +23,24 @@ export function DataStartDateHost() {
   const pulledToEnd = useServerPullStore((state) => state.pulledToEnd)
   const asking = useDataStartDateStore((state) => state.asking)
   const mvpAsking = useMvpAskStore((state) => state.ask !== null)
-  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     if (isReady && pulledToEnd) void useDataStartDateStore.getState().evaluateAsk()
   }, [isReady, pulledToEnd])
 
   if (!isReady || !asking || mvpAsking) return null
+  return <AskWindow />
+}
 
-  const confirm = async (dateKey: string) => {
+/** 묻는 창. 뜰 때만 고를 수 있는 날을 읽게 호스트에서 뗐다 */
+function AskWindow() {
+  const choice = useDataStartChoice(null)
+  const [busy, setBusy] = useState(false)
+
+  const confirm = async () => {
     setBusy(true)
     try {
-      await useDataStartDateStore.getState().apply(dateKey, new Date())
+      await useDataStartDateStore.getState().apply(choice.selected, new Date())
     } catch {
       useToastStore.getState().showError('저장하지 못했습니다')
     } finally {
@@ -41,5 +48,5 @@ export function DataStartDateHost() {
     }
   }
 
-  return <DataStartAskModal busy={busy} onConfirm={(dateKey) => void confirm(dateKey)} />
+  return <DataStartAskModal selected={choice.selected} range={choice.range} onSelect={choice.setSelected} busy={busy} onConfirm={() => void confirm()} />
 }

@@ -8,7 +8,8 @@ import { deletionDateText } from '@maple-routine/core/features/auth/account-dele
 import { NEXON_LOGIN_ENABLED } from '@maple-routine/core/features/auth/nexon-login-enabled'
 import { sortAccountSummaries, summarizeAccount } from '@maple-routine/core/features/character-manage/derivations'
 import type { CharacterManageController } from '@maple-routine/core/features/character-manage/use-character-manage'
-import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { dataStartChoiceRange, historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { DATA_START_DESCRIPTION, DATA_START_TITLE } from '@maple-routine/core/features/data-start-date/copy'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import type { SignInPullState } from '@maple-routine/core/features/server-sync/sign-in-pull-progress'
 import type { FaqSheetKey } from '@maple-routine/core/lib/faq/faqs'
@@ -24,6 +25,7 @@ import {
   UnsyncedRecordsNotice,
 } from '../../src/components/organisms/AuthNotices'
 import { CharacterSetupColumns } from '../../src/components/organisms/CharacterSetupColumns'
+import { DataStartDateRow } from '../../src/components/organisms/DataStartDateModals'
 import { GameDataFailedLock } from '../../src/components/organisms/GameDataFailedLock'
 import { MvpConfirmCard, MvpPickCard, MvpWeeklyOffRow } from '../../src/components/organisms/MvpGradeCards'
 import { OnboardingWaitWindow, OnboardingWindow } from '../../src/components/organisms/OnboardingWindow'
@@ -198,8 +200,11 @@ function MvpPickScene(): React.JSX.Element {
   )
 }
 
-/** MVP 등급 확인 창. 배선의 `MvpConfirmStep` 이다 */
-function MvpConfirmScene(): React.JSX.Element {
+/**
+ * MVP 등급 확인 창. 배선의 `MvpConfirmStep` 이다
+ * @param asksDataStartDate 다음에 기록 시작일 단계가 서나. 서면 단추가 `다음` 이다
+ */
+function MvpConfirmScene({ asksDataStartDate }: { readonly asksDataStartDate: boolean }): React.JSX.Element {
   return (
     <OnboardingWindow
       width={480}
@@ -207,7 +212,7 @@ function MvpConfirmScene(): React.JSX.Element {
       description="경매장 수수료와 스타포스 비용을 이 등급으로 계산해요."
       onBack={noop}
       onOpenFaq={useFaqButton('mvp-grade-confirm')}
-      action={{ label: '시작하기', onClick: noop }}
+      action={{ label: asksDataStartDate ? '다음' : '시작하기', onClick: noop }}
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3">
@@ -217,6 +222,26 @@ function MvpConfirmScene(): React.JSX.Element {
         </div>
         <MvpWeeklyOffRow checked={false} onChange={noop} />
       </div>
+    </OnboardingWindow>
+  )
+}
+
+/** 기록 시작일 단계의 처음 값. 18개월 하한이고, 손으로 적은 기록이 없는 새 사용자라 이번 주 목요일까지 고른다 */
+const DATA_START = historyFloorDateKey(TODAY)
+const DATA_START_RANGE = dataStartChoiceRange(TODAY, { cashbookDateKey: null, bossDateKey: null })
+
+/** 기록 시작일 창. 배선의 `DataStartStep` 이다 */
+function DataStartScene(): React.JSX.Element {
+  return (
+    <OnboardingWindow
+      width={480}
+      title={DATA_START_TITLE}
+      description={DATA_START_DESCRIPTION}
+      onBack={noop}
+      onOpenFaq={null}
+      action={{ label: '시작하기', onClick: noop }}
+    >
+      <DataStartDateRow dateKey={DATA_START} range={DATA_START_RANGE} onChange={noop} />
     </OnboardingWindow>
   )
 }
@@ -283,7 +308,8 @@ const MODALS: readonly Scene[] = [
   windowScene('EntryModal · 웹 · 캐릭터 설정', 720, 720, () => <CharacterSetupScene />),
   windowScene('EntryModal · 웹 · 체크리스트 준비 중', 720, 720, CHECKLIST_WAIT),
   windowScene('EntryModal · 웹 · MVP 등급 고르기', 480, 713, () => <MvpPickScene />),
-  windowScene('EntryModal · 웹 · MVP 등급 확인', 480, 668, () => <MvpConfirmScene />),
+  windowScene('EntryModal · 웹 · MVP 등급 확인', 480, 668, () => <MvpConfirmScene asksDataStartDate />),
+  windowScene('EntryModal · 웹 · 기록 시작일', 480, 290, () => <DataStartScene />),
   windowScene('EntryModal · 웹 · 서버 점검', 400, 219, MAINTENANCE),
   windowScene('EntryModal · 웹 · 게임 데이터 받지 못함', 400, 250, GAME_DATA_FAILED),
   windowScene('EntryModal · 웹 · 넥슨 로그인 마무리', 480, 504, () => <NexonFinishingWindow />),
@@ -319,7 +345,13 @@ export const page: CanvasPage = {
         overHome('MVP 등급 고르기 · 물어볼 메이플 ID 가 있으면 `계속하기` 다음', () => <MvpPickScene />),
       ]),
     ],
-    [board('web-entry-mvp-confirm', '진입 · MVP 등급 확인', [overHome('MVP 등급 확인 · `다음` 을 누르면', () => <MvpConfirmScene />)])],
+    [
+      board('web-entry-mvp-confirm', '진입 · MVP 등급 확인', [
+        overHome('MVP 등급 확인 · `다음` 을 누르면', () => <MvpConfirmScene asksDataStartDate />),
+        overHome('MVP 등급 확인 · 서버의 기록 시작일이 왔으면 마지막 단계', () => <MvpConfirmScene asksDataStartDate={false} />),
+      ]),
+    ],
+    [board('web-entry-data-start', '진입 · 기록 시작일', [overHome('기록 시작일 · MVP 등급 확인에서 `다음` 을 누르면', () => <DataStartScene />)])],
     [
       board('web-entry-maintenance', '진입 · 서버 점검', [
         overHome('서버 점검 · 우리 서버를 점검하는 동안 어느 페이지든', MAINTENANCE),

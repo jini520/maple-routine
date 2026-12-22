@@ -2,6 +2,7 @@
 
 import { saveIncomeRecord, saveIncomeRecords } from '@maple-routine/core/features/cashbook/record-actions'
 import { loadFragmentStorage, loadHuntCoreStorage, loadTrackedCharacters } from '@maple-routine/core/features/cashbook/records'
+import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { addToInventory, editInventoryRemaining, removeInventoryRemaining, skipDrop } from '@maple-routine/core/features/inventory/actions'
 import { useInventoryOwners } from '@maple-routine/core/features/inventory/add-form'
@@ -206,6 +207,7 @@ function InventoryAddHost({ onClose }: { readonly onClose: () => void }) {
 /** 사냥 조각 · 코어 판매 창. 가계부 기록 창처럼 추적 캐릭터를 읽어 폼에 준다 */
 function HuntSaleHost({ itemKey, onClose }: { readonly itemKey: string; readonly onClose: () => void }) {
   const [characters, setCharacters] = useState<readonly CashbookCharacter[]>([])
+  const dataStartDate = useDataStartDateStore((state) => state.startDateKey)
   useEffect(() => {
     void loadTrackedCharacters().then(setCharacters, () => undefined)
   }, [])
@@ -213,6 +215,7 @@ function HuntSaleHost({ itemKey, onClose }: { readonly itemKey: string; readonly
     <HuntSaleModal
       itemKey={itemKey}
       characters={characters}
+      dataStartDate={dataStartDate}
       loadFragmentStorage={loadFragmentStorage}
       loadHuntCoreStorage={loadHuntCoreStorage}
       onSave={saveIncomeRecord}
