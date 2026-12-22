@@ -64,7 +64,7 @@ describe('설정의 좁은 폭', () => {
   // 두 열을 위아래로 쌓기만 하면 왼쪽 열의 `스케줄` 이 `테마` 앞에 선다. 앱 설정 화면은 계정 다음이 테마다.
   it('카드를 한 열로 쌓고, 읽는 차례가 앱 설정 화면처럼 계정 · 캐릭터 · 보스 · 테마 · MVP 등급 · 스케줄 · 앱 데이터다', () => {
     const columns = host.firstElementChild?.children[1]
-    expect((columns?.getAttribute('class') ?? '').split(/\s+/)).toEqual(expect.arrayContaining(['phone:flex', 'phone:flex-col']))
+    expect((columns?.getAttribute('class') ?? '').split(/\s+/)).toEqual(expect.arrayContaining(['phone:grid-cols-1']))
     expect(readingOrder('phone')).toEqual(['계정 · 캐릭터 · 보스', '테마', 'MVP 등급', '스케줄', '앱 데이터'])
   })
 

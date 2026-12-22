@@ -62,7 +62,7 @@ export function AppSettingsBody({
   return (
     <div className="flex flex-col gap-4 phone:px-4">
       <PageTitleRow title="설정" faq={faq} backHref="/settings" />
-      <div className="grid grid-cols-2 items-start gap-4 phone:flex phone:flex-col phone:gap-6">
+      <div className="grid grid-cols-2 items-start gap-4 phone:grid-cols-1 phone:gap-6">
         <div className="flex flex-col gap-6">
           <SettingsSection title="계정 · 캐릭터 · 보스">
             <SettingsRow label="계정 관리" kind="chevron" onClick={onOpenAccounts} />
