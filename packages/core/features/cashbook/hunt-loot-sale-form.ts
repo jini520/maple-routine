@@ -64,7 +64,18 @@ export interface HeldLootLoaders {
 export type HeldLoot = Readonly<Record<string, { readonly fragments: number | null; readonly cores: Readonly<Record<string, number>> | null }>>
 
 /**
- * 추적 캐릭터마다 보유한 조각과 코어. 캐릭터 목록의 개수와 판매 칸의 보유가 이 값을 읽는다.
+ * 인벤토리 사냥 칸에서 연 판매의 대표 캐릭터 줄이 함께 세는 캐릭터. 캐릭터 관리에서 뺀 캐릭터라 목록에 서지 않는다. 그 칸의 개수에
+ * 뺀 캐릭터의 보유가 들어서, 함께 세지 않으면 칸에서 연 판매가 칸의 개수만큼 팔지 못한다.
+ */
+export interface HeldStandIn {
+  /** 대표 캐릭터. 칸 얼굴의 캐릭터다 */
+  readonly ocid: string
+  /** 함께 세는 뺀 캐릭터. 이름순이다 */
+  readonly untracked: readonly string[]
+}
+
+/**
+ * 추적 캐릭터와 함께 세는 뺀 캐릭터(`standIn`)마다 보유한 조각과 코어. 캐릭터 목록의 개수와 판매 칸의 보유가 이 값을 읽는다.
  *
  * 날짜나 캐릭터를 바꾸면 다시 센다. 고르는 날짜마다 팔 수 있는 개수가 다르다.
  *
@@ -76,13 +87,16 @@ export function useHeldLoot(
     readonly characters: readonly { readonly ocid: string }[]
     readonly dateKey: string
     readonly editing?: IncomeRecord
+    readonly standIn?: HeldStandIn
   },
 ): HeldLoot | null {
   const { characters, dateKey, loadFragmentStorage, loadHuntCoreStorage } = props
   const editingId = props.editing?.id
   const editingOcid = props.editing?.ocid ?? null
   // 추적을 푼 캐릭터의 기록도 고쳐 열 수 있다.
-  const ocids = [...new Set([...characters.map((each) => each.ocid), ...(editingOcid === null ? [] : [editingOcid])])].join(',')
+  const ocids = [
+    ...new Set([...characters.map((each) => each.ocid), ...(props.standIn?.untracked ?? []), ...(editingOcid === null ? [] : [editingOcid])]),
+  ].join(',')
   const key = `${dateKey}:${editingId ?? ''}:${ocids}`
   const [loaded, setLoaded] = useState<{ key: string; held: HeldLoot } | null>(null)
   useEffect(() => {
@@ -112,6 +126,39 @@ function heldCountOf(held: HeldLoot | null, ocid: string, id: string): number | 
   if (mine === undefined) return null
   if (id === FRAGMENT_LINE_ID) return mine.fragments
   return mine.cores === null ? null : (mine.cores[id] ?? 0)
+}
+
+/**
+ * 캐릭터 줄 하나의 개수. 대표 캐릭터 줄은 자기 보유에 함께 세는 뺀 캐릭터 가운데 보유가 1개 이상인 캐릭터의 보유를 더한다. 인벤토리 칸이
+ * 그렇게 세기 때문이다. 한 캐릭터라도 못 읽었으면 `null` 이다.
+ */
+function rowCountOf(held: HeldLoot | null, standIn: HeldStandIn | undefined, ocid: string, id: string): number | null {
+  const own = heldCountOf(held, ocid, id)
+  if (standIn === undefined || standIn.ocid !== ocid) return own
+  const others = standIn.untracked.map((each) => heldCountOf(held, each, id))
+  if (own === null || others.some((count) => count === null)) return null
+  return others.reduce<number>((sum, count) => sum + Math.max(count ?? 0, 0), own)
+}
+
+/**
+ * 대표 캐릭터 줄로 판 개수를 캐릭터마다 나눈 것. 대표 캐릭터의 보유부터 줄이고, 넘는 몫은 보유가 많은 뺀 캐릭터부터다. 같으면
+ * 이름순(`untracked` 차례)이다. 보유는 캐릭터마다 세서, 대표 캐릭터 이름으로 모두 적으면 뺀 캐릭터의 보유가 줄지 않는다. 보유를 넘는
+ * 몫은 대표 캐릭터에 둔다. 저장이 막히는 개수라도 금액은 친 개수대로 보인다.
+ */
+function sellersOf(held: HeldLoot | null, standIn: HeldStandIn | undefined, ocid: string, id: string, count: number): { ocid: string; count: number }[] {
+  if (standIn === undefined || standIn.ocid !== ocid) return [{ ocid, count }]
+  let rest = Math.max(count - Math.max(heldCountOf(held, ocid, id) ?? 0, 0), 0)
+  const others: { ocid: string; count: number }[] = []
+  const byHeld = standIn.untracked
+    .map((each) => ({ ocid: each, held: Math.max(heldCountOf(held, each, id) ?? 0, 0) }))
+    .sort((left, right) => right.held - left.held)
+  for (const other of byHeld) {
+    const take = Math.min(rest, other.held)
+    if (take > 0) others.push({ ocid: other.ocid, count: take })
+    rest -= take
+  }
+  const mine = count - others.reduce((sum, each) => sum + each.count, 0)
+  return mine > 0 || others.length === 0 ? [{ ocid, count: mine }, ...others] : others
 }
 
 /** 한 캐릭터라도 1개 이상 보유한 코어의 아이템 줄 id. 낮은 지역의 코어부터다 */
@@ -164,18 +211,20 @@ export interface HeldNote {
 /**
  * 조각 · 코어 칸 캐릭터 목록의 보유 개수. 고른 칸의 아이템만 낸다.
  *
- * 못 읽은 캐릭터는 적지 않는다. 0 으로 적으면 보유가 있는데도 없다고 보인다. `모든 캐릭터` 줄은 보유가 1개 이상인 캐릭터의 합이다. 판매 칸이
- * 그 합을 판 개수로 세운다. 한 캐릭터라도 못 읽으면 안 적는다.
+ * 못 읽은 캐릭터는 적지 않는다. 0 으로 적으면 보유가 있는데도 없다고 보인다. `모든 캐릭터` 줄은 함께 세는 뺀 캐릭터까지 보유가 1개 이상인
+ * 캐릭터의 합이다. 판매 칸이 그 합을 판 개수로 세운다. 한 캐릭터라도 못 읽으면 안 적는다. 뺀 캐릭터는 줄이 없고 대표 캐릭터 줄이 함께 센다.
  *
  * @returns 캐릭터(ocid 나 `모든 캐릭터`)의 줄에 세울 것. 적을 것이 없으면 `null` 이다
- * @example const notesOf = heldNotesOf(kind, held)
+ * @example const notesOf = heldNotesOf(kind, held, props.standIn)
  */
-export function heldNotesOf(kind: HuntLootKind, held: HeldLoot | null): (value: string) => readonly HeldNote[] | null {
+export function heldNotesOf(kind: HuntLootKind, held: HeldLoot | null, standIn?: HeldStandIn): (value: string) => readonly HeldNote[] | null {
   if (held === null || !isHeldLootKind(kind)) return () => null
   const textOf = (count: number) => `${count.toLocaleString('ko-KR')}개`
+  const rows = Object.keys(held).filter((ocid) => standIn?.untracked.includes(ocid) !== true)
   const columns = heldItemsOf(kind, held).map((item) => {
-    const counts = Object.keys(held).map((ocid) => [ocid, heldCountOf(held, ocid, item.id)] as const)
-    const all = counts.every(([, count]) => count !== null) ? counts.reduce((sum, [, count]) => sum + Math.max(count ?? 0, 0), 0) : null
+    const raw = Object.keys(held).map((ocid) => heldCountOf(held, ocid, item.id))
+    const all = raw.every((count) => count !== null) ? raw.reduce<number>((sum, count) => sum + Math.max(count ?? 0, 0), 0) : null
+    const counts = rows.map((ocid) => [ocid, rowCountOf(held, standIn, ocid, item.id)] as const)
     const texts = new Map([...counts, [ALL_CHARACTERS, all] as const].flatMap(([value, count]) => (count === null ? [] : [[value, textOf(count)]])))
     const widest = [...texts.values()].reduce((longest, text) => (text.length > longest.length ? text : longest), '')
     return { item, texts, widest }
@@ -222,18 +271,20 @@ function heldItemsOf(kind: HeldLootKind, held: HeldLoot): SettleItem[] {
  * 코어는 고른 캐릭터가 1개 이상 보유한 것이 낮은 지역부터 선다. 캐릭터를 고르기 전이거나 고른 캐릭터가 하나도 없으면 다른 캐릭터가 보유한
  * 코어가, 아무도 없으면 모든 코어가 선다. 칸이 비면 무엇을 파는 곳인지 보이지 않는다. 고치기는 그 기록의 아이템 하나다.
  *
- * @example const items = settleItemsOf(kind, { ocid, held, editing: props.editing })
+ * 대표 캐릭터를 고르면 함께 세는 뺀 캐릭터가 보유한 코어도 그 캐릭터의 것으로 선다.
+ *
+ * @example const items = settleItemsOf(kind, { ocid, held, editing: props.editing, standIn: props.standIn })
  */
 export function settleItemsOf(
   kind: HeldLootKind,
-  now: { readonly ocid: string | null; readonly held: HeldLoot | null; readonly editing?: IncomeRecord },
+  now: { readonly ocid: string | null; readonly held: HeldLoot | null; readonly editing?: IncomeRecord; readonly standIn?: HeldStandIn },
 ): readonly SettleItem[] {
-  const { ocid, held, editing } = now
+  const { ocid, held, editing, standIn } = now
   if (kind === 'fragment') return [fragmentItem()]
   if (editing !== undefined) return coreItems().filter((item) => item.itemKey === editing.itemKey)
   const anyone = held === null ? [] : heldItemsOf('core', held)
   if (anyone.length === 0) return coreItems()
-  const mine = ocid === null ? [] : anyone.filter((item) => (heldCountOf(held, ocid, item.id) ?? 0) > 0)
+  const mine = ocid === null ? [] : anyone.filter((item) => (rowCountOf(held, standIn, ocid, item.id) ?? 0) > 0)
   return mine.length === 0 ? anyone : mine
 }
 
@@ -313,6 +364,7 @@ export function useLootForm(
  *
  * 보유는 캐릭터별이고, 고른 날과 그 뒤 모든 날의 남은 개수 가운데 가장 작은 값이다. 그래서 캐릭터가 필수다. `모든 캐릭터` 를 고르면 개수를
  * 못 치고, 아이템마다 보유가 있는 캐릭터의 보유를 한 줄씩 저장한다. 한 줄로 묶으면 캐릭터별로 세는 보유가 어느 캐릭터에서도 줄지 않는다.
+ * 함께 세는 뺀 캐릭터(`standIn`)도 그렇게 저장하고, 대표 캐릭터 줄로 판 개수는 `sellersOf` 대로 나눠 저장한다.
  *
  * 금액은 `개수 × 개당 가격` 에서 판매 수수료를 뗀 값이다. 개수는 `quantity` 칸에 담아 고쳐 열 때 단가를 `(받은 돈 + 뗀 몫) ÷ 개수` 로
  * 되짚는다.
@@ -328,9 +380,10 @@ export function useSettleForm(
     readonly characters: readonly { readonly ocid: string }[]
     readonly held: HeldLoot | null
     readonly items: readonly SettleItem[]
+    readonly standIn?: HeldStandIn
   },
 ) {
-  const { ocid, dateKey, characters, held, items } = options
+  const { ocid, dateKey, characters, held, items, standIn } = options
   const all = ocid === ALL_CHARACTERS
   const [typed, setTyped] = useState<Readonly<Record<string, Typed>>>(() => {
     const quantity = editing?.quantity ?? 0
@@ -338,16 +391,17 @@ export function useSettleForm(
     const [item] = items
     return item === undefined ? {} : { [item.id]: { price: unitPriceTextOf(editing, quantity), count: mesoTextOf(quantity) } }
   })
-  /** 아이템마다 팔 캐릭터와 보유. 모든 캐릭터면 보유가 1개 이상인 캐릭터다 */
+  /** 아이템마다 팔 캐릭터와 보유. 모든 캐릭터면 함께 세는 뺀 캐릭터까지 보유가 1개 이상인 캐릭터다 */
   const sold = items.map((item) => {
-    const counts = (all ? characters.map((each) => each.ocid) : ocid === null ? [] : [ocid]).map((each) => ({
+    if (!all) return { item, sellers: [], storage: ocid === null ? null : rowCountOf(held, standIn, ocid, item.id) }
+    const counts = [...characters.map((each) => each.ocid), ...(standIn?.untracked ?? [])].map((each) => ({
       ocid: each,
       count: heldCountOf(held, each, item.id),
     }))
     // 한 캐릭터라도 못 읽었으면 모른다. 빼고 저장하면 그 몫이 남는데도 모두 판 것처럼 보인다.
     const known = counts.length > 0 && counts.every((each) => each.count !== null)
-    const sellers = all && known ? counts.flatMap((each) => ((each.count ?? 0) > 0 ? [{ ocid: each.ocid, count: each.count ?? 0 }] : [])) : []
-    return { item, sellers, storage: !known ? null : all ? sellers.reduce((sum, each) => sum + each.count, 0) : (counts[0]?.count ?? null) }
+    const sellers = known ? counts.flatMap((each) => ((each.count ?? 0) > 0 ? [{ ocid: each.ocid, count: each.count ?? 0 }] : [])) : []
+    return { item, sellers, storage: known ? sellers.reduce((sum, each) => sum + each.count, 0) : null }
   })
   const everyone = [...new Set(sold.flatMap((each) => each.sellers.map((seller) => seller.ocid)))]
   const fee = useSaleFeeChoice(editing, all ? null : ocid, dateKey, all ? everyone : undefined)
@@ -356,8 +410,12 @@ export function useSettleForm(
     const { price: priceText, count: countText } = typed[item.id] ?? { price: '', count: '' }
     const count = all ? (storage ?? 0) : mesoValueOf(countText)
     const price = mesoValueOf(priceText)
-    // 모든 캐릭터면 캐릭터마다 그 캐릭터의 요율로 뗀다.
-    const parts = all ? sellers.map((each) => ({ ...each, percent: fee.percentOf(each.ocid) })) : [{ ocid, count, percent: fee.percent }]
+    // 모든 캐릭터면 캐릭터마다 그 캐릭터의 요율로 뗀다. 대표 캐릭터 줄로 나눈 몫은 같은 메이플 ID 라 등급이 같다.
+    const parts = all
+      ? sellers.map((each) => ({ ...each, percent: fee.percentOf(each.ocid) }))
+      : ocid === null
+        ? [{ ocid, count, percent: fee.percent }]
+        : sellersOf(held, standIn, ocid, item.id, count).map((each) => ({ ...each, percent: fee.percent }))
     return {
       ...item,
       storage,

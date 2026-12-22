@@ -80,6 +80,7 @@ const HUNTS = huntHoldingsByOwner(
   OWNER_CHARACTERS,
   (ocid) => OWNER_CHARACTERS.find((each) => each.ocid === ocid) ?? { accountId: null, worldKey: null },
   ADELE.ocid,
+  (ocid) => OWNER_CHARACTERS.find((each) => each.ocid === ocid)?.name ?? '',
 )
 
 function cellsOf(items: readonly InventoryItem[]): InventoryCell[] {
@@ -88,6 +89,7 @@ function cellsOf(items: readonly InventoryItem[]): InventoryCell[] {
     hunts: HUNTS,
     items: [...items],
     faceOf: (accountId, worldKey) => ownerFaceOcid({ accountId, worldKey }, OWNER_CHARACTERS, ADELE.ocid),
+    dropFaceOf: (ocid) => ocid,
   })
 }
 

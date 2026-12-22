@@ -37,3 +37,21 @@ export function ownerFaceOcid(
   const available = mine.filter((each) => !each.unavailable)
   return highest(available.length > 0 ? available : mine).ocid
 }
+
+/**
+ * 그 캐릭터가 가진 아이템의 칸에 보일 얼굴. 캐릭터 관리의 캐릭터는 그 캐릭터이고, 뺀 캐릭터는 그 메이플 ID · 월드의 대표 캐릭터다.
+ * 인벤토리에서 캐릭터는 어느 창고의 아이템인지 보이는 표시라, 관리하지 않는 캐릭터의 얼굴은 세우지 않는다.
+ *
+ * @param home 그 캐릭터의 메이플 ID · 월드. 모르는 칸은 `null` 이다
+ * @returns 대표 캐릭터를 정할 수 없는 뺀 캐릭터면 `null`. 그 아이템은 칸이 서지 않는다
+ */
+export function holderFaceOcid(
+  ocid: string,
+  home: { accountId: string | null; worldKey: string | null },
+  characters: readonly OwnerCharacter[],
+  representativeOcid: string | null,
+): string | null {
+  if (characters.some((each) => each.ocid === ocid)) return ocid
+  const { accountId, worldKey } = home
+  return accountId === null || worldKey === null ? null : ownerFaceOcid({ accountId, worldKey }, characters, representativeOcid)
+}

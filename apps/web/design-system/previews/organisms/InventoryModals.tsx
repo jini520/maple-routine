@@ -34,7 +34,7 @@ const OWNERS: readonly InventoryOwner[] = [
 ]
 
 function soulEtherCell(): InventoryItemCell {
-  const cells = buildInventoryCells({ pendingDrops: [], hunts: [], items: [SOUL_ETHER], faceOf: () => ADELE.ocid })
+  const cells = buildInventoryCells({ pendingDrops: [], hunts: [], items: [SOUL_ETHER], faceOf: () => ADELE.ocid, dropFaceOf: (ocid) => ocid })
   const cell = cells.find((each): each is InventoryItemCell => each.kind === 'item')
   if (cell === undefined) throw new Error('데모 아이템 칸이 없다')
   return cell

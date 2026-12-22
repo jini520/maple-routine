@@ -14,8 +14,8 @@ interface CellBase {
   count: number
   /** 특수스킬 반지의 레벨. 칸 오른쪽 아래 배지로 선다 */
   ringLevel: number | null
-  /** 칸 왼쪽 위의 얼굴. 보스 드롭은 드롭을 가진 캐릭터, 넣은 아이템과 사냥 칸은 그 메이플 ID · 월드의 대표 캐릭터 */
-  faceOcid: string | null
+  /** 칸 왼쪽 위의 얼굴. 보스 드롭은 드롭을 가진 캐릭터(캐릭터 관리에서 뺐으면 그 메이플 ID · 월드의 대표 캐릭터), 넣은 아이템과 사냥 칸은 그 메이플 ID · 월드의 대표 캐릭터 */
+  faceOcid: string
   /** 칸 오른쪽 위의 경로 글자. 솔 에르다 조각은 `사냥` · `기타` 로 가르고, 사냥에서 얻은 코어는 `사냥` 이다 */
   tag: '사냥' | '기타' | null
 }
@@ -83,45 +83,53 @@ function huntCellOf({ itemKey, owner, quantity }: HuntHolding): InventoryCell {
  * 격자의 칸 차례. 종류는 장비 · 소비 · 기타 · 캐시 차례이고, 같은 종류 안에서는 같은 아이템의 칸이 붙어 선다. 아이템끼리는
  * 처음 나온 차례(보스 드롭 · 사냥 조각과 코어 · 넣은 아이템)다.
  *
+ * 얼굴을 정할 수 없는 드롭과 넣은 아이템은 칸이 되지 않는다. 그 메이플 ID · 월드에 캐릭터 관리의 캐릭터가 없을 때다.
+ *
  * @param input.hunts 메이플 ID · 월드마다 더한 사냥 조각 · 코어 보유(`huntHoldingsByOwner`)
  * @param input.faceOf 넣은 아이템의 메이플 ID · 월드에 얼굴을 보일 캐릭터
+ * @param input.dropFaceOf 드롭을 가진 캐릭터 대신 얼굴을 보일 캐릭터(`holderFaceOcid`)
  */
 export function buildInventoryCells(input: {
   pendingDrops: readonly BossDropRecord[]
   hunts: readonly HuntHolding[]
   items: readonly InventoryItem[]
   faceOf: (accountId: string, worldKey: string) => string | null
+  dropFaceOf: (ocid: string) => string | null
 }): InventoryCell[] {
   const cells: InventoryCell[] = [
-    ...input.pendingDrops
-      .filter((drop) => drop.itemKey !== null)
-      .map(
-        (drop): InventoryCell => ({
+    ...input.pendingDrops.flatMap((drop): InventoryCell[] => {
+      const faceOcid = input.dropFaceOf(drop.ocid)
+      if (drop.itemKey === null || faceOcid === null) return []
+      return [
+        {
           kind: 'drop',
           drop,
-          itemKey: drop.itemKey!,
+          itemKey: drop.itemKey,
           itemKindKey: dropItemKindOf(drop),
           count: drop.quantity,
           ringLevel: drop.ringLevel,
-          faceOcid: drop.ocid,
+          faceOcid,
           tag: null,
-        }),
-      ),
+        },
+      ]
+    }),
     ...input.hunts.map(huntCellOf),
-    ...input.items
-      .filter((item) => item.remaining > 0)
-      .map(
-        (item): InventoryCell => ({
+    ...input.items.flatMap((item): InventoryCell[] => {
+      const faceOcid = input.faceOf(item.accountId, item.worldKey)
+      if (item.remaining <= 0 || faceOcid === null) return []
+      return [
+        {
           kind: 'item',
           item,
           itemKey: item.itemKey,
           itemKindKey: catalogKindOf(item.itemKey) ?? itemKindOf(item.itemKindKey),
           count: item.remaining,
           ringLevel: item.ringLevel,
-          faceOcid: input.faceOf(item.accountId, item.worldKey),
+          faceOcid,
           tag: item.itemKey === SOL_ERDA_FRAGMENT_ITEM_KEY ? '기타' : null,
-        }),
-      ),
+        },
+      ]
+    }),
   ]
   return ITEM_KIND_KEYS.flatMap((kind) => {
     const ofKind = cells.filter((cell) => cell.itemKindKey === kind)

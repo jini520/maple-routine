@@ -5,7 +5,7 @@ import { act, renderHook } from '@testing-library/react-native'
 import { NEXT_CORE, NEXT_REGION, seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '../../../__fixtures__/game-data/core-regions'
 import type { IncomeRecord } from '../../../storage/income'
 import { useHuntCalculatorForm } from '../hunt-calculator-form'
-import { heldNotesOf, settleItemsOf, useHeldLoot, useHuntLootKinds, useLootForm, useSettleForm } from '../hunt-loot-sale-form'
+import { heldNotesOf, settleItemsOf, useHeldLoot, useHuntLootKinds, useLootForm, useSettleForm, type HeldStandIn } from '../hunt-loot-sale-form'
 import type { HuntLootCell } from '../hunt-fragments'
 import { useHuntHandsForm } from '../hunt-hands-form'
 import { useHuntManualForm } from '../hunt-manual-form'
@@ -277,15 +277,17 @@ function renderSale(over: {
   cores?: Record<string, Record<string, number> | null>
   editing?: IncomeRecord
   kind?: 'core'
+  standIn?: HeldStandIn
 }) {
+  const { standIn } = over
   const loadFragmentStorage = (ocid: string) => Promise.resolve(over.fragments?.[ocid] ?? 0)
   const loadHuntCoreStorage = (ocid: string) => Promise.resolve(over.cores === undefined ? {} : (over.cores[ocid] ?? null))
   return renderHook(
     ({ ocid }: { ocid: string | null }) => {
-      const held = useHeldLoot({ characters: CHARACTERS, dateKey: DATE, editing: over.editing, loadFragmentStorage, loadHuntCoreStorage })
+      const held = useHeldLoot({ characters: CHARACTERS, dateKey: DATE, editing: over.editing, loadFragmentStorage, loadHuntCoreStorage, standIn })
       const kinds = useHuntLootKinds(over.editing, 'hunt_loot_sale', DATE, over.kind)
-      const items = settleItemsOf(kinds.kind === 'core' ? 'core' : 'fragment', { ocid, held, editing: over.editing })
-      const form = useSettleForm(over.editing, { ocid, dateKey: DATE, characters: CHARACTERS, held, items })
+      const items = settleItemsOf(kinds.kind === 'core' ? 'core' : 'fragment', { ocid, held, editing: over.editing, standIn })
+      const form = useSettleForm(over.editing, { ocid, dateKey: DATE, characters: CHARACTERS, held, items, standIn })
       return { held, kinds, form }
     },
     { initialProps: { ocid: over.ocid } },
@@ -515,5 +517,92 @@ describe('코어 판매', () => {
     await act(async () => {})
     const note = heldNotesOf('core', failed.result.current.held)
     expect([note('ocid-adel')?.[0]?.text, note('ocid-kang'), note('all')]).toEqual(['42개', null, null])
+  })
+})
+
+// 인벤토리에서 캐릭터는 어느 창고의 아이템인지 보이는 표시다. 캐릭터 관리에서 뺀 캐릭터의 보유는 칸 얼굴인 대표 캐릭터의 줄이 함께 센다.
+describe('인벤토리 칸에서 연 판매의 대표 캐릭터 줄', () => {
+  /** 뺀 캐릭터는 이름순으로 온다 */
+  const STAND_IN: HeldStandIn = { ocid: 'ocid-adel', untracked: ['ocid-gone-a', 'ocid-gone-b'] }
+  const FRAGMENTS = { 'ocid-adel': 10, 'ocid-kang': 5, 'ocid-gone-a': 30, 'ocid-gone-b': 50 }
+
+  async function sell(fragments: Record<string, number>, ocid: string, count: string) {
+    const sale = await renderSale({ ocid, fragments, standIn: STAND_IN })
+    await act(async () => {})
+    await act(() => {
+      sale.result.current.form.fee.row.onAutoChange(false)
+      sale.result.current.form.type('fragment', 'price', '1000')
+      sale.result.current.form.type('fragment', 'count', count)
+    })
+    return sale.result.current.form
+  }
+
+  // 칸의 개수와 `모든 캐릭터` 가 같아야 칸에서 연 판매가 그 칸의 조각만 판다.
+  it('대표 캐릭터 줄은 뺀 캐릭터의 보유를 더해 서고, 뺀 캐릭터는 줄이 없으며, 모든 캐릭터는 칸의 개수와 같다', async () => {
+    const { result } = await renderSale({ ocid: null, fragments: { ...FRAGMENTS, 'ocid-gone-b': -4 }, standIn: STAND_IN })
+    await act(async () => {})
+    const textOf = (value: string) => heldNotesOf('fragment', result.current.held, STAND_IN)(value)?.[0]?.text ?? null
+    expect(['ocid-adel', 'ocid-kang', 'ocid-gone-a', 'all'].map(textOf)).toEqual(['40개', '5개', null, '45개'])
+  })
+
+  // 보유는 캐릭터마다 센다. 대표 캐릭터 이름으로 모두 적으면 뺀 캐릭터의 보유가 줄지 않는다.
+  it('대표 캐릭터 줄로 팔면 대표 보유부터 줄이고, 넘는 몫은 보유가 많은 뺀 캐릭터부터 그 캐릭터의 기록으로 나눠 적는다', async () => {
+    const form = await sell(FRAGMENTS, 'ocid-adel', '70')
+    expect(form.lines.map((line) => [line.storage, line.count])).toEqual([[90, 70]])
+    expect(form.canSave).toBe(true)
+    expect(form.drafts.map((draft) => [draft.ocid, draft.quantity, draft.mesoAmount])).toEqual([
+      ['ocid-adel', 10, 10_000],
+      ['ocid-gone-b', 50, 50_000],
+      ['ocid-gone-a', 10, 10_000],
+    ])
+    expect(form.amount).toBe(70_000)
+
+    const over = await sell(FRAGMENTS, 'ocid-adel', '91')
+    expect(over.canSave).toBe(false)
+  })
+
+  it('뺀 캐릭터의 보유가 같으면 이름순이고, 대표 보유가 마이너스면 뺀 캐릭터 몫만 판다', async () => {
+    const tie = await sell({ ...FRAGMENTS, 'ocid-gone-b': 30 }, 'ocid-adel', '50')
+    expect(tie.drafts.map((draft) => [draft.ocid, draft.quantity])).toEqual([
+      ['ocid-adel', 10],
+      ['ocid-gone-a', 30],
+      ['ocid-gone-b', 10],
+    ])
+
+    const minus = await sell({ 'ocid-adel': -5, 'ocid-gone-a': 0, 'ocid-gone-b': 20 }, 'ocid-adel', '15')
+    expect(minus.lines.map((line) => line.storage)).toEqual([15])
+    expect(minus.drafts.map((draft) => [draft.ocid, draft.quantity])).toEqual([['ocid-gone-b', 15]])
+  })
+
+  it('다른 캐릭터 줄은 자기 보유만 팔고, 모든 캐릭터로 팔면 뺀 캐릭터도 보유마다 한 줄이다', async () => {
+    const other = await sell(FRAGMENTS, 'ocid-kang', '5')
+    expect(other.drafts.map((draft) => [draft.ocid, draft.quantity])).toEqual([['ocid-kang', 5]])
+
+    const all = await sell(FRAGMENTS, 'all', '')
+    expect(all.lines.map((line) => line.count)).toEqual([95])
+    expect(all.drafts.map((draft) => [draft.ocid, draft.quantity])).toEqual([
+      ['ocid-adel', 10],
+      ['ocid-kang', 5],
+      ['ocid-gone-a', 30],
+      ['ocid-gone-b', 50],
+    ])
+  })
+
+  describe('코어', () => {
+    let restore = (): void => {}
+    beforeEach(() => {
+      restore = seedCoreRegions([ULTIMA_POLIS, NEXT_REGION])
+    })
+    afterEach(() => restore())
+
+    it('뺀 캐릭터만 가진 코어도 대표 캐릭터 줄의 블록으로 선다', async () => {
+      const cores = { 'ocid-adel': { [ULTIMA_CORE.id]: 3 }, 'ocid-kang': {}, 'ocid-gone-a': { [NEXT_CORE.id]: 9 }, 'ocid-gone-b': {} }
+      const { result } = await renderSale({ ocid: 'ocid-adel', cores, kind: 'core', standIn: STAND_IN })
+      await act(async () => {})
+      expect(result.current.form.lines.map((line) => [line.id, line.storage])).toEqual([
+        [ULTIMA_CORE.id, 3],
+        [NEXT_CORE.id, 9],
+      ])
+    })
   })
 })
