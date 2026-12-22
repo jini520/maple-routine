@@ -64,6 +64,7 @@ export const cards = {
         itemKey="sol_erda_fragment"
         // 인벤토리는 누른 칸의 메이플 ID · 월드 캐릭터만 넘긴다.
         characters={DEMO_CHARACTERS.filter((each) => each.mapleId === DEMO_MAPLE_ID && each.worldKey === 'scania')}
+        dataStartDate={null}
         loadFragmentStorage={unread}
         loadHuntCoreStorage={unread}
         onSave={saved}

@@ -56,6 +56,7 @@ import { forgetReleasedSubAccounts } from '../account-manage/store'
 import { serverIdentityHeaders } from '../auth/server-identity'
 import { loadUsableMapleIdHashes } from './keyless'
 import { pulledRecordOf, type NexonIdResolver } from './pull-records'
+import { markServerPulledToEnd } from './pulled'
 import { nexonIdHashOf } from './push-records'
 import { refreshAfterServerSync } from './refresh'
 
@@ -398,5 +399,6 @@ export async function pullServerSync(options: PullOptions = {}, deps: PullDeps =
   } finally {
     if (changed.size > 0) deps.afterRecordsChanged(changed)
   }
+  if (summary.finished) markServerPulledToEnd()
   return summary
 }

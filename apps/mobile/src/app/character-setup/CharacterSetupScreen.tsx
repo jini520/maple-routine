@@ -66,8 +66,9 @@ export function CharacterSetupScreen(): React.JSX.Element {
       // 표식뿐이라 없어도 화면이 성립한다. 되던지면 호출부가 `void` 라 미처리 rejection 이 되고,
       // 사용자에게 돌아가는 것은 그래도 없다.
       await setRepresentative(representativeOcid).catch(() => {})
-      // 앱이 열리면(`ready`) 스택이 통째로 바뀌어 밀 것이 없다. 등급을 물을 ID 가 있을 때만 다음 화면을 민다.
+      // 앱이 열리면(`ready`) 스택이 통째로 바뀌어 밀 것이 없다. 등급을 물을 ID 가 있거나 기록 시작일을 물을 때만 다음 화면을 민다.
       if (next === 'mvpGrade') navigation.navigate('MvpGradePick')
+      if (next === 'dataStartDate') navigation.navigate('DataStartDate')
     } finally {
       setPhase('idle')
     }

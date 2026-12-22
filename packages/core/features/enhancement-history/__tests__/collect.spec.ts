@@ -35,6 +35,7 @@ jest.mock('../../../storage/enhancement-recomputes', () => ({
 jest.mock('../anomalies', () => ({ ...jest.requireActual('../anomalies'), reportEnhancementAnomalies: jest.fn() }))
 jest.mock('../../../lib/enhancement/recompute-requests', () => ({ ...jest.requireActual('../../../lib/enhancement/recompute-requests'), RECOMPUTE_REQUESTS: [] }))
 jest.mock('../../settlement/store', () => ({ settlingYesterdayOf: jest.fn() }))
+jest.mock('../../../storage/data-start-date', () => ({ getDataStartDate: jest.fn() }))
 
 const { getAuthConfig } = jest.requireMock('../../../storage/api-key') as Record<string, jest.Mock>
 const { fetchEnhancementHistory } = jest.requireMock('../../../nexon/history/client') as Record<string, jest.Mock>
@@ -54,6 +55,7 @@ const recomputes = jest.requireMock('../../../storage/enhancement-recomputes') a
 const { RECOMPUTE_REQUESTS } = jest.requireMock('../../../lib/enhancement/recompute-requests') as { RECOMPUTE_REQUESTS: unknown[] }
 const { reportEnhancementAnomalies } = jest.requireMock('../anomalies') as Record<string, jest.Mock>
 const { settlingYesterdayOf } = jest.requireMock('../../settlement/store') as Record<string, jest.Mock>
+const { getDataStartDate } = jest.requireMock('../../../storage/data-start-date') as Record<string, jest.Mock>
 const setRequests = (requests: unknown[]) => RECOMPUTE_REQUESTS.splice(0, RECOMPUTE_REQUESTS.length, ...requests)
 
 const NOW = new Date('2026-09-06T12:00:00+09:00')
@@ -76,6 +78,7 @@ const page = (ids: string[], nextCursor: string | null = null) => ({
 beforeEach(() => {
   queryClient.clear()
   settlingYesterdayOf.mockReset().mockResolvedValue(null)
+  getDataStartDate.mockReset().mockResolvedValue(null)
   getAuthConfig.mockReset().mockResolvedValue({ login: null, mainKeyId: 'account-key', apiKeys: [{ type: 'key', id: 'account-key', label: '', value: 'k', loginId: null }] })
   fetchCharacterList.mockReset().mockResolvedValue([
     { accountId: 'a', characters: [{ ocid: '1', name: '머리맨들맨둘', world: '스페셜', worldKey: 'special', jobClass: '', level: 1 }] },
@@ -147,6 +150,14 @@ describe('계획', () => {
     )
 
     expect(await planEnhancementHistory('account-key', ['2026-09-06'], '2026-09-06')).toHaveLength(3)
+  })
+
+  it('기록 시작일 앞의 날은 안 센다', async () => {
+    getDataStartDate.mockResolvedValue('2026-09-05')
+
+    const jobs = await planEnhancementHistory('account-key', ['2026-09-04', '2026-09-05'], '2026-09-06')
+
+    expect(new Set(jobs.map((job) => job.dateKey))).toEqual(new Set(['2026-09-05']))
   })
 
   it('내일 이후는 안 센다', async () => {
@@ -485,6 +496,20 @@ describe('이관이 지운 날 다시 받기', () => {
 
     expect(fetchEnhancementHistory).toHaveBeenCalledWith(expect.anything(), 'cube', expect.anything(), { dateKey: '2026-09-01' })
     expect(refetches.removeEnhancementRefetch).toHaveBeenCalledWith('account-key', 'cube', '2026-09-01')
+  })
+
+  // 시작일을 다시 앞당기면 그 날을 받아야 한다. 18개월 하한 앞의 날만 받을 길이 없어 지운다.
+  it('기록 시작일 앞의 날은 받지 않고 지우지도 않는다', async () => {
+    getDataStartDate.mockResolvedValue('2026-09-02')
+    storedRefetches([
+      { kind: 'cube', dateKey: '2026-09-01' },
+      { kind: 'cube', dateKey: '2026-09-03' },
+    ])
+
+    await collectEnhancementRefetches(NOW)
+
+    expect(fetchedDays()).toEqual(new Set(['2026-09-03']))
+    expect(refetches.removeEnhancementRefetch).not.toHaveBeenCalledWith('account-key', 'cube', '2026-09-01')
   })
 
   // 스트림 요청 하나의 한도(16MB) 안에서 받게 다시 매기기와 같은 한도로 나누되, 남은 날은 다음 화면 회차를 기다리지 않고 이어서 받는다.

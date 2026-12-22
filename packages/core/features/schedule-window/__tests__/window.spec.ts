@@ -21,6 +21,7 @@ jest.mock('../../../storage/schedule-probe-ledger', () => {
 })
 jest.mock('../../../nexon/schedule', () => ({ fetchSchedulerCharacterState: jest.fn() }))
 jest.mock('../../../storage/character-accounts', () => ({ getNexonAccountIdsOfOcids: jest.fn() }))
+jest.mock('../../../storage/data-start-date', () => ({ getDataStartDate: jest.fn() }))
 jest.mock('../../settlement/store', () => ({ refreshSettlement: jest.fn(), settlingYesterdayOf: jest.fn() }))
 const { refreshSettlement: refreshSettlementMock, settlingYesterdayOf: settlingYesterdayMock } = jest.requireMock(
   '../../settlement/store',
@@ -38,6 +39,7 @@ const {
 } = jest.requireMock('../../../storage/schedule-probe-ledger') as Record<string, jest.Mock>
 const { fetchSchedulerCharacterState: fetchStateMock } = jest.requireMock('../../../nexon/schedule') as Record<string, jest.Mock>
 const { getNexonAccountIdsOfOcids } = jest.requireMock('../../../storage/character-accounts') as Record<string, jest.Mock>
+const { getDataStartDate: dataStartMock } = jest.requireMock('../../../storage/data-start-date') as Record<string, jest.Mock>
 
 // KST 2026-09-05(토) 낮. 창은 8/23(오늘−13) ~ 9/4(오늘−1)이고 오늘은 9/5 다.
 const NOW = new Date('2026-09-05T03:00:00.000Z')
@@ -73,6 +75,29 @@ beforeEach(() => {
   refreshSettlementMock.mockReset().mockResolvedValue(undefined)
   settlingYesterdayMock.mockReset().mockResolvedValue(null)
   getNexonAccountIdsOfOcids.mockReset().mockResolvedValue(new Map())
+  dataStartMock.mockReset().mockResolvedValue(null)
+})
+
+// 보스 기록은 리셋 주(목요일 시작)로 갈린다. 주 중간부터 부르면 그 주의 앞 처치일을 몰라, 시작 주 목요일부터 부른다.
+describe('기록 시작일', () => {
+  it('시작 주 목요일 앞의 날은 창에 넣지 않는다', async () => {
+    dataStartMock.mockResolvedValue('2026-09-01')
+
+    await fillScheduleWindow(['o1'], NOW)
+
+    expect(asked()).toEqual([
+      '2026-08-27', '2026-08-28', '2026-08-29', '2026-08-30', '2026-08-31',
+      '2026-09-01', '2026-09-02', '2026-09-03', '2026-09-04',
+    ])
+  })
+
+  it('시작 주 목요일이 오늘−13일보다 이르면 창 그대로다', async () => {
+    dataStartMock.mockResolvedValue('2026-08-01')
+
+    await fillScheduleWindow(['o1'], NOW)
+
+    expect(asked()).toHaveLength(13)
+  })
 })
 
 describe('창을 채운다', () => {

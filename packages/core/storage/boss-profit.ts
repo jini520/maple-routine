@@ -15,6 +15,7 @@ import {
   periodCodesOf,
   shareOf,
   splitValues,
+  visiblePeriodsSql,
 } from './boss-periods'
 import { bumpBossDropRecordsRevision } from './boss-drops'
 import { notifyAfterBatch } from './record-revision-batch'
@@ -267,8 +268,20 @@ function rowToRecord(row: Record<string, unknown>): BossProfitRecord | null {
   }
 }
 
-function recordsOf(rows: readonly Record<string, unknown>[] | undefined): BossProfitRecord[] {
-  return (rows ?? []).flatMap((row) => rowToRecord(row) ?? [])
+function recordsOf(rows: readonly Record<string, unknown>[] | undefined, startWeekKey?: string | null): BossProfitRecord[] {
+  return (rows ?? []).flatMap((row) => {
+    const record = rowToRecord(row)
+    if (record === null) return []
+    return startWeekKey == null ? [record] : [{ ...record, defeatedOn: shownDefeatedOn(record.defeatedOn ?? null, startWeekKey) }]
+  })
+}
+
+/**
+ * 화면이 보는 잡은 날. 시작 주 목요일 앞이면 그 목요일이다. 보이는 기록 가운데 그 앞의 날을 든 것은 그 목요일이 든 달의 월간 보스뿐이다.
+ * 그 보스는 시작 주 목요일의 첫 응답에 이미 완료로 나오고, 실제 날짜는 지우지 않아 시작일을 다시 앞당기면 돌아온다.
+ */
+function shownDefeatedOn(defeatedOn: string | null, startWeekKey: string): string | null {
+  return defeatedOn !== null && defeatedOn < startWeekKey ? startWeekKey : defeatedOn
 }
 
 /** 줄의 키 넷. 게임 데이터에 없는 난이도 줄이면 `null` 이다. */
@@ -299,9 +312,16 @@ export async function getRecordedCharacterOcids(): Promise<string[]> {
   return (values ?? []).map((row) => row.ocid as string)
 }
 
+/**
+ * 이 기간들의 처치 기록.
+ *
+ * @param startWeekKey 화면이 읽을 때 주는 시작 주 목요일. 그 앞 기간의 기록이 빠지고 그 달의 월간 보스는 그 목요일에 잡은 것으로 읽힌다.
+ *   기록을 적거나 판정하는 쪽은 주지 않는다. 숨긴 기록도 봐야 같은 처치를 두 번 적지 않는다
+ */
 export async function getBossProfitRecords(
   ocids: string[],
   periodKeys: string[],
+  startWeekKey?: string | null,
 ): Promise<BossProfitRecord[]> {
   const codes = periodCodesOf(periodKeys)
   if (ocids.length === 0 || codes.length === 0) {
@@ -309,12 +329,13 @@ export async function getBossProfitRecords(
   }
 
   const db = await getBossProfitDb()
+  const visible = visiblePeriodsSql(startWeekKey)
   const { values } = await db.query(
-    `${RECORD_SELECT} WHERE ${CLEARED} AND ocid IN (${placeholders(ocids)}) AND period_code IN (${placeholders(codes)})`,
-    [...ocids, ...codes],
+    `${RECORD_SELECT} WHERE ${CLEARED} AND ocid IN (${placeholders(ocids)}) AND period_code IN (${placeholders(codes)})${visible.sql}`,
+    [...ocids, ...codes, ...visible.values],
   )
 
-  return recordsOf(values)
+  return recordsOf(values, startWeekKey)
 }
 
 /** 송금 수수료가 자동인 비율 분배 결정석 기록 전부. 등급 기록이 바뀌면 다시 셀 대상이다. 수수료는 비율로 나눌 때만 쓴다. */
@@ -410,6 +431,7 @@ export async function setOverCrystalLimit(changes: readonly { id: string; over: 
 export async function getWeeklyPeriodKeysWithRecords(
   ocids: string[],
   monthKey: string,
+  startWeekKey?: string | null,
 ): Promise<string[]> {
   const codes = periodCodesOf(getWeeklyPeriodKeysInMonth(monthKey))
   if (ocids.length === 0 || codes.length === 0) {
@@ -417,10 +439,11 @@ export async function getWeeklyPeriodKeysWithRecords(
   }
 
   const db = await getBossProfitDb()
+  const visible = visiblePeriodsSql(startWeekKey)
   const { values } = await db.query(
     `SELECT DISTINCT period_code FROM boss_profit_entries
-      WHERE ${CLEARED} AND ocid IN (${placeholders(ocids)}) AND period_code IN (${placeholders(codes)})`,
-    [...ocids, ...codes],
+      WHERE ${CLEARED} AND ocid IN (${placeholders(ocids)}) AND period_code IN (${placeholders(codes)})${visible.sql}`,
+    [...ocids, ...codes, ...visible.values],
   )
 
   return (values ?? []).flatMap((row) => periodKeyOfCode(row.period_code as string) ?? []).sort()
@@ -443,15 +466,17 @@ export async function findAdjacentPeriodKeyWithRecords(
   tab: BossCycle,
   periodKey: string,
   direction: 'prev' | 'next',
+  startWeekKey?: string | null,
 ): Promise<string | null> {
   if (ocids.length === 0) {
     return null
   }
 
   const db = await getBossProfitDb()
+  const visible = visiblePeriodsSql(startWeekKey)
   const { values } = await db.query(
-    `SELECT DISTINCT period_code FROM boss_profit_entries WHERE ${CLEARED} AND ocid IN (${placeholders(ocids)})`,
-    [...ocids],
+    `SELECT DISTINCT period_code FROM boss_profit_entries WHERE ${CLEARED} AND ocid IN (${placeholders(ocids)})${visible.sql}`,
+    [...ocids, ...visible.values],
   )
   // 월간은 두 축의 키가 모양이 달라 weekly 를 달로 접은 뒤 비교한다.
   const keys = (values ?? []).flatMap((row) => {
@@ -471,21 +496,23 @@ export async function findAdjacentPeriodKeyWithRecords(
  * 주간 화살표가 이 값으로 월간 처치가 선 주를 찾는다. 월간 기록의 `period_key` 는 달이라
  * 주간 키 비교에 안 걸리고, 그대로 두면 화살표가 못 여는 주에 그 금액이 갇힌다.
  */
-export async function getMonthlyDefeatDates(ocids: string[]): Promise<string[]> {
+export async function getMonthlyDefeatDates(ocids: string[], startWeekKey?: string | null): Promise<string[]> {
   if (ocids.length === 0) {
     return []
   }
 
   const db = await getBossProfitDb()
+  const visible = visiblePeriodsSql(startWeekKey)
   const { values } = await db.query(
     `SELECT DISTINCT cleared_date FROM boss_profit_entries
-      WHERE ocid IN (${placeholders(ocids)}) AND period_code LIKE 'M%' AND cleared_date IS NOT NULL`,
-    [...ocids],
+      WHERE ocid IN (${placeholders(ocids)}) AND period_code LIKE 'M%' AND cleared_date IS NOT NULL${visible.sql}`,
+    [...ocids, ...visible.values],
   )
 
-  return (values ?? [])
+  const dates = (values ?? [])
     .map((row) => (row as Record<string, unknown>).cleared_date)
     .filter((date): date is string => typeof date === 'string')
+  return startWeekKey == null ? dates : [...new Set(dates.map((date) => shownDefeatedOn(date, startWeekKey) as string))]
 }
 
 /** 처치 기록 한 행을 식별하는 키(금액·파티원 수 없음). */
@@ -552,21 +579,25 @@ export async function getDatedBossProfitRecords(
   ocids: string[],
   fromDateKey: string,
   toDateKey: string,
+  startWeekKey?: string | null,
 ): Promise<DatedBossProfitRecord[]> {
   if (ocids.length === 0) {
     return []
   }
 
   const db = await getBossProfitDb()
+  const visible = visiblePeriodsSql(startWeekKey)
+  // 시작 주 목요일 앞에 잡은 그 달의 월간 보스는 그 목요일 칸에 서야 해서 옮긴 날짜로 거른다.
+  const shown = startWeekKey == null ? 'cleared_date' : 'MAX(cleared_date, ?)'
   const { values } = await db.query(
     `${RECORD_SELECT}
       WHERE ocid IN (${placeholders(ocids)})
-        AND cleared_date IS NOT NULL
-        AND cleared_date BETWEEN ? AND ?`,
-    [...ocids, fromDateKey, toDateKey],
+        AND cleared_date IS NOT NULL${visible.sql}
+        AND ${shown} BETWEEN ? AND ?`,
+    [...ocids, ...visible.values, ...(startWeekKey == null ? [] : [startWeekKey]), fromDateKey, toDateKey],
   )
 
-  return recordsOf(values).map((record) => ({
+  return recordsOf(values, startWeekKey).map((record) => ({
     ocid: record.ocid,
     bossKey: record.bossKey,
     boss: record.boss,
@@ -714,6 +745,16 @@ export async function setBossProfitDefeatedOn(
   bumpRecordsRevision()
 }
 
+
+/**
+ * 이 날로 적힌 자동 처치의 잡은 날을 비운다. 기록 시작일을 앞당긴 뒤 옛 시작 주 목요일로 적힌 기록을 다시 캐게 하는 쓰기. 사용자가 적은
+ * 직접 완료의 날짜는 두고, 비운 기록은 다음 처치 날짜 찾기가 캔다.
+ */
+export async function clearAutoBossProfitDefeatDatesOn(dateKey: string): Promise<void> {
+  const db = await getBossProfitDb()
+  await db.run(`UPDATE boss_profit_entries SET cleared_date = NULL WHERE clear_recorded_by = 'auto' AND cleared_date = ?`, [dateKey])
+  bumpRecordsRevision()
+}
 
 /**
  * 사용자가 적은 완료를 **동기화가 쓴 것으로 내린다**. 표식만 걷고 값은 한 칸도 안 건드린다.

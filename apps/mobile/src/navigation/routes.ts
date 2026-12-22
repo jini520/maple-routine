@@ -129,13 +129,14 @@ export interface DropPriceParams {
 
 export type RootStackParamList = {
   /**
-   * 앱을 열기 전 화면 넷. 탭과 배타로 그려지고 **한 스택에 함께** 쌓인다. 앞으로 가면 밀고 뒤로 가면 빼서, 기기 뒤로가기와
+   * 앱을 열기 전 화면 다섯. 탭과 배타로 그려지고 **한 스택에 함께** 쌓인다. 앞으로 가면 밀고 뒤로 가면 빼서, 기기 뒤로가기와
    * 머리 줄의 뒤로가기 버튼이 하위 페이지와 같이 된다. 부팅 때 어디까지 쌓을지는 `features/app-entry` 의 `EntryStage` 가 정한다.
    */
   SignIn: undefined
   CharacterSetup: undefined
   MvpGradePick: undefined
   MvpGradeConfirm: undefined
+  DataStartDate: undefined
   /**
    * 탭 레이어를 대신하는 화면 하나. 안에 층 스택과 바가 형제로 산다.
    *
@@ -208,7 +209,7 @@ export type RootStackParamList = {
 
 export type StackRouteName = Exclude<
   keyof RootStackParamList,
-  'SignIn' | 'CharacterSetup' | 'MvpGradePick' | 'MvpGradeConfirm' | 'Main'
+  'SignIn' | 'CharacterSetup' | 'MvpGradePick' | 'MvpGradeConfirm' | 'DataStartDate' | 'Main'
 >
 
 /**
@@ -221,7 +222,7 @@ export type StackRouteName = Exclude<
  */
 export type RouteTarget =
   | { readonly kind: 'initial'; readonly route: TabRouteName }
-  | { readonly kind: 'root'; readonly route: 'SignIn' | 'CharacterSetup' | 'MvpGradePick' | 'MvpGradeConfirm' }
+  | { readonly kind: 'root'; readonly route: 'SignIn' | 'CharacterSetup' | 'MvpGradePick' | 'MvpGradeConfirm' | 'DataStartDate' }
   | { readonly kind: 'tab'; readonly route: TabRouteName }
   | { readonly kind: 'push'; readonly route: StackRouteName }
 
@@ -234,18 +235,18 @@ export interface RouteRow {
   /**
    * 이 행이 어디서 왔는가.
    *
-   * - `web`. 앞선 앱에 실제로 있던 경로. 17개로 고정이다.
+   * - `web`. 앞선 앱에 실제로 있던 경로.
    * - `rn`. 이 앱에서 새로 생긴 화면. `path` 는 대조가 아니라 이름표다.
    */
   readonly origin: 'web' | 'rn'
 }
 
 /**
- * 웹 17행 + RN 6행. 행 수와 내용을 테스트가 고정한다. 화면이 늘면 여기도 함께 움직인다.
+ * 경로 이름표 → RN 의 자리. 화면이 늘면 여기도 함께 움직인다. 경로가 겹치지 않는 것을 테스트가 본다.
  */
 export const ROUTE_TABLE: readonly RouteRow[] = [
   { path: '/', screen: 'ContentScreen', target: { kind: 'initial', route: 'Content' }, origin: 'web' },
-  // `path` 는 웹 시절의 기록이라 안 바꾼다(위 17행 대조판이 이 문자열을 든다). 그 경로가 실제로
+  // `path` 는 웹 시절의 기록이라 안 바꾼다. 그 경로가 실제로
   // 하던 일이 키 입력이라 지금 가리키는 화면이 로그인이다.
   { path: '/onboarding', screen: 'SignInScreen', target: { kind: 'root', route: 'SignIn' }, origin: 'web' },
   // 짝인 루트 화면. 웹에는 없던 자리라 `origin: 'rn'` 이고 `path` 는 이름표다.
@@ -266,6 +267,13 @@ export const ROUTE_TABLE: readonly RouteRow[] = [
     path: '/onboarding/mvp-grade/confirm',
     screen: 'MvpGradeConfirmScreen',
     target: { kind: 'root', route: 'MvpGradeConfirm' },
+    origin: 'rn',
+  },
+  // 온보딩 마지막 단계. 웹에는 없던 자리라 `path` 는 이름표다.
+  {
+    path: '/onboarding/data-start-date',
+    screen: 'DataStartDateScreen',
+    target: { kind: 'root', route: 'DataStartDate' },
     origin: 'rn',
   },
 

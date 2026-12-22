@@ -326,7 +326,7 @@ describe('goToPreviousPeriod', () => {
 
     await store().goToPreviousPeriod()
 
-    expect(findAdjacentMock).toHaveBeenCalledWith(['ocid-1', 'ocid-해제'], 'weekly', WEEK, 'prev')
+    expect(findAdjacentMock).toHaveBeenCalledWith(['ocid-1', 'ocid-해제'], 'weekly', WEEK, 'prev', null)
   })
 
   it('찾는 사이에 다른 이동이 들어오면 그 답은 버린다', async () => {

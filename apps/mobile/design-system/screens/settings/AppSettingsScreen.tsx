@@ -1,9 +1,11 @@
 /**
  * 설정 화면의 브라우저 판. 더보기 머리의 톱니바퀴가 여는 화면이고, 제목을 단 카드 여섯과 맨 아래 출처 표기다.
  *
- * 앱은 추적 캐릭터 · 테마 · 글자 크기 · 스케줄 관리 방법 · 도는 번들의 버전을 스토어와 쿼리에서 읽는다. 브라우저 판은 그 값을 장면 값으로 받고,
- * 저작권 표기의 해는 장면의 시각이다. 스케줄 관리 방법 모달은 장면이 열면 화면 위에 선다
+ * 앱은 추적 캐릭터 · 테마 · 글자 크기 · 스케줄 관리 방법 · 기록 시작일 · 도는 번들의 버전을 스토어와 쿼리에서 읽는다. 브라우저 판은 그 값을
+ * 장면 값으로 받고, 저작권 표기의 해는 장면의 시각이다. 스케줄 관리 방법 창과 기록 시작일 창은 장면이 열면 화면 위에 선다
  */
+import type { DataStartChoiceRange } from '@maple-routine/core/features/cashbook/range'
+import { DATA_START_LABEL, dataStartDateText } from '@maple-routine/core/features/data-start-date/copy'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { TRACKING_MODE_LABELS } from '@maple-routine/core/features/tracking-mode/copy'
 import { formatAppVersion } from '@maple-routine/core/lib/app-version'
@@ -15,6 +17,7 @@ import { SETTINGS_CARD_CLASS } from '../../../src/app/settings/row-class'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import type { ThemeName } from '../../../src/types/theme'
 import { useSceneNow } from '../../clock'
+import { DataStartDateModal } from '../data-start-date/DataStartDateModal'
 import { View } from '../../native'
 import { Card } from '../../parts/atoms/Card'
 import { Text } from '../../parts/atoms/Text'
@@ -34,10 +37,14 @@ export interface AppSettingsScene {
   readonly theme: ThemeName
   readonly textSize: TextSize
   readonly trackingMode: TrackingMode
+  /** 기록 시작일. 앱은 기록 시작일 스토어의 값이고, 없으면 18개월 하한이다 */
+  readonly dataStartDate: string
+  /** 기록 시작일 창에서 고를 수 있는 날 */
+  readonly dataStartRange: DataStartChoiceRange
   /** 도는 번들의 버전. `1.0.14+1` 처럼 `package.json` 표기이고 화면에는 `1.0.14(1)` 로 선다 */
   readonly version: string
   /** 화면 위에 연 창 */
-  readonly overlay?: 'tracking-mode'
+  readonly overlay?: 'tracking-mode' | 'data-start-date'
 }
 
 function noop(): void {}
@@ -53,7 +60,7 @@ function SummaryValue(props: { children: React.ReactNode }): React.JSX.Element {
 
 /**
  * 설정 화면
- * @example <AppSettingsScreen scene={{ trackedCount: 6, theme: '머쉬맘', textSize: 'default', trackingMode: 'auto', version: '1.0.14+1' }} />
+ * @example <AppSettingsScreen scene={{ trackedCount: 6, theme: '머쉬맘', textSize: 'default', trackingMode: 'auto', dataStartDate, dataStartRange, version: '1.0.14+1' }} />
  */
 export function AppSettingsScreen(props: { readonly scene: AppSettingsScene }): React.JSX.Element {
   const { scene } = props
@@ -128,6 +135,7 @@ export function AppSettingsScreen(props: { readonly scene: AppSettingsScene }): 
           <View className="gap-2">
             <SectionTitle>앱 데이터</SectionTitle>
             <Card className={SETTINGS_CARD_CLASS} testID="app-settings-card">
+              <SettingsRow label={DATA_START_LABEL} onPress={noop} rightContent={<ValueBadge>{dataStartDateText(scene.dataStartDate)}</ValueBadge>} />
               <SettingsRow label="앱 정보 및 계정" onPress={noop} rightContent={<SummaryValue>{displayedVersion}</SummaryValue>} />
             </Card>
           </View>
@@ -142,6 +150,9 @@ export function AppSettingsScreen(props: { readonly scene: AppSettingsScene }): 
       </ScreenScroll>
 
       {scene.overlay === 'tracking-mode' && <TrackingModeModal mode={scene.trackingMode} onClose={noop} />}
+      {scene.overlay === 'data-start-date' && (
+        <DataStartDateModal onClose={noop} current={scene.dataStartDate} scene={{ selected: scene.dataStartDate, range: scene.dataStartRange }} />
+      )}
     </View>
   )
 }
