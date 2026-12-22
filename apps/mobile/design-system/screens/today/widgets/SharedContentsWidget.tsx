@@ -10,7 +10,8 @@
  *    다른 메이플 ID 를 골라도 바뀌지 않는다
  */
 
-import type { SharedContentGroupView, SharedContentItemView } from '@maple-routine/core/features/today/view-model'
+import { splitSharedColumns } from '@maple-routine/core/features/today/shared-columns'
+import type { SharedContentItemView } from '@maple-routine/core/features/today/view-model'
 
 import type { WidgetProps } from '../../../../src/app/today/widgets/types'
 import { TABULAR_NUMS } from '../../../../src/constants/style/text-styles'
@@ -24,37 +25,6 @@ const ignoreSelect = (): void => {}
 
 /** 한 줄의 **고정 높이**. 위젯 2 의 수치 줄과 같은 이유다(빈 오른쪽 칸이 행을 접으면 안 된다). */
 const ITEM_HEIGHT_PX = 16
-
-/** 계열이 차지하는 **줄 수**. 제목 한 줄 + 항목들. 두 열의 높이를 견주는 자다. */
-function groupRows(group: SharedContentGroupView): number {
-  return 1 + group.items.length
-}
-
-/**
- * 계열을 두 열로 가른다. 순서를 지키면서 두 열의 줄 수가 가장 고른 지점 하나를 고른다.
- *
- * 순서를 안 바꾸므로 카탈로그 순서(`sharedGroupOrder`)가 화면에서 그대로 읽히고, 높이 차가
- * 최소라 타일이 가장 낮다. 오른쪽이 빈 배열이면 호출부가 한 열만 그린다.
- */
-function splitColumns(
-  groups: readonly SharedContentGroupView[],
-): readonly [readonly SharedContentGroupView[], readonly SharedContentGroupView[]] {
-  const total = groups.reduce((sum, group) => sum + groupRows(group), 0)
-
-  let cut = groups.length
-  let smallestGap = Number.POSITIVE_INFINITY
-  let left = 0
-  for (const [index, group] of groups.entries()) {
-    left += groupRows(group)
-    const gap = Math.abs(left - (total - left))
-    if (gap < smallestGap) {
-      smallestGap = gap
-      cut = index + 1
-    }
-  }
-
-  return [groups.slice(0, cut), groups.slice(cut)]
-}
 
 /** `n/max`. 줄의 진행과 계열 제목의 주간 한도가 같은 모양을 쓴다. */
 function CountValue(props: { count: { now: number; max: number }; testID: string }): React.JSX.Element {
@@ -118,7 +88,7 @@ export function SharedContentsWidget({ data }: WidgetProps): React.JSX.Element {
 
       {data.sharedContents.length > 0 && (
         <View className="flex-row gap-2 pt-2">
-          {splitColumns(data.sharedContents)
+          {splitSharedColumns(data.sharedContents)
             // 오른쪽이 비면 한 열이다. 반폭만 쓰면 그 자체가 여백이다.
             .filter((column) => column.length > 0)
             .map((column) => (

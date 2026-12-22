@@ -5,7 +5,7 @@ import { createContext, useContext, useSyncExternalStore } from 'react'
 import type { FrameKind } from './frame-boot'
 
 /**
- * 장면마다 폭 구간을 주는 자리. 화면 캔버스는 한 문서에 여러 폭을 그려 `<html data-frame>` 하나로는 장면의 구간을 알 수 없다.
+ * 장면마다 폭 구간을 주는 문맥. 화면 캔버스는 한 문서에 여러 폭을 그려 `<html data-frame>` 하나로는 장면의 구간을 알 수 없다.
  *
  * @example <FrameScope value="phone">{scene}</FrameScope>
  */

@@ -342,7 +342,7 @@ describe('today 본문', () => {
       nextParty: [],
       ...mapleIds,
     } as unknown as TodayViewModel
-    return renderToStaticMarkup(<TodayBody view={view} fetchedAt={null} party={party} partyNowMs={0} onOpenMotion={noop} />)
+    return renderToStaticMarkup(<TodayBody view={view} fetchedAt={null} party={party} partyNowMs={0} onOpenMotion={noop} onSelectSharedMapleId={noop} />)
   }
 
   // 회차가 없으면 등록 칸만 남아, 위에 두면 할 일이 없는 칸이 남은 스케줄과 수입 사이를 차지한다.

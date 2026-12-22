@@ -14,9 +14,11 @@ export interface GroupColumns {
   readonly maxSpan: number
 }
 
-/** today 다음 파티 스케줄의 회차 오른쪽 자리(926)를 네 열로 나눈 열 */
+/** today 다음 파티 스케줄의 회차 오른쪽 칸(926)을 네 열로 나눈 열 */
 export const TODAY_GROUP_COLUMNS: GroupColumns = { width: 227, maxSpan: 4 }
-/** 파티 스케줄 목록의 회차 카드 안 자리(1162)를 네 열로 나눈 열 */
+/** 중간 폭 today 다음 파티 스케줄의 열. 회차 칸이 판 폭을 다 써서 폭 820 의 판 안(734)에 셋, 폭 600 의 판 안(514)에 둘이 든다 */
+export const MID_TODAY_GROUP_COLUMNS: GroupColumns = { width: 240, maxSpan: 3 }
+/** 파티 스케줄 목록의 회차 카드 안쪽 폭(1162)을 네 열로 나눈 열 */
 export const LIST_GROUP_COLUMNS: GroupColumns = { width: 286, maxSpan: 4 }
 /** 열 사이이자 줄 사이 */
 export const GROUP_COLUMN_GAP = 6
@@ -70,7 +72,7 @@ function difficultyOf(value: string): BossDifficulty | null {
 
 /**
  * 회차의 캐릭터 칸 하나. 왼쪽 머리는 얼굴 · 월드 엠블럼 · 이름(두 줄까지), 오른쪽은 그 캐릭터가 갈 보스의 난이도 고리다. 파티 스케줄의 회차
- * 카드와 today 의 다음 파티 스케줄이 같은 칸을 쓰고, 폭 규칙(`fit`)만 자리마다 갈린다.
+ * 카드와 today 의 다음 파티 스케줄이 같은 칸을 쓰고, 폭 규칙(`fit`)만 쓰는 곳마다 갈린다.
  *
  * @example <OccurrenceGroup name={group.name} imageUrl={group.imageUrl} worldKey={group.worldKey} bosses={group.bosses} />
  */

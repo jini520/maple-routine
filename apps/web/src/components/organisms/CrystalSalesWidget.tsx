@@ -1,6 +1,9 @@
+'use client'
+
 import type { CrystalLimitView, CrystalMapleIdView } from '@maple-routine/core/features/today/view-model'
 import Link from 'next/link'
 
+import { useFrame } from '../../frame/use-frame'
 import { CrystalRing } from '../molecules/CrystalRing'
 import { MapleIdBlock } from '../molecules/MapleIdBlock'
 import { PageButtons } from '../molecules/PageButtons'
@@ -48,7 +51,8 @@ function SplitLines({ lines }: { readonly lines: readonly CrystalLimitView[] }) 
 
 /**
  * 결정석 판매. 메이플 ID 마다 칸 하나에 이번 주 한도 줄의 링을 둔다. 칸을 누르면 보스 수입으로 간다. 쪽은 공유 컨텐츠와 함께 넘기므로
- * 부르는 쪽이 쥔다. 월드를 아는 추적 캐릭터가 없으면 `집계할 기록이 없습니다` 다.
+ * 부르는 쪽이 쥔다. 월드를 아는 추적 캐릭터가 없으면 `집계할 기록이 없습니다` 다. 중간 폭은 판이 한 줄을 다 써서 메이플 ID 칸을 세 열에
+ * 나란히 놓는다. 위아래로 쌓으면 판 오른쪽이 빈다.
  *
  * @example <CrystalSalesWidget mapleIds={pageItems(view.crystalLimits, page, 3)} page={page} pageCount={pageCount} onPage={setPage} />
  */
@@ -66,22 +70,25 @@ export function CrystalSalesWidget({
   readonly onPage: (page: number) => void
   readonly className?: string
 }) {
+  const row = useFrame() === 'mid'
   return (
     <WidgetPanel title="결정석 판매" gap={13} className={className} trailing={<PageButtons page={page} pageCount={pageCount} onPage={onPage} />}>
       {mapleIds.length === 0 ? <p className="text-xs text-text-muted">집계할 기록이 없습니다</p> : null}
-      {mapleIds.map((mapleId) => (
-        <MapleIdBlock key={mapleId.accountId ?? 'all'} name={mapleId.name}>
-          <Link
-            href="/profit"
-            aria-label={`${mapleId.name === '' ? '' : `${mapleId.name} `}결정석 판매 보스 수입에서 보기`}
-            className={`flex h-[93px] min-w-0 flex-1 items-center justify-center rounded-[14px] bg-field py-2.5 hover:bg-hover ${
-              mapleId.lines.length === 1 ? 'px-3.5' : 'px-2'
-            }`}
-          >
-            {mapleId.lines.length === 1 ? <SingleLine line={mapleId.lines[0]} /> : <SplitLines lines={mapleId.lines} />}
-          </Link>
-        </MapleIdBlock>
-      ))}
+      <div className={row ? 'grid grid-cols-3 gap-4' : 'contents'}>
+        {mapleIds.map((mapleId) => (
+          <MapleIdBlock key={mapleId.accountId ?? 'all'} name={mapleId.name}>
+            <Link
+              href="/profit"
+              aria-label={`${mapleId.name === '' ? '' : `${mapleId.name} `}결정석 판매 보스 수입에서 보기`}
+              className={`flex h-[93px] min-w-0 flex-1 items-center justify-center rounded-[14px] bg-field py-2.5 hover:bg-hover ${
+                mapleId.lines.length === 1 ? 'px-3.5' : 'px-2'
+              }`}
+            >
+              {mapleId.lines.length === 1 ? <SingleLine line={mapleId.lines[0]} /> : <SplitLines lines={mapleId.lines} />}
+            </Link>
+          </MapleIdBlock>
+        ))}
+      </div>
       {/* 한 쪽뿐이면 점이 없다. 빈 칸을 남기면 칸 사이 간격이 한 번 더 붙어 판이 길어진다 */}
       <PageDots className="mt-auto" count={pageCount} current={page} />
     </WidgetPanel>
