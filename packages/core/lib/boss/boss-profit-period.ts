@@ -1,4 +1,5 @@
 import type { BossCycle } from '../../types'
+import { resetWeekStartOf } from '../calendar'
 import { getMostRecentWeeklyResetKst } from '../scheduler/reset-clock'
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000
@@ -323,6 +324,32 @@ export function getMinQueryableDate(now: Date): string {
     kstWallClock.getUTCDate() - ROLLING_QUERY_WINDOW_DAYS,
   )
   return formatWeeklyPeriodKey(shiftedMs)
+}
+
+/**
+ * 스케줄러를 부르고 보스 기록을 적는 가장 이른 날(`YYYY-MM-DD`). 오늘−13일 · `MIN_SCHEDULER_DATE` · 시작 주 목요일(기록 시작일이 든 리셋
+ * 주의 목요일) 가운데 가장 늦은 날이다.
+ *
+ * 시작일이 아니라 그 주의 목요일인 것은 보스 기록이 리셋 주(목요일 시작)와 달 단위라서다. 주 중간부터 부르면 그 주의 앞 처치일을 모른다.
+ *
+ * @param startDateKey 기록 시작일. 없으면 시작일로 막지 않는다
+ */
+export function schedulerFloorDateKey(now: Date, startDateKey: string | null): string {
+  const rollingFloor = getMinQueryableDate(now)
+  const floor = rollingFloor > MIN_SCHEDULER_DATE ? rollingFloor : MIN_SCHEDULER_DATE
+  if (startDateKey === null) return floor
+  const thursday = resetWeekStartOf(startDateKey)
+  return thursday > floor ? thursday : floor
+}
+
+/**
+ * 시작 주 목요일에 보이는 기간인가. 주간은 그 주부터, 월간은 그 목요일이 든 달부터 보인다. 목요일이 없으면 모두 보인다.
+ *
+ * @param periodKey 주간 `YYYY-MM-DD` · 월간 `YYYY-MM`
+ */
+export function isPeriodShownFrom(periodKey: string, startWeekKey: string | null): boolean {
+  if (startWeekKey === null) return true
+  return periodKey.length === 7 ? periodKey >= startWeekKey.slice(0, 7) : periodKey >= startWeekKey
 }
 
 /**

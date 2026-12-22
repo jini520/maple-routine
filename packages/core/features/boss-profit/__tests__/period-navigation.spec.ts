@@ -3,14 +3,29 @@ jest.mock('../../../storage/boss-profit', () => ({
   findAdjacentPeriodKeyWithRecords: jest.fn(),
   getMonthlyDefeatDates: jest.fn(),
 }))
+jest.mock('../../../storage/data-start-date', () => ({ getStartWeekKey: jest.fn() }))
 const {
   findAdjacentPeriodKeyWithRecords: findAdjacentMock,
   getMonthlyDefeatDates: getMonthlyDefeatDatesMock,
 } = jest.requireMock('../../../storage/boss-profit') as Record<string, jest.Mock>
+const { getStartWeekKey: startWeekMock } = jest.requireMock('../../../storage/data-start-date') as Record<string, jest.Mock>
 
 beforeEach(() => {
   findAdjacentMock.mockReset().mockResolvedValue(null)
   getMonthlyDefeatDatesMock.mockReset().mockResolvedValue([])
+  startWeekMock.mockReset().mockResolvedValue(null)
+})
+
+// 숨긴 기록만 있는 기간을 그리면 빈 기간을 그리는 새 상태가 필요하다. 조회가 시작 주 목요일 앞을 안 보게 해 그 기간을 건너뛴다.
+describe('기록 시작일 앞의 기간', () => {
+  it('이전 기간과 월간 처치일을 시작 주 목요일 뒤에서만 찾는다', async () => {
+    startWeekMock.mockResolvedValue('2026-11-19')
+    const { canReachPreviousPeriod } = require('../period-navigation') as typeof import('../period-navigation')
+
+    await expect(canReachPreviousPeriod('weekly', '2026-11-19', ['o1'])).resolves.toBe(false)
+    expect(findAdjacentMock).toHaveBeenCalledWith(['o1'], 'weekly', '2026-11-19', 'prev', '2026-11-19')
+    expect(getMonthlyDefeatDatesMock).toHaveBeenCalledWith(['o1'], '2026-11-19')
+  })
 })
 
 // 월간 보스는 잡은 주에 선다. 그 기록의 `period_key` 는 달이라 주간 화살표의 조회에 안 걸리는데,
@@ -70,7 +85,7 @@ describe('건너뛰는 기간 이동', () => {
       await expect(resolvePreviousPeriodKey('weekly', '2026-09-03', ['o1'])).resolves.toBe(
         '2026-07-09',
       )
-      expect(findAdjacentMock).toHaveBeenCalledWith(['o1'], 'weekly', '2026-09-03', 'prev')
+      expect(findAdjacentMock).toHaveBeenCalledWith(['o1'], 'weekly', '2026-09-03', 'prev', null)
     })
 
     // 갈 곳이 없으면 안 움직인다. 화살표도 같은 판정으로 죽어 있다.
@@ -93,7 +108,7 @@ describe('건너뛰는 기간 이동', () => {
       await expect(resolveNextPeriodKey('weekly', '2026-07-09', ['o1'], NOW)).resolves.toBe(
         '2026-05-14',
       )
-      expect(findAdjacentMock).toHaveBeenCalledWith(['o1'], 'weekly', '2026-07-09', 'next')
+      expect(findAdjacentMock).toHaveBeenCalledWith(['o1'], 'weekly', '2026-07-09', 'next', null)
     })
 
     // 이번 주에 아직 안 잡았어도 돌아올 길이 막히면 안 된다.

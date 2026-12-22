@@ -58,6 +58,7 @@ import { loadUsableMapleIdHashes } from './keyless'
 import { pulledRecordOf, type NexonIdResolver } from './pull-records'
 import { nexonIdHashOf } from './push-records'
 import { refreshAfterServerSync } from './refresh'
+import { markServerPulledToEnd } from './pulled'
 
 /** 한 동기화에서 이어 받는 쪽의 상한. 한 쪽이 500줄이라 5만 줄이다. 넘으면 다음 동기화가 이어 받는다. */
 const MAX_PAGES = 100
@@ -398,5 +399,6 @@ export async function pullServerSync(options: PullOptions = {}, deps: PullDeps =
   } finally {
     if (changed.size > 0) deps.afterRecordsChanged(changed)
   }
+  if (summary.finished) markServerPulledToEnd()
   return summary
 }

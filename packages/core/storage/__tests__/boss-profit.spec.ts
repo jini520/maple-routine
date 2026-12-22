@@ -354,3 +354,63 @@ describe('주간 결정석 판매 한도를 넘긴 처치', () => {
     expect((await getBossProfitRecords(['ocid-1'], ['2026-10-01']))[0]).toMatchObject({ payoutMeso: 500_000, overCrystalLimit: false })
   })
 })
+
+/**
+ * 기록 시작일이 2026-11-24(화)이면 시작 주 목요일은 11-19 다. 화면이 읽는 조회는 그 앞 기간의 보스 기록을 빼고, 그 달의 월간 보스는
+ * 그 목요일에 잡은 것으로 읽는다. 기록은 지우지 않아 시작 주 목요일을 주지 않는 조회는 지금처럼 모두 본다.
+ */
+describe('시작 주 목요일을 주는 조회', () => {
+  const START_WEEK = '2026-11-19'
+
+  async function defeat(over: Partial<BossProfitRecord>, defeatedOn: string): Promise<void> {
+    const written = record({ partySize: 1, ...over })
+    await upsertBossProfitRecord(written)
+    await setBossProfitDefeatedOn(written, defeatedOn)
+  }
+
+  beforeEach(async () => {
+    await defeat({ bossKey: 'chosen_seren', difficulty: 'hard', periodKey: '2026-11-12' }, '2026-11-13')
+    await defeat({ bossKey: 'lotus', difficulty: 'hard', periodKey: '2026-11-12', source: 'manual' }, '2026-11-14')
+    await defeat({ bossKey: 'chosen_seren', difficulty: 'hard', periodKey: '2026-11-19' }, '2026-11-20')
+    await defeat({ cycle: 'monthly', periodKey: '2026-10' }, '2026-10-05')
+    await defeat({ cycle: 'monthly', periodKey: '2026-11' }, '2026-11-10')
+  })
+
+  const ALL_PERIODS = ['2026-11-12', '2026-11-19', '2026-10', '2026-11']
+
+  it('그 앞 기간의 자동 처치와 직접 완료를 빼고, 그 달의 월간 보스는 그 목요일에 잡은 것으로 읽는다', async () => {
+    const shown = await getBossProfitRecords(['ocid-1'], ALL_PERIODS, START_WEEK)
+
+    expect(shown.map((one) => [one.periodKey, one.bossKey, one.defeatedOn]).sort()).toEqual([
+      ['2026-11', 'black_mage', '2026-11-19'],
+      ['2026-11-19', 'chosen_seren', '2026-11-20'],
+    ])
+  })
+
+  // 가계부는 날짜 범위로 읽는다. 옮긴 날짜로 걸러야 시작 주 목요일 칸에 그 월간 보스가 선다.
+  it('날짜 범위 읽기도 옮긴 날짜로 걸러 읽는다', async () => {
+    const thursday = await getDatedBossProfitRecords(['ocid-1'], '2026-11-19', '2026-11-19', START_WEEK)
+    const month = await getDatedBossProfitRecords(['ocid-1'], '2026-10-01', '2026-11-30', START_WEEK)
+
+    expect(thursday.map((one) => [one.bossKey, one.defeatedOn])).toEqual([['black_mage', '2026-11-19']])
+    expect(month.map((one) => [one.bossKey, one.defeatedOn]).sort()).toEqual([
+      ['black_mage', '2026-11-19'],
+      ['chosen_seren', '2026-11-20'],
+    ])
+  })
+
+  // 이전 화살표가 숨긴 기록만 있는 기간을 건너뛰고, 월간 처치가 선 주도 그 목요일에서 멈춘다.
+  it('이전 기간 · 월간 처치일 · 기록이 있는 주를 찾을 때 그 앞을 보지 않는다', async () => {
+    expect(await findAdjacentPeriodKeyWithRecords(['ocid-1'], 'weekly', '2026-11-19', 'prev', START_WEEK)).toBeNull()
+    expect(await findAdjacentPeriodKeyWithRecords(['ocid-1'], 'monthly', '2026-11', 'prev', START_WEEK)).toBeNull()
+    expect(await getMonthlyDefeatDates(['ocid-1'], START_WEEK)).toEqual(['2026-11-19'])
+    expect(await getWeeklyPeriodKeysWithRecords(['ocid-1'], '2026-11', START_WEEK)).toEqual(['2026-11-19'])
+  })
+
+  it('시작 주 목요일을 주지 않으면 숨긴 기록도 제 날짜로 모두 읽는다', async () => {
+    const all = await getBossProfitRecords(['ocid-1'], ALL_PERIODS)
+
+    expect(all).toHaveLength(5)
+    expect(all.find((one) => one.periodKey === '2026-11')?.defeatedOn).toBe('2026-11-10')
+  })
+})

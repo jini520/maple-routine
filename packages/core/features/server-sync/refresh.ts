@@ -28,6 +28,7 @@ import { queryKeys } from '../query/keys'
 import { useQuickLinksStore } from '../quick-links/store'
 import { useTrackingModeStore } from '../tracking-mode/store'
 import { withoutWakingServerSync } from './wake-guard'
+import { useDataStartDateStore } from '../data-start-date/store'
 
 const ignore = (): undefined => undefined
 
@@ -71,6 +72,7 @@ export function refreshAfterServerSync(tables: ReadonlySet<ServerSyncTable>): vo
   if (has('accountSettings')) {
     void useTrackingModeStore.getState().restoreFromStorage().catch(ignore)
     void useQuickLinksStore.getState().restoreFromStorage().catch(ignore)
+    void useDataStartDateStore.getState().restoreFromStorage().catch(ignore)
   }
   if (has('accountSettings', 'bottomBarSubPageOrders')) void useBarOrderStore.getState().restoreFromStorage().catch(ignore)
   if (has('partyAppointments')) {

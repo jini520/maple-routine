@@ -17,23 +17,25 @@
 import { credentialsOfOcids } from '../auth/current-credential'
 import type { NexonCredential } from '../../types/auth'
 import {
-  MIN_SCHEDULER_DATE,
   getAdjacentPeriodKey,
   getCurrentBossProfitPeriod,
   getMaxQueryableDate,
-  getMinQueryableDate,
   getPeriodDateKeys,
+  schedulerFloorDateKey,
 } from '../../lib/boss/boss-profit-period'
+import { resetWeekStartOf } from '../../lib/calendar'
 import { getCurrentKstDateKey } from '../../lib/scheduler/reset-clock'
 import { bossCompletionKey, toProbeObservation } from '../../lib/scheduler/scheduler-activity'
 import { fetchSchedulerCharacterState } from '../../nexon/schedule'
 import { SCHEDULE_NAME_RESOLVERS } from '../../lib/scheduler/schedule-name-resolvers'
 import {
+  clearAutoBossProfitDefeatDatesOn,
   getBossProfitRecordsRevision,
   getUndatedBossProfitRecords,
   setBossProfitDefeatedOn,
   type UndatedBossProfitRecord,
 } from '../../storage/boss-profit'
+import { getDataStartDate } from '../../storage/data-start-date'
 import {
   getScheduleProbeLedger,
   markScheduleProbeUnavailable,
@@ -335,8 +337,7 @@ async function runResolveDefeatDates(ocids: readonly string[], now: Date): Promi
     return 0
   }
 
-  const rollingFloor = getMinQueryableDate(now)
-  const floorDateKey = rollingFloor > MIN_SCHEDULER_DATE ? rollingFloor : MIN_SCHEDULER_DATE
+  const floorDateKey = schedulerFloorDateKey(now, await getDataStartDate().catch(() => null))
   const ceilingDateKey = getMaxQueryableDate(now)
   const todayDateKey = getCurrentKstDateKey(now)
 
@@ -440,4 +441,24 @@ async function runResolveDefeatDates(ocids: readonly string[], now: Date): Promi
     }
   })
   return dated
+}
+
+/**
+ * 기록 시작일을 앞당긴 뒤, 옛 시작 주 목요일로 적힌 자동 기록의 처치일을 비워 다시 캐게 하는 함수. 비운 기록은 다음 처치 날짜 찾기가 캔다.
+ *
+ * 그 목요일은 옛 하한이라 그 앞에 잡은 그 달의 월간 보스도 그 날로 적혔다. 처치 날짜 찾기는 틀린 날짜를 만들지 않아, 실제로 그날 잡은
+ * 기록은 같은 날로 다시 적힌다. 앞당긴 하한이 옛 목요일보다 이를 때만 한다. 같으면 다시 캐도 같은 날이 나온다.
+ *
+ * @param previousStartDateKey 옛 기록 시작일
+ * @param nextStartDateKey 새 기록 시작일
+ */
+export async function redigDefeatDatesAfterEarlierStart(
+  previousStartDateKey: string,
+  nextStartDateKey: string,
+  now: Date,
+): Promise<void> {
+  const previousFloor = schedulerFloorDateKey(now, previousStartDateKey)
+  if (previousFloor !== resetWeekStartOf(previousStartDateKey)) return
+  if (schedulerFloorDateKey(now, nextStartDateKey) >= previousFloor) return
+  await withSqliteFallback(clearAutoBossProfitDefeatDatesOn(previousFloor), undefined)
 }

@@ -18,6 +18,7 @@ jest.mock('../../../storage/boss-profit', () => ({
 }))
 jest.mock('../../../storage/boss-drops', () => ({ getBossDropRecords: jest.fn(), settleClearedBossDrops: jest.fn() }))
 jest.mock('../../../storage/boss-party-settings', () => ({ getBossPartySetting: jest.fn() }))
+jest.mock('../../../storage/data-start-date', () => ({ getDataStartDate: jest.fn() }))
 // 판 알림을 모으는 반복. 쓰기가 그 안에서 도는지 깊이로 본다.
 jest.mock('../../../storage/record-revision-batch', () => ({
   batchRecordWrites: async (write: () => Promise<unknown>) => {
@@ -44,6 +45,7 @@ const {
 } = jest.requireMock('../../../storage/boss-profit') as Record<string, jest.Mock>
 const { getBossDropRecords: getDropsMock, settleClearedBossDrops: settleDropsMock } = jest.requireMock('../../../storage/boss-drops') as Record<string, jest.Mock>
 const { getBossPartySetting: getPartySettingMock } = jest.requireMock('../../../storage/boss-party-settings') as Record<string, jest.Mock>
+const { getDataStartDate: dataStartMock } = jest.requireMock('../../../storage/data-start-date') as Record<string, jest.Mock>
 
 /** 캐릭터의 월드를 쿼리 캐시 `characterBasic(ocid)` 에 심는다. 시즌 보스를 기록할지가 이 월드로 갈린다. */
 function seedWorld(ocid: string, world: string, worldKey: string): void {
@@ -68,6 +70,7 @@ beforeEach(() => {
   getDropsMock.mockReset().mockResolvedValue([])
   settleDropsMock.mockReset().mockResolvedValue(true)
   getPartySettingMock.mockReset().mockResolvedValue(null)
+  dataStartMock.mockReset().mockResolvedValue(null)
   queryClient.clear()
   for (const ocid of ['o1', 'o2', 'ocid-1']) seedWorld(ocid, '스카니아', 'scania')
 })
@@ -105,6 +108,25 @@ describe('그 기간의 확정 상태는 조회 가능한 마지막 날의 응�
     expect(upserted()).toContain('lotus|hard|weekly|2026-09-03')
     expect(upserted()).toContain('black_mage|hard|monthly|2026-09')
   })
+})
+
+/**
+ * 시작일 2026-09-01(화)의 시작 주 목요일은 08-27 이다. 그 앞의 날로는 기록을 새로 만들지 않는다. 다른 조회가 받아 둔 응답이 기기에
+ * 있어도 그렇다. 숨기기만 하면 시작일 앞 기록이 서버에 계속 쌓이기 때문이다. 그 달의 월간 보스는 시작 주 목요일 뒤의 응답으로 적는다.
+ */
+it('받아 둔 응답이 있어도 시작 주 목요일 앞의 날짜로 보스 기록을 만들지 않는다', async () => {
+  dataStartMock.mockResolvedValue('2026-09-01')
+  getLedgerMock.mockResolvedValue({
+    unavailable: false,
+    dates: {
+      '2026-08-24': observed(['lotus|hard', 'black_mage|hard']),
+      '2026-09-04': observed(['lotus|extreme']),
+    },
+  })
+
+  await recordBossProfitFromWindow(['o1'], NOW)
+
+  expect(upserted()).toEqual(['lotus|extreme|weekly|2026-09-03'])
 })
 
 // 지난 기간을 통째로 적는다. 쓰기마다 알리면 판을 구독하는 화면이 그만큼 다시 그려진다.
