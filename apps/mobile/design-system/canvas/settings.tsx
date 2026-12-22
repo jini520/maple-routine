@@ -237,14 +237,14 @@ function AtNow({ children }: { readonly children: ReactNode }): React.JSX.Elemen
   return <SceneClockContext.Provider value={LEDGER_NOW}>{children}</SceneClockContext.Provider>
 }
 
-/** 하위 페이지 한 장. 루트 스택에 쌓이는 화면이라 하단 바가 없다 */
-function stackScene(name: string, render: () => ReactNode): Scene {
+/** 하위 페이지 한 장. 루트 스택에 쌓이는 화면이라 하단 바가 없다. 굴림은 `position` 하나로 정한다. 안에 `ScrollAt` 을 또 두면 이 맨 위가 덮어쓴다 */
+function stackScene(name: string, render: () => ReactNode, position: 'top' | 'bottom' = 'top'): Scene {
   return {
     name,
     render: () => (
       <AtNow>
         <StackScreen>
-          <ScrollAt position="top">{render()}</ScrollAt>
+          <ScrollAt position={position}>{render()}</ScrollAt>
         </StackScreen>
       </AtNow>
     ),
@@ -415,16 +415,8 @@ export const page: CanvasPage = {
           stackScene('계정 한도 안내', () => <SettingsAccountsScreen scene={{ ...ACCOUNTS, overlay: 'limit' }} />),
           tabScene('문의 · 버그 제보', 'top', <ContactModal onClose={noop} />),
           stackScene('스케줄 관리 방법', () => <AppSettingsAtTheme overlay="tracking-mode" />),
-          stackScene('설정 · 맨 아래', () => (
-            <ScrollAt position="bottom">
-              <AppSettingsAtTheme />
-            </ScrollAt>
-          )),
-          stackScene('기록 시작일', () => (
-            <ScrollAt position="bottom">
-              <AppSettingsAtTheme overlay="data-start-date" />
-            </ScrollAt>
-          )),
+          stackScene('설정 · 맨 아래', () => <AppSettingsAtTheme />, 'bottom'),
+          stackScene('기록 시작일', () => <AppSettingsAtTheme overlay="data-start-date" />, 'bottom'),
         ],
       },
     ],
