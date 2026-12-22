@@ -6,7 +6,8 @@ import { useEffect, useState } from 'react'
 
 import { loadSheetAccounts, type SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
 import { loadMesoRate } from '@maple-routine/core/features/cashbook/meso-rate'
-import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { dataStartFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import {
   loadFragmentStorage,
   loadHuntCoreFloors,
@@ -33,6 +34,7 @@ export function HuntSaleSheet(props: { itemKey: string; ocids: readonly string[]
   const [characters, setCharacters] = useState<readonly SheetCharacter[]>([])
   const [accounts, setAccounts] = useState<readonly SheetAccount[]>([])
   const [lastHunts, setLastHunts] = useState<LastHunts>({})
+  const dataStartDate = useDataStartDateStore((state) => state.startDateKey)
 
   useEffect(() => {
     void loadTrackedCharacters().then((all) => setCharacters(all.filter((each) => props.ocids.includes(each.ocid))))
@@ -67,7 +69,7 @@ export function HuntSaleSheet(props: { itemKey: string; ocids: readonly string[]
       loadHuntCoreFloors={loadHuntCoreFloors}
       dateKey={todayDateKey}
       todayDateKey={todayDateKey}
-      earliestDateKey={historyFloorDateKey(todayDateKey)}
+      earliestDateKey={dataStartFloorDateKey(todayDateKey, dataStartDate)}
       onSave={(draft: IncomeDraft) => save(() => recordIncome(draft, new Date()))}
       onSaveMany={(drafts) => save(() => recordIncomes(drafts, new Date()))}
       onClose={props.onClose}

@@ -30,7 +30,8 @@ import { batchRecordWrites } from '../../storage/record-revision-batch'
 import { queryClient } from '../query/client'
 import { queryKeys } from '../query/keys'
 import { mapWithLimit } from '../schedule-window/gate'
-import { historyFloorDateKey } from '../cashbook/range'
+import { dataStartFloorDateKey, historyFloorDateKey } from '../cashbook/range'
+import { getDataStartDate } from '../../storage/data-start-date'
 import { loadRecomputeProgress, saveRecomputeProgress } from '../../storage/enhancement-recomputes'
 import { RECOMPUTE_REQUESTS, type RecomputeRequest } from '../../lib/enhancement/recompute-requests'
 import { recomputeDatesOf } from './recompute'
@@ -111,9 +112,11 @@ async function planRound(
   recomputeDays: number | null,
   scope: RoundScope,
 ): Promise<{ jobs: EnhancementHistoryJob[]; chunks: RecomputeChunk[]; hasPast: boolean }> {
-  const days = scope === 'range' ? dateKeys.filter((dateKey) => dateKey <= todayDateKey) : []
-  const chunks = scope === 'range' ? await recomputeChunks(nexonAccountId, todayDateKey, recomputeDays) : []
-  const refetches = scope === 'refetch' ? await refetchesOf(nexonAccountId, todayDateKey, recomputeDays) : []
+  // 기록 시작일 앞의 날은 부르지 않는다. 시작일을 못 읽으면 18개월 하한까지 부른다.
+  const floor = dataStartFloorDateKey(todayDateKey, await getDataStartDate().catch(() => null))
+  const days = scope === 'range' ? dateKeys.filter((dateKey) => dateKey >= floor && dateKey <= todayDateKey) : []
+  const chunks = scope === 'range' ? await recomputeChunks(nexonAccountId, floor, todayDateKey, recomputeDays) : []
+  const refetches = scope === 'refetch' ? await refetchesOf(nexonAccountId, floor, todayDateKey, recomputeDays) : []
   if (days.length === 0 && chunks.length === 0 && refetches.length === 0) return { jobs: [], chunks, hasPast: false }
 
   await fillLegacyAccountIds()
@@ -153,19 +156,25 @@ async function planRound(
 /**
  * 이번 회차에 다시 받을, 이관이 지운 날. 넥슨 로그인 계정은 다시 매기기와 같은 한도로 날을 자른다. 조회 하한 앞의 날은 받을 수
  * 없어 지운다.
+ *
+ * @param floor 받는 가장 이른 날. 기록 시작일과 18개월 하한 가운데 늦은 날이다
  */
 async function refetchesOf(
   nexonAccountId: string,
+  floor: string,
   todayDateKey: string,
   recomputeDays: number | null,
 ): Promise<{ kind: EnhancementKind; dateKey: string }[]> {
-  const kept = await keptRefetches(nexonAccountId, todayDateKey)
+  const kept = (await keptRefetches(nexonAccountId, todayDateKey)).filter((one) => one.dateKey >= floor)
   if (recomputeDays === null) return kept
   const allowed = new Set([...new Set(kept.map((one) => one.dateKey))].slice(0, recomputeDays))
   return kept.filter((one) => allowed.has(one.dateKey))
 }
 
-/** 받을 수 있는 다시 받을 날 전부. 조회 하한 앞의 날은 받을 수 없어 지운다. */
+/**
+ * 받을 수 있는 다시 받을 날 전부. 18개월 하한 앞의 날은 받을 수 없어 지운다. 기록 시작일 앞의 날은 남긴다. 시작일을 다시 앞당기면
+ * 받는다.
+ */
 async function keptRefetches(nexonAccountId: string, todayDateKey: string): Promise<{ kind: EnhancementKind; dateKey: string }[]> {
   const all = await loadEnhancementRefetches(nexonAccountId).catch(() => [])
   const floor = historyFloorDateKey(todayDateKey)
@@ -178,12 +187,12 @@ async function keptRefetches(nexonAccountId: string, todayDateKey: string): Prom
 /** 끝나지 않은 요청마다 이번 회차에 받을 날. 받을 날이 없어도 끝을 적어야 해서 목록에 든다. */
 async function recomputeChunks(
   nexonAccountId: string,
+  floor: string,
   todayDateKey: string,
   recomputeDays: number | null,
 ): Promise<RecomputeChunk[]> {
   if (RECOMPUTE_REQUESTS.length === 0) return []
   const progress = await loadRecomputeProgress(nexonAccountId)
-  const floor = historyFloorDateKey(todayDateKey)
   return RECOMPUTE_REQUESTS.flatMap((request) => {
     const done = progress.get(request.id)
     if (done?.completed === true) return []

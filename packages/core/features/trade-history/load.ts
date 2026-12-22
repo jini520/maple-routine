@@ -9,20 +9,21 @@ import { getSpendRecordsBetween } from '../../storage/spend'
 import { getTrackedCharacterOcids } from '../../storage/character-selection'
 import { withSqliteFallback } from '../boss-profit/sqlite-guards'
 import { loadAccountLabels, loadSheetAccounts } from '../cashbook/account-names'
-import { historyFloorDateKey } from '../cashbook/range'
+import { startWeekFloorDateKey } from '../cashbook/range'
+import { getDataStartDate } from '../../storage/data-start-date'
 import { loadSoldDropsBetween, namesByOcid, type ManualDayRecord } from '../cashbook/records'
 import { tradeOwnerOptionsOf, tradeRowsOf, type TradeOwnerOption, type TradeRow } from './rows'
 
 export interface TradeHistoryData {
   rows: TradeRow[]
   owners: TradeOwnerOption[]
-  /** 고를 수 있는 첫날. 가계부 시트의 날짜와 같은 범위라 `거래로 이동` 으로 간 날짜를 가계부가 언제나 연다 */
+  /** 고를 수 있는 첫날. 시작 주 목요일이고, 가계부가 갈 수 있는 첫날과 같아 `거래로 이동` 으로 간 날짜를 가계부가 언제나 연다 */
   floorDateKey: string
 }
 
 /** 읽기 실패는 빈 값으로 진행한다. 한쪽만 실패하면 다른 쪽은 보인다. 가계부와 같다. */
 export async function loadTradeHistory(todayDateKey: string): Promise<TradeHistoryData> {
-  const floorDateKey = historyFloorDateKey(todayDateKey)
+  const floorDateKey = startWeekFloorDateKey(todayDateKey, await getDataStartDate().catch(() => null))
   const [incomes, spends, soldDrops, tracked, accounts] = await Promise.all([
     withSqliteFallback(getIncomeRecordsBetween(floorDateKey, todayDateKey), []),
     withSqliteFallback(getSpendRecordsBetween(floorDateKey, todayDateKey), []),

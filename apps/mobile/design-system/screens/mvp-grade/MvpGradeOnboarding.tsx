@@ -33,6 +33,8 @@ export interface MvpGradeOnboardingScene {
   readonly starts: Readonly<Record<string, string>>
   /** `앞으로 등급은 직접 바꿀게요` 를 골랐나. 앱은 온보딩 초안 스토어의 `weeklyOff` */
   readonly weeklyOff: boolean
+  /** 확인 다음에 기록 시작일 단계가 서나. 앱은 진입 스토어의 `asksDataStartDate` 이고, 서면 확인 화면의 버튼이 `다음` 이다 */
+  readonly asksDataStartDate: boolean
 }
 
 const START_LABEL = '적용 시작일'
@@ -55,7 +57,7 @@ function useSceneToday(): string {
 
 /**
  * MVP 등급 고르기 화면
- * @example <MvpGradePickScreen scene={{ ask, accounts, grades: { [DEMO_MAPLE_ID]: 'black' }, starts: {}, weeklyOff: false }} />
+ * @example <MvpGradePickScreen scene={{ ask, accounts, grades: { [DEMO_MAPLE_ID]: 'black' }, starts: {}, weeklyOff: false, asksDataStartDate: true }} />
  */
 export function MvpGradePickScreen(props: { readonly scene: MvpGradeOnboardingScene }): React.JSX.Element {
   const faq = useFaqSheet('settings-mvp-grade')
@@ -107,7 +109,7 @@ export function MvpGradePickScreen(props: { readonly scene: MvpGradeOnboardingSc
 
 /**
  * MVP 등급 확인 화면
- * @example <MvpGradeConfirmScreen scene={{ ask, accounts, grades: { [DEMO_MAPLE_ID]: 'black' }, starts: {}, weeklyOff: false }} />
+ * @example <MvpGradeConfirmScreen scene={{ ask, accounts, grades: { [DEMO_MAPLE_ID]: 'black' }, starts: {}, weeklyOff: false, asksDataStartDate: true }} />
  */
 export function MvpGradeConfirmScreen(props: { readonly scene: MvpGradeOnboardingScene }): React.JSX.Element {
   const faq = useFaqSheet('mvp-grade-confirm')
@@ -121,7 +123,7 @@ export function MvpGradeConfirmScreen(props: { readonly scene: MvpGradeOnboardin
         headerTrailing={<FaqButton sheet={faq} variant="text" />}
         footer={
           <Button variant="primary" onPress={noop} className="w-full flex-row items-center justify-center">
-            시작하기
+            {props.scene.asksDataStartDate ? '다음' : '시작하기'}
           </Button>
         }
       >

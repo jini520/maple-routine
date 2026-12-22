@@ -17,7 +17,7 @@ import { withSqliteFallback } from '../boss-profit/sqlite-guards'
 import type { BossDifficulty } from '../../types'
 import { compareBossOrder } from '../../lib/boss/boss-matching'
 import { bossNameOf } from '../../lib/boss/bosses'
-import type { CalendarAmounts, CalendarDayAmounts } from '../../lib/calendar'
+import { resetWeekStartOf, type CalendarAmounts, type CalendarDayAmounts } from '../../lib/calendar'
 import { dropItemNameOf } from '../../lib/drop/drop-items'
 import { dropPayoutMeso } from '../../lib/drop/drop-price'
 import { cashbookCategoryOf, countsQuantity, itemKindUnitOf, type ItemKindKey } from '../../lib/cashbook/categories'
@@ -37,6 +37,7 @@ import { accountOfOcid } from '../../lib/mvp/membership'
 import { findSymbol } from '../../lib/cashbook/symbol-costs'
 import { getBossDropRecords, type BossDropRecord } from '../../storage/boss-drops'
 import { getDatedBossProfitRecords } from '../../storage/boss-profit'
+import { getDataStartDate } from '../../storage/data-start-date'
 import { readCharacterBasic } from '../schedule-sync/read-schedule'
 import { getRecordedCharacterOcids } from '../../storage/boss-profit'
 import { resolveDisplayProfiles } from '../character-profile/resolve'
@@ -450,11 +451,13 @@ export interface DatedSoldDrop {
 async function loadDatedBossRows(
   fromDateKey: string,
   toDateKey: string,
+  startDateKey: string | null,
 ): Promise<{ records: Awaited<ReturnType<typeof getDatedBossProfitRecords>>; soldDrops: DatedSoldDrop[] }> {
   const ocids = await resolveDisplayOcids()
   if (ocids.length === 0) return { records: [], soldDrops: [] }
 
-  const records = await withSqliteFallback(getDatedBossProfitRecords(ocids, fromDateKey, toDateKey), [])
+  const startWeekKey = startDateKey === null ? null : resetWeekStartOf(startDateKey)
+  const records = await withSqliteFallback(getDatedBossProfitRecords(ocids, fromDateKey, toDateKey, startWeekKey), [])
   if (records.length === 0) return { records, soldDrops: [] }
 
   const dateByBossRow = new Map(records.map((record) => [bossRowKey(record), record.defeatedOn]))
@@ -473,14 +476,20 @@ async function loadDatedBossRows(
 
 /** 이 범위(두 끝 포함)에 처치한 보스의 판 드롭. 거래 내역이 드롭 한 건을 한 줄로 세운다. */
 export async function loadSoldDropsBetween(fromDateKey: string, toDateKey: string): Promise<DatedSoldDrop[]> {
-  return (await loadDatedBossRows(fromDateKey, toDateKey)).soldDrops
+  return (await loadDatedBossRows(fromDateKey, toDateKey, await readDataStartDate())).soldDrops
+}
+
+/** 기록 시작일. 못 읽으면 숨기지 않는다. */
+function readDataStartDate(): Promise<string | null> {
+  return getDataStartDate().catch(() => null)
 }
 
 async function loadBossDaySummaries(
   fromDateKey: string,
   toDateKey: string,
+  startDateKey: string | null,
 ): Promise<BossDaySummary[]> {
-  const { records, soldDrops } = await loadDatedBossRows(fromDateKey, toDateKey)
+  const { records, soldDrops } = await loadDatedBossRows(fromDateKey, toDateKey, startDateKey)
   if (records.length === 0) {
     return []
   }
@@ -572,14 +581,19 @@ function apiCostMesoOf(total: EnhancementTotal, histories: ReadonlyMap<string, M
  *
  * 이벤트 월드 줄과 판정하지 못한 줄은 지출이 아니라 뺀다. 읽기가 실패하면 빈 목록이다. 칸이 지출을 빼고 보이지만 화면은 산다.
  */
-async function loadEnhancementSpending(fromDateKey: string, toDateKey: string): Promise<EnhancementSpending[]> {
+async function loadEnhancementSpending(
+  fromDateKey: string,
+  toDateKey: string,
+  startDateKey: string | null,
+): Promise<EnhancementSpending[]> {
   await ensureEnhancementTotals()
   const [totals, histories] = await Promise.all([
     withSqliteFallback(loadEnhancementTotals(fromDateKey, toDateKey), []),
     withSqliteFallback(getMvpGradeHistories(), new Map<string, MvpGradeEntry[]>()),
   ])
   return totals
-    .filter((total) => total.eventWorld === false)
+    // 기록 시작일 앞의 합계는 넥슨에서 받아 둔 것이라 숨긴다. 보정한 금액은 그 줄에 붙어 함께 숨는다.
+    .filter((total) => total.eventWorld === false && (startDateKey === null || total.historyDate >= startDateKey))
     .map((total) => {
       const apiCostMeso = apiCostMesoOf(total, histories)
       return {
@@ -620,11 +634,12 @@ export async function loadMonthDays(
   fromDateKey: string,
   toDateKey: string,
 ): Promise<Record<string, DayRecord[]>> {
+  const startDateKey = await readDataStartDate()
   const [incomes, spends, bossSummaries, enhancements, keyLost] = await Promise.all([
     withSqliteFallback(getIncomeRecordsBetween(fromDateKey, toDateKey), []),
     withSqliteFallback(getSpendRecordsBetween(fromDateKey, toDateKey), []),
-    loadBossDaySummaries(fromDateKey, toDateKey),
-    loadEnhancementSpending(fromDateKey, toDateKey),
+    loadBossDaySummaries(fromDateKey, toDateKey, startDateKey),
+    loadEnhancementSpending(fromDateKey, toDateKey, startDateKey),
     loadKeyLostScope().catch(() => EMPTY_KEY_LOST_SCOPE),
   ])
   /** 키가 있던 기기의 부계정 기록에 그 메이플 ID 를 붙인다. 붙은 줄은 흐리게 서고 합계에서 빠진다. */

@@ -15,7 +15,7 @@
 // 아니다**. 모달은 자기 판의 머리이고 진입 화면에는 헤더 줄 자체가 없다(범위표의
 // `제외`와 같은 경계다).
 //
-// 파일 이름(`*Screen.tsx`)이 그 경계와 거의 겹쳐서 그것으로 가르되, 진입 화면 둘만 이름과
+// 파일 이름(`*Screen.tsx`)이 그 경계와 거의 겹쳐서 그것으로 가르되, 진입 화면 셋만 이름과
 // 경계가 어긋나 아래 목록으로 뺀다.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -46,12 +46,13 @@ function stripComments(source: string): string {
 const TITLE_CLASS = /text-lg font-bold text-text"(?! style=\{TABULAR_NUMS\})/
 
 /**
- * 앱을 열기 전 화면 둘. 탭바도 뒤로 가기도 없는 자리라 **페이지 헤더 줄 자체가 없고**, 제목은
+ * 앱을 열기 전 화면 셋. 탭바가 없고 뒤로 가기만 있는 진입 화면 틀(`EntryScroll`)이라 **페이지 헤더 줄 자체가 없고**, 제목은
  * 본문의 첫 줄이다. 이름이 `*Screen.tsx` 인 것은 라우트 이름을 따른 것뿐이다.
  */
 const ENTRY_SCREENS = new Set([
   join('auth', 'SignInScreen.tsx'),
   join('character-setup', 'CharacterSetupScreen.tsx'),
+  join('data-start-date', 'DataStartDateScreen.tsx'),
 ])
 
 const files = screenFiles(APP)

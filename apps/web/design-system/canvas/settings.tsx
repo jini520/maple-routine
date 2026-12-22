@@ -11,7 +11,8 @@ import { RELEASE_NOTES } from '@maple-routine/core/constants/release-notes'
 import type { ManagedAccount } from '@maple-routine/core/features/account-manage/accounts'
 import { API_KEY_FORM_TITLES } from '@maple-routine/core/features/auth/api-key-titles'
 import { NEXON_LOGIN_ENABLED } from '@maple-routine/core/features/auth/nexon-login-enabled'
-import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { dataStartChoiceRange, historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { dataStartDateText } from '@maple-routine/core/features/data-start-date/copy'
 import type { CharacterManageController } from '@maple-routine/core/features/character-manage/use-character-manage'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import type { MvpGradeAccountView } from '@maple-routine/core/features/mvp-grade/settings-store'
@@ -39,6 +40,7 @@ import { ApiKeyForm } from '../../src/components/organisms/ApiKeyForm'
 import { ApiKeyWindow } from '../../src/components/organisms/ApiKeyWindow'
 import { CharacterManageModal } from '../../src/components/organisms/CharacterManageModal'
 import { ContactModal } from '../../src/components/organisms/ContactModal'
+import { DataStartAskModal, DataStartSettingsModal } from '../../src/components/organisms/DataStartDateModals'
 import { MvpAskModal } from '../../src/components/organisms/MvpAskModal'
 import {
   MvpGradeDeleteConfirm,
@@ -194,6 +196,9 @@ function SettingsPage({ theme, children }: { readonly theme: WebTheme; readonly 
         trackingLabel={TRACKING_MODE_LABELS.auto}
         themeLabel={WEB_THEME_LABELS[theme]}
         version={VERSION}
+        // 기록 시작일을 고르지 않은 브라우저처럼 기본값인 18개월 하한을 보인다.
+        dataStartLabel={dataStartDateText(DATA_START)}
+        onOpenDataStart={noop}
         onOpenAccounts={noop}
         onOpenCharacters={noop}
         onOpenBosses={noop}
@@ -327,6 +332,14 @@ const MVP_ASK_WEEKLY = (): ReactNode => (
   />
 )
 
+/** 기록 시작일. 고른 적이 없는 브라우저처럼 18개월 하한이고, 손으로 적은 기록이 없는 사람처럼 이번 주 목요일까지 고른다 */
+const DATA_START = historyFloorDateKey(TODAY)
+const DATA_START_RANGE = dataStartChoiceRange(TODAY, { cashbookDateKey: null, bossDateKey: null })
+const DATA_START_SETTINGS = (): ReactNode => (
+  <DataStartSettingsModal current={DATA_START} selected={DATA_START} range={DATA_START_RANGE} onSelect={noop} onApply={saved} onClose={noop} />
+)
+const DATA_START_ASK = (): ReactNode => <DataStartAskModal selected={DATA_START} range={DATA_START_RANGE} onSelect={noop} busy={false} onConfirm={noop} />
+
 /**
  * 창 안의 FAQ 를 연 칸. FAQ 창이 그 창 위에 뜬다
  * @param width 아래 창의 폭
@@ -345,6 +358,7 @@ const MODALS: readonly Scene[] = [
   windowScene('MoreModal · 웹 · 앱 정보 및 계정', 480, 499, ABOUT),
   windowScene('MoreModal · 웹 · 테마', 480, 405, THEME),
   windowScene('MoreModal · 웹 · 스케줄 관리 방법', 480, 470, TRACKING),
+  windowScene('MoreModal · 웹 · 기록 시작일', 480, 366, DATA_START_SETTINGS),
   windowScene('MoreModal · 웹 · 로그아웃 확인', 400, 233, SIGN_OUT),
   windowScene('MoreModal · 웹 · 계정 관리', 480, 434, ACCOUNT_MANAGE),
   windowScene('MoreModal · 웹 · 계정 설정', 480, 469, ACCOUNT_SETTINGS),
@@ -362,6 +376,7 @@ const MODALS: readonly Scene[] = [
   withFaq('MoreModal · 웹 · MVP 등급 · FAQ · 2', 480, 670, MVP_GRADE),
   windowScene('MvpAskModal · 웹 · 새 메이플 ID', 480, 464, MVP_ASK_NEW),
   windowScene('MvpAskModal · 웹 · 주간 확인', 480, 633, MVP_ASK_WEEKLY),
+  windowScene('DataStartAskModal · 웹', 480, 308, DATA_START_ASK),
 ]
 
 export const page: CanvasPage = {
@@ -394,6 +409,7 @@ export const page: CanvasPage = {
         overScene('앱 정보 및 계정', 'settings', ABOUT),
         overScene('테마', 'settings', THEME),
         overScene('스케줄 관리 방법', 'settings', TRACKING),
+        overScene('기록 시작일', 'settings', DATA_START_SETTINGS),
         overScene('로그아웃 확인', 'settings', SIGN_OUT),
         overScene('데이터 삭제 확인', 'settings', CLEAR_DATA),
         overScene('계정 삭제 확인', 'settings', DELETE_ACCOUNT),
@@ -411,6 +427,7 @@ export const page: CanvasPage = {
       ]),
     ],
     [board('web-settings-mvp-ask', 'MVP 등급 묻는 창', [windowScene('새 메이플 ID', 480, 464, MVP_ASK_NEW), windowScene('주간 확인', 480, 633, MVP_ASK_WEEKLY)])],
+    [board('web-settings-data-start-ask', '기록 시작일 묻는 창 · 업데이트 뒤 서버를 받으면 한 번', [windowScene('기록 시작일', 480, 308, DATA_START_ASK)])],
     [
       board('web-settings-mvp-change', 'MVP 등급 변경 · 작업 창', [
         windowScene('등급 변경', 480, 392, () => (

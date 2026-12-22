@@ -30,7 +30,7 @@
 
 ## 서버로 올리는 기록 키
 
-서버로 올리는 기록 키(약속 · 계산기 기록 · 수동 추적 항목 · 공유 진행 · 메이플 ID 이름 · 추적 목록과 대표 · 대표 캐릭터 동작 · 설정 일곱 키)는
+서버로 올리는 기록 키(약속 · 계산기 기록 · 수동 추적 항목 · 공유 진행 · 메이플 ID 이름 · 추적 목록과 대표 · 대표 캐릭터 동작 · 설정 여덟 키)는
 저장 함수가 앞 값과 새 값을 견주어 바뀐 항목을 SQLite 대기 표 `server_sync_queue` 에 넣는다([[ADR-099]] 결정 8 · 15 · 67). 목록을
 통째로 저장하는 함수가 많아, 견주지 않으면 지운 항목을 알 수 없다. 넣는 함수는 `storage/server-sync-queue.ts` 의
 `enqueueChangedPreferenceRecords` 이고, 항목을 가리키는 값은 `foundation/server-sync.md` 의 `대기 표에 넣기` 에 있다.
@@ -44,7 +44,7 @@
 | `mapleIdNames` | `mapleIdNames` | 메이플 ID 하나 |
 | `trackedCharacters` · `representativeCharacter` | `trackedCharacters` | 캐릭터 하나. 차례와 대표 표시가 바뀐 캐릭터를 넣는다 |
 | `figureMotions` | `representativeCharacterMotions` | 캐릭터 하나 |
-| `trackingType` · `quickLinks` · `statsCumulativeStartDate` · `isMvpWeeklyCheckOff` · `mvpLastCheckedWeekCode` · `isMvpBulkApplyAsked` | `accountSettings` | 서버 칸 하나. `quickLinks` 는 줄 수와 화면 목록 두 칸이다 |
+| `trackingType` · `quickLinks` · `statsCumulativeStartDate` · `dataStartDate` · `isMvpWeeklyCheckOff` · `mvpLastCheckedWeekCode` · `isMvpBulkApplyAsked` | `accountSettings` | 서버 칸 하나. `quickLinks` 는 줄 수와 화면 목록 두 칸이다 |
 | `barOrder` | `accountSettings` · `bottomBarSubPageOrders` | 그룹 목록 칸 하나와 하위 페이지 차례의 그룹 하나 |
 
 - 로그인할 때 추적 목록과 대표를 비우는 일(`clearTrackedCharacterOcids`)은 넣지 않는다. 넣으면 새 기기의 로그인이 서버의 추적 목록을
@@ -111,10 +111,12 @@
 | `dismissedSettlement` | ISO 시각 | `settlement-banner.ts` | 남긴다 | 닫은 결산 안내의 시작 시각. 다음 결산은 시각이 달라 다시 보인다 |
 | `dismissedManualCompletion` | 주간 기간 키(목요일 `YYYY-MM-DD`) | `manual-completion-banner.ts` | 남긴다 | 닫은 직접 완료 안내의 주 |
 | `statsCumulativeStartDate` | KST `YYYY-MM-DD` | `stats-cumulative-start.ts` | 남긴다 | 통계 누적 순수익의 시작 날짜 |
+| `dataStartDate` | KST `YYYY-MM-DD` | `data-start-date.ts` | 남긴다 | 기록 시작일. 날짜 꼴이 아니면 없는 값으로 읽고, 없으면 아무것도 숨기지 않는다([[ADR-523]] 결정 1) |
 | `isMvpWeeklyCheckOff` | `'true'`(끄면 키를 지운다) | `mvp-grade-prefs.ts` | 남긴다 | 등급 주간 확인을 끈 체크박스 |
 | `mvpLastCheckedWeekCode` | 주차 값(`W202647`) | `mvp-grade-prefs.ts` | 남긴다 | 마지막으로 등급을 확인한 주 |
 | `isMvpBulkApplyAsked` | `'true'` | `mvp-grade-prefs.ts` | 남긴다 | 지난 기록 일괄 적용을 물어봤는지 |
-| `mvpOnboardingPending` | `'true'` | `mvp-grade-prefs.ts` | 남긴다 | 온보딩의 MVP 등급 화면에 들어갔다는 표시. 시작하기를 마치면 지운다 |
+| `mvpOnboardingPending` | `'true'` | `mvp-grade-prefs.ts` | 남긴다 | 온보딩의 MVP 등급 화면에 들어갔다는 표시. MVP 등급 확인의 저장을 마치면 지운다 |
+| `dataStartOnboardingPending` | `'true'` | `data-start-date.ts` | 남긴다 | 온보딩의 기록 시작일 화면에 들어갔다는 표시. 시작하기를 마치면 지운다([[ADR-523]] 결정 7) |
 | `pendingTasks` | JSON `PendingTask[]` | `pending-tasks.ts` | 남긴다 | 끝나지 않은 기록 다시 쓰기 작업([[ADR-023]]) |
 | `keyboardHeight` | 숫자 문자열(px) | `keyboard-height.ts` | 남긴다 | 이 기기의 OS 키보드 높이 |
 | `mesoUnits` | JSON `{ [unitKey]: 'base' \| 'man' \| 'eok' }` | `meso-unit.ts` | 남긴다 | 금액 칸마다 마지막으로 고른 단위([[ADR-082]] 결정 13). 모르는 칸 · 값은 `기본` 으로 읽는다 |

@@ -13,7 +13,7 @@ core 소스(`packages/core/`)
 |---|---|
 | `features/trade-history/rows.ts` | 줄 세우기(`tradeRowsOf`) · 필터(`filterTradeRows`) · 날짜 묶음 · 처음 기간 · 캐릭터 드롭다운 보기 |
 | `features/trade-history/detail.ts` | 상세의 머리 · 칸 · 금액(`tradeDetailOf`) |
-| `features/trade-history/load.ts` · `query.ts` | 조회 한도부터 오늘까지의 기록 읽기와 쿼리. 가계부와 같은 저장소 읽기를 거치고, 수입 · 지출 · 드롭 · 보스 수익 표의 판이 오르면 다시 읽는다 |
+| `features/trade-history/load.ts` · `query.ts` | 가계부가 갈 수 있는 가장 이른 날부터 오늘까지의 기록 읽기와 쿼리. 가계부와 같은 저장소 읽기를 거치고, 수입 · 지출 · 드롭 · 보스 수익 표의 판이 오르면 다시 읽는다 |
 | `features/trade-history/target.ts` | `거래로 이동` 이 가계부에 넘기는 기록 |
 | `features/cashbook/records.ts` | 줄의 윗줄(`tradeLineOf`, 사냥은 판 것마다 한 줄이라 `huntSalesOf`), 판 드롭 읽기(`loadSoldDropsBetween`). 이름 · 단위는 하루 목록 줄과 같은 표에서 찾는다 |
 | `features/boss-profit/drop-price-card.ts` | 보스 드롭 판매의 `거래로 이동` 이 여는 가격 입력의 값과 한 건짜리 확인 글자(`SINGLE_DROP_LABELS`) |
@@ -63,7 +63,7 @@ core 소스(`packages/core/`)
 | 필터 | 동작 |
 |---|---|
 | 판매 · 구매 | `전체 · 판매 · 구매`. 처음은 `전체` |
-| 기간 | 날짜 알약 둘이 시작일 · 끝일을 고르는 달력을 연다. 처음은 오늘부터 3개월 전 같은 날까지이고, 고를 수 있는 날은 가계부와 같은 조회 한도(`historyFloorDateKey`)부터 오늘까지다. 시작일은 끝일보다 늦을 수 없다 |
+| 기간 | 날짜 알약 둘이 시작일 · 끝일을 고르는 달력을 연다. 처음은 오늘부터 3개월 전 같은 날까지이고, 고를 수 있는 날은 가계부가 갈 수 있는 가장 이른 날(기록 시작일이 있으면 시작일이 든 리셋 주의 목요일, 없으면 `historyFloorDateKey`)부터 오늘까지다. 처음 시작일이 그보다 이르면 그 날로 선다. 시작일은 끝일보다 늦을 수 없다 |
 | 캐릭터 | 드롭다운. 처음은 `전체`. 거래 기록이 있는 캐릭터만 캐릭터 관리 순서로 서고, 메이플 ID 기록은 그 뒤에 메이플 ID 이름으로 선다 |
 | 아이템 검색 | 치는 대로 좁힌다. 고른 아이템 이름과 직접 친 아이템 이름만 찾고, 지출 항목 이름과 메모는 찾지 않는다 |
 | 목록 | 최신 날짜가 위이고 날짜 제목 아래에 그날 기록이 모인다. 같은 날은 나중에 적은 기록이 위다. 올해가 아닌 날짜는 연도가 붙는다 |

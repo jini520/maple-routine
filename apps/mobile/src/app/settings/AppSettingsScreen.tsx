@@ -10,12 +10,16 @@
  * 제목은 **안에 든 것을 열거한다**(`계정 · 캐릭터 · 보스`) - 더보기의 `가이드 및 문의` 와 같은 결이다.
  *
  * 카드는 성질로 갈린다. `알림` 은 이 화면에서 유일하게 밖으로 나가는 설정이고, 가운데 카드들은
- * 눌러서 값을 고르는 행이고(모달이 뜨거나 화면이 넘어간다), `앱 데이터` 는 안을 미리 보여 주는
- * 대표값을 단 이동 행이다.
+ * 눌러서 값을 고르는 행이고(모달이 뜨거나 화면이 넘어간다), `앱 데이터` 는 기록을 어디서부터 보일지와
+ * 앱 정보다. 둘 다 지금 값을 오른쪽에 단다.
  */
 import { useState } from 'react'
 import { View } from 'react-native'
 
+import { DATA_START_LABEL, dataStartDateText } from '@maple-routine/core/features/data-start-date/copy'
+import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
+import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { TRACKING_MODE_LABELS } from '@maple-routine/core/features/tracking-mode/copy'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { useThemeStore } from '../../features/theme/store'
@@ -37,6 +41,7 @@ import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { SettingsRow } from './SettingsRow'
 import { SETTINGS_CARD_CLASS } from './row-class'
 import { SectionTitle } from './SectionTitle'
+import { DataStartDateModal } from '../data-start-date/DataStartDateModal'
 import { TrackingModeModal } from './TrackingModeModal'
 import { ValueBadge } from './ValueBadge'
 
@@ -58,6 +63,9 @@ export function AppSettingsScreen(): React.JSX.Element {
   const navigation = useSettingsNavigation()
 
   const [trackingModeOpen, setTrackingModeOpen] = useState(false)
+  const [dataStartOpen, setDataStartOpen] = useState(false)
+  // 값이 없는 기기는 18개월 하한부터 받으므로 하한을 보인다.
+  const dataStartDate = useDataStartDateStore((state) => state.startDateKey) ?? historyFloorDateKey(getCurrentKstDateKey(new Date()))
 
   const displayedVersion = formatAppVersion(useRunningAppVersion())
 
@@ -152,10 +160,15 @@ export function AppSettingsScreen(): React.JSX.Element {
             </Card>
           </View>
 
-          {/* 화면이 넘어가는 행. 대표값(있으면) + chevron. */}
+          {/* 기록 시작일은 창을 열고, 앱 정보는 화면이 넘어간다. 둘 다 지금 값 + chevron. */}
           <View className="gap-2">
             <SectionTitle>앱 데이터</SectionTitle>
             <Card className={SETTINGS_CARD_CLASS} testID="app-settings-card">
+              <SettingsRow
+                label={DATA_START_LABEL}
+                onPress={() => setDataStartOpen(true)}
+                rightContent={<ValueBadge>{dataStartDateText(dataStartDate)}</ValueBadge>}
+              />
               <SettingsRow
                 label="앱 정보 및 계정"
                 onPress={() => navigation.navigate('SettingsAbout')}
@@ -187,6 +200,7 @@ export function AppSettingsScreen(): React.JSX.Element {
       </ScreenScroll>
 
       {trackingModeOpen && <TrackingModeModal onClose={() => setTrackingModeOpen(false)} />}
+      {dataStartOpen && <DataStartDateModal onClose={() => setDataStartOpen(false)} />}
     </>
   )
 }

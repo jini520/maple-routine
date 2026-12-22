@@ -1,7 +1,7 @@
 // 웹 설정. 행이 부르는 일(로그아웃 · 데이터 삭제 · 스케줄 관리 방법 바꾸기 · 캐릭터 저장)은 앱과 같은 core 가 하고 그쪽 시험이 본다.
 // 여기서는 웹이 정한 것을 본다. 로그인 전 더보기의 톱니, 읽기 전의 캐릭터 수 배지, 창의 `적용` · `저장` 이 바뀐 것이 없을 때 꺼지는지,
 // 테마 칸의 그림 색, 데이터 삭제 창의 처음 상태, 캐릭터 관리 창의 두 열, MVP 등급 묻는 창의 처음 화면, MVP 등급 창의 읽기 상태와
-// 이력 타임라인이다.
+// 이력 타임라인, 기록 시작일의 행과 두 창이다.
 import type { CharacterManageController } from '@maple-routine/core/features/character-manage/use-character-manage'
 import type { MvpAsk } from '@maple-routine/core/features/mvp-grade/ask'
 import type { MvpAskAccount } from '@maple-routine/core/features/mvp-grade/flow-store'
@@ -14,6 +14,7 @@ import { LOADING_FEED } from '../../../features/notices/notice-feed'
 import { AppSettingsBody } from '../../templates/AppSettingsBody'
 import { MoreBody } from '../../templates/MoreBody'
 import { ClearDataModal } from '../AccountConfirms'
+import { DataStartAskModal, DataStartSettingsModal } from '../DataStartDateModals'
 import { CharacterManageModal } from '../CharacterManageModal'
 import { MvpAskModal } from '../MvpAskModal'
 import { MvpGradeEditModal, MvpGradeHistoryModal, MvpGradeListModal } from '../MvpGradeSettingsModals'
@@ -39,6 +40,8 @@ function settings(characterCount: number | null): string {
       trackingLabel="자동"
       themeLabel="라이트"
       version="0.1.0"
+      dataStartLabel="2025년 2월 27일 (목)"
+      onOpenDataStart={noop}
       onOpenAccounts={noop}
       onOpenCharacters={noop}
       onOpenBosses={noop}
@@ -99,6 +102,38 @@ describe('테마 창', () => {
     expect(light).not.toContain('theme-preview-dark')
     expect(dark).toContain('bg-theme-preview-dark-bg')
     expect(dark).not.toContain('theme-preview-light')
+  })
+})
+
+describe('기록 시작일', () => {
+  it('앱 데이터 섹션 맨 위의 행이 지금 시작일을 연도와 함께 보인다', () => {
+    const markup = settings(6)
+    const row = markup.indexOf('기록 시작일')
+
+    expect(row).toBeGreaterThan(markup.indexOf('앱 데이터'))
+    expect(row).toBeLessThan(markup.indexOf('앱 정보 및 계정'))
+    expect(markup.slice(row)).toContain('2025년 2월 27일 (목)')
+  })
+
+  // 고른 날이 지금 시작일과 같으면 바꿀 것이 없다. 스케줄 관리 방법 창과 같다.
+  it('설정 창은 늦추면 숨긴다고 알리고, 고른 날이 지금 시작일이면 적용이 꺼진다', () => {
+    const range = { min: '2025-02-27', max: '2026-09-17' }
+    const markup = html(
+      <DataStartSettingsModal current="2026-09-03" selected="2026-09-03" range={range} onSelect={noop} onApply={async () => {}} onClose={noop} />,
+    )
+
+    expect(markup).toContain('날짜를 늦추면 그 앞에 불러온 기록을 숨겨요. 지우지 않아서 다시 앞당기면 보여요.')
+    expect(markup).toContain('2026년 9월 3일 (목)')
+    expect(buttonTagWith(markup, '적용')).toContain('disabled=""')
+  })
+
+  it('업데이트 뒤 창은 온보딩과 같은 제목 · 설명에 확인 하나다', () => {
+    const markup = html(<DataStartAskModal selected="2025-02-27" range={{ min: '2025-02-27', max: '2026-09-17' }} onSelect={noop} busy={false} onConfirm={noop} />)
+
+    expect(markup).toContain('기록을 시작할 날짜를 골라 주세요')
+    expect(markup).toContain('보스 처치 기록은 최근 2주 치만 불러올 수 있어요.')
+    expect(markup).toContain('>확인<')
+    expect(markup).not.toContain('취소')
   })
 })
 

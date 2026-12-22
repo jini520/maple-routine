@@ -3,6 +3,7 @@ import { useDropEffectStore } from '@maple-routine/core/features/drop-effect/sto
 import { useFigureMotionStore } from '@maple-routine/core/features/figure-motion/store'
 import { startGameData } from '@maple-routine/core/features/game-data/sync'
 import { loadMesoUnits } from '@maple-routine/core/features/input-card/meso-unit'
+import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 import { useOverFrameStore } from '@maple-routine/core/features/over-frame/store'
 import { startQueryRuntime } from '@maple-routine/core/features/query/client'
@@ -114,7 +115,7 @@ export function installPorts(): void {
  * 기다릴 부팅 확인이 없다. 금액 칸마다 고른 단위도 미리 읽는다. 가격 단계가 열릴 때 동기로 읽기 때문이다.
  *
  * 설정 저장소의 값을 든 스토어도 앱의 부팅처럼 여기서 읽는다. 드롭 연출 켜기 · 스케줄 관리 방법 · 오버 프레임 · 대표 캐릭터 모션 ·
- * 메이플 ID 이름이다. 읽지 않으면 새로 열 때마다 스토어의 처음 값(자동 · 켜짐)으로 그려진다. 지난 방문의 데이터 삭제가 실패했으면
+ * 메이플 ID 이름 · 기록 시작일이다. 읽지 않으면 새로 열 때마다 스토어의 처음 값(자동 · 켜짐)으로 그려진다. 지난 방문의 데이터 삭제가 실패했으면
  * 그 토스트도 띄운다. 삭제 뒤 페이지를 새로 읽어 그 자리에서는 알리지 못했기 때문이다.
  */
 export function startWebData(): void {
@@ -126,6 +127,7 @@ export function startWebData(): void {
   void useOverFrameStore.getState().restoreFromStorage()
   void useFigureMotionStore.getState().restoreFromStorage()
   void useMapleIdNamesStore.getState().restoreFromStorage()
+  void useDataStartDateStore.getState().restoreFromStorage()
   void showPendingCacheClearNotice()
 }
 

@@ -36,6 +36,22 @@ const { getMvpOnboardingPending: getMvpOnboardingPendingMock, setMvpOnboardingPe
 jest.mock('../../mvp-grade/onboarding', () => ({ needsMvpOnboarding: jest.fn() }))
 const { needsMvpOnboarding: needsMvpOnboardingMock } = jest.requireMock('../../mvp-grade/onboarding') as Record<string, jest.Mock>
 
+jest.mock('../../../storage/data-start-date', () => ({
+  getDataStartDate: jest.fn(),
+  getDataStartOnboardingPending: jest.fn(),
+  setDataStartOnboardingPending: jest.fn(),
+}))
+const {
+  getDataStartDate: getDataStartDateMock,
+  getDataStartOnboardingPending: getDataStartPendingMock,
+  setDataStartOnboardingPending: setDataStartPendingMock,
+} = jest.requireMock('../../../storage/data-start-date') as Record<string, jest.Mock>
+
+jest.mock('../../data-start-date/store', () => ({
+  useDataStartDateStore: { getState: () => ({ apply: mockApplyDataStart }) },
+}))
+var mockApplyDataStart = jest.fn()
+
 import { queryClient } from '../../query/client'
 import { queryKeys } from '../../query/keys'
 import { useAppEntryStore } from '../store'
@@ -71,6 +87,11 @@ beforeEach(() => {
   getMvpOnboardingPendingMock.mockResolvedValue(false)
   setMvpOnboardingPendingMock.mockResolvedValue(undefined)
   needsMvpOnboardingMock.mockResolvedValue(false)
+  // 다른 기기나 웹에서 이미 고른 사람이 기본이다. 이 단계를 묻는 경우는 값이 없는 경우로 따로 적는다.
+  getDataStartDateMock.mockResolvedValue('2025-05-29')
+  getDataStartPendingMock.mockResolvedValue(false)
+  setDataStartPendingMock.mockResolvedValue(undefined)
+  mockApplyDataStart = jest.fn(async () => undefined)
 })
 
 afterEach(() => {
@@ -275,6 +296,64 @@ describe('MVP 등급 온보딩', () => {
 
     expect(setMvpOnboardingPendingMock).toHaveBeenCalledWith(false)
     expect(useAppEntryStore.getState().stage).toBe('ready')
+  })
+})
+
+/**
+ * 기록 시작일 단계는 온보딩의 마지막이다. MVP 등급 단계 뒤에 서고, MVP 를 건너뛰면 캐릭터 설정 바로 뒤에 선다. 로그인 뒤 받기에서
+ * 서버 값이 온 사람(다른 기기나 웹에서 이미 고른 사람)에게는 묻지 않는다.
+ */
+describe('기록 시작일 온보딩', () => {
+  it('MVP 를 건너뛰고 값이 없으면 캐릭터 설정 뒤 dataStartDate 로 가고 표시를 적는다', async () => {
+    getDataStartDateMock.mockResolvedValue(null)
+
+    await expect(useAppEntryStore.getState().completeCharacterSetup(['ocid-a'])).resolves.toBe('dataStartDate')
+
+    expect(setDataStartPendingMock).toHaveBeenCalledWith(true)
+    expect(useAppEntryStore.getState().stage).toBe('dataStartDate')
+  })
+
+  it('서버 값이 온 사람은 묻지 않고 앞 단계가 앱을 연다', async () => {
+    await expect(useAppEntryStore.getState().completeCharacterSetup(['ocid-a'])).resolves.toBe('ready')
+
+    needsMvpOnboardingMock.mockResolvedValue(true)
+    await useAppEntryStore.getState().completeCharacterSetup(['ocid-a'])
+    // MVP 확인 버튼은 마지막 단계일 때만 `시작하기` 다.
+    expect(useAppEntryStore.getState().asksDataStartDate).toBe(false)
+    await expect(useAppEntryStore.getState().finishMvpOnboarding()).resolves.toBe('ready')
+    expect(setDataStartPendingMock).not.toHaveBeenCalledWith(true)
+  })
+
+  // MVP 등급은 이미 저장했으므로, 이 단계에서 앱이 꺼지면 다시 켤 때 이 단계부터 선다.
+  it('값이 없으면 MVP 확인 뒤 표시를 바꿔 적고 dataStartDate 로 간다', async () => {
+    getDataStartDateMock.mockResolvedValue(null)
+    needsMvpOnboardingMock.mockResolvedValue(true)
+    await useAppEntryStore.getState().completeCharacterSetup(['ocid-a'])
+    expect(useAppEntryStore.getState().asksDataStartDate).toBe(true)
+
+    await expect(useAppEntryStore.getState().finishMvpOnboarding()).resolves.toBe('dataStartDate')
+
+    expect(setDataStartPendingMock).toHaveBeenCalledWith(true)
+    expect(setMvpOnboardingPendingMock).toHaveBeenLastCalledWith(false)
+    expect(useAppEntryStore.getState().stage).toBe('dataStartDate')
+  })
+
+  it('고른 날을 적고 표시를 지운 뒤 앱을 연다', async () => {
+    useAppEntryStore.setState({ stage: 'dataStartDate' })
+
+    await useAppEntryStore.getState().finishDataStartOnboarding('2026-11-24')
+
+    expect(mockApplyDataStart).toHaveBeenCalledWith('2026-11-24', expect.any(Date))
+    expect(setDataStartPendingMock).toHaveBeenCalledWith(false)
+    expect(useAppEntryStore.getState().stage).toBe('ready')
+  })
+
+  it('이 단계에서 꺼졌으면 이 단계로 이어간다', async () => {
+    getDataStartPendingMock.mockResolvedValue(true)
+
+    await useAppEntryStore.getState().resolveFromStorage()
+
+    expect(useAppEntryStore.getState()).toMatchObject({ stage: 'dataStartDate', resumeTo: 'dataStartDate' })
   })
 })
 

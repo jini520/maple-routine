@@ -10,8 +10,10 @@ jest.mock('../../../storage/api-key', () => ({ getAuthConfig: jest.fn() }))
 jest.mock('../../../storage/boss-profit', () => ({
   getUndatedBossProfitRecords: jest.fn(),
   setBossProfitDefeatedOn: jest.fn(),
+  clearAutoBossProfitDefeatDatesOn: jest.fn(),
   getBossProfitRecordsRevision: jest.fn(() => 0),
 }))
+jest.mock('../../../storage/data-start-date', () => ({ getDataStartDate: jest.fn() }))
 jest.mock('../../../storage/schedule-probe-ledger', () => ({
   getScheduleProbeLedger: jest.fn(),
   markScheduleProbeUnavailable: jest.fn(),
@@ -33,14 +35,16 @@ jest.mock('../../../storage/record-revision-batch', () => ({
 var mockBatchDepth = 0
 
 import { NexonBadRequestError } from '../../../nexon/errors'
-import { resolveDefeatDates, resolveDefeatedOn } from '../defeat-dates'
+import { redigDefeatDatesAfterEarlierStart, resolveDefeatDates, resolveDefeatedOn } from '../defeat-dates'
 
 const { getAuthConfig: getAuthConfigMock } = jest.requireMock('../../../storage/api-key') as Record<string, jest.Mock>
 const {
   getUndatedBossProfitRecords: getUndatedMock,
   setBossProfitDefeatedOn: setDefeatedOnMock,
   getBossProfitRecordsRevision: recordsRevisionMock,
+  clearAutoBossProfitDefeatDatesOn: clearDatesMock,
 } = jest.requireMock('../../../storage/boss-profit') as Record<string, jest.Mock>
+const { getDataStartDate: dataStartMock } = jest.requireMock('../../../storage/data-start-date') as Record<string, jest.Mock>
 const {
   getScheduleProbeLedger: getLedgerMock,
   recordScheduleProbe: recordProbeMock,
@@ -65,6 +69,8 @@ beforeEach(() => {
   refreshSettlementMock.mockReset().mockResolvedValue(undefined)
   settlingYesterdayMock.mockReset().mockResolvedValue(null)
   recordsRevisionMock.mockReset().mockReturnValue(0)
+  clearDatesMock.mockReset().mockResolvedValue(undefined)
+  dataStartMock.mockReset().mockResolvedValue(null)
 })
 
 function observed(entries: Record<string, string[]>): Map<string, ReadonlySet<string>> {
@@ -937,5 +943,40 @@ describe('결산 여부도 갱신한다', () => {
     await resolveDefeatDates(['ocid-1'], NOW)
 
     expect(refreshSettlementMock).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * 지금은 2026-08-24(월)이고 창은 08-11 ~ 08-23 이다. 시작일 2026-08-21(금)의 시작 주 목요일은 08-20 이라 스케줄러 하한이 08-20 으로
+ * 올라간다. 그 앞에 잡은 그 달의 월간 보스는 그 목요일의 첫 응답에 이미 완료로 나와, 조회할 수 있는 가장 빠른 날인 08-20 으로 적는다.
+ */
+describe('기록 시작일', () => {
+  const 미확정_검마 = { ...미확정_스우, bossKey: 'black_mage', boss: '검은 마법사', cycle: 'monthly' as const, periodKey: '2026-08' }
+
+  it('시작 주 목요일부터 묻고, 그 앞에 잡은 그 달의 월간 보스는 그 목요일에 잡은 것으로 적는다', async () => {
+    dataStartMock.mockResolvedValue('2026-08-21')
+    getUndatedMock.mockResolvedValue([미확정_검마])
+    fetchStateMock.mockResolvedValue(schedulerState([{ bossKey: 'black_mage', apiName: '검은 마법사', difficulty: 'hard' }]))
+
+    await resolveDefeatDates(['ocid-1'], NOW)
+
+    const asked = fetchStateMock.mock.calls.map(([, , , dateKey]) => dateKey).sort()
+    expect(asked).toEqual(['2026-08-20', '2026-08-21', '2026-08-22', '2026-08-23'])
+    expect(setDefeatedOnMock).toHaveBeenCalledWith(미확정_검마, '2026-08-20')
+  })
+
+  // 옛 목요일로 적힌 월간 보스는 실제로는 그보다 앞에 잡았을 수 있다. 처치 날짜 찾기는 틀린 날짜를 만들지 않아, 그날 잡은 기록은 같은 날로 다시 적힌다.
+  it('시작일을 앞당겨 하한이 옛 시작 주 목요일보다 이르면 그 날로 적힌 자동 기록의 날짜를 비운다', async () => {
+    await redigDefeatDatesAfterEarlierStart('2026-08-21', '2026-08-12', NOW)
+
+    expect(clearDatesMock).toHaveBeenCalledWith('2026-08-20')
+  })
+
+  it('늦추거나 하한이 그대로면 아무 날짜도 비우지 않는다', async () => {
+    await redigDefeatDatesAfterEarlierStart('2026-08-12', '2026-08-21', NOW)
+    // 옛 시작 주 목요일 07-30 은 창 밖이라 앞당겨도 하한이 08-11 그대로다.
+    await redigDefeatDatesAfterEarlierStart('2026-08-01', '2025-12-01', NOW)
+
+    expect(clearDatesMock).not.toHaveBeenCalled()
   })
 })

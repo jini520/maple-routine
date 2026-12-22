@@ -18,6 +18,7 @@ import { useBossProfitCalculatorStore } from '../boss-profit-calculator/store'
 import { useBossSchedulerStore } from '../boss-scheduler/store'
 import { useCharacterSelectionStore } from '../character-selection/store'
 import { useContentSchedulerStore } from '../content-scheduler/store'
+import { useDataStartDateStore } from '../data-start-date/store'
 import { useFigureMotionStore } from '../figure-motion/store'
 import { requestNotificationReconcile } from '../local-notifications/run'
 import { useMapleIdNamesStore } from '../maple-id/names'
@@ -71,6 +72,7 @@ export function refreshAfterServerSync(tables: ReadonlySet<ServerSyncTable>): vo
   if (has('accountSettings')) {
     void useTrackingModeStore.getState().restoreFromStorage().catch(ignore)
     void useQuickLinksStore.getState().restoreFromStorage().catch(ignore)
+    void useDataStartDateStore.getState().restoreFromStorage().catch(ignore)
   }
   if (has('accountSettings', 'bottomBarSubPageOrders')) void useBarOrderStore.getState().restoreFromStorage().catch(ignore)
   if (has('partyAppointments')) {

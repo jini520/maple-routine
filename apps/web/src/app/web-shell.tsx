@@ -24,6 +24,7 @@ import { AccountDeletionHost, ApiKeyNoticeHost, DevelopmentStageKeyHost, Unsynce
 import { SignInHost } from './auth/sign-in-host'
 import { SignInPullHost } from './auth/sign-in-pull-host'
 import { InventoryHost } from './inventory/inventory-host'
+import { DataStartDateHost } from './data-start-date/data-start-date-host'
 import { MvpGradeHost } from './mvp-grade/mvp-grade-host'
 import { OnboardingHost } from './onboarding/onboarding-host'
 import { TaskHost } from './resumable-task/task-host'
@@ -217,6 +218,8 @@ function SessionLayer(props: ShellLayersProps) {
       {/* 모달이 아닌 떠 있는 창이라 맨 앞에 둔다. 아래 창들은 모달이라 그 위에 선다. */}
       {isReady ? <InventoryHost /> : null}
       <MvpGradeHost />
+      {/* 업데이트한 브라우저에 한 번 기록 시작일을 묻는 창. MVP 등급 창이 닫힌 뒤에 선다. */}
+      <DataStartDateHost />
       <TaskHost />
       <ApiKeyNoticeHost />
       <AccountManageRequestRoute />

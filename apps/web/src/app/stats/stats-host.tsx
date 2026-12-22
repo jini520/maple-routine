@@ -1,7 +1,14 @@
 'use client'
 
 import { useLedgerDays } from '@maple-routine/core/features/cashbook/ledger-query'
-import { apiWindowRange, floorMonthKey, floorWeekStartKey, historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import {
+  apiWindowRange,
+  historyFloorDateKey,
+  startWeekFloorDateKey,
+  startWeekFloorMonthKey,
+  startWeekFloorWeekKey,
+} from '@maple-routine/core/features/cashbook/range'
+import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { LedgerDataProvider } from '@maple-routine/core/features/ledger/LedgerDataProvider'
 import { useLedgerData } from '@maple-routine/core/features/ledger/useLedgerData'
@@ -55,6 +62,9 @@ function StatsContent() {
   const todayDateKey = getCurrentKstDateKey(now)
   const todayMonthKey = monthKeyOf(todayDateKey)
   const floorDateKey = historyFloorDateKey(todayDateKey)
+  // 기록 시작일이 든 리셋 주의 목요일이 보이는 가장 이른 날이다. 그 앞의 보스 기록은 숨어서 보일 것이 없다.
+  const dataStartDate = useDataStartDateStore((state) => state.startDateKey)
+  const earliestDateKey = startWeekFloorDateKey(todayDateKey, dataStartDate)
   const ledger = useLedgerData()
   const fetchedAt = useRealtimeFetchedAt()
 
@@ -110,7 +120,10 @@ function StatsContent() {
 
   const label = formatBossProfitPeriodLabel(cycle, periodKey, now)
   const isLatest = isLatestPeriod(cycle, periodKey, now)
-  const isEarliest = cycle === 'weekly' ? periodKey <= floorWeekStartKey(todayMonthKey) : periodKey <= floorMonthKey(todayMonthKey)
+  const isEarliest =
+    cycle === 'weekly'
+      ? periodKey <= startWeekFloorWeekKey(todayMonthKey, dataStartDate)
+      : periodKey <= startWeekFloorMonthKey(todayMonthKey, dataStartDate)
   const unit = cycle === 'weekly' ? '주' : '달'
 
   function selectCycle(next: BossCycle): void {
@@ -155,8 +168,9 @@ function StatsContent() {
                   days={days}
                   cycle={cycle}
                   periodKey={periodKey}
-                  startDateKey={cumulativeStart}
-                  earliest={floorDateKey}
+                  // 기억한 날이 보이는 가장 이른 날보다 이르면 그 날부터 보인다. 기억한 값은 그대로 두어 시작일을 앞당기면 돌아온다.
+                  startDateKey={cumulativeStart !== null && cumulativeStart < earliestDateKey ? earliestDateKey : cumulativeStart}
+                  earliest={earliestDateKey}
                   latest={todayDateKey}
                   onChangeStart={changeCumulativeStart}
                 />

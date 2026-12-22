@@ -9,6 +9,8 @@ jest.mock('../../../storage/boss-profit', () => ({
   getWeeklyPeriodKeysWithRecords: jest.fn(),
 }))
 const { getBossProfitRecords, getWeeklyPeriodKeysWithRecords } = jest.requireMock('../../../storage/boss-profit') as Record<string, jest.Mock>
+jest.mock('../../../storage/data-start-date', () => ({ getStartWeekKey: jest.fn() }))
+const { getStartWeekKey } = jest.requireMock('../../../storage/data-start-date') as Record<string, jest.Mock>
 
 const { loadWeekCrystalMeso } = require('../week-crystal') as typeof import('../week-crystal')
 
@@ -41,6 +43,10 @@ beforeEach(() => {
   getWeeklyPeriodKeysWithRecords.mockReset().mockResolvedValue(['2026-11-19'])
 })
 
+beforeEach(() => {
+  getStartWeekKey.mockReset().mockResolvedValue(null)
+})
+
 describe('loadWeekCrystalMeso', () => {
   it('시트 날짜가 든 주의 주간 보스와 그 주에 잡은 월간 보스의 결정석 몫을 더한다', async () => {
     getBossProfitRecords.mockResolvedValue([
@@ -51,7 +57,7 @@ describe('loadWeekCrystalMeso', () => {
     ])
 
     await expect(loadWeekCrystalMeso('ocid-1', '2026-11-22', NOW)).resolves.toBe(2_300_000_000)
-    expect(getBossProfitRecords).toHaveBeenCalledWith(['ocid-1'], ['2026-11-19', '2026-11'])
+    expect(getBossProfitRecords).toHaveBeenCalledWith(['ocid-1'], ['2026-11-19', '2026-11'], null)
   })
 
   // 11-26 주는 11월과 12월에 걸친다. 두 달의 월간 기록을 함께 본다.
@@ -59,6 +65,17 @@ describe('loadWeekCrystalMeso', () => {
     getBossProfitRecords.mockResolvedValue([])
 
     await expect(loadWeekCrystalMeso('ocid-1', '2026-11-30', NOW)).resolves.toBe(0)
-    expect(getBossProfitRecords).toHaveBeenCalledWith(['ocid-1'], ['2026-11-26', '2026-11', '2026-12'])
+    expect(getBossProfitRecords).toHaveBeenCalledWith(['ocid-1'], ['2026-11-26', '2026-11', '2026-12'], null)
+  })
+
+  // 보스 수익 주간 탭과 같은 값이어야 한다. 그 탭은 시작 주 목요일 앞에 잡은 그 달의 월간 보스를 그 목요일의 주에 세운다.
+  it('보스 수익 화면처럼 시작 주 목요일을 주어 읽는다', async () => {
+    getStartWeekKey.mockResolvedValue('2026-11-19')
+    getBossProfitRecords.mockResolvedValue([])
+
+    await loadWeekCrystalMeso('ocid-1', '2026-11-22', NOW)
+
+    expect(getBossProfitRecords).toHaveBeenCalledWith(['ocid-1'], ['2026-11-19', '2026-11'], '2026-11-19')
+    expect(getWeeklyPeriodKeysWithRecords).toHaveBeenCalledWith(['ocid-1'], '2026-11', '2026-11-19')
   })
 })

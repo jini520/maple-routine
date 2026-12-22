@@ -17,11 +17,13 @@ function SettingsSection({ title, children }: { readonly title: string; readonly
 
 /**
  * 설정 페이지의 본문. 제목 줄(← · `설정` · 물음표) 아래 592 두 열이다. 왼쪽은 `계정 · 캐릭터 · 보스` · `스케줄`, 오른쪽은 `테마` ·
- * `MVP 등급` · `앱 데이터` 카드다. 앱 설정의 `알림` · `글자 크기` · `하단 탭 순서` 는 앱 기기에만 있는 행이라 두지 않는다.
+ * `MVP 등급` · `앱 데이터` 카드다. 앱 설정의 `알림` · `글자 크기` · `하단 탭 순서` 는 앱 기기에만 있는 행이라 두지 않는다. `앱 데이터` 의
+ * 맨 위는 `기록 시작일` 이다.
  *
  * @param characterCount 추적 캐릭터 수. 읽기 전이면 `null` 이고 배지를 그리지 않는다. 0개가 아니기 때문이다
+ * @param dataStartLabel 지금 기록 시작일의 글자. 연도까지 적는다
  * @example
- * <AppSettingsBody faq={faq} characterCount={6} trackingLabel="자동" themeLabel="라이트" version="0.1.0" onOpenAccounts={…} onOpenCharacters={…} onOpenBosses={…} onOpenTrackingMode={…} onOpenTheme={…} onOpenMvpGrade={…} onOpenAbout={…} />
+ * <AppSettingsBody faq={faq} characterCount={6} trackingLabel="자동" themeLabel="라이트" version="0.1.0" dataStartLabel="2025년 2월 27일 (목)" onOpenDataStart={…} onOpenAccounts={…} onOpenCharacters={…} onOpenBosses={…} onOpenTrackingMode={…} onOpenTheme={…} onOpenMvpGrade={…} onOpenAbout={…} />
  */
 export function AppSettingsBody({
   faq,
@@ -29,6 +31,8 @@ export function AppSettingsBody({
   trackingLabel,
   themeLabel,
   version,
+  dataStartLabel,
+  onOpenDataStart,
   onOpenAccounts,
   onOpenCharacters,
   onOpenBosses,
@@ -42,6 +46,8 @@ export function AppSettingsBody({
   readonly trackingLabel: string
   readonly themeLabel: string
   readonly version: string
+  readonly dataStartLabel: string
+  readonly onOpenDataStart: () => void
   readonly onOpenAccounts: () => void
   readonly onOpenCharacters: () => void
   readonly onOpenBosses: () => void
@@ -77,6 +83,7 @@ export function AppSettingsBody({
             <SettingsRow label="MVP 등급" kind="chevron" onClick={onOpenMvpGrade} />
           </SettingsSection>
           <SettingsSection title="앱 데이터">
+            <SettingsRow label="기록 시작일" kind="chevron" value={dataStartLabel} onClick={onOpenDataStart} />
             <SettingsRow label="앱 정보 및 계정" kind="chevron" summary={version} onClick={onOpenAbout} />
           </SettingsSection>
         </div>

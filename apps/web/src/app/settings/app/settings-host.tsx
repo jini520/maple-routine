@@ -3,6 +3,10 @@
 import { PRIVACY_URL } from '@maple-routine/core/constants/links'
 import { useAccountManageOpenStore, type AccountManageOpenRequest } from '@maple-routine/core/features/account-manage/open-request'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
+import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { useDataStartChoice } from '@maple-routine/core/features/data-start-date/choice'
+import { dataStartDateText } from '@maple-routine/core/features/data-start-date/copy'
+import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useOverFrameStore } from '@maple-routine/core/features/over-frame/store'
 import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
@@ -17,6 +21,7 @@ import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { TRACKING_MODE_LABELS, TRACKING_MODE_SEED_FAILED_TOAST } from '@maple-routine/core/features/tracking-mode/copy'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { formatAppVersion } from '@maple-routine/core/lib/app-version'
+import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { CacheDataSelection } from '@maple-routine/core/storage/cache-data'
 import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
 import { useRouter } from 'next/navigation'
@@ -24,6 +29,7 @@ import { useEffect, useState } from 'react'
 
 import { AboutModal } from '../../../components/organisms/AboutModal'
 import { ClearDataModal, DeleteAccountConfirm, SignOutConfirm } from '../../../components/organisms/AccountConfirms'
+import { DataStartSettingsModal } from '../../../components/organisms/DataStartDateModals'
 import { ThemeModal, WEB_THEME_LABELS, type ThemeChoice } from '../../../components/organisms/ThemeModal'
 import { TrackingModeModal } from '../../../components/organisms/TrackingModeModal'
 import { AppSettingsBody } from '../../../components/templates/AppSettingsBody'
@@ -41,6 +47,7 @@ type SettingsWindow =
   | 'accounts'
   | 'theme'
   | 'trackingMode'
+  | 'dataStart'
   | 'mvpGrade'
   | 'about'
   | 'signOut'
@@ -55,7 +62,7 @@ function windowOfHash(hash: string): SettingsWindow | null {
 }
 
 /**
- * 설정 페이지의 배선. 행마다의 지금 값(추적 캐릭터 수 · 스케줄 관리 방법 · 문서의 테마 · 웹 버전)을 읽고 설정의 창을 연다.
+ * 설정 페이지의 배선. 행마다의 지금 값(추적 캐릭터 수 · 스케줄 관리 방법 · 문서의 테마 · 기록 시작일 · 웹 버전)을 읽고 설정의 창을 연다.
  *
  * 로그아웃 · 계정 삭제 · 데이터 삭제는 앱과 같은 core 함수를 부른다. 로그아웃하면 로그인해야 여는 이 주소에서 셸이 비로그인 홈으로
  * 보내고 로그인 창을 연다.
@@ -71,6 +78,8 @@ export function SettingsHost() {
   const overFrame = useOverFrameStore((state) => state.enabled)
   const setOverFrame = useOverFrameStore((state) => state.setEnabled)
   const theme = useDocumentTheme()
+  // 값이 없는 브라우저는 18개월 하한부터 받으므로 하한을 보인다.
+  const dataStartDate = useDataStartDateStore((state) => state.startDateKey) ?? historyFloorDateKey(getCurrentKstDateKey(new Date()))
   // 웹은 OTA 가 없어 늘 이 번들의 버전이다. 포트를 거치지 않는 것은 HTML 을 굽는 동안에는 포트가 꽂히지 않아서다.
   const version = formatAppVersion(webAppInfoPort.version())
   const [open, setOpen] = useState<SettingsWindow | null>(null)
@@ -126,6 +135,15 @@ export function SettingsHost() {
     if (failed) useToastStore.getState().showError(TRACKING_MODE_SEED_FAILED_TOAST)
   }
 
+  async function applyDataStart(next: string): Promise<void> {
+    try {
+      await useDataStartDateStore.getState().apply(next, new Date())
+      close()
+    } catch {
+      useToastStore.getState().showError('저장하지 못했습니다')
+    }
+  }
+
   function signOut(): void {
     setBusy(true)
     void useAuthStore.getState().signOut()
@@ -159,6 +177,8 @@ export function SettingsHost() {
         trackingLabel={TRACKING_MODE_LABELS[mode]}
         themeLabel={WEB_THEME_LABELS[theme]}
         version={version}
+        dataStartLabel={dataStartDateText(dataStartDate)}
+        onOpenDataStart={() => setOpen('dataStart')}
         onOpenCharacters={() => setOpen('characters')}
         onOpenAccounts={() => setOpen('accounts')}
         onOpenBosses={() => router.push('/boss')}
@@ -173,6 +193,7 @@ export function SettingsHost() {
       {shown === 'mvpGrade' ? <MvpGradeSettingsHost onClose={close} /> : null}
       {shown === 'theme' ? <ThemeModal current={theme} overFrame={overFrame} onApply={applyTheme} onClose={close} /> : null}
       {shown === 'trackingMode' ? <TrackingModeModal mode={mode} onApply={applyTrackingMode} onClose={close} /> : null}
+      {shown === 'dataStart' ? <DataStartWindow current={dataStartDate} onApply={applyDataStart} onClose={close} /> : null}
       {shown === 'about' ? (
         <AboutModal
           version={version}
@@ -193,6 +214,29 @@ export function SettingsHost() {
 }
 
 /** 맡긴 요청마다 다른 열쇠. 맡긴 것이 없으면 `none` 이다 */
+/** 기록 시작일 창. 열 때 지금 시작일로 고르기를 시작하게 설정 배선에서 뗐다 */
+function DataStartWindow({
+  current,
+  onApply,
+  onClose,
+}: {
+  readonly current: string
+  readonly onApply: (dateKey: string) => Promise<void>
+  readonly onClose: () => void
+}) {
+  const choice = useDataStartChoice(current)
+  return (
+    <DataStartSettingsModal
+      current={current}
+      selected={choice.selected}
+      range={choice.range}
+      onSelect={choice.setSelected}
+      onApply={onApply}
+      onClose={onClose}
+    />
+  )
+}
+
 function requestKeyOf(request: AccountManageOpenRequest | null): string {
   if (request === null) return 'none'
   return `${request.accountKey ?? 'list'}:${request.openKeySheet ? 'key' : 'view'}`

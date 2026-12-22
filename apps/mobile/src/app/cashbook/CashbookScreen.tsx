@@ -59,7 +59,7 @@ import type { IncomeCategoryKey } from '@maple-routine/core/lib/cashbook/categor
 import type { TabParamList } from '../../navigation/routes'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { WEEKDAY_LABELS_RESET, formatDayLabel, monthIncomeMax, monthKeyOf, periodTotals } from '@maple-routine/core/lib/calendar'
-import { apiWindowRange, historyFloorDateKey, monthWindow } from '@maple-routine/core/features/cashbook/range'
+import { apiWindowRange, monthWindow } from '@maple-routine/core/features/cashbook/range'
 import { enhancedItemIconOf, recordIconOf } from '@maple-routine/core/features/cashbook/row-icon'
 import { loadSheetAccounts, type SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
 import { removeManualRecord, saveIncomeRecord, saveIncomeRecords, saveRecordEdit, saveSpendRecord } from '@maple-routine/core/features/cashbook/record-actions'
@@ -752,6 +752,8 @@ export function CashbookScreen(): React.JSX.Element {
   // 보는 기간과 고른 날. 축 둘(주간 · 월간)과 이동 규칙은 웹 페이지와 함께 쓴다.
   const period = useCashbookPeriod(now)
   const { isWeekly, selectedDateKey, todayDateKey, todayMonthKey, weeks, heatMonthKey, heatWeeks } = period
+  // 시작 주 목요일과 기록 시작일 사이의 날은 보스 기록만 보인다. 손으로 적는 기록은 시작일부터라 새 기록은 시작일로 연다.
+  const newEntryDateKey = selectedDateKey < period.entryFloorDateKey ? period.entryFloorDateKey : selectedDateKey
   const navigation = useScreenNavigation()
   /**
    * today 빠른 이동의 가계부 분류 칸이 보낸 분류. 있으면 그 분류의 새 수입 폼을 연 채로 그린다. 이 화면은 today 에서
@@ -1116,6 +1118,7 @@ export function CashbookScreen(): React.JSX.Element {
             weekdayLabels={isWeekly ? WEEKDAY_LABELS_RESET : undefined}
             // 열지도 기준은 화면이 낸다(`heatWeeks`).
             incomeMax={monthIncomeMax(heatWeeks, shownAmounts)}
+            earliestDateKey={period.earliestDateKey}
             onSelectDate={selectDate}
           />
 
@@ -1211,9 +1214,9 @@ export function CashbookScreen(): React.JSX.Element {
           loadHuntCoreStorage={loadHuntCoreStorage}
           loadHuntFragmentFloor={loadHuntFragmentFloor}
           loadHuntCoreFloors={loadHuntCoreFloors}
-          dateKey={typeof sheet === 'object' ? sheet.record.earnedOn : selectedDateKey}
+          dateKey={typeof sheet === 'object' ? sheet.record.earnedOn : newEntryDateKey}
           todayDateKey={todayDateKey}
-          earliestDateKey={historyFloorDateKey(todayDateKey)}
+          earliestDateKey={period.entryFloorDateKey}
           editing={typeof sheet === 'object' ? sheet.record : undefined}
           startCategory={startCategory}
           onSave={
@@ -1229,9 +1232,9 @@ export function CashbookScreen(): React.JSX.Element {
         <SpendSheet
           characters={characters}
           accounts={accounts}
-          dateKey={typeof sheet === 'object' ? spendViewOf(sheet).spentOn : selectedDateKey}
+          dateKey={typeof sheet === 'object' ? spendViewOf(sheet).spentOn : newEntryDateKey}
           todayDateKey={todayDateKey}
-          earliestDateKey={historyFloorDateKey(todayDateKey)}
+          earliestDateKey={period.entryFloorDateKey}
           lastPointRate={lastPointRate}
           lastBossIncomeTransfers={lastBossIncomeTransfers}
           lastEpicDungeonRewards={lastEpicDungeonRewards}

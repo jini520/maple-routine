@@ -9,7 +9,8 @@ import { useState } from 'react'
 import { netProceedsMeso } from '../../lib/cashbook/item-split'
 import { mesoValueOf } from '../../lib/meso-input/meso-pad'
 import { SOL_ERDA_FRAGMENT_ITEM_KEY } from '../../storage/inventory'
-import { historyFloorDateKey } from '../cashbook/range'
+import { dataStartFloorDateKey } from '../cashbook/range'
+import { useDataStartDateStore } from '../data-start-date/store'
 import type { IncomeDraft } from '../cashbook/records'
 import { useSaleFeeChoice } from '../cashbook/sale-fee-choice'
 import type { InventoryCell } from './cells'
@@ -32,6 +33,7 @@ export function useInventorySaleForm(cell: InventoryItemCell, todayDateKey: stri
   const [memo, setMemo] = useState('')
   // 그 메이플 ID · 월드의 캐릭터 하나로 등급을 찾는다. 등급은 메이플 ID 단위라 어느 캐릭터든 같다.
   const fee = useSaleFeeChoice(undefined, cell.faceOcid, dateKey)
+  const startDateKey = useDataStartDateStore((state) => state.startDateKey)
 
   const quantity = equipment ? 1 : mesoValueOf(quantityText)
   const gross = equipment ? mesoValueOf(priceText) : mesoValueOf(priceText) * quantity
@@ -74,8 +76,8 @@ export function useInventorySaleForm(cell: InventoryItemCell, todayDateKey: stri
     countLabel: fragment ? '개수' : '수량',
     dateKey,
     setDateKey,
-    /** 판 날짜로 고를 수 있는 가장 이른 날 */
-    floorDateKey: historyFloorDateKey(todayDateKey),
+    /** 판 날짜로 고를 수 있는 가장 이른 날. 손으로 적는 기록은 기록 시작일 앞에 놓지 않는다 */
+    floorDateKey: dataStartFloorDateKey(todayDateKey, startDateKey),
     priceText,
     setPriceText,
     quantityText,

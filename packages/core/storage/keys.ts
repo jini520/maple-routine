@@ -121,6 +121,10 @@ export const STORAGE_KEYS = {
   //
   // 데이터 삭제 그룹에 넣지 말 것. 재조회로 복구되지 않는, 사용자가 고른 값이다.
   statsCumulativeStartDate: 'statsCumulativeStartDate',
+  // 넥슨 Open API 의 기록을 불러오기 시작하는 날(KST `YYYY-MM-DD`). 없으면 18개월 하한부터 받고 아무것도 숨기지 않는다.
+  //
+  // 데이터 삭제 그룹에 넣지 말 것. 사용자가 고른 값이고, 지우면 숨겼던 기록이 다시 보인다.
+  dataStartDate: 'dataStartDate',
   // today 빠른 이동 구성(JSON `{ rowCount, keys }`). 사용자가 고른 것이라 데이터 삭제 그룹에 넣지 말 것.
   quickLinks: 'quickLinks',
   // 대표 캐릭터가 할 행동 · 표정(JSON `{ [ocid]: { actions, emotions, durationMs, restsBetweenActions } }`). 사용자가 고른 것이라 데이터 삭제 그룹에 넣지 말 것.
@@ -140,6 +144,9 @@ export const STORAGE_KEYS = {
   // 캐릭터 설정을 마치고 온보딩 MVP 등급 화면에 들어갔다는 표시. 시작하기를 마치면 지운다. 등급 이력이 없는 것만으로는
   // 온보딩 중인 사용자와 업데이트한 기존 사용자를 못 가른다.
   mvpOnboardingPending: 'mvpOnboardingPending',
+  // 온보딩 기록 시작일 화면에 들어갔다는 표시. 시작하기를 마치면 지운다. 시작일이 없는 것만으로는 온보딩 중인 사용자와
+  // 업데이트한 기존 사용자를 못 가른다.
+  dataStartOnboardingPending: 'dataStartOnboardingPending',
   // 끝나지 않은 작업 표시. 지워지면 반쯤 바뀐 기록이 그대로 굳는다. 데이터 삭제 그룹에 넣지 말 것.
   pendingTasks: 'pendingTasks',
   // 파티 약속 목록(JSON). 사용자가 적은 것이라 아무도 되살려 주지 않는다. 데이터 삭제 그룹에 넣지 말 것.
