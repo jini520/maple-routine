@@ -35,7 +35,7 @@ core 소스(`packages/core/`)
 | `app/inventory/InventorySaleSheet.tsx` | 넣은 아이템 · 기타 조각 판매 시트와 아이템 블록(`InventoryItemBlock`, 거래 내역 상세 시트와 같이 쓰는 `ItemBlock`). 메모 칸은 `components/molecules/MemoField/` 다 |
 | `app/inventory/InventoryEditSheet.tsx` | 남은 개수를 고치는 시트 |
 | `app/inventory/InventoryAddSheet.tsx` | 아이템 넣기 시트. 아이템 칸은 입력 카드 안 목록에서 고른다 |
-| `app/inventory/HuntSaleSheet.tsx` | 사냥 조각 · 코어 판매. 가계부 `IncomeSheet` 를 `사냥 전리품 판매` 의 그 아이템 칸(`조각` · `코어`)으로 바로 연다 |
+| `app/inventory/HuntSaleSheet.tsx` | 사냥 조각 · 코어 판매. 가계부 `IncomeSheet` 를 `사냥 전리품 판매` 의 그 아이템 칸(`조각` · `코어`)으로 바로 열고, 캐릭터는 그 칸의 메이플 ID · 월드 캐릭터만 넘긴다 |
 | `app/inventory/InventoryAddFab.tsx` | 넣기 시트를 여는 떠 있는 버튼 |
 | `app/inventory/InventoryTabs.tsx` | 판 위에 같은 폭으로 늘어선 탭. 고른 탭은 판과 같은 `surface`, 나머지는 `surface-2` 다 |
 | `navigation/routes.ts` | 인벤토리 화면의 주소(`/inventory`) |
@@ -47,7 +47,7 @@ core 소스(`packages/core/`)
 | `app/site-top-bar.tsx` · `app/inventory/account-actions.tsx` | 상단 바 오른쪽 끝의 대표 캐릭터 얼굴 |
 | `components/atoms/InventoryButton.tsx` | 오른쪽 아래에 떠 있는 가방 단추. 창이 열려 있으면 켜진 모양이다 |
 | `features/inventory/window-store.ts` · `window-place.ts` | 창이 열렸는지 · 접혔는지 · 옮긴 자리, 가방 단추가 가계부의 ＋ 위로 올라갔는지와, 화면 안에 가둔 창의 자리. 화면 크기는 `lib/use-viewport-size.ts` 가 읽는다 |
-| `app/inventory/inventory-host.tsx` | 가방 단추와 창의 배선. 칸을 읽고 칸 메뉴와 판매 · 수정 · 넣기 · 삭제 창을 연다. 로그인한 셸(`SessionLayer`)에 선다 |
+| `app/inventory/inventory-host.tsx` | 가방 단추와 창의 배선. 칸을 읽고 칸 메뉴와 판매 · 수정 · 넣기 · 삭제 창을 연다. 사냥 조각 · 코어 판매 창에는 그 칸의 메이플 ID · 월드 캐릭터만 넘긴다. 로그인한 셸(`SessionLayer`)에 선다 |
 | `components/organisms/InventoryWindow.tsx` | 떠 있는 창. 끄는 머리 · 종류 탭 · 다섯 칸 판 · `＋ 아이템 넣기` |
 | `components/organisms/InventoryCellMenu.tsx` | 칸 아래에 붙는 메뉴. 배선과 화면 캔버스가 같은 메뉴를 그리도록 따로 둔다 |
 | `components/molecules/InventoryCell.tsx` · `InventoryKindTabs.tsx` | 칸 · 빈 칸과 종류 탭 |
