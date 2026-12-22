@@ -282,6 +282,25 @@ export async function saveEnhancementCorrection(id: string, correctedCostMeso: n
   bumpRevision()
 }
 
+/** 월드 리프한 캐릭터의 강화 합계를 새 ocid 로 옮긴다. 월드는 그대로 둔다. 새 캐릭터에 같은 합계가 있으면 새 것을 둔다. */
+export async function moveEnhancementTotalsToOcid(fromOcid: string, toOcid: string): Promise<void> {
+  const db = await getBossProfitDb()
+  const { values } = await db.query('SELECT 1 FROM enhancement_totals WHERE ocid = ? LIMIT 1', [fromOcid])
+  if ((values ?? []).length === 0) return
+  await inTransaction(db, async () => {
+    await db.run(
+      `UPDATE enhancement_totals SET ocid = ?
+        WHERE ocid = ? AND NOT EXISTS (
+          SELECT 1 FROM enhancement_totals mine
+           WHERE mine.ocid = ? AND mine.history_date = enhancement_totals.history_date
+             AND mine.category = enhancement_totals.category AND mine.item_name = enhancement_totals.item_name)`,
+      [toOcid, fromOcid, toOcid],
+    )
+    await db.run('DELETE FROM enhancement_totals WHERE ocid = ?', [fromOcid])
+  })
+  bumpRevision()
+}
+
 /**
  * 리프 전 기간에 적힌 그 캐릭터의 스타포스 줄의 월드. 같은 기간의 큐브 · 잠재 · 소울 줄에 같은 월드를 적는다. 날짜가 가까운 줄이
  * 먼저다. 없으면 `null`.

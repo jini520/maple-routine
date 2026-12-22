@@ -1,8 +1,9 @@
 // 월드 리프로 이어진 옛 ocid 의 기록을 새 ocid 로 옮기는 회차. 기록마다 옮기는 규칙은 저장소 테스트가 보고, 여기서는 연결마다
-// 열한 기록과 앞 연결을 다 부르는지와 실패가 서로를 막지 않는지를 본다.
+// 열두 기록과 앞 연결을 다 부르는지와 실패가 서로를 막지 않는지를 본다.
 
 jest.mock('../../../storage/character-world-leaps', () => ({ getCharacterWorldLeaps: jest.fn(), moveWorldLeapsToOcid: jest.fn() }))
 jest.mock('../../../storage/boss-profit', () => ({ moveBossRecordsToOcid: jest.fn() }))
+jest.mock('../../../storage/enhancement-totals', () => ({ moveEnhancementTotalsToOcid: jest.fn() }))
 jest.mock('../../../storage/income', () => ({ moveIncomeRecordsToOcid: jest.fn() }))
 jest.mock('../../../storage/spend', () => ({ moveSpendRecordsToOcid: jest.fn() }))
 jest.mock('../../../storage/remembered-levels', () => ({ moveRememberedLevelsToOcid: jest.fn() }))
@@ -37,6 +38,7 @@ const invalidate = (jest.requireMock('../../query/client') as { queryClient: { i
 const PREFERENCE_AND_CASHBOOK_MOVES: ReadonlyArray<readonly [string, string]> = [
   ['../../../storage/income', 'moveIncomeRecordsToOcid'],
   ['../../../storage/spend', 'moveSpendRecordsToOcid'],
+  ['../../../storage/enhancement-totals', 'moveEnhancementTotalsToOcid'],
   ['../../../storage/remembered-levels', 'moveRememberedLevelsToOcid'],
   ['../../../storage/manual-tracked-content', 'moveManualTrackedContentToOcid'],
   ['../../../storage/last-hunts', 'moveLastHuntToOcid'],
@@ -65,7 +67,7 @@ function keepsBoss(call: number, bossKey: string): boolean {
   return keepBoss({ bossKey })
 }
 
-it('연결마다 열한 기록과 앞 연결을 옛 ocid 에서 새 ocid 로 옮기고, 옮긴 보스 기간 수를 돌려준다', async () => {
+it('연결마다 열두 기록과 앞 연결을 옛 ocid 에서 새 ocid 로 옮기고, 옮긴 보스 기간 수를 돌려준다', async () => {
   boss.mockResolvedValueOnce(2).mockResolvedValueOnce(1)
 
   await expect(moveWorldLeapRecords()).resolves.toBe(3)

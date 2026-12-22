@@ -7,6 +7,7 @@
  *
  * 저장소만 부른다. 리프 모달 스토어가 이 파일을 불러도 모듈 순환이 안 생긴다.
  */
+import { getCachedCharacterBasic } from '../../storage/character-basic-cache'
 import { copyMissingBossPartySettings } from '../../storage/boss-party-settings'
 import { getCharacterProfilesByNames } from '../../storage/character-profiles'
 import { linkCharacterWorldLeap } from '../../storage/character-world-leaps'
@@ -19,6 +20,12 @@ export async function linkWorldLeap(fromOcid: string, toOcid: string, now: Date)
   }
 }
 
+/** 1.0.12 까지의 캐시에 남은 직업. 없거나 못 읽으면 `null` */
+async function legacyJobClassOf(ocid: string): Promise<string | null> {
+  const cached = await getCachedCharacterBasic(ocid).catch(() => null)
+  return cached?.profile.jobClass ?? null
+}
+
 /**
  * 모달을 안 거친 리프를 **이름 · 직업 · 만든 날**로 잇는다. `character/list` 응답을 받은 자리에서 부른다.
  *
@@ -27,6 +34,8 @@ export async function linkWorldLeap(fromOcid: string, toOcid: string, now: Date)
  *
  * 이름은 옛 캐릭터가 내준 뒤 다른 캐릭터가 쓸 수 있어, 두 스냅샷이 만든 날을 모두 알면 같아야 잇는다. 하나라도 모르면 이
  * 조건은 건너뛴다. 이 칸 전에 리프한 옛 캐릭터는 다시 부를 수 없어 만든 날을 영영 모른다.
+ *
+ * 직업 칸이 생기기 전에 저장한 옛 프로필은 직업이 비어 있어 옛 캐시의 직업으로 견준다. 거기에도 없으면 안 잇는다.
  *
  * @param roster `character/list` 가 준 전 계정 캐릭터
  */
@@ -40,11 +49,11 @@ export async function linkWorldLeapsByNameAndJob(roster: readonly MapleCharacter
   const profiles = await getCharacterProfilesByNames(names)
   const createdDates = new Map(profiles.map((profile) => [profile.ocid, profile.createdDate ?? null]))
   for (const profile of profiles) {
-    if (listed.has(profile.ocid) || profile.jobClass === null) continue
+    if (listed.has(profile.ocid)) continue
+    const jobClass = profile.jobClass ?? (await legacyJobClassOf(profile.ocid))
+    if (jobClass === null) continue
 
-    const matches = roster.filter(
-      (character) => character.name === profile.name && character.jobClass === profile.jobClass,
-    )
+    const matches = roster.filter((character) => character.name === profile.name && character.jobClass === jobClass)
     if (matches.length !== 1) continue
 
     const fromCreated = profile.createdDate ?? null
