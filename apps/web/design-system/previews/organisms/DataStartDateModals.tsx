@@ -25,7 +25,7 @@ export const cards = {
     render: () => <DataStartAskModal selected={FLOOR} range={RANGE} onSelect={noop} busy={false} onConfirm={noop} />,
   },
   DataStartSettingsModal: {
-    height: 360,
+    height: 440,
     render: () => <DataStartSettingsModal current={FLOOR} selected={FLOOR} range={RANGE} onSelect={noop} onApply={saved} onClose={noop} />,
   },
 } satisfies Cards
