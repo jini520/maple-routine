@@ -32,7 +32,10 @@ jest.mock('@maple-routine/core/features/inventory/load', () => ({
 }))
 jest.mock('@maple-routine/core/features/cashbook/records', () => ({
   ...jest.requireActual<typeof import('@maple-routine/core/features/cashbook/records')>('@maple-routine/core/features/cashbook/records'),
-  loadTrackedCharacters: jest.fn(async () => [{ ocid: 'ocid-a', name: '낮잠곰', level: 304, worldKey: 'scania' }]),
+  loadTrackedCharacters: jest.fn(async () => [
+    { ocid: 'ocid-a', name: '낮잠곰', level: 304, worldKey: 'scania' },
+    { ocid: 'ocid-b', name: '단풍줍기', level: 281, worldKey: 'luna' },
+  ]),
   loadFragmentStorage: jest.fn(async () => 120),
   loadHuntCoreStorage: jest.fn(async () => ({ 'i-core-ultima': 42 })),
 }))
@@ -65,6 +68,20 @@ const CELLS: InventoryCell[] = [
   { kind: 'drop', drop: 드롭, itemKey: 'stone', itemKindKey: 'consumable', count: 1, ringLevel: null, faceOcid: 'ocid-a', tag: null },
   { kind: 'item', item: 넣은것, itemKey: 'stone', itemKindKey: 'consumable', count: 3, ringLevel: null, faceOcid: null, tag: null },
 ]
+
+/** 주계정 · 스카니아의 사냥 칸. 판매 시트에는 낮잠곰만 서야 한다 */
+function 사냥칸(itemKey: string): InventoryCell {
+  return {
+    kind: 'hunt',
+    owner: { key: 'maple-a/scania', faceOcid: 'ocid-a', ocids: ['ocid-a'] },
+    itemKey,
+    itemKindKey: 'etc',
+    count: 42,
+    ringLevel: null,
+    faceOcid: 'ocid-a',
+    tag: '사냥',
+  }
+}
 
 const VIEW: InventoryView = {
   cells: CELLS,
@@ -219,7 +236,7 @@ describe('InventoryScreen', () => {
   ])('사냥에서 생긴 %s 칸의 판매는 그 아이템의 분류가 골라진 채 열린다', async (itemKey, 보유줄) => {
     const 되돌리기 = seedCoreRegions([ULTIMA_POLIS])
     useInventory.mockReturnValue({
-      data: { ...VIEW, cells: [{ kind: 'hunt', itemKey, itemKindKey: 'material', count: 42, ringLevel: null, faceOcid: null, tag: '사냥' }] },
+      data: { ...VIEW, cells: [사냥칸(itemKey)] },
     })
     const view = await 열기()
     await 누르기(view, 'inventory-cell-0')
@@ -227,6 +244,25 @@ describe('InventoryScreen', () => {
 
     expect(view.getByTestId(보유줄)).toBeTruthy()
     되돌리기()
+  })
+
+  // 칸의 개수와 `모든 캐릭터` 의 개수가 같아야, 칸에서 연 판매가 그 칸의 조각만 판다.
+  it('사냥 칸의 판매 시트에는 그 칸의 메이플 ID · 월드 캐릭터만 서고 모든 캐릭터가 그 앞이다', async () => {
+    useInventory.mockReturnValue({ data: { ...VIEW, cells: [사냥칸('sol_erda_fragment')] } })
+    const view = await 열기()
+    await 누르기(view, 'inventory-cell-0')
+    await 누르기(view, '판매')
+
+    await act(async () => {
+      fireEvent.press(view.getByTestId('income-sheet-chain-open'))
+    })
+
+    // 목록 줄의 그림 · 레벨 · 보유 글자가 같은 머리의 testID 를 따로 든다.
+    const 목록 = view
+      .getAllByTestId(/^income-sheet-chain-option-/)
+      .map((option) => String(option.props.testID).slice('income-sheet-chain-option-'.length))
+      .filter((value) => !/-(icon|level|note)(-|$)/.test(value))
+    expect(목록).toEqual(['all', 'ocid-a'])
   })
 
   it('탭을 고르면 그 종류의 칸만 선다', async () => {

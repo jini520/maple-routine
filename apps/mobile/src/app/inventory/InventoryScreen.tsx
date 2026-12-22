@@ -40,7 +40,7 @@ import { InventoryEditSheet } from './InventoryEditSheet'
 import { InventoryGrid, type CellRect } from './InventoryGrid'
 import { InventorySaleSheet } from './InventorySaleSheet'
 
-type Sheet = { kind: 'huntSale'; itemKey: string } | { kind: 'itemSale'; cell: InventoryItemCell } | { kind: 'edit'; cell: InventoryItemCell } | { kind: 'add' }
+type Sheet = { kind: 'huntSale'; itemKey: string; ocids: readonly string[] } | { kind: 'itemSale'; cell: InventoryItemCell } | { kind: 'edit'; cell: InventoryItemCell } | { kind: 'add' }
 
 export function InventoryScreen(): React.JSX.Element {
   const faq = useFaqSheet('inventory')
@@ -95,7 +95,7 @@ export function InventoryScreen(): React.JSX.Element {
       return
     }
     if (cell.kind === 'hunt') {
-      setSheet({ kind: 'huntSale', itemKey: cell.itemKey })
+      setSheet({ kind: 'huntSale', itemKey: cell.itemKey, ocids: cell.owner.ocids })
       return
     }
     if (label === '판매') setSheet({ kind: 'itemSale', cell })
@@ -171,7 +171,7 @@ export function InventoryScreen(): React.JSX.Element {
         />
       )}
 
-      {sheet?.kind === 'huntSale' && <HuntSaleSheet itemKey={sheet.itemKey} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'huntSale' && <HuntSaleSheet itemKey={sheet.itemKey} ocids={sheet.ocids} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'itemSale' && (
         <InventorySaleSheet cell={sheet.cell} owner={data?.owners[sheet.cell.item.id] ?? ''} onClose={() => setSheet(null)} />
       )}

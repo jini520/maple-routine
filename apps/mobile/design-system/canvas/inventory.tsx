@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { INVENTORY_TABS, buildInventoryCells, inventoryTabLabelOf, type InventoryCell } from '@maple-routine/core/features/inventory/cells'
+import { huntHoldingsByOwner } from '@maple-routine/core/features/inventory/hunt-owners'
 import type { InventoryOwner, InventoryView } from '@maple-routine/core/features/inventory/load'
 import { ownerFaceOcid, type OwnerCharacter } from '@maple-routine/core/features/inventory/owner-face'
 import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
@@ -62,16 +63,21 @@ const OWNER_CHARACTERS: readonly OwnerCharacter[] = DEMO_CHARACTERS.map((charact
 /** 앱의 대표 캐릭터. today 페이지와 같다 */
 const REPRESENTATIVE_OCID = ADELE.ocid
 
-/** 오늘 남은 사냥 조각. 앱처럼 캐릭터마다 남은 조각을 세고 1개 이상인 캐릭터만 더한다 */
-const HUNT_FRAGMENTS = [...new Set(FRAGMENT_MOVES.map((move) => move.ocid))]
-  .map((ocid) => availableFragmentsOn(FRAGMENT_MOVES.filter((move) => move.ocid === ocid), TODAY))
-  .filter((held) => held > 0)
-  .reduce((sum, held) => sum + held, 0)
+/** 오늘 남은 사냥 조각. 앱처럼 캐릭터마다 남은 조각을 세고, 메이플 ID · 월드마다 1개 이상인 캐릭터만 더한다 */
+const HUNTS = huntHoldingsByOwner(
+  [...new Set(FRAGMENT_MOVES.map((move) => move.ocid))].map((ocid) => ({
+    ocid,
+    itemKey: SOL_ERDA_FRAGMENT_ITEM_KEY,
+    quantity: availableFragmentsOn(FRAGMENT_MOVES.filter((move) => move.ocid === ocid), TODAY),
+  })),
+  OWNER_CHARACTERS,
+  (ocid) => OWNER_CHARACTERS.find((each) => each.ocid === ocid) ?? { accountId: null, worldKey: null },
+  REPRESENTATIVE_OCID,
+)
 
 const CELLS = buildInventoryCells({
   pendingDrops: [],
-  huntFragments: HUNT_FRAGMENTS,
-  huntCores: [],
+  hunts: HUNTS,
   items: ITEMS,
   faceOf: (accountId, worldKey) => ownerFaceOcid({ accountId, worldKey }, OWNER_CHARACTERS, REPRESENTATIVE_OCID),
 })
