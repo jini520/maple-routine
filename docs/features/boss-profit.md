@@ -50,7 +50,6 @@ core 소스(`packages/core/`)
 | `lib/boss/period-code.ts` | 기간 값(`W202647` · `M202611`)과 기간 key 를 오가는 함수 |
 | `storage/character-world-leaps.ts` | 리프한 두 캐릭터의 연결(`character_world_leaps`) |
 | `navigation/bar-groups.ts` | 수익·지출 그룹의 첫 하위 탭(`Profit`). 앱 하단 바와 웹 메뉴가 같은 묶음을 쓴다 |
-| `features/server-sync/discard.ts` | 키 없는 계정의 기록 지우기와 그 실패 토스트 문구. 앱과 웹의 키 없는 기록 창이 같은 글을 쓴다 |
 
 앱 소스(`apps/mobile/src/`)
 
@@ -79,7 +78,6 @@ core 소스(`packages/core/`)
 | `components/organisms/ProfitCards.tsx` | 레일 카드 · 상세 카드 · 실패 배지 · 묶음 머리 · 두 열 줄 격자 |
 | `components/organisms/BossProfitRows.tsx` | 주간 보스 줄 · 월간 보스 열람 줄 · 주차 합계 줄 |
 | `components/organisms/ItemRevenuePopover.tsx` · `WorldCrystalPopover.tsx` · `CharacterIssuePopover.tsx` | 수익 내역 상자, 월드별 결정석 현황, 실패 배지 설명 |
-| `components/organisms/KeyLostRecordModal.tsx` | 키 없는 계정의 기록 창. `API 키 등록` 은 설정 페이지에서 그 계정의 키 입력을 연다 |
 | `components/molecules/CharacterPortrait.tsx` · `atoms/SegmentedRing.tsx` | 레일 · 상세의 초상과 처치 진행 링 |
 | `components/atoms/HologramSheen.tsx` · `AuroraText.tsx` · `molecules/ValuableDropMark.tsx` | 고가 드롭의 홀로그램 빛 · 오로라 금액 글자 · 고가 드롭 그림 묶음. 색은 `packages/tokens/aurora.ts` 를 앱과 함께 쓴다 |
 | `components/molecules/DropIndicator.tsx` · `PartyShareSummary.tsx` | 줄의 드롭 아이콘과 파티 요약(`변경` 글자) |
@@ -99,9 +97,7 @@ core 소스(`packages/core/`)
 - 분배 방식 `제외` 인 처치는 결정석 몫이 0 이다([[ADR-038]] 결정 12). 주간 결정석 판매 한도를 넘긴 처치는 내 몫이 낮은
   것부터 0 으로 읽는다. 기록의 `crystal_received_meso` 는 그대로 두고 `over_crystal_sale_limit` 로 표시한다([[ADR-042]] 결정 15).
 - 미완료 행의 드롭, 가격을 안 적은 드롭, `기록 안함` 드롭은 금액에 넣지 않는다.
-- 이 기기에 쓸 수 있는 키가 없는 부계정(키가 무효 표시를 받았거나 지워진 계정)의 캐릭터 카드는 흐리게 서고 총 수익 · 결정석 칩 · 총
-  수익 내역에서 빠진다([[ADR-099]] 결정 68). 카드를 누르면 펴거나(앱) 고르지(웹) 않고 `키가 없는 계정의 기록이에요` 모달이 뜬다. 모달은 가계부와 같다
-  (`features/cashbook.md` 의 `키가 없는 부계정의 기록`).
+- 비활성화된 메이플 ID 의 캐릭터는 카드가 서지 않고 총 수익 · 결정석 칩 · 총 수익 내역에서도 빠진다([[ADR-028]] 결정 12).
 - 자세한 기준은 [[ADR-042]] 결정 1 에 있다.
 
 ## 기록
@@ -253,8 +249,6 @@ core 함수(`profit-view.ts`)로 센다. 앱은 캐릭터 카드를 펼쳐 보�
 - 카드는 위아래 여백 12 와 초상 44 이고, 금액 묶음이 늘 두 줄 높이(22 + 사이 2 + 22 = 46)를 잡는다. 그래서 금액 위 칸이 있든 없든 모든
   카드가 70 이다. 칸이 없는 카드의 금액은 그 가운데, 곧 이름과 같은 줄에 선다. 칸이 있는 카드만 높아지면 레일의 카드 높이가 들쭉날쭉하다.
 - 고가 드롭 카드는 홀로그램 빛이 깔린다. 금속 · 오로라 두 띠가 저절로 흐르고, 움직임 줄이기를 켜면 멈춘 빛이다.
-- 키 없는 계정의 카드는 흐리게(40%) 서고 총 수입 · 결정석 칩 · 내역에서 빠진다. 누르면 고르지 않고 앱과 같은 키 없는 기록 창을 연다.
-  `API 키 등록` 은 설정 페이지로 가서 그 계정의 키 입력을 열고, `기록 삭제` 는 앱과 같은 문구로 결과를 알린다.
 
 ### 상세의 줄
 

@@ -46,9 +46,7 @@
 | `features/server-sync/push-records.ts` | 표마다 기기 값을 서버 칸으로 바꾼다. 넥슨 식별자의 해시 · 참 거짓 · 메이플 ID 찾기(`pushRecordOf`) |
 | `features/server-sync/pull.ts` | 받기. 번호를 보내고 받은 줄을 넣은 뒤 번호를 갈아 끼운다. `purgedChangeSeq` 가 바뀌었으면 번호가 그보다 작은 주인을 비우고, 다른 기기가 해제한 부계정을 뺀다. 쪽마다 알릴 곳(`onPage`)을 주면 요청마다 남은 줄 수를 묻는다(`pullServerSync`) |
 | `features/server-sync/pull-records.ts` | 표마다 서버 줄을 기기 칸으로 바꾼다. 해시를 원문으로, 짝이 없으면 `#` 를 붙인 해시로(`pulledRecordOf`) |
-| `features/server-sync/keyless.ts` | 이 기기에 쓸 수 있는 키가 없는 부계정 가르기. 넥슨을 부를 수 있는 넥슨 계정(`usableNexonAccountIdsOf`) · 키가 있던 기기의 메이플 ID 와 그 캐릭터(`keyLostScopeOf`) · `API 키 등록` 이 열 계정(`keyRegisterTargetOf`) |
-| `features/server-sync/discard.ts` | 키가 있던 기기의 부계정 기록을 이 기기에서만 지운다(`discardKeyLostMapleId`) |
-| `app/KeyLostRecordModal.tsx` | 흐린 기록을 누르면 뜨는 모달. `API 키 등록` · `기록 삭제` · 오른쪽 위 닫기 X |
+| `features/server-sync/keyless.ts` | 이 기기에 쓸 수 있는 키가 없는 부계정 가르기. 넥슨을 부를 수 있는 넥슨 계정(`usableNexonAccountIdsOf`) · 키가 있던 기기의 메이플 ID 와 그 캐릭터(`keyLostScopeOf`) |
 | `storage/server-sync-skipped.ts` | 받기가 건너뛰는 메이플 ID 해시와 까닭(Preferences `serverSyncSkippedMapleIds`), 메이플 ID 를 모르는 기록을 한 번 비웠다는 표시(`serverSyncUnmatchedCleared`) |
 | `features/server-sync/refresh.ts` | 기기 줄을 고친 표의 화면을 다시 읽게 한다. 동기화가 올린 판은 동기화를 다시 깨우지 않는다 |
 | `features/server-sync/rejection-notice.ts` | 두 거절의 알림 문구와 기록 이름 |
@@ -458,11 +456,11 @@
 | 경우 | 기록의 메이플 ID | 이 기기에서 |
 |---|---|---|
 | 새 기기 | `character_accounts` 에 없다 | 받기가 넣지 않아 어디에도 보이지 않는다 |
-| 키가 있던 기기 | `character_accounts` 에 있지만, 본 넥슨 계정이 모두 쓸 수 없다 | 흐리게 서고 합계에서 빠진다 |
-| 그 밖 | 지금 로그인이나 쓸 수 있는 키의 넥슨 계정이다 | 그대로 |
+| 키가 있던 기기 | `character_accounts` 에 있지만, 본 넥슨 계정이 모두 쓸 수 없다 | 숨기고 합계에서 뺀다 |
+| 그 밖 | 지금 로그인이나 쓸 수 있는 키의 넥슨 계정이다 | 보인다. 비활성화된 메이플 ID 면 숨긴다 |
 
 - 쓸 수 있는 넥슨 계정은 지금 로그인과 그 로그인의 무효 표시 없는 부계정 키다. 로그인이 없으면 메인 키다(`usableNexonAccountIdsOf`).
-- 키가 있던 기기의 기록 가운데 `#` 로 적은 캐릭터의 것은 기기가 메이플 ID 를 몰라 흐리게 하지 않는다.
+- 키가 있던 기기의 기록 가운데 `#` 로 적은 캐릭터의 것은 기기가 메이플 ID 를 몰라 숨기지 않는다.
 
 **새 기기.** 받기가 줄의 메이플 ID 해시의 원문을 모르면 그 줄을 넣지 않고, 그 해시를 Preferences `serverSyncSkippedMapleIds` 에
 `unknown` 으로 적는다. 번호는 그대로 갈아 끼운다. 키를 등록해 그 메이플 ID 를 알게 되면 다음 받기가 목록에서 빼고 그 번호를 0 으로
@@ -473,35 +471,17 @@
 계정 관리의 API 키 카드 아래에 `이 기기에 키가 없는 부계정이 있어요` 줄이 선다. 번호(`serverSyncCursors`)의 메이플 ID 열쇠 가운데
 계정 관리 목록의 어느 계정에도 없는 것이 있을 때다(`hasKeylessSubAccount`). 누르면 `API 키 추가` 와 같은 키 입력 시트가 열린다.
 
-**키가 있던 기기.** 키가 무효 표시를 받거나 지워진 부계정의 기록이다(`keyLostScopeOf`).
-
-- 가계부 · 통계는 그 기록에 메이플 ID 를 붙여(`keyLostMapleId`) 합계(`dayTotalsOf` · `entriesBetween`)에서 뺀다. 가계부 목록의 그
-  줄은 흐리게 서고 합친 줄에 들지 않는다.
-- 보스 수익은 그 캐릭터(`keyLostMapleIdByOcid`)의 카드를 흐리게 두고 총 수입 · 결정석 칩 · 내역에서 뺀다. today 의 결정석 한도와 이번
-  주 드롭도 그 캐릭터의 행과 드롭을 뺀다.
-- 드롭 기록 히스토리는 그 드롭을 흐리게 두고 가뭄 요약에서 뺀다.
-- 인증 수단(`auth_methods`)이 바뀌면 이 쿼리들을 다시 읽어, 키를 다시 등록하면 그 자리에서 합계에 든다.
+**키가 있던 기기.** 키가 무효 표시를 받거나 지워진 부계정의 기록이다(`keyLostScopeOf`). 추적 캐릭터가 없어 비활성화된 메이플 ID 와 함께
+`loadHiddenMapleIds` 하나로 숨긴다([[ADR-028]] 결정 12). 화면마다 무엇이 숨는지는 그 결정의 표에 있다. 인증 수단(`auth_methods`)이나 추적
+목록이 바뀌면 기록 쿼리를 다시 읽어, 키를 다시 등록하면 그 자리에서 다시 보인다.
 
 **파티 스케줄.** 파티 스케줄은 주인이 사람이라 받기가 메이플 ID 로 거르지 않고 모든 기기에 들어온다([[ADR-099]] 결정 69). 그래서
-기록 대신 보스 한 판을 가른다. 키가 있던 기기의 부계정 캐릭터와 `#` 캐릭터(새 기기에 받은 부계정 캐릭터 · 지운 캐릭터)의 보스를
-숨기고 알림을 울리지 않는다. 흐리게 두지 않고 숨기는 것은 사용자가 정했다. 기록은 그대로이고 키를 등록하면 다시 보인다. 화면의 규칙은
-[party-appointments.md](../features/party-appointments.md) 의 `키가 없는 부계정 캐릭터` 에 있다.
+기록 대신 보스 한 판을 가른다. 비활성화된 메이플 ID 의 캐릭터, 키가 있던 기기의 부계정 캐릭터, `#` 캐릭터(새 기기에 받은 부계정
+캐릭터 · 지운 캐릭터)의 보스를 숨기고 알림을 울리지 않는다. 기록은 그대로이고 키를 등록하면 다시 보인다. 화면의 규칙은
+[party-appointments.md](../features/party-appointments.md) 의 `숨기는 캐릭터` 에 있다.
 
-흐린 기록을 누르면 수정 화면 대신 모달이 뜬다(`KeyLostRecordModal`).
-
-| 자리 | 문구 |
-|---|---|
-| 제목 | `키가 없는 계정의 기록이에요` |
-| 본문 | `이 계정의 API 키가 없거나 유효하지 않아 합계에서 뺐어요.` |
-| 버튼 | `API 키 등록` · `기록 삭제`, 오른쪽 위 닫기 X |
-
-- `API 키 등록` 은 그 계정의 키가 무효 표시로 남아 있으면 그 계정 상세의 `API 키 변경` 시트를, 지워졌으면 계정 관리 목록의 `API 키
-  추가` 시트를 연다(`keyRegisterTargetOf`).
-- `기록 삭제` 는 그 메이플 ID 의 기록을 이 기기에서만 지운다(`discardKeyLostMapleId`). 먼저 동기화를 한 번 돌리고, 그 메이플 ID 의
-  대기 줄이 남으면 지우지 않고 토스트로 알린다. 그 밖의 실패는 다른 토스트로 알린다. 대기 줄의 원본을 지우면 올리기가 지우기를 보내 서버와 다른 기기의 기록까지 지우기
-  때문이다. 지우는 범위는 `주인의 기록 비우기` 와 같고 대기 표에 넣지 않는다. 그 해시를 건너뛴 목록에 `discarded` 로 적어 받기가 다시
-  넣지 않는다. 그 메이플 ID 의 넥슨 계정에 쓸 수 있는 키가 다시 생기면 목록에서 빼고 번호를 0 으로 적어 서버에 남은 기록을 다시 받는다.
-- 닫기 X 는 아무것도 바꾸지 않는다. 지우거나 키를 찾는 동안에는 X 가 흐려지고 눌리지 않는다.
+1.1.0+5 까지 `기록 삭제` 로 이 기기에서 지운 메이플 ID 는 건너뛴 목록에 `discarded` 로 남아 있다. 받기는 그 줄을 건너뛰고, 그 메이플 ID 의
+넥슨 계정에 쓸 수 있는 키가 다시 생기면 목록에서 빼고 번호를 0 으로 적어 서버에 남은 기록을 다시 받는다.
 
 ### 넣은 뒤 화면
 
