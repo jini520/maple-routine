@@ -364,7 +364,7 @@
 | `apps/web/src/components/atoms/InventoryButton.tsx` | 오른쪽 아래에 떠 있는 인벤토리 창 가방 단추 |
 | `apps/web/src/components/molecules/BrandLogo.tsx` | 단풍잎과 `메이플 루틴` 글자. 글자는 앱 스플래시와 같은 메이플스토리 서체를 그린 그림(`Wordmark`)이다. 상단 바는 큰 것(잎 28 · 글자 18), footer 와 메뉴 서랍은 잎 24 · 글자 16 을 쓴다. 좁은 폭의 머리도 잎 24 · 글자 16 이다 |
 | `apps/web/src/components/atoms/Wordmark.tsx` | `packages/tokens/splash-wordmark.ts` 의 글자 패스로 그린 `메이플 루틴`. 높이를 받고, 윤곽선 두께는 앱 스플래시와 같다. 로고와 로그인 창의 이름 묶음이 쓴다 |
-| `apps/web/src/components/molecules/SubTabs.tsx` | 상단 바 둘째 줄의 2차 메뉴 |
+| `apps/web/src/components/molecules/SubTabs.tsx` | 상단 바 둘째 줄의 2차 메뉴. 좁은 폭에서는 지금 페이지 한 줄로 접고 눌러 편다 |
 | `apps/web/src/components/organisms/WebTopBar.tsx` | 상단 바. 동작은 [내비게이션](./navigation.md) 의 `웹` 에 있다 |
 | `apps/web/src/components/organisms/WebMenuDrawer.tsx` | 좁은 폭 상단 바의 ≡ 가 여는 오른쪽 메뉴 서랍(폭 300). 동작은 [내비게이션](./navigation.md) 의 `웹` 에 있다 |
 | `apps/web/src/components/organisms/WebFooter.tsx` | 모든 페이지 끝의 footer |
@@ -536,7 +536,7 @@ Chrome 은 그림이 스크롤 막대를 뺀 화면 안에 다 들어오지 않�
 |---|---|---|---|
 | 위 여백 | 24 | 24 | 없다 |
 | 양옆 여백 | 24(스위치를 켰을 때) | 24 | 없다. 머리 · footer 와 페이지 본문이 양옆 16 을 둔다 |
-| 상단 바(`WebTopBar`) | 86. 2차 메뉴가 없는 페이지도 같다([[ADR-335]] 결정 27) | 140(로고 줄 46 · 8 · 캡슐 46 · 8 · 2차 메뉴 32) | 머리 56. 2차 메뉴가 있는 묶음만 그 아래 2차 메뉴 줄(위 4 · 32 · 아래 8) |
+| 상단 바(`WebTopBar`) | 86. 2차 메뉴가 없는 페이지도 같다([[ADR-335]] 결정 27) | 140(로고 줄 46 · 8 · 캡슐 46 · 8 · 2차 메뉴 32) | 머리 56. 하위 페이지를 보고 있으면 그 아래 2차 메뉴 줄(위 4 · 접힌 줄 40 · 아래 8) |
 | 공지 줄(`WebNoticeBar`) | 위 13 · 높이 54 · 아래 19. 앱 공지가 없어도 자리는 그대로 둔다 | 넓음과 같다 | 없다 |
 | 맨 위 광고 | 970 × 90 · 아래 19 | 728 × 90(창 776 미만은 468 × 60) · 아래 19 | 머리 아래 12 에 320 × 100 · 아래 12 |
 | 본문 끝 광고 | 없다 | 본문 아래 48 에 맨 위와 같은 크기 | 본문 아래 48 에 300 × 250 |
