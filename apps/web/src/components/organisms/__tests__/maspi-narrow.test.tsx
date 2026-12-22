@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 // 좁은 폭의 웹 MASPI. 목록만 서고 줄을 누르면 그 아이템의 상세 페이지가 서는지, 그 페이지가 더한 방문 기록과 뒤로 가기 · 제목 줄의 뒤로
-// 단추, 중간 폭은 페이지를 옮기지 않는지 본다. 넓은 폭의 두 열은 `maspi.test.tsx` 가 본다.
+// 단추, 중간 폭은 페이지를 옮기지 않는지, 지수 카드의 꺾은선이 카드 안쪽 폭을 따르는지 본다. 넓은 폭의 두 열은 `maspi.test.tsx` 가 본다.
 import { marketItemFace } from '@maple-routine/core/features/market/catalog'
 import type { MarketBoard } from '@maple-routine/core/features/market/use-market-board'
 import type { MarketEntry, MarketItemResponse } from '@maple-routine/core/server/market'
@@ -77,6 +77,7 @@ describe('MASPI 의 좁은 폭', () => {
   afterEach(() => {
     act(() => root.unmount())
     container.remove()
+    jest.restoreAllMocks()
   })
 
   const show = (frame: FrameKind) =>
@@ -139,6 +140,14 @@ describe('MASPI 의 좁은 폭', () => {
 
     expect(rows()).toHaveLength(2)
     expect(window.history.state).toEqual({ at: 'maspi' })
+  })
+
+  // 폭 372 로 그리면 폭 358 목록 열의 카드 밖으로 선이 넘친다.
+  it('지수 카드의 꺾은선은 카드 안쪽 폭으로 그린다', () => {
+    jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(330)
+    show('phone')
+
+    expect(container.querySelector('section[aria-label="MASPI 지수"] svg')?.getAttribute('width')).toBe('330')
   })
 
   it('중간 폭에서 줄을 누르면 페이지를 옮기지 않고 오른쪽 상세만 바꾼다', () => {
