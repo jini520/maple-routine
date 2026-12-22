@@ -12,6 +12,7 @@ import { moveBossProfitCalculatorRecordsToOcid } from '../../storage/boss-profit
 import { moveBossRecordsToOcid } from '../../storage/boss-profit'
 import { getCharacterProfiles } from '../../storage/character-profiles'
 import { getCharacterWorldLeaps, moveWorldLeapsToOcid } from '../../storage/character-world-leaps'
+import { moveEnhancementTotalsToOcid } from '../../storage/enhancement-totals'
 import { moveIncomeRecordsToOcid } from '../../storage/income'
 import { moveLastBossIncomeTransfersToOcid } from '../../storage/last-boss-income-transfers'
 import { moveLastEpicDungeonRewardsToOcid } from '../../storage/last-epic-dungeon-rewards'
@@ -43,6 +44,7 @@ async function moveLink(fromOcid: string, toOcid: string): Promise<number> {
   const bossPeriods = await moveBossRecordsToOcid(fromOcid, toOcid).catch(() => 0)
   await moveIncomeRecordsToOcid(fromOcid, toOcid).catch(ignore)
   await moveSpendRecordsToOcid(fromOcid, toOcid).catch(ignore)
+  await moveEnhancementTotalsToOcid(fromOcid, toOcid).catch(ignore)
   await moveRememberedLevelsToOcid(fromOcid, toOcid).catch(ignore)
   await moveManualTrackedContentToOcid(fromOcid, toOcid).catch(ignore)
   await moveLastHuntToOcid(fromOcid, toOcid).catch(ignore)
