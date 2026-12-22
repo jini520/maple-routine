@@ -128,7 +128,7 @@ export function InventoryWindow(props: {
                   <li key={key}>
                     <InventoryCellButton
                       cell={cell}
-                      face={cell.faceOcid === null ? null : (props.faces[cell.faceOcid] ?? null)}
+                      face={props.faces[cell.faceOcid] ?? null}
                       expanded={key === props.menuCellKey}
                       onPress={props.onPressCell}
                     />

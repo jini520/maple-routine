@@ -32,7 +32,7 @@ function faceOf(owner: DemoCharacter): InventoryFace {
 /** 주계정 · 스카니아의 사냥 조각 칸. 얼굴은 그 메이플 ID · 월드의 대표 캐릭터다 */
 const HUNT_CELL: InventoryCell = {
   kind: 'hunt',
-  owner: { key: `account:${DEMO_MAPLE_ID}:scania`, faceOcid: ADELE.ocid, ocids: [ADELE.ocid] },
+  owner: { key: `account:${DEMO_MAPLE_ID}:scania`, faceOcid: ADELE.ocid, ocids: [ADELE.ocid], untracked: [] },
   itemKey: SOL_ERDA_FRAGMENT_ITEM_KEY,
   itemKindKey: 'etc',
   count: 120,
