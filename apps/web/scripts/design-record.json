@@ -163,7 +163,7 @@
     "organisms/LoadingWindow": "bde088abdc37f1d7",
     "organisms/MarketChart": "a5963d963aa037d7",
     "organisms/MaspiCards": "eb2ff8473e753e2e",
-    "organisms/MaspiWidget": "a2cb02f0bbc0635e",
+    "organisms/MaspiWidget": "7d8d7a6df9ca420a",
     "organisms/MesoMarketExchangeForm": "cc593f7ff0179ae0",
     "organisms/ModalFrame": "7e3df15574137b35",
     "organisms/MvpAskModal": "5b0ec6a5b6fbd86f",
@@ -206,7 +206,7 @@
     "organisms/ThemeModal": "710522a186b0219f",
     "organisms/TimePopover": "30d478904b9d6b36",
     "organisms/ToastStack": "236a79a99ded9d76",
-    "organisms/TodayGreeting": "3d6d5cd9a042b378",
+    "organisms/TodayGreeting": "da1dbfd0c42f7971",
     "organisms/TopPriceWidget": "00c904ebb75fb717",
     "organisms/TrackingModeModal": "1ee31bf7b61980f2",
     "organisms/TradeDetailModal": "99c937dc617248d9",
@@ -249,7 +249,7 @@
       "hash": "40f2864b97468fb0"
     },
     "Web/today": {
-      "hash": "71114decc748fc3c"
+      "hash": "a943bafdad2e9de9"
     },
     "Web/파티 스케줄": {
       "hash": "a9e888c0c1117639"
@@ -285,7 +285,7 @@
       "hash": "3ec84c173f06e075"
     },
     "Web/Modal": {
-      "hash": "facf85acd929b643"
+      "hash": "d4a7abc49eaf9acc"
     }
   }
 }

@@ -51,9 +51,21 @@ function ExpPill({ rate }: { readonly rate: number }) {
   )
 }
 
+/** 넓은 폭 인사 줄 오른쪽의 일일 · 주간 숫자 타일. 1초마다 바뀌어, 시계를 이 칸에만 두고 인사 줄 전체를 다시 그리지 않는다 */
+function ResetTiles({ dailyResetAtMs, weeklyResetAtMs }: { readonly dailyResetAtMs: number; readonly weeklyResetAtMs: number }) {
+  const nowMs = useNowMs(1000)
+  return (
+    <div className="flex shrink-0 items-end gap-[38px]">
+      <CountdownTiles label="일일 초기화까지" tiles={dailyCountdownTiles(dailyResetAtMs - nowMs)} />
+      <CountdownTiles label="주간 초기화까지" tiles={weeklyCountdownTiles(weeklyResetAtMs - nowMs)} />
+    </div>
+  )
+}
+
 /**
  * today 의 인사 줄. 왼쪽에 대표 캐릭터의 전신 그림과 이름 · 길드 · 레벨 · EXP, 오른쪽에 일일 · 주간 초기화까지 남은 시간의 숫자 타일이다.
- * 타일은 1초마다 바뀐다. 중간 폭은 타일을 `초기화까지` 카드로 떼어 내고 높이를 내용에 맞추며, 줄이 좁으면 EXP 알약이 레벨 아래로 내려간다. 전신 그림은 고른 동작으로 움직이고, 누르면 `대표 캐릭터 동작` 창을 연다. 조회할 수 없는 캐릭터는 흰 실루엣이 서고
+ * 타일은 1초마다 바뀐다. 중간 폭은 타일을 `초기화까지` 카드로 떼어 내고 높이를 내용에 맞추며, 줄이 좁으면 EXP 알약이 레벨 아래로
+ * 내려간다. 전신 그림은 고른 동작으로 움직이고, 누르면 `대표 캐릭터 동작` 창을 연다. 조회할 수 없는 캐릭터는 흰 실루엣이 서고
  * EXP 알약 대신 `조회 불가` 알약이다. 추적 캐릭터가 없으면 그 사실을 한 줄로 알린다.
  *
  * @example <TodayGreeting representative={view.representative} fetchedAt={fetchedAt} dailyResetAtMs={view.resets.daily.atMs} weeklyResetAtMs={view.resets.weekly.atMs} onOpenMotion={openMotion} />
@@ -73,7 +85,6 @@ export function TodayGreeting({
   readonly onOpenMotion: () => void
 }) {
   const tiles = useFrame() === 'wide'
-  const nowMs = useNowMs(1000)
   const stamp = formatFetchedAt(fetchedAt)
   return (
     <div className={`flex items-center gap-[22px] pl-1.5 ${tiles ? 'h-[210px] pt-11 pb-[50px]' : 'py-6'}`}>
@@ -107,10 +118,7 @@ export function TodayGreeting({
       {tiles ? (
         <>
           <div className="flex-1" />
-          <div className="flex shrink-0 items-end gap-[38px]">
-            <CountdownTiles label="일일 초기화까지" tiles={dailyCountdownTiles(dailyResetAtMs - nowMs)} />
-            <CountdownTiles label="주간 초기화까지" tiles={weeklyCountdownTiles(weeklyResetAtMs - nowMs)} />
-          </div>
+          <ResetTiles dailyResetAtMs={dailyResetAtMs} weeklyResetAtMs={weeklyResetAtMs} />
         </>
       ) : null}
     </div>

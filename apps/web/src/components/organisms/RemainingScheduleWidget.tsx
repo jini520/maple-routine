@@ -16,7 +16,6 @@ import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { useFrame } from '../../frame/use-frame'
-
 import { ClearBadge } from '../atoms/ClearBadge'
 import { DifficultyBadge } from '../atoms/DifficultyBadge'
 import { Fraction } from '../atoms/Fraction'

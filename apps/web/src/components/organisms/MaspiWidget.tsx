@@ -25,11 +25,11 @@ export function MaspiWidget({ maspi }: { readonly maspi: MaspiResponse | null })
   return (
     <section aria-label="MASPI" className="rounded-[24px] bg-panel">
       <Link href="/utility/maspi" aria-label="MASPI 보기" className="flex flex-col gap-[11px] rounded-[24px] px-[19px] pt-[18px] pb-[19px] hover:bg-field">
-        <span className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5">
           <h2 className="text-xs font-bold text-text-muted">MASPI</h2>
           <span className="rounded-full bg-accent-soft px-[5px] text-xs font-bold text-accent-ink">beta</span>
-        </span>
-        <span className="flex items-center gap-4">
+        </div>
+        <div className="flex items-center gap-4">
           <span className="flex shrink-0 flex-col tabular-nums">
             <span className="text-2xl font-bold text-text">{formatIndex(maspi?.close ?? null)}</span>
             <span className={`text-xs font-bold ${TONE_TEXT[toneOf(change)]}`}>{formatIndexArrow(change)}</span>
@@ -37,7 +37,7 @@ export function MaspiWidget({ maspi }: { readonly maspi: MaspiResponse | null })
           <span ref={lineRef} className="min-w-0 flex-1 overflow-hidden">
             <SparkLine values={values} width={lineWidth} height={48} strokeWidth={2} inset={5} fillOpacity={0.12} endDotRadius={3} className={TONE_TEXT[trendOf(values)]} />
           </span>
-        </span>
+        </div>
       </Link>
     </section>
   )
