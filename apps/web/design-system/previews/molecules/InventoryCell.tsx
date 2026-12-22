@@ -29,13 +29,15 @@ function faceOf(owner: DemoCharacter): InventoryFace {
   return { name: owner.name, imageUrl: owner.imageUrl, unavailable: false }
 }
 
+/** 주계정 · 스카니아의 사냥 조각 칸. 얼굴은 그 메이플 ID · 월드의 대표 캐릭터다 */
 const HUNT_CELL: InventoryCell = {
   kind: 'hunt',
+  owner: { key: `account:${DEMO_MAPLE_ID}:scania`, faceOcid: ADELE.ocid, ocids: [ADELE.ocid] },
   itemKey: SOL_ERDA_FRAGMENT_ITEM_KEY,
   itemKindKey: 'etc',
   count: 120,
   ringLevel: null,
-  faceOcid: null,
+  faceOcid: ADELE.ocid,
   tag: '사냥',
 }
 
@@ -47,7 +49,7 @@ export const cards = {
         <InventoryCellButton cell={itemCell('oath_of_death', ADELE, null)} face={faceOf(ADELE)} expanded={false} onPress={noop} />
         <InventoryCellButton cell={itemCell('restraint_ring', KANG_EUNHO, 4)} face={faceOf(KANG_EUNHO)} expanded={false} onPress={noop} />
         <InventoryCellButton cell={itemCell('soul_ether_4', ADELE, null)} face={faceOf(ADELE)} expanded onPress={noop} />
-        <InventoryCellButton cell={HUNT_CELL} face={null} expanded={false} onPress={noop} />
+        <InventoryCellButton cell={HUNT_CELL} face={faceOf(ADELE)} expanded={false} onPress={noop} />
         <InventoryEmptyCell />
       </div>
     ),
