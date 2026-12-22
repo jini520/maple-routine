@@ -125,6 +125,19 @@ describe('OccurrenceCharacterCells', () => {
     }
   })
 
+  // flexBasis 는 Yoga 가 처음 계산한 기준 폭을 기억하고 Fabric 이 그 기억을 지우지 않아, 이름 칸을 재기 전의 짝이 남는다.
+  // 앱을 처음 켜면 보스 둘인 캐릭터끼리 한 줄에 둘씩 섰다(사용자 지적).
+  it('칸 자리가 바라는 폭은 width 로 주고, 이름 칸 폭을 잰 뒤 그 폭으로 바뀐다', async () => {
+    const view = await renderAtom(<OccurrenceCharacterCells characters={[캐릭터('낟낟')]} />)
+    const slotStyle = () => StyleSheet.flatten(view.getByTestId('occurrence-character-slot').props.style)
+    expect(slotStyle().width).toBe(characterSlotBasis(1, 0))
+
+    await 재기(view)
+
+    expect(slotStyle().width).toBe(characterSlotBasis(1, widthOf('가나다라')))
+    expect(slotStyle().flexBasis).toBeUndefined()
+  })
+
   // 보드 열에서는 고리와 칸 좌우 여백을 줄인 작은 칸을 쓴다(사용자 선택).
   it('작은 칸은 작은 고리를 그리고 그 치수로 칸 자리의 폭을 정한다', async () => {
     const view = await renderAtom(<OccurrenceCharacterCells compact characters={[캐릭터('낟낟')]} />)
@@ -132,7 +145,7 @@ describe('OccurrenceCharacterCells', () => {
 
     expect(StyleSheet.flatten(view.getByTestId('boss-ring').props.style).width).toBe(CELL_SIZES.compact.ringWidth)
     const slot = view.getByTestId('occurrence-character-slot')
-    expect(StyleSheet.flatten(slot.props.style).flexBasis).toBe(characterSlotBasis(1, widthOf('가나다라'), 'compact'))
+    expect(StyleSheet.flatten(slot.props.style).width).toBe(characterSlotBasis(1, widthOf('가나다라'), 'compact'))
   })
 
   // 배지 자리를 고리 폭에 묶으면 작은 칸의 `익스트림` 이 두 줄이 된다(사용자 지적). 넓힌 대신 옆 배지와 겹치지 않게 글자

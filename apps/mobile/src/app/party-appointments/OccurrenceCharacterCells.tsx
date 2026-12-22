@@ -198,7 +198,8 @@ export function OccurrenceCharacterCells(props: {
           key={character.ocid}
           testID="occurrence-character-slot"
           style={{
-            flexBasis: characterSlotBasis(character.bosses.length, cellWidth ?? 0, size),
+            // flexBasis 로 주면 Yoga 가 처음 계산한 값을 기억해, 이름 칸을 재기 전의 짝이 남는다. width 는 배치마다 다시 계산한다.
+            width: characterSlotBasis(character.bosses.length, cellWidth ?? 0, size),
             flexGrow: 1,
             minWidth: '50%',
             maxWidth: '100%',
