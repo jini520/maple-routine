@@ -73,6 +73,7 @@ const HUNTS = huntHoldingsByOwner(
   OWNER_CHARACTERS,
   (ocid) => OWNER_CHARACTERS.find((each) => each.ocid === ocid) ?? { accountId: null, worldKey: null },
   REPRESENTATIVE_OCID,
+  (ocid) => OWNER_CHARACTERS.find((each) => each.ocid === ocid)?.name ?? '',
 )
 
 const CELLS = buildInventoryCells({
@@ -80,6 +81,7 @@ const CELLS = buildInventoryCells({
   hunts: HUNTS,
   items: ITEMS,
   faceOf: (accountId, worldKey) => ownerFaceOcid({ accountId, worldKey }, OWNER_CHARACTERS, REPRESENTATIVE_OCID),
+  dropFaceOf: (ocid) => ocid,
 })
 
 const DATA: InventoryView = {
@@ -164,8 +166,8 @@ const CARET_SHOWN = CARET_HEIGHT - CARET_OVERLAP
 const MENU_HEIGHT = 40 * 3 + 6 * 2
 
 const PARTS_ITEMS: readonly PartItem[] = [
-  part('InventoryCell · 여러 자리', DEVICE_CELL_SIZE, DEVICE_CELL_SIZE, () => <CellView cell={LIFE} size={DEVICE_CELL_SIZE} face={DATA.faces[LIFE.faceOcid ?? ''] ?? null} index={0} onPress={noop} />),
-  part('InventoryCell · 한 자리', DEVICE_CELL_SIZE, DEVICE_CELL_SIZE, () => <CellView cell={FAITH} size={DEVICE_CELL_SIZE} face={DATA.faces[FAITH.faceOcid ?? ''] ?? null} index={0} onPress={noop} />),
+  part('InventoryCell · 여러 자리', DEVICE_CELL_SIZE, DEVICE_CELL_SIZE, () => <CellView cell={LIFE} size={DEVICE_CELL_SIZE} face={DATA.faces[LIFE.faceOcid] ?? null} index={0} onPress={noop} />),
+  part('InventoryCell · 한 자리', DEVICE_CELL_SIZE, DEVICE_CELL_SIZE, () => <CellView cell={FAITH} size={DEVICE_CELL_SIZE} face={DATA.faces[FAITH.faceOcid] ?? null} index={0} onPress={noop} />),
   part('InventoryEmptyCell', DEVICE_CELL_SIZE, DEVICE_CELL_SIZE, () => <EmptyCell size={DEVICE_CELL_SIZE} />),
   part('InventoryTabs', 358, 32, () => (
     <InventoryTabs testID="inventory-tabs" options={INVENTORY_TABS} selected="all" onSelect={noop} labelOf={inventoryTabLabelOf} />

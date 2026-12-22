@@ -8,7 +8,7 @@ import { ADELE, DEMO_INVENTORY } from '../../demo'
 
 const noop = () => undefined
 
-const CELL: InventoryCell = buildInventoryCells({ pendingDrops: [], hunts: [], items: [DEMO_INVENTORY[0]], faceOf: () => ADELE.ocid })[0]
+const CELL: InventoryCell = buildInventoryCells({ pendingDrops: [], hunts: [], items: [DEMO_INVENTORY[0]], faceOf: () => ADELE.ocid, dropFaceOf: (ocid) => ocid })[0]
 
 /** 넣은 아이템 칸을 그린 뒤 그 자리를 재어 열어 둔 메뉴 */
 function OpenMenu() {
