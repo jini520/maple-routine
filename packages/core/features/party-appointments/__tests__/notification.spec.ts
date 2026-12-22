@@ -1,9 +1,9 @@
 // 파티 약속 알림의 계획. 앞으로 7일 안에 울릴 회차마다 알림 하나다.
 jest.mock('../../../storage/party-appointments', () => ({ getPartyAppointments: jest.fn(async () => []) }))
 jest.mock('../../../storage/party-appointment-settings', () => ({ getPartyAlarmEnabled: jest.fn(async () => true) }))
-jest.mock('../../server-sync/keyless', () => ({
-  ...jest.requireActual('../../server-sync/keyless'),
-  loadKeyLostScope: jest.fn(),
+jest.mock('../../maple-id/inactive', () => ({
+  ...jest.requireActual('../../maple-id/inactive'),
+  loadHiddenMapleIds: jest.fn(),
 }))
 jest.mock('../../schedule-sync/read-schedule', () => ({
   readCharacterBasic: (ocid: string) => (ocid === 'ocid-1' ? { profile: { name: '낟낟' } } : undefined),
@@ -74,7 +74,7 @@ describe('planPartyNotifications', () => {
 
 describe('planPartyAppointmentKind', () => {
   const { getPartyAppointments } = jest.requireMock('../../../storage/party-appointments') as Record<string, jest.Mock>
-  const { loadKeyLostScope } = jest.requireMock('../../server-sync/keyless') as Record<string, jest.Mock>
+  const { loadHiddenMapleIds } = jest.requireMock('../../maple-id/inactive') as Record<string, jest.Mock>
 
   function mixed(id: string, ocids: string[]): PartyAppointment {
     return {
@@ -83,14 +83,14 @@ describe('planPartyAppointmentKind', () => {
     }
   }
 
-  // 부계정 키가 이 기기에 없으면 그 캐릭터의 파티는 알리지 않는다(사용자 지정).
-  it('키 없는 부계정 캐릭터와 이 기기가 모르는 캐릭터의 보스는 알리지 않고, 섞인 스케줄은 남은 보스로 알린다', async () => {
+  // 비활성화된 메이플 ID 나 이 기기에 키가 없는 부계정의 캐릭터면 그 파티는 알리지 않는다(사용자 지정).
+  it('숨은 메이플 ID 의 캐릭터와 이 기기가 모르는 캐릭터의 보스는 알리지 않고, 섞인 스케줄은 남은 보스로 알린다', async () => {
     getPartyAppointments.mockResolvedValue([
       mixed('lost', ['ocid-sub']),
       mixed('unknown', ['#a1b2']),
       mixed('both', ['ocid-1', 'ocid-sub']),
     ])
-    loadKeyLostScope.mockResolvedValue({ mapleIds: new Set(['sub']), ocids: new Map([['ocid-sub', 'sub']]) })
+    loadHiddenMapleIds.mockResolvedValue({ mapleIds: new Set(['sub']), ocids: new Map([['ocid-sub', 'sub']]) })
 
     const planned = await planPartyAppointmentKind(NOW)
 

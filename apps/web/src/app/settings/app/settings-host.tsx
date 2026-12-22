@@ -34,6 +34,7 @@ import { ThemeModal, WEB_THEME_LABELS, type ThemeChoice } from '../../../compone
 import { TrackingModeModal } from '../../../components/organisms/TrackingModeModal'
 import { AppSettingsBody } from '../../../components/templates/AppSettingsBody'
 import { webAppInfoPort } from '../../../native/adapters/web-native'
+import { useCharacterManageOpenStore } from '../../../features/character-manage/open-request'
 import { clearLocationHash, useLocationHash } from '../../../navigation/location-hash'
 import { ACCOUNT_MANAGE_HASH, CHARACTER_MANAGE_HASH } from '../../../navigation/settings-links'
 import { applyWebTheme, useDocumentTheme } from '../../../theme/web-theme'
@@ -90,7 +91,10 @@ export function SettingsHost() {
   const hash = useLocationHash()
   // 다른 페이지의 창이 계정 관리를 맡기면 그것이 남아 있는 동안 계정 관리 창이 선다. 닫을 때 비운다.
   const accountRequest = useAccountManageOpenStore((state) => state.request)
-  const shown: SettingsWindow | null = accountRequest !== null ? 'accounts' : (open ?? windowOfHash(hash))
+  // 새 계정을 등록하면 그 메이플 ID 를 고른 캐릭터 관리 창이 선다. 닫을 때 비운다.
+  const newMapleId = useCharacterManageOpenStore((state) => state.mapleId)
+  const shown: SettingsWindow | null =
+    accountRequest !== null ? 'accounts' : newMapleId !== null ? 'characters' : (open ?? windowOfHash(hash))
 
   // 데이터 삭제 창을 열 때마다 건수를 다시 센다. 세는 동안은 숫자 자리에 `-` 가 선다.
   useEffect(() => {
@@ -114,6 +118,15 @@ export function SettingsHost() {
   const closeAccounts = () => {
     useAccountManageOpenStore.getState().clear()
     close()
+  }
+
+  const closeCharacters = () => {
+    useCharacterManageOpenStore.getState().clear()
+    close()
+  }
+  const openCharactersOf = (mapleId: string) => {
+    closeAccounts()
+    useCharacterManageOpenStore.getState().open(mapleId)
   }
 
   function applyTheme(choice: ThemeChoice): void {
@@ -187,9 +200,16 @@ export function SettingsHost() {
         onOpenMvpGrade={() => setOpen('mvpGrade')}
         onOpenAbout={() => setOpen('about')}
       />
-      {shown === 'characters' ? <CharactersHost onClose={close} /> : null}
+      {shown === 'characters' ? <CharactersHost mapleId={newMapleId} onClose={closeCharacters} /> : null}
       {/* 맡긴 것이 바뀌면 처음 설 창이 달라서 새로 세운다. */}
-      {shown === 'accounts' ? <AccountManageHost key={requestKeyOf(accountRequest)} request={accountRequest} onClose={closeAccounts} /> : null}
+      {shown === 'accounts' ? (
+        <AccountManageHost
+          key={requestKeyOf(accountRequest)}
+          request={accountRequest}
+          onOpenCharacters={openCharactersOf}
+          onClose={closeAccounts}
+        />
+      ) : null}
       {shown === 'mvpGrade' ? <MvpGradeSettingsHost onClose={close} /> : null}
       {shown === 'theme' ? <ThemeModal current={theme} overFrame={overFrame} onApply={applyTheme} onClose={close} /> : null}
       {shown === 'trackingMode' ? <TrackingModeModal mode={mode} onApply={applyTrackingMode} onClose={close} /> : null}
@@ -213,7 +233,6 @@ export function SettingsHost() {
   )
 }
 
-/** 맡긴 요청마다 다른 열쇠. 맡긴 것이 없으면 `none` 이다 */
 /** 기록 시작일 창. 열 때 지금 시작일로 고르기를 시작하게 설정 배선에서 뗐다 */
 function DataStartWindow({
   current,
@@ -237,6 +256,7 @@ function DataStartWindow({
   )
 }
 
+/** 맡긴 요청마다 다른 열쇠. 맡긴 것이 없으면 `none` 이다 */
 function requestKeyOf(request: AccountManageOpenRequest | null): string {
   if (request === null) return 'none'
   return `${request.accountKey ?? 'list'}:${request.openKeySheet ? 'key' : 'view'}`

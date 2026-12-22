@@ -57,6 +57,8 @@ import { bossRecordsStamp } from './period-cache'
 import { dropWindowPeriodKeys } from './period-window'
 import type { BossCycle } from '../../types'
 import { resolveDisplayProfiles } from '../character-profile/resolve'
+import { loadHiddenMapleIds } from '../maple-id/inactive'
+import { readTrackedOcidsSync } from '../schedule-sync/read-schedule'
 import { getTrackedCharacterOcids } from '../../storage/character-selection'
 import type { BossDifficulty } from '../../types'
 import type { RecordedDrop } from '../../types/drops'
@@ -211,6 +213,11 @@ interface WindowEntry {
  */
 const windowCache = new Map<string, WindowEntry>()
 
+/** 창의 판. 기록의 판에 추적 목록을 더했다. 추적 목록이 바뀌면 숨는 메이플 ID 가 바뀐다 */
+function dropWindowStamp(): string {
+  return `${bossRecordsStamp()}|${(readTrackedOcidsSync() ?? []).join(',')}`
+}
+
 function readWindowCache(periodKey: string, stamp: string): DropPriceGroup[] | null {
   const entry = windowCache.get(periodKey)
   return entry === undefined || entry.stamp !== stamp ? null : entry.groups
@@ -230,7 +237,7 @@ export function countUnpricedDrops(groups: readonly DropPriceGroup[]): number {
  * 읽는 사이 판이 바뀌었으면 안 낸다. 옛 판의 수가 늦게 도착해 뒤따른 채우기의 새 수를 덮으면 안 된다.
  */
 function publishUnpricedCounts(built: Map<string, DropPriceGroup[]>, stamp: string): void {
-  if (bossRecordsStamp() !== stamp) return
+  if (dropWindowStamp() !== stamp) return
   const counts: Record<string, number> = {}
   for (const [key, groups] of built) {
     counts[key] = countUnpricedDrops(groups)
@@ -245,15 +252,15 @@ function publishUnpricedCounts(built: Map<string, DropPriceGroup[]>, stamp: stri
  */
 async function fillWindowCache(periodKey: string): Promise<Map<string, DropPriceGroup[]> | null> {
   // **읽기 전에 찍는다.** 읽는 중에 들어온 변경을 본 것으로 표시하면 그 변경을 영영 놓친다.
-  const stamp = bossRecordsStamp()
+  const stamp = dropWindowStamp()
   const cycle: BossCycle = isMonthlyPeriodKey(periodKey) ? 'monthly' : 'weekly'
   const windowKeys = dropWindowPeriodKeys(cycle, periodKey, new Date())
 
   // 추적 목록으로 범위를 정하면 캐릭터를 관리 목록에서 뺀 순간 그 캐릭터의 미입력 드롭을
   // 여기서 못 고친다. 그런데 보스 수익과 가계부는 그 건수를 계속 `미입력 n` 으로 센다.
   const tracked = (await getTrackedCharacterOcids()) ?? []
-  const recorded = await getRecordedCharacterOcids().catch(() => [])
-  const ocids = [...new Set([...tracked, ...recorded])]
+  const [recorded, hidden] = await Promise.all([getRecordedCharacterOcids().catch(() => []), loadHiddenMapleIds()])
+  const ocids = [...new Set([...tracked, ...recorded])].filter((ocid) => !hidden.ocids.has(ocid))
   const built = new Map<string, DropPriceGroup[]>()
   if (ocids.length === 0) {
     for (const key of windowKeys) {
@@ -328,7 +335,7 @@ export const useDropPriceStore = create<DropPriceState>((set, get) => ({
   unpricedCounts: {},
 
   async load(periodKey) {
-    const cached = readWindowCache(periodKey, bossRecordsStamp())
+    const cached = readWindowCache(periodKey, dropWindowStamp())
     if (cached !== null) {
       set({ status: 'ready', periodKey, groups: cached })
       return
@@ -351,7 +358,7 @@ export const useDropPriceStore = create<DropPriceState>((set, get) => ({
       queuedWarmKey = periodKey
       return
     }
-    if (readWindowCache(periodKey, bossRecordsStamp()) !== null) return
+    if (readWindowCache(periodKey, dropWindowStamp()) !== null) return
     warmInFlight = fillWindowCache(periodKey)
     try {
       await warmInFlight

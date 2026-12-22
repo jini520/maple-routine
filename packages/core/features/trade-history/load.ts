@@ -12,6 +12,7 @@ import { loadAccountLabels, loadSheetAccounts } from '../cashbook/account-names'
 import { startWeekFloorDateKey } from '../cashbook/range'
 import { getDataStartDate } from '../../storage/data-start-date'
 import { loadSoldDropsBetween, namesByOcid, type ManualDayRecord } from '../cashbook/records'
+import { isHiddenRecord, loadHiddenMapleIds } from '../maple-id/inactive'
 import { tradeOwnerOptionsOf, tradeRowsOf, type TradeOwnerOption, type TradeRow } from './rows'
 
 export interface TradeHistoryData {
@@ -24,13 +25,16 @@ export interface TradeHistoryData {
 /** 읽기 실패는 빈 값으로 진행한다. 한쪽만 실패하면 다른 쪽은 보인다. 가계부와 같다. */
 export async function loadTradeHistory(todayDateKey: string): Promise<TradeHistoryData> {
   const floorDateKey = startWeekFloorDateKey(todayDateKey, await getDataStartDate().catch(() => null))
-  const [incomes, spends, soldDrops, tracked, accounts] = await Promise.all([
+  const [allIncomes, allSpends, soldDrops, tracked, accounts, hidden] = await Promise.all([
     withSqliteFallback(getIncomeRecordsBetween(floorDateKey, todayDateKey), []),
     withSqliteFallback(getSpendRecordsBetween(floorDateKey, todayDateKey), []),
     loadSoldDropsBetween(floorDateKey, todayDateKey),
     getTrackedCharacterOcids().catch(() => null),
     loadSheetAccounts().catch(() => []),
+    loadHiddenMapleIds(),
   ])
+  const incomes = allIncomes.filter((record) => !isHiddenRecord(hidden, record.accountId, record.ocid))
+  const spends = allSpends.filter((record) => !isHiddenRecord(hidden, record.accountId, record.ocid))
   const records = [...incomes, ...spends]
   const [names, accountLabels] = await Promise.all([
     namesByOcid([

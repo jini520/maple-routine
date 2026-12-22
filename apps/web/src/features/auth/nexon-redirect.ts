@@ -8,8 +8,11 @@
  */
 import { startNexonSignIn } from '@maple-routine/core/features/auth/nexon-login'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
+import { linkedMapleIdToOpen } from '@maple-routine/core/features/character-manage/open-after-link'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 
+import { SETTINGS_HREF } from '../../navigation/settings-links'
+import { useCharacterManageOpenStore } from '../character-manage/open-request'
 import { nexonPendingStore, type NexonPendingStore } from '../../storage/nexon-sign-in'
 
 /** 앱이 넥슨 로그인을 시작하지 못하거나 마치지 못했을 때와 같은 말 */
@@ -101,6 +104,7 @@ export function isFreshSignInReturn(env: RedirectEnv = browserEnv()): boolean {
  * `/auth/nexon` 의 마무리. 끝나면 갈 주소를 돌려준다.
  *
  * 새 로그인은 비로그인 홈으로 간다. 거기서 진입 단계대로 온보딩 창이 서거나 today 로 간다. 연동 · 실패 · 그만둠은 시작한 주소로 간다.
+ * 연동한 계정에 추적 캐릭터가 없으면 그 메이플 ID 를 고른 캐릭터 관리 창을 맡기고 설정으로 간다.
  * 마무리의 실패는 core 가 앱과 같은 토스트로 알린다.
  *
  * @example router.replace(await finishNexonReturn())
@@ -113,5 +117,13 @@ export async function finishNexonReturn(env: RedirectEnv = browserEnv()): Promis
     return back.returnTo
   }
   const signedIn = await useAuthStore.getState().finishNexonAccount(back.redeemKey, back.receipt, { fresh: back.fresh })
-  return signedIn && back.fresh ? '/' : back.returnTo
+  if (signedIn && back.fresh) return '/'
+  if (signedIn) {
+    const mapleId = await linkedMapleIdToOpen()
+    if (mapleId !== null) {
+      useCharacterManageOpenStore.getState().open(mapleId)
+      return SETTINGS_HREF
+    }
+  }
+  return back.returnTo
 }

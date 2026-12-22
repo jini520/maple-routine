@@ -76,19 +76,10 @@ function MoneyBox({
 function CardHeader(props: {
   expandable: boolean
   isExpanded: boolean
-  /** 키가 없는 부계정의 카드면 읽어 주는 이름. 펴지 않고 눌리기만 해 `aria-expanded` 를 달지 않는다 */
-  keyLostLabel?: string
   onPress: () => void
   className: string
   children: React.ReactNode
 }): React.JSX.Element {
-  if (props.keyLostLabel !== undefined) {
-    return (
-      <Pressable role="button" aria-label={props.keyLostLabel} onPress={props.onPress} className={props.className}>
-        {props.children}
-      </Pressable>
-    )
-  }
   if (!props.expandable) return <View className={props.className}>{props.children}</View>
   return (
     <Pressable
@@ -113,11 +104,6 @@ export function CharacterAccordion(props: {
    * 안 주면 그 버튼이 안 선다. 화면이 주는지는 `BossProfitScreen` 테스트가 지킨다.
    */
   onOpenCharacterManage?: () => void
-  /**
-   * 이 기기에 쓸 수 있는 키가 없는 부계정의 카드면 그 키 없는 기록 모달을 띄우는 일. 주면 카드가 흐리게 서고, 누르면 펴지 않고 이것을
-   * 부른다. 금액 상자와 고가 드롭의 빛도 서지 않는다
-   */
-  onKeyLost?: () => void
 }): React.JSX.Element {
   const { tab, loadedTab, loadedPeriodKey, dropsByRowKey } = useBossProfitContext()
   const [isOpenedByUser, setIsOpenedByUser] = useState(false)
@@ -138,10 +124,9 @@ export function CharacterAccordion(props: {
   } = useAnchoredPopover()
 
   const { group } = props
-  const keyLost = props.onKeyLost !== undefined
   // 금액 · 금액을 말할 수 없는 카드 · 금액 위 배지 · 고가 드롭 강조 · 내역 상자의 값은 웹 보스 수입 카드와 같은 core 함수가 센다.
   // 고가 드롭 강조는 머리가 실패를 말하는 카드에서 꺼진다(사용자 지정). 배지와 아이템 그림이 같은 칸에 서기 때문이다.
-  const facts = characterCardFacts(group, dropsByRowKey, { tab, issue: props.issue, keyLost })
+  const facts = characterCardFacts(group, dropsByRowKey, { tab, issue: props.issue })
   const { totalMeso, cannotStateAmount, badgeIssue, valuableDrops, hasValuable, hasItemRevenue, weeklyItemLines } = facts
   /**
    * 실제로 펼쳐진 상태. **금액을 말할 수 없는 카드는 펼치지 않는다**(사용자 지정).
@@ -152,7 +137,7 @@ export function CharacterAccordion(props: {
    * 펼침 state 를 지우지 않고 곱하는 것은 되돌아올 자리를 남기기 위해서다. 드롭 값이 지워져
    * 금액이 0 으로 떨어지면 본문이 닫히고, 값이 다시 생기면 열어 둔 그대로 돌아온다.
    */
-  const isExpanded = isOpenedByUser && !cannotStateAmount && !keyLost
+  const isExpanded = isOpenedByUser && !cannotStateAmount
   const holoMotion = useHoloMotion(hasValuable)
   const themeMode = useThemeMode()
 
@@ -199,18 +184,13 @@ export function CharacterAccordion(props: {
 
       {/* 머리와 본문을 한 셸이 감싸 펼쳐도 한 카드로 읽힌다. 빛은 셸의 첫 자식이라 바탕과 내용 사이에 깔리고,
           펼치면 본문 바탕까지 덮는다. */}
-      <View testID="character-card-shell" className={`rounded-[14px] bg-surface${keyLost ? ' opacity-40' : ''}`}>
+      <View testID="character-card-shell" className="rounded-[14px] bg-surface">
         {hasValuable && <HologramSheen variant="card" motion={holoMotion} testID="character-card-sheen" />}
         <CardHeader
           expandable={!cannotStateAmount}
           isExpanded={isExpanded}
-          keyLostLabel={keyLost ? `${group.characterName} 키가 없는 계정의 기록` : undefined}
           // 접기는 **상태만 바꾼다.** 여기에 스크롤 조작을 다시 넣지 말 것.
           onPress={() => {
-            if (props.onKeyLost !== undefined) {
-              props.onKeyLost()
-              return
-            }
             // 카드를 여닫으면 설명 팝오버를 닫는다. 펼침이 레이아웃을 바꿔 열기 직전에 잰 위치가 낡은 값이 된다.
             closeIssue()
             setIsOpenedByUser((expanded) => !expanded)
@@ -277,7 +257,7 @@ export function CharacterAccordion(props: {
           </View>
 
           {/* 펼칠 수 없는 카드에는 안 세운다. 눌러도 아무 일이 없는 셰브런은 거짓 어포던스다. */}
-          {!keyLost && !cannotStateAmount && (
+          {!cannotStateAmount && (
             // lucide 그림은 `testID` 를 넘기지 않아 감싼 상자가 받는다.
             <View testID="accordion-chevron">
               {isExpanded ? (

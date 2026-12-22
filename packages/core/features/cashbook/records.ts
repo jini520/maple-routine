@@ -10,7 +10,7 @@
  * ③ 여러 원천을 하루로 접는다. 캘린더 칸이 받는 `CalendarAmounts` 를 만든다. 원천이 넷이고
  *    (손입력 둘 · 보스 결정석 · 아이템 판매) 뒤의 둘은 여기서 못 고친다.
  */
-import { EMPTY_KEY_LOST_SCOPE, keyLostMapleIdOf, loadKeyLostScope } from '../server-sync/keyless'
+import { isHiddenRecord, loadHiddenMapleIds, type HiddenMapleIds } from '../maple-id/inactive'
 import { countCoreSave } from '../app-review/request'
 import { recordUsageAction } from '../usage-log/record'
 import { withSqliteFallback } from '../boss-profit/sqlite-guards'
@@ -425,7 +425,7 @@ function bossRowKey(record: {
  * 없으면 어차피 어느 칸에도 못 선다.
  */
 /**
- * 그날 줄을 그릴 캐릭터. 추적 목록 ∪ 기록을 남긴 캐릭터다.
+ * 그날 줄을 그릴 캐릭터. 추적 목록 ∪ 기록을 남긴 캐릭터에서 숨은 메이플 ID 의 캐릭터를 뺀 것이다.
  *
  * 추적 목록만 보면 캐릭터를 관리 목록에서 뺀 순간 과거 날짜의 결정석·판매 줄이 통째로 사라진다.
  * 기록은 원래부터 안 지워졌고 조회 범위만 추적 목록이었다. 같은 화면의 손입력 줄은 날짜로만
@@ -433,12 +433,12 @@ function bossRowKey(record: {
  *
  * 던지지 않는다. 한쪽을 못 읽으면 아는 만큼으로 그린다.
  */
-async function resolveDisplayOcids(): Promise<string[]> {
+async function resolveDisplayOcids(hidden: HiddenMapleIds): Promise<string[]> {
   const [tracked, recorded] = await Promise.all([
     getTrackedCharacterOcids().catch(() => null),
     getRecordedCharacterOcids().catch(() => []),
   ])
-  return [...new Set([...(tracked ?? []), ...recorded])]
+  return [...new Set([...(tracked ?? []), ...recorded])].filter((ocid) => !hidden.ocids.has(ocid))
 }
 
 /** 처치한 날이 밝혀진 판 드롭 하나. 드롭에는 날짜가 없어 짝인 보스 수익 행의 처치 날짜를 물려받는다. */
@@ -452,8 +452,9 @@ async function loadDatedBossRows(
   fromDateKey: string,
   toDateKey: string,
   startDateKey: string | null,
+  hidden: HiddenMapleIds,
 ): Promise<{ records: Awaited<ReturnType<typeof getDatedBossProfitRecords>>; soldDrops: DatedSoldDrop[] }> {
-  const ocids = await resolveDisplayOcids()
+  const ocids = await resolveDisplayOcids(hidden)
   if (ocids.length === 0) return { records: [], soldDrops: [] }
 
   const startWeekKey = startDateKey === null ? null : resetWeekStartOf(startDateKey)
@@ -476,7 +477,8 @@ async function loadDatedBossRows(
 
 /** 이 범위(두 끝 포함)에 처치한 보스의 판 드롭. 거래 내역이 드롭 한 건을 한 줄로 세운다. */
 export async function loadSoldDropsBetween(fromDateKey: string, toDateKey: string): Promise<DatedSoldDrop[]> {
-  return (await loadDatedBossRows(fromDateKey, toDateKey, await readDataStartDate())).soldDrops
+  const [startDateKey, hidden] = await Promise.all([readDataStartDate(), loadHiddenMapleIds()])
+  return (await loadDatedBossRows(fromDateKey, toDateKey, startDateKey, hidden)).soldDrops
 }
 
 /** 기록 시작일. 못 읽으면 숨기지 않는다. */
@@ -488,8 +490,9 @@ async function loadBossDaySummaries(
   fromDateKey: string,
   toDateKey: string,
   startDateKey: string | null,
+  hidden: HiddenMapleIds,
 ): Promise<BossDaySummary[]> {
-  const { records, soldDrops } = await loadDatedBossRows(fromDateKey, toDateKey, startDateKey)
+  const { records, soldDrops } = await loadDatedBossRows(fromDateKey, toDateKey, startDateKey, hidden)
   if (records.length === 0) {
     return []
   }
@@ -634,18 +637,17 @@ export async function loadMonthDays(
   fromDateKey: string,
   toDateKey: string,
 ): Promise<Record<string, DayRecord[]>> {
-  const startDateKey = await readDataStartDate()
-  const [incomes, spends, bossSummaries, enhancements, keyLost] = await Promise.all([
+  const [startDateKey, hidden] = await Promise.all([readDataStartDate(), loadHiddenMapleIds()])
+  const [allIncomes, allSpends, bossSummaries, allEnhancements] = await Promise.all([
     withSqliteFallback(getIncomeRecordsBetween(fromDateKey, toDateKey), []),
     withSqliteFallback(getSpendRecordsBetween(fromDateKey, toDateKey), []),
-    loadBossDaySummaries(fromDateKey, toDateKey, startDateKey),
+    loadBossDaySummaries(fromDateKey, toDateKey, startDateKey, hidden),
     loadEnhancementSpending(fromDateKey, toDateKey, startDateKey),
-    loadKeyLostScope().catch(() => EMPTY_KEY_LOST_SCOPE),
   ])
-  /** 키가 있던 기기의 부계정 기록에 그 메이플 ID 를 붙인다. 붙은 줄은 흐리게 서고 합계에서 빠진다. */
-  const marked = <T extends DayRecord>(entry: T, mapleId: string | undefined): T =>
-    mapleId === undefined ? entry : { ...entry, keyLostMapleId: mapleId }
-  const markedAuto = <T extends AutoDayRecord>(entry: T): T => marked(entry, keyLostMapleIdOf(keyLost, undefined, entry.ocid))
+  // 숨은 메이플 ID 의 기록은 줄째 뺀다. 칸 금액 · 통계 · today 가 이 줄을 더해 합계에서도 빠진다.
+  const incomes = allIncomes.filter((record) => !isHiddenRecord(hidden, record.accountId, record.ocid))
+  const spends = allSpends.filter((record) => !isHiddenRecord(hidden, record.accountId, record.ocid))
+  const enhancements = allEnhancements.filter((row) => !isHiddenRecord(hidden, undefined, row.ocid))
 
   /**
    * 이름을 한 번에 찾는 조회. 손입력 줄과 보스 줄이 같은 캐릭터를 가리킬 수 있어, 갈라 부르면
@@ -681,26 +683,16 @@ export async function loadMonthDays(
   }
 
   for (const summary of bossSummaries) {
-    bucketOf(summary.dateKey).auto.push(...toAutoRecords([summary], names).map(markedAuto))
+    bucketOf(summary.dateKey).auto.push(...toAutoRecords([summary], names))
   }
   for (const [dateKey, rows] of groupByDate(enhancements)) {
-    bucketOf(dateKey).auto.push(...toEnhancementRecords(rows, names).map(markedAuto))
+    bucketOf(dateKey).auto.push(...toEnhancementRecords(rows, names))
   }
   for (const record of incomes) {
-    bucketOf(record.earnedOn).manual.push(
-      marked<ManualDayRecord>(
-        { kind: 'income', record, characterName: nameOf(record) },
-        keyLostMapleIdOf(keyLost, record.accountId, record.ocid),
-      ),
-    )
+    bucketOf(record.earnedOn).manual.push({ kind: 'income', record, characterName: nameOf(record) })
   }
   for (const record of spends) {
-    bucketOf(record.spentOn).manual.push(
-      marked<ManualDayRecord>(
-        { kind: 'spend', record, characterName: nameOf(record) },
-        keyLostMapleIdOf(keyLost, record.accountId, record.ocid),
-      ),
-    )
+    bucketOf(record.spentOn).manual.push({ kind: 'spend', record, characterName: nameOf(record) })
   }
 
   const byDate: Record<string, DayRecord[]> = {}
@@ -812,11 +804,6 @@ interface ManualDayRecordBase {
    * 캐시에 이름이 없으면 빈다. 줄은 그때 항목만 적는다.
    */
   characterName: string
-  /**
-   * 이 기기에 쓸 수 있는 키가 없는 부계정의 기록이면 그 메이플 ID. 줄은 흐리게 서고 합계(`dayTotalsOf`)와 통계에서 빠진다. 누르면 키를 다시
-   * 등록하거나 이 기기에서 지우는 모달이 뜬다
-   */
-  keyLostMapleId?: string
 }
 
 export type ManualDayRecord =
@@ -847,11 +834,6 @@ interface AutoDayRecordBase {
   payoutMeso: number
   /** 결정석이면 마리, 판매면 건. */
   count: number
-  /**
-   * 이 기기에 쓸 수 있는 키가 없는 부계정의 기록이면 그 메이플 ID. 줄은 흐리게 서고 합계(`dayTotalsOf`)와 통계에서 빠진다. 누르면 키를 다시
-   * 등록하거나 이 기기에서 지우는 모달이 뜬다
-   */
-  keyLostMapleId?: string
 }
 
 /**
@@ -912,11 +894,6 @@ export interface EnhancementDayRecord {
   count: number
   /** 무엇을 강화했나. **비어 있지 않다.** 이 줄이 서는 조건이다 */
   items: readonly EnhancedItem[]
-  /**
-   * 이 기기에 쓸 수 있는 키가 없는 부계정의 기록이면 그 메이플 ID. 줄은 흐리게 서고 합계(`dayTotalsOf`)와 통계에서 빠진다. 누르면 키를 다시
-   * 등록하거나 이 기기에서 지우는 모달이 뜬다
-   */
-  keyLostMapleId?: string
 }
 
 /** 펼친 강화 줄의 한 칸. 장비 하나가 그날 먹은 메소다. */
@@ -1450,8 +1427,6 @@ export function dayTotalsOf(entries: readonly DayRecord[]): CalendarDayAmounts {
   let incomeMeso = 0
   let expenseMeso = 0
   for (const entry of entries) {
-    // 이 기기에 쓸 수 있는 키가 없는 부계정의 기록은 흐리게 서고 합계에 들지 않는다.
-    if (entry.keyLostMapleId !== undefined) continue
     // 지출은 둘이다. 손입력과 강화 사용 내역. 나머지 자동 줄은 언제나 수익이다.
     if (entry.kind === 'spend' || entry.kind === 'enhancement') {
       expenseMeso += recordMesoOf(entry)

@@ -41,7 +41,6 @@ import { DropPriceButton } from '../../components/molecules/DropPriceButton'
 import { BossDropModal } from '../../components/organisms/BossDropModal'
 import { BossProfitRow as BossProfitRowView, MonthlyBossViewRow, WeeklySubtotalRow } from '../../components/organisms/BossProfitRows'
 import { DropPriceModal } from '../../components/organisms/DropPriceModal'
-import { KeyLostRecordModal } from '../../components/organisms/KeyLostRecordModal'
 import { PartySizeModal } from '../../components/organisms/PartySizeModal'
 import { ProfitDetailCard, ProfitRailCard, ProfitRowGrid, SectionHeader } from '../../components/organisms/ProfitCards'
 import { ProfitSummaryBar, type CrystalCountView } from '../../components/organisms/ProfitSummaryBar'
@@ -52,7 +51,6 @@ import { useWebSession } from '../web-shell'
 const EMPTY_ROWS: readonly BossProfitRow[] = []
 const EMPTY_SUBTOTALS: readonly BossProfitWeeklySubtotal[] = []
 const EMPTY_CARDS: readonly CharacterCardStub[] = []
-const EMPTY_KEY_LOST: Readonly<Record<string, string>> = {}
 const EMPTY_DROPS: Record<string, RecordedDrop[]> = {}
 
 function rowDrops(dropsByRowKey: Record<string, RecordedDrop[]>, row: BossProfitRow): RecordedDrop[] {
@@ -111,7 +109,6 @@ function BossProfitContent() {
   const weeklySubtotals = snapshot?.weeklySubtotals ?? EMPTY_SUBTOTALS
   const unqueryableCards = snapshot?.unqueryableCards ?? EMPTY_CARDS
   const dropsByRowKey = snapshot?.dropsByRowKey ?? EMPTY_DROPS
-  const keyLostMapleIdByOcid = snapshot?.keyLostMapleIdByOcid ?? EMPTY_KEY_LOST
   const periodState = snapshot?.periodState ?? 'confirmedEmpty'
   const periodPendingAggregation = snapshot?.periodPendingAggregation ?? false
   // 불러오는 중은 둘이다. 이 기간을 아직 한 번도 못 읽었거나, 창 동기화를 기다린다.
@@ -123,7 +120,6 @@ function BossProfitContent() {
   const [selected, setSelected] = useState<string | null>(null)
   const [managing, setManaging] = useState<string | null>(null)
   const [partyRow, setPartyRow] = useState<BossProfitRow | null>(null)
-  const [keyLostMapleId, setKeyLostMapleId] = useState<string | null>(null)
   const [dropRow, setDropRow] = useState<BossProfitRow | null>(null)
   const [dropPriceOpen, setDropPriceOpen] = useState(false)
 
@@ -157,18 +153,16 @@ function BossProfitContent() {
     onRetry: () => void retryPeriod(),
   })
 
-  // 키 없는 부계정의 카드는 흐리게 서고 총 수입 · 결정석에서 빠진다.
-  const countedGroups = characterGroups.filter((group) => keyLostMapleIdByOcid[group.ocid] === undefined)
-  const summary = periodSummaryFacts(countedGroups, dropsByRowKey)
+  const summary = periodSummaryFacts(characterGroups, dropsByRowKey)
   const mapleIds = useMapleIdOwners(trackedOcids ?? [])
   const weeklyTab = tab === 'weekly'
   // 주간 탭 칩의 월간 몫은 그 주가 끝날 때까지의 그 달 누적이다. 줄에는 그 주에 선 월간 보스만 있어 기록에서 따로 센다.
   const monthlyCrystalsUpToWeek = useMonthlyCrystalsUpToWeek(
-    countedGroups.map((group) => group.ocid),
+    characterGroups.map((group) => group.ocid),
     weeklyTab ? periodKey : null,
     mapleIds?.ofOcid ?? null,
   )
-  const worlds = summarizeWorldCrystals(countedGroups, weeklyTab ? (monthlyCrystalsUpToWeek ?? undefined) : undefined, mapleIds?.ofOcid ?? null)
+  const worlds = summarizeWorldCrystals(characterGroups, weeklyTab ? (monthlyCrystalsUpToWeek ?? undefined) : undefined, mapleIds?.ofOcid ?? null)
   const crystals: CrystalCountView | null =
     worlds.length === 0
       ? null
@@ -180,9 +174,8 @@ function BossProfitContent() {
 
   const cards = characterGroups.map((group) => {
     const issue = isOnCurrentPeriod ? round.characterIssues[group.ocid] : undefined
-    const keyLostMapleIdOfGroup = keyLostMapleIdByOcid[group.ocid]
-    const facts = characterCardFacts(group, dropsByRowKey, { tab, issue, keyLost: keyLostMapleIdOfGroup !== undefined })
-    return { group, issue, facts, keyLostMapleId: keyLostMapleIdOfGroup, selectable: keyLostMapleIdOfGroup === undefined && !facts.cannotStateAmount }
+    const facts = characterCardFacts(group, dropsByRowKey, { tab, issue })
+    return { group, issue, facts, selectable: !facts.cannotStateAmount }
   })
   // 고른 캐릭터가 탭 · 기간을 바꿔도 남아 있으면 그대로 두고, 없으면 고를 수 있는 첫 카드다.
   const shownCard = cards.find((card) => card.selectable && card.group.ocid === selected) ?? cards.find((card) => card.selectable) ?? null
@@ -269,7 +262,6 @@ function BossProfitContent() {
                   issue={card.issue}
                   selected={card === shownCard}
                   onSelect={() => setSelected(card.group.ocid)}
-                  onKeyLost={card.keyLostMapleId === undefined ? undefined : () => setKeyLostMapleId(card.keyLostMapleId ?? null)}
                 />
               )),
               detail:
@@ -332,7 +324,6 @@ function BossProfitContent() {
         state={state}
       />
       {managing === null ? null : <BossManageHost ocid={managing} onClose={() => setManaging(null)} />}
-      {keyLostMapleId === null ? null : <KeyLostRecordModal mapleId={keyLostMapleId} onClose={() => setKeyLostMapleId(null)} />}
       {dropRow === null || dropParty === null ? null : (
         <BossDropModal
           bossKey={dropRow.bossKey}

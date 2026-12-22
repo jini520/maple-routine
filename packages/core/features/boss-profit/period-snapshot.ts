@@ -34,7 +34,7 @@ import { getTrackingMode } from '../../storage/tracking-mode'
 import type { RecordedDrop } from '../../types/drops'
 import type { BossCycle } from '../../types'
 import { resolveDisplayProfiles } from '../character-profile/resolve'
-import { EMPTY_KEY_LOST_SCOPE, loadKeyLostScope } from '../server-sync/keyless'
+import { loadHiddenMapleIds } from '../maple-id/inactive'
 import { readScheduleSnapshot } from '../schedule-sync/read-schedule'
 import {
   loadObservedPeriodKeys,
@@ -117,20 +117,15 @@ export interface PeriodSnapshot {
    * **주간 탭의 지금 기간에서만 찬다.** 다른 기간은 기록이 있으면 이미 행으로 서고, 월간 탭은 주차 소계의 추적 게이트가 세운다.
    */
   unqueryableCards: CharacterCardStub[]
-  /**
-   * 이 기기에 쓸 수 있는 키가 없는 부계정의 캐릭터 → 그 메이플 ID. 그 카드는 흐리게 서고 총 수익 · 결정석 칩에서 빠진다. 누르면 펴지
-   * 않고 키 없는 기록 모달이 뜬다
-   */
-  keyLostMapleIdByOcid: Record<string, string>
 }
 
 /**
- * 화면에 그릴 캐릭터. 추적 목록 ∪ 기록을 남긴 캐릭터다. 추적 목록만 보면 캐릭터를 관리 목록에서 뺀 순간 지운 적 없는 과거
+ * 화면에 그릴 캐릭터. 추적 목록 ∪ 기록을 남긴 캐릭터에서 숨은 메이플 ID 의 캐릭터를 뺀 것이다. 추적 목록만 보면 캐릭터를 관리 목록에서 뺀 순간 지운 적 없는 과거
  * 수익이 통째로 사라진다. **이 배열을 동기화 · 고아 드롭 정리에 넘기면 안 된다.** 그쪽은 추적 목록이다.
  */
 export async function resolveDisplayOcids(trackedOcids: readonly string[]): Promise<string[]> {
-  const recorded = await withSqliteFallback(getRecordedCharacterOcids(), [])
-  return [...new Set([...trackedOcids, ...recorded])]
+  const [recorded, hidden] = await Promise.all([withSqliteFallback(getRecordedCharacterOcids(), []), loadHiddenMapleIds()])
+  return [...new Set([...trackedOcids, ...recorded])].filter((ocid) => !hidden.ocids.has(ocid))
 }
 
 /**
@@ -518,30 +513,19 @@ export interface PeriodBuildInput {
  * 창을 채우고 기다린다. 캐시를 지우고 진입하자마자 이동하면 창이 시작조차 안 한 순간이 있기 때문이다.
  */
 export async function buildPeriodSnapshot(input: PeriodBuildInput): Promise<PeriodSnapshot> {
-  const [snapshot, keyLost] = await Promise.all([
-    buildPeriodRows(input),
-    loadKeyLostScope().catch(() => EMPTY_KEY_LOST_SCOPE),
-  ])
-  const keyLostMapleIdByOcid: Record<string, string> = {}
-  for (const ocid of new Set([...snapshot.rows.map((row) => row.ocid), ...snapshot.weeklySubtotals.map((one) => one.ocid)])) {
-    const mapleId = keyLost.ocids.get(ocid)
-    if (mapleId !== undefined) keyLostMapleIdByOcid[ocid] = mapleId
-  }
-  return { ...snapshot, keyLostMapleIdByOcid }
-}
-
-async function buildPeriodRows(input: PeriodBuildInput): Promise<Omit<PeriodSnapshot, 'keyLostMapleIdByOcid'>> {
   const { tab, periodKey, ocids, now } = input
   const currentPeriodKey = getCurrentBossProfitPeriod(tab, now).periodKey
   // 못 읽으면 숨기지 않는다. 숨긴 기록은 지우지 않아 다음에 읽을 때 다시 숨는다.
   const startWeekKey = (await getStartWeekKey().catch(() => null)) ?? null
   const displayOcids = await resolveDisplayOcids(ocids)
+  // 추적 중이어도 숨은 메이플 ID 의 캐릭터(쓸 수 있는 키가 없는 부계정)는 행이 없다. 고아 드롭 정리에 넘기면 그 드롭이 모두 지워진다.
+  const shownTracked = ocids.filter((ocid) => displayOcids.includes(ocid))
   const sortedCharacterInfo = await getSortedCharacterInfo(displayOcids, now)
   const sortedOcids = sortedCharacterInfo.map((info) => info.ocid)
   const profileSnapshot = toProfileSnapshot(sortedCharacterInfo)
 
   if (periodKey === currentPeriodKey) {
-    const current = await buildCurrentPeriodRows(ocids, displayOcids, sortedCharacterInfo, now, startWeekKey)
+    const current = await buildCurrentPeriodRows(shownTracked, displayOcids, sortedCharacterInfo, now, startWeekKey)
     const tabRows = filterRowsForTab(current.rows, tab, periodKey, now, current.weeksWithRecords)
     // 캐시가 한 줄도 안 그린 캐릭터는 기록에서 만든다. 추적을 해제해도 이번 주에 이미 잡은 것이 사라지면 안 된다.
     const drawnOcids = new Set(tabRows.map((row) => row.ocid))
@@ -610,9 +594,9 @@ async function buildPeriodRows(input: PeriodBuildInput): Promise<Omit<PeriodSnap
   const [canGoPreviousPeriod, dropsByRowKey] = await Promise.all([
     canReachPreviousPeriod(tab, periodKey, displayOcids),
     sweepOrphanDrops({
-      ocids: [...ocids],
+      ocids: shownTracked,
       rows,
-      trustedOcids: new Set(ocids),
+      trustedOcids: new Set(shownTracked),
       knownPeriodKeys: new Set([periodKey]),
       now,
     }).then(() => loadDropsByRowKey(displayOcids, rows, now)),

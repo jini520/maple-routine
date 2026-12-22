@@ -54,7 +54,6 @@ function CardAmount({ facts }: { readonly facts: CharacterCardFacts }) {
  * 표시가 있든 없든 같다.
  *
  * - 금액을 말할 수 없는 카드(조회 불가이고 금액 0)는 고를 수 없다. 상세에 그릴 것이 없다. 금액 자리에 `조회 불가` 알약이 선다
- * - 키 없는 계정의 카드는 흐리게 서고, 누르면 고르지 않고 키 없는 기록 창을 연다
  * - 배지는 카드 버튼 위에 따로 선 버튼이다. 버튼 안에 버튼을 둘 수 없어 카드 버튼은 카드 전체를 덮는 뒤 층이다
  *
  * @example <ProfitRailCard group={group} facts={facts} issue={issue} selected onSelect={select} />
@@ -65,29 +64,23 @@ export function ProfitRailCard({
   issue,
   selected,
   onSelect,
-  onKeyLost,
 }: {
   readonly group: CharacterGroup
   readonly facts: CharacterCardFacts
   readonly issue: CharacterIssue | undefined
   readonly selected: boolean
   readonly onSelect: () => void
-  /** 키 없는 계정의 카드면 그 창을 여는 일 */
-  readonly onKeyLost?: () => void
 }) {
-  const keyLost = onKeyLost !== undefined
-  const selectable = !keyLost && !facts.cannotStateAmount
+  const selectable = !facts.cannotStateAmount
   return (
     <li
       data-rail-card={group.ocid}
-      className={`relative flex items-center gap-2.5 rounded-[16px] px-[13px] py-3 ${selected ? 'bg-accent-soft' : 'bg-panel'} ${keyLost ? 'opacity-40' : ''} ${
+      className={`relative flex items-center gap-2.5 rounded-[16px] px-[13px] py-3 ${selected ? 'bg-accent-soft' : 'bg-panel'} ${
         selectable && !selected ? 'hover:bg-hover' : ''
       }`}
     >
       {facts.hasValuable ? <HologramSheen variant="card" /> : null}
-      {keyLost ? (
-        <button type="button" aria-label={`${group.characterName} 키가 없는 계정의 기록`} onClick={onKeyLost} className="absolute inset-0 rounded-[inherit]" />
-      ) : selectable ? (
+      {selectable ? (
         <button
           type="button"
           aria-label={`${group.characterName} 보스 수입 보기`}

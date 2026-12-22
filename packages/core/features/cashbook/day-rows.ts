@@ -21,12 +21,9 @@ export interface DayRowFacts {
   /** 게임 그림. 없으면 수입 · 지출 표식이 선다 */
   readonly icon: ImageAssetRef | null
   /**
-   * 그 자리에서 펼치는 줄인가. 결정석 · 판매 · 강화 줄과 합친 줄이다. 손으로 적은 줄은 펼치지 않고 그 기록을 고치는 창을 연다. 키 없는
-   * 계정의 줄은 펼치지 않는다
+   * 그 자리에서 펼치는 줄인가. 결정석 · 판매 · 강화 줄과 합친 줄이다. 손으로 적은 줄은 펼치지 않고 그 기록을 고치는 창을 연다
    */
   readonly expandable: boolean
-  /** 키가 없는 부계정의 기록이면 그 메이플 ID. 줄은 흐리게 서고 누르면 키 없는 기록 창이 뜬다 */
-  readonly keyLostMapleId: string | null
   /** 메모가 있는 손입력 줄. 제목 뒤에 메모 표식이 선다. 합친 줄은 펼친 칸이 알려 접힌 줄에는 세우지 않는다 */
   readonly memo: boolean
 }
@@ -51,13 +48,11 @@ export function dayRowFacts(row: DayRow): DayRowFacts {
       income,
       icon: mergedRowIconOf(row),
       expandable: true,
-      keyLostMapleId: null,
       memo: false,
     }
   }
   const income = isIncomeRecord(row)
   const cash = recordCashOf(row)
-  const keyLostMapleId = row.keyLostMapleId ?? null
   return {
     key: rowKeyOf(row),
     card: recordCardOf(row),
@@ -66,28 +61,19 @@ export function dayRowFacts(row: DayRow): DayRowFacts {
     income,
     // 화면 글자가 아니라 줄의 신원으로 찾는다. 손입력 줄은 이름을 적으면 그것이 뜨므로 보이는 글자로 찾으면 이름을 적은 줄에서만 그림이 사라진다.
     icon: recordIconOf(row),
-    expandable: keyLostMapleId === null && !isManualRecord(row),
-    keyLostMapleId,
+    expandable: !isManualRecord(row),
     memo: isManualRecord(row) && row.record.memo !== undefined,
   }
 }
 
 export interface DayColumn {
   readonly rows: readonly DayRow[]
-  /**
-   * 그날 합계에 드는 기록 수. 합친 줄은 묶인 기록 수만큼 센다. 줄 `n건` 과 같은 수를 세야 머리 `1건` 아래 `2건` 줄이 서지 않는다. 키 없는
-   * 계정의 줄은 흐리게 서지만 합계에서 빠지므로 세지 않는다
-   */
+  /** 그날 합계에 드는 기록 수. 합친 줄은 묶인 기록 수만큼 센다. 줄 `n건` 과 같은 수를 세야 머리 `1건` 아래 `2건` 줄이 서지 않는다 */
   readonly counted: number
 }
 
 function countedOf(rows: readonly DayRow[]): number {
-  let counted = 0
-  for (const row of rows) {
-    if (row.kind === 'merged') counted += row.records.length
-    else if (row.keyLostMapleId === undefined) counted += 1
-  }
-  return counted
+  return rows.reduce((counted, row) => counted + (row.kind === 'merged' ? row.records.length : 1), 0)
 }
 
 /**

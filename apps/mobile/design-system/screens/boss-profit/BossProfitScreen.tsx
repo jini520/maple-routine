@@ -254,7 +254,7 @@ export function BossProfitScreen(props: { readonly scene: BossProfitScene; reado
   const summary = periodSummaryFacts(groups, context.dropsByRowKey)
   const opened = scene.popover
   const openedGroup = opened?.kind === 'character' ? groups.find((group) => group.ocid === opened.ocid) : undefined
-  const openedFacts = openedGroup === undefined ? null : characterCardFacts(openedGroup, context.dropsByRowKey, { tab: scene.tab, issue: scene.characterIssues[openedGroup.ocid], keyLost: false })
+  const openedFacts = openedGroup === undefined ? null : characterCardFacts(openedGroup, context.dropsByRowKey, { tab: scene.tab, issue: scene.characterIssues[openedGroup.ocid] })
 
   return (
     <BossProfitContextProvider value={context}>

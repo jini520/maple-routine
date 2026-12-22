@@ -36,6 +36,8 @@ const MANAGE: CharacterManageController = {
   portraitByAccountId: Object.fromEntries(
     ACCOUNTS.map((account) => [account.accountId, DEMO_CHARACTERS.find((character) => character.ocid === account.representative.ocid)?.imageUrl ?? null]),
   ),
+  inactiveMapleIds: new Set(),
+  deactivatedBySave: [],
   selectedAccountId: DEMO_MAPLE_ID,
   isAccountsLoading: false,
   accountsError: null,

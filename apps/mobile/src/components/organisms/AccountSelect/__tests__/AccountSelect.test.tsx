@@ -49,6 +49,7 @@ function props(overrides: Partial<Props> = {}): Props {
     accounts: [계정A, 계정B],
     selectedAccountId: A,
     portraitByAccountId: {},
+    inactiveMapleIds: new Set(),
     onSelect: jest.fn(),
     ...overrides,
   }
@@ -223,5 +224,25 @@ describe('AccountSelect: SelectField 로 연다', () => {
 
     expect(rendered.getByTestId('account-select-button').props.accessibilityState.expanded).toBe(true)
     expect(rendered.getByTestId('account-select-list', { includeHiddenElements: true }).props['aria-label']).toBe('메이플 ID')
+  })
+})
+
+describe('AccountSelect: 비활성화', () => {
+  it('고른 메이플 ID 가 비활성화면 닫힌 칸에 배지가 서고, 활성이면 서지 않는다', async () => {
+    const off = await renderOverlay(<AccountSelect {...props({ inactiveMapleIds: new Set([A]) })} />)
+    expect(off.getAllByText('비활성화')).toHaveLength(1)
+    await off.unmount()
+
+    const on = await renderOverlay(<AccountSelect {...props({ inactiveMapleIds: new Set([B]) })} />)
+    expect(on.queryByText('비활성화')).toBeNull()
+  })
+
+  // 비활성화된 메이플 ID 를 고를 수 없으면 되살릴 방법이 없다.
+  it('목록에서는 비활성화된 줄에만 배지가 서고, 그 줄을 고를 수 있다', async () => {
+    const onSelect = jest.fn()
+    const { getByLabelText, getAllByText } = await 열어서({ inactiveMapleIds: new Set([B]), onSelect })
+    expect(getAllByText('비활성화')).toHaveLength(1)
+    await fireEvent.press(getByLabelText(/, 비활성화$/))
+    expect(onSelect).toHaveBeenCalledWith(B)
   })
 })
