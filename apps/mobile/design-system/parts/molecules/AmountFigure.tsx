@@ -11,7 +11,7 @@ import { View } from '../../native'
 import { Text } from '../atoms/Text'
 
 export function AmountFigure(props: AmountFigureProps): React.JSX.Element {
-  const approximateMark = props.approximate === true && props.value !== 0 ? '≈ ' : ''
+  const approximate = props.approximate === true && props.value !== 0
   const digits = `text-right text-2xl font-bold tracking-[-.03em] ${props.value === 0 ? 'text-text-disabled' : 'text-text'}`
 
   return (
@@ -19,7 +19,7 @@ export function AmountFigure(props: AmountFigureProps): React.JSX.Element {
       <View className="flex-row items-start gap-1.5">
         <View className="flex-1">
           <Text testID={props.testID} className={digits} style={TABULAR_NUMS}>
-            {approximateMark}
+            {approximate && <Text className="text-xs font-normal text-text-muted">약 </Text>}
             {amountPieces(formatMesoUnits(props.value)).map(({ text, kind }, index) =>
               kind === 'digits' ? (
                 text

@@ -49,6 +49,7 @@ function hunt(editing?: IncomeRecord, loadMesoRate: () => Promise<never> = never
       dateKey={editing?.earnedOn ?? '2026-11-26'}
       characters={characters}
       lastHunts={{}}
+      typedMesoRates={{}}
       loadMesoRate={loadMesoRate}
       loadHuntFragmentFloor={() => Promise.resolve(0)}
       loadHuntCoreFloors={() => Promise.resolve({})}
@@ -88,7 +89,7 @@ describe('사냥 폼', () => {
     expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>저장/)
   })
 
-  // 어느 모양인지는 기록이 정하고 바꾸면 다른 기록이 된다. 계산기 기록은 그때의 레벨 · 메획으로 다시 센 값이라 `≈` 가 붙는다.
+  // 어느 모양인지는 기록이 정하고 바꾸면 다른 기록이 된다. 계산기 기록은 그때의 레벨 · 메획으로 다시 센 값이라 `약` 이 붙는다.
   it('계산기 기록을 고쳐 열면 입력 방식 줄 없이 계산기가 서고, 사냥터 요약과 어림 합계가 선다', () => {
     const markup = hunt(
       income({
@@ -100,12 +101,13 @@ describe('사냥 폼', () => {
     )
     expect(markup).not.toContain('aria-label="입력 방식"')
     expect(markup).toContain('40마리')
-    expect(markup).toContain('180%')
-    expect(markup).toContain('≈ ')
+    expect(markup).toMatch(/aria-label="메소 획득량"[^>]*value="180"/)
+    expect(markup).toContain('<span class="mr-1 text-xs font-normal text-text-muted">약</span>')
+    expect(markup).not.toContain('≈')
     expect(markup).toContain('>수정<')
   })
 
-  // 직접 입력은 메소를 사람이 본 값이라 `≈` 가 없다. 소재는 캐릭터 바로 아래, 조각은 보관(가격 빈 칸)이면 가격 칸에 자리표시자가 선다.
+  // 직접 입력은 메소를 사람이 본 값이라 `약` 이 없다. 소재는 캐릭터 바로 아래, 조각은 보관(가격 빈 칸)이면 가격 칸에 자리표시자가 선다.
   it('직접 입력 기록을 고쳐 열면 소재가 캐릭터 아래에 서고, 친 메소 · 조각 개수 · 비운 가격이 그대로다', () => {
     const markup = hunt(
       income({
@@ -117,12 +119,12 @@ describe('사냥 폼', () => {
     expect(markup).toContain('value="1,100,000,000"')
     expect(markup).toMatch(/aria-label="솔 에르다 조각"[^>]*value="309"/)
     expect(markup).toMatch(/aria-label="조각 가격"[^>]*placeholder="미입력 시 보관"[^>]*value=""/)
-    expect(markup).not.toContain('≈')
+    expect(markup).not.toContain('>약<')
     expect(markup).toContain('11<span class="text-lg">억</span>')
     expect(markup).not.toContain('어센틱코어')
   })
 
-  // 핸즈는 사냥터를 고르지 않고 쓴 시간만큼 센다. 그때의 레벨 · 메획으로 다시 세어 `≈` 가 붙고, 메획 줄은 핸즈 혜택을 더한 값이다.
+  // 핸즈는 사냥터를 고르지 않고 쓴 시간만큼 센다. 그때의 레벨 · 메획으로 다시 세어 `약` 이 붙고, 메획 줄은 핸즈 혜택을 더한 값이다.
   it('핸즈 기록을 고쳐 열면 지역 · 사냥터 · 효율 · 소비 줄 없이 메소 획득량과 시간이 서고, 어림 합계가 선다', () => {
     const markup = hunt(
       income({
@@ -132,9 +134,9 @@ describe('사냥 폼', () => {
     )
     expect(markup).not.toContain('aria-label="입력 방식"')
     for (const label of ['지역 선택', '사냥터 선택', 'aria-label="사냥 효율"', '>소비<']) expect(markup).not.toContain(label)
-    expect(markup).toContain('215%')
+    expect(markup).toMatch(/aria-label="메소 획득량"[^>]*value="215"/)
     expect(markup).toMatch(/role="group" aria-label="시간"[\s\S]*?value="2"/)
-    expect(markup).toContain('≈ 258,381,900')
+    expect(markup).toContain('약 258,381,900')
   })
 
   // 지역을 고르지 않는 모양이라 캐릭터가 들어갈 수 있는 지역의 코어가 모두 선다. 낮은 지역의 코어가 조각 바로 아래다.

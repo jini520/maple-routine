@@ -73,6 +73,7 @@ import { recordedItemNameOf, withRingLevel } from '../../lib/item-catalog'
 import { randomUuid } from '../../native/uuid'
 import { getLastPointRate, setLastPointRate } from '../../storage/last-point-rate'
 import { getLastHunts, setLastHunt, type LastHunt, type LastHunts } from '../../storage/last-hunts'
+import { getTypedMesoRates, removeTypedMesoRate, setTypedMesoRate, type TypedMesoRates } from '../../storage/typed-meso-rates'
 import {
   getLastBossIncomeTransfers,
   setLastBossIncomeTransfer,
@@ -109,6 +110,15 @@ import { latestLevelRecordId, rememberAfterEdit, rememberAfterRemove, rememberAf
 export type IncomeDraft = Omit<IncomeRecord, 'id' | 'recordedAt'>
 /** 시트가 만드는 지출. 메소마켓 수수료율은 시트가 정하지 않고 저장할 때 붙인다(`withMesoMarketFee`). */
 export type SpendDraft = Omit<SpendRecord, 'id' | 'recordedAt' | 'mesoMarketFeePercent'>
+
+/** 친 메소 획득량에 할 일. 남기거나 지운다. 없으면 그대로 둔다. */
+export type TypedMesoRateChange = { kind: 'set'; percent: number } | { kind: 'clear' }
+
+/** 기록에 저장하지 않는 수입 시트의 상태. 새 기록을 저장할 때 기억에만 적는다. */
+export interface IncomeSheetState {
+  /** 그 캐릭터의 친 메소 획득량에 할 일. 사냥 계산기 · 핸즈의 새 기록만 낸다 */
+  typedMesoRate?: TypedMesoRateChange
+}
 
 /** 기록에 저장하지 않는 시트의 상태. 새 기록을 저장할 때 기억에만 적는다. */
 export interface SpendSheetState {
@@ -165,7 +175,7 @@ function withMesoMarketFee(record: SpendRecord): SpendRecord {
 }
 
 
-export async function recordIncome(draft: IncomeDraft, now: Date): Promise<void> {
+export async function recordIncome(draft: IncomeDraft, now: Date, sheet: IncomeSheetState = {}): Promise<void> {
   const id = randomUuid()
   await insertIncomeRecord({ ...draft, id, recordedAt: now.toISOString() })
   countCoreSave()
@@ -173,6 +183,11 @@ export async function recordIncome(draft: IncomeDraft, now: Date): Promise<void>
   // 저장이 성공한 뒤에만 기억한다.
   const remembered = lastHuntOf(draft)
   if (remembered !== null) await setLastHunt(remembered.ocid, remembered.hunt)
+  const { typedMesoRate } = sheet
+  const ocid = draft.ocid
+  if (typedMesoRate !== undefined && ocid !== null) {
+    await quietly(() => (typedMesoRate.kind === 'set' ? setTypedMesoRate(ocid, typedMesoRate.percent) : removeTypedMesoRate(ocid)))
+  }
 }
 
 /** 여러 건을 한 번에 적는다. 하나라도 못 적으면 아무것도 안 남는다. 사냥 전리품 판매가 아이템마다 한 줄씩 적는다. */
@@ -204,12 +219,21 @@ export function nextLastHunts(draft: IncomeDraft, current: LastHunts): LastHunts
   return remembered === null ? current : { ...current, [remembered.ocid]: remembered.hunt }
 }
 
-/** 레벨 기억 옮기기. 기록 저장의 곁가지라 실패해도 저장을 실패로 돌리지 않는다. */
+/** 저장 뒤 화면이 드는 친 메소 획득량. 저장이 쓴 것과 같은 규칙이고 할 일이 없으면 그대로 돌려준다. */
+export function nextTypedMesoRates(draft: IncomeDraft, sheet: IncomeSheetState, current: TypedMesoRates): TypedMesoRates {
+  const { typedMesoRate } = sheet
+  const ocid = draft.ocid
+  if (typedMesoRate === undefined || ocid === null) return current
+  if (typedMesoRate.kind === 'set') return { ...current, [ocid]: typedMesoRate.percent }
+  return Object.fromEntries(Object.entries(current).filter(([each]) => each !== ocid))
+}
+
+/** 기록을 저장한 뒤 기억(강화 레벨 · 마지막 입력 · 폼의 체크 · 친 메소 획득량)을 적는 함수. 저장의 곁가지라 실패해도 저장을 실패로 돌리지 않는다. */
 async function quietly(task: () => Promise<void>): Promise<void> {
   try {
     await task()
   } catch {
-    // 기억이 안 옮겨지면 다음 폼의 강화 전 칸을 사용자가 고친다.
+    // 못 적은 기억은 다음 폼에서 사용자가 고친다. 저장을 실패로 돌리면 이미 적은 기록을 다시 저장해 기록이 둘이 된다.
   }
 }
 
@@ -778,6 +802,11 @@ export async function loadLastPointRate(): Promise<number | null> {
 /** 캐릭터를 고르면 설 마지막 사냥. 그 사냥터 · 아이템이 참조표에 아직 있는지는 시트가 판정한다. */
 export async function loadLastHunts(): Promise<LastHunts> {
   return getLastHunts().catch(() => ({}))
+}
+
+/** 사냥 계산기 · 핸즈에서 캐릭터를 고르면 넥슨 값과 견줄 친 메소 획득량. */
+export async function loadTypedMesoRates(): Promise<TypedMesoRates> {
+  return getTypedMesoRates().catch(() => ({}))
 }
 
 /** 보내는 캐릭터를 고르면 설 마지막 수입 이전. 받는 캐릭터가 지금 목록에 있는지는 시트가 판정한다. */

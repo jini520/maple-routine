@@ -17,8 +17,9 @@ import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-add
 import type { HuntFloorLoaders } from '@maple-routine/core/features/cashbook/hunt-fragments'
 import { useHuntHandsForm } from '@maple-routine/core/features/cashbook/hunt-hands-form'
 import type { MesoRateLoad } from '@maple-routine/core/features/cashbook/meso-rate'
+import type { TypedMesoRates } from '@maple-routine/core/storage/typed-meso-rates'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
-import { openInputCard } from '@maple-routine/core/features/input-card/store'
+import { closeInputCard, openInputCard } from '@maple-routine/core/features/input-card/store'
 import { characterDecorOf, requiredCharacterOptions } from '../character-options'
 import { FIELD_CELL_CLASS, FieldCard, QuantityStepper, SelectRow } from '../sheet-fields'
 import { type IncomeFormProps } from './form-shared'
@@ -32,26 +33,35 @@ export function HuntHandsForm(
   props: IncomeFormProps & HuntFloorLoaders & {
     /** 캐릭터의 메소 획득량을 읽어 오는 함수. 폼은 `nexon/` 도 `storage/` 도 모른다. */
     loadMesoRate: (ocid: string) => Promise<MesoRateLoad>
+    /** 캐릭터별 친 메소 획득량. 계산기와 같은 값이다. 화면이 읽어서 넘긴다. */
+    typedMesoRates: TypedMesoRates
     /** 칸 판 첫 줄. 시트의 `입력 방식` 줄이다 */
     top?: React.ReactNode
   },
 ): React.JSX.Element {
   const editing = props.editing !== undefined
   const form = useHuntHandsForm(props.editing, props)
-  const { ocid, selectCharacter, mesoRate, mesoRateText, setMesoRateText, appliedRate, fragment, huntMeso, total } = form
+  const { ocid, selectCharacter, mesoRate, appliedRate, fragment, huntMeso, total } = form
   const { text: hoursText, pristine: hoursPristine, set: setHoursText } = form.hours
   const { fee } = fragment
   const { saving, submit, remove } = useSheetSubmit(props)
 
-  /** 못 읽은 캐릭터 메획을 카드로 받는다. 계산기 폼과 같은 카드다. 치는 값은 캐릭터 메획이고 줄에는 혜택을 더한 값이 선다 */
+  /** 캐릭터 메획을 카드로 받는다. 계산기 폼과 같은 카드다. 치는 값은 캐릭터 메획이고 줄에는 혜택을 더한 값이 선다 */
   function editMesoRate(): void {
     openInputCard({
       label: '메소 획득량',
-      context: '캐릭터에서 못 읽어 직접 입력',
       unit: '%',
       chips: COUNT_QUICK_ADDS,
-      value: mesoRateText,
-      onConfirm: setMesoRateText,
+      value: mesoRate.text,
+      onConfirm: mesoRate.set,
+      // 카드를 먼저 닫는다. 연 채로 수만 바꾸면 그다음 `입력` 이 그 수를 친 값으로 남긴다.
+      headAction: {
+        label: '인게임 데이터와 동기화',
+        onPress: () => {
+          closeInputCard()
+          mesoRate.sync()
+        },
+      },
     })
   }
 
@@ -59,7 +69,7 @@ export function HuntHandsForm(
     editing,
     canSave: form.canSave,
     saving,
-    onSave: () => void submit(form.draft),
+    onSave: () => void submit(form.draft, form.sheet),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })
 
@@ -81,7 +91,7 @@ export function HuntHandsForm(
         <PressableCell testID="income-sheet-meso-line" className={`${FIELD_CELL_CLASS} justify-between`}>
           <Text className="shrink-0 text-xs text-text-muted">메소 획득량</Text>
           <View testID="income-sheet-meso-rate-slot" style={MESO_RATE_SLOT} className="flex-row items-center justify-end">
-            {ocid !== null && mesoRate.kind === 'fallback' ? (
+            {ocid !== null && !mesoRate.loading ? (
               <CellButton
                 testID="income-sheet-meso-rate-input"
                 role="button"
@@ -96,7 +106,7 @@ export function HuntHandsForm(
               </CellButton>
             ) : (
               <Text testID="income-sheet-meso-rate" className="text-sm font-semibold text-text" style={TABULAR_NUMS}>
-                {mesoRate.kind === 'loading' ? '…' : `${appliedRate}%`}
+                {mesoRate.loading ? '…' : `${appliedRate}%`}
               </Text>
             )}
           </View>
@@ -120,11 +130,11 @@ export function HuntHandsForm(
         <FeeRow testID="income-sheet-fee" label="수수료" {...fee.row} />
       </FieldCard>
 
-      {/* 계산기와 같다. 레벨 · 마릿수 · 시간으로 미리 세어 둔 값이라 `≈` 를 붙인다. */}
+      {/* 계산기와 같다. 레벨 · 마릿수 · 시간으로 미리 세어 둔 값이라 `약` 을 붙인다. */}
       <View className="-mb-1.5 flex-row items-baseline justify-end gap-1.5">
         <Text className="text-11 text-text-muted">획득 메소</Text>
         <Text testID="income-sheet-hunt-meso" className="text-11 text-text-muted" style={TABULAR_NUMS}>
-          {huntMeso === 0 ? '' : '≈ '}
+          {huntMeso === 0 ? '' : '약 '}
           {huntMeso.toLocaleString()}
         </Text>
       </View>

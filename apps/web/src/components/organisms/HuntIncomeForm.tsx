@@ -7,12 +7,13 @@ import { useHuntCalculatorForm } from '@maple-routine/core/features/cashbook/hun
 import { useHuntHandsForm } from '@maple-routine/core/features/cashbook/hunt-hands-form'
 import { useHuntManualForm } from '@maple-routine/core/features/cashbook/hunt-manual-form'
 import type { MesoRateLoad } from '@maple-routine/core/features/cashbook/meso-rate'
-import type { IncomeDraft } from '@maple-routine/core/features/cashbook/records'
+import type { IncomeDraft, IncomeSheetState } from '@maple-routine/core/features/cashbook/records'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
 import { getHuntingRegionIconUrl, mesoBoostIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 import { MESO_BOOSTS, MISSED_MOB_OPTIONS, UNION_TIERS, efficiencyPercentOf } from '@maple-routine/core/lib/cashbook/hunting-meso'
 import type { HuntInputMode, IncomeRecord } from '@maple-routine/core/storage/income'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
+import type { TypedMesoRates } from '@maple-routine/core/storage/typed-meso-rates'
 import { useRef, useState, type ReactNode } from 'react'
 
 import { imageSrc } from '../../lib/image-ref'
@@ -44,7 +45,10 @@ export interface HuntFormProps extends HuntFloorLoaders {
   readonly lastHunts: LastHunts
   /** 캐릭터의 메소 획득량 조회. 창은 넥슨도 저장소도 모른다 */
   readonly loadMesoRate: (ocid: string) => Promise<MesoRateLoad>
-  readonly onSave: (draft: IncomeDraft) => void | Promise<void>
+  /** 캐릭터별 친 메소 획득량. 계산기 · 핸즈가 캐릭터를 고르면 넥슨 값과 견준다 */
+  readonly typedMesoRates: TypedMesoRates
+  /** 저장. 계산기 · 핸즈는 친 메소 획득량에 할 일을 `sheet` 로 넘긴다 */
+  readonly onSave: (draft: IncomeDraft, sheet?: IncomeSheetState) => void | Promise<void>
   readonly onDelete?: () => void | Promise<void>
   readonly onClose: () => void
 }
@@ -98,7 +102,7 @@ export function HuntIncomeForm(props: HuntFormProps) {
 }
 
 /**
- * 사냥 계산기. 적는 것이 아니라 계산되는 것이다. 사냥터가 정해지면 메소를 셀 수 있어 앱이 내고, 큰 숫자는 못 치는 합계에 `≈` 가 붙는다.
+ * 사냥 계산기. 적는 것이 아니라 계산되는 것이다. 사냥터가 정해지면 메소를 셀 수 있어 앱이 내고, 큰 숫자는 못 치는 합계에 `약` 이 붙는다.
  * 캐릭터 · 지역 · 사냥터는 앞을 골라야 뒤의 목록이 선다.
  */
 function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
@@ -107,6 +111,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
     characters: props.characters,
     lastHunts: props.lastHunts,
     loadMesoRate: props.loadMesoRate,
+    typedMesoRates: props.typedMesoRates,
     loadHuntFragmentFloor: props.loadHuntFragmentFloor,
     loadHuntCoreFloors: props.loadHuntCoreFloors,
   })
@@ -206,27 +211,27 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
         <div
           ref={mesoLine}
           onClick={focusRowInput}
-          className={`${INPUT_ROW_CLASS} min-h-9 justify-between py-2 ${ocid !== null && mesoRate.kind === 'fallback' ? 'cursor-maple-text' : ''}`}
+          className={`${INPUT_ROW_CLASS} min-h-9 justify-between py-2 ${ocid !== null && !mesoRate.loading ? 'cursor-maple-text' : ''}`}
         >
           <RowLabel label="메소 획득량" />
           <span className="flex h-5 w-14 shrink-0 items-center justify-end">
-            {ocid !== null && mesoRate.kind === 'fallback' ? (
+            {ocid !== null && !mesoRate.loading ? (
               // 치는 것은 캐릭터 메획이고 떠나 있으면 아이템까지 더한 결과를 보인다. 결과를 고치게 두면 친 수에 아이템이 한 번 더 붙는다.
               <span className="flex min-w-0 items-baseline gap-1">
                 <AmountInput
                   anchor={mesoLine}
                   label="메소 획득량"
-                  value={form.mesoRateText}
-                  onChange={form.setMesoRateText}
+                  value={mesoRate.text}
+                  onChange={mesoRate.set}
                   chips={COUNT_QUICK_ADDS}
-                  note="캐릭터에서 못 읽어 직접 입력"
+                  action={{ label: '인게임 데이터와 동기화', onPress: mesoRate.sync }}
                   idleText={String(form.appliedRate)}
                   className="w-full min-w-0 bg-transparent text-right text-sm font-bold text-text tabular-nums outline-none"
                 />
                 <span className="shrink-0 text-xs text-text-muted">%</span>
               </span>
             ) : (
-              <span className="text-sm font-bold text-text tabular-nums">{mesoRate.kind === 'loading' ? '…' : `${form.appliedRate}%`}</span>
+              <span className="text-sm font-bold text-text tabular-nums">{mesoRate.loading ? '…' : `${form.appliedRate}%`}</span>
             )}
           </span>
           <CountStepper anchor={mesoLine} label="소재" unitWord="소재" field={form.sojae} />
@@ -239,7 +244,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
-        onSave={() => void submit(form.draft)}
+        onSave={() => void submit(form.draft, form.sheet)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >
         <div className="flex flex-col gap-3">
@@ -255,7 +260,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
 /**
  * 몬스터파크 핸즈. 필드 레벨이 캐릭터 레벨을 따라 사냥터를 고르지 않고, 쓴 시간 · 캐릭터 레벨 · 메획으로 센다. 지역 · 사냥터 · 사냥 효율 ·
  * 소비 줄이 없다. 소형 재물 획득의 비약과 유니온의 부는 핸즈에 걸리지 않는다. 메획 줄은 캐릭터 메획에 핸즈 혜택을 더한 값이고, 계산기의 소재
- * 자리에 시간 스테퍼가 선다. 미리 센 값이라 `≈` 가 붙는다.
+ * 자리에 시간 스테퍼가 선다. 미리 센 값이라 `약` 이 붙는다.
  */
 function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
   const form = useHuntHandsForm(props.editing, props)
@@ -277,26 +282,26 @@ function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
         <div
           ref={mesoLine}
           onClick={focusRowInput}
-          className={`${INPUT_ROW_CLASS} min-h-9 justify-between py-2 ${ocid !== null && mesoRate.kind === 'fallback' ? 'cursor-maple-text' : ''}`}
+          className={`${INPUT_ROW_CLASS} min-h-9 justify-between py-2 ${ocid !== null && !mesoRate.loading ? 'cursor-maple-text' : ''}`}
         >
           <RowLabel label="메소 획득량" />
           <span className="flex h-5 w-14 shrink-0 items-center justify-end">
-            {ocid !== null && mesoRate.kind === 'fallback' ? (
+            {ocid !== null && !mesoRate.loading ? (
               <span className="flex min-w-0 items-baseline gap-1">
                 <AmountInput
                   anchor={mesoLine}
                   label="메소 획득량"
-                  value={form.mesoRateText}
-                  onChange={form.setMesoRateText}
+                  value={mesoRate.text}
+                  onChange={mesoRate.set}
                   chips={COUNT_QUICK_ADDS}
-                  note="캐릭터에서 못 읽어 직접 입력"
+                  action={{ label: '인게임 데이터와 동기화', onPress: mesoRate.sync }}
                   idleText={String(form.appliedRate)}
                   className="w-full min-w-0 bg-transparent text-right text-sm font-bold text-text tabular-nums outline-none"
                 />
                 <span className="shrink-0 text-xs text-text-muted">%</span>
               </span>
             ) : (
-              <span className="text-sm font-bold text-text tabular-nums">{mesoRate.kind === 'loading' ? '…' : `${form.appliedRate}%`}</span>
+              <span className="text-sm font-bold text-text tabular-nums">{mesoRate.loading ? '…' : `${form.appliedRate}%`}</span>
             )}
           </span>
           <CountStepper anchor={mesoLine} label="시간" unitWord="시간" field={form.hours} />
@@ -309,7 +314,7 @@ function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
-        onSave={() => void submit(form.draft)}
+        onSave={() => void submit(form.draft, form.sheet)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >
         <div className="flex flex-col gap-3">
@@ -323,7 +328,7 @@ function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
 
 /**
  * 사냥 직접 입력. 계산기가 못 세는 사냥이라 획득 메소를 사람이 친다. 지역 · 사냥터 · 사냥 효율 · 메소 획득량 네 줄이 없고 소재는 캐릭터 바로
- * 아래에서 계산기와 같은 스테퍼로 받는다. 큰 숫자는 사람이 본 값이라 `≈` 가 없다.
+ * 아래에서 계산기와 같은 스테퍼로 받는다. 큰 숫자는 사람이 본 값이라 `약` 이 없다.
  */
 function HuntManualForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
   const form = useHuntManualForm(props.editing, props)

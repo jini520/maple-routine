@@ -70,6 +70,8 @@ import {
   loadLastPointRate,
   loadLastHunts,
   nextLastHunts,
+  loadTypedMesoRates,
+  nextTypedMesoRates,
   loadLastBossIncomeTransfers,
   loadLastEpicDungeonRewards,
   nextLastBossIncomeTransfers,
@@ -92,6 +94,7 @@ import {
   type EnhancedItem,
   type ManualDayRecord,
   type RecordCard,
+  type IncomeSheetState,
   type SoldItem,
   type SpendSheetState,
 } from '@maple-routine/core/features/cashbook/records'
@@ -100,6 +103,7 @@ import { mergeDayRows, mergedRowKeyOf, type MergedDayRow } from '@maple-routine/
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import type { HexaStorageChecks } from '@maple-routine/core/storage/hexa-storage-checks'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
+import type { TypedMesoRates } from '@maple-routine/core/storage/typed-meso-rates'
 import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-boss-income-transfers'
 import type { LastEpicDungeonRewards } from '@maple-routine/core/storage/last-epic-dungeon-rewards'
 import { useLedgerDays } from '@maple-routine/core/features/cashbook/ledger-query'
@@ -795,6 +799,8 @@ export function CashbookScreen(): React.JSX.Element {
   const [lastPointRate, setLastPointRate] = useState<number | null>(null)
   /** 캐릭터별 마지막 사냥. 사냥 계산기에서 캐릭터를 고르면 그 몫이 선다. */
   const [lastHunts, setLastHunts] = useState<LastHunts>({})
+  /** 캐릭터별 친 메소 획득량. 사냥 계산기 · 핸즈에서 캐릭터를 고르면 넥슨 값과 견준다. */
+  const [typedMesoRates, setTypedMesoRates] = useState<TypedMesoRates>({})
   /** 새 헥사 폼의 두 체크. 기억이 없으면 둘 다 꺼져 있다. */
   const [hexaStorageChecks, setHexaStorageChecks] = useState<HexaStorageChecks>({ useStorage: false, storageAsSpend: false })
   /** 보내는 캐릭터별 마지막 수입 이전과 던전별 마지막 에픽던전 리워드. 새 지출 폼이 그 몫을 세운다. */
@@ -879,6 +885,7 @@ export function CashbookScreen(): React.JSX.Element {
   useEffect(() => {
     void loadLastPointRate().then(setLastPointRate)
     void loadLastHunts().then(setLastHunts)
+    void loadTypedMesoRates().then(setTypedMesoRates)
     void loadHexaStorageChecks().then(setHexaStorageChecks)
     void loadLastBossIncomeTransfers().then(setLastBossIncomeTransfers)
     void loadLastEpicDungeonRewards().then(setLastEpicDungeonRewards)
@@ -890,10 +897,11 @@ export function CashbookScreen(): React.JSX.Element {
    * 새 기록의 저장. 토스트와 다시 던지기는 core `record-actions` 가 한다. 저장한 값은 다음 새 기록의 기본값으로 든다.
    * 다시 읽지 않고 저장과 같은 규칙으로 든다.
    */
-  async function saveIncome(draft: IncomeDraft): Promise<void> {
-    await saveIncomeRecord(draft)
+  async function saveIncome(draft: IncomeDraft, sheet: IncomeSheetState = {}): Promise<void> {
+    await saveIncomeRecord(draft, sheet)
     // 방금 적은 사냥이 그 캐릭터의 다음 기본값이다.
     setLastHunts((current) => nextLastHunts(draft, current))
+    setTypedMesoRates((current) => nextTypedMesoRates(draft, sheet, current))
   }
 
   async function saveSpend(draft: SpendDraft, sheet: SpendSheetState = {}): Promise<void> {
@@ -1199,6 +1207,7 @@ export function CashbookScreen(): React.JSX.Element {
           accounts={accounts}
           lastPointRate={lastPointRate}
           lastHunts={lastHunts}
+          typedMesoRates={typedMesoRates}
           // 캐릭터의 메소 획득량. 시트는 `nexon/` 도 `storage/` 도 모른다.
           loadMesoRate={loadMesoRate}
           loadFragmentStorage={loadFragmentStorage}

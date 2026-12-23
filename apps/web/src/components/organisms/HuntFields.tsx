@@ -222,7 +222,7 @@ function LootCell({ cell, half = false }: { readonly cell: HuntLootCell; readonl
 }
 
 /**
- * 합계 위의 `획득 메소` 한 줄. 계산기가 센 사냥 메소이고 못 친다. 미리 센 값이라 `≈` 가 붙는다. 합계의 근거라 합계 바로 위에 선다.
+ * 합계 위의 `획득 메소` 한 줄. 계산기가 센 사냥 메소이고 못 친다. 미리 센 값이라 `약` 이 붙는다. 합계의 근거라 합계 바로 위에 선다.
  *
  * @example <HuntMesoLine value={form.huntMeso} />
  */
@@ -230,7 +230,7 @@ export function HuntMesoLine({ value }: { readonly value: number }) {
   return (
     <p className="flex items-center justify-end gap-1.5 text-11 text-text-muted tabular-nums">
       <span>획득 메소</span>
-      <span>{`${value === 0 ? '' : '≈ '}${value.toLocaleString()}`}</span>
+      <span>{`${value === 0 ? '' : '약 '}${value.toLocaleString()}`}</span>
     </p>
   )
 }

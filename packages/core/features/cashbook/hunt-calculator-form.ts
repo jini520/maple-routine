@@ -5,7 +5,7 @@
  * 사냥터 · 효율 · 메획 · 소재 · 조각과 코어) 큰 숫자가 못 치는 합계가 된다. 계산은 `lib/cashbook/hunting-meso` 한 자리에 있고, 캐릭터의 메소
  * 획득량은 `meso-rate` 가 읽는다.
  */
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 
 import { findHuntingGround, findHuntingRegion, huntingGroundsFor, huntingRegionsForLevel } from '../../lib/cashbook/hunting-grounds'
 import {
@@ -23,15 +23,12 @@ import type { IncomeRecord } from '../../storage/income'
 import type { LastHunt, LastHunts } from '../../storage/last-hunts'
 import type { HuntCore, HuntingGround, HuntingRegion } from '../../types/hunting-grounds'
 import { useHuntFragments, type HuntFloorLoaders } from './hunt-fragments'
-import type { MesoRateLoad } from './meso-rate'
+import { useMesoRateField, type MesoRateSources } from './meso-rate-field'
 import type { IncomeDraft } from './records'
 import { useCountField } from './use-count-field'
 
 /** 사냥터를 고르기 전 효율 줄의 글자를 셀 마릿수(사용자 지정) */
 export const EFFICIENCY_PLACEHOLDER_MOBS = 40
-
-/** 메소 획득량 칸의 상태. 읽는 중이면 `loading` 이다 */
-export type MesoRateState = MesoRateLoad | { kind: 'loading' }
 
 /** 참조표에 있는 아이템 id 만. 지우거나 바꾼 id 를 세우면 화면에 없는 체크가 기록에 박힌다 */
 function knownBoostsOf(ids: readonly string[]): string[] {
@@ -62,19 +59,18 @@ function restorableGroundOf(
 /**
  * 사냥 계산기 폼의 값 · 바꾸는 손잡이 · 저장할 기록.
  *
- * @example const form = useHuntCalculatorForm(props.editing, { dateKey, characters, lastHunts, loadMesoRate, loadHuntFragmentFloor, loadHuntCoreFloors })
+ * @example const form = useHuntCalculatorForm(props.editing, { dateKey, characters, lastHunts, loadMesoRate, typedMesoRates, loadHuntFragmentFloor, loadHuntCoreFloors })
  */
 export function useHuntCalculatorForm(
   editing: IncomeRecord | undefined,
-  options: HuntFloorLoaders & {
-    readonly dateKey: string
-    /** 고를 수 있는 캐릭터. 고르면 그 캐릭터의 지금 레벨로 지역을 거른다 */
-    readonly characters: readonly { readonly ocid: string; readonly level?: number | null }[]
-    /** 캐릭터별 마지막 사냥. 캐릭터를 고르면 그 몫이 선다 */
-    readonly lastHunts: LastHunts
-    /** 캐릭터의 메소 획득량을 읽는 함수. 폼은 `nexon/` 도 `storage/` 도 모른다 */
-    readonly loadMesoRate: (ocid: string) => Promise<MesoRateLoad>
-  },
+  options: HuntFloorLoaders &
+    MesoRateSources & {
+      readonly dateKey: string
+      /** 고를 수 있는 캐릭터. 고르면 그 캐릭터의 지금 레벨로 지역을 거른다 */
+      readonly characters: readonly { readonly ocid: string; readonly level?: number | null }[]
+      /** 캐릭터별 마지막 사냥. 캐릭터를 고르면 그 몫이 선다 */
+      readonly lastHunts: LastHunts
+    },
 ) {
   const { dateKey, characters } = options
   /** 되살릴 입력. 계산기로 적힌 행일 때만 값이 있다. 직접 입력으로 적힌 행은 이 폼으로 안 열리지만 타입이 그 사실을 모른다 */
@@ -102,14 +98,8 @@ export function useHuntCalculatorForm(
   const [unionTier, setUnionTier] = useState<UnionTier>(detail?.unionTier ?? 3)
   const sojaeField = useCountField(detail?.sojae)
   const sojae = mesoValueOf(sojaeField.text)
-  /** 캐릭터의 메소 획득량. 읽었으면 못 치고, 못 읽었으면 치는 칸이 된다. 고쳐 열면 그때의 값이 자동값으로 선다. 레벨과 같은 이유다 */
-  const [mesoRate, setMesoRate] = useState<MesoRateState>(
-    detail === null ? { kind: 'fallback', percent: null } : { kind: 'read', percent: detail.mesoRate },
-  )
-  /** 못 읽었을 때 친 캐릭터 메획. 지우는 중간 상태가 있어 숫자가 아니라 글자로 든다 */
-  const [mesoRateText, setMesoRateText] = useState('')
-  /** 마지막으로 요청한 캐릭터. 캐릭터를 빠르게 두 번 바꾸면 먼저 부른 응답이 늦게 와 남의 메획이 박힐 수 있다. 그 값은 곧 금액이다 */
-  const mesoRateRequest = useRef<string | null>(editing?.ocid ?? null)
+  /** 캐릭터의 메소 획득량. 고쳐 열면 그때의 값이 선다. 레벨과 같은 이유다 */
+  const mesoRate = useMesoRateField(ocid, editing !== undefined, detail?.mesoRate ?? null, options)
 
   const regions = huntingRegionsForLevel(huntLevel, dateKey)
   const region = regionKey === null ? null : findHuntingRegion(regionKey)
@@ -119,12 +109,8 @@ export function useHuntCalculatorForm(
   /** 효율 글자를 셀 마릿수. 사냥터 전에는 40마리 기준으로 흐리게 적는다 */
   const efficiencyMobs = ground?.mobs ?? EFFICIENCY_PLACEHOLDER_MOBS
 
-  /** 친 메획. 비어 있으면 0 이고 그때 곱은 ×1 이다 */
-  const typedMesoRate = /^\d+$/.test(mesoRateText) ? Number(mesoRateText) : 0
-  /** 계산에 드는 메획(%). 읽은 값이면 그것, 못 읽었으면 친 값이다. 읽는 중에는 0 이라 없는 숫자를 미리 확신 있게 적지 않는다 */
-  const mesoRatePercent = mesoRate.kind === 'read' ? mesoRate.percent : mesoRate.kind === 'fallback' ? typedMesoRate : 0
-  /** 캐릭터 메획과 가산 아이템이 한 통이다. 더해서 한 번 곱한다 */
-  const boostPercent = boostPercentOf(boosts, unionTier) + mesoRatePercent
+  /** 캐릭터 메획과 가산 아이템이 한 통이다. 더해서 한 번 곱한다. 칸이 비어 있으면 메획은 0 이고 그때 곱은 ×1 이다 */
+  const boostPercent = boostPercentOf(boosts, unionTier) + mesoRate.percent
   /** 통 밖에서 곱하는 배율. 재획비다. 합산이 끝난 값 전체에 걸린다 */
   const boostMultiplier = boostMultiplierOf(boosts)
 
@@ -138,7 +124,7 @@ export function useHuntCalculatorForm(
    * 적힌 행은 사냥 기록이 아니다(사용자 지시). 캐릭터는 조각 보관이 캐릭터별이라 필요하다. 메획을 읽는 동안에는 메획 0 으로 센 금액이라
    * 저장하지 않는다.
    */
-  const canSave = huntMeso > 0 && ocid !== null && mesoRate.kind !== 'loading' && fragment.ready
+  const canSave = huntMeso > 0 && ocid !== null && !mesoRate.field.loading && fragment.ready
 
   const draft: IncomeDraft = {
     ocid,
@@ -164,33 +150,10 @@ export function useHuntCalculatorForm(
       sojae,
       ...fragment.amounts,
       // 그때의 메획이다. 장비를 갈아입어도 이 기록은 안 흔들린다.
-      mesoRate: mesoRatePercent,
+      mesoRate: mesoRate.percent,
       unionTier,
     },
     itemKind: null,
-  }
-
-  /** 캐릭터의 메획을 읽는 조회. 고르는 그 순간이 계기다. 캐릭터가 없으면 읽을 대상이 없어 곱이 ×1 로 돌아간다 */
-  function loadMesoRateFor(next: string | null): void {
-    mesoRateRequest.current = next
-    setMesoRateText('')
-    if (next === null) {
-      setMesoRate({ kind: 'fallback', percent: null })
-      return
-    }
-    setMesoRate({ kind: 'loading' })
-    void options.loadMesoRate(next).then(
-      (loaded) => {
-        // 늦게 온 남의 응답은 버린다. 그 값은 곧 금액이다.
-        if (mesoRateRequest.current !== next) return
-        setMesoRate(loaded)
-        if (loaded.kind === 'fallback') setMesoRateText(loaded.percent === null ? '' : String(loaded.percent))
-      },
-      () => {
-        if (mesoRateRequest.current !== next) return
-        setMesoRate({ kind: 'fallback', percent: null })
-      },
-    )
   }
 
   /**
@@ -209,7 +172,7 @@ export function useHuntCalculatorForm(
     fragment.keepCores(coresOf(restored?.region ?? null))
     setBoosts(restored === null || remembered === undefined ? [] : knownBoostsOf(remembered.boosts))
     setUnionTier(restored === null || remembered === undefined ? 3 : remembered.unionTier)
-    loadMesoRateFor(next)
+    mesoRate.loadFor(next)
   }
 
   /**
@@ -247,9 +210,7 @@ export function useHuntCalculatorForm(
     unionTier,
     setUnionTier,
     sojae: sojaeField,
-    mesoRate,
-    mesoRateText,
-    setMesoRateText,
+    mesoRate: mesoRate.field,
     /** 줄에 적히는 메획. 켠 아이템까지 반영한 증가량이고 소수점은 버린다. 셈은 내림 전의 값으로 돈다 */
     appliedRate: appliedMesoRatePercent(boostPercent, boostMultiplier),
     fragment,
@@ -257,5 +218,7 @@ export function useHuntCalculatorForm(
     total,
     canSave,
     draft,
+    /** 저장할 때 초안과 함께 넘기는 시트의 상태. 친 메소 획득량에 할 일이 든다 */
+    sheet: mesoRate.sheet,
   }
 }

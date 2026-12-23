@@ -31,6 +31,11 @@ jest.mock('../../../storage/last-hunts', () => ({
   setLastHunt: jest.fn(),
   getLastHunts: jest.fn(),
 }))
+jest.mock('../../../storage/typed-meso-rates', () => ({
+  setTypedMesoRate: jest.fn(),
+  removeTypedMesoRate: jest.fn(),
+  getTypedMesoRates: jest.fn(),
+}))
 jest.mock('../../../storage/last-boss-income-transfers', () => ({
   setLastBossIncomeTransfer: jest.fn(),
   getLastBossIncomeTransfers: jest.fn(),
@@ -76,6 +81,7 @@ const income = jest.requireMock('../../../storage/income') as Record<string, jes
 const spend = jest.requireMock('../../../storage/spend') as Record<string, jest.Mock>
 const rate = jest.requireMock('../../../storage/last-point-rate') as Record<string, jest.Mock>
 const lastHunts = jest.requireMock('../../../storage/last-hunts') as Record<string, jest.Mock>
+const typedRates = jest.requireMock('../../../storage/typed-meso-rates') as Record<string, jest.Mock>
 const lastTransfers = jest.requireMock('../../../storage/last-boss-income-transfers') as Record<string, jest.Mock>
 const lastEpic = jest.requireMock('../../../storage/last-epic-dungeon-rewards') as Record<string, jest.Mock>
 const bossProfit = jest.requireMock('../../../storage/boss-profit') as Record<string, jest.Mock>
@@ -386,6 +392,70 @@ describe('캐릭터별 마지막 사냥을 기억한다', () => {
       'ocid-1': { groundKey: 'tallahart_road_of_night_3', boosts: ['union', 'potion'], unionTier: 2 },
     })
     expect(nextLastHunts({ ...계산기사냥, ocid: null }, 지금기억)).toBe(지금기억)
+  })
+})
+
+/**
+ * 사냥 계산기 · 핸즈의 새 기록에서 친 메소 획득량은 넥슨 값이 넘어설 때까지 캐릭터마다 남는다. 남길지 지울지는 폼이 정해 기록에 없는
+ * 시트의 상태로 넘기고, 저장은 그것을 저장이 성공한 뒤에 적는다.
+ */
+describe('친 메소 획득량', () => {
+  beforeEach(() => {
+    income.insertIncomeRecord.mockResolvedValue(undefined)
+  })
+
+  const 핸즈사냥: IncomeDraft = {
+    ...수입,
+    ocid: 'ocid-1',
+    item: null,
+    itemKey: null,
+    hunt: { mode: 'hands', characterLevel: 294, hours: 1, mesoRate: 180, fragments: 0, fragmentPrice: null },
+  }
+
+  it('폼이 남기라고 하면 그 캐릭터 몫으로 남기고, 지우라고 하면 지우며, 말이 없으면 건드리지 않는다', async () => {
+    const { recordIncome } = require('../records') as typeof import('../records')
+
+    await recordIncome(핸즈사냥, 지금, { typedMesoRate: { kind: 'set', percent: 180 } })
+    expect(typedRates.setTypedMesoRate).toHaveBeenCalledWith('ocid-1', 180)
+
+    await recordIncome(핸즈사냥, 지금, { typedMesoRate: { kind: 'clear' } })
+    expect(typedRates.removeTypedMesoRate).toHaveBeenCalledWith('ocid-1')
+
+    jest.clearAllMocks()
+    await recordIncome(핸즈사냥, 지금)
+    await recordIncome(핸즈사냥, 지금, {})
+    expect(typedRates.setTypedMesoRate).not.toHaveBeenCalled()
+    expect(typedRates.removeTypedMesoRate).not.toHaveBeenCalled()
+  })
+
+  // 치기만 하고 못 적은 값을 남기면, 적지도 않은 메소 획득량이 다음 새 기록에 선다.
+  it('저장이 실패하면 남기지도 지우지도 않는다', async () => {
+    income.insertIncomeRecord.mockRejectedValue(new Error('사냥'))
+    const { recordIncome } = require('../records') as typeof import('../records')
+
+    await expect(recordIncome(핸즈사냥, 지금, { typedMesoRate: { kind: 'set', percent: 180 } })).rejects.toThrow()
+    await expect(recordIncome(핸즈사냥, 지금, { typedMesoRate: { kind: 'clear' } })).rejects.toThrow()
+
+    expect(typedRates.setTypedMesoRate).not.toHaveBeenCalled()
+    expect(typedRates.removeTypedMesoRate).not.toHaveBeenCalled()
+  })
+
+  // 기록은 이미 적혔다. 저장을 실패로 돌리면 사용자가 다시 눌러 같은 기록이 둘 적힌다.
+  it('친 값을 적다가 실패해도 저장은 성공이다', async () => {
+    typedRates.setTypedMesoRate.mockRejectedValueOnce(new Error('기억'))
+    const { recordIncome } = require('../records') as typeof import('../records')
+
+    await expect(recordIncome(핸즈사냥, 지금, { typedMesoRate: { kind: 'set', percent: 180 } })).resolves.toBeUndefined()
+  })
+
+  // 화면이 저장 뒤에 드는 값도 같은 규칙이다.
+  it('nextTypedMesoRates 는 그 캐릭터 몫만 바꾸거나 빼고, 말이 없으면 그대로 둔다', () => {
+    const { nextTypedMesoRates } = require('../records') as typeof import('../records')
+    const 지금값 = { 'ocid-1': 150, 'ocid-2': 120 }
+
+    expect(nextTypedMesoRates(핸즈사냥, { typedMesoRate: { kind: 'set', percent: 180 } }, 지금값)).toEqual({ 'ocid-1': 180, 'ocid-2': 120 })
+    expect(nextTypedMesoRates(핸즈사냥, { typedMesoRate: { kind: 'clear' } }, 지금값)).toEqual({ 'ocid-2': 120 })
+    expect(nextTypedMesoRates(핸즈사냥, {}, 지금값)).toBe(지금값)
   })
 })
 

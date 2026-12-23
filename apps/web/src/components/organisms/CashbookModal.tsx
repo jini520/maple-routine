@@ -4,7 +4,7 @@ import type { SheetAccount } from '@maple-routine/core/features/cashbook/account
 import type { HuntFloorLoaders } from '@maple-routine/core/features/cashbook/hunt-fragments'
 import type { HeldLootLoaders } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import type { MesoRateLoad } from '@maple-routine/core/features/cashbook/meso-rate'
-import type { IncomeDraft, SpendDraft, SpendSheetState } from '@maple-routine/core/features/cashbook/records'
+import type { IncomeDraft, IncomeSheetState, SpendDraft, SpendSheetState } from '@maple-routine/core/features/cashbook/records'
 import { spendFormCategoryOf } from '@maple-routine/core/features/cashbook/spend-form-category'
 import { symbolEarliestDateKey } from '@maple-routine/core/features/cashbook/symbol-spend-form'
 import {
@@ -23,6 +23,7 @@ import type { IncomeRecord } from '@maple-routine/core/storage/income'
 import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-boss-income-transfers'
 import type { LastEpicDungeonRewards } from '@maple-routine/core/storage/last-epic-dungeon-rewards'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
+import type { TypedMesoRates } from '@maple-routine/core/storage/typed-meso-rates'
 import type { SpendRecord } from '@maple-routine/core/storage/spend'
 import { useId, useRef, useState, type ReactNode } from 'react'
 
@@ -116,6 +117,8 @@ export function CashbookModal(props: HeldLootLoaders & HuntFloorLoaders & {
   readonly lastPointRate: number | null
   /** 캐릭터별 마지막 사냥. 사냥 계산기가 캐릭터를 고르면 그 몫이 선다 */
   readonly lastHunts: LastHunts
+  /** 캐릭터별 친 메소 획득량. 사냥 계산기 · 핸즈가 캐릭터를 고르면 넥슨 값과 견준다 */
+  readonly typedMesoRates: TypedMesoRates
   /** 캐릭터의 메소 획득량 조회 */
   readonly loadMesoRate: (ocid: string) => Promise<MesoRateLoad>
   /** 보내는 캐릭터마다 마지막 주간 보스 수입 이전 */
@@ -132,7 +135,8 @@ export function CashbookModal(props: HeldLootLoaders & HuntFloorLoaders & {
   readonly loadHexaStorages: (ocid: string, dateKey: string, excludeRecordId: string | undefined) => Promise<HexaStorages | null>
   /** 새 헥사 폼의 두 체크. 직전에 새 헥사 기록을 저장한 때의 상태다 */
   readonly hexaStorageChecks: HexaStorageChecks
-  readonly onSave: (draft: IncomeDraft) => void | Promise<void>
+  /** 수입 저장. 사냥 계산기 · 핸즈는 친 메소 획득량에 할 일을 `sheet` 로 넘긴다 */
+  readonly onSave: (draft: IncomeDraft, sheet?: IncomeSheetState) => void | Promise<void>
   /** 여러 줄을 한 번에. 사냥 전리품 판매가 아이템마다 · 캐릭터마다 한 줄씩 적는다 */
   readonly onSaveMany: (drafts: readonly IncomeDraft[]) => void | Promise<void>
   /** 지출 저장. `sheet` 는 기록에 저장하지 않고 기억에만 적는 창의 상태다 */
@@ -256,7 +260,9 @@ function IncomeForm({
       <HuntIncomeForm
         {...formProps}
         lastHunts={modal.lastHunts}
+        typedMesoRates={modal.typedMesoRates}
         loadMesoRate={modal.loadMesoRate}
+        onSave={modal.onSave}
         loadHuntFragmentFloor={modal.loadHuntFragmentFloor}
         loadHuntCoreFloors={modal.loadHuntCoreFloors}
       />

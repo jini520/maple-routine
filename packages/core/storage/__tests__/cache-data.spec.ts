@@ -82,6 +82,7 @@ const MANUAL_KEYS = [
   'worldSharedProgress:scania',
   'accountSharedProgress:a1',
   'lastHunts',
+  'typedMesoRates',
   'lastHuntSelection',
   'lastHuntToggles',
   'lastPointRate',

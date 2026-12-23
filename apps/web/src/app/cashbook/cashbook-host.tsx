@@ -20,13 +20,16 @@ import {
   loadLastEpicDungeonRewards,
   loadLastHunts,
   loadLastPointRate,
+  loadTypedMesoRates,
   loadTrackedCharacters,
   nextLastBossIncomeTransfers,
   nextLastEpicDungeonRewards,
   nextLastHunts,
+  nextTypedMesoRates,
   type DayRecord,
   type EnhancedItem,
   type IncomeDraft,
+  type IncomeSheetState,
   type ManualDayRecord,
   type SpendDraft,
   type SpendSheetState,
@@ -46,6 +49,7 @@ import type { HexaStorageChecks } from '@maple-routine/core/storage/hexa-storage
 import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-boss-income-transfers'
 import type { LastEpicDungeonRewards } from '@maple-routine/core/storage/last-epic-dungeon-rewards'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
+import type { TypedMesoRates } from '@maple-routine/core/storage/typed-meso-rates'
 import { ShoppingCart } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -132,6 +136,7 @@ function CashbookContent() {
   const [lastPointRate, setLastPointRate] = useState<number | null>(null)
   /** 캐릭터별 마지막 사냥. 저장한 사냥이 다음 새 사냥의 기본값이라 저장할 때 다시 읽지 않고 저장과 같은 규칙으로 든다 */
   const [lastHunts, setLastHunts] = useState<LastHunts>({})
+  const [typedMesoRates, setTypedMesoRates] = useState<TypedMesoRates>({})
   /** 보내는 캐릭터별 마지막 주간 보스 수입 이전. 사냥과 같은 까닭으로 저장과 같은 규칙으로 든다 */
   const [lastBossIncomeTransfers, setLastBossIncomeTransfers] = useState<LastBossIncomeTransfers>({})
   /** 던전마다 마지막 에픽던전 리워드. 사냥과 같은 까닭으로 저장과 같은 규칙으로 든다 */
@@ -155,15 +160,20 @@ function CashbookContent() {
     void loadSheetAccounts().then(setAccounts, () => undefined)
     void loadLastPointRate().then(setLastPointRate)
     void loadLastHunts().then(setLastHunts)
+    void loadTypedMesoRates().then(setTypedMesoRates)
     void loadLastBossIncomeTransfers().then(setLastBossIncomeTransfers)
     void loadLastEpicDungeonRewards().then(setLastEpicDungeonRewards)
     void loadHexaStorageChecks().then(setHexaStorageChecks)
   }, [])
 
-  /** 새 수입 기록의 저장. 토스트와 다시 던지기는 core `record-actions` 가 한다. 방금 적은 사냥이 그 캐릭터의 다음 기본값이다 */
-  async function saveIncome(draft: IncomeDraft): Promise<void> {
-    await saveIncomeRecord(draft)
+  /**
+   * 새 수입 기록의 저장. 토스트와 다시 던지기는 core `record-actions` 가 한다. 방금 적은 사냥과 친 메소 획득량이 그 캐릭터의 다음
+   * 기본값이다
+   */
+  async function saveIncome(draft: IncomeDraft, sheet: IncomeSheetState = {}): Promise<void> {
+    await saveIncomeRecord(draft, sheet)
     setLastHunts((current) => nextLastHunts(draft, current))
+    setTypedMesoRates((current) => nextTypedMesoRates(draft, sheet, current))
   }
 
   /** 새 지출 기록의 저장. 메포 시세 · 헥사 체크 · 수입 이전 · 에픽던전 리워드는 방금 저장한 값이 다음 새 기록의 기본값이다 */
@@ -292,6 +302,7 @@ function CashbookContent() {
           accounts={accounts}
           lastPointRate={lastPointRate}
           lastHunts={lastHunts}
+          typedMesoRates={typedMesoRates}
           lastBossIncomeTransfers={lastBossIncomeTransfers}
           lastEpicDungeonRewards={lastEpicDungeonRewards}
           loadMesoRate={loadMesoRate}
