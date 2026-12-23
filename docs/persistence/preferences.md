@@ -37,6 +37,7 @@
 
 | 키 | 서버 표 | 항목 |
 |---|---|---|
+| `parties` | `parties` | 매주 시간을 정하는 파티 하나 |
 | `partyAppointments` | `partyAppointments` | 약속 하나. uuid 인 id 만 넣는다. 옛 설치본의 id 는 읽을 때 uuid 로 바뀐다 |
 | `bossProfitCalculatorRecords` | `bossProfitCalculatorRecords` | 기록 하나 |
 | `manualTrackedContent:{ocid}` | `manualTrackedItems` | 캐릭터 · 종류 · 대상 하나 |
@@ -90,6 +91,7 @@
 | `notificationPermissionAsked` | `'yes'` | `notice-settings.ts` | 남긴다 | 알림 권한을 물어본 적 있는지. OS 상태로는 알 수 없다 |
 | `partyAlarmEnabled` | `'on'` · `'off'` | `party-appointment-settings.ts` | 남긴다 | 파티 약속 알림 스위치. 없으면 켜짐 |
 | `scheduleAlertEnabled` | `'on'` · `'off'` | `schedule-alert-settings.ts` | 남긴다 | 미완료 스케줄 알림 스위치. 없으면 켜짐 |
+| `parties` | JSON 파티 배열. 칸은 서버 `parties` 와 같다(`id` · `alarmMinutesBefore` · `memo` · `bosses`). 보스 판은 `{ bossDifficultyId, ocid }` 다 | `parties.ts` | 남긴다 | 요일과 시각을 주마다 정하는 파티([[ADR-051]] 결정 17). 정한 주의 약속이 `partyId` 로 가리킨다 |
 | `partyAppointments` | JSON 약속 배열. 칸은 서버 `party_appointments` 와 같고(`time` · `alarmMinutesBefore` · `schedule.date` · `fromWeekCode` · `untilWeekCode`), 주는 주차 값, 보스 판은 `{ bossDifficultyId, ocid }` 다 | `party-appointments.ts` | 남긴다 | 사용자가 적은 파티 약속([[ADR-051]] 결정 12). `id` 는 uuid 이고, 옛 `시각 + 난수` id 는 읽을 때 uuid 로 바꿔 다시 저장한다([[ADR-098]] 결정 4) |
 | `serverAccounts` | JSON `{ reported: { [넥슨 계정 id]: 메이플 ID 해시[] }, registered: '로그인 계정 id:키 해시'[] }`. 깨진 값은 빈 값으로 읽는다 | `server-accounts.ts` | 남긴다 | 서버가 메인 계정에 마지막으로 돌려준 메이플 ID 와, 서버에 등록한 부계정 키. 이미 아는 것은 다시 보내지 않는다. 부계정을 지우면 서버가 해제를 받은 뒤 그 키의 값을 뺀다([[ADR-101]] 결정 14 · 25) |
 | `serverSyncCursors` | JSON `{ nexonAccount: { id, changeSeq } \| null, mapleIds: { [메이플 ID 해시]: changeSeq } }`. 깨진 값은 빈 번호로 읽는다 | `server-sync-cursors.ts` | 남긴다 | 동기화의 받기가 주인마다 마지막으로 받은 변경 번호. 받은 줄을 다 넣은 뒤 응답의 번호로 갈아 끼운다. 메이플 ID 열쇠는 앞 받기의 메이플 ID 목록이라, 다른 기기가 부계정을 해제했는지 견주는 데도 쓴다. 지워지면 처음부터 다시 받고, 같은 줄을 다시 넣어도 한 번 넣은 것과 같다([[ADR-099]] 결정 9 · 67) |
