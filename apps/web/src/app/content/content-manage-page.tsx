@@ -18,7 +18,7 @@ import { useLeaveGuard } from '../../lib/leave-guard'
 import { afterPageEntryReleased, releasePageEntry, restorePageEntry, useBackClosesPage } from '../../navigation/back-closes-page'
 
 /**
- * 좁은 폭의 컨텐츠 관리 페이지 배선. 컨텐츠 스케줄러가 본문 자리에 연다. 주소는 그대로이고 방문 기록을 하나 더해, 휴대폰의 뒤로 가기와 `‹` 가
+ * 좁은 폭의 컨텐츠 관리 페이지 배선. 컨텐츠 스케줄러가 본문 자리에 연다. 주소는 그대로이고 방문 기록을 하나 더해, 휴대폰의 뒤로 가기와 뒤로 단추가
  * 모두 페이지를 닫는다.
  *
  * 바꾼 것이 있는 채로 캐릭터나 메이플 ID 를 바꾸거나, 닫거나, 다른 페이지로 가려 하면 창과 같은 확인 창을 띄운다. 뒤로 가기로 걷힌 방문 기록은

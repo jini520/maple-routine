@@ -48,7 +48,7 @@ type Leaving = { readonly kind: 'character'; readonly ocid: string } | { readonl
  * 관리 화면이 캐릭터를 바꾸거나 `←` 로 나갈 때 묻는 것과 같다.
  *
  * `/boss/manage` 와, 좁은 폭의 보스 스케줄러 · 보스 수입이 본문 자리에 연 관리 페이지가 쓴다. 뒤의 둘은 `onClose` 를 준다. 그때는 방문 기록을
- * 하나 더해 휴대폰의 뒤로 가기와 제목 줄의 `‹` 가 닫는다. 뒤로 가기로 걷힌 방문 기록은 묻는 동안 다시 더한다.
+ * 하나 더해 휴대폰의 뒤로 가기와 제목 줄의 뒤로 단추가 닫는다. 뒤로 가기로 걷힌 방문 기록은 묻는 동안 다시 더한다.
  *
  * @example <BossManagePage chosen={selectedOcid} onChoose={select} onClose={close} />
  */
