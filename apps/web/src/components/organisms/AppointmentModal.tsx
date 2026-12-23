@@ -10,18 +10,26 @@ import {
   initialDraft,
   newAppointmentId,
   nextOccurrenceDateKey,
-  toAppointment,
   weekdayOf,
-  withStart,
+  withChosenStart,
+  withDay,
   type AppointmentDraft,
 } from '@maple-routine/core/features/party-appointments/draft'
-import { applyDelete, applyEdit, draftFromOccurrence, isPastWeek, repeatWeekdayOf } from '@maple-routine/core/features/party-appointments/edit'
-import { withHiddenBosses } from '@maple-routine/core/features/party-appointments/hidden-bosses'
+import { applyDelete, draftFromOccurrence, isPastWeek, repeatWeekdayOf } from '@maple-routine/core/features/party-appointments/edit'
+import {
+  applyPartyDelete,
+  clearPartyTime,
+  draftOfParty,
+  partyOfAppointment,
+  type PartyBook,
+  type PartyRow,
+} from '@maple-routine/core/features/party-appointments/parties'
 import type { BossPickerSource } from '@maple-routine/core/features/party-appointments/picker-source'
-import { savePartyAppointments, type PartyAppointments } from '@maple-routine/core/features/party-appointments/query'
-import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
+import { savePartySchedule, type Parties, type PartyAppointments } from '@maple-routine/core/features/party-appointments/query'
+import { applyScheduleForm, storedOf, type ScheduleForm } from '@maple-routine/core/features/party-appointments/save-form'
+import { WEEKDAY_LABELS, resetWeekStartOf } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
-import type { PartyAppointment, PartyAppointmentBoss, PartyAppointmentOccurrence } from '@maple-routine/core/types/party-appointment'
+import type { PartyAppointmentBoss, PartyAppointmentOccurrence } from '@maple-routine/core/types/party-appointment'
 import { AlertTriangle, Bell, Repeat, type LucideIcon } from 'lucide-react'
 import { useId, useMemo, useState, type ReactNode } from 'react'
 
@@ -46,7 +54,13 @@ export interface AppointmentModalTarget {
   readonly weekStart: string
 }
 
-type Step = 'view' | 'form' | 'bosses'
+/** 시간 정하기로 열 때 누른 파티와 보고 있는 리셋 주 */
+export interface AppointmentModalParty extends PartyRow {
+  readonly weekStart: string
+}
+
+/** `time` 은 시간 정하기, `form` 은 추가 · 수정 · 파티 수정이다 */
+type Step = 'view' | 'time' | 'form' | 'bosses'
 
 const MEMO_PLACEHOLDER = '파티 방 번호나 준비할 것'
 
@@ -84,18 +98,22 @@ function SummaryTile({ icon, label, value, on }: { readonly icon: LucideIcon; re
  * 상세로 열린다. 상세는 폼의 읽기 모드이고 바닥의 `수정` 을 누르면 같은 창이 수정 폼이 된다. 반복 스케줄이면 저장 위에 `이 주만 적용하기` 가
  * 선다. 지난 주 스케줄은 읽기만 한다.
  *
+ * 매주 시간을 정하는 파티는 시간 정하기 단계로 열린다(`timeTarget`). 파티에서 정한 스케줄을 목록에서 열면 상세가 먼저고, `수정` 이 시간
+ * 정하기를 연다. `파티 수정` 은 `매주 시간 정하기` 를 켠 수정 폼이고, 매주 반복의 폼에서도 같은 체크 상자로 서로 바꾼다.
+ *
  * `보스 추가` 는 같은 창 안에서 단계를 바꾼다. 창의 크기와 자리는 단계가 바뀌어도 그대로다. `n개 추가` 로 돌아오면 고른 목록이 폼의 보스
  * 목록이 된다.
  *
  * 웹은 알림을 울리지 않는다(알림은 같은 계정으로 동기화된 휴대폰이 울린다). 그래서 알림 체크 상자를 켤 때나 저장할 때 기기 권한 · 알림
  * 스위치를 묻지 않는다.
  *
- * 약속 목록과 보스 고르기 원천은 배선이 읽어 넘긴다. 지금은 `useNowMs` 로 읽는다.
+ * 약속 · 파티 목록과 보스 고르기 원천은 배선이 읽어 넘긴다. 지금은 `useNowMs` 로 읽는다.
  *
  * @example <AppointmentModal target={{ occurrence, weekStart }} party={party} pickerSource={source} characters={characters} onClose={close} />
  */
 export function AppointmentModal({
   target,
+  timeTarget,
   repeats = false,
   initialDraft: draftPatch,
   party,
@@ -105,12 +123,14 @@ export function AppointmentModal({
 }: {
   /** 없으면 추가, 있으면 그 회차의 상세로 연다 */
   readonly target?: AppointmentModalTarget
+  /** 있으면 그 파티의 시간 정하기로 연다 */
+  readonly timeTarget?: AppointmentModalParty
   /** 추가할 때 고른 ＋ 메뉴의 항목. 매주 반복이면 true */
   readonly repeats?: boolean
   /** 추가 폼의 기본 값 위에 덧씌울 처음 값 */
   readonly initialDraft?: Partial<AppointmentDraft>
-  /** 약속 목록. 화면에 보이는 것 · 저장된 그대로 · 숨길 캐릭터 */
-  readonly party: Pick<PartyAppointments, 'appointments' | 'stored' | 'hidden'>
+  /** 약속과 파티. 화면에 보이는 것 · 저장된 그대로 · 숨길 캐릭터 */
+  readonly party: Pick<PartyAppointments, 'appointments' | 'stored' | 'hidden'> & Parties
   /** 보스 추가 단계의 캐릭터 · 보스 묶음 */
   readonly pickerSource: BossPickerSource
   /** 캐릭터 `ocid → 이름 · 얼굴 · 월드` */
@@ -118,14 +138,18 @@ export function AppointmentModal({
   readonly onClose: () => void
 }) {
   const titleId = useId()
-  const { appointments, stored, hidden } = party
+  const { appointments, stored, hidden, parties, storedParties } = party
   const nowMs = useNowMs(NOW_TICK_MS)
   const [now] = useState(() => new Date(nowMs))
   const [draft, setDraft] = useState<AppointmentDraft>(() =>
-    target === undefined ? { ...initialDraft(now, repeats), ...draftPatch } : draftFromOccurrence(target.occurrence),
+    timeTarget !== undefined
+      ? draftOfParty(timeTarget.party, timeTarget.occurrence, now)
+      : target === undefined
+        ? { ...initialDraft(now, repeats), ...draftPatch }
+        : draftFromOccurrence(target.occurrence),
   )
   const [saving, setSaving] = useState(false)
-  const [step, setStep] = useState<Step>(target === undefined ? 'form' : 'view')
+  const [step, setStep] = useState<Step>(timeTarget !== undefined ? 'time' : target === undefined ? 'form' : 'view')
   const [thisWeekOnly, setThisWeekOnly] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [pickerOcid, setPickerOcid] = useState(() => source.initialOcid)
@@ -133,12 +157,16 @@ export function AppointmentModal({
   const sections = useMemo(() => source.sectionsOf(pickerOcid), [source, pickerOcid])
 
   const todayKey = getCurrentKstDateKey(now)
-  const editing = target !== undefined
+  const book: PartyBook = { parties: storedParties, appointments: stored }
+  /** 고치고 있는 파티. 목록에서 연 회차가 파티에서 정한 것이어도 같다 */
+  const linked = timeTarget ?? linkedPartyOf(target)
+  const editing = target !== undefined || linked !== null
   const schedule = target?.occurrence.appointment.schedule
   const repeating = schedule?.type === 'weekly'
   const past = target !== undefined && isPastWeek(target.weekStart, todayKey)
   // 반복 스케줄은 날짜 대신 요일을 고른다. 이 주만 적용하기는 그 주 한 회차를 옮기는 것이라 날짜다.
-  const byWeekday = draft.repeats && !(editing && thisWeekOnly)
+  const byWeekday = (step === 'time' || draft.repeats) && !(editing && thisWeekOnly)
+  const timeEachWeek = draft.timeEachWeek === true
   const savable = canSave(draft) && !saving
   const startDate = new Date(`${draft.startDateKey}T00:00:00Z`)
   // 상세와 `이 주만 적용하기` 는 반복 요일을 안 바꾼다. 옮긴 회차의 날짜가 아니라 스케줄의 요일을 적는다.
@@ -148,31 +176,29 @@ export function AppointmentModal({
     setDraft((current) => ({ ...current, ...patch }))
   }
 
-  /**
-   * 화면의 스케줄에 해당하는 저장된 그대로의 스케줄. 화면의 스케줄은 숨은 보스를 뺀 것이라, 그대로 저장하면 숨은 보스가 서버와 키가
-   * 멀쩡한 다른 기기에서까지 지워진다.
-   */
-  function storedOf(appointment: PartyAppointment): PartyAppointment {
-    return stored.find((one) => one.id === appointment.id) ?? appointment
+  function linkedPartyOf(opened: AppointmentModalTarget | undefined): AppointmentModalParty | null {
+    if (opened === undefined) return null
+    const found = partyOfAppointment(opened.occurrence.appointment, parties)
+    return found === null ? null : { party: found, occurrence: opened.occurrence, weekStart: opened.weekStart }
   }
 
-  /** 요일에서 낸 시작 날짜. 추가는 다음 회차, 앞으로 모두 수정은 그 주 안의 그 요일이다 */
+  /** 요일에서 낸 시작 날짜. 추가와 파티 수정은 다음 회차, 시간 정하기와 앞으로 모두 수정은 그 주 안의 그 요일이다 */
   function dateForWeekday(weekday: number, startMinutes: number): string {
-    return target === undefined ? nextOccurrenceDateKey(weekday, startMinutes, new Date()) : dateInWeek(target.weekStart, weekday)
+    if (linked !== null && step === 'time') return dateInWeek(linked.weekStart, weekday)
+    return target === undefined || linked !== null ? nextOccurrenceDateKey(weekday, startMinutes, new Date()) : dateInWeek(target.weekStart, weekday)
+  }
+
+  function openedForm(): ScheduleForm {
+    if (linked !== null) return { kind: step === 'time' ? 'time' : 'party', party: linked.party }
+    if (target === undefined) return { kind: 'create' }
+    return { kind: 'edit', appointment: target.occurrence.appointment, weekStart: target.weekStart, thisWeekOnly: repeating && thisWeekOnly }
   }
 
   async function submit(): Promise<void> {
     if (!savable) return
     setSaving(true)
     try {
-      const id = newAppointmentId()
-      if (target === undefined) {
-        await savePartyAppointments([...stored, toAppointment(draft, id)])
-      } else {
-        const original = storedOf(target.occurrence.appointment)
-        const kept = withHiddenBosses(draft, original, target.weekStart, hidden)
-        await savePartyAppointments(applyEdit(stored, original, target.weekStart, kept, { thisWeekOnly: repeating && thisWeekOnly, newId: id }))
-      }
+      await savePartySchedule(applyScheduleForm(book, openedForm(), draft, { hidden, now: new Date(), newId: newAppointmentId }))
       onClose()
     } finally {
       setSaving(false)
@@ -180,13 +206,40 @@ export function AppointmentModal({
   }
 
   async function remove(): Promise<void> {
-    if (target === undefined) return
     setConfirmingDelete(false)
-    await savePartyAppointments(applyDelete(stored, storedOf(target.occurrence.appointment), target.weekStart))
+    if (linked !== null) {
+      await savePartySchedule(applyPartyDelete(book, linked.party, resetWeekStartOf(getCurrentKstDateKey(new Date()))))
+    } else if (target !== undefined) {
+      const original = storedOf(stored, target.occurrence.appointment)
+      await savePartySchedule({ ...book, appointments: applyDelete(stored, original, target.weekStart) })
+    }
     onClose()
   }
 
+  async function clearTime(): Promise<void> {
+    if (linked === null) return
+    await savePartySchedule({ ...book, appointments: clearPartyTime(stored, linked.party.id, linked.weekStart) })
+    onClose()
+  }
+
+  function openTime(): void {
+    if (linked === null) return
+    setDraft(draftOfParty(linked.party, linked.occurrence, now))
+    setStep('time')
+  }
+
+  function openPartyForm(): void {
+    if (linked === null) return
+    // 파티에는 요일과 시각이 없다. 그 주에 정한 시간이 있어도 체크를 끄면 미정에서 고른다.
+    setDraft({ ...draftOfParty(linked.party, null, now), repeats: true, timeEachWeek: true })
+    setStep('form')
+  }
+
   function openEdit(): void {
+    if (linked !== null) {
+      openTime()
+      return
+    }
     if (target !== undefined && schedule?.type === 'weekly') {
       // 이 주만 고친 회차는 이 주만 적용하기를 켠 채 고친 날짜로 연다. 아니면 앞으로 모두이고 스케줄의 반복 요일에서 시작한다.
       const overridden = target.occurrence.appointment.exceptions[target.weekStart] !== undefined
@@ -211,6 +264,33 @@ export function AppointmentModal({
     setThisWeekOnly(!thisWeekOnly)
   }
 
+  /** 추가 · 수정 · 시간 정하기의 고르는 타일 */
+  function editableBand(options: { weekStart?: string; disabled?: boolean } = {}): ReactNode {
+    return (
+      <AppointmentTimeBand
+        {...options}
+        todayKey={todayKey}
+        startDateKey={draft.startDateKey}
+        startMinutes={draft.startMinutes}
+        endMinutes={draft.endMinutes}
+        endInvalid={durationOf(draft) <= 0}
+        undecided={draft.undecided}
+        onChangeStart={(dateKey, minutes) => {
+          // 반복 추가는 시작 시각이 바뀌면 다음 회차가 이번 주인지 다음 주인지 다시 센다.
+          const startDateKey = byWeekday ? dateForWeekday(weekdayOf(dateKey), minutes) : dateKey
+          // 시각을 바꾸면 종료는 늘 시작 + 30분이다. 날짜만 바꾸면 종료는 그대로 둔다.
+          setDraft((current) =>
+            minutes === current.startMinutes && current.undecided?.start !== true
+              ? { ...current, startDateKey }
+              : { ...withChosenStart(current, minutes), startDateKey },
+          )
+        }}
+        onChangeEnd={(minutes) => update({ endMinutes: minutes })}
+        onChangeWeekday={byWeekday ? (weekday) => setDraft((current) => withDay(current, dateForWeekday(weekday, current.startMinutes))) : undefined}
+      />
+    )
+  }
+
   const addTitle = draft.repeats ? '반복 스케줄 추가' : '스케줄 추가'
   let content: ReactNode
   if (step === 'bosses') {
@@ -219,7 +299,7 @@ export function AppointmentModal({
       appointments,
       ocid: pickerOcid,
       dateKey: draft.startDateKey,
-      excludeId: target?.occurrence.appointment.id,
+      excludeId: (linked?.occurrence ?? target?.occurrence)?.appointment.id,
     })
     content = (
       <>
@@ -268,7 +348,7 @@ export function AppointmentModal({
           <AppointmentBossList readOnly bosses={draft.bosses} characters={characters} onChange={() => undefined} onAdd={() => undefined} />
           <div className="flex gap-1.5">
             <SummaryTile icon={Bell} label="알림" value={draft.alarmOn ? formatLead(draft.leadMinutes) : '없음'} on={draft.alarmOn} />
-            <SummaryTile icon={Repeat} label="반복" value={draft.repeats ? `매주 ${repeatWeekday}요일` : '한 번만'} on={draft.repeats} />
+            <SummaryTile icon={Repeat} label="반복" value={linked !== null ? '매주 시간 정하기' : draft.repeats ? `매주 ${repeatWeekday}요일` : '한 번만'} on={draft.repeats || linked !== null} />
           </div>
           <MemoInput readOnly value={draft.memo} placeholder={MEMO_PLACEHOLDER} />
         </div>
@@ -280,11 +360,43 @@ export function AppointmentModal({
               <Button variant="primary" onClick={openEdit} className="w-full">
                 수정
               </Button>
-              <Button variant="danger" onClick={() => setConfirmingDelete(true)} className="w-full">
-                삭제
-              </Button>
+              {linked === null ? (
+                <Button variant="danger" onClick={() => setConfirmingDelete(true)} className="w-full">
+                  삭제
+                </Button>
+              ) : (
+                <Button variant="danger" onClick={() => void clearTime()} className="w-full">
+                  시간 미정으로
+                </Button>
+              )}
             </>
           )}
+        </div>
+      </>
+    )
+  } else if (step === 'time' && linked !== null) {
+    content = (
+      <>
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px] pt-[22px] pb-1">
+          <Header title="시간 정하기" titleId={titleId} onBack={target === undefined ? undefined : backToView} onClose={onClose} />
+          {editableBand({ weekStart: linked.weekStart })}
+          <AppointmentBossList readOnly bosses={draft.bosses} characters={characters} onChange={() => undefined} onAdd={() => undefined} />
+          <MemoInput readOnly value={draft.memo} placeholder={MEMO_PLACEHOLDER} />
+        </div>
+        <div className="flex shrink-0 flex-col gap-[3px] px-[22px] pt-4 pb-[22px]">
+          <Button variant="primary" disabled={!canSave(draft)} busy={saving} onClick={() => void submit()} className="w-full">
+            저장
+          </Button>
+          <div className="flex justify-center">
+            <button type="button" onClick={openPartyForm} className="px-[19px] py-2.5 text-base font-bold text-text-muted">
+              파티 수정
+            </button>
+            {linked.occurrence === null ? null : (
+              <Button variant="danger" onClick={() => void clearTime()}>
+                시간 미정으로
+              </Button>
+            )}
+          </div>
         </div>
       </>
     )
@@ -292,22 +404,22 @@ export function AppointmentModal({
     content = (
       <>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px] pt-[22px] pb-1">
-          <Header title={editing ? '스케줄 수정' : addTitle} titleId={titleId} onBack={editing ? backToView : undefined} onClose={onClose} />
-          <AppointmentTimeBand
-            todayKey={todayKey}
-            startDateKey={draft.startDateKey}
-            startMinutes={draft.startMinutes}
-            endMinutes={draft.endMinutes}
-            endInvalid={durationOf(draft) <= 0}
-            onChangeStart={(dateKey, minutes) => {
-              // 반복 추가는 시작 시각이 바뀌면 다음 회차가 이번 주인지 다음 주인지 다시 센다.
-              const startDateKey = byWeekday ? dateForWeekday(weekdayOf(dateKey), minutes) : dateKey
-              // 시각을 바꾸면 종료는 늘 시작 + 30분이다. 날짜만 바꾸면 종료는 그대로 둔다.
-              setDraft((current) => (minutes === current.startMinutes ? { ...current, startDateKey } : withStart(current, startDateKey, minutes)))
-            }}
-            onChangeEnd={(minutes) => update({ endMinutes: minutes })}
-            onChangeWeekday={byWeekday ? (weekday) => update({ startDateKey: dateForWeekday(weekday, draft.startMinutes) }) : undefined}
-          />
+          <Header title={editing ? '스케줄 수정' : addTitle} titleId={titleId} onBack={linked !== null ? openTime : editing ? backToView : undefined} onClose={onClose} />
+          {draft.repeats ? (
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={timeEachWeek}
+              // 한 회차만 바꾸는 것과 앞으로의 모든 주를 바꾸는 것은 함께 켤 수 없다.
+              disabled={thisWeekOnly}
+              onClick={() => update({ timeEachWeek: !timeEachWeek })}
+              className="flex items-center gap-2 self-start disabled:opacity-40"
+            >
+              <CheckBox checked={timeEachWeek} />
+              <span className="text-sm font-bold text-text">매주 시간 정하기</span>
+            </button>
+          ) : null}
+          {editableBand({ disabled: timeEachWeek })}
           <AppointmentBossList
             bosses={draft.bosses}
             characters={characters}
@@ -332,8 +444,9 @@ export function AppointmentModal({
               type="button"
               role="checkbox"
               aria-checked={thisWeekOnly}
+              disabled={timeEachWeek}
               onClick={toggleThisWeekOnly}
-              className="flex items-center gap-2 self-start"
+              className="flex items-center gap-2 self-start disabled:opacity-40"
             >
               <CheckBox checked={thisWeekOnly} />
               <span className="text-sm font-bold text-text">이 주만 적용하기</span>
@@ -342,9 +455,16 @@ export function AppointmentModal({
               </span>
             </button>
           ) : null}
-          <Button variant="primary" disabled={!canSave(draft)} busy={saving} onClick={() => void submit()} className="w-full">
-            저장
-          </Button>
+          <div className="flex flex-col gap-[3px]">
+            <Button variant="primary" disabled={!canSave(draft)} busy={saving} onClick={() => void submit()} className="w-full">
+              저장
+            </Button>
+            {linked === null ? null : (
+              <Button variant="danger" onClick={() => setConfirmingDelete(true)} className="w-full">
+                삭제
+              </Button>
+            )}
+          </div>
         </div>
       </>
     )
@@ -359,13 +479,17 @@ export function AppointmentModal({
         <NoticeModal
           icon={AlertTriangle}
           tone="rise"
-          title={repeating ? '반복 스케줄을 삭제할까요?' : '스케줄을 삭제할까요?'}
+          title={repeating || linked !== null ? '반복 스케줄을 삭제할까요?' : '스케줄을 삭제할까요?'}
           description={
-            repeating ? `이번 주부터 매주 ${repeatWeekday}요일 스케줄이 사라져요. 지난 주 스케줄은 그대로 남아요.` : '삭제한 스케줄은 되돌릴 수 없어요.'
+            linked !== null
+              ? '이번 주부터 이 파티의 스케줄이 사라져요. 지난 주 스케줄은 그대로 남아요.'
+              : repeating
+                ? `이번 주부터 매주 ${repeatWeekday}요일 스케줄이 사라져요. 지난 주 스케줄은 그대로 남아요.`
+                : '삭제한 스케줄은 되돌릴 수 없어요.'
           }
           // 되돌릴 수 없는 동작이라 주 버튼이 취소다. 삭제는 아래 빨간 글자.
           action={{ label: '취소', onClick: () => setConfirmingDelete(false) }}
-          secondary={{ label: repeating ? '이번 주부터 삭제' : '삭제', danger: true, onClick: () => void remove() }}
+          secondary={{ label: repeating || linked !== null ? '이번 주부터 삭제' : '삭제', danger: true, onClick: () => void remove() }}
           onClose={() => setConfirmingDelete(false)}
         />
       ) : null}

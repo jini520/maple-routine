@@ -34,7 +34,7 @@ function StepButton({ icon: Icon, action, size }: { readonly icon: LucideIcon; r
  * 기간 스테퍼. 앱의 `PeriodStepper` 와 같은 차례(이번으로 · 이전 · 이름 · 다음 · 이번으로)다. 쓸 수 없는 쪽은 흐리게 막힌다.
  *
  * 왼쪽 겹화살표(`jumpBack`)는 미래로도 갈 수 있는 기간에만 준다(파티 스케줄). 보스 수입처럼 지난 기간만 보는 곳은 이번으로 돌아오는 쪽이
- * 오른쪽뿐이라 안 준다.
+ * 오른쪽뿐이라 안 준다. 파티 시간 정하기 창은 앱의 화면처럼 겹화살표를 둘 다 안 준다.
  *
  * @example <PeriodStepper primary="이번 주" secondary="11월 26일 ~ 12월 2일" jumpBack={…} prev={…} next={…} jumpForward={…} />
  * @example <PeriodStepper size="sm" primary="이번 주" secondary="11월 26일 ~ 12월 2일" prev={…} next={…} jumpForward={…} />
@@ -60,7 +60,7 @@ export function PeriodStepper({
   readonly jumpBack?: StepperAction
   readonly prev: StepperAction
   readonly next: StepperAction
-  readonly jumpForward: StepperAction
+  readonly jumpForward?: StepperAction
   readonly size?: keyof typeof SIZES
 }) {
   const sized = SIZES[size]
@@ -74,7 +74,7 @@ export function PeriodStepper({
         {secondary === primary ? null : <span className={`text-text-muted ${sized.secondary}`}>{secondary}</span>}
       </p>
       <StepButton icon={ChevronRight} action={next} size={size} />
-      <StepButton icon={ChevronsRight} action={jumpForward} size={size} />
+      {jumpForward === undefined ? null : <StepButton icon={ChevronsRight} action={jumpForward} size={size} />}
     </div>
   )
 }
