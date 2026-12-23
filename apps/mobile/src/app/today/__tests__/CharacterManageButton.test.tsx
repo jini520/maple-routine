@@ -11,7 +11,7 @@ import {
   __resetThemeAppearanceForTest,
   setThemeAppearance,
 } from '../../../theme/appearance-store'
-import { PORTRAIT_HEADER } from '../../../components/organisms/CharacterPortrait/portrait-metrics'
+import { PORTRAIT_HEADER } from '@maple-routine/tokens/portrait-metrics'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { setHapticsPort, __resetNativePortsForTest } from '@maple-routine/core/native/ports'
 import { CharacterManageButton } from '../CharacterManageButton'

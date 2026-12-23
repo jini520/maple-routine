@@ -71,6 +71,7 @@
 | `packages/tokens/difficulty-badge.ts` | 보스 난이도 배지(이지 · 노말 · 하드 · 카오스 · 익스트림)의 칠 · 테두리 · 글자 · 글자 그림자 색. 앱의 `Badge` 와 웹의 `DifficultyBadge` 가 같은 값으로 그린다. 테마와 상관없이 같은 색이다 |
 | `packages/tokens/aurora.ts` | 고가 드롭의 오로라 색(`AURORA`) · 오로라 글자 그라디언트(`AURORA_TEXT`) · 홀로그램 금속 띠 색(`HOLO_METAL`). 앱과 웹의 `HologramSheen` · `ValuableDropMark` · `AuroraText` 가 같은 값으로 그린다. 고가라는 뜻이 테마마다 다른 색이 되면 안 되어 테마와 상관없다 |
 | `packages/tokens/drop-effect.ts` | 고가 드롭 연출의 배경(바탕색과 아래 청록 · 위 보라 타원 두 겹, `DROP_EFFECT_BACKDROP`)과 가운데 아이템의 자리 · 크기 · 빛기둥 바닥까지의 거리(`DROP_EFFECT_ITEM`). 앱과 웹의 `DropEffectOverlay` 가 같은 값으로 그린다([[ADR-092]] 결정 8) |
+| `packages/tokens/portrait-metrics.ts` · `portrait-arc.ts` | 캐릭터 초상화의 칸 · 얼굴 · 링 · 글자 치수(`PORTRAIT_RAIL` · `PORTRAIT_COMPACT` · `PORTRAIT_HEADER`)와 링 · 글자 호 계산. 앱의 `CharacterPortrait` 와 웹의 `CharacterRail` 이 같은 칸을 그린다([[ADR-031]] 결정 4 · [[ADR-335]] 결정 38) |
 
 ## 시안
 

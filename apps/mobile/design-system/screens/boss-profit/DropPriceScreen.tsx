@@ -19,7 +19,7 @@ import { dropPayoutMeso, dropSplitLabel } from '@maple-routine/core/lib/drop/dro
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
 import type { BossCycle } from '@maple-routine/core/types/scheduler'
 
-import { PORTRAIT_COMPACT } from '../../../src/components/organisms/CharacterPortrait/portrait-metrics'
+import { PORTRAIT_COMPACT } from '@maple-routine/tokens/portrait-metrics'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import { useSceneNow } from '../../clock'
 import { imageUri } from '../../image'

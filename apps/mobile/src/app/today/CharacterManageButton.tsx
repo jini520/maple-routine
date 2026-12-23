@@ -7,7 +7,7 @@ import { Pressable, View } from 'react-native'
 
 import { CircleUserRoundIcon } from '../../components/atoms'
 import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
-import { PORTRAIT_HEADER } from '../../components/organisms/CharacterPortrait/portrait-metrics'
+import { PORTRAIT_HEADER } from '@maple-routine/tokens/portrait-metrics'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { tapFeedback } from '@maple-routine/core/native/haptics'
 import { useThemeMode } from '../../theme/context'

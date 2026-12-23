@@ -1,9 +1,10 @@
 /**
- * 초상화 규격 셋의 치수. 둘은 이 부품과 디자인 시스템의 브라우저 판이 쓰고 하나(`PORTRAIT_HEADER`)는 today 머리의 버튼이 쓴다.
+ * 초상화 규격 셋의 치수. 둘은 앱의 `CharacterPortrait` 와 디자인 시스템의 브라우저 판이 쓰고 하나(`PORTRAIT_HEADER`)는 today 머리의 버튼이
+ * 쓴다. 웹의 `CharacterRail` 도 `PORTRAIT_RAIL` 을 읽는다. 앱과 웹이 따로 들면 한쪽만 고쳐져 두 레일이 갈린다.
  *
  * 값들이 서로를 붙잡고 있어 하나만 옮기면 얼굴·링·글자가 겹친다. 그 관계는
- * `__tests__/portrait-metrics.test.ts` 가 지킨다. 값 자체는 계산이지 실측이 아니라서,
- * 실기기에서 어긋나면 여기 숫자를 고친다.
+ * `apps/mobile/src/components/organisms/CharacterPortrait/__tests__/portrait-metrics.test.ts` 가 지킨다. 값 자체는 계산이지 실측이
+ * 아니라서, 실기기에서 어긋나면 여기 숫자를 고친다.
  */
 
 /** `centerX` 가 이 값에서 나오므로 먼저 뽑는다. */
