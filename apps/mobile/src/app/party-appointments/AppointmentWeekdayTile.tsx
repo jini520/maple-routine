@@ -3,7 +3,8 @@
  *
  * 순서는 리셋 주(목 → 수)이고 고른 요일은 꽉 찬 주황 상자에 흰 글자다. 누르면 확인 없이 바로 바뀐다.
  * 자정을 넘는 약속은 상자가 다음 요일까지 한 알약으로 늘어난다. 끝 칸 수요일에서 목요일로 넘어가면 이웃이 아니라 양 끝에 하나씩 둔다.
- * 날짜는 적지 않는다. 반복이 언제부터 서는지는 시트가 요일 · 시각에서 낸다.
+ * 반복에는 날짜를 적지 않는다. 반복이 언제부터 서는지는 시트가 요일 · 시각에서 낸다. 한 주의 시간을 정할 때(`weekStart`)만 값이
+ * 그 주의 날짜다.
  */
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
@@ -15,9 +16,9 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
-import { IconBadge, RepeatIcon, Text } from '../../components/atoms'
-import { RESET_WEEKDAYS } from '@maple-routine/core/features/party-appointments/draft'
-import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
+import { CalendarIcon, IconBadge, RepeatIcon, Text } from '../../components/atoms'
+import { RESET_WEEKDAYS, dateInWeek } from '@maple-routine/core/features/party-appointments/draft'
+import { WEEKDAY_LABELS, shortDateLabel, shiftDateKey } from '@maple-routine/core/lib/calendar'
 import { useThemeAppearance } from '../../theme/context'
 
 /** 상자는 정적 스타일과 애니메이션 스타일을 한 배열로 받는다. NativeWind 의 Animated.View 에 주면 정적 쪽이 사라진다 */
@@ -38,6 +39,26 @@ export interface AppointmentWeekdayTileProps {
   /** 자정을 넘는 약속. 값이 다음 요일까지 적히고 그 요일 글자 아래에 점이 붙는다 */
   endsNextDay: boolean
   onChange: (weekday: number) => void
+  /** 아직 고르지 않은 요일. 값이 회색 `미정` 이고 상자가 없다 */
+  undecided?: boolean
+  /** 한 주의 시간을 정할 때 그 리셋 주의 첫날. 값이 요일 대신 그 주의 날짜다 */
+  weekStart?: string
+  /** 이 날보다 앞인 그 주의 요일을 막는다 */
+  todayKey?: string
+  /** 모든 요일을 누를 수 없다 */
+  disabled?: boolean
+}
+
+/** `매주 일요일`. 한 주의 시간을 정할 때는 그 주의 날짜(`11/29 (일)`)고, 자정을 넘으면 다음 날까지 적는다 */
+function valueOf(props: AppointmentWeekdayTileProps): string {
+  const { weekday, weekStart, endsNextDay } = props
+  if (weekStart === undefined) {
+    return endsNextDay
+      ? `매주 ${WEEKDAY_LABELS[weekday]} ~ ${WEEKDAY_LABELS[(weekday + 1) % 7]}요일`
+      : `매주 ${WEEKDAY_LABELS[weekday]}요일`
+  }
+  const dateKey = dateInWeek(weekStart, weekday)
+  return endsNextDay ? `${shortDateLabel(dateKey)} ~ ${shortDateLabel(shiftDateKey(dateKey, 1))}` : shortDateLabel(dateKey)
 }
 
 export function AppointmentWeekdayTile(props: AppointmentWeekdayTileProps): React.JSX.Element {
@@ -47,6 +68,7 @@ export function AppointmentWeekdayTile(props: AppointmentWeekdayTileProps): Reac
   const index = RESET_WEEKDAYS.indexOf(props.weekday)
   const nextWeekday = (props.weekday + 1) % 7
   const lastIndex = RESET_WEEKDAYS.length - 1
+  const undecided = props.undecided === true
   // 다음 요일이 바로 오른쪽 칸이면 상자를 늘려 합친다. 끝 칸에서 넘어가면 맨 앞 칸에 상자를 하나 더 둔다.
   const merged = props.endsNextDay && index < lastIndex
   const wraps = props.endsNextDay && index === lastIndex
@@ -59,7 +81,8 @@ export function AppointmentWeekdayTile(props: AppointmentWeekdayTileProps): Reac
   const visible = useSharedValue(0)
   const placed = useRef(false)
   useEffect(() => {
-    if (from === undefined || to === undefined) return
+    // 고르기 전에는 자리를 안 잡는다. 잡아 두면 처음 고른 요일로 상자가 다른 요일에서 달려온다.
+    if (undecided || from === undefined || to === undefined) return
     const targetWidth = to.x + to.width - from.x
     // 처음 서는 자리에서는 안 미끄러진다. 열자마자 왼쪽 끝에서 달려오면 안 누른 이동으로 보인다.
     if (!placed.current || reduceMotion) {
@@ -71,7 +94,7 @@ export function AppointmentWeekdayTile(props: AppointmentWeekdayTileProps): Reac
     }
     x.value = withTiming(from.x, { duration: SLIDE_MS, easing: EASE })
     width.value = withTiming(targetWidth, { duration: SLIDE_MS, easing: EASE })
-  }, [from, to, reduceMotion, visible, width, x])
+  }, [undecided, from, to, reduceMotion, visible, width, x])
   const thumbStyle = useAnimatedStyle(() => ({
     opacity: visible.value,
     width: width.value,
@@ -89,26 +112,28 @@ export function AppointmentWeekdayTile(props: AppointmentWeekdayTileProps): Reac
   }
 
   const filled = (weekday: number): boolean =>
-    weekday === props.weekday || (props.endsNextDay && weekday === nextWeekday)
+    !undecided && (weekday === props.weekday || (props.endsNextDay && weekday === nextWeekday))
   const thumbBase = { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 999, backgroundColor: definition.primary } as const
-  const value = props.endsNextDay
-    ? `매주 ${WEEKDAY_LABELS[props.weekday]} ~ ${WEEKDAY_LABELS[nextWeekday]}요일`
-    : `매주 ${WEEKDAY_LABELS[props.weekday]}요일`
+  const { weekStart, todayKey } = props
+  const isPast = (weekday: number): boolean =>
+    weekStart !== undefined && todayKey !== undefined && dateInWeek(weekStart, weekday) < todayKey
 
   return (
     <View className="flex-1 gap-2 rounded-xl bg-surface px-3 pb-3 pt-2.5">
       <View className="flex-row items-center gap-2.5">
-        <IconBadge icon={RepeatIcon} size={32} />
+        <IconBadge icon={weekStart === undefined ? RepeatIcon : CalendarIcon} size={32} />
         <View>
           <Text className="text-xs text-text-muted">요일</Text>
-          <Text className="text-sm font-semibold text-primary-ink">{value}</Text>
+          <Text className={`text-sm font-semibold ${undecided ? 'text-text-disabled' : 'text-primary-ink'}`}>
+            {undecided ? '미정' : valueOf(props)}
+          </Text>
         </View>
       </View>
       <View className="rounded-full bg-surface p-0.5">
         {/* 상자와 칸은 테두리도 여백도 없는 같은 부모 안이어야 잰 자리가 맞는다. */}
         <View className="flex-row">
-          <AnimatedBox testID="weekday-thumb" pointerEvents="none" style={[thumbBase, thumbStyle]} />
-          {wraps && (
+          {!undecided && <AnimatedBox testID="weekday-thumb" pointerEvents="none" style={[thumbBase, thumbStyle]} />}
+          {!undecided && wraps && (
             <View
               testID="weekday-thumb-wrap"
               pointerEvents="none"
@@ -119,7 +144,8 @@ export function AppointmentWeekdayTile(props: AppointmentWeekdayTileProps): Reac
             />
           )}
           {RESET_WEEKDAYS.map((weekday, at) => {
-            const selected = weekday === props.weekday
+            const selected = !undecided && weekday === props.weekday
+            const past = isPast(weekday)
             const label = WEEKDAY_LABELS[weekday]
             return (
               <Pressable
@@ -127,11 +153,12 @@ export function AppointmentWeekdayTile(props: AppointmentWeekdayTileProps): Reac
                 role="button"
                 aria-label={`${label}요일`}
                 aria-selected={selected}
+                disabled={props.disabled === true || past}
                 onLayout={(event) => measure(at, event.nativeEvent.layout)}
                 onPress={() => {
                   if (!selected) props.onChange(weekday)
                 }}
-                className="h-[30px] flex-1 items-center justify-center rounded-full"
+                className={`h-[30px] flex-1 items-center justify-center rounded-full ${past && !filled(weekday) ? 'opacity-40' : ''}`}
               >
                 {/* 글자색은 상자를 안 기다린다. 기다리면 누른 칸이 그동안 안 눌린 것처럼 보인다. */}
                 <Text className={`text-xs ${filled(weekday) ? 'font-semibold text-on-primary' : 'text-text'}`}>

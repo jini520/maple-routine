@@ -1,5 +1,5 @@
 // 월드 리프로 이어진 옛 ocid 의 기록을 새 ocid 로 옮기는 회차. 기록마다 옮기는 규칙은 저장소 테스트가 보고, 여기서는 연결마다
-// 열두 기록과 앞 연결을 다 부르는지와 실패가 서로를 막지 않는지를 본다.
+// 열세 기록과 앞 연결을 다 부르는지와 실패가 서로를 막지 않는지를 본다.
 
 jest.mock('../../../storage/character-world-leaps', () => ({ getCharacterWorldLeaps: jest.fn(), moveWorldLeapsToOcid: jest.fn() }))
 jest.mock('../../../storage/boss-profit', () => ({ moveBossRecordsToOcid: jest.fn() }))
@@ -13,6 +13,7 @@ jest.mock('../../../storage/figure-motions', () => ({ moveFigureMotionToOcid: je
 jest.mock('../../../storage/last-boss-income-transfers', () => ({ moveLastBossIncomeTransfersToOcid: jest.fn() }))
 jest.mock('../../../storage/last-epic-dungeon-rewards', () => ({ moveLastEpicDungeonRewardsToOcid: jest.fn() }))
 jest.mock('../../../storage/boss-profit-calculator-records', () => ({ moveBossProfitCalculatorRecordsToOcid: jest.fn() }))
+jest.mock('../../../storage/parties', () => ({ movePartiesToOcid: jest.fn() }))
 jest.mock('../../../storage/party-appointments', () => ({ movePartyAppointmentsToOcid: jest.fn() }))
 jest.mock('../../../storage/character-profiles', () => ({ getCharacterProfiles: jest.fn() }))
 jest.mock('../../query/client', () => ({ queryClient: { invalidateQueries: jest.fn() } }))
@@ -30,6 +31,7 @@ const leaps = mockOf('../../../storage/character-world-leaps', 'getCharacterWorl
 const leapLinks = mockOf('../../../storage/character-world-leaps', 'moveWorldLeapsToOcid')
 const boss = mockOf('../../../storage/boss-profit', 'moveBossRecordsToOcid')
 const party = mockOf('../../../storage/party-appointments', 'movePartyAppointmentsToOcid')
+const parties = mockOf('../../../storage/parties', 'movePartiesToOcid')
 const calculator = mockOf('../../../storage/boss-profit-calculator-records', 'moveBossProfitCalculatorRecordsToOcid')
 const profiles = mockOf('../../../storage/character-profiles', 'getCharacterProfiles')
 const invalidate = (jest.requireMock('../../query/client') as { queryClient: { invalidateQueries: jest.Mock } }).queryClient
@@ -56,6 +58,7 @@ beforeEach(() => {
   leapLinks.mockResolvedValue(undefined)
   boss.mockResolvedValue(0)
   party.mockResolvedValue(false)
+  parties.mockResolvedValue(false)
   calculator.mockResolvedValue(undefined)
   profiles.mockResolvedValue(new Map())
   for (const [path, name] of PREFERENCE_AND_CASHBOOK_MOVES) mockOf(path, name).mockResolvedValue(undefined)
@@ -140,4 +143,16 @@ it('파티 약속을 바꿨을 때만 약속 쿼리를 무효화한다', async (
 
   expect(invalidate).toHaveBeenCalledTimes(1)
   expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.partyAppointments() })
+})
+
+it('매주 시간을 정하는 파티를 바꿨을 때만 파티 쿼리를 무효화한다', async () => {
+  parties.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+
+  await moveWorldLeapRecords()
+
+  expect(parties.mock.calls).toEqual([
+    ['old-1', 'new-1'],
+    ['old-2', 'new-2'],
+  ])
+  expect(invalidate.mock.calls).toEqual([[{ queryKey: queryKeys.parties() }]])
 })

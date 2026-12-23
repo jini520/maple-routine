@@ -99,6 +99,7 @@ describe('대기 줄의 주인', () => {
     expect(await ownerOfServerSyncRecord('sharedContentProgress', 'sharedContentProgress:maple-2//c')).toEqual({ kind: 'mapleId', mapleId: 'maple-2' })
     expect(await ownerOfServerSyncRecord('manualTrackedItems', 'manualTrackedItems:ocid-1/weekly/c')).toEqual({ kind: 'mapleId', mapleId: 'maple-1' })
     expect(await ownerOfServerSyncRecord('partyAppointments', 'appointment-1')).toEqual({ kind: 'person' })
+    expect(await ownerOfServerSyncRecord('parties', 'party-1')).toEqual({ kind: 'person' })
     expect(await ownerOfServerSyncRecord('accountSettings', 'accountSettings:trackingType')).toEqual({ kind: 'person' })
   })
 
@@ -117,6 +118,7 @@ describe('버린 대기 줄', () => {
     await insertEntry('entry-1', 'ocid-1')
     await insertEntry('entry-kept', 'ocid-1')
     await prefs.set('partyAppointments', JSON.stringify([{ id: 'appointment-1' }, { id: 'appointment-2' }]))
+    await prefs.set('parties', JSON.stringify([{ id: 'party-1' }, { id: 'party-2' }]))
     await prefs.set('manualTrackedContent:ocid-1', JSON.stringify([{ type: 'weekly', targetId: 'c' }, { type: 'weekly', targetId: 'd' }]))
     await prefs.set('mapleIdNames', JSON.stringify({ 'maple-1': '본캐' }))
     await prefs.set('trackingType', 'manual')
@@ -124,6 +126,7 @@ describe('버린 대기 줄', () => {
     const discarded: [string, string][] = [
       ['bossProfitEntries', 'entry-1'],
       ['partyAppointments', 'appointment-1'],
+      ['parties', 'party-1'],
       ['manualTrackedItems', 'manualTrackedItems:ocid-1/weekly/c'],
       ['mapleIdNames', 'mapleIdNames:maple-1'],
       ['accountSettings', 'accountSettings:trackingType'],
@@ -135,6 +138,7 @@ describe('버린 대기 줄', () => {
 
     expect(rows('SELECT id FROM boss_profit_entries')).toEqual([{ id: 'entry-kept' }])
     expect(JSON.parse((await prefs.get('partyAppointments'))!)).toEqual([{ id: 'appointment-2' }])
+    expect(JSON.parse((await prefs.get('parties'))!)).toEqual([{ id: 'party-2' }])
     expect(JSON.parse((await prefs.get('manualTrackedContent:ocid-1'))!)).toEqual([{ type: 'weekly', targetId: 'd' }])
     expect(JSON.parse((await prefs.get('mapleIdNames'))!)).toEqual({})
     // 화면의 모양을 정하는 값이라 기기의 값은 둔다.

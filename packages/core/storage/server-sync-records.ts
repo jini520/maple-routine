@@ -133,6 +133,7 @@ async function listItemOf(key: string, id: string): Promise<ServerSyncSource | n
 }
 
 async function preferenceSourceOf(table: ServerSyncTable, recordId: string): Promise<ServerSyncSource | null> {
+  if (table === 'parties') return listItemOf(STORAGE_KEYS.parties, recordId)
   if (table === 'partyAppointments') return listItemOf(STORAGE_KEYS.partyAppointments, recordId)
   if (table === 'bossProfitCalculatorRecords') return listItemOf(STORAGE_KEYS.bossProfitCalculatorRecords, recordId)
   const parts = partsOfPreferenceRecordId(table, recordId)
@@ -295,6 +296,7 @@ async function removeListItem(key: string, id: string): Promise<void> {
  * 딸린 줄과 수익 건의 드롭은 외래키를 따라 함께 지워진다.
  */
 export async function deleteServerSyncRecord(table: ServerSyncTable, recordId: string): Promise<void> {
+  if (table === 'parties') await removeListItem(STORAGE_KEYS.parties, recordId)
   if (table === 'partyAppointments') await removeListItem(STORAGE_KEYS.partyAppointments, recordId)
   if (table === 'bossProfitCalculatorRecords') await removeListItem(STORAGE_KEYS.bossProfitCalculatorRecords, recordId)
   const deviceTable = DEVICE_TABLES[table]

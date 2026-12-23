@@ -149,6 +149,7 @@ describe('Preferences 기록', () => {
         },
       ]),
     )
+    await prefs.set('parties', JSON.stringify([{ id: 'p1', bosses: [{ bossDifficultyId: 'd', ocid: MARKED_OCID }] }]))
     await prefs.set('bossProfitCalculatorRecords', JSON.stringify([{ id: 'c1', savedAt: AT, characters: [{ ocid: MARKED_OCID, bosses: [] }] }]))
 
     const changed = await replaceMatchedNexonIds(lookup)
@@ -170,6 +171,7 @@ describe('Preferences 기록', () => {
         exceptions: { W202647: { bosses: [{ bossDifficultyId: 'd', ocid: OCID }] } },
       },
     ])
+    expect(await json('parties')).toEqual([{ id: 'p1', bosses: [{ bossDifficultyId: 'd', ocid: OCID }] }])
     expect(await json('bossProfitCalculatorRecords')).toEqual([{ id: 'c1', savedAt: AT, characters: [{ ocid: OCID, bosses: [] }] }])
     expect(rows('SELECT record_id FROM server_sync_queue')).toEqual([])
     expect(changed).toEqual(
@@ -178,6 +180,7 @@ describe('Preferences 기록', () => {
         'sharedContentProgress',
         'mapleIdNames',
         'representativeCharacterMotions',
+        'parties',
         'partyAppointments',
         'bossProfitCalculatorRecords',
       ]),

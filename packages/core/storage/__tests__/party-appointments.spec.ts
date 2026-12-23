@@ -138,6 +138,16 @@ describe('옛 약속 id', () => {
   })
 })
 
+// 이음을 끊은 null 까지 남아야 올리기가 서버의 칸을 비운다.
+it('파티를 가리키는 칸은 값과 null 을 그대로 되읽고, 없으면 칸이 없다', async () => {
+  const once = { ...LIMBO, schedule: { type: 'once' as const, dateKey: '2026-10-07' }, exceptions: {} }
+  const list = [{ ...once, partyId: 'p1' }, { ...once, partyId: null }, once]
+
+  await setPartyAppointments(list)
+
+  expect(await getPartyAppointments()).toStrictEqual(list)
+})
+
 // 리프한 캐릭터의 약속은 새 캐릭터의 약속으로 이어진다. 이 주만 바꾼 회차의 보스 판도 같은 캐릭터다.
 describe('월드 리프 옮기기', () => {
   it('보스 판과 이 주만 바꾼 회차의 옛 ocid 를 새 ocid 로 바꾸고, 바꾼 것이 있으면 참이다', async () => {

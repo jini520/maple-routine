@@ -8,7 +8,7 @@ import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
 import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import type { PartyAppointmentOccurrence } from '@maple-routine/core/types/party-appointment'
 import { CalendarClock, CalendarPlus, Repeat } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { EmptyState } from '../molecules/EmptyState'
 import { PeriodStepper, type StepperAction } from '../molecules/PeriodStepper'
@@ -59,7 +59,7 @@ function DayHeader({ dateKey }: { readonly dateKey: string }) {
 }
 
 /**
- * 파티 스케줄 본문. 앱의 `AppointmentsScreen` 과 같은 차례다. 제목 줄(제목 · 물음표 · `목록|보드` · ＋), 주 스테퍼, 그 아래가 보기다.
+ * 파티 스케줄 본문. 앱의 `AppointmentsScreen` 과 같은 차례다. 제목 줄(제목 · 물음표 · `목록|보드` · 시간 미정 · ＋), 주 스테퍼, 그 아래가 보기다.
  *
  * 목록 보기는 시간표 판과 요일별 카드 목록이고, 보드 보기는 요일 일곱 열이다. 시간표 막대를 누르면 그 카드로 내려가 잠깐 주황 바탕을 준다.
  * 보기는 저장해 둔 값을 읽은 뒤에만 그린다. 읽기 전에 그리면 보드를 고른 사람에게 목록이 한 번 스친다.
@@ -78,6 +78,7 @@ export function PartyScheduleBody({
   characters,
   onPressOccurrence,
   onCreate,
+  partyTime,
 }: {
   readonly faq: FaqSheetContent | null
   /** 저장해 둔 보기. 아직 못 읽었으면 `null` 이고 보기 자리를 비운다 */
@@ -94,6 +95,8 @@ export function PartyScheduleBody({
   readonly characters: ReadonlyMap<string, AppointmentCharacter>
   readonly onPressOccurrence: (occurrence: PartyAppointmentOccurrence) => void
   readonly onCreate: (kind: PartyAppointmentCreateKind) => void
+  /** ＋ 왼쪽의 파티 시간 정하기 버튼(`PartyTimeButton`) 자리. 등록한 파티가 없으면 비운다 */
+  readonly partyTime?: ReactNode
 }) {
   const agendaRef = useRef<HTMLDivElement>(null)
   const [highlightedKey, setHighlightedKey] = useState<string | null>(null)
@@ -116,6 +119,7 @@ export function PartyScheduleBody({
     <div className={`flex flex-col ${view === 'board' ? 'gap-5' : 'gap-4'}`}>
       <PageTitleRow title="파티 스케줄" faq={faq}>
         {view === null ? null : <Segment label="보기" size="lg" options={VIEWS} selected={view} onSelect={onSelectView} labelOf={(value) => VIEW_LABELS[value]} />}
+        {partyTime}
         <AddMenu label="스케줄 추가" items={CREATE_ITEMS} onSelect={onCreate} />
       </PageTitleRow>
       <PeriodStepper {...stepper} />

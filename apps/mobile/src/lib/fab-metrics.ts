@@ -49,6 +49,9 @@ export const FAB_SHADOW: ShadowLayer = { opacity: 0.65, radius: 12, y: 4 }
 /** FAB 와 콘텐츠 오른쪽 끝 사이. 화면의 좌우 여백 `px-4` 와 같은 16. */
 export const FAB_SIDE_PX = 16
 
+/** ＋ 바로 위에 하나 더 뜨는 원이 ＋ 보다 올라가는 높이. 원 사이가 하단바와의 사이와 같다 */
+export const FAB_STACK_PX = FAB_DIAMETER_PX + FAB_LIFT_PX
+
 export interface FabPlacement {
   /** 창 아래 끝에서. */
   bottomPx: number

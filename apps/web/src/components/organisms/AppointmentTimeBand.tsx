@@ -43,6 +43,9 @@ export function AppointmentTimeBand({
   onChangeStart,
   onChangeEnd,
   onChangeWeekday,
+  weekStart,
+  undecided,
+  disabled = false,
 }: {
   readonly todayKey: string
   readonly startDateKey: string
@@ -59,15 +62,22 @@ export function AppointmentTimeBand({
   readonly onChangeEnd: (minutes: number) => void
   /** 있으면 날짜 대신 요일을 고른다(반복 스케줄) */
   readonly onChangeWeekday?: (weekday: number) => void
+  /** 한 주의 시간을 정할 때 그 리셋 주의 첫날. 요일 타일의 값이 그 주의 날짜이고 지난 요일을 막는다 */
+  readonly weekStart?: string
+  /** 아직 고르지 않은 요일 · 시작. 값이 회색 `미정` 이고, 시작을 고르기 전에는 종료를 누를 수 없다 */
+  readonly undecided?: { readonly day: boolean; readonly start: boolean }
+  /** 타일을 남긴 채 흐리게 막는다 */
+  readonly disabled?: boolean
 }) {
   const { ref: dateRef, rect: dateRect, toggle: toggleDate, close: closeDate } = usePopoverAnchor<HTMLButtonElement>()
   const { ref: startRef, rect: startRect, toggle: toggleStart, close: closeStart } = usePopoverAnchor<HTMLButtonElement>()
   const { ref: endRef, rect: endRect, toggle: toggleEnd, close: closeEnd } = usePopoverAnchor<HTMLButtonElement>()
-  const endsNextDay = endMinutes < startMinutes
+  const startUndecided = undecided?.start === true
+  const endsNextDay = !startUndecided && endMinutes < startMinutes
   const nextDateKey = shiftDateKey(startDateKey, 1)
   const startHour = Math.floor(startMinutes / 60)
   const startTone: ValueTone = { invalid: false, muted, readOnly }
-  const endTone: ValueTone = { invalid: endInvalid, muted, readOnly }
+  const endTone: ValueTone = { invalid: endInvalid && !startUndecided, muted, readOnly }
   // 읽기 모드의 요일은 값보다 흐리다. 바꿀 수 있는 값은 요일까지 같은 주황이다.
   const weekdayClass = readOnly && !muted ? 'text-text-muted' : valueColor(startTone)
   const byWeekday = onChangeWeekday !== undefined
@@ -86,7 +96,7 @@ export function AppointmentTimeBand({
       onClick={toggleStart}
       className={timeTileClass}
     >
-      {formatClock(startMinutes)}
+      {startUndecided ? <span className="text-text-muted">미정</span> : formatClock(startMinutes)}
     </AppointmentTile>
   )
   const endTile = (
@@ -98,18 +108,27 @@ export function AppointmentTimeBand({
       tone={endTone}
       open={endRect !== null}
       onClick={toggleEnd}
+      // 종료 휠은 시작 시부터 서므로 시작을 먼저 골라야 한다.
+      disabled={startUndecided}
       className={timeTileClass}
     >
-      {formatClock(endMinutes)}
+      {startUndecided ? <span className="text-text-muted">미정</span> : formatClock(endMinutes)}
       {endsNextDay ? <span className="text-xs font-normal text-text-muted">다음 날</span> : null}
     </AppointmentTile>
   )
 
   return (
-    <div className="flex items-stretch gap-1.5">
+    <div inert={disabled} className={`flex items-stretch gap-1.5 ${disabled ? 'opacity-40' : ''}`}>
       {byWeekday ? (
         <>
-          <WeekdayTile weekday={weekdayOf(startDateKey)} endsNextDay={endsNextDay} onChange={onChangeWeekday} />
+          <WeekdayTile
+            weekday={weekdayOf(startDateKey)}
+            endsNextDay={endsNextDay}
+            onChange={onChangeWeekday}
+            undecided={undecided?.day}
+            weekStart={weekStart}
+            todayKey={todayKey}
+          />
           <div className="flex w-[200px] shrink-0 flex-col gap-1.5">
             {startTile}
             {endTile}

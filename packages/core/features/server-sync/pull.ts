@@ -44,7 +44,9 @@ import {
 import { replaceMatchedNexonIds } from '../../storage/server-sync-unmatched'
 import {
   getServerSyncSkippedMapleIds,
+  isServerSyncPartiesRepulled,
   isServerSyncUnmatchedCleared,
+  markServerSyncPartiesRepulled,
   markServerSyncUnmatchedCleared,
   setServerSyncSkippedMapleIds,
   type ServerSyncSkippedMapleIds,
@@ -92,6 +94,8 @@ export interface PullDeps {
   usableMapleIdHashes(): Promise<Set<string>>
   isUnmatchedCleared(): Promise<boolean>
   markUnmatchedCleared(): Promise<void>
+  isPartiesRepulled(): Promise<boolean>
+  markPartiesRepulled(): Promise<void>
 }
 
 const DEFAULT_DEPS: PullDeps = {
@@ -115,6 +119,8 @@ const DEFAULT_DEPS: PullDeps = {
   usableMapleIdHashes: loadUsableMapleIdHashes,
   isUnmatchedCleared: isServerSyncUnmatchedCleared,
   markUnmatchedCleared: markServerSyncUnmatchedCleared,
+  isPartiesRepulled: isServerSyncPartiesRepulled,
+  markPartiesRepulled: markServerSyncPartiesRepulled,
 }
 
 export interface PullOptions {
@@ -312,6 +318,11 @@ export async function pullServerSync(options: PullOptions = {}, deps: PullDeps =
   if (!(await deps.isUnmatchedCleared())) {
     await clearUnmatched(deps)
     for (const table of SERVER_SYNC_TABLES) changed.add(table)
+  }
+  if (!(await deps.isPartiesRepulled())) {
+    // 파티 표를 모르던 버전은 그 줄을 버리면서 번호는 올렸다. 사람의 기록을 처음부터 다시 받아야 다른 기기에서 먼저 등록한 파티가 온다.
+    await deps.setCursors({ ...(await deps.getCursors()), nexonAccount: null })
+    await deps.markPartiesRepulled()
   }
   const skipped = await releaseSkipped(deps, lookup)
   let pageLimit = options.maxPages ?? MAX_PAGES

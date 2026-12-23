@@ -15,8 +15,8 @@
 import { View } from 'react-native'
 import Animated, { Easing, useAnimatedStyle } from 'react-native-reanimated'
 
-import { TagIcon, Text } from '../../components/atoms'
-import { Fab, FabAnchor } from '../../components/molecules/Fab/Fab'
+import { TagIcon } from '../../components/atoms'
+import { Fab, FabAnchor, FabCountBadge } from '../../components/molecules/Fab/Fab'
 import { BottomBarOverlay } from '../../components/organisms/BottomBar/BottomBarOverlay'
 import { useUnpricedDropCount } from '@maple-routine/core/features/boss-profit/use-unpriced-drop-count'
 import { useLoopedValue } from '../../hooks/useLoopedValue'
@@ -29,9 +29,6 @@ import { TAG_SWING_LOOP_MS, TAG_SWING_PIVOT, tagSwingDegrees } from './drop-pric
  * 등록된 컴포넌트에 정적 스타일과 애니메이션 스타일을 한 배열로 넘기면 정적 쪽이 사라진다.
  */
 const AnimatedBox = Animated.createAnimatedComponent(View)
-
-/** 배지에 그대로 적는 가장 큰 수. 넘으면 `9+` 다. */
-const BADGE_MAX_COUNT = 9
 
 export function DropPriceFab(props: {
   /** 보스 수익 주간 탭이 보고 있는 주. 버튼이 여는 가격 입력 화면도 그 주로 열린다. */
@@ -68,22 +65,7 @@ export function DropPriceFab(props: {
             <TagIcon className="h-6 w-6 text-on-primary" strokeWidth={2.2} aria-hidden />
           </AnimatedBox>
         </Fab>
-        {/* 뜻은 원의 이름이 읽으므로 배지는 장식이다. */}
-        {showsBadge && (
-          <View
-            testID="drop-price-fab-badge"
-            pointerEvents="none"
-            aria-hidden
-            // 한 자리일 때 정원이 되도록 최소 너비를 높이와 같은 수로 준다. 최소 너비만 계단
-            // 이름(`min-w-4.5`)을 못 쓰고 박은 값이다. `tailwind-v4-axes.cjs` 가 `minWidth`
-            // 계단을 `full` 과 컨테이너 폭으로 갈아끼워 spacing 에서 파생되는 이름이 없다.
-            className="absolute right-0 top-0 h-4.5 min-w-[18px] items-center justify-center rounded-full bg-error px-1"
-          >
-            <Text className="text-9 font-bold leading-none text-on-error">
-              {unpriced > BADGE_MAX_COUNT ? `${BADGE_MAX_COUNT}+` : String(unpriced)}
-            </Text>
-          </View>
-        )}
+        <FabCountBadge testID="drop-price-fab-badge" count={unpriced ?? 0} />
       </FabAnchor>
     </BottomBarOverlay>
   )

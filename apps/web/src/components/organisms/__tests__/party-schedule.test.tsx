@@ -187,7 +187,7 @@ describe('본문', () => {
 })
 
 describe('스케줄 창', () => {
-  const PARTY = { appointments: APPOINTMENTS, stored: APPOINTMENTS, hidden: () => false }
+  const PARTY = { appointments: APPOINTMENTS, stored: APPOINTMENTS, hidden: () => false, parties: [], storedParties: [] }
   const PICKER: BossPickerSource = { characters: [], initialOcid: '', sectionsOf: () => ({ party: [], scheduler: [], all: [] }) }
   // 쿼리 상자 없이 그린다. 화면 캔버스에는 저장소가 없어서, 창은 배선이 넘긴 약속 목록 · 보스 고르기 원천만으로 그려야 한다.
   function modal(element: ReactElement): string {

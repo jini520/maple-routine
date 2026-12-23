@@ -10,8 +10,14 @@ const APP = join(__dirname, '..', 'app')
 /** 화면을 내보내는 줄. 한 파일이 화면을 여럿 내보낼 수 있다(MVP 온보딩 둘). */
 const SCREEN_EXPORT = /export function \w+Screen\(/g
 
-/** 입구를 두지 않는 화면 파일. 기록 시작일 화면은 날짜 줄 하나라서 사용자가 FAQ 를 두지 않기로 했다 */
-const NO_FAQ = new Set([join('data-start-date', 'DataStartDateScreen.tsx')])
+/**
+ * 입구를 두지 않는 화면 파일. 기록 시작일 화면은 날짜 줄 하나라서 사용자가 FAQ 를 두지 않기로 했고, 파티 시간 정하기는 사용자가 고른
+ * 시안에 입구가 없다
+ */
+const NO_FAQ = new Set([
+  join('data-start-date', 'DataStartDateScreen.tsx'),
+  join('party-appointments', 'PartyTimeScreen.tsx'),
+])
 
 const FILES = readdirSync(APP, { recursive: true, encoding: 'utf8' })
   .filter((path) => path.endsWith('.tsx') && !path.includes('__tests__') && !NO_FAQ.has(path))

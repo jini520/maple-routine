@@ -23,6 +23,10 @@ export interface AppointmentDraft {
   repeats: boolean
   /** 친 그대로의 메모. 앞뒤 공백은 저장할 때 걷는다 */
   memo: string
+  /** `매주 시간 정하기` 를 켰나. 켜면 요일 · 시각을 쓰지 않는다 */
+  timeEachWeek?: boolean
+  /** 아직 고르지 않은 요일 · 시작. 칸이 없으면 다 고른 것이다. 고르기 전의 날짜 · 시각은 휠이 서는 자리다 */
+  undecided?: { day: boolean; start: boolean }
 }
 
 /** 시각 휠 · 알림 휠의 분 단위 */
@@ -112,6 +116,17 @@ export function withStart(draft: AppointmentDraft, startDateKey: string, startMi
   return { ...draft, startDateKey, startMinutes, endMinutes: endAfter(startMinutes) }
 }
 
+/** 요일을 고른 약속. 시각은 그대로다 */
+export function withDay(draft: AppointmentDraft, startDateKey: string): AppointmentDraft {
+  return { ...draft, startDateKey, ...(draft.undecided && { undecided: { ...draft.undecided, day: false } }) }
+}
+
+/** 시작을 고른 약속. 고르지 않았던 시작이면 고른 것이 된다 */
+export function withChosenStart(draft: AppointmentDraft, startMinutes: number): AppointmentDraft {
+  const next = withStart(draft, draft.startDateKey, startMinutes)
+  return { ...next, ...(draft.undecided && { undecided: { ...draft.undecided, start: false } }) }
+}
+
 /** 시작부터 종료까지의 분. 종료가 시작보다 이르면 다음 날로 세고, 같으면 0 이다 */
 export function durationOf(draft: AppointmentDraft): number {
   return (draft.endMinutes - draft.startMinutes + DAY_MINUTES) % DAY_MINUTES
@@ -123,7 +138,9 @@ export function endsNextDay(draft: AppointmentDraft): boolean {
 }
 
 export function canSave(draft: AppointmentDraft): boolean {
-  return draft.bosses.length > 0 && durationOf(draft) > 0
+  if (draft.bosses.length === 0) return false
+  if (draft.timeEachWeek === true) return true
+  return durationOf(draft) > 0 && draft.undecided?.day !== true && draft.undecided?.start !== true
 }
 
 export function formatClock(minutes: number): string {
