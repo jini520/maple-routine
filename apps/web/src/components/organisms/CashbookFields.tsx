@@ -55,6 +55,7 @@ export function focusRowInput(event: MouseEvent<HTMLElement>): void {
   const input = [...row.querySelectorAll('input')].find((each) => !inRow(each.closest('[role="group"]')))
   input?.focus()
 }
+
 /** 치는 칸의 글자. 줄 오른쪽 끝까지 차고 숫자는 오른쪽에 붙는다 */
 export const INPUT_CLASS =
   'min-w-0 flex-1 bg-transparent text-right text-sm font-bold text-text tabular-nums outline-none placeholder:font-normal placeholder:text-text-subtle'
