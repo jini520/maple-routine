@@ -7,7 +7,7 @@
  * 재기 · 띄우기 · 펼치는 움직임 · 그림자는 `SelectField` 가 하고, 여기는 칸과 목록 줄의 모양만 넘긴다. 칸과 목록 줄이
  * 같은 `AccountRow` 다. 모양이 갈리면 지금 고른 것과 고를 수 있는 것이 다른 종류로 보인다.
  */
-import { Image, Pressable, View } from 'react-native'
+import { Image, View } from 'react-native'
 
 import type { AccountSummaryView } from '@maple-routine/core/features/character-manage/derivations'
 import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
@@ -17,7 +17,7 @@ import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
 import { FACE_AVATAR_SIZE } from '@maple-routine/core/lib/face-crop'
 import { CharacterAvatar } from '../../molecules/CharacterAvatar/CharacterAvatar'
 import { UnknownCharacterFace } from '../../molecules/CharacterAvatar/UnknownCharacterFace'
-import { Badge, Text } from '../../atoms'
+import { Badge, CellButton, Text } from '../../atoms'
 import { naturalAspectStyle } from '../../../lib/image-aspect'
 import { SelectChevron, SelectField, type SelectOption } from '../SelectField/SelectField'
 import { ROW_PADDING } from './account-row-padding'
@@ -138,7 +138,7 @@ export function AccountSelect(props: AccountSelectProps): React.JSX.Element {
       // 캐릭터 관리의 `캐릭터 추가` 카드 안에 서는 칸이라 `card-inset` 으로 칠한다.
       boxClassName={`rounded-[10px] bg-card-inset ${ROW_PADDING}`}
       renderTrigger={(open, isOpen) => (
-        <Pressable testID="account-select-button" role="button" aria-expanded={isOpen} onPress={open} className="flex-1">
+        <CellButton testID="account-select-button" role="button" aria-expanded={isOpen} onPress={open} className="flex-1">
           <AccountRow
             summary={selected}
             portraitUrl={props.portraitByAccountId[selected.accountId] ?? null}
@@ -149,7 +149,7 @@ export function AccountSelect(props: AccountSelectProps): React.JSX.Element {
               </>
             }
           />
-        </Pressable>
+        </CellButton>
       )}
       renderOption={(option) => {
         const account = option.value === null ? undefined : byId.get(option.value)

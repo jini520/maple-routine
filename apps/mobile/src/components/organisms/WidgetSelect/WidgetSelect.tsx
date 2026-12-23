@@ -7,9 +7,8 @@
  * @example
  * <WidgetSelect label="공유 컨텐츠 메이플 ID" testID="shared-maple-id-select" options={options} selected={id} onSelect={select} />
  */
-import { Pressable } from 'react-native'
 
-import { Text } from '../../atoms'
+import { CellButton, Text } from '../../atoms'
 import { SelectChevron, SelectField } from '../SelectField/SelectField'
 
 export interface WidgetSelectOption {
@@ -42,7 +41,7 @@ export function WidgetSelect(props: WidgetSelectProps): React.JSX.Element {
       listFitsContent
       boxClassName="min-w-0 shrink rounded-lg bg-card-inset"
       renderTrigger={(open, isOpen) => (
-        <Pressable
+        <CellButton
           role="button"
           aria-label={props.label}
           aria-expanded={isOpen}
@@ -53,7 +52,7 @@ export function WidgetSelect(props: WidgetSelectProps): React.JSX.Element {
             {selected?.label ?? ''}
           </Text>
           <SelectChevron open={isOpen} />
-        </Pressable>
+        </CellButton>
       )}
     />
   )

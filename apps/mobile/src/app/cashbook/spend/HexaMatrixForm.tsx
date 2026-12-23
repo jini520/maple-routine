@@ -7,7 +7,7 @@
  */
 import { Image, Pressable, View } from 'react-native'
 
-import { CheckBox, Text } from '../../../components/atoms'
+import { CellButton, CheckBox, Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
 import { Segment } from '../../../components/molecules/Segment/Segment'
 import { SelectChevron, SelectField, type SelectOption } from '../../../components/organisms/SelectField/SelectField'
@@ -95,7 +95,7 @@ export function HexaMatrixForm(props: SpendFormProps): React.JSX.Element {
               boxClassName={FIELD_CELL_CLASS}
               listMaxHeight={CORE_LIST_MAX_HEIGHT}
               renderTrigger={(open, isOpen) => (
-                <Pressable
+                <CellButton
                   role="button"
                   aria-label="코어"
                   testID="spend-sheet-hexa-core"
@@ -116,7 +116,7 @@ export function HexaMatrixForm(props: SpendFormProps): React.JSX.Element {
                     )}
                   </View>
                   <SelectChevron open={isOpen} />
-                </Pressable>
+                </CellButton>
               )}
               renderOption={(option, isSelected) => {
                 const each = cores.find((candidate) => candidate.name === option.value)

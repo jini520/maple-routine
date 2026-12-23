@@ -3,9 +3,9 @@
  * 받는다. 칸이 주인 하나의 것이라 판 기록은 그 메이플 ID 로 한 줄이고, 주인은 아이템 블록 안에 흐린 글자로 선다.
  */
 import { useState } from 'react'
-import { Image, Pressable, View } from 'react-native'
+import { Image, View } from 'react-native'
 
-import { Text } from '../../components/atoms'
+import { CellButton, PressableCell, Text } from '../../components/atoms'
 import { AmountFigure } from '../../components/molecules/AmountFigure/AmountFigure'
 import { BottomSheet } from '../../components/organisms/BottomSheet/BottomSheet'
 import { FeeRow } from '../../components/organisms/FeeRow/FeeRow'
@@ -98,7 +98,7 @@ export function InventorySaleSheet(props: { cell: InventoryItemCell; owner: stri
   }
 
   const priceInput = (
-    <Pressable
+    <CellButton
       testID="inventory-sale-price"
       role="button"
       aria-label={priceLabel}
@@ -120,7 +120,7 @@ export function InventorySaleSheet(props: { cell: InventoryItemCell; owner: stri
       <Text className="text-right text-sm font-semibold text-text" style={TABULAR_NUMS}>
         {mesoValueOf(priceText).toLocaleString()}
       </Text>
-    </Pressable>
+    </CellButton>
   )
   const countInput = (
     <AmountInput
@@ -167,16 +167,16 @@ export function InventorySaleSheet(props: { cell: InventoryItemCell; owner: stri
           >
             {fragment && (
               <>
-                <View className="min-h-7 flex-row items-center gap-3">
+                <PressableCell className="min-h-7 flex-row items-center gap-3">
                   <Text className="shrink-0 text-xs text-text-muted">{priceLabel}</Text>
                   {priceInput}
                   <Text className="-ml-1.5 shrink-0 text-xs text-text-muted">메소</Text>
-                </View>
-                <View className="min-h-7 flex-row items-center gap-3">
+                </PressableCell>
+                <PressableCell className="min-h-7 flex-row items-center gap-3">
                   <Text className="shrink-0 text-xs text-text-muted">{countLabel}</Text>
                   {countInput}
                   <Text className="-ml-1.5 shrink-0 text-xs text-text-muted">개</Text>
-                </View>
+                </PressableCell>
               </>
             )}
           </InventoryItemBlock>

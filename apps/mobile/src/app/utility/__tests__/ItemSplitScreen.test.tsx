@@ -6,7 +6,7 @@
 
 import { act, fireEvent, within } from '@testing-library/react-native'
 
-import { flattenStyle, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
+import { clearFocusedInput, flattenStyle, lastFocusedInput, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { ItemSplitScreen } from '../ItemSplitScreen'
 import { transferPerMember } from '@maple-routine/core/lib/cashbook/item-split'
@@ -360,5 +360,27 @@ describe('ItemSplitScreen: 정산 금액 복사', () => {
     await press(view.getByLabelText('정산 금액 복사'))
 
     expect(toastMessages()).toEqual(['정산 금액을 복사하지 못했습니다'])
+  })
+})
+
+// 판매가 상자는 56 인데 입력 칸은 36, % 숫자는 25 높이다. 보이는 상자와 줄 전체가 초점을 넘긴다.
+describe('ItemSplitScreen: 누르는 자리', () => {
+  beforeEach(clearFocusedInput)
+
+  it('판매가 상자의 여백을 누르면 판매가 칸에 초점이 간다', async () => {
+    const view = await renderOverlay(<ItemSplitScreen />)
+
+    await press(view.getByTestId('item-split-sale-price-units'))
+
+    expect(lastFocusedInput()?.['aria-label']).toBe('판매가')
+  })
+
+  it('`분배 비율` 줄의 이름을 누르면 % 칸에 초점이 간다', async () => {
+    const view = await renderOverlay(<ItemSplitScreen />)
+    await press(within(view.getByTestId('item-split-split')).getByLabelText('비율'))
+
+    await press(within(view.getByTestId('item-split-split-body')).getByText('분배 비율'))
+
+    expect(lastFocusedInput()?.['aria-label']).toBe('분배 비율 내 몫')
   })
 })

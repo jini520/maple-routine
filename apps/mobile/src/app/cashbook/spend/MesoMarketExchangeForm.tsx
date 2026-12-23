@@ -4,9 +4,8 @@
  * 판매만 적고 구매는 나중에 수정 시트에서 더할 수 있다. 금액이 0 보다 작으면 수익이라 저장하는 쪽이 `기타` 수입으로 적는다.
  * 판매와 구매가 따로 적히는 일이라 칸 카드도 둘로 나눈다. 값과 저장할 기록은 웹 창과 같은 core `useMesoMarketExchangeForm` 이 낸다.
  */
-import { Pressable } from 'react-native'
 
-import { Text } from '../../../components/atoms'
+import { CellButton, Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
 import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { HUNDRED_MILLION_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
@@ -24,7 +23,7 @@ function HundredMillionField(props: { testID: string; label: string; value: stri
   const count = mesoValueOf(props.value)
   return (
     <FieldRow label={props.label}>
-      <Pressable
+      <CellButton
         testID={props.testID}
         role="button"
         aria-label={props.label}
@@ -43,7 +42,7 @@ function HundredMillionField(props: { testID: string; label: string; value: stri
         <Text className={`text-right text-sm ${count === 0 ? 'text-text-disabled' : 'font-semibold text-text'}`} style={TABULAR_NUMS}>
           {(count * MESO_PER_HUNDRED_MILLION).toLocaleString()}
         </Text>
-      </Pressable>
+      </CellButton>
       <Text className="ml-1.5 shrink-0 text-xs text-text-muted">메소</Text>
     </FieldRow>
   )

@@ -13,9 +13,8 @@
  *
  * 상태가 이 컴포넌트에 매여 있으므로 다른 분류로 옮기면 함께 사라진다.
  */
-import { Pressable } from 'react-native'
 
-import { Text } from '../../../components/atoms'
+import { CellButton, Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
 import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { Segment } from '../../../components/molecules/Segment/Segment'
@@ -88,7 +87,7 @@ export function ItemSaleForm(props: IncomeFormProps): React.JSX.Element {
         {/* 치는 자리는 여기다. 큰 숫자는 합계라 못 친다. 이름 아래에 서는 것은 계산 차례
             그대로이기 때문이다. 무엇을 · 얼마에 · 몇 개 · 몇 % 떼고 → 합계. */}
         <FieldRow label={amountLabel}>
-          <Pressable
+          <CellButton
             testID="income-sheet-gross"
             role="button"
             aria-label={amountLabel}
@@ -115,7 +114,7 @@ export function ItemSaleForm(props: IncomeFormProps): React.JSX.Element {
             >
               {typedText === '' ? '0' : mesoValueOf(typedText).toLocaleString()}
             </Text>
-          </Pressable>
+          </CellButton>
           {/* 큰 숫자는 수수료를 뗀 합계라 이 줄과 축이 같은지 헷갈린다. 둘 다 메소라는 것을
               여기서 말한다. */}
           <Text

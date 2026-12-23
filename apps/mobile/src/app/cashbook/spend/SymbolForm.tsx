@@ -2,9 +2,9 @@
  * 심볼 강화의 폼. 분류를 고르면 곧바로 선다. 캐릭터 · 심볼 · 레벨 · 금액 차례이고, 값과 저장할 기록은 웹 창과 같은 core
  * `useSymbolSpendForm` 이 낸다.
  */
-import { Image, Pressable, View } from 'react-native'
+import { Image, View } from 'react-native'
 
-import { Text } from '../../../components/atoms'
+import { CellButton, Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
 import { SelectChevron, SelectField, type SelectOption } from '../../../components/organisms/SelectField/SelectField'
 import { symbolEarliestDateKey, useSymbolSpendForm } from '@maple-routine/core/features/cashbook/symbol-spend-form'
@@ -65,7 +65,7 @@ export function SymbolForm(props: SpendFormProps): React.JSX.Element {
           testID="spend-sheet-symbol"
           boxClassName={FIELD_CELL_CLASS}
           renderTrigger={(open, isOpen) => (
-            <Pressable
+            <CellButton
               role="button"
               aria-label="심볼"
               testID="spend-sheet-symbol"
@@ -87,7 +87,7 @@ export function SymbolForm(props: SpendFormProps): React.JSX.Element {
                 </Text>
               </View>
               <SelectChevron open={isOpen} />
-            </Pressable>
+            </CellButton>
           )}
           renderOption={(option, isSelected) => {
             const symbol = findSymbol(option.value)?.symbol

@@ -5,7 +5,7 @@ import { act, fireEvent } from '@testing-library/react-native'
 import { getThemeDefinition } from '../../../../lib/theme/theme-registry'
 import { __resetThemeAppearanceForTest, setThemeAppearance } from '../../../../theme/appearance-store'
 import { buildSheetScopeVariables } from '../../../../theme/theme-vars'
-import { flattenStyle, renderOverlay, 기본테마, type AtomElement } from '../../../__tests__/render-atom'
+import { clearFocusedInput, flattenStyle, lastFocusedInput, renderOverlay, 기본테마, type AtomElement } from '../../../__tests__/render-atom'
 import { crystalPayoutMeso } from '@maple-routine/core/lib/boss/party-shares'
 import { PartySizeModal } from '../PartySizeModal'
 
@@ -224,6 +224,17 @@ describe('분배 비율', () => {
 
     expect(getByText('파티 인원')).toBeTruthy()
     expect(getByLabelText('스우 파티원 수 증가')).toBeTruthy()
+  })
+
+  // 숫자는 25 높이라 줄 이름을 눌러도 칸이 받아야 한다.
+  it('`결정석` 줄의 이름을 누르면 % 칸에 초점이 간다', async () => {
+    clearFocusedInput()
+    const { getByLabelText, getByText } = await renderOverlay(<PartySizeModal {...props()} />)
+
+    await fireEvent.press(getByLabelText('비율'))
+    await fireEvent.press(getByText('결정석'))
+
+    expect(lastFocusedInput()?.testID).toBe('party-share-percent')
   })
 
   it('결정석 % 칸은 저장된 비율을 셋째 자리까지 적는다', async () => {

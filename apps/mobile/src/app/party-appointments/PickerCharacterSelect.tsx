@@ -3,9 +3,9 @@
  */
 import { useEffect, useRef } from 'react'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
-import { Text } from '../../components/atoms'
+import { CellButton, Text } from '../../components/atoms'
 import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
 import { SelectChevron, SelectField } from '../../components/organisms/SelectField/SelectField'
 import type { PickerCharacter } from '@maple-routine/core/features/party-appointments/picker-source'
@@ -53,7 +53,7 @@ export function PickerCharacterSelect(props: {
         if (value !== null) props.onSelect(value)
       }}
       renderTrigger={(open, isOpen) => (
-        <Pressable
+        <CellButton
           role="button"
           aria-label="캐릭터 고르기"
           onPress={open}
@@ -65,7 +65,7 @@ export function PickerCharacterSelect(props: {
           <View className="ml-auto">
             <SelectChevron open={isOpen} />
           </View>
-        </Pressable>
+        </CellButton>
       )}
       renderOption={(option, isSelected) => {
         const character = props.characters.find((one) => one.ocid === option.value)

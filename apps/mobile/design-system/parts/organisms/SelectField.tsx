@@ -13,6 +13,7 @@ import { LIST_GAP_PX, triggerBoxClass } from '../../../src/components/organisms/
 import { Pressable, View } from '../../native'
 import { useThemeAppearance } from '../../theme'
 import { ChevronDownIcon } from '../atoms/Icon'
+import { PressableCell } from '../atoms/PressableCell'
 import { Text } from '../atoms/Text'
 
 /** 앱 props 에 처음부터 펼친 장면을 더한 것 */
@@ -151,9 +152,9 @@ export function SelectField(props: SelectFieldProps): React.JSX.Element {
     )
   }
   return (
-    <View testID={`${props.testID}-trigger`} className={props.boxClassName ?? triggerBoxClass(props.tall === true)} style={raised}>
+    <PressableCell testID={`${props.testID}-trigger`} className={props.boxClassName ?? triggerBoxClass(props.tall === true)} style={raised}>
       {props.renderTrigger(open, isOpen)}
       {list}
-    </View>
+    </PressableCell>
   )
 }
