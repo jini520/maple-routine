@@ -40,7 +40,7 @@
     "molecules/BossManageRow": "475844c5cc9cb865",
     "molecules/BossRingPortrait": "7dc71279f61c5da2",
     "molecules/BrandLogo": "946d657a97b1c2f8",
-    "molecules/CharacterFace": "9a19026dc480275c",
+    "molecules/CharacterFace": "34bcf39b4357a54e",
     "molecules/CharacterPortrait": "8b88d3fe0d28ab2b",
     "molecules/CharacterRail": "c78c617a0e789ea6",
     "molecules/CharacterRow": "f934daf3a36ee4f7",
@@ -233,49 +233,49 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "f007eb7976cdd24f"
+      "hash": "d9a3b364633cd260"
     },
     "Web/비로그인": {
-      "hash": "8bd01bdc7c92c324"
+      "hash": "6937986cd569bdad"
     },
     "Web/진입": {
-      "hash": "3ae7a5c260d75a1a"
+      "hash": "c77091e338f27ff8"
     },
     "Web/today": {
-      "hash": "2b5e88cca80b7dad"
+      "hash": "fde12d846888b3b1"
     },
     "Web/파티 스케줄": {
-      "hash": "b3d805eacb4f38da"
+      "hash": "1f8f3629f5a2efd6"
     },
     "Web/컨텐츠 스케줄러": {
-      "hash": "d26c05350b154328"
+      "hash": "6734813920e971bd"
     },
     "Web/보스 스케줄러": {
-      "hash": "fe7dcaac49cc9df2"
+      "hash": "3bc7635d85115e8d"
     },
     "Web/보스 수입": {
-      "hash": "463ee67286c078b4"
+      "hash": "098295ff22947f2c"
     },
     "Web/가계부": {
-      "hash": "f19fcda9977ecaae"
+      "hash": "1bde1424db6c2c53"
     },
     "Web/거래 내역": {
-      "hash": "d18c173d65c30b04"
+      "hash": "717d6d4e56d13a63"
     },
     "Web/통계": {
-      "hash": "4fcd666af2ee1b46"
+      "hash": "c6d71f7924292159"
     },
     "Web/인벤토리": {
-      "hash": "4ee45b8c576edce0"
+      "hash": "bef005704fac43d1"
     },
     "Web/더보기": {
-      "hash": "b2bb91f01340501b"
+      "hash": "5f7106ecc50295e8"
     },
     "Web/유틸리티": {
-      "hash": "e2ac37e75db5b3b9"
+      "hash": "c3a5f995abe506d5"
     },
     "Web/Modal": {
-      "hash": "d559e8f0d08ac51b"
+      "hash": "77b8a186cebf99da"
     }
   }
 }
