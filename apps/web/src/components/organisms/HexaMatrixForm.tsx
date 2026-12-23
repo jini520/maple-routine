@@ -9,7 +9,7 @@ import { getAssetImage, solErdaFragmentIcon } from '@maple-routine/core/lib/asse
 import { hexaCoreLabel, type HexaCore, type HexaStorages } from '@maple-routine/core/lib/cashbook/hexa-matrix'
 import type { HexaStorageChecks } from '@maple-routine/core/storage/hexa-storage-checks'
 import type { SpendRecord } from '@maple-routine/core/storage/spend'
-import { useRef, type MouseEvent } from 'react'
+import { useRef } from 'react'
 
 import { imageSrc } from '../../lib/image-ref'
 import { CheckBox } from '../atoms/CheckBox'
@@ -28,6 +28,7 @@ import {
   SegmentRow,
   SelectRow,
   characterSelectOptions,
+  focusRowInput,
   type CashbookCharacter,
 } from './CashbookFields'
 
@@ -86,12 +87,6 @@ export function HexaMatrixForm(props: {
   const { core, activationFragments, allocation, useStorage, priceNeeded, left, fragments } = form
   const fragmentIcon = solErdaFragmentIcon()
   const priceRow = useRef<HTMLDivElement>(null)
-
-  /** 가격 줄 어디를 눌러도 칸이 초점을 받는다. 줄 안의 체크는 빼고. 체크가 든 줄이라 `label` 로 감싸면 누름이 체크로 간다 */
-  function focusPrice(event: MouseEvent<HTMLDivElement>): void {
-    if (event.target instanceof Element && event.target.closest('button') !== null) return
-    priceRow.current?.querySelector('input')?.focus()
-  }
 
   return (
     <>
@@ -217,7 +212,7 @@ export function HexaMatrixForm(props: {
               {allocation === null ? '-' : `${allocation.taken.toLocaleString()}개`}
             </span>
           </button>
-          <div ref={priceRow} onClick={focusPrice} className={`${INPUT_ROW_CLASS} min-h-9 py-2 ${priceNeeded ? 'cursor-maple-text' : ''}`}>
+          <div ref={priceRow} onClick={focusRowInput} className={`${INPUT_ROW_CLASS} min-h-9 py-2 ${priceNeeded ? 'cursor-maple-text' : ''}`}>
             <RowLabel label="개당 가격" />
             {useStorage ? (
               <CheckLine label={'보관 중인 조각도\n지출로 기록하기'} small checked={form.storageAsSpend} onToggle={form.toggleStorageAsSpend} />

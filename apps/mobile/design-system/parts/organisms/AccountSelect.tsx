@@ -11,8 +11,9 @@ import type { AccountRowProps, AccountSelectProps } from '../../../src/component
 import { ROW_PADDING } from '../../../src/components/organisms/AccountSelect/account-row-padding'
 import type { SelectOption } from '../../../src/components/organisms/SelectField/SelectField'
 import { imageUri } from '../../image'
-import { Pressable, View } from '../../native'
+import { View } from '../../native'
 import { Badge } from '../atoms/Badge'
+import { CellButton } from '../atoms/PressableCell'
 import { Text } from '../atoms/Text'
 import { CharacterAvatar, UnknownCharacterFace } from '../molecules/CharacterAvatar'
 import { SelectChevron, SelectField } from './SelectField'
@@ -94,7 +95,7 @@ export function AccountSelect(props: AccountSelectProps & { readonly initialOpen
       }}
       boxClassName={`rounded-[10px] bg-card-inset ${ROW_PADDING}`}
       renderTrigger={(open, isOpen) => (
-        <Pressable testID="account-select-button" role="button" aria-expanded={isOpen} onPress={open} className="flex-1">
+        <CellButton testID="account-select-button" role="button" aria-expanded={isOpen} onPress={open} className="flex-1">
           <AccountRow
             summary={selected}
             portraitUrl={props.portraitByAccountId[selected.accountId] ?? null}
@@ -105,7 +106,7 @@ export function AccountSelect(props: AccountSelectProps & { readonly initialOpen
               </>
             }
           />
-        </Pressable>
+        </CellButton>
       )}
       renderOption={(option) => {
         const account = option.value === null ? undefined : byId.get(option.value)

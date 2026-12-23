@@ -2,9 +2,9 @@
  * 아이템 구매 · 판매의 아이템 칸. 입력 카드 안 목록에서 고르거나 이름을 친다. 인벤토리 넣기와 같은 목록 · 찾기 규칙이지만
  * 목록에 없는 이름도 친 그대로 받는다. 목록에는 자주 쓰일 아이템 위주로만 들어 있기 때문이다.
  */
-import { Image, Pressable } from 'react-native'
+import { Image } from 'react-native'
 
-import { Text } from '../../components/atoms'
+import { CellButton, Text } from '../../components/atoms'
 import { openInputCard } from '@maple-routine/core/features/input-card/store'
 import { catalogMatches, inventoryCatalog, type CatalogItem } from '@maple-routine/core/features/inventory/catalog'
 import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
@@ -22,7 +22,7 @@ export function ItemPickField(props: {
   const icon = props.picked === null ? null : getAssetImage(props.picked.iconAssetId)
   const empty = props.name === ''
   return (
-    <Pressable
+    <CellButton
       testID={props.testID}
       role="button"
       aria-label={props.label}
@@ -49,6 +49,6 @@ export function ItemPickField(props: {
       <Text numberOfLines={1} className={`shrink text-right text-sm ${empty ? 'text-text-disabled' : 'font-semibold text-text'}`}>
         {empty ? props.placeholder : props.name}
       </Text>
-    </Pressable>
+    </CellButton>
   )
 }

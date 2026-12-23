@@ -5,9 +5,9 @@
  * @example
  * <SearchField value={query} onChange={setQuery} placeholder="아이템 검색" testID="trade-history-search" />
  */
-import { View } from 'react-native'
+import { useRef } from 'react'
 
-import { SearchIcon, TextInput } from '../../atoms'
+import { PressableCell, SearchIcon, TextInput, type TextInputHandle } from '../../atoms'
 
 export interface SearchFieldProps {
   value: string
@@ -17,11 +17,18 @@ export interface SearchFieldProps {
   testID?: string
 }
 
+/** 상자 전체가 누르는 자리다. 입력 칸은 20 높이라 돋보기나 위아래를 눌러도 초점이 가야 한다. */
 export function SearchField(props: SearchFieldProps): React.JSX.Element {
+  const input = useRef<TextInputHandle>(null)
   return (
-    <View className="min-h-11 flex-row items-center gap-2 rounded-[10px] bg-card-inset px-3 py-2">
+    <PressableCell
+      testID={props.testID === undefined ? undefined : `${props.testID}-box`}
+      onPress={() => input.current?.focus()}
+      className="min-h-11 flex-row items-center gap-2 rounded-[10px] bg-card-inset px-3 py-2"
+    >
       <SearchIcon className="h-4 w-4 text-text-muted" strokeWidth={2} aria-hidden />
       <TextInput
+        ref={input}
         testID={props.testID}
         value={props.value}
         onChangeText={props.onChange}
@@ -32,6 +39,6 @@ export function SearchField(props: SearchFieldProps): React.JSX.Element {
         autoCapitalize="none"
         className="h-5 flex-1 py-0 text-sm text-text"
       />
-    </View>
+    </PressableCell>
   )
 }

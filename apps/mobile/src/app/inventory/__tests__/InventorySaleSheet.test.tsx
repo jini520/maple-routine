@@ -34,6 +34,7 @@ jest.mock('@maple-routine/core/features/mvp-grade/fee-context', () => ({
 
 jest.mock('@maple-routine/core/features/cashbook/records', () => ({ recordIncome: jest.fn(async () => undefined) }))
 
+import { useInputCardStore } from '@maple-routine/core/features/input-card/store'
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import type { InventoryCell } from '@maple-routine/core/features/inventory/cells'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
@@ -105,5 +106,38 @@ describe('InventorySaleSheet 메모', () => {
       inventoryItemId: 'item-belt',
       memo: '21성 보공 2줄',
     })
+  })
+})
+
+// 칸 상자는 44, 조각 블록의 줄은 28 인데 값 글자 줄(20)만 눌리면 이름을 눌렀을 때 아무 일도 없다.
+describe('InventorySaleSheet 누르는 자리', () => {
+  const 조각칸 = {
+    ...벨트칸,
+    item: { ...넣은벨트, id: 'item-fragment', itemKey: 'sol_erda_fragment', itemKindKey: 'etc', quantity: 30, remaining: 30 },
+    itemKey: 'sol_erda_fragment',
+    itemKindKey: 'etc',
+    count: 30,
+  } as Extract<InventoryCell, { kind: 'item' }>
+
+  async function 글자누르기(view: 화면, 글자: string): Promise<void> {
+    await act(async () => {
+      fireEvent.press(view.getByText(글자))
+    })
+  }
+
+  it('칸 이름 `판매 대금` 을 누르면 판매 대금 카드가 열린다', async () => {
+    const view = await renderOverlay(<InventorySaleSheet cell={벨트칸} owner="메이플ID-maple-a · 스카니아" onClose={jest.fn()} />)
+
+    await 글자누르기(view, '판매 대금')
+
+    expect(useInputCardStore.getState().request?.label).toBe('판매 대금')
+  })
+
+  it('조각 블록의 `개수` 줄 이름을 누르면 개수 카드가 열린다', async () => {
+    const view = await renderOverlay(<InventorySaleSheet cell={조각칸} owner="메이플ID-maple-a · 스카니아" onClose={jest.fn()} />)
+
+    await 글자누르기(view, '개수')
+
+    expect(useInputCardStore.getState().request?.label).toBe('개수')
   })
 })

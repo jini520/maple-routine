@@ -183,10 +183,11 @@ function LootCell({ cell, half = false }: { readonly cell: HuntLootCell; readonl
   const box = useRef<HTMLDivElement>(null)
   return (
     <div ref={box} className={`flex flex-col gap-0.5 rounded-[10px] bg-field px-3 py-2 ${FOCUS_RING} ${half ? 'min-w-0 flex-1' : ''}`}>
-      <div className="flex min-h-[30px] items-center gap-2.5">
+      {/* 머리 줄 전체가 개수 칸이다. 그림이나 이름을 눌러도 개수를 친다 */}
+      <label className="flex min-h-[30px] cursor-maple-text items-center gap-2.5">
         <LootIcon iconAssetId={cell.iconAssetId} name={half ? cell.name : undefined} />
         {half ? null : <span className="min-w-0 truncate text-sm font-bold text-text">{cell.name}</span>}
-        <label className="ml-auto flex shrink-0 cursor-maple-text items-baseline gap-1">
+        <span className="ml-auto flex shrink-0 items-baseline gap-1">
           <AmountInput
             anchor={box}
             label={cell.name}
@@ -198,8 +199,8 @@ function LootCell({ cell, half = false }: { readonly cell: HuntLootCell; readonl
             className={COUNT_INPUT_CLASS}
           />
           <span className="text-xs text-text-muted">개</span>
-        </label>
-      </div>
+        </span>
+      </label>
       <label className="flex min-h-7 cursor-maple-text items-center gap-3">
         {half ? null : <span className="shrink-0 text-xs text-text-muted">개당 가격</span>}
         <AmountInput
