@@ -14,7 +14,7 @@ import { acceptUnitText, mesoTextOfUnit, shownUnitText, unitTextOf } from '@mapl
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import type { MesoUnit, MesoUnitKey } from '@maple-routine/core/types/meso-unit'
 import { ChevronDown, Minus, Plus, StickyNote } from 'lucide-react'
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 
 import { fixedFrameOf, type FixedFrame } from '../../lib/fixed-frame'
 import { imageSrc } from '../../lib/image-ref'
@@ -38,6 +38,23 @@ export const ROW_CLASS = 'flex items-center gap-3 rounded-[10px] bg-field px-3'
 /** 치는 칸의 줄. 초점을 든 칸은 `accent` 2px 그림자다. 테두리를 쓰지 않는 원칙이라 그림자로 그린다. 고르는 줄(세그먼트 · 목록)은 눌러도 칠하지 않는다 */
 export const INPUT_ROW_CLASS = `${ROW_CLASS} focus-within:shadow-[0_0_0_2px_var(--color-accent)]`
 const LABEL_CLASS = 'shrink-0 text-xs whitespace-nowrap text-text-muted'
+
+/** 줄 안에서 제 누름을 받는 것. 단추와 스테퍼(`role="group"`)는 줄의 누름을 따르지 않는다 */
+const OWN_PRESS = 'button, input, [role="group"]'
+
+/**
+ * 단추나 스테퍼가 든 줄의 누름. 그 밖의 자리를 누르면 스테퍼 밖의 입력 칸이 초점을 받고, 칸이 없으면 아무 일도 없다. 그런 줄을 `label` 로
+ * 감싸면 누름이 줄의 첫 단추로 간다. 단추가 없는 줄은 `label` 로 감싼다.
+ *
+ * @example <div ref={row} onClick={focusRowInput} className={`${INPUT_ROW_CLASS} cursor-maple-text`}>
+ */
+export function focusRowInput(event: MouseEvent<HTMLElement>): void {
+  const row = event.currentTarget
+  const inRow = (element: Element | null) => element !== null && row.contains(element)
+  if (event.target instanceof Element && inRow(event.target.closest(OWN_PRESS))) return
+  const input = [...row.querySelectorAll('input')].find((each) => !inRow(each.closest('[role="group"]')))
+  input?.focus()
+}
 /** 치는 칸의 글자. 줄 오른쪽 끝까지 차고 숫자는 오른쪽에 붙는다 */
 export const INPUT_CLASS =
   'min-w-0 flex-1 bg-transparent text-right text-sm font-bold text-text tabular-nums outline-none placeholder:font-normal placeholder:text-text-subtle'
@@ -272,7 +289,15 @@ export function SelectRow<V extends string | null = string>({
   }, [open])
   return (
     <>
-      <div ref={ref} className="flex flex-col gap-2 rounded-[10px] bg-field px-3 py-2 has-[>button:enabled:hover]:bg-hover">
+      {/* 상자 전체가 누르는 자리다. 안쪽 단추는 28 높이라 위아래 여백을 눌러도 목록이 열려야 한다. 둘째 줄의 단추는 제 일만 한다 */}
+      <div
+        ref={ref}
+        onClick={(event) => {
+          if (disabled || (event.target instanceof Element && event.target.closest('button') !== null)) return
+          toggle()
+        }}
+        className={`flex flex-col gap-2 rounded-[10px] bg-field px-3 py-2 ${disabled ? '' : 'cursor-maple-link hover:bg-hover'}`}
+      >
         <button
           type="button"
           aria-label={`${label} 고르기`}
