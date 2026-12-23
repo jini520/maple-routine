@@ -140,6 +140,22 @@ describe('`약` 표식', () => {
     expect(약).toMatchObject({ fontSize: 통화.fontSize, color: 통화.color, fontWeight: '400' })
   })
 
+  /**
+   * `약` 은 작게 서도 줄 높이는 숫자와 같다.
+   *
+   * iOS 는 문단 첫 글자의 줄 높이를 문단 전체에 쓴다. `약` 은 숫자 줄의 첫 글자라, 제 크기의 줄 높이를 쓰면 숫자 줄이
+   * 그 높이로 줄어 숫자 위가 잘리고 통화가 아래로 밀린다.
+   */
+  it('`약` 은 숫자와 같은 줄 높이를 쓴다', async () => {
+    const view = await renderAtom(
+      <AmountFigure value={755_282_880} unit="메소" testID="amount" approximate />,
+    )
+
+    const 약 = flattenStyle(view.getByText('약').props.style) as { lineHeight: number }
+    const 숫자 = flattenStyle(view.getByTestId('amount').props.style) as { lineHeight: number }
+    expect(약.lineHeight).toBe(숫자.lineHeight)
+  })
+
   it('0 에는 안 붙는다. 아직 어림할 것이 없다', async () => {
     const view = await renderAtom(
       <AmountFigure value={0} unit="메소" testID="amount" approximate />,
