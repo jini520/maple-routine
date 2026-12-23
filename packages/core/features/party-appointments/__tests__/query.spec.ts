@@ -57,6 +57,17 @@ it('파티와 약속을 함께 저장하면 파티를 먼저 적고 두 캐시�
   expect(queryClient.getQueryData(queryKeys.partyAppointments())).toEqual([ONE])
 })
 
+it('읽은 그대로의 파티 배열이면 파티를 다시 적지 않는다', async () => {
+  const { setParties } = jest.requireMock('../../../storage/parties') as { setParties: jest.Mock }
+  const parties = [{ id: 'p1', bosses: ONE.bosses, leadMinutes: null }]
+  queryClient.setQueryData(queryKeys.parties(), parties)
+
+  await savePartySchedule({ parties, appointments: [ONE] })
+
+  expect(setParties).not.toHaveBeenCalled()
+  expect(queryClient.getQueryData(queryKeys.partyAppointments())).toEqual([ONE])
+})
+
 it('저장이 실패하면 캐시도 그대로다. 다시 켰을 때 약속이 사라지면 안 된다', async () => {
   queryClient.setQueryData(queryKeys.partyAppointments(), [])
   setMock.mockRejectedValue(new Error('disk'))

@@ -3,6 +3,7 @@ import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
 
 import { DropHistoryScreen } from '../app/boss-profit/DropHistoryScreen'
 import { DropPriceScreen } from '../app/boss-profit/DropPriceScreen'
+import { PartyTimeScreen } from '../app/party-appointments/PartyTimeScreen'
 import { TradeHistoryScreen } from '../app/trade-history/TradeHistoryScreen'
 import { ContentManageScreen } from '../app/content-scheduler/ContentManageScreen'
 import { SignInScreen } from '../app/auth/SignInScreen'
@@ -47,6 +48,7 @@ const STACK_SCREENS = {
   ContentManage: ContentManageScreen,
   DropHistory: DropHistoryScreen,
   DropPrice: DropPriceScreen,
+  PartyTime: PartyTimeScreen,
   TradeHistory: TradeHistoryScreen,
   SettingsReleaseNotes: SettingsReleaseNotesScreen,
   SettingsAbout: SettingsAboutScreen,

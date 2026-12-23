@@ -96,9 +96,14 @@ export async function savePartyAppointments(next: PartyAppointment[]): Promise<v
   void requestNotificationReconcile()
 }
 
-/** 파티와 스케줄을 함께 저장한다. 서버가 스케줄을 받을 때 가리키는 파티 줄이 있도록 파티를 먼저 적는다. */
+/**
+ * 파티와 스케줄을 함께 저장한다. 서버가 스케줄을 받을 때 가리키는 파티 줄이 있도록 파티를 먼저 적는다.
+ * 읽은 그대로의 파티 배열이면 파티는 적지 않는다.
+ */
 export async function savePartySchedule(next: PartyBook): Promise<void> {
-  await setParties(next.parties)
-  queryClient.setQueryData(queryKeys.parties(), next.parties)
+  if (next.parties !== queryClient.getQueryData(queryKeys.parties())) {
+    await setParties(next.parties)
+    queryClient.setQueryData(queryKeys.parties(), next.parties)
+  }
   await savePartyAppointments(next.appointments)
 }

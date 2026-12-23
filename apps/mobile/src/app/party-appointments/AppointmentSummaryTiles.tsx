@@ -32,6 +32,8 @@ export interface AppointmentSummaryTilesProps {
   repeats: boolean
   /** 반복 요일(`목`) */
   weekday: string
+  /** 매주 시간을 정하는 파티에서 정한 스케줄 */
+  timeEachWeek?: boolean
 }
 
 export function AppointmentSummaryTiles(props: AppointmentSummaryTilesProps): React.JSX.Element {
@@ -46,8 +48,8 @@ export function AppointmentSummaryTiles(props: AppointmentSummaryTilesProps): Re
       <Tile
         icon={RepeatIcon}
         label="반복"
-        value={props.repeats ? `매주 ${props.weekday}요일` : '한 번만'}
-        on={props.repeats}
+        value={props.timeEachWeek === true ? '매주 시간 정하기' : props.repeats ? `매주 ${props.weekday}요일` : '한 번만'}
+        on={props.repeats || props.timeEachWeek === true}
       />
     </View>
   )

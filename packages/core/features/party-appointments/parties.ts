@@ -6,7 +6,7 @@
  * @see docs/features/party-appointments.md `매주 시간을 정하는 파티`
  */
 import { bossShortNameOf } from '../../lib/boss/bosses'
-import { resetWeekStartOf, shiftDateKey } from '../../lib/calendar'
+import { WEEKDAY_LABELS, resetWeekStartOf, shiftDateKey } from '../../lib/calendar'
 import { getCurrentKstDateKey } from '../../lib/scheduler/reset-clock'
 import type { Party } from '../../types/party'
 import type { PartyAppointment, PartyAppointmentOccurrence } from '../../types/party-appointment'
@@ -89,6 +89,21 @@ export function partyRowsInWeek(
     return a.character.localeCompare(b.character, 'ko') || a.boss.localeCompare(b.boss, 'ko')
   })
   return rows.map(({ party, occurrence }) => ({ party, occurrence }))
+}
+
+/** 파티 한 줄의 보스 이름. 같은 보스는 한 번만 적는다 */
+export function partyBossNames(party: Party): string {
+  return [...new Set(party.bosses.map((boss) => bossShortNameOf(boss.bossKey, boss.bossKey)))].join(' · ')
+}
+
+/** 파티 한 줄의 캐릭터 이름. 이름을 모르는 캐릭터는 뺀다 */
+export function partyCharacterNames(party: Party, nameOf: (ocid: string) => string): string {
+  return [...new Set(party.bosses.map((boss) => nameOf(boss.ocid)))].filter((name) => name !== '').join(' · ')
+}
+
+/** 정한 시간의 짧은 표기(`일 18:00`) */
+export function partyTimeLabel(occurrence: PartyAppointmentOccurrence): string {
+  return `${WEEKDAY_LABELS[weekdayOf(occurrence.dateKey)]} ${occurrence.timeKst}`
 }
 
 /** 그 주에 시간을 정하지 않은 파티 수 */
