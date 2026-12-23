@@ -37,6 +37,7 @@ import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import type { HuntingGround, HuntingRegion } from '@maple-routine/core/types/hunting-grounds'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
+import type { TypedMesoRates } from '@maple-routine/core/storage/typed-meso-rates'
 import { FIELD_CELL_CLASS, FieldCard, FieldRow, QuantityStepper, SelectRow } from '../sheet-fields'
 import { characterDecorOf, requiredCharacterOptions } from '../character-options'
 import { type IncomeFormProps } from './form-shared'
@@ -45,7 +46,7 @@ import { HuntLootCells } from './hunt-loot-cells'
 import type { HuntFloorLoaders } from '@maple-routine/core/features/cashbook/hunt-fragments'
 import { useHuntCalculatorForm } from '@maple-routine/core/features/cashbook/hunt-calculator-form'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
-import { openInputCard } from '@maple-routine/core/features/input-card/store'
+import { closeInputCard, openInputCard } from '@maple-routine/core/features/input-card/store'
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 
 /** lv.294·lv.200-201. 원 자료의 표기를 그대로 되돌린다. */
@@ -239,6 +240,8 @@ export function HuntCalculatorForm(
   props: IncomeFormProps & HuntFloorLoaders & {
     /** 캐릭터의 메소 획득량을 읽어 오는 함수. 폼은 `nexon/` 도 `storage/` 도 모른다. */
     loadMesoRate: (ocid: string) => Promise<MesoRateLoad>
+    /** 캐릭터별 친 메소 획득량. 캐릭터를 고르면 넥슨 값과 견준다. 화면이 읽어서 넘긴다. */
+    typedMesoRates: TypedMesoRates
     /** 캐릭터별 마지막 사냥. 캐릭터를 고르면 그 몫이 선다. 화면이 읽어서 넘긴다. */
     lastHunts: LastHunts
     /** 칸 판 첫 줄. 시트의 `입력 방식` 줄이다 */
@@ -252,6 +255,7 @@ export function HuntCalculatorForm(
     characters: props.characters,
     lastHunts: props.lastHunts,
     loadMesoRate: props.loadMesoRate,
+    typedMesoRates: props.typedMesoRates,
     loadHuntFragmentFloor: props.loadHuntFragmentFloor,
     loadHuntCoreFloors: props.loadHuntCoreFloors,
   })
@@ -274,8 +278,6 @@ export function HuntCalculatorForm(
     unionTier,
     setUnionTier,
     mesoRate,
-    mesoRateText,
-    setMesoRateText,
     appliedRate,
     fragment,
     huntMeso,
@@ -286,17 +288,24 @@ export function HuntCalculatorForm(
   const { saving, submit, remove } = useSheetSubmit(props)
 
   /**
-   * 캐릭터 메소 획득량을 카드로 받는다. 표식이 없다. 메소를 받는 칸이 아니라 배수라 주머니를 달면 틀린 말이 되고, 읽기(`1200만`)도 세
+   * 캐릭터 메소 획득량을 카드로 받는다. 머리의 동기화가 넥슨 값을 다시 읽는다. 표식이 없다. 메소를 받는 칸이 아니라 배수라 주머니를 달면 틀린 말이 되고, 읽기(`1200만`)도 세
    * 자리에는 읽어 줄 것이 없다.
    */
   function editMesoRate(): void {
     openInputCard({
       label: '메소 획득량',
-      context: '캐릭터에서 못 읽어 직접 입력',
       unit: '%',
       chips: COUNT_QUICK_ADDS,
-      value: mesoRateText,
-      onConfirm: setMesoRateText,
+      value: mesoRate.text,
+      onConfirm: mesoRate.set,
+      // 카드를 먼저 닫는다. 연 채로 수만 바꾸면 그다음 `입력` 이 그 수를 친 값으로 남긴다.
+      headAction: {
+        label: '인게임 데이터와 동기화',
+        onPress: () => {
+          closeInputCard()
+          mesoRate.sync()
+        },
+      },
     })
   }
 
@@ -304,7 +313,7 @@ export function HuntCalculatorForm(
     editing,
     canSave: form.canSave,
     saving,
-    onSave: () => void submit(form.draft),
+    onSave: () => void submit(form.draft, form.sheet),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })
 
@@ -449,9 +458,9 @@ export function HuntCalculatorForm(
             style={MESO_RATE_SLOT}
             className="flex-row items-center justify-end"
           >
-              {ocid !== null && mesoRate.kind === 'fallback' ? (
+              {ocid !== null && !mesoRate.loading ? (
                 /*
-                  누르면 입력 카드가 캐릭터 메획을 받는다. 줄에 보이는 것은 결과(`appliedRate`)다.
+                  누르면 입력 카드가 캐릭터 메획을 받는다. 고르기 전에는 누구의 메획인지 모르고, 읽는 동안에는 세울 값이 없어 못 누른다. 줄에 보이는 것은 결과(`appliedRate`)다.
                   치는 값은 캐릭터 메획이라 결과를 고치게 두면 친 수에 아이템이 한 번 더 붙는다.
                 */
                 <CellButton
@@ -472,7 +481,7 @@ export function HuntCalculatorForm(
                   className="text-sm font-semibold text-text"
                   style={TABULAR_NUMS}
                 >
-                  {mesoRate.kind === 'loading' ? '…' : `${appliedRate}%`}
+                  {mesoRate.loading ? '…' : `${appliedRate}%`}
                 </Text>
               )}
           </View>
@@ -500,7 +509,7 @@ export function HuntCalculatorForm(
         못 치는 값이 총액 덩어리로 들어왔다. 자기 줄을 쓰면 줄 28 에 갭 12 를 지는데 여기서는
         16 이다. 총액의 근거라 총액 바로 위가 제자리다.
 
-        `≈` 를 붙인다. 젠 주기·마릿수·레벨로 미리 세어 둔 값이지 실제로 받은 액수가 아니다.
+        `약` 을 붙인다. 젠 주기·마릿수·레벨로 미리 세어 둔 값이지 실제로 받은 액수가 아니다.
       */}
       <View className="-mb-1.5 flex-row items-baseline justify-end gap-1.5">
         <Text className="text-11 text-text-muted">획득 메소</Text>
@@ -509,7 +518,7 @@ export function HuntCalculatorForm(
           className="text-11 text-text-muted"
           style={TABULAR_NUMS}
         >
-          {huntMeso === 0 ? '' : '≈ '}
+          {huntMeso === 0 ? '' : '약 '}
           {huntMeso.toLocaleString()}
         </Text>
       </View>

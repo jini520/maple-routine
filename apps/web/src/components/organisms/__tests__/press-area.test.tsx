@@ -136,6 +136,7 @@ describe('사냥 폼', () => {
         dateKey="2026-11-26"
         characters={characters}
         lastHunts={{}}
+        typedMesoRates={{}}
         loadMesoRate={loadMesoRate}
         loadHuntFragmentFloor={() => Promise.resolve(0)}
         loadHuntCoreFloors={() => Promise.resolve({})}
@@ -156,8 +157,8 @@ describe('사냥 폼', () => {
     expect(controlOf('솔 에르다 조각')).toBe('솔 에르다 조각')
   })
 
-  it('못 읽은 메소 획득량은 줄 이름을 눌러도 메획 칸이 초점을 받는다', async () => {
-    await draw(form(() => Promise.resolve({ kind: 'fallback', percent: 161 })))
+  it('메소 획득량은 줄 이름을 눌러도 메획 칸이 초점을 받는다', async () => {
+    await draw(form(() => Promise.resolve({ kind: 'read', percent: 161 })))
     await pickCharacter()
 
     await click(textNode('메소 획득량'))
@@ -165,10 +166,9 @@ describe('사냥 폼', () => {
     expect(focusedName()).toBe('메소 획득량')
   })
 
-  // 칠 메획이 없는 줄이다. 스테퍼 가운데 칸이 받으면 소재를 고치는 줄로 바뀐다.
-  it('읽은 메소 획득량은 줄 이름을 눌러도 아무 칸도 초점을 받지 않는다', async () => {
+  // 캐릭터를 고르기 전에는 칠 메획이 없는 줄이다. 스테퍼 가운데 칸이 받으면 소재를 고치는 줄로 바뀐다.
+  it('캐릭터를 고르기 전에는 메소 획득량 줄 이름을 눌러도 아무 칸도 초점을 받지 않는다', async () => {
     await draw(form(() => Promise.resolve({ kind: 'read', percent: 149 })))
-    await pickCharacter()
 
     await click(textNode('메소 획득량'))
 

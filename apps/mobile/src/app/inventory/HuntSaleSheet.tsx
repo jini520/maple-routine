@@ -66,6 +66,8 @@ export function HuntSaleSheet(props: { itemKey: string; owner: HuntOwner; onClos
       accounts={accounts}
       lastPointRate={null}
       lastHunts={lastHunts}
+      // 사냥 전리품 판매로만 열려 메소 획득량을 치는 사냥 폼이 서지 않는다.
+      typedMesoRates={{}}
       loadMesoRate={loadMesoRate}
       loadFragmentStorage={loadFragmentStorage}
       loadHuntCoreStorage={loadHuntCoreStorage}

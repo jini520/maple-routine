@@ -45,6 +45,7 @@ import { imageUri } from '../../image'
 import { Pressable, View } from '../../native'
 import { useThemeAppearance } from '../../theme'
 import { Badge } from '../atoms/Badge'
+import { Button } from '../atoms/Button'
 import { XIcon } from '../atoms/Icon'
 import { Text } from '../atoms/Text'
 import { TextInput } from '../atoms/TextInput'
@@ -254,6 +255,11 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
                 </Text>
               )}
             </View>
+            {props.headAction !== undefined && (
+              <Button testID="input-card-head-action" variant="soft" size="sm" onPress={props.headAction.onPress}>
+                {props.headAction.label}
+              </Button>
+            )}
             <Pressable
               testID="input-card-close"
               role="button"

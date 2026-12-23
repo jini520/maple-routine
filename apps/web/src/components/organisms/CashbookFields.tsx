@@ -22,7 +22,7 @@ import { usePopoverAnchor } from '../../lib/use-popover-anchor'
 import { CheckBox } from '../atoms/CheckBox'
 import { Spinner } from '../atoms/Spinner'
 import { WorldEmblem } from '../atoms/WorldEmblem'
-import { AmountPopover, type AmountChip } from '../molecules/AmountPopover'
+import { AmountPopover, type AmountAction, type AmountChip } from '../molecules/AmountPopover'
 import { AnchoredPopover } from '../molecules/AnchoredPopover'
 import { FeeRow } from '../molecules/FeeRow'
 import { ItemSuggest } from '../molecules/ItemSuggest'
@@ -440,6 +440,8 @@ export interface AmountInputProps {
   readonly className?: string
   /** 지금은 칠 수 없는 칸. 헥사의 개당 가격은 곱할 개수가 없으면 잠긴다. 흐리게 하는 것은 줄의 몫이다 */
   readonly disabled?: boolean
+  /** 판 머리 오른쪽의 곁들이 버튼. 누르면 칸을 떠나 판을 닫은 뒤 부른다. 친 값을 쓰지 않고 다른 값으로 칸을 채우는 길이다 */
+  readonly action?: AmountAction
 }
 
 /**
@@ -466,6 +468,7 @@ export function AmountInput({
   idleText,
   className = INPUT_CLASS,
   disabled = false,
+  action,
 }: AmountInputProps) {
   const field = useRef<HTMLInputElement>(null)
   const floating = useFloatingRect(anchor)
@@ -532,12 +535,24 @@ export function AmountInput({
         onKeyDown={onKeyDown}
         className={className}
       />
-      {rect === null || (chips.length === 0 && !reading && unitKey === undefined && note === undefined) ? null : (
+      {rect === null || (chips.length === 0 && !reading && unitKey === undefined && note === undefined && action === undefined) ? null : (
         <FloatBelow rect={rect}>
           <AmountPopover
             reading={reading ? formatMesoUnits(mesoValueOf(value)) : null}
             unitWord={reading ? unitWord : undefined}
             note={note}
+            action={
+              action === undefined
+                ? undefined
+                : {
+                    label: action.label,
+                    // 판을 연 채로 칸을 채우면 그다음 Enter 가 그 값을 친 값으로 넣는다.
+                    onPress: () => {
+                      field.current?.blur()
+                      action.onPress()
+                    },
+                  }
+            }
             unit={
               unitKey === undefined
                 ? undefined

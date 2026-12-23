@@ -45,7 +45,7 @@ import { useScreenLayout } from '../../../lib/screen-layout'
 import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../../theme/context'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
-import { PressableCell, Text, TextInput, XIcon, type TextInputHandle } from '../../atoms'
+import { Button, PressableCell, Text, TextInput, XIcon, type TextInputHandle } from '../../atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { MAX_MESO, mesoTextOf, mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { caretAfterDigits, digitsBefore } from '@maple-routine/core/lib/meso-input/meso-caret'
@@ -577,6 +577,12 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
                 </Text>
               )}
             </View>
+            {props.headAction !== undefined && (
+              // 옅은 테마 바탕에 테마 색 글자다. 앱에서 옅은 테마 바탕 위의 글자는 거의 모두 테마 색이다.
+              <Button testID="input-card-head-action" variant="soft" size="sm" onPress={props.headAction.onPress}>
+                {props.headAction.label}
+              </Button>
+            )}
             <Pressable
               testID="input-card-close"
               role="button"
