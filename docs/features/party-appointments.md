@@ -13,10 +13,14 @@ core 소스(`packages/core/`)
 
 | 파일 | 하는 일 |
 |---|---|
+| `types/party.ts` | 매주 시간을 정하는 파티 |
 | `types/party-appointment.ts` | 스케줄 · 보스 · 주별 예외 · 회차 |
 | `storage/party-appointments.ts` | Preferences `partyAppointments` 읽기 · 쓰기. 서버 칸 이름 · 주차 값 · 난이도 줄 id 로 적고 아래 형식으로 읽는다. 깨진 항목만 버린다 |
+| `storage/parties.ts` | Preferences `parties` 읽기 · 쓰기 · 월드 리프의 ocid 옮기기 |
 | `storage/party-appointment-settings.ts` · `features/party-appointments/alarm-settings.ts` | `파티 스케줄 알림` 스위치 |
-| `features/party-appointments/query.ts` | 약속 목록 쿼리 `partyAppointments()` 와 숨길 메이플 ID · 캐릭터 쿼리 `hiddenMapleIds()`. 화면은 `usePartyAppointments` 로 숨은 보스를 뺀 목록(`appointments`)과 저장된 그대로의 목록(`stored`)을 읽고, 알림으로 들어온 화면은 `loadPartyAppointments` 로 숨은 보스를 뺀 목록을 먼저 읽는다. 저장(`savePartyAppointments`)은 저장소에 먼저 쓰고 캐시를 덮은 뒤 알림 재조정을 부른다 |
+| `features/party-appointments/query.ts` | 약속 목록 쿼리 `partyAppointments()` 와 숨길 메이플 ID · 캐릭터 쿼리 `hiddenMapleIds()`. 화면은 `usePartyAppointments` 로 숨은 보스를 뺀 목록(`appointments`)과 저장된 그대로의 목록(`stored`)을 읽고, 알림으로 들어온 화면은 `loadPartyAppointments` 로 숨은 보스를 뺀 목록을 먼저 읽는다. 파티 목록 쿼리는 `parties()` 다. 저장(`savePartyAppointments`, 파티까지 바꾸면 `savePartySchedule`)은 저장소에 먼저 쓰고 캐시를 덮은 뒤 알림 재조정을 부른다 |
+| `features/party-appointments/parties.ts` | 파티의 목록 차례 · 시간 정하기 · 시간 미정으로 · 수정 · 삭제 · 매주 반복과 서로 바꾸기 |
+| `features/party-appointments/save-form.ts` | 시트와 창의 저장(`applyScheduleForm`). 폼의 종류에 따라 파티와 스케줄을 함께 바꾼 목록을 낸다. 앱과 웹이 함께 쓴다 |
 | `features/party-appointments/hidden-bosses.ts` | 이 기기에 키가 없는 부계정 캐릭터의 보스 숨기기 · 고쳐 저장할 때 숨은 보스 되붙이기 |
 | `features/party-appointments/occurrences.ts` | 한 주의 회차 펼치기 |
 | `features/party-appointments/draft.ts` | 시트의 처음 값 · 시각 계산 · 저장 조건 · 스케줄로 바꾸기 |
@@ -37,13 +41,14 @@ core 소스(`packages/core/`)
 | 파일 | 하는 일 |
 |---|---|
 | `app/party-appointments/AppointmentsScreen.tsx` | 세그먼트 · 주 이동 줄 · 보기 고르기 · 막대에서 카드로 스크롤 · ＋ |
+| `app/party-appointments/PartyTimeFab.tsx` · `PartyTimeScreen.tsx` | ＋ 위의 버튼과 시간 미정 수 배지 · `파티 시간 정하기` 화면 |
 | `app/party-appointments/ScheduleTimeline.tsx` · `AppointmentAgenda.tsx` | 목록 보기의 시간표 카드 · 요일별 목록 |
 | `app/party-appointments/AppointmentBoard.tsx` · `board-metrics.ts` | 보드 보기의 요일 일곱 열 · 열 폭 |
 | `app/party-appointments/OccurrenceCard.tsx` · `OccurrenceExtras.tsx` | 두 보기와 today 위젯이 함께 쓰는 회차 카드 · 시각 줄 · 알림 · 반복 · 메모 줄 |
 | `app/party-appointments/OccurrenceCharacterCells.tsx` · `occurrence-characters.ts` · `character-cell-metrics.ts` · `name-lines.ts` · `name-widths.ts` | 캐릭터 칸(얼굴 · 월드 · 이름 머리와 보스 고리) · 한 줄에 둘 놓기 · 잰 폭으로 이름 나누기 |
 | `components/organisms/BossRingPortrait/` | 보스 고리(난이도 고리 · 배지를 두른 초상). 통계 보스별 수입 타일도 쓴다 |
 | `app/party-appointments/AppointmentMemoField.tsx` | 시트의 메모 칸(`components/molecules/MemoField/`, 누르면 여러 줄 입력 카드) · 상세의 메모 타일 |
-| `app/party-appointments/AppointmentSheet.tsx` | 추가 · 상세 · 수정 시트와 보스 추가 단계 |
+| `app/party-appointments/AppointmentSheet.tsx` | 추가 · 상세 · 수정 · 시간 정하기 시트와 보스 추가 단계 |
 | `app/party-appointments/AppointmentTimeBand.tsx` · `AppointmentWeekdayTile.tsx` | 날짜 · 요일 · 시작 · 종료 타일 |
 | `app/party-appointments/AppointmentBossList.tsx` · `AppointmentAlarmField.tsx` · `AppointmentSummaryTiles.tsx` | 보스 목록 · 알림 칸 · 상세의 알림 · 반복 타일 |
 | `components/organisms/BossPicker/` | 보스 추가 단계의 본문 · 선택 줄 · 난이도 팝오버. 주간 보스 수입 계산기와 함께 쓴다 |
@@ -57,12 +62,13 @@ core 소스(`packages/core/`)
 | `app/appointments/page.tsx` · `appointments-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 그린다. 앱 `AppointmentsScreen` 과 같은 쿼리 · 계산으로 본 주의 회차 · 시간표 · 목록을 만들고, today 위젯이 넣은 열기 요청을 읽어 창을 연다. 창이 쓰는 약속 목록 · 보스 고르기 원천을 읽어 창에 넘긴다 |
 | `components/templates/PartyScheduleBody.tsx` | 제목 줄 · 주 이동 줄 · 두 보기. 시간표 막대에서 카드로 내려가 잠깐 강조한다 |
 | `components/organisms/PageTitleRow.tsx` · `AddMenu.tsx` | 제목과 FAQ 물음표 · ＋ 와 그 아래 메뉴 |
+| `components/molecules/PartyTimeButton.tsx` · `components/organisms/PartyTimeModal.tsx` | 제목 줄의 `시간 미정` 버튼 · `파티 시간 정하기` 480 창 |
 | `components/organisms/ScheduleTimeline.tsx` | 목록 보기의 시간표 판 |
 | `components/organisms/OccurrenceCard.tsx` | 목록 · 보드 회차 카드 |
 | `components/organisms/AppointmentBoard.tsx` | 보드 보기의 요일 칸 · 하루 줄 · 양옆 화살표 · 여는 자리 |
 | `components/molecules/OccurrenceGroup.tsx` | 캐릭터 칸. today 위젯(열 227) · 목록 카드(열 286) · 보드 카드(반 폭 둘씩)가 함께 쓴다 |
 | `components/molecules/EmptyState.tsx` | 빈 상태 |
-| `components/organisms/AppointmentModal.tsx` | 상세 · 추가 · 수정 · 보스 추가 단계의 720 창과 저장 · 삭제. 약속 목록 · 보스 고르기 원천은 배선이 넘긴 것으로 그린다 |
+| `components/organisms/AppointmentModal.tsx` | 상세 · 추가 · 수정 · 시간 정하기 · 보스 추가 단계의 720 창과 저장 · 삭제. 약속 목록 · 보스 고르기 원천은 배선이 넘긴 것으로 그린다 |
 | `components/organisms/AppointmentTimeBand.tsx` · `components/molecules/AppointmentTile.tsx` · `WeekdayTile.tsx` | 날짜 · 요일 · 시작 · 종료 타일과 그 팝오버 |
 | `components/organisms/AppointmentBossList.tsx` · `AppointmentAlarmField.tsx` · `components/molecules/MemoInput.tsx` | 보스 목록 · 알림 칸 · 메모 칸 |
 | `components/organisms/BossPicker.tsx` · `components/molecules/PickerCharacterSelect.tsx` · `BossDifficultyPopover.tsx` | 보스 추가 단계의 본문 · 선택 줄 · 캐릭터 드롭다운 · 난이도 캡슐 |
@@ -104,6 +110,7 @@ core 소스(`packages/core/`)
   누를 수 없다. 이번 주의 지난 요일은 누를 수 없다.
 - `매주 시간 정하기` 를 켜면 요일 · 시작 · 종료 타일이 흐려지고 눌리지 않는다. `이 주만 적용하기` 와는 함께 켤 수 없다.
 - 목록은 시간 미정인 파티가 먼저(캐릭터 이름 · 보스 이름 순), 그다음 정한 파티가 시간 순이다.
+- 마지막 파티가 사라지면 파티 시간 정하기 화면(웹은 창)이 닫히고 파티 스케줄로 돌아간다.
 - 버튼은 파티가 있을 때만 서고, 배지는 보고 있는 주(지난 주면 이번 주)의 시간 미정 수다. 0 이면 배지를 숨긴다.
 
 ## 앱
@@ -168,6 +175,7 @@ core 소스(`packages/core/`)
 
 - 매주 시간을 정하는 파티가 있으면 ＋ 왼쪽에 `시간 미정` 버튼과 배지가 있다. 누르면 480 창 `파티 시간 정하기` 가 뜨고, 파티를 누르면 720
   창 `시간 정하기` 다. 내용은 앱의 화면 · 시트와 같다([[ADR-335]] 결정 12).
+  720 창이 열리는 동안 480 창은 내려가고, 720 창을 닫으면 보던 주의 480 창으로 돌아온다.
 - ＋ 는 앱의 떠 있는 ＋ 자리다. 웹은 페이지 아래에 떠 있는 단추가 없어 제목 줄 오른쪽 끝에 둔다.
 - 마지막에 고른 보기와 약속 목록을 읽기 전에는 세그먼트와 보기 자리를 비운다. 읽기 전의 빈 목록을 빈 상태로 그리거나, 보드를 고른
   사람에게 목록이 한 번 스치지 않게 하려는 것이다.
@@ -204,6 +212,7 @@ core 소스(`packages/core/`)
 |---|---|
 | 상세 | 날짜 · 시작 · 종료 타일(지난 주면 흐림), 보스 목록(캐릭터마다 324 칸, 두 열), 알림 · 반복 타일, 메모(있을 때만). 아래 `수정` 과 빨간 `삭제`. 지난 주면 `지난 주 스케줄은 볼 수만 있어요` |
 | 추가 · 수정 | 한 번만은 넓은 날짜 타일(`11/28 (토) ~ 11/29 (일)`)과 시작 · 종료 타일이 한 줄이다. 매주 반복은 요일 타일(일곱 칸, 다음 날로 넘어가면 두 칸을 잇는다) 옆에 시작 · 종료를 위아래로 둔다. 보스 목록은 줄 왼쪽 손잡이를 끌어 캐릭터 안에서 차례를 바꾸고 X 로 뺀다. 알림은 체크와 알약, 메모는 칸에서 바로 친다. 반복을 고칠 때 `이 주만 적용하기` 와 그 주 날짜. `저장` |
+| 시간 정하기 | 요일 타일 옆에 시작 · 종료를 위아래로 두고, 보스와 메모는 읽기만 한다. 아래 `저장` · `파티 수정` · `시간 미정으로`(정한 파티만) |
 | 보스 추가 | 캐릭터 드롭다운(얼굴 · 월드 · 이름 · 레벨 · `보스 n`) · `모든 보스` 스위치 · 묶음마다 보스 타일(88, 고르면 체크 원, 이미 든 보스는 `등록됨`). 아래 선택 줄은 `n개 선택됨` · 캐릭터 묶음별 고리와 난이도 배지 · `n개 추가`. 고리를 누르면 난이도 캡슐(난이도 · `제거`) |
 
 - 날짜는 달력 팝오버(248), 시작 · 종료는 시각 휠 팝오버다. 휠은 위아래 화살표 · 마우스 휠 · 이웃 칸 누르기로 돌리고 `확인` 으로

@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-331
-> 관련 소스: `types/party-appointment.ts` · `storage/party-appointments.ts` · `storage/party-appointment-settings.ts` · `storage/party-schedule-view.ts` · `features/party-appointments/` · `app/party-appointments/`
+> 관련 소스: `types/party-appointment.ts` · `types/party.ts` · `storage/party-appointments.ts` · `storage/parties.ts` · `storage/party-appointment-settings.ts` · `storage/party-schedule-view.ts` · `features/party-appointments/` · `app/party-appointments/`
 
 ## 배경
 
@@ -482,6 +482,8 @@ JSON 안의 칸 이름과 값은 서버 `party_appointments` 와 같다([[ADR-09
   정한 시간(`일 18:00`)이다. `아이템 가격 입력` 의 줄과 같은 모양이다.
 - 시간을 정하지 않은 파티가 위에, 정한 파티가 그 아래에 시간 순으로 선다. 정하지 않은 파티끼리는 캐릭터 이름 순이고, 같으면 보스
   이름 순이다. 등록한 시각은 기기 사이에 맞추지 않는 값이라 차례의 기준으로 쓰지 않는다.
+- 마지막 파티가 사라지면 화면을 닫고 파티 스케줄로 돌아간다. 파티가 없으면 버튼도 없어 남는 것이 빈 화면뿐이다(Claude 가 정함).
+- 이 화면에는 FAQ 입구를 두지 않는다([[ADR-150]] 결정 1).
 - 지난 주로는 가지 않는다. 지난 주의 시간은 고칠 수 없고(결정 5), 정했던 시간은 파티 스케줄의 지난 주에 그대로 있다.
 - 보스가 모두 숨은 파티([[ADR-099]] 결정 69)는 이 화면에 서지 않고 배지에도 세지 않는다.
 
@@ -494,7 +496,9 @@ JSON 안의 칸 이름과 값은 서버 `party_appointments` 와 같다([[ADR-09
 - 저장은 요일과 시작을 모두 고르고 종료가 시작과 다를 때 켜진다. 시작을 고르면 종료가 30분 뒤로 채워진다(결정 4). 시작을 고르기
   전에는 종료를 누를 수 없다. 종료 휠이 시작 시각부터 서기 때문이다. 시작 휠은 다음 정각에서 열린다.
 - 이번 주의 지난 요일은 흐리게 두고 누를 수 없다. 날짜 달력이 오늘부터인 것과 같다.
-- 알림이 있는 파티의 시간을 저장할 때 권한과 스위치를 확인한다(결정 9).
+- 알림이 있는 파티의 시간을 저장할 때 권한과 스위치를 확인한다(결정 9). 거기서 `알림 없이 저장` 을 고르면 그 주의 스케줄만 알림을
+  끄고 파티의 알림은 그대로다. 이 시트는 한 주의 시간만 다루기 때문이다(Claude 가 정함).
+- 요일과 시작을 고르기 전에 여는 메모 입력 카드는 앞에 시각을 적지 않는다.
 - `시간 미정으로` 는 확인을 묻지 않고 그 주의 스케줄을 지운다. 다시 정하면 되돌아온다.
 - 목록 · 보드의 카드나 알림에서 열면 지금처럼 상세다. 반복 타일은 `매주 시간 정하기` 이고 `수정` 이 이 시트를 연다. `삭제` 자리는
   `시간 미정으로` 다. 지난 주는 다른 스케줄처럼 볼 수만 있다.
@@ -556,6 +560,13 @@ JSON 안의 칸 이름과 값은 서버 `party_appointments` 와 같다([[ADR-09
 | `app/party-appointments/__tests__/card-scroll-target.test.ts` | 결정 6: 카드로 스크롤할 자리가 상단 안전영역과 위 여백을 빼는지, 음수가 안 되는지 본다 |
 | `app/party-appointments/__tests__/AppointmentBoard.test.tsx` | 결정 6: 일곱 열, 열 머리 24시간 줄이 알약 모양인지, 회차 수 · `스케줄 없음`, 자정을 넘는 회차의 카드는 시작 날에만 서는지, 지금 선이 오늘 열에만 있는지, 빈 주의 빈 상태, 카드 누르기를 본다. 화면 폭 · 글자 크기가 무엇이든 그려진 카드 안 폭에 작은 칸의 보스 고리 넷과 보스 하나인 캐릭터 둘이 한 줄에 들고 좁은 화면에서 오늘 열이 잘리지 않는지, 보드의 칸이 작은 고리를 쓰는지, 처음 자리를 그린 열 폭으로 계산하는지 본다 |
 | `storage/__tests__/party-schedule-view.spec.ts` | 결정 6: 고른 적 없거나 모르는 값은 목록, 보드를 고르면 다음에도 보드인지 본다 |
+| `features/party-appointments/__tests__/parties.spec.ts` | 결정 17: 시간 미정이 먼저이고 정한 파티가 시간 순인지, 지난 주를 보면 이번 주인지, 지운 파티를 가리키는 스케줄을 보통 스케줄로 읽는지, 시간 정하기 · 시간 미정으로 · 파티 수정 · 삭제가 그 주나 이번 주부터만 바꾸는지, 두 기기가 만든 같은 주의 둘이 하나로 정리되는지, 매주 반복과 서로 바꾸는 표의 경우를 본다 |
+| `features/party-appointments/__tests__/save-form.spec.ts` | 결정 17: 저장이 체크에 따라 파티나 스케줄을 만드는지, 숨은 보스를 남기는지, 알림을 끈 채 시간을 정하면 그 주만 알림이 없는지 본다 |
+| `storage/__tests__/parties.spec.ts` | 결정 17: 파티를 서버 칸 이름과 난이도 줄 id 로 적고 되읽는지, 깨진 파티만 버리는지, 월드 리프가 보스의 ocid 를 바꾸는지 본다 |
+| `app/party-appointments/__tests__/PartyTimeScreen.test.tsx` | 결정 17: 버튼이 파티가 있을 때만 서고 ＋ 와 겹치지 않는지, 배지가 보고 있는 주의 시간 미정 수이고 0 이면 숨는지, 화면이 이번 주보다 앞으로 가지 못하는지, 마지막 파티가 사라지면 파티 스케줄로 돌아가는지 본다 |
+| `app/party-appointments/__tests__/AppointmentSheet.test.tsx`(매주 시간 정하기) | 결정 17: 체크를 켜면 타일을 남긴 채 막는지, 시간 미정인 파티가 아무것도 고르지 않은 채 열리는지, 상세의 `수정` 과 `시간 미정으로`, 파티 수정에서 체크를 끄기, 파티 삭제의 확인, `이 주만 적용하기` 와 함께 켤 수 없는지 본다 |
+| `app/party-appointments/__tests__/AppointmentTimeBand.test.tsx`(한 주의 시간 정하기) | 결정 17: 요일 타일의 값이 그 주의 날짜인지, 이번 주의 지난 요일을 누를 수 없는지, 고르기 전에는 고른 요일이 없는지 본다 |
+| `apps/web/src/components/organisms/__tests__/party-time.test.tsx` | 결정 17: 웹의 `시간 미정` 버튼 · 480 창 · 720 창이 앱과 같은 규칙인지 본다 |
 | `app/party-appointments/__tests__/AppointmentBossList.test.tsx` | 결정 3 · 7: 캐릭터 머리 줄과 순서, 묶음 안에서만 끌리는지, 상세도 묶는지 본다 |
 | `components/organisms/BossPicker/__tests__/BossPickerTray.test.tsx` | 결정 8: 묶음과 정렬 줄, 첫 보스의 180ms 출발, 사라질 때 애니메이션이 없는지 본다 |
 | `components/organisms/BossPicker/__tests__/BossPickerBody.test.tsx` | 결정 8: 토글을 아랫줄에 두면 캐릭터 줄에 토글이 없는지, 별칭 이름 · 체크 원 · 잠긴 타일을 본다. 결정 15: `등록됨` 이 붙은 타일만 알약이 서고, 그 타일도 흐리지 않고 막혀 있지 않은지 본다 |
