@@ -63,13 +63,12 @@ export function PartyTimeScreen(): React.JSX.Element {
   const rows = partyRowsInWeek(parties, stored, weekStart, nameOf)
 
   // 들고 온 파티의 시트는 한 번만 띄운다. 파티를 읽기 전이면 읽은 뒤에 띄운다.
-  const pendingPartyId = useRef(params?.partyId)
-  useEffect(() => {
-    const row = rows.find((one) => one.party.id === pendingPartyId.current)
-    if (row === undefined) return
-    pendingPartyId.current = undefined
-    setSheet({ ...row, weekStart })
-  }, [rows, weekStart])
+  const [pendingPartyId, setPendingPartyId] = useState(params?.partyId)
+  const pendingRow = rows.find((one) => one.party.id === pendingPartyId)
+  if (pendingRow !== undefined) {
+    setPendingPartyId(undefined)
+    setSheet({ ...pendingRow, weekStart })
+  }
 
   // 읽기 전의 빈 목록에 돌아가지 않도록 파티를 한 번 본 뒤에만 돌아간다.
   const hadParties = useRef(false)
