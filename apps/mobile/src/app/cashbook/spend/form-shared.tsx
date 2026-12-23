@@ -7,7 +7,7 @@
 import { SheetActionButton } from '../../../components/organisms/BottomSheet/SheetActionButton'
 import { Pressable, View } from 'react-native'
 
-import { ChevronLeftIcon, Text } from '../../../components/atoms'
+import { CellButton, ChevronLeftIcon, PressableCell, Text } from '../../../components/atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { FIELD_CELL_CLASS, SheetDateField } from '../sheet-fields'
 import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
@@ -178,7 +178,7 @@ export function RateRow(props: {
   const label = props.label ?? '시세 · 1억당'
   const required = props.required ?? true
   return (
-    <View className={FIELD_CELL_CLASS}>
+    <PressableCell className={FIELD_CELL_CLASS}>
       <Text className="shrink-0 text-xs text-text-muted">
         {label}
         {required && (
@@ -187,7 +187,7 @@ export function RateRow(props: {
           </Text>
         )}
       </Text>
-      <Pressable
+      <CellButton
         testID={props.testID ?? 'spend-sheet-rate'}
         role="button"
         aria-label={label}
@@ -213,9 +213,9 @@ export function RateRow(props: {
         >
           {props.value === '' ? '메소마켓 시세' : mesoValueOf(props.value).toLocaleString()}
         </Text>
-      </Pressable>
+      </CellButton>
       <Text className="shrink-0 text-xs text-text-muted">메포</Text>
-    </View>
+    </PressableCell>
   )
 }
 

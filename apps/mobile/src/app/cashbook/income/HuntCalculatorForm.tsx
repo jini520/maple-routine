@@ -13,7 +13,7 @@
  */
 import { Image, Pressable, View } from 'react-native'
 
-import { CheckBox, CrownIcon, Text } from '../../../components/atoms'
+import { CellButton, CheckBox, CrownIcon, PressableCell, Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
 import { Segment } from '../../../components/molecules/Segment/Segment'
 import type { SelectOption } from '../../../components/organisms/SelectField/SelectField'
@@ -438,7 +438,7 @@ export function HuntCalculatorForm(
           메소 획득량과 소재가 한 줄이다(사용자 지정). 라벨 · 값 · 스테퍼가 `space-between` 으로 벌어진다.
           `소재`는 사용자가 실제로 세는 단위다. 하나가 30분.
         */}
-        <View
+        <PressableCell
           testID="income-sheet-meso-line"
           className={`${FIELD_CELL_CLASS} justify-between`}
         >
@@ -454,7 +454,7 @@ export function HuntCalculatorForm(
                   누르면 입력 카드가 캐릭터 메획을 받는다. 줄에 보이는 것은 결과(`appliedRate`)다.
                   치는 값은 캐릭터 메획이라 결과를 고치게 두면 친 수에 아이템이 한 번 더 붙는다.
                 */
-                <Pressable
+                <CellButton
                   testID="income-sheet-meso-rate-input"
                   role="button"
                   aria-label="메소 획득량"
@@ -465,7 +465,7 @@ export function HuntCalculatorForm(
                     {appliedRate}
                   </Text>
                   <Text className="ml-1.5 shrink-0 text-xs text-text-muted">%</Text>
-                </Pressable>
+                </CellButton>
               ) : (
                 <Text
                   testID="income-sheet-meso-rate"
@@ -488,7 +488,7 @@ export function HuntCalculatorForm(
             />
             <Text className="ml-2 shrink-0 text-xs text-text-muted">소재</Text>
           </View>
-        </View>
+        </PressableCell>
 
         <HuntLootCells cells={fragment.cells} />
 

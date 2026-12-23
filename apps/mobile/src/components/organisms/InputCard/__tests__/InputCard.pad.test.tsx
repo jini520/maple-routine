@@ -638,3 +638,31 @@ describe('비율 % 를 판으로 치기', () => {
     expect(onConfirm).toHaveBeenCalledWith('100', { mode: 'ratio', partySize: 2, myShare: 33_500, sharesTotal: 100_000 })
   })
 })
+
+// 판은 값 칸을 눌러야 올라온다. 값 칸 상자의 여백도 값 칸이다.
+describe('판으로 받는 카드의 값 칸 상자', () => {
+  const 비율 = { label: '분배 비율', mode: 'ratio' as const, partySize: 2, myShare: 2, sharesTotal: 3, maxPartySize: 6 }
+
+  it('값 칸 상자의 여백을 누르면 금액의 판이 뜬다', async () => {
+    const { view } = await 그리기()
+    await 재기(view, 안_들어가는_카드)
+
+    await act(async () => {
+      fireEvent.press(view.getByTestId('input-card-field'))
+    })
+
+    expect(view.getByTestId('input-card-pad')).toBeTruthy()
+  })
+
+  it('`비율` 값 줄의 이름을 누르면 % 줄 아래의 판이 뜬다', async () => {
+    const { view } = await 그리기({ unitKey: 'dropPrice', share: 비율 })
+    await 재기(view, 안_들어가는_카드)
+
+    await act(async () => {
+      fireEvent.press(view.getByText('분배 비율'))
+    })
+
+    expect(view.getByTestId('input-card-share-pad')).toBeTruthy()
+    expect(view.queryByTestId('input-card-pad')).toBeNull()
+  })
+})

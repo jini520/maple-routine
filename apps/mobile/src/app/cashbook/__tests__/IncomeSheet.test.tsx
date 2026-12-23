@@ -41,6 +41,7 @@ jest.mock('@maple-routine/core/features/mvp-grade/fee-context', () => ({
 }))
 
 import { NEXT_CORE, NEXT_REGION, seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '@maple-routine/core/__fixtures__/game-data/core-regions'
+import { useInputCardStore } from '@maple-routine/core/features/input-card/store'
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
 import { IncomeSheet } from '../IncomeSheet'
 import { cashbookCategoriesTable } from '@maple-routine/core/lib/cashbook/categories'
@@ -3823,5 +3824,100 @@ describe('어림값 표식', () => {
     await 대금치기(view, '1200000000')
 
     expect(view.getByTestId('income-sheet-amount')).toHaveTextContent('12억')
+  })
+})
+
+// 블록 머리는 30 이고 값 줄은 28 인데, 값 글자만 눌리면 이름이나 여백을 눌렀을 때 아무 일도 없다.
+describe('전리품 블록의 줄 전체가 누르는 자리다', () => {
+  let 되돌리기 = () => {}
+  beforeEach(() => {
+    되돌리기 = seedCoreRegions([ULTIMA_POLIS, NEXT_REGION])
+  })
+  afterEach(() => 되돌리기())
+
+  const 고레벨 = [{ ocid: 'ocid-1', name: '루디', level: 305, worldKey: 'scania' }]
+
+  function 열린카드(): string | undefined {
+    return useInputCardStore.getState().request?.label
+  }
+
+  async function 글자누르기(view: Rendered, 글자: string): Promise<void> {
+    await act(async () => {
+      fireEvent.press(view.getByText(글자))
+    })
+  }
+
+  it('사냥 폼의 조각 블록 머리에서 이름을 누르면 조각 개수 카드가 열린다', async () => {
+    const view = await 그리기({}, 'hunting')
+    await 사슬고르기(view, 'ocid-1')
+
+    await 글자누르기(view, '솔 에르다 조각')
+
+    expect(열린카드()).toBe('조각 개수')
+  })
+
+  it('사냥 폼의 `개당 가격` 이름을 누르면 조각 가격 카드가 열린다', async () => {
+    const view = await 그리기({}, 'hunting')
+    await 사슬고르기(view, 'ocid-1')
+
+    await 글자누르기(view, '개당 가격')
+
+    expect(열린카드()).toBe('조각 가격')
+  })
+
+  it('반 폭 칸은 위 줄이 개수 카드를, 아래 줄이 가격 카드를 연다', async () => {
+    const view = await 그리기({ characters: 고레벨 }, 'hunting')
+    await 사슬고르기(view, 'ocid-1')
+    await 사슬고르기(view, 'ultima_polis')
+    await 사슬고르기(view, 'ultima_polis_ground')
+
+    await 아이디로누르기(view, `income-sheet-cores-${ULTIMA_CORE.id}-row`)
+    expect(열린카드()).toBe('코어 개수')
+    await 아이디로누르기(view, 'input-card-close')
+
+    await 아이디로누르기(view, `income-sheet-core-price-${ULTIMA_CORE.id}-row`)
+    expect(열린카드()).toBe('코어 가격')
+  })
+
+  it('소비 아이템 줄의 이름을 누르면 그 아이템의 개수 카드가 열린다', async () => {
+    const view = await 그리기({}, 'hunt_loot_sale')
+    await 사슬고르기(view, 'ocid-1')
+    await 누르기(view, '소비')
+
+    await 글자누르기(view, '순록의 우유')
+
+    expect(useInputCardStore.getState().request).toMatchObject({ label: '개수', context: '순록의 우유' })
+  })
+
+  // 머리에 선 것은 보유 개수다. 칠 값이 없는 줄이다.
+  it('조각 판매 블록의 `보유` 머리 줄은 눌러도 카드가 열리지 않는다', async () => {
+    const view = await 그리기({ loadFragmentStorage: async () => 120 }, 'hunt_loot_sale')
+    await 사슬고르기(view, 'ocid-1')
+
+    await 아이디로누르기(view, 'income-sheet-fragment-storage')
+
+    expect(열린카드()).toBeUndefined()
+  })
+
+  it('못 읽은 메소 획득량은 줄 이름을 눌러도 메획 카드가 열린다', async () => {
+    const view = await 그리기({ loadMesoRate: async () => ({ kind: 'fallback' as const, percent: 161 }) })
+    await 사슬고르기(view, 'ocid-1')
+
+    await act(async () => {
+      fireEvent.press(within(view.getByTestId('income-sheet-meso-line')).getByText('메소 획득량'))
+    })
+
+    expect(열린카드()).toBe('메소 획득량')
+  })
+
+  it('읽은 메소 획득량은 줄 이름을 눌러도 카드가 열리지 않는다', async () => {
+    const view = await 그리기({ loadMesoRate: async () => ({ kind: 'read' as const, percent: 149 }) })
+    await 사슬고르기(view, 'ocid-1')
+
+    await act(async () => {
+      fireEvent.press(within(view.getByTestId('income-sheet-meso-line')).getByText('메소 획득량'))
+    })
+
+    expect(열린카드()).toBeUndefined()
   })
 })

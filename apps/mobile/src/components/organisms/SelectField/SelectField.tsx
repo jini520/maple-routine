@@ -17,7 +17,7 @@ import Animated, { Easing, Keyframe, useAnimatedStyle, useDerivedValue, withTimi
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useScreenLayout } from '../../../lib/screen-layout'
-import { ChevronDownIcon, Text } from '../../atoms'
+import { ChevronDownIcon, PressableCell, Text } from '../../atoms'
 import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../../theme/context'
 import {
@@ -99,7 +99,7 @@ export interface SelectFieldProps {
    *
    * 배지 사슬처럼 한 줄이 값 여럿을 지는 자리가 쓴다. 상자(바탕 · 테두리 · 열림 색)는 이 파일이 두르고,
    * 목록은 그 상자에 붙어 상자 폭으로 선다. 여는 일은 받은 손잡이를 부르는 쪽이 정하고, 끝에
-   * `SelectChevron` 을 둔다.
+   * `SelectChevron` 을 둔다. 여는 누르개를 `CellButton` 으로 그리면 상자의 여백을 눌러도 열린다.
    */
   renderTrigger?: (open: () => void, isOpen: boolean) => React.ReactNode
   /** `renderTrigger` 를 두르는 상자의 클래스. 없으면 `surface` 상자다. 가계부 시트의 칸이 `card-inset` 칸으로 바꾼다 */
@@ -265,13 +265,13 @@ export function SelectField(props: SelectFieldProps): React.JSX.Element {
           <SelectChevron open={isOpen} />
         </Pressable>
       ) : (
-        <View
+        <PressableCell
           ref={triggerRef}
           testID={`${props.testID}-trigger`}
           className={props.boxClassName ?? triggerBoxClass(props.tall === true)}
         >
           {props.renderTrigger(open, isOpen)}
-        </View>
+        </PressableCell>
       )}
 
       {isOpen && (

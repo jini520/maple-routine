@@ -30,6 +30,7 @@ import {
   SaveFooter,
   SelectRow,
   characterSelectOptions,
+  focusRowInput,
   type CashbookCharacter,
 } from './CashbookFields'
 import { BoostToggle, GroundOption, GroundSummary, HuntLootCells, HuntMesoLine } from './HuntFields'
@@ -202,12 +203,16 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
           </span>
         </div>
         {/* 메소 획득량과 소재가 한 줄이다. 값 자리의 폭을 못박아 `0%` 와 `258%` 의 글자 폭 차이가 스테퍼를 밀지 않는다 */}
-        <div ref={mesoLine} className={`${INPUT_ROW_CLASS} min-h-9 justify-between py-2`}>
+        <div
+          ref={mesoLine}
+          onClick={focusRowInput}
+          className={`${INPUT_ROW_CLASS} min-h-9 justify-between py-2 ${ocid !== null && mesoRate.kind === 'fallback' ? 'cursor-maple-text' : ''}`}
+        >
           <RowLabel label="메소 획득량" />
           <span className="flex h-5 w-14 shrink-0 items-center justify-end">
             {ocid !== null && mesoRate.kind === 'fallback' ? (
               // 치는 것은 캐릭터 메획이고 떠나 있으면 아이템까지 더한 결과를 보인다. 결과를 고치게 두면 친 수에 아이템이 한 번 더 붙는다.
-              <label className="flex min-w-0 cursor-maple-text items-baseline gap-1">
+              <span className="flex min-w-0 items-baseline gap-1">
                 <AmountInput
                   anchor={mesoLine}
                   label="메소 획득량"
@@ -219,7 +224,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
                   className="w-full min-w-0 bg-transparent text-right text-sm font-bold text-text tabular-nums outline-none"
                 />
                 <span className="shrink-0 text-xs text-text-muted">%</span>
-              </label>
+              </span>
             ) : (
               <span className="text-sm font-bold text-text tabular-nums">{mesoRate.kind === 'loading' ? '…' : `${form.appliedRate}%`}</span>
             )}
@@ -269,11 +274,15 @@ function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
           onSelect={form.selectCharacter}
         />
         {/* 계산기의 메소 획득량 · 소재 줄과 같은 자리 · 같은 모양이다. 치는 것은 캐릭터 메획이고 떠나 있으면 혜택까지 더한 결과를 보인다 */}
-        <div ref={mesoLine} className={`${INPUT_ROW_CLASS} min-h-9 justify-between py-2`}>
+        <div
+          ref={mesoLine}
+          onClick={focusRowInput}
+          className={`${INPUT_ROW_CLASS} min-h-9 justify-between py-2 ${ocid !== null && mesoRate.kind === 'fallback' ? 'cursor-maple-text' : ''}`}
+        >
           <RowLabel label="메소 획득량" />
           <span className="flex h-5 w-14 shrink-0 items-center justify-end">
             {ocid !== null && mesoRate.kind === 'fallback' ? (
-              <label className="flex min-w-0 cursor-maple-text items-baseline gap-1">
+              <span className="flex min-w-0 items-baseline gap-1">
                 <AmountInput
                   anchor={mesoLine}
                   label="메소 획득량"
@@ -285,7 +294,7 @@ function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
                   className="w-full min-w-0 bg-transparent text-right text-sm font-bold text-text tabular-nums outline-none"
                 />
                 <span className="shrink-0 text-xs text-text-muted">%</span>
-              </label>
+              </span>
             ) : (
               <span className="text-sm font-bold text-text tabular-nums">{mesoRate.kind === 'loading' ? '…' : `${form.appliedRate}%`}</span>
             )}

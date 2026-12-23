@@ -4,9 +4,9 @@
  * 적는다. 목록에 없는 아이템은 넣을 수 없다. 넣은 아이템에는 날짜가 없어 머리에 날짜가 없다.
  */
 import { useState } from 'react'
-import { Image, Pressable, View } from 'react-native'
+import { Image, View } from 'react-native'
 
-import { Text } from '../../components/atoms'
+import { CellButton, Text } from '../../components/atoms'
 import { BottomSheet } from '../../components/organisms/BottomSheet/BottomSheet'
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { openInputCard } from '@maple-routine/core/features/input-card/store'
@@ -115,14 +115,14 @@ export function InventoryAddSheet(props: { onClose: () => void; catalog?: readon
             }}
           />
           <FieldRow label="아이템">
-            <Pressable testID="inventory-add-item" role="button" aria-label="아이템" onPress={openItemCard} className="h-5 flex-1">
+            <CellButton testID="inventory-add-item" role="button" aria-label="아이템" onPress={openItemCard} className="h-5 flex-1">
               <Text
                 numberOfLines={1}
                 className={`text-right text-sm ${item === null ? 'text-text-disabled' : 'font-semibold text-text'}`}
               >
                 {item?.name ?? '아이템 명'}
               </Text>
-            </Pressable>
+            </CellButton>
           </FieldRow>
           {form.counts && (
             <FieldRow label="수량">

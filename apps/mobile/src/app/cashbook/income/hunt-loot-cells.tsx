@@ -4,7 +4,7 @@
  * 칸이 둘이면 반 폭씩 나란히 서고, 하나거나 셋 이상이면 하나에 한 줄씩 폭을 다 쓴다. 두 모양의 줄 높이가 같아서 코어가 나오는 지역으로
  * 바꿔도 아래의 수수료 줄과 저장 버튼이 움직이지 않는다.
  */
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { FRAGMENT_PRICE_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
@@ -12,7 +12,7 @@ import { countContextOf, FRAGMENT_CELL_ID, type HuntLootCell } from '@maple-rout
 import { openInputCard } from '@maple-routine/core/features/input-card/store'
 import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
 import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
-import { Text } from '../../../components/atoms'
+import { CellButton, PressableCell, Text } from '../../../components/atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { LootBlock, LootIcon, LootLine } from './loot-block'
 
@@ -48,17 +48,25 @@ export function HuntLootCells(props: { cells: readonly HuntLootCell[] }): React.
 function HalfCell(props: { cell: HuntLootCell }): React.JSX.Element {
   return (
     <View className="min-w-0 flex-1 gap-0.5 rounded-[10px] bg-card-inset px-3 py-2">
-      <View className="min-h-[30px] flex-row items-center justify-between">
+      <PressableCell testID={`${countTestIDOf(props.cell)}-row`} className="min-h-[30px] flex-row items-center justify-between">
         <LootIcon iconAssetId={props.cell.iconAssetId} label={props.cell.name} />
         {/* 폭을 못박는 것은 자릿수가 늘어도 그림과 개수 사이가 안 움직이게 하기 위해서다. */}
         <CountField cell={props.cell} className="w-[52px]" />
-      </View>
-      <View className="min-h-7 flex-row items-center gap-1.5">
+      </PressableCell>
+      <PressableCell testID={`${priceTestIDOf(props.cell)}-row`} className="min-h-7 flex-row items-center gap-1.5">
         <PriceField cell={props.cell} />
         <Text className="shrink-0 text-xs text-text-muted">메소</Text>
-      </View>
+      </PressableCell>
     </View>
   )
+}
+
+function countTestIDOf(cell: HuntLootCell): string {
+  return cell.id === FRAGMENT_CELL_ID ? 'income-sheet-fragments' : `income-sheet-cores-${cell.id}`
+}
+
+function priceTestIDOf(cell: HuntLootCell): string {
+  return cell.id === FRAGMENT_CELL_ID ? 'income-sheet-fragment-price' : `income-sheet-core-price-${cell.id}`
 }
 
 /** 입력 카드의 머리 글자에 쓰는 짧은 이름. 온전한 이름은 설명 줄이 말한다 */
@@ -70,8 +78,8 @@ function CountField(props: { cell: HuntLootCell; className?: string }): React.JS
   const { cell } = props
   const empty = cell.countText === ''
   return (
-    <Pressable
-      testID={cell.id === FRAGMENT_CELL_ID ? 'income-sheet-fragments' : `income-sheet-cores-${cell.id}`}
+    <CellButton
+      testID={countTestIDOf(cell)}
       role="button"
       aria-label={cell.name}
       onPress={() =>
@@ -95,7 +103,7 @@ function CountField(props: { cell: HuntLootCell; className?: string }): React.JS
         {empty ? '0' : mesoValueOf(cell.countText).toLocaleString()}
       </Text>
       <Text className="text-xs text-text-muted">개</Text>
-    </Pressable>
+    </CellButton>
   )
 }
 
@@ -105,8 +113,8 @@ function PriceField(props: { cell: HuntLootCell }): React.JSX.Element {
   const empty = cell.priceText === ''
   const isFragment = cell.id === FRAGMENT_CELL_ID
   return (
-    <Pressable
-      testID={isFragment ? 'income-sheet-fragment-price' : `income-sheet-core-price-${cell.id}`}
+    <CellButton
+      testID={priceTestIDOf(cell)}
       role="button"
       aria-label={isFragment ? '조각 가격' : `${cell.name} 가격`}
       onPress={() =>
@@ -131,6 +139,6 @@ function PriceField(props: { cell: HuntLootCell }): React.JSX.Element {
       >
         {empty ? '미입력 시 보관' : mesoValueOf(cell.priceText).toLocaleString()}
       </Text>
-    </Pressable>
+    </CellButton>
   )
 }

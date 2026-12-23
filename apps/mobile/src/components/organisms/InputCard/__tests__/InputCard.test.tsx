@@ -7,7 +7,7 @@
 import { act, fireEvent, within } from '@testing-library/react-native'
 import { Keyboard } from 'react-native'
 
-import { flattenStyle, renderOverlay } from '../../../__tests__/render-atom'
+import { clearFocusedInput, flattenStyle, lastFocusedInput, renderOverlay } from '../../../__tests__/render-atom'
 import { InputCard, type InputCardProps } from '../InputCard'
 
 const 메소칩 = [
@@ -615,5 +615,47 @@ describe('InputCard: 칸 안 아이템 목록', () => {
 
     await 치기(view, '만병통치약')
     expect(view.queryByTestId('input-card-suggestion-typed')).toBeNull()
+  })
+})
+
+// 값 칸 상자는 56 인데 입력 칸은 36 이라, 가장자리를 누르면 카드의 빈 곳을 누른 것이 되어 키보드가 내려갔다.
+describe('값 칸 상자 전체가 누르는 자리다', () => {
+  const 균등 = { label: '분배 비율', mode: 'even' as const, partySize: 3, myShare: 1, sharesTotal: 3, maxPartySize: 6 }
+  const 비율 = { label: '분배 비율', mode: 'ratio' as const, partySize: 3, myShare: 2, sharesTotal: 3, maxPartySize: 6 }
+  let 내리기: jest.SpyInstance
+  beforeEach(() => {
+    clearFocusedInput()
+    내리기 = jest.spyOn(Keyboard, 'dismiss')
+  })
+  afterEach(() => {
+    내리기.mockRestore()
+  })
+
+  it('값 칸 상자의 여백을 누르면 값 칸에 초점을 주고 키보드를 내리지 않는다', async () => {
+    const { view } = await 그리기()
+
+    await 누르기(view, 'input-card-field')
+
+    expect(lastFocusedInput()?.testID).toBe('input-card-value')
+    expect(내리기).not.toHaveBeenCalled()
+  })
+
+  it('`비율` 값 줄의 이름을 누르면 % 칸에 초점을 준다', async () => {
+    const { view } = await 그리기({ share: 비율 })
+
+    await 누르기(view, '분배 비율')
+
+    expect(lastFocusedInput()?.testID).toBe('input-card-share-percent')
+    expect(내리기).not.toHaveBeenCalled()
+  })
+
+  // 받을 입력이 없는 줄이라 카드의 빈 곳과 같다.
+  it('`기본` 값 줄의 빈 곳을 누르면 카드의 빈 곳처럼 키보드만 내린다', async () => {
+    const { view } = await 그리기({ share: 균등 })
+
+    await 누르기(view, 'input-card-split-value')
+
+    expect(내리기).toHaveBeenCalledTimes(1)
+    expect(lastFocusedInput()).toBeUndefined()
   })
 })

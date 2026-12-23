@@ -40,13 +40,28 @@ function percentTextOf(shares: BossPartyShareColumns): string {
   return sharePercentText(shares.crystalMyShare ?? SEED_SHARES.myShare, shares.crystalSharesTotal ?? SEED_SHARES.sharesTotal)
 }
 
-/** 창 안 한 줄. 왼쪽에 이름, 오른쪽 끝에 값이다 */
-function FormRow({ label, strong = false, children }: { readonly label: ReactNode; readonly strong?: boolean; readonly children: ReactNode }) {
+/**
+ * 창 안 한 줄. 왼쪽에 이름, 오른쪽 끝에 값이다.
+ *
+ * @param input 줄 전체가 그 안의 입력 칸 하나를 누르는 자리다. 단추가 든 줄에 주면 누름이 첫 단추로 간다
+ */
+function FormRow({
+  label,
+  strong = false,
+  input = false,
+  children,
+}: {
+  readonly label: ReactNode
+  readonly strong?: boolean
+  readonly input?: boolean
+  readonly children: ReactNode
+}) {
+  const Row = input ? 'label' : 'div'
   return (
-    <div className="flex min-h-8 items-center gap-2">
+    <Row className={`flex min-h-8 items-center gap-2 ${input ? 'cursor-maple-text' : ''}`}>
       <span className={`flex items-center gap-1.5 text-xs whitespace-nowrap ${strong ? 'font-bold text-text' : 'text-text-muted'}`}>{label}</span>
       <span className="flex min-w-0 flex-1 items-center justify-end gap-[3px]">{children}</span>
-    </div>
+    </Row>
   )
 }
 
@@ -168,7 +183,7 @@ export function PartySizeModal({
         </FormRow>
         {excluded ? null : usesShares ? (
           <>
-            <FormRow label="결정석">
+            <FormRow label="결정석" input>
               {/* 바탕 없는 숫자다. 칸이 비거나 `33.` 처럼 비율로 못 옮기는 글자로 끝나면 마지막으로 받은 비율로 되돌려 적는다. */}
               <input
                 aria-label="결정석 내 몫"

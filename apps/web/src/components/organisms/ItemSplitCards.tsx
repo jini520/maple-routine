@@ -112,30 +112,28 @@ export function ItemSplitShareCard({ split }: { readonly split: ItemSplit }) {
         <h2 className={TITLE_CLASS}>분배 방식</h2>
         <Segment label="분배 방식" size="card" options={SPLIT_MODES} selected={split.mode} onSelect={split.selectMode} />
       </div>
-      <div className="flex h-9 items-center gap-2">
-        {split.mode === '기본' ? (
-          <>
-            <span className="text-xs tracking-[.04em] text-text-muted">파티 인원</span>
-            <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-chip-xs font-bold text-accent-ink tabular-nums">{`최대 ${MAX_PARTY_SIZE}명`}</span>
-            <span className="flex-1" />
-            <NumberStepper size="md" label="분배 파티원 수" value={split.partySize} max={MAX_PARTY_SIZE} onChange={split.setPartySize} />
-          </>
-        ) : (
-          // 받는 사람들의 비율은 나머지를 고르게 나눈 것으로 본다. 파는 사람이 아는 것은 자기 몫뿐이다.
-          <>
-            <span className="flex-1 text-xs tracking-[.04em] text-text-muted">분배 비율</span>
-            <input
-              aria-label="분배 비율 내 몫"
-              inputMode="decimal"
-              value={split.percentText}
-              onChange={(event) => split.typePercent(event.target.value)}
-              onKeyDown={blurOnEnter}
-              className="h-[25px] w-16 rounded-md bg-transparent text-right text-lg font-bold text-text tabular-nums outline-none focus:shadow-[0_0_0_2px_var(--color-accent)]"
-            />
-            <span className="text-xs text-text-muted">%</span>
-          </>
-        )}
-      </div>
+      {split.mode === '기본' ? (
+        <div className="flex h-9 items-center gap-2">
+          <span className="text-xs tracking-[.04em] text-text-muted">파티 인원</span>
+          <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-chip-xs font-bold text-accent-ink tabular-nums">{`최대 ${MAX_PARTY_SIZE}명`}</span>
+          <span className="flex-1" />
+          <NumberStepper size="md" label="분배 파티원 수" value={split.partySize} max={MAX_PARTY_SIZE} onChange={split.setPartySize} />
+        </div>
+      ) : (
+        // 받는 사람들의 비율은 나머지를 고르게 나눈 것으로 본다. 파는 사람이 아는 것은 자기 몫뿐이다. 숫자는 25 높이라 줄 전체가 % 칸이다.
+        <label className="flex h-9 cursor-maple-text items-center gap-2">
+          <span className="flex-1 text-xs tracking-[.04em] text-text-muted">분배 비율</span>
+          <input
+            aria-label="분배 비율 내 몫"
+            inputMode="decimal"
+            value={split.percentText}
+            onChange={(event) => split.typePercent(event.target.value)}
+            onKeyDown={blurOnEnter}
+            className="h-[25px] w-16 rounded-md bg-transparent text-right text-lg font-bold text-text tabular-nums outline-none focus:shadow-[0_0_0_2px_var(--color-accent)]"
+          />
+          <span className="text-xs text-text-muted">%</span>
+        </label>
+      )}
     </section>
   )
 }
