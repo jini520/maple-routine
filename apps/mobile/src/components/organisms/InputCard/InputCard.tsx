@@ -819,7 +819,7 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
           */}
           <View className="relative">
           {chips.length > 0 && (
-            <View className="mt-2 flex-row flex-wrap justify-end gap-1.5">
+            <View testID="input-card-chips" className="mt-2 flex-row flex-wrap justify-end gap-1.5">
               {chips.map((chip) => (
                 <Pressable
                   key={chip.label}

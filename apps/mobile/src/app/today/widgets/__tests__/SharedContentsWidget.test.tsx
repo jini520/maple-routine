@@ -246,7 +246,8 @@ describe('메이플 ID 드롭다운 버튼', () => {
       />,
     )
 
-    expect(getByTestId('shared-maple-id-select-trigger')).toHaveTextContent('메이플ID-4f1c08ab')
+    // 버튼은 폭을 재려고 모든 이름을 숨겨 품으므로, 보이는 이름 칸을 본다.
+    expect(getByTestId('shared-maple-id-select-label')).toHaveTextContent('메이플ID-4f1c08ab')
   })
 
   // 지금 위젯과 같다. 고를 것이 하나면 버튼은 아무것도 고르지 않는다.

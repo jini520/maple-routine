@@ -2,7 +2,7 @@
   "artifact": "9bd3c18e-f343-40fd-8a72-51b009f601ae",
   "canvas": "64f4294c-0757-4ebd-860e-402ade3caa62",
   "entries": {
-    "Tokens": "281075487962ed66",
+    "Tokens": "46b3ee44d520980f",
     "Bundle": "ee48765de5f4a717",
     "atoms/AdUnit": "8b18c18222301f5c",
     "atoms/AnimatedCursor": "fb858c9b46ddc790",
@@ -40,7 +40,7 @@
     "molecules/BossManageRow": "475844c5cc9cb865",
     "molecules/BossRingPortrait": "7dc71279f61c5da2",
     "molecules/BrandLogo": "d61c68947c4557ee",
-    "molecules/CharacterFace": "fc07e8dc5a1b073d",
+    "molecules/CharacterFace": "e2a87f0f0be0d21d",
     "molecules/CharacterPortrait": "494e27f91acb33fd",
     "molecules/CharacterRow": "f934daf3a36ee4f7",
     "molecules/ChartBubble": "98354a7081dfe7a2",
@@ -86,7 +86,7 @@
     "molecules/ProgressMeter": "9f9d395ccba843d9",
     "molecules/QuestIcon": "13d83144622dc7a8",
     "molecules/RepresentativeFigure": "d98d5e320d8f9b93",
-    "molecules/ScheduleTile": "9a8c201d4593069a",
+    "molecules/ScheduleTile": "49541b6558bb2871",
     "molecules/SearchField": "aaa74785b010262d",
     "molecules/Segment": "931d14818eb783c3",
     "molecules/SettingsRow": "c18a1a37eb340783",
@@ -99,8 +99,8 @@
     "molecules/ToolCard": "55bfc8f5472fe41c",
     "molecules/ValuableDropMark": "6010e3dd50b7d249",
     "molecules/WeekdayTile": "8e9993f0a8738b48",
-    "molecules/WidgetPanel": "e0fd0ae63c7414ba",
-    "molecules/WidgetSelect": "c03b8fbe6befed46",
+    "molecules/WidgetPanel": "dd24efa5120bfa3a",
+    "molecules/WidgetSelect": "08d6934beb7d09e1",
     "organisms/AboutModal": "8c298fa9cbdf16d0",
     "organisms/AccountConfirms": "9f9f37ffc2e0fdb0",
     "organisms/AccountManageModals": "ab296082d0e342dc",
@@ -116,24 +116,23 @@
     "organisms/AuthNotices": "7bb6ca80c5a2eb78",
     "organisms/BossDropModal": "35647137666a4776",
     "organisms/BossIncomeTransferForm": "693aec1060f974e4",
-    "organisms/BossManageModal": "7ce96bc25d2cd758",
+    "organisms/BossManageModal": "8d51956f384f333c",
     "organisms/BossPicker": "a4b73b29eafa4189",
     "organisms/BossProfitRows": "c3d792441fc2d9e4",
-    "organisms/CalculatorCards": "7c0d01045448c1c3",
+    "organisms/CalculatorCards": "c2a28a38867b793c",
     "organisms/CalculatorModals": "253be45351812594",
     "organisms/CalendarGrid": "3ba9d5e0eeee4160",
     "organisms/CalendarPopover": "2be81cb58998801d",
     "organisms/CashbookCategoryPicker": "51d9aa09c4aab0f1",
-    "organisms/CashbookFields": "aef38cec3ad4860e",
+    "organisms/CashbookFields": "1887163400c52b7f",
     "organisms/CashbookModal": "ffd1d7a83a4b9b27",
     "organisms/CatalogSpendForm": "2b06bccf07425c49",
     "organisms/CharacterIssuePopover": "abb163bef6d45a37",
     "organisms/CharacterManageModal": "705c7352a0adbd73",
-    "organisms/CharacterRail": "04c70352c1b82c4c",
     "organisms/CharacterSetupColumns": "0ac636ae1d3c3ec6",
     "organisms/ContactModal": "ab28eda1c85856d3",
-    "organisms/ContentManageModal": "08b5c48e1506042f",
-    "organisms/ContentScheduleCard": "96db8cbacbb731a1",
+    "organisms/ContentManageModal": "380909883d0db267",
+    "organisms/ContentScheduleCard": "5368420ce7391758",
     "organisms/CrystalSalesWidget": "f2d4c84e405a80ab",
     "organisms/DataStartDateModals": "6faf70e535c8acd6",
     "organisms/DeactivateMapleIdModal": "d72bfe11ce53ab9b",
@@ -147,7 +146,7 @@
     "organisms/GameDataFailedLock": "a604fea57205c5b8",
     "organisms/HexaMatrixForm": "8f1872d50b96352d",
     "organisms/HuntFields": "5ffb9ad8359ebcc0",
-    "organisms/HuntIncomeForm": "8a2bb48ed3c9f318",
+    "organisms/HuntIncomeForm": "9f783fff1e4fb2be",
     "organisms/HuntLootSaleForm": "7cb9c1422fdc7c99",
     "organisms/InventoryCellMenu": "bab5ce5cefb74122",
     "organisms/InventoryModals": "2dc86ca91dc6e1ca",
@@ -189,10 +188,10 @@
     "organisms/RemainingScheduleWidget": "2664229d165377d8",
     "organisms/RepresentativeWidget": "7c45c6a35351253d",
     "organisms/ResetCountdownWidget": "447bf18c2508049c",
-    "organisms/ScheduleCard": "a68f2e3a23434a1e",
+    "organisms/ScheduleCard": "d1a5fb34070d78fc",
     "organisms/ScheduleTimeline": "6baeeabde326d09e",
     "organisms/ServerMaintenanceLock": "ed9e0f97d3a0d81d",
-    "organisms/SharedContentWidget": "c5b327ea4c5f7ceb",
+    "organisms/SharedContentWidget": "883e4e121ac76645",
     "organisms/SignInPullWindow": "7a8bd36099529ba9",
     "organisms/SignInWindow": "51a219028aa6b6e2",
     "organisms/SpeedDial": "14552680506eadc8",
@@ -224,12 +223,12 @@
     "organisms/WeeklyIncomeWidget": "5c1dca2782d1544c",
     "organisms/WorldCrystalPopover": "fafefb74b0be1c9a",
     "templates/AppSettingsBody": "ab2b4d1b4b2d4f1d",
-    "templates/BossManageBody": "77876543cc6e66c1",
+    "templates/BossManageBody": "67648784239cb7ed",
     "templates/BossProfitBody": "6a8510c24f4a8d2b",
-    "templates/BossProfitCalculatorBody": "86f5d8214ea56b33",
-    "templates/BossSchedulerBody": "d2b961543ffda981",
+    "templates/BossProfitCalculatorBody": "7e47b2a92ea02386",
+    "templates/BossSchedulerBody": "43fe2099758abb4a",
     "templates/CashbookBody": "231336acc8e04219",
-    "templates/ContentSchedulerBody": "92b2e85e37404ace",
+    "templates/ContentSchedulerBody": "109abc4200576970",
     "templates/ItemSplitBody": "874d165e426fe5c4",
     "templates/LandingBody": "8462709159ac10a5",
     "templates/MaspiBody": "28f2f3681bbcc0d1",
@@ -243,52 +242,52 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "1c6c68420cf6215f"
+      "hash": "8a6533dc8aef5da4"
     },
     "Web/비로그인": {
-      "hash": "390f236a4766bf7d"
+      "hash": "1dc70b722a0f4bf7"
     },
     "Web/진입": {
-      "hash": "40f2864b97468fb0"
+      "hash": "6531a8ea51052790"
     },
     "Web/today": {
-      "hash": "a943bafdad2e9de9"
+      "hash": "a401ca7c56f5aa19"
     },
     "Web/파티 스케줄": {
-      "hash": "f732770c7370f744"
+      "hash": "f967e7dac0c37a06"
     },
     "Web/컨텐츠 스케줄러": {
-      "hash": "fb8faf9afcf96161"
+      "hash": "7c26134c194e4f68"
     },
     "Web/보스 스케줄러": {
-      "hash": "c6b13a35a2bc633a"
+      "hash": "f9be9adf3e414b2a"
     },
     "Web/보스 수입": {
-      "hash": "18c286949d6eb2be"
+      "hash": "1efb5af3e9af8563"
     },
     "Web/가계부": {
-      "hash": "b6c267c18c715014"
+      "hash": "cb599728cb10703c"
     },
     "Web/거래 내역": {
-      "hash": "5da7877bce3606bb"
+      "hash": "1963e06491f4c77e"
     },
     "Web/통계": {
-      "hash": "bcd69d82698d2bae"
+      "hash": "366e59aab58f421d"
     },
     "Web/인벤토리": {
-      "hash": "71f0940fe6315c69"
+      "hash": "f49a7e3f2f8b8de7"
     },
     "Web/더보기": {
-      "hash": "cfdcfa562c585dd8"
+      "hash": "92991cce0365694e"
     },
     "Web/유틸리티": {
-      "hash": "a24b1036a5b6843f"
+      "hash": "c7a81e09819d38e0"
     },
     "Web/없는 주소": {
-      "hash": "3ec84c173f06e075"
+      "hash": "6c4cc32ddb4136b7"
     },
     "Web/Modal": {
-      "hash": "76d708daadf7bb97"
+      "hash": "42241120165f10f7"
     }
   }
 }
