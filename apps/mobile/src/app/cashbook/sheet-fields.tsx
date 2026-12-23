@@ -464,6 +464,8 @@ export function QuantityStepper(props: {
   /** 상한. 사용자가 준 한도에서 온다. 없으면 `+` 를 안 막는다. */
   max?: number
   context?: string
+  /** 가운데 숫자를 눌러 연 카드의 빠른 칩. 없으면 칩이 없다 */
+  chips?: readonly InputCardChip[]
   testID?: string
   /** 아직 사용자가 안 건드린 기본값인가. 참이면 가운데 숫자를 눌러 연 카드가 빈 칸이다 */
   pristine?: boolean
@@ -481,7 +483,7 @@ export function QuantityStepper(props: {
         openAmountCard({
           label: props.label,
           context: props.context,
-          chips: [],
+          chips: props.chips ?? [],
           value: props.value,
           onChange: props.onChange,
           pristine: props.pristine,
