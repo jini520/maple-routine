@@ -244,7 +244,7 @@ describe('서버 동기화', () => {
     expect(seen).toEqual([{ state: { characterName: 'a' }, syncedAt: NOW.toISOString() }])
   })
 
-  it('하나도 받지 못한 회차와 OS 가 깨운 배경 실행의 회차는 깨우지 않는다', async () => {
+  it('하나도 받지 못한 회차와 OS 가 깨운 배경 실행의 회차는 받음 알림으로 깨우지 않는다', async () => {
     const listener = jest.fn()
     const stop = subscribeScheduleRoundReceived(listener)
 
