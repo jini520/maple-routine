@@ -244,6 +244,7 @@ function RecordModal({ kind, editing }: { readonly kind: 'income' | 'spend'; rea
       accounts={[]}
       lastPointRate={null}
       lastHunts={{}}
+      typedMesoRates={{}}
       lastBossIncomeTransfers={{}}
       lastEpicDungeonRewards={{}}
       loadMesoRate={async () => ({ kind: 'fallback', percent: null })}

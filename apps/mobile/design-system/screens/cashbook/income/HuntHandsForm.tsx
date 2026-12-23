@@ -85,9 +85,19 @@ export function HuntHandsForm(props: IncomeFormProps & { readonly top?: React.Re
         <View className={`${FIELD_CELL_CLASS} justify-between`}>
           <Text className="shrink-0 text-xs text-text-muted">메소 획득량</Text>
           <View style={MESO_RATE_SLOT} className="flex-row items-center justify-end">
-            <Text testID="income-sheet-meso-rate" className="text-sm font-semibold text-text" style={TABULAR_NUMS}>
-              {`${mesoRate + HANDS_MESO_RATE_PERCENT}%`}
-            </Text>
+            {ocid !== null ? (
+              // 캐릭터를 고르면 늘 치는 칸이다. 앱처럼 수 뒤에 흐린 `%` 가 선다.
+              <View testID="income-sheet-meso-rate-input" className="flex-row items-baseline">
+                <Text className="text-sm font-semibold text-text" style={TABULAR_NUMS}>
+                  {mesoRate + HANDS_MESO_RATE_PERCENT}
+                </Text>
+                <Text className="ml-1.5 shrink-0 text-xs text-text-muted">%</Text>
+              </View>
+            ) : (
+              <Text testID="income-sheet-meso-rate" className="text-sm font-semibold text-text" style={TABULAR_NUMS}>
+                {`${mesoRate + HANDS_MESO_RATE_PERCENT}%`}
+              </Text>
+            )}
           </View>
           <View className="flex-row items-center">
             <QuantityStepper
@@ -109,7 +119,7 @@ export function HuntHandsForm(props: IncomeFormProps & { readonly top?: React.Re
       <View className="-mb-1.5 flex-row items-baseline justify-end gap-1.5">
         <Text className="text-11 text-text-muted">획득 메소</Text>
         <Text testID="income-sheet-hunt-meso" className="text-11 text-text-muted" style={TABULAR_NUMS}>
-          {meso === 0 ? '' : '≈ '}
+          {meso === 0 ? '' : '약 '}
           {meso.toLocaleString()}
         </Text>
       </View>

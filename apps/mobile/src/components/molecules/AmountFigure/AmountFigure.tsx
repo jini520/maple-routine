@@ -17,7 +17,7 @@ export interface AmountFigureProps {
   unit: string
   /** 이름의 뿌리. 덩어리는 `${testID}-figure`, 통화는 `${testID}-unit` 이다. */
   testID: string
-  /** 앞에 `≈` 를 붙인다. 0 에는 안 붙는다. */
+  /** 앞에 흐린 `약` 을 붙인다. 0 에는 안 붙는다. */
   approximate?: boolean
 }
 
@@ -26,7 +26,7 @@ const OPAQUE_ZERO = { opacity: 0 }
 const GAP_STYLE = { width: FIGURE_UNIT_GAP }
 
 export function AmountFigure(props: AmountFigureProps): React.JSX.Element {
-  const approximateMark = props.approximate === true && props.value !== 0 ? '≈ ' : ''
+  const approximate = props.approximate === true && props.value !== 0
   // `text-2xl` 의 24px·31px 은 위 두 상수와 같은 수여야 한다(보간 불가).
   const digits = `text-right text-2xl font-bold tracking-[-.03em] ${
     props.value === 0 ? 'text-text-disabled' : 'text-text'
@@ -38,7 +38,10 @@ export function AmountFigure(props: AmountFigureProps): React.JSX.Element {
       <View className="flex-row items-start gap-1.5">
         <View className="flex-1">
           <Text testID={props.testID} className={digits} style={TABULAR_NUMS}>
-            {approximateMark}
+            {approximate && (
+              // 통화 글자와 같은 크기 · 색이다. 숫자 앞에 서되 숫자를 가리지 않는다.
+              <Text className="text-xs font-normal text-text-muted">약 </Text>
+            )}
             {amountPieces(formatMesoUnits(props.value)).map(({ text, kind }, index) =>
               kind === 'digits' ? (
                 text

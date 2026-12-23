@@ -40,6 +40,9 @@ export const STORAGE_KEYS = {
   // 데이터 삭제의 `manual` 그룹이 지운다. 한 번 적으면 다시 생기는 값이고 지워지면 캐릭터를 골라도 빈
   // 칸이 설 뿐이다.
   lastHunts: 'lastHunts',
+  // 캐릭터별 친 메소 획득량. `{ [ocid]: 캐릭터 메소 획득량 % }` JSON 한 칸이고, 사냥 계산기 · 핸즈의 새 기록을 저장할 때만
+  // 적고 지운다. 데이터 삭제의 `manual` 그룹이 지운다. 지워지면 캐릭터를 골라도 넥슨 값이 설 뿐이다.
+  typedMesoRates: 'typedMesoRates',
   // 헥사 매트릭스 폼의 두 체크(보관 중인 조각 사용 · 지출 체크)의 마지막 상태. 새 기록을 저장할 때만 적는다.
   // 데이터 삭제의 `manual` 그룹이 지운다. 지워지면 다음 폼이 둘 다 꺼진 채로 열릴 뿐이다.
   hexaStorageChecks: 'hexaStorageChecks',

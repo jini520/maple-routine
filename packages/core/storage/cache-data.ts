@@ -18,6 +18,7 @@ export type CacheDataSelection = Record<CacheDataGroupId, boolean>
 const MANUAL_KEY_PREFIXES = ['manualTrackedContent:', 'worldSharedProgress:', 'accountSharedProgress:']
 const MANUAL_KEYS = new Set<string>([
   STORAGE_KEYS.lastHunts,
+  STORAGE_KEYS.typedMesoRates,
   STORAGE_KEYS.hexaStorageChecks,
   STORAGE_KEYS.lastHuntSelection,
   STORAGE_KEYS.lastHuntToggles,

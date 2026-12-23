@@ -64,7 +64,7 @@ describe('사냥 계산기 폼', () => {
     const rates = deferredMesoRates()
     const lastHunts = { 'ocid-kang': { groundKey: GROUND, boosts: ['potion', 'retired-boost'], unionTier: 2 as const } }
     const { result } = await renderHook(() =>
-      useHuntCalculatorForm(undefined, { dateKey: DATE, characters: CHARACTERS, lastHunts, loadMesoRate: rates.load, ...FLOORS }),
+      useHuntCalculatorForm(undefined, { dateKey: DATE, characters: CHARACTERS, lastHunts, loadMesoRate: rates.load, typedMesoRates: {}, ...FLOORS }),
     )
     await act(() => result.current.selectCharacter('ocid-adel'))
     expect(result.current.ground).toBeNull()
@@ -74,11 +74,11 @@ describe('사냥 계산기 폼', () => {
     expect(result.current.boosts).toEqual(['potion'])
     expect(result.current.unionTier).toBe(2)
     await act(async () => rates.resolve('ocid-adel', { kind: 'read', percent: 200 }))
-    expect(result.current.mesoRate).toEqual({ kind: 'loading' })
+    expect(result.current.mesoRate.loading).toBe(true)
     expect(result.current.huntMeso).toBeGreaterThan(0)
     expect(result.current.canSave).toBe(false)
     await act(async () => rates.resolve('ocid-kang', { kind: 'read', percent: 120 }))
-    expect(result.current.mesoRate).toEqual({ kind: 'read', percent: 120 })
+    expect(result.current.mesoRate).toMatchObject({ loading: false, text: '120' })
     expect(result.current.canSave).toBe(true)
   })
 
@@ -87,7 +87,7 @@ describe('사냥 계산기 폼', () => {
     const rates = deferredMesoRates()
     const lastHunts = { 'ocid-adel': { groundKey: GROUND, boosts: ['union'], unionTier: 3 as const } }
     const fresh = await renderHook(() =>
-      useHuntCalculatorForm(undefined, { dateKey: DATE, characters: CHARACTERS, lastHunts, loadMesoRate: rates.load, ...FLOORS }),
+      useHuntCalculatorForm(undefined, { dateKey: DATE, characters: CHARACTERS, lastHunts, loadMesoRate: rates.load, typedMesoRates: {}, ...FLOORS }),
     )
     await act(() => fresh.result.current.selectCharacter('ocid-adel'))
     await act(async () => rates.resolve('ocid-adel', { kind: 'read', percent: 180 }))
@@ -105,7 +105,7 @@ describe('사냥 계산기 폼', () => {
     // 캐릭터가 그 뒤 레벨업했어도 기록의 레벨로 연다.
     const leveled = [{ ocid: 'ocid-adel', level: 299 }]
     const reopened = await renderHook(() =>
-      useHuntCalculatorForm(record, { dateKey: DATE, characters: leveled, lastHunts: {}, loadMesoRate: rates.load, ...FLOORS }),
+      useHuntCalculatorForm(record, { dateKey: DATE, characters: leveled, lastHunts: {}, loadMesoRate: rates.load, typedMesoRates: {}, ...FLOORS }),
     )
     expect(reopened.result.current.draft).toEqual(fresh.result.current.draft)
   })
@@ -155,14 +155,14 @@ describe('사냥 핸즈 폼', () => {
   it('캐릭터를 고르면 메획을 읽어 `메획 + 50` 으로 세고, 읽는 동안에는 저장이 꺼지며, 늦게 온 앞 캐릭터의 메획은 버린다', async () => {
     const rates = deferredMesoRates()
     const { result } = await renderHook(() =>
-      useHuntHandsForm(undefined, { dateKey: DATE, characters: CHARACTERS, loadMesoRate: rates.load, ...FLOORS }),
+      useHuntHandsForm(undefined, { dateKey: DATE, characters: CHARACTERS, loadMesoRate: rates.load, typedMesoRates: {}, ...FLOORS }),
     )
     expect(result.current.hours.text).toBe('1')
     expect(result.current.canSave).toBe(false)
     await act(() => result.current.selectCharacter('ocid-kang'))
     await act(() => result.current.selectCharacter('ocid-adel'))
     await act(async () => rates.resolve('ocid-kang', { kind: 'read', percent: 300 }))
-    expect(result.current.mesoRate).toEqual({ kind: 'loading' })
+    expect(result.current.mesoRate.loading).toBe(true)
     expect(result.current.huntMeso).toBeGreaterThan(0)
     expect(result.current.canSave).toBe(false)
     await act(async () => rates.resolve('ocid-adel', { kind: 'read', percent: 165 }))
@@ -182,7 +182,7 @@ describe('사냥 핸즈 폼', () => {
 
   it('시간을 늘리면 그만큼 곱하고, 시간을 비우면 저장이 꺼진다', async () => {
     const read = () => Promise.resolve<MesoRateLoad>({ kind: 'read', percent: 165 })
-    const { result } = await renderHook(() => useHuntHandsForm(undefined, { dateKey: DATE, characters: CHARACTERS, loadMesoRate: read, ...FLOORS }))
+    const { result } = await renderHook(() => useHuntHandsForm(undefined, { dateKey: DATE, characters: CHARACTERS, loadMesoRate: read, typedMesoRates: {}, ...FLOORS }))
     await act(() => result.current.selectCharacter('ocid-adel'))
     await act(() => result.current.hours.set('3'))
     expect(result.current.huntMeso).toBe(ADEL_ONE_HOUR * 3)
@@ -192,15 +192,15 @@ describe('사냥 핸즈 폼', () => {
   })
 
   // 친 값에 혜택이 한 번 더 붙지 않도록 치는 것도 저장하는 것도 캐릭터 몫이다.
-  it('메획을 못 읽은 캐릭터는 치는 칸이 되고, 친 캐릭터 메획에 혜택을 더해 센다', async () => {
+  it('메획을 못 읽은 캐릭터는 마지막 성공값이 서고, 친 캐릭터 메획에 혜택을 더해 센다', async () => {
     const fallback = () => Promise.resolve<MesoRateLoad>({ kind: 'fallback', percent: 120 })
     const { result } = await renderHook(() =>
-      useHuntHandsForm(undefined, { dateKey: DATE, characters: CHARACTERS, loadMesoRate: fallback, ...FLOORS }),
+      useHuntHandsForm(undefined, { dateKey: DATE, characters: CHARACTERS, loadMesoRate: fallback, typedMesoRates: {}, ...FLOORS }),
     )
     await act(() => result.current.selectCharacter('ocid-adel'))
-    expect(result.current.mesoRateText).toBe('120')
+    expect(result.current.mesoRate.text).toBe('120')
     expect(result.current.appliedRate).toBe(170)
-    await act(() => result.current.setMesoRateText('100'))
+    await act(() => result.current.mesoRate.set('100'))
     expect(result.current.appliedRate).toBe(150)
     expect(result.current.draft.hunt).toMatchObject({ mesoRate: 100 })
   })
@@ -208,7 +208,7 @@ describe('사냥 핸즈 폼', () => {
   // 그때의 레벨 · 메획으로 다시 세어야 금액이 열 때마다 달라지지 않는다.
   it('핸즈로 적은 기록을 고쳐 열고 그대로 저장하면 저장된 값 그대로이고, 메획을 다시 부르지 않는다', async () => {
     const read = jest.fn(() => Promise.resolve<MesoRateLoad>({ kind: 'read', percent: 165 }))
-    const fresh = await renderHook(() => useHuntHandsForm(undefined, { dateKey: DATE, characters: CHARACTERS, loadMesoRate: read, ...FLOORS }))
+    const fresh = await renderHook(() => useHuntHandsForm(undefined, { dateKey: DATE, characters: CHARACTERS, loadMesoRate: read, typedMesoRates: {}, ...FLOORS }))
     await act(() => fresh.result.current.selectCharacter('ocid-adel'))
     await act(() => {
       fresh.result.current.hours.set('2')
@@ -223,9 +223,124 @@ describe('사냥 핸즈 폼', () => {
 
     // 캐릭터가 그 뒤 레벨업했어도 기록의 레벨로 연다.
     const leveled = [{ ocid: 'ocid-adel', level: 299 }]
-    const reopened = await renderHook(() => useHuntHandsForm(record, { dateKey: DATE, characters: leveled, loadMesoRate: read, ...FLOORS }))
+    const reopened = await renderHook(() => useHuntHandsForm(record, { dateKey: DATE, characters: leveled, loadMesoRate: read, typedMesoRates: {}, ...FLOORS }))
     expect(reopened.result.current.draft).toEqual(fresh.result.current.draft)
     expect(read).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * 메소 획득량은 캐릭터를 고른 뒤 늘 칠 수 있고, 새 기록에서 친 값은 넥슨 값이 넘어설 때까지 캐릭터마다 남는다. 계산기와 핸즈가 같은 칸
+ * 규칙을 쓰므로 표는 핸즈로 본다. 핸즈는 사냥터 없이 캐릭터만 고르면 금액이 서서 칸만 볼 수 있다.
+ */
+describe('메소 획득량', () => {
+  function handsForm(typedMesoRates: Readonly<Record<string, number>>, loadMesoRate: (ocid: string) => Promise<MesoRateLoad>, editing?: IncomeRecord) {
+    return renderHook(() => useHuntHandsForm(editing, { dateKey: DATE, characters: CHARACTERS, loadMesoRate, typedMesoRates, ...FLOORS }))
+  }
+  const loaded = (load: MesoRateLoad) => () => Promise.resolve(load)
+
+  // 한 번 친 값이 그 뒤에 오른 세팅을 가리지 않게, 넥슨 값이 친 값보다 크면 친 값을 지우고 넥슨 값을 따른다.
+  it.each<[string, Record<string, number>, MesoRateLoad, string, object]>([
+    ['친 값이 없고 읽었으면 넥슨 값', {}, { kind: 'read', percent: 165 }, '165', {}],
+    ['친 값이 없고 못 읽었으면 마지막 성공값', {}, { kind: 'fallback', percent: 150 }, '150', {}],
+    ['친 값도 마지막 성공값도 없으면 빈 칸', {}, { kind: 'fallback', percent: null }, '', {}],
+    ['넥슨 값이 친 값보다 크면 넥슨 값이고 저장할 때 친 값을 지운다', { 'ocid-adel': 180 }, { kind: 'read', percent: 200 }, '200', { typedMesoRate: { kind: 'clear' } }],
+    ['넥슨 값이 친 값과 같으면 친 값', { 'ocid-adel': 180 }, { kind: 'read', percent: 180 }, '180', {}],
+    ['넥슨 값이 친 값보다 작으면 친 값', { 'ocid-adel': 180 }, { kind: 'read', percent: 165 }, '180', {}],
+    ['못 읽었으면 친 값', { 'ocid-adel': 180 }, { kind: 'fallback', percent: 150 }, '180', {}],
+  ])('%s', async (_, typed, load, text, sheet) => {
+    const { result } = await handsForm(typed, loaded(load))
+    await act(() => result.current.selectCharacter('ocid-adel'))
+    expect(result.current.mesoRate).toMatchObject({ loading: false, text })
+    expect(result.current.sheet).toEqual(sheet)
+  })
+
+  // 넥슨 값보다 낮게 친 값도 남긴다. 다음에 캐릭터를 고르면 넥슨 값이 더 커서 곧바로 넥슨 값으로 돌아간다.
+  it('새 기록에서 치면 그 값을 남기고, 넥슨 값보다 낮게 쳐도 남긴다', async () => {
+    const { result } = await handsForm({}, loaded({ kind: 'read', percent: 165 }))
+    await act(() => result.current.selectCharacter('ocid-adel'))
+    await act(() => result.current.mesoRate.set('120'))
+    expect(result.current.draft.hunt).toMatchObject({ mesoRate: 120 })
+    expect(result.current.sheet).toEqual({ typedMesoRate: { kind: 'set', percent: 120 } })
+  })
+
+  it('동기화는 넥슨 값을 따르는 중에도 다시 읽고, 읽는 동안 저장이 꺼지며, 저장할 때 친 값을 지운다. 그 뒤에 치면 다시 남긴다', async () => {
+    const rates = deferredMesoRates()
+    const load = jest.fn(rates.load)
+    const { result } = await handsForm({ 'ocid-adel': 180 }, load)
+    await act(() => result.current.selectCharacter('ocid-adel'))
+    await act(async () => rates.resolve('ocid-adel', { kind: 'read', percent: 165 }))
+    expect(result.current.mesoRate.text).toBe('180')
+
+    await act(() => result.current.mesoRate.sync())
+    expect(load).toHaveBeenCalledTimes(2)
+    expect(result.current.mesoRate.loading).toBe(true)
+    expect(result.current.canSave).toBe(false)
+    await act(async () => rates.resolve('ocid-adel', { kind: 'read', percent: 165 }))
+    expect(result.current.mesoRate).toMatchObject({ loading: false, text: '165' })
+    expect(result.current.sheet).toEqual({ typedMesoRate: { kind: 'clear' } })
+
+    await act(() => result.current.mesoRate.sync())
+    expect(load).toHaveBeenCalledTimes(3)
+    await act(async () => rates.resolve('ocid-adel', { kind: 'read', percent: 165 }))
+    await act(() => result.current.mesoRate.set('170'))
+    expect(result.current.sheet).toEqual({ typedMesoRate: { kind: 'set', percent: 170 } })
+  })
+
+  it('동기화를 못 읽으면 마지막 성공값을 쓰고, 그것도 없으면 칸의 값을 그대로 둔다', async () => {
+    const rates = deferredMesoRates()
+    const { result } = await handsForm({ 'ocid-adel': 180 }, rates.load)
+    await act(() => result.current.selectCharacter('ocid-adel'))
+    await act(async () => rates.resolve('ocid-adel', { kind: 'fallback', percent: null }))
+
+    await act(() => result.current.mesoRate.sync())
+    await act(async () => rates.resolve('ocid-adel', { kind: 'fallback', percent: null }))
+    expect(result.current.mesoRate.text).toBe('180')
+
+    await act(() => result.current.mesoRate.sync())
+    await act(async () => rates.resolve('ocid-adel', { kind: 'fallback', percent: 150 }))
+    expect(result.current.mesoRate.text).toBe('150')
+  })
+
+  // 지난 기록을 고치는 일이 다음 새 기록의 값을 바꾸지 않게 한다.
+  it('고쳐 연 기록은 치거나 동기화하거나 캐릭터를 바꿔도 친 값을 바꾸지 않는다', async () => {
+    const editing = income({ hunt: { mode: 'hands', characterLevel: 294, hours: 1, mesoRate: 165, fragments: 0, fragmentPrice: null } })
+    const load = jest.fn(() => Promise.resolve<MesoRateLoad>({ kind: 'read', percent: 200 }))
+    const { result } = await handsForm({ 'ocid-adel': 180, 'ocid-kang': 250 }, load, editing)
+    expect(load).not.toHaveBeenCalled()
+    expect(result.current.mesoRate).toMatchObject({ loading: false, text: '165' })
+
+    await act(() => result.current.mesoRate.set('170'))
+    expect(result.current.draft.hunt).toMatchObject({ mesoRate: 170 })
+    expect(result.current.sheet).toEqual({})
+
+    await act(() => result.current.mesoRate.sync())
+    expect(result.current.mesoRate.text).toBe('200')
+    expect(result.current.sheet).toEqual({})
+
+    // 캐릭터를 바꾸면 새 기록과 같은 표로 고른다. 넥슨 값 200 이 그 캐릭터의 친 값 250 보다 작다.
+    await act(() => result.current.selectCharacter('ocid-kang'))
+    expect(result.current.mesoRate.text).toBe('250')
+    expect(result.current.sheet).toEqual({})
+  })
+
+  // 두 폼 모두 캐릭터 메소 획득량을 치고, 핸즈 혜택은 그 위에 더한다.
+  it('계산기도 같은 친 값을 세우고, 치면 같은 자리에 남긴다', async () => {
+    const { result } = await renderHook(() =>
+      useHuntCalculatorForm(undefined, {
+        dateKey: DATE,
+        characters: CHARACTERS,
+        lastHunts: {},
+        loadMesoRate: loaded({ kind: 'read', percent: 165 }),
+        typedMesoRates: { 'ocid-adel': 180 },
+        ...FLOORS,
+      }),
+    )
+    await act(() => result.current.selectCharacter('ocid-adel'))
+    expect(result.current.mesoRate.text).toBe('180')
+    expect(result.current.draft.hunt).toMatchObject({ mesoRate: 180 })
+    await act(() => result.current.mesoRate.set('190'))
+    expect(result.current.sheet).toEqual({ typedMesoRate: { kind: 'set', percent: 190 } })
   })
 })
 
@@ -307,10 +422,10 @@ describe('코어 칸', () => {
   const idsOf = (form: Parameters<typeof coresOf>[0]) => coresOf(form).map((cell) => cell.id)
   const noRate = () => Promise.resolve<MesoRateLoad>({ kind: 'read', percent: 0 })
   const calculator = (editing?: IncomeRecord) =>
-    renderHook(() => useHuntCalculatorForm(editing, { dateKey: DATE, characters: LEVELS, lastHunts: {}, loadMesoRate: noRate, ...FLOORS }))
+    renderHook(() => useHuntCalculatorForm(editing, { dateKey: DATE, characters: LEVELS, lastHunts: {}, loadMesoRate: noRate, typedMesoRates: {}, ...FLOORS }))
   const manual = (editing?: IncomeRecord) => renderHook(() => useHuntManualForm(editing, { dateKey: DATE, characters: LEVELS, ...FLOORS }))
   const hands = (editing?: IncomeRecord) =>
-    renderHook(() => useHuntHandsForm(editing, { dateKey: DATE, characters: LEVELS, loadMesoRate: noRate, ...FLOORS }))
+    renderHook(() => useHuntHandsForm(editing, { dateKey: DATE, characters: LEVELS, loadMesoRate: noRate, typedMesoRates: {}, ...FLOORS }))
 
   it('계산기는 코어가 나오는 지역에서만 그 코어를 세우고, 코어가 다른 지역으로 옮기면 개수와 가격을 비운다', async () => {
     const { result } = await calculator()

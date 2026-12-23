@@ -121,7 +121,7 @@ export function HuntManualForm(
         value={total}
         unit="메소"
         testID="income-sheet-amount"
-        // `≈` 를 안 붙인다. 그 표식은 미리 세어 둔 값이라는 뜻인데 이 메소는 사용자가 실제로
+        // `약` 을 안 붙인다. 그 표식은 미리 세어 둔 값이라는 뜻인데 이 메소는 사용자가 실제로
         // 본 값이다. 양쪽에 다 붙이면 표식이 아무것도 안 가른다.
       />
 

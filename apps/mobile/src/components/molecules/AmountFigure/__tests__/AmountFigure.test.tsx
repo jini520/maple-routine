@@ -125,15 +125,19 @@ describe('줄 상자', () => {
  * 어림값 표식.
  *
  * 사냥 메소는 젠 주기·마릿수·레벨로 **미리 세어 둔 값**이지 실제로 받은 액수가 아니다
- * 표식이 없으면 그 수가 정산된 금액처럼 읽힌다.
+ * 표식이 없으면 그 수가 정산된 금액처럼 읽힌다. 표식은 숫자보다 앞에 서되 숫자를 가리지 않게 통화 글자만큼 흐리다.
  */
-describe('≈ 표식', () => {
-  it('어림이면 앞에 `≈` 가 붙는다', async () => {
+describe('`약` 표식', () => {
+  it('어림이면 앞에 `약` 이 붙고, 그 글자는 통화 글자와 같은 크기 · 색의 보통 두께다', async () => {
     const view = await renderAtom(
       <AmountFigure value={41_760_000} unit="메소" testID="amount" approximate />,
     )
 
-    expect(view.getByTestId('amount')).toHaveTextContent('≈ 4176만')
+    expect(view.getByTestId('amount')).toHaveTextContent('약 4176만')
+    expect(view.getByTestId('amount')).not.toHaveTextContent('≈')
+    const 약 = flattenStyle(view.getByText('약').props.style)
+    const 통화 = flattenStyle(view.getByText('메소').props.style)
+    expect(약).toMatchObject({ fontSize: 통화.fontSize, color: 통화.color, fontWeight: '400' })
   })
 
   it('0 에는 안 붙는다. 아직 어림할 것이 없다', async () => {
