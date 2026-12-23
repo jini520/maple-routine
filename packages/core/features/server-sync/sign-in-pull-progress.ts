@@ -25,6 +25,7 @@ export const SIGN_IN_PULL_GROUPS: readonly { id: SignInPullGroupId; label: strin
       'representativeCharacterMotions',
       'mvpGradeHistory',
       'characterWorldLeaps',
+      'parties',
       'partyAppointments',
       'manualTrackedItems',
       'sharedContentProgress',

@@ -132,6 +132,7 @@ export function SpeedDial(props: SpeedDialProps & { initialOpen?: boolean }): Re
 
   return (
     <BottomBarOverlay>
+      {props.beneath}
       <View
         testID="speed-dial-scrim"
         pointerEvents={isOpen ? undefined : 'none'}

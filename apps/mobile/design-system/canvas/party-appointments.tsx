@@ -11,6 +11,7 @@ import type { PickerTile } from '@maple-routine/core/features/party-appointments
 import { occurrenceKeyOf, weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
 import { accentOccurrences } from '@maple-routine/core/features/party-appointments/upcoming'
 import { supportedDifficultiesOf } from '@maple-routine/core/lib/boss/bosses'
+import type { Party } from '@maple-routine/core/types/party'
 import type { PartyAppointment, PartyAppointmentBoss, PartyAppointmentOccurrence } from '@maple-routine/core/types/party-appointment'
 import type { ReactNode } from 'react'
 
@@ -32,9 +33,10 @@ import { CharacterGroupHeader } from '../screens/party-appointments/CharacterGro
 import { OccurrenceCard } from '../screens/party-appointments/OccurrenceCard'
 import { OccurrenceCharacterCells } from '../screens/party-appointments/OccurrenceCharacterCells'
 import { OccurrenceExtras } from '../screens/party-appointments/OccurrenceExtras'
+import { PartyTimeScreen } from '../screens/party-appointments/PartyTimeScreen'
 import { PickerCharacterSelect } from '../screens/party-appointments/PickerCharacterSelect'
 import { ScheduleTimeline } from '../screens/party-appointments/ScheduleTimeline'
-import { ScrollAt, TabScreen, type ScrollPosition } from './frame'
+import { ScrollAt, StackScreen, TabScreen, type ScrollPosition } from './frame'
 import type { CanvasPage, PartItem, Scene } from './layout'
 
 /** 화면의 지금. today 와 같은 목요일 18:30 이라 목요일 10:00 회차는 끝났고 금요일 14:00 회차가 다음이다 */
@@ -109,6 +111,34 @@ const TIMELINE = weekTimeline(OCCURRENCES, THIS_WEEK, PARTY_NOW, new Set(accentO
 const SATURDAY: PartyAppointmentOccurrence = OCCURRENCES.find((occurrence) => occurrence.appointment.id === APPOINTMENTS[2]!.id)!
 const SATURDAY_TARGET = { occurrence: SATURDAY, weekStart: THIS_WEEK }
 
+/** 매주 시간을 정하는 파티 넷. 둘은 이번 주 시간을 정했고 둘은 시간 미정이다 */
+const PARTIES: readonly Party[] = [
+  { id: '7a1d2c3e-5f60-4b71-8c82-9d93ae04bf01', bosses: [boss(TAYO, 'chosen_seren', 'extreme')], leadMinutes: 10, memo: '세렌 연습' },
+  { id: '7a1d2c3e-5f60-4b71-8c82-9d93ae04bf02', bosses: [boss(CHEONGMYO, 'kaling', 'extreme'), boss(CHEONGMYO, 'bellona', 'hard')], leadMinutes: 30 },
+  { id: '7a1d2c3e-5f60-4b71-8c82-9d93ae04bf03', bosses: [boss(SENA, 'limbo', 'extreme')], leadMinutes: 30 },
+  { id: '7a1d2c3e-5f60-4b71-8c82-9d93ae04bf04', bosses: [boss(JINGYEOK_CANNON, 'first_adversary', 'extreme')], leadMinutes: 10 },
+]
+
+/** 파티에서 정한 이번 주의 스케줄 */
+function decided(id: string, party: Party, dateKey: string, time: string, minutes: number): PartyAppointment {
+  return {
+    id,
+    bosses: party.bosses,
+    timeKst: time,
+    durationMinutes: minutes,
+    leadMinutes: party.leadMinutes,
+    schedule: { type: 'once', dateKey },
+    exceptions: {},
+    partyId: party.id,
+  }
+}
+const DECIDED: readonly PartyAppointment[] = [
+  decided('2f0c6a1e-7b3d-4e58-9a10-0d3e5c7b9a31', PARTIES[2]!, '2026-11-29', '18:00', 150),
+  decided('2f0c6a1e-7b3d-4e58-9a10-0d3e5c7b9a32', PARTIES[3]!, '2026-11-30', '19:30', 120),
+]
+const UNDECIDED_PARTY = { party: PARTIES[0]!, occurrence: null, weekStart: THIS_WEEK }
+const DECIDED_PARTY = { party: PARTIES[2]!, occurrence: occurrencesInWeek(DECIDED, THIS_WEEK)[0]!, weekStart: THIS_WEEK }
+
 /** 추가 시트에 적어 둔 값. 아델의 대적자 · 찬란한 흉성을 21:00 까지, 10분 전 알림과 메모다 */
 const ADD_DRAFT: Partial<AppointmentDraft> = {
   endMinutes: 21 * 60,
@@ -168,6 +198,21 @@ function partyScene(name: string, position: ScrollPosition, screen: ScreenProps 
   }
 }
 
+/** 파티 시간 정하기 화면 한 장. `overlay` 는 그 위의 시트다 */
+function partyTimeScene(name: string, overlay?: ReactNode): Scene {
+  return {
+    name,
+    render: () => (
+      <AtNow>
+        <StackScreen>
+          <PartyTimeScreen parties={PARTIES} stored={DECIDED} names={NAMES} />
+          {overlay}
+        </StackScreen>
+      </AtNow>
+    ),
+  }
+}
+
 type SheetProps = Partial<Parameters<typeof AppointmentSheet>[0]>
 
 function sheet(props: SheetProps): ReactNode {
@@ -179,13 +224,18 @@ const SHEETS: readonly [string, SheetProps][] = [
   ['상세', { target: SATURDAY_TARGET }],
   ['수정', { target: SATURDAY_TARGET, initialStep: 'form' }],
   ['반복 추가', { repeats: true }],
+  ['반복 추가 · 매주 시간 정하기', { repeats: true, initialDraft: { timeEachWeek: true } }],
   ['추가', { initialDraft: ADD_DRAFT }],
   ['보스 추가', { target: SATURDAY_TARGET, initialStep: 'bosses' }],
+  ['시간 정하기 · 시간 미정', { party: UNDECIDED_PARTY }],
+  ['시간 정하기 · 정함', { party: DECIDED_PARTY }],
+  ['파티 수정', { party: DECIDED_PARTY, initialStep: 'form' }],
 ]
 
 /** 시트 위 확인 창의 상태와 창 높이. 이름은 Figma 변형 이름이다 */
-const NOTICES: readonly [string, { notice: AppointmentNoticeKind; repeatWeekday?: string; atSave?: boolean }, number][] = [
+const NOTICES: readonly [string, { notice: AppointmentNoticeKind; repeatWeekday?: string; party?: boolean; atSave?: boolean }, number][] = [
   ['반복 삭제 확인', { notice: 'delete', repeatWeekday: '토' }, 199],
+  ['파티 삭제 확인', { notice: 'delete', party: true }, 199],
   ['스케줄 알림 꺼짐', { notice: 'switch', atSave: true }, 181],
   ['스케줄 삭제 확인', { notice: 'delete' }, 182],
   ['기기 알림 꺼짐 · 저장할 때', { notice: 'permission', atSave: true }, 199],
@@ -242,6 +292,9 @@ const PARTS_ITEMS: readonly PartItem[] = [
   sheetPart('AppointmentTimeBand · 지난 주', 158, () => (
     <AppointmentTimeBand todayKey={THIS_WEEK} startDateKey="2026-11-21" startMinutes={11 * 60 + 30} endMinutes={14 * 60 + 30} endInvalid={false} readOnly muted onChangeStart={noop} onChangeEnd={noop} />
   )),
+  sheetPart('AppointmentTimeBand · 시간 미정', 199, () => (
+    <AppointmentTimeBand todayKey="2026-11-28" weekStart={THIS_WEEK} undecided={{ day: true, start: true }} startDateKey={THIS_WEEK} startMinutes={0} endMinutes={30} endInvalid={false} onChangeStart={noop} onChangeEnd={noop} onChangeWeekday={noop} />
+  )),
   sheetPart('AppointmentWeekdayTile', 133, () => (
     <div className="flex px-4">
       <AppointmentWeekdayTile weekday={4} endsNextDay={false} onChange={noop} />
@@ -250,6 +303,11 @@ const PARTS_ITEMS: readonly PartItem[] = [
   sheetPart('AppointmentWeekdayTile · 다음 날까지', 133, () => (
     <div className="flex px-4">
       <AppointmentWeekdayTile weekday={6} endsNextDay onChange={noop} />
+    </div>
+  )),
+  sheetPart('AppointmentWeekdayTile · 한 주의 날짜', 133, () => (
+    <div className="flex px-4">
+      <AppointmentWeekdayTile weekday={0} weekStart={THIS_WEEK} todayKey="2026-11-28" endsNextDay={false} onChange={noop} />
     </div>
   )),
   sheetPart('AppointmentBossList · 수정', 228, () => <AppointmentBossList bosses={SATURDAY_BOSSES} names={NAMES} faces={FACES} onChange={noop} onAdd={noop} />),
@@ -278,13 +336,23 @@ function FaqOf(): React.JSX.Element | null {
 }
 
 /** 시트 칸의 높이. 시트 높이에 아래 여백 10 을 더한 장면 상자다 */
-const SHEET_HEIGHTS: Readonly<Record<string, number>> = { 상세: 650, 수정: 749, '반복 추가': 570, 추가: 673, '보스 추가': 715 }
+const SHEET_HEIGHTS: Readonly<Record<string, number>> = {
+  상세: 650,
+  수정: 782,
+  '반복 추가': 602,
+  '반복 추가 · 매주 시간 정하기': 602,
+  추가: 673,
+  '보스 추가': 715,
+  '시간 정하기 · 시간 미정': 564,
+  '시간 정하기 · 정함': 482,
+  '파티 수정': 722,
+}
 
 const LAYER_ITEMS: readonly PartItem[] = [
   ...SHEETS.map(([name, props]) => layer(`AppointmentSheet · ${name}`, SHEET_HEIGHTS[name] ?? 749, () => sheet(props))),
   ...NOTICES.map(([name, props, height]) =>
     layer(`AppointmentSheet · NoticeModal · ${name}`, height + 80, () => (
-      <AppointmentNotice notice={props.notice} repeatWeekday={props.repeatWeekday} atSave={props.atSave} onClose={noop} />
+      <AppointmentNotice notice={props.notice} repeatWeekday={props.repeatWeekday} party={props.party} atSave={props.atSave} onClose={noop} />
     )),
   ),
   layer('AppointmentsScreen · FaqSheet', 749, () => <FaqOf />),
@@ -325,11 +393,25 @@ export const page: CanvasPage = {
         themes: TWO_THEMES,
         scenes: [
           partyScene('주간 시간표 펼침', 'top', { timelineExpanded: true }),
+          partyScene('시간 미정 파티 있음', 'top', { undecidedParties: 2 }),
           partyScene('추가 메뉴 열림', 'top', { dialOpen: true }),
           partyScene('스케줄 없음', 'top', { appointments: [] }),
           partyScene('토요일까지 내림', SATURDAY_SCROLL),
           partyScene('보드 보기', 'top', { view: 'board' }),
           partyScene('보드 보기 · 토요일로 넘김', 'top', { view: 'board', boardScrollX: SATURDAY_BOARD_SCROLL }),
+        ],
+      },
+      {
+        kind: 'screens',
+        id: 'party-appointments-party-time',
+        title: '파티 스케줄 · 파티 시간 정하기',
+        themes: TWO_THEMES,
+        scenes: [
+          partyTimeScene('파티 시간 정하기'),
+          partyTimeScene('시간 미정인 파티', sheet({ party: UNDECIDED_PARTY })),
+          partyTimeScene('시간을 정한 파티', sheet({ party: DECIDED_PARTY })),
+          partyTimeScene('파티 수정', sheet({ party: DECIDED_PARTY, initialStep: 'form' })),
+          partyTimeScene('파티 삭제 확인', sheet({ party: DECIDED_PARTY, initialStep: 'form', initialNotice: { kind: 'delete' } })),
         ],
       },
       {
@@ -341,6 +423,7 @@ export const page: CanvasPage = {
           partyScene('스케줄 상세', 'top', {}, sheet({ target: SATURDAY_TARGET })),
           partyScene('스케줄 수정', 'top', {}, sheet({ target: SATURDAY_TARGET, initialStep: 'form' })),
           partyScene('반복 스케줄 추가', 'top', {}, sheet({ repeats: true })),
+          partyScene('반복 스케줄 추가 · 매주 시간 정하기', 'top', {}, sheet({ repeats: true, initialDraft: { timeEachWeek: true } })),
           partyScene('스케줄 추가', 'top', {}, sheet({ initialDraft: ADD_DRAFT })),
           partyScene('보스 추가', 'top', {}, sheet({ target: SATURDAY_TARGET, initialStep: 'bosses' })),
           partyScene('반복 스케줄 삭제 확인', 'top', {}, sheet({ target: SATURDAY_TARGET, initialNotice: { kind: 'delete' } })),

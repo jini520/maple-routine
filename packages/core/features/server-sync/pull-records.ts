@@ -275,6 +275,15 @@ function appointmentBossesOf(bosses: unknown, resolver: NexonIdResolver): Row[] 
   return sortedRows(bosses).map((boss) => ({ bossDifficultyId: boss.bossDifficultyId, ocid: ocidOf(resolver, boss.ocid) }))
 }
 
+function partyOf(row: Row, resolver: NexonIdResolver): Row {
+  return {
+    id: row.id,
+    bosses: appointmentBossesOf(row.bosses, resolver),
+    alarmMinutesBefore: value(row, 'alarmMinutesBefore'),
+    ...(typeof row.memo === 'string' ? { memo: row.memo } : {}),
+  }
+}
+
 function partyAppointmentOf(row: Row, resolver: NexonIdResolver): Row {
   const exceptions: Row = {}
   for (const exception of rowsOf(row.exceptions)) {
@@ -299,6 +308,7 @@ function partyAppointmentOf(row: Row, resolver: NexonIdResolver): Row {
     schedule,
     exceptions,
     ...(typeof row.memo === 'string' ? { memo: row.memo } : {}),
+    ...(typeof row.partyId === 'string' ? { partyId: row.partyId } : {}),
   }
 }
 
@@ -371,6 +381,8 @@ export function pulledRecordOf(table: string, row: Row, resolver: NexonIdResolve
         toDate: text(row, 'toDate'),
       }
     }
+    case 'parties':
+      return { table, id: text(row, 'id'), deleted, item: partyOf(row, resolver) as never }
     case 'partyAppointments':
       return { table, id: text(row, 'id'), deleted, item: partyAppointmentOf(row, resolver) as never }
     case 'bossProfitCalculatorRecords':

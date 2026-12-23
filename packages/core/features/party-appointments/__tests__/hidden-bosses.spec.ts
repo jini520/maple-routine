@@ -3,7 +3,8 @@ import { unmatchedNexonIdOf } from '../../../lib/crypto/nexon-id-hash'
 import type { PartyAppointment, PartyAppointmentBoss } from '../../../types/party-appointment'
 import { NO_HIDDEN_MAPLE_IDS } from '../../maple-id/inactive'
 import { applyEdit, draftFromOccurrence } from '../edit'
-import { hiddenBossesOf, hiddenOcidOf, visibleAppointments, withHiddenBosses } from '../hidden-bosses'
+import { initialDraft } from '../draft'
+import { hiddenBossesOf, hiddenOcidOf, visibleAppointments, visibleParties, withHiddenBosses, withHiddenPartyBosses } from '../hidden-bosses'
 import { occurrencesInWeek } from '../occurrences'
 
 const MAIN = 'ocid-main'
@@ -118,5 +119,16 @@ describe('withHiddenBosses', () => {
 
     expect(next!.exceptions[WEEK]!.bosses).toEqual([boss(MAIN, 'will'), boss(IDLE, 'lucid')])
     expect(next!.bosses).toEqual(raw.bosses)
+  })
+})
+
+describe('매주 시간을 정하는 파티', () => {
+  const mixed = { id: 'p1', bosses: [boss(IDLE), boss(MAIN)], leadMinutes: null }
+
+  it('숨은 보스를 빼고, 보스가 모두 숨은 파티는 뺀다. 고쳐 저장할 때 숨은 보스를 뒤에 되붙인다', () => {
+    expect(visibleParties([mixed, { ...mixed, id: 'p2', bosses: [boss(UNKNOWN)] }], hidden)).toEqual([{ ...mixed, bosses: [boss(MAIN)] }])
+
+    const edited = { ...initialDraft(new Date('2026-10-09T00:00:00Z'), true), bosses: [boss(MAIN, 'lucid')] }
+    expect(withHiddenPartyBosses(edited, mixed, hidden).bosses).toEqual([boss(MAIN, 'lucid'), boss(IDLE)])
   })
 })

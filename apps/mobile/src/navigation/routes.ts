@@ -127,6 +127,11 @@ export interface DropPriceParams {
   periodKey: string
 }
 
+/** 파티 시간 정하기가 여는 리셋 주의 첫날. 파티 스케줄의 버튼이 보고 있는 주를 넘기고, 없으면 이번 주다 */
+export interface PartyTimeParams {
+  weekStart: string
+}
+
 export type RootStackParamList = {
   /**
    * 앱을 열기 전 화면 다섯. 탭과 배타로 그려지고 **한 스택에 함께** 쌓인다. 앞으로 가면 밀고 뒤로 가면 빼서, 기기 뒤로가기와
@@ -148,6 +153,8 @@ export type RootStackParamList = {
   ContentManage: undefined
   DropHistory: undefined
   DropPrice: DropPriceParams | undefined
+  /** 파티 시간 정하기. 파티 스케줄의 ＋ 위 버튼이 연다 */
+  PartyTime: PartyTimeParams | undefined
   /** 거래 내역. 가계부 머리의 `거래 내역` 이 연다 */
   TradeHistory: undefined
   SettingsReleaseNotes: undefined
@@ -305,6 +312,7 @@ export const ROUTE_TABLE: readonly RouteRow[] = [
   // 진짜 화면이다.
   { path: '/today', screen: 'TodayScreen', target: { kind: 'tab', route: 'Today' }, origin: 'rn' },
   { path: '/appointments', screen: 'AppointmentsScreen', target: { kind: 'tab', route: 'Appointments' }, origin: 'rn' },
+  { path: '/appointments/parties', screen: 'PartyTimeScreen', target: { kind: 'push', route: 'PartyTime' }, origin: 'rn' },
   { path: '/cashbook', screen: 'CashbookScreen', target: { kind: 'tab', route: 'Cashbook' }, origin: 'rn' },
   { path: '/cashbook/trades', screen: 'TradeHistoryScreen', target: { kind: 'push', route: 'TradeHistory' }, origin: 'rn' },
   { path: '/stats', screen: 'StatsScreen', target: { kind: 'tab', route: 'Stats' }, origin: 'rn' },

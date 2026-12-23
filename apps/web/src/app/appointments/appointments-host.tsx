@@ -10,7 +10,8 @@ import {
 } from '@maple-routine/core/features/party-appointments/open-request'
 import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
 import { useBossPickerSource } from '@maple-routine/core/features/party-appointments/picker-source'
-import { loadPartyAppointments, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
+import { partyWeekStartOf, undecidedPartyCount } from '@maple-routine/core/features/party-appointments/parties'
+import { loadPartyAppointments, useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { occurrenceKeyOf, weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
 import { accentOccurrences } from '@maple-routine/core/features/party-appointments/upcoming'
 import { usePartyScheduleViewStore } from '@maple-routine/core/features/party-appointments/view-preference'
@@ -21,7 +22,9 @@ import type { PartyAppointment } from '@maple-routine/core/types/party-appointme
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 
 import type { AppointmentCharacter } from '../../components/organisms/AppointmentBossList'
-import { AppointmentModal, type AppointmentModalTarget } from '../../components/organisms/AppointmentModal'
+import { PartyTimeButton } from '../../components/molecules/PartyTimeButton'
+import { AppointmentModal, type AppointmentModalParty, type AppointmentModalTarget } from '../../components/organisms/AppointmentModal'
+import { PartyTimeModal } from '../../components/organisms/PartyTimeModal'
 import { PartyScheduleBody } from '../../components/templates/PartyScheduleBody'
 import { useNowMs } from '../../lib/use-now'
 import { useWebSession } from '../web-shell'
@@ -34,7 +37,7 @@ type OpenModal = PartyAppointmentCreateKind | AppointmentModalTarget
 
 /** 창이 쓰는 약속 목록 · 보스 고르기 원천을 읽어 창에 넘기는 배선. 창이 열린 동안만 붙는다 */
 function AppointmentModalWiring(props: Omit<ComponentProps<typeof AppointmentModal>, 'party' | 'pickerSource'>) {
-  const party = usePartyAppointments()
+  const party = { ...usePartyAppointments(), ...useParties() }
   const pickerSource = useBossPickerSource()
   return <AppointmentModal {...props} party={party} pickerSource={pickerSource} />
 }
@@ -47,9 +50,14 @@ function AppointmentModalWiring(props: Omit<ComponentProps<typeof AppointmentMod
  */
 function AppointmentsContent() {
   const faq = useFaqSheet('appointments')
-  const { appointments, loaded } = usePartyAppointments()
+  const { appointments, stored, loaded } = usePartyAppointments()
+  const { parties } = useParties()
   const { characters } = useBossSchedule()
   const [modal, setModal] = useState<OpenModal | null>(null)
+  /** 파티 시간 정하기 창이 보는 주. 닫혀 있으면 `null` */
+  const [partyWeek, setPartyWeek] = useState<string | null>(null)
+  /** 파티 시간 정하기에서 누른 파티. 그 창이 열린 동안 목록 창은 내려가고, 닫으면 보던 주로 돌아온다 */
+  const [timeTarget, setTimeTarget] = useState<AppointmentModalParty | null>(null)
 
   const nowMs = useNowMs(NOW_TICK_MS)
   const todayKey = getCurrentKstDateKey(new Date(nowMs))
@@ -113,6 +121,9 @@ function AppointmentsContent() {
 
   const periodLabel = formatBossProfitPeriodLabel('weekly', weekStart, new Date(nowMs))
   const jump = thisWeekJumpOf(weekStart, thisWeek)
+  const buttonWeek = partyWeekStartOf(weekStart, todayKey)
+  // 마지막 파티가 사라지면 창을 여는 버튼도 없으므로 창을 닫는다. 숨기기만 하면 다음에 파티를 등록할 때 창이 저절로 열린다.
+  if (partyWeek !== null && parties.length === 0) setPartyWeek(null)
 
   return (
     <>
@@ -137,7 +148,26 @@ function AppointmentsContent() {
         characters={cardCharacters}
         onPressOccurrence={(occurrence) => setModal({ occurrence, weekStart })}
         onCreate={setModal}
+        partyTime={
+          parties.length === 0 ? null : (
+            <PartyTimeButton undecided={undecidedPartyCount(parties, stored, buttonWeek)} onClick={() => setPartyWeek(buttonWeek)} />
+          )
+        }
       />
+      {partyWeek === null || timeTarget !== null ? null : (
+        <PartyTimeModal
+          parties={parties}
+          stored={stored}
+          characters={cardCharacters}
+          weekStart={partyWeek}
+          onChangeWeek={setPartyWeek}
+          onSelect={setTimeTarget}
+          onClose={() => setPartyWeek(null)}
+        />
+      )}
+      {timeTarget === null ? null : (
+        <AppointmentModalWiring timeTarget={timeTarget} characters={cardCharacters} onClose={() => setTimeTarget(null)} />
+      )}
       {modal === null ? null : (
         <AppointmentModalWiring
           target={typeof modal === 'string' ? undefined : modal}

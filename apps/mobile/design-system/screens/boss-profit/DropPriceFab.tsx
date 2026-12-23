@@ -5,11 +5,8 @@
 import type { DropPriceFab as AppDropPriceFab } from '../../../src/app/boss-profit/DropPriceFab'
 import { View } from '../../native'
 import { TagIcon } from '../../parts/atoms/Icon'
-import { Text } from '../../parts/atoms/Text'
-import { Fab, FabAnchor } from '../../parts/molecules/Fab'
+import { Fab, FabAnchor, FabCountBadge } from '../../parts/molecules/Fab'
 import { BottomBarOverlay } from '../../parts/organisms/BottomBar'
-
-const BADGE_MAX_COUNT = 9
 
 function noop(): void {}
 
@@ -29,16 +26,7 @@ export function DropPriceFab(props: Parameters<typeof AppDropPriceFab>[0] & { re
             <TagIcon className="h-6 w-6 text-on-primary" strokeWidth={2.2} aria-hidden />
           </View>
         </Fab>
-        {showsBadge && (
-          <View
-            testID="drop-price-fab-badge"
-            pointerEvents="none"
-            aria-hidden
-            className="absolute right-0 top-0 h-4.5 min-w-[18px] items-center justify-center rounded-full bg-error px-1"
-          >
-            <Text className="text-9 font-bold leading-none text-on-error">{unpriced > BADGE_MAX_COUNT ? `${BADGE_MAX_COUNT}+` : String(unpriced)}</Text>
-          </View>
-        )}
+        <FabCountBadge testID="drop-price-fab-badge" count={unpriced} />
       </FabAnchor>
     </BottomBarOverlay>
   )

@@ -25,13 +25,14 @@ import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use
 import { agendaDays, thisWeekJumpOf } from '@maple-routine/core/features/party-appointments/agenda'
 import { findNotifiedOccurrence, usePartyAppointmentOpenStore } from '@maple-routine/core/features/party-appointments/open-request'
 import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
-import { loadPartyAppointments, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
+import { partyWeekStartOf } from '@maple-routine/core/features/party-appointments/parties'
+import { loadPartyAppointments, useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { occurrenceKeyOf, weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
 import { accentOccurrences } from '@maple-routine/core/features/party-appointments/upcoming'
 import { usePartyScheduleViewStore, type PartyScheduleView } from '@maple-routine/core/features/party-appointments/view-preference'
 import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { resetWeekStartOf, shiftDateKey } from '@maple-routine/core/lib/calendar'
-import { FAB_SPACE_PX } from '../../lib/fab-metrics'
+import { FAB_SPACE_PX, FAB_STACK_PX } from '../../lib/fab-metrics'
 import { useTopSafeAreaPx } from '../../lib/safe-area'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { tapFeedback } from '@maple-routine/core/native/haptics'
@@ -39,6 +40,7 @@ import { AppointmentAgenda } from './AppointmentAgenda'
 import { AppointmentBoard } from './AppointmentBoard'
 import { AppointmentSheet, type AppointmentSheetTarget } from './AppointmentSheet'
 import { cardScrollY } from './card-scroll-target'
+import { PartyTimeFab } from './PartyTimeFab'
 import { ScheduleTimeline } from './ScheduleTimeline'
 
 /** 지난 약속을 가르는 시계가 한 번씩 도는 간격 */
@@ -56,6 +58,7 @@ const SCROLL_TOP_GAP = 12
 export function AppointmentsScreen(): React.JSX.Element {
   const faq = useFaqSheet('appointments')
   const { appointments } = usePartyAppointments()
+  const { parties } = useParties()
   const { characters } = useBossSchedule()
   /** 열린 시트. `add` 는 추가, 회차면 그 상세 */
   // 추가는 ＋ 에서 고른 항목(`once` · `weekly`), 상세는 누른 회차다.
@@ -203,10 +206,10 @@ export function AppointmentsScreen(): React.JSX.Element {
           </PageHeader>
         }
       >
-        {/* 바닥 여백은 떠 있는 ＋ 의 몫이다. 하단바의 몫은 `ScreenScroll` 이 남긴다. */}
+        {/* 바닥 여백은 떠 있는 ＋ 와 그 위 파티 버튼의 몫이다. 하단바의 몫은 `ScreenScroll` 이 남긴다. */}
         <View
           className="gap-1"
-          style={{ paddingBottom: FAB_SPACE_PX }}
+          style={{ paddingBottom: FAB_SPACE_PX + (parties.length > 0 ? FAB_STACK_PX : 0) }}
           onLayout={(event) => (listY.current.content = event.nativeEvent.layout.y)}
         >
           {/* 미래 주로도 갈 수 있어서 이번 주로 돌아오는 겹화살표가 양쪽에 있다. 쓸 수 없는 쪽은 흐리게 막힌다. */}
@@ -254,6 +257,7 @@ export function AppointmentsScreen(): React.JSX.Element {
       {/* 매주 반복이 위, ＋ 에 가까운 아래가 한 번만이다. */}
       <SpeedDial
         label="스케줄 추가"
+        beneath={<PartyTimeFab weekStart={partyWeekStartOf(weekStart, todayKey)} />}
         actions={[
           {
             key: 'weekly',

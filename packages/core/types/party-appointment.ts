@@ -38,6 +38,8 @@ export interface PartyAppointment {
   exceptions: Record<string, PartyAppointmentException>
   /** 메모. 없으면 칸째 없다. 반복 약속의 모든 주가 같은 메모를 보여 주므로 주별 예외에는 두지 않는다 */
   memo?: string
+  /** 매주 시간을 정하는 파티에서 정한 주면 그 파티의 id. 이음을 끊은 스케줄은 `null` 이고, 서버에 올라가 그 칸을 비운다 */
+  partyId?: string | null
 }
 
 /** 한 주에 펼친 약속 하나 */

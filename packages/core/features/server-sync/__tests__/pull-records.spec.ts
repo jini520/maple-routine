@@ -292,6 +292,17 @@ describe('Preferences 기록은 올리기의 원본 꼴로 돌아온다', () => 
     expect(pulledRecordOf('partyAppointments', server, resolver)).toEqual({ table: 'partyAppointments', id: 'appointment-2', deleted: false, item })
   })
 
+  it('파티와 파티를 가리키는 약속을 되돌리고, 서버가 비운 partyId 는 칸이 없다', async () => {
+    const bosses = [{ bossDifficultyId: 'd1', ocid: OCID }]
+    const party = { id: 'party-1', bosses, alarmMinutesBefore: null, memo: '메모' }
+    expect(pulledRecordOf('parties', await serverRowOf('parties', 'party-1', party), resolver)).toEqual({ table: 'parties', id: 'party-1', deleted: false, item: party })
+
+    const once = { id: 'a', bosses, time: '21:00', durationMinutes: 60, alarmMinutesBefore: null, schedule: { type: 'once', date: '2026-11-21' }, exceptions: {} }
+    const server = await serverRowOf('partyAppointments', 'a', { ...once, partyId: 'party-1' })
+    expect(pulledRecordOf('partyAppointments', server, resolver)).toMatchObject({ item: { ...once, partyId: 'party-1' } })
+    expect(pulledRecordOf('partyAppointments', { ...server, partyId: null }, resolver)).toStrictEqual({ table: 'partyAppointments', id: 'a', deleted: false, item: once })
+  })
+
   it('계산기 기록은 캐릭터 차례와 보스 분배를 되돌린다', async () => {
     const item = {
       id: 'calc-1',

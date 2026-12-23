@@ -110,6 +110,8 @@ function setup(
     markUnmatchedCleared: jest.fn(async () => {
       cleared = true
     }),
+    isPartiesRepulled: jest.fn(async () => true),
+    markPartiesRepulled: jest.fn(async () => undefined),
   }
   return { deps, events, sent, current: () => cursors, skipped: () => skipped }
 }
@@ -123,6 +125,21 @@ it('신원이 없으면 받지 않는다', async () => {
   expect(deps.pull).not.toHaveBeenCalled()
   // 처음 동기화는 끝까지 받았을 때만 올린다. 신원이 없어 받지 않은 것을 끝까지 받은 것으로 읽으면 받기 없이 올린다.
   expect(summary.finished).toBe(false)
+})
+
+// 파티 표를 모르던 버전은 그 줄을 버리면서 번호는 올렸다. 지우지 않으면 다른 기기에서 먼저 등록한 파티가 오지 않는다.
+it('파티 표를 처음 아는 받기는 사람의 번호만 비우고 한 번만 그렇게 한다', async () => {
+  const stored = { nexonAccount: { id: 'account-1', changeSeq: 3 }, mapleIds: { [MAPLE_HASH]: 5 } }
+  const { deps, sent } = setup([answered(response()), answered(response())], stored)
+  ;(deps.isPartiesRepulled as jest.Mock).mockResolvedValueOnce(false)
+
+  await pullServerSync({}, deps)
+
+  expect(sent[0]).toEqual({ nexonAccount: null, mapleIds: { [MAPLE_HASH]: 5 } })
+  expect(deps.markPartiesRepulled).toHaveBeenCalledTimes(1)
+
+  await pullServerSync({}, deps)
+  expect(deps.markPartiesRepulled).toHaveBeenCalledTimes(1)
 })
 
 it('기억한 번호를 보내고, 받은 줄을 표 차례로 다 넣은 뒤에 응답의 번호를 적는다', async () => {

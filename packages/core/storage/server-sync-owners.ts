@@ -35,6 +35,7 @@ const PERSON_TABLES: ReadonlySet<ServerSyncTable> = new Set([
   'trackedCharacters',
   'accountSettings',
   'bottomBarSubPageOrders',
+  'parties',
   'partyAppointments',
   'bossProfitCalculatorRecords',
 ])
