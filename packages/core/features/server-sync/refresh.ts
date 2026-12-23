@@ -84,6 +84,7 @@ export function refreshAfterServerSync(tables: ReadonlySet<ServerSyncTable>): vo
     void useDataStartDateStore.getState().restoreFromStorage().catch(ignore)
   }
   if (has('accountSettings', 'bottomBarSubPageOrders')) void useBarOrderStore.getState().restoreFromStorage().catch(ignore)
+  if (has('parties')) void queryClient.invalidateQueries({ queryKey: queryKeys.parties() })
   if (has('partyAppointments')) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.partyAppointments() })
     void requestNotificationReconcile().catch(ignore)

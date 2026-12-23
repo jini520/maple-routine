@@ -23,6 +23,7 @@ import { setFigureMotions } from '../figure-motions'
 import { moveManualTrackedContentToOcid, setManualTrackedContent } from '../manual-tracked-content'
 import { setMapleIdNames } from '../maple-id-names'
 import { setMvpBulkApplyAsked, setMvpLastCheckedWeek, setMvpWeeklyCheckOff } from '../mvp-grade-prefs'
+import { setParties } from '../parties'
 import { setPartyAppointments } from '../party-appointments'
 import { __resetStoragePortsForTest, setSqlitePort } from '../ports'
 import { setQuickLinks } from '../quick-links'
@@ -236,6 +237,18 @@ describe('id 가 있는 항목', () => {
     clearQueue()
     await setPartyAppointments([{ ...APPOINTMENT, timeKst: '22:00' }])
     expect(queue()).toEqual([['partyAppointments', APPOINTMENT.id]])
+  })
+
+  it('파티는 바뀐 파티의 id 를 넣는다', async () => {
+    const party = { id: '33333333-3333-4333-8333-333333333333', bosses: APPOINTMENT.bosses, leadMinutes: null }
+    await setParties([party])
+    expect(queue()).toEqual([['parties', party.id]])
+
+    clearQueue()
+    await setParties([party])
+    expect(queue()).toEqual([])
+    await setParties([])
+    expect(queue()).toEqual([['parties', party.id]])
   })
 
   it('계산기 기록은 바뀐 기록의 id 를 넣는다', async () => {

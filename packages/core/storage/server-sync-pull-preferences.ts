@@ -18,6 +18,7 @@ import {
   worldSharedProgressKey,
 } from './keys'
 import type { StoredCalculatorRecord } from './boss-profit-calculator-records'
+import type { StoredParty } from './parties'
 import type { StoredPartyAppointment } from './party-appointments'
 import { preferences } from './ports'
 import { isServerSyncQueued, preferenceRecordIdOf, removeServerSync, serverSyncQueuedAt } from './server-sync-queue'
@@ -25,6 +26,7 @@ import { readStoredSharedProgress, writeSharedProgressLedgers, type StoredShared
 
 /** 받은 Preferences 기록 하나. 칸 이름은 그 키에 저장하는 꼴이다. */
 export type PulledPreferenceRecord =
+  | { table: 'parties'; id: string; deleted: boolean; item: StoredParty }
   | { table: 'partyAppointments'; id: string; deleted: boolean; item: StoredPartyAppointment }
   | { table: 'bossProfitCalculatorRecords'; id: string; deleted: boolean; item: StoredCalculatorRecord }
   | { table: 'manualTrackedItems'; deleted: boolean; ocid: string; type: string; targetId: string }
@@ -268,7 +270,7 @@ async function deviceOnlyTrackedOf(received: readonly Pulled<'trackedCharacters'
  *
  * 처음 동기화의 받기(`firstQueuedAt`)는 id 가 없는 항목과 설정 칸에서 먼저 올린 기기의 값, 곧 서버 값을 남긴다. 처음 올리기의 대기
  * 줄이 있어도 서버 값을 적고 그 대기 줄을 뺀다. 그 뒤에 들어간 대기 줄은 사용자가 친 값이라 둔다. 수동 추적 보스는 캐릭터 · 보스를
- * 같은 항목으로 보아, 서버의 난이도와 다른 처음 올리기의 기기 난이도를 버린다. 약속과 계산기 기록은 기기의 uuid 가 줄 id 라 둘 다
+ * 같은 항목으로 보아, 서버의 난이도와 다른 처음 올리기의 기기 난이도를 버린다. 파티 · 약속 · 계산기 기록은 기기의 uuid 가 줄 id 라 모두
  * 남아 평소 규칙 그대로다.
  */
 export async function applyPulledPreferenceRecords(
@@ -293,7 +295,8 @@ export async function applyPulledPreferenceRecords(
       }
       continue
     }
-    const hasRecordId = record.table === 'partyAppointments' || record.table === 'bossProfitCalculatorRecords'
+    const hasRecordId =
+      record.table === 'parties' || record.table === 'partyAppointments' || record.table === 'bossProfitCalculatorRecords'
     if (await takes(recordIdOf(record), !hasRecordId)) kept.push(record)
   }
   const of = <T extends PulledPreferenceRecord['table']>(table: T): Pulled<T>[] =>
@@ -312,6 +315,7 @@ export async function applyPulledPreferenceRecords(
       : await firstUploadOtherDifficultiesOf(of('manualTrackedItems'), options.firstQueuedAt)
   replaced.push(...otherDifficulties.recordIds)
 
+  await applyListItems(STORAGE_KEYS.parties, of('parties'))
   await applyListItems(STORAGE_KEYS.partyAppointments, of('partyAppointments'))
   await applyListItems(STORAGE_KEYS.bossProfitCalculatorRecords, of('bossProfitCalculatorRecords'))
   await applyManualTrackedItems([...otherDifficulties.records, ...of('manualTrackedItems')])
@@ -334,6 +338,7 @@ export async function applyPulledPreferenceRecords(
 /** 대기 줄 id. 올리기가 넣는 것과 같은 값이다. */
 function recordIdOf(record: Exclude<PulledPreferenceRecord, { table: 'accountSettings' }>): string {
   switch (record.table) {
+    case 'parties':
     case 'partyAppointments':
     case 'bossProfitCalculatorRecords':
       return record.id
@@ -418,7 +423,7 @@ export async function clearServerSyncOwnerPreferences(owners: {
   await writeJson(trackedCharactersKey(), tracked)
   const representative = await preferences.get(representativeCharacterKey())
   if (representative !== null && !tracked.includes(representative)) await preferences.remove(representativeCharacterKey())
-  for (const key of [STORAGE_KEYS.partyAppointments, STORAGE_KEYS.bossProfitCalculatorRecords]) {
+  for (const key of [STORAGE_KEYS.parties, STORAGE_KEYS.partyAppointments, STORAGE_KEYS.bossProfitCalculatorRecords]) {
     const left: unknown[] = []
     for (const item of await readList(key)) {
       if (isRow(item) && typeof item.id === 'string' && (await keepsId(item.id))) left.push(item)

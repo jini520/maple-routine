@@ -60,3 +60,12 @@ export async function isServerSyncUnmatchedCleared(): Promise<boolean> {
 export async function markServerSyncUnmatchedCleared(): Promise<void> {
   await preferences.set(STORAGE_KEYS.serverSyncUnmatchedCleared, '1')
 }
+
+/** 파티 표를 모르던 버전이 버린 줄을 다시 받으려고 사람의 번호를 한 번 비웠나. */
+export async function isServerSyncPartiesRepulled(): Promise<boolean> {
+  return (await preferences.get(STORAGE_KEYS.serverSyncPartiesRepulled)) !== null
+}
+
+export async function markServerSyncPartiesRepulled(): Promise<void> {
+  await preferences.set(STORAGE_KEYS.serverSyncPartiesRepulled, '1')
+}

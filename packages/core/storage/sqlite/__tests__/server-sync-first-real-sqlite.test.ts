@@ -49,6 +49,7 @@ afterEach(async () => {
 
 const AT = '2026-11-23T00:00:00.000Z'
 const APPOINTMENT_ID = '11111111-1111-4111-8111-111111111111'
+const PARTY_ID = '44444444-4444-4444-8444-444444444444'
 
 /** 대기 표의 줄. 넣은 차례(rowid)대로다. */
 function queue(): [string, string][] {
@@ -195,6 +196,7 @@ describe('Preferences 기록', () => {
     })
     // 옛 설치본의 약속 id 는 uuid 가 아니다. 읽을 때 uuid 로 바뀌고, 서버 줄 id 는 uuid 라 그대로 올리면 거절만 받는다.
     await prefs.set('partyAppointments', JSON.stringify([appointment(APPOINTMENT_ID), appointment('1700000000000-abc')]))
+    await prefs.set('parties', JSON.stringify([{ id: PARTY_ID, bosses: [], alarmMinutesBefore: null }]))
     await prefs.set('bossProfitCalculatorRecords', JSON.stringify([{ id: 'calc-1', savedAt: AT, characters: [] }]))
     await prefs.set('manualTrackedContent:ocid-1', JSON.stringify([{ type: 'weekly', targetId: dojo }]))
     await prefs.set('worldSharedProgress:maple-1:world-1', JSON.stringify({ c1: entry }))
@@ -208,8 +210,11 @@ describe('Preferences 기록', () => {
     await enqueueAllServerSyncRecords()
 
     const ids = queue().map(([, id]) => id)
+    // 약속이 가리키는 파티 줄이 서버에 먼저 있어야 이음이 남는다.
+    expect(ids.indexOf(PARTY_ID)).toBeLessThan(ids.indexOf(APPOINTMENT_ID))
     expect(ids.sort()).toEqual(
       [
+        PARTY_ID,
         APPOINTMENT_ID,
         'calc-1',
         preferenceRecordIdOf('manualTrackedItems', ['ocid-1', 'weekly', dojo]),

@@ -16,7 +16,7 @@ import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-cl
 import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
 
 import type { OccurrenceCharacterInfo } from '../../../src/app/party-appointments/occurrence-characters'
-import { FAB_SPACE_PX } from '../../../src/lib/fab-metrics'
+import { FAB_SPACE_PX, FAB_STACK_PX } from '../../../src/lib/fab-metrics'
 import { useSceneNow } from '../../clock'
 import { View } from '../../native'
 import { CalendarPlusIcon, RepeatIcon } from '../../parts/atoms/Icon'
@@ -29,6 +29,7 @@ import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader
 import { ScreenScroll } from '../../parts/templates/ScreenScroll'
 import { AppointmentAgenda } from './AppointmentAgenda'
 import { AppointmentBoard } from './AppointmentBoard'
+import { PartyTimeFab } from './PartyTimeFab'
 import { ScheduleTimeline } from './ScheduleTimeline'
 
 const VIEWS: readonly PartyScheduleView[] = ['list', 'board']
@@ -55,6 +56,8 @@ export function AppointmentsScreen(props: {
   dialOpen?: boolean
   /** 보드를 손으로 가로로 굴린 거리. 주지 않으면 앱처럼 오늘 열에서 연다 */
   boardScrollX?: number
+  /** 그 주에 시간을 정하지 않은 파티 수. 주지 않으면 등록한 파티가 없어 파티 시간 정하기 버튼이 없는 장면이다 */
+  undecidedParties?: number
 }): React.JSX.Element {
   const faq = useFaqSheet('appointments')
   const nowMs = useSceneNow()
@@ -83,8 +86,8 @@ export function AppointmentsScreen(props: {
           </PageHeader>
         }
       >
-        {/* 바닥 여백은 떠 있는 ＋ 의 몫이다. 하단바의 몫은 `ScreenScroll` 이 남긴다 */}
-        <View className="gap-1" style={{ paddingBottom: FAB_SPACE_PX }}>
+        {/* 바닥 여백은 떠 있는 ＋ 와 그 위 파티 버튼의 몫이다. 하단바의 몫은 `ScreenScroll` 이 남긴다 */}
+        <View className="gap-1" style={{ paddingBottom: FAB_SPACE_PX + (props.undecidedParties === undefined ? 0 : FAB_STACK_PX) }}>
           <View className="px-4">
             <PeriodStepper
               primary={periodLabel.primary}
@@ -125,6 +128,7 @@ export function AppointmentsScreen(props: {
       <SpeedDial
         label="스케줄 추가"
         initialOpen={props.dialOpen}
+        beneath={props.undecidedParties === undefined ? null : <PartyTimeFab undecided={props.undecidedParties} />}
         actions={[
           { key: 'weekly', label: '매주 반복', description: '고정 파티 등록', Icon: RepeatIcon, onSelect: noop },
           { key: 'once', label: '한 번만', description: '일회성 파티 등록', Icon: CalendarPlusIcon, onSelect: noop },

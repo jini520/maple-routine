@@ -2,12 +2,13 @@ jest.mock('../../../storage/party-appointments', () => ({
   getPartyAppointments: jest.fn(async () => []),
   setPartyAppointments: jest.fn(async () => undefined),
 }))
+jest.mock('../../../storage/parties', () => ({ getParties: jest.fn(async () => []), setParties: jest.fn(async () => undefined) }))
 jest.mock('../../local-notifications/run', () => ({ requestNotificationReconcile: jest.fn(async () => undefined) }))
 
 import type { PartyAppointment } from '../../../types/party-appointment'
 import { queryClient } from '../../query/client'
 import { queryKeys } from '../../query/keys'
-import { loadPartyAppointments, savePartyAppointments } from '../query'
+import { loadPartyAppointments, savePartyAppointments, savePartySchedule } from '../query'
 
 const { getPartyAppointments: getMock, setPartyAppointments: setMock } = jest.requireMock(
   '../../../storage/party-appointments',
@@ -38,6 +39,32 @@ it('저장이 캐시를 덮고 알림 재조정을 부른다. 저장이 먼저�
   await savePartyAppointments([ONE])
 
   expect(order).toEqual(['set', 'reconcile'])
+  expect(queryClient.getQueryData(queryKeys.partyAppointments())).toEqual([ONE])
+})
+
+// 서버가 약속을 받을 때 가리키는 파티 줄이 이미 있어야 이음이 남는다. 대기 표는 넣은 차례로 올라간다.
+it('파티와 약속을 함께 저장하면 파티를 먼저 적고 두 캐시를 덮는다', async () => {
+  const order: string[] = []
+  const { setParties } = jest.requireMock('../../../storage/parties') as { setParties: jest.Mock }
+  setParties.mockImplementation(async () => void order.push('parties'))
+  setMock.mockImplementation(async () => void order.push('appointments'))
+  const party = { id: 'p1', bosses: ONE.bosses, leadMinutes: null }
+
+  await savePartySchedule({ parties: [party], appointments: [ONE] })
+
+  expect(order).toEqual(['parties', 'appointments'])
+  expect(queryClient.getQueryData(queryKeys.parties())).toEqual([party])
+  expect(queryClient.getQueryData(queryKeys.partyAppointments())).toEqual([ONE])
+})
+
+it('읽은 그대로의 파티 배열이면 파티를 다시 적지 않는다', async () => {
+  const { setParties } = jest.requireMock('../../../storage/parties') as { setParties: jest.Mock }
+  const parties = [{ id: 'p1', bosses: ONE.bosses, leadMinutes: null }]
+  queryClient.setQueryData(queryKeys.parties(), parties)
+
+  await savePartySchedule({ parties, appointments: [ONE] })
+
+  expect(setParties).not.toHaveBeenCalled()
   expect(queryClient.getQueryData(queryKeys.partyAppointments())).toEqual([ONE])
 })
 

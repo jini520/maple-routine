@@ -19,6 +19,7 @@ import { moveLastEpicDungeonRewardsToOcid } from '../../storage/last-epic-dungeo
 import { moveLastHuntToOcid } from '../../storage/last-hunts'
 import { moveFigureMotionToOcid } from '../../storage/figure-motions'
 import { moveManualTrackedContentToOcid } from '../../storage/manual-tracked-content'
+import { movePartiesToOcid } from '../../storage/parties'
 import { movePartyAppointmentsToOcid } from '../../storage/party-appointments'
 import { moveRememberedLevelsToOcid } from '../../storage/remembered-levels'
 import { moveSpendRecordsToOcid } from '../../storage/spend'
@@ -52,6 +53,9 @@ async function moveLink(fromOcid: string, toOcid: string): Promise<number> {
   await moveLastEpicDungeonRewardsToOcid(fromOcid, toOcid).catch(ignore)
   await moveFigureMotionToOcid(fromOcid, toOcid).catch(ignore)
   await moveCalculatorRecords(fromOcid, toOcid).catch(ignore)
+  if (await movePartiesToOcid(fromOcid, toOcid).catch(() => false)) {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.parties() })
+  }
   if (await movePartyAppointmentsToOcid(fromOcid, toOcid).catch(() => false)) {
     // 약속 화면은 캐시만 그린다. 낡은 캐시를 다시 저장하면 옮긴 ocid 가 옛 ocid 로 돌아간다.
     void queryClient.invalidateQueries({ queryKey: queryKeys.partyAppointments() })

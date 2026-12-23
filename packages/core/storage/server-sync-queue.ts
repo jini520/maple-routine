@@ -34,6 +34,7 @@ export const SERVER_SYNC_TABLES = [
   'representativeCharacterMotions',
   'accountSettings',
   'bottomBarSubPageOrders',
+  'parties',
   'partyAppointments',
   'bossProfitCalculatorRecords',
 ] as const

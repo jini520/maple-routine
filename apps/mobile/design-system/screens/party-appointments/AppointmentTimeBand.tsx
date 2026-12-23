@@ -55,16 +55,18 @@ function DateText(props: { dateKey: string; toDateKey?: string } & ValueTone): R
   )
 }
 
-function Tile(props: ValueTone & { label: string; name: string; icon: typeof CalendarIcon; children: React.ReactNode }): React.JSX.Element {
+function Tile(
+  props: ValueTone & { label: string; name: string; icon: typeof CalendarIcon; disabled: boolean; iconMuted: boolean; children: React.ReactNode },
+): React.JSX.Element {
   return (
     <Pressable
       role="button"
       aria-label={props.name}
-      disabled={props.readOnly}
+      disabled={props.readOnly || props.disabled}
       onPress={() => undefined}
       className="flex-1 flex-row items-center gap-2.5 rounded-xl bg-surface px-3 py-2.5"
     >
-      <IconBadge icon={props.icon} size={32} tone={props.muted ? 'muted' : 'primary'} />
+      <IconBadge icon={props.icon} size={32} tone={props.iconMuted ? 'muted' : 'primary'} />
       <View className="shrink">
         <Text className="text-xs text-text-muted">{props.label}</Text>
         <View className="flex-row items-center gap-0.5">
@@ -81,29 +83,40 @@ export function AppointmentTimeBand(props: AppointmentTimeBandProps): React.JSX.
   const endsNextDay = props.endMinutes < props.startMinutes
   const readOnly = props.readOnly === true
   const muted = props.muted === true
-  const startTone: ValueTone = { invalid: false, muted, readOnly }
-  const endTone: ValueTone = { invalid: props.endInvalid, muted, readOnly }
+  const disabled = props.disabled === true
+  const startUndecided = props.undecided?.start === true
+  const dateTone: ValueTone = { invalid: false, muted, readOnly }
+  const startTone: ValueTone = { ...dateTone, muted: muted || startUndecided }
+  const endTone: ValueTone = { ...startTone, invalid: props.endInvalid && !startUndecided }
 
   return (
-    <View className="gap-2 px-4">
+    <View pointerEvents={disabled ? 'none' : undefined} className={`gap-2 px-4 ${disabled ? 'opacity-40' : ''}`}>
       <View className="flex-row">
         {props.onChangeWeekday !== undefined ? (
-          <AppointmentWeekdayTile weekday={weekdayOf(props.startDateKey)} endsNextDay={endsNextDay} onChange={props.onChangeWeekday} />
+          <AppointmentWeekdayTile
+            weekday={weekdayOf(props.startDateKey)}
+            endsNextDay={endsNextDay && !startUndecided}
+            undecided={props.undecided?.day}
+            weekStart={props.weekStart}
+            todayKey={props.todayKey}
+            disabled={disabled}
+            onChange={props.onChangeWeekday}
+          />
         ) : (
-          <Tile {...startTone} label="날짜" name="날짜 고르기" icon={CalendarIcon}>
-            <DateText dateKey={props.startDateKey} toDateKey={endsNextDay ? nextDateKey : undefined} {...startTone} />
+          <Tile {...dateTone} iconMuted={muted} disabled={disabled} label="날짜" name="날짜 고르기" icon={CalendarIcon}>
+            <DateText dateKey={props.startDateKey} toDateKey={endsNextDay ? nextDateKey : undefined} {...dateTone} />
           </Tile>
         )}
       </View>
       <View className="flex-row gap-2">
-        <Tile {...startTone} label="시작" name="시작 시각 고르기" icon={ClockIcon}>
+        <Tile {...startTone} iconMuted={muted} disabled={disabled} label="시작" name="시작 시각 고르기" icon={ClockIcon}>
           <Text className={`text-sm font-semibold ${valueColor(startTone)}`} style={TABULAR_NUMS}>
-            {formatClock(props.startMinutes)}
+            {startUndecided ? '미정' : formatClock(props.startMinutes)}
           </Text>
         </Tile>
-        <Tile {...endTone} label="종료" name="종료 시각 고르기" icon={FlagIcon}>
+        <Tile {...endTone} iconMuted={muted} disabled={disabled || startUndecided} label="종료" name="종료 시각 고르기" icon={FlagIcon}>
           <Text className={`text-sm font-semibold ${valueColor(endTone)}`} style={TABULAR_NUMS}>
-            {formatClock(props.endMinutes)}
+            {startUndecided ? '미정' : formatClock(props.endMinutes)}
           </Text>
         </Tile>
       </View>

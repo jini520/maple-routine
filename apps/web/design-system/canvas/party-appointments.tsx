@@ -15,11 +15,14 @@ import { accentOccurrences } from '@maple-routine/core/features/party-appointmen
 import type { PartyScheduleView } from '@maple-routine/core/features/party-appointments/view-preference'
 import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { supportedDifficultiesOf } from '@maple-routine/core/lib/boss/bosses'
+import type { Party } from '@maple-routine/core/types/party'
 import type { PartyAppointment, PartyAppointmentBoss, PartyAppointmentOccurrence } from '@maple-routine/core/types/party-appointment'
 import type { ReactNode } from 'react'
 
 import type { AppointmentCharacter } from '../../src/components/organisms/AppointmentBossList'
-import { AppointmentModal } from '../../src/components/organisms/AppointmentModal'
+import { PartyTimeButton } from '../../src/components/molecules/PartyTimeButton'
+import { AppointmentModal, type AppointmentModalParty } from '../../src/components/organisms/AppointmentModal'
+import { PartyTimeModal } from '../../src/components/organisms/PartyTimeModal'
 import { PartyScheduleBody, type PartyWeekStepper } from '../../src/components/templates/PartyScheduleBody'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { ADELE, CHEONGMYO, DEMO_CHARACTERS, JINGYEOK_CANNON, KANG_EUNHO, SENA, TAYO, type DemoCharacter } from '../demo'
@@ -88,8 +91,36 @@ const APPOINTMENTS: PartyAppointment[] = [
   weekly('2f0c6a1e-7b3d-4e58-9a10-0d3e5c7b9a18', 3, '20:00', 150, 10, [boss(TAYO, 'chosen_seren', 'extreme')], '세렌 연습'),
 ]
 
-/** 배선이 창에 넘기는 약속 목록. 데모에는 숨길 캐릭터가 없다 */
-const PARTY = { appointments: APPOINTMENTS, stored: APPOINTMENTS, hidden: () => false }
+/** 매주 시간을 정하는 파티 넷. 둘은 이번 주 시간을 정했고 둘은 시간 미정이다 */
+const PARTIES: Party[] = [
+  { id: '7a1d2c3e-5f60-4b71-8c82-9d93ae04bf01', bosses: [boss(TAYO, 'chosen_seren', 'extreme')], leadMinutes: 10, memo: '세렌 연습' },
+  { id: '7a1d2c3e-5f60-4b71-8c82-9d93ae04bf02', bosses: [boss(CHEONGMYO, 'kaling', 'extreme'), boss(CHEONGMYO, 'bellona', 'hard')], leadMinutes: 30 },
+  { id: '7a1d2c3e-5f60-4b71-8c82-9d93ae04bf03', bosses: [boss(SENA, 'limbo', 'extreme')], leadMinutes: 30 },
+  { id: '7a1d2c3e-5f60-4b71-8c82-9d93ae04bf04', bosses: [boss(JINGYEOK_CANNON, 'first_adversary', 'extreme')], leadMinutes: 10 },
+]
+
+/** 파티에서 정한 이번 주의 스케줄 */
+function decided(id: string, party: Party, dateKey: string, time: string, minutes: number): PartyAppointment {
+  return {
+    id,
+    bosses: party.bosses,
+    timeKst: time,
+    durationMinutes: minutes,
+    leadMinutes: party.leadMinutes,
+    schedule: { type: 'once', dateKey },
+    exceptions: {},
+    partyId: party.id,
+  }
+}
+const DECIDED: readonly PartyAppointment[] = [
+  decided('2f0c6a1e-7b3d-4e58-9a10-0d3e5c7b9a31', PARTIES[2]!, '2026-11-29', '18:00', 150),
+  decided('2f0c6a1e-7b3d-4e58-9a10-0d3e5c7b9a32', PARTIES[3]!, '2026-11-30', '19:30', 120),
+]
+const UNDECIDED_PARTY = { party: PARTIES[0]!, occurrence: null, weekStart: THIS_WEEK }
+const DECIDED_PARTY = { party: PARTIES[2]!, occurrence: occurrencesInWeek(DECIDED, THIS_WEEK)[0]!, weekStart: THIS_WEEK }
+
+/** 배선이 창에 넘기는 약속과 파티 목록. 데모에는 숨길 캐릭터가 없다 */
+const PARTY = { appointments: APPOINTMENTS, stored: APPOINTMENTS, hidden: () => false, parties: PARTIES, storedParties: PARTIES }
 
 /** 배선(`appointments-host.tsx`)이 스케줄러 캐릭터에서 만드는 `ocid → 이름 · 얼굴 · 월드` */
 const CHARACTERS: ReadonlyMap<string, AppointmentCharacter> = new Map(
@@ -161,7 +192,17 @@ const PICKER: BossPickerSource = {
 }
 
 /** 파티 스케줄 페이지 한 장. `children` 은 배선처럼 본문 뒤에 띄우는 창이다 */
-function PartyPage({ theme, view, children }: { readonly theme: WebTheme; readonly view: PartyScheduleView; readonly children?: ReactNode }): React.JSX.Element {
+function PartyPage({
+  theme,
+  view,
+  partyTime,
+  children,
+}: {
+  readonly theme: WebTheme
+  readonly view: PartyScheduleView
+  readonly partyTime?: ReactNode
+  readonly children?: ReactNode
+}): React.JSX.Element {
   const faq = useFaqSheet('appointments')
   return (
     <WebPage pathname="/appointments" theme={theme}>
@@ -177,6 +218,7 @@ function PartyPage({ theme, view, children }: { readonly theme: WebTheme; readon
         characters={CHARACTERS}
         onPressOccurrence={noop}
         onCreate={noop}
+        partyTime={partyTime}
       />
       {children}
     </WebPage>
@@ -184,22 +226,38 @@ function PartyPage({ theme, view, children }: { readonly theme: WebTheme; readon
 }
 
 /** 파티 스케줄 창. 배선이 넘기는 약속 목록 · 보스 고르기 원천을 데모 값으로 넣는다 */
-function Modal({ target, repeats, draft }: { readonly target?: typeof FRIDAY_TARGET; readonly repeats?: boolean; readonly draft?: Partial<AppointmentDraft> }) {
-  return <AppointmentModal target={target} repeats={repeats} initialDraft={draft} party={PARTY} pickerSource={PICKER} characters={CHARACTERS} onClose={noop} />
+function Modal({
+  target,
+  timeTarget,
+  repeats,
+  draft,
+}: {
+  readonly target?: typeof FRIDAY_TARGET
+  readonly timeTarget?: AppointmentModalParty
+  readonly repeats?: boolean
+  readonly draft?: Partial<AppointmentDraft>
+}) {
+  return <AppointmentModal target={target} timeTarget={timeTarget} repeats={repeats} initialDraft={draft} party={PARTY} pickerSource={PICKER} characters={CHARACTERS} onClose={noop} />
+}
+
+/** 파티 시간 정하기 창 */
+function PartyList() {
+  return <PartyTimeModal parties={PARTIES} stored={DECIDED} characters={CHARACTERS} weekStart={THIS_WEEK} onChangeWeek={noop} onSelect={noop} onClose={noop} />
 }
 
 /**
  * 화면 한 장으로 자른 목록 위에 창이나 팝오버를 띄운 장면
  * @param names 그린 뒤 차례로 누를 단추
+ * @param partyTime 제목 줄의 시간 미정 버튼. 등록한 파티가 있는 장면만 준다
  */
-function overList(name: string, layer: ReactNode, names?: readonly string[]): Scene {
+function overList(name: string, layer: ReactNode, names?: readonly string[], partyTime?: ReactNode): Scene {
   return {
     name,
     width: PAGE_WIDTH,
     height: VIEWPORT_HEIGHT,
     render: (theme) => (
       <Pressed names={names}>
-        <PartyPage theme={theme} view="list">
+        <PartyPage theme={theme} view="list" partyTime={partyTime}>
           {layer}
         </PartyPage>
       </Pressed>
@@ -219,6 +277,8 @@ function board(id: string, title: string, items: readonly Scene[]): Board {
 
 /** 보스 추가 장면이 누르는 단추. 보스 고르기를 열고 스우의 난이도 팝오버를 연다 */
 const BOSS_STEPS = ['보스 추가', '스우 난이도 변경 · 제거']
+const PARTY_BUTTON = <PartyTimeButton undecided={2} onClick={noop} />
+const WEEKLY_TIME_DRAFT: Partial<AppointmentDraft> = { ...ADD_DRAFT, timeEachWeek: true }
 const MEMO_DRAFT: Partial<AppointmentDraft> = { ...ADD_DRAFT, memo: '3채널 파티 방, 엘릭서 챙기기' }
 
 /**
@@ -239,6 +299,20 @@ const MODALS: readonly Scene[] = [
     </Pressed>
   )),
   windowScene('AppointmentModal · 웹 · 메모 입력', 720, 905, () => <Modal repeats draft={MEMO_DRAFT} />),
+  windowScene('AppointmentModal · 웹 · 매주 시간 정하기를 켠 추가 폼', 720, 905, () => <Modal repeats draft={WEEKLY_TIME_DRAFT} />),
+  windowScene('PartyTimeModal · 웹', 480, 558, () => <PartyList />),
+  windowScene('AppointmentModal · 웹 · 시간 정하기 · 시간 미정', 720, 905, () => <Modal timeTarget={UNDECIDED_PARTY} />),
+  windowScene('AppointmentModal · 웹 · 시간 정하기 · 정함', 720, 905, () => <Modal timeTarget={DECIDED_PARTY} />),
+  windowScene('AppointmentModal · 웹 · 파티 수정', 720, 905, () => (
+    <Pressed names={['파티 수정']}>
+      <Modal timeTarget={DECIDED_PARTY} />
+    </Pressed>
+  )),
+  windowScene('NoticeModal · 파티 삭제 확인', 720, 905, () => (
+    <Pressed names={['파티 수정', '삭제']}>
+      <Modal timeTarget={DECIDED_PARTY} />
+    </Pressed>
+  )),
   windowScene('NoticeModal · 반복 스케줄 삭제 확인', 720, 905, () => (
     <Pressed names={['삭제']}>
       <Modal target={FRIDAY_TARGET} />
@@ -267,7 +341,21 @@ export const page: CanvasPage = {
     ],
     [board('web-party-detail', '파티 스케줄 · 상세', [overList('상세 · 일정을 누르면', <Modal target={FRIDAY_TARGET} />)])],
     [board('web-party-add-menu', '파티 스케줄 · 추가 메뉴', [overList('추가 메뉴 · ＋ 를 누르면', null, ['스케줄 추가'])])],
-    [board('web-party-form', '파티 스케줄 · 추가 폼', [overList('추가 폼 · 매주 반복', <Modal repeats draft={ADD_DRAFT} />)])],
+    [board('web-party-form', '파티 스케줄 · 추가 폼', [overList('추가 폼 · 매주 반복', <Modal repeats draft={ADD_DRAFT} />), overList('매주 시간 정하기를 켜면', <Modal repeats draft={WEEKLY_TIME_DRAFT} />)])],
+    [
+      board('web-party-weekly-time', '파티 스케줄 · 파티 시간 정하기', [
+        overList('시간 미정 버튼 · 등록한 파티가 있으면', null, undefined, PARTY_BUTTON),
+        overList('파티 시간 정하기 · 시간 미정을 누르면', <PartyList />, undefined, PARTY_BUTTON),
+        overList('시간 정하기 · 시간 미정인 파티를 누르면', <Modal timeTarget={UNDECIDED_PARTY} />, undefined, PARTY_BUTTON),
+        overList('시간 정하기 · 시간을 정한 파티를 누르면', <Modal timeTarget={DECIDED_PARTY} />, undefined, PARTY_BUTTON),
+      ]),
+    ],
+    [
+      board('web-party-weekly-edit', '파티 스케줄 · 파티 수정', [
+        overList('파티 수정 · 시간 정하기에서 파티 수정을 누르면', <Modal timeTarget={DECIDED_PARTY} />, ['파티 수정'], PARTY_BUTTON),
+        overList('파티 삭제 확인 · 파티 수정에서 삭제를 누르면', <Modal timeTarget={DECIDED_PARTY} />, ['파티 수정', '삭제'], PARTY_BUTTON),
+      ]),
+    ],
     [
       board('web-party-time', '파티 스케줄 · 시간 고르기', [
         overList('시간 고르기 · 시작 · 종료 타일을 누르면', <Modal repeats draft={ADD_DRAFT} />, ['시작 시각 고르기']),

@@ -137,3 +137,35 @@ describe('AppointmentTimeBand: 요일 타일', () => {
     expect(flattenStyle(getByText('금').props.style).color).toBe(기본테마.text)
   })
 })
+
+// 매주 시간을 정하는 파티의 시간 정하기. 요일을 고르되 값은 그 주의 날짜다.
+describe('AppointmentTimeBand: 한 주의 시간 정하기', () => {
+  const 이번주 = { todayKey: '2026-10-03', weekStart: '2026-10-01', startDateKey: '2026-10-04', onChangeWeekday: jest.fn() }
+
+  it('요일 타일의 값이 그 주의 날짜이고, 자정을 넘으면 이틀을 적는다', async () => {
+    const sameDay = await renderAtom(<AppointmentTimeBand {...props(이번주)} />)
+    expect(sameDay.getByText('10/4 (일)')).toBeTruthy()
+    await sameDay.unmount()
+
+    const overnight = await renderAtom(
+      <AppointmentTimeBand {...props({ ...이번주, startMinutes: 23 * 60 + 30, endMinutes: 0 })} />,
+    )
+    expect(overnight.getByText('10/4 (일) ~ 10/5 (월)')).toBeTruthy()
+  })
+
+  it('이번 주의 지난 요일은 누를 수 없다', async () => {
+    const { getByLabelText } = await renderAtom(<AppointmentTimeBand {...props(이번주)} />)
+    const 막힘 = (label: string) => getByLabelText(label).props.accessibilityState?.disabled === true
+
+    expect(['목요일', '금요일', '토요일', '일요일'].map(막힘)).toEqual([true, true, false, false])
+  })
+
+  it('고르지 않은 요일에는 상자가 없고 어느 요일도 고른 것으로 읽히지 않는다', async () => {
+    const { queryByTestId, getByLabelText } = await renderAtom(
+      <AppointmentTimeBand {...props({ ...이번주, undecided: { day: true, start: true } })} />,
+    )
+
+    expect(queryByTestId('weekday-thumb')).toBeNull()
+    expect(getByLabelText('일요일').props.accessibilityState).toMatchObject({ selected: false })
+  })
+})

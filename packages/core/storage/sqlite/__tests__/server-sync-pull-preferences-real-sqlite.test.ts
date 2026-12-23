@@ -69,6 +69,25 @@ describe('id 가 있는 목록', () => {
     expect(queue()).toEqual([])
   })
 
+  it('파티를 id 로 고치거나 더하고 지운다. 대기 줄이 있는 파티는 처음 동기화에서도 덮지 않는다', async () => {
+    const party = (id: string, memo: string) => ({ id, bosses: [], alarmMinutesBefore: null, memo })
+    await prefs.set('parties', JSON.stringify([party('p1', '옛'), party('p2', '지움'), party('p3', '기기')]))
+    real.inspect((file) =>
+      file.exec(`INSERT INTO server_sync_queue (id, record_type, record_id, created_at) VALUES ('q', 'parties', 'p3', '2026-01-01T00:00:00.000Z')`),
+    )
+
+    await applyPulledPreferenceRecords(
+      [
+        { table: 'parties', id: 'p1', deleted: false, item: party('p1', '새') },
+        { table: 'parties', id: 'p2', deleted: true, item: party('p2', '지움') },
+        { table: 'parties', id: 'p3', deleted: false, item: party('p3', '서버') },
+      ],
+      { firstQueuedAt: '2026-12-01T00:00:00.000Z' },
+    )
+
+    expect(await json('parties')).toEqual([party('p1', '새'), party('p3', '기기')])
+  })
+
   it('대기 줄이 있는 계산기 기록은 덮지 않는다', async () => {
     await prefs.set('bossProfitCalculatorRecords', JSON.stringify([{ id: 'c1', savedAt: AT, characters: [] }]))
     await enqueue('c1')

@@ -176,7 +176,7 @@ async function cashbookEntryOf(row: Row, owners: RecordOwners): Promise<Row> {
   }
 }
 
-/** 약속이나 그 주의 예외에서 도는 보스. 캐릭터는 다른 메이플 ID 의 것일 수 있다. */
+/** 파티 · 약속 · 그 주의 예외에서 도는 보스. 캐릭터는 다른 메이플 ID 의 것일 수 있다. */
 async function appointmentBossesOf(bosses: unknown, owners: RecordOwners): Promise<Row[]> {
   const list = Array.isArray(bosses) ? bosses.filter(isRow) : []
   return Promise.all(
@@ -186,6 +186,15 @@ async function appointmentBossesOf(bosses: unknown, owners: RecordOwners): Promi
       ...(await characterOwnerOf(owners, boss.ocid)),
     })),
   )
+}
+
+async function partyOf(row: Row, owners: RecordOwners): Promise<Row> {
+  return {
+    id: row.id,
+    alarmMinutesBefore: row.alarmMinutesBefore,
+    memo: row.memo,
+    bosses: await appointmentBossesOf(row.bosses, owners),
+  }
 }
 
 async function partyAppointmentOf(row: Row, owners: RecordOwners): Promise<Row> {
@@ -202,6 +211,7 @@ async function partyAppointmentOf(row: Row, owners: RecordOwners): Promise<Row> 
     fromWeekCode: schedule.type === 'weekly' ? schedule.fromWeekCode : null,
     untilWeekCode: schedule.type === 'weekly' ? schedule.untilWeekCode : null,
     memo: row.memo,
+    partyId: row.partyId,
     bosses: await appointmentBossesOf(row.bosses, owners),
     exceptions: await Promise.all(
       Object.entries(exceptions).map(async ([weekCode, exception]) => {
@@ -344,6 +354,8 @@ async function upsertRowOf(table: ServerSyncTable, row: Row, owners: RecordOwner
       return typeof row.column === 'string' ? { [row.column]: row.value } : null
     case 'bottomBarSubPageOrders':
       return { groupKey: row.groupKey, subPageKeys: row.subPageKeys }
+    case 'parties':
+      return partyOf(row, owners)
     case 'partyAppointments':
       return partyAppointmentOf(row, owners)
     case 'bossProfitCalculatorRecords':
@@ -397,7 +409,11 @@ export async function pushRecordOf(
     const row = source === null ? await deleteRowOf(table, recordId, owners) : await upsertRowOf(table, source, owners)
     if (row === null) return { kind: 'drop' }
     const action = source === null ? 'delete' : 'upsert'
-    return { kind: 'send', record: { table, action, row: table === 'accountSettings' ? row : (compact(row) as Row) } }
+    if (table === 'accountSettings') return { kind: 'send', record: { table, action, row } }
+    const sent = compact(row) as Row
+    // 서버는 빠진 partyId 를 있던 값으로 읽어, 이음을 끊은 null 은 실어야 한다.
+    if (table === 'partyAppointments' && row.partyId === null) sent.partyId = null
+    return { kind: 'send', record: { table, action, row: sent } }
   } catch (error: unknown) {
     if (error instanceof OwnerUnknown) return { kind: 'hold' }
     throw error

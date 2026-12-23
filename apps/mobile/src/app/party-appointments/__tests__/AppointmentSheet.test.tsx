@@ -39,6 +39,7 @@ jest.mock('@maple-routine/core/features/boss-scheduler/use-boss-schedule', () =>
 // 약속 목록은 쿼리 캐시에서 온다. 이 하네스에는 쿼리 클라이언트가 없어 훅과 저장을 세운다. 저장이 넘긴 값이 곧 다음
 // 렌더의 목록이다.
 let mockAppointments: PartyAppointment[] = []
+let mockParties: Party[] = []
 // 화면의 목록은 숨은 캐릭터(`#`)의 보스를 뺀 것이고 저장은 기기에 저장된 그대로의 목록으로 한다.
 jest.mock('@maple-routine/core/features/party-appointments/query', () => ({
   usePartyAppointments: () => {
@@ -46,8 +47,10 @@ jest.mock('@maple-routine/core/features/party-appointments/query', () => ({
     const hidden = hiddenOcidOf({ mapleIds: new Set(), ocids: new Map() })
     return { appointments: visibleAppointments(mockAppointments, hidden), stored: mockAppointments, hidden, loaded: true }
   },
-  savePartyAppointments: jest.fn(async (next: PartyAppointment[]) => {
-    mockAppointments = next
+  useParties: () => ({ parties: mockParties, storedParties: mockParties }),
+  savePartySchedule: jest.fn(async (next: { parties: Party[]; appointments: PartyAppointment[] }) => {
+    mockParties = next.parties
+    mockAppointments = next.appointments
   }),
 }))
 
@@ -58,6 +61,7 @@ import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fak
 import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
 import { setNotificationPermissionAsked } from '@maple-routine/core/storage/notice-settings'
 import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
+import type { Party } from '@maple-routine/core/types/party'
 import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
 import { AppointmentSheet } from '../AppointmentSheet'
 
@@ -67,6 +71,8 @@ const NAMES = new Map([['ocid-1', '낟낟']])
 // 언마운트하기 전에 `act` 밖에서 와서 시트를 다시 그린다.
 beforeEach(() => {
   jest.useFakeTimers()
+  mockParties = []
+  mockAppointments = []
 })
 
 afterEach(() => {
@@ -398,5 +404,175 @@ describe('메모', () => {
     const hidden = await 그리기({ target: { occurrence: withoutMemo!, weekStart: '2099-01-01' } })
     expect(hidden.queryByTestId('appointment-memo-body')).toBeNull()
     expect(hidden.queryByLabelText('메모 추가')).toBeNull()
+  })
+})
+
+// 파티에는 요일과 시각이 없고, 정한 주마다 그 파티를 가리키는 한 번만 스케줄이 하나 있다.
+describe('매주 시간 정하기', () => {
+  const WEEK = '2099-01-01'
+  const party: Party = {
+    id: 'c2a9b1f0-3d4e-4f5a-8b6c-7d8e9f0a1b2c',
+    bosses: [{ bossKey: 'limbo', difficulty: 'hard', ocid: 'ocid-1' }],
+    leadMinutes: null,
+    memo: '2번 방',
+  }
+  const decided: PartyAppointment = {
+    id: '8e7d6c5b-4a39-4281-9706-f5e4d3c2b1a0',
+    bosses: party.bosses,
+    timeKst: '18:00',
+    durationMinutes: 60,
+    leadMinutes: null,
+    schedule: { type: 'once', dateKey: '2099-01-04' },
+    exceptions: {},
+    memo: party.memo,
+    partyId: party.id,
+  }
+  const weekly: PartyAppointment = {
+    ...decided,
+    id: '3f2b6c1e-8d4a-4c2f-9b1e-5a7d0c9e2f41',
+    schedule: { type: 'weekly', weekday: 4, fromWeek: WEEK, untilWeek: null },
+    partyId: undefined,
+  }
+
+  beforeEach(() => {
+    installFakePreferences()
+    mockParties = [party]
+  })
+
+  type View = Awaited<ReturnType<typeof 그리기>>
+  async function 누르기(view: View, name: string): Promise<void> {
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(name))
+    })
+  }
+  function 막힘(view: View, name: string): boolean {
+    return view.getByLabelText(name).props.accessibilityState?.disabled === true
+  }
+
+  it('매주 반복 추가에만 체크 상자가 있고, 켜면 요일 · 시작 · 종료를 남긴 채 막는다', async () => {
+    const once = await 그리기({ repeats: false })
+    expect(once.queryByLabelText('매주 시간 정하기')).toBeNull()
+    await once.unmount()
+
+    const view = await 그리기({ repeats: true })
+    await 누르기(view, '매주 시간 정하기')
+
+    expect(막힘(view, '시작 시각 고르기')).toBe(true)
+    expect(막힘(view, '종료 시각 고르기')).toBe(true)
+    expect(막힘(view, '목요일')).toBe(true)
+  })
+
+  it('시간 미정인 파티는 아무것도 고르지 않은 채 열리고, 시작을 고르기 전에는 종료를 누를 수 없다', async () => {
+    const view = await 그리기({ party: { party, occurrence: null, weekStart: WEEK } })
+
+    expect(view.getAllByText('미정')).toHaveLength(3)
+    expect(막힘(view, '종료 시각 고르기')).toBe(true)
+    expect(막힘(view, '저장')).toBe(true)
+    expect(view.queryByLabelText('시간 미정으로')).toBeNull()
+
+    await 누르기(view, '일요일')
+    expect(view.getByText('1/4 (일)')).toBeTruthy()
+    expect(막힘(view, '저장')).toBe(true)
+
+    await 누르기(view, '시작 시각 고르기')
+    await act(async () => {
+      fireEvent.press(view.getByText('확인'))
+    })
+    expect(view.queryByText('미정')).toBeNull()
+    expect(막힘(view, '종료 시각 고르기')).toBe(false)
+
+    await 누르기(view, '저장')
+    expect(mockAppointments).toHaveLength(1)
+    expect(mockAppointments[0]).toMatchObject({
+      partyId: party.id,
+      memo: '2번 방',
+      durationMinutes: 30,
+      schedule: { type: 'once', dateKey: '2099-01-04' },
+    })
+  })
+
+  it('시간을 정한 파티는 정한 값으로 열리고, 시간 미정으로는 묻지 않고 그 주의 스케줄을 지운다', async () => {
+    mockAppointments = [decided]
+    const [occurrence] = occurrencesInWeek([decided], WEEK)
+    const onClose = jest.fn()
+    const view = await 그리기({ party: { party, occurrence: occurrence!, weekStart: WEEK }, onClose })
+
+    expect(view.getByText('1/4 (일)')).toBeTruthy()
+    expect(view.getByText('18:00')).toBeTruthy()
+
+    await 누르기(view, '시간 미정으로')
+    expect(mockAppointments).toEqual([])
+    expect(mockParties).toEqual([party])
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('목록에서 열면 상세이고, 수정이 시간 정하기를 열고 삭제 자리가 시간 미정으로다', async () => {
+    mockAppointments = [decided]
+    const [occurrence] = occurrencesInWeek([decided], WEEK)
+    const view = await 그리기({ target: { occurrence: occurrence!, weekStart: WEEK } })
+
+    expect(view.getByText('매주 시간 정하기')).toBeTruthy()
+    expect(view.queryByLabelText('삭제')).toBeNull()
+    expect(view.getByLabelText('시간 미정으로')).toBeTruthy()
+
+    await 누르기(view, '수정')
+    expect(view.getByText('시간 정하기')).toBeTruthy()
+    expect(view.getByLabelText('파티 수정')).toBeTruthy()
+  })
+
+  it('가리키는 파티가 없는 스케줄은 보통 한 번만 스케줄이다', async () => {
+    mockParties = []
+    mockAppointments = [decided]
+    const [occurrence] = occurrencesInWeek([decided], WEEK)
+    const view = await 그리기({ target: { occurrence: occurrence!, weekStart: WEEK } })
+
+    expect(view.getByText('한 번만')).toBeTruthy()
+    expect(view.getByLabelText('삭제')).toBeTruthy()
+  })
+
+  it('파티 수정은 체크가 켜진 채 열리고, 끄면 미정인 요일 · 시작을 골라야 저장된다', async () => {
+    const view = await 그리기({ party: { party, occurrence: null, weekStart: WEEK } })
+    await 누르기(view, '파티 수정')
+
+    expect(view.getByText('스케줄 수정')).toBeTruthy()
+    expect(view.getByLabelText('매주 시간 정하기').props.accessibilityState).toMatchObject({ checked: true })
+    expect(막힘(view, '저장')).toBe(false)
+
+    await 누르기(view, '매주 시간 정하기')
+    expect(view.getAllByText('미정')).toHaveLength(3)
+    expect(막힘(view, '저장')).toBe(true)
+  })
+
+  it('파티 삭제는 확인을 받고 파티와 이번 주부터의 스케줄을 지운다', async () => {
+    mockAppointments = [decided]
+    const view = await 그리기({ party: { party, occurrence: null, weekStart: WEEK } })
+    await 누르기(view, '파티 수정')
+    await 누르기(view, '삭제')
+
+    expect(view.getByText('이번 주부터 이 파티의 스케줄이 사라져요. 지난 주 스케줄은 그대로 남아요.')).toBeTruthy()
+    await act(async () => {
+      fireEvent.press(view.getByText('이번 주부터 삭제'))
+    })
+    expect(mockParties).toEqual([])
+    expect(mockAppointments).toEqual([])
+  })
+
+  // 앞의 것은 한 회차만, 뒤의 것은 앞으로의 모든 주를 바꾼다.
+  it('이 주만 적용하기와 매주 시간 정하기는 함께 켤 수 없다', async () => {
+    mockParties = []
+    mockAppointments = [weekly]
+    const [occurrence] = occurrencesInWeek([weekly], WEEK)
+    const view = await 그리기({ target: { occurrence: occurrence!, weekStart: WEEK } })
+    await 누르기(view, '수정')
+
+    await 누르기(view, '이 주만 적용하기')
+    expect(막힘(view, '매주 시간 정하기')).toBe(true)
+
+    await 누르기(view, '이 주만 적용하기')
+    await 누르기(view, '매주 시간 정하기')
+    expect(막힘(view, '이 주만 적용하기')).toBe(true)
+
+    await 누르기(view, '저장')
+    expect(mockParties).toHaveLength(1)
   })
 })
