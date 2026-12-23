@@ -87,6 +87,7 @@ export const EMPTY_TODAY: TodayViewModel = buildTodayViewModel({
   dropGroups: [],
   statsDays: {},
   partyAppointments: [],
+  parties: [],
   quickLinks: QUICK_LINKS,
   figureMotions: {},
   maspi: MASPI,

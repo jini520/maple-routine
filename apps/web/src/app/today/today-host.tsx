@@ -13,7 +13,7 @@ import { useFigureMotionStore } from '@maple-routine/core/features/figure-motion
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
 import { useMaspi } from '@maple-routine/core/features/market/query'
-import { usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
+import { useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useQuickLinksStore } from '@maple-routine/core/features/quick-links/store'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
@@ -77,6 +77,7 @@ function TodayContent() {
   const bossStore = useBossSchedulerStore()
   const { mode } = useTrackingModeStore()
   const { appointments: partyAppointments } = usePartyAppointments()
+  const { parties } = useParties()
   const quickLinks = useQuickLinksStore((state) => state.config)
   const figureMotions = useFigureMotionStore((state) => state.motions)
   const profilesByOcid = useCharacterProfiles()
@@ -121,6 +122,7 @@ function TodayContent() {
     dropGroups: dropHistory.groups,
     statsDays,
     partyAppointments,
+    parties,
     quickLinks,
     figureMotions,
     // 좁은 폭의 MASPI 카드가 읽는다. 넓음 · 중간 폭은 상단 공지 줄의 칩이 보인다.

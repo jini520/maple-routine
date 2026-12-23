@@ -75,6 +75,7 @@ const EMPTY_TODAY: TodayViewModel = buildTodayViewModel({
   dropGroups: [],
   statsDays: {},
   partyAppointments: [],
+  parties: [],
   quickLinks: { rows: 1, ids: [] },
   figureMotions: {},
   maspi: null,

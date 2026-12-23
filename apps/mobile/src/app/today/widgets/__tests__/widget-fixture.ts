@@ -60,6 +60,7 @@ export const 빈_뷰모델: TodayViewModel = {
     monthly: { atMs: 0, remainingMs: 0, periodMs: 31 * DAY_MS },
   },
   nextParty: [],
+  undecidedParties: [],
   quickLinks: DEFAULT_QUICK_LINKS,
   maspi: null,
 }
