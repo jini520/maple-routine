@@ -35,7 +35,7 @@ export function AccountRow(props: AccountRowProps): React.JSX.Element {
         name={representative.name}
         size={FACE_AVATAR_SIZE}
         className="shrink-0"
-        fallback={<UnknownCharacterFace testID={`account-select-face-fallback-${accountId}`} size={FACE_AVATAR_SIZE} />}
+        fallback={<UnknownCharacterFace testID={`account-select-face-fallback-${accountId}`} size={FACE_AVATAR_SIZE} mirrored />}
       />
       <View className="min-w-0 flex-1 gap-0.5">
         <Text numberOfLines={1} className="text-sm font-semibold text-text">

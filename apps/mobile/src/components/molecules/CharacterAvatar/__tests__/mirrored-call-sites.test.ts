@@ -56,3 +56,13 @@ it('레일과 today 머리 버튼 말고는 모든 얼굴 호출부가 `mirrored
 
   expect(missing).toEqual([])
 })
+
+// 실루엣 원본도 왼쪽을 본다. 빠뜨리면 그림이 없는 캐릭터만 반대쪽을 본다.
+it('실루엣 폴백도 모두 `mirrored` 를 넘긴다', () => {
+  const tags = tsxFiles(SRC).flatMap((file) =>
+    openingTagsOf(readFileSync(file, 'utf8'), 'UnknownCharacterFace').map((tag) => ({ path: relative(SRC, file), tag })),
+  )
+
+  expect(tags.length).toBeGreaterThan(0)
+  expect(tags.filter(({ tag }) => !/\bmirrored\b/.test(tag)).map(({ path }) => path)).toEqual([])
+})
