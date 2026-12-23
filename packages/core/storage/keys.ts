@@ -151,6 +151,8 @@ export const STORAGE_KEYS = {
   pendingTasks: 'pendingTasks',
   // 파티 약속 목록(JSON). 사용자가 적은 것이라 아무도 되살려 주지 않는다. 데이터 삭제 그룹에 넣지 말 것.
   partyAppointments: 'partyAppointments',
+  // 매주 시간을 정하는 파티 목록(JSON). 사용자가 적은 것이다. 데이터 삭제 그룹에 넣지 말 것.
+  parties: 'parties',
   // 서버가 계정마다 마지막으로 돌려준 메이플 ID 해시와 등록한 부계정 키(로그인마다 키 해시).
   serverAccounts: 'serverAccounts',
   // 동기화의 받기가 주인마다 마지막으로 받은 변경 번호. 지워지면 처음부터 다시 받는다.
@@ -161,6 +163,8 @@ export const STORAGE_KEYS = {
   serverSyncSkippedMapleIds: 'serverSyncSkippedMapleIds',
   // 메이플 ID 를 모르고 넣은 옛 `#` 기록을 한 번 비웠나. 지워지면 그 기록을 다시 비우고 메이플 ID 를 처음부터 다시 받는다.
   serverSyncUnmatchedCleared: 'serverSyncUnmatchedCleared',
+  // 파티 표를 모르던 버전이 버린 줄을 다시 받으려고 사람의 번호를 한 번 비웠나. 지워지면 사람의 기록을 처음부터 다시 받는다.
+  serverSyncPartiesRepulled: 'serverSyncPartiesRepulled',
   // 처음 동기화가 기기의 기록을 모두 대기 표에 넣은 시각과 받기를 끝냈는지. 지워지면 다시 넣어 받은 기록까지 서버로 되돌아간다.
   firstServerSync: 'firstServerSync',
   // 옛 강화 원본 표를 합계로 옮겼나. 옮긴 뒤 원본 표를 지운다.

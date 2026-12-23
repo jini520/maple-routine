@@ -1,16 +1,17 @@
 /**
- * 약속을 적고 보고 고치는 시트의 브라우저 판. 상세(읽기 모드) · 추가 · 수정 · 보스 추가 단계를 앱과 같은 머리 · 본문 · 바닥으로 그린다.
+ * 약속을 적고 보고 고치는 시트의 브라우저 판. 상세(읽기 모드) · 시간 정하기 · 추가 · 수정 · 보스 추가 단계를 앱과 같은 머리 · 본문 · 바닥으로 그린다.
  *
  * 앱은 저장된 약속 · 고르개 캐릭터를 저장소에서 읽는다. 브라우저 판은 그 값을 `appointments` · `pickerSource` 로 받고, 연 단계 ·
  * 적어 둔 값 · 시트 위의 확인 창을 `initialStep` · `initialDraft` · `initialNotice` 로 받아 한 장면을 연다. 저장 · 삭제 · 알림 권한
  * 묻기는 브라우저에 없어 누르면 창만 닫는다. 확인 창은 창만 따로 그릴 수 있게 `AppointmentNotice` 로 내보낸다
  */
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { orderByCharacter } from '@maple-routine/core/features/party-appointments/boss-groups'
 import { isPicked, scheduledBossKeys } from '@maple-routine/core/features/party-appointments/boss-picker'
 import { canSave, dateInWeek, durationOf, initialDraft, type AppointmentDraft } from '@maple-routine/core/features/party-appointments/draft'
 import { draftFromOccurrence, isPastWeek, repeatWeekdayOf } from '@maple-routine/core/features/party-appointments/edit'
+import { draftOfParty } from '@maple-routine/core/features/party-appointments/parties'
 import type { BossPickerSource } from '@maple-routine/core/features/party-appointments/picker-source'
 import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
@@ -32,12 +33,12 @@ import { AppointmentSummaryTiles } from './AppointmentSummaryTiles'
 import { AppointmentTimeBand } from './AppointmentTimeBand'
 import { PickerCharacterSelect } from './PickerCharacterSelect'
 
-export type { AppointmentSheetProps, AppointmentSheetTarget } from '../../../src/app/party-appointments/AppointmentSheet'
+export type { AppointmentSheetParty, AppointmentSheetProps, AppointmentSheetTarget } from '../../../src/app/party-appointments/AppointmentSheet'
 
 /** 보스 추가 단계의 시트 높이 하한(화면의 65%) */
 const BOSS_STEP_MIN_HEIGHT_RATIO = 0.65
 
-type Step = 'view' | 'form' | 'bosses'
+type Step = 'view' | 'time' | 'form' | 'bosses'
 
 /** 시트 위에 뜨는 확인 창. 삭제 확인 · 스케줄 알림 스위치 · 기기 알림 권한 */
 export type AppointmentNoticeKind = 'delete' | 'switch' | 'permission'
@@ -47,13 +48,15 @@ const EMPTY_PICKER: BossPickerSource = { characters: [], initialOcid: '', sectio
 function noop(): void {}
 
 /**
- * 시트 위의 확인 창 하나. 반복 약속을 지울 때는 `repeatWeekday`(`토`)를 준다. `atSave` 는 저장할 때 걸린 알림 확인이라 알림 없이 저장하는
+ * 시트 위의 확인 창 하나. 반복 약속을 지울 때는 `repeatWeekday`(`토`)를, 매주 시간을 정하는 파티를 지울 때는
+ * `party` 를 준다. `atSave` 는 저장할 때 걸린 알림 확인이라 알림 없이 저장하는
  * 길이 붙는다
  * @example <AppointmentNotice notice="delete" repeatWeekday="토" onClose={close} />
  */
 export function AppointmentNotice(props: {
   notice: AppointmentNoticeKind
   repeatWeekday?: string
+  party?: boolean
   atSave?: boolean
   onClose: () => void
 }): React.JSX.Element {
@@ -86,20 +89,43 @@ export function AppointmentNotice(props: {
       />
     )
   }
-  const repeating = props.repeatWeekday !== undefined
+  const repeating = props.repeatWeekday !== undefined || props.party === true
   return (
     <NoticeModal
       icon={AlertTriangleIcon}
       tone="error"
       title={repeating ? '반복 스케줄을 삭제할까요?' : '스케줄을 삭제할까요?'}
       description={
-        repeating ? `이번 주부터 매주 ${props.repeatWeekday}요일 스케줄이 사라져요. 지난 주 스케줄은 그대로 남아요.` : '삭제한 스케줄은 되돌릴 수 없어요.'
+        props.party === true
+          ? '이번 주부터 이 파티의 스케줄이 사라져요. 지난 주 스케줄은 그대로 남아요.'
+          : repeating
+            ? `이번 주부터 매주 ${props.repeatWeekday}요일 스케줄이 사라져요. 지난 주 스케줄은 그대로 남아요.`
+            : '삭제한 스케줄은 되돌릴 수 없어요.'
       }
       action={{ label: '취소', onPress: props.onClose }}
       secondaryAction={{ label: repeating ? '이번 주부터 삭제' : '삭제', danger: true, onPress: props.onClose }}
       onClose={props.onClose}
       testId="appointment-delete-modal"
     />
+  )
+}
+
+/** 앞 단계로 돌아가는 `‹` 와 제목 */
+function BackHeader(props: { label: string; title: string; onPress: () => void }): React.JSX.Element {
+  return (
+    <Pressable role="button" aria-label={props.label} onPress={props.onPress} className="flex-row items-center gap-1 self-start">
+      <ChevronLeftIcon className="h-5 w-5 text-text" strokeWidth={2} aria-hidden />
+      <Text className="text-base font-bold text-text">{props.title}</Text>
+    </Pressable>
+  )
+}
+
+/** 바닥 주 버튼 아래의 작은 글자 버튼 */
+function FooterTextButton(props: { label: string; danger?: boolean; onPress: () => void }): React.JSX.Element {
+  return (
+    <Pressable role="button" aria-label={props.label} onPress={props.onPress} className="items-center py-2">
+      <Text className={`text-xs font-semibold ${props.danger === true ? 'text-error-ink' : 'text-text-muted'}`}>{props.label}</Text>
+    </Pressable>
   )
 }
 
@@ -113,7 +139,7 @@ export function AppointmentSheet(
     appointments?: readonly PartyAppointment[]
     /** 보스 추가 단계의 캐릭터와 보스 묶음 */
     pickerSource?: BossPickerSource
-    /** 연 단계. 없으면 추가는 `form`, 상세는 `view` 다. 상세에서 `form` 으로 열면 `수정` 을 누른 장면이다 */
+    /** 연 단계. 없으면 추가는 `form`, 상세는 `view`, 파티는 `time` 이다. 파티를 `form` 으로 열면 `파티 수정` 을 누른 장면이다. 상세에서 `form` 으로 열면 `수정` 을 누른 장면이다 */
     initialStep?: Step
     /** 처음 값 위에 덧씌우는 값 */
     initialDraft?: Partial<AppointmentDraft>
@@ -124,16 +150,20 @@ export function AppointmentSheet(
   const { target } = props
   const now = new Date(useSceneNow())
   const todayKey = getCurrentKstDateKey(now)
-  const editing = target !== undefined
+  const linked = props.party ?? null
+  const editing = target !== undefined || linked !== null
   const schedule = target?.occurrence.appointment.schedule
   const repeating = schedule?.type === 'weekly'
   const past = target !== undefined && isPastWeek(target.weekStart, todayKey)
-  const firstStep: Step = props.initialStep ?? (editing ? 'view' : 'form')
+  const firstStep: Step = props.initialStep ?? (linked !== null ? 'time' : editing ? 'view' : 'form')
   // 상세에서 `수정` 을 누르면 반복 약속은 그 주의 반복 요일에서, 이 주만 고친 회차는 고친 날짜에서 연다.
   const overridden = target !== undefined && target.occurrence.appointment.exceptions[target.weekStart] !== undefined
-  const editsWeekly = editing && firstStep !== 'view' && schedule?.type === 'weekly'
+  const editsWeekly = target !== undefined && firstStep !== 'view' && schedule?.type === 'weekly'
 
   const [draft, setDraft] = useState<AppointmentDraft>(() => {
+    if (linked !== null) {
+      return firstStep === 'time' ? draftOfParty(linked.party, linked.occurrence, now) : { ...draftOfParty(linked.party, null, now), repeats: true, timeEachWeek: true }
+    }
     const base = target === undefined ? initialDraft(now, props.repeats ?? false) : draftFromOccurrence(target.occurrence)
     const opened =
       editsWeekly && target !== undefined && schedule?.type === 'weekly'
@@ -153,39 +183,43 @@ export function AppointmentSheet(
     setDraft((current) => ({ ...current, ...patch }))
   }
 
+  const timeEachWeek = draft.timeEachWeek === true
   const savable = canSave(draft)
   const weekday = WEEKDAY_LABELS[new Date(`${draft.startDateKey}T00:00:00Z`).getUTCDay()]
   const repeatWeekday = WEEKDAY_LABELS[repeatWeekdayOf(draft, schedule, step === 'view' || thisWeekOnly)]
-  const byWeekday = draft.repeats && !(editing && thisWeekOnly)
+  const byWeekday = (step === 'time' || draft.repeats) && !(editing && thisWeekOnly)
   const inBosses = step === 'bosses'
-  const inView = step === 'view'
   const startDate = new Date(`${draft.startDateKey}T00:00:00Z`)
 
   const addTitle = draft.repeats ? '반복 스케줄 추가' : '스케줄 추가'
   const viewHeader = <Text className="text-base font-bold text-text">스케줄</Text>
   const formHeader = editing ? (
-    <Pressable role="button" aria-label="상세로 돌아가기" onPress={() => setStep('view')} className="flex-row items-center gap-1 self-start">
-      <ChevronLeftIcon className="h-5 w-5 text-text" strokeWidth={2} aria-hidden />
-      <Text className="text-base font-bold text-text">스케줄 수정</Text>
-    </Pressable>
+    <BackHeader
+      label={linked === null ? '상세로 돌아가기' : '시간 정하기로 돌아가기'}
+      title="스케줄 수정"
+      onPress={() => setStep(linked === null ? 'view' : 'time')}
+    />
   ) : (
     <Text className="text-base font-bold text-text">{addTitle}</Text>
   )
-  const bossesHeader = (
-    <Pressable role="button" aria-label="뒤로" onPress={() => setStep('form')} className="flex-row items-center gap-1 self-start">
-      <ChevronLeftIcon className="h-5 w-5 text-text" strokeWidth={2} aria-hidden />
-      <Text className="text-base font-bold text-text">보스 추가</Text>
-    </Pressable>
-  )
+  const timeHeader = <Text className="text-base font-bold text-text">시간 정하기</Text>
+  const bossesHeader = <BackHeader label="뒤로" title="보스 추가" onPress={() => setStep('form')} />
 
   const viewFooter = past ? (
     <Text className="py-2 text-center text-xs text-text-muted">지난 주 스케줄은 볼 수만 있어요</Text>
   ) : (
     <View className="gap-1">
       <SheetActionButton label="수정" onPress={() => setStep('form')} />
-      <Pressable role="button" aria-label="삭제" onPress={() => setNotice({ kind: 'delete' })} className="items-center py-2">
-        <Text className="text-xs font-semibold text-error-ink">삭제</Text>
-      </Pressable>
+      <FooterTextButton label="삭제" danger onPress={() => setNotice({ kind: 'delete' })} />
+    </View>
+  )
+  const timeFooter = (
+    <View className="gap-1">
+      <SheetActionButton label="저장" disabled={!savable} onPress={() => props.onClose()} />
+      <View className="flex-row justify-center gap-6">
+        <FooterTextButton label="파티 수정" onPress={noop} />
+        {linked !== null && linked.occurrence !== null && <FooterTextButton label="시간 미정으로" danger onPress={() => props.onClose()} />}
+      </View>
     </View>
   )
   const formFooter = (
@@ -194,8 +228,9 @@ export function AppointmentSheet(
         <Pressable
           role="checkbox"
           aria-label="이 주만 적용하기"
+          disabled={timeEachWeek}
           onPress={() => setThisWeekOnly(!thisWeekOnly)}
-          className="flex-row items-center gap-2 self-start"
+          className={`flex-row items-center gap-2 self-start ${timeEachWeek ? 'opacity-40' : ''}`}
         >
           <CheckBox checked={thisWeekOnly} />
           <Text className="text-sm font-semibold text-text">이 주만 적용하기</Text>
@@ -204,7 +239,10 @@ export function AppointmentSheet(
           </Text>
         </Pressable>
       )}
-      <SheetActionButton label="저장" disabled={!savable} onPress={() => props.onClose()} />
+      <View className="gap-1">
+        <SheetActionButton label="저장" disabled={!savable} onPress={() => props.onClose()} />
+        {linked !== null && <FooterTextButton label="삭제" danger onPress={() => setNotice({ kind: 'delete' })} />}
+      </View>
     </View>
   )
   const bossesFooter = (
@@ -227,18 +265,43 @@ export function AppointmentSheet(
     />
   )
 
-  const formBody = (
-    <View className="gap-5 pb-2">
+  /** 추가 · 수정 · 시간 정하기의 고르는 타일 */
+  function editableBand(options: { weekStart?: string; disabled?: boolean } = {}): React.JSX.Element {
+    return (
       <AppointmentTimeBand
+        {...options}
         todayKey={todayKey}
         startDateKey={draft.startDateKey}
         startMinutes={draft.startMinutes}
         endMinutes={draft.endMinutes}
         endInvalid={durationOf(draft) <= 0}
+        undecided={draft.undecided}
         onChangeStart={noop}
         onChangeEnd={noop}
         onChangeWeekday={byWeekday ? noop : undefined}
       />
+    )
+  }
+
+  const formBody = (
+    <View className="gap-5 pb-2">
+      {draft.repeats ? (
+        <View className="gap-3">
+          <Pressable
+            role="checkbox"
+            aria-label="매주 시간 정하기"
+            disabled={thisWeekOnly}
+            onPress={() => update({ timeEachWeek: !timeEachWeek })}
+            className={`mx-4 flex-row items-center gap-2 self-start ${thisWeekOnly ? 'opacity-40' : ''}`}
+          >
+            <CheckBox checked={timeEachWeek} />
+            <Text className="text-sm font-semibold text-text">매주 시간 정하기</Text>
+          </Pressable>
+          {editableBand({ disabled: timeEachWeek })}
+        </View>
+      ) : (
+        editableBand()
+      )}
       <AppointmentBossList
         bosses={draft.bosses}
         names={props.names}
@@ -276,6 +339,13 @@ export function AppointmentSheet(
       <AppointmentMemoField readOnly memo={draft.memo} onPress={noop} />
     </View>
   )
+  const timeBody = linked !== null && (
+    <View className="gap-5 pb-2">
+      {editableBand({ weekStart: linked.weekStart })}
+      <AppointmentBossList readOnly bosses={draft.bosses} names={props.names} faces={props.faces} onChange={noop} onAdd={noop} />
+      <AppointmentMemoField readOnly memo={draft.memo} onPress={noop} />
+    </View>
+  )
   const registeredBossKeys = inBosses
     ? scheduledBossKeys({ appointments: props.appointments ?? [], ocid, dateKey: draft.startDateKey, excludeId: target?.occurrence.appointment.id })
     : null
@@ -295,24 +365,33 @@ export function AppointmentSheet(
     />
   )
 
+  const steps: Record<Step, { label: string; header: ReactNode; footer: ReactNode; body: ReactNode }> = {
+    view: { label: '스케줄', header: viewHeader, footer: viewFooter, body: viewBody },
+    time: { label: '시간 정하기', header: timeHeader, footer: timeFooter, body: timeBody },
+    form: { label: editing ? '스케줄 수정' : addTitle, header: formHeader, footer: formFooter, body: formBody },
+    bosses: { label: '보스 추가', header: bossesHeader, footer: bossesFooter, body: bossesBody },
+  }
+  const shown = steps[step]
+
   return (
     <>
       <BottomSheet
         testId="appointment-sheet"
-        label={inBosses ? '보스 추가' : inView ? '스케줄' : editing ? '스케줄 수정' : addTitle}
+        label={shown.label}
         stepKey={step}
         resetScrollKey={step}
         minHeightRatio={inBosses ? BOSS_STEP_MIN_HEIGHT_RATIO : undefined}
         onClose={props.onClose}
-        header={inBosses ? bossesHeader : inView ? viewHeader : formHeader}
-        footer={inBosses ? bossesFooter : inView ? viewFooter : formFooter}
+        header={shown.header}
+        footer={shown.footer}
       >
-        {inBosses ? bossesBody : inView ? viewBody : formBody}
+        {shown.body}
       </BottomSheet>
       {notice !== null && (
         <AppointmentNotice
           notice={notice.kind}
           repeatWeekday={notice.kind === 'delete' && repeating ? repeatWeekday : undefined}
+          party={linked !== null}
           atSave={notice.atSave}
           onClose={() => setNotice(null)}
         />

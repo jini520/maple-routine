@@ -17,7 +17,7 @@ import { TimePopover } from '../../components/organisms/TimePopover/TimePopover'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { MINUTE_STEP, formatClock, weekdayOf } from '@maple-routine/core/features/party-appointments/draft'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
-import { WEEKDAY_LABELS, monthKeyOf, shiftDateKey } from '@maple-routine/core/lib/calendar'
+import { WEEKDAY_LABELS, monthKeyOf, shiftDateKey, shortDateLabel } from '@maple-routine/core/lib/calendar'
 import { AppointmentWeekdayTile } from './AppointmentWeekdayTile'
 
 /** 날짜 달력이 열어 두는 가장 먼 날. 약속은 길어야 몇 주 앞이다 */
@@ -39,6 +39,12 @@ export interface AppointmentTimeBandProps {
   muted?: boolean
   /** 있으면 날짜 대신 요일을 고른다(반복 약속). 요일은 `startDateKey` 의 요일이다 */
   onChangeWeekday?: (weekday: number) => void
+  /** 한 주의 시간을 정할 때 그 리셋 주의 첫날. 요일 타일의 값이 그 주의 날짜이고 지난 요일을 막는다 */
+  weekStart?: string
+  /** 아직 고르지 않은 요일 · 시작. 값이 회색 `미정` 이고, 시작을 고르기 전에는 종료를 누를 수 없다 */
+  undecided?: { day: boolean; start: boolean }
+  /** 타일을 남긴 채 흐리게 막는다 */
+  disabled?: boolean
 }
 
 interface ValueTone {
@@ -52,12 +58,6 @@ function valueColor(tone: ValueTone): string {
   if (tone.invalid) return 'text-error-ink'
   if (tone.muted) return 'text-text-disabled'
   return tone.readOnly ? 'text-text' : 'text-primary-ink'
-}
-
-/** `10/3 (토)` */
-function dayLabelOf(dateKey: string): string {
-  const date = new Date(`${dateKey}T00:00:00Z`)
-  return `${date.getUTCMonth() + 1}/${date.getUTCDate()} (${WEEKDAY_LABELS[date.getUTCDay()]})`
 }
 
 /** 날짜 하나. `toDateKey` 가 있으면 `~ 그 날` 까지 같은 색으로 이어 적는다 */
@@ -91,6 +91,10 @@ interface TileProps extends ValueTone {
   name: string
   icon: typeof CalendarIcon
   isOpen: boolean
+  /** 값이 있어도 누를 수 없다 */
+  disabled: boolean
+  /** 아이콘 원의 색. 고르지 않은 값은 흐려도 아이콘은 그대로다 */
+  iconMuted: boolean
   onPress: () => void
   children: React.ReactNode
 }
@@ -103,11 +107,11 @@ const Tile = forwardRef<View, TileProps>(function Tile(props, ref) {
       role="button"
       aria-label={props.name}
       aria-expanded={props.readOnly ? undefined : props.isOpen}
-      disabled={props.readOnly}
+      disabled={props.readOnly || props.disabled}
       onPress={props.onPress}
       className={`flex-1 flex-row items-center gap-2.5 rounded-xl px-3 py-2.5 ${props.isOpen ? 'bg-primary-tint' : 'bg-surface'}`}
     >
-      <IconBadge icon={props.icon} size={32} tone={props.muted ? 'muted' : 'primary'} />
+      <IconBadge icon={props.icon} size={32} tone={props.iconMuted ? 'muted' : 'primary'} />
       <View className="shrink">
         <Text className="text-xs text-text-muted">{props.label}</Text>
         <View className="flex-row items-center gap-0.5">
@@ -136,7 +140,7 @@ export function AppointmentTimeBand(props: AppointmentTimeBandProps): React.JSX.
   // 요일로 고를 때는 종료 휠의 날짜 열도 날짜 대신 요일을 적는다.
   const endDayLabels = byWeekday
     ? { today: `${WEEKDAY_LABELS[weekday]}요일`, next: `${WEEKDAY_LABELS[(weekday + 1) % 7]}요일` }
-    : { today: dayLabelOf(props.startDateKey), next: dayLabelOf(nextDateKey) }
+    : { today: shortDateLabel(props.startDateKey), next: shortDateLabel(nextDateKey) }
 
   // 종료 휠은 시작 시부터 선다. 그 시의 시작 이하 분은 같은 시각이거나 하루 가까이 뒤라 막는다.
   const endTimeDisabled = (minutes: number): boolean =>
@@ -144,19 +148,32 @@ export function AppointmentTimeBand(props: AppointmentTimeBandProps): React.JSX.
 
   const readOnly = props.readOnly === true
   const muted = props.muted === true
-  const startTone: ValueTone = { invalid: false, muted, readOnly }
-  const endTone: ValueTone = { invalid: props.endInvalid, muted, readOnly }
+  const disabled = props.disabled === true
+  const startUndecided = props.undecided?.start === true
+  const dateTone: ValueTone = { invalid: false, muted, readOnly }
+  const startTone: ValueTone = { ...dateTone, muted: muted || startUndecided }
+  const endTone: ValueTone = { ...startTone, invalid: props.endInvalid && !startUndecided }
 
   return (
-    <View className="gap-2 px-4">
+    <View pointerEvents={disabled ? 'none' : undefined} className={`gap-2 px-4 ${disabled ? 'opacity-40' : ''}`}>
       {/* 타일이 가로로 늘어나는 \`flex-1\` 이라 세로 줄에 바로 두면 높이가 0 으로 접힌다. */}
       <View className="flex-row">
         {props.onChangeWeekday !== undefined ? (
-          <AppointmentWeekdayTile weekday={weekday} endsNextDay={endsNextDay} onChange={props.onChangeWeekday} />
+          <AppointmentWeekdayTile
+            weekday={weekday}
+            endsNextDay={endsNextDay && !startUndecided}
+            undecided={props.undecided?.day}
+            weekStart={props.weekStart}
+            todayKey={props.todayKey}
+            disabled={disabled}
+            onChange={props.onChangeWeekday}
+          />
         ) : (
           <Tile
             ref={sdRef}
-            {...startTone}
+            {...dateTone}
+            iconMuted={muted}
+            disabled={disabled}
             label="날짜"
             name="날짜 고르기"
             icon={CalendarIcon}
@@ -166,7 +183,7 @@ export function AppointmentTimeBand(props: AppointmentTimeBandProps): React.JSX.
               sdToggle()
             }}
           >
-            <DateText dateKey={props.startDateKey} toDateKey={endsNextDay ? nextDateKey : undefined} {...startTone} />
+            <DateText dateKey={props.startDateKey} toDateKey={endsNextDay ? nextDateKey : undefined} {...dateTone} />
           </Tile>
         )}
       </View>
@@ -174,6 +191,8 @@ export function AppointmentTimeBand(props: AppointmentTimeBandProps): React.JSX.
         <Tile
           ref={stRef}
           {...startTone}
+          iconMuted={muted}
+          disabled={disabled}
           label="시작"
           name="시작 시각 고르기"
           icon={ClockIcon}
@@ -181,12 +200,15 @@ export function AppointmentTimeBand(props: AppointmentTimeBandProps): React.JSX.
           onPress={stToggle}
         >
           <Text className={`text-sm font-semibold ${valueColor(startTone)}`} style={TABULAR_NUMS}>
-            {formatClock(props.startMinutes)}
+            {startUndecided ? '미정' : formatClock(props.startMinutes)}
           </Text>
         </Tile>
         <Tile
           ref={etRef}
           {...endTone}
+          iconMuted={muted}
+          // 종료 휠은 시작 시부터 서므로 시작을 먼저 골라야 한다.
+          disabled={disabled || startUndecided}
           label="종료"
           name="종료 시각 고르기"
           icon={FlagIcon}
@@ -194,7 +216,7 @@ export function AppointmentTimeBand(props: AppointmentTimeBandProps): React.JSX.
           onPress={etToggle}
         >
           <Text className={`text-sm font-semibold ${valueColor(endTone)}`} style={TABULAR_NUMS}>
-            {formatClock(props.endMinutes)}
+            {startUndecided ? '미정' : formatClock(props.endMinutes)}
           </Text>
         </Tile>
       </View>

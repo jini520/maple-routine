@@ -11,7 +11,7 @@
  *    RNTL 이 그 노드를 숨김으로 보고 쿼리에서 걷어내 테스트가 못 잡는다.
  * ③ 알약 폭은 모두 같고 가장 긴 글자에 맞춘다. 글자는 접혀 있어도 그려 두고 `onLayout` 으로 잰다.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, {
   Easing,
@@ -199,6 +199,8 @@ export interface SpeedDialProps {
   label: string
   /** 위에서 아래 순서. 마지막이 ＋ 에 가장 가깝다 */
   actions: readonly SpeedDialAction[]
+  /** ＋ 와 함께 떠 있는 다른 원. 펼친 동안 스크림 아래로 간다 */
+  beneath?: ReactNode
 }
 
 export function SpeedDial(props: SpeedDialProps): React.JSX.Element {
@@ -232,6 +234,7 @@ export function SpeedDial(props: SpeedDialProps): React.JSX.Element {
 
   return (
     <BottomBarOverlay>
+      {props.beneath}
       {/* 스크림은 접혀 있을 때 터치를 안 먹는다. 먹으면 판이 닫힌 채로 뒤 화면을 덮는다. */}
       <AnimatedBox
         testID="speed-dial-scrim"

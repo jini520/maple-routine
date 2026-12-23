@@ -119,7 +119,7 @@ async function renameMarkedFields(key: string, kind: 'ocid' | 'mapleId', lookup:
   return renamed
 }
 
-/** 목록 항목 안의 `ocid` 칸을 바꾼다. 약속의 보스 · 주별 예외의 보스, 계산기 기록의 캐릭터다. */
+/** 목록 항목 안의 `ocid` 칸을 바꾼다. 파티의 보스, 약속의 보스 · 주별 예외의 보스, 계산기 기록의 캐릭터다. */
 async function replaceOcidFields(key: string, lookup: NexonIdLookup, listsOf: (item: Row) => unknown[]): Promise<boolean> {
   const list = parse(await preferences.get(key))
   if (!Array.isArray(list)) return false
@@ -187,6 +187,7 @@ async function replaceInPreferences(lookup: NexonIdLookup, changed: Set<ServerSy
     item.bosses,
     ...Object.values(isRow(item.exceptions) ? item.exceptions : {}).map((exception) => (isRow(exception) ? exception.bosses : [])),
   ]
+  if (await replaceOcidFields(STORAGE_KEYS.parties, lookup, (item) => [item.bosses])) changed.add('parties')
   if (await replaceOcidFields(STORAGE_KEYS.partyAppointments, lookup, appointmentLists)) changed.add('partyAppointments')
   if (await replaceOcidFields(STORAGE_KEYS.bossProfitCalculatorRecords, lookup, (item) => [item.characters])) {
     changed.add('bossProfitCalculatorRecords')

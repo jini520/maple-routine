@@ -50,9 +50,11 @@ export interface StoredPartyAppointment {
   schedule: StoredPartyAppointmentSchedule
   exceptions: Record<string, StoredPartyAppointmentException>
   memo?: string
+  /** 매주 시간을 정하는 파티의 id. `null` 은 이음을 끊은 것이고, 칸이 없으면 이어진 적이 없다 */
+  partyId?: string | null
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
@@ -60,7 +62,7 @@ function isDuration(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1
 }
 
-function isAlarm(value: unknown): value is number | null {
+export function isAlarm(value: unknown): value is number | null {
   return value === null || typeof value === 'number'
 }
 
@@ -68,7 +70,7 @@ function isStoredBoss(value: unknown): value is StoredPartyAppointmentBoss {
   return isRecord(value) && typeof value.bossDifficultyId === 'string' && typeof value.ocid === 'string'
 }
 
-function isStoredBossList(value: unknown): value is StoredPartyAppointmentBoss[] {
+export function isStoredBossList(value: unknown): value is StoredPartyAppointmentBoss[] {
   return Array.isArray(value) && value.length > 0 && value.every(isStoredBoss)
 }
 
@@ -105,12 +107,13 @@ function isStoredAppointment(value: unknown): value is StoredPartyAppointment {
     isStoredSchedule(value.schedule) &&
     isRecord(value.exceptions) &&
     Object.values(value.exceptions).every(isStoredException) &&
-    (value.memo === undefined || typeof value.memo === 'string')
+    (value.memo === undefined || typeof value.memo === 'string') &&
+    (value.partyId === undefined || value.partyId === null || typeof value.partyId === 'string')
   )
 }
 
 /** 게임 데이터에 없는 난이도 줄 id 의 판은 빠진다. */
-function toBosses(stored: readonly StoredPartyAppointmentBoss[]): PartyAppointmentBoss[] {
+export function toBosses(stored: readonly StoredPartyAppointmentBoss[]): PartyAppointmentBoss[] {
   return stored.flatMap((boss) => {
     const owner = bossDifficultyOfId(boss.bossDifficultyId)
     return owner === null ? [] : [{ bossKey: owner.bossKey, difficulty: owner.difficulty, ocid: boss.ocid }]
@@ -155,11 +158,12 @@ function toAppointment(stored: StoredPartyAppointment): PartyAppointment | null 
     schedule,
     exceptions,
     ...(stored.memo === undefined ? {} : { memo: stored.memo }),
+    ...(stored.partyId === undefined ? {} : { partyId: stored.partyId }),
   }
 }
 
 /** 게임 데이터에 없는 보스 · 난이도는 적을 수 없어 던진다. */
-function storedBossesOf(bosses: readonly PartyAppointmentBoss[]): StoredPartyAppointmentBoss[] {
+export function storedBossesOf(bosses: readonly PartyAppointmentBoss[]): StoredPartyAppointmentBoss[] {
   return bosses.map((boss) => {
     const bossDifficultyId = bossDifficultyIdOf(boss.bossKey, boss.difficulty)
     if (bossDifficultyId === null) throw new Error(`게임 데이터에 없는 보스 난이도다: ${boss.bossKey} ${boss.difficulty}`)
@@ -209,6 +213,7 @@ export function storedPartyAppointmentOf(appointment: PartyAppointment): StoredP
       ]),
     ),
     ...(appointment.memo === undefined ? {} : { memo: appointment.memo }),
+    ...(appointment.partyId === undefined ? {} : { partyId: appointment.partyId }),
   }
 }
 
@@ -239,10 +244,10 @@ export async function getPartyAppointments(): Promise<PartyAppointment[]> {
 }
 
 /**
- * 약속마다 대기 줄 하나. uuid 인 id 만 넣는다. 서버 줄 id 는 uuid 라서, 옛 설치본의 id 를 올리면 거절만 다섯 번 받는다. 옛 id 는
+ * 약속이나 파티마다 대기 줄 하나. uuid 인 id 만 넣는다. 서버 줄 id 는 uuid 라서, 옛 설치본의 id 를 올리면 거절만 다섯 번 받는다. 옛 id 는
  * 읽을 때 uuid 로 바뀐다.
  */
-function recordsOf(stored: readonly unknown[]): Map<string, unknown> {
+export function recordsById(stored: readonly unknown[]): Map<string, unknown> {
   return new Map(
     stored.flatMap((one) => (isRecord(one) && typeof one.id === 'string' && UUID.test(one.id) ? [[one.id, one] as const] : [])),
   )
@@ -262,7 +267,7 @@ async function readStored(): Promise<unknown[]> {
 
 /** 처음 동기화가 넣는 대기 줄 id. 저장 함수가 넣는 것과 같다. */
 export async function partyAppointmentSyncRecordIds(): Promise<string[]> {
-  return [...recordsOf(await readStored()).keys()]
+  return [...recordsById(await readStored()).keys()]
 }
 
 /** 더하거나 고치거나 지운 약속을 대기 표에 넣는다. */
@@ -271,7 +276,7 @@ export async function setPartyAppointments(appointments: readonly PartyAppointme
   const before = await readStored()
   const stored = appointments.map(storedPartyAppointmentOf)
   await preferences.set(STORAGE_KEYS.partyAppointments, JSON.stringify(stored))
-  await enqueueChangedPreferenceRecords('partyAppointments', recordsOf(before), recordsOf(stored))
+  await enqueueChangedPreferenceRecords('partyAppointments', recordsById(before), recordsById(stored))
 }
 
 /**

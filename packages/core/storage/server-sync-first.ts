@@ -13,6 +13,7 @@ import { figureMotionSyncRecordIds } from './figure-motions'
 import { STORAGE_KEYS } from './keys'
 import { manualTrackedSyncRecordIds } from './manual-tracked-content'
 import { mapleIdNameSyncRecordIds } from './maple-id-names'
+import { partySyncRecordIds } from './parties'
 import { partyAppointmentSyncRecordIds } from './party-appointments'
 import { preferences } from './ports'
 import { enqueueServerSyncRecords, preferenceRecordIdOf, type ServerSyncTable } from './server-sync-queue'
@@ -57,6 +58,7 @@ async function setFirstServerSync(first: FirstServerSync): Promise<void> {
 /** Preferences 기록의 대기 줄. 저장 함수가 넣는 항목과 같다. */
 async function preferenceRecords(): Promise<{ table: ServerSyncTable; recordId: string }[]> {
   const listers: [ServerSyncTable, () => Promise<string[]>][] = [
+    ['parties', partySyncRecordIds],
     ['partyAppointments', partyAppointmentSyncRecordIds],
     ['bossProfitCalculatorRecords', bossProfitCalculatorSyncRecordIds],
     ['manualTrackedItems', manualTrackedSyncRecordIds],

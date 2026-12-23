@@ -33,11 +33,12 @@ export const AppointmentTile = forwardRef<
     readonly tone: ValueTone
     readonly open?: boolean
     readonly onClick?: () => void
+    readonly disabled?: boolean
     /** 타일의 폭 · 여백 */
     readonly className?: string
     readonly children: ReactNode
   }
->(function AppointmentTile({ label, icon, name, tone, open = false, onClick, className = '', children }, ref) {
+>(function AppointmentTile({ label, icon, name, tone, open = false, onClick, disabled = false, className = '', children }, ref) {
   const body = (
     <>
       <IconBadge icon={icon} tone="accent" size={32} />
@@ -55,7 +56,7 @@ export const AppointmentTile = forwardRef<
   const boxClass = `flex items-center gap-2 rounded-[12px] px-2.5 py-1.5 text-left ${open ? 'bg-accent-soft' : 'bg-field'} ${className}`
   if (tone.readOnly) return <div className={boxClass}>{body}</div>
   return (
-    <button ref={ref} type="button" aria-label={name} aria-expanded={open} onClick={onClick} className={`${boxClass} hover:bg-hover`}>
+    <button ref={ref} type="button" aria-label={name} aria-expanded={open} disabled={disabled} onClick={onClick} className={`${boxClass} enabled:hover:bg-hover`}>
       {body}
     </button>
   )

@@ -8,11 +8,14 @@
  * 시트에서 바꾸지 못한다. 저장은 보스가
  * 하나 이상이고 종료가 시작보다 늦을 때만 켜진다. 같은 캐릭터 · 같은 보스의 약속이 있어도 묻지 않는다.
  *
+ * 매주 시간을 정하는 파티는 시간 정하기 단계로 열린다(`party`). 파티에서 정한 스케줄을 목록에서 열면 상세가 먼저고, `수정` 이 시간
+ * 정하기를 연다. `파티 수정` 은 `매주 시간 정하기` 를 켠 수정 폼이고, 매주 반복의 폼에서도 같은 체크 상자로 서로 바꾼다.
+ *
  * `+ 보스 추가` 는 같은 시트 안에서 단계를 바꾼다(`stepKey`). 보스 추가 단계는 머리 · 본문 · 바닥을 통째로
  * 갈아 끼우고, `n개 추가` 로 돌아오면 고른 목록이 시트의 보스 목록이 된다.
  */
 import { SheetActionButton } from '../../components/organisms/BottomSheet/SheetActionButton'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Platform, Pressable, View } from 'react-native'
 
 import { AlertTriangleIcon, BellIcon, BellOffIcon, CheckBox, ChevronLeftIcon, Text } from '../../components/atoms'
@@ -26,14 +29,13 @@ import {
   initialDraft,
   newAppointmentId,
   nextOccurrenceDateKey,
-  toAppointment,
   weekdayOf,
-  withStart,
+  withChosenStart,
+  withDay,
   type AppointmentDraft,
 } from '@maple-routine/core/features/party-appointments/draft'
 import {
   applyDelete,
-  applyEdit,
   draftFromOccurrence,
   isPastWeek,
   repeatWeekdayOf,
@@ -41,12 +43,20 @@ import {
 import { orderByCharacter } from '@maple-routine/core/features/party-appointments/boss-groups'
 import { checkAlarmGate, ensureNotificationPermission, type AlarmGateResult } from '@maple-routine/core/features/party-appointments/alarm-gate'
 import { usePartyAlarmSettingsStore } from '@maple-routine/core/features/party-appointments/alarm-settings'
-import { withHiddenBosses } from '@maple-routine/core/features/party-appointments/hidden-bosses'
-import { savePartyAppointments, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
+import {
+  applyPartyDelete,
+  clearPartyTime,
+  draftOfParty,
+  partyOfAppointment,
+  type PartyBook,
+  type PartyRow,
+} from '@maple-routine/core/features/party-appointments/parties'
+import { savePartySchedule, useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
+import { applyScheduleForm, storedOf, type ScheduleForm } from '@maple-routine/core/features/party-appointments/save-form'
 import { bossShortNameOf } from '@maple-routine/core/lib/boss/bosses'
-import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
+import { WEEKDAY_LABELS, resetWeekStartOf } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
-import type { PartyAppointment, PartyAppointmentOccurrence } from '@maple-routine/core/types/party-appointment'
+import type { PartyAppointmentOccurrence } from '@maple-routine/core/types/party-appointment'
 import { openInputCard } from '@maple-routine/core/features/input-card/store'
 import { openNotificationSettings } from '../settings/notification-settings-link'
 import { AppointmentAlarmField } from './AppointmentAlarmField'
@@ -70,7 +80,13 @@ export interface AppointmentSheetTarget {
   weekStart: string
 }
 
-type Step = 'view' | 'form' | 'bosses'
+/** 시간 정하기로 열 때 누른 파티와 보고 있는 리셋 주 */
+export interface AppointmentSheetParty extends PartyRow {
+  weekStart: string
+}
+
+/** `time` 은 시간 정하기, `form` 은 추가 · 수정 · 파티 수정이다 */
+type Step = 'view' | 'time' | 'form' | 'bosses'
 
 /** 걸린 확인과 그것이 저장할 때 걸렸는지 */
 type AlarmBlock = Exclude<AlarmGateResult, { kind: 'ok' }> & { atSave: boolean }
@@ -78,6 +94,8 @@ type AlarmBlock = Exclude<AlarmGateResult, { kind: 'ok' }> & { atSave: boolean }
 export interface AppointmentSheetProps {
   /** 없으면 추가, 있으면 그 회차의 상세로 연다 */
   target?: AppointmentSheetTarget
+  /** 있으면 그 파티의 시간 정하기로 연다 */
+  party?: AppointmentSheetParty
   /** 추가할 때 고른 ＋ 의 항목. 매주 반복이면 true */
   repeats?: boolean
   names: ReadonlyMap<string, string>
@@ -86,16 +104,48 @@ export interface AppointmentSheetProps {
   onClose: () => void
 }
 
+/** 앞 단계로 돌아가는 `‹` 와 제목 */
+function BackHeader(props: { label: string; title: string; onPress: () => void }): React.JSX.Element {
+  return (
+    <Pressable
+      role="button"
+      aria-label={props.label}
+      onPress={props.onPress}
+      className="flex-row items-center gap-1 self-start"
+    >
+      <ChevronLeftIcon className="h-5 w-5 text-text" strokeWidth={2} aria-hidden />
+      <Text className="text-base font-bold text-text">{props.title}</Text>
+    </Pressable>
+  )
+}
+
+/** 바닥 주 버튼 아래의 작은 글자 버튼 */
+function FooterTextButton(props: { label: string; danger?: boolean; onPress: () => void }): React.JSX.Element {
+  return (
+    <Pressable role="button" aria-label={props.label} onPress={props.onPress} className="items-center py-2">
+      <Text className={`text-xs font-semibold ${props.danger === true ? 'text-error-ink' : 'text-text-muted'}`}>
+        {props.label}
+      </Text>
+    </Pressable>
+  )
+}
+
 export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Element {
   const { appointments, stored, hidden } = usePartyAppointments()
-  const save = savePartyAppointments
+  const { parties, storedParties } = useParties()
   const { target } = props
   const [now] = useState(() => new Date())
   const [draft, setDraft] = useState<AppointmentDraft>(() =>
-    target === undefined ? initialDraft(now, props.repeats ?? false) : draftFromOccurrence(target.occurrence),
+    props.party !== undefined
+      ? draftOfParty(props.party.party, props.party.occurrence, now)
+      : target === undefined
+        ? initialDraft(now, props.repeats ?? false)
+        : draftFromOccurrence(target.occurrence),
   )
   const [saving, setSaving] = useState(false)
-  const [step, setStep] = useState<Step>(target === undefined ? 'form' : 'view')
+  const [step, setStep] = useState<Step>(
+    props.party !== undefined ? 'time' : target === undefined ? 'form' : 'view',
+  )
   const [thisWeekOnly, setThisWeekOnly] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   /** 알림 체크 상자를 켤 때나 저장할 때 걸린 확인. 걸린 것이 없으면 `null` */
@@ -103,17 +153,18 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
   const alarmSwitch = usePartyAlarmSettingsStore()
   const picker = useBossPicker()
   const todayKey = getCurrentKstDateKey(now)
-  const editing = target !== undefined
+  const book: PartyBook = { parties: storedParties, appointments: stored }
+  /** 고치고 있는 파티. 목록에서 연 회차가 파티에서 정한 것이어도 같다 */
+  const linked = props.party ?? linkedPartyOf(target)
+  const editing = target !== undefined || linked !== null
   const schedule = target?.occurrence.appointment.schedule
   const repeating = schedule?.type === 'weekly'
   const past = target !== undefined && isPastWeek(target.weekStart, todayKey)
 
-  /**
-   * 화면의 약속에 해당하는 기기에 저장된 그대로의 약속. 화면의 약속은 숨은 보스를 뺀 것이라, 그대로 저장하면 숨은 보스가 서버와 키가
-   * 멀쩡한 다른 기기에서까지 지워진다.
-   */
-  function storedOf(appointment: PartyAppointment): PartyAppointment {
-    return stored.find((one) => one.id === appointment.id) ?? appointment
+  function linkedPartyOf(opened: AppointmentSheetTarget | undefined): AppointmentSheetParty | null {
+    if (opened === undefined) return null
+    const party = partyOfAppointment(opened.occurrence.appointment, parties)
+    return party === null ? null : { party, occurrence: opened.occurrence, weekStart: opened.weekStart }
   }
 
   function update(patch: Partial<AppointmentDraft>): void {
@@ -121,11 +172,12 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
   }
 
   // 반복 약속은 날짜 대신 요일을 고른다. 이 주만 적용하기는 그 주 한 회차를 옮기는 것이라 날짜다.
-  const byWeekday = draft.repeats && !(editing && thisWeekOnly)
+  const byWeekday = (step === 'time' || draft.repeats) && !(editing && thisWeekOnly)
 
-  /** 요일에서 낸 시작 날짜. 추가는 다음 회차, 앞으로 모두 수정은 그 주 W 안의 그 요일이다 */
+  /** 요일에서 낸 시작 날짜. 추가와 파티 수정은 다음 회차, 시간 정하기와 앞으로 모두 수정은 그 주 W 안의 그 요일이다 */
   function dateForWeekday(weekday: number, startMinutes: number): string {
-    return target === undefined ? nextOccurrenceDateKey(weekday, startMinutes, new Date()) : dateInWeek(target.weekStart, weekday)
+    if (linked !== null && step === 'time') return dateInWeek(linked.weekStart, weekday)
+    return target === undefined || linked !== null ? nextOccurrenceDateKey(weekday, startMinutes, new Date()) : dateInWeek(target.weekStart, weekday)
   }
 
   useEffect(() => {
@@ -149,6 +201,7 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
     })
   }
 
+  const timeEachWeek = draft.timeEachWeek === true
   const endInvalid = durationOf(draft) <= 0
   const savable = canSave(draft) && !saving
   const weekday = WEEKDAY_LABELS[new Date(`${draft.startDateKey}T00:00:00Z`).getUTCDay()]
@@ -173,17 +226,23 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
     await persist(draft)
   }
 
+  function openedForm(): ScheduleForm {
+    if (linked !== null) return { kind: step === 'time' ? 'time' : 'party', party: linked.party }
+    if (target === undefined) return { kind: 'create' }
+    return {
+      kind: 'edit',
+      appointment: target.occurrence.appointment,
+      weekStart: target.weekStart,
+      thisWeekOnly: repeating && thisWeekOnly,
+    }
+  }
+
   async function persist(values: AppointmentDraft): Promise<void> {
     setSaving(true)
     try {
-      const id = newAppointmentId()
-      if (target === undefined) {
-        await save([...stored, toAppointment(values, id)])
-      } else {
-        const original = storedOf(target.occurrence.appointment)
-        const kept = withHiddenBosses(values, original, target.weekStart, hidden)
-        await save(applyEdit(stored, original, target.weekStart, kept, { thisWeekOnly: repeating && thisWeekOnly, newId: id }))
-      }
+      await savePartySchedule(
+        applyScheduleForm(book, openedForm(), values, { hidden, now: new Date(), newId: newAppointmentId }),
+      )
       props.onClose()
     } finally {
       setSaving(false)
@@ -191,10 +250,40 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
   }
 
   async function remove(): Promise<void> {
-    if (target === undefined) return
     setConfirmingDelete(false)
-    await save(applyDelete(stored, storedOf(target.occurrence.appointment), target.weekStart))
+    if (linked !== null) {
+      await savePartySchedule(applyPartyDelete(book, linked.party, resetWeekStartOf(getCurrentKstDateKey(new Date()))))
+    } else if (target !== undefined) {
+      const original = storedOf(stored, target.occurrence.appointment)
+      await savePartySchedule({ ...book, appointments: applyDelete(stored, original, target.weekStart) })
+    }
     props.onClose()
+  }
+
+  async function clearTime(): Promise<void> {
+    if (linked === null) return
+    await savePartySchedule({ ...book, appointments: clearPartyTime(stored, linked.party.id, linked.weekStart) })
+    props.onClose()
+  }
+
+  function openTime(): void {
+    if (linked === null) return
+    setDraft(draftOfParty(linked.party, linked.occurrence, now))
+    setStep('time')
+  }
+
+  function openPartyForm(): void {
+    if (linked === null) return
+    // 파티에는 요일과 시각이 없다. 그 주에 정한 시간이 있어도 체크를 끄면 미정에서 고른다.
+    setDraft({ ...draftOfParty(linked.party, null, now), repeats: true, timeEachWeek: true })
+    setStep('form')
+  }
+
+  function backToView(): void {
+    // 고치던 값은 버린다. 상세는 저장된 회차를 보여 준다.
+    if (target !== undefined) setDraft(draftFromOccurrence(target.occurrence))
+    setThisWeekOnly(false)
+    setStep('view')
   }
 
   const saveWithoutAlarm = {
@@ -207,7 +296,6 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
   }
 
   const inBosses = step === 'bosses'
-  const inView = step === 'view'
   const startDate = new Date(`${draft.startDateKey}T00:00:00Z`)
   const editingIndex = picker.editing?.index ?? null
   const editingBoss = editingIndex === null ? undefined : picker.picked[editingIndex]
@@ -215,34 +303,21 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
   const addTitle = draft.repeats ? '반복 스케줄 추가' : '스케줄 추가'
   const viewHeader = <Text className="text-base font-bold text-text">스케줄</Text>
   const formHeader = editing ? (
-    <Pressable
-      role="button"
-      aria-label="상세로 돌아가기"
-      onPress={() => {
-        // 고치던 값은 버린다. 상세는 저장된 회차를 보여 준다.
-        if (target !== undefined) setDraft(draftFromOccurrence(target.occurrence))
-        setThisWeekOnly(false)
-        setStep('view')
-      }}
-      className="flex-row items-center gap-1 self-start"
-    >
-      <ChevronLeftIcon className="h-5 w-5 text-text" strokeWidth={2} aria-hidden />
-      <Text className="text-base font-bold text-text">스케줄 수정</Text>
-    </Pressable>
+    <BackHeader
+      label={linked === null ? '상세로 돌아가기' : '시간 정하기로 돌아가기'}
+      title="스케줄 수정"
+      onPress={linked === null ? backToView : openTime}
+    />
   ) : (
     <Text className="text-base font-bold text-text">{addTitle}</Text>
   )
-  const bossesHeader = (
-    <Pressable
-      role="button"
-      aria-label="뒤로"
-      onPress={() => setStep('form')}
-      className="flex-row items-center gap-1 self-start"
-    >
-      <ChevronLeftIcon className="h-5 w-5 text-text" strokeWidth={2} aria-hidden />
-      <Text className="text-base font-bold text-text">보스 추가</Text>
-    </Pressable>
-  )
+  const timeHeader =
+    target === undefined ? (
+      <Text className="text-base font-bold text-text">시간 정하기</Text>
+    ) : (
+      <BackHeader label="상세로 돌아가기" title="시간 정하기" onPress={backToView} />
+    )
+  const bossesHeader = <BackHeader label="뒤로" title="보스 추가" onPress={() => setStep('form')} />
 
   const viewFooter = past ? (
     <Text className="py-2 text-center text-xs text-text-muted">지난 주 스케줄은 볼 수만 있어요</Text>
@@ -252,6 +327,10 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
       <SheetActionButton
         label="수정"
         onPress={() => {
+          if (linked !== null) {
+            openTime()
+            return
+          }
           if (target !== undefined && schedule?.type === 'weekly') {
             // 이 주만 고친 회차는 이 주만 적용하기를 켠 채 고친 날짜로 연다. 아니면 앞으로 모두이고 약속의 반복 요일에서 시작한다.
             const overridden = target.occurrence.appointment.exceptions[target.weekStart] !== undefined
@@ -261,9 +340,23 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
           setStep('form')
         }}
       />
-      <Pressable role="button" aria-label="삭제" onPress={() => setConfirmingDelete(true)} className="items-center py-2">
-        <Text className="text-xs font-semibold text-error-ink">삭제</Text>
-      </Pressable>
+      {linked === null ? (
+        <FooterTextButton label="삭제" danger onPress={() => setConfirmingDelete(true)} />
+      ) : (
+        <FooterTextButton label="시간 미정으로" danger onPress={() => void clearTime()} />
+      )}
+    </View>
+  )
+
+  const timeFooter = (
+    <View className="gap-1">
+      <SheetActionButton label="저장" disabled={!savable} onPress={() => void submit()} />
+      <View className="flex-row justify-center gap-6">
+        <FooterTextButton label="파티 수정" onPress={openPartyForm} />
+        {linked !== null && linked.occurrence !== null && (
+          <FooterTextButton label="시간 미정으로" danger onPress={() => void clearTime()} />
+        )}
+      </View>
     </View>
   )
 
@@ -275,6 +368,8 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
           role="checkbox"
           aria-label="이 주만 적용하기"
           aria-checked={thisWeekOnly}
+          // 한 회차만 바꾸는 것과 앞으로의 모든 주를 바꾸는 것은 함께 켤 수 없다.
+          disabled={timeEachWeek}
           onPress={() => {
             // 끄면 요일 타일로 돌아간다. 이 주만 다른 주 날짜로 옮겼어도 앞으로 모두는 그 주 W 부터다.
             // 켜면 그 회차의 날짜, 끄면 그 주 W 안의 반복 요일로 돌아간다.
@@ -285,7 +380,7 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
             }
             setThisWeekOnly(!thisWeekOnly)
           }}
-          className="flex-row items-center gap-2 self-start"
+          className={`flex-row items-center gap-2 self-start ${timeEachWeek ? 'opacity-40' : ''}`}
         >
           <CheckBox checked={thisWeekOnly} />
           <Text className="text-sm font-semibold text-text">이 주만 적용하기</Text>
@@ -294,7 +389,10 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
           </Text>
         </Pressable>
       )}
-      <SheetActionButton label="저장" disabled={!savable} onPress={() => void submit()} />
+      <View className="gap-1">
+        <SheetActionButton label="저장" disabled={!savable} onPress={() => void submit()} />
+        {linked !== null && <FooterTextButton label="삭제" danger onPress={() => setConfirmingDelete(true)} />}
+      </View>
     </View>
   )
   const bossesFooter = (
@@ -320,11 +418,13 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
 
   function editMemo(): void {
     const [first] = draft.bosses
-    const boss = first === undefined ? '' : ` · ${bossShortNameOf(first.bossKey, first.bossKey)}`
+    const boss = first === undefined ? '' : bossShortNameOf(first.bossKey, first.bossKey)
+    // 매주 시간을 정하거나 아직 고르지 않았으면 적을 시각이 없다.
+    const clock = timeEachWeek || draft.undecided?.start === true ? '' : formatClock(draft.startMinutes)
     const more = draft.bosses.length > 1 ? ` 외 ${draft.bosses.length - 1}마리` : ''
     openInputCard({
       label: '메모',
-      context: `${formatClock(draft.startMinutes)}${boss}${more}`,
+      context: [clock, `${boss}${more}`].filter((part) => part !== '').join(' · '),
       text: true,
       multiline: true,
       placeholder: '파티 방 번호나 준비할 것',
@@ -333,28 +433,59 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
     })
   }
 
-  const formBody = (
-    // 띠 · 보스 · 알림 사이 20, 알림과 바닥 줄 사이에 8 을 더 둔다.
-    <View className="gap-5 pb-2">
+  /** 추가 · 수정 · 시간 정하기의 고르는 타일 */
+  function editableBand(options: { weekStart?: string; disabled?: boolean } = {}): React.JSX.Element {
+    return (
       <AppointmentTimeBand
+        {...options}
         todayKey={todayKey}
         startDateKey={draft.startDateKey}
         startMinutes={draft.startMinutes}
         endMinutes={draft.endMinutes}
         endInvalid={endInvalid}
+        undecided={draft.undecided}
         onChangeStart={(dateKey, minutes) => {
           // 반복 추가는 시작 시각이 바뀌면 다음 회차가 이번 주인지 다음 주인지 다시 센다.
           const startDateKey = byWeekday ? dateForWeekday(weekdayOf(dateKey), minutes) : dateKey
           // 시각을 바꾸면 종료는 늘 시작 + 30분이다. 날짜만 바꾸면 종료는 그대로 둔다.
           setDraft((current) =>
-            minutes === current.startMinutes ? { ...current, startDateKey } : withStart(current, startDateKey, minutes),
+            minutes === current.startMinutes && current.undecided?.start !== true
+              ? { ...current, startDateKey }
+              : { ...withChosenStart(current, minutes), startDateKey },
           )
         }}
         onChangeEnd={(minutes) => update({ endMinutes: minutes })}
         onChangeWeekday={
-          byWeekday ? (weekday) => update({ startDateKey: dateForWeekday(weekday, draft.startMinutes) }) : undefined
+          byWeekday
+            ? (weekday) => setDraft((current) => withDay(current, dateForWeekday(weekday, current.startMinutes)))
+            : undefined
         }
       />
+    )
+  }
+
+  const formBody = (
+    // 띠 · 보스 · 알림 사이 20, 알림과 바닥 줄 사이에 8 을 더 둔다.
+    <View className="gap-5 pb-2">
+      {draft.repeats ? (
+        <View className="gap-3">
+          <Pressable
+            role="checkbox"
+            aria-label="매주 시간 정하기"
+            aria-checked={timeEachWeek}
+            disabled={thisWeekOnly}
+            onPress={() => update({ timeEachWeek: !timeEachWeek })}
+            className={`mx-4 flex-row items-center gap-2 self-start ${thisWeekOnly ? 'opacity-40' : ''}`}
+          >
+            <CheckBox checked={timeEachWeek} />
+            <Text className="text-sm font-semibold text-text">매주 시간 정하기</Text>
+          </Pressable>
+          {/* 타일을 없애면 체크할 때마다 시트 높이가 바뀐다. */}
+          {editableBand({ disabled: timeEachWeek })}
+        </View>
+      ) : (
+        editableBand()
+      )}
       <AppointmentBossList
         bosses={draft.bosses}
         names={props.names}
@@ -402,6 +533,21 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
         leadMinutes={draft.alarmOn ? draft.leadMinutes : null}
         repeats={draft.repeats}
         weekday={repeatWeekday ?? ''}
+        timeEachWeek={linked !== null}
+      />
+      <AppointmentMemoField readOnly memo={draft.memo} onPress={() => undefined} />
+    </View>
+  )
+  const timeBody = linked !== null && (
+    <View className="gap-5 pb-2">
+      {editableBand({ weekStart: linked.weekStart })}
+      <AppointmentBossList
+        readOnly
+        bosses={draft.bosses}
+        names={props.names}
+        faces={props.faces}
+        onChange={() => undefined}
+        onAdd={() => undefined}
       />
       <AppointmentMemoField readOnly memo={draft.memo} onPress={() => undefined} />
     </View>
@@ -412,7 +558,7 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
         appointments,
         ocid: picker.ocid,
         dateKey: draft.startDateKey,
-        excludeId: target?.occurrence.appointment.id,
+        excludeId: (linked?.occurrence ?? target?.occurrence)?.appointment.id,
       })
     : null
   const bossesBody = (
@@ -430,21 +576,29 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
     />
   )
 
+  const steps: Record<Step, { label: string; header: ReactNode; footer: ReactNode; body: ReactNode }> = {
+    view: { label: '스케줄', header: viewHeader, footer: viewFooter, body: viewBody },
+    time: { label: '시간 정하기', header: timeHeader, footer: timeFooter, body: timeBody },
+    form: { label: editing ? '스케줄 수정' : addTitle, header: formHeader, footer: formFooter, body: formBody },
+    bosses: { label: '보스 추가', header: bossesHeader, footer: bossesFooter, body: bossesBody },
+  }
+  const shown = steps[step]
+
   // 시트는 하나다. 단계마다 다른 시트를 그리면 단계를 바꿀 때 닫혔다 다시 열린다.
   return (
     <>
       <BottomSheet
         testId="appointment-sheet"
-        label={inBosses ? '보스 추가' : inView ? '스케줄' : editing ? '스케줄 수정' : addTitle}
+        label={shown.label}
         stepKey={step}
         resetScrollKey={step}
         // 보스 추가는 선택 줄이 펼쳐지며 바닥이 자란다. 처음부터 넉넉히 열어 시트가 덜 출렁이게 한다.
         minHeightRatio={inBosses ? BOSS_STEP_MIN_HEIGHT_RATIO : undefined}
         onClose={props.onClose}
-        header={inBosses ? bossesHeader : inView ? viewHeader : formHeader}
-        footer={inBosses ? bossesFooter : inView ? viewFooter : formFooter}
+        header={shown.header}
+        footer={shown.footer}
       >
-        {inBosses ? bossesBody : inView ? viewBody : formBody}
+        {shown.body}
       </BottomSheet>
       {alarmBlock?.kind === 'permission' && (
         <NoticeModal
@@ -488,16 +642,18 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
         <NoticeModal
           icon={AlertTriangleIcon}
           tone="error"
-          title={repeating ? '반복 스케줄을 삭제할까요?' : '스케줄을 삭제할까요?'}
+          title={repeating || linked !== null ? '반복 스케줄을 삭제할까요?' : '스케줄을 삭제할까요?'}
           description={
-            repeating
-              ? `이번 주부터 매주 ${repeatWeekday}요일 스케줄이 사라져요. 지난 주 스케줄은 그대로 남아요.`
-              : '삭제한 스케줄은 되돌릴 수 없어요.'
+            linked !== null
+              ? '이번 주부터 이 파티의 스케줄이 사라져요. 지난 주 스케줄은 그대로 남아요.'
+              : repeating
+                ? `이번 주부터 매주 ${repeatWeekday}요일 스케줄이 사라져요. 지난 주 스케줄은 그대로 남아요.`
+                : '삭제한 스케줄은 되돌릴 수 없어요.'
           }
           // 되돌릴 수 없는 동작이라 주 버튼이 취소다. 삭제는 아래 빨간 글자.
           action={{ label: '취소', onPress: () => setConfirmingDelete(false) }}
           secondaryAction={{
-            label: repeating ? '이번 주부터 삭제' : '삭제',
+            label: repeating || linked !== null ? '이번 주부터 삭제' : '삭제',
             danger: true,
             onPress: () => void remove(),
           }}

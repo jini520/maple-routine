@@ -22,7 +22,7 @@
 
 ## 기록 키와 기기 변환
 
-사용자가 적은 기록 키(수동 추적 항목 · 공유 진행 · 파티 약속 · 계산기 기록 · 빠른 이동 · 하단바 순서 · 대표 캐릭터 동작 · 추적 방식 ·
+사용자가 적은 기록 키(수동 추적 항목 · 공유 진행 · 파티 · 파티 약속 · 계산기 기록 · 빠른 이동 · 하단바 순서 · 대표 캐릭터 동작 · 추적 방식 ·
 통계 누적 시작 · MVP 등급 확인 셋)는 JSON 안의 칸 이름과 값을 서버 칸과 같게 적는다([[ADR-099]] 결정 57). 어댑터가 그 모양과
 화면이 드는 모양(key · 지금 칸 이름) 사이를 바꾼다. 1.1.0 전의 모양은 기기 변환이 한 번 옮기고, 옮긴 판을 `preferencesConversion`
 에 적는다. 하단바 순서를 뺀 기록 키의 어댑터는 기기 변환이 끝나기를 기다린다. 옛 모양을 새 코드로 읽고 다시 적으면 읽지 못한
@@ -30,13 +30,14 @@
 
 ## 서버로 올리는 기록 키
 
-서버로 올리는 기록 키(약속 · 계산기 기록 · 수동 추적 항목 · 공유 진행 · 메이플 ID 이름 · 추적 목록과 대표 · 대표 캐릭터 동작 · 설정 여덟 키)는
+서버로 올리는 기록 키(파티 · 약속 · 계산기 기록 · 수동 추적 항목 · 공유 진행 · 메이플 ID 이름 · 추적 목록과 대표 · 대표 캐릭터 동작 · 설정 여덟 키)는
 저장 함수가 앞 값과 새 값을 견주어 바뀐 항목을 SQLite 대기 표 `server_sync_queue` 에 넣는다([[ADR-099]] 결정 8 · 15 · 67). 목록을
 통째로 저장하는 함수가 많아, 견주지 않으면 지운 항목을 알 수 없다. 넣는 함수는 `storage/server-sync-queue.ts` 의
 `enqueueChangedPreferenceRecords` 이고, 항목을 가리키는 값은 `foundation/server-sync.md` 의 `대기 표에 넣기` 에 있다.
 
 | 키 | 서버 표 | 항목 |
 |---|---|---|
+| `parties` | `parties` | 매주 시간을 정하는 파티 하나 |
 | `partyAppointments` | `partyAppointments` | 약속 하나. uuid 인 id 만 넣는다. 옛 설치본의 id 는 읽을 때 uuid 로 바뀐다 |
 | `bossProfitCalculatorRecords` | `bossProfitCalculatorRecords` | 기록 하나 |
 | `manualTrackedContent:{ocid}` | `manualTrackedItems` | 캐릭터 · 종류 · 대상 하나 |
@@ -51,7 +52,7 @@
   지운다. 대표는 추적 목록 안의 표시라, 목록을 먼저 비운 뒤의 대표 지우기는 바뀐 항목이 없다.
 - 동기화의 받기는 저장 함수를 거치지 않고 키에 바로 적는다(`storage/server-sync-pull-preferences.ts`). 받은 값을 대기 표에 넣지
   않으려는 것이다. 다른 기기의 캐릭터와 메이플 ID 가 이 기기의 `character_accounts` 에 없으면 원문 대신 `#` 를 붙인 해시를 적는다
-  (`manualTrackedContent:#…` · `accountSharedProgress:#…` 의 키, 약속 · 계산기 기록의 `ocid`, `mapleIdNames` · `figureMotions` 의 열쇠).
+  (`manualTrackedContent:#…` · `accountSharedProgress:#…` 의 키, 파티 · 약속 · 계산기 기록의 `ocid`, `mapleIdNames` · `figureMotions` 의 열쇠).
   추적 목록과 대표에는 적지 않는다. 짝이 생기면 받기가 원문으로 바꾼다(`storage/server-sync-unmatched.ts`, [[ADR-099]] 결정 15 · 67).
 - 기기 변환(`preferences-conversion.ts`)과 옛 키 합치기는 Preferences 를 직접 써서 넣지 않는다. 변환 전 기록은 처음 동기화가
   넣는다(`storage/server-sync-first.ts`). 항목마다 저장 함수와 같은 대기 줄 id 를 짓는 함수가 어댑터에 함께 있다. 설정은 키에 값이
@@ -90,12 +91,14 @@
 | `notificationPermissionAsked` | `'yes'` | `notice-settings.ts` | 남긴다 | 알림 권한을 물어본 적 있는지. OS 상태로는 알 수 없다 |
 | `partyAlarmEnabled` | `'on'` · `'off'` | `party-appointment-settings.ts` | 남긴다 | 파티 약속 알림 스위치. 없으면 켜짐 |
 | `scheduleAlertEnabled` | `'on'` · `'off'` | `schedule-alert-settings.ts` | 남긴다 | 미완료 스케줄 알림 스위치. 없으면 켜짐 |
+| `parties` | JSON 파티 배열. 칸은 서버 `parties` 와 같다(`id` · `alarmMinutesBefore` · `memo` · `bosses`). 보스 판은 `{ bossDifficultyId, ocid }` 다 | `parties.ts` | 남긴다 | 요일과 시각을 주마다 정하는 파티([[ADR-051]] 결정 17). 정한 주의 약속이 `partyId` 로 가리킨다 |
 | `partyAppointments` | JSON 약속 배열. 칸은 서버 `party_appointments` 와 같고(`time` · `alarmMinutesBefore` · `schedule.date` · `fromWeekCode` · `untilWeekCode`), 주는 주차 값, 보스 판은 `{ bossDifficultyId, ocid }` 다 | `party-appointments.ts` | 남긴다 | 사용자가 적은 파티 약속([[ADR-051]] 결정 12). `id` 는 uuid 이고, 옛 `시각 + 난수` id 는 읽을 때 uuid 로 바꿔 다시 저장한다([[ADR-098]] 결정 4) |
 | `serverAccounts` | JSON `{ reported: { [넥슨 계정 id]: 메이플 ID 해시[] }, registered: '로그인 계정 id:키 해시'[] }`. 깨진 값은 빈 값으로 읽는다 | `server-accounts.ts` | 남긴다 | 서버가 메인 계정에 마지막으로 돌려준 메이플 ID 와, 서버에 등록한 부계정 키. 이미 아는 것은 다시 보내지 않는다. 부계정을 지우면 서버가 해제를 받은 뒤 그 키의 값을 뺀다([[ADR-101]] 결정 14 · 25) |
 | `serverSyncCursors` | JSON `{ nexonAccount: { id, changeSeq } \| null, mapleIds: { [메이플 ID 해시]: changeSeq } }`. 깨진 값은 빈 번호로 읽는다 | `server-sync-cursors.ts` | 남긴다 | 동기화의 받기가 주인마다 마지막으로 받은 변경 번호. 받은 줄을 다 넣은 뒤 응답의 번호로 갈아 끼운다. 메이플 ID 열쇠는 앞 받기의 메이플 ID 목록이라, 다른 기기가 부계정을 해제했는지 견주는 데도 쓴다. 지워지면 처음부터 다시 받고, 같은 줄을 다시 넣어도 한 번 넣은 것과 같다([[ADR-099]] 결정 9 · 67) |
 | `serverSyncSignIn` | JSON `{ previousMapleIds: 메이플 ID 해시[] }`. 깨진 값은 표시가 없는 것으로 읽는다 | `server-sync-cursors.ts` | 남긴다 | 로그인 화면의 로그인과 메인 키 바꾸기가 저장한 뒤 적는다. 있으면 다음 받기의 첫 응답이 그 목록에 없는 메이플 ID 의 기록을 비우고, 앞 계정의 메이플 ID 와 하나도 겹치지 않으면 사람의 기록도 비운 뒤 지운다([[ADR-099]] 결정 14 · 67) |
 | `serverSyncSkippedMapleIds` | JSON `{ [메이플 ID 해시]: 'unknown' \| 'discarded' }`. 깨진 값은 빈 목록으로 읽는다 | `server-sync-skipped.ts` | 남긴다 | 받기가 줄을 넣지 않고 건너뛰는 메이플 ID. `unknown` 은 이 기기가 모르는 메이플 ID(새 기기의 키 없는 부계정)이고 알게 되면 번호를 0 으로 적고 뺀다. `discarded` 는 1.1.0+5 까지 `기록 삭제` 로 이 기기에서 지운 메이플 ID 이고(지금은 새로 적지 않는다) 그 계정에 쓸 수 있는 키가 생기면 번호를 0 으로 적고 뺀다. 그 메이플 ID 를 비우면 함께 뺀다([[ADR-099]] 결정 68) |
 | `serverSyncUnmatchedCleared` | `'1'` | `server-sync-skipped.ts` | 남긴다 | 메이플 ID 를 모르고 `#` 로 넣은 옛 기록을 한 번 비우고 메이플 ID 번호를 0 으로 적었다는 표시. 있으면 다시 비우지 않는다([[ADR-099]] 결정 68) |
+| `serverSyncPartiesRepulled` | `'1'` | `server-sync-skipped.ts` | 남긴다 | 파티 표를 모르던 버전이 버린 줄을 다시 받으려고 사람의 번호를 한 번 비웠다는 표시. 지워지면 사람의 기록을 처음부터 다시 받는다([[ADR-099]] 결정 74) |
 | `firstServerSync` | JSON `{ queuedAt, pulled, done }`. `queuedAt` 은 ISO 시각, `pulled` · `done` 은 참 거짓. `done` 이 없으면 거짓으로 읽는다. 깨진 값은 처음 동기화를 마친 것으로 읽는다 | `server-sync-first.ts` | 남긴다 | 처음 동기화가 기기의 기록을 모두 대기 표에 넣은 시각, 그 뒤 받기를 끝냈는지, 받기 · 처음 올리기 · 다시 받기를 마쳤는지. 있으면 다시 넣지 않는다. 다시 넣으면 받은 기록까지 서버로 되돌아간다. `queuedAt` 까지 대기 표에 들어간 줄이 처음 올리기다. `done` 이 꺼진 동안 앱을 잠근다([[ADR-099]] 결정 13 · 67 · 70) |
 | `legacyCleanupDone` | `'1'` | `legacy-cleanup.ts` | 남긴다 | 옛 키 정리가 끝났다는 표식. 있으면 부팅이 정리를 건너뛴다([[ADR-142]] 결정 12) |
 | `enhancementTotalsMoved` | `'1'` | `enhancement-totals-moved.ts` | 남긴다 | 옛 강화 원본(`enhancement_history`)을 합계로 옮겼는지. 옮기면 원본 표를 지운다([[ADR-100]] 결정 3) |
@@ -137,7 +140,7 @@
 `schedulerCache:*` · `characterBasicCache:*` · `mesoRateCache:*` 는 `캐시` 가 지운다. 나머지는 데이터 삭제가 남긴다. 조회 원장은 지우면 다시
 띄우자마자 넥슨 API 를 한꺼번에 불러 호출 한도에 걸릴 수 있기 때문이다. 추적 캐릭터가 없으면 캐릭터 고르기부터 다시 해야 한다.
 
-월드 리프를 이으면 `manualTrackedContent:{ocid}` 와 ocid 를 든 기록 키(`lastHunts` · `lastBossIncomeTransfers` · `lastEpicDungeonRewards` · `partyAppointments` ·
+월드 리프를 이으면 `manualTrackedContent:{ocid}` 와 ocid 를 든 기록 키(`lastHunts` · `lastBossIncomeTransfers` · `lastEpicDungeonRewards` · `parties` · `partyAppointments` ·
 `bossProfitCalculatorRecords` · `figureMotions`)의 옛 ocid 를 새 ocid 로 옮긴다. 새 ocid 에 값이 있으면 새 것을 둔다([[ADR-101]] 결정 22).
 
 | 키 | 값 | 어댑터 | 메모 |

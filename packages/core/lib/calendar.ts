@@ -115,6 +115,12 @@ export function formatMonthDay(dateKey: string): string {
   return `${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일`
 }
 
+/** `11/29 (일)` */
+export function shortDateLabel(dateKey: string): string {
+  const date = new Date(`${dateKey}T00:00:00Z`)
+  return `${date.getUTCMonth() + 1}/${date.getUTCDate()} (${WEEKDAY_LABELS[date.getUTCDay()]})`
+}
+
 /**
  * 하루 단위로 옮긴 날짜 열쇠. 달·해 경계와 윤년을 `Date` 가 알아서 넘긴다.
  *

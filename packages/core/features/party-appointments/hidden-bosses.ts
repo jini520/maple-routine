@@ -5,6 +5,7 @@
  * @see docs/features/party-appointments.md `키가 없는 부계정 캐릭터`
  */
 import { isUnmatchedNexonId } from '../../lib/crypto/nexon-id-hash'
+import type { Party } from '../../types/party'
 import type { PartyAppointment, PartyAppointmentBoss } from '../../types/party-appointment'
 import type { HiddenMapleIds } from '../maple-id/inactive'
 import type { AppointmentDraft } from './draft'
@@ -43,6 +44,15 @@ export function visibleAppointments(appointments: PartyAppointment[], hidden: Hi
   return changed ? next : appointments
 }
 
+/** 숨은 보스를 뺀 파티. 보스가 모두 숨은 파티는 뺀다. */
+export function visibleParties(parties: Party[], hidden: HiddenOcid): Party[] {
+  return parties.flatMap((party) => {
+    const bosses = visibleBosses(party.bosses, hidden)
+    if (bosses.length === 0) return []
+    return [bosses === party.bosses ? party : { ...party, bosses }]
+  })
+}
+
 /**
  * 그 주 회차의 숨은 보스. 이 주만 바꾼 주는 예외의 보스다.
  *
@@ -71,5 +81,15 @@ export function withHiddenBosses(
   hidden: HiddenOcid,
 ): AppointmentDraft {
   const kept = hiddenBossesOf(appointment, weekStart, hidden)
+  return kept.length === 0 ? draft : { ...draft, bosses: [...draft.bosses, ...kept] }
+}
+
+/**
+ * 이 기기에서 고친 값에 파티의 숨은 보스를 뒤에 되붙인 값.
+ *
+ * @param party 기기에 저장된 그대로의 파티
+ */
+export function withHiddenPartyBosses(draft: AppointmentDraft, party: Party, hidden: HiddenOcid): AppointmentDraft {
+  const kept = party.bosses.filter((boss) => hidden(boss.ocid))
   return kept.length === 0 ? draft : { ...draft, bosses: [...draft.bosses, ...kept] }
 }

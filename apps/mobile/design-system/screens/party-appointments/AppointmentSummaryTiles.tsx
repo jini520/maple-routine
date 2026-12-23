@@ -29,7 +29,12 @@ export function AppointmentSummaryTiles(props: AppointmentSummaryTilesProps): Re
   return (
     <View className="flex-row gap-2 px-4">
       <Tile icon={BellIcon} label="알림" value={props.leadMinutes === null ? '없음' : formatLead(props.leadMinutes)} on={props.leadMinutes !== null} />
-      <Tile icon={RepeatIcon} label="반복" value={props.repeats ? `매주 ${props.weekday}요일` : '한 번만'} on={props.repeats} />
+      <Tile
+        icon={RepeatIcon}
+        label="반복"
+        value={props.timeEachWeek === true ? '매주 시간 정하기' : props.repeats ? `매주 ${props.weekday}요일` : '한 번만'}
+        on={props.repeats || props.timeEachWeek === true}
+      />
     </View>
   )
 }
