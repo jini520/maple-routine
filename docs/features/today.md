@@ -2,7 +2,7 @@
 
 로그인한 사람이 처음 보는 화면이다. 지금 할 일과 이번 주 결과를 위젯으로 요약해 보여 준다. 앱은 4열 격자에 위젯 열 개를
 놓고(`## 앱`), 웹은 넓은 본문에 인사 줄과 위젯 일곱 개를 놓는다(`## 웹`). 두 화면의 값은 core 의 같은 뷰모델이 낸다. 왜 이렇게
-만들었는지는 [[ADR-058]] 에, 빠른 이동 위젯은 [[ADR-089]] 에, 웹 화면은 [[ADR-396]] 결정 1 에 있다.
+만들었는지는 [[ADR-058]] 에, 빠른 이동 위젯은 [[ADR-089]] 에, 웹 화면은 [[ADR-396]] 결정 1 · 3 에 있다.
 
 ## 관련 소스
 
@@ -16,6 +16,7 @@ core 소스(`packages/core/`)
 | `features/remaining-schedule/order.ts` | 남은 스케줄 탭마다의 캐릭터 차례(`orderScheduleRows`)와, 앱과 웹이 그리는 탭마다의 체크리스트 묶음(`cycleChecklistOf`) |
 | `features/content-scheduler/content-art.ts` | 컨텐츠 줄 앞의 작은 그림(`contentIconOf`). 앱과 웹의 남은 스케줄은 `questMarkOf` 를 거쳐 쓰고, 웹 공유 컨텐츠는 바로 쓴다 |
 | `features/remaining-schedule/quest-mark.ts` | 남은 스케줄 퀘스트를 아이콘으로 그릴지 글자로 그릴지(`questMarkOf`). 그림이 없으면 이름 글자, 지하 수로는 `지하수로` 와 점수 |
+| `features/today/shared-columns.ts` | 공유 컨텐츠의 계열을 두 열로 가르기(`splitSharedColumns`). 앱 위젯과 좁은 폭의 웹 공유 컨텐츠가 함께 쓴다 |
 | `features/today/weekly-income.ts` | 이번 주 수익의 세그먼트(`순수익` · `수입` · `지출`)마다의 값 · 캐릭터 상위 셋 · 순수익 글자. 앱과 웹 위젯이 함께 쓴다 |
 | `features/maple-id/owners.ts` · `features/maple-id/use-maple-id-owners.ts` | 캐릭터마다의 메이플 ID 와 메이플 ID 의 차례(넥슨 계정 차례) |
 | `features/today/shared-maple-id.ts` | 앱 공유 컨텐츠 위젯에서 고른 메이플 ID. 메모리에만 들고 today 화면이 언마운트되면 비운다 |
@@ -67,18 +68,21 @@ core 소스(`packages/core/`)
 |---|---|
 | `app/today/page.tsx` | 페이지. 브라우저에서만 그리는 `TodayHost` 를 놓는다 |
 | `app/today/today-host.tsx` | 로그인을 마친 뒤에만 본문을 그린다. 앱 `TodayScreen` 과 같은 쿼리 · 스토어를 읽어 core 뷰모델을 만들고, 처음 불러오는 동안 불러오는 창을 띄운다 |
-| `components/templates/TodayBody.tsx` | 인사 줄과 위젯 네 줄을 16 간격으로 쌓는다. 2/3 · 1/3 줄은 칸 폭을 비율로 못 박은 격자다 |
-| `components/organisms/TodayGreeting.tsx` | 인사 줄. 대표 캐릭터와 초기화까지의 숫자 타일 |
+| `components/templates/TodayBody.tsx` | 폭 구간마다의 본문. 넓은 폭은 인사 줄과 위젯 네 줄을 16 간격으로 쌓고, 2/3 · 1/3 줄은 칸 폭을 비율로 못 박은 격자다. 중간 폭은 같은 차례로 한 줄에 하나씩, 좁은 폭은 앱 폰 차례로 쌓는다 |
+| `components/organisms/TodayGreeting.tsx` | 인사 줄. 대표 캐릭터와, 넓은 폭에서만 초기화까지의 숫자 타일 |
+| `components/organisms/ResetCountdownWidget.tsx` · `components/molecules/CountdownTiles.tsx` | 좁음 · 중간 폭의 `초기화까지` 카드와, 그 카드와 인사 줄이 함께 쓰는 숫자 타일 묶음 |
+| `components/organisms/RepresentativeWidget.tsx` · `MaspiWidget.tsx` | 좁은 폭의 대표 캐릭터 카드 · MASPI 카드 |
 | `components/molecules/RepresentativeFigure.tsx` · `lib/use-figure-steps.ts` | 대표 캐릭터의 전신 그림. 고른 동작의 그림을 다 받으면 움직이고, 인사 줄과 동작 창의 미리보기가 같은 크기로 쓴다([[ADR-396]] 결정 2) |
 | `components/organisms/FigureMotionModal.tsx` | `대표 캐릭터 동작` 창(720). 앱 `FigureMotionSheet` 와 같은 칸 · 트레이다([[ADR-396]] 결정 2) |
 | `native/adapters/web-look-frame-preload.ts` | 동작 그림을 `<img>` 와 같은 요청으로 미리 받고, 300 × 300 이 아닌 빈 그림을 거르는 어댑터([[ADR-396]] 결정 2) |
-| `components/organisms/SharedContentWidget.tsx` · `CrystalSalesWidget.tsx` | 메이플 ID 마다의 공유 컨텐츠 · 결정석 판매. 두 위젯이 같은 쪽을 넘긴다 |
-| `components/organisms/RemainingScheduleWidget.tsx` | 캐릭터마다의 체크리스트. 셋부터 여섯 명 폭의 세로 열이고 일곱 명부터 가로로 넘긴다. 하나 · 둘은 가로 줄 |
+| `components/organisms/SharedContentWidget.tsx` · `CrystalSalesWidget.tsx` | 메이플 ID 마다의 공유 컨텐츠 · 결정석 판매. 두 위젯이 같은 쪽을 넘긴다. 좁은 폭의 공유 컨텐츠(`PickedSharedContentWidget`)는 고른 메이플 ID 하나를 그린다 |
+| `components/molecules/WidgetSelect.tsx` | 위젯 제목 줄의 드롭다운. 좁은 폭 공유 컨텐츠가 메이플 ID 를 고른다 |
+| `components/organisms/RemainingScheduleWidget.tsx` | 캐릭터마다의 체크리스트. 넓은 폭은 셋부터 여섯 명 폭의 세로 열이고 일곱 명부터 가로로 넘기며, 하나 · 둘은 가로 줄이다. 좁음 · 중간 폭은 캐릭터마다 누르면 펼치는 한 줄이다 |
 | `components/molecules/SideScroller.tsx` | 가로로 넘기는 띠와 양옆의 둥근 화살표. 남은 스케줄 세로 열과 파티 스케줄 보드가 함께 쓴다 |
 | `components/organisms/NextPartyWidget.tsx` | 다음 파티 스케줄 회차와 회차가 없을 때의 등록 칸 |
 | `components/organisms/WeeklyIncomeWidget.tsx` · `TopPriceWidget.tsx` · `UnpricedWidget.tsx` | 이번 주 수입 · 이번 주 최고가 · 가격 미입력 |
 | `components/organisms/LoadingWindow.tsx` | 처음 불러오는 동안의 400 창. 받은 수와 전체 수의 막대 |
-| `components/molecules/OccurrenceGroup.tsx` | 파티 회차의 캐릭터 칸. 열 폭 227 · 사이 6 으로 보스 수만큼 열을 차지한다 |
+| `components/molecules/OccurrenceGroup.tsx` | 파티 회차의 캐릭터 칸. 넓은 폭은 열 폭 227 · 사이 6 으로 보스 수만큼 열을 차지하고, 중간 폭은 240 을 기준으로 열 수를 정하고, 좁은 폭은 칸 둘을 한 줄에 놓는다 |
 | `components/molecules/BossRingPortrait.tsx` · `CrystalRing.tsx` | 난이도 색 고리를 두른 보스 초상 · 결정석 판 수 고리 |
 | `components/molecules/MapleIdBlock.tsx` · `PageButtons.tsx` | 메이플 ID 이름과 그 칸 · 메이플 ID 쪽을 넘기는 이전 · 다음 단추 |
 | `components/molecules/BossIcon.tsx` · `QuestIcon.tsx` | 남은 스케줄 줄 앞의 보스 초상 · 지역 아이콘 |
@@ -273,6 +277,8 @@ WidgetGrid            px-4 pt-2
 지금 그림은 화면 캔버스의 `Web/today` 이고, 무엇을 정했는지는 [[ADR-396]] 결정 1 에 있다. 앱의 격자 · 배치 좌표 · 위젯 등록 표는 쓰지 않고
 줄을 고정해 놓는다. 값은 앱과 같고, 넓은 폭이라 앱이 고르게 하거나 접어 둔 것(메이플 ID · 캐릭터마다의 체크리스트)을 펼쳐 보인다.
 
+아래 화면 구성과 위젯 표는 넓은 폭(1024 이상)이다. 좁음 · 중간 폭은 맨 끝의 `### 좁음 · 중간 폭` 에 있다([[ADR-396]] 결정 3).
+
 ### 화면 구성
 
 ```
@@ -319,5 +325,33 @@ WidgetGrid            px-4 pt-2
 
 ### 웹에 없는 것
 
-빠른 이동 · MASPI 위젯(상단에 MASPI 칩이 있다) · 공지 배너(상단 공지 줄이 있다) · `넥슨 ID 연동하기` · 캐릭터 관리 버튼 · 직접 완료 안내 줄 ·
-FAQ 물음표는 웹 today 에 없다. 결산 안내 줄은 아직 웹에 없다.
+빠른 이동 · 공지 배너(상단 공지 줄이 있다) · `넥슨 ID 연동하기` · 캐릭터 관리 버튼 · 직접 완료 안내 줄 · FAQ 물음표는 웹 today 에 없다.
+MASPI 위젯은 넓은 · 중간 폭에 없고(상단에 MASPI 칩이 있다) 좁은 폭에만 카드로 있다. 결산 안내 줄은 아직 웹에 없다.
+
+### 좁음 · 중간 폭
+
+| 블록 | 중간(600 ~ 1023) | 좁음(600 미만) |
+|---|---|---|
+| 차례 | 인사 줄 · 초기화까지 · 공유 컨텐츠 · 결정석 판매 · 남은 스케줄 · 다음 파티 스케줄 · 이번 주 수입 · 최고가와 가격 미입력 | 제목 줄 · 대표 캐릭터 · MASPI · 초기화까지 · 결정석 판매 · 다음 파티 스케줄 · 공유 컨텐츠 · 남은 스케줄 · 이번 주 수입 · 최고가와 가격 미입력 |
+| 대표 캐릭터 | 넓은 폭의 인사 줄에서 숫자 타일을 뺀 한 줄. 판이 없고, 폭이 모자라면 EXP 알약이 레벨 아래 줄로 내려간다 | 앱의 대표 캐릭터 카드(전신 그림 84 × 76 · 이름 · 길드 · 레벨 · 직업 · EXP 띠). 위의 제목 줄은 `today` 와 받은 시각이다 |
+| 초기화까지 | 카드 한 줄 | 중간과 같다 |
+| MASPI | 없다(상단 MASPI 칩) | MASPI 카드 |
+| 공유 컨텐츠 | 한 줄. 메이플 ID 를 위아래로 셋씩 놓고 넘치면 넓은 폭처럼 쪽을 넘긴다 | 제목 줄의 드롭다운으로 메이플 ID 하나를 고르고, 계열 칸 둘을 반씩 놓는다 |
+| 결정석 판매 | 한 줄. 메이플 ID 셋을 나란히 놓는다 | 메이플 ID 를 모두 위아래로 쌓는다 |
+| 남은 스케줄 | 캐릭터마다 한 줄(높이 48). 누르면 그 줄을 펼친다 | 중간과 같다 |
+| 다음 파티 스케줄 | 회차마다 D-day · 날짜 · 시각 · 알림 · 반복을 위 한 줄로, 그 아래 캐릭터 칸 세 열(600 에서 두 열) | 시각 · 알림 · 반복을 D-day 아래 줄로 내리고, 캐릭터 칸 두 열 |
+| 이번 주 수입 | 한 줄. 안은 넓은 폭과 같다 | 작은 도넛(168) 옆에 범례, 아래에 순위 |
+| 최고가와 가격 미입력 | 수입 아래에 반씩 | 중간과 같다 |
+
+- **초기화까지 카드**는 제목 `초기화까지` 아래에 `일일`(시간 · 분 · 초) · `주간`(일 · 시간 · 분) 숫자 타일 묶음을 나란히 놓는다. 타일은
+  `field` 바탕이고 반 칸의 폭을 나눠 갖는다. 일일은 1초마다 바뀐다.
+- **MASPI 카드**는 제목 줄 `MASPI` 와 `beta` 아래 왼쪽에 종가(굵은 24)와 전일 대비, 오른쪽에 최근 30일 꺾은선(높이 48)이다. 색 규칙은
+  상단 MASPI 칩과 같고, 누르면 MASPI 페이지로 간다.
+- **남은 스케줄의 줄**은 얼굴 · 월드 엠블럼 · 이름 · `퀘스트 n개` · `보스 n개`(그 탭을 다 끝냈으면 `CLEAR`) · 펼침 화살표다. 펼친 줄은
+  퀘스트 아래에 보스를 놓는다. 앱 위젯의 펼친 본문과 같다. 다 끝낸 캐릭터의 줄은 옅은 초록이고, 실패한 캐릭터는 배지만 달고 펼치지 않는다.
+  그 탭에 담긴 퀘스트 · 보스가 없는 줄도 펼치지 않는다. 한 번에 한 줄만 펼치고, 탭을 바꾸면 접는다. 셋 모두 앱 위젯과 같다.
+- 그릴 파티 회차가 없으면 좁음 · 중간 폭에서도 다음 파티 스케줄이 맨 아래 줄로 가서 등록 칸 둘을 그린다.
+- 좁은 폭 공유 컨텐츠의 드롭다운은 앱 위젯과 같은 스토어(`useTodaySharedMapleIdStore`)에 고른 메이플 ID 를 든다. today 에 있는 동안만
+  남고, 페이지를 떠났다 들어오면 첫 메이플 ID 다.
+- 중간 폭의 공유 컨텐츠와 결정석 판매는 넓은 폭처럼 같은 쪽을 함께 넘긴다.
+- 블록 사이는 좁은 폭 12, 중간 폭 16 이다. 좁은 폭의 본문은 양옆 16 을 둔다.

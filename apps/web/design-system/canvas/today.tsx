@@ -511,7 +511,7 @@ function overToday(name: string, names: readonly string[] = []): Scene {
     render: (theme) => (
       <Pressed names={names}>
         <WebPage pathname="/today" theme={theme}>
-          <TodayBody view={TODAY} fetchedAt={FETCHED_AT} party={shownOccurrences(TODAY.nextParty, SCENE_NOW)} partyNowMs={SCENE_NOW} onOpenMotion={noop} />
+          <TodayBody view={TODAY} fetchedAt={FETCHED_AT} party={shownOccurrences(TODAY.nextParty, SCENE_NOW)} partyNowMs={SCENE_NOW} onOpenMotion={noop} onSelectSharedMapleId={noop} />
           <MotionModal />
         </WebPage>
       </Pressed>
@@ -543,7 +543,7 @@ export const page: CanvasPage = {
             height: 2054,
             render: (theme) => (
               <WebPage pathname="/today" theme={theme}>
-                <TodayBody view={TODAY} fetchedAt={FETCHED_AT} party={shownOccurrences(TODAY.nextParty, SCENE_NOW)} partyNowMs={SCENE_NOW} onOpenMotion={noop} />
+                <TodayBody view={TODAY} fetchedAt={FETCHED_AT} party={shownOccurrences(TODAY.nextParty, SCENE_NOW)} partyNowMs={SCENE_NOW} onOpenMotion={noop} onSelectSharedMapleId={noop} />
               </WebPage>
             ),
           },

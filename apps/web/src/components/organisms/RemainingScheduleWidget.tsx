@@ -12,9 +12,10 @@ import type { ChecklistBoss, ChecklistQuest } from '@maple-routine/core/features
 import { CYCLE_LABEL } from '@maple-routine/core/features/schedule-alert/notification-text'
 import type { ScheduleRowView } from '@maple-routine/core/features/today/view-model'
 import { OVER_FRAME } from '@maple-routine/core/lib/face-crop'
-import { Check } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
+import { useFrame } from '../../frame/use-frame'
 import { ClearBadge } from '../atoms/ClearBadge'
 import { DifficultyBadge } from '../atoms/DifficultyBadge'
 import { Fraction } from '../atoms/Fraction'
@@ -176,7 +177,12 @@ function DoneStrip({ count, children }: { readonly count: number; readonly child
   )
 }
 
-function RowQuests({ section }: { readonly section: ChecklistSection<ChecklistQuest> }) {
+/** 줄 안의 퀘스트 · 보스 칸 폭. 좁은 폭의 펼친 줄은 156 칸 둘이 들지 않아 칸이 내용 폭을 따른다 */
+function cellWidthClass(fit: boolean): string {
+  return fit ? 'max-w-full' : 'w-[156px]'
+}
+
+function RowQuests({ section, fit = false }: { readonly section: ChecklistSection<ChecklistQuest>; readonly fit?: boolean }) {
   return (
     <div className="flex flex-col gap-2">
       <SectionLabel label="퀘스트" section={section} spread={false} />
@@ -185,7 +191,7 @@ function RowQuests({ section }: { readonly section: ChecklistSection<ChecklistQu
           {section.remaining.map((quest) => {
             const mark = questMarkOf(quest)
             return (
-              <div key={quest.contentKey ?? quest.name} className={`flex h-7 w-[156px] min-w-0 items-center ${mark.kind === 'icon' ? 'gap-2' : 'gap-1'}`}>
+              <div key={quest.contentKey ?? quest.name} className={`flex h-7 min-w-0 items-center ${cellWidthClass(fit)} ${mark.kind === 'icon' ? 'gap-2' : 'gap-1'}`}>
                 {mark.kind === 'icon' ? (
                   <>
                     <QuestIcon image={mark.image} crop={mark.crop} size={28} />
@@ -214,16 +220,16 @@ function RowQuests({ section }: { readonly section: ChecklistSection<ChecklistQu
   )
 }
 
-function RowBosses({ section }: { readonly section: ChecklistSection<ChecklistBoss> }) {
+function RowBosses({ section, fit = false }: { readonly section: ChecklistSection<ChecklistBoss>; readonly fit?: boolean }) {
   return (
     <div className="flex flex-col gap-2">
       <SectionLabel label="보스" section={section} spread={false} />
       {section.remaining.length === 0 ? null : (
         <div className="flex flex-wrap gap-x-1.5 gap-y-2">
           {section.remaining.map((boss) => (
-            <div key={bossKeyOf(boss)} className="flex w-[156px] min-w-0 items-center gap-2">
+            <div key={bossKeyOf(boss)} className={`flex min-w-0 items-center gap-2 ${cellWidthClass(fit)}`}>
               <BossIcon bossKey={boss.bossKey} size={36} />
-              <span className="flex h-[35px] min-w-0 flex-1 flex-col items-start gap-0.5">
+              <span className={`flex h-[35px] min-w-0 flex-col items-start gap-0.5 ${fit ? '' : 'flex-1'}`}>
                 <DifficultyBadge difficulty={boss.difficulty} size="sm" />
                 <span className="w-full truncate text-xs font-bold text-text">{boss.name}</span>
               </span>
@@ -266,24 +272,128 @@ function CharacterRow({ row, checklist }: { readonly row: ScheduleRowView; reado
   )
 }
 
+/** 접힌 줄의 남은 수. `퀘스트 n개` · `보스 n개` 이고 0 인 묶음은 적지 않는다 */
+function Amounts({ checklist }: { readonly checklist: CycleChecklist }) {
+  const quests = checklist.quests?.remainingCount ?? 0
+  const bosses = checklist.bosses?.remainingCount ?? 0
+  return (
+    <span className="flex shrink-0 gap-2.5 text-xs text-text-muted">
+      {quests > 0 ? (
+        <span>
+          퀘스트 <b className="text-text tabular-nums">{quests}</b>개
+        </span>
+      ) : null}
+      {bosses > 0 ? (
+        <span>
+          보스 <b className="text-text tabular-nums">{bosses}</b>개
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
+/**
+ * 좁음 · 중간 폭의 캐릭터 한 줄(높이 48). 앱 위젯의 줄과 같이 얼굴 · 월드 엠블럼 · 이름 · 남은 수(다 끝냈으면 `CLEAR`) · 펼침 화살표이고,
+ * 누르면 퀘스트 아래에 보스를 펼친다. 실패한 캐릭터는 남은 것을 모르고, 그 탭에 담긴 것이 없으면 보여 줄 것이 없어 펼치지 않는다
+ */
+function FoldedRow({
+  row,
+  checklist,
+  open,
+  fit,
+  onToggle,
+}: {
+  readonly row: ScheduleRowView
+  readonly checklist: CycleChecklist
+  readonly open: boolean
+  /** 좁은 폭. 펼친 칸이 내용 폭을 따른다 */
+  readonly fit: boolean
+  readonly onToggle: () => void
+}) {
+  const done = row.syncIssue === null && checklist.remainingCount === 0
+  const openable = row.syncIssue === null && (checklist.quests !== null || checklist.bosses !== null)
+  const head = (
+    <>
+      <CharacterFace imageUrl={row.imageUrl} name={row.characterName} size={28} overFrame mirrored unavailable={row.syncIssue === 'unavailable'} />
+      <span className="flex min-w-0 flex-1 items-center gap-[3px]">
+        <WorldEmblem worldKey={row.worldKey} height={15} width={14} />
+        <span className="truncate text-xs font-bold text-text">{row.characterName}</span>
+      </span>
+      {row.syncIssue !== null ? <IssueBadge issue={row.syncIssue} /> : done ? <ClearBadge /> : <Amounts checklist={checklist} />}
+    </>
+  )
+  return (
+    <article aria-label={row.characterName} className={`flex flex-col rounded-2xl px-3 ${done ? 'bg-success-soft' : 'bg-field'}`}>
+      {openable ? (
+        <button type="button" aria-expanded={open} onClick={onToggle} className="flex h-12 items-center gap-2 text-left">
+          {head}
+          {open ? (
+            <ChevronUp size={14} strokeWidth={2.5} aria-hidden="true" className="shrink-0 text-text-muted" />
+          ) : (
+            <ChevronDown size={14} strokeWidth={2.5} aria-hidden="true" className="shrink-0 text-text-subtle" />
+          )}
+        </button>
+      ) : (
+        <div className="flex h-12 items-center gap-2">{head}</div>
+      )}
+      {openable && open ? (
+        <div className="flex flex-col gap-[13px] pb-3.5 pl-9">
+          {checklist.quests === null ? null : <RowQuests section={checklist.quests} fit={fit} />}
+          {checklist.bosses === null ? null : <RowBosses section={checklist.bosses} fit={fit} />}
+        </div>
+      ) : null}
+    </article>
+  )
+}
+
 /**
  * 남은 스케줄. `일일` · `주간` · `월간` 탭마다 캐릭터의 퀘스트와 보스를 끝낸 것까지 그린다. 캐릭터가 셋 이상이면 여섯 명 폭의 세로 열이고
  * 일곱 명부터 양옆 화살표로 넘긴다. 하나 · 둘이면 가로 줄이다. 차례는 앱 위젯과 같다(실패가 맨 뒤 · 남은 수가 많은 순 · 캐릭터 관리 순서).
  *
+ * 좁음 · 중간 폭은 앱 위젯과 같이 캐릭터마다 접힌 줄이고 한 번에 한 줄만 펼친다. 여섯 명을 다 펼치면 위젯이 화면 몇 개 길이가 된다. 탭을
+ * 바꾸면 펼친 줄을 접는다. 접힌 줄의 남은 수와 펼친 이름이 다른 주기를 가리키지 않게 하려는 것이다.
+ *
  * @example <RemainingScheduleWidget rows={view.schedule} />
  */
 export function RemainingScheduleWidget({ rows, initialCycle = 'daily' }: { readonly rows: readonly ScheduleRowView[]; readonly initialCycle?: ScheduleCycle }) {
+  const frame = useFrame()
   const [cycle, setCycle] = useState<ScheduleCycle>(initialCycle)
+  const [openOcid, setOpenOcid] = useState<string | null>(null)
   const ordered = orderScheduleRows(rows, cycle)
   const columns = ordered.length >= COLUMN_FROM
   return (
     <WidgetPanel
       title="남은 스케줄"
-      trailing={<Segment label="남은 스케줄 주기" options={CYCLES} selected={cycle} onSelect={setCycle} labelOf={(one) => CYCLE_LABEL[one]} />}
+      trailing={
+        <Segment
+          label="남은 스케줄 주기"
+          options={CYCLES}
+          selected={cycle}
+          onSelect={(next) => {
+            setCycle(next)
+            setOpenOcid(null)
+          }}
+          labelOf={(one) => CYCLE_LABEL[one]}
+        />
+      }
     >
       {ordered.length === 0 ? <p className="text-xs text-text-muted">추적 중인 캐릭터가 없습니다</p> : null}
-      {columns ? (
-        // 탭을 바꾸면 열 차례를 다시 세우므로 처음 자리로 돌아간다. 넘긴 자리를 두면 다른 캐릭터가 그 자리에 선다.
+      {frame !== 'wide' ? (
+        <div className="flex flex-col gap-1.5">
+          {ordered.map((row) => (
+            <FoldedRow
+              key={row.ocid}
+              row={row}
+              checklist={cycleChecklistOf(row.checklist, cycle)}
+              open={openOcid === row.ocid}
+              fit={frame === 'phone'}
+              // 열린 줄을 다시 누르면 닫는다. 닫는 곳이 화살표뿐이면 어디를 눌러야 닫히는지 배워야 한다.
+              onToggle={() => setOpenOcid((current) => (current === row.ocid ? null : row.ocid))}
+            />
+          ))}
+        </div>
+      ) : columns ? (
+        // 탭을 바꾸면 열 차례를 다시 세우므로 처음 위치로 돌아간다. 넘긴 위치를 두면 다른 캐릭터가 그 위치에 선다.
         <SideScroller
           labels={{ prev: '이전 캐릭터', next: '다음 캐릭터' }}
           stepOf={columnStep}

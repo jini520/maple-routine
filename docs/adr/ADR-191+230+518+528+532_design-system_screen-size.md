@@ -1,7 +1,7 @@
-# ADR-191+230+518+528 태블릿과 접는 폰 외부 화면의 배치
+# ADR-191+230+518+528+532 태블릿과 접는 폰 외부 화면의 배치
 
 > ⚪ 미구현
-> 관련 소스: `lib/screen-layout.ts` · `lib/resolve-screen-layout.ts` · `components/templates/ScreenScroll/ScreenScroll.tsx` · `components/templates/ScreenScroll/bottom-inset.ts` · `components/templates/EntryScroll/EntryScroll.tsx` · `components/organisms/BottomBar/BottomBar.ios.tsx` · `components/organisms/BottomBar/BottomBar.android.tsx` · `components/organisms/BottomSheet/BottomSheet.tsx` · `components/organisms/Modal/Modal.tsx` · `components/organisms/InputCard/InputCard.tsx` · `components/organisms/Toast/ToastStack.tsx` · `components/organisms/CharacterManage/CharacterManageBody.tsx` · `app/utility/` · `app/settings/` · `lib/bottom-bar-metrics.ts` · `lib/fab-metrics.ts` · `lib/safe-area.ts` · `lib/resolve-safe-area.ts` · `theme/text-scale.ts`
+> 관련 소스: `lib/screen-layout.ts` · `lib/resolve-screen-layout.ts` · `components/templates/ScreenScroll/ScreenScroll.tsx` · `components/templates/ScreenScroll/bottom-inset.ts` · `components/templates/EntryScroll/EntryScroll.tsx` · `components/organisms/BottomBar/BottomBar.ios.tsx` · `components/organisms/BottomBar/BottomBar.android.tsx` · `components/organisms/BottomSheet/BottomSheet.tsx` · `components/organisms/Modal/Modal.tsx` · `components/organisms/InputCard/InputCard.tsx` · `components/organisms/Toast/ToastStack.tsx` · `components/organisms/CharacterManage/CharacterManageBody.tsx` · `app/utility/` · `app/settings/` · `app/today/` · `lib/bottom-bar-metrics.ts` · `lib/fab-metrics.ts` · `lib/safe-area.ts` · `lib/resolve-safe-area.ts` · `theme/text-scale.ts`
 
 ## 배경
 
@@ -33,10 +33,15 @@
 
 ### 결정 1. 태블릿과 접는 폰의 안쪽 화면은 웹의 중간 · 넓은 폭 배치를 따르고, 하단바와 아래 시트는 그대로 둔다 (사용자 지정 2026-12-19 · 2026-12-21 · 2026-12-22 · 사용자 선택 2026-12-21 · 2026-12-22)
 
-이 결정은 아직 구현하지 않았다. 지금 앱은 짧은 변이 600 이상인 화면에서도 바형 폰 배치를 창 폭만큼 늘려 쓴다(결정 7 의 표). 구현은
-`release/1.1.1` 을 딴 뒤 그다음 버전에서 모든 화면을 한꺼번에 바꾼다(사용자 지정 2026-12-19, #1664). 반쯤 바뀐 앱을 보이지 않으려는
-것이다. 오른쪽 안전영역이 있는 화면(아이폰 듀오의 안쪽 화면)은 지금처럼 결정 3 을 따른다.
+이 결정은 아직 구현하지 않았다. 지금 앱은 짧은 변이 600 이상인 화면에서도 바형 폰 배치를 창 폭만큼 늘려 쓴다(결정 7 의 표). 오른쪽
+안전영역이 있는 화면(아이폰 듀오의 안쪽 화면)은 지금처럼 결정 3 을 따른다.
 
+- 모든 화면을 한꺼번에 바꾼다(사용자 지정 2026-12-19, #1664). 반쯤 바뀐 앱을 보이지 않으려는 것이다.
+- 버전은 v1.1.1 이다(사용자 선택 2026-12-22). 화면마다 태블릿 스위치를 꺼 둔 채 develop 에 머지하고, 모든 화면이 끝나면 켠다.
+  `release/1.1.1` 을 딸 때 덜 끝났으면 꺼 둔 채 내고, 다 끝나는 대로 1.1.1 위 OTA 로 켠다. 고르지 않은 안은 운영 1.1.0 위 OTA 로 내는
+  것이었다. 그러려면 태블릿 작업을 main 에서 딴 hotfix 에서 해야 해서, develop 의 1.1.1 작업과 같은 화면을 양쪽에서 고치게 된다.
+- 태블릿 배치는 화면 코드(JS)만 바꾸고 새 바이너리를 기다리지 않는다. 운영 1.1.0 이 이미 아이패드(`app.json` 의 `supportsTablet: true`)와
+  모든 화면 방향(`orientation: default`)을 지원하기 때문이다.
 - 폭 구간은 웹과 같다. 600 미만은 바형 폰 배치, 600 ~ 1023 은 중간 폭, 1024 이상은 넓은 폭이다([[ADR-335]] 결정 37). 폴드8 안쪽
   화면은 세로 702 · 가로 930 이라 둘 다 중간 폭이다. 구간은 콘텐츠 폭으로 고르므로 화면을 돌리면 바뀔 수 있다. 화면이 도는 것
   자체는 그대로다([[ADR-010]] 결정 1).
@@ -90,16 +95,36 @@
     - 계산 기록과 테마의 가로 줄 수는 사용자가 정했다(사용자 지정 2026-12-22). 본문 폭 1040 에서 기록 한 줄에 하나, 테마 한 줄에 둘이면
       칸이 너무 넓다.
     - 보스 선택처럼 웹에서 창인 것도 앱은 아래 시트(폭 상한 640)다.
+  - today 는 #1717 시안(https://claude.ai/artifact/Srs5V2paJirzbWxBXn6mU4 의 `3 앱 · 태블릿 세로 820` · `4 앱 · 태블릿 가로 1180`)에
+    그렸다. 세로는 웹 today 의 중간 폭, 가로는 넓은 폭 배치([[ADR-396]] 결정 1 · 3)를 앱 위젯으로 놓은 것이다. 앱에만 있는 빠른 이동 ·
+    MASPI 는 웹 배치에 들어갈 곳이 없어 두 번째 줄에 2/3 · 1/3 로 둔다(Claude 가 정함).
+
+    | 블록 | 세로 820 | 가로 1180 |
+    |---|---|---|
+    | 대표 캐릭터 | 웹 인사 줄처럼 판 없는 한 줄(전신 그림 128 × 116 · 이름 · EXP) | 세로와 같은 줄 오른쪽에 `일일 초기화까지` · `주간 초기화까지` 숫자 타일 |
+    | 초기화까지 | 카드 한 줄. `일일` · `주간` 타일이 반 칸의 폭을 나눠 갖는다 | 따로 두지 않는다(타일이 대표 캐릭터 줄 안) |
+    | 빠른 이동 · MASPI | 빠른 이동 2/3 · MASPI 카드 1/3 | 세로와 같다 |
+    | 공유 컨텐츠 · 결정석 판매 | 각각 한 줄. 결정석은 메이플 ID 칸을 한 줄에 나란히 | 공유 컨텐츠 2/3 · 결정석 판매 1/3 |
+    | 남은 스케줄 | 앱처럼 캐릭터마다 한 줄, 눌러 펼친다 | 웹 넓은 폭처럼 캐릭터마다 세로 열(여섯 열) |
+    | 다음 파티 스케줄 | 한 줄 | 세로와 같다 |
+    | 이번 주 수익 | 한 줄(도넛 · 범례 왼쪽, 순위 오른쪽), 아래에 최고가 · 가격 미입력 반씩 | 수익 2/3 · 최고가와 가격 미입력 1/3(위아래) |
+
+    - 공유 컨텐츠와 이번 주 수익은 세로 · 가로 모두 웹처럼 편다. 공유 컨텐츠는 앱 폰처럼 드롭다운으로 메이플 ID 하나를 고르지 않고
+      메이플 ID 를 모두 위아래로 놓는다. 이번 주 수익은 도넛 · 범례 오른쪽에 캐릭터 순위를 둔다. 본문 폭이 772 이상이라 둘 다 한 줄에 든다.
+    - MASPI 와 초기화까지 카드는 앱 폰과 같은 카드다([[ADR-058]] 결정 31). 가로의 숫자 타일은 대표 캐릭터 줄이 판 없이 배경 그림 위에
+      놓여서 카드 색(`surface`) 바탕이다. 카드 안의 타일은 `card-inset` 바탕이다. 테마 여섯에서 숫자가 읽히는 것을 시안에서 확인했다.
   - 나머지 화면은 웹의 그 페이지 묶음(#1664)을 할 때 함께 정한다.
 - 2026-11 에 그린 태블릿 전용 내비게이션과 배치(https://claude.ai/artifact/QiHBaeSW1asX7DrzcR38ZL)는 다시 내지 않는다. 왼쪽 세로 막대 ·
   사이드바 · 위쪽 탭 바 · 펼치는 하단 독 · 두 줄 하단바와 today · 파티 스케줄을 기둥과 패널로 나눈 안이었고, 사용자가 고르지 않았다.
 
 **구현할 때 고칠 곳**
 
+- 태블릿 스위치를 둔다. 꺼져 있는 동안은 지금처럼 바형 폰 배치를 늘려 쓰고, 모든 화면이 끝나면 켠다.
 - 결정 7 의 구간 표에서 `phone` 의 태블릿을 빼고 중간 · 넓은 폭 구간을 더한다. 테스트 표의 `screen-layout.test.ts` 줄도 함께 고친다.
 - `components/organisms/BottomSheet/sheet-metrics.ts` 의 `SHEET_MAX_WIDTH`(448)를 구간에 따라 고른다.
 - `components/templates/ScreenScroll/ScreenScroll.tsx` · `components/templates/EntryScroll/EntryScroll.tsx` 가 본문을 양옆 24 · 상한 1040 에
   둔다. 로그인만 지금처럼 화면 폭이다. 바닥 버튼(`app/settings/SettingsActionBar.tsx` 와 진입 화면의 `계속하기`)도 같은 폭에 둔다.
+- today 화면(`app/today/`)이 구간에 따라 위 today 표의 배치를 고른다. 세로는 앱 격자 대신 줄을 고정해 놓는다.
 - 유틸리티 · 더보기 · 설정의 화면 파일(`app/utility/` · `app/settings/`)이 위 표대로 구간에 따라 배치를 고른다. 캐릭터 관리는
   `components/organisms/CharacterManage/CharacterManageBody.tsx` 가 두 칸을 둔다.
 - `docs/foundation/design-system.md` 의 ADR 표(`태블릿은 바형 폰 배치 그대로`)와 `화면 크기` 절의 태블릿 문단.
@@ -236,3 +261,6 @@ OS 막대에 가린다. 스크림이 레일을 덮지 않으면 시트가 열린
 - (2026-12-21) 결정 1 에 진입 화면(로그인 · 캐릭터 설정 · MVP 등급)의 배치를 더했다(#1698)
 - ADR-528 (2026-12-22): 결정 1 의 본문 폭 상한을 1200 에서 1040 으로 바꿔 모든 화면이 한 폭을 쓰게 하고, 진입 화면의 720 · 480 기둥을
   걷었다. 유틸리티 · 더보기 · 설정의 배치를 더했다(사용자 지정 · 선택, #1704)
+- ADR-532 (2026-12-22): 결정 1 의 버전을 `release/1.1.1` 을 딴 뒤의 다음 버전에서 v1.1.1 로 바꾸고, 태블릿 스위치를 꺼 둔 채 머지해
+  모든 화면이 끝나면 켜게 했다. 2026-12-19 에 사용자가 고른 것은 한꺼번에 바꾸는 것이었고, 다음 버전은 질문의 보기에 딸려 적힌
+  것이었다(사용자 선택, #1664). today 의 배치를 더했다(#1717)
