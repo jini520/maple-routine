@@ -10,6 +10,7 @@ import {
   buildTodayViewModel,
   type CrystalMapleIdView,
   type NextPartyView,
+  type UndecidedPartyView,
   type ScheduleRowView,
   type SharedContentGroupView,
   type SharedMapleIdContentsView,
@@ -480,8 +481,29 @@ function crystal(mapleIds: readonly CrystalMapleIdView[]): React.ReactNode {
   return <CrystalSalesWidget mapleIds={shown.items} page={shown.page} pageCount={shown.pageCount} onPage={noop} />
 }
 
-function nextParty(occurrences: readonly NextPartyView[]): React.ReactNode {
-  return <NextPartyWidget occurrences={shownOccurrences(occurrences, SCENE_NOW)} nowMs={SCENE_NOW} />
+/** 이번 주 시간을 정하지 않은 파티 둘. 파티 스케줄 캔버스의 시간 미정인 파티와 같다 */
+const UNDECIDED_PARTIES: readonly UndecidedPartyView[] = [
+  {
+    party: { id: '7a1d2c3e-5f60-4b71-8c82-9d93ae04bf01', bosses: [{ bossKey: 'chosen_seren', difficulty: 'extreme', ocid: TAYO.ocid }], leadMinutes: 10 },
+    characterNames: TAYO.name,
+    weekStart: '2026-11-26',
+  },
+  {
+    party: {
+      id: '7a1d2c3e-5f60-4b71-8c82-9d93ae04bf02',
+      bosses: [
+        { bossKey: 'kaling', difficulty: 'extreme', ocid: CHEONGMYO.ocid },
+        { bossKey: 'bellona', difficulty: 'hard', ocid: CHEONGMYO.ocid },
+      ],
+      leadMinutes: 30,
+    },
+    characterNames: CHEONGMYO.name,
+    weekStart: '2026-11-26',
+  },
+]
+
+function nextParty(occurrences: readonly NextPartyView[], undecided: readonly UndecidedPartyView[] = []): React.ReactNode {
+  return <NextPartyWidget occurrences={shownOccurrences(occurrences, SCENE_NOW)} undecided={undecided} nowMs={SCENE_NOW} />
 }
 
 /** 캐릭터가 적을 때의 장면이 쓰는 캐릭터 하나 · 둘의 줄 */
@@ -602,6 +624,8 @@ export const page: CanvasPage = {
         widget('가장 가까운 회차 하나 · 며칠 뒤 · 메모 없음(데모 값)', 1200, 169, () => nextParty(NEXT_PARTY)),
         widget('오늘 회차 둘 · 메모 있음(같은 날 21:00 회차와 메모는 지은 값)', 1200, 331, () => nextParty(TODAY_PARTIES)),
         widget('보스가 많을 때 · 고리 한 줄에 열이 더 필요한 칸은 두 열을 차지하고, 자리가 없으면 다음 줄(지은 값)', 1200, 249, () => nextParty(MANY_BOSSES)),
+        widget('이번 주 시간 미정인 파티 둘 · 회차 아래에 두 열', 1200, 282, () => nextParty(NEXT_PARTY, UNDECIDED_PARTIES)),
+        widget('회차 없음 · 이번 주 시간 미정인 파티 둘', 1200, 231, () => nextParty([], UNDECIDED_PARTIES)),
       ]),
     ],
     [

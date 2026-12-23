@@ -8,6 +8,7 @@ import type {
   ScheduleRowView,
   SharedMapleIdContentsView,
   TodayViewModel,
+  UndecidedPartyView,
   WeeklyIncomeView,
 } from '@maple-routine/core/features/today/view-model'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -280,18 +281,41 @@ const OCCURRENCE: NextPartyView = {
   repeats: true,
 }
 
+const UNDECIDED: UndecidedPartyView[] = [
+  { party: { id: 'limbo', bosses: [{ bossKey: 'limbo', difficulty: 'hard', ocid: 'a' }], leadMinutes: null }, characterNames: '아델', weekStart: '2026-11-26' },
+  { party: { id: 'lucid', bosses: [{ bossKey: 'lucid', difficulty: 'hard', ocid: 'b' }], leadMinutes: null }, characterNames: '세나', weekStart: '2026-11-26' },
+]
+
 describe('다음 파티 스케줄', () => {
   it('회차가 없으면 등록 칸 둘이고, 있으면 회차마다 파티 스케줄로 가는 줄이다', () => {
-    const empty = renderToStaticMarkup(<NextPartyWidget occurrences={[]} nowMs={0} />)
+    const empty = renderToStaticMarkup(<NextPartyWidget occurrences={[]} undecided={[]} nowMs={0} />)
     expect(empty).toContain('매주 반복 파티 스케줄 등록')
     expect(empty).toContain('한 번만 파티 스케줄 등록')
 
-    const html = renderToStaticMarkup(<NextPartyWidget occurrences={[OCCURRENCE]} nowMs={OCCURRENCE.startsAtMs - 3_600_000} />)
+    const html = renderToStaticMarkup(<NextPartyWidget occurrences={[OCCURRENCE]} undecided={[]} nowMs={OCCURRENCE.startsAtMs - 3_600_000} />)
     expect(html).toContain('21:00 ~ 22:00')
     expect(html).toContain('10분 전')
     expect(html).toContain('매주')
     const tag = /<a [^>]*aria-label="21:00 파티 스케줄 상세"[^>]*>/.exec(html)?.[0] ?? ''
     expect(tag).toContain('href="/appointments"')
+  })
+
+  // 파티는 요일과 시각이 없어 회차로 서지 않으므로, 이번 주 정할 파티는 이 줄로만 보인다.
+  it('이번 주 시간 미정인 파티가 있으면 회차나 등록 칸 아래에 `시간 미정` 과 파티 줄이 서고, 줄은 파티 스케줄로 간다', () => {
+    const html = renderToStaticMarkup(<NextPartyWidget occurrences={[OCCURRENCE]} undecided={UNDECIDED} nowMs={OCCURRENCE.startsAtMs - 3_600_000} />)
+    expect(html.indexOf('>시간 미정<')).toBeGreaterThan(html.indexOf('21:00 ~ 22:00'))
+    expect(html.indexOf('>세나<')).toBeGreaterThan(html.indexOf('>아델<'))
+    expect(html.match(/시간 정하기/g)).toHaveLength(2)
+    const rows = [...html.matchAll(/<a [^>]*data-party-time-row[^>]*>/g)].map((match) => match[0])
+    expect(rows).toHaveLength(2)
+    for (const tag of rows) expect(tag).toContain('href="/appointments"')
+    // 넓은 폭에서 한 열로 쌓으면 보스 이름과 `시간 정하기` 사이가 멀어진다.
+    expect(html).toContain('grid grid-cols-2')
+
+    const empty = renderToStaticMarkup(<NextPartyWidget occurrences={[]} undecided={UNDECIDED} nowMs={0} />)
+    expect(empty.indexOf('>시간 미정<')).toBeGreaterThan(empty.indexOf('한 번만 파티 스케줄 등록'))
+
+    expect(renderToStaticMarkup(<NextPartyWidget occurrences={[OCCURRENCE]} undecided={[]} nowMs={0} />)).not.toContain('시간 미정')
   })
 })
 
@@ -329,7 +353,7 @@ describe('인사 줄', () => {
 })
 
 describe('today 본문', () => {
-  function body(party: readonly NextPartyView[], mapleIds: Partial<Pick<TodayViewModel, 'sharedContentsByMapleId' | 'crystalLimits'>> = {}): string {
+  function body(party: readonly NextPartyView[], mapleIds: Partial<Pick<TodayViewModel, 'sharedContentsByMapleId' | 'crystalLimits' | 'undecidedParties'>> = {}): string {
     const view = {
       representative: null,
       sharedContentsByMapleId: [],
@@ -340,6 +364,7 @@ describe('today 본문', () => {
       unpricedCount: 0,
       resets: { daily: { atMs: 0 }, weekly: { atMs: 0 } },
       nextParty: [],
+      undecidedParties: [],
       ...mapleIds,
     } as unknown as TodayViewModel
     return renderToStaticMarkup(<TodayBody view={view} fetchedAt={null} party={party} partyNowMs={0} onOpenMotion={noop} onSelectSharedMapleId={noop} />)
@@ -352,6 +377,12 @@ describe('today 본문', () => {
 
     const some = body([OCCURRENCE])
     expect(some.indexOf('aria-label="다음 파티 스케줄"')).toBeLessThan(some.indexOf('aria-label="이번 주 수입"'))
+  })
+
+  // 정할 일이 있는 위젯이 맨 아래로 가면 그 일이 보이지 않는다.
+  it('그릴 회차가 없어도 이번 주 시간 미정인 파티가 있으면 다음 파티 스케줄이 제자리다', () => {
+    const html = body([], { undecidedParties: UNDECIDED })
+    expect(html.indexOf('aria-label="다음 파티 스케줄"')).toBeLessThan(html.indexOf('aria-label="이번 주 수입"'))
   })
 
   // 판 높이를 정해 두면 메이플 ID 가 그보다 적은 계정에서 판 아래가 빈다.
