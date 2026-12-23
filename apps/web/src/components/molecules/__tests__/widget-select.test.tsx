@@ -59,7 +59,7 @@ async function 열기(buttonWidth: number): Promise<void> {
 }
 
 describe('WidgetSelect', () => {
-  it('버튼이 모든 이름을 목록 줄과 같은 글자로 품어 가장 긴 이름의 목록 줄 폭(최소 100)으로 선다', async () => {
+  it('버튼이 모든 이름을 목록 줄과 같은 글자로 품어 가장 긴 이름의 목록 줄 폭(최소 120)으로 선다', async () => {
     await 열기(150)
 
     const sizer = 버튼().querySelector('[aria-hidden="true"]:not(svg)')!
@@ -69,7 +69,7 @@ describe('WidgetSelect', () => {
       expect(글자모양(inButton)).toEqual(글자모양(inList))
     }
     // 이름이 짧아도 버튼이 이 아래로 줄지 않는다(사용자 지정).
-    expect(버튼().classList).toContain('min-w-[100px]')
+    expect(버튼().style.minWidth).toBe('120px')
   })
 
   // 이름이 짧으면 목록이 제 폭으로는 100 보다 좁다. 버튼이 줄었을 때는 목록이 가장 긴 이름의 폭을 지킨다.

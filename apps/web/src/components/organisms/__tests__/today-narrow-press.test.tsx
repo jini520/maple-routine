@@ -108,8 +108,10 @@ describe('좁음 · 중간 폭에서 누르기', () => {
     const shown = trigger?.cloneNode(true) as HTMLElement
     shown.querySelectorAll('[aria-hidden="true"]').forEach((node) => node.remove())
     expect(shown.textContent).toBe('주계정')
-    // 앱 위젯과 같이 자리가 모자라면 제목을 자르지 않고 드롭다운 버튼을 줄인다.
-    expect(host.querySelector('h2')?.classList).toContain('shrink-0')
+    // 앱 위젯과 같이 자리가 모자라면 제목을 자르지 않고 드롭다운 버튼을 줄인다. 버튼이 최소 폭 120 이 되어도 모자라면 제목을 자른다.
+    const title = host.querySelector('h2')
+    expect(title?.classList).toContain('shrink-0')
+    expect(title?.style.maxWidth).toBe('calc(100% - 128px)')
     act(() => trigger?.click())
     const option = [...document.querySelectorAll<HTMLButtonElement>('[role="option"]')].find((button) => button.textContent === '부계정')
     act(() => option?.click())

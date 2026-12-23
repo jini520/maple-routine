@@ -12,7 +12,7 @@ import { MapleIdBlock } from '../molecules/MapleIdBlock'
 import { PageButtons } from '../molecules/PageButtons'
 import { PageDots } from '../molecules/PageDots'
 import { WidgetPanel } from '../molecules/WidgetPanel'
-import { WidgetSelect } from '../molecules/WidgetSelect'
+import { WIDGET_SELECT_MIN_WIDTH, WidgetSelect } from '../molecules/WidgetSelect'
 
 const TITLE = '계정 및 메이플 ID 공유 컨텐츠'
 
@@ -137,7 +137,7 @@ export function PickedSharedContentWidget({
     <WidgetPanel
       title={TITLE}
       gap={13}
-      keepTitle
+      trailingMinWidth={WIDGET_SELECT_MIN_WIDTH}
       trailing={
         mapleIds.length >= 2 && selected !== null ? (
           <WidgetSelect
