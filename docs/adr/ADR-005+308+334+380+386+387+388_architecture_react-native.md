@@ -58,7 +58,8 @@ PlatformView 를 거쳐 성능이 떨어지며, 화면에 나오기 전에 노�
 앱(`app.json` · `index.ts` · `App.tsx` · `android/` · `ios/` · `modules/` · `patches/` · `src/` · 앱 설정)은 `apps/mobile` 에 있다.
 앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단(`typography.cjs`) · 아이콘 좌표(`icon-paths.ts`) · 스플래시의 잎과 이름 글자(`splash-leaf.ts` ·
 `splash-wordmark.ts`) · 보스 난이도 배지 색(`difficulty-badge.ts`) · 고가 드롭의 오로라 색(`aurora.ts`) · 고가 드롭 연출의 배경색과 아이템
-자리(`drop-effect.ts`)는 `packages/tokens` 에, 웹(Next.js)은 `apps/web` 에 있다(결정 8).
+자리(`drop-effect.ts`) · 캐릭터 초상화의 치수와 호(`portrait-metrics.ts` · `portrait-arc.ts`)는 `packages/tokens` 에, 웹(Next.js)은 `apps/web` 에
+있다(결정 8).
 저장소 루트에는 그 밖의 것이 남는다. `docs/` · `site/` · `ota/` · `workers/` · `__tests__/`(저장소 규칙 테스트)와, 저장소 전체를 보는
 스크립트(`scripts/adr-number.mjs` · `build-site.mjs` · `deploy-site.sh` · `deploy-web.sh` · `design-hash.mjs` · `probe-nexon-api.mjs`)다. 앱을 발행하고 그림을
 만드는 스크립트는 `apps/mobile/scripts/` 에 있다. 결정 8 의 1번 PR 로 옮겼다.
@@ -251,7 +252,8 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
      옮겨 적은 파일이라 Tailwind v4 를 쓰는 웹에는 필요 없다. JS 만 옮기므로 앞뒤 번들 · 지문이 같은지 확인했다. 웹 상단 바와
      footer 를 만들면서(#1328) lucide 에 없는 그림 아이콘 셋의 좌표(`icon-paths.ts`)도 옮겼다. 웹은 `tailwind.config.cjs` 로 같은 글자
      계단을 읽는다. 웹 보스 수입 페이지를 만들면서(#1358) 테마와 상관없는 고정색인 보스 난이도 배지 색(`difficulty-badge.ts`) · 고가
-     드롭의 오로라 색(`aurora.ts`) · 고가 드롭 연출의 배경색과 아이템 자리(`drop-effect.ts`)도 옮겼다.
+     드롭의 오로라 색(`aurora.ts`) · 고가 드롭 연출의 배경색과 아이템 자리(`drop-effect.ts`)도 옮겼다. 웹 초상화 레일을 앱 레일 칸으로
+     바꾸면서(#1733) 캐릭터 초상화의 치수와 호(`portrait-metrics.ts` · `portrait-arc.ts`)도 옮겼다.
   4. `apps/web` 시험 빌드. 구현했다(#1208). Next.js 16 의 정적 내보내기로 core 를 불러 첫 로딩 크기와 브라우저 SQLite 를 쟀다.
      고른 SQLite 와 잰 값은 [[ADR-307]] 결정 3 에 있다. 웹도 core 를 패키지 이름으로 가져오고, core 의 TS 원본은 Next 가
      `transpilePackages` 로 함께 컴파일한다. core 와 끌어올린 `node_modules` 가 `apps/web` 밖에 있어서 Turbopack 의 루트를 작업 공간
@@ -306,3 +308,5 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
   설정도 앱의 설정을 읽는다. 이 일이 남아 상태는 ⚪ 로 둔다(#1644)
 - (2026-12-19) 결정 8 의 옮긴 때와 순서를 지난 일로 고쳤다. 1번 PR 을 머지한 뒤 작업 브랜치와 워크트리(`device-1015`)를 다시 까는
   절차와, 1.1.0 게시 전의 핫픽스 머지 안내를 걷었다. 둘 다 한 번 하고 끝난 일이고, 1.1.0 이 게시되어 main 도 옮긴 구조다(#1644)
+- (2026-12-23) 결정 4 · 8 의 `packages/tokens` 목록에 캐릭터 초상화의 치수와 호(`portrait-metrics.ts` · `portrait-arc.ts`)를
+  더했다. 웹 초상화 레일이 앱 레일과 같은 칸을 그리게 앱 부품 폴더에서 옮겼다(#1733)

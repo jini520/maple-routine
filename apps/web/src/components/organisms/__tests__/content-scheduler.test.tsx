@@ -7,6 +7,7 @@ import type { ContentList } from '@maple-routine/core/features/content-scheduler
 import type { ContentCharacterView } from '@maple-routine/core/features/content-scheduler/views'
 import {
   FAITHFUL_INVESTIGATION_KEY,
+  GUILD_FLAG_RACE_KEY,
   GUILD_UNDERGROUND_WATERWAY_KEY,
   MONSTER_PARK_EXTREME_KEY,
   MU_LUNG_DOJO_KEY,
@@ -19,6 +20,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { ContentSchedulerBody, type ContentCardView, type ContentSchedulerState } from '../../templates/ContentSchedulerBody'
 import { ContentManageModal, ContentManageWindow, type ContentManageGroupView, type ContentManageSource } from '../ContentManageModal'
 import { ContentGroups } from '../ContentScheduleCard'
+import { boardLayoutOf, columnsOf } from '../ScheduleCard'
 import { NoticeModal } from '../NoticeModal'
 import { PageTitleRow } from '../PageTitleRow'
 
@@ -83,11 +85,42 @@ describe('묶음', () => {
   })
 })
 
+// 판 폭은 창 폭에서 본문 양옆 24 를 뺀 값이다. 묶음 자리는 판 안쪽 여백 16 둘과, 머리가 왼쪽이면 머리 136 과 사이 16 을 뺀 폭이다.
+describe('한 줄 타일 수', () => {
+  it.each([
+    ['넓은 폭 1248', 1200, 'side', 7],
+    ['넓은 폭 1100', 1052, 'side', 6],
+    ['중간 820', 772, 'side', 4],
+    ['중간 800', 752, 'side', 4],
+    ['중간 799', 751, 'top', 5],
+    ['중간 600', 552, 'top', 3],
+  ] as const)('%s: 판 폭 %i 이면 머리가 %s 이고 한 줄에 타일 %i 개가 든다', (_, width, head, tilesPerRow) => {
+    expect(boardLayoutOf(width)).toEqual({ head, tilesPerRow })
+  })
+
+  it('판 폭을 재기 전에는 넓은 폭 본문 1200 의 짜임이다', () => {
+    expect(boardLayoutOf(null)).toEqual(boardLayoutOf(1200))
+  })
+
+  it.each([
+    [7, 7, 7],
+    [8, 7, 4],
+    [15, 7, 5],
+    [4, 4, 4],
+    [5, 4, 3],
+    [9, 4, 3],
+    [3, 3, 3],
+    [4, 3, 2],
+  ])('타일 %i 개를 한 줄에 %i 개 드는 자리에 놓으면 %i 열이다. 넘치면 줄을 늘리고 앞 줄이 길다', (count, tilesPerRow, columns) => {
+    expect(columnsOf(count, tilesPerRow)).toBe(columns)
+  })
+})
+
 describe('타일 상태', () => {
   it.each([
     ['완료한 퀘스트', daily({ contentKey: GEARDRAK, kind: 'quest', questState: 2 })],
     ['다 찬 횟수', daily({ contentKey: MONSTER_PARK, nowCount: 14, maxCount: 14 })],
-    ['점수', weekly({ contentKey: GUILD_UNDERGROUND_WATERWAY_KEY, nowCount: 2400 })],
+    ['점수', weekly({ contentKey: GUILD_FLAG_RACE_KEY, nowCount: 1000 })],
     ['층', weekly({ contentKey: MU_LUNG_DOJO_KEY, kind: 'quest', nowCount: 61, questState: 1 })],
   ])('%s: core 완료 판정대로 왼쪽 위에 Kalam `CLEAR` 를 두고 그림과 글자를 흐린다. `CLEAR` 는 `완료` 로 읽힌다', (_, item) => {
     const markup = tiles([item])

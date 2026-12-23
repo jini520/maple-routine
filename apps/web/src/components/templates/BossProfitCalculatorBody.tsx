@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { useFrame } from '../../frame/use-frame'
 import { EmptyState } from '../molecules/EmptyState'
 import { LoadingState } from '../molecules/LoadingState'
+import { CharacterRailList } from '../organisms/CharacterRail'
 import { PageTitleRow } from '../organisms/PageTitleRow'
 
 /**
@@ -65,10 +66,7 @@ export function BossProfitCalculatorBody({
     content = (
       <div className="flex flex-col gap-4">
         {totalCard}
-        {/* 좁은 폭은 본문의 양옆 16 까지 넓혀 칸이 화면 끝에서 들어오고 나간다 */}
-        <ul aria-label="캐릭터" className={`flex gap-2 overflow-x-auto ${frame === 'phone' ? '-mx-4 px-4' : ''}`}>
-          {characterCards}
-        </ul>
+        <CharacterRailList label="캐릭터">{characterCards}</CharacterRailList>
         {bossCard}
         {frame === 'phone' ? saveBar : null}
       </div>

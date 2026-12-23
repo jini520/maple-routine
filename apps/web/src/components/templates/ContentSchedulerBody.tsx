@@ -6,9 +6,12 @@ import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import { Leaf, ListChecks } from 'lucide-react'
 
 import { openCharacterManage } from '../../features/session/character-manage-window'
+import { useFrame } from '../../frame/use-frame'
 import { IconBadge } from '../atoms/IconBadge'
 import { Spinner } from '../atoms/Spinner'
+import { ScheduleRows } from '../molecules/ScheduleTile'
 import { Segment } from '../molecules/Segment'
+import { CharacterRail, type CharacterRailEntry } from '../organisms/CharacterRail'
 import { ContentGroups, MapleIdCardHead, type ContentCardHeadView } from '../organisms/ContentScheduleCard'
 import { PageTitleRow } from '../organisms/PageTitleRow'
 import { CardNotice, CharacterCardHead, CharacterUnavailableNotice, ScheduleCard } from '../organisms/ScheduleCard'
@@ -47,6 +50,14 @@ export type ContentSchedulerState =
   | { readonly kind: 'loading' }
   | { readonly kind: 'no-characters' }
   | { readonly kind: 'cards'; readonly cards: readonly ContentCardView[] }
+
+/** 좁은 폭의 초상화 레일. 칸의 key 는 판의 key 와 같다. 일일 · 주간 탭은 캐릭터, 공유 탭은 메이플 ID 다 */
+export interface ContentRailView {
+  readonly entries: readonly CharacterRailEntry[]
+  /** 고른 칸. 배선이 목록에 없는 값을 첫 칸으로 바꿔 넘긴다 */
+  readonly selectedKey: string | null
+  readonly onSelect: (key: string) => void
+}
 
 function NoCharacters() {
   return (
@@ -90,10 +101,69 @@ function CardBody({ body }: { readonly body: ContentCardBodyView }) {
 }
 
 /**
+ * 좁은 폭의 본문. 앱 `ContentScreen` 의 짜임이다. 제목 줄 아래 줄 오른쪽에 `관리` 와 탭을 두고, 그 아래 초상화 레일에서 고른 캐릭터(공유 탭은
+ * 메이플 ID) 하나의 묶음을 그림 줄로 쌓는다. 앱은 셋을 제목 줄 한 줄에 두지만 폭 390 에서는 제목이 잘린다.
+ */
+function PhoneBody({
+  faq,
+  caption,
+  tab,
+  onSelectTab,
+  state,
+  rail,
+  onManage,
+}: {
+  readonly faq: FaqSheetContent | null
+  readonly caption: string
+  readonly tab: ContentTab
+  readonly onSelectTab: (tab: ContentTab) => void
+  readonly state: ContentSchedulerState
+  readonly rail: ContentRailView
+  readonly onManage?: (cardKey: string) => void
+}) {
+  const shown = state.kind === 'cards' ? (state.cards.find((card) => card.key === rail.selectedKey) ?? state.cards[0]) : undefined
+  return (
+    <div className="flex flex-col gap-4 px-4">
+      <div className="flex flex-col gap-3">
+        <PageTitleRow title="컨텐츠 스케줄러" faq={faq} caption={caption} />
+        {state.kind === 'cards' ? (
+          <div className="flex items-center justify-end gap-3">
+            {onManage === undefined || shown === undefined ? null : (
+              <button
+                type="button"
+                aria-label="컨텐츠 관리"
+                onClick={() => onManage(shown.key)}
+                className="shrink-0 rounded-full px-2.5 py-1.5 text-xs font-bold text-text-muted hover:bg-hover hover:text-text"
+              >
+                관리
+              </button>
+            )}
+            <Segment label="주기" size="md" options={TABS} selected={tab} onSelect={onSelectTab} labelOf={(value) => TAB_LABELS[value]} />
+          </div>
+        ) : null}
+      </div>
+      {state.kind === 'loading' ? <Loading /> : null}
+      {state.kind === 'no-characters' ? <NoCharacters /> : null}
+      {state.kind === 'cards' ? (
+        <>
+          <CharacterRail label={tab === 'shared' ? '메이플 ID' : '캐릭터'} entries={rail.entries} selectedKey={shown?.key ?? null} onSelect={rail.onSelect} />
+          {shown === undefined ? null : (
+            <ScheduleRows>
+              <CardBody body={shown.body} />
+            </ScheduleRows>
+          )}
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+/**
  * 컨텐츠 스케줄러 본문. 앱의 `ContentScreen` 과 같은 탭(일일 · 주간 · 공유)과 같은 목록이다. 앱은 레일에서 고른 하나를 보이지만, 웹은
- * 넓은 화면을 살려 모든 캐릭터(공유는 모든 메이플 ID)를 가로 한 줄 판으로 한 번에 위에서 아래로 쌓는다.
+ * 넓은 화면을 살려 모든 캐릭터(공유는 모든 메이플 ID)를 가로 한 줄 판으로 한 번에 위에서 아래로 쌓는다. 좁은 폭은 앱 화면의 짜임이라
+ * `rail` 의 레일에서 고른 하나를 그림 줄로 보인다.
  *
- * @example <ContentSchedulerBody faq={faq} caption={formatFetchedAt(fetchedAt)} tab={tab} onSelectTab={setTab} state={state} onManage={open} />
+ * @example <ContentSchedulerBody faq={faq} caption={formatFetchedAt(fetchedAt)} tab={tab} onSelectTab={setTab} state={state} rail={rail} onManage={open} />
  */
 export function ContentSchedulerBody({
   faq,
@@ -101,6 +171,7 @@ export function ContentSchedulerBody({
   tab,
   onSelectTab,
   state,
+  rail,
   onManage,
 }: {
   readonly faq: FaqSheetContent | null
@@ -109,9 +180,15 @@ export function ContentSchedulerBody({
   readonly tab: ContentTab
   readonly onSelectTab: (tab: ContentTab) => void
   readonly state: ContentSchedulerState
+  /** 좁은 폭의 레일. 없으면 좁은 폭에서도 판을 쌓는다 */
+  readonly rail?: ContentRailView
   /** 판의 `컨텐츠 관리`. 수동 추적에서만 주고, 자동 추적은 고를 것이 없어 주지 않는다 */
   readonly onManage?: (cardKey: string) => void
 }) {
+  const phone = useFrame() === 'phone'
+  if (phone && rail !== undefined) {
+    return <PhoneBody faq={faq} caption={caption} tab={tab} onSelectTab={onSelectTab} state={state} rail={rail} onManage={onManage} />
+  }
   return (
     <div className="flex flex-col gap-4">
       <PageTitleRow title="컨텐츠 스케줄러" faq={faq} caption={caption}>

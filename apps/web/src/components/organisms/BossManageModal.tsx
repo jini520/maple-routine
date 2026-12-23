@@ -42,6 +42,7 @@ import { ModalFrame } from './ModalFrame'
 import { NoticeModal } from './NoticeModal'
 import { PartySizeModal } from './PartySizeModal'
 import { useNowMs } from '../../lib/use-now'
+import { useFrame } from '../../frame/use-frame'
 import { CharacterCardHead, CharacterUnavailableNotice, type CharacterCardHeadView } from './ScheduleCard'
 
 /** 결정석 가격 · 이번 주 등급을 다시 셀 간격. 창을 연 채 날이 바뀌어도 따라온다 */
@@ -83,12 +84,14 @@ export interface BossManageContentView {
 }
 
 /**
- * 보스 관리의 대상 줄과 목록. 대상 캐릭터(자동 모드는 오른쪽에 `모든 보스 보기`)와 `월간` 위 `주간` 의 보스 줄 두 열이다. 창과 페이지가 같은
+ * 보스 관리의 대상 줄과 목록. 대상 캐릭터(자동 모드는 오른쪽에 `모든 보스 보기`)와 `월간` 위 `주간` 의 보스 줄 두 열(좁은 폭은 한 열)이다. 창과 페이지가 같은
  * 부품을 써서 같은 목록이 두 곳에서 다르게 보이지 않는다. 부모의 세로 간격(`gap-4`) 안에 놓는다.
  *
  * @example <BossManageContent {...manage.content} />
  */
 export function BossManageContent({ head, showAll, sections, notice, onToggle, onSelectDifficulty, onEditParty }: BossManageContentView) {
+  // 좁은 폭은 판 폭이 358 이라 보스 줄 두 열이 들지 않는다.
+  const oneColumn = useFrame() === 'phone'
   return (
     <>
       <div className="flex min-h-11 items-center gap-2.5">
@@ -114,7 +117,7 @@ export function BossManageContent({ head, showAll, sections, notice, onToggle, o
                   <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-chip font-bold text-accent-ink tabular-nums">{section.count}</span>
                 )}
               </h3>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+              <div className={`grid gap-x-4 gap-y-2 ${oneColumn ? 'grid-cols-1' : 'grid-cols-2'}`}>
                 {section.rows.map((row) => (
                   <BossManageRow
                     key={row.key}

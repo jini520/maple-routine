@@ -23,13 +23,13 @@ import {
   portraitTextArcPath,
   portraitTextOffsetPercent,
   ringRatio,
-} from '../../../src/components/organisms/CharacterPortrait/portrait-arc'
+} from '@maple-routine/tokens/portrait-arc'
 import {
   PORTRAIT_COMPACT,
   PORTRAIT_RAIL,
   RING_STROKE_PROPS,
   SELECTED_DIM_OPACITY,
-} from '../../../src/components/organisms/CharacterPortrait/portrait-metrics'
+} from '@maple-routine/tokens/portrait-metrics'
 import { Svg } from '../../../src/lib/nativewind-interop'
 import { Pressable, View } from '../../native'
 import { useThemeAppearance } from '../../theme'

@@ -4,7 +4,9 @@ import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { useFrame } from '../../frame/use-frame'
 import { Button } from '../atoms/Button'
+import { CharacterRail } from '../organisms/CharacterRail'
 import { PageTitleRow } from '../organisms/PageTitleRow'
 import { CharacterCardHead, type CharacterCardHeadView } from '../organisms/ScheduleCard'
 import { BossLoading, BossNoCharacters } from './BossSchedulerBody'
@@ -61,19 +63,77 @@ function CharacterCard({
   )
 }
 
+type ReadyState = Extract<BossManagePageState, { readonly kind: 'ready' }>
+
+/**
+ * 좁음 · 중간 폭의 본문. 앱 보스 관리 화면처럼 링 없는 초상화 레일에서 캐릭터를 고르고, 그 아래 판에 고른 캐릭터의 목록을 둔다. 중간 폭은
+ * 판 안 바닥에 `저장` 을 두고, 좁은 폭은 화면 아래에 붙인다. 폭 820 에서 왼쪽 360 열을 두면 오른쪽 판에 보스 줄 두 열이 들지 않는다.
+ */
+function RailBody({ state, phone }: { readonly state: ReadyState; readonly phone: boolean }) {
+  const save = (
+    <Button variant="primary" disabled={!state.save.canSave} busy={state.save.saving} onClick={state.save.onSave} className={phone ? 'h-[52px] w-full' : 'w-full'}>
+      저장
+    </Button>
+  )
+  return (
+    <>
+      <CharacterRail
+        label="캐릭터"
+        entries={state.characters.map((character) => ({
+          key: character.ocid,
+          name: character.name,
+          level: character.level,
+          imageUrl: character.imageUrl,
+          unavailable: character.unavailable,
+          rings: [],
+        }))}
+        selectedKey={state.selectedOcid}
+        onSelect={state.onSelect}
+      />
+      {state.selectedOcid === null ? null : (
+        <section className={`flex min-w-0 flex-col gap-4 rounded-[24px] bg-panel ${phone ? 'p-4' : 'p-[22px]'}`}>
+          {state.panel}
+          {phone ? null : save}
+        </section>
+      )}
+      {phone && state.selectedOcid !== null ? (
+        <div
+          data-bottom-dock="save"
+          className="fixed inset-x-0 bottom-0 z-20 flex flex-col bg-bg pt-3 pr-[calc(1rem+var(--scrollbar-gap))] pb-4 pl-4 shadow-[0_-6px_16px_rgba(0,0,0,0.08)]"
+        >
+          {save}
+        </div>
+      ) : null}
+    </>
+  )
+}
+
 /**
  * 보스 관리 페이지 본문. 앱의 `BossManageScreen` 과 같은 목록 · 초안 · 저장이다. 앱은 레일에서 캐릭터를 고르지만, 웹은 보스 수입처럼 왼쪽
- * 360 에 캐릭터 카드를 쌓고 오른쪽 판에 고른 캐릭터의 목록과 바닥 `저장` 을 둔다.
+ * 360 에 캐릭터 카드를 쌓고 오른쪽 판에 고른 캐릭터의 목록과 바닥 `저장` 을 둔다. 좁음 · 중간 폭은 앱처럼 위에 링 없는 초상화 레일을 둔다.
+ *
+ * 좁은 폭의 보스 스케줄러 · 보스 수입에서 연 관리 페이지도 이 본문이다. 그때는 제목 줄 앞에 `‹`(`onBack`)가 선다.
  *
  * @example <BossManageBody faq={faq} state={{ kind: 'ready', characters, selectedOcid, onSelect, panel: <BossManageContent … />, save }} />
  */
-export function BossManageBody({ faq, state }: { readonly faq: FaqSheetContent | null; readonly state: BossManagePageState }) {
+export function BossManageBody({
+  faq,
+  state,
+  onBack,
+}: {
+  readonly faq: FaqSheetContent | null
+  readonly state: BossManagePageState
+  /** 제목 줄 앞의 `‹`. 다른 페이지 위에 연 관리 페이지만 준다 */
+  readonly onBack?: () => void
+}) {
+  const frame = useFrame()
   return (
-    <div className="flex flex-col gap-4">
-      <PageTitleRow title="보스 관리" faq={faq} />
+    <div className="flex flex-col gap-4 phone:px-4">
+      <PageTitleRow title="보스 관리" faq={faq} onBack={onBack} />
       {state.kind === 'loading' ? <BossLoading /> : null}
       {state.kind === 'no-characters' ? <BossNoCharacters /> : null}
-      {state.kind === 'ready' ? (
+      {state.kind === 'ready' && frame !== 'wide' ? <RailBody state={state} phone={frame === 'phone'} /> : null}
+      {state.kind === 'ready' && frame === 'wide' ? (
         <div className="flex items-start gap-4">
           <ul aria-label="캐릭터" className="flex w-[360px] shrink-0 flex-col gap-2.5">
             {state.characters.map((character) => (

@@ -1,4 +1,4 @@
-# ADR-191+230+518+528+532 태블릿과 접는 폰 외부 화면의 배치
+# ADR-191+230+518+528+532+539 태블릿과 접는 폰 외부 화면의 배치
 
 > ⚪ 미구현
 > 관련 소스: `lib/screen-layout.ts` · `lib/resolve-screen-layout.ts` · `components/templates/ScreenScroll/ScreenScroll.tsx` · `components/templates/ScreenScroll/bottom-inset.ts` · `components/templates/EntryScroll/EntryScroll.tsx` · `components/organisms/BottomBar/BottomBar.ios.tsx` · `components/organisms/BottomBar/BottomBar.android.tsx` · `components/organisms/BottomSheet/BottomSheet.tsx` · `components/organisms/Modal/Modal.tsx` · `components/organisms/InputCard/InputCard.tsx` · `components/organisms/Toast/ToastStack.tsx` · `components/organisms/CharacterManage/CharacterManageBody.tsx` · `app/utility/` · `app/settings/` · `app/today/` · `lib/bottom-bar-metrics.ts` · `lib/fab-metrics.ts` · `lib/safe-area.ts` · `lib/resolve-safe-area.ts` · `theme/text-scale.ts`
@@ -113,6 +113,22 @@
       메이플 ID 를 모두 위아래로 놓는다. 이번 주 수익은 도넛 · 범례 오른쪽에 캐릭터 순위를 둔다. 본문 폭이 772 이상이라 둘 다 한 줄에 든다.
     - MASPI 와 초기화까지 카드는 앱 폰과 같은 카드다([[ADR-058]] 결정 31). 가로의 숫자 타일은 대표 캐릭터 줄이 판 없이 배경 그림 위에
       놓여서 카드 색(`surface`) 바탕이다. 카드 안의 타일은 `card-inset` 바탕이다. 테마 여섯에서 숫자가 읽히는 것을 시안에서 확인했다.
+  - 컨텐츠 · 보스 스케줄러와 관리는 #1733 시안(https://claude.ai/artifact/TM8ntgb3XS6JMf1GKcMawY 의 `7 앱 · 태블릿 세로 820` ·
+    `8 앱 · 태블릿 가로 1180`)에 그렸다. 웹 스케줄러의 중간 · 넓은 폭처럼 캐릭터마다 판을 쌓고([[ADR-493]] 결정 2, [[ADR-364]] 결정 2),
+    판 안은 앱의 카드를 그대로 놓는다(Claude 가 정함).
+
+    | 화면 | 세로 820 | 가로 1180 |
+    |---|---|---|
+    | 컨텐츠 스케줄러 | 초상화 레일 대신 캐릭터(공유 탭은 메이플 ID)마다 판을 쌓는다. 판 왼쪽 136 에 머리와 `관리`, 오른쪽에 묶음이고 카드는 두 열 | 세로와 같고 카드는 세 열 |
+    | 컨텐츠 관리 | 지금 화면 그대로이고 줄만 두 열 | 줄 세 열 |
+    | 보스 스케줄러 | 컨텐츠 스케줄러와 같은 판 쌓기. 보스 카드 두 열 | 보스 카드 세 열 |
+    | 보스 관리 | 위에 초상화 레일, 아래에 보스 줄 두 열 | 왼쪽 360 에 캐릭터 목록, 오른쪽 판에 보스 줄 두 열 |
+
+    - 판 머리는 작은 초상(`compact`, 링은 지금 탭의 진행) · 이름 · 레벨이다. 공유 탭은 대표 캐릭터 얼굴 · 메이플 ID 이름 · 속한 캐릭터
+      이름이다.
+    - 판 머리는 웹처럼 화면 폭 800 부터 왼쪽 136 이고, 그보다 좁으면(아이패드 미니 세로 744 · 폴드8 안쪽 세로 702) 판 위 한 줄이다.
+    - 보스 관리는 주간 보스 수입 계산기의 태블릿 배치와 같다. 세로는 위 레일, 가로는 왼쪽 360 목록이다.
+    - 컨텐츠 관리 · 보스 관리는 지금처럼 화면으로 연다. 웹은 중간 · 넓은 폭에서 창이지만, 앱은 시트가 아니라 화면이던 것을 그대로 둔다.
   - 나머지 화면은 웹의 그 페이지 묶음(#1664)을 할 때 함께 정한다.
 - 2026-11 에 그린 태블릿 전용 내비게이션과 배치(https://claude.ai/artifact/QiHBaeSW1asX7DrzcR38ZL)는 다시 내지 않는다. 왼쪽 세로 막대 ·
   사이드바 · 위쪽 탭 바 · 펼치는 하단 독 · 두 줄 하단바와 today · 파티 스케줄을 기둥과 패널로 나눈 안이었고, 사용자가 고르지 않았다.
@@ -127,6 +143,8 @@
 - today 화면(`app/today/`)이 구간에 따라 위 today 표의 배치를 고른다. 세로는 앱 격자 대신 줄을 고정해 놓는다.
 - 유틸리티 · 더보기 · 설정의 화면 파일(`app/utility/` · `app/settings/`)이 위 표대로 구간에 따라 배치를 고른다. 캐릭터 관리는
   `components/organisms/CharacterManage/CharacterManageBody.tsx` 가 두 칸을 둔다.
+- 컨텐츠 · 보스 스케줄러 화면(`app/content-scheduler/` · `app/boss-scheduler/`)이 태블릿에서 레일 대신 판을 쌓고, 관리 화면이 줄을
+  여러 열로 놓는다.
 - `docs/foundation/design-system.md` 의 ADR 표(`태블릿은 바형 폰 배치 그대로`)와 `화면 크기` 절의 태블릿 문단.
 
 ### 결정 2. 갤럭시 Z 폴드8 외부 화면은 바형 폰 배치를 그대로 쓴다 (사용자 지정)
@@ -264,3 +282,5 @@ OS 막대에 가린다. 스크림이 레일을 덮지 않으면 시트가 열린
 - ADR-532 (2026-12-22): 결정 1 의 버전을 `release/1.1.1` 을 딴 뒤의 다음 버전에서 v1.1.1 로 바꾸고, 태블릿 스위치를 꺼 둔 채 머지해
   모든 화면이 끝나면 켜게 했다. 2026-12-19 에 사용자가 고른 것은 한꺼번에 바꾸는 것이었고, 다음 버전은 질문의 보기에 딸려 적힌
   것이었다(사용자 선택, #1664). today 의 배치를 더했다(#1717)
+- ADR-539 (2026-12-23): 결정 1 에 컨텐츠 · 보스 스케줄러와 관리의 배치를 더했다. 판 머리를 위로 올리는 화면 폭 800 은 웹과 같다(사용자
+  선택, #1733)

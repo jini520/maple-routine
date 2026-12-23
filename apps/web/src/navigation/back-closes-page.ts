@@ -27,14 +27,22 @@ export function useBackClosesPage(enabled: boolean, onBack: () => void): void {
 
   useEffect(() => {
     if (!enabled) return
-    // Next 의 라우터 상태를 그대로 옮겨 적는다. 없으면 이 칸으로 돌아올 때 Next 가 페이지를 새로 읽는다.
-    if (!onPageEntry()) window.history.pushState({ ...(window.history.state as object | null), [MARK]: true }, '')
+    restorePageEntry()
     const onPop = () => {
       if (pending === null && !onPageEntry()) onBack()
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [enabled, onBack, pathname])
+}
+
+/**
+ * 더한 방문 기록 칸이 없으면 더하는 함수. 닫기 전에 물을 것이 있는 페이지는 뒤로 가기로 걷힌 칸을 묻는 동안 다시 더한다. 그래야 묻는 창을
+ * 닫고 페이지에 남았을 때 다음 뒤로 가기가 다시 페이지를 닫는다.
+ */
+export function restorePageEntry(): void {
+  // Next 의 라우터 상태를 그대로 옮겨 적는다. 없으면 이 칸으로 돌아올 때 Next 가 페이지를 새로 읽는다.
+  if (!onPageEntry()) window.history.pushState({ ...(window.history.state as object | null), [MARK]: true }, '')
 }
 
 /** 페이지를 닫을 때 더한 방문 기록 칸을 걷는 함수. 그 칸에 있지 않으면 아무것도 하지 않는다 */

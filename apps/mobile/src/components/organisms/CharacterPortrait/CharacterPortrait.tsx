@@ -16,7 +16,7 @@ import { Svg } from '../../../lib/nativewind-interop'
 import { useThemeAppearance } from '../../../theme/context'
 import { Text } from '../../atoms'
 import { CharacterAvatar } from '../../molecules/CharacterAvatar/CharacterAvatar'
-import { PORTRAIT_COMPACT, PORTRAIT_RAIL, SELECTED_DIM_OPACITY } from './portrait-metrics'
+import { PORTRAIT_COMPACT, PORTRAIT_RAIL, SELECTED_DIM_OPACITY } from '@maple-routine/tokens/portrait-metrics'
 import { PortraitCaption } from './PortraitCaption'
 import { EmptyRing, ProgressArc, SegmentedRing, type PortraitRingProgress } from './PortraitRing'
 

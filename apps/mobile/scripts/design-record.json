@@ -249,11 +249,11 @@
     },
     "organisms/CharacterPortrait": {
       "part": "CharacterPortrait",
-      "hash": "a7ef16b33f0d88ca"
+      "hash": "b9c1406ea6bd3ec8"
     },
     "organisms/CharacterRail": {
       "part": "CharacterRail",
-      "hash": "5e3084a13d5e179c"
+      "hash": "11585b70b7fe93bc"
     },
     "organisms/CharacterRow": {
       "part": "CharacterRow",
@@ -358,10 +358,10 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "0b6560e962dfa3e9"
+      "hash": "de0fba4071a3b629"
     },
     "App/today": {
-      "hash": "61efdce7736a7738"
+      "hash": "1684e01772937414"
     },
     "App/파티 스케줄": {
       "hash": "91e20a80424654da"
@@ -370,10 +370,10 @@
       "hash": "5c25472954025b79"
     },
     "App/보스 스케줄러": {
-      "hash": "e6680d848678f228"
+      "hash": "fdb1bc09c882450b"
     },
     "App/보스 수입": {
-      "hash": "3ec81dfec7024b52"
+      "hash": "8975d77727121777"
     },
     "App/가계부": {
       "hash": "653ffec840103093"
@@ -394,7 +394,7 @@
       "hash": "db60052cf511075b"
     },
     "App/Modal": {
-      "hash": "a792106e287e2d9f"
+      "hash": "08260d1d1be0bf5c"
     }
   }
 }

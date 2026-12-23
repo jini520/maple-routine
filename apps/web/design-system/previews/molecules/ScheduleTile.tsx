@@ -8,7 +8,7 @@ import { Users } from 'lucide-react'
 
 import { imageSrc } from '../../../src/lib/image-ref'
 import { DifficultyBadge } from '../../../src/components/atoms/DifficultyBadge'
-import { ScheduleTile, TileNameLine, TileNumber, TileWord } from '../../../src/components/molecules/ScheduleTile'
+import { ScheduleRows, ScheduleTile, TileNameLine, TileNumber, TileWord } from '../../../src/components/molecules/ScheduleTile'
 import type { Cards } from '../../card'
 
 const QUEST_KEY = 'daily_quest_geardrak'
@@ -76,6 +76,22 @@ function bossTile(closed: boolean) {
 }
 
 export const cards = {
+  // 좁은 폭의 스케줄러는 같은 타일을 높이 56 그림 줄로 쌓는다. 끝난 줄은 흐리고 오른쪽 끝에 `CLEAR` 다.
+  ScheduleRows: {
+    height: 300,
+    render: () => (
+      <div className="w-[358px] rounded-[24px] bg-panel p-4">
+        <ScheduleRows>
+          <div className="flex flex-col gap-1.5">
+            {contentTile(false)}
+            {contentTile(true)}
+            {countTile(7)}
+            {bossTile(false)}
+          </div>
+        </ScheduleRows>
+      </div>
+    ),
+  },
   TileNumber: {
     height: 80,
     render: () => (

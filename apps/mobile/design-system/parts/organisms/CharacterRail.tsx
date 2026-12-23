@@ -3,7 +3,7 @@
  * 피드백은 브라우저에 없어 고르기만 한다
  */
 import type { CharacterRailProps } from '../../../src/components/organisms/CharacterRail/CharacterRail'
-import { PORTRAIT_RAIL } from '../../../src/components/organisms/CharacterPortrait/portrait-metrics'
+import { PORTRAIT_RAIL } from '@maple-routine/tokens/portrait-metrics'
 import { RAIL_EDGE_PADDING } from '../../../src/components/organisms/CharacterRail/rail-edge'
 import { View } from '../../native'
 import { CharacterPortrait } from './CharacterPortrait'

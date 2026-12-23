@@ -5,8 +5,8 @@ import { Defs, Path, TextPath, Text as SvgText } from 'react-native-svg'
 
 import { useTextScale } from '../../../theme/text-scale'
 
-import { portraitTextArcPath, portraitTextOffsetPercent } from './portrait-arc'
-import { PORTRAIT_RAIL } from './portrait-metrics'
+import { portraitTextArcPath, portraitTextOffsetPercent } from '@maple-routine/tokens/portrait-arc'
+import { PORTRAIT_RAIL } from '@maple-routine/tokens/portrait-metrics'
 
 
 export interface PortraitCaptionProps {

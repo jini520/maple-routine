@@ -112,7 +112,7 @@ function CalculatorContent({ faq }: { readonly faq: ReturnType<typeof useFaqShee
         characterCards={board.characters.map((character) => (
           <CalculatorCharacterCard
             key={character.ocid}
-            character={{ name: character.characterName, imageUrl: character.imageUrl ?? null }}
+            character={{ name: character.characterName, level: character.level ?? null, imageUrl: character.imageUrl ?? null }}
             meso={board.characterTotals.find((total) => total.ocid === character.ocid)?.meso ?? 0}
             chosenBosses={board.countedBossesOf(character.ocid)}
             selected={character.ocid === selected.ocid}

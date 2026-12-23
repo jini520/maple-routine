@@ -1,0 +1,246 @@
+/**
+ * @jest-environment jsdom
+ */
+// 좁음 · 중간 폭의 웹 컨텐츠 스케줄러. 좁은 폭에서 판 대신 앱 화면의 짜임(제목 줄 아래 줄 · 초상화 레일 · 고른 캐릭터의 그림 줄)이 서는지,
+// `관리` 가 창 대신 연 관리 페이지와 그 뒤로 가기 · 확인 창, 중간 폭 판 머리의 자리, 지하 수로의 완료 표시를 본다. 넓은 폭은
+// `content-scheduler.test.tsx` 가 본다.
+import { characterContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
+import { useContentSchedulerStore } from '@maple-routine/core/features/content-scheduler/store'
+import type { ContentCharacterView } from '@maple-routine/core/features/content-scheduler/views'
+import type { MapleIdOwners } from '@maple-routine/core/features/maple-id/owners'
+import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
+import { GUILD_UNDERGROUND_WATERWAY_KEY } from '@maple-routine/core/lib/scheduler/content-kinds'
+import type { DailyContent, WeeklyContent } from '@maple-routine/core/types'
+import { act, type ReactElement } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+
+import { ContentHost } from '../../../app/content/content-host'
+import type { FrameKind } from '../../../frame/frame-boot'
+import { FrameScope } from '../../../frame/use-frame'
+import { ScheduleRows } from '../../molecules/ScheduleTile'
+import { ContentSchedulerBody, type ContentCardView } from '../../templates/ContentSchedulerBody'
+import { ContentGroups } from '../ContentScheduleCard'
+
+jest.mock('next/navigation', () => ({ usePathname: () => '/content', useRouter: () => ({ push: () => {} }) }))
+jest.mock('@maple-routine/core/features/faq/use-faq-sheet', () => ({ useFaqSheet: () => null }))
+jest.mock('@maple-routine/core/features/game-data/sync', () => ({ useGameTable: () => undefined }))
+jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: () => null }))
+jest.mock('@maple-routine/core/features/schedule-sync/use-sync-error-toast', () => ({ useScheduleSyncErrorToast: () => undefined }))
+jest.mock('@maple-routine/core/features/query/reset-timer', () => ({ useResetBoundaryTick: () => undefined }))
+jest.mock('@maple-routine/core/features/content-scheduler/use-content-schedule', () => ({
+  useContentSchedule: () => ({ status: 'success', characters: mockCharacters, error: null, trackedOcids: ['a', 'b'], refresh: async () => {} }),
+}))
+jest.mock('@maple-routine/core/features/maple-id/use-maple-id-owners', () => ({ useMapleIdOwners: () => mockOwners }))
+jest.mock('../../../app/web-shell', () => ({ useWebSession: () => ({ access: 'ready' }) }))
+
+const CERNIUM = 'daily_quest_cernium'
+const ARCS = 'daily_quest_arcs'
+const ODIUM = 'daily_quest_odium'
+
+function quest(contentKey: string, questState: 0 | 1 | 2): DailyContent {
+  return { contentKey, apiName: contentKey, kind: 'quest', isRegistered: true, nowCount: 0, maxCount: 0, questState }
+}
+
+function waterway(nowCount: number): WeeklyContent {
+  return { contentKey: GUILD_UNDERGROUND_WATERWAY_KEY, apiName: '지하 수로', kind: 'contents', isRegistered: true, nowCount, maxCount: 0, questState: null }
+}
+
+function character(ocid: string, characterName: string, level: number, dailyContents: DailyContent[], weeklyContents: WeeklyContent[] = []): ContentCharacterView {
+  return { ocid, characterName, level, imageUrl: null, worldKey: null, guildName: '단풍', dailyContents, weeklyContents, isStale: false, syncedAt: null, error: null }
+}
+
+const mockCharacters: ContentCharacterView[] = [
+  character('a', '아델', 298, [quest(CERNIUM, 2), quest(ARCS, 0)]),
+  character('b', '청묘', 287, [quest(ODIUM, 0)]),
+]
+const mockOwners: MapleIdOwners = { ofOcid: { a: 'm1', b: 'm1' }, order: ['m1'] }
+
+describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
+  let container: HTMLDivElement
+  let root: Root
+  const saved: string[] = []
+
+  beforeAll(() => {
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
+      observe() {}
+      disconnect() {}
+    }
+  })
+
+  beforeEach(() => {
+    window.history.replaceState({ at: 'content' }, '', '/content')
+    window.scrollTo = jest.fn()
+    saved.length = 0
+    useTrackingModeStore.setState({ mode: 'manual' })
+    useContentSchedulerStore.setState({
+      manualTrackedByOcid: {
+        a: [
+          { kind: 'daily', contentKey: CERNIUM },
+          { kind: 'daily', contentKey: ARCS },
+        ],
+        b: [{ kind: 'daily', contentKey: ODIUM }],
+      },
+      saveManualContentDraft: async (ocid) => {
+        saved.push(ocid)
+      },
+    })
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+  })
+
+  afterEach(() => {
+    act(() => root.unmount())
+    container.remove()
+    jest.restoreAllMocks()
+  })
+
+  const show = (frame: FrameKind, element: ReactElement) => act(() => root.render(<FrameScope value={frame}>{element}</FrameScope>))
+  const rail = (label = '캐릭터') => container.querySelector(`ul[aria-label="${label}"]`)
+  const slots = (label = '캐릭터') => [...(rail(label)?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]') ?? [])]
+  const rowNames = () => [...container.querySelectorAll('.h-14')].map((row) => row.textContent)
+  const button = (label: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
+  const buttonByText = (text: string) => [...container.querySelectorAll<HTMLButtonElement>('button')].find((candidate) => candidate.textContent === text)
+  const dialogButton = (text: string) =>
+    [...(container.querySelector('[role="dialog"]')?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find((candidate) => candidate.textContent === text)
+  const nextPop = () => new Promise<void>((resolve) => window.addEventListener('popstate', () => resolve(), { once: true }))
+
+  it('좁은 폭은 판 대신 제목 줄 아래 줄의 관리 · 세그먼트, 초상화 레일, 고른 캐릭터 하나의 그림 줄이다', () => {
+    show('phone', <ContentHost />)
+
+    expect(container.querySelector('article')).toBeNull()
+    const below = button('컨텐츠 관리')?.parentElement
+    expect(button('컨텐츠 관리')?.textContent).toBe('관리')
+    expect(below?.querySelector('[role="radiogroup"]')).not.toBeNull()
+    expect(below?.contains(container.querySelector('h1'))).toBe(false)
+    expect(slots().map((slot) => slot.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
+    expect(rowNames()).toHaveLength(2)
+
+    act(() => slots()[1].click())
+    expect(slots().map((slot) => slot.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
+    expect(rowNames()).toHaveLength(1)
+  })
+
+  it('레일 칸의 링은 왼쪽 일일 · 오른쪽 주간이고, 공유 탭 레일은 링과 레벨이 없는 메이플 ID 칸이다', () => {
+    show('phone', <ContentHost />)
+    expect(slots()[0].getAttribute('aria-label')).toBe('Lv.298 아델, 일일 1/2 · 주간 0/0')
+
+    act(() => buttonByText('공유')?.click())
+    expect(rail()).toBeNull()
+    const mapleIds = slots('메이플 ID')
+    expect(mapleIds).toHaveLength(1)
+    expect(mapleIds[0].getAttribute('aria-label')).not.toMatch(/^Lv\./)
+    expect(rail('메이플 ID')?.querySelectorAll('[data-ring="empty"]')).toHaveLength(1)
+  })
+
+  it('끝난 줄은 그림과 글자를 흐리고 오른쪽 끝에 `CLEAR` 를 단다', () => {
+    show('phone', <ContentHost />)
+    const [done, open] = [...container.querySelectorAll('.h-14')]
+
+    expect(done.querySelector('[aria-label="완료"]')?.textContent).toBe('CLEAR')
+    expect(done.innerHTML).toContain('opacity-45')
+    expect(open.querySelector('[aria-label="완료"]')).toBeNull()
+    expect(open.innerHTML).not.toContain('opacity-45')
+  })
+
+  // 앱처럼 화면 하나다. 휴대폰의 뒤로 가기가 스케줄러를 떠나지 않게 방문 기록을 하나 더한다.
+  it('관리는 창 대신 관리 페이지를 열고, 제목 줄의 뒤로 단추와 휴대폰의 뒤로 가기가 닫는다', async () => {
+    show('phone', <ContentHost />)
+    const visits = window.history.length
+    act(() => button('컨텐츠 관리')?.click())
+
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+    expect(container.querySelector('h1')?.textContent).toBe('컨텐츠 관리')
+    expect(window.history.length).toBe(visits + 1)
+
+    let popped = nextPop()
+    await act(async () => {
+      button('뒤로')?.click()
+      await popped
+    })
+    expect(container.querySelector('h1')?.textContent).toBe('컨텐츠 스케줄러')
+
+    act(() => button('컨텐츠 관리')?.click())
+    popped = nextPop()
+    await act(async () => {
+      window.history.back()
+      await popped
+    })
+    expect(container.querySelector('h1')?.textContent).toBe('컨텐츠 스케줄러')
+  })
+
+  it('관리 페이지는 링 없는 레일 · 한 판의 한 열 목록 · 바닥 저장이고, 바꾼 것이 있는 채로 캐릭터를 바꾸면 묻는다', async () => {
+    show('phone', <ContentHost />)
+    act(() => button('컨텐츠 관리')?.click())
+
+    expect(rail()?.querySelectorAll('[data-ring="empty"]')).toHaveLength(2)
+    expect(rail()?.querySelectorAll('[data-ring="track"]')).toHaveLength(0)
+    const save = container.querySelector('[data-bottom-dock] button')
+    expect(save?.textContent).toBe('저장')
+    expect(save?.hasAttribute('disabled')).toBe(true)
+
+    act(() => container.querySelector<HTMLButtonElement>('button[role="checkbox"][aria-checked="false"]:not([disabled])')?.click())
+    expect(container.querySelector('[data-bottom-dock] button')?.hasAttribute('disabled')).toBe(false)
+
+    act(() => slots()[1].click())
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain('저장하지 않은 변경이 있어요')
+    expect(slots()[0].getAttribute('aria-pressed')).toBe('true')
+
+    await act(async () => {
+      dialogButton('저장')?.click()
+    })
+    expect(saved).toEqual(['a'])
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+    expect(slots()[1].getAttribute('aria-pressed')).toBe('true')
+    // 저장해도 페이지에 남고, 관리 페이지에서 고른 캐릭터는 스케줄러로 돌아와도 이어진다.
+    expect(container.querySelector('h1')?.textContent).toBe('컨텐츠 관리')
+    const popped = nextPop()
+    await act(async () => {
+      button('뒤로')?.click()
+      await popped
+    })
+    expect(slots().map((slot) => slot.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
+  })
+
+  it('중간 폭의 판 머리는 판 폭 752(창 폭 800)부터 왼쪽이고, 그보다 좁으면 판 위 한 줄이다', () => {
+    const cards: ContentCardView[] = [
+      { key: 'a', head: { kind: 'character', name: '아델', level: 298, imageUrl: null, worldKey: null, unavailable: false }, body: { kind: 'pending' } },
+    ]
+    const page = () => <ContentSchedulerBody faq={null} caption="" tab="daily" onSelectTab={() => {}} state={{ kind: 'cards', cards }} onManage={() => {}} />
+    const boardAt = (width: number) => {
+      jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width } as DOMRect)
+      act(() => root.render(null))
+      show('mid', page())
+      return (container.querySelector('article')?.getAttribute('class') ?? '').split(' ')
+    }
+
+    expect(boardAt(752)).not.toContain('flex-col')
+    expect(boardAt(751)).toContain('flex-col')
+  })
+
+  // 지하 수로는 점수에 상한이 없어 다 했다는 뜻의 `CLEAR` 가 맞지 않는다. 그 주에 참여했으면 완료로 센다.
+  it('지하 수로는 끝나면 타일과 줄 모두 흐리되 `CLEAR` 가 없고, 묶음 완료 수에는 든다', () => {
+    const list = characterContentList(character('a', '아델', 298, [], [waterway(2400)]), 'weekly', { manualItems: [], mode: 'auto', weeklyPeriodKey: '2026-12-17' })
+    const group = list.groups.find((candidate) => candidate.items.some((item) => item.content.contentKey === GUILD_UNDERGROUND_WATERWAY_KEY))
+    expect(group?.count?.completed).toBe(1)
+
+    for (const element of [
+      <ContentGroups key="tiles" list={list} />,
+      <ScheduleRows key="rows">
+        <ContentGroups list={list} />
+      </ScheduleRows>,
+    ]) {
+      act(() => root.render(null))
+      show('wide', element)
+      expect(container.innerHTML).toContain('opacity-45')
+      expect(container.querySelector('[aria-label="완료"]')).toBeNull()
+      expect(container.textContent).toContain('2400')
+    }
+  })
+
+  afterAll(() => {
+    useCharacterSelectionStore.getState().clearSelection('content')
+  })
+})
