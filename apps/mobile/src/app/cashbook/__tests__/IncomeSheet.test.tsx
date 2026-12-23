@@ -1561,6 +1561,34 @@ describe('사냥 계산기', () => {
     expect(view.getByTestId('input-card-value').props.value).toBe('2')
   })
 
+  /**
+   * 소재 카드에는 설명 줄 없이 `+10` · `+5` · `+1` 칩이 선다.
+   *
+   * 소재는 한 번에 여러 개를 적는 일이 많다. 칩은 같은 시트의 다른 개수 칩처럼 큰 것이 왼쪽이다(사용자 지정 2026-12-23).
+   */
+  it('소재 카드에는 설명 줄이 없고 +10 · +5 · +1 칩이 이 차례로 선다', async () => {
+    const view = await 그리기()
+    await 밤의길3(view)
+
+    await 아이디로누르기(view, 'income-sheet-sojae')
+
+    expect(view.queryByTestId('input-card-context')).toBeNull()
+    expect(view.getByTestId('input-card-chips')).toHaveTextContent('+10+5+1')
+  })
+
+  it('소재 카드의 칩을 누르면 그만큼 더한다', async () => {
+    const view = await 그리기()
+    await 밤의길3(view)
+    await 아이디로누르기(view, 'income-sheet-sojae')
+
+    await act(async () => {
+      fireEvent.press(view.getByText('+5'))
+    })
+    await 아이디로누르기(view, 'input-card-confirm')
+
+    expect(view.getByTestId('income-sheet-sojae')).toHaveTextContent('5')
+  })
+
   // 소재는 스테퍼이고 가운데 숫자를 누르면 친다. 0 소재는 뜻이 없어 1 에서 멈춘다.
   it('소재 스테퍼는 하나씩 오르내리고 1 에서 멈춘다', async () => {
     const view = await 그리기()
@@ -2214,6 +2242,17 @@ describe('사냥 수동 입력', () => {
     await 이름으로누르기(view, '직접 입력')
   }
 
+  // 계산기와 같은 스테퍼라 카드도 같다.
+  it('소재 카드는 계산기와 같다. 설명 줄이 없고 +10 · +5 · +1 칩이 선다', async () => {
+    const view = await 그리기({}, 'hunting')
+    await 직접입력켜기(view)
+
+    await 아이디로누르기(view, 'income-sheet-sojae')
+
+    expect(view.queryByTestId('input-card-context')).toBeNull()
+    expect(view.getByTestId('input-card-chips')).toHaveTextContent('+10+5+1')
+  })
+
   // 사냥을 적는 방법이 셋이라 체크 하나로는 못 고른다. 다른 칸과 같은 줄 모양으로 칸 판 맨 위에 둔다(사용자 선택 2026-12-21).
   it('입력 방식 줄은 칸 판의 첫 줄이고 간편 입력으로 시작한다', async () => {
     const view = await 그리기({}, 'hunting')
@@ -2391,6 +2430,17 @@ describe('사냥 핸즈', () => {
   async function 핸즈고르기(view: Rendered): Promise<void> {
     await 이름으로누르기(view, '핸즈')
   }
+
+  // 칩은 소재만 받았다. 시간은 몇 시간 단위라 하나씩 오르내리는 스테퍼로 충분하다.
+  it('시간 카드에는 칩이 없다', async () => {
+    const view = await 그리기({}, 'hunting')
+    await 핸즈고르기(view)
+
+    await 아이디로누르기(view, 'income-sheet-hours')
+
+    expect(view.getByTestId('input-card-value')).toBeTruthy()
+    expect(view.queryByTestId('input-card-chips')).toBeNull()
+  })
 
   /** 루디(294) · 메획 165. 핸즈 혜택 50 을 더해 215% 다. 294 × 7.5 × 310마리 × 60분 × 3.15 */
   const 루디한시간 = 129_190_950

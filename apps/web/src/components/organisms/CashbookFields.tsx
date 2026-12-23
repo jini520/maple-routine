@@ -424,7 +424,7 @@ export interface AmountInputProps {
   readonly unitKey?: MesoUnitKey
   readonly chips: readonly AmountChip[]
   readonly placeholder?: string
-  /** 아직 안 건드린 기본값. 칸에 들어올 때 모두 골라 둔다. 앱의 입력 카드가 그 값을 빈 칸으로 여는 자리다 */
+  /** 아직 안 건드린 기본값. 칸에 들어올 때 모두 골라 두고, 칩도 0 에서 더한다. 앱의 입력 카드가 그 값을 빈 칸으로 여는 자리다 */
   readonly pristine?: boolean
   /** 개수 칸. 비운 채 떠나면 들어올 때의 값으로 돌아간다. 앱의 입력 카드에서 빈 채로 확인한 것과 같다 */
   readonly count?: boolean
@@ -569,7 +569,9 @@ export function AmountInput({
             }
             chips={chips}
             onChip={(chip) => {
-              const next = Math.min(MAX_MESO, chip.set === true ? chip.value : mesoValueOf(value) + chip.value)
+              // 안 건드린 기본값은 치는 글자처럼 칩도 덮는다. 앱 카드가 그 값을 안 싣고 빈 칸으로 여는 것과 같다.
+              const base = pristine ? 0 : mesoValueOf(value)
+              const next = Math.min(MAX_MESO, chip.set === true ? chip.value : base + chip.value)
               give(unitTextOf(optional ? optionalMesoTextOf(next) : mesoTextOf(next), unit), unit)
             }}
           />
@@ -637,6 +639,7 @@ export function CountStepper({
   field,
   max,
   unitWord,
+  chips = [],
 }: {
   readonly anchor: RefObject<HTMLElement | null>
   readonly label: string
@@ -645,6 +648,8 @@ export function CountStepper({
   readonly max?: number
   /** 스테퍼 뒤의 단위(`소재`). 없으면 안 선다 */
   readonly unitWord?: string
+  /** 가운데 칸에 초점이 든 동안 칸 아래 판에 서는 빠른 칩. 없으면 판이 안 뜬다 */
+  readonly chips?: readonly AmountChip[]
 }) {
   const value = mesoValueOf(field.text)
   const top = max ?? MAX_MESO
@@ -660,7 +665,7 @@ export function CountStepper({
           label={label}
           value={field.text}
           onChange={field.set}
-          chips={[]}
+          chips={chips}
           pristine={field.pristine}
           count
           className="w-6 bg-transparent text-center text-xs font-bold text-text tabular-nums outline-none"

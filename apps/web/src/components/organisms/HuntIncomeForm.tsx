@@ -1,7 +1,7 @@
 'use client'
 
 import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
-import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
+import { COUNT_QUICK_ADDS, SOJAE_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import type { HuntFloorLoaders } from '@maple-routine/core/features/cashbook/hunt-fragments'
 import { useHuntCalculatorForm } from '@maple-routine/core/features/cashbook/hunt-calculator-form'
 import { useHuntHandsForm } from '@maple-routine/core/features/cashbook/hunt-hands-form'
@@ -234,7 +234,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
               <span className="text-sm font-bold text-text tabular-nums">{mesoRate.loading ? '…' : `${form.appliedRate}%`}</span>
             )}
           </span>
-          <CountStepper anchor={mesoLine} label="소재" unitWord="소재" field={form.sojae} />
+          <CountStepper anchor={mesoLine} label="소재" unitWord="소재" field={form.sojae} chips={SOJAE_QUICK_ADDS} />
         </div>
         <HuntLootCells cells={fragment.cells} />
         {/* 조각 · 코어 가격을 안 적어도 선다. 비면 판 것이 없어 떼는 돈이 0 이다 */}
@@ -350,7 +350,7 @@ function HuntManualForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
         <div ref={sojaeLine} className={`${INPUT_ROW_CLASS} min-h-9 py-2`}>
           {potion === null ? null : <img src={imageSrc(potion)} alt="" className="size-6 shrink-0 object-contain" />}
           <span className="flex-1" />
-          <CountStepper anchor={sojaeLine} label="소재" unitWord="소재" field={form.sojae} />
+          <CountStepper anchor={sojaeLine} label="소재" unitWord="소재" field={form.sojae} chips={SOJAE_QUICK_ADDS} />
         </div>
         {/* 계산기에서 앱이 세는 줄이 여기서는 치는 칸이다. 같은 이름이라 두 모양을 오가도 눈이 안 미끄러진다 */}
         <AmountRow label="획득 메소" value={form.typedMesoText} onChange={form.setTypedMesoText} unitWord="메소" reading chips={MESO_QUICK_ADDS} />

@@ -47,7 +47,7 @@ import type { HuntFloorLoaders } from '@maple-routine/core/features/cashbook/hun
 import { useHuntCalculatorForm } from '@maple-routine/core/features/cashbook/hunt-calculator-form'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
 import { closeInputCard, openInputCard } from '@maple-routine/core/features/input-card/store'
-import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
+import { COUNT_QUICK_ADDS, SOJAE_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 
 /** lv.294·lv.200-201. 원 자료의 표기를 그대로 되돌린다. */
 function levelLabelOf(ground: HuntingGround): string {
@@ -490,7 +490,7 @@ export function HuntCalculatorForm(
             <QuantityStepper
               testID="income-sheet-sojae"
               label="소재"
-              context="하나가 30분"
+              chips={SOJAE_QUICK_ADDS}
               value={sojaeText}
               pristine={sojaePristine}
               onChange={setSojaeText}
