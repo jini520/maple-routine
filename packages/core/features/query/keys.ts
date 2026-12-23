@@ -45,6 +45,8 @@ export const queryKeys = {
   manualCompleted: (weeklyKey: string, monthlyKey: string) => ['manual-completed', weeklyKey, monthlyKey] as const,
   /** 파티 약속 목록(Preferences). 저장이 `setQueryData` 로 덮는다. */
   partyAppointments: () => ['party-appointments'] as const,
+  /** 매주 시간을 정하는 파티 목록(Preferences). 저장이 `setQueryData` 로 덮는다. */
+  parties: () => ['parties'] as const,
   /** 기록을 숨길 메이플 ID 와 그 캐릭터. 파티 스케줄이 그 캐릭터의 보스를 숨긴다. */
   hiddenMapleIds: () => ['hidden-maple-ids'] as const,
   /** 캐릭터 하나의 메소 획득량(%) 마지막 성공값. */

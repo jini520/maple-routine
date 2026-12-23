@@ -7,17 +7,26 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
+import { getParties, setParties } from '../../storage/parties'
 import { getPartyAppointments, setPartyAppointments } from '../../storage/party-appointments'
+import type { Party } from '../../types/party'
 import type { PartyAppointment } from '../../types/party-appointment'
 import { requestNotificationReconcile } from '../local-notifications/run'
 import { loadHiddenMapleIds, NO_HIDDEN_MAPLE_IDS } from '../maple-id/inactive'
 import { queryClient } from '../query/client'
 import { queryKeys } from '../query/keys'
-import { hiddenOcidOf, visibleAppointments, type HiddenOcid } from './hidden-bosses'
+import { hiddenOcidOf, visibleAppointments, visibleParties, type HiddenOcid } from './hidden-bosses'
+import type { PartyBook } from './parties'
 
 export const partyAppointmentsOptions = queryOptions<PartyAppointment[]>({
   queryKey: queryKeys.partyAppointments(),
   queryFn: getPartyAppointments,
+  staleTime: Number.POSITIVE_INFINITY,
+})
+
+export const partiesOptions = queryOptions<Party[]>({
+  queryKey: queryKeys.parties(),
+  queryFn: getParties,
   staleTime: Number.POSITIVE_INFINITY,
 })
 
@@ -30,6 +39,7 @@ export const hiddenMapleIdsOptions = queryOptions({
 })
 
 const EMPTY: PartyAppointment[] = []
+const NO_PARTIES: Party[] = []
 
 export interface PartyAppointments {
   /** 화면이 보는 목록. 숨은 보스를 뺐다 */
@@ -51,6 +61,24 @@ export function usePartyAppointments(): PartyAppointments {
   return { appointments, stored, hidden, loaded: data !== undefined }
 }
 
+export interface Parties {
+  /** 화면이 보는 파티. 숨은 보스를 뺐고, 보스가 모두 숨은 파티는 없다 */
+  parties: Party[]
+  /** 기기에 저장된 그대로의 파티. 저장은 이것으로 한다 */
+  storedParties: Party[]
+}
+
+/** 매주 시간을 정하는 파티 */
+export function useParties(): Parties {
+  const { data: storedParties = NO_PARTIES } = useQuery(partiesOptions)
+  const { data: scope } = useQuery(hiddenMapleIdsOptions)
+  const parties = useMemo(
+    () => visibleParties(storedParties, hiddenOcidOf(scope ?? NO_HIDDEN_MAPLE_IDS)),
+    [storedParties, scope],
+  )
+  return { parties, storedParties }
+}
+
 /** 아직 안 읽었으면 읽어 숨은 보스를 뺀 목록. 알림을 눌러 들어온 화면이 그 회차를 찾을 때 쓴다. 숨은 회차는 찾지 못한다. */
 export async function loadPartyAppointments(): Promise<PartyAppointment[]> {
   const [appointments, scope] = await Promise.all([
@@ -66,4 +94,11 @@ export async function savePartyAppointments(next: PartyAppointment[]): Promise<v
   queryClient.setQueryData(queryKeys.partyAppointments(), next)
   // 재조정은 저장소를 읽으니 저장 뒤에 부른다.
   void requestNotificationReconcile()
+}
+
+/** 파티와 스케줄을 함께 저장한다. 서버가 스케줄을 받을 때 가리키는 파티 줄이 있도록 파티를 먼저 적는다. */
+export async function savePartySchedule(next: PartyBook): Promise<void> {
+  await setParties(next.parties)
+  queryClient.setQueryData(queryKeys.parties(), next.parties)
+  await savePartyAppointments(next.appointments)
 }

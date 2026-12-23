@@ -459,6 +459,41 @@ describe('Preferences 기록', () => {
     ).resolves.toEqual({ kind: 'drop' })
   })
 
+  it('파티는 보스에 차례와 캐릭터의 메이플 ID 를 싣는다', async () => {
+    await expect(
+      pushRecordOf('parties', 'party-1', { id: 'party-1', bosses: [{ bossDifficultyId: 'd-1', ocid: 'ocid-1' }], alarmMinutesBefore: 10, memo: '메모' }, OWNERS),
+    ).resolves.toEqual({
+      kind: 'send',
+      record: {
+        table: 'parties',
+        action: 'upsert',
+        row: {
+          id: 'party-1',
+          alarmMinutesBefore: 10,
+          memo: '메모',
+          bosses: [{ sortOrder: 0, bossDifficultyId: 'd-1', mapleId: h('maple-1'), ocid: h('ocid-1') }],
+        },
+      },
+    })
+    await expect(pushRecordOf('parties', 'party-1', null, OWNERS)).resolves.toEqual({
+      kind: 'send',
+      record: { table: 'parties', action: 'delete', row: { id: 'party-1' } },
+    })
+  })
+
+  // 서버는 빠진 partyId 를 있던 값으로 읽는다. null 까지 빼면 끊은 이음이 서버에 남는다.
+  it('약속의 partyId 는 값과 null 을 싣고, 모르면 뺀다', async () => {
+    const once = { id: 'a', bosses: [], time: '21:00', durationMinutes: 60, alarmMinutesBefore: null, schedule: { type: 'once', date: '2026-12-25' }, exceptions: {} }
+    const rowOf = async (source: Record<string, unknown>) => {
+      const plan = await pushRecordOf('partyAppointments', 'a', source, OWNERS)
+      return plan.kind === 'send' ? plan.record.row : null
+    }
+
+    expect(await rowOf({ ...once, partyId: 'party-1' })).toMatchObject({ partyId: 'party-1' })
+    expect(await rowOf({ ...once, partyId: null })).toMatchObject({ partyId: null })
+    expect(await rowOf(once)).not.toHaveProperty('partyId')
+  })
+
   it('약속은 보스 · 예외에 차례와 캐릭터의 메이플 ID 를 싣고, 계산기 기록은 캐릭터에 차례를 싣는다', async () => {
     await expect(
       pushRecordOf(
