@@ -27,7 +27,7 @@ const GAP_STYLE = { width: FIGURE_UNIT_GAP }
 
 export function AmountFigure(props: AmountFigureProps): React.JSX.Element {
   const approximate = props.approximate === true && props.value !== 0
-  // `text-2xl` 의 24px·31px 은 위 두 상수와 같은 수여야 한다(보간 불가).
+  // `text-2xl` 의 줄 높이 31px 은 `약` 의 `leading-[31px]` 과 같은 수여야 한다(클래스에 보간 불가).
   const digits = `text-right text-2xl font-bold tracking-[-.03em] ${
     props.value === 0 ? 'text-text-disabled' : 'text-text'
   }`
@@ -39,8 +39,9 @@ export function AmountFigure(props: AmountFigureProps): React.JSX.Element {
         <View className="flex-1">
           <Text testID={props.testID} className={digits} style={TABULAR_NUMS}>
             {approximate && (
-              // 통화 글자와 같은 크기 · 색이다. 숫자 앞에 서되 숫자를 가리지 않는다.
-              <Text className="text-xs font-normal text-text-muted">약 </Text>
+              // 통화 글자와 같은 크기 · 색이다. 숫자 앞에 서되 숫자를 가리지 않는다. 줄 높이는 숫자와 같다. iOS 는 문단
+              // 첫 글자의 줄 높이를 문단 전체에 써서, 제 크기의 줄 높이면 숫자 위가 잘리고 통화가 아래로 밀린다.
+              <Text className="text-xs leading-[31px] font-normal text-text-muted">약 </Text>
             )}
             {amountPieces(formatMesoUnits(props.value)).map(({ text, kind }, index) =>
               kind === 'digits' ? (
