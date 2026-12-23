@@ -26,7 +26,7 @@ function 글자모양(style: unknown): Record<string, unknown> {
 }
 
 describe('WidgetSelect', () => {
-  it('버튼이 모든 이름을 목록 줄과 같은 글자로 품어 가장 긴 이름의 목록 줄 폭(최소 100)으로 선다', async () => {
+  it('버튼이 모든 이름을 목록 줄과 같은 글자로 품어 가장 긴 이름의 목록 줄 폭(최소 120)으로 선다', async () => {
     const view = await 그리기()
 
     const sizer = view.getByTestId('pick-sizer', { includeHiddenElements: true })
@@ -43,7 +43,7 @@ describe('WidgetSelect', () => {
       expect(글자모양(inButton.props.style)).toEqual(글자모양(inList.props.style))
     }
     // 이름이 짧아도 버튼이 이 아래로 줄지 않는다(사용자 지정).
-    expect(flattenStyle(view.getByTestId('pick-trigger').props.style).minWidth).toBe(100)
+    expect(flattenStyle(view.getByTestId('pick-trigger').props.style).minWidth).toBe(120)
   })
 
   // 폭을 재려고 품은 이름까지 읽으면 버튼 하나가 이름을 넷 읽는다.

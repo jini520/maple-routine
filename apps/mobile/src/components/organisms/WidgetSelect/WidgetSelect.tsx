@@ -2,7 +2,7 @@
  * 위젯 제목 줄 오른쪽의 드롭다운 버튼. 고른 보기의 이름과 ▾ 를 `card-inset` 칸(반경 8)에 담는다.
  *
  * 버튼과 목록은 폭이 같다. 버튼은 모든 보기의 이름을 목록 줄과 같은 글자로 높이 0 에 품어 가장 긴 이름의 목록 줄 폭으로 서고,
- * 그 폭이 100 보다 좁으면 100 이다. 누르면 버튼 바로 아래에, 버튼 오른쪽 끝에 맞춰 `SelectField` 의 목록이 그 폭으로 뜬다.
+ * 그 폭이 120 보다 좁으면 120 이다. 누르면 버튼 바로 아래에, 버튼 오른쪽 끝에 맞춰 `SelectField` 의 목록이 그 폭으로 뜬다.
  * 제목 줄에 자리가 모자라 버튼이 줄면 목록은 가장 긴 이름의 폭을 지킨다.
  *
  * @example
@@ -45,7 +45,7 @@ export function WidgetSelect(props: WidgetSelectProps): React.JSX.Element {
       testID={props.testID}
       listAlign="end"
       listFitsContent
-      boxClassName="min-w-[100px] shrink rounded-lg bg-card-inset"
+      boxClassName="min-w-[120px] shrink rounded-lg bg-card-inset"
       renderTrigger={(open, isOpen) => (
         <CellButton
           role="button"
