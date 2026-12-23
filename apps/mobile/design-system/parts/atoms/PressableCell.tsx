@@ -28,13 +28,13 @@ export function PressableCell({ onPress, children, ...rest }: BrowserCellProps):
 }
 
 export function CellButton({ onPress, ...rest }: BrowserButtonProps): React.JSX.Element {
-  const cell = useContext(CellPressContext)
+  const cellRef = useContext(CellPressContext)
   const blocked = rest.disabled === true || onPress === undefined
   useEffect(() => {
-    if (cell === null) return
-    cell.current = blocked ? null : (onPress ?? null)
+    if (cellRef === null) return
+    cellRef.current = blocked ? null : (onPress ?? null)
     return () => {
-      cell.current = null
+      cellRef.current = null
     }
   })
   return <Pressable {...rest} onPress={onPress === undefined ? undefined : () => onPress()} />

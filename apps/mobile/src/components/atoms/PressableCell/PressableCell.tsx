@@ -57,14 +57,14 @@ export type CellButtonProps = Omit<PressableProps, 'onPress'> & {
  * </CellButton>
  */
 export function CellButton({ onPress, ...rest }: CellButtonProps): React.JSX.Element {
-  const cell = useContext(CellPressContext)
+  const cellRef = useContext(CellPressContext)
   const blocked = rest.disabled === true || onPress === undefined
   // 의존 목록을 안 주는 것은 그릴 때마다 새로 오는 `onPress` 를 맡기기 위해서다. 처음 것을 쥐면 옛 값으로 카드를 연다.
   useEffect(() => {
-    if (cell === null) return
-    cell.current = blocked ? null : (onPress ?? null)
+    if (cellRef === null) return
+    cellRef.current = blocked ? null : (onPress ?? null)
     return () => {
-      cell.current = null
+      cellRef.current = null
     }
   })
   return <Pressable {...rest} onPress={onPress === undefined ? undefined : () => onPress()} />
