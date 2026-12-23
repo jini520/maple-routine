@@ -17,6 +17,7 @@ import { moveIncomeRecordsToOcid } from '../../storage/income'
 import { moveLastBossIncomeTransfersToOcid } from '../../storage/last-boss-income-transfers'
 import { moveLastEpicDungeonRewardsToOcid } from '../../storage/last-epic-dungeon-rewards'
 import { moveLastHuntToOcid } from '../../storage/last-hunts'
+import { moveTypedMesoRateToOcid } from '../../storage/typed-meso-rates'
 import { moveFigureMotionToOcid } from '../../storage/figure-motions'
 import { moveManualTrackedContentToOcid } from '../../storage/manual-tracked-content'
 import { movePartiesToOcid } from '../../storage/parties'
@@ -49,6 +50,7 @@ async function moveLink(fromOcid: string, toOcid: string): Promise<number> {
   await moveRememberedLevelsToOcid(fromOcid, toOcid).catch(ignore)
   await moveManualTrackedContentToOcid(fromOcid, toOcid).catch(ignore)
   await moveLastHuntToOcid(fromOcid, toOcid).catch(ignore)
+  await moveTypedMesoRateToOcid(fromOcid, toOcid).catch(ignore)
   await moveLastBossIncomeTransfersToOcid(fromOcid, toOcid).catch(ignore)
   await moveLastEpicDungeonRewardsToOcid(fromOcid, toOcid).catch(ignore)
   await moveFigureMotionToOcid(fromOcid, toOcid).catch(ignore)

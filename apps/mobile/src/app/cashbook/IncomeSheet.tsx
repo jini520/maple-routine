@@ -19,6 +19,7 @@ import { Segment } from '../../components/molecules/Segment/Segment'
 import { BottomSheet } from '../../components/organisms/BottomSheet/BottomSheet'
 import type { MesoRateLoad } from '@maple-routine/core/features/cashbook/meso-rate'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
+import type { TypedMesoRates } from '@maple-routine/core/storage/typed-meso-rates'
 import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
 import {
   ACCOUNT_INCOME_CATEGORY_KEYS,
@@ -72,6 +73,8 @@ export interface IncomeSheetProps extends HeldLootLoaders, HuntFloorLoaders {
   loadMesoRate: (ocid: string) => Promise<MesoRateLoad>
   /** 캐릭터별 마지막 사냥. 사냥 계산기에서 캐릭터를 고르면 그 몫이 선다. 화면이 읽어서 넘긴다. */
   lastHunts: LastHunts
+  /** 캐릭터별 친 메소 획득량. 사냥 계산기 · 핸즈에서 캐릭터를 고르면 넥슨 값과 견준다. 화면이 읽어서 넘긴다. */
+  typedMesoRates: TypedMesoRates
   /**
    * 고칠 기록. 있으면 **수정 모드**다. 머리와 버튼 글자가 갈리고 삭제가 선다.
    */
@@ -271,13 +274,22 @@ function IncomeForm(
   const loaders = { loadHuntFragmentFloor: props.loadHuntFragmentFloor, loadHuntCoreFloors: props.loadHuntCoreFloors }
   if (props.huntMode === 'manual') return <HuntManualForm {...props.formProps} {...loaders} top={props.huntModeRow} />
   if (props.huntMode === 'hands') {
-    return <HuntHandsForm {...props.formProps} {...loaders} loadMesoRate={props.loadMesoRate} top={props.huntModeRow} />
+    return (
+      <HuntHandsForm
+        {...props.formProps}
+        {...loaders}
+        loadMesoRate={props.loadMesoRate}
+        typedMesoRates={props.typedMesoRates}
+        top={props.huntModeRow}
+      />
+    )
   }
   return (
     <HuntCalculatorForm
       {...props.formProps}
       {...loaders}
       loadMesoRate={props.loadMesoRate}
+      typedMesoRates={props.typedMesoRates}
       lastHunts={props.lastHunts}
       top={props.huntModeRow}
     />

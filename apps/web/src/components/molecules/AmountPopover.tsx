@@ -11,6 +11,12 @@ export interface AmountChip {
   readonly set?: boolean
 }
 
+/** 판 머리 오른쪽의 곁들이 버튼. 사냥 폼의 메소 획득량이 `인게임 데이터와 동기화` 로 쓴다 */
+export interface AmountAction {
+  readonly label: string
+  readonly onPress: () => void
+}
+
 /** 꼬리가 판 왼쪽 끝에서 떨어진 자리. 시안의 22 에 꼬리 폭의 반을 더한 가운데다 */
 const CARET_X = 28
 
@@ -18,7 +24,8 @@ const UNIT_LABELS = MESO_UNITS.map((unit) => MESO_UNIT_LABELS[unit])
 
 /**
  * 가계부 폼의 숫자 칸 바로 아래에 뜨는 판. 앱의 입력 카드(`InputCard`) 자리다. 금액 칸은 단위 읽기(`34억 7400만`) · 단위(기본 · 만 · 억) ·
- * 메소 칩이고, 개수 칸은 +10 · +1 칩만이다. 설명 줄(`note`)이 있으면 머리 왼쪽에 선다. 바닥에 `Enter 로 넣기 · Esc 로 되돌리기` 를 적는다.
+ * 메소 칩이고, 개수 칸은 +10 · +1 칩만이다. 설명 줄(`note`)이 있으면 머리 왼쪽에, 곁들이 버튼(`action`)이 있으면 머리 오른쪽에 선다. 바닥에
+ * `Enter 로 넣기 · Esc 로 되돌리기` 를 적는다.
  *
  * 칩과 단위는 눌러도 칸의 초점을 빼앗지 않는다. 초점이 빠지면 칸이 값을 넣고 판이 닫혀, 칩을 이어 누를 수 없다.
  *
@@ -28,6 +35,7 @@ export function AmountPopover({
   reading,
   unitWord,
   note,
+  action,
   unit,
   chips,
   onChip,
@@ -38,12 +46,14 @@ export function AmountPopover({
   readonly unitWord?: string
   /** 머리의 설명 줄. 앱 입력 카드의 머리 아래 줄이다(`솔 에르다 조각 · 최소 12개`) */
   readonly note?: string
+  /** 머리 오른쪽의 곁들이 버튼. 앱 입력 카드의 머리에서 ✕ 앞에 서는 버튼이다 */
+  readonly action?: AmountAction
   /** 금액 단위 세그먼트. 단위를 기억하는 칸에만 선다 */
   readonly unit?: { readonly selected: MesoUnit; readonly onSelect: (unit: MesoUnit) => void }
   readonly chips: readonly AmountChip[]
   readonly onChip: (chip: AmountChip) => void
 }) {
-  const head = reading !== null || unit !== undefined || note !== undefined
+  const head = reading !== null || unit !== undefined || note !== undefined || action !== undefined
   return (
     <div
       role="group"
@@ -64,6 +74,17 @@ export function AmountPopover({
             </>
           )}
           <span className="flex-1" />
+          {action === undefined ? null : (
+            // 칩과 같은 크기다. 옅은 강조 바탕에 강조 글자라 칩(누르면 값에 더한다)과 하는 일이 다르게 읽힌다.
+            <button
+              type="button"
+              tabIndex={-1}
+              onClick={action.onPress}
+              className="flex h-6 items-center rounded-full bg-accent-soft px-2.5 text-11 font-bold text-accent-ink"
+            >
+              {action.label}
+            </button>
+          )}
           {unit === undefined ? null : (
             <Segment
               label="금액 단위"

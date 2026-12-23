@@ -113,6 +113,8 @@ async function 시트열기(overrides: Partial<React.ComponentProps<typeof Incom
       // 기억이 없는 상태가 기본이다. 자동 입력을 보는 케이스만 값을 준다.
       // 체크 셋도 기억이 없는 상태가 기본이다. 전부 꺼진 채 열린다.
       lastHunts={{}}
+      // 친 메소 획득량이 없는 상태가 기본이다. 넥슨 값이 그대로 선다.
+      typedMesoRates={{}}
       // 보관이 없는 상태가 기본이다. 정산을 보는 케이스만 값을 준다.
       loadFragmentStorage={async () => 0}
       loadHuntCoreStorage={async () => ({})}
@@ -219,6 +221,12 @@ function 줄글자(view: Rendered, testID: string): string {
   const 값 = within(줄).getAllByText(/.*/)[0]?.props.children
   if (typeof 값 === 'string') return 값
   return typeof 값 === 'number' ? String(값) : ''
+}
+
+/** 메소 획득량 줄에 선 글자. 치는 칸이면 칸의 결과에 `%` 를 붙인다 */
+function 메획(view: Rendered): string {
+  if (view.queryByTestId('income-sheet-meso-rate-input') !== null) return `${줄글자(view, 'income-sheet-meso-rate-input')}%`
+  return String(view.getByTestId('income-sheet-meso-rate').props.children)
 }
 
 /**
@@ -1479,7 +1487,7 @@ describe('사냥 계산기', () => {
 
     // 기본은 1소재(30분)· 효율 100%· 버프 없음· 캐릭터 미선택(페널티 0).
     // 294 × 7.5 × 40 × 8 × 30 = 21,168,000
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 21,168,000')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 21,168,000')
   })
 
   /** 따로 서던 줄은 없다. 셋이 사냥터 칸 둘째 줄의 캡슐 하나에 선다. 여는 누르개 밖이다. */
@@ -1511,7 +1519,7 @@ describe('사냥 계산기', () => {
     await 칸에치기(view, 'income-sheet-sojae', '2')
 
     expect(view.getByTestId('income-sheet-sojae')).toHaveTextContent('2')
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 42,336,000')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 42,336,000')
   })
 
   // 0 소재를 돌았다는 말은 성립하지 않는다. 메소가 0 이라 저장이 꺼진다.
@@ -1564,7 +1572,7 @@ describe('사냥 계산기', () => {
     })
 
     expect(view.getByTestId('income-sheet-sojae')).toHaveTextContent('2')
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 42,336,000')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 42,336,000')
     expect(view.getByLabelText('소재 감소').props.accessibilityState?.disabled).toBe(false)
   })
 
@@ -1607,7 +1615,7 @@ describe('사냥 계산기', () => {
 
     expect(view.getByTestId('income-sheet-killed-mobs')).toHaveTextContent('38')
     // 21,168,000 × 38/40
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 20,109,600')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 20,109,600')
   })
 
   /**
@@ -1706,7 +1714,7 @@ describe('사냥 계산기', () => {
     await 누르기(view, '소형 재물 획득의 비약')
 
     // 21,168,000 × 1.5 × 1.2 = 38,102,400 (한 통에 넣으면 35,985,600 이 된다)
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 38,102,400')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 38,102,400')
   })
 
   it('재획비만 켜면 ×1.2 가 걸린다. 다만 칩엔 수를 안 적는다', async () => {
@@ -1714,7 +1722,7 @@ describe('사냥 계산기', () => {
     await 밤의길3(view)
     await 누르기(view, '소형 재물 획득의 비약')
 
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 25,401,600')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 25,401,600')
     // **칩은 그림이다**. 증가율은 이미 아는 값이라 안 적는다.
     expect(view.getByLabelText('소형 재물 획득의 비약')).toHaveTextContent('')
     expect(view.getByLabelText('유니온의 부')).toHaveTextContent('')
@@ -1748,7 +1756,7 @@ describe('사냥 계산기', () => {
     await 사슬고르기(view, 'odium_road_to_castle_gate_1')
 
     // 페널티가 없으면 270 × 7.5 × 34 × 8 × 30 = 16,524,000 이고, 거기에 54% 가 걸린다.
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 8,922,960')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 8,922,960')
   })
 
   it('적는 날을 2026-11-19 로 옮기면 새 페널티 표로 다시 세고 지역 목록이 좁아진다', async () => {
@@ -1759,12 +1767,12 @@ describe('사냥 계산기', () => {
     await 사슬고르기(view, 'carcion_darkening_tree_trunk_1')
 
     // 전날은 옛 표라 페널티가 없다. 288 × 7.5 × 40 × 8 × 30 = 20,736,000
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 20,736,000')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 20,736,000')
 
     await 날짜고르기(view, '2026-11-19')
 
     // 새 표는 차이 6 에서 -50% 다.
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 10,368,000')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 10,368,000')
     // 아래 끝이 294 - 10 = 284 로 좁아진다. 도원경은 몬스터가 279 까지라 빠진다.
     await 아이디로누르기(view, 'income-sheet-region-open')
     expect(view.getByTestId('income-sheet-region-option-arteria')).toBeTruthy()
@@ -1979,7 +1987,7 @@ describe('캐릭터를 고르면 그 캐릭터의 마지막 사냥이 선다', (
     expect(view.getByLabelText('유니온의 부').props.accessibilityState?.checked).toBe(true)
     expect(view.getByLabelText('소형 재물 획득의 비약').props.accessibilityState?.checked).toBe(false)
     // 21,168,000 × 1.5. 되살린 사냥터와 아이템으로 금액까지 선다.
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 31,752,000')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 31,752,000')
   })
 
   it('다른 캐릭터로 바꾸면 그 캐릭터의 기억으로 덮어쓴다', async () => {
@@ -2141,12 +2149,12 @@ describe('유니온의 부 단계', () => {
     const view = await 그리기({}, 'hunting')
     await 밤의길3(view)
     await 누르기(view, '유니온의 부')
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 31,752,000')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 31,752,000')
 
     await 누르기(view, '1단계')
 
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 24,696,000')
-    expect(view.getByTestId('income-sheet-meso-rate')).toHaveTextContent('16%')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 24,696,000')
+    expect(메획(view)).toBe('16%')
   })
 
   it('고른 단계를 저장한다', async () => {
@@ -2283,15 +2291,15 @@ describe('사냥 수동 입력', () => {
     expect(view.getByTestId('income-sheet-amount')).toHaveTextContent('5억')
   })
 
-  // `≈` 는 **미리 세어 둔 값**이라는 뜻이다. 친 값에 붙이면 아무것도 안 가른다.
-  it('합계에 `≈` 가 안 붙는다', async () => {
+  // `약` 은 **미리 세어 둔 값**이라는 뜻이다. 친 값에 붙이면 아무것도 안 가른다.
+  it('합계에 `약` 이 안 붙는다', async () => {
     const view = await 그리기({}, 'hunting')
     await 직접입력켜기(view)
 
     await 아이디로치기(view, 'income-sheet-hunt-meso', '500000000')
 
     expect(view.getByTestId('income-sheet-amount')).toHaveTextContent('5억')
-    expect(view.getByTestId('income-sheet-amount')).not.toHaveTextContent('≈')
+    expect(view.getByTestId('income-sheet-amount')).not.toHaveTextContent('약')
   })
 
   /** 여기서도 조각은 곁다리다. 본체는 사람이 치는 획득 메소다(2026-09-09 사용자 지시). */
@@ -2406,12 +2414,12 @@ describe('사냥 핸즈', () => {
     await 핸즈고르기(view)
     await 사슬고르기(view, 'ocid-1')
 
-    expect(view.getByTestId('income-sheet-meso-rate')).toHaveTextContent('215%')
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent(`≈ ${루디한시간.toLocaleString()}`)
+    expect(메획(view)).toBe('215%')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent(`약 ${루디한시간.toLocaleString()}`)
 
     await 칸에치기(view, 'income-sheet-hours', '3')
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent(`≈ ${(루디한시간 * 3).toLocaleString()}`)
-    expect(view.getByTestId('income-sheet-amount')).toHaveTextContent('≈ 3억 8757만 2850')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent(`약 ${(루디한시간 * 3).toLocaleString()}`)
+    expect(view.getByTestId('income-sheet-amount')).toHaveTextContent('약 3억 8757만 2850')
 
     await 이름으로누르기(view, '저장')
     expect(onSave.mock.calls[0][0]).toMatchObject({
@@ -2441,9 +2449,9 @@ describe('사냥 핸즈', () => {
     expect(view.queryByTestId('income-sheet-hunt-mode')).toBeNull()
     expect(view.getByTestId('income-sheet-hours')).toHaveTextContent('2')
     // 그때의 메획으로 다시 센다. 지금 메획을 읽으면 옛 기록의 금액이 열 때마다 달라진다.
-    expect(view.getByTestId('income-sheet-meso-rate')).toHaveTextContent('215%')
+    expect(메획(view)).toBe('215%')
     expect(loadMesoRate).not.toHaveBeenCalled()
-    expect(view.getByTestId('income-sheet-amount')).toHaveTextContent('≈ 2억 5838만 1900')
+    expect(view.getByTestId('income-sheet-amount')).toHaveTextContent('약 2억 5838만 1900')
   })
 })
 
@@ -3252,13 +3260,6 @@ describe('사냥 전리품 판매', () => {
   })
 })
 
-/**
- * 메소 획득량.
- *
- * 캐릭터에 박힌 메획(장비 잠재·에디셔널· 어빌리티· 심볼· 유니온 공격대· 유니온 아티팩트)을
- * **최대 세팅**으로 읽어 계산에 넣는다. 화면에서는 **자동값이고 못 친다**. 앱이 센 값을 사람이
- * 덮어쓰면 어느 쪽이 참인지 사라진다.
- */
 /** 지역마다 떨어지는 어센틱코어. 코어가 나오는 지역은 서버 표가 정하고, 앱은 그 표에 있는 만큼 칸을 세운다. */
 describe('어센틱코어', () => {
   let 되돌리기 = () => {}
@@ -3337,6 +3338,13 @@ describe('어센틱코어', () => {
   })
 })
 
+/**
+ * 메소 획득량.
+ *
+ * 캐릭터에 박힌 메획(장비 잠재·에디셔널· 어빌리티· 심볼· 유니온 공격대· 유니온 아티팩트)을
+ * **최대 세팅**으로 읽어 계산에 넣는다. 캐릭터를 고른 뒤에는 늘 칠 수 있고, 새 기록에서 친 값은 넥슨 값이 넘어설 때까지
+ * 캐릭터마다 남는다. 표의 경우마다 고르는 값은 폼 상태 테스트가 보고, 여기서는 칸 · 카드 · 저장으로 넘기는 것을 본다.
+ */
 describe('메소 획득량', () => {
   /** 캐릭터 → 지역 → 사냥터. 앞을 안 고르면 뒤에 못 간다. 루디는 294 로 밤의 길 3 과 같다. */
   async function 밤의길3(view: Rendered): Promise<void> {
@@ -3355,7 +3363,7 @@ describe('메소 획득량', () => {
   it('캐릭터를 안 골라도 줄이 서고 **0%** 다', async () => {
     const view = await 그리기({}, 'hunting')
 
-    expect(view.getByTestId('income-sheet-meso-rate')).toHaveTextContent('0%')
+    expect(메획(view)).toBe('0%')
     // 고르지도 않은 캐릭터의 메획을 물을 수는 없다. 치는 칸이 아니다.
     expect(view.queryByTestId('income-sheet-meso-rate-input')).toBeNull()
   })
@@ -3364,17 +3372,24 @@ describe('메소 획득량', () => {
     const view = await 그리기({}, 'hunting')
     await 누르기(view, '유니온의 부')
 
-    expect(view.getByTestId('income-sheet-meso-rate')).toHaveTextContent('50%')
+    expect(메획(view)).toBe('50%')
   })
 
-  it('캐릭터를 고르면 읽어서 **자동값**으로 세운다', async () => {
+  it('캐릭터를 고르면 읽어서 세우고, 읽은 값도 치는 칸이다', async () => {
     const loadMesoRate = jest.fn(async () => ({ kind: 'read' as const, percent: 149 }))
     const view = await 그리기({ loadMesoRate }, 'hunting')
     await 루디고르기(view)
 
     expect(loadMesoRate).toHaveBeenCalledWith('ocid-1')
-    expect(view.getByTestId('income-sheet-meso-rate')).toHaveTextContent('149%')
-    // **못 친다**. 자동값 자리에는 입력 칸이 없다.
+    expect(줄글자(view, 'income-sheet-meso-rate-input')).toBe('149')
+  })
+
+  // 읽는 동안에는 칸에 세울 값이 아직 없다.
+  it('읽는 동안에는 `…` 이고 칸을 누를 수 없다', async () => {
+    const view = await 그리기({ loadMesoRate: () => new Promise(() => {}) }, 'hunting')
+    await 루디고르기(view)
+
+    expect(메획(view)).toBe('…')
     expect(view.queryByTestId('income-sheet-meso-rate-input')).toBeNull()
   })
 
@@ -3384,21 +3399,22 @@ describe('메소 획득량', () => {
     await 루디고르기(view)
 
     // 294 × 7.5 × (40 × 8) × 30분 = 21,168,000 → × (1 + 149/100) = 52,708,320
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 52,708,320')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 52,708,320')
   })
 
-  it('메획 0 을 읽은 캐릭터는 곱이 ×1 이다. `못 읽었다`와 다르다', async () => {
+  it('메획 0 을 읽은 캐릭터는 곱이 ×1 이다. `못 읽었다`와 달리 카드에 0 이 선다', async () => {
     const view = await 그리기({
       loadMesoRate: async () => ({ kind: 'read' as const, percent: 0 }),
     })
     await 밤의길3(view)
     await 루디고르기(view)
 
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 21,168,000')
-    expect(view.queryByTestId('income-sheet-meso-rate-input')).toBeNull()
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 21,168,000')
+    await 아이디로누르기(view, 'income-sheet-meso-rate-input')
+    expect(view.getByTestId('input-card-value').props.value).toBe('0')
   })
 
-  it('못 읽으면 **치는 칸**이 되고 기본값은 마지막 성공값이다', async () => {
+  it('못 읽으면 마지막 성공값이 선다', async () => {
     const view = await 그리기({
       loadMesoRate: async () => ({ kind: 'fallback' as const, percent: 161 }),
     })
@@ -3407,7 +3423,7 @@ describe('메소 획득량', () => {
 
     expect(줄글자(view, 'income-sheet-meso-rate-input')).toBe('161')
     // 161% 로 센다. 21,168,000 × 2.61 = 55,248,480
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 55,248,480')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 55,248,480')
   })
 
   it('마지막 성공값도 없으면 빈 칸이고 0 으로 센다', async () => {
@@ -3424,18 +3440,18 @@ describe('메소 획득량', () => {
     expect(view.getByTestId('input-card-value').props.value).toBe('')
     await 아이디로누르기(view, 'input-card-close')
 
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 21,168,000')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 21,168,000')
   })
 
-  it('폴백 칸에 친 값이 계산에 든다', async () => {
+  it('읽은 값을 고쳐 친 값이 계산에 든다', async () => {
     const view = await 그리기({
-      loadMesoRate: async () => ({ kind: 'fallback' as const, percent: null }),
+      loadMesoRate: async () => ({ kind: 'read' as const, percent: 149 }),
     })
     await 밤의길3(view)
     await 루디고르기(view)
     await 칸에치기(view, 'income-sheet-meso-rate-input', '100')
 
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 42,336,000')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 42,336,000')
   })
 
   it('캐릭터를 바꾸면 **다시 읽는다**. 그건 사용자가 한 일이다', async () => {
@@ -3448,7 +3464,7 @@ describe('메소 획득량', () => {
     await 사슬고르기(view, 'ocid-2')
 
     expect(loadMesoRate).toHaveBeenNthCalledWith(2, 'ocid-2')
-    expect(view.getByTestId('income-sheet-meso-rate')).toHaveTextContent('46%')
+    expect(메획(view)).toBe('46%')
   })
 
   it('캐릭터를 `선택 안함` 으로 되돌리면 **0% 로 돌아간다**', async () => {
@@ -3456,7 +3472,7 @@ describe('메소 획득량', () => {
     await 루디고르기(view)
     await 사슬고르기(view, '')
 
-    expect(view.getByTestId('income-sheet-meso-rate')).toHaveTextContent('0%')
+    expect(메획(view)).toBe('0%')
   })
 
   /**
@@ -3467,11 +3483,11 @@ describe('메소 획득량', () => {
     const view = await 그리기({ loadMesoRate: async () => ({ kind: 'read' as const, percent: 149 }) })
     await 밤의길3(view)
     await 루디고르기(view)
-    expect(view.getByTestId('income-sheet-meso-rate')).toHaveTextContent('149%')
+    expect(메획(view)).toBe('149%')
 
     await 누르기(view, '유니온의 부')
 
-    expect(view.getByTestId('income-sheet-meso-rate')).toHaveTextContent('199%')
+    expect(메획(view)).toBe('199%')
   })
 
   it('재획비를 켜면 198% 다. (100+149)×1.2 = 298.8', async () => {
@@ -3481,7 +3497,7 @@ describe('메소 획득량', () => {
 
     await 누르기(view, '소형 재물 획득의 비약')
 
-    expect(view.getByTestId('income-sheet-meso-rate')).toHaveTextContent('198%')
+    expect(메획(view)).toBe('198%')
   })
 
   it('둘 다 켜면 258% 다. 358.8 의 **소수점을 버린다**', async () => {
@@ -3492,7 +3508,7 @@ describe('메소 획득량', () => {
     await 누르기(view, '유니온의 부')
     await 누르기(view, '소형 재물 획득의 비약')
 
-    expect(view.getByTestId('income-sheet-meso-rate')).toHaveTextContent('258%')
+    expect(메획(view)).toBe('258%')
   })
 
   /**
@@ -3507,13 +3523,13 @@ describe('메소 획득량', () => {
     await 누르기(view, '소형 재물 획득의 비약')
 
     // 21,168,000 × 2.99 × 1.2 = 75,950,784 (줄에 적힌 258% 로 세면 75,781,440 이 된다)
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 75,950,784')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 75,950,784')
   })
 
   // 결과만 보이면 된다(2026-09-17 사용자 지정). 친 값과 총합을 나란히 두던 `149 % → 199%` 를 걷었다.
-  it('못 읽어 치는 칸일 때도 칸에는 켠 아이템이 반영된 결과 하나만 보인다', async () => {
+  it('칸에는 켠 아이템이 반영된 결과 하나만 보인다', async () => {
     const view = await 그리기({
-      loadMesoRate: async () => ({ kind: 'fallback' as const, percent: 149 }),
+      loadMesoRate: async () => ({ kind: 'read' as const, percent: 149 }),
     })
     await 밤의길3(view)
     await 루디고르기(view)
@@ -3550,9 +3566,9 @@ describe('메소 획득량', () => {
     expect(onSave.mock.calls[0][0].hunt).toMatchObject({ boosts: ['union'], mesoRate: 100 })
   })
 
-  it('못 읽었을 때만 치는 칸이 **자기 줄**로 선다', async () => {
+  it('치는 칸은 칩 줄이 아니라 **자기 줄**에 선다', async () => {
     const view = await 그리기({
-      loadMesoRate: async () => ({ kind: 'fallback' as const, percent: 149 }),
+      loadMesoRate: async () => ({ kind: 'read' as const, percent: 149 }),
     })
     await 루디고르기(view)
 
@@ -3562,15 +3578,15 @@ describe('메소 획득량', () => {
   })
 
   /**
-   * 못 읽어 치는 칸은 폭이 못박혀 있고 늘어나지 않는다(2026-09-17 사용자 보고).
+   * 치는 칸은 폭이 못박혀 있고 늘어나지 않는다(2026-09-17 사용자 보고).
    *
    * 값 자리 내용이 최소 폭 56 을 넘으면 값 자리는 내용만큼 재는데, 칸이 `flex-1` 이면 줄이 내줄 수 있는 폭
    * 전부로 늘어난다. 총합을 옆에 세우던 때 아이템을 켜면 그렇게 줄이 넘쳐 `소비` 와 체크박스가 붙고 값이
    * 화면 밖으로 밀려 안 보였다(시뮬레이터 실측).
    */
-  it('못 읽어 치는 칸은 아이템을 켜도 폭이 그대로다', async () => {
+  it('치는 칸은 아이템을 켜도 폭이 그대로다', async () => {
     const view = await 그리기({
-      loadMesoRate: async () => ({ kind: 'fallback' as const, percent: 149 }),
+      loadMesoRate: async () => ({ kind: 'read' as const, percent: 149 }),
     })
     await 루디고르기(view)
     await 누르기(view, '유니온의 부')
@@ -3630,8 +3646,44 @@ describe('메소 획득량', () => {
     })
 
     // **그때의 값**이다. 지금 읽으면 149 지만 이 기록은 161 로 적혔다.
-    expect(view.getByTestId('income-sheet-meso-rate')).toHaveTextContent('161%')
+    expect(메획(view)).toBe('161%')
     expect(loadMesoRate).not.toHaveBeenCalled()
+  })
+
+  // 늘 칠 수 있으므로 못 읽었다는 설명이 맞지 않는다.
+  it('입력 카드에는 설명 줄이 없고, 머리에 `인게임 데이터와 동기화` 가 선다', async () => {
+    const view = await 그리기({ loadMesoRate: async () => ({ kind: 'read' as const, percent: 149 }) })
+    await 루디고르기(view)
+    await 아이디로누르기(view, 'income-sheet-meso-rate-input')
+
+    expect(view.queryByTestId('input-card-context')).toBeNull()
+    expect(view.getByTestId('input-card-head-action')).toHaveTextContent('인게임 데이터와 동기화')
+  })
+
+  // 카드를 연 채로 수만 바꾸면 그다음 `입력` 이 그 수를 친 값으로 남긴다.
+  it('동기화를 누르면 카드가 닫히고 넥슨 값을 다시 읽어 세운다', async () => {
+    const loadMesoRate = jest.fn().mockResolvedValueOnce({ kind: 'read', percent: 149 }).mockResolvedValueOnce({ kind: 'read', percent: 180 })
+    const view = await 그리기({ loadMesoRate, typedMesoRates: { 'ocid-1': 200 } })
+    await 루디고르기(view)
+    expect(줄글자(view, 'income-sheet-meso-rate-input')).toBe('200')
+
+    await 아이디로누르기(view, 'income-sheet-meso-rate-input')
+    await 아이디로누르기(view, 'input-card-head-action')
+
+    expect(useInputCardStore.getState().request).toBeNull()
+    expect(loadMesoRate).toHaveBeenCalledTimes(2)
+    expect(줄글자(view, 'income-sheet-meso-rate-input')).toBe('180')
+  })
+
+  it('새 기록에서 친 값은 저장할 때 그 캐릭터의 친 값으로 넘긴다', async () => {
+    const onSave = jest.fn()
+    const view = await 그리기({ onSave, loadMesoRate: async () => ({ kind: 'read' as const, percent: 149 }) })
+    await 밤의길3(view)
+    await 칸에치기(view, 'income-sheet-meso-rate-input', '120')
+    await 이름으로누르기(view, '저장')
+
+    expect(onSave.mock.calls[0][0].hunt).toMatchObject({ mesoRate: 120 })
+    expect(onSave.mock.calls[0][1]).toEqual({ typedMesoRate: { kind: 'set', percent: 120 } })
   })
 })
 
@@ -3798,19 +3850,19 @@ describe('날짜 바꾸기', () => {
  * 사냥 메소는 **어림값**이다.
  *
  * 젠 주기·마릿수·레벨로 미리 세어 둔 값이지 실제로 받은 액수가 아니다.
- * 획득 메소 줄과 합계 둘 다 `≈` 를 든다.
+ * 획득 메소 줄과 합계 둘 다 `약` 을 든다.
  */
 describe('어림값 표식', () => {
-  it('획득 메소와 합계 둘 다 `≈` 를 든다', async () => {
+  it('획득 메소와 합계 둘 다 `약` 을 든다', async () => {
     const view = await 그리기({}, 'hunting')
     await 사슬고르기(view, 'ocid-1')
     await 사슬고르기(view, 'tallahart')
     await 사슬고르기(view, 'tallahart_road_of_night_3')
 
     // `획득 메소` 줄은 앱이 센 값을 그리는 자리라 콤마 표기 그대로다.
-    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('≈ 21,168,000')
+    expect(view.getByTestId('income-sheet-hunt-meso')).toHaveTextContent('약 21,168,000')
     // 큰 숫자는 한국어 단위로 접혀 선다.
-    expect(view.getByTestId('income-sheet-amount')).toHaveTextContent('≈ 2116만 8000')
+    expect(view.getByTestId('income-sheet-amount')).toHaveTextContent('약 2116만 8000')
   })
 
   it('아직 아무것도 안 골랐으면 표식이 없다', async () => {
@@ -3901,8 +3953,8 @@ describe('전리품 블록의 줄 전체가 누르는 자리다', () => {
     expect(열린카드()).toBeUndefined()
   })
 
-  it('못 읽은 메소 획득량은 줄 이름을 눌러도 메획 카드가 열린다', async () => {
-    const view = await 그리기({ loadMesoRate: async () => ({ kind: 'fallback' as const, percent: 161 }) })
+  it('메소 획득량은 줄 이름을 눌러도 메획 카드가 열린다', async () => {
+    const view = await 그리기({ loadMesoRate: async () => ({ kind: 'read' as const, percent: 161 }) })
     await 사슬고르기(view, 'ocid-1')
 
     await act(async () => {
@@ -3912,9 +3964,9 @@ describe('전리품 블록의 줄 전체가 누르는 자리다', () => {
     expect(열린카드()).toBe('메소 획득량')
   })
 
-  it('읽은 메소 획득량은 줄 이름을 눌러도 카드가 열리지 않는다', async () => {
+  // 고르기 전에는 누구의 메소 획득량인지 모른다.
+  it('캐릭터를 고르기 전에는 메소 획득량 줄 이름을 눌러도 카드가 열리지 않는다', async () => {
     const view = await 그리기({ loadMesoRate: async () => ({ kind: 'read' as const, percent: 149 }) })
-    await 사슬고르기(view, 'ocid-1')
 
     await act(async () => {
       fireEvent.press(within(view.getByTestId('income-sheet-meso-line')).getByText('메소 획득량'))
