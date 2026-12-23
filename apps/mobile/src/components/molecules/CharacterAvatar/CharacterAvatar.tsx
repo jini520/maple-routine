@@ -37,7 +37,7 @@ export interface CharacterAvatarProps {
    * 곳은 today 머리의 캐릭터 관리 버튼 하나뿐이고, 나머지 여덟 자리는 기본값이다.
    */
   readonly faceZoom?: number
-  /** 그림을 좌우로 뒤집는다. 줄의 왼쪽 끝에 서는 얼굴은 오른쪽의 글자를 봐야 한다. 폴백과 조회 불가 덮개는 안 뒤집는다. */
+  /** 그림을 좌우로 뒤집는다. 줄의 왼쪽 끝에 서는 얼굴은 오른쪽의 글자를 봐야 한다. 조회 불가 덮개는 안 뒤집는다. 폴백도 안 뒤집으므로 실루엣(`UnknownCharacterFace`)에는 `mirrored` 를 따로 준다. */
   readonly mirrored?: boolean
   readonly testID?: string
   readonly imageTestID?: string
