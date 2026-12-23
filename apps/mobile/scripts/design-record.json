@@ -49,7 +49,7 @@
     },
     "atoms/PressableCell": {
       "part": "PressableCell",
-      "hash": "bdbfd25baa5d8a0a"
+      "hash": "da8586fa71640476"
     },
     "atoms/ProgressBar": {
       "part": "ProgressBar",
@@ -358,7 +358,7 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "6f45fab50fce8edd"
+      "hash": "e81bdc791cf89e95"
     },
     "App/today": {
       "hash": "c5476f45a68110fb"
