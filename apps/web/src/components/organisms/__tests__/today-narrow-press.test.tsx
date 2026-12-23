@@ -104,7 +104,12 @@ describe('좁음 · 중간 폭에서 누르기', () => {
     expect(host.textContent).toContain('에픽 던전')
 
     const trigger = host.querySelector<HTMLButtonElement>('button[aria-label="공유 컨텐츠를 볼 메이플 ID"]')
-    expect(trigger?.textContent).toBe('주계정')
+    // 버튼은 폭을 재려고 모든 이름을 숨겨 품으므로, 화면 읽기 프로그램이 읽는 글자만 본다.
+    const shown = trigger?.cloneNode(true) as HTMLElement
+    shown.querySelectorAll('[aria-hidden="true"]').forEach((node) => node.remove())
+    expect(shown.textContent).toBe('주계정')
+    // 앱 위젯과 같이 자리가 모자라면 제목을 자르지 않고 드롭다운 버튼을 줄인다.
+    expect(host.querySelector('h2')?.classList).toContain('shrink-0')
     act(() => trigger?.click())
     const option = [...document.querySelectorAll<HTMLButtonElement>('[role="option"]')].find((button) => button.textContent === '부계정')
     act(() => option?.click())

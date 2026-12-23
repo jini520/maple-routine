@@ -137,6 +137,7 @@ export function PickedSharedContentWidget({
     <WidgetPanel
       title={TITLE}
       gap={13}
+      keepTitle
       trailing={
         mapleIds.length >= 2 && selected !== null ? (
           <WidgetSelect

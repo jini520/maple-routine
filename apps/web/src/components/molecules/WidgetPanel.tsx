@@ -14,12 +14,15 @@ export const WIDGET_PANEL_PADDING_X = 19
 export function WidgetPanel({
   title,
   trailing,
+  keepTitle = false,
   gap = 11,
   className = '',
   children,
 }: {
   readonly title: string
   readonly trailing?: ReactNode
+  /** 줄에 자리가 모자랄 때 제목을 자르지 않고 오른쪽 칸을 줄이는가. 오른쪽 칸이 스스로 줄어드는 드롭다운일 때 쓴다 */
+  readonly keepTitle?: boolean
   readonly gap?: 11 | 13
   readonly className?: string
   readonly children: ReactNode
@@ -30,7 +33,7 @@ export function WidgetPanel({
       className={`flex min-w-0 flex-col rounded-[24px] bg-panel px-[19px] pt-[18px] pb-[19px] ${gap === 13 ? 'gap-[13px]' : 'gap-[11px]'} ${className}`}
     >
       <div className="flex items-center gap-2">
-        <h2 className="min-w-0 flex-1 truncate text-xs font-bold text-text-muted">{title}</h2>
+        <h2 className={`${keepTitle ? 'shrink-0 grow' : 'min-w-0 flex-1 truncate'} text-xs font-bold text-text-muted`}>{title}</h2>
         {trailing}
       </div>
       {children}
