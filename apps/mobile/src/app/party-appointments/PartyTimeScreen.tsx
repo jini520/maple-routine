@@ -3,90 +3,33 @@
  *
  * 파티 스케줄에서 보던 주로 열리고, 지난 주의 시간은 고칠 수 없어 이번 주보다 앞으로는 가지 않는다. 등록한 파티가 모두 사라지면 이
  * 화면을 여는 버튼도 없으므로 파티 스케줄로 돌아간다.
+ *
+ * today 위젯의 파티 줄은 파티를 들고 이 화면을 연다(`partyId`). 그때는 그 파티의 시트를 바로 띄우고, 닫으면 이 화면에 남는다.
  */
 import { useRoute, type RouteProp } from '@react-navigation/native'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
-import {
-  partyBossNames,
-  partyCharacterNames,
-  partyRowsInWeek,
-  partyTimeLabel,
-  partyWeekStartOf,
-  type PartyRow,
-} from '@maple-routine/core/features/party-appointments/parties'
+import { partyCharacterNames, partyRowsInWeek, partyWeekStartOf } from '@maple-routine/core/features/party-appointments/parties'
 import { useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
-import { bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
 import { resetWeekStartOf, shiftDateKey } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
-import type { BossDifficulty } from '@maple-routine/core/types'
 
-import { PlusIcon, Text } from '../../components/atoms'
+import { Text } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
 import { PeriodStepper } from '../../components/molecules/PeriodStepper/PeriodStepper'
-import { BossRingPortrait } from '../../components/organisms/BossRingPortrait/BossRingPortrait'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
-import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import type { RootStackParamList } from '../../navigation/routes'
 import { AppointmentSheet, type AppointmentSheetParty } from './AppointmentSheet'
+import { PartyTimeRow } from './PartyTimeRow'
 
 /** 이번 주를 다시 세는 간격 */
 const NOW_TICK_MS = 60_000
-
-/** 줄 오른쪽 끝. 정한 시간은 색 칸, 시간 미정은 누를 것을 적은 글자다 */
-function TimePill(props: { occurrence: PartyRow['occurrence'] }): React.JSX.Element {
-  if (props.occurrence === null) {
-    return (
-      <View className="h-[26px] shrink-0 flex-row items-center gap-0.5 pl-2 pr-1">
-        <PlusIcon className="h-[13px] w-[13px] text-primary-ink" strokeWidth={2.5} aria-hidden />
-        <Text className="text-xs font-semibold text-primary-ink">시간 정하기</Text>
-      </View>
-    )
-  }
-  return (
-    <View className="h-[26px] shrink-0 justify-center rounded-full bg-primary-tint px-2.5">
-      <Text className="text-xs font-bold text-primary-ink" style={TABULAR_NUMS}>
-        {partyTimeLabel(props.occurrence)}
-      </Text>
-    </View>
-  )
-}
-
-function PartyTimeRow(props: { row: PartyRow; nameOf: (ocid: string) => string; onPress: () => void }): React.JSX.Element {
-  const { party, occurrence } = props.row
-  const first = party.bosses[0]!
-  const bosses = partyBossNames(party)
-  return (
-    <Pressable
-      testID="party-time-row"
-      role="button"
-      onPress={props.onPress}
-      className="flex-row items-center gap-2.5 rounded-[10px] bg-surface px-3 py-2"
-    >
-      <BossRingPortrait
-        portraitAssetId={bossPortraitAssetIdOf(first.bossKey)}
-        label={bosses}
-        difficulty={first.difficulty as BossDifficulty}
-        portraitSize={36}
-      />
-      <View className="min-w-0 flex-1">
-        <Text numberOfLines={1} className="text-sm font-semibold text-text">
-          {bosses}
-        </Text>
-        <Text numberOfLines={1} className="text-11 text-text-muted">
-          {partyCharacterNames(party, props.nameOf)}
-        </Text>
-      </View>
-      <TimePill occurrence={occurrence} />
-    </Pressable>
-  )
-}
 
 export function PartyTimeScreen(): React.JSX.Element {
   const navigation = useScreenNavigation()
@@ -118,6 +61,15 @@ export function PartyTimeScreen(): React.JSX.Element {
   )
   const nameOf = (ocid: string): string => names.get(ocid) ?? ''
   const rows = partyRowsInWeek(parties, stored, weekStart, nameOf)
+
+  // 들고 온 파티의 시트는 한 번만 띄운다. 파티를 읽기 전이면 읽은 뒤에 띄운다.
+  const pendingPartyId = useRef(params?.partyId)
+  useEffect(() => {
+    const row = rows.find((one) => one.party.id === pendingPartyId.current)
+    if (row === undefined) return
+    pendingPartyId.current = undefined
+    setSheet({ ...row, weekStart })
+  }, [rows, weekStart])
 
   // 읽기 전의 빈 목록에 돌아가지 않도록 파티를 한 번 본 뒤에만 돌아간다.
   const hadParties = useRef(false)
@@ -157,8 +109,9 @@ export function PartyTimeScreen(): React.JSX.Element {
             {rows.map((row) => (
               <PartyTimeRow
                 key={row.party.id}
-                row={row}
-                nameOf={nameOf}
+                party={row.party}
+                characterNames={partyCharacterNames(row.party, nameOf)}
+                occurrence={row.occurrence}
                 onPress={() => setSheet({ ...row, weekStart })}
               />
             ))}

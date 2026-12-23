@@ -8,6 +8,9 @@
  * 상세 시트를 연다(알림을 눌렀을 때와 같은 길). 회차가 여럿이어도 누른 회차를 열어야 해서 회차마다 누르는 영역이 따로 있다.
  * 제목 줄의 `파티 스케줄 ›` 은 상세 없이 탭만 연다.
  *
+ * 이번 주 시간을 정하지 않은 파티가 있으면 회차나 등록 칸 아래에 파티 시간 정하기 화면과 같은 줄로 늘어놓는다. 파티는 요일과 시각이
+ * 없어 회차로 서지 않으므로, 이 줄이 없으면 정할 파티가 있다는 것이 보이지 않는다.
+ *
  * @see docs/features/today.md 10. 다음 파티 스케줄
  */
 import { useEffect, useState } from 'react'
@@ -17,9 +20,11 @@ import { CalendarPlusIcon, ChevronRightIcon, IconBadge, RepeatIcon, Text } from 
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { usePartyAppointmentOpenStore, type PartyAppointmentCreateKind } from '@maple-routine/core/features/party-appointments/open-request'
 import { useOpenTab } from '../../../hooks/useOpenTab'
+import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { OccurrenceMemo, OccurrenceTimeRow } from '../../party-appointments/OccurrenceCard'
 import { OccurrenceCharacterCells } from '../../party-appointments/OccurrenceCharacterCells'
-import type { NextPartyView } from '@maple-routine/core/features/today/view-model'
+import { PartyTimeRow } from '../../party-appointments/PartyTimeRow'
+import type { NextPartyView, UndecidedPartyView } from '@maple-routine/core/features/today/view-model'
 import { dDayLabelOf, shownOccurrences, whenLabelOf } from '@maple-routine/core/features/today/next-party'
 import type { WidgetProps } from './types'
 
@@ -32,11 +37,33 @@ const CREATE_KINDS = [
   { kind: 'once', label: '한 번만', description: '일회성 파티 등록', Icon: CalendarPlusIcon },
 ] as const satisfies readonly { kind: PartyAppointmentCreateKind; label: string; description: string; Icon: unknown }[]
 
+/** 이번 주 시간을 정하지 않은 파티의 줄. 누르면 파티 시간 정하기 화면이 그 파티의 시트를 띄운 채 열린다 */
+function UndecidedParties(props: { parties: readonly UndecidedPartyView[] }): React.JSX.Element | null {
+  const navigation = useScreenNavigation()
+  if (props.parties.length === 0) return null
+  return (
+    <View className="gap-1.5">
+      <Text className="text-11 font-bold text-text-muted">시간 미정</Text>
+      {props.parties.map(({ party, characterNames, weekStart }) => (
+        <PartyTimeRow
+          key={party.id}
+          party={party}
+          characterNames={characterNames}
+          occurrence={null}
+          inset
+          // 파티 스케줄 탭에 시트만 띄우면 남은 파티를 정하러 버튼을 다시 눌러야 한다. 이 화면은 시트를 닫아도 남는다.
+          onPress={() => navigation.navigate('PartyTime', { weekStart, partyId: party.id })}
+        />
+      ))}
+    </View>
+  )
+}
+
 /**
- * 보여 줄 회차가 없을 때. 격자가 맨 아래 줄로 내리고, 여기서 새 스케줄의 종류를 바로 고르게 한다. 메뉴를 한 번 더 거치지
- * 않도록 칸을 누르면 파티 스케줄 탭에서 그 종류의 새 스케줄 시트가 열린다.
+ * 보여 줄 회차가 없을 때. 이번 주 시간 미정인 파티도 없으면 격자가 맨 아래 줄로 내린다. 여기서 새 스케줄의 종류를 바로 고르게
+ * 한다. 메뉴를 한 번 더 거치지 않도록 칸을 누르면 파티 스케줄 탭에서 그 종류의 새 스케줄 시트가 열린다.
  */
-function CreateCells(): React.JSX.Element {
+function CreateCells(props: { undecided: readonly UndecidedPartyView[] }): React.JSX.Element {
   return (
     <View testID="widget-next-party-schedule" className="gap-2 p-3">
       <View className="flex-row items-baseline justify-between">
@@ -64,6 +91,7 @@ function CreateCells(): React.JSX.Element {
           </Pressable>
         ))}
       </View>
+      <UndecidedParties parties={props.undecided} />
     </View>
   )
 }
@@ -112,8 +140,8 @@ export function NextPartyScheduleWidget({ data }: WidgetProps): React.JSX.Elemen
   }, [])
 
   const shown = shownOccurrences(data.nextParty, nowMs)
-  // 회차가 없거나, 마지막 회차가 화면을 띄워 둔 사이 끝났다. 다음 렌더에서 격자가 맨 아래 줄로 내린다.
-  if (shown.length === 0) return <CreateCells />
+  // 회차가 없거나, 마지막 회차가 화면을 띄워 둔 사이 끝났다. 시간 미정인 파티도 없으면 다음 렌더에서 격자가 맨 아래 줄로 내린다.
+  if (shown.length === 0) return <CreateCells undecided={data.undecidedParties} />
 
   return (
     <View testID="widget-next-party-schedule" className="gap-2 p-3">
@@ -135,6 +163,7 @@ export function NextPartyScheduleWidget({ data }: WidgetProps): React.JSX.Elemen
           <OccurrenceBlock key={`${occurrence.appointmentId}:${occurrence.dateKey}`} occurrence={occurrence} nowMs={nowMs} />
         ))}
       </View>
+      <UndecidedParties parties={data.undecidedParties} />
     </View>
   )
 }
