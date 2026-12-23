@@ -51,7 +51,7 @@ core 소스(`packages/core/`)
 | `features/cashbook/remembered-levels.ts` · `storage/remembered-levels.ts` | 캐릭터의 심볼 · 헥사 코어 강화 레벨 기억(`remembered_levels`) |
 | `lib/cashbook/hunt-loot.ts` | 사냥 전리품 판매의 아이템(`huntLoot` 칸)과 그 날 팔 수 있는 아이템 |
 | `lib/cashbook/hunting-grounds.ts` · `lib/cashbook/hunting-meso.ts` | 사냥터 참조표(`huntingGrounds` 칸)와 사냥 메소 계산 |
-| `lib/cashbook/meso-rate.ts` · `features/cashbook/meso-rate.ts` | 캐릭터 메소 획득량. 직업은 쿼리 캐시의 `characterBasic(ocid)` 에서 읽고, 마지막 성공값은 쿼리 `mesoRate(ocid)` 에 남긴다 |
+| `lib/cashbook/meso-rate.ts` · `features/cashbook/meso-rate.ts` · `features/cashbook/meso-rate-field.ts` | 캐릭터 메소 획득량. 직업은 쿼리 캐시의 `characterBasic(ocid)` 에서 읽고, 마지막 성공값은 쿼리 `mesoRate(ocid)` 에 남긴다. 계산기와 핸즈가 함께 쓰는 메소 획득량 칸(넥슨 값과 친 값 견주기 · 치기 · 동기화 · 저장할 때 친 값에 할 일)은 `meso-rate-field.ts` 다 |
 | `storage/last-hunts.ts` · `storage/typed-meso-rates.ts` · `storage/last-point-rate.ts` · `storage/hexa-storage-checks.ts` · `storage/last-boss-income-transfers.ts` · `storage/last-epic-dungeon-rewards.ts` | 캐릭터별 마지막 사냥 · 사냥 폼에서 친 메소 획득량 · 마지막 시세 · 헥사 폼의 마지막 보관 체크 · 보내는 캐릭터별 마지막 주간 보스 수입 이전 · 던전별 마지막 에픽던전 리워드 |
 | `lib/cashbook/fragment-ledger.ts` · `storage/fragment-ledger.ts` | 솔 에르다 조각 장부. 그 날 쓸 수 있는 개수(`availableFragmentsOn`), 저장이 모자라게 한 날(`fragmentShortfall`), 모든 저장이 거치는 검사(`writeCheckingFragments`) |
 | `storage/fragment-moves.ts` | 사냥 기록을 고쳐 조각이 모자랄 때 헥사 강화를 다른 보관으로 옮기는 일(`moveHexaAfterWrite`, 계획은 `lib/cashbook/fragment-ledger.ts` 의 `planFragmentMoves`) |
