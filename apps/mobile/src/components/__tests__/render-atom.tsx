@@ -16,6 +16,7 @@
 import { getThemeDefinition } from '../../lib/theme/theme-registry'
 import { act, render } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
+import { TextInput } from 'react-native'
 import { PortalProvider } from '@gorhom/portal'
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context'
 
@@ -92,6 +93,25 @@ export async function flushAnimationFrame(): Promise<void> {
   await act(async () => {
     await new Promise((resolve) => requestAnimationFrame(resolve))
   })
+}
+
+/**
+ * `focus()` 를 마지막으로 받은 입력 칸의 프롭. jest 의 RN 목은 모든 칸이 `focus` 목 하나를 함께 써서, 어느 칸이
+ * 받았는지는 그 목이 불린 `this` 로 안다. 다른 테스트가 부른 것이 남지 않게 `clearFocusedInput` 을 먼저 부른다.
+ *
+ * @example
+ * clearFocusedInput()
+ * fireEvent.press(view.getByTestId('input-card-field'))
+ * expect(lastFocusedInput()?.testID).toBe('input-card-value')
+ */
+export function lastFocusedInput(): { testID?: string; 'aria-label'?: string } | undefined {
+  const focus = TextInput.prototype.focus as jest.Mock
+  return (focus.mock.contexts.at(-1) as { props?: { testID?: string; 'aria-label'?: string } } | undefined)?.props
+}
+
+/** `lastFocusedInput` 이 앞 테스트에서 불린 것을 안 읽게 비운다 */
+export function clearFocusedInput(): void {
+  ;(TextInput.prototype.focus as jest.Mock).mockClear()
 }
 
 /**

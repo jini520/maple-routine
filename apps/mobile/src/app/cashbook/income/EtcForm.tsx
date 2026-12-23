@@ -7,9 +7,9 @@
  * 금액 × 수량이다. 줄 차례가 지출 기타와 같아서 한쪽을 고칠 때 다른 쪽이 눈에 들어온다. 큰
  * 숫자는 그 곱을 **메소 축으로 옮긴 값**이고 못 친다. 캐시만 환산 밖이다.
  */
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
-import { Text } from '../../../components/atoms'
+import { CellButton, PressableCell, Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
 import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { Segment } from '../../../components/molecules/Segment/Segment'
@@ -118,7 +118,7 @@ export function EtcForm(
 
         {usesPoint && (
           // 메포를 메소 축으로 옮기는 값. **1억 메소당 메포**다.
-          <View className={FIELD_CELL_CLASS}>
+          <PressableCell className={FIELD_CELL_CLASS}>
             <Text className="shrink-0 text-xs text-text-muted">
               시세 · 1억당
               <Text testID="income-sheet-required" className="text-error-ink">
@@ -126,7 +126,7 @@ export function EtcForm(
               </Text>
             </Text>
             <View className="flex-1 flex-row items-center justify-end">
-              <Pressable
+              <CellButton
                 testID="income-sheet-rate"
                 role="button"
                 aria-label="시세 · 1억당"
@@ -152,10 +152,10 @@ export function EtcForm(
                 >
                   {rateText === '' ? '메소마켓 시세' : mesoValueOf(rateText).toLocaleString()}
                 </Text>
-              </Pressable>
+              </CellButton>
               <Text className="ml-1.5 shrink-0 text-xs text-text-muted">메포</Text>
             </View>
-          </View>
+          </PressableCell>
         )}
       </FieldCard>
 

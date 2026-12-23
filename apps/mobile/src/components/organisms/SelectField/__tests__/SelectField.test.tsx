@@ -7,6 +7,7 @@
  */
 import { act, fireEvent } from '@testing-library/react-native'
 
+import { CellButton, Text } from '../../../atoms'
 import { renderOverlay } from '../../../__tests__/render-atom'
 import { SelectField } from '../SelectField'
 
@@ -133,5 +134,42 @@ describe('테두리와 높이', () => {
 
     expect(styleOf(view).borderWidth ?? 0).toBe(0)
     expect(styleOf(view).minHeight).toBe(48)
+  })
+})
+
+// 상자가 보이는데 안쪽 누르개만 눌리면 상자 여백을 눌렀을 때 아무 일도 없다.
+describe('`renderTrigger` 상자의 누르는 자리', () => {
+  async function 꾸민상자(disabled: boolean) {
+    return await renderOverlay(
+      <SelectField
+        label="캐릭터"
+        options={보기}
+        selected={null}
+        onSelect={jest.fn()}
+        testID="pick"
+        boxClassName="rounded-[10px] bg-card-inset px-3 py-2"
+        renderTrigger={(open) => (
+          <CellButton role="button" aria-label="캐릭터" disabled={disabled} onPress={open}>
+            <Text>캐릭터 선택</Text>
+          </CellButton>
+        )}
+      />,
+    )
+  }
+
+  it('상자의 여백을 누르면 목록이 열린다', async () => {
+    const view = await 꾸민상자(false)
+
+    await 누르기(view, 'pick-trigger')
+
+    expect(view.getByTestId('pick-list')).toBeTruthy()
+  })
+
+  it('안쪽 누르개가 막히면 상자를 눌러도 목록이 열리지 않는다', async () => {
+    const view = await 꾸민상자(true)
+
+    await 누르기(view, 'pick-trigger')
+
+    expect(view.queryByTestId('pick-list')).toBeNull()
   })
 })

@@ -5,7 +5,7 @@
  * 가 막는다. **이 파일이 그 규칙의 예외 둘 중 하나다**(다른 하나는 `atoms/Text/Text.tsx`).
  */
 import { cssInterop } from 'nativewind'
-import { useRef } from 'react'
+import { useImperativeHandle, useRef, type Ref } from 'react'
 import {
   Platform,
   TextInput as RNTextInput,
@@ -20,19 +20,24 @@ import { BASE_TEXT_STYLE } from '../Text/app-font'
 import { scaleTextStyle } from '../Text/font-scaling'
 import { setNativeText } from './set-native-text'
 
+/** `ref` 로 받는 칸. 호출부가 `react-native` 의 `TextInput` 을 가져오지 않고 `focus()` 를 부르게 하는 이름 */
+export type TextInputHandle = RNTextInput
+
 /** RN 의 `TextInputProps` 에서 시스템 배수 프롭 둘을 뺀 것. 배수는 앱 설정이 정한다. */
 export type TextInputProps = Omit<RNTextInputProps, 'allowFontScaling' | 'maxFontSizeMultiplier'> & {
   /** 넘는 입력을 칸에서 되돌리는 바이트 상한. 세는 법은 `textBytes` 다 */
   maxBytes?: number
+  /** 칸 상자를 누르면 `focus()` 를 부르는 자리. 바이트 상한이 쓰는 안쪽 참조와 같은 칸을 가리킨다 */
+  ref?: Ref<TextInputHandle>
 }
 
-/** 조합이 안 도는 키보드. 숫자만 나오므로 IME 가 조합 구간을 쥘 일이 없다. */
 /**
  * iOS 한 줄 칸에서 지우는 줄 높이. 남으면 글자에 단어 단위 줄바꿈 문단 스타일이 붙고, iOS 26 은 초점 없는
  * 한 줄 칸의 긴 값을 그 줄바꿈대로 두 줄로 그려 칸 밖으로 넘친다. 한 줄 칸에는 띄울 줄 사이가 없다.
  */
 const NO_LINE_HEIGHT = { lineHeight: undefined }
 
+/** 조합이 안 도는 키보드. 숫자만 나오므로 IME 가 조합 구간을 쥘 일이 없다. */
 const NUMERIC_KEYBOARDS = new Set<RNTextInputProps['keyboardType']>([
   'number-pad',
   'numeric',
@@ -68,11 +73,13 @@ export function TextInput({
   value,
   keyboardType,
   maxBytes,
+  ref,
   ...rest
 }: TextInputProps): React.JSX.Element {
   const scale = useTextScale()
   const { definition } = useThemeAppearance()
   const input = useRef<RNTextInput>(null)
+  useImperativeHandle(ref, () => input.current as RNTextInput, [])
   /** 마지막으로 받은 글자. 넘는 입력은 이 글자에 견줘 뗀다. */
   const accepted = useRef(value ?? '')
   const eventCount = useRef(0)

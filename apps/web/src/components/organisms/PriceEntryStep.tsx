@@ -227,33 +227,32 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
               <Segment label="분배 방식" options={SPLIT_OPTIONS} selected={usesRatio ? '비율' : '기본'} onSelect={(option) => setUsesRatio(option === '비율')} />
             </div>
             {/* 값 줄 높이를 못박는다. 방식마다 높이가 다르면 세그먼트를 누를 때마다 아래 줄과 버튼이 뛴다 */}
-            <div className="flex h-[34px] items-center gap-2">
-              {usesRatio ? (
-                <>
-                  <span className="flex-1 text-xs text-text-muted">{request.share.label}</span>
-                  <input
-                    aria-label={`${request.share.label} 내 몫`}
-                    inputMode="decimal"
-                    value={percentText}
-                    onChange={(event) => changePercent(event.target.value)}
-                    onBlur={() => {
-                      // `33.` 처럼 비율로 못 옮기는 글자로 끝나면 마지막으로 받은 비율로 되돌려 적는다
-                      if (sharesFromPercentText(percentText) === null) setPercentText(sharePercentText(ratio.myShare, ratio.sharesTotal))
-                    }}
-                    className="w-24 bg-transparent text-right text-lg font-bold text-text tabular-nums outline-none"
-                  />
-                  <span className="text-xs text-text-muted">%</span>
-                </>
-              ) : (
-                <>
-                  <span className="text-xs text-text-muted">파티 인원</span>
-                  {/* 상한은 보스 · 난이도마다 다르다. 스테퍼는 그 수를 못 말해 배지가 옆에서 말한다 */}
-                  <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent-ink tabular-nums">{`최대 ${maxPartySize}명`}</span>
-                  <span className="flex-1" />
-                  <NumberStepper label={`${request.share.label} 파티원 수`} value={partySize} max={maxPartySize} onChange={setPartySize} />
-                </>
-              )}
-            </div>
+            {usesRatio ? (
+              // 숫자는 줄보다 낮아 줄 전체가 % 칸이다. `기본` 줄은 스테퍼가 서서 누를 값이 하나로 안 정해진다.
+              <label className="flex h-[34px] cursor-maple-text items-center gap-2">
+                <span className="flex-1 text-xs text-text-muted">{request.share.label}</span>
+                <input
+                  aria-label={`${request.share.label} 내 몫`}
+                  inputMode="decimal"
+                  value={percentText}
+                  onChange={(event) => changePercent(event.target.value)}
+                  onBlur={() => {
+                    // `33.` 처럼 비율로 못 옮기는 글자로 끝나면 마지막으로 받은 비율로 되돌려 적는다
+                    if (sharesFromPercentText(percentText) === null) setPercentText(sharePercentText(ratio.myShare, ratio.sharesTotal))
+                  }}
+                  className="w-24 bg-transparent text-right text-lg font-bold text-text tabular-nums outline-none"
+                />
+                <span className="text-xs text-text-muted">%</span>
+              </label>
+            ) : (
+              <div className="flex h-[34px] items-center gap-2">
+                <span className="text-xs text-text-muted">파티 인원</span>
+                {/* 상한은 보스 · 난이도마다 다르다. 스테퍼는 그 수를 못 말해 배지가 옆에서 말한다 */}
+                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent-ink tabular-nums">{`최대 ${maxPartySize}명`}</span>
+                <span className="flex-1" />
+                <NumberStepper label={`${request.share.label} 파티원 수`} value={partySize} max={maxPartySize} onChange={setPartySize} />
+              </div>
+            )}
             {request.fees === undefined ? null : (
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-text-muted">수수료</span>

@@ -7,9 +7,9 @@
  *
  * 값과 저장할 기록은 웹의 창과 같은 core `features/cashbook/hunt-hands-form` 이 내고, 이 파일은 카드를 열고 줄을 그린다.
  */
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
-import { Text } from '../../../components/atoms'
+import { CellButton, PressableCell, Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
 import { FeeRow } from '../../../components/organisms/FeeRow/FeeRow'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
@@ -78,11 +78,11 @@ export function HuntHandsForm(
         />
 
         {/* 계산기의 메소 획득량 · 소재 줄과 같은 자리 · 같은 모양이다. 소재 자리에 시간이 선다. */}
-        <View testID="income-sheet-meso-line" className={`${FIELD_CELL_CLASS} justify-between`}>
+        <PressableCell testID="income-sheet-meso-line" className={`${FIELD_CELL_CLASS} justify-between`}>
           <Text className="shrink-0 text-xs text-text-muted">메소 획득량</Text>
           <View testID="income-sheet-meso-rate-slot" style={MESO_RATE_SLOT} className="flex-row items-center justify-end">
             {ocid !== null && mesoRate.kind === 'fallback' ? (
-              <Pressable
+              <CellButton
                 testID="income-sheet-meso-rate-input"
                 role="button"
                 aria-label="메소 획득량"
@@ -93,7 +93,7 @@ export function HuntHandsForm(
                   {appliedRate}
                 </Text>
                 <Text className="ml-1.5 shrink-0 text-xs text-text-muted">%</Text>
-              </Pressable>
+              </CellButton>
             ) : (
               <Text testID="income-sheet-meso-rate" className="text-sm font-semibold text-text" style={TABULAR_NUMS}>
                 {mesoRate.kind === 'loading' ? '…' : `${appliedRate}%`}
@@ -111,7 +111,7 @@ export function HuntHandsForm(
             />
             <Text className="ml-2 shrink-0 text-xs text-text-muted">시간</Text>
           </View>
-        </View>
+        </PressableCell>
 
         {/* 지역을 고르지 않으므로 캐릭터가 들어갈 수 있는 지역의 코어가 모두 선다. */}
         <HuntLootCells cells={fragment.cells} />

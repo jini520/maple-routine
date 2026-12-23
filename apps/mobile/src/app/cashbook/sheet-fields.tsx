@@ -7,9 +7,9 @@
  * 셋이 된다.
  */
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
-import { Text } from '../../components/atoms'
+import { CellButton, PressableCell, Text } from '../../components/atoms'
 import { Stepper } from '../../components/molecules/Stepper/Stepper'
 import { DateSelect } from '../../components/molecules/DateSelect/DateSelect'
 import { MemoField } from '../../components/molecules/MemoField/MemoField'
@@ -164,7 +164,7 @@ export function SelectRow(props: {
       boxClassName={`${FIELD_CELL_CLASS} flex-col items-stretch gap-2`}
       renderTrigger={(open, isOpen) => (
         <>
-          <Pressable
+          <CellButton
             testID={`${props.testID}-open`}
             role="button"
             aria-label={props.label}
@@ -192,7 +192,7 @@ export function SelectRow(props: {
               </View>
             )}
             <SelectChevron open={isOpen} />
-          </Pressable>
+          </CellButton>
           {props.below}
         </>
       )}
@@ -290,7 +290,7 @@ export function AmountInput(props: {
   const empty = props.value === ''
   const disabled = props.disabled === true
   return (
-    <Pressable
+    <CellButton
       testID={props.testID}
       role="button"
       aria-label={props.label}
@@ -305,7 +305,7 @@ export function AmountInput(props: {
       >
         {empty ? (props.placeholder ?? '0') : mesoValueOf(props.value).toLocaleString()}
       </Text>
-    </Pressable>
+    </CellButton>
   )
 }
 
@@ -364,7 +364,7 @@ export function TextField(props: {
 }): React.JSX.Element {
   const empty = props.value === ''
   return (
-    <Pressable
+    <CellButton
       testID={props.testID}
       role="button"
       aria-label={props.label}
@@ -382,7 +382,7 @@ export function TextField(props: {
       <Text numberOfLines={1} className={`text-right text-sm ${empty ? 'text-text-disabled' : 'font-semibold text-text'}`}>
         {empty ? props.placeholder : props.value}
       </Text>
-    </Pressable>
+    </CellButton>
   )
 }
 
@@ -417,7 +417,7 @@ export function MemoInput(props: {
 }
 
 /**
- * 라벨–값 칸 하나. `FieldCard` 안의 칸은 전부 이 모양이다.
+ * 라벨–값 칸 하나. `FieldCard` 안의 칸은 전부 이 모양이다. 칸 이름이나 여백을 눌러도 안의 `CellButton` 이 받는다.
  *
  * 축이 하나로 정리되는 것이 이 칸의 일이다. 라벨–값, 오른쪽 큰 숫자, 오른쪽 칩이 번갈아
  * 나오면 눈이 좌우로 튄다.
@@ -429,7 +429,7 @@ export function FieldRow(props: {
   labelTestID?: string
 }): React.JSX.Element {
   return (
-    <View testID={props.testID} className={FIELD_CELL_CLASS}>
+    <PressableCell testID={props.testID} className={FIELD_CELL_CLASS}>
       <Text testID={props.labelTestID} className="shrink-0 text-xs text-text-muted">
         {props.label}
       </Text>
@@ -442,7 +442,7 @@ export function FieldRow(props: {
         오른쪽에 서고, `flex-1` 인 입력은 줄 끝까지 채운다.
       */}
       <View className="flex-1 flex-row items-center justify-end">{props.children}</View>
-    </View>
+    </PressableCell>
   )
 }
 

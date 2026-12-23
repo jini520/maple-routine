@@ -5,8 +5,10 @@
  */
 import { act, fireEvent, within } from '@testing-library/react-native'
 
-import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { SelectRow } from '../sheet-fields'
+import { useInputCardStore } from '@maple-routine/core/features/input-card/store'
+import { Text } from '../../../components/atoms'
+import { renderAtom, renderOverlay } from '../../../components/__tests__/render-atom'
+import { AmountInput, FieldRow, QuantityStepper, SelectRow, TextField } from '../sheet-fields'
 
 const 보기 = [
   { value: null, label: '선택 안함' },
@@ -108,5 +110,62 @@ describe('SelectRow 의 아이콘 · 레벨 · 보유', () => {
     expect(view.queryByTestId('row-option-ocid-2-icon')).toBeNull()
     expect(view.queryByTestId('row-option--icon')).toBeNull()
     expect(view.getByTestId('row-option-')).toHaveTextContent('선택 안함')
+  })
+})
+
+// 칸 상자가 44 인데 값 글자 줄(20)만 눌리면 칸 이름이나 위아래를 눌렀을 때 아무 일도 없다.
+describe('칸 상자 전체가 누르는 자리다', () => {
+  afterEach(() => {
+    useInputCardStore.setState({ request: null })
+  })
+
+  function 금액칸(disabled = false) {
+    return (
+      <FieldRow label="금액">
+        <AmountInput testID="amount" label="금액" value="" onChange={jest.fn()} disabled={disabled} />
+        <Text>메소</Text>
+      </FieldRow>
+    )
+  }
+
+  it.each(['금액', '메소'])('금액 칸의 `%s` 글자를 누르면 그 칸의 입력 카드가 열린다', async (글자) => {
+    const view = await renderAtom(금액칸())
+
+    fireEvent.press(view.getByText(글자))
+
+    expect(useInputCardStore.getState().request?.label).toBe('금액')
+  })
+
+  it('글자 칸도 칸 이름을 누르면 그 칸의 입력 카드가 열린다', async () => {
+    const view = await renderAtom(
+      <FieldRow label="내용">
+        <TextField testID="name" label="내용" placeholder="내용 입력" value="" onChange={jest.fn()} />
+      </FieldRow>,
+    )
+
+    fireEvent.press(view.getByText('내용'))
+
+    expect(useInputCardStore.getState().request).toMatchObject({ label: '내용', text: true })
+  })
+
+  it('막힌 금액 칸은 칸 이름을 눌러도 카드가 열리지 않는다', async () => {
+    const view = await renderAtom(금액칸(true))
+
+    fireEvent.press(view.getByText('금액'))
+
+    expect(useInputCardStore.getState().request).toBeNull()
+  })
+
+  // 스테퍼의 − · + 를 살짝 빗나가게 누른 것이 카드를 열면 안 된다(사용자 선택).
+  it('스테퍼만 선 칸은 칸 이름을 눌러도 카드가 열리지 않는다', async () => {
+    const view = await renderAtom(
+      <FieldRow label="수량">
+        <QuantityStepper label="수량" value="1" onChange={jest.fn()} max={5} />
+      </FieldRow>,
+    )
+
+    fireEvent.press(view.getByText('수량'))
+
+    expect(useInputCardStore.getState().request).toBeNull()
   })
 })

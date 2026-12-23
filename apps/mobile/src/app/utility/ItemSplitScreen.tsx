@@ -10,9 +10,10 @@
  * 자릿수 문제는 단위 칩과 금액 단위 세그먼트(기본 · 만 · 억)로 받는다.
  */
 
+import { useRef } from 'react'
 import { Pressable, View } from 'react-native'
 
-import { Badge, CopyIcon, Text, TextInput } from '../../components/atoms'
+import { Badge, CopyIcon, PressableCell, Text, TextInput, type TextInputHandle } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
 import { Stepper } from '../../components/molecules/Stepper/Stepper'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
@@ -65,6 +66,8 @@ export function ItemSplitScreen(): React.JSX.Element {
   const navigation = useScreenNavigation()
   const split = useItemSplit()
   const { unit, salePriceMeso, transfer } = split
+  const saleInput = useRef<TextInputHandle>(null)
+  const percentInput = useRef<TextInputHandle>(null)
 
   return (
     <ScreenScroll
@@ -106,7 +109,10 @@ export function ItemSplitScreen(): React.JSX.Element {
 
           {/* 입력 카드의 값 상자와 같은 모양이다. 단위 읽기를 상자 안 위 오른쪽에 겹쳐 두어, 값을 치기
               시작해도 상자 높이가 안 바뀐다. 비어 있어도 공백 한 칸을 넣어 자리를 지킨다. */}
-          <View className="relative min-h-14 flex-row items-center gap-2 rounded-xl bg-card-inset px-3.5 pb-1 pt-[18px]">
+          <PressableCell
+            onPress={() => saleInput.current?.focus()}
+            className="relative min-h-14 flex-row items-center gap-2 rounded-xl bg-card-inset px-3.5 pb-1 pt-[18px]"
+          >
             <Text
               testID="item-split-sale-price-units"
               numberOfLines={1}
@@ -116,6 +122,7 @@ export function ItemSplitScreen(): React.JSX.Element {
               {salePriceMeso > 0 ? formatMesoUnits(salePriceMeso) : ' '}
             </Text>
             <TextInput
+              ref={saleInput}
               aria-label="판매가"
               value={shownUnitText(split.saleText)}
               onChangeText={split.typeSale}
@@ -127,7 +134,7 @@ export function ItemSplitScreen(): React.JSX.Element {
             <Text className="shrink-0 text-xs text-text-muted">
               {unit === 'base' ? '메소' : `${MESO_UNIT_LABELS[unit]} 메소`}
             </Text>
-          </View>
+          </PressableCell>
 
           <View className="flex-row flex-wrap justify-end gap-1.5">
             {MESO_QUICK_ADDS.map((chip) => (
@@ -163,38 +170,42 @@ export function ItemSplitScreen(): React.JSX.Element {
             값 줄은 바탕 칸 없이 카드 위에 바로 놓는다. 드롭 가격 카드의 줄과 같은 짜임이다. 높이 36 을 못박는다.
             두 줄의 높이가 다르면 세그먼트를 누를 때마다 아래 카드가 뛴다.
           */}
-          <View testID="item-split-split-body" className="h-9 flex-row items-center gap-2">
-            {split.mode === '기본' ? (
-              <>
-                <Text className="text-xs leading-[14px] tracking-[.04em] text-text-muted">파티 인원</Text>
-                <Badge variant="primary" size="xs" style={TABULAR_NUMS}>
-                  최대 {MAX_PARTY_SIZE}명
-                </Badge>
-                <View className="flex-1" />
-                <Stepper
-                  size="md"
-                  label="분배 파티원 수"
-                  value={split.partySize}
-                  max={MAX_PARTY_SIZE}
-                  onChange={split.setPartySize}
-                />
-              </>
-            ) : (
-              // 받는 사람들의 비율은 나머지를 고르게 나눈 것으로 본다. 파는 사람이 아는 것은 자기 몫뿐이다.
-              <>
-                <Text className="flex-1 text-xs tracking-[.04em] text-text-muted">분배 비율</Text>
-                <TextInput
-                  aria-label="분배 비율 내 몫"
-                  value={split.percentText}
-                  onChangeText={split.typePercent}
-                  keyboardType="decimal-pad"
-                  className="h-[25px] min-w-[44px] text-right text-lg font-semibold text-text"
-                  style={TABULAR_NUMS}
-                />
-                <Text className="text-xs text-text-muted">%</Text>
-              </>
-            )}
-          </View>
+          {split.mode === '기본' ? (
+            <View testID="item-split-split-body" className="h-9 flex-row items-center gap-2">
+              <Text className="text-xs leading-[14px] tracking-[.04em] text-text-muted">파티 인원</Text>
+              <Badge variant="primary" size="xs" style={TABULAR_NUMS}>
+                최대 {MAX_PARTY_SIZE}명
+              </Badge>
+              <View className="flex-1" />
+              <Stepper
+                size="md"
+                label="분배 파티원 수"
+                value={split.partySize}
+                max={MAX_PARTY_SIZE}
+                onChange={split.setPartySize}
+              />
+            </View>
+          ) : (
+            // 받는 사람들의 비율은 나머지를 고르게 나눈 것으로 본다. 파는 사람이 아는 것은 자기 몫뿐이다.
+            // 숫자는 25 높이라 줄 전체가 % 칸이다. `기본` 줄은 스테퍼가 서서 누를 값이 하나로 안 정해진다.
+            <PressableCell
+              testID="item-split-split-body"
+              onPress={() => percentInput.current?.focus()}
+              className="h-9 flex-row items-center gap-2"
+            >
+              <Text className="flex-1 text-xs tracking-[.04em] text-text-muted">분배 비율</Text>
+              <TextInput
+                ref={percentInput}
+                aria-label="분배 비율 내 몫"
+                value={split.percentText}
+                onChangeText={split.typePercent}
+                keyboardType="decimal-pad"
+                className="h-[25px] min-w-[44px] text-right text-lg font-semibold text-text"
+                style={TABULAR_NUMS}
+              />
+              <Text className="text-xs text-text-muted">%</Text>
+            </PressableCell>
+          )}
         </View>
 
         <View className={`${CARD_CLASS} gap-3 p-4`}>

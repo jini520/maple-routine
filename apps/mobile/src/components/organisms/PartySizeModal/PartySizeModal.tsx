@@ -17,13 +17,13 @@
  * **언제 저장할지는 호출부가 정한다.** 인원 · 비율 · 수수료는 고치는 동안 여러 번 바뀌어서, 바뀔 때마다
  * 쓰면 저장과 토스트가 여러 번 일어난다.
  */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { vars } from 'nativewind'
 
 import type { BossDifficulty } from '@maple-routine/core/types'
 
-import { Badge, Button, Text, TextInput, XIcon } from '../../atoms'
+import { Badge, Button, PressableCell, Text, TextInput, XIcon, type TextInputHandle } from '../../atoms'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { auctionFeePercentOf } from '@maple-routine/core/lib/mvp/grades'
@@ -96,6 +96,7 @@ export function PartySizeModal(props: {
   const [percentText, setPercentText] = useState(() => percentTextOf(props.shares))
   /** % 를 치는 중인가. 키보드가 가운데의 모달을 덮지 않게 그동안 모달을 위로 올린다. */
   const [typing, setTyping] = useState(false)
+  const percentInput = useRef<TextInputHandle>(null)
   /**
    * 초안을 어느 난이도에서 떴나.
    *
@@ -218,13 +219,15 @@ export function PartySizeModal(props: {
 
               {excluded ? null : usesShares ? (
                 <>
-                  <View className="flex-row items-center gap-1">
+                  {/* 숫자는 25 높이라 줄 전체가 % 칸이다. */}
+                  <PressableCell onPress={() => percentInput.current?.focus()} className="flex-row items-center gap-1">
                     <Text className="flex-1 text-xs tracking-[.04em] text-text-muted">결정석</Text>
                     {/*
                       바탕 없는 숫자다(알약 바탕을 두지 않는다). 누르면 소수점 키로 친다. 칸이 비거나 `33.` 처럼
                       비율로 못 옮기는 글자로 끝나면 마지막으로 받은 비율로 되돌려 적는다.
                     */}
                     <TextInput
+                      ref={percentInput}
                       testID="party-share-percent"
                       aria-label="결정석 내 몫"
                       value={percentText}
@@ -239,7 +242,7 @@ export function PartySizeModal(props: {
                       style={TABULAR_NUMS}
                     />
                     <Text className="text-xs text-text-muted">%</Text>
-                  </View>
+                  </PressableCell>
 
                   <FeeRow
                     variant="compact"

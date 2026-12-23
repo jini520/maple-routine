@@ -6,7 +6,7 @@
  */
 import { Image, View } from 'react-native'
 
-import { Text } from '../../../components/atoms'
+import { PressableCell, Text } from '../../../components/atoms'
 import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 
@@ -28,6 +28,7 @@ export function LootIcon(props: { iconAssetId?: string | null; label?: string })
 
 /**
  * 경매장 아이템 블록. 머리는 그림 · 이름이고 오른쪽에 `right`(조각 · 코어의 보유 개수, 사냥 폼의 개수 칸)가 선다.
+ * 머리와 값 줄은 줄 전체가 누르는 자리라, 이름을 눌러도 그 줄의 `CellButton` 이 받는다.
  *
  * @example
  * <LootBlock iconAssetId={fragment.iconAssetId} name="솔 에르다 조각" right={held}>
@@ -43,13 +44,13 @@ export function LootBlock(props: {
 }): React.JSX.Element {
   return (
     <View testID={props.testID} className="gap-0.5 rounded-[10px] bg-card-inset px-3 py-2">
-      <View className="min-h-[30px] flex-row items-center gap-2.5">
+      <PressableCell className="min-h-[30px] flex-row items-center gap-2.5">
         <LootIcon iconAssetId={props.iconAssetId} />
         <Text className="shrink text-sm font-semibold text-text">{props.name}</Text>
         {props.right !== undefined && (
           <View className="ml-auto shrink-0 flex-row items-baseline gap-1">{props.right}</View>
         )}
-      </View>
+      </PressableCell>
       {props.children}
     </View>
   )
@@ -58,11 +59,11 @@ export function LootBlock(props: {
 /** 블록 안의 값 한 줄. 이름 · 치는 칸 · 단위. */
 export function LootLine(props: { label: string; unit: string; children: React.ReactNode }): React.JSX.Element {
   return (
-    <View className="min-h-7 flex-row items-center gap-3">
+    <PressableCell className="min-h-7 flex-row items-center gap-3">
       <Text className="shrink-0 text-xs text-text-muted">{props.label}</Text>
       {props.children}
       <Text className="-ml-1.5 shrink-0 text-xs text-text-muted">{props.unit}</Text>
-    </View>
+    </PressableCell>
   )
 }
 
@@ -74,7 +75,7 @@ export function NpcLootRow(props: {
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <View className="min-h-[52px] flex-row items-center gap-2.5 rounded-[10px] bg-card-inset px-3 py-2">
+    <PressableCell className="min-h-[52px] flex-row items-center gap-2.5 rounded-[10px] bg-card-inset px-3 py-2">
       <LootIcon iconAssetId={props.iconAssetId} />
       <View className="shrink gap-0.5">
         <Text className="text-sm font-semibold text-text">{props.name}</Text>
@@ -84,6 +85,6 @@ export function NpcLootRow(props: {
       </View>
       {props.children}
       <Text className="-ml-1.5 shrink-0 text-xs text-text-muted">개</Text>
-    </View>
+    </PressableCell>
   )
 }

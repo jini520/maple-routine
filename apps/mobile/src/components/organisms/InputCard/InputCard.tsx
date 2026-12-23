@@ -45,7 +45,7 @@ import { useScreenLayout } from '../../../lib/screen-layout'
 import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../../theme/context'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
-import { Text, TextInput, XIcon } from '../../atoms'
+import { PressableCell, Text, TextInput, XIcon, type TextInputHandle } from '../../atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { MAX_MESO, mesoTextOf, mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { caretAfterDigits, digitsBefore } from '@maple-routine/core/lib/meso-input/meso-caret'
@@ -277,6 +277,23 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
    * OS 키보드를 쓰던 시절의 규칙을 자체 판이 그대로 물려받는다. 닫는 것은 `✕` 와 안드로이드
    * 뒤로가기뿐이고, 바깥 탭으로 치던 값이 날아가지 않는다.
    */
+  const valueInput = useRef<TextInputHandle>(null)
+  const shareInput = useRef<TextInputHandle>(null)
+
+  /** 값 칸을 누른 것. 칸 자체를 눌렀을 때와 그 상자를 눌렀을 때가 같은 일을 한다 */
+  function pressValue(): void {
+    setTarget('value')
+    setPadOpen(true)
+    setPadEverOpened(true)
+  }
+
+  /** 비율 % 칸을 누른 것 */
+  function pressShare(): void {
+    setTarget('share')
+    setPadOpen(true)
+    setPadEverOpened(true)
+  }
+
   function dismissInput(): void {
     if (padVisible) {
       setPadOpen(false)
@@ -592,8 +609,13 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
             (`9조 9999억 9999만 9999` 와 `9,999,999,999,999`) 겹쳤다. 그 자리만큼 위 여백을 늘려 값을
             아래로 내린다. 값이 비어도 자리를 지켜 첫 타건에 값이 안 뛴다.
           */}
-          <View
+          <PressableCell
             testID="input-card-field"
+            // 상자는 카드의 빈 곳이 아니다. 가장자리를 눌러도 판의 `dismissInput` 대신 값 칸이 받는다.
+            onPress={() => {
+              pressValue()
+              valueInput.current?.focus()
+            }}
             className={`${props.unitKey === undefined ? 'mt-3' : 'mt-1.5'} relative min-h-14 flex-row gap-2 rounded-xl bg-card-inset px-3.5 ${
               // 여러 줄 칸은 위에 붙인다. 가운데에 두면 한 줄만 적은 글이 칸 가운데 떠 있다.
               isMultiline ? 'items-start py-3' : 'items-center'
@@ -641,6 +663,7 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
                 값은 통제된 프롭이라 다시 세워도 안 날아간다.
               */
               key={isText ? props.seed : `pad-${String(usesPad)}`}
+              ref={valueInput}
               testID="input-card-value"
               aria-label={props.label}
               value={shown}
@@ -695,11 +718,7 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
               */
               autoFocus={padDecided !== null}
               showSoftInputOnFocus={showsSystemKeyboard}
-              onPressIn={() => {
-                setTarget('value')
-                setPadOpen(true)
-                setPadEverOpened(true)
-              }}
+              onPressIn={pressValue}
               /*
                 **글자와 숫자의 크기가 다르다.** 숫자는 자릿수를 세는 값이라 크게 두고, 글자는
                 한 줄에 이름이 다 들어가야 해서 한 단계 작다. 둘을 같은 크기로 두면 글자 칸에서
@@ -735,7 +754,7 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
                 {unit === 'base' ? props.unit : `${MESO_UNIT_LABELS[unit]} ${props.unit}`}
               </Text>
             )}
-          </View>
+          </PressableCell>
 
           {props.suggestions !== undefined && (
             <ScrollView
@@ -830,54 +849,59 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
                 />
               </View>
 
-              {/* 값 줄. 높이 36 을 못박는다. 방식마다 높이가 다르면 세그먼트를 누를 때마다 아래 줄과 버튼이 뛴다. */}
-              <View testID="input-card-split-value" className="h-9 flex-row items-center gap-2">
-                {usesRatio ? (
-                  <>
-                    <Text className="flex-1 text-xs tracking-[.04em] text-text-muted">{props.share.label}</Text>
-                    {/*
-                      바탕 없는 숫자다(알약 바탕을 두지 않는다). 누르면 금액 칸 대신 이 칸이 키보드 · 판의 입력을
-                      받는다. 판이 받는 카드에서는 OS 키보드를 안 띄운다.
-                    */}
-                    <TextInput
-                      testID="input-card-share-percent"
-                      aria-label={`${props.share.label} 내 몫`}
-                      value={percentText}
-                      onChangeText={changePercent}
-                      keyboardType="decimal-pad"
-                      showSoftInputOnFocus={showsSystemKeyboard}
-                      onPressIn={() => {
-                        setTarget('share')
-                        setPadOpen(true)
-                        setPadEverOpened(true)
-                      }}
-                      onBlur={() => {
-                        // `33.` 처럼 비율로 못 옮기는 글자로 끝나면 마지막으로 받은 비율로 되돌려 적는다.
-                        if (sharesFromPercentText(percentText) === null) setPercentText(percentTextOf(ratio))
-                      }}
-                      className="h-[25px] min-w-[44px] text-right text-lg font-semibold text-text"
-                      style={TABULAR_NUMS}
-                    />
-                    <Text className="text-xs text-text-muted">%</Text>
-                  </>
-                ) : (
-                  <>
-                    <Text className="text-xs leading-[14px] tracking-[.04em] text-text-muted">파티 인원</Text>
-                    {/* 상한은 (보스 · 난이도)마다 다르다. 스테퍼는 그 수를 못 말하므로 배지가 옆에서 말한다. */}
-                    <Badge variant="primary" size="xs" style={TABULAR_NUMS}>
-                      최대 {props.share.maxPartySize ?? defaultMaxPartySize()}명
-                    </Badge>
-                    <View className="flex-1" />
-                    <Stepper
-                      size="sm"
-                      label={`${props.share.label} 파티원 수`}
-                      value={partySize}
-                      max={props.share.maxPartySize ?? defaultMaxPartySize()}
-                      onChange={setPartySize}
-                    />
-                  </>
-                )}
-              </View>
+              {/*
+                값 줄. 높이 36 을 못박는다. 방식마다 높이가 다르면 세그먼트를 누를 때마다 아래 줄과 버튼이 뛴다.
+                `비율` 줄은 줄 전체가 % 칸이다. `기본` 줄은 받을 입력이 없어 카드의 빈 곳과 같다.
+              */}
+              {usesRatio ? (
+                <PressableCell
+                  testID="input-card-split-value"
+                  onPress={() => {
+                    pressShare()
+                    shareInput.current?.focus()
+                  }}
+                  className="h-9 flex-row items-center gap-2"
+                >
+                  <Text className="flex-1 text-xs tracking-[.04em] text-text-muted">{props.share.label}</Text>
+                  {/*
+                    바탕 없는 숫자다(알약 바탕을 두지 않는다). 누르면 금액 칸 대신 이 칸이 키보드 · 판의 입력을
+                    받는다. 판이 받는 카드에서는 OS 키보드를 안 띄운다.
+                  */}
+                  <TextInput
+                    ref={shareInput}
+                    testID="input-card-share-percent"
+                    aria-label={`${props.share.label} 내 몫`}
+                    value={percentText}
+                    onChangeText={changePercent}
+                    keyboardType="decimal-pad"
+                    showSoftInputOnFocus={showsSystemKeyboard}
+                    onPressIn={pressShare}
+                    onBlur={() => {
+                      // `33.` 처럼 비율로 못 옮기는 글자로 끝나면 마지막으로 받은 비율로 되돌려 적는다.
+                      if (sharesFromPercentText(percentText) === null) setPercentText(percentTextOf(ratio))
+                    }}
+                    className="h-[25px] min-w-[44px] text-right text-lg font-semibold text-text"
+                    style={TABULAR_NUMS}
+                  />
+                  <Text className="text-xs text-text-muted">%</Text>
+                </PressableCell>
+              ) : (
+                <View testID="input-card-split-value" className="h-9 flex-row items-center gap-2">
+                  <Text className="text-xs leading-[14px] tracking-[.04em] text-text-muted">파티 인원</Text>
+                  {/* 상한은 (보스 · 난이도)마다 다르다. 스테퍼는 그 수를 못 말하므로 배지가 옆에서 말한다. */}
+                  <Badge variant="primary" size="xs" style={TABULAR_NUMS}>
+                    최대 {props.share.maxPartySize ?? defaultMaxPartySize()}명
+                  </Badge>
+                  <View className="flex-1" />
+                  <Stepper
+                    size="sm"
+                    label={`${props.share.label} 파티원 수`}
+                    value={partySize}
+                    max={props.share.maxPartySize ?? defaultMaxPartySize()}
+                    onChange={setPartySize}
+                  />
+                </View>
+              )}
 
               {/*
                 % 를 치는 동안 판은 값 줄 바로 아래에 덮인다. 금액 칸의 판처럼 칸 아래에 서야 친 숫자가 안 가린다.

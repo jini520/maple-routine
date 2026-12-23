@@ -19,6 +19,7 @@ import {
   SaveFooter,
   SelectRow,
   characterSelectOptions,
+  focusRowInput,
   type CashbookCharacter,
 } from './CashbookFields'
 
@@ -70,7 +71,7 @@ export function BossIncomeTransferForm(props: {
             onSelect={form.setReceiver}
           />
           {/* 체크는 칸 이름 바로 옆에 작은 두 줄로 선다. 보내는 캐릭터를 고르기 전에는 채울 몫이 없어 흐리다 */}
-          <div ref={amountRow} className={`${INPUT_ROW_CLASS} min-h-9 py-2`}>
+          <div ref={amountRow} onClick={focusRowInput} className={`${INPUT_ROW_CLASS} min-h-9 cursor-maple-text py-2`}>
             <RowLabel label="옮길 메소" />
             <CheckLine label={'이번주 보스\n수입 옮기기'} checked={form.fillsWeek} disabled={form.sender === null} small onToggle={form.toggleFillsWeek} />
             <AmountInput
