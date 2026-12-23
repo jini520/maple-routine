@@ -1,9 +1,12 @@
+'use client'
+
 import { AlertTriangle, type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
 import { IconBadge } from '../atoms/IconBadge'
 import { WorldEmblem } from '../atoms/WorldEmblem'
 import { CharacterFace } from '../molecules/CharacterFace'
+import { useScheduleRows } from '../molecules/ScheduleTile'
 
 /**
  * 묶음 제목 줄. 이름과 그 옆의 수(스케줄러는 `끝낸 수/센 수`, 관리는 `추적 n/m`)이고, 끝에 배지를 둘 수 있다.
@@ -113,12 +116,54 @@ export function TileGroups({ children }: { readonly children: ReactNode }) {
   return <div className="flex flex-wrap gap-x-5 gap-y-3">{children}</div>
 }
 
-/** 묶음 자리 1016 에 한 줄로 드는 타일 수. 136 × 7 과 사이 8 × 6 이 1000 이고, 8개는 1144 라 넘친다 */
-const ONE_ROW_TILES = 7
+/** 타일 폭과 사이. 한 줄에 드는 타일 수를 셀 때 쓴다 */
+const TILE_W = 136
+const TILE_GAP = 8
+/** 판 안쪽 여백 16 둘 */
+const BOARD_PADDING = 32
+/** 왼쪽 머리 칸 136 과 묶음 사이 16 */
+const SIDE_HEAD = 152
+/** 머리를 왼쪽에 두는 가장 좁은 판 폭. 창 폭 800 에서 본문 양옆 24 를 뺀 값이다 */
+const SIDE_HEAD_MIN_BOARD = 752
+/** 판 폭을 재기 전의 폭. 넓은 폭 본문 1200 이다 */
+const WIDE_BOARD = 1200
+
+/** 판의 짜임. 머리가 왼쪽 136 칸(`side`)인지 판 맨 위 한 줄(`top`)인지와, 묶음 한 줄에 드는 타일 수다 */
+export interface BoardLayout {
+  readonly head: 'side' | 'top'
+  readonly tilesPerRow: number
+}
 
 /**
- * 묶음 하나. 제목 줄 아래 타일을 7개까지는 한 줄로, 8개부터는 두 줄로 놓는다. 두 줄은 왼쪽에서 오른쪽으로 채우고 다음 줄로 넘어가서,
- * 열 수는 타일 수의 절반을 올린 값이고 홀수면 첫 줄이 하나 길다.
+ * 판 폭으로 정한 판의 짜임. 머리는 판 폭 752 부터 왼쪽이다. 한 줄에 드는 타일 수는 판 폭에서 안쪽 여백과 왼쪽 머리를 뺀 묶음 자리로 센다.
+ * 재기 전(`null`)에는 넓은 폭 본문 1200 의 짜임이라 머리가 왼쪽이고 일곱이 든다.
+ *
+ * @example boardLayoutOf(772) // { head: 'side', tilesPerRow: 4 }
+ */
+export function boardLayoutOf(boardWidth: number | null): BoardLayout {
+  const width = boardWidth ?? WIDE_BOARD
+  const head = width >= SIDE_HEAD_MIN_BOARD ? 'side' : 'top'
+  const space = width - BOARD_PADDING - (head === 'side' ? SIDE_HEAD : 0)
+  return { head, tilesPerRow: Math.max(1, Math.floor((space + TILE_GAP) / (TILE_W + TILE_GAP))) }
+}
+
+/**
+ * 묶음의 열 수. 한 줄에 다 들면 타일 수이고, 넘치면 줄 수(타일 수를 한 줄에 드는 수로 나눠 올린 값)로 나눠 올린 값이다. 왼쪽에서
+ * 오른쪽으로 채우고 다음 줄로 넘어가므로 나머지가 있으면 앞 줄이 길다.
+ *
+ * @example columnsOf(8, 7) // 4
+ */
+export function columnsOf(count: number, tilesPerRow: number): number {
+  if (count <= tilesPerRow) return Math.max(1, count)
+  return Math.ceil(count / Math.ceil(count / tilesPerRow))
+}
+
+/** 판이 잰 한 줄 타일 수. 판 밖의 묶음은 넓은 폭의 수를 쓴다 */
+const TilesPerRowContext = createContext(boardLayoutOf(null).tilesPerRow)
+
+/**
+ * 묶음 하나. 제목 줄 아래 타일을 판의 묶음 자리에 드는 만큼 한 줄로 놓고, 넘치면 줄을 늘린다(`columnsOf`). `ScheduleRows` 안에서는 타일
+ * 대신 그림 줄을 위아래로 쌓는다.
  *
  * @example <TileGroup label="그란디스" count="6/8" tiles={items.map((item) => <ScheduleTile … />)} />
  */
@@ -133,23 +178,49 @@ export function TileGroup({
   readonly trailing?: ReactNode
   readonly tiles: readonly ReactNode[]
 }) {
+  const rows = useScheduleRows()
+  const tilesPerRow = useContext(TilesPerRowContext)
+  if (rows) {
+    return (
+      <section className="flex w-full flex-col gap-1.5">
+        <GroupHeader label={label} count={count} trailing={trailing} />
+        <div className="flex flex-col gap-1.5">{tiles}</div>
+      </section>
+    )
+  }
   return (
     <section className="flex shrink-0 flex-col gap-1.5">
       <GroupHeader label={label} count={count} trailing={trailing} />
-      <div className="grid auto-rows-[74px] gap-2" style={{ gridTemplateColumns: `repeat(${columnsOf(tiles.length)}, 136px)` }}>
+      <div className="grid auto-rows-[74px] gap-2" style={{ gridTemplateColumns: `repeat(${columnsOf(tiles.length, tilesPerRow)}, 136px)` }}>
         {tiles}
       </div>
     </section>
   )
 }
 
-function columnsOf(count: number): number {
-  return count <= ONE_ROW_TILES ? Math.max(1, count) : Math.ceil(count / 2)
+/** 판의 폭. 0 이면 아직 그려지지 않은 것이라 재기 전(`null`)으로 둔다 */
+function useBoardWidth(board: RefObject<HTMLElement | null>): number | null {
+  const [width, setWidth] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const element = board.current
+    if (element === null) return
+    const measure = () => {
+      const measured = element.getBoundingClientRect().width
+      setWidth(measured > 0 ? measured : null)
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [board])
+  return width
 }
 
 /**
  * 스케줄러 페이지(컨텐츠 · 보스)의 가로 한 줄 판 하나. 왼쪽 136 칸에 캐릭터나 메이플 ID 의 머리와 그 아래 관리 버튼을 두고, 오른쪽에
- * 묶음 줄이나 안내를 둔다.
+ * 묶음 줄이나 안내를 둔다. 판 폭이 752 보다 좁으면(창 폭 800 미만) 머리와 관리 버튼을 판 맨 위 한 줄에 두고 그 아래에 묶음을 판 폭
+ * 가득 놓는다. 묶음 한 줄의 타일 수도 판 폭으로 센다(`boardLayoutOf`).
  *
  * 관리 버튼은 `onManage` 를 줄 때만 선다. 컨텐츠 스케줄러는 수동 추적에서만 준다. 자동 추적은 게임의 스케줄러 등록을 그대로 보여 고를 것이
  * 없다. 보스 스케줄러는 두 모드 모두 준다. 자동 모드에서도 보스 관리는 파티 인원을 정하는 곳이다.
@@ -167,8 +238,31 @@ export function ScheduleCard({
   readonly onManage?: () => void
   readonly children: ReactNode
 }) {
+  const board = useRef<HTMLElement>(null)
+  const layout = boardLayoutOf(useBoardWidth(board))
+  if (layout.head === 'top') {
+    return (
+      <article ref={board} className="flex flex-col gap-3 rounded-[24px] bg-panel p-4">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">{head}</div>
+          {onManage === undefined ? null : (
+            <button
+              type="button"
+              onClick={onManage}
+              className="shrink-0 rounded-full px-[11px] py-1.5 text-xs font-bold text-text-muted hover:bg-hover hover:text-text"
+            >
+              {manageLabel}
+            </button>
+          )}
+        </div>
+        <TilesPerRowContext.Provider value={layout.tilesPerRow}>
+          <div className="min-w-0">{children}</div>
+        </TilesPerRowContext.Provider>
+      </article>
+    )
+  }
   return (
-    <article className="flex items-start gap-4 rounded-[24px] bg-panel p-4">
+    <article ref={board} className="flex items-start gap-4 rounded-[24px] bg-panel p-4">
       <div className="flex w-[136px] shrink-0 flex-col items-start gap-3 pt-1">
         <div className="w-full min-w-0">{head}</div>
         {onManage === undefined ? null : (
@@ -181,7 +275,9 @@ export function ScheduleCard({
           </button>
         )}
       </div>
-      <div className="min-w-0 flex-1">{children}</div>
+      <TilesPerRowContext.Provider value={layout.tilesPerRow}>
+        <div className="min-w-0 flex-1">{children}</div>
+      </TilesPerRowContext.Provider>
     </article>
   )
 }

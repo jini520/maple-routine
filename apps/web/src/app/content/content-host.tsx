@@ -1,7 +1,12 @@
 'use client'
 
+import { resolveSelectedCharacter } from '@maple-routine/core/features/character-selection/selected-character'
+import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
+import { useCharacterSelection } from '@maple-routine/core/features/character-selection/use-selection'
+import { dailyContentProgress, weeklyContentProgress, weeklyLimitClosedKeys } from '@maple-routine/core/features/content-scheduler/content-completion'
 import { characterContentList, sharedContentList, type ContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
-import { sharedContentsOf, sharedMapleIdsOf } from '@maple-routine/core/features/content-scheduler/shared-contents'
+import { displayedDailyContents, displayedWeeklyContents } from '@maple-routine/core/features/content-scheduler/displayed-contents'
+import { resolveSelectedMapleId, sharedContentsOf, sharedMapleIdsOf } from '@maple-routine/core/features/content-scheduler/shared-contents'
 import { useContentSchedulerStore, type ContentTab } from '@maple-routine/core/features/content-scheduler/store'
 import { useContentSchedule } from '@maple-routine/core/features/content-scheduler/use-content-schedule'
 import type { ContentCharacterView } from '@maple-routine/core/features/content-scheduler/views'
@@ -16,26 +21,26 @@ import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-pr
 import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
 import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
+import type { CharacterRailEntry } from '../../components/organisms/CharacterRail'
 import { ContentManageModal } from '../../components/organisms/ContentManageModal'
 import {
   ContentSchedulerBody,
   type ContentCardBodyView,
   type ContentCardView,
+  type ContentRailView,
   type ContentSchedulerState,
 } from '../../components/templates/ContentSchedulerBody'
+import { useFrame } from '../../frame/use-frame'
 import { useWebSession } from '../web-shell'
+import { ContentManagePage } from './content-manage-page'
 
 const TAB_LABELS: Record<ContentTab, string> = { daily: '일일', weekly: '주간', shared: '공유' }
 const TAB_TARGETS: Record<ContentTab, string> = { daily: '매일 챙길', weekly: '주간', shared: '공유' }
 
-/** 열린 관리 창. 일일 · 주간 탭은 그 캐릭터, 공유 탭은 그 메이플 ID 다 */
-interface ManageTarget {
-  readonly ocid: string
-  readonly mapleId: string | null
-  readonly tab: ContentTab
-}
+/** 열린 관리 창. 일일 · 주간 탭은 그 캐릭터, 공유 탭은 그 메이플 ID 다. 좁은 폭에서 연 관리는 창이 아니라 페이지다 */
+type ManageTarget = { readonly kind: 'window'; readonly ocid: string; readonly mapleId: string | null; readonly tab: ContentTab } | { readonly kind: 'page' }
 
 /** 비었을 때의 안내. 앱과 같은 글이다. 수동 추적은 고르라고, 자동 추적은 게임에 등록하라고 한다 */
 function emptyBody(tab: ContentTab, mode: TrackingMode): ContentCardBodyView {
@@ -56,9 +61,13 @@ function characterBody(character: ContentCharacterView, list: ContentList, tab: 
  * 컨텐츠 스케줄러의 배선. 앱의 `ContentScreen` 과 같은 쿼리와 스토어로 캐릭터(공유 탭은 메이플 ID)마다 목록을 만들어 카드로 넘긴다.
  * 목록 계산은 core 의 `characterContentList` · `sharedContentList` 가 하고 여기 남는 것은 배선뿐이다. 컨텐츠 관리 창이 쓰는 값도 여기서
  * 읽어 넘긴다.
+ *
+ * 좁은 폭은 앱처럼 레일에서 고른 하나를 보인다. 고른 캐릭터는 앱처럼 이 페이지의 칸에 두고 페이지를 떠나면 비운다. 좁은 폭에서 연 컨텐츠
+ * 관리는 본문 자리에 서는 페이지다. 폰을 가로로 돌려 중간 폭이 되어도 열어 둔다. 더한 방문 기록을 뒤로 가기가 걷으면 닫힌다.
  */
 function ContentSchedulerContent() {
   const faq = useFaqSheet('content')
+  const manageFaq = useFaqSheet('content-manage')
   const { status, characters: storeCharacters, error, trackedOcids, refresh } = useContentSchedule()
   const manualTrackedByOcid = useContentSchedulerStore((state) => state.manualTrackedByOcid)
   const tab = useContentSchedulerStore((state) => state.activeTab)
@@ -70,10 +79,29 @@ function ContentSchedulerContent() {
   const mapleIds = useMapleIdOwners(trackedOcids ?? [])
   const mapleIdNames = useMapleIdNamesStore((state) => state.names)
   const fetchedAt = useRealtimeFetchedAt()
+  const selectedMapleId = useContentSchedulerStore((state) => state.selectedMapleId)
+  const setSelectedMapleId = useContentSchedulerStore((state) => state.setSelectedMapleId)
+  const { selectedOcid, select } = useCharacterSelection('content')
+  const clearSelection = useCharacterSelectionStore((state) => state.clearSelection)
+  const phone = useFrame() === 'phone'
   const [managing, setManaging] = useState<ManageTarget | null>(null)
+  // 관리 페이지를 연 때의 스크롤 위치. 닫으면 그 위치에서 보인다.
+  const listScroll = useRef(0)
 
-  // 탭은 스토어가 들지만 저장하지 않는다. 페이지를 떠나면 처음 탭으로 돌린다. 앱과 같다.
-  useEffect(() => () => resetView(), [resetView])
+  // 탭 · 고른 캐릭터는 스토어가 들지만 저장하지 않는다. 페이지를 떠나면 처음으로 돌린다. 앱과 같다.
+  useEffect(
+    () => () => {
+      clearSelection('content')
+      resetView()
+    },
+    [clearSelection, resetView],
+  )
+  const closeManage = useCallback(() => setManaging(null), [])
+  const closePage = useCallback(() => {
+    setManaging(null)
+    // 스케줄러를 먼저 그려야 그 높이에서 연 때의 위치로 굴릴 수 있다.
+    requestAnimationFrame(() => window.scrollTo(0, listScroll.current))
+  }, [])
   // KST 자정을 넘기면 다시 그린다. 기간 값이 렌더 때의 시각으로 정해진다.
   useResetBoundaryTick()
   useScheduleSyncErrorToast(error, { onRetry: () => void refresh() })
@@ -124,13 +152,71 @@ function ContentSchedulerContent() {
   // 첫 조회가 실패해 그릴 캐릭터가 없으면 도는 표시 대신 빈 자리다. 실패는 토스트가 알린다.
   const shown: ContentSchedulerState = state.kind === 'loading' && status === 'error' ? { kind: 'cards', cards: [] } : state
 
+  // 레일과 관리 페이지가 같은 규칙으로 고른다. 폴백을 화면마다 두면 같은 칸인데 화면마다 다른 캐릭터가 된다.
+  const selected = resolveSelectedCharacter(selectedOcid, characters)
+  const shownMapleId = resolveSelectedMapleId(selectedMapleId, sharedEntries, selected?.ocid ?? null, mapleIds)
+  const source = { characters, mapleIds, manualTrackedByOcid, saveManualContentDraft, saveManualSharedDraft }
+
   function openManage(key: string): void {
-    if (tab === 'shared') {
-      const entry = sharedEntries.find((candidate) => candidate.mapleId === key)
-      if (entry !== undefined) setManaging({ ocid: entry.representative.ocid, mapleId: entry.mapleId, tab })
+    if (phone) {
+      listScroll.current = window.scrollY
+      window.scrollTo(0, 0)
+      setManaging({ kind: 'page' })
       return
     }
-    setManaging({ ocid: key, mapleId: mapleIds?.ofOcid[key] ?? null, tab })
+    if (tab === 'shared') {
+      const entry = sharedEntries.find((candidate) => candidate.mapleId === key)
+      if (entry !== undefined) setManaging({ kind: 'window', ocid: entry.representative.ocid, mapleId: entry.mapleId, tab })
+      return
+    }
+    setManaging({ kind: 'window', ocid: key, mapleId: mapleIds?.ofOcid[key] ?? null, tab })
+  }
+
+  // 링 하나를 좌 · 우 반원으로 가른다. 왼쪽 일일, 오른쪽 주간이다. 앱 레일과 같은 core 판정으로 세어 앱 · today 와 수가 같다.
+  function characterRail(character: ContentCharacterView): CharacterRailEntry {
+    const input = { dailyContents: character.dailyContents, weeklyContents: character.weeklyContents, manualItems: manualTrackedByOcid[character.ocid] ?? [] }
+    const level = character.level ?? null
+    return {
+      key: character.ocid,
+      name: character.characterName,
+      level,
+      imageUrl: character.imageUrl ?? null,
+      unavailable: character.error?.kind === 'characterUnavailable',
+      rings: [
+        { label: '일일', ...dailyContentProgress(displayedDailyContents(input, mode, weeklyPeriodKey), level) },
+        {
+          label: '주간',
+          ...weeklyContentProgress(displayedWeeklyContents(input, mode, weeklyPeriodKey), level, weeklyLimitClosedKeys(character.weeklyContents)),
+        },
+      ],
+    }
+  }
+
+  // 공유 탭 레일은 메이플 ID 칸이다. 얼굴은 대표 캐릭터, 둥근 이름은 별칭이고 링과 레벨이 없다.
+  const rail: ContentRailView | undefined = phone
+    ? tab === 'shared'
+      ? {
+          entries: sharedEntries.map((entry) => ({ key: entry.mapleId, name: entry.name, level: null, imageUrl: entry.representative.imageUrl ?? null, rings: [] })),
+          selectedKey: shownMapleId,
+          onSelect: setSelectedMapleId,
+        }
+      : { entries: characters.map(characterRail), selectedKey: selected?.ocid ?? null, onSelect: select }
+    : undefined
+
+  if (managing?.kind === 'page' && selected !== null) {
+    return (
+      <ContentManagePage
+        faq={manageFaq}
+        tab={tab}
+        onSelectTab={setTab}
+        ocid={selected.ocid}
+        onSelectCharacter={select}
+        mapleId={shownMapleId}
+        onSelectMapleId={setSelectedMapleId}
+        source={source}
+        onClose={closePage}
+      />
+    )
   }
 
   return (
@@ -141,16 +227,11 @@ function ContentSchedulerContent() {
         tab={tab}
         onSelectTab={setTab}
         state={shown}
+        rail={rail}
         onManage={mode === 'manual' ? openManage : undefined}
       />
-      {managing === null ? null : (
-        <ContentManageModal
-          ocid={managing.ocid}
-          mapleId={managing.mapleId}
-          initialTab={managing.tab}
-          source={{ characters, mapleIds, manualTrackedByOcid, saveManualContentDraft, saveManualSharedDraft }}
-          onClose={() => setManaging(null)}
-        />
+      {managing?.kind !== 'window' ? null : (
+        <ContentManageModal ocid={managing.ocid} mapleId={managing.mapleId} initialTab={managing.tab} source={source} onClose={closeManage} />
       )}
     </>
   )

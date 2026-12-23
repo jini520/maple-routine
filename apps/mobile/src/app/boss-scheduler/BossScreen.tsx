@@ -3,7 +3,6 @@
  *
  * @see docs/features/boss-scheduler.md 완료 승격 · 시즌 판정 · 빈 상태 정책
  */
-import { isBossBlocked } from '@maple-routine/core/lib/scheduler/required-level'
 import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { useEffect, useState } from 'react'
@@ -16,12 +15,7 @@ import {
   type BossCharacterView,
   type PartyFilter,
 } from '@maple-routine/core/features/boss-scheduler/store'
-import {
-  displayedBosses,
-  weeklyBossTally,
-  weeklyClearedCount,
-  type DisplayedBoss,
-} from '@maple-routine/core/features/boss-scheduler/displayed-bosses'
+import { weeklyBossRingProgress, type DisplayedBoss } from '@maple-routine/core/features/boss-scheduler/displayed-bosses'
 import {
   BOSS_CARD_STATUS_LABEL,
   bossCardList,
@@ -248,15 +242,10 @@ export function BossScreen(): React.JSX.Element {
   //
   // 수는 today 남은 스케줄과 같은 `weeklyBossTally` 다. 등록 밖 처치로 목록이 열둘을 넘어도 12 안에서 센다.
   // **요구 레벨 미달은 세기 전에 빠지고 마감은 끝난 쪽에 든다.** 미달은 이 캐릭터의 일이 아니고, 마감은 이번 주 일이
-  // 끝난 것이라 12마리를 추적했으면 링이 `12/12` 로 읽혀야 한다.
+  // 끝난 것이라 12마리를 추적했으면 링이 `12/12` 로 읽혀야 한다. 웹 레일이 같은 수를 쓰게 core 가 센다.
   // 링은 **주간 하나**다. 월간은 종류가 하나뿐이라 몇 개 중 몇 개가 뜻을 못 갖는다.
-  const bossRingProgress = (character: BossCharacterView): { completed: number; total: number } => {
-    const progressible = displayedBosses(character, 'weekly', mode, manualTrackedByOcid, manualCompletedByOcid).filter(
-      (boss) => !isBossBlocked(character.level ?? null, boss.bossKey, boss.difficulty),
-    )
-    const tally = weeklyBossTally(progressible, weeklyClearedCount(character, manualCompletedByOcid))
-    return { completed: tally.total - tally.remaining, total: tally.total }
-  }
+  const bossRingProgress = (character: BossCharacterView): { completed: number; total: number } =>
+    weeklyBossRingProgress(character, mode, manualTrackedByOcid, manualCompletedByOcid)
 
   const railEntries: CharacterRailEntry[] = characters.map((character) => ({
     ocid: character.ocid,

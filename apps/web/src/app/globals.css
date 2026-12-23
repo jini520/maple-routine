@@ -293,14 +293,23 @@ body {
 /*
  * 화면 아래에 붙은 판(`data-bottom-dock`, 좁은 폭 계산기의 높이 134 바닥 고정 영역)이 서 있는 동안. 문서 끝에 그 높이만큼 여백을 두어
  * footer 끝이 판에 가리지 않게 하고, 떠 있는 가방 단추를 판 위 16 으로 올린다. 가방은 판을 담은 폭 구간 상자(`<html data-frame>`) 안의
- * 것만 올린다. 화면 캔버스는 장면마다 그 상자가 있어 다른 장면의 가방이 따라 오르지 않는다.
+ * 것만 올린다. 화면 캔버스는 장면마다 그 상자가 있어 다른 장면의 가방이 따라 오르지 않는다. `저장` 하나만 둔 판(`data-bottom-dock="save"`,
+ * 좁은 폭 관리 페이지)은 높이 80 이다.
  */
 body:has([data-bottom-dock]) {
   padding-bottom: 134px;
 }
 
+body:has([data-bottom-dock='save']) {
+  padding-bottom: 80px;
+}
+
 [data-frame]:has([data-bottom-dock]) [data-inventory-toggle] {
   bottom: 150px;
+}
+
+[data-frame]:has([data-bottom-dock='save']) [data-inventory-toggle] {
+  bottom: 96px;
 }
 
 /*

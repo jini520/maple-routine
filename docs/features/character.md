@@ -48,7 +48,8 @@
 | `lib/scheduler/tracked-order.ts` | 추적 목록 저장 순서로 정렬(`orderByTracked`) |
 | `features/content-scheduler/content-completion.ts` | 진행 링이 세는 완료 판정 |
 | `components/organisms/CharacterRail/` | 초상화 레일 |
-| `components/organisms/CharacterPortrait/` | 초상화 · 링 · 곡선 글자 · 치수 표(`portrait-metrics.ts`) |
+| `components/organisms/CharacterPortrait/` | 초상화 · 링 · 곡선 글자 |
+| `packages/tokens/portrait-metrics.ts` · `portrait-arc.ts` | 초상화 치수 표와 링 · 글자 호 계산. 웹 레일도 읽는다 |
 | `components/molecules/CharacterAvatar/` | 얼굴 원과 그림이 없을 때의 실루엣, 오버 프레임 마스크 |
 | `components/atoms/DiskCachedImage/` · `hooks/useRetryAfterFailure.ts` | 넥슨 캐릭터 그림을 기기 디스크에 남겨 그리는 그림과, 못 받았을 때 다시 받는 때 |
 | `lib/face-crop.ts` | 얼굴을 자르는 좌표와 오버 프레임 마스크 치수(`OVER_FRAME`) |
@@ -122,7 +123,7 @@ today 헤더의 버튼은 지름 48 원 안에 대표 캐릭터 얼굴 한 장�
 | `rail` (68×70) | 스케줄러 레일 | 진행 링(12시에서 시작) · 얼굴 아래 호에 레벨과 이름. 누르면 캐릭터를 고른다. 얼굴 뒤 바탕색 없음 |
 | `compact` (40×40) | 보스 수익 캐릭터 아코디언 | 글자가 없고, 처치 한도만큼 나뉜 칸 링을 `ProgressRing` 으로 그린다. 얼굴 뒤 바탕색 없음 |
 
-치수는 `portrait-metrics.ts` 표 한 곳에 있다. 링이 없는 칸에는 두께 2 의 빈 링을 둔다. 그림이 없을 때 무엇을
+치수는 `packages/tokens/portrait-metrics.ts` 표 한 곳에 있다. 웹 초상화 레일도 이 표를 읽는다. 링이 없는 칸에는 두께 2 의 빈 링을 둔다. 그림이 없을 때 무엇을
 그릴지는 초상화를 쓰는 쪽이 정해 넘긴다.
 
 줄의 왼쪽 끝에 서는 얼굴은 좌우를 뒤집어 오른쪽의 이름과 금액을 보게 한다. 넥슨 그림의 캐릭터가 왼쪽을 보기
@@ -147,6 +148,7 @@ today 헤더의 버튼은 지름 48 원 안에 대표 캐릭터 얼굴 한 장�
 | `apps/web/src/components/organisms/CharacterManageModal.tsx` | 캐릭터 관리 720 × 640 창 |
 | `apps/web/src/features/session/character-manage-window.ts` · `apps/web/src/app/settings/app/character-manage-window-host.tsx` · `characters-host.tsx` | 캐릭터 관리 창이 열려 있는가, 셸이 세우는 창의 자리(로그아웃하면 닫는다), 창과 저장의 배선 |
 | `apps/web/src/components/organisms/AccountSelect.tsx` | 메이플 ID 고르기. 넥슨 계정마다 묶은 목록을 펼친다 |
+| `apps/web/src/components/organisms/CharacterRail.tsx` | 웹 초상화 레일. 앱 `rail` 규격의 칸을 웹 색으로 그린다. 좁음 · 중간 폭의 스케줄러 · 보스 관리 페이지 · 주간 보스 수입 계산기가 쓴다 |
 | `apps/web/src/components/molecules/CharacterRow.tsx` · `CharacterFace.tsx` | 캐릭터 한 줄과 오버 프레임 얼굴. 마스크 상자 밖의 그림은 잘라서 스크롤 영역을 늘리지 않는다 |
 
 상단 바의 얼굴, 설정의 `캐릭터 관리` 행, 스케줄러 · 보스 수입의 `캐릭터 선택하기` 와 `캐릭터 관리로 이동` 은 모두 보던 페이지 위에

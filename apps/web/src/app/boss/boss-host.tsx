@@ -1,10 +1,13 @@
 'use client'
 
 import { bossCardList, bossCardStatus, bossPartySize, type BossCardList } from '@maple-routine/core/features/boss-scheduler/boss-cards'
-import type { DisplayedBoss } from '@maple-routine/core/features/boss-scheduler/displayed-bosses'
+import { weeklyBossRingProgress, type DisplayedBoss } from '@maple-routine/core/features/boss-scheduler/displayed-bosses'
 import { partySizeKey, useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
 import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
 import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
+import { resolveSelectedCharacter } from '@maple-routine/core/features/character-selection/selected-character'
+import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
+import { useCharacterSelection } from '@maple-routine/core/features/character-selection/use-selection'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
@@ -22,17 +25,19 @@ import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import type { BossPartyShareColumns } from '@maple-routine/core/storage/boss-party-settings'
 import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
 import type { BossDifficulty } from '@maple-routine/core/types'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { PartySizeModal } from '../../components/organisms/PartySizeModal'
 import {
   BossSchedulerBody,
   type BossCardBodyView,
   type BossCardView,
+  type BossRailView,
   type BossSchedulerState,
 } from '../../components/templates/BossSchedulerBody'
+import { useFrame } from '../../frame/use-frame'
 import { useWebSession } from '../web-shell'
-import { BossManageHost } from './boss-manage-host'
+import { BossManageHost, BossManagePage } from './boss-manage-host'
 
 const NO_SHARES: BossPartyShareColumns = { crystalMyShare: null, crystalSharesTotal: null, splitFeePercent: null }
 
@@ -101,9 +106,15 @@ interface PartyTarget {
   readonly opened: BossDifficulty
 }
 
+/** 열린 보스 관리. 넓음 · 중간 폭은 그 캐릭터의 창이고, 좁은 폭은 본문 자리에 서는 관리 페이지다 */
+type ManageTarget = { readonly kind: 'window'; readonly ocid: string } | { readonly kind: 'page' }
+
 /**
  * 보스 스케줄러의 배선. 앱의 `BossScreen` 과 같은 쿼리와 스토어로 캐릭터마다 목록을 만들어 카드로 넘긴다. 묶음 · 필터 · 시즌 배지 · 줄의
  * 상태는 core 의 `bossCardList` · `bossCardStatus` 가 정하고 여기 남는 것은 배선뿐이다.
+ *
+ * 좁은 폭은 앱처럼 레일에서 고른 하나를 보인다. 고른 캐릭터는 앱처럼 이 페이지의 칸에 두고 페이지를 떠나면 비운다. 좁은 폭에서 연 보스 관리는
+ * 본문 자리에 서는 페이지이고, 그 레일도 같은 칸을 쓴다.
  */
 function BossSchedulerContent() {
   const faq = useFaqSheet('boss')
@@ -113,11 +124,27 @@ function BossSchedulerContent() {
   const { mode } = useTrackingModeStore()
   const gradeContext = useMvpGradeContext()
   const fetchedAt = useRealtimeFetchedAt()
-  const [managing, setManaging] = useState<string | null>(null)
+  const { selectedOcid, select } = useCharacterSelection('boss')
+  const clearSelection = useCharacterSelectionStore((state) => state.clearSelection)
+  const phone = useFrame() === 'phone'
+  const [managing, setManaging] = useState<ManageTarget | null>(null)
   const [party, setParty] = useState<PartyTarget | null>(null)
+  // 관리 페이지를 연 때의 스크롤 위치. 닫으면 그 위치에서 보인다.
+  const listScroll = useRef(0)
 
-  // 필터는 스토어가 들지만 저장하지 않는다. 페이지를 떠나면 `전체` 로 돌린다. 앱과 같다.
-  useEffect(() => () => resetPartyFilter(), [resetPartyFilter])
+  // 필터 · 고른 캐릭터는 스토어가 들지만 저장하지 않는다. 페이지를 떠나면 처음으로 돌린다. 앱과 같다.
+  useEffect(
+    () => () => {
+      clearSelection('boss')
+      resetPartyFilter()
+    },
+    [clearSelection, resetPartyFilter],
+  )
+  const closePage = useCallback(() => {
+    setManaging(null)
+    // 스케줄러를 먼저 그려야 그 높이에서 연 때의 위치로 굴릴 수 있다.
+    requestAnimationFrame(() => window.scrollTo(0, listScroll.current))
+  }, [])
   // KST 자정을 넘기면 다시 그린다. 시즌 · 주간 한도가 렌더 때의 시각으로 정해진다.
   useResetBoundaryTick()
   useScheduleSyncErrorToast(error, { onRetry: () => void refresh() })
@@ -185,6 +212,36 @@ function BossSchedulerContent() {
     }
   }
 
+  function openManage(ocid: string): void {
+    if (!phone) {
+      setManaging({ kind: 'window', ocid })
+      return
+    }
+    listScroll.current = window.scrollY
+    window.scrollTo(0, 0)
+    setManaging({ kind: 'page' })
+  }
+
+  // 링은 주간 보스 하나다. 앱 레일과 같은 core 판정으로 세어 앱 · today 와 수가 같다.
+  const rail: BossRailView | undefined = phone
+    ? {
+        entries: characters.map((character) => ({
+          key: character.ocid,
+          name: character.characterName,
+          level: character.level ?? null,
+          imageUrl: character.imageUrl ?? null,
+          unavailable: character.error?.kind === 'characterUnavailable',
+          rings: [{ label: '주간', ...weeklyBossRingProgress(character, mode, manualTrackedByOcid, manualCompletedByOcid) }],
+        })),
+        selectedKey: resolveSelectedCharacter(selectedOcid, characters)?.ocid ?? null,
+        onSelect: select,
+      }
+    : undefined
+
+  if (managing?.kind === 'page') {
+    return <BossManagePage chosen={selectedOcid} onChoose={select} onClose={closePage} />
+  }
+
   const partyKey = party === null ? null : partySizeKey(party.ocid, party.bossKey, party.difficulty)
   // 표에서 빠진 key 는 후보를 알 수 없다. 지금 난이도 하나만 그려 고르개가 사라지지 않게 한다.
   const partyDifficulties = party === null ? [] : activeDifficultiesNow(party.bossKey)
@@ -197,10 +254,11 @@ function BossSchedulerContent() {
         filter={partyFilter}
         onSelectFilter={setPartyFilter}
         state={shown}
-        onManage={setManaging}
+        rail={rail}
+        onManage={openManage}
         onEditBoss={openParty}
       />
-      {managing === null ? null : <BossManageHost ocid={managing} onClose={() => setManaging(null)} />}
+      {managing?.kind !== 'window' ? null : <BossManageHost ocid={managing.ocid} onClose={() => setManaging(null)} />}
       {party === null || partyKey === null ? null : (
         <PartySizeModal
           bossKey={party.bossKey}

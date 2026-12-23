@@ -35,7 +35,7 @@ import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
 import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import type { BossPartyShareColumns } from '@maple-routine/core/storage/boss-party-settings'
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { DropPriceButton } from '../../components/molecules/DropPriceButton'
 import { BossDropModal } from '../../components/organisms/BossDropModal'
@@ -45,7 +45,8 @@ import { PartySizeModal } from '../../components/organisms/PartySizeModal'
 import { ProfitDetailCard, ProfitRailCard, ProfitRowGrid, SectionHeader } from '../../components/organisms/ProfitCards'
 import { ProfitSummaryBar, type CrystalCountView } from '../../components/organisms/ProfitSummaryBar'
 import { BossProfitBody, type BossProfitBodyState } from '../../components/templates/BossProfitBody'
-import { BossManageHost } from '../boss/boss-manage-host'
+import { useFrame } from '../../frame/use-frame'
+import { BossManageHost, BossManagePage } from '../boss/boss-manage-host'
 import { useWebSession } from '../web-shell'
 
 const EMPTY_ROWS: readonly BossProfitRow[] = []
@@ -118,7 +119,24 @@ function BossProfitContent() {
   const effectEnabled = useDropEffectStore((store) => store.enabled)
   const setEffectEnabled = useDropEffectStore((store) => store.setEnabled)
   const [selected, setSelected] = useState<string | null>(null)
-  const [managing, setManaging] = useState<string | null>(null)
+  // 좁은 폭의 `보스 관리` 는 창이 아니라 본문 자리에 서는 관리 페이지다. 보스 스케줄러와 같은 창을 쓰기 때문이다.
+  const [managing, setManaging] = useState<{ readonly kind: 'window' | 'page'; readonly ocid: string } | null>(null)
+  const phone = useFrame() === 'phone'
+  // 관리 페이지를 연 때의 스크롤 위치. 닫으면 그 위치에서 보인다.
+  const listScroll = useRef(0)
+  const closePage = useCallback(() => {
+    setManaging(null)
+    requestAnimationFrame(() => window.scrollTo(0, listScroll.current))
+  }, [])
+  function openManage(ocid: string): void {
+    if (!phone) {
+      setManaging({ kind: 'window', ocid })
+      return
+    }
+    listScroll.current = window.scrollY
+    window.scrollTo(0, 0)
+    setManaging({ kind: 'page', ocid })
+  }
   const [partyRow, setPartyRow] = useState<BossProfitRow | null>(null)
   const [dropRow, setDropRow] = useState<BossProfitRow | null>(null)
   const [dropPriceOpen, setDropPriceOpen] = useState(false)
@@ -270,7 +288,7 @@ function BossProfitContent() {
                     group={shownCard.group}
                     facts={shownCard.facts}
                     issue={shownCard.issue}
-                    onManage={() => setManaging(shownCard.group.ocid)}
+                    onManage={() => openManage(shownCard.group.ocid)}
                   >
                     {detailSections(shownCard.group, shownCard.issue === 'unavailable')}
                   </ProfitDetailCard>
@@ -308,6 +326,10 @@ function BossProfitContent() {
   const party = partyRow === null ? null : bossRowParty(partyRow, partyPlans)
   const dropParty = dropRow === null ? null : bossRowParty(dropRow, partyPlans)
 
+  if (managing?.kind === 'page') {
+    return <BossManagePage chosen={managing.ocid} onChoose={(ocid) => setManaging({ kind: 'page', ocid })} onClose={closePage} />
+  }
+
   return (
     <>
       <BossProfitBody
@@ -327,7 +349,7 @@ function BossProfitContent() {
         }}
         state={state}
       />
-      {managing === null ? null : <BossManageHost ocid={managing} onClose={() => setManaging(null)} />}
+      {managing?.kind !== 'window' ? null : <BossManageHost ocid={managing.ocid} onClose={() => setManaging(null)} />}
       {dropRow === null || dropParty === null ? null : (
         <BossDropModal
           bossKey={dropRow.bossKey}

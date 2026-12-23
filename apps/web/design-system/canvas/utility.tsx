@@ -387,7 +387,7 @@ function CalculatorPage({
         characterCards={DEMO_CHARACTERS.map((character) => (
           <CalculatorCharacterCard
             key={character.ocid}
-            character={{ name: character.name, imageUrl: character.imageUrl }}
+            character={{ name: character.name, level: character.level, imageUrl: character.imageUrl }}
             meso={CHARACTER_TOTALS.find((total) => total.ocid === character.ocid)?.meso ?? 0}
             chosenBosses={bossesOf(character.ocid).filter((boss) => !isSeasonBoss(boss.bossKey)).length}
             selected={character.ocid === selected.ocid}

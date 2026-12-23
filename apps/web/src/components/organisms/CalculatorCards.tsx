@@ -19,6 +19,7 @@ import { CharacterFace } from '../molecules/CharacterFace'
 import { CharacterPortrait } from '../molecules/CharacterPortrait'
 import { DifficultyExpander } from '../molecules/DifficultyExpander'
 import { NumberStepper } from '../molecules/NumberStepper'
+import { CharacterRailSlot } from './CharacterRail'
 
 /** 조각 색. 테마의 주색 한 색을 다섯 단계로 옅게 한 변수다 */
 function sliceColor(step: number): string {
@@ -131,10 +132,10 @@ export function CalculatorTotalCard({
  * 계산기 왼쪽 열의 캐릭터 카드. 보스 수입 페이지의 `ProfitRailCard` 와 같은 모양으로 초상 · 이름 · 금액 · 셰브런이고, 누르면 오른쪽 보스
  * 카드가 이 캐릭터로 바뀐다. 초상의 링은 이 캐릭터가 고른 주간 보스 수를 12 칸에 채운다. 카드 버튼은 카드 전체를 덮는 뒤 층이다.
  *
- * 중간 · 좁은 폭에서는 옆으로 미는 초상화 레일의 폭 76 칸으로 초상과 이름만 그린다. 왼쪽 열을 두지 않아 카드 목록을 놓을 곳이 없다. 고른
- * 캐릭터의 금액은 보스 카드(중간)와 바닥 고정 영역(좁음)에 있다.
+ * 중간 · 좁은 폭에서는 옆으로 미는 초상화 레일의 칸이다. 앱 계산기 레일처럼 진행 링 없이 얼굴과 둥근 레벨 · 이름만 그린다. 왼쪽 열을 두지
+ * 않아 카드 목록을 놓을 곳이 없다. 고른 캐릭터의 금액은 보스 카드(중간)와 바닥 고정 영역(좁음)에 있다.
  *
- * @example <CalculatorCharacterCard character={{ name, imageUrl }} meso={total.meso} chosenBosses={board.countedBossesOf(ocid)} selected onSelect={select} />
+ * @example <CalculatorCharacterCard character={{ name, level, imageUrl }} meso={total.meso} chosenBosses={board.countedBossesOf(ocid)} selected onSelect={select} />
  */
 export function CalculatorCharacterCard({
   character,
@@ -143,7 +144,7 @@ export function CalculatorCharacterCard({
   selected,
   onSelect,
 }: {
-  readonly character: { readonly name: string; readonly imageUrl: string | null }
+  readonly character: { readonly name: string; readonly level: number | null; readonly imageUrl: string | null }
   /** 이 캐릭터의 주간 수입 */
   readonly meso: number
   /** 12개 한도에 세는 고른 보스 수. 시즌 보스는 세지 않는다 */
@@ -151,7 +152,15 @@ export function CalculatorCharacterCard({
   readonly selected: boolean
   readonly onSelect: () => void
 }) {
-  const rail = useFrame() !== 'wide'
+  if (useFrame() !== 'wide') {
+    return (
+      <CharacterRailSlot
+        entry={{ key: character.name, name: character.name, level: character.level, imageUrl: character.imageUrl, rings: [] }}
+        selected={selected}
+        onSelect={onSelect}
+      />
+    )
+  }
   const button = (
     <button
       type="button"
@@ -172,19 +181,6 @@ export function CalculatorCharacterCard({
       />
     </span>
   )
-  if (rail) {
-    return (
-      <li
-        className={`relative flex w-[76px] shrink-0 flex-col items-center gap-1.5 rounded-[14px] px-1 pt-2.5 pb-2 ${selected ? 'bg-accent-soft' : 'bg-panel hover:bg-hover'}`}
-      >
-        {button}
-        {portrait}
-        <span className={`pointer-events-none relative w-full truncate text-center text-xs font-bold ${selected ? 'text-accent-ink' : 'text-text'}`}>
-          {character.name}
-        </span>
-      </li>
-    )
-  }
   return (
     <li className={`relative flex items-center gap-2.5 rounded-[16px] px-[13px] py-3 ${selected ? 'bg-accent-soft' : 'bg-panel'} ${selected ? '' : 'hover:bg-hover'}`}>
       {button}

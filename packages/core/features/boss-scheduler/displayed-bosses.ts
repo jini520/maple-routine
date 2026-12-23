@@ -25,6 +25,7 @@ import { getCurrentBossProfitPeriod } from '../../lib/boss/boss-profit-period'
 import { isBossActiveIn } from '../../lib/boss/bosses'
 import { mergeManualBossList } from '../../lib/boss/manual-boss-merge'
 import { applyManualCompletions } from '../../lib/boss/manual-completion'
+import { isBossBlocked } from '../../lib/scheduler/required-level'
 import { isChallengersWorld } from '../../lib/world/worlds'
 import type { BossContent, BossCycle } from '../../types'
 import type { ManualTrackedBossItem, ManualTrackedItem } from '../../types/scheduler'
@@ -176,6 +177,25 @@ export function weeklyBossTally(bosses: readonly DisplayedBoss[], clearedCount: 
     remaining: Math.min(candidates, slotsLeft) + season.filter((boss) => !boss.isComplete).length,
     total: Math.min(limited.length, WEEKLY_BOSS_CLEAR_LIMIT) + season.length,
   }
+}
+
+/**
+ * 초상화 레일 링의 주간 보스 진행. 요구 레벨 미달을 뺀 주간 표시 목록을 `weeklyBossTally` 로 세어, 잡은 수와 센 수로 준다. 앱과 웹 보스
+ * 스케줄러의 레일이 같은 수를 쓴다. 링은 끝난 것이 차므로 12 마리를 센 주에 모두 잡으면 `12/12` 다.
+ *
+ * @example weeklyBossRingProgress(character, mode, manualTrackedByOcid, manualCompletedByOcid)
+ */
+export function weeklyBossRingProgress(
+  character: BossCharacterView,
+  mode: TrackingMode,
+  manualTrackedByOcid: Record<string, ManualTrackedItem[]> | null,
+  manualCompletedByOcid?: Record<string, readonly string[]> | null,
+): { readonly completed: number; readonly total: number } {
+  const progressible = displayedBosses(character, 'weekly', mode, manualTrackedByOcid, manualCompletedByOcid).filter(
+    (boss) => !isBossBlocked(character.level ?? null, boss.bossKey, boss.difficulty),
+  )
+  const tally = weeklyBossTally(progressible, weeklyClearedCount(character, manualCompletedByOcid))
+  return { completed: tally.total - tally.remaining, total: tally.total }
 }
 
 /**

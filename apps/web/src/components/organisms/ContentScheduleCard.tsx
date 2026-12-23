@@ -1,4 +1,4 @@
-import { contentTileArtOf } from '@maple-routine/core/features/content-scheduler/content-art'
+import { contentArtOf, contentTileArtOf } from '@maple-routine/core/features/content-scheduler/content-art'
 import { dailyContentCompletion, weeklyContentCompletion } from '@maple-routine/core/features/content-scheduler/content-completion'
 import type { ScheduledContent } from '@maple-routine/core/features/content-scheduler/content-groups'
 import type { ContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
@@ -9,10 +9,11 @@ import {
   type ContentBadge,
 } from '@maple-routine/core/features/content-scheduler/content-status'
 import { contentTileNameOf } from '@maple-routine/core/features/content-scheduler/content-tile-name'
+import { GUILD_UNDERGROUND_WATERWAY_KEY } from '@maple-routine/core/lib/scheduler/content-kinds'
 import type { ReactNode } from 'react'
 
 import { imageSrc } from '../../lib/image-ref'
-import { ScheduleTile, TileNameLine, TileNumber, TileWord } from '../molecules/ScheduleTile'
+import { ScheduleTile, TileNameLine, TileNumber, TileWord, useScheduleRows } from '../molecules/ScheduleTile'
 import { TileGroup, TileGroups, type CharacterCardHeadView } from './ScheduleCard'
 
 /** 퀘스트 상태(`완료` · `진행 중` · `시작 안함`). 타일은 이 글자를 쓰지 않고, 완료만 `CLEAR` 로 보인다 */
@@ -38,12 +39,20 @@ function ContentTile({ item, list }: { readonly item: ScheduledContent; readonly
       : weeklyContentStatus(item.content, list.characterLevel, item.content.contentKey !== null && list.closedKeys.has(item.content.contentKey))
   const completed = (item.section === 'daily' ? dailyContentCompletion(item.content) : weeklyContentCompletion(item.content)) === 'complete'
   const { complete, meta } = tileStateOf(status.badge, completed)
-  const art = status.illustrated ? contentTileArtOf(item.content.contentKey) : null
+  // 줄은 관리 창 줄과 같은 카드 그림이다. 타일 그림은 타일 모양으로 자른 것이라 넓은 줄에 맞지 않는다.
+  const rows = useScheduleRows()
+  const art = status.illustrated ? (rows ? contentArtOf(item.content.contentKey) : contentTileArtOf(item.content.contentKey)) : null
   const { region, title } = contentTileNameOf(item.content.contentKey, status.name)
   const icon =
     art?.iconUrl == null ? null : <img src={imageSrc(art.iconUrl)} alt="" aria-hidden="true" className="size-4 shrink-0 rounded-[3.2px] object-contain" />
   return (
-    <ScheduleTile art={art === null ? null : { image: art.source, crop: art.crop }} complete={complete} meta={meta}>
+    <ScheduleTile
+      art={art === null ? null : { image: art.source, crop: art.crop }}
+      complete={complete}
+      // 지하 수로는 점수에 상한이 없어 다 했다는 뜻의 `CLEAR` 를 달지 않는다. 그 주에 참여했으면 완료로 세어 흐리기만 한다.
+      mark={item.content.contentKey !== GUILD_UNDERGROUND_WATERWAY_KEY}
+      meta={meta}
+    >
       {region === null ? (
         <TileNameLine lead={icon}>{title}</TileNameLine>
       ) : (
