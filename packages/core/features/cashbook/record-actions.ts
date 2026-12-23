@@ -18,6 +18,7 @@ import {
   recordSpend,
   removeRecord,
   type IncomeDraft,
+  type IncomeSheetState,
   type ManualDayRecord,
   type SpendDraft,
   type SpendSheetState,
@@ -49,8 +50,8 @@ function failureMessageOf(entry: ManualDayRecord, error: unknown, blocked: strin
 }
 
 /** 새 수입 하나 */
-export function saveIncomeRecord(draft: IncomeDraft): Promise<void> {
-  return withErrorToast(() => recordIncome(draft, new Date()), () => '수입을 적지 못했습니다')
+export function saveIncomeRecord(draft: IncomeDraft, sheet: IncomeSheetState = {}): Promise<void> {
+  return withErrorToast(() => recordIncome(draft, new Date(), sheet), () => '수입을 적지 못했습니다')
 }
 
 /** 새 수입 여럿. 사냥 전리품 판매가 아이템마다 한 줄씩 적는다 */

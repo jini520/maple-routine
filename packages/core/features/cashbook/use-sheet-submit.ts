@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { IncomeDraft } from './records'
+import type { IncomeDraft, IncomeSheetState } from './records'
 
 /**
  * 저장·삭제의 **공통 계약**. 셋이 같은 말을 하므로 한 자리에 둔다.
@@ -10,14 +10,14 @@ import type { IncomeDraft } from './records'
  * 행이 둘이 된다.
  */
 export function useSheetSubmit(props: {
-  onSave: (draft: IncomeDraft) => void | Promise<void>
+  onSave: (draft: IncomeDraft, sheet?: IncomeSheetState) => void | Promise<void>
   /** 여러 건을 한 번에. 사냥 전리품 판매가 아이템마다 한 줄씩 적는다. */
   onSaveMany?: (drafts: readonly IncomeDraft[]) => void | Promise<void>
   onDelete?: () => void | Promise<void>
   onClose: () => void
 }): {
   saving: boolean
-  submit: (draft: IncomeDraft) => Promise<void>
+  submit: (...args: [draft: IncomeDraft, sheet?: IncomeSheetState]) => Promise<void>
   submitMany: (drafts: readonly IncomeDraft[]) => Promise<void>
   remove: () => Promise<void>
 } {
@@ -35,8 +35,8 @@ export function useSheetSubmit(props: {
     props.onClose()
   }
 
-  function submit(draft: IncomeDraft): Promise<void> {
-    return run(() => props.onSave(draft))
+  function submit(...args: [draft: IncomeDraft, sheet?: IncomeSheetState]): Promise<void> {
+    return run(() => props.onSave(...args))
   }
 
   function submitMany(drafts: readonly IncomeDraft[]): Promise<void> {

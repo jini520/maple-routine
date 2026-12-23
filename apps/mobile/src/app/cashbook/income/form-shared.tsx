@@ -9,7 +9,7 @@ import { Pressable } from 'react-native'
 
 import { Text } from '../../../components/atoms'
 import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
-import type { IncomeDraft } from '@maple-routine/core/features/cashbook/records'
+import type { IncomeDraft, IncomeSheetState } from '@maple-routine/core/features/cashbook/records'
 import type { IncomeRecord } from '@maple-routine/core/storage/income'
 
 export type { IncomeDraft }
@@ -42,8 +42,8 @@ export interface IncomeFormProps {
   /** 있으면 **수정 모드**다. */
   editing?: IncomeRecord
   onDelete?: () => void | Promise<void>
-  /** 던지면 **안 닫는다**. 친 것을 잃지 않는다. */
-  onSave: (draft: IncomeDraft) => void | Promise<void>
+  /** 던지면 **안 닫는다**. 친 것을 잃지 않는다. 사냥 계산기 · 핸즈는 친 메소 획득량에 할 일을 둘째로 넘긴다. */
+  onSave: (draft: IncomeDraft, sheet?: IncomeSheetState) => void | Promise<void>
   onClose: () => void
 }
 
