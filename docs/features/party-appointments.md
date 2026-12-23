@@ -41,7 +41,7 @@ core 소스(`packages/core/`)
 | 파일 | 하는 일 |
 |---|---|
 | `app/party-appointments/AppointmentsScreen.tsx` | 세그먼트 · 주 이동 줄 · 보기 고르기 · 막대에서 카드로 스크롤 · ＋ |
-| `app/party-appointments/PartyTimeFab.tsx` · `PartyTimeScreen.tsx` | ＋ 위의 버튼과 시간 미정 수 배지 · `파티 시간 정하기` 화면 |
+| `app/party-appointments/PartyTimeFab.tsx` · `PartyTimeScreen.tsx` · `PartyTimeRow.tsx` | ＋ 위의 버튼과 시간 미정 수 배지 · `파티 시간 정하기` 화면 · 그 화면과 today 위젯이 함께 쓰는 파티 줄 |
 | `app/party-appointments/ScheduleTimeline.tsx` · `AppointmentAgenda.tsx` | 목록 보기의 시간표 카드 · 요일별 목록 |
 | `app/party-appointments/AppointmentBoard.tsx` · `board-metrics.ts` | 보드 보기의 요일 일곱 열 · 열 폭 |
 | `app/party-appointments/OccurrenceCard.tsx` · `OccurrenceExtras.tsx` | 두 보기와 today 위젯이 함께 쓰는 회차 카드 · 시각 줄 · 알림 · 반복 · 메모 줄 |
