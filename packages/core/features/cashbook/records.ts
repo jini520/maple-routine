@@ -228,12 +228,12 @@ export function nextTypedMesoRates(draft: IncomeDraft, sheet: IncomeSheetState, 
   return Object.fromEntries(Object.entries(current).filter(([each]) => each !== ocid))
 }
 
-/** 레벨 기억 옮기기. 기록 저장의 곁가지라 실패해도 저장을 실패로 돌리지 않는다. */
+/** 기록을 저장한 뒤 기억(강화 레벨 · 마지막 입력 · 폼의 체크 · 친 메소 획득량)을 적는 함수. 저장의 곁가지라 실패해도 저장을 실패로 돌리지 않는다. */
 async function quietly(task: () => Promise<void>): Promise<void> {
   try {
     await task()
   } catch {
-    // 기억이 안 옮겨지면 다음 폼의 강화 전 칸을 사용자가 고친다.
+    // 못 적은 기억은 다음 폼에서 사용자가 고친다. 저장을 실패로 돌리면 이미 적은 기록을 다시 저장해 기록이 둘이 된다.
   }
 }
 
