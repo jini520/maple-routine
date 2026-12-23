@@ -50,7 +50,14 @@ describe('좁음 · 중간 폭', () => {
         onOpenRecords={noop}
         onSave={noop}
         characterCards={['아델', '청묘'].map((name, index) => (
-          <CalculatorCharacterCard key={name} character={{ name, imageUrl: null }} meso={12 * 억} chosenBosses={3} selected={index === 0} onSelect={noop} />
+          <CalculatorCharacterCard
+            key={name}
+            character={{ name, level: 298 - index, imageUrl: null }}
+            meso={12 * 억}
+            chosenBosses={3}
+            selected={index === 0}
+            onSelect={noop}
+          />
         ))}
         bossCard={
           <CalculatorBossCard
@@ -115,13 +122,17 @@ describe('좁음 · 중간 폭', () => {
     expect(items()).toEqual(['스케줄러 데이터 가져오기'])
   })
 
-  it.each(['phone', 'mid'] as const)('%s 폭에서 캐릭터 카드 목록 대신 옆으로 미는 초상화 레일이 서고, 고른 캐릭터의 칸만 눌린 칸이다', (frame) => {
+  it.each(['phone', 'mid'] as const)('%s 폭에서 캐릭터 카드 목록 대신 옆으로 미는 앱 레일이 서고, 고른 칸만 눌리며 나머지 칸은 흐리다', (frame) => {
     page(frame)
 
     expect(characterList()?.className.split(' ')).toContain('overflow-x-auto')
     const cells = [...(characterList()?.querySelectorAll('button[aria-pressed]') ?? [])]
     expect(cells.map((cell) => cell.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
-    // 레일 칸은 초상과 이름만이다. 금액은 바닥 고정 영역 · 보스 카드가 고른 캐릭터의 것만 보인다.
+    expect(cells.map((cell) => cell.closest('li')?.style.opacity)).toEqual(['1', '0.3'])
+    // 앱 계산기 레일처럼 진행 링이 없고 둥근 글자에 레벨과 이름이 선다. 금액은 바닥 고정 영역 · 보스 카드가 고른 캐릭터의 것만 보인다.
+    expect(characterList()?.querySelectorAll('[data-ring="empty"]')).toHaveLength(2)
+    expect(characterList()?.querySelectorAll('[data-ring="track"]')).toHaveLength(0)
+    expect(cells[0].getAttribute('aria-label')).toBe('Lv.298 아델')
     expect(characterList()?.textContent).not.toContain('12억')
   })
 })

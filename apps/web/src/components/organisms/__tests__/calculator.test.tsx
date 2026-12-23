@@ -75,7 +75,7 @@ describe('제목 줄', () => {
 describe('캐릭터 카드', () => {
   function card(selected: boolean, chosenBosses = 3): string {
     return html(
-      <CalculatorCharacterCard character={{ name: '아델', imageUrl: null }} meso={1_000_000_000} chosenBosses={chosenBosses} selected={selected} onSelect={noop} />,
+      <CalculatorCharacterCard character={{ name: '아델', level: 298, imageUrl: null }} meso={1_000_000_000} chosenBosses={chosenBosses} selected={selected} onSelect={noop} />,
     )
   }
 
