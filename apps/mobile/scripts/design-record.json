@@ -337,7 +337,7 @@
     },
     "organisms/WidgetSelect": {
       "part": "WidgetSelect",
-      "hash": "de8757740991eaae"
+      "hash": "65d351b159732fbd"
     },
     "templates/EntryScroll": {
       "part": "EntryScroll",
@@ -358,7 +358,7 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "d92699536f0d7ea7"
+      "hash": "35fa734c4463fe64"
     },
     "App/today": {
       "hash": "c5476f45a68110fb"
