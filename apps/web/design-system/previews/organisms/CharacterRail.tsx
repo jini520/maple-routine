@@ -20,7 +20,7 @@ export const cards = {
   CharacterRailSlot: {
     height: 110,
     render: () => (
-      <div className="flex items-center gap-4 rounded-[24px] bg-bg p-4">
+      <ul className="flex items-center gap-4 rounded-[24px] bg-bg p-4">
         <CharacterRailSlot
           entry={{ key: ADELE.ocid, name: ADELE.name, level: ADELE.level, imageUrl: ADELE.imageUrl, rings: [{ label: '주간', completed: 7, total: 12 }] }}
           selected
@@ -38,7 +38,7 @@ export const cards = {
           selected={false}
           onSelect={noop}
         />
-      </div>
+      </ul>
     ),
   },
   CharacterRailList: {
