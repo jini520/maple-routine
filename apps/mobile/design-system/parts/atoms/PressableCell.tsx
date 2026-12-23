@@ -10,9 +10,13 @@ import { Pressable } from '../../native'
 
 type CellPress = () => void
 
+// 캔버스는 React 18 로 그려 함수 부품에 단 `ref` 를 넘기지 않는다. 브라우저 판은 `ref` 를 받지 않는다.
+type BrowserCellProps = Omit<PressableCellProps, 'ref'>
+type BrowserButtonProps = Omit<CellButtonProps, 'ref'>
+
 const CellPressContext = createContext<{ current: CellPress | null } | null>(null)
 
-export function PressableCell({ onPress, children, ref: _ref, ...rest }: PressableCellProps): React.JSX.Element {
+export function PressableCell({ onPress, children, ...rest }: BrowserCellProps): React.JSX.Element {
   const registered = useRef<CellPress | null>(null)
   return (
     <CellPressContext.Provider value={registered}>
@@ -23,7 +27,7 @@ export function PressableCell({ onPress, children, ref: _ref, ...rest }: Pressab
   )
 }
 
-export function CellButton({ onPress, ref: _ref, ...rest }: CellButtonProps): React.JSX.Element {
+export function CellButton({ onPress, ...rest }: BrowserButtonProps): React.JSX.Element {
   const cell = useContext(CellPressContext)
   const blocked = rest.disabled === true || onPress === undefined
   useEffect(() => {
