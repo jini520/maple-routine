@@ -52,7 +52,7 @@ export function AccountRow(props: AccountRowProps): React.JSX.Element {
         size={FACE_AVATAR_SIZE}
         className="shrink-0"
         fallback={
-          <UnknownCharacterFace testID={`account-select-face-fallback-${accountId}`} size={FACE_AVATAR_SIZE} />
+          <UnknownCharacterFace testID={`account-select-face-fallback-${accountId}`} size={FACE_AVATAR_SIZE} mirrored />
         }
       />
 

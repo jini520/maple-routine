@@ -33,7 +33,7 @@ export function CharacterRow(props: CharacterRowProps): React.JSX.Element {
         size={FACE_AVATAR_SIZE}
         unavailable={props.unavailable}
         className="shrink-0"
-        fallback={<UnknownCharacterFace testID="character-row-face-fallback" size={FACE_AVATAR_SIZE} />}
+        fallback={<UnknownCharacterFace testID="character-row-face-fallback" size={FACE_AVATAR_SIZE} mirrored />}
       />
       <View className="min-w-0 flex-1 gap-0.5">
         <View className="flex-row items-center gap-1">

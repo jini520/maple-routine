@@ -109,6 +109,7 @@ export function UnavailableFaceMark(props: { size: number }): React.JSX.Element 
 /** 그림을 모르는 캐릭터의 얼굴. 테마와 관계없는 남색 그라디언트 원에 흰 실루엣이다 */
 export function UnknownCharacterFace(props: UnknownCharacterFaceProps): React.JSX.Element {
   const scale = props.size / SILHOUETTE_CROP.size
+  const centerX = props.mirrored === true ? SILHOUETTE_SIZE - SILHOUETTE_CROP.centerX : SILHOUETTE_CROP.centerX
   const silhouette = unknownCharacterAsset()
   return (
     <View testID={props.testID} className="h-full w-full" style={{ backgroundImage: `linear-gradient(to bottom right, ${BACKDROP_GRADIENT.join(', ')})` }}>
@@ -121,8 +122,9 @@ export function UnknownCharacterFace(props: UnknownCharacterFaceProps): React.JS
             width: SILHOUETTE_SIZE * scale,
             height: SILHOUETTE_SIZE * scale,
             maxWidth: 'none',
-            left: props.size / 2 - SILHOUETTE_CROP.centerX * scale,
+            left: props.size / 2 - centerX * scale,
             top: props.size / 2 - SILHOUETTE_CROP.centerY * scale,
+            transform: props.mirrored === true ? 'scaleX(-1)' : undefined,
           }}
         />
       )}

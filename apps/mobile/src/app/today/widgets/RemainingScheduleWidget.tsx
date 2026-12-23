@@ -132,7 +132,7 @@ function Portrait(props: { row: ScheduleRowView }): React.JSX.Element {
       fallback={
         // `CharacterRow` 와 같은 폴백. 이름 첫 글자는 이 캐릭터의 얼굴처럼 보여 못 가져왔다는 것을
         // 말하지 못한다.
-        <UnknownCharacterFace testID="schedule-face-fallback" size={PORTRAIT_PX} />
+        <UnknownCharacterFace testID="schedule-face-fallback" size={PORTRAIT_PX} mirrored />
       }
     />
   )

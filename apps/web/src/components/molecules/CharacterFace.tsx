@@ -28,9 +28,22 @@ function imageStyle(crop: CropStyle, blurred: boolean, size: number): CSSPropert
 }
 
 /** 원 안의 덮개. 그림을 모르면 실루엣, 조회할 수 없으면 경고 표시다 */
-function InnerCover({ imageUrl, unavailable, size }: { readonly imageUrl: string | null; readonly unavailable: boolean; readonly size: number }) {
+function InnerCover({
+  imageUrl,
+  unavailable,
+  size,
+  mirrored,
+}: {
+  readonly imageUrl: string | null
+  readonly unavailable: boolean
+  readonly size: number
+  /** 실루엣만 뒤집는다. 원본이 넥슨 그림처럼 왼쪽을 본다 */
+  readonly mirrored: boolean
+}) {
   const silhouette = unknownCharacterAsset()
   const scale = size / SILHOUETTE.crop
+  // 뒤집기는 요소의 중심을 축으로 돌아 원본 x 가 `180 - x` 로 간다.
+  const centerX = mirrored ? SILHOUETTE.size - SILHOUETTE.centerX : SILHOUETTE.centerX
   return (
     <>
       {imageUrl === null ? (
@@ -45,8 +58,9 @@ function InnerCover({ imageUrl, unavailable, size }: { readonly imageUrl: string
                 maxWidth: 'none',
                 width: SILHOUETTE.size * scale,
                 height: SILHOUETTE.size * scale,
-                left: size / 2 - SILHOUETTE.centerX * scale,
+                left: size / 2 - centerX * scale,
                 top: size / 2 - SILHOUETTE.centerY * scale,
+                transform: mirrored ? 'scaleX(-1)' : undefined,
               }}
             />
           )}
@@ -107,7 +121,7 @@ export function CharacterFace({
         </span>
         {unavailable ? (
           <span className="absolute inset-0 overflow-hidden rounded-full">
-            <InnerCover imageUrl={imageUrl} unavailable size={size} />
+            <InnerCover imageUrl={imageUrl} unavailable size={size} mirrored={mirrored} />
           </span>
         ) : null}
       </span>
@@ -119,7 +133,7 @@ export function CharacterFace({
       {imageUrl === null ? null : (
         <img src={imageUrl} alt={name} style={imageStyle(faceCropStyle(size, 1, mirrored), unavailable, size)} />
       )}
-      <InnerCover imageUrl={imageUrl} unavailable={unavailable} size={size} />
+      <InnerCover imageUrl={imageUrl} unavailable={unavailable} size={size} mirrored={mirrored} />
     </span>
   )
 }

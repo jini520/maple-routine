@@ -155,7 +155,7 @@ function RankRow(props: {
           name={props.character.name}
           size={FACE_PX}
           className="shrink-0"
-          fallback={<UnknownCharacterFace size={FACE_PX} />}
+          fallback={<UnknownCharacterFace size={FACE_PX} mirrored />}
         />
         <Text testID="weekly-income-rank-name" numberOfLines={1} className="min-w-0 flex-1 text-xs font-semibold text-text">
           {props.character.name}
