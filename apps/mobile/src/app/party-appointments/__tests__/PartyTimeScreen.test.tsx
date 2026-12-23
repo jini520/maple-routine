@@ -26,7 +26,7 @@ jest.mock('@maple-routine/core/features/boss-scheduler/use-boss-schedule', () =>
   }),
 }))
 // 시트 안은 `AppointmentSheet.test.tsx` 가 본다. 여기서는 누른 파티를 들고 열리는가만 본다.
-const mockSheet = jest.fn((_props: unknown) => null)
+const mockSheet = jest.fn<null, [unknown]>(() => null)
 jest.mock('../AppointmentSheet', () => ({ AppointmentSheet: (props: unknown) => mockSheet(props) }))
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 let mockParams: { weekStart: string } | undefined

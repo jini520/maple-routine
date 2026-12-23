@@ -13,7 +13,7 @@ import type { PartyAppointment } from '@maple-routine/core/types/party-appointme
 import { act, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
-const mockSave = jest.fn(async (_book: unknown) => undefined)
+const mockSave = jest.fn<Promise<void>, [unknown]>(async () => undefined)
 jest.mock('@maple-routine/core/features/party-appointments/query', () => ({ savePartySchedule: (book: unknown) => mockSave(book) }))
 
 import { PartyTimeButton } from '../../molecules/PartyTimeButton'
