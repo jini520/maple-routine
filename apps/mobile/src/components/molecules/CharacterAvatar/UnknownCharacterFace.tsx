@@ -13,11 +13,15 @@ import { BACKDROP_GRADIENT, SILHOUETTE_CROP, SILHOUETTE_SIZE } from './avatar-me
 export interface UnknownCharacterFaceProps {
   /** 원의 지름(px). `CharacterAvatar` 에 준 값과 같아야 한다. */
   readonly size: number
+  /** 실루엣을 좌우로 뒤집는다. 원본이 넥슨 그림처럼 왼쪽을 봐서 `CharacterAvatar` 에 준 값과 같아야 방향이 맞는다. 바탕은 안 뒤집는다. */
+  readonly mirrored?: boolean
   readonly testID?: string
 }
 
 export function UnknownCharacterFace(props: UnknownCharacterFaceProps): React.JSX.Element {
   const scale = props.size / SILHOUETTE_CROP.size
+  // 뒤집기는 요소의 중심을 축으로 돌아 원본 x 가 `180 - x` 로 간다.
+  const centerX = props.mirrored === true ? SILHOUETTE_SIZE - SILHOUETTE_CROP.centerX : SILHOUETTE_CROP.centerX
   return (
     <LinearGradient
       testID={props.testID}
@@ -32,8 +36,9 @@ export function UnknownCharacterFace(props: UnknownCharacterFaceProps): React.JS
           position: 'absolute',
           width: SILHOUETTE_SIZE * scale,
           height: SILHOUETTE_SIZE * scale,
-          left: props.size / 2 - SILHOUETTE_CROP.centerX * scale,
+          left: props.size / 2 - centerX * scale,
           top: props.size / 2 - SILHOUETTE_CROP.centerY * scale,
+          transform: props.mirrored === true ? [{ scaleX: -1 }] : undefined,
         }}
       />
     </LinearGradient>
