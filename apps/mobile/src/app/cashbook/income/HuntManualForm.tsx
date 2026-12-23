@@ -16,6 +16,7 @@ import { Image, View } from 'react-native'
 import { Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
 import { mesoBoostIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
+import { SOJAE_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { FeeRow } from '../../../components/organisms/FeeRow/FeeRow'
 import { characterDecorOf, requiredCharacterOptions } from '../character-options'
 import { AmountInput, FIELD_CELL_CLASS, FieldCard, FieldRow, QuantityStepper, SelectRow } from '../sheet-fields'
@@ -84,7 +85,7 @@ export function HuntManualForm(
             <QuantityStepper
               testID="income-sheet-sojae"
               label="소재"
-              context="하나가 30분"
+              chips={SOJAE_QUICK_ADDS}
               value={sojaeText}
               pristine={sojaePristine}
               onChange={setSojaeText}

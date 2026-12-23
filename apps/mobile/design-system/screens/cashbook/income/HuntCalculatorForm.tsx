@@ -22,6 +22,7 @@ import {
   huntTotalOf,
   killedMobsOf,
 } from '@maple-routine/core/lib/cashbook/hunting-meso'
+import { SOJAE_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { mesoTextOf, mesoValueOf, optionalMesoTextOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 
 import { characterDecorOf, requiredCharacterOptions } from '../../../../src/app/cashbook/character-options'
@@ -175,7 +176,7 @@ export function HuntCalculatorForm(props: IncomeFormProps & { readonly mesoRate:
             )}
           </View>
           <View className="flex-row items-center">
-            <QuantityStepper testID="income-sheet-sojae" label="소재" context="하나가 30분" value={sojae.text} pristine={sojae.pristine} onChange={sojae.set} />
+            <QuantityStepper testID="income-sheet-sojae" label="소재" chips={SOJAE_QUICK_ADDS} value={sojae.text} pristine={sojae.pristine} onChange={sojae.set} />
             <Text className="ml-2 shrink-0 text-xs text-text-muted">소재</Text>
           </View>
         </View>
