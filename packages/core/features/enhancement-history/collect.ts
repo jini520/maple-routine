@@ -6,6 +6,9 @@
  * 창 채우기와 다른 점이 하나 있다. 창은 캐릭터 × 날짜가 작업이고 여기는 **종류 × 날짜**다.
  * 하루가 1000줄을 넘기면 커서로 콜이 더 나가는데, 콜을 세면 분모가 도는 중에 늘어난다. 커서는
  * 작업 **안쪽** 일이라 밖에서는 1이다.
+ *
+ * 서버의 기록을 일부만 받은 기기는 받은 주의 날만 받는다. 받지 않은 주에 쓰면 그 주에 이 기기가 받은 날만 남아 합계가 모자라 보이고,
+ * 다른 기기가 이미 받은 날을 넥슨에서 다시 받는다.
  */
 import { currentCredentials } from '../auth/current-credential'
 import { fillLegacyAccountIds } from '../auth/legacy-account-ids'
@@ -26,6 +29,7 @@ import { saveEventWorldNames } from './event-world-names'
 import { eventWorldCharacterNames } from '../../lib/enhancement/world'
 import { createOwnerResolver, type LineOwner, type OwnerResult } from './owners'
 import { SOUL_POTENTIAL_FROM } from '../../lib/enhancement/cost'
+import { isDateReceived, weeksBetween, type RecordScope } from '../../lib/record-scope'
 import { getCurrentKstDateKey } from '../../lib/scheduler/reset-clock'
 import { batchRecordWrites } from '../../storage/record-revision-batch'
 import { queryClient } from '../query/client'
@@ -33,9 +37,11 @@ import { queryKeys } from '../query/keys'
 import { mapWithLimit } from '../schedule-window/gate'
 import { dataStartFloorDateKey, historyFloorDateKey } from '../cashbook/range'
 import { getDataStartDate } from '../../storage/data-start-date'
+import { getServerSyncScope } from '../../storage/server-sync-scope'
 import { loadRecomputeProgress, saveRecomputeProgress } from '../../storage/enhancement-recomputes'
 import { RECOMPUTE_REQUESTS, type RecomputeRequest } from '../../lib/enhancement/recompute-requests'
 import { recomputeDatesOf } from './recompute'
+import { tryFillRecords } from '../server-sync/fill'
 import { settlingYesterdayOf } from '../settlement/store'
 
 /** 네 종류. 순서가 진행 표시에 보이지 않으므로 아무래도 된다. */
@@ -115,9 +121,19 @@ async function planRound(
 ): Promise<{ jobs: EnhancementHistoryJob[]; chunks: RecomputeChunk[]; hasPast: boolean }> {
   // 기록 시작일 앞의 날은 부르지 않는다. 시작일을 못 읽으면 18개월 하한까지 부른다.
   const floor = dataStartFloorDateKey(todayDateKey, await getDataStartDate().catch(() => null))
-  const days = scope === 'range' ? dateKeys.filter((dateKey) => dateKey >= floor && dateKey <= todayDateKey) : []
-  const chunks = scope === 'range' ? await recomputeChunks(nexonAccountId, floor, todayDateKey, recomputeDays) : []
-  const refetches = scope === 'refetch' ? await refetchesOf(nexonAccountId, floor, todayDateKey, recomputeDays) : []
+  const received = await getServerSyncScope()
+  const days =
+    scope === 'range'
+      ? dateKeys.filter((dateKey) => dateKey >= floor && dateKey <= todayDateKey && isDateReceived(received, dateKey))
+      : []
+  // 받지 않은 주가 든 요청은 이번 회차에서 뺀다. 진행을 앞에서부터 적어, 받은 날만 돌면 건너뛴 날이 옛 계산으로 남는다.
+  const chunks =
+    scope === 'range'
+      ? (await recomputeChunks(nexonAccountId, floor, todayDateKey, recomputeDays)).filter(({ dates }) =>
+          dates.every((dateKey) => isDateReceived(received, dateKey)),
+        )
+      : []
+  const refetches = scope === 'refetch' ? await refetchesOf(nexonAccountId, floor, todayDateKey, recomputeDays, received) : []
   if (days.length === 0 && chunks.length === 0 && refetches.length === 0) return { jobs: [], chunks, hasPast: false }
 
   await fillLegacyAccountIds()
@@ -159,14 +175,18 @@ async function planRound(
  * 없어 지운다.
  *
  * @param floor 받는 가장 이른 날. 기록 시작일과 18개월 하한 가운데 늦은 날이다
+ * @param received 서버에서 받은 기록의 범위
  */
 async function refetchesOf(
   nexonAccountId: string,
   floor: string,
   todayDateKey: string,
   recomputeDays: number | null,
+  received: RecordScope | null,
 ): Promise<{ kind: EnhancementKind; dateKey: string }[]> {
-  const kept = (await keptRefetches(nexonAccountId, todayDateKey)).filter((one) => one.dateKey >= floor)
+  const kept = (await keptRefetches(nexonAccountId, todayDateKey)).filter(
+    (one) => one.dateKey >= floor && isDateReceived(received, one.dateKey),
+  )
   if (recomputeDays === null) return kept
   const allowed = new Set([...new Set(kept.map((one) => one.dateKey))].slice(0, recomputeDays))
   return kept.filter((one) => allowed.has(one.dateKey))
@@ -200,6 +220,20 @@ async function recomputeChunks(
     const { dates, last } = recomputeDatesOf(request, done?.doneThroughDate ?? null, floor, todayDateKey, recomputeDays)
     return [{ request, dates, last }]
   })
+}
+
+/** 일부만 받은 기기가 이번 회차에 다시 매길 날의 주를 받는다. 받지 못한 요청은 회차가 빼고 다음 회차가 다시 온다. */
+async function receiveRecomputeWeeks(todayDateKey: string): Promise<void> {
+  if (RECOMPUTE_REQUESTS.length === 0 || (await getServerSyncScope()) === null) return
+  const floor = dataStartFloorDateKey(todayDateKey, await getDataStartDate().catch(() => null))
+  const weeks = new Set<string>()
+  for (const credential of await currentCredentials()) {
+    if (credential.accountId === null) continue
+    for (const { dates } of await recomputeChunks(credential.accountId, floor, todayDateKey, recomputeDaysOf(credential))) {
+      if (dates.length > 0) for (const week of weeksBetween(dates[0], dates[dates.length - 1])) weeks.add(week)
+    }
+  }
+  if (weeks.size > 0) await tryFillRecords({ weeks: [...weeks], whole: [] })
 }
 
 /** 이 자격이 한 회차에 다시 받는 날 수의 한도. */
@@ -311,6 +345,7 @@ export async function collectEnhancementHistory(
   onProgress?: HistoryProgress,
 ): Promise<void> {
   const todayDateKey = getCurrentKstDateKey(now)
+  await receiveRecomputeWeeks(todayDateKey)
   const plans = await planAccounts(dateKeys, todayDateKey, 'range', await settlingYesterdayOf(now))
   const total = plans.reduce((sum, plan) => sum + plan.jobs.length, 0)
 

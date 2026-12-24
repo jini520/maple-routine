@@ -35,6 +35,8 @@ import { setBossPartySetting } from '../boss-party-settings'
 import { __resetStoragePortsForTest, setSqlitePort } from '../ports'
 import { closeBossProfitDb } from '../sqlite/db'
 import { createRealSqlite, type RealSqlite } from '../sqlite/__tests__/node-sqlite-port'
+import { setServerSyncScope } from '../server-sync-scope'
+import { installFakePreferences } from './fake-preferences'
 
 let real: RealSqlite
 
@@ -405,6 +407,15 @@ describe('시작 주 목요일을 주는 조회', () => {
     expect(await findAdjacentPeriodKeyWithRecords(['ocid-1'], 'monthly', '2026-11', 'prev', START_WEEK)).toBeNull()
     expect(await getMonthlyDefeatDates(['ocid-1'], START_WEEK)).toEqual(['2026-11-19'])
     expect(await getWeeklyPeriodKeysWithRecords(['ocid-1'], '2026-11', START_WEEK)).toEqual(['2026-11-19'])
+  })
+
+  // 받지 않은 주에 기록이 있는지 모른다. 빼면 날짜를 모르는 월간 보스가 받은 주로 당겨져 그 주의 합계에 들어간다.
+  it('기록이 있는 주에는 서버에서 받지 않은 주도 든다. 시작 주 목요일 앞은 그래도 뺀다', async () => {
+    installFakePreferences()
+    await setServerSyncScope({ from: '2026-11-26', weeks: [], whole: [] })
+
+    expect(await getWeeklyPeriodKeysWithRecords(['ocid-1'], '2026-10', '2026-10-22')).toEqual(['2026-10-22', '2026-10-29'])
+    expect(await getWeeklyPeriodKeysWithRecords(['ocid-1'], '2026-12')).toEqual([])
   })
 
   it('시작 주 목요일을 주지 않으면 숨긴 기록도 제 날짜로 모두 읽는다', async () => {

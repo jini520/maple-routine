@@ -19,6 +19,7 @@ import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { MVP_GRADE_DELETE_COPY, mvpGradeDeleteNoteOf } from '@maple-routine/core/features/mvp-grade/settings-copy'
+import { saveMvpGradeHistory } from '@maple-routine/core/features/mvp-grade/save-history'
 import { useMvpGradeSettingsStore } from '@maple-routine/core/features/mvp-grade/settings-store'
 import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
 import { formatDayLabel } from '@maple-routine/core/lib/calendar'
@@ -47,7 +48,7 @@ export function SettingsMvpGradeHistoryScreen(props: {
   const today = getCurrentKstDateKey(new Date())
 
   function save(next: MvpGradeEntry[]): Promise<void> {
-    return useMvpGradeSettingsStore.getState().saveHistory(accountId as string, next, new Date())
+    return saveMvpGradeHistory(accountId as string, next, new Date())
   }
 
   return (

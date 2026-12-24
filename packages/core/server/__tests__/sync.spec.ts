@@ -1,5 +1,5 @@
 // 올리기 · 받기의 서버 경로. 응답을 못 받은 것 · 요청 전체의 거절 · 읽을 수 있는 응답을 갈라야 동기화가 대기 줄과 번호를 맞게 다룬다.
-import { importSyncRows, pullSyncRecords, pushSyncRecords } from '../sync'
+import { fetchSyncSummary, importSyncRows, pullSyncRecords, pushSyncRecords } from '../sync'
 
 const fetchMock = jest.fn()
 
@@ -100,6 +100,16 @@ describe('받기', () => {
     await expect(pullSyncRecords({}, CURSORS, { count: true })).resolves.toEqual({ outcome: 'refused', status: 200 })
   })
 
+  it('범위를 주면 본문에 싣는다', async () => {
+    const scope = { base: true, from: '2026-12-24', weeks: ['2026-11-26'], whole: ['drops'] as const }
+    fetchMock.mockResolvedValueOnce(answer(200, RESPONSE))
+
+    await pullSyncRecords({}, CURSORS, { scope })
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(JSON.parse(String(init.body))).toEqual({ cursors: CURSORS, scope })
+  })
+
   it('응답이 없으면 no-response, 2xx 가 아니면 상태 코드를 단 refused 다', async () => {
     fetchMock.mockRejectedValueOnce(new Error('offline'))
     await expect(pullSyncRecords({}, CURSORS)).resolves.toEqual({ outcome: 'no-response' })
@@ -179,5 +189,32 @@ describe('처음 올리기', () => {
 
     fetchMock.mockResolvedValueOnce(answer(200, { results: [{ ok: true, id: null }] }))
     await expect(importSyncRows({}, 'enhancementTotals', ROWS)).resolves.toEqual({ outcome: 'refused', status: 200 })
+  })
+})
+
+describe('요약', () => {
+  const SUMMARY = {
+    periods: { ['a'.repeat(64)]: { codes: ['W202647', 'M202611'], monthlyClearedDates: ['2026-11-20'] } },
+    counts: { bossClears: 3, bossDrops: 1, cashbookEntries: 2, enhancementDays: 5 },
+    earliestHandEntries: { cashbookDate: '2026-03-03', bossDate: null },
+  }
+
+  it('`GET /sync/summary` 의 본문을 돌려준다', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, SUMMARY))
+
+    await expect(fetchSyncSummary({ 'x-maple-id-hash': 'h' })).resolves.toEqual(SUMMARY)
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toMatch(/\/sync\/summary$/)
+    expect(init).toMatchObject({ method: 'GET', headers: { 'x-maple-id-hash': 'h' } })
+  })
+
+  // 모르는 것을 0건이나 손입력 없음으로 읽으면 데이터 삭제가 실제보다 적게 적고, 기록 시작일이 손으로 적은 기록을 숨긴다.
+  it('응답이 없거나 거절되거나 모양이 다르면 `null` 이다', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('offline'))
+    fetchMock.mockResolvedValueOnce(answer(404, { message: 'Not Found' }))
+    fetchMock.mockResolvedValueOnce(answer(200, { ...SUMMARY, counts: { bossClears: 3 } }))
+
+    expect([await fetchSyncSummary({}), await fetchSyncSummary({}), await fetchSyncSummary({})]).toEqual([null, null, null])
   })
 })

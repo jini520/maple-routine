@@ -8,7 +8,7 @@ import { create } from 'zustand'
 import type { AccountSummaryView } from '../character-manage/derivations'
 import { resetWeekStartOf } from '../../lib/calendar'
 import type { MvpGradeKey } from '../../lib/mvp/grades'
-import { setGradeFrom, type MvpGradeEntry } from '../../lib/mvp/history'
+import { firstChangedDate, setGradeFrom, type MvpGradeEntry } from '../../lib/mvp/history'
 import { getCurrentKstDateKey } from '../../lib/scheduler/reset-clock'
 import { getBulkFeeDropRecords } from '../../storage/boss-drops'
 import { getCharacterAccountSightings } from '../../storage/character-accounts'
@@ -23,9 +23,13 @@ import {
   setMvpWeeklyCheckOff,
 } from '../../storage/mvp-grade-prefs'
 import { getMvpGradeHistories, replaceMvpGradeHistory } from '../../storage/mvp-grades'
+import { getServerSyncScope } from '../../storage/server-sync-scope'
 import { loadAccountIdentities, trackedAccountIdsOf } from './accounts'
 import { afterGradeChange } from './after-change'
 import { decideMvpAsk, type MvpAsk } from './ask'
+import { receiveRecordsFrom } from './receive-records'
+import { fillBeforeWrite } from '../server-sync/fill-before-write'
+import { askRecordSummary } from '../server-sync/record-summary'
 
 /** 모달의 ID 카드 하나. */
 export interface MvpAskAccount {
@@ -65,8 +69,8 @@ interface MvpAskState {
    * 모달이 떠 있으면 안 잰다. 고르던 값이 새 물음으로 덮인다.
    */
   evaluate: (now: Date) => Promise<void>
-  /** 모달의 답을 적고 모달을 닫는다. */
-  complete: (result: MvpAskResult, now: Date) => Promise<void>
+  /** 모달의 답을 적고 모달을 닫는다. 수수료를 고칠 기록을 받지 못하면 적지 않고 거짓을 돌려준다. */
+  complete: (result: MvpAskResult, now: Date) => Promise<boolean>
 }
 
 /**
@@ -134,9 +138,30 @@ async function evaluateAsk(now: Date, set: (partial: Partial<MvpAskState>) => vo
   const accounts = accountsWithoutIdentity(ask.accountIds, histories)
   set({ ask, accounts, weeklyOff })
 
-  // 표시는 뒤이어 얹는다. 못 받으면 카드가 메이플 ID 이름만으로 선 채로 남는다.
-  const identities = await loadAccountIdentities(ask.accountIds).catch(() => null)
-  if (identities !== null) set({ accounts: withIdentities(accounts, identities) })
+  await Promise.all([
+    // 표시는 뒤이어 얹는다. 못 받으면 카드가 메이플 ID 이름만으로 선 채로 남는다.
+    loadAccountIdentities(ask.accountIds)
+      .catch(() => null)
+      .then((identities) => {
+        if (identities !== null) set({ accounts: withIdentities(accounts, identities) })
+      }),
+    ask.kind === 'weekly' || ask.bulk || bulkAsked
+      ? undefined
+      : hasUnreceivedRecords().then((found) => {
+          // 답을 기다리는 사이에 고르기를 마쳤으면 모달을 다시 띄우지 않는다.
+          if (found && useMvpAskStore.getState().ask === ask) set({ ask: { ...ask, bulk: true } })
+        }),
+  ])
+}
+
+/**
+ * 일부만 받은 기기가 받지 않은 기록에 일괄 적용 대상이 있을 수 있는지. 수수료가 비었는지는 받아야 알아, 수수료를 붙이는 드롭과 가계부
+ * 기록이 서버에 있는지만 본다.
+ */
+async function hasUnreceivedRecords(): Promise<boolean> {
+  if ((await getServerSyncScope()) === null) return false
+  const summary = await askRecordSummary()
+  return summary !== null && summary.counts.bossDrops + summary.counts.cashbookEntries > 0
 }
 
 /** 진행 중인 `evaluate`. 부팅 · 복귀 · 캐릭터 저장이 겹쳐도 목록을 한 번만 받는다. */
@@ -157,23 +182,32 @@ export const useMvpAskStore = create<MvpAskState>()((set, get) => ({
 
   async complete(result, now) {
     const ask = get().ask
-    if (ask === null) return
+    if (ask === null) return true
+    const first = ask.kind !== 'weekly'
+    const bulkApply = first && ask.bulk && result.bulkApply
     const histories = await getMvpGradeHistories()
-    for (const choice of result.choices) {
-      if (ask.kind === 'weekly' && !choice.changed) continue
-      const next = setGradeFrom(histories.get(choice.accountId) ?? [], choice.startDate, choice.grade)
-      await replaceMvpGradeHistory(choice.accountId, next, now.toISOString())
+    const changes = result.choices
+      .filter((choice) => first || choice.changed)
+      .map((choice) => {
+        const before = histories.get(choice.accountId) ?? []
+        return { accountId: choice.accountId, before, after: setGradeFrom(before, choice.startDate, choice.grade) }
+      })
+    const changedDates = changes.flatMap(({ before, after }) => firstChangedDate(before, after) ?? []).sort()
+    const received = bulkApply ? await fillBeforeWrite('all') : await receiveRecordsFrom(changedDates[0] ?? null, now)
+    if (!received) return false
+    for (const { accountId, after } of changes) {
+      await replaceMvpGradeHistory(accountId, after, now.toISOString())
     }
     await setMvpLastCheckedWeek(resetWeekStartOf(getCurrentKstDateKey(now)))
     await setMvpWeeklyCheckOff(result.weeklyOff)
     // 모달을 먼저 닫는다. 작업의 진행률은 그 뒤에 선다.
     set({ ask: null, accounts: [] })
-    const first = ask.kind !== 'weekly'
     await afterGradeChange({
-      bulkApply: first && ask.bulk && result.bulkApply,
+      bulkApply,
       // 첫 흐름을 마치면 일괄 적용을 다시 안 묻는다(체크박스가 안 섰던 온보딩도 같다). 끝나지 않은 작업 표시를 적은 뒤에
       // 적어야 그 사이 앱이 닫혀도 적용이 이어진다.
       onRecorded: first ? setMvpBulkApplyAsked : undefined,
     })
+    return true
   },
 }))

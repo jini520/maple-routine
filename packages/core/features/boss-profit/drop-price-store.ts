@@ -36,6 +36,7 @@ export interface DropShare {
 import type { FeesValue } from '../../types/input-card'
 import { dropFeeFields } from './drop-fees'
 import { dropShareFieldsOf } from '../../lib/drop/drop-price'
+import { missingOfPeriod } from '../../lib/record-scope'
 import { withSqliteFallback, withSqliteTimeout } from './sqlite-guards'
 import { create } from 'zustand'
 import { dropShareSeedOf, toRecordedDrop } from './rows'
@@ -55,10 +56,12 @@ import type { BossPartyPeriodOverride } from '../../storage/boss-party-period-ov
 import { isMonthlyRowInWeek, monthsOfWeek } from '../../lib/boss/monthly-boss-week'
 import { bossRecordsStamp } from './period-cache'
 import { dropWindowPeriodKeys } from './period-window'
+import { receivePeriodRecords } from './receive-period'
 import type { BossCycle } from '../../types'
 import { resolveDisplayProfiles } from '../character-profile/resolve'
 import { loadHiddenMapleIds } from '../maple-id/inactive'
 import { readTrackedOcidsSync } from '../schedule-sync/read-schedule'
+import { useRecordScopeStore } from '../server-sync/scope'
 import { getAuthMethodsRevision } from '../../storage/api-key'
 import { getTrackedCharacterOcids } from '../../storage/character-selection'
 import type { BossDifficulty } from '../../types'
@@ -336,6 +339,12 @@ export const useDropPriceStore = create<DropPriceState>((set, get) => ({
   unpricedCounts: {},
 
   async load(periodKey) {
+    // 창은 서버에서 받지 않은 기간도 빈 목록으로 든다. 창보다 먼저 본다.
+    const missing = missingOfPeriod(useRecordScopeStore.getState().scope, periodKey)
+    if (missing !== null && !(await receivePeriodRecords(periodKey, () => set({ status: 'loading', periodKey })))) {
+      if (get().periodKey === periodKey) set({ status: 'failed', periodKey, groups: [] })
+      return
+    }
     const cached = readWindowCache(periodKey, dropWindowStamp())
     if (cached !== null) {
       set({ status: 'ready', periodKey, groups: cached })

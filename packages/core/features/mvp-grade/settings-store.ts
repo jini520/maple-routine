@@ -1,5 +1,5 @@
 /**
- * 설정의 MVP 등급 목록과 ID 이력 상세가 함께 읽는 상태. 두 페이지가 같은 이력을 보여야 해서 스토어에 둔다.
+ * 설정의 MVP 등급 목록과 ID 이력 상세가 함께 읽는 상태. 두 페이지가 같은 이력을 보여야 해서 스토어에 둔다. 이력은 `save-history.ts` 가 적는다.
  *
  * @see docs/features/mvp-grade.md 설정
  */
@@ -9,10 +9,8 @@ import type { MvpGradeEntry } from '../../lib/mvp/history'
 import { getCharacterAccountSightings } from '../../storage/character-accounts'
 import { getTrackedCharacterOcids } from '../../storage/character-selection'
 import { getMvpWeeklyCheckOff, setMvpWeeklyCheckOff } from '../../storage/mvp-grade-prefs'
-import { getMvpGradeHistories, replaceMvpGradeHistory } from '../../storage/mvp-grades'
-import { useToastStore } from '../toast/store'
+import { getMvpGradeHistories } from '../../storage/mvp-grades'
 import { loadAccountIdentities, trackedAccountIdsOf, type AccountIdentity } from './accounts'
-import { afterGradeChange } from './after-change'
 
 export interface MvpGradeAccountView extends AccountIdentity {
   accountId: string
@@ -27,13 +25,11 @@ interface MvpGradeSettingsState {
   weeklyOff: boolean
   /** 추적 캐릭터의 ID 와 이력이 있는 ID 를 읽는다. 추적 ID 가 앞이다. */
   load: () => Promise<void>
-  /** 한 ID 의 이력을 통째로 바꿔 적고, 자동 수수료를 다시 계산한다. 못 적으면 토스트로 알린다. */
-  saveHistory: (accountId: string, history: MvpGradeEntry[], now: Date) => Promise<void>
   /** `매주 등급 확인` 스위치. 저장값(`isMvpWeeklyCheckOff`)의 반대다. */
   setWeeklyCheck: (on: boolean) => Promise<void>
 }
 
-export const useMvpGradeSettingsStore = create<MvpGradeSettingsState>()((set, get) => ({
+export const useMvpGradeSettingsStore = create<MvpGradeSettingsState>()((set) => ({
   status: 'idle',
   accounts: [],
   weeklyOff: false,
@@ -63,19 +59,6 @@ export const useMvpGradeSettingsStore = create<MvpGradeSettingsState>()((set, ge
     } catch {
       set({ status: 'failed', accounts: [] })
     }
-  },
-
-  async saveHistory(accountId, history, now) {
-    try {
-      await replaceMvpGradeHistory(accountId, history, now.toISOString())
-    } catch {
-      useToastStore.getState().showError('등급 기록을 저장하지 못했습니다')
-      return
-    }
-    set({
-      accounts: get().accounts.map((account) => (account.accountId === accountId ? { ...account, history } : account)),
-    })
-    await afterGradeChange()
   },
 
   async setWeeklyCheck(on) {

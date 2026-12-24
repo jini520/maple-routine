@@ -13,7 +13,15 @@ import { mesoTextOf, mesoValueOf } from '../../lib/meso-input/meso-pad'
 import type { LastBossIncomeTransfers } from '../../storage/last-boss-income-transfers'
 import type { SpendRecord } from '../../storage/spend'
 import type { SpendDraft, SpendSheetState } from './records'
+import { useToastStore } from '../toast/store'
 import { useSaleFeeChoice } from './sale-fee-choice'
+
+/**
+ * 한 캐릭터의 그 주 결정석 몫을 읽는 콜백.
+ *
+ * @param onWait 그 주의 기록을 서버에서 받아야 할 때만 받기 전에 부른다
+ */
+export type LoadWeekCrystal = (ocid: string, dateKey: string, onWait: () => void) => Promise<number>
 
 /**
  * 주간 보스 수입 이전 폼의 값 · 바꾸는 손잡이 · 저장할 기록.
@@ -29,7 +37,7 @@ export function useBossIncomeTransferForm<Character extends { readonly ocid: str
     readonly characters: readonly Character[]
     /** 보내는 캐릭터마다 마지막 수입 이전. 새 기록이 보내는 캐릭터를 고르면 그 몫을 세운다 */
     readonly lastBossIncomeTransfers: LastBossIncomeTransfers
-    readonly loadWeekCrystalMeso?: (ocid: string, dateKey: string) => Promise<number>
+    readonly loadWeekCrystalMeso?: LoadWeekCrystal
   },
 ) {
   const transfer = editing?.transfer
@@ -75,11 +83,18 @@ export function useBossIncomeTransferForm<Character extends { readonly ocid: str
   useEffect(() => {
     if (!fillsWeek || sender === null || loadWeekCrystalMeso === undefined) return
     let alive = true
-    loadWeekCrystalMeso(sender, dateKey).then(
+    // 서버에서 받는 동안과 받지 못했을 때는 비운다. 앞 주의 금액이 남으면 그 금액이 저장된다.
+    const clear = () => {
+      if (alive) setAmountText('')
+    }
+    loadWeekCrystalMeso(sender, dateKey, clear).then(
       (meso) => {
         if (alive) setAmountText(mesoTextOf(meso))
       },
-      () => undefined,
+      () => {
+        clear()
+        if (alive) useToastStore.getState().showError('기록을 불러오지 못했습니다')
+      },
     )
     return () => {
       alive = false

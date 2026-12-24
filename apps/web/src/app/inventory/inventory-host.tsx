@@ -15,6 +15,8 @@ import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useEffect, useRef, useState } from 'react'
 
 import { InventoryButton } from '../../components/atoms/InventoryButton'
+import { ErrorState } from '../../components/molecules/ErrorState'
+import { LoadingState } from '../../components/molecules/LoadingState'
 import type { CashbookCharacter } from '../../components/organisms/CashbookFields'
 import { DropPriceEntryModal } from '../../components/organisms/DropPriceEntryModal'
 import { FaqModal } from '../../components/organisms/FaqModal'
@@ -102,7 +104,7 @@ function InventoryWindowHost() {
   const viewport = useViewportSize()
   const faq = useFaqSheet('inventory')
   const [now] = useState(() => new Date())
-  const { data } = useInventory(now)
+  const { data, records } = useInventory(now)
   const [tab, setTab] = useState<InventoryTab>('all')
   const [menu, setMenu] = useState<{ readonly cell: InventoryCell; readonly rect: DOMRect } | null>(null)
   /** 메뉴를 붙인 칸. 바깥 누르기를 가를 때 칸 자신은 바깥이 아니다 */
@@ -163,6 +165,17 @@ function InventoryWindowHost() {
         onAdd={() => setOpened({ kind: 'add' })}
         onFaq={faq === null ? undefined : () => setOpened({ kind: 'faq' })}
         onClose={useInventoryWindowStore.getState().close}
+        placeholder={
+          records.state === 'ready' ? undefined : records.state === 'loading' ? (
+            <LoadingState message="불러오고 있어요" />
+          ) : (
+            <ErrorState
+              title="인벤토리를 불러오지 못했습니다"
+              description="네트워크 상태를 확인해주세요"
+              action={{ label: '다시 시도', onClick: records.retry }}
+            />
+          )
+        }
       />
 
       {menu === null ? null : (

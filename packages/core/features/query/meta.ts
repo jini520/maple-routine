@@ -18,7 +18,7 @@ export type RecordTable =
   | 'inventory_items'
 
 /** 다른 쿼리가 새 데이터를 들면 무효화되는 관계. 이름은 `queryKeys` 의 첫 칸과 같다. */
-export type QueryDependency = 'schedule-round' | 'tracked-ocids'
+export type QueryDependency = 'schedule-round' | 'tracked-ocids' | 'record-summary'
 
 export interface QueryMeta extends Record<string, unknown> {
   /** 참이면 성공한 데이터를 기기에 저장한다. */

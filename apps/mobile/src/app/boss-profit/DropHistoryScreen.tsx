@@ -16,6 +16,7 @@ import {
   useDropHistory,
   type DropHistoryCharacter,
 } from '@maple-routine/core/features/boss-profit/drop-history-query'
+import { useRecordFill } from '@maple-routine/core/features/server-sync/use-record-fill'
 import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
 import {
   formatDropHistoryLine,
@@ -31,6 +32,7 @@ import type {
 } from '@maple-routine/core/lib/drop/drop-history'
 import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 import { isValuableDropItem } from '@maple-routine/core/lib/drop/drop-items'
+import type { RecordNeed } from '@maple-routine/core/lib/record-scope'
 
 import { MapleLeaf, ScrollTextIcon, Text } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
@@ -248,11 +250,16 @@ function DropHistoryPeriodSection(props: {
   )
 }
 
+const DROP_RECORDS: RecordNeed = { weeks: [], whole: ['drops'] }
+
 export function DropHistoryScreen(): React.JSX.Element {
   const faq = useFaqSheet('drop-history')
   const navigation = useScreenNavigation()
   // 쿼리가 마운트에 스스로 읽는다. 기록 · 보스 기록의 판이 오르면 무효화되어 다시 읽힌다.
-  const { status, groups, drought, charactersByOcid, reload } = useDropHistory()
+  const { status: readStatus, groups, drought, charactersByOcid, reload } = useDropHistory()
+  // 새로 로그인한 기기는 전 기간의 드롭을 여기서 받는다. today 가 같은 쿼리로 이번 주의 드롭만 읽어 두었을 수 있다.
+  const records = useRecordFill(DROP_RECORDS)
+  const status = records.state === 'ready' ? readStatus : records.state
 
   const now = new Date()
 
@@ -273,7 +280,7 @@ export function DropHistoryScreen(): React.JSX.Element {
     >
       {/* 가뭄 요약은 이 화면이 말하는 내용이라 콘텐츠다. 헤더에 담는 것은 제목 · 기준 시각 ·
           다른 페이지로 가는 것 셋뿐이다. */}
-      {drought !== null && (
+      {status === 'ready' && drought !== null && (
         <View className="px-4">
           <ValuableDrought summary={drought} now={now} />
         </View>
@@ -291,8 +298,8 @@ export function DropHistoryScreen(): React.JSX.Element {
         {status === 'failed' && (
           <ErrorState
             title="히스토리를 불러오지 못했습니다"
-            description="저장된 기록을 읽지 못했습니다. 다시 시도해주세요."
-            action={{ label: '다시 시도', onClick: () => void reload() }}
+            description={records.state === 'failed' ? '네트워크 상태를 확인해주세요' : '저장된 기록을 읽지 못했습니다. 다시 시도해주세요.'}
+            action={{ label: '다시 시도', onClick: () => (records.state === 'failed' ? records.retry() : void reload()) }}
           />
         )}
 

@@ -50,7 +50,7 @@ interface CompletedBoss {
 }
 
 /** 창의 하한. 기록 시작일을 못 읽으면 시작일로 막지 않는다. */
-async function windowFloorDateKey(now: Date): Promise<string> {
+export async function windowFloorDateKey(now: Date): Promise<string> {
   return schedulerFloorDateKey(now, await getDataStartDate().catch(() => null))
 }
 

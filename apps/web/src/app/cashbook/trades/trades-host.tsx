@@ -11,6 +11,7 @@ import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-cl
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
+import { FailedNotice } from '../../../components/molecules/NoticeRow'
 import type { SelectRowOption } from '../../../components/organisms/CashbookFields'
 import { TradeDetailModal } from '../../../components/organisms/TradeDetailModal'
 import { TradeFilterCard } from '../../../components/organisms/TradeFilterCard'
@@ -30,7 +31,7 @@ function TradeHistoryContent() {
   const router = useRouter()
   // 페이지를 열 때의 오늘. 열 때마다 처음 값으로 서므로 자정을 넘겨도 기간을 옮기지 않는다.
   const [todayDateKey] = useState(() => getCurrentKstDateKey(new Date()))
-  const data = useTradeHistory(todayDateKey)
+  const { data, failed, retry } = useTradeHistory(todayDateKey)
   const [filter, setFilter] = useState<TradeFilter>(() => ({ ...defaultTradePeriod(todayDateKey), side: 'all', owner: null, query: '' }))
   const [opened, setOpened] = useState<TradeRow | null>(null)
   /** 캐릭터 칸의 월드 엠블럼을 찾을 캐릭터. 가계부 창과 같은 목록이다 */
@@ -83,6 +84,7 @@ function TradeHistoryContent() {
             onChangeQuery={(query) => update({ query })}
           />
         }
+        failed={failed ? <FailedNotice title="거래 내역을 불러오지 못했습니다" onRetry={retry} /> : undefined}
         sections={data === null ? null : tradeSectionsOf(filterTradeRows(data.rows, filter), todayDateKey)}
         onOpenRow={setOpened}
       />

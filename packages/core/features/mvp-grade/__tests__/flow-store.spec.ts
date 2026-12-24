@@ -34,6 +34,10 @@ jest.mock('../character-list', () => {
   }
 })
 jest.mock('../after-change', () => ({ afterGradeChange: jest.fn() }))
+jest.mock('../receive-records', () => ({ receiveRecordsFrom: jest.fn() }))
+jest.mock('../../server-sync/fill-before-write', () => ({ fillBeforeWrite: jest.fn() }))
+jest.mock('../../server-sync/record-summary', () => ({ askRecordSummary: jest.fn() }))
+jest.mock('../../../storage/server-sync-scope', () => ({ getServerSyncScope: jest.fn() }))
 
 import { getTrackedCharacterOcids } from '../../../storage/character-selection'
 import { getCharacterAccountSightings } from '../../../storage/character-accounts'
@@ -45,6 +49,10 @@ import { getAuthConfig } from '../../../storage/api-key'
 import { getCharacterProfiles } from '../../../storage/character-profiles'
 import { fetchCharacterListCached } from '../character-list'
 import { afterGradeChange } from '../after-change'
+import { receiveRecordsFrom } from '../receive-records'
+import { fillBeforeWrite } from '../../server-sync/fill-before-write'
+import { askRecordSummary } from '../../server-sync/record-summary'
+import { getServerSyncScope } from '../../../storage/server-sync-scope'
 import { useMvpAskStore } from '../flow-store'
 
 const m = (fn: unknown) => fn as jest.Mock
@@ -70,6 +78,72 @@ beforeEach(() => {
   ])
   m(getCharacterProfiles).mockResolvedValue(new Map())
   m(afterGradeChange).mockResolvedValue(undefined)
+  m(receiveRecordsFrom).mockResolvedValue(true)
+  m(fillBeforeWrite).mockResolvedValue(true)
+  m(getServerSyncScope).mockResolvedValue(null)
+  m(askRecordSummary).mockResolvedValue(null)
+})
+
+// 처음 로그인한 기기에는 이번 주의 기록만 있다. 한 번 고르면 다시 묻지 않아, 기기의 기록만 보면 지난 기록에 적용할 기회가 없다.
+describe('일부만 받은 기기의 일괄 적용', () => {
+  const counts = { bossClears: 3, bossDrops: 0, cashbookEntries: 0, enhancementDays: 0 }
+  const bulk = () => {
+    const { ask } = useMvpAskStore.getState()
+    return ask !== null && ask.kind !== 'weekly' && ask.bulk
+  }
+
+  beforeEach(() => {
+    m(getBulkFeeIncomeRecords).mockResolvedValue([])
+    m(getServerSyncScope).mockResolvedValue({ from: '2026-09-17', weeks: [], whole: [] })
+  })
+
+  it.each([
+    ['드롭이 있으면', { ...counts, bossDrops: 1 }],
+    ['가계부 기록이 있으면', { ...counts, cashbookEntries: 1 }],
+  ])('서버에 %s 체크박스를 세운다. 고르기는 그 답을 기다리지 않고 먼저 선다', async (_name, held) => {
+    let answer = (): void => undefined
+    m(askRecordSummary).mockReturnValue(new Promise((resolve) => (answer = () => resolve({ counts: held }))))
+
+    const evaluating = useMvpAskStore.getState().evaluate(NOW)
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(useMvpAskStore.getState().ask).toMatchObject({ kind: 'select', bulk: false })
+    answer()
+    await evaluating
+
+    expect(bulk()).toBe(true)
+  })
+
+  it('답이 오기 전에 고르기를 마쳤으면 모달을 다시 띄우지 않는다', async () => {
+    let answer = (): void => undefined
+    m(askRecordSummary).mockReturnValue(new Promise((resolve) => (answer = () => resolve({ counts: { ...counts, bossDrops: 1 } }))))
+    const evaluating = useMvpAskStore.getState().evaluate(NOW)
+    await new Promise((resolve) => setImmediate(resolve))
+
+    await useMvpAskStore.getState().complete({ choices: [], weeklyOff: false, bulkApply: false }, NOW)
+    answer()
+    await evaluating
+
+    expect(useMvpAskStore.getState().ask).toBeNull()
+  })
+
+  it('처치만 있거나 서버가 답하지 않으면 세우지 않는다', async () => {
+    m(askRecordSummary).mockResolvedValue({ counts })
+    await useMvpAskStore.getState().evaluate(NOW)
+    expect(bulk()).toBe(false)
+
+    useMvpAskStore.setState({ ask: null, accounts: [] })
+    m(askRecordSummary).mockResolvedValue(null)
+    await useMvpAskStore.getState().evaluate(NOW)
+    expect(bulk()).toBe(false)
+  })
+
+  it('전부 받은 기기는 서버에 묻지 않는다', async () => {
+    m(getServerSyncScope).mockResolvedValue(null)
+    await useMvpAskStore.getState().evaluate(NOW)
+
+    expect(bulk()).toBe(false)
+    expect(askRecordSummary).not.toHaveBeenCalled()
+  })
 })
 
 describe('ID 표시를 기다리지 않는다', () => {
@@ -188,6 +262,22 @@ describe('complete', () => {
     // 첫 흐름이라 끝나지 않은 작업 표시를 적은 뒤 일괄 적용을 물었다고 적는다
     expect(afterGradeChange).toHaveBeenCalledWith({ bulkApply: false, onRecorded: prefs.setMvpBulkApplyAsked })
     expect(useMvpAskStore.getState().ask).toBeNull()
+  })
+
+  it('기록을 받지 못하면 아무것도 적지 않고 모달을 남긴다. 등급은 바뀐 날부터, 일괄 적용은 전부 받는다', async () => {
+    await useMvpAskStore.getState().evaluate(NOW)
+    const choices = [{ accountId: 'A', grade: 'diamond' as const, startDate: '2026-09-10', changed: true }]
+
+    m(receiveRecordsFrom).mockResolvedValue(false)
+    await expect(useMvpAskStore.getState().complete({ choices, weeklyOff: false, bulkApply: false }, NOW)).resolves.toBe(false)
+    expect(receiveRecordsFrom).toHaveBeenCalledWith('2026-09-10', NOW)
+
+    m(fillBeforeWrite).mockResolvedValue(false)
+    await expect(useMvpAskStore.getState().complete({ choices, weeklyOff: false, bulkApply: true }, NOW)).resolves.toBe(false)
+    expect(fillBeforeWrite).toHaveBeenCalledWith('all')
+
+    expect(replaceMvpGradeHistory).not.toHaveBeenCalled()
+    expect(useMvpAskStore.getState().ask).not.toBeNull()
   })
 
   it('작업을 돌리기 전에 모달을 닫는다', async () => {

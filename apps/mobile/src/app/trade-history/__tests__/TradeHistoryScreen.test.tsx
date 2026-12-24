@@ -15,7 +15,11 @@ jest.mock('@maple-routine/core/features/cashbook/records', () => ({
   loadTrackedCharacters: jest.fn(async () => []),
 }))
 let mockData: unknown = null
-jest.mock('@maple-routine/core/features/trade-history/query', () => ({ useTradeHistory: () => mockData }))
+let mockFailed = false
+const mockRetry = jest.fn()
+jest.mock('@maple-routine/core/features/trade-history/query', () => ({
+  useTradeHistory: () => ({ data: mockData, failed: mockFailed, retry: mockRetry }),
+}))
 
 // 시트 껍데기는 `CashbookScreen.test.tsx` 와 같은 방식으로 세운다.
 jest.mock('@gorhom/bottom-sheet', () => {
@@ -86,6 +90,8 @@ async function 그리기(): Promise<Rendered> {
 beforeEach(() => {
   jest.useFakeTimers({ now: 지금 })
   mockOpenTab.mockReset()
+  mockFailed = false
+  mockRetry.mockReset()
   데이터([판매, 구매])
 })
 
@@ -94,6 +100,20 @@ afterEach(() => {
 })
 
 describe('TradeHistoryScreen', () => {
+  it('기록을 받지 못하면 불러오는 중 대신 실패를 말하고, 다시 시도하면 다시 받는다', async () => {
+    mockData = null
+    mockFailed = true
+    const view = await 그리기()
+
+    expect(view.getByText('거래 내역을 불러오지 못했습니다')).toBeTruthy()
+    expect(view.queryByText('불러오고 있어요')).toBeNull()
+
+    await act(async () => {
+      fireEvent.press(view.getByText('다시 시도'))
+    })
+    expect(mockRetry).toHaveBeenCalledTimes(1)
+  })
+
   // 처음 기간은 오늘부터 3개월 전 같은 날까지다.
   it('기간 칸은 3개월 전 같은 날부터 오늘까지로 열린다', async () => {
     const view = await 그리기()

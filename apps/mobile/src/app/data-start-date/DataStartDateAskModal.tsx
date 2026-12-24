@@ -39,7 +39,7 @@ export function DataStartDateAskModal(): React.JSX.Element {
             <Button
               variant="primary"
               busy={busy}
-              disabled={choice.range === null}
+              disabled={choice.range === null && !choice.failed}
               onPress={() => void confirm()}
               className="w-full items-center"
             >
@@ -50,7 +50,7 @@ export function DataStartDateAskModal(): React.JSX.Element {
       >
         <View className="gap-4">
           <ModalHeader icon={CalendarIcon} tone="primary" title={DATA_START_TITLE} description={DATA_START_DESCRIPTION} />
-          <DataStartDateRow dateKey={choice.selected} range={choice.range} onChange={choice.setSelected} tone="bg-card-inset" />
+          <DataStartDateRow dateKey={choice.selected} range={choice.range} onAskRange={choice.askRange} onChange={choice.setSelected} tone="bg-card-inset" />
         </View>
       </Modal.Card>
     </Modal>

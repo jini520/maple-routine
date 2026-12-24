@@ -14,6 +14,7 @@ import { statsPeriodTitle } from '@maple-routine/core/lib/stats/period-labels'
 import type { StoredFragmentMove } from '@maple-routine/core/storage/fragment-ledger'
 import type { BossCycle } from '@maple-routine/core/types'
 
+import { FailedNotice } from '../../src/components/molecules/NoticeRow'
 import { StatsBossCard } from '../../src/components/organisms/StatsBossCard'
 import { StatsCategoryCard } from '../../src/components/organisms/StatsCategoryCard'
 import { StatsCharacterCard } from '../../src/components/organisms/StatsCharacterCard'
@@ -40,6 +41,8 @@ interface StatsView {
   readonly cycle: BossCycle
   readonly days: DaysByDate | null
   readonly moves: readonly StoredFragmentMove[] | null
+  /** 기록을 받지 못했다. 카드 대신 실패를 보인다 */
+  readonly failed?: boolean
 }
 
 const WEEKLY: StatsView = { cycle: 'weekly', days: LEDGER_DAYS, moves: FRAGMENT_MOVES }
@@ -95,6 +98,7 @@ function StatsPage({ theme, view }: { readonly theme: WebTheme; readonly view: S
             jumpForward: { label: cycle === 'weekly' ? '이번 주로 이동' : '이번 달로 이동', disabled: latest, onClick: noop },
           },
         }}
+        failed={view.failed === true ? <FailedNotice title="이 기간을 불러오지 못했습니다" onRetry={noop} /> : undefined}
         cards={
           days === null || view.moves === null
             ? null
@@ -170,6 +174,7 @@ export const page: CanvasPage = {
     [board('web-stats-weekly', '통계 · 주간', [pageScene('이번 주', 1511, WEEKLY)])],
     [board('web-stats-monthly', '통계 · 월간', [pageScene('이번 달', 1545, MONTHLY)])],
     [board('web-stats-loading', '통계 · 불러오는 중', [pageScene('불러오는 중', 1499, { ...WEEKLY, days: null, moves: null })])],
+    [board('web-stats-failed', '통계 · 불러오기 실패', [pageScene('이 기간을 불러오지 못했을 때', 750, { ...WEEKLY, days: null, moves: null, failed: true })])],
     [board('web-stats-empty-week', '통계 · 기록 없는 주', [pageScene('기록 없는 이번 주', 1422, EMPTY_WEEK)])],
     [board('web-stats-hands-week', '통계 · 핸즈 기록이 있는 주', [pageScene('핸즈 2시간이 있는 이번 주', 1511, HANDS_WEEK)])],
     [board('web-stats-trend-pick', '통계 · 추이 막대 고름', [pageScene('11월 2주차 막대를 누르면', 1511, WEEKLY, [PICKED_BAR])])],

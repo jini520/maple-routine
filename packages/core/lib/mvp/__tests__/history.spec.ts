@@ -1,6 +1,7 @@
 import {
   type MvpGradeEntry,
   editDateBounds,
+  firstChangedDate,
   moveGradeEntry,
   mvpGradeAt,
   removeGradeEntry,
@@ -24,6 +25,22 @@ describe('그 날의 등급', () => {
   it('첫 시작보다 앞이면 등급이 없다', () => {
     expect(mvpGradeAt(HISTORY, '2026-06-10')).toBeNull()
     expect(mvpGradeAt([], '2026-09-22')).toBeNull()
+  })
+})
+
+// 이 날부터의 기록만 수수료가 바뀐다. 더 늦게 잡으면 서버에서 받지 않은 기록의 수수료가 옛 등급으로 남는다.
+describe('등급이 갈리는 첫 날', () => {
+  it('더한 줄 · 지운 줄 · 옮긴 줄은 두 날 가운데 이른 날이다', () => {
+    expect(firstChangedDate(HISTORY, setGradeFrom(HISTORY, '2026-08-13', 'red'))).toBe('2026-08-13')
+    expect(firstChangedDate(HISTORY, removeGradeEntry(HISTORY, '2026-07-30'))).toBe('2026-07-30')
+    expect(firstChangedDate(HISTORY, moveGradeEntry(HISTORY, '2026-07-30', '2026-08-06', 'gold'))).toBe('2026-07-30')
+    expect(firstChangedDate(HISTORY, moveGradeEntry(HISTORY, '2026-07-30', '2026-07-02', 'gold'))).toBe('2026-07-02')
+    expect(firstChangedDate([], [{ startDate: '2026-06-11', grade: 'silver' }])).toBe('2026-06-11')
+  })
+
+  it('앞 등급과 같은 등급의 줄을 더하거나 바뀐 것이 없으면 없다', () => {
+    expect(firstChangedDate(HISTORY, setGradeFrom(HISTORY, '2026-08-13', 'gold'))).toBeNull()
+    expect(firstChangedDate(HISTORY, HISTORY)).toBeNull()
   })
 })
 
