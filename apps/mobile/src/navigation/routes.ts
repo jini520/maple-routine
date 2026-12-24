@@ -130,6 +130,8 @@ export interface DropPriceParams {
 /** 파티 시간 정하기가 여는 리셋 주의 첫날. 파티 스케줄의 버튼이 보고 있는 주를 넘기고, 없으면 이번 주다 */
 export interface PartyTimeParams {
   weekStart: string
+  /** 열자마자 시간 정하기 시트를 띄울 파티. today 위젯의 파티 줄이 넘긴다 */
+  partyId?: string
 }
 
 export type RootStackParamList = {

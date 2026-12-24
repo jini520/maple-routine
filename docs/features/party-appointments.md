@@ -41,7 +41,7 @@ core 소스(`packages/core/`)
 | 파일 | 하는 일 |
 |---|---|
 | `app/party-appointments/AppointmentsScreen.tsx` | 세그먼트 · 주 이동 줄 · 보기 고르기 · 막대에서 카드로 스크롤 · ＋ |
-| `app/party-appointments/PartyTimeFab.tsx` · `PartyTimeScreen.tsx` | ＋ 위의 버튼과 시간 미정 수 배지 · `파티 시간 정하기` 화면 |
+| `app/party-appointments/PartyTimeFab.tsx` · `PartyTimeScreen.tsx` · `PartyTimeRow.tsx` | ＋ 위의 버튼과 시간 미정 수 배지 · `파티 시간 정하기` 화면 · 그 화면과 today 위젯이 함께 쓰는 파티 줄 |
 | `app/party-appointments/ScheduleTimeline.tsx` · `AppointmentAgenda.tsx` | 목록 보기의 시간표 카드 · 요일별 목록 |
 | `app/party-appointments/AppointmentBoard.tsx` · `board-metrics.ts` | 보드 보기의 요일 일곱 열 · 열 폭 |
 | `app/party-appointments/OccurrenceCard.tsx` · `OccurrenceExtras.tsx` | 두 보기와 today 위젯이 함께 쓰는 회차 카드 · 시각 줄 · 알림 · 반복 · 메모 줄 |
@@ -270,7 +270,9 @@ core 소스(`packages/core/`)
 알림은 앱만 울린다. 웹은 알림을 예약하지 않는다.
 
 today 의 `다음 파티 스케줄` 위젯도 진행 중이거나 오늘 시작할 회차를 모두, 없으면 시작 전인 가장 가까운 회차를 보여 주고, 누른 회차의 상세를 같은 방법으로 연다. 회차가 없으면
-위젯이 맨 아래 줄에서 `매주 반복` · `한 번만` 칸을 보여 주고, 누르면 이 탭에서 그 종류의 새 스케줄 시트가 열린다.
+위젯이 맨 아래 줄에서 `매주 반복` · `한 번만` 칸을 보여 주고, 누르면 이 탭에서 그 종류의 새 스케줄 시트가 열린다. 이번 주 시간을
+정하지 않은 파티가 있으면 위젯이 제자리에 남아 그 파티를 파티 시간 정하기 화면과 같은 줄로 보여 준다. 줄을 누르면 파티 시간 정하기
+화면이 이번 주로 열리고 그 파티의 시간 정하기 시트가 뜬다.
 
 ## 저장
 

@@ -100,7 +100,9 @@ jest.mock('@maple-routine/core/features/settlement/query', () => ({
 jest.mock('@maple-routine/core/features/manual-completion/query', () => ({
   useManualCompletionBanner: jest.fn(() => ({ visible: false, dismiss: jest.fn() })) }))
 jest.mock('@maple-routine/core/features/party-appointments/query', () => ({
-  usePartyAppointments: jest.fn(() => ({ appointments: [], loaded: true })) }))
+  usePartyAppointments: jest.fn(() => ({ appointments: [], loaded: true })),
+  useParties: jest.fn(() => ({ parties: [], storedParties: [] })),
+}))
 jest.mock('@maple-routine/core/features/market/query', () => ({ useMaspi: jest.fn(() => undefined) }))
 
 const mockedContent = jest.mocked(useContentSchedule)
