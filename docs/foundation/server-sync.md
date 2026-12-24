@@ -40,11 +40,15 @@
 | `app/server-sync/FirstSyncLock.tsx` · `app/LockStepRow.tsx` | 처음 동기화 잠금 화면. 단계 줄은 게임 데이터 잠금 화면과 같은 부품이다 |
 | `features/server-sync/sign-in-pull.ts` | 로그인 화면의 로그인 뒤 받기. 계정을 알린 뒤 받은 범위만큼 받고 올리지 않는다. 멈추면 사용자가 다시 시도나 닫기를 고를 때까지 기다린다(`pullAfterSignIn`) |
 | `features/server-sync/sign-in-pull-progress.ts` | 로그인 뒤 받기 진행 모달의 상태. 로그인이 띄우고(`beginSignInPull`) 내리며(`endSignInPull`), 받기가 알린다(`signInPullReporter`). 두 줄의 상태와 받지 못함을 든다 |
+| `features/server-sync/scope.ts` · `storage/server-sync-scope.ts` · `lib/record-scope.ts` | 받은 범위. 화면이 읽는 스토어(`useRecordScopeStore`) · Preferences 한 칸 · 받지 않은 주와 묶음 고르기(`missingRecords`) |
+| `features/server-sync/fill.ts` · `use-record-fill.ts` · `features/ledger/useLedgerRecords.ts` · `features/boss-profit/receive-period.ts` | 페이지를 열 때 받기(`fillRecords`)와 그것을 부르는 화면의 훅. 히스토리 · 거래 내역 · 인벤토리는 `useRecordFill`, 가계부 · 통계는 `useLedgerRecords`, 보스 수익은 `receivePeriodRecords` 를 쓴다 |
+| `features/server-sync/fill-before-write.ts` · `features/mvp-grade/receive-records.ts` | 지난 기록을 고쳐 쓰기 전에 받기. 그동안의 창은 `TaskHost` 가 세운다 |
+| `features/server-sync/record-summary.ts` | 받지 않은 기록의 요약(`GET /v1/sync/summary`)을 묻고 들고 있는다 |
 | `app/server-sync/SignInPullLock.tsx` | 로그인 뒤 받기 진행 모달. 웹은 `components/organisms/SignInPullWindow.tsx` |
 | `features/server-sync/accounts.ts` | 메인 신원으로 메이플 ID 알리기 · 지금 로그인의 부계정 키 등록(`prepareServerAccounts`) |
 | `features/server-sync/push.ts` | 올리기. 대기 표를 묶어 보내고 결과마다 대기 줄과 기기 줄을 다룬다. 세 표의 처음 올리기 줄은 처음 올리기 경로로 보내고 서버가 미루면 기다린다(`pushServerSync`) |
 | `features/server-sync/push-records.ts` | 표마다 기기 값을 서버 칸으로 바꾼다. 넥슨 식별자의 해시 · 참 거짓 · 메이플 ID 찾기(`pushRecordOf`) |
-| `features/server-sync/pull.ts` | 받기. 번호를 보내고 받은 줄을 넣은 뒤 번호를 갈아 끼운다. `purgedChangeSeq` 가 바뀌었으면 번호가 그보다 작은 주인을 비우고, 다른 기기가 해제한 부계정을 뺀다. 쪽마다 알릴 곳(`onPage`)을 주면 요청마다 남은 줄 수를 묻는다(`pullServerSync`) |
+| `features/server-sync/pull.ts` | 받기. 번호를 보내고 받은 줄을 넣은 뒤 번호를 갈아 끼운다. `purgedChangeSeq` 가 바뀌었으면 번호가 그보다 작은 주인을 비우고, 다른 기기가 해제한 부계정을 뺀다. 일부만 받은 기기는 받은 범위를 함께 보낸다(`pullServerSync`) |
 | `features/server-sync/pull-records.ts` | 표마다 서버 줄을 기기 칸으로 바꾼다. 해시를 원문으로, 짝이 없으면 `#` 를 붙인 해시로(`pulledRecordOf`) |
 | `features/server-sync/keyless.ts` | 이 기기에 쓸 수 있는 키가 없는 부계정 가르기. 넥슨을 부를 수 있는 넥슨 계정(`usableNexonAccountIdsOf`) · 키가 있던 기기의 메이플 ID(`keyLostMapleIdsOf`) |
 | `storage/server-sync-skipped.ts` | 받기가 건너뛰는 메이플 ID 해시와 까닭(Preferences `serverSyncSkippedMapleIds`), 메이플 ID 를 모르는 기록을 한 번 비웠다는 표시(`serverSyncUnmatchedCleared`) |
@@ -71,7 +75,7 @@
 | `storage/shared-progress-cache.ts` | 공유 진행 원장. 회차 · 받기 · `#` 바꾸기 · 주인 비우기가 원장을 읽고 고쳐 쓰는 일을 차례로 돌린다(`writeSharedProgressLedgers`) |
 | `storage/server-sync-cursors.ts` | 받기의 번호와 그 번호를 받을 때의 `purgedChangeSeq`(Preferences `serverSyncCursors`), 로그인 뒤 첫 받기의 표시(`serverSyncSignIn`) |
 | `storage/server-sync-unmatched.ts` | `#` 를 붙여 넣은 값 가운데 짝이 생긴 것을 원문으로 바꾼다(`replaceMatchedNexonIds`) |
-| `server/sync.ts` | 올리기 · 처음 올리기 · 받기 · 데이터 삭제의 서버 경로. 응답을 읽을 수 있는 응답 · 요청 전체의 거절 · 응답 없음으로 가르고, 처음 올리기의 503 은 차례 미룸(`busy`)으로 가른다 |
+| `server/sync.ts` | 올리기 · 처음 올리기 · 받기 · 데이터 삭제 · 기록 요약의 서버 경로. 응답을 읽을 수 있는 응답 · 요청 전체의 거절 · 응답 없음으로 가르고, 처음 올리기의 503 은 차례 미룸(`busy`)으로 가른다 |
 | `server/write.ts` | 쓰기 호출. 결과를 `sent` · `no-response` · `rejected` 로 나눈다 |
 | `server/accounts.ts` | 메이플 ID 알리기 · 부계정 등록과 해제의 서버 경로 |
 | `server/error-codes.ts` | 서버가 거절할 때 주는 `code` 목록. 서버 `common/error-codes.ts` 와 같다 |
@@ -346,9 +350,8 @@
    지운 줄은 이미 서버에 없다([[ADR-099]] 결정 9).
 4. 받은 줄을 표 차례대로 기기 칸으로 바꿔(`pull-records.ts`) 넣는다. 줄의 메이플 ID 를 이 기기가 모르거나 이 기기에서 지운 메이플
    ID 면 넣지 않고 건너뛴다(`키 없는 부계정의 기록`).
-5. 응답의 `cursors` 와 `purgedChangeSeq` 를 적는다. 알릴 곳(`onPage`)이 있으면 그 쪽에 실린 표마다의 줄 수와 응답의 남은 줄 수
-   (`remaining`)를 알린다. 가계부 · 통계가 페이지를 열며 받을 때만 요청에 `count: true` 를 실어 막대를 채운다. 서버가 표마다 한 번
-   더 세어야 해서 다른 받기는 묻지 않는다([[ADR-099]] 결정 66). `hasMore` 가 켜져 있으면 2 로 돌아간다. 번호가 그대로면 멈춘다. 한 동기화는 100쪽(5만 줄)까지
+5. 응답의 `cursors` 와 `purgedChangeSeq` 를 적는다. 남은 줄 수(`count`)는 묻지 않는다. 서버가 표마다 한 번 더 세어야 해서, 막대를 보이는
+   받기(가계부 · 통계를 열 때와 MVP 등급을 고치기 전)만 묻는다([[ADR-099]] 결정 66). `hasMore` 가 켜져 있으면 2 로 돌아간다. 번호가 그대로면 멈춘다. 한 동기화는 100쪽(5만 줄)까지
    받고, 남은 줄은 다음 동기화가 이어 받는다. `hasMore` 가 꺼질 때까지 받았는지를 돌려준다(`finished`). 처음 동기화가 이것을 보고
    올릴지 정한다.
 6. 넣은 표의 화면을 다시 읽게 한다(`refresh.ts`).
@@ -362,15 +365,15 @@
 
 | 칸 | 뜻 |
 |---|---|
-| `from` | 처음 받은 주의 목요일. 이 날부터는 앞으로 오는 주까지 늘 받는다 |
-| `weeks` | `from` 앞에서 페이지를 열며 더 받은 주의 목요일들 |
+| `from` | 처음 받은 주의 목요일. 이 날부터는 앞으로 오는 주까지 늘 받는다. 가계부 묶음을 받은 기기는 이어진 주를 더 받으면 그 주로 앞당긴다 |
+| `weeks` | `from` 앞에서 페이지를 열며 더 받은 주의 목요일들. 앞당겨진 `from` 에 이어진 주는 빠진다 |
 | `whole` | 전부 받은 묶음. `cashbook`(가계부 기록 · 인벤토리 · 기억한 레벨) · `drops`(드롭과 그 드롭의 수익 건) |
 
 - 칸이 없으면 전부 받은 기기다. 로그인을 저장할 때 앞 사람의 기록을 비운 뒤 기기의 보스 기록 · 가계부 · 인벤토리 · 강화 합계가 모두 비어
   있을 때만 적는다. 처음 동기화가 올릴 기록이 있는 기기는 전부 받는다.
 - 보스 수익 건과 그 드롭 · 강화 합계 · 굳은 날은 주마다 받는다. 월간 보스의 수익 건은 그 달과 겹치는 주가 하나라도 받은 주면 함께 온다. 설정 ·
   추적 캐릭터 · 스케줄 · MVP 등급 이력 같은 나머지 표는 늘 전부 받는다.
-- 가계부 묶음을 전부 받기 전에는 이번 주의 가계부 기록만 있다. 다른 기기가 고친 가계부 기록은 날짜와 상관없이 온다. 날짜를 옮긴 기록의 옛 줄이
+- 가계부 묶음을 전부 받기 전에는 `from` 부터의 가계부 기록만 있다. 그 뒤에 다른 기기가 고친 가계부 묶음은 날짜와 상관없이 온다. 날짜를 옮긴 기록의 옛 줄이
   이번 주에 남지 않게 하려는 것이다.
 
 페이지를 열 때의 받기는 `fillRecords` 하나로 한다.
@@ -379,11 +382,16 @@
 2. 동기화를 멈추고(`holdServerSync`), 받지 않은 것만 든 `scope` 와 번호 0 으로 `hasMore` 가 꺼질 때까지 받는다. 이 번호는 적지 않는다.
 3. 다 받은 뒤 한 트랜잭션으로 넣고 받은 범위를 적는다. 넣는 규칙은 아래와 같다. 받다가 멈추면 아무것도 넣지 않고 던져서, 화면이 받지 못함을
    보인다.
-4. 넣은 주의 결정석 한도를 다시 판정하고, 그 표의 화면을 다시 읽게 한다.
+4. 월드 리프 앞의 캐릭터로 적힌 처치를 지금 캐릭터로 옮기고, 넣은 주의 결정석 한도를 다시 판정하고, 그 표의 화면을 다시 읽게 한다.
 
-- 받지 않은 주에는 기록을 쓰지 않는다. 13일 창(`syncScheduleWindow`)과 강화 내역 수집(`collectEnhancementHistory`)은 쓸 주를 먼저 받고, 받지
-  못하면 쓰지 않는다.
+- 가계부 · 통계는 `LedgerDataProvider` 가 기록을 받고 늘어난 주의 강화 내역까지 모은 다음에 불러오는 창을 걷는다.
+- 보스 수익은 여는 기간의 주를 다 받지 않았으면 그 달과 겹치는 주를 모두 받는다. 앞뒤 기간을 미리 읽는 일(`prefetchPeriodWindow`)은 받은 주에서만
+  한다.
+- 받지 않은 주에는 기록을 쓰지 않는다. 13일 창(`syncScheduleWindow`)은 창이 닿는 주를 먼저 받고, 받지 못하면 쓰지 않는다. 강화 내역
+  수집(`collectEnhancementHistory`)은 받은 주의 날만 부르고, 배포가 정한 다시 매기기의 날만 그 주를 먼저 받는다.
 - 일부만 받은 기기는 기록이 있는 기간(보스 수익의 화살표) · 데이터 삭제의 건수 · 가장 이른 손입력(기록 시작일)을 `GET /v1/sync/summary` 로 묻는다.
+  건수는 기기의 것과 견줘 큰 값을, 손입력의 날은 이른 값을 쓴다. 아직 올리지 못한 기록이 기기에만 있기 때문이다. 요약은 보스 수익을 열 때
+  받은 지 5분이 지났으면 다시 받고, 건수와 손입력의 날은 물을 때마다 새로 받는다.
 
 ### 넣는 규칙
 

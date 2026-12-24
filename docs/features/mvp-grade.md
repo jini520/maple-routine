@@ -12,7 +12,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `lib/mvp/grades.ts` | 등급 일곱의 경매장 수수료 · 스타포스 할인 표(서버 게임 데이터의 `mvpGrades` 칸) · 요율 조회 · 등급이 없을 때의 요율 · 가장 높은 등급 · 혜택 한 줄 |
-| `lib/mvp/history.ts` | 그 날의 등급 · 등급 변경 · 지우기 · 고치기 · 고치기에서 고를 수 있는 날 |
+| `lib/mvp/history.ts` | 그 날의 등급 · 등급 변경 · 지우기 · 고치기 · 고치기에서 고를 수 있는 날 · 두 이력의 등급이 갈리는 첫 날(`firstChangedDate`) |
 | `lib/mvp/membership.ts` | 이름이나 ocid 로 메이플 ID 소속 찾기 |
 | `lib/mvp/fees.ts` · `lib/mvp/starforce.ts` | 기록의 자동 요율 · 스타포스 줄의 MVP 할인 |
 | `lib/enhancement/cost.ts` | 스타포스 시도 비용에 붙이는 MVP 할인(`withMvpDiscount`) |
@@ -29,6 +29,8 @@
 | `features/mvp-grade/after-change.ts` | 등급 이력을 바꾼 뒤 등급 정보를 다시 읽고 다시 계산을 돌린다 |
 | `features/mvp-grade/empty-rows.ts` | 앱을 켤 때 등급이 빈 줄을 지우고, 지웠으면 다시 계산을 돌린다 |
 | `features/mvp-grade/settings-store.ts` | 설정 목록과 ID 이력 페이지가 함께 읽는 상태 |
+| `features/mvp-grade/save-history.ts` | 설정에서 고친 이력 적기(`saveMvpGradeHistory`). 고칠 기록을 먼저 받고, 적은 뒤 다시 계산을 돌린다 |
+| `features/mvp-grade/receive-records.ts` | 등급을 저장하기 전에 고친 등급이 적용되는 기록을 서버에서 받는다(`receiveRecordsFrom`) |
 | `features/mvp-grade/onboarding.ts` · `onboarding-draft.ts` | 온보딩에서 MVP 화면으로 갈지 · 두 화면이 함께 쓰는 고르던 값 |
 | `app/mvp-grade/MvpGradeHost.tsx` · `MvpGradeModal.tsx` · `MvpGradeCards.tsx` | `AppShell` 의 모달과 고르기 · 확인 카드 |
 | `app/mvp-grade/MvpGradeOnboarding.tsx` | 온보딩의 고르기 · 확인 화면 |
