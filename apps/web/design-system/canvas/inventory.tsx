@@ -3,7 +3,7 @@
  * 생명의 연마석 10개 · 솔 에르다 조각 240개와, 데모 장부의 조각에서 센 사냥 조각이다. 창은 셸이 모든 페이지에 띄우는 창이라 가계부 ·
  * 보스 수입 페이지를 화면 한 장으로 자르고 그 위에 띄운다. 칸 메뉴가 여는 창은 홀로 그린다
  */
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 
 import { inventoryCellKeyOf, buildInventoryCells, type InventoryCell } from '@maple-routine/core/features/inventory/cells'
 import { huntHoldingsByOwner } from '@maple-routine/core/features/inventory/hunt-owners'
@@ -16,7 +16,9 @@ import { mapleIdNameOf } from '@maple-routine/core/lib/maple-id-name'
 import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
 import { SOL_ERDA_FRAGMENT_ITEM_KEY, type InventoryItem } from '@maple-routine/core/storage/inventory'
 
+import { ErrorState } from '../../src/components/molecules/ErrorState'
 import { cellLabelOf } from '../../src/components/molecules/InventoryCell'
+import { LoadingState } from '../../src/components/molecules/LoadingState'
 import { InventoryCellMenu } from '../../src/components/organisms/InventoryCellMenu'
 import {
   HuntSaleModal,
@@ -148,7 +150,15 @@ const MOVED: WindowPoint = { x: 640, y: 296 }
 const VIEWPORT = { width: PAGE_WIDTH, height: VIEWPORT_HEIGHT }
 
 /** 창 하나와 칸 메뉴. 배선처럼 칸을 누르면 그 칸 아래에 메뉴를 붙인다 */
-function WindowScene({ moved, collapsed }: { readonly moved: WindowPoint | null; readonly collapsed: boolean }): React.JSX.Element {
+function WindowScene({
+  moved,
+  collapsed,
+  placeholder,
+}: {
+  readonly moved: WindowPoint | null
+  readonly collapsed: boolean
+  readonly placeholder?: ReactNode
+}): React.JSX.Element {
   const [menu, setMenu] = useState<{ readonly cell: InventoryCell; readonly rect: DOMRect } | null>(null)
   const menuAnchor = useRef<HTMLElement | null>(null)
   return (
@@ -170,6 +180,7 @@ function WindowScene({ moved, collapsed }: { readonly moved: WindowPoint | null;
         onAdd={noop}
         onFaq={noop}
         onClose={noop}
+        placeholder={placeholder}
       />
       {menu === null ? null : <InventoryCellMenu cell={menu.cell} anchor={menuAnchor} anchorRect={menu.rect} onChoose={noop} onClose={noop} />}
     </>
@@ -215,6 +226,20 @@ const ORIGIN = { moved: null, collapsed: false }
 /** 창만 그린 칸에서 창의 왼쪽 위. 칸 둘레 40 안쪽이다 */
 const CELL_CORNER: WindowPoint = { x: 40, y: 40 }
 
+/** 기록을 받는 동안과 받지 못했을 때의 창. 배선처럼 칸 자리에 그 상태를 보인다 */
+const LOADING_WINDOW = (): React.JSX.Element => (
+  <WindowScene moved={CELL_CORNER} collapsed={false} placeholder={<LoadingState message="불러오고 있어요" />} />
+)
+const FAILED_WINDOW = (): React.JSX.Element => (
+  <WindowScene
+    moved={CELL_CORNER}
+    collapsed={false}
+    placeholder={
+      <ErrorState title="인벤토리를 불러오지 못했습니다" description="네트워크 상태를 확인해주세요" action={{ label: '다시 시도', onClick: noop }} />
+    }
+  />
+)
+
 /** 칸 메뉴가 여는 창. 창 장면과 `Web/Modal` 의 인벤토리 섹션이 함께 쓴다 */
 const SALE_LIFE = (): React.JSX.Element => <InventorySaleModal cell={LIFE} owner={OWNER_LABEL} onSave={saved} onClose={noop} />
 const SALE_FRAGMENT = (): React.JSX.Element => <InventorySaleModal cell={FRAGMENT} owner={OWNER_LABEL} onSave={saved} onClose={noop} />
@@ -243,6 +268,8 @@ const DELETE = (): React.JSX.Element => <InventoryDeleteConfirm cell={LIFE} owne
 const MODALS: readonly Scene[] = [
   windowScene('InventoryWindow · 웹 · 펼침', INVENTORY_WINDOW_WIDTH, INVENTORY_WINDOW_HEIGHT + 80, () => <WindowScene moved={CELL_CORNER} collapsed={false} />),
   windowScene('InventoryWindow · 웹 · 접힘', INVENTORY_WINDOW_WIDTH, INVENTORY_WINDOW_COLLAPSED_HEIGHT + 80, () => <WindowScene moved={CELL_CORNER} collapsed />),
+  windowScene('InventoryWindow · 웹 · 불러오는 중', INVENTORY_WINDOW_WIDTH, INVENTORY_WINDOW_HEIGHT + 80, LOADING_WINDOW),
+  windowScene('InventoryWindow · 웹 · 불러오지 못함', INVENTORY_WINDOW_WIDTH, INVENTORY_WINDOW_HEIGHT + 80, FAILED_WINDOW),
   windowScene('InventoryModals · 웹 · 판매 · 아이템', 480, 591, SALE_LIFE),
   windowScene('InventoryModals · 웹 · 판매 · 조각', 480, 571, SALE_FRAGMENT),
   windowScene('InventoryModals · 웹 · 판매 · 장비', 480, 551, SALE_BELT),

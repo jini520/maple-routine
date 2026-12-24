@@ -1,7 +1,7 @@
 'use client'
 
 import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
-import { useBossIncomeTransferForm } from '@maple-routine/core/features/cashbook/boss-income-transfer-form'
+import { useBossIncomeTransferForm, type LoadWeekCrystal } from '@maple-routine/core/features/cashbook/boss-income-transfer-form'
 import type { SpendDraft, SpendSheetState } from '@maple-routine/core/features/cashbook/records'
 import { useSpendSubmit } from '@maple-routine/core/features/cashbook/use-spend-submit'
 import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-boss-income-transfers'
@@ -38,7 +38,7 @@ export function BossIncomeTransferForm(props: {
   /** 보내는 캐릭터마다 마지막 수입 이전 */
   readonly lastBossIncomeTransfers: LastBossIncomeTransfers
   /** 한 캐릭터의 그 주 결정석 몫 조회. 렌더마다 새 함수를 넘기면 체크가 켜진 동안 조회가 렌더마다 다시 돈다 */
-  readonly loadWeekCrystalMeso?: (ocid: string, dateKey: string) => Promise<number>
+  readonly loadWeekCrystalMeso?: LoadWeekCrystal
   readonly onSave: (draft: SpendDraft, sheet?: SpendSheetState) => void | Promise<void>
   readonly onDelete?: () => void | Promise<void>
   readonly onClose: () => void

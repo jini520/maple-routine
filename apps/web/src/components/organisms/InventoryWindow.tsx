@@ -3,7 +3,7 @@
 import { inventoryCellKeyOf, type InventoryCell, type InventoryTab } from '@maple-routine/core/features/inventory/cells'
 import type { InventoryFace } from '@maple-routine/core/features/inventory/load'
 import { ChevronDown, ChevronUp, CircleQuestionMark, GripVertical, Plus, X, type LucideIcon } from 'lucide-react'
-import { useRef, type PointerEvent } from 'react'
+import { useRef, type PointerEvent, type ReactNode } from 'react'
 
 import type { WindowPoint } from '../../features/inventory/window-place'
 import { InventoryCellButton, InventoryEmptyCell } from '../molecules/InventoryCell'
@@ -59,6 +59,8 @@ export function InventoryWindow(props: {
   /** FAQ 를 연다. FAQ 가 없으면 물음표가 없다 */
   readonly onFaq?: () => void
   readonly onClose: () => void
+  /** 기록을 받는 중이거나 받지 못했을 때 칸 자리에 대신 서는 것. 그동안은 `추가` 도 숨는다 */
+  readonly placeholder?: ReactNode
 }) {
   /** 끄는 동안 누른 자리와 그때의 창 자리 */
   const drag = useRef<{ readonly pointerX: number; readonly pointerY: number; readonly from: WindowPoint } | null>(null)
@@ -118,39 +120,45 @@ export function InventoryWindow(props: {
         <>
           <div className="flex flex-col px-2">
             <InventoryKindTabs selected={props.tab} onSelect={props.onSelectTab} />
-            <ul
-              aria-label="칸"
-              className="grid h-[353px] grid-cols-[repeat(5,52px)] content-start gap-[5px] overflow-y-auto overscroll-contain rounded-b-xl bg-panel p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {props.cells.map((cell) => {
-                const key = inventoryCellKeyOf(cell)
-                return (
-                  <li key={key}>
-                    <InventoryCellButton
-                      cell={cell}
-                      face={props.faces[cell.faceOcid] ?? null}
-                      expanded={key === props.menuCellKey}
-                      onPress={props.onPressCell}
-                    />
+            {props.placeholder === undefined ? (
+              <ul
+                aria-label="칸"
+                className="grid h-[353px] grid-cols-[repeat(5,52px)] content-start gap-[5px] overflow-y-auto overscroll-contain rounded-b-xl bg-panel p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {props.cells.map((cell) => {
+                  const key = inventoryCellKeyOf(cell)
+                  return (
+                    <li key={key}>
+                      <InventoryCellButton
+                        cell={cell}
+                        face={props.faces[cell.faceOcid] ?? null}
+                        expanded={key === props.menuCellKey}
+                        onPress={props.onPressCell}
+                      />
+                    </li>
+                  )
+                })}
+                {Array.from({ length: empties }, (_unused, index) => (
+                  <li key={`empty-${index}`} aria-hidden="true">
+                    <InventoryEmptyCell />
                   </li>
-                )
-              })}
-              {Array.from({ length: empties }, (_unused, index) => (
-                <li key={`empty-${index}`} aria-hidden="true">
-                  <InventoryEmptyCell />
-                </li>
-              ))}
-            </ul>
+                ))}
+              </ul>
+            ) : (
+              <div className="flex h-[353px] flex-col justify-center rounded-b-xl bg-panel p-2">{props.placeholder}</div>
+            )}
           </div>
           <div className="flex h-[51px] shrink-0 items-start justify-end pt-2 pr-2 pb-2.5 pl-3">
-            <button
-              type="button"
-              onClick={props.onAdd}
-              className="flex h-[30px] items-center gap-[5px] rounded-full bg-accent pr-[13px] pl-[11px] text-sm font-bold text-on-accent hover:brightness-105"
-            >
-              <Plus size={16} strokeWidth={2} aria-hidden="true" />
-              아이템 넣기
-            </button>
+            {props.placeholder === undefined ? (
+              <button
+                type="button"
+                onClick={props.onAdd}
+                className="flex h-[30px] items-center gap-[5px] rounded-full bg-accent pr-[13px] pl-[11px] text-sm font-bold text-on-accent hover:brightness-105"
+              >
+                <Plus size={16} strokeWidth={2} aria-hidden="true" />
+                아이템 넣기
+              </button>
+            ) : null}
           </div>
         </>
       )}

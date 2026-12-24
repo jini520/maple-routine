@@ -1,6 +1,7 @@
 'use client'
 
 import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
+import type { LoadWeekCrystal } from '@maple-routine/core/features/cashbook/boss-income-transfer-form'
 import type { HuntFloorLoaders } from '@maple-routine/core/features/cashbook/hunt-fragments'
 import type { HeldLootLoaders } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import type { MesoRateLoad } from '@maple-routine/core/features/cashbook/meso-rate'
@@ -128,7 +129,7 @@ export function CashbookModal(props: HeldLootLoaders & HuntFloorLoaders & {
   /** 아이템 구매를 인벤토리에 보관할 주인 찾기 */
   readonly loadStoreOwnerOf?: () => Promise<(ocid: string) => { accountId: string; worldKey: string } | null>
   /** 한 캐릭터의 그 주 결정석 몫 조회. 주간 보스 수입 이전의 체크가 쓴다 */
-  readonly loadWeekCrystalMeso?: (ocid: string, dateKey: string) => Promise<number>
+  readonly loadWeekCrystalMeso?: LoadWeekCrystal
   /** 캐릭터의 기억한 심볼 · 헥사 코어 레벨 조회. 심볼 강화 · 헥사 스킬의 강화 전이 그 레벨로 선다 */
   readonly loadRememberedLevels: (ocid: string, kind: 'symbol' | 'hexa') => Promise<Readonly<Record<string, number>>>
   /** 캐릭터의 솔 에르다 조각 보관 조회. 헥사 매트릭스가 보관에서 가져올 몫을 센다 */

@@ -31,6 +31,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
 })
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { cashbookCategoriesTable, type SpendCategoryKey, type SpendFormKey } from '@maple-routine/core/lib/cashbook/categories'
 import { spendCatalogTable } from '@maple-routine/core/lib/cashbook/spend-catalog'
 import { SpendSheet } from '../SpendSheet'
@@ -3644,7 +3645,7 @@ describe('주간 보스 수입 이전 · 메소마켓 환전 수수료 분류', 
         fireEvent.press(view.getByTestId('spend-sheet-transfer-week'))
       })
 
-      expect(loadWeekCrystalMeso).toHaveBeenCalledWith('ocid-1', '2026-08-23')
+      expect(loadWeekCrystalMeso).toHaveBeenCalledWith('ocid-1', '2026-08-23', expect.any(Function))
       expect(줄글자(view, 'spend-sheet-transfer-amount')).toBe('3,600,000,000')
       expect(view.getByTestId('spend-sheet-transfer-week').props.accessibilityState?.checked).toBe(true)
 
@@ -3652,6 +3653,29 @@ describe('주간 보스 수입 이전 · 메소마켓 환전 수수료 분류', 
 
       expect(view.getByTestId('spend-sheet-transfer-week').props.accessibilityState?.checked).toBe(false)
       expect(줄글자(view, 'spend-sheet-transfer-amount')).toBe('1,000,000,000')
+    })
+
+    // 앞서 채운 금액이 남으면 그 주의 몫이 아닌 금액으로 저장된다.
+    it('그 주의 기록을 서버에서 받지 못하면 금액을 비우고 토스트로 말한다', async () => {
+      const showError = jest.spyOn(useToastStore.getState(), 'showError').mockImplementation(() => undefined)
+      const loadWeekCrystalMeso = jest.fn(async (ocid: string) => {
+        if (ocid === 'ocid-2') throw new Error('받지 못했다')
+        return 3_600_000_000
+      })
+      const 기억 = { 'ocid-2': { receiverOcid: 'ocid-1', feeAuto: true, feePercent: null, fillsWeek: true } }
+      const view = await 그리기({ loadWeekCrystalMeso, lastBossIncomeTransfers: 기억 }, null)
+      await 새분류고르기(view, 'boss_income_transfer')
+      await 고르기(view, 'spend-sheet-transfer-sender', 'ocid-1')
+      await act(async () => {
+        fireEvent.press(view.getByTestId('spend-sheet-transfer-week'))
+      })
+      expect(줄글자(view, 'spend-sheet-transfer-amount')).toBe('3,600,000,000')
+
+      await 고르기(view, 'spend-sheet-transfer-sender', 'ocid-2')
+
+      expect(줄글자(view, 'spend-sheet-transfer-amount')).not.toContain('3,600,000,000')
+      expect(showError).toHaveBeenCalledWith('기록을 불러오지 못했습니다')
+      showError.mockRestore()
     })
 
     it('큰 숫자는 받는 캐릭터 요율의 수수료이고, 보내는 캐릭터의 기타 지출과 시트 입력으로 저장한다', async () => {

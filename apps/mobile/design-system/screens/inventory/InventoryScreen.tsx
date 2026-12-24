@@ -25,6 +25,8 @@ import type { PopoverAnchorRect } from '../../../src/hooks/useAnchoredPopover'
 import { imageUri } from '../../image'
 import { Pressable, View } from '../../native'
 import { Text } from '../../parts/atoms/Text'
+import { ErrorState } from '../../parts/molecules/ErrorState'
+import { LoadingState } from '../../parts/molecules/LoadingState'
 import { AnchoredPopover } from '../../parts/molecules/Popover'
 import { FaqButton } from '../../parts/organisms/FaqSheet'
 import { NoticeModal } from '../../parts/organisms/NoticeModal'
@@ -36,6 +38,8 @@ import { InventoryTabs } from './InventoryTabs'
 
 /** 인벤토리 장면 하나의 값. 앱이 기기 DB 에서 읽는 것을 장면이 준다 */
 export interface InventoryScene {
+  /** 기록을 받는 중이거나 받지 못한 장면. 칸 대신 그 상태를 보이고 ＋ 가 없다 */
+  readonly records?: 'loading' | 'failed'
   readonly data: InventoryView
   readonly tab: InventoryTab
   /** 메뉴를 연 칸의 자리. 고른 탭에 서는 칸 가운데 몇째인지다 */
@@ -176,13 +180,23 @@ export function InventoryScreen(props: { readonly scene: InventoryScene }): Reac
       >
         <View className="px-4 pb-4">
           <InventoryTabs testID="inventory-tabs" options={INVENTORY_TABS} selected={scene.tab} onSelect={noop} labelOf={inventoryTabLabelOf} />
-          <InventoryGrid cells={cells} faces={scene.data.faces} onPressCell={noop} />
+          {scene.records === undefined ? (
+            <InventoryGrid cells={cells} faces={scene.data.faces} onPressCell={noop} />
+          ) : (
+            <View className="rounded-b-[14px] bg-surface py-6">
+              {scene.records === 'loading' ? (
+                <LoadingState size="page" message="불러오고 있어요" />
+              ) : (
+                <ErrorState title="인벤토리를 불러오지 못했습니다" description="네트워크 상태를 확인해주세요" action={{ label: '다시 시도', onClick: noop }} />
+              )}
+            </View>
+          )}
         </View>
       </ScreenScroll>
 
       {menuCell !== null && <CellMenu cell={menuCell} anchor={anchor} />}
 
-      <InventoryAddFab onPress={noop} />
+      {scene.records === undefined && <InventoryAddFab onPress={noop} />}
     </div>
   )
 }

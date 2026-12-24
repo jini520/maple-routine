@@ -3,7 +3,7 @@
  */
 /**
  * 로그인 뒤 기록 받기 창. 무엇을 그릴지는 core 진행 상태가 정한다(core `sign-in-pull-progress.spec`). 여기서는 앱 `SignInPullLock` 과
- * 같은 줄 · 막대를 웹 창으로 그리는지, 전체를 알기 전에는 숫자 자리를 비우는지, 받다가 멈추면 다시 시도와 X 가 서는지 본다.
+ * 같은 두 줄을 웹 창으로 그리는지, 받다가 멈추면 다시 시도와 X 가 서는지 본다.
  */
 import {
   beginSignInPull,
@@ -46,8 +46,8 @@ describe('SignInPullWindow', () => {
     endSignInPull()
   })
 
-  // 넥슨에서 돌아오면 바로 선다. 무엇을 받을지 세기 전이라 숫자 자리는 `-` 다. `0 / 0` 은 다 받은 것처럼 읽힌다.
-  it('넥슨 로그인을 확인하는 동안 첫 줄이 돌고 기록 묶음 넷은 대기이며 숫자 자리가 비어 있다', () => {
+  // 받는 양이 한 번의 응답에 들어 건수와 막대를 보일 시간이 없다.
+  it('넥슨 로그인을 확인하는 동안 첫 줄이 돌고 받기는 대기이며, 받기를 시작하면 받기 줄이 돈다. 막대는 없다', () => {
     beginSignInPull('nexon')
     render()
 
@@ -56,33 +56,17 @@ describe('SignInPullWindow', () => {
     expect(rows()).toEqual([
       ['넥슨 로그인 확인', 'run'],
       ['설정 · 캐릭터 · 스케줄대기', 'wait'],
-      ['보스 수익대기', 'wait'],
-      ['가계부 · 인벤토리대기', 'wait'],
-      ['강화 기록대기', 'wait'],
     ])
-    expect(text()).toContain('- / -')
-    expect(button('닫기')).toBeUndefined()
-  })
 
-  it('받는 동안 묶음마다 받은 줄과 전체 줄, 막대 아래에 네 묶음을 더한 건수와 내린 퍼센트를 보인다', () => {
-    beginSignInPull('key')
-    signInPullReporter.page({
-      delivered: { trackedCharacters: 86, bossProfitEntries: 612, cashbookEntries: 214 },
-      remaining: { trackedCharacters: 86, bossProfitEntries: 612, cashbookEntries: 388, enhancementTotals: 226 },
-    })
+    signInPullReporter.pulling()
     render()
 
     expect(rows()).toEqual([
-      ['API 키 확인', 'done'],
-      ['설정 · 캐릭터 · 스케줄86건', 'done'],
-      ['보스 수익612건', 'done'],
-      ['가계부 · 인벤토리214 / 388건', 'run'],
-      ['강화 기록대기', 'wait'],
+      ['넥슨 로그인 확인', 'done'],
+      ['설정 · 캐릭터 · 스케줄', 'run'],
     ])
-    expect(text()).toContain('912 / 1,312건')
-    // 912 / 1,312 는 69.5% 다. 다 받기 전에 100 이 되지 않게 내리는 앱과 같은 값이다.
-    expect(text()).toContain('69%')
-    expect((host.querySelector('[role="progressbar"] > div') as HTMLElement).style.width).toBe('69%')
+    expect(host.querySelector('[role="progressbar"]')).toBeNull()
+    expect(button('닫기')).toBeUndefined()
   })
 
   // 닫으면 받은 데까지로 페이지를 연다. 남은 기록은 평소의 동기화가 받는다.

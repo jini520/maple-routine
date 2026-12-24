@@ -6,6 +6,7 @@
  * 되풀이하는 것이다.
  */
 import { nexonIdHashHex } from '../../../lib/crypto/nexon-id-hash'
+import type { RecordScope } from '../../../lib/record-scope'
 import type { SyncPullCursors, SyncPullOutcome, SyncPullResponse } from '../../../server/sync'
 import type { ServerSyncCursors } from '../../../storage/server-sync-cursors'
 import type { PulledRecord } from '../../../storage/server-sync-pull'
@@ -41,6 +42,7 @@ function setup(
   signIn: { previousMapleIds: string[] } | null = null,
   device: string[] = [],
   keyless: { skipped?: ServerSyncSkippedMapleIds; cleared?: boolean; usable?: string[] } = {},
+  scope: RecordScope | null = null,
 ) {
   let cursors: ServerSyncCursors = { purgedChangeSeq: null, ...stored }
   let signedIn = signIn
@@ -55,6 +57,7 @@ function setup(
       events.push(`cursors ${JSON.stringify(next)}`)
       cursors = next
     }),
+    getScope: jest.fn(async () => scope),
     pull: jest.fn(async (_headers: Record<string, string>, request: SyncPullCursors) => {
       sent.push(request)
       const next = outcomes.shift()
@@ -180,40 +183,53 @@ it('기억한 번호를 보내고, 받은 줄을 표 차례로 다 넣은 뒤에
   )
 })
 
-// 로그인 뒤 받기는 표마다 받은 줄과 전체 줄을 보인다. 평소의 받기는 서버가 세는 수고를 들이지 않게 묻지 않는다.
-it('쪽마다 알릴 곳을 주면 남은 줄 수를 묻고, 넣은 뒤 그 쪽에 실린 줄 수와 응답의 남은 줄 수를 알린다', async () => {
-  const mvp = (id: string) => ({ id, mapleId: MAPLE_HASH, fromDate: '2026-11-20', deletedAt: null })
-  const { deps, events } = setup([
-    answered(
-      response({
-        hasMore: true,
-        records: { mvpGradeHistory: [mvp('mvp-1'), mvp('mvp-2')] },
-        remaining: { mvpGradeHistory: 3, bossDrops: 1 },
-      }),
-    ),
-    answered(
-      response({
-        cursors: { nexonAccount: { id: 'account-1', changeSeq: 11 }, mapleIds: { [MAPLE_HASH]: 11 } },
-        records: { mvpGradeHistory: [mvp('mvp-3')] },
-      }),
-    ),
+// 기기가 받아서 버리면 받는 양이 줄지 않는다. 늘 받는 표는 범위와 상관없이 바뀐 것을 받아야 한다.
+it('일부만 받은 기기는 쪽마다 받은 범위를 싣고, 전부 받은 기기는 싣지 않는다', async () => {
+  const scope: RecordScope = { from: '2026-12-24', weeks: ['2026-11-26'], whole: ['drops'] }
+  const pages = () => [
+    answered(response({ hasMore: true })),
+    answered(response({ cursors: { nexonAccount: { id: 'account-1', changeSeq: 11 }, mapleIds: { [MAPLE_HASH]: 11 } } })),
+  ]
+  const partial = setup(pages(), undefined, null, [], {}, scope)
+  const full = setup(pages())
+
+  await pullServerSync({}, partial.deps)
+  await pullServerSync({}, full.deps)
+
+  const scopes = (deps: PullDeps) => (deps.pull as jest.Mock).mock.calls.map((call) => call[2].scope)
+  expect(scopes(partial.deps)).toEqual([
+    { base: true, ...scope },
+    { base: true, ...scope },
   ])
-  const pages: unknown[] = []
-
-  const plain = setup([answered(response())])
-
-  await pullServerSync({ onPage: (page) => pages.push([page, events.at(-1)?.split(' ')[0]]) }, deps)
-  await pullServerSync({}, plain.deps)
-
-  expect((deps.pull as jest.Mock).mock.calls.map((call) => call[2])).toEqual([{ count: true }, { count: true }])
-  expect((plain.deps.pull as jest.Mock).mock.calls.map((call) => call[2])).toEqual([{ count: false }])
-  expect(pages).toEqual([
-    [{ delivered: { mvpGradeHistory: 2 }, remaining: { mvpGradeHistory: 3, bossDrops: 1 } }, 'cursors'],
-    [{ delivered: { mvpGradeHistory: 1 }, remaining: null }, 'cursors'],
-  ])
+  expect(scopes(full.deps)).toEqual([undefined, undefined])
 })
 
 // 한 줄 때문에 받기가 멈추면 번호가 오르지 않아 같은 줄에서 계속 멈춘다.
+// 옛 범위의 응답에는 그 주의 바뀐 줄이 빠져 있다. 번호를 올리면 그 줄은 다시 오지 않는다.
+it('받는 사이에 받은 범위가 바뀌었으면 그 응답을 버리고 바뀐 범위로 다시 받는다', async () => {
+  const before: RecordScope = { from: '2026-12-24', weeks: [], whole: [] }
+  const after: RecordScope = { ...before, weeks: ['2026-11-19'] }
+  const { deps, events, sent } = setup([
+    answered(response({ records: { bossProfitEntries: [{ id: 'old', deletedAt: null }] } })),
+    answered(response()),
+  ])
+  let scope = before
+  deps.getScope = async () => scope
+  const answer = deps.pull
+  const scopes: unknown[] = []
+  deps.pull = async (headers, cursors, options) => {
+    scopes.push(options.scope)
+    scope = after
+    return answer(headers, cursors, options)
+  }
+
+  expect(await pullServerSync({}, deps)).toMatchObject({ pages: 1, finished: true })
+
+  expect(scopes).toEqual([{ base: true, ...before }, { base: true, ...after }])
+  expect(sent[1]).toEqual(sent[0])
+  expect(events.filter((one) => one.startsWith('sqlite'))).toEqual([])
+})
+
 it('넣지 못한 줄과 대기 중이라 건너뛴 줄은 세고 나머지를 넣은 뒤 번호를 적는다', async () => {
   const { deps, current } = setup([
     answered(

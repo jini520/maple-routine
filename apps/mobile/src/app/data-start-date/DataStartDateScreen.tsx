@@ -19,7 +19,7 @@ export function DataStartDateScreen(): React.JSX.Element {
   const navigation = useScreenNavigation()
   const choice = useDataStartChoice(null)
   const [busy, setBusy] = useState(false)
-  const ready = choice.range !== null
+  const ready = choice.range !== null || choice.failed
 
   async function start(): Promise<void> {
     setBusy(true)
@@ -54,7 +54,7 @@ export function DataStartDateScreen(): React.JSX.Element {
             <Text className="text-sm text-text-muted">{DATA_START_DESCRIPTION}</Text>
           </View>
           <Card className="rounded-[14px] bg-surface p-1.5">
-            <DataStartDateRow dateKey={choice.selected} range={choice.range} onChange={choice.setSelected} tone="bg-surface" />
+            <DataStartDateRow dateKey={choice.selected} range={choice.range} onAskRange={choice.askRange} onChange={choice.setSelected} tone="bg-surface" />
           </Card>
         </View>
       </EntryScroll>

@@ -4,16 +4,27 @@ jest.mock('../../../storage/boss-profit', () => ({
   getMonthlyDefeatDates: jest.fn(),
 }))
 jest.mock('../../../storage/data-start-date', () => ({ getStartWeekKey: jest.fn() }))
+jest.mock('../../../storage/server-sync-scope', () => ({ getServerSyncScope: jest.fn() }))
+jest.mock('../../server-sync/record-summary', () => ({ askRecordSummary: jest.fn(), cachedRecordSummary: jest.fn() }))
+jest.mock('../../maple-id/inactive', () => ({ loadHiddenMapleIds: jest.fn() }))
+import { nexonIdHashHex } from '../../../lib/crypto/nexon-id-hash'
 const {
   findAdjacentPeriodKeyWithRecords: findAdjacentMock,
   getMonthlyDefeatDates: getMonthlyDefeatDatesMock,
 } = jest.requireMock('../../../storage/boss-profit') as Record<string, jest.Mock>
+const { getServerSyncScope: scopeMock } = jest.requireMock('../../../storage/server-sync-scope') as Record<string, jest.Mock>
+const { askRecordSummary: askMock, cachedRecordSummary: cachedMock } = jest.requireMock('../../server-sync/record-summary') as Record<string, jest.Mock>
+const { loadHiddenMapleIds: hiddenMock } = jest.requireMock('../../maple-id/inactive') as Record<string, jest.Mock>
 const { getStartWeekKey: startWeekMock } = jest.requireMock('../../../storage/data-start-date') as Record<string, jest.Mock>
 
 beforeEach(() => {
   findAdjacentMock.mockReset().mockResolvedValue(null)
   getMonthlyDefeatDatesMock.mockReset().mockResolvedValue([])
   startWeekMock.mockReset().mockResolvedValue(null)
+  scopeMock.mockReset().mockResolvedValue(null)
+  askMock.mockReset().mockResolvedValue(null)
+  cachedMock.mockReset().mockReturnValue(null)
+  hiddenMock.mockReset().mockResolvedValue({ mapleIds: new Set(), ocids: new Map() })
 })
 
 // 숨긴 기록만 있는 기간을 그리면 빈 기간을 그리는 새 상태가 필요하다. 조회가 시작 주 목요일 앞을 안 보게 해 그 기간을 건너뛴다.
@@ -129,5 +140,62 @@ describe('건너뛰는 기간 이동', () => {
 
       await expect(resolveNextPeriodKey('weekly', '2026-09-03', ['o1'], NOW)).resolves.toBeNull()
     })
+  })
+})
+
+// 새로 로그인한 기기는 이번 주의 기록만 있다. 기기의 기록만 보면 화살표가 막혀 지난 기록을 여는 방법이 없다.
+describe('서버의 기록을 일부만 받은 기기', () => {
+  const NOW = new Date('2026-12-24T12:00:00+09:00')
+  // W202650 은 2026-12-10 주, W202645 는 2026-11-05 주다.
+  const SUMMARY = {
+    periods: {
+      [nexonIdHashHex('maple-1')]: { codes: ['W202650', 'W202645', 'M202611'], monthlyClearedDates: ['2026-11-20'] },
+      [nexonIdHashHex('maple-hidden')]: { codes: ['W202651'], monthlyClearedDates: [] },
+    },
+  }
+  const { canReachPreviousPeriod, resolveNextPeriodKey, resolvePreviousPeriodKey } =
+    require('../period-navigation') as typeof import('../period-navigation')
+
+  beforeEach(() => {
+    scopeMock.mockResolvedValue({ from: '2026-12-24', weeks: [], whole: [] })
+    askMock.mockResolvedValue(SUMMARY)
+    hiddenMock.mockResolvedValue({ mapleIds: new Set(['maple-hidden']), ocids: new Map() })
+  })
+
+  it('서버의 요약에서 기록이 있는 기간과 월간 처치가 선 주를 함께 찾고, 숨은 메이플 ID 의 기간은 뺀다', async () => {
+    expect(await resolvePreviousPeriodKey('weekly', '2026-12-24', ['o1'])).toBe('2026-12-10')
+    expect(await resolvePreviousPeriodKey('weekly', '2026-12-10', ['o1'])).toBe('2026-11-19')
+    expect(await resolvePreviousPeriodKey('weekly', '2026-11-19', ['o1'])).toBe('2026-11-05')
+    expect(await resolvePreviousPeriodKey('weekly', '2026-11-05', ['o1'])).toBeNull()
+    expect(await resolvePreviousPeriodKey('monthly', '2026-12', ['o1'])).toBe('2026-11')
+    expect(await resolveNextPeriodKey('weekly', '2026-11-19', ['o1'], NOW)).toBe('2026-12-10')
+  })
+
+  // 기기가 지웠는데 아직 올리지 않은 기록이 요약에는 남아 있다.
+  it('받은 주의 기간은 기기의 기록으로만 고르고, 기록 시작일 앞의 기간은 건너뛴다', async () => {
+    scopeMock.mockResolvedValue({ from: '2026-12-10', weeks: [], whole: [] })
+    startWeekMock.mockResolvedValue('2026-11-12')
+
+    expect(await resolvePreviousPeriodKey('weekly', '2026-12-24', ['o1'])).toBe('2026-11-19')
+    expect(await resolvePreviousPeriodKey('weekly', '2026-11-19', ['o1'])).toBeNull()
+  })
+
+  it('요약을 받지 못하면 바로 옆 기간으로 간다. 기록 시작일 앞으로는 가지 않는다', async () => {
+    askMock.mockResolvedValue(null)
+    startWeekMock.mockResolvedValue('2026-12-17')
+
+    expect(await resolvePreviousPeriodKey('weekly', '2026-12-24', ['o1'])).toBe('2026-12-17')
+    expect(await resolvePreviousPeriodKey('weekly', '2026-12-17', ['o1'])).toBeNull()
+    expect(await resolvePreviousPeriodKey('monthly', '2026-12', ['o1'])).toBeNull()
+    expect(await resolveNextPeriodKey('weekly', '2026-12-17', ['o1'], NOW)).toBe('2026-12-24')
+  })
+
+  // today 도 이 판정이 든 스냅샷을 쓴다. 서버를 기다리면 연결이 없을 때 today 가 멈춘다.
+  it('화살표가 사는지는 서버를 기다리지 않고 받아 둔 요약으로 정하고, 아직 없으면 살려 둔다', async () => {
+    expect(await canReachPreviousPeriod('weekly', '2026-12-24', ['o1'])).toBe(true)
+
+    cachedMock.mockReturnValue({ periods: {} })
+    expect(await canReachPreviousPeriod('weekly', '2026-12-24', ['o1'])).toBe(false)
+    expect(askMock).not.toHaveBeenCalled()
   })
 })

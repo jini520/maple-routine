@@ -362,6 +362,7 @@ export const page: CanvasPage = {
           cashbookScene('드롭 판매 줄 펼침', { ...WEEKLY, expandedRowKey: rowKeyOf(KANG_EUNHO_DROP_SALE) }, EXPANDED_POSITION),
           cashbookScene('기록 없는 날', { ...WEEKLY, selectedDateKey: EMPTY_DAY, dayRecords: [] }),
           cashbookScene('불러오는 중', { ...WEEKLY, amounts: {}, dayRecords: null }),
+          cashbookScene('불러오지 못함', { ...WEEKLY, amounts: {}, dayRecords: null, failed: true }),
           cashbookScene('기록 추가', { ...WEEKLY, dialOpen: true }),
           cashbookScene('수입 추가 · 분류', WEEKLY, 'top', incomeSheet('category')),
           cashbookScene('수입 고치기 · 사냥', WEEKLY, 'top', incomeSheet('hunt')),
@@ -386,6 +387,7 @@ export const page: CanvasPage = {
         themes: TWO_THEMES,
         scenes: [
           tradeScene('거래 내역 · 불러오는 중', { ...TRADE_SCENE, data: null }),
+          tradeScene('거래 내역 · 불러오지 못함', { ...TRADE_SCENE, data: null, failed: true }),
           tradeScene('거래 내역 · 기록 없음', { ...TRADE_SCENE, data: { ...TRADE_DATA, rows: [], owners: [] } }),
           tradeScene('거래 내역 · 상세 · 보스 드롭 판매', { ...TRADE_SCENE, openedKey: RING_KEY }),
           tradeScene('거래 내역 · 상세 · 아이템 구매', { ...TRADE_SCENE, openedKey: GLOVES_BUY.record.id }),

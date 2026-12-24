@@ -3,6 +3,7 @@
 // 기록은 들지 않는다. 회차가 쓴 기록은 표의 판을 올리고, 그 표를 읽는 쿼리가 무효화되어 자식이 다시 읽는다.
 // 자식마다 조립하던 때 난 결함 셋이 전부 `누가 부르나·언제 끝나나·누가 결과를 받나` 에서 났다.
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import { useEffect } from 'react'
 import { Text } from 'react-native'
 
 jest.mock('../../schedule-window/sync', () => ({ syncScheduleWindow: jest.fn() }))
@@ -483,6 +484,25 @@ describe('탭 재진입', () => {
 
     // 이미 쟀으므로 400ms 문턱을 걷는다(`잼`). 기간 이동이 그러는 것과 같은 이유다.
     await waitFor(() => expect(view.getByTestId('probe')).toHaveTextContent('filling:잼:막음'))
+  })
+
+  // 달의 첫 목요일 전에는 가계부가 말하는 범위가 층의 기본 범위와 달라 들어가자마자 두 회차가 겹친다.
+  it('들어가자마자 화면이 다른 범위를 말해도 오늘 칸만 받으면 화면을 안 막는다', async () => {
+    function RangeProbe(): React.JSX.Element {
+      const { requestDateRange } = useLedgerData()
+      useEffect(() => requestDateRange({ from: '2026-11-01', to: '2026-11-30' }), [requestDateRange])
+      return <EntryProbe />
+    }
+    sizeMock.mockResolvedValue({ total: 4, hasPast: false })
+    회차를_붙잡는다()
+
+    const view = await render(
+      <LedgerDataProvider>
+        <RangeProbe />
+      </LedgerDataProvider>,
+    )
+
+    await waitFor(() => expect(view.getByTestId('probe')).toHaveTextContent('idle:안잼:안막음'))
   })
 
   // 안 뜨는 모달보다 안 걷히는 모달이 나쁘다. 못 막는 화면보다 안 풀리는 화면이 나쁘다.

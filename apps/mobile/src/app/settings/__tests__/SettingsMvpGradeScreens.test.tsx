@@ -28,6 +28,7 @@ jest.mock('@maple-routine/core/lib/scheduler/reset-clock', () => ({
   ...jest.requireActual('@maple-routine/core/lib/scheduler/reset-clock'),
   getCurrentKstDateKey: () => '2026-09-22',
 }))
+jest.mock('@maple-routine/core/features/mvp-grade/save-history', () => ({ saveMvpGradeHistory: jest.fn(async () => {}) }))
 
 var mockNavigate: jest.Mock
 mockNavigate = jest.fn()
@@ -35,6 +36,7 @@ mockNavigate = jest.fn()
 import { flattenStyle, renderOverlay, 기본테마 } from '../../../components/__tests__/render-atom'
 import { resolveCardInset } from '../../../theme/theme-vars'
 import { topLinesIn } from './row-lines'
+import { saveMvpGradeHistory } from '@maple-routine/core/features/mvp-grade/save-history'
 import { useMvpGradeSettingsStore, type MvpGradeAccountView } from '@maple-routine/core/features/mvp-grade/settings-store'
 import { SettingsMvpGradeScreen } from '../SettingsMvpGradeScreen'
 import { SettingsMvpGradeHistoryScreen } from '../SettingsMvpGradeHistoryScreen'
@@ -56,15 +58,13 @@ const A: MvpGradeAccountView = {
 }
 
 let load: jest.Mock
-let saveHistory: jest.Mock
 let setWeeklyCheck: jest.Mock
 
 beforeEach(() => {
   jest.clearAllMocks()
   load = jest.fn(async () => {})
-  saveHistory = jest.fn(async () => {})
   setWeeklyCheck = jest.fn(async () => {})
-  useMvpGradeSettingsStore.setState({ status: 'ready', accounts: [A], weeklyOff: false, load, saveHistory, setWeeklyCheck })
+  useMvpGradeSettingsStore.setState({ status: 'ready', accounts: [A], weeklyOff: false, load, setWeeklyCheck })
 })
 
 describe('SettingsMvpGradeScreen', () => {
@@ -113,7 +113,7 @@ describe('SettingsMvpGradeScreen', () => {
     await fireEvent.press(view.getByLabelText('블랙'))
     await fireEvent.press(view.getByRole('button', { name: '저장' }))
 
-    expect(saveHistory).toHaveBeenCalledWith(
+    expect(saveMvpGradeHistory).toHaveBeenCalledWith(
       'A',
       [...A.history, { startDate: '2026-09-22', grade: 'black' }],
       expect.any(Date),
@@ -184,7 +184,7 @@ describe('SettingsMvpGradeHistoryScreen', () => {
     expect(view.getByText('등급 기록을 지울까요?')).toBeTruthy()
     await fireEvent.press(view.getByText('기록 지우기'))
 
-    expect(saveHistory).toHaveBeenCalledWith(
+    expect(saveMvpGradeHistory).toHaveBeenCalledWith(
       'A',
       A.history.filter((entry) => entry.startDate !== '2026-06-11'),
       expect.any(Date),

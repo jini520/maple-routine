@@ -11,7 +11,8 @@
 import { create } from 'zustand'
 
 interface Slot {
-  total: number
+  /** `null` 이면 아직 분모를 모르는 칸 */
+  total: number | null
   done: number
 }
 
@@ -31,8 +32,13 @@ interface RefreshProgressState {
    * 칸이 안 걷힌다. 돌려준 함수는 두 번 불러도 한 번만 센다.
    */
   beginRound: () => () => void
-  /** 수집기 하나가 자기 몫을 등록한다. 돌려받은 칸 번호로 진행을 올린다 */
-  start: (total: number) => number
+  /**
+   * 수집기 하나가 자기 몫을 등록한다. 돌려받은 칸 번호로 진행을 올린다
+   *
+   * @param total `null` 이면 응답이 와야 분모를 아는 칸이다. `advance` 가 분모를 줄 때까지 바를 안 그린다. 아는 칸만으로 그리면 다 찬
+   *   바가 그때 뒤로 간다
+   */
+  start: (total: number | null) => number
   /**
    * @param done 그 칸의 **누적** 끝난 수
    * @param total 실제로 해 보니 달랐던 분모. **추정으로 연 칸만** 준다. 안 주면 그대로 둔다
@@ -52,6 +58,7 @@ export const useRefreshProgress = create<RefreshProgressState>()((set) => {
     let done = 0
     let total = 0
     for (const slot of slots.values()) {
+      if (slot.total === null) return set({ done: 0, total: 0 })
       done += slot.done
       total += slot.total
     }

@@ -163,6 +163,8 @@
 
 - 고를 수 있는 가장 늦은 날은 이번 주 목요일(결정 2)과 가장 이른 손입력의 날 가운데 이른 날이다. 온보딩 단계 · 업데이트 뒤 창 · 설정
   창이 모두 같다. 앞당기는 쪽은 막지 않는다.
+- 새로 로그인해 기록의 일부만 받은 기기는 가장 이른 손입력을 서버에도 묻고 기기의 날과 견줘 이른 날을 쓴다. 받지 못하면 달력을 열지 않는다
+  ([[ADR-099]] 결정 75).
 - 가장 이른 손입력이 18개월 하한보다 이르면 하한 하나만 고른다. 하한보다 이른 날은 고를 수 없기 때문이다(Claude 가 정함 2026-12-22).
 - 이 기능은 앱을 쓰기 시작한 날부터의 기록만 보려는 사람을 위한 것이다. 적어 둔 기록보다 뒤로 옮길 사람은 없다고 본다(사용자
   2026-12-22).
@@ -192,6 +194,7 @@
 | `packages/core/features/boss-profit/__tests__/period-snapshot.spec.ts` | 결정 5: 월간 탭에서 시작 주 목요일 앞의 주가 13일보다 오래된 주여도 기록 금액 없이 `기간 외` 상태인지 본다 |
 | `packages/core/features/app-entry/__tests__/stage.spec.ts` · `store.spec.ts` | 결정 7: MVP 등급 단계 뒤, MVP 를 건너뛰면 캐릭터 설정 뒤에 이 단계가 서는지, MVP 확인의 저장이 이 단계의 대기 표시를 켜는지, 대기 표시로 되살리고 MVP 표시가 남았으면 그 단계가 먼저인지, 서버 값이 온 사람은 건너뛰고 앞 단계가 앱을 여는지 본다 |
 | `packages/core/features/data-start-date/__tests__/store.spec.ts` | 결정 5 · 6 · 8: 받기를 끝까지 마치기 전에는 묻지 않고 마친 뒤 값이 없을 때만 묻는지, 앞당길 때만 처치일을 다시 캐게 하는지, 시작일이 바뀔 때만 보스 · 드롭 · 강화 기록 판을 올리는지 본다 |
+| `packages/core/features/data-start-date/__tests__/choice.spec.tsx` | 결정 10: 일부만 받은 기기가 서버의 날과 기기의 날 가운데 이른 날로 막는지, 받지 못하면 고를 수 있는 날을 비우고 다시 물을 때 토스트를 띄우는지 본다 |
 | `packages/core/storage/__tests__/data-start-date.spec.ts` | 결정 1 · 10: 날짜 꼴이 아닌 값을 없는 값으로 읽는지, 저장하면 서버로 보낼 설정 칸이 대기에 드는지, 서버에서 받은 값을 기기 키에 적는지, 가장 이른 손입력을 가계부 기록 · 드롭 · 직접 완료에서 읽고 드롭이 없는 자동 처치는 세지 않는지 본다 |
 | `apps/mobile/src/app/data-start-date/__tests__/DataStartDate.test.tsx` | 결정 7 · 8 · 9 · 10: 온보딩 화면의 기본값이 18개월 하한이고 `시작하기` 가 고른 날로 끝내는지, 손입력 뒤의 날이 흐리게 막히는지, 업데이트 뒤 창이 받기를 마친 뒤에만 MVP 등급 창 뒤에 서는지, 설정 창의 `적용` 이 같은 날이면 꺼지는지 본다 |
 | `apps/mobile/src/app/mvp-grade/__tests__/MvpGradeOnboarding.test.tsx` · `apps/mobile/src/app/character-setup/__tests__/CharacterSetupScreen.test.tsx` · `apps/mobile/src/navigation/__tests__/RootNavigator.test.tsx` | 결정 7: MVP 확인의 `다음` 과 캐릭터 설정의 계속하기가 기록 시작일 화면을 미는지, 이 단계로 부팅하면 로그인 · 캐릭터 설정 · 기록 시작일이 쌓이는지 본다 |

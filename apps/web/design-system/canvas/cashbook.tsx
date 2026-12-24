@@ -41,6 +41,7 @@ import { ShoppingCart } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 
 import { ProfitIcon } from '../../src/components/atoms/icons'
+import { FailedNotice } from '../../src/components/molecules/NoticeRow'
 import { AddMenu, type AddMenuItem } from '../../src/components/organisms/AddMenu'
 import { CalendarGrid } from '../../src/components/organisms/CalendarGrid'
 import type { CashbookCharacter } from '../../src/components/organisms/CashbookFields'
@@ -93,6 +94,8 @@ interface CashbookView {
   readonly amounts?: CalendarAmounts
   /** 기록 시작일. 배선은 기록 시작일 스토어에서 읽는다. 없으면 18개월 하한까지 보인다 */
   readonly startDateKey?: string
+  /** 보는 달의 기록을 받지 못했다. 합계 · 달력 · 고른 날 대신 실패를 보이고 `기록 추가` 가 없다 */
+  readonly failed?: boolean
 }
 
 export const WEEKLY: CashbookView = { weekly: true, records: TODAY_RECORDS }
@@ -150,10 +153,13 @@ export function CashbookPage({
         faq={faq}
         caption={formatFetchedAt(FETCHED_AT)}
         actions={
-          <span ref={addRef} className="flex">
-            <AddMenu label="기록 추가" triggerLabel="기록 추가" items={RECORD_ITEMS} onSelect={noop} />
-          </span>
+          view.failed === true ? undefined : (
+            <span ref={addRef} className="flex">
+              <AddMenu label="기록 추가" triggerLabel="기록 추가" items={RECORD_ITEMS} onSelect={noop} />
+            </span>
+          )
         }
+        failed={view.failed === true ? <FailedNotice title="이 기간을 불러오지 못했습니다" onRetry={noop} /> : undefined}
         head={{
           view: view.weekly ? 'weekly' : 'monthly',
           onSelectView: noop,
@@ -559,6 +565,7 @@ export const page: CanvasPage = {
         pageScene('수입 없는 날', 1051, { weekly: true, records: TODAY_RECORDS.filter((record) => record.kind === 'spend') }),
       ]),
     ],
+    [board('web-cashbook-failed', '가계부 · 불러오기 실패', [pageScene('이 기간을 불러오지 못했을 때', 750, { ...WEEKLY, failed: true })])],
     [board('web-cashbook-add-menu', '가계부 · 기록 추가 · 머리 버튼 메뉴 열림', [pageScene('머리 줄의 기록 추가를 누르면', 1429, WEEKLY, ['기록 추가'])])],
     [board('web-cashbook-speed-dial', '가계부 · 기록 추가 · 내린 뒤 ＋ 열림', [SPEED_DIAL_SCENE])],
     [board('web-cashbook-income-category', '가계부 · 수입 추가 · 분류', [modalScene('메뉴의 수입을 누르면', STEP.incomeCategory)])],
