@@ -18,7 +18,18 @@ const openTab = jest.fn()
 const navigate = jest.fn()
 const WEEK = '2026-10-22'
 const 시간미정: UndecidedPartyView[] = [
-  { party: { id: 'limbo', bosses: [{ bossKey: 'limbo', difficulty: 'hard', ocid: 'a' }], leadMinutes: null }, characterNames: '낟낟', weekStart: WEEK },
+  {
+    party: {
+      id: 'limbo',
+      bosses: [
+        { bossKey: 'limbo', difficulty: 'hard', ocid: 'a' },
+        { bossKey: 'lucid', difficulty: 'hard', ocid: 'a' },
+      ],
+      leadMinutes: null,
+    },
+    characterNames: '낟낟',
+    weekStart: WEEK,
+  },
   { party: { id: 'lucid', bosses: [{ bossKey: 'lucid', difficulty: 'hard', ocid: 'b' }], leadMinutes: null }, characterNames: '낟넘', weekStart: WEEK },
 ]
 
@@ -198,15 +209,16 @@ describe('회차가 없을 때', () => {
 
 // 파티는 요일과 시각이 없어 회차로 서지 않으므로, 이번 주 정할 파티는 이 줄로만 보인다.
 describe('이번 주 시간 미정인 파티', () => {
-  it('회차 아래에 `시간 미정` 과 파티 줄을 그리고, 줄마다 보스 · 캐릭터 이름과 `시간 정하기` 를 적는다', async () => {
+  it('회차 아래에 `시간 미정` 과 파티 줄을 그리고, 줄마다 첫 보스의 난이도 · 이름과 `외 n마리`, 캐릭터 이름, `시간 정하기` 를 적는다', async () => {
     const view = await 위젯([회차(60 * MINUTE_MS)], 시간미정)
     const rows = view.getAllByTestId('party-time-row')
 
     expect(view.getByText('시간 미정')).toBeTruthy()
     expect(rows).toHaveLength(2)
-    expect(within(rows[0]!).getByText('림보')).toBeTruthy()
+    expect(within(rows[0]!).getByText('하드 림보 외 1마리')).toBeTruthy()
     expect(within(rows[0]!).getByText('낟낟')).toBeTruthy()
     expect(within(rows[0]!).getByText('시간 정하기')).toBeTruthy()
+    expect(within(rows[1]!).getByText('하드 루시드')).toBeTruthy()
     expect(within(rows[1]!).getByText('낟넘')).toBeTruthy()
   })
 
