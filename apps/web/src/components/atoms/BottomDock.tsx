@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 
 /** 바닥 고정 영역의 높이. `globals.css` 가 문서 끝 여백과 가방 단추의 자리에 쓴다 */
-export const BOTTOM_DOCK_HEIGHT_PROPERTY = '--bottom-dock-height'
+const BOTTOM_DOCK_HEIGHT_PROPERTY = '--bottom-dock-height'
 
 /**
  * 좁은 폭 페이지의 바닥 고정 영역. 앱처럼 화면 아래에 붙어 구르지 않고, 페이지의 주 버튼을 담는다. 바탕 위쪽에 그림자를 둔다.
@@ -13,7 +13,14 @@ export const BOTTOM_DOCK_HEIGHT_PROPERTY = '--bottom-dock-height'
  *
  * @example <BottomDock><Button variant="primary" onClick={save} className="h-[52px] w-full">저장</Button></BottomDock>
  */
-export function BottomDock({ className = 'bg-bg', children }: { /** 바탕색과 안의 배치 */ readonly className?: string; readonly children: ReactNode }) {
+export function BottomDock({
+  className = 'bg-bg',
+  children,
+}: {
+  /** 바탕색과 안의 배치 */
+  readonly className?: string
+  readonly children: ReactNode
+}) {
   const ref = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
