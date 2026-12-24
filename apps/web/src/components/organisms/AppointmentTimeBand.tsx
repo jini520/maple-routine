@@ -30,6 +30,9 @@ function DayText({ dateKey, weekdayClass }: { readonly dateKey: string; readonly
  * 종료는 시각만 받고 시작보다 이르면 다음 날이다. 그때 날짜 타일은 `11/28 (토) ~ 11/29 (일)` 로 이틀을 적고 종료 값 옆에 `다음 날` 이
  * 붙는다. 반복 스케줄을 요일로 고를 때(`onChangeWeekday`)는 날짜 대신 요일 타일이 서고, 시작 · 종료는 그 오른쪽에 위아래로 선다.
  *
+ * 좁은 폭은 날짜(요일)가 한 줄을 다 쓰고 시작 · 종료가 그 아래를 반씩 나눈다. 중간 폭의 날짜 · 시작 · 종료는 한 줄에 다 들지 않으면 시작 · 종료가
+ * 함께 다음 줄로 내려간다.
+ *
  * @example <AppointmentTimeBand todayKey={today} startDateKey={draft.startDateKey} startMinutes={…} endMinutes={…} endInvalid={false} onChangeStart={…} onChangeEnd={…} />
  */
 export function AppointmentTimeBand({
@@ -84,7 +87,8 @@ export function AppointmentTimeBand({
   // 종료 휠은 시작 시부터 선다. 그 시의 시작 이하 분은 같은 시각이거나 하루 가까이 뒤라 막는다.
   const endTimeDisabled = (minutes: number): boolean => Math.floor(minutes / 60) === startHour && minutes <= startMinutes
 
-  const timeTileClass = byWeekday ? 'w-full' : 'w-40 shrink-0'
+  // 좁은 폭에 `min-w-0` 을 주면 폭 320 에서 `다음 날` 이 붙은 종료 값이 타일 밖으로 나간다.
+  const timeTileClass = `phone:flex-1 ${byWeekday ? 'w-full' : 'w-40 shrink-0 mid:min-w-0 mid:flex-1'}`
   const startTile = (
     <AppointmentTile
       ref={startRef}
@@ -118,7 +122,7 @@ export function AppointmentTimeBand({
   )
 
   return (
-    <div inert={disabled} className={`flex items-stretch gap-1.5 ${disabled ? 'opacity-40' : ''}`}>
+    <div inert={disabled} className={`flex items-stretch gap-1.5 phone:flex-col ${byWeekday ? '' : 'mid:flex-wrap'} ${disabled ? 'opacity-40' : ''}`}>
       {byWeekday ? (
         <>
           <WeekdayTile
@@ -129,7 +133,7 @@ export function AppointmentTimeBand({
             weekStart={weekStart}
             todayKey={todayKey}
           />
-          <div className="flex w-[200px] shrink-0 flex-col gap-1.5">
+          <div className="flex w-[200px] shrink-0 flex-col gap-1.5 phone:w-full phone:flex-row">
             {startTile}
             {endTile}
           </div>
@@ -144,7 +148,7 @@ export function AppointmentTimeBand({
             tone={startTone}
             open={dateRect !== null}
             onClick={toggleDate}
-            className="min-w-0 flex-1"
+            className="min-w-0 flex-1 phone:flex-none mid:flex-[1000_1_228px]"
           >
             <DayText dateKey={startDateKey} weekdayClass={weekdayClass} />
             {endsNextDay ? (
@@ -154,8 +158,10 @@ export function AppointmentTimeBand({
               </>
             ) : null}
           </AppointmentTile>
-          {startTile}
-          {endTile}
+          <div className="flex gap-1.5 mid:flex-[1_0_326px]">
+            {startTile}
+            {endTile}
+          </div>
         </>
       )}
 

@@ -19,14 +19,16 @@ import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-p
 import { resetWeekStartOf, shiftDateKey } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 
 import type { AppointmentCharacter } from '../../components/organisms/AppointmentBossList'
 import { PartyTimeButton } from '../../components/molecules/PartyTimeButton'
 import { AppointmentModal, type AppointmentModalParty, type AppointmentModalTarget } from '../../components/organisms/AppointmentModal'
 import { PartyTimeModal } from '../../components/organisms/PartyTimeModal'
 import { PartyScheduleBody } from '../../components/templates/PartyScheduleBody'
+import { useFrame } from '../../frame/use-frame'
 import { useNowMs } from '../../lib/use-now'
+import { useBackClosesPages } from '../../navigation/back-closes-page'
 import { useWebSession } from '../web-shell'
 
 /** 지난 회차를 가르는 시계가 한 번씩 도는 간격. 앱과 같다 */
@@ -43,11 +45,52 @@ function AppointmentModalWiring(props: Omit<ComponentProps<typeof AppointmentMod
 }
 
 /**
+ * 겹쳐 연 창이 좁은 폭에서 페이지로 서는 동안의 방문 기록과 스크롤. 열면 맨 위에서 보이고, 닫으면 열기 전에 보던 위치로 돌아간다.
+ *
+ * 한 번이라도 페이지로 섰으면 폰을 가로로 돌려 중간 폭의 창이 되어도 모두 닫을 때까지 이어진다. 뒤로 가기가 그 창을 닫고, 더한 방문 기록이
+ * 남지 않는다.
+ *
+ * @param opened 겹쳐 연 창의 수
+ * @returns `rememberScroll` 은 창을 열기 직전에, `scrollToTop` 은 페이지의 단계를 바꿀 때 부른다
+ */
+function usePhonePages(opened: number, phone: boolean, onBack: (left: number) => void) {
+  const [paged, setPaged] = useState(false)
+  if (phone && opened > 0 && !paged) setPaged(true)
+  if (opened === 0 && paged) setPaged(false)
+  const pages = paged ? opened : 0
+  useBackClosesPages(pages, onBack)
+
+  /** 겹친 차례마다, 그 페이지를 열기 전의 스크롤 위치 */
+  const scrolls = useRef<number[]>([])
+  const shown = useRef(0)
+  useLayoutEffect(() => {
+    const before = shown.current
+    shown.current = pages
+    if (pages > before) window.scrollTo(0, 0)
+    if (pages >= before) return
+    // 뒤로 가기는 브라우저도 스크롤을 되돌린다. 그 뒤에 굴려야 열기 전의 위치가 남는다.
+    const frame = requestAnimationFrame(() => window.scrollTo(0, scrolls.current[pages] ?? 0))
+    return () => cancelAnimationFrame(frame)
+  }, [pages])
+
+  return {
+    rememberScroll: () => {
+      scrolls.current[opened] = window.scrollY
+    },
+    scrollToTop: () => {
+      if (phone) window.scrollTo(0, 0)
+    },
+  }
+}
+
+/**
  * 파티 스케줄의 배선. 앱의 `AppointmentsScreen` 과 같은 쿼리와 계산으로 본 주의 회차 · 시간표 · 목록을 만들어 본문에 넘긴다.
  *
  * today 위젯에서 회차나 등록 칸을 눌러 오면 열기 요청 스토어에 든 것을 읽어 그 회차가 든 주로 가서 상세를 열거나 그 종류의 추가 창을 연다.
  * 시간 미정인 파티 줄을 눌러 오면 파티 시간 정하기 창을 이번 주로 열고 그 위에 그 파티의 시간 정하기 창을 띄운다. 이 페이지에 있는 채로
  * 요청이 들어와도 같다.
+ *
+ * 좁은 폭에서는 창이 본문 자리에 서는 페이지다. 주소는 그대로이고 연 페이지마다 방문 기록을 더해, 휴대폰의 뒤로 가기가 하나씩 닫는다.
  */
 function AppointmentsContent() {
   const faq = useFaqSheet('appointments')
@@ -61,6 +104,16 @@ function AppointmentsContent() {
   const [timeTarget, setTimeTarget] = useState<AppointmentModalParty | null>(null)
   /** today 위젯이 넘긴, 시간 정하기를 열 파티의 id. 파티를 읽으면 연다 */
   const [pendingPartyId, setPendingPartyId] = useState<string | null>(null)
+
+  const phone = useFrame() === 'phone'
+  /** 겹쳐 연 창의 수. 파티 시간 정하기 위에 시간 정하기가 선다 */
+  const opened = (partyWeek === null ? 0 : 1) + (timeTarget === null && modal === null ? 0 : 1)
+  const closeDownTo = useCallback((left: number) => {
+    setModal(null)
+    setTimeTarget(null)
+    if (left === 0) setPartyWeek(null)
+  }, [])
+  const { rememberScroll, scrollToTop } = usePhonePages(opened, phone, closeDownTo)
 
   const nowMs = useNowMs(NOW_TICK_MS)
   const todayKey = getCurrentKstDateKey(new Date(nowMs))
@@ -143,33 +196,48 @@ function AppointmentsContent() {
 
   return (
     <>
-      <PartyScheduleBody
-        faq={faq}
-        // 목록을 읽기 전의 빈 목록을 `스케줄이 없어요` 로 그리지 않는다.
-        view={viewLoaded && loaded ? view : null}
-        onSelectView={(next) => usePartyScheduleViewStore.getState().setView(next)}
-        stepper={{
-          primary: periodLabel.primary,
-          secondary: periodLabel.secondary,
-          // 미래 주로도 갈 수 있어서 이번 주로 돌아오는 겹화살표가 양쪽에 있다.
-          jumpBack: { label: '이번 주로 이동', disabled: jump !== 'back', onClick: () => setWeekStart(thisWeek) },
-          prev: { label: '이전 주', onClick: () => setWeekStart(shiftDateKey(weekStart, -7)) },
-          next: { label: '다음 주', onClick: () => setWeekStart(shiftDateKey(weekStart, 7)) },
-          jumpForward: { label: '이번 주로 이동', disabled: jump !== 'forward', onClick: () => setWeekStart(thisWeek) },
-        }}
-        timeline={timeline}
-        agenda={agenda}
-        todayKey={todayKey}
-        nowMs={nowMs}
-        characters={cardCharacters}
-        onPressOccurrence={(occurrence) => setModal({ occurrence, weekStart })}
-        onCreate={setModal}
-        partyTime={
-          parties.length === 0 ? null : (
-            <PartyTimeButton undecided={undecidedPartyCount(parties, stored, buttonWeek)} onClick={() => setPartyWeek(buttonWeek)} />
-          )
-        }
-      />
+      {/* 페이지가 서 있는 동안 본문을 숨긴다. 지우면 닫았을 때 보드를 넘긴 위치와 펼친 시간표가 처음으로 돌아간다. */}
+      <div className={phone && opened > 0 ? 'hidden' : 'contents'}>
+        <PartyScheduleBody
+          faq={faq}
+          // 목록을 읽기 전의 빈 목록을 `스케줄이 없어요` 로 그리지 않는다.
+          view={viewLoaded && loaded ? view : null}
+          onSelectView={(next) => usePartyScheduleViewStore.getState().setView(next)}
+          stepper={{
+            primary: periodLabel.primary,
+            secondary: periodLabel.secondary,
+            // 미래 주로도 갈 수 있어서 이번 주로 돌아오는 겹화살표가 양쪽에 있다.
+            jumpBack: { label: '이번 주로 이동', disabled: jump !== 'back', onClick: () => setWeekStart(thisWeek) },
+            prev: { label: '이전 주', onClick: () => setWeekStart(shiftDateKey(weekStart, -7)) },
+            next: { label: '다음 주', onClick: () => setWeekStart(shiftDateKey(weekStart, 7)) },
+            jumpForward: { label: '이번 주로 이동', disabled: jump !== 'forward', onClick: () => setWeekStart(thisWeek) },
+          }}
+          timeline={timeline}
+          agenda={agenda}
+          todayKey={todayKey}
+          nowMs={nowMs}
+          characters={cardCharacters}
+          onPressOccurrence={(occurrence) => {
+            rememberScroll()
+            setModal({ occurrence, weekStart })
+          }}
+          onCreate={(kind) => {
+            rememberScroll()
+            setModal(kind)
+          }}
+          partyTime={
+            parties.length === 0 ? null : (
+              <PartyTimeButton
+                undecided={undecidedPartyCount(parties, stored, buttonWeek)}
+                onClick={() => {
+                  rememberScroll()
+                  setPartyWeek(buttonWeek)
+                }}
+              />
+            )
+          }
+        />
+      </div>
       {partyWeek === null || timeTarget !== null ? null : (
         <PartyTimeModal
           parties={parties}
@@ -177,18 +245,22 @@ function AppointmentsContent() {
           characters={cardCharacters}
           weekStart={partyWeek}
           onChangeWeek={setPartyWeek}
-          onSelect={setTimeTarget}
+          onSelect={(target) => {
+            rememberScroll()
+            setTimeTarget(target)
+          }}
           onClose={() => setPartyWeek(null)}
         />
       )}
       {timeTarget === null ? null : (
-        <AppointmentModalWiring timeTarget={timeTarget} characters={cardCharacters} onClose={() => setTimeTarget(null)} />
+        <AppointmentModalWiring timeTarget={timeTarget} characters={cardCharacters} onChangeStep={scrollToTop} onClose={() => setTimeTarget(null)} />
       )}
       {modal === null ? null : (
         <AppointmentModalWiring
           target={typeof modal === 'string' ? undefined : modal}
           repeats={modal === 'weekly'}
           characters={cardCharacters}
+          onChangeStep={scrollToTop}
           onClose={() => setModal(null)}
         />
       )}
