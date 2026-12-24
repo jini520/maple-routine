@@ -209,6 +209,7 @@
     "organisms/TradeFilterCard": "2d51af4bf3261aed",
     "organisms/TradeRows": "e991834d3463c7d4",
     "organisms/UnpricedWidget": "24db4ebb54fa37b5",
+    "organisms/WaitingRoomLock": "21f3b3929bb947fc",
     "organisms/WebFooter": "7a8006eb44da55d8",
     "organisms/WebModal": "b57c389c74198ed4",
     "organisms/WebNoticeBar": "73d900c4346eb885",
@@ -234,13 +235,13 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "d9a3b364633cd260"
+      "hash": "d06f7772b61ed89e"
     },
     "Web/비로그인": {
       "hash": "6937986cd569bdad"
     },
     "Web/진입": {
-      "hash": "f4aec678e228382d"
+      "hash": "ae19cd470a6a244b"
     },
     "Web/today": {
       "hash": "6ff7165be73a6ce3"
@@ -276,7 +277,7 @@
       "hash": "c3a5f995abe506d5"
     },
     "Web/Modal": {
-      "hash": "c4f0b16eb7d5960f"
+      "hash": "fb40f1ca00655989"
     }
   }
 }

@@ -7,6 +7,8 @@ import { useDataStartDateStore } from '@maple-routine/core/features/data-start-d
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 import { useOverFrameStore } from '@maple-routine/core/features/over-frame/store'
 import { startQueryRuntime } from '@maple-routine/core/features/query/client'
+import { currentAppState } from '@maple-routine/core/native/app-state'
+import { startWaitingRoom } from '@maple-routine/core/features/server-waiting-room/store'
 import { nexonMaintenanceReporter } from '@maple-routine/core/features/nexon-maintenance/store'
 import { showPendingCacheClearNotice } from '@maple-routine/core/features/settings/cache-data'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
@@ -146,5 +148,7 @@ export function bootWebOnce(): void {
   booted = true
   installPorts()
   startQueryRuntime()
+  // 게임 데이터 받기보다 앞이어야 그 요청도 서버가 들일 때까지 기다린다. 가려진 채 열린 탭은 처음 보일 때 묻는다.
+  startWaitingRoom(currentAppState() !== 'background')
   startWebData()
 }

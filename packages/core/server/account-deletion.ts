@@ -3,6 +3,7 @@
  */
 import { writeCall, type SendResult } from './write'
 import { API_BASE_URL } from './base-url'
+import { whenAdmitted } from './admission'
 
 /** 묻는 데 쓰는 시간. 로그인 직후 한 번 묻는 것이라 길게 기다리지 않는다. */
 const TIMEOUT_MS = 8_000
@@ -18,6 +19,7 @@ export function deleteMeOnServer(headers: Record<string, string>): Promise<SendR
  * @returns 지울 때(ISO)
  */
 export async function fetchAccountDeletion(headers: Record<string, string>): Promise<{ deletesAt: string } | null> {
+  await whenAdmitted()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   try {
