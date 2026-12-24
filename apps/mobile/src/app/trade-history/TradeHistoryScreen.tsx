@@ -16,6 +16,7 @@ import {
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
 import { DateSelect } from '../../components/molecules/DateSelect/DateSelect'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
+import { ErrorState } from '../../components/molecules/ErrorState/ErrorState'
 import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
 import { SearchField } from '../../components/molecules/SearchField/SearchField'
 import { Segment } from '../../components/molecules/Segment/Segment'
@@ -165,7 +166,7 @@ export function TradeHistoryScreen(): React.JSX.Element {
   const fetchedAt = useRealtimeFetchedAt()
   // 페이지를 열 때의 오늘. 열 때마다 처음 값으로 서므로 자정을 넘겨도 기간을 옮기지 않는다.
   const [todayDateKey] = useState(() => getCurrentKstDateKey(new Date()))
-  const data = useTradeHistory(todayDateKey)
+  const { data, failed, retry } = useTradeHistory(todayDateKey)
   const [filter, setFilter] = useState<TradeFilter>(() => ({
     ...defaultTradePeriod(todayDateKey),
     side: 'all',
@@ -265,7 +266,14 @@ export function TradeHistoryScreen(): React.JSX.Element {
             />
           </View>
 
-          {data === null && <LoadingState size="page" message="불러오고 있어요" />}
+          {failed && (
+            <ErrorState
+              title="거래 내역을 불러오지 못했습니다"
+              description="네트워크 상태를 확인해주세요"
+              action={{ label: '다시 시도', onClick: retry }}
+            />
+          )}
+          {data === null && !failed && <LoadingState size="page" message="불러오고 있어요" />}
           {/* 기록이 아예 없을 때와 필터에 맞는 기록이 없을 때 같은 문구다(사용자 지정). 가계부의 빈 목록과 같은 글자다. */}
           {data !== null && sections.length === 0 && (
             <EmptyState icon={CalendarIcon} title="아직 기록이 없어요" />

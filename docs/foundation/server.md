@@ -59,6 +59,8 @@
 | `POST /v1/enhancement-anomalies` | 세션 또는 메이플 ID 해시 | `{ items }`. 상황마다 그 내역을 받은 계정의 메이플 ID 해시(`mapleId`) | `{ ok: true }`. 보낸 신원이 쓸 수 없는 메이플 ID 의 상황은 버린다 | 10초 |
 | `POST /v1/sync/push` | 세션 또는 메이플 ID 해시 | `{ records: [{ table, action, row }] }`. 100건 · 256KB 까지 | `{ results }`. 기록마다 받았으면 `{ ok: true, id }`, 거절이면 `{ ok: false, code, reason }` | 10초 |
 | `POST /v1/sync/import` | 세션 또는 메이플 ID 해시 | `{ table, rows }`. 처음 올리기의 굳은 날 · 강화 합계 · 기억한 레벨 · 보스 수익 건 · 가계부 기록 가운데 한 표의 줄. 1,000줄 · 256KB 까지 | 올리기와 같은 `{ results }`. 동시 상한(`SYNC_IMPORT_MAX_RUNS`)을 넘으면 503 과 `Retry-After`(2~10초) | 10초 |
+| `POST /v1/sync/pull` | 세션 또는 메이플 ID 해시 | `{ cursors, count?, scope? }`. `scope` 는 `{ base, from, weeks, whole }` 이고 없으면 전부다 | 번호 뒤에 바뀐 줄과 새 번호 · `hasMore`. 500줄까지 | 10초 |
+| `GET /v1/sync/summary` | 세션 또는 메이플 ID 해시 | | `{ periods, counts, earliestHandEntries }`. 메이플 ID 해시마다 기록이 있는 기간과 월간 보스를 잡은 날, 데이터 삭제 묶음마다의 건수, 가장 이른 손입력의 날. 일부만 받은 기기만 묻는다 | 10초 |
 | `POST /v1/auth/nexon/login` | 없음 | `{ platform }` | `{ authorizeUrl, redeemKey }` | 15초 |
 | `POST /v1/auth/nexon/session` | 없음 | `{ redeemKey, receipt }` | `{ status: 'ok', session }` · `{ status: 'pending' }` · 404 | 15초 |
 | `DELETE /v1/auth/nexon/session` | 세션 | | | 15초 |
@@ -70,10 +72,10 @@
 알릴 때 서버가 같은 메이플 ID 의 넥슨 계정 줄을 로그인 줄로 합친다([[ADR-017]] 결정 9, [[ADR-101]] 결정 25).
 
 1.1.0 서버에는 기기 간 동기화의 받기 · 올리기 · 데이터 삭제 경로(`POST /v1/sync/pull` · `/v1/sync/push` · `/v1/sync/clear`)와 처음
-올리기 경로(`POST /v1/sync/import`)가 있다. 앱은 넷을 모두 부른다(`foundation/server-sync.md` 의 `처음 동기화` · `올리기` · `받기` ·
-`데이터 삭제`). 요청과 응답의 모양은 [[ADR-099]] 결정 66 · 71 에 있다. 받기는 굳은 날을 넥슨 계정 · API 종류마다 날짜가 이어진
+올리기 경로(`POST /v1/sync/import`), 기록의 요약 경로(`GET /v1/sync/summary`)가 있다. 앱은 다섯을 모두 부른다(`foundation/server-sync.md` 의
+`처음 동기화` · `올리기` · `받기` · `받은 범위` · `데이터 삭제`). 요청과 응답의 모양은 [[ADR-099]] 결정 66 · 71 · 75 에 있다. 받기는 굳은 날을 넥슨 계정 · API 종류마다 날짜가 이어진
 구간 한 줄로 싣는다. 날짜마다 실으면 빈 기기 받기의 대부분이 굳은 날이었다. 받기 요청에 `count` 를 주면 표마다 남은 줄 수를 싣는다.
-로그인 뒤 받기가 진행 모달에 전체 줄 수를 보이는 데 쓴다.
+가계부 · 통계가 기록을 받는 동안과 MVP 등급을 고치기 전에 받는 동안 막대를 채우는 데 쓴다.
 
 처음 올리기 경로는 한 요청을 트랜잭션 하나로 적고, 주인 잠금을 한 번 잡은 뒤 통과한 줄을 여러 줄 `INSERT` 로 넣는다. 이미 있고
 값이 같은 줄은 다시 적지 않고 받은 것으로 답한다. 답을 못 받은 앱이 같은 묶음을 다시 보내도 시간 제한 안에 끝나야 하기 때문이다. 출시

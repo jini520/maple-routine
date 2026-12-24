@@ -35,9 +35,12 @@ TanStack Query 는 게임 데이터 사본에 쓰다가 SQLite 사본으로 옮�
 받은 값을 다른 화면이 바로 그리므로, 스토어 사이에서 결과를 옮기는 장치가 필요 없다. 화면은 `QueryClientProvider` 로
 같은 인스턴스를 받고, React 밖 코드(회차 · 저장 · 예열 · 계산기)는 그 인스턴스를 직접 쓴다(`read-schedule.ts`).
 
-기본값 셋이 이 앱의 사정이다. `retry: false`(넥슨 · 서버 실패는 종류마다 처방이 달라 화면이 가르고, 세 번 다시 부르면
+기본값 넷이 이 앱의 사정이다. `retry: false`(넥슨 · 서버 실패는 종류마다 처방이 달라 화면이 가르고, 세 번 다시 부르면
 429 를 스스로 만든다), `gcTime: Infinity`(보는 화면이 없어도 캐시를 버리지 않는다. 저장된 캐시를 올려 두고 5분 뒤 지우면
-복원이 헛일이다), `refetchOnWindowFocus: false`(돌아올 때 다시 받는 것은 넥슨 · 서버 쿼리가 각자 켠다).
+복원이 헛일이다), `refetchOnWindowFocus: false`(돌아올 때 다시 받는 것은 넥슨 · 서버 쿼리가 각자 켠다),
+`networkMode: 'always'`(라이브러리의 기본값은 브라우저가 오프라인이면 기기 DB 만 읽는 쿼리까지 연결될 때까지 미룬다. 웹의 보스
+수입이 옮긴 기간에 앞 기간의 금액을 보였다). `networkMode` 를 바꾸면 `refetchOnReconnect` 가 꺼져서 함께 켠다. 다시 연결되면
+보는 화면의 오래된 쿼리를 다시 받는다.
 
 zustand 스토어에는 **화면 상태만** 남긴다. 고른 탭 · 보던 기간 · 추적 모드 · 테마 · 인증 · 진행률(`useRefreshProgress`)이다.
 스토어가 응답을 사본으로 들면 이 결정을 다시 깨는 것이다.
@@ -328,6 +331,7 @@ Preferences 에 남아 있던 넥슨 응답 캐시 둘(`mesoRateCache:{ocid}` ·
 
 | 파일 | 확인하는 것 |
 |---|---|
+| `features/query/__tests__/client.spec.ts` | 결정 1: 오프라인이어도 미루지 않고 읽는지, 다시 연결되면 오래된 쿼리를 다시 받는지 |
 | `features/query/__tests__/freshness.spec.ts` | 결정 4: 5분 경계, 받은 뒤 KST 자정이 끼면 자정까지만, 받은 적 없음과 회차가 덮지 않은 추적 캐릭터는 바로 만료 |
 | `features/query/__tests__/app-focus.spec.ts` | 결정 5: 배경에서 활성으로 돌아올 때만 포커스를 알리고 `inactive → active` 는 안 세는지, 배경에 간 시각이 신호를 받은 시각인지, JS 가 30초 넘게 멈춰 있다가 신호를 받으면 마지막으로 살아 있던 시각인지 |
 | `features/query/__tests__/reset-timer.spec.ts` | 결정 4: KST 자정에 `source: nexon` 쿼리만 무효화하고 틱을 올린 뒤 다음 자정을 다시 거는지 |

@@ -366,9 +366,27 @@ const MVP_ASK_WEEKLY = (): ReactNode => (
 const DATA_START = historyFloorDateKey(TODAY)
 const DATA_START_RANGE = dataStartChoiceRange(TODAY, { cashbookDateKey: null, bossDateKey: null })
 const DATA_START_SETTINGS = (): ReactNode => (
-  <DataStartSettingsModal current={DATA_START} selected={DATA_START} range={DATA_START_RANGE} onSelect={noop} onApply={saved} onClose={noop} />
+  <DataStartSettingsModal
+    current={DATA_START}
+    selected={DATA_START}
+    range={DATA_START_RANGE}
+    onAskRange={async () => true}
+    onSelect={noop}
+    onApply={saved}
+    onClose={noop}
+  />
 )
-const DATA_START_ASK = (): ReactNode => <DataStartAskModal selected={DATA_START} range={DATA_START_RANGE} onSelect={noop} busy={false} onConfirm={noop} />
+const DATA_START_ASK = (): ReactNode => (
+  <DataStartAskModal
+    selected={DATA_START}
+    range={DATA_START_RANGE}
+    failed={false}
+    onAskRange={async () => true}
+    onSelect={noop}
+    busy={false}
+    onConfirm={noop}
+  />
+)
 
 /**
  * 창 안의 FAQ 를 연 칸. FAQ 창이 그 창 위에 뜬다

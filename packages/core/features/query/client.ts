@@ -20,6 +20,10 @@ export const queryClient = new QueryClient({
       gcTime: Number.POSITIVE_INFINITY,
       // 돌아올 때 다시 받는 것은 넥슨 · 서버 쿼리가 각자 켠다. 기기 DB 읽기는 표의 판이 오를 때 무효화된다.
       refetchOnWindowFocus: false,
+      // 기본값은 브라우저가 오프라인이면 기기 DB 를 읽는 쿼리까지 미룬다. 그동안 화면에 앞 기간의 값이 남는다.
+      networkMode: 'always',
+      // 위 값이면 꺼지는 기본값이다.
+      refetchOnReconnect: true,
     },
   },
 })

@@ -12,7 +12,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `lib/mvp/grades.ts` | 등급 일곱의 경매장 수수료 · 스타포스 할인 표(서버 게임 데이터의 `mvpGrades` 칸) · 요율 조회 · 등급이 없을 때의 요율 · 가장 높은 등급 · 혜택 한 줄 |
-| `lib/mvp/history.ts` | 그 날의 등급 · 등급 변경 · 지우기 · 고치기 · 고치기에서 고를 수 있는 날 |
+| `lib/mvp/history.ts` | 그 날의 등급 · 등급 변경 · 지우기 · 고치기 · 고치기에서 고를 수 있는 날 · 두 이력의 등급이 갈리는 첫 날(`firstChangedDate`) |
 | `lib/mvp/membership.ts` | 이름이나 ocid 로 메이플 ID 소속 찾기 |
 | `lib/mvp/fees.ts` · `lib/mvp/starforce.ts` | 기록의 자동 요율 · 스타포스 줄의 MVP 할인 |
 | `lib/enhancement/cost.ts` | 스타포스 시도 비용에 붙이는 MVP 할인(`withMvpDiscount`) |
@@ -29,6 +29,8 @@
 | `features/mvp-grade/after-change.ts` | 등급 이력을 바꾼 뒤 등급 정보를 다시 읽고 다시 계산을 돌린다 |
 | `features/mvp-grade/empty-rows.ts` | 앱을 켤 때 등급이 빈 줄을 지우고, 지웠으면 다시 계산을 돌린다 |
 | `features/mvp-grade/settings-store.ts` | 설정 목록과 ID 이력 페이지가 함께 읽는 상태 |
+| `features/mvp-grade/save-history.ts` | 설정에서 고친 이력 적기(`saveMvpGradeHistory`). 고칠 기록을 먼저 받고, 적은 뒤 다시 계산을 돌린다 |
+| `features/mvp-grade/receive-records.ts` | 등급을 저장하기 전에 고친 등급이 적용되는 기록을 서버에서 받는다(`receiveRecordsFrom`) |
 | `features/mvp-grade/onboarding.ts` · `onboarding-draft.ts` | 온보딩에서 MVP 화면으로 갈지 · 두 화면이 함께 쓰는 고르던 값 |
 | `app/mvp-grade/MvpGradeHost.tsx` · `MvpGradeModal.tsx` · `MvpGradeCards.tsx` | `AppShell` 의 모달과 고르기 · 확인 카드 |
 | `app/mvp-grade/MvpGradeOnboarding.tsx` | 온보딩의 고르기 · 확인 화면 |
@@ -93,7 +95,7 @@
 | 경우 | 화면 |
 |---|---|
 | 온보딩(캐릭터 설정 뒤) | 온보딩 화면 둘. 고르기 `다음` → 확인 `다음`. 확인이 저장하고 기록 시작일 단계로 간다. 그 단계가 없으면 확인은 `시작하기` 로 저장하고 앱을 연다(`features/app-entry.md` 의 `온보딩 화면`) |
-| 업데이트 뒤 처음 | today 위 모달. 고르기 → 확인. 지난 기록이 있으면 일괄 적용 체크박스. 기록 시작일을 묻는 모달이 함께 서야 하면 이 모달이 먼저다 |
+| 업데이트 뒤 처음 | today 위 모달. 고르기 → 확인. 지난 기록이 있으면 일괄 적용 체크박스. 일부만 받은 기기는 서버에 드롭이나 가계부 기록이 있어도 보인다. 기록 시작일을 묻는 모달이 함께 서야 하면 이 모달이 먼저다 |
 | 새 메이플 ID 를 추적 | 그 ID 만 담은 모달. 고르기 → 확인 |
 | 목요일이 지난 뒤 | 주간 확인 모달. 확인 → (수정) → 고르기 → 확인 |
 
@@ -112,6 +114,10 @@
 등급은 달성한 날부터 바뀌므로 시작 날짜는 아무 요일이나 된다. 한 등급은 다음 기록의 전날까지 이어지고, 등급이 빈
 기간은 없다. 지난 기간 하나만 다른 등급이었으면 등급 변경으로 그 기간의 첫날과 다음 날을 차례로 적는다. 자세한 규칙은
 [[ADR-050]] 결정 2 · 14 에 있다.
+
+새로 로그인해 기록의 일부만 받은 기기는 저장하기 전에 고친 등급이 적용되는 첫 날부터의 기록을 서버에서 받는다(`foundation/server-sync.md` 의
+`받은 범위`). `지난 기록에도 수수료 적용하기` 를 켰으면 남은 기록을 모두 받는다. 받는 동안 `기록을 불러오고 있어요` 창이 서고, 받지 못하면 등급을
+저장하지 않고 `작업을 마치지 못했습니다` 토스트를 띄운다. 일부만 받은 채 다시 계산하면 받지 않은 달의 수수료가 옛 등급으로 남는다.
 
 ## 웹
 

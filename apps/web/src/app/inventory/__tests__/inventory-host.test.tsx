@@ -64,8 +64,11 @@ const mockCells: InventoryCell[] = [
 ]
 const mockView: InventoryView = { cells: mockCells, faces: {}, owners: { 'item-1': '메이플ID-a · 스카니아' } }
 
+let mockRecordState: 'ready' | 'loading' | 'failed' = 'ready'
+const mockRetry = jest.fn()
+
 jest.mock('@maple-routine/core/features/inventory/query', () => ({
-  useInventory: () => ({ data: mockView, isError: false, refetch: () => undefined }),
+  useInventory: () => (mockRecordState === 'ready' ? { data: mockView, records: { state: 'ready' } } : { data: undefined, records: { state: mockRecordState, retry: mockRetry } }),
 }))
 jest.mock('@maple-routine/core/features/faq/use-faq-sheet', () => ({ useFaqSheet: () => null }))
 jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () => ({
@@ -99,6 +102,7 @@ describe('웹 인벤토리 창의 배선', () => {
   beforeEach(() => {
     mockSkipDrop.mockClear()
     mockRemove.mockClear()
+    mockRecordState = 'ready'
     useInventoryWindowStore.getState().reset()
     useInventoryWindowStore.getState().setRaised(false)
     host = document.createElement('div')
@@ -120,6 +124,23 @@ describe('웹 인벤토리 창의 배선', () => {
 
     click(bag())
     expect(windowOpen()).toBe(false)
+  })
+
+  // 받기 전의 빈 칸은 가진 것이 없다는 뜻이 된다. 넣기는 남은 개수를 봐야 해서 함께 숨는다.
+  it('기록을 받는 동안과 받지 못했을 때는 칸과 아이템 넣기 대신 그 상태를 말한다', () => {
+    mockRecordState = 'loading'
+    click(bag())
+    const dialog = () => query('[role="dialog"][aria-label="인벤토리"]')
+    expect(dialog()?.textContent).toContain('불러오고 있어요')
+    expect(query('ul[aria-label="칸"]')).toBeNull()
+    expect(dialog()?.textContent).not.toContain('아이템 넣기')
+
+    click(bag())
+    mockRecordState = 'failed'
+    click(bag())
+    expect(dialog()?.textContent).toContain('인벤토리를 불러오지 못했습니다')
+    click(button('다시 시도'))
+    expect(mockRetry).toHaveBeenCalledTimes(1)
   })
 
   // 드롭 기록 시트의 `가격 수정` 에서 되돌릴 수 있어 확인을 묻지 않는다.
@@ -145,7 +166,6 @@ describe('웹 인벤토리 창의 배선', () => {
     expect(query('[aria-modal="true"]')).toBeNull()
   })
 
-  // 칸의 개수와 `모든 캐릭터` 의 개수가 같아야, 칸에서 연 판매가 그 칸의 조각만 판다.
   // 칸의 개수와 `모든 캐릭터` 의 개수가 같아야, 칸에서 연 판매가 그 칸의 조각만 판다.
   it('사냥 칸의 판매 창에는 그 칸의 메이플 ID · 월드 캐릭터만 서고 모든 캐릭터가 그 앞이며, 칸에 든 뺀 캐릭터의 보유는 대표 캐릭터 줄에 더해 선다', async () => {
     click(bag())

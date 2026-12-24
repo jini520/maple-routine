@@ -19,6 +19,7 @@ import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { MVP_GRADE_LOAD_FAILED } from '@maple-routine/core/features/mvp-grade/settings-copy'
+import { saveMvpGradeHistory } from '@maple-routine/core/features/mvp-grade/save-history'
 import { useMvpGradeSettingsStore, type MvpGradeAccountView } from '@maple-routine/core/features/mvp-grade/settings-store'
 import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
@@ -91,7 +92,7 @@ export function SettingsMvpGradeScreen(): React.JSX.Element {
         <GradeChangeSheet
           history={changing.history}
           todayDateKey={getCurrentKstDateKey(new Date())}
-          onSave={(history) => useMvpGradeSettingsStore.getState().saveHistory(changing.accountId, history, new Date())}
+          onSave={(history) => saveMvpGradeHistory(changing.accountId, history, new Date())}
           onClose={() => setChanging(null)}
         />
       )}

@@ -67,7 +67,7 @@ export function DataStartDateModal(props: { onClose: () => void }): React.JSX.El
           <View className="pr-6">
             <ModalHeader icon={CalendarIcon} tone="primary" title={DATA_START_LABEL} description={DATA_START_SETTINGS_DESCRIPTION} />
           </View>
-          <DataStartDateRow dateKey={choice.selected} range={choice.range} onChange={choice.setSelected} tone="bg-card-inset" />
+          <DataStartDateRow dateKey={choice.selected} range={choice.range} onAskRange={choice.askRange} onChange={choice.setSelected} tone="bg-card-inset" />
         </View>
       </Modal.Card>
     </Modal>

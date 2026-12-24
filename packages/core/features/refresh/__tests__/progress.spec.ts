@@ -123,3 +123,16 @@ it('안 주면 분모를 그대로 둔다', () => {
   expect(상태()).toEqual({ done: 3, total: 5 })
   끝내기()
 })
+
+// 아는 칸만 먼저 세면 그 칸이 끝나 막대가 다 찼다가, 줄 수를 알게 되는 순간 뒤로 간다.
+it('분모를 모르는 칸이 있는 동안에는 진행률을 내지 않고, 알게 되면 모든 칸을 더한다', () => {
+  const 끝내기 = useRefreshProgress.getState().beginRound()
+  const 기록 = useRefreshProgress.getState().start(null)
+  const 강화 = useRefreshProgress.getState().start(8)
+  useRefreshProgress.getState().advance(강화, 8)
+  expect(상태()).toEqual({ done: 0, total: 0 })
+
+  useRefreshProgress.getState().advance(기록, 500, 1187)
+  expect(상태()).toEqual({ done: 508, total: 1195 })
+  끝내기()
+})

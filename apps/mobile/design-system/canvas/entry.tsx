@@ -176,17 +176,11 @@ const FIRST_SYNC_WAITING: FirstSyncLockState = { ...FIRST_SYNC_PUSHING, retryAt:
 
 const FIRST_SYNC_FAILED: FirstSyncLockState = { ...FIRST_SYNC_PULLING, phase: 'failed' }
 
-const SIGN_IN_PULL_LOGIN: SignInPullLockScene = { phase: 'login', method: 'nexon', received: {}, total: null }
+const SIGN_IN_PULL_LOGIN: SignInPullLockScene = { phase: 'login', method: 'nexon' }
 
-/** 로그인 뒤 받기의 표마다 건수. 강화 기록 전체는 Figma 의 모두 1,312건에서 나머지 셋을 뺀 값이다 */
-const SIGN_IN_PULL_PULLING: SignInPullLockScene = {
-  phase: 'pulling',
-  method: 'nexon',
-  received: { trackedCharacters: 86, bossProfitEntries: 612, cashbookEntries: 214 },
-  total: { trackedCharacters: 86, bossProfitEntries: 612, cashbookEntries: 388, enhancementTotals: 226 },
-}
+const SIGN_IN_PULL_PULLING: SignInPullLockScene = { phase: 'pulling', method: 'nexon' }
 
-const SIGN_IN_PULL_FAILED: SignInPullLockScene = { ...SIGN_IN_PULL_LOGIN, phase: 'failed' }
+const SIGN_IN_PULL_FAILED: SignInPullLockScene = { phase: 'failed', method: 'nexon' }
 
 const GUIDE: FirstSyncGuideScene = { view: 'guide', checking: false, notYet: false }
 
@@ -280,8 +274,8 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('FirstSyncLock · 올리는 중', 313, () => <FirstSyncLock state={FIRST_SYNC_PUSHING} />),
   layer('FirstSyncLock · 차례 기다림', 313, () => <FirstSyncLock state={FIRST_SYNC_WAITING} />),
   layer('FirstSyncLock · 못 함', 270, () => <FirstSyncLock state={FIRST_SYNC_FAILED} />),
-  layer('SignInPullLock · 로그인 확인 중', 445, () => <SignInPullLock scene={SIGN_IN_PULL_LOGIN} />),
-  layer('SignInPullLock · 받는 중', 445, () => <SignInPullLock scene={SIGN_IN_PULL_PULLING} />),
+  layer('SignInPullLock · 로그인 확인 중', 268, () => <SignInPullLock scene={SIGN_IN_PULL_LOGIN} />),
+  layer('SignInPullLock · 받는 중', 268, () => <SignInPullLock scene={SIGN_IN_PULL_PULLING} />),
   layer('SignInPullLock · 받지 못함', 270, () => <SignInPullLock scene={SIGN_IN_PULL_FAILED} />),
   layer('FirstSyncGuide · 기본', 402, () => <FirstSyncGuide scene={GUIDE} />),
   layer('FirstSyncGuide · 아직 없음', 472, () => <FirstSyncGuide scene={GUIDE_NOT_YET} />),

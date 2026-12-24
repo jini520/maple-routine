@@ -195,6 +195,7 @@ export const page: CanvasPage = {
         themes: TWO_THEMES,
         scenes: [
           statsScene('불러오는 중', { ...WEEKLY, days: null, moves: null }),
+          statsScene('불러오지 못함', { ...WEEKLY, days: null, moves: null, failed: true }),
           statsScene('추이 막대 고름', { ...WEEKLY, trendPick: PICKED_WEEK }),
           statsScene('추이 가장 높은 막대 고름', { ...WEEKLY, trendPick: HIGHEST_WEEK }),
           statsScene('수입 내역 세부', { ...WEEKLY, incomeDetail: 'boss_drop' }, middleOf(139)),

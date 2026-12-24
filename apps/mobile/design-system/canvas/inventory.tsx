@@ -239,6 +239,8 @@ export const page: CanvasPage = {
         title: '인벤토리 · 상태',
         themes: TWO_THEMES,
         scenes: [
+          inventoryScene('불러오는 중', { ...ALL, records: 'loading' }),
+          inventoryScene('불러오지 못함', { ...ALL, records: 'failed' }),
           inventoryScene('소비 탭', { ...ALL, tab: 'consumable' }),
           inventoryScene('칸 메뉴 · 소비', { ...ALL, menuIndex: indexOf(LIFE) }),
           inventoryScene('칸 메뉴 · 사냥 조각', { ...ALL, menuIndex: indexOf(HUNT) }),

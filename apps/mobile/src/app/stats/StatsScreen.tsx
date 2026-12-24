@@ -7,6 +7,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 
 import { Text } from '../../components/atoms'
+import { ErrorState } from '../../components/molecules/ErrorState/ErrorState'
 import { PeriodStepper } from '../../components/molecules/PeriodStepper/PeriodStepper'
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
@@ -25,6 +26,7 @@ import {
 } from '@maple-routine/core/features/cashbook/range'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { useLedgerData } from '@maple-routine/core/features/ledger/useLedgerData'
+import { useLedgerRecords } from '@maple-routine/core/features/ledger/useLedgerRecords'
 import { SETTLEMENT_BANNER_DETAIL_LEDGER } from '@maple-routine/core/features/settlement/banner-text'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import {
@@ -45,6 +47,7 @@ import {
 } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { monthKeyOf } from '@maple-routine/core/lib/calendar'
 import { formatMesoNet, formatMesoSigned } from '@maple-routine/core/lib/cashbook/meso-compact'
+import { weeksBetween } from '@maple-routine/core/lib/record-scope'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { useScreenLayout } from '../../lib/screen-layout'
 import { AMOUNT_COLUMN_MAX_SCALE } from '@maple-routine/core/lib/text-size'
@@ -89,7 +92,9 @@ export function StatsScreen(): React.JSX.Element {
   const moves = loadedMoves ?? NO_MOVES
   // 아직 안 받은 지난 날을 받는 동안(`filling`)은 값이 모자라다. `collecting` 은 받아 둔 달로 옮겨도
   // 켜지는데 그때 값은 이미 맞아서, 그것으로 막으면 값이 섰다가 스켈레톤이 덮는다.
-  const loadingNow = loadedDays === null || loadedMoves === null || ledger.status === 'filling'
+  // 새로 로그인한 기기는 누적 카드가 더하는 기간의 기록을 여기서 모두 받는다.
+  const records = useLedgerRecords({ weeks: weeksBetween(earliestDateKey, todayDateKey), whole: ['cashbook'] })
+  const loadingNow = loadedDays === null || loadedMoves === null || ledger.status === 'filling' || records.state === 'loading'
   // 스켈레톤을 걷는 쪽만 미룬다. 내용 카드를 그리는 렌더는 무거워서, 미루지 않으면 그동안 누른 탭이 그 렌더가 끝날 때까지 기다린다.
   // 스켈레톤을 세우는 쪽까지 미루면 모자란 값이 `0 메소` 로 보인다.
   const deferredLoading = useDeferredValue(loadingNow)
@@ -238,7 +243,13 @@ export function StatsScreen(): React.JSX.Element {
             }}
           />
 
-          {loading ? (
+          {records.state === 'failed' ? (
+            <ErrorState
+              title="이 기간을 불러오지 못했습니다"
+              description="네트워크 상태를 확인해주세요"
+              action={{ label: '다시 시도', onClick: records.retry }}
+            />
+          ) : loading ? (
             <StatsSkeleton />
           ) : (
             <>

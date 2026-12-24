@@ -30,6 +30,7 @@ import type { PopoverAnchorRect } from '../../../src/hooks/useAnchoredPopover'
 import { useSceneNow } from '../../clock'
 import { View } from '../../native'
 import { Text } from '../../parts/atoms/Text'
+import { ErrorState } from '../../parts/molecules/ErrorState'
 import { PeriodStepper } from '../../parts/molecules/PeriodStepper'
 import { Segment } from '../../parts/molecules/Segment'
 import { FaqButton } from '../../parts/organisms/FaqSheet'
@@ -64,6 +65,8 @@ export interface StatsScene {
   readonly incomeDetail?: string
   /** 누적 순수익에서 고른 점의 기간 */
   readonly cumulativePick?: string
+  /** 기록을 받지 못한 장면. 카드 대신 실패를 보인다 */
+  readonly failed?: boolean
 }
 
 const CYCLES = ['weekly', 'monthly'] as const
@@ -159,7 +162,9 @@ export function StatsScreen(props: { readonly scene: StatsScene; readonly fetche
             jumpForward={{ label: cycle === 'weekly' ? '이번 주로 이동' : '이번 달로 이동', disabled: isLatest, onPress: noop }}
           />
 
-          {loading ? (
+          {scene.failed === true ? (
+            <ErrorState title="이 기간을 불러오지 못했습니다" description="네트워크 상태를 확인해주세요" action={{ label: '다시 시도', onClick: noop }} />
+          ) : loading ? (
             <StatsSkeleton />
           ) : (
             <>
