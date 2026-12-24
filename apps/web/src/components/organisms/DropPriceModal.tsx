@@ -194,19 +194,21 @@ export function DropPriceModal({
   // 스토어는 창을 닫아도 남아 있어 `status` 만 보면 지난번 기간의 `ready` 를 이 기간의 사실로 읽는다. 기록이 있는데 빈 안내가 한 번 번쩍인다.
   const readThisPeriod = status === 'ready' && readPeriodKey === week
 
-  function openPriceStep(items: DropPriceEntry[], index: number, edits = new Map<number, PriceEdit>()): void {
-    if (items[index] === undefined) {
-      onChangeChain(null)
-      return
-    }
-    onChangeChain((prev) => ({ items, index, edits, seq: (prev?.seq ?? 0) + 1 }))
+  function openPriceStep(items: DropPriceEntry[]): void {
+    onChangeChain({ items, index: 0, edits: new Map(), seq: 1 })
+  }
+
+  /** 같은 연쇄의 다른 자리로. 끝을 넘으면 목록이다. 저장을 기다리는 동안 닫았거나 다른 기록을 열었으면 그대로 둔다 */
+  function goTo(current: PriceChain, to: number, edits: Map<number, PriceEdit>): void {
+    const next = current.items[to] === undefined ? null : { items: current.items, index: to, edits, seq: current.seq + 1 }
+    onChangeChain((shown) => (shown === current ? next : shown))
   }
 
   /** 쓰고 나서 그 자리로. 실패하면 넘어가지 않는다. 넘어가면 못 쓴 건을 지나친다 */
-  async function runWrite(write: () => Promise<void>, items: DropPriceEntry[], to: number, edits: Map<number, PriceEdit>): Promise<void> {
+  async function runWrite(write: () => Promise<void>, current: PriceChain, to: number, edits: Map<number, PriceEdit>): Promise<void> {
     try {
       await write()
-      openPriceStep(items, to, edits)
+      goTo(current, to, edits)
     } catch {
       useToastStore.getState().showError('가격을 저장하지 못했습니다')
     }
@@ -221,13 +223,13 @@ export function DropPriceModal({
     /** 값을 쓰고 자리를 옮긴다. 빈 칸이나 0 이면 쓰지 않고 옮기기만 한다. 0메소는 매긴 것이 아니다 */
     function move(to: number, next: string, share?: ShareValue, fees?: FeesValue): void {
       if (next === '' || mesoValueOf(next) === 0) {
-        openPriceStep(items, to, edits)
+        goTo(current, to, edits)
         return
       }
       const meso = mesoValueOf(next)
       const split = share ?? target.defaultShare
       const nextEdits = new Map(edits).set(index, { meso, share: split, fees })
-      void runWrite(() => savePrice(target, meso, split, fees), items, to, nextEdits)
+      void runWrite(() => savePrice(target, meso, split, fees), current, to, nextEdits)
     }
 
     const request = dropPriceCardRequest({
@@ -239,7 +241,7 @@ export function DropPriceModal({
       onExclude: () => {
         const nextEdits = new Map(edits)
         nextEdits.delete(index)
-        void runWrite(() => excludePrice(target), items, index + 1, nextEdits)
+        void runWrite(() => excludePrice(target), current, index + 1, nextEdits)
       },
       prev: index > 0 ? { label: `이전(${index}/${items.length})`, onPress: (next, share, fees) => move(index - 1, next, share, fees) } : undefined,
       onConfirm: (next, share, fees) => move(index + 1, next, share, fees),
@@ -300,7 +302,7 @@ export function DropPriceModal({
         {unpriced > 0 ? (
           <button
             type="button"
-            onClick={() => openPriceStep(allEntries.filter((entry) => entry.drop.priceState === undefined), 0)}
+            onClick={() => openPriceStep(allEntries.filter((entry) => entry.drop.priceState === undefined))}
             className="h-[39px] w-full shrink-0 rounded-full bg-accent text-base font-bold text-on-accent hover:brightness-95 phone:h-[43px]"
           >
             {`미입력 ${unpriced}건 이어서 입력`}
@@ -316,7 +318,7 @@ export function DropPriceModal({
               </div>
               <div className="flex flex-col gap-1.5 px-2.5">
                 {group.entries.map((entry) => (
-                  <EntryRow key={entry.id} entry={entry} surface={surface} onSelect={() => openPriceStep([entry], 0)} />
+                  <EntryRow key={entry.id} entry={entry} surface={surface} onSelect={() => openPriceStep([entry])} />
                 ))}
               </div>
             </section>
