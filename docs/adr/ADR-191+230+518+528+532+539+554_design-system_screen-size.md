@@ -1,7 +1,7 @@
-# ADR-191+230+518+528+532+539 태블릿과 접는 폰 외부 화면의 배치
+# ADR-191+230+518+528+532+539+554 태블릿과 접는 폰 외부 화면의 배치
 
 > ⚪ 미구현
-> 관련 소스: `lib/screen-layout.ts` · `lib/resolve-screen-layout.ts` · `components/templates/ScreenScroll/ScreenScroll.tsx` · `components/templates/ScreenScroll/bottom-inset.ts` · `components/templates/EntryScroll/EntryScroll.tsx` · `components/organisms/BottomBar/BottomBar.ios.tsx` · `components/organisms/BottomBar/BottomBar.android.tsx` · `components/organisms/BottomSheet/BottomSheet.tsx` · `components/organisms/Modal/Modal.tsx` · `components/organisms/InputCard/InputCard.tsx` · `components/organisms/Toast/ToastStack.tsx` · `components/organisms/CharacterManage/CharacterManageBody.tsx` · `app/utility/` · `app/settings/` · `app/today/` · `lib/bottom-bar-metrics.ts` · `lib/fab-metrics.ts` · `lib/safe-area.ts` · `lib/resolve-safe-area.ts` · `theme/text-scale.ts`
+> 관련 소스: `lib/screen-layout.ts` · `lib/resolve-screen-layout.ts` · `components/templates/ScreenScroll/ScreenScroll.tsx` · `components/templates/ScreenScroll/bottom-inset.ts` · `components/templates/EntryScroll/EntryScroll.tsx` · `components/organisms/BottomBar/BottomBar.ios.tsx` · `components/organisms/BottomBar/BottomBar.android.tsx` · `components/organisms/BottomSheet/BottomSheet.tsx` · `components/organisms/Modal/Modal.tsx` · `components/organisms/InputCard/InputCard.tsx` · `components/organisms/Toast/ToastStack.tsx` · `components/organisms/CharacterManage/CharacterManageBody.tsx` · `app/utility/` · `app/settings/` · `app/today/` · `app/party-appointments/` · `lib/bottom-bar-metrics.ts` · `lib/fab-metrics.ts` · `lib/safe-area.ts` · `lib/resolve-safe-area.ts` · `theme/text-scale.ts`
 
 ## 배경
 
@@ -129,6 +129,25 @@
     - 판 머리는 웹처럼 화면 폭 800 부터 왼쪽 136 이고, 그보다 좁으면(아이패드 미니 세로 744 · 폴드8 안쪽 세로 702) 판 위 한 줄이다.
     - 보스 관리는 주간 보스 수입 계산기의 태블릿 배치와 같다. 세로는 위 레일, 가로는 왼쪽 360 목록이다.
     - 컨텐츠 관리 · 보스 관리는 지금처럼 화면으로 연다. 웹은 중간 · 넓은 폭에서 창이지만, 앱은 시트가 아니라 화면이던 것을 그대로 둔다.
+  - 파티 스케줄은 #1759 시안(https://claude.ai/artifact/8P3kYaB35m4MVi1Y6a9h7o 의 `7 앱 · 태블릿 세로 820` · `8 앱 · 태블릿 가로 1180`)에
+    그렸다. 웹 파티 스케줄의 중간 · 넓은 폭 배치([[ADR-459]] 결정 1 · 2)를 앱 부품으로 놓은 것이다. 보드의 화살표는 사용자가 골랐고, 나머지는
+    Claude 가 정했다.
+
+    | 화면 | 세로 820 | 가로 1180 |
+    |---|---|---|
+    | 목록 | 주 이동 줄은 왼쪽에 폭 400. 회차 카드의 캐릭터 칸은 한 줄에 셋 | 캐릭터 칸은 한 줄에 넷 |
+    | 보드 | 화살표 없이 손으로 넘기고, 요일 칸(292)이 화면 끝까지 이어진다 | 세로와 같다 |
+    | 파티 시간 정하기 | 지금처럼 화면이다. 주 이동 줄은 왼쪽에 폭 400, 파티 줄은 두 열 | 세로와 같다 |
+    | 스케줄 시트 | 폭 640. 보스 목록 두 열 | 세로와 같다 |
+
+    - 보드에 웹의 화살표를 두지 않는다(사용자 선택 2026-12-24). 웹의 화살표는 마우스로 가로로 넘기기 어려워서 둔 것이고, 태블릿은 손으로 민다.
+      고르지 않은 안은 웹처럼 양옆에 화살표를 두는 것이었다. 세로에서 화살표가 카드의 글자를 조금 가렸다. 이번 주를 열면 앱 폰처럼 앞 칸이
+      조금 보인다([[ADR-051]] 결정 6).
+    - 캐릭터 칸은 폭이 240 이상인 열에 맞춘다. 고리가 한 줄에 들지 않는 칸은 두 열을 차지한다. 본문 폭 1040 에 앱 폰의 규칙(반 폭에 들 때만
+      둘)을 쓰면 칸 오른쪽이 길게 빈다.
+    - 시트의 시작 · 종료 타일은 웹 창과 같은 위치에 둔다. 요일 타일이면 그 오른쪽에 위아래로(폭 200), 날짜 타일이면 그 오른쪽에 나란히(둘이
+      300) 놓는다. 보스 추가의 타일은 지금처럼 한 줄에 다섯이다.
+    - 떠 있는 ＋ 와 파티 시간 정하기 버튼은 지금처럼 오른쪽 아래다. 제목 줄로 올리지 않는다.
   - 나머지 화면은 웹의 그 페이지 묶음(#1664)을 할 때 함께 정한다.
 - 2026-11 에 그린 태블릿 전용 내비게이션과 배치(https://claude.ai/artifact/QiHBaeSW1asX7DrzcR38ZL)는 다시 내지 않는다. 왼쪽 세로 막대 ·
   사이드바 · 위쪽 탭 바 · 펼치는 하단 독 · 두 줄 하단바와 today · 파티 스케줄을 기둥과 패널로 나눈 안이었고, 사용자가 고르지 않았다.
@@ -145,6 +164,7 @@
   `components/organisms/CharacterManage/CharacterManageBody.tsx` 가 두 칸을 둔다.
 - 컨텐츠 · 보스 스케줄러 화면(`app/content-scheduler/` · `app/boss-scheduler/`)이 태블릿에서 레일 대신 판을 쌓고, 관리 화면이 줄을
   여러 열로 놓는다.
+- 파티 스케줄 화면(`app/party-appointments/`)이 위 표대로 목록의 캐릭터 칸 · 보드의 양 끝 · 파티 줄 · 시트의 타일 위치를 고른다.
 - `docs/foundation/design-system.md` 의 ADR 표(`태블릿은 바형 폰 배치 그대로`)와 `화면 크기` 절의 태블릿 문단.
 
 ### 결정 2. 갤럭시 Z 폴드8 외부 화면은 바형 폰 배치를 그대로 쓴다 (사용자 지정)
@@ -284,3 +304,4 @@ OS 막대에 가린다. 스크림이 레일을 덮지 않으면 시트가 열린
   것이었다(사용자 선택, #1664). today 의 배치를 더했다(#1717)
 - ADR-539 (2026-12-23): 결정 1 에 컨텐츠 · 보스 스케줄러와 관리의 배치를 더했다. 판 머리를 위로 올리는 화면 폭 800 은 웹과 같다(사용자
   선택, #1733)
+- ADR-554 (2026-12-24): 결정 1 에 파티 스케줄의 배치를 더했다. 보드는 웹과 달리 화살표 없이 손으로 넘긴다(사용자 선택, #1759)
