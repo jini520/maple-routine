@@ -412,6 +412,22 @@ describe('좁은 폭의 아이템 가격 입력', () => {
     expect(window.scrollTo).toHaveBeenLastCalledWith(0, 640)
   })
 
+  // 더한 방문 기록을 걷는 뒤로 가기가 늦게 끝나고, 그때 브라우저가 스크롤을 맨 위로 되돌린다.
+  it('뒤로 단추로 닫아도 방문 기록을 걷은 뒤에 열기 전에 보던 위치로 돌아간다', async () => {
+    // jsdom 은 그리기를 16ms 마다 해서 뒤로 가기가 늘 먼저 끝난다. 크롬처럼 그리기가 먼저 오게 한다.
+    jest.spyOn(window, 'requestAnimationFrame').mockImplementation((run) => window.setTimeout(run, 0))
+    await show('phone')
+    setScrollY(640)
+    await press(PRICE)
+    setScrollY(0)
+    let atPop = 0
+    window.addEventListener('popstate', () => (atPop = jest.mocked(window.scrollTo).mock.calls.length), { once: true })
+    await pressAndRelease('뒤로')
+    await act(async () => new Promise<void>((resolve) => setTimeout(resolve, 80)))
+
+    expect(jest.mocked(window.scrollTo).mock.calls.slice(atPop)).toEqual([[0, 640]])
+  })
+
   it('연 뒤 폭이 바뀌어도 넣던 금액이 남는다', async () => {
     await show('phone')
     await press(PRICE)

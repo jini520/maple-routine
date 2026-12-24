@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'react'
 
-import { useBackClosesPages } from './back-closes-page'
+import { scrollBackTo, useBackClosesPages } from './back-closes-page'
 
 /**
  * 겹쳐 연 창이 좁은 폭에서 페이지로 서는 동안의 방문 기록과 스크롤. 열면 맨 위에서 보이고, 닫으면 열기 전에 보던 위치로 돌아간다.
@@ -30,10 +30,7 @@ export function usePhonePages(opened: number, phone: boolean, onBack: (left: num
     const before = shown.current
     shown.current = pages
     if (pages > before) window.scrollTo(0, 0)
-    if (pages >= before) return
-    // 뒤로 가기는 브라우저도 스크롤을 되돌린다. 그 뒤에 굴려야 열기 전의 위치가 남는다.
-    const frame = requestAnimationFrame(() => window.scrollTo(0, scrolls.current[pages] ?? 0))
-    return () => cancelAnimationFrame(frame)
+    if (pages < before) scrollBackTo(scrolls.current[pages] ?? 0)
   }, [pages])
 
   return {

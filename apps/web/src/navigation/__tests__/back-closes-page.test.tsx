@@ -3,12 +3,13 @@
  */
 /**
  * 좁은 폭의 로그인 페이지와 방문 기록. 연 페이지가 뒤로 가기에 닫히는지, 닫으면 더한 기록을 걷는지, 주소가 바뀌어 기록 칸을 잃으면 다시
- * 더하는지, 걷는 동안의 주소 바꾸기를 미루는지, 겹쳐 연 페이지가 하나씩 닫히는지 본다.
+ * 더하는지, 걷는 동안의 주소 바꾸기를 미루는지, 겹쳐 연 페이지가 하나씩 닫히는지, 닫은 뒤 열기 전에 보던 위치로
+ * 굴리는지 본다.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
-import { afterPageEntryReleased, releasePageEntry, useBackClosesPage, useBackClosesPages } from '../back-closes-page'
+import { afterPageEntryReleased, releasePageEntry, scrollBackTo, useBackClosesPage, useBackClosesPages } from '../back-closes-page'
 
 let mockPathname = '/'
 jest.mock('next/navigation', () => ({ usePathname: () => mockPathname }))
@@ -167,5 +168,39 @@ describe('afterPageEntryReleased', () => {
     const now = jest.fn()
     afterPageEntryReleased(now)
     expect(now).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('scrollBackTo', () => {
+  const settle = () => act(async () => new Promise<void>((resolve) => setTimeout(resolve, 80)))
+  /** 뒤로 가기와 굴린 위치를 일어난 차례대로 적는다 */
+  function watch(): string[] {
+    const seen: string[] = []
+    window.scrollTo = jest.fn((_x, y) => seen.push(`굴림 ${y}`)) as unknown as typeof window.scrollTo
+    window.addEventListener('popstate', () => seen.push('뒤로 가기'), { once: true })
+    return seen
+  }
+
+  // 브라우저는 뒤로 가기가 끝날 때 그 칸의 스크롤 위치로 되돌린다. 먼저 굴리기만 하면 그 위치가 지워진다.
+  it('단추로 닫아 기록을 걷는 중이면 걷은 뒤에 다시 굴린다', async () => {
+    act(() => root.render(<Probe enabled onBack={jest.fn()} />))
+    const seen = watch()
+
+    releasePageEntry()
+    scrollBackTo(640)
+    await settle()
+
+    expect(seen.at(-1)).toBe('굴림 640')
+    expect(seen.indexOf('뒤로 가기')).toBeLessThan(seen.lastIndexOf('굴림 640'))
+  })
+
+  it('걷는 중이 아니면 다음 그리기 전에 한 번 굴린다', async () => {
+    const seen = watch()
+
+    scrollBackTo(640)
+    expect(seen).toEqual([])
+    await settle()
+
+    expect(seen).toEqual(['굴림 640'])
   })
 })

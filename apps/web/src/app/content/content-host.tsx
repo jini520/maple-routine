@@ -33,6 +33,7 @@ import {
   type ContentSchedulerState,
 } from '../../components/templates/ContentSchedulerBody'
 import { useFrame } from '../../frame/use-frame'
+import { scrollBackTo } from '../../navigation/back-closes-page'
 import { useWebSession } from '../web-shell'
 import { ContentManagePage } from './content-manage-page'
 
@@ -99,8 +100,7 @@ function ContentSchedulerContent() {
   const closeManage = useCallback(() => setManaging(null), [])
   const closePage = useCallback(() => {
     setManaging(null)
-    // 스케줄러를 먼저 그려야 그 높이에서 연 때의 위치로 굴릴 수 있다.
-    requestAnimationFrame(() => window.scrollTo(0, listScroll.current))
+    scrollBackTo(listScroll.current)
   }, [])
   // KST 자정을 넘기면 다시 그린다. 기간 값이 렌더 때의 시각으로 정해진다.
   useResetBoundaryTick()

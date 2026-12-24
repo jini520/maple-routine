@@ -54,6 +54,7 @@ import {
 import { ProfitSummaryBar, type CrystalCountView } from '../../components/organisms/ProfitSummaryBar'
 import { BossProfitBody, type BossProfitBodyState } from '../../components/templates/BossProfitBody'
 import { useFrame } from '../../frame/use-frame'
+import { scrollBackTo } from '../../navigation/back-closes-page'
 import { usePhonePages } from '../../navigation/phone-pages'
 import { BossManageHost, BossManagePage } from '../boss/boss-manage-host'
 import { useWebSession } from '../web-shell'
@@ -150,7 +151,7 @@ function BossProfitContent() {
   const listScroll = useRef(0)
   const closePage = useCallback(() => {
     setManaging(null)
-    requestAnimationFrame(() => window.scrollTo(0, listScroll.current))
+    scrollBackTo(listScroll.current)
   }, [])
   function openManage(ocid: string): void {
     if (!phone) {

@@ -124,6 +124,7 @@ describe('MASPI 의 좁은 폭', () => {
 
     expect(rows()).toHaveLength(2)
     expect(rows()[1].getAttribute('aria-pressed')).toBe('true')
+    await act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
     expect(window.scrollTo).toHaveBeenLastCalledWith(0, 640)
   })
 

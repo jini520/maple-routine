@@ -115,6 +115,22 @@ function goBackPageEntries(entries: number): void {
 }
 
 /**
+ * 페이지를 닫은 뒤 열기 전에 보던 위치로 굴리는 함수. 닫은 뒤의 화면을 그린 다음에 굴려야 그 높이까지 간다.
+ *
+ * 뒤로 가기가 끝나면 브라우저도 그 칸의 스크롤 위치로 되돌린다. 그래서 더한 칸을 걷는 중이면 걷은 뒤에 한 번 더 굴린다.
+ *
+ * @param top 열기 전의 스크롤 위치
+ * @example scrollBackTo(listScroll.current)
+ */
+export function scrollBackTo(top: number): void {
+  const scroll = () => window.scrollTo(0, top)
+  requestAnimationFrame(() => {
+    scroll()
+    pending?.push(() => requestAnimationFrame(scroll))
+  })
+}
+
+/**
  * 더한 칸을 걷는 중이면 걷은 뒤에, 아니면 곧바로 `run` 을 부르는 함수. 걷는 뒤로 가기는 늦게 끝나서, 그 사이에 바꾼 주소를 되돌린다.
  *
  * @example afterPageEntryReleased(() => router.replace('/today'))
