@@ -9,7 +9,14 @@ import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motio
 import type { MvpAsk } from '@maple-routine/core/features/mvp-grade/ask'
 import type { MvpAskAccount } from '@maple-routine/core/features/mvp-grade/flow-store'
 import type { ChecklistQuest } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
-import { buildTodayViewModel, type CrystalMapleIdView, type NextPartyView, type ScheduleRowView, type TodayViewModel } from '@maple-routine/core/features/today/view-model'
+import {
+  buildTodayViewModel,
+  type CrystalMapleIdView,
+  type NextPartyView,
+  type ScheduleRowView,
+  type TodayViewModel,
+  type UndecidedPartyView,
+} from '@maple-routine/core/features/today/view-model'
 import { bossNameOf } from '@maple-routine/core/lib/boss/bosses'
 import { dropItemNameOf } from '@maple-routine/core/lib/drop/drop-items'
 import type { FaqSheetKey } from '@maple-routine/core/lib/faq/faqs'
@@ -312,6 +319,30 @@ export const TODAY_WITHOUT_PARTY: TodayViewModel = { ...TODAY, nextParty: [] }
 /** 오늘 남은 회차가 둘인 뷰 모델 */
 export const TODAY_TWO_PARTIES: TodayViewModel = { ...TODAY, nextParty: TODAY_PARTIES }
 
+/** 이번 주 시간을 정하지 않은 파티 둘. 파티 스케줄 캔버스의 시간 미정인 파티와 같다 */
+const UNDECIDED_PARTIES: UndecidedPartyView[] = [
+  {
+    party: { id: '7a1d2c3e-5f60-4b71-8c82-9d93ae04bf01', bosses: [{ bossKey: 'chosen_seren', difficulty: 'extreme', ocid: TAYO.ocid }], leadMinutes: 10 },
+    characterNames: TAYO.name,
+    weekStart: '2026-11-26',
+  },
+  {
+    party: {
+      id: '7a1d2c3e-5f60-4b71-8c82-9d93ae04bf02',
+      bosses: [
+        { bossKey: 'kaling', difficulty: 'extreme', ocid: CHEONGMYO.ocid },
+        { bossKey: 'bellona', difficulty: 'hard', ocid: CHEONGMYO.ocid },
+      ],
+      leadMinutes: 30,
+    },
+    characterNames: CHEONGMYO.name,
+    weekStart: '2026-11-26',
+  },
+]
+
+/** 다음 회차 아래에 이번 주 시간 미정인 파티가 둘 있는 뷰 모델 */
+export const TODAY_UNDECIDED: TodayViewModel = { ...TODAY, undecidedParties: UNDECIDED_PARTIES }
+
 const noop = (): void => undefined
 
 /** 머리 아래 갱신 시각 줄의 받은 시각. 보는 기기의 시간대와 상관없이 `18:30:00 기준` 이 서게 시간대 없이 적는다 */
@@ -450,6 +481,8 @@ const PARTS_ITEMS: readonly PartItem[] = [
   widget('NextPartyScheduleWidget · 기본', 358, 184, () => <NextPartyScheduleWidget data={TODAY} />),
   widget('NextPartyScheduleWidget · 빈', 358, 101, () => <NextPartyScheduleWidget data={TODAY_WITHOUT_PARTY} />),
   widget('NextPartyScheduleWidget · 오늘', 358, 361, () => <NextPartyScheduleWidget data={TODAY_TWO_PARTIES} />),
+  widget('NextPartyScheduleWidget · 시간 미정', 358, 360, () => <NextPartyScheduleWidget data={TODAY_UNDECIDED} />),
+  widget('NextPartyScheduleWidget · 빈 · 시간 미정', 358, 277, () => <NextPartyScheduleWidget data={{ ...TODAY_UNDECIDED, nextParty: [] }} />),
   widget('SharedContentsWidget · 기본', 358, 178, () => <SharedContentsWidget data={TODAY} />),
   widget('SharedContentsWidget · 빈', 358, 40, () => <SharedContentsWidget data={{ ...EMPTY_TODAY, sharedContents: [] }} />),
   widget('RemainingScheduleWidget · 기본', 358, 350, () => <RemainingScheduleWidget data={TODAY} />),

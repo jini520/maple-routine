@@ -29,7 +29,7 @@ jest.mock('@maple-routine/core/features/boss-scheduler/use-boss-schedule', () =>
 const mockSheet = jest.fn<null, [unknown]>(() => null)
 jest.mock('../AppointmentSheet', () => ({ AppointmentSheet: (props: unknown) => mockSheet(props) }))
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
-let mockParams: { weekStart: string } | undefined
+let mockParams: { weekStart: string; partyId?: string } | undefined
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   useRoute: () => ({ name: 'PartyTime', params: mockParams }),
@@ -145,6 +145,25 @@ describe('파티 시간 정하기 화면', () => {
         party: expect.objectContaining({ party: A, weekStart: WEEK, occurrence: expect.objectContaining({ timeKst: '18:00' }) }),
       }),
     )
+  })
+
+  // today 위젯의 파티 줄이 넘긴다. 시트를 닫으면 이 화면에 남아 다른 파티를 이어서 정한다.
+  it('파티를 들고 열리면 그 파티의 시트를 바로 띄우고, 닫으면 화면에 남는다', async () => {
+    mockParams = { weekStart: WEEK, partyId: 'b' }
+    const view = await renderOverlay(<PartyTimeScreen />)
+
+    expect(mockSheet).toHaveBeenLastCalledWith(
+      expect.objectContaining({ party: expect.objectContaining({ party: B, weekStart: WEEK, occurrence: null }) }),
+    )
+    const { onClose } = mockSheet.mock.lastCall![0] as { onClose: () => void }
+    mockSheet.mockClear()
+    await act(async () => {
+      onClose()
+    })
+
+    expect(mockSheet).not.toHaveBeenCalled()
+    expect(view.getAllByTestId('party-time-row')).toHaveLength(2)
+    expect(goBack).not.toHaveBeenCalled()
   })
 
   // 화면을 여는 버튼도 파티가 있을 때만 선다.

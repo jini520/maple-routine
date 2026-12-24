@@ -159,22 +159,48 @@ describe('시간 정하기 창', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('정한 파티의 시간 미정으로는 묻지 않고 그 주의 스케줄을 지운다', async () => {
+  // 한 번 정한 시간은 시간 미정으로 돌리지 않고 다시 정한다.
+  it('정한 파티는 정한 값으로 열리고, 바닥은 저장과 파티 수정뿐이다', async () => {
     modal({ timeTarget: { party: LIMBO, occurrence: OCCURRENCE!, weekStart: NEXT_WEEK } }, [DECIDED])
     expect(text()).toContain('18:00')
-
-    await press('시간 미정으로')
-    expect(mockSave).toHaveBeenCalledWith({ parties: [LIMBO], appointments: [] })
+    expect(has('저장')).toBe(true)
+    expect(has('파티 수정')).toBe(true)
+    expect(has('시간 미정으로')).toBe(false)
   })
 
-  it('목록에서 열면 상세이고, 수정이 시간 정하기를 열고 삭제 자리가 시간 미정으로다', async () => {
+  it('목록에서 열면 상세이고, 바닥은 시간 정하기를 여는 수정 하나다', async () => {
     modal({ target: { occurrence: OCCURRENCE!, weekStart: NEXT_WEEK } }, [DECIDED])
     expect(text()).toContain('매주 시간 정하기')
     expect(has('삭제')).toBe(false)
-    expect(has('시간 미정으로')).toBe(true)
+    expect(has('시간 미정으로')).toBe(false)
 
     await press('수정')
     expect(has('파티 수정')).toBe(true)
+  })
+
+  it('맨 위의 켜진 체크를 끄면 체크가 꺼진 스케줄 수정이 열리고, 저장하면 매주 반복이 된다. 뒤로 가면 시간 정하기다', async () => {
+    modal({ timeTarget: { party: LIMBO, occurrence: null, weekStart: NEXT_WEEK } })
+    const check = () => [...document.body.querySelectorAll('[role=checkbox]')].find((one) => one.textContent === '매주 시간 정하기')
+    expect(check()?.getAttribute('aria-checked')).toBe('true')
+
+    await act(async () => (check() as HTMLButtonElement).click())
+    expect(text()).toContain('스케줄 수정')
+    expect(check()?.getAttribute('aria-checked')).toBe('false')
+    expect(text().match(/미정/g)).toHaveLength(3)
+
+    await press('뒤로')
+    expect(check()?.getAttribute('aria-checked')).toBe('true')
+    expect(has('파티 수정')).toBe(true)
+
+    await act(async () => (check() as HTMLButtonElement).click())
+    await press('일요일')
+    await press('시작 시각 고르기')
+    await press('확인')
+    await press('저장')
+    expect(mockSave).toHaveBeenCalledWith({
+      parties: [],
+      appointments: [expect.objectContaining({ memo: '2번 방', schedule: expect.objectContaining({ type: 'weekly', weekday: 0 }) })],
+    })
   })
 
   it('파티 수정은 체크가 켜진 채 열리고 끄면 미정에서 고른다. 삭제는 확인을 받는다', async () => {

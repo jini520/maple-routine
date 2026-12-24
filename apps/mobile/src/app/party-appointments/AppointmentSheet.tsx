@@ -9,7 +9,8 @@
  * 하나 이상이고 종료가 시작보다 늦을 때만 켜진다. 같은 캐릭터 · 같은 보스의 약속이 있어도 묻지 않는다.
  *
  * 매주 시간을 정하는 파티는 시간 정하기 단계로 열린다(`party`). 파티에서 정한 스케줄을 목록에서 열면 상세가 먼저고, `수정` 이 시간
- * 정하기를 연다. `파티 수정` 은 `매주 시간 정하기` 를 켠 수정 폼이고, 매주 반복의 폼에서도 같은 체크 상자로 서로 바꾼다.
+ * 정하기를 연다. `파티 수정` 은 `매주 시간 정하기` 를 켠 수정 폼이고, 매주 반복의 폼에서도 같은 체크 상자로 서로 바꾼다. 시간 정하기
+ * 맨 위의 같은 체크 상자를 끄면 체크를 끈 수정 폼으로 넘어간다.
  *
  * `+ 보스 추가` 는 같은 시트 안에서 단계를 바꾼다(`stepKey`). 보스 추가 단계는 머리 · 본문 · 바닥을 통째로
  * 갈아 끼우고, `n개 추가` 로 돌아오면 고른 목록이 시트의 보스 목록이 된다.
@@ -45,7 +46,6 @@ import { checkAlarmGate, ensureNotificationPermission, type AlarmGateResult } fr
 import { usePartyAlarmSettingsStore } from '@maple-routine/core/features/party-appointments/alarm-settings'
 import {
   applyPartyDelete,
-  clearPartyTime,
   draftOfParty,
   partyOfAppointment,
   type PartyBook,
@@ -260,12 +260,6 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
     props.onClose()
   }
 
-  async function clearTime(): Promise<void> {
-    if (linked === null) return
-    await savePartySchedule({ ...book, appointments: clearPartyTime(stored, linked.party.id, linked.weekStart) })
-    props.onClose()
-  }
-
   function openTime(): void {
     if (linked === null) return
     setDraft(draftOfParty(linked.party, linked.occurrence, now))
@@ -340,23 +334,14 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
           setStep('form')
         }}
       />
-      {linked === null ? (
-        <FooterTextButton label="삭제" danger onPress={() => setConfirmingDelete(true)} />
-      ) : (
-        <FooterTextButton label="시간 미정으로" danger onPress={() => void clearTime()} />
-      )}
+      {linked === null && <FooterTextButton label="삭제" danger onPress={() => setConfirmingDelete(true)} />}
     </View>
   )
 
   const timeFooter = (
     <View className="gap-1">
       <SheetActionButton label="저장" disabled={!savable} onPress={() => void submit()} />
-      <View className="flex-row justify-center gap-6">
-        <FooterTextButton label="파티 수정" onPress={openPartyForm} />
-        {linked !== null && linked.occurrence !== null && (
-          <FooterTextButton label="시간 미정으로" danger onPress={() => void clearTime()} />
-        )}
-      </View>
+      <FooterTextButton label="파티 수정" onPress={openPartyForm} />
     </View>
   )
 
@@ -540,7 +525,23 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
   )
   const timeBody = linked !== null && (
     <View className="gap-5 pb-2">
-      {editableBand({ weekStart: linked.weekStart })}
+      <View className="gap-3">
+        {/* 매주 반복 추가와 같은 자리 · 같은 체크 상자다. 끄면 체크를 끈 파티 수정으로 넘어가 매주 반복으로 저장한다. */}
+        <Pressable
+          role="checkbox"
+          aria-label="매주 시간 정하기"
+          aria-checked
+          onPress={() => {
+            openPartyForm()
+            update({ timeEachWeek: false })
+          }}
+          className="mx-4 flex-row items-center gap-2 self-start"
+        >
+          <CheckBox checked />
+          <Text className="text-sm font-semibold text-text">매주 시간 정하기</Text>
+        </Pressable>
+        {editableBand({ weekStart: linked.weekStart })}
+      </View>
       <AppointmentBossList
         readOnly
         bosses={draft.bosses}
