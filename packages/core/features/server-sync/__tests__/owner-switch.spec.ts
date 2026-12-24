@@ -8,6 +8,7 @@ import { nexonIdHashHex } from '../../../lib/crypto/nexon-id-hash'
 import type { FirstServerSync } from '../../../storage/server-sync-first'
 import type { ServerSyncRecordOwner } from '../../../storage/server-sync-owners'
 import { switchServerSyncOwner, type OwnerSwitchDeps } from '../owner-switch'
+import { ownerTurn, writeForOwner } from '../owner-turn'
 
 const h = nexonIdHashHex
 const DONE: FirstServerSync = { queuedAt: '2026-11-24T00:00:00.000Z', pulled: true, done: true }
@@ -219,4 +220,21 @@ it('앞 사람의 기록을 비운 뒤 기록이 한 줄도 없는 기기만 저
   const kept = setup({ previous: [h('maple-1')], device: ['maple-1'], empty: false })
   await switchServerSyncOwner({ mapleIds: ['maple-1'], login: false, fresh: true }, kept.save, kept.deps)
   expect(kept.deps.startScope).not.toHaveBeenCalled()
+})
+
+// 비운 뒤에 앞 사람의 기록이 들어오면 새 사람의 기록과 섞인다.
+it('앞 사람의 기록을 넣는 중이면 다 넣기를 기다린 뒤 비운다', async () => {
+  const { deps, order, save } = setup({ previous: [h('maple-old')], device: ['maple-old'] })
+  let finish = (): void => undefined
+  const writing = writeForOwner(ownerTurn(), async () => {
+    await new Promise<void>((resolve) => (finish = resolve))
+    order.push('written')
+  })
+
+  const switching = switchServerSyncOwner({ mapleIds: ['maple-new'], login: false, fresh: false }, save, deps)
+  await new Promise((resolve) => setImmediate(resolve))
+  finish()
+  await Promise.all([writing, switching])
+
+  expect(order.map((one) => one.split(' ')[0])).toEqual(['queue', 'written', 'forget', 'refresh', 'save', 'mark'])
 })

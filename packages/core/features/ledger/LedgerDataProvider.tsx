@@ -281,7 +281,8 @@ export function LedgerDataProvider(props: {
         // 이미 쟀으므로 모달이 400ms 를 더 끌 이유가 없다.
         setKnownLong(true)
         setStatus('filling')
-      } else if (running.current === 0) {
+      } else if (fillingRecords.current === null) {
+        // 서버에서 기록을 받는 중이면 그 받기가 끝나며 푼다.
         setCollecting(false)
       }
 

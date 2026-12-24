@@ -205,6 +205,31 @@ it('일부만 받은 기기는 쪽마다 받은 범위를 싣고, 전부 받은 
 })
 
 // 한 줄 때문에 받기가 멈추면 번호가 오르지 않아 같은 줄에서 계속 멈춘다.
+// 옛 범위의 응답에는 그 주의 바뀐 줄이 빠져 있다. 번호를 올리면 그 줄은 다시 오지 않는다.
+it('받는 사이에 받은 범위가 바뀌었으면 그 응답을 버리고 바뀐 범위로 다시 받는다', async () => {
+  const before: RecordScope = { from: '2026-12-24', weeks: [], whole: [] }
+  const after: RecordScope = { ...before, weeks: ['2026-11-19'] }
+  const { deps, events, sent } = setup([
+    answered(response({ records: { bossProfitEntries: [{ id: 'old', deletedAt: null }] } })),
+    answered(response()),
+  ])
+  let scope = before
+  deps.getScope = async () => scope
+  const answer = deps.pull
+  const scopes: unknown[] = []
+  deps.pull = async (headers, cursors, options) => {
+    scopes.push(options.scope)
+    scope = after
+    return answer(headers, cursors, options)
+  }
+
+  expect(await pullServerSync({}, deps)).toMatchObject({ pages: 1, finished: true })
+
+  expect(scopes).toEqual([{ base: true, ...before }, { base: true, ...after }])
+  expect(sent[1]).toEqual(sent[0])
+  expect(events.filter((one) => one.startsWith('sqlite'))).toEqual([])
+})
+
 it('넣지 못한 줄과 대기 중이라 건너뛴 줄은 세고 나머지를 넣은 뒤 번호를 적는다', async () => {
   const { deps, current } = setup([
     answered(

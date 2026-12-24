@@ -1,16 +1,19 @@
 /**
  * 페이지를 열 때 받지 않은 주와 묶음을 받는 채우기.
  *
- * 여기서 막는 사고는 넷이다. 받다가 멈춘 달이 그 달의 전부처럼 보이는 것, 채우기의 번호를 적어 평소의 받기가 그 사이에 바뀐 다른 줄을
- * 건너뛰는 것, 두 페이지가 같은 달을 두 번 받는 것, 넣지 못했는데 받은 것으로 적어 그 달이 영영 비는 것이다.
+ * 여기서 막는 사고는 여섯이다. 받다가 멈춘 달이 그 달의 전부처럼 보이는 것, 채우기의 번호를 적어 평소의 받기가 그 사이에 바뀐 다른 줄을
+ * 건너뛰는 것, 두 페이지가 같은 달을 두 번 받는 것, 넣지 못했는데 받은 것으로 적어 그 달이 영영 비는 것, 앞 사람의
+ * 기록과 범위가 새로 로그인한 사람의 것이 되는 것, 다른 탭의 받기가 지나친 줄을 놓치는 것이다.
  */
 import { nexonIdHashHex } from '../../../lib/crypto/nexon-id-hash'
 import type { RecordScope } from '../../../lib/record-scope'
 import type { SyncPullOutcome, SyncPullResponse } from '../../../server/sync'
+import type { ServerSyncCursors } from '../../../storage/server-sync-cursors'
 import type { PulledRecord } from '../../../storage/server-sync-pull'
 import type { ServerSyncTable } from '../../../storage/server-sync-queue'
 import type { ServerSyncSkippedMapleIds } from '../../../storage/server-sync-skipped'
 import { fillRecords, type FillDeps } from '../fill'
+import { changeOwner } from '../owner-turn'
 
 const HEADERS = { 'x-maple-id-hash': 'h' }
 const MAPLE_HASH = nexonIdHashHex('maple-1')
@@ -33,6 +36,7 @@ const entry = (id: string) => ({ id, ocid: nexonIdHashHex('ocid-1'), mapleId: MA
 
 function setup(outcomes: SyncPullOutcome[], stored: RecordScope | null = SCOPE, leapt = false) {
   let scope = stored
+  let cursors: ServerSyncCursors = { nexonAccount: null, mapleIds: { [MAPLE_HASH]: 5 }, purgedChangeSeq: null }
   let skipped: ServerSyncSkippedMapleIds = {}
   const events: string[] = []
   const deps: FillDeps = {
@@ -42,6 +46,7 @@ function setup(outcomes: SyncPullOutcome[], stored: RecordScope | null = SCOPE, 
     }),
     identity: jest.fn(async () => HEADERS),
     getScope: jest.fn(async () => scope),
+    getCursors: jest.fn(async () => cursors),
     restoreScope: jest.fn(async () => undefined),
     setScope: jest.fn(async (next) => {
       events.push('scope')
@@ -79,7 +84,10 @@ function setup(outcomes: SyncPullOutcome[], stored: RecordScope | null = SCOPE, 
       events.push('refresh')
     }),
   }
-  return { deps, events, scope: () => scope, skipped: () => skipped }
+  const otherTabPulled = (seq: number) => {
+    cursors = { ...cursors, mapleIds: { [MAPLE_HASH]: seq } }
+  }
+  return { deps, events, scope: () => scope, skipped: () => skipped, otherTabPulled }
 }
 
 it('받지 않은 주와 묶음만 번호 없이 끝까지 받은 뒤, 모두 한 번에 넣고 받은 범위를 적는다', async () => {
@@ -198,4 +206,36 @@ it('신원이 없으면 던진다', async () => {
   ;(deps.identity as jest.Mock).mockResolvedValue(null)
 
   await expect(fillRecords(NOVEMBER, undefined, deps)).rejects.toThrow()
+})
+
+// 앞 사람의 신원으로 받은 응답이다. 넣으면 앞 사람의 기록이 섞이고, 앞 사람이 받은 기간이 새 사람이 받은 기간으로 적혀 다시 받지 않는다.
+it('받는 사이에 다른 사람으로 로그인하면 아무것도 넣지 않고 던진다', async () => {
+  const { deps, events, scope } = setup([page({ records: { bossProfitEntries: [entry('entry-1')] } })], { ...SCOPE, weeks: ['2026-10-01'] })
+  const answer = deps.pull
+  deps.pull = async (...args) => {
+    await changeOwner(() => deps.setScope(SCOPE))
+    return answer(...args)
+  }
+
+  await expect(fillRecords(NOVEMBER, undefined, deps)).rejects.toThrow()
+
+  expect(events).toEqual(['hold', 'scope', 'release'])
+  expect(scope()).toEqual(SCOPE)
+})
+
+// 다른 탭은 옛 범위로 받아, 그 사이에 바뀐 이 주의 줄을 범위 밖이라고 빼고 번호만 올린다.
+it('받는 사이에 브라우저의 다른 탭이 번호를 올렸으면 처음부터 다시 받은 뒤 받은 범위를 적는다', async () => {
+  const { deps, events, otherTabPulled } = setup([
+    page({ records: { bossProfitEntries: [entry('entry-1')] } }),
+    page({ records: { bossProfitEntries: [entry('entry-1'), entry('entry-2')] } }),
+  ])
+  const answer = deps.pull
+  deps.pull = async (...args) => {
+    if (events.length === 1) otherTabPulled(9)
+    return answer(...args)
+  }
+
+  await fillRecords(NOVEMBER, undefined, deps)
+
+  expect(events.filter((one) => one.startsWith('apply') || one === 'scope')).toEqual(['apply entry-1', 'apply entry-1,entry-2', 'scope'])
 })

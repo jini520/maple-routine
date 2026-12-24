@@ -39,6 +39,7 @@ import { hasNoScopedRecords } from '../../storage/server-sync-scope'
 import { useUnsyncedPromptStore } from '../auth/unsynced-prompt'
 import { queryClient } from '../query/client'
 import { queryKeys } from '../query/keys'
+import { changeOwner } from './owner-turn'
 import { nexonIdHashOf } from './push-records'
 import { refreshAfterServerSync } from './refresh'
 import { saveRecordScope } from './scope'
@@ -150,19 +151,21 @@ export async function switchServerSyncOwner(
     await deps.discard(previousRecords)
   }
 
-  // 대기 표에 남은 기록은 새 사람의 것이거나 주인을 모르는 기록이라 비우지 않는다. 다른 사람이면 `#` 캐릭터의 기록과 맞추는 설정도
-  // 앞 사람의 것이다.
-  const cleared = (await deps.deviceMapleIds()).filter(isPreviousMapleId)
-  const forgets = cleared.length > 0 || !samePerson
-  if (forgets) await deps.forgetOwners({ mapleIds: cleared, person: !samePerson, anotherPerson: !samePerson })
-  // 기록이 남은 기기에 적으면 이미 있는 달까지 서버를 기다린다.
-  if (await deps.hasNoRecords()) await deps.startScope()
-  // 번호가 이어지면 서버가 번호 뒤의 줄만 주어, 비운 추적 목록이 다시 오지 않는다. 다른 사람이면 위에서 이미 지웠다.
-  if (next.fresh && samePerson) await deps.resetPersonCursor()
-  // 메모리에 든 설정(추적 방식 · 빠른 이동 · 하단바 순서)과 기록 판이 앞 사람의 값으로 남지 않게 한다.
-  if (forgets || previousRecords.length > 0) deps.afterRecordsChanged(new Set(SERVER_SYNC_TABLES))
+  return changeOwner(async () => {
+    // 대기 표에 남은 기록은 새 사람의 것이거나 주인을 모르는 기록이라 비우지 않는다. 다른 사람이면 `#` 캐릭터의 기록과 맞추는
+    // 설정도 앞 사람의 것이다.
+    const cleared = (await deps.deviceMapleIds()).filter(isPreviousMapleId)
+    const forgets = cleared.length > 0 || !samePerson
+    if (forgets) await deps.forgetOwners({ mapleIds: cleared, person: !samePerson, anotherPerson: !samePerson })
+    // 기록이 남은 기기에 적으면 이미 있는 달까지 서버를 기다린다.
+    if (await deps.hasNoRecords()) await deps.startScope()
+    // 번호가 이어지면 서버가 번호 뒤의 줄만 주어, 비운 추적 목록이 다시 오지 않는다. 다른 사람이면 위에서 이미 지웠다.
+    if (next.fresh && samePerson) await deps.resetPersonCursor()
+    // 메모리에 든 설정(추적 방식 · 빠른 이동 · 하단바 순서)과 기록 판이 앞 사람의 값으로 남지 않게 한다.
+    if (forgets || previousRecords.length > 0) deps.afterRecordsChanged(new Set(SERVER_SYNC_TABLES))
 
-  await save()
-  await deps.markSignIn(previous)
-  return true
+    await save()
+    await deps.markSignIn(previous)
+    return true
+  })
 }

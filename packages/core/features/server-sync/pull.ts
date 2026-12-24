@@ -307,6 +307,23 @@ async function releaseSkipped(deps: PullDeps, lookup: NexonIdLookup): Promise<Se
 }
 
 /**
+ * 한 쪽을 받는다. 받는 사이에 받은 범위가 바뀌었으면 다시 받는다. 브라우저의 다른 탭이 지난 기록을 받은 때다. 옛 범위의 응답은 그 주의
+ * 바뀐 줄이 빠져 있어, 그 번호를 적으면 그 줄이 다시 오지 않는다.
+ */
+async function pullPage(deps: PullDeps, headers: Record<string, string>): Promise<{ sent: ServerSyncCursors; outcome: SyncPullOutcome }> {
+  for (;;) {
+    const sent = await deps.getCursors()
+    const scope = await deps.getScope()
+    const outcome = await deps.pull(
+      headers,
+      { nexonAccount: sent.nexonAccount, mapleIds: sent.mapleIds },
+      { scope: scope === null ? undefined : { base: true, ...scope } },
+    )
+    if (outcome.outcome !== 'answered' || JSON.stringify(await deps.getScope()) === JSON.stringify(scope)) return { sent, outcome }
+  }
+}
+
+/**
  * 받는다. **던지지 않는 쪽은 부르는 쪽이다.** 저장소가 던지면 그대로 올라가고 번호는 적지 않는다. 다음 동기화가 같은 번호로 다시 받는다.
  *
  * 신원이 없으면 아무것도 안 한다. 키를 지웠거나 로그인 전인 상태다.
@@ -335,13 +352,7 @@ export async function pullServerSync(options: PullOptions = {}, deps: PullDeps =
   let pageLimit = options.maxPages ?? MAX_PAGES
   try {
     for (let page = 0; page < pageLimit; page += 1) {
-      const sent = await deps.getCursors()
-      const scope = await deps.getScope()
-      const outcome = await deps.pull(
-        headers,
-        { nexonAccount: sent.nexonAccount, mapleIds: sent.mapleIds },
-        { scope: scope === null ? undefined : { base: true, ...scope } },
-      )
+      const { sent, outcome } = await pullPage(deps, headers)
       if (outcome.outcome !== 'answered') {
         summary.stopped = true
         break

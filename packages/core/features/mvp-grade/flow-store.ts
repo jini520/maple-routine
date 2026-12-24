@@ -23,11 +23,13 @@ import {
   setMvpWeeklyCheckOff,
 } from '../../storage/mvp-grade-prefs'
 import { getMvpGradeHistories, replaceMvpGradeHistory } from '../../storage/mvp-grades'
+import { getServerSyncScope } from '../../storage/server-sync-scope'
 import { loadAccountIdentities, trackedAccountIdsOf } from './accounts'
 import { afterGradeChange } from './after-change'
 import { decideMvpAsk, type MvpAsk } from './ask'
 import { receiveRecordsFrom } from './receive-records'
 import { fillBeforeWrite } from '../server-sync/fill-before-write'
+import { askRecordSummary } from '../server-sync/record-summary'
 
 /** 모달의 ID 카드 하나. */
 export interface MvpAskAccount {
@@ -136,9 +138,30 @@ async function evaluateAsk(now: Date, set: (partial: Partial<MvpAskState>) => vo
   const accounts = accountsWithoutIdentity(ask.accountIds, histories)
   set({ ask, accounts, weeklyOff })
 
-  // 표시는 뒤이어 얹는다. 못 받으면 카드가 메이플 ID 이름만으로 선 채로 남는다.
-  const identities = await loadAccountIdentities(ask.accountIds).catch(() => null)
-  if (identities !== null) set({ accounts: withIdentities(accounts, identities) })
+  await Promise.all([
+    // 표시는 뒤이어 얹는다. 못 받으면 카드가 메이플 ID 이름만으로 선 채로 남는다.
+    loadAccountIdentities(ask.accountIds)
+      .catch(() => null)
+      .then((identities) => {
+        if (identities !== null) set({ accounts: withIdentities(accounts, identities) })
+      }),
+    ask.kind === 'weekly' || ask.bulk || bulkAsked
+      ? undefined
+      : hasUnreceivedRecords().then((found) => {
+          // 답을 기다리는 사이에 고르기를 마쳤으면 모달을 다시 띄우지 않는다.
+          if (found && useMvpAskStore.getState().ask === ask) set({ ask: { ...ask, bulk: true } })
+        }),
+  ])
+}
+
+/**
+ * 일부만 받은 기기가 받지 않은 기록에 일괄 적용 대상이 있을 수 있는지. 수수료가 비었는지는 받아야 알아, 수수료를 붙이는 드롭과 가계부
+ * 기록이 서버에 있는지만 본다.
+ */
+async function hasUnreceivedRecords(): Promise<boolean> {
+  if ((await getServerSyncScope()) === null) return false
+  const summary = await askRecordSummary()
+  return summary !== null && summary.counts.bossDrops + summary.counts.cashbookEntries > 0
 }
 
 /** 진행 중인 `evaluate`. 부팅 · 복귀 · 캐릭터 저장이 겹쳐도 목록을 한 번만 받는다. */

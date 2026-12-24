@@ -6,12 +6,14 @@
  * 동기화를 멈춘다
  * 번호 0 과 받지 않은 것만 든 범위로 `hasMore` 가 꺼질 때까지 받는다
  *   응답 없음 · 거절 · 번호가 그대로 → 아무것도 넣지 않고 던진다
+ * 그 사이에 로그인한 사람이 바뀌었으면 아무것도 넣지 않고 던진다
  * 모은 줄을 한 번에 넣고, 리프 전 캐릭터의 기록을 지금 캐릭터로 옮기고, 넣은 주의 결정석 한도를 다시 판정한 뒤 받은 범위를 적는다
+ *   그 사이에 브라우저의 다른 탭이 번호를 올렸으면 처음부터 다시 받는다
  * 넣은 표의 화면을 다시 읽게 하고 동기화를 푼다
  * ```
  *
  * 받은 번호는 적지 않는다. 적으면 평소의 받기가 그 사이에 바뀐 다른 줄을 건너뛴다. 평소의 받기와 겹치면 채우기가 읽은 뒤에 바뀐 줄을
- * 평소의 받기가 범위 밖이라고 거를 수 있어, 동기화를 멈춘 채 받는다.
+ * 평소의 받기가 범위 밖이라고 거를 수 있어, 동기화를 멈춘 채 받는다. 브라우저의 다른 탭은 멈추지 못해 번호로 알아챈다.
  *
  * @see docs/foundation/server-sync.md `받은 범위`
  */
@@ -20,7 +22,9 @@ import { pullSyncRecords, type SyncPullCursors, type SyncPullResponse, type Sync
 import { whenRecordsReleased } from '../../storage/record-hold'
 import { applyPulledRecords, loadNexonIdLookup } from '../../storage/server-sync-pull'
 import { applyPulledPreferenceRecords } from '../../storage/server-sync-pull-preferences'
+import { getServerSyncCursors } from '../../storage/server-sync-cursors'
 import { getServerSyncScope } from '../../storage/server-sync-scope'
+import type { ServerSyncTable } from '../../storage/server-sync-queue'
 import { getServerSyncSkippedMapleIds, setServerSyncSkippedMapleIds } from '../../storage/server-sync-skipped'
 import { replaceMatchedNexonIds } from '../../storage/server-sync-unmatched'
 import { serverIdentityHeaders } from '../auth/server-identity'
@@ -28,6 +32,7 @@ import { judgeCrystalLimit } from '../boss-profit/crystal-limit-judge'
 import { moveWorldLeapRecords } from '../boss-profit/world-leap-moves'
 import { cleanUpWorldLeapDuplicates } from '../boss-profit/world-leap-records'
 import { holdServerSync } from './kick'
+import { ownerTurn, writeForOwner } from './owner-turn'
 import { applyPage, resolverOf, type PullDeps } from './pull'
 import { refreshAfterServerSync } from './refresh'
 import { restoreRecordScope, saveRecordScope } from './scope'
@@ -36,7 +41,7 @@ import { restoreRecordScope, saveRecordScope } from './scope'
 export interface FillDeps
   extends Pick<
     PullDeps,
-    'identity' | 'getScope' | 'lookup' | 'replaceMatched' | 'applyRecords' | 'applyPreferences' | 'getSkipped' | 'setSkipped' | 'afterRecordsChanged'
+    'identity' | 'getCursors' | 'getScope' | 'lookup' | 'replaceMatched' | 'applyRecords' | 'applyPreferences' | 'getSkipped' | 'setSkipped' | 'afterRecordsChanged'
   > {
   hold(): Promise<() => void>
   setScope(scope: RecordScope | null): Promise<void>
@@ -51,6 +56,7 @@ export interface FillDeps
 const DEFAULT_DEPS: FillDeps = {
   hold: holdServerSync,
   identity: serverIdentityHeaders,
+  getCursors: getServerSyncCursors,
   getScope: getServerSyncScope,
   setScope: saveRecordScope,
   restoreScope: restoreRecordScope,
@@ -107,6 +113,7 @@ async function fill(need: RecordNeed | 'all', onProgress: FillProgress | undefin
   if (requestOf(await deps.getScope(), need) === null) return deps.restoreScope()
   const release = await deps.hold()
   try {
+    const owner = ownerTurn()
     // 멈추기를 기다리는 사이에 다른 사람으로 로그인했을 수 있다.
     const scope = await deps.getScope()
     const request = requestOf(scope, need)
@@ -114,21 +121,35 @@ async function fill(need: RecordNeed | 'all', onProgress: FillProgress | undefin
     const headers = await deps.identity()
     if (headers === null) throw new Error('기록을 받을 신원이 없다')
 
-    const records = await pullToEnd(headers, request, onProgress, deps)
     await whenRecordsReleased()
-    const lookup = await deps.lookup()
-    const changed = await deps.replaceMatched(lookup)
-    const skipped = await deps.getSkipped()
-    const before = JSON.stringify(skipped)
-    await applyPage(deps, {}, records, resolverOf(lookup), skipped, { applied: 0, skipped: 0 }, changed)
-    if (JSON.stringify(skipped) !== before) await deps.setSkipped(skipped)
-    // 옮긴 처치는 어느 주인지 모르므로 그때는 모든 주를 판정한다.
-    await deps.judgeCrystalLimit((await deps.settleWorldLeaps()) ? 'all' : request.weeks)
-    await deps.setScope(need === 'all' ? null : withReceived(scope, request))
-    if (changed.size > 0) deps.afterRecordsChanged(changed)
+    let received = false
+    while (!received) {
+      const cursors = JSON.stringify(await deps.getCursors())
+      const records = await pullToEnd(headers, request, onProgress, deps)
+      received = await writeForOwner(owner, async () => {
+        const changed = await write(records, request, deps)
+        const complete = JSON.stringify(await deps.getCursors()) === cursors
+        if (complete) await deps.setScope(need === 'all' ? null : withReceived(scope, request))
+        if (changed.size > 0) deps.afterRecordsChanged(changed)
+        return complete
+      })
+    }
   } finally {
     release()
   }
+}
+
+/** 모은 줄을 넣고 바꾼 표를 돌려준다. */
+async function write(records: SyncPullResponse['records'], request: SyncPullScope, deps: FillDeps): Promise<Set<ServerSyncTable>> {
+  const lookup = await deps.lookup()
+  const changed = await deps.replaceMatched(lookup)
+  const skipped = await deps.getSkipped()
+  const before = JSON.stringify(skipped)
+  await applyPage(deps, {}, records, resolverOf(lookup), skipped, { applied: 0, skipped: 0 }, changed)
+  if (JSON.stringify(skipped) !== before) await deps.setSkipped(skipped)
+  // 옮긴 처치는 어느 주인지 모르므로 그때는 모든 주를 판정한다.
+  await deps.judgeCrystalLimit((await deps.settleWorldLeaps()) ? 'all' : request.weeks)
+  return changed
 }
 
 /** 받지 않은 것만 든 범위. 받을 것이 없으면 `null` */

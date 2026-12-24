@@ -48,6 +48,7 @@
 | `features/server-sync/accounts.ts` | 메인 신원으로 메이플 ID 알리기 · 지금 로그인의 부계정 키 등록(`prepareServerAccounts`) |
 | `features/server-sync/push.ts` | 올리기. 대기 표를 묶어 보내고 결과마다 대기 줄과 기기 줄을 다룬다. 세 표의 처음 올리기 줄은 처음 올리기 경로로 보내고 서버가 미루면 기다린다(`pushServerSync`) |
 | `features/server-sync/push-records.ts` | 표마다 기기 값을 서버 칸으로 바꾼다. 넥슨 식별자의 해시 · 참 거짓 · 메이플 ID 찾기(`pushRecordOf`) |
+| `features/server-sync/owner-turn.ts` | 받은 기록을 넣는 일(`writeForOwner`)과 로그인한 사람을 바꾸는 일(`changeOwner`)의 차례. 받기를 시작한 뒤에 사람이 바뀌었으면 넣지 않는다 |
 | `features/server-sync/pull.ts` | 받기. 번호를 보내고 받은 줄을 넣은 뒤 번호를 갈아 끼운다. `purgedChangeSeq` 가 바뀌었으면 번호가 그보다 작은 주인을 비우고, 다른 기기가 해제한 부계정을 뺀다. 일부만 받은 기기는 받은 범위를 함께 보낸다(`pullServerSync`) |
 | `features/server-sync/pull-records.ts` | 표마다 서버 줄을 기기 칸으로 바꾼다. 해시를 원문으로, 짝이 없으면 `#` 를 붙인 해시로(`pulledRecordOf`) |
 | `features/server-sync/keyless.ts` | 이 기기에 쓸 수 있는 키가 없는 부계정 가르기. 넥슨을 부를 수 있는 넥슨 계정(`usableNexonAccountIdsOf`) · 키가 있던 기기의 메이플 ID(`keyLostMapleIdsOf`) |
@@ -380,8 +381,8 @@
 
 1. 그 페이지가 읽을 주와 묶음 가운데 받지 않은 것을 고른다. 없으면 서버를 부르지 않는다.
 2. 동기화를 멈추고(`holdServerSync`), 받지 않은 것만 든 `scope` 와 번호 0 으로 `hasMore` 가 꺼질 때까지 받는다. 이 번호는 적지 않는다.
-3. 다 받은 뒤 한 트랜잭션으로 넣고 받은 범위를 적는다. 넣는 규칙은 아래와 같다. 받다가 멈추면 아무것도 넣지 않고 던져서, 화면이 받지 못함을
-   보인다.
+3. 다 받은 뒤 한 트랜잭션으로 넣고 받은 범위를 적는다. 넣는 규칙은 아래와 같다. 받다가 멈추거나 그 사이에 다른 사람으로 로그인했으면 아무것도
+   넣지 않고 던져서, 화면이 받지 못함을 보인다. 그 사이에 브라우저의 다른 탭이 번호를 올렸으면 처음부터 다시 받는다.
 4. 월드 리프 앞의 캐릭터로 적힌 처치를 지금 캐릭터로 옮기고, 넣은 주의 결정석 한도를 다시 판정하고, 그 표의 화면을 다시 읽게 한다.
 
 - 가계부 · 통계는 `LedgerDataProvider` 가 기록을 받고 늘어난 주의 강화 내역까지 모은 다음에 불러오는 창을 걷는다.
