@@ -12,6 +12,7 @@
  */
 import { getStreamingFetchPort, type StreamingResponse } from '../native/ports'
 import { API_BASE_URL } from './base-url'
+import { whenAdmitted } from './admission'
 
 /** 경로를 모으는 시간. 첫 경로가 들어온 때부터 잰다. */
 export const BATCH_WINDOW_MS = 50
@@ -125,6 +126,7 @@ function close(session: string, gathering: Gathering): void {
 }
 
 async function send(session: string, waiters: readonly Waiter[]): Promise<void> {
+  await whenAdmitted()
   const live = waiters.filter((waiter) => !waiter.settled)
   if (live.length === 0) return
   const controller = new AbortController()

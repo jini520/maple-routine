@@ -48,6 +48,7 @@
 | `GET /v1/manual-completion` | 없음 | | `{ bossManualCompletionPeriods: [{ bossId, fromDate }] }` | 4초 |
 | `GET /v1/game-data` | 없음 | | 스무 칸. 칸마다 `updatedAt`. `assets` 칸은 작은 그림을 묶은 파일 `pack` 도 싣고, 앱은 그 파일을 그림처럼 `/assets/` 에서 받는다([[ADR-020]] 결정 18) | 4초 |
 | `GET /v1/maintenance` | 없음 | | 점검 중이면 200 과 `{ maintenance: true, until }`, 아니면 204. 서버가 아니라 nginx 가 그 주소의 점검 파일로 답한다([[ADR-261]] 결정 3) | 4초 |
+| `GET /v1/waiting-room` | 없음 | 쿼리 `ticket`. 앞서 받은 번호이고 처음이면 뺀다. 웹에서 사전 요청이 붙지 않게 머리를 싣지 않는다 | 들이면 `{ open: true }`, 기다리게 하면 `{ open: false, ticket, ahead, etaSeconds, pollSeconds }`. `Cache-Control: no-store`. DB 를 쓰지 않고 서버 메모리의 대기열로 답한다([[ADR-548]] 결정 6) | 4초 |
 | `DELETE /v1/me` | 세션 또는 메이플 ID 해시 | | 204 | 10초 |
 | `GET /v1/me/deletion` | 세션 또는 메이플 ID 해시 | | `{ deletion }`. 예약이 없으면 `null`, 있으면 `{ requestedAt, deletesAt }` | 8초 |
 | `DELETE /v1/me/deletion` | 세션 또는 메이플 ID 해시 | | 204 | 10초 |
@@ -57,10 +58,10 @@
 | `DELETE /v1/me/sub-accounts` | 세션 | `{ mapleIds }` | 204. 등록이 없어도 204 | 10초 |
 | `POST /v1/usage-events` | 세션 또는 메이플 ID 해시 | 사용 로그 묶음 | `{ ok: true }` | 10초 |
 | `POST /v1/enhancement-anomalies` | 세션 또는 메이플 ID 해시 | `{ items }`. 상황마다 그 내역을 받은 계정의 메이플 ID 해시(`mapleId`) | `{ ok: true }`. 보낸 신원이 쓸 수 없는 메이플 ID 의 상황은 버린다 | 10초 |
-| `POST /v1/sync/push` | 세션 또는 메이플 ID 해시 | `{ records: [{ table, action, row }] }`. 100건 · 256KB 까지 | `{ results }`. 기록마다 받았으면 `{ ok: true, id }`, 거절이면 `{ ok: false, code, reason }` | 10초 |
-| `POST /v1/sync/import` | 세션 또는 메이플 ID 해시 | `{ table, rows }`. 처음 올리기의 굳은 날 · 강화 합계 · 기억한 레벨 · 보스 수익 건 · 가계부 기록 가운데 한 표의 줄. 1,000줄 · 256KB 까지 | 올리기와 같은 `{ results }`. 동시 상한(`SYNC_IMPORT_MAX_RUNS`)을 넘으면 503 과 `Retry-After`(2~10초) | 10초 |
-| `POST /v1/sync/pull` | 세션 또는 메이플 ID 해시 | `{ cursors, count?, scope? }`. `scope` 는 `{ base, from, weeks, whole }` 이고 없으면 전부다 | 번호 뒤에 바뀐 줄과 새 번호 · `hasMore`. 500줄까지 | 10초 |
-| `GET /v1/sync/summary` | 세션 또는 메이플 ID 해시 | | `{ periods, counts, earliestHandEntries }`. 메이플 ID 해시마다 기록이 있는 기간과 월간 보스를 잡은 날, 데이터 삭제 묶음마다의 건수, 가장 이른 손입력의 날. 일부만 받은 기기만 묻는다 | 10초 |
+| `POST /v1/sync/push` | 세션 또는 메이플 ID 해시 | `{ records: [{ table, action, row }] }`. 100건 · 256KB 까지 | `{ results }`. 기록마다 받았으면 `{ ok: true, id }`, 거절이면 `{ ok: false, code, reason }`. 받기와 합친 동시 상한(`SYNC_PUSH_PULL_MAX_RUNS`)을 넘으면 자리를 5초까지 기다리고, 그래도 없으면 503 과 `Retry-After`(2~10초) | 20초 |
+| `POST /v1/sync/import` | 세션 또는 메이플 ID 해시 | `{ table, rows }`. 처음 올리기의 굳은 날 · 강화 합계 · 기억한 레벨 · 보스 수익 건 · 가계부 기록 가운데 한 표의 줄. 1,000줄 · 256KB 까지 | 올리기와 같은 `{ results }`. 동시 상한(`SYNC_IMPORT_MAX_RUNS`)을 넘으면 503 과 `Retry-After`(2~10초) | 20초 |
+| `POST /v1/sync/pull` | 세션 또는 메이플 ID 해시 | `{ cursors, count?, scope? }`. `scope` 는 `{ base, from, weeks, whole }` 이고 없으면 전부다 | 번호 뒤에 바뀐 줄과 새 번호 · `hasMore`. 500줄까지 | 20초 |
+| `GET /v1/sync/summary` | 세션 또는 메이플 ID 해시 | | `{ periods, counts, earliestHandEntries }`. 메이플 ID 해시마다 기록이 있는 기간과 월간 보스를 잡은 날, 데이터 삭제 묶음마다의 건수, 가장 이른 손입력의 날. 일부만 받은 기기만 묻는다 | 20초 |
 | `POST /v1/auth/nexon/login` | 없음 | `{ platform }` | `{ authorizeUrl, redeemKey }` | 15초 |
 | `POST /v1/auth/nexon/session` | 없음 | `{ redeemKey, receipt }` | `{ status: 'ok', session }` · `{ status: 'pending' }` · 404 | 15초 |
 | `DELETE /v1/auth/nexon/session` | 세션 | | | 15초 |
@@ -79,8 +80,17 @@
 
 처음 올리기 경로는 한 요청을 트랜잭션 하나로 적고, 주인 잠금을 한 번 잡은 뒤 통과한 줄을 여러 줄 `INSERT` 로 넣는다. 이미 있고
 값이 같은 줄은 다시 적지 않고 받은 것으로 답한다. 답을 못 받은 앱이 같은 묶음을 다시 보내도 시간 제한 안에 끝나야 하기 때문이다. 출시
-직후 모든 기기가 처음 동기화로 한꺼번에 올리는 몰림을 이 경로만의 동시 상한으로 다스린다. 상한은 DB 연결 풀(`DATABASE_POOL_MAX`)보다 작아야 하고,
-아니면 서버가 뜨지 않는다. 받기 · 올리기 · 넥슨 로그인의 세션 조회에 연결이 남아야 잠금 밖의 사용자가 막히지 않기 때문이다.
+직후 모든 기기가 처음 동기화로 한꺼번에 올리는 몰림을 이 경로만의 동시 상한으로 다스린다. 받기와 올리기도 둘을 합친 동시 상한이
+있다. 대기실(`GET /v1/waiting-room`)을 모르는 옛 앱이 켜자마자 몰려도 풀을 다 잡지 않게 하려는 것이다([[ADR-548]] 결정 9). 두
+상한은 몫을 먼저 잡고 신원을 찾는다. 넘친 요청이 세션 조회로라도 DB 연결을 잡지 않게 하려는 것이다. 받기 · 올리기는 몫이 없으면
+5초까지 기다렸다가 먼저 온 요청부터 몫을 넘겨받는다. 한 요청이 1초 안팎이라 대부분 그 안에 몫이 나고, 대기실로 들인 새 앱의 받기가
+겹쳐도 거절하지 않게 하려는 것이다. 처음 올리기는 한 요청이 몇 초씩 걸려 기다리지 않고 바로 503 이다. 두 상한의 몫은 나눠 두고 서로
+빌리지 않는다. 함께 쓰면 줄을 서는 받기 · 올리기가 난 몫을 먼저 가져가 처음 올리기가 밀렸다([[ADR-548]] 결정 9). 두 상한의 합은 DB 연결
+풀(`DATABASE_POOL_MAX`)보다 작아야 하고, 아니면 서버가 뜨지 않는다. 넥슨 로그인의 세션 조회와 다른 경로에 연결이 남아야 하기 때문이다.
+
+올리기 · 처음 올리기 · 받기 · 요약은 앱이 20초까지 기다린다(`server/sync.ts`). 다른 쓰기 호출은 10초다(`server/write.ts`). 앱이
+끊어도 서버는 그 요청을 끝까지 처리하고 몫도 쥐어서, 짧게 끊으면 서버가 느린 때 같은 일을 두 번 하기 때문이다. 앱 박스 nginx 도
+`/v1/sync/` 만 25초까지 기다리고 다른 `/v1/` 은 10초에 끊는다. 앱의 제한이 먼저 걸리게 5초 길게 둔다([[ADR-548]] 결정 11).
 
 웹의 넥슨 로그인 사용자는 프렌즈 밖 경로(`character/basic` · 메소 획득량의 경로들)를 `POST /v1/nexon/request` 로 부른다. 앱은 같은
 경로를 번들의 개발자 키로 넥슨에 직접 부른다. 웹 번들에는 개발자 키를 넣지 않기 때문이다. 웹은 50ms 동안 들어온 경로를 모아 요청
@@ -104,6 +114,7 @@ API 키 원문은 서버로 가지 않는다.
 | 어댑터 | 실패했을 때 |
 |---|---|
 | 점검 상태 조회 | 점검 중 · 점검 아님 · 모름 셋으로 나눈다. 응답이 없거나 5xx 거나 JSON 이 아닌 200 이면 모름이고, 모르면 지금 상태를 둔다([[ADR-261]] 결정 5) |
+| 대기실 묻기 | 들임 · 기다림 · 모름 셋으로 나눈다. 칸이 하나라도 빠진 기다림과 200 이 아닌 답은 모름이다. 처음 물을 때 모르면 열고, 기다리는 중에는 두 번 잇달아 모르면 연다([[ADR-548]] 결정 8) |
 | 공지 · 결산 · 직접 완료 · 게임 데이터 조회 | 실패가 어떤 형태든 `null` 하나를 돌려준다. 화면은 기기 사본이나 번들을 그대로 쓴다. 결산 여부를 모르면 결산 중이라고 표시하지 않고, 직접 완료 대상을 모르면 버튼을 보여 주지 않는다 |
 | 계정 삭제 · 사용 로그 · 강화 합계에서 빠진 줄 · 부계정 해제 · 데이터 삭제 | `sent` · `no-response`(응답이 안 왔다) · `rejected`(응답이 왔고 거절) 셋으로 나눈다. 대기 표는 응답이 온 시도만 센다([[ADR-099]] 결정 10) |
 | 메이플 ID 알리기 · 부계정 등록 | 본문까지 읽는다. 알리기는 서버가 돌려준 목록을, 등록은 409 의 `code` 를 `server/error-codes.ts` 의 목록으로 가려 돌려준다. 응답이 없거나 그 밖의 거절은 실패다 |

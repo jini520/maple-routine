@@ -8,6 +8,12 @@
 import type { RecordGroup } from '../lib/record-scope'
 import { jsonCall, writeCall, type SendResult } from './write'
 
+/**
+ * 올리기 · 처음 올리기 · 받기 · 요약을 기다리는 밀리초. 다른 쓰기(10초)보다 길다. 앱이 끊어도 서버는 끝까지 처리하고 자리도 쥐어서,
+ * 짧게 끊으면 서버가 느린 때 다음 회차가 같은 일을 다시 시킨다. 앱 박스 nginx 의 `/v1/sync/`(25초)보다 짧아야 한다
+ */
+const SYNC_TIMEOUT_MS = 20_000
+
 /** 올리는 기록 한 건. `table` 은 서버 표 이름을 낙타 표기로 쓴 것이고 `row` 는 그 표의 칸이다. */
 export interface SyncPushRecord {
   table: string
@@ -48,7 +54,7 @@ export async function pushSyncRecords(
     method: 'POST',
     headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify({ records }),
-  })
+  }, SYNC_TIMEOUT_MS)
   if (response.outcome === 'no-response') return response
   const raw = (response.body as { results?: unknown } | null)?.results
   if (!response.ok || !Array.isArray(raw) || raw.length !== records.length) {
@@ -96,7 +102,7 @@ export async function importSyncRows(
     method: 'POST',
     headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify({ table, rows }),
-  })
+  }, SYNC_TIMEOUT_MS)
   if (response.outcome === 'no-response') return response
   if (response.status === 503) return { outcome: 'busy', retryAfterSeconds: retryAfterSecondsOf(response.headers.get('retry-after')) }
   const raw = (response.body as { results?: unknown } | null)?.results
@@ -179,7 +185,7 @@ export async function pullSyncRecords(
     method: 'POST',
     headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify({ cursors, count: options.count === true ? true : undefined, scope: options.scope }),
-  })
+  }, SYNC_TIMEOUT_MS)
   if (response.outcome === 'no-response') return response
   const parsed = response.ok ? pullResponseOf(response.body) : null
   return parsed === null ? { outcome: 'refused', status: response.status } : { outcome: 'answered', response: parsed }
@@ -221,6 +227,6 @@ function summaryOf(raw: unknown): SyncSummary | null {
 
 /** 기록의 요약을 묻는다. 응답이 없거나 거절됐거나 읽을 수 없는 본문이면 `null` 이다. */
 export async function fetchSyncSummary(headers: Record<string, string>): Promise<SyncSummary | null> {
-  const response = await jsonCall('/sync/summary', { method: 'GET', headers })
+  const response = await jsonCall('/sync/summary', { method: 'GET', headers }, SYNC_TIMEOUT_MS)
   return response.outcome === 'answered' && response.ok ? summaryOf(response.body) : null
 }

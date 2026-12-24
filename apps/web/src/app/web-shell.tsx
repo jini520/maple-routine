@@ -12,6 +12,7 @@ import {
   useServerMaintenanceStore,
   watchServerMaintenance,
 } from '@maple-routine/core/features/server-maintenance/store'
+import { returnToWaitingRoom, useWaitingRoomStore } from '@maple-routine/core/features/server-waiting-room/store'
 import { startServerSyncAfterWrites } from '@maple-routine/core/features/server-sync/after-write'
 import { kickServerSync } from '@maple-routine/core/features/server-sync/kick'
 import { focusManager } from '@tanstack/react-query'
@@ -33,6 +34,7 @@ import { AccountManageRequestRoute } from './settings/app/account-request-route'
 import { GameDataFailedLock } from '../components/organisms/GameDataFailedLock'
 import { ServerMaintenanceLock } from '../components/organisms/ServerMaintenanceLock'
 import { ToastStack } from '../components/organisms/ToastStack'
+import { WaitingRoomLock } from '../components/organisms/WaitingRoomLock'
 import { useSignInWindow } from '../features/session/sign-in-window'
 import { rememberWebAccess } from '../features/session/signed-in-boot'
 import { guardRoute, webAccessOf, type WebAccess } from '../navigation/access'
@@ -59,6 +61,9 @@ const persistOptions = createQueryPersistOptions()
  * 1. 첫 렌더에서 포트를 꽂고 게임 데이터를 연다(`bootWebOnce`). 서버에서 굽는 HTML 에는 부팅이 없다.
  * 2. 페이지는 늘 그린다. 비로그인 홈 · 공지 · 유틸리티는 로그인과 게임 데이터 없이 보여야 하고, 정적 HTML 로 구워 검색에 나간다.
  * 3. 서버 점검이면 점검 잠금 창을, 게임 데이터를 받지 못했으면 실패 잠금 창을 페이지 위에 세운다.
+ * 3-1. 페이지를 열 때(`bootWebOnce`)와 탭이 30분 넘게 가려졌다 다시 보일 때 서버에 차례를 묻는다. 기다리게 하면 그동안 우리 서버로 가는 요청을
+ *    멈추고, 로그인 층과 잠금 창을 내리지 않은 채 그 위에 대기실 창을 세운다. 아래의 요청은 멈춰 있어 덮기만 해도 된다. 점검 중이면
+ *    세우지 않는다.
  * 4. 게임 데이터가 준비되고 기기 변환이 끝나고 점검이 아니면 로그인을 복원하는 층(`SessionLayer`)을 붙인다. 앱과 같이, 빈 표를 읽은
  *    일이 엉뚱한 일을 하지 않게 하려는 것이다.
  * 5. 복원한 접근으로 주소를 막는다(`guardRoute`).
@@ -167,25 +172,46 @@ function ShellLayers(props: ShellLayersProps) {
       ) : gameData.phase === 'failed' ? (
         <GameDataFailedLock onRetry={() => void retryGameData()} />
       ) : null}
+      {/* 창은 그리는 차례대로 위에 선다. 로그인 층과 잠금 창 위에 덮는다. */}
+      {maintenanceLocked ? null : <WaitingRoomLayer />}
       <ToastStack />
     </>
   )
 }
 
-function returnToTab(): void {
-  void refreshGameData()
-  void checkServerMaintenance()
+/**
+ * 기다리는 동안 셸 위에 덮는 대기실. 셸이 아니라 이 층이 스토어를 구독한다. 앞 기기 수가 몇 초마다 바뀌어, 셸이 구독하면 그때마다
+ * 로그인 층이 다시 그려진다.
+ */
+function WaitingRoomLayer() {
+  const room = useWaitingRoomStore()
+  if (!room.waiting) return null
+  return <WaitingRoomLock ahead={room.ahead} etaSeconds={room.etaSeconds} />
 }
 
-/** 탭이 가려졌다가 다시 보일 때 부르는 훅. 쿼리의 복귀 재조회와 같은 신호(`focusManager`)를 받는다 */
-function useReturnToTab(onReturn: () => void): void {
-  useEffect(
-    () =>
-      focusManager.subscribe((focused) => {
-        if (focused) onReturn()
-      }),
-    [onReturn],
-  )
+function returnToTab(awayMs: number): void {
+  void refreshGameData()
+  void checkServerMaintenance()
+  returnToWaitingRoom(awayMs)
+}
+
+/**
+ * 탭이 가려졌다가 다시 보일 때 부르는 훅. 쿼리의 복귀 재조회와 같은 신호(`focusManager`)를 받는다.
+ *
+ * @param onReturn 가려져 있던 시간(ms)을 받는다. 가려진 채 열려 가려진 때를 모르면 0 을 받는다
+ */
+function useReturnToTab(onReturn: (awayMs: number) => void): void {
+  useEffect(() => {
+    let hiddenAt: number | null = null
+    return focusManager.subscribe((focused) => {
+      if (!focused) {
+        hiddenAt = Date.now()
+        return
+      }
+      onReturn(hiddenAt === null ? 0 : Date.now() - hiddenAt)
+      hiddenAt = null
+    })
+  }, [onReturn])
 }
 
 /**

@@ -1,5 +1,5 @@
 // 올리기 · 받기의 서버 경로. 응답을 못 받은 것 · 요청 전체의 거절 · 읽을 수 있는 응답을 갈라야 동기화가 대기 줄과 번호를 맞게 다룬다.
-import { fetchSyncSummary, importSyncRows, pullSyncRecords, pushSyncRecords } from '../sync'
+import { clearSyncRecords, fetchSyncSummary, importSyncRows, pullSyncRecords, pushSyncRecords } from '../sync'
 
 const fetchMock = jest.fn()
 
@@ -216,5 +216,47 @@ describe('요약', () => {
     fetchMock.mockResolvedValueOnce(answer(200, { ...SUMMARY, counts: { bossClears: 3 } }))
 
     expect([await fetchSyncSummary({}), await fetchSyncSummary({}), await fetchSyncSummary({})]).toEqual([null, null, null])
+  })
+})
+
+// 앱이 끊어도 서버는 그 요청을 끝까지 처리하고 자리도 쥔다. 동기화 경로를 10초에 끊으면 서버가 느린 때 다음 회차가 같은 일을 다시 시킨다.
+describe('시간 제한', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+    fetchMock.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(new Error('끊김')))),
+    )
+  })
+  afterEach(() => jest.useRealTimers())
+
+  /** 끝났는지 묻는 함수. 끊기기 전에는 답하지 않으므로 끝난 때가 끊긴 때 */
+  function track(call: () => Promise<unknown>): () => boolean {
+    let settled = false
+    void call().finally(() => {
+      settled = true
+    })
+    return () => settled
+  }
+
+  async function cutAt(call: () => Promise<unknown>, ms: number): Promise<[boolean, boolean]> {
+    const settled = track(call)
+    await jest.advanceTimersByTimeAsync(ms - 1)
+    const before = settled()
+    await jest.advanceTimersByTimeAsync(1)
+    return [before, settled()]
+  }
+
+  it.each([
+    ['올리기', () => pushSyncRecords({}, RECORDS)],
+    ['처음 올리기', () => importSyncRows({}, 'enhancementTotals', [{ id: 'total-1' }])],
+    ['받기', () => pullSyncRecords({}, { nexonAccount: null, mapleIds: {} })],
+    ['요약', () => fetchSyncSummary({})],
+  ])('%s 요청은 10초가 지나도 끊지 않고 20초에 끊는다', async (_name, call) => {
+    await expect(cutAt(call, 20_000)).resolves.toEqual([false, true])
+  })
+
+  it('데이터 삭제 요청은 10초에 끊는다', async () => {
+    await expect(cutAt(() => clearSyncRecords({}, ['boss']), 10_000)).resolves.toEqual([false, true])
   })
 })
