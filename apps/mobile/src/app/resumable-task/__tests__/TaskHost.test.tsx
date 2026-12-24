@@ -3,6 +3,7 @@ import { act, fireEvent } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
+import { useFillBeforeWriteStore } from '@maple-routine/core/features/server-sync/fill-before-write'
 import { useTaskRunnerStore } from '@maple-routine/core/features/resumable-task/store'
 import { findResumableTask } from '@maple-routine/core/features/resumable-task/registry'
 import { TaskHost } from '../TaskHost'
@@ -31,6 +32,17 @@ describe('TaskHost', () => {
     await renderOverlay(<TaskHost />)
 
     expect(checkPending).not.toHaveBeenCalled()
+  })
+
+  it('작업이 고쳐 쓸 기록을 받는 동안 불러오는 창이 서고, 다 받으면 내려간다', async () => {
+    const view = await renderOverlay(<TaskHost />)
+
+    await act(async () => useFillBeforeWriteStore.setState({ progress: { done: 120, total: 400 } }))
+    expect(view.getByText('기록을 불러오고 있어요')).toBeTruthy()
+    expect(view.getByText('120 / 400')).toBeTruthy()
+
+    await act(async () => useFillBeforeWriteStore.setState({ progress: null }))
+    expect(view.queryByText('기록을 불러오고 있어요')).toBeNull()
   })
 
   it('재진행 확인에서 이어서 진행하기를 누르면 이어서 한다', async () => {

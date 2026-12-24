@@ -32,6 +32,7 @@ const TABLE_SUBSCRIBERS: Record<RecordTable, (listener: () => void) => () => voi
 const DEPENDENCY_KEYS: Record<QueryDependency, readonly unknown[]> = {
   'schedule-round': queryKeys.scheduleRound(),
   'tracked-ocids': queryKeys.trackedOcids(),
+  'record-summary': queryKeys.recordSummary(),
 }
 
 function sameKey(left: readonly unknown[], right: readonly unknown[]): boolean {

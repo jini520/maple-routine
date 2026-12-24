@@ -12,6 +12,9 @@ const { getBossProfitRecords, getWeeklyPeriodKeysWithRecords } = jest.requireMoc
 jest.mock('../../../storage/data-start-date', () => ({ getStartWeekKey: jest.fn() }))
 const { getStartWeekKey } = jest.requireMock('../../../storage/data-start-date') as Record<string, jest.Mock>
 
+jest.mock('../../boss-profit/receive-period', () => ({ receivePeriodRecords: jest.fn() }))
+const { receivePeriodRecords } = jest.requireMock('../../boss-profit/receive-period') as Record<string, jest.Mock>
+
 const { loadWeekCrystalMeso } = require('../week-crystal') as typeof import('../week-crystal')
 
 const NOW = new Date('2026-11-21T12:00:00+09:00')
@@ -45,9 +48,21 @@ beforeEach(() => {
 
 beforeEach(() => {
   getStartWeekKey.mockReset().mockResolvedValue(null)
+  receivePeriodRecords.mockReset().mockResolvedValue(true)
 })
 
 describe('loadWeekCrystalMeso', () => {
+  // 받지 않은 주를 기기의 기록으로 세면 처치한 주가 0 메소가 된다.
+  it('그 주의 기록을 먼저 받고, 받지 못하면 세지 않고 던진다', async () => {
+    const onWait = jest.fn()
+    receivePeriodRecords.mockResolvedValue(false)
+
+    await expect(loadWeekCrystalMeso('ocid-1', '2026-11-22', NOW, onWait)).rejects.toThrow()
+
+    expect(receivePeriodRecords).toHaveBeenCalledWith('2026-11-19', onWait)
+    expect(getBossProfitRecords).not.toHaveBeenCalled()
+  })
+
   it('시트 날짜가 든 주의 주간 보스와 그 주에 잡은 월간 보스의 결정석 몫을 더한다', async () => {
     getBossProfitRecords.mockResolvedValue([
       기록({ payoutMeso: 300_000_000 }),

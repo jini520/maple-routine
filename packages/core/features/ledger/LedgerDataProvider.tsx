@@ -18,11 +18,14 @@ import {
   measureEnhancementHistory,
 } from '../enhancement-history/collect'
 import { datesBetween } from '../../lib/calendar'
+import type { RecordNeed } from '../../lib/record-scope'
 import { useRefreshProgress } from '../refresh/progress'
 import { collectTodayEnhancement } from '../refresh/pull'
 import { prefetchSchedules, readTrackedOcids, refreshSchedules } from '../schedule-sync/schedule-query'
 import { syncScheduleWindow } from '../schedule-window/sync'
 import { planScheduleWindow } from '../schedule-window/window'
+import { fillRecords } from '../server-sync/fill'
+import { useRecordScopeStore } from '../server-sync/scope'
 import { LedgerDataContext, type LedgerDataState, type LedgerReloadPart } from './useLedgerData'
 
 export function LedgerDataProvider(props: {
@@ -39,6 +42,20 @@ export function LedgerDataProvider(props: {
   const running = useRef(0)
   // 언마운트 뒤 setState 를 막는 문지기. 창 한 회차가 화면보다 오래 살 수 있다(84건).
   const alive = useRef(true)
+  /** 받지 못한 요청. 화면이 자기 요청과 견줘 실패를 보인다. */
+  const [failedRecords, setFailedRecords] = useState<string | null>(null)
+  /** 지금 받는 요청 */
+  const fillingRecords = useRef<string | null>(null)
+  /** 강화를 마지막으로 모을 때의 받은 범위. 수집기는 받은 주의 날만 모은다. */
+  const collectedScope = useRef(useRecordScopeStore.getState().scope)
+
+  /** 도는 회차가 없으면 모달과 표시를 걷는다. 기간을 연타하면 앞 회차가 끝나며 뒤 회차의 표시를 꺼 버린다. */
+  const settle = useCallback(() => {
+    if (!alive.current || running.current > 0) return
+    setStatus('ready')
+    setKnownLong(false)
+    setCollecting(false)
+  }, [])
 
   useEffect(() => {
     alive.current = true
@@ -64,9 +81,10 @@ export function LedgerDataProvider(props: {
    *
    * @param historyTotal 마운트와 기간 이동이 **미리 재 둔** 히스토리의 작업 수. 둘 다 그 값으로
    *   모달을 세울지 정하느라 이미 읽었다. 안 주면 여기서 잰다
+   * @param onSlotsOpened 이 회차의 칸이 모두 선 순간. 앞 단계가 자기 마지막 몫을 이때 적으면 바가 뒤로 가지 않는다
    */
   const run = useCallback(
-    async (parts: readonly LedgerReloadPart[], range: CashbookRange, historyTotal?: number) => {
+    async (parts: readonly LedgerReloadPart[], range: CashbookRange, historyTotal?: number, onSlotsOpened?: () => void) => {
       running.current += 1
       const endRound = useRefreshProgress.getState().beginRound()
 
@@ -102,6 +120,7 @@ export function LedgerDataProvider(props: {
 
         const reportWindow = windowPlan === null ? null : slotOf(windowPlan.jobs.length)
         const reportHistory = wantsHistory ? slotOf(historyPlanned) : null
+        onSlotsOpened?.()
 
         if (wantsLive) await refreshSchedules()
         else await prefetchSchedules().catch(() => undefined)
@@ -124,17 +143,9 @@ export function LedgerDataProvider(props: {
         endRound()
       }
 
-      if (!alive.current) return
-
-      // 도는 회차가 남아 있으면 안 걷는다. 기간을 연타하면 앞 회차가 끝나며 뒤 회차의 표시를
-      // 꺼 버린다. 모달도 같은 계수 뒤에 둔다.
-      if (running.current === 0) {
-        setStatus('ready')
-        setKnownLong(false)
-        setCollecting(false)
-      }
+      settle()
     },
-    [],
+    [settle],
   )
 
   // 지금 회차가 도는 범위. 화면이 알려 주기 전에는 주간 보기의 기본값이다. 렌더에 안 쓰므로
@@ -148,13 +159,15 @@ export function LedgerDataProvider(props: {
       setKnownLong(false)
       setStatus('filling')
       setCollecting(true)
+      // 받지 못한 기간을 보는 화면이 다시 받는다.
+      setFailedRecords(null)
       await run(parts, range.current)
     },
     [run],
   )
 
   /**
-   * 기간을 옮겼다. **아직 안 받은 지난 날이 있는 범위에서만 모달을 띄운다**(사용자 지정).
+   * 지금 범위의 창과 강화를 받는다. **아직 안 받은 지난 날이 있는 범위에서만 모달을 띄운다**(사용자 지정).
    *
    * 회차가 도는 동안 화면은 아무 값도 안 그린다. 이미 받아 둔 범위면 그 시간이 몇십 밀리초라
    * 눈에 안 띄지만, 처음 여는 달은 93콜이 끝날 때까지 빈 격자와 `0` 이 서 있는다.
@@ -164,28 +177,79 @@ export function LedgerDataProvider(props: {
    *
    * 못 읽으면 **안 띄운다**. 안 뜨는 모달보다 안 걷히는 모달이 나쁘다.
    */
+  const collectRange = useCallback(async (onSlotsOpened?: () => void) => {
+    const next = range.current
+    collectedScope.current = useRecordScopeStore.getState().scope
+    setCollecting(true)
+    const size = await measureEnhancementHistory(datesBetween(next.from, next.to), new Date()).catch(() => null)
+    // 재는 사이에 또 옮겼으면 이 답은 다른 범위의 것이다.
+    if (size?.hasPast === true && range.current === next) {
+      // 이미 쟀으므로 모달이 400ms 를 더 끌 이유가 없다.
+      setKnownLong(true)
+      setStatus('filling')
+    }
+    // 잰 값을 넘긴다. 안 넘기면 바가 모달보다 늦게 뜬다.
+    await run(['window', 'enhancement'], next, size?.total, onSlotsOpened)
+  }, [run])
+
   const requestDateRange = useCallback(
     (next: CashbookRange) => {
       // 같은 범위를 두 번 말하는 것이 정상이다. 화면이 다시 그릴 때마다 부른다.
       if (next.from === range.current.from && next.to === range.current.to) return
       range.current = next
+      void collectRange()
+    },
+    [collectRange],
+  )
+
+  /**
+   * 서버에서 받지 않은 주와 묶음을 받는다. 받은 뒤 늘어난 주의 강화까지 모은 다음에 모달을 걷는다. 먼저 걷으면 지출이 모자란 값이
+   * 한 번 보인다.
+   *
+   * 길이를 몰라도 모달을 곧장 세운다. 화면에 그릴 것이 하나도 없다.
+   */
+  const requestRecords = useCallback(
+    (need: RecordNeed | null) => {
+      const outdated = (): boolean => collectedScope.current !== useRecordScopeStore.getState().scope
+      if (need === null) {
+        // 받는 중이면 그 요청이 끝나며 모은다.
+        if (fillingRecords.current === null && outdated()) void collectRange()
+        return
+      }
+      const key = JSON.stringify(need)
+      if (fillingRecords.current === key) return
+      fillingRecords.current = key
+      running.current += 1
+      const endRound = useRefreshProgress.getState().beginRound()
+      setFailedRecords(null)
       setCollecting(true)
+      setKnownLong(true)
+      setStatus('filling')
       void (async () => {
-        const size = await measureEnhancementHistory(
-          datesBetween(next.from, next.to),
-          new Date(),
-        ).catch(() => null)
-        // 재는 사이에 또 옮겼으면 이 답은 다른 범위의 것이다.
-        if (size?.hasPast === true && range.current === next) {
-          // 이미 쟀으므로 모달이 400ms 를 더 끌 이유가 없다.
-          setKnownLong(true)
-          setStatus('filling')
+        try {
+          const slot = useRefreshProgress.getState().start(null)
+          // 다 받은 것은 이어서 모을 강화의 칸이 선 뒤에 적는다. 먼저 적으면 다 찬 바가 그 칸이 서는 순간 뒤로 간다.
+          let complete = (): void => undefined
+          const received = await fillRecords(need, (done, total) => {
+            const report = (): void => useRefreshProgress.getState().advance(slot, done, total)
+            if (done < total) report()
+            else complete = report
+          }).then(
+            () => true,
+            () => false,
+          )
+          if (fillingRecords.current === key) fillingRecords.current = null
+          if (!alive.current) return
+          if (!received) setFailedRecords(key)
+          if (outdated()) await collectRange(complete)
+        } finally {
+          running.current -= 1
+          endRound()
+          settle()
         }
-        // 잰 값을 넘긴다. 안 넘기면 바가 모달보다 늦게 뜬다.
-        await run(['window', 'enhancement'], next, size?.total)
       })()
     },
-    [run],
+    [collectRange, settle],
   )
 
   /**
@@ -217,7 +281,8 @@ export function LedgerDataProvider(props: {
         // 이미 쟀으므로 모달이 400ms 를 더 끌 이유가 없다.
         setKnownLong(true)
         setStatus('filling')
-      } else {
+      } else if (fillingRecords.current === null) {
+        // 서버에서 기록을 받는 중이면 그 받기가 끝나며 푼다.
         setCollecting(false)
       }
 
@@ -226,8 +291,8 @@ export function LedgerDataProvider(props: {
   }, [run])
 
   const value = useMemo(
-    () => ({ status, knownLong, collecting, reload, requestDateRange }),
-    [status, knownLong, collecting, reload, requestDateRange],
+    () => ({ status, knownLong, collecting, reload, requestDateRange, requestRecords, failedRecords }),
+    [status, knownLong, collecting, reload, requestDateRange, requestRecords, failedRecords],
   )
 
   return <LedgerDataContext.Provider value={value}>{props.children}</LedgerDataContext.Provider>

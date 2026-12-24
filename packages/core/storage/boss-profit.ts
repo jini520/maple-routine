@@ -1,6 +1,7 @@
 import { bossDifficultyIdOf, bossNameOf, supportedDifficultiesOf } from '../lib/boss/bosses'
 import { getWeeklyPeriodKeysInMonth } from '../lib/boss/boss-profit-period'
 import { periodKeyOfCode } from '../lib/boss/period-code'
+import { isDateReceived } from '../lib/record-scope'
 import { findWorld, findWorldById, worldNameOf } from '../lib/world/worlds'
 import type { CrystalLimitRecord } from '../lib/boss/crystal-limit'
 import {
@@ -21,6 +22,7 @@ import { bumpBossDropRecordsRevision } from './boss-drops'
 import type { SqliteDbConnection } from './ports'
 import { notifyAfterBatch } from './record-revision-batch'
 import { moveServerSyncAfter } from './server-sync-queue'
+import { getServerSyncScope } from './server-sync-scope'
 import { getBossProfitDb } from './sqlite/db'
 import { NEW_UUID_SQL } from './sqlite/uuid'
 import { inTransaction } from './sqlite/transaction'
@@ -427,6 +429,8 @@ export async function setOverCrystalLimit(changes: readonly { id: string; over: 
  * 날짜를 모르는 월간 보스를 어느 주에 세울지를 이것이 고른다(`resolveUndatedWeek`). 기록이 없는
  * 주는 이전 기간 게이트에 막혀 열리지 않으므로, 거기에 세우면 금액이 못 가는 자리에 갇힌다.
  *
+ * 서버에서 받지 않은 주는 기록이 있는 주로 센다. 빼면 날짜를 모르는 보스가 받은 주로 당겨져 그 주의 합계에 들어간다.
+ *
  * @param monthKey `YYYY-MM`. 주간 `period_key` 는 `YYYY-MM-DD` 라 앞 7자가 그 달이다
  */
 export async function getWeeklyPeriodKeysWithRecords(
@@ -447,7 +451,12 @@ export async function getWeeklyPeriodKeysWithRecords(
     [...ocids, ...codes, ...visible.values],
   )
 
-  return (values ?? []).flatMap((row) => periodKeyOfCode(row.period_code as string) ?? []).sort()
+  const recorded = (values ?? []).flatMap((row) => periodKeyOfCode(row.period_code as string) ?? [])
+  const scope = await getServerSyncScope().catch(() => null)
+  const unreceived = getWeeklyPeriodKeysInMonth(monthKey).filter(
+    (week) => !isDateReceived(scope, week) && (startWeekKey == null || week >= startWeekKey),
+  )
+  return [...new Set([...recorded, ...unreceived])].sort()
 }
 
 /**

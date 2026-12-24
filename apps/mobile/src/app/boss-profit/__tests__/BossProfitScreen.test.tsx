@@ -85,6 +85,7 @@ jest.mock('@maple-routine/core/features/boss-profit/store', () => ({
 jest.mock('@maple-routine/core/features/boss-profit/period-query', () => ({ useBossProfitPeriod: jest.fn() }))
 jest.mock('@maple-routine/core/features/boss-profit/round-view', () => ({ useBossProfitRound: jest.fn() }))
 jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () => ({ useTrackedOcids: jest.fn() }))
+jest.mock('@maple-routine/core/features/server-sync/record-summary', () => ({ useRecordSummaryPrefetch: jest.fn() }))
 // 포커스 효과는 내비게이션 컨테이너가 있어야 돈다. 어느 열쇠를 거는지만 본다.
 jest.mock('../../../hooks/useRefetchStaleOnFocus', () => ({ useRefetchStaleOnFocus: jest.fn() }))
 jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))

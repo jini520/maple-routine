@@ -48,5 +48,15 @@ function AskWindow() {
     }
   }
 
-  return <DataStartAskModal selected={choice.selected} range={choice.range} onSelect={choice.setSelected} busy={busy} onConfirm={() => void confirm()} />
+  return (
+    <DataStartAskModal
+      selected={choice.selected}
+      range={choice.range}
+      failed={choice.failed}
+      onAskRange={choice.askRange}
+      onSelect={choice.setSelected}
+      busy={busy}
+      onConfirm={() => void confirm()}
+    />
+  )
 }

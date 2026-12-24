@@ -106,13 +106,37 @@ async function 누르기(view: 화면, 대상: string): Promise<void> {
   })
 }
 
+const 받음 = { state: 'ready', retry: jest.fn() }
+
 beforeEach(() => {
   installNoopNativePorts()
-  useInventory.mockReset().mockReturnValue({ data: VIEW, isError: false, refetch: jest.fn() })
+  useInventory.mockReset().mockReturnValue({ data: VIEW, records: 받음 })
   for (const mock of Object.values(actions)) mock.mockClear()
 })
 
 describe('InventoryScreen', () => {
+  // 받기 전의 빈 칸은 가진 것이 없다는 뜻이 된다. 넣기는 남은 개수를 봐야 해서 함께 숨는다.
+  it('기록을 받는 동안에는 칸과 아이템 넣기 대신 불러오는 중이 선다', async () => {
+    useInventory.mockReturnValue({ data: undefined, records: { state: 'loading', retry: jest.fn() } })
+    const view = await renderOverlay(<InventoryScreen />)
+
+    expect(view.getByText('불러오고 있어요')).toBeTruthy()
+    expect(view.queryByTestId('inventory-cell-0')).toBeNull()
+    expect(view.queryByLabelText('아이템 넣기')).toBeNull()
+  })
+
+  it('기록을 받지 못하면 실패를 말하고, 다시 시도하면 다시 받는다', async () => {
+    const retry = jest.fn()
+    useInventory.mockReturnValue({ data: undefined, records: { state: 'failed', retry } })
+    const view = await renderOverlay(<InventoryScreen />)
+
+    expect(view.getByText('인벤토리를 불러오지 못했습니다')).toBeTruthy()
+    await act(async () => {
+      fireEvent.press(view.getByText('다시 시도'))
+    })
+    expect(retry).toHaveBeenCalledTimes(1)
+  })
+
   it('칸을 누르면 그 칸의 글자가 선다. 보스 드롭은 판매 · 기록 안함이다', async () => {
     const view = await 열기()
 
@@ -195,7 +219,7 @@ describe('InventoryScreen', () => {
   })
 
   it('특수스킬 반지 칸은 레벨 배지를 달고, 장비는 칸과 삭제 확인에 수량을 적지 않는다', async () => {
-    useInventory.mockReturnValue({ data: { ...VIEW, cells: [{ ...CELLS[0], ringLevel: 4 }] }, isError: false, refetch: jest.fn() })
+    useInventory.mockReturnValue({ data: { ...VIEW, cells: [{ ...CELLS[0], ringLevel: 4 }] }, records: 받음 })
     const view = await 열기()
 
     // 배지는 읽기 도구에서 숨기고 칸의 이름표가 레벨을 읽는다.
@@ -238,6 +262,7 @@ describe('InventoryScreen', () => {
     const 되돌리기 = seedCoreRegions([ULTIMA_POLIS])
     useInventory.mockReturnValue({
       data: { ...VIEW, cells: [사냥칸(itemKey)] },
+      records: 받음,
     })
     const view = await 열기()
     await 누르기(view, 'inventory-cell-0')
@@ -249,7 +274,7 @@ describe('InventoryScreen', () => {
 
   // 칸의 개수와 `모든 캐릭터` 의 개수가 같아야, 칸에서 연 판매가 그 칸의 조각만 판다.
   it('사냥 칸의 판매 시트에는 그 칸의 메이플 ID · 월드 캐릭터만 서고 모든 캐릭터가 그 앞이며, 칸에 든 뺀 캐릭터의 보유는 대표 캐릭터 줄에 더해 선다', async () => {
-    useInventory.mockReturnValue({ data: { ...VIEW, cells: [사냥칸('sol_erda_fragment', ['ocid-gone'])] } })
+    useInventory.mockReturnValue({ data: { ...VIEW, cells: [사냥칸('sol_erda_fragment', ['ocid-gone'])] }, records: 받음 })
     const view = await 열기()
     await 누르기(view, 'inventory-cell-0')
     await 누르기(view, '판매')
@@ -283,6 +308,7 @@ describe('InventoryScreen', () => {
     })
     useInventory.mockReturnValue({
       data: { ...VIEW, cells: [{ ...CELLS[1]!, drop: 뺀드롭, faceOcid: 'ocid-a' } as InventoryCell] },
+      records: 받음,
     })
     const view = await 열기()
     await 누르기(view, 'inventory-cell-0')

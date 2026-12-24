@@ -2,14 +2,14 @@
 
 import type { BossCycle } from '@maple-routine/core/types'
 import type { FaqSheetContent } from '@maple-routine/core/types/faq'
-import { AlertTriangle, Leaf, type LucideIcon } from 'lucide-react'
+import { Leaf } from 'lucide-react'
 import Link from 'next/link'
-import type { ComponentType, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { CHARACTER_MANAGE_HREF } from '../../navigation/settings-links'
-import { IconBadge, type IconBadgeTone } from '../atoms/IconBadge'
 import { ProfitIcon } from '../atoms/icons'
 import { Spinner } from '../atoms/Spinner'
+import { FailedNotice, NoticeRow } from '../molecules/NoticeRow'
 import { PeriodStepper, type StepperAction } from '../molecules/PeriodStepper'
 import { Segment } from '../molecules/Segment'
 import { PageTitleRow } from '../organisms/PageTitleRow'
@@ -50,37 +50,11 @@ export type BossProfitBodyState =
   | { readonly kind: 'no-kills' }
   | { readonly kind: 'cards'; readonly summary: ReactNode; readonly rail: ReactNode; readonly detail: ReactNode | null }
 
-/** 판 하나의 안내. 아이콘 원 · 제목 · 설명이 가로로 서고 오른쪽에 할 일이 선다 */
-function Notice({
-  icon,
-  tone,
-  title,
-  description,
-  action,
-}: {
-  readonly icon: LucideIcon | ComponentType<{ size?: number | string; strokeWidth?: number | string }>
-  readonly tone: IconBadgeTone
-  readonly title: string
-  readonly description: string
-  readonly action?: ReactNode
-}) {
-  return (
-    <div role={tone === 'rise' ? 'alert' : undefined} className="flex items-center gap-[13px] rounded-[24px] bg-panel p-[22px]">
-      <IconBadge icon={icon} tone={tone} size={48} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <p className="text-sm font-bold text-text">{title}</p>
-        <p className="text-xs text-text-muted">{description}</p>
-      </div>
-      {action}
-    </div>
-  )
-}
-
 function StateBody({ state }: { readonly state: Exclude<BossProfitBodyState, { kind: 'cards' }> }) {
   switch (state.kind) {
     case 'no-characters':
       return (
-        <Notice
+        <NoticeRow
           icon={Leaf}
           tone="accent"
           title="추적 중인 캐릭터가 없습니다"
@@ -100,21 +74,9 @@ function StateBody({ state }: { readonly state: Exclude<BossProfitBodyState, { k
         </div>
       )
     case 'failed':
-      return (
-        <Notice
-          icon={AlertTriangle}
-          tone="rise"
-          title="이 기간을 불러오지 못했습니다"
-          description="네트워크 상태를 확인해주세요"
-          action={
-            <button type="button" onClick={state.onRetry} className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent">
-              다시 시도
-            </button>
-          }
-        />
-      )
+      return <FailedNotice title="이 기간을 불러오지 못했습니다" onRetry={state.onRetry} />
     case 'no-kills':
-      return <Notice icon={ProfitIcon} tone="accent" title="아직 처치한 보스가 없습니다" description="보스를 처치하면 수입이 자동으로 집계됩니다" />
+      return <NoticeRow icon={ProfitIcon} tone="accent" title="아직 처치한 보스가 없습니다" description="보스를 처치하면 수입이 자동으로 집계됩니다" />
   }
 }
 

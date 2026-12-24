@@ -29,6 +29,7 @@ import { Text } from '../../parts/atoms/Text'
 import { BackButton } from '../../parts/molecules/BackButton'
 import { DateSelect } from '../../parts/molecules/DateSelect'
 import { EmptyState } from '../../parts/molecules/EmptyState'
+import { ErrorState } from '../../parts/molecules/ErrorState'
 import { LoadingState } from '../../parts/molecules/LoadingState'
 import { SearchField } from '../../parts/molecules/SearchField'
 import { Segment } from '../../parts/molecules/Segment'
@@ -53,6 +54,8 @@ type DecorCharacters = ReadonlyArray<{ readonly ocid: string; readonly worldKey:
 export interface TradeHistoryScene {
   /** 읽은 줄 · 캐릭터 보기 · 고를 수 있는 첫날. `null` 이면 아직 못 읽은 장면 */
   readonly data: TradeHistoryData | null
+  /** 기록을 받지 못한 장면. 목록 대신 실패를 보인다 */
+  readonly failed?: boolean
   /** 가계부 시트와 같은 캐릭터 목록 */
   readonly characters: DecorCharacters
   /** 상세 시트를 연 줄의 key. 없으면 시트가 닫힌 장면 */
@@ -222,7 +225,10 @@ export function TradeHistoryScreen(props: { readonly scene: TradeHistoryScene; r
         <View className="gap-4 px-4 pb-4">
           <TradeFilterCard filter={filter} todayDateKey={todayDateKey} owners={scene.data?.owners ?? []} characters={scene.characters} />
 
-          {scene.data === null && <LoadingState size="page" message="불러오고 있어요" />}
+          {scene.failed === true && (
+            <ErrorState title="거래 내역을 불러오지 못했습니다" description="네트워크 상태를 확인해주세요" action={{ label: '다시 시도', onClick: noop }} />
+          )}
+          {scene.data === null && scene.failed !== true && <LoadingState size="page" message="불러오고 있어요" />}
           {scene.data !== null && sections.length === 0 && <EmptyState icon={CalendarIcon} title="아직 기록이 없어요" />}
 
           {sections.map((section) => (

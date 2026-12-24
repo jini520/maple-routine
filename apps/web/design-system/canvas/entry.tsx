@@ -244,19 +244,16 @@ function DataStartScene(): React.JSX.Element {
       onOpenFaq={null}
       action={{ label: '시작하기', onClick: noop }}
     >
-      <DataStartDateRow dateKey={DATA_START} range={DATA_START_RANGE} onChange={noop} />
+      <DataStartDateRow dateKey={DATA_START} range={DATA_START_RANGE} onAskRange={async () => true} onChange={noop} />
     </OnboardingWindow>
   )
 }
 
-/** 로그인 뒤 기록 받기의 건수. 설정 · 캐릭터 · 스케줄과 보스 수익을 다 받고 가계부 · 인벤토리를 받는 중이다 */
-const PULL_TOTAL = { accountSettings: 86, bossProfitEntries: 612, cashbookEntries: 386, enhancementTotals: 228 }
-const PULL_RECEIVED = { accountSettings: 86, bossProfitEntries: 612, cashbookEntries: 214 }
-
+/** 로그인 뒤 기록 받기의 장면마다 이름과 상태 */
 const PULL_STATES: readonly (readonly [string, SignInPullState])[] = [
-  ['로그인 확인 중', { phase: 'login', method: 'nexon', received: {}, total: null }],
-  ['받는 중', { phase: 'pulling', method: 'nexon', received: PULL_RECEIVED, total: PULL_TOTAL }],
-  ['받지 못함', { phase: 'failed', method: 'nexon', received: PULL_RECEIVED, total: PULL_TOTAL }],
+  ['로그인 확인 중', { phase: 'login', method: 'nexon' }],
+  ['받는 중', { phase: 'pulling', method: 'nexon' }],
+  ['받지 못함', { phase: 'failed', method: 'nexon' }],
 ]
 
 /** 점검이 끝나는 시각 */

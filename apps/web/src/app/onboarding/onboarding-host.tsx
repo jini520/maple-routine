@@ -191,7 +191,7 @@ function MvpConfirmStep({ accounts, onBack, onNext, onOpenFaq }: StepProps & { r
   const start = async () => {
     setBusy(true)
     try {
-      await useMvpAskStore.getState().complete(
+      const saved = await useMvpAskStore.getState().complete(
         {
           choices: accounts.map((account) => ({
             accountId: account.accountId,
@@ -204,6 +204,7 @@ function MvpConfirmStep({ accounts, onBack, onNext, onOpenFaq }: StepProps & { r
         },
         new Date(),
       )
+      if (!saved) return
       const stage = await useAppEntryStore.getState().finishMvpOnboarding()
       if (stage === 'dataStartDate') onNext()
     } catch {
@@ -263,9 +264,9 @@ function DataStartStep({ onBack }: { readonly onBack: () => void }) {
       description={DATA_START_DESCRIPTION}
       onBack={onBack}
       onOpenFaq={null}
-      action={{ label: '시작하기', onClick: () => void start(), disabled: choice.range === null, busy }}
+      action={{ label: '시작하기', onClick: () => void start(), disabled: choice.range === null && !choice.failed, busy }}
     >
-      <DataStartDateRow dateKey={choice.selected} range={choice.range} onChange={choice.setSelected} />
+      <DataStartDateRow dateKey={choice.selected} range={choice.range} onAskRange={choice.askRange} onChange={choice.setSelected} />
     </OnboardingWindow>
   )
 }

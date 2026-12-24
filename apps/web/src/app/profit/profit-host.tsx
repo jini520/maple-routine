@@ -21,6 +21,7 @@ import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/fresh
 import { refreshSchedules } from '@maple-routine/core/features/schedule-sync/schedule-query'
 import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
 import { useScheduleSyncErrorToast, useStaleCharactersToast } from '@maple-routine/core/features/schedule-sync/use-sync-error-toast'
+import { useRecordSummaryPrefetch } from '@maple-routine/core/features/server-sync/record-summary'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
 import {
@@ -104,6 +105,7 @@ function BossProfitContent() {
   const trackedOcids = useTrackedOcids()
   const round = useBossProfitRound()
   const period = useBossProfitPeriod(tab, periodKey)
+  useRecordSummaryPrefetch()
   const snapshot = period.snapshot
   const rows = snapshot?.rows ?? EMPTY_ROWS
   const weeklySubtotals = snapshot?.weeklySubtotals ?? EMPTY_SUBTOTALS

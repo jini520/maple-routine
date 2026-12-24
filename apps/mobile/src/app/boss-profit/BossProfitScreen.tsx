@@ -31,6 +31,7 @@ import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { refreshSchedules } from '@maple-routine/core/features/schedule-sync/schedule-query'
 import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
+import { useRecordSummaryPrefetch } from '@maple-routine/core/features/server-sync/record-summary'
 import { useRefetchStaleOnFocus } from '../../hooks/useRefetchStaleOnFocus'
 import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
@@ -121,6 +122,7 @@ export function BossProfitScreen(): React.JSX.Element {
     setBossDrops,
   } = useBossProfitStore()
   const ledger = useLedgerData()
+  useRecordSummaryPrefetch()
   // 추적 목록 · 회차의 실패 · 기간의 값 셋 다 쿼리 캐시에서 온다. 이 화면은 사본을 들지 않는다.
   const trackedOcids = useTrackedOcids()
   const round = useBossProfitRound()
