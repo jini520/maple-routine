@@ -249,6 +249,7 @@ function DataStartWindow({
       current={current}
       selected={choice.selected}
       range={choice.range}
+      onAskRange={choice.askRange}
       onSelect={choice.setSelected}
       onApply={onApply}
       onClose={onClose}

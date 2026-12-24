@@ -5,7 +5,7 @@
  * 짝이 생긴 `#` 값을 원문으로 바꾼다
  * 메이플 ID 를 모르고 넣은 옛 `#` 기록을 한 번 비우고 메이플 ID 를 처음부터 다시 받는다
  * 건너뛰던 메이플 ID 를 알게 됐거나 그 계정에 쓸 수 있는 키가 생겼으면 목록에서 빼고 처음부터 다시 받는다
- * 기억한 번호를 보낸다
+ * 기억한 번호를 보낸다. 일부만 받은 기기는 받은 범위도 보내고, 서버가 범위 밖의 줄을 뺀다
  *   응답 없음 · 요청 전체의 거절 → 번호를 두고 멈춘다
  *   로그인 뒤 첫 응답 → 그 목록에 없는 메이플 ID 의 기록을 비운다. 앞 계정과 겹치지 않으면 사람의 기록도 비우고 다시 받는다
  *   첫 응답의 메이플 ID 목록에서 앞 목록에 있던 메이플 ID 가 빠졌다 → 다른 기기가 해제한 부계정과 그 기록을 이 기기에서 뺀다
@@ -18,7 +18,13 @@
  *
  * @see docs/foundation/server-sync.md `받기`
  */
-import { pullSyncRecords, type SyncPullOutcome, type SyncPullCursors, type SyncPullResponse } from '../../server/sync'
+import {
+  pullSyncRecords,
+  type SyncPullCursors,
+  type SyncPullOutcome,
+  type SyncPullResponse,
+  type SyncPullScope,
+} from '../../server/sync'
 import {
   clearServerSyncSignIn,
   getServerSyncCursors,
@@ -42,6 +48,7 @@ import {
   type PulledPreferenceRecord,
 } from '../../storage/server-sync-pull-preferences'
 import { replaceMatchedNexonIds } from '../../storage/server-sync-unmatched'
+import { getServerSyncScope } from '../../storage/server-sync-scope'
 import {
   getServerSyncSkippedMapleIds,
   isServerSyncPartiesRepulled,
@@ -54,6 +61,7 @@ import {
 import { SERVER_SYNC_TABLES, type ServerSyncTable } from '../../storage/server-sync-queue'
 import { whenRecordsReleased } from '../../storage/record-hold'
 import { unmatchedNexonIdOf } from '../../lib/crypto/nexon-id-hash'
+import type { RecordScope } from '../../lib/record-scope'
 import { forgetReleasedSubAccounts } from '../account-manage/store'
 import { serverIdentityHeaders } from '../auth/server-identity'
 import { loadUsableMapleIdHashes } from './keyless'
@@ -70,7 +78,9 @@ export interface PullDeps {
   identity(): Promise<Record<string, string> | null>
   getCursors(): Promise<ServerSyncCursors>
   setCursors(cursors: ServerSyncCursors): Promise<void>
-  pull(headers: Record<string, string>, cursors: SyncPullCursors, options: { count: boolean }): Promise<SyncPullOutcome>
+  /** 받은 범위. 전부 받은 기기면 `null` */
+  getScope(): Promise<RecordScope | null>
+  pull(headers: Record<string, string>, cursors: SyncPullCursors, options: { scope?: SyncPullScope }): Promise<SyncPullOutcome>
   lookup(): Promise<NexonIdLookup>
   /** 한 쪽의 SQLite 기록과 굳은 날을 넣고 줄마다 넣었는지를 같은 차례로 돌려준다. 건너뛰거나 기기 표가 받지 않은 줄은 거짓이다 */
   applyRecords(records: readonly PulledRecord[]): Promise<boolean[]>
@@ -102,6 +112,7 @@ const DEFAULT_DEPS: PullDeps = {
   identity: serverIdentityHeaders,
   getCursors: getServerSyncCursors,
   setCursors: setServerSyncCursors,
+  getScope: getServerSyncScope,
   pull: pullSyncRecords,
   lookup: loadNexonIdLookup,
   applyRecords: applyPulledRecords,
@@ -134,16 +145,6 @@ export interface PullOptions {
    * 받지 못한다
    */
   maxPages?: number
-  /** 쪽 하나를 넣고 번호를 적은 뒤 부른다. 주면 받기 요청마다 남은 줄 수를 묻는다. 로그인 뒤 받기가 진행을 센다 */
-  onPage?(page: PulledPage): void
-}
-
-/** 넣은 쪽 하나. 로그인 뒤 받기의 진행 모달이 표마다 받은 줄과 전체 줄을 센다. */
-export interface PulledPage {
-  /** 표마다 그 쪽에 실린 줄 수. 넣지 못해 건너뛴 줄도 센다 */
-  delivered: Record<string, number>
-  /** 그 응답의 표마다 남은 줄 수. 서버가 싣지 않았으면 `null` */
-  remaining: Record<string, number> | null
 }
 
 /** 한 번의 받기가 한 일. 화면에 안 쓰고 테스트가 본다. */
@@ -159,7 +160,8 @@ export interface PullSummary {
   finished: boolean
 }
 
-function resolverOf(lookup: NexonIdLookup): NexonIdResolver {
+/** 해시를 원문으로 바꾸는 짝에서 줄마다 물을 함수를 만든다. */
+export function resolverOf(lookup: NexonIdLookup): NexonIdResolver {
   return {
     ocidOf: (hash) => lookup.ocids.get(hash) ?? null,
     mapleIdOf: (hash) => lookup.mapleIds.get(hash) ?? null,
@@ -212,14 +214,19 @@ function sameCursors(left: ServerSyncCursors, right: SyncPullResponse['cursors']
   return JSON.stringify(pick(left)) === JSON.stringify(pick(right))
 }
 
-/** 한 쪽의 줄을 표 차례로 넣는다. 한 줄 때문에 받기가 멈추면 번호가 오르지 않아 같은 줄에서 계속 멈추므로, 넣지 못한 줄은 건너뛴다. */
-async function applyPage(
-  deps: PullDeps,
-  options: PullOptions,
+/**
+ * 받은 줄을 표 차례로 넣는다. 한 줄 때문에 받기가 멈추면 번호가 오르지 않아 같은 줄에서 계속 멈추므로, 넣지 못한 줄은 건너뛴다.
+ *
+ * @param skipped 건너뛰는 메이플 ID 의 목록. 모르는 메이플 ID 를 만나면 여기에 더한다
+ * @param changed 줄이 바뀐 표를 여기에 더한다
+ */
+export async function applyPage(
+  deps: Pick<PullDeps, 'applyRecords' | 'applyPreferences'>,
+  options: Pick<PullOptions, 'firstQueuedAt'>,
   records: SyncPullResponse['records'],
   resolver: NexonIdResolver,
   skipped: ServerSyncSkippedMapleIds,
-  summary: PullSummary,
+  summary: Pick<PullSummary, 'applied' | 'skipped'>,
   changed: Set<ServerSyncTable>,
 ): Promise<void> {
   const preferences: PulledPreferenceRecord[] = []
@@ -329,10 +336,11 @@ export async function pullServerSync(options: PullOptions = {}, deps: PullDeps =
   try {
     for (let page = 0; page < pageLimit; page += 1) {
       const sent = await deps.getCursors()
+      const scope = await deps.getScope()
       const outcome = await deps.pull(
         headers,
         { nexonAccount: sent.nexonAccount, mapleIds: sent.mapleIds },
-        { count: options.onPage !== undefined },
+        { scope: scope === null ? undefined : { base: true, ...scope } },
       )
       if (outcome.outcome !== 'answered') {
         summary.stopped = true
@@ -392,10 +400,6 @@ export async function pullServerSync(options: PullOptions = {}, deps: PullDeps =
         nexonAccount: response.cursors.nexonAccount,
         mapleIds: response.cursors.mapleIds,
         purgedChangeSeq: response.purgedChangeSeq,
-      })
-      options.onPage?.({
-        delivered: Object.fromEntries(Object.entries(response.records).map(([table, rows]) => [table, rows.length])),
-        remaining: response.remaining ?? null,
       })
       if (!response.hasMore) {
         summary.finished = true

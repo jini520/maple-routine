@@ -7,6 +7,8 @@ import { Image, Pressable, View } from 'react-native'
 
 import { Text } from '../../components/atoms'
 import { InventoryTabs } from './InventoryTabs'
+import { ErrorState } from '../../components/molecules/ErrorState/ErrorState'
+import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
 import { AnchoredPopover } from '../../components/molecules/Popover/Popover'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
@@ -46,7 +48,7 @@ type Sheet = { kind: 'huntSale'; itemKey: string; owner: HuntOwner } | { kind: '
 export function InventoryScreen(): React.JSX.Element {
   const faq = useFaqSheet('inventory')
   const [now] = useState(() => new Date())
-  const { data } = useInventory(now)
+  const { data, records } = useInventory(now)
   const gradeContext = useMvpGradeContext()
   const [tab, setTab] = useState<InventoryTab>('all')
   const [menu, setMenu] = useState<{ cell: InventoryCell; rect: CellRect | null } | null>(null)
@@ -125,7 +127,21 @@ export function InventoryScreen(): React.JSX.Element {
             onSelect={setTab}
             labelOf={inventoryTabLabelOf}
           />
-          <InventoryGrid cells={cells} faces={data?.faces ?? {}} onPressCell={(cell, rect) => setMenu({ cell, rect })} />
+          {records.state === 'ready' ? (
+            <InventoryGrid cells={cells} faces={data?.faces ?? {}} onPressCell={(cell, rect) => setMenu({ cell, rect })} />
+          ) : (
+            <View className="rounded-b-[14px] bg-surface py-6">
+              {records.state === 'loading' ? (
+                <LoadingState size="page" message="불러오고 있어요" />
+              ) : (
+                <ErrorState
+                  title="인벤토리를 불러오지 못했습니다"
+                  description="네트워크 상태를 확인해주세요"
+                  action={{ label: '다시 시도', onClick: records.retry }}
+                />
+              )}
+            </View>
+          )}
         </View>
       </ScreenScroll>
 
@@ -185,7 +201,7 @@ export function InventoryScreen(): React.JSX.Element {
         <InventoryAddSheet onClose={() => setSheet(null)} />
       )}
 
-      <InventoryAddFab onPress={() => setSheet({ kind: 'add' })} />
+      {records.state === 'ready' && <InventoryAddFab onPress={() => setSheet({ kind: 'add' })} />}
     </View>
   )
 }

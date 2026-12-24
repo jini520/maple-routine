@@ -23,6 +23,7 @@ jest.mock('../character-list', () => {
   }
 })
 jest.mock('../after-change', () => ({ afterGradeChange: jest.fn() }))
+jest.mock('../receive-records', () => ({ receiveRecordsFrom: jest.fn() }))
 jest.mock('../../toast/store', () => ({ useToastStore: { getState: () => ({ showError: mockShowError }) } }))
 
 var mockShowError: jest.Mock
@@ -36,6 +37,7 @@ import { getAuthConfig } from '../../../storage/api-key'
 import { getCharacterProfiles } from '../../../storage/character-profiles'
 import { fetchCharacterListCached } from '../character-list'
 import { afterGradeChange } from '../after-change'
+import { receiveRecordsFrom } from '../receive-records'
 import { useMvpGradeSettingsStore } from '../settings-store'
 
 const m = (fn: unknown) => fn as jest.Mock
@@ -61,6 +63,7 @@ beforeEach(() => {
   ])
   m(getCharacterProfiles).mockResolvedValue(new Map())
   m(afterGradeChange).mockResolvedValue(undefined)
+  m(receiveRecordsFrom).mockResolvedValue(true)
 })
 
 describe('useMvpGradeSettingsStore', () => {
@@ -93,6 +96,19 @@ describe('useMvpGradeSettingsStore', () => {
     expect(replaceMvpGradeHistory).toHaveBeenCalledWith('A', next, NOW.toISOString())
     expect(useMvpGradeSettingsStore.getState().accounts?.[0].history).toEqual(next)
     expect(afterGradeChange).toHaveBeenCalledWith()
+  })
+
+  // 저장하면 받지 않은 달의 수수료가 옛 등급으로 남는다.
+  it('고친 등급이 적용되는 기록을 받지 못하면 등급을 적지 않는다', async () => {
+    await useMvpGradeSettingsStore.getState().load()
+    m(receiveRecordsFrom).mockResolvedValue(false)
+
+    await useMvpGradeSettingsStore.getState().saveHistory('A', [{ startDate: '2026-09-10', grade: 'red' }], NOW)
+
+    expect(receiveRecordsFrom).toHaveBeenCalledWith('2026-09-10', NOW)
+    expect(replaceMvpGradeHistory).not.toHaveBeenCalled()
+    expect(useMvpGradeSettingsStore.getState().accounts[0].history).toEqual([{ startDate: '2026-09-17', grade: 'diamond' }])
+    expect(afterGradeChange).not.toHaveBeenCalled()
   })
 
   it('적지 못하면 알리고 화면 값은 그대로 둔다', async () => {

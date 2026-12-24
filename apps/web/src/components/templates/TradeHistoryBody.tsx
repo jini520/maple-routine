@@ -41,6 +41,7 @@ export function TradeHistoryBody({
   onSelectSide,
   filters,
   sections,
+  failed,
   onOpenRow,
 }: {
   readonly faq: FaqSheetContent | null
@@ -51,6 +52,8 @@ export function TradeHistoryBody({
   readonly filters: ReactNode
   /** 날짜마다 묶은 줄. 아직 못 읽었으면 `null` 이다. 읽기 전에 빈 문구를 보이면 기록이 없는 것으로 읽힌다 */
   readonly sections: readonly TradeSection[] | null
+  /** 기록을 받지 못했을 때 목록 대신 서는 안내(`FailedNotice`) */
+  readonly failed?: ReactNode
   readonly onOpenRow: (row: TradeRow) => void
 }) {
   return (
@@ -62,7 +65,9 @@ export function TradeHistoryBody({
         <div className="sticky top-6 w-[360px] shrink-0">{filters}</div>
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           {/* 기록이 아예 없을 때와 필터에 맞는 기록이 없을 때 같은 문구다. 가계부의 빈 목록과 같은 글자다 */}
-          {sections === null ? (
+          {failed !== undefined ? (
+            failed
+          ) : sections === null ? (
             <Loading />
           ) : sections.length === 0 ? (
             <EmptyState icon={Calendar} title="아직 기록이 없어요" radius={14} />

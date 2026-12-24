@@ -19,6 +19,8 @@ interface Setup {
   device?: string[]
   subKeys?: string[]
   discard?: boolean
+  /** 앞 사람의 기록을 비운 뒤 나눠 받는 기록이 한 줄도 없으면 참 */
+  empty?: boolean
 }
 
 function setup(options: Setup) {
@@ -55,6 +57,10 @@ function setup(options: Setup) {
     }),
     resetPersonCursor: jest.fn(async () => {
       order.push('reset person cursor')
+    }),
+    hasNoRecords: jest.fn(async () => options.empty ?? false),
+    startScope: jest.fn(async () => {
+      order.push('start scope')
     }),
     afterRecordsChanged: jest.fn(() => {
       order.push('refresh')
@@ -196,4 +202,21 @@ it('로그인 화면의 로그인은 같은 사람이어도 사람의 번호를 
   const replaced = setup({ previous: [h('maple-1')] })
   await switchServerSyncOwner({ mapleIds: ['maple-1'], login: false, fresh: false }, replaced.save, replaced.deps)
   expect(replaced.deps.resetPersonCursor).not.toHaveBeenCalled()
+})
+
+// 비우기 전에 보면 앞 사람의 기록 때문에 새 사람의 기록을 모두 받는다.
+it('앞 사람의 기록을 비운 뒤 기록이 한 줄도 없는 기기만 저장하기 전에 받은 범위를 이번 주로 적는다', async () => {
+  const empty = setup({ previous: [h('maple-old')], device: ['maple-old'], empty: true })
+  await switchServerSyncOwner({ mapleIds: ['maple-new'], login: false, fresh: true }, empty.save, empty.deps)
+  expect(empty.order.slice(1)).toEqual([
+    `forget ${JSON.stringify({ mapleIds: ['maple-old'], person: true, anotherPerson: true })}`,
+    'start scope',
+    'refresh',
+    'save',
+    `mark ${h('maple-old')}`,
+  ])
+
+  const kept = setup({ previous: [h('maple-1')], device: ['maple-1'], empty: false })
+  await switchServerSyncOwner({ mapleIds: ['maple-1'], login: false, fresh: true }, kept.save, kept.deps)
+  expect(kept.deps.startScope).not.toHaveBeenCalled()
 })

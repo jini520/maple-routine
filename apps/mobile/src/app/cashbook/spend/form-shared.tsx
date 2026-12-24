@@ -14,6 +14,7 @@ import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { openInputCard } from '@maple-routine/core/features/input-card/store'
 import { POINT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
+import type { LoadWeekCrystal } from '@maple-routine/core/features/cashbook/boss-income-transfer-form'
 import type { SpendDraft, SpendSheetState } from '@maple-routine/core/features/cashbook/records'
 import type { SpendCategoryKey } from '@maple-routine/core/lib/cashbook/categories'
 import type { HexaStorages } from '@maple-routine/core/lib/cashbook/hexa-matrix'
@@ -95,7 +96,7 @@ export interface SpendFormProps {
   /** 캐릭터의 메이플 ID · 월드를 찾는 함수를 읽는 콜백. 아이템 구매 폼이 인벤토리에 보관할 주인을 정할 때 쓴다. */
   loadStoreOwnerOf?: () => Promise<(ocid: string) => { accountId: string; worldKey: string } | null>
   /** 한 캐릭터의 그 주 결정석 몫을 읽는 콜백. 주간 보스 수입 이전 폼의 체크 박스가 쓴다 */
-  loadWeekCrystalMeso?: (ocid: string, dateKey: string) => Promise<number>
+  loadWeekCrystalMeso?: LoadWeekCrystal
 }
 
 /**

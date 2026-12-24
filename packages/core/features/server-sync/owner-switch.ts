@@ -8,6 +8,7 @@
  * 대기 줄마다 주인을 찾아 앞 사람의 줄을 가린다
  *   있으면 묻는다. `그만두기` → 아무것도 바꾸지 않고 끝낸다. `버리고 로그인` → 그 줄과 기록을 지운다
  * 새 계정에 없는 메이플 ID 와, 다른 사람이면 사람의 기록 · `#` 캐릭터의 기록 · 맞추는 설정을 비우고 그 번호를 지운다
+ * 나눠 받는 기록이 한 줄도 남지 않았으면 받은 범위를 이번 주로 적는다. 지난 기록은 그 기록을 보는 페이지가 받는다
  * 로그인 화면의 로그인은 같은 사람이어도 사람의 번호를 지운다
  * 로그인을 저장하고 첫 받기의 표시를 적는다
  * ```
@@ -17,7 +18,9 @@
  *
  * @see docs/foundation/server-sync.md `로그인과 로그아웃`
  */
+import { resetWeekStartOf } from '../../lib/calendar'
 import { isUnmatchedNexonId } from '../../lib/crypto/nexon-id-hash'
+import { getKstDateKeyDaysAgo } from '../../lib/scheduler/reset-clock'
 import { getAuthConfig } from '../../storage/api-key'
 import { findNexonAccountIdOfMapleIds, getMapleIdsByNexonAccount } from '../../storage/character-accounts'
 import { clearServerSyncPersonCursor, setServerSyncSignIn } from '../../storage/server-sync-cursors'
@@ -32,9 +35,13 @@ import {
 } from '../../storage/server-sync-owners'
 import type { ServerSyncOwners } from '../../storage/server-sync-pull'
 import { listServerSyncQueue, SERVER_SYNC_TABLES, type ServerSyncTable } from '../../storage/server-sync-queue'
+import { hasNoScopedRecords } from '../../storage/server-sync-scope'
 import { useUnsyncedPromptStore } from '../auth/unsynced-prompt'
+import { queryClient } from '../query/client'
+import { queryKeys } from '../query/keys'
 import { nexonIdHashOf } from './push-records'
 import { refreshAfterServerSync } from './refresh'
+import { saveRecordScope } from './scope'
 
 /** 대기 줄 하나. 앞 사람의 것인지 가르고 버린다. */
 interface QueuedRecord {
@@ -61,6 +68,10 @@ export interface OwnerSwitchDeps {
   markSignIn(previousMapleIds: readonly string[]): Promise<void>
   /** 사람의 번호만 지운다 */
   resetPersonCursor(): Promise<void>
+  /** 나눠 받는 기록이 기기에 한 줄도 없는지 */
+  hasNoRecords(): Promise<boolean>
+  /** 받은 범위를 이번 주부터로 적는다 */
+  startScope(): Promise<void>
   /** 비운 표의 화면을 다시 읽게 한다 */
   afterRecordsChanged(tables: ReadonlySet<ServerSyncTable>): void
 }
@@ -86,6 +97,12 @@ const DEFAULT_DEPS: OwnerSwitchDeps = {
   forgetOwners: forgetServerSyncOwners,
   markSignIn: setServerSyncSignIn,
   resetPersonCursor: clearServerSyncPersonCursor,
+  hasNoRecords: hasNoScopedRecords,
+  startScope: async () => {
+    await saveRecordScope({ from: resetWeekStartOf(getKstDateKeyDaysAgo(new Date(), 0)), weeks: [], whole: [] })
+    // 앞 사람의 요약이 남으면 새 사람의 화살표가 앞 사람의 기간으로 간다.
+    queryClient.removeQueries({ queryKey: queryKeys.recordSummary() })
+  },
   afterRecordsChanged: refreshAfterServerSync,
 }
 
@@ -138,6 +155,8 @@ export async function switchServerSyncOwner(
   const cleared = (await deps.deviceMapleIds()).filter(isPreviousMapleId)
   const forgets = cleared.length > 0 || !samePerson
   if (forgets) await deps.forgetOwners({ mapleIds: cleared, person: !samePerson, anotherPerson: !samePerson })
+  // 기록이 남은 기기에 적으면 이미 있는 달까지 서버를 기다린다.
+  if (await deps.hasNoRecords()) await deps.startScope()
   // 번호가 이어지면 서버가 번호 뒤의 줄만 주어, 비운 추적 목록이 다시 오지 않는다. 다른 사람이면 위에서 이미 지웠다.
   if (next.fresh && samePerson) await deps.resetPersonCursor()
   // 메모리에 든 설정(추적 방식 · 빠른 이동 · 하단바 순서)과 기록 판이 앞 사람의 값으로 남지 않게 한다.

@@ -8,7 +8,7 @@ import { create } from 'zustand'
 import type { AccountSummaryView } from '../character-manage/derivations'
 import { resetWeekStartOf } from '../../lib/calendar'
 import type { MvpGradeKey } from '../../lib/mvp/grades'
-import { setGradeFrom, type MvpGradeEntry } from '../../lib/mvp/history'
+import { firstChangedDate, setGradeFrom, type MvpGradeEntry } from '../../lib/mvp/history'
 import { getCurrentKstDateKey } from '../../lib/scheduler/reset-clock'
 import { getBulkFeeDropRecords } from '../../storage/boss-drops'
 import { getCharacterAccountSightings } from '../../storage/character-accounts'
@@ -26,6 +26,8 @@ import { getMvpGradeHistories, replaceMvpGradeHistory } from '../../storage/mvp-
 import { loadAccountIdentities, trackedAccountIdsOf } from './accounts'
 import { afterGradeChange } from './after-change'
 import { decideMvpAsk, type MvpAsk } from './ask'
+import { receiveRecordsFrom } from './receive-records'
+import { fillBeforeWrite } from '../server-sync/fill-before-write'
 
 /** 모달의 ID 카드 하나. */
 export interface MvpAskAccount {
@@ -65,8 +67,8 @@ interface MvpAskState {
    * 모달이 떠 있으면 안 잰다. 고르던 값이 새 물음으로 덮인다.
    */
   evaluate: (now: Date) => Promise<void>
-  /** 모달의 답을 적고 모달을 닫는다. */
-  complete: (result: MvpAskResult, now: Date) => Promise<void>
+  /** 모달의 답을 적고 모달을 닫는다. 수수료를 고칠 기록을 받지 못하면 적지 않고 거짓을 돌려준다. */
+  complete: (result: MvpAskResult, now: Date) => Promise<boolean>
 }
 
 /**
@@ -157,23 +159,32 @@ export const useMvpAskStore = create<MvpAskState>()((set, get) => ({
 
   async complete(result, now) {
     const ask = get().ask
-    if (ask === null) return
+    if (ask === null) return true
+    const first = ask.kind !== 'weekly'
+    const bulkApply = first && ask.bulk && result.bulkApply
     const histories = await getMvpGradeHistories()
-    for (const choice of result.choices) {
-      if (ask.kind === 'weekly' && !choice.changed) continue
-      const next = setGradeFrom(histories.get(choice.accountId) ?? [], choice.startDate, choice.grade)
-      await replaceMvpGradeHistory(choice.accountId, next, now.toISOString())
+    const changes = result.choices
+      .filter((choice) => first || choice.changed)
+      .map((choice) => {
+        const before = histories.get(choice.accountId) ?? []
+        return { accountId: choice.accountId, before, after: setGradeFrom(before, choice.startDate, choice.grade) }
+      })
+    const changedDates = changes.flatMap(({ before, after }) => firstChangedDate(before, after) ?? []).sort()
+    const received = bulkApply ? await fillBeforeWrite('all') : await receiveRecordsFrom(changedDates[0] ?? null, now)
+    if (!received) return false
+    for (const { accountId, after } of changes) {
+      await replaceMvpGradeHistory(accountId, after, now.toISOString())
     }
     await setMvpLastCheckedWeek(resetWeekStartOf(getCurrentKstDateKey(now)))
     await setMvpWeeklyCheckOff(result.weeklyOff)
     // 모달을 먼저 닫는다. 작업의 진행률은 그 뒤에 선다.
     set({ ask: null, accounts: [] })
-    const first = ask.kind !== 'weekly'
     await afterGradeChange({
-      bulkApply: first && ask.bulk && result.bulkApply,
+      bulkApply,
       // 첫 흐름을 마치면 일괄 적용을 다시 안 묻는다(체크박스가 안 섰던 온보딩도 같다). 끝나지 않은 작업 표시를 적은 뒤에
       // 적어야 그 사이 앱이 닫혀도 적용이 이어진다.
       onRecorded: first ? setMvpBulkApplyAsked : undefined,
     })
+    return true
   },
 }))

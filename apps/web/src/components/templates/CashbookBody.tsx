@@ -41,6 +41,7 @@ export function CashbookBody({
   summary,
   calendar,
   day,
+  failed,
 }: {
   readonly faq: FaqSheetContent | null
   /** 실시간 값을 받은 시각(`12:34:56 기준`). 모르면 빈 글자 */
@@ -52,6 +53,8 @@ export function CashbookBody({
   readonly calendar: ReactNode
   /** 고른 날의 두 열. 그날을 아직 읽지 못했으면 `null` 이고 자리를 비운다. 빈 상태가 한 번 번쩍이면 기록이 없는 것으로 읽힌다 */
   readonly day: ReactNode | null
+  /** 기록을 받지 못했을 때 기간 합계 · 달력 · 고른 날 대신 서는 안내(`FailedNotice`) */
+  readonly failed?: ReactNode
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -60,9 +63,13 @@ export function CashbookBody({
         {actions === undefined ? null : <span aria-hidden="true" className="w-2 shrink-0" />}
         <Segment label="가계부 보기" size="md" options={VIEWS} selected={head.view} onSelect={head.onSelectView} labelOf={(view) => VIEW_LABELS[view]} />
       </PageTitleRow>
-      {summary}
-      {calendar}
-      {day}
+      {failed ?? (
+        <>
+          {summary}
+          {calendar}
+          {day}
+        </>
+      )}
     </div>
   )
 }

@@ -22,6 +22,7 @@ import { needsMvpOnboarding } from '../mvp-grade/onboarding'
 import { queryClient } from '../query/client'
 import { queryKeys } from '../query/keys'
 import { seedRememberedLevels } from '../cashbook/remembered-levels'
+import { restoreRecordScope } from '../server-sync/scope'
 import { seedManualTrackedContent } from '../tracking-mode/seed'
 import { useTrackingModeStore } from '../tracking-mode/store'
 import { deriveEntryStage, type EntryStage } from './stage'
@@ -78,6 +79,8 @@ export const useAppEntryStore = create<AppEntryStore>()((set) => ({
 
   async resolveFromStorage() {
     const stage = await deriveEntryStage()
+    // 화면이 서기 전에 읽는다. 늦으면 받지 않은 달을 기록이 없는 달로 그린다.
+    await restoreRecordScope()
     set({
       stage,
       resolved: true,

@@ -5,7 +5,7 @@
  */
 import { create } from 'zustand'
 
-import type { MvpGradeEntry } from '../../lib/mvp/history'
+import { firstChangedDate, type MvpGradeEntry } from '../../lib/mvp/history'
 import { getCharacterAccountSightings } from '../../storage/character-accounts'
 import { getTrackedCharacterOcids } from '../../storage/character-selection'
 import { getMvpWeeklyCheckOff, setMvpWeeklyCheckOff } from '../../storage/mvp-grade-prefs'
@@ -13,6 +13,7 @@ import { getMvpGradeHistories, replaceMvpGradeHistory } from '../../storage/mvp-
 import { useToastStore } from '../toast/store'
 import { loadAccountIdentities, trackedAccountIdsOf, type AccountIdentity } from './accounts'
 import { afterGradeChange } from './after-change'
+import { receiveRecordsFrom } from './receive-records'
 
 export interface MvpGradeAccountView extends AccountIdentity {
   accountId: string
@@ -27,7 +28,7 @@ interface MvpGradeSettingsState {
   weeklyOff: boolean
   /** 추적 캐릭터의 ID 와 이력이 있는 ID 를 읽는다. 추적 ID 가 앞이다. */
   load: () => Promise<void>
-  /** 한 ID 의 이력을 통째로 바꿔 적고, 자동 수수료를 다시 계산한다. 못 적으면 토스트로 알린다. */
+  /** 한 ID 의 이력을 통째로 바꿔 적고, 자동 수수료를 다시 계산한다. 다시 계산할 기록을 못 받거나 못 적으면 토스트로 알린다. */
   saveHistory: (accountId: string, history: MvpGradeEntry[], now: Date) => Promise<void>
   /** `매주 등급 확인` 스위치. 저장값(`isMvpWeeklyCheckOff`)의 반대다. */
   setWeeklyCheck: (on: boolean) => Promise<void>
@@ -66,6 +67,8 @@ export const useMvpGradeSettingsStore = create<MvpGradeSettingsState>()((set, ge
   },
 
   async saveHistory(accountId, history, now) {
+    const before = get().accounts.find((account) => account.accountId === accountId)?.history ?? []
+    if (!(await receiveRecordsFrom(firstChangedDate(before, history), now))) return
     try {
       await replaceMvpGradeHistory(accountId, history, now.toISOString())
     } catch {

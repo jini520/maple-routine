@@ -34,6 +34,8 @@ jest.mock('../character-list', () => {
   }
 })
 jest.mock('../after-change', () => ({ afterGradeChange: jest.fn() }))
+jest.mock('../receive-records', () => ({ receiveRecordsFrom: jest.fn() }))
+jest.mock('../../server-sync/fill-before-write', () => ({ fillBeforeWrite: jest.fn() }))
 
 import { getTrackedCharacterOcids } from '../../../storage/character-selection'
 import { getCharacterAccountSightings } from '../../../storage/character-accounts'
@@ -45,6 +47,8 @@ import { getAuthConfig } from '../../../storage/api-key'
 import { getCharacterProfiles } from '../../../storage/character-profiles'
 import { fetchCharacterListCached } from '../character-list'
 import { afterGradeChange } from '../after-change'
+import { receiveRecordsFrom } from '../receive-records'
+import { fillBeforeWrite } from '../../server-sync/fill-before-write'
 import { useMvpAskStore } from '../flow-store'
 
 const m = (fn: unknown) => fn as jest.Mock
@@ -70,6 +74,8 @@ beforeEach(() => {
   ])
   m(getCharacterProfiles).mockResolvedValue(new Map())
   m(afterGradeChange).mockResolvedValue(undefined)
+  m(receiveRecordsFrom).mockResolvedValue(true)
+  m(fillBeforeWrite).mockResolvedValue(true)
 })
 
 describe('ID 표시를 기다리지 않는다', () => {
@@ -188,6 +194,22 @@ describe('complete', () => {
     // 첫 흐름이라 끝나지 않은 작업 표시를 적은 뒤 일괄 적용을 물었다고 적는다
     expect(afterGradeChange).toHaveBeenCalledWith({ bulkApply: false, onRecorded: prefs.setMvpBulkApplyAsked })
     expect(useMvpAskStore.getState().ask).toBeNull()
+  })
+
+  it('기록을 받지 못하면 아무것도 적지 않고 모달을 남긴다. 등급은 바뀐 날부터, 일괄 적용은 전부 받는다', async () => {
+    await useMvpAskStore.getState().evaluate(NOW)
+    const choices = [{ accountId: 'A', grade: 'diamond' as const, startDate: '2026-09-10', changed: true }]
+
+    m(receiveRecordsFrom).mockResolvedValue(false)
+    await expect(useMvpAskStore.getState().complete({ choices, weeklyOff: false, bulkApply: false }, NOW)).resolves.toBe(false)
+    expect(receiveRecordsFrom).toHaveBeenCalledWith('2026-09-10', NOW)
+
+    m(fillBeforeWrite).mockResolvedValue(false)
+    await expect(useMvpAskStore.getState().complete({ choices, weeklyOff: false, bulkApply: true }, NOW)).resolves.toBe(false)
+    expect(fillBeforeWrite).toHaveBeenCalledWith('all')
+
+    expect(replaceMvpGradeHistory).not.toHaveBeenCalled()
+    expect(useMvpAskStore.getState().ask).not.toBeNull()
   })
 
   it('작업을 돌리기 전에 모달을 닫는다', async () => {

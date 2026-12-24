@@ -51,6 +51,7 @@ export function StatsBody({
   caption,
   head,
   cards,
+  failed,
 }: {
   readonly faq: FaqSheetContent | null
   /** 실시간 값을 받은 시각(`12:34:56 기준`). 모르면 빈 글자 */
@@ -58,13 +59,17 @@ export function StatsBody({
   readonly head: StatsHeadView
   /** 아직 다 읽지 못했으면 `null` 이고 카드 자리에 막대가 선다 */
   readonly cards: StatsCards | null
+  /** 기록을 받지 못했을 때 카드 대신 서는 안내(`FailedNotice`) */
+  readonly failed?: ReactNode
 }) {
   return (
     <div className="flex flex-col gap-4">
       <PageTitleRow title="통계" faq={faq} caption={caption} lead={<PeriodStepper size="sm" {...head.period} />}>
         <Segment label="통계 기간" size="md" options={CYCLES} selected={head.cycle} onSelect={head.onSelectCycle} labelOf={(cycle) => CYCLE_LABELS[cycle]} />
       </PageTitleRow>
-      {cards === null ? (
+      {failed !== undefined ? (
+        failed
+      ) : cards === null ? (
         <StatsSkeleton />
       ) : (
         <div className="flex flex-col gap-4">

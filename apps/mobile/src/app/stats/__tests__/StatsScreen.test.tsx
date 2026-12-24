@@ -38,6 +38,8 @@ jest.mock('../StatsSkeleton', () => {
 
 const mockReload = jest.fn()
 const mockRequestDateRange = jest.fn()
+const mockRequestRecords = jest.fn()
+let mockFailedRecords: string | null = null
 let mockCollecting = false
 let mockStatus: 'idle' | 'filling' | 'ready' = 'ready'
 jest.mock('@maple-routine/core/features/ledger/useLedgerData', () => ({
@@ -46,6 +48,8 @@ jest.mock('@maple-routine/core/features/ledger/useLedgerData', () => ({
     collecting: mockCollecting,
     reload: mockReload,
     requestDateRange: mockRequestDateRange,
+    requestRecords: mockRequestRecords,
+    failedRecords: mockFailedRecords,
   }),
 }))
 
@@ -53,6 +57,7 @@ import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { useSettlementBanner } from '@maple-routine/core/features/settlement/query'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { apiWindowRange, historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { useRecordScopeStore } from '@maple-routine/core/features/server-sync/scope'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { StatsScreen } from '../StatsScreen'
 
@@ -98,6 +103,9 @@ beforeEach(() => {
   jest.useFakeTimers({ now: 지금 })
   mockReload.mockReset().mockResolvedValue(undefined)
   mockRequestDateRange.mockReset()
+  mockRequestRecords.mockReset()
+  mockFailedRecords = null
+  useRecordScopeStore.setState({ scope: null })
   mockCollecting = false
   mockStatus = 'ready'
   useLedgerDays.mockReset().mockReturnValue({ days: 기록, isFetching: false })
@@ -115,6 +123,34 @@ async function 그리기(): Promise<Awaited<ReturnType<typeof renderOverlay>>> {
   })
   return view
 }
+
+// 새로 로그인한 기기는 보는 기간의 기록을 서버에서 받은 뒤에 그린다.
+describe('받지 않은 기간', () => {
+  beforeEach(() => {
+    useRecordScopeStore.setState({ scope: { from: '2026-09-24', weeks: [], whole: [] } })
+  })
+
+  it('받는 동안에는 값을 그리지 않는다', async () => {
+    const view = await 그리기()
+
+    expect(view.queryByTestId('stats-net')).toBeNull()
+    expect(mockRequestRecords).toHaveBeenCalledWith(expect.objectContaining({ whole: ['cashbook'] }))
+  })
+
+  it('받지 못하면 실패를 말하고, 다시 시도하면 다시 받는다', async () => {
+    await 그리기()
+    mockFailedRecords = JSON.stringify(mockRequestRecords.mock.lastCall?.[0])
+    mockRequestRecords.mockClear()
+
+    const view = await 그리기()
+    await act(async () => {
+      fireEvent.press(view.getByText('다시 시도'))
+    })
+
+    expect(view.getByText('이 기간을 불러오지 못했습니다')).toBeTruthy()
+    expect(mockRequestRecords).toHaveBeenCalledTimes(1)
+  })
+})
 
 describe('StatsScreen', () => {
   it('순수익 카드는 그 기간의 수입 − 지출이다', async () => {

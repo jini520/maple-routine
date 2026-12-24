@@ -135,7 +135,7 @@ export function MvpGradeConfirmScreen(): React.JSX.Element {
   async function start(): Promise<void> {
     setBusy(true)
     try {
-      await useMvpAskStore.getState().complete(
+      const saved = await useMvpAskStore.getState().complete(
         {
           choices: accounts.map((account) => ({
             accountId: account.accountId,
@@ -148,6 +148,7 @@ export function MvpGradeConfirmScreen(): React.JSX.Element {
         },
         new Date(),
       )
+      if (!saved) return
       const stage = await useAppEntryStore.getState().finishMvpOnboarding()
       if (stage === 'dataStartDate') navigation.navigate('DataStartDate')
     } catch {

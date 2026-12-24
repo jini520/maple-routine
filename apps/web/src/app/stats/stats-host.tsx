@@ -12,6 +12,7 @@ import { useDataStartDateStore } from '@maple-routine/core/features/data-start-d
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { LedgerDataProvider } from '@maple-routine/core/features/ledger/LedgerDataProvider'
 import { useLedgerData } from '@maple-routine/core/features/ledger/useLedgerData'
+import { useLedgerRecords } from '@maple-routine/core/features/ledger/useLedgerRecords'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import {
@@ -32,10 +33,12 @@ import {
 } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { monthKeyOf } from '@maple-routine/core/lib/calendar'
 import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
+import { weeksBetween } from '@maple-routine/core/lib/record-scope'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { BossCycle } from '@maple-routine/core/types'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { FailedNotice } from '../../components/molecules/NoticeRow'
 import { StatsBossCard } from '../../components/organisms/StatsBossCard'
 import { StatsCategoryCard } from '../../components/organisms/StatsCategoryCard'
 import { StatsCharacterCard } from '../../components/organisms/StatsCharacterCard'
@@ -78,7 +81,9 @@ function StatsContent() {
   const loadedMoves = useFragmentMoves()
   const moves = loadedMoves ?? NO_MOVES
   // 아직 안 받은 지난 날을 받는 동안(`filling`)은 값이 모자라다. `collecting` 은 받아 둔 달로 옮겨도 켜지는데 그때 값은 이미 맞다.
-  const loading = loadedDays === null || loadedMoves === null || ledger.status === 'filling'
+  // 새로 로그인한 브라우저는 누적 카드가 더하는 기간의 기록을 여기서 모두 받는다.
+  const records = useLedgerRecords({ weeks: weeksBetween(earliestDateKey, todayDateKey), whole: ['cashbook'] })
+  const loading = loadedDays === null || loadedMoves === null || ledger.status === 'filling' || records.state === 'loading'
   const [images, setImages] = useState<ReadonlyMap<string, string>>(NO_IMAGES)
   // 누적 순수익의 시작 날짜. 기억해 두어 다음에 열어도 같은 날부터 더한다.
   const [cumulativeStart, setCumulativeStart] = useState<string | null>(null)
@@ -152,6 +157,7 @@ function StatsContent() {
           },
         },
       }}
+      failed={records.state === 'failed' ? <FailedNotice title="이 기간을 불러오지 못했습니다" onRetry={records.retry} /> : undefined}
       cards={
         loading
           ? null

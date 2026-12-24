@@ -8,6 +8,9 @@ jest.mock('../period-snapshot', () => ({
   resolveDisplayOcids: jest.fn(),
 }))
 jest.mock('../period-window', () => ({ resolvePeriodWindow: jest.fn() }))
+jest.mock('../period-navigation', () => ({ canReachPreviousPeriod: jest.fn() }))
+jest.mock('../../../storage/server-sync-scope', () => ({ getServerSyncScope: jest.fn() }))
+jest.mock('../../server-sync/fill', () => ({ tryFillRecords: jest.fn() }))
 jest.mock('../../schedule-sync/schedule-query', () => ({ readTrackedOcids: jest.fn() }))
 jest.mock('../../schedule-window/records', () => ({
   loadObservedPeriodKeys: jest.fn(async () => new Set<string>()),
@@ -37,6 +40,9 @@ const {
   resolveDisplayOcids: resolveDisplayOcidsMock,
 } = jest.requireMock('../period-snapshot') as Record<string, jest.Mock>
 const { resolvePeriodWindow: resolveWindowMock } = jest.requireMock('../period-window') as Record<string, jest.Mock>
+const { canReachPreviousPeriod: canReachMock } = jest.requireMock('../period-navigation') as Record<string, jest.Mock>
+const { getServerSyncScope: scopeMock } = jest.requireMock('../../../storage/server-sync-scope') as Record<string, jest.Mock>
+const { tryFillRecords: receiveMock } = jest.requireMock('../../server-sync/fill') as Record<string, jest.Mock>
 const { readTrackedOcids: readTrackedOcidsMock } = jest.requireMock('../../schedule-sync/schedule-query') as Record<string, jest.Mock>
 const { subscribeBossProfitRecordsRevision: subscribeRecordsMock } = jest.requireMock('../../../storage/boss-profit') as Record<string, jest.Mock>
 
@@ -87,6 +93,9 @@ beforeEach(() => {
   needsWindowSyncMock.mockReturnValue(false)
   buildMock.mockImplementation(async () => snapshot())
   resolveWindowMock.mockResolvedValue([])
+  canReachMock.mockResolvedValue(true)
+  scopeMock.mockResolvedValue(null)
+  receiveMock.mockResolvedValue(true)
 })
 
 afterEach(() => {
@@ -100,7 +109,7 @@ describe('bossProfitPeriodOptions', () => {
     expect(options.queryKey).toEqual(queryKeys.bossProfitPeriod('weekly', WEEK))
     expect(options.meta).toEqual({
       tables: ['boss_profit_records', 'boss_drop_records', 'schedule_probe_ledger', 'auth_methods'],
-      dependsOn: ['schedule-round', 'tracked-ocids'],
+      dependsOn: ['schedule-round', 'tracked-ocids', 'record-summary'],
     })
   })
 
@@ -118,6 +127,55 @@ describe('bossProfitPeriodOptions', () => {
     )
     expect(buildMock).toHaveBeenNthCalledWith(2, expect.objectContaining({ tab: 'monthly', periodKey: MONTH, ocids: [] }))
     expect(readPeriodSnapshot('weekly', WEEK)).toBe(built)
+  })
+})
+
+// 2026-09-12 의 이번 주는 9월 10일에 시작했다.
+describe('서버의 기록을 일부만 받은 기기', () => {
+  const SCOPE = { from: WEEK, weeks: [], whole: [] }
+
+  it('받지 않은 기간은 그 달을 받은 뒤에 만들고, 이번 주는 서버를 기다리지 않는다', async () => {
+    scopeMock.mockResolvedValue(SCOPE)
+
+    await queryClient.fetchQuery(bossProfitPeriodOptions('weekly', WEEK))
+    expect(receiveMock).not.toHaveBeenCalled()
+
+    receiveMock.mockImplementation(async () => {
+      expect(builtPeriods()).toEqual([['weekly', WEEK]])
+      return true
+    })
+    await queryClient.fetchQuery(bossProfitPeriodOptions('monthly', MONTH))
+
+    expect(receiveMock).toHaveBeenCalledWith({ weeks: ['2026-08-27', '2026-09-03'], whole: [] })
+    expect(builtPeriods()).toEqual([
+      ['weekly', WEEK],
+      ['monthly', MONTH],
+    ])
+  })
+
+  // 기기의 기록으로 그리면 기록이 없는 기간으로 보인다.
+  it('받지 못하면 기기의 기록으로 만들지 않고 불러오지 못한 기간으로 든다. 다시 시도하면 다시 받는다', async () => {
+    scopeMock.mockResolvedValue(SCOPE)
+    receiveMock.mockResolvedValueOnce(false)
+
+    await queryClient.fetchQuery(bossProfitPeriodOptions('weekly', PREVIOUS))
+
+    expect(buildMock).not.toHaveBeenCalled()
+    expect(readPeriodSnapshot('weekly', PREVIOUS)).toEqual(snapshot({ periodState: 'failed', canGoPreviousPeriod: true }))
+
+    await refetchPeriod('weekly', PREVIOUS)
+    expect(builtPeriods()).toEqual([['weekly', PREVIOUS]])
+  })
+
+  // 미리 읽으려고 받으면 보지 않을 달을 받는다.
+  it('받지 않은 기간은 미리 읽지 않는다', async () => {
+    scopeMock.mockResolvedValue({ ...SCOPE, weeks: [EARLIER] })
+    resolveWindowMock.mockResolvedValue([entry('weekly', WEEK), entry('monthly', MONTH), entry('weekly', PREVIOUS), entry('weekly', EARLIER)])
+
+    await prefetchPeriodWindow('weekly', WEEK)
+
+    expect(builtPeriods()).toEqual([['weekly', EARLIER]])
+    expect(receiveMock).not.toHaveBeenCalled()
   })
 })
 
