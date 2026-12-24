@@ -127,7 +127,7 @@ function previousReceivedAt(): string | null {
 
 const roundReceivedListeners = new Set<() => void>()
 
-/** OS 가 깨운 배경 실행의 회차인가. 그 회차는 서버 동기화를 깨우지 않는다. */
+/** OS 가 깨운 배경 실행의 회차인가. 그 회차는 받음 알림을 내지 않는다. */
 let inBackground = false
 
 /**
