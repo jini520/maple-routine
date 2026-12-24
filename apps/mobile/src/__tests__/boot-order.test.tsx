@@ -208,14 +208,12 @@ jest.mock('@maple-routine/core/features/server-maintenance/store', () => ({
   },
 }))
 
-// 서버 대기실은 자기 테스트가 따로 있다. 여기서는 기다리는지만 바꿔 끼우고, 켤 때와 돌아올 때 부르는지 본다.
+// 서버 대기실은 자기 테스트가 따로 있다. 여기서는 기다리는지만 바꿔 끼우고, 돌아올 때 부르는지 본다.
 const mockWaitingRoom: { waiting: boolean; ahead: number; etaSeconds: number } = { waiting: false, ahead: 12, etaSeconds: 20 }
-const mockStartWaitingRoom = jest.fn()
 const mockReturnToWaitingRoom = jest.fn()
 jest.mock('@maple-routine/core/features/server-waiting-room/store', () => ({
   __esModule: true,
   useWaitingRoomStore: () => mockWaitingRoom,
-  startWaitingRoom: (visible: boolean) => mockStartWaitingRoom(visible),
   returnToWaitingRoom: (awayMs: number) => mockReturnToWaitingRoom(awayMs),
 }))
 
@@ -245,7 +243,6 @@ describe('① 셸이 무엇을 언제 하는가', () => {
     mockConversion.phase = 'done'
     mockMaintenance.locked = false
     mockWaitingRoom.waiting = false
-    mockStartWaitingRoom.mockClear()
     mockReturnToWaitingRoom.mockClear()
     mockFirstSync.phase = 'idle'
     mockRestoreFirstSync.mockClear()
@@ -499,13 +496,6 @@ describe('① 셸이 무엇을 언제 하는가', () => {
     mockLiveUpdate.status = 'idle'
   })
 
-  // OS 가 백그라운드에서 띄운 실행에는 기다릴 사람이 없다. 그 실행은 처음 앞으로 나올 때 묻는다.
-  it('켜자마자 화면에 보이는 실행인지 넘겨 대기실에 묻게 한다', async () => {
-    await mountShell()
-
-    expect(mockStartWaitingRoom.mock.calls).toEqual([[true]])
-  })
-
   // 2겹이 트리에 없으면 내릴 주체가 사라져 실패 안전 타이머(8초)까지 스플래시가 남는다.
   it('2겹이 셸의 트리에 있다', async () => {
     const view = await renderOverlay(<AppShell />)
@@ -569,6 +559,21 @@ describe('② 진입점이 무엇을 먼저 하는가', () => {
     const order = ['installPorts()', 'holdSplashUntilAppReady()', 'registerRootComponent(App)'].map(
       (call) => entry.indexOf(`\n${call}`),
     )
+
+    expect(order.every((index) => index > 0)).toBe(true)
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+  })
+
+  // 켜자마자 나가는 결산 · 게임 데이터 요청도 서버가 들일 때까지 기다려야 몰림이 펴진다. 묻기 전에 나간 요청은 대기실이 멈추지 못한다.
+  // 서버에 묻는 것이라 포트 주입 뒤다. OS 가 백그라운드에서 띄운 실행은 묻지 않게 지금 앱 상태를 넘긴다.
+  it('포트 주입 뒤, 결산 · 게임 데이터보다 먼저 서버 대기실에 묻는다', () => {
+    const entry = readFileSync(path.join(RN_ROOT, 'index.ts'), 'utf8')
+    const order = [
+      'installPorts()',
+      "startWaitingRoom(currentAppState() !== 'background')",
+      'startSettlementRecheck()',
+      'loadGameData()',
+    ].map((call) => entry.indexOf(`\n${call}`))
 
     expect(order.every((index) => index > 0)).toBe(true)
     expect(order).toEqual([...order].sort((a, b) => a - b))

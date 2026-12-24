@@ -12,11 +12,7 @@ import {
   useServerMaintenanceStore,
   watchServerMaintenance,
 } from '@maple-routine/core/features/server-maintenance/store'
-import {
-  returnToWaitingRoom,
-  startWaitingRoom,
-  useWaitingRoomStore,
-} from '@maple-routine/core/features/server-waiting-room/store'
+import { returnToWaitingRoom, useWaitingRoomStore } from '@maple-routine/core/features/server-waiting-room/store'
 import { startServerSyncAfterWrites } from '@maple-routine/core/features/server-sync/after-write'
 import { kickServerSync } from '@maple-routine/core/features/server-sync/kick'
 import { focusManager } from '@tanstack/react-query'
@@ -63,7 +59,7 @@ const persistOptions = createQueryPersistOptions()
  * 1. 첫 렌더에서 포트를 꽂고 게임 데이터를 연다(`bootWebOnce`). 서버에서 굽는 HTML 에는 부팅이 없다.
  * 2. 페이지는 늘 그린다. 비로그인 홈 · 공지 · 유틸리티는 로그인과 게임 데이터 없이 보여야 하고, 정적 HTML 로 구워 검색에 나간다.
  * 3. 서버 점검이면 점검 잠금 창을, 게임 데이터를 받지 못했으면 실패 잠금 창을 페이지 위에 세운다.
- * 3-1. 페이지를 열 때와 탭이 30분 넘게 가려졌다 다시 보일 때 서버에 차례를 묻는다. 기다리게 하면 그동안 우리 서버로 가는 요청을
+ * 3-1. 페이지를 열 때(`bootWebOnce`)와 탭이 30분 넘게 가려졌다 다시 보일 때 서버에 차례를 묻는다. 기다리게 하면 그동안 우리 서버로 가는 요청을
  *    멈추고, 로그인 층과 잠금 창을 내리지 않은 채 그 위에 대기실 창을 세운다. 아래의 요청은 멈춰 있어 덮기만 해도 된다. 점검 중이면
  *    세우지 않는다.
  * 4. 게임 데이터가 준비되고 기기 변환이 끝나고 점검이 아니면 로그인을 복원하는 층(`SessionLayer`)을 붙인다. 앱과 같이, 빈 표를 읽은
@@ -156,8 +152,6 @@ function ShellLayers(props: ShellLayersProps) {
 
   // 서버가 점검 중인지 켜자마자 묻고 주기로 다시 묻는다. 페이지는 이 답을 기다리지 않는다.
   useEffect(() => watchServerMaintenance(), [])
-  // 서버가 바쁜지 켜자마자 묻는다. 가려진 채 열린 탭은 처음 보일 때 묻는다.
-  useEffect(() => startWaitingRoom(document.visibilityState === 'visible'), [])
   // 탭을 가렸다 돌아오면 게임 데이터가 바뀌었는지와 점검 중인지 묻는다. 주기만 믿으면 점검을 최대 5분 늦게 안다.
   useReturnToTab(returnToTab)
 

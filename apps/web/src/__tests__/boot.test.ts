@@ -5,11 +5,20 @@ import * as nativePorts from '@maple-routine/core/native/ports'
 import { STORAGE_KEYS } from '@maple-routine/core/storage/keys'
 import { getAssetFilesPort, getPreferencesPort, getSqlitePort, setPreferencesPort } from '@maple-routine/core/storage/ports'
 
-import { installPorts, startWebData } from '../boot'
+import { bootWebOnce, installPorts, startWebData } from '../boot'
 
-// 기기 변환과 게임 데이터 받기는 이 시험이 보는 것이 아니다. 브라우저 저장소와 서버가 필요하다.
+const mockBootCalls: string[] = []
+
+// 기기 변환과 게임 데이터 받기는 이 시험이 보는 것이 아니다. 브라우저 저장소와 서버가 필요하다. 부른 차례만 적는다.
 jest.mock('@maple-routine/core/features/device-conversion/run', () => ({ startDeviceConversion: jest.fn() }))
-jest.mock('@maple-routine/core/features/game-data/sync', () => ({ startGameData: jest.fn(async () => undefined) }))
+jest.mock('@maple-routine/core/features/game-data/sync', () => ({
+  startGameData: jest.fn(async () => {
+    mockBootCalls.push('gameData')
+  }),
+}))
+jest.mock('@maple-routine/core/features/server-waiting-room/store', () => ({
+  startWaitingRoom: (visible: boolean) => mockBootCalls.push(`waitingRoom:${visible}`),
+}))
 
 async function until(done: () => boolean): Promise<void> {
   for (let tries = 0; tries < 50 && !done(); tries += 1) await new Promise((resolve) => setTimeout(resolve, 0))
@@ -70,5 +79,23 @@ describe('startWebData', () => {
 
     expect(useTrackingModeStore.getState().mode).toBe('manual')
     expect(useOverFrameStore.getState().enabled).toBe(false)
+  })
+})
+
+describe('bootWebOnce', () => {
+  // 게임 데이터 받기도 서버가 들일 때까지 기다려야 몰림이 펴진다. 묻기 전에 나간 요청은 대기실이 멈추지 못한다. 가려진 채 열린 탭은
+  // 처음 보일 때 묻는다.
+  it('게임 데이터를 열기 전에 탭이 보이는지 넘겨 서버 대기실에 묻는다', () => {
+    mockBootCalls.length = 0
+    const hiddenTab = { visibilityState: 'hidden', addEventListener: () => {}, removeEventListener: () => {} }
+    Object.defineProperty(globalThis, 'document', { value: hiddenTab, configurable: true })
+
+    try {
+      bootWebOnce()
+    } finally {
+      delete (globalThis as { document?: unknown }).document
+    }
+
+    expect(mockBootCalls.slice(0, 2)).toEqual(['waitingRoom:false', 'gameData'])
   })
 })
