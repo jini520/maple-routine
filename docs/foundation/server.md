@@ -57,7 +57,7 @@
 | `DELETE /v1/me/sub-accounts` | 세션 | `{ mapleIds }` | 204. 등록이 없어도 204 | 10초 |
 | `POST /v1/usage-events` | 세션 또는 메이플 ID 해시 | 사용 로그 묶음 | `{ ok: true }` | 10초 |
 | `POST /v1/enhancement-anomalies` | 세션 또는 메이플 ID 해시 | `{ items }`. 상황마다 그 내역을 받은 계정의 메이플 ID 해시(`mapleId`) | `{ ok: true }`. 보낸 신원이 쓸 수 없는 메이플 ID 의 상황은 버린다 | 10초 |
-| `POST /v1/sync/push` | 세션 또는 메이플 ID 해시 | `{ records: [{ table, action, row }] }`. 100건 · 256KB 까지 | `{ results }`. 기록마다 받았으면 `{ ok: true, id }`, 거절이면 `{ ok: false, code, reason }`. 받기와 합친 동시 상한(`SYNC_PUSH_PULL_MAX_RUNS`)을 넘으면 503 과 `Retry-After`(2~10초) | 10초 |
+| `POST /v1/sync/push` | 세션 또는 메이플 ID 해시 | `{ records: [{ table, action, row }] }`. 100건 · 256KB 까지 | `{ results }`. 기록마다 받았으면 `{ ok: true, id }`, 거절이면 `{ ok: false, code, reason }`. 받기와 합친 동시 상한(`SYNC_PUSH_PULL_MAX_RUNS`)을 넘으면 자리를 5초까지 기다리고, 그래도 없으면 503 과 `Retry-After`(2~10초) | 10초 |
 | `POST /v1/sync/import` | 세션 또는 메이플 ID 해시 | `{ table, rows }`. 처음 올리기의 굳은 날 · 강화 합계 · 기억한 레벨 · 보스 수익 건 · 가계부 기록 가운데 한 표의 줄. 1,000줄 · 256KB 까지 | 올리기와 같은 `{ results }`. 동시 상한(`SYNC_IMPORT_MAX_RUNS`)을 넘으면 503 과 `Retry-After`(2~10초) | 10초 |
 | `POST /v1/auth/nexon/login` | 없음 | `{ platform }` | `{ authorizeUrl, redeemKey }` | 15초 |
 | `POST /v1/auth/nexon/session` | 없음 | `{ redeemKey, receipt }` | `{ status: 'ok', session }` · `{ status: 'pending' }` · 404 | 15초 |
@@ -78,7 +78,9 @@
 처음 올리기 경로는 한 요청을 트랜잭션 하나로 적고, 주인 잠금을 한 번 잡은 뒤 통과한 줄을 여러 줄 `INSERT` 로 넣는다. 출시
 직후 모든 기기가 처음 동기화로 한꺼번에 올리는 몰림을 이 경로만의 동시 상한으로 다스린다. 받기와 올리기도 둘을 합친 동시 상한이
 있다. 대기실(`GET /v1/waiting-room`)을 모르는 옛 앱이 켜자마자 몰려도 풀을 다 잡지 않게 하려는 것이다([[ADR-548]] 결정 9). 두
-상한은 몫을 먼저 잡고 신원을 찾는다. 넘친 요청이 세션 조회로라도 DB 연결을 잡지 않게 하려는 것이다. 두 상한의 합은 DB 연결
+상한은 몫을 먼저 잡고 신원을 찾는다. 넘친 요청이 세션 조회로라도 DB 연결을 잡지 않게 하려는 것이다. 받기 · 올리기는 몫이 없으면
+5초까지 기다렸다가 나중에 온 요청부터 몫을 넘겨받는다. 한 요청이 1초 안팎이라 대부분 그 안에 몫이 나고, 대기실로 들인 새 앱의 받기가
+겹쳐도 거절하지 않게 하려는 것이다. 나중에 온 요청이 앱의 시간 제한까지 남은 시간이 가장 길다. 처음 올리기는 한 요청이 몇 초씩 걸려 기다리지 않고 바로 503 이다. 두 상한의 합은 DB 연결
 풀(`DATABASE_POOL_MAX`)보다 작아야 하고, 아니면 서버가 뜨지 않는다. 넥슨 로그인의 세션 조회와 다른 경로에 연결이 남아야 하기 때문이다.
 
 웹의 넥슨 로그인 사용자는 프렌즈 밖 경로(`character/basic` · 메소 획득량의 경로들)를 `POST /v1/nexon/request` 로 부른다. 앱은 같은
