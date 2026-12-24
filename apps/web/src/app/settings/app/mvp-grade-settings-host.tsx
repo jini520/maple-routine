@@ -2,6 +2,7 @@
 
 import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { saveMvpGradeHistory } from '@maple-routine/core/features/mvp-grade/save-history'
 import { useMvpGradeSettingsStore } from '@maple-routine/core/features/mvp-grade/settings-store'
 import { editDateBounds, moveGradeEntry, removeGradeEntry, setGradeFrom, type MvpGradeEntry } from '@maple-routine/core/lib/mvp/history'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
@@ -44,8 +45,7 @@ export function MvpGradeSettingsHost({ onClose }: { readonly onClose: () => void
 
   const today = getCurrentKstDateKey(new Date())
   const toList = () => setShown({ kind: 'list' })
-  const save = (accountId: string, history: MvpGradeEntry[]) =>
-    useMvpGradeSettingsStore.getState().saveHistory(accountId, history, new Date())
+  const save = (accountId: string, history: MvpGradeEntry[]) => saveMvpGradeHistory(accountId, history, new Date())
 
   const account = shown.kind === 'list' ? undefined : accounts.find((entry) => entry.accountId === shown.accountId)
   if (shown.kind === 'list' || account === undefined) {

@@ -1,6 +1,6 @@
 jest.mock('../../../storage/character-selection', () => ({ getTrackedCharacterOcids: jest.fn() }))
 jest.mock('../../../storage/character-accounts', () => ({ getCharacterAccountSightings: jest.fn() }))
-jest.mock('../../../storage/mvp-grades', () => ({ getMvpGradeHistories: jest.fn(), replaceMvpGradeHistory: jest.fn() }))
+jest.mock('../../../storage/mvp-grades', () => ({ getMvpGradeHistories: jest.fn() }))
 jest.mock('../../../storage/mvp-grade-prefs', () => ({ getMvpWeeklyCheckOff: jest.fn(), setMvpWeeklyCheckOff: jest.fn() }))
 jest.mock('../../../storage/api-key', () => ({ getAuthConfig: jest.fn() }))
 jest.mock('../../../storage/character-profiles', () => ({ getCharacterProfiles: jest.fn() }))
@@ -22,26 +22,17 @@ jest.mock('../character-list', () => {
     ),
   }
 })
-jest.mock('../after-change', () => ({ afterGradeChange: jest.fn() }))
-jest.mock('../receive-records', () => ({ receiveRecordsFrom: jest.fn() }))
-jest.mock('../../toast/store', () => ({ useToastStore: { getState: () => ({ showError: mockShowError }) } }))
-
-var mockShowError: jest.Mock
-mockShowError = jest.fn()
 
 import { getTrackedCharacterOcids } from '../../../storage/character-selection'
 import { getCharacterAccountSightings } from '../../../storage/character-accounts'
-import { getMvpGradeHistories, replaceMvpGradeHistory } from '../../../storage/mvp-grades'
+import { getMvpGradeHistories } from '../../../storage/mvp-grades'
 import { getMvpWeeklyCheckOff, setMvpWeeklyCheckOff } from '../../../storage/mvp-grade-prefs'
 import { getAuthConfig } from '../../../storage/api-key'
 import { getCharacterProfiles } from '../../../storage/character-profiles'
 import { fetchCharacterListCached } from '../character-list'
-import { afterGradeChange } from '../after-change'
-import { receiveRecordsFrom } from '../receive-records'
 import { useMvpGradeSettingsStore } from '../settings-store'
 
 const m = (fn: unknown) => fn as jest.Mock
-const NOW = new Date('2026-09-22T03:00:00Z')
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -62,8 +53,6 @@ beforeEach(() => {
     { accountId: 'A', characters: [{ ocid: 'a1', name: '에이', world: '스카니아', worldKey: 'scania', jobClass: '비숍', level: 280 }] },
   ])
   m(getCharacterProfiles).mockResolvedValue(new Map())
-  m(afterGradeChange).mockResolvedValue(undefined)
-  m(receiveRecordsFrom).mockResolvedValue(true)
 })
 
 describe('useMvpGradeSettingsStore', () => {
@@ -85,41 +74,6 @@ describe('useMvpGradeSettingsStore', () => {
     await useMvpGradeSettingsStore.getState().load()
 
     expect(useMvpGradeSettingsStore.getState().status).toBe('failed')
-  })
-
-  it('이력을 적으면 화면 값을 바꾸고 자동 수수료를 다시 세는 작업을 돌린다', async () => {
-    await useMvpGradeSettingsStore.getState().load()
-    const next = [{ startDate: '2026-09-10', grade: 'red' as const }]
-
-    await useMvpGradeSettingsStore.getState().saveHistory('A', next, NOW)
-
-    expect(replaceMvpGradeHistory).toHaveBeenCalledWith('A', next, NOW.toISOString())
-    expect(useMvpGradeSettingsStore.getState().accounts?.[0].history).toEqual(next)
-    expect(afterGradeChange).toHaveBeenCalledWith()
-  })
-
-  // 저장하면 받지 않은 달의 수수료가 옛 등급으로 남는다.
-  it('고친 등급이 적용되는 기록을 받지 못하면 등급을 적지 않는다', async () => {
-    await useMvpGradeSettingsStore.getState().load()
-    m(receiveRecordsFrom).mockResolvedValue(false)
-
-    await useMvpGradeSettingsStore.getState().saveHistory('A', [{ startDate: '2026-09-10', grade: 'red' }], NOW)
-
-    expect(receiveRecordsFrom).toHaveBeenCalledWith('2026-09-10', NOW)
-    expect(replaceMvpGradeHistory).not.toHaveBeenCalled()
-    expect(useMvpGradeSettingsStore.getState().accounts[0].history).toEqual([{ startDate: '2026-09-17', grade: 'diamond' }])
-    expect(afterGradeChange).not.toHaveBeenCalled()
-  })
-
-  it('적지 못하면 알리고 화면 값은 그대로 둔다', async () => {
-    await useMvpGradeSettingsStore.getState().load()
-    m(replaceMvpGradeHistory).mockRejectedValue(new Error('db'))
-
-    await useMvpGradeSettingsStore.getState().saveHistory('A', [], NOW)
-
-    expect(mockShowError).toHaveBeenCalledWith('등급 기록을 저장하지 못했습니다')
-    expect(useMvpGradeSettingsStore.getState().accounts[0].history).toEqual([{ startDate: '2026-09-17', grade: 'diamond' }])
-    expect(afterGradeChange).not.toHaveBeenCalled()
   })
 
   it('매주 등급 확인 스위치는 저장값의 반대다', async () => {
