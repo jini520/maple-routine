@@ -92,9 +92,9 @@ export function ProfitSummaryBar({
   const { ref: detailsRef, rect: detailsRect, toggle: toggleDetails, close: closeDetails } = usePopoverAnchor<HTMLButtonElement>()
   const pouch = appImage('meso_pouch')
   return (
-    <section aria-label="총 수입" className="flex items-center gap-[19px] rounded-[24px] bg-panel px-[19px] py-4">
+    <section aria-label="총 수입" className="flex items-center gap-[19px] rounded-[24px] bg-panel px-[19px] py-4 mid:flex-wrap mid:gap-y-3 phone:flex-col phone:items-stretch phone:gap-2.5 phone:px-4">
       <div className="flex min-w-0 flex-col gap-[5px]">
-        <p className="flex h-5 items-center gap-1.5">
+        <p className="flex h-5 items-center gap-1.5 phone:justify-between">
           <span className="text-xs font-bold text-text-muted">{periodName} 총 수입</span>
           {summary.valuableDrops.length > 0 ? <ValuableDropMark drops={summary.valuableDrops} label="이 기간 고가 드롭" /> : null}
         </p>
@@ -106,8 +106,8 @@ export function ProfitSummaryBar({
           </span>
         </p>
       </div>
-      <span className="min-w-0 flex-1" />
-      <div className="flex shrink-0 items-center gap-1.5">
+      <span className="min-w-0 flex-1 phone:hidden" />
+      <div className="flex shrink-0 items-center gap-1.5 phone:flex-wrap phone:justify-between">
         {crystals === null ? null : <CrystalChips tab={tab} crystals={crystals} />}
         <button
           ref={detailsRef}

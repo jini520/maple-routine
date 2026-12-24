@@ -36,17 +36,25 @@ import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
 import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import type { BossPartyShareColumns } from '@maple-routine/core/storage/boss-party-settings'
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
 import { DropPriceButton } from '../../components/molecules/DropPriceButton'
 import { BossDropModal } from '../../components/organisms/BossDropModal'
 import { BossProfitRow as BossProfitRowView, MonthlyBossViewRow, WeeklySubtotalRow } from '../../components/organisms/BossProfitRows'
-import { DropPriceModal } from '../../components/organisms/DropPriceModal'
+import { DropPriceModal, type PriceChain } from '../../components/organisms/DropPriceModal'
 import { PartySizeModal } from '../../components/organisms/PartySizeModal'
-import { ProfitDetailCard, ProfitRailCard, ProfitRowGrid, SectionHeader } from '../../components/organisms/ProfitCards'
+import {
+  BossManageButton,
+  ProfitAccordionCard,
+  ProfitDetailCard,
+  ProfitRailCard,
+  ProfitRowGrid,
+  SectionHeader,
+} from '../../components/organisms/ProfitCards'
 import { ProfitSummaryBar, type CrystalCountView } from '../../components/organisms/ProfitSummaryBar'
 import { BossProfitBody, type BossProfitBodyState } from '../../components/templates/BossProfitBody'
 import { useFrame } from '../../frame/use-frame'
+import { usePhonePages } from '../../navigation/phone-pages'
 import { BossManageHost, BossManagePage } from '../boss/boss-manage-host'
 import { useWebSession } from '../web-shell'
 
@@ -70,21 +78,35 @@ function DropPriceEntry({ periodKey, onOpen }: { readonly periodKey: string; rea
 
 /** 아이템 가격 입력 창의 배선. 가격 입력 목록 스토어는 창을 열 때만 읽는다 */
 function DropPriceHost({
-  periodKey,
   gradeContext,
-  onClose,
-}: {
-  readonly periodKey: string
+  ...modal
+}: Omit<ComponentProps<typeof DropPriceModal>, 'source'> & {
   readonly gradeContext: LoadedFeeContext | null
-  readonly onClose: () => void
 }) {
   const { status, periodKey: readPeriodKey, groups, load, savePrice, excludePrice } = useDropPriceStore()
-  return <DropPriceModal periodKey={periodKey} source={{ status, periodKey: readPeriodKey, groups, load, savePrice, excludePrice, gradeContext }} onClose={onClose} />
+  return <DropPriceModal {...modal} source={{ status, periodKey: readPeriodKey, groups, load, savePrice, excludePrice, gradeContext }} />
+}
+
+/**
+ * 좁은 폭의 펼친 카드. 펼침은 보이는 자료의 탭 · 기간에 딸려서, 탭이나 기간을 옮기면 모두 접힌다.
+ *
+ * @param period 보이는 자료가 어느 탭 · 기간의 것인지
+ */
+function useOpenedCards(period: string) {
+  const [opened, setOpened] = useState<{ readonly period: string; readonly ocids: readonly string[] }>({ period, ocids: [] })
+  const ocids = opened.period === period ? opened.ocids : []
+  return {
+    isOpen: (ocid: string) => ocids.includes(ocid),
+    toggle: (ocid: string) => setOpened({ period, ocids: ocids.includes(ocid) ? ocids.filter((one) => one !== ocid) : [...ocids, ocid] }),
+  }
 }
 
 /**
  * 보스 수입의 배선. 앱의 `BossProfitScreen` 과 같은 스토어 · 쿼리 · core 계산으로 레일 · 상세 · 요약을 채운다. 카드 · 줄의 값은 core
- * `profit-view` 가 정하고 여기 남는 것은 배선과 고른 캐릭터다.
+ * `profit-view` 가 정하고 여기 남는 것은 배선과 고른 캐릭터, 좁은 폭의 펼친 카드다.
+ *
+ * 좁은 폭의 `아이템 가격 입력` 은 목록이 본문 자리에 서는 페이지다. 주소는 그대로이고 방문 기록을 더해, 휴대폰의 뒤로 가기가 가격 단계 창부터
+ * 닫는다.
  */
 function BossProfitContent() {
   const faq = useFaqSheet('profit')
@@ -141,7 +163,20 @@ function BossProfitContent() {
   }
   const [partyRow, setPartyRow] = useState<BossProfitRow | null>(null)
   const [dropRow, setDropRow] = useState<BossProfitRow | null>(null)
-  const [dropPriceOpen, setDropPriceOpen] = useState(false)
+  const openedCards = useOpenedCards(`${period.loadedTab}-${period.loadedPeriodKey}`)
+  /** 열린 아이템 가격 입력. 창과 페이지 가운데 어느 것인지는 연 때의 폭으로 정한다 */
+  const [dropPrice, setDropPrice] = useState<'window' | 'page' | null>(null)
+  const [priceChain, setPriceChain] = useState<PriceChain | null>(null)
+  const pricePage = dropPrice === 'page'
+  const closeDropPriceTo = useCallback((left: number) => {
+    setPriceChain(null)
+    if (left === 0) setDropPrice(null)
+  }, [])
+  const { rememberScroll } = usePhonePages(pricePage ? 1 : 0, pricePage, closeDropPriceTo, priceChain === null ? 0 : 1)
+  function openDropPrice(): void {
+    rememberScroll()
+    setDropPrice(phone ? 'page' : 'window')
+  }
 
   useScheduleSyncErrorToast(round.error, { onRetry: () => void refreshSchedules() })
   // 일부 캐릭터만 실패한 경우도 토스트다. 어느 카드인지는 카드의 배지가 말한다.
@@ -201,14 +236,15 @@ function BossProfitContent() {
   const shownCard = cards.find((card) => card.selectable && card.group.ocid === selected) ?? cards.find((card) => card.selectable) ?? null
   const periodLabel = formatBossProfitPeriodLabel(tab, periodKey, now)
 
-  function detailSections(group: CharacterGroup, unavailable: boolean) {
+  /** 고르거나 펼친 캐릭터의 묶음들. `manage` 는 첫 묶음 머리의 오른쪽 끝에 서는 단추다 */
+  function detailSections(group: CharacterGroup, unavailable: boolean, manage?: ReactNode) {
     const monthlyRows = group.bossRows.filter((row) => row.cycle === 'monthly')
     if (tab === 'monthly') {
       return (
         <>
           {monthlyRows.length === 0 ? null : (
             <>
-              <SectionHeader label="월간 보스" />
+              <SectionHeader label="월간 보스" action={manage} />
               <ProfitRowGrid>
                 {monthlyRows.map((row) => (
                   <MonthlyBossViewRow key={rowKeyOf(row)} row={row} drops={rowDrops(dropsByRowKey, row)} />
@@ -218,7 +254,7 @@ function BossProfitContent() {
           )}
           {group.weeklySubtotals.length === 0 ? null : (
             <>
-              <SectionHeader label="주차별 합계" />
+              <SectionHeader label="주차별 합계" action={monthlyRows.length === 0 ? manage : undefined} />
               <ProfitRowGrid>
                 {group.weeklySubtotals.map((subtotal) => (
                   <WeeklySubtotalRow
@@ -251,11 +287,15 @@ function BossProfitContent() {
         {/* 월간 보스가 맨 위에 서고 그 아래가 주간 12 마리다. 주간 머리는 늘 선다. 주간 한도를 숫자로 말하는 유일한 자리다 */}
         {monthlyRows.length === 0 ? null : (
           <>
-            <SectionHeader label="월간" />
+            <SectionHeader label="월간" action={manage} />
             <ProfitRowGrid>{monthlyRows.map(bossRow)}</ProfitRowGrid>
           </>
         )}
-        <SectionHeader label="주간" count={`${weeklyRows.filter((row) => row.isComplete).length} / ${WEEKLY_BOSS_CLEAR_LIMIT}`} />
+        <SectionHeader
+          label="주간"
+          count={`${weeklyRows.filter((row) => row.isComplete).length} / ${WEEKLY_BOSS_CLEAR_LIMIT}`}
+          action={monthlyRows.length === 0 ? manage : undefined}
+        />
         <ProfitRowGrid>{weeklyRows.map(bossRow)}</ProfitRowGrid>
       </>
     )
@@ -274,18 +314,31 @@ function BossProfitContent() {
               kind: 'cards',
               // 아직 집계 안 된 날이 있으면 카드가 없어도 요약을 그린다. 그때의 0 메소는 확정이 아니라 덜 온 것이다.
               summary: <ProfitSummaryBar tab={tab} periodName={periodLabel.primary} summary={summary} crystals={crystals} />,
-              rail: cards.map((card) => (
-                <ProfitRailCard
-                  key={card.group.ocid}
-                  group={card.group}
-                  facts={card.facts}
-                  issue={card.issue}
-                  selected={card === shownCard}
-                  onSelect={() => setSelected(card.group.ocid)}
-                />
-              )),
+              cards: cards.map((card) =>
+                phone ? (
+                  <ProfitAccordionCard
+                    key={card.group.ocid}
+                    group={card.group}
+                    facts={card.facts}
+                    issue={card.issue}
+                    open={openedCards.isOpen(card.group.ocid)}
+                    onToggle={() => openedCards.toggle(card.group.ocid)}
+                  >
+                    {detailSections(card.group, card.issue === 'unavailable', <BossManageButton onClick={() => openManage(card.group.ocid)} />)}
+                  </ProfitAccordionCard>
+                ) : (
+                  <ProfitRailCard
+                    key={card.group.ocid}
+                    group={card.group}
+                    facts={card.facts}
+                    issue={card.issue}
+                    selected={card === shownCard}
+                    onSelect={() => setSelected(card.group.ocid)}
+                  />
+                ),
+              ),
               detail:
-                shownCard === null ? null : (
+                phone || shownCard === null ? null : (
                   <ProfitDetailCard
                     group={shownCard.group}
                     facts={shownCard.facts}
@@ -332,6 +385,19 @@ function BossProfitContent() {
     return <BossManagePage chosen={managing.ocid} onChoose={(ocid) => setManaging({ kind: 'page', ocid })} onClose={closePage} />
   }
 
+  const dropPriceModal =
+    dropPrice === null ? null : (
+      <DropPriceHost
+        periodKey={periodKey}
+        gradeContext={gradeContext}
+        page={pricePage}
+        chain={priceChain}
+        onChangeChain={setPriceChain}
+        onClose={() => closeDropPriceTo(0)}
+      />
+    )
+  if (pricePage) return dropPriceModal
+
   return (
     <>
       <BossProfitBody
@@ -347,7 +413,7 @@ function BossProfitContent() {
             next: { label: '다음 기간', disabled: isLatestPeriod(tab, periodKey, now), onClick: goToNextPeriod },
             jumpForward: { label: weeklyTab ? '이번 주로 이동' : '이번 달로 이동', disabled: isOnCurrentPeriod, onClick: () => void goToCurrentPeriod() },
           },
-          dropPrice: weeklyTab ? <DropPriceEntry periodKey={periodKey} onOpen={() => setDropPriceOpen(true)} /> : null,
+          dropPrice: weeklyTab ? <DropPriceEntry periodKey={periodKey} onOpen={openDropPrice} /> : null,
         }}
         state={state}
       />
@@ -367,7 +433,7 @@ function BossProfitContent() {
           pricing={{ defaultShare: dropShareSeedOf(dropParty.partySize, dropParty.shares), characterName: dropRow.characterName, ocid: dropRow.ocid, gradeContext }}
         />
       )}
-      {dropPriceOpen ? <DropPriceHost periodKey={periodKey} gradeContext={gradeContext} onClose={() => setDropPriceOpen(false)} /> : null}
+      {dropPriceModal}
       {partyRow === null || party === null ? null : (
         <PartySizeModal
           bossKey={partyRow.bossKey}

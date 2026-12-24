@@ -23,7 +23,14 @@ const SIZES = {
     primary: 'text-base phone:shrink-0 phone:text-sm',
     secondary: 'text-sm phone:min-w-0 phone:truncate phone:text-11',
   },
-  sm: { button: 'h-[30px] w-9 bg-panel disabled:opacity-30', icon: 18, row: 'gap-[3px]', label: 'items-baseline gap-1.5 px-1.5', primary: 'text-sm', secondary: 'text-xs' },
+  sm: {
+    button: 'h-[30px] w-9 bg-panel disabled:opacity-30 phone:w-8',
+    icon: 18,
+    row: 'gap-[3px] phone:max-w-full',
+    label: 'items-baseline gap-1.5 px-1.5 phone:min-w-0 phone:px-0.5',
+    primary: 'text-sm phone:shrink-0',
+    secondary: 'text-xs phone:min-w-0 phone:truncate phone:text-11',
+  },
 } as const
 
 function StepButton({ icon: Icon, action, size }: { readonly icon: LucideIcon; readonly action: StepperAction; readonly size: keyof typeof SIZES }) {

@@ -1,0 +1,420 @@
+/**
+ * @jest-environment jsdom
+ */
+// 좁음 · 중간 폭의 웹 보스 수입. 좁은 폭에서 제목 아래 줄로 내려간 단추, 눌러 펼치는 캐릭터 카드, 창으로 남는 드롭 기록, 목록은 페이지이고
+// 가격 단계만 창인 아이템 가격 입력과 그 뒤로 가기, 중간 폭의 왼쪽 목록 · 오른쪽 상세를 본다. 넓은 폭은 `boss-profit.test.tsx` 와
+// `boss-drops.test.tsx` 가 본다.
+import type { DropPriceGroup } from '@maple-routine/core/features/boss-profit/drop-price-store'
+import type { BossProfitRow } from '@maple-routine/core/features/boss-profit/rows'
+import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
+import type { BossCycle } from '@maple-routine/core/types'
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { create } from 'zustand'
+
+import { ProfitHost } from '../../../app/profit/profit-host'
+import type { FrameKind } from '../../../frame/frame-boot'
+import { FrameScope } from '../../../frame/use-frame'
+
+jest.mock('next/navigation', () => ({ usePathname: () => '/profit' }))
+jest.mock('@maple-routine/core/features/faq/use-faq-sheet', () => ({ useFaqSheet: () => null }))
+jest.mock('../../../app/web-shell', () => ({ useWebSession: () => ({ access: 'ready' }) }))
+jest.mock('../../../app/boss/boss-manage-host', () => ({
+  BossManageHost: ({ ocid }: { ocid: string }) => <div role="dialog">{`관리 창 ${ocid}`}</div>,
+  BossManagePage: ({ chosen, onClose }: { chosen: string; onClose: () => void }) => (
+    <>
+      <h1>{`관리 페이지 ${chosen}`}</h1>
+      <button type="button" onClick={onClose}>
+        관리 닫기
+      </button>
+    </>
+  ),
+}))
+jest.mock('@maple-routine/core/features/boss-profit/store', () => ({
+  ...jest.requireActual<object>('@maple-routine/core/features/boss-profit/store'),
+  useBossProfitStore: () => mockProfitStore(),
+}))
+jest.mock('@maple-routine/core/features/boss-profit/period-query', () => ({
+  useBossProfitPeriod: (tab: BossCycle, periodKey: string) => ({
+    snapshot: {
+      rows: mockRows.filter((row) => tab === 'weekly' || row.cycle === 'monthly'),
+      weeklySubtotals: tab === 'weekly' ? [] : mockSubtotals,
+      unqueryableCards: [{ ocid: 'c', characterName: '청묘', imageUrl: null }],
+      dropsByRowKey: {},
+      periodState: 'ready',
+      periodPendingAggregation: false,
+      canGoPreviousPeriod: true,
+    },
+    loadedTab: tab,
+    loadedPeriodKey: periodKey,
+    isWindowSyncing: false,
+  }),
+}))
+jest.mock('@maple-routine/core/features/boss-profit/round-view', () => ({
+  useBossProfitRound: () => ({ characterIssues: { c: 'unavailable' }, staleCharacterNames: [], hasNetworkFailure: false, error: null }),
+}))
+jest.mock('@maple-routine/core/features/boss-profit/drop-price-store', () => ({ useDropPriceStore: () => mockPriceStore() }))
+jest.mock('@maple-routine/core/features/boss-profit/use-unpriced-drop-count', () => ({ useUnpricedDropCount: () => null }))
+jest.mock('@maple-routine/core/features/boss-profit/use-period-error-toast', () => ({ usePeriodLoadErrorToast: () => {} }))
+jest.mock('@maple-routine/core/features/boss-profit/monthly-crystals', () => ({
+  ...jest.requireActual<object>('@maple-routine/core/features/boss-profit/monthly-crystals'),
+  useMonthlyCrystalsUpToWeek: () => null,
+}))
+jest.mock('@maple-routine/core/features/drop-effect/store', () => ({
+  useDropEffectStore: (pick: (state: object) => unknown) => pick({ enabled: false, setEnabled: async () => {} }),
+}))
+jest.mock('@maple-routine/core/features/maple-id/use-maple-id-owners', () => ({ useMapleIdOwners: () => null }))
+jest.mock('@maple-routine/core/features/mvp-grade/store', () => ({ useMvpGradeContext: () => null, autoFeeFrom: () => null }))
+jest.mock('@maple-routine/core/features/query/reset-timer', () => ({ useResetBoundaryTick: () => {} }))
+jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: () => null }))
+jest.mock('@maple-routine/core/features/schedule-sync/schedule-query', () => ({ refreshSchedules: async () => {} }))
+jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () => ({ useTrackedOcids: () => mockTracked }))
+jest.mock('@maple-routine/core/features/schedule-sync/use-sync-error-toast', () => ({
+  useScheduleSyncErrorToast: () => {},
+  useStaleCharactersToast: () => {},
+}))
+jest.mock('@maple-routine/core/features/server-sync/record-summary', () => ({ useRecordSummaryPrefetch: () => {} }))
+
+const mockTracked = ['a', 'b', 'c']
+const WEEK = getCurrentBossProfitPeriod('weekly', new Date()).periodKey
+const MONTH = getCurrentBossProfitPeriod('monthly', new Date()).periodKey
+
+function row(ocid: string, characterName: string, overrides: Partial<BossProfitRow> = {}): BossProfitRow {
+  return {
+    ocid,
+    characterName,
+    imageUrl: null,
+    world: null,
+    worldKey: null,
+    bossKey: 'lotus',
+    bossName: '스우',
+    difficulty: 'hard',
+    cycle: 'weekly',
+    periodKey: WEEK,
+    periodLabel: '이번 주',
+    priceMeso: 100_000_000,
+    maxPartySize: 6,
+    partySize: 1,
+    payoutMeso: 100_000_000,
+    crystalMyShare: null,
+    crystalSharesTotal: null,
+    splitFeePercent: null,
+    isComplete: true,
+    defeatedOn: null,
+    source: 'auto',
+    ...overrides,
+  }
+}
+const mockRows = [
+  row('a', '아델'),
+  row('b', '세나'),
+  row('b', '세나', { bossKey: 'black_mage', bossName: '검은 마법사', difficulty: 'extreme', cycle: 'monthly' }),
+]
+const mockSubtotals = [{ ocid: 'a', characterName: '아델', imageUrl: null, periodKey: WEEK, totalMeso: 100_000_000, drops: [], state: 'inProgress' }]
+
+function resetPeriod(tab: BossCycle) {
+  return { tab, periodKey: tab === 'weekly' ? WEEK : MONTH }
+}
+/** 탭과 기간만 진짜처럼 바뀌는 보스 수입 스토어 */
+const mockProfitStore = create<Record<string, unknown>>((set) => ({
+  ...resetPeriod('weekly'),
+  setTab: (tab: BossCycle) => set(resetPeriod(tab)),
+  goToPreviousPeriod: () => set({ periodKey: '2026-11-26' }),
+  goToNextPeriod: () => {},
+  goToCurrentPeriod: async () => {},
+  followCurrentPeriod: () => {},
+  resetToCurrentWeek: () => {},
+  retryPeriod: async () => {},
+  setRowParty: async () => {},
+  setBossDrops: async () => {},
+  partyPlans: {},
+  loadPartyPlans: async () => {},
+}))
+
+const SHARE = { mode: 'even' as const, partySize: 1, myShare: 1, sharesTotal: 1 }
+const entry = (dropIndex: number, itemName: string) => ({
+  id: `drop-${dropIndex}`,
+  ocid: 'a',
+  bossKey: 'lotus',
+  bossName: '스우',
+  difficulty: 'hard' as const,
+  periodKey: WEEK,
+  dropIndex,
+  drop: { dropRecordId: `drop-${dropIndex}`, category: 'equipment' as const, itemKey: `item-${dropIndex}`, itemName, quantity: 1 },
+  defaultShare: SHARE,
+})
+const GROUPS: DropPriceGroup[] = [{ ocid: 'a', characterName: '아델', imageUrl: null, entries: [entry(0, '첫 아이템'), entry(1, '둘째 아이템')] }]
+const mockPriceStore = create<Record<string, unknown>>(() => ({
+  status: 'ready',
+  periodKey: WEEK,
+  groups: GROUPS,
+  load: async () => {},
+  savePrice: async () => {},
+  excludePrice: async () => {},
+}))
+
+let container: HTMLDivElement
+let root: Root
+
+beforeAll(() => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  }
+})
+
+beforeEach(() => {
+  window.history.replaceState({ at: 'profit' }, '', '/profit')
+  window.scrollTo = jest.fn()
+  mockProfitStore.setState(resetPeriod('weekly'))
+  container = document.createElement('div')
+  document.body.appendChild(container)
+  root = createRoot(container)
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  container.remove()
+  jest.restoreAllMocks()
+})
+
+const show = (frame: FrameKind) =>
+  act(async () =>
+    root.render(
+      <FrameScope value={frame}>
+        <ProfitHost />
+      </FrameScope>,
+    ),
+  )
+const title = () => container.querySelector('h1')?.textContent
+const dialog = () => container.querySelector('[role="dialog"]')
+const buttons = (name: string) =>
+  [...container.querySelectorAll<HTMLButtonElement>('button')].filter((one) => one.getAttribute('aria-label') === name || one.textContent === name)
+function button(name: string): HTMLButtonElement {
+  const [found] = buttons(name)
+  if (found === undefined) throw new Error(`${name} 단추가 없다`)
+  return found
+}
+const press = (name: string) => act(async () => button(name).click())
+const nextPop = () => new Promise<void>((resolve) => window.addEventListener('popstate', () => resolve(), { once: true }))
+async function goBack(): Promise<void> {
+  const popped = nextPop()
+  await act(async () => {
+    window.history.back()
+    await popped
+  })
+}
+/** 단추로 닫으면 더한 방문 기록도 걷힌다. 걷는 뒤로 가기가 끝날 때까지 기다린다 */
+async function pressAndRelease(name: string): Promise<void> {
+  const popped = nextPop()
+  await act(async () => {
+    button(name).click()
+    await popped
+  })
+}
+/** 지금 방문 기록 칸까지 겹쳐 연 것의 수 */
+const pageEntries = () => (window.history.state as { mapleClosablePage?: number }).mapleClosablePage ?? 0
+const setScrollY = (value: number) => Object.defineProperty(window, 'scrollY', { value, configurable: true })
+const card = (name: string) => `${name} 보스 수입`
+const expanded = (name: string) => button(card(name)).getAttribute('aria-expanded')
+/** 금액 칸에 숫자를 친다 */
+const amountInput = () => dialog()!.querySelector<HTMLInputElement>('input')!
+async function typeAmount(value: string): Promise<void> {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(amountInput(), value)
+    amountInput().dispatchEvent(new Event('input', { bubbles: true }))
+  })
+}
+const PRICE = '아이템 가격 입력'
+
+describe('제목 줄', () => {
+  // 폭 390 에서 제목 · 기간 · 단추를 한 줄에 두면 제목이 잘린다.
+  it('좁은 폭은 `아이템 가격 입력` · 탭이 제목 아래 줄에, 중간 폭은 제목 줄에 선다. 기간은 두 폭 모두 그 줄 밖이다', async () => {
+    const line = () => button(PRICE).closest(':has([role="radiogroup"])')!
+    await show('phone')
+    expect(line().querySelector('h1')).toBeNull()
+    expect(line().contains(button('이전 기간'))).toBe(false)
+
+    await show('mid')
+    expect(line().querySelector('h1')).not.toBeNull()
+    expect(line().contains(button('이전 기간'))).toBe(false)
+  })
+})
+
+describe('좁은 폭의 캐릭터 카드', () => {
+  it('모두 접힌 채 서고, 누른 카드만 여닫혀 여러 장을 함께 펼칠 수 있다', async () => {
+    await show('phone')
+    expect([expanded('아델'), expanded('세나')]).toEqual(['false', 'false'])
+    expect(container.querySelector('[data-row]')).toBeNull()
+
+    await press(card('아델'))
+    await press(card('세나'))
+    expect([expanded('아델'), expanded('세나')]).toEqual(['true', 'true'])
+    await press(card('아델'))
+    expect([expanded('아델'), expanded('세나')]).toEqual(['false', 'true'])
+  })
+
+  // 펼침이 다른 기간으로 따라가면 보지 않던 줄이 펼쳐진 채 나온다.
+  it('기간이나 탭을 옮기면 모두 접는다', async () => {
+    await show('phone')
+    await press(card('세나'))
+    await press('이전 기간')
+    expect(expanded('세나')).toBe('false')
+
+    await press(card('세나'))
+    await press('월간')
+    expect(expanded('세나')).toBe('false')
+  })
+
+  it('금액을 말할 수 없는 카드는 펼 수 없고 금액 자리에 조회 불가가 선다', async () => {
+    await show('phone')
+    expect(buttons(card('청묘'))).toHaveLength(0)
+    expect(container.textContent).toContain('조회 불가')
+  })
+
+  it('보스 관리는 펼친 카드의 첫 묶음 머리에 하나만 서고, 그 캐릭터의 관리 페이지를 연다. 닫으면 펼친 카드가 그대로다', async () => {
+    await show('phone')
+    expect(buttons('보스 관리')).toHaveLength(0)
+    await press(card('세나'))
+    expect(buttons('보스 관리')).toHaveLength(1)
+    expect(button('보스 관리').parentElement!.parentElement!.textContent).toMatch(/^월간/)
+
+    await press('보스 관리')
+    expect(title()).toBe('관리 페이지 b')
+    await press('관리 닫기')
+    expect(expanded('세나')).toBe('true')
+  })
+
+  it('월간 탭에서 월간 보스가 없는 캐릭터는 주차별 합계 머리에 보스 관리가 선다', async () => {
+    await show('phone')
+    await press('월간')
+    await press(card('아델'))
+    expect(button('보스 관리').parentElement!.parentElement!.textContent).toMatch(/^주차별 합계/)
+  })
+})
+
+describe('좁은 폭의 드롭 기록', () => {
+  it('페이지가 아니라 창으로 열리고 방문 기록을 더하지 않는다', async () => {
+    await show('phone')
+    await press(card('아델'))
+    await press('스우 하드 드롭 아이템 관리')
+    expect(dialog()?.textContent).toContain('획득한 아이템을 선택하세요')
+    expect(title()).toBe('보스 수입')
+    expect(pageEntries()).toBe(0)
+  })
+})
+
+describe('좁은 폭의 아이템 가격 입력', () => {
+  it('목록은 본문 자리에 서는 페이지이고, 기록을 누르면 가격 단계만 그 위의 창으로 뜬다', async () => {
+    await show('phone')
+    await press(PRICE)
+    expect(title()).toBe(PRICE)
+    expect(dialog()).toBeNull()
+    expect(container.querySelector('[role="radiogroup"]')).toBeNull()
+    expect(pageEntries()).toBe(1)
+
+    await press('첫 아이템 가격 입력')
+    expect(dialog()?.textContent).toContain('기록 안함')
+    expect(buttons('첫 아이템 가격 입력')).toHaveLength(1)
+    expect(pageEntries()).toBe(2)
+  })
+
+  // 창과 목록이 함께 닫히면 넣던 가격과 보던 목록을 모두 잃는다.
+  it('뒤로 가기는 가격 단계 창을 먼저 닫고, 그다음 목록을 닫는다', async () => {
+    await show('phone')
+    await press(PRICE)
+    await press('첫 아이템 가격 입력')
+
+    await goBack()
+    expect(dialog()).toBeNull()
+    expect(title()).toBe(PRICE)
+    await goBack()
+    expect(title()).toBe('보스 수입')
+  })
+
+  it('창의 닫기는 창만, 목록의 뒤로 단추는 목록을 더한 방문 기록과 함께 닫는다', async () => {
+    await show('phone')
+    await press(PRICE)
+    await press('첫 아이템 가격 입력')
+
+    await pressAndRelease('닫기')
+    expect(dialog()).toBeNull()
+    expect(title()).toBe(PRICE)
+    await pressAndRelease('뒤로')
+    expect(title()).toBe('보스 수입')
+    expect(window.history.state).toEqual({ at: 'profit' })
+  })
+
+  it('이어서 입력은 다음 기록에서도 같은 창이고, 마지막까지 넣으면 창이 닫혀 목록이 남는다', async () => {
+    await show('phone')
+    await press(PRICE)
+    await press('미입력 2건 이어서 입력')
+    await press('기록 안함')
+    expect(dialog()?.textContent).toContain('둘째 아이템')
+    expect(pageEntries()).toBe(2)
+
+    // 저장을 기다린 뒤 닫혀서, 그린 다음에야 방문 기록을 걷는다.
+    const popped = nextPop()
+    await press('기록 안함')
+    await act(async () => popped)
+    expect(dialog()).toBeNull()
+    expect(title()).toBe(PRICE)
+    expect(pageEntries()).toBe(1)
+  })
+
+  it('목록은 맨 위에서 열리고, 가격 단계는 굴린 위치를 건드리지 않으며, 닫으면 열기 전에 보던 위치로 돌아간다', async () => {
+    const nextFrame = () => act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+    await show('phone')
+    setScrollY(640)
+    await press(PRICE)
+    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 0)
+
+    setScrollY(120)
+    jest.mocked(window.scrollTo).mockClear()
+    await press('첫 아이템 가격 입력')
+    await goBack()
+    await nextFrame()
+    expect(window.scrollTo).not.toHaveBeenCalled()
+
+    await goBack()
+    await nextFrame()
+    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 640)
+  })
+
+  it('연 뒤 폭이 바뀌어도 넣던 금액이 남는다', async () => {
+    await show('phone')
+    await press(PRICE)
+    await press('첫 아이템 가격 입력')
+    await typeAmount('12')
+    const typed = amountInput().value
+
+    await show('mid')
+    expect(typed).toContain('12')
+    expect(amountInput().value).toBe(typed)
+  })
+})
+
+describe('중간 폭', () => {
+  it('왼쪽 목록에서 고른 캐릭터의 줄이 오른쪽 상세에 선다. 목록 카드에는 셰브런이 없다', async () => {
+    await show('mid')
+    const list = container.querySelector('ul[aria-label="캐릭터"]')!
+    const detail = () => container.querySelector('section[aria-label$="보스 수입"]')!
+    expect(list.querySelector('.lucide-chevron-right')).toBeNull()
+    expect(detail().getAttribute('aria-label')).toBe(card('아델'))
+
+    await press('세나 보스 수입 보기')
+    expect(detail().getAttribute('aria-label')).toBe(card('세나'))
+    expect(detail().textContent).toContain('검은 마법사')
+  })
+
+  it('아이템 가격 입력은 창이고, 가격 단계는 같은 창 안에서 바뀐다', async () => {
+    await show('mid')
+    await press(PRICE)
+    expect(title()).toBe('보스 수입')
+    await press('첫 아이템 가격 입력')
+    expect(container.querySelectorAll('[role="dialog"]')).toHaveLength(1)
+    expect(buttons('첫 아이템 가격 입력')).toHaveLength(0)
+    expect(pageEntries()).toBe(0)
+  })
+})
