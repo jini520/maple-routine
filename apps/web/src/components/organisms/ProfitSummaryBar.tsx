@@ -93,13 +93,14 @@ export function ProfitSummaryBar({
   const pouch = appImage('meso_pouch')
   return (
     <section aria-label="총 수입" className="flex items-center gap-[19px] rounded-[24px] bg-panel px-[19px] py-4 mid:flex-wrap mid:gap-y-3 phone:flex-col phone:items-stretch phone:gap-2.5 phone:px-4">
-      <div className="flex min-w-0 flex-col gap-[5px]">
+      <div className="flex min-w-0 flex-col gap-[5px] phone:@container">
         <p className="flex h-5 items-center gap-1.5 phone:justify-between">
           <span className="text-xs font-bold text-text-muted">{periodName} 총 수입</span>
           {summary.valuableDrops.length > 0 ? <ValuableDropMark drops={summary.valuableDrops} label="이 기간 고가 드롭" /> : null}
         </p>
         <p className="flex items-center gap-2">
-          {pouch === null ? null : <img src={imageSrc(pouch)} alt="" className="h-[31px] w-8 shrink-0 object-contain" />}
+          {/* 폭 320 에서는 그림을 빼야 천억 단위 금액이 카드 안에 든다 */}
+          {pouch === null ? null : <img src={imageSrc(pouch)} alt="" className="h-[31px] w-8 shrink-0 object-contain @max-[272px]:hidden" />}
           <span className="flex items-baseline gap-[3px] whitespace-nowrap">
             <span className="text-2xl font-bold text-accent-ink tabular-nums">{summary.totalMeso.toLocaleString()}</span>
             <span className="text-xs text-text-muted">메소</span>
@@ -107,14 +108,14 @@ export function ProfitSummaryBar({
         </p>
       </div>
       <span className="min-w-0 flex-1 phone:hidden" />
-      <div className="flex shrink-0 items-center gap-1.5 phone:flex-wrap phone:justify-between">
+      <div className="flex shrink-0 items-center gap-1.5 phone:flex-wrap">
         {crystals === null ? null : <CrystalChips tab={tab} crystals={crystals} />}
         <button
           ref={detailsRef}
           type="button"
           aria-expanded={detailsRect !== null}
           onClick={toggleDetails}
-          className="flex h-[30px] items-center gap-0.5 rounded-[12px] bg-field px-2.5 text-xs font-bold text-text-muted hover:bg-hover"
+          className="flex h-[30px] items-center gap-0.5 rounded-[12px] bg-field px-2.5 text-xs font-bold text-text-muted hover:bg-hover phone:ml-auto"
         >
           자세히
           <ChevronDown size={14} strokeWidth={2} aria-hidden="true" className={detailsRect === null ? '' : 'rotate-180'} />

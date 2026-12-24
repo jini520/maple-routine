@@ -97,10 +97,12 @@ describe('캐릭터 카드', () => {
     weeklyItemLines: [],
     clears: { cleared: 3, total: WEEKLY_BOSS_CLEAR_LIMIT, label: '주간' },
   }
-  const profit = (selected: boolean) => classesOf(html(<ProfitRailCard group={GROUP} facts={FACTS} issue={undefined} selected={selected} onSelect={noop} />))
+  /** 중간 폭(`mid:`)의 클래스는 뺀다. 보스 수입은 그 폭에서 이름 아래에 금액을 놓아 여백이 다르다 */
+  const profit = (selected: boolean) =>
+    classesOf(html(<ProfitRailCard group={GROUP} facts={FACTS} issue={undefined} selected={selected} onSelect={noop} />)).filter((name) => !name.startsWith('mid:'))
 
   // 같은 웹에서 캐릭터를 고르는 카드가 페이지마다 다르게 생기면 어느 것이 같은 일을 하는지 알아보기 어렵다.
-  it('보스 수입 레일 카드와 같은 판 · 모서리 · 여백이고, 고른 카드만 눌린 카드다', () => {
+  it('넓은 폭에서 보스 수입 레일 카드와 같은 판 · 모서리 · 여백이고, 고른 카드만 눌린 카드다', () => {
     expect(classesOf(card(true))).toEqual(profit(true))
     expect(classesOf(card(false))).toEqual(profit(false))
     expect(card(true)).toContain('aria-pressed="true"')

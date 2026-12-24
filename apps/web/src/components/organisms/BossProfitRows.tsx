@@ -104,14 +104,16 @@ function AmountLine({
   )
 }
 
+/** 이름 줄의 배치. 좁음 · 중간 폭에서 이름과 드롭 표시가 한 줄에 들지 않으면 드롭 표시가 아래 줄 오른쪽으로 내려간다. 이름을 자르면 어느 보스인지 알 수 없다 */
+const NAME_LINE = 'flex h-5 items-center gap-[5px] mid:h-auto mid:min-h-5 mid:flex-wrap phone:h-auto phone:min-h-5 phone:flex-wrap'
+
 /** 줄의 이름 묶음. 난이도 배지 · 보스 이름 · 끝의 드롭 표시다 */
 function NameLine({ row, trailing }: { readonly row: BossProfitRowData; readonly trailing: ReactNode }) {
   return (
     <>
       <DifficultyBadge difficulty={row.difficulty} size="card" />
       <span className="min-w-0 truncate text-sm font-bold text-text">{row.bossName}</span>
-      <span className="min-w-0 flex-1" />
-      {trailing}
+      <span className="ml-auto flex h-5 shrink-0 items-center">{trailing}</span>
     </>
   )
 }
@@ -151,11 +153,11 @@ export function BossProfitRow({
       </span>
       <span className="relative flex min-w-0 flex-1 flex-col gap-1">
         {onOpenDrops === undefined ? (
-          <span className="flex h-5 items-center gap-[5px]">
+          <span className={NAME_LINE}>
             <NameLine row={row} trailing={indicator} />
           </span>
         ) : (
-          <button type="button" aria-label={`${name} 드롭 아이템 관리`} onClick={onOpenDrops} className="flex h-5 items-center gap-[5px] text-left">
+          <button type="button" aria-label={`${name} 드롭 아이템 관리`} onClick={onOpenDrops} className={`${NAME_LINE} text-left`}>
             <NameLine row={row} trailing={indicator} />
           </button>
         )}
@@ -190,7 +192,7 @@ export function MonthlyBossViewRow({ row, drops }: { readonly row: BossProfitRow
         <BossIcon bossKey={row.bossKey} size={36} shape="circle" />
       </span>
       <span className="relative flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex h-5 items-center gap-[5px]">
+        <span className={NAME_LINE}>
           <NameLine row={row} trailing={sorted.length > 0 ? <DropIndicator drops={sorted} /> : null} />
         </span>
         <AmountLine row={row} drops={sorted}>

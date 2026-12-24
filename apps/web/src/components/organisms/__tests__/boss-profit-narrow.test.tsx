@@ -320,6 +320,19 @@ describe('좁은 폭의 아이템 가격 입력', () => {
     expect(pageEntries()).toBe(2)
   })
 
+  // 창은 화면 높이의 82% 를 넘지 않는다. 내용이 그보다 길 때 함께 줄지 않으면 확인 단추가 창 밖으로 나간다.
+  it('낮은 화면에서 가격 단계는 금액과 분배만 스크롤되고, 아래 단추는 스크롤 밖에 남는다', async () => {
+    await show('phone')
+    await press(PRICE)
+    await press('첫 아이템 가격 입력')
+
+    const scroll = dialog()?.querySelector('.overflow-y-auto')
+    expect(scroll?.className).toContain('min-h-0')
+    expect(scroll?.textContent).toContain('분배 방식')
+    expect(scroll?.textContent).toContain('받는 금액')
+    expect(scroll?.textContent).not.toContain('기록 안함')
+  })
+
   // 창과 목록이 함께 닫히면 넣던 가격과 보던 목록을 모두 잃는다.
   it('뒤로 가기는 가격 단계 창을 먼저 닫고, 그다음 목록을 닫는다', async () => {
     await show('phone')

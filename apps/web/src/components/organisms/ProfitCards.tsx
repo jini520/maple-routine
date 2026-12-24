@@ -89,12 +89,19 @@ function CardAmountLine({ facts, issue }: { readonly facts: CharacterCardFacts; 
 }
 
 /**
- * 카드 오른쪽의 금액 묶음. 위에 표시, 아래에 금액이다. 최소 높이는 두 줄(22 + 사이 2 + 22) 높이라, 금액 한 줄뿐인 카드도 표시가 있는 카드와
- * 높이가 같다. 빈 칸은 세우지 않는다. 금액이 이름과 같은 줄에 서야 카드들의 금액이 한 줄로 읽힌다.
+ * 카드 오른쪽의 금액 묶음. 위에 표시, 아래에 금액이다. 빈 칸은 세우지 않는다. 금액이 이름과 같은 줄에 서야 카드들의 금액이 한 줄로 읽힌다.
  */
-function CardAmountStack({ facts, issue }: { readonly facts: CharacterCardFacts; readonly issue: CharacterIssue | undefined }) {
+function CardAmountStack({
+  facts,
+  issue,
+  className = '',
+}: {
+  readonly facts: CharacterCardFacts
+  readonly issue: CharacterIssue | undefined
+  readonly className?: string
+}) {
   return (
-    <span className="pointer-events-none relative flex min-h-[46px] shrink-0 flex-col items-end justify-center gap-0.5">
+    <span className={`pointer-events-none relative flex shrink-0 flex-col items-end justify-center gap-0.5 ${className}`}>
       <CardMarks facts={facts} />
       <CardAmountLine facts={facts} issue={issue} />
     </span>
@@ -154,7 +161,8 @@ export function ProfitRailCard({
       ) : (
         <>
           <span className="pointer-events-none relative min-w-0 flex-1 truncate text-sm font-bold text-text">{group.characterName}</span>
-          <CardAmountStack facts={facts} issue={issue} />
+          {/* 최소 높이는 두 줄(22 + 사이 2 + 22) 높이. 금액 한 줄뿐인 카드도 표시가 있는 카드와 같은 높이 */}
+          <CardAmountStack facts={facts} issue={issue} className="min-h-[46px]" />
         </>
       )}
       {/* 고를 수 없는 카드에는 세우지 않는다. 눌러도 아무 일이 없는 셰브런은 거짓 표시다 */}
@@ -202,7 +210,7 @@ export function ProfitAccordionCard({
           />
         ) : null}
         <CardPortrait group={group} facts={facts} issue={issue} />
-        <span className="pointer-events-none relative flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-2.5">
+        <span className="pointer-events-none relative flex min-h-[46px] min-w-0 flex-1 flex-wrap content-center items-center justify-end gap-x-2.5">
           <span className="max-w-full flex-auto truncate text-sm font-bold text-text">{group.characterName}</span>
           <CardAmountStack facts={facts} issue={issue} />
         </span>

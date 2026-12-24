@@ -30,6 +30,7 @@ import { Spinner } from '../atoms/Spinner'
 import { CharacterFace } from '../molecules/CharacterFace'
 import { EmptyState } from '../molecules/EmptyState'
 import { ErrorState } from '../molecules/ErrorState'
+import { LoadingState } from '../molecules/LoadingState'
 import { PeriodStepper } from '../molecules/PeriodStepper'
 import { FaqModal } from './FaqModal'
 import { ModalFrame } from './ModalFrame'
@@ -252,15 +253,17 @@ export function DropPriceModal({
   function body() {
     if (status === 'failed') {
       // 실패를 빈 목록으로 꾸미지 않는다.
-      return (
+      const failed = (
         <ErrorState
           title="가격 기록을 불러오지 못했습니다"
           description="기기에 저장된 기록을 읽지 못했습니다. 다시 시도해주세요."
           action={{ label: '다시 시도', onClick: () => void load(week) }}
         />
       )
+      return page ? <div className="rounded-[14px] bg-panel py-6">{failed}</div> : failed
     }
     if (!readThisPeriod) {
+      if (page) return <LoadingState message="불러오고 있어요" size="page" />
       return (
         <div className="flex flex-1 flex-col items-center justify-center gap-3">
           <Spinner size={24} />
