@@ -8,7 +8,6 @@ import {
   applyPartyTime,
   applyPartyToRepeat,
   applyRepeatToParty,
-  clearPartyTime,
   draftOfParty,
   partyOfAppointment,
   partyRowsInWeek,
@@ -164,12 +163,6 @@ describe('시간 정하기', () => {
 
     expect(next.map((one) => one.id).sort()).toEqual(['a', 'c', 'x'])
     expect(timesIn(next.filter((one) => one.partyId === 'p1'), WEEK)).toEqual(['2026-10-04 18:00'])
-  })
-
-  it('시간 미정으로 돌리면 그 주의 이어진 스케줄만 모두 지운다', () => {
-    const left = clearPartyTime([linked('a', '2026-10-03'), linked('b', '2026-10-05'), linked('c', '2026-10-09'), weekly()], 'p1', WEEK)
-
-    expect(left.map((one) => one.id)).toEqual(['c', 'w1'])
   })
 })
 

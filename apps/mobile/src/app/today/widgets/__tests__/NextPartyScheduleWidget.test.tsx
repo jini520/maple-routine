@@ -3,16 +3,24 @@ import { act, fireEvent, within } from '@testing-library/react-native'
 
 import { renderAtom } from '../../../../components/__tests__/render-atom'
 import { useOpenTab } from '../../../../hooks/useOpenTab'
+import { useScreenNavigation } from '../../../../hooks/useScreenNavigation'
 import { usePartyAppointmentOpenStore } from '@maple-routine/core/features/party-appointments/open-request'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
-import type { NextPartyView } from '@maple-routine/core/features/today/view-model'
+import type { NextPartyView, UndecidedPartyView } from '@maple-routine/core/features/today/view-model'
 import { NextPartyScheduleWidget } from '../NextPartyScheduleWidget'
 import { 뷰모델 } from './widget-fixture'
 
 jest.mock('../../../../hooks/useOpenTab', () => ({ useOpenTab: jest.fn() }))
+jest.mock('../../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 
 const MINUTE_MS = 60_000
 const openTab = jest.fn()
+const navigate = jest.fn()
+const WEEK = '2026-10-22'
+const 시간미정: UndecidedPartyView[] = [
+  { party: { id: 'limbo', bosses: [{ bossKey: 'limbo', difficulty: 'hard', ocid: 'a' }], leadMinutes: null }, characterNames: '낟낟', weekStart: WEEK },
+  { party: { id: 'lucid', bosses: [{ bossKey: 'lucid', difficulty: 'hard', ocid: 'b' }], leadMinutes: null }, characterNames: '낟넘', weekStart: WEEK },
+]
 
 function 회차(startsInMs: number, overrides: Partial<NextPartyView> = {}): NextPartyView {
   const startsAtMs = Date.now() + startsInMs
@@ -42,8 +50,8 @@ function 회차(startsInMs: number, overrides: Partial<NextPartyView> = {}): Nex
   }
 }
 
-async function 위젯(nextParty: NextPartyView[]) {
-  return renderAtom(<NextPartyScheduleWidget data={뷰모델({ nextParty })} />)
+async function 위젯(nextParty: NextPartyView[], undecidedParties: UndecidedPartyView[] = []) {
+  return renderAtom(<NextPartyScheduleWidget data={뷰모델({ nextParty, undecidedParties })} />)
 }
 
 // 시계를 낮(KST 12:00)에 고정한다. 실제 시각을 쓰면 밤에는 몇 시간 뒤 회차가 내일로 넘어가 오늘을 묻는 케이스가 깨진다.
@@ -51,7 +59,9 @@ beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2026-10-23T03:00:00.000Z') })
   usePartyAppointmentOpenStore.setState({ request: null, create: null })
   openTab.mockClear()
+  navigate.mockClear()
   jest.mocked(useOpenTab).mockReturnValue(openTab)
+  jest.mocked(useScreenNavigation).mockReturnValue({ navigate } as unknown as ReturnType<typeof useScreenNavigation>)
 })
 
 afterEach(() => {
@@ -183,5 +193,46 @@ describe('회차가 없을 때', () => {
     const view = await 위젯([회차(-2 * 60 * MINUTE_MS)])
 
     expect(view.getByText('예정된 파티가 없습니다')).toBeTruthy()
+  })
+})
+
+// 파티는 요일과 시각이 없어 회차로 서지 않으므로, 이번 주 정할 파티는 이 줄로만 보인다.
+describe('이번 주 시간 미정인 파티', () => {
+  it('회차 아래에 `시간 미정` 과 파티 줄을 그리고, 줄마다 보스 · 캐릭터 이름과 `시간 정하기` 를 적는다', async () => {
+    const view = await 위젯([회차(60 * MINUTE_MS)], 시간미정)
+    const rows = view.getAllByTestId('party-time-row')
+
+    expect(view.getByText('시간 미정')).toBeTruthy()
+    expect(rows).toHaveLength(2)
+    expect(within(rows[0]!).getByText('림보')).toBeTruthy()
+    expect(within(rows[0]!).getByText('낟낟')).toBeTruthy()
+    expect(within(rows[0]!).getByText('시간 정하기')).toBeTruthy()
+    expect(within(rows[1]!).getByText('낟넘')).toBeTruthy()
+  })
+
+  it('회차가 없으면 등록 칸 둘 아래에 파티 줄을 그린다', async () => {
+    const view = await 위젯([], 시간미정)
+
+    expect(view.getByText('예정된 파티가 없습니다')).toBeTruthy()
+    expect(view.getByLabelText('매주 반복 파티 스케줄 등록')).toBeTruthy()
+    expect(view.getAllByTestId('party-time-row')).toHaveLength(2)
+  })
+
+  // 시트를 닫으면 그 화면에 남아 남은 파티를 이어서 정한다.
+  it('줄을 누르면 파티 시간 정하기를 그 주와 그 파티로 연다', async () => {
+    const view = await 위젯([회차(60 * MINUTE_MS)], 시간미정)
+
+    await act(async () => {
+      fireEvent.press(view.getAllByTestId('party-time-row')[1]!)
+    })
+
+    expect(navigate).toHaveBeenCalledWith('PartyTime', { weekStart: WEEK, partyId: 'lucid' })
+  })
+
+  it('시간 미정인 파티가 없으면 제목도 줄도 없다', async () => {
+    const view = await 위젯([회차(60 * MINUTE_MS)])
+
+    expect(view.queryByText('시간 미정')).toBeNull()
+    expect(view.queryByTestId('party-time-row')).toBeNull()
   })
 })

@@ -175,15 +175,6 @@ export function applyPartyTime(
   return current === undefined ? [...next, decided] : next
 }
 
-/** 그 주를 시간 미정으로 돌린 목록 */
-export function clearPartyTime(
-  appointments: readonly PartyAppointment[],
-  partyId: string,
-  weekStart: string,
-): PartyAppointment[] {
-  return appointments.filter((one) => linkedWeekOf(one, partyId) !== weekStart)
-}
-
 /** 이번 주부터의 이어진 스케줄인가 */
 function isLinkedFrom(appointment: PartyAppointment, partyId: string, thisWeek: string): boolean {
   const week = linkedWeekOf(appointment, partyId)
