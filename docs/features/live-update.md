@@ -190,10 +190,10 @@ OTA 번들은 스토어 바이너리와 지문이 같은 트리에서만 받힌�
    | `apps/mobile/ios/.xcode.env.local` | ios |
    | `apps/mobile/ios/app.xcodeproj/project.xcworkspace/` · `apps/mobile/ios/app.xcworkspace/xcshareddata/` | ios. 빌드한 체크아웃에 있는 쪽만 둔다 |
 
-   옛 커밋으로 워크트리를 만들어 node_modules 를 새로 깔았다면
+   워크트리를 새로 만들어 node_modules 를 깔았다면 main 에서 딴 hotfix 라도
    `node_modules/@react-native-masked-view/masked-view/android/src/main/AndroidManifest.xml` 도 바이너리를 빌드한 체크아웃에서
    복사한다. 새로 깐 파일에는 `package` 속성이 있고 바이너리를 빌드한 체크아웃의 파일에는 없다. 스토어 바이너리는 속성이 없는
-   쪽으로 빌드됐고, 이 파일 하나로 두 지문이 함께 바뀐다(1.0.12+6 에서 확인).
+   쪽으로 빌드됐고, 이 파일 하나로 두 지문이 함께 바뀐다(1.0.12+6 · 1.1.0+7 에서 확인).
 
    node_modules 는 발행하는 트리에서 저장소 루트의 `pnpm install --frozen-lockfile` 로 깐다. 다른 체크아웃의 node_modules 를
    복제하면 그 체크아웃의 패치(`apps/mobile/patches/`)와 패키지 버전이 함께 따라와, 패치가 고친 네이티브 파일 때문에 그 플랫폼의
