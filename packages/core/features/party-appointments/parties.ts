@@ -5,9 +5,11 @@
  *
  * @see docs/features/party-appointments.md `매주 시간을 정하는 파티`
  */
+import { DIFFICULTY_NAME } from '../../constants/domain/boss-difficulty'
 import { bossShortNameOf } from '../../lib/boss/bosses'
 import { WEEKDAY_LABELS, resetWeekStartOf, shiftDateKey } from '../../lib/calendar'
 import { getCurrentKstDateKey } from '../../lib/scheduler/reset-clock'
+import type { BossDifficulty } from '../../types'
 import type { Party } from '../../types/party'
 import type { PartyAppointment, PartyAppointmentOccurrence } from '../../types/party-appointment'
 import {
@@ -91,14 +93,19 @@ export function partyRowsInWeek(
   return rows.map(({ party, occurrence }) => ({ party, occurrence }))
 }
 
-/** 파티 한 줄의 보스 이름. 같은 보스는 한 번만 적는다 */
+/** 파티 한 줄의 보스 이름. 첫 보스의 난이도 · 이름과 나머지 보스 수의 `외 n마리`(같은 보스도 캐릭터마다 따로 셈, 파티 알림과 같은 수) */
 export function partyBossNames(party: Party): string {
-  return [...new Set(party.bosses.map((boss) => bossShortNameOf(boss.bossKey, boss.bossKey)))].join(' · ')
+  const [first, ...others] = party.bosses
+  if (first === undefined) return ''
+  const head = `${DIFFICULTY_NAME[first.difficulty as BossDifficulty] ?? first.difficulty} ${bossShortNameOf(first.bossKey, first.bossKey)}`
+  return others.length > 0 ? `${head} 외 ${others.length}마리` : head
 }
 
-/** 파티 한 줄의 캐릭터 이름. 이름을 모르는 캐릭터는 뺀다 */
+/** 파티 한 줄의 캐릭터 이름. 첫 캐릭터와 다른 캐릭터 수의 `외 n캐릭터`(이름을 모르는 캐릭터는 빼고 셈) */
 export function partyCharacterNames(party: Party, nameOf: (ocid: string) => string): string {
-  return [...new Set(party.bosses.map((boss) => nameOf(boss.ocid)))].filter((name) => name !== '').join(' · ')
+  const [first, ...others] = [...new Set(party.bosses.map((boss) => boss.ocid))].map(nameOf).filter((name) => name !== '')
+  if (first === undefined) return ''
+  return others.length > 0 ? `${first} 외 ${others.length}캐릭터` : first
 }
 
 /** 정한 시간의 짧은 표기(`일 18:00`) */
