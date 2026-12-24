@@ -28,7 +28,7 @@
 
 | 클래스 | 크기 / 줄 높이 | 쓰는 곳 |
 |---|---|---|
-| `text-2xl` | 24 / 31 | 화면 대표 금액 |
+| `text-2xl` | 24 / 31 | 화면 대표 금액 · 대기 인원 |
 | `text-lg` | 18 / 25 | 화면 제목 · 카드 합계 금액 · 큰 입력 숫자 |
 | `text-base` | 16 / 23 | 시트 제목 · 주 버튼 · 위젯 큰 값 · 문단 제목 · 치는 글자 · 도구 카드 이름 |
 | `text-sm` | 14 / 20 | 행 이름 · 행 금액 · 섹션 제목 · 입력 값 · 본문 |
@@ -71,6 +71,7 @@
 |---|---|---|
 | 시트 · 모달 제목 | `text-base font-bold` | `수입 추가` · `보스 선택` · `빠른 이동` · `ModalHeader` |
 | 제목 아래 설명 | `text-xs` | `획득한 아이템을 선택하세요` |
+| 대기 인원 | `text-2xl font-bold` | 서버 대기실의 앞 기기 수(`WaitingRoomLock`). 이 창에서 읽을 것이 이 수 하나라 `화면 대표 금액` 과 같게 둔다([[ADR-548]] 결정 4) |
 | 주 버튼 | `text-base font-bold` | 폭을 다 쓰는 버튼. `Button` `primary` · `SheetActionButton` · 선택 줄의 `적용` |
 | 보조 버튼 | `text-sm font-semibold` | `Button` `text` · `tint` · `soft` · `dangerText` |
 | 작은 버튼 | `text-xs font-semibold` | `Button` `sm` · 카드 안 알약 버튼 |

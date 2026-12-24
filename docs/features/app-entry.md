@@ -46,6 +46,7 @@
 | `navigation/access.ts` | 저장된 로그인과 진입 단계로 정하는 접근(`webAccessOf`), 주소마다 보낼 곳(`guardRoute`) |
 | `features/session/signed-in-boot.ts` · `storage/signed-in-mark.ts` | 로그인 표시를 남기고 지우는 `rememberWebAccess`, 표시가 있으면 `/` 를 그리기 전에 `/today` 로 보내는 머리 스크립트 `SIGNED_IN_BOOT_SCRIPT` |
 | `components/organisms/ServerMaintenanceLock.tsx` · `GameDataFailedLock.tsx` | 서버 점검 · 게임 데이터를 받지 못했을 때의 400 잠금 창 |
+| `components/organisms/WaitingRoomLock.tsx` | 서버가 바빠 차례를 기다리는 동안의 400 대기실 창 |
 | `components/organisms/ToastStack.tsx` | 토스트. 화면 위 가운데에 쌓이고 창보다 위에 선다 |
 | `app/onboarding/onboarding-host.tsx` | 온보딩 창 넷을 진입 단계와 core 에 잇는다. 캐릭터 설정을 세우기 전에 휴대폰 기록 먼저 올리기를 묻는다 |
 | `components/organisms/PhoneFirstSyncWindow.tsx` | 휴대폰 기록 먼저 올리기 480 창 |
@@ -199,10 +200,12 @@ signIn → characterSetup → mvpGrade → dataStartDate → ready
 |---|---|
 | 서버 점검 중 | `서버 점검 중입니다` 잠금 창과 종료 예정 시각. 닫을 수 없다. 로그인 층을 내려 조회와 쓰기를 멈춘다 |
 | 게임 데이터를 받지 못함 | `게임 데이터를 받지 못했습니다` 잠금 창과 `다시 시도` |
+| 서버가 바빠 차례를 세움 | `차례를 기다리고 있어요` 창과 앞 기기 수 · 남은 시간. 닫을 수 없다. 로그인 층과 잠금 창을 내리지 않고 그 위에 서고, 그동안 우리 서버로 가는 요청을 멈춘다. 점검 중이면 서지 않는다(`foundation/error-resilience.md` 의 `서버 대기실`) |
 | 게임 데이터를 받는 중 | 잠금 창 없이 페이지가 보인다. 로그인 층이 서기 전이라 상단 바 오른쪽 단추 자리가 비어 있다 |
 | 기기 변환이 실패 | 로그인 층이 서지 않는다. 앱의 기기 변환 실패 화면은 웹에 없다 |
 
 - 점검은 켜자마자 묻고 주기로 다시 묻는다. 탭을 가렸다 다시 보면 점검과 게임 데이터가 바뀌었는지 곧바로 다시 묻는다.
+- 대기실은 페이지를 열 때와 탭이 30분 넘게 가려졌다 다시 보일 때 묻는다. 가려진 채 열린 탭은 처음 보일 때 묻는다.
 - 게임 데이터는 받기 전에 용량을 묻지 않는다. 웹은 그림을 내려받지 않고 서버의 그림 주소를 그대로 쓰기 때문이다([[ADR-307]] 결정 13).
 - 토스트는 창보다 위에 선다. 창 안에서 넣은 키의 실패를 창이 가리지 않게 하려는 것이다.
 - 토스트는 화면 위 가운데에 뜨고, 새 토스트는 그 아래에 붙는다. 판은 팝오버와 같은 색이고 성공 · 안내 · 실패는 왼쪽 아이콘 원의 색으로
