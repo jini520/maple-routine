@@ -1,8 +1,6 @@
 /**
  * 받지 않은 기록의 요약을 받는 쿼리. 못 받은 것을 기록이 없는 것으로 읽으면 화살표가 막히고 데이터 삭제가 0건이라고 적는다.
  */
-import { onlineManager } from '@tanstack/react-query'
-
 import type { SyncSummary } from '../../../server/sync'
 import { queryClient } from '../../query/client'
 import { askRecordSummary, cachedRecordSummary, fetchRecordSummary } from '../record-summary'
@@ -45,15 +43,4 @@ it('응답이 없거나 신원이 없으면 `null` 이고, 다음에 다시 묻�
   expect(fetchSyncSummary).toHaveBeenCalledTimes(1)
 
   expect(await askRecordSummary()).toEqual(SUMMARY)
-})
-
-// react-query 는 오프라인이면 요청을 미루고 실패도 알리지 않는다. 화살표를 눌러도 연결될 때까지 아무 일이 없다.
-it('오프라인이어도 미루지 않고 받지 못했다고 답한다', async () => {
-  onlineManager.setOnline(false)
-  fetchSyncSummary.mockResolvedValue(null)
-  try {
-    expect(await askRecordSummary()).toBeNull()
-  } finally {
-    onlineManager.setOnline(true)
-  }
 })

@@ -25,8 +25,6 @@ const recordSummaryOptions = queryOptions<SyncSummary>({
     return summary
   },
   staleTime: STALE_MS,
-  // 기본값은 오프라인이면 실패도 알리지 않고 연결될 때까지 미룬다. 그동안 화살표가 눌리지 않는 것처럼 보인다.
-  networkMode: 'always',
 })
 
 /** 받아 둔 요약. 없으면 `null` 이고 서버에 묻지 않는다. */
