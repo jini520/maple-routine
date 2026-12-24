@@ -5,7 +5,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 
 const ARROW_SIZE = 40
 /** 판 끝에서 화살표 바깥 끝까지. 화살표가 판 바깥에 선다 */
-const ARROW_OFFSET = 56
+const OUTER_OFFSET = 56
+/** 판 바깥이 그만큼 없는 창에서의 값. 화살표가 판 끝에 반쯤 걸친다 */
+const EDGE_OFFSET = ARROW_SIZE / 2
 
 /**
  * 화살표를 눌렀을 때 넘길 자리. 칸 경계에 맞춰 한 칸씩 간다. 손으로 반쯤 넘긴 자리에서도 다음 경계로 간다.
@@ -41,7 +43,7 @@ function Arrow({
   icon: Icon,
   label,
   side,
-  inset,
+  offset,
   top,
   disabled,
   onClick,
@@ -49,7 +51,8 @@ function Arrow({
   readonly icon: LucideIcon
   readonly label: string
   readonly side: 'left' | 'right'
-  readonly inset: number
+  /** 띠 끝에서 화살표 바깥 끝까지 */
+  readonly offset: number
   readonly top: number
   readonly disabled: boolean
   readonly onClick: () => void
@@ -60,7 +63,7 @@ function Arrow({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      style={{ top, [side]: -(ARROW_OFFSET + inset) }}
+      style={{ top, [side]: -offset }}
       // 바탕만 반투명이라 화살표가 칸 위에 와도 뒤의 칸이 비친다. 다크는 바탕을 밝혀 꺾쇠가 묻히지 않게 한 단계 진한 글자색이다.
       className="pointer-events-auto absolute flex size-10 items-center justify-center rounded-full bg-text/8 text-text-subtle enabled:hover:bg-text/15 disabled:opacity-35 dark:bg-text/25 dark:text-text-muted dark:enabled:hover:bg-text/35"
     >
@@ -73,7 +76,8 @@ function Arrow({
  * 가로로 넘기는 띠와 그 양옆의 둥근 화살표. 파티 스케줄 보드와 today 남은 스케줄 세로 열이 함께 쓴다.
  *
  * 화살표가 한 칸씩 넘기고, 트랙패드로 가로로 밀어도 넘어간다. 스크롤 막대는 숨긴다. 더 갈 수 없는 쪽 화살표는 흐리게 막힌다. 화살표는
- * 띠 중 화면에 보이는 부분의 가운데에 선다. 웹에서는 마우스로 가로로 넘기기 어려워 화살표를 둔다.
+ * 띠 중 화면에 보이는 부분의 가운데에 선다. 웹에서는 마우스로 가로로 넘기기 어려워 화살표를 둔다. 창이 좁아 판 바깥에 화살표가 다 들지
+ * 않으면 판 끝에 반쯤 걸친다. 바깥에 그대로 두면 화면 밖에서 잘린다.
  *
  * 넘기는 상자는 그 밖으로 나온 그림을 자른다. 그래서 넘길 칸이 없으면(`arrows` 가 거짓) 넘기는 상자로 두지 않고, 칸 위로 그림이 나오면
  * `bleedTop` 만큼 띠를 위로 넓힌다. 넓힌 곳은 누름을 받지 않아 그 아래에 있는 것이 눌린다.
@@ -114,6 +118,7 @@ export function SideScroller({
   const trackRef = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({ start: true, end: false })
   const [top, setTop] = useState(0)
+  const [outside, setOutside] = useState(OUTER_OFFSET)
   const bleed = arrows ? bleedTop : 0
 
   const readEdges = useCallback(() => {
@@ -145,6 +150,11 @@ export function SideScroller({
     const place = () => {
       const rect = frame.getBoundingClientRect()
       setTop(arrowTop(rect.top + bleed, rect.height - bleed, window.innerHeight) + bleed)
+      const page = (frame.closest('[data-frame]') ?? document.documentElement).getBoundingClientRect()
+      // 화면 캔버스는 장면을 줄여 그린다. 줄이기 전의 폭으로 되돌려 잰다.
+      const scale = rect.width / frame.offsetWidth
+      const room = Math.min(rect.left - page.left, page.right - rect.right) / scale - inset
+      setOutside(room >= OUTER_OFFSET ? OUTER_OFFSET : EDGE_OFFSET)
       readEdges()
     }
     place()
@@ -157,7 +167,7 @@ export function SideScroller({
       window.removeEventListener('scroll', place)
       window.removeEventListener('resize', place)
     }
-  }, [readEdges, bleed])
+  }, [readEdges, bleed, inset])
 
   function step(direction: -1 | 1): void {
     const track = trackRef.current
@@ -179,8 +189,8 @@ export function SideScroller({
       </div>
       {arrows ? (
         <>
-          <Arrow icon={ChevronLeft} label={labels.prev} side="left" inset={inset} top={top} disabled={edges.start} onClick={() => step(-1)} />
-          <Arrow icon={ChevronRight} label={labels.next} side="right" inset={inset} top={top} disabled={edges.end} onClick={() => step(1)} />
+          <Arrow icon={ChevronLeft} label={labels.prev} side="left" offset={outside + inset} top={top} disabled={edges.start} onClick={() => step(-1)} />
+          <Arrow icon={ChevronRight} label={labels.next} side="right" offset={outside + inset} top={top} disabled={edges.end} onClick={() => step(1)} />
         </>
       ) : null}
     </div>

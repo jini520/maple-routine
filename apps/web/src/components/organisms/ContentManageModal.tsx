@@ -29,6 +29,7 @@ import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import { useId, useState, type ReactNode } from 'react'
 
 import { useNowMs } from '../../lib/use-now'
+import { BottomDock } from '../atoms/BottomDock'
 import { Button } from '../atoms/Button'
 import { IconButton } from '../atoms/IconButton'
 import { ContentRow } from '../molecules/ContentRow'
@@ -438,14 +439,11 @@ export function ContentManagePageView({
       <section className="flex min-w-0 flex-col gap-[27px] rounded-[24px] bg-panel p-4">
         {manage.unavailable ? <CharacterUnavailableNotice /> : <ManageGroups groups={manage.groups} onToggle={manage.toggle} />}
       </section>
-      <div
-        data-bottom-dock="save"
-        className="fixed inset-x-0 bottom-0 z-20 flex flex-col bg-bg pt-3 pr-[calc(1rem+var(--scrollbar-gap))] pb-4 pl-4 shadow-[0_-6px_16px_rgba(0,0,0,0.08)]"
-      >
+      <BottomDock>
         <Button variant="primary" disabled={!manage.dirty} busy={manage.saving} onClick={() => void manage.save()} className="h-[52px] w-full">
           저장
         </Button>
-      </div>
+      </BottomDock>
     </div>
   )
 }

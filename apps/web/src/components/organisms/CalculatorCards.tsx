@@ -12,6 +12,7 @@ import { useState } from 'react'
 
 import { useFrame } from '../../frame/use-frame'
 import { usePopoverAnchor } from '../../lib/use-popover-anchor'
+import { BottomDock } from '../atoms/BottomDock'
 import { CropImage } from '../atoms/CropImage'
 import { DonutRing } from '../atoms/DonutRing'
 import { AnchoredPopover } from '../molecules/AnchoredPopover'
@@ -332,8 +333,7 @@ function BossCardMenu({ canReset, onImport, onReset }: { readonly canReset: bool
 
 /**
  * 좁은 폭 계산기의 바닥 고정 영역. 앱처럼 화면 아래에 붙어 구르지 않는다. 고른 캐릭터의 얼굴 · `{이름} 주간 수입` · 합계 줄과 높이 52 의
- * `결과 저장` 이다. 높이 134 는 `globals.css` 의 `[data-bottom-dock]` 규칙(문서 끝 여백 · 가방 단추 올림)과 같아야 한다. 다르면 footer
- * 끝이 가려지거나 가방 단추가 영역에 겹친다.
+ * `결과 저장` 이다.
  *
  * @example <CalculatorSaveBar character={{ name, imageUrl }} total={board.selectedTotal} onSave={save} />
  */
@@ -348,10 +348,7 @@ export function CalculatorSaveBar({
   readonly onSave: () => void
 }) {
   return (
-    <div
-      data-bottom-dock
-      className="fixed inset-x-0 bottom-0 z-20 flex h-[134px] flex-col gap-2.5 bg-bg pt-3 pr-[calc(1rem+var(--scrollbar-gap))] pb-4 pl-4 shadow-[0_-6px_16px_rgba(0,0,0,0.08)]"
-    >
+    <BottomDock className="h-[134px] gap-2.5 bg-bg">
       <CharacterTotalLine character={character} total={total} className="px-1 py-2" />
       <button
         type="button"
@@ -360,7 +357,7 @@ export function CalculatorSaveBar({
       >
         결과 저장
       </button>
-    </div>
+    </BottomDock>
   )
 }
 

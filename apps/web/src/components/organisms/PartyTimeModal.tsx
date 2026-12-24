@@ -8,6 +8,7 @@ import type { Party } from '@maple-routine/core/types/party'
 import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
 import { useId } from 'react'
 
+import { useFrame } from '../../frame/use-frame'
 import { useNowMs } from '../../lib/use-now'
 import { IconButton } from '../atoms/IconButton'
 import { PartyTimeRow } from '../molecules/PartyTimeRow'
@@ -15,6 +16,9 @@ import { PeriodStepper } from '../molecules/PeriodStepper'
 import type { AppointmentCharacter } from './AppointmentBossList'
 import type { AppointmentModalParty } from './AppointmentModal'
 import { ModalFrame } from './ModalFrame'
+import { PageTitleRow } from './PageTitleRow'
+
+const TITLE = '파티 시간 정하기'
 
 /** 이번 주를 다시 세는 간격 */
 const NOW_TICK_MS = 60_000
@@ -24,6 +28,8 @@ const NOW_TICK_MS = 60_000
  * 파티의 시간 정하기 창을 연다. 지난 주의 시간은 고칠 수 없어 이번 주보다 앞으로는 가지 않는다.
  *
  * 보는 주는 부르는 쪽이 든다. 시간 정하기 창을 여는 동안 이 창이 내려가도 돌아왔을 때 보던 주다.
+ *
+ * 좁은 폭에서는 창이 아니라 본문 자리에 서는 페이지다. 본문을 숨기고 방문 기록을 더하는 것은 배선이 한다.
  *
  * @example <PartyTimeModal parties={parties} stored={stored} characters={characters} weekStart={week} onChangeWeek={setWeek} onSelect={openTime} onClose={close} />
  */
@@ -47,6 +53,7 @@ export function PartyTimeModal({
   readonly onClose: () => void
 }) {
   const titleId = useId()
+  const page = useFrame() === 'phone'
   const now = new Date(useNowMs(NOW_TICK_MS))
   const todayKey = getCurrentKstDateKey(now)
   // 열어 둔 채 목요일을 넘기면 보던 주가 지난 주가 된다. 그때도 이번 주로 옮긴다.
@@ -54,38 +61,50 @@ export function PartyTimeModal({
   const periodLabel = formatBossProfitPeriodLabel('weekly', weekStart, now)
   const nameOf = (ocid: string) => characters.get(ocid)?.name ?? ''
 
+  const stepper = (
+    <div className="flex justify-center">
+      <PeriodStepper
+        size="sm"
+        primary={periodLabel.primary}
+        secondary={periodLabel.secondary}
+        prev={{
+          label: '이전 주',
+          disabled: weekStart <= resetWeekStartOf(todayKey),
+          onClick: () => onChangeWeek(shiftDateKey(weekStart, -7)),
+        }}
+        next={{ label: '다음 주', onClick: () => onChangeWeek(shiftDateKey(weekStart, 7)) }}
+      />
+    </div>
+  )
+  const rows = partyRowsInWeek(parties, stored, weekStart, nameOf).map(({ party, occurrence }) => (
+    <PartyTimeRow
+      key={party.id}
+      party={party}
+      characterNames={partyCharacterNames(party, nameOf)}
+      occurrence={occurrence}
+      onClick={() => onSelect({ party, occurrence, weekStart })}
+    />
+  ))
+
+  if (page) {
+    return (
+      <div className="flex flex-col gap-4 px-4">
+        <PageTitleRow title={TITLE} faq={null} onBack={onClose} />
+        {stepper}
+        <div className="flex flex-col gap-1.5">{rows}</div>
+      </div>
+    )
+  }
   return (
     <ModalFrame width={480} labelledBy={titleId} onClose={onClose} className="h-[558px] gap-4 rounded-[28px] p-[22px]">
       <div className="flex items-center gap-[5px]">
         <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text">
-          파티 시간 정하기
+          {TITLE}
         </h2>
         <IconButton label="닫기" icon="x" onClick={onClose} />
       </div>
-      <div className="flex justify-center">
-        <PeriodStepper
-          size="sm"
-          primary={periodLabel.primary}
-          secondary={periodLabel.secondary}
-          prev={{
-            label: '이전 주',
-            disabled: weekStart <= resetWeekStartOf(todayKey),
-            onClick: () => onChangeWeek(shiftDateKey(weekStart, -7)),
-          }}
-          next={{ label: '다음 주', onClick: () => onChangeWeek(shiftDateKey(weekStart, 7)) }}
-        />
-      </div>
-      <div className="-mx-[22px] flex min-h-0 flex-col gap-1.5 overflow-y-auto px-[22px]">
-        {partyRowsInWeek(parties, stored, weekStart, nameOf).map(({ party, occurrence }) => (
-          <PartyTimeRow
-            key={party.id}
-            party={party}
-            characterNames={partyCharacterNames(party, nameOf)}
-            occurrence={occurrence}
-            onClick={() => onSelect({ party, occurrence, weekStart })}
-          />
-        ))}
-      </div>
+      {stepper}
+      <div className="-mx-[22px] flex min-h-0 flex-col gap-1.5 overflow-y-auto px-[22px]">{rows}</div>
     </ModalFrame>
   )
 }

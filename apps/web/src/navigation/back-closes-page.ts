@@ -1,16 +1,26 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
-/** 뒤로 가기로 닫을 페이지가 더한 방문 기록 칸의 표시 */
+/** 뒤로 가기로 닫을 페이지가 더한 방문 기록 칸의 표시. 값은 겹쳐 연 페이지 가운데 몇 번째 것인지다 */
 const MARK = 'mapleClosablePage'
 
 /** 걷는 뒤로 가기가 끝나기를 기다리는 일. `null` 이 아니면 걷는 중 */
 let pending: (() => void)[] | null = null
 
+/** 지금 칸까지 겹쳐 연 페이지 수. 페이지를 열기 전의 칸은 0 */
+function pageEntryCount(): number {
+  return Number((window.history.state as Record<string, unknown> | null)?.[MARK] ?? 0)
+}
+
 function onPageEntry(): boolean {
-  return (window.history.state as Record<string, unknown> | null)?.[MARK] === true
+  return pageEntryCount() > 0
+}
+
+function addPageEntry(): void {
+  // Next 의 라우터 상태를 그대로 옮겨 적는다. 없으면 이 칸으로 돌아올 때 Next 가 페이지를 새로 읽는다.
+  window.history.pushState({ ...(window.history.state as object | null), [MARK]: pageEntryCount() + 1 }, '')
 }
 
 /**
@@ -41,13 +51,56 @@ export function useBackClosesPage(enabled: boolean, onBack: () => void): void {
  * 닫고 페이지에 남았을 때 다음 뒤로 가기가 다시 페이지를 닫는다.
  */
 export function restorePageEntry(): void {
-  // Next 의 라우터 상태를 그대로 옮겨 적는다. 없으면 이 칸으로 돌아올 때 Next 가 페이지를 새로 읽는다.
-  if (!onPageEntry()) window.history.pushState({ ...(window.history.state as object | null), [MARK]: true }, '')
+  if (!onPageEntry()) addPageEntry()
+}
+
+/**
+ * 좁은 폭에서 겹쳐 연 페이지들을 휴대폰의 뒤로 가기로 하나씩 닫게 하는 훅. 연 페이지마다 방문 기록을 하나씩 두고, 수가 줄면 그만큼 걷는다.
+ * 그래서 닫는 쪽은 연 것만 비우면 된다. 뒤로 가기로 칸을 떠나면 남은 페이지 수를 `onBack` 에 넘긴다.
+ *
+ * 뒤로 가기에 닫힌 뒤 칸을 다시 더하지 않는다. 누르지 않고 더한 칸은 Chrome 이 건너뛰어, 다음 뒤로 가기가 사이트의 앞 페이지로 나간다.
+ *
+ * @param count 지금 겹쳐 연 페이지 수
+ * @example useBackClosesPages(listOpen ? (detailOpen ? 2 : 1) : 0, (left) => closeDownTo(left))
+ */
+export function useBackClosesPages(count: number, onBack: (left: number) => void): void {
+  const held = useRef(0)
+
+  useEffect(() => {
+    // 연 적이 없으면 건드리지 않는다. 페이지를 연 채 링크로 떠났다가 뒤로 온 칸이면, 걷는 것이 저절로 한 번 더 뒤로 간다.
+    if (count === 0 && held.current === 0) return
+    held.current = count
+    matchPageEntries(count)
+  }, [count])
+
+  useEffect(() => {
+    if (count === 0) return
+    const onPop = () => {
+      const left = pageEntryCount()
+      if (pending === null && left < count) onBack(left)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [count, onBack])
+}
+
+/** 방문 기록 칸을 `count` 에 맞춰 더하거나 걷는 함수. 걷는 중이면 걷은 뒤에 맞춘다 */
+function matchPageEntries(count: number): void {
+  if (pending !== null) {
+    pending.push(() => matchPageEntries(count))
+    return
+  }
+  const extra = pageEntryCount() - count
+  if (extra > 0) goBackPageEntries(extra)
+  for (let missing = -extra; missing > 0; missing -= 1) addPageEntry()
 }
 
 /** 페이지를 닫을 때 더한 방문 기록 칸을 걷는 함수. 그 칸에 있지 않으면 아무것도 하지 않는다 */
 export function releasePageEntry(): void {
-  if (pending !== null || !onPageEntry()) return
+  if (pending === null && onPageEntry()) goBackPageEntries(1)
+}
+
+function goBackPageEntries(entries: number): void {
   const waiting: (() => void)[] = []
   pending = waiting
   window.addEventListener(
@@ -58,7 +111,7 @@ export function releasePageEntry(): void {
     },
     { once: true },
   )
-  window.history.back()
+  window.history.go(-entries)
 }
 
 /**

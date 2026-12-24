@@ -63,7 +63,7 @@ export function WeekdayTile({
   const isPast = (one: number) => weekStart !== undefined && todayKey !== undefined && dateInWeek(weekStart, one) < todayKey
 
   return (
-    <div className="flex h-[105px] min-w-0 flex-1 flex-col justify-between rounded-[12px] bg-field px-2.5 pt-2 pb-2.5">
+    <div className="flex h-[105px] min-w-0 flex-1 flex-col justify-between phone:flex-none rounded-[12px] bg-field px-2.5 pt-2 pb-2.5">
       <div className="flex items-center gap-2">
         <IconBadge icon={weekStart === undefined ? Repeat : Calendar} tone="accent" size={32} />
         <span className="flex flex-col">

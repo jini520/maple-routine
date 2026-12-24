@@ -3,7 +3,9 @@
 import type { TimelineDay } from '@maple-routine/core/features/party-appointments/timeline'
 import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
 import type { PartyAppointmentOccurrence } from '@maple-routine/core/types/party-appointment'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 
+import { useFrame } from '../../frame/use-frame'
 import { SideScroller } from '../molecules/SideScroller'
 import type { AppointmentCharacter } from './AppointmentBossList'
 import { OccurrenceCard } from './OccurrenceCard'
@@ -14,6 +16,8 @@ const LANE_WIDTH = 304
 const LANE_GAP = 8
 /** 화살표 한 번에 넘기는 폭. 열 하나와 사이 */
 export const LANE_STEP = LANE_WIDTH + LANE_GAP
+/** 좁은 폭에서 오늘 열로 열 때 앞 열이 보이는 폭. 앱과 같다 */
+const LEFT_PEEK = 20
 
 function percent(fraction: number): string {
   return `${fraction * 100}%`
@@ -71,8 +75,8 @@ function Lane({
   return (
     <section
       aria-label={`${WEEKDAY_LABELS[date.getUTCDay()]}요일`}
-      className={`flex shrink-0 flex-col gap-2 rounded-[20px] px-1.5 py-[11px] ${today ? 'bg-accent-soft' : 'bg-panel'}`}
-      style={{ width: LANE_WIDTH }}
+      // 좁은 폭의 열은 앱과 같은 292 이고, 화면이 328 보다 좁으면 오늘 열이 잘리지 않게 줄인다.
+      className={`flex w-[304px] shrink-0 flex-col gap-2 rounded-[20px] px-1.5 py-[11px] phone:w-[min(292px,calc(100vw-36px))] ${today ? 'bg-accent-soft' : 'bg-panel'}`}
     >
       <div className="flex items-center gap-[5px] px-1.5">
         <span className={`text-base font-bold ${today ? 'text-accent-ink' : 'text-text'}`}>{WEEKDAY_LABELS[date.getUTCDay()]}</span>
@@ -101,11 +105,30 @@ function Lane({
   )
 }
 
+/** 좁은 폭의 보드 띠. 화살표 없이 손으로 넘기고 열이 화면 끝까지 이어진다. `startKey` 가 바뀔 때만 처음 자리로 넘긴다 */
+function SwipeTrack({ todayIndex, startKey, children }: { readonly todayIndex: number; readonly startKey?: string; readonly children: ReactNode }) {
+  const trackRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const track = trackRef.current
+    const lane = track?.firstElementChild
+    if (track === null || !(lane instanceof HTMLElement)) return
+    track.scrollLeft = todayIndex <= 0 ? 0 : todayIndex * (lane.offsetWidth + LANE_GAP) - LEFT_PEEK
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startKey])
+  return (
+    <div ref={trackRef} className="-mx-4 flex items-start gap-2 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {children}
+    </div>
+  )
+}
+
 /**
  * 파티 스케줄의 보드 보기. 앱의 `AppointmentBoard` 와 같은 요일 일곱 열(목 → 수)이고, 넓은 화면이라 열이 넷 가까이 보인다.
  *
  * 넘기기는 판 바깥 양옆의 화살표가 한 열씩 하고, 트랙패드로 가로로 밀어도 넘어간다. 스크롤 막대는 숨긴다. 이번 주면 오늘 열이 왼쪽 끝에서
  * 열리고, 다른 주는 목요일부터다. 더 갈 수 없는 쪽 화살표는 흐리게 막힌다.
+ *
+ * 좁은 폭은 화살표 없이 손으로 넘긴다. 왼쪽에 열이 더 있는 것이 보이게 오늘 열 앞의 열을 조금 남기고 연다.
  *
  * @example <AppointmentBoard days={timeline} todayKey={todayKey} nowMs={nowMs} characters={characters} onPressOccurrence={open} />
  */
@@ -124,7 +147,26 @@ export function AppointmentBoard({
   readonly characters: ReadonlyMap<string, AppointmentCharacter>
   readonly onPressOccurrence: (occurrence: PartyAppointmentOccurrence) => void
 }) {
+  const phone = useFrame() === 'phone'
+  const lanes = days.map((day) => (
+    <Lane
+      key={day.dateKey}
+      day={day}
+      today={day.dateKey === todayKey}
+      todayKey={todayKey}
+      nowMs={nowMs}
+      characters={characters}
+      onPressOccurrence={onPressOccurrence}
+    />
+  ))
   // 주를 옮기면 그 주의 처음 자리(오늘 열 또는 목요일)에서 연다. 같은 주에서 1분마다 다시 그릴 때는 넘긴 자리를 둔다.
+  if (phone) {
+    return (
+      <SwipeTrack todayIndex={days.findIndex((day) => day.dateKey === todayKey)} startKey={days[0]?.dateKey}>
+        {lanes}
+      </SwipeTrack>
+    )
+  }
   return (
     <SideScroller
       labels={{ prev: '앞 날', next: '뒤 날' }}
@@ -133,17 +175,7 @@ export function AppointmentBoard({
       startKey={days[0]?.dateKey}
       className="flex items-start gap-2"
     >
-      {days.map((day) => (
-        <Lane
-          key={day.dateKey}
-          day={day}
-          today={day.dateKey === todayKey}
-          todayKey={todayKey}
-          nowMs={nowMs}
-          characters={characters}
-          onPressOccurrence={onPressOccurrence}
-        />
-      ))}
+      {lanes}
     </SideScroller>
   )
 }

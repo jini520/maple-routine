@@ -9,6 +9,7 @@ import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appoi
 import { Check } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 
+import { BottomDock } from '../atoms/BottomDock'
 import { Button } from '../atoms/Button'
 import { CropImage } from '../atoms/CropImage'
 import { DifficultyBadge } from '../atoms/DifficultyBadge'
@@ -39,12 +40,15 @@ function Tile({
   selected,
   locked,
   registered,
+  fifth,
   onClick,
 }: {
   readonly tile: PickerTile
   readonly selected: boolean
   readonly locked: boolean
   readonly registered: boolean
+  /** 한 줄에 다섯을 놓는 폭 */
+  readonly fifth: boolean
   readonly onClick: () => void
 }) {
   const portrait = bossPortraitAssetIdOf(tile.bossKey)
@@ -56,7 +60,7 @@ function Tile({
       aria-label={registered ? `${name}, 등록됨` : name}
       disabled={locked}
       onClick={onClick}
-      className="group flex w-[88px] flex-col items-center gap-[5px] rounded-[14px] pt-1.5 pb-2.5 disabled:opacity-35"
+      className={`group flex flex-col items-center gap-[5px] rounded-[14px] pt-1.5 pb-2.5 disabled:opacity-35 ${fifth ? 'w-1/5' : 'w-[88px]'}`}
     >
       <span className="relative size-12">
         <CropImage
@@ -84,7 +88,7 @@ function Tile({
 
 /**
  * 보스 고르기의 본문. 앱의 `BossPickerBody` 와 같다. 첫 줄은 캐릭터 자리와 `모든 보스` 토글, 그 아래 묶음마다 `field` 카드에 타일을
- * 놓는다. 고른 타일은 다시 누르면 빠진다.
+ * 놓는다. 고른 타일은 다시 누르면 빠진다. 좁은 폭의 페이지(`page`)는 앱처럼 한 줄에 다섯이다.
  *
  * @example <BossPickerBody character={<PickerCharacterSelect … />} groups={groups} isSelected={…} isRegistered={…} onPressTile={…} />
  * @example <BossPickerBody character={<CharacterPill … />} groups={groups} isSelected={…} isLocked={…} onPressTile={…} />
@@ -95,6 +99,7 @@ export function BossPickerBody({
   isSelected,
   isLocked = () => false,
   isRegistered = () => false,
+  page = false,
   onPressTile,
 }: {
   /** 첫 줄 왼쪽. 파티 스케줄은 캐릭터 드롭다운이다 */
@@ -105,6 +110,8 @@ export function BossPickerBody({
   readonly isLocked?: (tile: PickerTile) => boolean
   /** 초상 위에 `등록됨` 을 붙일 타일. 알리기만 하고 고르기는 막지 않는다 */
   readonly isRegistered?: (tile: PickerTile) => boolean
+  /** 창이 아니라 좁은 폭의 페이지에 선다 */
+  readonly page?: boolean
   readonly onPressTile: (tile: PickerTile) => void
 }) {
   const [showAll, setShowAll] = useState(false)
@@ -136,6 +143,7 @@ export function BossPickerBody({
                   selected={isSelected(tile)}
                   locked={isLocked(tile)}
                   registered={isRegistered(tile)}
+                  fifth={page}
                   onClick={() => onPressTile(tile)}
                 />
               ))}
@@ -175,6 +183,7 @@ const NO_CHARACTERS: ReadonlyMap<string, AppointmentCharacter> = new Map()
 /**
  * 보스 고르기 바닥의 선택 줄. 앱의 `BossPickerTray` 와 같다. 고른 보스를 캐릭터 묶음으로 보이고, 초상을 누르면 난이도 변경 · 제거 캡슐이
  * 뜬다. 맨 아래가 `n개 추가` 다. 캐릭터가 하나뿐인 계산기는 묶음 없이(`grouped` 를 끄고) 초상만 늘어놓고 배지 · 버튼 글자를 바꿔 준다.
+ * 좁은 폭의 페이지(`page`)에서는 화면 아래에 붙는다.
  *
  * @example <BossPickerTray picked={picked} characters={characters} onChange={setPicked} onConfirm={confirm} />
  * @example <BossPickerTray picked={trayPicked} grouped={false} countLabel="3 / 12" confirmLabel="적용" onChange={change} onConfirm={apply} />
@@ -185,6 +194,7 @@ export function BossPickerTray({
   grouped = true,
   countLabel = `${picked.length}개 선택됨`,
   confirmLabel = `${picked.length}개 추가`,
+  page = false,
   onChange,
   onConfirm,
 }: {
@@ -194,6 +204,8 @@ export function BossPickerTray({
   readonly grouped?: boolean
   readonly countLabel?: string
   readonly confirmLabel?: string
+  /** 창이 아니라 좁은 폭의 페이지에 선다 */
+  readonly page?: boolean
   readonly onChange: (picked: PartyAppointmentBoss[]) => void
   readonly onConfirm: () => void
 }) {
@@ -208,8 +220,8 @@ export function BossPickerTray({
       rect: anchor.getBoundingClientRect(),
     })
 
-  return (
-    <div className="flex shrink-0 flex-col gap-2.5 bg-panel px-[22px] pt-[13px] pb-[22px] shadow-[0_-6px_16px_rgba(0,0,0,0.08)]">
+  const content = (
+    <>
       <div className="flex items-center">
         <span className="rounded-full bg-accent-soft px-2 py-[3px] text-chip-sm font-bold text-accent-ink tabular-nums">{countLabel}</span>
         <span className="flex-1" />
@@ -241,7 +253,7 @@ export function BossPickerTray({
           ))}
         </div>
       )}
-      <Button variant="primary" disabled={picked.length === 0} onClick={onConfirm} className="w-full">
+      <Button variant="primary" disabled={picked.length === 0} onClick={onConfirm} className={page ? 'h-[52px] w-full' : 'w-full'}>
         {confirmLabel}
       </Button>
       {editing === null || editingBoss === undefined ? null : (
@@ -261,6 +273,10 @@ export function BossPickerTray({
           onClose={() => setEditing(null)}
         />
       )}
-    </div>
+    </>
+  )
+  if (page) return <BottomDock className="gap-2.5 bg-panel">{content}</BottomDock>
+  return (
+    <div className="flex shrink-0 flex-col gap-2.5 bg-panel px-[22px] pt-[13px] pb-[22px] shadow-[0_-6px_16px_rgba(0,0,0,0.08)]">{content}</div>
   )
 }
