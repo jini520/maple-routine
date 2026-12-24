@@ -137,6 +137,15 @@ describe('다음 파티 스케줄 타일', () => {
     expect(줄의_타일(view, 8)).toEqual(['next-party-schedule'])
   })
 
+  // 정할 일이 있는 위젯이 맨 아래로 가면 그 일이 보이지 않는다.
+  it('회차가 없어도 이번 주 시간 미정인 파티가 있으면 제자리에 남는다', async () => {
+    const 파티 = { id: 'limbo', bosses: [{ bossKey: 'limbo', difficulty: 'hard' as const, ocid: 'a' }], leadMinutes: null }
+    const view = await 격자({ ...빈_뷰모델, undecidedParties: [{ party: 파티, characterNames: '낟낟', weekStart: '2099-01-01' }] })
+
+    expect(줄의_타일(view, 4)).toEqual(['next-party-schedule'])
+    expect(줄의_타일(view, 5)).toEqual(['shared-contents'])
+  })
+
   it('회차가 있으면 초기화까지 아래 줄에 서고 그 아래가 한 줄 내려간다', async () => {
     const view = await 격자({ ...빈_뷰모델, nextParty: [회차] })
 
