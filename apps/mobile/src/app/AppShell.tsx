@@ -320,6 +320,16 @@ function LockedUpdatePrompt(): React.JSX.Element | null {
   return <UpdatePromptModal state={{ ...state, justUpdated: false }} actions={state} onOpenReleaseNotes={() => {}} />
 }
 
+/**
+ * 기다리는 동안 셸 위에 덮는 대기실. 셸이 아니라 이 층이 스토어를 구독한다. 앞 기기 수가 몇 초마다 바뀌어, 셸이 구독하면 그때마다
+ * 아래 앱 전체가 다시 그려진다.
+ */
+function WaitingRoomLayer(): React.JSX.Element | null {
+  const room = useWaitingRoomStore()
+  if (!room.waiting) return null
+  return <WaitingRoomLock ahead={room.ahead} etaSeconds={room.etaSeconds} />
+}
+
 /** 백그라운드에서 돌아올 때 서버 값이 바뀌었는지 묻는다. 잠겨 있으면 아무것도 안 한다. */
 function refreshOnReturn(): void {
   void refreshGameData()
@@ -365,7 +375,6 @@ export function AppShell(): React.JSX.Element {
   const holdingSplash = useLiveUpdateStore((state) => state.holdingSplash)
   const maintenanceLocked = useServerMaintenanceStore((state) => state.locked)
   const maintenanceUntil = useServerMaintenanceStore(shownMaintenanceUntil)
-  const waitingRoom = useWaitingRoomStore()
 
   // 서버가 점검 중인지 켜자마자 묻고 주기로 다시 묻는다. 부팅은 이 답을 기다리지 않는다. 기다리면 느린 망에서 모든 부팅이 늦어진다.
   useEffect(() => watchServerMaintenance(), [])
@@ -429,9 +438,7 @@ export function AppShell(): React.JSX.Element {
         </>
       )}
       {/* 셸의 잠금 화면들 위에 덮는다. 업데이트 모달은 RN `Modal` 이라 이것보다 위에 그려진다. */}
-      {!maintenanceLocked && waitingRoom.waiting && (
-        <WaitingRoomLock ahead={waitingRoom.ahead} etaSeconds={waitingRoom.etaSeconds} />
-      )}
+      {!maintenanceLocked && <WaitingRoomLayer />}
       {/* 스플래시의 두 번째 겹. **형제 중 마지막이라 맨 위에 그려진다.** 이 층이 그려졌다는
           사실이 네이티브 스플래시를 내리는 신호라, 순서가 뒤집히면 그 사이가 빈다. */}
       <BootSplash holding={holdingSplash || convertingWithoutLock(gameData, conversion, maintenanceLocked)} />

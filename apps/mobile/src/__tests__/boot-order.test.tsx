@@ -162,11 +162,15 @@ jest.mock('@maple-routine/core/native/splash-screen', () => ({
 
 // 내비게이터는 이 파일의 관심사가 아니다(자기 테스트가 따로 있다). 진짜로 띄우면 순서 관측에
 // react-navigation 의 마운트 이펙트가 섞인다.
+const mockNavigationRenders = { count: 0 }
 jest.mock('../navigation/AppNavigation', () => {
   const { Text } = jest.requireActual('react-native') as typeof import('react-native')
   return {
     __esModule: true,
-    AppNavigation: () => <Text>navigation</Text>,
+    AppNavigation: () => {
+      mockNavigationRenders.count += 1
+      return <Text>navigation</Text>
+    },
   }
 })
 
@@ -208,14 +212,16 @@ jest.mock('@maple-routine/core/features/server-maintenance/store', () => ({
   },
 }))
 
-// 서버 대기실은 자기 테스트가 따로 있다. 여기서는 기다리는지만 바꿔 끼우고, 돌아올 때 부르는지 본다.
-const mockWaitingRoom: { waiting: boolean; ahead: number; etaSeconds: number } = { waiting: false, ahead: 12, etaSeconds: 20 }
+// 서버 대기실은 자기 테스트가 따로 있다. 여기서는 묻지 않는 진짜 스토어에 상태만 넣고, 돌아올 때 부르는지 본다.
 const mockReturnToWaitingRoom = jest.fn()
-jest.mock('@maple-routine/core/features/server-waiting-room/store', () => ({
-  __esModule: true,
-  useWaitingRoomStore: () => mockWaitingRoom,
-  returnToWaitingRoom: (awayMs: number) => mockReturnToWaitingRoom(awayMs),
-}))
+jest.mock('@maple-routine/core/features/server-waiting-room/store', () => {
+  const { create } = jest.requireActual('zustand') as typeof import('zustand')
+  return {
+    __esModule: true,
+    useWaitingRoomStore: create(() => ({ waiting: false })),
+    returnToWaitingRoom: (awayMs: number) => mockReturnToWaitingRoom(awayMs),
+  }
+})
 
 // 처음 동기화 잠금은 자기 테스트가 따로 있다. 여기서는 잠겼는지만 바꿔 끼운다.
 const mockFirstSync = { phase: 'idle', step: 'pull', pulled: null, sent: 0, total: null, retryAt: null, dismissed: false }
@@ -227,6 +233,7 @@ jest.mock('@maple-routine/core/features/server-sync/first-sync-lock', () => ({
   restoreFirstSyncLock: () => mockRestoreFirstSync(),
 }))
 
+import { useWaitingRoomStore } from '@maple-routine/core/features/server-waiting-room/store'
 import { AppShell } from '../app/AppShell'
 import { BOOT_SPLASH_HOLD_MS } from '../app/BootSplash'
 import { renderOverlay } from '../components/__tests__/render-atom'
@@ -242,7 +249,7 @@ describe('① 셸이 무엇을 언제 하는가', () => {
     mockGameData.progress = NO_PROGRESS
     mockConversion.phase = 'done'
     mockMaintenance.locked = false
-    mockWaitingRoom.waiting = false
+    useWaitingRoomStore.setState({ waiting: false }, true)
     mockReturnToWaitingRoom.mockClear()
     mockFirstSync.phase = 'idle'
     mockRestoreFirstSync.mockClear()
@@ -459,7 +466,7 @@ describe('① 셸이 무엇을 언제 하는가', () => {
   // 차례가 오면 쓰던 화면과 적던 입력이 그대로 있어야 한다. 아래 화면의 요청은 대기실 뒤에서 멈춘다.
   // 게임 데이터 · 처음 동기화 잠금이 기다리는 요청도 대기실 뒤에서 멈춰 있어, 그 위에 서서 까닭을 보인다.
   it('기다리게 하면 앱을 내리지 않고 그 위에 대기실을 덮고, 잠금 화면들 위에도 선다', async () => {
-    mockWaitingRoom.waiting = true
+    useWaitingRoomStore.setState({ waiting: true, ahead: 12, etaSeconds: 20 }, true)
     const open = await renderOverlay(<AppShell />)
     await act(async () => {})
     expect([open.queryByTestId('waiting-room-lock') !== null, open.queryByText('navigation') !== null]).toEqual([true, true])
@@ -475,9 +482,21 @@ describe('① 셸이 무엇을 언제 하는가', () => {
     expect(['first-sync-lock', 'waiting-room-lock'].map((id) => firstSync.queryByTestId(id) !== null)).toEqual([true, true])
   })
 
+  // 기다리는 동안 앞 기기 수는 몇 초마다 바뀐다. 셸이 그 수를 구독하면 바뀔 때마다 아래 앱 전체가 다시 그려진다.
+  it('기다리는 동안 앞 기기 수가 바뀌면 대기실만 다시 그리고 아래 화면은 다시 그리지 않는다', async () => {
+    useWaitingRoomStore.setState({ waiting: true, ahead: 12, etaSeconds: 20 }, true)
+    const view = await renderOverlay(<AppShell />)
+    await act(async () => {})
+    const before = mockNavigationRenders.count
+
+    await act(async () => useWaitingRoomStore.setState({ waiting: true, ahead: 9, etaSeconds: 10 }, true))
+
+    expect([view.queryByText('9') !== null, mockNavigationRenders.count - before]).toEqual([true, 0])
+  })
+
   // 점검 중에는 대기실이 묻는 경로도 503 이다. 점검 잠금이 앱을 막는다.
   it('점검 중이면 대기실을 그리지 않는다', async () => {
-    mockWaitingRoom.waiting = true
+    useWaitingRoomStore.setState({ waiting: true, ahead: 12, etaSeconds: 20 }, true)
     mockMaintenance.locked = true
     const view = await renderOverlay(<AppShell />)
 
@@ -486,7 +505,7 @@ describe('① 셸이 무엇을 언제 하는가', () => {
 
   // 대기실이 안 풀리는 결함도 OTA 로 고칠 수 있어야 한다.
   it('대기실 위에도 업데이트 모달이 선다', async () => {
-    mockWaitingRoom.waiting = true
+    useWaitingRoomStore.setState({ waiting: true, ahead: 12, etaSeconds: 20 }, true)
     mockLiveUpdate.status = 'ready-to-apply'
     mockGameData.phase = 'downloading'
     const view = await renderOverlay(<AppShell />)

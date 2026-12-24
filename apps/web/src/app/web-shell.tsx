@@ -148,7 +148,6 @@ function ShellLayers(props: ShellLayersProps) {
   const conversion = useDeviceConversionStatus()
   const maintenanceLocked = useServerMaintenanceStore((state) => state.locked)
   const maintenanceUntil = useServerMaintenanceStore(shownMaintenanceUntil)
-  const waitingRoom = useWaitingRoomStore()
 
   // 서버가 점검 중인지 켜자마자 묻고 주기로 다시 묻는다. 페이지는 이 답을 기다리지 않는다.
   useEffect(() => watchServerMaintenance(), [])
@@ -165,12 +164,20 @@ function ShellLayers(props: ShellLayersProps) {
         <GameDataFailedLock onRetry={() => void retryGameData()} />
       ) : null}
       {/* 창은 그리는 차례대로 위에 선다. 로그인 층과 잠금 창 위에 덮는다. */}
-      {!maintenanceLocked && waitingRoom.waiting ? (
-        <WaitingRoomLock ahead={waitingRoom.ahead} etaSeconds={waitingRoom.etaSeconds} />
-      ) : null}
+      {maintenanceLocked ? null : <WaitingRoomLayer />}
       <ToastStack />
     </>
   )
+}
+
+/**
+ * 기다리는 동안 셸 위에 덮는 대기실. 셸이 아니라 이 층이 스토어를 구독한다. 앞 기기 수가 몇 초마다 바뀌어, 셸이 구독하면 그때마다
+ * 로그인 층이 다시 그려진다.
+ */
+function WaitingRoomLayer() {
+  const room = useWaitingRoomStore()
+  if (!room.waiting) return null
+  return <WaitingRoomLock ahead={room.ahead} etaSeconds={room.etaSeconds} />
 }
 
 function returnToTab(awayMs: number): void {
