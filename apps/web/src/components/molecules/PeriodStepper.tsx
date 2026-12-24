@@ -10,9 +10,19 @@ export interface StepperAction {
 /**
  * 두 벌. `md` 는 파티 스케줄의 본문 위 줄이고, `sm` 은 보스 수입처럼 페이지 제목 줄 안에 서는 작은 스테퍼다. 제목 줄의 `panel` 판 위라
  * 버튼이 `panel` 이다.
+ *
+ * 좁은 폭의 `md` 는 앱의 크기(버튼 32 · 이름 14 · 날짜 11)다. 넓은 폭의 크기로는 `12월 3주차` 처럼 이름이 긴 주에서 양 끝 버튼이 화면 밖으로
+ * 나간다.
  */
 const SIZES = {
-  md: { button: 'h-7 w-[34px] bg-field disabled:opacity-35', icon: 16, row: 'gap-1.5', label: 'items-center gap-1.5 px-1.5', primary: 'text-base', secondary: 'text-sm' },
+  md: {
+    button: 'h-7 w-[34px] bg-field phone:w-8 disabled:opacity-35',
+    icon: 16,
+    row: 'gap-1.5 phone:max-w-full phone:gap-1',
+    label: 'items-center gap-1.5 px-1.5 phone:min-w-0 phone:px-0',
+    primary: 'text-base phone:shrink-0 phone:text-sm',
+    secondary: 'text-sm phone:min-w-0 phone:truncate phone:text-11',
+  },
   sm: { button: 'h-[30px] w-9 bg-panel disabled:opacity-30', icon: 18, row: 'gap-[3px]', label: 'items-baseline gap-1.5 px-1.5', primary: 'text-sm', secondary: 'text-xs' },
 } as const
 

@@ -410,7 +410,7 @@
 | `apps/web/src/components/organisms/NoticeModal.tsx` | 알림 창(400). 아이콘 원 · 제목 · 설명 · 주 버튼과 그 아래 글자 한 줄. 아이콘을 주지 않으면 원 없이 제목부터 선다. 가운데 맞춘 설명은 낱말 단위로 줄을 바꾼다 |
 | `apps/web/src/components/atoms/RadioMark.tsx` | 하나만 고르는 칸의 18 동그라미. 고르면 `accent` 에 체크, 아니면 흐린 테두리다. 테마 칸과 스케줄 관리 방법 칸이 쓴다 |
 | `apps/web/src/components/organisms/AddMenu.tsx` | 제목 줄 오른쪽 끝의 ＋ 와 그 아래로 펴지는 메뉴. 앱의 떠 있는 ＋ 자리다. 가계부는 이 ＋ 가 화면 밖으로 나가면 오른쪽 아래에 `SpeedDial` 을 함께 띄운다 |
-| `apps/web/src/components/molecules/PeriodStepper.tsx` | 기간 이동 줄. 앱 `PeriodStepper` 와 같은 차례(이번으로 · 이전 · 이름 · 다음 · 이번으로)이고 쓸 수 없는 쪽은 흐리다. 제목 옆에 서는 작은 크기(`sm`)는 화살표 바탕이 `panel` 이다 |
+| `apps/web/src/components/molecules/PeriodStepper.tsx` | 기간 이동 줄. 앱 `PeriodStepper` 와 같은 차례(이번으로 · 이전 · 이름 · 다음 · 이번으로)이고 쓸 수 없는 쪽은 흐리다. 제목 옆에 서는 작은 크기(`sm`)는 화살표 바탕이 `panel` 이다. 본문 위에 서는 크기(`md`)는 좁은 폭에서 앱의 크기(버튼 32 · 이름 14 · 날짜 11)로 준다 |
 | `apps/web/src/components/atoms/HologramSheen.tsx` · `AuroraText.tsx` · `molecules/ValuableDropMark.tsx` | 고가 드롭의 홀로그램 빛 · 오로라 글자 · 고가 드롭 그림 묶음. 앱 부품과 같은 `packages/tokens/aurora.ts` 의 색이다. 빛은 두 띠가 CSS 로 5초마다 흐르고 움직임 줄이기를 켜면 멈춘다 |
 | `apps/web/src/components/atoms/SegmentedRing.tsx` · `molecules/CharacterPortrait.tsx` | 처치 한도만큼 쪼갠 칸 링과 그 링을 두른 얼굴 44. 앱 `SegmentedRing` 처럼 12시에서 반시계로 찬다. 주간 보스 수입 계산기의 캐릭터 카드는 처치 대신 고른 주간 보스 수를 채우고, 읽기 글도 `고른 주간 보스 n / 12` 다 |
 | `apps/web/src/components/atoms/IconBadge.tsx` | 안내 판의 아이콘 원. lucide 아이콘과 직접 그린 아이콘(`ProfitIcon`)을 같은 크기로 담는다 |

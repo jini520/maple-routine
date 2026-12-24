@@ -87,7 +87,8 @@ export function AppointmentTimeBand({
   // 종료 휠은 시작 시부터 선다. 그 시의 시작 이하 분은 같은 시각이거나 하루 가까이 뒤라 막는다.
   const endTimeDisabled = (minutes: number): boolean => Math.floor(minutes / 60) === startHour && minutes <= startMinutes
 
-  const timeTileClass = `phone:min-w-0 phone:flex-1 ${byWeekday ? 'w-full' : 'w-40 shrink-0 mid:min-w-0 mid:flex-1'}`
+  // 좁은 폭에 `min-w-0` 을 주면 폭 320 에서 `다음 날` 이 붙은 종료 값이 타일 밖으로 나간다.
+  const timeTileClass = `phone:flex-1 ${byWeekday ? 'w-full' : 'w-40 shrink-0 mid:min-w-0 mid:flex-1'}`
   const startTile = (
     <AppointmentTile
       ref={startRef}
