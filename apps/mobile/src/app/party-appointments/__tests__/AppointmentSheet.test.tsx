@@ -491,29 +491,27 @@ describe('매주 시간 정하기', () => {
     })
   })
 
-  it('시간을 정한 파티는 정한 값으로 열리고, 시간 미정으로는 묻지 않고 그 주의 스케줄을 지운다', async () => {
+  // 한 번 정한 시간은 시간 미정으로 돌리지 않고 다시 정한다.
+  it('시간을 정한 파티는 정한 값으로 열리고, 바닥은 저장과 파티 수정뿐이다', async () => {
     mockAppointments = [decided]
     const [occurrence] = occurrencesInWeek([decided], WEEK)
-    const onClose = jest.fn()
-    const view = await 그리기({ party: { party, occurrence: occurrence!, weekStart: WEEK }, onClose })
+    const view = await 그리기({ party: { party, occurrence: occurrence!, weekStart: WEEK } })
 
     expect(view.getByText('1/4 (일)')).toBeTruthy()
     expect(view.getByText('18:00')).toBeTruthy()
-
-    await 누르기(view, '시간 미정으로')
-    expect(mockAppointments).toEqual([])
-    expect(mockParties).toEqual([party])
-    expect(onClose).toHaveBeenCalled()
+    expect(view.getByLabelText('저장')).toBeTruthy()
+    expect(view.getByLabelText('파티 수정')).toBeTruthy()
+    expect(view.queryByLabelText('시간 미정으로')).toBeNull()
   })
 
-  it('목록에서 열면 상세이고, 수정이 시간 정하기를 열고 삭제 자리가 시간 미정으로다', async () => {
+  it('목록에서 열면 상세이고, 바닥은 시간 정하기를 여는 수정 하나다', async () => {
     mockAppointments = [decided]
     const [occurrence] = occurrencesInWeek([decided], WEEK)
     const view = await 그리기({ target: { occurrence: occurrence!, weekStart: WEEK } })
 
     expect(view.getByText('매주 시간 정하기')).toBeTruthy()
     expect(view.queryByLabelText('삭제')).toBeNull()
-    expect(view.getByLabelText('시간 미정으로')).toBeTruthy()
+    expect(view.queryByLabelText('시간 미정으로')).toBeNull()
 
     await 누르기(view, '수정')
     expect(view.getByText('시간 정하기')).toBeTruthy()
@@ -541,6 +539,37 @@ describe('매주 시간 정하기', () => {
     await 누르기(view, '매주 시간 정하기')
     expect(view.getAllByText('미정')).toHaveLength(3)
     expect(막힘(view, '저장')).toBe(true)
+  })
+
+  it('시간 정하기 맨 위의 켜진 체크를 끄면 체크가 꺼진 스케줄 수정이 열리고, 저장하면 매주 반복이 된다', async () => {
+    const view = await 그리기({ party: { party, occurrence: null, weekStart: WEEK } })
+    expect(view.getByLabelText('매주 시간 정하기').props.accessibilityState).toMatchObject({ checked: true })
+
+    await 누르기(view, '매주 시간 정하기')
+    expect(view.getByText('스케줄 수정')).toBeTruthy()
+    expect(view.getByLabelText('매주 시간 정하기').props.accessibilityState).toMatchObject({ checked: false })
+    expect(view.getAllByText('미정')).toHaveLength(3)
+
+    await 누르기(view, '일요일')
+    await 누르기(view, '시작 시각 고르기')
+    await act(async () => {
+      fireEvent.press(view.getByText('확인'))
+    })
+    await 누르기(view, '저장')
+    expect(mockParties).toEqual([])
+    expect(mockAppointments).toEqual([
+      expect.objectContaining({ memo: '2번 방', schedule: expect.objectContaining({ type: 'weekly', weekday: 0 }) }),
+    ])
+  })
+
+  it('맨 위 체크를 끈 스케줄 수정에서 뒤로 가면 켜진 체크의 시간 정하기로 돌아온다', async () => {
+    const view = await 그리기({ party: { party, occurrence: null, weekStart: WEEK } })
+    await 누르기(view, '매주 시간 정하기')
+    await 누르기(view, '시간 정하기로 돌아가기')
+
+    expect(view.getByText('시간 정하기')).toBeTruthy()
+    expect(view.getByLabelText('매주 시간 정하기').props.accessibilityState).toMatchObject({ checked: true })
+    expect(view.getByLabelText('파티 수정')).toBeTruthy()
   })
 
   it('파티 삭제는 확인을 받고 파티와 이번 주부터의 스케줄을 지운다', async () => {

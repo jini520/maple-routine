@@ -210,16 +210,13 @@ export function AppointmentSheet(
   ) : (
     <View className="gap-1">
       <SheetActionButton label="수정" onPress={() => setStep('form')} />
-      <FooterTextButton label="삭제" danger onPress={() => setNotice({ kind: 'delete' })} />
+      {linked === null && <FooterTextButton label="삭제" danger onPress={() => setNotice({ kind: 'delete' })} />}
     </View>
   )
   const timeFooter = (
     <View className="gap-1">
       <SheetActionButton label="저장" disabled={!savable} onPress={() => props.onClose()} />
-      <View className="flex-row justify-center gap-6">
-        <FooterTextButton label="파티 수정" onPress={noop} />
-        {linked !== null && linked.occurrence !== null && <FooterTextButton label="시간 미정으로" danger onPress={() => props.onClose()} />}
-      </View>
+      <FooterTextButton label="파티 수정" onPress={noop} />
     </View>
   )
   const formFooter = (
@@ -341,7 +338,13 @@ export function AppointmentSheet(
   )
   const timeBody = linked !== null && (
     <View className="gap-5 pb-2">
-      {editableBand({ weekStart: linked.weekStart })}
+      <View className="gap-3">
+        <Pressable role="checkbox" aria-label="매주 시간 정하기" aria-checked onPress={noop} className="mx-4 flex-row items-center gap-2 self-start">
+          <CheckBox checked />
+          <Text className="text-sm font-semibold text-text">매주 시간 정하기</Text>
+        </Pressable>
+        {editableBand({ weekStart: linked.weekStart })}
+      </View>
       <AppointmentBossList readOnly bosses={draft.bosses} names={props.names} faces={props.faces} onChange={noop} onAdd={noop} />
       <AppointmentMemoField readOnly memo={draft.memo} onPress={noop} />
     </View>

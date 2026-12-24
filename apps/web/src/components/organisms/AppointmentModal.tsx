@@ -18,7 +18,6 @@ import {
 import { applyDelete, draftFromOccurrence, isPastWeek, repeatWeekdayOf } from '@maple-routine/core/features/party-appointments/edit'
 import {
   applyPartyDelete,
-  clearPartyTime,
   draftOfParty,
   partyOfAppointment,
   type PartyBook,
@@ -99,7 +98,8 @@ function SummaryTile({ icon, label, value, on }: { readonly icon: LucideIcon; re
  * 선다. 지난 주 스케줄은 읽기만 한다.
  *
  * 매주 시간을 정하는 파티는 시간 정하기 단계로 열린다(`timeTarget`). 파티에서 정한 스케줄을 목록에서 열면 상세가 먼저고, `수정` 이 시간
- * 정하기를 연다. `파티 수정` 은 `매주 시간 정하기` 를 켠 수정 폼이고, 매주 반복의 폼에서도 같은 체크 상자로 서로 바꾼다.
+ * 정하기를 연다. `파티 수정` 은 `매주 시간 정하기` 를 켠 수정 폼이고, 매주 반복의 폼에서도 같은 체크 상자로 서로 바꾼다. 시간 정하기
+ * 맨 위의 같은 체크 상자를 끄면 체크를 끈 수정 폼으로 넘어간다.
  *
  * `보스 추가` 는 같은 창 안에서 단계를 바꾼다. 창의 크기와 자리는 단계가 바뀌어도 그대로다. `n개 추가` 로 돌아오면 고른 목록이 폼의 보스
  * 목록이 된다.
@@ -213,12 +213,6 @@ export function AppointmentModal({
       const original = storedOf(stored, target.occurrence.appointment)
       await savePartySchedule({ ...book, appointments: applyDelete(stored, original, target.weekStart) })
     }
-    onClose()
-  }
-
-  async function clearTime(): Promise<void> {
-    if (linked === null) return
-    await savePartySchedule({ ...book, appointments: clearPartyTime(stored, linked.party.id, linked.weekStart) })
     onClose()
   }
 
@@ -364,11 +358,7 @@ export function AppointmentModal({
                 <Button variant="danger" onClick={() => setConfirmingDelete(true)} className="w-full">
                   삭제
                 </Button>
-              ) : (
-                <Button variant="danger" onClick={() => void clearTime()} className="w-full">
-                  시간 미정으로
-                </Button>
-              )}
+              ) : null}
             </>
           )}
         </div>
@@ -379,6 +369,20 @@ export function AppointmentModal({
       <>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px] pt-[22px] pb-1">
           <Header title="시간 정하기" titleId={titleId} onBack={target === undefined ? undefined : backToView} onClose={onClose} />
+          {/* 매주 반복 추가와 같은 자리 · 같은 체크 상자다. 끄면 체크를 끈 파티 수정으로 넘어가 매주 반복으로 저장한다. */}
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked
+            onClick={() => {
+              openPartyForm()
+              update({ timeEachWeek: false })
+            }}
+            className="flex items-center gap-2 self-start"
+          >
+            <CheckBox checked />
+            <span className="text-sm font-bold text-text">매주 시간 정하기</span>
+          </button>
           {editableBand({ weekStart: linked.weekStart })}
           <AppointmentBossList readOnly bosses={draft.bosses} characters={characters} onChange={() => undefined} onAdd={() => undefined} />
           <MemoInput readOnly value={draft.memo} placeholder={MEMO_PLACEHOLDER} />
@@ -391,11 +395,6 @@ export function AppointmentModal({
             <button type="button" onClick={openPartyForm} className="px-[19px] py-2.5 text-base font-bold text-text-muted">
               파티 수정
             </button>
-            {linked.occurrence === null ? null : (
-              <Button variant="danger" onClick={() => void clearTime()}>
-                시간 미정으로
-              </Button>
-            )}
           </div>
         </div>
       </>
