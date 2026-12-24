@@ -3,7 +3,7 @@
 import { formatLead } from '@maple-routine/core/features/party-appointments/draft'
 import { usePartyAppointmentOpenStore, type PartyAppointmentCreateKind } from '@maple-routine/core/features/party-appointments/open-request'
 import { dDayLabelOf, whenLabelOf } from '@maple-routine/core/features/today/next-party'
-import type { NextPartyView } from '@maple-routine/core/features/today/view-model'
+import type { NextPartyView, UndecidedPartyView } from '@maple-routine/core/features/today/view-model'
 import { Bell, CalendarPlus, ChevronRight, Repeat, StickyNote, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 
@@ -11,6 +11,7 @@ import type { FrameKind } from '../../frame/frame-boot'
 import { useFrame } from '../../frame/use-frame'
 import { IconBadge } from '../atoms/IconBadge'
 import { MID_TODAY_GROUP_COLUMNS, OccurrenceGroup } from '../molecules/OccurrenceGroup'
+import { PartyTimeRow } from '../molecules/PartyTimeRow'
 import { WidgetPanel } from '../molecules/WidgetPanel'
 
 const APPOINTMENTS_PATH = '/appointments'
@@ -122,6 +123,31 @@ function Occurrence({ occurrence, nowMs, frame }: { readonly occurrence: NextPar
   return <StackedOccurrence occurrence={occurrence} nowMs={nowMs} phone={frame === 'phone'} />
 }
 
+/**
+ * 이번 주 시간을 정하지 않은 파티의 줄. 넓음 · 중간 폭은 두 열, 좁은 폭은 한 열이다. 넓은 폭에서 한 열이면 줄 하나가 판을 다 써서 보스
+ * 이름과 `시간 정하기` 사이가 멀어진다. 누르면 파티 스케줄에서 파티 시간 정하기 창 위에 그 파티의 시간 정하기 창을 연다
+ */
+function UndecidedParties({ parties, phone }: { readonly parties: readonly UndecidedPartyView[]; readonly phone: boolean }) {
+  if (parties.length === 0) return null
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-xs font-bold text-text-muted">시간 미정</span>
+      <div className={phone ? 'flex flex-col gap-1.5' : 'grid grid-cols-2 gap-1.5'}>
+        {parties.map(({ party, characterNames }) => (
+          <PartyTimeRow
+            key={party.id}
+            party={party}
+            characterNames={characterNames}
+            occurrence={null}
+            href={APPOINTMENTS_PATH}
+            onClick={() => usePartyAppointmentOpenStore.getState().openPartyTime(party.id)}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
 /** 그릴 회차가 없을 때의 등록 칸 둘. 누르면 파티 스케줄에서 그 종류의 등록 창을 연다 */
 function CreateCells() {
   return (
@@ -147,16 +173,20 @@ function CreateCells() {
 
 /**
  * 다음 파티 스케줄. 그릴 회차(`shownOccurrences`)를 시작 순으로 위아래로 쌓는다. 회차가 없으면 `매주 반복` · `한 번만` 등록 칸 둘이다.
- * 제목 줄의 `파티 스케줄` · 회차 · 등록 칸 모두 파티 스케줄로 간다.
+ * 이번 주 시간을 정하지 않은 파티가 있으면 그 아래에 파티 줄을 둔다. 파티는 요일과 시각이 없어 회차로 서지 않으므로 이 줄로만 보인다.
+ * 제목 줄의 `파티 스케줄` · 회차 · 등록 칸 · 파티 줄 모두 파티 스케줄로 간다.
  *
- * @example <NextPartyWidget occurrences={shownOccurrences(view.nextParty, nowMs)} nowMs={nowMs} />
+ * @example <NextPartyWidget occurrences={shownOccurrences(view.nextParty, nowMs)} undecided={view.undecidedParties} nowMs={nowMs} />
  */
 export function NextPartyWidget({
   occurrences,
+  undecided,
   nowMs,
 }: {
   /** 그릴 회차(`shownOccurrences`). 비면 등록 칸이다 */
   readonly occurrences: readonly NextPartyView[]
+  /** 이번 주 시간을 정하지 않은 파티 */
+  readonly undecided: readonly UndecidedPartyView[]
   /** D-day 와 남은 시간을 재는 지금. 부르는 쪽이 1분마다 바꾼다 */
   readonly nowMs: number
 }) {
@@ -175,15 +205,18 @@ export function NextPartyWidget({
         )
       }
     >
-      {occurrences.length === 0 ? (
-        <CreateCells />
-      ) : (
-        <div className="flex flex-col gap-[22px]">
-          {occurrences.map((occurrence) => (
-            <Occurrence key={`${occurrence.appointmentId}:${occurrence.dateKey}`} occurrence={occurrence} nowMs={nowMs} frame={frame} />
-          ))}
-        </div>
-      )}
+      <div className="flex flex-col gap-4">
+        {occurrences.length === 0 ? (
+          <CreateCells />
+        ) : (
+          <div className="flex flex-col gap-[22px]">
+            {occurrences.map((occurrence) => (
+              <Occurrence key={`${occurrence.appointmentId}:${occurrence.dateKey}`} occurrence={occurrence} nowMs={nowMs} frame={frame} />
+            ))}
+          </div>
+        )}
+        <UndecidedParties parties={undecided} phone={frame === 'phone'} />
+      </div>
     </WidgetPanel>
   )
 }

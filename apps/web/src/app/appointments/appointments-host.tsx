@@ -10,7 +10,7 @@ import {
 } from '@maple-routine/core/features/party-appointments/open-request'
 import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
 import { useBossPickerSource } from '@maple-routine/core/features/party-appointments/picker-source'
-import { partyWeekStartOf, undecidedPartyCount } from '@maple-routine/core/features/party-appointments/parties'
+import { partyRowsInWeek, partyWeekStartOf, undecidedPartyCount } from '@maple-routine/core/features/party-appointments/parties'
 import { loadPartyAppointments, useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { occurrenceKeyOf, weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
 import { accentOccurrences } from '@maple-routine/core/features/party-appointments/upcoming'
@@ -46,7 +46,8 @@ function AppointmentModalWiring(props: Omit<ComponentProps<typeof AppointmentMod
  * 파티 스케줄의 배선. 앱의 `AppointmentsScreen` 과 같은 쿼리와 계산으로 본 주의 회차 · 시간표 · 목록을 만들어 본문에 넘긴다.
  *
  * today 위젯에서 회차나 등록 칸을 눌러 오면 열기 요청 스토어에 든 것을 읽어 그 회차가 든 주로 가서 상세를 열거나 그 종류의 추가 창을 연다.
- * 이 페이지에 있는 채로 요청이 들어와도 같다.
+ * 시간 미정인 파티 줄을 눌러 오면 파티 시간 정하기 창을 이번 주로 열고 그 위에 그 파티의 시간 정하기 창을 띄운다. 이 페이지에 있는 채로
+ * 요청이 들어와도 같다.
  */
 function AppointmentsContent() {
   const faq = useFaqSheet('appointments')
@@ -58,6 +59,8 @@ function AppointmentsContent() {
   const [partyWeek, setPartyWeek] = useState<string | null>(null)
   /** 파티 시간 정하기에서 누른 파티. 그 창이 열린 동안 목록 창은 내려가고, 닫으면 보던 주로 돌아온다 */
   const [timeTarget, setTimeTarget] = useState<AppointmentModalParty | null>(null)
+  /** today 위젯이 넘긴, 시간 정하기를 열 파티의 id. 파티를 읽으면 연다 */
+  const [pendingPartyId, setPendingPartyId] = useState<string | null>(null)
 
   const nowMs = useNowMs(NOW_TICK_MS)
   const todayKey = getCurrentKstDateKey(new Date(nowMs))
@@ -76,7 +79,12 @@ function AppointmentsContent() {
 
   /** 읽은 목록에서 열기 요청 스토어에 든 것을 연다. 회차가 없어졌으면 그 주만 연다 */
   const openRequested = useCallback((list: readonly PartyAppointment[]) => {
-    const { request, create } = usePartyAppointmentOpenStore.getState()
+    const { request, create, partyTime } = usePartyAppointmentOpenStore.getState()
+    if (partyTime !== null) {
+      usePartyAppointmentOpenStore.getState().clear()
+      setPendingPartyId(partyTime)
+      return
+    }
     if (create !== null) {
       usePartyAppointmentOpenStore.getState().clear()
       setModal(create)
@@ -94,7 +102,7 @@ function AppointmentsContent() {
     const loadAndOpen = () => void loadPartyAppointments().then(openRequested)
     loadAndOpen()
     return usePartyAppointmentOpenStore.subscribe((state) => {
-      if (state.request !== null || state.create !== null) loadAndOpen()
+      if (state.request !== null || state.create !== null || state.partyTime !== null) loadAndOpen()
     })
   }, [openRequested])
 
@@ -122,6 +130,14 @@ function AppointmentsContent() {
   const periodLabel = formatBossProfitPeriodLabel('weekly', weekStart, new Date(nowMs))
   const jump = thisWeekJumpOf(weekStart, thisWeek)
   const buttonWeek = partyWeekStartOf(weekStart, todayKey)
+  // 닫으면 파티 시간 정하기 창으로 돌아와 남은 파티를 이어서 정한다. 그 사이 다른 기기가 시간을 정했으면 정한 값으로 연다.
+  const pendingParty = parties.find((one) => one.id === pendingPartyId)
+  if (pendingParty !== undefined) {
+    setPendingPartyId(null)
+    const [row] = partyRowsInWeek([pendingParty], stored, thisWeek, () => '')
+    setPartyWeek(thisWeek)
+    setTimeTarget({ party: pendingParty, occurrence: row?.occurrence ?? null, weekStart: thisWeek })
+  }
   // 마지막 파티가 사라지면 창을 여는 버튼도 없으므로 창을 닫는다. 숨기기만 하면 다음에 파티를 등록할 때 창이 저절로 열린다.
   if (partyWeek !== null && parties.length === 0) setPartyWeek(null)
 

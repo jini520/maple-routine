@@ -59,10 +59,10 @@ core 소스(`packages/core/`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/appointments/page.tsx` · `appointments-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 그린다. 앱 `AppointmentsScreen` 과 같은 쿼리 · 계산으로 본 주의 회차 · 시간표 · 목록을 만들고, today 위젯이 넣은 열기 요청을 읽어 창을 연다. 창이 쓰는 약속 목록 · 보스 고르기 원천을 읽어 창에 넘긴다 |
+| `app/appointments/page.tsx` · `appointments-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 그린다. 앱 `AppointmentsScreen` 과 같은 쿼리 · 계산으로 본 주의 회차 · 시간표 · 목록을 만들고, today 위젯이 넣은 열기 요청을 읽어 창을 연다. 시간 미정인 파티 줄의 요청이면 `파티 시간 정하기` 창을 이번 주로 열고 그 위에 그 파티의 `시간 정하기` 창을 띄운다. 창이 쓰는 약속 목록 · 보스 고르기 원천을 읽어 창에 넘긴다 |
 | `components/templates/PartyScheduleBody.tsx` | 제목 줄 · 주 이동 줄 · 두 보기. 시간표 막대에서 카드로 내려가 잠깐 강조한다 |
 | `components/organisms/PageTitleRow.tsx` · `AddMenu.tsx` | 제목과 FAQ 물음표 · ＋ 와 그 아래 메뉴 |
-| `components/molecules/PartyTimeButton.tsx` · `components/organisms/PartyTimeModal.tsx` | 제목 줄의 `시간 미정` 버튼 · `파티 시간 정하기` 480 창 |
+| `components/molecules/PartyTimeButton.tsx` · `components/organisms/PartyTimeModal.tsx` · `components/molecules/PartyTimeRow.tsx` | 제목 줄의 `시간 미정` 버튼 · `파티 시간 정하기` 480 창 · 그 창과 today 위젯이 함께 쓰는 파티 줄 |
 | `components/organisms/ScheduleTimeline.tsx` | 목록 보기의 시간표 판 |
 | `components/organisms/OccurrenceCard.tsx` | 목록 · 보드 회차 카드 |
 | `components/organisms/AppointmentBoard.tsx` | 보드 보기의 요일 칸 · 하루 줄 · 여는 자리 |
@@ -181,7 +181,8 @@ core 소스(`packages/core/`)
 - 마지막에 고른 보기와 약속 목록을 읽기 전에는 세그먼트와 보기 자리를 비운다. 읽기 전의 빈 목록을 빈 상태로 그리거나, 보드를 고른
   사람에게 목록이 한 번 스치지 않게 하려는 것이다.
 - today 의 `다음 파티 스케줄` 위젯에서 회차나 등록 칸을 눌러 오면 앱과 같은 열기 요청(`open-request.ts`)을 읽어 그 회차가 든 주로
-  가서 상세 창을 열거나, 그 종류의 추가 창을 연다. 목요일 자정을 넘겼을 때 보는 주를 옮기는 규칙도 앱과 같다.
+  가서 상세 창을 열거나, 그 종류의 추가 창을 연다. 목요일 자정을 넘겼을 때 보는 주를 옮기는 규칙도 앱과 같다. 시간 미정인 파티 줄을
+  눌러 오면 `파티 시간 정하기` 창을 이번 주로 열고 그 위에 그 파티의 `시간 정하기` 창을 띄운다.
 
 ### 목록 보기
 

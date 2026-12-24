@@ -48,7 +48,10 @@ import { dropPayoutMeso } from '../../lib/drop/drop-price'
 import { getCurrentKstDateKey, getMostRecentWeeklyResetKst } from '../../lib/scheduler/reset-clock'
 import { endClockOf } from '../party-appointments/agenda'
 import { groupBossesByCharacter } from '../party-appointments/boss-groups'
+import { partyCharacterNames, partyRowsInWeek } from '../party-appointments/parties'
 import { nextPartyOccurrences } from '../party-appointments/upcoming'
+import { resetWeekStartOf } from '../../lib/calendar'
+import type { Party } from '../../types/party'
 import type { PartyAppointment, PartyAppointmentBoss } from '../../types/party-appointment'
 import type { QuickLinksConfig } from '../../types/quick-links'
 import type { FigureMotion } from '../../types/figure-motion'
@@ -340,6 +343,13 @@ export interface TodayViewModelInput {
   statsDays: DaysByDate | null
   /** 파티 스케줄 스토어. 위젯 10. */
   partyAppointments: readonly PartyAppointment[]
+  /**
+   * 매주 시간을 정하는 파티. 숨은 보스를 뺀 목록(`useParties` 의 `parties`)이다. 위젯 10.
+   *
+   * 그 주에 정했는지는 `partyAppointments` 로 본다. 이번 주의 이어진 스케줄은 파티와 같은 보스를 들어, 숨은 보스를 뺀 목록으로 봐도
+   * 파티 시간 정하기 화면과 같은 파티가 남는다.
+   */
+  parties: readonly Party[]
   /** 빠른 이동 스토어. 위젯이 스토어를 모르게 화면이 넘긴다. */
   quickLinks: QuickLinksConfig
   /** 대표 캐릭터 동작 스토어. 캐릭터마다 고른 값이다 */
@@ -381,6 +391,15 @@ export interface NextPartyView {
   memo?: string
 }
 
+/** 위젯 10 이 회차 아래에 그리는, 이번 주 시간을 정하지 않은 파티 한 줄 */
+export interface UndecidedPartyView {
+  party: Party
+  /** 줄의 캐릭터 이름(`partyCharacterNames`) */
+  characterNames: string
+  /** 그 파티가 시간 미정인 리셋 주. 누르면 이 주의 파티 시간 정하기를 연다 */
+  weekStart: string
+}
+
 export interface TodayViewModel {
   representative: RepresentativeView | null
   /** 계열별로 묶인 공유 컨텐츠. 고른 메이플 ID 의 추적 캐릭터만 모은다. 위젯 9. */
@@ -406,6 +425,8 @@ export interface TodayViewModel {
    * 비어 있으면 그 위젯이 타일째 숨는다.
    */
   nextParty: NextPartyView[]
+  /** 이번 주 시간을 정하지 않은 파티. 파티 시간 정하기 화면의 차례다. 있으면 회차가 없어도 위젯 10 이 제자리에 남는다 */
+  undecidedParties: UndecidedPartyView[]
   /** 빠른 이동 구성. 스토어 값을 그대로 넘긴다 */
   quickLinks: QuickLinksConfig
   /** MASPI 위젯. 쿼리 값을 그대로 넘긴다 */
@@ -444,22 +465,33 @@ export function buildTodayViewModel(input: TodayViewModelInput): TodayViewModel 
     crystalLimits: buildCrystalLimits(input, weeklyPeriodKey),
     resets: buildResets(input.now),
     nextParty: buildNextParty(input),
+    undecidedParties: buildUndecidedParties(input),
     quickLinks: input.quickLinks,
     maspi: input.maspi,
   }
 }
 
-/** 이름 · 얼굴은 스케줄러 캐릭터에서 읽는다. 남은 스케줄 위젯과 같은 두 출처다 */
-function buildNextParty(input: TodayViewModelInput): NextPartyView[] {
-  const characterOf = (ocid: string): Pick<NextPartyGroupView, 'name' | 'imageUrl' | 'worldKey'> => {
-    const content = input.contentCharacters.find((character) => character.ocid === ocid)
-    const boss = input.bossCharacters.find((character) => character.ocid === ocid)
-    return {
-      name: content?.characterName ?? boss?.characterName ?? '',
-      imageUrl: content?.imageUrl ?? boss?.imageUrl ?? null,
-      worldKey: content?.worldKey ?? boss?.worldKey ?? input.profilesByOcid[ocid]?.worldKey ?? null,
-    }
+/** 파티 캐릭터의 이름 · 얼굴 · 월드. 스케줄러 캐릭터에서 읽는다. 남은 스케줄 위젯과 같은 두 출처다 */
+function partyCharacterOf(input: TodayViewModelInput, ocid: string): Pick<NextPartyGroupView, 'name' | 'imageUrl' | 'worldKey'> {
+  const content = input.contentCharacters.find((character) => character.ocid === ocid)
+  const boss = input.bossCharacters.find((character) => character.ocid === ocid)
+  return {
+    name: content?.characterName ?? boss?.characterName ?? '',
+    imageUrl: content?.imageUrl ?? boss?.imageUrl ?? null,
+    worldKey: content?.worldKey ?? boss?.worldKey ?? input.profilesByOcid[ocid]?.worldKey ?? null,
   }
+}
+
+function buildUndecidedParties(input: TodayViewModelInput): UndecidedPartyView[] {
+  const weekStart = resetWeekStartOf(getCurrentKstDateKey(input.now))
+  const nameOf = (ocid: string): string => partyCharacterOf(input, ocid).name
+  return partyRowsInWeek(input.parties, input.partyAppointments, weekStart, nameOf)
+    .filter((row) => row.occurrence === null)
+    .map(({ party }) => ({ party, characterNames: partyCharacterNames(party, nameOf), weekStart }))
+}
+
+function buildNextParty(input: TodayViewModelInput): NextPartyView[] {
+  const characterOf = (ocid: string) => partyCharacterOf(input, ocid)
   return nextPartyOccurrences(input.partyAppointments, input.now).map((occurrence) => ({
     appointmentId: occurrence.appointment.id,
     dateKey: occurrence.dateKey,

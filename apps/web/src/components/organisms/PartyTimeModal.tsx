@@ -1,26 +1,16 @@
 'use client'
 
-import {
-  partyBossNames,
-  partyCharacterNames,
-  partyRowsInWeek,
-  partyTimeLabel,
-  partyWeekStartOf,
-  type PartyRow,
-} from '@maple-routine/core/features/party-appointments/parties'
+import { partyCharacterNames, partyRowsInWeek, partyWeekStartOf } from '@maple-routine/core/features/party-appointments/parties'
 import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
-import { bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
 import { resetWeekStartOf, shiftDateKey } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
-import type { BossDifficulty } from '@maple-routine/core/types'
 import type { Party } from '@maple-routine/core/types/party'
 import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
-import { Plus } from 'lucide-react'
 import { useId } from 'react'
 
 import { useNowMs } from '../../lib/use-now'
 import { IconButton } from '../atoms/IconButton'
-import { BossRingPortrait } from '../molecules/BossRingPortrait'
+import { PartyTimeRow } from '../molecules/PartyTimeRow'
 import { PeriodStepper } from '../molecules/PeriodStepper'
 import type { AppointmentCharacter } from './AppointmentBossList'
 import type { AppointmentModalParty } from './AppointmentModal'
@@ -28,23 +18,6 @@ import { ModalFrame } from './ModalFrame'
 
 /** 이번 주를 다시 세는 간격 */
 const NOW_TICK_MS = 60_000
-
-/** 줄 오른쪽 끝. 정한 시간은 색 칸, 시간 미정은 누를 것을 적은 글자다 */
-function TimePill({ occurrence }: { readonly occurrence: PartyRow['occurrence'] }) {
-  if (occurrence === null) {
-    return (
-      <span className="flex h-[26px] shrink-0 items-center gap-0.5 pr-[3px] pl-1.5 text-xs font-bold text-accent-ink">
-        <Plus size={13} strokeWidth={2.5} aria-hidden="true" />
-        시간 정하기
-      </span>
-    )
-  }
-  return (
-    <span className="flex h-[26px] shrink-0 items-center rounded-full bg-accent-soft px-2.5 text-xs font-bold text-accent-ink tabular-nums">
-      {partyTimeLabel(occurrence)}
-    </span>
-  )
-}
 
 /**
  * 파티 시간 정하기 창(480). 앱의 `PartyTimeScreen` 을 창에 옮긴 것이다. 매주 시간을 정하는 파티를 한 줄씩 늘어놓고, 누르면 부르는 쪽이 그
@@ -103,28 +76,15 @@ export function PartyTimeModal({
         />
       </div>
       <div className="-mx-[22px] flex min-h-0 flex-col gap-1.5 overflow-y-auto px-[22px]">
-        {partyRowsInWeek(parties, stored, weekStart, nameOf).map(({ party, occurrence }) => {
-          const first = party.bosses[0]!
-          return (
-            <button
-              key={party.id}
-              type="button"
-              onClick={() => onSelect({ party, occurrence, weekStart })}
-              className="flex min-w-0 shrink-0 items-center gap-2.5 rounded-[10px] bg-field px-2.5 py-2 text-left hover:bg-hover"
-            >
-              <BossRingPortrait
-                portraitAssetId={bossPortraitAssetIdOf(first.bossKey)}
-                label={partyBossNames(party)}
-                difficulty={first.difficulty as BossDifficulty}
-              />
-              <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                <span className="truncate text-sm font-bold text-text">{partyBossNames(party)}</span>
-                <span className="truncate text-xs text-text-muted">{partyCharacterNames(party, nameOf)}</span>
-              </span>
-              <TimePill occurrence={occurrence} />
-            </button>
-          )
-        })}
+        {partyRowsInWeek(parties, stored, weekStart, nameOf).map(({ party, occurrence }) => (
+          <PartyTimeRow
+            key={party.id}
+            party={party}
+            characterNames={partyCharacterNames(party, nameOf)}
+            occurrence={occurrence}
+            onClick={() => onSelect({ party, occurrence, weekStart })}
+          />
+        ))}
       </div>
     </ModalFrame>
   )

@@ -31,7 +31,7 @@ import { useRefetchStaleOnFocus } from '../../hooks/useRefetchStaleOnFocus'
 
 import { SETTLEMENT_BANNER_DETAIL_TODAY } from '@maple-routine/core/features/settlement/banner-text'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
-import { usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
+import { useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { refreshNoticeKinds } from '@maple-routine/core/features/notice/notice-query'
 import { useDropHistory } from '@maple-routine/core/features/boss-profit/drop-history-query'
 import { useBossProfitPeriod } from '@maple-routine/core/features/boss-profit/period-query'
@@ -78,6 +78,7 @@ export function TodayScreen(): React.JSX.Element {
   const { mode } = useTrackingModeStore()
   // 저장이 캐시를 덮어 파티 스케줄 탭에서 고친 것이 위젯 10 에 바로 선다. 키 없는 부계정 캐릭터의 보스는 뺀 목록이다.
   const { appointments: partyAppointments } = usePartyAppointments()
+  const { parties } = useParties()
   const quickLinks = useQuickLinksStore((state) => state.config)
   const figureMotions = useFigureMotionStore((state) => state.motions)
   const maspi = useMaspi()
@@ -143,6 +144,7 @@ export function TodayScreen(): React.JSX.Element {
     dropGroups: dropHistory.groups,
     statsDays,
     partyAppointments,
+    parties,
     quickLinks,
     figureMotions,
     maspi: maspi ?? null,

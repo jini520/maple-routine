@@ -1,7 +1,7 @@
 // 웹 today 의 좁음 · 중간 폭. 폭 구간마다의 블록 차례, 초기화까지 카드와 MASPI 카드가 서는 구간을 본다. 좁음 · 중간 폭에서 모양이 바뀌는
 // 위젯(좁은 폭 공유 컨텐츠의 고른 메이플 ID, 중간 폭 결정석 판매의 한 줄, 다음 파티 스케줄의 D-day 줄, 좁은 폭의 MASPI · 대표 캐릭터 카드)도
 // 본다. 눌러 보는 것은 `today-narrow-press.test.tsx`, 넓은 폭은 `today-widgets.test.tsx` 가 본다.
-import type { NextPartyView, SharedContentGroupView, TodayViewModel, WeeklyIncomeView } from '@maple-routine/core/features/today/view-model'
+import type { NextPartyView, SharedContentGroupView, TodayViewModel, UndecidedPartyView, WeeklyIncomeView } from '@maple-routine/core/features/today/view-model'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import type { FrameKind } from '../../../frame/frame-boot'
@@ -24,6 +24,9 @@ const OCCURRENCE: NextPartyView = {
   repeats: true,
 }
 const PARTY_NOW = OCCURRENCE.startsAtMs - 3_600_000
+const UNDECIDED: UndecidedPartyView[] = [
+  { party: { id: 'limbo', bosses: [{ bossKey: 'limbo', difficulty: 'hard', ocid: 'o' }], leadMinutes: null }, characterNames: '루틴', weekStart: '2026-11-26' },
+]
 
 const REPRESENTATIVE = {
   ocid: 'o',
@@ -55,6 +58,7 @@ function viewOf(extra: Partial<TodayViewModel> = {}): TodayViewModel {
     unpricedCount: 0,
     resets: { daily: { atMs: 0 }, weekly: { atMs: 0 } },
     nextParty: [],
+    undecidedParties: [],
     maspi: null,
     ...extra,
   } as unknown as TodayViewModel
@@ -126,6 +130,16 @@ describe('배치', () => {
   // 회차가 없으면 등록 칸만 남는다. 위에 두면 할 일이 없는 칸이 위젯 사이를 차지한다.
   it('그릴 파티 회차가 없으면 좁음 · 중간 폭도 다음 파티 스케줄이 맨 아래다', () => {
     for (const frame of ['phone', 'mid'] as const) expect(sectionOrder(bodyHtml(frame, { party: [] })).at(-1)).toBe('다음 파티 스케줄')
+  })
+
+  // 정할 일이 있는 위젯이 맨 아래로 가면 그 일이 보이지 않는다.
+  it('그릴 회차가 없어도 이번 주 시간 미정인 파티가 있으면 좁음 · 중간 폭도 제자리이고, 좁은 폭의 파티 줄은 한 열이다', () => {
+    for (const frame of ['phone', 'mid'] as const) {
+      const order = sectionOrder(bodyHtml(frame, { party: [], view: viewOf({ undecidedParties: UNDECIDED }) }))
+      expect(order.indexOf('다음 파티 스케줄')).toBeLessThan(order.indexOf('이번 주 수입'))
+    }
+    expect(section(bodyHtml('phone', { view: viewOf({ undecidedParties: UNDECIDED }) }), '다음 파티 스케줄')).not.toContain('grid-cols-2')
+    expect(section(bodyHtml('mid', { view: viewOf({ undecidedParties: UNDECIDED }) }), '다음 파티 스케줄')).toContain('grid grid-cols-2')
   })
 
   // 사용자가 초기화 타일을 따로 위젯 카드로 만들고, 중간 폭에서도 대표 캐릭터와 같은 줄에 두지 말라고 했다.
