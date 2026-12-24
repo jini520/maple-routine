@@ -72,6 +72,7 @@ jest.mock('@maple-routine/core/features/boss-profit/monthly-crystals', () => ({ 
 jest.mock('@maple-routine/core/features/maple-id/use-maple-id-owners', () => ({ useMapleIdOwners: () => null }))
 jest.mock('@maple-routine/core/features/boss-profit/use-unpriced-drop-count', () => ({ useUnpricedDropCount: () => 0 }))
 jest.mock('@maple-routine/core/features/boss-profit/use-period-error-toast', () => ({ usePeriodLoadErrorToast: () => undefined }))
+jest.mock('@maple-routine/core/features/server-sync/record-summary', () => ({ useRecordSummaryPrefetch: () => undefined }))
 
 function character(ocid: string, characterName: string, level: number, cleared: boolean): BossCharacterView {
   const lotus = matchBossContent({
