@@ -81,9 +81,10 @@ export function LedgerDataProvider(props: {
    *
    * @param historyTotal 마운트와 기간 이동이 **미리 재 둔** 히스토리의 작업 수. 둘 다 그 값으로
    *   모달을 세울지 정하느라 이미 읽었다. 안 주면 여기서 잰다
+   * @param onSlotsOpened 이 회차의 칸이 모두 선 순간. 앞 단계가 자기 마지막 몫을 이때 적으면 바가 뒤로 가지 않는다
    */
   const run = useCallback(
-    async (parts: readonly LedgerReloadPart[], range: CashbookRange, historyTotal?: number) => {
+    async (parts: readonly LedgerReloadPart[], range: CashbookRange, historyTotal?: number, onSlotsOpened?: () => void) => {
       running.current += 1
       const endRound = useRefreshProgress.getState().beginRound()
 
@@ -119,6 +120,7 @@ export function LedgerDataProvider(props: {
 
         const reportWindow = windowPlan === null ? null : slotOf(windowPlan.jobs.length)
         const reportHistory = wantsHistory ? slotOf(historyPlanned) : null
+        onSlotsOpened?.()
 
         if (wantsLive) await refreshSchedules()
         else await prefetchSchedules().catch(() => undefined)
@@ -175,7 +177,7 @@ export function LedgerDataProvider(props: {
    *
    * 못 읽으면 **안 띄운다**. 안 뜨는 모달보다 안 걷히는 모달이 나쁘다.
    */
-  const collectRange = useCallback(async () => {
+  const collectRange = useCallback(async (onSlotsOpened?: () => void) => {
     const next = range.current
     collectedScope.current = useRecordScopeStore.getState().scope
     setCollecting(true)
@@ -187,7 +189,7 @@ export function LedgerDataProvider(props: {
       setStatus('filling')
     }
     // 잰 값을 넘긴다. 안 넘기면 바가 모달보다 늦게 뜬다.
-    await run(['window', 'enhancement'], next, size?.total)
+    await run(['window', 'enhancement'], next, size?.total, onSlotsOpened)
   }, [run])
 
   const requestDateRange = useCallback(
@@ -226,8 +228,12 @@ export function LedgerDataProvider(props: {
       void (async () => {
         try {
           const slot = useRefreshProgress.getState().start(null)
+          // 다 받은 것은 이어서 모을 강화의 칸이 선 뒤에 적는다. 먼저 적으면 다 찬 바가 그 칸이 서는 순간 뒤로 간다.
+          let complete = (): void => undefined
           const received = await fillRecords(need, (done, total) => {
-            useRefreshProgress.getState().advance(slot, done, total)
+            const report = (): void => useRefreshProgress.getState().advance(slot, done, total)
+            if (done < total) report()
+            else complete = report
           }).then(
             () => true,
             () => false,
@@ -235,7 +241,7 @@ export function LedgerDataProvider(props: {
           if (fillingRecords.current === key) fillingRecords.current = null
           if (!alive.current) return
           if (!received) setFailedRecords(key)
-          if (outdated()) await collectRange()
+          if (outdated()) await collectRange(complete)
         } finally {
           running.current -= 1
           endRound()

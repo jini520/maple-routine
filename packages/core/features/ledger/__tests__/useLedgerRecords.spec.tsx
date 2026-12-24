@@ -146,6 +146,34 @@ it('받을 줄 수를 알기 전에는 함께 도는 강화 수집의 몫만으�
   await waitFor(() => expect(view.getByTestId('probe')).toHaveTextContent('ready:ready:안막음'))
 })
 
+it('받은 뒤 강화 내역을 더 모아도 막대가 뒤로 가지 않는다', async () => {
+  const fill = 받기를_붙잡는다()
+  sizeMock.mockResolvedValue({ total: 8, hasPast: true })
+  collectMock.mockImplementation(async (_dates, _now, onProgress: (done: number, total: number) => void) => onProgress(8, 8))
+  const 비율: number[] = []
+  function Bar(): null {
+    const { done, total } = useRefreshProgress()
+    if (total > 0) 비율.push(done / total)
+    return null
+  }
+  const view = await render(
+    <LedgerDataProvider>
+      <QuerySubscribedContext.Provider value>
+        <Probe />
+        <Bar />
+      </QuerySubscribedContext.Provider>
+    </LedgerDataProvider>,
+  )
+  await waitFor(() => expect(collectMock).toHaveBeenCalledTimes(1))
+  await act(async () => fillMock.mock.calls[0][1](500, 1187))
+  await act(async () => fillMock.mock.calls[0][1](1187, 1187))
+  await fill.끝낸다()
+  await waitFor(() => expect(view.getByTestId('probe')).toHaveTextContent('ready:ready:안막음'))
+
+  expect(비율.at(-1)).toBe(1)
+  expect(비율).toEqual([...비율].sort((a, b) => a - b))
+})
+
 // 하단바 탭 화면은 안 보여도 마운트된 채다. 안 보이는 화면이 받으면 열지 않은 달을 받는다.
 it('화면이 보이지 않는 동안에는 받지 않는다', async () => {
   const view = await 그리기(false)
