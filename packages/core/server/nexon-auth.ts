@@ -20,6 +20,7 @@
  */
 import type { Platform } from '../types/auth'
 import { API_BASE_URL } from './base-url'
+import { whenAdmitted } from './admission'
 
 /**
  * 얼마나 기다리나. 조회(8초)보다 길다.
@@ -29,6 +30,7 @@ import { API_BASE_URL } from './base-url'
 const TIMEOUT_MS = 15_000
 
 async function postJson(path: string, body: unknown, headers: Record<string, string> = {}) {
+  await whenAdmitted()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   try {
@@ -96,6 +98,7 @@ export async function redeemNexonSession(params: {
  * 지나면 어차피 정리된다.
  */
 export async function revokeNexonSession(session: string): Promise<void> {
+  await whenAdmitted()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   try {

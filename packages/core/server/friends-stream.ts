@@ -10,6 +10,7 @@
  */
 import { getStreamingFetchPort } from '../native/ports'
 import { API_BASE_URL } from './base-url'
+import { whenAdmitted } from './admission'
 
 /** 회차 전체의 상한. 서버가 120초에서 끊으므로 그보다 조금 길다. */
 const TIMEOUT_MS = 130_000
@@ -63,6 +64,7 @@ export async function streamFriends(
   tasks: readonly StreamTask[],
   onLine?: (line: StreamLine) => void,
 ): Promise<StreamLine[]> {
+  await whenAdmitted()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   try {

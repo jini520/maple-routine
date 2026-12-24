@@ -208,6 +208,17 @@ jest.mock('@maple-routine/core/features/server-maintenance/store', () => ({
   },
 }))
 
+// 서버 대기실은 자기 테스트가 따로 있다. 여기서는 기다리는지만 바꿔 끼우고, 켤 때와 돌아올 때 부르는지 본다.
+const mockWaitingRoom: { waiting: boolean; ahead: number; etaSeconds: number } = { waiting: false, ahead: 12, etaSeconds: 20 }
+const mockStartWaitingRoom = jest.fn()
+const mockReturnToWaitingRoom = jest.fn()
+jest.mock('@maple-routine/core/features/server-waiting-room/store', () => ({
+  __esModule: true,
+  useWaitingRoomStore: () => mockWaitingRoom,
+  startWaitingRoom: (visible: boolean) => mockStartWaitingRoom(visible),
+  returnToWaitingRoom: (awayMs: number) => mockReturnToWaitingRoom(awayMs),
+}))
+
 // 처음 동기화 잠금은 자기 테스트가 따로 있다. 여기서는 잠겼는지만 바꿔 끼운다.
 const mockFirstSync = { phase: 'idle', step: 'pull', pulled: null, sent: 0, total: null, retryAt: null, dismissed: false }
 const mockRestoreFirstSync = jest.fn(async () => {})
@@ -233,6 +244,9 @@ describe('① 셸이 무엇을 언제 하는가', () => {
     mockGameData.progress = NO_PROGRESS
     mockConversion.phase = 'done'
     mockMaintenance.locked = false
+    mockWaitingRoom.waiting = false
+    mockStartWaitingRoom.mockClear()
+    mockReturnToWaitingRoom.mockClear()
     mockFirstSync.phase = 'idle'
     mockRestoreFirstSync.mockClear()
     jest.useFakeTimers()
@@ -445,6 +459,53 @@ describe('① 셸이 무엇을 언제 하는가', () => {
     mockLiveUpdate.status = 'idle'
   })
 
+  // 차례가 오면 쓰던 화면과 적던 입력이 그대로 있어야 한다. 아래 화면의 요청은 대기실 뒤에서 멈춘다.
+  // 게임 데이터 · 처음 동기화 잠금이 기다리는 요청도 대기실 뒤에서 멈춰 있어, 그 위에 서서 까닭을 보인다.
+  it('기다리게 하면 앱을 내리지 않고 그 위에 대기실을 덮고, 잠금 화면들 위에도 선다', async () => {
+    mockWaitingRoom.waiting = true
+    const open = await renderOverlay(<AppShell />)
+    await act(async () => {})
+    expect([open.queryByTestId('waiting-room-lock') !== null, open.queryByText('navigation') !== null]).toEqual([true, true])
+
+    mockGameData.phase = 'downloading'
+    const downloading = await renderOverlay(<AppShell />)
+    mockGameData.phase = 'ready'
+    mockFirstSync.phase = 'running'
+    const firstSync = await renderOverlay(<AppShell />)
+    await act(async () => {})
+
+    expect(['game-data-lock', 'waiting-room-lock'].map((id) => downloading.queryByTestId(id) !== null)).toEqual([true, true])
+    expect(['first-sync-lock', 'waiting-room-lock'].map((id) => firstSync.queryByTestId(id) !== null)).toEqual([true, true])
+  })
+
+  // 점검 중에는 대기실이 묻는 경로도 503 이다. 점검 잠금이 앱을 막는다.
+  it('점검 중이면 대기실을 그리지 않는다', async () => {
+    mockWaitingRoom.waiting = true
+    mockMaintenance.locked = true
+    const view = await renderOverlay(<AppShell />)
+
+    expect(['server-maintenance-lock', 'waiting-room-lock'].map((id) => view.queryByTestId(id) !== null)).toEqual([true, false])
+  })
+
+  // 대기실이 안 풀리는 결함도 OTA 로 고칠 수 있어야 한다.
+  it('대기실 위에도 업데이트 모달이 선다', async () => {
+    mockWaitingRoom.waiting = true
+    mockLiveUpdate.status = 'ready-to-apply'
+    mockGameData.phase = 'downloading'
+    const view = await renderOverlay(<AppShell />)
+
+    expect(view.getByTestId('waiting-room-lock')).toBeTruthy()
+    expect(view.getByText('업데이트 준비 완료')).toBeTruthy()
+    mockLiveUpdate.status = 'idle'
+  })
+
+  // OS 가 백그라운드에서 띄운 실행에는 기다릴 사람이 없다. 그 실행은 처음 앞으로 나올 때 묻는다.
+  it('켜자마자 화면에 보이는 실행인지 넘겨 대기실에 묻게 한다', async () => {
+    await mountShell()
+
+    expect(mockStartWaitingRoom.mock.calls).toEqual([[true]])
+  })
+
   // 2겹이 트리에 없으면 내릴 주체가 사라져 실패 안전 타이머(8초)까지 스플래시가 남는다.
   it('2겹이 셸의 트리에 있다', async () => {
     const view = await renderOverlay(<AppShell />)
@@ -462,7 +523,8 @@ describe('① 셸이 무엇을 언제 하는가', () => {
 
   // OS 설정에서 알림 권한을 켜고 돌아오면 그때 구독이 맞춰져야 한다. 아이폰은 앱을 새로 켜지 않고 이어서 돌리므로
   // 게임 데이터와 OTA 도 돌아올 때 다시 확인해야 늦지 않는다. 점검도 돌아올 때 묻는다. 주기만 믿으면 최대 5분이 늦는다.
-  it('백그라운드에서 돌아오면 다시 구독하고, 게임 데이터 · 업데이트 · 점검을 다시 확인한다', async () => {
+  // 대기실은 나가 있던 시간을 받아 30분을 넘겼을 때만 묻는다.
+  it('백그라운드에서 돌아오면 다시 구독하고, 게임 데이터 · 업데이트 · 점검 · 대기실을 다시 확인한다', async () => {
     const currentState = Object.getOwnPropertyDescriptor(AppState, 'currentState')
     Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true, writable: true })
     const listeners: ((next: AppStateStatus) => void)[] = []
@@ -487,6 +549,7 @@ describe('① 셸이 무엇을 언제 하는가', () => {
       })
 
       expect(mockCalls.sort()).toEqual(['check:liveUpdate', 'check:maintenance', 'refresh:gameData', 'resubscribe:notice'])
+      expect(mockReturnToWaitingRoom).toHaveBeenCalledTimes(1)
     } finally {
       stopFocus()
       focusManager.setFocused(undefined)
