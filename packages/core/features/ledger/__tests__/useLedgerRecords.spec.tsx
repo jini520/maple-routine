@@ -131,6 +131,21 @@ it('받지 못하면 실패를 보이고 스스로 되풀이하지 않는다. �
   await waitFor(() => expect(view.getByTestId('probe')).toHaveTextContent('ready:ready:안막음'))
 })
 
+it('받을 줄 수를 알기 전에는 함께 도는 강화 수집의 몫만으로 막대를 채우지 않는다', async () => {
+  const fill = 받기를_붙잡는다()
+  sizeMock.mockResolvedValue({ total: 8, hasPast: true })
+  collectMock.mockImplementation(async (_dates, _now, onProgress: (done: number, total: number) => void) => onProgress(8, 8))
+  const view = await 그리기()
+  await waitFor(() => expect(collectMock).toHaveBeenCalledTimes(1))
+  expect(useRefreshProgress.getState()).toMatchObject({ done: 0, total: 0 })
+
+  await act(async () => fillMock.mock.calls[0][1](500, 1187))
+  expect(useRefreshProgress.getState().total).toBeGreaterThanOrEqual(1187)
+
+  await fill.끝낸다()
+  await waitFor(() => expect(view.getByTestId('probe')).toHaveTextContent('ready:ready:안막음'))
+})
+
 // 하단바 탭 화면은 안 보여도 마운트된 채다. 안 보이는 화면이 받으면 열지 않은 달을 받는다.
 it('화면이 보이지 않는 동안에는 받지 않는다', async () => {
   const view = await 그리기(false)

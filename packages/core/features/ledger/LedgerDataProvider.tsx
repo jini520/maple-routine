@@ -225,7 +225,7 @@ export function LedgerDataProvider(props: {
       setStatus('filling')
       void (async () => {
         try {
-          const slot = useRefreshProgress.getState().start(0)
+          const slot = useRefreshProgress.getState().start(null)
           const received = await fillRecords(need, (done, total) => {
             useRefreshProgress.getState().advance(slot, done, total)
           }).then(
