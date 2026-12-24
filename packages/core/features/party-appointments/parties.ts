@@ -93,13 +93,12 @@ export function partyRowsInWeek(
   return rows.map(({ party, occurrence }) => ({ party, occurrence }))
 }
 
-/** 파티 한 줄의 보스 이름. 첫 보스의 난이도 · 이름과 다른 보스 수의 `외 n마리`(같은 보스는 한 번만 셈) */
+/** 파티 한 줄의 보스 이름. 첫 보스의 난이도 · 이름과 나머지 보스 수의 `외 n마리`(같은 보스도 캐릭터마다 따로 셈, 파티 알림과 같은 수) */
 export function partyBossNames(party: Party): string {
-  const [first] = party.bosses
+  const [first, ...others] = party.bosses
   if (first === undefined) return ''
   const head = `${DIFFICULTY_NAME[first.difficulty as BossDifficulty] ?? first.difficulty} ${bossShortNameOf(first.bossKey, first.bossKey)}`
-  const others = new Set(party.bosses.map((boss) => bossShortNameOf(boss.bossKey, boss.bossKey))).size - 1
-  return others > 0 ? `${head} 외 ${others}마리` : head
+  return others.length > 0 ? `${head} 외 ${others.length}마리` : head
 }
 
 /** 파티 한 줄의 캐릭터 이름. 첫 캐릭터와 다른 캐릭터 수의 `외 n캐릭터`(이름을 모르는 캐릭터는 빼고 셈) */
