@@ -1,7 +1,7 @@
 # ADR-548 서버 대기실
 
 > 🟢 유효
-> 관련 소스: `server/waiting-room.ts` · `server/admission.ts` · `features/server-waiting-room/` · `app/server-waiting-room/WaitingRoomLock.tsx` · `app/AppShell.tsx` · 웹 `components/organisms/WaitingRoomLock.tsx` · 웹 `app/web-shell.tsx` · 서버 `modules/waiting-room/` · 서버 `modules/sync/`
+> 관련 소스: `server/waiting-room.ts` · `server/admission.ts` · `features/server-waiting-room/` · `app/server-waiting-room/WaitingRoomLock.tsx` · `app/AppShell.tsx` · 앱 `index.ts` · 웹 `components/organisms/WaitingRoomLock.tsx` · 웹 `app/web-shell.tsx` · 웹 `boot.ts` · 서버 `modules/waiting-room/` · 서버 `modules/sync/`
 
 ## 배경
 
@@ -91,6 +91,8 @@
 - 타이머를 기다린 뒤에 켜는 것은, 먼저 켜면 기다리는 동안 시간 제한에 걸려 그 요청이 실패로 적히기 때문이다.
 - 묻는 때(결정 2)에는 첫 답을 받을 때까지 기다린다. 기다리지 않으면 답이 오기 전에 앱을 켤 때의 요청이 다 나간다. 대기열이 없으면
   한 번 묻는 만큼만 늦어진다.
+- 그래서 켤 때의 묻기는 셸의 렌더를 기다리지 않고 부팅에서 한다. 앱은 진입점(`index.ts`)에서 포트를 꽂은 뒤 결산 다시 묻기와 게임
+  데이터 받기보다 먼저, 웹은 `bootWebOnce` 에서 게임 데이터를 열기 전에 묻는다. 셸의 이펙트에서 물으면 그 둘이 먼저 나가 멈추지 못한다.
 - 기다리지 않는 것은 셋이다. 점검 확인(`GET /v1/maintenance`)과 대기실 묻기(`GET /v1/waiting-room`)와 OTA 확인이다. 점검 잠금이
   대기실보다 먼저이고, 대기실이 풀리지 않는 결함을 OTA 로 고칠 수 있어야 하기 때문이다. OTA 확인은 `expo-updates` 가 부르므로
   `server/` 밖에 있다.
@@ -150,6 +152,8 @@
 - 점검 잠금은 모르면 잠긴 채 둔다. 대기실이 다른 것은 점검은 운영자가 끄기 전까지 열면 안 되지만, 대기열은 서버가 답하지 못하면
   지킬 것이 없기 때문이다.
 - 한 번의 모름은 다음에 물을 때까지 대기실을 그대로 둔다. 망이 잠깐 끊긴 것만으로 열지 않으려는 것이다.
+- nginx 의 속도 제한(IP 마다 초당 10건 · 몰아서 20건)에 걸린 503 도 모름이다. 3초마다 묻는 기기가 한 IP 뒤에 30대 넘게 있어야 닿아
+  따로 다루지 않는다. 2026-12-20 ~ 22 운영에서 걸린 요청 321건 가운데 274건이 한 IP 였고, 걸린 IP 는 모두 9개였다.
 - 묻는 시간 제한은 4초다. 점검 확인과 같다. 켤 때와 돌아올 때 묻는 값이라 짧게 둔다.
 - 앱이 화면에 없는 동안은 묻지 않는다. 돌아오면 가진 번호로 다시 묻는다(결정 7).
 
@@ -175,7 +179,8 @@
 | `features/server-waiting-room/__tests__/store.spec.ts` | 결정 2: 켤 때 · 30분 넘게 나갔다 올 때 · 백그라운드에서 띄운 실행이 처음 앞으로 나올 때 묻고, 30분 안에 돌아오면 묻지 않는지 본다. 결정 7 · 8: 처음 모름이면 열고, 기다리는 중 두 번 잇달아 모름이면 열고 한 번이면 두는지, 화면에 없으면 묻지 않고 돌아오면 가진 번호로 묻는지 본다 |
 | `features/server-waiting-room/__tests__/eta.spec.ts` | 결정 4: 60초 미만을 10초 단위로, 그 위를 분 단위로 올려 적고 `약 10초` 보다 작게 적지 않는지 본다 |
 | `app/server-waiting-room/__tests__/WaitingRoomLock.test.tsx` | 결정 4: 제목 · 설명 · `앞에` · 쉼표를 찍은 수와 `명` · 남은 시간이 보이고 버튼이 없는지 본다 |
-| `__tests__/boot-order.test.tsx` | 결정 2: 켜자마자 화면에 보이는 실행인지 넘겨 묻고, 돌아오면 나가 있던 시간을 넘기는지 본다. 결정 3: 기다리는 동안 `ReadyShell` 이 내려가지 않고 대기실이 그 위와 게임 데이터 · 처음 동기화 잠금 위에 서는지, 점검 중이면 대기실이 서지 않는지, 업데이트 모달이 대기실과 함께 서는지 본다 |
+| `__tests__/boot-order.test.tsx` | 결정 2 · 5: 진입점이 포트 주입 뒤, 결산 · 게임 데이터보다 먼저 지금 앱 상태를 넘겨 묻는지, 돌아오면 나가 있던 시간을 넘기는지 본다. 결정 3: 기다리는 동안 `ReadyShell` 이 내려가지 않고 대기실이 그 위와 게임 데이터 · 처음 동기화 잠금 위에 서는지, 점검 중이면 대기실이 서지 않는지, 업데이트 모달이 대기실과 함께 서는지 본다 |
+| 웹 `__tests__/boot.test.ts` | 결정 2 · 5: `bootWebOnce` 가 게임 데이터를 열기 전에 탭이 보이는지 넘겨 묻는지 본다 |
 | 웹 `components/organisms/__tests__/waiting-room-lock.test.tsx` | 결정 4: 앱과 같은 문구와 칸이 보이고 버튼이 없는지, Esc 로 닫히지 않는지 본다 |
 | 서버 `waiting-room/waiting-line.spec.ts` | 결정 6: 대기열이 없으면 바로 들이고, 있으면 맨 뒤에 세우고, 정한 속도로 앞부터 들이고, DB 연결을 기다리는 요청이 있으면 멈추는지, `etaSeconds` · `pollSeconds` 와 무작위 번호를 본다. 결정 7: 묻지 않은 번호를 빼 `ahead` 에 세지 않고, 그 번호로 다시 물으면 지났으면 바로 들이고 아니면 원래 차례로 넣는지, 기억하는 시간이 지난 번호와 모르는 번호를 새로 온 기기와 같게 다루는지 본다 |
 | 서버 `waiting-room/waiting-room.controller.spec.ts` | 결정 6: 주소의 번호를 넘기고 `Cache-Control: no-store` 를 붙이는지, 너무 길거나 여럿인 번호를 처음 온 것으로 다루는지 본다 |
