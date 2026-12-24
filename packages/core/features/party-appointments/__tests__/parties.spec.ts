@@ -132,9 +132,9 @@ describe('줄 글자', () => {
   ])
   const nameOf = (ocid: string) => names.get(ocid) ?? ''
 
-  it('보스 이름은 첫 보스의 난이도 · 이름이고, 다른 보스를 `외 n마리` 로 접되 같은 보스는 한 번만 센다', () => {
+  it('보스 이름은 첫 보스의 난이도 · 이름이고, 다른 보스를 `외 n마리` 로 접되 같은 보스도 캐릭터마다 따로 센다', () => {
     expect(partyBossNames({ ...PARTY, bosses: [LIMBO] })).toBe('하드 림보')
-    expect(partyBossNames({ ...PARTY, bosses: [LIMBO, LUCID, { ...LIMBO, ocid: 'ocid-2' }] })).toBe('하드 림보 외 1마리')
+    expect(partyBossNames({ ...PARTY, bosses: [LIMBO, LUCID, { ...LIMBO, ocid: 'ocid-2' }] })).toBe('하드 림보 외 2마리')
   })
 
   it('캐릭터 이름은 첫 캐릭터이고, 다른 캐릭터를 `외 n캐릭터` 로 접되 이름을 모르는 캐릭터는 세지 않는다', () => {
