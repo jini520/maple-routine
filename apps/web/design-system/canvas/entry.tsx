@@ -31,6 +31,7 @@ import { MvpConfirmCard, MvpPickCard, MvpWeeklyOffRow } from '../../src/componen
 import { OnboardingWaitWindow, OnboardingWindow } from '../../src/components/organisms/OnboardingWindow'
 import { PhoneFirstSyncWindow } from '../../src/components/organisms/PhoneFirstSyncWindow'
 import { ServerMaintenanceLock } from '../../src/components/organisms/ServerMaintenanceLock'
+import { WaitingRoomLock } from '../../src/components/organisms/WaitingRoomLock'
 import { SignInPullWindow } from '../../src/components/organisms/SignInPullWindow'
 import { NexonFinishingWindow, SignInWindow, type SignInStep } from '../../src/components/organisms/SignInWindow'
 import type { ToastItem } from '@maple-routine/core/features/toast/store'
@@ -268,6 +269,7 @@ function notice(name: string, height: number, render: () => ReactNode): Scene {
 
 const CHECKLIST_WAIT = (): ReactNode => <OnboardingWaitWindow label="체크리스트를 준비하고 있어요" />
 const MAINTENANCE = (): ReactNode => <ServerMaintenanceLock until={MAINTENANCE_UNTIL} />
+const WAITING_ROOM = (): ReactNode => <WaitingRoomLock ahead={12} etaSeconds={20} />
 const GAME_DATA_FAILED = (): ReactNode => <GameDataFailedLock onRetry={noop} />
 const PHONE_FIRST = (notYet: boolean) => (): ReactNode => <PhoneFirstSyncWindow notYet={notYet} checking={false} onRecheck={noop} onStartWithoutPhone={noop} />
 
@@ -310,6 +312,7 @@ const MODALS: readonly Scene[] = [
   windowScene('EntryModal · 웹 · MVP 등급 확인', 480, 668, () => <MvpConfirmScene asksDataStartDate />),
   windowScene('EntryModal · 웹 · 기록 시작일', 480, 328, () => <DataStartScene />),
   windowScene('EntryModal · 웹 · 서버 점검', 400, 219, MAINTENANCE),
+  windowScene('EntryModal · 웹 · 서버 대기실', 400, 271, WAITING_ROOM),
   windowScene('EntryModal · 웹 · 게임 데이터 받지 못함', 400, 250, GAME_DATA_FAILED),
   windowScene('EntryModal · 웹 · 넥슨 로그인 마무리', 480, 504, () => <NexonFinishingWindow />),
   ...AUTH_NOTICES.map(([, name, height, render]) => windowScene(name, 400, height, render)),
@@ -354,6 +357,11 @@ export const page: CanvasPage = {
     [
       board('web-entry-maintenance', '진입 · 서버 점검', [
         overHome('서버 점검 · 우리 서버를 점검하는 동안 어느 페이지든', MAINTENANCE),
+      ]),
+    ],
+    [
+      board('web-entry-waiting-room', '진입 · 서버 대기실', [
+        overHome('서버 대기실 · 서버가 바빠 차례를 기다리는 동안 어느 페이지든', WAITING_ROOM),
       ]),
     ],
     [

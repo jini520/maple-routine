@@ -10,6 +10,7 @@
 import { SECTIONS } from '../lib/game-data/sections'
 import { GAME_DATA_SECTIONS, type GameData, type GameDataResponse, type GameDataSection } from '../types/game-data'
 import { API_BASE_URL, SERVER_ORIGIN } from './base-url'
+import { whenAdmitted } from './admission'
 
 /**
  * 얼마나 기다리나. 처음 켤 때는 이 응답을 받아야 잠금 화면이 풀리므로, 느린 망에서 수백 KB 를 받을 시간을 준다.
@@ -51,6 +52,7 @@ export type GameDataFetch =
  * @param etag 가진 사본의 ETag. 주면 바뀐 것이 없을 때 서버가 304 로 몸 없이 답한다
  */
 export async function fetchGameData(etag: string | null): Promise<GameDataFetch | null> {
+  await whenAdmitted()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
 

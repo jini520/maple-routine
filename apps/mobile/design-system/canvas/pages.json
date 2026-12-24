@@ -131,7 +131,8 @@
         "game-data/",
         "mvp-grade/MvpGradeOnboarding.tsx",
         "server-maintenance/",
-        "server-sync/"
+        "server-sync/",
+        "server-waiting-room/"
       ],
       "uses": [
         "UpdatePromptModal.tsx",

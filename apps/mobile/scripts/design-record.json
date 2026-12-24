@@ -358,7 +358,7 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "066246e6f6c51950"
+      "hash": "f94272915d889ec8"
     },
     "App/today": {
       "hash": "8730e3b8e102fc72"
@@ -391,10 +391,10 @@
       "hash": "c6d871ba6a72c326"
     },
     "App/진입": {
-      "hash": "d4907c667eb185ae"
+      "hash": "4ca0b4c26973c0d5"
     },
     "App/Modal": {
-      "hash": "73b73538c18cf029"
+      "hash": "81609a581d0d4ed0"
     }
   }
 }

@@ -12,6 +12,7 @@
  */
 import { isNoticeKind, type Notice, type NoticeBlock, type NoticeKind, type NoticeLookup } from '../types/notice'
 import { API_BASE_URL } from './base-url'
+import { whenAdmitted } from './admission'
 
 /**
  * 얼마나 기다리나. **짧게 잡는다.**
@@ -87,6 +88,7 @@ type JsonResponse = { status: 200; body: unknown } | { status: number }
 
 /** 못 받았으면 `null`. 네트워크가 없든 본문이 JSON 이 아니든 화면이 할 일은 같다. */
 async function getJson(path: string): Promise<JsonResponse | null> {
+  await whenAdmitted()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
 

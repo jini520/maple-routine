@@ -45,7 +45,9 @@ import {
   useServerMaintenanceStore,
   watchServerMaintenance,
 } from '@maple-routine/core/features/server-maintenance/store'
+import { returnToWaitingRoom, useWaitingRoomStore } from '@maple-routine/core/features/server-waiting-room/store'
 import { ServerMaintenanceLock } from './server-maintenance/ServerMaintenanceLock'
+import { WaitingRoomLock } from './server-waiting-room/WaitingRoomLock'
 import { FirstSyncLock } from './server-sync/FirstSyncLock'
 import { SignInPullLock } from './server-sync/SignInPullLock'
 import { ThemeBackdrop } from '../components/templates/ThemeBackdrop/ThemeBackdrop'
@@ -79,6 +81,9 @@ import { useUsageLog } from '@maple-routine/core/features/usage-log/useUsageLog'
  *    스플래시를 붙든다. 변환이 점검이 풀리기를 기다리는 동안은 붙들지 않는다. 실패하면 `DeviceConversionFailed` 가 선다.
  * 3-0. **서버 점검 잠금**. 서버가 점검 중이면 게임 데이터가 준비됐어도 `ReadyShell` 을 내리고 `ServerMaintenanceLock` 을
  *    세운다. 게임 데이터 잠금보다 앞이다. 점검 중에는 게임 데이터를 받을 수 없다.
+ * 3-0'''. **서버 대기실**. 켤 때(`index.ts`)와 30분 넘게 나갔다 돌아올 때(이 파일) 서버에 차례를 묻고, 기다리게 하면 그동안
+ *    우리 서버로 가는 요청을 멈춘다. 대기실(`WaitingRoomLock`)은 아무것도 내리지 않고 셸의 다른 잠금 화면 위에 덮는다. 아래 화면의
+ *    요청은 멈춰 있어 덮기만 해도 된다. RN `Modal` 로 띄운 창은 따로 그린 창이라 대기실 위에 남는다. 점검 중이면 그리지 않는다.
  * 3-0''. **처음 동기화 잠금**. 앱이 열린 뒤(`stage === 'ready'`)에도 처음 동기화를 마치기 전에는 화면과 모달 대신
  *    `FirstSyncLock` 을 세운다. 잠근 동안에는 사용자가 기록을 고치지 못해 처음 올리기가 새 입력과 섞이지 않는다. 화면을 덮기만
  *    하면 아래에서 쓰기가 나간다. `ReadyShell` 은 내리지 않는다. 동기화를 깨우는 이펙트가 그 안에 있다. 잠글지는 셸이 켜자마자
@@ -315,6 +320,16 @@ function LockedUpdatePrompt(): React.JSX.Element | null {
   return <UpdatePromptModal state={{ ...state, justUpdated: false }} actions={state} onOpenReleaseNotes={() => {}} />
 }
 
+/**
+ * 기다리는 동안 셸 위에 덮는 대기실. 셸이 아니라 이 층이 스토어를 구독한다. 앞 기기 수가 몇 초마다 바뀌어, 셸이 구독하면 그때마다
+ * 아래 앱 전체가 다시 그려진다.
+ */
+function WaitingRoomLayer(): React.JSX.Element | null {
+  const room = useWaitingRoomStore()
+  if (!room.waiting) return null
+  return <WaitingRoomLock ahead={room.ahead} etaSeconds={room.etaSeconds} />
+}
+
 /** 백그라운드에서 돌아올 때 서버 값이 바뀌었는지 묻는다. 잠겨 있으면 아무것도 안 한다. */
 function refreshOnReturn(): void {
   void refreshGameData()
@@ -395,6 +410,7 @@ export function AppShell(): React.JSX.Element {
   useReturnToForeground(refreshOnReturn)
   useReturnToForeground(checkUpdateOnReturn)
   useReturnToForeground(checkMaintenanceOnReturn)
+  useReturnToForeground(returnToWaitingRoom)
 
   return (
     <>
@@ -421,6 +437,8 @@ export function AppShell(): React.JSX.Element {
           <LockedUpdatePrompt />
         </>
       )}
+      {/* 셸의 잠금 화면들 위에 덮는다. 업데이트 모달은 RN `Modal` 이라 이것보다 위에 그려진다. */}
+      {!maintenanceLocked && <WaitingRoomLayer />}
       {/* 스플래시의 두 번째 겹. **형제 중 마지막이라 맨 위에 그려진다.** 이 층이 그려졌다는
           사실이 네이티브 스플래시를 내리는 신호라, 순서가 뒤집히면 그 사이가 빈다. */}
       <BootSplash holding={holdingSplash || convertingWithoutLock(gameData, conversion, maintenanceLocked)} />

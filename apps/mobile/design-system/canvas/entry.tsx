@@ -35,6 +35,7 @@ import { DeviceConversionFailed } from '../screens/device-conversion/DeviceConve
 import { GameDataLock } from '../screens/game-data/GameDataLock'
 import { MvpGradeConfirmScreen, MvpGradePickScreen, type MvpGradeOnboardingScene } from '../screens/mvp-grade/MvpGradeOnboarding'
 import { ServerMaintenanceLock } from '../screens/server-maintenance/ServerMaintenanceLock'
+import { WaitingRoomLock } from '../screens/server-waiting-room/WaitingRoomLock'
 import { FirstSyncGuide, type FirstSyncGuideScene } from '../screens/server-sync/FirstSyncGuide'
 import { FirstSyncLock } from '../screens/server-sync/FirstSyncLock'
 import { SignInPullLock, type SignInPullLockScene } from '../screens/server-sync/SignInPullLock'
@@ -256,6 +257,7 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('ApiKeyWarningModal', 382, () => <ApiKeyWarningModal onClose={noop} onNexonLogin={noop} onContinueWithApiKey={noop} />),
   layer('ApiKeySheet', 355, () => <ApiKeySheet isSubmitting={false} onSubmit={noop} onClose={noop} />),
   layer('ServerMaintenanceLock', 223, () => <ServerMaintenanceLock until={MAINTENANCE_UNTIL} />),
+  layer('WaitingRoomLock', 292, () => <WaitingRoomLock ahead={12} etaSeconds={20} />),
   layer('GameDataLock · 받기 전 확인', 358, () => <GameDataLock status={GAME_DATA_CONFIRM} />),
   layer('GameDataLock · 받는 중', 313, () => <GameDataLock status={GAME_DATA_DOWNLOADING} />),
   layer('GameDataLock · 받지 못함', 254, () => <GameDataLock status={GAME_DATA_FAILED} />),
@@ -336,6 +338,8 @@ export const page: CanvasPage = {
             </WithDataStartCalendar>
           )),
           scene('서버 점검', () => <ServerMaintenanceLock until={MAINTENANCE_UNTIL} />),
+          scene('서버 대기실 · 앞에 12명', () => <WaitingRoomLock ahead={12} etaSeconds={20} />),
+          scene('서버 대기실 · 앞에 1,284명', () => <WaitingRoomLock ahead={1284} etaSeconds={214} />),
           scene('게임 데이터 · 받기 전 확인', () => <GameDataLock status={GAME_DATA_CONFIRM} />),
           scene('게임 데이터 · 받는 중', () => <GameDataLock status={GAME_DATA_DOWNLOADING} />),
           scene('게임 데이터 · 받지 못함', () => <GameDataLock status={GAME_DATA_FAILED} />),
