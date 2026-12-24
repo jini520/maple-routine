@@ -172,7 +172,7 @@
     "organisms/MvpAskModal": "5b0ec6a5b6fbd86f",
     "organisms/MvpGradeCards": "acd464d93dfebb5d",
     "organisms/MvpGradeSettingsModals": "7198791a8b702b4a",
-    "organisms/NextPartyWidget": "38791896a987364f",
+    "organisms/NextPartyWidget": "40e2febb956931c0",
     "organisms/NoticeDetailModal": "60084616c2c3f0a2",
     "organisms/NoticeListModal": "d6d4e3e3c9f75678",
     "organisms/NoticeModal": "1e14ce7954454ebf",
@@ -253,7 +253,7 @@
       "hash": "6531a8ea51052790"
     },
     "Web/today": {
-      "hash": "f4d67b950d59f40b"
+      "hash": "9ccb55ce4a2b0d20"
     },
     "Web/파티 스케줄": {
       "hash": "3b2dfea1341b6ef1"
@@ -289,7 +289,7 @@
       "hash": "6c4cc32ddb4136b7"
     },
     "Web/Modal": {
-      "hash": "c7afa2e5ba496954"
+      "hash": "21df68408df3fe8a"
     }
   }
 }
