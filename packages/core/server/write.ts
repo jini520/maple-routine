@@ -26,10 +26,10 @@ export type SendResult =
   | { outcome: 'no-response' }
   | { outcome: 'rejected'; status: number }
 
-async function request(path: string, init: RequestInit): Promise<Response | null> {
+async function request(path: string, init: RequestInit, timeoutMs: number): Promise<Response | null> {
   await whenAdmitted()
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     return await fetch(`${API_BASE_URL}${path}`, { ...init, signal: controller.signal })
   } catch {
@@ -45,9 +45,13 @@ export type JsonCallResult =
   | { outcome: 'no-response' }
   | { outcome: 'answered'; ok: boolean; status: number; headers: Headers; body: unknown }
 
-/** 답의 본문이 필요한 호출. 응답을 못 받은 것과 받은 것을 가르고, 받았으면 본문을 JSON 으로 읽는다. */
-export async function jsonCall(path: string, init: RequestInit): Promise<JsonCallResult> {
-  const response = await request(path, init)
+/**
+ * 답의 본문이 필요한 호출. 응답을 못 받은 것과 받은 것을 가르고, 받았으면 본문을 JSON 으로 읽는다.
+ *
+ * @param timeoutMs 응답을 기다리는 밀리초. 앱 박스 nginx 가 그 경로를 읽는 시간보다 짧아야 늘린 만큼 기다린다
+ */
+export async function jsonCall(path: string, init: RequestInit, timeoutMs: number = TIMEOUT_MS): Promise<JsonCallResult> {
+  const response = await request(path, init, timeoutMs)
   if (response === null) return { outcome: 'no-response' }
   let body: unknown = null
   try {
@@ -60,7 +64,7 @@ export async function jsonCall(path: string, init: RequestInit): Promise<JsonCal
 
 /** 응답을 못 받았는지 받았는지만 가려 돌려준다. 본문은 안 본다. */
 export async function writeCall(path: string, init: RequestInit): Promise<SendResult> {
-  const response = await request(path, init)
+  const response = await request(path, init, TIMEOUT_MS)
   if (response === null) return { outcome: 'no-response' }
   if (response.ok) return { outcome: 'sent' }
   return { outcome: 'rejected', status: response.status }
