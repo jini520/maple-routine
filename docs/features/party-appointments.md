@@ -59,17 +59,19 @@ core 소스(`packages/core/`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/appointments/page.tsx` · `appointments-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 그린다. 앱 `AppointmentsScreen` 과 같은 쿼리 · 계산으로 본 주의 회차 · 시간표 · 목록을 만들고, today 위젯이 넣은 열기 요청을 읽어 창을 연다. 시간 미정인 파티 줄의 요청이면 `파티 시간 정하기` 창을 이번 주로 열고 그 위에 그 파티의 `시간 정하기` 창을 띄운다. 창이 쓰는 약속 목록 · 보스 고르기 원천을 읽어 창에 넘긴다 |
+| `app/appointments/page.tsx` · `appointments-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 그린다. 앱 `AppointmentsScreen` 과 같은 쿼리 · 계산으로 본 주의 회차 · 시간표 · 목록을 만들고, today 위젯이 넣은 열기 요청을 읽어 창을 연다. 시간 미정인 파티 줄의 요청이면 `파티 시간 정하기` 창을 이번 주로 열고 그 위에 그 파티의 `시간 정하기` 창을 띄운다. 창이 쓰는 약속 목록 · 보스 고르기 원천을 읽어 창에 넘긴다. 좁은 폭에서 창이 페이지로 서는 동안 본문을 숨기고, 닫으면 보던 스크롤 위치로 되돌린다 |
 | `components/templates/PartyScheduleBody.tsx` | 제목 줄 · 주 이동 줄 · 두 보기. 시간표 막대에서 카드로 내려가 잠깐 강조한다 |
 | `components/organisms/PageTitleRow.tsx` · `AddMenu.tsx` | 제목과 FAQ 물음표 · ＋ 와 그 아래 메뉴 |
-| `components/molecules/PartyTimeButton.tsx` · `components/organisms/PartyTimeModal.tsx` · `components/molecules/PartyTimeRow.tsx` | 제목 줄의 `시간 미정` 버튼 · `파티 시간 정하기` 480 창 · 그 창과 today 위젯이 함께 쓰는 파티 줄 |
+| `components/molecules/PartyTimeButton.tsx` · `components/organisms/PartyTimeModal.tsx` · `components/molecules/PartyTimeRow.tsx` | 제목 줄의 `시간 미정` 버튼 · `파티 시간 정하기` 480 창(좁은 폭은 페이지) · 그 창과 today 위젯이 함께 쓰는 파티 줄 |
 | `components/organisms/ScheduleTimeline.tsx` | 목록 보기의 시간표 판 |
 | `components/organisms/OccurrenceCard.tsx` | 목록 · 보드 회차 카드 |
-| `components/organisms/AppointmentBoard.tsx` | 보드 보기의 요일 칸 · 하루 줄 · 여는 자리 |
+| `components/organisms/AppointmentBoard.tsx` | 보드 보기의 요일 칸 · 하루 줄 · 여는 자리. 좁은 폭은 화살표 없이 손으로 넘기는 띠다 |
 | `components/molecules/SideScroller.tsx` | 보드를 가로로 넘기는 띠와 양옆 화살표. today 남은 스케줄 세로 열도 같은 부품이다 |
-| `components/molecules/OccurrenceGroup.tsx` | 캐릭터 칸. today 위젯(열 227) · 목록 카드(열 286) · 보드 카드(반 폭 둘씩)가 함께 쓴다 |
+| `navigation/back-closes-page.ts` 의 `useBackClosesPages` | 좁은 폭에서 겹쳐 연 페이지마다 방문 기록을 더해, 휴대폰의 뒤로 가기가 하나씩 닫게 하는 훅 |
+| `components/atoms/BottomDock.tsx` | 좁은 폭 페이지의 바닥 고정 영역. 높이를 재서 문서 끝 여백과 가방 단추를 맞춘다. 계산기 · 관리 페이지도 쓴다 |
+| `components/molecules/OccurrenceGroup.tsx` | 캐릭터 칸. today 위젯(열 227) · 목록 카드(열 286, 중간 폭 240) · 보드 카드와 좁은 폭 목록 카드(반 폭 둘씩)가 함께 쓴다 |
 | `components/molecules/EmptyState.tsx` | 빈 상태 |
-| `components/organisms/AppointmentModal.tsx` | 상세 · 추가 · 수정 · 시간 정하기 · 보스 추가 단계의 720 창과 저장 · 삭제. 약속 목록 · 보스 고르기 원천은 배선이 넘긴 것으로 그린다 |
+| `components/organisms/AppointmentModal.tsx` | 상세 · 추가 · 수정 · 시간 정하기 · 보스 추가 단계의 720 창(좁은 폭은 페이지)과 저장 · 삭제. 약속 목록 · 보스 고르기 원천은 배선이 넘긴 것으로 그린다 |
 | `components/organisms/AppointmentTimeBand.tsx` · `components/molecules/AppointmentTile.tsx` · `WeekdayTile.tsx` | 날짜 · 요일 · 시작 · 종료 타일과 그 팝오버 |
 | `components/organisms/AppointmentBossList.tsx` · `AppointmentAlarmField.tsx` · `components/molecules/MemoInput.tsx` | 보스 목록 · 알림 칸 · 메모 칸 |
 | `components/organisms/BossPicker.tsx` · `components/molecules/PickerCharacterSelect.tsx` · `BossDifficultyPopover.tsx` | 보스 추가 단계의 본문 · 선택 줄 · 캐릭터 드롭다운 · 난이도 캡슐 |
@@ -171,6 +173,8 @@ core 소스(`packages/core/`)
 지금 그림은 화면 캔버스의 `Web/파티 스케줄` 이고, 무엇을 정했는지는 [[ADR-459]] 결정 1 에 있다. 흐름 · 단계 · 문구는 앱과 같고, 넓은 폭에
 맞춰 배치만 다시 놓았다. 시안에 없는 것은 앱을 따랐다.
 
+아래 페이지 · 목록 · 보드 · 창은 넓은 폭(1024 이상)이다. 좁음 · 중간 폭은 `### 좁음 · 중간 폭` 에 있다([[ADR-459]] 결정 2).
+
 ### 페이지
 
 | 부분 | 내용 | 누르면 |
@@ -199,7 +203,7 @@ core 소스(`packages/core/`)
 ### 보드 보기
 
 요일 칸(폭 304, 사이 8)을 가로로 놓아 넷 가까이 보인다. 판 양옆 바깥에 둥근 화살표(40, 반투명 글자색 바탕 · 흐린 꺾쇠)가 있어 한 번에 한 칸씩 넘기고, 트랙패드로
-가로로 밀어도 넘어간다. 스크롤 막대는 숨긴다. 이번 주면 오늘 칸이 왼쪽 끝에서 열리고, 끝을 넘으면 끝에 멈춘다. 다른 주는 목요일부터다.
+가로로 밀어도 넘어간다. 창이 1312 보다 좁아 판 바깥에 화살표가 다 들지 않으면 화살표를 판 끝에 반쯤 걸친다. 스크롤 막대는 숨긴다. 이번 주면 오늘 칸이 왼쪽 끝에서 열리고, 끝을 넘으면 끝에 멈춘다. 다른 주는 목요일부터다.
 
 | 부분 | 내용 | 누르면 |
 |---|---|---|
@@ -225,6 +229,34 @@ core 소스(`packages/core/`)
   정한다. 종료 휠은 앱처럼 시작 시부터 한 바퀴 서서 23 다음 00 으로 자정을 넘고, 시작과 같은 시에서는 시작과 같거나 이른 분을
   막는다. 알림 `직접` 은 `n시간 n분 전` 휠이다.
 - 삭제 확인은 400 창이고 문구 · 단추는 앱과 같다.
+
+### 좁음 · 중간 폭
+
+무엇을 정했는지는 [[ADR-459]] 결정 2 에 있다.
+
+| 부분 | 중간(600 ~ 1023) | 좁음(600 미만) |
+|---|---|---|
+| 제목 줄 | 넓은 폭과 같다 | 제목과 FAQ 물음표. 그 아래 줄 오른쪽에 `목록 \| 보드` · `시간 미정` · ＋ |
+| 주 이동 줄 | 넓은 폭과 같다 | 가운데 |
+| 시간표 판 | 넓은 폭과 같다 | 모서리 20 · 안쪽 여백 12, 줄 머리 폭 40 |
+| 목록의 회차 카드 | 캐릭터 칸을 열 폭 240 으로 놓는다. 폭 820 에 셋, 600 에 둘이다 | 모서리 20 · 안쪽 여백 12 · 시각 굵은 16 · 메모 두 줄. 캐릭터 칸은 보드 카드와 같은 규칙이다 |
+| 보드 | 요일 칸 304. 화살표를 판 양 끝에 반쯤 걸친다 | 요일 칸 292(화면이 328 보다 좁으면 화면 폭 − 36). 화살표 없이 손으로 넘기고 칸이 화면 끝까지 이어진다. 이번 주를 열면 오늘 칸 앞의 칸이 조금 보인다 |
+| 스케줄 창 | 720 에서 화면 폭 − 양옆 16 까지 준 가운데 창. 보스 목록은 두 열 그대로다. 한 번만의 날짜 · 시작 · 종료가 한 줄에 들지 않으면 시작 · 종료를 아래 줄로 내린다 | 페이지 |
+| 파티 시간 정하기 | 480 창 | 페이지 |
+
+좁은 폭의 페이지는 주소를 바꾸지 않고 상단 바 아래의 본문 자리에 선다.
+
+- 맨 위는 뒤로 단추와 제목이다. 닫기 X 는 없다. 뒤로 단추는 앞 단계로 가고, 첫 단계에서는 페이지를 닫는다. 열 때와 단계를 바꿀 때는 맨
+  위에서 보인다.
+- 휴대폰의 뒤로 가기는 어느 단계에서든 페이지를 닫는다. 파티 시간 정하기에서 연 `시간 정하기` 는 보던 주의 파티 시간 정하기로 돌아온다.
+  적던 것이 있어도 묻지 않는다.
+- 닫으면 열기 전의 스크롤 위치 · 보드를 넘긴 위치 · 펼친 시간표가 그대로다.
+- 바닥 버튼은 화면 아래에 붙는다. 주 버튼은 높이 52 다. 영역 높이는 `저장` 하나면 80, `삭제` 나 `파티 수정` 이 더 있으면 126 이고, 문서 끝에 그
+  높이만큼 여백을 두며 가방 단추를 영역 위 16 으로 올린다. 파티 시간 정하기 페이지에는 바닥 버튼이 없다.
+- 날짜(요일) 타일이 한 줄을 다 쓰고 시작 · 종료가 그 아래를 반씩 나눈다. 보스 목록은 한 열이다.
+- 보스 추가의 타일은 한 줄에 다섯이고, 고른 보스 줄과 `n개 추가` 가 화면 아래에 붙는다.
+- 화면을 돌려 중간 폭이 되면 같은 단계의 창으로 바뀌고 적던 것은 남는다. 뒤로 가기는 그 창을 닫는다.
+- 삭제 확인은 좁은 폭에서도 창이다.
 
 ### 웹에 없는 것
 
