@@ -301,16 +301,17 @@ describe('다음 파티 스케줄', () => {
   })
 
   // 파티는 요일과 시각이 없어 회차로 서지 않으므로, 이번 주 정할 파티는 이 줄로만 보인다.
-  it('이번 주 시간 미정인 파티가 있으면 회차나 등록 칸 아래에 `시간 미정` 과 파티 줄이 서고, 줄은 파티 스케줄로 간다', () => {
+  it('이번 주 시간 미정인 파티가 있으면 회차나 등록 칸 아래에 `시간 미정` 과 파티 줄이 넓은 폭에서 세 열로 서고, 줄은 파티 스케줄로 간다', () => {
     const html = renderToStaticMarkup(<NextPartyWidget occurrences={[OCCURRENCE]} undecided={UNDECIDED} nowMs={OCCURRENCE.startsAtMs - 3_600_000} />)
     expect(html.indexOf('>시간 미정<')).toBeGreaterThan(html.indexOf('21:00 ~ 22:00'))
     expect(html.indexOf('>세나<')).toBeGreaterThan(html.indexOf('>아델<'))
+    expect(html).toContain('>하드 림보<')
     expect(html.match(/시간 정하기/g)).toHaveLength(2)
     const rows = [...html.matchAll(/<a [^>]*data-party-time-row[^>]*>/g)].map((match) => match[0])
     expect(rows).toHaveLength(2)
     for (const tag of rows) expect(tag).toContain('href="/appointments"')
     // 넓은 폭에서 한 열로 쌓으면 보스 이름과 `시간 정하기` 사이가 멀어진다.
-    expect(html).toContain('grid grid-cols-2')
+    expect(html).toContain('grid grid-cols-3')
 
     const empty = renderToStaticMarkup(<NextPartyWidget occurrences={[]} undecided={UNDECIDED} nowMs={0} />)
     expect(empty.indexOf('>시간 미정<')).toBeGreaterThan(empty.indexOf('한 번만 파티 스케줄 등록'))

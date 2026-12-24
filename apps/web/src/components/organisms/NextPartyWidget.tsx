@@ -123,16 +123,20 @@ function Occurrence({ occurrence, nowMs, frame }: { readonly occurrence: NextPar
   return <StackedOccurrence occurrence={occurrence} nowMs={nowMs} phone={frame === 'phone'} />
 }
 
-/**
- * 이번 주 시간을 정하지 않은 파티의 줄. 넓음 · 중간 폭은 두 열, 좁은 폭은 한 열이다. 넓은 폭에서 한 열이면 줄 하나가 판을 다 써서 보스
- * 이름과 `시간 정하기` 사이가 멀어진다. 누르면 파티 스케줄에서 파티 시간 정하기 창 위에 그 파티의 시간 정하기 창을 연다
- */
-function UndecidedParties({ parties, phone }: { readonly parties: readonly UndecidedPartyView[]; readonly phone: boolean }) {
+/** 한 열이면 줄 하나가 판을 다 써서 보스 이름과 `시간 정하기` 사이가 멀어지고, 중간 폭에서 세 열이면 이름 칸이 거의 남지 않음 */
+const UNDECIDED_COLUMNS: Record<FrameKind, string> = {
+  wide: 'grid grid-cols-3 gap-1.5',
+  mid: 'grid grid-cols-2 gap-1.5',
+  phone: 'flex flex-col gap-1.5',
+}
+
+/** 이번 주 시간을 정하지 않은 파티의 줄. 누르면 파티 스케줄에서 파티 시간 정하기 창 위에 그 파티의 시간 정하기 창을 연다 */
+function UndecidedParties({ parties, frame }: { readonly parties: readonly UndecidedPartyView[]; readonly frame: FrameKind }) {
   if (parties.length === 0) return null
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-xs font-bold text-text-muted">시간 미정</span>
-      <div className={phone ? 'flex flex-col gap-1.5' : 'grid grid-cols-2 gap-1.5'}>
+      <div className={UNDECIDED_COLUMNS[frame]}>
         {parties.map(({ party, characterNames }) => (
           <PartyTimeRow
             key={party.id}
@@ -215,7 +219,7 @@ export function NextPartyWidget({
             ))}
           </div>
         )}
-        <UndecidedParties parties={undecided} phone={frame === 'phone'} />
+        <UndecidedParties parties={undecided} frame={frame} />
       </div>
     </WidgetPanel>
   )

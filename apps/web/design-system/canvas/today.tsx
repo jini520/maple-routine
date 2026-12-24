@@ -624,7 +624,7 @@ export const page: CanvasPage = {
         widget('가장 가까운 회차 하나 · 며칠 뒤 · 메모 없음(데모 값)', 1200, 169, () => nextParty(NEXT_PARTY)),
         widget('오늘 회차 둘 · 메모 있음(같은 날 21:00 회차와 메모는 지은 값)', 1200, 331, () => nextParty(TODAY_PARTIES)),
         widget('보스가 많을 때 · 고리 한 줄에 열이 더 필요한 칸은 두 열을 차지하고, 자리가 없으면 다음 줄(지은 값)', 1200, 249, () => nextParty(MANY_BOSSES)),
-        widget('이번 주 시간 미정인 파티 둘 · 회차 아래에 두 열', 1200, 282, () => nextParty(NEXT_PARTY, UNDECIDED_PARTIES)),
+        widget('이번 주 시간 미정인 파티 둘 · 회차 아래에 넓은 폭 세 열', 1200, 282, () => nextParty(NEXT_PARTY, UNDECIDED_PARTIES)),
         widget('회차 없음 · 이번 주 시간 미정인 파티 둘', 1200, 231, () => nextParty([], UNDECIDED_PARTIES)),
       ]),
     ],
