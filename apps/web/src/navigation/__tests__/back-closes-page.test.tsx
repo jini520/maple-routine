@@ -3,18 +3,23 @@
  */
 /**
  * 좁은 폭의 로그인 페이지와 방문 기록. 연 페이지가 뒤로 가기에 닫히는지, 닫으면 더한 기록을 걷는지, 주소가 바뀌어 기록 칸을 잃으면 다시
- * 더하는지, 걷는 동안의 주소 바꾸기를 미루는지 본다.
+ * 더하는지, 걷는 동안의 주소 바꾸기를 미루는지, 겹쳐 연 페이지가 하나씩 닫히는지 본다.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
-import { afterPageEntryReleased, releasePageEntry, useBackClosesPage } from '../back-closes-page'
+import { afterPageEntryReleased, releasePageEntry, useBackClosesPage, useBackClosesPages } from '../back-closes-page'
 
 let mockPathname = '/'
 jest.mock('next/navigation', () => ({ usePathname: () => mockPathname }))
 
 function Probe({ enabled, onBack }: { readonly enabled: boolean; readonly onBack: () => void }) {
   useBackClosesPage(enabled, onBack)
+  return null
+}
+
+function StackProbe({ count, onBack }: { readonly count: number; readonly onBack: (left: number) => void }) {
+  useBackClosesPages(count, onBack)
   return null
 }
 
@@ -94,6 +99,53 @@ describe('useBackClosesPage', () => {
     act(() => root.render(<Probe enabled onBack={jest.fn()} />))
 
     expect(window.history.length).toBe(visits + 1)
+  })
+})
+
+describe('useBackClosesPages', () => {
+  const show = (count: number, onBack: (left: number) => void) => act(() => root.render(<StackProbe count={count} onBack={onBack} />))
+
+  // 뒤로 가기 뒤에 기록을 다시 더하면, 누르지 않고 더한 칸을 Chrome 이 건너뛰어 다음 뒤로 가기가 사이트의 앞 페이지로 나간다.
+  it('연 페이지마다 방문 기록을 하나씩 더하고, 뒤로 가기가 남은 수를 넘긴다', async () => {
+    const onBack = jest.fn()
+    const visits = window.history.length
+    show(1, onBack)
+    show(2, onBack)
+    expect(window.history.length).toBe(visits + 2)
+
+    const popped = nextPop()
+    await act(async () => {
+      window.history.back()
+      await popped
+    })
+    expect(onBack.mock.calls).toEqual([[1]])
+
+    show(1, onBack)
+    expect(window.history.length).toBe(visits + 2)
+    expect(window.history.state).toMatchObject({ at: 'home' })
+  })
+
+  it('한꺼번에 둘이 열리면 둘을 더하고, 걷는 동안 하나 더 닫혀도 연 자리까지 걷는다', async () => {
+    const onBack = jest.fn()
+    show(2, onBack)
+
+    await act(async () => {
+      root.render(<StackProbe count={1} onBack={onBack} />)
+    })
+    show(0, onBack)
+    await act(async () => new Promise<void>((resolve) => setTimeout(resolve, 50)))
+
+    expect(window.history.state).toEqual({ at: 'home' })
+    expect(onBack).not.toHaveBeenCalled()
+  })
+
+  // 페이지를 연 채 링크로 떠났다가 뒤로 오면 표시가 남은 칸에 선다. 연 것이 없는데 걷으면 온 자리에서 저절로 뒤로 간다.
+  it('연 것이 없으면 남아 있는 칸을 건드리지 않는다', async () => {
+    window.history.pushState({ at: 'home', mapleClosablePage: 1 }, '')
+    const back = jest.spyOn(window.history, 'go')
+    show(0, jest.fn())
+    expect(back).not.toHaveBeenCalled()
+    back.mockRestore()
   })
 })
 
