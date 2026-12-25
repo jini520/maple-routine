@@ -5,6 +5,8 @@
  * `initialMode` 가 정한다. 캔버스는 한 장면이라 캐릭터 줄을 눌러도 분류 팝오버가 뜨지 않는다.
  *
  * 색은 통계와 같이 수익은 `rise-ink`, 지출은 `fall-ink` 한 색이고 분류는 명도 단계로 가른다.
+ *
+ * 폰은 도넛 줄 아래에 순위가 오고, 태블릿은 폭이 남아 도넛 줄 오른쪽에 순위가 선다.
  */
 
 import { useState } from 'react'
@@ -24,9 +26,11 @@ import { formatMesoCompact, formatMesoNet, formatMesoSigned } from '@maple-routi
 import { restSliceColor, sliceColor } from '@maple-routine/core/lib/stats/slice-steps'
 import { semiDonutGeometry } from '@maple-routine/core/lib/today/semi-donut'
 
+import { ranksBesideDonut } from '../../../../src/app/today/widgets/layout'
 import type { WidgetProps } from '../../../../src/app/today/widgets/types'
 import { TABULAR_NUMS } from '../../../../src/constants/style/text-styles'
 import { Svg } from '../../../../src/lib/nativewind-interop'
+import { useDesignLayout } from '../../../device'
 import { Pressable, View } from '../../../native'
 import { Text } from '../../../parts/atoms/Text'
 import { CharacterAvatar, UnknownCharacterFace } from '../../../parts/molecules/CharacterAvatar'
@@ -194,15 +198,13 @@ export function WeeklyIncomeWidget({
   }
 
   const ranks = weeklyIncomeRanks(view.characters, mode)
+  const sideBySide = ranksBesideDonut(useDesignLayout())
+  // 폰 폭 390 에서 도넛 줄이 갖는 폭. 이보다 좁으면 긴 분류 이름에서 금액이 줄 밖으로 밀린다. 순위가 없으면 폭을 다 쓴다.
+  const donutLineClass = !sideBySide ? '' : ranks.length > 0 ? 'w-[330px] shrink-0' : 'min-w-0 flex-1'
 
-  return (
-    <View testID="widget-weekly-income" className="gap-3 p-3.5">
-      <View className="flex-row items-center justify-between">
-        <Text className="text-11 font-bold text-text-muted">이번 주 수입</Text>
-        <Segment size="sm" options={WEEKLY_INCOME_MODES} selected={mode} onSelect={setMode} />
-      </View>
-
-      <View className="flex-row items-center gap-3.5">
+  const body = (
+    <>
+      <View className={`flex-row items-center gap-3.5 ${donutLineClass}`}>
         <SemiDonut slices={view.loading ? [] : slices} trackColor={definition.track}>
           <Text className="text-10 text-text-muted">{mode}</Text>
           {!view.loading && (
@@ -227,7 +229,7 @@ export function WeeklyIncomeWidget({
       </View>
 
       {ranks.length > 0 && (
-        <View className="gap-1.5">
+        <View className={sideBySide ? 'min-w-0 flex-1 gap-1.5' : 'gap-1.5'}>
           {ranks.map((character, index) => (
             <RankRow
               key={character.key}
@@ -243,6 +245,23 @@ export function WeeklyIncomeWidget({
             />
           ))}
         </View>
+      )}
+    </>
+  )
+
+  return (
+    <View testID="widget-weekly-income" className="gap-3 p-3.5">
+      <View className="flex-row items-center justify-between">
+        <Text className="text-11 font-bold text-text-muted">이번 주 수입</Text>
+        <Segment size="sm" options={WEEKLY_INCOME_MODES} selected={mode} onSelect={setMode} />
+      </View>
+
+      {sideBySide ? (
+        <View testID="weekly-income-side-by-side" className="flex-row items-start gap-5">
+          {body}
+        </View>
+      ) : (
+        body
       )}
     </View>
   )

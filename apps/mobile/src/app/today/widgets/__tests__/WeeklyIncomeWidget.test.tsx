@@ -4,8 +4,9 @@
 import { act, fireEvent, within } from '@testing-library/react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
-import { renderAtom, 테스트_안전영역 } from '../../../../components/__tests__/render-atom'
+import { flattenStyle, renderAtom, 테스트_안전영역 } from '../../../../components/__tests__/render-atom'
 import { WeeklyIncomeWidget } from '../WeeklyIncomeWidget'
+import { 태블릿_창, 폰_창으로 } from './tablet-window'
 import { 뷰모델, 이번주수익, 수익캐릭터셋 } from './widget-fixture'
 
 type Rendered = Awaited<ReturnType<typeof renderAtom>>
@@ -97,5 +98,28 @@ describe('기록이 없을 때', () => {
 
     expect(view.getByTestId('weekly-income-empty')).toBeTruthy()
     expect(순위(view)).toEqual([])
+  })
+})
+
+// 폰은 도넛 아래에 순위가 온다. 태블릿은 폭이 남아 옆에 둔다.
+describe('태블릿', () => {
+  afterEach(() => 폰_창으로())
+
+  it.each(['세로', '가로'] as const)('%s. 도넛과 범례 오른쪽에 캐릭터 순위가 선다', async (방향) => {
+    await 태블릿_창(방향)
+    const view = await 위젯()
+    const 나란한_줄 = view.getByTestId('weekly-income-side-by-side')
+
+    expect(flattenStyle(나란한_줄.props.style).flexDirection).toBe('row')
+    expect(within(나란한_줄).getByTestId('weekly-income-total')).toBeTruthy()
+    expect(within(나란한_줄).getAllByTestId('weekly-income-rank')).toHaveLength(3)
+  })
+
+  it('폭이 600 인 태블릿은 옆에 두면 이름이 한 글자로 잘려, 폰처럼 도넛 아래에 순위가 온다', async () => {
+    await 태블릿_창('좁은 세로')
+    const view = await 위젯()
+
+    expect(view.queryByTestId('weekly-income-side-by-side')).toBeNull()
+    expect(순위(view)).toHaveLength(3)
   })
 })

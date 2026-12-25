@@ -50,6 +50,21 @@ export function isTabletLayout(layout: Pick<ScreenLayout, 'kind'>): boolean {
   return layout.kind === 'mid' || layout.kind === 'wide'
 }
 
+/**
+ * 본문 밖 화면 끝까지 바탕을 까는 띠의 여백. 글자는 본문의 좌우 선에 그대로 선다.
+ *
+ * 왼쪽과 오른쪽을 따로 주는 것은 `px-4` 가 두 쪽을 따로 정해서, `paddingHorizontal` 로는 그 값을 덮지 못하기 때문이다.
+ *
+ * @returns 태블릿이 아니면 없다. 띠가 놓인 폭이 이미 화면 끝까지다
+ */
+export function fullWidthStripStyle(
+  layout: Pick<ScreenLayout, 'bodyInsetPx'>,
+): { marginHorizontal: number; paddingLeft: number; paddingRight: number } | undefined {
+  if (layout.bodyInsetPx === 0) return undefined
+  const paddingPx = SCREEN_PADDING_PX + layout.bodyInsetPx
+  return { marginHorizontal: -layout.bodyInsetPx, paddingLeft: paddingPx, paddingRight: paddingPx }
+}
+
 function kindOf(sideRail: boolean, contentWidthPx: number): ScreenLayoutKind {
   if (sideRail) return 'side-rail'
   if (contentWidthPx >= WIDE_MIN_WIDTH_PX) return 'wide'

@@ -4,7 +4,7 @@
  * 고른 행동 · 표정의 그림을 다 받으면 움직이고, 못 받았거나 움직일 수 없으면 기본 그림 한 장으로 선다.
  */
 import { Image as CachedImage } from 'expo-image'
-import { Image, View } from 'react-native'
+import { Image, View, type ImageStyle, type ViewStyle } from 'react-native'
 
 import { unknownCharacterAsset } from '@maple-routine/core/lib/assets/asset-lookup'
 import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
@@ -21,14 +21,25 @@ const FIGURE_SIDE_TRIM = 0.2
 export const FIGURE_WIDTH = FIGURE_BOX.width * (1 - FIGURE_SIDE_TRIM * 2) * FIGURE_SCALE
 /** 칸을 아래로 내리는 거리(그림 px). 넥슨 그림의 캐릭터는 칸 바닥(발끝)에 붙어 서서, 칸 그대로면 머리 위만 빈다 */
 const FIGURE_DROP = 10
-const FIGURE_CROP = figureCropStyle(FIGURE_SCALE, true)
-/** 조회 불가면 서는 흰 실루엣의 칸. 전신 그림과 같은 몫을 빼고 같은 거리만큼 내려야 발이 같은 줄에 닿는다 */
-const SILHOUETTE_CROP = figureCropStyle(FIGURE_SCALE, false)
 
-const SIDE_TRIM_PX = FIGURE_BOX.width * FIGURE_SIDE_TRIM * FIGURE_SCALE
-const DROP_PX = FIGURE_DROP * FIGURE_SCALE
-const FIGURE_LEFT = FIGURE_CROP.left - SIDE_TRIM_PX
-const FIGURE_TOP = FIGURE_CROP.top - DROP_PX
+/**
+ * 그림 칸의 크기와 그 안에 그림을 놓는 자리.
+ *
+ * 실루엣(`known` 이 거짓)도 전신 그림과 같은 몫을 빼고 같은 거리만큼 내려야 발이 같은 줄에 닿는다.
+ */
+function figurePlacement(scale: number, known: boolean): { box: ViewStyle; image: ImageStyle } {
+  const pxPerSource = FIGURE_SCALE * scale
+  const crop = figureCropStyle(pxPerSource, known)
+  return {
+    box: { width: FIGURE_WIDTH * scale, height: FIGURE_HEIGHT * scale },
+    image: {
+      position: 'absolute',
+      ...crop,
+      left: crop.left - FIGURE_BOX.width * FIGURE_SIDE_TRIM * pxPerSource,
+      top: crop.top - FIGURE_DROP * pxPerSource,
+    },
+  }
+}
 
 export interface RepresentativeFigureProps {
   name: string
@@ -41,6 +52,8 @@ export interface RepresentativeFigureProps {
   ready: boolean
   /** 그림마다 붙는 testID 의 앞부분 */
   testIdPrefix: string
+  /** 폰 크기에 대한 배수. 안 주면 1. `transform` 으로 키우면 그림이 화면 크기에 맞춰 줄어든 뒤라 흐려진다 */
+  scale?: number
 }
 
 /** 멈춰 있을 때 서는 그림. 고른 첫 행동의 첫 장이다 */
@@ -54,16 +67,17 @@ function FigureFrames(props: RepresentativeFigureProps): React.JSX.Element {
   const still = stillFrameOf(props.motion)
   const shownKey = lookFrameKey(step?.frame ?? still)
   const stack = layers.length > 0 ? layers : [still]
+  const scale = props.scale ?? 1
+  const { box, image } = figurePlacement(scale, true)
 
   return (
     <View
       testID={`${props.testIdPrefix}-frame`}
       // 뒤집은 뒤에 올린다. 뒤집기 전에 올려도 위아래는 같지만, 순서를 고정해야 값을 읽기 쉽다.
       style={{
-        width: FIGURE_WIDTH,
-        height: FIGURE_HEIGHT,
+        ...box,
         overflow: 'visible',
-        transform: [{ translateY: -(step?.liftPx ?? 0) }, { scaleX: -1 }],
+        transform: [{ translateY: -(step?.liftPx ?? 0) * scale }, { scaleX: -1 }],
       }}
     >
       {stack.map((frame, index) => {
@@ -76,7 +90,7 @@ function FigureFrames(props: RepresentativeFigureProps): React.JSX.Element {
             source={{ uri: lookFrameUrl(props.imageUrl, frame) }}
             cachePolicy={FIGURE_CACHE_POLICY}
             contentFit="fill"
-            style={{ position: 'absolute', ...FIGURE_CROP, left: FIGURE_LEFT, top: FIGURE_TOP, opacity: key === shownKey ? 1 : 0 }}
+            style={{ ...image, opacity: key === shownKey ? 1 : 0 }}
           />
         )
       })}
@@ -86,29 +100,22 @@ function FigureFrames(props: RepresentativeFigureProps): React.JSX.Element {
 
 /** 멈춘 전신 그림. 통계 단상과 같은 칸에 서고 칸 밖도 자르지 않는다. 조회 불가면 흰 실루엣이 같은 칸에 선다 */
 function StillFigure(props: RepresentativeFigureProps): React.JSX.Element {
+  const { box, image } = figurePlacement(props.scale ?? 1, !props.unavailable)
   return (
-    <View
-      testID={`${props.testIdPrefix}-frame`}
-      style={{ width: FIGURE_WIDTH, height: FIGURE_HEIGHT, transform: [{ scaleX: -1 }] }}
-    >
+    <View testID={`${props.testIdPrefix}-frame`} style={{ ...box, transform: [{ scaleX: -1 }] }}>
       {props.unavailable ? (
         <Image
           testID={`${props.testIdPrefix}-unknown`}
           accessibilityLabel={props.name}
           source={unknownCharacterAsset() ?? undefined}
-          style={{
-            position: 'absolute',
-            ...SILHOUETTE_CROP,
-            left: SILHOUETTE_CROP.left - SIDE_TRIM_PX,
-            top: SILHOUETTE_CROP.top - DROP_PX,
-          }}
+          style={image}
         />
       ) : (
         <DiskCachedImage
           testID={props.testIdPrefix}
           accessibilityLabel={props.name}
           uri={props.imageUrl}
-          style={{ position: 'absolute', ...FIGURE_CROP, left: FIGURE_LEFT, top: FIGURE_TOP }}
+          style={image}
         />
       )}
     </View>

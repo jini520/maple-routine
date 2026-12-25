@@ -8,6 +8,8 @@
  * ③ 고른 메이플 ID 의 추적 캐릭터만 모은다. 에픽 던전 · 메이플 유니온의 한도는 메이플 ID 마다 따로다. 고를 메이플 ID 가 둘
  *    이상이면 제목 줄 오른쪽 위젯 드롭다운 버튼으로 고른다.
  *
+ * 태블릿은 고르지 않고 메이플 ID 를 모두 위아래로 놓는다. 계열은 한 줄에 나란히 선다.
+ *
  * @see docs/features/today.md 위젯 정책
  */
 
@@ -17,7 +19,8 @@ import { CheckBox, Text } from '../../../components/atoms'
 import { WidgetSelect } from '../../../components/organisms/WidgetSelect/WidgetSelect'
 import { useTodaySharedMapleIdStore } from '@maple-routine/core/features/today/shared-maple-id'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import type { SharedContentGroupView, SharedContentItemView } from '@maple-routine/core/features/today/view-model'
+import { isTabletLayout, useScreenLayout } from '../../../lib/screen-layout'
+import type { SharedContentGroupView, SharedContentItemView, SharedMapleIdContentsView } from '@maple-routine/core/features/today/view-model'
 import type { WidgetProps } from './types'
 
 /** 한 줄의 **고정 높이**. 위젯 2 의 수치 줄과 같은 이유다(빈 오른쪽 칸이 행을 접으면 안 된다). */
@@ -95,15 +98,70 @@ function SharedItemRow(props: { item: SharedContentItemView }): React.JSX.Elemen
   )
 }
 
+const TITLE = '계정 및 메이플 ID 공유 컨텐츠'
+
+/** 계열의 `card-inset` 칸 하나. 칸의 색이 계열 사이 경계라 구분선을 긋지 않는다. */
+function GroupCell(props: { group: SharedContentGroupView; className?: string }): React.JSX.Element {
+  const { group } = props
+  return (
+    <View testID="shared-group" className={`rounded-[10px] bg-card-inset px-2.5 py-2 ${props.className ?? ''}`}>
+      <View className="flex-row items-center justify-between gap-1.5">
+        <Text testID="shared-group-name" className="text-xs font-bold text-text">
+          {group.label}
+        </Text>
+        {group.weeklyLimit !== null && <CountValue count={group.weeklyLimit} testID="shared-group-count" />}
+      </View>
+      <View className="mt-1.5 gap-1.5">
+        {group.items.map((item) => (
+          <SharedItemRow key={item.contentKey} item={item} />
+        ))}
+      </View>
+    </View>
+  )
+}
+
+/** 태블릿에서 메이플 ID 하나의 묶음. 이름을 모르면(소속을 읽기 전) 이름 줄을 두지 않는다 */
+function MapleIdGroups(props: { mapleId: SharedMapleIdContentsView }): React.JSX.Element {
+  const { name, groups } = props.mapleId
+  return (
+    <View testID="shared-maple-id" className="gap-1.5">
+      {name !== '' && (
+        <Text testID="shared-maple-id-name" numberOfLines={1} className="text-11 font-bold text-text-muted">
+          {name}
+        </Text>
+      )}
+      <View className="flex-row gap-2">
+        {groups.map((group) => (
+          <GroupCell key={group.category} group={group} className="min-w-0 flex-1" />
+        ))}
+      </View>
+    </View>
+  )
+}
+
 export function SharedContentsWidget({ data }: WidgetProps): React.JSX.Element {
   const selectMapleId = useTodaySharedMapleIdStore((state) => state.select)
   // 고를 메이플 ID 가 하나면 버튼을 그리지 않는다. 고를 것이 없다.
   const canSelect = data.sharedMapleIds.length >= 2 && data.selectedSharedMapleId !== null
+  const tablet = isTabletLayout(useScreenLayout())
+
+  if (tablet) {
+    return (
+      <View testID="widget-shared-contents" className="gap-3 p-3.5">
+        <Text className="text-11 font-bold text-text-muted">{TITLE}</Text>
+        {data.sharedContentsByMapleId
+          .filter((mapleId) => mapleId.groups.length > 0)
+          .map((mapleId) => (
+            <MapleIdGroups key={mapleId.accountId ?? ''} mapleId={mapleId} />
+          ))}
+      </View>
+    )
+  }
 
   return (
     <View testID="widget-shared-contents" className="p-3">
       <View className="flex-row items-center justify-between gap-2">
-        <Text className="shrink-0 text-11 font-bold text-text-muted">계정 및 메이플 ID 공유 컨텐츠</Text>
+        <Text className="shrink-0 text-11 font-bold text-text-muted">{TITLE}</Text>
         {canSelect && (
           <WidgetSelect
             label="공유 컨텐츠를 볼 메이플 ID"
@@ -122,23 +180,8 @@ export function SharedContentsWidget({ data }: WidgetProps): React.JSX.Element {
             .filter((column) => column.length > 0)
             .map((column) => (
               <View key={column[0]?.category} testID="shared-column" className="min-w-0 flex-1 gap-2">
-                {/* 분류마다 `card-inset` 칸 하나. 칸의 색이 분류 사이 경계라 구분선을 긋지 않는다. */}
                 {column.map((group) => (
-                  <View key={group.category} testID="shared-group" className="rounded-[10px] bg-card-inset px-2.5 py-2">
-                    <View className="flex-row items-center justify-between gap-1.5">
-                      <Text testID="shared-group-name" className="text-xs font-bold text-text">
-                        {group.label}
-                      </Text>
-                      {group.weeklyLimit !== null && (
-                        <CountValue count={group.weeklyLimit} testID="shared-group-count" />
-                      )}
-                    </View>
-                    <View className="mt-1.5 gap-1.5">
-                      {group.items.map((item) => (
-                        <SharedItemRow key={item.contentKey} item={item} />
-                      ))}
-                    </View>
-                  </View>
+                  <GroupCell key={group.category} group={group} />
                 ))}
               </View>
             ))}
