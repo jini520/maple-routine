@@ -48,6 +48,7 @@ core 소스(`packages/core/`)
 | `components/atoms/InventoryButton.tsx` | 오른쪽 아래에 떠 있는 가방 단추. 창이 열려 있으면 켜진 모양이다 |
 | `features/inventory/window-store.ts` · `window-place.ts` | 창이 열렸는지 · 접혔는지 · 옮긴 자리, 가방 단추가 가계부의 ＋ 위로 올라갔는지와, 화면 안에 가둔 창의 자리. 화면 크기는 `lib/use-viewport-size.ts` 가 읽는다 |
 | `app/inventory/inventory-page-slot.tsx` | 페이지의 본문을 감싸, 좁은 폭에서 인벤토리를 여는 동안 본문을 가리고 인벤토리 페이지를 넣을 칸을 두는 것. 모든 페이지의 틀(`app/layout.tsx`)에 있다 |
+| `navigation/phone-pages.ts` 의 `usePhonePages` | 좁은 폭 페이지와 그 위에 연 창의 방문 기록, 열기 전의 스크롤 위치. 파티 스케줄과 함께 쓴다 |
 | `app/inventory/inventory-host.tsx` | 가방 단추와 창 · 페이지의 배선. 칸을 읽고 칸 메뉴와 판매 · 수정 · 넣기 · 삭제 창을 연다. 사냥 조각 · 코어 판매 창에는 그 칸의 메이플 ID · 월드 캐릭터만 넘긴다. 로그인한 셸(`SessionLayer`)에 선다 |
 | `components/organisms/InventoryWindow.tsx` | 중간 · 넓은 폭의 떠 있는 창. 끄는 머리 · 접기 · 닫기 |
 | `components/organisms/InventoryPage.tsx` | 좁은 폭의 인벤토리 페이지. 제목 줄과 `＋ 아이템 넣기` |

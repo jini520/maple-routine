@@ -67,7 +67,7 @@ core 소스(`packages/core/`)
 | `components/organisms/OccurrenceCard.tsx` | 목록 · 보드 회차 카드 |
 | `components/organisms/AppointmentBoard.tsx` | 보드 보기의 요일 칸 · 하루 줄 · 여는 자리. 좁은 폭은 화살표 없이 손으로 넘기는 띠다 |
 | `components/molecules/SideScroller.tsx` | 보드를 가로로 넘기는 띠와 양옆 화살표. today 남은 스케줄 세로 열도 같은 부품이다 |
-| `navigation/back-closes-page.ts` 의 `useBackClosesPages` · `navigation/phone-pages.ts` 의 `usePhonePages` | 좁은 폭에서 겹쳐 연 페이지마다 방문 기록을 더해 휴대폰의 뒤로 가기가 하나씩 닫게 하는 훅과, 거기에 페이지를 열고 닫을 때의 스크롤 위치를 더한 훅. 아이템 가격 입력도 쓴다. 닫은 뒤의 위치는 `scrollBackTo` 가 방문 기록을 걷은 다음에 맞춘다 |
+| `navigation/back-closes-page.ts` 의 `useBackClosesPages` · `navigation/phone-pages.ts` 의 `usePhonePages` | 좁은 폭에서 겹쳐 연 페이지마다 방문 기록을 더해 휴대폰의 뒤로 가기가 하나씩 닫게 하는 훅과, 거기에 페이지를 열고 닫을 때의 스크롤 위치를 더한 훅. 아이템 가격 입력 · 인벤토리도 쓴다. 닫은 뒤의 위치는 `scrollBackTo` 가 방문 기록을 걷은 다음에 맞춘다 |
 | `components/atoms/BottomDock.tsx` | 좁은 폭 페이지의 바닥 고정 영역. 높이를 재서 문서 끝 여백과 가방 단추를 맞춘다. 계산기 · 관리 페이지도 쓴다 |
 | `components/molecules/OccurrenceGroup.tsx` | 캐릭터 칸. today 위젯(열 227) · 목록 카드(열 286, 중간 폭 240) · 보드 카드와 좁은 폭 목록 카드(반 폭 둘씩)가 함께 쓴다 |
 | `components/molecules/EmptyState.tsx` | 빈 상태 |
