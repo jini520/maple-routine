@@ -33,7 +33,6 @@ import { AlertTriangle, Bell, Repeat, type LucideIcon } from 'lucide-react'
 import { useId, useMemo, useState, type ReactNode } from 'react'
 
 import { useFrame } from '../../frame/use-frame'
-import { tutorialAnchor } from '../../lib/tutorial-anchor'
 import { useNowMs } from '../../lib/use-now'
 import { BottomDock } from '../atoms/BottomDock'
 import { Button } from '../atoms/Button'
@@ -142,6 +141,7 @@ export function AppointmentModal({
   timeTarget,
   repeats = false,
   initialDraft: draftPatch,
+  initialStep = 'form',
   party,
   pickerSource: source,
   characters,
@@ -156,6 +156,8 @@ export function AppointmentModal({
   readonly repeats?: boolean
   /** 추가 폼의 기본 값 위에 덧씌울 처음 값 */
   readonly initialDraft?: Partial<AppointmentDraft>
+  /** 추가 창이 처음 서는 단계. 보스 고르기로 열면 처음 값의 보스가 골라져 있다. 튜토리얼의 데모 화면이 준다 */
+  readonly initialStep?: 'form' | 'bosses'
   /** 약속과 파티. 화면에 보이는 것 · 저장된 그대로 · 숨길 캐릭터 */
   readonly party: Pick<PartyAppointments, 'appointments' | 'stored' | 'hidden'> & Parties
   /** 보스 추가 단계의 캐릭터 · 보스 묶음 */
@@ -179,11 +181,11 @@ export function AppointmentModal({
         : draftFromOccurrence(target.occurrence),
   )
   const [saving, setSaving] = useState(false)
-  const [step, showStep] = useState<Step>(timeTarget !== undefined ? 'time' : target === undefined ? 'form' : 'view')
+  const [step, showStep] = useState<Step>(timeTarget !== undefined ? 'time' : target === undefined ? initialStep : 'view')
   const [thisWeekOnly, setThisWeekOnly] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [pickerOcid, setPickerOcid] = useState(() => source.initialOcid)
-  const [picked, setPicked] = useState<PartyAppointmentBoss[]>([])
+  const [picked, setPicked] = useState<PartyAppointmentBoss[]>(() => [...(draftPatch?.bosses ?? [])])
   const sections = useMemo(() => source.sectionsOf(pickerOcid), [source, pickerOcid])
 
   const todayKey = getCurrentKstDateKey(now)
@@ -446,7 +448,6 @@ export function AppointmentModal({
           <Header title={editing ? '스케줄 수정' : addTitle} titleId={titleId} page={page} onBack={linked !== null ? openTime : editing ? backToView : undefined} onClose={onClose} />
           {draft.repeats ? (
             <button
-              {...tutorialAnchor('party-weekly-time')}
               type="button"
               role="checkbox"
               aria-checked={timeEachWeek}
@@ -460,17 +461,15 @@ export function AppointmentModal({
             </button>
           ) : null}
           {editableBand({ disabled: timeEachWeek })}
-          <div {...tutorialAnchor('party-bosses')}>
-            <AppointmentBossList
-              bosses={draft.bosses}
-              characters={characters}
-              onChange={(bosses) => update({ bosses })}
-              onAdd={() => {
-                setPicked([...draft.bosses])
-                setStep('bosses')
-              }}
-            />
-          </div>
+          <AppointmentBossList
+            bosses={draft.bosses}
+            characters={characters}
+            onChange={(bosses) => update({ bosses })}
+            onAdd={() => {
+              setPicked([...draft.bosses])
+              setStep('bosses')
+            }}
+          />
           <AppointmentAlarmField
             alarmOn={draft.alarmOn}
             leadMinutes={draft.leadMinutes}
@@ -517,7 +516,7 @@ export function AppointmentModal({
       {page ? (
         <div className="flex flex-col px-4">{content}</div>
       ) : (
-        <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="h-[82dvh] overflow-hidden rounded-[28px]" guided>
+        <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="h-[82dvh] overflow-hidden rounded-[28px]">
           {content}
         </ModalFrame>
       )}

@@ -6,7 +6,6 @@ import type { BossCycle } from '@maple-routine/core/types'
 import { ChevronDown } from 'lucide-react'
 
 import { imageSrc } from '../../lib/image-ref'
-import { tutorialAnchor } from '../../lib/tutorial-anchor'
 import { usePopoverAnchor } from '../../lib/use-popover-anchor'
 import { ValuableDropMark } from '../molecules/ValuableDropMark'
 import { ItemRevenuePopover } from './ItemRevenuePopover'
@@ -94,7 +93,7 @@ export function ProfitSummaryBar({
   const pouch = appImage('meso_pouch')
   return (
     <section aria-label="총 수입" className="flex items-center gap-[19px] rounded-[24px] bg-panel px-[19px] py-4 mid:flex-wrap mid:gap-y-3 phone:flex-col phone:items-stretch phone:gap-2.5 phone:px-4">
-      <div {...tutorialAnchor('boss-profit-total')} className="flex min-w-0 flex-col gap-[5px] phone:@container">
+      <div className="flex min-w-0 flex-col gap-[5px] phone:@container">
         <p className="flex h-5 items-center gap-1.5 phone:justify-between">
           <span className="text-xs font-bold text-text-muted">{periodName} 총 수입</span>
           {summary.valuableDrops.length > 0 ? <ValuableDropMark drops={summary.valuableDrops} label="이 기간 고가 드롭" /> : null}

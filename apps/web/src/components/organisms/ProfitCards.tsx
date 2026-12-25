@@ -7,7 +7,6 @@ import { Ban, ChevronDown, ChevronRight, SlidersHorizontal } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { useFrame } from '../../frame/use-frame'
-import { tutorialAnchor } from '../../lib/tutorial-anchor'
 import { usePopoverAnchor } from '../../lib/use-popover-anchor'
 import { AuroraText } from '../atoms/AuroraText'
 import { HologramSheen } from '../atoms/HologramSheen'
@@ -186,7 +185,6 @@ export function ProfitAccordionCard({
   issue,
   open,
   onToggle,
-  guided = false,
   children,
 }: {
   readonly group: CharacterGroup
@@ -194,8 +192,6 @@ export function ProfitAccordionCard({
   readonly issue: CharacterIssue | undefined
   readonly open: boolean
   readonly onToggle: () => void
-  /** 튜토리얼이 펼치라고 가리키는 카드인가 */
-  readonly guided?: boolean
   /** 펼쳤을 때의 묶음들(`SectionHeader` 와 `ProfitRowGrid`) */
   readonly children: ReactNode
 }) {
@@ -206,7 +202,6 @@ export function ProfitAccordionCard({
       <div className="relative flex items-center gap-2.5 px-[13px] py-3">
         {expandable ? (
           <button
-            {...tutorialAnchor(guided ? 'boss-profit-card' : null)}
             type="button"
             aria-label={`${group.characterName} 보스 수입`}
             aria-expanded={open}
@@ -266,7 +261,6 @@ export function SectionHeader({ label, count, action }: { readonly label: string
 export function BossManageButton({ onClick, className = '' }: { readonly onClick: () => void; readonly className?: string }) {
   return (
     <button
-      {...tutorialAnchor('boss-profit-manage')}
       type="button"
       onClick={onClick}
       className={`${className} flex h-[30px] shrink-0 items-center gap-[5px] rounded-full bg-accent-soft pr-[13px] pl-[11px] text-sm font-bold whitespace-nowrap text-accent-ink hover:brightness-95`}

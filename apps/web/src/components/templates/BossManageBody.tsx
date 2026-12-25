@@ -72,7 +72,7 @@ type ReadyState = Extract<BossManagePageState, { readonly kind: 'ready' }>
  */
 function RailBody({ state, phone }: { readonly state: ReadyState; readonly phone: boolean }) {
   const save = (
-    <Button variant="primary" disabled={!state.save.canSave} busy={state.save.saving} onClick={state.save.onSave} className={phone ? 'h-[52px] w-full' : 'w-full'} guide="boss-manage-save">
+    <Button variant="primary" disabled={!state.save.canSave} busy={state.save.saving} onClick={state.save.onSave} className={phone ? 'h-[52px] w-full' : 'w-full'}>
       저장
     </Button>
   )
@@ -144,7 +144,7 @@ export function BossManageBody({
           {state.selectedOcid === null ? null : (
             <section className="flex min-w-0 flex-1 flex-col gap-4 rounded-[24px] bg-panel p-[22px]">
               {state.panel}
-              <Button variant="primary" disabled={!state.save.canSave} busy={state.save.saving} onClick={state.save.onSave} className="w-full" guide="boss-manage-save">
+              <Button variant="primary" disabled={!state.save.canSave} busy={state.save.saving} onClick={state.save.onSave} className="w-full">
                 저장
               </Button>
             </section>

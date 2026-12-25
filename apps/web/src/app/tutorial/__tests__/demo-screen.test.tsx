@@ -1,0 +1,127 @@
+/** @jest-environment jsdom */
+import { useMvpGradeStore } from '@maple-routine/core/features/mvp-grade/store'
+import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { demoNowOf } from '@maple-routine/core/features/tutorial/demo/characters'
+import {
+  tutorialMovesOf,
+  tutorialTopicsOf,
+  type TutorialLayout,
+  type TutorialMove,
+  type TutorialPage,
+} from '@maple-routine/core/features/tutorial/steps'
+import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
+import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+
+import { demoAnchorElements } from '../demo/demo-anchors'
+import { DemoScreen } from '../demo/demo-screen'
+
+const PAGES: readonly TutorialPage[] = ['boss-manage', 'boss-profit', 'calculator', 'party-schedule', 'hunt-income']
+const FRAMES = [
+  ['wide', 'wide'],
+  ['mid', 'wide'],
+  ['phone', 'narrow'],
+] as const satisfies readonly (readonly [string, TutorialLayout])[]
+
+const NOW = demoNowOf(new Date())
+const SIZE = { width: 1280, height: 800 }
+
+let root: Root
+let host: HTMLElement
+
+function box(): HTMLElement {
+  return host.querySelector<HTMLElement>('[data-tutorial-demo]')!
+}
+
+async function show(move: TutorialMove): Promise<void> {
+  await act(async () => root.render(<DemoScreen scene={move.scene} now={NOW} size={SIZE} moves={false} />))
+}
+
+function movesOf(page: TutorialPage, layout: TutorialLayout): TutorialMove[] {
+  return tutorialMovesOf(page, tutorialTopicsOf(page), layout)
+}
+
+beforeAll(() => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+})
+
+beforeEach(() => {
+  installFakePreferences()
+  installNoopNativePorts()
+  host = document.body.appendChild(document.createElement('div'))
+  root = createRoot(host)
+})
+
+afterEach(async () => {
+  await act(async () => root.unmount())
+  host.remove()
+  delete document.documentElement.dataset.frame
+  useTrackingModeStore.setState({ mode: 'auto' })
+  useMvpGradeStore.setState({ context: null })
+})
+
+describe.each(FRAMES)('데모 화면 · %s', (frame, layout) => {
+  beforeEach(() => {
+    document.documentElement.dataset.frame = frame
+  })
+
+  it.each(PAGES)('%s 의 모든 동작에서 가리킬 곳이 하나씩 있다', async (page) => {
+    const found: string[] = []
+    const moves = movesOf(page, layout)
+    for (const [index, move] of moves.entries()) {
+      await show(move)
+      found.push(`${index} ${move.anchor} ${demoAnchorElements(box(), move.anchor).length}`)
+    }
+    expect(found).toEqual(moves.map((move, index) => `${index} ${move.anchor} 1`))
+  })
+
+  it.each(['auto', 'manual'] as const)('스케줄 관리 방법이 %s 이어도 보스 관리에서 가리킬 곳이 하나씩 있다', async (mode) => {
+    useTrackingModeStore.setState({ mode })
+    const moves = movesOf('boss-manage', layout)
+    const counts: number[] = []
+    for (const move of moves) {
+      await show(move)
+      counts.push(demoAnchorElements(box(), move.anchor).length)
+    }
+    expect(counts).toEqual(moves.map(() => 1))
+  })
+})
+
+it('데모 화면은 눌리지 않고 창이 초점을 가져가지 않는다', async () => {
+  const before = document.activeElement
+  for (const move of movesOf('boss-manage', 'wide')) await show(move)
+
+  expect(box().hasAttribute('inert')).toBe(true)
+  expect(document.activeElement).toBe(before)
+  expect(document.documentElement.hasAttribute('data-modal-open')).toBe(false)
+})
+
+// 섞이면 창의 금액과 저장한 뒤 목록의 금액이 달라진다.
+it('판매 창의 수수료에 내 MVP 등급이 섞이지 않는다', async () => {
+  useMvpGradeStore.setState({
+    context: { histories: new Map([['me', [{ startDate: '2020-01-01', grade: 'black' }]]]), sightings: [], fallbackOcid: null },
+  })
+  document.documentElement.dataset.frame = 'wide'
+  await show(movesOf('hunt-income', 'wide').find(({ anchor }) => anchor === 'loot-price')!)
+  expect(box().textContent).toContain('5%')
+  expect(box().textContent).not.toContain('MVP블랙')
+})
+
+it('다른 난이도를 고르면 인원이 따로 선다', async () => {
+  document.documentElement.dataset.frame = 'wide'
+  const [own, other] = [
+    movesOf('boss-manage', 'wide').find(({ anchor }) => anchor === 'boss-manage-row')!,
+    movesOf('boss-manage', 'wide').find(({ advance, scene }) => advance === 'look' && scene.screen === 'boss-manage' && scene.difficulty === 'other')!,
+  ]
+  await show(own)
+  const partyText = () => demoAnchorElements(box(), 'boss-manage-party')[0]!.textContent
+  expect(partyText()).toBe('파티 2인')
+  await show(other)
+  expect(partyText()).toBe('솔로')
+})

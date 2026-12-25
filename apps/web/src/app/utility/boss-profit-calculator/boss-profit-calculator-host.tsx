@@ -8,19 +8,18 @@ import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
-import { bossPayoutMeso } from '@maple-routine/core/lib/boss/boss-profit-calculator'
 import { activeDifficultiesNow, bossNameOf, bossShortNameOf, getMaxPartySize } from '@maple-routine/core/lib/boss/bosses'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import { FileText } from 'lucide-react'
 import { useState } from 'react'
 
-import { CalculatorBossCard, CalculatorCharacterCard, CalculatorSaveBar, CalculatorTotalCard } from '../../../components/organisms/CalculatorCards'
 import { CalculatorBossPickerModal, CalculatorRecordsModal } from '../../../components/organisms/CalculatorModals'
 import { NoticeModal } from '../../../components/organisms/NoticeModal'
 import { PartySizeModal } from '../../../components/organisms/PartySizeModal'
 import { BossProfitCalculatorBody } from '../../../components/templates/BossProfitCalculatorBody'
 import { useFrame } from '../../../frame/use-frame'
 import { useWebSession } from '../../web-shell'
+import { BossProfitCalculatorView } from './boss-profit-calculator-view'
 
 type OpenWindow = { readonly kind: 'picker' } | { readonly kind: 'records' } | { readonly kind: 'party'; readonly bossKey: string } | { readonly kind: 'save' }
 
@@ -60,13 +59,7 @@ function CalculatorContent({ faq }: { readonly faq: ReturnType<typeof useFaqShee
   const [open, setOpen] = useState<OpenWindow | null>(null)
   const close = () => setOpen(null)
   const { selected } = board
-  const phone = useFrame() === 'phone'
-  useTutorialPage('calculator', {
-    visible: true,
-    // 가져오기는 고른 캐릭터의 보스를 통째로 바꾼다. 이미 적어 둔 것이 있으면 시작하지 않는다.
-    ready: board.loaded && selected !== null && board.selectedBosses.length === 0,
-    omit: [...(phone ? [] : ['calculator-menu' as const]), ...(board.characters.length > 1 ? [] : ['calculator-characters' as const])],
-  })
+  useTutorialPage('calculator', { visible: true, ready: board.loaded && selected !== null, layout: useFrame() === 'phone' ? 'narrow' : 'wide' })
 
   async function save(how: CalculatorSaveMode): Promise<void> {
     setOpen(null)
@@ -109,40 +102,18 @@ function CalculatorContent({ faq }: { readonly faq: ReturnType<typeof useFaqShee
 
   return (
     <>
-      <BossProfitCalculatorBody
+      <BossProfitCalculatorView
         faq={faq}
-        state="ready"
+        board={board}
+        selected={selected}
         onOpenRecords={() => setOpen({ kind: 'records' })}
         onSave={startSave}
-        saveBar={
-          <CalculatorSaveBar character={{ name: selected.characterName, imageUrl: selected.imageUrl ?? null }} total={board.selectedTotal} onSave={startSave} />
-        }
-        totalCard={<CalculatorTotalCard characters={board.characterTotals} bossCount={board.bossCount} selectedOcid={selected.ocid} />}
-        characterCards={board.characters.map((character) => (
-          <CalculatorCharacterCard
-            key={character.ocid}
-            character={{ name: character.characterName, level: character.level ?? null, imageUrl: character.imageUrl ?? null }}
-            meso={board.characterTotals.find((total) => total.ocid === character.ocid)?.meso ?? 0}
-            chosenBosses={board.countedBossesOf(character.ocid)}
-            selected={character.ocid === selected.ocid}
-            onSelect={() => void board.select(character.ocid)}
-          />
-        ))}
-        bossCard={
-          <CalculatorBossCard
-            character={{ name: selected.characterName, imageUrl: selected.imageUrl ?? null }}
-            total={board.selectedTotal}
-            bosses={board.selectedBosses}
-            countedBosses={board.countedBosses}
-            payoutOf={(boss) => bossPayoutMeso(boss, board.now, autoFeePercent)}
-            onOpenPicker={() => setOpen({ kind: 'picker' })}
-            onImport={() => calculator.importFromBossManage(selected.ocid, new Date(), autoFeePercent)}
-            onReset={() => calculator.clearCharacter(selected.ocid)}
-            onChangeDifficulty={updateDifficulty}
-            onChangePartySize={(bossKey, partySize) => calculator.updateBoss(selected.ocid, bossKey, { partySize })}
-            onOpenParty={(bossKey) => setOpen({ kind: 'party', bossKey })}
-          />
-        }
+        onOpenPicker={() => setOpen({ kind: 'picker' })}
+        onImport={() => calculator.importFromBossManage(selected.ocid, new Date(), autoFeePercent)}
+        onReset={() => calculator.clearCharacter(selected.ocid)}
+        onChangeDifficulty={updateDifficulty}
+        onChangePartySize={(bossKey, partySize) => calculator.updateBoss(selected.ocid, bossKey, { partySize })}
+        onOpenParty={(bossKey) => setOpen({ kind: 'party', bossKey })}
       />
 
       {open?.kind === 'picker' ? (

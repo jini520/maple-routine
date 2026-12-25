@@ -39,6 +39,8 @@ import { BoostToggle, GroundOption, GroundSummary, HuntLootCells, HuntMesoLine }
 /** 사냥 폼 셋이 받는 것. 앱 시트의 `IncomeSheet` 가 사냥 폼에 넘기는 값이다 */
 export interface HuntFormProps extends HuntFloorLoaders {
   readonly editing?: IncomeRecord
+  /** 새 기록 폼에 미리 적어 둘 값. 튜토리얼의 데모 화면이 준다 */
+  readonly seed?: IncomeRecord
   readonly dateKey: string
   readonly characters: readonly CashbookCharacter[]
   /** 캐릭터별 마지막 사냥. 캐릭터를 고르면 그 몫이 선다 */
@@ -109,7 +111,7 @@ export function HuntIncomeForm(props: HuntFormProps) {
  * 캐릭터 · 지역 · 사냥터는 앞을 골라야 뒤의 목록이 선다.
  */
 function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
-  const form = useHuntCalculatorForm(props.editing, {
+  const form = useHuntCalculatorForm(props.editing ?? props.seed, {
     dateKey: props.dateKey,
     characters: props.characters,
     lastHunts: props.lastHunts,

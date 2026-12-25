@@ -4,6 +4,7 @@ import { holdTutorial } from '@maple-routine/core/features/tutorial/store'
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 
 import { useFrame } from '../../frame/use-frame'
+import { useInDemo } from '../../lib/demo-stage'
 
 /** 창 폭. 내용이 몇 열인지로 셋 가운데 하나를 고른다 */
 export type WebModalWidth = 400 | 480 | 720
@@ -25,19 +26,22 @@ export const SCROLLBAR_GAP_PROPERTY = '--scrollbar-gap'
 
 /**
  * 화면을 덮는 판 하나가 열려 있는 동안의 일. 뒤 페이지의 스크롤을 잠그고, `onClose` 가 있으면 맨 위 판일 때 Esc 로 닫고, 판에 초점을
- * 옮겼다가 닫으면 연 자리로 돌린다. 가운데 창과 메뉴 서랍이 함께 쓴다. 판 위에 판을 열었을 때 Esc 가 둘을 함께 닫지 않게 차례를 하나로 둔다.
+ * 옮겼다가 닫으면 연 자리로 돌린다. 가운데 창 · 메뉴 서랍 · 튜토리얼 층이 함께 쓴다. 판 위에 판을 열었을 때 Esc 가 둘을 함께 닫지 않게 차례를 하나로 둔다.
  *
- * 튜토리얼은 판이 열려 있는 동안 감춘다. 튜토리얼이 그 안을 가리키는 창만 `guided` 를 준다.
+ * 튜토리얼의 데모 화면 안에 그린 판은 아무 일도 하지 않는다.
  *
  * @param panel 열릴 때 초점을 받을 판
+ * @param holdsTutorial 판이 열려 있는 동안 튜토리얼을 감추는가
  */
-export function useModalLayer(onClose: (() => void) | undefined, panel: RefObject<HTMLElement | null>, guided = false): void {
+export function useModalLayer(onClose: (() => void) | undefined, panel: RefObject<HTMLElement | null>, holdsTutorial = true): void {
   const frameId = useId()
+  const inDemo = useInDemo()
 
-  useEffect(() => (guided ? undefined : holdTutorial()), [guided])
+  useEffect(() => (inDemo || !holdsTutorial ? undefined : holdTutorial()), [inDemo, holdsTutorial])
 
   // 그리기 전에 잠근다. 그린 뒤에 잠그면 막대가 사라져 넓어진 화면의 가운데로 이 창이 한 번 옮겨 간다.
   useLayoutEffect(() => {
+    if (inDemo) return
     const root = document.documentElement
     if (openFrames.length === 0) {
       // 막대는 첫 창이 잠글 때 사라지므로 그 전에만 잰다.
@@ -51,23 +55,24 @@ export function useModalLayer(onClose: (() => void) | undefined, panel: RefObjec
       root.removeAttribute(MODAL_OPEN_ATTRIBUTE)
       root.style.removeProperty(SCROLLBAR_GAP_PROPERTY)
     }
-  }, [frameId])
+  }, [inDemo, frameId])
 
   useEffect(() => {
-    if (onClose === undefined) return
+    if (inDemo || onClose === undefined) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && openFrames.at(-1) === frameId) onClose()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose, frameId])
+  }, [inDemo, onClose, frameId])
 
   useEffect(() => {
+    if (inDemo) return
     // 연 자리로 초점을 돌려 둔다. 닫은 뒤 키보드 사용자가 페이지 처음으로 튀지 않게 한다.
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     panel.current?.focus()
     return () => opener?.focus()
-  }, [panel])
+  }, [inDemo, panel])
 }
 
 /**
@@ -90,7 +95,7 @@ export function ModalFrame({
   className = 'rounded-[28px] p-[22px]',
   phonePage = false,
   pageClassName = '',
-  guided,
+  holdsTutorial,
   children,
 }: {
   readonly width: WebModalWidth
@@ -104,12 +109,12 @@ export function ModalFrame({
   readonly phonePage?: boolean
   /** 페이지일 때 판의 배치. 여백과 바탕은 페이지가 정한다 */
   readonly pageClassName?: string
-  /** 튜토리얼이 이 창 안을 가리키는가. 아니면 창이 서 있는 동안 튜토리얼을 감춘다 */
-  readonly guided?: boolean
+  /** 창이 서 있는 동안 튜토리얼을 감추는가. 열리면서 튜토리얼이 뜨는 창만 `false` 를 준다. 기본 `true` */
+  readonly holdsTutorial?: boolean
   readonly children: ReactNode
 }) {
   const dialog = useRef<HTMLDivElement>(null)
-  useModalLayer(onClose, dialog, guided)
+  useModalLayer(onClose, dialog, holdsTutorial)
   const page = useFrame() === 'phone' && phonePage
 
   if (page) {

@@ -10,7 +10,6 @@ import { Crown } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 
 import { imageSrc } from '../../lib/image-ref'
-import { tutorialAnchor } from '../../lib/tutorial-anchor'
 import { CheckBox } from '../atoms/CheckBox'
 import { AmountInput, ROW_CLASS, type AmountInputProps } from './CashbookFields'
 
@@ -202,10 +201,7 @@ function LootCell({ cell, half = false }: { readonly cell: HuntLootCell; readonl
           <span className="text-xs text-text-muted">개</span>
         </span>
       </label>
-      <label
-        {...tutorialAnchor(cell.id === FRAGMENT_CELL_ID ? 'hunt-fragment-price' : null)}
-        className="flex min-h-7 cursor-maple-text items-center gap-3"
-      >
+      <label className="flex min-h-7 cursor-maple-text items-center gap-3">
         {half ? null : <span className="shrink-0 text-xs text-text-muted">개당 가격</span>}
         <AmountInput
           anchor={box}

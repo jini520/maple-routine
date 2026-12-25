@@ -4,7 +4,6 @@ import { History, LogIn } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { useFrame } from '../../frame/use-frame'
-import { tutorialAnchor } from '../../lib/tutorial-anchor'
 import { EmptyState } from '../molecules/EmptyState'
 import { LoadingState } from '../molecules/LoadingState'
 import { CharacterRailList } from '../organisms/CharacterRail'
@@ -67,9 +66,7 @@ export function BossProfitCalculatorBody({
     content = (
       <div className="flex flex-col gap-4">
         {totalCard}
-        <div {...tutorialAnchor('calculator-characters')} className="min-w-0">
-          <CharacterRailList label="캐릭터">{characterCards}</CharacterRailList>
-        </div>
+        <CharacterRailList label="캐릭터">{characterCards}</CharacterRailList>
         {bossCard}
         {frame === 'phone' ? saveBar : null}
       </div>
@@ -79,7 +76,7 @@ export function BossProfitCalculatorBody({
       <div className="flex items-start gap-4">
         <div className="flex w-[360px] shrink-0 flex-col gap-4">
           {totalCard}
-          <ul {...tutorialAnchor('calculator-characters')} aria-label="캐릭터" className="flex flex-col gap-2.5">
+          <ul aria-label="캐릭터" className="flex flex-col gap-2.5">
             {characterCards}
           </ul>
         </div>

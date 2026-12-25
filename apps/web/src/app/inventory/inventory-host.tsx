@@ -16,7 +16,6 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
 
-import { InventoryButton } from '../../components/atoms/InventoryButton'
 import { ErrorState } from '../../components/molecules/ErrorState'
 import { LoadingState } from '../../components/molecules/LoadingState'
 import type { CashbookCharacter } from '../../components/organisms/CashbookFields'
@@ -38,6 +37,7 @@ import { useInventoryWindowStore } from '../../features/inventory/window-store'
 import { useFrame } from '../../frame/use-frame'
 import { useViewportSize } from '../../lib/use-viewport-size'
 import { usePhonePages } from '../../navigation/phone-pages'
+import { InventoryToggle } from './inventory-toggle'
 
 type DropCell = Extract<InventoryCell, { kind: 'drop' }>
 
@@ -78,6 +78,7 @@ async function withFailure(message: string, write: () => Promise<void>): Promise
 export function InventoryHost() {
   const open = useInventoryWindowStore((state) => state.open)
   const phone = useFrame() === 'phone'
+  const addShown = useInventoryWindowStore((state) => state.raised)
   const [opened, setOpened] = useState<Opened | null>(null)
   useEffect(() => () => useInventoryWindowStore.getState().reset(), [])
 
@@ -92,7 +93,8 @@ export function InventoryHost() {
     <>
       <InventoryToggle
         open={open}
-        page={open && phone}
+        // 좁은 폭의 페이지는 본문과 함께 ＋ 를 가린다.
+        raised={addShown && !(open && phone)}
         onPress={() => {
           if (open) {
             close()
@@ -137,23 +139,6 @@ function useClosesOnMenu(page: boolean, close: () => void, onLeave: () => void):
     document.addEventListener('click', onClick)
     return () => document.removeEventListener('click', onClick)
   })
-}
-
-/**
- * 가방 단추의 자리. 가계부의 떠 있는 ＋(지름 56, 오른쪽 · 아래 24)와 가운데 줄을 맞춰 ＋ 가 서고 질 때 옆으로 흔들리지 않는다. 모달 ·
- * ＋ 를 펼친 막 · 인벤토리 창보다 아래다. 좁은 폭 페이지의 바닥 고정 영역이 서 있는 동안은 `globals.css` 의 `[data-bottom-dock]` 규칙이
- * 그 위로 올린다.
- */
-const TOGGLE_PLACE = 'fixed right-[calc(1.75rem+var(--scrollbar-gap))] z-30 transition-[bottom] duration-150 motion-reduce:transition-none'
-
-/** 오른쪽 아래에 떠 있는 가방 단추. ＋ 가 서 있는 동안은 그 위 12 로 올라간다. 좁은 폭의 페이지가 본문과 함께 ＋ 를 가린 동안은 제자리다 */
-function InventoryToggle({ open, page, onPress }: { readonly open: boolean; readonly page: boolean; readonly onPress: () => void }) {
-  const raised = useInventoryWindowStore((state) => state.raised) && !page
-  return (
-    <div data-inventory-toggle className={`${TOGGLE_PLACE} ${raised ? 'bottom-[92px]' : 'bottom-7'}`}>
-      <InventoryButton open={open} onPress={onPress} />
-    </div>
-  )
 }
 
 /**

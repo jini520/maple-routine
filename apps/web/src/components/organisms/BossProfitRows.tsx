@@ -13,7 +13,6 @@ import { Ban, ChevronDown, RefreshCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { useFrame } from '../../frame/use-frame'
-import { tutorialAnchor } from '../../lib/tutorial-anchor'
 import { usePopoverAnchor } from '../../lib/use-popover-anchor'
 import { DifficultyBadge } from '../atoms/DifficultyBadge'
 import { HologramSheen } from '../atoms/HologramSheen'
@@ -109,12 +108,10 @@ function AmountLine({
 const NAME_LINE = 'flex h-5 items-center gap-[5px] mid:h-auto mid:min-h-5 mid:flex-wrap phone:h-auto phone:min-h-5 phone:flex-wrap'
 
 /** 줄의 이름 묶음. 난이도 배지 · 보스 이름 · 끝의 드롭 표시다 */
-function NameLine({ row, trailing, guided = false }: { readonly row: BossProfitRowData; readonly trailing: ReactNode; readonly guided?: boolean }) {
+function NameLine({ row, trailing }: { readonly row: BossProfitRowData; readonly trailing: ReactNode }) {
   return (
     <>
-      <span className="flex shrink-0 rounded-full" {...tutorialAnchor(guided ? 'boss-profit-difficulty' : null)}>
-        <DifficultyBadge difficulty={row.difficulty} size="card" />
-      </span>
+      <DifficultyBadge difficulty={row.difficulty} size="card" />
       <span className="min-w-0 truncate text-sm font-bold text-text">{row.bossName}</span>
       <span className="ml-auto flex h-5 shrink-0 items-center">{trailing}</span>
     </>
@@ -139,15 +136,12 @@ export function BossProfitRow({
   party,
   onEditParty,
   onOpenDrops,
-  guided = false,
 }: {
   readonly row: BossProfitRowData
   readonly drops: readonly RecordedDrop[]
   readonly party: BossRowParty
   readonly onEditParty: () => void
   readonly onOpenDrops?: () => void
-  /** 튜토리얼이 가리키는 줄인가 */
-  readonly guided?: boolean
 }) {
   const sorted = sortDropsForDisplay(drops)
   const indicator = sorted.length > 0 ? <DropIndicator drops={sorted} /> : onOpenDrops === undefined ? null : <DropAddChip />
@@ -160,11 +154,11 @@ export function BossProfitRow({
       <span className="relative flex min-w-0 flex-1 flex-col gap-1">
         {onOpenDrops === undefined ? (
           <span className={NAME_LINE}>
-            <NameLine row={row} trailing={indicator} guided={guided} />
+            <NameLine row={row} trailing={indicator} />
           </span>
         ) : (
           <button type="button" aria-label={`${name} 드롭 아이템 관리`} onClick={onOpenDrops} className={`${NAME_LINE} text-left`}>
-            <NameLine row={row} trailing={indicator} guided={guided} />
+            <NameLine row={row} trailing={indicator} />
           </button>
         )}
         <AmountLine row={row} drops={sorted}>
@@ -177,7 +171,6 @@ export function BossProfitRow({
             overCrystalLimit={row.overCrystalLimit === true}
             disabled={!party.editable}
             onPress={onEditParty}
-            guided={guided}
           />
         </AmountLine>
       </span>

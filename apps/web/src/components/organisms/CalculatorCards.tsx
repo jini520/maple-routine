@@ -11,7 +11,6 @@ import { ChevronRight, Ellipsis } from 'lucide-react'
 import { useState } from 'react'
 
 import { useFrame } from '../../frame/use-frame'
-import { tutorialAnchor } from '../../lib/tutorial-anchor'
 import { usePopoverAnchor } from '../../lib/use-popover-anchor'
 import { BottomDock } from '../atoms/BottomDock'
 import { CropImage } from '../atoms/CropImage'
@@ -289,16 +288,25 @@ function CharacterTotalLine({
 }
 
 /** 좁은 폭 보스 카드 머리의 `⋯` 와 그 아래에 펴지는 메뉴. `초기화` 는 지울 보스가 있을 때만 선다 */
-function BossCardMenu({ canReset, onImport, onReset }: { readonly canReset: boolean; readonly onImport: () => void; readonly onReset: () => void }) {
-  const { ref, rect, toggle, close } = usePopoverAnchor<HTMLButtonElement>()
+function BossCardMenu({
+  canReset,
+  opened,
+  onImport,
+  onReset,
+}: {
+  readonly canReset: boolean
+  readonly opened?: boolean
+  readonly onImport: () => void
+  readonly onReset: () => void
+}) {
+  const { ref, rect, toggle, close } = usePopoverAnchor<HTMLButtonElement>(opened)
   const items = [
-    { label: '스케줄러 데이터 가져오기', className: 'text-text', run: onImport, guide: 'calculator-import' as const },
-    ...(canReset ? [{ label: '초기화', className: 'text-rise', run: onReset, guide: null }] : []),
+    { label: '스케줄러 데이터 가져오기', className: 'text-text', run: onImport },
+    ...(canReset ? [{ label: '초기화', className: 'text-rise', run: onReset }] : []),
   ]
   return (
     <>
       <button
-        {...tutorialAnchor('calculator-menu')}
         ref={ref}
         type="button"
         aria-label="더 보기"
@@ -315,7 +323,6 @@ function BossCardMenu({ canReset, onImport, onReset }: { readonly canReset: bool
             {items.map((item) => (
               <button
                 key={item.label}
-                {...tutorialAnchor(item.guide)}
                 type="button"
                 role="menuitem"
                 onClick={() => {
@@ -380,6 +387,7 @@ export function CalculatorBossCard({
   bosses,
   countedBosses,
   payoutOf,
+  menuOpened,
   onOpenPicker,
   onImport,
   onReset,
@@ -394,6 +402,8 @@ export function CalculatorBossCard({
   /** 12개 한도에 세는 보스 수. 시즌 보스는 세지 않는다 */
   readonly countedBosses: number
   readonly payoutOf: (boss: CalculatorBoss) => number
+  /** 좁은 폭의 메뉴를 연 채로 그리는가. 튜토리얼의 데모 화면이 준다 */
+  readonly menuOpened?: boolean
   readonly onOpenPicker: () => void
   readonly onImport: () => void
   readonly onReset: () => void
@@ -424,9 +434,9 @@ export function CalculatorBossCard({
           보스 선택
         </button>
         {phone ? (
-          <BossCardMenu canReset={bosses.length > 0} onImport={onImport} onReset={onReset} />
+          <BossCardMenu canReset={bosses.length > 0} opened={menuOpened} onImport={onImport} onReset={onReset} />
         ) : (
-          <button {...tutorialAnchor('calculator-import')} type="button" onClick={onImport} className={HEAD_BUTTON}>
+          <button type="button" onClick={onImport} className={HEAD_BUTTON}>
             스케줄러 데이터 가져오기
           </button>
         )}
