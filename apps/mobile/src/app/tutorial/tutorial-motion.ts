@@ -13,7 +13,9 @@ export const GLIDE: CSSTransitionProperties = {
   transitionTimingFunction: EASE,
 }
 
+/** 다음 위치에서 새로 밝아지는 빛. `opacity` 가 없으면 애니메이션이 붙기 전 한 프레임이 번쩍인다 */
 export const APPEAR = {
+  opacity: 0,
   animationName: { from: { opacity: 0 }, to: { opacity: 1 } },
   animationDuration: '320ms',
   animationTimingFunction: 'ease-out',

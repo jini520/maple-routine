@@ -69,7 +69,7 @@ function radiusOf(anchor: TutorialAnchor, hole: AnchorRect): number {
 }
 
 /** 밝힌 곳만 비우고 화면을 덮는 어두운 바탕과 둘레의 빛. 바탕은 안쪽 모서리가 밝힌 곳인 두꺼운 테두리 하나다. */
-function Light(props: { hole: AnchorRect; radius: number; reach: number; index: number; moves: boolean }): React.JSX.Element {
+function Light(props: { hole: AnchorRect; radius: number; reach: number; index: number; glides: boolean; moves: boolean }): React.JSX.Element {
   const { definition } = useThemeAppearance()
   const { hole, radius, reach } = props
   const box: ViewStyle = { position: 'absolute', ...hole, borderRadius: radius }
@@ -91,7 +91,7 @@ function Light(props: { hole: AnchorRect; radius: number; reach: number; index: 
             // iOS 는 자르는 상자의 테두리만 GPU 로 그린다. 없으면 테두리 전체를 비트맵으로 만든다.
             overflow: 'hidden',
           },
-          props.moves && GLIDE,
+          props.glides && GLIDE,
         ]}
       />
       {/* 빛은 미끄러지지 않고 다음 위치에서 새로 밝아진다. 그림자는 크기가 바뀔 때마다 다시 그려야 한다. */}
@@ -315,17 +315,20 @@ export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element 
           radius={radiusOf(step.anchor, hole)}
           reach={Math.max(size.width, size.height)}
           index={target.index}
-          moves={glides}
+          glides={glides}
+          moves={moves}
         />
         {figure !== null && <Standing figure={figure} {...place.figure} flip={place.flip} moves={glides} />}
-        <AnimatedView
-          style={[{ position: 'absolute', ...place.bubble, opacity: bubbleHeight === null ? 0 : 1 }, glides && GLIDE]}
-          onLayout={(event) => {
-            setBubbleHeight(event.nativeEvent.layout.height)
-            requestAnimationFrame(() => setPlaced(true))
-          }}
-        >
-          <Bubble step={step} index={target.index} count={run.steps.length} flip={place.flip} types={moves} />
+        <AnimatedView style={[{ position: 'absolute', ...place.bubble, opacity: bubbleHeight === null ? 0 : 1 }, glides && GLIDE]}>
+          {/* 미끄러지는 상자에서 재면 다 멈춘 뒤에야 높이를 받아 두 번 움직인다. */}
+          <View
+            onLayout={(event) => {
+              setBubbleHeight(event.nativeEvent.layout.height)
+              requestAnimationFrame(() => setPlaced(true))
+            }}
+          >
+            <Bubble step={step} index={target.index} count={run.steps.length} flip={place.flip} types={moves} />
+          </View>
         </AnimatedView>
         {step.advance === 'press' && <Finger rect={target.rect} moves={glides} />}
       </>
