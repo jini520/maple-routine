@@ -1,6 +1,7 @@
 /**
  * 튜토리얼 페이지의 캔버스 화면. 페이지마다 처음 들어왔을 때 서는 단계를 순서대로 그린다. 화면은 각 페이지 정의가 내보낸 장면이고, 그 위에
- * 튜토리얼 층을 얹는다. 문구와 순서는 앱과 웹이 함께 쓰는 core 의 표에서 읽는다
+ * 튜토리얼 층을 얹는다. 문구와 순서는 앱과 웹이 함께 쓰는 core 의 표에서 읽는다. 보스 수입 밖의 튜토리얼은 캔버스 파일 수를 줄이려고 캔버스 화면
+ * 하나에 묶는다
  */
 import { tutorialStepsOf, tutorialTopicsOf, type TutorialPage } from '@maple-routine/core/features/tutorial/steps'
 
@@ -36,6 +37,11 @@ const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '�
 /** 나머지 튜토리얼을 그리는 테마. 라이트 하나 · 다크 하나다 */
 const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
 
+/** 묶은 캔버스 화면에서 어느 페이지의 단계인지 알리는 이름을 앞에 단 장면 */
+function named(title: string, scenes: readonly Scene[]): Scene[] {
+  return scenes.map((scene) => ({ ...scene, name: `${title} ${scene.name}` }))
+}
+
 function board(id: string, title: string, themes: readonly ThemeName[], scenes: readonly Scene[]): ScreensBoard {
   return { kind: 'screens', id: `tutorial-${id}`, title: `튜토리얼 · ${title}`, themes, scenes }
 }
@@ -45,15 +51,13 @@ export const page: CanvasPage = {
   rows: [
     [board('boss-profit', '보스 수입', ALL_THEMES, steps('boss-profit', [PROFIT.folded, PROFIT.opened]))],
     [
-      board('boss-manage', '보스 관리', TWO_THEMES, steps('boss-manage', [BOSS.manage])),
-      board('calculator', '주간 보스 수입 계산기', TWO_THEMES, steps('calculator', [UTILITY.calculator, UTILITY.menu, UTILITY.calculator])),
-    ],
-    [
-      board('party-schedule', '파티 스케줄', TWO_THEMES, [
-        ...steps('party-schedule', [PARTY.list, PARTY.dial, PARTY.add, PARTY.undecided]),
-        ...steps('party-time', [PARTY.saved]).map((scene) => ({ ...scene, name: '파티를 저장한 뒤' })),
+      board('others', '보스 관리 · 계산기 · 파티 스케줄 · 사냥 수입', TWO_THEMES, [
+        ...named('보스 관리', steps('boss-manage', [BOSS.manage])),
+        ...named('계산기', steps('calculator', [UTILITY.calculator, UTILITY.menu, UTILITY.calculator])),
+        ...named('파티 스케줄', steps('party-schedule', [PARTY.list, PARTY.dial, PARTY.add, PARTY.undecided])),
+        ...steps('party-time', [PARTY.saved]).map((scene) => ({ ...scene, name: '파티 스케줄 · 파티를 저장한 뒤' })),
+        ...named('사냥 수입', steps('hunt-income', [CASHBOOK.hunt])),
       ]),
-      board('hunt-income', '사냥 수입', TWO_THEMES, steps('hunt-income', [CASHBOOK.hunt])),
     ],
   ],
 }

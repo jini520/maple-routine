@@ -33,7 +33,7 @@ const FIGURE_SCALE = 1.7
 /** 화면을 다 덮을 만큼 두꺼운 그림자 */
 const SCRIM_REACH_PX = 1200
 
-/** 다시 재는 사이와 횟수. 그림과 글꼴이 늦게 오면 가리킬 곳의 위치가 바뀐다 */
+/** 다시 재는 사이와 횟수. 그림과 글꼴이 늦게 오면 가리킬 곳의 위치가 바뀐다. 뒤에 있는 탭은 그려지지 않아 프레임으로 센다 */
 const REMEASURE = { everyMs: 300, times: 20 } as const
 
 const FULL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' } as const
@@ -99,13 +99,19 @@ export function TutorialLayer({ step, index, count, figure }: TutorialLayerScene
       if (layer.current !== null && bubble.current !== null) setMeasured(measureIn(layer.current, bubble.current, step.anchor))
     }
     measure()
-    let left = REMEASURE.times
-    const timer = setInterval(() => {
-      measure()
-      left -= 1
-      if (left === 0) clearInterval(timer)
-    }, REMEASURE.everyMs)
-    return () => clearInterval(timer)
+    let frame = 0
+    let left: number = REMEASURE.times
+    let due = 0
+    const tick = (now: number): void => {
+      if (now >= due) {
+        measure()
+        due = now + REMEASURE.everyMs
+        left -= 1
+      }
+      if (left > 0) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
   }, [step.anchor])
 
   const rect = measured?.rect ?? { left: 0, top: 0, width: 0, height: 0 }
