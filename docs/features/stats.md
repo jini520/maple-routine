@@ -47,7 +47,8 @@ core 소스(`packages/core/`)
 |---|---|
 | `app/stats/page.tsx` · `stats-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 데이터 공급자와 본문을 붙인다. 앱과 같은 쿼리 · 집계로 카드 값을 낸다 |
 | `app/ledger-loading.tsx` | 회차가 지난 날을 채우는 동안의 `기록을 불러오고 있어요` 창. 가계부와 함께 쓴다 |
-| `components/templates/StatsBody.tsx` | 제목 줄(기간 스테퍼 · 주간/월간)과 폭 구간마다의 카드 배치. 읽는 동안은 스켈레톤을 세운다 |
+| `components/templates/StatsBody.tsx` | 제목 줄(기간 스테퍼 · 주간/월간)과 카드. 읽는 동안은 스켈레톤을 세운다 |
+| `components/organisms/StatsCardGrid.tsx` | 폭 구간마다의 카드 차례와 폭. 스켈레톤도 이 격자에 놓는다 |
 | `components/molecules/StatsSection.tsx` | 카드 판. 제목 · 제목 옆 글자 · 오른쪽 끝 자리 |
 | `components/organisms/StatsNetCard.tsx` · `StatsTrendCard.tsx` · `StatsCharacterCard.tsx` · `StatsCategoryCard.tsx` · `StatsBossCard.tsx` · `StatsHuntCard.tsx` · `StatsCumulativeCard.tsx` | 카드 |
 | `components/organisms/StatsSkeleton.tsx` · `components/atoms/Skeleton.tsx` | 값을 읽는 동안의 카드와 그 막대 |
@@ -154,3 +155,4 @@ core 소스(`packages/core/`)
 - 도넛은 카드 폭에 맞춰 크기를 내고 높이 190 에서 멈춘다. 넓은 폭도 카드 안쪽이 327 보다 좁으면 143 보다 작아진다.
 - 한 줄에 들지 않는 글자는 아래 줄로 내린다. 추이의 평균은 제목 아래로, 누적 순수익의 날짜 알약은 큰 숫자 아래로 내려간다.
 - 읽는 동안의 막대 자리도 같은 배치와 높이로 선다.
+- 창 폭을 바꾸거나 기기를 돌려 구간이 바뀌어도 카드에서 고른 보기가 남는다.
