@@ -1,5 +1,5 @@
 /** 튜토리얼이 가리킬 곳의 등록과, 등록한 곳의 위치를 재고 굴려 보이게 하는 함수. */
-import type { RefObject } from 'react'
+import { createContext, type RefObject } from 'react'
 import type { ScrollView, View } from 'react-native'
 
 import type { AnchorRect } from '@maple-routine/core/features/tutorial/placement'
@@ -9,6 +9,9 @@ import type { TutorialRect } from '@maple-routine/core/features/tutorial/use-tut
 /** RN 의 타입에 빠져 있는, 스크롤 내용 상자를 주는 메서드 */
 type Scroller = ScrollView & { getInnerViewRef?: () => View | null }
 export type ScrollerRef = RefObject<Scroller | null>
+
+/** 안에 든 가리키는 곳을 굴릴 스크롤 뷰. 페이지 스크롤과 시트가 자기 참조를 준다. */
+export const TutorialScroller = createContext<ScrollerRef | null>(null)
 
 interface Registered {
   node: View

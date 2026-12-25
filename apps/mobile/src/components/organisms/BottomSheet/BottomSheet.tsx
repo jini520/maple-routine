@@ -46,7 +46,7 @@ import { buildSheetScopeVariables } from '../../../theme/theme-vars'
 
 import { LinearGradient } from '../../../lib/nativewind-interop'
 import { useScreenLayout } from '../../../lib/screen-layout'
-import { TutorialScroller } from '../../../lib/tutorial-anchor'
+import { TutorialScroller } from '../../../lib/tutorial-anchor-registry'
 import { nextScrimOpacity } from './scrim-opacity'
 import { useStepDissolve } from './step-dissolve'
 import { floatingLayerHeight, SHEET_SIDE_GAP_PX, SHEET_RADIUS, sheetShape } from './bottom-sheet-drag'
