@@ -8,11 +8,13 @@
  * 이웃한 두 칸이 모두 반 칸에 들면 한 줄에 둘을 놓는다. 그 판단은 줄바꿈 상자가 한다. 칸 자리의 폭이 반 칸과 한 줄 사이로
  * 묶여 있어서, 반 칸보다 넓은 칸은 혼자 한 줄을 쓰고 같은 줄의 두 칸은 높이가 같다.
  *
+ * 태블릿은 칸을 열에 맞춘다. 고리가 한 열에 안 드는 칸은 두 열을 쓴다. 보드 열은 폭이 폰과 같아 `compact` 는 태블릿에서도 그대로다.
+ *
  * 이름 칸 폭은 같은 글자 크기의 한글 네 글자 폭이고, 이름을 몇 줄로 나눌지는 기기에서 잰 폭으로 정한다(`name-lines.ts`).
  * 재는 글자는 화면 밖의 보이지 않는 상자에 그려 폭만 읽고, 잰 폭은 글자 크기마다 앱이 켜져 있는 동안 기억한다.
  */
 import { useState } from 'react'
-import { Image, View, type LayoutChangeEvent } from 'react-native'
+import { Image, View, type LayoutChangeEvent, type ViewStyle } from 'react-native'
 
 import { Text } from '../../components/atoms'
 import { BossRingPortrait } from '../../components/organisms/BossRingPortrait/BossRingPortrait'
@@ -20,11 +22,14 @@ import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/Char
 import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
 import { bossPortraitAssetIdOf, bossShortNameOf } from '@maple-routine/core/lib/boss/bosses'
 import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { useTextScale } from '../../theme/text-scale'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import {
   CELL_PADDING_Y,
   CELL_SIZES,
+  characterColumns,
+  characterColumnWidth,
   characterHeadWidth,
   characterSlotBasis,
   EMBLEM_GAP,
@@ -186,6 +191,19 @@ export function OccurrenceCharacterCells(props: {
       ? null
       : nameLinesOf(name, cellWidth, widthOf)
 
+  const layout = useScreenLayout()
+  const columns = size === 'regular' && isTabletLayout(layout) ? characterColumns(layout.bodyWidthPx) : null
+  const slotStyle = (bossCount: number): ViewStyle =>
+    columns === null
+      ? {
+          // flexBasis 로 주면 Yoga 가 처음 계산한 값을 기억해, 이름 칸을 재기 전의 짝이 남는다. width 는 배치마다 다시 계산한다.
+          width: characterSlotBasis(bossCount, cellWidth ?? 0, size),
+          flexGrow: 1,
+          minWidth: '50%',
+          maxWidth: '100%',
+        }
+      : { width: characterColumnWidth(bossCount, cellWidth ?? 0, columns) }
+
   return (
     <View
       className="flex-row flex-wrap"
@@ -197,14 +215,7 @@ export function OccurrenceCharacterCells(props: {
         <View
           key={character.ocid}
           testID="occurrence-character-slot"
-          style={{
-            // flexBasis 로 주면 Yoga 가 처음 계산한 값을 기억해, 이름 칸을 재기 전의 짝이 남는다. width 는 배치마다 다시 계산한다.
-            width: characterSlotBasis(character.bosses.length, cellWidth ?? 0, size),
-            flexGrow: 1,
-            minWidth: '50%',
-            maxWidth: '100%',
-            paddingHorizontal: PAIR_GAP / 2,
-          }}
+          style={{ ...slotStyle(character.bosses.length), paddingHorizontal: PAIR_GAP / 2 }}
         >
           <CharacterCell character={character} lines={linesOf(character.name)} cellWidth={cellWidth ?? 0} size={size} />
         </View>

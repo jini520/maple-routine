@@ -8,6 +8,8 @@
  * 이웃한 두 칸이 모두 반 칸에 들면 한 줄에 둘을 놓는다. 그 판단은 줄바꿈 상자가 한다. 칸 자리의 폭이 반 칸과 한 줄 사이로
  * 묶여 있어서, 반 칸보다 넓은 칸은 혼자 한 줄을 쓰고 같은 줄의 두 칸은 높이가 같다.
  *
+ * 태블릿은 칸을 열에 맞춘다. 고리가 한 열에 안 드는 칸은 두 열을 쓴다. 보드 열은 폭이 폰과 같아 `compact` 는 태블릿에서도 그대로다.
+ *
  * 이름 칸 폭은 같은 글자 크기의 한글 네 글자 폭이고, 이름을 몇 줄로 나눌지는 브라우저에서 잰 폭으로 정한다(`name-lines.ts`).
  * 재는 글자는 보이지 않는 상자에 그려 두고, 글꼴이 늦게 실려 폭이 바뀌면 다시 잰다. 캔버스에는 기기 글자 크기 설정이 없어 배수는 1 이다
  */
@@ -21,6 +23,8 @@ import type { BossDifficulty } from '@maple-routine/core/types'
 import {
   CELL_PADDING_Y,
   CELL_SIZES,
+  characterColumns,
+  characterColumnWidth,
   characterHeadWidth,
   characterSlotBasis,
   EMBLEM_GAP,
@@ -33,6 +37,8 @@ import {
 } from '../../../src/app/party-appointments/character-cell-metrics'
 import { CELL_REFERENCE_TEXT, nameLinesOf, nameMeasureTexts, type NameLines } from '../../../src/app/party-appointments/name-lines'
 import type { OccurrenceCharacter } from '../../../src/app/party-appointments/occurrence-characters'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
+import { useDesignLayout } from '../../device'
 import { imageUri } from '../../image'
 import { View } from '../../native'
 import { Text } from '../../parts/atoms/Text'
@@ -195,6 +201,9 @@ export function OccurrenceCharacterCells(props: {
       ? null
       : nameLinesOf(name, cellWidth, widthOf)
 
+  const layout = useDesignLayout()
+  const columns = size === 'regular' && isTabletLayout(layout) ? characterColumns(layout.bodyWidthPx) : null
+
   return (
     <View
       className="flex-row flex-wrap"
@@ -207,10 +216,9 @@ export function OccurrenceCharacterCells(props: {
           key={character.ocid}
           testID="occurrence-character-slot"
           style={{
-            flexBasis: characterSlotBasis(character.bosses.length, cellWidth ?? 0, size),
-            flexGrow: 1,
-            minWidth: '50%',
-            maxWidth: '100%',
+            ...(columns === null
+              ? { flexBasis: characterSlotBasis(character.bosses.length, cellWidth ?? 0, size), flexGrow: 1, minWidth: '50%', maxWidth: '100%' }
+              : { width: characterColumnWidth(character.bosses.length, cellWidth ?? 0, columns) }),
             paddingHorizontal: PAIR_GAP / 2,
           }}
         >

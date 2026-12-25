@@ -4,6 +4,9 @@
  * 열 폭은 `board-metrics.ts` 가 정한다. 일곱 열을 한 화면에 넣으면 세로 간트처럼 글자가 안 읽혀서 가로로 넘긴다.
  * 이번 주면 오늘 열이 왼쪽에 오고 앞 열이 조금 비쳐 왼쪽에도 열이 있다는 것을 보인다.
  *
+ * 태블릿은 본문 좌우의 여백 밖으로 나가 화면 끝까지 넘긴다. 처음 위치는 그 여백과 관계없다. iOS 는 `contentOffset` 이 바뀌면 다시
+ * 스크롤해서, 여백을 더하면 화면을 돌릴 때 보던 요일을 잃는다.
+ *
  * 열 머리 아래 얇은 줄은 목록 보기 시간표와 같은 0 ~ 24시 줄이다. 카드는 목록 보기와 같은 `OccurrenceCard` 의 작은 모양이다.
  */
 import { ScrollView, View } from 'react-native'
@@ -13,7 +16,7 @@ import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import type { TimelineDay, TimelineTone } from '@maple-routine/core/features/party-appointments/timeline'
 import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
-import { useScreenLayout } from '../../lib/screen-layout'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import type { PartyAppointmentOccurrence } from '@maple-routine/core/types/party-appointment'
 import { boardLaneWidthOf, LANE_GAP, LEFT_PEEK, SIDE_PADDING } from './board-metrics'
 import { OccurrenceCard } from './OccurrenceCard'
@@ -117,7 +120,9 @@ function Lane(props: AppointmentBoardProps & { day: TimelineDay; width: number }
 }
 
 export function AppointmentBoard(props: AppointmentBoardProps): React.JSX.Element {
-  const laneWidth = boardLaneWidthOf(useScreenLayout().contentWidthPx)
+  const layout = useScreenLayout()
+  const laneWidth = boardLaneWidthOf(layout.contentWidthPx)
+  const outsetPx = isTabletLayout(layout) ? layout.bodyInsetPx : 0
   if (props.days.every((day) => startedOn(day).length === 0)) {
     return (
       <View className="px-4">
@@ -140,7 +145,8 @@ export function AppointmentBoard(props: AppointmentBoardProps): React.JSX.Elemen
       horizontal
       showsHorizontalScrollIndicator={false}
       contentOffset={{ x: startX, y: 0 }}
-      contentContainerStyle={{ paddingHorizontal: SIDE_PADDING, gap: LANE_GAP, alignItems: 'flex-start' }}
+      style={outsetPx > 0 ? { marginHorizontal: -outsetPx } : undefined}
+      contentContainerStyle={{ paddingHorizontal: SIDE_PADDING + outsetPx, gap: LANE_GAP, alignItems: 'flex-start' }}
     >
       {props.days.map((day) => (
         <Lane key={day.dateKey} {...props} day={day} width={laneWidth} />

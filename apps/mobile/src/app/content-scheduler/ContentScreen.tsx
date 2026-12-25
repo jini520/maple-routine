@@ -4,11 +4,16 @@
  * **이 화면에 걸린 ADR 이 스물하나다.** 대부분은 화면에 안 보이는 판단이라(캐시 우선 표시 · 실패의
  * 목적지 · 빈 상태의 판정 시점) 아래 주석이 그 자리를 지목한다.
  */
-import { useEffect } from 'react'
+import { memo, useCallback, useDeferredValue, useEffect } from 'react'
 import { Pressable, View } from 'react-native'
 
-import type { DailyContent, WeeklyContent } from '@maple-routine/core/types'
-import { useContentSchedulerStore, type ContentCharacterView } from '@maple-routine/core/features/content-scheduler/store'
+import type { ManualTrackedItem } from '@maple-routine/core/types'
+import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
+import {
+  useContentSchedulerStore,
+  type ContentCharacterView,
+  type ContentTab,
+} from '@maple-routine/core/features/content-scheduler/store'
 import { useContentSchedule } from '@maple-routine/core/features/content-scheduler/use-content-schedule'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
@@ -28,18 +33,17 @@ import {
   sharedContentsOf,
   sharedMapleIdsOf,
 } from '@maple-routine/core/features/content-scheduler/shared-contents'
-import {
-  displayedDailyContents,
-  displayedWeeklyContents,
-  type DisplayedContentsInput,
-} from '@maple-routine/core/features/content-scheduler/displayed-contents'
+import { displayedDailyContents, displayedWeeklyContents } from '@maple-routine/core/features/content-scheduler/displayed-contents'
 
 import { ListChecksIcon, Text } from '../../components/atoms'
 import { dailyContentProgress, weeklyContentProgress, weeklyLimitClosedKeys } from '@maple-routine/core/features/content-scheduler/content-completion'
 import { characterContentList, sharedContentList, type ContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
 
+import { CharacterPortrait } from '../../components/organisms/CharacterPortrait/CharacterPortrait'
 import { CharacterRail, type CharacterRailEntry } from '../../components/organisms/CharacterRail/CharacterRail'
 import { CharacterUnavailableNotice } from '../../components/organisms/CharacterUnavailable/CharacterUnavailableNotice'
+import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
+import { ColumnGrid } from '../../components/molecules/ColumnGrid/ColumnGrid'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { GroupHeader } from '../../components/molecules/GroupHeader/GroupHeader'
 import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
@@ -48,12 +52,15 @@ import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { useTopSafeAreaPx } from '../../lib/safe-area'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import { useOpenTab } from '../../hooks/useOpenTab'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { DailyContentCard, WeeklyContentCard } from './ContentCards'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
+import { SchedulerBoard } from './SchedulerBoard'
+import { schedulerCardColumns } from './scheduler-board-layout'
 
 /** 주기 탭. 값은 스케줄러가 쓰는 주기이고 화면에는 라벨이 선다. */
 const CONTENT_TABS = ['daily', 'weekly', 'shared'] as const
@@ -61,6 +68,184 @@ const CONTENT_TAB_LABELS: Record<(typeof CONTENT_TABS)[number], string> = {
   daily: '일일',
   weekly: '주간',
   shared: '공유',
+}
+
+/** 판 머리의 메이플 ID 얼굴 지름 */
+const MAPLE_ID_FACE_SIZE = 36
+
+/** 태블릿이 처음 그리는 판의 수. 나머지는 이어서 그린다. 캐릭터가 많으면 한 번에 그리는 동안 누른 것이 기다린다 */
+const FIRST_BOARD_COUNT = 4
+
+/** 추적 항목이 없는 캐릭터의 값. 렌더마다 새 배열이면 판이 매번 다시 그려진다 */
+const NO_ITEMS: ManualTrackedItem[] = []
+
+/** 목록과 진행을 가르는 값 */
+interface CharacterContentInput {
+  character: ContentCharacterView
+  tab: 'daily' | 'weekly'
+  manualItems: ManualTrackedItem[]
+  mode: TrackingMode
+  /** 수동 모드가 시작 기간 전인 추적 항목을 거르는 기준 */
+  weeklyPeriodKey: string
+}
+
+/**
+ * 한 캐릭터의 일일이나 주간 진행. 레일의 링과 태블릿 판의 링이 함께 쓴다.
+ *
+ * 링이 세는 것도 요구 레벨을 탄다. 링 · 카드 목록 · today 가 같은 판정을 봐야 셋의 숫자가 맞는다.
+ */
+function contentProgressOf(input: CharacterContentInput): { completed: number; total: number } {
+  const { character, manualItems, mode, weeklyPeriodKey } = input
+  const contents = { dailyContents: character.dailyContents, weeklyContents: character.weeklyContents, manualItems }
+  const level = character.level ?? null
+  return input.tab === 'daily'
+    ? dailyContentProgress(displayedDailyContents(contents, mode, weeklyPeriodKey), level)
+    : weeklyContentProgress(displayedWeeklyContents(contents, mode, weeklyPeriodKey), level, weeklyLimitClosedKeys(character.weeklyContents))
+}
+
+/**
+ * 빈 상태 문구. 탭(일일 · 주간 · 공유)과 모드(수동/자동)별로 나눈다. 수동 모드만 CTA를 준다.
+ * 자동 모드가 지시하는 곳("게임에서 등록")은 앱 밖이라 데려다줄 수 없다.
+ */
+function contentEmptyProps(tab: ContentTab, mode: TrackingMode, onManage: () => void): React.ComponentProps<typeof EmptyState> {
+  const label = CONTENT_TAB_LABELS[tab]
+  const what = tab === 'daily' ? '매일 챙길' : tab === 'weekly' ? '주간' : '공유'
+  if (mode === 'manual') {
+    return {
+      icon: ListChecksIcon,
+      title: `추적할 ${label} 컨텐츠가 없습니다`,
+      description: `컨텐츠 관리에서 ${what} 항목을 골라주세요`,
+      action: { label: '컨텐츠 관리', onClick: onManage },
+    }
+  }
+  return {
+    icon: ListChecksIcon,
+    title: `등록된 ${label} 컨텐츠가 없습니다`,
+    description: '게임 내 스케줄러에 등록하면 여기에 자동으로 표시됩니다',
+  }
+}
+
+/** 묶음 제목과 그 아래 카드. 묶음 사이 16 은 감싸는 목록(`gap-4`)이 든다. */
+function ContentGroups({ list }: { list: ContentList }): React.JSX.Element {
+  const columns = schedulerCardColumns(useScreenLayout())
+  return (
+    <>
+      {list.groups.map((group) => (
+        <View key={group.category ?? 'uncategorized'} className="gap-2">
+          <GroupHeader
+            label={group.label}
+            count={group.count === null ? null : `${group.count.completed}/${group.count.total}`}
+          />
+          <ColumnGrid testID="scheduler-board-cards" columns={columns}>
+            {group.items.map((item) => (
+              <View key={`${item.section}:${item.content.contentKey ?? item.content.apiName}`}>
+                {item.section === 'daily' ? (
+                  <DailyContentCard content={item.content} characterLevel={list.characterLevel} />
+                ) : (
+                  <WeeklyContentCard
+                    content={item.content}
+                    characterLevel={list.characterLevel}
+                    isWeeklyLimitClosed={item.content.contentKey !== null && list.closedKeys.has(item.content.contentKey)}
+                  />
+                )}
+              </View>
+            ))}
+          </ColumnGrid>
+        </View>
+      ))}
+    </>
+  )
+}
+
+/** 캐릭터 하나의 일일이나 주간 목록. 폰은 고른 하나를, 태블릿은 판마다 하나를 그린다. */
+function CharacterContents(props: CharacterContentInput & { onManage: () => void }): React.JSX.Element {
+  const { character, tab, mode } = props
+  const list = characterContentList(character, tab, props)
+  return (
+    <>
+      {list.itemCount === 0 && (mode === 'manual' || !character.isStale) && (
+        <EmptyState {...contentEmptyProps(tab, mode, props.onManage)} />
+      )}
+      <ContentGroups list={list} />
+    </>
+  )
+}
+
+/** 메이플 ID 하나의 공유 목록. `null` 은 그릴 메이플 ID 가 없는 것이다. */
+function SharedContents(props: { list: ContentList | null; mode: TrackingMode; onManage: () => void }): React.JSX.Element {
+  return (
+    <>
+      {(props.list?.groups.length ?? 0) === 0 && <EmptyState {...contentEmptyProps('shared', props.mode, props.onManage)} />}
+      {props.list !== null && <ContentGroups list={props.list} />}
+    </>
+  )
+}
+
+/** 캐릭터 하나의 판. 캐릭터가 많아 바뀌지 않은 판은 다시 그리지 않는다. */
+const CharacterBoard = memo(function CharacterBoard(
+  props: CharacterContentInput & { onManage: (ocid: string) => void; onOpenCharacterManage: () => void },
+): React.JSX.Element {
+  const { character, tab, mode } = props
+  const { completed, total } = contentProgressOf(props)
+  const isUnavailable = character.error?.kind === 'characterUnavailable'
+  const manage = (): void => props.onManage(character.ocid)
+  return (
+    <SchedulerBoard
+      face={
+        <CharacterPortrait
+          variant="compact"
+          characterName={character.characterName}
+          imageUrl={character.imageUrl ?? null}
+          clears={{ cleared: completed, total, label: CONTENT_TAB_LABELS[tab] }}
+          unavailable={isUnavailable}
+          mirrored
+        />
+      }
+      name={character.characterName}
+      caption={character.level == null ? null : `Lv.${character.level}`}
+      manageLabel="컨텐츠 관리"
+      onManage={mode === 'manual' ? manage : undefined}
+    >
+      {isUnavailable ? (
+        <CharacterUnavailableNotice onOpenCharacterManage={props.onOpenCharacterManage} />
+      ) : (
+        <CharacterContents
+          character={character}
+          tab={tab}
+          manualItems={props.manualItems}
+          mode={mode}
+          weeklyPeriodKey={props.weeklyPeriodKey}
+          onManage={manage}
+        />
+      )}
+    </SchedulerBoard>
+  )
+})
+
+/** 태블릿의 일일 · 주간 목록. 추적하는 캐릭터마다 판을 하나씩 쌓는다. */
+function CharacterBoards(
+  props: Omit<React.ComponentProps<typeof CharacterBoard>, 'character' | 'manualItems'> & {
+    characters: readonly ContentCharacterView[]
+    manualTrackedByOcid: Readonly<Record<string, ManualTrackedItem[]>> | null
+  },
+): React.JSX.Element {
+  const { characters, manualTrackedByOcid, tab, ...rest } = props
+  // 판을 모두 바꾸는 일은 뒤로 미룬다. 머리의 탭이 먼저 움직인다.
+  const shownTab = useDeferredValue(tab)
+  const count = useDeferredValue(characters.length, FIRST_BOARD_COUNT)
+  return (
+    <>
+      {characters.slice(0, count).map((character) => (
+        <CharacterBoard
+          key={character.ocid}
+          {...rest}
+          character={character}
+          tab={shownTab}
+          manualItems={manualTrackedByOcid?.[character.ocid] ?? NO_ITEMS}
+        />
+      ))}
+    </>
+  )
 }
 
 export function ContentScreen(): React.JSX.Element {
@@ -95,6 +280,8 @@ export function ContentScreen(): React.JSX.Element {
   const navigation = useScreenNavigation()
   const openTab = useOpenTab()
   const topSafeAreaPx = useTopSafeAreaPx()
+  // 태블릿은 레일로 하나를 고르지 않고 캐릭터(공유 탭은 메이플 ID)마다 판을 쌓는다.
+  const isTablet = isTabletLayout(useScreenLayout())
   // 동기화 전체 실패는 인라인 문단이 아니라 토스트로 알린다. 지속 상태("n분 전")는
   // 새로고침 옆 표기가 이미 담당하고, 토스트에는 원인을 푸는 액션을 붙일 수 있다.
   useScheduleSyncErrorToast(error, { onRetry: () => void refresh() })
@@ -133,45 +320,25 @@ export function ContentScreen(): React.JSX.Element {
   // **조회 불가는 토스트로 안 말한다.** 그 실패는 사건이 아니라 그 캐릭터를 고르고 있는 동안
   // 계속 참인 상태라, 토스트로 두면 고를 때마다·돌아올 때마다 같은 문구가 다시 뜬다. 내용 자리에
   // `CharacterUnavailableNotice` 가 서고 거기에 처방(캐릭터 관리로 이동)이 붙는다.
+  // 태블릿은 모든 캐릭터가 보이므로 그 가운데 첫 실패를 알린다.
   const isSelectedUnavailable = selected?.error?.kind === 'characterUnavailable'
-  useScheduleSyncErrorToast(isSelectedUnavailable ? null : (selected?.error ?? null), {
-    onRetry: () => void refresh(),
-  })
-
-  // 판정은 `features/content-scheduler/displayed-contents` 가 갖는다. today 의 `남은 스케줄`이
-  // 같은 수를 세므로 화면 안에 두면 두 벌이 되고, 실제로 갈라졌던 자리다(모든 캐릭터 **일퀘 18**).
-  // 여기 남는 것은 **스토어에서 꺼내 넘기는 일** 뿐이다.
-  function contentsInputOf(character: ContentCharacterView): DisplayedContentsInput {
-    return {
-      dailyContents: character.dailyContents,
-      weeklyContents: character.weeklyContents,
-      manualItems: manualTrackedByOcid?.[character.ocid] ?? [],
-    }
-  }
+  const shownCharacters = isTablet ? characters : selected === null ? [] : [selected]
+  const shownError = shownCharacters.find((one) => one.error !== null && one.error.kind !== 'characterUnavailable')?.error ?? null
+  useScheduleSyncErrorToast(shownError, { onRetry: () => void refresh() })
 
   // 수동 모드가 시작 기간 전인 추적 항목을 거르는 기준. 지금 할 수 있는 일을 그리는 화면이라 지금이다.
   const weeklyPeriodKey = getCurrentBossProfitPeriod('weekly', new Date()).periodKey
 
-  function dailyContentsOf(character: ContentCharacterView): DailyContent[] {
-    return displayedDailyContents(contentsInputOf(character), mode, weeklyPeriodKey)
+  // 판정은 `features/content-scheduler/displayed-contents` 가 갖는다. today 의 `남은 스케줄`이
+  // 같은 수를 세므로 화면 안에 두면 두 벌이 되고, 실제로 갈라졌던 자리다(모든 캐릭터 **일퀘 18**).
+  // 여기 남는 것은 **스토어에서 꺼내 넘기는 일** 뿐이다.
+  function contentInputOf(character: ContentCharacterView, tab: 'daily' | 'weekly'): CharacterContentInput {
+    return { character, tab, manualItems: manualTrackedByOcid?.[character.ocid] ?? NO_ITEMS, mode, weeklyPeriodKey }
   }
-
-  function weeklyContentsOf(character: ContentCharacterView): WeeklyContent[] {
-    return displayedWeeklyContents(contentsInputOf(character), mode, weeklyPeriodKey)
-  }
-
-  // 목록은 카테고리 묶음으로 나눈다. 묶음 제목 옆 수는 링과 같은 함수로 세어 묶음 수를 더하면 링의 수와 같다.
-  const listInput = { manualItems: selected === null ? [] : (manualTrackedByOcid?.[selected.ocid] ?? []), mode, weeklyPeriodKey }
-  const dailyList = selected === null ? null : characterContentList(selected, 'daily', listInput)
-  const weeklyList = selected === null ? null : characterContentList(selected, 'weekly', listInput)
 
   // 공유 탭. 메이플 ID 하나의 공유 컨텐츠를 그 추적 캐릭터 가운데 가장 앞선 값으로 그린다.
   const sharedMapleIds = sharedMapleIdsOf(characters, mapleIds, mapleIdNames)
   const shownMapleId = resolveSelectedMapleId(selectedMapleId, sharedMapleIds, selected?.ocid ?? null, mapleIds)
-  const sharedContents =
-    shownMapleId === null || mapleIds === null
-      ? null
-      : sharedContentsOf({ characters, ofOcid: mapleIds.ofOcid, manualTrackedByOcid: manualTrackedByOcid ?? {} }, shownMapleId, mode, weeklyPeriodKey)
   // 레일 칸은 캐릭터 레일과 같은 모양이다. 얼굴은 대표 캐릭터, 둥근 이름은 별칭이고, 진행 고리와 레벨 글자는 없다.
   const sharedRailEntries: CharacterRailEntry[] = sharedMapleIds.map((entry) => ({
     ocid: entry.mapleId,
@@ -183,31 +350,11 @@ export function ContentScreen(): React.JSX.Element {
   const isSharedTab = activeTab === 'shared'
 
   // 공유 탭은 일일과 주간이 한 카테고리에 함께 선다. 요구 레벨로 진행 불가를 달지 않는다. 그 메이플 ID 의 어느 캐릭터든 진행할 수 있다.
-  const sharedList = sharedContents === null ? null : sharedContentList(sharedContents)
-
-  /** 묶음 제목과 그 아래 카드. 묶음 사이 16 은 감싸는 목록(`gap-4`)이 든다. */
-  function renderGroups(list: ContentList): React.JSX.Element[] {
-    return list.groups.map((group) => (
-      <View key={group.category ?? 'uncategorized'} className="gap-2">
-        <GroupHeader
-          label={group.label}
-          count={group.count === null ? null : `${group.count.completed}/${group.count.total}`}
-        />
-        {group.items.map((item) => (
-          <View key={`${item.section}:${item.content.contentKey ?? item.content.apiName}`}>
-            {item.section === 'daily' ? (
-              <DailyContentCard content={item.content} characterLevel={list.characterLevel} />
-            ) : (
-              <WeeklyContentCard
-                content={item.content}
-                characterLevel={list.characterLevel}
-                isWeeklyLimitClosed={item.content.contentKey !== null && list.closedKeys.has(item.content.contentKey)}
-              />
-            )}
-          </View>
-        ))}
-      </View>
-    ))
+  function sharedListOf(mapleId: string | null): ContentList | null {
+    if (mapleId === null || mapleIds === null) return null
+    return sharedContentList(
+      sharedContentsOf({ characters, ofOcid: mapleIds.ofOcid, manualTrackedByOcid: manualTrackedByOcid ?? {} }, mapleId, mode, weeklyPeriodKey),
+    )
   }
 
   // 링 **하나를 좌·우 반원으로 가른다**. 왼쪽 일일, 오른쪽 주간. 둘 다 12시에서
@@ -221,24 +368,29 @@ export function ContentScreen(): React.JSX.Element {
     // 표식만 얹는다.
     unavailable: character.error?.kind === 'characterUnavailable',
     rings: [
-      // 링이 세는 것도 요구 레벨을 탄다. 링·카드 목록·today 가 같은 판정을
-      // 봐야 셋의 숫자가 맞는다.
-      { label: '일일', ...dailyContentProgress(dailyContentsOf(character), character.level ?? null) },
-      {
-        label: '주간',
-        ...weeklyContentProgress(
-          weeklyContentsOf(character),
-          character.level ?? null,
-          weeklyLimitClosedKeys(character.weeklyContents),
-        ),
-      },
+      { label: '일일', ...contentProgressOf(contentInputOf(character, 'daily')) },
+      { label: '주간', ...contentProgressOf(contentInputOf(character, 'weekly')) },
     ],
   }))
 
   // 이 화면은 더 이상 피커를 열지 않는다. 추적 목록을 고르는 자리는 설정
   // 하나뿐이라, 빈 상태 CTA 는 모달 대신 **설정 탭을 피커가 열린 채로** 연다.
-  function goToCharacterManage(): void {
-    openTab('Settings', { openPicker: true })
+  const goToCharacterManage = useCallback(() => openTab('Settings', { openPicker: true }), [openTab])
+
+  const goToContentManage = useCallback(() => navigation.navigate('ContentManage'), [navigation])
+
+  // 컨텐츠 관리는 이 화면이 고른 캐릭터와 메이플 ID 로 열린다. 판의 `관리` 는 그 판의 것을 먼저 고른다.
+  const manageCharacter = useCallback(
+    (ocid: string) => {
+      select(ocid)
+      goToContentManage()
+    },
+    [select, goToContentManage],
+  )
+
+  function manageMapleId(mapleId: string): void {
+    setSelectedMapleId(mapleId)
+    goToContentManage()
   }
 
   // 수동 모드의 추적 항목 편집은 이 화면이 아니라 전용 관리 페이지에서 한다.
@@ -249,31 +401,11 @@ export function ContentScreen(): React.JSX.Element {
       role="button"
       aria-label="컨텐츠 관리"
       className="shrink-0"
-      onPress={() => navigation.navigate('ContentManage')}
+      onPress={goToContentManage}
     >
       <Text className="text-xs font-semibold text-text-muted">관리</Text>
     </Pressable>
   )
-
-  // 빈 상태 문구는 탭(일일 · 주간 · 공유)과 모드(수동/자동)별로 나눈다. 수동 모드만 CTA를 준다.
-  // 자동 모드가 지시하는 곳("게임에서 등록")은 앱 밖이라 데려다줄 수 없다.
-  function contentEmptyProps(tab: 'daily' | 'weekly' | 'shared'): React.ComponentProps<typeof EmptyState> {
-    const label = CONTENT_TAB_LABELS[tab]
-    const what = tab === 'daily' ? '매일 챙길' : tab === 'weekly' ? '주간' : '공유'
-    if (mode === 'manual') {
-      return {
-        icon: ListChecksIcon,
-        title: `추적할 ${label} 컨텐츠가 없습니다`,
-        description: `컨텐츠 관리에서 ${what} 항목을 골라주세요`,
-        action: { label: '컨텐츠 관리', onClick: () => navigation.navigate('ContentManage') },
-      }
-    }
-    return {
-      icon: ListChecksIcon,
-      title: `등록된 ${label} 컨텐츠가 없습니다`,
-      description: '게임 내 스케줄러에 등록하면 여기에 자동으로 표시됩니다',
-    }
-  }
 
   if (isEmpty) {
     // 헤더 셸을 쓰지 않는 가지라(제목 줄이 목록 없이 혼자 선다) 상단 안전영역을 여기서 먹는다.
@@ -349,7 +481,7 @@ export function ContentScreen(): React.JSX.Element {
             아래 여백은 **감싸는 뷰**가 든다. 레일 아래에 오는 것이 셋이라서다 - 카드 덩어리 ·
             첫 조회 중의 로딩 카드 · 조회할 수 없는 캐릭터를 골랐을 때의 안내. 레일 안에 넣으면
             관리 화면 둘까지 같이 벌어진다. */}
-        {characters.length > 0 && selected !== null && !isSharedTab && (
+        {!isTablet && characters.length > 0 && selected !== null && !isSharedTab && (
           <View className="pb-1">
             <CharacterRail
               entries={railEntries}
@@ -363,7 +495,7 @@ export function ContentScreen(): React.JSX.Element {
 
         {/* 공유 탭은 같은 자리에 메이플 ID 레일이 선다. 메이플 ID 가 하나여도 그린다. 이 탭의 값이 누구의 것인지 보이게 한다.
             골라도 고른 캐릭터는 그대로다. */}
-        {characters.length > 0 && selected !== null && isSharedTab && shownMapleId !== null && (
+        {!isTablet && characters.length > 0 && selected !== null && isSharedTab && shownMapleId !== null && (
           <View className="pb-1">
             <CharacterRail entries={sharedRailEntries} selectedOcid={shownMapleId} onSelect={setSelectedMapleId} />
           </View>
@@ -379,45 +511,68 @@ export function ContentScreen(): React.JSX.Element {
 
         {/* 조회할 수 없는 캐릭터를 고르면 내용 자리가 통째로 이 안내다. 그 캐릭터의 목록은
             **빈 것이 아니라 모르는 것**이라, 빈 상태로 그리면 다 했다 로 읽힌다. */}
-        {characters.length > 0 && isSelectedUnavailable && !isSharedTab && (
+        {!isTablet && characters.length > 0 && isSelectedUnavailable && !isSharedTab && (
           <View className="px-4">
-            <CharacterUnavailableNotice
-              onOpenCharacterManage={() => openTab('Settings', { openPicker: true })}
-            />
+            <CharacterUnavailableNotice onOpenCharacterManage={goToCharacterManage} />
           </View>
         )}
 
         {characters.length > 0 && selected !== null && isSharedTab && (
-          <View testID="pull-content" className="gap-4 px-4 pb-4">
+          <View testID="pull-content" className={isTablet ? 'gap-3 px-4 pb-4' : 'gap-4 px-4 pb-4'}>
             {/* 소속을 아직 못 읽었으면 빈 것이 아니라 모르는 것이다. 빈 상태로 그리면 할 일이 없다로 읽힌다. */}
             {mapleIds === null && <LoadingState size="page" message="불러오고 있어요" />}
 
-            {mapleIds !== null && (sharedList?.groups.length ?? 0) === 0 && <EmptyState {...contentEmptyProps('shared')} />}
+            {mapleIds !== null && !(isTablet && sharedMapleIds.length > 0) && (
+              <SharedContents list={sharedListOf(shownMapleId)} mode={mode} onManage={goToContentManage} />
+            )}
 
-            {sharedList === null ? null : renderGroups(sharedList)}
+            {mapleIds !== null &&
+              isTablet &&
+              sharedMapleIds.map((entry) => (
+                <SchedulerBoard
+                  key={entry.mapleId}
+                  face={
+                    <CharacterAvatar
+                      overFrame
+                      imageUrl={entry.representative.imageUrl ?? null}
+                      name={entry.name}
+                      size={MAPLE_ID_FACE_SIZE}
+                      className="bg-surface-2"
+                      mirrored
+                    />
+                  }
+                  name={entry.name}
+                  caption={characters
+                    .filter((character) => mapleIds.ofOcid[character.ocid] === entry.mapleId)
+                    .map((character) => character.characterName)
+                    .join(' · ')}
+                  manageLabel="컨텐츠 관리"
+                  onManage={mode === 'manual' ? () => manageMapleId(entry.mapleId) : undefined}
+                >
+                  <SharedContents list={sharedListOf(entry.mapleId)} mode={mode} onManage={() => manageMapleId(entry.mapleId)} />
+                </SchedulerBoard>
+              ))}
           </View>
         )}
 
-        {characters.length > 0 && selected !== null && !isSelectedUnavailable && !isSharedTab && (
+        {isTablet && characters.length > 0 && activeTab !== 'shared' && (
+          <View testID="pull-content" className="gap-3 px-4 pb-4">
+            <CharacterBoards
+              characters={characters}
+              tab={activeTab}
+              manualTrackedByOcid={manualTrackedByOcid}
+              mode={mode}
+              weeklyPeriodKey={weeklyPeriodKey}
+              onManage={manageCharacter}
+              onOpenCharacterManage={goToCharacterManage}
+            />
+          </View>
+        )}
+
+        {!isTablet && characters.length > 0 && selected !== null && !isSelectedUnavailable && activeTab !== 'shared' && (
           <View testID="pull-content" className="gap-4 px-4 pb-4">
             {/* 목록이 묶음 제목으로 시작해서 위에 비워 둘 높이가 없다. 빈 상태도 그 제목이 서는 자리에 선다. */}
-            {activeTab === 'daily' && (
-              <>
-                {dailyList?.itemCount === 0 && (mode === 'manual' || !selected.isStale) && (
-                  <EmptyState {...contentEmptyProps('daily')} />
-                )}
-                {dailyList === null ? null : renderGroups(dailyList)}
-              </>
-            )}
-
-            {activeTab === 'weekly' && (
-              <>
-                {weeklyList?.itemCount === 0 && (mode === 'manual' || !selected.isStale) && (
-                  <EmptyState {...contentEmptyProps('weekly')} />
-                )}
-                {weeklyList === null ? null : renderGroups(weeklyList)}
-              </>
-            )}
+            <CharacterContents key={activeTab} {...contentInputOf(selected, activeTab)} onManage={goToContentManage} />
           </View>
         )}
       </ScreenScroll>

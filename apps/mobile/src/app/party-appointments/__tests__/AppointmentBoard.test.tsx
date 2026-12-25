@@ -1,11 +1,12 @@
 import { fireEvent, within } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Dimensions, StyleSheet } from 'react-native'
 
 import { renderAtom } from '../../../components/__tests__/render-atom'
 import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
 import { weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
 import { capTextScale, TEXT_SIZE_SCALE, TEXT_SIZES } from '@maple-routine/core/lib/text-size'
 import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
+import { resolveScreenLayout } from '../../../lib/resolve-screen-layout'
 import { AppointmentBoard, type AppointmentBoardProps } from '../AppointmentBoard'
 import { boardLaneWidthOf } from '../board-metrics'
 import { CELL_SIZES, characterCellMinWidth, characterSlotBasis, PAIR_GAP } from '../character-cell-metrics'
@@ -137,4 +138,29 @@ describe('보드 열 폭', () => {
       expect(TODAY_LEFT + boardLaneWidthOf(screen)).toBeLessThanOrEqual(screen)
     },
   )
+})
+
+/** 창 크기. 그리기 전에 부른다 */
+function 창(width: number, height: number): void {
+  jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+}
+
+describe('AppointmentBoard: 태블릿', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  // 스크롤 셸이 본문 좌우에 비운 폭만큼 밖으로 나가야 넘기는 열이 화면 끝까지 보인다. 처음 위치가 그 폭을 따르면 화면을 돌릴 때
+  // 값이 바뀌어 보던 요일을 잃는다.
+  it('본문 여백 밖 화면 끝까지 이어지고, 이번 주를 여는 위치는 화면을 돌려도 같다', async () => {
+    창(1180, 820)
+    const view = await renderAtom(<AppointmentBoard {...props([once('a', '2026-10-24', '21:00')])} />)
+    const board = view.getByTestId('board-scroll')
+    const { bodyInsetPx } = resolveScreenLayout({ windowWidthPx: 1180, windowHeightPx: 820, insetRightPx: 0, platform: 'ios' })
+
+    expect(StyleSheet.flatten(board.props.style)?.marginHorizontal).toBe(-bodyInsetPx)
+    expect(StyleSheet.flatten(board.props.contentContainerStyle)?.paddingHorizontal).toBe(16 + bodyInsetPx)
+    expect(StyleSheet.flatten(view.getAllByTestId('board-lane')[0]!.props.style)?.width).toBe(292)
+    expect(board.props.contentOffset).toEqual({ x: 2 * (292 + 8) - 20, y: 0 })
+  })
 })

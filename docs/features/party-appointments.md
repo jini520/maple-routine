@@ -49,7 +49,7 @@ core 소스(`packages/core/`)
 | `components/organisms/BossRingPortrait/` | 보스 고리(난이도 고리 · 배지를 두른 초상). 통계 보스별 수입 타일도 쓴다 |
 | `app/party-appointments/AppointmentMemoField.tsx` | 시트의 메모 칸(`components/molecules/MemoField/`, 누르면 여러 줄 입력 카드) · 상세의 메모 타일 |
 | `app/party-appointments/AppointmentSheet.tsx` | 추가 · 상세 · 수정 · 시간 정하기 시트와 보스 추가 단계 |
-| `app/party-appointments/AppointmentTimeBand.tsx` · `AppointmentWeekdayTile.tsx` | 날짜 · 요일 · 시작 · 종료 타일 |
+| `app/party-appointments/AppointmentTimeBand.tsx` · `AppointmentWeekdayTile.tsx` · `time-band-layout.ts` | 날짜 · 요일 · 시작 · 종료 타일 · 태블릿에서 시작 · 종료 타일이 쓰는 폭 |
 | `app/party-appointments/AppointmentBossList.tsx` · `AppointmentAlarmField.tsx` · `AppointmentSummaryTiles.tsx` | 보스 목록 · 알림 칸 · 상세의 알림 · 반복 타일 |
 | `components/organisms/BossPicker/` | 보스 추가 단계의 본문 · 선택 줄 · 난이도 팝오버. 주간 보스 수입 계산기와 함께 쓴다 |
 | `app/party-appointments/useBossPicker.ts` · `PickerCharacterSelect.tsx` | 보스 추가 단계의 상태 · 캐릭터 드롭다운. 캐릭터와 타일 묶음은 core `useBossPickerSource` 가 낸다 |
@@ -164,6 +164,15 @@ core 소스(`packages/core/`)
 
 - 알림을 켤 때와 알림을 단 채 저장할 때 기기 권한과 `파티 스케줄 알림` 스위치를 확인한다.
 - 입력 규칙은 아래 `## 입력 규칙` 이다.
+
+### 태블릿
+
+흐름 · 문구 · 누르면 하는 일은 폰과 같고 배치만 다르다. 열 수와 폭은 [[ADR-191]] 결정 1 의 표에 있다.
+
+- 목록 보기의 캐릭터 칸은 폭 240 이상인 열에 맞춰 선다. 보스가 많아 한 열에 안 드는 칸은 두 열을 쓴다.
+- 보드 보기의 열은 폰과 같은 폭이고, 본문 좌우 여백 밖 화면 끝까지 넘어간다. 화살표 없이 손으로 넘긴다.
+- `파티 시간 정하기` 화면은 파티를 두 열로 놓는다.
+- 시트는 시작 · 종료 타일이 날짜 타일 오른쪽에 나란히, 요일 타일 오른쪽에는 위아래로 선다. 보스 목록은 캐릭터 묶음을 두 열로 놓는다.
 
 ## 웹
 

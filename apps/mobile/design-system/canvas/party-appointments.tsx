@@ -431,5 +431,25 @@ export const page: CanvasPage = {
         ],
       },
     ],
+    [
+      {
+        kind: 'screens',
+        id: 'party-appointments-tablet',
+        title: '파티 스케줄 · 태블릿',
+        themes: ALL_THEMES,
+        scenes: [
+          { ...partyScene('세로 목록', 'top', { undecidedParties: 2 }), device: 'tablet-port' },
+          { ...partyScene('세로 보드 보기', 'top', { undecidedParties: 2, view: 'board' }), device: 'tablet-port' },
+          { ...partyTimeScene('세로 파티 시간 정하기'), device: 'tablet-port' },
+          {
+            ...partyScene('세로 반복 스케줄 추가', 'top', {}, sheet({ repeats: true, initialDraft: { ...ADD_DRAFT, bosses: FOUR_BLACK_MAGE } })),
+            device: 'tablet-port',
+          },
+          { ...partyScene('가로 목록', 'top', { undecidedParties: 2 }), device: 'tablet-land' },
+          { ...partyScene('가로 보드 보기', 'top', { undecidedParties: 2, view: 'board' }), device: 'tablet-land' },
+          { ...partyScene('가로 스케줄 상세', 'top', {}, sheet({ target: SATURDAY_TARGET })), device: 'tablet-land' },
+        ],
+      },
+    ],
   ],
 }

@@ -12,6 +12,7 @@ import { resetCurrentPageForTests, setCurrentPage } from '../../../navigation/cu
 import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { useState } from 'react'
+import { Dimensions } from 'react-native'
 import { create, type StoreApi, type UseBoundStore } from 'zustand'
 
 import {
@@ -780,5 +781,34 @@ describe('공유 탭', () => {
 
     expect(screen.getByText('저장하지 않은 변경이 있어요')).toBeTruthy()
     expect(stateOf(screen.getAllByTestId('character-portrait')[0]).selected).toBe(true)
+  })
+})
+
+const 원래_창 = { window: Dimensions.get('window'), screen: Dimensions.get('screen') }
+
+/** 창 크기를 바꾼다. 그린 뒤에 부르면 화면을 돌린 것이다. */
+async function 창(width: number, height: number): Promise<void> {
+  const size = { width, height, scale: 2, fontScale: 1 }
+  await act(async () => Dimensions.set({ window: size, screen: size }))
+}
+
+describe('ContentManageScreen: 태블릿', () => {
+  afterEach(async () => {
+    await act(async () => Dimensions.set(원래_창))
+  })
+
+  it('위에 레일이 남고 줄은 세로에서 두 열, 가로에서 세 열이다. 돌려도 저장 전에 켠 것이 남는다', async () => {
+    await 창(820, 1180)
+    mockSchedule({ characters: [character()] })
+    await renderScreen()
+    const firstRow = (): AtomElement => screen.getAllByTestId('content-manage-columns-row')[0]
+    expect(screen.getByTestId('character-rail')).toBeTruthy()
+    expect(firstRow().children).toHaveLength(2)
+    await press(row('소멸의 여로 조사'))
+
+    await 창(1180, 820)
+
+    expect(firstRow().children).toHaveLength(3)
+    expect(isChecked('소멸의 여로 조사')).toBe(true)
   })
 })

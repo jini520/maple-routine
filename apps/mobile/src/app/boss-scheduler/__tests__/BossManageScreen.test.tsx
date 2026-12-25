@@ -2,6 +2,7 @@
 import { resetCurrentPageForTests, setCurrentPage } from '../../../navigation/current-page'
 import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 import { create, type StoreApi, type UseBoundStore } from 'zustand'
 
 import { bossesInSection, bossKeyOfApiName } from '@maple-routine/core/lib/boss/bosses'
@@ -1109,5 +1110,99 @@ describe('BossManageScreen: 저장하지 않고 나갈 때 · 캐릭터를 바�
 
     expect(useCharacterSelectionStore.getState().selectedOcidByPage.boss).toBe('ocid-2')
     expect(store.saveBossManageDraft).not.toHaveBeenCalled()
+  })
+})
+
+const 원래_창 = { window: Dimensions.get('window'), screen: Dimensions.get('screen') }
+
+/** 창 크기를 바꾼다. 그린 뒤에 부르면 화면을 돌린 것이다. */
+async function 창(width: number, height: number): Promise<void> {
+  const size = { width, height, scale: 2, fontScale: 1 }
+  await act(async () => Dimensions.set({ window: size, screen: size }))
+}
+
+describe('BossManageScreen: 태블릿', () => {
+  afterEach(async () => {
+    await act(async () => Dimensions.set(원래_창))
+  })
+
+  beforeEach(() => {
+    useTrackingModeStore.setState({ mode: 'manual' })
+    mockSchedule({
+      trackedOcids: ['ocid-1', 'ocid-2'],
+      characters: [character({ level: 285 }), character({ ocid: 'ocid-2', characterName: '캐릭터2' })],
+    })
+  })
+
+  const listed = (): AtomElement[] => screen.getAllByTestId('boss-manage-character')
+
+  it('세로는 위에 레일이고 보스 줄은 두 열이다', async () => {
+    await 창(820, 1180)
+
+    await renderScreen()
+
+    expect(screen.getByTestId('character-rail')).toBeTruthy()
+    expect(screen.queryByTestId('boss-manage-character')).toBeNull()
+    expect(screen.getAllByTestId('boss-manage-columns-row')[0].children).toHaveLength(2)
+  })
+
+  it('가로는 레일 대신 왼쪽에 캐릭터 목록이 서고, 보스 줄은 두 열이다', async () => {
+    await 창(1180, 820)
+
+    await renderScreen()
+
+    expect(screen.queryByTestId('character-rail')).toBeNull()
+    expect(listed()).toHaveLength(2)
+    expect(within(listed()[0]).getByText('낟낟')).toBeTruthy()
+    expect(within(listed()[0]).getByText('Lv.285')).toBeTruthy()
+    expect(listed().map((one) => stateOf(one).selected)).toEqual([true, false])
+    expect(screen.getAllByTestId('boss-manage-columns-row')[0].children).toHaveLength(2)
+  })
+
+  it('목록에서 다른 캐릭터를 누르면 보스 칸이 그 ocid 가 된다', async () => {
+    await 창(1180, 820)
+    await renderScreen()
+
+    await press(listed()[1])
+
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.boss).toBe('ocid-2')
+  })
+
+  it('저장하지 않은 것이 있으면 목록에서 바꿀 때도 확인 창이 먼저 뜬다', async () => {
+    await 창(1180, 820)
+    await renderScreen()
+    await press(rowToggle('자쿰'))
+
+    await press(listed()[1])
+
+    expect(screen.getByText('저장하지 않은 변경이 있어요')).toBeTruthy()
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.boss).toBeNull()
+  })
+
+  // 세로와 가로의 부모 상자가 다르면 행이 다시 마운트되어, 펼친 난이도 고르개가 접히고 이름만 감춰진 채 남는다.
+  it('돌려도 저장 전 초안과 펼친 난이도 고르개가 남는다', async () => {
+    await 창(820, 1180)
+    await renderScreen()
+    await press(rowToggle('자쿰'))
+    await press(rowToggle('스우'))
+    const before = row('스우')
+
+    await 창(1180, 820)
+
+    expect(stateOf(rowToggle('자쿰')).checked).toBe(true)
+    expect(row('스우')).toBe(before)
+  })
+
+  it('자동 모드의 `모든 보스 보기` 는 가로에서도 하나다', async () => {
+    await 창(1180, 820)
+    useTrackingModeStore.setState({ mode: 'auto' })
+    mockSchedule({ characters: [character({ weeklyBosses: [registeredBoss()] })] })
+    await renderScreen()
+    expect(screen.queryByTestId('boss-manage-row-lotus')).toBeNull()
+
+    await press(screen.getByLabelText('모든 보스 보기'))
+
+    expect(screen.getAllByLabelText('모든 보스 보기')).toHaveLength(1)
+    expect(screen.getByTestId('boss-manage-row-lotus')).toBeTruthy()
   })
 })

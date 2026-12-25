@@ -1,5 +1,6 @@
 // 파티 시간 정하기 화면과 그 화면을 여는 버튼.
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 import type { Party } from '@maple-routine/core/types/party'
 import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
@@ -177,5 +178,20 @@ describe('파티 시간 정하기 화면', () => {
     })
 
     expect(goBack).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('파티 시간 정하기 화면: 태블릿', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('파티 줄은 두 열이고 읽는 차례는 폰과 같다', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 820, height: 1180, scale: 2, fontScale: 1 })
+    const view = await renderOverlay(<PartyTimeScreen />)
+
+    const rows = within(view.getByTestId('party-time-columns-row')).getAllByTestId('party-time-row')
+    expect(rows).toHaveLength(2)
+    expect(within(rows[0]!).getByText('시간 정하기')).toBeTruthy()
   })
 })

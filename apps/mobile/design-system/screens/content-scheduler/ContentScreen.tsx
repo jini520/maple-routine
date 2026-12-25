@@ -1,5 +1,6 @@
 /**
- * 컨텐츠 스케줄러의 브라우저 판. 헤더 오른쪽 세그먼트로 고른 일일 · 주간 · 공유 목록과 그 위의 캐릭터 레일을 그린 멈춘 장면이다.
+ * 컨텐츠 스케줄러의 브라우저 판. 헤더 오른쪽 세그먼트로 고른 일일 · 주간 · 공유 목록과 그 위의 캐릭터 레일을 그린 멈춘 장면이다. 태블릿은
+ * 레일 없이 캐릭터(공유 탭은 메이플 ID)마다 판을 쌓는다.
  *
  * 앱은 스케줄 · 수동 추적 · 고른 캐릭터와 탭 · 메이플 ID 소속을 저장소에서 읽는다. 브라우저 판은 그 값을 장면 값(`ContentSchedulerScene`)으로
  * 받는다. 목록 · 고리 · 빈 상태를 가르는 것은 앱과 같은 core 함수다. 탭 셸(배경 그림 · 하단 바)과 스크롤 자리는 부르는 쪽이 감싼다
@@ -20,16 +21,21 @@ import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import type { ManualTrackedItem } from '@maple-routine/core/storage/manual-tracked-content'
 import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
 
+import { schedulerCardColumns } from '../../../src/app/content-scheduler/scheduler-board-layout'
 import type { CharacterRailEntry } from '../../../src/components/organisms/CharacterRail/CharacterRail'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
 import { useSceneNow } from '../../clock'
-import { DESIGN_TOP_SAFE_AREA_PX } from '../../device'
+import { DESIGN_TOP_SAFE_AREA_PX, useDesignLayout } from '../../device'
 import { View } from '../../native'
 import { ListChecksIcon } from '../../parts/atoms/Icon'
 import { Text } from '../../parts/atoms/Text'
+import { CharacterAvatar } from '../../parts/molecules/CharacterAvatar'
+import { ColumnGrid } from '../../parts/molecules/ColumnGrid'
 import { EmptyState } from '../../parts/molecules/EmptyState'
 import { GroupHeader } from '../../parts/molecules/GroupHeader'
 import { LoadingState } from '../../parts/molecules/LoadingState'
 import { Segment } from '../../parts/molecules/Segment'
+import { CharacterPortrait } from '../../parts/organisms/CharacterPortrait'
 import { CharacterRail } from '../../parts/organisms/CharacterRail'
 import { CharacterUnavailableNotice } from '../../parts/organisms/CharacterUnavailable'
 import { FaqButton } from '../../parts/organisms/FaqSheet'
@@ -37,6 +43,7 @@ import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader
 import { ScreenScroll } from '../../parts/templates/ScreenScroll'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 import { DailyContentCard, WeeklyContentCard } from './ContentCards'
+import { SchedulerBoard } from './SchedulerBoard'
 
 /** 주기 탭. 값은 스케줄러가 쓰는 주기이고 화면에는 라벨이 선다 */
 const CONTENT_TABS = ['daily', 'weekly', 'shared'] as const
@@ -65,6 +72,9 @@ export interface ContentSchedulerScene {
   /** 공유 탭에서 고른 메이플 ID. 없으면 고른 캐릭터의 메이플 ID 다 */
   readonly selectedMapleId?: string | null
 }
+
+/** 판 머리의 메이플 ID 얼굴 지름 */
+const MAPLE_ID_FACE_SIZE = 36
 
 function noop(): void {}
 
@@ -148,38 +158,33 @@ export function ContentScreen(props: {
   const selected = resolveSelectedCharacter(scene.selectedOcid ?? null, characters)
   const isSelectedUnavailable = selected?.error?.kind === 'characterUnavailable'
   const weeklyPeriodKey = weeklyPeriodKeyAt(nowMs)
-
-  const listInput = { manualItems: selected === null ? [] : (scene.manualTrackedByOcid[selected.ocid] ?? []), mode, weeklyPeriodKey }
-  const dailyList = selected === null ? null : characterContentList(selected, 'daily', listInput)
-  const weeklyList = selected === null ? null : characterContentList(selected, 'weekly', listInput)
+  const layout = useDesignLayout()
+  const isTablet = isTabletLayout(layout)
 
   const sharedMapleIds = sharedMapleIdsOf(characters, mapleIds, mapleIdNames)
   const shownMapleId = resolveSelectedMapleId(scene.selectedMapleId ?? null, sharedMapleIds, selected?.ocid ?? null, mapleIds)
-  const sharedContents =
-    shownMapleId === null || mapleIds === null
-      ? null
-      : sharedContentsOf({ characters, ofOcid: mapleIds.ofOcid, manualTrackedByOcid: scene.manualTrackedByOcid }, shownMapleId, mode, weeklyPeriodKey)
   const isSharedTab = activeTab === 'shared'
-  const sharedList = sharedContents === null ? null : sharedContentList(sharedContents)
 
   /** 묶음 제목과 그 아래 카드. 묶음 사이 16 은 감싸는 목록(`gap-4`)이 든다 */
   function renderGroups(list: ContentList): React.JSX.Element[] {
     return list.groups.map((group) => (
       <View key={group.category ?? 'uncategorized'} className="gap-2">
         <GroupHeader label={group.label} count={group.count === null ? null : `${group.count.completed}/${group.count.total}`} />
-        {group.items.map((item) => (
-          <View key={`${item.section}:${item.content.contentKey ?? item.content.apiName}`}>
-            {item.section === 'daily' ? (
-              <DailyContentCard content={item.content} characterLevel={list.characterLevel} />
-            ) : (
-              <WeeklyContentCard
-                content={item.content}
-                characterLevel={list.characterLevel}
-                isWeeklyLimitClosed={item.content.contentKey !== null && list.closedKeys.has(item.content.contentKey)}
-              />
-            )}
-          </View>
-        ))}
+        <ColumnGrid testID="scheduler-board-cards" columns={schedulerCardColumns(layout)}>
+          {group.items.map((item) => (
+            <View key={`${item.section}:${item.content.contentKey ?? item.content.apiName}`}>
+              {item.section === 'daily' ? (
+                <DailyContentCard content={item.content} characterLevel={list.characterLevel} />
+              ) : (
+                <WeeklyContentCard
+                  content={item.content}
+                  characterLevel={list.characterLevel}
+                  isWeeklyLimitClosed={item.content.contentKey !== null && list.closedKeys.has(item.content.contentKey)}
+                />
+              )}
+            </View>
+          ))}
+        </ColumnGrid>
       </View>
     ))
   }
@@ -208,6 +213,33 @@ export function ContentScreen(props: {
       title: `등록된 ${label} 컨텐츠가 없습니다`,
       description: '게임 내 스케줄러에 등록하면 여기에 자동으로 표시됩니다',
     }
+  }
+
+  /** 캐릭터 하나의 일일이나 주간 목록. 폰은 고른 하나를, 태블릿은 판마다 하나를 그린다 */
+  function renderCharacterContents(character: ContentCharacterView, tab: 'daily' | 'weekly'): React.JSX.Element {
+    const list = characterContentList(character, tab, { manualItems: scene.manualTrackedByOcid[character.ocid] ?? [], mode, weeklyPeriodKey })
+    return (
+      <>
+        {list.itemCount === 0 && (mode === 'manual' || !character.isStale) && <EmptyState {...contentEmptyProps(tab)} />}
+        {renderGroups(list)}
+      </>
+    )
+  }
+
+  /** 메이플 ID 하나의 공유 목록. `null` 은 그릴 메이플 ID 가 없는 것이다 */
+  function renderSharedContents(mapleId: string | null): React.JSX.Element {
+    const list =
+      mapleId === null || mapleIds === null
+        ? null
+        : sharedContentList(
+            sharedContentsOf({ characters, ofOcid: mapleIds.ofOcid, manualTrackedByOcid: scene.manualTrackedByOcid }, mapleId, mode, weeklyPeriodKey),
+          )
+    return (
+      <>
+        {(list?.groups.length ?? 0) === 0 && <EmptyState {...contentEmptyProps('shared')} />}
+        {list === null ? null : renderGroups(list)}
+      </>
+    )
   }
 
   if (isEmpty) {
@@ -262,13 +294,13 @@ export function ContentScreen(props: {
         }
       >
         <NexonMaintenanceBanner testID="content-maintenance-banner" />
-        {characters.length > 0 && selected !== null && !isSharedTab && (
+        {!isTablet && characters.length > 0 && selected !== null && !isSharedTab && (
           <View className="pb-1">
             <CharacterRail entries={contentRailEntries(scene, nowMs)} selectedOcid={selected.ocid} onSelect={noop} />
           </View>
         )}
 
-        {characters.length > 0 && selected !== null && isSharedTab && shownMapleId !== null && (
+        {!isTablet && characters.length > 0 && selected !== null && isSharedTab && shownMapleId !== null && (
           <View className="pb-1">
             <CharacterRail entries={mapleIdRailEntries(scene, mapleIdNames)} selectedOcid={shownMapleId} onSelect={noop} />
           </View>
@@ -280,35 +312,82 @@ export function ContentScreen(props: {
           </View>
         )}
 
-        {characters.length > 0 && isSelectedUnavailable && !isSharedTab && (
+        {!isTablet && characters.length > 0 && isSelectedUnavailable && !isSharedTab && (
           <View className="px-4">
             <CharacterUnavailableNotice onOpenCharacterManage={noop} />
           </View>
         )}
 
         {characters.length > 0 && selected !== null && isSharedTab && (
-          <View testID="pull-content" className="gap-4 px-4 pb-4">
+          <View testID="pull-content" className={isTablet ? 'gap-3 px-4 pb-4' : 'gap-4 px-4 pb-4'}>
             {mapleIds === null && <LoadingState size="page" message="불러오고 있어요" />}
-            {mapleIds !== null && (sharedList?.groups.length ?? 0) === 0 && <EmptyState {...contentEmptyProps('shared')} />}
-            {sharedList === null ? null : renderGroups(sharedList)}
+            {mapleIds !== null && !(isTablet && sharedMapleIds.length > 0) && renderSharedContents(shownMapleId)}
+            {mapleIds !== null &&
+              isTablet &&
+              sharedMapleIds.map((entry) => (
+                <SchedulerBoard
+                  key={entry.mapleId}
+                  face={
+                    <CharacterAvatar
+                      overFrame
+                      imageUrl={entry.representative.imageUrl ?? null}
+                      name={entry.name}
+                      size={MAPLE_ID_FACE_SIZE}
+                      className="bg-surface-2"
+                      mirrored
+                    />
+                  }
+                  name={entry.name}
+                  caption={characters
+                    .filter((character) => mapleIds.ofOcid[character.ocid] === entry.mapleId)
+                    .map((character) => character.characterName)
+                    .join(' · ')}
+                  manageLabel="컨텐츠 관리"
+                  onManage={mode === 'manual' ? noop : undefined}
+                >
+                  {renderSharedContents(entry.mapleId)}
+                </SchedulerBoard>
+              ))}
           </View>
         )}
 
-        {characters.length > 0 && selected !== null && !isSelectedUnavailable && !isSharedTab && (
-          <View testID="pull-content" className="gap-4 px-4 pb-4">
-            {activeTab === 'daily' && (
-              <>
-                {dailyList?.itemCount === 0 && (mode === 'manual' || !selected.isStale) && <EmptyState {...contentEmptyProps('daily')} />}
-                {dailyList === null ? null : renderGroups(dailyList)}
-              </>
-            )}
+        {isTablet && characters.length > 0 && activeTab !== 'shared' && (
+          <View testID="pull-content" className="gap-3 px-4 pb-4">
+            {contentRailEntries(scene, nowMs).map((entry, index) => {
+              const character = characters[index]!
+              const ring = entry.rings[activeTab === 'daily' ? 0 : 1]!
+              return (
+                <SchedulerBoard
+                  key={entry.ocid}
+                  face={
+                    <CharacterPortrait
+                      variant="compact"
+                      characterName={entry.characterName}
+                      imageUrl={entry.imageUrl}
+                      clears={{ cleared: ring.completed, total: ring.total, label: ring.label }}
+                      unavailable={entry.unavailable}
+                      mirrored
+                    />
+                  }
+                  name={entry.characterName}
+                  caption={entry.level === null ? null : `Lv.${entry.level}`}
+                  manageLabel="컨텐츠 관리"
+                  onManage={mode === 'manual' ? noop : undefined}
+                >
+                  {entry.unavailable === true ? (
+                    <CharacterUnavailableNotice onOpenCharacterManage={noop} />
+                  ) : (
+                    renderCharacterContents(character, activeTab)
+                  )}
+                </SchedulerBoard>
+              )
+            })}
+          </View>
+        )}
 
-            {activeTab === 'weekly' && (
-              <>
-                {weeklyList?.itemCount === 0 && (mode === 'manual' || !selected.isStale) && <EmptyState {...contentEmptyProps('weekly')} />}
-                {weeklyList === null ? null : renderGroups(weeklyList)}
-              </>
-            )}
+        {!isTablet && characters.length > 0 && selected !== null && !isSelectedUnavailable && activeTab !== 'shared' && (
+          <View testID="pull-content" className="gap-4 px-4 pb-4">
+            {renderCharacterContents(selected, activeTab)}
           </View>
         )}
       </ScreenScroll>

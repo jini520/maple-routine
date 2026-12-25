@@ -333,5 +333,21 @@ export const page: CanvasPage = {
         ],
       },
     ],
+    [
+      {
+        kind: 'screens',
+        id: 'boss-scheduler-tablet',
+        title: '보스 스케줄러 · 태블릿',
+        themes: ALL_THEMES,
+        scenes: [
+          { ...bossScene('세로 전체', SCHEDULE), device: 'tablet-port' },
+          { ...manageScene('세로 보스 관리 · 자동', SCHEDULE), device: 'tablet-port' },
+          { ...manageScene('세로 보스 관리 · 수동', MANUAL), device: 'tablet-port' },
+          { ...bossScene('가로 전체', SCHEDULE), device: 'tablet-land' },
+          { ...manageScene('가로 보스 관리 · 자동', SCHEDULE), device: 'tablet-land' },
+          { ...manageScene('가로 보스 관리 · 수동', MANUAL), device: 'tablet-land' },
+        ],
+      },
+    ],
   ],
 }

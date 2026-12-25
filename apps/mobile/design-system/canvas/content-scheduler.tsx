@@ -311,5 +311,21 @@ export const page: CanvasPage = {
         ],
       },
     ],
+    [
+      {
+        kind: 'screens',
+        id: 'content-scheduler-tablet',
+        title: '컨텐츠 스케줄러 · 태블릿',
+        themes: ALL_THEMES,
+        scenes: [
+          { ...contentScene('세로 일일', SCHEDULE), device: 'tablet-port' },
+          { ...contentScene('세로 공유', { ...SCHEDULE, activeTab: 'shared' }), device: 'tablet-port' },
+          { ...manageScene('세로 컨텐츠 관리 · 일일', 'daily'), device: 'tablet-port' },
+          { ...contentScene('가로 일일', SCHEDULE), device: 'tablet-land' },
+          { ...contentScene('가로 주간', { ...SCHEDULE, activeTab: 'weekly' }), device: 'tablet-land' },
+          { ...manageScene('가로 컨텐츠 관리 · 일일', 'daily'), device: 'tablet-land' },
+        ],
+      },
+    ],
   ],
 }

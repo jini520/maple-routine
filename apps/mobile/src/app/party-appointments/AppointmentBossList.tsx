@@ -3,6 +3,7 @@
  *
  * 줄은 손잡이 · 초상 · 보스 · 난이도 · `✕` 이다. 손잡이를 끌어 **같은 묶음 안에서** 차례를 바꾸고 `✕` 로 뺀다.
  * 캐릭터와 난이도는 보스 추가 화면에서 바꾼다. 상세(읽기 모드)에서는 손잡이 · `✕` · 보스 추가 칸 없이 줄만 선다.
+ * 태블릿은 캐릭터 묶음을 두 열로 놓는다.
  */
 import { Pressable, View } from 'react-native'
 import { runOnJS } from 'react-native-reanimated'
@@ -10,11 +11,13 @@ import Sortable from 'react-native-sortables'
 
 import { Badge, PlusIcon, Text, XIcon } from '../../components/atoms'
 import { BossPortrait } from '../../components/molecules/BossPortrait/BossPortrait'
+import { ColumnGrid } from '../../components/molecules/ColumnGrid/ColumnGrid'
 import { DragHandle } from '../../components/organisms/CharacterRow/DragHandle'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { groupBossesByCharacter, moveWithinGroup } from '@maple-routine/core/features/party-appointments/boss-groups'
 import { bossShortNameOf, bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
 import { selectionFeedback } from '@maple-routine/core/native/haptics'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
 import { CharacterGroupHeader } from './CharacterGroupHeader'
@@ -59,66 +62,69 @@ export function AppointmentBossList(props: AppointmentBossListProps): React.JSX.
   const { bosses } = props
   const readOnly = props.readOnly === true
   const groups = groupBossesByCharacter(bosses)
+  const isTablet = isTabletLayout(useScreenLayout())
 
   return (
     <View className="gap-1.5 px-4">
       <Text className="text-11 font-bold text-text-muted">보스 {bosses.length}</Text>
-      {groups.map((group) => (
-        <View key={group.ocid} className="gap-1.5 pt-1">
-          <CharacterGroupHeader
-            name={props.names.get(group.ocid) ?? ''}
-            imageUrl={props.faces.get(group.ocid) ?? null}
-            count={group.bosses.length}
-          />
-          {readOnly ? (
-            group.bosses.map((boss) => (
-              <View key={rowKey(boss)} className={`${ROW_CLASS} pl-3`}>
-                <RowBody boss={boss} />
-              </View>
-            ))
-          ) : (
-            // 묶음마다 정렬 줄이 따로라, 끌어도 다른 캐릭터 묶음으로는 못 넘어간다.
-            <Sortable.Grid
-              columns={1}
-              rowGap={6}
-              data={group.bosses}
-              keyExtractor={rowKey}
-              customHandle
-              dragActivationDelay={0}
-              activeItemScale={1}
-              inactiveItemOpacity={1}
-              itemEntering={null}
-              itemExiting={null}
-              onOrderChange={() => {
-                'worklet'
-                runOnJS(selectionFeedback)()
-              }}
-              onDragEnd={({ fromIndex, toIndex }) => props.onChange(moveWithinGroup(bosses, group.ocid, fromIndex, toIndex))}
-              renderItem={({ item }) => {
-                const name = bossShortNameOf(item.bossKey, item.bossKey)
-                const characterName = props.names.get(item.ocid) ?? ''
-                return (
-                  <View className={ROW_CLASS}>
-                    <Sortable.Handle>
-                      <DragHandle />
-                    </Sortable.Handle>
-                    <RowBody boss={item} />
-                    <Pressable
-                      role="button"
-                      aria-label={`${characterName} ${name} 빼기`}
-                      hitSlop={8}
-                      onPress={() => props.onChange(bosses.filter((boss) => rowKey(boss) !== rowKey(item)))}
-                      className="ml-auto"
-                    >
-                      <XIcon className="h-3.5 w-3.5 text-text-disabled" strokeWidth={2} aria-hidden />
-                    </Pressable>
-                  </View>
-                )
-              }}
+      <ColumnGrid testID="appointment-boss-columns" columns={isTablet ? 2 : 1} gapPx={12} rowGapPx={10}>
+        {groups.map((group) => (
+          <View key={group.ocid} className="gap-1.5 pt-1">
+            <CharacterGroupHeader
+              name={props.names.get(group.ocid) ?? ''}
+              imageUrl={props.faces.get(group.ocid) ?? null}
+              count={group.bosses.length}
             />
-          )}
-        </View>
-      ))}
+            {readOnly ? (
+              group.bosses.map((boss) => (
+                <View key={rowKey(boss)} className={`${ROW_CLASS} pl-3`}>
+                  <RowBody boss={boss} />
+                </View>
+              ))
+            ) : (
+              // 묶음마다 정렬 줄이 따로라, 끌어도 다른 캐릭터 묶음으로는 못 넘어간다.
+              <Sortable.Grid
+                columns={1}
+                rowGap={6}
+                data={group.bosses}
+                keyExtractor={rowKey}
+                customHandle
+                dragActivationDelay={0}
+                activeItemScale={1}
+                inactiveItemOpacity={1}
+                itemEntering={null}
+                itemExiting={null}
+                onOrderChange={() => {
+                  'worklet'
+                  runOnJS(selectionFeedback)()
+                }}
+                onDragEnd={({ fromIndex, toIndex }) => props.onChange(moveWithinGroup(bosses, group.ocid, fromIndex, toIndex))}
+                renderItem={({ item }) => {
+                  const name = bossShortNameOf(item.bossKey, item.bossKey)
+                  const characterName = props.names.get(item.ocid) ?? ''
+                  return (
+                    <View className={ROW_CLASS}>
+                      <Sortable.Handle>
+                        <DragHandle />
+                      </Sortable.Handle>
+                      <RowBody boss={item} />
+                      <Pressable
+                        role="button"
+                        aria-label={`${characterName} ${name} 빼기`}
+                        hitSlop={8}
+                        onPress={() => props.onChange(bosses.filter((boss) => rowKey(boss) !== rowKey(item)))}
+                        className="ml-auto"
+                      >
+                        <XIcon className="h-3.5 w-3.5 text-text-disabled" strokeWidth={2} aria-hidden />
+                      </Pressable>
+                    </View>
+                  )
+                }}
+              />
+            )}
+          </View>
+        ))}
+      </ColumnGrid>
       {!readOnly && (
         // 보스 줄과 같은 크기의 칸. 여기에 줄이 하나 더 들어온다는 뜻이다. 테두리 대신 card-inset 면으로 보스 줄과 가른다.
         <Pressable
