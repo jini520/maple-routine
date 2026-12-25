@@ -352,7 +352,7 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('SettingsAccountDetailScreen · NoticeModal · API 키 삭제 확인', 347, () => <ApiKeyDeleteNotice />),
   layer('SettingsAccountsScreen · NoticeModal · 계정 한도', 246, () => <AccountLimitNotice />),
   layer('SettingsAccountsScreen · NoticeModal · 이미 등록된 키', 228, () => <ReplaceExistingKeyNotice label={SUB_KEY_ACCOUNT.label} />),
-  layer('TutorialListModal', 402, () => <TutorialListModal onClose={noop} />),
+  layer('TutorialListModal', 448, () => <TutorialListModal onClose={noop} />),
   layer('ContactModal', 302, () => <ContactModal onClose={noop} />),
   layer('TrackingModeModal', 464, () => <TrackingModeModal mode="auto" onClose={noop} />),
   layer('DataStartDateModal', 307, () => (

@@ -405,7 +405,7 @@ const MODALS: readonly Scene[] = [
   windowScene('MoreModal · 웹 · 소식 전체 · 진행 중인 이벤트', 720, 803, noticeList('event')),
   windowScene('MoreModal · 웹 · 공지 상세', 720, 475, NOTICE_DETAIL),
   windowScene('MoreModal · 웹 · 개발 노트', 720, 905, RELEASE_NOTES_WINDOW),
-  windowScene('MoreModal · 웹 · 튜토리얼 다시 보기', 480, 402, TUTORIALS),
+  windowScene('MoreModal · 웹 · 튜토리얼 다시 보기', 480, 435, TUTORIALS),
   windowScene('MoreModal · 웹 · 문의 · 버그 제보', 480, 289, CONTACT),
   windowScene('MoreModal · 웹 · 앱 정보 및 계정', 480, 499, ABOUT),
   windowScene('MoreModal · 웹 · 테마', 480, 405, THEME),
