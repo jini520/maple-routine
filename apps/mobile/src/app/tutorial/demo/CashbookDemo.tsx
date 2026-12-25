@@ -17,7 +17,7 @@ import {
 import type { CashbookScene, InventoryScene } from '@maple-routine/core/features/tutorial/demo/scenes'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 
-import { InputCard } from '../../../components/organisms/InputCard/InputCard'
+import { InputCardLayer } from '../../../components/organisms/InputCard/InputCardLayer'
 import { CashbookView } from '../../cashbook/CashbookScreen'
 import { IncomeSheet, type IncomeSheetProps } from '../../cashbook/IncomeSheet'
 import { InventoryCellMenu, InventoryView } from '../../inventory/InventoryScreen'
@@ -58,7 +58,7 @@ function seedOf(scene: CashbookScene, now: Date): IncomeSheetProps['seed'] {
 /** 조각 가격을 친 입력 카드 */
 function DemoPriceCard(): React.JSX.Element {
   return (
-    <InputCard
+    <InputCardLayer
       label="개당 가격"
       context={inventoryItemNameOf(DEMO_FRAGMENT_ITEM_KEY)}
       icon="meso"
