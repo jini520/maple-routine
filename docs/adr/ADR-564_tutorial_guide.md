@@ -149,9 +149,9 @@
 | `packages/core/features/tutorial/__tests__/boss-row.spec.ts` | 결정 3: 보스 수입에서 월간 줄과 `변경` 이 없는 줄을 건너뛰는지 |
 | `packages/core/features/tutorial/__tests__/steps.spec.ts` | 결정 1 · 2 · 8: 해당하는 주제의 단계만 고르고, 단계를 빼도 번호가 그대로인지 |
 | `packages/core/features/tutorial/__tests__/store.spec.ts` | 결정 1 ~ 4 · 7 ~ 9: 끝내거나 건너뛰면 다시 뜨지 않고 떠나면 처음부터인지, 판정한 뒤에 기록이 사라져도 뜨지 않는지, 파티를 저장한 뒤의 단계, 가리킬 곳을 잃었을 때, 다시 보기, 저장소를 읽거나 적지 못할 때, 동작 이름 |
-| `packages/core/features/tutorial/__tests__/use-tutorial-target.spec.ts` | 결정 4: 스크롤 영역에 가려진 곳을 한 번만 굴리는지 |
+| `packages/core/features/tutorial/__tests__/use-tutorial-target.spec.ts` | 결정 4 · 5: 스크롤 영역에 가려진 곳을 한 번만 굴리는지, 가만히 있는 곳의 위치를 60ms 안에 내는지 |
 | `packages/core/features/tutorial/__tests__/placement.spec.ts` | 결정 5: 말풍선이 위 · 아래 · 옆 차례로 서고 화면 밖으로 나가지 않는지 |
-| `apps/mobile/src/app/tutorial/__tests__/TutorialHost.test.tsx` · `apps/web/src/app/tutorial/__tests__/tutorial-host.test.tsx` | 결정 4 · 6: 설명 단계에서 밝힌 버튼이 눌리지 않는지, 뒤로 가기 · Esc 가 건너뛰기인지, 다른 창이 서면 감추고 닫히면 이어 가는지, 앱에서 나중에 선 것만 그리는지 |
+| `apps/mobile/src/app/tutorial/__tests__/TutorialHost.test.tsx` · `apps/web/src/app/tutorial/__tests__/tutorial-host.test.tsx` | 결정 4 ~ 6: 캐릭터와 말풍선에 움직임이 걸리지 않는지, 설명 단계에서 밝힌 버튼이 눌리지 않는지, 뒤로 가기 · Esc 가 건너뛰기인지, 다른 창이 서면 감추고 닫히면 이어 가는지, 앱에서 나중에 선 것만 그리는지 |
 
 ## 번호 기록
 
