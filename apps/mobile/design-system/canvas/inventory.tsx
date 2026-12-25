@@ -32,7 +32,7 @@ import { InventoryItemBlock, InventorySaleSheet } from '../screens/inventory/Inv
 import { CellMenu, InventoryDeleteModal, InventoryScreen, type InventoryScene } from '../screens/inventory/InventoryScreen'
 import { InventoryTabs } from '../screens/inventory/InventoryTabs'
 import { TabScreen } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 import { FRAGMENT_MOVES, LEDGER_NOW, TODAY } from './ledger'
 
 function noop(): void {}
@@ -224,6 +224,15 @@ const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '�
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
 const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
 
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...inventoryScene('세로 전체', ALL), device: 'tablet-port' },
+  { ...inventoryScene('세로 칸 메뉴', { ...ALL, menuIndex: indexOf(LIFE) }), device: 'tablet-port' },
+  { ...inventoryScene('세로 아이템 판매', ALL, saleSheet(LIFE)), device: 'tablet-port' },
+  { ...inventoryScene('가로 전체', ALL), device: 'tablet-land' },
+  { ...inventoryScene('가로 칸 메뉴', { ...ALL, menuIndex: indexOf(LIFE) }), device: 'tablet-land' },
+]
+
 export const page: CanvasPage = {
   name: 'App/인벤토리',
   rows: [
@@ -250,21 +259,6 @@ export const page: CanvasPage = {
           inventoryScene('아이템 넣기', ALL, ADD_SHEET),
           inventoryScene('아이템 삭제 확인', ALL, DELETE_MODAL),
           inventoryScene('아이템 없음', { ...ALL, data: { cells: [], faces: {}, owners: {} } }),
-        ],
-      },
-    ],
-    [
-      {
-        kind: 'screens',
-        id: 'inventory-tablet',
-        title: '인벤토리 · 태블릿',
-        themes: ALL_THEMES,
-        scenes: [
-          { ...inventoryScene('세로 전체', ALL), device: 'tablet-port' },
-          { ...inventoryScene('세로 칸 메뉴', { ...ALL, menuIndex: indexOf(LIFE) }), device: 'tablet-port' },
-          { ...inventoryScene('세로 아이템 판매', ALL, saleSheet(LIFE)), device: 'tablet-port' },
-          { ...inventoryScene('가로 전체', ALL), device: 'tablet-land' },
-          { ...inventoryScene('가로 칸 메뉴', { ...ALL, menuIndex: indexOf(LIFE) }), device: 'tablet-land' },
         ],
       },
     ],

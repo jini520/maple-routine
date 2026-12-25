@@ -36,7 +36,7 @@ import { MaspiCard } from '../screens/utility/maspi/MaspiCard'
 import type { MaspiItemScene } from '../screens/utility/maspi/MaspiItemDetail'
 import { useThemeAppearance } from '../theme'
 import { ScrollAt, StackScreen, TabScreen } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 import { LEDGER_NOW } from './ledger'
 
 function noop(): void {}
@@ -403,6 +403,17 @@ const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '�
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
 const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
 
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...UTILITY_SCENE, name: '세로 유틸리티', device: 'tablet-port' },
+  { ...maspiScene('세로 MASPI', TABLET_MASPI_SCENE), device: 'tablet-port' },
+  { ...stackScene('세로 판매 분배금 계산기', () => <ItemSplitScreen scene={ITEM_SPLIT} />), device: 'tablet-port' },
+  { ...calculatorScene('세로 주간 보스 수입 계산기', CALCULATOR), device: 'tablet-port' },
+  { ...UTILITY_SCENE, name: '가로 유틸리티', device: 'tablet-land' },
+  { ...calculatorScene('가로 주간 보스 수입 계산기', CALCULATOR), device: 'tablet-land' },
+  { ...stackScene('가로 계산 기록', () => <BossProfitCalculatorRecordsScreen scene={RECORDS} />), device: 'tablet-land' },
+]
+
 export const page: CanvasPage = {
   name: 'App/유틸리티',
   rows: [
@@ -443,23 +454,6 @@ export const page: CanvasPage = {
           calculatorScene('주간 보스 수입 계산기 · 저장 물음', { ...CALCULATOR, overlay: 'save' }),
           calculatorScene('주간 보스 수입 계산기 · 파티 인원', { ...CALCULATOR, overlay: { partyBossKey: PARTY_BOSS } }),
           stackScene('계산 기록 · 기록 없음', () => <BossProfitCalculatorRecordsScreen scene={{ ...RECORDS, records: [], openedId: null }} />),
-        ],
-      },
-    ],
-    [
-      {
-        kind: 'screens',
-        id: 'utility-tablet',
-        title: '유틸리티 · 태블릿',
-        themes: ALL_THEMES,
-        scenes: [
-          { ...UTILITY_SCENE, name: '세로 유틸리티', device: 'tablet-port' },
-          { ...maspiScene('세로 MASPI', TABLET_MASPI_SCENE), device: 'tablet-port' },
-          { ...stackScene('세로 판매 분배금 계산기', () => <ItemSplitScreen scene={ITEM_SPLIT} />), device: 'tablet-port' },
-          { ...calculatorScene('세로 주간 보스 수입 계산기', CALCULATOR), device: 'tablet-port' },
-          { ...UTILITY_SCENE, name: '가로 유틸리티', device: 'tablet-land' },
-          { ...calculatorScene('가로 주간 보스 수입 계산기', CALCULATOR), device: 'tablet-land' },
-          { ...stackScene('가로 계산 기록', () => <BossProfitCalculatorRecordsScreen scene={RECORDS} />), device: 'tablet-land' },
         ],
       },
     ],

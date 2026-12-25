@@ -41,7 +41,7 @@ import { FirstSyncLock } from '../screens/server-sync/FirstSyncLock'
 import { SignInPullLock, type SignInPullLockScene } from '../screens/server-sync/SignInPullLock'
 import { UpdatePromptModal } from '../screens/UpdatePromptModal'
 import { StackScreen } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 import { LEDGER_NOW, TODAY } from './ledger'
 
 function noop(): void {}
@@ -291,6 +291,17 @@ const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '�
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
 const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
 
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...signIn('세로 로그인', {}), device: 'tablet-port' },
+  { ...scene('세로 캐릭터 설정', () => <CharacterSetupScreen scene={CHARACTER_SETUP} />), device: 'tablet-port' },
+  { ...scene('세로 MVP 등급 고르기', () => <MvpGradePickScreen scene={MVP_ONBOARDING} />), device: 'tablet-port' },
+  { ...scene('세로 기록 시작일', () => <DataStartDateScreen scene={DATA_START} />), device: 'tablet-port' },
+  { ...signIn('가로 로그인', {}), device: 'tablet-land' },
+  { ...scene('가로 캐릭터 설정', () => <CharacterSetupScreen scene={CHARACTER_SETUP} />), device: 'tablet-land' },
+  { ...scene('가로 MVP 등급 확인', () => <MvpGradeConfirmScreen scene={MVP_ONBOARDING} />), device: 'tablet-land' },
+]
+
 export const page: CanvasPage = {
   name: 'App/진입',
   rows: [
@@ -344,23 +355,6 @@ export const page: CanvasPage = {
           scene('게임 데이터 · 받는 중', () => <GameDataLock status={GAME_DATA_DOWNLOADING} />),
           scene('게임 데이터 · 받지 못함', () => <GameDataLock status={GAME_DATA_FAILED} />),
           scene('스토어 업데이트 필요', () => <UpdatePromptModal state={STORE_REQUIRED} actions={UPDATE_ACTIONS} onOpenReleaseNotes={noop} />),
-        ],
-      },
-    ],
-    [
-      {
-        kind: 'screens',
-        id: 'entry-tablet',
-        title: '진입 · 태블릿',
-        themes: ALL_THEMES,
-        scenes: [
-          { ...signIn('세로 로그인', {}), device: 'tablet-port' },
-          { ...scene('세로 캐릭터 설정', () => <CharacterSetupScreen scene={CHARACTER_SETUP} />), device: 'tablet-port' },
-          { ...scene('세로 MVP 등급 고르기', () => <MvpGradePickScreen scene={MVP_ONBOARDING} />), device: 'tablet-port' },
-          { ...scene('세로 기록 시작일', () => <DataStartDateScreen scene={DATA_START} />), device: 'tablet-port' },
-          { ...signIn('가로 로그인', {}), device: 'tablet-land' },
-          { ...scene('가로 캐릭터 설정', () => <CharacterSetupScreen scene={CHARACTER_SETUP} />), device: 'tablet-land' },
-          { ...scene('가로 MVP 등급 확인', () => <MvpGradeConfirmScreen scene={MVP_ONBOARDING} />), device: 'tablet-land' },
         ],
       },
     ],

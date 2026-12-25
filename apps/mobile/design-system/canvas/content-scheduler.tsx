@@ -37,7 +37,7 @@ import { ContentCardFrame } from '../screens/content-scheduler/ContentCardFrame'
 import { ContentManageScreen, ContentManageTile, manageRailEntries } from '../screens/content-scheduler/ContentManageScreen'
 import { ContentScreen, contentRailEntries, mapleIdRailEntries, type ContentSchedulerScene } from '../screens/content-scheduler/ContentScreen'
 import { ScrollAt, StackScreen, TabScreen } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 
 /** 화면의 지금. today 와 같은 목요일 18:30 이다 */
 const CONTENT_NOW = Date.parse('2026-11-26T18:30:00+09:00')
@@ -276,6 +276,16 @@ const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '�
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
 const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
 
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...contentScene('세로 일일', SCHEDULE), device: 'tablet-port' },
+  { ...contentScene('세로 공유', { ...SCHEDULE, activeTab: 'shared' }), device: 'tablet-port' },
+  { ...manageScene('세로 컨텐츠 관리 · 일일', 'daily'), device: 'tablet-port' },
+  { ...contentScene('가로 일일', SCHEDULE), device: 'tablet-land' },
+  { ...contentScene('가로 주간', { ...SCHEDULE, activeTab: 'weekly' }), device: 'tablet-land' },
+  { ...manageScene('가로 컨텐츠 관리 · 일일', 'daily'), device: 'tablet-land' },
+]
+
 export const page: CanvasPage = {
   name: 'App/컨텐츠 스케줄러',
   rows: [
@@ -308,22 +318,6 @@ export const page: CanvasPage = {
           contentScene('조회할 수 없는 캐릭터', withAdele([], [], { kind: 'characterUnavailable' })),
           contentScene('불러오는 중', { ...SCHEDULE, status: 'loading', characters: [] }, null),
           contentScene('캐릭터 없음', { ...SCHEDULE, characters: [], trackedOcids: [] }, null),
-        ],
-      },
-    ],
-    [
-      {
-        kind: 'screens',
-        id: 'content-scheduler-tablet',
-        title: '컨텐츠 스케줄러 · 태블릿',
-        themes: ALL_THEMES,
-        scenes: [
-          { ...contentScene('세로 일일', SCHEDULE), device: 'tablet-port' },
-          { ...contentScene('세로 공유', { ...SCHEDULE, activeTab: 'shared' }), device: 'tablet-port' },
-          { ...manageScene('세로 컨텐츠 관리 · 일일', 'daily'), device: 'tablet-port' },
-          { ...contentScene('가로 일일', SCHEDULE), device: 'tablet-land' },
-          { ...contentScene('가로 주간', { ...SCHEDULE, activeTab: 'weekly' }), device: 'tablet-land' },
-          { ...manageScene('가로 컨텐츠 관리 · 일일', 'daily'), device: 'tablet-land' },
         ],
       },
     ],

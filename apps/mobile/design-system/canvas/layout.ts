@@ -5,13 +5,11 @@
 import type { ReactNode } from 'react'
 
 import type { ThemeName } from '../../src/types/theme'
-import { DESIGN_LAYOUTS, type DesignDevice } from '../device'
+import { DESIGN_LAYOUTS, DESIGN_SCREEN_LAYOUT, type DesignDevice } from '../device'
 
 /** 기기 화면 한 장의 장면. 이름은 Figma 프레임 이름에서 테마를 뺀 것이다 */
 export interface Scene {
   readonly name: string
-  /** 장면을 그리는 기기. 없으면 폰이다 */
-  readonly device?: DesignDevice
   readonly render: () => ReactNode
 }
 
@@ -58,7 +56,20 @@ export interface LayersBoard {
   readonly items: readonly PartItem[]
 }
 
-export type Board = ScreensBoard | PartsBoard | LayersBoard
+/** 태블릿 화면 한 장의 장면 */
+export interface TabletScene extends Scene {
+  readonly device: Exclude<DesignDevice, 'phone'>
+}
+
+/** 줄이 앱 화면 페이지이고 열이 그 페이지의 태블릿 장면인 캔버스 화면. 칸은 머쉬맘으로 그린다 */
+export interface TabletBoard {
+  readonly kind: 'tablet'
+  readonly id: string
+  readonly title: string
+  readonly rows: readonly { readonly title: string; readonly scenes: readonly TabletScene[] }[]
+}
+
+export type Board = ScreensBoard | PartsBoard | LayersBoard | TabletBoard
 
 /** Figma 화면 페이지 하나. `rows` 는 캔버스 화면을 놓는 줄이다. Figma 처럼 부품을 윗줄에, 화면 · 상태 · 모달을 아랫줄에 둔다 */
 export interface CanvasPage {
@@ -76,10 +87,8 @@ export const LABEL_HEIGHT = 28
 /** 캔버스가 받는 캔버스 화면의 가장 큰 가로 · 세로 */
 export const BOARD_LIMIT = 8000
 
-/** 기기 화면 한 장의 크기 */
-export function screenSizeOf(device: DesignDevice): { readonly width: number; readonly height: number } {
-  return { width: DESIGN_LAYOUTS[device].windowWidthPx, height: DESIGN_LAYOUTS[device].windowHeightPx }
-}
+/** 기기 화면 한 장. Figma 앱 화면의 기기 프레임이다 */
+export const SCREEN_SIZE = { width: DESIGN_SCREEN_LAYOUT.windowWidthPx, height: DESIGN_SCREEN_LAYOUT.windowHeightPx } as const
 
 /** 캔버스 화면 안의 칸 하나. 자리는 이름 줄의 왼쪽 위이고, 그림은 그 아래 `LABEL_HEIGHT` 에서 시작한다. 높이는 그림의 높이다 */
 export interface Cell {
@@ -90,7 +99,7 @@ export interface Cell {
   readonly width: number
   readonly height: number
   readonly theme: ThemeName
-  /** 장면을 그리는 기기. 부품 · 창 칸에는 없다 */
+  /** 장면을 그리는 기기. 없으면 폰이다 */
   readonly device?: DesignDevice
   readonly render: () => ReactNode
 }
@@ -112,6 +121,9 @@ export interface BoardLayout {
 /** 부품 섹션의 테마. Figma 의 부품 섹션이 머쉬맘 하나로 그려져 있다 */
 const PARTS_THEME: ThemeName = '머쉬맘'
 
+/** 태블릿 장면의 테마. 폰과 다른 것이 배치뿐이라 테마 하나로 그린다 */
+const TABLET_THEME: ThemeName = '머쉬맘'
+
 /**
  * 이름 줄(13px) 글의 폭 어림. 한글은 글자 크기만큼, 영문 · 숫자 · 기호는 그보다 좁게 넉넉히 잡는다. 그림보다 이름이 긴 칸은 이 폭만큼
  * 자리를 잡아야 이름 줄이 옆 칸 이름과 겹치지 않는다
@@ -121,26 +133,22 @@ function labelWidth(label: string): number {
 }
 
 function screensLayout(board: ScreensBoard): BoardLayout {
-  const sizes = board.scenes.map((scene) => screenSizeOf(scene.device ?? 'phone'))
-  // 기기가 섞이면 줄 높이는 가장 높은 장면이 정한다
-  const strideY = LABEL_HEIGHT + Math.max(0, ...sizes.map((size) => size.height)) + BOARD_GAP
-  const leftOf = (column: number): number => BOARD_PADDING + sizes.slice(0, column).reduce((sum, size) => sum + size.width + BOARD_GAP, 0)
+  const stride = { x: SCREEN_SIZE.width + BOARD_GAP, y: LABEL_HEIGHT + SCREEN_SIZE.height + BOARD_GAP }
   const cells = board.themes.flatMap((theme, row) =>
     board.scenes.map((scene, column) => ({
       key: `${theme}-${scene.name}`,
       label: `${theme} · ${scene.name}`,
-      x: leftOf(column),
-      y: BOARD_PADDING + row * strideY,
-      width: sizes[column].width,
-      height: sizes[column].height,
+      x: BOARD_PADDING + column * stride.x,
+      y: BOARD_PADDING + row * stride.y,
+      width: SCREEN_SIZE.width,
+      height: SCREEN_SIZE.height,
       theme,
-      device: scene.device,
       render: scene.render,
     })),
   )
   return {
-    width: leftOf(sizes.length) - BOARD_GAP + BOARD_PADDING,
-    height: BOARD_PADDING * 2 + board.themes.length * strideY - BOARD_GAP,
+    width: BOARD_PADDING * 2 + board.scenes.length * stride.x - BOARD_GAP,
+    height: BOARD_PADDING * 2 + board.themes.length * stride.y - BOARD_GAP,
     cells,
     captions: [],
   }
@@ -190,11 +198,33 @@ function layersLayout(board: LayersBoard): BoardLayout {
   return { width: BOARD_PADDING * 2 + board.themes.length * column - BOARD_GAP, height: y - BOARD_GAP + BOARD_PADDING, cells, captions }
 }
 
+/** 페이지마다 한 줄로 놓는다. 세로와 가로 장면이 섞여서 줄 높이는 그 줄의 가장 높은 장면이 정한다 */
+function tabletLayout(board: TabletBoard): BoardLayout {
+  const cells: Cell[] = []
+  let y = BOARD_PADDING
+  let right = 0
+  for (const row of board.rows) {
+    let x = BOARD_PADDING
+    let shelf = 0
+    for (const scene of row.scenes) {
+      const { windowWidthPx: width, windowHeightPx: height } = DESIGN_LAYOUTS[scene.device]
+      const label = `${row.title} · ${scene.name}`
+      cells.push({ key: label, label, x, y, width, height, theme: TABLET_THEME, device: scene.device, render: scene.render })
+      right = Math.max(right, x + width)
+      x += width + BOARD_GAP
+      shelf = Math.max(shelf, height)
+    }
+    y += LABEL_HEIGHT + shelf + BOARD_GAP
+  }
+  return { width: right + BOARD_PADDING, height: y - BOARD_GAP + BOARD_PADDING, cells, captions: [] }
+}
+
 /**
  * 캔버스 화면의 크기와 칸마다의 자리
  * @example const { width, height, cells } = boardLayout(board)
  */
 export function boardLayout(board: Board): BoardLayout {
   if (board.kind === 'screens') return screensLayout(board)
+  if (board.kind === 'tablet') return tabletLayout(board)
   return board.kind === 'parts' ? partsLayout(board) : layersLayout(board)
 }

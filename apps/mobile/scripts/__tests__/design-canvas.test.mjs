@@ -589,6 +589,19 @@ describe('캔버스 화면', () => {
     expect([...readPages(ROOT).pages['App/Modal'].draws].sort()).toEqual(drawn.sort())
   }, 60_000)
 
+  // 앱은 태블릿의 세로와 가로에서 배치를 다르게 놓는다. 한쪽만 그리면 다른 쪽이 바뀌어도 그림에서 보이지 않는다
+  it('App/태블릿 은 줄마다 세로와 가로 장면을 그리고, 줄의 수가 페이지 표의 draws 와 같다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const rows = loaded.pages
+      .find((page) => page.name === 'App/태블릿')
+      .rows.flat()
+      .flatMap((board) => board.rows)
+    const devices = rows.map((row) => [row.title, [...new Set(row.scenes.map((scene) => scene.device))].sort()])
+
+    expect(devices).toEqual(rows.map((row) => [row.title, ['tablet-land', 'tablet-port']]))
+    expect(rows).toHaveLength(readPages(ROOT).pages['App/태블릿'].draws.length)
+  }, 60_000)
+
   // Figma 의 창 목록은 열 머리가 테마 이름이고 칸마다 그 열의 테마로 그린다
   it('App/Modal 의 캔버스 화면은 열 머리가 앱 테마 전부이고, 칸을 그 열의 테마로 그린다', async () => {
     const loaded = await loadCanvas(ROOT)

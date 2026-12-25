@@ -56,7 +56,7 @@ import { WeeklyIncomeWidget } from '../screens/today/widgets/WeeklyIncomeWidget'
 import { UpdatePromptModal } from '../screens/UpdatePromptModal'
 import { WorldLeapNoticeModal } from '../screens/WorldLeapNoticeModal'
 import { ScrollAt, TabScreen, type ScrollPosition } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 
 /** 화면의 지금. 목요일 18:30 이라 일일 초기화까지 5시간 30분, 주간 초기화까지 6일 5시간이 남는다 */
 export const TODAY_NOW = Date.parse('2026-11-26T18:30:00+09:00')
@@ -566,6 +566,14 @@ const MIDDLE_SCROLL = 474
 /** 남은 스케줄의 실패한 줄이 보이는 자리 */
 const ISSUE_SCROLL = 1026
 
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...todayScene('세로 맨 위', TODAY, 'top'), device: 'tablet-port' },
+  { ...todayScene('세로 맨 아래', TODAY, 'bottom'), device: 'tablet-port' },
+  { ...todayScene('가로 맨 위', TODAY, 'top'), device: 'tablet-land' },
+  { ...todayScene('가로 맨 아래', TODAY, 'bottom'), device: 'tablet-land' },
+]
+
 export const page: CanvasPage = {
   name: 'App/today',
   rows: [
@@ -607,20 +615,6 @@ export const page: CanvasPage = {
           modalScene('빠른 이동 편집', <QuickLinksSheet config={QUICK_LINKS} onClose={noop} />),
           modalScene('대표 캐릭터 동작 · 행동', figureMotion('action')),
           modalScene('대표 캐릭터 동작 · 표정', figureMotion('emotion')),
-        ],
-      },
-    ],
-    [
-      {
-        kind: 'screens',
-        id: 'today-tablet',
-        title: 'today · 태블릿',
-        themes: ALL_THEMES,
-        scenes: [
-          { ...todayScene('세로 맨 위', TODAY, 'top'), device: 'tablet-port' },
-          { ...todayScene('세로 맨 아래', TODAY, 'bottom'), device: 'tablet-port' },
-          { ...todayScene('가로 맨 위', TODAY, 'top'), device: 'tablet-land' },
-          { ...todayScene('가로 맨 아래', TODAY, 'bottom'), device: 'tablet-land' },
         ],
       },
     ],

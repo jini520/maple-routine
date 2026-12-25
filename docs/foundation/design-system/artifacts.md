@@ -14,7 +14,7 @@
 | [앱 디자인 시스템](https://claude.ai/artifact/CNafC8yboqATsuyXFtuWP8) | 직업 테마 여섯의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 글꼴 파일 셋(400 · 600 · 700). 앱 부품의 브라우저 판을 묶은 `components/bundle.js` 와 부품 폴더마다의 카드. 지금은 atoms 17개 · molecules 34개 · organisms 31개 · templates 4개이고, atoms 의 아이콘이 99개(lucide 93 · 직접 그린 6)다. 혼테일 · 검은마법사의 테마 배경 그림은 묶음에 들어 있어, `ThemeBackdrop` 카드에서 그 테마를 고르면 보인다 |
 | [웹 디자인 시스템](https://claude.ai/artifact/LF3mpXjgguafhjQYVXe8rq) | 라이트 · 다크의 색, 글자 스타일, 간격, 모서리 토큰과 Pretendard 가변 글꼴 파일. 웹 부품 전부를 묶은 `components/bundle.js` 와 두 페이지 이상이 쓰는 부품의 미리보기 카드 |
 | [스토어 이미지 · 홍보 그림 1.0.15](https://claude.ai/artifact/MkMH3qxqiy1X8eyFH4Rh61) | 앱 스토어 · 구글 플레이 스크린샷 줄(아이폰 1242 · 1206, 아이패드, 듀오 외부 · 안쪽, 안드로이드 폰)과 그래픽, 공유 미리보기 그림 `og.png`. 홍보 사이트의 콜라주 넷은 info 의 홍보 페이지를 지운 뒤(2026-12-17, [[ADR-015]] 결정 8) 쓰지 않는다. 출시 버전마다 캔버스 하나를 둔다. 원본은 홍보 데모 브랜치(`feat-debug-demo-seed`)의 `scripts/demo-shots/compose/` 이고, PNG 는 같은 원본을 헤드리스 Chrome 으로 찍어 만든다([[ADR-086]] 결정 16). 만드는 순서는 그 브랜치의 `docs/features/store-images.md` 에 있다 |
-| [화면 캔버스](https://claude.ai/artifact/DU3JEGkAL22emoSUYnK1cu) | 앱 · 웹 화면의 지금 그림. 페이지는 앱 화면 11개(`App/today` · `App/파티 스케줄` · `App/컨텐츠 스케줄러` · `App/보스 스케줄러` · `App/보스 수입` · `App/가계부` · `App/통계` · `App/인벤토리` · `App/유틸리티` · `App/더보기` · `App/진입`)와 창 목록 `App/Modal`, 웹 화면 13개(`Web/today` · `Web/비로그인` · `Web/진입` · `Web/파티 스케줄` · `Web/컨텐츠 스케줄러` · `Web/보스 스케줄러` · `Web/보스 수입` · `Web/가계부` · `Web/거래 내역` · `Web/통계` · `Web/인벤토리` · `Web/더보기` · `Web/유틸리티`)와 창 목록 `Web/Modal` 이다. 섹션 하나가 캔버스 화면 하나이고, `Web/더보기` · `Web/유틸리티` 는 같은 종류의 섹션을 캔버스 화면 하나에 묶는다. 앱 · 웹 디자인 시스템이 설치되어 있다 |
+| [화면 캔버스](https://claude.ai/artifact/DU3JEGkAL22emoSUYnK1cu) | 앱 · 웹 화면의 지금 그림. 페이지는 앱 화면 11개(`App/today` · `App/파티 스케줄` · `App/컨텐츠 스케줄러` · `App/보스 스케줄러` · `App/보스 수입` · `App/가계부` · `App/통계` · `App/인벤토리` · `App/유틸리티` · `App/더보기` · `App/진입`)와 창 목록 `App/Modal`, 태블릿 장면 `App/태블릿`, 웹 화면 13개(`Web/today` · `Web/비로그인` · `Web/진입` · `Web/파티 스케줄` · `Web/컨텐츠 스케줄러` · `Web/보스 스케줄러` · `Web/보스 수입` · `Web/가계부` · `Web/거래 내역` · `Web/통계` · `Web/인벤토리` · `Web/더보기` · `Web/유틸리티`)와 창 목록 `Web/Modal` 이다. 섹션 하나가 캔버스 화면 하나이고, `Web/더보기` · `Web/유틸리티` 는 같은 종류의 섹션을 캔버스 화면 하나에 묶는다. 앱 · 웹 디자인 시스템이 설치되어 있다 |
 
 - 토큰은 코드에서 만든 `tokens.json` 을 올린 것이다. 웹 부품 · 앱 부품의 브라우저 판과 카드도 코드에서 만든 묶음이다. 아티팩트 페이지에서 고치지 않는다. 다음에
   코드에서 다시 만들면 페이지에서 고친 값이 사라진다.
@@ -218,6 +218,9 @@ node apps/mobile/scripts/design-canvas.mjs record
 - 창 목록 페이지 `App/Modal`(`canvas/modal.tsx`)은 열이 테마 여섯이고 줄이 창 · 시트인 캔버스 화면(`layers`)이다. 칸을 다시 적지 않고
   각 페이지 정의가 내보낸 창 칸(`MODAL_ITEMS`)을 놓는다. 창을 더하거나 고치면 그 페이지 정의의 칸을 고치고, 화면 장면에만 그린 창이면
   그 페이지 정의의 `MODAL_ITEMS` 에도 더한다. 세로 8000px 를 넘는 섹션은 줄을 나누어 캔버스 화면 여럿으로 둔다.
+- 태블릿 페이지 `App/태블릿`(`canvas/tablet.tsx`)은 줄이 화면 페이지이고 열이 그 페이지의 태블릿 장면인 캔버스 화면(`tablet`)이다. 장면은
+  각 페이지 정의가 내보낸 `TABLET_SCENES` 이고, 세로(820 × 1180) · 가로(1180 × 820)를 함께 둔다. 화면의 태블릿 배치를 바꾸면 그 페이지
+  정의의 장면을 고친다. 페이지마다 캔버스 화면을 따로 두지 않는 것은 캔버스의 파일 한도(512개) 때문이다.
 - 캔버스는 화면 묶음을 제가 싣는 React 18 로 그린다. 그래서 화면 판과 공용 부품의 브라우저 판은 React 18 에 있는 것만 쓰고, 함수 부품은
   `ref` 를 props 로 받지 않는다. React 18 은 함수 부품에 단 `ref` 를 넘기지 않아 그 ref 가 늘 비고, React 19 로 그리는 테스트와 디자인
   시스템 아티팩트에서는 드러나지 않는다. 받아야 하면 `probeRef` 처럼 다른 이름의 props 로 받는다.
