@@ -11,6 +11,8 @@
  * 소식은 행을 눌러 여는 목록이 아니라 첫 화면에 분류별로 펼친다. 이벤트 · 캐시샵은 본문이 그림 한 장이라 제목만으로는 무엇인지
  * 알 수 없어 배너로 세운다. 버전 · 출처 표기는 설정 화면 맨 아래에 있다. 소식 분류로 길어진 이 화면 끝에 두면 멀리 밀린다.
  *
+ * 태블릿은 글 소식 셋을 앞에 모으고(가로는 나란히), 그 아래에 배너 둘과 읽는 행 셋을 각각 한 줄로 놓는다.
+ *
  * **이 화면에는 고정 헤더(`PageHeader`)를 두지 않는다**. 고정 헤더를 다시 판단할 조건은 *"행이 늘어
  * 세로가 길어지면"* 인데, 설정을 내보내 **순감**이라 조건에 걸리지 않는다.
  */
@@ -24,9 +26,11 @@ import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { Card, HeaderButton, Text } from '../../components/atoms'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
+import { ColumnGrid } from '../../components/molecules/ColumnGrid/ColumnGrid'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import type { TabParamList } from '../../navigation/routes'
 import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
 import { emptyNoticeText, NOTICE_KIND_LABELS } from '@maple-routine/core/features/notice/notice-display'
@@ -44,6 +48,7 @@ import { SettingsRow } from './SettingsRow'
 import { SETTINGS_CARD_CLASS } from './row-class'
 import { ContactModal } from './ContactModal'
 import { storeReviewUrl } from './store-review-link'
+import { NOTICE_BANNER_GAP_PX, noticeBannerColumnWidths } from './notice-banner-columns'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 
 /**
@@ -71,6 +76,13 @@ const NOTICE_SECTIONS: readonly NoticeSection[] = [
   { label: NOTICE_KIND_LABELS.update, kind: 'update', lines: 2 },
 ]
 
+/** 태블릿은 글로 보이는 분류를 앞에, 배너로 보이는 분류를 뒤에 모은다. */
+const LINE_SECTIONS = NOTICE_SECTIONS.filter((section) => section.lines !== undefined)
+const BANNER_SECTIONS = NOTICE_SECTIONS.filter((section) => section.lines === undefined)
+
+/** 가로에서 나란히 선 글 소식 열의 사이(px) */
+const LINE_COLUMN_GAP_PX = 16
+
 /** 분류 제목 줄. 이름과 그 분류의 목록 화면을 여는 `전체` 다. */
 function NoticeSectionHeader(props: { label: string; onOpenAll: () => void }): React.JSX.Element {
   return (
@@ -89,19 +101,22 @@ function NoticeSectionHeader(props: { label: string; onOpenAll: () => void }): R
  * 셋을 안 가르면 받아 보기 전에 `없습니다` 를 말하고, 그러고 나서 내용이 도착할 때 아래가 밀린다.
  *
  * @param props.items `null` 이면 아직 모르는 분류다
+ * @param props.bannerWidthPx 배너 줄의 폭. 태블릿만 준다. 없으면 배너가 화면 양끝까지 닿는다
  */
 function NoticeSectionBody(props: {
   section: NoticeSection
   items: Notice[] | null
+  bannerWidthPx?: number
   onOpen: (notice: Notice) => void
 }): React.JSX.Element {
-  const { section, items } = props
+  const { section, items, bannerWidthPx } = props
   const { lines } = section
+  // 폰의 배너는 화면 양끝까지 닿는다. 화면 좌우 여백을 이 줄만 되돌린다. 태블릿은 본문 안의 둥근 칸에 담는다.
+  const bannerBoxClass = bannerWidthPx === undefined ? '-mx-4' : 'overflow-hidden rounded-[14px]'
 
   if (items === null) {
     return lines === undefined ? (
-      // 배너는 화면 양끝까지 닿는다. 화면 좌우 여백을 이 줄만 되돌린다.
-      <View className="-mx-4">
+      <View className={bannerBoxClass}>
         <NoticeBannerSkeleton kind={section.kind} />
       </View>
     ) : (
@@ -119,8 +134,8 @@ function NoticeSectionBody(props: {
   }
 
   return lines === undefined ? (
-    <View className="-mx-4">
-      <NoticeBannerRail notices={items} onOpen={props.onOpen} />
+    <View className={bannerBoxClass}>
+      <NoticeBannerRail notices={items} widthPx={bannerWidthPx} onOpen={props.onOpen} />
     </View>
   ) : (
     <NoticeLines notices={items.slice(0, lines)} titleLines={1} onPress={props.onOpen} />
@@ -165,6 +180,28 @@ export function SettingsScreen(): React.JSX.Element {
 
   const openNotice = (notice: Notice): void => navigation.navigate('SettingsNoticeDetail', { noticeId: notice.id })
 
+  const layout = useScreenLayout()
+  const isTablet = isTabletLayout(layout)
+  const bannerWidths: Partial<Record<NoticeKind, number>> = isTablet ? noticeBannerColumnWidths(layout.bodyWidthPx) : {}
+  // 돌리면 값이 바뀌므로 `flex-1` 이 아니라 폭으로 준다. RN 은 바뀐 `flexBasis` 를 다시 계산하지 않는다.
+  const lineColumnWidth =
+    layout.kind === 'wide' ? (layout.bodyWidthPx - LINE_COLUMN_GAP_PX * 2) / 3 : layout.bodyWidthPx
+
+  const renderSection = (section: NoticeSection, widthPx?: number): React.JSX.Element => (
+    <View key={section.kind} className="gap-2" style={widthPx === undefined ? undefined : { width: widthPx }}>
+      <NoticeSectionHeader
+        label={section.label}
+        onOpenAll={() => navigation.navigate('SettingsNotices', { kinds: [section.kind], title: section.label })}
+      />
+      <NoticeSectionBody
+        section={section}
+        items={notices[section.kind]}
+        bannerWidthPx={bannerWidths[section.kind]}
+        onOpen={openNotice}
+      />
+    </View>
+  )
+
   return (
     <>
       <ScreenScroll
@@ -192,17 +229,26 @@ export function SettingsScreen(): React.JSX.Element {
         <View className="gap-7 px-4 pb-4" testID="screen-Settings">
           {/* **소식이 맨 위다.** 이 페이지에서 유일하게 매일 바뀌는 것이고, 나머지는 다 `가끔
               한 번` 이다. 자주 바뀌는 것을 아래 두면 사용자가 스크롤을 배워야 한다. */}
-          {NOTICE_SECTIONS.map((section) => (
-            <View key={section.kind} className="gap-2">
-              <NoticeSectionHeader
-                label={section.label}
-                onOpenAll={() =>
-                  navigation.navigate('SettingsNotices', { kinds: [section.kind], title: section.label })
-                }
-              />
-              <NoticeSectionBody section={section} items={notices[section.kind]} onOpen={openNotice} />
-            </View>
-          ))}
+          {isTablet ? (
+            <>
+              <View
+                testID="settings-notice-lines"
+                className={layout.kind === 'wide' ? 'flex-row items-start' : 'gap-7'}
+                style={layout.kind === 'wide' ? { gap: LINE_COLUMN_GAP_PX } : undefined}
+              >
+                {LINE_SECTIONS.map((section) => renderSection(section, lineColumnWidth))}
+              </View>
+              <View
+                testID="settings-notice-banners"
+                className="flex-row items-start"
+                style={{ gap: NOTICE_BANNER_GAP_PX }}
+              >
+                {BANNER_SECTIONS.map((section) => renderSection(section, bannerWidths[section.kind]))}
+              </View>
+            </>
+          ) : (
+            NOTICE_SECTIONS.map((section) => renderSection(section))
+          )}
 
           {/* **읽는 행 셋이 한 카드다.** 첫 행은 읽고 끝나고 뒤 둘은 앱을 떠나는데, 카드를
               갈라 두던 근거가 사라졌다 - 응원이 맨 아래여야 한다는 것이었고 고지 네 줄이 설정
@@ -213,17 +259,20 @@ export function SettingsScreen(): React.JSX.Element {
           <View className="gap-2">
             <SectionTitle>가이드 및 문의</SectionTitle>
             <Card className={SETTINGS_CARD_CLASS} testID="settings-card">
-              <SettingsRow
-                label="개발 노트"
-                onPress={() => navigation.navigate('SettingsReleaseNotes')}
-              />
-              {/* 앱을 떠나 메일 · 카카오톡 · 스토어로 가는 행 둘이라 오른쪽이 chevron 이 아니라 외부 링크
-                  표식이다. chevron 을 쓰면 다른 이동 행과 같은 약속을 하고는 앱을 떠나 버린다.
+              {/* 태블릿은 세 행이 한 줄이다. 칸 사이는 카드의 행 사이와 같은 4 다. */}
+              <ColumnGrid columns={isTablet ? 3 : 1} gapPx={4} testID="settings-guide">
+                <SettingsRow
+                  label="개발 노트"
+                  onPress={() => navigation.navigate('SettingsReleaseNotes')}
+                />
+                {/* 앱을 떠나 메일 · 카카오톡 · 스토어로 가는 행 둘이라 오른쪽이 chevron 이 아니라 외부 링크
+                    표식이다. chevron 을 쓰면 다른 이동 행과 같은 약속을 하고는 앱을 떠나 버린다.
 
-                  문의는 응원보다 자주 써서 위다. 메일과 오픈채팅 중에서 고르는 모달을 먼저 연다. */}
-              <SettingsLinkRow label="문의 · 버그 제보" onPress={() => setShowContact(true)} />
-              {/* 평생 한 번 누르는 것이라 맨 아래다. */}
-              <SettingsLinkRow label="개발자 응원하기(앱 리뷰)" href={storeReviewUrl(Platform.OS)} />
+                    문의는 응원보다 자주 써서 위다. 메일과 오픈채팅 중에서 고르는 모달을 먼저 연다. */}
+                <SettingsLinkRow label="문의 · 버그 제보" onPress={() => setShowContact(true)} />
+                {/* 평생 한 번 누르는 것이라 맨 아래다. */}
+                <SettingsLinkRow label="개발자 응원하기(앱 리뷰)" href={storeReviewUrl(Platform.OS)} />
+              </ColumnGrid>
             </Card>
           </View>
         </View>

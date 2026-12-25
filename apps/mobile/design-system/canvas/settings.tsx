@@ -448,5 +448,26 @@ export const page: CanvasPage = {
         ],
       },
     ],
+    [
+      {
+        kind: 'screens',
+        id: 'settings-tablet',
+        title: '더보기 · 태블릿',
+        themes: ALL_THEMES,
+        scenes: [
+          { ...tabScene('세로 더보기', 'top'), device: 'tablet-port' },
+          { ...stackScene('세로 설정', () => <AppSettingsAtTheme />), device: 'tablet-port' },
+          { ...stackScene('세로 캐릭터 관리', () => <SettingsCharactersScreen scene={CHARACTERS} />), device: 'tablet-port' },
+          { ...stackScene('세로 테마', () => <ThemeAtTheme />), device: 'tablet-port' },
+          {
+            ...stackScene('세로 소식 전체 · 진행 중인 이벤트', () => <SettingsNoticesScreen scene={noticesOf('event', DEMO_NOTICES.event)} />),
+            device: 'tablet-port',
+          },
+          { ...tabScene('가로 더보기', 'top'), device: 'tablet-land' },
+          { ...stackScene('가로 캐릭터 관리', () => <SettingsCharactersScreen scene={CHARACTERS} />), device: 'tablet-land' },
+          { ...stackScene('가로 테마', () => <ThemeAtTheme />), device: 'tablet-land' },
+        ],
+      },
+    ],
   ],
 }

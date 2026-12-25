@@ -27,7 +27,7 @@
 | `features/character-profile/resolve.ts` | 표시할 이름 · 얼굴을 찾는다(`resolveDisplayProfiles`). 표 → 쿼리 캐시 → 옛 Preferences 키 순이고, 찾은 것은 표에 심는다([[ADR-142]] 결정 10) |
 | `features/character-manage/world-leap.ts` · `world-leap-store.ts` · `app/WorldLeapNoticeModal.tsx` | 월드 이전 판정과 확인 모달 |
 | `app/settings/SettingsCharactersScreen.tsx` | 캐릭터 관리 화면 |
-| `components/organisms/CharacterManage/` | 캐릭터 관리 본문. 고른 목록과 후보를 한 격자에 그린다 |
+| `components/organisms/CharacterManage/` | 캐릭터 관리 본문. 고른 목록과 후보를 한 격자에 그린다. 태블릿은 두 열이고 열마다 격자가 하나씩이다 |
 | `components/organisms/CharacterRow/` | 캐릭터 관리의 카드 한 장 |
 | `components/organisms/AccountSelect/` | 메이플 ID 드롭다운 |
 | `features/character-manage/use-character-manage.ts` · `use-account-rosters.ts` · `use-known-profiles.ts` · `use-selection-draft.ts` | 캐릭터 관리 화면 로직. 앱의 캐릭터 관리 · 캐릭터 설정과 웹의 온보딩 창이 함께 쓴다 |
@@ -90,6 +90,9 @@
 두 층은 각각 테두리 없는 카드 하나에 담고, 행과 메이플 ID 드롭다운은 그 안의 `card-inset` 칸이다. 대표 별과
 `✕` 는 각자 40×44 누름 상자로 붙어 서서, 별을 누르려다 `✕` 가 눌리지 않는다. 이유는 [[ADR-029]] 결정 4 · 13 에 있다.
 온보딩의 캐릭터 설정 화면도 같은 본문을 쓴다.
+
+태블릿은 두 목록을 두 열로 놓는다. 왼쪽 카드가 `선택된 캐릭터`, 오른쪽 카드가 메이플 ID 드롭다운과 `캐릭터 추가` 다([[ADR-191]] 결정 1). 열마다
+격자가 따로라, 고르거나 뺀 카드는 폰처럼 미끄러져 옮겨 가지 않고 다른 열에 바로 나타난다. 순서는 폰과 같이 왼쪽 열 안에서 핸들을 끌어 바꾼다.
 
 들어올 때 `character/list` 는 한 번만 받는다. 계정 목록과 고른 계정의 후보 목록이 같은 `characterList` 쿼리를 5분 안에
 나눠 쓴다([[ADR-142]] 결정 8). 위 목록의 이름 · 레벨 · 직업은 쿼리 캐시의 `characterBasic(ocid)` 에서 읽는다.

@@ -11,7 +11,7 @@
  *
  * 카드는 성질로 갈린다. `알림` 은 이 화면에서 유일하게 밖으로 나가는 설정이고, 가운데 카드들은
  * 눌러서 값을 고르는 행이고(모달이 뜨거나 화면이 넘어간다), `앱 데이터` 는 기록을 어디서부터 보일지와
- * 앱 정보다. 둘 다 지금 값을 오른쪽에 단다.
+ * 앱 정보다. 둘 다 지금 값을 오른쪽에 단다. 태블릿은 카드를 두 열로 놓는다. 왼쪽이 알림 · 계정 · 스케줄이고 오른쪽이 나머지 셋이다.
  */
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -37,6 +37,7 @@ import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { SettingsRow } from './SettingsRow'
 import { SETTINGS_CARD_CLASS } from './row-class'
@@ -61,6 +62,7 @@ export function AppSettingsScreen(): React.JSX.Element {
   const { size: textSize } = useTextSizeStore()
   const trackedOcids = useTrackedOcids()
   const navigation = useSettingsNavigation()
+  const isTablet = isTabletLayout(useScreenLayout())
 
   const [trackingModeOpen, setTrackingModeOpen] = useState(false)
   const [dataStartOpen, setDataStartOpen] = useState(false)
@@ -68,6 +70,109 @@ export function AppSettingsScreen(): React.JSX.Element {
   const dataStartDate = useDataStartDateStore((state) => state.startDateKey) ?? historyFloorDateKey(getCurrentKstDateKey(new Date()))
 
   const displayedVersion = formatAppVersion(useRunningAppVersion())
+
+  // **알림이 맨 위에 혼자 선다.** 이 화면에서 유일하게 밖으로 나가는 설정이라 성질이
+  // 다르다 - 나머지는 앱 안에서만 도는 값이고 이것은 기기에 알림이 뜨느냐를 정한다.
+  const alertSection = (
+    <View className="gap-2">
+      <SectionTitle>알림</SectionTitle>
+      <Card className={SETTINGS_CARD_CLASS} testID="app-settings-card">
+        <SettingsRow
+          label="알림 설정"
+          onPress={() => navigation.navigate('SettingsNoticeAlerts')}
+        />
+      </Card>
+    </View>
+  )
+
+  // 값을 고르는 행. 배지(현재값) + chevron 병기. 내 캐릭터를 다루는 행과 앱의 모양을 바꾸는 행은
+  // 카드를 나눈다(사용자 지정). 제목이 안에 든 행을 열거하는데 다섯을 한 제목에 담을 수 없다.
+  const accountSection = (
+    <View className="gap-2">
+      <SectionTitle>계정 · 캐릭터 · 보스</SectionTitle>
+      <Card className={SETTINGS_CARD_CLASS} testID="app-settings-card">
+        {/* 부계정을 등록해야 그 계정의 캐릭터를 고를 수 있어 캐릭터 관리 바로 위에 둔다. */}
+        <SettingsRow label="계정 관리" onPress={() => navigation.navigate('SettingsAccounts')} />
+        {/* 캐릭터 관리가 위다. 보스 수익과 스케줄러 둘이 빈 상태에서 미는 자리라 테마보다
+            자주 열린다. 배지는 추적 캐릭터 수이고 아직 못 읽었으면(`null`) 그리지 않는다 -
+            `null` 은 0개가 아니다. 단위가 명 이 아니라 개 인 것은 캐릭터가 사람이 아니어서다. */}
+        <SettingsRow
+          label="캐릭터 관리"
+          onPress={() => navigation.navigate('SettingsCharacters')}
+          rightContent={
+            trackedOcids === null ? undefined : <ValueBadge>{trackedOcids.length}개</ValueBadge>
+          }
+        />
+        {/* 스케줄러 하위 바에서 빠진 보스 관리. 캐릭터 관리 다음 줄이다(사용자 지정). */}
+        <SettingsRow label="보스 관리" onPress={() => navigation.navigate('BossManage')} />
+      </Card>
+    </View>
+  )
+
+  const appearanceSection = (
+    <View className="gap-2">
+      <SectionTitle>테마 · 글자 크기 · 하단 탭</SectionTitle>
+      <Card className={SETTINGS_CARD_CLASS} testID="app-settings-card">
+        <SettingsRow
+          label="테마"
+          onPress={() => navigation.navigate('SettingsTheme')}
+          rightContent={<ValueBadge>{theme}</ValueBadge>}
+        />
+        <SettingsRow
+          label="글자 크기"
+          onPress={() => navigation.navigate('SettingsTextSize')}
+          rightContent={<ValueBadge>{TEXT_SIZE_LABELS[textSize]}</ValueBadge>}
+        />
+        {/* 순서는 짧은 말로 요약할 수 없어 값 배지가 없다. */}
+        <SettingsRow label="하단 탭 순서" onPress={() => navigation.navigate('SettingsBarOrder')} />
+      </Card>
+    </View>
+  )
+
+  // 계정마다 받은 등급이라 캐릭터 카드 가까이, 두 카드 바로 다음에 선다. 수수료와 스타포스 비용이 이 값을 따른다.
+  const mvpSection = (
+    <View className="gap-2">
+      <SectionTitle>MVP 등급</SectionTitle>
+      <Card className={SETTINGS_CARD_CLASS} testID="app-settings-card">
+        <SettingsRow label="MVP 등급" onPress={() => navigation.navigate('SettingsMvpGrade')} />
+      </Card>
+    </View>
+  )
+
+  // 앞 카드와 성질이 같은데도(둘 다 값을 고르는 행) 가른 것은 **주제**가 달라서다.
+  // 이쪽은 기록을 어떻게 모으나이고 저쪽은 내 캐릭터와 앱 생김새다. 제목을 달면서 둘을
+  // 한 카드에 두면 제목이 둘을 다 덮는 말이어야 하는데, 그 말이 `설정` 밖에 없다.
+  const scheduleSection = (
+    <View className="gap-2">
+      <SectionTitle>스케줄</SectionTitle>
+      <Card className={SETTINGS_CARD_CLASS} testID="app-settings-card">
+        <SettingsRow
+          label="스케줄 관리 방법"
+          onPress={() => setTrackingModeOpen(true)}
+          rightContent={<ValueBadge>{TRACKING_MODE_LABELS[trackingMode]}</ValueBadge>}
+        />
+      </Card>
+    </View>
+  )
+
+  // 기록 시작일은 창을 열고, 앱 정보는 화면이 넘어간다. 둘 다 지금 값 + chevron.
+  const dataSection = (
+    <View className="gap-2">
+      <SectionTitle>앱 데이터</SectionTitle>
+      <Card className={SETTINGS_CARD_CLASS} testID="app-settings-card">
+        <SettingsRow
+          label={DATA_START_LABEL}
+          onPress={() => setDataStartOpen(true)}
+          rightContent={<ValueBadge>{dataStartDateText(dataStartDate)}</ValueBadge>}
+        />
+        <SettingsRow
+          label="앱 정보 및 계정"
+          onPress={() => navigation.navigate('SettingsAbout')}
+          rightContent={<SummaryValue>{displayedVersion}</SummaryValue>}
+        />
+      </Card>
+    </View>
+  )
 
   return (
     <>
@@ -86,96 +191,29 @@ export function AppSettingsScreen(): React.JSX.Element {
         }
       >
         <View className="gap-4 px-4 pb-4" testID="screen-AppSettings">
-          {/* **알림이 맨 위에 혼자 선다.** 이 화면에서 유일하게 밖으로 나가는 설정이라 성질이
-              다르다 - 나머지는 앱 안에서만 도는 값이고 이것은 기기에 알림이 뜨느냐를 정한다. */}
-          <View className="gap-2">
-            <SectionTitle>알림</SectionTitle>
-            <Card className={SETTINGS_CARD_CLASS} testID="app-settings-card">
-              <SettingsRow
-                label="알림 설정"
-                onPress={() => navigation.navigate('SettingsNoticeAlerts')}
-              />
-            </Card>
-          </View>
-
-          {/* 값을 고르는 행. 배지(현재값) + chevron 병기. 내 캐릭터를 다루는 행과 앱의 모양을 바꾸는 행은
-              카드를 나눈다(사용자 지정). 제목이 안에 든 행을 열거하는데 다섯을 한 제목에 담을 수 없다. */}
-          <View className="gap-2">
-            <SectionTitle>계정 · 캐릭터 · 보스</SectionTitle>
-            <Card className={SETTINGS_CARD_CLASS} testID="app-settings-card">
-              {/* 부계정을 등록해야 그 계정의 캐릭터를 고를 수 있어 캐릭터 관리 바로 위에 둔다. */}
-              <SettingsRow label="계정 관리" onPress={() => navigation.navigate('SettingsAccounts')} />
-              {/* 캐릭터 관리가 위다. 보스 수익과 스케줄러 둘이 빈 상태에서 미는 자리라 테마보다
-                  자주 열린다. 배지는 추적 캐릭터 수이고 아직 못 읽었으면(`null`) 그리지 않는다 -
-                  `null` 은 0개가 아니다. 단위가 명 이 아니라 개 인 것은 캐릭터가 사람이 아니어서다. */}
-              <SettingsRow
-                label="캐릭터 관리"
-                onPress={() => navigation.navigate('SettingsCharacters')}
-                rightContent={
-                  trackedOcids === null ? undefined : <ValueBadge>{trackedOcids.length}개</ValueBadge>
-                }
-              />
-              {/* 스케줄러 하위 바에서 빠진 보스 관리. 캐릭터 관리 다음 줄이다(사용자 지정). */}
-              <SettingsRow label="보스 관리" onPress={() => navigation.navigate('BossManage')} />
-            </Card>
-          </View>
-
-          <View className="gap-2">
-            <SectionTitle>테마 · 글자 크기 · 하단 탭</SectionTitle>
-            <Card className={SETTINGS_CARD_CLASS} testID="app-settings-card">
-              <SettingsRow
-                label="테마"
-                onPress={() => navigation.navigate('SettingsTheme')}
-                rightContent={<ValueBadge>{theme}</ValueBadge>}
-              />
-              <SettingsRow
-                label="글자 크기"
-                onPress={() => navigation.navigate('SettingsTextSize')}
-                rightContent={<ValueBadge>{TEXT_SIZE_LABELS[textSize]}</ValueBadge>}
-              />
-              {/* 순서는 짧은 말로 요약할 수 없어 값 배지가 없다. */}
-              <SettingsRow label="하단 탭 순서" onPress={() => navigation.navigate('SettingsBarOrder')} />
-            </Card>
-          </View>
-
-          {/* 계정마다 받은 등급이라 캐릭터 카드 가까이, 두 카드 바로 다음에 선다. 수수료와 스타포스 비용이 이 값을 따른다. */}
-          <View className="gap-2">
-            <SectionTitle>MVP 등급</SectionTitle>
-            <Card className={SETTINGS_CARD_CLASS} testID="app-settings-card">
-              <SettingsRow label="MVP 등급" onPress={() => navigation.navigate('SettingsMvpGrade')} />
-            </Card>
-          </View>
-
-          {/* 앞 카드와 성질이 같은데도(둘 다 값을 고르는 행) 가른 것은 **주제**가 달라서다.
-              이쪽은 기록을 어떻게 모으나이고 저쪽은 내 캐릭터와 앱 생김새다. 제목을 달면서 둘을
-              한 카드에 두면 제목이 둘을 다 덮는 말이어야 하는데, 그 말이 `설정` 밖에 없다. */}
-          <View className="gap-2">
-            <SectionTitle>스케줄</SectionTitle>
-            <Card className={SETTINGS_CARD_CLASS} testID="app-settings-card">
-              <SettingsRow
-                label="스케줄 관리 방법"
-                onPress={() => setTrackingModeOpen(true)}
-                rightContent={<ValueBadge>{TRACKING_MODE_LABELS[trackingMode]}</ValueBadge>}
-              />
-            </Card>
-          </View>
-
-          {/* 기록 시작일은 창을 열고, 앱 정보는 화면이 넘어간다. 둘 다 지금 값 + chevron. */}
-          <View className="gap-2">
-            <SectionTitle>앱 데이터</SectionTitle>
-            <Card className={SETTINGS_CARD_CLASS} testID="app-settings-card">
-              <SettingsRow
-                label={DATA_START_LABEL}
-                onPress={() => setDataStartOpen(true)}
-                rightContent={<ValueBadge>{dataStartDateText(dataStartDate)}</ValueBadge>}
-              />
-              <SettingsRow
-                label="앱 정보 및 계정"
-                onPress={() => navigation.navigate('SettingsAbout')}
-                rightContent={<SummaryValue>{displayedVersion}</SummaryValue>}
-              />
-            </Card>
-          </View>
+          {isTablet ? (
+            <View className="flex-row items-start gap-4">
+              <View testID="app-settings-left" className="min-w-0 flex-1 gap-4">
+                {alertSection}
+                {accountSection}
+                {scheduleSection}
+              </View>
+              <View testID="app-settings-right" className="min-w-0 flex-1 gap-4">
+                {appearanceSection}
+                {mvpSection}
+                {dataSection}
+              </View>
+            </View>
+          ) : (
+            <>
+              {alertSection}
+              {accountSection}
+              {appearanceSection}
+              {mvpSection}
+              {scheduleSection}
+              {dataSection}
+            </>
+          )}
 
           {/* 이용약관 제6조④가 요구하는 출처 표기. 문구를 의역하지 않고 원문 그대로 노출한다.
               더보기 맨 아래에 있다가 여기로 왔다. 더보기가 소식 분류로 길어져 멀리 밀렸고, 이 화면은 카드 셋이라

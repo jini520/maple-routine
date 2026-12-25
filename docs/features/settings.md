@@ -29,6 +29,7 @@ core 소스(`packages/core/`)
 | `app/settings/AppSettingsScreen.tsx` | 설정. 제목 붙은 카드 여섯과 고지 네 줄 |
 | `app/settings/SectionTitle.tsx` | 카드 제목 줄. 두 화면이 함께 쓴다 |
 | `app/settings/NoticeSkeleton.tsx` | 소식을 받기 전의 스켈레톤 |
+| `app/settings/notice-banner-columns.ts` | 태블릿에서 나란히 선 두 배너의 폭 |
 | `app/settings/SettingsRow.tsx` · `SettingsLinkRow.tsx` · `row-class.ts` · `ValueBadge.tsx` | 누르는 행 둘과 공통 골격 · 현재값 배지 |
 | `app/settings/CacheClearConfirm.tsx` · `DisconnectConfirm.tsx` · `SignOutConfirm.tsx` | 위험 동작 확인 창 |
 | `app/settings/SettingsAboutScreen.tsx` · `AppUpdateSection.tsx` | 앱 정보 및 계정. 버전 · 상태 · 업데이트 확인 · 개인정보 처리방침(`constants/links.ts` 의 `PRIVACY_URL`) · 로그아웃 · 데이터 삭제 · 계정 삭제 |
@@ -135,6 +136,9 @@ core 소스(`packages/core/`)
   `useNotices`, [[ADR-142]] 결정 5). 실패해도 알리지 않는다.
 - 당겨서 새로고침하면 다섯 분류를 다시 받는다(`refreshNoticeKinds`). 모두 실패했을 때만 `소식을 불러오지 못했습니다` 가 뜬다.
 - 받기 전의 분류는 스켈레톤으로, 받아 봤는데 없는 분류는 빈 문구 카드로 보인다.
+- 태블릿은 글로 보이는 분류 셋(`NOTICE` · `공지 사항` · `업데이트`)이 먼저이고, 그 아래에 배너 둘이 나란히, `가이드 및 문의` 세 행이 한 줄로
+  선다. 글 분류 셋은 세로에서 위아래로, 가로에서 세 열로 놓는다. 배너는 화면 양끝까지 펴지 않고 둥근 칸에 담으며, 두 칸의 폭은 그림의
+  높이가 같아지게 나눈다([[ADR-191]] 결정 1).
 
 ### 앱 리뷰 요청
 
@@ -170,6 +174,9 @@ core 소스(`packages/core/`)
 맨 아래에 버전 · `© {연도} 메이플 루틴` · `Data based on NEXON Open API` · `Maple Routine is not associated with NEXON Korea`
 네 줄이 있다.
 
+태블릿은 카드를 두 열로 놓는다. 왼쪽은 `알림` · `계정 · 캐릭터 · 보스` · `스케줄`, 오른쪽은 나머지 셋이고, 맨 아래 네 줄은 두 열 아래 가운데에
+있다([[ADR-191]] 결정 1).
+
 ### 하위 화면
 
 | 라우트 | 화면 | 내용 |
@@ -177,6 +184,9 @@ core 소스(`packages/core/`)
 | `SettingsReleaseNotes` | 개발 노트 | 버전마다 변경 → 기능 → 개선 → 버그 묶음. `사용 중` · `스토어 업데이트 필요` 배지 |
 | `SettingsBarOrder` | 하단 탭 순서 | `하단 탭` · `스케줄러` · `수입·지출` 카드 셋. 카드마다 맨 위에 그 행의 바 미리보기, 아래에 왼쪽 손잡이로 끄는 목록이 있다. today 와 더보기는 목록에 없고 미리보기에만 보인다. `적용` 을 눌러야 저장되고, 누르지 않고 나가면 버린다 |
 | `SettingsAbout` | 앱 정보 및 계정 | `앱 정보` 묶음에 현재 버전 · 상태 · `업데이트 확인` · 개인정보 처리방침(`info.mapleroutine.store/privacy` 를 인앱 브라우저로 연다). `계정` 묶음에 로그아웃 · 데이터 삭제 · 계정 삭제. 계정 행은 확인 창을 거친다([[ADR-017]] 결정 8) |
+
+태블릿에서도 이 화면들의 배치는 폰과 같고 본문 폭까지만 넓어진다. 배치가 바뀌는 하위 화면은 캐릭터 관리(`features/character.md`)와
+테마(`features/theme.md`)다([[ADR-191]] 결정 1).
 
 개발 노트에는 업데이트를 적용하고 다시 시작했을 때 뜨는 `업데이트를 마쳤어요` 안내의 `자세히 보기` 로도 들어갈 수 있다.
 

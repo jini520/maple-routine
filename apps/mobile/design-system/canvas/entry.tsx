@@ -347,5 +347,22 @@ export const page: CanvasPage = {
         ],
       },
     ],
+    [
+      {
+        kind: 'screens',
+        id: 'entry-tablet',
+        title: '진입 · 태블릿',
+        themes: ALL_THEMES,
+        scenes: [
+          { ...signIn('세로 로그인', {}), device: 'tablet-port' },
+          { ...scene('세로 캐릭터 설정', () => <CharacterSetupScreen scene={CHARACTER_SETUP} />), device: 'tablet-port' },
+          { ...scene('세로 MVP 등급 고르기', () => <MvpGradePickScreen scene={MVP_ONBOARDING} />), device: 'tablet-port' },
+          { ...scene('세로 기록 시작일', () => <DataStartDateScreen scene={DATA_START} />), device: 'tablet-port' },
+          { ...signIn('가로 로그인', {}), device: 'tablet-land' },
+          { ...scene('가로 캐릭터 설정', () => <CharacterSetupScreen scene={CHARACTER_SETUP} />), device: 'tablet-land' },
+          { ...scene('가로 MVP 등급 확인', () => <MvpGradeConfirmScreen scene={MVP_ONBOARDING} />), device: 'tablet-land' },
+        ],
+      },
+    ],
   ],
 }
