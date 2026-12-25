@@ -101,10 +101,10 @@ describe('넘기기', () => {
     await enterTutorial('calculator')
 
     advanceTutorial()
-    pressTutorial('calculator-import')
+    expect(pressTutorial('calculator-import')).toBe(false)
     expect(anchor()).toBe('calculator-menu')
 
-    pressTutorial('calculator-menu')
+    expect(pressTutorial('calculator-menu')).toBe(true)
     expect(anchor()).toBe('calculator-import')
   })
 })

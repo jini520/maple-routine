@@ -1,0 +1,77 @@
+/** 밝힌 곳 옆에 말풍선과 캐릭터를 놓을 위치를 구하는 함수. 앱과 웹이 같은 배치를 쓴다. */
+
+/** 튜토리얼 층의 왼쪽 위에서 잰 위치와 크기 */
+export interface AnchorRect {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+export interface TutorialScreen {
+  width: number
+  height: number
+  /** 상태 표시줄이 가리는 높이 */
+  safeTop: number
+}
+
+export interface TutorialPlacement {
+  bubble: { left: number; top: number; width: number }
+  /** 캐릭터 발끝의 가운데 */
+  figure: { left: number; top: number }
+  /** 캐릭터가 말풍선 오른쪽에 서서 왼쪽을 보나 */
+  flip: boolean
+}
+
+/** 말풍선 폭. 좁은 화면은 캐릭터가 설 만큼 줄인다 */
+const BUBBLE_WIDTH = 264
+/** 캐릭터 가운데에서 묶음 바깥 끝까지 */
+const FIGURE_CENTER = 38
+/** 캐릭터 칸. 말풍선은 이만큼 비켜 선다 */
+const FIGURE_LANE = 94
+const EDGE_GAP = 16
+/** 밝힌 곳과 말풍선 사이 */
+const HOLE_GAP = 10
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(value, max))
+}
+
+/**
+ * 밝힌 곳의 위, 아래, 옆 차례로 높이나 폭이 되는 곳에 놓는다. 어디에도 못 놓으면 화면 바닥에 붙여 밝힌 곳과 겹친다.
+ *
+ * @param hole 밝힌 곳
+ * @param bubbleHeight 다 찍힌 글로 잰 말풍선 높이
+ * @param figureHeight 화면에 그려지는 캐릭터의 높이
+ * @param clearBelow 아래에 놓을 때 밝힌 곳 밑에 더 비우는 높이. 손가락이 밝힌 곳 아래로 나온다
+ */
+export function placeTutorial(
+  screen: TutorialScreen,
+  hole: AnchorRect,
+  bubbleHeight: number,
+  figureHeight: number,
+  clearBelow = 0,
+): TutorialPlacement {
+  const groupWidth = Math.min(FIGURE_LANE + BUBBLE_WIDTH, screen.width - EDGE_GAP * 2)
+  const standing = Math.max(bubbleHeight, figureHeight)
+  const center = hole.left + hole.width / 2
+  const lowest = screen.height - EDGE_GAP
+  const above = hole.top - HOLE_GAP
+  const below = hole.top + hole.height + HOLE_GAP + clearBelow + standing
+  const right = hole.left + hole.width + HOLE_GAP * 2
+
+  const isAbove = above - standing >= screen.safeTop
+  const isBeside = !isAbove && below > lowest && right + groupWidth + EDGE_GAP <= screen.width
+  const middle = Math.max(hole.top, 0) / 2 + Math.min(hole.top + hole.height, screen.height) / 2
+  const floor = isAbove ? above : isBeside ? clamp(middle + standing / 2, screen.safeTop + standing, lowest) : Math.min(below, lowest)
+
+  const groupLeft = isBeside ? right : clamp(center - groupWidth / 2, EDGE_GAP, screen.width - EDGE_GAP - groupWidth)
+  // 캐릭터가 밝힌 곳의 반대쪽에 서야 밝힌 곳을 가리지 않는다.
+  const flip = center < groupLeft + FIGURE_LANE + 20
+
+  return {
+    bubble: { left: flip ? groupLeft : groupLeft + FIGURE_LANE, top: floor - bubbleHeight, width: groupWidth - FIGURE_LANE },
+    figure: { left: flip ? groupLeft + groupWidth - FIGURE_CENTER : groupLeft + FIGURE_CENTER, top: floor + 4 },
+    flip,
+  }
+}

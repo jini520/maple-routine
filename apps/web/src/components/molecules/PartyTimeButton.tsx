@@ -1,5 +1,6 @@
 import { Users } from 'lucide-react'
 
+import { tutorialAnchor } from '../../lib/tutorial-anchor'
 import { CountBadge } from '../atoms/CountBadge'
 
 /**
@@ -14,6 +15,7 @@ export function PartyTimeButton({ undecided, onClick }: { readonly undecided: nu
   return (
     <span className="relative flex shrink-0 pt-[3px] pr-[3px]">
       <button
+        {...tutorialAnchor('party-time-button')}
         type="button"
         aria-label={undecided > 0 ? `파티 시간 정하기, 시간 미정 ${undecided}개` : '파티 시간 정하기'}
         onClick={onClick}

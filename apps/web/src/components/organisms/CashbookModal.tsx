@@ -8,6 +8,7 @@ import type { MesoRateLoad } from '@maple-routine/core/features/cashbook/meso-ra
 import type { IncomeDraft, IncomeSheetState, SpendDraft, SpendSheetState } from '@maple-routine/core/features/cashbook/records'
 import { spendFormCategoryOf } from '@maple-routine/core/features/cashbook/spend-form-category'
 import { symbolEarliestDateKey } from '@maple-routine/core/features/cashbook/symbol-spend-form'
+import { useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import {
   ACCOUNT_INCOME_CATEGORY_KEYS,
   ACCOUNT_SPEND_CATEGORY_KEYS,
@@ -154,6 +155,7 @@ export function CashbookModal(props: HeldLootLoaders & HuntFloorLoaders & {
   const [dateRect, setDateRect] = useState<DOMRect | null>(null)
 
   const income = props.kind === 'income'
+  useTutorialPage('hunt-income', { visible: income && category === 'hunting' && editing === undefined, ready: true })
   /**
    * 폼 단계의 머리. `back` 이 없으면 `‹` 가 분류 고르기로 돌아간다. 항목을 고르는 폼은 항목을 고른 뒤 이름과 격자로 돌아가는 길을 준다.
    * 고치기에는 `‹` 가 없다.
@@ -187,7 +189,7 @@ export function CashbookModal(props: HeldLootLoaders & HuntFloorLoaders & {
   const spendProps = { ...shared, editing: editing?.kind === 'spend' ? editing.record : undefined, onSave: props.onSaveSpend }
 
   return (
-    <ModalFrame width={480} labelledBy={titleId} onClose={onClose} className="h-[716px] overflow-hidden rounded-[28px]">
+    <ModalFrame width={480} labelledBy={titleId} onClose={onClose} className="h-[716px] overflow-hidden rounded-[28px]" guided>
       {category === null ? (
         <>
           <div className="flex shrink-0 items-center gap-2.5 px-[22px] pt-[22px] pb-[19px]">

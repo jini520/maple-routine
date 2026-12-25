@@ -1,5 +1,7 @@
+import type { TutorialAnchor } from '@maple-routine/core/features/tutorial/steps'
 import type { ReactNode } from 'react'
 
+import { tutorialAnchor } from '../../lib/tutorial-anchor'
 import { Spinner } from './Spinner'
 
 /** 버튼의 무게. 주 버튼은 한 창에 하나다 */
@@ -26,6 +28,7 @@ export function Button({
   disabled = false,
   busy = false,
   className = '',
+  guide = null,
   children,
 }: {
   readonly variant: ButtonVariant
@@ -33,10 +36,13 @@ export function Button({
   readonly disabled?: boolean
   readonly busy?: boolean
   readonly className?: string
+  /** 튜토리얼이 이 버튼을 가리키는 이름 */
+  readonly guide?: TutorialAnchor | null
   readonly children: ReactNode
 }) {
   return (
     <button
+      {...tutorialAnchor(guide)}
       type="button"
       onClick={onClick}
       disabled={disabled || busy}

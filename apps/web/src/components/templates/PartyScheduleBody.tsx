@@ -26,7 +26,7 @@ const VIEW_LABELS: Record<PartyScheduleView, string> = { list: '목록', board: 
 
 /** ＋ 메뉴. 앱의 떠 있는 ＋ 와 같은 항목이고, 위에서부터 읽혀 매주 반복이 먼저다 */
 const CREATE_ITEMS: readonly AddMenuItem<PartyAppointmentCreateKind>[] = [
-  { key: 'weekly', label: '매주 반복', description: '고정 파티 등록', icon: Repeat },
+  { key: 'weekly', label: '매주 반복', description: '고정 파티 등록', icon: Repeat, guide: 'party-repeat' },
   { key: 'once', label: '한 번만', description: '일회성 파티 등록', icon: CalendarPlus },
 ]
 
@@ -123,7 +123,7 @@ export function PartyScheduleBody({
     <>
       {view === null ? null : <Segment label="보기" size="lg" options={VIEWS} selected={view} onSelect={onSelectView} labelOf={(value) => VIEW_LABELS[value]} />}
       {partyTime}
-      <AddMenu label="스케줄 추가" items={CREATE_ITEMS} onSelect={onCreate} />
+      <AddMenu label="스케줄 추가" items={CREATE_ITEMS} onSelect={onCreate} guide="party-add" />
     </>
   )
 

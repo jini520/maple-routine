@@ -5,6 +5,7 @@ import type { PartyShares } from '@maple-routine/core/lib/boss/party-shares'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import { useState } from 'react'
 
+import { tutorialAnchor } from '../../lib/tutorial-anchor'
 import { CheckBox } from '../atoms/CheckBox'
 import { RowArt } from '../atoms/RowArt'
 import { DifficultyExpander } from './DifficultyExpander'
@@ -32,6 +33,7 @@ export function BossManageRow({
   onToggle,
   onSelectDifficulty,
   onEditParty,
+  guided = false,
 }: {
   readonly name: string
   readonly portraitAssetId: string | null
@@ -45,6 +47,8 @@ export function BossManageRow({
   readonly onToggle?: () => void
   readonly onSelectDifficulty: (difficulty: BossDifficulty) => void
   readonly onEditParty: () => void
+  /** 튜토리얼이 가리키는 줄인가 */
+  readonly guided?: boolean
 }) {
   const [expanded, setExpanded] = useState(false)
   const manual = tracked !== undefined
@@ -65,7 +69,7 @@ export function BossManageRow({
       <div className={`pointer-events-none relative flex h-full items-center gap-2 px-[11px] ${dimmed ? 'opacity-40' : ''}`}>
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           {difficulty === null ? null : (
-            <span className="pointer-events-auto">
+            <span {...tutorialAnchor(guided ? 'boss-manage-difficulty' : null)} className="pointer-events-auto rounded-full">
               <DifficultyExpander label={name} difficulties={difficulties} value={difficulty} onChange={onSelectDifficulty} onOpenChange={setExpanded} />
             </span>
           )}
@@ -73,7 +77,7 @@ export function BossManageRow({
         </div>
         {difficulty === null || expanded ? null : (
           <span className="pointer-events-auto">
-            <PartyShareSummary label={name} partySize={party.partySize} crystal={party.crystal} onPress={onEditParty} />
+            <PartyShareSummary label={name} partySize={party.partySize} crystal={party.crystal} onPress={onEditParty} guided={guided} />
           </span>
         )}
         {manual ? <CheckBox checked={tracked} onMedia /> : null}

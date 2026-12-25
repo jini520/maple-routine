@@ -15,6 +15,7 @@ import { loadPartyAppointments, useParties, usePartyAppointments } from '@maple-
 import { occurrenceKeyOf, weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
 import { accentOccurrences } from '@maple-routine/core/features/party-appointments/upcoming'
 import { usePartyScheduleViewStore } from '@maple-routine/core/features/party-appointments/view-preference'
+import { useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { resetWeekStartOf, shiftDateKey } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
@@ -122,6 +123,9 @@ function AppointmentsContent() {
 
   const view = usePartyScheduleViewStore((state) => state.view)
   const viewLoaded = usePartyScheduleViewStore((state) => state.loaded)
+  useTutorialPage('party-schedule', { visible: true, ready: viewLoaded && loaded && opened === 0 })
+  // 저장한 파티의 시간을 정하는 버튼이 선 뒤다.
+  useTutorialPage('party-time', { visible: true, ready: viewLoaded && loaded && parties.length > 0 && opened === 0 })
   useEffect(() => {
     if (!viewLoaded) void usePartyScheduleViewStore.getState().load()
   }, [viewLoaded])

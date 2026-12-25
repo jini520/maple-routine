@@ -2,15 +2,8 @@
 import type { RefObject } from 'react'
 import type { ScrollView, View } from 'react-native'
 
+import type { AnchorRect } from '@maple-routine/core/features/tutorial/placement'
 import type { TutorialAnchor as AnchorName } from '@maple-routine/core/features/tutorial/steps'
-
-/** 창 기준 사각형 */
-export interface AnchorRect {
-  left: number
-  top: number
-  width: number
-  height: number
-}
 
 /** RN 의 타입에 빠져 있는, 스크롤 내용 상자를 주는 메서드 */
 type Scroller = ScrollView & { getInnerViewRef?: () => View | null }

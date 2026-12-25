@@ -23,6 +23,8 @@ import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-
 import { useScheduleSyncErrorToast, useStaleCharactersToast } from '@maple-routine/core/features/schedule-sync/use-sync-error-toast'
 import { useRecordSummaryPrefetch } from '@maple-routine/core/features/server-sync/record-summary'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { tutorialBossRow } from '@maple-routine/core/features/tutorial/boss-row'
+import { useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
 import {
   formatBossProfitPeriodLabel,
@@ -236,6 +238,14 @@ function BossProfitContent() {
   // 고른 캐릭터가 탭 · 기간을 바꿔도 남아 있으면 그대로 두고, 없으면 고를 수 있는 첫 카드다.
   const shownCard = cards.find((card) => card.selectable && card.group.ocid === selected) ?? cards.find((card) => card.selectable) ?? null
   const periodLabel = formatBossProfitPeriodLabel(tab, periodKey, now)
+  // 넓음 · 중간 폭은 고른 캐릭터의 줄만 보여 그 안에서 고르고, 카드를 펼칠 일이 없다.
+  const guideRow = tutorialBossRow((phone ? cards.filter((card) => card.selectable) : shownCard === null ? [] : [shownCard]).map((card) => card.group), partyPlans)
+  useTutorialPage('boss-profit', {
+    visible: managing === null && !pricePage,
+    ready: !isPeriodLoading && characterGroups.length > 0 && period.loadedTab === 'weekly' && period.loadedPeriodKey === currentPeriodKey,
+    absent: guideRow === null ? ['party-size', 'difficulty'] : [],
+    omit: phone ? [] : ['boss-profit-card'],
+  })
 
   /** 고르거나 펼친 캐릭터의 묶음들. `manage` 는 첫 묶음 머리의 오른쪽 끝에 서는 단추다 */
   function detailSections(group: CharacterGroup, unavailable: boolean, manage?: ReactNode) {
@@ -281,6 +291,7 @@ function BossProfitContent() {
         party={bossRowParty(row, partyPlans)}
         onEditParty={() => setPartyRow(row)}
         onOpenDrops={() => setDropRow(row)}
+        guided={row === guideRow}
       />
     )
     return (
@@ -324,6 +335,7 @@ function BossProfitContent() {
                     issue={card.issue}
                     open={openedCards.isOpen(card.group.ocid)}
                     onToggle={() => openedCards.toggle(card.group.ocid)}
+                    guided={card.group.ocid === guideRow?.ocid}
                   >
                     {detailSections(card.group, card.issue === 'unavailable', <BossManageButton onClick={() => openManage(card.group.ocid)} />)}
                   </ProfitAccordionCard>

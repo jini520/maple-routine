@@ -24,6 +24,7 @@ import { useGameTable } from '@maple-routine/core/features/game-data/sync'
 import type { LoadedFeeContext } from '@maple-routine/core/features/mvp-grade/fee-context'
 import { autoFeeFrom } from '@maple-routine/core/features/mvp-grade/store'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import { countManualWeeklyBosses, WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
 import { activeDifficultiesNow, bossCycleOf, getMaxPartySize, type BossEntry } from '@maple-routine/core/lib/boss/bosses'
@@ -76,6 +77,8 @@ export interface BossManageContentView {
   /** 자동 모드의 `모든 보스 보기`. 수동 모드는 `null` 이다 */
   readonly showAll: { readonly on: boolean; readonly onToggle: () => void } | null
   readonly sections: readonly BossManageSectionView[]
+  /** 튜토리얼이 가리키는 보스 줄의 열쇠 */
+  readonly guideKey?: string | null
   /** 목록 대신 설 안내. 캐릭터를 조회할 수 없을 때다 */
   readonly notice?: ReactNode
   readonly onToggle: (key: string) => void
@@ -89,7 +92,7 @@ export interface BossManageContentView {
  *
  * @example <BossManageContent {...manage.content} />
  */
-export function BossManageContent({ head, showAll, sections, notice, onToggle, onSelectDifficulty, onEditParty }: BossManageContentView) {
+export function BossManageContent({ head, showAll, sections, guideKey, notice, onToggle, onSelectDifficulty, onEditParty }: BossManageContentView) {
   // 좁은 폭은 판 폭이 358 이라 보스 줄 두 열이 들지 않는다.
   const oneColumn = useFrame() === 'phone'
   return (
@@ -131,6 +134,7 @@ export function BossManageContent({ head, showAll, sections, notice, onToggle, o
                     onToggle={() => onToggle(row.key)}
                     onSelectDifficulty={(difficulty) => onSelectDifficulty(row.key, difficulty)}
                     onEditParty={() => onEditParty(row.key)}
+                    guided={row.key === guideKey}
                   />
                 ))}
               </div>
@@ -163,7 +167,7 @@ export function BossManageWindow({
 }) {
   const titleId = useId()
   return (
-    <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="max-h-[82dvh] overflow-hidden rounded-[28px]">
+    <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="max-h-[82dvh] overflow-hidden rounded-[28px]" guided>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px] pt-[22px] pb-1">
         <div className="flex items-center gap-2.5">
           <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text">
@@ -174,7 +178,7 @@ export function BossManageWindow({
         <BossManageContent {...content} />
       </div>
       <div className="flex shrink-0 px-[22px] pt-4 pb-[22px]">
-        <Button variant="primary" disabled={!canSave} busy={saving} onClick={onSave} className="w-full">
+        <Button variant="primary" disabled={!canSave} busy={saving} onClick={onSave} className="w-full" guide="boss-manage-save">
           저장
         </Button>
       </div>
@@ -320,6 +324,11 @@ export function useBossManage(ocid: string, source: BossManageSource): BossManag
             }
           }),
         }))
+  // 튜토리얼이 가리킬 줄은 파티 요약이 선 첫 줄이다. 난이도가 둘 이상이어야 난이도를 바꾸라는 설명이 맞아 그런 줄을 먼저 고른다.
+  const partyRows = sections.flatMap((section) => section.rows).filter((row) => row.difficulty !== null)
+  const guideKey = (partyRows.find((row) => row.difficulties.length > 1) ?? partyRows[0])?.key ?? null
+  useTutorialPage('boss-manage', { visible: true, ready: guideKey !== null })
+
   const entries = character === null ? [] : bossManageSections(character, { mode, showAllBosses: true }).flatMap((section) => section.entries)
   const entryOf = (key: string) => entries.find((entry) => entry.key === key) ?? null
 
@@ -413,6 +422,7 @@ export function useBossManage(ocid: string, source: BossManageSource): BossManag
             },
       showAll: mode === 'auto' && !unavailable ? { on: showAllBosses, onToggle: () => updateView((own) => ({ ...own, showAllBosses: !own.showAllBosses })) } : null,
       sections,
+      guideKey,
       notice: unavailable ? <CharacterUnavailableNotice /> : undefined,
       onToggle: toggle,
       onSelectDifficulty: selectDifficulty,

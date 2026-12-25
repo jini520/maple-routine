@@ -11,6 +11,7 @@ import { ChevronRight, Ellipsis } from 'lucide-react'
 import { useState } from 'react'
 
 import { useFrame } from '../../frame/use-frame'
+import { tutorialAnchor } from '../../lib/tutorial-anchor'
 import { usePopoverAnchor } from '../../lib/use-popover-anchor'
 import { BottomDock } from '../atoms/BottomDock'
 import { CropImage } from '../atoms/CropImage'
@@ -291,12 +292,13 @@ function CharacterTotalLine({
 function BossCardMenu({ canReset, onImport, onReset }: { readonly canReset: boolean; readonly onImport: () => void; readonly onReset: () => void }) {
   const { ref, rect, toggle, close } = usePopoverAnchor<HTMLButtonElement>()
   const items = [
-    { label: '스케줄러 데이터 가져오기', className: 'text-text', run: onImport },
-    ...(canReset ? [{ label: '초기화', className: 'text-rise', run: onReset }] : []),
+    { label: '스케줄러 데이터 가져오기', className: 'text-text', run: onImport, guide: 'calculator-import' as const },
+    ...(canReset ? [{ label: '초기화', className: 'text-rise', run: onReset, guide: null }] : []),
   ]
   return (
     <>
       <button
+        {...tutorialAnchor('calculator-menu')}
         ref={ref}
         type="button"
         aria-label="더 보기"
@@ -312,6 +314,7 @@ function BossCardMenu({ canReset, onImport, onReset }: { readonly canReset: bool
           <div role="menu" aria-label="보스 카드 메뉴" className="flex flex-col">
             {items.map((item) => (
               <button
+                {...tutorialAnchor(item.guide)}
                 key={item.label}
                 type="button"
                 role="menuitem"
@@ -423,7 +426,7 @@ export function CalculatorBossCard({
         {phone ? (
           <BossCardMenu canReset={bosses.length > 0} onImport={onImport} onReset={onReset} />
         ) : (
-          <button type="button" onClick={onImport} className={HEAD_BUTTON}>
+          <button {...tutorialAnchor('calculator-import')} type="button" onClick={onImport} className={HEAD_BUTTON}>
             스케줄러 데이터 가져오기
           </button>
         )}

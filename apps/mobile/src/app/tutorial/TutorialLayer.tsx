@@ -11,9 +11,13 @@ import Svg, { Path } from 'react-native-svg'
 
 import { advanceTutorial, skipTutorial, type TutorialRun } from '@maple-routine/core/features/tutorial/store'
 import type { TutorialAnchor, TutorialStep } from '@maple-routine/core/features/tutorial/steps'
+import { placeTutorial, type AnchorRect } from '@maple-routine/core/features/tutorial/placement'
 import { useTutorialFigure, type TutorialFigure } from '@maple-routine/core/features/tutorial/use-tutorial-figure'
+import { useTutorialTarget, type TutorialSurface } from '@maple-routine/core/features/tutorial/use-tutorial-target'
+import { useTypedText } from '@maple-routine/core/features/tutorial/use-typed-text'
 import { withHexAlpha } from '@maple-routine/core/lib/color'
 import { boxShadowOf } from '@maple-routine/core/lib/shadow'
+import { POINTING_HAND } from '@maple-routine/tokens/icon-paths'
 
 import { Text } from '../../components/atoms'
 import { PopoverCaret } from '../../components/molecules/Popover/Popover'
@@ -21,14 +25,12 @@ import { useAppFocused } from '../../hooks/useAppFocused'
 import { AnimatedView } from '../../lib/nativewind-interop'
 import { useBottomSafeAreaPx, useTopSafeAreaPx } from '../../lib/safe-area'
 import { FLOATING_PLATE_SHADOW } from '../../lib/theme/floating-plate'
-import type { AnchorRect } from '../../lib/tutorial-anchor-registry'
+import { measureTutorialAnchor, scrollToTutorialAnchor } from '../../lib/tutorial-anchor-registry'
 import { useThemeAppearance } from '../../theme/context'
 import { buildPopoverScopeVariables } from '../../theme/theme-vars'
 import { FIGURE_HEIGHT, FIGURE_WIDTH, RepresentativeFigure } from '../today/widgets/RepresentativeFigure'
 import { useFigureReady } from '../today/widgets/useFigureStep'
 import { APPEAR, BOB, FINGER_PRESS, GLIDE, GLOW, RIPPLE } from './tutorial-motion'
-import { TUTORIAL_FIGURE_SCALE, placeTutorial } from './tutorial-placement'
-import { useTutorialTarget } from './use-tutorial-target'
 
 /** 밝힌 곳이 버튼보다 큰 몫 */
 const HOLE_PAD = 5
@@ -39,13 +41,12 @@ const ROUND_ANCHORS: ReadonlySet<TutorialAnchor> = new Set(['calculator-menu', '
 const COVERED_BOTTOM = 96
 
 const FINGER_SIZE = 46
-/** 손가락 그림에서 끝의 위치. 24 칸 그림의 (8, 2) 다 */
-const FINGER_TIP = { x: (8 / 24) * FINGER_SIZE, y: (2 / 24) * FINGER_SIZE }
-const FINGER_PATH =
-  'M6 14V4a2 2 0 1 1 4 0v5a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v1a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82z'
+/** 손가락 그림에서 끝의 위치 */
+const FINGER_TIP = { x: POINTING_HAND.tip.x * FINGER_SIZE, y: POINTING_HAND.tip.y * FINGER_SIZE }
 const RIPPLE_SIZE = 44
 
-const TYPE_MS = 42
+/** 화면에 그리는 캐릭터의 배율 */
+const FIGURE_SCALE = 1.7
 
 function holeOf(rect: AnchorRect): AnchorRect {
   return {
@@ -161,9 +162,9 @@ function Finger({ rect, moves }: { rect: AnchorRect; moves: boolean }): React.JS
           moves && FINGER_PRESS,
         ]}
       >
-        <Svg width={FINGER_SIZE} height={FINGER_SIZE} viewBox="0 0 24 24">
-          <Path d={FINGER_PATH} fill="#ffffff" stroke="#1c1917" strokeWidth={1.1} strokeLinejoin="round" />
-          <Path d="M10 9v2.4M14 10v1.8M18 11v1.4" stroke="#1c1917" strokeWidth={1.1} strokeLinecap="round" fill="none" />
+        <Svg width={FINGER_SIZE} height={FINGER_SIZE} viewBox={POINTING_HAND.viewBox}>
+          <Path d={POINTING_HAND.outline} fill="#ffffff" stroke="#1c1917" strokeWidth={1.1} strokeLinejoin="round" />
+          <Path d={POINTING_HAND.knuckles} stroke="#1c1917" strokeWidth={1.1} strokeLinecap="round" fill="none" />
         </Svg>
       </AnimatedView>
     </AnimatedView>
@@ -194,7 +195,7 @@ function Standing(props: {
         <View
           style={{
             transformOrigin: 'bottom',
-            transform: [{ scaleX: props.flip ? -TUTORIAL_FIGURE_SCALE : TUTORIAL_FIGURE_SCALE }, { scaleY: TUTORIAL_FIGURE_SCALE }],
+            transform: [{ scaleX: props.flip ? -FIGURE_SCALE : FIGURE_SCALE }, { scaleY: FIGURE_SCALE }],
           }}
         >
           <RepresentativeFigure
@@ -214,25 +215,14 @@ function Standing(props: {
 
 /** 한 글자씩 찍히는 설명. 다 찍힌 글이 크기를 먼저 잡고, 스크린리더는 그 글을 읽는다. */
 function TypedText({ text, types }: { text: string; types: boolean }): React.JSX.Element {
-  const [count, setCount] = useState(types ? 0 : text.length)
-  useEffect(() => {
-    if (!types) return
-    const timer = setInterval(() => {
-      setCount((before) => {
-        if (before + 1 >= text.length) clearInterval(timer)
-        return Math.min(before + 1, text.length)
-      })
-    }, TYPE_MS)
-    return () => clearInterval(timer)
-  }, [text, types])
-
+  const typed = useTypedText(text, types)
   return (
     <View>
       <Text className="text-sm text-text" style={{ opacity: 0 }}>
         {text}
       </Text>
       <View className="absolute inset-0" aria-hidden>
-        <Text className="text-sm text-text">{text.slice(0, count)}</Text>
+        <Text className="text-sm text-text">{typed}</Text>
       </View>
     </View>
   )
@@ -284,7 +274,11 @@ export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element 
   const [bubbleHeight, setBubbleHeight] = useState<number | null>(null)
   /** 처음 자리를 잡은 뒤에만 미끄러진다. 먼저 걸면 말풍선이 엉뚱한 곳에서 미끄러져 들어온다 */
   const [placed, setPlaced] = useState(false)
-  const target = useTutorialTarget(root, run, { top: safeTop + 8, bottom: size.height - safeBottom - COVERED_BOTTOM })
+  const [surface] = useState<TutorialSurface<AnchorRect>>(() => ({
+    measure: (anchor) => (root.current === null ? null : measureTutorialAnchor(anchor, root.current)),
+    scroll: (anchor, visibleHeight) => scrollToTutorialAnchor(anchor, visibleHeight / 2),
+  }))
+  const target = useTutorialTarget(run, surface, { top: safeTop + 8, bottom: size.height - safeBottom - COVERED_BOTTOM })
 
   // 단계가 넘어가며 열린 시트가 뒤로 가기를 나중에 등록해 먼저 받는다. 위치를 잴 때마다 다시 등록해 여기서 끊는다.
   useEffect(() => {
@@ -307,6 +301,7 @@ export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element 
       { ...size, safeTop },
       hole,
       bubbleHeight ?? 0,
+      FIGURE_HEIGHT * FIGURE_SCALE,
       Math.max(0, fingerBelow - target.rect.height / 2),
     )
     return (
@@ -342,7 +337,8 @@ export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element 
       style={StyleSheet.absoluteFill}
       onLayout={(event) => setSize(event.nativeEvent.layout)}
     >
-      <Blockers hole={pressing ? hole : null} />
+      {/* 처음 가리킬 곳을 찾기 전에는 화면에 아무것도 없으므로 막지 않는다. */}
+      {(target !== null || run.index > 0) && <Blockers hole={pressing ? hole : null} />}
       {scene()}
     </View>
   )

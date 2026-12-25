@@ -33,6 +33,7 @@ import { AlertTriangle, Bell, Repeat, type LucideIcon } from 'lucide-react'
 import { useId, useMemo, useState, type ReactNode } from 'react'
 
 import { useFrame } from '../../frame/use-frame'
+import { tutorialAnchor } from '../../lib/tutorial-anchor'
 import { useNowMs } from '../../lib/use-now'
 import { BottomDock } from '../atoms/BottomDock'
 import { Button } from '../atoms/Button'
@@ -445,6 +446,7 @@ export function AppointmentModal({
           <Header title={editing ? '스케줄 수정' : addTitle} titleId={titleId} page={page} onBack={linked !== null ? openTime : editing ? backToView : undefined} onClose={onClose} />
           {draft.repeats ? (
             <button
+              {...tutorialAnchor('party-weekly-time')}
               type="button"
               role="checkbox"
               aria-checked={timeEachWeek}
@@ -458,15 +460,17 @@ export function AppointmentModal({
             </button>
           ) : null}
           {editableBand({ disabled: timeEachWeek })}
-          <AppointmentBossList
-            bosses={draft.bosses}
-            characters={characters}
-            onChange={(bosses) => update({ bosses })}
-            onAdd={() => {
-              setPicked([...draft.bosses])
-              setStep('bosses')
-            }}
-          />
+          <div {...tutorialAnchor('party-bosses')}>
+            <AppointmentBossList
+              bosses={draft.bosses}
+              characters={characters}
+              onChange={(bosses) => update({ bosses })}
+              onAdd={() => {
+                setPicked([...draft.bosses])
+                setStep('bosses')
+              }}
+            />
+          </div>
           <AppointmentAlarmField
             alarmOn={draft.alarmOn}
             leadMinutes={draft.leadMinutes}
@@ -513,7 +517,7 @@ export function AppointmentModal({
       {page ? (
         <div className="flex flex-col px-4">{content}</div>
       ) : (
-        <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="h-[82dvh] overflow-hidden rounded-[28px]">
+        <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="h-[82dvh] overflow-hidden rounded-[28px]" guided>
           {content}
         </ModalFrame>
       )}

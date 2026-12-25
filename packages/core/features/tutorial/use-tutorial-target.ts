@@ -1,0 +1,98 @@
+import { useEffect, useState } from 'react'
+
+import type { AnchorRect } from './placement'
+import type { TutorialAnchor } from './steps'
+import { loseTutorialAnchor, type TutorialRun } from './store'
+
+const TICK_MS = 60
+/** 이만큼 찾지 못하면 튜토리얼을 닫는다 */
+const GIVE_UP_MS = 3_000
+/** 큰 것을 가리킬 때 이만큼만 보이면 굴리지 않는다 */
+const ENOUGH_HEIGHT = 80
+
+/** 가리키는 곳을 재고 굴리는 플랫폼의 함수 */
+export interface TutorialSurface<R extends AnchorRect> {
+  /** 층에서 잰 위치. 아직 그려지지 않았으면 `null` 이다 */
+  measure: (anchor: TutorialAnchor) => R | null | Promise<R | null>
+  /**
+   * 보이는 범위의 가운데로 굴린다.
+   *
+   * @returns 굴릴 것이 없으면 거짓
+   */
+  scroll: (anchor: TutorialAnchor, visibleHeight: number) => boolean
+}
+
+export interface TutorialTarget<R extends AnchorRect> {
+  /** 이 위치를 잰 단계. 다음 단계의 위치를 재는 동안은 앞 단계가 남는다 */
+  index: number
+  rect: R
+}
+
+export interface VisibleBand {
+  top: number
+  bottom: number
+}
+
+function isSame(a: AnchorRect, b: AnchorRect): boolean {
+  return (
+    Math.abs(a.left - b.left) < 1 &&
+    Math.abs(a.top - b.top) < 1 &&
+    Math.abs(a.width - b.width) < 1 &&
+    Math.abs(a.height - b.height) < 1
+  )
+}
+
+/**
+ * 지금 단계가 가리키는 곳의 위치. 창이 열리거나 카드가 펼쳐지는 동안은 기다렸다가 두 번 이어 같은 위치일 때 낸다.
+ *
+ * @param surface 렌더마다 새로 만들면 처음부터 다시 잰다
+ * @param band 가리키는 곳이 보여야 하는 범위. 벗어나 있으면 한 번 굴린다
+ */
+export function useTutorialTarget<R extends AnchorRect>(
+  run: TutorialRun,
+  surface: TutorialSurface<R>,
+  band: VisibleBand,
+): TutorialTarget<R> | null {
+  const [target, setTarget] = useState<TutorialTarget<R> | null>(null)
+  const { index } = run
+  const { anchor } = run.steps[index]!
+
+  useEffect(() => {
+    let alive = true
+    let last: R | null = null
+    let missingMs = 0
+    let scrolled = false
+
+    async function tick(): Promise<void> {
+      const rect = await surface.measure(anchor)
+      if (!alive) return
+      if (rect === null) {
+        last = null
+        missingMs += TICK_MS
+        if (missingMs >= GIVE_UP_MS) loseTutorialAnchor()
+        return
+      }
+      missingMs = 0
+      const steady = last !== null && isSame(last, rect)
+      last = rect
+      if (!steady) return
+      const outside = rect.top < band.top || rect.top + Math.min(rect.height, ENOUGH_HEIGHT) > band.bottom
+      if (outside && !scrolled) {
+        scrolled = true
+        if (surface.scroll(anchor, band.bottom - band.top)) {
+          last = null
+          return
+        }
+      }
+      setTarget((before) => (before?.index === index && isSame(before.rect, rect) ? before : { index, rect }))
+    }
+
+    const timer = setInterval(() => void tick(), TICK_MS)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [surface, anchor, index, band.top, band.bottom])
+
+  return target
+}

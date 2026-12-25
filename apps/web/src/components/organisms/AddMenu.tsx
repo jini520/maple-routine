@@ -1,8 +1,10 @@
 'use client'
 
+import type { TutorialAnchor } from '@maple-routine/core/features/tutorial/steps'
 import { Plus } from 'lucide-react'
 import type { ComponentProps } from 'react'
 
+import { tutorialAnchor } from '../../lib/tutorial-anchor'
 import { usePopoverAnchor } from '../../lib/use-popover-anchor'
 import { IconBadge } from '../atoms/IconBadge'
 import { AnchoredPopover } from '../molecules/AnchoredPopover'
@@ -13,6 +15,8 @@ export interface AddMenuItem<K extends string> {
   readonly label: string
   readonly description: string
   readonly icon: ComponentProps<typeof IconBadge>['icon']
+  /** 튜토리얼이 가리키는 항목 */
+  readonly guide?: TutorialAnchor
 }
 
 /**
@@ -29,17 +33,21 @@ export function AddMenu<K extends string>({
   triggerLabel,
   items,
   onSelect,
+  guide = null,
 }: {
   readonly label: string
   /** ＋ 옆에 서는 글자. 없으면 ＋ 만 선다 */
   readonly triggerLabel?: string
   readonly items: readonly AddMenuItem<K>[]
   readonly onSelect: (key: K) => void
+  /** 튜토리얼이 ＋ 를 가리키는 이름 */
+  readonly guide?: TutorialAnchor | null
 }) {
   const { ref: anchor, rect, toggle, close } = usePopoverAnchor<HTMLButtonElement>()
   return (
     <>
       <button
+        {...tutorialAnchor(guide)}
         ref={anchor}
         type="button"
         aria-label={triggerLabel === undefined ? label : undefined}
@@ -56,8 +64,9 @@ export function AddMenu<K extends string>({
       {rect === null ? null : (
         <AnchoredPopover anchor={anchor} anchorRect={rect} align="end" label={label} onClose={close} className="rounded-[20px] p-1.5">
           <div role="menu" aria-label={label} className="flex w-60 flex-col gap-[3px]">
-            {items.map(({ key, label: itemLabel, description, icon }) => (
+            {items.map(({ key, label: itemLabel, description, icon, guide: itemGuide = null }) => (
               <button
+                {...tutorialAnchor(itemGuide)}
                 key={key}
                 type="button"
                 role="menuitem"

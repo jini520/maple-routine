@@ -1,6 +1,8 @@
 'use client'
 
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { replayTutorials } from '@maple-routine/core/features/tutorial/store'
 import { useState } from 'react'
 
 import { ContactModal } from '../../components/organisms/ContactModal'
@@ -22,6 +24,11 @@ export function MoreHost() {
   const { access, openSignIn } = useWebSession()
   const [contactOpen, setContactOpen] = useState(false)
 
+  function restartTutorials(): void {
+    void replayTutorials()
+    useToastStore.getState().showSuccess('각 페이지에 들어가면 튜토리얼이 다시 나와요')
+  }
+
   return (
     <>
       <MoreBody
@@ -29,6 +36,7 @@ export function MoreHost() {
         feed={feed}
         onOpenDetail={openDetail}
         onOpenList={openList}
+        onReplayTutorials={access === 'ready' ? restartTutorials : undefined}
         onOpenReleaseNotes={openReleaseNotes}
         onOpenContact={() => setContactOpen(true)}
         onSignInForSettings={access === 'signedOut' ? openSignIn : undefined}

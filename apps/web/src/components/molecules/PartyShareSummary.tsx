@@ -1,6 +1,8 @@
 import { formatShareRatio, type PartyShares } from '@maple-routine/core/lib/boss/party-shares'
 import { Pencil } from 'lucide-react'
 
+import { tutorialAnchor } from '../../lib/tutorial-anchor'
+
 /**
  * 파티 분배를 적고 고치는 자리로 보내는 버튼. 앱의 `PartyShareSummary` 와 같다. 고치는 표시가 두 벌이다.
  *
@@ -22,6 +24,7 @@ export function PartyShareSummary({
   editMark = 'pencil',
   disabled = false,
   overCrystalLimit = false,
+  guided = false,
 }: {
   /** 읽어 줄 보스 이름 */
   readonly label: string
@@ -33,6 +36,8 @@ export function PartyShareSummary({
   readonly disabled?: boolean
   /** 주간 결정석 판매 한도를 넘겨 0 메소로 센 처치. `text` 에서만 쓴다 */
   readonly overCrystalLimit?: boolean
+  /** 튜토리얼이 가리키는 줄인가 */
+  readonly guided?: boolean
 }) {
   const excluded = crystal.excluded === true
   const text = excluded ? '제외' : (formatShareRatio(crystal) ?? (partySize <= 1 ? '솔로' : `파티 ${partySize}인`))
@@ -40,7 +45,7 @@ export function PartyShareSummary({
     const badge = 'rounded-full px-1.5 py-0.5 text-chip-xs font-bold whitespace-nowrap tabular-nums'
     const muted = `${badge} bg-hover text-text-muted`
     return (
-      <span data-party-summary="" className={`flex shrink-0 items-center gap-1.5 ${disabled ? 'opacity-40' : ''}`}>
+      <span {...tutorialAnchor(guided ? 'boss-profit-change' : null)} data-party-summary="" className={`flex shrink-0 items-center gap-1.5 ${disabled ? 'opacity-40' : ''}`}>
         <span className={excluded ? muted : `${badge} bg-accent-soft text-accent-ink`}>{text}</span>
         {overCrystalLimit && !excluded ? <span className={muted}>제외</span> : null}
         {disabled ? null : (
@@ -58,6 +63,7 @@ export function PartyShareSummary({
   }
   return (
     <button
+      {...tutorialAnchor(guided ? 'boss-manage-party' : null)}
       type="button"
       aria-label={`${label} 파티 인원과 비율 변경`}
       onClick={(event) => {

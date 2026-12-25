@@ -1,7 +1,7 @@
 import { ChevronRight, ExternalLink } from 'lucide-react'
 
-/** 행의 오른쪽 표시. 창을 여는 행은 셰브런, 사이트를 떠나는 행은 바깥 링크 아이콘, 값만 보이는 행(`none`)은 없다 */
-export type SettingsRowKind = 'chevron' | 'link' | 'none'
+/** 행의 오른쪽 표시. 창을 여는 행은 셰브런, 사이트를 떠나는 행은 바깥 링크 아이콘, 누르면 그 자리에서 끝나는 행(`action`)과 값만 보이는 행(`none`)은 없다 */
+export type SettingsRowKind = 'chevron' | 'link' | 'action' | 'none'
 
 interface SettingsRowContent {
   readonly label: string
@@ -15,7 +15,7 @@ interface SettingsRowContent {
 
 /** 누르는 행은 할 일을 반드시 받는다. 할 일 없는 셰브런 행은 눌러도 아무 일이 없는 단추가 된다 */
 type SettingsRowProps =
-  | (SettingsRowContent & { readonly kind: 'chevron' | 'link'; readonly onClick: () => void })
+  | (SettingsRowContent & { readonly kind: 'chevron' | 'link' | 'action'; readonly onClick: () => void })
   | (SettingsRowContent & { readonly kind: 'none' })
 
 const ROW_CLASS = 'flex min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-field p-3.5 text-left'
@@ -28,6 +28,7 @@ const ROW_CLASS = 'flex min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-fiel
  *
  * @example <SettingsRow label="개발 노트" kind="chevron" onClick={openReleaseNotes} />
  * @example <SettingsRow label="테마" kind="chevron" value="라이트" onClick={openTheme} />
+ * @example <SettingsRow label="튜토리얼 다시 보기" kind="action" onClick={replay} />
  * @example <SettingsRow label="현재 버전" kind="none" summary={version} />
  * @example <SettingsRow label="API 키 1 계정 설정" kind="chevron" alert="유효하지 않은 키" onClick={open} />
  */
@@ -41,7 +42,7 @@ export function SettingsRow(props: SettingsRowProps) {
       )}
       {summary === undefined ? null : <span className="shrink-0 text-sm text-text-muted tabular-nums">{summary}</span>}
       {alert === undefined ? null : <span className="shrink-0 text-xs font-bold text-rise">{alert}</span>}
-      {kind === 'none' ? null : <SettingsRowIcon kind={kind} />}
+      {kind === 'none' || kind === 'action' ? null : <SettingsRowIcon kind={kind} />}
     </>
   )
   if (props.kind === 'none') return <div className={ROW_CLASS}>{content}</div>

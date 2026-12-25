@@ -6,6 +6,7 @@ import { bossWithPartySetting, useBossProfitCalculatorStore, type CalculatorSave
 import { useCalculatorBoard, type CalculatorBoard } from '@maple-routine/core/features/boss-profit-calculator/use-calculator-board'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
 import { bossPayoutMeso } from '@maple-routine/core/lib/boss/boss-profit-calculator'
 import { activeDifficultiesNow, bossNameOf, bossShortNameOf, getMaxPartySize } from '@maple-routine/core/lib/boss/bosses'
@@ -18,6 +19,7 @@ import { CalculatorBossPickerModal, CalculatorRecordsModal } from '../../../comp
 import { NoticeModal } from '../../../components/organisms/NoticeModal'
 import { PartySizeModal } from '../../../components/organisms/PartySizeModal'
 import { BossProfitCalculatorBody } from '../../../components/templates/BossProfitCalculatorBody'
+import { useFrame } from '../../../frame/use-frame'
 import { useWebSession } from '../../web-shell'
 
 type OpenWindow = { readonly kind: 'picker' } | { readonly kind: 'records' } | { readonly kind: 'party'; readonly bossKey: string } | { readonly kind: 'save' }
@@ -58,6 +60,13 @@ function CalculatorContent({ faq }: { readonly faq: ReturnType<typeof useFaqShee
   const [open, setOpen] = useState<OpenWindow | null>(null)
   const close = () => setOpen(null)
   const { selected } = board
+  const phone = useFrame() === 'phone'
+  useTutorialPage('calculator', {
+    visible: true,
+    // 가져오기는 고른 캐릭터의 보스를 통째로 바꾼다. 이미 적어 둔 것이 있으면 시작하지 않는다.
+    ready: board.loaded && selected !== null && board.selectedBosses.length === 0,
+    omit: [...(phone ? [] : ['calculator-menu' as const]), ...(board.characters.length > 1 ? [] : ['calculator-characters' as const])],
+  })
 
   async function save(how: CalculatorSaveMode): Promise<void> {
     setOpen(null)
