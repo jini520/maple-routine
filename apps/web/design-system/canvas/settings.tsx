@@ -1,6 +1,6 @@
 /**
  * 화면 캔버스의 `Web/더보기` 페이지. 더보기 · 설정 페이지와 그 위에 뜨는 소식 · 계정 · 캐릭터 · MVP 등급 창, 따로 그린 MVP 등급 묻는 창 ·
- * 작업 창 · 계정 관리 알림 창이다. 같은 종류의 Figma 섹션을 캔버스 화면 하나에 묶는다.
+ * 작업 창 · 계정 관리 알림 창이다. 같은 종류의 Figma 섹션을 캔버스 화면 하나에 묶고, 좁음 · 중간 폭의 페이지는 끝에 둔다.
  *
  * 공지는 웹 디자인 시스템의 운영 공지이고 계정 · 캐릭터 · MVP 등급은 데모 값이다. 두 메이플 ID 는 데모 데이터처럼 6월 4일부터 블랙이다.
  * 데이터 삭제 물음의 건수와 작업 창에 보이는 건수는 Figma 의 같은 창에 적힌 값이다
@@ -72,7 +72,7 @@ import {
 import { DEMO_NOTICE_FEED, DEMO_UPDATE_BLOCKS, demoNotice } from '../notices'
 import { MANAGE } from './entry'
 import { noop, pressButton, Pressed, WebPage, windowScene } from './frame'
-import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { TODAY } from './ledger'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
@@ -586,6 +586,15 @@ export const page: CanvasPage = {
           <ReplaceExistingKeyNotice label={SUB_KEY_ACCOUNT.label} busy={false} onReplace={noop} onClose={noop} />
         )),
         windowScene('더 추가할 수 없어요', 400, 287, () => <AccountLimitNotice onClose={noop} />),
+      ]),
+    ],
+    [
+      board('web-settings-narrow', '더보기 · 설정 · 좁음 · 중간 폭', [
+        narrowScene('phone', '더보기 · 좁은 폭 390', (theme) => <MorePage theme={theme} />, { height: 1873 }),
+        narrowScene('phone', '설정 · 좁은 폭 390', (theme) => <SettingsPage theme={theme} />, { height: 1423 }),
+        narrowScene('phone', '캐릭터 관리 창 · 두 칸을 위아래 한 열로', (theme) => <SettingsPage theme={theme}>{CHARACTERS()}</SettingsPage>),
+        narrowScene('mid', '더보기 · 중간 폭 820', (theme) => <MorePage theme={theme} />, { height: 1562 }),
+        narrowScene('mid', '설정 · 중간 폭 820', (theme) => <SettingsPage theme={theme} />, { height: 1063 }),
       ]),
     ],
   ],
