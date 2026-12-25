@@ -10,8 +10,18 @@ const GIVE_UP_MS = 3_000
 /** 큰 것을 가리킬 때 이만큼만 보이면 굴리지 않는다 */
 const ENOUGH_HEIGHT = 80
 
+export interface VisibleBand {
+  top: number
+  bottom: number
+}
+
+export interface TutorialRect extends AnchorRect {
+  /** 담고 있는 스크롤 영역의 위아래 끝. 그 밖은 화면 안이어도 잘려서 보이지 않는다 */
+  clip?: VisibleBand
+}
+
 /** 가리키는 곳을 재고 굴리는 플랫폼의 함수 */
-export interface TutorialSurface<R extends AnchorRect> {
+export interface TutorialSurface<R extends TutorialRect> {
   /** 층에서 잰 위치. 아직 그려지지 않았으면 `null` 이다 */
   measure: (anchor: TutorialAnchor) => R | null | Promise<R | null>
   /**
@@ -22,15 +32,10 @@ export interface TutorialSurface<R extends AnchorRect> {
   scroll: (anchor: TutorialAnchor, visibleHeight: number) => boolean
 }
 
-export interface TutorialTarget<R extends AnchorRect> {
+export interface TutorialTarget<R extends TutorialRect> {
   /** 이 위치를 잰 단계. 다음 단계의 위치를 재는 동안은 앞 단계가 남는다 */
   index: number
   rect: R
-}
-
-export interface VisibleBand {
-  top: number
-  bottom: number
 }
 
 function isSame(a: AnchorRect, b: AnchorRect): boolean {
@@ -48,7 +53,7 @@ function isSame(a: AnchorRect, b: AnchorRect): boolean {
  * @param surface 렌더마다 새로 만들면 처음부터 다시 잰다
  * @param band 가리키는 곳이 보여야 하는 범위. 벗어나 있으면 한 번 굴린다
  */
-export function useTutorialTarget<R extends AnchorRect>(
+export function useTutorialTarget<R extends TutorialRect>(
   run: TutorialRun,
   surface: TutorialSurface<R>,
   band: VisibleBand,
@@ -76,10 +81,12 @@ export function useTutorialTarget<R extends AnchorRect>(
       const steady = last !== null && isSame(last, rect)
       last = rect
       if (!steady) return
-      const outside = rect.top < band.top || rect.top + Math.min(rect.height, ENOUGH_HEIGHT) > band.bottom
+      const top = Math.max(band.top, rect.clip?.top ?? band.top)
+      const bottom = Math.min(band.bottom, rect.clip?.bottom ?? band.bottom)
+      const outside = rect.top < top || rect.top + Math.min(rect.height, ENOUGH_HEIGHT) > bottom
       if (outside && !scrolled) {
         scrolled = true
-        if (surface.scroll(anchor, band.bottom - band.top)) {
+        if (surface.scroll(anchor, bottom - top)) {
           last = null
           return
         }

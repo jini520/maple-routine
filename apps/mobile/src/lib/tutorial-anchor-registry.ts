@@ -4,6 +4,7 @@ import type { ScrollView, View } from 'react-native'
 
 import type { AnchorRect } from '@maple-routine/core/features/tutorial/placement'
 import type { TutorialAnchor as AnchorName } from '@maple-routine/core/features/tutorial/steps'
+import type { TutorialRect } from '@maple-routine/core/features/tutorial/use-tutorial-target'
 
 /** RN 의 타입에 빠져 있는, 스크롤 내용 상자를 주는 메서드 */
 type Scroller = ScrollView & { getInnerViewRef?: () => View | null }
@@ -24,7 +25,7 @@ export function registerTutorialAnchor(name: AnchorName, entry: Registered): () 
   }
 }
 
-function measure(node: View): Promise<AnchorRect> {
+function measure(node: Pick<View, 'measureInWindow'>): Promise<AnchorRect> {
   return new Promise((resolve) => {
     node.measureInWindow((left, top, width, height) => resolve({ left, top, width, height }))
   })
@@ -35,12 +36,14 @@ function measure(node: View): Promise<AnchorRect> {
  *
  * @param root 튜토리얼 층. 창 좌표의 시작점이 창마다 달라서 같은 창의 이 상자를 빼서 맞춘다
  */
-export async function measureTutorialAnchor(name: AnchorName, root: View): Promise<AnchorRect | null> {
+export async function measureTutorialAnchor(name: AnchorName, root: View): Promise<TutorialRect | null> {
   const entry = registered.get(name)
   if (entry === undefined) return null
-  const [origin, rect] = await Promise.all([measure(root), measure(entry.node)])
+  const scroller = entry.scroller?.current?.getNativeScrollRef?.() ?? null
+  const [origin, rect, view] = await Promise.all([measure(root), measure(entry.node), scroller === null ? null : measure(scroller)])
   if (!(rect.width > 0 && rect.height > 0)) return null
-  return { ...rect, left: rect.left - origin.left, top: rect.top - origin.top }
+  const clip = view !== null && view.height > 0 ? { top: view.top - origin.top, bottom: view.top + view.height - origin.top } : undefined
+  return { ...rect, left: rect.left - origin.left, top: rect.top - origin.top, clip }
 }
 
 /**

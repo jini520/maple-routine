@@ -1,10 +1,10 @@
 'use client'
 
-import { placeTutorial, type AnchorRect, type TutorialPlacement } from '@maple-routine/core/features/tutorial/placement'
+import { placeTutorial, type TutorialPlacement } from '@maple-routine/core/features/tutorial/placement'
 import type { TutorialStep } from '@maple-routine/core/features/tutorial/steps'
 import { advanceTutorial, pressTutorial, skipTutorial, type TutorialRun } from '@maple-routine/core/features/tutorial/store'
 import { useTutorialFigure, type TutorialFigure } from '@maple-routine/core/features/tutorial/use-tutorial-figure'
-import { useTutorialTarget, type TutorialSurface } from '@maple-routine/core/features/tutorial/use-tutorial-target'
+import { useTutorialTarget, type TutorialRect, type TutorialSurface } from '@maple-routine/core/features/tutorial/use-tutorial-target'
 import { useTypedText } from '@maple-routine/core/features/tutorial/use-typed-text'
 import { POINTING_HAND } from '@maple-routine/tokens/icon-paths'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
@@ -27,7 +27,7 @@ const FINGER_TIP = { x: POINTING_HAND.tip.x * FINGER_SIZE, y: POINTING_HAND.tip.
 const GLIDE = 'transition-[left,top,width,height] duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]'
 
 /** 가리키는 요소의 위치와 모서리 */
-interface ElementRect extends AnchorRect {
+interface ElementRect extends TutorialRect {
   readonly radius: number
 }
 
@@ -36,12 +36,28 @@ interface Size {
   readonly height: number
 }
 
+/** 요소를 담은 가장 가까운 스크롤 영역 */
+function scrollerOf(element: HTMLElement): HTMLElement | null {
+  for (let parent = element.parentElement; parent !== null; parent = parent.parentElement) {
+    if (parent.scrollHeight > parent.clientHeight && /auto|scroll/.test(getComputedStyle(parent).overflowY)) return parent
+  }
+  return null
+}
+
 function rectIn(root: HTMLElement | null, element: HTMLElement | null): ElementRect | null {
   if (root === null || element === null) return null
   const origin = root.getBoundingClientRect()
   const { left, top, width, height } = element.getBoundingClientRect()
   const radius = Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0
-  return { left: left - origin.left, top: top - origin.top, width, height, radius }
+  const clip = scrollerOf(element)?.getBoundingClientRect()
+  return {
+    left: left - origin.left,
+    top: top - origin.top,
+    width,
+    height,
+    radius,
+    clip: clip && { top: clip.top - origin.top, bottom: clip.bottom - origin.top },
+  }
 }
 
 function holeOf(rect: ElementRect): ElementRect {
