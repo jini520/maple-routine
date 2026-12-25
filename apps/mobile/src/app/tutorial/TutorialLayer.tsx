@@ -235,7 +235,9 @@ function Bubble(props: { step: TutorialStep; index: number; count: number; flip:
     >
       <PopoverCaret edge={props.flip ? 'right' : 'left'} top={22} />
       <View className="flex-row items-start justify-between gap-2">
-        <Text className="min-w-0 shrink text-sm font-bold text-text">{step.title}</Text>
+        <Text className="min-w-0 shrink text-sm font-bold text-text" lineBreakStrategyIOS="hangul-word">
+          {step.title}
+        </Text>
         <Pressable role="button" onPress={skipTutorial} hitSlop={12} className="shrink-0 pt-0.5">
           <Text className="text-xs font-semibold text-text-muted">건너뛰기</Text>
         </Pressable>

@@ -217,7 +217,7 @@ function BubbleContent({ step, index, count, types }: { readonly step: TutorialS
   return (
     <>
       <div className="flex items-start gap-2">
-        <h2 className="min-w-0 flex-1 text-sm font-bold text-text">{step.title}</h2>
+        <h2 className="min-w-0 flex-1 text-sm font-bold break-keep text-text">{step.title}</h2>
         <button type="button" onClick={skipTutorial} className="shrink-0 pt-0.5 text-xs font-bold text-text-muted hover:text-text">
           건너뛰기
         </button>
