@@ -1,18 +1,21 @@
 /**
- * 화면을 어둡게 하고 가리킬 곳만 밝힌 뒤 대표 캐릭터가 그 옆에서 말하는 층.
+ * 데모 화면을 깔아 어둡게 하고 가리킬 곳만 밝힌 뒤 대표 캐릭터가 그 옆에서 말하는 층.
  *
- * 직접 누르는 단계는 밝힌 곳만 비우고 둘레를 막아서 화면의 버튼이 그대로 눌린다. 설명 단계와 다음 위치를 재는 동안은 전부 막는다.
+ * 화면 전체를 덮어 뒤에 있는 내 화면은 눌리지 않는다. 데모의 부품도 눌리지 않고, 밝힌 곳 위의 투명한 버튼이 누름을 받아 다음 동작으로
+ * 넘긴다.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BackHandler, Pressable, StyleSheet, View, type ViewStyle } from 'react-native'
 import { vars } from 'nativewind'
 import { useReducedMotion } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 
 import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motion/config'
-import { advanceTutorial, skipTutorial, type TutorialRun } from '@maple-routine/core/features/tutorial/store'
-import type { TutorialAnchor, TutorialStep } from '@maple-routine/core/features/tutorial/steps'
-import { placeTutorial, type AnchorRect } from '@maple-routine/core/features/tutorial/placement'
+import type { DemoScene } from '@maple-routine/core/features/tutorial/demo/scenes'
+import { advanceTutorial, pressTutorial, skipTutorial, type TutorialRun } from '@maple-routine/core/features/tutorial/store'
+import type { TutorialAnchor, TutorialMove } from '@maple-routine/core/features/tutorial/steps'
+import { placeTutorial, type AnchorRect, type TutorialPlacement } from '@maple-routine/core/features/tutorial/placement'
 import { useTutorialFigure, type TutorialFigure } from '@maple-routine/core/features/tutorial/use-tutorial-figure'
 import { useTutorialTarget, type TutorialSurface } from '@maple-routine/core/features/tutorial/use-tutorial-target'
 import { useTypedText } from '@maple-routine/core/features/tutorial/use-typed-text'
@@ -21,6 +24,7 @@ import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { POINTING_HAND } from '@maple-routine/tokens/icon-paths'
 
 import { Text } from '../../components/atoms'
+import { Badge } from '../../components/atoms/Badge/Badge'
 import { PopoverCaret } from '../../components/molecules/Popover/Popover'
 import { AnimatedView } from '../../lib/nativewind-interop'
 import { useBottomSafeAreaPx, useTopSafeAreaPx } from '../../lib/safe-area'
@@ -29,6 +33,7 @@ import { measureTutorialAnchor, scrollToTutorialAnchor } from '../../lib/tutoria
 import { useThemeAppearance } from '../../theme/context'
 import { buildPopoverScopeVariables } from '../../theme/theme-vars'
 import { FIGURE_HEIGHT, FIGURE_WIDTH, RepresentativeFigure } from '../today/widgets/RepresentativeFigure'
+import { TutorialDemo } from './demo/TutorialDemo'
 import { APPEAR, FINGER_PRESS, GLIDE, GLOW, RIPPLE } from './tutorial-motion'
 
 /** 밝힌 곳이 버튼보다 큰 몫 */
@@ -37,10 +42,16 @@ const HOLE_RADIUS = 14
 /** 밝힌 곳을 원이나 알약으로 그리는 버튼 */
 const ROUND_ANCHORS: ReadonlySet<TutorialAnchor> = new Set([
   'boss-manage-save',
+  'party-size-plus',
+  'menu-back',
+  'menu-utility',
+  'menu-inventory',
   'calculator-menu',
   'party-add',
   'party-repeat',
   'party-time-button',
+  'cashbook-add',
+  'cashbook-income',
 ])
 /** 시트 바닥의 버튼 줄과 하단바가 가리는 높이. 가리킬 곳이 이보다 아래면 굴린다 */
 const COVERED_BOTTOM = 96
@@ -49,6 +60,8 @@ const FINGER_SIZE = 46
 /** 손가락 그림에서 끝의 위치 */
 const FINGER_TIP = { x: POINTING_HAND.tip.x * FINGER_SIZE, y: POINTING_HAND.tip.y * FINGER_SIZE }
 const RIPPLE_SIZE = 44
+/** 밝힌 곳이 이보다 넓으면 가운데의 글을 가리지 않게 손가락을 오른쪽에 둔다 */
+const WIDE_TARGET = 180
 
 /** 화면에 그리는 캐릭터의 배율 */
 const FIGURE_SCALE = 1.7
@@ -107,24 +120,10 @@ function Light(props: { hole: AnchorRect; radius: number; reach: number; index: 
   )
 }
 
-/** 화면이 눌리지 않게 덮는 막. `hole` 을 주면 그곳만 비운다. */
-function Blockers({ hole }: { hole: AnchorRect | null }): React.JSX.Element {
-  if (hole === null) return <View testID="tutorial-blocker" style={StyleSheet.absoluteFill} />
-  const bottom = hole.top + hole.height
-  return (
-    <>
-      <View testID="tutorial-blocker" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: Math.max(0, hole.top) }} />
-      <View testID="tutorial-blocker" style={{ position: 'absolute', left: 0, right: 0, top: bottom, bottom: 0 }} />
-      <View
-        testID="tutorial-blocker"
-        style={{ position: 'absolute', left: 0, top: hole.top, width: Math.max(0, hole.left), height: hole.height }}
-      />
-      <View
-        testID="tutorial-blocker"
-        style={{ position: 'absolute', left: hole.left + hole.width, right: 0, top: hole.top, height: hole.height }}
-      />
-    </>
-  )
+/** 손가락 끝이 닿는 곳 */
+function tipOf({ left, top, width, height }: AnchorRect): { left: number; top: number } {
+  const wide = width > WIDE_TARGET
+  return { left: left + width * (wide ? 0.72 : 0.5), top: top + height * (wide ? 0.55 : 0.6) }
 }
 
 function Finger({ rect, moves }: { rect: AnchorRect; moves: boolean }): React.JSX.Element {
@@ -134,7 +133,7 @@ function Finger({ rect, moves }: { rect: AnchorRect; moves: boolean }): React.JS
       aria-hidden
       pointerEvents="none"
       style={[
-        { position: 'absolute', left: rect.left + rect.width / 2, top: rect.top + rect.height / 2, width: 0, height: 0 },
+        { position: 'absolute', ...tipOf(rect), width: 0, height: 0 },
         moves && GLIDE,
       ]}
     >
@@ -213,9 +212,21 @@ function TypedText({ text, types }: { text: string; types: boolean }): React.JSX
   )
 }
 
-function Bubble(props: { step: TutorialStep; index: number; count: number; flip: boolean; types: boolean }): React.JSX.Element {
+interface BubbleProps {
+  move: TutorialMove
+  /** 단계의 순번과 수. 하나뿐이면 막대를 그리지 않는다 */
+  step: number
+  count: number
+  /** 이 단계에 `다음` 을 누르는 동작이 있나. 같은 단계에서 말풍선의 높이가 바뀌지 않게 자리를 비워 둔다 */
+  hasNext: boolean
+  isLast: boolean
+  flip: boolean
+  types: boolean
+}
+
+function Bubble(props: BubbleProps): React.JSX.Element {
   const { definition } = useThemeAppearance()
-  const { step, index, count } = props
+  const { move, step, count } = props
   return (
     <View
       testID="tutorial-bubble"
@@ -223,26 +234,27 @@ function Bubble(props: { step: TutorialStep; index: number; count: number; flip:
       style={[vars(buildPopoverScopeVariables(definition)), { boxShadow: boxShadowOf(definition.shadowColor, FLOATING_PLATE_SHADOW) }]}
     >
       <PopoverCaret edge={props.flip ? 'right' : 'left'} top={22} />
-      <View className="flex-row items-start justify-between gap-2">
-        <Text className="min-w-0 shrink text-sm font-bold text-text" lineBreakStrategyIOS="hangul-word">
-          {step.title}
-        </Text>
-        <Pressable role="button" onPress={skipTutorial} hitSlop={12} className="shrink-0 pt-0.5">
+      <View className="flex-row items-center justify-between gap-2">
+        <Badge variant="muted">예시 화면</Badge>
+        <Pressable role="button" onPress={skipTutorial} hitSlop={12} className="shrink-0">
           <Text className="text-xs font-semibold text-text-muted">건너뛰기</Text>
         </Pressable>
       </View>
-      <TypedText key={index} text={step.text} types={props.types} />
-      {(count > 1 || step.advance === 'next') && (
+      <Text className="text-sm font-bold text-text" lineBreakStrategyIOS="hangul-word">
+        {move.title}
+      </Text>
+      <TypedText key={move.step} text={move.text} types={props.types} />
+      {(count > 1 || props.hasNext) && (
         <View className="mt-1 min-h-[17px] flex-row items-center gap-3">
           <View className="flex-1 flex-row gap-1" aria-hidden>
             {count > 1 &&
               Array.from({ length: count }, (_, each) => (
-                <View key={each} className={`h-1 flex-1 rounded-full ${each <= index ? 'bg-primary' : 'bg-control-track'}`} />
+                <View key={each} className={`h-1 flex-1 rounded-full ${each <= step ? 'bg-primary' : 'bg-control-track'}`} />
               ))}
           </View>
-          {step.advance === 'next' && (
+          {move.advance === 'look' && (
             <Pressable testID="tutorial-next" role="button" onPress={advanceTutorial} hitSlop={12}>
-              <Text className="text-xs font-semibold text-primary-ink">{index === count - 1 ? '확인' : '다음'}</Text>
+              <Text className="text-xs font-semibold text-primary-ink">{props.isLast ? '확인' : '다음'}</Text>
             </Pressable>
           )}
         </View>
@@ -251,64 +263,120 @@ function Bubble(props: { step: TutorialStep; index: number; count: number; flip:
   )
 }
 
+function hasSheet(scene: DemoScene): boolean {
+  return 'sheet' in scene && scene.sheet !== null && scene.sheet !== false
+}
+
+/** 시트가 이번 동작에서 처음 열리나. 튜토리얼이 시작할 때 이미 열려 있는 시트는 올라오지 않는다 */
+function risesAt({ moves, index }: TutorialRun): boolean {
+  const before = moves[index - 1]?.scene
+  const { scene } = moves[index]!
+  return before !== undefined && before.screen === scene.screen && hasSheet(scene) && !hasSheet(before)
+}
+
+interface Placed {
+  /** 이 위치에 놓인 단계 */
+  step: number
+  place: TutorialPlacement
+  bubbleHeight: number
+}
+
+/** 말풍선과 캐릭터가 그 자리에 있으면 밝힌 곳과 손가락을 가리나 */
+function covers({ place, bubbleHeight }: Placed, hole: AnchorRect): boolean {
+  const { bubble, figure } = place
+  const top = Math.min(bubble.top, figure.top - FIGURE_HEIGHT * FIGURE_SCALE)
+  const bottom = Math.max(bubble.top + bubbleHeight, figure.top)
+  return hole.top < bottom && top < hole.top + hole.height + FINGER_SIZE
+}
+
 export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element {
   const root = useRef<View>(null)
   const bubble = useRef<View>(null)
   const moves = !useReducedMotion()
   const safeTop = useTopSafeAreaPx()
   const safeBottom = useBottomSafeAreaPx()
+  const { definition } = useThemeAppearance()
   const figure = useTutorialFigure()
   const [size, setSize] = useState({ width: 0, height: 0 })
-  const [bubbleHeight, setBubbleHeight] = useState<number | null>(null)
+  const { height } = size
+  // 상태 표시줄이 오른쪽에 서는 화면이 있다. 그 밑에 든 `건너뛰기` 는 보이지도 눌리지도 않는다.
+  const width = size.width - useSafeAreaInsets().right
+  const [placed, setPlaced] = useState<Placed | null>(null)
   const [surface] = useState<TutorialSurface<AnchorRect>>(() => ({
     measure: (anchor) => (root.current === null ? null : measureTutorialAnchor(anchor, root.current)),
     scroll: (anchor, visibleHeight) => scrollToTutorialAnchor(anchor, visibleHeight / 2),
   }))
-  const target = useTutorialTarget(run, surface, { top: safeTop + 8, bottom: size.height - safeBottom - COVERED_BOTTOM })
+  const target = useTutorialTarget(run, surface, { top: safeTop + 8, bottom: height - safeBottom - COVERED_BOTTOM })
 
-  const shownIndex = target?.index
+  const move = target === null ? null : run.moves[target.index]!
+  const hole = target === null ? null : holeOf(target.rect)
+
   // `onLayout` 으로 재면 앞 단계의 높이로 놓인 말풍선이 한 번 보였다가 옮겨 간다.
   useLayoutEffect(() => {
-    bubble.current?.measure((_x, _y, _width, height) => setBubbleHeight(height))
-  }, [shownIndex, size.width])
+    if (target === null) return
+    const { step, advance } = run.moves[target.index]!
+    const lit = holeOf(target.rect)
+    const fingerBelow = advance === 'press' ? tipOf(target.rect).top + FINGER_SIZE - FINGER_TIP.y - (target.rect.top + target.rect.height) : 0
+    bubble.current?.measure((_x, _y, _width, bubbleHeight) =>
+      setPlaced((before) =>
+        // 같은 설명을 읽는 동안은 밝힌 곳을 가릴 때만 옮긴다.
+        before !== null && before.step === step && before.bubbleHeight === bubbleHeight && !covers(before, lit)
+          ? before
+          : {
+              step,
+              bubbleHeight,
+              place: placeTutorial({ width, height, safeTop }, lit, bubbleHeight, FIGURE_HEIGHT * FIGURE_SCALE, Math.max(0, fingerBelow)),
+            },
+      ),
+    )
+  }, [target, run.moves, width, height, safeTop])
 
-  // 단계가 넘어가며 열린 시트가 뒤로 가기를 나중에 등록해 먼저 받는다. 위치를 잴 때마다 다시 등록해 여기서 끊는다.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       skipTutorial()
       return true
     })
     return () => subscription.remove()
-  }, [target])
+  }, [])
 
-  const step = target === null ? null : run.steps[target.index]!
-  const hole = target === null ? null : holeOf(target.rect)
-  const pressing = step?.advance === 'press' && target?.index === run.index
-
-  const scene = () => {
-    if (target === null || step === null || hole === null) return null
-    const fingerBelow = step.advance === 'press' ? FINGER_SIZE - FINGER_TIP.y : 0
-    const place = placeTutorial(
-      { ...size, safeTop },
-      hole,
-      bubbleHeight ?? 0,
-      FIGURE_HEIGHT * FIGURE_SCALE,
-      Math.max(0, fingerBelow - target.rect.height / 2),
-    )
+  const guide = (): React.JSX.Element => {
+    // 처음 가리킬 곳을 찾기 전에는 밝힐 데가 없어 데모 화면을 모두 어둡게 둔다.
+    if (target === null || move === null || hole === null) return <View className="bg-scrim" style={StyleSheet.absoluteFill} />
+    const steps = [...new Set(run.moves.map(({ step }) => step))]
+    // 말풍선을 놓기 전에 높이를 재려면 폭은 맞아야 한다.
+    const place = placed?.place ?? placeTutorial({ width, height, safeTop }, hole, 0, FIGURE_HEIGHT * FIGURE_SCALE)
     return (
       <>
         <Light
           hole={hole}
-          radius={radiusOf(step.anchor, hole)}
+          radius={radiusOf(move.anchor, hole)}
           reach={Math.max(size.width, size.height)}
           index={target.index}
           moves={moves}
         />
-        {figure !== null && <Standing figure={figure} {...place.figure} flip={place.flip} />}
-        <View ref={bubble} style={{ position: 'absolute', ...place.bubble, opacity: bubbleHeight === null ? 0 : 1 }}>
-          <Bubble step={step} index={target.index} count={run.steps.length} flip={place.flip} types={moves} />
+        {move.advance === 'press' && target.index === run.index && (
+          <Pressable
+            testID="tutorial-press"
+            role="button"
+            aria-label="다음"
+            onPress={pressTutorial}
+            hitSlop={8}
+            style={{ position: 'absolute', ...hole }}
+          />
+        )}
+        {figure !== null && placed !== null && <Standing figure={figure} {...place.figure} flip={place.flip} />}
+        <View ref={bubble} style={{ position: 'absolute', ...place.bubble, opacity: placed === null ? 0 : 1 }}>
+          <Bubble
+            move={move}
+            step={steps.indexOf(move.step)}
+            count={steps.length}
+            hasNext={run.moves.some(({ step, advance }) => step === move.step && advance === 'look')}
+            isLast={target.index === run.moves.length - 1}
+            flip={place.flip}
+            types={moves}
+          />
         </View>
-        {step.advance === 'press' && <Finger rect={target.rect} moves={moves} />}
+        {move.advance === 'press' && <Finger rect={target.rect} moves={moves} />}
       </>
     )
   }
@@ -317,14 +385,12 @@ export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element 
     <View
       ref={root}
       testID="tutorial-layer"
-      pointerEvents="box-none"
-      accessibilityViewIsModal={step?.advance === 'next'}
-      style={StyleSheet.absoluteFill}
+      accessibilityViewIsModal
+      style={[StyleSheet.absoluteFill, { backgroundColor: definition.bg }]}
       onLayout={(event) => setSize(event.nativeEvent.layout)}
     >
-      {/* 처음 가리킬 곳을 찾기 전에는 화면에 아무것도 없으므로 막지 않는다. */}
-      {(target !== null || run.index > 0) && <Blockers hole={pressing ? hole : null} />}
-      {scene()}
+      <TutorialDemo scene={run.moves[run.index]!.scene} rises={risesAt(run)} moves={moves} />
+      {guide()}
     </View>
   )
 }

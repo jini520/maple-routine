@@ -16,6 +16,8 @@ export const TutorialScroller = createContext<ScrollerRef | null>(null)
 interface Registered {
   node: View
   scroller: ScrollerRef | null
+  /** 스크롤 뷰의 아래쪽을 덮은 줄의 높이. 그 뒤에 든 부분은 밝히지 않는다 */
+  coveredBottom: number
 }
 
 const registered = new Map<AnchorName, Registered>()
@@ -34,6 +36,12 @@ function measure(node: Pick<View, 'measureInWindow'>): Promise<AnchorRect> {
   })
 }
 
+/** 가리키는 곳의 창 기준 위치. 데모 화면이 그 옆에 메뉴를 띄울 때 쓴다. 등록되지 않았으면 `null` 이다 */
+export async function windowRectOfTutorialAnchor(name: AnchorName): Promise<AnchorRect | null> {
+  const entry = registered.get(name)
+  return entry === undefined ? null : measure(entry.node)
+}
+
 /**
  * 가리키는 곳의 `root` 기준 위치. 등록되지 않았거나 크기가 없으면 `null` 이다.
  *
@@ -45,7 +53,7 @@ export async function measureTutorialAnchor(name: AnchorName, root: View): Promi
   const scroller = entry.scroller?.current?.getNativeScrollRef?.() ?? null
   const [origin, rect, view] = await Promise.all([measure(root), measure(entry.node), scroller === null ? null : measure(scroller)])
   if (!(rect.width > 0 && rect.height > 0)) return null
-  const clip = view !== null && view.height > 0 ? { top: view.top - origin.top, bottom: view.top + view.height - origin.top } : undefined
+  const clip = view !== null && view.height > 0 ? { top: view.top - origin.top, bottom: view.top + view.height - entry.coveredBottom - origin.top } : undefined
   return { ...rect, left: rect.left - origin.left, top: rect.top - origin.top, clip }
 }
 

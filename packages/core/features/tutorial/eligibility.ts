@@ -63,7 +63,10 @@ export async function neededTutorialTopics(page: TutorialPage, now: Date = new D
   const needed: TutorialTopic[] = []
   if (page === 'boss-manage' || page === 'boss-profit') {
     const evidence = await readBossPartyEvidence(resetWeekStartOf(getKstDateKeyDaysAgo(now, EVIDENCE_DAYS_BACK)))
-    if (needsPartySizeGuide(evidence)) needed.push('party-size')
+    if (needsPartySizeGuide(evidence)) {
+      needed.push('party-setting')
+      if (page === 'boss-profit') needed.push('party-size')
+    }
     if (needsDifficultyGuide(evidence)) needed.push('difficulty')
   }
   if ((page === 'boss-profit' || page === 'calculator') && (await needsForecast())) needed.push('forecast')

@@ -18,6 +18,7 @@ import { Text } from '../../../components/atoms'
 import { AmountFigure } from '../../../components/molecules/AmountFigure/AmountFigure'
 import { FeeRow } from '../../../components/organisms/FeeRow/FeeRow'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
+import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { AmountInput, FieldCard } from '../sheet-fields'
 import { type IncomeDraft, type IncomeFormProps } from './form-shared'
 import { useSaveSlot } from './form-slots'
@@ -38,7 +39,7 @@ export function SettleForm(
   },
 ): React.JSX.Element {
   // 보유 개수 · 금액 · 저장할 기록은 웹의 창과 같은 core 훅이 낸다.
-  const form = useSettleForm(props.editing, props)
+  const form = useSettleForm(props.editing ?? props.seed, props)
   const { all, drafts, fee } = form
   const { saving, submit, submitMany, remove } = useSheetSubmit(props)
 
@@ -82,19 +83,21 @@ export function SettleForm(
                 </>
               }
             >
-              <LootLine label="개당 가격" unit="메소">
-                <AmountInput
-                  testID={id('settle-price')}
-                  label="개당 가격"
-                  context={line.name}
-                  icon="meso"
-                  unit="메소"
-                  reading
-                  chips={FRAGMENT_PRICE_QUICK_ADDS}
-                  value={line.priceText}
-                  onChange={(next) => form.type(line.id, 'price', next)}
-                />
-              </LootLine>
+              <TutorialAnchor name="loot-price">
+                <LootLine label="개당 가격" unit="메소">
+                  <AmountInput
+                    testID={id('settle-price')}
+                    label="개당 가격"
+                    context={line.name}
+                    icon="meso"
+                    unit="메소"
+                    reading
+                    chips={FRAGMENT_PRICE_QUICK_ADDS}
+                    value={line.priceText}
+                    onChange={(next) => form.type(line.id, 'price', next)}
+                  />
+                </LootLine>
+              </TutorialAnchor>
               <LootLine label="개수" unit="개">
                 {all ? (
                   // 모든 캐릭터는 보유를 전부 판다. 칠 값이 없어 누르개가 아니다.

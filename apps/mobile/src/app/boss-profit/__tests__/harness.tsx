@@ -86,9 +86,9 @@ export function 컨텍스트값(overrides: Partial<BossProfitContextValue> = {})
     dropsByRowKey: {},
     partyPlans: {},
     characterIssues: {},
+    openedBosses: null,
     setRowParty: jest.fn().mockResolvedValue(undefined),
     setBossDrops: jest.fn().mockResolvedValue(undefined),
-    guideRow: null,
     onRetryPeriod: jest.fn(),
     ...overrides,
   }

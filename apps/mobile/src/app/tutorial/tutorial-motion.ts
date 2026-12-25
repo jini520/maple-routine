@@ -6,7 +6,7 @@ import { cubicBezier, type CSSTransitionProperties } from 'react-native-reanimat
 const PULSE_MS = '1700ms'
 const EASE = cubicBezier(0.4, 0, 0.2, 1)
 
-/** 다음 단계의 위치로 옮겨 가는 밝힌 곳과 손가락 */
+/** 다음 동작의 위치로 옮겨 가는 밝힌 곳과 손가락 */
 export const GLIDE: CSSTransitionProperties = {
   transitionProperty: ['left', 'top', 'width', 'height'],
   transitionDuration: '200ms',
@@ -21,6 +21,13 @@ export const APPEAR = {
   animationDelay: '140ms',
   animationTimingFunction: 'ease-out',
   animationFillMode: 'both',
+} as const
+
+/** 데모 화면이 다른 페이지로 바뀔 때 */
+export const APPEAR_PAGE = {
+  animationName: { from: { opacity: 0.25 }, to: { opacity: 1 } },
+  animationDuration: '200ms',
+  animationTimingFunction: 'ease-out',
 } as const
 
 /** 밝힌 곳 둘레의 빛 */

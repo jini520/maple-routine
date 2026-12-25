@@ -17,6 +17,7 @@ import { TimePopover } from '../../components/organisms/TimePopover/TimePopover'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { MINUTE_STEP, formatClock, weekdayOf } from '@maple-routine/core/features/party-appointments/draft'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { WEEKDAY_LABELS, monthKeyOf, shiftDateKey, shortDateLabel } from '@maple-routine/core/lib/calendar'
 import { AppointmentWeekdayTile } from './AppointmentWeekdayTile'
 
@@ -155,7 +156,7 @@ export function AppointmentTimeBand(props: AppointmentTimeBandProps): React.JSX.
   const endTone: ValueTone = { ...startTone, invalid: props.endInvalid && !startUndecided }
 
   return (
-    <View pointerEvents={disabled ? 'none' : undefined} className={`gap-2 px-4 ${disabled ? 'opacity-40' : ''}`}>
+    <TutorialAnchor name="party-time-band" pointerEvents={disabled ? 'none' : undefined} className={`mx-4 gap-2 ${disabled ? 'opacity-40' : ''}`}>
       {/* 타일이 가로로 늘어나는 \`flex-1\` 이라 세로 줄에 바로 두면 높이가 0 으로 접힌다. */}
       <View className="flex-row">
         {props.onChangeWeekday !== undefined ? (
@@ -263,6 +264,6 @@ export function AppointmentTimeBand(props: AppointmentTimeBandProps): React.JSX.
           onClose={etClose}
         />
       )}
-    </View>
+    </TutorialAnchor>
   )
 }

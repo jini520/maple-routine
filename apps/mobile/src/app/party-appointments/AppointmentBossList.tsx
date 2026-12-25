@@ -17,6 +17,7 @@ import { bossShortNameOf, bossPortraitAssetIdOf } from '@maple-routine/core/lib/
 import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { CharacterGroupHeader } from './CharacterGroupHeader'
 
 export interface AppointmentBossListProps {
@@ -121,15 +122,17 @@ export function AppointmentBossList(props: AppointmentBossListProps): React.JSX.
       ))}
       {!readOnly && (
         // 보스 줄과 같은 크기의 칸. 여기에 줄이 하나 더 들어온다는 뜻이다. 테두리 대신 card-inset 면으로 보스 줄과 가른다.
-        <Pressable
-          role="button"
-          aria-label="보스 추가"
-          onPress={props.onAdd}
-          className="mt-1 h-[46px] flex-row items-center justify-center gap-1.5 rounded-[10px] bg-card-inset"
-        >
-          <PlusIcon className="h-3.5 w-3.5 text-primary-ink" strokeWidth={2.6} aria-hidden />
-          <Text className="text-xs font-semibold text-primary-ink">보스 추가</Text>
-        </Pressable>
+        <TutorialAnchor name="party-boss-add" className="mt-1">
+          <Pressable
+            role="button"
+            aria-label="보스 추가"
+            onPress={props.onAdd}
+            className="h-[46px] flex-row items-center justify-center gap-1.5 rounded-[10px] bg-card-inset"
+          >
+            <PlusIcon className="h-3.5 w-3.5 text-primary-ink" strokeWidth={2.6} aria-hidden />
+            <Text className="text-xs font-semibold text-primary-ink">보스 추가</Text>
+          </Pressable>
+        </TutorialAnchor>
       )}
     </View>
   )

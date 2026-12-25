@@ -28,7 +28,7 @@ describe('SheetActionButton', () => {
   it('시트가 정한 버튼 간격에서 바닥 줄 여백 16 을 뺀 만큼 좌우를 들여쓴다', async () => {
     const view = await 그리기({}, 28)
 
-    expect(flattenStyle(view.getByRole('button', { name: '저장' }).props.style).marginHorizontal).toBe(12)
+    expect(flattenStyle(view.getByRole('button', { name: '저장' }).parent?.props.style).marginHorizontal).toBe(12)
   })
 
   it('못 누르는 버튼은 누름을 넘기지 않는다', async () => {

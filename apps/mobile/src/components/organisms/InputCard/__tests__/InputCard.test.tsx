@@ -399,7 +399,7 @@ describe('InputCard', () => {
       })
 
       const 이전 = flattenStyle(view.getByTestId('input-card-prev').props.style)
-      const 확인 = flattenStyle(view.getByTestId('input-card-confirm').props.style)
+      const 확인 = flattenStyle(view.getByTestId('input-card-confirm').parent?.props.style)
       expect(Number(확인.flexGrow)).toBeGreaterThan(Number(이전.flexGrow))
     })
 

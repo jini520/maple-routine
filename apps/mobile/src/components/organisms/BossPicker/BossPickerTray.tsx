@@ -26,6 +26,7 @@ import { Badge, Text } from '../../atoms'
 import { BossPortrait } from '../../molecules/BossPortrait/BossPortrait'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
+import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { groupBossesByCharacter, moveWithinGroup } from '@maple-routine/core/features/party-appointments/boss-groups'
 import { bossShortNameOf, bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
 import { selectionFeedback } from '@maple-routine/core/native/haptics'
@@ -430,19 +431,21 @@ export function BossPickerTray(props: BossPickerTrayProps): React.JSX.Element {
         </Animated.View>
       )}
       <View className="px-4">
-        <Pressable
-          role="button"
-          aria-label={count === 0 ? props.emptyLabel : props.confirmLabel}
-          disabled={count === 0}
-          onPress={props.onConfirm}
-          className={`h-[52px] items-center justify-center rounded-full ${count === 0 ? 'bg-surface-2' : 'bg-primary'}`}
-        >
-          <Animated.View style={bumpStyle}>
-            <Text className={`text-base font-bold ${count === 0 ? 'text-text-disabled' : 'text-on-primary'}`}>
-              {count === 0 ? props.emptyLabel : props.confirmLabel}
-            </Text>
-          </Animated.View>
-        </Pressable>
+        <TutorialAnchor name="party-boss-confirm">
+          <Pressable
+            role="button"
+            aria-label={count === 0 ? props.emptyLabel : props.confirmLabel}
+            disabled={count === 0}
+            onPress={props.onConfirm}
+            className={`h-[52px] items-center justify-center rounded-full ${count === 0 ? 'bg-surface-2' : 'bg-primary'}`}
+          >
+            <Animated.View style={bumpStyle}>
+              <Text className={`text-base font-bold ${count === 0 ? 'text-text-disabled' : 'text-on-primary'}`}>
+                {count === 0 ? props.emptyLabel : props.confirmLabel}
+              </Text>
+            </Animated.View>
+          </Pressable>
+        </TutorialAnchor>
       </View>
 
       {flight !== null && from !== null && from.id === flight.id && (

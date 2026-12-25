@@ -29,6 +29,9 @@ import {
   type IncomeCategoryKey,
 } from '@maple-routine/core/lib/cashbook/categories'
 import type { HuntInputMode, IncomeRecord } from '@maple-routine/core/storage/income'
+import { useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
+import { useInDemo } from '../../lib/demo-stage'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { CategoryPicker } from './CategoryPicker'
 import { FieldRow, SheetDateField } from './sheet-fields'
 import { EtcForm } from './income/EtcForm'
@@ -39,7 +42,6 @@ import { HuntCalculatorForm } from './income/HuntCalculatorForm'
 import { HuntHandsForm } from './income/HuntHandsForm'
 import { ItemSaleForm } from './income/ItemSaleForm'
 import { HuntManualForm } from './income/HuntManualForm'
-import { useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import { SaveRow, type IncomeDraft, type IncomeFormProps, type SaveSlot, type SheetCharacter } from './income/form-shared'
 import type { HuntFloorLoaders } from '@maple-routine/core/features/cashbook/hunt-fragments'
 
@@ -80,6 +82,8 @@ export interface IncomeSheetProps extends HeldLootLoaders, HuntFloorLoaders {
    * 고칠 기록. 있으면 **수정 모드**다. 머리와 버튼 글자가 갈리고 삭제가 선다.
    */
   editing?: IncomeRecord
+  /** 데모 화면이 적어 두고 여는 새 기록의 분류와 값 */
+  seed?: { category: IncomeCategoryKey; record: IncomeRecord }
   /** 이 분류로 바로 연다. 분류 고르개와 되돌아가는 누르개가 없다. 인벤토리가 사냥 조각을 팔 때 쓴다 */
   startCategory?: IncomeCategoryKey
   /** 사냥 전리품 판매에서 처음에 골라진 칸. 인벤토리가 사냥 코어를 팔 때 쓴다 */
@@ -95,6 +99,7 @@ export interface IncomeSheetProps extends HeldLootLoaders, HuntFloorLoaders {
 }
 
 export function IncomeSheet(props: IncomeSheetProps): React.JSX.Element {
+  const inDemo = useInDemo()
   const editing = props.editing !== undefined
   /**
    * 무엇을 적나. `null` 이면 **아직 안 골랐다**이고 그때 이 시트는 분류 고르개다.
@@ -102,14 +107,15 @@ export function IncomeSheet(props: IncomeSheetProps): React.JSX.Element {
    * 수정으로 열면 기록이 정하므로 고르는 단계를 건너뛴다. 분류를 바꾸면 그 기록은 다른 것이
    * 되고, 무엇이었는지는 제목이 이미 말한다.
    */
-  const [category, setCategory] = useState<IncomeCategoryKey | null>(props.editing?.category ?? props.startCategory ?? null)
+  const [category, setCategory] = useState<IncomeCategoryKey | null>(
+    props.editing?.category ?? props.startCategory ?? props.seed?.category ?? null,
+  )
   /**
    * 어느 날에 적히나. 시트를 연 날로 시작하고 머리에서 바꾼다.
    *
    * 분류별 폼은 `key={category}` 로만 다시 심기므로 날짜를 바꿔도 친 것이 안 사라진다.
    */
   const [dateKey, setDateKey] = useState(props.dateKey)
-  useTutorialPage('hunt-income', { visible: category === 'hunting' && !editing, ready: true })
   /**
    * 사냥을 어느 폼으로 적나. 수정으로 열면 기록이 정하고 안 바뀐다. 모드를 바꾸면 앱이 센
    * 합계가 사람이 친 값으로 둔갑한다.
@@ -146,12 +152,15 @@ export function IncomeSheet(props: IncomeSheetProps): React.JSX.Element {
     onDelete: props.onDelete === undefined ? undefined : () => {},
   })
 
+  useTutorialPage('hunt-income', { visible: !inDemo && category === 'hunting' && !editing, ready: huntMode === 'calculator', layout: 'app' })
+
   const formProps: IncomeFormProps = {
     setSave,
     dateKey,
     characters: props.characters,
     accounts: category !== null && ACCOUNT_INCOME_CATEGORY_KEYS.includes(category) ? props.accounts : [],
     editing: props.editing,
+    seed: props.seed?.record,
     onDelete: props.onDelete,
     onSave: props.onSave,
     onClose: props.onClose,
@@ -215,7 +224,7 @@ export function IncomeSheet(props: IncomeSheetProps): React.JSX.Element {
         />
         ) : (
       // 아래 여백을 안 붙인다. 바닥의 숨돌림은 껍데기가 한 값으로 낸다.
-      <View className="gap-3 px-4">
+      <TutorialAnchor name="inventory-sale-form" className="mx-4 gap-3">
         <IncomeForm
           key={`${category}:${huntMode}`}
           category={category}
@@ -224,7 +233,7 @@ export function IncomeSheet(props: IncomeSheetProps): React.JSX.Element {
           {...props}
           formProps={formProps}
         />
-      </View>
+      </TutorialAnchor>
       )}
     </BottomSheet>
   )

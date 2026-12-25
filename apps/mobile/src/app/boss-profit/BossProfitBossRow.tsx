@@ -34,7 +34,6 @@ import { useBossProfitContext } from './boss-profit-context'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { useBossProfitStore } from '@maple-routine/core/features/boss-profit/store'
-import { useManualCompletionBosses } from '@maple-routine/core/features/manual-completion/query'
 import { isManualCompletionOpen } from '@maple-routine/core/lib/boss/manual-completion'
 import { getCurrentBossProfitPeriod, periodStartDateKey } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
@@ -102,15 +101,13 @@ export function DropIndicator(props: { drops: RecordedDrop[] }): React.JSX.Eleme
 
 export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Element {
   const { row } = props
-  const { setRowParty, setBossDrops, now, partyPlans, characterIssues, guideRow } = useBossProfitContext()
-  const isGuided = guideRow?.key === rowKey(row)
+  const { setRowParty, setBossDrops, now, partyPlans, characterIssues, openedBosses } = useBossProfitContext()
   const [isDropSheetOpen, setIsDropSheetOpen] = useState(false)
   // 행의 `변경` 으로 여는 파티 모달. 인원과 비율을 함께 고친다.
   const [isPartyModalOpen, setIsPartyModalOpen] = useState(false)
   // 직접 완료 시트. `null` 이면 안 열려 있고, 그 밖의 값이 여는 까닭이다.
   const [manualSheet, setManualSheet] = useState<'create' | 'edit' | null>(null)
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false)
-  const openedBosses = useManualCompletionBosses()
   const saveManualCompletion = useBossProfitStore((state) => state.saveManualCompletion)
   const cancelManualCompletion = useBossProfitStore((state) => state.cancelManualCompletion)
   const characterIssue = characterIssues[row.ocid]
@@ -226,11 +223,9 @@ export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Elem
           // 높이를 맡기면 지시자 종류가 바뀔 때마다 행 높이가 흔들린다.
           className="h-6 w-full flex-row items-center gap-1.5"
         >
-          <TutorialAnchor name={isGuided ? 'boss-profit-difficulty' : null}>
-            <Badge variant={row.difficulty}>
-              {DIFFICULTY_NAME[row.difficulty]}
-            </Badge>
-          </TutorialAnchor>
+          <Badge variant={row.difficulty}>
+            {DIFFICULTY_NAME[row.difficulty]}
+          </Badge>
           <Text numberOfLines={1} className="shrink text-sm font-semibold text-text">
             {row.bossName}
           </Text>
@@ -242,7 +237,7 @@ export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Elem
           <ManualCompletionButton label={row.bossName} onPress={() => setManualSheet('create')} />
         ) : (
         <View className="mt-1 flex-row items-center justify-between gap-2">
-          <TutorialAnchor name={isGuided ? 'boss-profit-change' : null}>
+          <TutorialAnchor name="boss-profit-change" of={rowKey(row)}>
             <PartyShareSummary
               label={`${row.characterName} ${row.bossName} ${DIFFICULTY_NAME[row.difficulty]}`}
               partySize={partySize}

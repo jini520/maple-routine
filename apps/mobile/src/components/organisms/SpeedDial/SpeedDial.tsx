@@ -26,7 +26,6 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import type { TutorialAnchor as TutorialAnchorName } from '@maple-routine/core/features/tutorial/steps'
-import { pressTutorial } from '@maple-routine/core/features/tutorial/store'
 
 import { BottomBarOverlay } from '../BottomBar/BottomBarOverlay'
 import { useFabPlacement } from '../../../hooks/useFabPlacement'
@@ -209,10 +208,12 @@ export interface SpeedDialProps {
   beneath?: ReactNode
   /** 튜토리얼이 ＋ 를 가리키는 이름 */
   tutorialAnchor?: TutorialAnchorName
+  /** 펼친 채로 시작한다. 펴지는 움직임은 그대로 나온다 */
+  defaultOpen?: boolean
 }
 
 export function SpeedDial(props: SpeedDialProps): React.JSX.Element {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(props.defaultOpen ?? false)
   const [labelWidths, setLabelWidths] = useState<Readonly<Record<string, number>>>({})
   const reduceMotion = useReducedMotion()
   const { definition } = useThemeAppearance()
@@ -235,15 +236,9 @@ export function SpeedDial(props: SpeedDialProps): React.JSX.Element {
     setLabelWidths((current) => (current[key] === measured ? current : { ...current, [key]: measured }))
   }
 
-  function select(action: SpeedDialAction): void {
+  function select(onSelect: () => void): void {
     setIsOpen(false)
-    action.onSelect()
-    if (action.tutorialAnchor !== undefined) pressTutorial(action.tutorialAnchor)
-  }
-
-  function pressFab(): void {
-    const guided = props.tutorialAnchor !== undefined && pressTutorial(props.tutorialAnchor)
-    setIsOpen((open) => guided || !open)
+    onSelect()
   }
 
   return (
@@ -283,7 +278,7 @@ export function SpeedDial(props: SpeedDialProps): React.JSX.Element {
               reduceMotion={reduceMotion}
               definition={definition}
               onMeasure={measure}
-              onPress={() => select(action)}
+              onPress={() => select(action.onSelect)}
             />
           </TutorialAnchor>
         ))}
@@ -292,7 +287,7 @@ export function SpeedDial(props: SpeedDialProps): React.JSX.Element {
             elevationTestID="speed-dial-fab-elevation"
             // 이름이 상태를 든다. 그림은 하나이고 각도만 다르므로 스크린리더에는 안 들린다.
             label={isOpen ? OPEN_FAB_LABEL : props.label}
-            onPress={pressFab}
+            onPress={() => setIsOpen((open) => !open)}
           >
             <AnimatedBox style={fabStyle}>
               <PlusIcon className="h-6 w-6 text-on-primary" strokeWidth={2.2} aria-hidden />

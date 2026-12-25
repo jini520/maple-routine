@@ -10,6 +10,7 @@ import type { ReactNode } from 'react'
 import { Portal, PortalHost } from '@gorhom/portal'
 
 import { useScreenFocused } from '../../../hooks/useScreenFocused'
+import { useInDemo } from '../../../lib/demo-stage'
 
 /** 포털 호스트 이름. 시트의 루트 호스트와 달라야 둘이 안 섞인다. */
 const BOTTOM_BAR_OVERLAY_HOST = 'bottom-bar-overlay'
@@ -42,8 +43,10 @@ export function BottomBarOverlayHost(): React.JSX.Element {
  */
 export function BottomBarOverlay(props: { children: ReactNode }): React.JSX.Element | null {
   const focused = useScreenFocused()
+  const inDemo = useInDemo()
 
   if (!focused) return null
 
-  return <Portal hostName={BOTTOM_BAR_OVERLAY_HOST}>{props.children}</Portal>
+  // 데모 화면은 자기 `PortalProvider` 를 갖고, 그 기본 호스트가 데모의 하단바 뒤에 선다.
+  return <Portal hostName={inDemo ? undefined : BOTTOM_BAR_OVERLAY_HOST}>{props.children}</Portal>
 }

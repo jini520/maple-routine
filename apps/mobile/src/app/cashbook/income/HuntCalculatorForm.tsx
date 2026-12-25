@@ -250,7 +250,7 @@ export function HuntCalculatorForm(
 ): React.JSX.Element {
   const editing = props.editing !== undefined
   // 값 · 계산 · 저장할 기록은 웹의 창과 같은 core 훅이 낸다. 이 파일은 카드를 열고 줄을 그린다.
-  const form = useHuntCalculatorForm(props.editing, {
+  const form = useHuntCalculatorForm(props.editing ?? props.seed, {
     dateKey: props.dateKey,
     characters: props.characters,
     lastHunts: props.lastHunts,

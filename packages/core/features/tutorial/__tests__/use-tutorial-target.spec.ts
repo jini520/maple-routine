@@ -3,13 +3,14 @@
  */
 import { act, renderHook } from '@testing-library/react-native'
 
+import { cashbook } from '../demo/scenes'
 import type { TutorialRun } from '../store'
 import { useTutorialTarget, type TutorialRect } from '../use-tutorial-target'
 
 const RUN: TutorialRun = {
   page: 'hunt-income',
   topics: ['loot'],
-  steps: [{ number: 1, anchor: 'hunt-fragment-price', title: '', text: '', advance: 'next' }],
+  moves: [{ step: 1, action: 1, title: '', text: '', anchor: 'hunt-fragment', advance: 'look', scene: cashbook() }],
   index: 0,
 }
 const SCREEN = { top: 8, bottom: 700 }
@@ -61,6 +62,12 @@ describe('useTutorialTarget', () => {
     const { rect, scroll } = await targetOf(at(600, { top: 100, bottom: 620 }), at(340, { top: 100, bottom: 620 }))
     expect(scroll).toHaveBeenCalledTimes(1)
     expect(rect?.top).toBe(340)
+  })
+
+  it('스크롤 영역보다 길면 보이는 부분만 낸다', async () => {
+    const { rect, scroll } = await targetOf({ ...at(300, { top: 100, bottom: 620 }), height: 900 })
+    expect(scroll).not.toHaveBeenCalled()
+    expect(rect).toMatchObject({ top: 300, height: 320 })
   })
 
   it('굴려도 다 보이지 않으면 거듭 굴리지 않고 그 위치를 낸다', async () => {

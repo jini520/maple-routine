@@ -23,9 +23,8 @@ import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { useBossProfitCalculatorStore, type CalculatorSaveMode } from '@maple-routine/core/features/boss-profit-calculator/store'
-import { useCalculatorBoard } from '@maple-routine/core/features/boss-profit-calculator/use-calculator-board'
+import { useCalculatorBoard, type CalculatorBoard } from '@maple-routine/core/features/boss-profit-calculator/use-calculator-board'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
-import { pressTutorial, skipTutorial } from '@maple-routine/core/features/tutorial/store'
 import type { PopoverAnchorRect } from '../../hooks/useAnchoredPopover'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { bossPayoutMeso } from '@maple-routine/core/lib/boss/boss-profit-calculator'
@@ -40,10 +39,9 @@ import {
 } from '@maple-routine/core/lib/boss/bosses'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { useBottomSafeAreaPx } from '../../lib/safe-area'
-import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { boxShadowOf, type ShadowLayer } from '@maple-routine/core/lib/shadow'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { useThemeAppearance } from '../../theme/context'
-import { TutorialHost } from '../tutorial/TutorialHost'
 import { useScreenTutorial } from '../tutorial/use-screen-tutorial'
 import { BossRow } from './boss-profit-calculator/BossRow'
 import { CalculatorBossPickerSheet } from './boss-profit-calculator/CalculatorBossPickerSheet'
@@ -54,36 +52,17 @@ import { BOSS_PROFIT_CALCULATOR_TOOL_NAME } from './tool-names'
 const BAR_SHADOW: ShadowLayer = { opacity: 0.23, radius: 12, y: -10 }
 
 export function BossProfitCalculatorScreen(): React.JSX.Element {
-  const faq = useFaqSheet('utility-boss-profit-calculator')
   const navigation = useScreenNavigation()
-  const { definition } = useThemeAppearance()
-  const bottomSafeAreaPx = useBottomSafeAreaPx()
   const board = useCalculatorBoard()
-  const { now, characters, selected, select, autoFeeOf, autoFeePercentOf, selectedBosses, selectedTotal, countedBosses } = board
+  const { now, selected, autoFeeOf, autoFeePercentOf, selectedBosses } = board
   const calculator = useBossProfitCalculatorStore()
-  const [barHeight, setBarHeight] = useState(0)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [partyBossKey, setPartyBossKey] = useState<string | null>(null)
   const [askingSave, setAskingSave] = useState(false)
-  const menuRef = useRef<View>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuAnchor, setMenuAnchor] = useState<PopoverAnchorRect | null>(null)
 
-  useScreenTutorial('calculator', {
-    // 가져오기는 고른 캐릭터의 보스를 통째로 바꾼다. 이미 적어 둔 것이 있으면 시작하지 않는다.
-    ready: board.loaded && selected !== null && selectedBosses.length === 0,
-    omit: characters.length > 1 ? [] : ['calculator-characters'],
-  })
-
   const partyBoss = selectedBosses.find((boss) => boss.bossKey === partyBossKey) ?? null
-
-  const railEntries: CharacterRailEntry[] = characters.map((character) => ({
-    ocid: character.ocid,
-    characterName: character.characterName,
-    level: character.level ?? null,
-    imageUrl: character.imageUrl ?? null,
-    rings: [],
-  }))
 
   async function save(how: CalculatorSaveMode): Promise<void> {
     setAskingSave(false)
@@ -95,156 +74,29 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
     }
   }
 
+  useScreenTutorial('calculator', { ready: board.loaded && selected !== null })
+
   const selectedName = selected === null ? '' : selected.characterName
 
   return (
-    <View className="flex-1">
-      <ScreenScroll
-        hasTabBar={false}
-        header={
-          <PageHeader>
-            <PageHeaderTitleRow
-              className="gap-2"
-              trailing={
-                <Pressable
-                  role="button"
-                  aria-label="계산 기록"
-                  onPress={() => navigation.navigate('UtilityBossProfitCalculatorRecords')}
-                  className="h-10 w-10 items-center justify-center"
-                >
-                  <HistoryIcon className="h-[19px] w-[19px] text-text" strokeWidth={2} aria-hidden />
-                </Pressable>
-              }
-            >
-              <BackButton onPress={() => navigation.goBack()} />
-              <View className="flex-row items-center">
-                <Text className="text-lg font-bold text-text">{BOSS_PROFIT_CALCULATOR_TOOL_NAME}</Text>
-                <FaqButton sheet={faq} />
-              </View>
-            </PageHeaderTitleRow>
-          </PageHeader>
-        }
-      >
-        <View testID="screen-UtilityBossProfitCalculator" style={{ paddingBottom: barHeight }}>
-          {!board.loaded ? (
-            <View className="px-4 pb-4">
-              <LoadingState size="page" message="불러오고 있어요" />
-            </View>
-          ) : selected === null ? (
-            <View className="px-4 pb-4">
-              <Text className="text-sm text-text-muted">
-                캐릭터를 먼저 선택해주세요. 설정의 ‘캐릭터 관리’에서 추가할 수 있어요.
-              </Text>
-            </View>
-          ) : (
-            <>
-              <TotalCard
-                characters={board.characterTotals}
-                bossCount={board.bossCount}
-                selectedOcid={selected.ocid}
-              />
-              <View className="pb-4 pt-3.5">
-                <TutorialAnchor name="calculator-characters">
-                  <CharacterRail
-                    entries={railEntries}
-                    selectedOcid={selected.ocid}
-                    onSelect={(ocid) => void select(ocid)}
-                  />
-                </TutorialAnchor>
-              </View>
-
-              <Card testID="calculator-boss-card" className="mx-4 pb-1.5">
-                {/* 보스가 있든 없든 같은 머리로 시작한다. 빈 상태와 보스가 있는 상태가 같은 카드라 화면이 덜 바뀐다. */}
-                <View className="flex-row items-center gap-2 pb-2.5 pl-4 pr-3 pt-3.5">
-                  <View className="flex-1 flex-row">
-                    {selectedBosses.length === 0 ? (
-                      <Text className="text-xs text-text-muted">이 캐릭터가 잡을 보스를 선택하세요</Text>
-                    ) : (
-                      <Badge testID="calculator-boss-count" variant="primary" style={TABULAR_NUMS}>
-                        {`${countedBosses} / ${WEEKLY_BOSS_CLEAR_LIMIT}`}
-                      </Badge>
-                    )}
-                  </View>
-                  <Pressable
-                    role="button"
-                    aria-label="보스 선택"
-                    onPress={() => setPickerOpen(true)}
-                    className="h-7 justify-center rounded-full bg-primary-tint px-[11px]"
-                  >
-                    <Text className="text-xs font-semibold text-primary-ink">보스 선택</Text>
-                  </Pressable>
-                  <TutorialAnchor name="calculator-menu">
-                    <Pressable
-                      ref={menuRef}
-                      role="button"
-                      aria-label="더 보기"
-                      onPress={() => {
-                        setMenuOpen(true)
-                        menuRef.current?.measureInWindow((left, top, width, height) => setMenuAnchor({ left, top, width, height }))
-                        pressTutorial('calculator-menu')
-                      }}
-                      className="h-7 w-7 items-center justify-center rounded-full bg-bg"
-                    >
-                      <EllipsisIcon className="h-3.5 w-3.5 text-text-muted" strokeWidth={2.5} aria-hidden />
-                    </Pressable>
-                  </TutorialAnchor>
-                </View>
-                {selectedBosses.map((boss) => (
-                  <BossRow
-                    key={boss.bossKey}
-                    boss={boss}
-                    payoutMeso={bossPayoutMeso(boss, now, autoFeePercentOf(selected.ocid))}
-                    onChangeDifficulty={(difficulty) =>
-                      calculator.updateBoss(selected.ocid, boss.bossKey, {
-                        difficulty,
-                        // 난이도마다 최대 인원이 다르다. 넘는 인원은 그 난이도의 최대로 내린다.
-                        partySize: Math.min(boss.partySize, getMaxPartySize(boss.bossKey, difficulty)),
-                      })
-                    }
-                    onChangePartySize={(partySize) => calculator.updateBoss(selected.ocid, boss.bossKey, { partySize })}
-                    onOpenParty={() => setPartyBossKey(boss.bossKey)}
-                  />
-                ))}
-              </Card>
-            </>
-          )}
-        </View>
-      </ScreenScroll>
-
-      {/* 스크롤 뷰의 형제이자 절대 배치라 굴러가지 않는다. 잰 높이만큼 내용 아래를 비운다. */}
-      {board.loaded && selected !== null && (
-        <View
-          testID="calculator-save-bar"
-          className="absolute inset-x-0 bottom-0 gap-2.5 bg-bg px-4 pt-3"
-          style={{ paddingBottom: bottomSafeAreaPx + 12, boxShadow: boxShadowOf(definition.shadowColor, BAR_SHADOW) }}
-          onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)}
-        >
-          {/* 어느 캐릭터의 카드를 보고 있든 그 캐릭터의 합이 늘 같은 자리에 보인다. */}
-          <View className="flex-row items-center gap-2 px-1 py-2">
-            <CharacterAvatar overFrame imageUrl={selected.imageUrl ?? null} name={selectedName} size={28} className="bg-surface-2" mirrored />
-            <Text className="text-sm font-semibold text-text">{selectedName} 주간 수입</Text>
-            <Text
-              testID="calculator-character-total"
-              className={`ml-auto text-lg font-bold ${selectedTotal === 0 ? 'text-text-disabled' : 'text-text'}`}
-              style={TABULAR_NUMS}
-            >
-              {formatMesoUnits(selectedTotal)}
-            </Text>
-          </View>
-          <Pressable
-            role="button"
-            aria-label="결과 저장"
-            onPress={() => {
-              // 연 기록이 없으면 묻지 않는다. 덮을 것이 없다.
-              if (calculator.openedId === null) void save('new')
-              else setAskingSave(true)
-            }}
-            className="h-[52px] items-center justify-center rounded-full bg-primary"
-          >
-            <Text className="text-base font-bold text-on-primary">결과 저장</Text>
-          </Pressable>
-        </View>
-      )}
+    <>
+      <BossProfitCalculatorView
+        board={board}
+        onBack={() => navigation.goBack()}
+        onOpenRecords={() => navigation.navigate('UtilityBossProfitCalculatorRecords')}
+        onOpenPicker={() => setPickerOpen(true)}
+        onOpenMenu={(anchor) => {
+          setMenuOpen(true)
+          setMenuAnchor(anchor)
+        }}
+        onChangeBoss={calculator.updateBoss}
+        onOpenParty={setPartyBossKey}
+        onSave={() => {
+          // 연 기록이 없으면 묻지 않는다. 덮을 것이 없다.
+          if (calculator.openedId === null) void save('new')
+          else setAskingSave(true)
+        }}
+      />
 
       {pickerOpen && selected !== null && (
         <CalculatorBossPickerSheet
@@ -302,52 +154,17 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
       )}
 
       {menuOpen && selected !== null && (
-        <AnchoredPopover
-          testID="calculator-boss-menu"
-          ariaLabel="보스 카드 메뉴"
-          closeLabel="메뉴 닫기"
+        <CalculatorMenu
           anchor={menuAnchor}
+          // 지울 보스가 없으면 초기화를 두지 않는다.
+          clearable={selectedBosses.length > 0}
+          onImport={() => calculator.importFromBossManage(selected.ocid, new Date(), autoFeePercentOf(selected.ocid))}
+          onClear={() => calculator.clearCharacter(selected.ocid)}
           onClose={() => {
-            // 안드로이드는 이 창이 뒤로 가기를 받아서 튜토리얼에 가지 않는다.
-            skipTutorial()
             setMenuOpen(false)
             setMenuAnchor(null)
           }}
-          width={184}
-          className="p-1.5"
-          overlay={<TutorialHost />}
-        >
-          <TutorialAnchor name="calculator-import">
-            <Pressable
-              role="menuitem"
-              aria-label="스케줄러 데이터 가져오기"
-              onPress={() => {
-                calculator.importFromBossManage(selected.ocid, new Date(), autoFeePercentOf(selected.ocid))
-                setMenuOpen(false)
-                setMenuAnchor(null)
-                pressTutorial('calculator-import')
-              }}
-              className="h-10 justify-center rounded-[10px] px-3 active:bg-bg"
-            >
-              <Text className="text-xs font-semibold text-text">스케줄러 데이터 가져오기</Text>
-            </Pressable>
-          </TutorialAnchor>
-          {/* 지울 보스가 없으면 초기화를 두지 않는다. */}
-          {selectedBosses.length > 0 && (
-            <Pressable
-              role="menuitem"
-              aria-label="초기화"
-              onPress={() => {
-                calculator.clearCharacter(selected.ocid)
-                setMenuOpen(false)
-                setMenuAnchor(null)
-              }}
-              className="h-10 justify-center rounded-[10px] px-3 active:bg-bg"
-            >
-              <Text className="text-xs font-semibold text-error-ink">초기화</Text>
-            </Pressable>
-          )}
-        </AnchoredPopover>
+        />
       )}
 
       {askingSave && (
@@ -362,6 +179,234 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
           onClose={() => setAskingSave(false)}
         />
       )}
+    </>
+  )
+}
+
+export interface BossProfitCalculatorViewProps {
+  board: CalculatorBoard
+  onBack: () => void
+  onOpenRecords: () => void
+  onOpenPicker: () => void
+  /** 보스 카드의 `⋯` 를 누름. 재기 전에 `null` 로 한 번, 잰 뒤에 그 위치로 한 번 부른다 */
+  onOpenMenu: (anchor: PopoverAnchorRect | null) => void
+  onChangeBoss: ReturnType<typeof useBossProfitCalculatorStore.getState>['updateBoss']
+  onOpenParty: (bossKey: string) => void
+  onSave: () => void
+}
+
+/** 값을 받아 그리기만 하는 계산기 화면. 실제 화면과 튜토리얼의 데모 화면이 함께 쓴다 */
+export function BossProfitCalculatorView(props: BossProfitCalculatorViewProps): React.JSX.Element {
+  const faq = useFaqSheet('utility-boss-profit-calculator')
+  const { definition } = useThemeAppearance()
+  const bottomSafeAreaPx = useBottomSafeAreaPx()
+  const { board } = props
+  const { now, characters, selected, select, autoFeePercentOf, selectedBosses, selectedTotal, countedBosses } = board
+  const [barHeight, setBarHeight] = useState(0)
+  const menuRef = useRef<View>(null)
+  const selectedName = selected === null ? '' : selected.characterName
+
+  const railEntries: CharacterRailEntry[] = characters.map((character) => ({
+    ocid: character.ocid,
+    characterName: character.characterName,
+    level: character.level ?? null,
+    imageUrl: character.imageUrl ?? null,
+    rings: [],
+  }))
+
+  return (
+    <View className="flex-1">
+      <ScreenScroll
+        hasTabBar={false}
+        header={
+          <PageHeader>
+            <PageHeaderTitleRow
+              className="gap-2"
+              trailing={
+                <Pressable
+                  role="button"
+                  aria-label="계산 기록"
+                  onPress={props.onOpenRecords}
+                  className="h-10 w-10 items-center justify-center"
+                >
+                  <HistoryIcon className="h-[19px] w-[19px] text-text" strokeWidth={2} aria-hidden />
+                </Pressable>
+              }
+            >
+              <BackButton onPress={props.onBack} />
+              <View className="flex-row items-center">
+                <Text className="text-lg font-bold text-text">{BOSS_PROFIT_CALCULATOR_TOOL_NAME}</Text>
+                <FaqButton sheet={faq} />
+              </View>
+            </PageHeaderTitleRow>
+          </PageHeader>
+        }
+      >
+        <View testID="screen-UtilityBossProfitCalculator" style={{ paddingBottom: barHeight }}>
+          {!board.loaded ? (
+            <View className="px-4 pb-4">
+              <LoadingState size="page" message="불러오고 있어요" />
+            </View>
+          ) : selected === null ? (
+            <View className="px-4 pb-4">
+              <Text className="text-sm text-text-muted">
+                캐릭터를 먼저 선택해주세요. 설정의 ‘캐릭터 관리’에서 추가할 수 있어요.
+              </Text>
+            </View>
+          ) : (
+            <>
+              <TutorialAnchor name="calculator-total" className="mx-4">
+                <TotalCard
+                  characters={board.characterTotals}
+                  bossCount={board.bossCount}
+                  selectedOcid={selected.ocid}
+                />
+              </TutorialAnchor>
+              <View className="pb-4 pt-3.5">
+                <CharacterRail
+                  entries={railEntries}
+                  selectedOcid={selected.ocid}
+                  onSelect={(ocid) => void select(ocid)}
+                />
+              </View>
+
+              <TutorialAnchor name="calculator-bosses" coveredBottom={barHeight} className="mx-4">
+                <Card testID="calculator-boss-card" className="pb-1.5">
+                  {/* 보스가 있든 없든 같은 머리로 시작한다. 빈 상태와 보스가 있는 상태가 같은 카드라 화면이 덜 바뀐다. */}
+                  <View className="flex-row items-center gap-2 pb-2.5 pl-4 pr-3 pt-3.5">
+                    <View className="flex-1 flex-row">
+                      {selectedBosses.length === 0 ? (
+                        <Text className="text-xs text-text-muted">이 캐릭터가 잡을 보스를 선택하세요</Text>
+                      ) : (
+                        <Badge testID="calculator-boss-count" variant="primary" style={TABULAR_NUMS}>
+                          {`${countedBosses} / ${WEEKLY_BOSS_CLEAR_LIMIT}`}
+                        </Badge>
+                      )}
+                    </View>
+                    <Pressable
+                      role="button"
+                      aria-label="보스 선택"
+                      onPress={props.onOpenPicker}
+                      className="h-7 justify-center rounded-full bg-primary-tint px-[11px]"
+                    >
+                      <Text className="text-xs font-semibold text-primary-ink">보스 선택</Text>
+                    </Pressable>
+                    <TutorialAnchor name="calculator-menu">
+                      <Pressable
+                        ref={menuRef}
+                        role="button"
+                        aria-label="더 보기"
+                        onPress={() => {
+                          props.onOpenMenu(null)
+                          menuRef.current?.measureInWindow((left, top, width, height) => props.onOpenMenu({ left, top, width, height }))
+                        }}
+                        className="h-7 w-7 items-center justify-center rounded-full bg-bg"
+                      >
+                        <EllipsisIcon className="h-3.5 w-3.5 text-text-muted" strokeWidth={2.5} aria-hidden />
+                      </Pressable>
+                    </TutorialAnchor>
+                  </View>
+                  {selectedBosses.map((boss) => (
+                    <BossRow
+                      key={boss.bossKey}
+                      boss={boss}
+                      payoutMeso={bossPayoutMeso(boss, now, autoFeePercentOf(selected.ocid))}
+                      onChangeDifficulty={(difficulty) =>
+                        props.onChangeBoss(selected.ocid, boss.bossKey, {
+                          difficulty,
+                          // 난이도마다 최대 인원이 다르다. 넘는 인원은 그 난이도의 최대로 내린다.
+                          partySize: Math.min(boss.partySize, getMaxPartySize(boss.bossKey, difficulty)),
+                        })
+                      }
+                      onChangePartySize={(partySize) => props.onChangeBoss(selected.ocid, boss.bossKey, { partySize })}
+                      onOpenParty={() => props.onOpenParty(boss.bossKey)}
+                    />
+                  ))}
+                </Card>
+              </TutorialAnchor>
+            </>
+          )}
+        </View>
+      </ScreenScroll>
+
+      {/* 스크롤 뷰의 형제이자 절대 배치라 굴러가지 않는다. 잰 높이만큼 내용 아래를 비운다. */}
+      {board.loaded && selected !== null && (
+        <View
+          testID="calculator-save-bar"
+          className="absolute inset-x-0 bottom-0 gap-2.5 bg-bg px-4 pt-3"
+          style={{ paddingBottom: bottomSafeAreaPx + 12, boxShadow: boxShadowOf(definition.shadowColor, BAR_SHADOW) }}
+          onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)}
+        >
+          {/* 어느 캐릭터의 카드를 보고 있든 그 캐릭터의 합이 늘 같은 자리에 보인다. */}
+          <View className="flex-row items-center gap-2 px-1 py-2">
+            <CharacterAvatar overFrame imageUrl={selected.imageUrl ?? null} name={selectedName} size={28} className="bg-surface-2" mirrored />
+            <Text className="text-sm font-semibold text-text">{selectedName} 주간 수입</Text>
+            <Text
+              testID="calculator-character-total"
+              className={`ml-auto text-lg font-bold ${selectedTotal === 0 ? 'text-text-disabled' : 'text-text'}`}
+              style={TABULAR_NUMS}
+            >
+              {formatMesoUnits(selectedTotal)}
+            </Text>
+          </View>
+          <Pressable
+            role="button"
+            aria-label="결과 저장"
+            onPress={props.onSave}
+            className="h-[52px] items-center justify-center rounded-full bg-primary"
+          >
+            <Text className="text-base font-bold text-on-primary">결과 저장</Text>
+          </Pressable>
+        </View>
+      )}
     </View>
+  )
+}
+
+/** 보스 카드의 `⋯` 가 여는 메뉴 */
+export function CalculatorMenu(props: {
+  anchor: PopoverAnchorRect | null
+  clearable: boolean
+  onImport: () => void
+  onClear: () => void
+  onClose: () => void
+}): React.JSX.Element {
+  return (
+    <AnchoredPopover
+      testID="calculator-boss-menu"
+      ariaLabel="보스 카드 메뉴"
+      closeLabel="메뉴 닫기"
+      anchor={props.anchor}
+      onClose={props.onClose}
+      width={184}
+      className="p-1.5"
+    >
+      <TutorialAnchor name="calculator-import">
+        <Pressable
+          role="menuitem"
+          aria-label="스케줄러 데이터 가져오기"
+          onPress={() => {
+            props.onImport()
+            props.onClose()
+          }}
+          className="h-10 justify-center rounded-[10px] px-3 active:bg-bg"
+        >
+          <Text className="text-xs font-semibold text-text">스케줄러 데이터 가져오기</Text>
+        </Pressable>
+      </TutorialAnchor>
+      {props.clearable && (
+        <Pressable
+          role="menuitem"
+          aria-label="초기화"
+          onPress={() => {
+            props.onClear()
+            props.onClose()
+          }}
+          className="h-10 justify-center rounded-[10px] px-3 active:bg-bg"
+        >
+          <Text className="text-xs font-semibold text-error-ink">초기화</Text>
+        </Pressable>
+      )}
+    </AnchoredPopover>
   )
 }

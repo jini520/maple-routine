@@ -15,7 +15,7 @@ export type UsageActionName =
   | `device-conversion-failed:${number}`
   | 'device-conversion-failed:preferences'
   | `guide-${'shown' | 'done'}:${TutorialPage}`
-  | `guide-${'skip' | 'lost'}:${TutorialPage}:${number}`
+  | `guide-${'skip' | 'lost'}:${TutorialPage}:${number}-${number}`
 
 /** 사건 하나를 쌓는 함수. 저장소가 열리지 않으면 그 사건을 버린다. */
 export async function appendQuietly(event: UsageEvent): Promise<void> {

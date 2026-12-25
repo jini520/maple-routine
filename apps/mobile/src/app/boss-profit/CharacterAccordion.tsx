@@ -27,7 +27,6 @@ import { CharacterIssueAmount, CharacterIssueBadge, CharacterIssuePopover } from
 import type { CharacterIssue } from '@maple-routine/core/features/boss-profit/character-issue-text'
 import { monthlyCrystalMesoOf, type CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
 import { characterCardFacts } from '@maple-routine/core/features/boss-profit/profit-view'
-import { pressTutorial } from '@maple-routine/core/features/tutorial/store'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { ItemRevenuePopover } from './ItemRevenuePopover'
@@ -106,9 +105,11 @@ export function CharacterAccordion(props: {
    * 안 주면 그 버튼이 안 선다. 화면이 주는지는 `BossProfitScreen` 테스트가 지킨다.
    */
   onOpenCharacterManage?: () => void
+  /** 펼친 채로 시작한다 */
+  defaultExpanded?: boolean
 }): React.JSX.Element {
-  const { tab, loadedTab, loadedPeriodKey, dropsByRowKey, guideRow } = useBossProfitContext()
-  const [isOpenedByUser, setIsOpenedByUser] = useState(false)
+  const { tab, loadedTab, loadedPeriodKey, dropsByRowKey } = useBossProfitContext()
+  const [isOpenedByUser, setIsOpenedByUser] = useState(props.defaultExpanded ?? false)
   // 배지 글자는 원인만 말해서, 누르면 처방을 적은 설명 팝오버를 연다. 누른 배지를 재서 꼬리를 댄다.
   const {
     ref: issueAnchorRef,
@@ -140,7 +141,6 @@ export function CharacterAccordion(props: {
    * 금액이 0 으로 떨어지면 본문이 닫히고, 값이 다시 생기면 열어 둔 그대로 돌아온다.
    */
   const isExpanded = isOpenedByUser && !cannotStateAmount
-  const isGuided = guideRow?.ocid === group.ocid
   const holoMotion = useHoloMotion(hasValuable)
   const themeMode = useThemeMode()
 
@@ -189,7 +189,7 @@ export function CharacterAccordion(props: {
           펼치면 본문 바탕까지 덮는다. */}
       <View testID="character-card-shell" className="rounded-[14px] bg-surface">
         {hasValuable && <HologramSheen variant="card" motion={holoMotion} testID="character-card-sheen" />}
-        <TutorialAnchor name={isGuided ? 'boss-profit-card' : null}>
+        <TutorialAnchor name="boss-profit-card" of={group.ocid}>
           <CardHeader
             expandable={!cannotStateAmount}
             isExpanded={isExpanded}
@@ -197,8 +197,7 @@ export function CharacterAccordion(props: {
             onPress={() => {
               // 카드를 여닫으면 설명 팝오버를 닫는다. 펼침이 레이아웃을 바꿔 열기 직전에 잰 위치가 낡은 값이 된다.
               closeIssue()
-              const guided = isGuided && pressTutorial('boss-profit-card')
-              setIsOpenedByUser((expanded) => guided || !expanded)
+              setIsOpenedByUser((expanded) => !expanded)
             }}
             className="w-full flex-row items-center gap-3 px-4 py-3"
           >

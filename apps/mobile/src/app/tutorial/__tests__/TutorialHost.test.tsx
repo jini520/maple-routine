@@ -1,19 +1,15 @@
-// 튜토리얼 층이 화면의 누름을 언제 막고 언제 비우는지, 다른 창이 섰을 때 비키는지, 캐릭터와 말풍선이 가만히 서는지를 본다.
+// 튜토리얼 층이 무엇을 눌러야 넘어가는지, 다른 창이 섰을 때 비키는지, 캐릭터와 말풍선이 읽는 동안 가만히 서는지를 본다.
 import { act, fireEvent } from '@testing-library/react-native'
 import { BackHandler } from 'react-native'
 
 import { neededTutorialTopics } from '@maple-routine/core/features/tutorial/eligibility'
-import {
-  __resetTutorialForTest,
-  enterTutorial,
-  holdTutorial,
-  pressTutorial,
-  useTutorialStore,
-} from '@maple-routine/core/features/tutorial/store'
+import type { AnchorRect } from '@maple-routine/core/features/tutorial/placement'
+import type { TutorialAnchor } from '@maple-routine/core/features/tutorial/steps'
+import { __resetTutorialForTest, enterTutorial, holdTutorial, useTutorialStore } from '@maple-routine/core/features/tutorial/store'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
 
-import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
+import { flattenStyle, renderOverlay, 테스트_안전영역 } from '../../../components/__tests__/render-atom'
 import { measureTutorialAnchor } from '../../../lib/tutorial-anchor-registry'
 import { TutorialHost } from '../TutorialHost'
 
@@ -31,10 +27,14 @@ jest.mock('../../../lib/tutorial-anchor-registry', () => ({
   measureTutorialAnchor: jest.fn(),
   scrollToTutorialAnchor: jest.fn(() => false),
 }))
+const mockDemo = jest.fn<null, [{ scene: { screen: string }; rises: boolean }]>(() => null)
+jest.mock('../demo/TutorialDemo', () => ({ TutorialDemo: (props: never) => mockDemo(props) }))
+
+const { default: nativeMethods } = jest.requireActual<{ default: { measure: jest.Mock } }>('@react-native/jest-preset/jest/MockNativeMethods')
 
 const SCREEN = { width: 390, height: 844 }
-const BUTTON = { left: 300, top: 400, width: 60, height: 40 }
-const CENTER = { x: 330, y: 420 }
+const BUBBLE_HEIGHT = 130
+const BUTTON: AnchorRect = { left: 300, top: 400, width: 60, height: 40 }
 
 type View = Awaited<ReturnType<typeof renderOverlay>>
 
@@ -43,11 +43,16 @@ beforeEach(() => {
   installFakePreferences()
   installNoopNativePorts()
   __resetTutorialForTest()
+  mockDemo.mockClear()
   jest.mocked(neededTutorialTopics).mockResolvedValue(['weekly-time'])
   jest.mocked(measureTutorialAnchor).mockResolvedValue(BUTTON)
+  nativeMethods.measure.mockImplementation((done: (...box: number[]) => void) => done(0, 0, 264, BUBBLE_HEIGHT))
 })
 
-afterEach(() => jest.useRealTimers())
+afterEach(() => {
+  nativeMethods.measure.mockReset()
+  jest.useRealTimers()
+})
 
 /** 한 번에 넘기면 되풀이 타이머를 콜백 안에서 지울 때 가짜 타이머가 던진다. 나누어 넘긴다. */
 async function settle(ms = 300): Promise<void> {
@@ -58,9 +63,9 @@ async function settle(ms = 300): Promise<void> {
   }
 }
 
-async function open(ui = <TutorialHost />): Promise<View> {
-  const view = await renderOverlay(ui)
-  await act(() => enterTutorial('party-schedule'))
+async function open(metrics = 테스트_안전영역): Promise<View> {
+  const view = await renderOverlay(<TutorialHost />, metrics)
+  await act(() => enterTutorial('party-schedule', 'app'))
   await act(async () => {
     fireEvent(view.getByTestId('tutorial-layer'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, ...SCREEN } } })
   })
@@ -68,15 +73,13 @@ async function open(ui = <TutorialHost />): Promise<View> {
   return view
 }
 
-/** 화면의 그 점을 막이 덮고 있나. */
-function isBlocked(view: View, { x, y }: { x: number; y: number }): boolean {
-  return view.getAllByTestId('tutorial-blocker').some((node) => {
-    const { left = 0, top = 0, right, bottom, width, height } = flattenStyle(node.props.style) as Record<string, number>
-    const endX = right === undefined ? left + width! : SCREEN.width - right
-    const endY = bottom === undefined ? top + height! : SCREEN.height - bottom
-    return x >= left && x < endX && y >= top && y < endY
-  })
+/** 밝힌 곳을 누르거나, 결과를 보여 주는 동작이면 `다음` 을 누른다. */
+async function goOn(view: View): Promise<void> {
+  await act(async () => fireEvent.press(view.queryByTestId('tutorial-press') ?? view.getByTestId('tutorial-next')))
+  await settle()
 }
+
+const indexNow = (): number | undefined => useTutorialStore.getState().run?.index
 
 /** 그 요소와 그것을 담은 상자에 걸린 움직임의 이름 */
 function motionsAround(view: View, testID: string): string[] {
@@ -89,37 +92,60 @@ function motionsAround(view: View, testID: string): string[] {
   return names
 }
 
-describe('TutorialHost', () => {
-  it('직접 누르는 단계는 밝힌 버튼만 눌리고, 설명 단계는 밝힌 버튼도 눌리지 않는다', async () => {
-    const view = await open()
-    expect(isBlocked(view, CENTER)).toBe(false)
-    expect(isBlocked(view, { x: 100, y: 420 })).toBe(true)
-    expect(isBlocked(view, { x: 330, y: 700 })).toBe(true)
-    expect(view.queryByTestId('tutorial-next')).toBeNull()
+const bubbleTop = (view: View): unknown => flattenStyle(view.getByTestId('tutorial-bubble').parent!.props.style).top
 
-    await act(async () => {
-      pressTutorial('party-add')
-      pressTutorial('party-repeat')
-      pressTutorial('party-weekly-time')
-    })
-    await settle()
-    expect(isBlocked(view, CENTER)).toBe(true)
+describe('TutorialHost', () => {
+  it('누르는 동작은 밝힌 곳을, 결과를 보여 주는 동작은 다음을 눌러야 넘어간다', async () => {
+    const view = await open()
+    expect(view.queryByTestId('tutorial-next')).toBeNull()
+    expect(flattenStyle(view.getByTestId('tutorial-press').props.style)).toMatchObject({ left: 295, top: 395, width: 70, height: 50 })
+    await goOn(view)
+    expect(indexNow()).toBe(1)
+
+    await goOn(view)
+    await goOn(view)
+    expect(useTutorialStore.getState().run?.moves[3]?.advance).toBe('look')
+    expect(view.queryByTestId('tutorial-press')).toBeNull()
     await act(async () => fireEvent.press(view.getByTestId('tutorial-next')))
+    expect(indexNow()).toBe(4)
+  })
+
+  // 앞 동작의 위치가 남은 동안 누르면 아직 보지 못한 다음 동작까지 넘어간다.
+  it('다음 동작의 위치를 재는 동안은 눌리지 않는다', async () => {
+    const view = await open()
+    jest.mocked(measureTutorialAnchor).mockResolvedValue(null)
+    await goOn(view)
+    expect(indexNow()).toBe(1)
+    expect(view.queryByTestId('tutorial-press')).toBeNull()
+  })
+
+  // 아이폰 듀오의 바깥 화면은 상태 표시줄이 오른쪽에 선다. 그 밑에 든 `건너뛰기` 는 눌리지 않는다.
+  it('말풍선은 오른쪽 안전 영역을 비운다', async () => {
+    const view = await open({ ...테스트_안전영역, insets: { ...테스트_안전영역.insets, right: 84 } })
+    const { left, width } = flattenStyle(view.getByTestId('tutorial-bubble').parent!.props.style) as { left: number; width: number }
+    expect(left + width).toBeLessThanOrEqual(SCREEN.width - 84)
+  })
+
+  it('끝까지 가면 닫히고, 마지막 글자는 확인이다', async () => {
+    const view = await open()
+    const { moves } = useTutorialStore.getState().run!
+    for (let left = moves.length; left > 1; left -= 1) await goOn(view)
+    expect(view.getByText('확인')).toBeTruthy()
+    await goOn(view)
     expect(view.queryByTestId('tutorial-layer')).toBeNull()
   })
 
-  // 앞 단계의 위치가 남은 동안 누르면 다음 버튼이 아니라 그 자리에 있던 것이 눌린다.
-  it('다음 단계의 위치를 재는 동안은 모두 막는다', async () => {
+  it('시트는 처음 열리는 동작에서만 올라온다', async () => {
     const view = await open()
-    jest.mocked(measureTutorialAnchor).mockResolvedValue(null)
-    await act(async () => void pressTutorial('party-add'))
-    await settle()
-    expect(isBlocked(view, CENTER)).toBe(true)
+    const { moves } = useTutorialStore.getState().run!
+    for (let left = moves.length; left > 1; left -= 1) await goOn(view)
+    const rising = moves.filter(({ scene }) => mockDemo.mock.calls.some(([props]) => props.scene === scene && props.rises))
+    expect(rising.map(({ anchor }) => anchor)).toEqual<TutorialAnchor[]>(['party-weekly-time', 'party-time-band'])
   })
 
-  it('다른 창이 서면 감추고, 닫히면 보던 단계에서 이어 간다', async () => {
+  it('다른 창이 서면 감추고, 닫히면 보던 동작에서 이어 간다', async () => {
     const view = await open()
-    await act(async () => void pressTutorial('party-add'))
+    await goOn(view)
     let release = (): void => undefined
     await act(async () => {
       release = holdTutorial()
@@ -129,7 +155,7 @@ describe('TutorialHost', () => {
     await act(async () => release())
     await settle()
     expect(view.getByTestId('tutorial-layer')).toBeTruthy()
-    expect(useTutorialStore.getState().run?.index).toBe(1)
+    expect(indexNow()).toBe(1)
   })
 
   it('캐릭터와 말풍선은 움직이지 않고 다음 위치에 바로 선다', async () => {
@@ -137,6 +163,21 @@ describe('TutorialHost', () => {
     expect(motionsAround(view, 'tutorial-figure-frame')).toEqual([])
     expect(motionsAround(view, 'tutorial-bubble')).toEqual([])
     expect(motionsAround(view, 'tutorial-finger')).not.toEqual([])
+  })
+
+  it('같은 설명이 이어지는 동안 말풍선은 다음에 밝힌 곳을 가릴 때만 옮긴다', async () => {
+    const view = await open()
+    const first = bubbleTop(view)
+    // 말풍선은 버튼 위에 있다. 버튼이 아래로 옮겨 가도 가리지 않는다.
+    jest.mocked(measureTutorialAnchor).mockResolvedValue({ ...BUTTON, top: 600 })
+    await goOn(view)
+    expect(bubbleTop(view)).toBe(first)
+
+    await goOn(view)
+    const second = Number(bubbleTop(view))
+    jest.mocked(measureTutorialAnchor).mockResolvedValue({ ...BUTTON, top: second })
+    await goOn(view)
+    expect(bubbleTop(view)).not.toBe(second)
   })
 
   it('안드로이드의 뒤로 가기는 건너뛰기다', async () => {
@@ -153,21 +194,11 @@ describe('TutorialHost', () => {
     spy.mockRestore()
   })
 
-  it('가리킬 버튼을 3초 안에 찾지 못하면 닫아서 화면을 막은 채 남지 않는다', async () => {
+  it('밝힐 곳을 3초 안에 찾지 못하면 닫아서 화면을 막은 채 남지 않는다', async () => {
     jest.mocked(measureTutorialAnchor).mockResolvedValue(null)
     const view = await open()
     expect(view.getByTestId('tutorial-layer')).toBeTruthy()
     await settle(3_000)
     expect(view.queryByTestId('tutorial-layer')).toBeNull()
-  })
-
-  it('둘이 서면 나중에 선 것만 그린다. 메뉴는 따로 창을 띄워 셸의 것이 그 뒤로 숨는다', async () => {
-    const view = await open(
-      <>
-        <TutorialHost />
-        <TutorialHost />
-      </>,
-    )
-    expect(view.getAllByTestId('tutorial-layer')).toHaveLength(1)
   })
 })

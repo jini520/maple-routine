@@ -13,6 +13,7 @@ import { BossPortrait } from '../../molecules/BossPortrait/BossPortrait'
 import type { PickerTile } from '@maple-routine/core/features/party-appointments/boss-picker'
 import { bossShortNameOf, bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
 import type { PopoverAnchorRect } from '../../../hooks/useAnchoredPopover'
+import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { useThemeAppearance } from '../../../theme/context'
 import type { Flight } from './BossPickerTray'
 import {
@@ -88,7 +89,7 @@ function Tile(props: {
       }}
       // RN 의 `disabled` 는 모양을 바꾸지 않는다. 흐리지 않으면 고를 수 없는 타일이 멀쩡해 보인다.
       style={locked ? { opacity: LOCKED_OPACITY } : undefined}
-      className="w-1/5 items-center gap-1.5 pb-3"
+      className="items-center gap-1.5 pb-3"
     >
       <View ref={portraitRef}>
         {/* 자리 · 모양은 바깥 View, 움직임만 Animated.View. 둘을 한 배열로 주면 정적 쪽이 버려진다. */}
@@ -151,14 +152,15 @@ function TileGroup(props: {
       <Text className="px-1.5 pb-2.5 text-xs font-bold text-text">{props.group.label}</Text>
       <View className="flex-row flex-wrap">
         {props.group.tiles.map((tile) => (
-          <Tile
-            key={tile.bossKey}
-            tile={tile}
-            selected={props.isSelected(tile)}
-            locked={props.isLocked?.(tile) === true}
-            registered={props.isRegistered?.(tile) === true}
-            onPress={(from, measureFrom) => props.onPressTile(tile, from, measureFrom)}
-          />
+          <TutorialAnchor key={tile.bossKey} name="party-boss-tile" of={tile.bossKey} className="w-1/5">
+            <Tile
+              tile={tile}
+              selected={props.isSelected(tile)}
+              locked={props.isLocked?.(tile) === true}
+              registered={props.isRegistered?.(tile) === true}
+              onPress={(from, measureFrom) => props.onPressTile(tile, from, measureFrom)}
+            />
+          </TutorialAnchor>
         ))}
       </View>
     </View>

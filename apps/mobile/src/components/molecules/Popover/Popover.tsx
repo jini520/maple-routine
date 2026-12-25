@@ -6,13 +6,14 @@
  * 누르는 것이 전부 닫기로 먹힌다.
  */
 import { useState, type ReactNode } from 'react'
-import { Modal, Pressable, View, type LayoutChangeEvent } from 'react-native'
+import { Modal, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import { vars } from 'nativewind'
 import Svg, { Path } from 'react-native-svg'
 
 import type { PopoverAnchorRect } from '../../../hooks/useAnchoredPopover'
 import { usePopoverPlacement } from '../../../hooks/usePopoverPlacement'
 import { CARET_HEIGHT, CARET_OVERLAP, CARET_WIDTH, anchorPopover } from '@maple-routine/core/lib/popover-anchor'
+import { useInDemo } from '../../../lib/demo-stage'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import { useThemeAppearance } from '../../../theme/context'
 import { buildPopoverScopeVariables, toColorVariableName } from '../../../theme/theme-vars'
@@ -69,7 +70,7 @@ export function PopoverCaret(
   )
 }
 
-/** 투명 `Modal` 과 화면 전체를 덮는 닫기 층. 내용은 `children` 으로 그 위에 그린다 */
+/** 투명 `Modal` 과 화면 전체를 덮는 닫기 층. 내용은 `children` 으로 그 위에 그린다. 데모 화면에서는 창 없이 그 자리에 그린다 */
 export function PopoverLayer(props: {
   /** 닫기 층의 접근성 이름 */
   closeLabel: string
@@ -79,6 +80,8 @@ export function PopoverLayer(props: {
   closeTestID?: string
   children: ReactNode
 }): React.JSX.Element {
+  const inDemo = useInDemo()
+  if (inDemo) return <View style={StyleSheet.absoluteFill}>{props.children}</View>
   return (
     <Modal
       visible
@@ -120,8 +123,6 @@ export function AnchoredPopover(props: {
   edgeGap?: number
   /** 상자의 안쪽 여백 등 */
   className?: string
-  /** 같은 창에서 상자 위에 그릴 것. 상자 안을 가리키는 튜토리얼이 쓴다 */
-  overlay?: ReactNode
   children: ReactNode
 }): React.JSX.Element {
   const { contentWidthPx } = useScreenLayout()
@@ -177,7 +178,6 @@ export function AnchoredPopover(props: {
         )}
         {props.children}
       </View>
-      {props.overlay}
     </PopoverLayer>
   )
 }

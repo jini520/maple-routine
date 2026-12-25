@@ -29,6 +29,7 @@ import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { LinearGradient, Svg } from '../../lib/nativewind-interop'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { useThemeMode } from '../../theme/context'
 import type { ThemeMode } from '../../types/theme'
 import {
@@ -226,8 +227,21 @@ function ToolGroup(props: { title: string; children: React.ReactNode }): React.J
 }
 
 export function UtilityScreen(): React.JSX.Element {
-  const faq = useFaqSheet('utility')
   const navigation = useScreenNavigation()
+  return (
+    <UtilityView
+      onOpen={{
+        maspi: () => navigation.navigate('UtilityMaspi'),
+        itemSplit: () => navigation.navigate('UtilityItemSplit'),
+        bossProfit: () => navigation.navigate('UtilityBossProfitCalculator'),
+      }}
+    />
+  )
+}
+
+/** 값을 받아 그리기만 하는 유틸리티 화면. 실제 화면과 튜토리얼의 데모 화면이 함께 쓴다 */
+export function UtilityView(props: { onOpen: Record<ToolCardId, () => void> }): React.JSX.Element {
+  const faq = useFaqSheet('utility')
   const mode = useThemeMode()
 
   return (
@@ -247,20 +261,22 @@ export function UtilityScreen(): React.JSX.Element {
             <ToolCard
               tool={TOOLS.maspi}
               mode={mode}
-              onPress={() => navigation.navigate('UtilityMaspi')}
+              onPress={props.onOpen.maspi}
             />
           </ToolGroup>
           <ToolGroup title="계산기">
             <ToolCard
               tool={TOOLS.itemSplit}
               mode={mode}
-              onPress={() => navigation.navigate('UtilityItemSplit')}
+              onPress={props.onOpen.itemSplit}
             />
-            <ToolCard
-              tool={TOOLS.bossProfit}
-              mode={mode}
-              onPress={() => navigation.navigate('UtilityBossProfitCalculator')}
-            />
+            <TutorialAnchor name="menu-calculator">
+              <ToolCard
+                tool={TOOLS.bossProfit}
+                mode={mode}
+                onPress={props.onOpen.bossProfit}
+              />
+            </TutorialAnchor>
           </ToolGroup>
         </View>
       </ScreenScroll>

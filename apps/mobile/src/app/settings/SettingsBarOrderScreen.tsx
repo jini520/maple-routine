@@ -71,7 +71,7 @@ function OrderCard<T extends BarKey>(props: OrderCardProps<T>): React.JSX.Elemen
             testID={props.previewTestID}
             items={props.previewKeys.map((key) => ({ id: key, label: LABELS.get(key) ?? key }))}
             hasBack={props.hasBack}
-            widthPx={props.previewWidthPx}
+            lengthPx={props.previewWidthPx}
           />
         </View>
         <Sortable.Grid

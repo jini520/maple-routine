@@ -35,13 +35,13 @@ export function HuntLootCells(props: { cells: readonly HuntLootCell[] }): React.
   return (
     <>
       {props.cells.map((cell) => (
-        <LootBlock key={cell.id} iconAssetId={cell.iconAssetId} name={cell.name} right={<CountField cell={cell} />}>
-          <TutorialAnchor name={priceAnchorOf(cell)}>
+        <TutorialAnchor key={cell.id} name={anchorOf(cell)}>
+          <LootBlock iconAssetId={cell.iconAssetId} name={cell.name} right={<CountField cell={cell} />}>
             <LootLine label="개당 가격" unit="메소">
               <PriceField cell={cell} />
             </LootLine>
-          </TutorialAnchor>
-        </LootBlock>
+          </LootBlock>
+        </TutorialAnchor>
       ))}
     </>
   )
@@ -50,20 +50,22 @@ export function HuntLootCells(props: { cells: readonly HuntLootCell[] }): React.
 /** 반 폭 칸. 이름이 안 들어가서 그림이 이름을 진다 */
 function HalfCell(props: { cell: HuntLootCell }): React.JSX.Element {
   return (
-    <View className="min-w-0 flex-1 gap-0.5 rounded-[10px] bg-card-inset px-3 py-2">
+    <TutorialAnchor name={anchorOf(props.cell)} className="min-w-0 flex-1 gap-0.5 rounded-[10px] bg-card-inset px-3 py-2">
       <PressableCell testID={`${countTestIDOf(props.cell)}-row`} className="min-h-[30px] flex-row items-center justify-between">
         <LootIcon iconAssetId={props.cell.iconAssetId} label={props.cell.name} />
         {/* 폭을 못박는 것은 자릿수가 늘어도 그림과 개수 사이가 안 움직이게 하기 위해서다. */}
         <CountField cell={props.cell} className="w-[52px]" />
       </PressableCell>
-      <TutorialAnchor name={priceAnchorOf(props.cell)}>
-        <PressableCell testID={`${priceTestIDOf(props.cell)}-row`} className="min-h-7 flex-row items-center gap-1.5">
-          <PriceField cell={props.cell} />
-          <Text className="shrink-0 text-xs text-text-muted">메소</Text>
-        </PressableCell>
-      </TutorialAnchor>
-    </View>
+      <PressableCell testID={`${priceTestIDOf(props.cell)}-row`} className="min-h-7 flex-row items-center gap-1.5">
+        <PriceField cell={props.cell} />
+        <Text className="shrink-0 text-xs text-text-muted">메소</Text>
+      </PressableCell>
+    </TutorialAnchor>
   )
+}
+
+function anchorOf(cell: HuntLootCell) {
+  return cell.id === FRAGMENT_CELL_ID ? 'hunt-fragment' : null
 }
 
 function countTestIDOf(cell: HuntLootCell): string {
@@ -72,10 +74,6 @@ function countTestIDOf(cell: HuntLootCell): string {
 
 function priceTestIDOf(cell: HuntLootCell): string {
   return cell.id === FRAGMENT_CELL_ID ? 'income-sheet-fragment-price' : `income-sheet-core-price-${cell.id}`
-}
-
-function priceAnchorOf(cell: HuntLootCell): 'hunt-fragment-price' | null {
-  return cell.id === FRAGMENT_CELL_ID ? 'hunt-fragment-price' : null
 }
 
 /** 입력 카드의 머리 글자에 쓰는 짧은 이름. 온전한 이름은 설명 줄이 말한다 */

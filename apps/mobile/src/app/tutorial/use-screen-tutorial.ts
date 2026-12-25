@@ -9,8 +9,8 @@ import { useScreenSettled } from '../../hooks/useScreenSettled'
  *
  * @example useScreenTutorial('calculator', { ready: board.loaded && selected !== null })
  */
-export function useScreenTutorial(page: TutorialPage, { ready, ...rest }: Omit<TutorialPageState, 'visible'>): void {
+export function useScreenTutorial(page: TutorialPage, { ready }: Pick<TutorialPageState, 'ready'>): void {
   const visible = useScreenFocused()
   const settled = useScreenSettled()
-  useTutorialPage(page, { visible, ready: ready && settled, ...rest })
+  useTutorialPage(page, { visible, ready: ready && settled, layout: 'app' })
 }

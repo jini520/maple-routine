@@ -7,20 +7,15 @@ import { create } from 'zustand'
 import { getSeenGuides, setSeenGuides, type SeenGuides } from '../../storage/seen-guides'
 import { holdReviewRequest } from '../app-review/request'
 import { recordUsageAction } from '../usage-log/record'
+import { hasDemoData } from './demo/data'
 import { neededTutorialTopics } from './eligibility'
-import {
-  tutorialStepsOf,
-  tutorialTopicsOf,
-  type TutorialAnchor,
-  type TutorialPage,
-  type TutorialStep,
-  type TutorialTopic,
-} from './steps'
+import { tutorialMovesOf, tutorialTopicsOf, type TutorialLayout, type TutorialMove, type TutorialPage, type TutorialTopic } from './steps'
 
 export interface TutorialRun {
   page: TutorialPage
   topics: readonly TutorialTopic[]
-  steps: readonly TutorialStep[]
+  moves: readonly TutorialMove[]
+  /** 지금 동작의 순번 */
   index: number
 }
 
@@ -32,25 +27,21 @@ export interface TutorialState {
   revision: number
 }
 
-export interface EnterTutorialOptions {
-  /** 지금은 가리킬 것이 없는 주제. 본 것으로 적지 않고 다음에 보여 준다 */
-  absent?: readonly TutorialTopic[]
-  /** 이 화면에 필요 없는 단계의 가리키는 곳 */
-  omit?: readonly TutorialAnchor[]
-}
-
 export const useTutorialStore = create<TutorialState>()(() => ({ run: null, holds: 0, revision: 0 }))
 
 let guides: SeenGuides | null = null
 /** 페이지마다 떠난 횟수. 판정을 기다리는 사이에 떠났는지 안다 */
 const departures = new Map<TutorialPage, number>()
-/** 첫 단계의 가리킬 곳을 찾지 못해 이번에 들어온 동안은 띄우지 않는 페이지 */
+/** 첫 동작의 가리킬 곳을 찾지 못해 이번에 들어온 동안은 띄우지 않는 페이지 */
 const lost = new Set<TutorialPage>()
 let releaseReview: (() => void) | null = null
 
 function nameOf(page: TutorialPage, topic: TutorialTopic): string {
   return `${page}:${topic}`
 }
+
+/** 보스 관리에서 인원을 정해 저장하는 단계는 두 페이지에 있다. 한쪽에서 끝까지 본 사람에게 다른 쪽에서 되풀이하지 않는다. */
+const SHARED: Partial<Record<TutorialPage, TutorialPage>> = { 'boss-manage': 'boss-profit', 'boss-profit': 'boss-manage' }
 
 /** 저장하지 못해도 이번 실행에서는 본 것이다. */
 function saveGuides(next: SeenGuides): Promise<void> {
@@ -59,9 +50,13 @@ function saveGuides(next: SeenGuides): Promise<void> {
   return setSeenGuides(next).catch(() => undefined)
 }
 
-function markSeen(page: TutorialPage, topics: readonly TutorialTopic[]): void {
-  if (guides === null || topics.length === 0) return
-  void saveGuides({ ...guides, seen: [...new Set([...guides.seen, ...topics.map((topic) => nameOf(page, topic))])] })
+function markSeen(names: readonly string[]): void {
+  if (guides === null || names.length === 0) return
+  void saveGuides({ ...guides, seen: [...new Set([...guides.seen, ...names])] })
+}
+
+function namesOf(page: TutorialPage, topics: readonly TutorialTopic[]): string[] {
+  return topics.map((topic) => nameOf(page, topic))
 }
 
 function show(run: TutorialRun): void {
@@ -81,30 +76,28 @@ async function topicsToShow(page: TutorialPage): Promise<TutorialTopic[]> {
   const { seen, replay } = guides
   const unseen = tutorialTopicsOf(page).filter((topic) => !seen.includes(nameOf(page, topic)))
   if (unseen.length === 0) return []
-  // 파티를 저장하면 볼 사람이 아니게 되므로 다시 판정하지 않는다. 앞 단계를 끝까지 본 사람만 여기로 온다.
-  if (page === 'party-time') return seen.includes(nameOf('party-schedule', 'weekly-time')) ? unseen : []
   if (replay) return unseen
 
   const needed = await neededTutorialTopics(page)
   const unneeded = unseen.filter((topic) => !needed.includes(topic))
-  markSeen(page, unneeded)
-  if (page === 'party-schedule') markSeen('party-time', unneeded)
+  markSeen(namesOf(page, unneeded))
   return unseen.filter((topic) => needed.includes(topic))
 }
 
 /**
- * 그 페이지의 튜토리얼을 시작한다. 볼 것이 없거나 다른 튜토리얼이 서 있으면 아무것도 하지 않는다. 저장소를 못 읽으면 띄우지 않는다.
+ * 그 페이지의 튜토리얼을 시작한다. 볼 것이 없거나 다른 튜토리얼이 서 있으면 아무것도 하지 않는다. 저장소를 못 읽거나 데모를 그릴
+ * 보스 표를 받은 적이 없으면 띄우지 않고, 본 것으로 적지도 않는다.
  *
- * @example void enterTutorial('boss-profit', { absent: hasBossRow ? [] : ['party-size', 'difficulty'] })
+ * @example void enterTutorial('boss-profit', 'app')
  */
-export async function enterTutorial(page: TutorialPage, { absent = [], omit = [] }: EnterTutorialOptions = {}): Promise<void> {
-  if (useTutorialStore.getState().run !== null || lost.has(page)) return
+export async function enterTutorial(page: TutorialPage, layout: TutorialLayout): Promise<void> {
+  if (useTutorialStore.getState().run !== null || lost.has(page) || !hasDemoData()) return
   const departed = departures.get(page) ?? 0
-  const topics = (await topicsToShow(page).catch(() => [])).filter((topic) => !absent.includes(topic))
+  const topics = await topicsToShow(page).catch(() => [])
   if (useTutorialStore.getState().run !== null || departed !== (departures.get(page) ?? 0)) return
-  const steps = tutorialStepsOf(page, topics, omit)
-  if (steps.length === 0) return
-  show({ page, topics, steps, index: 0 })
+  const moves = tutorialMovesOf(page, topics, layout)
+  if (moves.length === 0) return
+  show({ page, topics, moves, index: 0 })
   recordUsageAction(`guide-shown:${page}`)
 }
 
@@ -116,49 +109,53 @@ export function leaveTutorial(page: TutorialPage): void {
 }
 
 function goNext(run: TutorialRun): void {
-  if (run.index + 1 < run.steps.length) {
+  if (run.index + 1 < run.moves.length) {
     useTutorialStore.setState({ run: { ...run, index: run.index + 1 } })
     return
   }
   close()
-  markSeen(run.page, run.topics)
+  const shared = SHARED[run.page]
+  markSeen([
+    ...namesOf(run.page, run.topics),
+    ...(shared !== undefined && run.topics.includes('party-setting') ? [nameOf(shared, 'party-setting')] : []),
+  ])
   recordUsageAction(`guide-done:${run.page}`)
+}
+
+function goNextFrom(advance: TutorialMove['advance']): void {
+  const { run } = useTutorialStore.getState()
+  if (run?.moves[run.index]?.advance === advance) goNext(run)
 }
 
 /** 말풍선의 `다음` · `확인`. */
 export function advanceTutorial(): void {
-  const { run } = useTutorialStore.getState()
-  if (run?.steps[run.index]?.advance === 'next') goNext(run)
+  goNextFrom('look')
 }
 
-/**
- * 화면의 버튼이 눌림. 지금 단계가 가리키는 버튼이면 넘어간다.
- *
- * @returns 넘어갔으면 참. 여닫는 버튼은 이때 뒤집지 않고 연다. 이미 열려 있던 것을 닫으면 다음에 가리킬 곳이 사라진다
- * @example setIsOpen((open) => pressTutorial('party-add') || !open)
- */
-export function pressTutorial(anchor: TutorialAnchor): boolean {
-  const { run } = useTutorialStore.getState()
-  const step = run?.steps[run.index]
-  if (run === null || step?.advance !== 'press' || step.anchor !== anchor) return false
-  goNext(run)
-  return true
+/** 밝힌 곳이 눌림. */
+export function pressTutorial(): void {
+  goNextFrom('press')
 }
 
 function endEarly(run: TutorialRun): void {
   close()
-  markSeen(run.page, run.topics)
-  if (run.page === 'party-schedule') markSeen('party-time', run.topics)
+  markSeen(namesOf(run.page, run.topics))
+}
+
+/** 멈춘 동작의 문서 번호 */
+function labelOf(run: TutorialRun): `${number}-${number}` {
+  const move = run.moves[run.index]!
+  return `${move.step}-${move.action}`
 }
 
 export function skipTutorial(): void {
   const { run } = useTutorialStore.getState()
   if (run === null) return
   endEarly(run)
-  recordUsageAction(`guide-skip:${run.page}:${run.steps[run.index]!.number}`)
+  recordUsageAction(`guide-skip:${run.page}:${labelOf(run)}`)
 }
 
-/** 가리킬 곳을 찾지 못함. 첫 단계면 본 것으로 적지 않고 다음에 들어왔을 때 다시 띄운다. */
+/** 가리킬 곳을 찾지 못함. 첫 동작이면 본 것으로 적지 않고 다음에 들어왔을 때 다시 띄운다. */
 export function loseTutorialAnchor(): void {
   const { run } = useTutorialStore.getState()
   if (run === null) return
@@ -168,7 +165,7 @@ export function loseTutorialAnchor(): void {
   } else {
     endEarly(run)
   }
-  recordUsageAction(`guide-lost:${run.page}:${run.steps[run.index]!.number}`)
+  recordUsageAction(`guide-lost:${run.page}:${labelOf(run)}`)
 }
 
 /**

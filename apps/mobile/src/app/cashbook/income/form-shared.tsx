@@ -41,6 +41,8 @@ export interface IncomeFormProps {
   accounts: readonly SheetAccount[]
   /** 있으면 **수정 모드**다. */
   editing?: IncomeRecord
+  /** 데모 화면이 적어 두고 여는 새 기록의 값 */
+  seed?: IncomeRecord
   onDelete?: () => void | Promise<void>
   /** 던지면 **안 닫는다**. 친 것을 잃지 않는다. 사냥 계산기 · 핸즈는 친 메소 획득량에 할 일을 둘째로 넘긴다. */
   onSave: (draft: IncomeDraft, sheet?: IncomeSheetState) => void | Promise<void>

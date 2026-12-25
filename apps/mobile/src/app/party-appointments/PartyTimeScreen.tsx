@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { View } from 'react-native'
 
 import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
-import { partyCharacterNames, partyRowsInWeek, partyWeekStartOf } from '@maple-routine/core/features/party-appointments/parties'
+import { partyCharacterNames, partyRowsInWeek, partyWeekStartOf, type PartyRow } from '@maple-routine/core/features/party-appointments/parties'
 import { useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { resetWeekStartOf, shiftDateKey } from '@maple-routine/core/lib/calendar'
@@ -24,6 +24,7 @@ import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import type { RootStackParamList } from '../../navigation/routes'
 import { AppointmentSheet, type AppointmentSheetParty } from './AppointmentSheet'
 import { PartyTimeRow } from './PartyTimeRow'
@@ -49,7 +50,6 @@ export function PartyTimeScreen(): React.JSX.Element {
   const todayKey = getCurrentKstDateKey(now)
   // 켜 둔 채 목요일을 넘기면 보던 주가 지난 주가 된다. 그때도 이번 주로 옮긴다.
   const weekStart = partyWeekStartOf(viewed, todayKey)
-  const periodLabel = formatBossProfitPeriodLabel('weekly', weekStart, now)
 
   const names = useMemo(
     () => new Map(characters.map((character) => [character.ocid, character.characterName])),
@@ -82,44 +82,70 @@ export function PartyTimeScreen(): React.JSX.Element {
 
   return (
     <>
-      <ScreenScroll
-        hasTabBar={false}
-        header={
-          <PageHeader>
-            <PageHeaderTitleRow className="gap-2">
-              <BackButton onPress={() => navigation.goBack()} />
-              <Text className="text-lg font-bold text-text">파티 시간 정하기</Text>
-            </PageHeaderTitleRow>
-          </PageHeader>
-        }
-      >
-        <View testID="screen-PartyTime" className="px-4 pb-6">
-          <PeriodStepper
-            primary={periodLabel.primary}
-            secondary={periodLabel.secondary}
-            prev={{
-              label: '이전 주',
-              disabled: weekStart <= resetWeekStartOf(todayKey),
-              onPress: () => setViewed(shiftDateKey(weekStart, -7)),
-            }}
-            next={{ label: '다음 주', onPress: () => setViewed(shiftDateKey(weekStart, 7)) }}
-          />
-          <View className="gap-1.5">
-            {rows.map((row) => (
-              <PartyTimeRow
-                key={row.party.id}
-                party={row.party}
-                characterNames={partyCharacterNames(row.party, nameOf)}
-                occurrence={row.occurrence}
-                onPress={() => setSheet({ ...row, weekStart })}
-              />
-            ))}
-          </View>
-        </View>
-      </ScreenScroll>
+      <PartyTimeView
+        rows={rows}
+        nameOf={nameOf}
+        weekStart={weekStart}
+        now={now}
+        onBack={() => navigation.goBack()}
+        onMoveWeek={setViewed}
+        onPressRow={(row) => setSheet({ ...row, weekStart })}
+      />
       {sheet !== null && (
         <AppointmentSheet party={sheet} names={names} faces={faces} onClose={() => setSheet(null)} />
       )}
     </>
+  )
+}
+
+/** 값을 받아 그리기만 하는 파티 시간 정하기 화면. 실제 화면과 튜토리얼의 데모 화면이 함께 쓴다 */
+export function PartyTimeView(props: {
+  rows: readonly PartyRow[]
+  nameOf: (ocid: string) => string
+  weekStart: string
+  now: Date
+  onBack: () => void
+  onMoveWeek: (weekStart: string) => void
+  onPressRow: (row: PartyRow) => void
+}): React.JSX.Element {
+  const { weekStart, now, nameOf } = props
+  const periodLabel = formatBossProfitPeriodLabel('weekly', weekStart, now)
+  return (
+    <ScreenScroll
+      hasTabBar={false}
+      header={
+        <PageHeader>
+          <PageHeaderTitleRow className="gap-2">
+            <BackButton onPress={props.onBack} />
+            <Text className="text-lg font-bold text-text">파티 시간 정하기</Text>
+          </PageHeaderTitleRow>
+        </PageHeader>
+      }
+    >
+      <View testID="screen-PartyTime" className="px-4 pb-6">
+        <PeriodStepper
+          primary={periodLabel.primary}
+          secondary={periodLabel.secondary}
+          prev={{
+            label: '이전 주',
+            disabled: weekStart <= resetWeekStartOf(getCurrentKstDateKey(now)),
+            onPress: () => props.onMoveWeek(shiftDateKey(weekStart, -7)),
+          }}
+          next={{ label: '다음 주', onPress: () => props.onMoveWeek(shiftDateKey(weekStart, 7)) }}
+        />
+        <View className="gap-1.5">
+          {props.rows.map((row) => (
+            <TutorialAnchor key={row.party.id} name="party-time-row">
+              <PartyTimeRow
+                party={row.party}
+                characterNames={partyCharacterNames(row.party, nameOf)}
+                occurrence={row.occurrence}
+                onPress={() => props.onPressRow(row)}
+              />
+            </TutorialAnchor>
+          ))}
+        </View>
+      </View>
+    </ScreenScroll>
   )
 }

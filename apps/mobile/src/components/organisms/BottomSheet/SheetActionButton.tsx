@@ -10,6 +10,7 @@
 import { useContext } from 'react'
 import { Pressable } from 'react-native'
 
+import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { Text } from '../../atoms'
 import { FOOTER_INSET, SheetFooterInset } from './sheet-footer-inset'
 
@@ -22,18 +23,20 @@ export function SheetActionButton(props: {
   const gap = useContext(SheetFooterInset)
   const enabled = props.disabled !== true
   return (
-    <Pressable
-      role="button"
-      aria-label={props.label}
-      aria-disabled={!enabled}
-      disabled={!enabled}
-      testID={props.testID}
-      onPress={props.onPress}
-      // 반경 26 은 높이의 절반이다. 연속 곡률은 아이폰 화면 모서리와 같은 곡선이다.
-      style={{ height: 52, borderRadius: 26, borderCurve: 'continuous', marginHorizontal: gap - FOOTER_INSET }}
-      className={`items-center justify-center ${enabled ? 'bg-primary' : 'bg-surface-2'}`}
-    >
-      <Text className={`text-base font-bold ${enabled ? 'text-on-primary' : 'text-text-disabled'}`}>{props.label}</Text>
-    </Pressable>
+    <TutorialAnchor name="sheet-save" style={{ marginHorizontal: gap - FOOTER_INSET }}>
+      <Pressable
+        role="button"
+        aria-label={props.label}
+        aria-disabled={!enabled}
+        disabled={!enabled}
+        testID={props.testID}
+        onPress={props.onPress}
+        // 반경 26 은 높이의 절반이다. 연속 곡률은 아이폰 화면 모서리와 같은 곡선이다.
+        style={{ height: 52, borderRadius: 26, borderCurve: 'continuous' }}
+        className={`items-center justify-center ${enabled ? 'bg-primary' : 'bg-surface-2'}`}
+      >
+        <Text className={`text-base font-bold ${enabled ? 'text-on-primary' : 'text-text-disabled'}`}>{props.label}</Text>
+      </Pressable>
+    </TutorialAnchor>
   )
 }

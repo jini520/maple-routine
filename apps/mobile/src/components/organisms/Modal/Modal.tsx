@@ -15,6 +15,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   View,
 } from 'react-native'
 import { vars } from 'nativewind'
@@ -25,6 +26,7 @@ import { holdTutorial } from '@maple-routine/core/features/tutorial/store'
 
 import { XIcon } from '../../atoms'
 import { useBootSplashDone } from '../../../hooks/useBootSplashDone'
+import { useInDemo } from '../../../lib/demo-stage'
 import { MODAL_TOP_GAP_PX, resolveModalMaxHeight } from '../../../lib/modal-max-height'
 import { overlayWindowHeightPx } from '../../../lib/modal-metrics'
 import { useNativeModalGate } from '../../../lib/native-modal-gate'
@@ -280,7 +282,29 @@ export function Modal(props: ModalProps): React.JSX.Element | null {
     align,
   })
 
-  useEffect(() => holdTutorial(), [])
+  const inDemo = useInDemo()
+  useEffect(() => (inDemo ? undefined : holdTutorial()), [inDemo])
+
+  // RN 의 기본 방향이 column 이라 두 축의 클래스가 서로 바뀐다. 그려지는 결과는 같다.
+  const overlay = (
+    <Pressable
+      testID={props.testId}
+      onPress={props.onClose}
+      className={`flex-1 items-center bg-scrim px-4 ${align === 'center' ? 'justify-center' : ''}`}
+      // 상단 정렬은 안전영역(상태바·노치)만큼 내린 뒤 여백을 더 둬 화면 끝에 붙지 않게 한다.
+      // 카드는 콘텐츠 폭 안에 선다. 스크림만 오른쪽 레일까지 덮는다.
+      style={{
+        ...(align === 'center' ? null : { paddingTop: insets.top + MODAL_TOP_GAP_PX }),
+        ...(layout.railWidthPx === 0 ? null : { paddingRight: 16 + layout.railWidthPx }),
+        minHeight: scrimMinHeight(),
+      }}
+    >
+      <MaxHeightContext.Provider value={maxHeight}>{props.children}</MaxHeightContext.Provider>
+    </Pressable>
+  )
+
+  // 데모 화면은 튜토리얼 층 안이라 창을 따로 띄우면 층 위로 올라온다.
+  if (inDemo) return <View style={StyleSheet.absoluteFill}>{overlay}</View>
 
   // RN `Modal` 은 따로 창을 띄워 트리 맨 위의 `BootSplash` 보다도 위에 그려진다. 걷히기 전에 그리면 주황 화면 위에 뜬다.
   if (!splashDone) return null
@@ -303,21 +327,7 @@ export function Modal(props: ModalProps): React.JSX.Element | null {
         (실기기 계측: 같은 스와이프에 트리에서는 17건, 모달 안에서는 0건).
       */}
       <GestureHandlerRootView testID="modal-gesture-root" style={{ flex: 1 }}>
-        {/* RN 의 기본 방향이 column 이라 두 축의 클래스가 서로 바뀐다. 그려지는 결과는 같다. */}
-        <Pressable
-        testID={props.testId}
-        onPress={props.onClose}
-        className={`flex-1 items-center bg-scrim px-4 ${align === 'center' ? 'justify-center' : ''}`}
-        // 상단 정렬은 안전영역(상태바·노치)만큼 내린 뒤 여백을 더 둬 화면 끝에 붙지 않게 한다.
-        // 카드는 콘텐츠 폭 안에 선다. 스크림만 오른쪽 레일까지 덮는다.
-        style={{
-          ...(align === 'center' ? null : { paddingTop: insets.top + MODAL_TOP_GAP_PX }),
-          ...(layout.railWidthPx === 0 ? null : { paddingRight: 16 + layout.railWidthPx }),
-          minHeight: scrimMinHeight(),
-        }}
-      >
-          <MaxHeightContext.Provider value={maxHeight}>{props.children}</MaxHeightContext.Provider>
-        </Pressable>
+        {overlay}
       </GestureHandlerRootView>
     </RNModal>
   )
