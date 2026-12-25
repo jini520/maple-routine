@@ -215,6 +215,7 @@ describe('좁음 · 중간 폭의 보스 스케줄러', () => {
 
     act(() => root.render(null))
     show('phone', <ProfitHost />)
+    act(() => button('아델 보스 수입')?.click())
     act(() => manage()?.click())
     expect(container.querySelector('[role="dialog"]')).toBeNull()
     expect(container.querySelector('h1')?.textContent).toBe('보스 관리')

@@ -19,7 +19,7 @@ import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-p
 import { resetWeekStartOf, shiftDateKey } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 
 import type { AppointmentCharacter } from '../../components/organisms/AppointmentBossList'
 import { PartyTimeButton } from '../../components/molecules/PartyTimeButton'
@@ -28,7 +28,7 @@ import { PartyTimeModal } from '../../components/organisms/PartyTimeModal'
 import { PartyScheduleBody } from '../../components/templates/PartyScheduleBody'
 import { useFrame } from '../../frame/use-frame'
 import { useNowMs } from '../../lib/use-now'
-import { useBackClosesPages } from '../../navigation/back-closes-page'
+import { usePhonePages } from '../../navigation/phone-pages'
 import { useWebSession } from '../web-shell'
 
 /** 지난 회차를 가르는 시계가 한 번씩 도는 간격. 앱과 같다 */
@@ -42,45 +42,6 @@ function AppointmentModalWiring(props: Omit<ComponentProps<typeof AppointmentMod
   const party = { ...usePartyAppointments(), ...useParties() }
   const pickerSource = useBossPickerSource()
   return <AppointmentModal {...props} party={party} pickerSource={pickerSource} />
-}
-
-/**
- * 겹쳐 연 창이 좁은 폭에서 페이지로 서는 동안의 방문 기록과 스크롤. 열면 맨 위에서 보이고, 닫으면 열기 전에 보던 위치로 돌아간다.
- *
- * 한 번이라도 페이지로 섰으면 폰을 가로로 돌려 중간 폭의 창이 되어도 모두 닫을 때까지 이어진다. 뒤로 가기가 그 창을 닫고, 더한 방문 기록이
- * 남지 않는다.
- *
- * @param opened 겹쳐 연 창의 수
- * @returns `rememberScroll` 은 창을 열기 직전에, `scrollToTop` 은 페이지의 단계를 바꿀 때 부른다
- */
-function usePhonePages(opened: number, phone: boolean, onBack: (left: number) => void) {
-  const [paged, setPaged] = useState(false)
-  if (phone && opened > 0 && !paged) setPaged(true)
-  if (opened === 0 && paged) setPaged(false)
-  const pages = paged ? opened : 0
-  useBackClosesPages(pages, onBack)
-
-  /** 겹친 차례마다, 그 페이지를 열기 전의 스크롤 위치 */
-  const scrolls = useRef<number[]>([])
-  const shown = useRef(0)
-  useLayoutEffect(() => {
-    const before = shown.current
-    shown.current = pages
-    if (pages > before) window.scrollTo(0, 0)
-    if (pages >= before) return
-    // 뒤로 가기는 브라우저도 스크롤을 되돌린다. 그 뒤에 굴려야 열기 전의 위치가 남는다.
-    const frame = requestAnimationFrame(() => window.scrollTo(0, scrolls.current[pages] ?? 0))
-    return () => cancelAnimationFrame(frame)
-  }, [pages])
-
-  return {
-    rememberScroll: () => {
-      scrolls.current[opened] = window.scrollY
-    },
-    scrollToTop: () => {
-      if (phone) window.scrollTo(0, 0)
-    },
-  }
 }
 
 /**

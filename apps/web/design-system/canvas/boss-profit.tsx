@@ -29,12 +29,12 @@ import { sumDropPayout } from '@maple-routine/core/lib/drop/drop-price'
 import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import type { BossCycle, BossDifficulty } from '@maple-routine/core/types'
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { DropPriceButton } from '../../src/components/molecules/DropPriceButton'
 import { BossDropModal } from '../../src/components/organisms/BossDropModal'
 import { BossProfitRow as BossProfitRowView, MonthlyBossViewRow, WeeklySubtotalRow } from '../../src/components/organisms/BossProfitRows'
-import { DropPriceModal, type DropPriceSource } from '../../src/components/organisms/DropPriceModal'
+import { DropPriceModal, type DropPriceSource, type PriceChain } from '../../src/components/organisms/DropPriceModal'
 import { PartySizeModal } from '../../src/components/organisms/PartySizeModal'
 import { CharacterIssueBadge, ProfitDetailCard, ProfitRailCard, ProfitRowGrid, SectionHeader } from '../../src/components/organisms/ProfitCards'
 import { ProfitSummaryBar, type CrystalCountView } from '../../src/components/organisms/ProfitSummaryBar'
@@ -372,7 +372,7 @@ function stateOf(view: ProfitView): BossProfitBodyState {
   return {
     kind: 'cards',
     summary: <ProfitSummaryBar tab={view.tab} periodName={periodName} summary={summary} crystals={crystals} />,
-    rail: cards.map((card) => (
+    cards: cards.map((card) => (
       <ProfitRailCard
         key={card.group.ocid}
         group={card.group}
@@ -573,7 +573,12 @@ function issueScene(issue: CharacterIssue, label: string): Scene {
   }
 }
 
-const PRICES = (): ReactNode => <DropPriceModal periodKey={WEEK} source={PRICE_SOURCE} onClose={noop} />
+/** 머리 줄의 `아이템 가격 입력` 이 여는 창. 배선처럼 가격 연쇄를 든다 */
+function Prices(): React.JSX.Element {
+  const [chain, setChain] = useState<PriceChain | null>(null)
+  return <DropPriceModal periodKey={WEEK} source={PRICE_SOURCE} chain={chain} onChangeChain={setChain} onClose={noop} />
+}
+const PRICES = (): ReactNode => <Prices />
 /** 가격 장면이 누르는 단추. 목록에서 가격을 넣지 않은 아이템으로 넘어간다 */
 const PRICE_STEPS = ['미입력 1건 이어서 입력']
 const PENDANT = (): ReactNode => <DropModal row={weeklyRow(KANG_EUNHO, 'verus_hilla')} picked={[PENDANT_DROP]} />

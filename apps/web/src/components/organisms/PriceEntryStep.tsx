@@ -176,7 +176,8 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
         </div>
       </div>
 
-      <div className="flex flex-col gap-2.5">
+      {/* 낮은 화면에서는 이 상자만 스크롤된다. 스크롤 막대는 창의 오른쪽 여백 22 에 선다 */}
+      <div className="-mx-[22px] flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-[22px]">
         <div className="flex flex-col gap-1.5 rounded-[14px] bg-field p-4">
           {request.unitKey === undefined ? null : (
             <div className="flex justify-end">
@@ -220,7 +221,7 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
         </div>
 
         {request.share === undefined ? null : (
-          <div className="flex flex-col gap-3.5 rounded-[14px] bg-field p-4">
+          <div className="flex flex-col gap-3.5 rounded-[14px] bg-field p-4 phone:px-3">
             <div className="flex items-center gap-2">
               <span className="flex-1 text-xs font-bold text-text">분배 방식</span>
               {/* 어느 쪽 수도 안 옮긴다. 둘이 제 값을 들고 있어 돌아오면 그대로다 */}
@@ -245,11 +246,11 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
                 <span className="text-xs text-text-muted">%</span>
               </label>
             ) : (
-              <div className="flex h-[34px] items-center gap-2">
+              <div className="flex h-[34px] items-center gap-2 whitespace-nowrap phone:gap-1.5">
                 <span className="text-xs text-text-muted">파티 인원</span>
                 {/* 상한은 보스 · 난이도마다 다르다. 스테퍼는 그 수를 못 말해 배지가 옆에서 말한다 */}
                 <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent-ink tabular-nums">{`최대 ${maxPartySize}명`}</span>
-                <span className="flex-1" />
+                <span className="flex-1 phone:-mr-1.5" />
                 <NumberStepper label={`${request.share.label} 파티원 수`} value={partySize} max={maxPartySize} onChange={setPartySize} />
               </div>
             )}
@@ -281,7 +282,6 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
         )}
       </div>
 
-      <span aria-hidden="true" className="min-h-0 flex-1" />
       {/* 왼쪽부터 기록 안함 · 이전 · 확인이고 확인이 가장 넓다. 앞뒤로 오가는 동안 손이 가는 자리가 안 흔들린다 */}
       <div className="flex gap-1.5">
         {request.exclude === undefined ? null : (

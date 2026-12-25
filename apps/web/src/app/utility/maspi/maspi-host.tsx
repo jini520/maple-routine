@@ -6,11 +6,10 @@ import type { MarketPeriod } from '@maple-routine/core/features/market/format'
 import { useMarketItem, useMaspi } from '@maple-routine/core/features/market/query'
 import { useMarketBoard } from '@maple-routine/core/features/market/use-market-board'
 import { useCallback, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 
 import { MaspiBody, shownItemKey } from '../../../components/templates/MaspiBody'
 import { useFrame } from '../../../frame/use-frame'
-import { releasePageEntry, useBackClosesPage } from '../../../navigation/back-closes-page'
+import { releasePageEntry, scrollBackTo, useBackClosesPage } from '../../../navigation/back-closes-page'
 
 /**
  * MASPI 페이지의 배선. 로그인 없이 연다. 목록의 상태는 앱과 같은 core 훅이 내고, 여기에는 오른쪽 상세의 아이템과 기간만 있다.
@@ -36,9 +35,8 @@ export function MaspiHost() {
   // 상세 페이지를 연 때의 목록 스크롤 위치. 목록으로 돌아오면 그 위치에서 보인다.
   const listScroll = useRef(0)
   const backToList = useCallback(() => {
-    // 목록을 먼저 그려야 그 높이에서 연 때의 위치로 굴릴 수 있다.
-    flushSync(() => setDetailOpen(false))
-    window.scrollTo(0, listScroll.current)
+    setDetailOpen(false)
+    scrollBackTo(listScroll.current)
   }, [])
   useBackClosesPage(detailOpen, backToList)
 
