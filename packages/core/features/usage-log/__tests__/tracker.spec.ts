@@ -107,3 +107,49 @@ describe('화면', () => {
     ])
   })
 })
+
+// 웹은 새로고침 · 새 탭이 페이지를 새로 여는 것이라, 앱처럼 열 때마다 세면 새로고침마다 방문이 붙는다. 그래서 이 사이트의 탭이
+// 마지막으로 보인 시각을 탭끼리 함께 보고, 그때부터 30분이 지났을 때만 방문으로 센다.
+describe('사이트가 마지막으로 보인 시각', () => {
+  it('열 때 그 시각에서 30분이 지났거나 시각이 없으면 방문을 적고, 30분 안이면 안 적는다', async () => {
+    const opened = [
+      { seenAt: null, now: 0 },
+      { seenAt: at(0), now: VISIT_GAP_MS },
+      { seenAt: at(0), now: VISIT_GAP_MS - 1 },
+    ]
+    const visits = await Promise.all(
+      opened.map(async ({ seenAt, now }) => {
+        const { events, tracker } = setup()
+        await tracker.start(at(now), 'active', { seenAt })
+        return events.filter((event) => event.type === 'visit').length
+      }),
+    )
+
+    expect(visits).toEqual([1, 1, 0])
+  })
+
+  it('다시 본 탭은 그 탭이 오래 가려져 있었어도, 다른 탭이 30분 안에 보였으면 방문을 안 적는다', async () => {
+    const { events, tracker } = setup()
+    await tracker.start(at(0), 'active', { seenAt: null })
+
+    await tracker.background(at(1000))
+    await tracker.foreground(at(2 * VISIT_GAP_MS), { seenAt: at(2 * VISIT_GAP_MS - 60_000) })
+    await tracker.background(at(2 * VISIT_GAP_MS + 1000))
+    await tracker.foreground(at(4 * VISIT_GAP_MS), { seenAt: at(2 * VISIT_GAP_MS + 1000) })
+
+    expect(events.filter((event) => event.type === 'visit').map((event) => event.at)).toEqual([
+      at(0).toISOString(),
+      at(4 * VISIT_GAP_MS).toISOString(),
+    ])
+  })
+
+  // 링크를 가려진 새 탭으로 열고 넘어가는 것은 쓰던 사이트 안에서 옮겨 간 것이다. 앱의 배경 실행처럼 처음 보일 때 세면 방문이 붙는다.
+  it('가려진 채 열린 탭은 처음 보일 때 그 시각으로 가른다', async () => {
+    const { events, tracker } = setup()
+
+    await tracker.start(at(0), 'background', { seenAt: at(0) })
+    await tracker.foreground(at(60_000), { seenAt: at(59_000) })
+
+    expect(events.filter((event) => event.type === 'visit')).toEqual([])
+  })
+})
