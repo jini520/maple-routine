@@ -13,6 +13,7 @@ import { ErrorBoundary } from './src/components/organisms/ErrorBoundary/ErrorBou
 import { ThemeProvider } from './src/theme/ThemeProvider'
 import { InputCardHost } from './src/components/organisms/InputCard/InputCardHost'
 import { QueryCacheProvider } from './src/app/QueryCacheProvider'
+import { TutorialHost } from './src/app/tutorial/TutorialHost'
 
 /**
  * 앱 루트. 프로바이더와 에러 경계만 두르고, 부팅 순서는 `src/app/AppShell.tsx` 가 갖는다.
@@ -55,6 +56,8 @@ export default function App(): React.JSX.Element {
                   <AppShell />
                 </ErrorBoundary>
               </BottomSheetModalProvider>
+              {/* 시트 안도 가리키므로 입력 카드처럼 프로바이더 뒤에 선다. 대표 캐릭터를 쿼리에서 읽어 캐시 안이다. */}
+              <TutorialHost />
             </QueryCacheProvider>
             {/*
               입력 카드는 프로바이더 **뒤**에 선다. 시트는 그 프로바이더가 자기 자식들 뒤에 그리므로,

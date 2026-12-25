@@ -21,6 +21,8 @@ import { useRoute, type RouteProp } from '@react-navigation/native'
 
 import { useRunningAppVersion } from '@maple-routine/core/features/live-update/use-running-app-version'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
+import type { TutorialPage } from '@maple-routine/core/features/tutorial/steps'
+import { playTutorial, stopTutorial } from '@maple-routine/core/features/tutorial/store'
 import { Card, HeaderButton, Text } from '../../components/atoms'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
@@ -28,6 +30,7 @@ import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import type { TabParamList } from '../../navigation/routes'
+import { useScreenFocused } from '../../hooks/useScreenFocused'
 import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
 import { emptyNoticeText, NOTICE_KIND_LABELS } from '@maple-routine/core/features/notice/notice-display'
 import { refreshNoticeKinds, useNotices } from '@maple-routine/core/features/notice/notice-query'
@@ -43,6 +46,7 @@ import { SettingsLinkRow } from './SettingsLinkRow'
 import { SettingsRow } from './SettingsRow'
 import { SETTINGS_CARD_CLASS } from './row-class'
 import { ContactModal } from './ContactModal'
+import { TutorialListModal } from './TutorialListModal'
 import { storeReviewUrl } from './store-review-link'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 
@@ -163,6 +167,18 @@ export function SettingsScreen(): React.JSX.Element {
 
   const [showContact, setShowContact] = useState(false)
 
+  const [showTutorials, setShowTutorials] = useState(false)
+
+  // 튜토리얼은 화면 위에 뜬다. 재생하는 동안 알림을 눌러 다른 화면으로 가면 그 화면을 덮는다.
+  const focused = useScreenFocused()
+  useEffect(() => (focused ? stopTutorial : undefined), [focused])
+
+  async function play(page: TutorialPage): Promise<void> {
+    // 모달이 떠 있는 동안에는 튜토리얼이 보이지 않는다.
+    setShowTutorials(false)
+    if (!(await playTutorial(page, 'app'))) useToastStore.getState().showError('튜토리얼을 불러오지 못했습니다')
+  }
+
   const openNotice = (notice: Notice): void => navigation.navigate('SettingsNoticeDetail', { noticeId: notice.id })
 
   return (
@@ -204,15 +220,16 @@ export function SettingsScreen(): React.JSX.Element {
             </View>
           ))}
 
-          {/* **읽는 행 셋이 한 카드다.** 첫 행은 읽고 끝나고 뒤 둘은 앱을 떠나는데, 카드를
+          {/* **네 행이 한 카드다.** 앞의 둘은 앱 안에서 끝나고 뒤 둘은 앱을 떠나는데, 카드를
               갈라 두던 근거가 사라졌다 - 응원이 맨 아래여야 한다는 것이었고 고지 네 줄이 설정
               화면으로 가면서 아래 카드가 곧 화면 끝이 됐다. 그러면 두 카드의 경계가 말하는 것이
               없다.
 
-              제목은 `가이드 및 문의` 다(사용자 지정). 개발 노트가 가이드이고 뒤 둘이 문의다. */}
+              제목은 `가이드 및 문의` 다(사용자 지정). 튜토리얼과 개발 노트가 가이드이고 뒤 둘이 문의다. */}
           <View className="gap-2">
             <SectionTitle>가이드 및 문의</SectionTitle>
             <Card className={SETTINGS_CARD_CLASS} testID="settings-card">
+              <SettingsRow label="튜토리얼 다시 보기" onPress={() => setShowTutorials(true)} />
               <SettingsRow
                 label="개발 노트"
                 onPress={() => navigation.navigate('SettingsReleaseNotes')}
@@ -230,6 +247,7 @@ export function SettingsScreen(): React.JSX.Element {
       </ScreenScroll>
 
       {/* 모달은 화면 위에 뜨므로 카드 안도 스크롤 안도 아니다. */}
+      {showTutorials && <TutorialListModal onSelect={(page) => void play(page)} onClose={() => setShowTutorials(false)} />}
       {showContact && (
         <ContactModal
           mailUrl={contactMailUrl(contactDeviceLine(contactDeviceOf(Platform, displayedVersion)))}

@@ -60,6 +60,7 @@ core 소스(`packages/core/`)
 | 파일 | 하는 일 |
 |---|---|
 | `app/appointments/page.tsx` · `appointments-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 그린다. 앱 `AppointmentsScreen` 과 같은 쿼리 · 계산으로 본 주의 회차 · 시간표 · 목록을 만들고, today 위젯이 넣은 열기 요청을 읽어 창을 연다. 시간 미정인 파티 줄의 요청이면 `파티 시간 정하기` 창을 이번 주로 열고 그 위에 그 파티의 `시간 정하기` 창을 띄운다. 창이 쓰는 약속 목록 · 보스 고르기 원천을 읽어 창에 넘긴다. 좁은 폭에서 창이 페이지로 서는 동안 본문을 숨기고, 닫으면 보던 스크롤 위치로 되돌린다 |
+| `app/appointments/appointments-view.tsx` | 페이지의 그리는 부분. 값을 모두 받아 그려서 튜토리얼의 데모 화면도 쓴다([[ADR-564]] 결정 10) |
 | `components/templates/PartyScheduleBody.tsx` | 제목 줄 · 주 이동 줄 · 두 보기. 시간표 막대에서 카드로 내려가 잠깐 강조한다 |
 | `components/organisms/PageTitleRow.tsx` · `AddMenu.tsx` | 제목과 FAQ 물음표 · ＋ 와 그 아래 메뉴 |
 | `components/molecules/PartyTimeButton.tsx` · `components/organisms/PartyTimeModal.tsx` · `components/molecules/PartyTimeRow.tsx` | 제목 줄의 `시간 미정` 버튼 · `파티 시간 정하기` 480 창(좁은 폭은 페이지) · 그 창과 today 위젯이 함께 쓰는 파티 줄 |
@@ -97,7 +98,8 @@ core 소스(`packages/core/`)
 ## 매주 시간을 정하는 파티
 
 매주 가지만 요일과 시각을 주마다 정하는 파티다([[ADR-051]] 결정 17). 파티는 보스 · 알림 · 메모만 들고 `parties` 에 따로 저장한다. 한 주의
-시간을 정하면 `partyId` 로 파티를 가리키는 한 번만 스케줄이 하나 생긴다. 앱과 웹이 같은 규칙이다.
+시간을 정하면 `partyId` 로 파티를 가리키는 한 번만 스케줄이 하나 생긴다. 앱과 웹이 같은 규칙이다. 이런 파티가 없는 사람에게 등록하는 순서를
+알려 주는 튜토리얼은 `features/tutorial.md` 에 있다.
 
 | 하는 일 | 결과 |
 |---|---|

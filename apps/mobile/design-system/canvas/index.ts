@@ -16,10 +16,11 @@ import { page as partyAppointments } from './party-appointments'
 import { page as settings } from './settings'
 import { page as stats } from './stats'
 import { page as today } from './today'
+import { page as tutorial } from './tutorial'
 import { page as utility } from './utility'
 
 /** 캔버스에 그리는 페이지. 페이지 정의를 더하면 여기에 페이지 표의 차례로 더한다 */
-export const PAGES: readonly CanvasPage[] = [today, partyAppointments, contentScheduler, bossScheduler, bossProfit, cashbook, stats, inventory, utility, settings, entry, modal]
+export const PAGES: readonly CanvasPage[] = [today, partyAppointments, contentScheduler, bossScheduler, bossProfit, cashbook, stats, inventory, utility, settings, entry, tutorial, modal]
 
 const BOARDS = new Map<string, BoardDefinition>(PAGES.flatMap((page) => page.rows.flat()).map((board) => [board.id, board]))
 

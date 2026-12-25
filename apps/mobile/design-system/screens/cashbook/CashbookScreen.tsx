@@ -536,6 +536,7 @@ export function CashbookScreen(props: { readonly scene: CashbookScene; readonly 
       {scene.failed !== true && (
         <SpeedDial
           label="기록 추가"
+          tutorialAnchor="cashbook-add"
           initialOpen={scene.dialOpen}
           actions={[
             { key: 'income', label: '수입', description: '사냥 · 아이템 판매 등을 기록', accessibilityLabel: '수입 추가', Icon: ProfitIcon, onSelect: noop },

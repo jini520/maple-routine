@@ -28,6 +28,7 @@ import type { CharacterIssue } from '@maple-routine/core/features/boss-profit/ch
 import { monthlyCrystalMesoOf, type CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
 import { characterCardFacts } from '@maple-routine/core/features/boss-profit/profit-view'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { ItemRevenuePopover } from './ItemRevenuePopover'
 
 /** 카드 수익 내역 상자에 싣는 아이템 건수. 나머지는 한 줄로 접는다. */
@@ -104,9 +105,11 @@ export function CharacterAccordion(props: {
    * 안 주면 그 버튼이 안 선다. 화면이 주는지는 `BossProfitScreen` 테스트가 지킨다.
    */
   onOpenCharacterManage?: () => void
+  /** 펼친 채로 시작한다 */
+  defaultExpanded?: boolean
 }): React.JSX.Element {
   const { tab, loadedTab, loadedPeriodKey, dropsByRowKey } = useBossProfitContext()
-  const [isOpenedByUser, setIsOpenedByUser] = useState(false)
+  const [isOpenedByUser, setIsOpenedByUser] = useState(props.defaultExpanded ?? false)
   // 배지 글자는 원인만 말해서, 누르면 처방을 적은 설명 팝오버를 연다. 누른 배지를 재서 꼬리를 댄다.
   const {
     ref: issueAnchorRef,
@@ -186,88 +189,90 @@ export function CharacterAccordion(props: {
           펼치면 본문 바탕까지 덮는다. */}
       <View testID="character-card-shell" className="rounded-[14px] bg-surface">
         {hasValuable && <HologramSheen variant="card" motion={holoMotion} testID="character-card-sheen" />}
-        <CardHeader
-          expandable={!cannotStateAmount}
-          isExpanded={isExpanded}
-          // 접기는 **상태만 바꾼다.** 여기에 스크롤 조작을 다시 넣지 말 것.
-          onPress={() => {
-            // 카드를 여닫으면 설명 팝오버를 닫는다. 펼침이 레이아웃을 바꿔 열기 직전에 잰 위치가 낡은 값이 된다.
-            closeIssue()
-            setIsOpenedByUser((expanded) => !expanded)
-          }}
-          className="w-full flex-row items-center gap-3 px-4 py-3"
-        >
-          <CharacterPortrait
-            variant="compact"
-            mirrored
-            characterName={group.characterName}
-            imageUrl={group.imageUrl}
-            unavailable={props.issue === 'unavailable'}
-            clears={{
-              cleared: facts.clears.cleared,
-              total: facts.clears.total,
-              label: facts.clears.label,
+        <TutorialAnchor name="boss-profit-card" of={group.ocid}>
+          <CardHeader
+            expandable={!cannotStateAmount}
+            isExpanded={isExpanded}
+            // 접기는 **상태만 바꾼다.** 여기에 스크롤 조작을 다시 넣지 말 것.
+            onPress={() => {
+              // 카드를 여닫으면 설명 팝오버를 닫는다. 펼침이 레이아웃을 바꿔 열기 직전에 잰 위치가 낡은 값이 된다.
+              closeIssue()
+              setIsOpenedByUser((expanded) => !expanded)
             }}
-          />
-          <Text numberOfLines={1} className="flex-1 text-sm font-semibold text-text">
-            {group.characterName}
-          </Text>
-          {/* 숫자 표기(n/12)는 두지 않는다. 헤더 가로폭을 캐릭터명과 다투는 문제가 안 풀렸다.
-              진행률은 아바타 링이 표현한다. */}
+            className="w-full flex-row items-center gap-3 px-4 py-3"
+          >
+            <CharacterPortrait
+              variant="compact"
+              mirrored
+              characterName={group.characterName}
+              imageUrl={group.imageUrl}
+              unavailable={props.issue === 'unavailable'}
+              clears={{
+                cleared: facts.clears.cleared,
+                total: facts.clears.total,
+                label: facts.clears.label,
+              }}
+            />
+            <Text numberOfLines={1} className="flex-1 text-sm font-semibold text-text">
+              {group.characterName}
+            </Text>
+            {/* 숫자 표기(n/12)는 두지 않는다. 헤더 가로폭을 캐릭터명과 다투는 문제가 안 풀렸다.
+                진행률은 아바타 링이 표현한다. */}
 
-          {/* 오른쪽 열은 위가 실패 배지나 고가 드롭 표시, 아래가 금액이다. 윗칸이 빈 카드도 금액이 같은
-              줄에 서서 카드끼리 금액이 맞는다. */}
-          <View className="shrink-0 items-end gap-0.5">
-            <View testID="character-header-mark-slot" className="h-[22px] justify-center">
-              {badgeIssue !== undefined && (
-                <CharacterIssueBadge ref={issueAnchorRef} issue={badgeIssue} onToggle={toggleIssue} />
-              )}
-              {hasValuable && <ValuableDropMark drops={valuableDrops} label="고가 드롭" />}
+            {/* 오른쪽 열은 위가 실패 배지나 고가 드롭 표시, 아래가 금액이다. 윗칸이 빈 카드도 금액이 같은
+                줄에 서서 카드끼리 금액이 맞는다. */}
+            <View className="shrink-0 items-end gap-0.5">
+              <View testID="character-header-mark-slot" className="h-[22px] justify-center">
+                {badgeIssue !== undefined && (
+                  <CharacterIssueBadge ref={issueAnchorRef} issue={badgeIssue} onToggle={toggleIssue} />
+                )}
+                {hasValuable && <ValuableDropMark drops={valuableDrops} label="고가 드롭" />}
+              </View>
+              <View className="h-[22px] justify-center">
+                <MoneyBox
+                  wrap={hasItemRevenue}
+                  label={`${group.characterName} 아이템 수입 확인`}
+                  isOpen={isItemPopoverOpen}
+                  onPress={toggleItemPopover}
+                  triggerRef={itemChipRef}
+                  // 화살표는 금액 바로 왼쪽이라 그라디언트가 시작하는 색이어야 금액과 한 덩어리로 보인다.
+                  markColor={hasValuable ? AURORA_TEXT[themeMode][0] : undefined}
+                >
+                  {/* 금액 칸에 `조회 불가` 알약이 서면 설명 팝오버가 꼬리를 대는 상자다. 아이템이 섞이면
+                      금액 색이 달라진다. 새 색을 만들지 않고 보스 행과 같은 `primary-ink` 를 쓴다. */}
+                  <View ref={cannotStateAmount ? issueAnchorRef : undefined} className="flex-row items-center">
+                    {cannotStateAmount ? (
+                      <CharacterIssueAmount onToggle={toggleIssue} />
+                    ) : hasValuable ? (
+                      <AuroraText testID="character-amount-aurora" className="text-sm font-bold" style={TABULAR_NUMS}>
+                        {amountText}
+                      </AuroraText>
+                    ) : (
+                      <Text
+                        className={`text-sm font-bold ${hasItemRevenue ? 'text-primary-ink' : 'text-text'}`}
+                        style={TABULAR_NUMS}
+                      >
+                        {amountText}
+                      </Text>
+                    )}
+                  </View>
+                </MoneyBox>
+              </View>
             </View>
-            <View className="h-[22px] justify-center">
-              <MoneyBox
-                wrap={hasItemRevenue}
-                label={`${group.characterName} 아이템 수입 확인`}
-                isOpen={isItemPopoverOpen}
-                onPress={toggleItemPopover}
-                triggerRef={itemChipRef}
-                // 화살표는 금액 바로 왼쪽이라 그라디언트가 시작하는 색이어야 금액과 한 덩어리로 보인다.
-                markColor={hasValuable ? AURORA_TEXT[themeMode][0] : undefined}
-              >
-                {/* 금액 칸에 `조회 불가` 알약이 서면 설명 팝오버가 꼬리를 대는 상자다. 아이템이 섞이면
-                    금액 색이 달라진다. 새 색을 만들지 않고 보스 행과 같은 `primary-ink` 를 쓴다. */}
-                <View ref={cannotStateAmount ? issueAnchorRef : undefined} className="flex-row items-center">
-                  {cannotStateAmount ? (
-                    <CharacterIssueAmount onToggle={toggleIssue} />
-                  ) : hasValuable ? (
-                    <AuroraText testID="character-amount-aurora" className="text-sm font-bold" style={TABULAR_NUMS}>
-                      {amountText}
-                    </AuroraText>
-                  ) : (
-                    <Text
-                      className={`text-sm font-bold ${hasItemRevenue ? 'text-primary-ink' : 'text-text'}`}
-                      style={TABULAR_NUMS}
-                    >
-                      {amountText}
-                    </Text>
-                  )}
-                </View>
-              </MoneyBox>
-            </View>
-          </View>
 
-          {/* 펼칠 수 없는 카드에는 안 세운다. 눌러도 아무 일이 없는 셰브런은 거짓 어포던스다. */}
-          {!cannotStateAmount && (
-            // lucide 그림은 `testID` 를 넘기지 않아 감싼 상자가 받는다.
-            <View testID="accordion-chevron">
-              {isExpanded ? (
-                <ChevronUpIcon className="h-4 w-4 text-text-muted" strokeWidth={2} aria-hidden />
-              ) : (
-                <ChevronDownIcon className="h-4 w-4 text-text-muted" strokeWidth={2} aria-hidden />
-              )}
-            </View>
-          )}
-        </CardHeader>
+            {/* 펼칠 수 없는 카드에는 안 세운다. 눌러도 아무 일이 없는 셰브런은 거짓 어포던스다. */}
+            {!cannotStateAmount && (
+              // lucide 그림은 `testID` 를 넘기지 않아 감싼 상자가 받는다.
+              <View testID="accordion-chevron">
+                {isExpanded ? (
+                  <ChevronUpIcon className="h-4 w-4 text-text-muted" strokeWidth={2} aria-hidden />
+                ) : (
+                  <ChevronDownIcon className="h-4 w-4 text-text-muted" strokeWidth={2} aria-hidden />
+                )}
+              </View>
+            )}
+          </CardHeader>
+        </TutorialAnchor>
 
         {isExpanded &&
           (tab === 'weekly' ? (

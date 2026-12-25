@@ -37,6 +37,8 @@ export interface HuntLootSaleFormProps extends HeldLootLoaders {
   /** 대표 캐릭터 줄이 함께 세는 뺀 캐릭터. 인벤토리의 사냥 칸에서 열면 있다 */
   readonly standIn?: HeldStandIn
   readonly editing?: IncomeRecord
+  /** 새 기록 폼에 미리 적어 둘 값. 튜토리얼의 데모 화면이 준다 */
+  readonly seed?: IncomeRecord
   readonly dateKey: string
   readonly characters: readonly CashbookCharacter[]
   readonly onSave: (draft: IncomeDraft) => void | Promise<void>
@@ -56,7 +58,7 @@ export interface HuntLootSaleFormProps extends HeldLootLoaders {
  * @example <HuntLootSaleForm category="hunt_loot_sale" dateKey={dateKey} characters={characters} loadFragmentStorage={loadFragmentStorage} loadHuntCoreStorage={loadHuntCoreStorage} onSave={save} onSaveMany={saveMany} onClose={close} />
  */
 export function HuntLootSaleForm(props: HuntLootSaleFormProps) {
-  const [ocid, setOcid] = useState<string | null>(props.editing?.ocid ?? null)
+  const [ocid, setOcid] = useState<string | null>((props.editing ?? props.seed)?.ocid ?? null)
   const held = useHeldLoot(props)
   const { items, kinds, kind, setKind } = useHuntLootKinds(props.editing, props.category, props.dateKey, props.startLootKind)
   const notesOf = heldNotesOf(kind, held, props.standIn)
@@ -113,7 +115,7 @@ function SettleForm(
     readonly held: HeldLoot | null
   },
 ) {
-  const form = useSettleForm(props.editing, props)
+  const form = useSettleForm(props.editing ?? props.seed, props)
   const { all, drafts } = form
   const { saving, submit, submitMany, remove } = useSheetSubmit(props)
 

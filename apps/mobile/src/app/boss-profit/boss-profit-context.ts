@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { CharacterIssueKind } from '@maple-routine/core/features/boss-profit/round-view'
 import type { BossProfitStore } from '@maple-routine/core/features/boss-profit/store'
+import type { useManualCompletionBosses } from '@maple-routine/core/features/manual-completion/query'
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
 
 // 보스 수익 화면의 기간·탭 맥락과 스토어 바인딩을 자손에게 내리는 컨텍스트.
@@ -41,6 +42,8 @@ export interface BossProfitContextValue {
   partyPlans: BossProfitStore['partyPlans']
   /** 동기화가 실패한 캐릭터의 표식. 회차 쿼리에서 온다. 행이 직접 완료를 적을 수 있는지가 이것에 갈린다. */
   characterIssues: Readonly<Record<string, CharacterIssueKind>>
+  /** 서버가 직접 완료를 열어 둔 보스 */
+  openedBosses: ReturnType<typeof useManualCompletionBosses>
   setRowParty: BossProfitStore['setRowParty']
   setBossDrops: BossProfitStore['setBossDrops']
   /** 주차 행의 조회·다시 시도. 이 기간을 다시 로드한다(store.retryPeriod). */

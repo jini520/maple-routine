@@ -78,10 +78,10 @@ export function BarIcon(props: Parameters<typeof AppBarIcon>[0]): React.JSX.Elem
 export function BarPreview(props: BarPreviewProps): React.JSX.Element {
   const { definition } = useThemeAppearance()
   const { colors, plate } = usePlate()
-  const row = resolveBarRowLayout({ fullLengthPx: props.widthPx, groupSlots: BAR_GROUPS.length, sub: props.hasBack, paddingPx: BAR_PADDING })
+  const row = resolveBarRowLayout({ fullLengthPx: props.lengthPx, groupSlots: BAR_GROUPS.length, sub: props.hasBack, paddingPx: BAR_PADDING })
 
   return (
-    <View testID={props.testID} style={{ width: props.widthPx, height: BAR_HEIGHT }}>
+    <View testID={props.testID} style={{ width: props.lengthPx, height: BAR_HEIGHT }}>
       {props.hasBack ? (
         <View
           className="items-center justify-center"
@@ -160,6 +160,7 @@ export function BottomBar(props: BottomBarProps): React.JSX.Element {
             <View
               key={item.key}
               testID={`bar-${sub ? 'sub' : 'group'}-${item.key}`}
+              data-tutorial={item.key === 'Inventory' ? 'menu-inventory' : undefined}
               className="items-center justify-center"
               style={{
                 position: 'absolute',

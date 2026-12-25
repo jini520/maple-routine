@@ -19,7 +19,7 @@
  * @see docs/features/cashbook.md 정책
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { Image, Pressable, View } from 'react-native'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 
@@ -44,6 +44,7 @@ import { PeriodStepper } from '../../components/molecules/PeriodStepper/PeriodSt
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { SpeedDial } from '../../components/organisms/SpeedDial/SpeedDial'
 import { FAB_SPACE_PX } from '../../lib/fab-metrics'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { AMOUNT_COLUMN_MAX_SCALE } from '@maple-routine/core/lib/text-size'
 import { PORTRAIT_SHADOW, boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../theme/context'
@@ -110,7 +111,7 @@ import type { LastEpicDungeonRewards } from '@maple-routine/core/storage/last-ep
 import { useLedgerDays } from '@maple-routine/core/features/cashbook/ledger-query'
 import { useMonthDays } from '@maple-routine/core/features/cashbook/use-month-days'
 import { dayRowFacts, enhancedItemFactsOf } from '@maple-routine/core/features/cashbook/day-rows'
-import { useCashbookPeriod } from '@maple-routine/core/features/cashbook/use-cashbook-period'
+import { useCashbookPeriod, type CashbookPeriod } from '@maple-routine/core/features/cashbook/use-cashbook-period'
 import { loadMesoRate } from '@maple-routine/core/features/cashbook/meso-rate'
 import { loadRememberedLevels } from '@maple-routine/core/features/cashbook/remembered-levels'
 // 보스 수익 탭의 행이 초상을 찾는 그 함수다. 같은 보스가 두 화면에서 다른 그림이면 안 된다.
@@ -625,7 +626,7 @@ function DayRecordRow(props: {
 
   return (
     // 줄과 펼친 판이 테두리 없는 카드 하나다. 판이 카드 밖에 따로 붙으면 둘 사이에 다시 경계 선이 필요해진다.
-    <View testID={`cashbook-row-card-${rowKey}`} className="rounded-[14px] bg-surface">
+    <TutorialAnchor name="cashbook-sale-row" of={rowKey} testID={`cashbook-row-card-${rowKey}`} className="rounded-[14px] bg-surface">
       <RowHeader
         rowKey={rowKey}
         card={facts.card}
@@ -644,7 +645,7 @@ function DayRecordRow(props: {
         <EnhancedItemRows rowKey={rowKey} items={items} onOpenItem={props.onOpenEnhancedItem} />
       )}
       {isOpen && soldItems !== null && <SoldItemRows rowKey={rowKey} items={soldItems} />}
-    </View>
+    </TutorialAnchor>
   )
 }
 
@@ -749,7 +750,6 @@ function spendViewOf(entry: ManualDayRecord): SpendRecord {
 }
 
 export function CashbookScreen(): React.JSX.Element {
-  const faq = useFaqSheet('cashbook')
   /**
    * 렌더당 한 번만 만드는 지금. 두 번 부르면 두 시각이 기간 경계를 사이에 두고 갈려 오늘 과
    * 기간 라벨이 서로 다른 기간을 가리킬 수 있다.
@@ -757,7 +757,7 @@ export function CashbookScreen(): React.JSX.Element {
   const now = new Date()
   // 보는 기간과 고른 날. 축 둘(주간 · 월간)과 이동 규칙은 웹 페이지와 함께 쓴다.
   const period = useCashbookPeriod(now)
-  const { isWeekly, selectedDateKey, todayDateKey, todayMonthKey, weeks, heatMonthKey, heatWeeks } = period
+  const { selectedDateKey, todayDateKey, todayMonthKey, heatMonthKey } = period
   // 시작 주 목요일과 기록 시작일 사이의 날은 보스 기록만 보인다. 손으로 적는 기록은 시작일부터라 새 기록은 시작일로 연다.
   const newEntryDateKey = selectedDateKey < period.entryFloorDateKey ? period.entryFloorDateKey : selectedDateKey
   const navigation = useScreenNavigation()
@@ -996,17 +996,6 @@ export function CashbookScreen(): React.JSX.Element {
   /** 그릴 그날 목록. 창 안이면 달 읽기에서, 밖이면 따로 읽은 것에서 나온다. */
   const dayRecords = cachedDayRecords ?? outsideDayRecords ?? NO_RECORDS
   /**
-   * 고른 날의 합계와 빈 상태 판정. 둘 다 그날 읽기에서 나온다.
-   *
-   * 칸 금액 표(`amounts`)를 안 보는 이유는 그것이 격자가 덮는 범위의 값이기 때문이다. 격자에서
-   * 다음 달 칸을 고르면 고른 날이 그 범위 밖에 놓여, 표를 보고 서 있으면 상세가 사라진다.
-   */
-  const selectedTotals = dayTotalsOf(dayRecords)
-  /**
-   * 격자 위 세 칸이 읽는 기간 합계. 격자에 넘기는 그 `weeks`·`amounts` 를 접는다. 열지도
-   * 기준선용 `heatWeeks` 를 넣으면 주간 자리에 달 합계가 선다.
-   */
-  /**
    * 그릴 값. **회차가 도는 동안은 비운다**(사용자 지정).
    *
    * 회차 도중에 읽으면 그 시점의 DB 가 아직 자라는 중이라, 한 셀의 값이 종류가 도착할 때마다
@@ -1025,7 +1014,6 @@ export function CashbookScreen(): React.JSX.Element {
    * 앞뒤 달로 채운 칸은 어차피 금액을 안 그린다(`CalendarGrid` 가 `inPeriod` 로 거른다).
    */
   const shownAmounts = records.state === 'ready' ? monthDays.amounts : NO_AMOUNTS
-  const periodSums = periodTotals(weeks, shownAmounts)
 
   /** 화살표 · 겹화살표. 기간을 옮기면 고른 날도 옮겨 가므로 펼친 판을 접는다 */
   function movePeriod(delta: -1 | 1): void {
@@ -1039,185 +1027,36 @@ export function CashbookScreen(): React.JSX.Element {
   }
 
   return (
-    <View testID="screen-Cashbook" className="flex-1">
-      <ScreenScroll
+    <>
+      <CashbookView
+        period={{ ...period, selectDate, movePeriod, goToToday }}
+        fetchedAt={fetchedAt}
+        amounts={shownAmounts}
+        dayRecords={dayLoading ? null : dayRecords}
+        expandedRowKey={expandedRowKey}
+        banners={
+          <>
+            {/* 이 화면은 처치 날짜가 있는 기록만 읽어 결산 중에는 오늘 잡은 보스가 빠지는데, 그 말을 이 줄이 한다. */}
+            <SettlementBanner testID="cashbook-settlement-banner" detail={SETTLEMENT_BANNER_DETAIL_LEDGER} />
+            {/* 사냥 계산기의 메소 획득량은 시트 안에서 실패하지만 점검은 이 화면의 머리글 아래에서 알린다. */}
+            <NexonMaintenanceBanner testID="cashbook-maintenance-banner" />
+          </>
+        }
         // 색만 테마에서 넘기고 컨트롤은 셸이 그대로 받는다.
         onRefresh={() => ledger.reload(['live', 'window', 'enhancement'])}
-        header={
-          // 제목과 주기 탭 둘이다. 형제 탭인 보스 수익과 같은 자리에 같은 것이 선다.
-          <PageHeader>
-            <PageHeaderTitleRow
-              fetchedAt={fetchedAt}
-              trailing={
-                // 거래 내역으로 가는 글자 버튼이 세그먼트 왼쪽에 선다. 보스 수익의 `보스 관리` 와 같은 생김새다.
-                <View className="flex-row items-center gap-1">
-                  <Button
-                    variant="text"
-                    size="sm"
-                    testID="cashbook-trade-history"
-                    onPress={() => {
-                      tapFeedback()
-                      navigation.navigate('TradeHistory')
-                    }}
-                  >
-                    거래 내역
-                  </Button>
-                  <Segment
-                    size="lg" className="self-start"
-                    options={PERIOD_TABS}
-                    selected={isWeekly ? 'weekly' : 'monthly'}
-                    onSelect={(value) => (value === 'weekly' ? period.showWeekly() : period.showMonthly())}
-                    labelOf={(value) => PERIOD_TAB_LABELS[value]}
-                  />
-                </View>
-              }
-            >
-              <Text className="text-lg font-bold text-text">가계부</Text>
-              <FaqButton sheet={faq} />
-            </PageHeaderTitleRow>
-          </PageHeader>
-        }
-      >
-        {/* 결산 줄은 전폭이라 아래 `px-4` 래퍼 밖이다. today 와 같은 자리다. 이 화면은 처치 날짜가 있는
-            기록만 읽어 결산 중에는 오늘 잡은 보스가 빠지는데, 그 말을 이 줄이 한다. */}
-        <SettlementBanner testID="cashbook-settlement-banner" detail={SETTLEMENT_BANNER_DETAIL_LEDGER} />
-        {/* 사냥 계산기의 메소 획득량은 시트 안에서 실패하지만 점검은 이 화면의 머리글 아래에서 알린다. */}
-        <NexonMaintenanceBanner testID="cashbook-maintenance-banner" />
-        {/* 바닥 여백이 떠 있는 ＋ 의 몫이다. FAB 는 콘텐츠를 밀어내지 않아 여기서 갚지 않으면
-            끝까지 내렸을 때 마지막 줄이 버튼 뒤로 들어간다.
-
-            `pb-4` 를 대신한다. 그 상수가 숨돌림 16 을 이미 품고 있어(`lib/fab-metrics.ts`)
-            함께 주면 바닥 여백이 두 번 붙는다. 하단바의 몫은 `ScreenScroll` 이 이미 남긴다. */}
-        <View
-          testID="cashbook-content"
-          className="gap-4 px-4"
-          style={{ paddingBottom: FAB_SPACE_PX }}
-        >
-          {/* 연도는 지난해일 때만 이름 앞에 붙는다. 월간은 이름이 이미 연도를 든다. */}
-          <PeriodStepper
-            testID="cashbook-period-nav"
-            labelTestID="cashbook-period-label"
-            rangeTestID="cashbook-period-range"
-            yearTestID="cashbook-period-year"
-            primary={period.label.primary}
-            secondary={period.label.secondary}
-            year={period.year}
-            prev={{ label: isWeekly ? '이전 주' : '이전 달', disabled: period.isEarliest, onPress: () => movePeriod(-1) }}
-            next={{ label: isWeekly ? '다음 주' : '다음 달', disabled: period.isLatest, onPress: () => movePeriod(1) }}
-            jumpForward={{
-              label: isWeekly ? '이번 주로 이동' : '이번 달로 이동',
-              disabled: period.isLatest,
-              onPress: goToToday,
-            }}
-          />
-
-          {records.state === 'failed' ? (
-            <ErrorState
-              title="이 기간을 불러오지 못했습니다"
-              description="네트워크 상태를 확인해주세요"
-              action={{ label: '다시 시도', onClick: records.retry }}
-            />
-          ) : (
-            <>
-              {/* 합계는 이동 아래 · 격자 위다. 어느 기간인가 를 말한 줄 다음이 그 기간이 얼마인가 이고,
-                  그 둘이 격자를 받친다. */}
-              <PeriodSummary
-                incomeMeso={periodSums.incomeMeso}
-                expenseMeso={periodSums.expenseMeso}
-              />
-
-              <CalendarGrid
-                weeks={weeks}
-                selectedDateKey={selectedDateKey}
-                todayDateKey={todayDateKey}
-                amounts={shownAmounts}
-                weekdayLabels={isWeekly ? WEEKDAY_LABELS_RESET : undefined}
-                // 열지도 기준은 화면이 낸다(`heatWeeks`).
-                incomeMax={monthIncomeMax(heatWeeks, shownAmounts)}
-                earliestDateKey={period.earliestDateKey}
-                onSelectDate={selectDate}
-              />
-
-              <View className="gap-2">
-                <Text testID="cashbook-selected-day" className="px-1 text-sm font-bold text-text">
-                  {formatDayLabel(selectedDateKey)}
-                </Text>
-                {dayLoading ? null : dayRecords.length === 0 ? (
-                  <View testID="cashbook-empty">
-                    <EmptyState
-                      icon={CalendarIcon}
-                      title="아직 기록이 없어요"
-                      description="아래 ＋ 를 눌러 수입·지출을 적어 보세요."
-                    />
-                  </View>
-                ) : (
-                  <View testID="cashbook-day-total" className="gap-1.5">
-                    {/* 줄 카드와 같은 높이의 한 줄이라, 목록이 그만큼 올라와 고른 날의 줄이 스크롤 없이 더 보인다. */}
-                    <View className="mb-1 flex-row gap-3 rounded-[14px] bg-surface px-3.5 py-3">
-                      <DayTotalHalf label="수입" sign="+" amount={selectedTotals.incomeMeso} tone="rise" />
-                      <DayTotalHalf label="지출" sign="−" amount={selectedTotals.expenseMeso} tone="fall" />
-                    </View>
-
-                    {dayRecords.length > 0 && (
-                      // 손입력은 한 기록이 한 줄이다. 헥사 매트릭스 · 아이템 구매만 같은 캐릭터의 기록 둘 이상을 한 줄로 합치고,
-                      // 고칠 기록은 펼친 칸에서 고른다.
-                      <View className="gap-1.5">
-                        {mergeDayRows(dayRecords).map((row) =>
-                          row.kind === 'merged' ? (
-                            <MergedRecordRow
-                              key={mergedRowKeyOf(row)}
-                              row={row}
-                              expanded={expandedRowKey === mergedRowKeyOf(row)}
-                              onToggle={() => toggleRow(mergedRowKeyOf(row))}
-                              onOpenRecord={openRecord}
-                            />
-                          ) : (
-                            <DayRecordRow
-                              key={rowKeyOf(row)}
-                              entry={row}
-                              expanded={expandedRowKey === rowKeyOf(row)}
-                              onPress={() => openRecord(row)}
-                              onOpenEnhancedItem={setCorrectingItem}
-                            />
-                          ),
-                        )}
-                      </View>
-                    )}
-                  </View>
-                )}
-              </View>
-            </>
-          )}
-        </View>
-      </ScreenScroll>
-
-      {/* 수입이 위 · 지출이 아래다. 칸의 두 줄과 같은 순서이고 잦은 지출이 ＋ 에 더 가깝다. */}
-      {records.state !== 'failed' && (
-        <SpeedDial
-          label="기록 추가"
-          actions={[
-            {
-              key: 'income',
-              label: '수입',
-              description: '사냥 · 아이템 판매 등을 기록',
-              accessibilityLabel: '수입 추가',
-              Icon: ProfitIcon,
-              onSelect: () => {
-                setStartCategory(undefined)
-                setSheet('income')
-              },
-            },
-            {
-              key: 'expense',
-              label: '지출',
-              description: '컨텐츠 · 아이템 구매 등을 기록',
-              accessibilityLabel: '지출 추가',
-              Icon: ShoppingCartIcon,
-              onSelect: () => setSheet('expense'),
-            },
-          ]}
-        />
-      )}
+        onRetry={records.state === 'failed' ? records.retry : undefined}
+        onOpenTradeHistory={() => {
+          tapFeedback()
+          navigation.navigate('TradeHistory')
+        }}
+        onToggleRow={toggleRow}
+        onOpenRecord={openRecord}
+        onOpenEnhancedItem={setCorrectingItem}
+        onAdd={(kind) => {
+          if (kind === 'income') setStartCategory(undefined)
+          setSheet(kind)
+        }}
+      />
 
       {/* 시트는 조건부 마운트다. 마운트가 곧 열림이고 `onClose` 로 언마운트한다. */}
       {canEnter && (sheet === 'income' || (typeof sheet === 'object' && sheet?.kind === 'income' && sheet.record.exchange === undefined)) && (
@@ -1279,6 +1118,225 @@ export function CashbookScreen(): React.JSX.Element {
           item={correctingItem}
           dateKey={selectedDateKey}
           onClose={() => setCorrectingItem(null)}
+        />
+      )}
+    </>
+  )
+}
+
+export interface CashbookViewProps {
+  period: CashbookPeriod
+  fetchedAt: ComponentProps<typeof PageHeaderTitleRow>['fetchedAt']
+  /** 격자 칸의 금액 */
+  amounts: CalendarAmounts
+  /** 고른 날의 기록. 읽는 동안은 `null` 이다 */
+  dayRecords: readonly DayRecord[] | null
+  /** 펼친 줄. 한 번에 하나다 */
+  expandedRowKey?: string | null
+  /** 머리 아래의 전폭 안내 */
+  banners?: ReactNode
+  /** ＋ 를 펼친 채로 시작한다 */
+  dialOpen?: boolean
+  onRefresh?: ComponentProps<typeof ScreenScroll>['onRefresh']
+  /** 기록을 못 읽었을 때만 준다. 있으면 오류 화면을 그린다 */
+  onRetry?: () => void
+  onOpenTradeHistory: () => void
+  onToggleRow: (key: string) => void
+  onOpenRecord: (entry: DayRecord) => void
+  onOpenEnhancedItem: (item: EnhancedItem) => void
+  onAdd: (kind: 'income' | 'expense') => void
+}
+
+/** 값을 받아 그리기만 하는 가계부 화면. 실제 화면과 튜토리얼의 데모 화면이 함께 쓴다 */
+export function CashbookView(props: CashbookViewProps): React.JSX.Element {
+  const faq = useFaqSheet('cashbook')
+  const { period, amounts, dayRecords } = props
+  const { isWeekly, selectedDateKey, todayDateKey, weeks } = period
+  /**
+   * 고른 날의 합계와 빈 상태 판정. 둘 다 그날 읽기에서 나온다.
+   *
+   * 칸 금액 표(`amounts`)를 안 보는 이유는 그것이 격자가 덮는 범위의 값이기 때문이다. 격자에서
+   * 다음 달 칸을 고르면 고른 날이 그 범위 밖에 놓여, 표를 보고 서 있으면 상세가 사라진다.
+   */
+  const selectedTotals = dayTotalsOf(dayRecords ?? NO_RECORDS)
+  /**
+   * 격자 위 세 칸이 읽는 기간 합계. 격자에 넘기는 그 `weeks`·`amounts` 를 접는다. 열지도
+   * 기준선용 `heatWeeks` 를 넣으면 주간 자리에 달 합계가 선다.
+   */
+  const periodSums = periodTotals(weeks, amounts)
+
+  return (
+    <View testID="screen-Cashbook" className="flex-1">
+      <ScreenScroll
+        onRefresh={props.onRefresh}
+        header={
+          // 제목과 주기 탭 둘이다. 형제 탭인 보스 수익과 같은 자리에 같은 것이 선다.
+          <PageHeader>
+            <PageHeaderTitleRow
+              fetchedAt={props.fetchedAt}
+              trailing={
+                // 거래 내역으로 가는 글자 버튼이 세그먼트 왼쪽에 선다. 보스 수익의 `보스 관리` 와 같은 생김새다.
+                <View className="flex-row items-center gap-1">
+                  <Button
+                    variant="text"
+                    size="sm"
+                    testID="cashbook-trade-history"
+                    onPress={props.onOpenTradeHistory}
+                  >
+                    거래 내역
+                  </Button>
+                  <Segment
+                    size="lg" className="self-start"
+                    options={PERIOD_TABS}
+                    selected={isWeekly ? 'weekly' : 'monthly'}
+                    onSelect={(value) => (value === 'weekly' ? period.showWeekly() : period.showMonthly())}
+                    labelOf={(value) => PERIOD_TAB_LABELS[value]}
+                  />
+                </View>
+              }
+            >
+              <Text className="text-lg font-bold text-text">가계부</Text>
+              <FaqButton sheet={faq} />
+            </PageHeaderTitleRow>
+          </PageHeader>
+        }
+      >
+        {/* 전폭이라 아래 `px-4` 래퍼 밖이다. today 와 같은 자리다. */}
+        {props.banners}
+        {/* 바닥 여백이 떠 있는 ＋ 의 몫이다. FAB 는 콘텐츠를 밀어내지 않아 여기서 갚지 않으면
+            끝까지 내렸을 때 마지막 줄이 버튼 뒤로 들어간다.
+
+            `pb-4` 를 대신한다. 그 상수가 숨돌림 16 을 이미 품고 있어(`lib/fab-metrics.ts`)
+            함께 주면 바닥 여백이 두 번 붙는다. 하단바의 몫은 `ScreenScroll` 이 이미 남긴다. */}
+        <View
+          testID="cashbook-content"
+          className="gap-4 px-4"
+          style={{ paddingBottom: FAB_SPACE_PX }}
+        >
+          {/* 연도는 지난해일 때만 이름 앞에 붙는다. 월간은 이름이 이미 연도를 든다. */}
+          <PeriodStepper
+            testID="cashbook-period-nav"
+            labelTestID="cashbook-period-label"
+            rangeTestID="cashbook-period-range"
+            yearTestID="cashbook-period-year"
+            primary={period.label.primary}
+            secondary={period.label.secondary}
+            year={period.year}
+            prev={{ label: isWeekly ? '이전 주' : '이전 달', disabled: period.isEarliest, onPress: () => period.movePeriod(-1) }}
+            next={{ label: isWeekly ? '다음 주' : '다음 달', disabled: period.isLatest, onPress: () => period.movePeriod(1) }}
+            jumpForward={{
+              label: isWeekly ? '이번 주로 이동' : '이번 달로 이동',
+              disabled: period.isLatest,
+              onPress: period.goToToday,
+            }}
+          />
+
+          {props.onRetry !== undefined ? (
+            <ErrorState
+              title="이 기간을 불러오지 못했습니다"
+              description="네트워크 상태를 확인해주세요"
+              action={{ label: '다시 시도', onClick: props.onRetry }}
+            />
+          ) : (
+            <>
+              {/* 합계는 이동 아래 · 격자 위다. 어느 기간인가 를 말한 줄 다음이 그 기간이 얼마인가 이고,
+                  그 둘이 격자를 받친다. */}
+              <PeriodSummary
+                incomeMeso={periodSums.incomeMeso}
+                expenseMeso={periodSums.expenseMeso}
+              />
+
+              <CalendarGrid
+                weeks={weeks}
+                selectedDateKey={selectedDateKey}
+                todayDateKey={todayDateKey}
+                amounts={amounts}
+                weekdayLabels={isWeekly ? WEEKDAY_LABELS_RESET : undefined}
+                // 열지도 기준은 화면이 낸다(`heatWeeks`).
+                incomeMax={monthIncomeMax(period.heatWeeks, amounts)}
+                earliestDateKey={period.earliestDateKey}
+                onSelectDate={period.selectDate}
+              />
+
+              <View className="gap-2">
+                <Text testID="cashbook-selected-day" className="px-1 text-sm font-bold text-text">
+                  {formatDayLabel(selectedDateKey)}
+                </Text>
+                {dayRecords === null ? null : dayRecords.length === 0 ? (
+                  <View testID="cashbook-empty">
+                    <EmptyState
+                      icon={CalendarIcon}
+                      title="아직 기록이 없어요"
+                      description="아래 ＋ 를 눌러 수입·지출을 적어 보세요."
+                    />
+                  </View>
+                ) : (
+                  <View testID="cashbook-day-total" className="gap-1.5">
+                    {/* 줄 카드와 같은 높이의 한 줄이라, 목록이 그만큼 올라와 고른 날의 줄이 스크롤 없이 더 보인다. */}
+                    <View className="mb-1 flex-row gap-3 rounded-[14px] bg-surface px-3.5 py-3">
+                      <DayTotalHalf label="수입" sign="+" amount={selectedTotals.incomeMeso} tone="rise" />
+                      <DayTotalHalf label="지출" sign="−" amount={selectedTotals.expenseMeso} tone="fall" />
+                    </View>
+
+                    {dayRecords.length > 0 && (
+                      // 손입력은 한 기록이 한 줄이다. 헥사 매트릭스 · 아이템 구매만 같은 캐릭터의 기록 둘 이상을 한 줄로 합치고,
+                      // 고칠 기록은 펼친 칸에서 고른다.
+                      <View className="gap-1.5">
+                        {mergeDayRows(dayRecords).map((row) =>
+                          row.kind === 'merged' ? (
+                            <MergedRecordRow
+                              key={mergedRowKeyOf(row)}
+                              row={row}
+                              expanded={props.expandedRowKey === mergedRowKeyOf(row)}
+                              onToggle={() => props.onToggleRow(mergedRowKeyOf(row))}
+                              onOpenRecord={props.onOpenRecord}
+                            />
+                          ) : (
+                            <DayRecordRow
+                              key={rowKeyOf(row)}
+                              entry={row}
+                              expanded={props.expandedRowKey === rowKeyOf(row)}
+                              onPress={() => props.onOpenRecord(row)}
+                              onOpenEnhancedItem={props.onOpenEnhancedItem}
+                            />
+                          ),
+                        )}
+                      </View>
+                    )}
+                  </View>
+                )}
+              </View>
+            </>
+          )}
+        </View>
+      </ScreenScroll>
+
+      {/* 수입이 위 · 지출이 아래다. 칸의 두 줄과 같은 순서이고 잦은 지출이 ＋ 에 더 가깝다. */}
+      {props.onRetry === undefined && (
+        <SpeedDial
+          key={String(props.dialOpen)}
+          label="기록 추가"
+          defaultOpen={props.dialOpen}
+          tutorialAnchor="cashbook-add"
+          actions={[
+            {
+              key: 'income',
+              label: '수입',
+              description: '사냥 · 아이템 판매 등을 기록',
+              accessibilityLabel: '수입 추가',
+              Icon: ProfitIcon,
+              tutorialAnchor: 'cashbook-income',
+              onSelect: () => props.onAdd('income'),
+            },
+            {
+              key: 'expense',
+              label: '지출',
+              description: '컨텐츠 · 아이템 구매 등을 기록',
+              accessibilityLabel: '지출 추가',
+              Icon: ShoppingCartIcon,
+              onSelect: () => props.onAdd('expense'),
+            },
+          ]}
         />
       )}
     </View>

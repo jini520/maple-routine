@@ -5,7 +5,7 @@
  * 오른쪽 아래 ＋ 로 추가 시트가 열린다. 시간표 막대를 누르면 목록의 그 카드로 스크롤해 잠깐 강조한다.
  */
 import { useFocusEffect } from '@react-navigation/native'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { View, type ScrollView } from 'react-native'
 
 import {
@@ -22,6 +22,8 @@ import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
+import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
+import type { PartyAppointment, PartyAppointmentOccurrence } from '@maple-routine/core/types/party-appointment'
 import { agendaDays, thisWeekJumpOf } from '@maple-routine/core/features/party-appointments/agenda'
 import { findNotifiedOccurrence, usePartyAppointmentOpenStore } from '@maple-routine/core/features/party-appointments/open-request'
 import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
@@ -36,6 +38,7 @@ import { FAB_SPACE_PX, FAB_STACK_PX } from '../../lib/fab-metrics'
 import { useTopSafeAreaPx } from '../../lib/safe-area'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { tapFeedback } from '@maple-routine/core/native/haptics'
+import { useScreenTutorial } from '../tutorial/use-screen-tutorial'
 import { AppointmentAgenda } from './AppointmentAgenda'
 import { AppointmentBoard } from './AppointmentBoard'
 import { AppointmentSheet, type AppointmentSheetTarget } from './AppointmentSheet'
@@ -56,8 +59,7 @@ const HIGHLIGHT_MS = 1200
 const SCROLL_TOP_GAP = 12
 
 export function AppointmentsScreen(): React.JSX.Element {
-  const faq = useFaqSheet('appointments')
-  const { appointments } = usePartyAppointments()
+  const { appointments, loaded } = usePartyAppointments()
   const { parties } = useParties()
   const { characters } = useBossSchedule()
   /** 열린 시트. `add` 는 추가, 회차면 그 상세 */
@@ -117,9 +119,6 @@ export function AppointmentsScreen(): React.JSX.Element {
       }),
     [loadAndOpenNotified],
   )
-  const periodLabel = formatBossProfitPeriodLabel('weekly', weekStart, new Date(nowMs))
-  const jump = thisWeekJumpOf(weekStart, thisWeek)
-
   const faces = useMemo(
     () => new Map(characters.map((character) => [character.ocid, character.imageUrl ?? null])),
     [characters],
@@ -128,6 +127,71 @@ export function AppointmentsScreen(): React.JSX.Element {
     () => new Map(characters.map((character) => [character.ocid, character.characterName])),
     [characters],
   )
+  const view = usePartyScheduleViewStore((state) => state.view)
+  const viewLoaded = usePartyScheduleViewStore((state) => state.loaded)
+  useEffect(() => {
+    if (!viewLoaded) void usePartyScheduleViewStore.getState().load()
+  }, [viewLoaded])
+
+  function moveWeek(next: string): void {
+    setWeekStart(next)
+  }
+
+  useScreenTutorial('party-schedule', { ready: viewLoaded && loaded && sheet === null })
+
+  return (
+    <>
+      <AppointmentsView
+        appointments={appointments}
+        characters={characters}
+        view={viewLoaded ? view : null}
+        nowMs={nowMs}
+        weekStart={weekStart}
+        partyFab={parties.length > 0 && <PartyTimeFab weekStart={partyWeekStartOf(weekStart, todayKey)} />}
+        onSelectView={(next) => usePartyScheduleViewStore.getState().setView(next)}
+        onMoveWeek={moveWeek}
+        onPressOccurrence={(occurrence) => setSheet({ occurrence, weekStart })}
+        onAdd={setSheet}
+      />
+      {sheet !== null && (
+        <AppointmentSheet
+          target={typeof sheet === 'string' ? undefined : sheet}
+          repeats={sheet === 'weekly'}
+          names={names}
+          faces={faces}
+          onClose={() => setSheet(null)}
+        />
+      )}
+    </>
+  )
+}
+
+export interface AppointmentsViewProps {
+  appointments: readonly PartyAppointment[]
+  characters: readonly Pick<BossCharacterView, 'ocid' | 'characterName' | 'imageUrl' | 'worldKey'>[]
+  /** 고른 보기. 읽기 전에 그리면 보드를 고른 사용자에게 목록이 한 번 스쳐서 읽기 전에는 `null` 이다 */
+  view: PartyScheduleView | null
+  nowMs: number
+  weekStart: string
+  /** ＋ 위에 뜨는 파티 시간 정하기 버튼. 등록한 파티가 있을 때만 준다 */
+  partyFab?: ReactNode
+  /** ＋ 를 펼친 채로 시작한다 */
+  dialOpen?: boolean
+  onSelectView: (view: PartyScheduleView) => void
+  onMoveWeek: (weekStart: string) => void
+  onPressOccurrence: (occurrence: PartyAppointmentOccurrence) => void
+  onAdd: (repeats: 'once' | 'weekly') => void
+}
+
+/** 값을 받아 그리기만 하는 파티 스케줄 화면. 실제 화면과 튜토리얼의 데모 화면이 함께 쓴다 */
+export function AppointmentsView(props: AppointmentsViewProps): React.JSX.Element {
+  const faq = useFaqSheet('appointments')
+  const { appointments, characters, view, nowMs, weekStart, onMoveWeek: moveWeek } = props
+  const todayKey = getCurrentKstDateKey(new Date(nowMs))
+  const thisWeek = resetWeekStartOf(todayKey)
+  const periodLabel = formatBossProfitPeriodLabel('weekly', weekStart, new Date(nowMs))
+  const jump = thisWeekJumpOf(weekStart, thisWeek)
+
   const cardCharacters = useMemo(
     () =>
       new Map(
@@ -148,12 +212,6 @@ export function AppointmentsScreen(): React.JSX.Element {
     () => weekTimeline(occurrences, weekStart, nowMs, accentKeys),
     [occurrences, weekStart, nowMs, accentKeys],
   )
-
-  const view = usePartyScheduleViewStore((state) => state.view)
-  const viewLoaded = usePartyScheduleViewStore((state) => state.loaded)
-  useEffect(() => {
-    if (!viewLoaded) void usePartyScheduleViewStore.getState().load()
-  }, [viewLoaded])
 
   // 시간표 막대에서 목록 카드로 가는 자리. `onLayout` 은 부모 안의 자리라 겹친 상자 셋의 자리와 카드의 목록 안 자리를 더한다.
   const scroller = useRef<ScrollView>(null)
@@ -179,10 +237,6 @@ export function AppointmentsScreen(): React.JSX.Element {
     setHighlightedKey(key)
   }
 
-  function moveWeek(next: string): void {
-    setWeekStart(next)
-  }
-
   return (
     <View testID="screen-Appointments" className="flex-1">
       <ScreenScroll
@@ -194,8 +248,8 @@ export function AppointmentsScreen(): React.JSX.Element {
                 <Segment
                   size="lg" className="self-start"
                   options={VIEWS}
-                  selected={view}
-                  onSelect={(next) => usePartyScheduleViewStore.getState().setView(next)}
+                  selected={view ?? 'list'}
+                  onSelect={props.onSelectView}
                   labelOf={(value) => VIEW_LABELS[value]}
                 />
               }
@@ -209,7 +263,7 @@ export function AppointmentsScreen(): React.JSX.Element {
         {/* 바닥 여백은 떠 있는 ＋ 와 그 위 파티 버튼의 몫이다. 하단바의 몫은 `ScreenScroll` 이 남긴다. */}
         <View
           className="gap-1"
-          style={{ paddingBottom: FAB_SPACE_PX + (parties.length > 0 ? FAB_STACK_PX : 0) }}
+          style={{ paddingBottom: FAB_SPACE_PX + (props.partyFab ? FAB_STACK_PX : 0) }}
           onLayout={(event) => (listY.current.content = event.nativeEvent.layout.y)}
         >
           {/* 미래 주로도 갈 수 있어서 이번 주로 돌아오는 겹화살표가 양쪽에 있다. 쓸 수 없는 쪽은 흐리게 막힌다. */}
@@ -224,8 +278,7 @@ export function AppointmentsScreen(): React.JSX.Element {
             />
           </View>
 
-          {/* 고른 보기를 읽기 전에 그리면 보드를 고른 사용자에게 목록이 한 번 스친다. */}
-          {viewLoaded && view === 'list' && (
+          {view === 'list' && (
             <View className="gap-4 px-4" onLayout={(event) => (listY.current.block = event.nativeEvent.layout.y)}>
               <ScheduleTimeline days={timeline} todayKey={todayKey} onPressSegment={goToCard} />
               <View onLayout={(event) => (listY.current.agenda = event.nativeEvent.layout.y)}>
@@ -237,53 +290,48 @@ export function AppointmentsScreen(): React.JSX.Element {
                   characters={cardCharacters}
                   highlightedKey={highlightedKey}
                   onMeasureCard={(key, y) => cardYs.current.set(key, y)}
-                  onPressOccurrence={(occurrence) => setSheet({ occurrence, weekStart })}
+                  onPressOccurrence={props.onPressOccurrence}
                 />
               </View>
             </View>
           )}
-          {viewLoaded && view === 'board' && (
+          {view === 'board' && (
             <AppointmentBoard
               days={timeline}
               todayKey={todayKey}
               weekLabel={periodLabel.primary}
               nowMs={nowMs}
               characters={cardCharacters}
-              onPressOccurrence={(occurrence) => setSheet({ occurrence, weekStart })}
+              onPressOccurrence={props.onPressOccurrence}
             />
           )}
         </View>
       </ScreenScroll>
       {/* 매주 반복이 위, ＋ 에 가까운 아래가 한 번만이다. */}
       <SpeedDial
+        key={String(props.dialOpen)}
         label="스케줄 추가"
-        beneath={<PartyTimeFab weekStart={partyWeekStartOf(weekStart, todayKey)} />}
+        defaultOpen={props.dialOpen}
+        beneath={props.partyFab}
+        tutorialAnchor="party-add"
         actions={[
           {
             key: 'weekly',
             label: '매주 반복',
             description: '고정 파티 등록',
             Icon: RepeatIcon,
-            onSelect: () => setSheet('weekly'),
+            tutorialAnchor: 'party-repeat',
+            onSelect: () => props.onAdd('weekly'),
           },
           {
             key: 'once',
             label: '한 번만',
             description: '일회성 파티 등록',
             Icon: CalendarPlusIcon,
-            onSelect: () => setSheet('once'),
+            onSelect: () => props.onAdd('once'),
           },
         ]}
       />
-      {sheet !== null && (
-        <AppointmentSheet
-          target={typeof sheet === 'string' ? undefined : sheet}
-          repeats={sheet === 'weekly'}
-          names={names}
-          faces={faces}
-          onClose={() => setSheet(null)}
-        />
-      )}
     </View>
   )
 }

@@ -14,18 +14,19 @@ export function CharacterRail(props: CharacterRailProps): React.JSX.Element {
       <div data-testid="character-rail-scroll" className="rn-view" style={{ overflowX: 'auto' }}>
         <View className="flex-row self-start" style={{ paddingHorizontal: RAIL_EDGE_PADDING, gap: PORTRAIT_RAIL.gap }}>
           {props.entries.map((entry) => (
-            <CharacterPortrait
-              key={entry.ocid}
-              variant="rail"
-              ocid={entry.ocid}
-              characterName={entry.characterName}
-              level={entry.level}
-              imageUrl={entry.imageUrl}
-              rings={entry.rings}
-              unavailable={entry.unavailable}
-              isSelected={entry.ocid === props.selectedOcid}
-              onPress={() => props.onSelect(entry.ocid)}
-            />
+            <View key={entry.ocid} data-tutorial={entry.ocid === props.selectedOcid ? undefined : 'calculator-character'}>
+              <CharacterPortrait
+                variant="rail"
+                ocid={entry.ocid}
+                characterName={entry.characterName}
+                level={entry.level}
+                imageUrl={entry.imageUrl}
+                rings={entry.rings}
+                unavailable={entry.unavailable}
+                isSelected={entry.ocid === props.selectedOcid}
+                onPress={() => props.onSelect(entry.ocid)}
+              />
+            </View>
           ))}
         </View>
       </div>

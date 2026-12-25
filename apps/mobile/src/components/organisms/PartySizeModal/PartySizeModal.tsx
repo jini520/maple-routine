@@ -33,6 +33,7 @@ import {
   sharePercentText,
   sharesFromPercentText,
 } from '@maple-routine/core/lib/boss/party-shares'
+import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { useThemeAppearance } from '../../../theme/context'
 import { buildSheetScopeVariables } from '../../../theme/theme-vars'
 import { BossPortrait } from '../../molecules/BossPortrait/BossPortrait'
@@ -299,19 +300,21 @@ export function PartySizeModal(props: {
               )}
 
               {/* 으뜸 동작. 다른 모달(`NoticeModal`)과 같은 `Button` atom · 같은 전폭이다. */}
-              <Button
-                variant="primary"
-                testID="party-size-modal-apply"
-                onPress={() =>
-                  props.onApply(
-                    // 자동이면 요율은 그 등급 요율로 내보낸다. 보스 수익 행이 이 값으로 그 기록을 다시 센다.
-                    splitFeeAuto ? { ...draft, shares: { ...draft.shares, splitFeePercent: effectiveFeePercent } } : draft,
-                  )
-                }
-                className="mt-1 w-full items-center"
-              >
-                적용
-              </Button>
+              <TutorialAnchor name="party-size-apply" className="mt-1">
+                <Button
+                  variant="primary"
+                  testID="party-size-modal-apply"
+                  onPress={() =>
+                    props.onApply(
+                      // 자동이면 요율은 그 등급 요율로 내보낸다. 보스 수익 행이 이 값으로 그 기록을 다시 센다.
+                      splitFeeAuto ? { ...draft, shares: { ...draft.shares, splitFeePercent: effectiveFeePercent } } : draft,
+                    )
+                  }
+                  className="w-full items-center"
+                >
+                  적용
+                </Button>
+              </TutorialAnchor>
             </View>
           </View>
         </View>

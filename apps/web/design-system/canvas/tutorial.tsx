@@ -1,0 +1,200 @@
+/**
+ * 튜토리얼 페이지의 캔버스 화면. 페이지마다 처음 들어왔을 때 서는 동작을 순서대로 그린다. 배선(`tutorial-layer.tsx`)처럼 데모 화면에서 가리킬
+ * 요소를 재어 튜토리얼 한 장면을 얹는다. 문구와 순서와 데모는 앱과 웹이 함께 쓰는 core 의 것이다. 캔버스 파일 수를 줄이려고 줄 하나에 동작
+ * 여럿을 나란히 놓고, 튜토리얼 여럿을 캔버스 화면 하나에 묶는다
+ */
+import { demoNowOf } from '@maple-routine/core/features/tutorial/demo/characters'
+import { tutorialMovesOf, tutorialTopicsOf, type TutorialMove, type TutorialPage } from '@maple-routine/core/features/tutorial/steps'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+
+import { demoAnchorElements, scrollerOf, seenSpanOf } from '../../src/app/tutorial/demo/demo-anchors'
+import { DemoScreen } from '../../src/app/tutorial/demo/demo-screen'
+import { TutorialScene, type TutorialMark } from '../../src/components/organisms/TutorialScene'
+import { ADELE } from '../demo'
+import { noop, SCENE_NOW } from './frame'
+import { BOARD_GAP, FRAME_SCREENS, narrowScene, type Board, type CanvasPage, type Scene } from './layout'
+
+const FIGURE = { name: ADELE.name, imageUrl: ADELE.imageUrl }
+const NOW = demoNowOf(new Date(SCENE_NOW))
+/** 배선이 화면 위아래에서 가려진 것으로 보는 높이 */
+const COVERED = { top: 8, bottom: 96 } as const
+/** 다시 재는 사이와 횟수. 늦게 온 그림이 가리킬 곳의 위치를 바꾼다. 뒤에 있는 탭은 그려지지 않아 프레임으로 센다 */
+const REMEASURE = { everyMs: 300, times: 20 } as const
+
+interface Size {
+  readonly width: number
+  readonly height: number
+}
+
+/** 넓음의 장면 하나. 캔버스 화면의 가로 한도 안에 테마 둘이 셋씩 들어간다 */
+const WIDE_SCREEN: Size = { width: 1024, height: 768 }
+
+/** 한 줄에 놓는 동작의 수 */
+const WIDE_COLUMNS = 3
+const PHONE_COLUMNS = 9
+
+/** 한 단계의 동작 하나와 그 튜토리얼의 동작 전부 */
+interface Shot {
+  readonly move: TutorialMove
+  readonly moves: readonly TutorialMove[]
+}
+
+/** 층의 왼쪽 위에서 잰 가리킬 요소. 스크롤 영역 밖이면 가운데로 굴린다. 캔버스가 판을 키우고 줄여 그려서 화면에서 잰 값을 판의 배수로 나눈다 */
+function measureIn(layer: HTMLElement, { anchor }: TutorialMove): TutorialMark | null {
+  const element = demoAnchorElements(layer.querySelector<HTMLElement>('[data-tutorial-demo]')!, anchor)[0]
+  if (element === undefined || layer.offsetWidth === 0) return null
+  const outer = layer.getBoundingClientRect()
+  const scale = outer.width / layer.offsetWidth
+  const inLayer = ({ top, bottom }: { readonly top: number; readonly bottom: number }) => ({
+    top: (top - outer.top) / scale,
+    bottom: (bottom - outer.top) / scale,
+  })
+  const scroller = scrollerOf(element)
+  let span = inLayer(element.getBoundingClientRect())
+  if (scroller !== null) {
+    const clip = inLayer(seenSpanOf(scroller))
+    const seen = { top: Math.max(COVERED.top, clip.top), bottom: Math.min(layer.offsetHeight - COVERED.bottom, clip.bottom) }
+    if (span.top < seen.top || span.bottom > seen.bottom) {
+      scroller.scrollTop += (span.top + span.bottom - clip.top - clip.bottom) / 2
+      span = inLayer(element.getBoundingClientRect())
+    }
+    span = { top: Math.max(span.top, clip.top), bottom: Math.min(span.bottom, clip.bottom) }
+  }
+  const { left, width } = element.getBoundingClientRect()
+  return {
+    left: (left - outer.left) / scale,
+    top: span.top,
+    width: width / scale,
+    height: span.bottom - span.top,
+    radius: Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0,
+  }
+}
+
+const isSame = (a: TutorialMark, b: TutorialMark): boolean =>
+  a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height && a.radius === b.radius
+
+/** 데모 화면 위에 튜토리얼 동작 하나를 얹은 상자. 글꼴을 다 실은 뒤 재서, 말풍선의 높이가 나중에 바뀌지 않는다 */
+function Shown({ move, moves, size }: Shot & { readonly size: Size }): React.JSX.Element {
+  const layer = useRef<HTMLDivElement>(null)
+  const [rect, setRect] = useState<TutorialMark | null>(null)
+  useEffect(() => {
+    let frame = 0
+    let stopped = false
+    const measure = () => {
+      const found = layer.current === null ? null : measureIn(layer.current, move)
+      if (found !== null) setRect((before) => (before !== null && isSame(before, found) ? before : found))
+    }
+    void document.fonts?.ready.then(() => {
+      if (stopped) return
+      let left: number = REMEASURE.times
+      let due = 0
+      const tick = (now: number): void => {
+        if (now >= due) {
+          measure()
+          due = now + REMEASURE.everyMs
+          left -= 1
+        }
+        if (left > 0) frame = requestAnimationFrame(tick)
+      }
+      frame = requestAnimationFrame(tick)
+    })
+    return () => {
+      stopped = true
+      cancelAnimationFrame(frame)
+    }
+  }, [move])
+  const steps = [...new Set(moves.map(({ step }) => step))]
+  return (
+    <div
+      ref={layer}
+      data-tutorial-layer=""
+      className="relative shrink-0 overflow-hidden bg-bg"
+      // 화면에 붙는 창이 이 상자를 기준으로 서고, 창의 높이도 이 상자에서 센다.
+      style={{ ...size, transform: 'translateZ(0)', '--canvas-vh': `${size.height / 100}px` } as CSSProperties}
+    >
+      <DemoScreen scene={move.scene} now={NOW} size={size} moves={false} />
+      {rect === null ? null : (
+        <TutorialScene
+          move={move}
+          step={steps.indexOf(move.step)}
+          count={steps.length}
+          hasNext={moves.some(({ step, advance }) => step === move.step && advance === 'look')}
+          isLast={move === moves.at(-1)}
+          rect={rect}
+          screen={{ ...size, safeTop: COVERED.top }}
+          open={false}
+          figure={FIGURE}
+          moves={false}
+          onSkip={noop}
+          onNext={noop}
+          onPress={noop}
+        />
+      )}
+    </div>
+  )
+}
+
+/** 동작 여럿을 나란히 놓은 줄 */
+function strip(name: string, shots: readonly Shot[], phone: boolean): Scene {
+  const size = phone ? FRAME_SCREENS.phone : WIDE_SCREEN
+  const columns = phone ? PHONE_COLUMNS : WIDE_COLUMNS
+  const width = columns * (size.width + BOARD_GAP) - BOARD_GAP
+  const render = () => (
+    <div className="canvas-page">
+      <div className="flex bg-[#f4f4f5]" style={{ gap: BOARD_GAP, height: size.height }}>
+        {shots.map((shot) => (
+          <Shown key={`${shot.move.step}-${shot.move.action}`} {...shot} size={size} />
+        ))}
+      </div>
+    </div>
+  )
+  return phone ? narrowScene('phone', name, render, { width }) : { name, width, height: size.height, render }
+}
+
+function chunksOf<T>(items: readonly T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size))
+}
+
+/** 넓음의 튜토리얼 하나. 줄마다 한 단계이고, 한 줄에 다 놓지 못하는 단계는 다음 줄로 넘긴다 */
+function wideScenes(title: string, page: TutorialPage): Scene[] {
+  const moves = tutorialMovesOf(page, tutorialTopicsOf(page), 'wide')
+  const steps = [...new Set(moves.map(({ step }) => step))]
+  return steps.flatMap((step, order) => {
+    const inStep = moves.filter((move) => move.step === step)
+    return chunksOf(inStep, WIDE_COLUMNS).map((row, line) => {
+      const first = line * WIDE_COLUMNS + 1
+      return strip(`${title} ${order + 1}. ${inStep[0]!.title} · ${first}–${first + row.length - 1}`, row.map((move) => ({ move, moves })), false)
+    })
+  })
+}
+
+/** 좁은 폭의 튜토리얼 하나. 단계를 가르지 않고 이어 놓는다 */
+function phoneScenes(title: string, page: TutorialPage): Scene[] {
+  const moves = tutorialMovesOf(page, tutorialTopicsOf(page), 'narrow')
+  return chunksOf(moves, PHONE_COLUMNS).map((row, line) => {
+    const first = line * PHONE_COLUMNS + 1
+    return strip(`${title} · ${first}–${first + row.length - 1}`, row.map((move) => ({ move, moves })), true)
+  })
+}
+
+function board(id: string, title: string, items: readonly Scene[]): Board {
+  return { id: `web-tutorial-${id}`, title: `튜토리얼 · ${title}`, themes: ['light', 'dark'], items }
+}
+
+export const page: CanvasPage = {
+  name: 'Web/튜토리얼',
+  rows: [
+    [
+      board('boss', '보스 수입', wideScenes('보스 수입', 'boss-profit')),
+      board('manage-party', '보스 관리 · 파티 스케줄', [...wideScenes('보스 관리', 'boss-manage'), ...wideScenes('파티 스케줄', 'party-schedule')]),
+      board('calculator-hunt', '계산기 · 사냥 수입', [...wideScenes('계산기', 'calculator'), ...wideScenes('사냥 수입', 'hunt-income')]),
+      board('phone', '좁은 폭 390', [
+        ...phoneScenes('보스 수입', 'boss-profit'),
+        ...phoneScenes('보스 관리', 'boss-manage'),
+        ...phoneScenes('계산기', 'calculator'),
+        ...phoneScenes('파티 스케줄', 'party-schedule'),
+        ...phoneScenes('사냥 수입', 'hunt-income'),
+      ]),
+    ],
+  ],
+}

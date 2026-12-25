@@ -15,7 +15,7 @@
  *
  * @see docs/features/boss-profit.md 의 `보스 수익 화면`
  */
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
 import type { ScrollView } from 'react-native'
 import { Image, Pressable, View } from 'react-native'
 
@@ -68,6 +68,7 @@ import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { useTopSafeAreaPx } from '../../lib/safe-area'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { useOpenTab } from '../../hooks/useOpenTab'
@@ -77,13 +78,15 @@ import type { BossProfitContextValue } from './boss-profit-context'
 import { BossProfitContextProvider } from './boss-profit-context'
 import { CharacterAccordion } from './CharacterAccordion'
 import { DropPriceFab } from './DropPriceFab'
-import { buildCharacterGroups } from '@maple-routine/core/features/boss-profit/character-groups'
+import { buildCharacterGroups, type CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
 import { periodSummaryFacts } from '@maple-routine/core/features/boss-profit/profit-view'
+import { useManualCompletionBosses } from '@maple-routine/core/features/manual-completion/query'
 import { CrystalSummaryChip } from './HeadlineChips'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { forgetCountUp } from '../../hooks/useCountUp'
 import { ItemRevenuePopover } from './ItemRevenuePopover'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
+import { useScreenTutorial } from '../tutorial/use-screen-tutorial'
 
 /** 주기 탭. 값은 스토어의 `tab` 이고 화면에는 라벨이 선다. */
 const BOSS_PROFIT_TABS = ['weekly', 'monthly'] as const
@@ -103,9 +106,6 @@ const EMPTY_DROPS: Record<string, RecordedDrop[]> = {}
 
 export function BossProfitScreen(): React.JSX.Element {
   const faq = useFaqSheet('profit')
-  // 총 수익 금액 옆 표식. 입력 카드의 메소 표식과 같은 그림이다. 원 안에 넣지 않는다. 32x31 픽셀 아트라 원에 가두면 그
-  // 원이 크기를 정하게 된다. 렌더 안에서 찾는다. 모듈 최상위에서 찾으면 그림 목록을 받기 전의 빈 값으로 굳는다.
-  const mesoPouchIcon = appImage('meso_pouch')
   const {
     tab,
     periodKey,
@@ -216,16 +216,6 @@ export function BossProfitScreen(): React.JSX.Element {
 
   // 최상단 이동이 쓰는 스크롤 주체.
   const scrollRef = useRef<ScrollView | null>(null)
-  // 총 수익 내역 상자. 카드·보스 행과 같은 상자를 쓴다. 훅은 아래 빈 상태 조기 반환보다 위에
-  // 있어야 한다. 렌더마다 호출 순서가 같아야 한다.
-  const {
-    ref: periodChipRef,
-    isOpen: isPeriodPopoverOpen,
-    anchor: periodAnchor,
-    toggle: togglePeriodPopover,
-    close: closePeriodPopover,
-  } = useAnchoredPopover()
-
   // 기간·탭이 바뀌면 최상단으로. 헤더가 sticky 가 아니라 그냥 콘텐츠라 오프셋과 어긋날 두
   // 값이 없다. 목적지는 0 이다.
   useLayoutEffect(() => {
@@ -254,16 +244,6 @@ export function BossProfitScreen(): React.JSX.Element {
     onRetry: () => void retryPeriod(),
   })
 
-  // 총 수익과 그 내역. 아이템 몫은 카드 금액과 같은 원천이라 결정석과 정확히 갈리고, 결정석 합 안에 월간 보스 몫이 든다.
-  const {
-    totalMeso,
-    revenueDrops: periodRevenueDrops,
-    itemMeso: periodItemMeso,
-    crystalMeso: crystalTotalMeso,
-    monthlyCrystalMeso,
-    valuableDrops: periodValuableDrops,
-  } = periodSummaryFacts(characterGroups, dropsByRowKey)
-
   // 주간 탭 칩의 월간 몫은 **그 주가 끝날 때까지의 그 달 누적**이다. 행에는 그 주에 선 월간 보스만
   // 있어 기록에서 따로 센다. 세는 캐릭터는 카드가 선 캐릭터 - 칩의 주간 몫과 같은 범위다.
   // 결정석 한도는 메이플 ID 마다 따로다. 소속을 읽기 전에는 메이플 ID 를 가르지 않는다.
@@ -273,6 +253,9 @@ export function BossProfitScreen(): React.JSX.Element {
     tab === 'weekly' ? periodKey : null,
     mapleIds?.ofOcid ?? null,
   )
+
+  const openedBosses = useManualCompletionBosses()
+  useScreenTutorial('boss-profit', { ready: !isPeriodLoading && characterGroups.length > 0 })
 
   if (isEmpty) {
     // 헤더 셸을 쓰지 않는 가지라(제목 줄이 목록 없이 혼자 선다) 상단 안전영역을 여기서 먹는다.
@@ -302,13 +285,6 @@ export function BossProfitScreen(): React.JSX.Element {
     )
   }
 
-  const periodLabel = formatBossProfitPeriodLabel(tab, periodKey, now)
-  // 이전 이동 가능 여부는 스토어가 매 기간 로드 시 계산해 둔 값으로 판단한다. 조회 불가능하고
-  // 캐시 기록도 없는 기간에 착지하지 않도록 막는다.
-  const isPrevDisabled = !canGoPreviousPeriod
-
-  const showsDropPriceFab = tab === 'weekly'
-
   // 기간·탭 맥락과 스토어 바인딩을 자손에게 내린다. 이 열 개는 4단계를 타고 내려가며 51지점을
   // 만들고 있었다. 참조 동일성을 위한 메모이제이션은 하지 않는다.
   const bossProfitContext: BossProfitContextValue = {
@@ -320,10 +296,99 @@ export function BossProfitScreen(): React.JSX.Element {
     dropsByRowKey,
     partyPlans,
     characterIssues: round.characterIssues,
+    openedBosses,
     setRowParty,
     setBossDrops,
     onRetryPeriod: () => void retryPeriod(),
   }
+
+  return (
+    <BossProfitView
+      context={bossProfitContext}
+      groups={characterGroups}
+      state={isPeriodLoading ? 'loading' : periodState === 'failed' ? 'failed' : 'loaded'}
+      pendingAggregation={periodPendingAggregation}
+      isOnCurrentPeriod={isOnCurrentPeriod}
+      // 이전 이동 가능 여부는 스토어가 매 기간 로드 시 계산해 둔 값으로 판단한다. 조회 불가능하고
+      // 캐시 기록도 없는 기간에 착지하지 않도록 막는다.
+      canGoPrevious={canGoPreviousPeriod}
+      canGoNext={canGoNext}
+      monthlyCrystals={monthlyCrystalsUpToWeek ?? undefined}
+      mapleIds={mapleIds}
+      fetchedAt={fetchedAt}
+      totalIdentity={`total|${period.loadedTab}`}
+      scrollRef={scrollRef}
+      banner={<NexonMaintenanceBanner testID="profit-maintenance-banner" />}
+      fab={tab === 'weekly' && <DropPriceFab periodKey={periodKey} />}
+      onRefresh={() => ledger.reload(['live', 'window'])}
+      onSelectTab={setTab}
+      onPrevious={goToPreviousPeriod}
+      onNext={goToNextPeriod}
+      onCurrent={() => void goToCurrentPeriod()}
+      onOpenBossManage={() => navigation.navigate('BossManage')}
+      // 피커를 열어 둔 채로 설정 탭에 보낸다(빈 상태 CTA 와 같은 길).
+      onOpenCharacterManage={() => openTab('Settings', { openPicker: true })}
+    />
+  )
+}
+
+export interface BossProfitViewProps {
+  context: BossProfitContextValue
+  groups: readonly CharacterGroup[]
+  state: 'loading' | 'failed' | 'loaded'
+  /** 아직 집계 안 된 날이 있나 */
+  pendingAggregation: boolean
+  isOnCurrentPeriod: boolean
+  canGoPrevious: boolean
+  canGoNext: boolean
+  monthlyCrystals: React.ComponentProps<typeof CrystalSummaryChip>['monthlyByWorld']
+  mapleIds: React.ComponentProps<typeof CrystalSummaryChip>['mapleIds']
+  fetchedAt: React.ComponentProps<typeof PageHeaderTitleRow>['fetchedAt']
+  /** 총 수입 숫자가 굴러가는 열쇠. 기간이 바뀌어도 같은 자리의 같은 뜻을 가진 숫자라 기간을 넣지 않는다 */
+  totalIdentity: string
+  /** 펼친 채로 시작하는 캐릭터 */
+  openedOcid?: string
+  scrollRef?: Ref<ScrollView>
+  banner?: ReactNode
+  /** 오른쪽 아래에 떠 있는 버튼. 아이템 가격 입력으로 가는 문이고 주간 탭에만 선다(사용자 지정) */
+  fab?: ReactNode
+  onRefresh?: () => Promise<void>
+  onSelectTab: (tab: BossProfitContextValue['tab']) => void
+  onPrevious: () => void
+  onNext: () => void
+  onCurrent: () => void
+  onOpenBossManage: () => void
+  onOpenCharacterManage: () => void
+}
+
+/** 값을 받아 그리기만 하는 보스 수입 화면. 실제 화면과 튜토리얼의 데모 화면이 함께 쓴다 */
+export function BossProfitView({ scrollRef, ...props }: BossProfitViewProps): React.JSX.Element {
+  const faq = useFaqSheet('profit')
+  // 총 수익 금액 옆 표식. 입력 카드의 메소 표식과 같은 그림이다. 원 안에 넣지 않는다. 32x31 픽셀 아트라 원에 가두면 그
+  // 원이 크기를 정하게 된다. 렌더 안에서 찾는다. 모듈 최상위에서 찾으면 그림 목록을 받기 전의 빈 값으로 굳는다.
+  const mesoPouchIcon = appImage('meso_pouch')
+  const { context, groups: characterGroups, isOnCurrentPeriod } = props
+  const { tab, periodKey, loadedTab, loadedPeriodKey, now, dropsByRowKey, characterIssues, onRetryPeriod } = context
+  const isPeriodLoading = props.state === 'loading'
+  const periodLabel = formatBossProfitPeriodLabel(tab, periodKey, now)
+  // 총 수익 내역 상자. 카드·보스 행과 같은 상자를 쓴다.
+  const {
+    ref: periodChipRef,
+    isOpen: isPeriodPopoverOpen,
+    anchor: periodAnchor,
+    toggle: togglePeriodPopover,
+    close: closePeriodPopover,
+  } = useAnchoredPopover()
+
+  // 총 수익과 그 내역. 아이템 몫은 카드 금액과 같은 원천이라 결정석과 정확히 갈리고, 결정석 합 안에 월간 보스 몫이 든다.
+  const {
+    totalMeso,
+    revenueDrops: periodRevenueDrops,
+    itemMeso: periodItemMeso,
+    crystalMeso: crystalTotalMeso,
+    monthlyCrystalMeso,
+    valuableDrops: periodValuableDrops,
+  } = periodSummaryFacts([...characterGroups], dropsByRowKey)
 
   const header = (
     // 헤더는 제목 줄 하나다. 주간/월간 · 기간 이동 · 총 수익 요약은 **이 화면에서 무엇을
@@ -332,27 +397,29 @@ export function BossProfitScreen(): React.JSX.Element {
       {/* 제목과 주기 탭 둘이다. 아이템 가격 입력으로 가는 문은 오른쪽 아래에 떠 있는 원이고
           (`DropPriceFab`), `히스토리` 링크는 자리를 다시 정할 때까지 걷혀 있다. */}
       <PageHeaderTitleRow
-        fetchedAt={fetchedAt}
+        fetchedAt={props.fetchedAt}
         trailing={
           // 파티 인원 관리가 보스 수익과 바로 이어져 보스 관리로 가는 길이 세그먼트 **왼쪽**에 늘 선다.
           // **테두리를 두르지 않는다**(사용자 지정) - 곁에 선 알약이 이미 홈을 가진 덩이라, 그 옆에
           // 또 하나의 테두리가 서면 고르는 축이 둘로 읽힌다.
           <View className="flex-row items-center gap-1">
-            <Button
-              variant="text"
-              size="sm"
-              onPress={() => {
-                tapFeedback()
-                navigation.navigate('BossManage')
-              }}
-            >
-              보스 관리
-            </Button>
+            <TutorialAnchor name="boss-profit-manage">
+              <Button
+                variant="text"
+                size="sm"
+                onPress={() => {
+                  tapFeedback()
+                  props.onOpenBossManage()
+                }}
+              >
+                보스 관리
+              </Button>
+            </TutorialAnchor>
             <Segment
               size="lg" className="self-start"
               options={BOSS_PROFIT_TABS}
               selected={tab}
-              onSelect={setTab}
+              onSelect={props.onSelectTab}
               labelOf={(value) => BOSS_PROFIT_TAB_LABELS[value]}
             />
           </View>
@@ -370,19 +437,19 @@ export function BossProfitScreen(): React.JSX.Element {
       <PeriodStepper
         primary={periodLabel.primary}
         secondary={periodLabel.secondary}
-        prev={{ label: '이전 기간', disabled: isPrevDisabled, onPress: goToPreviousPeriod }}
-        next={{ label: '다음 기간', disabled: !canGoNext, onPress: goToNextPeriod }}
+        prev={{ label: '이전 기간', disabled: !props.canGoPrevious, onPress: props.onPrevious }}
+        next={{ label: '다음 기간', disabled: !props.canGoNext, onPress: props.onNext }}
         jumpForward={{
           label: tab === 'weekly' ? '이번 주로 이동' : '이번 달로 이동',
           disabled: isOnCurrentPeriod,
-          onPress: () => void goToCurrentPeriod(),
+          onPress: props.onCurrent,
         }}
       />
 
       {/* 아직 집계 안 된 날이 있으면 기록이 없어도 그린다(사용자 지정). 그때의 0 메소는 확정이 아니라 아직 덜 온
           것이라, 빈 상태로 갈아치우면 `없다` 로 읽힌다. */}
-      {!isPeriodLoading && (characterGroups.length > 0 || periodPendingAggregation) && (
-        <View testID="boss-profit-summary" className="gap-2 rounded-[14px] bg-surface p-3">
+      {!isPeriodLoading && (characterGroups.length > 0 || props.pendingAggregation) && (
+        <TutorialAnchor name="boss-profit-total" testID="boss-profit-summary" className="gap-2 rounded-[14px] bg-surface p-3">
           <View className="h-6 flex-row items-center">
             <Text className="text-11 font-bold text-text-muted">{periodLabel.primary} 총 수입</Text>
             {periodValuableDrops.length > 0 && (
@@ -404,18 +471,18 @@ export function BossProfitScreen(): React.JSX.Element {
               />
             )}
             {/* 숫자와 단위 사이에 실제 공백 문자를 남긴다. 마진만으로 띄우면 스크린리더가 `N메소` 로 이어 읽는다.
-                이 키에만 기간이 없다. 기간이 바뀌어도 같은 자리의 같은 뜻을 가진 숫자로 보고 굴린다. */}
+ */}
             <Text className="text-2xl font-bold text-primary-ink" style={TABULAR_NUMS}>
-              <AnimatedNumber identity={`total|${period.loadedTab}`} value={totalMeso} />{' '}
+              <AnimatedNumber identity={props.totalIdentity} value={totalMeso} />{' '}
               <Text className="text-xs font-normal text-text-muted">메소</Text>
             </Text>
           </View>
 
           <View className="flex-row items-center gap-1.5">
             {tab === 'weekly' ? (
-              <CrystalSummaryChip weekKey={periodKey} groups={characterGroups} monthlyByWorld={monthlyCrystalsUpToWeek ?? undefined} mapleIds={mapleIds} />
+              <CrystalSummaryChip weekKey={periodKey} groups={[...characterGroups]} monthlyByWorld={props.monthlyCrystals} mapleIds={props.mapleIds} />
             ) : (
-              <CrystalSummaryChip variant="monthly" weekKey={null} groups={characterGroups} mapleIds={mapleIds} />
+              <CrystalSummaryChip variant="monthly" weekKey={null} groups={[...characterGroups]} mapleIds={props.mapleIds} />
             )}
             <Pressable
               ref={periodChipRef}
@@ -429,22 +496,22 @@ export function BossProfitScreen(): React.JSX.Element {
               <ChevronDownIcon className="h-3 w-3 shrink-0 text-text-muted" strokeWidth={2.5} aria-hidden />
             </Pressable>
           </View>
-        </View>
+        </TutorialAnchor>
       )}
     </View>
   )
 
   return (
-    <BossProfitContextProvider value={bossProfitContext}>
+    <BossProfitContextProvider value={context}>
       <View testID="screen-Profit" className="flex-1">
         <ScreenScroll
           ref={scrollRef}
           header={header}
           // 당김은 헤더 버튼과 같은 재조회를 부르고 색만 테마에서 넘긴다. 빈 상태는 이 가지에
           // 오지 않는다.
-          onRefresh={() => ledger.reload(['live', 'window'])}
+          onRefresh={props.onRefresh}
         >
-          <NexonMaintenanceBanner testID="profit-maintenance-banner" />
+          {props.banner}
           {periodSection}
 
           {/* 바닥 여백이 떠 있는 버튼의 몫이다. 버튼은 콘텐츠를 밀어내지 않아 여기서 갚지
@@ -454,7 +521,7 @@ export function BossProfitScreen(): React.JSX.Element {
           <View
             testID="pull-content"
             className="gap-2 px-4"
-            style={{ paddingBottom: showsDropPriceFab ? FAB_SPACE_PX : FAB_CONTENT_GAP_PX }}
+            style={{ paddingBottom: tab === 'weekly' ? FAB_SPACE_PX : FAB_CONTENT_GAP_PX }}
           >
             {/* 점선 박스(빈 상태의 어법)와 비-브랜드 링을 쓰지 않고 셸 승계 카드를 쓴다. 백필이
                 끝나면 같은 자리·같은 껍데기에 캐릭터 카드가 들어온다. */}
@@ -463,7 +530,7 @@ export function BossProfitScreen(): React.JSX.Element {
             )}
 
             {/* 확정된 빈 상태와 확인 자체를 못 함은 디자인을 공유하지 않는다. 어느 쪽인지는
-                스토어가 계산한 `periodState` 가 답한다. 화면이 따로 판정하면 백필과 어긋난다.
+                스토어가 계산한 `state` 가 답한다. 화면이 따로 판정하면 백필과 어긋난다.
 
                 **조회 불가 고지는 여기 없다.** 기간 이동이 기록이 있는 기간으로만 착지하고,
                 비-현재 기간의 행은 기록에서만 나오므로 이 자리는 그때 아예 안 그려진다. 남는
@@ -471,12 +538,12 @@ export function BossProfitScreen(): React.JSX.Element {
                 지났다 는 거짓이다. 그 주에는 아직 안 잡은 것이 맞다. */}
             {!isPeriodLoading &&
               characterGroups.length === 0 &&
-              !periodPendingAggregation &&
-              (periodState === 'failed' ? (
+              !props.pendingAggregation &&
+              (props.state === 'failed' ? (
                 <ErrorState
                   title="이 기간을 불러오지 못했습니다"
                   description="네트워크 상태를 확인해주세요"
-                  action={{ label: '다시 시도', onClick: () => void retryPeriod() }}
+                  action={{ label: '다시 시도', onClick: onRetryPeriod }}
                 />
               ) : (
                 <EmptyState
@@ -494,24 +561,21 @@ export function BossProfitScreen(): React.JSX.Element {
                 // 기간은 보고 있는 것이 아니라 **자료가 선** 것이다. 조회가 앞 기간 값을 들고 있는 동안
                 // 다시 마운트하면 앞 기간 자료를 새 카드로 한 번 더 그려 고가 카드의 오로라가 두 번 뜬다.
                 <CharacterAccordion
-                  key={`${period.loadedTab}-${period.loadedPeriodKey}-${group.ocid}`}
+                  key={`${loadedTab}-${loadedPeriodKey}-${group.ocid}-${group.ocid === props.openedOcid}`}
                   group={group}
                   // 표식은 현재 기간에서만 선다. 과거 기간의 카드는 전부 기록에서 생기고,
                   // 받아 둔 그 금액 위에 조회 불가를 얹을 이유가 없다. 이 한 값이 금액 위 배지 ·
                   // 금액 알약 · 월간 주차 줄 · 초상화 덮개 넷을 함께 정한다.
-                  issue={isOnCurrentPeriod ? round.characterIssues[group.ocid] : undefined}
+                  issue={isOnCurrentPeriod ? characterIssues[group.ocid] : undefined}
+                  defaultExpanded={group.ocid === props.openedOcid}
                   // 조회 불가 팝오버의 갈 길. 카드는 네비게이션을 모르고 화면이 내려준다.
-                  // 피커를 열어 둔 채로 설정 탭에 보낸다(빈 상태 CTA 와 같은 길).
-                  onOpenCharacterManage={() => openTab('Settings', { openPicker: true })}
+                  onOpenCharacterManage={props.onOpenCharacterManage}
                 />
               ))}
           </View>
         </ScreenScroll>
 
-        {/* 아이템 가격 입력으로 가는 문. 주간 탭에만 선다(사용자 지정). 월간 보스 드롭에 값을
-            매기는 것은 이 제약과 무관하다 - 그 화면이 그 주에 서는 월간 보스를 함께 담는다.
-            가격 입력 창을 채우는 일도 버튼이 서 있는 동안 버튼이 한다. */}
-        {showsDropPriceFab && <DropPriceFab periodKey={periodKey} />}
+        {props.fab}
 
         {/* 총 수익 내역. 카드·보스 행과 같은 상자다. 셸 바깥에 두는 것은 별도 네이티브
             윈도우라 트리 위치가 겹침에 영향을 주지 않기 때문이다. */}

@@ -14,6 +14,7 @@ import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
 import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { CellButton, PressableCell, Text } from '../../../components/atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
+import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { LootBlock, LootIcon, LootLine } from './loot-block'
 
 /**
@@ -34,11 +35,13 @@ export function HuntLootCells(props: { cells: readonly HuntLootCell[] }): React.
   return (
     <>
       {props.cells.map((cell) => (
-        <LootBlock key={cell.id} iconAssetId={cell.iconAssetId} name={cell.name} right={<CountField cell={cell} />}>
-          <LootLine label="개당 가격" unit="메소">
-            <PriceField cell={cell} />
-          </LootLine>
-        </LootBlock>
+        <TutorialAnchor key={cell.id} name={anchorOf(cell)}>
+          <LootBlock iconAssetId={cell.iconAssetId} name={cell.name} right={<CountField cell={cell} />}>
+            <LootLine label="개당 가격" unit="메소">
+              <PriceField cell={cell} />
+            </LootLine>
+          </LootBlock>
+        </TutorialAnchor>
       ))}
     </>
   )
@@ -47,7 +50,7 @@ export function HuntLootCells(props: { cells: readonly HuntLootCell[] }): React.
 /** 반 폭 칸. 이름이 안 들어가서 그림이 이름을 진다 */
 function HalfCell(props: { cell: HuntLootCell }): React.JSX.Element {
   return (
-    <View className="min-w-0 flex-1 gap-0.5 rounded-[10px] bg-card-inset px-3 py-2">
+    <TutorialAnchor name={anchorOf(props.cell)} className="min-w-0 flex-1 gap-0.5 rounded-[10px] bg-card-inset px-3 py-2">
       <PressableCell testID={`${countTestIDOf(props.cell)}-row`} className="min-h-[30px] flex-row items-center justify-between">
         <LootIcon iconAssetId={props.cell.iconAssetId} label={props.cell.name} />
         {/* 폭을 못박는 것은 자릿수가 늘어도 그림과 개수 사이가 안 움직이게 하기 위해서다. */}
@@ -57,8 +60,12 @@ function HalfCell(props: { cell: HuntLootCell }): React.JSX.Element {
         <PriceField cell={props.cell} />
         <Text className="shrink-0 text-xs text-text-muted">메소</Text>
       </PressableCell>
-    </View>
+    </TutorialAnchor>
   )
+}
+
+function anchorOf(cell: HuntLootCell) {
+  return cell.id === FRAGMENT_CELL_ID ? 'hunt-fragment' : null
 }
 
 function countTestIDOf(cell: HuntLootCell): string {

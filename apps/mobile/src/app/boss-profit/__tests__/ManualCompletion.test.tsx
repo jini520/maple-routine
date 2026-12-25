@@ -32,14 +32,11 @@ jest.mock('@maple-routine/core/features/manual-completion/record', () => ({
   ...jest.requireActual('@maple-routine/core/features/manual-completion/record'),
   loadConfiguredPartySize: jest.fn(),
 }))
-// 서버가 연 보스는 쿼리 훅이 낸다. 이 하네스에는 쿼리 클라이언트가 없어 훅을 세운다.
-jest.mock('@maple-routine/core/features/manual-completion/query', () => ({ useManualCompletionBosses: jest.fn() }))
 
 import { act, fireEvent } from '@testing-library/react-native'
 import type { render } from '@testing-library/react-native'
 
 import { useBossProfitStore } from '@maple-routine/core/features/boss-profit/store'
-import { useManualCompletionBosses } from '@maple-routine/core/features/manual-completion/query'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { BossProfitBossRow } from '../BossProfitBossRow'
 import { ManualCompletionSheet } from '../ManualCompletionSheet'
@@ -50,9 +47,7 @@ const saveManualCompletion = jest.fn().mockResolvedValue(undefined)
 const cancelManualCompletion = jest.fn().mockResolvedValue(undefined)
 
 /** 그 보스가 이번 주부터 열려 있다. `PERIOD` 는 하네스가 고정한 이번 주다. */
-function 서버가열었다(): void {
-  jest.mocked(useManualCompletionBosses).mockReturnValue([{ bossId: 주간보스줄, fromDate: PERIOD }])
-}
+const 서버가_연_보스 = [{ bossId: 주간보스줄, fromDate: PERIOD }]
 
 // 자쿰은 카오스 하나뿐이다. 가격이 없는 난이도로 두면 저장 단추가 꺼져 시트를 못 본다.
 const 미완료행 = () =>
@@ -64,7 +59,6 @@ beforeEach(() => {
   jest.clearAllMocks()
   // 파티 관리에 설정이 없는 것이 기본이다. 그때 시트는 1 인으로 연다.
   mockedPartySize.mockResolvedValue(null)
-  jest.mocked(useManualCompletionBosses).mockReturnValue(null)
   // 행이 쓰기는 스토어에서, 조회 불가 표식은 컨텍스트에서 읽는다.
   useBossProfitStore.setState({ saveManualCompletion, cancelManualCompletion })
   useDataStartDateStore.setState({ startDateKey: null })
@@ -80,9 +74,7 @@ async function press(view: Rendered, label: string): Promise<void> {
 
 describe('단추가 서는 자리', () => {
   it('서버가 연 보스의 미완료 행에 두 줄 단추가 선다', async () => {
-    서버가열었다()
-
-    const view = await renderProfit(<BossProfitBossRow row={미완료행()} drops={[]} />, 컨텍스트값({ now: NOW }))
+    const view = await renderProfit(<BossProfitBossRow row={미완료행()} drops={[]} />, 컨텍스트값({ openedBosses: 서버가_연_보스, now: NOW }))
 
     expect(view.getByText('직접 완료할 수 있는 보스예요')).toBeTruthy()
     expect(view.getByText('완료 상태로 변경하기')).toBeTruthy()
@@ -98,31 +90,25 @@ describe('단추가 서는 자리', () => {
   })
 
   it('이미 완료인 행에는 안 선다', async () => {
-    서버가열었다()
-
-    const view = await renderProfit(<BossProfitBossRow row={보스행({ periodKey: PERIOD })} drops={[]} />, 컨텍스트값({ now: NOW }))
+    const view = await renderProfit(<BossProfitBossRow row={보스행({ periodKey: PERIOD })} drops={[]} />, 컨텍스트값({ openedBosses: 서버가_연_보스, now: NOW }))
 
     expect(view.queryByText('완료 상태로 변경하기')).toBeNull()
   })
 
   // 지난 기간은 지금 못 적는다. 그 자리는 수익 수동 입력의 몫이고 아직 없다.
   it('지난 기간 행에는 안 선다', async () => {
-    서버가열었다()
-
     const view = await renderProfit(
       <BossProfitBossRow row={미완료행()} drops={[]} />,
-      컨텍스트값({ now: new Date('2026-09-11T12:00:00+09:00') }),
+      컨텍스트값({ openedBosses: 서버가_연_보스, now: new Date('2026-09-11T12:00:00+09:00') }),
     )
 
     expect(view.queryByText('완료 상태로 변경하기')).toBeNull()
   })
 
   it('조회 불가 캐릭터에는 안 선다', async () => {
-    서버가열었다()
-
     const view = await renderProfit(
       <BossProfitBossRow row={미완료행()} drops={[]} />,
-      컨텍스트값({ now: NOW, characterIssues: { 'ocid-1': 'unavailable' } }),
+      컨텍스트값({ openedBosses: 서버가_연_보스, now: NOW, characterIssues: { 'ocid-1': 'unavailable' } }),
     )
 
     expect(view.queryByText('완료 상태로 변경하기')).toBeNull()
@@ -131,8 +117,7 @@ describe('단추가 서는 자리', () => {
 
 describe('시트', () => {
   it('단추를 누르면 완료 기록 시트가 열린다', async () => {
-    서버가열었다()
-    const view = await renderProfit(<BossProfitBossRow row={미완료행()} drops={[]} />, 컨텍스트값({ now: NOW }))
+    const view = await renderProfit(<BossProfitBossRow row={미완료행()} drops={[]} />, 컨텍스트값({ openedBosses: 서버가_연_보스, now: NOW }))
 
     await press(view, `${주간보스이름} 완료 상태로 변경`)
 
@@ -141,8 +126,7 @@ describe('시트', () => {
   })
 
   it('저장하면 고른 값이 스토어로 간다', async () => {
-    서버가열었다()
-    const view = await renderProfit(<BossProfitBossRow row={미완료행()} drops={[]} />, 컨텍스트값({ now: NOW }))
+    const view = await renderProfit(<BossProfitBossRow row={미완료행()} drops={[]} />, 컨텍스트값({ openedBosses: 서버가_연_보스, now: NOW }))
     await press(view, `${주간보스이름} 완료 상태로 변경`)
 
     await press(view, '파티 인원 증가')
@@ -178,9 +162,8 @@ it('기록 시작일이 있으면 시작 주 목요일 앞의 날은 고르지 �
  */
 describe('파티 인원의 시작값', () => {
   it('파티 관리에 설정된 인원으로 연다', async () => {
-    서버가열었다()
     mockedPartySize.mockResolvedValue(3)
-    const view = await renderProfit(<BossProfitBossRow row={미완료행()} drops={[]} />, 컨텍스트값({ now: NOW }))
+    const view = await renderProfit(<BossProfitBossRow row={미완료행()} drops={[]} />, 컨텍스트값({ openedBosses: 서버가_연_보스, now: NOW }))
 
     await press(view, `${주간보스이름} 완료 상태로 변경`)
     await act(async () => {})
@@ -194,8 +177,7 @@ describe('파티 인원의 시작값', () => {
   })
 
   it('설정이 없으면 1 인이다', async () => {
-    서버가열었다()
-    const view = await renderProfit(<BossProfitBossRow row={미완료행()} drops={[]} />, 컨텍스트값({ now: NOW }))
+    const view = await renderProfit(<BossProfitBossRow row={미완료행()} drops={[]} />, 컨텍스트값({ openedBosses: 서버가_연_보스, now: NOW }))
 
     await press(view, `${주간보스이름} 완료 상태로 변경`)
     await act(async () => {})

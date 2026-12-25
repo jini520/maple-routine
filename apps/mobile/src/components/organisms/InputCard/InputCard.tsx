@@ -42,6 +42,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 
 import { useScreenLayout } from '../../../lib/screen-layout'
+import { useInDemo } from '../../../lib/demo-stage'
+import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../../theme/context'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
@@ -130,6 +132,8 @@ export interface InputCardProps extends InputCardFields {
 }
 
 export function InputCard(props: InputCardProps): React.JSX.Element {
+  /** 데모 화면에서는 칠 수 없어 키보드를 올리지 않고 화면 가운데에 둔다 */
+  const inDemo = useInDemo()
   /** 칸이 치는 단위. 세그먼트가 없는 카드는 늘 기본이라 글자 규칙이 예전과 같다. */
   const [unit, setUnit] = useState<MesoUnit>(() => (props.unitKey === undefined ? 'base' : mesoUnitOf(props.unitKey)))
   /** 든 글자는 **고른 단위의 글자**다(`99.9`). 메소 글자로는 내보낼 때 옮긴다. */
@@ -237,7 +241,7 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
    * 글자 칸은 IME 가 조합을 해야 해서 언제나 OS 키보드이므로, 잰 높이가 어떻든 판 쪽으로
    * 안 간다. 이 한 줄이 아래 넷(자동 초점 · 키보드 억제 · 카드 자리 · 판 표시)의 재료다.
    */
-  const padDecided: boolean | null = isText ? false : usesPad
+  const padDecided: boolean | null = isText ? false : inDemo || usesPad
 
   /** 판이 받는 카드인가. 카드가 서는 자리가 여기서 갈린다. */
   const usesPadPath = padDecided === true
@@ -722,7 +726,7 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
                 그대로 값 칸을 눌러야 올라온다(iOS 는 그 프롭이 `inputView` 를 빈 뷰로 갈아 끼워
                 커서만 깜빡인다). 판정 전(`null`)에는 안 준다 - 그때 주면 키보드가 올라온다.
               */
-              autoFocus={padDecided !== null}
+              autoFocus={padDecided !== null && !inDemo}
               showSoftInputOnFocus={showsSystemKeyboard}
               onPressIn={pressValue}
               /*
@@ -1012,25 +1016,27 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
                 </Text>
               </Pressable>
             )}
-            <Pressable
-              testID="input-card-confirm"
-              role="button"
-              aria-disabled={!confirmable}
-              onPress={() => {
-                if (!confirmable) return
-                if (exactPick !== undefined) props.suggestions?.onPick(exactPick.key)
-                give(props.onConfirm)
-              }}
-              className={`h-11 flex-[2] items-center justify-center rounded-xl ${confirmable ? 'bg-primary' : 'bg-card-inset'}`}
-            >
-              <Text
-                numberOfLines={1}
-                className={`text-sm font-bold ${confirmable ? 'text-on-primary' : 'text-text-disabled'}`}
-                style={TABULAR_NUMS}
+            <TutorialAnchor name="input-card-confirm" className="flex-[2]">
+              <Pressable
+                testID="input-card-confirm"
+                role="button"
+                aria-disabled={!confirmable}
+                onPress={() => {
+                  if (!confirmable) return
+                  if (exactPick !== undefined) props.suggestions?.onPick(exactPick.key)
+                  give(props.onConfirm)
+                }}
+                className={`h-11 items-center justify-center rounded-xl ${confirmable ? 'bg-primary' : 'bg-card-inset'}`}
               >
-                {draft === '' ? (props.confirmEmptyLabel ?? props.confirmLabel ?? '입력') : (props.confirmLabel ?? '입력')}
-              </Text>
-            </Pressable>
+                <Text
+                  numberOfLines={1}
+                  className={`text-sm font-bold ${confirmable ? 'text-on-primary' : 'text-text-disabled'}`}
+                  style={TABULAR_NUMS}
+                >
+                  {draft === '' ? (props.confirmEmptyLabel ?? props.confirmLabel ?? '입력') : (props.confirmLabel ?? '입력')}
+                </Text>
+              </Pressable>
+            </TutorialAnchor>
           </View>
 
             {padVisible && target === 'value' && (

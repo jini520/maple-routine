@@ -127,10 +127,11 @@ export function AppointmentsScreen(props: {
       {/* 매주 반복이 위, ＋ 에 가까운 아래가 한 번만이다 */}
       <SpeedDial
         label="스케줄 추가"
+        tutorialAnchor="party-add"
         initialOpen={props.dialOpen}
         beneath={props.undecidedParties === undefined ? null : <PartyTimeFab undecided={props.undecidedParties} />}
         actions={[
-          { key: 'weekly', label: '매주 반복', description: '고정 파티 등록', Icon: RepeatIcon, onSelect: noop },
+          { key: 'weekly', label: '매주 반복', description: '고정 파티 등록', Icon: RepeatIcon, onSelect: noop, tutorialAnchor: 'party-repeat' },
           { key: 'once', label: '한 번만', description: '일회성 파티 등록', Icon: CalendarPlusIcon, onSelect: noop },
         ]}
       />

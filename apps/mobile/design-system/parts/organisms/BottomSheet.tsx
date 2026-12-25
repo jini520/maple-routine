@@ -99,6 +99,9 @@ export function BottomSheet(props: Parameters<typeof AppBottomSheet>[0]): React.
   )
 }
 
+/** 앱의 끌리지 않는 시트. 이 판의 시트가 이미 끌리지 않고 그 자리에 서서 같은 그림이다 */
+export const StillSheet = BottomSheet
+
 /**
  * 바텀시트 바닥 줄의 주 버튼. 시트 아래 곡률에 맞춘 알약이다
  * @example <SheetActionButton label="저장" disabled={!canSave} onPress={save} />

@@ -76,6 +76,8 @@ export interface BossManageContentView {
   /** 자동 모드의 `모든 보스 보기`. 수동 모드는 `null` 이다 */
   readonly showAll: { readonly on: boolean; readonly onToggle: () => void } | null
   readonly sections: readonly BossManageSectionView[]
+  /** 난이도 고르개를 처음부터 펼쳐 둘 보스 줄의 열쇠. 튜토리얼의 데모 화면이 준다 */
+  readonly openKey?: string | null
   /** 목록 대신 설 안내. 캐릭터를 조회할 수 없을 때다 */
   readonly notice?: ReactNode
   readonly onToggle: (key: string) => void
@@ -89,7 +91,7 @@ export interface BossManageContentView {
  *
  * @example <BossManageContent {...manage.content} />
  */
-export function BossManageContent({ head, showAll, sections, notice, onToggle, onSelectDifficulty, onEditParty }: BossManageContentView) {
+export function BossManageContent({ head, showAll, sections, openKey = null, notice, onToggle, onSelectDifficulty, onEditParty }: BossManageContentView) {
   // 좁은 폭은 판 폭이 358 이라 보스 줄 두 열이 들지 않는다.
   const oneColumn = useFrame() === 'phone'
   return (
@@ -120,7 +122,8 @@ export function BossManageContent({ head, showAll, sections, notice, onToggle, o
               <div className={`grid gap-x-4 gap-y-2 ${oneColumn ? 'grid-cols-1' : 'grid-cols-2'}`}>
                 {section.rows.map((row) => (
                   <BossManageRow
-                    key={row.key}
+                    // 고르개는 처음 그릴 때만 펼친 채로 선다.
+                    key={row.key === openKey ? `${row.key}-open` : row.key}
                     name={row.name}
                     portraitAssetId={row.portraitAssetId}
                     tracked={row.tracked}
@@ -131,6 +134,7 @@ export function BossManageContent({ head, showAll, sections, notice, onToggle, o
                     onToggle={() => onToggle(row.key)}
                     onSelectDifficulty={(difficulty) => onSelectDifficulty(row.key, difficulty)}
                     onEditParty={() => onEditParty(row.key)}
+                    initialOpen={row.key === openKey}
                   />
                 ))}
               </div>
@@ -163,7 +167,7 @@ export function BossManageWindow({
 }) {
   const titleId = useId()
   return (
-    <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="max-h-[82dvh] overflow-hidden rounded-[28px]">
+    <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="max-h-[82dvh] overflow-hidden rounded-[28px]" holdsTutorial={false}>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px] pt-[22px] pb-1">
         <div className="flex items-center gap-2.5">
           <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text">

@@ -24,6 +24,7 @@ import Animated, {
 import { ChevronLeftIcon, ChevronRightIcon, difficultyBadgeStyle, Text } from '../../atoms'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { LinearGradient } from '../../../lib/nativewind-interop'
+import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import type { BossDifficulty } from '@maple-routine/core/types'
 
@@ -180,11 +181,13 @@ export function DifficultyExpander(props: {
    * 안 알리면 부모가 감춘 글자가 다시 서지 않는다.
    */
   onOpenChange?: (open: boolean) => void
+  /** 펼친 채로 시작한다 */
+  defaultOpen?: boolean
 }): React.JSX.Element {
   const end = props.align === 'end'
   const side: ChevronSide = end ? 'left' : 'right'
-  const [open, setOpen] = useState(false)
-  const [shown, setShown] = useState(false)
+  const [open, setOpen] = useState(props.defaultOpen ?? false)
+  const [shown, setShown] = useState(props.defaultOpen ?? false)
   const [widths, setWidths] = useState<readonly number[]>([])
   // 렌더마다 새로 오는 콜백이라 ref 로 든다. 사라질 때의 정리에서 마지막 콜백을 불러야 한다.
   const onOpenChange = useRef(props.onOpenChange)
@@ -284,6 +287,7 @@ export function DifficultyExpander(props: {
                   onClosed={on ? closed : undefined}
                 >
                   {(progress) => (
+                  <TutorialAnchor name="boss-manage-difficulty-other" of={difficulty}>
                   <Pressable
                     role="radio"
                     aria-checked={on}
@@ -304,6 +308,7 @@ export function DifficultyExpander(props: {
                       <Pill difficulty={difficulty} side={side} />
                     )}
                   </Pressable>
+                  </TutorialAnchor>
                   )}
                 </SlidingPill>
               )

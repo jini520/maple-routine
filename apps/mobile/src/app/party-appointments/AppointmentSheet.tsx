@@ -58,6 +58,8 @@ import { WEEKDAY_LABELS, resetWeekStartOf } from '@maple-routine/core/lib/calend
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { PartyAppointmentOccurrence } from '@maple-routine/core/types/party-appointment'
 import { openInputCard } from '@maple-routine/core/features/input-card/store'
+import type { AppointmentSheetSeed } from '@maple-routine/core/features/tutorial/demo/party'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { openNotificationSettings } from '../settings/notification-settings-link'
 import { AppointmentAlarmField } from './AppointmentAlarmField'
 import { AppointmentBossList } from './AppointmentBossList'
@@ -98,6 +100,8 @@ export interface AppointmentSheetProps {
   party?: AppointmentSheetParty
   /** 추가할 때 고른 ＋ 의 항목. 매주 반복이면 true */
   repeats?: boolean
+  /** 데모 화면이 적어 두고 여는 값 */
+  seed?: AppointmentSheetSeed
   names: ReadonlyMap<string, string>
   /** 캐릭터 `ocid → 얼굴 그림 URL` */
   faces: ReadonlyMap<string, string | null>
@@ -133,25 +137,25 @@ function FooterTextButton(props: { label: string; danger?: boolean; onPress: () 
 export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Element {
   const { appointments, stored, hidden } = usePartyAppointments()
   const { parties, storedParties } = useParties()
-  const { target } = props
-  const [now] = useState(() => new Date())
+  const { target, seed } = props
+  const [now] = useState(() => seed?.now ?? new Date())
   const [draft, setDraft] = useState<AppointmentDraft>(() =>
     props.party !== undefined
       ? draftOfParty(props.party.party, props.party.occurrence, now)
       : target === undefined
-        ? initialDraft(now, props.repeats ?? false)
+        ? (seed?.draft ?? initialDraft(now, props.repeats ?? false))
         : draftFromOccurrence(target.occurrence),
   )
   const [saving, setSaving] = useState(false)
   const [step, setStep] = useState<Step>(
-    props.party !== undefined ? 'time' : target === undefined ? 'form' : 'view',
+    props.party !== undefined ? 'time' : target === undefined ? (seed?.step ?? 'form') : 'view',
   )
   const [thisWeekOnly, setThisWeekOnly] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   /** 알림 체크 상자를 켤 때나 저장할 때 걸린 확인. 걸린 것이 없으면 `null` */
   const [alarmBlock, setAlarmBlock] = useState<AlarmBlock | null>(null)
   const alarmSwitch = usePartyAlarmSettingsStore()
-  const picker = useBossPicker()
+  const picker = useBossPicker(seed === undefined ? undefined : { source: seed.source, picked: seed.draft?.bosses ?? [] })
   const todayKey = getCurrentKstDateKey(now)
   const book: PartyBook = { parties: storedParties, appointments: stored }
   /** 고치고 있는 파티. 목록에서 연 회차가 파티에서 정한 것이어도 같다 */
@@ -454,17 +458,19 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
     <View className="gap-5 pb-2">
       {draft.repeats ? (
         <View className="gap-3">
-          <Pressable
-            role="checkbox"
-            aria-label="매주 시간 정하기"
-            aria-checked={timeEachWeek}
-            disabled={thisWeekOnly}
-            onPress={() => update({ timeEachWeek: !timeEachWeek })}
-            className={`mx-4 flex-row items-center gap-2 self-start ${thisWeekOnly ? 'opacity-40' : ''}`}
-          >
-            <CheckBox checked={timeEachWeek} />
-            <Text className="text-sm font-semibold text-text">매주 시간 정하기</Text>
-          </Pressable>
+          <TutorialAnchor name="party-weekly-time" className="mx-4 self-start">
+            <Pressable
+              role="checkbox"
+              aria-label="매주 시간 정하기"
+              aria-checked={timeEachWeek}
+              disabled={thisWeekOnly}
+              onPress={() => update({ timeEachWeek: !timeEachWeek })}
+              className={`flex-row items-center gap-2 ${thisWeekOnly ? 'opacity-40' : ''}`}
+            >
+              <CheckBox checked={timeEachWeek} />
+              <Text className="text-sm font-semibold text-text">매주 시간 정하기</Text>
+            </Pressable>
+          </TutorialAnchor>
           {/* 타일을 없애면 체크할 때마다 시트 높이가 바뀐다. */}
           {editableBand({ disabled: timeEachWeek })}
         </View>

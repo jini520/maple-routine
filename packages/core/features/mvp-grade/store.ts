@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { createContext, useContext, useEffect } from 'react'
 import { create } from 'zustand'
 
 import type { FeePercent } from '../../lib/cashbook/item-split'
@@ -45,14 +45,18 @@ export function autoFeeFrom(context: LoadedFeeContext, ocid: string, dateKey: st
   return { grade: grade ?? 'normal', percent: auctionFeePercentOf(grade) as FeePercent }
 }
 
+/** 저장한 등급 기록 대신 쓰는 값. 튜토리얼의 데모 화면이 내 등급의 수수료를 읽지 않게 한다 */
+export const GivenMvpGrades = createContext<LoadedFeeContext | null>(null)
+
 /** 등급 기록 · 소속. 처음 쓰면 읽고, 읽기 전이면 `null`. */
 export function useMvpGradeContext(): LoadedFeeContext | null {
-  const context = useMvpGradeStore((state) => state.context)
+  const given = useContext(GivenMvpGrades)
+  const stored = useMvpGradeStore((state) => state.context)
   const load = useMvpGradeStore((state) => state.load)
   useEffect(() => {
     void load()
   }, [load])
-  return context
+  return given ?? stored
 }
 
 /**

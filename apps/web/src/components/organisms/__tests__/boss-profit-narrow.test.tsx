@@ -74,6 +74,9 @@ jest.mock('@maple-routine/core/features/schedule-sync/use-sync-error-toast', () 
   useStaleCharactersToast: () => {},
 }))
 jest.mock('@maple-routine/core/features/server-sync/record-summary', () => ({ useRecordSummaryPrefetch: () => {} }))
+jest.mock('@maple-routine/core/features/tutorial/use-tutorial-page', () => ({ useTutorialPage: (...args: unknown[]) => mockTutorialPage(...args) }))
+
+const mockTutorialPage = jest.fn()
 
 const mockTracked = ['a', 'b', 'c']
 const WEEK = getCurrentBossProfitPeriod('weekly', new Date()).periodKey
@@ -240,6 +243,19 @@ describe('제목 줄', () => {
     await show('mid')
     expect(line().querySelector('h1')).not.toBeNull()
     expect(line().contains(button('이전 기간'))).toBe(false)
+  })
+})
+
+describe('튜토리얼', () => {
+  // 데모 화면을 그리므로 내가 무엇을 보고 있었는지는 상관없다.
+  it('지난 주나 월간 탭을 보고 있어도 뜬다', async () => {
+    const ready = () => (mockTutorialPage.mock.lastCall as [string, { ready: boolean }])[1].ready
+    await show('phone')
+    expect(ready()).toBe(true)
+    await press('이전 기간')
+    expect(ready()).toBe(true)
+    await press('월간')
+    expect(ready()).toBe(true)
   })
 })
 

@@ -49,6 +49,7 @@ import { FaqButton } from '../../parts/organisms/FaqSheet'
 import { ValuableDropMark } from '../../parts/organisms/ValuableDropMark'
 import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader'
 import { ScreenScroll } from '../../parts/templates/ScreenScroll'
+import { TutorialAnchor } from '../../tutorial-anchor'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 import { CharacterAccordion } from './CharacterAccordion'
 import { DropPriceFab } from './DropPriceFab'
@@ -124,6 +125,7 @@ export function bossProfitContextOf(scene: BossProfitScene, now: Date): BossProf
     dropsByRowKey: { ...scene.dropsByRowKey },
     partyPlans: { ...scene.partyPlans },
     characterIssues: scene.characterIssues,
+    openedBosses: null,
     setRowParty: async () => undefined,
     setBossDrops: async () => undefined,
     onRetryPeriod: noop,
@@ -146,7 +148,7 @@ export function ProfitSummaryCard(props: {
   const facts = periodSummaryFacts(groups, { ...scene.dropsByRowKey })
   const mesoPouchIcon = appImage('meso_pouch')
   return (
-    <View testID="boss-profit-summary" className="gap-2 rounded-[14px] bg-surface p-3">
+    <TutorialAnchor name="boss-profit-total" testID="boss-profit-summary" className="gap-2 rounded-[14px] bg-surface p-3">
       <View className="h-6 flex-row items-center">
         <Text className="text-11 font-bold text-text-muted">{label.primary} 총 수입</Text>
         {facts.valuableDrops.length > 0 && (
@@ -189,7 +191,7 @@ export function ProfitSummaryCard(props: {
           <ChevronDownIcon className="h-3 w-3 shrink-0 text-text-muted" strokeWidth={2.5} aria-hidden />
         </div>
       </View>
-    </View>
+    </TutorialAnchor>
   )
 }
 
@@ -266,9 +268,11 @@ export function BossProfitScreen(props: { readonly scene: BossProfitScene; reado
                 fetchedAt={props.fetchedAt}
                 trailing={
                   <View className="flex-row items-center gap-1">
-                    <Button variant="text" size="sm" onPress={noop}>
-                      보스 관리
-                    </Button>
+                    <TutorialAnchor name="boss-profit-manage">
+                      <Button variant="text" size="sm" onPress={noop}>
+                        보스 관리
+                      </Button>
+                    </TutorialAnchor>
                     <Segment
                       size="lg"
                       className="self-start"

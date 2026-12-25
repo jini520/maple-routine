@@ -31,6 +31,7 @@ import { OnboardingHost } from './onboarding/onboarding-host'
 import { CharacterManageWindowHost } from './settings/app/character-manage-window-host'
 import { TaskHost } from './resumable-task/task-host'
 import { AccountManageRequestRoute } from './settings/app/account-request-route'
+import { TutorialHost } from './tutorial/tutorial-host'
 import { GameDataFailedLock } from '../components/organisms/GameDataFailedLock'
 import { ServerMaintenanceLock } from '../components/organisms/ServerMaintenanceLock'
 import { ToastStack } from '../components/organisms/ToastStack'
@@ -257,6 +258,7 @@ function SessionLayer(props: ShellLayersProps) {
       {isReady ? <InventoryHost /> : null}
       {/* 어느 페이지에서나 보던 페이지 위에 연다. 저장한 뒤 묻는 MVP 등급 창과 키 알림이 그 위에 서야 해 그 앞에 둔다. */}
       {isReady ? <CharacterManageWindowHost /> : null}
+      {isReady ? <TutorialHost /> : null}
       <MvpGradeHost />
       {/* 업데이트한 브라우저에 한 번 기록 시작일을 묻는 창. MVP 등급 창이 닫힌 뒤에 선다. */}
       <DataStartDateHost />

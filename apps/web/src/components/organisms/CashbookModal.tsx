@@ -8,6 +8,7 @@ import type { MesoRateLoad } from '@maple-routine/core/features/cashbook/meso-ra
 import type { IncomeDraft, IncomeSheetState, SpendDraft, SpendSheetState } from '@maple-routine/core/features/cashbook/records'
 import { spendFormCategoryOf } from '@maple-routine/core/features/cashbook/spend-form-category'
 import { symbolEarliestDateKey } from '@maple-routine/core/features/cashbook/symbol-spend-form'
+import { useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import {
   ACCOUNT_INCOME_CATEGORY_KEYS,
   ACCOUNT_SPEND_CATEGORY_KEYS,
@@ -28,6 +29,8 @@ import type { TypedMesoRates } from '@maple-routine/core/storage/typed-meso-rate
 import type { SpendRecord } from '@maple-routine/core/storage/spend'
 import { useId, useRef, useState, type ReactNode } from 'react'
 
+import { useFrame } from '../../frame/use-frame'
+import { useInDemo } from '../../lib/demo-stage'
 import { IconButton } from '../atoms/IconButton'
 import { ModalBackButton } from '../atoms/ModalBackButton'
 import { DatedModalHead } from '../molecules/DatedModalHead'
@@ -109,6 +112,8 @@ export function CashbookModal(props: HeldLootLoaders & HuntFloorLoaders & {
   readonly kind: 'income' | 'spend'
   /** 고치는 기록. 없으면 새 기록이다 */
   readonly editing?: CashbookEditing
+  /** 새 기록을 열어 둘 분류와 폼에 미리 적어 둘 값. 튜토리얼의 데모 화면이 준다 */
+  readonly seed?: { readonly category: WebIncomeKey; readonly record: IncomeRecord }
   /** 창을 연 날. 머리에서 바꾼다 */
   readonly dateKey: string
   readonly todayDateKey: string
@@ -146,14 +151,17 @@ export function CashbookModal(props: HeldLootLoaders & HuntFloorLoaders & {
   readonly onDelete?: () => void | Promise<void>
   readonly onClose: () => void
 }) {
-  const { editing, onClose } = props
+  const { editing, seed, onClose } = props
   const titleId = useId()
-  const [category, setCategory] = useState<WebIncomeKey | WebSpendKey | null>(() => editingCategoryOf(editing))
+  const layout = useFrame() === 'phone' ? 'narrow' : 'wide'
+  const inDemo = useInDemo()
+  const [category, setCategory] = useState<WebIncomeKey | WebSpendKey | null>(() => editingCategoryOf(editing) ?? seed?.category ?? null)
   const [dateKey, setDateKey] = useState(props.dateKey)
   const dateAnchor = useRef<HTMLButtonElement>(null)
   const [dateRect, setDateRect] = useState<DOMRect | null>(null)
 
   const income = props.kind === 'income'
+  useTutorialPage('hunt-income', { visible: !inDemo && income && category === 'hunting' && editing === undefined, ready: true, layout })
   /**
    * 폼 단계의 머리. `back` 이 없으면 `‹` 가 분류 고르기로 돌아간다. 항목을 고르는 폼은 항목을 고른 뒤 이름과 격자로 돌아가는 길을 준다.
    * 고치기에는 `‹` 가 없다.
@@ -183,11 +191,11 @@ export function CashbookModal(props: HeldLootLoaders & HuntFloorLoaders & {
   }
 
   const shared = { dateKey, characters: props.characters, onDelete: props.onDelete, onClose }
-  const incomeProps = { ...shared, editing: editing?.kind === 'income' ? editing.record : undefined, onSave: props.onSave }
+  const incomeProps = { ...shared, editing: editing?.kind === 'income' ? editing.record : undefined, seed: seed?.record, onSave: props.onSave }
   const spendProps = { ...shared, editing: editing?.kind === 'spend' ? editing.record : undefined, onSave: props.onSaveSpend }
 
   return (
-    <ModalFrame width={480} labelledBy={titleId} onClose={onClose} className="h-[716px] overflow-hidden rounded-[28px]">
+    <ModalFrame width={480} labelledBy={titleId} onClose={onClose} className="h-[716px] overflow-hidden rounded-[28px]" holdsTutorial={false}>
       {category === null ? (
         <>
           <div className="flex shrink-0 items-center gap-2.5 px-[22px] pt-[22px] pb-[19px]">
@@ -254,7 +262,7 @@ function IncomeForm({
   modal,
 }: {
   readonly category: WebIncomeKey
-  readonly formProps: Parameters<typeof ItemSaleForm>[0]
+  readonly formProps: Parameters<typeof ItemSaleForm>[0] & { readonly seed?: IncomeRecord }
   readonly modal: ModalProps
 }) {
   if (category === 'hunting') {

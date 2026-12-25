@@ -2,7 +2,7 @@
  * 인벤토리. 팔지 않고 가진 아이템(미입력 보스 드롭 · 솔 에르다 조각 · 다른 경로로 넣은 아이템)을 게임 인벤토리처럼 칸으로
  * 모은다. 칸을 누르면 그 칸을 가리키는 팝오버에 할 수 있는 일의 글자만 선다.
  */
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { Image, Pressable, View } from 'react-native'
 
 import { Text } from '../../components/atoms'
@@ -16,6 +16,7 @@ import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { closeInputCard, openInputCard } from '@maple-routine/core/features/input-card/store'
 import { loadDropForSale, removeInventoryRemaining, sellDrop, skipDrop } from '@maple-routine/core/features/inventory/actions'
@@ -46,7 +47,6 @@ import { InventorySaleSheet } from './InventorySaleSheet'
 type Sheet = { kind: 'huntSale'; itemKey: string; owner: HuntOwner } | { kind: 'itemSale'; cell: InventoryItemCell } | { kind: 'edit'; cell: InventoryItemCell } | { kind: 'add' }
 
 export function InventoryScreen(): React.JSX.Element {
-  const faq = useFaqSheet('inventory')
   const [now] = useState(() => new Date())
   const { data, records } = useInventory(now)
   const gradeContext = useMvpGradeContext()
@@ -54,8 +54,6 @@ export function InventoryScreen(): React.JSX.Element {
   const [menu, setMenu] = useState<{ cell: InventoryCell; rect: CellRect | null } | null>(null)
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [deleting, setDeleting] = useState<InventoryItemCell | null>(null)
-
-  const cells = cellsOfInventoryTab(data?.cells ?? [], tab)
 
   function fail(message: string): void {
     useToastStore.getState().showError(message)
@@ -108,65 +106,25 @@ export function InventoryScreen(): React.JSX.Element {
   }
 
   return (
-    <View testID="screen-Inventory" className="flex-1">
-      <ScreenScroll
-        header={
-          <PageHeader>
-            <PageHeaderTitleRow>
-              <Text className="text-lg font-bold text-text">인벤토리</Text>
-              <FaqButton sheet={faq} />
-            </PageHeaderTitleRow>
-          </PageHeader>
-        }
-      >
-        <View className="px-4 pb-4">
-          <InventoryTabs
-            testID="inventory-tabs"
-            options={INVENTORY_TABS}
-            selected={tab}
-            onSelect={setTab}
-            labelOf={inventoryTabLabelOf}
-          />
-          {records.state === 'ready' ? (
-            <InventoryGrid cells={cells} faces={data?.faces ?? {}} onPressCell={(cell, rect) => setMenu({ cell, rect })} />
-          ) : (
-            <View className="rounded-b-[14px] bg-surface py-6">
-              {records.state === 'loading' ? (
-                <LoadingState size="page" message="불러오고 있어요" />
-              ) : (
-                <ErrorState
-                  title="인벤토리를 불러오지 못했습니다"
-                  description="네트워크 상태를 확인해주세요"
-                  action={{ label: '다시 시도', onClick: records.retry }}
-                />
-              )}
-            </View>
-          )}
-        </View>
-      </ScreenScroll>
+    <>
+      <InventoryView
+        cells={data?.cells ?? []}
+        faces={data?.faces ?? {}}
+        tab={tab}
+        state={records.state}
+        onSelectTab={setTab}
+        onPressCell={(cell, rect) => setMenu({ cell, rect })}
+        onRetry={records.state === 'failed' ? records.retry : undefined}
+        onAdd={() => setSheet({ kind: 'add' })}
+      />
 
       {menu !== null && (
-        <AnchoredPopover
-          testID="inventory-cell-menu"
-          ariaLabel={`${inventoryItemNameOf(menu.cell.itemKey)} 메뉴`}
-          closeLabel="메뉴 닫기"
+        <InventoryCellMenu
+          cell={menu.cell}
           anchor={menu.rect}
+          onChoose={(label) => choose(menu.cell, label)}
           onClose={() => setMenu(null)}
-          width={120}
-          className="p-1.5"
-        >
-          {inventoryMenuOf(menu.cell).map((label) => (
-            <Pressable
-              key={label}
-              role="menuitem"
-              aria-label={label}
-              onPress={() => choose(menu.cell, label)}
-              className="h-10 justify-center rounded-[10px] px-3 active:bg-bg"
-            >
-              <Text className={`text-xs font-semibold ${label === '삭제' ? 'text-error-ink' : 'text-text'}`}>{label}</Text>
-            </Pressable>
-          ))}
-        </AnchoredPopover>
+        />
       )}
 
       {deleting !== null && (
@@ -200,9 +158,95 @@ export function InventoryScreen(): React.JSX.Element {
         // 보고 있던 탭의 종류로 연다. 넣은 뒤 그 탭에 바로 선다. 전체 탭이면 첫 종류(장비)다.
         <InventoryAddSheet onClose={() => setSheet(null)} />
       )}
+    </>
+  )
+}
 
-      {records.state === 'ready' && <InventoryAddFab onPress={() => setSheet({ kind: 'add' })} />}
+/** 값을 받아 그리기만 하는 인벤토리 화면. 실제 화면과 튜토리얼의 데모 화면이 함께 쓴다 */
+export function InventoryView(props: {
+  cells: readonly InventoryCell[]
+  faces: ComponentProps<typeof InventoryGrid>['faces']
+  tab: InventoryTab
+  state: 'loading' | 'failed' | 'ready'
+  onSelectTab: (tab: InventoryTab) => void
+  onPressCell: (cell: InventoryCell, rect: CellRect | null) => void
+  onRetry?: () => void
+  onAdd: () => void
+}): React.JSX.Element {
+  const faq = useFaqSheet('inventory')
+  return (
+    <View testID="screen-Inventory" className="flex-1">
+      <ScreenScroll
+        header={
+          <PageHeader>
+            <PageHeaderTitleRow>
+              <Text className="text-lg font-bold text-text">인벤토리</Text>
+              <FaqButton sheet={faq} />
+            </PageHeaderTitleRow>
+          </PageHeader>
+        }
+      >
+        <View className="px-4 pb-4">
+          <InventoryTabs
+            testID="inventory-tabs"
+            options={INVENTORY_TABS}
+            selected={props.tab}
+            onSelect={props.onSelectTab}
+            labelOf={inventoryTabLabelOf}
+          />
+          {props.state === 'ready' ? (
+            <InventoryGrid cells={cellsOfInventoryTab(props.cells, props.tab)} faces={props.faces} onPressCell={props.onPressCell} />
+          ) : (
+            <View className="rounded-b-[14px] bg-surface py-6">
+              {props.state === 'loading' ? (
+                <LoadingState size="page" message="불러오고 있어요" />
+              ) : (
+                <ErrorState
+                  title="인벤토리를 불러오지 못했습니다"
+                  description="네트워크 상태를 확인해주세요"
+                  action={props.onRetry && { label: '다시 시도', onClick: props.onRetry }}
+                />
+              )}
+            </View>
+          )}
+        </View>
+      </ScreenScroll>
+
+      {props.state === 'ready' && <InventoryAddFab onPress={props.onAdd} />}
     </View>
+  )
+}
+
+/** 누른 칸을 가리키는 메뉴 */
+export function InventoryCellMenu(props: {
+  cell: InventoryCell
+  anchor: CellRect | null
+  onChoose: (label: string) => void
+  onClose: () => void
+}): React.JSX.Element {
+  return (
+    <AnchoredPopover
+      testID="inventory-cell-menu"
+      ariaLabel={`${inventoryItemNameOf(props.cell.itemKey)} 메뉴`}
+      closeLabel="메뉴 닫기"
+      anchor={props.anchor}
+      onClose={props.onClose}
+      width={120}
+      className="p-1.5"
+    >
+      {inventoryMenuOf(props.cell).map((label) => (
+        <TutorialAnchor key={label} name={label === '판매' ? 'inventory-sell' : null}>
+          <Pressable
+            role="menuitem"
+            aria-label={label}
+            onPress={() => props.onChoose(label)}
+            className="h-10 justify-center rounded-[10px] px-3 active:bg-bg"
+          >
+            <Text className={`text-xs font-semibold ${label === '삭제' ? 'text-error-ink' : 'text-text'}`}>{label}</Text>
+          </Pressable>
+        </TutorialAnchor>
+      ))}
+    </AnchoredPopover>
   )
 }
 

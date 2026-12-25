@@ -49,6 +49,7 @@ import { PartySizeModal } from '../../parts/organisms/PartySizeModal'
 import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader'
 import { ScreenScroll } from '../../parts/templates/ScreenScroll'
 import { useThemeAppearance } from '../../theme'
+import { TutorialAnchor } from '../../tutorial-anchor'
 import { BossRow } from './boss-profit-calculator/BossRow'
 import { CalculatorBossPickerSheet } from './boss-profit-calculator/CalculatorBossPickerSheet'
 import { TotalCard } from './boss-profit-calculator/TotalCard'
@@ -202,9 +203,11 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
                   <Pressable role="button" aria-label="보스 선택" onPress={noop} className="h-7 justify-center rounded-full bg-primary-tint px-[11px]">
                     <Text className="text-xs font-semibold text-primary-ink">보스 선택</Text>
                   </Pressable>
-                  <Pressable role="button" aria-label="더 보기" onPress={noop} className="h-7 w-7 items-center justify-center rounded-full bg-bg">
-                    <EllipsisIcon className="h-3.5 w-3.5 text-text-muted" strokeWidth={2.5} aria-hidden />
-                  </Pressable>
+                  <TutorialAnchor name="calculator-menu">
+                    <Pressable role="button" aria-label="더 보기" onPress={noop} className="h-7 w-7 items-center justify-center rounded-full bg-bg">
+                      <EllipsisIcon className="h-3.5 w-3.5 text-text-muted" strokeWidth={2.5} aria-hidden />
+                    </Pressable>
+                  </TutorialAnchor>
                 </View>
                 {selectedBosses.map((boss) => (
                   <BossRow
@@ -259,30 +262,40 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
 
       {partyBossKey !== null && <CalculatorPartyModal scene={scene} bossKey={partyBossKey} />}
 
-      {scene.overlay === 'menu' && (
-        <AnchoredPopover
-          testID="calculator-boss-menu"
-          ariaLabel="보스 카드 메뉴"
-          closeLabel="메뉴 닫기"
-          anchor={anchor}
-          onClose={noop}
-          width={184}
-          className="p-1.5"
-        >
-          <Pressable role="menuitem" aria-label="스케줄러 데이터 가져오기" onPress={noop} className="h-10 justify-center rounded-[10px] px-3 active:bg-bg">
-            <Text className="text-xs font-semibold text-text">스케줄러 데이터 가져오기</Text>
-          </Pressable>
-          {/* 지울 보스가 없으면 초기화를 두지 않는다 */}
-          {selectedBosses.length > 0 && (
-            <Pressable role="menuitem" aria-label="초기화" onPress={noop} className="h-10 justify-center rounded-[10px] px-3 active:bg-bg">
-              <Text className="text-xs font-semibold text-error-ink">초기화</Text>
-            </Pressable>
-          )}
-        </AnchoredPopover>
-      )}
+      {scene.overlay === 'menu' && <CalculatorMenu anchor={anchor} clearable={selectedBosses.length > 0} />}
 
       {scene.overlay === 'save' && <CalculatorSaveNotice />}
     </div>
+  )
+}
+
+/**
+ * 보스 카드의 `⋯` 가 여는 메뉴
+ * @example <CalculatorMenu anchor={anchor} clearable />
+ */
+export function CalculatorMenu(props: { readonly anchor: PopoverAnchorRect | null; readonly clearable: boolean }): React.JSX.Element {
+  return (
+    <AnchoredPopover
+      testID="calculator-boss-menu"
+      ariaLabel="보스 카드 메뉴"
+      closeLabel="메뉴 닫기"
+      anchor={props.anchor}
+      onClose={noop}
+      width={184}
+      className="p-1.5"
+    >
+      <TutorialAnchor name="calculator-import">
+        <Pressable role="menuitem" aria-label="스케줄러 데이터 가져오기" onPress={noop} className="h-10 justify-center rounded-[10px] px-3 active:bg-bg">
+          <Text className="text-xs font-semibold text-text">스케줄러 데이터 가져오기</Text>
+        </Pressable>
+      </TutorialAnchor>
+      {/* 지울 보스가 없으면 초기화를 두지 않는다 */}
+      {props.clearable && (
+        <Pressable role="menuitem" aria-label="초기화" onPress={noop} className="h-10 justify-center rounded-[10px] px-3 active:bg-bg">
+          <Text className="text-xs font-semibold text-error-ink">초기화</Text>
+        </Pressable>
+      )}
+    </AnchoredPopover>
   )
 }
 

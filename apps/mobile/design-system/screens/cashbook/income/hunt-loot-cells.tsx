@@ -12,6 +12,7 @@ import { TABULAR_NUMS } from '../../../../src/constants/style/text-styles'
 import { imageUri } from '../../../image'
 import { Pressable, View } from '../../../native'
 import { Text } from '../../../parts/atoms/Text'
+import { TutorialAnchor } from '../../../tutorial-anchor'
 
 /** 아이템 그림의 한 변 */
 const ICON_SIZE = 26
@@ -35,7 +36,7 @@ export function HuntLootCells(props: Parameters<typeof AppHuntLootCells>[0]): Re
   return (
     <>
       {props.cells.map((cell) => (
-        <View key={cell.id} className="gap-0.5 rounded-[10px] bg-card-inset px-3 py-2">
+        <TutorialAnchor key={cell.id} name="hunt-fragment" className="gap-0.5 rounded-[10px] bg-card-inset px-3 py-2">
           <View className="min-h-[30px] flex-row items-center gap-2.5">
             <LootIcon cell={cell} />
             <Text className="shrink text-sm font-semibold text-text">{cell.name}</Text>
@@ -48,7 +49,7 @@ export function HuntLootCells(props: Parameters<typeof AppHuntLootCells>[0]): Re
             <PriceField cell={cell} />
             <Text className="-ml-1.5 shrink-0 text-xs text-text-muted">메소</Text>
           </View>
-        </View>
+        </TutorialAnchor>
       ))}
     </>
   )
@@ -57,7 +58,7 @@ export function HuntLootCells(props: Parameters<typeof AppHuntLootCells>[0]): Re
 /** 반 폭 칸. 이름이 안 들어가서 그림이 이름을 진다 */
 function HalfCell(props: { cell: HuntLootCell }): React.JSX.Element {
   return (
-    <View className="min-w-0 flex-1 gap-0.5 rounded-[10px] bg-card-inset px-3 py-2">
+    <TutorialAnchor name="hunt-fragment" className="min-w-0 flex-1 gap-0.5 rounded-[10px] bg-card-inset px-3 py-2">
       <View className="min-h-[30px] flex-row items-center justify-between">
         <LootIcon cell={props.cell} label={props.cell.name} />
         <CountField cell={props.cell} className="w-[52px]" />
@@ -66,7 +67,7 @@ function HalfCell(props: { cell: HuntLootCell }): React.JSX.Element {
         <PriceField cell={props.cell} />
         <Text className="shrink-0 text-xs text-text-muted">메소</Text>
       </View>
-    </View>
+    </TutorialAnchor>
   )
 }
 

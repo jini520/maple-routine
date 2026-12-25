@@ -32,6 +32,7 @@ export function BossManageRow({
   onToggle,
   onSelectDifficulty,
   onEditParty,
+  initialOpen = false,
 }: {
   readonly name: string
   readonly portraitAssetId: string | null
@@ -45,8 +46,10 @@ export function BossManageRow({
   readonly onToggle?: () => void
   readonly onSelectDifficulty: (difficulty: BossDifficulty) => void
   readonly onEditParty: () => void
+  /** 난이도 고르개를 처음부터 펼쳐 두는가. 튜토리얼의 데모 화면이 준다 */
+  readonly initialOpen?: boolean
 }) {
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(initialOpen)
   const manual = tracked !== undefined
   return (
     <div className="relative h-14 overflow-hidden rounded-xl bg-media-surface">
@@ -66,7 +69,14 @@ export function BossManageRow({
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           {difficulty === null ? null : (
             <span className="pointer-events-auto">
-              <DifficultyExpander label={name} difficulties={difficulties} value={difficulty} onChange={onSelectDifficulty} onOpenChange={setExpanded} />
+              <DifficultyExpander
+                label={name}
+                difficulties={difficulties}
+                value={difficulty}
+                onChange={onSelectDifficulty}
+                onOpenChange={setExpanded}
+                initialOpen={initialOpen}
+              />
             </span>
           )}
           {expanded ? null : <span className="min-w-0 truncate text-sm font-bold text-media-ink text-shadow-[0_1px_3px_rgb(0_0_0/0.9)]">{name}</span>}

@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { selectionFeedback } from '@maple-routine/core/native/haptics'
+import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { useThemeAppearance } from '../../../theme/context'
 import { MinusIcon, PlusIcon, Text } from '../../atoms'
 import { STEPPER_BUTTON_SHADOW, STEPPER_SIZES } from './stepper-sizes'
@@ -80,17 +81,19 @@ export function Stepper(props: {
           value
         )}
 
-        <Pressable
-          role="button"
-          aria-label={`${props.label} 증가`}
-          disabled={!canIncrease}
-          onPress={() => step(props.value + 1)}
-          hitSlop={HIT_SLOP}
-          style={canIncrease ? buttonStyle : { ...buttonStyle, opacity: 0.4 }}
-          className={`${size.button} items-center justify-center rounded-full bg-control-thumb`}
-        >
-          <PlusIcon className={`${size.icon} text-text-muted`} strokeWidth={2.5} aria-hidden />
-        </Pressable>
+        <TutorialAnchor name="party-size-plus">
+          <Pressable
+            role="button"
+            aria-label={`${props.label} 증가`}
+            disabled={!canIncrease}
+            onPress={() => step(props.value + 1)}
+            hitSlop={HIT_SLOP}
+            style={canIncrease ? buttonStyle : { ...buttonStyle, opacity: 0.4 }}
+            className={`${size.button} items-center justify-center rounded-full bg-control-thumb`}
+          >
+            <PlusIcon className={`${size.icon} text-text-muted`} strokeWidth={2.5} aria-hidden />
+          </Pressable>
+        </TutorialAnchor>
       </View>
     </View>
   )

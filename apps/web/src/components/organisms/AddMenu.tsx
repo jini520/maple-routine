@@ -29,14 +29,17 @@ export function AddMenu<K extends string>({
   triggerLabel,
   items,
   onSelect,
+  opened,
 }: {
   readonly label: string
   /** ＋ 옆에 서는 글자. 없으면 ＋ 만 선다 */
   readonly triggerLabel?: string
   readonly items: readonly AddMenuItem<K>[]
   readonly onSelect: (key: K) => void
+  /** 메뉴를 연 채로 그리는가. 튜토리얼의 데모 화면이 준다 */
+  readonly opened?: boolean
 }) {
-  const { ref: anchor, rect, toggle, close } = usePopoverAnchor<HTMLButtonElement>()
+  const { ref: anchor, rect, toggle, close } = usePopoverAnchor<HTMLButtonElement>(opened)
   return (
     <>
       <button
