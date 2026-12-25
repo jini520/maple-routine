@@ -6,6 +6,7 @@ import { PageFrame } from '../components/templates/PageFrame'
 import { SIGNED_IN_BOOT_SCRIPT } from '../features/session/signed-in-boot'
 import { AD_CONFIG } from '../features/ads/ad-config'
 import { FRAME_BOOT_SCRIPT } from '../frame/frame-boot'
+import { IOS_VIEWPORT_SCRIPT } from '../frame/ios-viewport'
 import { NoticeFeedProvider } from '../features/notices/NoticeFeedProvider'
 import { SEARCH_VERIFICATION, SHARED_OPEN_GRAPH, SITE_NAME, SITE_ORIGIN } from '../navigation/seo'
 import { THEME_BOOT_SCRIPT } from '../theme/theme-boot'
@@ -28,8 +29,8 @@ export const metadata: Metadata = {
 }
 
 /**
- * 모든 페이지의 문서. 세 스크립트를 `<head>` 에 그대로 굽는다. 로그인한 채로 둔 브라우저의 `/` 를 그리기 전에 today 로 보내고, 본문을
- * 그리기 전에 라이트 · 다크와 틀의 폭 구간을 건다.
+ * 모든 페이지의 문서. 네 스크립트를 `<head>` 에 그대로 굽는다. 로그인한 채로 둔 브라우저의 `/` 를 그리기 전에 today 로 보내고, 본문을
+ * 그리기 전에 라이트 · 다크와 틀의 폭 구간을 건다. 아이폰 · 아이패드에는 입력칸에서 화면이 커지지 않게 `viewport` 를 하나 더 단다.
  *
  * 셸(`WebShell`)이 브라우저 부팅 · 잠금 창 · 로그인 복원 · 주소 막기를 맡는다. 손가락 · 잡기 커서 자리의 움직이는 커서(`AnimatedCursor`)는
  * 셸 밖에 하나 서서 모든 페이지와 창 위를 따라다닌다.
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_BOOT_SCRIPT }} suppressHydrationWarning />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} suppressHydrationWarning />
         <script dangerouslySetInnerHTML={{ __html: FRAME_BOOT_SCRIPT }} suppressHydrationWarning />
+        <script dangerouslySetInnerHTML={{ __html: IOS_VIEWPORT_SCRIPT }} suppressHydrationWarning />
       </head>
       <body>
         <SiteAdScript />

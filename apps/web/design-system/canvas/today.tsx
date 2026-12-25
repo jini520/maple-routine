@@ -1,7 +1,7 @@
 /**
- * Figma `Web/today` 페이지의 캔버스 화면과 그 화면이 쓰는 데모 값. 페이지 섹션과 위젯 섹션마다 캔버스 화면 하나다. Figma 의 `today · 부품`
- * 섹션은 위젯 섹션과 페이지 섹션에 같은 부품이 모두 그려져 있어 옮기지 않는다. 값은 Figma 화면에 그려 둔 그대로이고, 이름은 게임 데이터
- * fixture 에서 읽는다. Figma 줄 머리에 `지은 값` 이라고 적힌 장면은 Figma 가 지은 값을 그대로 쓴다
+ * Figma `Web/today` 페이지의 캔버스 화면과 그 화면이 쓰는 데모 값. 페이지 섹션과 위젯 섹션마다 캔버스 화면 하나이고, 좁음 · 중간 폭의
+ * 페이지는 끝에 둔다. Figma 의 `today · 부품` 섹션은 위젯 섹션과 페이지 섹션에 같은 부품이 모두 그려져 있어 옮기지 않는다. 값은 Figma 화면에
+ * 그려 둔 그대로이고, 이름은 게임 데이터 fixture 에서 읽는다. Figma 줄 머리에 `지은 값` 이라고 적힌 장면은 Figma 가 지은 값을 그대로 쓴다
  */
 import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motion/config'
 import type { ChecklistBoss, ChecklistQuest } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
@@ -35,6 +35,7 @@ import { TopPriceWidget } from '../../src/components/organisms/TopPriceWidget'
 import { UnpricedWidget } from '../../src/components/organisms/UnpricedWidget'
 import { WeeklyIncomeWidget } from '../../src/components/organisms/WeeklyIncomeWidget'
 import { TodayBody } from '../../src/components/templates/TodayBody'
+import type { WebTheme } from '../../src/theme/theme-boot'
 import {
   ADELE,
   CHEONGMYO,
@@ -47,8 +48,8 @@ import {
   TAYO,
   type DemoCharacter,
 } from '../demo'
-import { AtNow, noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
-import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { AtNow, MASPI, noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
+import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
 const EOK = 100_000_000
 
@@ -432,6 +433,10 @@ const TODAY: TodayViewModel = {
     unavailable: false,
     motion: DEFAULT_FIGURE_MOTION,
   },
+  maspi: MASPI,
+  sharedContents: MAIN_SHARED.groups,
+  sharedMapleIds: SHARED.flatMap(({ accountId, name }) => (accountId === null ? [] : [{ accountId, name }])),
+  selectedSharedMapleId: MAIN_SHARED.accountId,
   sharedContentsByMapleId: SHARED,
   schedule: SCHEDULE,
   weeklyIncome: {
@@ -522,6 +527,16 @@ function MotionModal() {
   return <FigureMotionModal name={ADELE.name} imageUrl={ADELE.imageUrl} motion={PICKED_MOTION} tileArt={demoLookTile} onApply={noop} onClose={noop} />
 }
 
+/** today 한 장. `children` 은 배선처럼 본문 뒤에 띄우는 창이다 */
+function TodayPage({ theme, children }: { readonly theme: WebTheme; readonly children?: React.ReactNode }): React.JSX.Element {
+  return (
+    <WebPage pathname="/today" theme={theme}>
+      <TodayBody view={TODAY} fetchedAt={FETCHED_AT} party={shownOccurrences(TODAY.nextParty, SCENE_NOW)} partyNowMs={SCENE_NOW} onOpenMotion={noop} onSelectSharedMapleId={noop} />
+      {children}
+    </WebPage>
+  )
+}
+
 /**
  * 화면 한 장으로 자른 today 위에 동작 창을 띄운 장면
  * @param names 그린 뒤 차례로 누를 단추
@@ -533,10 +548,9 @@ function overToday(name: string, names: readonly string[] = []): Scene {
     height: VIEWPORT_HEIGHT,
     render: (theme) => (
       <Pressed names={names}>
-        <WebPage pathname="/today" theme={theme}>
-          <TodayBody view={TODAY} fetchedAt={FETCHED_AT} party={shownOccurrences(TODAY.nextParty, SCENE_NOW)} partyNowMs={SCENE_NOW} onOpenMotion={noop} onSelectSharedMapleId={noop} />
+        <TodayPage theme={theme}>
           <MotionModal />
-        </WebPage>
+        </TodayPage>
       </Pressed>
     ),
   }
@@ -564,11 +578,7 @@ export const page: CanvasPage = {
             name: 'today',
             width: PAGE_WIDTH,
             height: 2054,
-            render: (theme) => (
-              <WebPage pathname="/today" theme={theme}>
-                <TodayBody view={TODAY} fetchedAt={FETCHED_AT} party={shownOccurrences(TODAY.nextParty, SCENE_NOW)} partyNowMs={SCENE_NOW} onOpenMotion={noop} onSelectSharedMapleId={noop} />
-              </WebPage>
-            ),
+            render: (theme) => <TodayPage theme={theme} />,
           },
         ],
       },
@@ -632,6 +642,27 @@ export const page: CanvasPage = {
       widgetBoard('web-today-weekly-income', 'today · 위젯 · 이번 주 수입', [widget('데모 값', 793, 261, () => <WeeklyIncomeWidget view={TODAY.weeklyIncome} />)]),
       widgetBoard('web-today-top-price', 'today · 위젯 · 이번 주 최고가', [widget('데모 값', 391, 123, () => <TopPriceWidget item={TODAY.topItem} />)]),
       widgetBoard('web-today-unpriced', 'today · 위젯 · 가격 미입력', [widget('데모 값', 391, 124, () => <UnpricedWidget count={TODAY.unpricedCount} />)]),
+    ],
+    [
+      {
+        id: 'web-today-phone',
+        title: 'today · 좁은 폭',
+        themes: ['light', 'dark'],
+        items: [
+          narrowScene('phone', 'today · 폭 390', (theme) => <TodayPage theme={theme} />, { height: 2972 }),
+          narrowScene('phone', '상단 바의 메뉴 단추를 누르면 오른쪽에서 나오는 메뉴', (theme) => (
+            <Pressed names={['메뉴 열기']}>
+              <TodayPage theme={theme} />
+            </Pressed>
+          )),
+        ],
+      },
+      {
+        id: 'web-today-mid',
+        title: 'today · 중간 폭',
+        themes: ['light', 'dark'],
+        items: [narrowScene('mid', 'today · 폭 820', (theme) => <TodayPage theme={theme} />, { height: 2606 })],
+      },
     ],
   ],
   modals: MODALS,

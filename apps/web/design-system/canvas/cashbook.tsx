@@ -1,8 +1,8 @@
 /**
- * Figma `Web/가계부` 페이지의 캔버스 화면. 섹션마다 캔버스 화면 하나다. 주간 · 월간 · 수입이나 지출이 없는 날 · 머리 버튼 메뉴는 페이지
- * 한 장이고, 내린 뒤 ＋ 와 기록 추가 · 고치기 창이 뜬 섹션은 화면 한 장(1440×1006)으로 자른 페이지 위에 그린다. 그날 기록과 칸 금액은 데모
- * 장부(`ledger.ts`)에서 낸다. 창의 분류 · 항목 · 캐릭터는 단추를 눌러 고르고(`Pressed`), 금액 판 · 아이템 이름 목록은 칸에 초점 신호를
- * 보내 연다. `가계부 · 부품` 섹션의 부품은 모두 페이지 섹션에 있어 옮기지 않는다
+ * Figma `Web/가계부` 페이지의 캔버스 화면. 섹션마다 캔버스 화면 하나다. 주간 · 월간 · 수입이나 지출이 없는 날 · 머리 버튼 메뉴는 페이지 한
+ * 장이고, 내린 뒤 ＋ 와 기록 추가 · 고치기 창이 뜬 섹션은 화면 한 장(1440×1006)으로 자른 페이지 위에 그린다. 좁음 · 중간 폭은 끝에 페이지와
+ * 줄이 접히는 창만 둔다. 그날 기록과 칸 금액은 데모 장부(`ledger.ts`)에서 낸다. 창의 분류 · 항목 · 캐릭터는 단추를 눌러 고르고(`Pressed`),
+ * 금액 판 · 아이템 이름 목록은 칸에 초점 신호를 보내 연다. `가계부 · 부품` 섹션의 부품은 모두 페이지 섹션에 있어 옮기지 않는다
  */
 import { historyFloorDateKey, startWeekFloorDateKey, startWeekFloorMonthKey, startWeekFloorWeekKey } from '@maple-routine/core/features/cashbook/range'
 import { dayColumnsOf, dayRowFacts } from '@maple-routine/core/features/cashbook/day-rows'
@@ -56,7 +56,7 @@ import { imageSrc } from '../../src/lib/image-ref'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { DEMO_CHARACTERS, JINGYEOK_CANNON, KANG_EUNHO } from '../demo'
 import { noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
-import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { FRAME_SCREENS, narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { CORE_HUNT, FRAGMENT_MOVES, HANDS_HUNT, HUNT, ITEM_SALE, LEDGER_DAYS, TODAY, TODAY_RECORDS } from './ledger'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
@@ -303,21 +303,25 @@ function imagesOf(step: ModalStep): readonly string[] | undefined {
   return step.focus?.text === undefined ? step.images : suggestImages(step.focus.text)
 }
 
+/** 주간 페이지 위에 창을 띄운 그림 */
+function modalOverPage(step: ModalStep): Scene['render'] {
+  return (theme) => (
+    <Pressed names={step.names} focus={step.focus}>
+      <CashbookPage theme={theme} view={WEEKLY}>
+        {step.modal}
+      </CashbookPage>
+    </Pressed>
+  )
+}
+
 /** 창이 뜬 장면. 주간 페이지를 화면 한 장으로 자르고 그 위에 창을 띄운다 */
 function modalScene(name: string, step: ModalStep): Scene {
-  return {
-    name,
-    width: PAGE_WIDTH,
-    height: VIEWPORT_HEIGHT,
-    images: imagesOf(step),
-    render: (theme) => (
-      <Pressed names={step.names} focus={step.focus}>
-        <CashbookPage theme={theme} view={WEEKLY}>
-          {step.modal}
-        </CashbookPage>
-      </Pressed>
-    ),
-  }
+  return { name, width: PAGE_WIDTH, height: VIEWPORT_HEIGHT, images: imagesOf(step), render: modalOverPage(step) }
+}
+
+/** 좁은 폭의 창 장면. 줄과 칸이 좁은 폭에서 접히는 창만 둔다 */
+function phoneModal(name: string, step: ModalStep): Scene {
+  return narrowScene('phone', name, modalOverPage(step), { images: imagesOf(step) })
 }
 
 /** 창만 그린 칸. 창 장면과 같은 창에서 같은 것을 한다. 가계부 창은 높이가 716 으로 정해져 있어 칸 높이가 모두 같다 */
@@ -627,6 +631,20 @@ export const page: CanvasPage = {
         modalScene('기타', STEP.otherSpend),
         modalScene('주간 보스 수입 이전', STEP.bossTransfer),
         modalScene('메소마켓 환전 수수료', STEP.mesoMarketFee),
+      ]),
+    ],
+    [
+      board('web-cashbook-phone', '가계부 · 좁은 폭', [
+        narrowScene('phone', '주간', (theme) => <CashbookPage theme={theme} view={WEEKLY} />, { height: 1765 }),
+        narrowScene('phone', '월간', (theme) => <CashbookPage theme={theme} view={MONTHLY} />, { height: 1989 }),
+        { ...SPEED_DIAL_SCENE, ...FRAME_SCREENS.phone, frame: 'phone' },
+        phoneModal('지출 추가 · 분류', STEP.spendCategory),
+        phoneModal('수입 추가 · 사냥 · 핸즈', STEP.huntHands),
+        phoneModal('지출 추가 · 컨텐츠 · 항목', STEP.contentCatalog),
+      ]),
+      board('web-cashbook-mid', '가계부 · 중간 폭', [
+        narrowScene('mid', '주간', (theme) => <CashbookPage theme={theme} view={WEEKLY} />, { height: 1549 }),
+        narrowScene('mid', '월간', (theme) => <CashbookPage theme={theme} view={MONTHLY} />, { height: 1853 }),
       ]),
     ],
   ],

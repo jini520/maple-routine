@@ -1,11 +1,13 @@
 /**
  * Figma `Web/컨텐츠 스케줄러` 페이지의 캔버스 화면과 그 화면이 쓰는 데모 값. 섹션마다 캔버스 화면 하나다. 페이지 · 빈 상태 섹션은 본문이고,
- * 컨텐츠 관리 · 저장 확인 섹션은 화면 한 장(1440×1006)으로 자른 페이지 위에 컨텐츠 관리 창을 띄운다. 저장 확인은 장면을 그린 뒤 줄 하나와
- * `닫기` 를 눌러 연다(`Pressed`). `카드 배경 그림` 과 `컨텐츠 스케줄러 · 부품` 섹션은 옮기지 않는다. 그림은 게임 데이터 표가 가리키는 서버
- * 그림을 줄이 그대로 깔고, 부품의 변형은 페이지 섹션에 모두 그려져 있다. 값은 Figma 화면에 그려 둔 그대로이고, 컨텐츠 이름과 최대 횟수는
- * 게임 데이터 fixture 에서 읽는다
+ * 컨텐츠 관리 · 저장 확인 섹션은 화면 한 장(1440×1006)으로 자른 페이지 위에 컨텐츠 관리 창을 띄운다. 좁음 · 중간 폭의 페이지는 끝에 둔다.
+ * 저장 확인은 장면을 그린 뒤 줄 하나와 `닫기` 를 눌러 연다(`Pressed`). `카드 배경 그림` 과 `컨텐츠 스케줄러 · 부품` 섹션은 옮기지 않는다.
+ * 그림은 게임 데이터 표가 가리키는 서버 그림을 줄이 그대로 깔고, 부품의 변형은 페이지 섹션에 모두 그려져 있다. 값은 Figma 화면에 그려 둔
+ * 그대로이고, 컨텐츠 이름과 최대 횟수는 게임 데이터 fixture 에서 읽는다
  */
+import { dailyContentProgress, weeklyContentProgress, weeklyLimitClosedKeys } from '@maple-routine/core/features/content-scheduler/content-completion'
 import { characterContentList, sharedContentList, type ContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
+import { displayedDailyContents, displayedWeeklyContents } from '@maple-routine/core/features/content-scheduler/displayed-contents'
 import { sharedContentsOf, sharedMapleIdsOf } from '@maple-routine/core/features/content-scheduler/shared-contents'
 import type { ContentTab } from '@maple-routine/core/features/content-scheduler/store'
 import type { ContentCharacterView } from '@maple-routine/core/features/content-scheduler/views'
@@ -19,17 +21,19 @@ import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
 import type { DailyContent } from '@maple-routine/core/types'
 import type { ReactNode } from 'react'
 
-import { ContentManageModal, type ContentManageSource } from '../../src/components/organisms/ContentManageModal'
+import { ContentManageModal, ContentManagePageView, useContentManage, type ContentManageSource } from '../../src/components/organisms/ContentManageModal'
 import {
   ContentSchedulerBody,
   type ContentCardBodyView,
   type ContentCardView,
+  type ContentRailView,
   type ContentSchedulerState,
 } from '../../src/components/templates/ContentSchedulerBody'
+import { useFrame } from '../../src/frame/use-frame'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { ADELE, DEMO_CHARACTERS, DEMO_MAPLE_ID_NAMES, JINGYEOK_CANNON, KANG_EUNHO, type DemoCharacter } from '../demo'
 import { noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
-import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
 
@@ -232,6 +236,44 @@ function cardsOf(schedule: Schedule, tab: ContentTab): ContentCardView[] {
   }))
 }
 
+/** 좁은 폭의 초상화 레일. 배선처럼 일일 · 주간 링을 세고, 공유 탭은 링이 없는 메이플 ID 칸이다. 아델을 고른 레일이다 */
+function railOf(tab: ContentTab): ContentRailView {
+  if (tab === 'shared') {
+    return {
+      entries: sharedMapleIdsOf(CHARACTERS, MAPLE_IDS, DEMO_MAPLE_ID_NAMES).map((entry) => ({
+        key: entry.mapleId,
+        name: entry.name,
+        level: null,
+        imageUrl: entry.representative.imageUrl ?? null,
+        rings: [],
+      })),
+      selectedKey: ADELE.mapleId,
+      onSelect: noop,
+    }
+  }
+  return {
+    entries: CHARACTERS.map((character) => {
+      const input = { dailyContents: character.dailyContents, weeklyContents: character.weeklyContents, manualItems: TRACKED[character.ocid] ?? [] }
+      const level = character.level ?? null
+      return {
+        key: character.ocid,
+        name: character.characterName,
+        level,
+        imageUrl: character.imageUrl ?? null,
+        rings: [
+          { label: '일일', ...dailyContentProgress(displayedDailyContents(input, 'manual', WEEKLY_PERIOD_KEY), level) },
+          {
+            label: '주간',
+            ...weeklyContentProgress(displayedWeeklyContents(input, 'manual', WEEKLY_PERIOD_KEY), level, weeklyLimitClosedKeys(character.weeklyContents)),
+          },
+        ],
+      }
+    }),
+    selectedKey: ADELE.ocid,
+    onSelect: noop,
+  }
+}
+
 /** 컨텐츠 스케줄러 페이지 한 장. `children` 은 배선처럼 본문 뒤에 띄우는 창이다 */
 function ContentPage({
   theme,
@@ -249,6 +291,7 @@ function ContentPage({
   readonly children?: ReactNode
 }): React.JSX.Element {
   const faq = useFaqSheet('content')
+  const phone = useFrame() === 'phone'
   return (
     <WebPage pathname="/content" theme={theme}>
       <ContentSchedulerBody
@@ -257,6 +300,7 @@ function ContentPage({
         tab={tab}
         onSelectTab={noop}
         state={state}
+        rail={phone ? railOf(tab) : undefined}
         onManage={mode === 'manual' ? noop : undefined}
       />
       {children}
@@ -276,6 +320,25 @@ const SOURCE: ContentManageSource = {
 /** 아델 카드의 `컨텐츠 관리` 로 연 창. 공유 탭은 배선처럼 그 메이플 ID 의 대표 캐릭터로 연다 */
 function Manage({ tab }: { readonly tab: ContentTab }): React.JSX.Element {
   return <ContentManageModal ocid={ADELE.ocid} mapleId={ADELE.mapleId} initialTab={tab} source={SOURCE} onClose={noop} />
+}
+
+/** 좁은 폭에서 창 대신 여는 컨텐츠 관리 페이지. 레일은 배선처럼 링을 뺀다 */
+function ManagePage({ theme, tab }: { readonly theme: WebTheme; readonly tab: ContentTab }): React.JSX.Element {
+  const faq = useFaqSheet('content-manage')
+  const manage = useContentManage(ADELE.ocid, ADELE.mapleId, tab, SOURCE)
+  const rail = railOf(tab)
+  return (
+    <WebPage pathname="/content" theme={theme}>
+      <ContentManagePageView
+        faq={faq}
+        tab={tab}
+        onSelectTab={noop}
+        rail={{ ...rail, entries: rail.entries.map((entry) => ({ ...entry, rings: [] })) }}
+        manage={manage}
+        onBack={noop}
+      />
+    </WebPage>
+  )
 }
 
 function cards(schedule: Schedule, tab: ContentTab): ContentSchedulerState {
@@ -371,6 +434,22 @@ export const page: CanvasPage = {
         emptyScene('자동 모드 · 게임 스케줄러에 등록한 컨텐츠가 없을 때', 762, (theme) => (
           <ContentPage theme={theme} tab="daily" mode="auto" state={cards(adeleOnly('auto'), 'daily')} />
         )),
+      ]),
+    ],
+    [
+      board('web-content-phone', '컨텐츠 스케줄러 · 좁은 폭', [
+        narrowScene('phone', '일일', (theme) => <ContentPage theme={theme} tab="daily" state={cards(MANUAL, 'daily')} />, { height: 1432 }),
+        narrowScene('phone', '주간', (theme) => <ContentPage theme={theme} tab="weekly" state={cards(MANUAL, 'weekly')} />, { height: 1767 }),
+        narrowScene('phone', '공유', (theme) => <ContentPage theme={theme} tab="shared" state={cards(MANUAL, 'shared')} />, { height: 1490 }),
+      ]),
+      board('web-content-manage-phone', '컨텐츠 스케줄러 · 좁은 폭 · 컨텐츠 관리 페이지', [
+        narrowScene('phone', '컨텐츠 관리 · 일일', (theme) => <ManagePage theme={theme} tab="daily" />, { height: 2003 }),
+        narrowScene('phone', '컨텐츠 관리 · 공유', (theme) => <ManagePage theme={theme} tab="shared" />, { height: 1533 }),
+      ]),
+      board('web-content-mid', '컨텐츠 스케줄러 · 중간 폭', [
+        narrowScene('mid', '일일', (theme) => <ContentPage theme={theme} tab="daily" state={cards(MANUAL, 'daily')} />, { height: 1295 }),
+        narrowScene('mid', '주간', (theme) => <ContentPage theme={theme} tab="weekly" state={cards(MANUAL, 'weekly')} />, { height: 1431 }),
+        narrowScene('mid', '공유', (theme) => <ContentPage theme={theme} tab="shared" state={cards(MANUAL, 'shared')} />, { height: 1204 }),
       ]),
     ],
   ],

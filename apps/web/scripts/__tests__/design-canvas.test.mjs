@@ -15,7 +15,7 @@ import ts from 'typescript'
 
 import { NOTICE_KIND_LABELS } from '@maple-routine/core/features/notice/notice-display'
 
-import { VIEWPORT_HEIGHT } from '../../design-system/canvas/layout'
+import { FRAME_SCREENS, VIEWPORT_HEIGHT } from '../../design-system/canvas/layout'
 import { ThemeScope } from '../../design-system/canvas/ThemeScope'
 import {
   CANVAS,
@@ -291,11 +291,12 @@ describe('테마 상자', () => {
   })
 
   // 칸 문서는 캔버스 화면만큼 높아서, `dvh` 로 센 창 높이(`82dvh`)가 화면 한 장이 아니라 캔버스 화면 높이에서 선다
-  it('웹 화면 CSS 는 `dvh` 를 칸의 화면 높이(`VIEWPORT_HEIGHT`)로 센다', () => {
+  it('웹 화면 CSS 는 `dvh` 를 칸의 화면 높이(넓음 `VIEWPORT_HEIGHT`, 좁음 · 중간 `FRAME_SCREENS`)로 센다', () => {
     const declarations = [...css.matchAll(/\{([^{}]*)\}/g)].map((match) => match[1])
 
     expect(declarations.filter((block) => /[\d.]dvh/.test(block))).toEqual([])
     expect(css).toContain(`.canvas-theme{--canvas-vh:${VIEWPORT_HEIGHT / 100}px}`)
+    for (const [frame, { height }] of Object.entries(FRAME_SCREENS)) expect(css).toContain(`.canvas-theme[data-frame=${frame}]{--canvas-vh:${height / 100}px}`)
     expect(css).toContain('.h-\\[82dvh\\]{height:calc(var(--canvas-vh)*82)}')
   })
 })
@@ -518,7 +519,8 @@ describe('Web/가계부', () => {
     expect(files.length).toBeGreaterThanOrEqual(5)
     expect(files.filter((file) => file === undefined)).toEqual([])
     expect(files.filter((file) => !shown.includes(file)).length).toBeGreaterThan(0)
-    expect(files.filter((file) => !canvasGameImages(loaded).includes(file))).toEqual([])
+    const gathered = canvasGameImages(loaded)
+    expect(files.filter((file) => !gathered.includes(file))).toEqual([])
   })
 })
 

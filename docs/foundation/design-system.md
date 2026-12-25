@@ -381,7 +381,8 @@
 | `apps/web/src/components/organisms/WebMenuDrawer.tsx` | 좁은 폭 상단 바의 ≡ 가 여는 오른쪽 메뉴 서랍(폭 300). 동작은 [내비게이션](./navigation.md) 의 `웹` 에 있다 |
 | `apps/web/src/components/organisms/WebFooter.tsx` | 모든 페이지 끝의 footer |
 | `apps/web/src/components/templates/PageFrame.tsx` | 상단 바 · 공지 줄 · 맨 위 광고 자리 · 본문 · 본문 끝 광고 · footer 를 쌓는 페이지 틀. 양쪽 여백 광고는 본문 판에 놓는다 |
-| `apps/web/src/frame/frame-boot.ts` | 틀의 폭 구간(`frameOf`)과 구간 스위치(`FRAME_RESPONSIVE`), 첫 그림 전에 `<html data-frame>` 을 거는 스크립트(`FRAME_BOOT_SCRIPT`) |
+| `apps/web/src/frame/frame-boot.ts` | 틀의 폭 구간(`frameOf`)과, 첫 그림 전에 `<html data-frame>` 을 거는 스크립트(`FRAME_BOOT_SCRIPT`) |
+| `apps/web/src/frame/ios-viewport.ts` | 아이폰 · 아이패드의 Safari 가 입력칸에 들어갈 때 화면을 저절로 키우지 않게 `viewport` 를 하나 더 다는 스크립트(`IOS_VIEWPORT_SCRIPT`) |
 | `apps/web/src/frame/use-frame.ts` | 지금 폭 구간을 읽는 훅(`useFrame`). 구간에 따라 그리는 것 자체가 바뀔 때 쓴다. 화면 캔버스는 장면마다 `FrameScope` 로 구간을 준다 |
 | `apps/web/src/components/atoms/AdUnit.tsx` | 크기를 못박은 AdSense 광고 단위 하나. 놓는 자리와 크기는 [광고](../features/ads.md) 의 `## 웹` 에 있다 |
 | `apps/web/src/components/organisms/WebNoticeBar.tsx` | 상단 바 아래의 공지 줄(MASPI 칩 · 최근 앱 공지). 동작은 [공지](../features/notice.md) 의 `## 웹` 에 있다 |
@@ -420,6 +421,7 @@
 | `apps/web/src/components/molecules/LoadingState.tsx` | 불러오는 중의 `panel` 판. 앱 `LoadingState` 와 같이 링과 흐린 글이고, 크기 `inline`(링 24 · 글 12) · `page`(링 32 · 글 14 · 높이 132 부터) 둘이다 |
 | `apps/web/src/components/atoms/SparkLine.tsx` | 눈금 없는 작은 꺾은선. 앱 `SparkLine` 과 같이 옅은 채움과 끝 점을 고를 수 있다. 공지 줄의 MASPI 칩 · MASPI 카드 · 아이템 줄이 쓴다 |
 | `apps/web/src/components/molecules/AnchoredPopover.tsx` · `apps/web/src/lib/use-popover-anchor.ts` · `apps/web/src/lib/fixed-frame.ts` | 누른 자리에 붙는 팝오버 틀과 여닫는 훅, 판의 기준 상자를 재는 함수. `popover` 색 · 그림자 한 겹 · 둥근 꼬리이고 앵커에서 12 떨어진다. 자리와 넘침은 판의 기준 상자 안에서 센다. 기준 상자 아래로 넘치면 앵커 위로 올리고, 창 밖 누르기 · Esc · 바깥 스크롤로 닫는다([[ADR-335]] 결정 6). 가둘 가로 범위(`bounds`)를 주면 판을 그 안으로 밀고 꼬리는 그대로 앵커를 가리킨다. 드롭다운 목록은 꼬리를 끄고(`caret={false}`) 앵커에서 6 떨어진다 |
+| `apps/web/src/lib/field-panel.ts` | 가계부 칸에 붙는 판(금액 판 · 아이템 이름 목록)이 설 쪽과 쓸 수 있는 높이를 정하는 함수(`placeFieldPanel`). 화면 키보드가 덮은 곳을 뺀 범위(`fixed-frame.ts` 의 `visibleRangeOf`)에서 고른다([[ADR-335]] 결정 6) |
 | `apps/web/src/components/atoms/DonutRing.tsx` | 비중 도넛. 앱 `DonutRing` 과 같은 core `lib/donut-paths.ts` 로 조각 사이 틈 · 둥근 모서리를 그리고, 조각이 없으면 `hover` 색 링이다. 계산기 합계 카드는 `--color-donut-slice-*` 로 칠한다 |
 | `apps/web/src/components/atoms/Skeleton.tsx` | 값을 읽는 동안의 `field` 막대. 앱 `Skeleton` 과 같이 0.9초에 0.45 까지 옅어졌다 돌아오고(`globals.css` 의 `skeleton-pulse`), 모션 줄이기를 켜면 멈춘다 |
 | `apps/web/src/components/organisms/TimePopover.tsx` · `CalendarPopover.tsx` | 시각 휠 팝오버 · 달력 팝오버. 휠은 위아래 화살표 · 마우스 휠 · 이웃 칸 누르기로 돌리고 `확인` 으로 정한다. 시 · 분 값은 앱 `TimeWheel` 과 같은 `packages/core/lib/time-wheel-values.ts` 다 |
@@ -542,13 +544,12 @@ Chrome 은 그림이 스크롤 막대를 뺀 화면 안에 다 들어오지 않�
 결정 37). `<head>` 의 스크립트(`frame/frame-boot.ts` 의 `FRAME_BOOT_SCRIPT`)가 첫 그림 전에 스크롤 막대를 뺀 창 폭으로 `<html data-frame>`
 에 구간을 걸고, CSS 의 `phone:` · `mid:` 변형이 배치를 바꾼다. 아무 변형이 없는 클래스가 넓음이다.
 
-구간 스위치 `FRAME_RESPONSIVE` 가 꺼져 있는 동안은 늘 넓음이고 본문은 화면 가운데 폭 1200 에 고정이다([[ADR-335]] 결정 20). 모든 페이지를
-구간에 맞춘 뒤 켠다. 켜면 넓음은 본문 1200 과 양옆 여백 24 까지만 넓어지고, 창이 그보다 좁으면 본문 폭이 줄어든다.
+넓음은 본문 1200 과 양옆 여백 24 까지만 넓어지고, 창이 그보다 좁으면 본문 폭이 줄어든다([[ADR-335]] 결정 20).
 
 | 위에서부터 | 넓음 | 중간 | 좁음 |
 |---|---|---|---|
 | 위 여백 | 24 | 24 | 없다 |
-| 양옆 여백 | 24(스위치를 켰을 때) | 24 | 없다. 머리 · footer 와 페이지 본문이 양옆 16 을 둔다 |
+| 양옆 여백 | 24 | 24 | 없다. 머리 · footer 와 페이지 본문이 양옆 16 을 둔다 |
 | 상단 바(`WebTopBar`) | 86. 2차 메뉴가 없는 페이지도 같다([[ADR-335]] 결정 27) | 140(로고 줄 46 · 8 · 캡슐 46 · 8 · 2차 메뉴 32) | 머리 56. 하위 페이지를 보고 있으면 그 아래 2차 메뉴 줄(위 4 · 접힌 줄 40 · 아래 8) |
 | 공지 줄(`WebNoticeBar`) | 위 13 · 높이 54 · 아래 19. 앱 공지가 없어도 자리는 그대로 둔다 | 넓음과 같다 | 없다 |
 | 맨 위 광고 | 970 × 90 · 아래 19 | 728 × 90(창 776 미만은 468 × 60) · 아래 19 | 머리 아래 12 에 320 × 100 · 아래 12 |
@@ -564,12 +565,15 @@ Chrome 은 그림이 스크롤 막대를 뺀 화면 안에 다 들어오지 않�
 하려는 것이다([[ADR-335]] 결정 8). 고정 값으로 두면 더 큰 화면에서 단풍잎 칸이 올라온다. 본문 위치를 식에 넣지 않아, 상단 바 높이와 맨 위
 광고 자리가 구간과 페이지마다 달라도 같은 식이다.
 
-틀의 바깥 판은 창 밖으로 나간 것을 자른다(`overflow-x: clip`). 스위치가 꺼져 있는 동안은 본문 폭 1200 보다 좁아지지 않아, 페이지는 창이
-1200 보다 좁을 때만 본문을 보려고 가로로 넘어간다. 본문 밖 여백에 그리는 것(파티 스케줄 보드의 화살표 · 통계 단상 그림의 투명한 테두리)은
+틀의 바깥 판은 창 밖으로 나간 것을 자른다(`overflow-x: clip`). 본문 밖 여백에 그리는 것(파티 스케줄 보드의 화살표 · 통계 단상 그림의 투명한 테두리)은
 여백이 모자라면 창 끝에서 잘린다([[ADR-335]] 결정 20). 자르지 않으면 이것들이 문서 폭을 늘려, 넘겨도 빈 곳만 나오는 가로 스크롤이
 생긴다. `hidden` 이 아니라 `clip` 이라 바깥 판이 스크롤 상자가 되지 않고, 거래 내역의 필터 카드처럼 `sticky` 로 붙는 것이 그대로 창에 붙는다.
 
 창(`ModalFrame`)은 모든 구간에서 가운데 창이다. 폭 400 · 480 · 720 이 화면 폭에서 양옆 16 을 뺀 폭보다 넓으면 그 폭으로 줄어든다.
+
+아이폰 · 아이패드의 Safari 는 글자가 16 보다 작은 입력칸에 들어가면 화면을 키우고 키보드를 내려도 되돌리지 않는다. `<head>` 의 스크립트
+(`frame/ios-viewport.ts` 의 `IOS_VIEWPORT_SCRIPT`)가 그 기기에만 `maximum-scale=1` 을 적은 `viewport` 를 하나 더 달아 막는다. 두 손가락으로 키우는
+것은 그대로 된다([[ADR-335]] 결정 37).
 
 footer 는 로고와 소개 한 줄, `안내` · `문의 · 버그 제보` · `앱 받기` 링크 열, 저작권과 NEXON 출처 · 비제휴 고지, 흩뿌린 단풍잎 열다섯이다.
 바깥 주소는 앱과 같은 core 의 `constants/links.ts` 에서 가져오고 새 탭에서 연다. `개발 노트` 는 페이지가 아니라 더보기와 같은 개발 노트

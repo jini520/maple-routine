@@ -26,7 +26,7 @@ import type { Scene } from './layout'
 export const SCENE_NOW = Date.parse('2026-11-26T18:30:00+09:00')
 
 /** 공지 줄의 MASPI. Figma 곡선의 여덟 점을 종가 9,119.00 · 전일 대비 +36.70 에 맞춘 값이다 */
-const MASPI: MaspiResponse = {
+export const MASPI: MaspiResponse = {
   date: '2026-11-26',
   close: 9119,
   change: 36.7,

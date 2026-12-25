@@ -1,28 +1,15 @@
 /**
  * @jest-environment jsdom
  */
-// 모든 페이지의 틀. 본문 밖 여백에 그린 것이 창 밖으로 나가도 페이지가 가로로 넘어가지 않는지, 폭 구간이 꺼져 있는 동안은 창이 본문보다
-// 좁을 때만 본문을 다 보려고 넘어가는지 본다. 짧은 페이지에서도 footer 의 단풍잎 칸이 첫 화면에 들어오지 않게 본문이 남는 높이를 채우는지 본다.
+// 모든 페이지의 틀. 본문 밖 여백에 그린 것이 창 밖으로 나가도 페이지가 가로로 넘어가지 않는지, 창이 본문보다
+// 좁으면 본문이 창에 맞춰 줄어드는지 본다. 짧은 페이지에서도 footer 의 단풍잎 칸이 첫 화면에 들어오지 않게 본문이 남는 높이를 채우는지 본다.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { PageFrame } from '../PageFrame'
 
-let mockResponsive = false
-
-jest.mock('../../../frame/frame-boot', () => ({
-  ...jest.requireActual('../../../frame/frame-boot'),
-  get FRAME_RESPONSIVE() {
-    return mockResponsive
-  },
-}))
-
 beforeAll(() => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-})
-
-beforeEach(() => {
-  mockResponsive = false
 })
 
 function render(slots: { banner?: boolean; rails?: boolean; endBanner?: boolean } = {}) {
@@ -56,21 +43,11 @@ function widthOf(classes: readonly string[], prefix: string): number | undefined
 }
 
 describe('페이지 틀의 폭', () => {
-  it('구간이 꺼져 있으면 바깥 판이 창 밖으로 나간 것을 자르고 본문 폭보다 좁아지지 않아, 가로 스크롤은 창이 본문보다 좁을 때만 생긴다', () => {
+  it('바깥 판이 창 밖으로 나간 것을 자르고, 틀은 본문 폭 1200 에 양옆 여백 24 를 더한 폭까지만 넓어지며 창이 그보다 좁으면 창에 맞춰 줄어든다', () => {
     const { outer, frame } = render()
 
     expect(outer).toContain('overflow-x-clip')
-    expect(frame).toContain('mx-auto')
-    // 바깥 판이 본문보다 좁아질 수 있으면 좁은 창에서 본문 오른쪽이 잘려 넘겨도 볼 수 없다.
-    expect(widthOf(frame, 'w')).toBe(1200)
-    expect(widthOf(outer, 'min-w')).toBe(widthOf(frame, 'w'))
-  })
-
-  it('구간이 켜지면 본문 폭 1200 에 양옆 여백 24 를 더한 폭까지만 넓어지고, 창이 그보다 좁으면 창에 맞춰 줄어든다', () => {
-    mockResponsive = true
-    const { outer, frame } = render()
-
-    expect(outer).toContain('overflow-x-clip')
+    // 바깥 판에 가장 좁은 폭이 있으면 좁은 창에서 페이지가 가로로 넘어간다.
     expect(widthOf(outer, 'min-w')).toBeUndefined()
     expect(frame).toEqual(expect.arrayContaining(['mx-auto', 'w-full', 'px-6']))
     expect(widthOf(frame, 'max-w')).toBe(1200 + 2 * 24)

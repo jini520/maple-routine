@@ -143,6 +143,25 @@ describe('웹 인벤토리 창의 배선', () => {
     expect(mockRetry).toHaveBeenCalledTimes(1)
   })
 
+  // 폰을 가로로 돌리면 화면 높이가 300 이 안 된다. 창이 화면보다 크면 바닥의 `＋ 아이템 넣기` 가 화면 밖으로 나가 누를 수 없다.
+  it('창은 화면 높이를 넘지 않고, 줄어드는 것은 판뿐이라 머리 · 탭 · 바닥은 늘 보인다', () => {
+    click(bag())
+    const dialog = query('[role="dialog"][aria-label="인벤토리"]')
+    const board = query('ul[aria-label="칸"]')
+    const classes = (element: Element) => (element.getAttribute('class') ?? '').split(' ')
+
+    expect(classes(dialog as Element)).toContain('max-h-dvh')
+    // 창에서 판까지의 상자가 모두 줄어들 수 있어야 판이 안에서 구른다. 하나라도 내용 높이를 지키면 바닥이 밀려 나간다.
+    const between: Element[] = []
+    for (let each = board?.parentElement ?? null; each !== null && each !== dialog; each = each.parentElement) between.push(each)
+    expect(between.length).toBeGreaterThan(0)
+    for (const each of between) expect(classes(each)).toEqual(expect.arrayContaining(['flex', 'flex-col', 'min-h-0']))
+    expect(classes(board as Element)).toContain('overflow-y-auto')
+    const rest = [...(dialog?.children ?? []), ...(board?.parentElement?.children ?? [])].filter((each) => !each.contains(board))
+    expect(rest).toHaveLength(3)
+    for (const each of rest) expect(classes(each)).toContain('shrink-0')
+  })
+
   // 드롭 기록 시트의 `가격 수정` 에서 되돌릴 수 있어 확인을 묻지 않는다.
   it('보스 드롭의 기록 안함은 확인 없이 바로 적는다', () => {
     click(bag())

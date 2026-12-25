@@ -22,7 +22,8 @@ function HeadButton({ label, icon: Icon, onClick, expanded }: { readonly label: 
 }
 
 /**
- * 떠 있는 인벤토리 창. 폭 312 이고, 머리 · 종류 탭 · 다섯 칸 판 · 바닥의 `＋ 아이템 넣기` 다. 접으면 머리 한 줄만 남는다.
+ * 떠 있는 인벤토리 창. 폭 312 이고, 머리 · 종류 탭 · 다섯 칸 판 · 바닥의 `＋ 아이템 넣기` 다. 접으면 머리 한 줄만 남는다. 가로로 돌린
+ * 폰처럼 화면이 창보다 낮으면 화면 높이로 줄고, 판만 줄어 안에서 구른다.
  *
  * 모달이 아니어서 뒤 페이지를 막지 않고 Esc 로 닫지 않는다. 모달(z-50) 아래, 가계부의 떠 있는 ＋(z-40) 위에 선다. 머리를 끌면 옮겨진다. 끌
  * 자리를 화면 안에 가두는 것은 부르는 쪽이다.
@@ -67,7 +68,7 @@ export function InventoryWindow(props: InventoryBoardProps & {
     <div
       role="dialog"
       aria-label="인벤토리"
-      className="fixed z-[45] flex w-[312px] flex-col rounded-2xl bg-popover shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+      className="fixed z-[45] flex max-h-dvh w-[312px] flex-col rounded-2xl bg-popover shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
       style={{ left: props.position.x, top: props.position.y }}
     >
       <div
@@ -97,7 +98,7 @@ export function InventoryWindow(props: InventoryBoardProps & {
       </div>
       {props.collapsed ? null : (
         <>
-          <div className="flex flex-col px-2">
+          <div className="flex min-h-0 flex-col px-2">
             <InventoryBoard
               cells={props.cells}
               faces={props.faces}

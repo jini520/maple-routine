@@ -13,7 +13,6 @@ import { SiteAdBanner, SiteAdEnd, SiteAdRails, SiteAdScript } from '../site-ads'
 
 let mockPath = '/today'
 let mockWidth = 1903
-let mockResponsive = false
 
 const SLOTS: AdSlots = { top: '1111111111', left: '2222222222', right: '3333333333', end: '4444444444' }
 let mockSlots: AdSlots = SLOTS
@@ -26,13 +25,6 @@ jest.mock('../../features/ads/ad-config', () => ({
     return { client: 'ca-pub-1234567890123456', slots: mockSlots, test: true }
   },
 }))
-jest.mock('../../frame/frame-boot', () => ({
-  ...jest.requireActual('../../frame/frame-boot'),
-  get FRAME_RESPONSIVE() {
-    return mockResponsive
-  },
-}))
-
 let host: HTMLDivElement
 let root: Root
 
@@ -64,7 +56,6 @@ beforeAll(() => {
 beforeEach(() => {
   mockPath = '/today'
   mockWidth = 1903
-  mockResponsive = false
   mockSlots = SLOTS
   delete window.adsbygoogle
   host = document.createElement('div')
@@ -240,8 +231,7 @@ describe('여백 광고', () => {
 })
 
 describe('폭이 1024 보다 좁은 틀의 광고', () => {
-  it('구간이 켜지면 맨 위 광고가 틀 폭에 맞는 크기로 나온다', () => {
-    mockResponsive = true
+  it('맨 위 광고가 틀 폭에 맞는 크기로 나온다', () => {
     for (const [width, expected] of [
       [390, '320px×100px'],
       [700, '468px×60px'],
@@ -256,7 +246,6 @@ describe('폭이 1024 보다 좁은 틀의 광고', () => {
   })
 
   it('본문 끝 광고는 좁음에서 300×250, 중간에서 맨 위와 같은 크기다', () => {
-    mockResponsive = true
     for (const [width, expected] of [
       [390, '300px×250px'],
       [700, '468px×60px'],
@@ -270,7 +259,6 @@ describe('폭이 1024 보다 좁은 틀의 광고', () => {
   })
 
   it('본문 끝 광고는 넓은 폭과 광고를 띄우지 않는 페이지에는 자리째 없다', () => {
-    mockResponsive = true
     act(() => root.render(<SiteAdEnd key="wide" />))
     expect(units()).toEqual({})
 
@@ -280,18 +268,7 @@ describe('폭이 1024 보다 좁은 틀의 광고', () => {
     expect(host.innerHTML).toBe('')
   })
 
-  // 고정을 풀기 전에는 지금 화면 그대로여야 작업 중에도 배포할 수 있다
-  it('구간이 꺼져 있으면 폰 폭에서도 맨 위 광고는 970×90 이고 본문 끝 광고는 없다', () => {
-    mockWidth = 390
-    act(() => root.render(<SiteAdBanner />))
-    expect(sizes()).toEqual({ '1111111111': '970px×90px' })
-
-    act(() => root.render(<SiteAdEnd />))
-    expect(units()).toEqual({})
-  })
-
   it('창을 줄여 자리가 광고보다 작아지면 지우고, 다시 늘려도 다음 페이지로 옮길 때까지 만들지 않는다', () => {
-    mockResponsive = true
     mockWidth = 820
     act(() => root.render(<SiteAdBanner />))
     expect(sizes()).toEqual({ '1111111111': '728px×90px' })
