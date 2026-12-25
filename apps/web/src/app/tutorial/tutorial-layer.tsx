@@ -1,6 +1,6 @@
 'use client'
 
-import { placeTutorial, type TutorialPlacement } from '@maple-routine/core/features/tutorial/placement'
+import { placeTutorial, type AnchorRect, type TutorialPlacement } from '@maple-routine/core/features/tutorial/placement'
 import type { TutorialStep } from '@maple-routine/core/features/tutorial/steps'
 import { advanceTutorial, pressTutorial, skipTutorial, type TutorialRun } from '@maple-routine/core/features/tutorial/store'
 import { useTutorialFigure, type TutorialFigure } from '@maple-routine/core/features/tutorial/use-tutorial-figure'
@@ -28,6 +28,10 @@ const GLIDE = 'transition-[left,top,width,height] duration-500 ease-[cubic-bezie
 
 /** 가리키는 요소의 위치와 모서리 */
 interface ElementRect extends TutorialRect {
+  readonly radius: number
+}
+
+interface Hole extends AnchorRect {
   readonly radius: number
 }
 
@@ -60,7 +64,7 @@ function rectIn(root: HTMLElement | null, element: HTMLElement | null): ElementR
   }
 }
 
-function holeOf(rect: ElementRect): ElementRect {
+function holeOf(rect: ElementRect): Hole {
   const width = rect.width + HOLE_PAD * 2
   const height = rect.height + HOLE_PAD * 2
   const radius = Math.min(Math.max(MIN_RADIUS, rect.radius + HOLE_PAD), width / 2, height / 2)
@@ -122,7 +126,7 @@ function usePageGuard(root: RefObject<HTMLElement | null>): void {
 }
 
 /** 밝힌 곳만 비우고 화면을 덮는 어두운 바탕과 둘레의 빛 */
-function Light({ hole, glide, moves }: { readonly hole: ElementRect; readonly glide: string; readonly moves: boolean }) {
+function Light({ hole, glide, moves }: { readonly hole: Hole; readonly glide: string; readonly moves: boolean }) {
   const { radius, ...box } = hole
   return (
     <>
