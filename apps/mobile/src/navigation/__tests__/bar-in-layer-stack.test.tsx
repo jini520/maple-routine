@@ -86,6 +86,14 @@ async function render(element: React.ReactElement): Promise<ReturnType<typeof re
   return view
 }
 
+/** 움직이는 상자는 리애니메이티드가 마지막으로 그린 값을 읽는다. 렌더 트리의 `style` 은 마운트 때 값에 머문다. */
+function drawnStyleOf(testID: string): Record<string, unknown> {
+  const element = screen.getByTestId(testID)
+  return 'jestAnimatedStyle' in element.props
+    ? (getAnimatedStyle(element as never) as unknown as Record<string, unknown>)
+    : (Object.assign({}, ...[element.props.style].flat(2)) as Record<string, unknown>)
+}
+
 /**
  * 바의 칸 하나를 누른다. 바는 칸마다 누름 과녁을 두지 않고 바 전체의 제스처로 누름 · 끌기를 받는다. jest 는 그 제스처를
  * 손가락으로 움직일 수 없어서, 칸이 받는 접근성 동작(`activate`)으로 누른다. 누름 · 끌기 판정은 `bar-motion.test.ts` 가 본다.
@@ -398,6 +406,30 @@ describe('바의 스타일이 플랫폼을 안 가린다', () => {
     expect(style.width).toBe(BAR_MAX_WIDTH)
     expect(style.left).toBe((windowWidth - BAR_MAX_WIDTH) / 2)
   })
+
+  // 바만 옮기고 원을 두면, 태블릿을 돌린 뒤 뒤로 가기가 바에서 떨어진 자리에 남는다.
+  it('하위 행에서 화면을 돌리면 ← 원도 바를 따라 옮겨 간다', async () => {
+    const 폰 = Dimensions.get('window')
+    const 창 = (width: number, height: number) => {
+      const size = { width, height, scale: 2, fontScale: 1 }
+      Dimensions.set({ window: size, screen: size })
+    }
+    창(820, 1180)
+    await render(<NavigationHarness />)
+    await press('bar-group-schedule')
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1000)
+    })
+    expect(drawnStyleOf('bar-back').left).toBeCloseTo((820 - BAR_MAX_WIDTH) / 2)
+
+    await act(async () => 창(1180, 820))
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1000)
+    })
+    expect(drawnStyleOf('bar-back').left).toBeCloseTo((1180 - BAR_MAX_WIDTH) / 2)
+
+    await act(async () => Dimensions.set({ window: 폰, screen: 폰 }))
+  })
 })
 
 // 재질이 없는 쪽은 흉내 내지 않는다.
@@ -621,13 +653,6 @@ describe('오른쪽 레일 화면에서는 바가 세로 막대로 선다', () =
     frame: { x: 0, y: 0, width: 466, height: 678 },
     insets: { top: 0, left: 0, right: 84, bottom: 34 },
   }
-  /** 움직이는 상자는 리애니메이티드가 마지막으로 그린 값을 읽는다. 렌더 트리의 `style` 은 마운트 때 값에 머문다. */
-  const styleOf = (testID: string): Record<string, unknown> => {
-    const element = screen.getByTestId(testID)
-    return 'jestAnimatedStyle' in element.props
-      ? (getAnimatedStyle(element as never) as unknown as Record<string, unknown>)
-      : (Object.assign({}, ...[element.props.style].flat(2)) as Record<string, unknown>)
-  }
 
   beforeEach(() => {
     jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 466, height: 678, scale: 3, fontScale: 1 })
@@ -642,10 +667,10 @@ describe('오른쪽 레일 화면에서는 바가 세로 막대로 선다', () =
     const layout = resolveScreenLayout({ platform: 'ios', windowWidthPx: 466, windowHeightPx: 678, insetRightPx: 84 })
     const rail = resolveRailBarMetrics({ layout, bottomSafeAreaPx: 34, itemCount: 5 })
 
-    expect(styleOf('bottom-bar').left).toBe(rail.leftPx)
-    expect(styleOf('bottom-bar').width).toBe(rail.widthPx)
-    expect(styleOf('bar-content').top).toBe(rail.topPx)
-    expect(styleOf('bar-content').height).toBe(rail.heightPx)
+    expect(drawnStyleOf('bottom-bar').left).toBe(rail.leftPx)
+    expect(drawnStyleOf('bottom-bar').width).toBe(rail.widthPx)
+    expect(drawnStyleOf('bar-content').top).toBe(rail.topPx)
+    expect(drawnStyleOf('bar-content').height).toBe(rail.heightPx)
   })
 
   // 가로 바의 왼쪽에서 오른쪽 순서가 막대의 위에서 아래 순서다. 하위 행은 ← 원이 막대 위에 따로 선다.
@@ -659,10 +684,10 @@ describe('오른쪽 레일 화면에서는 바가 세로 막대로 선다', () =
     const layout = resolveScreenLayout({ platform: 'ios', windowWidthPx: 466, windowHeightPx: 678, insetRightPx: 84 })
     const rail = resolveRailBarMetrics({ layout, bottomSafeAreaPx: 34, itemCount: 5 })
 
-    expect(Number(styleOf('bar-back').top)).toBeCloseTo(rail.topPx)
-    expect(Number(styleOf('bar-content').top)).toBeCloseTo(rail.topPx + BACK_CIRCLE + BACK_GAP)
-    expect(styleOf('bar-pill').top).toEqual(expect.any(Number))
-    expect(styleOf('bar-pill').left).toEqual(expect.any(Number))
-    expect(Number(styleOf('bar-pill').height)).toBeGreaterThan(Number(styleOf('bar-pill').width))
+    expect(Number(drawnStyleOf('bar-back').top)).toBeCloseTo(rail.topPx)
+    expect(Number(drawnStyleOf('bar-content').top)).toBeCloseTo(rail.topPx + BACK_CIRCLE + BACK_GAP)
+    expect(drawnStyleOf('bar-pill').top).toEqual(expect.any(Number))
+    expect(drawnStyleOf('bar-pill').left).toEqual(expect.any(Number))
+    expect(Number(drawnStyleOf('bar-pill').height)).toBeGreaterThan(Number(drawnStyleOf('bar-pill').width))
   })
 })
