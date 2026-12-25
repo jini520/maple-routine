@@ -387,14 +387,14 @@ describe('바의 스타일이 플랫폼을 안 가린다', () => {
     expect(styleOf('bottom-bar').bottom).toBe(BAR_SIDE_MARGIN)
   })
 
- // 큰 화면에서 캡슐이 계속 늘어나지 않는다. 테스트 창(750pt)이 이미 상한 밖이라
- // 이 단언이 **상한이 실제로 걸린 자리** 를 본다.
+  // 큰 화면에서 캡슐이 계속 늘어나지 않는다.
   it('창이 상한보다 넓으면 바가 상한에서 멈추고 가운데 선다', async () => {
+    const windowWidth = 820
+    const dimensions = jest.spyOn(Dimensions, 'get').mockReturnValue({ width: windowWidth, height: 1180, scale: 2, fontScale: 1 })
     await render(<NavigationHarness />)
-    const windowWidth = Dimensions.get('window').width
     const style = styleOf('bar-content')
+    dimensions.mockRestore()
 
-    expect(windowWidth).toBeGreaterThan(BAR_MAX_WIDTH)
     expect(style.width).toBe(BAR_MAX_WIDTH)
     expect(style.left).toBe((windowWidth - BAR_MAX_WIDTH) / 2)
   })
