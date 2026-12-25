@@ -17,3 +17,15 @@ export function fixedFrameOf(element: HTMLElement): FixedFrame {
   probe.remove()
   return { left, top, width, height }
 }
+
+/**
+ * 기준 상자 가운데 보이는 세로 범위. 기준 상자의 위끝에서 센다. 화면 키보드가 덮은 곳은 빠진다. 기준 상자가 화면이 아니면(화면 캔버스의 칸 상자)
+ * 상자 전체다. 화면인지는 폭으로 가른다. 키보드가 떠도 폭은 그대로다
+ *
+ * @example const visible = visibleRangeOf(fixedFrameOf(box.current))
+ */
+export function visibleRangeOf(frame: FixedFrame): { readonly top: number; readonly bottom: number } {
+  const viewport = window.visualViewport
+  if (viewport === null || viewport === undefined || Math.round(frame.width) !== document.documentElement.clientWidth) return { top: 0, bottom: frame.height }
+  return { top: viewport.offsetTop, bottom: viewport.offsetTop + viewport.height }
+}

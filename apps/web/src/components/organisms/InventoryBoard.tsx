@@ -37,7 +37,7 @@ export function InventoryBoard(props: InventoryBoardProps) {
   const rows = Math.max(ROWS, Math.ceil(props.cells.length / COLUMNS))
   const empties = rows * COLUMNS - props.cells.length
   return (
-    <div className="flex flex-col">
+    <div className="flex min-h-0 flex-col">
       <InventoryKindTabs selected={props.tab} onSelect={props.onSelectTab} />
       {props.placeholder === undefined ? (
         <ul
@@ -59,7 +59,7 @@ export function InventoryBoard(props: InventoryBoardProps) {
           ))}
         </ul>
       ) : (
-        <div className="flex h-[353px] flex-col justify-center rounded-b-xl bg-panel p-2 phone:rounded-b-[14px]">{props.placeholder}</div>
+        <div className="flex h-[353px] min-h-0 flex-col justify-center rounded-b-xl bg-panel p-2 phone:rounded-b-[14px]">{props.placeholder}</div>
       )}
     </div>
   )

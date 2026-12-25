@@ -8,7 +8,7 @@ import { INVENTORY_TABS, inventoryTabLabelOf, type InventoryTab } from '@maple-r
  */
 export function InventoryKindTabs({ selected, onSelect }: { readonly selected: InventoryTab; readonly onSelect: (tab: InventoryTab) => void }) {
   return (
-    <div role="tablist" aria-label="종류" className="flex h-[26px] gap-[3px]">
+    <div role="tablist" aria-label="종류" className="flex h-[26px] shrink-0 gap-[3px]">
       {INVENTORY_TABS.map((tab) => {
         const on = tab === selected
         return (

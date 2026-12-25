@@ -25,7 +25,7 @@ const UNIT_LABELS = MESO_UNITS.map((unit) => MESO_UNIT_LABELS[unit])
 /**
  * 가계부 폼의 숫자 칸 바로 아래에 뜨는 판. 앱의 입력 카드(`InputCard`) 자리다. 금액 칸은 단위 읽기(`34억 7400만`) · 단위(기본 · 만 · 억) ·
  * 메소 칩이고, 개수 칸은 +10 · +1 칩만이다. 설명 줄(`note`)이 있으면 머리 왼쪽에, 곁들이 버튼(`action`)이 있으면 머리 오른쪽에 선다. 바닥에
- * `Enter 로 넣기 · Esc 로 되돌리기` 를 적는다.
+ * `Enter 로 넣기 · Esc 로 되돌리기` 를 적는다. 손가락으로 누르는 기기에서는 숨긴다. 아이폰의 숫자 키보드에는 두 키가 없다.
  *
  * 칩과 단위는 눌러도 칸의 초점을 빼앗지 않는다. 초점이 빠지면 칸이 값을 넣고 판이 닫혀, 칩을 이어 누를 수 없다.
  *
@@ -39,6 +39,7 @@ export function AmountPopover({
   unit,
   chips,
   onChip,
+  above = false,
 }: {
   /** 단위 읽기. 메소 금액에만 있고, 없으면 읽기 줄이 단위 세그먼트만 든다 */
   readonly reading: string | null
@@ -52,6 +53,8 @@ export function AmountPopover({
   readonly unit?: { readonly selected: MesoUnit; readonly onSelect: (unit: MesoUnit) => void }
   readonly chips: readonly AmountChip[]
   readonly onChip: (chip: AmountChip) => void
+  /** 판이 칸 위에 섰는가. 꼬리가 아래를 가리킨다 */
+  readonly above?: boolean
 }) {
   const head = reading !== null || unit !== undefined || note !== undefined || action !== undefined
   return (
@@ -62,7 +65,7 @@ export function AmountPopover({
       onMouseDown={(event) => event.preventDefault()}
       className="relative flex flex-col gap-2.5 rounded-[16px] bg-popover p-3 drop-shadow-[0_8px_14px_rgba(0,0,0,0.16)]"
     >
-      <PopoverCaret x={CARET_X} />
+      <PopoverCaret x={CARET_X} above={above} />
       {head ? (
         // 사냥 폼의 반 폭 칸 아래에서는 설명 줄과 읽기가 한 줄에 안 들어간다.
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -111,7 +114,7 @@ export function AmountPopover({
           ))}
         </div>
       )}
-      <p className="text-11 text-text-subtle">Enter 로 넣기 · Esc 로 되돌리기</p>
+      <p className="text-11 text-text-subtle pointer-coarse:hidden">Enter 로 넣기 · Esc 로 되돌리기</p>
     </div>
   )
 }
