@@ -66,8 +66,8 @@ export function AddMenu<K extends string>({
           <div role="menu" aria-label={label} className="flex w-60 flex-col gap-[3px]">
             {items.map(({ key, label: itemLabel, description, icon, guide: itemGuide = null }) => (
               <button
-                {...tutorialAnchor(itemGuide)}
                 key={key}
+                {...tutorialAnchor(itemGuide)}
                 type="button"
                 role="menuitem"
                 onClick={() => {

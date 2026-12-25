@@ -314,8 +314,8 @@ function BossCardMenu({ canReset, onImport, onReset }: { readonly canReset: bool
           <div role="menu" aria-label="보스 카드 메뉴" className="flex flex-col">
             {items.map((item) => (
               <button
-                {...tutorialAnchor(item.guide)}
                 key={item.label}
+                {...tutorialAnchor(item.guide)}
                 type="button"
                 role="menuitem"
                 onClick={() => {
