@@ -109,6 +109,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | `theme` | 테마 · 색 토큰 · 배경 | `features/theme.md` |
 | `notifications` | 로컬 알림 · 공지 푸시 | `features/notifications.md` |
 | `live-update` | OTA 업데이트 | `features/live-update.md` |
+| `tutorial` | 튜토리얼 · 안 열어 본 메뉴 안내 | `features/tutorial.md` |
 | `splash` | 스플래시 | `features/splash.md` |
 | `ads` | 광고 | `features/ads.md` |
 | `site` | 안내 사이트 | `features/site.md` |
@@ -283,3 +284,4 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-513](./adr/ADR-513_error-resilience_web-not-found.md) | 🟢 | error-resilience | PC 웹 없는 주소(404) 페이지 |
 | [ADR-523](./adr/ADR-523_settings_data-start-date.md) | 🟢 | settings | 기록 시작일 |
 | [ADR-548](./adr/ADR-548_error-resilience_server-waiting-room.md) | 🟢 | error-resilience | 서버가 바쁠 때 앱과 웹을 막는 대기실 |
+| [ADR-564](./adr/ADR-564_tutorial_guide.md) | ⚪ | tutorial | 튜토리얼과 안 열어 본 메뉴 안내 |
