@@ -53,13 +53,12 @@ export function StatsBody({
   readonly failed?: ReactNode
 }) {
   const wide = useFrame() === 'wide'
-  const segment = <Segment label="통계 기간" size="md" options={CYCLES} selected={head.cycle} onSelect={head.onSelectCycle} labelOf={(cycle) => CYCLE_LABELS[cycle]} />
   const stepper = <PeriodStepper size="sm" {...head.period} />
 
   return (
     <div className="flex flex-col gap-4 phone:gap-3 phone:px-4">
       <PageTitleRow title="통계" faq={faq} caption={caption} lead={wide ? stepper : undefined}>
-        {segment}
+        <Segment label="통계 기간" size="md" options={CYCLES} selected={head.cycle} onSelect={head.onSelectCycle} labelOf={(cycle) => CYCLE_LABELS[cycle]} />
       </PageTitleRow>
       {wide ? null : <div className="flex phone:justify-center">{stepper}</div>}
       {failed !== undefined ? (
