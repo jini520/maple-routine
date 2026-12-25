@@ -114,6 +114,7 @@
 | `dismissedNotices` | JSON 공지 id 배열(최근 50) | `notice-banner.ts` | 남긴다 | today 배너에서 닫은 공지. 닫았다는 사실은 기기에만 있다 |
 | `dismissedSettlement` | ISO 시각 | `settlement-banner.ts` | 남긴다 | 닫은 결산 안내의 시작 시각. 다음 결산은 시각이 달라 다시 보인다 |
 | `dismissedManualCompletion` | 주간 기간 키(목요일 `YYYY-MM-DD`) | `manual-completion-banner.ts` | 남긴다 | 닫은 직접 완료 안내의 주 |
+| `seenGuides` | JSON `{ seen, replay }`. `seen` 은 `<튜토리얼>:<주제>` 배열 | `seen-guides.ts` | 남긴다 | 다시 띄우지 않을 튜토리얼과, `튜토리얼 다시 보기` 를 눌렀는지([[ADR-564]] 결정 9). 지워지면 이미 본 튜토리얼이 다시 뜬다 |
 | `statsCumulativeStartDate` | KST `YYYY-MM-DD` | `stats-cumulative-start.ts` | 남긴다 | 통계 누적 순수익의 시작 날짜 |
 | `dataStartDate` | KST `YYYY-MM-DD` | `data-start-date.ts` | 남긴다 | 기록 시작일. 날짜 꼴이 아니면 없는 값으로 읽고, 없으면 아무것도 숨기지 않는다([[ADR-523]] 결정 1) |
 | `isMvpWeeklyCheckOff` | `'true'`(끄면 키를 지운다) | `mvp-grade-prefs.ts` | 남긴다 | 등급 주간 확인을 끈 체크박스 |

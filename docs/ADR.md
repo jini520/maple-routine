@@ -284,4 +284,4 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-513](./adr/ADR-513_error-resilience_web-not-found.md) | 🟢 | error-resilience | PC 웹 없는 주소(404) 페이지 |
 | [ADR-523](./adr/ADR-523_settings_data-start-date.md) | 🟢 | settings | 기록 시작일 |
 | [ADR-548](./adr/ADR-548_error-resilience_server-waiting-room.md) | 🟢 | error-resilience | 서버가 바쁠 때 앱과 웹을 막는 대기실 |
-| [ADR-564](./adr/ADR-564_tutorial_guide.md) | ⚪ | tutorial | 페이지에 처음 들어왔을 때 보여 주는 튜토리얼 |
+| [ADR-564](./adr/ADR-564_tutorial_guide.md) | 🟢 | tutorial | 페이지에 처음 들어왔을 때 보여 주는 튜토리얼 |
