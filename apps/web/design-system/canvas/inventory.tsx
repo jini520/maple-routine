@@ -1,7 +1,8 @@
 /**
  * 화면 캔버스의 `Web/인벤토리` 페이지. 칸은 앱 캔버스의 인벤토리처럼 주계정 · 스카니아에 넣은 신념의 연마석 3개 · 1단계 소울 에테르 3개 ·
- * 생명의 연마석 10개 · 솔 에르다 조각 240개와, 데모 장부의 조각에서 센 사냥 조각이다. 창은 셸이 모든 페이지에 띄우는 창이라 가계부 ·
- * 보스 수입 페이지를 화면 한 장으로 자르고 그 위에 띄운다. 칸 메뉴가 여는 창은 홀로 그린다
+ * 생명의 연마석 10개 · 솔 에르다 조각 240개와, 데모 장부의 조각에서 센 사냥 조각이다. 창은 셸이 모든 페이지에 띄우는 창이라 가계부 · 보스
+ * 수입 페이지를 화면 한 장으로 자르고 그 위에 띄운다. 칸 메뉴가 여는 창은 홀로 그린다. 좁은 폭에서는 창 대신 본문 자리에 서는 페이지라 끝에
+ * 따로 그린다
  */
 import { useRef, useState, type ReactNode } from 'react'
 
@@ -27,6 +28,7 @@ import {
   InventoryEditModal,
   InventorySaleModal,
 } from '../../src/components/organisms/InventoryModals'
+import { InventoryPage } from '../../src/components/organisms/InventoryPage'
 import { InventoryWindow } from '../../src/components/organisms/InventoryWindow'
 import {
   INVENTORY_WINDOW_COLLAPSED_HEIGHT,
@@ -39,8 +41,8 @@ import type { WebTheme } from '../../src/theme/theme-boot'
 import { ADELE, DEMO_CHARACTERS, DEMO_MAPLE_ID, DEMO_MAPLE_ID_NAMES } from '../demo'
 import { WEEKLY as PROFIT_WEEKLY, ProfitPage } from './boss-profit'
 import { CHARACTERS, CashbookPage, loadFragmentStorage, WEEKLY as CASHBOOK_WEEKLY } from './cashbook'
-import { noop, Pressed, windowScene } from './frame'
-import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { noop, Pressed, WebPage, windowScene } from './frame'
+import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { FRAGMENT_MOVES, TODAY } from './ledger'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
@@ -149,7 +151,42 @@ const OWNER_LABEL = DATA.owners[LIFE.item.id] ?? ''
 const MOVED: WindowPoint = { x: 640, y: 296 }
 const VIEWPORT = { width: PAGE_WIDTH, height: VIEWPORT_HEIGHT }
 
-/** 창 하나와 칸 메뉴. 배선처럼 칸을 누르면 그 칸 아래에 메뉴를 붙인다 */
+/** 누른 칸과 칸 메뉴. 배선처럼 칸을 누르면 그 칸 아래에 메뉴를 붙인다 */
+function useCellMenu() {
+  const [menu, setMenu] = useState<{ readonly cell: InventoryCell; readonly rect: DOMRect } | null>(null)
+  const anchor = useRef<HTMLElement | null>(null)
+  return {
+    menuCellKey: menu === null ? null : inventoryCellKeyOf(menu.cell),
+    onPressCell: (cell: InventoryCell, element: HTMLElement) => {
+      anchor.current = element
+      setMenu({ cell, rect: element.getBoundingClientRect() })
+    },
+    menu: menu === null ? null : <InventoryCellMenu cell={menu.cell} anchor={anchor} anchorRect={menu.rect} onChoose={noop} onClose={noop} />,
+  }
+}
+
+/** 좁은 폭에서 창 대신 여는 인벤토리 페이지. 배선처럼 보던 페이지의 본문 자리에 선다 */
+function BagPage({ theme }: { readonly theme: WebTheme }): React.JSX.Element {
+  const { menuCellKey, onPressCell, menu } = useCellMenu()
+  return (
+    <WebPage pathname="/cashbook" theme={theme} bagOpen>
+      <InventoryPage
+        cells={DATA.cells}
+        faces={DATA.faces}
+        tab="all"
+        onSelectTab={noop}
+        menuCellKey={menuCellKey}
+        onPressCell={onPressCell}
+        onAdd={noop}
+        onFaq={noop}
+        onBack={noop}
+      />
+      {menu}
+    </WebPage>
+  )
+}
+
+/** 창 하나와 칸 메뉴 */
 function WindowScene({
   moved,
   collapsed,
@@ -159,8 +196,7 @@ function WindowScene({
   readonly collapsed: boolean
   readonly placeholder?: ReactNode
 }): React.JSX.Element {
-  const [menu, setMenu] = useState<{ readonly cell: InventoryCell; readonly rect: DOMRect } | null>(null)
-  const menuAnchor = useRef<HTMLElement | null>(null)
+  const { menuCellKey, onPressCell, menu } = useCellMenu()
   return (
     <>
       <InventoryWindow
@@ -172,17 +208,14 @@ function WindowScene({
         onCollapse={noop}
         position={placeInventoryWindow(moved, collapsed, VIEWPORT)}
         onMove={noop}
-        menuCellKey={menu === null ? null : inventoryCellKeyOf(menu.cell)}
-        onPressCell={(cell, element) => {
-          menuAnchor.current = element
-          setMenu({ cell, rect: element.getBoundingClientRect() })
-        }}
+        menuCellKey={menuCellKey}
+        onPressCell={onPressCell}
         onAdd={noop}
         onFaq={noop}
         onClose={noop}
         placeholder={placeholder}
       />
-      {menu === null ? null : <InventoryCellMenu cell={menu.cell} anchor={menuAnchor} anchorRect={menu.rect} onChoose={noop} onClose={noop} />}
+      {menu}
     </>
   )
 }
@@ -298,6 +331,16 @@ export const page: CanvasPage = {
         windowScene('아이템 넣기 · 다 고름', 480, 373, ADD_PICKED),
         windowScene('사냥 전리품 판매', 480, 760, HUNT_SALE),
         windowScene('아이템 삭제 확인', 400, 328, DELETE),
+      ]),
+    ],
+    [
+      board('web-inventory-phone', '인벤토리 · 좁은 폭', [
+        narrowScene('phone', '가방을 누르면 본문 자리에 서는 페이지', (theme) => <BagPage theme={theme} />, { height: 1224 }),
+        narrowScene('phone', '칸 메뉴', (theme) => (
+          <Pressed names={[cellLabelOf(SOUL_ETHER)]}>
+            <BagPage theme={theme} />
+          </Pressed>
+        )),
       ]),
     ],
   ],

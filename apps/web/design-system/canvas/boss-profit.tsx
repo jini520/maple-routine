@@ -1,12 +1,13 @@
 /**
- * Figma `Web/보스 수입` 페이지의 캔버스 화면과 그 화면이 쓰는 데모 값. 섹션마다 캔버스 화면 하나다. 페이지 · 월간 · 카드 상태 · 빈 상태 ·
- * 불러오는 중 섹션은 본문이고, 창 · 팝오버가 뜬 섹션은 화면 한 장(1440×1006)으로 자른 페이지 위에 배선이 세우는 창을 띄운다. 가격 입력 ·
- * 상자 결과 고르기와 FAQ · 총 수입 자세히 · 월드별 결정석은 단추를 눌러 연다(`Pressed`). 드롭 난이도 바꾸기는 바꾼 뒤의 난이도를 처음
- * 값으로 그린다. 누른 뒤에야 서는 하드 타일의 그림은 캔버스 빌드가 모으지 못하고 캔버스에도 없어서다. `보스 수입 · 부품` 섹션에서는
- * 페이지 섹션에 없는 캐릭터 문제 설명만 옮긴다. `그림 원본` 은 게임 데이터 표가 가리키는 그림이고, `보류 · 직접 완료` 는 웹에 없는 기능이라
- * 옮기지 않는다. 보스 목록과 난이도는 Figma 화면에 그려 둔 그대로이고, 잡은 보스와 파티 인원은 데모 값에서, 결정석 몫은 게임 데이터 fixture
- * 의 가격을 파티 인원으로 나눈 값이다. 드롭은 앱 캔버스와 같은 Figma 의 두 연마석에, Figma 웹의 아이템 가격 입력이 그린 미입력 데이브레이크
- * 펜던트를 더했다. 이번 달 합계와 강은호의 지난 세 주 금액은 Figma 의 값이다
+ * Figma `Web/보스 수입` 페이지의 캔버스 화면과 그 화면이 쓰는 데모 값. 창 · 팝오버가 뜬 섹션과 빈 상태 · 불러오는 중 · 동기화 실패 섹션은
+ * 캔버스 파일 수를 줄이려고 몇 개씩 묶고, 나머지는 섹션마다 캔버스 화면 하나다. 창이 뜬 장면은 화면 한 장으로 자른 페이지 위에 배선이 세우는
+ * 창을 띄운다. 좁음 · 중간 폭의 페이지는 끝에 둔다. 가격 입력 · 상자 결과 고르기와 FAQ · 총 수입 자세히 · 월드별 결정석은 단추를 눌러
+ * 연다(`Pressed`). 드롭 난이도 바꾸기는 바꾼 뒤의 난이도를 처음 값으로 그린다. 누른 뒤에야 서는 하드 타일의 그림은 캔버스 빌드가 모으지
+ * 못하고 캔버스에도 없어서다. `보스 수입 · 부품` 섹션에서는 페이지 섹션에 없는 캐릭터 문제 설명만 옮긴다. `그림 원본` 은 게임 데이터 표가
+ * 가리키는 그림이고, `보류 · 직접 완료` 는 웹에 없는 기능이라 옮기지 않는다. 보스 목록과 난이도는 Figma 화면에 그려 둔 그대로이고, 잡은
+ * 보스와 파티 인원은 데모 값에서, 결정석 몫은 게임 데이터 fixture 의 가격을 파티 인원으로 나눈 값이다. 드롭은 앱 캔버스와 같은 Figma 의 두
+ * 연마석에, Figma 웹의 아이템 가격 입력이 그린 미입력 데이브레이크 펜던트를 더했다. 이번 달 합계와 강은호의 지난 세 주 금액은 Figma 의
+ * 값이다
  */
 import { buildCharacterGroups, summarizeWorldCrystals, type CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
 import type { CharacterIssue } from '@maple-routine/core/features/boss-profit/character-issue-text'
@@ -36,9 +37,10 @@ import { BossDropModal } from '../../src/components/organisms/BossDropModal'
 import { BossProfitRow as BossProfitRowView, MonthlyBossViewRow, WeeklySubtotalRow } from '../../src/components/organisms/BossProfitRows'
 import { DropPriceModal, type DropPriceSource, type PriceChain } from '../../src/components/organisms/DropPriceModal'
 import { PartySizeModal } from '../../src/components/organisms/PartySizeModal'
-import { CharacterIssueBadge, ProfitDetailCard, ProfitRailCard, ProfitRowGrid, SectionHeader } from '../../src/components/organisms/ProfitCards'
+import { BossManageButton, CharacterIssueBadge, ProfitAccordionCard, ProfitDetailCard, ProfitRailCard, ProfitRowGrid, SectionHeader } from '../../src/components/organisms/ProfitCards'
 import { ProfitSummaryBar, type CrystalCountView } from '../../src/components/organisms/ProfitSummaryBar'
 import { BossProfitBody, type BossProfitBodyState } from '../../src/components/templates/BossProfitBody'
+import { useFrame } from '../../src/frame/use-frame'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import {
   ADELE,
@@ -58,7 +60,7 @@ import {
   type DemoCharacter,
 } from '../demo'
 import { FaqWindow, noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
-import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { FRAME_SCREENS, narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
 
@@ -308,15 +310,18 @@ function rowKeyOf(row: BossProfitRow): string {
   return `${row.bossKey}-${row.difficulty}-${row.cycle}-${row.periodKey}`
 }
 
-/** 상세 카드의 묶음. 배선의 `detailSections` 와 같은 차례 · 머리다 */
-function detailSections(view: ProfitView, group: CharacterGroup, unavailable: boolean): ReactNode {
+/**
+ * 상세 카드의 묶음. 배선의 `detailSections` 와 같은 차례 · 머리다
+ * @param manage 좁은 폭의 펼친 카드가 첫 묶음 머리에 두는 보스 관리 단추
+ */
+function detailSections(view: ProfitView, group: CharacterGroup, unavailable: boolean, manage?: ReactNode): ReactNode {
   const monthlyRows = group.bossRows.filter((row) => row.cycle === 'monthly')
   if (view.tab === 'monthly') {
     return (
       <>
         {monthlyRows.length === 0 ? null : (
           <>
-            <SectionHeader label="월간 보스" />
+            <SectionHeader label="월간 보스" action={manage} />
             <ProfitRowGrid>
               {monthlyRows.map((row) => (
                 <MonthlyBossViewRow key={rowKeyOf(row)} row={row} drops={rowDrops(view, row)} />
@@ -326,7 +331,7 @@ function detailSections(view: ProfitView, group: CharacterGroup, unavailable: bo
         )}
         {group.weeklySubtotals.length === 0 ? null : (
           <>
-            <SectionHeader label="주차별 합계" />
+            <SectionHeader label="주차별 합계" action={monthlyRows.length === 0 ? manage : undefined} />
             <ProfitRowGrid>
               {group.weeklySubtotals.map((subtotal) => (
                 <WeeklySubtotalRow
@@ -351,18 +356,22 @@ function detailSections(view: ProfitView, group: CharacterGroup, unavailable: bo
     <>
       {monthlyRows.length === 0 ? null : (
         <>
-          <SectionHeader label="월간" />
+          <SectionHeader label="월간" action={manage} />
           <ProfitRowGrid>{monthlyRows.map(bossRow)}</ProfitRowGrid>
         </>
       )}
-      <SectionHeader label="주간" count={`${weeklyRows.filter((row) => row.isComplete).length} / ${WEEKLY_BOSS_CLEAR_LIMIT}`} />
+      <SectionHeader
+        label="주간"
+        count={`${weeklyRows.filter((row) => row.isComplete).length} / ${WEEKLY_BOSS_CLEAR_LIMIT}`}
+        action={monthlyRows.length === 0 ? manage : undefined}
+      />
       <ProfitRowGrid>{weeklyRows.map(bossRow)}</ProfitRowGrid>
     </>
   )
 }
 
-/** 본문의 상태. 배선처럼 캐릭터 없음 · 불러오는 중 · 실패 · 처치 없음이 카드보다 먼저다 */
-function stateOf(view: ProfitView): BossProfitBodyState {
+/** 본문의 상태. 배선처럼 캐릭터 없음 · 불러오는 중 · 실패 · 처치 없음이 카드보다 먼저다. 좁은 폭(`phone`)은 고른 캐릭터를 펼친 카드 목록이다 */
+function stateOf(view: ProfitView, phone: boolean): BossProfitBodyState {
   const periodName = formatBossProfitPeriodLabel(view.tab, view.periodKey, NOW).primary
   if (view.status === 'no-characters') return { kind: 'no-characters' }
   if (view.status === 'loading') return { kind: 'loading', message: `${periodName} 기록을 불러오고 있어요` }
@@ -372,18 +381,24 @@ function stateOf(view: ProfitView): BossProfitBodyState {
   return {
     kind: 'cards',
     summary: <ProfitSummaryBar tab={view.tab} periodName={periodName} summary={summary} crystals={crystals} />,
-    cards: cards.map((card) => (
-      <ProfitRailCard
-        key={card.group.ocid}
-        group={card.group}
-        facts={card.facts}
-        issue={card.issue}
-        selected={card === shown}
-        onSelect={noop}
-      />
-    )),
+    cards: cards.map((card) =>
+      phone ? (
+        <ProfitAccordionCard key={card.group.ocid} group={card.group} facts={card.facts} issue={card.issue} open={card === shown} onToggle={noop}>
+          {detailSections(view, card.group, card.issue === 'unavailable', <BossManageButton onClick={noop} />)}
+        </ProfitAccordionCard>
+      ) : (
+        <ProfitRailCard
+          key={card.group.ocid}
+          group={card.group}
+          facts={card.facts}
+          issue={card.issue}
+          selected={card === shown}
+          onSelect={noop}
+        />
+      ),
+    ),
     detail:
-      shown === null ? null : (
+      phone || shown === null ? null : (
         <ProfitDetailCard group={shown.group} facts={shown.facts} issue={shown.issue} onManage={noop}>
           {detailSections(view, shown.group, shown.issue === 'unavailable')}
         </ProfitDetailCard>
@@ -391,19 +406,25 @@ function stateOf(view: ProfitView): BossProfitBodyState {
   }
 }
 
-/** 보스 수입 페이지 한 장. 머리 줄의 아이템 가격 입력 배지는 이 기간에 값을 매기지 않은 드롭 수다 */
+/**
+ * 보스 수입 페이지 한 장. 머리 줄의 아이템 가격 입력 배지는 이 기간에 값을 매기지 않은 드롭 수다. 좁은 폭의 아이템 가격 입력은 본문 자리에 서는
+ * 페이지라, 배선처럼 `covered` 로 본문을 숨긴다
+ */
 export function ProfitPage({
   theme,
   view,
   bagOpen = false,
+  covered = false,
   children,
 }: {
   readonly theme: WebTheme
   readonly view: ProfitView
   readonly bagOpen?: boolean
+  readonly covered?: boolean
   readonly children?: ReactNode
 }): React.JSX.Element {
   const faq = useFaqSheet('profit')
+  const phone = useFrame() === 'phone'
   const label = formatBossProfitPeriodLabel(view.tab, view.periodKey, NOW)
   const weeklyTab = view.tab === 'weekly'
   const unpriced = Object.values(view.dropsByRowKey)
@@ -411,23 +432,25 @@ export function ProfitPage({
     .filter((drop) => drop.priceState === undefined).length
   return (
     <WebPage pathname="/profit" theme={theme} bagOpen={bagOpen}>
-      <BossProfitBody
-        faq={faq}
-        caption={formatFetchedAt(FETCHED_AT)}
-        head={{
-          tab: view.tab,
-          onSelectTab: noop,
-          period: {
-            primary: label.primary,
-            secondary: label.secondary,
-            prev: { label: '이전 기간', disabled: view.prevDisabled === true, onClick: noop },
-            next: { label: '다음 기간', disabled: isLatestPeriod(view.tab, view.periodKey, NOW), onClick: noop },
-            jumpForward: { label: weeklyTab ? '이번 주로 이동' : '이번 달로 이동', disabled: true, onClick: noop },
-          },
-          dropPrice: weeklyTab ? <DropPriceButton unpriced={unpriced} onClick={noop} /> : null,
-        }}
-        state={stateOf(view)}
-      />
+      {covered ? null : (
+        <BossProfitBody
+          faq={faq}
+          caption={formatFetchedAt(FETCHED_AT)}
+          head={{
+            tab: view.tab,
+            onSelectTab: noop,
+            period: {
+              primary: label.primary,
+              secondary: label.secondary,
+              prev: { label: '이전 기간', disabled: view.prevDisabled === true, onClick: noop },
+              next: { label: '다음 기간', disabled: isLatestPeriod(view.tab, view.periodKey, NOW), onClick: noop },
+              jumpForward: { label: weeklyTab ? '이번 주로 이동' : '이번 달로 이동', disabled: true, onClick: noop },
+            },
+            dropPrice: weeklyTab ? <DropPriceButton unpriced={unpriced} onClick={noop} /> : null,
+          }}
+          state={stateOf(view, phone)}
+        />
+      )}
       {children}
     </WebPage>
   )
@@ -574,13 +597,28 @@ function issueScene(issue: CharacterIssue, label: string): Scene {
 }
 
 /** 머리 줄의 `아이템 가격 입력` 이 여는 창. 배선처럼 가격 연쇄를 든다 */
-function Prices(): React.JSX.Element {
+function Prices({ page = false }: { readonly page?: boolean }): React.JSX.Element {
   const [chain, setChain] = useState<PriceChain | null>(null)
-  return <DropPriceModal periodKey={WEEK} source={PRICE_SOURCE} chain={chain} onChangeChain={setChain} onClose={noop} />
+  return <DropPriceModal periodKey={WEEK} source={PRICE_SOURCE} page={page} chain={chain} onChangeChain={setChain} onClose={noop} />
 }
 const PRICES = (): ReactNode => <Prices />
 /** 가격 장면이 누르는 단추. 목록에서 가격을 넣지 않은 아이템으로 넘어간다 */
 const PRICE_STEPS = ['미입력 1건 이어서 입력']
+/** 좁은 폭에서 창 대신 여는 아이템 가격 입력 페이지 */
+function pricePage(name: string, height: number, names?: readonly string[]): Scene {
+  return narrowScene(
+    'phone',
+    name,
+    (theme) => (
+      <Pressed names={names}>
+        <ProfitPage theme={theme} view={WEEKLY} covered>
+          <Prices page />
+        </ProfitPage>
+      </Pressed>
+    ),
+    { height },
+  )
+}
 const PENDANT = (): ReactNode => <DropModal row={weeklyRow(KANG_EUNHO, 'verus_hilla')} picked={[PENDANT_DROP]} />
 /** 상자 장면이 누르는 단추. 상자를 열어 반지와 레벨을 고른다 */
 const BOX_STEPS = ['흑옥의 보스 반지 상자', '리스트레인트 링', '4레벨']
@@ -623,47 +661,50 @@ export const page: CanvasPage = {
     [board('web-profit-page', '보스 수입 · 페이지', [pageScene('강은호 고름', 1312, WEEKLY), pageScene('진격캐넌 고름', 1312, { ...WEEKLY, selected: JINGYEOK_CANNON.ocid })])],
     [board('web-profit-monthly', '보스 수입 · 월간', [pageScene('월간 · 강은호 고름', 1232, MONTHLY)])],
     [board('web-profit-start', '보스 수입 · 월간 · 기록 시작일 11월 24일(화)', [pageScene('월간 · 앞의 두 주 기간 외', 1232, START_MONTHLY)])],
-    [board('web-profit-price-list', '보스 수입 · 아이템 가격 입력 · 목록', [overlayScene('아이템 가격 입력 · 머리 줄의 버튼을 누르면', PRICES())])],
     [
-      board('web-profit-price', '보스 수입 · 아이템 가격 입력 · 가격', [
+      board('web-profit-windows', '보스 수입 · 아이템 가격 입력 · 드롭 기록 창', [
+        overlayScene('아이템 가격 입력 · 머리 줄의 버튼을 누르면', PRICES()),
         overlayScene('아이템 가격 입력 · 미입력을 이어서 입력하면', PRICES(), WEEKLY, PRICE_STEPS),
-      ]),
-    ],
-    [
-      board('web-profit-drop', '보스 수입 · 드롭 기록', [
         overlayScene('드롭 기록 · 진 힐라 줄의 드롭 추가에서 데이브레이크 펜던트를 고른 뒤', PENDANT()),
-      ]),
-    ],
-    [
-      board('web-profit-drop-box', '보스 수입 · 드롭 기록 · 상자', [
         overlayScene('상자 결과 고르기 · 흑옥의 보스 반지 상자', PENDANT(), WEEKLY, BOX_STEPS),
+        overlayScene('드롭 기록 · 진격캐넌의 노멀 발드릭스 줄에서 하드로 바꾸고 죽음의 맹세를 고른 뒤', BARDRIX(), {
+          ...WEEKLY,
+          selected: JINGYEOK_CANNON.ocid,
+        }),
       ]),
     ],
     [
-      board('web-profit-drop-bardrix', '보스 수입 · 드롭 기록 · 하드 발드릭스', [
-        overlayScene(
-          '드롭 기록 · 진격캐넌의 노멀 발드릭스 줄에서 하드로 바꾸고 죽음의 맹세를 고른 뒤',
-          BARDRIX(),
-          { ...WEEKLY, selected: JINGYEOK_CANNON.ocid },
-        ),
-      ]),
-    ],
-    [board('web-profit-party', '보스 수입 · 파티 인원', [overlayScene('파티 인원 · 보스 줄의 변경을 누르면', <Party />)])],
-    [board('web-profit-faq', '보스 수입 · FAQ', [overlayScene('FAQ · 제목 옆 물음표를 누르면', null, WEEKLY, ['자주 묻는 질문'])])],
-    [board('web-profit-total', '보스 수입 · 총 수입 자세히', [overlayScene('총 수입 자세히 · 요약의 자세히를 누르면', null, WEEKLY, ['자세히'])])],
-    [board('web-profit-empty-characters', '보스 수입 · 빈 상태 · 캐릭터 없음', [pageScene('추적 중인 캐릭터가 없을 때', 731, { ...WEEKLY, status: 'no-characters' })])],
-    [board('web-profit-empty-kills', '보스 수입 · 빈 상태 · 처치 없음', [pageScene('이 기간에 처치한 보스가 없을 때', 750, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'no-kills' })])],
-    [board('web-profit-failed', '보스 수입 · 빈 상태 · 불러오기 실패', [pageScene('이 기간을 불러오지 못했을 때', 750, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'failed' })])],
-    [board('web-profit-card-state', '보스 수입 · 카드 상태 · 동기화 실패', [pageScene('세나 동기화 실패', 1312, CARD_STATES)])],
-    [board('web-profit-loading', '보스 수입 · 불러오는 중', [pageScene('이 기간을 처음 읽는 동안', 775, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'loading' })])],
-    [
-      board('web-profit-world', '보스 수입 · 월드별 결정석', [
+      board('web-profit-windows-more', '보스 수입 · 파티 인원 · FAQ · 총 수입 자세히 · 월드별 결정석', [
+        overlayScene('파티 인원 · 보스 줄의 변경을 누르면', <Party />),
+        overlayScene('FAQ · 제목 옆 물음표를 누르면', null, WEEKLY, ['자주 묻는 질문']),
+        overlayScene('총 수입 자세히 · 요약의 자세히를 누르면', null, WEEKLY, ['자세히']),
         overlayScene('월드별 결정석 · 결정석 칩을 누르면', null, WEEKLY, [
           `주간 결정석 판매 ${WEEKLY_CRYSTALS?.weekly ?? 0}개, 월간 결정석 ${WEEKLY_CRYSTALS?.monthly ?? 0}개, 월드별 보기`,
         ]),
       ]),
     ],
+    [
+      board('web-profit-states', '보스 수입 · 빈 상태 · 불러오는 중 · 동기화 실패', [
+        pageScene('추적 중인 캐릭터가 없을 때', 731, { ...WEEKLY, status: 'no-characters' }),
+        pageScene('이 기간에 처치한 보스가 없을 때', 750, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'no-kills' }),
+        pageScene('이 기간을 불러오지 못했을 때', 750, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'failed' }),
+        pageScene('이 기간을 처음 읽는 동안', 775, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'loading' }),
+        pageScene('세나 동기화 실패', 1312, CARD_STATES),
+      ]),
+    ],
     [board('web-profit-issue', '보스 수입 · 부품 · 캐릭터 문제 설명', [issueScene('unavailable', '조회 불가'), issueScene('failed', '동기화 실패')], ['light'])],
+    [
+      board('web-profit-phone', '보스 수입 · 좁은 폭', [
+        narrowScene('phone', '주간 · 강은호 카드를 펼친 뒤', (theme) => <ProfitPage theme={theme} view={WEEKLY} />, { height: 2325 }),
+        narrowScene('phone', '월간 · 강은호 카드를 펼친 뒤', (theme) => <ProfitPage theme={theme} view={MONTHLY} />, { height: 1909 }),
+        pricePage('아이템 가격 입력 페이지 · 머리 줄의 버튼을 누르면', 1277),
+        pricePage('아이템 가격 입력 · 페이지 위에 뜨는 가격 단계 창', FRAME_SCREENS.phone.height, PRICE_STEPS),
+      ]),
+      board('web-profit-mid', '보스 수입 · 중간 폭', [
+        narrowScene('mid', '주간 · 강은호 고름', (theme) => <ProfitPage theme={theme} view={WEEKLY} />, { height: 1856 }),
+        narrowScene('mid', '월간 · 강은호 고름', (theme) => <ProfitPage theme={theme} view={MONTHLY} />, { height: 1346 }),
+      ]),
+    ],
   ],
   modals: MODALS,
 }

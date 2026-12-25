@@ -16,7 +16,8 @@ import type { MesoUnit, MesoUnitKey } from '@maple-routine/core/types/meso-unit'
 import { ChevronDown, Minus, Plus, StickyNote } from 'lucide-react'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 
-import { fixedFrameOf, type FixedFrame } from '../../lib/fixed-frame'
+import { placeFieldPanel, type FieldPanelPlace } from '../../lib/field-panel'
+import { fixedFrameOf, visibleRangeOf } from '../../lib/fixed-frame'
 import { imageSrc } from '../../lib/image-ref'
 import { usePopoverAnchor } from '../../lib/use-popover-anchor'
 import { CheckBox } from '../atoms/CheckBox'
@@ -28,8 +29,6 @@ import { FeeRow } from '../molecules/FeeRow'
 import { ItemSuggest } from '../molecules/ItemSuggest'
 import { Segment } from '../molecules/Segment'
 
-/** 칸과 그 아래에 붙는 판 사이. 꼬리가 이 사이에 든다 */
-const POPOVER_GAP = 8
 /** 아이템 이름 칸 아래 목록에 세우는 줄 수. 더 맞는 것은 수만 적는다 */
 const SUGGEST_ROWS = 5
 
@@ -374,8 +373,9 @@ export function SelectRow<V extends string | null = string>({
 }
 
 /**
- * 칸이 초점을 든 동안의 칸 자리. 칸 아래에 붙는 판이 화면 기준으로 떠서 창 안을 굴리면 따라 옮긴다. 창 안 스크롤 상자가 판을 자르지 않게
- * 화면 기준으로 띄운다. 칸에 들어올 때 `follow` 로 재기 시작하고 떠날 때 `stop` 으로 그친다.
+ * 칸이 초점을 든 동안의 칸 자리. 칸에 붙는 판이 화면 기준으로 떠서 창 안을 굴리면 따라 옮긴다. 창 안 스크롤 상자가 판을 자르지 않게
+ * 화면 기준으로 띄운다. 칸에 들어올 때 `follow` 로 재기 시작하고 떠날 때 `stop` 으로 그친다. 화면 키보드가 뜨고 지는 것은 창의 `resize` 가
+ * 아니라 `visualViewport` 가 알린다.
  */
 function useFloatingRect(element: RefObject<HTMLElement | null>) {
   const [rect, setRect] = useState<DOMRect | null>(null)
@@ -383,11 +383,16 @@ function useFloatingRect(element: RefObject<HTMLElement | null>) {
   useEffect(() => {
     if (!following) return
     const measure = () => setRect(element.current?.getBoundingClientRect() ?? null)
+    const viewport = window.visualViewport
     window.addEventListener('scroll', measure, true)
     window.addEventListener('resize', measure)
+    viewport?.addEventListener('scroll', measure)
+    viewport?.addEventListener('resize', measure)
     return () => {
       window.removeEventListener('scroll', measure, true)
       window.removeEventListener('resize', measure)
+      viewport?.removeEventListener('scroll', measure)
+      viewport?.removeEventListener('resize', measure)
     }
   }, [element, following])
   return {
@@ -397,24 +402,37 @@ function useFloatingRect(element: RefObject<HTMLElement | null>) {
   }
 }
 
-/** 칸 아래에 붙는 판의 자리. 칸 자리는 화면 기준이라, 판의 기준 상자가 놓인 자리를 빼서 선다 */
-function FloatBelow({ rect, children }: { readonly rect: DOMRect; readonly children: ReactNode }) {
+/** 줄이지 않은 판의 높이. 안에서 구르는 목록은 접힌 높이까지 더한다 */
+function fullHeightOf(panel: HTMLElement): number {
+  const list = panel.querySelector('[data-panel-scroll]')
+  return panel.offsetHeight + (list === null ? 0 : list.scrollHeight - list.clientHeight)
+}
+
+/**
+ * 칸에 붙는 판. 칸 아래에 서고, 화면 키보드가 아래를 덮는 것처럼 자리가 모자라면 칸 위에 선다. 판의 내용은 선 쪽(`above`)과 쓸 수 있는
+ * 높이(`room`)를 받아 그린다. 높이는 처음 재기 전에는 없다.
+ */
+function FieldPanel({ rect, children }: { readonly rect: DOMRect; readonly children: (above: boolean, room: number | undefined) => ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
-  const [frame, setFrame] = useState<Pick<FixedFrame, 'left' | 'top'>>({ left: 0, top: 0 })
-  // 칸 자리를 다시 잴 때(창 안을 굴릴 때) 기준 상자도 다시 잰다.
+  const [place, setPlace] = useState<FieldPanelPlace>()
+  // 칸 자리만이 아니라 판의 내용(목록의 줄 수)이 바뀌어도 다시 잰다.
   useLayoutEffect(() => {
-    if (box.current !== null) setFrame(fixedFrameOf(box.current))
-  }, [rect])
+    if (box.current === null) return
+    const frame = fixedFrameOf(box.current)
+    const next = placeFieldPanel(rect, fullHeightOf(box.current), frame, visibleRangeOf(frame), place?.above ?? false)
+    if (place === undefined || next.left !== place.left || next.above !== place.above || next.offset !== place.offset || next.room !== place.room) setPlace(next)
+  }, [rect, children, place])
+  const above = place?.above ?? false
   return (
-    <div ref={box} className="fixed z-[55]" style={{ left: rect.left - frame.left, top: rect.bottom + POPOVER_GAP - frame.top, width: rect.width }}>
-      {children}
+    <div ref={box} className="fixed z-[55]" style={{ left: place?.left, [above ? 'bottom' : 'top']: place?.offset, width: rect.width }}>
+      {children(above, place?.room)}
     </div>
   )
 }
 
 /** 숫자 칸 하나의 설정. 줄(`AmountRow`)과 사냥 폼의 칸이 같이 쓴다 */
 export interface AmountInputProps {
-  /** 판을 붙일 상자. 판이 이 상자 아래에 같은 폭으로 뜬다. 칸이 아니라 줄이라 판이 줄 폭을 갖는다 */
+  /** 판을 붙일 상자. 판이 이 상자 아래(모자라면 위)에 같은 폭으로 뜬다. 칸이 아니라 줄이라 판이 줄 폭을 갖는다 */
   readonly anchor: RefObject<HTMLElement | null>
   readonly label: string
   /** 메소 글자(숫자만, 빈 칸은 `''`) */
@@ -542,44 +560,47 @@ export function AmountInput({
       {/* 칸이 만 · 억의 수를 받는 동안 숫자 뒤에 그 단위를 칸 숫자와 같은 글자로 세운다. 줄 끝 `메소` 만으로는 `34.74 메소` 로 읽힌다 */}
       {focused && unit !== 'base' ? <span className="-ml-1.5 shrink-0 text-sm font-bold text-text">{MESO_UNIT_LABELS[unit]}</span> : null}
       {rect === null || (chips.length === 0 && !reading && unitKey === undefined && note === undefined && action === undefined) ? null : (
-        <FloatBelow rect={rect}>
-          <AmountPopover
-            reading={reading ? formatMesoUnits(mesoValueOf(value)) : null}
-            unitWord={reading ? unitWord : undefined}
-            note={note}
-            action={
-              action === undefined
-                ? undefined
-                : {
-                    label: action.label,
-                    // 판을 연 채로 칸을 채우면 그다음 Enter 가 그 값을 친 값으로 넣는다.
-                    onPress: () => {
-                      field.current?.blur()
-                      action.onPress()
-                    },
-                  }
-            }
-            unit={
-              unitKey === undefined
-                ? undefined
-                : {
-                    selected: unit,
-                    onSelect: (next) => {
-                      setUnit(next)
-                      setDraft(unitTextOf(value, next))
-                      rememberMesoUnit(unitKey, next)
-                    },
-                  }
-            }
-            chips={chips}
-            onChip={(chip) => {
-              // 안 건드린 기본값은 치는 글자처럼 칩도 덮는다. 앱 카드가 그 값을 안 싣고 빈 칸으로 여는 것과 같다.
-              const base = pristine ? 0 : mesoValueOf(value)
-              const next = Math.min(MAX_MESO, chip.set === true ? chip.value : base + chip.value)
-              give(unitTextOf(optional ? optionalMesoTextOf(next) : mesoTextOf(next), unit), unit)
-            }}
-          />
-        </FloatBelow>
+        <FieldPanel rect={rect}>
+          {(above) => (
+            <AmountPopover
+              above={above}
+              reading={reading ? formatMesoUnits(mesoValueOf(value)) : null}
+              unitWord={reading ? unitWord : undefined}
+              note={note}
+              action={
+                action === undefined
+                  ? undefined
+                  : {
+                      label: action.label,
+                      // 판을 연 채로 칸을 채우면 그다음 Enter 가 그 값을 친 값으로 넣는다.
+                      onPress: () => {
+                        field.current?.blur()
+                        action.onPress()
+                      },
+                    }
+              }
+              unit={
+                unitKey === undefined
+                  ? undefined
+                  : {
+                      selected: unit,
+                      onSelect: (next) => {
+                        setUnit(next)
+                        setDraft(unitTextOf(value, next))
+                        rememberMesoUnit(unitKey, next)
+                      },
+                    }
+              }
+              chips={chips}
+              onChip={(chip) => {
+                // 안 건드린 기본값은 치는 글자처럼 칩도 덮는다. 앱 카드가 그 값을 안 싣고 빈 칸으로 여는 것과 같다.
+                const base = pristine ? 0 : mesoValueOf(value)
+                const next = Math.min(MAX_MESO, chip.set === true ? chip.value : base + chip.value)
+                give(unitTextOf(optional ? optionalMesoTextOf(next) : mesoTextOf(next), unit), unit)
+              }}
+            />
+          )}
+        </FieldPanel>
       )}
     </>
   )
@@ -799,16 +820,20 @@ export function ItemNameRow({
         className={icon === null ? INPUT_CLASS : 'sr-only'}
       />
       {rect === null || !listed ? null : (
-        <FloatBelow rect={rect}>
-          <ItemSuggest
-            typed={draft.trim()}
-            rows={rows.map((match) => ({ key: match.key, name: match.name, icon: match.icon }))}
-            more={matches.length - rows.length}
-            active={active}
-            onPick={pick}
-            onTypeOwn={() => field.current?.blur()}
-          />
-        </FloatBelow>
+        <FieldPanel rect={rect}>
+          {(above, room) => (
+            <ItemSuggest
+              above={above}
+              maxHeight={room}
+              typed={draft.trim()}
+              rows={rows.map((match) => ({ key: match.key, name: match.name, icon: match.icon }))}
+              more={matches.length - rows.length}
+              active={active}
+              onPick={pick}
+              onTypeOwn={() => field.current?.blur()}
+            />
+          )}
+        </FieldPanel>
       )}
     </label>
   )
