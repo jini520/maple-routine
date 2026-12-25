@@ -345,15 +345,6 @@ function overlayScene(name: string, overlay: ReactNode, schedule: Schedule = MAN
   }
 }
 
-/** `Web/튜토리얼` 이 단계를 얹는 장면 */
-export const TUTORIAL_SCENES = {
-  manage: (theme) => (
-    <BossPage theme={theme} state={cards(MANUAL)}>
-      <Manage schedule={MANUAL} />
-    </BossPage>
-  ),
-} satisfies Record<string, Scene['render']>
-
 /** 아델 하나만 추적하는 스케줄러 값 */
 function adeleOnly(error: ScheduleSyncError | null = null): Schedule {
   return { characters: [view(ADELE, ADELE_BOSSES, [], error)], mode: 'manual', manualTrackedByOcid: {} }

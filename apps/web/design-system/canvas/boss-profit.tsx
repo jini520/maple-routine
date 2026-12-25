@@ -19,7 +19,6 @@ import type { BossProfitWeeklySubtotal } from '@maple-routine/core/features/boss
 import { bossRowParty, characterCardFacts, crystalBreakdown, periodSummaryFacts } from '@maple-routine/core/features/boss-profit/profit-view'
 import { dropRowKey, dropShareSeedOf, type BossProfitRow } from '@maple-routine/core/features/boss-profit/rows'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
-import { tutorialBossRow } from '@maple-routine/core/features/tutorial/boss-row'
 import { findPriceEntry } from '@maple-routine/core/lib/boss/boss-crystal-prices'
 import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
 import { formatBossProfitPeriodLabel, isLatestPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
@@ -255,8 +254,6 @@ interface ProfitView {
   readonly status: 'no-characters' | 'loading' | 'failed' | 'no-kills' | null
   /** 이전 화살표가 잠기나. 기록 시작일이 든 기간에서 잠긴다 */
   readonly prevDisabled?: boolean
-  /** 좁은 폭의 캐릭터 카드를 모두 접었나 */
-  readonly folded?: boolean
 }
 
 /** 이번 주 강은호를 고른 값 */
@@ -352,17 +349,8 @@ function detailSections(view: ProfitView, group: CharacterGroup, unavailable: bo
     )
   }
   const weeklyRows = group.bossRows.filter((row) => row.cycle !== 'monthly')
-  const guideRow = tutorialBossRow([group], PARTY_PLANS, () => unavailable)
   const bossRow = (row: BossProfitRow) => (
-    <BossProfitRowView
-      key={rowKeyOf(row)}
-      row={row}
-      drops={rowDrops(view, row)}
-      party={bossRowParty(row, PARTY_PLANS)}
-      onEditParty={noop}
-      onOpenDrops={noop}
-      guided={row === guideRow}
-    />
+    <BossProfitRowView key={rowKeyOf(row)} row={row} drops={rowDrops(view, row)} party={bossRowParty(row, PARTY_PLANS)} onEditParty={noop} onOpenDrops={noop} />
   )
   return (
     <>
@@ -395,7 +383,7 @@ function stateOf(view: ProfitView, phone: boolean): BossProfitBodyState {
     summary: <ProfitSummaryBar tab={view.tab} periodName={periodName} summary={summary} crystals={crystals} />,
     cards: cards.map((card) =>
       phone ? (
-        <ProfitAccordionCard key={card.group.ocid} group={card.group} facts={card.facts} issue={card.issue} open={card === shown && view.folded !== true} onToggle={noop} guided={card === shown}>
+        <ProfitAccordionCard key={card.group.ocid} group={card.group} facts={card.facts} issue={card.issue} open={card === shown} onToggle={noop}>
           {detailSections(view, card.group, card.issue === 'unavailable', <BossManageButton onClick={noop} />)}
         </ProfitAccordionCard>
       ) : (

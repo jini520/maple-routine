@@ -15,6 +15,7 @@ import { PlusIcon, XIcon } from '../../parts/atoms/Icon'
 import { Text } from '../../parts/atoms/Text'
 import { BossPortrait } from '../../parts/molecules/BossPortrait'
 import { DragHandle } from '../../parts/organisms/CharacterRow'
+import { TutorialAnchor } from '../../tutorial-anchor'
 import { CharacterGroupHeader } from './CharacterGroupHeader'
 
 export type { AppointmentBossListProps } from '../../../src/app/party-appointments/AppointmentBossList'
@@ -76,15 +77,17 @@ export function AppointmentBossList(props: AppointmentBossListProps): React.JSX.
         </View>
       ))}
       {!readOnly && (
-        <Pressable
-          role="button"
-          aria-label="보스 추가"
-          onPress={props.onAdd}
-          className="mt-1 h-[46px] flex-row items-center justify-center gap-1.5 rounded-[10px] bg-card-inset"
-        >
-          <PlusIcon className="h-3.5 w-3.5 text-primary-ink" strokeWidth={2.6} aria-hidden />
-          <Text className="text-xs font-semibold text-primary-ink">보스 추가</Text>
-        </Pressable>
+        <TutorialAnchor name="party-boss-add" className="mt-1">
+          <Pressable
+            role="button"
+            aria-label="보스 추가"
+            onPress={props.onAdd}
+            className="h-[46px] flex-row items-center justify-center gap-1.5 rounded-[10px] bg-card-inset"
+          >
+            <PlusIcon className="h-3.5 w-3.5 text-primary-ink" strokeWidth={2.6} aria-hidden />
+            <Text className="text-xs font-semibold text-primary-ink">보스 추가</Text>
+          </Pressable>
+        </TutorialAnchor>
       )}
     </View>
   )

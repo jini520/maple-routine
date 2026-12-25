@@ -1,9 +1,9 @@
 /**
- * 튜토리얼 페이지의 캔버스 화면. 페이지마다 처음 들어왔을 때 서는 단계를 순서대로 그린다. 화면은 각 페이지 정의가 내보낸 장면이고, 그 위에
- * 튜토리얼 층을 얹는다. 문구와 순서는 앱과 웹이 함께 쓰는 core 의 표에서 읽는다. 보스 수입 밖의 튜토리얼은 캔버스 파일 수를 줄이려고 캔버스 화면
- * 하나에 묶는다
+ * 튜토리얼 페이지의 캔버스 화면. 페이지마다 처음 들어왔을 때 서는 단계를 순서대로, 단계의 첫 동작으로 그린다. 화면은 각 페이지 정의가 내보낸
+ * 장면이고, 그 위에 튜토리얼 층을 얹는다. 문구와 순서는 앱과 웹이 함께 쓰는 core 의 표에서 읽는다. 보스 수입 밖의 튜토리얼은 캔버스 파일 수를
+ * 줄이려고 캔버스 화면 하나에 묶는다
  */
-import { tutorialStepsOf, tutorialTopicsOf, type TutorialPage } from '@maple-routine/core/features/tutorial/steps'
+import { tutorialMovesOf, tutorialTopicsOf, type TutorialPage } from '@maple-routine/core/features/tutorial/steps'
 
 import type { ThemeName } from '../../src/types/theme'
 import { ADELE } from '../demo'
@@ -17,16 +17,18 @@ import { TUTORIAL_SCENES as UTILITY } from './utility'
 
 /**
  * 튜토리얼 하나의 단계 전부
- * @param scenes 단계마다의 화면. 마지막 화면은 남은 단계가 함께 쓴다
+ * @param scenes 단계마다의 화면
  */
 function steps(page: TutorialPage, scenes: readonly Scene[]): Scene[] {
-  const all = tutorialStepsOf(page, tutorialTopicsOf(page), [])
-  return all.map((step, index) => ({
-    name: `${index + 1}. ${step.title}`,
+  const moves = tutorialMovesOf(page, tutorialTopicsOf(page), 'app')
+  const firsts = moves.filter((move, index) => move.step !== moves[index - 1]?.step)
+  if (firsts.length !== scenes.length) throw new Error(`${page} 튜토리얼은 ${firsts.length}단계인데 화면이 ${scenes.length}개다`)
+  return firsts.map((move, index) => ({
+    name: `${move.step}. ${move.title}`,
     render: () => (
       <div className="relative flex flex-1 flex-col" style={{ minHeight: 0 }}>
-        {(scenes[index] ?? scenes[scenes.length - 1]!).render()}
-        <TutorialLayer step={step} index={index} count={all.length} figure={ADELE} />
+        {scenes[index]!.render()}
+        <TutorialLayer move={move} step={index} count={firsts.length} figure={ADELE} />
       </div>
     ),
   }))
@@ -49,14 +51,13 @@ function board(id: string, title: string, themes: readonly ThemeName[], scenes: 
 export const page: CanvasPage = {
   name: 'App/튜토리얼',
   rows: [
-    [board('boss-profit', '보스 수입', ALL_THEMES, steps('boss-profit', [PROFIT.folded, PROFIT.opened]))],
+    [board('boss-profit', '보스 수입', ALL_THEMES, steps('boss-profit', [PROFIT.folded, PROFIT.opened, BOSS.dirty, PROFIT.uncleared, PROFIT.folded]))],
     [
       board('others', '보스 관리 · 계산기 · 파티 스케줄 · 사냥 수입', TWO_THEMES, [
-        ...named('보스 관리', steps('boss-manage', [BOSS.manage])),
-        ...named('계산기', steps('calculator', [UTILITY.calculator, UTILITY.menu, UTILITY.calculator])),
-        ...named('파티 스케줄', steps('party-schedule', [PARTY.list, PARTY.dial, PARTY.add, PARTY.undecided])),
-        ...steps('party-time', [PARTY.saved]).map((scene) => ({ ...scene, name: '파티 스케줄 · 파티를 저장한 뒤' })),
-        ...named('사냥 수입', steps('hunt-income', [CASHBOOK.hunt])),
+        ...named('보스 관리', steps('boss-manage', [BOSS.manage, BOSS.dirty, BOSS.dirty])),
+        ...named('계산기', steps('calculator', [UTILITY.calculator, UTILITY.calculator])),
+        ...named('파티 스케줄', steps('party-schedule', [PARTY.list, PARTY.add, PARTY.undecided, PARTY.saved])),
+        ...named('사냥 수입', steps('hunt-income', [CASHBOOK.hunt, CASHBOOK.list, CASHBOOK.list])),
       ]),
     ],
   ],

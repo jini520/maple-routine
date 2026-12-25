@@ -302,19 +302,16 @@ export function AppointmentSheet(
       ) : (
         editableBand()
       )}
-      <View>
-        <AppointmentBossList
-          bosses={draft.bosses}
-          names={props.names}
-          faces={props.faces}
-          onChange={(bosses) => update({ bosses })}
-          onAdd={() => {
-            setPicked([...draft.bosses])
-            setStep('bosses')
-          }}
-        />
-        <TutorialAnchor name="party-bosses" pointerEvents="none" className="absolute inset-x-2.5 inset-y-0" />
-      </View>
+      <AppointmentBossList
+        bosses={draft.bosses}
+        names={props.names}
+        faces={props.faces}
+        onChange={(bosses) => update({ bosses })}
+        onAdd={() => {
+          setPicked([...draft.bosses])
+          setStep('bosses')
+        }}
+      />
       <AppointmentAlarmField
         alarmOn={draft.alarmOn}
         leadMinutes={draft.leadMinutes}

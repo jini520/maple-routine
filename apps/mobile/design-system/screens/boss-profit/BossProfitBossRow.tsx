@@ -116,9 +116,7 @@ export function BossProfitBossRow(props: Parameters<typeof AppBossProfitBossRow>
           aria-label={`${row.bossName} ${DIFFICULTY_NAME[row.difficulty]} 드롭 아이템 관리`}
           className="h-6 w-full flex-row items-center gap-1.5"
         >
-          <TutorialAnchor name="boss-profit-difficulty">
-            <Badge variant={row.difficulty}>{DIFFICULTY_NAME[row.difficulty]}</Badge>
-          </TutorialAnchor>
+          <Badge variant={row.difficulty}>{DIFFICULTY_NAME[row.difficulty]}</Badge>
           <Text numberOfLines={1} className="shrink text-sm font-semibold text-text">
             {row.bossName}
           </Text>

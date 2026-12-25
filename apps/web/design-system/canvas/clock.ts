@@ -4,6 +4,8 @@
  */
 import { createContext, useContext } from 'react'
 
+import { useDemoNowMs } from '../../src/lib/demo-stage'
+
 /** 캔버스 페이지 정의가 장면마다 주는 시각(epoch ms). 주지 않으면 `null` */
 export const SceneClockContext = createContext<number | null>(null)
 
@@ -11,9 +13,12 @@ export const SceneClockContext = createContext<number | null>(null)
 const OPENED_AT_MS = Date.now()
 
 /**
- * 장면의 시각(epoch ms). 웹 부품이 넘기는 간격 인자는 받지 않는다. 장면의 시각은 흐르지 않기 때문이다
+ * 장면의 시각(epoch ms). 튜토리얼의 데모 화면 안이면 데모의 지금이다. 웹 부품이 넘기는 간격 인자는 받지 않는다. 장면의 시각은 흐르지 않기
+ * 때문이다
  * @example const nowMs = useNowMs()
  */
 export function useNowMs(): number {
-  return useContext(SceneClockContext) ?? OPENED_AT_MS
+  const demoNowMs = useDemoNowMs()
+  const sceneNowMs = useContext(SceneClockContext)
+  return demoNowMs ?? sceneNowMs ?? OPENED_AT_MS
 }

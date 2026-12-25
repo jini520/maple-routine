@@ -176,19 +176,17 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
             <>
               <TotalCard characters={characterTotals} bossCount={bossCount} selectedOcid={selected.ocid} />
               <View className="pb-4 pt-3.5">
-                <TutorialAnchor name="calculator-characters">
-                  <CharacterRail
-                    entries={scene.characters.map((character) => ({
-                      ocid: character.ocid,
-                      characterName: character.name,
-                      level: character.level,
-                      imageUrl: character.imageUrl,
-                      rings: [],
-                    }))}
-                    selectedOcid={selected.ocid}
-                    onSelect={noop}
-                  />
-                </TutorialAnchor>
+                <CharacterRail
+                  entries={scene.characters.map((character) => ({
+                    ocid: character.ocid,
+                    characterName: character.name,
+                    level: character.level,
+                    imageUrl: character.imageUrl,
+                    rings: [],
+                  }))}
+                  selectedOcid={selected.ocid}
+                  onSelect={noop}
+                />
               </View>
 
               <Card testID="calculator-boss-card" className="mx-4 pb-1.5">
@@ -264,32 +262,40 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
 
       {partyBossKey !== null && <CalculatorPartyModal scene={scene} bossKey={partyBossKey} />}
 
-      {scene.overlay === 'menu' && (
-        <AnchoredPopover
-          testID="calculator-boss-menu"
-          ariaLabel="보스 카드 메뉴"
-          closeLabel="메뉴 닫기"
-          anchor={anchor}
-          onClose={noop}
-          width={184}
-          className="p-1.5"
-        >
-          <TutorialAnchor name="calculator-import">
-            <Pressable role="menuitem" aria-label="스케줄러 데이터 가져오기" onPress={noop} className="h-10 justify-center rounded-[10px] px-3 active:bg-bg">
-              <Text className="text-xs font-semibold text-text">스케줄러 데이터 가져오기</Text>
-            </Pressable>
-          </TutorialAnchor>
-          {/* 지울 보스가 없으면 초기화를 두지 않는다 */}
-          {selectedBosses.length > 0 && (
-            <Pressable role="menuitem" aria-label="초기화" onPress={noop} className="h-10 justify-center rounded-[10px] px-3 active:bg-bg">
-              <Text className="text-xs font-semibold text-error-ink">초기화</Text>
-            </Pressable>
-          )}
-        </AnchoredPopover>
-      )}
+      {scene.overlay === 'menu' && <CalculatorMenu anchor={anchor} clearable={selectedBosses.length > 0} />}
 
       {scene.overlay === 'save' && <CalculatorSaveNotice />}
     </div>
+  )
+}
+
+/**
+ * 보스 카드의 `⋯` 가 여는 메뉴
+ * @example <CalculatorMenu anchor={anchor} clearable />
+ */
+export function CalculatorMenu(props: { readonly anchor: PopoverAnchorRect | null; readonly clearable: boolean }): React.JSX.Element {
+  return (
+    <AnchoredPopover
+      testID="calculator-boss-menu"
+      ariaLabel="보스 카드 메뉴"
+      closeLabel="메뉴 닫기"
+      anchor={props.anchor}
+      onClose={noop}
+      width={184}
+      className="p-1.5"
+    >
+      <TutorialAnchor name="calculator-import">
+        <Pressable role="menuitem" aria-label="스케줄러 데이터 가져오기" onPress={noop} className="h-10 justify-center rounded-[10px] px-3 active:bg-bg">
+          <Text className="text-xs font-semibold text-text">스케줄러 데이터 가져오기</Text>
+        </Pressable>
+      </TutorialAnchor>
+      {/* 지울 보스가 없으면 초기화를 두지 않는다 */}
+      {props.clearable && (
+        <Pressable role="menuitem" aria-label="초기화" onPress={noop} className="h-10 justify-center rounded-[10px] px-3 active:bg-bg">
+          <Text className="text-xs font-semibold text-error-ink">초기화</Text>
+        </Pressable>
+      )}
+    </AnchoredPopover>
   )
 }
 

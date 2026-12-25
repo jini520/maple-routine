@@ -158,7 +158,9 @@ function readTokens(webRoot, files) {
   })
 }
 
-/** 항목의 지금 소스 해시. 다른 페이지가 내보낸 칸을 놓는 페이지(`draws`)는 놓는 페이지의 해시도 본다 */
+/**
+ * 항목의 지금 소스 해시. 다른 페이지가 내보낸 칸을 놓거나 다른 페이지의 `src/app/` 부품으로 그리는 페이지는 그 페이지(`draws`)의 해시도 본다
+ */
 export function hashScreens(webRoot, key) {
   if (key === CANVAS) return digest(readTokens(webRoot, canvasSources(webRoot)))
   const draws = readPages(webRoot).pages[key].draws ?? []

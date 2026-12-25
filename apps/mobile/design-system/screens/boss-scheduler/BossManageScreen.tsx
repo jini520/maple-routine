@@ -175,6 +175,8 @@ export function BossManageScreen(props: {
   fetchedAt: string | null
   /** 자동 모드의 `모든 보스 보기` 스위치 */
   showAllBosses: boolean
+  /** 저장하지 않은 변경이 있나. 비우면 `저장` 이 꺼진 모양이다 */
+  dirty?: boolean
 }): React.JSX.Element {
   const { scene } = props
   const faq = useFaqSheet('boss-manage')
@@ -272,10 +274,10 @@ export function BossManageScreen(props: {
         </View>
       </ScreenScroll>
 
-      {/* 초안이 없는 장면이라 `저장` 은 꺼진 모양이다. 앱도 꺼진 버튼을 흐려 그린다 */}
+      {/* 앱도 꺼진 버튼을 흐려 그린다 */}
       <SettingsActionBar testID="boss-manage-action-bar" onHeight={setActionBarHeightPx}>
         <TutorialAnchor name="boss-manage-save">
-          <Button testID="boss-manage-save" variant="primary" onPress={noop} disabled className="w-full items-center opacity-50">
+          <Button testID="boss-manage-save" variant="primary" onPress={noop} disabled={props.dirty !== true} className={`w-full items-center ${props.dirty === true ? '' : 'opacity-50'}`}>
             저장
           </Button>
         </TutorialAnchor>

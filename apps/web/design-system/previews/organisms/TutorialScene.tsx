@@ -1,4 +1,4 @@
-import { tutorialStepsOf, tutorialTopicsOf } from '@maple-routine/core/features/tutorial/steps'
+import { tutorialMovesOf, tutorialTopicsOf } from '@maple-routine/core/features/tutorial/steps'
 
 import { Button } from '../../../src/components/atoms/Button'
 import { TutorialScene } from '../../../src/components/organisms/TutorialScene'
@@ -7,7 +7,10 @@ import { ADELE } from '../../demo'
 
 const noop = () => undefined
 
-const STEPS = tutorialStepsOf('boss-manage', tutorialTopicsOf('boss-manage'), [])
+const MOVES = tutorialMovesOf('boss-manage', tutorialTopicsOf('boss-manage'), 'wide')
+/** `저장` 을 누르는 동작 */
+const SAVE = MOVES.find(({ anchor }) => anchor === 'boss-manage-save')!
+const STEPS = [...new Set(MOVES.map(({ step }) => step))]
 const FIGURE = { name: ADELE.name, imageUrl: ADELE.imageUrl }
 /** 페이지 대신 서는 상자와 그 안의 버튼 */
 const SCREEN = { width: 460, height: 260, safeTop: 0 }
@@ -24,7 +27,21 @@ export const cards = {
             저장
           </Button>
         </div>
-        <TutorialScene step={STEPS[2]!} index={2} count={STEPS.length} rect={MARK} screen={SCREEN} open={false} figure={FIGURE} moves={false} onSkip={noop} onNext={noop} />
+        <TutorialScene
+          move={SAVE}
+          step={STEPS.indexOf(SAVE.step)}
+          count={STEPS.length}
+          hasNext={MOVES.some(({ step, advance }) => step === SAVE.step && advance === 'look')}
+          isLast={false}
+          rect={MARK}
+          screen={SCREEN}
+          open={false}
+          figure={FIGURE}
+          moves={false}
+          onSkip={noop}
+          onNext={noop}
+          onPress={noop}
+        />
       </div>
     ),
   },

@@ -36,7 +36,7 @@ export function HuntLootCells(props: Parameters<typeof AppHuntLootCells>[0]): Re
   return (
     <>
       {props.cells.map((cell) => (
-        <View key={cell.id} className="gap-0.5 rounded-[10px] bg-card-inset px-3 py-2">
+        <TutorialAnchor key={cell.id} name="hunt-fragment" className="gap-0.5 rounded-[10px] bg-card-inset px-3 py-2">
           <View className="min-h-[30px] flex-row items-center gap-2.5">
             <LootIcon cell={cell} />
             <Text className="shrink text-sm font-semibold text-text">{cell.name}</Text>
@@ -44,14 +44,12 @@ export function HuntLootCells(props: Parameters<typeof AppHuntLootCells>[0]): Re
               <CountField cell={cell} />
             </View>
           </View>
-          <TutorialAnchor name="hunt-fragment-price">
-            <View className="min-h-7 flex-row items-center gap-3">
-              <Text className="shrink-0 text-xs text-text-muted">개당 가격</Text>
-              <PriceField cell={cell} />
-              <Text className="-ml-1.5 shrink-0 text-xs text-text-muted">메소</Text>
-            </View>
-          </TutorialAnchor>
-        </View>
+          <View className="min-h-7 flex-row items-center gap-3">
+            <Text className="shrink-0 text-xs text-text-muted">개당 가격</Text>
+            <PriceField cell={cell} />
+            <Text className="-ml-1.5 shrink-0 text-xs text-text-muted">메소</Text>
+          </View>
+        </TutorialAnchor>
       ))}
     </>
   )
@@ -60,18 +58,16 @@ export function HuntLootCells(props: Parameters<typeof AppHuntLootCells>[0]): Re
 /** 반 폭 칸. 이름이 안 들어가서 그림이 이름을 진다 */
 function HalfCell(props: { cell: HuntLootCell }): React.JSX.Element {
   return (
-    <View className="min-w-0 flex-1 gap-0.5 rounded-[10px] bg-card-inset px-3 py-2">
+    <TutorialAnchor name="hunt-fragment" className="min-w-0 flex-1 gap-0.5 rounded-[10px] bg-card-inset px-3 py-2">
       <View className="min-h-[30px] flex-row items-center justify-between">
         <LootIcon cell={props.cell} label={props.cell.name} />
         <CountField cell={props.cell} className="w-[52px]" />
       </View>
-      <TutorialAnchor name="hunt-fragment-price">
-        <View className="min-h-7 flex-row items-center gap-1.5">
-          <PriceField cell={props.cell} />
-          <Text className="shrink-0 text-xs text-text-muted">메소</Text>
-        </View>
-      </TutorialAnchor>
-    </View>
+      <View className="min-h-7 flex-row items-center gap-1.5">
+        <PriceField cell={props.cell} />
+        <Text className="shrink-0 text-xs text-text-muted">메소</Text>
+      </View>
+    </TutorialAnchor>
   )
 }
 

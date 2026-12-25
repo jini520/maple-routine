@@ -393,9 +393,6 @@ const STEP = {
   mesoMarketFee: spend(['메소마켓 환전 수수료']),
 } satisfies Record<string, ModalStep>
 
-/** `Web/튜토리얼` 이 단계를 얹는 장면 */
-export const TUTORIAL_SCENES = { hunt: modalScene('사냥 기록', STEP.hunt) } as const
-
 /** `Web/Modal` 의 가계부 섹션 칸. Figma 창 이름과 창 단계다 */
 /** 대리강화로 낸 금액으로 보정한 장비. 앱이 매긴 금액이 82.1억이고 낸 금액이 51억이다 */
 const CORRECTED_CAPE: EnhancedItem = {

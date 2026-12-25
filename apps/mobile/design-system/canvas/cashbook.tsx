@@ -209,7 +209,10 @@ const LAYER_ITEMS: readonly PartItem[] = [
 ]
 
 /** `App/튜토리얼` 이 단계를 얹는 장면 */
-export const TUTORIAL_SCENES = { hunt: cashbookScene('사냥 기록', WEEKLY, 'top', newHuntSheet('간편 입력')) } as const
+export const TUTORIAL_SCENES = {
+  hunt: cashbookScene('사냥 기록', WEEKLY, 'top', newHuntSheet('간편 입력')),
+  list: cashbookScene('가계부', WEEKLY),
+} as const
 
 /** 탭 화면의 기본 장면을 그리는 테마. 앱의 테마 전부다 */
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']

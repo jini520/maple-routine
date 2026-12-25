@@ -29,7 +29,7 @@ import { InventoryAddSheet } from '../screens/inventory/InventoryAddSheet'
 import { InventoryEditSheet } from '../screens/inventory/InventoryEditSheet'
 import { CellView, DEVICE_CELL_SIZE, EmptyCell } from '../screens/inventory/InventoryGrid'
 import { InventoryItemBlock, InventorySaleSheet } from '../screens/inventory/InventorySaleSheet'
-import { CellMenu, InventoryDeleteModal, InventoryScreen, type InventoryScene } from '../screens/inventory/InventoryScreen'
+import { InventoryCellMenu, InventoryDeleteModal, InventoryScreen, type InventoryScene } from '../screens/inventory/InventoryScreen'
 import { InventoryTabs } from '../screens/inventory/InventoryTabs'
 import { TabScreen } from './frame'
 import type { CanvasPage, PartItem, Scene } from './layout'
@@ -180,9 +180,9 @@ const PARTS_ITEMS: readonly PartItem[] = [
     />
   )),
   // 메뉴는 칸을 가리키는 팝오버라 위에 꼬리가 달린다. 칸 위 끝에서 꼬리를 내리고, 팝오버가 화면 아래 끝에 두는 여백을 아래에 더한다
-  part('CellMenu', 120, CARET_SHOWN + MENU_HEIGHT + WINDOW_EDGE_GAP_PX, () => (
+  part('InventoryCellMenu', 120, CARET_SHOWN + MENU_HEIGHT + WINDOW_EDGE_GAP_PX, () => (
     <View className="flex-1">
-      <CellMenu cell={LIFE} anchor={{ left: 0, top: CARET_SHOWN - POPOVER_GAP, width: 120, height: 0 }} edgeGap={0} />
+      <InventoryCellMenu cell={LIFE} anchor={{ left: 0, top: CARET_SHOWN - POPOVER_GAP, width: 120, height: 0 }} edgeGap={0} />
     </View>
   )),
 ]

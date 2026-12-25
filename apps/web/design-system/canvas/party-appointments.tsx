@@ -346,27 +346,6 @@ const MODALS: readonly Scene[] = [
   )),
 ]
 
-/** `Web/튜토리얼` 이 단계를 얹는 장면 */
-export const TUTORIAL_SCENES = {
-  list: (theme) => <PartyPage theme={theme} view="list" />,
-  menu: (theme) => (
-    <Pressed names={['스케줄 추가']}>
-      <PartyPage theme={theme} view="list" />
-    </Pressed>
-  ),
-  add: (theme) => (
-    <PartyPage theme={theme} view="list">
-      <Modal repeats />
-    </PartyPage>
-  ),
-  undecided: (theme) => (
-    <PartyPage theme={theme} view="list">
-      <Modal repeats draft={{ timeEachWeek: true }} />
-    </PartyPage>
-  ),
-  saved: (theme) => <PartyPage theme={theme} view="list" partyTime={<PartyTimeButton undecided={1} onClick={noop} />} />,
-} satisfies Record<string, Scene['render']>
-
 export const page: CanvasPage = {
   name: 'Web/파티 스케줄',
   rows: [

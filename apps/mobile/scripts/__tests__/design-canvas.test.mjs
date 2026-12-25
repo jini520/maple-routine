@@ -187,8 +187,10 @@ describe('화면 판', () => {
       const app = join(ROOT, 'src', 'app', file)
       if (!existsSync(app)) return [`${file}: 앱 화면 파일이 없다`]
       const exported = loaded.screenExports[file] ?? []
+      // 앱 화면에서 떼어 낸 그리는 부분(`XxxView`)은 화면 판 그 자체다. 화면 판은 저장소를 읽지 않고 받은 값을 그리기만 한다
+      const isDrawn = (name) => exported.includes(name) || (/View$/.test(name) && ['Screen', ''].some((end) => exported.includes(name.replace(/View$/, end))))
       return exportedComponents(app)
-        .filter((name) => !exported.includes(name))
+        .filter((name) => !isDrawn(name))
         .map((name) => `${file}: ${name}`)
     })
 

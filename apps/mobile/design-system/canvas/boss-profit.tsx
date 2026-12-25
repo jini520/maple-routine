@@ -492,6 +492,7 @@ export const MODAL_ITEMS: readonly PartItem[] = [
 export const TUTORIAL_SCENES = {
   folded: profitScene('카드 접음', { ...WEEKLY, expandedOcids: [] }),
   opened: profitScene('카드 폄', WEEKLY),
+  uncleared: profitScene('안 잡은 보스', WEEKLY, { testID: 'boss-profit-uncleared', offset: 420 }),
 } as const
 
 /** 탭 화면의 기본 장면을 그리는 테마. 앱의 테마 전부다 */
