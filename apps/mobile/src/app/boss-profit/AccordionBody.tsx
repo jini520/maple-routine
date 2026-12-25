@@ -15,11 +15,14 @@ import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-match
 
 import { AnimatedNumber, Badge, BanIcon, RefreshCwIcon, Text } from '../../components/atoms'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
+import { AccordionRows } from './AccordionRows'
 import { BossProfitBossRow } from './BossProfitBossRow'
 import { MonthlyBossViewRow } from './MonthlyBossViewRow'
 import { ItemRevenueTrigger } from './ItemRevenueTrigger'
 import { useBossProfitContext } from './boss-profit-context'
-import { rowKey } from '@maple-routine/core/features/boss-profit/character-groups'
+import { rowKey, type CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
+import type { CharacterIssue } from '@maple-routine/core/features/boss-profit/character-issue-text'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { InsetCell } from './InsetCell'
 import { ItemRevenuePopover } from './ItemRevenuePopover'
@@ -85,10 +88,10 @@ export function WeeklyAccordionBody(props: { rows: BossProfitRow[] }): React.JSX
   return (
     <View testID="accordion-body" className={ACCORDION_BODY_CLASS}>
       {monthlyRows.length > 0 && <SectionBand label="월간" />}
-      {monthlyRows.map((row) => bossRow(row))}
+      {monthlyRows.length > 0 && <AccordionRows>{monthlyRows.map((row) => bossRow(row))}</AccordionRows>}
 
       <SectionBand label="주간" count={`${cleared} / ${WEEKLY_BOSS_CLEAR_LIMIT}`} />
-      {weeklyRows.map((row) => bossRow(row))}
+      {weeklyRows.length > 0 && <AccordionRows>{weeklyRows.map((row) => bossRow(row))}</AccordionRows>}
     </View>
   )
 }
@@ -105,6 +108,7 @@ export function WeeklySubtotalRow(props: {
 }): React.JSX.Element {
   const { subtotal } = props
   const { now, onRetryPeriod } = useBossProfitContext()
+  const tablet = isTabletLayout(useScreenLayout())
   const label = formatBossProfitPeriodLabel('weekly', subtotal.periodKey, now)
   // 조회 불가 캐릭터에서 금액을 말할 수 있는 주는 **기록이 있는 주뿐**이다. 그 값은 이미 받아
   // 둔 사실이라 조회가 막혀도 안 변한다. 나머지는 조회로만 알 수 있어 영영 모른다.
@@ -116,6 +120,8 @@ export function WeeklySubtotalRow(props: {
   const { ref: itemChipRef, isOpen: isItemPopoverOpen, anchor: itemAnchor, toggle: toggleItemPopover, close: closeItemPopover } =
     useAnchoredPopover()
 
+  const name = <Text className="text-sm font-semibold text-text">{label.primary}</Text>
+  const progress = inProgress && <Badge variant="primary">진행 중</Badge>
   const amount = (
     <Text
       className={
@@ -140,13 +146,20 @@ export function WeeklySubtotalRow(props: {
       }
     >
       <View className="flex-1">
-        <Text className="text-sm font-semibold text-text">{label.primary}</Text>
+        {tablet ? (
+          <View className="flex-row items-center gap-1.5">
+            {name}
+            {progress}
+          </View>
+        ) : (
+          name
+        )}
         <Text className="text-xs text-text-muted" style={TABULAR_NUMS}>
           {label.secondary}
         </Text>
       </View>
 
-      {inProgress && <Badge variant="primary">진행 중</Badge>}
+      {!tablet && progress}
 
       {/* 금액 자리를 대신한다. 이 주에 무엇을 벌었는지 모르므로 숫자도 `진행 중` 도 안 적는다.
           상자는 걷는다. 카드 금액 칸의 알약은 그대로 둔다(사용자 지정).
@@ -233,28 +246,46 @@ export function MonthlyAccordionBody(props: {
       {monthlyRows.length > 0 && (
         <>
           <SectionBand label="월간 보스" />
-          {monthlyRows.map((row) => (
-            <MonthlyBossViewRow
-              key={rowKey(row)}
-              row={row}
-              drops={dropsByRowKey[dropRowKey(row.ocid, row.bossKey, row.difficulty, row.periodKey)] ?? []}
-            />
-          ))}
+          <AccordionRows>
+            {monthlyRows.map((row) => (
+              <MonthlyBossViewRow
+                key={rowKey(row)}
+                row={row}
+                drops={dropsByRowKey[dropRowKey(row.ocid, row.bossKey, row.difficulty, row.periodKey)] ?? []}
+              />
+            ))}
+          </AccordionRows>
         </>
       )}
 
       {props.weeklySubtotals.length > 0 && (
         <>
           <SectionBand label="주차별 합계" />
-          {props.weeklySubtotals.map((subtotal) => (
-            <WeeklySubtotalRow
-              key={subtotal.periodKey}
-              subtotal={subtotal}
-              unavailable={props.unavailable}
-            />
-          ))}
+          <AccordionRows>
+            {props.weeklySubtotals.map((subtotal) => (
+              <WeeklySubtotalRow
+                key={subtotal.periodKey}
+                subtotal={subtotal}
+                unavailable={props.unavailable}
+              />
+            ))}
+          </AccordionRows>
         </>
       )}
     </View>
+  )
+}
+
+/** 한 캐릭터의 본문. 폰의 펼친 카드와 태블릿의 오른쪽 카드가 함께 쓴다 */
+export function AccordionBody(props: { group: CharacterGroup; issue?: CharacterIssue }): React.JSX.Element {
+  const { tab } = useBossProfitContext()
+  return tab === 'weekly' ? (
+    <WeeklyAccordionBody rows={props.group.bossRows} />
+  ) : (
+    <MonthlyAccordionBody
+      bossRows={props.group.bossRows}
+      weeklySubtotals={props.group.weeklySubtotals}
+      unavailable={props.issue === 'unavailable'}
+    />
   )
 }

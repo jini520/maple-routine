@@ -58,8 +58,9 @@ export function MarketRow(props: Parameters<typeof AppMarketRow>[0]): React.JSX.
       testID={`market-row-${entry.itemKey}`}
       role="button"
       aria-label={face.name}
+      aria-selected={props.selected}
       onPress={props.onPress}
-      className="flex-row items-center gap-2.5 rounded-[14px] bg-surface py-3 pl-3 pr-2.5"
+      className={`flex-row items-center gap-2.5 rounded-[14px] py-3 pl-3 pr-2.5 ${props.selected === true ? 'bg-primary-tint' : 'bg-surface'}`}
     >
       <MarketItemIcon iconAssetId={face.iconAssetId} />
       <View className="min-w-0 flex-1">

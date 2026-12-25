@@ -27,7 +27,7 @@ import { StatsScreen, type StatsScene } from '../screens/stats/StatsScreen'
 import { StatsSectionHead, useBoxSize } from '../screens/stats/StatsSection'
 import { ChartBubble } from '../screens/stats/TrendSection'
 import { ScrollAt, TabScreen, type ScrollPosition } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 import { FRAGMENT_MOVES, HANDS_LEDGER_DAYS, LEDGER_DAYS, LEDGER_NOW, TODAY } from './ledger'
 
 /** 머리 아래 `기준` 줄의 시각 */
@@ -165,6 +165,14 @@ const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
 /** 추이에서 고르는 막대. 10월 3주차와, 가장 높은 11월 1주차다 */
 const PICKED_WEEK = WEEK_RANGE.trend[1].periodKey
 const HIGHEST_WEEK = WEEK_RANGE.trend[4].periodKey
+
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...statsScene('세로 주간 · 맨 위', WEEKLY), device: 'tablet-port' },
+  { ...statsScene('세로 주간 · 맨 아래', WEEKLY, 'bottom'), device: 'tablet-port' },
+  { ...statsScene('가로 주간 · 맨 위', WEEKLY), device: 'tablet-land' },
+  { ...statsScene('가로 주간 · 맨 아래', WEEKLY, 'bottom'), device: 'tablet-land' },
+]
 
 export const page: CanvasPage = {
   name: 'App/통계',

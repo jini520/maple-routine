@@ -3,6 +3,7 @@
 import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { useState } from 'react'
+import { Dimensions } from 'react-native'
 
 import {
   useBossSchedulerStore,
@@ -1320,5 +1321,113 @@ describe('BossScreen: 한도 마감과 진행 링', () => {
     await renderScreen()
 
     expect(ringLabel()).toBe(`주간 1/${WEEKLY_BOSS_CLEAR_LIMIT}`)
+  })
+})
+
+const 원래_창 = { window: Dimensions.get('window'), screen: Dimensions.get('screen') }
+
+/** 창 크기를 바꾼다. 그린 뒤에 부르면 화면을 돌린 것이다. */
+async function 창(width: number, height: number): Promise<void> {
+  const size = { width, height, scale: 2, fontScale: 1 }
+  await act(async () => Dimensions.set({ window: size, screen: size }))
+}
+
+describe('BossScreen: 태블릿', () => {
+  afterEach(async () => {
+    await act(async () => Dimensions.set(원래_창))
+  })
+
+  /** 자쿰 · 스우 · 매그너스인 첫째와 자쿰 하나인 둘째 */
+  function withTwo(second: Partial<BossCharacterView> = {}): void {
+    mockSchedule({
+      status: 'loaded',
+      trackedOcids: ['ocid-1', 'ocid-2'],
+      characters: [
+        character({
+          weeklyBosses: [
+            boss(),
+            boss({ apiName: '스우', bossKey: 'lotus', portraitAssetId: 'lotus', difficulty: 'hard' }),
+            boss({ apiName: '매그너스', bossKey: 'magnus', portraitAssetId: 'magnus', difficulty: 'hard' }),
+          ],
+        }),
+        character({ ocid: 'ocid-2', characterName: '캐릭터2', weeklyBosses: [boss()], ...second }),
+      ],
+    })
+  }
+
+  const boards = (): AtomElement[] => screen.getAllByTestId('scheduler-board')
+
+  it('레일 대신 캐릭터마다 판이 서고, 카드는 세로에서 두 열 · 돌리면 세 열이다', async () => {
+    await 창(820, 1180)
+    withTwo()
+    await renderScreen()
+    const firstRow = (): AtomElement => within(boards()[0]).getAllByTestId('scheduler-board-cards-row')[0]
+
+    expect(screen.queryByTestId('character-rail')).toBeNull()
+    expect(boards()).toHaveLength(2)
+    expect(within(boards()[1]).getByText('캐릭터2')).toBeTruthy()
+    expect(within(boards()[1]).queryByLabelText('스우 파티 설정')).toBeNull()
+    expect(firstRow().children).toHaveLength(2)
+
+    await 창(1180, 820)
+
+    expect(firstRow().children).toHaveLength(3)
+  })
+
+  // 판마다 캐릭터가 달라 모달이 누른 판의 캐릭터를 들어야 한다. 고른 캐릭터로 저장하면 첫 캐릭터의 파티가 바뀐다.
+  it('둘째 판의 카드에서 연 파티 모달은 둘째 캐릭터의 설정을 고친다', async () => {
+    await 창(820, 1180)
+    const store = mockStore({ partySizes: { 'ocid-2:zakum:chaos': 3 } })
+    withTwo()
+    await renderScreen()
+
+    await press(within(boards()[1]).getByLabelText('자쿰 파티 설정'))
+    await press(screen.getByLabelText('자쿰 파티원 수 증가'))
+    await press(screen.getByText('적용'))
+
+    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-2', 'zakum', 'chaos', { partySize: 4, shares: NO_SHARES })
+  })
+
+  it('화면을 돌려도 열어 둔 파티 모달이 남는다', async () => {
+    await 창(820, 1180)
+    withTwo()
+    await renderScreen()
+    await press(within(boards()[1]).getByLabelText('자쿰 파티 설정'))
+
+    await 창(1180, 820)
+
+    expect(screen.getByTestId('party-size-modal')).toBeTruthy()
+  })
+
+  it('판의 관리는 그 캐릭터의 보스 관리를 연다', async () => {
+    await 창(820, 1180)
+    withTwo()
+    await renderScreen()
+
+    await press(within(boards()[1]).getByLabelText('보스 관리'))
+
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.boss).toBe('ocid-2')
+    expect(navigate).toHaveBeenCalledWith('BossManage')
+  })
+
+  it('필터에 걸리는 보스가 없는 판에만 필터 빈 상태가 선다', async () => {
+    await 창(820, 1180)
+    mockStore({ partyFilter: 'party', partySizes: { 'ocid-1:zakum:chaos': 2 } })
+    withTwo()
+
+    await renderScreen()
+
+    expect(within(boards()[0]).getByLabelText('자쿰 파티 설정')).toBeTruthy()
+    expect(within(boards()[1]).getByText('이 조건에 해당하는 보스가 없습니다')).toBeTruthy()
+  })
+
+  it('조회할 수 없는 캐릭터의 판에만 안내가 선다', async () => {
+    await 창(820, 1180)
+    withTwo({ error: { kind: 'characterUnavailable' } })
+
+    await renderScreen()
+
+    expect(within(boards()[1]).getByText('이 캐릭터는 조회할 수 없습니다')).toBeTruthy()
+    expect(within(boards()[0]).getByLabelText('자쿰 파티 설정')).toBeTruthy()
   })
 })

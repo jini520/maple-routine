@@ -19,13 +19,16 @@ import type { BossDifficulty } from '@maple-routine/core/types'
 
 import type { CharacterRailEntry } from '../../../src/components/organisms/CharacterRail/CharacterRail'
 import { ILLUSTRATION_TEXT_SHADOW_STYLE } from '../../../src/constants/style/text-styles'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
 import { useSceneNow } from '../../clock'
+import { useDesignLayout } from '../../device'
 import { View } from '../../native'
 import { Button } from '../../parts/atoms/Button'
 import { CheckBox } from '../../parts/atoms/CheckBox'
 import { Switch } from '../../parts/atoms/Switch'
 import { Text } from '../../parts/atoms/Text'
 import { BackButton } from '../../parts/molecules/BackButton'
+import { ColumnGrid } from '../../parts/molecules/ColumnGrid'
 import { DifficultyExpander } from '../../parts/molecules/DifficultyExpander'
 import { FadedIllustration, IllustratedCard } from '../../parts/molecules/FadedIllustration'
 import { GroupHeader } from '../../parts/molecules/GroupHeader'
@@ -39,6 +42,7 @@ import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader
 import { ScreenScroll } from '../../parts/templates/ScreenScroll'
 import { SettingsActionBar } from '../settings/SettingsActionBar'
 import { orderedBossCharacters, selectedBossCharacter, type BossSchedulerScene } from './BossScreen'
+import { ManageCharacterList } from './ManageCharacterList'
 
 function noop(): void {}
 
@@ -175,6 +179,8 @@ export function BossManageScreen(props: {
   const { mode } = scene
   // 고정 바가 덮는 높이. 그만큼 목록 아래를 비워야 마지막 행이 바 뒤에 숨지 않는다
   const [actionBarHeightPx, setActionBarHeightPx] = useState(0)
+  const layout = useDesignLayout()
+  const isWide = layout.kind === 'wide'
 
   const selected = selectedBossCharacter(scene)
   const registeredDifficultyByBoss = selected === null ? new Map<string, BossDifficulty>() : registeredBossDifficulties(selected)
@@ -210,15 +216,23 @@ export function BossManageScreen(props: {
           </PageHeader>
         }
       >
-        {selected !== null && <CharacterRail entries={manageRailEntries(scene)} selectedOcid={selected.ocid} onSelect={noop} />}
+        {selected !== null && !isWide && <CharacterRail entries={manageRailEntries(scene)} selectedOcid={selected.ocid} onSelect={noop} />}
 
-        {selected !== null && mode === 'auto' && (
+        {selected !== null && mode === 'auto' && !isWide && (
           <View className="px-4">
             <ShowAllBossesSwitch on={props.showAllBosses} />
           </View>
         )}
 
-        <View testID="screen-BossManage" style={{ paddingBottom: actionBarHeightPx }}>
+        {/* 가로 태블릿은 이 상자가 캐릭터 목록과 보스 목록의 줄이 된다 */}
+        <View
+          testID="screen-BossManage"
+          className={isWide && selected !== null ? 'flex-row items-start gap-4 px-4' : undefined}
+          style={{ paddingBottom: isWide ? actionBarHeightPx + 16 : actionBarHeightPx }}
+        >
+          {isWide && selected !== null && (
+            <ManageCharacterList characters={orderedBossCharacters(scene)} selectedOcid={selected.ocid} onSelect={noop} />
+          )}
           {selected === null && (scene.status === 'idle' || scene.status === 'loading') ? (
             <View className="px-4 pb-4">
               <LoadingState size="page" message="불러오고 있어요" />
@@ -228,11 +242,12 @@ export function BossManageScreen(props: {
               <Text className="text-sm text-text-muted">캐릭터를 먼저 선택해주세요. 설정의 ‘캐릭터 관리’에서 추가할 수 있어요.</Text>
             </View>
           ) : selected.error?.kind === 'characterUnavailable' ? (
-            <View className="px-4 pb-4 pt-8">
+            <View className={isWide ? 'min-w-0 flex-1' : 'px-4 pb-4 pt-8'}>
               <CharacterUnavailableNotice onOpenCharacterManage={noop} />
             </View>
           ) : (
-            <View className="gap-4 px-4 pb-4">
+            <View className={isWide ? 'min-w-0 flex-1 gap-4 rounded-[14px] bg-surface p-4' : 'gap-4 px-4 pb-4'}>
+              {isWide && mode === 'auto' && <ShowAllBossesSwitch on={props.showAllBosses} />}
               {visibleSections.map((section) => (
                 <View key={section.cycle} className="gap-2">
                   <GroupHeader
@@ -240,24 +255,26 @@ export function BossManageScreen(props: {
                     label={section.cycle === 'weekly' ? '주간' : '월간'}
                     count={mode === 'manual' && section.cycle === 'weekly' ? `추적 ${weeklyTrackedCount}/${WEEKLY_BOSS_CLEAR_LIMIT}` : null}
                   />
-                  {section.entries.map((entry) => {
-                    const trackedDifficulty = mode === 'manual' ? trackedDifficultyOf(entry.key) : null
-                    const difficulties = activeDifficultiesNow(entry.key, now)
-                    // 자동 모드의 행 난이도는 등록 난이도, 없으면 첫 난이도다
-                    const autoDifficulty = registeredDifficultyByBoss.get(entry.key) ?? difficulties[0] ?? null
-                    const difficulty = mode === 'manual' ? trackedDifficulty : autoDifficulty
-                    return (
-                      <BossManageRow
-                        key={entry.key}
-                        entry={entry}
-                        mode={mode}
-                        difficulty={difficulty}
-                        difficulties={difficulties}
-                        party={difficulty === null ? storedPartySetting(stored, '') : storedPartySetting(stored, partySizeKey(selected.ocid, entry.key, difficulty))}
-                        limited={mode === 'manual' && trackedDifficulty === null && isWeeklyLimitReached && countsTowardWeeklyLimit(entry.key)}
-                      />
-                    )
-                  })}
+                  <ColumnGrid testID="boss-manage-columns" columns={isTabletLayout(layout) ? 2 : 1}>
+                    {section.entries.map((entry) => {
+                      const trackedDifficulty = mode === 'manual' ? trackedDifficultyOf(entry.key) : null
+                      const difficulties = activeDifficultiesNow(entry.key, now)
+                      // 자동 모드의 행 난이도는 등록 난이도, 없으면 첫 난이도다
+                      const autoDifficulty = registeredDifficultyByBoss.get(entry.key) ?? difficulties[0] ?? null
+                      const difficulty = mode === 'manual' ? trackedDifficulty : autoDifficulty
+                      return (
+                        <BossManageRow
+                          key={entry.key}
+                          entry={entry}
+                          mode={mode}
+                          difficulty={difficulty}
+                          difficulties={difficulties}
+                          party={difficulty === null ? storedPartySetting(stored, '') : storedPartySetting(stored, partySizeKey(selected.ocid, entry.key, difficulty))}
+                          limited={mode === 'manual' && trackedDifficulty === null && isWeeklyLimitReached && countsTowardWeeklyLimit(entry.key)}
+                        />
+                      )
+                    })}
+                  </ColumnGrid>
                 </View>
               ))}
             </View>

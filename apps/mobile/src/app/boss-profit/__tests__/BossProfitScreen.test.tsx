@@ -9,7 +9,7 @@
 // ④ **하위 페이지를 오가도 언마운트되지 않는가**. 루트 스택 push 라 구조가 지킨다.
 import { act, fireEvent, within } from '@testing-library/react-native'
 import { render } from '@testing-library/react-native'
-import { ScrollView } from 'react-native'
+import { Dimensions, ScrollView } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import itemsData from '@maple-routine/core/__fixtures__/game-data/items.json'
@@ -99,6 +99,11 @@ jest.mock('@maple-routine/core/features/boss-profit/use-unpriced-drop-count', ()
 }))
 
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
+// 시트 껍데기는 바텀시트 프로바이더가 있어야 선다. 이 파일은 줄이 시트를 연 채로 남는가만 본다.
+jest.mock('../BossDropSheet', () => {
+  const { Text } = require('react-native')
+  return { BossDropSheet: () => <Text>추가 완료</Text> }
+})
 
 const mockedStore = jest.mocked(useBossProfitStore)
 const mockedPeriod = jest.mocked(useBossProfitPeriod)
@@ -1253,5 +1258,161 @@ describe('조회 불가 표식은 현재 기간에서만 선다', () => {
     const { getByTestId } = await renderScreen()
 
     expect(getByTestId('character-issue-badge')).toBeTruthy()
+  })
+})
+
+describe('태블릿의 두 칸', () => {
+  /** 창 크기를 바꾼다. 그려 둔 화면을 돌리는 케이스가 있어, 바뀐 것을 화면에 알리는 `set` 을 쓴다 */
+  function 창(width: number, height: number): void {
+    const size = { width, height, scale: 2, fontScale: 1 }
+    Dimensions.set({ window: size, screen: size })
+  }
+  const 폰 = Dimensions.get('window')
+  // 화면이 아직 서 있어 크기가 바뀌면 다시 그린다.
+  afterEach(() => act(async () => Dimensions.set({ window: 폰, screen: 폰 })))
+
+  const 두번째보스이름 = bossNameOf(다른주간보스, 다른주간보스)
+  const 두캐릭터: Partial<화면값> = {
+    periodState: 'recorded',
+    trackedOcids: ['ocid-1', 'ocid-2'],
+    rows: [보스행(), 보스행({ ocid: 'ocid-2', characterName: '두번째', bossKey: 다른주간보스 })],
+  }
+
+  /** 왼쪽 목록에서 캐릭터를 누른다 */
+  async function 고른다(view: Awaited<ReturnType<typeof renderScreen>>, name: string): Promise<void> {
+    await act(async () => {
+      fireEvent.press(within(view.getByTestId('profit-character-list')).getByText(name))
+    })
+  }
+
+  async function 다시그린다(view: Awaited<ReturnType<typeof renderScreen>>, store: Partial<화면값>): Promise<void> {
+    mockStore(store)
+    await act(async () => {
+      view.rerender(화면트리())
+    })
+  }
+
+  const 오른쪽이름 = (view: Awaited<ReturnType<typeof renderScreen>>, name: string) =>
+    within(view.getByTestId('character-detail-card')).queryByText(name)
+
+  it('처음에는 첫 캐릭터의 보스가 오른쪽에 서고, 다른 카드를 누르면 그 캐릭터로 바뀐다', async () => {
+    창(1180, 820)
+    mockStore(두캐릭터)
+    const view = await renderScreen()
+
+    expect(오른쪽이름(view, '지내우시')).toBeTruthy()
+    expect(view.getByText(주간보스이름)).toBeTruthy()
+
+    await 고른다(view, '두번째')
+
+    expect(오른쪽이름(view, '두번째')).toBeTruthy()
+    expect(view.getByText(두번째보스이름)).toBeTruthy()
+    expect(view.queryByText(주간보스이름)).toBeNull()
+  })
+
+  it('기간과 탭을 옮겨도 고른 캐릭터가 그대로다. 목록에서 사라지면 첫 캐릭터다', async () => {
+    창(820, 1180)
+    mockStore(두캐릭터)
+    const view = await renderScreen()
+    await 고른다(view, '두번째')
+
+    await 다시그린다(view, { ...두캐릭터, periodKey: '2026-07-09', loadedPeriodKey: '2026-07-09' })
+    expect(오른쪽이름(view, '두번째')).toBeTruthy()
+
+    await 다시그린다(view, {
+      ...두캐릭터,
+      tab: 'monthly',
+      loadedTab: 'monthly',
+      periodKey: CURRENT_MONTHLY,
+      loadedPeriodKey: CURRENT_MONTHLY,
+      rows: [],
+      weeklySubtotals: [주차소계(), 주차소계({ ocid: 'ocid-2', characterName: '두번째' })],
+    })
+    expect(오른쪽이름(view, '두번째')).toBeTruthy()
+
+    // 총 수입은 앞과 같게 둔다. 달라지면 숫자가 굴러가는 동안 테스트가 끝난다.
+    await 다시그린다(view, {
+      ...두캐릭터,
+      periodKey: '2026-07-02',
+      loadedPeriodKey: '2026-07-02',
+      rows: [보스행({ payoutMeso: 10_000_000 })],
+    })
+    expect(오른쪽이름(view, '지내우시')).toBeTruthy()
+  })
+
+  // 보스 줄이 드롭 시트의 열림을 든다. 방향마다 다른 상자로 그리면 돌리는 순간 시트가 닫히고 고르던 드롭이 사라진다.
+  it('보스 줄은 세로에서 한 열, 가로에서 두 열이고 돌려도 연 드롭 시트가 닫히지 않는다', async () => {
+    창(820, 1180)
+    mockStore({ ...두캐릭터, rows: [보스행(), 보스행({ bossKey: 다른주간보스 })] })
+    const view = await renderScreen()
+    const 칸폭들 = (): unknown[] =>
+      view.getAllByTestId('accordion-row-cell').map((cell) => flattenStyle(cell.props.style).width)
+
+    expect(칸폭들()).toEqual(['100%', '100%'])
+    await act(async () => {
+      fireEvent.press(view.getAllByLabelText(/드롭 아이템 관리$/)[0])
+    })
+    expect(view.getByText('추가 완료')).toBeTruthy()
+
+    await act(async () => {
+      창(1180, 820)
+    })
+
+    expect(칸폭들()).toEqual(['50%', '50%'])
+    expect(view.getByText('추가 완료')).toBeTruthy()
+  })
+
+  describe('금액을 말할 수 없는 카드', () => {
+    const 조회불가: Partial<화면값> = {
+      ...두캐릭터,
+      characterIssues: { 'ocid-1': 'unavailable' },
+      unqueryableCards: [{ ocid: 'ocid-1', characterName: '지내우시', imageUrl: null }],
+    }
+
+    it('고르지 않는다. 처음에도 그다음 카드가 서고 눌러도 그대로다', async () => {
+      창(1180, 820)
+      mockStore({ ...조회불가, rows: [보스행({ ocid: 'ocid-2', characterName: '두번째', bossKey: 다른주간보스 })] })
+      const view = await renderScreen()
+
+      expect(오른쪽이름(view, '두번째')).toBeTruthy()
+      await 고른다(view, '지내우시')
+      expect(오른쪽이름(view, '두번째')).toBeTruthy()
+    })
+
+    it('그 카드뿐이면 오른쪽이 빈다', async () => {
+      창(1180, 820)
+      mockStore({ ...조회불가, rows: [] })
+      const view = await renderScreen()
+
+      expect(view.getByTestId('character-accordion')).toBeTruthy()
+      expect(view.queryByTestId('character-detail-card')).toBeNull()
+    })
+  })
+
+  // 폭 600 의 태블릿은 오른쪽 칸이 288 이라 보스 줄의 금액이 카드 밖으로 넘친다.
+  it('오른쪽 칸이 315 보다 좁아지는 태블릿은 폰처럼 누르면 펼쳐지는 카드다', async () => {
+    창(626, 1000)
+    mockStore(두캐릭터)
+    const view = await renderScreen()
+
+    expect(view.queryByTestId('profit-character-list')).toBeNull()
+    expect(view.getAllByTestId('accordion-chevron')).toHaveLength(2)
+
+    await act(async () => 창(627, 1000))
+    expect(view.getByTestId('profit-character-list')).toBeTruthy()
+  })
+
+  it('접는 폰을 폈다 접으면 폰의 접힌 카드로 돌아온다', async () => {
+    창(820, 1180)
+    mockStore(두캐릭터)
+    const view = await renderScreen()
+
+    await act(async () => {
+      창(폰.width, 폰.height)
+    })
+
+    expect(view.queryByTestId('character-detail-card')).toBeNull()
+    expect(view.getAllByTestId('accordion-chevron')).toHaveLength(2)
+    expect(view.queryByText(주간보스이름)).toBeNull()
   })
 })

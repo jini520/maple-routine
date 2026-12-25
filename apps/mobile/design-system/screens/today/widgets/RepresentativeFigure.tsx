@@ -6,6 +6,7 @@
  */
 import { unknownCharacterAsset } from '@maple-routine/core/lib/assets/asset-lookup'
 import { FIGURE_BOX, figureCropStyle } from '@maple-routine/core/lib/figure-crop'
+import type { CSSProperties } from 'react'
 
 import type { RepresentativeFigureProps } from '../../../../src/app/today/widgets/RepresentativeFigure'
 import { imageUri } from '../../../image'
@@ -21,12 +22,25 @@ const FIGURE_SIDE_TRIM = 0.2
 export const FIGURE_WIDTH = FIGURE_BOX.width * (1 - FIGURE_SIDE_TRIM * 2) * FIGURE_SCALE
 /** 칸을 아래로 내리는 거리(그림 px). 넥슨 그림의 캐릭터는 칸 바닥(발끝)에 붙어 서서, 칸 그대로면 머리 위만 빈다 */
 const FIGURE_DROP = 10
-const FIGURE_CROP = figureCropStyle(FIGURE_SCALE, true)
-/** 조회 불가면 서는 흰 실루엣의 칸. 전신 그림과 같은 몫을 빼고 같은 거리만큼 내려야 발이 같은 줄에 닿는다 */
-const SILHOUETTE_CROP = figureCropStyle(FIGURE_SCALE, false)
 
-const SIDE_TRIM_PX = FIGURE_BOX.width * FIGURE_SIDE_TRIM * FIGURE_SCALE
-const DROP_PX = FIGURE_DROP * FIGURE_SCALE
+/**
+ * 그림 칸의 크기와 그 안에 그림을 놓는 자리.
+ *
+ * 실루엣(`known` 이 거짓)도 전신 그림과 같은 몫을 빼고 같은 거리만큼 내려야 발이 같은 줄에 닿는다.
+ */
+function figurePlacement(scale: number, known: boolean): { box: { width: number; height: number }; image: CSSProperties } {
+  const pxPerSource = FIGURE_SCALE * scale
+  const crop = figureCropStyle(pxPerSource, known)
+  return {
+    box: { width: FIGURE_WIDTH * scale, height: FIGURE_HEIGHT * scale },
+    image: {
+      position: 'absolute',
+      ...crop,
+      left: crop.left - FIGURE_BOX.width * FIGURE_SIDE_TRIM * pxPerSource,
+      top: crop.top - FIGURE_DROP * pxPerSource,
+    },
+  }
+}
 
 /**
  * 좌우를 뒤집어 캐릭터가 오른쪽(닉네임 · 레벨)을 바라보게 한 멈춘 전신 그림. 빼는 몫이 좌우 같아 칸은 그대로다. 통계 단상과 같은 칸에
@@ -34,25 +48,16 @@ const DROP_PX = FIGURE_DROP * FIGURE_SCALE
  */
 export function RepresentativeFigure(props: RepresentativeFigureProps): React.JSX.Element {
   const silhouette = props.unavailable ? unknownCharacterAsset() : null
-  const crop = props.unavailable ? SILHOUETTE_CROP : FIGURE_CROP
+  const { box, image } = figurePlacement(props.scale ?? 1, !props.unavailable)
   const source = props.unavailable ? (silhouette === null ? null : imageUri(silhouette)) : props.imageUrl
   return (
-    <View
-      testID={`${props.testIdPrefix}-frame`}
-      style={{ width: FIGURE_WIDTH, height: FIGURE_HEIGHT, transform: [{ scaleX: -1 }] }}
-    >
+    <View testID={`${props.testIdPrefix}-frame`} style={{ ...box, transform: [{ scaleX: -1 }] }}>
       {source !== null && (
         <img
           data-testid={props.unavailable ? `${props.testIdPrefix}-unknown` : props.testIdPrefix}
           alt={props.name}
           src={source}
-          style={{
-            position: 'absolute',
-            ...crop,
-            left: crop.left - SIDE_TRIM_PX,
-            top: crop.top - DROP_PX,
-            maxWidth: 'none',
-          }}
+          style={{ ...image, maxWidth: 'none' }}
         />
       )}
     </View>

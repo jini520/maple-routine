@@ -10,6 +10,7 @@ import {
   flattenStyle,
 } from '../../../../components/__tests__/render-atom'
 import { RepresentativeCharacterWidget } from '../RepresentativeCharacterWidget'
+import { 태블릿_창, 폰_창으로 } from './tablet-window'
 import { 대표_캐릭터, 뷰모델, 빈_뷰모델 } from './widget-fixture'
 
 const 채워진 = 뷰모델({ representative: 대표_캐릭터 })
@@ -195,5 +196,28 @@ describe('전신 그림', () => {
     const view = await 위젯(data)
 
     expect(flattenStyle(view.getByTestId('representative-figure-frame').props.style).overflow).not.toBe('hidden')
+  })
+})
+
+// 태블릿은 카드 없는 한 줄이고 전신 그림이 1.5배다.
+describe('태블릿', () => {
+  afterEach(() => 폰_창으로())
+
+  it.each(['세로', '가로'] as const)('%s. 그림 칸이 128 × 116 이고 그림을 늘이지 않고 그 크기로 그린다', async (방향) => {
+    await 태블릿_창(방향)
+    const { getByTestId } = await 위젯()
+
+    expect(flattenStyle(getByTestId('representative-figure-box').props.style)).toMatchObject({ width: 128, height: 116 })
+    // 배율로 키우면 화면 크기에 맞춰 줄여 둔 그림을 늘여 흐려진다. 300 × 0.76 × 1.5 다.
+    expect(flattenStyle(getByTestId('representative-figure').props.style).width).toBeCloseTo(342)
+  })
+
+  // 카드가 없어 오른쪽 위에 붙일 모서리가 없다. 가로는 그 옆에 초기화까지 타일이 선다.
+  it('조회 불가는 EXP 자리에 적는다', async () => {
+    await 태블릿_창('가로')
+    const { getByTestId, queryByTestId } = await 위젯(뷰모델({ representative: { ...대표_캐릭터, unavailable: true } }))
+
+    expect(within(getByTestId('representative-lines')).getByTestId('representative-issue')).toBeTruthy()
+    expect(queryByTestId('representative-exp')).toBeNull()
   })
 })

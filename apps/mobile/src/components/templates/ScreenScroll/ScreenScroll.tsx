@@ -208,6 +208,9 @@ export function ScreenScroll({
     ...(layout.railWidthPx === 0 ? null : { marginRight: layout.railWidthPx }),
   }
 
+  // 태블릿은 화면마다 주는 16 밖을 더 비워 본문을 한 폭에 세운다. 바형 폰의 콘텐츠 상자는 바꾸지 않는다.
+  const bodyInset = layout.bodyInsetPx === 0 ? null : { paddingLeft: layout.bodyInsetPx, paddingRight: layout.bodyInsetPx }
+
   const scroller = (
     <ScrollView
       ref={holdScroller}
@@ -251,7 +254,7 @@ export function ScreenScroll({
       // NativeWind 는 이 클래스를 자식 뷰가 아니라 `contentContainerStyle` 프롭으로 컴파일해
       // 아래 명시 스타일과 합친다. 렌더 트리를 훑어도 안 보이니 값을 의심할 땐 그 프롭을 볼 것.
       contentContainerClassName="gap-2"
-      contentContainerStyle={{ paddingBottom: bottom.contentBottomPx }}
+      contentContainerStyle={{ paddingBottom: bottom.contentBottomPx, ...bodyInset }}
     >
       {/* 헤더가 스크롤 뷰 안에 있다. 첫 자식이라 목록과 함께 흘러 올라간다.
 

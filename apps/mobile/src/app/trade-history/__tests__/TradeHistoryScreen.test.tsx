@@ -1,6 +1,7 @@
 // 거래 내역 화면. 사고판 기록을 날짜 제목 아래 최신 순으로 세우고, 줄을 누르면 읽기 전용 상세 시트가 열린다.
 import type { ReactNode } from 'react'
-import { act, fireEvent } from '@testing-library/react-native'
+import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 import type { ManualDayRecord } from '@maple-routine/core/features/cashbook/records'
 import type { IncomeRecord } from '@maple-routine/core/storage/income'
@@ -41,8 +42,9 @@ jest.mock('@gorhom/bottom-sheet', () => {
   }
 })
 
-import { renderOverlay } from '../../../components/__tests__/render-atom'
+import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
 import { tradeOwnerOptionsOf, tradeRowsOf } from '@maple-routine/core/features/trade-history/rows'
+import { filterOffsetPx } from '../filter-column'
 import { TradeHistoryScreen } from '../TradeHistoryScreen'
 
 type Rendered = Awaited<ReturnType<typeof renderOverlay>>
@@ -202,5 +204,52 @@ describe('TradeHistoryScreen', () => {
 
     expect(view.getByTestId('trade-detail-title')).toHaveTextContent('아이템 구매')
     expect(view.queryByTestId('trade-detail-memo')).toBeNull()
+  })
+})
+
+describe('태블릿', () => {
+  const 폰 = Dimensions.get('window')
+  const 창 = (width: number, height: number) => {
+    const size = { width, height, scale: 2, fontScale: 1 }
+    return act(async () => Dimensions.set({ window: size, screen: size }))
+  }
+  afterEach(() => act(async () => Dimensions.set({ window: 폰, screen: 폰 })))
+
+  /** 필터가 선 자리와 폭. 목록은 늘 다른 칸이다 */
+  function 필터자리(view: Rendered) {
+    const columns = view.getByTestId('trade-history-columns')
+    const list = within(view.getByTestId('trade-history-list'))
+    expect(list.getByTestId('trade-row-sale')).toBeTruthy()
+    expect(list.queryByTestId('trade-history-filters')).toBeNull()
+    return {
+      side: flattenStyle(columns.props.style).flexDirection === 'row' ? '왼쪽' : '위',
+      width: flattenStyle(view.getByTestId('trade-history-filter-column').props.style).width,
+    }
+  }
+
+  it.each([
+    ['화면 폭 800 부터 필터가 목록 왼쪽이다', 800, 1280, { side: '왼쪽', width: 252 }],
+    ['넓은 폭이면 왼쪽 필터가 340 이다', 1180, 820, { side: '왼쪽', width: 340 }],
+    ['800 보다 좁은 태블릿은 폰처럼 필터가 목록 위다', 744, 1133, { side: '위', width: undefined }],
+  ])('%s', async (_name, width, height, expected) => {
+    await 창(width, height)
+
+    expect(필터자리(await 그리기())).toEqual(expected)
+  })
+
+  it('돌려도 고른 필터가 남고, 검색 칸은 다시 마운트되지 않는다', async () => {
+    await 창(744, 1133)
+    const view = await 그리기()
+    await fireEvent.changeText(view.getByTestId('trade-history-search'), '흔적')
+    const 검색칸 = view.getByTestId('trade-history-search')
+
+    await 창(1133, 744)
+
+    expect(view.getByTestId('trade-history-search')).toBe(검색칸)
+    expect(view.queryByTestId('trade-row-buy')).toBeNull()
+  })
+
+  it('왼쪽 필터는 머리글이 지나갈 때까지 제자리이고, 그 뒤로는 내린 만큼 따라 내려온다', () => {
+    expect([-40, 0, 60, 100, 700].map((scrollY) => filterOffsetPx(scrollY, 60))).toEqual([0, 0, 0, 40, 640])
   })
 })

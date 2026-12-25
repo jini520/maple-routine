@@ -1,6 +1,6 @@
 import { Profiler, useState } from 'react'
-import { Pressable } from 'react-native'
-import { act, fireEvent } from '@testing-library/react-native'
+import { Dimensions, Pressable } from 'react-native'
+import { act, fireEvent, within } from '@testing-library/react-native'
 
 jest.mock('@maple-routine/core/features/stats/load', () => ({
   loadStatsImages: jest.fn().mockResolvedValue(new Map()),
@@ -53,7 +53,7 @@ jest.mock('@maple-routine/core/features/ledger/useLedgerData', () => ({
   }),
 }))
 
-import { renderOverlay } from '../../../components/__tests__/render-atom'
+import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
 import { useSettlementBanner } from '@maple-routine/core/features/settlement/query'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { apiWindowRange, historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
@@ -381,5 +381,86 @@ describe('결산 안내 줄', () => {
 
     expect(view.getByTestId('stats-settlement-banner')).toBeTruthy()
     expect(view.getByText('오늘 잡은 보스 수입은 결산이 끝난 뒤 반영됩니다.')).toBeTruthy()
+  })
+})
+
+describe('StatsScreen 태블릿', () => {
+  const 폰 = Dimensions.get('window')
+
+  // `Dimensions.set` 은 다음 테스트까지 남아 폰 크기로 되돌린다.
+  afterEach(async () => {
+    jest.restoreAllMocks()
+    await act(async () => {
+      Dimensions.set({ window: 폰 })
+    })
+  })
+
+  function 창(width: number, height: number): void {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+  }
+
+  /** 그려진 채로 화면을 돌린다. 훅은 알림을 받은 뒤 `Dimensions.get` 도 다시 읽는다 */
+  async function 돌리기(width: number, height: number): Promise<void> {
+    창(width, height)
+    await act(async () => {
+      Dimensions.set({ window: { ...폰, width, height } })
+    })
+  }
+
+  const 카드들 = /^stats-(summary|trend|characters|category-income|category-expense|hunt|bosses|cumulative)$/
+
+  it.each([
+    ['세로', 820, 1180, ['summary', 'trend', 'characters', 'category-income', 'category-expense', 'bosses', 'hunt', 'cumulative']],
+    ['가로', 1180, 820, ['summary', 'trend', 'characters', 'category-income', 'bosses', 'category-expense', 'hunt', 'cumulative']],
+  ])('%s의 카드 차례', async (_, width, height, order) => {
+    창(width, height)
+    const view = await 그리기()
+
+    expect(view.getAllByTestId(카드들).map((card) => card.props.testID)).toEqual(order.map((id) => `stats-${id}`))
+    expect(flattenStyle(view.getByTestId('stats-content').props.style).flexWrap).toBe('wrap')
+  })
+
+  // 값이 들어올 때 카드가 다른 자리로 옮겨 가면 안 된다.
+  it.each([
+    ['세로', 820, 1180],
+    ['가로', 1180, 820],
+  ])('%s의 스켈레톤은 내용 카드와 같은 차례와 폭으로 선다', async (_, width, height) => {
+    창(width, height)
+    const content = await 그리기()
+    const 자리 = (view: typeof content, testID: RegExp) =>
+      view.getAllByTestId(testID).map((card) => [card.props.testID.replace(/^stats-(card|skeleton)-/, ''), flattenStyle(card.props.style).width])
+    const loaded = 자리(content, /^stats-card-/)
+
+    useLedgerDays.mockReturnValue({ days: null, isFetching: true })
+    const loading = await 그리기()
+    expect(자리(loading, /^stats-skeleton-/)).toEqual(loaded)
+  })
+
+  it('화면을 돌려도 고른 막대와 보스별 보기가 남는다', async () => {
+    창(820, 1180)
+    const view = await 그리기()
+    await act(async () => {
+      fireEvent.press(within(view.getByTestId('stats-trend')).getAllByLabelText(/ 보기$/)[7])
+    })
+    await act(async () => {
+      fireEvent.press(within(view.getByTestId('stats-bosses-head')).getByLabelText('보스별'))
+    })
+    const title = view.getByTestId('stats-trend-bubble-title').props.children
+
+    await 돌리기(1180, 820)
+
+    expect(view.getByTestId('stats-trend-bubble-title').props.children).toBe(title)
+    expect(within(view.getByTestId('stats-bosses-head')).getByLabelText('보스별').props.accessibilityState?.selected).toBe(true)
+  })
+
+  it('기간을 받지 못하면 기간 줄 아래에 한 줄을 다 쓰는 실패 안내가 선다', async () => {
+    창(820, 1180)
+    useRecordScopeStore.setState({ scope: { from: '2026-09-24', weeks: [], whole: [] } })
+    await 그리기()
+    mockFailedRecords = JSON.stringify(mockRequestRecords.mock.lastCall?.[0])
+    const view = await 그리기()
+
+    expect(view.getByText('이 기간을 불러오지 못했습니다')).toBeTruthy()
+    expect(flattenStyle(view.getByTestId('stats-failed').props.style).width).toBe(772)
   })
 })

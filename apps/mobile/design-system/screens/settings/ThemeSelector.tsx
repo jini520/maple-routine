@@ -1,5 +1,5 @@
 /**
- * 테마 페이지의 분류별 카드 목록 브라우저 판. 분류마다 제목과 카드 하나이고, 카드 안은 2열 `card-inset` 칸이다. 테마 목록 · 분류 · 모드 · 색은 앱처럼
+ * 테마 페이지의 분류별 카드 목록 브라우저 판. 분류마다 제목과 카드 하나이고, 카드 안은 2열(넓은 폭은 3열) `card-inset` 칸이다. 테마 목록 · 분류 · 모드 · 색은 앱처럼
  * `job-themes.json` 의 레지스트리에서 읽는다
  */
 import type { ThemeSelectorProps } from '../../../src/app/settings/ThemeSelector'
@@ -7,6 +7,7 @@ import { SETTINGS_CARD_CLASS } from '../../../src/app/settings/row-class'
 import { getThemeDefinition, groupThemesByCategory, THEME_NAMES } from '../../../src/lib/theme/theme-registry'
 import { resolveCardInset } from '../../../src/theme/theme-vars'
 import type { ThemeName } from '../../../src/types/theme'
+import { useDesignLayout } from '../../device'
 import { Pressable, View } from '../../native'
 import { Card } from '../../parts/atoms/Card'
 import { CheckIcon, ImageIcon, MoonIcon, SunIcon } from '../../parts/atoms/Icon'
@@ -18,6 +19,7 @@ import { SectionTitle } from './SectionTitle'
  * @example <ThemeSelector theme="머쉬맘" mode={null} onSelect={noop} />
  */
 export function ThemeSelector(props: ThemeSelectorProps): React.JSX.Element {
+  const widthClass = useDesignLayout().kind === 'wide' ? 'w-1/3' : 'w-1/2'
   const visible = THEME_NAMES.filter((name) => props.mode === null || getThemeDefinition(name).mode === props.mode)
 
   return (
@@ -28,7 +30,7 @@ export function ThemeSelector(props: ThemeSelectorProps): React.JSX.Element {
           <Card className={SETTINGS_CARD_CLASS}>
             <View className="-m-0.5 flex-row flex-wrap">
               {group.themes.map((name) => (
-                <View key={name} className="w-1/2 p-0.5">
+                <View key={name} className={`${widthClass} p-0.5`}>
                   <ThemeTile name={name} isSelected={props.theme === name} onSelect={props.onSelect} />
                 </View>
               ))}
@@ -67,7 +69,7 @@ export function ThemePreview(props: { name: ThemeName }): React.JSX.Element {
 }
 
 /**
- * 테마 칸 하나. 작은 화면 아래에 이름 · 모드 아이콘 · 배경 그림 표시 · 고른 표시를 둔다. 목록에서는 한 줄에 둘을 세우는 칸(`w-1/2 p-0.5`)에 든다
+ * 테마 칸 하나. 작은 화면 아래에 이름 · 모드 아이콘 · 배경 그림 표시 · 고른 표시를 둔다. 목록에서는 한 줄에 둘이나 셋을 세우는 칸에 든다
  * @example <ThemeTile name="머쉬맘" isSelected onSelect={noop} />
  */
 export function ThemeTile(props: ThemeTileProps): React.JSX.Element {

@@ -27,7 +27,12 @@ export function MarketItemIcon(props: { iconAssetId: string | null }): React.JSX
   return icon === null ? <View style={size} /> : <Image source={icon} style={size} resizeMode="contain" aria-hidden />
 }
 
-export function MarketRow(props: { entry: MarketEntry; onPress: () => void }): React.JSX.Element {
+export function MarketRow(props: {
+  entry: MarketEntry
+  /** 오른쪽 열이 이 줄의 상세를 그리고 있는가. 줄이 상세 화면을 여는 폰은 주지 않는다 */
+  selected?: boolean
+  onPress: () => void
+}): React.JSX.Element {
   const { definition } = useThemeAppearance()
   const { entry } = props
   const face = marketItemFace(entry.itemKey)
@@ -37,8 +42,9 @@ export function MarketRow(props: { entry: MarketEntry; onPress: () => void }): R
       testID={`market-row-${entry.itemKey}`}
       role="button"
       aria-label={face.name}
+      aria-selected={props.selected}
       onPress={props.onPress}
-      className="flex-row items-center gap-2.5 rounded-[14px] bg-surface py-3 pl-3 pr-2.5"
+      className={`flex-row items-center gap-2.5 rounded-[14px] py-3 pl-3 pr-2.5 ${props.selected === true ? 'bg-primary-tint' : 'bg-surface'}`}
     >
       <MarketItemIcon iconAssetId={face.iconAssetId} />
       <View className="min-w-0 flex-1">

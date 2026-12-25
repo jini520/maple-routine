@@ -16,6 +16,7 @@
 // 여기서는 **화면이 그 규칙에 닿는 두 번째 경로**인 접근성 액션으로 본다(끌기와 같은 문을 쓰므로,
 // 결과가 `moveOcid` 와 같은지는 그쪽으로 확인된다).
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 import { worldKeyOfApiName } from '@maple-routine/core/lib/world/worlds'
 
 import { getCharacterPickerRoster } from '@maple-routine/core/features/schedule-sync/schedule-sync'
@@ -1036,4 +1037,58 @@ it('새 계정을 등록하고 오면 그 메이플 ID 의 후보가 열려 있�
   const view = await renderScreen('account-b')
 
   expect(namesIn(view, 'character-manage-candidates')).toEqual(['밤샘메린'])
+})
+
+// 두 목록이 두 열이 된다. 고르고 빼는 규칙은 폰과 같은 컨트롤러가 갖고 있어, 여기서는 어느 열에 서는지와 눌렀을 때 옮겨 가는지를 본다.
+describe('태블릿. 두 목록이 두 열로 나란히 선다', () => {
+  const 창 = (width: number, height: number): void => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+  }
+  afterEach(() => jest.restoreAllMocks())
+
+  describe.each([
+    ['세로', 820, 1180],
+    ['가로', 1180, 820],
+  ])('%s', (_name, width, height) => {
+    beforeEach(() => {
+      창(width, height)
+      mockTrackedOcids(['a1', 'b1'])
+    })
+
+    it('왼쪽 열에는 선택된 캐릭터만, 오른쪽 열에는 메이플 ID 드롭다운과 후보만 있다', async () => {
+      const view = await renderScreen()
+      const left = within(view.getByTestId('character-manage-selected-column'))
+      const right = within(view.getByTestId('character-manage-candidates-column'))
+
+      expect(flattenStyle(view.getByTestId('character-manage-body').props.style).flexDirection).toBe('row')
+      expect(left.getByText('선택된 캐릭터')).toBeTruthy()
+      expect(left.getAllByTestId('character-manage-selected-row')).toHaveLength(2)
+      expect(left.queryByTestId('character-manage-candidate-row')).toBeNull()
+      expect(right.getByTestId('account-select-button')).toBeTruthy()
+      expect(right.getByText('캐릭터 추가')).toBeTruthy()
+      expect(right.getAllByTestId('character-manage-candidate-row')).toHaveLength(2)
+      expect(right.queryByTestId('character-manage-selected-row')).toBeNull()
+    })
+
+    it('후보를 누르면 왼쪽 열의 끝으로, 빼면 오른쪽 열로 돌아온다', async () => {
+      const view = await renderScreen()
+
+      await press(view.getByText('별헤는밤'))
+      expect(namesIn(view, 'character-manage-selected')).toEqual(['낟낟', '밤샘메린', '별헤는밤'])
+      expect(namesIn(view, 'character-manage-candidates')).toEqual(['달의아이'])
+
+      await press(view.getByLabelText('낟낟 선택 해제'))
+      expect(namesIn(view, 'character-manage-selected')).toEqual(['밤샘메린', '별헤는밤'])
+      expect(namesIn(view, 'character-manage-candidates')).toEqual(['낟낟', '달의아이'])
+    })
+  })
+
+  // 두 카드 바탕은 한 격자의 구분자 칸을 따라 움직인다. 열마다 격자가 따로면 따라갈 칸이 없다.
+  it('폰의 두 카드 바탕을 깔지 않는다', async () => {
+    창(820, 1180)
+
+    const view = await renderScreen()
+
+    expect(view.queryByTestId('character-manage-upper-card')).toBeNull()
+  })
 })

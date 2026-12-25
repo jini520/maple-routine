@@ -596,7 +596,7 @@ describe('대표 캐릭터', () => {
 
 // 통계 화면과 같은 집계 함수로 같은 주를 센다. 여기서는 그 함수를 이번 주 범위로 부르는지와,
 // 캐릭터 줄에 팝오버 분류 · 그림이 붙는지를 본다. 집계 자체는 features/stats 의 테스트가 본다.
-describe('이번 주 수익', () => {
+describe('이번 주 수입', () => {
   const week = statsRanges('weekly', WEEK_KEY).current
   const crystalDay = (ocid: string, characterName: string, payoutMeso: number): DayRecord => ({
     kind: 'bossCrystal',

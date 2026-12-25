@@ -1,11 +1,11 @@
 /**
  * 통계의 브라우저 판. 머리의 주간 · 월간 세그먼트, 기간 이동, 순수익 · 추이 · 캐릭터별 · 수입 내역 · 지출 내역 · 사냥 수입 · 보스별 수입 · 누적
- * 순수익 카드를 그린 멈춘 장면이다
+ * 순수익 카드를 그린 멈춘 장면이다. 태블릿은 `statsCards` 가 정한 차례와 폭으로 한 줄에 카드를 여럿 놓는다
  *
  * 앱은 기록과 조각 장부를 기기 DB 에서 읽고 캐릭터 그림과 누적 시작 날짜를 기기에서 찾는다. 브라우저 판은 그 값을 장면 값(`StatsScene`)으로
  * 받는다. 기간 · 집계 · 글자를 세는 것은 앱과 같은 core 함수다. 그래프는 화면에 들어와 다 자란 모양이다
  */
-import { useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 
 import { floorMonthKey, floorWeekStartKey, historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
@@ -25,9 +25,12 @@ import { formatMesoNet, formatMesoSigned } from '@maple-routine/core/lib/cashboo
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { BossCycle } from '@maple-routine/core/types'
 
+import { statsCards, type StatsCardId } from '../../../src/app/stats/stats-layout'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import type { PopoverAnchorRect } from '../../../src/hooks/useAnchoredPopover'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
 import { useSceneNow } from '../../clock'
+import { useDesignLayout } from '../../device'
 import { View } from '../../native'
 import { Text } from '../../parts/atoms/Text'
 import { ErrorState } from '../../parts/molecules/ErrorState'
@@ -113,6 +116,8 @@ function useOpenedAnchor(opened: boolean): { root: React.RefObject<HTMLDivElemen
 export function StatsScreen(props: { readonly scene: StatsScene; readonly fetchedAt: string | null }): React.JSX.Element {
   const { scene } = props
   const faq = useFaqSheet('stats')
+  const layout = useDesignLayout()
+  const tablet = isTabletLayout(layout)
   const now = new Date(useSceneNow())
   const todayDateKey = getCurrentKstDateKey(now)
   const todayMonthKey = monthKeyOf(todayDateKey)
@@ -134,6 +139,60 @@ export function StatsScreen(props: { readonly scene: StatsScene; readonly fetche
   const isEarliest = cycle === 'weekly' ? periodKey <= floorWeekStartKey(todayMonthKey) : periodKey <= floorMonthKey(todayMonthKey)
   const unit = cycle === 'weekly' ? '주' : '달'
 
+  const failure = (
+    <ErrorState title="이 기간을 불러오지 못했습니다" description="네트워크 상태를 확인해주세요" action={{ label: '다시 시도', onClick: noop }} />
+  )
+  const cards: Record<StatsCardId, React.JSX.Element> = {
+    summary: (
+      <StatsSection title="순수익" testID="stats-summary">
+        <View className="flex-row items-end justify-between gap-3">
+          <View className="shrink">
+            <Text
+              testID="stats-summary-net"
+              numberOfLines={1}
+              className={`text-2xl font-bold ${current.netMeso > 0 ? 'text-rise-ink' : current.netMeso < 0 ? 'text-fall-ink' : 'text-text'}`}
+              style={TABULAR_NUMS}
+            >
+              {formatMesoNet(current.netMeso)} <Text className="text-xs font-normal text-text-muted">메소</Text>
+            </Text>
+          </View>
+          <View className="shrink-0 items-end gap-1">
+            <View className="flex-row items-baseline gap-1.5">
+              <Text className="text-11 text-text-muted">수입</Text>
+              <Text className="w-16 text-right text-xs font-semibold text-rise-ink" style={TABULAR_NUMS}>
+                {formatMesoSigned(current.incomeMeso, '+')}
+              </Text>
+            </View>
+            <View className="flex-row items-baseline gap-1.5">
+              <Text className="text-11 text-text-muted">지출</Text>
+              <Text className="w-16 text-right text-xs font-semibold text-fall-ink" style={TABULAR_NUMS}>
+                {formatMesoSigned(current.expenseMeso, '−')}
+              </Text>
+            </View>
+          </View>
+        </View>
+      </StatsSection>
+    ),
+    trend: <TrendSection days={days} cycle={cycle} trend={trend} pickedPeriodKey={scene.trendPick} />,
+    characters: <CharacterSection rows={characters} images={scene.images} />,
+    income: <CategorySection title="수입 내역" side="income" items={incomeItems} openKey={scene.incomeDetail} />,
+    expense: <CategorySection title="지출 내역" side="expense" items={expenseItems} />,
+    hunt: <HuntSection totals={hunt} />,
+    bosses: <BossSection days={days} range={currentRange} />,
+    cumulative: (
+      <CumulativeSection
+        days={days}
+        cycle={cycle}
+        periodKey={periodKey}
+        startDateKey={scene.cumulativeStart}
+        earliest={historyFloorDateKey(todayDateKey)}
+        latest={todayDateKey}
+        onChangeStart={noop}
+        pickedPeriodKey={scene.cumulativePick}
+      />
+    ),
+  }
+
   return (
     <div ref={root} data-testid="screen-Stats" className="rn-view flex-1">
       <ScreenScroll
@@ -151,7 +210,7 @@ export function StatsScreen(props: { readonly scene: StatsScene; readonly fetche
       >
         {/* 결산 줄은 전폭이라 아래 `px-4` 래퍼 밖이다. 가계부와 같은 말을 한다. 통계도 처치 날짜가 있는 기록만 세어서다. */}
         <SettlementBanner testID="stats-settlement-banner" detail={SETTLEMENT_BANNER_DETAIL_LEDGER} />
-        <View testID="stats-content" className="gap-2 px-4 pb-4">
+        <View testID="stats-content" className={tablet ? 'flex-row flex-wrap gap-2 px-4 pb-4' : 'gap-2 px-4 pb-4'}>
           <PeriodStepper
             testID="stats-period-nav"
             labelTestID="stats-period-label"
@@ -163,57 +222,26 @@ export function StatsScreen(props: { readonly scene: StatsScene; readonly fetche
           />
 
           {scene.failed === true ? (
-            <ErrorState title="이 기간을 불러오지 못했습니다" description="네트워크 상태를 확인해주세요" action={{ label: '다시 시도', onClick: noop }} />
+            tablet ? (
+              // 줄을 나누는 상자라 폭을 주지 않으면 기간 줄 오른쪽에 붙어 선다
+              <View testID="stats-failed" style={{ width: layout.bodyWidthPx }}>
+                {failure}
+              </View>
+            ) : (
+              failure
+            )
           ) : loading ? (
             <StatsSkeleton />
           ) : (
-            <>
-              <StatsSection title="순수익" testID="stats-summary">
-                <View className="flex-row items-end justify-between gap-3">
-                  <View className="shrink">
-                    <Text
-                      testID="stats-summary-net"
-                      numberOfLines={1}
-                      className={`text-2xl font-bold ${current.netMeso > 0 ? 'text-rise-ink' : current.netMeso < 0 ? 'text-fall-ink' : 'text-text'}`}
-                      style={TABULAR_NUMS}
-                    >
-                      {formatMesoNet(current.netMeso)} <Text className="text-xs font-normal text-text-muted">메소</Text>
-                    </Text>
-                  </View>
-                  <View className="shrink-0 items-end gap-1">
-                    <View className="flex-row items-baseline gap-1.5">
-                      <Text className="text-11 text-text-muted">수입</Text>
-                      <Text className="w-16 text-right text-xs font-semibold text-rise-ink" style={TABULAR_NUMS}>
-                        {formatMesoSigned(current.incomeMeso, '+')}
-                      </Text>
-                    </View>
-                    <View className="flex-row items-baseline gap-1.5">
-                      <Text className="text-11 text-text-muted">지출</Text>
-                      <Text className="w-16 text-right text-xs font-semibold text-fall-ink" style={TABULAR_NUMS}>
-                        {formatMesoSigned(current.expenseMeso, '−')}
-                      </Text>
-                    </View>
-                  </View>
+            statsCards(layout).map(({ id, widthPx }) =>
+              tablet ? (
+                <View key={id} style={{ width: widthPx }}>
+                  {cards[id]}
                 </View>
-              </StatsSection>
-
-              <TrendSection days={days} cycle={cycle} trend={trend} pickedPeriodKey={scene.trendPick} />
-              <CharacterSection rows={characters} images={scene.images} />
-              <CategorySection title="수입 내역" side="income" items={incomeItems} openKey={scene.incomeDetail} />
-              <CategorySection title="지출 내역" side="expense" items={expenseItems} />
-              <HuntSection totals={hunt} />
-              <BossSection days={days} range={currentRange} />
-              <CumulativeSection
-                days={days}
-                cycle={cycle}
-                periodKey={periodKey}
-                startDateKey={scene.cumulativeStart}
-                earliest={historyFloorDateKey(todayDateKey)}
-                latest={todayDateKey}
-                onChangeStart={noop}
-                pickedPeriodKey={scene.cumulativePick}
-              />
-            </>
+              ) : (
+                <Fragment key={id}>{cards[id]}</Fragment>
+              ),
+            )
           )}
         </View>
       </ScreenScroll>

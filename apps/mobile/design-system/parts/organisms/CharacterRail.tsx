@@ -5,14 +5,18 @@
 import type { CharacterRailProps } from '../../../src/components/organisms/CharacterRail/CharacterRail'
 import { PORTRAIT_RAIL } from '../../../src/components/organisms/CharacterPortrait/portrait-metrics'
 import { RAIL_EDGE_PADDING } from '../../../src/components/organisms/CharacterRail/rail-edge'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
+import { useDesignLayout } from '../../device'
 import { View } from '../../native'
 import { CharacterPortrait } from './CharacterPortrait'
 
 export function CharacterRail(props: CharacterRailProps): React.JSX.Element {
+  const layout = useDesignLayout()
+  const outsetPx = isTabletLayout(layout) ? layout.bodyInsetPx : 0
   return (
-    <View testID="character-rail">
+    <View testID="character-rail" style={outsetPx > 0 ? { marginHorizontal: -outsetPx } : undefined}>
       <div data-testid="character-rail-scroll" className="rn-view" style={{ overflowX: 'auto' }}>
-        <View className="flex-row self-start" style={{ paddingHorizontal: RAIL_EDGE_PADDING, gap: PORTRAIT_RAIL.gap }}>
+        <View className="flex-row self-start" style={{ paddingHorizontal: RAIL_EDGE_PADDING + outsetPx, gap: PORTRAIT_RAIL.gap }}>
           {props.entries.map((entry) => (
             <CharacterPortrait
               key={entry.ocid}

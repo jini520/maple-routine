@@ -32,18 +32,19 @@ core 소스(`packages/core/`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/utility/UtilityScreen.tsx` | 도구 목록(한 줄에 하나인 카드)과 카드 그림 크기 |
+| `app/utility/UtilityScreen.tsx` | 도구 목록(폰은 한 줄에 하나, 태블릿은 둘이나 셋인 카드)과 카드 그림 크기 |
 | `assets/utility/` | 도구 카드의 그림(웹 유틸리티 카드와 같은 그림) |
 | `app/utility/ItemSplitScreen.tsx` | 판매 분배금 계산기 화면 |
 | `app/utility/tool-names.ts` | 도구 이름을 core 에서 가져와 카드와 화면 제목이 같이 쓴다 |
+| `app/utility/tablet-columns.ts` · `TabletColumn.tsx` | 태블릿의 도구 카드 열 수 · 목록 열의 폭과, 태블릿에서만 두르는 열 상자 |
 | `app/utility/BossProfitCalculatorScreen.tsx` | 주간 보스 수입 계산기 화면 |
 | `app/utility/BossProfitCalculatorRecordsScreen.tsx` | 계산 기록 화면 |
-| `app/utility/boss-profit-calculator/` | 계산기 화면의 조각(합계 카드 · 보스 줄 · 보스 선택 시트) |
+| `app/utility/boss-profit-calculator/` | 계산기 화면의 조각(합계 카드 · 보스 줄 · 보스 선택 시트 · 태블릿 가로의 캐릭터 목록) |
 | `components/molecules/DonutRing/` | 합계 카드의 도넛과 테마별 조각 색(`donut-steps.ts`). 조각 경로는 core `lib/donut-paths.ts` 다 |
 | `components/molecules/DifficultyExpander/` | 보스 줄의 난이도 고르개 |
 | `app/utility/MaspiScreen.tsx` | MASPI 목록 화면(MASPI 카드 · 장비 · 소비 세그먼트 · 아이템 줄) |
 | `app/utility/MaspiItemScreen.tsx` | MASPI 상세 화면(아이템 머리 · 그래프 카드 · 범위 · 거래 칸) |
-| `app/utility/maspi/` | MASPI 화면의 조각(MASPI 카드 · 아이템 줄 · 상세 그래프) |
+| `app/utility/maspi/` | MASPI 화면의 조각(MASPI 카드 · 아이템 줄 · 상세 내용 · 상세 그래프). 상세 내용(`MaspiItemDetail.tsx`)은 폰의 상세 화면과 태블릿의 오른쪽 열이 같이 쓴다 |
 | `components/molecules/SparkLine/` | 작은 꺾은선과 옅은 채움. MASPI 카드 · 아이템 줄 · today 위젯이 같이 쓴다 |
 | `navigation/routes.ts` · `navigation/RootNavigator.tsx` | `UtilityMaspi` · `UtilityMaspiItem` · `UtilityItemSplit` · `UtilityBossProfitCalculator` · `UtilityBossProfitCalculatorRecords` 라우트 |
 
@@ -272,6 +273,21 @@ MASPI 는 베타 기능이다. 유틸리티의 도구 카드, 목록 · 상세 �
 고른 배지만 접힌 자리로 돌아간다. 고른 배지의 화살표는 펼칠 때 줄어 사라지고 접힐 때 다시 자란다.
 
 캐릭터가 없으면 본문에 `캐릭터를 먼저 선택해주세요. 설정의 ‘캐릭터 관리’에서 추가할 수 있어요.` 한 줄이 선다.
+
+### 태블릿
+
+부품과 문구는 폰과 같고 놓는 자리만 다르다. 폭과 열 수는 [[ADR-191]] 결정 1 의 표에 있다. 화면을 돌려도 고른 아이템 · 고른 캐릭터 ·
+입력한 값 · 펼친 난이도가 남는다.
+
+- 도구 목록은 세로에서 두 열이고(화면 폭 688 미만은 폰처럼 한 열), 본문이 가장 넓은 폭(1040)이면 세 장이 한 줄에 서서 `데이터` 와 `계산기` 분류가 나란히 놓인다.
+- MASPI 는 왼쪽이 목록, 오른쪽이 상세다. 줄을 누르면 화면을 열지 않고 오른쪽 상세가 그 아이템으로 바뀌며, 그 줄은 강조 바탕이 된다. 고르기
+  전이거나 장비 · 소비를 바꿔 고른 아이템이 목록에 없으면 첫 줄의 상세를 보인다. 상세 열이 빈 채로 열리지 않게 하려는 것이고 웹과 같다.
+  화면 폭이 699 보다 좁으면 상세 열에 그래프를 그릴 폭이 남지 않아 폰처럼 목록만 서고 줄이 상세 화면을 연다.
+- 판매 분배금 계산기는 왼쪽에 입력 카드 셋, 오른쪽에 정산 금액이 선다.
+- 주간 보스 수입 계산기는 바닥 고정 영역이 없다. `결과 저장` 은 제목 줄에, 고른 캐릭터의 합계는 보스 카드 맨 위 줄에 서고, 보스는 한
+  줄에 둘이다. 가로는 왼쪽 열에 합계 카드와 캐릭터 목록이 서고, 목록이 초상화 레일을 대신한다. 목록의 줄에는 초상 · 이름 · 레벨 · 그
+  캐릭터의 주간 수입이 있다.
+- 계산 기록은 가로에서 한 줄에 둘이다.
 
 ## 웹
 

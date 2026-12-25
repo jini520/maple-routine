@@ -1,5 +1,5 @@
 /**
- * 인벤토리 격자. 한 줄에 다섯 칸이고, 아이템이 없는 자리도 빈 칸으로 채워 화면 아래 끝까지 이어진다. 게임 인벤토리처럼 판
+ * 인벤토리 격자. 한 줄에 폰은 다섯 칸, 태블릿은 본문 폭에 드는 만큼이고, 아이템이 없는 자리도 빈 칸으로 채워 화면 아래 끝까지 이어진다. 게임 인벤토리처럼 판
  * 전체가 칸으로 보여야 가방으로 읽힌다.
  */
 import { useState } from 'react'
@@ -14,12 +14,10 @@ import type { InventoryFace } from '@maple-routine/core/features/inventory/load'
 import { useThemeStore } from '../../features/theme/store'
 import { useBarBottomEdge } from '../../hooks/useBarBottomEdge'
 import { resolveBottomBarSpace } from '../../lib/bottom-bar-metrics'
-import { useScreenLayout } from '../../lib/screen-layout'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { getThemeDefinition } from '../../lib/theme/theme-registry'
+import { GRID_GAP_PX, GRID_PADDING_PX, inventoryCellSizeOf, inventoryColumnsOf } from './inventory-columns'
 
-const COLUMNS = 5
-const GAP = 6
-const PANEL_PADDING = 10
 const ICON_SIZE = 36
 const FACE_SIZE = 18
 
@@ -133,20 +131,23 @@ export function InventoryGrid(props: {
   const halo = useCountHalo()
   const layout = useScreenLayout()
   const barEdge = useBarBottomEdge()
-  const [width, setWidth] = useState(0)
+  const [measuredWidth, setMeasuredWidth] = useState(0)
   const [top, setTop] = useState<number | null>(null)
   const [node, setNode] = useState<View | null>(null)
 
-  const size = width === 0 ? 0 : (width - PANEL_PADDING * 2 - GAP * (COLUMNS - 1)) / COLUMNS
+  const columns = inventoryColumnsOf(layout)
+  // 태블릿은 잰 폭을 쓰지 않는다. 돌린 직후의 잰 폭은 돌리기 전 값이라, 새 열 수와 함께 쓰면 칸이 한 번 작게 그려진다.
+  const width = isTabletLayout(layout) ? layout.bodyWidthPx : measuredWidth
+  const size = width === 0 ? 0 : inventoryCellSizeOf(width, columns)
   // 판이 화면 아래 끝(하단바 위, 오른쪽 레일 화면은 아래 여백 위)까지 닿을 만큼 줄을 채운다. 아이템이 그보다 많으면 아이템 수만큼 선다.
   const bottom =
     layout.windowHeightPx - barEdge.bottomSafeAreaPx - resolveBottomBarSpace(layout, barEdge).spacePx - layout.edgeGapPx
-  const fitRows = top === null || size <= 0 ? 0 : Math.floor((bottom - top - PANEL_PADDING * 2 + GAP) / (size + GAP))
-  const rows = Math.max(Math.ceil(props.cells.length / COLUMNS), fitRows, 1)
-  const empties = rows * COLUMNS - props.cells.length
+  const fitRows = top === null || size <= 0 ? 0 : Math.floor((bottom - top - GRID_PADDING_PX * 2 + GRID_GAP_PX) / (size + GRID_GAP_PX))
+  const rows = Math.max(Math.ceil(props.cells.length / columns), fitRows, 1)
+  const empties = rows * columns - props.cells.length
 
   function onLayout(event: LayoutChangeEvent): void {
-    setWidth(event.nativeEvent.layout.width)
+    setMeasuredWidth(event.nativeEvent.layout.width)
     node?.measureInWindow((_left, measuredTop) => setTop(measuredTop))
   }
 
@@ -156,7 +157,7 @@ export function InventoryGrid(props: {
       testID="inventory-grid"
       onLayout={onLayout}
       className="flex-row flex-wrap rounded-b-[14px] bg-surface"
-      style={{ padding: PANEL_PADDING, gap: GAP }}
+      style={{ padding: GRID_PADDING_PX, gap: GRID_GAP_PX }}
     >
       {size > 0 &&
         props.cells.map((cell, index) => (

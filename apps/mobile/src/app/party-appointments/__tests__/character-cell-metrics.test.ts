@@ -1,9 +1,12 @@
 // 캐릭터 칸의 가장 작은 폭과, 이웃한 두 칸이 반 칸에 들면 한 줄에 둘을 놓는 규칙.
 import { BADGE_SPILL } from '../../../components/organisms/BossRingPortrait/boss-ring-box'
 import { TEXT_SIZE_SCALE, TEXT_SIZES } from '@maple-routine/core/lib/text-size'
+import { resolveScreenLayout } from '../../../lib/resolve-screen-layout'
 import {
   CELL_SIZES,
   characterCellMinWidth,
+  characterColumns,
+  characterColumnSpan,
   characterSlotBasis,
   PAIR_GAP,
   RING_GAP,
@@ -97,6 +100,30 @@ describe('난이도 배지', () => {
       const width = extremeBadgeWidth(Math.min(TEXT_SIZE_SCALE[textSize], badgeMaxScale))
       expect(width).toBeLessThanOrEqual(ringWidth + 2 * BADGE_SPILL)
       expect(width).toBeLessThanOrEqual(ringWidth + RING_GAP)
+    }
+  })
+})
+
+describe('태블릿의 캐릭터 칸 열', () => {
+  const bodyOf = (width: number): number =>
+    resolveScreenLayout({ windowWidthPx: width, windowHeightPx: 1000, insetRightPx: 0, platform: 'ios' }).bodyWidthPx
+
+  it.each([600, 702, 744, 820, 930, 1024, 1180, 1366])('창 폭 %i 에서 한 열은 240 이상이고 한 열을 더 두면 240 이 안 된다', (width) => {
+    const { count, slotWidth } = characterColumns(bodyOf(width))
+
+    expect(slotWidth - PAIR_GAP).toBeGreaterThanOrEqual(240)
+    expect((slotWidth * count) / (count + 1) - PAIR_GAP).toBeLessThan(240)
+  })
+
+  it.each([600, 702, 744, 820, 930, 1024, 1180, 1366])('창 폭 %i 에서 칸은 고리가 한 줄에 드는 가장 적은 열을 차지하고, 한 줄을 넘지 않는다', (width) => {
+    const columns = characterColumns(bodyOf(width))
+    for (const bossCount of [1, 2, 3, 4, 5, 12]) {
+      const span = characterColumnSpan(bossCount, APP_NAME_CELL, columns)
+      const slot = characterCellMinWidth(bossCount, APP_NAME_CELL) + PAIR_GAP
+
+      expect(span).toBeLessThanOrEqual(columns.count)
+      if (span < columns.count) expect(span * columns.slotWidth).toBeGreaterThanOrEqual(slot)
+      if (span > 1) expect((span - 1) * columns.slotWidth).toBeLessThan(slot)
     }
   })
 })

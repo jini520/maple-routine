@@ -8,11 +8,12 @@
  * 여백 앞에서 사라지지 않는 것이 요점이다.
  *
  * 좌우에 패딩을 가진 상자 안에 넣지 말 것. 그러면 스크롤이 그 여백 안쪽에서 잘려 더 있다 가
- * 안 보인다.
+ * 안 보인다. 태블릿에서 스크롤 셸이 본문 좌우에 비우는 폭만은 레일이 스스로 넘어 화면 끝까지 간다.
  */
 import { ScrollView, View } from 'react-native'
 
 import { selectionFeedback } from '@maple-routine/core/native/haptics'
+import { isTabletLayout, useScreenLayout } from '../../../lib/screen-layout'
 import { CharacterPortrait } from '../CharacterPortrait/CharacterPortrait'
 import { PORTRAIT_RAIL } from '../CharacterPortrait/portrait-metrics'
 import type { PortraitRingProgress } from '../CharacterPortrait/PortraitRing'
@@ -41,8 +42,10 @@ export interface CharacterRailProps {
 }
 
 export function CharacterRail(props: CharacterRailProps): React.JSX.Element {
+  const layout = useScreenLayout()
+  const outsetPx = isTabletLayout(layout) ? layout.bodyInsetPx : 0
   return (
-    <View testID="character-rail">
+    <View testID="character-rail" style={outsetPx > 0 ? { marginHorizontal: -outsetPx } : undefined}>
       <ScrollView
         testID="character-rail-scroll"
         horizontal
@@ -50,7 +53,7 @@ export function CharacterRail(props: CharacterRailProps): React.JSX.Element {
         showsHorizontalScrollIndicator={false}
         // 간격은 칸이 아니라 레일이 준다. 값은 칸의 치수 표에서 온다. 숫자를 여기 적으면 표와
         // 레일이 서로 다른 값을 믿는다.
-        contentContainerStyle={{ paddingHorizontal: RAIL_EDGE_PADDING, gap: PORTRAIT_RAIL.gap }}
+        contentContainerStyle={{ paddingHorizontal: RAIL_EDGE_PADDING + outsetPx, gap: PORTRAIT_RAIL.gap }}
       >
         {props.entries.map((entry) => (
           <CharacterPortrait

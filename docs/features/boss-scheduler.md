@@ -43,6 +43,8 @@ core 소스(`packages/core/`)
 |---|---|
 | `app/boss-scheduler/BossScreen.tsx` | 보스 스케줄러 화면과 보스 카드(`BossCard`) |
 | `app/boss-scheduler/BossManageScreen.tsx` | 보스 관리 화면 |
+| `app/boss-scheduler/ManageCharacterList.tsx` | 태블릿 가로의 보스 관리 왼쪽 캐릭터 목록 |
+| `app/content-scheduler/SchedulerBoard.tsx` · `scheduler-board-layout.ts` | 태블릿의 캐릭터 판 · 카드 열 수와 판 머리의 위치. 컨텐츠 스케줄러와 같이 쓴다 |
 | `components/organisms/PartySizeModal/` | 파티 인원 · 난이도 · 분배 모달 |
 | `components/molecules/PartyShareSummary/` | 파티 요약 배지와 고치는 표시(보스 관리는 연필, 보스 수익은 `변경`) |
 | `components/molecules/DifficultyExpander/` | 난이도 고르개. 파티 모달 · 보스 관리 · 직접 완료 시트가 쓴다 |
@@ -226,6 +228,17 @@ core 소스(`packages/core/`)
 - 주간 12개를 고른 뒤의 나머지 주간 보스 행에는 스크림이 덮인다. 컨텐츠 관리의 잠긴 행과 같은 흐림이다.
 - 화면 아래에 `저장` 이 고정돼 있다. 저장하면 다시 누를 수 없는 상태로 돌아가고 화면에 남는다.
 - 확인 창은 바꾼 것이 있을 때 나가거나 레일에서 다른 캐릭터를 고르면 뜬다.
+
+### 태블릿
+
+보스 스케줄러 화면은 컨텐츠 스케줄러처럼 초상화 레일 없이 추적 캐릭터마다 판을 하나씩 세워 모두 보여 준다. 판 머리의 `관리` 는 두 모드
+모두 있고, 누르면 그 캐릭터를 고른 채 보스 관리가 열린다. 조회할 수 없는 캐릭터의 안내와 보스가 없다는 빈 상태, `필터 초기화` 는 그 캐릭터의
+판 안에 선다.
+
+보스 관리 화면은 보스 줄을 두 열로 놓는다. 가로에서는 레일 대신 왼쪽에 캐릭터 목록이 서고, `모든 보스 보기` 와 보스 줄은 오른쪽 판 하나에
+들어간다. 목록에서 다른 캐릭터를 골라도 바꾼 것이 있으면 확인 창이 뜬다. 기기를 돌려도 초안은 남는다.
+
+카드 열 수와 폭은 [[ADR-191]] 결정 1 의 표에 있다.
 
 ## 웹
 

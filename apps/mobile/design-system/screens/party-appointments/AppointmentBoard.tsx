@@ -1,6 +1,6 @@
 /**
  * 파티 스케줄 보드 보기의 브라우저 판. 요일 일곱 열(목 → 수)을 가로로 넘긴다. 앱의 가로 `ScrollView` 자리에 가로로 넘치는 상자를 두고,
- * 앱처럼 오늘 열이 왼쪽에 오고 앞 열이 조금 비치게 굴려 둔다. 다른 열로 넘긴 장면은 브라우저 판에만 있는 `initialDateKey` 로 그린다
+ * 앱처럼 오늘 열이 왼쪽에 오고 앞 열이 조금 비치게 굴려 둔다. 태블릿은 본문 좌우의 여백 밖 화면 끝까지 넘긴다. 다른 열로 넘긴 장면은 브라우저 판에만 있는 `initialDateKey` 로 그린다
  */
 import { useLayoutEffect, useRef } from 'react'
 
@@ -11,7 +11,8 @@ import type { PartyAppointmentOccurrence } from '@maple-routine/core/types/party
 import type { AppointmentBoardProps } from '../../../src/app/party-appointments/AppointmentBoard'
 import { boardLaneWidthOf, LANE_GAP, LEFT_PEEK, SIDE_PADDING } from '../../../src/app/party-appointments/board-metrics'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
-import { DESIGN_SCREEN_LAYOUT } from '../../device'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
+import { useDesignLayout } from '../../device'
 import { View } from '../../native'
 import { CalendarClockIcon } from '../../parts/atoms/Icon'
 import { Text } from '../../parts/atoms/Text'
@@ -109,7 +110,9 @@ function Lane(props: AppointmentBoardProps & { day: TimelineDay; width: number }
  * @example <AppointmentBoard {...props} initialScrollX={600} />
  */
 export function AppointmentBoard(props: AppointmentBoardProps & { initialScrollX?: number }): React.JSX.Element {
-  const laneWidth = boardLaneWidthOf(DESIGN_SCREEN_LAYOUT.contentWidthPx)
+  const layout = useDesignLayout()
+  const laneWidth = boardLaneWidthOf(layout.contentWidthPx)
+  const outsetPx = isTabletLayout(layout) ? layout.bodyInsetPx : 0
   const scroller = useRef<HTMLDivElement>(null)
   const todayIndex = props.days.findIndex((day) => day.dateKey === props.todayKey)
   const startX = props.initialScrollX ?? (todayIndex <= 0 ? 0 : todayIndex * (laneWidth + LANE_GAP) - LEFT_PEEK)
@@ -129,8 +132,8 @@ export function AppointmentBoard(props: AppointmentBoardProps & { initialScrollX
     )
   }
   return (
-    <div ref={scroller} data-testid="board-scroll" className="rn-view" style={{ overflowX: 'auto' }}>
-      <View className="flex-row items-start self-start" style={{ paddingHorizontal: SIDE_PADDING, gap: LANE_GAP }}>
+    <div ref={scroller} data-testid="board-scroll" className="rn-view" style={{ overflowX: 'auto', ...(outsetPx > 0 && { marginLeft: -outsetPx, marginRight: -outsetPx }) }}>
+      <View className="flex-row items-start self-start" style={{ paddingHorizontal: SIDE_PADDING + outsetPx, gap: LANE_GAP }}>
         {props.days.map((day) => (
           <Lane key={day.dateKey} {...props} day={day} width={laneWidth} />
         ))}

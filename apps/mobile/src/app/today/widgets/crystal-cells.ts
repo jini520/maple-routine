@@ -39,3 +39,16 @@ export function crystalCellRows(groups: readonly CrystalMapleIdView[]): CrystalC
   }
   return rows
 }
+
+/**
+ * 태블릿 세로의 줄. 메이플 ID 칸을 받은 차례대로 같은 폭으로 늘어놓는다.
+ *
+ * 한 줄에 셋까지다. 한도 줄이 둘인 칸이 하나라도 있으면 둘까지다. 셋이면 칸 폭이 240 안팎이라 링 둘 옆의 `N개 남음` 이 잘린다.
+ * @returns `columns` 는 한 줄의 칸 수. 마지막 줄이 모자라면 빈 칸으로 채워야 칸의 폭이 줄마다 같다
+ */
+export function crystalMidRows(groups: readonly CrystalMapleIdView[]): { columns: number; rows: CrystalCell[][] } {
+  const cells = groups.map((group) => ({ group, kind: kindOf(group) }))
+  const columns = Math.min(cells.length, cells.some((cell) => cell.kind === 'wide') ? 2 : 3)
+  const rows = Array.from({ length: Math.ceil(cells.length / columns) }, (_, row) => cells.slice(row * columns, (row + 1) * columns))
+  return { columns, rows }
+}

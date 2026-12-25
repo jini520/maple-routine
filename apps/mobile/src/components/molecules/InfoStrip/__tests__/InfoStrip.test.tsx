@@ -1,5 +1,6 @@
 // 화면 머리글 아래의 안내 띠. 결산 중 · 넥슨 점검 중 · 직접 완료 열림 셋이 같은 모양으로 서고, 다른 것은 색과 문구뿐이다.
 import { act, fireEvent, render } from '@testing-library/react-native'
+import { Dimensions, StyleSheet } from 'react-native'
 
 import { renderAtom } from '../../../__tests__/render-atom'
 import { ClockIcon } from '../../../atoms'
@@ -36,6 +37,22 @@ describe('모양', () => {
 
     expect(view.getByRole('button', { name: '결산이 무엇인지 보기' })).toBeTruthy()
     expect(view.getByRole('button', { name: '결산 안내 닫기' })).toBeTruthy()
+  })
+})
+
+describe('태블릿', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  // 스크롤 셸이 본문 양옆에 비우는 54 를 그대로 두면 바탕이 화면 끝에 닿지 않아 띠도 카드도 아닌 모양이 된다.
+  it('바탕은 화면 끝까지 깔고 글자는 본문의 왼쪽 선에 선다', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 1180, height: 820, scale: 2, fontScale: 1 })
+    const view = await 띠()
+
+    expect(StyleSheet.flatten(view.getByTestId('strip').props.style)).toMatchObject({
+      marginHorizontal: -54,
+      paddingLeft: 70,
+      paddingRight: 70,
+    })
   })
 })
 

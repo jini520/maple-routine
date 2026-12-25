@@ -12,7 +12,8 @@
 // 본다. 같은 컴포넌트를 두 곳에서 다시 검사하면 이 **머리와 CTA 만 갈린다** 로
 // 묶어 둔 것이 테스트에서 두 벌이 된다. 여기서 보는 것은 제목· CTA 게이트· 저장 배선· 대기 두 단·
 // **429 만 넘기는 배선** 다섯과 헤더 줄의 FAQ 입구다.
-import { act, fireEvent } from '@testing-library/react-native'
+import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 import { getCharacterPickerRoster } from '@maple-routine/core/features/schedule-sync/schedule-sync'
 import { fetchCharacterList } from '@maple-routine/core/nexon/character'
@@ -487,5 +488,24 @@ describe('CharacterSetupScreen: 키 재입력 진입점은 429 만 탄다', () =
     await renderStep()
 
     expect(mockNoticeApiKeyIssue).not.toHaveBeenCalled()
+  })
+})
+
+// 두 열의 계약은 설정의 캐릭터 관리 테스트가 본다. 여기서는 온보딩 화면에서도 두 열로 고르고 넘어갈 수 있는지를 본다.
+describe('CharacterSetupScreen: 태블릿', () => {
+  const 창 = (width: number, height: number): void => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+  }
+  afterEach(() => jest.restoreAllMocks())
+
+  it('오른쪽 열의 후보를 고르면 왼쪽 열에 서고 `계속하기` 가 그것을 저장한다', async () => {
+    창(820, 1180)
+    const { view } = await renderStep()
+
+    await press(within(view.getByTestId('character-manage-candidates-column')).getByText('낟낟'))
+    expect(within(view.getByTestId('character-manage-selected-column')).getByText('낟낟')).toBeTruthy()
+
+    await press(button(view, '계속하기'))
+    expect(mockCompleteCharacterSetup).toHaveBeenCalledWith(['a1'], expect.any(Function))
   })
 })

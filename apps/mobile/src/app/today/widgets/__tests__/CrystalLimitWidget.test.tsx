@@ -13,6 +13,7 @@ import { WEEKLY_CRYSTAL_SALE_LIMIT } from '@maple-routine/core/lib/boss/boss-mat
 
 import { renderAtom } from '../../../../components/__tests__/render-atom'
 import { CrystalLimitWidget } from '../CrystalLimitWidget'
+import { 태블릿_창, 폰_창으로 } from './tablet-window'
 import { 뷰모델, 빈_뷰모델, 메이플ID한도, 한도줄, 한도줄목록 } from './widget-fixture'
 import type { TodayViewModel } from '@maple-routine/core/features/today/view-model'
 import { flattenStyle } from '../../../../components/__tests__/render-atom'
@@ -210,5 +211,46 @@ describe('메이플 ID 가 둘 이상', () => {
 
     expect(반칸.queryByText('일반 월드')).toBeNull()
     expect(반칸.getByText(/개 남음/)).toHaveTextContent(`${WEEKLY_CRYSTAL_SALE_LIMIT - 45}개 남음`)
+  })
+})
+
+// 세로는 한 줄 위젯이라 칸을 옆으로 늘어놓고, 가로는 1/3 칸이라 폰의 넓힌 배치를 그대로 쓴다.
+describe('태블릿', () => {
+  afterEach(() => 폰_창으로())
+
+  const 줄마다_칸 = (view: Awaited<ReturnType<typeof 위젯>>): number[] =>
+    view.getAllByTestId('crystal-cell-row').map((row) => within(row).getAllByTestId(/^crystal-cell-(half|wide)-/).length)
+
+  const 메이플ID들 = (...한도_줄_수: number[]): TodayViewModel =>
+    뷰모델({ crystalLimits: 한도_줄_수.map((n, index) => 메이플ID한도(한도줄목록(n), `maple-${index}`)) })
+
+  it('세로는 메이플 ID 칸을 한 줄에 셋까지 두고, 한도 줄이 둘인 칸이 있으면 둘까지다', async () => {
+    await 태블릿_창('세로')
+
+    expect(줄마다_칸(await 위젯(메이플ID들(1, 1, 1)))).toEqual([3])
+    expect(줄마다_칸(await 위젯(메이플ID들(1, 1, 1, 1)))).toEqual([3, 1])
+    // 셋을 두면 칸이 240 안팎이라 링 둘 옆의 `N개 남음` 이 잘린다.
+    expect(줄마다_칸(await 위젯(메이플ID들(1, 2, 1)))).toEqual([2, 1])
+  })
+
+  it('가로는 한도 줄이 둘인 칸이 한 줄을 쓰고 나머지는 둘씩 선다', async () => {
+    await 태블릿_창('가로')
+
+    expect(줄마다_칸(await 위젯(메이플ID들(1, 2, 1)))).toEqual([1, 2])
+  })
+
+  // 폰의 2칸 타일은 좁아 첫 줄만 두고 `외 N` 으로 접는다.
+  it.each(['세로', '가로'] as const)('%s. 메이플 ID 가 하나여도 한도 줄을 접지 않고 모두 그린다', async (방향) => {
+    await 태블릿_창(방향)
+    const view = await 위젯(메이플ID들(2))
+
+    expect(view.getAllByTestId('crystal-ring')).toHaveLength(2)
+    expect(view.queryByTestId('crystal-rest')).toBeNull()
+  })
+
+  it('집계할 것이 없으면 폰과 같은 한 줄이다', async () => {
+    await 태블릿_창('세로')
+
+    expect((await 위젯(빈_뷰모델)).getByTestId('crystal-empty')).toBeTruthy()
   })
 })

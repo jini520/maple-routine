@@ -1,5 +1,5 @@
 import { act, fireEvent, within } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Dimensions, StyleSheet } from 'react-native'
 
 import { flattenStyle, renderOverlay, 기본테마 } from '../../../components/__tests__/render-atom'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
@@ -92,5 +92,29 @@ describe('BossSection', () => {
 
     expect(난이도별).toEqual({ width: 60, height: 66 })
     expect(자리('stats-boss-tile-lucid')).toEqual(난이도별)
+  })
+})
+
+describe('BossSection 태블릿', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('합계와 처치 횟수가 제목 줄의 세그먼트 옆에 선다. 폰은 제목 줄 아래다', async () => {
+    const phone = await renderOverlay(<BossSection days={days} range={range} />)
+    expect(within(phone.getByTestId('stats-bosses-head')).queryByTestId('stats-boss-headline')).toBeNull()
+
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 820, height: 1180, scale: 2, fontScale: 1 })
+    const tablet = await renderOverlay(<BossSection days={days} range={range} />)
+    const head = within(tablet.getByTestId('stats-bosses-head'))
+    expect(head.getByTestId('stats-boss-headline')).toHaveTextContent('처치 4회')
+    expect(head.getByLabelText('보스별')).toBeTruthy()
+    expect(tablet.getAllByTestId('stats-boss-headline')).toHaveLength(1)
+  })
+
+  it('결정석을 판 보스가 없으면 제목 줄에 합계를 두지 않는다', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 820, height: 1180, scale: 2, fontScale: 1 })
+    const view = await renderOverlay(<BossSection days={{}} range={range} />)
+
+    expect(view.queryByTestId('stats-boss-headline')).toBeNull()
+    expect(view.getByLabelText('보스별')).toBeTruthy()
   })
 })

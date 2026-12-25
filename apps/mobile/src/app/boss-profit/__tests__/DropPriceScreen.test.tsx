@@ -9,6 +9,7 @@
 //    읽히는지, 그 기록이 합계를 한 푼도 안 움직이는지.
 import type { ReactNode } from 'react'
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 // 시트 껍데기는 `BossDropSheet.test.tsx` 와 같은 이유로 세워 둔다.
 jest.mock('@gorhom/bottom-sheet', () => {
@@ -618,5 +619,27 @@ describe('기간 이동의 촉각', () => {
     })
 
     expect(tap).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('태블릿', () => {
+  it.each([
+    ['세로', 820, 1180],
+    ['가로', 1180, 820],
+  ])('%s: 기록 줄이 두 열이고 차례는 왼쪽에서 오른쪽이다', async (_name, width, height) => {
+    const size = jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+    mockStores({
+      price: {
+        groups: 그룹([0, 1, 2].map((index) => 항목({ id: `entry-${index}`, dropIndex: index, drop: 드롭({ ringLevel: index + 1 }) }))),
+      },
+    })
+    const { getAllByTestId } = await renderOverlay(<DropPriceScreen />)
+    size.mockRestore()
+
+    const rows = getAllByTestId('drop-price-entries-row')
+    expect(rows.map((row) => within(row).getAllByText(/레벨$/).map((name) => name.props.children.at(-1)))).toEqual([
+      [' 1레벨', ' 2레벨'],
+      [' 3레벨'],
+    ])
   })
 })

@@ -23,6 +23,7 @@ core 소스(`packages/core/`)
 | 파일 | 하는 일 |
 |---|---|
 | `app/trade-history/TradeHistoryScreen.tsx` | 머리 · 판매/구매 세그먼트 · 필터 카드(기간 · 캐릭터 · 검색) · 날짜 제목으로 묶은 목록 · 목록 줄 |
+| `app/trade-history/filter-column.ts` | 태블릿에서 필터가 목록 왼쪽에 서는 화면 폭과 필터의 폭 · 목록을 따라 내려오는 양 |
 | `app/trade-history/TradeDetailSheet.tsx` | 읽기 전용 상세 시트와 `거래로 이동` |
 | `components/molecules/SearchField/` | 아이템 검색 칸 |
 | `components/molecules/DateSelect/` | 기간 칸의 날짜 알약, 상세 시트의 화살표 없는 날짜 알약(`readOnly`) |
@@ -117,6 +118,11 @@ core 소스(`packages/core/`)
 | 상세 | 바닥 시트(`TradeDetailSheet`). 바닥에 `거래로 이동` |
 | 불러오는 중 | 목록에 돌아가는 표시와 `불러오고 있어요`. 새로 로그인한 기기는 처음 열 때 가계부 기록과 드롭 전부를 서버에서 받는다(`foundation/server-sync.md` 의 `받은 범위`) |
 | 받지 못함 | 경고 판 `거래 내역을 불러오지 못했습니다` 와 `다시 시도` |
+
+### 태블릿
+
+화면 폭 800 부터 필터 카드가 목록 왼쪽에 서고, 목록을 내려도 화면 위쪽에 머문다. 그보다 좁은 태블릿은 폰처럼 목록 위에 선다. 필터의 폭은
+[[ADR-191]] 결정 1 의 표에 있다. 기기를 돌려도 고른 필터와 치던 검색어가 남는다.
 
 ### 거래로 이동
 

@@ -49,6 +49,7 @@ import {
   Text,
 } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
+import { ColumnGrid } from '../../components/molecules/ColumnGrid/ColumnGrid'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { ErrorState } from '../../components/molecules/ErrorState/ErrorState'
 import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
@@ -59,6 +60,8 @@ import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
+import { SUMMARY_CLASS, SUMMARY_COUNTS_STYLE } from './drop-price-summary'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
@@ -188,6 +191,7 @@ export function DropPriceScreen(): React.JSX.Element {
   const { params } = useRoute<RouteProp<RootStackParamList, 'DropPrice'>>()
   const { status, periodKey: readPeriodKey, groups, load, savePrice, excludePrice } = useDropPriceStore()
   const gradeContext = useMvpGradeContext()
+  const tablet = isTabletLayout(useScreenLayout())
 
   // 화면이 한 번만 만든 지금. 두 번 부르면 기간 경계를 사이에 두고 갈릴 수 있다.
   const [now] = useState(() => new Date())
@@ -348,7 +352,7 @@ export function DropPriceScreen(): React.JSX.Element {
             />
           ) : (
             <>
-              <View testID="drop-price-summary" className="gap-2 rounded-[14px] bg-surface p-3">
+              <View testID="drop-price-summary" className={tablet ? SUMMARY_CLASS.tablet : SUMMARY_CLASS.phone}>
                 <Text className="text-11 font-bold text-text-muted">
                   {cycle === 'weekly' ? '이 주' : '이 달'} 아이템 수입
                 </Text>
@@ -366,7 +370,7 @@ export function DropPriceScreen(): React.JSX.Element {
                 </View>
                 {/* 입력은 가격을 **입력한** 것만 센다. 기록 안함은 값을 매기지 않기로 한 결정이고,
                     스킵은 아무것도 저장하지 않아 미입력에 머무른다. */}
-                <View className="flex-row gap-1.5">
+                <View className="flex-row gap-1.5" style={tablet ? SUMMARY_COUNTS_STYLE : undefined}>
                   <SummaryCount testID="drop-price-count-entered" label="입력" count={entered} tone="text-text" />
                   <SummaryCount testID="drop-price-count-unpriced" label="미입력" count={unpriced} tone="text-primary-ink" />
                   <SummaryCount testID="drop-price-count-excluded" label="기록 안함" count={excluded} tone="text-text-disabled" />
@@ -413,9 +417,11 @@ export function DropPriceScreen(): React.JSX.Element {
                     </Text>
                   </View>
                   <View className="gap-1.5 px-3 pb-3">
-                    {group.entries.map((entry) => (
-                      <EntryRow key={entry.id} entry={entry} onSelect={() => openPriceCard([entry], 0)} />
-                    ))}
+                    <ColumnGrid columns={tablet ? 2 : 1} testID="drop-price-entries">
+                      {group.entries.map((entry) => (
+                        <EntryRow key={entry.id} entry={entry} onSelect={() => openPriceCard([entry], 0)} />
+                      ))}
+                    </ColumnGrid>
                   </View>
                 </View>
               ))}

@@ -13,7 +13,7 @@ core 소스(`packages/core/`)
 | `features/stats/aggregate.ts` | 합계 · 추이 · 누적 · 캐릭터별 · 항목별 · 사냥 · 보스별 집계. 사냥 기록을 사냥 메소와 조각 · 코어 판매 대금으로 나누는 `huntSplitOf` |
 | `features/stats/periods.ts` | 고른 기간에서 추이 범위(8주 · 6개월)와 누적 범위를 만든다 |
 | `features/stats/character-bars.ts` | 카드의 보기(`순수익` · `수입` · `지출`)와 그 값(`statsValueOf`), 캐릭터별 카드의 막대 차례 · 0 축 · 길이 · 몫과 단상 셋(`characterBarsOf`) |
-| `features/stats/slices.ts` | 도넛 조각 고르기(`categorySlices`). 넷을 넘는 분류가 둘 이상이면 작은 것을 `그 외 n` 한 조각으로 묶고 묶인 분류를 상세로 든다. today 이번 주 수익 도넛(앱 · 웹)도 쓴다 |
+| `features/stats/slices.ts` | 도넛 조각 고르기(`categorySlices`). 넷을 넘는 분류가 둘 이상이면 작은 것을 `그 외 n` 한 조각으로 묶고 묶인 분류를 상세로 든다. today 이번 주 수입 도넛(앱 · 웹)도 쓴다 |
 | `features/stats/load.ts` | 캐릭터 그림 주소 · 누적 시작 날짜 · 조각 장부 |
 | `features/stats/fragment-query.ts` | 사냥 수입 카드의 보유 조각을 세는 조각 장부 쿼리 `useFragmentMoves`. 수입 · 지출 표의 판이 오르면 다시 읽는다 |
 | `features/cashbook/ledger-query.ts` | 날짜별 줄 쿼리 `ledgerDays(from, to)`. 기록 표의 판이 오르면 다시 읽는다([[ADR-142]] 결정 6) |
@@ -22,7 +22,7 @@ core 소스(`packages/core/`)
 | `lib/stats/category-donut.ts` | 수입 내역 · 지출 내역 도넛의 크기(설계 좌표 × 배율)와 조각 각도 · 안 글자 · 바깥 글자 · 이음선 자리 |
 | `lib/stats/chart-bubble.ts` | 추이 · 누적 말풍선이 막대 위 · 막대와 점 옆에 서는 자리와 꼬리 변. `lib/popover-anchor.ts` 의 `centerBubble` · `sideBubble` 위에 있다 |
 | `lib/stats/period-labels.ts` | 기간 이름(`10월 1주차` · `10월`)과 추이 축 글자 줄 |
-| `lib/stats/slice-steps.ts` | 도넛 조각의 명도 단계 · `그 외` 색 · 조각 안 글자색과 조각 수 상한. today 이번 주 수익 도넛도 쓴다 |
+| `lib/stats/slice-steps.ts` | 도넛 조각의 명도 단계 · `그 외` 색 · 조각 안 글자색과 조각 수 상한. today 이번 주 수입 도넛도 쓴다 |
 | `lib/today/semi-donut.ts` | 반원 조각의 각도 나누기(`semiDonutSpans`)와 조각 경로(`arcPath`) |
 | `lib/figure-crop.ts` | 단상 전신 그림의 크기 · 자리 |
 | `lib/cashbook/meso-compact.ts` | 금액 줄임(`formatMesoCompact`)과 부호 붙이기(`formatMesoSigned` · 값에서 부호를 정하는 `formatMesoNet`) |
@@ -37,6 +37,7 @@ core 소스(`packages/core/`)
 | `app/stats/TrendSection.tsx` · `CharacterSection.tsx` · `CategorySection.tsx` · `HuntSection.tsx` · `BossSection.tsx` · `CumulativeSection.tsx` | 카드 |
 | `components/organisms/BossRingPortrait/` | 보스별 수입 타일의 난이도 고리 초상. 파티 스케줄 캐릭터 칸과 같은 부품이다 |
 | `app/stats/StatsSkeleton.tsx` | 값을 읽는 동안의 스켈레톤 |
+| `app/stats/stats-layout.ts` | 폰 · 태블릿 세로 · 태블릿 가로의 카드 차례와 폭, 태블릿의 추이 그래프 높이와 도넛이 멈추는 높이. 화면과 스켈레톤이 같이 쓴다 |
 | `app/stats/reveal.ts` | 화면에 들어온 카드의 그래프를 자라게 하는 진행값 |
 | `theme/theme-vars.ts` 의 `resolveStatsSection` | 카드 바탕색 |
 | `navigation/bar-groups.ts` · `navigation/routes.ts` | 수익·지출 그룹의 세 번째 하위 탭(`Stats`, `/stats`) |
@@ -90,7 +91,7 @@ core 소스(`packages/core/`)
 ## 앱
 
 머리에서 주간 · 월간을 고르고, 그 아래 기간 줄에서 기간을 옮긴다. 카드는 순수익 · 추이 · 캐릭터별 · 수입 내역 · 지출 내역 · 사냥 수입 ·
-보스별 수입 · 누적 순수익 차례로 한 줄씩 쌓인다.
+보스별 수입 · 누적 순수익 차례로 한 줄씩 쌓인다. 태블릿은 한 줄에 여럿 놓는다(`### 태블릿`).
 
 - 넥슨이 결산 중이면 머리글 아래에 today 와 같은 안내 줄이 선다. 통계는 처치 날짜가 있는 기록만 세는데, 결산 중에는 날짜를 정하는 조회가
   막혀서 자정 뒤에 잡은 보스가 아직 반영되지 않는다. 그래서 둘째 줄에 `오늘 잡은 보스 수입은 결산이 끝난 뒤 반영됩니다.` 를 적는다.
@@ -101,6 +102,18 @@ core 소스(`packages/core/`)
   그룹 위에 `LedgerLoadingModal` 이 뜬다.
 - 새로 로그인한 기기는 통계를 처음 열 때 18개월 하한(기록 시작일이 있으면 그 시작 주)부터의 기록을 서버에서 받는다. 같은 모달이 서고 막대는 받은 줄로 찬다. 받지 못하면 카드 자리에
   `이 기간을 불러오지 못했습니다` 판과 `다시 시도` 가 선다(`foundation/server-sync.md` 의 `받은 범위`).
+
+### 태블릿
+
+카드의 차례와 한 줄에 서는 카드는 세로와 가로가 다르다. 차례와 치수는 [[ADR-191]] 결정 1 의 표에 있다.
+
+- 카드는 모두 `stats-content` 상자 하나에 서고, 카드의 폭이 줄을 나눈다. 줄마다 상자로 묶으면 화면을 돌릴 때 카드가 다른 상자로 옮겨
+  가며 다시 만들어져, 고른 막대와 `난이도별` · `보스별` 보기가 처음으로 돌아간다.
+- 같은 줄의 카드는 가장 높은 카드에 높이를 맞춘다.
+- 세로의 두 열은 한 칸이 315 이상일 때만이다(화면 폭 686 부터). 그보다 좁으면 카드마다 한 줄을 쓴다. 웹의 중간 폭과 같은 기준이다.
+- 수입 내역 · 지출 내역의 도넛은 카드 폭에 맞춰 커지다가 정한 높이에서 멈춘다.
+- 보스별 수입의 합계와 처치 횟수는 제목 줄의 세그먼트 왼쪽에 선다. 결정석을 판 보스가 없으면 두지 않는다.
+- 스켈레톤도 같은 차례와 폭으로 선다. 값이 들어올 때 카드의 자리가 바뀌지 않는다.
 
 ## 웹
 

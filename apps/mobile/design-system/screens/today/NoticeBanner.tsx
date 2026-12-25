@@ -6,6 +6,8 @@ import { useState } from 'react'
 import { formatNoticeDate } from '@maple-routine/core/features/notice/format'
 import type { Notice } from '@maple-routine/core/types/notice'
 
+import { fullWidthStripStyle } from '../../../src/lib/resolve-screen-layout'
+import { useDesignLayout } from '../../device'
 import { Pressable, View } from '../../native'
 import { Badge } from '../../parts/atoms/Badge'
 import { Button } from '../../parts/atoms/Button'
@@ -18,6 +20,7 @@ export function NoticeBanner(props: {
   notice?: Notice | null
 }): React.JSX.Element | null {
   const [expanded, setExpanded] = useState(false)
+  const layout = useDesignLayout()
   const notice = props.notice ?? null
 
   if (notice === null) return null
@@ -25,7 +28,7 @@ export function NoticeBanner(props: {
   const Chevron = expanded ? ChevronUpIcon : ChevronDownIcon
 
   return (
-    <View testID="today-notice-banner" className="bg-surface p-4">
+    <View testID="today-notice-banner" className="bg-surface p-4" style={fullWidthStripStyle(layout)}>
       <Pressable
         role="button"
         aria-label={notice.title}

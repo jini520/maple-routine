@@ -1,5 +1,6 @@
 // 주간 보스 수입 계산기 화면. 합계 · 난이도 펼침 · 결과 저장의 두 경우 · 카드 모양을 본다.
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 import { Card } from '../../../components/atoms'
 import { flattenStyle, renderAtom, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
@@ -247,5 +248,101 @@ describe('BossProfitCalculatorScreen', () => {
     await press(view.getByText('새 기록으로'))
 
     expect(await getBossProfitCalculatorRecords()).toHaveLength(2)
+  })
+})
+
+describe('BossProfitCalculatorScreen 태블릿', () => {
+  const 폰 = Dimensions.get('window')
+
+  // `Dimensions.set` 은 다음 테스트까지 남아 폰 크기로 되돌린다.
+  afterEach(async () => {
+    jest.restoreAllMocks()
+    await act(async () => {
+      Dimensions.set({ window: 폰 })
+    })
+  })
+
+  function 창(width: number, height: number): void {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+  }
+
+  /** 그려진 채로 화면을 돌린다. 훅은 알림을 받은 뒤 `Dimensions.get` 도 다시 읽는다 */
+  async function 돌리기(width: number, height: number): Promise<void> {
+    창(width, height)
+    await act(async () => {
+      Dimensions.set({ window: { ...폰, width, height } })
+    })
+  }
+
+  it.each([
+    ['세로', 820, 1180],
+    ['가로', 1180, 820],
+  ])('%s는 바닥 고정 영역이 없고, 결과 저장은 제목 줄에, 고른 캐릭터의 합계는 보스 카드 맨 위에 선다', async (_, width, height) => {
+    창(width, height)
+    const view = await renderOverlay(<BossProfitCalculatorScreen />)
+    await importSelected(view)
+
+    expect(view.queryByTestId('calculator-save-bar')).toBeNull()
+    const card = within(view.getByTestId('calculator-boss-card'))
+    expect(card.getByText('단풍전사 주간 수입')).toBeTruthy()
+    expect(card.getByTestId('calculator-character-total')).toBeTruthy()
+
+    const header = within(view.getByTestId('page-header'))
+    expect(header.getByLabelText('계산 기록')).toBeTruthy()
+    await press(header.getByText('결과 저장'))
+    expect(await getBossProfitCalculatorRecords()).toHaveLength(1)
+  })
+
+  it('캐릭터가 없으면 제목 줄에 결과 저장을 두지 않는다', async () => {
+    창(820, 1180)
+    mockedUseBossSchedule.mockReturnValue({ ...mockedUseBossSchedule(), characters: [], trackedOcids: [] })
+    const view = await renderOverlay(<BossProfitCalculatorScreen />)
+
+    expect(view.getByLabelText('계산 기록')).toBeTruthy()
+    expect(view.queryByText('결과 저장')).toBeNull()
+  })
+
+  it('보스는 한 줄에 둘이다', async () => {
+    창(820, 1180)
+    const view = await renderOverlay(<BossProfitCalculatorScreen />)
+    await importSelected(view)
+
+    const row = view.getByTestId('calculator-boss-grid-row')
+    expect(within(row).getByTestId('calculator-boss-lucid')).toBeTruthy()
+    expect(within(row).getByTestId('calculator-boss-kaling')).toBeTruthy()
+  })
+
+  it('세로는 초상화 레일로, 가로는 왼쪽 목록에서 캐릭터를 고른다. 화면을 돌려도 고른 캐릭터와 펼친 난이도가 남는다', async () => {
+    창(820, 1180)
+    const view = await renderOverlay(<BossProfitCalculatorScreen />)
+    expect(view.getAllByTestId('character-portrait')).toHaveLength(2)
+    expect(view.queryByTestId('calculator-character-ocid-2')).toBeNull()
+
+    await 돌리기(1180, 820)
+    expect(view.queryAllByTestId('character-portrait')).toHaveLength(0)
+    await press(view.getByTestId('calculator-character-ocid-2'))
+    expect(view.getByTestId('calculator-character-ocid-2').props.accessibilityState?.selected).toBe(true)
+    expect(view.getByText('도토리법사 주간 수입')).toBeTruthy()
+    await importSelected(view)
+    await press(view.getByLabelText('윌 난이도 하드, 눌러서 바꾸기'))
+
+    await 돌리기(820, 1180)
+    expect(view.getByText('도토리법사 주간 수입')).toBeTruthy()
+    expect(view.getByTestId('difficulty-expander-lane')).toBeTruthy()
+  })
+
+  it('가로의 캐릭터 목록은 캐릭터마다 이름과 그 캐릭터의 주간 수입을 적는다', async () => {
+    창(1180, 820)
+    const view = await renderOverlay(<BossProfitCalculatorScreen />)
+    await importSelected(view)
+    const now = new Date()
+    const 합 =
+      bossPayoutMeso({ bossKey: 'lucid', difficulty: 'hard', partySize: 1, shares: EVEN }, now, NORMAL_FEE) +
+      bossPayoutMeso({ bossKey: 'kaling', difficulty: 'normal', partySize: 3, shares: EVEN }, now, NORMAL_FEE)
+
+    const first = within(view.getByTestId('calculator-character-ocid-1'))
+    expect(first.getByText('단풍전사')).toBeTruthy()
+    expect(first.getByText(formatMesoUnits(합))).toBeTruthy()
+    expect(within(view.getByTestId('calculator-character-ocid-2')).getByText('0')).toBeTruthy()
   })
 })

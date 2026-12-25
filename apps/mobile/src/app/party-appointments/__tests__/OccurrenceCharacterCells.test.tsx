@@ -1,6 +1,6 @@
 // 회차 카드와 today 위젯의 캐릭터 칸. 머리(얼굴 · 월드 · 이름)와 보스 고리 한 줄이다.
 import { fireEvent, type RenderResult } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Dimensions, StyleSheet } from 'react-native'
 
 import { renderAtom } from '../../../components/__tests__/render-atom'
 import { __resetTextScaleForTest, setTextScale } from '@maple-routine/core/features/text-size/scale'
@@ -41,6 +41,10 @@ function 이름글자(view: RenderResult): string[] {
 beforeEach(() => {
   __resetNameWidthsForTest()
   __resetTextScaleForTest()
+})
+
+afterEach(() => {
+  jest.restoreAllMocks()
 })
 
 describe('OccurrenceCharacterCells', () => {
@@ -151,6 +155,8 @@ describe('OccurrenceCharacterCells', () => {
   // 배지 자리를 고리 폭에 묶으면 작은 칸의 `익스트림` 이 두 줄이 된다(사용자 지적). 넓힌 대신 옆 배지와 겹치지 않게 글자
   // 배수를 묶는다.
   it('난이도 배지 자리는 고리보다 넓고, 작은 칸의 배지 글자는 크게 단계까지만 커진다', async () => {
+    // 좁은 폰은 글자 배수의 상한이 크게 단계보다 낮다.
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 440, height: 956, scale: 3, fontScale: 1 })
     setTextScale(1.2)
     const view = await renderAtom(
       <OccurrenceCharacterCells
@@ -162,5 +168,48 @@ describe('OccurrenceCharacterCells', () => {
     const badgeSlot = StyleSheet.flatten(view.getByTestId('boss-ring-badge').props.style)
     expect([badgeSlot.left, badgeSlot.right]).toEqual([-BADGE_SPILL, -BADGE_SPILL])
     expect(StyleSheet.flatten(view.getByText('익스트림').props.style).fontSize).toBeCloseTo(9 * 1.1)
+  })
+})
+
+/** 창 크기. 그리기 전에 부른다 */
+function 창(width: number, height: number): void {
+  jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+}
+
+describe('OccurrenceCharacterCells: 태블릿', () => {
+  const 보스여럿 = (name: string, count: number): OccurrenceCharacter =>
+    캐릭터(name, {
+      bosses: ['limbo', 'jupiter', 'kaling', 'lotus', 'lucid'].slice(0, count).map((bossKey) => ({ bossKey, difficulty: 'hard', ocid: `ocid-${name}` })),
+    })
+  const 폭들 = (view: RenderResult): number[] =>
+    view.getAllByTestId('occurrence-character-slot').map((slot) => parseFloat(String(StyleSheet.flatten(slot.props.style).width)))
+
+  it.each([
+    [820, 1180, 3],
+    [1180, 820, 4],
+  ])('창 %i × %i 에서 한 줄에 %i칸이다', async (width, height, columns) => {
+    창(width, height)
+    const view = await renderAtom(<OccurrenceCharacterCells characters={['가', '나', '다', '라'].map((name) => 캐릭터(name))} />)
+    await 재기(view)
+
+    for (const slot of 폭들(view)) expect(Math.floor(100 / slot)).toBe(columns)
+  })
+
+  it('고리가 한 열에 들지 않는 칸은 두 열을 차지한다', async () => {
+    창(820, 1180)
+    const view = await renderAtom(<OccurrenceCharacterCells characters={[캐릭터('가'), 보스여럿('나', 5)]} />)
+    await 재기(view)
+
+    const [one, two] = 폭들(view)
+    expect(two).toBeCloseTo(one! * 2, 1)
+  })
+
+  // 보드 열은 폭이 292 그대로라 태블릿에서도 폰의 규칙이다.
+  it('작은 칸은 태블릿에서도 폰과 같다', async () => {
+    창(1180, 820)
+    const view = await renderAtom(<OccurrenceCharacterCells compact characters={[캐릭터('낟낟')]} />)
+    await 재기(view)
+
+    expect(StyleSheet.flatten(view.getByTestId('occurrence-character-slot').props.style).minWidth).toBe('50%')
   })
 })

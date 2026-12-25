@@ -15,7 +15,7 @@ core 소스(`packages/core/`)
 |---|---|
 | `features/cashbook/use-cashbook-period.ts` | 보는 기간과 고른 날. 주간 · 월간 축, 기간 이름 · 연도, 이동 한도, 화살표가 고른 날을 함께 옮기기, KST 자정에 오늘로 옮기기. 앱 화면과 웹 페이지가 같은 상태를 쓴다 |
 | `features/cashbook/use-month-days.ts` | 보는 달 ± 2 달을 달마다 `ledgerDays` 쿼리로 든다. 칸 금액(`amounts`)과 그날 줄(`recordsOn`)을 함께 낸다 |
-| `features/cashbook/day-rows.ts` | 하루 목록 줄의 겉모습(`dayRowFacts`: 제목 · 둘째 줄 · 금액 글자 · 수입인지 · 그림 · 펼침 · 메모), 펼친 강화 장비 칸의 아래 줄과 읽어 주는 이름(`enhancedItemFactsOf`), 웹의 수입 · 지출 두 열(`dayColumnsOf`). 앱과 웹이 같은 함수로 줄을 그린다 |
+| `features/cashbook/day-rows.ts` | 하루 목록 줄의 겉모습(`dayRowFacts`: 제목 · 둘째 줄 · 금액 글자 · 수입인지 · 그림 · 펼침 · 메모), 펼친 강화 장비 칸의 아래 줄과 읽어 주는 이름(`enhancedItemFactsOf`), 웹과 앱 태블릿의 수입 · 지출 두 열(`dayColumnsOf`). 앱과 웹이 같은 함수로 줄을 그린다 |
 | `lib/calendar.ts` | 월간 격자 · 리셋 주 · 열지도 단계 · 기간 합계(`periodTotals`) · 날짜 제목(`formatDayLabel`) |
 | `lib/cashbook/meso-compact.ts` | 칸 금액 줄임(`formatMesoCompact`) · 부호 붙이기(`formatMesoSigned`) |
 | `features/cashbook/range.ts` | 미리 읽는 창 · 데이터 공급자에 알리는 범위 · 조회 한도 · 기록 시작일이 정하는 하한과 고를 수 있는 날 |
@@ -63,8 +63,8 @@ core 소스(`packages/core/`)
 |---|---|
 | `app/cashbook/CashbookScreen.tsx` | 화면. 주간 · 월간 전환, 기간 이동, 기간 합계, 격자, 고른 날의 목록, 펼침, 시트 열기 |
 | `app/cashbook/EnhancementCorrectionSheet.tsx` | 펼친 강화 장비 칸의 보정 시트 |
-| `components/molecules/CalendarGrid/` | 받은 주 배열을 그린다. 판정은 하지 않는다 |
-| `components/molecules/PeriodStepper/` | 기간 이동 줄. 보스 수익 · 통계 · 파티 스케줄과 함께 쓴다 |
+| `components/molecules/CalendarGrid/` | 받은 주 배열을 그린다. 판정은 하지 않는다. 화면 크기 구간마다의 날짜 · 금액 위치와 글자는 `calendar-cell.ts` 에 있다 |
+| `components/molecules/PeriodStepper/` | 기간 이동 줄. 보스 수익 · 통계 · 파티 스케줄과 함께 쓴다. 태블릿에서 멈추는 폭 400 은 `stepper-width.ts` 에 있다 |
 | `app/cashbook/IncomeSheet.tsx` · `SpendSheet.tsx` · `CategoryPicker.tsx` · `sheet-fields.tsx` | 두 시트와 공용 부품 |
 | `app/cashbook/income/` · `app/cashbook/spend/` | 분류별 폼. 세 사냥 폼이 함께 쓰는 조각 · 코어 칸은 `income/hunt-loot-cells.tsx` 다 |
 | `app/cashbook/open-drop-price-card.ts` | 거래 내역의 `거래로 이동` 으로 온 보스 드롭 판매의 가격 입력 카드 |
@@ -209,7 +209,7 @@ MVP 할인 · 파괴 방지 추가 비용을 붙이지 않는다. 슈페리얼 �
 | 바닥 | 처음 여는 칸은 `저장` 이고 기댓값을 치기 전에는 회색이다. 보정한 칸을 다시 열면 기댓값에 보정한 금액이 서고 `수정` 과 빨간 `삭제` 다. `삭제` 는 보정을 지워 앱이 매긴 금액으로 되돌린다 |
 
 - 저장하면 합계 줄의 `corrected_cost_meso` 에 적는다. 그 장비의 지출은 보정한 금액 전부이고 MVP 할인을 붙이지 않는다. 사용자가 실제로 낸 금액이기 때문이다.
-- 가계부 · today 의 이번 주 수익 · 통계가 같은 줄을 읽어 같은 값을 본다. 0 으로 보정한 칸과 그 강화 줄은 0 이어도 선다. 숨기면 가계부에서 뺀 장비를 되돌릴 자리가 없다([[ADR-160]] 결정 2).
+- 가계부 · today 의 이번 주 수입 · 통계가 같은 줄을 읽어 같은 값을 본다. 0 으로 보정한 칸과 그 강화 줄은 0 이어도 선다. 숨기면 가계부에서 뺀 장비를 되돌릴 자리가 없다([[ADR-160]] 결정 2).
 - 넥슨에서 그날 강화를 다시 받아도 보정은 남는다. 다시 받은 합계에 없는 장비는 보정과 함께 지워진다. 보정은 강화 합계와 함께 서버로 올려 기기끼리 맞춘다([[ADR-160]] 결정 1).
 - 저장이 실패하면 `기록을 고치지 못했습니다` 토스트를 띄우고 시트(창)는 친 값을 든 채 남는다.
 
@@ -301,6 +301,14 @@ MVP 할인 · 파괴 방지 추가 비용을 붙이지 않는다. 슈페리얼 �
 | 결산 안내 줄 | 넥슨이 결산 중이면 머리 아래에 나온다. 둘째 줄이 `오늘 잡은 보스 수입은 결산이 끝난 뒤 반영됩니다.` 다([[ADR-058]]) |
 | 불러오는 모달 | 회차가 지난 날을 채우는 동안 수익·지출 그룹 위에 뜨는 `LedgerLoadingModal` 이다. 보스 수익 · 통계에서도 같은 모달이 선다 |
 | 달을 처음 열 때 | 새로 로그인한 기기는 그 달의 기록과 가계부 기록 전부를 서버에서 받는다(`foundation/server-sync.md` 의 `받은 범위`). 받는 동안 같은 불러오는 모달이 서고 막대는 받은 줄로 찬다. 받지 못하면 달력 자리에 경고 판 `이 기간을 불러오지 못했습니다` 와 `다시 시도` 가 선다. 받지 못한 동안은 ＋ 를 숨기고, 기록 시트는 가계부 기록을 다 받은 뒤에만 열린다. 전 기간의 조각 보유량을 모르는 채 적지 못하게 하려는 것이다 |
+
+### 태블릿
+
+차례와 동작은 폰과 같고, 달력 금액의 위치와 고른 날의 목록이 다르다. 치수는 [[ADR-191]] 결정 1 의 표에 있다.
+
+- 고른 날의 목록은 웹처럼 수입 · 지출 두 열이다. 열마다 맨 위 칸이 그 열의 합계이고, 줄은 폰 목록의 차례 그대로 자기 열에 선다.
+- 한쪽 기록만 있는 날에도 두 열이다. 기록이 없는 열은 합계 칸만 선다. 열을 접으면 날을 바꿀 때마다 줄의 폭이 달라지기 때문이다.
+- 두 열 모두 기록이 없는 날은 폰과 같은 빈 안내 하나다.
 
 ### 기록을 적는 길
 

@@ -15,6 +15,7 @@ import { useTextScale } from '../../theme/text-scale'
 import { unknownCharacterAsset } from '@maple-routine/core/lib/assets/asset-lookup'
 import { FIGURE_BOX, figureCropStyle } from '@maple-routine/core/lib/figure-crop'
 import { podiumAmountScale, podiumBlockPadding, podiumNameLines } from '@maple-routine/core/lib/stats/podium-name'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { useRevealProgress } from './reveal'
 import { StatsSection } from './StatsSection'
 
@@ -90,6 +91,7 @@ export const CharacterSection = memo(function CharacterSection(props: {
   const progress = useRevealProgress(props.revealed ?? true, `${props.replayKey ?? ''}|${tab}`)
   const net = tab === '순수익'
   const textScale = useTextScale()
+  const tablet = isTabletLayout(useScreenLayout())
 
   const { bars, total, zero, podium } = characterBarsOf(props.rows, tab)
   const nameLineCounts = podium.map((row) => podiumNameLines(row.name).length)
@@ -108,7 +110,7 @@ export const CharacterSection = memo(function CharacterSection(props: {
       testID="stats-characters"
       trailing={<Segment size="sm" options={STATS_VALUE_MODES} selected={tab} onSelect={setTab} />}
     >
-      <View className="flex-row items-end gap-2">
+      <View className={`flex-row items-end ${tablet ? 'gap-8' : 'gap-2'}`}>
         <View className="flex-1 gap-2">
           <View className="flex-row items-baseline gap-1.5">
             <Text className="text-11 text-text-muted">{tab}</Text>

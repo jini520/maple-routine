@@ -1,10 +1,13 @@
 // 레일의 계약. 칸 하나가 무엇을 그리는지는 `CharacterPortrait` 의 테스트가 든다.
 import { act, fireEvent } from '@testing-library/react-native'
+import { Dimensions, StyleSheet } from 'react-native'
 
 import { renderAtom } from '../../../__tests__/render-atom'
 import { PORTRAIT_RAIL } from '../../CharacterPortrait/portrait-metrics'
 import { __resetNativePortsForTest, setHapticsPort } from '@maple-routine/core/native/ports'
+import { resolveScreenLayout } from '../../../../lib/resolve-screen-layout'
 import { CharacterRail, type CharacterRailEntry } from '../CharacterRail'
+import { RAIL_EDGE_PADDING } from '../rail-edge'
 
 const onSelect = jest.fn()
 
@@ -121,5 +124,25 @@ describe('캐릭터를 고를 때의 촉각', () => {
     })
 
     expect(select).not.toHaveBeenCalled()
+  })
+})
+
+describe('CharacterRail: 태블릿', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  // 스크롤 셸이 본문 좌우에 비운 폭 안에서 잘리면 굴러 들어오는 칸이 화면 끝 앞에서 사라진다.
+  it('본문 여백 밖 화면 끝까지 굴러가고, 첫 칸은 본문의 왼쪽 끝에 선다', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 1180, height: 820, scale: 2, fontScale: 1 })
+    const { bodyInsetPx } = resolveScreenLayout({ windowWidthPx: 1180, windowHeightPx: 820, insetRightPx: 0, platform: 'ios' })
+
+    const view = await render([entry()])
+
+    expect(bodyInsetPx).toBeGreaterThan(0)
+    expect(StyleSheet.flatten(view.getByTestId('character-rail').props.style)?.marginHorizontal).toBe(-bodyInsetPx)
+    expect(StyleSheet.flatten(view.getByTestId('character-rail-scroll').props.contentContainerStyle)?.paddingHorizontal).toBe(
+      RAIL_EDGE_PADDING + bodyInsetPx,
+    )
   })
 })

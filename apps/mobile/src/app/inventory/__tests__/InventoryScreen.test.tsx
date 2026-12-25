@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 // 시트 껍데기는 가계부 시트 테스트와 같은 방식으로 세운다. 라이브러리를 목으로 갈아 끼우고 내용만 본다.
 jest.mock('@gorhom/bottom-sheet', () => {
@@ -324,5 +325,47 @@ describe('InventoryScreen', () => {
 
     expect(view.getByTestId('inventory-cell-0')).toBeTruthy()
     expect(view.queryByTestId('inventory-cell-1')).toBeNull()
+  })
+})
+
+describe('격자의 열 수', () => {
+  const 폰 = Dimensions.get('window')
+  const 창 = (width: number, height: number) => {
+    const size = { width, height, scale: 2, fontScale: 1 }
+    return act(async () => Dimensions.set({ window: size, screen: size }))
+  }
+  afterEach(() => act(async () => Dimensions.set({ window: 폰, screen: 폰 })))
+
+  const 칸크기 = (view: 화면) => flattenStyle(view.getByTestId('inventory-cell-0').props.style).width as number
+  /** 안쪽 여백 10 · 칸 사이 6 인 판에 한 줄로 드는 칸 수 */
+  const 열수 = (view: 화면, width: number) => Math.floor((width - 20 + 6 + 0.01) / (칸크기(view) + 6))
+  const 칸수 = (view: 화면) => view.getByTestId('inventory-grid').children.length
+
+  it.each([
+    ['폰은 다섯 칸', 390, 844, 358, 5],
+    ['접는 폰의 안쪽 화면은 칸이 64 이상인 가장 많은 열', 702, 930, 654, 9],
+    ['태블릿 세로는 열 칸', 820, 1180, 772, 10],
+    ['태블릿 가로는 열네 칸', 1180, 820, 1040, 14],
+  ])('%s이고, 마지막 줄까지 빈 칸으로 채운다', async (_name, width, height, bodyWidth, columns) => {
+    await 창(width, height)
+    const view = await renderOverlay(<InventoryScreen />)
+    await act(async () => {
+      fireEvent(view.getByTestId('inventory-grid'), 'layout', { nativeEvent: { layout: { width: bodyWidth, height: 400 } } })
+    })
+
+    expect(열수(view, bodyWidth)).toBe(columns)
+    expect(칸수(view) % columns).toBe(0)
+    if (columns > 5) expect(칸크기(view)).toBeGreaterThanOrEqual(64)
+  })
+
+  it('돌리면 칸의 자리가 바뀌므로 열린 메뉴가 닫힌다', async () => {
+    await 창(820, 1180)
+    const view = await 열기()
+    await 누르기(view, 'inventory-cell-0')
+    expect(view.getByTestId('inventory-cell-menu')).toBeTruthy()
+
+    await 창(1180, 820)
+
+    expect(view.queryByTestId('inventory-cell-menu')).toBeNull()
   })
 })

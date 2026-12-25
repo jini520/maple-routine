@@ -10,17 +10,21 @@ import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-p
 import type { BossProfitRow } from '@maple-routine/core/features/boss-profit/rows'
 
 import type {
+  AccordionBody as AppAccordionBody,
   MonthlyAccordionBody as AppMonthlyAccordionBody,
   WeeklyAccordionBody as AppWeeklyAccordionBody,
   WeeklySubtotalRow as AppWeeklySubtotalRow,
 } from '../../../src/app/boss-profit/AccordionBody'
 import { useBossProfitContext } from '../../../src/app/boss-profit/boss-profit-context'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
+import { useDesignLayout } from '../../device'
 import { Pressable, View } from '../../native'
 import { AnimatedNumber } from '../../parts/atoms/AnimatedNumber'
 import { Badge } from '../../parts/atoms/Badge'
 import { BanIcon, RefreshCwIcon } from '../../parts/atoms/Icon'
 import { Text } from '../../parts/atoms/Text'
+import { AccordionRows } from './AccordionRows'
 import { BossProfitBossRow } from './BossProfitBossRow'
 import { InsetCell } from './InsetCell'
 import { ItemRevenueTrigger } from './ItemRevenueTrigger'
@@ -63,10 +67,10 @@ export function WeeklyAccordionBody(props: Parameters<typeof AppWeeklyAccordionB
   return (
     <View testID="accordion-body" className={ACCORDION_BODY_CLASS}>
       {monthlyRows.length > 0 && <SectionBand label="월간" />}
-      {monthlyRows.map((row) => bossRow(row))}
+      {monthlyRows.length > 0 && <AccordionRows>{monthlyRows.map((row) => bossRow(row))}</AccordionRows>}
 
       <SectionBand label="주간" count={`${cleared} / ${WEEKLY_BOSS_CLEAR_LIMIT}`} />
-      {weeklyRows.map((row) => bossRow(row))}
+      {weeklyRows.length > 0 && <AccordionRows>{weeklyRows.map((row) => bossRow(row))}</AccordionRows>}
     </View>
   )
 }
@@ -74,9 +78,12 @@ export function WeeklyAccordionBody(props: Parameters<typeof AppWeeklyAccordionB
 export function WeeklySubtotalRow(props: Parameters<typeof AppWeeklySubtotalRow>[0]): React.JSX.Element {
   const { subtotal } = props
   const { now } = useBossProfitContext()
+  const tablet = isTabletLayout(useDesignLayout())
   const label = formatBossProfitPeriodLabel('weekly', subtotal.periodKey, now)
   const { cannotStateWeek, showsMeso, staticLabel, retry, inProgress, itemMeso } = weeklySubtotalFacts(subtotal, props.unavailable === true)
 
+  const name = <Text className="text-sm font-semibold text-text">{label.primary}</Text>
+  const progress = inProgress && <Badge variant="primary">진행 중</Badge>
   const amount = (
     <Text className={itemMeso > 0 ? 'text-sm font-bold text-primary-ink' : 'text-sm font-bold text-text'} style={TABULAR_NUMS}>
       <AnimatedNumber identity={`subtotal|${subtotal.ocid}|${subtotal.periodKey}`} value={subtotal.totalMeso} />
@@ -90,13 +97,20 @@ export function WeeklySubtotalRow(props: Parameters<typeof AppWeeklySubtotalRow>
       className={staticLabel !== undefined ? 'flex-row items-center gap-3 px-3 py-2.5 opacity-40' : 'flex-row items-center gap-3 px-3 py-2.5'}
     >
       <View className="flex-1">
-        <Text className="text-sm font-semibold text-text">{label.primary}</Text>
+        {tablet ? (
+          <View className="flex-row items-center gap-1.5">
+            {name}
+            {progress}
+          </View>
+        ) : (
+          name
+        )}
         <Text className="text-xs text-text-muted" style={TABULAR_NUMS}>
           {label.secondary}
         </Text>
       </View>
 
-      {inProgress && <Badge variant="primary">진행 중</Badge>}
+      {!tablet && progress}
 
       {cannotStateWeek && (
         <View testID="subtotal-issue" className="flex-row items-center gap-1">
@@ -135,24 +149,41 @@ export function MonthlyAccordionBody(props: Parameters<typeof AppMonthlyAccordio
       {monthlyRows.length > 0 && (
         <>
           <SectionBand label="월간 보스" />
-          {monthlyRows.map((row) => (
-            <MonthlyBossViewRow
-              key={rowKey(row)}
-              row={row}
-              drops={dropsByRowKey[dropRowKey(row.ocid, row.bossKey, row.difficulty, row.periodKey)] ?? []}
-            />
-          ))}
+          <AccordionRows>
+            {monthlyRows.map((row) => (
+              <MonthlyBossViewRow
+                key={rowKey(row)}
+                row={row}
+                drops={dropsByRowKey[dropRowKey(row.ocid, row.bossKey, row.difficulty, row.periodKey)] ?? []}
+              />
+            ))}
+          </AccordionRows>
         </>
       )}
 
       {props.weeklySubtotals.length > 0 && (
         <>
           <SectionBand label="주차별 합계" />
-          {props.weeklySubtotals.map((subtotal) => (
-            <WeeklySubtotalRow key={subtotal.periodKey} subtotal={subtotal} unavailable={props.unavailable} />
-          ))}
+          <AccordionRows>
+            {props.weeklySubtotals.map((subtotal) => (
+              <WeeklySubtotalRow key={subtotal.periodKey} subtotal={subtotal} unavailable={props.unavailable} />
+            ))}
+          </AccordionRows>
         </>
       )}
     </View>
+  )
+}
+
+export function AccordionBody(props: Parameters<typeof AppAccordionBody>[0]): React.JSX.Element {
+  const { tab } = useBossProfitContext()
+  return tab === 'weekly' ? (
+    <WeeklyAccordionBody rows={props.group.bossRows} />
+  ) : (
+    <MonthlyAccordionBody
+      bossRows={props.group.bossRows}
+      weeklySubtotals={props.group.weeklySubtotals}
+      unavailable={props.issue === 'unavailable'}
+    />
   )
 }

@@ -12,6 +12,8 @@ import { resolveScreenLayout, type ScreenLayout } from './resolve-screen-layout'
 
 export {
   SIDE_RAIL_EDGE_GAP_PX,
+  fullWidthStripStyle,
+  isTabletLayout,
   resolveScreenLayout,
   type ScreenLayout,
   type ScreenLayoutKind,

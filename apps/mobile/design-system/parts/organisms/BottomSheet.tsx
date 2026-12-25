@@ -11,8 +11,9 @@ import type { BottomSheet as AppBottomSheet } from '../../../src/components/orga
 import type { SheetActionButton as AppSheetActionButton } from '../../../src/components/organisms/BottomSheet/SheetActionButton'
 import { SHEET_RADIUS, SHEET_SIDE_GAP_PX, sheetShape } from '../../../src/components/organisms/BottomSheet/bottom-sheet-drag'
 import { FOOTER_INSET, SheetFooterInset } from '../../../src/components/organisms/BottomSheet/sheet-footer-inset'
-import { HANDLE_HEIGHT, SHEET_MAX_WIDTH } from '../../../src/components/organisms/BottomSheet/sheet-metrics'
+import { HANDLE_HEIGHT, sheetMaxWidthPx } from '../../../src/components/organisms/BottomSheet/sheet-metrics'
 import { buildSheetScopeVariables } from '../../../src/theme/theme-vars'
+import { useDesignLayout } from '../../device'
 import { Pressable, View } from '../../native'
 import { useThemeAppearance } from '../../theme'
 import { Text } from '../atoms/Text'
@@ -28,6 +29,7 @@ const SHAPE = sheetShape(null, 0)
  */
 export function BottomSheet(props: Parameters<typeof AppBottomSheet>[0]): React.JSX.Element {
   const { definition } = useThemeAppearance()
+  const layout = useDesignLayout()
   const sheetScope = buildSheetScopeVariables(definition)
   const sheetSurface = sheetScope['--color-bg']
   const { bottomGap, bottomRadius, bottomPadding, contentPadding, buttonGap } = SHAPE
@@ -41,7 +43,7 @@ export function BottomSheet(props: Parameters<typeof AppBottomSheet>[0]): React.
     right: SHEET_SIDE_GAP_PX,
     bottom: bottomGap,
     // 왼쪽 · 오른쪽을 둘 다 준 절대 배치에 최대 폭과 양쪽 자동 여백을 주면 넓은 상자에서 가운데에 선다
-    maxWidth: SHEET_MAX_WIDTH,
+    maxWidth: sheetMaxWidthPx(layout),
     marginLeft: 'auto',
     marginRight: 'auto',
     // 상단 안전영역이 없어 장면 상자 위 끝이 상한이다

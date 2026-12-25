@@ -57,8 +57,9 @@ core 소스(`packages/core/`)
 |---|---|
 | `app/boss-profit/BossProfitScreen.tsx` | 헤더 · 기간 줄 · 총 수익 요약 · 캐릭터 카드 목록 |
 | `app/boss-profit/boss-profit-context.ts` | 탭 · 기간 · 스토어 함수를 카드와 행에 넘기는 컨텍스트 |
-| `app/boss-profit/CharacterAccordion.tsx` | 캐릭터 카드. 펼침 · 진행 링 · 고가 드롭 강조 · 조회 불가 배지 |
+| `app/boss-profit/CharacterAccordion.tsx` | 캐릭터 카드. 펼침 · 진행 링 · 고가 드롭 강조 · 조회 불가 배지. 태블릿은 왼쪽 목록에서 고르는 카드이고, 고른 캐릭터의 카드(`CharacterDetailCard`)가 오른쪽에 선다 |
 | `app/boss-profit/AccordionBody.tsx` | 카드 본문. 주간은 월간 · 주간 라벨 줄과 보스 행, 월간은 열람 행과 주차 줄 |
+| `app/boss-profit/AccordionRows.tsx` · `character-list-width.ts` | 카드 본문의 줄 묶음(태블릿 가로는 두 열) · 태블릿 왼쪽 캐릭터 목록의 폭 |
 | `app/boss-profit/InsetCell.tsx` | 본문 행의 불투명 card-inset 칸. 고가 드롭 행은 칸 안에 카드보다 약한 오로라 금속빛을 깐다 |
 | `app/boss-profit/BossProfitBossRow.tsx` | 주간 탭의 보스 행. 파티 · 드롭 · 직접 완료 |
 | `app/boss-profit/MonthlyBossViewRow.tsx` | 월간 탭의 월간 보스 열람 행 |
@@ -208,6 +209,18 @@ hh:mm:ss 기준
 - `캐릭터 선택하러 가기` 는 설정 탭으로 가며 선택 창을 연다.
 - 드롭 히스토리 · 아이템 가격 입력처럼 위에 쌓이는 하위 페이지에서 돌아올 때는 보던 기간 그대로다. 가계부 · 통계 · 인벤토리로
   옮기면 떠난 것이라 주간 · 이번 주로 돌아온다([[ADR-041]] 결정 11).
+
+### 태블릿
+
+펼치는 카드 대신 왼쪽에 캐릭터 카드 목록, 오른쪽에 고른 캐릭터의 카드 하나를 놓는다. 폭과 보스 줄의 열 수는 [[ADR-191]] 결정 1 의 표에 있다.
+줄의 내용 · 문구 · 누르면 하는 일은 폰과 같다.
+
+- 처음에는 첫 카드의 캐릭터를 보인다. 탭이나 기간을 옮겨도 고른 캐릭터를 지키고, 그 캐릭터가 목록에 없으면 첫 카드로 돌아간다.
+- 금액을 말할 수 없는 카드는 고를 수 없다. 그런 카드뿐이면 오른쪽이 빈다.
+- 고른 카드는 `primary-tint` 바탕이다.
+- 총 수입 카드는 금액 오른쪽에 결정석 칸과 `자세히` 를 두어 한 줄이다. 금액이 길어 들지 않으면 아래 줄로 내려간다.
+- 화면 폭이 627 보다 좁으면 오른쪽 카드에 금액이 들지 않아 폰처럼 펼치는 카드를 쓴다.
+- 기기를 돌려도 고른 캐릭터와 열린 드롭 기록 시트가 남는다.
 
 ## 웹
 

@@ -3,6 +3,8 @@
  *
  * 꺾은선 색은 30일 흐름, 화살표 색은 그날 등락이라 두 색이 엇갈리는 날이 있다. 기기에 남긴 값도 없고 받지도 못했으면
  * `0.00` 둘과 가운데의 평평한 회색 선을 그린다. 위젯은 사라지지 않는다.
+ *
+ * 태블릿은 빠른 이동 옆의 카드다. 제목 줄 아래 왼쪽에 종가와 전일 대비, 오른쪽에 꺾은선을 둔다. 값과 색의 규칙은 폰과 같다.
  */
 import { View } from 'react-native'
 
@@ -10,6 +12,7 @@ import { Badge, Text } from '../../../components/atoms'
 import { SparkLine } from '../../../components/molecules/SparkLine/SparkLine'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { formatIndex, formatIndexArrow, toneOf, trendOf } from '@maple-routine/core/features/market/format'
+import { isTabletLayout, useScreenLayout } from '../../../lib/screen-layout'
 import { useThemeAppearance } from '../../../theme/context'
 import { TONE_TEXT, toneColor } from '../../utility/maspi/tone'
 import type { WidgetProps } from './types'
@@ -23,13 +26,49 @@ export function MaspiWidget({ data }: WidgetProps): React.JSX.Element {
   const values = maspi?.series.map((point) => point.value) ?? []
   const change = maspi?.change ?? null
   const drawn = values.length >= 2
+  const lineColor = toneColor(trendOf(values), definition)
+  const tablet = isTabletLayout(useScreenLayout())
+
+  if (tablet) {
+    return (
+      <View testID="widget-maspi" className="grow justify-center gap-2 p-3">
+        <View className="flex-row items-center gap-1">
+          <Text className="text-11 font-bold text-text-muted">MASPI</Text>
+          <Badge variant="primary" size="xs">
+            beta
+          </Badge>
+        </View>
+        <View className="flex-row items-center gap-4">
+          <View className="shrink-0">
+            <Text testID="widget-maspi-close" className="text-2xl font-bold text-text" style={TABULAR_NUMS}>
+              {formatIndex(maspi?.close ?? null)}
+            </Text>
+            <Text testID="widget-maspi-change" className={`text-xs font-semibold ${TONE_TEXT[toneOf(change)]}`} style={TABULAR_NUMS}>
+              {formatIndexArrow(change)}
+            </Text>
+          </View>
+          <View className="min-w-0 flex-1">
+            <SparkLine
+              values={values}
+              color={lineColor}
+              height={48}
+              strokeWidth={2}
+              inset={5}
+              fillOpacity={drawn ? 0.12 : undefined}
+              endDotRadius={3}
+            />
+          </View>
+        </View>
+      </View>
+    )
+  }
 
   return (
     <View testID="widget-maspi" className="justify-center overflow-hidden rounded-[14px]" style={{ height: HEIGHT }}>
       <View className="absolute inset-0">
         <SparkLine
           values={values}
-          color={toneColor(trendOf(values), definition)}
+          color={lineColor}
           height={HEIGHT}
           strokeWidth={1.5}
           inset={8}

@@ -6,8 +6,8 @@
  * 줄 글자를 세는 것은 앱과 같은 core 함수다
  */
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
-import { dayRowFacts, enhancedItemFactsOf } from '@maple-routine/core/features/cashbook/day-rows'
-import { mergeDayRows, mergedRowKeyOf, type MergedDayRow } from '@maple-routine/core/features/cashbook/merged-rows'
+import { dayColumnsOf, dayRowFacts, enhancedItemFactsOf } from '@maple-routine/core/features/cashbook/day-rows'
+import { mergeDayRows, mergedRowKeyOf, type DayRow, type MergedDayRow } from '@maple-routine/core/features/cashbook/merged-rows'
 import { startWeekFloorDateKey, startWeekFloorMonthKey, startWeekFloorWeekKey } from '@maple-routine/core/features/cashbook/range'
 import {
   dayTotalsOf,
@@ -47,7 +47,9 @@ import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import { FAB_SPACE_PX } from '../../../src/lib/fab-metrics'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
 import { useSceneNow } from '../../clock'
+import { useDesignLayout } from '../../device'
 import { imageUri } from '../../image'
 import { Pressable, View } from '../../native'
 import { Badge } from '../../parts/atoms/Badge'
@@ -280,6 +282,16 @@ export function DayTotal(props: { incomeMeso: number; expenseMeso: number }): Re
   )
 }
 
+/** 태블릿의 그날 목록 한 열. 그 열의 합계가 머리이고, 줄이 없는 날에도 머리는 남는다 */
+function DayColumn(props: { total: React.ReactNode; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <View className="min-w-0 flex-1 gap-1.5">
+      <View className="mb-1 flex-row rounded-[14px] bg-surface px-3.5 py-3">{props.total}</View>
+      {props.children}
+    </View>
+  )
+}
+
 /** 메모가 있는 기록의 제목 뒤 아이콘 */
 function MemoMark(): React.JSX.Element {
   return (
@@ -454,6 +466,14 @@ export function CashbookScreen(props: { readonly scene: CashbookScene; readonly 
   const periodSums = periodTotals(period.weeks, scene.amounts)
   const dayRecords = scene.dayRecords ?? []
   const selectedTotals = dayTotalsOf(dayRecords)
+  const tablet = isTabletLayout(useDesignLayout())
+  const dayColumns = dayColumnsOf(dayRecords)
+  const dayRow = (row: DayRow) =>
+    row.kind === 'merged' ? (
+      <MergedRecordRow key={mergedRowKeyOf(row)} row={row} expanded={scene.expandedRowKey === mergedRowKeyOf(row)} />
+    ) : (
+      <DayRecordRow key={rowKeyOf(row)} entry={row} expanded={scene.expandedRowKey === rowKeyOf(row)} />
+    )
 
   return (
     <View testID="screen-Cashbook" className="flex-1">
@@ -512,18 +532,19 @@ export function CashbookScreen(props: { readonly scene: CashbookScene; readonly 
                   <View testID="cashbook-empty">
                     <EmptyState icon={CalendarIcon} title="아직 기록이 없어요" description="아래 ＋ 를 눌러 수입·지출을 적어 보세요." />
                   </View>
+                ) : tablet ? (
+                  <View testID="cashbook-day-total" className="flex-row items-start gap-2.5">
+                    <DayColumn total={<DayTotalHalf label="수입" sign="+" amount={selectedTotals.incomeMeso} tone="rise" />}>
+                      {dayColumns.income.rows.map(dayRow)}
+                    </DayColumn>
+                    <DayColumn total={<DayTotalHalf label="지출" sign="−" amount={selectedTotals.expenseMeso} tone="fall" />}>
+                      {dayColumns.spend.rows.map(dayRow)}
+                    </DayColumn>
+                  </View>
                 ) : (
                   <View testID="cashbook-day-total" className="gap-1.5">
                     <DayTotal incomeMeso={selectedTotals.incomeMeso} expenseMeso={selectedTotals.expenseMeso} />
-                    <View className="gap-1.5">
-                      {mergeDayRows(dayRecords).map((row) =>
-                        row.kind === 'merged' ? (
-                          <MergedRecordRow key={mergedRowKeyOf(row)} row={row} expanded={scene.expandedRowKey === mergedRowKeyOf(row)} />
-                        ) : (
-                          <DayRecordRow key={rowKeyOf(row)} entry={row} expanded={scene.expandedRowKey === rowKeyOf(row)} />
-                        ),
-                      )}
-                    </View>
+                    <View className="gap-1.5">{mergeDayRows(dayRecords).map(dayRow)}</View>
                   </View>
                 )}
               </View>

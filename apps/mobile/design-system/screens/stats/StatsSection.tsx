@@ -1,11 +1,13 @@
 /**
- * 통계 화면 섹션의 브라우저 판. 페이지 좌우 여백 안에 선 테두리 없는 카드이고 섹션 사이는 페이지 바탕색 틈이다.
+ * 통계 화면 섹션의 브라우저 판. 페이지 좌우 여백 안에 선 테두리 없는 카드이고 섹션 사이는 페이지 바탕색 틈이다. 태블릿은 놓인 칸을 채운다.
  *
  * 섹션 안 그래프는 앱이 `onLayout` 으로 재는 폭 · 높이를 `useBoxSize` 로 잰다
  */
 import { useLayoutEffect, useState } from 'react'
 
 import type { StatsSection as AppStatsSection } from '../../../src/app/stats/StatsSection'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
+import { useDesignLayout } from '../../device'
 import { View } from '../../native'
 import { Text } from '../../parts/atoms/Text'
 
@@ -59,8 +61,9 @@ export function StatsSectionHead(props: Omit<StatsSectionProps, 'children'>): Re
 }
 
 export function StatsSection(props: StatsSectionProps): React.JSX.Element {
+  const grow = isTabletLayout(useDesignLayout()) ? ' grow' : ''
   return (
-    <View testID={props.testID} className="gap-3 rounded-[14px] bg-stats-section px-4 py-[18px]">
+    <View testID={props.testID} className={`gap-3 rounded-[14px] bg-stats-section px-4 py-[18px]${grow}`}>
       <StatsSectionHead title={props.title} aside={props.aside} trailing={props.trailing} testID={props.testID} />
       {props.children}
     </View>

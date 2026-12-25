@@ -41,7 +41,7 @@ import { FirstSyncLock } from '../screens/server-sync/FirstSyncLock'
 import { SignInPullLock, type SignInPullLockScene } from '../screens/server-sync/SignInPullLock'
 import { UpdatePromptModal } from '../screens/UpdatePromptModal'
 import { StackScreen } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 import { LEDGER_NOW, TODAY } from './ledger'
 
 function noop(): void {}
@@ -290,6 +290,17 @@ export const MODAL_ITEMS: readonly PartItem[] = LAYER_ITEMS
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
 const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
+
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...signIn('세로 로그인', {}), device: 'tablet-port' },
+  { ...scene('세로 캐릭터 설정', () => <CharacterSetupScreen scene={CHARACTER_SETUP} />), device: 'tablet-port' },
+  { ...scene('세로 MVP 등급 고르기', () => <MvpGradePickScreen scene={MVP_ONBOARDING} />), device: 'tablet-port' },
+  { ...scene('세로 기록 시작일', () => <DataStartDateScreen scene={DATA_START} />), device: 'tablet-port' },
+  { ...signIn('가로 로그인', {}), device: 'tablet-land' },
+  { ...scene('가로 캐릭터 설정', () => <CharacterSetupScreen scene={CHARACTER_SETUP} />), device: 'tablet-land' },
+  { ...scene('가로 MVP 등급 확인', () => <MvpGradeConfirmScreen scene={MVP_ONBOARDING} />), device: 'tablet-land' },
+]
 
 export const page: CanvasPage = {
   name: 'App/진입',
