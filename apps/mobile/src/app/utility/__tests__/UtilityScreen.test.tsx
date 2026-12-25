@@ -4,8 +4,9 @@
 // 루트 스택에 쌓이는 하위 페이지라는 것. 첫 도구가 정한 이 구조를 뒤에 오는 도구들이 물려받는다.
 
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
-import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
+import { flattenStyle, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { BOSS_PROFIT_CALCULATOR_TOOL_NAME, ITEM_SPLIT_TOOL_NAME, MASPI_TOOL_NAME } from '../tool-names'
 import { UtilityScreen } from '../UtilityScreen'
@@ -96,5 +97,54 @@ describe('UtilityScreen', () => {
       }
       expect(within(row).queryByText(lines[index])).toBeNull()
     })
+  })
+})
+
+describe('UtilityScreen 태블릿', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  function 창(width: number, height: number): void {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+  }
+
+  it('폰은 분류를 나누는 상자를 두지 않는다', async () => {
+    const view = await renderOverlay(<UtilityScreen />)
+
+    expect(view.queryAllByTestId(/^utility-tools-.*-row$/)).toHaveLength(0)
+  })
+
+  it('세로는 분류마다 한 줄에 카드 두 장이다. 한 장뿐인 데이터 분류도 반 폭에 선다', async () => {
+    창(820, 1180)
+    const view = await renderOverlay(<UtilityScreen />)
+
+    for (const [group, tools] of [
+      ['데이터', [MASPI_TOOL_NAME]],
+      ['계산기', [ITEM_SPLIT_TOOL_NAME, BOSS_PROFIT_CALCULATOR_TOOL_NAME]],
+    ] as const) {
+      const row = view.getByTestId(`utility-tools-${group}-row`)
+      expect(row.children).toHaveLength(2)
+      for (const tool of tools) expect(within(row).getByLabelText(tool)).toBeTruthy()
+    }
+  })
+
+  // 데이터 한 장과 계산기 두 장이 한 줄에 서고, 세 장의 폭이 같다.
+  it('본문이 1040 이면 두 분류가 나란히 서고 카드 셋의 폭이 같다', async () => {
+    창(1180, 820)
+    const view = await renderOverlay(<UtilityScreen />)
+
+    const 데이터 = flattenStyle(view.getByTestId('utility-group-데이터').props.style).width as number
+    const 계산기 = flattenStyle(view.getByTestId('utility-group-계산기').props.style).width as number
+    expect((계산기 - 10) / 2).toBeCloseTo(데이터)
+    expect(데이터 + 10 + 계산기).toBeCloseTo(1040)
+    expect(view.getByTestId('utility-tools-계산기-row').children).toHaveLength(2)
+  })
+
+  // 폭 1024 는 본문이 976 이라 카드 셋이 들면 설명이 그림에 닿는다.
+  it('넓은 폭이어도 본문이 1040 보다 좁으면 두 장이다', async () => {
+    창(1024, 768)
+    const view = await renderOverlay(<UtilityScreen />)
+
+    expect(flattenStyle(view.getByTestId('utility-group-데이터').props.style).width).toBeUndefined()
+    expect(view.getByTestId('utility-tools-데이터-row').children).toHaveLength(2)
   })
 })

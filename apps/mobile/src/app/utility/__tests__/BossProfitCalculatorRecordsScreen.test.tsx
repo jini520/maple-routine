@@ -1,5 +1,6 @@
 // 계산 기록. 기록을 열면 계산기로 돌아가고, 지우면 목록에서 빠진다. 기록 줄은 다른 화면의 카드와 같은 모양이다.
 import { act, fireEvent } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 import { Card } from '../../../components/atoms'
 import { flattenStyle, renderAtom, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
@@ -136,5 +137,21 @@ describe('BossProfitCalculatorRecordsScreen', () => {
       expect(row.borderRadius).toBe(card.borderRadius)
       expect(row.boxShadow).toBeUndefined()
     }
+  })
+})
+
+describe('BossProfitCalculatorRecordsScreen 태블릿', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it.each([
+    ['세로는 한 줄에 하나', 820, 1180, []],
+    ['가로는 한 줄에 둘', 1180, 820, [2, 2]],
+  ])('%s다', async (_, width, height, cells) => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+    useBossProfitCalculatorStore.setState({ records: [새것, 옛것, 둘이서] })
+    const view = await renderOverlay(<BossProfitCalculatorRecordsScreen />)
+
+    expect(view.getAllByTestId(/^calculator-record-(?!grid)/)).toHaveLength(3)
+    expect(view.queryAllByTestId('calculator-record-grid-row').map((row) => row.children.length)).toEqual(cells)
   })
 })

@@ -12,13 +12,15 @@ import type { ComponentProps } from 'react'
 import type { CategoryTotal } from '@maple-routine/core/features/stats/aggregate'
 import { categorySlices, type CategorySlice } from '@maple-routine/core/features/stats/slices'
 import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact'
-import { CATEGORY_DONUT_BASE, categoryDonutBox, categoryDonutLayout } from '@maple-routine/core/lib/stats/category-donut'
+import { CATEGORY_DONUT_BASE, categoryDonutBox, categoryDonutLayout, categoryDonutScaleForHeight } from '@maple-routine/core/lib/stats/category-donut'
 import { restSliceColor, SLICE_LABEL_INK, sliceColor } from '@maple-routine/core/lib/stats/slice-steps'
 import { arcPath } from '@maple-routine/core/lib/today/semi-donut'
 
 import type { CategorySection as AppCategorySection } from '../../../src/app/stats/CategorySection'
+import { donutMaxHeight } from '../../../src/app/stats/stats-layout'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import type { PopoverAnchorRect } from '../../../src/hooks/useAnchoredPopover'
+import { useDesignLayout } from '../../device'
 import { View, joinClass } from '../../native'
 import { Text } from '../../parts/atoms/Text'
 import { AnchoredPopover } from '../../parts/molecules/Popover'
@@ -95,6 +97,7 @@ export function CategorySection(
   },
 ): React.JSX.Element {
   const { definition } = useThemeAppearance()
+  const maxHeight = donutMaxHeight(useDesignLayout())
   const [chartRef, chart] = useBoxSize()
   const width = chart?.width ?? CATEGORY_DONUT_BASE.width
 
@@ -111,7 +114,9 @@ export function CategorySection(
   }
 
   const slices = categorySlices(props.items)
-  const box = categoryDonutBox(width / CATEGORY_DONUT_BASE.width)
+  const box = categoryDonutBox(
+    Math.min(width / CATEGORY_DONUT_BASE.width, maxHeight === undefined ? Infinity : categoryDonutScaleForHeight(maxHeight)),
+  )
   const { cx, cy, outer, inner, height } = box
   const { drawn, inside, outside } = categoryDonutLayout(slices, box)
 
@@ -195,7 +200,8 @@ export function CategorySection(
               key={`label-${part.slice.key}`}
               testID={`stats-category-label-${part.slice.key}`}
               className="absolute"
-              style={{ left: part.left, top: part.top }}
+              // 상자 오른쪽 끝에 가까우면 브라우저가 글자를 접어 태블릿에서는 폭을 글자에 맞춘다
+              style={{ left: part.left, top: part.top, width: maxHeight === undefined ? undefined : 'max-content' }}
             >
               {labelText(part.slice, false, definition.text)}
             </View>

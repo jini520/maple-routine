@@ -206,5 +206,19 @@ export const page: CanvasPage = {
         ],
       },
     ],
+    [
+      {
+        kind: 'screens',
+        id: 'stats-tablet',
+        title: '통계 · 태블릿',
+        themes: ALL_THEMES,
+        scenes: [
+          { ...statsScene('세로 주간 · 맨 위', WEEKLY), device: 'tablet-port' },
+          { ...statsScene('세로 주간 · 맨 아래', WEEKLY, 'bottom'), device: 'tablet-port' },
+          { ...statsScene('가로 주간 · 맨 위', WEEKLY), device: 'tablet-land' },
+          { ...statsScene('가로 주간 · 맨 아래', WEEKLY, 'bottom'), device: 'tablet-land' },
+        ],
+      },
+    ],
   ],
 }

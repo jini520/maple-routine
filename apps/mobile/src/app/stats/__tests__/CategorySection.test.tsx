@@ -1,4 +1,5 @@
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 import { findAllOfType, flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
@@ -144,5 +145,33 @@ describe('CategorySection 기간 바꾸기', () => {
     })
 
     expect(view.queryByTestId('stats-category-popover')).toBeNull()
+  })
+})
+
+// 카드 폭을 다 채우면 넓은 카드에서 반원이 화면 높이를 먹는다.
+describe('CategorySection 도넛 크기', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  async function 그림_높이(chartWidth: number): Promise<number> {
+    const view = await renderOverlay(<CategorySection title="지출 내역" side="expense" items={지출} />)
+    await act(async () => {
+      fireEvent(view.getByTestId('stats-category-chart'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: chartWidth, height: 0 } } })
+    })
+    return flattenStyle(view.getByTestId('stats-category-chart').props.style).height as number
+  }
+
+  it('폰은 카드 폭을 따라 커진다', async () => {
+    expect(await 그림_높이(600)).toBeGreaterThan(await 그림_높이(326))
+  })
+
+  it.each([
+    ['세로', 820, 1180, 190],
+    ['가로', 1180, 820, 143],
+  ])('%s는 카드 폭을 따라 커지다가 정한 높이에서 멈춘다', async (_, width, height, limit) => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+
+    expect(await 그림_높이(260)).toBeLessThan(limit)
+    expect(await 그림_높이(600)).toBeCloseTo(limit)
+    expect(await 그림_높이(700)).toBeCloseTo(limit)
   })
 })

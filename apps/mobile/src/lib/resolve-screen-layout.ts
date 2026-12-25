@@ -16,6 +16,12 @@ export const WIDE_MIN_WIDTH_PX = 1024
 /** 태블릿 본문의 폭 상한. 유틸리티 카드 세 장이 한 줄에 드는 가장 좁은 폭 */
 export const BODY_MAX_WIDTH_PX = 1040
 
+/**
+ * 도넛 · 그래프가 든 카드를 나란히 놓는 가장 좁은 칸. 이보다 좁으면 그래프의 글자가 서로 겹쳐서 한 줄에 하나씩 놓는다. 웹의 중간 폭과
+ * 같은 값
+ */
+export const CHART_COLUMN_MIN_WIDTH_PX = 315
+
 /** 태블릿 본문과 콘텐츠 끝 사이의 최소 폭 */
 const TABLET_BODY_GAP_PX = 24
 

@@ -3,6 +3,7 @@
  *
  * 난이도별은 파티 스케줄과 같은 난이도 고리를 초상에 두르고 아래에 난이도 배지를 걸친다. 보스별은 난이도를 합쳐 고리와
  * 배지가 없지만 같은 크기의 자리를 둔다. 자리를 줄이면 두 보기를 오갈 때마다 카드 높이가 바뀐다.
+ * 태블릿은 합계와 처치 횟수를 제목 줄의 세그먼트 옆에 둔다.
  */
 import { memo, useState } from 'react'
 import { ScrollView, View } from 'react-native'
@@ -15,6 +16,7 @@ import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { bossTotalsBetween, type DaysByDate, type StatsRange } from '@maple-routine/core/features/stats/aggregate'
 import { bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
 import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { StatsSection } from './StatsSection'
 
 const MODES = ['난이도별', '보스별'] as const
@@ -28,28 +30,43 @@ export const BossSection = memo(function BossSection(props: {
   range: StatsRange
 }): React.JSX.Element {
   const [mode, setMode] = useState<Mode>('난이도별')
+  const tablet = isTabletLayout(useScreenLayout())
   const rows = bossTotalsBetween(props.days, props.range, mode === '보스별' ? 'boss' : 'difficulty')
   const total = rows.reduce((sum, row) => sum + row.meso, 0)
   const count = rows.reduce((sum, row) => sum + row.count, 0)
+
+  const headline = (
+    <View className="flex-row items-baseline gap-1.5">
+      <Text className="text-lg font-bold text-rise-ink" style={TABULAR_NUMS}>
+        {formatMesoCompact(total)}
+      </Text>
+      <Text testID="stats-boss-headline" className="text-11 text-text-muted">
+        {`처치 ${count}회`}
+      </Text>
+    </View>
+  )
+  const segment = <Segment size="sm" options={MODES} selected={mode} onSelect={setMode} />
 
   return (
     <StatsSection
       title="보스별 수입"
       testID="stats-bosses"
-      trailing={<Segment size="sm" options={MODES} selected={mode} onSelect={setMode} />}
+      trailing={
+        tablet ? (
+          <View className="flex-row items-center gap-4">
+            {rows.length > 0 && headline}
+            {segment}
+          </View>
+        ) : (
+          segment
+        )
+      }
     >
       {rows.length === 0 ? (
         <Text className="py-6 text-center text-xs text-text-muted">이 기간에 결정석을 판 보스가 없어요</Text>
       ) : (
         <>
-          <View className="flex-row items-baseline gap-1.5">
-            <Text className="text-lg font-bold text-rise-ink" style={TABULAR_NUMS}>
-              {formatMesoCompact(total)}
-            </Text>
-            <Text testID="stats-boss-headline" className="text-11 text-text-muted">
-              {`처치 ${count}회`}
-            </Text>
-          </View>
+          {!tablet && headline}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
             {rows.map((row) => (
               <View
