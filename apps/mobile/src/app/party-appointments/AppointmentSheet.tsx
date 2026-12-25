@@ -475,7 +475,7 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
       ) : (
         editableBand()
       )}
-      <TutorialAnchor name="party-bosses">
+      <View>
         <AppointmentBossList
           bosses={draft.bosses}
           names={props.names}
@@ -486,7 +486,9 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
             setStep('bosses')
           }}
         />
-      </TutorialAnchor>
+        {/* 목록이 시트 폭을 다 써서, 그대로 가리키면 밝힌 곳이 시트 밖으로 나간다. */}
+        <TutorialAnchor name="party-bosses" pointerEvents="none" className="absolute inset-x-2.5 inset-y-0" />
+      </View>
       <AppointmentAlarmField
         alarmOn={draft.alarmOn}
         leadMinutes={draft.leadMinutes}
