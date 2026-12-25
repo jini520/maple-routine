@@ -36,7 +36,13 @@ import { APPEAR, BOB, FINGER_PRESS, GLIDE, GLOW, RIPPLE } from './tutorial-motio
 const HOLE_PAD = 5
 const HOLE_RADIUS = 14
 /** 밝힌 곳을 원이나 알약으로 그리는 버튼 */
-const ROUND_ANCHORS: ReadonlySet<TutorialAnchor> = new Set(['calculator-menu', 'party-add', 'party-repeat', 'party-time-button'])
+const ROUND_ANCHORS: ReadonlySet<TutorialAnchor> = new Set([
+  'boss-manage-save',
+  'calculator-menu',
+  'party-add',
+  'party-repeat',
+  'party-time-button',
+])
 /** 시트 바닥의 버튼 줄과 하단바가 가리는 높이. 가리킬 곳이 이보다 아래면 굴린다 */
 const COVERED_BOTTOM = 96
 
