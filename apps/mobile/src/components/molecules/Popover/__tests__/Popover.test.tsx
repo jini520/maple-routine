@@ -59,6 +59,19 @@ describe('AnchoredPopover', () => {
     await fireEvent(view.getByTestId(BOX), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width, height } } })
   }
 
+  // 돌리면 앵커가 다른 자리로 가서, 전에 잰 자리에 남은 상자가 엉뚱한 것을 가리킨다.
+  it('화면을 돌리면 닫힌다', async () => {
+    const { view, onClose } = await 그리기({ width: 200 })
+    await 재기(view, 200, 80)
+    expect(onClose).not.toHaveBeenCalled()
+
+    const window = Dimensions.get('window')
+    await act(async () => Dimensions.set({ window: { ...window, width: window.height, height: window.width } }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    await act(async () => Dimensions.set({ window }))
+  })
+
   it('앵커와 상자를 재기 전에는 안 보인다', async () => {
     const { view } = await 그리기({ anchor: null })
     await 재기(view, 248, 120)
