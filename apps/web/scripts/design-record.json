@@ -95,7 +95,7 @@
     "molecules/Segment": "a0511aa8382cdc10",
     "molecules/SettingsRow": "c18a1a37eb340783",
     "molecules/SideScroller": "f02dfe183fd35050",
-    "molecules/StatsSection": "d3a9c383335377ef",
+    "molecules/StatsSection": "90b61086c2e122be",
     "molecules/StepRow": "0dbdbc3f863c7434",
     "molecules/SubTabs": "f35e5cfa248b9eb0",
     "molecules/TextLink": "227b3212f362da89",
@@ -202,14 +202,15 @@
     "organisms/SignInPullWindow": "225aba0d581160a6",
     "organisms/SignInWindow": "51a219028aa6b6e2",
     "organisms/SpeedDial": "14552680506eadc8",
-    "organisms/StatsBossCard": "47b523ce808e901e",
-    "organisms/StatsCategoryCard": "a43dee4e859d9619",
-    "organisms/StatsCharacterCard": "fd6738f4035f832c",
-    "organisms/StatsCumulativeCard": "85013841eafeca1e",
+    "organisms/StatsBossCard": "3ab0d7d1b9253ee7",
+    "organisms/StatsCardGrid": "4de79edb8c6ac256",
+    "organisms/StatsCategoryCard": "e98ce8d1f4a3f78a",
+    "organisms/StatsCharacterCard": "c7be9131e4971ba3",
+    "organisms/StatsCumulativeCard": "d3b3dcfba3da958f",
     "organisms/StatsHuntCard": "aecb990205500a6d",
     "organisms/StatsNetCard": "16f95f1298b63355",
-    "organisms/StatsSkeleton": "5b134b6dcc906d67",
-    "organisms/StatsTrendCard": "9212cf79425a1cd6",
+    "organisms/StatsSkeleton": "cc9dd82e589b0f3b",
+    "organisms/StatsTrendCard": "774883284db54c4a",
     "organisms/SymbolForm": "f6aeaf192c140d03",
     "organisms/TaskWindows": "a70af6bc49cca83b",
     "organisms/ThemeModal": "710522a186b0219f",
@@ -243,14 +244,14 @@
     "templates/MoreBody": "9721f859883020ad",
     "templates/PageFrame": "061c832075aabe38",
     "templates/PartyScheduleBody": "a7d8e064003cc18a",
-    "templates/StatsBody": "86dc32e1618d76f8",
+    "templates/StatsBody": "c774a2dd2e518844",
     "templates/TodayBody": "021091f9549afec5",
     "templates/TradeHistoryBody": "a5c18422107524aa",
     "templates/UtilityHomeBody": "33925e11a53d2526"
   },
   "screens": {
     "Canvas": {
-      "hash": "5ca41d87ee62c97d"
+      "hash": "89b18e04708bc3ff"
     },
     "Web/비로그인": {
       "hash": "1dc70b722a0f4bf7"
@@ -280,7 +281,7 @@
       "hash": "c2c630f2979628bc"
     },
     "Web/통계": {
-      "hash": "90c3c803b05976fb"
+      "hash": "c69495bc2c8dcab4"
     },
     "Web/인벤토리": {
       "hash": "a6006233835ebc16"
@@ -295,7 +296,7 @@
       "hash": "6c4cc32ddb4136b7"
     },
     "Web/Modal": {
-      "hash": "f54494ac3c79668f"
+      "hash": "f96b4a308a5ce7b0"
     }
   }
 }

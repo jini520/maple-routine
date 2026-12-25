@@ -9,7 +9,7 @@ import { AppState, type AppStateStatus } from 'react-native'
 import type { UsageEvent } from '../../../types/usage-event'
 import { installAppStateFocus } from '../../query/app-focus'
 import { usageTracker } from '../record'
-import { useUsageLog } from '../useUsageLog'
+import { useUsageLog, type SiteSeenStore } from '../useUsageLog'
 
 jest.mock('../record', () => {
   const { createUsageTracker } = jest.requireActual('../tracker')
@@ -48,9 +48,26 @@ function startFocusSignal(initial: AppStateStatus): { change: (next: AppStateSta
   }
 }
 
-function Harness(): null {
-  useUsageLog()
+function Harness({ site }: { readonly site?: SiteSeenStore }): null {
+  useUsageLog(site)
   return null
+}
+
+/** 탭끼리 함께 보는 저장소의 가짜. 읽고 쓴 차례를 남긴다 */
+function fakeSite(seenAt: number | null): SiteSeenStore & { log: string[] } {
+  let stored = seenAt === null ? null : new Date(seenAt)
+  const log: string[] = []
+  return {
+    log,
+    read() {
+      log.push(`read ${stored?.toISOString() ?? null}`)
+      return stored
+    },
+    write(at) {
+      log.push(`write ${at.toISOString()}`)
+      stored = at
+    },
+  }
 }
 
 beforeEach(() => {
@@ -87,5 +104,31 @@ describe('useUsageLog', () => {
       new Date(T0).toISOString(),
       new Date(T0 + 10_000 + 3_600_000).toISOString(),
     ])
+  })
+
+  // 읽기 전에 적으면 늘 방금 본 것이 되어 방문이 안 붙는다. 가릴 때 적지 않으면 다른 탭이 그 뒤의 공백을 모른다.
+  it('사이트 시각을 주면 열 때와 다시 볼 때 읽은 뒤 지금으로 적고, 가릴 때 가린 시각으로 적는다', async () => {
+    const appState = startFocusSignal('active')
+    const site = fakeSite(T0 - 3_600_000)
+    await render(<Harness site={site} />)
+
+    jest.setSystemTime(T0 + 5_000)
+    await act(async () => {
+      appState.change('background')
+    })
+    jest.setSystemTime(T0 + 65_000)
+    await act(async () => {
+      appState.change('active')
+    })
+
+    const iso = (ms: number) => new Date(ms).toISOString()
+    expect(site.log).toEqual([
+      `read ${iso(T0 - 3_600_000)}`,
+      `write ${iso(T0)}`,
+      `write ${iso(T0 + 5_000)}`,
+      `read ${iso(T0 + 5_000)}`,
+      `write ${iso(T0 + 65_000)}`,
+    ])
+    expect(mockEvents.filter((event) => event.type === 'visit').map((event) => event.at)).toEqual([iso(T0)])
   })
 })

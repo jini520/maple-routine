@@ -4,9 +4,11 @@ import type { BossCycle } from '@maple-routine/core/types'
 import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import type { ReactNode } from 'react'
 
+import { useFrame } from '../../frame/use-frame'
 import { PeriodStepper, type StepperAction } from '../molecules/PeriodStepper'
 import { Segment } from '../molecules/Segment'
 import { PageTitleRow } from '../organisms/PageTitleRow'
+import { StatsCardGrid, type StatsCards } from '../organisms/StatsCardGrid'
 import { StatsSkeleton } from '../organisms/StatsSkeleton'
 
 const CYCLES: readonly BossCycle[] = ['weekly', 'monthly']
@@ -26,23 +28,11 @@ export interface StatsHeadView {
   }
 }
 
-/** 네 줄에 놓는 카드 여덟 */
-export interface StatsCards {
-  readonly net: ReactNode
-  readonly trend: ReactNode
-  readonly characters: ReactNode
-  readonly income: ReactNode
-  readonly bosses: ReactNode
-  readonly expense: ReactNode
-  readonly hunt: ReactNode
-  readonly cumulative: ReactNode
-}
-
 /**
- * 통계 본문. 앱 `StatsScreen` 이 한 줄씩 쌓는 카드를 넓은 폭에 맞게 네 줄로 놓는다. 1줄 순수익, 2줄 추이 | 캐릭터별, 3줄 수입 내역 |
- * 보스별 수입(두 칸), 4줄 지출 내역 | 사냥 수입 | 누적 순수익이다. 한 줄의 카드는 같은 높이로 늘어난다.
+ * 통계 본문. 제목 줄 아래에 앱 `StatsScreen` 과 같은 카드 여덟을 구간마다의 배치(`StatsCardGrid`)로 놓는다.
  *
- * 제목 줄은 가계부와 같은 모양이다. 제목 · 기간 스테퍼 · (빈자리) · 주간/월간 탭이다.
+ * 넓은 폭의 제목 줄은 가계부와 같은 모양이다. 제목 · 기간 스테퍼 · (빈자리) · 주간/월간 탭이다. 중간 · 좁은 폭은 기간 스테퍼를 아래 줄로
+ * 내린다. 중간 폭은 왼쪽, 좁은 폭은 가운데에 선다.
  *
  * @example <StatsBody faq={faq} caption={caption} head={head} cards={loading ? null : cards} />
  */
@@ -62,32 +52,21 @@ export function StatsBody({
   /** 기록을 받지 못했을 때 카드 대신 서는 안내(`FailedNotice`) */
   readonly failed?: ReactNode
 }) {
+  const wide = useFrame() === 'wide'
+  const stepper = <PeriodStepper size="sm" {...head.period} />
+
   return (
-    <div className="flex flex-col gap-4">
-      <PageTitleRow title="통계" faq={faq} caption={caption} lead={<PeriodStepper size="sm" {...head.period} />}>
+    <div className="flex flex-col gap-4 phone:gap-3 phone:px-4">
+      <PageTitleRow title="통계" faq={faq} caption={caption} lead={wide ? stepper : undefined}>
         <Segment label="통계 기간" size="md" options={CYCLES} selected={head.cycle} onSelect={head.onSelectCycle} labelOf={(cycle) => CYCLE_LABELS[cycle]} />
       </PageTitleRow>
+      {wide ? null : <div className="flex phone:justify-center">{stepper}</div>}
       {failed !== undefined ? (
         failed
       ) : cards === null ? (
         <StatsSkeleton />
       ) : (
-        <div className="flex flex-col gap-4">
-          {cards.net}
-          <div className="grid grid-cols-2 gap-4">
-            {cards.trend}
-            {cards.characters}
-          </div>
-          <div className="grid grid-cols-3 gap-4">
-            {cards.income}
-            <div className="col-span-2">{cards.bosses}</div>
-          </div>
-          <div className="grid grid-cols-3 gap-4">
-            {cards.expense}
-            {cards.hunt}
-            {cards.cumulative}
-          </div>
-        </div>
+        <StatsCardGrid cards={cards} />
       )}
     </div>
   )

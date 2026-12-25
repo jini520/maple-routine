@@ -45,10 +45,7 @@ async function run(deps: FlushDeps): Promise<void> {
     if (headers === null) return
     const events = await deps.take()
     if (events.length === 0) return
-    const platform = deps.platform()
-    // 서버의 사용 로그가 아직 웹 묶음을 받지 않는다. 보내면 400 이고, 꺼내지 않으면 브라우저 표에 계속 쌓인다.
-    if (platform === 'web') return
-    await deps.send(headers, { platform, appVersion: deps.appVersion(), events })
+    await deps.send(headers, { platform: deps.platform(), appVersion: deps.appVersion(), events })
   } catch {
     // 사용 로그라 다시 보내지 않는다.
   }
