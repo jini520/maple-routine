@@ -12,7 +12,9 @@ import type { HuntOwner } from '@maple-routine/core/features/inventory/hunt-owne
 import { useInventory } from '@maple-routine/core/features/inventory/query'
 import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
-import { useEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { createPortal } from 'react-dom'
 
 import { InventoryButton } from '../../components/atoms/InventoryButton'
 import { ErrorState } from '../../components/molecules/ErrorState'
@@ -20,6 +22,7 @@ import { LoadingState } from '../../components/molecules/LoadingState'
 import type { CashbookCharacter } from '../../components/organisms/CashbookFields'
 import { DropPriceEntryModal } from '../../components/organisms/DropPriceEntryModal'
 import { FaqModal } from '../../components/organisms/FaqModal'
+import type { InventoryBoardProps } from '../../components/organisms/InventoryBoard'
 import { InventoryCellMenu } from '../../components/organisms/InventoryCellMenu'
 import {
   HuntSaleModal,
@@ -28,10 +31,13 @@ import {
   InventoryEditModal,
   InventorySaleModal,
 } from '../../components/organisms/InventoryModals'
+import { InventoryPage } from '../../components/organisms/InventoryPage'
 import { InventoryWindow } from '../../components/organisms/InventoryWindow'
 import { placeInventoryWindow } from '../../features/inventory/window-place'
 import { useInventoryWindowStore } from '../../features/inventory/window-store'
+import { useFrame } from '../../frame/use-frame'
 import { useViewportSize } from '../../lib/use-viewport-size'
+import { usePhonePages } from '../../navigation/phone-pages'
 
 type DropCell = Extract<InventoryCell, { kind: 'drop' }>
 
@@ -60,8 +66,10 @@ async function withFailure(message: string, write: () => Promise<void>): Promise
 }
 
 /**
- * 인벤토리 창과 가방 단추의 배선. 로그인한 셸(`SessionLayer`)에 서서 페이지를 옮겨도 창이 그대로다. 오른쪽 아래에 떠 있는 가방 단추가
- * 창을 여닫는다.
+ * 인벤토리와 가방 단추의 배선. 로그인한 셸(`SessionLayer`)에 선다. 오른쪽 아래에 떠 있는 가방 단추가 인벤토리를 여닫는다.
+ *
+ * 중간 · 넓은 폭은 떠 있는 창이라 페이지를 옮겨도 그대로다. 좁은 폭은 보던 페이지의 본문 자리(`InventoryPageSlot`)에 서는 페이지다. 휴대폰의
+ * 뒤로 가기로 닫히고, 메뉴로 다른 페이지에 가면 닫는다.
  *
  * 셸이 이 층을 내리면(로그아웃) 창을 닫고 처음 자리로 돌린다. 다음에 로그인한 사람에게 앞 사람이 옮긴 자리 · 열린 창이 남지 않게 한다.
  *
@@ -69,13 +77,66 @@ async function withFailure(message: string, write: () => Promise<void>): Promise
  */
 export function InventoryHost() {
   const open = useInventoryWindowStore((state) => state.open)
+  const phone = useFrame() === 'phone'
+  const [opened, setOpened] = useState<Opened | null>(null)
   useEffect(() => () => useInventoryWindowStore.getState().reset(), [])
+
+  function close(): void {
+    setOpened(null)
+    useInventoryWindowStore.getState().close()
+  }
+  const { rememberScroll, forgetScroll } = usePhonePages(open ? 1 : 0, phone, (left) => (left === 0 ? close() : setOpened(null)), opened === null ? 0 : 1)
+  useClosesOnMenu(open && phone, close, forgetScroll)
+
   return (
     <>
-      <InventoryToggle />
-      {open ? <InventoryWindowHost /> : null}
+      <InventoryToggle
+        open={open}
+        page={open && phone}
+        onPress={() => {
+          if (open) {
+            close()
+            return
+          }
+          rememberScroll()
+          useInventoryWindowStore.getState().toggle()
+        }}
+      />
+      {open ? <OpenInventory opened={opened} setOpened={setOpened} page={phone} onClose={close} /> : null}
     </>
   )
+}
+
+/**
+ * 좁은 폭의 인벤토리 페이지를 메뉴로 닫는 훅. 다른 페이지로 옮기면 닫고, 보던 페이지의 메뉴를 다시 눌러도 닫는다. 보던 페이지의 메뉴는 주소가
+ * 그대로라 누른 링크를 본다.
+ *
+ * @param onLeave 다른 페이지로 옮겨 닫기 직전. 옮긴 페이지를 앞 페이지의 스크롤 위치로 굴리지 않게 한다
+ */
+function useClosesOnMenu(page: boolean, close: () => void, onLeave: () => void): void {
+  const pathname = usePathname()
+  const openedAt = useRef(pathname)
+
+  useLayoutEffect(() => {
+    if (!page) {
+      openedAt.current = pathname
+      return
+    }
+    if (openedAt.current === pathname) return
+    openedAt.current = pathname
+    onLeave()
+    close()
+  })
+
+  useEffect(() => {
+    if (!page) return
+    const onClick = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest('a') : null
+      if (link !== null && link.origin === window.location.origin && link.pathname === window.location.pathname) close()
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  })
 }
 
 /**
@@ -85,20 +146,33 @@ export function InventoryHost() {
  */
 const TOGGLE_PLACE = 'fixed right-[calc(1.75rem+var(--scrollbar-gap))] z-30 transition-[bottom] duration-150 motion-reduce:transition-none'
 
-/** 오른쪽 아래에 떠 있는 가방 단추. ＋ 가 서 있는 동안은 그 위 12 로 올라간다 */
-function InventoryToggle() {
-  const open = useInventoryWindowStore((state) => state.open)
-  const raised = useInventoryWindowStore((state) => state.raised)
-  const toggle = useInventoryWindowStore((state) => state.toggle)
+/** 오른쪽 아래에 떠 있는 가방 단추. ＋ 가 서 있는 동안은 그 위 12 로 올라간다. 좁은 폭의 페이지가 본문과 함께 ＋ 를 가린 동안은 제자리다 */
+function InventoryToggle({ open, page, onPress }: { readonly open: boolean; readonly page: boolean; readonly onPress: () => void }) {
+  const raised = useInventoryWindowStore((state) => state.raised) && !page
   return (
     <div data-inventory-toggle className={`${TOGGLE_PLACE} ${raised ? 'bottom-[92px]' : 'bottom-7'}`}>
-      <InventoryButton open={open} onPress={toggle} />
+      <InventoryButton open={open} onPress={onPress} />
     </div>
   )
 }
 
-/** 열린 창. 칸을 읽고, 칸 메뉴와 메뉴가 여는 창을 세운다 */
-function InventoryWindowHost() {
+/**
+ * 열린 인벤토리. 칸을 읽고, 칸 메뉴와 메뉴가 여는 창을 세운다. 폭이 바뀌면 창과 페이지가 서로 바뀌고, 고른 탭과 위에 연 창은 남는다.
+ *
+ * @param props.page 좁은 폭의 페이지로 서는가
+ */
+function OpenInventory({
+  opened,
+  setOpened,
+  page,
+  onClose,
+}: {
+  readonly opened: Opened | null
+  readonly setOpened: Dispatch<SetStateAction<Opened | null>>
+  readonly page: boolean
+  readonly onClose: () => void
+}) {
+  const pageSlot = useInventoryWindowStore((state) => state.pageSlot)
   const collapsed = useInventoryWindowStore((state) => state.collapsed)
   const moved = useInventoryWindowStore((state) => state.moved)
   const viewport = useViewportSize()
@@ -109,11 +183,11 @@ function InventoryWindowHost() {
   const [menu, setMenu] = useState<{ readonly cell: InventoryCell; readonly rect: DOMRect } | null>(null)
   /** 메뉴를 붙인 칸. 바깥 누르기를 가를 때 칸 자신은 바깥이 아니다 */
   const menuAnchor = useRef<HTMLElement | null>(null)
-  const [opened, setOpened] = useState<Opened | null>(null)
 
   const menuKey = menu === null ? null : inventoryCellKeyOf(menu.cell)
   const ownerOf = (cell: InventoryItemCell) => data?.owners[cell.item.id] ?? ''
-  const close = () => setOpened(null)
+  // 저장하는 동안 닫고 다른 창을 열었으면, 끝난 저장이 새 창을 닫지 않는다.
+  const close = () => setOpened((current) => (current === opened ? null : current))
 
   function pressCell(cell: InventoryCell, element: HTMLElement): void {
     // 열린 메뉴의 칸을 다시 누르면 닫는다.
@@ -142,41 +216,47 @@ function InventoryWindowHost() {
     else setOpened({ kind: 'delete', cell })
   }
 
+  const board: InventoryBoardProps = {
+    cells: cellsOfInventoryTab(data?.cells ?? [], tab),
+    faces: data?.faces ?? {},
+    tab,
+    onSelectTab: setTab,
+    menuCellKey: menuKey,
+    onPressCell: pressCell,
+    placeholder:
+      records.state === 'ready' ? undefined : records.state === 'loading' ? (
+        <LoadingState message="불러오고 있어요" />
+      ) : (
+        <ErrorState title="인벤토리를 불러오지 못했습니다" description="네트워크 상태를 확인해주세요" action={{ label: '다시 시도', onClick: records.retry }} />
+      ),
+  }
+  const onAdd = () => setOpened({ kind: 'add' })
+  const onFaq = faq === null ? undefined : () => setOpened({ kind: 'faq' })
+
   return (
     <>
-      <InventoryWindow
-        cells={cellsOfInventoryTab(data?.cells ?? [], tab)}
-        faces={data?.faces ?? {}}
-        tab={tab}
-        onSelectTab={setTab}
-        collapsed={collapsed}
-        onCollapse={(next) => {
-          setMenu(null)
-          useInventoryWindowStore.getState().setCollapsed(next)
-        }}
-        position={placeInventoryWindow(moved, collapsed, viewport)}
-        // 끄는 동안 화면 안에 가둔 자리를 둔다. 밖으로 나가면 머리를 잡을 수 없다.
-        onMove={(point) => {
-          setMenu(null)
-          useInventoryWindowStore.getState().moveTo(placeInventoryWindow(point, collapsed, viewport))
-        }}
-        menuCellKey={menuKey}
-        onPressCell={pressCell}
-        onAdd={() => setOpened({ kind: 'add' })}
-        onFaq={faq === null ? undefined : () => setOpened({ kind: 'faq' })}
-        onClose={useInventoryWindowStore.getState().close}
-        placeholder={
-          records.state === 'ready' ? undefined : records.state === 'loading' ? (
-            <LoadingState message="불러오고 있어요" />
-          ) : (
-            <ErrorState
-              title="인벤토리를 불러오지 못했습니다"
-              description="네트워크 상태를 확인해주세요"
-              action={{ label: '다시 시도', onClick: records.retry }}
-            />
-          )
-        }
-      />
+      {page ? (
+        // 페이지가 설 칸은 본문을 가리며 함께 생긴다.
+        pageSlot === null ? null : createPortal(<InventoryPage {...board} onAdd={onAdd} onFaq={onFaq} onBack={onClose} />, pageSlot)
+      ) : (
+        <InventoryWindow
+          {...board}
+          collapsed={collapsed}
+          onCollapse={(next) => {
+            setMenu(null)
+            useInventoryWindowStore.getState().setCollapsed(next)
+          }}
+          position={placeInventoryWindow(moved, collapsed, viewport)}
+          // 끄는 동안 화면 안에 가둔 자리를 둔다. 밖으로 나가면 머리를 잡을 수 없다.
+          onMove={(point) => {
+            setMenu(null)
+            useInventoryWindowStore.getState().moveTo(placeInventoryWindow(point, collapsed, viewport))
+          }}
+          onAdd={onAdd}
+          onFaq={onFaq}
+          onClose={onClose}
+        />
+      )}
 
       {menu === null ? null : (
         <InventoryCellMenu cell={menu.cell} anchor={menuAnchor} anchorRect={menu.rect} onChoose={(label) => choose(menu.cell, label)} onClose={() => setMenu(null)} />

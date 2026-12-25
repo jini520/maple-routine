@@ -373,7 +373,7 @@
 | `apps/web/tailwind.config.cjs` | `packages/tokens/typography.cjs` 의 글자 계단을 Tailwind 에 넘긴다. `globals.css` 가 `@config` 로 읽는다 |
 | `apps/web/src/theme/theme-boot.ts` | 첫 그림 전에 `<html data-theme>` 을 거는 스크립트(`THEME_BOOT_SCRIPT`)와 고른 테마의 저장 키 |
 | `apps/web/src/components/atoms/icons.tsx` | `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkGlyph`(동그라미 없는 물음표. 드롭 기록 창의 상자 표식). 좌표는 앱과 같은 `packages/tokens/icon-paths.ts` 다 |
-| `apps/web/src/components/atoms/InventoryButton.tsx` | 오른쪽 아래에 떠 있는 인벤토리 창 가방 단추 |
+| `apps/web/src/components/atoms/InventoryButton.tsx` | 오른쪽 아래에 떠 있는, 인벤토리를 여닫는 가방 단추 |
 | `apps/web/src/components/molecules/BrandLogo.tsx` | 단풍잎과 `메이플 루틴` 글자. 글자는 앱 스플래시와 같은 메이플스토리 서체를 그린 그림(`Wordmark`)이다. 상단 바는 큰 것(잎 28 · 글자 18), footer 와 메뉴 서랍은 잎 24 · 글자 16 을 쓴다. 좁은 폭의 머리도 잎 24 · 글자 16 이다 |
 | `apps/web/src/components/atoms/Wordmark.tsx` | `packages/tokens/splash-wordmark.ts` 의 글자 패스로 그린 `메이플 루틴`. 높이를 받고, 윤곽선 두께는 앱 스플래시와 같다. 로고와 로그인 창의 이름 묶음이 쓴다 |
 | `apps/web/src/components/molecules/SubTabs.tsx` | 상단 바 둘째 줄의 2차 메뉴(`SubTabs`). 좁은 폭에서는 그 대신 지금 페이지 한 줄로 접고 눌러 펴는 `SubTabsFold` 가 선다 |
@@ -414,6 +414,7 @@
 | `apps/web/src/components/atoms/HologramSheen.tsx` · `AuroraText.tsx` · `molecules/ValuableDropMark.tsx` | 고가 드롭의 홀로그램 빛 · 오로라 글자 · 고가 드롭 그림 묶음. 앱 부품과 같은 `packages/tokens/aurora.ts` 의 색이다. 빛은 두 띠가 CSS 로 5초마다 흐르고 움직임 줄이기를 켜면 멈춘다 |
 | `apps/web/src/components/atoms/SegmentedRing.tsx` · `molecules/CharacterPortrait.tsx` | 처치 한도만큼 쪼갠 칸 링과 그 링을 두른 얼굴 44. 앱 `SegmentedRing` 처럼 12시에서 반시계로 찬다. 주간 보스 수입 계산기의 캐릭터 카드는 처치 대신 고른 주간 보스 수를 채우고, 읽기 글도 `고른 주간 보스 n / 12` 다 |
 | `apps/web/src/components/atoms/IconBadge.tsx` | 안내 판의 아이콘 원. lucide 아이콘과 직접 그린 아이콘(`ProfitIcon`)을 같은 크기로 담는다 |
+| `apps/web/src/components/molecules/DatedModalHead.tsx` | 제목 옆에 날짜 버튼이 있는 창 머리. 가계부 폼 · 강화 비용 보정 · 거래 상세 · 인벤토리 판매 창이 쓴다. 좁은 폭에서 한 줄에 들지 않으면 날짜 버튼이 제목 아래 줄로 내려간다 |
 | `apps/web/src/components/atoms/ModalBackButton.tsx` | 창 머리의 뒤로. 바탕 원 없는 24 꺾쇠(`‹`, 24 × 28)이고 제목 바로 앞에 6 띄워 둔다. 로그인 경고 · 키 입력, 온보딩, 드롭 상자, 가계부 폼, 파티 스케줄 보스 추가 · 수정이 같은 부품을 쓴다([[ADR-335]] 결정 34) |
 | `apps/web/src/components/molecules/EmptyState.tsx` | 빈 목록의 `panel` 판. 아이콘 원 48 · 굵은 제목 · 설명을 세로 가운데에 둔다. 갈 곳이 사이트 안에 있으면 앱의 `action` 과 같은 `accent` 알약 링크(`text-xs font-semibold`)를 단다. 없는 주소 페이지가 쓴다. 목록이 빈 페이지는 만드는 단추가 같은 페이지 제목 줄에 있어 달지 않는다 |
 | `apps/web/src/components/molecules/LoadingState.tsx` | 불러오는 중의 `panel` 판. 앱 `LoadingState` 와 같이 링과 흐린 글이고, 크기 `inline`(링 24 · 글 12) · `page`(링 32 · 글 14 · 높이 132 부터) 둘이다 |

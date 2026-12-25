@@ -3,6 +3,7 @@
 import { loadSheetAccounts, type SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
 import { dayColumnsOf } from '@maple-routine/core/features/cashbook/day-rows'
 import { useLedgerDays } from '@maple-routine/core/features/cashbook/ledger-query'
+import { mergeDayRows } from '@maple-routine/core/features/cashbook/merged-rows'
 import { apiWindowRange, monthWindow } from '@maple-routine/core/features/cashbook/range'
 import { loadMesoRate } from '@maple-routine/core/features/cashbook/meso-rate'
 import { removeManualRecord, saveIncomeRecord, saveIncomeRecords, saveRecordEdit, saveSpendRecord } from '@maple-routine/core/features/cashbook/record-actions'
@@ -70,6 +71,8 @@ import { SpeedDial } from '../../components/organisms/SpeedDial'
 import { CashbookBody } from '../../components/templates/CashbookBody'
 import { clearTradeHandoff, peekTradeHandoff } from '../../features/cashbook/trade-handoff'
 import { useInventoryWindowStore } from '../../features/inventory/window-store'
+import { useFrame } from '../../frame/use-frame'
+import { useBackClosesWindow } from '../../navigation/phone-pages'
 import { LedgerLoading } from '../ledger-loading'
 import { useWebSession } from '../web-shell'
 
@@ -138,6 +141,8 @@ function CashbookContent() {
   const [recordWindow, setRecordWindow] = useState<RecordWindow | null>(() =>
     arrival?.kind === 'entry' && canOpenOnWeb(arrival.entry) ? { kind: 'edit', entry: arrival.entry } : null,
   )
+  // 받는 중이라 창이 아직 서지 않은 동안은 뒤로 가기가 페이지를 떠난다.
+  useBackClosesWindow(recordWindow !== null && canEnter, useFrame() === 'phone', () => setRecordWindow(null))
   const [priceDrop, setPriceDrop] = useState(() => (arrival?.kind === 'drop' ? arrival : null))
   /** 창의 캐릭터 고르개 · 메이플 ID 보기 · 메포 시세 기본값. 들어올 때 한 번 읽는다. 추적 목록이 창을 여는 사이에 바뀌지 않는다 */
   const [characters, setCharacters] = useState<readonly CashbookCharacter[]>([])
@@ -274,6 +279,7 @@ function CashbookContent() {
             <LedgerDayColumns
               label={formatDayLabel(selectedDateKey)}
               columns={dayColumnsOf(dayRecords)}
+              rows={mergeDayRows(dayRecords)}
               totals={dayTotalsOf(dayRecords)}
               expandedKey={expandedKey}
               emptyHint={EMPTY_HINT}
@@ -333,7 +339,8 @@ function CashbookContent() {
           onSaveMany={saveIncomeRecords}
           onSaveSpend={recordWindow.kind === 'edit' ? (draft: SpendDraft) => saveRecordEdit(recordWindow.entry, draft) : saveSpend}
           onDelete={recordWindow.kind === 'edit' ? () => removeManualRecord(recordWindow.entry) : undefined}
-          onClose={() => setRecordWindow(null)}
+          // 저장하는 동안 닫고 다른 창을 열었으면, 끝난 저장이 새 창을 닫지 않는다.
+          onClose={() => setRecordWindow((current) => (current === recordWindow ? null : current))}
         />
       )}
       {priceDrop === null ? null : <DropPriceEntryModal drop={priceDrop.drop} characterName={priceDrop.characterName} onClose={() => setPriceDrop(null)} />}

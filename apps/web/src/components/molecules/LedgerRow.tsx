@@ -27,36 +27,32 @@ const BOSSES_PER_ROW = 6
 const BOSS_SLOT_PX = 44
 const BOSS_SLOT_GAP_PX = 6
 const BOSS_PORTRAIT_PX = 40
+const BOSS_ROW_PX = BOSSES_PER_ROW * BOSS_SLOT_PX + (BOSSES_PER_ROW - 1) * BOSS_SLOT_GAP_PX
 
-function chunkBosses(bosses: readonly DefeatedBoss[]): DefeatedBoss[][] {
-  const rows: DefeatedBoss[][] = []
-  for (let index = 0; index < bosses.length; index += BOSSES_PER_ROW) rows.push(bosses.slice(index, index + BOSSES_PER_ROW))
-  return rows
-}
-
-/** 펼친 결정석 줄의 판. 그날 잡은 보스가 원형 초상과 난이도 배지로 선다. 마리당 금액은 줄 머리가 합계를 들어 적지 않는다 */
+/**
+ * 펼친 결정석 줄의 판. 그날 잡은 보스가 원형 초상과 난이도 배지로 선다. 한 줄에 여섯이고, 판이 그보다 좁으면 드는 만큼 선다. 마리당 금액은
+ * 줄 머리가 합계를 들어 적지 않는다
+ */
 function DefeatedBossTiles({ bosses }: { readonly bosses: readonly DefeatedBoss[] }) {
   return (
-    <div className="mx-2.5 mb-2.5 flex flex-col gap-2.5 rounded-[10px] bg-field pt-3 pb-2.5">
-      {chunkBosses(bosses).map((row) => (
-        <div key={`${row[0]?.bossKey}|${row[0]?.difficulty}`} className="flex justify-center" style={{ gap: BOSS_SLOT_GAP_PX }}>
-          {row.map((boss) => (
-            <div key={`${boss.bossKey}|${boss.difficulty}`} className="flex flex-col items-center gap-1" style={{ width: BOSS_SLOT_PX }}>
-              <span className="rounded-full shadow-[0_2px_3px_rgba(0,0,0,0.35)]">
-                <BossIcon bossKey={boss.bossKey} size={BOSS_PORTRAIT_PX} shape="circle" label={`${DIFFICULTY_NAME[boss.difficulty]} ${boss.bossName}`} />
-              </span>
-              {/* 배지 줄은 칸 사이까지 쓴다. 칸 폭에 가두면 `익스트림` 이 두 줄로 꺾인다 */}
-              <span className="flex justify-center" style={{ width: BOSS_SLOT_PX + BOSS_SLOT_GAP_PX, marginInline: -BOSS_SLOT_GAP_PX / 2 }}>
-                <DifficultyBadge difficulty={boss.difficulty} size="xs" />
-              </span>
-            </div>
-          ))}
-          {/* 덜 찬 줄을 빈 칸으로 채운다. 안 채우면 남은 칸이 가운데로 모여 앞줄과 격자가 안 맞는다 */}
-          {Array.from({ length: BOSSES_PER_ROW - row.length }, (_, index) => (
-            <span key={`empty-${index}`} aria-hidden="true" style={{ width: BOSS_SLOT_PX }} />
-          ))}
-        </div>
-      ))}
+    <div className="mx-2.5 mb-2.5 rounded-[10px] bg-field pt-3 pb-2.5">
+      {/* 열 수는 판 폭으로 정한다. 덜 찬 줄도 같은 열을 써서 앞줄과 격자가 맞는다 */}
+      <div
+        className="mx-auto grid justify-center gap-y-2.5"
+        style={{ maxWidth: BOSS_ROW_PX, columnGap: BOSS_SLOT_GAP_PX, gridTemplateColumns: `repeat(auto-fill, ${BOSS_SLOT_PX}px)` }}
+      >
+        {bosses.map((boss) => (
+          <div key={`${boss.bossKey}|${boss.difficulty}`} className="flex flex-col items-center gap-1">
+            <span className="rounded-full shadow-[0_2px_3px_rgba(0,0,0,0.35)]">
+              <BossIcon bossKey={boss.bossKey} size={BOSS_PORTRAIT_PX} shape="circle" label={`${DIFFICULTY_NAME[boss.difficulty]} ${boss.bossName}`} />
+            </span>
+            {/* 배지 줄은 칸 사이까지 쓴다. 칸 폭에 가두면 `익스트림` 이 두 줄로 꺾인다 */}
+            <span className="flex justify-center" style={{ width: BOSS_SLOT_PX + BOSS_SLOT_GAP_PX, marginInline: -BOSS_SLOT_GAP_PX / 2 }}>
+              <DifficultyBadge difficulty={boss.difficulty} size="xs" />
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

@@ -293,13 +293,14 @@ body {
 /*
  * 좁은 폭 페이지의 바닥 고정 영역(`BottomDock`)이 서 있는 동안. 문서 끝에 그 높이만큼 여백을 두어 footer 끝이 영역에 가리지 않게 하고, 떠
  * 있는 가방 단추를 영역 위 16 으로 올린다. 높이는 영역이 재서 폭 구간 상자(`<html data-frame>`)에 적는다. 화면 캔버스는 장면마다 그
- * 상자가 있어 다른 장면의 가방이 따라 오르지 않는다.
+ * 상자가 있어 다른 장면의 가방이 따라 오르지 않는다. 인벤토리 페이지가 본문을 가린 동안(`InventoryPageSlot`)은 영역도 보이지 않아 올리지
+ * 않는다.
  */
 body:has([data-bottom-dock]) {
   padding-bottom: var(--bottom-dock-height, 0px);
 }
 
-[data-frame]:has([data-bottom-dock]) [data-inventory-toggle] {
+[data-frame]:has([data-bottom-dock]:not([data-page-covered] *)) [data-inventory-toggle] {
   bottom: calc(var(--bottom-dock-height, 0px) + 16px);
 }
 

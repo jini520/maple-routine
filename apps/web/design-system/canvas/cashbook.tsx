@@ -6,6 +6,7 @@
  */
 import { historyFloorDateKey, startWeekFloorDateKey, startWeekFloorMonthKey, startWeekFloorWeekKey } from '@maple-routine/core/features/cashbook/range'
 import { dayColumnsOf, dayRowFacts } from '@maple-routine/core/features/cashbook/day-rows'
+import { mergeDayRows } from '@maple-routine/core/features/cashbook/merged-rows'
 import {
   dayTotalsOf,
   exchangeSpendViewOf,
@@ -189,6 +190,7 @@ export function CashbookPage({
           <LedgerDayColumns
             label={formatDayLabel(selected)}
             columns={dayColumnsOf(view.records)}
+            rows={mergeDayRows(view.records)}
             totals={dayTotalsOf(view.records)}
             expandedKey={view.expandedKey ?? null}
             emptyHint={EMPTY_HINT}
