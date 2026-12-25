@@ -49,6 +49,7 @@ import { PartySizeModal } from '../../parts/organisms/PartySizeModal'
 import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader'
 import { ScreenScroll } from '../../parts/templates/ScreenScroll'
 import { useThemeAppearance } from '../../theme'
+import { TutorialAnchor } from '../../tutorial-anchor'
 import { BossRow } from './boss-profit-calculator/BossRow'
 import { CalculatorBossPickerSheet } from './boss-profit-calculator/CalculatorBossPickerSheet'
 import { TotalCard } from './boss-profit-calculator/TotalCard'
@@ -175,17 +176,19 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
             <>
               <TotalCard characters={characterTotals} bossCount={bossCount} selectedOcid={selected.ocid} />
               <View className="pb-4 pt-3.5">
-                <CharacterRail
-                  entries={scene.characters.map((character) => ({
-                    ocid: character.ocid,
-                    characterName: character.name,
-                    level: character.level,
-                    imageUrl: character.imageUrl,
-                    rings: [],
-                  }))}
-                  selectedOcid={selected.ocid}
-                  onSelect={noop}
-                />
+                <TutorialAnchor name="calculator-characters">
+                  <CharacterRail
+                    entries={scene.characters.map((character) => ({
+                      ocid: character.ocid,
+                      characterName: character.name,
+                      level: character.level,
+                      imageUrl: character.imageUrl,
+                      rings: [],
+                    }))}
+                    selectedOcid={selected.ocid}
+                    onSelect={noop}
+                  />
+                </TutorialAnchor>
               </View>
 
               <Card testID="calculator-boss-card" className="mx-4 pb-1.5">
@@ -202,9 +205,11 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
                   <Pressable role="button" aria-label="보스 선택" onPress={noop} className="h-7 justify-center rounded-full bg-primary-tint px-[11px]">
                     <Text className="text-xs font-semibold text-primary-ink">보스 선택</Text>
                   </Pressable>
-                  <Pressable role="button" aria-label="더 보기" onPress={noop} className="h-7 w-7 items-center justify-center rounded-full bg-bg">
-                    <EllipsisIcon className="h-3.5 w-3.5 text-text-muted" strokeWidth={2.5} aria-hidden />
-                  </Pressable>
+                  <TutorialAnchor name="calculator-menu">
+                    <Pressable role="button" aria-label="더 보기" onPress={noop} className="h-7 w-7 items-center justify-center rounded-full bg-bg">
+                      <EllipsisIcon className="h-3.5 w-3.5 text-text-muted" strokeWidth={2.5} aria-hidden />
+                    </Pressable>
+                  </TutorialAnchor>
                 </View>
                 {selectedBosses.map((boss) => (
                   <BossRow
@@ -269,9 +274,11 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
           width={184}
           className="p-1.5"
         >
-          <Pressable role="menuitem" aria-label="스케줄러 데이터 가져오기" onPress={noop} className="h-10 justify-center rounded-[10px] px-3 active:bg-bg">
-            <Text className="text-xs font-semibold text-text">스케줄러 데이터 가져오기</Text>
-          </Pressable>
+          <TutorialAnchor name="calculator-import">
+            <Pressable role="menuitem" aria-label="스케줄러 데이터 가져오기" onPress={noop} className="h-10 justify-center rounded-[10px] px-3 active:bg-bg">
+              <Text className="text-xs font-semibold text-text">스케줄러 데이터 가져오기</Text>
+            </Pressable>
+          </TutorialAnchor>
           {/* 지울 보스가 없으면 초기화를 두지 않는다 */}
           {selectedBosses.length > 0 && (
             <Pressable role="menuitem" aria-label="초기화" onPress={noop} className="h-10 justify-center rounded-[10px] px-3 active:bg-bg">

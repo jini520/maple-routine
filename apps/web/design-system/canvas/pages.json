@@ -28,6 +28,11 @@
     "Web/더보기": { "file": "settings", "owns": ["settings/", "resumable-task/", "data-start-date/"] },
     "Web/유틸리티": { "file": "utility", "owns": ["utility/"] },
     "Web/없는 주소": { "file": "not-found", "owns": ["not-found.tsx"] },
+    "Web/튜토리얼": {
+      "file": "tutorial",
+      "owns": ["tutorial/"],
+      "draws": ["Web/파티 스케줄", "Web/보스 스케줄러", "Web/보스 수입", "Web/가계부", "Web/유틸리티"]
+    },
     "Web/Modal": {
       "file": "modal",
       "owns": [],

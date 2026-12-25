@@ -37,6 +37,7 @@ import { FaqButton } from '../../parts/organisms/FaqSheet'
 import { NoticeModal } from '../../parts/organisms/NoticeModal'
 import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader'
 import { ScreenScroll } from '../../parts/templates/ScreenScroll'
+import { TutorialAnchor } from '../../tutorial-anchor'
 import { SettingsActionBar } from '../settings/SettingsActionBar'
 import { orderedBossCharacters, selectedBossCharacter, type BossSchedulerScene } from './BossScreen'
 
@@ -70,7 +71,11 @@ export function BossManageRow(props: {
 
         <View pointerEvents="box-none" className="h-full flex-row items-center justify-between gap-2 px-[14px]">
           <View pointerEvents="box-none" className="min-w-0 flex-1 flex-row items-center gap-2">
-            {difficulty !== null && <DifficultyExpander label={entry.name} difficulties={props.difficulties} value={difficulty} onChange={noop} />}
+            {difficulty !== null && (
+              <TutorialAnchor name="boss-manage-difficulty" pointerEvents="box-none">
+                <DifficultyExpander label={entry.name} difficulties={props.difficulties} value={difficulty} onChange={noop} />
+              </TutorialAnchor>
+            )}
             <View pointerEvents="none" className="min-w-0 shrink">
               <Text numberOfLines={1} className="text-sm font-semibold text-text" style={ILLUSTRATION_TEXT_SHADOW_STYLE}>
                 {entry.name}
@@ -79,19 +84,21 @@ export function BossManageRow(props: {
           </View>
           <View pointerEvents="box-none" className="shrink-0 flex-row items-center gap-2">
             {difficulty !== null && (
-              <PartyShareSummary
-                label={entry.name}
-                partySize={party.partySize}
-                crystal={{
-                  myShare: party.shares.crystalMyShare,
-                  sharesTotal: party.shares.crystalSharesTotal,
-                  splitFeePercent: party.shares.splitFeePercent,
-                  excluded: party.shares.crystalExcluded === true,
-                }}
-                side="end"
-                editMark="pencil"
-                onPress={noop}
-              />
+              <TutorialAnchor name="boss-manage-party">
+                <PartyShareSummary
+                  label={entry.name}
+                  partySize={party.partySize}
+                  crystal={{
+                    myShare: party.shares.crystalMyShare,
+                    sharesTotal: party.shares.crystalSharesTotal,
+                    splitFeePercent: party.shares.splitFeePercent,
+                    excluded: party.shares.crystalExcluded === true,
+                  }}
+                  side="end"
+                  editMark="pencil"
+                  onPress={noop}
+                />
+              </TutorialAnchor>
             )}
             {mode === 'manual' && (
               <View aria-hidden pointerEvents="none">
@@ -267,9 +274,11 @@ export function BossManageScreen(props: {
 
       {/* 초안이 없는 장면이라 `저장` 은 꺼진 모양이다. 앱도 꺼진 버튼을 흐려 그린다 */}
       <SettingsActionBar testID="boss-manage-action-bar" onHeight={setActionBarHeightPx}>
-        <Button testID="boss-manage-save" variant="primary" onPress={noop} disabled className="w-full items-center opacity-50">
-          저장
-        </Button>
+        <TutorialAnchor name="boss-manage-save">
+          <Button testID="boss-manage-save" variant="primary" onPress={noop} disabled className="w-full items-center opacity-50">
+            저장
+          </Button>
+        </TutorialAnchor>
       </SettingsActionBar>
     </View>
   )

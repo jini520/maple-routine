@@ -208,6 +208,9 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('CashbookScreen · FaqSheet', 749, () => <FaqOf />),
 ]
 
+/** `App/튜토리얼` 이 단계를 얹는 장면 */
+export const TUTORIAL_SCENES = { hunt: cashbookScene('사냥 기록', WEEKLY, 'top', newHuntSheet('간편 입력')) } as const
+
 /** 탭 화면의 기본 장면을 그리는 테마. 앱의 테마 전부다 */
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */

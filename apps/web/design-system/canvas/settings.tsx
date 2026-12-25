@@ -197,6 +197,7 @@ function MorePage({ theme, children }: { readonly theme: WebTheme; readonly chil
         onOpenList={noop}
         onOpenReleaseNotes={noop}
         onOpenContact={noop}
+        onReplayTutorials={noop}
       />
       {children}
     </WebPage>
@@ -590,7 +591,7 @@ export const page: CanvasPage = {
     ],
     [
       board('web-settings-narrow', '더보기 · 설정 · 좁음 · 중간 폭', [
-        narrowScene('phone', '더보기 · 좁은 폭 390', (theme) => <MorePage theme={theme} />, { height: 1873 }),
+        narrowScene('phone', '더보기 · 좁은 폭 390', (theme) => <MorePage theme={theme} />, { height: 1925 }),
         narrowScene('phone', '설정 · 좁은 폭 390', (theme) => <SettingsPage theme={theme} />, { height: 1423 }),
         narrowScene('phone', '캐릭터 관리 창 · 두 칸을 위아래 한 열로', (theme) => <SettingsPage theme={theme}>{CHARACTERS()}</SettingsPage>),
         narrowScene('mid', '더보기 · 중간 폭 820', (theme) => <MorePage theme={theme} />, { height: 1562 }),

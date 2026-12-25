@@ -31,6 +31,7 @@ import { Text } from '../../parts/atoms/Text'
 import { BossPortrait } from '../../parts/molecules/BossPortrait'
 import { PartyShareSummary } from '../../parts/molecules/PartyShareSummary'
 import { PartySizeModal } from '../../parts/organisms/PartySizeModal'
+import { TutorialAnchor } from '../../tutorial-anchor'
 import { InsetCell } from './InsetCell'
 import { ItemRevenueTrigger } from './ItemRevenueTrigger'
 
@@ -115,7 +116,9 @@ export function BossProfitBossRow(props: Parameters<typeof AppBossProfitBossRow>
           aria-label={`${row.bossName} ${DIFFICULTY_NAME[row.difficulty]} 드롭 아이템 관리`}
           className="h-6 w-full flex-row items-center gap-1.5"
         >
-          <Badge variant={row.difficulty}>{DIFFICULTY_NAME[row.difficulty]}</Badge>
+          <TutorialAnchor name="boss-profit-difficulty">
+            <Badge variant={row.difficulty}>{DIFFICULTY_NAME[row.difficulty]}</Badge>
+          </TutorialAnchor>
           <Text numberOfLines={1} className="shrink text-sm font-semibold text-text">
             {row.bossName}
           </Text>
@@ -124,15 +127,17 @@ export function BossProfitBossRow(props: Parameters<typeof AppBossProfitBossRow>
         </Pressable>
 
         <View className="mt-1 flex-row items-center justify-between gap-2">
-          <PartyShareSummary
-            label={`${row.characterName} ${row.bossName} ${DIFFICULTY_NAME[row.difficulty]}`}
-            partySize={partySize}
-            size="sm"
-            crystal={rowShares}
-            overCrystalLimit={row.overCrystalLimit === true}
-            disabled={!isEditable}
-            onPress={noop}
-          />
+          <TutorialAnchor name="boss-profit-change">
+            <PartyShareSummary
+              label={`${row.characterName} ${row.bossName} ${DIFFICULTY_NAME[row.difficulty]}`}
+              partySize={partySize}
+              size="sm"
+              crystal={rowShares}
+              overCrystalLimit={row.overCrystalLimit === true}
+              disabled={!isEditable}
+              onPress={noop}
+            />
+          </TutorialAnchor>
 
           {!row.isComplete ? (
             <Badge variant="muted" className="shrink-0">

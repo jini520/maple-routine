@@ -26,6 +26,7 @@ import { Text } from '../../parts/atoms/Text'
 import { BossPickerBody, BossPickerTray } from '../../parts/organisms/BossPicker'
 import { BottomSheet, SheetActionButton } from '../../parts/organisms/BottomSheet'
 import { NoticeModal } from '../../parts/organisms/NoticeModal'
+import { TutorialAnchor } from '../../tutorial-anchor'
 import { AppointmentAlarmField } from './AppointmentAlarmField'
 import { AppointmentBossList } from './AppointmentBossList'
 import { AppointmentMemoField } from './AppointmentMemoField'
@@ -284,31 +285,36 @@ export function AppointmentSheet(
     <View className="gap-5 pb-2">
       {draft.repeats ? (
         <View className="gap-3">
-          <Pressable
-            role="checkbox"
-            aria-label="매주 시간 정하기"
-            disabled={thisWeekOnly}
-            onPress={() => update({ timeEachWeek: !timeEachWeek })}
-            className={`mx-4 flex-row items-center gap-2 self-start ${thisWeekOnly ? 'opacity-40' : ''}`}
-          >
-            <CheckBox checked={timeEachWeek} />
-            <Text className="text-sm font-semibold text-text">매주 시간 정하기</Text>
-          </Pressable>
+          <TutorialAnchor name="party-weekly-time" className="mx-4 self-start">
+            <Pressable
+              role="checkbox"
+              aria-label="매주 시간 정하기"
+              disabled={thisWeekOnly}
+              onPress={() => update({ timeEachWeek: !timeEachWeek })}
+              className={`flex-row items-center gap-2 ${thisWeekOnly ? 'opacity-40' : ''}`}
+            >
+              <CheckBox checked={timeEachWeek} />
+              <Text className="text-sm font-semibold text-text">매주 시간 정하기</Text>
+            </Pressable>
+          </TutorialAnchor>
           {editableBand({ disabled: timeEachWeek })}
         </View>
       ) : (
         editableBand()
       )}
-      <AppointmentBossList
-        bosses={draft.bosses}
-        names={props.names}
-        faces={props.faces}
-        onChange={(bosses) => update({ bosses })}
-        onAdd={() => {
-          setPicked([...draft.bosses])
-          setStep('bosses')
-        }}
-      />
+      <View>
+        <AppointmentBossList
+          bosses={draft.bosses}
+          names={props.names}
+          faces={props.faces}
+          onChange={(bosses) => update({ bosses })}
+          onAdd={() => {
+            setPicked([...draft.bosses])
+            setStep('bosses')
+          }}
+        />
+        <TutorialAnchor name="party-bosses" pointerEvents="none" className="absolute inset-x-2.5 inset-y-0" />
+      </View>
       <AppointmentAlarmField
         alarmOn={draft.alarmOn}
         leadMinutes={draft.leadMinutes}

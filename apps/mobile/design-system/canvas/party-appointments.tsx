@@ -361,6 +361,15 @@ const LAYER_ITEMS: readonly PartItem[] = [
 /** App/Modal 에 놓는 창 칸. 이 페이지의 창 · 시트 칸 그대로다 */
 export const MODAL_ITEMS: readonly PartItem[] = LAYER_ITEMS
 
+/** `App/튜토리얼` 이 단계를 얹는 장면 */
+export const TUTORIAL_SCENES = {
+  list: partyScene('목록', 'top'),
+  dial: partyScene('추가 메뉴', 'top', { dialOpen: true }),
+  add: partyScene('반복 추가', 'top', {}, sheet({ repeats: true })),
+  undecided: partyScene('반복 추가 · 매주 시간 정하기', 'top', {}, sheet({ repeats: true, initialDraft: { timeEachWeek: true } })),
+  saved: partyScene('시간 미정 파티 있음', 'top', { undecidedParties: 1 }),
+} as const
+
 /** 탭 화면의 기본 장면을 그리는 테마. 앱의 테마 전부다 */
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태와 시트를 그리는 테마. 라이트 하나 · 다크 하나다 */

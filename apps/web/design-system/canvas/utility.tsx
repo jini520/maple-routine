@@ -499,6 +499,11 @@ function calculatorWindowScene(name: string, layer: ReactNode): Scene {
   }
 }
 
+/** `Web/튜토리얼` 이 단계를 얹는 장면 */
+export const TUTORIAL_SCENES = {
+  calculator: (theme) => <CalculatorPage theme={theme} selected={KANG_EUNHO} />,
+} satisfies Record<string, Scene['render']>
+
 /** 계산 기록 창. 열린 기록이 있는 목록과 기록이 없는 목록이다 */
 const RECORDS = (): ReactNode => <CalculatorRecordsModal records={RECORD_VIEWS} loaded openedId={OPENED_RECORD.id} onOpen={noop} onDelete={noop} onClose={noop} />
 const NO_RECORDS = (): ReactNode => <CalculatorRecordsModal records={[]} loaded openedId={null} onOpen={noop} onDelete={noop} onClose={noop} />

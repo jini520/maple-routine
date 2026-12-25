@@ -20,6 +20,7 @@ import { CharacterPortrait } from '../../parts/organisms/CharacterPortrait'
 import { HologramSheen } from '../../parts/organisms/HologramSheen'
 import { ValuableDropMark } from '../../parts/organisms/ValuableDropMark'
 import { useThemeAppearance } from '../../theme'
+import { TutorialAnchor } from '../../tutorial-anchor'
 import { MonthlyAccordionBody, WeeklyAccordionBody } from './AccordionBody'
 import { CharacterIssueAmount, CharacterIssueBadge } from './CharacterIssue'
 import { ItemRevenueTrigger } from './ItemRevenueTrigger'
@@ -126,7 +127,9 @@ export function CharacterAccordion(props: CardProps): React.JSX.Element {
     <View testID="character-accordion" className="relative">
       <View testID="character-card-shell" className="rounded-[14px] bg-surface">
         {facts.hasValuable && <HologramSheen variant="card" testID="character-card-sheen" />}
-        <ProfitCharacterHeader group={group} issue={props.issue} expanded={props.expanded} itemOpen={props.itemOpen} />
+        <TutorialAnchor name="boss-profit-card">
+          <ProfitCharacterHeader group={group} issue={props.issue} expanded={props.expanded} itemOpen={props.itemOpen} />
+        </TutorialAnchor>
         {isExpanded &&
           (tab === 'weekly' ? (
             <WeeklyAccordionBody rows={group.bossRows} />

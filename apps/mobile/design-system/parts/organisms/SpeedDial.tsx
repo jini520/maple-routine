@@ -144,25 +144,28 @@ export function SpeedDial(props: SpeedDialProps & { initialOpen?: boolean }): Re
 
       <View testID="speed-dial-actions" className="absolute items-end" style={{ bottom: DIAL.bottomPx, right: DIAL.rightPx, gap: DIAL_GAP_PX }}>
         {props.actions.map((action, index) => (
-          <DialPill
-            key={action.key}
-            action={action}
-            index={index}
-            count={props.actions.length}
-            width={width}
-            isOpen={isOpen}
-            onMeasure={measure}
-            onPress={() => {
-              setIsOpen(false)
-              action.onSelect()
-            }}
-          />
-        ))}
-        <Fab elevationTestID="speed-dial-fab-elevation" label={isOpen ? OPEN_FAB_LABEL : props.label} onPress={() => setIsOpen((open) => !open)}>
-          <View style={{ transform: [{ rotate: `${isOpen ? FAB_OPEN_ROTATION_DEG : 0}deg` }] }}>
-            <PlusIcon className="h-6 w-6 text-on-primary" strokeWidth={2.2} aria-hidden />
+          <View key={action.key} data-tutorial={action.tutorialAnchor}>
+            <DialPill
+              action={action}
+              index={index}
+              count={props.actions.length}
+              width={width}
+              isOpen={isOpen}
+              onMeasure={measure}
+              onPress={() => {
+                setIsOpen(false)
+                action.onSelect()
+              }}
+            />
           </View>
-        </Fab>
+        ))}
+        <View data-tutorial={props.tutorialAnchor}>
+          <Fab elevationTestID="speed-dial-fab-elevation" label={isOpen ? OPEN_FAB_LABEL : props.label} onPress={() => setIsOpen((open) => !open)}>
+            <View style={{ transform: [{ rotate: `${isOpen ? FAB_OPEN_ROTATION_DEG : 0}deg` }] }}>
+              <PlusIcon className="h-6 w-6 text-on-primary" strokeWidth={2.2} aria-hidden />
+            </View>
+          </Fab>
+        </View>
       </View>
     </BottomBarOverlay>
   )

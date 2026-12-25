@@ -394,6 +394,12 @@ export const MODAL_ITEMS: readonly PartItem[] = [
   layer('BossProfitCalculatorScreen · PartySizeModal', 340, () => <CalculatorPartyModal scene={CALCULATOR} bossKey={PARTY_BOSS} />),
 ]
 
+/** `App/튜토리얼` 이 단계를 얹는 장면 */
+export const TUTORIAL_SCENES = {
+  calculator: calculatorScene('주간 보스 수입 계산기', CALCULATOR),
+  menu: calculatorScene('주간 보스 수입 계산기 · 메뉴', { ...CALCULATOR, overlay: 'menu' }),
+} as const
+
 /** 탭 화면의 기본 장면을 그리는 테마. 앱의 테마 전부다 */
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */

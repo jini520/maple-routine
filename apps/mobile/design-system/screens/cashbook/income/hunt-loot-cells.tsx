@@ -12,6 +12,7 @@ import { TABULAR_NUMS } from '../../../../src/constants/style/text-styles'
 import { imageUri } from '../../../image'
 import { Pressable, View } from '../../../native'
 import { Text } from '../../../parts/atoms/Text'
+import { TutorialAnchor } from '../../../tutorial-anchor'
 
 /** 아이템 그림의 한 변 */
 const ICON_SIZE = 26
@@ -43,11 +44,13 @@ export function HuntLootCells(props: Parameters<typeof AppHuntLootCells>[0]): Re
               <CountField cell={cell} />
             </View>
           </View>
-          <View className="min-h-7 flex-row items-center gap-3">
-            <Text className="shrink-0 text-xs text-text-muted">개당 가격</Text>
-            <PriceField cell={cell} />
-            <Text className="-ml-1.5 shrink-0 text-xs text-text-muted">메소</Text>
-          </View>
+          <TutorialAnchor name="hunt-fragment-price">
+            <View className="min-h-7 flex-row items-center gap-3">
+              <Text className="shrink-0 text-xs text-text-muted">개당 가격</Text>
+              <PriceField cell={cell} />
+              <Text className="-ml-1.5 shrink-0 text-xs text-text-muted">메소</Text>
+            </View>
+          </TutorialAnchor>
         </View>
       ))}
     </>
@@ -62,10 +65,12 @@ function HalfCell(props: { cell: HuntLootCell }): React.JSX.Element {
         <LootIcon cell={props.cell} label={props.cell.name} />
         <CountField cell={props.cell} className="w-[52px]" />
       </View>
-      <View className="min-h-7 flex-row items-center gap-1.5">
-        <PriceField cell={props.cell} />
-        <Text className="shrink-0 text-xs text-text-muted">메소</Text>
-      </View>
+      <TutorialAnchor name="hunt-fragment-price">
+        <View className="min-h-7 flex-row items-center gap-1.5">
+          <PriceField cell={props.cell} />
+          <Text className="shrink-0 text-xs text-text-muted">메소</Text>
+        </View>
+      </TutorialAnchor>
     </View>
   )
 }
