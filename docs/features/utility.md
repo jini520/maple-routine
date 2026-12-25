@@ -64,6 +64,7 @@ core 소스(`packages/core/`)
 | `components/molecules/LoadingState.tsx` | 불러오는 중 카드. 앱의 `LoadingState` 와 같다 |
 | `components/atoms/SparkLine.tsx` | 작은 꺾은선과 옅은 채움 · 끝 점. MASPI 카드 · 아이템 줄 · 공지 줄의 MASPI 칩이 같이 쓴다 |
 | `app/utility/boss-profit-calculator/page.tsx` · `boss-profit-calculator-host.tsx` | 주간 보스 수입 계산기 페이지와 배선. 로그인 접근을 가르고 core 훅과 창 넷(보스 선택 · 계산 기록 · 파티 인원 · 저장 물음)을 붙인다 |
+| `app/utility/boss-profit-calculator/boss-profit-calculator-view.tsx` | 계산기 페이지의 그리는 부분. 값을 모두 받아 그려서 튜토리얼의 데모 화면도 쓴다([[ADR-564]] 결정 10) |
 | `components/templates/BossProfitCalculatorBody.tsx` | 제목 줄(`계산 기록` · `결과 저장`)과 두 열 배치(합계 카드 · 캐릭터 카드 목록 · 보스 카드), 불러오는 중 · 로그인 전 · 캐릭터 없음 |
 | `components/organisms/CalculatorCards.tsx` | 합계 카드 · 캐릭터 카드 · 보스 카드 · 보스 줄 |
 | `components/organisms/CalculatorModals.tsx` | 보스 선택 창(720) · 계산 기록 창(480) |

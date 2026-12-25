@@ -73,6 +73,7 @@ core 소스(`packages/core/`)
 | 파일 | 하는 일 |
 |---|---|
 | `app/profit/page.tsx` · `profit-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 그린다. 앱 `BossProfitScreen` 과 같은 스토어 · 쿼리 · core 계산으로 레일 · 상세 · 요약을 채우고, 고른 캐릭터를 든다 |
+| `app/profit/profit-view.tsx` | 페이지의 그리는 부분. 값을 모두 받아 그려서 튜토리얼의 데모 화면도 쓴다([[ADR-564]] 결정 10) |
 | `components/templates/BossProfitBody.tsx` | 제목 줄(기간 스테퍼 · `아이템 가격 입력` · 주간/월간) · 상태별 안내 · 요약 띠 · 레일 · 상세 자리. 폭 구간마다 줄을 나누는 것도 여기다 |
 | `components/organisms/ProfitSummaryBar.tsx` | 총 수입 띠. 기간 이름 · 고가 드롭 표시 · 금액 · 결정석 칩 · `자세히` |
 | `components/organisms/ProfitCards.tsx` | 레일 카드 · 상세 카드(머리 줄 끝의 `보스 관리` 자리) · 좁은 폭의 펼치는 카드(`ProfitAccordionCard`) · 실패 배지 · 묶음 머리 · 두 열(좁음 · 중간 폭은 한 열) 줄 격자 |

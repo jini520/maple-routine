@@ -12,28 +12,33 @@ core 소스(`packages/core/`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `features/tutorial/steps.ts` | 단계 · 문구 · 가리키는 곳의 이름. 앱과 웹이 같은 표를 읽는다 |
+| `features/tutorial/steps.ts` | 단계 · 문구 · 동작의 표. 동작마다 밝힐 곳의 이름과 그때의 데모 화면을 적는다. 앱과 웹이 같은 표를 읽는다 |
+| `features/tutorial/demo/` | 데모 화면의 상태(`scenes.ts`)와 값. 캐릭터와 날짜 · 보스 · 파티 · 사냥 조각이고, 보스 이름과 가격은 받은 표에서 읽는다 |
 | `features/tutorial/eligibility.ts` · `storage/guide-signals.ts` | 볼 사람인지의 판정과, 판정에 쓰는 기록 읽기 |
 | `features/tutorial/store.ts` · `storage/seen-guides.ts` | 지금 서 있는 튜토리얼 · 넘기기 · 건너뛰기 · 감추기 · 다시 보기와 본 표시(Preferences `seenGuides`) |
 | `features/tutorial/use-tutorial-page.ts` | 페이지가 부르는 훅. 처음 들어왔을 때 시작하고 떠나면 닫는다 |
 | `features/tutorial/use-tutorial-target.ts` · `placement.ts` | 가리킬 곳을 재고 굴리기 · 말풍선과 캐릭터의 위치 |
-| `features/tutorial/boss-row.ts` · `use-tutorial-figure.ts` · `use-typed-text.ts` | 보스 수입에서 가리킬 줄 · 말하는 대표 캐릭터 · 한 글자씩 찍기 |
+| `features/tutorial/use-tutorial-figure.ts` · `use-typed-text.ts` | 말하는 대표 캐릭터 · 한 글자씩 찍기 |
 
 앱 소스(`apps/mobile/src/`)
 
 | 파일 | 하는 일 |
 |---|---|
 | `app/tutorial/TutorialHost.tsx` · `TutorialLayer.tsx` · `tutorial-motion.ts` | 셸이 시트 위에 세우는 층과 그 그림 · 움직임 |
+| `app/tutorial/demo/` | 데모 화면. `TutorialDemo.tsx` 가 상태를 받아 실제 화면의 그리는 부분(`BossProfitView` 처럼 `View` 로 끝나는 컴포넌트)에 데모 값을 준다 |
 | `app/tutorial/use-screen-tutorial.ts` | 화면 전환이 끝난 뒤에 시작하는 화면용 훅 |
 | `lib/tutorial-anchor.tsx` · `tutorial-anchor-registry.ts` | 가리킬 곳을 감싸 이름을 붙이는 상자(`TutorialAnchor`)와 재기 · 굴리기 |
+| `lib/demo-stage.ts` | 데모 안에 있는지를 부품에 알리는 값. 시트 · 창 · 메뉴 · 하단바가 이 값이 있으면 창을 따로 띄우지 않고 그 위치에 그린다 |
+| `components/organisms/BottomSheet/StillSheet.tsx` | 데모의 시트. 실제 시트와 모양이 같고 끌리지 않는다 |
 
 웹 소스(`apps/web/src/`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/tutorial/tutorial-host.tsx` · `tutorial-layer.tsx` | 셸이 세우는 층. 가리킬 요소를 재고 페이지의 누름과 Esc 를 가로챈다 |
-| `components/organisms/TutorialScene.tsx` | 튜토리얼 한 단계의 그림 |
-| `lib/tutorial-anchor.ts` | 가리킬 요소에 붙이는 속성(`data-tutorial`) |
+| `app/tutorial/tutorial-host.tsx` · `tutorial-layer.tsx` | 셸이 세우는 층. 데모 화면을 깔고 가리킬 요소를 재고 Esc 를 가로챈다 |
+| `components/organisms/TutorialScene.tsx` | 튜토리얼 동작 하나의 그림 |
+| `app/tutorial/demo/` | 데모 화면. `demo-screen.tsx` 가 상태를 받아 실제 페이지의 그리는 부분(`ProfitView` 처럼 `View` 로 끝나는 컴포넌트)에 데모 값을 준다. `demo-anchors.ts` 는 밝힐 곳을 데모 화면에서 찾는 표다 |
+| `lib/demo-stage.ts` | 데모 안에 있는지와 데모의 지금을 부품에 알리는 값. 창과 메뉴가 이 값이 있으면 스크롤을 잠그거나 초점을 옮기지 않는다 |
 
 ## 뜨는 때와 사람
 

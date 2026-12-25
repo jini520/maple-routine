@@ -76,6 +76,7 @@ core 소스(`packages/core/`)
 | 파일 | 하는 일 |
 |---|---|
 | `app/cashbook/page.tsx` · `cashbook-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 데이터 공급자와 본문을 붙인다. 앱과 같은 기간 상태 · 달 읽기 · 회차로 기간 합계 · 달력 · 고른 날의 두 열을 채우고, 회차가 지난 날을 채우는 동안 불러오는 창을 띄운다. 거래 내역의 `거래로 이동` 으로 오면 그 날짜를 고르고 그 기록의 창을 연다 |
+| `app/cashbook/cashbook-view.tsx` | 페이지의 그리는 부분. 값을 모두 받아 그려서 튜토리얼의 데모 화면도 쓴다([[ADR-564]] 결정 10) |
 | `components/organisms/DropPriceEntryModal.tsx` | 거래 내역의 `거래로 이동` 으로 온 보스 드롭 판매 한 건의 가격 입력 창 |
 | `components/templates/CashbookBody.tsx` | 제목 줄(기간 스테퍼 · 주간/월간)과 기간 합계 · 달력 · 고른 날의 자리 |
 | `components/organisms/PeriodSummary.tsx` | 기간 합계 판. 순수익과 수입 · 지출 |
