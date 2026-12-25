@@ -196,6 +196,7 @@ describe('수입 | 지출 두 열', () => {
       <LedgerDayColumns
         label="11월 26일 (목)"
         columns={dayColumnsOf(records)}
+        rows={mergeDayRows(records)}
         totals={{ incomeMeso: 2_000_000_000, expenseMeso: 0 }}
         expandedKey={null}
         emptyHint="안내"
@@ -222,6 +223,7 @@ describe('수입 | 지출 두 열', () => {
       <LedgerDayColumns
         label="11월 26일 (목)"
         columns={dayColumnsOf(records)}
+        rows={mergeDayRows(records)}
         totals={{ incomeMeso: 200_000_000, expenseMeso: 300_000_000 }}
         expandedKey={null}
         emptyHint="안내"

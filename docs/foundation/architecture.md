@@ -78,12 +78,12 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
 └── src/
     ├── app/          페이지(App Router). 폴더 경로가 주소이고, layout.tsx 가 모든 페이지의 틀 · 테마 스크립트 · 색을 건다.
     │                 web-shell.tsx 가 부팅 · 잠금 창 · 토스트 · 주소 막기를 맡고, onboarding/ 은 온보딩 창을, mvp-grade/ 는 MVP 등급
-    │                 묻는 창을, resumable-task/ 는 작업 진행 · 이어서 하기 창을, inventory/ 는 떠 있는 인벤토리 창 · 가방 단추와 상단 바의 얼굴을 세운다.
+    │                 묻는 창을, resumable-task/ 는 작업 진행 · 이어서 하기 창을, inventory/ 는 인벤토리(떠 있는 창, 좁은 폭은 본문 대신 여는 페이지) · 가방 단추와 상단 바의 얼굴을 세운다.
     │                 site-ads.tsx 가 광고 스크립트와 광고 자리를 놓고, ads.txt/ 가 빌드할 때 ads.txt 를 만든다
     ├── components/   공용 UI. 앱처럼 atoms · molecules · organisms · templates 네 단계
     ├── navigation/   상단 바의 메뉴 표와 주소로 지금 칸을 찾는 함수(menu.ts) · 로그인 상태로 주소를 막는 함수(access.ts) ·
     │                 넥슨 연동에서 돌아와 계정 관리 창을 여는 주소(settings-links.ts) · 그 주소의 꼬리를 읽고 지우는 훅(location-hash.ts) ·
-    │                 좁은 폭에서 연 페이지를 뒤로 가기로 닫는 훅(back-closes-page.ts · phone-pages.ts)
+    │                 좁은 폭에서 연 페이지와 창을 뒤로 가기로 닫는 훅(back-closes-page.ts · phone-pages.ts)
     ├── theme/        첫 그림 전에 라이트 · 다크를 거는 스크립트
     ├── frame/        페이지 틀의 폭 구간(좁음 · 중간 · 넓음)과, 첫 그림 전에 그 구간을 `<html data-frame>` 에 거는 스크립트(frame-boot.ts) ·
     │                 지금 구간을 읽는 훅(use-frame.ts)

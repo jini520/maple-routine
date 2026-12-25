@@ -198,7 +198,7 @@ export function TileGroup({
   )
 }
 
-/** 판의 폭. 0 이면 아직 그려지지 않은 것이라 재기 전(`null`)으로 둔다 */
+/** 판의 폭. 재기 전에는 `null` 이다. 0 은 페이지가 가려진 동안의 폭이라 세지 않고 전의 폭을 둔다 */
 function useBoardWidth(board: RefObject<HTMLElement | null>): number | null {
   const [width, setWidth] = useState<number | null>(null)
   useLayoutEffect(() => {
@@ -206,7 +206,7 @@ function useBoardWidth(board: RefObject<HTMLElement | null>): number | null {
     if (element === null) return
     const measure = () => {
       const measured = element.getBoundingClientRect().width
-      setWidth(measured > 0 ? measured : null)
+      if (measured > 0) setWidth(measured)
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return

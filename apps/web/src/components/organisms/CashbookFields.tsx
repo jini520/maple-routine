@@ -79,16 +79,20 @@ export function RowLabel({ label, required = false }: { readonly label: string; 
   )
 }
 
+/** 이름과 값 한 줄에서 좁은 폭의 창에 둘이 함께 들지 않으면 값이 이름 아랫줄 오른쪽으로 내려가는 배치. 줄에 `WRAP_ROW_CLASS`, 값에 `WRAP_VALUE_CLASS` 다 */
+const WRAP_ROW_CLASS = 'phone:flex-wrap phone:gap-1.5'
+const WRAP_VALUE_CLASS = 'phone:flex-auto'
+
 /**
- * 이름과 값 한 줄. 값은 오른쪽에 선다.
+ * 이름과 값 한 줄. 값은 오른쪽에 서고, 좁은 폭의 창에서 함께 들지 않으면 아랫줄로 내려간다.
  *
  * @example <FieldRow label="종류"><Segment … /></FieldRow>
  */
 export function FieldRow({ label, required, children }: { readonly label: string; readonly required?: boolean; readonly children: ReactNode }) {
   return (
-    <div className={`${ROW_CLASS} min-h-9 py-2`}>
+    <div className={`${ROW_CLASS} ${WRAP_ROW_CLASS} min-h-9 py-2`}>
       <RowLabel label={label} required={required} />
-      <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">{children}</span>
+      <span className={`flex min-w-0 flex-1 items-center justify-end gap-1.5 ${WRAP_VALUE_CLASS}`}>{children}</span>
     </div>
   )
 }
@@ -138,9 +142,9 @@ export function SegmentRow<T extends string>({
   readonly onSelect: (option: T) => void
 }) {
   return (
-    <div className={`${ROW_CLASS} min-h-10 py-2`}>
+    <div className={`${ROW_CLASS} ${WRAP_ROW_CLASS} min-h-10 py-2`}>
       <RowLabel label={label} />
-      <span className="flex min-w-0 flex-1 justify-end">
+      <span className={`flex min-w-0 flex-1 justify-end ${WRAP_VALUE_CLASS}`}>
         <Segment label={label} size="xs" options={options} selected={selected} disabled={disabled} onSelect={onSelect} />
       </span>
     </div>

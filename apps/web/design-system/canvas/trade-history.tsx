@@ -134,8 +134,9 @@ function TradesPage({
         caption={formatFetchedAt(FETCHED_AT)}
         side={FILTER.side}
         onSelectSide={noop}
-        filters={
+        filters={(place) => (
           <TradeFilterCard
+            place={place}
             from={FILTER.from}
             to={FILTER.to}
             todayDateKey={TODAY}
@@ -148,7 +149,7 @@ function TradesPage({
             query={FILTER.query}
             onChangeQuery={noop}
           />
-        }
+        )}
         sections={data === null ? null : tradeSectionsOf(filterTradeRows(data.rows, FILTER), TODAY)}
         onOpenRow={noop}
         failed={failed ? <FailedNotice title="거래 내역을 불러오지 못했습니다" onRetry={noop} /> : undefined}

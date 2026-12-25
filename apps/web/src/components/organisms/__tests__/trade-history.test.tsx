@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import { TradeHistoryBody } from '../../templates/TradeHistoryBody'
 import { TradeDetailModal } from '../TradeDetailModal'
-import { TradeFilterCard } from '../TradeFilterCard'
+import { TradeFilterCard, type TradeFilterPlace } from '../TradeFilterCard'
 
 const noop = () => {}
 const html = (element: ReactElement) => renderToStaticMarkup(element)
@@ -79,8 +79,9 @@ const 구매 = spend({ id: 'buy', category: 'item_purchase', itemKey: 'dreamy_be
 const rows = tradeRowsOf([판매, 구매], [])
 const row = (key: string): TradeRow => rows.find((each) => each.key === key)!
 
-const filters = (
+const filters = (place: TradeFilterPlace) => (
   <TradeFilterCard
+    place={place}
     from="2026-08-14"
     to={TODAY}
     todayDateKey={TODAY}
