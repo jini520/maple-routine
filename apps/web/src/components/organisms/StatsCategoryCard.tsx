@@ -3,16 +3,34 @@
 import type { CategoryTotal } from '@maple-routine/core/features/stats/aggregate'
 import { categorySlices, type CategorySlice } from '@maple-routine/core/features/stats/slices'
 import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact'
-import { categoryDonutBox, categoryDonutLayout, categoryDonutScaleForHeight } from '@maple-routine/core/lib/stats/category-donut'
+import { CATEGORY_DONUT_BASE, categoryDonutBox, categoryDonutLayout, categoryDonutScaleForHeight, type CategoryDonutBox } from '@maple-routine/core/lib/stats/category-donut'
 import { arcPath } from '@maple-routine/core/lib/today/semi-donut'
-import { useRef, useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 
+import { useFrame } from '../../frame/use-frame'
+import { useElementWidth } from '../../lib/use-element-width'
 import { AnchoredPopover } from '../molecules/AnchoredPopover'
 import { StatsSection } from '../molecules/StatsSection'
 
-/** 그림 높이. 3줄 · 4줄 카드의 높이를 지키려고 폭이 아니라 이 높이에서 배율을 낸다 */
-export const STATS_DONUT_HEIGHT = 143
-const BOX = categoryDonutBox(categoryDonutScaleForHeight(STATS_DONUT_HEIGHT))
+/** 구간마다의 가장 큰 배율. 넓은 폭은 줄 높이를 지키는 높이 143 이고, 나머지는 추이 그래프와 같은 높이 190 이다 */
+const MAX_SCALE = {
+  wide: categoryDonutScaleForHeight(143),
+  mid: categoryDonutScaleForHeight(190),
+  phone: categoryDonutScaleForHeight(190),
+} as const
+/** 시안의 카드 안쪽 폭. 재기 전 첫 그림이 쓴다 */
+const DONUT_WIDTH = 357
+
+/**
+ * 카드 안쪽 폭에 맞춘 도넛의 크기를 내는 훅. 바깥 글자까지 카드 안에 들도록 앱처럼 폭에서 배율을 내고, 구간의 가장 큰 배율에서 멈춘다.
+ * 폭을 붙은 뒤에 재므로 도넛과 함께 생기는 부품에서 부른다.
+ *
+ * @example const [donut, box] = useDonutBox()
+ */
+export function useDonutBox(): [RefObject<HTMLDivElement | null>, CategoryDonutBox] {
+  const [ref, width] = useElementWidth<HTMLDivElement>(DONUT_WIDTH)
+  return [ref, categoryDonutBox(Math.min(MAX_SCALE[useFrame()], width / CATEGORY_DONUT_BASE.width))]
+}
 
 /** 조각 색. 앱 통계 도넛과 같은 명도 단계이고 묶은 조각은 거의 회색이다 */
 function sliceColor(side: 'income' | 'expense', slice: CategorySlice): string {
@@ -34,18 +52,7 @@ export function StatsCategoryCard({
   readonly side: 'income' | 'expense'
   readonly items: readonly CategoryTotal[]
 }) {
-  /** 팝오버를 연 조각과 그때의 항목 목록 · 글자 자리 · 그림 자리. 기간이 바뀌어 목록이 달라지면 저절로 닫힌다 */
-  const [open, setOpen] = useState<{ items: readonly CategoryTotal[]; key: string; rect: DOMRect; bounds: DOMRect | undefined } | null>(null)
-  /** 조각 key → 그 글자. 조각을 눌러도 팝오버는 같은 조각의 글자에 붙는다 */
-  const labels = useRef(new Map<string, HTMLButtonElement>())
-  /**
-   * 바깥 누르기를 가를 자리. 그림 전체라 조각을 다시 눌러 닫을 때 바깥 누르기로 먼저 닫히지 않는다. 팝오버도 이 폭 안에 가둔다. 바깥 글자는
-   * 그림 오른쪽 끝에 붙어 있어 글자 가운데에 맞추면 판이 카드 밖으로 나간다.
-   */
-  const donut = useRef<HTMLDivElement>(null)
-
   const label = side === 'income' ? '수입' : '지출'
-  const tone = side === 'income' ? 'text-rise' : 'text-fall'
   const total = items.reduce((sum, item) => sum + item.meso, 0)
 
   if (items.length === 0 || total <= 0) {
@@ -56,10 +63,40 @@ export function StatsCategoryCard({
     )
   }
 
+  return (
+    <StatsSection title={title}>
+      <CategoryDonut side={side} label={label} items={items} total={total} />
+    </StatsSection>
+  )
+}
+
+/** 반원 도넛과 그 글자 · 세부 줄 팝오버. 기록이 없는 기간에는 생기지 않는다 */
+function CategoryDonut({
+  side,
+  label,
+  items,
+  total,
+}: {
+  readonly side: 'income' | 'expense'
+  readonly label: string
+  readonly items: readonly CategoryTotal[]
+  readonly total: number
+}) {
+  /** 팝오버를 연 조각과 그때의 항목 목록 · 글자 자리 · 그림 자리. 기간이 바뀌어 목록이 달라지면 저절로 닫힌다 */
+  const [open, setOpen] = useState<{ items: readonly CategoryTotal[]; key: string; rect: DOMRect; bounds: DOMRect | undefined } | null>(null)
+  /** 조각 key → 그 글자. 조각을 눌러도 팝오버는 같은 조각의 글자에 붙는다 */
+  const labels = useRef(new Map<string, HTMLButtonElement>())
+  /**
+   * 바깥 누르기를 가를 자리. 그림 전체라 조각을 다시 눌러 닫을 때 바깥 누르기로 먼저 닫히지 않는다. 팝오버도 이 폭 안에 가둔다. 바깥 글자는
+   * 그림 오른쪽 끝에 붙어 있어 글자 가운데에 맞추면 판이 카드 밖으로 나간다.
+   */
+  const [donut, box] = useDonutBox()
+
+  const tone = side === 'income' ? 'text-rise' : 'text-fall'
   const slices = categorySlices(items)
   const openKey = open !== null && open.items === items ? open.key : null
   const opened = slices.find((slice) => slice.key === openKey) ?? null
-  const { drawn, inside, outside } = categoryDonutLayout(slices, BOX)
+  const { drawn, inside, outside } = categoryDonutLayout(slices, box)
   const percent = (meso: number) => `${Math.round((meso / total) * 100)}%`
 
   function toggle(key: string): void {
@@ -105,13 +142,13 @@ export function StatsCategoryCard({
   }
 
   return (
-    <StatsSection title={title}>
-      <div ref={donut} className="relative" style={{ height: STATS_DONUT_HEIGHT }}>
-        <svg aria-hidden="true" width="100%" height={STATS_DONUT_HEIGHT} className="absolute inset-0 overflow-visible">
+    <>
+      <div ref={donut} className="relative" style={{ height: box.height }}>
+        <svg aria-hidden="true" width="100%" height={box.height} className="absolute inset-0 overflow-visible">
           {drawn.map(({ slice, from, to, cut, corner }) => (
             <path
               key={slice.key}
-              d={arcPath(BOX.cx, BOX.cy, BOX.outer - corner, BOX.inner + corner, from, to, cut)}
+              d={arcPath(box.cx, box.cy, box.outer - corner, box.inner + corner, from, to, cut)}
               fill={sliceColor(side, slice)}
               stroke={sliceColor(side, slice)}
               strokeWidth={corner * 2}
@@ -131,12 +168,12 @@ export function StatsCategoryCard({
           </div>
         ))}
         {outside.map((part) => (
-          <div key={`label-${part.slice.key}`} className="absolute" style={{ left: part.left, top: part.top }}>
+          <div key={`label-${part.slice.key}`} className="absolute whitespace-nowrap" style={{ left: part.left, top: part.top }}>
             {labelBody(part.slice, false)}
           </div>
         ))}
 
-        <p className="pointer-events-none absolute flex -translate-x-1/2 flex-col items-center" style={{ left: BOX.cx, top: BOX.cy - 34 }}>
+        <p className="pointer-events-none absolute flex -translate-x-1/2 flex-col items-center" style={{ left: box.cx, top: box.cy - 34 }}>
           <span className="text-11 font-bold text-text-muted">{label}</span>
           <span className={`text-lg font-bold ${tone} tabular-nums`}>{formatMesoCompact(total)}</span>
         </p>
@@ -163,6 +200,6 @@ export function StatsCategoryCard({
           ))}
         </AnchoredPopover>
       )}
-    </StatsSection>
+    </>
   )
 }

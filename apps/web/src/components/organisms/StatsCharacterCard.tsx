@@ -57,7 +57,7 @@ function Figure({ url, rank }: { readonly url: string | undefined; readonly rank
 }
 
 /**
- * 통계 2줄의 캐릭터별 카드. 앱 캐릭터별 카드와 같은 막대 · 단상을 넓은 폭에 놓는다. 왼쪽은 캐릭터마다 0 축 가로 막대, 오른쪽은 그 보기의
+ * 통계의 캐릭터별 카드. 앱 캐릭터별 카드와 같은 막대 · 단상을 놓는다. 왼쪽은 캐릭터마다 0 축 가로 막대, 오른쪽은 그 보기의
  * 상위 셋이 서는 단상이다. 메이플 ID 줄은 그림이 없어 막대에만 선다.
  *
  * @example <StatsCharacterCard rows={characters} images={images} />
@@ -89,7 +89,7 @@ export function StatsCharacterCard({
 
   return (
     <StatsSection title="캐릭터별" trailing={<Segment label="캐릭터별 보기" size="xs" options={STATS_VALUE_MODES} selected={mode} onSelect={setMode} />}>
-      <div className="flex items-end gap-8">
+      <div className="flex items-end gap-8 phone:gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-2 self-start">
           <p className="flex items-baseline gap-1.5">
             <span className="text-11 text-text-muted">{mode}</span>

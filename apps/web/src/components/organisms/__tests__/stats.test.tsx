@@ -138,14 +138,15 @@ function cardOrder(markup: string): string[] {
 
 describe('통계 페이지', () => {
   // 1줄 순수익 → 2줄 추이 | 캐릭터별 → 3줄 수입 내역 | 보스별 수입(2칸) → 4줄 지출 내역 | 사냥 수입 | 누적 순수익
-  it('제목 줄에 기간 스테퍼와 주간/월간이 서고, 카드는 네 줄 배치의 차례이며 보스별 수입이 두 칸이다', () => {
+  it('제목 줄에 기간 스테퍼와 주간/월간이 서고, 카드는 네 줄 배치의 차례이며 보스별 수입이 수입 내역의 두 배 폭이다', () => {
     const markup = html(<StatsBody faq={null} caption="12:34:56 기준" head={head} cards={cards} />)
     expect(markup).toContain('>통계<')
     expect(markup).toContain('>12:34:56 기준<')
     expect(markup).toMatch(/aria-label="이전 주"/)
     expect(markup).toMatch(/role="radiogroup" aria-label="통계 기간"[\s\S]*?aria-checked="true"[^>]*>주간</)
     expect(cardOrder(markup)).toEqual(['순수익', '추이', '캐릭터별', '수입 내역', '보스별 수입', '지출 내역', '사냥 수입', '누적 순수익'])
-    expect(markup).toMatch(/class="[^"]*col-span-2[^"]*"><section aria-label="보스별 수입"/)
+    expect(markup).toMatch(/class="col-span-2[^"]*"><section aria-label="수입 내역"/)
+    expect(markup).toMatch(/class="col-span-4[^"]*"><section aria-label="보스별 수입"/)
   })
 
   // 읽기 전에 `0 메소` 와 빈 그래프를 보이면 기록이 없는 것으로 읽힌다. 제목은 그대로 서고 본문은 막대다.
