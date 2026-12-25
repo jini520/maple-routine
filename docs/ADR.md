@@ -252,7 +252,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-147+252+464+507](./adr/ADR-147+252+464+507_design-system_round-entry-buttons.md) | 🟢 | design-system | 진입 버튼과 대표 캐릭터의 움직임 · 고른 동작 · 빈 그림 거르기 |
 | [ADR-150](./adr/ADR-150_design-system_page-faq.md) | 🟢 | design-system | 모든 페이지의 FAQ |
 | [ADR-152](./adr/ADR-152_navigation_bar-order.md) | 🟢 | navigation | 하단바 순서 바꾸기 |
-| [ADR-158+180+222+276+333+345](./adr/ADR-158+180+222+276+333+345_server-sync_usage-log.md) | 🟢 | server-sync | 앱 사용 로그와 관리자 대시보드(사용자 · 사용 로그) |
+| [ADR-158+180+222+276+333+345+561](./adr/ADR-158+180+222+276+333+345+561_server-sync_usage-log.md) | 🟢 | server-sync | 앱과 웹의 사용 로그와 관리자 대시보드(사용자 · 사용 로그) |
 | [ADR-160+200+477](./adr/ADR-160+200+477_cashbook_exclusions.md) | 🟢 | cashbook | 강화 장비 줄 비용 보정과 0 보정으로 빼기 |
 | [ADR-161+202+293](./adr/ADR-161+202+293_cashbook_account-records.md) | 🟢 | cashbook | 가계부 메이플 ID 기록 |
 | [ADR-187+213+216+278+281+330+511](./adr/ADR-187+213+216+278+281+330+511_game-data_item-catalog.md) | 🟢 | game-data | 서버 아이템 표와 그림 연결 · 관리 화면 · 고르기 목록 칸 · 묶음 표 |
@@ -263,7 +263,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-250](./adr/ADR-250_design-system_press-feedback.md) | 🟢 | design-system | 누를 때 흐려지지 않는다 |
 | [ADR-261+306](./adr/ADR-261+306_error-resilience_server-maintenance.md) | 🟢 | error-resilience | 서버 점검 잠금 |
 | [ADR-286](./adr/ADR-286_persistence_device-conversion.md) | 🟢 | persistence | 1.1.0 기기 변환 |
-| [ADR-307+325+337+344+383+389+390+393+424+426+471+508+510](./adr/ADR-307+325+337+344+383+389+390+393+424+426+471+508+510_architecture_web.md) | ⚪ | architecture | PC 웹 버전 |
+| [ADR-307+325+337+344+383+389+390+393+424+426+471+508+510](./adr/ADR-307+325+337+344+383+389+390+393+424+426+471+508+510_architecture_web.md) | 🟢 | architecture | PC 웹 버전 |
 | [ADR-331](./adr/ADR-331_content-scheduler_shared-tab.md) | 🟢 | content-scheduler | 컨텐츠 스케줄러의 공유 탭과 `일일` 이름 |
 | [ADR-335+341+342+353+356+366+369+378+394+397+398+432+433+434+436+438+440+442+476+478+480+486+491+492+500+502+517+525+537](./adr/ADR-335+341+342+353+356+366+369+378+394+397+398+432+433+434+436+438+440+442+476+478+480+486+491+492+500+502+517+525+537_design-system_web-screens.md) | ⚪ | design-system | PC 웹 화면 디자인 공통 규칙 |
 | [ADR-350+413+414+415+488+490+526+538](./adr/ADR-350+413+414+415+488+490+526+538_utility_web-page.md) | 🟢 | utility | PC 웹 유틸리티 화면 |
