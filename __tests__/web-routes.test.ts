@@ -6,11 +6,13 @@
 //   2. 웹 메뉴(`WEB_MENU`)가 가리키는 주소마다 페이지가 있다
 //   3. 루트에 남겨 둔 주소와 겹치지 않는다. 이미 나간 바이너리와 스토어 등록정보가 그 주소를 부른다
 //   4. 검색에 내보내는 주소(사이트맵)는 로그인 없이 여는 페이지 전부다
+//   5. 사용 로그는 웹 페이지를 앱 경로 표의 같은 주소에 있는 라우트 이름으로 적는다. 관리 화면이 같은 화면을 앱과 한 줄로 센다
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { ROUTE_TABLE } from '../apps/mobile/src/navigation/routes'
 import { WEB_MENU } from '../apps/web/src/navigation/menu'
+import { USAGE_SCREENS } from '../apps/web/src/navigation/usage-screens'
 import { INDEXED_PATHS, excludedFromSearch } from '../apps/web/src/navigation/seo'
 
 const APP_DIR = join(__dirname, '..', 'apps', 'web', 'src', 'app')
@@ -61,5 +63,11 @@ describe('웹 페이지 주소', () => {
     expect([...INDEXED_PATHS].sort()).toEqual(open.sort())
     expect(open).not.toContain('/today')
     expect(open).not.toContain('/auth/nexon')
+  })
+
+  it('사용 로그 화면 이름은 웹에만 있는 주소 밖의 모든 페이지에 있고, 앱 경로 표의 같은 주소의 라우트 이름이다', () => {
+    const appRoutes = new Map(ROUTE_TABLE.map((row) => [row.path, row.target.route]))
+    const expected = pages.filter((path) => !WEB_ONLY.has(path)).map((path) => [path, appRoutes.get(path)])
+    expect([...USAGE_SCREENS].sort()).toEqual(expected.sort())
   })
 })

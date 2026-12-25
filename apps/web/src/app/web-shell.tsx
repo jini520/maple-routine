@@ -36,6 +36,7 @@ import { ServerMaintenanceLock } from '../components/organisms/ServerMaintenance
 import { ToastStack } from '../components/organisms/ToastStack'
 import { WaitingRoomLock } from '../components/organisms/WaitingRoomLock'
 import { useSignInWindow } from '../features/session/sign-in-window'
+import { useWebUsageLog } from '../features/usage-log/use-web-usage-log'
 import { rememberWebAccess } from '../features/session/signed-in-boot'
 import { guardRoute, webAccessOf, type WebAccess } from '../navigation/access'
 import { afterPageEntryReleased, releasePageEntry } from '../navigation/back-closes-page'
@@ -67,6 +68,7 @@ const persistOptions = createQueryPersistOptions()
  * 4. 게임 데이터가 준비되고 기기 변환이 끝나고 점검이 아니면 로그인을 복원하는 층(`SessionLayer`)을 붙인다. 앱과 같이, 빈 표를 읽은
  *    일이 엉뚱한 일을 하지 않게 하려는 것이다.
  * 5. 복원한 접근으로 주소를 막는다(`guardRoute`).
+ * 6. 방문 · 화면을 사용 로그에 적고, 탭을 가릴 때와 페이지를 열 때 보낸다(`useWebUsageLog`). 앱처럼 로그인 전에도 적고, 신원이 생기면 보낸다.
  *
  * 잠금 창 · 로그인 층 · 토스트는 마운트 뒤에만 그린다. 셋이 읽는 상태는 브라우저에만 있어서, 구운 HTML 과 첫 렌더가 달라지면 React 가
  * 하이드레이션을 버린다.
@@ -86,6 +88,7 @@ export function WebShell({ children }: { readonly children: ReactNode }) {
   const access = webAccessOf(resolved, stage)
   const pathname = usePathname()
   const router = useRouter()
+  useWebUsageLog(pathname, access)
 
   // 로그인하면 열려 있던 로그인 창의 상태도 닫는다. 남겨 두면 로그아웃하는 순간 그 창이 다시 선다.
   useEffect(() => {

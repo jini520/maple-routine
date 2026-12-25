@@ -66,13 +66,10 @@ it('겹쳐 부르면 한 번만 돈다', async () => {
   expect(take).toHaveBeenCalledTimes(1)
 })
 
-// 서버의 사용 로그는 아직 웹 묶음을 받지 않는다. 보내면 400 이고, 꺼내지 않으면 브라우저 표에 계속 쌓인다.
-it('웹은 꺼낸 사건을 보내지 않고 버린다', async () => {
-  const send = jest.fn()
-  const { deps, take } = setup({ platform: () => 'web', send })
+it('웹도 플랫폼 web 과 웹의 버전으로 보낸다', async () => {
+  const { deps, sent } = setup({ platform: () => 'web', appVersion: () => '0.0.0' })
 
   await flushUsageEvents(deps)
 
-  expect(take).toHaveBeenCalledTimes(1)
-  expect(send).not.toHaveBeenCalled()
+  expect(sent).toEqual([{ platform: 'web', appVersion: '0.0.0', events: [EVENT] }])
 })

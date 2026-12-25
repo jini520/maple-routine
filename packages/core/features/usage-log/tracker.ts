@@ -10,11 +10,20 @@ import type { UsageEvent } from '../../types/usage-event'
 /** 이만큼 비웠다 돌아오면 방문을 새로 센다. 짧으면 알림을 잠깐 본 것까지 방문으로 잡힌다. */
 export const VISIT_GAP_MS = 30 * 60_000
 
+/**
+ * 웹만 넘기는 것. 같은 사이트의 탭 모두가 함께 보는, 이 사이트가 마지막으로 보인 시각이다. 넘기면 방문을 이 시각으로만 가른다.
+ * 웹은 새로고침 · 새 탭이 새로 여는 것이라 이 탭의 실행으로 세면 방문이 부푼다.
+ */
+export interface SiteSeen {
+  /** 처음 열었거나 읽지 못했으면 `null` */
+  readonly seenAt: Date | null
+}
+
 export interface UsageTracker {
   /** 앱을 새로 열었다. `appState` 가 `background` 면 OS 가 띄운 실행이라 처음 앞으로 나올 때 방문을 적는다 */
-  start(now: Date, appState: AppStateName): Promise<void>
+  start(now: Date, appState: AppStateName, site?: SiteSeen): Promise<void>
   background(now: Date): Promise<void>
-  foreground(now: Date): Promise<void>
+  foreground(now: Date, site?: SiteSeen): Promise<void>
   /** 보이는 화면의 라우트 이름 */
   screen(name: string, now: Date): Promise<void>
 }
@@ -28,6 +37,7 @@ export function createUsageTracker(append: (event: UsageEvent) => Promise<void>)
   let launchedInBackground = false
 
   const visit = (now: Date) => append({ type: 'visit', name: '', durationMs: null, at: now.toISOString() })
+  const gapPassed = (now: Date, since: Date | null) => since === null || now.getTime() - since.getTime() >= VISIT_GAP_MS
 
   async function leave(now: Date): Promise<void> {
     if (current === null) return
@@ -37,8 +47,11 @@ export function createUsageTracker(append: (event: UsageEvent) => Promise<void>)
   }
 
   return {
-    async start(now, appState) {
-      if (appState !== 'background') return visit(now)
+    async start(now, appState, site) {
+      if (appState !== 'background') {
+        if (site === undefined || gapPassed(now, site.seenAt)) await visit(now)
+        return
+      }
       launchedInBackground = true
       backgroundAt = now
       pausedName = current?.name ?? null
@@ -50,13 +63,13 @@ export function createUsageTracker(append: (event: UsageEvent) => Promise<void>)
       pausedName = current?.name ?? null
       await leave(now)
     },
-    async foreground(now) {
+    async foreground(now, site) {
       if (backgroundAt === null) return
-      const away = now.getTime() - backgroundAt.getTime()
+      const hiddenAt = backgroundAt
       backgroundAt = null
       if (pausedName !== null) current = { name: pausedName, since: now }
       pausedName = null
-      const isVisit = launchedInBackground || away >= VISIT_GAP_MS
+      const isVisit = site === undefined ? launchedInBackground || gapPassed(now, hiddenAt) : gapPassed(now, site.seenAt)
       launchedInBackground = false
       if (isVisit) await visit(now)
     },
