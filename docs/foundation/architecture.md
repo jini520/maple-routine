@@ -83,18 +83,21 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
     ├── components/   공용 UI. 앱처럼 atoms · molecules · organisms · templates 네 단계
     ├── navigation/   상단 바의 메뉴 표와 주소로 지금 칸을 찾는 함수(menu.ts) · 로그인 상태로 주소를 막는 함수(access.ts) ·
     │                 넥슨 연동에서 돌아와 계정 관리 창을 여는 주소(settings-links.ts) · 그 주소의 꼬리를 읽고 지우는 훅(location-hash.ts) ·
-    │                 좁은 폭에서 연 페이지와 창을 뒤로 가기로 닫는 훅(back-closes-page.ts · phone-pages.ts)
+    │                 좁은 폭에서 연 페이지와 창을 뒤로 가기로 닫는 훅(back-closes-page.ts · phone-pages.ts) ·
+    │                 사용 로그에 적을 앱 화면 이름(usage-screens.ts)
     ├── theme/        첫 그림 전에 라이트 · 다크를 거는 스크립트
     ├── frame/        페이지 틀의 폭 구간(좁음 · 중간 · 넓음)과, 첫 그림 전에 그 구간을 `<html data-frame>` 에 거는 스크립트(frame-boot.ts) ·
     │                 지금 구간을 읽는 훅(use-frame.ts)
     ├── features/     웹만 쓰는 기능. notices/(서버에서 받은 공지를 나눠 주는 자리 · 소식 창의 상태 · 그릴 글을 고르는 함수) ·
     │                 auth/(넥슨 로그인으로 탭을 보냈다 돌아오는 왕복) · session/(로그인 창 · 캐릭터 관리 창의 열림과 로그인 창의 단계) ·
     │                 cashbook/(거래 내역의 `거래로 이동` 이 가계부에 넘기는 기록) · inventory/(인벤토리 창의 열림 · 접힘 · 옮긴 자리와
-    │                 화면 안에 가둔 창의 자리) · ads/(광고 환경 변수 · 광고를 띄우는 페이지 · 여백 광고와 폭 구간마다의 맨 위 · 본문 끝 광고 크기)
+    │                 화면 안에 가둔 창의 자리) · ads/(광고 환경 변수 · 광고를 띄우는 페이지 · 여백 광고와 폭 구간마다의 맨 위 · 본문 끝 광고 크기) ·
+    │                 usage-log/(웹의 방문 · 화면을 사용 로그에 적는 훅)
     ├── lib/          범용 함수와 훅. 꺾은선 경로(spark-path.ts) · 게임 데이터 그림의 주소(image-ref.ts) · 그림 자르기(image-crop.ts) ·
     │                 남은 시간 숫자(countdown.ts) · 쪽 나누기(paging.ts) · 일정 간격으로 도는 시계(use-now.ts) · 팝오버를 붙일 자리(use-popover-anchor.ts) ·
     │                 이름 칸 줄 나누기(name-lines.ts) · 화면 크기(use-viewport-size.ts)
-    ├── storage/      기기 저장소의 웹 어댑터(adapters/). SQLite 는 전용 워커에서 OPFS 에 연다. 넥슨 로그인의 짝을 탭에 두는 곳(nexon-sign-in.ts)
+    ├── storage/      기기 저장소의 웹 어댑터(adapters/). SQLite 는 전용 워커에서 OPFS 에 연다. 넥슨 로그인의 짝을 탭에 두는 곳(nexon-sign-in.ts) ·
+    │                 이 사이트가 마지막으로 보인 시각을 탭끼리 함께 보는 곳(usage-seen-at.ts)
     ├── native/       네이티브 포트의 웹 어댑터(adapters/). 브라우저에 없는 기능은 아무 일도 하지 않는 포트(web-absent.ts)다
     ├── types/        타입을 내지 않는 패키지의 선언
     └── boot.ts       포트 주입(installPorts) · 게임 데이터 열기(startWebData) · 셸이 첫 렌더에서 부르는 한 번의 부팅(bootWebOnce)
