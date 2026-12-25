@@ -44,6 +44,7 @@ import { PeriodStepper } from '../../components/molecules/PeriodStepper/PeriodSt
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { SpeedDial } from '../../components/organisms/SpeedDial/SpeedDial'
 import { FAB_SPACE_PX } from '../../lib/fab-metrics'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { AMOUNT_COLUMN_MAX_SCALE } from '@maple-routine/core/lib/text-size'
 import { PORTRAIT_SHADOW, boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../theme/context'
@@ -100,7 +101,7 @@ import {
   type SpendSheetState,
 } from '@maple-routine/core/features/cashbook/records'
 import { loadWeekCrystalMeso } from '@maple-routine/core/features/cashbook/week-crystal'
-import { mergeDayRows, mergedRowKeyOf, type MergedDayRow } from '@maple-routine/core/features/cashbook/merged-rows'
+import { mergeDayRows, mergedRowKeyOf, type DayRow, type MergedDayRow } from '@maple-routine/core/features/cashbook/merged-rows'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import type { HexaStorageChecks } from '@maple-routine/core/storage/hexa-storage-checks'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
@@ -109,7 +110,7 @@ import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-b
 import type { LastEpicDungeonRewards } from '@maple-routine/core/storage/last-epic-dungeon-rewards'
 import { useLedgerDays } from '@maple-routine/core/features/cashbook/ledger-query'
 import { useMonthDays } from '@maple-routine/core/features/cashbook/use-month-days'
-import { dayRowFacts, enhancedItemFactsOf } from '@maple-routine/core/features/cashbook/day-rows'
+import { dayColumnsOf, dayRowFacts, enhancedItemFactsOf } from '@maple-routine/core/features/cashbook/day-rows'
 import { useCashbookPeriod } from '@maple-routine/core/features/cashbook/use-cashbook-period'
 import { loadMesoRate } from '@maple-routine/core/features/cashbook/meso-rate'
 import { loadRememberedLevels } from '@maple-routine/core/features/cashbook/remembered-levels'
@@ -495,6 +496,16 @@ function DayTotalHalf(props: {
   )
 }
 
+/** 태블릿의 그날 목록 한 열. 그 열의 합계가 머리이고, 줄이 없는 날에도 머리는 남는다 */
+function DayColumn(props: { testID: string; total: React.ReactNode; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <View testID={props.testID} className="min-w-0 flex-1 gap-1.5">
+      <View className="mb-1 flex-row rounded-[14px] bg-surface px-3.5 py-3">{props.total}</View>
+      {props.children}
+    </View>
+  )
+}
+
 /** 메모가 있는 기록의 제목 뒤 아이콘. lucide 아이콘은 `testID` 를 받지 못해 상자가 든다. */
 function MemoMark(props: { testID: string }): React.JSX.Element {
   return (
@@ -750,6 +761,7 @@ function spendViewOf(entry: ManualDayRecord): SpendRecord {
 
 export function CashbookScreen(): React.JSX.Element {
   const faq = useFaqSheet('cashbook')
+  const tablet = isTabletLayout(useScreenLayout())
   /**
    * 렌더당 한 번만 만드는 지금. 두 번 부르면 두 시각이 기간 경계를 사이에 두고 갈려 오늘 과
    * 기간 라벨이 서로 다른 기간을 가리킬 수 있다.
@@ -1038,6 +1050,31 @@ export function CashbookScreen(): React.JSX.Element {
     period.goToToday()
   }
 
+  const dayColumns = dayColumnsOf(dayRecords)
+  const incomeTotal = <DayTotalHalf label="수입" sign="+" amount={selectedTotals.incomeMeso} tone="rise" />
+  const spendTotal = <DayTotalHalf label="지출" sign="−" amount={selectedTotals.expenseMeso} tone="fall" />
+
+  // 손입력은 한 기록이 한 줄이다. 헥사 매트릭스 · 아이템 구매만 같은 캐릭터의 기록 둘 이상을 한 줄로 합치고,
+  // 고칠 기록은 펼친 칸에서 고른다.
+  const dayRow = (row: DayRow) =>
+    row.kind === 'merged' ? (
+      <MergedRecordRow
+        key={mergedRowKeyOf(row)}
+        row={row}
+        expanded={expandedRowKey === mergedRowKeyOf(row)}
+        onToggle={() => toggleRow(mergedRowKeyOf(row))}
+        onOpenRecord={openRecord}
+      />
+    ) : (
+      <DayRecordRow
+        key={rowKeyOf(row)}
+        entry={row}
+        expanded={expandedRowKey === rowKeyOf(row)}
+        onPress={() => openRecord(row)}
+        onOpenEnhancedItem={setCorrectingItem}
+      />
+    )
+
   return (
     <View testID="screen-Cashbook" className="flex-1">
       <ScreenScroll
@@ -1150,39 +1187,25 @@ export function CashbookScreen(): React.JSX.Element {
                       description="아래 ＋ 를 눌러 수입·지출을 적어 보세요."
                     />
                   </View>
+                ) : tablet ? (
+                  // 한쪽이 빈 날도 두 열이다. 열을 접으면 날을 바꿀 때마다 줄의 폭이 달라진다.
+                  <View testID="cashbook-day-total" className="flex-row items-start gap-2.5">
+                    <DayColumn testID="cashbook-day-income" total={incomeTotal}>
+                      {dayColumns.income.rows.map(dayRow)}
+                    </DayColumn>
+                    <DayColumn testID="cashbook-day-spend" total={spendTotal}>
+                      {dayColumns.spend.rows.map(dayRow)}
+                    </DayColumn>
+                  </View>
                 ) : (
                   <View testID="cashbook-day-total" className="gap-1.5">
                     {/* 줄 카드와 같은 높이의 한 줄이라, 목록이 그만큼 올라와 고른 날의 줄이 스크롤 없이 더 보인다. */}
                     <View className="mb-1 flex-row gap-3 rounded-[14px] bg-surface px-3.5 py-3">
-                      <DayTotalHalf label="수입" sign="+" amount={selectedTotals.incomeMeso} tone="rise" />
-                      <DayTotalHalf label="지출" sign="−" amount={selectedTotals.expenseMeso} tone="fall" />
+                      {incomeTotal}
+                      {spendTotal}
                     </View>
 
-                    {dayRecords.length > 0 && (
-                      // 손입력은 한 기록이 한 줄이다. 헥사 매트릭스 · 아이템 구매만 같은 캐릭터의 기록 둘 이상을 한 줄로 합치고,
-                      // 고칠 기록은 펼친 칸에서 고른다.
-                      <View className="gap-1.5">
-                        {mergeDayRows(dayRecords).map((row) =>
-                          row.kind === 'merged' ? (
-                            <MergedRecordRow
-                              key={mergedRowKeyOf(row)}
-                              row={row}
-                              expanded={expandedRowKey === mergedRowKeyOf(row)}
-                              onToggle={() => toggleRow(mergedRowKeyOf(row))}
-                              onOpenRecord={openRecord}
-                            />
-                          ) : (
-                            <DayRecordRow
-                              key={rowKeyOf(row)}
-                              entry={row}
-                              expanded={expandedRowKey === rowKeyOf(row)}
-                              onPress={() => openRecord(row)}
-                              onOpenEnhancedItem={setCorrectingItem}
-                            />
-                          ),
-                        )}
-                      </View>
-                    )}
+                    {dayRecords.length > 0 && <View className="gap-1.5">{mergeDayRows(dayRecords).map(dayRow)}</View>}
                   </View>
                 )}
               </View>

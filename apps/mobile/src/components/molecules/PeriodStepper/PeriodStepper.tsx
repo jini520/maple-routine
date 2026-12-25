@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native'
 
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { tapFeedback } from '@maple-routine/core/native/haptics'
+import { useScreenLayout } from '../../../lib/screen-layout'
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -9,6 +10,7 @@ import {
   ChevronsRightIcon,
   Text,
 } from '../../atoms'
+import { stepperWidthStyle } from './stepper-width'
 
 /** 화살표 하나. `disabled` 면 숨지 않고 흐리게 막힌다. */
 export interface PeriodStepperArrow {
@@ -46,6 +48,7 @@ function Arrow(props: { arrow: PeriodStepperArrow; icon: typeof ChevronLeftIcon 
  * 기간 이동 줄. control-track 캡슐 위에 surface 원 화살표가 얹히고, 기간 이름과 날짜가 가운데에 한 줄로 서는 부품.
  *
  * 세그먼트의 고른 칸(control-track 위 surface 칸)과 같은 방식이라 누를 수 있는 것이 바탕에서 떠 보인다.
+ * 폰은 놓인 폭을 채우고, 태블릿은 왼쪽에 정해진 폭으로 선다.
  *
  * @example
  * <PeriodStepper primary={label.primary} secondary={label.secondary} prev={...} next={...} jumpForward={...} />
@@ -66,8 +69,13 @@ export function PeriodStepper(props: {
   rangeTestID?: string
   yearTestID?: string
 }): React.JSX.Element {
+  const layout = useScreenLayout()
   return (
-    <View testID={props.testID} className="my-3 flex-row items-center gap-1 rounded-full bg-control-track p-1">
+    <View
+      testID={props.testID}
+      className="my-3 flex-row items-center gap-1 rounded-full bg-control-track p-1"
+      style={stepperWidthStyle(layout)}
+    >
       {props.jumpBack !== undefined && <Arrow arrow={props.jumpBack} icon={ChevronsLeftIcon} />}
       <Arrow arrow={props.prev} icon={ChevronLeftIcon} />
       <View className="min-w-0 flex-1 flex-row items-baseline justify-center">

@@ -539,5 +539,22 @@ export const page: CanvasPage = {
         ],
       },
     ],
+    [
+      {
+        kind: 'screens',
+        id: 'boss-profit-tablet',
+        title: '보스 수입 · 태블릿',
+        themes: ALL_THEMES,
+        scenes: [
+          { ...profitScene('세로 주간', WEEKLY), device: 'tablet-port' },
+          { ...profitScene('세로 월간', MONTHLY), device: 'tablet-port' },
+          { ...profitScene('세로 드롭 아이템 기록', WEEKLY, 'top', dropSheet('record')), device: 'tablet-port' },
+          { ...dropPriceScene('세로 아이템 가격 입력', DROP_PRICE), device: 'tablet-port' },
+          { ...profitScene('가로 주간', WEEKLY), device: 'tablet-land' },
+          { ...profitScene('가로 월간', MONTHLY), device: 'tablet-land' },
+          { ...dropPriceScene('가로 아이템 가격 입력', DROP_PRICE), device: 'tablet-land' },
+        ],
+      },
+    ],
   ],
 }

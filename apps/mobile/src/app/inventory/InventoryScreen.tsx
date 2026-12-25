@@ -2,8 +2,8 @@
  * 인벤토리. 팔지 않고 가진 아이템(미입력 보스 드롭 · 솔 에르다 조각 · 다른 경로로 넣은 아이템)을 게임 인벤토리처럼 칸으로
  * 모은다. 칸을 누르면 그 칸을 가리키는 팝오버에 할 수 있는 일의 글자만 선다.
  */
-import { useState } from 'react'
-import { Image, Pressable, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { Dimensions, Image, Pressable, View } from 'react-native'
 
 import { Text } from '../../components/atoms'
 import { InventoryTabs } from './InventoryTabs'
@@ -54,6 +54,13 @@ export function InventoryScreen(): React.JSX.Element {
   const [menu, setMenu] = useState<{ cell: InventoryCell; rect: CellRect | null } | null>(null)
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [deleting, setDeleting] = useState<InventoryItemCell | null>(null)
+
+  // 돌리면 열 수가 바뀌어 칸이 다른 자리로 간다. 메뉴가 전에 잰 자리를 가리키지 않게 닫는다.
+  useEffect(() => {
+    if (menu === null) return
+    const subscription = Dimensions.addEventListener('change', () => setMenu(null))
+    return () => subscription.remove()
+  }, [menu])
 
   const cells = cellsOfInventoryTab(data?.cells ?? [], tab)
 

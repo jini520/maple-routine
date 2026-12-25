@@ -20,8 +20,10 @@ import {
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 
 import { characterDecorOf } from '../../../src/app/cashbook/character-options'
+import { FILTER_TOP_GAP_PX, sideFilterWidthPx } from '../../../src/app/trade-history/filter-column'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import { useSceneNow } from '../../clock'
+import { DESIGN_TOP_SAFE_AREA_PX, useDesignLayout } from '../../device'
 import { imageUri } from '../../image'
 import { Pressable, View } from '../../native'
 import { CalendarIcon, ChevronRightIcon, ProfitIcon, ShoppingCartIcon, StickyNoteIcon } from '../../parts/atoms/Icon'
@@ -152,12 +154,13 @@ export function TradeFilterCard(props: {
   readonly characters: DecorCharacters
 }): React.JSX.Element {
   const { filter, todayDateKey } = props
+  const layout = useDesignLayout()
   const decorOfCharacter = characterDecorOf(props.characters)
   return (
     <View testID="trade-history-filters" className="gap-1 rounded-[14px] bg-surface p-1.5">
       <View className="min-h-11 flex-row items-center gap-3 rounded-[10px] bg-card-inset px-3 py-2">
         <Text className="shrink-0 text-xs text-text-muted">기간</Text>
-        <View className="flex-1 flex-row items-center justify-end gap-1.5">
+        <View className={`flex-1 flex-row items-center justify-end gap-1.5${layout.kind === 'mid' && sideFilterWidthPx(layout) !== null ? ' flex-wrap' : ''}`}>
           <PeriodDate dateKey={filter.from} todayDateKey={todayDateKey} label="시작일" testID="trade-history-from" />
           <Text className="text-xs text-text-muted">~</Text>
           <PeriodDate dateKey={filter.to} todayDateKey={todayDateKey} label="끝일" testID="trade-history-to" />
@@ -191,7 +194,32 @@ export function TradeHistoryScreen(props: { readonly scene: TradeHistoryScene; r
   const todayDateKey = getCurrentKstDateKey(new Date(useSceneNow()))
   const filter = initialFilter(todayDateKey)
   const sections = scene.data === null ? [] : tradeSectionsOf(filterTradeRows(scene.data.rows, filter), todayDateKey)
+  const sideWidthPx = sideFilterWidthPx(useDesignLayout())
   const opened = scene.data?.rows.find((row) => row.key === scene.openedKey) ?? null
+
+  const filters = (
+    <TradeFilterCard filter={filter} todayDateKey={todayDateKey} owners={scene.data?.owners ?? []} characters={scene.characters} />
+  )
+  const list = (
+    <>
+      {scene.failed === true && (
+        <ErrorState title="거래 내역을 불러오지 못했습니다" description="네트워크 상태를 확인해주세요" action={{ label: '다시 시도', onClick: noop }} />
+      )}
+      {scene.data === null && scene.failed !== true && <LoadingState size="page" message="불러오고 있어요" />}
+      {scene.data !== null && sections.length === 0 && <EmptyState icon={CalendarIcon} title="아직 기록이 없어요" />}
+
+      {sections.map((section) => (
+        <View key={section.dateKey} testID={`trade-history-day-${section.dateKey}`} className="gap-2">
+          <TradeDayHeader title={section.title} />
+          <View className="gap-1.5">
+            {section.rows.map((row) => (
+              <TradeRowCard key={row.key} row={row} onPress={noop} />
+            ))}
+          </View>
+        </View>
+      ))}
+    </>
+  )
 
   return (
     <View testID="screen-TradeHistory" className="flex-1">
@@ -222,26 +250,18 @@ export function TradeHistoryScreen(props: { readonly scene: TradeHistoryScene; r
           </PageHeader>
         }
       >
-        <View className="gap-4 px-4 pb-4">
-          <TradeFilterCard filter={filter} todayDateKey={todayDateKey} owners={scene.data?.owners ?? []} characters={scene.characters} />
-
-          {scene.failed === true && (
-            <ErrorState title="거래 내역을 불러오지 못했습니다" description="네트워크 상태를 확인해주세요" action={{ label: '다시 시도', onClick: noop }} />
-          )}
-          {scene.data === null && scene.failed !== true && <LoadingState size="page" message="불러오고 있어요" />}
-          {scene.data !== null && sections.length === 0 && <EmptyState icon={CalendarIcon} title="아직 기록이 없어요" />}
-
-          {sections.map((section) => (
-            <View key={section.dateKey} testID={`trade-history-day-${section.dateKey}`} className="gap-2">
-              <TradeDayHeader title={section.title} />
-              <View className="gap-1.5">
-                {section.rows.map((row) => (
-                  <TradeRowCard key={row.key} row={row} onPress={noop} />
-                ))}
-              </View>
-            </View>
-          ))}
-        </View>
+        {sideWidthPx === null ? (
+          <View className="gap-4 px-4 pb-4">
+            {filters}
+            {list}
+          </View>
+        ) : (
+          <View className="flex-row items-start gap-2.5 px-4 pb-4">
+            {/* 앱은 스크롤 위치를 읽어 필터를 내린다. 브라우저에서는 `sticky` 가 같은 일을 한다 */}
+            <View style={{ position: 'sticky', top: DESIGN_TOP_SAFE_AREA_PX + FILTER_TOP_GAP_PX, width: sideWidthPx, flexShrink: 0 }}>{filters}</View>
+            <View className="min-w-0 flex-1 gap-4">{list}</View>
+          </View>
+        )}
       </ScreenScroll>
 
       {opened !== null && <TradeDetailSheet row={opened} todayDateKey={todayDateKey} onGoToTrade={noop} onClose={noop} />}

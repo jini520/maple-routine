@@ -42,7 +42,7 @@ core 소스(`packages/core/`)
 |---|---|
 | `app/boss-profit/BossDropSheet.tsx` | 드롭 기록 시트. 난이도 토글 · 타일 · 고정 보상 · 상자 결과 고르기 · 확인 줄 · 가격 카드 |
 | `app/boss-profit/BossProfitBossRow.tsx` 의 `DropIndicator` | 보스 행의 드롭 그림 스택과 `＋ 드롭 추가` 칩. 시트의 저장이 실패하면 토스트를 띄운다 |
-| `app/boss-profit/DropPriceScreen.tsx` | 아이템 가격 입력 화면(`DropPrice`, `/profit/prices`) |
+| `app/boss-profit/DropPriceScreen.tsx` · `drop-price-summary.ts` | 아이템 가격 입력 화면(`DropPrice`, `/profit/prices`) · 폰과 태블릿의 요약 카드 배치 |
 | `app/boss-profit/DropPriceFab.tsx` · `drop-price-fab-motion.ts` | 아이템 가격 입력으로 가는 떠 있는 버튼과 태그가 흔들리는 값([[ADR-147]]) |
 | `app/boss-profit/DropHistoryScreen.tsx` | 히스토리 화면(`DropHistory`, `/profit/drops`) |
 | `app/boss-profit/CharacterAccordion.tsx` · `components/organisms/HologramSheen/` | 고가 드롭 카드 강조(홀로그램 빛 · 아이템 표시 · 오로라 금액) |
@@ -156,7 +156,8 @@ OS 숫자 키보드 위에 뜬다. 금액 아래에 억 · 만 환산이 붙고,
 
 `/profit/prices` 화면이다. 보스 수익 주간 탭의 떠 있는 버튼(보는 주를 넘긴다), today 의 `이번 주 최고가` · `가격 미입력` 타일(넘기는
 값이 없어 이번 주)이 연다. 요약은 테두리 없는 카드이고 건수 칸은 card-inset 이다. 목록은 캐릭터마다 테두리 없는 카드이고 기록 한
-건이 card-inset 칸 하나다. 상태 표시의 알약은 tint · surface 색이다.
+건이 card-inset 칸 하나다. 상태 표시의 알약은 tint · surface 색이다. 태블릿은 요약 카드의 건수 칸이 금액 오른쪽에 서고, 기록 칸은 두
+열이다([[ADR-191]] 결정 1).
 
 #### 떠 있는 버튼
 

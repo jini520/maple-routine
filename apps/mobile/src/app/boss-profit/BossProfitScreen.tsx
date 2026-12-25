@@ -15,7 +15,7 @@
  *
  * @see docs/features/boss-profit.md 의 `보스 수익 화면`
  */
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ScrollView } from 'react-native'
 import { Image, Pressable, View } from 'react-native'
 
@@ -68,6 +68,7 @@ import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { useTopSafeAreaPx } from '../../lib/safe-area'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { useOpenTab } from '../../hooks/useOpenTab'
@@ -75,10 +76,11 @@ import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { useLedgerData } from '@maple-routine/core/features/ledger/useLedgerData'
 import type { BossProfitContextValue } from './boss-profit-context'
 import { BossProfitContextProvider } from './boss-profit-context'
-import { CharacterAccordion } from './CharacterAccordion'
+import { CharacterAccordion, CharacterDetailCard } from './CharacterAccordion'
+import { CHARACTER_LIST_WIDTH_PX } from './character-list-width'
 import { DropPriceFab } from './DropPriceFab'
-import { buildCharacterGroups } from '@maple-routine/core/features/boss-profit/character-groups'
-import { periodSummaryFacts } from '@maple-routine/core/features/boss-profit/profit-view'
+import { buildCharacterGroups, type CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
+import { characterCardFacts, periodSummaryFacts } from '@maple-routine/core/features/boss-profit/profit-view'
 import { CrystalSummaryChip } from './HeadlineChips'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { forgetCountUp } from '../../hooks/useCountUp'
@@ -162,6 +164,10 @@ export function BossProfitScreen(): React.JSX.Element {
    */
   const fetchedAt = useRealtimeFetchedAt()
   const topSafeAreaPx = useTopSafeAreaPx()
+  const layout = useScreenLayout()
+  const tablet = isTabletLayout(layout)
+  // 태블릿 왼쪽 목록에서 누른 캐릭터. 아직 안 눌렀으면 `null` 이다. 카드의 key 에 기간이 들어 있어 카드가 들면 기간을 옮길 때 잊는다.
+  const [pickedOcid, setPickedOcid] = useState<string | null>(null)
 
   // 동기화 전체 실패는 토스트로 알린다. 기간 라벨·"n분 전" 표기가 남아 맥락은 화면에 있다.
   useScheduleSyncErrorToast(round.error, { onRetry: () => void refreshSchedules() })
@@ -325,6 +331,34 @@ export function BossProfitScreen(): React.JSX.Element {
     onRetryPeriod: () => void retryPeriod(),
   }
 
+  // 표식은 현재 기간에서만 선다. 과거 기간의 카드는 전부 기록에서 생기고, 받아 둔 그 금액 위에 조회 불가를
+  // 얹을 이유가 없다. 이 한 값이 금액 위 배지 · 금액 알약 · 월간 주차 줄 · 초상화 덮개 넷을 함께 정한다.
+  const issueOf = (group: CharacterGroup) => (isOnCurrentPeriod ? round.characterIssues[group.ocid] : undefined)
+
+  // key 에 탭·기간을 포함해 이동 시 카드를 remount 시킨다. 펼침 상태는 `CharacterAccordion` 로컬 state 라, key 가
+  // 그대로면 인스턴스가 재사용돼 한 탭·기간에서 펼친 상태가 다른 탭·기간으로 그대로 이어진다.
+  // 기간은 보고 있는 것이 아니라 **자료가 선** 것이다. 조회가 앞 기간 값을 들고 있는 동안
+  // 다시 마운트하면 앞 기간 자료를 새 카드로 한 번 더 그려 고가 카드의 오로라가 두 번 뜬다.
+  const cardKeyOf = (group: CharacterGroup) => `${period.loadedTab}-${period.loadedPeriodKey}-${group.ocid}`
+
+  const characterCard = (group: CharacterGroup, pick?: { selected: boolean; onSelect: () => void }) => (
+    <CharacterAccordion
+      key={cardKeyOf(group)}
+      group={group}
+      issue={issueOf(group)}
+      pick={pick}
+      // 조회 불가 팝오버의 갈 길. 카드는 네비게이션을 모르고 화면이 내려준다.
+      // 피커를 열어 둔 채로 설정 탭에 보낸다(빈 상태 CTA 와 같은 길).
+      onOpenCharacterManage={() => openTab('Settings', { openPicker: true })}
+    />
+  )
+
+  // 태블릿 오른쪽에 펼쳐 둘 캐릭터. 누른 캐릭터가 이 기간에 없으면 첫 카드다. 금액을 말할 수 없는 카드는 본문에 그릴 것이 없어 뺀다.
+  const pickableGroups = tablet
+    ? characterGroups.filter((group) => !characterCardFacts(group, dropsByRowKey, { tab, issue: issueOf(group) }).cannotStateAmount)
+    : []
+  const pickedGroup = pickableGroups.find((group) => group.ocid === pickedOcid) ?? pickableGroups[0]
+
   const header = (
     // 헤더는 제목 줄 하나다. 주간/월간 · 기간 이동 · 총 수익 요약은 **이 화면에서 무엇을
     // 보는가**에 딸린 것이라 콘텐츠로 내려갔다.
@@ -364,6 +398,51 @@ export function BossProfitScreen(): React.JSX.Element {
     </PageHeader>
   )
 
+  // 총 수입 카드의 조각 넷. 폰은 세 줄로 쌓고 태블릿은 금액 오른쪽에 칩을 세워 한 줄로 놓는다.
+  const totalLabel = <Text className="text-11 font-bold text-text-muted">{periodLabel.primary} 총 수입</Text>
+  const totalMark =
+    periodValuableDrops.length > 0 ? <ValuableDropMark drops={periodValuableDrops} label="이 기간 고가 드롭" /> : null
+  const totalAmount = (
+    <View className="flex-row items-center gap-2.5">
+      {/* 그림이 없으면 그 자리를 비운다. 비슷한 것으로 때우지 않는다. */}
+      {mesoPouchIcon !== null && (
+        <Image
+          testID="boss-profit-total-icon"
+          source={mesoPouchIcon}
+          resizeMode="contain"
+          className="h-7 w-7 shrink-0"
+          aria-hidden
+        />
+      )}
+      {/* 숫자와 단위 사이에 실제 공백 문자를 남긴다. 마진만으로 띄우면 스크린리더가 `N메소` 로 이어 읽는다.
+          이 키에만 기간이 없다. 기간이 바뀌어도 같은 자리의 같은 뜻을 가진 숫자로 보고 굴린다. */}
+      <Text className="text-2xl font-bold text-primary-ink" style={TABULAR_NUMS}>
+        <AnimatedNumber identity={`total|${period.loadedTab}`} value={totalMeso} />{' '}
+        <Text className="text-xs font-normal text-text-muted">메소</Text>
+      </Text>
+    </View>
+  )
+  const totalChips = (
+    <View className="flex-row items-center gap-1.5">
+      {tab === 'weekly' ? (
+        <CrystalSummaryChip weekKey={periodKey} groups={characterGroups} monthlyByWorld={monthlyCrystalsUpToWeek ?? undefined} mapleIds={mapleIds} />
+      ) : (
+        <CrystalSummaryChip variant="monthly" weekKey={null} groups={characterGroups} mapleIds={mapleIds} />
+      )}
+      <Pressable
+        ref={periodChipRef}
+        role="button"
+        aria-label="총 수입 자세히 보기"
+        aria-expanded={isPeriodPopoverOpen}
+        onPress={togglePeriodPopover}
+        className="ml-auto h-[30px] shrink-0 flex-row items-center gap-0.5 rounded-[10px] bg-card-inset px-2.5"
+      >
+        <Text className="text-xs font-semibold text-text-muted">자세히</Text>
+        <ChevronDownIcon className="h-3 w-3 shrink-0 text-text-muted" strokeWidth={2.5} aria-hidden />
+      </Pressable>
+    </View>
+  )
+
   // 기간을 고르고 그 기간의 총 수익을 말하는 덩어리. 헤더가 아니라 콘텐츠의 첫 블록이다.
   const periodSection = (
     <View className="px-4">
@@ -382,54 +461,27 @@ export function BossProfitScreen(): React.JSX.Element {
       {/* 아직 집계 안 된 날이 있으면 기록이 없어도 그린다(사용자 지정). 그때의 0 메소는 확정이 아니라 아직 덜 온
           것이라, 빈 상태로 갈아치우면 `없다` 로 읽힌다. */}
       {!isPeriodLoading && (characterGroups.length > 0 || periodPendingAggregation) && (
-        <View testID="boss-profit-summary" className="gap-2 rounded-[14px] bg-surface p-3">
-          <View className="h-6 flex-row items-center">
-            <Text className="text-11 font-bold text-text-muted">{periodLabel.primary} 총 수입</Text>
-            {periodValuableDrops.length > 0 && (
-              <View className="ml-auto">
-                <ValuableDropMark drops={periodValuableDrops} label="이 기간 고가 드롭" />
+        tablet ? (
+          <View testID="boss-profit-summary" className="flex-row items-center justify-between rounded-[14px] bg-surface px-4 py-3">
+            <View className="gap-1">
+              <View className="h-6 flex-row items-center gap-1.5">
+                {totalLabel}
+                {totalMark}
               </View>
-            )}
+              {totalAmount}
+            </View>
+            {totalChips}
           </View>
-
-          <View className="flex-row items-center gap-2.5">
-            {/* 그림이 없으면 그 자리를 비운다. 비슷한 것으로 때우지 않는다. */}
-            {mesoPouchIcon !== null && (
-              <Image
-                testID="boss-profit-total-icon"
-                source={mesoPouchIcon}
-                resizeMode="contain"
-                className="h-7 w-7 shrink-0"
-                aria-hidden
-              />
-            )}
-            {/* 숫자와 단위 사이에 실제 공백 문자를 남긴다. 마진만으로 띄우면 스크린리더가 `N메소` 로 이어 읽는다.
-                이 키에만 기간이 없다. 기간이 바뀌어도 같은 자리의 같은 뜻을 가진 숫자로 보고 굴린다. */}
-            <Text className="text-2xl font-bold text-primary-ink" style={TABULAR_NUMS}>
-              <AnimatedNumber identity={`total|${period.loadedTab}`} value={totalMeso} />{' '}
-              <Text className="text-xs font-normal text-text-muted">메소</Text>
-            </Text>
+        ) : (
+          <View testID="boss-profit-summary" className="gap-2 rounded-[14px] bg-surface p-3">
+            <View className="h-6 flex-row items-center">
+              {totalLabel}
+              {totalMark !== null && <View className="ml-auto">{totalMark}</View>}
+            </View>
+            {totalAmount}
+            {totalChips}
           </View>
-
-          <View className="flex-row items-center gap-1.5">
-            {tab === 'weekly' ? (
-              <CrystalSummaryChip weekKey={periodKey} groups={characterGroups} monthlyByWorld={monthlyCrystalsUpToWeek ?? undefined} mapleIds={mapleIds} />
-            ) : (
-              <CrystalSummaryChip variant="monthly" weekKey={null} groups={characterGroups} mapleIds={mapleIds} />
-            )}
-            <Pressable
-              ref={periodChipRef}
-              role="button"
-              aria-label="총 수입 자세히 보기"
-              aria-expanded={isPeriodPopoverOpen}
-              onPress={togglePeriodPopover}
-              className="ml-auto h-[30px] shrink-0 flex-row items-center gap-0.5 rounded-[10px] bg-card-inset px-2.5"
-            >
-              <Text className="text-xs font-semibold text-text-muted">자세히</Text>
-              <ChevronDownIcon className="h-3 w-3 shrink-0 text-text-muted" strokeWidth={2.5} aria-hidden />
-            </Pressable>
-          </View>
-        </View>
+        )
       )}
     </View>
   )
@@ -487,23 +539,26 @@ export function BossProfitScreen(): React.JSX.Element {
               ))}
 
             {!isPeriodLoading &&
-              characterGroups.map((group) => (
-                // key 에 탭·기간을 포함해 이동 시 아코디언을 remount 시킨다. 펼침 상태는
-                // `CharacterAccordion` 로컬 state 라, key 가 그대로면 인스턴스가 재사용돼 한
-                // 탭·기간에서 펼친 상태가 다른 탭·기간으로 그대로 이어진다.
-                // 기간은 보고 있는 것이 아니라 **자료가 선** 것이다. 조회가 앞 기간 값을 들고 있는 동안
-                // 다시 마운트하면 앞 기간 자료를 새 카드로 한 번 더 그려 고가 카드의 오로라가 두 번 뜬다.
-                <CharacterAccordion
-                  key={`${period.loadedTab}-${period.loadedPeriodKey}-${group.ocid}`}
-                  group={group}
-                  // 표식은 현재 기간에서만 선다. 과거 기간의 카드는 전부 기록에서 생기고,
-                  // 받아 둔 그 금액 위에 조회 불가를 얹을 이유가 없다. 이 한 값이 금액 위 배지 ·
-                  // 금액 알약 · 월간 주차 줄 · 초상화 덮개 넷을 함께 정한다.
-                  issue={isOnCurrentPeriod ? round.characterIssues[group.ocid] : undefined}
-                  // 조회 불가 팝오버의 갈 길. 카드는 네비게이션을 모르고 화면이 내려준다.
-                  // 피커를 열어 둔 채로 설정 탭에 보낸다(빈 상태 CTA 와 같은 길).
-                  onOpenCharacterManage={() => openTab('Settings', { openPicker: true })}
-                />
+              characterGroups.length > 0 &&
+              (tablet ? (
+                <View className="flex-row items-start gap-3">
+                  <View
+                    testID="profit-character-list"
+                    className="gap-2"
+                    style={{ width: CHARACTER_LIST_WIDTH_PX[layout.kind === 'wide' ? 'wide' : 'mid'] }}
+                  >
+                    {characterGroups.map((group) =>
+                      characterCard(group, { selected: group === pickedGroup, onSelect: () => setPickedOcid(group.ocid) }),
+                    )}
+                  </View>
+                  <View className="min-w-0 flex-1">
+                    {pickedGroup !== undefined && (
+                      <CharacterDetailCard key={cardKeyOf(pickedGroup)} group={pickedGroup} issue={issueOf(pickedGroup)} />
+                    )}
+                  </View>
+                </View>
+              ) : (
+                characterGroups.map((group) => characterCard(group))
               ))}
           </View>
         </ScreenScroll>

@@ -253,5 +253,20 @@ export const page: CanvasPage = {
         ],
       },
     ],
+    [
+      {
+        kind: 'screens',
+        id: 'inventory-tablet',
+        title: '인벤토리 · 태블릿',
+        themes: ALL_THEMES,
+        scenes: [
+          { ...inventoryScene('세로 전체', ALL), device: 'tablet-port' },
+          { ...inventoryScene('세로 칸 메뉴', { ...ALL, menuIndex: indexOf(LIFE) }), device: 'tablet-port' },
+          { ...inventoryScene('세로 아이템 판매', ALL, saleSheet(LIFE)), device: 'tablet-port' },
+          { ...inventoryScene('가로 전체', ALL), device: 'tablet-land' },
+          { ...inventoryScene('가로 칸 메뉴', { ...ALL, menuIndex: indexOf(LIFE) }), device: 'tablet-land' },
+        ],
+      },
+    ],
   ],
 }

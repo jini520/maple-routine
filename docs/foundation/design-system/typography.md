@@ -153,7 +153,8 @@
 |---|---|---|
 | 차트 라벨 | `text-10` | 비율 · 항목 이름 |
 | 강조한 차트 값 | `text-10 font-bold` | 고른 조각의 값 |
-| 차트 눈금 · 달력 금액 | `text-9` | 축 눈금 · `CalendarGrid` 의 수입 · 지출 |
+| 차트 눈금 · 달력 금액 | `text-9` | 축 눈금 · 폰 `CalendarGrid` 의 수입 · 지출 |
+| 태블릿의 달력 금액 | `text-xs font-bold` · `text-sm font-bold` | 태블릿 `CalendarGrid` 의 수입 · 지출. 금액이 날짜 아래에 서는 중간 폭이 `text-xs`, 날짜 오른쪽에 서는 넓은 폭이 `text-sm` 이다 |
 | 달력 날짜 | `text-xs` | `CalendarGrid` 의 날짜 |
 | 아이콘 위 숫자 | `text-9 font-bold` | 보스 드롭 시트의 강화 수치 |
 

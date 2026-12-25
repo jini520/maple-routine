@@ -394,5 +394,22 @@ export const page: CanvasPage = {
         ],
       },
     ],
+    [
+      {
+        kind: 'screens',
+        id: 'cashbook-tablet',
+        title: '가계부 · 태블릿',
+        themes: ALL_THEMES,
+        scenes: [
+          { ...cashbookScene('세로 월간', MONTHLY), device: 'tablet-port' },
+          { ...cashbookScene('세로 주간', WEEKLY), device: 'tablet-port' },
+          { ...cashbookScene('세로 수입 추가 · 분류', WEEKLY, 'top', incomeSheet('category')), device: 'tablet-port' },
+          { ...tradeScene('세로 거래 내역', TRADE_SCENE), device: 'tablet-port' },
+          { ...cashbookScene('가로 월간', MONTHLY), device: 'tablet-land' },
+          { ...cashbookScene('가로 주간', WEEKLY), device: 'tablet-land' },
+          { ...tradeScene('가로 거래 내역', TRADE_SCENE), device: 'tablet-land' },
+        ],
+      },
+    ],
   ],
 }

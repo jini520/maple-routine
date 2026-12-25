@@ -19,9 +19,12 @@ import { dropPayoutMeso, dropSplitLabel } from '@maple-routine/core/lib/drop/dro
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
 import type { BossCycle } from '@maple-routine/core/types/scheduler'
 
+import { SUMMARY_CLASS, SUMMARY_COUNTS_STYLE } from '../../../src/app/boss-profit/drop-price-summary'
 import { PORTRAIT_COMPACT } from '../../../src/components/organisms/CharacterPortrait/portrait-metrics'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
 import { useSceneNow } from '../../clock'
+import { useDesignLayout } from '../../device'
 import { imageUri } from '../../image'
 import { Pressable, View } from '../../native'
 import { Badge } from '../../parts/atoms/Badge'
@@ -29,6 +32,7 @@ import { PackageOpenIcon, PlusIcon } from '../../parts/atoms/Icon'
 import { Text } from '../../parts/atoms/Text'
 import { BackButton } from '../../parts/molecules/BackButton'
 import { CharacterAvatar } from '../../parts/molecules/CharacterAvatar'
+import { ColumnGrid } from '../../parts/molecules/ColumnGrid'
 import { EmptyState } from '../../parts/molecules/EmptyState'
 import { ErrorState } from '../../parts/molecules/ErrorState'
 import { LoadingState } from '../../parts/molecules/LoadingState'
@@ -108,8 +112,9 @@ export function DropPriceSummary(props: {
   excluded: number
 }): React.JSX.Element {
   const mesoPouchIcon = appImage('meso_pouch')
+  const tablet = isTabletLayout(useDesignLayout())
   return (
-    <View testID="drop-price-summary" className="gap-2 rounded-[14px] bg-surface p-3">
+    <View testID="drop-price-summary" className={tablet ? SUMMARY_CLASS.tablet : SUMMARY_CLASS.phone}>
       <Text className="text-11 font-bold text-text-muted">{props.cycle === 'weekly' ? '이 주' : '이 달'} 아이템 수입</Text>
       <View className="flex-row items-center gap-2.5">
         {mesoPouchIcon !== null && (
@@ -119,7 +124,7 @@ export function DropPriceSummary(props: {
           {props.total.toLocaleString()} <Text className="text-xs font-normal text-text-muted">메소</Text>
         </Text>
       </View>
-      <View className="flex-row gap-1.5">
+      <View className="flex-row gap-1.5" style={tablet ? SUMMARY_COUNTS_STYLE : undefined}>
         <SummaryCount testID="drop-price-count-entered" label="입력" count={props.entered} tone="text-text" />
         <SummaryCount testID="drop-price-count-unpriced" label="미입력" count={props.unpriced} tone="text-primary-ink" />
         <SummaryCount testID="drop-price-count-excluded" label="기록 안함" count={props.excluded} tone="text-text-disabled" />
@@ -186,6 +191,7 @@ export function DropPriceScreen(props: { scene: DropPriceScene }): React.JSX.Ele
   const { scene } = props
   const faq = useFaqSheet('drop-price')
   const now = new Date(useSceneNow())
+  const tablet = isTabletLayout(useDesignLayout())
   const { cycle, periodKey } = scene
 
   const allEntries = scene.groups.flatMap((group) => group.entries)
@@ -269,9 +275,11 @@ export function DropPriceScreen(props: { scene: DropPriceScene }): React.JSX.Ele
                     </Text>
                   </View>
                   <View className="gap-1.5 px-3 pb-3">
-                    {group.entries.map((entry) => (
-                      <EntryRow key={entry.id} entry={entry} />
-                    ))}
+                    <ColumnGrid columns={tablet ? 2 : 1} testID="drop-price-entries">
+                      {group.entries.map((entry) => (
+                        <EntryRow key={entry.id} entry={entry} />
+                      ))}
+                    </ColumnGrid>
                   </View>
                 </View>
               ))}

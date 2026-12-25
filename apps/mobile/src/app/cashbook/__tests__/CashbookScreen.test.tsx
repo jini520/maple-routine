@@ -2,6 +2,7 @@
 // 날짜 선택 셋이다. 그 셋은 데이터 없이도 진짜로 동작해야 한다(앞선 껍데기 둘과 갈리는 지점).
 import type { ReactNode } from 'react'
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 // 화면은 `storage/` 를 직접 안 부른다(CLAUDE.md CRITICAL). 그 층을 목으로 갈아 끼운다.
 jest.mock('@maple-routine/core/features/cashbook/records', () => {
@@ -1372,6 +1373,49 @@ describe('그날 목록', () => {
     await 누르기(view, 'calendar-day-2026-09-01')
 
     expect(하루읽은날()).toEqual(['2026-09-01'])
+  })
+})
+
+describe('태블릿의 그날 목록', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  /** 열마다 합계 글자와 그 아래 줄의 testID */
+  function 두열(view: Rendered) {
+    return (['income', 'spend'] as const).map((side) => {
+      const column = within(view.getByTestId(`cashbook-day-${side}`))
+      return {
+        total: [column.queryByText('수입') !== null && '수입', column.queryByText('지출') !== null && '지출'].filter(Boolean),
+        rows: column.queryAllByTestId(/^cashbook-row-(inc|spd)-\d$/).map((row) => row.props.testID),
+      }
+    })
+  }
+
+  it.each([
+    ['세로', 820, 1180],
+    ['가로', 1180, 820],
+  ])('%s: 수입과 지출이 저마다 합계를 머리로 한 열이다', async (_name, width, height) => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+    그날줄을(고른날, [
+      { kind: 'spend', record: 그날지출, characterName: '' },
+      { kind: 'income', record: 그날수입, characterName: '' },
+    ])
+
+    expect(두열(await 그리기())).toEqual([
+      { total: ['수입'], rows: ['cashbook-row-inc-1'] },
+      { total: ['지출'], rows: ['cashbook-row-spd-1'] },
+    ])
+  })
+
+  it('한쪽이 빈 날도 그 열의 합계는 남고, 둘 다 빈 날은 열 없이 빈 안내다', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 820, height: 1180, scale: 2, fontScale: 1 })
+    그날줄을(고른날, [{ kind: 'spend', record: 그날지출, characterName: '' }])
+    const view = await 그리기()
+
+    expect(두열(view)[0]).toEqual({ total: ['수입'], rows: [] })
+
+    await 누르기(view, 'calendar-day-2026-08-22')
+    expect(view.queryByTestId('cashbook-day-income')).toBeNull()
+    expect(view.getByTestId('cashbook-empty')).toBeTruthy()
   })
 })
 

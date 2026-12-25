@@ -17,6 +17,8 @@ import {
 } from '@maple-routine/core/lib/calendar'
 import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
+import { useScreenLayout } from '../../../lib/screen-layout'
+import { CALENDAR_CELL } from './calendar-cell'
 
 export interface CalendarGridProps {
   readonly weeks: readonly CalendarWeek[]
@@ -57,6 +59,7 @@ function dayTextClass(isSelected: boolean, inPeriod: boolean): string {
 
 export function CalendarGrid(props: CalendarGridProps): React.JSX.Element {
   const weekdayLabels = props.weekdayLabels ?? WEEKDAY_LABELS
+  const cell = CALENDAR_CELL[useScreenLayout().kind]
 
   return (
     <View>
@@ -79,6 +82,34 @@ export function CalendarGrid(props: CalendarGridProps): React.JSX.Element {
             const amounts = day.inPeriod ? (props.amounts[day.dateKey] ?? NO_AMOUNTS) : NO_AMOUNTS
             const heat = HEAT_OPACITY[heatLevel(amounts.incomeMeso, props.incomeMax)] ?? 0
             const beforeEarliest = props.earliestDateKey != null && day.dateKey < props.earliestDateKey
+            // 금액 두 줄은 **가운데에 맞추고 좌우 여백을 같게 둔다**(사용자 지정). 한쪽만 비우면
+            // 긴 금액이 반대쪽으로 넘쳐 칸 한쪽으로 쏠려 보인다. 날짜 오른쪽에 서는 넓은 폭만 끝을 맞춘다.
+            //
+            // 빈 값이 `''` 가 아니라 **공백 한 칸**이다. 빈 문자열은 `Text` 높이를 0 으로 만든다.
+            //
+            // 칸보다 긴 금액은 글자를 줄여 한 줄에 넣는다. 자르면 끝자리가 사라져 값을 못 읽는다.
+            const amountLines = (
+              <>
+                <Text
+                  testID={`calendar-income-${day.dateKey}`}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  className={cell.income}
+                  style={TABULAR_NUMS}
+                >
+                  {amounts.incomeMeso > 0 ? `+${formatMesoCompact(amounts.incomeMeso)}` : ' '}
+                </Text>
+                <Text
+                  testID={`calendar-expense-${day.dateKey}`}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  className={cell.expense}
+                  style={TABULAR_NUMS}
+                >
+                  {amounts.expenseMeso > 0 ? `−${formatMesoCompact(amounts.expenseMeso)}` : ' '}
+                </Text>
+              </>
+            )
 
             return (
               <Pressable
@@ -94,7 +125,7 @@ export function CalendarGrid(props: CalendarGridProps): React.JSX.Element {
                   if (!isSelected) selectionFeedback()
                   props.onSelectDate(day.dateKey)
                 }}
-                className="flex-1 items-center pb-1.5 pt-1"
+                className={cell.cell}
               >
                 {/* 열지도 바탕. 형제보다 먼저라 글자 뒤에 깔린다. **네 방향으로 같은 만큼** 물러난다
                     . 좌우로만 물러나면 칠해진 날이 세로로 붙는다. */}
@@ -112,32 +143,7 @@ export function CalendarGrid(props: CalendarGridProps): React.JSX.Element {
                   </Text>
                 </View>
 
-                {/* 금액 두 줄은 **가운데에 맞추고 좌우 여백을 같게 둔다**(사용자 지정). 한쪽만 비우면
-                    긴 금액이 반대쪽으로 넘쳐 칸 한쪽으로 쏠려 보인다.
-
-                    빈 값이 `''` 가 아니라 **공백 한 칸**이다. 빈 문자열은 `Text` 높이를 0 으로 만든다.
-
-                    칸보다 긴 금액은 글자를 줄여 한 줄에 넣는다. 자르면 끝자리가 사라져 값을 못 읽는다. */}
-                <Text
-                  testID={`calendar-income-${day.dateKey}`}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  // 날짜 원이 24px 인데 그 안의 숫자는 12px 이라 아래로 빈 자리가 남는다.
-                  // 그만큼 당기되 다 없애지는 않는다. 붙여 버리면 날짜와 금액이 한 줄로 뭉친다.
-                  className="-mt-0.5 w-full px-1 text-center text-9 leading-3 text-rise-ink"
-                  style={TABULAR_NUMS}
-                >
-                  {amounts.incomeMeso > 0 ? `+${formatMesoCompact(amounts.incomeMeso)}` : ' '}
-                </Text>
-                <Text
-                  testID={`calendar-expense-${day.dateKey}`}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  className="w-full px-1 text-center text-9 leading-3 text-fall-ink"
-                  style={TABULAR_NUMS}
-                >
-                  {amounts.expenseMeso > 0 ? `−${formatMesoCompact(amounts.expenseMeso)}` : ' '}
-                </Text>
+                {cell.amounts === null ? amountLines : <View className={cell.amounts}>{amountLines}</View>}
               </Pressable>
             )
           })}

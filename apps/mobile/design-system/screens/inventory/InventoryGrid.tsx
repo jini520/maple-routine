@@ -1,5 +1,5 @@
 /**
- * 인벤토리 격자의 브라우저 판. 한 줄에 다섯 칸이고, 아이템이 없는 자리도 빈 칸으로 채워 하단 바 위까지 이어진다.
+ * 인벤토리 격자의 브라우저 판. 한 줄에 폰은 다섯 칸, 태블릿은 본문 폭에 드는 만큼이고, 아이템이 없는 자리도 빈 칸으로 채워 하단 바 위까지 이어진다.
  *
  * 앱은 격자의 폭과 창에서의 위 끝을 재서 칸 크기와 줄 수를 정한다. 브라우저 판은 장면 상자를 창으로 보고 같은 값을 재며, 아래 끝은 앱과 같은
  * 계산에 디자인 기기 값을 넣는다. 재기 전과 재지 못하는 곳(HTML 로만 그리는 node)에서는 기기 콘텐츠 폭으로 칸을 그린다. 그래야 캔버스 빌드가
@@ -12,39 +12,21 @@ import { inventoryItemIconOf, inventoryItemNameOf } from '@maple-routine/core/fe
 import type { InventoryFace } from '@maple-routine/core/features/inventory/load'
 
 import type { InventoryGrid as AppInventoryGrid } from '../../../src/app/inventory/InventoryGrid'
+import { GRID_GAP_PX, GRID_PADDING_PX, inventoryCellSizeOf, inventoryColumnsOf } from '../../../src/app/inventory/inventory-columns'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import { resolveBottomBarSpace } from '../../../src/lib/bottom-bar-metrics'
-import { DESIGN_BAR_EDGE, DESIGN_BOTTOM_SAFE_AREA_PX, DESIGN_SCREEN_LAYOUT } from '../../device'
+import { DESIGN_BAR_EDGE, DESIGN_BOTTOM_SAFE_AREA_PX, DESIGN_SCREEN_LAYOUT, useDesignLayout } from '../../device'
 import { imageUri } from '../../image'
 import { Pressable, View } from '../../native'
 import { Text } from '../../parts/atoms/Text'
 import { CharacterAvatar } from '../../parts/molecules/CharacterAvatar'
 import { useThemeAppearance } from '../../theme'
 
-const COLUMNS = 5
-const GAP = 6
-const PANEL_PADDING = 10
 const ICON_SIZE = 36
 const FACE_SIZE = 18
-/** 화면 좌우 여백(`px-4`) */
-const SCREEN_PADDING = 16
-/** 재기 전의 격자 폭. 기기 콘텐츠 폭에서 화면 좌우 여백을 뺀 값이다 */
-const DEVICE_GRID_WIDTH = DESIGN_SCREEN_LAYOUT.contentWidthPx - SCREEN_PADDING * 2
-
-/** 칸의 한 변(px) */
-function cellSizeOf(gridWidth: number): number {
-  return (gridWidth - PANEL_PADDING * 2 - GAP * (COLUMNS - 1)) / COLUMNS
-}
 
 /** 디자인 기기에서 칸의 한 변(px). 부품 칸이 화면의 칸과 같은 크기로 그린다 */
-export const DEVICE_CELL_SIZE = cellSizeOf(DEVICE_GRID_WIDTH)
-
-/** 판이 닿는 아래 끝. 앱처럼 창 높이에서 안전영역 · 하단 바가 먹는 높이 · 아래 여백을 뺀다 */
-const GRID_BOTTOM_PX =
-  DESIGN_SCREEN_LAYOUT.windowHeightPx -
-  DESIGN_BOTTOM_SAFE_AREA_PX -
-  resolveBottomBarSpace(DESIGN_SCREEN_LAYOUT, DESIGN_BAR_EDGE).spacePx -
-  DESIGN_SCREEN_LAYOUT.edgeGapPx
+export const DEVICE_CELL_SIZE = inventoryCellSizeOf(DESIGN_SCREEN_LAYOUT.bodyWidthPx, inventoryColumnsOf(DESIGN_SCREEN_LAYOUT))
 
 function noop(): void {}
 
@@ -143,14 +125,14 @@ export function EmptyCell(props: { size: number }): React.JSX.Element {
 }
 
 /** 격자의 폭과, 스크롤을 맨 위에 둔 장면 상자에서의 위 끝. 캔버스가 판을 키우고 줄여 그려도 앱의 px 로 돌린다. 위 끝은 재기 전에 `null` 이다 */
-function useGridBox(node: HTMLDivElement | null): { width: number; top: number | null } {
-  const [box, setBox] = useState<{ width: number; top: number | null }>({ width: DEVICE_GRID_WIDTH, top: null })
+function useGridBox(node: HTMLDivElement | null, deviceWidth: number): { width: number; top: number | null } {
+  const [box, setBox] = useState<{ width: number; top: number | null }>({ width: deviceWidth, top: null })
   useLayoutEffect(() => {
     if (node === null) return undefined
     const scene = node.closest<HTMLElement>('[data-testid="screen-Inventory"]')
     const scroller = node.closest<HTMLElement>('[data-testid="screen-scroll"]')
     const measure = (): void => {
-      const width = node.offsetWidth === 0 ? DEVICE_GRID_WIDTH : node.offsetWidth
+      const width = node.offsetWidth === 0 ? deviceWidth : node.offsetWidth
       let top: number | null = null
       if (scene !== null) {
         const outer = scene.getBoundingClientRect()
@@ -164,7 +146,7 @@ function useGridBox(node: HTMLDivElement | null): { width: number; top: number |
     observer.observe(node)
     if (scene !== null) observer.observe(scene)
     return () => observer.disconnect()
-  }, [node])
+  }, [node, deviceWidth])
   return box
 }
 
@@ -174,19 +156,24 @@ function useGridBox(node: HTMLDivElement | null): { width: number; top: number |
  */
 export function InventoryGrid(props: Parameters<typeof AppInventoryGrid>[0]): React.JSX.Element {
   const [node, setNode] = useState<HTMLDivElement | null>(null)
-  const { width, top } = useGridBox(node)
+  const layout = useDesignLayout()
+  const { width, top } = useGridBox(node, layout.bodyWidthPx)
 
-  const size = cellSizeOf(width)
-  const fitRows = top === null ? 0 : Math.floor((GRID_BOTTOM_PX - top - PANEL_PADDING * 2 + GAP) / (size + GAP))
-  const rows = Math.max(Math.ceil(props.cells.length / COLUMNS), fitRows, 1)
-  const empties = rows * COLUMNS - props.cells.length
+  const columns = inventoryColumnsOf(layout)
+  const size = inventoryCellSizeOf(width, columns)
+  // 판이 닿는 아래 끝. 앱처럼 창 높이에서 안전영역 · 하단 바가 먹는 높이 · 아래 여백을 뺀다
+  const bottom =
+    layout.windowHeightPx - DESIGN_BOTTOM_SAFE_AREA_PX - resolveBottomBarSpace(layout, DESIGN_BAR_EDGE).spacePx - layout.edgeGapPx
+  const fitRows = top === null ? 0 : Math.floor((bottom - top - GRID_PADDING_PX * 2 + GRID_GAP_PX) / (size + GRID_GAP_PX))
+  const rows = Math.max(Math.ceil(props.cells.length / columns), fitRows, 1)
+  const empties = rows * columns - props.cells.length
 
   return (
     <div
       ref={setNode}
       data-testid="inventory-grid"
       className="rn-view flex-row flex-wrap rounded-b-[14px] bg-surface"
-      style={{ padding: PANEL_PADDING, gap: GAP }}
+      style={{ padding: GRID_PADDING_PX, gap: GRID_GAP_PX }}
     >
       {props.cells.map((cell, index) => (
         <CellView

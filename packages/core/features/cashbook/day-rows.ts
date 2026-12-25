@@ -77,8 +77,8 @@ function countedOf(rows: readonly DayRow[]): number {
 }
 
 /**
- * 웹의 수입 | 지출 두 열. 하루 목록을 합친 뒤 줄마다 들어오는 돈인지로 가른다. 합친 줄은 묶인 기록의 종류를 따른다. 열 안의 차례는 앱
- * 목록의 차례 그대로다.
+ * 웹과 태블릿 앱의 수입 | 지출 두 열. 하루 목록을 합친 뒤 줄마다 들어오는 돈인지로 가른다. 합친 줄은 묶인 기록의 종류를 따른다. 열 안의
+ * 차례는 폰 목록의 차례 그대로다.
  *
  * @example const { income, spend } = dayColumnsOf(dayRecords)
  */
