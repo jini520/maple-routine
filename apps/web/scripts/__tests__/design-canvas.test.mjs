@@ -519,7 +519,8 @@ describe('Web/가계부', () => {
     expect(files.length).toBeGreaterThanOrEqual(5)
     expect(files.filter((file) => file === undefined)).toEqual([])
     expect(files.filter((file) => !shown.includes(file)).length).toBeGreaterThan(0)
-    expect(files.filter((file) => !canvasGameImages(loaded).includes(file))).toEqual([])
+    const gathered = canvasGameImages(loaded)
+    expect(files.filter((file) => !gathered.includes(file))).toEqual([])
   })
 })
 
