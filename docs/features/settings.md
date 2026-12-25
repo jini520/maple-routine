@@ -25,7 +25,7 @@ core 소스(`packages/core/`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/settings/SettingsScreen.tsx` | 더보기. 소식 분류 다섯과 `가이드 및 문의` 카드. `튜토리얼 다시 보기` 는 core `features/tutorial/store.ts` 를 부른다 |
+| `app/settings/SettingsScreen.tsx` | 더보기. 소식 분류 다섯과 `가이드 및 문의` 카드. `튜토리얼 다시 보기` 에서 고른 것을 core `features/tutorial/store.ts` 로 재생한다 |
 | `app/settings/AppSettingsScreen.tsx` | 설정. 제목 붙은 카드 여섯과 고지 네 줄 |
 | `app/settings/SectionTitle.tsx` | 카드 제목 줄. 두 화면이 함께 쓴다 |
 | `app/settings/NoticeSkeleton.tsx` | 소식을 받기 전의 스켈레톤 |
@@ -33,6 +33,7 @@ core 소스(`packages/core/`)
 | `app/settings/CacheClearConfirm.tsx` · `DisconnectConfirm.tsx` · `SignOutConfirm.tsx` | 위험 동작 확인 창 |
 | `app/settings/SettingsAboutScreen.tsx` · `AppUpdateSection.tsx` | 앱 정보 및 계정. 버전 · 상태 · 업데이트 확인 · 개인정보 처리방침(`constants/links.ts` 의 `PRIVACY_URL`) · 로그아웃 · 데이터 삭제 · 계정 삭제 |
 | `app/settings/SettingsReleaseNotesScreen.tsx` | 개발 노트 |
+| `app/settings/TutorialListModal.tsx` | `튜토리얼 다시 보기` 모달. 튜토리얼 다섯의 이름([[ADR-564]] 결정 7) |
 | `app/settings/ContactModal.tsx` | `문의 · 버그 제보` 모달. 메일 · 카카오톡 오픈채팅 두 칸([[ADR-052]] 결정 9) |
 | `app/settings/contact-open-chat.ts` · `store-review-link.ts` | 오픈채팅을 여는 순서 · 스토어 리뷰 주소. 메일 주소와 오픈채팅 웹 주소는 웹과 함께 쓰려고 core `constants/links.ts` 에 있다 |
 | `components/atoms/Icon/KakaoTalkIcon.tsx` | 카카오 공식 원형 아이콘. 색을 받지 않는다 |
@@ -53,7 +54,7 @@ core 소스(`packages/core/`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/settings/page.tsx` · `more-host.tsx` | 더보기 페이지. 레이아웃이 받아 둔 소식과 소식 창을 쓰고, 개발 노트 · 문의 창을 연다 |
+| `app/settings/page.tsx` · `more-host.tsx` | 더보기 페이지. 레이아웃이 받아 둔 소식과 소식 창을 쓰고, 튜토리얼 · 개발 노트 · 문의 창을 연다 |
 | `app/settings/app/page.tsx` · `settings-host.tsx` | 설정 페이지. 행마다의 지금 값을 읽고 설정의 창을 연다 |
 | `components/templates/AppSettingsBody.tsx` | 설정 본문. 제목 줄의 ← 와 두 열의 카드 다섯 |
 | `components/organisms/ThemeModal.tsx` · `components/molecules/ThemeTile.tsx` | 테마 창. 오버 프레임 스위치와 라이트 · 다크 칸 |
@@ -69,6 +70,7 @@ core 소스(`packages/core/`)
 | `components/templates/MoreBody.tsx` | 더보기 본문. 제목 줄과 톱니, 소식 세 칸 · 배너 둘 · `가이드 및 문의` |
 | `components/molecules/SettingsRow.tsx` · `components/atoms/SectionTitle.tsx` | 설정 행(셰브런 · 바깥 링크, 현재값 배지 · 대표값 · 빨간 경고 글자)과 카드 제목 |
 | `components/organisms/ReleaseNotesModal.tsx` | 개발 노트 창 |
+| `components/organisms/TutorialListModal.tsx` | 튜토리얼을 고르는 창 |
 | `components/organisms/ContactModal.tsx` | 문의 · 버그 제보 창 |
 | `app/site-notice-modals.tsx` | 소식 목록 · 상세 창과 개발 노트 창을 여는 자리. 더보기 · 비로그인 홈 · footer 가 같은 창을 연다 |
 | `app/site-release-notes.tsx` | 노트 원본을 실은 개발 노트 창. 모든 버전의 글이라 커서 창을 열 때만 받는다 |
@@ -125,7 +127,7 @@ core 소스(`packages/core/`)
 | 순서 | 내용 | 누르면 |
 |---|---|---|
 | 1 | 소식 분류 다섯: `NOTICE` · `진행 중인 이벤트` · `캐시샵 업데이트` · `공지 사항` · `업데이트` | 분류 제목의 `전체`: 그 분류 목록 · 글: 상세 |
-| 2 | `가이드 및 문의` 카드: 튜토리얼 다시 보기 · 개발 노트 · 문의 · 버그 제보 · 개발자 응원하기(앱 리뷰) | 토스트(각 페이지에서 튜토리얼이 다시 뜬다, `features/tutorial.md`) · 하위 화면 · 문의 모달(메일 앱 · 카카오톡 오픈채팅) · 스토어 |
+| 2 | `가이드 및 문의` 카드: 튜토리얼 다시 보기 · 개발 노트 · 문의 · 버그 제보 · 개발자 응원하기(앱 리뷰) | 튜토리얼을 고르는 모달(`features/tutorial.md`) · 하위 화면 · 문의 모달(메일 앱 · 카카오톡 오픈채팅) · 스토어 |
 
 - 제목 줄은 다른 탭과 같이 머리글(`PageHeader`)에 있다. 넥슨이 점검 중이면 그 아래, 소식 위에 점검 배너가 선다
   ([[ADR-052]] 결정 1, [[ADR-081]] 결정 8).
@@ -218,7 +220,7 @@ core 소스(`packages/core/`)
 | 제목 줄 | `더보기` · FAQ 물음표, 오른쪽 톱니 | 톱니: 설정 페이지. 로그인 전에는 로그인 창 |
 | 1 | 소식 세 칸: `NOTICE` · `공지 사항` · `업데이트`. 칸마다 최근 세 줄 | `전체`: 그 분류 목록 창 · 글: 앱 공지는 상세 창, 넥슨 공지는 새 탭 |
 | 2 | `진행 중인 이벤트` · `캐시샵 업데이트` 배너. 화살표로 넘긴다 | `전체`: 그 분류 목록 창 · 배너: 넥슨 페이지 새 탭 |
-| 3 | `가이드 및 문의` 카드: 튜토리얼 다시 보기(로그인한 뒤에만) · 개발 노트 · 문의 · 버그 제보 | 토스트(각 페이지에서 튜토리얼이 다시 뜬다, `features/tutorial.md`) · 개발 노트 창 · 문의 창 |
+| 3 | `가이드 및 문의` 카드: 튜토리얼 다시 보기(로그인한 뒤에만) · 개발 노트 · 문의 · 버그 제보 | 튜토리얼을 고르는 창(`features/tutorial.md`) · 개발 노트 창 · 문의 창 |
 
 - 소식 블록과 그 창은 비로그인 홈과 같은 부품이다. 소식은 레이아웃이 한 번 받아 둔 것을 쓴다(`features/notice.md` 의 `## 웹`).
 - 행의 오른쪽은 앱의 `행의 오른쪽 표시` 와 같다. 창을 여는 행은 셰브런, 사이트를 떠나는 행은 바깥 링크 아이콘이다. 문의 · 버그 제보는

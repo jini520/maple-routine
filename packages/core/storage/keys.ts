@@ -120,7 +120,7 @@ export const STORAGE_KEYS = {
   //
   // 주간이 기준인 것은 월간 보스만 열려 있어도 주가 바뀌면 다시 물을 일이기 때문이다.
   dismissedManualCompletion: 'dismissedManualCompletion',
-  // 본 튜토리얼의 이름과 다시 보기를 눌렀는지. `{ seen, replay }` JSON 한 칸이다.
+  // 본 튜토리얼의 이름. JSON 배열이다.
   //
   // 데이터 삭제 그룹에 넣지 말 것. 봤다는 사실은 기기에만 있어, 지워지면 이미 본 튜토리얼이 다시 뜬다.
   seenGuides: 'seenGuides',

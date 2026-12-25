@@ -11,6 +11,9 @@
 import { act, fireEvent, within } from '@testing-library/react-native'
 import { Linking, Platform } from 'react-native'
 
+import { INITIAL_GAME_DATA, SECTIONS as GAME_DATA_SECTIONS } from '@maple-routine/core/lib/game-data/sections'
+import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
+import { __resetTutorialForTest, useTutorialStore } from '@maple-routine/core/features/tutorial/store'
 import { useThemeStore } from '../../../features/theme/store'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
@@ -41,6 +44,7 @@ const mockLoadBossTracked = jest.fn()
 
 jest.mock('../../../features/theme/store', () => ({ useThemeStore: jest.fn() }))
 jest.mock('@maple-routine/core/features/tracking-mode/store', () => ({ useTrackingModeStore: jest.fn() }))
+jest.mock('@maple-routine/core/features/usage-log/record', () => ({ recordUsageAction: jest.fn() }))
 jest.mock('../../../hooks/useSettingsNavigation', () => ({ useSettingsNavigation: jest.fn() }))
 // 소식은 쿼리 캐시에 든 목록을 그린다. 쿼리가 받고 실패에 든 값을 지키는 것은 `notice-query.spec` 이 본다.
 jest.mock('@maple-routine/core/features/notice/notice-query', () => ({
@@ -147,6 +151,7 @@ function testIdsIn(node: AtomElement): string[] {
 
 /** 카드 안에 선 행 라벨들. 순서가 곧 화면 순서다. 소식은 행이 아니라 분류별로 펼친다. */
 const ROW_LABELS = [
+  '튜토리얼 다시 보기',
   '개발 노트',
   // 둘 다 앱을 떠나는 줄이다. 문의는 응원보다 자주 써서 위다.
   '문의 · 버그 제보',
@@ -251,19 +256,19 @@ describe('SettingsScreen', () => {
     expect(view.getByTestId('screen-scroll')).toBeTruthy()
   })
 
-  it('읽는 행 셋이 읽을거리 → 문의 · 응원 순으로 선다', async () => {
+  it('네 행이 가이드 → 문의 · 응원 순으로 선다', async () => {
     const view = await renderOverlay(<SettingsScreen />)
 
     for (const label of ROW_LABELS) expect(view.getByText(label)).toBeTruthy()
     // 문의 · 응원 행만 오른쪽이 chevron 이 아니다. chevron 을 쓰면 다른 이동 행과 같은 약속을 하고는
     // 앱을 떠나 버린다.
-    expect(view.getAllByTestId('settings-row-chevron')).toHaveLength(1)
+    expect(view.getAllByTestId('settings-row-chevron')).toHaveLength(2)
     expect(view.getAllByTestId('settings-row-external')).toHaveLength(2)
   })
 
   // 카드를 갈라 두던 근거가 사라졌다 - 응원이 맨 아래여야 한다는 것이었는데, 고지 네 줄이 설정
   // 화면으로 가면서 아래 카드가 곧 화면 끝이 됐다.
-  it('읽는 행 셋이 한 카드에 선다', async () => {
+  it('네 행이 한 카드에 선다', async () => {
     const view = await renderOverlay(<SettingsScreen />)
 
     const cards = view.getAllByTestId('settings-card')
@@ -279,7 +284,7 @@ describe('SettingsScreen', () => {
     expect(labelsIn(cards[0])).toEqual(ROW_LABELS)
   })
 
-  // 개발 노트가 가이드이고 뒤 둘이 문의다(사용자 지정).
+  // 튜토리얼과 개발 노트가 가이드이고 뒤 둘이 문의다(사용자 지정).
   it('그 카드의 제목은 `가이드 및 문의` 이고 카드 바로 위에 선다', async () => {
     const view = await renderOverlay(<SettingsScreen />)
 
@@ -287,6 +292,51 @@ describe('SettingsScreen', () => {
     expect(texts.indexOf('가이드 및 문의')).toBeLessThan(texts.indexOf('개발 노트'))
     // 소식 분류 제목이 아니므로 `전체` 를 안 단다 - 열 목록이 없다.
     expect(view.queryByLabelText('가이드 및 문의 전체')).toBeNull()
+  })
+
+  describe('튜토리얼 다시 보기', () => {
+    const run = () => useTutorialStore.getState().run
+
+    async function openList(): Promise<Rendered> {
+      const view = await renderOverlay(<SettingsScreen />)
+      await press(rowOf(view, '튜토리얼 다시 보기'))
+      return view
+    }
+
+    beforeEach(() => {
+      installFakePreferences()
+      __resetTutorialForTest()
+    })
+
+    it('볼 수 있는 튜토리얼 다섯을 모달로 띄우고, 고르면 모달을 닫고 그 자리에서 재생한다', async () => {
+      const view = await openList()
+      const names = textsIn(view.getByTestId('tutorial-list'))
+      expect(names).toEqual(['보스 관리', '보스 수입', '주간 보스 수입 계산기', '파티 스케줄', '사냥 수입'])
+      expect(run()).toBeNull()
+
+      await press(rowOf(view, '파티 스케줄'))
+      expect(view.queryByTestId('tutorial-list')).toBeNull()
+      expect(run()?.page).toBe('party-schedule')
+      expect(useTutorialStore.getState().holds).toBe(0)
+      expect(navigate).not.toHaveBeenCalled()
+    })
+
+    it('재생하는 동안 더보기를 떠나면 닫는다', async () => {
+      const view = await openList()
+      await press(rowOf(view, '사냥 수입'))
+      await view.unmount()
+      expect(run()).toBeNull()
+    })
+
+    it('데모를 그릴 표를 받은 적이 없으면 토스트로 알린다', async () => {
+      GAME_DATA_SECTIONS.bosses.table.set({ ...INITIAL_GAME_DATA.bosses, bosses: [], bossDifficulties: [] })
+      const view = await openList()
+      await press(rowOf(view, '보스 수입'))
+      GAME_DATA_SECTIONS.bosses.table.set(INITIAL_GAME_DATA.bosses)
+
+      expect(run()).toBeNull()
+      expect(useToastStore.getState().toasts.map(({ message }) => message)).toEqual(['튜토리얼을 불러오지 못했습니다'])
+    })
   })
 
   it('"개발 노트" 행을 누르면 SettingsReleaseNotes 로 민다', async () => {

@@ -15,7 +15,7 @@ core 소스(`packages/core/`)
 | `features/tutorial/steps.ts` | 단계 · 문구 · 동작의 표. 동작마다 밝힐 곳의 이름과 그때의 데모 화면을 적는다. 앱과 웹이 같은 표를 읽는다 |
 | `features/tutorial/demo/` | 데모 화면의 상태(`scenes.ts`)와 값. 캐릭터와 날짜 · 보스 · 파티 · 사냥 조각이고, 보스 이름과 가격은 받은 표에서 읽는다 |
 | `features/tutorial/eligibility.ts` · `storage/guide-signals.ts` | 볼 사람인지의 판정과, 판정에 쓰는 기록 읽기 |
-| `features/tutorial/store.ts` · `storage/seen-guides.ts` | 지금 서 있는 튜토리얼 · 넘기기 · 건너뛰기 · 감추기 · 다시 보기와 본 표시(Preferences `seenGuides`) |
+| `features/tutorial/store.ts` · `storage/seen-guides.ts` | 지금 서 있는 튜토리얼 · 넘기기 · 건너뛰기 · 감추기 · 목록에서 고른 것 재생하기와 본 표시(Preferences `seenGuides`) |
 | `features/tutorial/use-tutorial-page.ts` | 페이지가 부르는 훅. 처음 들어왔을 때 시작하고 떠나면 닫는다 |
 | `features/tutorial/use-tutorial-target.ts` · `placement.ts` | 가리킬 곳을 재고 굴리기 · 말풍선과 캐릭터의 위치 |
 | `features/tutorial/use-tutorial-figure.ts` · `use-typed-text.ts` | 말하는 대표 캐릭터 · 한 글자씩 찍기 |
@@ -120,5 +120,6 @@ core 소스(`packages/core/`)
 
 ## 다시 보기
 
-더보기의 `가이드 및 문의` 맨 위에 `튜토리얼 다시 보기` 가 있다. 누르면 토스트 `각 페이지에 들어가면 튜토리얼이 다시 나와요` 가 뜨고, 각 페이지에
-들어갈 때 그 페이지의 튜토리얼이 한 번씩 다시 뜬다. 쓴 적이 있는 기능의 튜토리얼도 뜬다. 웹은 로그인한 뒤에만 이 행이 있다.
+더보기의 `가이드 및 문의` 맨 위에 `튜토리얼 다시 보기` 가 있다. 누르면 창에 `보스 관리` · `보스 수입` · `주간 보스 수입 계산기` · `파티 스케줄` ·
+`사냥 수입` 이 차례로 있다. 하나를 고르면 창이 닫히고 더보기에서 그 튜토리얼이 재생된다. 본 적이 있는지와 볼 사람인지를 보지 않고 모든 단계를 보여 주며,
+끝나거나 건너뛰면 더보기로 돌아온다. 여기서 본 튜토리얼은 그 페이지에 들어갔을 때 다시 뜨지 않는다. 웹은 로그인한 뒤에만 이 행이 있다.

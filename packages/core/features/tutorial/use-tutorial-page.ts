@@ -18,7 +18,6 @@ export interface TutorialPageState {
  */
 export function useTutorialPage(page: TutorialPage, { visible, ready, layout }: TutorialPageState): void {
   const idle = useTutorialStore((state) => state.run === null && state.holds === 0)
-  const revision = useTutorialStore((state) => state.revision)
 
   useEffect(() => {
     if (!visible) return
@@ -28,5 +27,5 @@ export function useTutorialPage(page: TutorialPage, { visible, ready, layout }: 
   useEffect(() => {
     if (!visible || !ready || !idle) return
     void enterTutorial(page, layout)
-  }, [page, visible, ready, idle, revision, layout])
+  }, [page, visible, ready, idle, layout])
 }

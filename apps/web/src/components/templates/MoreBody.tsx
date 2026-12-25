@@ -26,7 +26,7 @@ export function MoreBody({
   feed,
   onOpenDetail,
   onOpenList,
-  onReplayTutorials,
+  onOpenTutorials,
   onOpenReleaseNotes,
   onOpenContact,
   onSignInForSettings,
@@ -35,8 +35,8 @@ export function MoreBody({
   readonly feed: NoticeFeed
   readonly onOpenDetail: (notice: Notice) => void
   readonly onOpenList: (kind: NoticeKind) => void
-  /** 튜토리얼을 페이지마다 다시 띄운다. 로그인 전에는 튜토리얼이 서는 페이지에 못 들어가서 주지 않고 행도 서지 않는다 */
-  readonly onReplayTutorials?: () => void
+  /** 튜토리얼을 고르는 창을 연다. 로그인 전에는 데모를 그릴 게임 표를 받지 않아서 주지 않고 행도 서지 않는다 */
+  readonly onOpenTutorials?: () => void
   readonly onOpenReleaseNotes: () => void
   readonly onOpenContact: () => void
   /** 로그인 전에 톱니를 누르면 여는 로그인 창 */
@@ -63,7 +63,7 @@ export function MoreBody({
         <section className="flex flex-col gap-2">
           <SectionTitle size="md">가이드 및 문의</SectionTitle>
           <div className="flex gap-1 rounded-[14px] bg-panel p-1.5 phone:flex-col">
-            {onReplayTutorials === undefined ? null : <SettingsRow label="튜토리얼 다시 보기" kind="action" onClick={onReplayTutorials} />}
+            {onOpenTutorials === undefined ? null : <SettingsRow label="튜토리얼 다시 보기" kind="chevron" onClick={onOpenTutorials} />}
             <SettingsRow label="개발 노트" kind="chevron" onClick={onOpenReleaseNotes} />
             <SettingsRow label="문의 · 버그 제보" kind="link" onClick={onOpenContact} />
           </div>

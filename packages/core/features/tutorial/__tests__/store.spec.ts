@@ -1,6 +1,5 @@
 import { INITIAL_GAME_DATA, SECTIONS } from '../../../lib/game-data/sections'
 import { installFakePreferences, type FakePreferences } from '../../../storage/__tests__/fake-preferences'
-import { getSeenGuides } from '../../../storage/seen-guides'
 import { recordUsageAction } from '../../usage-log/record'
 import { neededTutorialTopics } from '../eligibility'
 import { tutorialTopicsOf, type TutorialPage } from '../steps'
@@ -12,8 +11,9 @@ import {
   leaveTutorial,
   loseTutorialAnchor,
   pressTutorial,
-  replayTutorials,
+  playTutorial,
   skipTutorial,
+  stopTutorial,
   useTutorialStore,
 } from '../store'
 
@@ -212,20 +212,49 @@ describe('가리킬 곳을 찾지 못함', () => {
   })
 })
 
-describe('다시 보기', () => {
-  it('본 것을 지우고, 쓴 적이 있어도 페이지마다 한 번씩 띄운다', async () => {
+describe('목록에서 고른 튜토리얼', () => {
+  const choose = (page: TutorialPage) => playTutorial(page, 'app')
+
+  it('본 적이 있고 볼 사람이 아니어도 모든 주제를 처음부터 보여 준다', async () => {
+    await enter('boss-profit')
+    play()
     needed.mockResolvedValue([])
-    await enter('calculator')
-    await replayTutorials()
+
+    expect(await choose('boss-manage')).toBe(true)
+    expect(at()).toBe('1-1')
+    expect(run()?.topics).toEqual(tutorialTopicsOf('boss-manage'))
+  })
+
+  it('여기서 본 것은 그 페이지에 들어갔을 때 다시 뜨지 않는다', async () => {
+    await choose('calculator')
+    play()
 
     restart()
     await enter('calculator')
-    expect(at()).toBe('1-1')
-    skipTutorial()
+    expect(run()).toBeNull()
+  })
+
+  it('더보기를 떠나면 본 것으로 적지 않고 닫는다', async () => {
+    await choose('calculator')
+    stopTutorial()
+    expect(run()).toBeNull()
 
     await enter('calculator')
+    expect(at()).toBe('1-1')
+  })
+
+  it('저장소를 읽지 못해도 재생한다', async () => {
+    preferences.get.mockRejectedValue(new Error('읽기 실패'))
+    expect(await choose('calculator')).toBe(true)
+    play()
     expect(run()).toBeNull()
-    expect(await getSeenGuides()).toEqual({ seen: ['calculator:forecast'], replay: true })
+  })
+
+  it('데모에 쓸 보스 표를 받은 적이 없으면 시작하지 못했다고 알린다', async () => {
+    SECTIONS.bosses.table.set({ ...INITIAL_GAME_DATA.bosses, bosses: [], bossDifficulties: [] })
+    expect(await choose('boss-profit')).toBe(false)
+    expect(run()).toBeNull()
+    SECTIONS.bosses.table.set(INITIAL_GAME_DATA.bosses)
   })
 })
 

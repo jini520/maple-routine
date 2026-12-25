@@ -55,6 +55,7 @@ import { ReleaseNotesModal } from '../../src/components/organisms/ReleaseNotesMo
 import { TaskProgressWindow, TaskResumeWindow } from '../../src/components/organisms/TaskWindows'
 import { ThemeModal, WEB_THEME_LABELS } from '../../src/components/organisms/ThemeModal'
 import { TrackingModeModal } from '../../src/components/organisms/TrackingModeModal'
+import { TutorialListModal } from '../../src/components/organisms/TutorialListModal'
 import { AppSettingsBody } from '../../src/components/templates/AppSettingsBody'
 import { MoreBody } from '../../src/components/templates/MoreBody'
 import type { KindFeed } from '../../src/features/notices/notice-feed'
@@ -197,7 +198,7 @@ function MorePage({ theme, children }: { readonly theme: WebTheme; readonly chil
         onOpenList={noop}
         onOpenReleaseNotes={noop}
         onOpenContact={noop}
-        onReplayTutorials={noop}
+        onOpenTutorials={noop}
       />
       {children}
     </WebPage>
@@ -326,6 +327,7 @@ const NOTICE_DETAIL = (): ReactNode => (
   <NoticeDetailModal notice={UPDATE_NOTICE} lookup={{ status: 'found', notice: { ...UPDATE_NOTICE, blocks: [...DEMO_UPDATE_BLOCKS] } }} onClose={noop} />
 )
 const RELEASE_NOTES_WINDOW = (): ReactNode => <ReleaseNotesModal notes={RELEASE_NOTES} onClose={noop} />
+const TUTORIALS = (): ReactNode => <TutorialListModal onSelect={noop} onClose={noop} />
 const CONTACT = (): ReactNode => <ContactModal deviceLine={CONTACT_DEVICE_LINE} onClose={noop} />
 const ABOUT = (): ReactNode => <AboutModal version={VERSION} onOpenPrivacy={noop} onSignOut={noop} onClearData={noop} onDeleteAccount={noop} onClose={noop} />
 const THEME = (theme: WebTheme): ReactNode => <ThemeModal current={theme} overFrame={false} onApply={noop} onClose={noop} />
@@ -403,6 +405,7 @@ const MODALS: readonly Scene[] = [
   windowScene('MoreModal · 웹 · 소식 전체 · 진행 중인 이벤트', 720, 803, noticeList('event')),
   windowScene('MoreModal · 웹 · 공지 상세', 720, 475, NOTICE_DETAIL),
   windowScene('MoreModal · 웹 · 개발 노트', 720, 905, RELEASE_NOTES_WINDOW),
+  windowScene('MoreModal · 웹 · 튜토리얼 다시 보기', 480, 402, TUTORIALS),
   windowScene('MoreModal · 웹 · 문의 · 버그 제보', 480, 289, CONTACT),
   windowScene('MoreModal · 웹 · 앱 정보 및 계정', 480, 499, ABOUT),
   windowScene('MoreModal · 웹 · 테마', 480, 405, THEME),
@@ -451,6 +454,7 @@ export const page: CanvasPage = {
       board('web-settings-more-windows', '더보기 · 공지 상세 · 개발 노트 · 문의', [
         overScene('공지 상세', 'more', NOTICE_DETAIL),
         overScene('개발 노트', 'more', RELEASE_NOTES_WINDOW),
+        overScene('튜토리얼 다시 보기', 'more', TUTORIALS),
         overScene('문의 · 버그 제보', 'more', CONTACT),
       ]),
     ],

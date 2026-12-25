@@ -17,6 +17,15 @@ import {
 /** 튜토리얼 하나가 서는 페이지 */
 export type TutorialPage = 'boss-manage' | 'boss-profit' | 'calculator' | 'party-schedule' | 'hunt-income'
 
+/** 더보기에서 골라 볼 수 있는 튜토리얼. 이름은 그 페이지에 적힌 이름이다 */
+export const TUTORIAL_LIST: readonly { readonly page: TutorialPage; readonly label: string }[] = [
+  { page: 'boss-manage', label: '보스 관리' },
+  { page: 'boss-profit', label: '보스 수입' },
+  { page: 'calculator', label: '주간 보스 수입 계산기' },
+  { page: 'party-schedule', label: '파티 스케줄' },
+  { page: 'hunt-income', label: '사냥 수입' },
+]
+
 /** 볼 사람을 따로 판정하는 단위. `party-setting` 은 보스 관리에서 인원을 정해 저장하는 것이고 두 페이지에 있다 */
 export type TutorialTopic = 'party-size' | 'party-setting' | 'difficulty' | 'forecast' | 'weekly-time' | 'loot'
 

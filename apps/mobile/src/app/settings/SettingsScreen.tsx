@@ -21,7 +21,8 @@ import { useRoute, type RouteProp } from '@react-navigation/native'
 
 import { useRunningAppVersion } from '@maple-routine/core/features/live-update/use-running-app-version'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
-import { replayTutorials } from '@maple-routine/core/features/tutorial/store'
+import type { TutorialPage } from '@maple-routine/core/features/tutorial/steps'
+import { playTutorial, stopTutorial } from '@maple-routine/core/features/tutorial/store'
 import { Card, HeaderButton, Text } from '../../components/atoms'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
@@ -29,6 +30,7 @@ import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import type { TabParamList } from '../../navigation/routes'
+import { useScreenFocused } from '../../hooks/useScreenFocused'
 import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
 import { emptyNoticeText, NOTICE_KIND_LABELS } from '@maple-routine/core/features/notice/notice-display'
 import { refreshNoticeKinds, useNotices } from '@maple-routine/core/features/notice/notice-query'
@@ -44,6 +46,7 @@ import { SettingsLinkRow } from './SettingsLinkRow'
 import { SettingsRow } from './SettingsRow'
 import { SETTINGS_CARD_CLASS } from './row-class'
 import { ContactModal } from './ContactModal'
+import { TutorialListModal } from './TutorialListModal'
 import { storeReviewUrl } from './store-review-link'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 
@@ -164,9 +167,16 @@ export function SettingsScreen(): React.JSX.Element {
 
   const [showContact, setShowContact] = useState(false)
 
-  const restartTutorials = (): void => {
-    void replayTutorials()
-    useToastStore.getState().showSuccess('각 페이지에 들어가면 튜토리얼이 다시 나와요')
+  const [showTutorials, setShowTutorials] = useState(false)
+
+  // 튜토리얼은 화면 위에 뜬다. 재생하는 동안 알림을 눌러 다른 화면으로 가면 그 화면을 덮는다.
+  const focused = useScreenFocused()
+  useEffect(() => (focused ? stopTutorial : undefined), [focused])
+
+  async function play(page: TutorialPage): Promise<void> {
+    // 모달이 떠 있는 동안에는 튜토리얼이 보이지 않는다.
+    setShowTutorials(false)
+    if (!(await playTutorial(page, 'app'))) useToastStore.getState().showError('튜토리얼을 불러오지 못했습니다')
   }
 
   const openNotice = (notice: Notice): void => navigation.navigate('SettingsNoticeDetail', { noticeId: notice.id })
@@ -219,8 +229,7 @@ export function SettingsScreen(): React.JSX.Element {
           <View className="gap-2">
             <SectionTitle>가이드 및 문의</SectionTitle>
             <Card className={SETTINGS_CARD_CLASS} testID="settings-card">
-              {/* 다른 화면으로 가지 않아 chevron 이 없다. */}
-              <SettingsRow label="튜토리얼 다시 보기" onPress={restartTutorials} showChevron={false} />
+              <SettingsRow label="튜토리얼 다시 보기" onPress={() => setShowTutorials(true)} />
               <SettingsRow
                 label="개발 노트"
                 onPress={() => navigation.navigate('SettingsReleaseNotes')}
@@ -238,6 +247,7 @@ export function SettingsScreen(): React.JSX.Element {
       </ScreenScroll>
 
       {/* 모달은 화면 위에 뜨므로 카드 안도 스크롤 안도 아니다. */}
+      {showTutorials && <TutorialListModal onSelect={(page) => void play(page)} onClose={() => setShowTutorials(false)} />}
       {showContact && (
         <ContactModal
           mailUrl={contactMailUrl(contactDeviceLine(contactDeviceOf(Platform, displayedVersion)))}

@@ -136,7 +136,7 @@ export function SettingsScreen(props: { readonly scene: SettingsScene }): React.
         <View className="gap-2">
           <SectionTitle>가이드 및 문의</SectionTitle>
           <Card className={SETTINGS_CARD_CLASS} testID="settings-card">
-            <SettingsRow label="튜토리얼 다시 보기" onPress={noop} showChevron={false} />
+            <SettingsRow label="튜토리얼 다시 보기" onPress={noop} />
             <SettingsRow label="개발 노트" onPress={noop} />
             <SettingsLinkRow label="문의 · 버그 제보" onPress={noop} />
             <SettingsLinkRow label="개발자 응원하기(앱 리뷰)" href={storeReviewUrl(DESIGN_PLATFORM)} />
