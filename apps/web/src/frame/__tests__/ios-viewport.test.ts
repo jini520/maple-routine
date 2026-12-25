@@ -15,23 +15,43 @@ const DEVICES = {
   android: { userAgent: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Mobile Safari/537.36', platform: 'Linux armv81', maxTouchPoints: 5 },
 } as const
 
-/** 구운 `viewport` 하나가 든 문서에서 스크립트를 돌린 뒤의 `viewport` 들 */
-function viewportsOn(device: keyof typeof DEVICES): string[] {
-  document.head.innerHTML = `<meta name="viewport" content="${BAKED}">`
-  new Function('navigator', IOS_VIEWPORT_SCRIPT)(DEVICES[device])
-  return [...document.querySelectorAll<HTMLMetaElement>('meta[name="viewport"]')].map((meta) => meta.content)
+/** 구운 `viewport` 하나가 든 새 문서에서 스크립트를 돌린다. 스크립트가 `<head>` 를 계속 지켜보므로 경우마다 문서를 따로 쓴다 */
+function openOn(device: keyof typeof DEVICES): Document {
+  const page = document.implementation.createHTMLDocument()
+  bake(page)
+  new Function('navigator', 'document', IOS_VIEWPORT_SCRIPT)(DEVICES[device], page)
+  return page
+}
+
+function bake(page: Document): void {
+  page.head.insertAdjacentHTML('beforeend', `<meta name="viewport" content="${BAKED}">`)
+}
+
+function viewportsIn(page: Document): string[] {
+  return [...page.querySelectorAll<HTMLMetaElement>('meta[name="viewport"]')].map((meta) => meta.content)
 }
 
 describe('아이폰 · 아이패드의 viewport', () => {
   // 구운 것을 고치면 React 가 하이드레이션 때 원래 값을 뒤에 다시 넣고, 브라우저는 뒤의 것을 따른다.
   it('구운 것은 그대로 두고 확대를 1 로 묶은 것을 그 뒤에 하나 더 단다', () => {
     const expected = [BAKED, `${BAKED}, maximum-scale=1`]
-    expect(viewportsOn('iphone')).toEqual(expected)
-    expect(viewportsOn('ipad')).toEqual(expected)
+    expect(viewportsIn(openOn('iphone'))).toEqual(expected)
+    expect(viewportsIn(openOn('ipad'))).toEqual(expected)
+  })
+
+  // 링크로 페이지를 옮기면 Next 가 구운 것을 빼고 새 페이지의 것을 `<head>` 끝에 넣는다. 그대로 두면 처음 연 페이지에서만 확대가 막힌다.
+  it('페이지를 옮겨 구운 것이 뒤에 다시 들어와도 확대를 1 로 묶은 것이 맨 뒤에 선다', async () => {
+    const page = openOn('iphone')
+    for (let move = 0; move < 2; move += 1) {
+      page.head.querySelector(`meta[content="${BAKED}"]`)?.remove()
+      bake(page)
+      await Promise.resolve()
+      expect(viewportsIn(page)).toEqual([BAKED, `${BAKED}, maximum-scale=1`])
+    }
   })
 
   it('안드로이드와 맥에는 달지 않는다', () => {
-    expect(viewportsOn('android')).toEqual([BAKED])
-    expect(viewportsOn('mac')).toEqual([BAKED])
+    expect(viewportsIn(openOn('android'))).toEqual([BAKED])
+    expect(viewportsIn(openOn('mac'))).toEqual([BAKED])
   })
 })
