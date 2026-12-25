@@ -171,6 +171,7 @@
 | `packages/core/features/tutorial/__tests__/eligibility.spec.ts` · `packages/core/storage/__tests__/guide-signals.spec.ts` | 결정 2: 쓴 적이 없거나 잘못 안 흔적이 있는 사람만 고르는지, 그 흔적을 기록에서 맞게 읽는지 |
 | `packages/core/features/tutorial/__tests__/demo.spec.ts` | 결정 3 · 10: 데모 값이 앞뒤가 맞는지. 인원이나 난이도를 바꾸면 금액이 따라 바뀌고, 캐릭터마다 가져와야 합계가 늘고, 일부만 판 조각이 인벤토리에 남는지 |
 | `packages/core/features/tutorial/__tests__/steps.spec.ts` | 결정 1 · 2 · 8: 해당하는 주제의 동작만 고르고, 빠진 것이 있어도 번호가 그대로인지 |
+| `apps/web/src/components/organisms/__tests__/boss-profit-narrow.test.tsx` · `apps/mobile/src/app/party-appointments/__tests__/AppointmentsScreen.test.tsx` | 결정 1: 보스 수입에서 지난 주나 월간 탭을 보고 있어도 뜨는지, 파티 스케줄은 내용을 다 읽은 뒤에 뜨는지 |
 | `packages/core/features/tutorial/__tests__/store.spec.ts` | 결정 1 ~ 4 · 7 ~ 9: 끝내거나 건너뛰면 다시 뜨지 않고 떠나면 처음부터인지, 판정한 뒤에 기록이 사라져도 뜨지 않는지, 보스 표를 받은 적이 없을 때, 가리킬 곳을 잃었을 때, 다시 보기, 저장소를 읽거나 적지 못할 때, 동작 이름 |
 | `packages/core/features/tutorial/__tests__/use-tutorial-target.spec.ts` | 결정 4 · 5: 스크롤 영역에 가려진 곳을 한 번만 굴리는지, 스크롤 영역보다 긴 곳은 보이는 부분만 내는지, 가만히 있는 곳의 위치를 60ms 안에 내는지 |
 | `packages/core/features/tutorial/__tests__/placement.spec.ts` | 결정 5: 말풍선이 위 · 아래 · 옆 차례로 서고 화면 밖으로 나가지 않는지 |

@@ -59,7 +59,7 @@ const HIGHLIGHT_MS = 1200
 const SCROLL_TOP_GAP = 12
 
 export function AppointmentsScreen(): React.JSX.Element {
-  const { appointments } = usePartyAppointments()
+  const { appointments, loaded } = usePartyAppointments()
   const { parties } = useParties()
   const { characters } = useBossSchedule()
   /** 열린 시트. `add` 는 추가, 회차면 그 상세 */
@@ -137,7 +137,7 @@ export function AppointmentsScreen(): React.JSX.Element {
     setWeekStart(next)
   }
 
-  useScreenTutorial('party-schedule', { ready: viewLoaded && sheet === null })
+  useScreenTutorial('party-schedule', { ready: viewLoaded && loaded && sheet === null })
 
   return (
     <>

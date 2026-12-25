@@ -195,7 +195,7 @@ function BossProfitContent() {
   )
   useTutorialPage('boss-profit', {
     visible: managing === null && !pricePage,
-    ready: !isPeriodLoading && characterGroups.length > 0 && period.loadedTab === 'weekly' && period.loadedPeriodKey === currentPeriodKey,
+    ready: !isPeriodLoading && characterGroups.length > 0,
     layout: phone ? 'narrow' : 'wide',
   })
 
