@@ -25,6 +25,7 @@ import { resolveScreenBottomInset } from './bottom-inset'
 import { useCallback, useRef } from 'react'
 import { useBarBottomEdge } from '../../../hooks/useBarBottomEdge'
 import { usePullRefresh } from '../../../hooks/usePullRefresh'
+import { TutorialScroller } from '../../../lib/tutorial-anchor'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useScrollToTopTarget } from '../../../hooks/useScrollToTop'
 import { useScrollIndicatorStyle } from '../../../theme/context'
@@ -257,8 +258,10 @@ export function ScreenScroll({
 
           안전영역은 여전히 헤더가 먹는다(자기 `paddingTop`). 스크롤 0 에서 노치를 비우고
           굴리면 그 패딩째 올라간다. */}
-      {header}
-      {children}
+      <TutorialScroller value={scrollerRef}>
+        {header}
+        {children}
+      </TutorialScroller>
     </ScrollView>
   )
 

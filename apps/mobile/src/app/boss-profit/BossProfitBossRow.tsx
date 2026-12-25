@@ -32,6 +32,7 @@ import { ManualCompletionSheet } from './ManualCompletionSheet'
 import { ItemRevenueTrigger } from './ItemRevenueTrigger'
 import { useBossProfitContext } from './boss-profit-context'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { useBossProfitStore } from '@maple-routine/core/features/boss-profit/store'
 import { useManualCompletionBosses } from '@maple-routine/core/features/manual-completion/query'
 import { isManualCompletionOpen } from '@maple-routine/core/lib/boss/manual-completion'
@@ -40,7 +41,7 @@ import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mv
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
 import { AlertTriangleIcon } from '../../components/atoms'
 import { ItemRevenuePopover } from './ItemRevenuePopover'
-import { rowHasValuableDrop } from '@maple-routine/core/features/boss-profit/character-groups'
+import { rowHasValuableDrop, rowKey } from '@maple-routine/core/features/boss-profit/character-groups'
 import { InsetCell } from './InsetCell'
 
 // BossPortrait의 size prop 기본값(40px, 기존 h-10 관례)과 동일하게 시작값을 맞춘다.
@@ -101,7 +102,8 @@ export function DropIndicator(props: { drops: RecordedDrop[] }): React.JSX.Eleme
 
 export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Element {
   const { row } = props
-  const { setRowParty, setBossDrops, now, partyPlans, characterIssues } = useBossProfitContext()
+  const { setRowParty, setBossDrops, now, partyPlans, characterIssues, guideRow } = useBossProfitContext()
+  const isGuided = guideRow?.key === rowKey(row)
   const [isDropSheetOpen, setIsDropSheetOpen] = useState(false)
   // 행의 `변경` 으로 여는 파티 모달. 인원과 비율을 함께 고친다.
   const [isPartyModalOpen, setIsPartyModalOpen] = useState(false)
@@ -224,9 +226,11 @@ export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Elem
           // 높이를 맡기면 지시자 종류가 바뀔 때마다 행 높이가 흔들린다.
           className="h-6 w-full flex-row items-center gap-1.5"
         >
-          <Badge variant={row.difficulty}>
-            {DIFFICULTY_NAME[row.difficulty]}
-          </Badge>
+          <TutorialAnchor name={isGuided ? 'boss-profit-difficulty' : null}>
+            <Badge variant={row.difficulty}>
+              {DIFFICULTY_NAME[row.difficulty]}
+            </Badge>
+          </TutorialAnchor>
           <Text numberOfLines={1} className="shrink text-sm font-semibold text-text">
             {row.bossName}
           </Text>
@@ -238,17 +242,19 @@ export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Elem
           <ManualCompletionButton label={row.bossName} onPress={() => setManualSheet('create')} />
         ) : (
         <View className="mt-1 flex-row items-center justify-between gap-2">
-          <PartyShareSummary
-            label={`${row.characterName} ${row.bossName} ${DIFFICULTY_NAME[row.difficulty]}`}
-            partySize={partySize}
-            size="sm"
-            // 완료 행의 결정석은 **이 기록이 굳힌 값**이다. 금액을 그 비율로 셌으므로 지금
-            // 설정을 그리면 옆의 금액과 다른 말을 한다. 미완료 행은 굳힌 금액이 없어 반대다.
-            crystal={rowShares}
-            overCrystalLimit={row.overCrystalLimit === true}
-            disabled={!isEditable}
-            onPress={() => setIsPartyModalOpen(true)}
-          />
+          <TutorialAnchor name={isGuided ? 'boss-profit-change' : null}>
+            <PartyShareSummary
+              label={`${row.characterName} ${row.bossName} ${DIFFICULTY_NAME[row.difficulty]}`}
+              partySize={partySize}
+              size="sm"
+              // 완료 행의 결정석은 **이 기록이 굳힌 값**이다. 금액을 그 비율로 셌으므로 지금
+              // 설정을 그리면 옆의 금액과 다른 말을 한다. 미완료 행은 굳힌 금액이 없어 반대다.
+              crystal={rowShares}
+              overCrystalLimit={row.overCrystalLimit === true}
+              disabled={!isEditable}
+              onPress={() => setIsPartyModalOpen(true)}
+            />
+          </TutorialAnchor>
 
           {/* 금액을 모르는 행에 0 을 쓰지 않는다. 미완료는 아직 안 잡은 것이고 가격 미확정은
               참조 데이터에 값이 없는 것이라 둘 다 0메소 벌었다 가 아니다. 그래서 그 자리는

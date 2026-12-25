@@ -8,7 +8,7 @@
  * 오버레이가 소유하는 취약 구조(전체 화면 덮기·스크림·안전영역 오프셋·바깥 탭)는 한곳에
  * 남는다. 호출부가 그 관계를 깰 수 없다.
  */
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Dimensions,
   Modal as RNModal,
@@ -20,6 +20,8 @@ import {
 import { vars } from 'nativewind'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+
+import { holdTutorial } from '@maple-routine/core/features/tutorial/store'
 
 import { XIcon } from '../../atoms'
 import { useBootSplashDone } from '../../../hooks/useBootSplashDone'
@@ -277,6 +279,8 @@ export function Modal(props: ModalProps): React.JSX.Element | null {
     insetBottomPx: insets.bottom,
     align,
   })
+
+  useEffect(() => holdTutorial(), [])
 
   // RN `Modal` 은 따로 창을 띄워 트리 맨 위의 `BootSplash` 보다도 위에 그려진다. 걷히기 전에 그리면 주황 화면 위에 뜬다.
   if (!splashDone) return null

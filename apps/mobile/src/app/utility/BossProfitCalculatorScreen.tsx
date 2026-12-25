@@ -25,6 +25,7 @@ import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { useBossProfitCalculatorStore, type CalculatorSaveMode } from '@maple-routine/core/features/boss-profit-calculator/store'
 import { useCalculatorBoard } from '@maple-routine/core/features/boss-profit-calculator/use-calculator-board'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { pressTutorial, skipTutorial } from '@maple-routine/core/features/tutorial/store'
 import type { PopoverAnchorRect } from '../../hooks/useAnchoredPopover'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { bossPayoutMeso } from '@maple-routine/core/lib/boss/boss-profit-calculator'
@@ -39,8 +40,11 @@ import {
 } from '@maple-routine/core/lib/boss/bosses'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { useBottomSafeAreaPx } from '../../lib/safe-area'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { boxShadowOf, type ShadowLayer } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../theme/context'
+import { TutorialHost } from '../tutorial/TutorialHost'
+import { useScreenTutorial } from '../tutorial/use-screen-tutorial'
 import { BossRow } from './boss-profit-calculator/BossRow'
 import { CalculatorBossPickerSheet } from './boss-profit-calculator/CalculatorBossPickerSheet'
 import { TotalCard } from './boss-profit-calculator/TotalCard'
@@ -64,6 +68,12 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
   const menuRef = useRef<View>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuAnchor, setMenuAnchor] = useState<PopoverAnchorRect | null>(null)
+
+  useScreenTutorial('calculator', {
+    // 가져오기는 고른 캐릭터의 보스를 통째로 바꾼다. 이미 적어 둔 것이 있으면 시작하지 않는다.
+    ready: board.loaded && selected !== null && selectedBosses.length === 0,
+    omit: characters.length > 1 ? [] : ['calculator-characters'],
+  })
 
   const partyBoss = selectedBosses.find((boss) => boss.bossKey === partyBossKey) ?? null
 
@@ -134,11 +144,13 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
                 selectedOcid={selected.ocid}
               />
               <View className="pb-4 pt-3.5">
-                <CharacterRail
-                  entries={railEntries}
-                  selectedOcid={selected.ocid}
-                  onSelect={(ocid) => void select(ocid)}
-                />
+                <TutorialAnchor name="calculator-characters">
+                  <CharacterRail
+                    entries={railEntries}
+                    selectedOcid={selected.ocid}
+                    onSelect={(ocid) => void select(ocid)}
+                  />
+                </TutorialAnchor>
               </View>
 
               <Card testID="calculator-boss-card" className="mx-4 pb-1.5">
@@ -161,18 +173,21 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
                   >
                     <Text className="text-xs font-semibold text-primary-ink">보스 선택</Text>
                   </Pressable>
-                  <Pressable
-                    ref={menuRef}
-                    role="button"
-                    aria-label="더 보기"
-                    onPress={() => {
-                      setMenuOpen(true)
-                      menuRef.current?.measureInWindow((left, top, width, height) => setMenuAnchor({ left, top, width, height }))
-                    }}
-                    className="h-7 w-7 items-center justify-center rounded-full bg-bg"
-                  >
-                    <EllipsisIcon className="h-3.5 w-3.5 text-text-muted" strokeWidth={2.5} aria-hidden />
-                  </Pressable>
+                  <TutorialAnchor name="calculator-menu">
+                    <Pressable
+                      ref={menuRef}
+                      role="button"
+                      aria-label="더 보기"
+                      onPress={() => {
+                        setMenuOpen(true)
+                        menuRef.current?.measureInWindow((left, top, width, height) => setMenuAnchor({ left, top, width, height }))
+                        pressTutorial('calculator-menu')
+                      }}
+                      className="h-7 w-7 items-center justify-center rounded-full bg-bg"
+                    >
+                      <EllipsisIcon className="h-3.5 w-3.5 text-text-muted" strokeWidth={2.5} aria-hidden />
+                    </Pressable>
+                  </TutorialAnchor>
                 </View>
                 {selectedBosses.map((boss) => (
                   <BossRow
@@ -293,24 +308,30 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
           closeLabel="메뉴 닫기"
           anchor={menuAnchor}
           onClose={() => {
+            // 안드로이드는 이 창이 뒤로 가기를 받아서 튜토리얼에 가지 않는다.
+            skipTutorial()
             setMenuOpen(false)
             setMenuAnchor(null)
           }}
           width={184}
           className="p-1.5"
+          overlay={<TutorialHost />}
         >
-          <Pressable
-            role="menuitem"
-            aria-label="스케줄러 데이터 가져오기"
-            onPress={() => {
-              calculator.importFromBossManage(selected.ocid, new Date(), autoFeePercentOf(selected.ocid))
-              setMenuOpen(false)
-              setMenuAnchor(null)
-            }}
-            className="h-10 justify-center rounded-[10px] px-3 active:bg-bg"
-          >
-            <Text className="text-xs font-semibold text-text">스케줄러 데이터 가져오기</Text>
-          </Pressable>
+          <TutorialAnchor name="calculator-import">
+            <Pressable
+              role="menuitem"
+              aria-label="스케줄러 데이터 가져오기"
+              onPress={() => {
+                calculator.importFromBossManage(selected.ocid, new Date(), autoFeePercentOf(selected.ocid))
+                setMenuOpen(false)
+                setMenuAnchor(null)
+                pressTutorial('calculator-import')
+              }}
+              className="h-10 justify-center rounded-[10px] px-3 active:bg-bg"
+            >
+              <Text className="text-xs font-semibold text-text">스케줄러 데이터 가져오기</Text>
+            </Pressable>
+          </TutorialAnchor>
           {/* 지울 보스가 없으면 초기화를 두지 않는다. */}
           {selectedBosses.length > 0 && (
             <Pressable

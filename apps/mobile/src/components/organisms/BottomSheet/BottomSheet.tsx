@@ -46,6 +46,7 @@ import { buildSheetScopeVariables } from '../../../theme/theme-vars'
 
 import { LinearGradient } from '../../../lib/nativewind-interop'
 import { useScreenLayout } from '../../../lib/screen-layout'
+import { TutorialScroller } from '../../../lib/tutorial-anchor'
 import { nextScrimOpacity } from './scrim-opacity'
 import { useStepDissolve } from './step-dissolve'
 import { floatingLayerHeight, SHEET_SIDE_GAP_PX, SHEET_RADIUS, sheetShape } from './bottom-sheet-drag'
@@ -658,7 +659,9 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element {
           시트 스코프. `vars()` 를 얹은 `View` 서브트리만 새 표면 기준을 쓴다. 스크롤 뷰가 아니라
           그 안인 것은 `vars()` 가 css-interop 이 아는 요소여야 닿기 때문이다.
         */}
-        <View style={vars(sheetScope)}>{props.children}</View>
+        <View style={vars(sheetScope)}>
+          <TutorialScroller value={scrollRef as never}>{props.children}</TutorialScroller>
+        </View>
 
       </BottomSheetScrollView>
 

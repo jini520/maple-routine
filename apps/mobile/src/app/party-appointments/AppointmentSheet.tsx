@@ -58,6 +58,8 @@ import { WEEKDAY_LABELS, resetWeekStartOf } from '@maple-routine/core/lib/calend
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { PartyAppointmentOccurrence } from '@maple-routine/core/types/party-appointment'
 import { openInputCard } from '@maple-routine/core/features/input-card/store'
+import { pressTutorial } from '@maple-routine/core/features/tutorial/store'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { openNotificationSettings } from '../settings/notification-settings-link'
 import { AppointmentAlarmField } from './AppointmentAlarmField'
 import { AppointmentBossList } from './AppointmentBossList'
@@ -454,33 +456,37 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
     <View className="gap-5 pb-2">
       {draft.repeats ? (
         <View className="gap-3">
-          <Pressable
-            role="checkbox"
-            aria-label="매주 시간 정하기"
-            aria-checked={timeEachWeek}
-            disabled={thisWeekOnly}
-            onPress={() => update({ timeEachWeek: !timeEachWeek })}
-            className={`mx-4 flex-row items-center gap-2 self-start ${thisWeekOnly ? 'opacity-40' : ''}`}
-          >
-            <CheckBox checked={timeEachWeek} />
-            <Text className="text-sm font-semibold text-text">매주 시간 정하기</Text>
-          </Pressable>
+          <TutorialAnchor name="party-weekly-time" className="mx-4 self-start">
+            <Pressable
+              role="checkbox"
+              aria-label="매주 시간 정하기"
+              aria-checked={timeEachWeek}
+              disabled={thisWeekOnly}
+              onPress={() => update({ timeEachWeek: pressTutorial('party-weekly-time') || !timeEachWeek })}
+              className={`flex-row items-center gap-2 ${thisWeekOnly ? 'opacity-40' : ''}`}
+            >
+              <CheckBox checked={timeEachWeek} />
+              <Text className="text-sm font-semibold text-text">매주 시간 정하기</Text>
+            </Pressable>
+          </TutorialAnchor>
           {/* 타일을 없애면 체크할 때마다 시트 높이가 바뀐다. */}
           {editableBand({ disabled: timeEachWeek })}
         </View>
       ) : (
         editableBand()
       )}
-      <AppointmentBossList
-        bosses={draft.bosses}
-        names={props.names}
-        faces={props.faces}
-        onChange={(bosses) => update({ bosses })}
-        onAdd={() => {
-          picker.begin(draft.bosses)
-          setStep('bosses')
-        }}
-      />
+      <TutorialAnchor name="party-bosses">
+        <AppointmentBossList
+          bosses={draft.bosses}
+          names={props.names}
+          faces={props.faces}
+          onChange={(bosses) => update({ bosses })}
+          onAdd={() => {
+            picker.begin(draft.bosses)
+            setStep('bosses')
+          }}
+        />
+      </TutorialAnchor>
       <AppointmentAlarmField
         alarmOn={draft.alarmOn}
         leadMinutes={draft.leadMinutes}

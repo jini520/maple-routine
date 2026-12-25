@@ -43,6 +43,8 @@ export interface BossProfitContextValue {
   characterIssues: Readonly<Record<string, CharacterIssueKind>>
   setRowParty: BossProfitStore['setRowParty']
   setBossDrops: BossProfitStore['setBossDrops']
+  /** 튜토리얼이 가리킬 보스 줄(`rowKey`)과 그 캐릭터. 없으면 `null` */
+  guideRow: { ocid: string; key: string } | null
   /** 주차 행의 조회·다시 시도. 이 기간을 다시 로드한다(store.retryPeriod). */
   onRetryPeriod: () => void
 }

@@ -126,6 +126,7 @@ export function bossProfitContextOf(scene: BossProfitScene, now: Date): BossProf
     characterIssues: scene.characterIssues,
     setRowParty: async () => undefined,
     setBossDrops: async () => undefined,
+    guideRow: null,
     onRetryPeriod: noop,
   }
 }

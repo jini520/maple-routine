@@ -4,9 +4,11 @@
  * 아래 화면을 내리지 않고 트리 안에서 덮는다. 차례가 오면 쓰던 화면과 적던 입력이 그대로 있다. 버튼이 없다. 차례는
  * `features/server-waiting-room/store` 가 다시 물어 정한다.
  */
+import { useEffect } from 'react'
 import { View } from 'react-native'
 
 import { formatWaitEta } from '@maple-routine/core/features/server-waiting-room/eta'
+import { holdTutorial } from '@maple-routine/core/features/tutorial/store'
 
 import { Text, UsersIcon } from '../../components/atoms'
 import { INSET_ROW_CLASS } from '../../components/molecules/InsetRow/inset-row-class'
@@ -22,6 +24,8 @@ export interface WaitingRoomLockProps {
 }
 
 export function WaitingRoomLock(props: WaitingRoomLockProps): React.JSX.Element {
+  useEffect(() => holdTutorial(), [])
+
   return (
     <View testID="waiting-room-lock" className="absolute inset-0 items-center justify-center bg-scrim px-4">
       <ModalSurface>

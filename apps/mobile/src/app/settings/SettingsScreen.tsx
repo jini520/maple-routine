@@ -21,6 +21,7 @@ import { useRoute, type RouteProp } from '@react-navigation/native'
 
 import { useRunningAppVersion } from '@maple-routine/core/features/live-update/use-running-app-version'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { replayTutorials } from '@maple-routine/core/features/tutorial/store'
 import { Card, HeaderButton, Text } from '../../components/atoms'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
@@ -163,6 +164,11 @@ export function SettingsScreen(): React.JSX.Element {
 
   const [showContact, setShowContact] = useState(false)
 
+  const restartTutorials = (): void => {
+    void replayTutorials()
+    useToastStore.getState().showSuccess('각 페이지에 들어가면 튜토리얼이 다시 나와요')
+  }
+
   const openNotice = (notice: Notice): void => navigation.navigate('SettingsNoticeDetail', { noticeId: notice.id })
 
   return (
@@ -204,15 +210,17 @@ export function SettingsScreen(): React.JSX.Element {
             </View>
           ))}
 
-          {/* **읽는 행 셋이 한 카드다.** 첫 행은 읽고 끝나고 뒤 둘은 앱을 떠나는데, 카드를
+          {/* **네 행이 한 카드다.** 앞의 둘은 앱 안에서 끝나고 뒤 둘은 앱을 떠나는데, 카드를
               갈라 두던 근거가 사라졌다 - 응원이 맨 아래여야 한다는 것이었고 고지 네 줄이 설정
               화면으로 가면서 아래 카드가 곧 화면 끝이 됐다. 그러면 두 카드의 경계가 말하는 것이
               없다.
 
-              제목은 `가이드 및 문의` 다(사용자 지정). 개발 노트가 가이드이고 뒤 둘이 문의다. */}
+              제목은 `가이드 및 문의` 다(사용자 지정). 튜토리얼과 개발 노트가 가이드이고 뒤 둘이 문의다. */}
           <View className="gap-2">
             <SectionTitle>가이드 및 문의</SectionTitle>
             <Card className={SETTINGS_CARD_CLASS} testID="settings-card">
+              {/* 다른 화면으로 가지 않아 chevron 이 없다. */}
+              <SettingsRow label="튜토리얼 다시 보기" onPress={restartTutorials} showChevron={false} />
               <SettingsRow
                 label="개발 노트"
                 onPress={() => navigation.navigate('SettingsReleaseNotes')}

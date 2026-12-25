@@ -36,6 +36,7 @@ import { FAB_SPACE_PX, FAB_STACK_PX } from '../../lib/fab-metrics'
 import { useTopSafeAreaPx } from '../../lib/safe-area'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { tapFeedback } from '@maple-routine/core/native/haptics'
+import { useScreenTutorial } from '../tutorial/use-screen-tutorial'
 import { AppointmentAgenda } from './AppointmentAgenda'
 import { AppointmentBoard } from './AppointmentBoard'
 import { AppointmentSheet, type AppointmentSheetTarget } from './AppointmentSheet'
@@ -57,7 +58,7 @@ const SCROLL_TOP_GAP = 12
 
 export function AppointmentsScreen(): React.JSX.Element {
   const faq = useFaqSheet('appointments')
-  const { appointments } = usePartyAppointments()
+  const { appointments, loaded } = usePartyAppointments()
   const { parties } = useParties()
   const { characters } = useBossSchedule()
   /** 열린 시트. `add` 는 추가, 회차면 그 상세 */
@@ -117,6 +118,9 @@ export function AppointmentsScreen(): React.JSX.Element {
       }),
     [loadAndOpenNotified],
   )
+  useScreenTutorial('party-schedule', { ready: loaded && sheet === null })
+  // 저장한 파티의 시간을 정하는 버튼이 선 뒤다.
+  useScreenTutorial('party-time', { ready: parties.length > 0 && sheet === null })
   const periodLabel = formatBossProfitPeriodLabel('weekly', weekStart, new Date(nowMs))
   const jump = thisWeekJumpOf(weekStart, thisWeek)
 
@@ -257,6 +261,7 @@ export function AppointmentsScreen(): React.JSX.Element {
       {/* 매주 반복이 위, ＋ 에 가까운 아래가 한 번만이다. */}
       <SpeedDial
         label="스케줄 추가"
+        tutorialAnchor="party-add"
         beneath={<PartyTimeFab weekStart={partyWeekStartOf(weekStart, todayKey)} />}
         actions={[
           {
@@ -264,6 +269,7 @@ export function AppointmentsScreen(): React.JSX.Element {
             label: '매주 반복',
             description: '고정 파티 등록',
             Icon: RepeatIcon,
+            tutorialAnchor: 'party-repeat',
             onSelect: () => setSheet('weekly'),
           },
           {

@@ -10,6 +10,7 @@ import { undecidedPartyCount } from '@maple-routine/core/features/party-appointm
 import { UsersIcon } from '../../components/atoms'
 import { Fab, FabAnchor, FabCountBadge } from '../../components/molecules/Fab/Fab'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 
 export function PartyTimeFab(props: {
   /** 배지가 세고 화면이 열릴 리셋 주 */
@@ -23,12 +24,14 @@ export function PartyTimeFab(props: {
 
   return (
     <FabAnchor testID="party-time-fab" stacked>
-      <Fab
-        label={undecided > 0 ? `파티 시간 정하기, 시간 미정 ${undecided}개` : '파티 시간 정하기'}
-        onPress={() => navigation.navigate('PartyTime', { weekStart: props.weekStart })}
-      >
-        <UsersIcon className="h-6 w-6 text-on-primary" strokeWidth={2.2} aria-hidden />
-      </Fab>
+      <TutorialAnchor name="party-time-button">
+        <Fab
+          label={undecided > 0 ? `파티 시간 정하기, 시간 미정 ${undecided}개` : '파티 시간 정하기'}
+          onPress={() => navigation.navigate('PartyTime', { weekStart: props.weekStart })}
+        >
+          <UsersIcon className="h-6 w-6 text-on-primary" strokeWidth={2.2} aria-hidden />
+        </Fab>
+      </TutorialAnchor>
       <FabCountBadge testID="party-time-fab-badge" count={undecided} />
     </FabAnchor>
   )

@@ -1,0 +1,65 @@
+/** 튜토리얼이 가리킬 곳의 등록과, 등록한 곳의 위치를 재고 굴려 보이게 하는 함수. */
+import type { RefObject } from 'react'
+import type { ScrollView, View } from 'react-native'
+
+import type { TutorialAnchor as AnchorName } from '@maple-routine/core/features/tutorial/steps'
+
+/** 창 기준 사각형 */
+export interface AnchorRect {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+/** RN 의 타입에 빠져 있는, 스크롤 내용 상자를 주는 메서드 */
+type Scroller = ScrollView & { getInnerViewRef?: () => View | null }
+export type ScrollerRef = RefObject<Scroller | null>
+
+interface Registered {
+  node: View
+  scroller: ScrollerRef | null
+}
+
+const registered = new Map<AnchorName, Registered>()
+
+/** @returns 등록을 푸는 함수 */
+export function registerTutorialAnchor(name: AnchorName, entry: Registered): () => void {
+  registered.set(name, entry)
+  return () => {
+    if (registered.get(name) === entry) registered.delete(name)
+  }
+}
+
+function measure(node: View): Promise<AnchorRect> {
+  return new Promise((resolve) => {
+    node.measureInWindow((left, top, width, height) => resolve({ left, top, width, height }))
+  })
+}
+
+/**
+ * 가리키는 곳의 `root` 기준 위치. 등록되지 않았거나 크기가 없으면 `null` 이다.
+ *
+ * @param root 튜토리얼 층. 창 좌표의 시작점이 창마다 달라서 같은 창의 이 상자를 빼서 맞춘다
+ */
+export async function measureTutorialAnchor(name: AnchorName, root: View): Promise<AnchorRect | null> {
+  const entry = registered.get(name)
+  if (entry === undefined) return null
+  const [origin, rect] = await Promise.all([measure(root), measure(entry.node)])
+  if (!(rect.width > 0 && rect.height > 0)) return null
+  return { ...rect, left: rect.left - origin.left, top: rect.top - origin.top }
+}
+
+/**
+ * 가리키는 곳이 스크롤 뷰 위에서 `gap` 만큼 내려온 데 오도록 굴린다.
+ *
+ * @returns 굴렸으면 참. 스크롤 뷰 안에 있지 않으면 거짓이다
+ */
+export function scrollToTutorialAnchor(name: AnchorName, gap: number): boolean {
+  const entry = registered.get(name)
+  const scroller = entry?.scroller?.current ?? null
+  const content = scroller?.getInnerViewRef?.() ?? null
+  if (entry === undefined || scroller === null || content === null) return false
+  entry.node.measureLayout(content, (_left, top) => scroller.scrollTo({ y: Math.max(0, top - gap), animated: true }))
+  return true
+}

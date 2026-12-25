@@ -68,6 +68,7 @@ import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { useTopSafeAreaPx } from '../../lib/safe-area'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { useOpenTab } from '../../hooks/useOpenTab'
@@ -77,13 +78,17 @@ import type { BossProfitContextValue } from './boss-profit-context'
 import { BossProfitContextProvider } from './boss-profit-context'
 import { CharacterAccordion } from './CharacterAccordion'
 import { DropPriceFab } from './DropPriceFab'
-import { buildCharacterGroups } from '@maple-routine/core/features/boss-profit/character-groups'
+import { buildCharacterGroups, rowKey } from '@maple-routine/core/features/boss-profit/character-groups'
 import { periodSummaryFacts } from '@maple-routine/core/features/boss-profit/profit-view'
+import { useManualCompletionBosses } from '@maple-routine/core/features/manual-completion/query'
+import { tutorialBossRow } from '@maple-routine/core/features/tutorial/boss-row'
+import { isManualCompletionOpen } from '@maple-routine/core/lib/boss/manual-completion'
 import { CrystalSummaryChip } from './HeadlineChips'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { forgetCountUp } from '../../hooks/useCountUp'
 import { ItemRevenuePopover } from './ItemRevenuePopover'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
+import { useScreenTutorial } from '../tutorial/use-screen-tutorial'
 
 /** 주기 탭. 값은 스토어의 `tab` 이고 화면에는 라벨이 선다. */
 const BOSS_PROFIT_TABS = ['weekly', 'monthly'] as const
@@ -274,6 +279,18 @@ export function BossProfitScreen(): React.JSX.Element {
     mapleIds?.ofOcid ?? null,
   )
 
+  const openedBosses = useManualCompletionBosses()
+  const guideBossRow = tutorialBossRow(
+    characterGroups,
+    partyPlans,
+    (row) =>
+      round.characterIssues[row.ocid] === 'unavailable' || (!row.isComplete && isManualCompletionOpen(openedBosses, row)),
+  )
+  useScreenTutorial('boss-profit', {
+    ready: !isPeriodLoading && characterGroups.length > 0 && period.loadedTab === 'weekly' && period.loadedPeriodKey === currentPeriodKey,
+    absent: guideBossRow === null ? ['party-size', 'difficulty'] : [],
+  })
+
   if (isEmpty) {
     // 헤더 셸을 쓰지 않는 가지라(제목 줄이 목록 없이 혼자 선다) 상단 안전영역을 여기서 먹는다.
     // 높이는 `flex-1` 이다. 탭 상자가 이미 탭바를 뺀 크기다.
@@ -322,6 +339,7 @@ export function BossProfitScreen(): React.JSX.Element {
     characterIssues: round.characterIssues,
     setRowParty,
     setBossDrops,
+    guideRow: guideBossRow === null ? null : { ocid: guideBossRow.ocid, key: rowKey(guideBossRow) },
     onRetryPeriod: () => void retryPeriod(),
   }
 
@@ -338,16 +356,18 @@ export function BossProfitScreen(): React.JSX.Element {
           // **테두리를 두르지 않는다**(사용자 지정) - 곁에 선 알약이 이미 홈을 가진 덩이라, 그 옆에
           // 또 하나의 테두리가 서면 고르는 축이 둘로 읽힌다.
           <View className="flex-row items-center gap-1">
-            <Button
-              variant="text"
-              size="sm"
-              onPress={() => {
-                tapFeedback()
-                navigation.navigate('BossManage')
-              }}
-            >
-              보스 관리
-            </Button>
+            <TutorialAnchor name="boss-profit-manage">
+              <Button
+                variant="text"
+                size="sm"
+                onPress={() => {
+                  tapFeedback()
+                  navigation.navigate('BossManage')
+                }}
+              >
+                보스 관리
+              </Button>
+            </TutorialAnchor>
             <Segment
               size="lg" className="self-start"
               options={BOSS_PROFIT_TABS}
@@ -382,7 +402,7 @@ export function BossProfitScreen(): React.JSX.Element {
       {/* 아직 집계 안 된 날이 있으면 기록이 없어도 그린다(사용자 지정). 그때의 0 메소는 확정이 아니라 아직 덜 온
           것이라, 빈 상태로 갈아치우면 `없다` 로 읽힌다. */}
       {!isPeriodLoading && (characterGroups.length > 0 || periodPendingAggregation) && (
-        <View testID="boss-profit-summary" className="gap-2 rounded-[14px] bg-surface p-3">
+        <TutorialAnchor name="boss-profit-total" testID="boss-profit-summary" className="gap-2 rounded-[14px] bg-surface p-3">
           <View className="h-6 flex-row items-center">
             <Text className="text-11 font-bold text-text-muted">{periodLabel.primary} 총 수입</Text>
             {periodValuableDrops.length > 0 && (
@@ -429,7 +449,7 @@ export function BossProfitScreen(): React.JSX.Element {
               <ChevronDownIcon className="h-3 w-3 shrink-0 text-text-muted" strokeWidth={2.5} aria-hidden />
             </Pressable>
           </View>
-        </View>
+        </TutorialAnchor>
       )}
     </View>
   )

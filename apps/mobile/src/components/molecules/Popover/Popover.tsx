@@ -120,6 +120,8 @@ export function AnchoredPopover(props: {
   edgeGap?: number
   /** 상자의 안쪽 여백 등 */
   className?: string
+  /** 같은 창에서 상자 위에 그릴 것. 상자 안을 가리키는 튜토리얼이 쓴다 */
+  overlay?: ReactNode
   children: ReactNode
 }): React.JSX.Element {
   const { contentWidthPx } = useScreenLayout()
@@ -175,6 +177,7 @@ export function AnchoredPopover(props: {
         )}
         {props.children}
       </View>
+      {props.overlay}
     </PopoverLayer>
   )
 }

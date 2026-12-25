@@ -9,6 +9,7 @@ import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use
 import { readBossCharacters, type BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
 import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { __resetTutorialForTest } from '@maple-routine/core/features/tutorial/store'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { bossPayoutMeso, formatEok } from '@maple-routine/core/lib/boss/boss-profit-calculator'
 import { matchBossContent, type MatchedBoss } from '@maple-routine/core/lib/boss/boss-matching'
@@ -17,6 +18,7 @@ import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { getBossProfitCalculatorRecords } from '@maple-routine/core/storage/boss-profit-calculator-records'
 import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
+import { setSeenGuides } from '@maple-routine/core/storage/seen-guides'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import { BossProfitCalculatorScreen } from '../BossProfitCalculatorScreen'
 
@@ -80,9 +82,11 @@ async function press(element: AtomElement): Promise<void> {
   })
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   installFakePreferences()
   installNoopNativePorts()
+  __resetTutorialForTest()
+  await setSeenGuides({ seen: ['calculator:forecast'], replay: false })
   jest.mocked(useScreenNavigation).mockReturnValue({ navigate: jest.fn(), goBack: jest.fn() } as unknown as ReturnType<
     typeof useScreenNavigation
   >)

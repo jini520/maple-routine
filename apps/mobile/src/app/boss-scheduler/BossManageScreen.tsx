@@ -66,7 +66,9 @@ import { PartyShareSummary } from '../../components/molecules/PartyShareSummary/
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { SettingsActionBar } from '../settings/SettingsActionBar'
+import { useScreenTutorial } from '../tutorial/use-screen-tutorial'
 
 /** 주인이 다른 편집 표를 읽을 때 대신 주는 빈 표. 렌더마다 새 객체를 만들지 않는다. */
 const NO_DIFFICULTY_EDITS: Record<string, BossDifficulty> = {}
@@ -192,6 +194,18 @@ export function BossManageScreen(): React.JSX.Element {
   useGameTable('bosses')
   const visibleSections =
     selected === null ? [] : bossManageSections(selected, { mode, showAllBosses })
+
+  // 튜토리얼이 가리킬 줄은 파티 요약이 선 첫 줄이다. 난이도가 둘 이상이어야 난이도를 바꾸라는 설명이 맞아 그런 줄을 먼저 고른다.
+  const partyRows = visibleSections
+    .flatMap((section) => section.entries)
+    .map((entry) => ({ key: entry.key, difficulties: activeDifficultiesNow(entry.key) }))
+    .filter(({ key, difficulties }) =>
+      mode === 'manual' ? trackedDifficultyOf(key) !== null : defaultDifficultyFor(key, difficulties) !== null,
+    )
+  const guideBossKey = (partyRows.find(({ difficulties }) => difficulties.length > 1) ?? partyRows[0])?.key ?? null
+  useScreenTutorial('boss-manage', {
+    ready: guideBossKey !== null && selected?.error?.kind !== 'characterUnavailable' && partyModal === null,
+  })
 
   /**
    * 초안의 추적 난이도를 바꾸는 함수. `null` 은 추적 안 함이다.
@@ -449,24 +463,29 @@ export function BossManageScreen(): React.JSX.Element {
                       <View pointerEvents="box-none" className="h-full flex-row items-center justify-between gap-2 px-[14px]">
                         <View pointerEvents="box-none" className="min-w-0 flex-1 flex-row items-center gap-2">
                           {activeDifficulty !== null && (
-                            <DifficultyExpander
-                              label={entry.name}
-                              difficulties={difficulties}
-                              value={activeDifficulty}
-                              onChange={(difficulty) =>
-                                mode === 'manual'
-                                  ? setTrackingDraft(entry.key, difficulty)
-                                  : setDifficultyEdit({
-                                      ocid: selected?.ocid ?? null,
-                                      byBoss: { ...autoDifficultyByBoss, [entry.key]: difficulty },
-                                    })
-                              }
-                              onOpenChange={(open) =>
-                                setExpandedBossKey((current) =>
-                                  open ? entry.key : current === entry.key ? null : current,
-                                )
-                              }
-                            />
+                            <TutorialAnchor
+                              name={entry.key === guideBossKey ? 'boss-manage-difficulty' : null}
+                              pointerEvents="box-none"
+                            >
+                              <DifficultyExpander
+                                label={entry.name}
+                                difficulties={difficulties}
+                                value={activeDifficulty}
+                                onChange={(difficulty) =>
+                                  mode === 'manual'
+                                    ? setTrackingDraft(entry.key, difficulty)
+                                    : setDifficultyEdit({
+                                        ocid: selected?.ocid ?? null,
+                                        byBoss: { ...autoDifficultyByBoss, [entry.key]: difficulty },
+                                      })
+                                }
+                                onOpenChange={(open) =>
+                                  setExpandedBossKey((current) =>
+                                    open ? entry.key : current === entry.key ? null : current,
+                                  )
+                                }
+                              />
+                            </TutorialAnchor>
                           )}
                           {!expanded && (
                             <View pointerEvents="none" className="min-w-0 shrink">
@@ -481,7 +500,11 @@ export function BossManageScreen(): React.JSX.Element {
                           )}
                         </View>
                         <View pointerEvents="box-none" className="shrink-0 flex-row items-center gap-2">
-                          {activeDifficulty !== null && !expanded && renderPartySummary(entry, activeDifficulty)}
+                          {activeDifficulty !== null && !expanded && (
+                            <TutorialAnchor name={entry.key === guideBossKey ? 'boss-manage-party' : null}>
+                              {renderPartySummary(entry, activeDifficulty)}
+                            </TutorialAnchor>
+                          )}
                           {/* 켜졌는지는 토글의 체크 상태가 읽힌다. 상자는 보이기만 한다. 그림 카드는 라이트에서도 바탕이
                               어두워 꺼진 상자를 카드 글자색으로 채운다. */}
                           {mode === 'manual' && (
@@ -539,17 +562,19 @@ export function BossManageScreen(): React.JSX.Element {
       </ScreenScroll>
 
       <SettingsActionBar testID="boss-manage-action-bar" onHeight={setActionBarHeightPx}>
-        <Button
-          testID="boss-manage-save"
-          variant="primary"
-          onPress={guard.save}
-          disabled={isSaveDisabled}
-          busy={guard.saving}
-          // `disabled` 프롭은 색을 바꾸지 않는다. 그대로 두면 꺼진 버튼이 멀쩡한 색으로 보인다.
-          className={`w-full items-center${isSaveDisabled ? ' opacity-50' : ''}`}
-        >
-          저장
-        </Button>
+        <TutorialAnchor name="boss-manage-save">
+          <Button
+            testID="boss-manage-save"
+            variant="primary"
+            onPress={guard.save}
+            disabled={isSaveDisabled}
+            busy={guard.saving}
+            // `disabled` 프롭은 색을 바꾸지 않는다. 그대로 두면 꺼진 버튼이 멀쩡한 색으로 보인다.
+            className={`w-full items-center${isSaveDisabled ? ' opacity-50' : ''}`}
+          >
+            저장
+          </Button>
+        </TutorialAnchor>
       </SettingsActionBar>
 
       {guard.dialog !== null && <NoticeModal {...guard.dialog} />}
