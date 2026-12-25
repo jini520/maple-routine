@@ -213,18 +213,14 @@ function Standing(props: {
   )
 }
 
-/** 한 글자씩 찍히는 설명. 다 찍힌 글이 크기를 먼저 잡고, 스크린리더는 그 글을 읽는다. */
+/** 한 글자씩 찍히는 설명. 아직 안 찍힌 글도 투명하게 두어 말풍선의 크기와 줄바꿈이 처음부터 그대로다. */
 function TypedText({ text, types }: { text: string; types: boolean }): React.JSX.Element {
   const typed = useTypedText(text, types)
   return (
-    <View>
-      <Text className="text-sm text-text" style={{ opacity: 0 }}>
-        {text}
-      </Text>
-      <View className="absolute inset-0" aria-hidden>
-        <Text className="text-sm text-text">{typed}</Text>
-      </View>
-    </View>
+    <Text className="text-sm text-text" lineBreakStrategyIOS="hangul-word">
+      {typed}
+      <Text style={{ color: 'transparent' }}>{text.slice(typed.length)}</Text>
+    </Text>
   )
 }
 

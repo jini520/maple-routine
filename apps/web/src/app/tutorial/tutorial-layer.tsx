@@ -187,15 +187,13 @@ function Standing({
   )
 }
 
-/** 한 글자씩 찍히는 설명. 다 찍힌 글이 크기를 먼저 잡고, 화면 읽기 도구는 그 글을 읽는다 */
+/** 한 글자씩 찍히는 설명. 아직 안 찍힌 글도 투명하게 두어 말풍선의 크기와 줄바꿈이 처음부터 그대로다 */
 function TypedText({ text, types }: { readonly text: string; readonly types: boolean }) {
   const typed = useTypedText(text, types)
   return (
-    <p className="relative text-sm text-text">
-      <span className="opacity-0">{text}</span>
-      <span aria-hidden="true" className="absolute inset-0">
-        {typed}
-      </span>
+    <p className="text-sm break-keep text-text">
+      {typed}
+      <span className="opacity-0">{text.slice(typed.length)}</span>
     </p>
   )
 }
