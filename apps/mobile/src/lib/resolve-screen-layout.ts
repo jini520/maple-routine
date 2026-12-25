@@ -7,11 +7,26 @@
 /** 오른쪽 레일 화면의 위아래 여백. 위쪽 안전영역이 0 이라 없으면 헤더가 화면 위 끝에 붙는다. */
 export const SIDE_RAIL_EDGE_GAP_PX = 24
 
+/** 이 폭부터 태블릿 배치다. 웹의 중간 폭과 같은 값 */
+export const TABLET_MIN_WIDTH_PX = 600
+
+/** 이 폭부터 넓은 폭 배치다. 웹의 넓은 폭과 같은 값 */
+export const WIDE_MIN_WIDTH_PX = 1024
+
+/** 태블릿 본문의 폭 상한. 유틸리티 카드 세 장이 한 줄에 드는 가장 좁은 폭 */
+export const BODY_MAX_WIDTH_PX = 1040
+
+/** 태블릿 본문과 콘텐츠 끝 사이의 최소 폭 */
+const TABLET_BODY_GAP_PX = 24
+
+/** 모든 화면이 스스로 주는 좌우 여백(`px-4`) */
+const SCREEN_PADDING_PX = 16
+
 /**
- * `side-rail` 은 오른쪽에 레일이 있는 iOS 화면(아이폰 듀오의 외부 · 안쪽 화면), `phone` 은 그 밖 전부다.
- * 태블릿은 전용 배치를 두지 않아 `phone` 과 같은 배치를 쓴다.
+ * `side-rail` 은 오른쪽에 레일이 있는 iOS 화면(아이폰 듀오의 외부 · 안쪽 화면)이다. 나머지는 콘텐츠 폭으로 가른다.
+ * `mid` · `wide` 는 태블릿과 접는 폰의 안쪽 화면이고, 그보다 좁으면 `phone` 이다.
  */
-export type ScreenLayoutKind = 'phone' | 'side-rail'
+export type ScreenLayoutKind = 'phone' | 'side-rail' | 'mid' | 'wide'
 
 export interface ScreenLayout {
   kind: ScreenLayoutKind
@@ -20,10 +35,25 @@ export interface ScreenLayout {
   windowHeightPx: number
   /** 콘텐츠가 놓이는 폭. 창 왼쪽 끝에서 시작한다. */
   contentWidthPx: number
+  /** 본문(카드 · 줄)이 서는 폭. */
+  bodyWidthPx: number
+  /** 화면이 주는 좌우 16 밖에 더 비우는 폭. `mid` · `wide` 가 아니면 0. 스크롤 셸과 바닥 버튼 바가 준다. */
+  bodyInsetPx: number
   /** 콘텐츠 오른쪽에 비우는 폭. `side-rail` 이 아니면 0. */
   railWidthPx: number
   /** 콘텐츠 위아래에 더 띄우는 몫. `side-rail` 이 아니면 0. */
   edgeGapPx: number
+}
+
+/** 태블릿 배치(중간 · 넓은 폭)인가 */
+export function isTabletLayout(layout: Pick<ScreenLayout, 'kind'>): boolean {
+  return layout.kind === 'mid' || layout.kind === 'wide'
+}
+
+function kindOf(sideRail: boolean, contentWidthPx: number): ScreenLayoutKind {
+  if (sideRail) return 'side-rail'
+  if (contentWidthPx >= WIDE_MIN_WIDTH_PX) return 'wide'
+  return contentWidthPx >= TABLET_MIN_WIDTH_PX ? 'mid' : 'phone'
 }
 
 export function resolveScreenLayout(options: {
@@ -35,15 +65,22 @@ export function resolveScreenLayout(options: {
   platform: string
 }): ScreenLayout {
   const { windowWidthPx, windowHeightPx, insetRightPx } = options
-  // 화면 크기로 가르지 않는다. 듀오 안쪽 화면은 짧은 변이 600 을 넘어도 외부 화면과 같은 레일이 있다.
+  // 레일은 화면 크기로 가르지 않는다. 듀오 안쪽 화면은 짧은 변이 600 을 넘어도 외부 화면과 같은 레일이 있다.
   // 안드로이드의 옆 안전영역은 화면 구멍 자리라 세로 막대가 들어가지 않는다. 그래서 iOS 에서만 가른다.
   const sideRail = options.platform === 'ios' && insetRightPx > 0
+  const contentWidthPx = sideRail ? windowWidthPx - insetRightPx : windowWidthPx
+  const kind = kindOf(sideRail, contentWidthPx)
+  const bodyWidthPx = isTabletLayout({ kind })
+    ? Math.min(contentWidthPx - TABLET_BODY_GAP_PX * 2, BODY_MAX_WIDTH_PX)
+    : contentWidthPx - SCREEN_PADDING_PX * 2
 
   return {
-    kind: sideRail ? 'side-rail' : 'phone',
+    kind,
     windowWidthPx,
     windowHeightPx,
-    contentWidthPx: sideRail ? windowWidthPx - insetRightPx : windowWidthPx,
+    contentWidthPx,
+    bodyWidthPx,
+    bodyInsetPx: (contentWidthPx - bodyWidthPx) / 2 - SCREEN_PADDING_PX,
     railWidthPx: sideRail ? insetRightPx : 0,
     edgeGapPx: sideRail ? SIDE_RAIL_EDGE_GAP_PX : 0,
   }

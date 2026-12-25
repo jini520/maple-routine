@@ -153,8 +153,8 @@ export function NoticeBannerRail(props: {
   notices: readonly Notice[]
   onOpen: (notice: Notice) => void
 }): React.JSX.Element {
-  const { contentWidthPx } = useScreenLayout()
-  const [width, setWidth] = useState(contentWidthPx)
+  const { contentWidthPx, bodyInsetPx } = useScreenLayout()
+  const [width, setWidth] = useState(contentWidthPx - bodyInsetPx * 2)
   const count = props.notices.length
   const pages = loopPages(props.notices)
   const pageCount = loopPageCount(count)

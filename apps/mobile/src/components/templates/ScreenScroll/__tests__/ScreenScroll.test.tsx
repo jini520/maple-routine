@@ -413,3 +413,29 @@ describe('최상단 이동 과녁', () => {
     }).not.toThrow()
   })
 })
+
+describe('태블릿의 본문 폭', () => {
+  const 창 = (width: number, height: number): void => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+  }
+  afterEach(() => jest.restoreAllMocks())
+
+  const 옆_여백 = async (): Promise<unknown[]> => {
+    const { getByTestId } = await renderOverlay(<ScreenScroll header={헤더}>{목록}</ScreenScroll>)
+    const { paddingLeft, paddingRight } = flattenStyle(getByTestId('screen-scroll').props.contentContainerStyle)
+    return [paddingLeft, paddingRight]
+  }
+
+  // 화면마다 이미 좌우 16 을 준다. 셸은 24 까지 모자란 몫과, 1040 을 넘은 몫만 더 준다.
+  it('세로는 8 씩, 가로는 본문이 1040 에서 멈추도록 더 비운다', async () => {
+    창(820, 1180)
+    expect(await 옆_여백()).toEqual([8, 8])
+    창(1180, 820)
+    expect(await 옆_여백()).toEqual([54, 54])
+  })
+
+  it('바형 폰의 콘텐츠 상자에는 좌우 여백을 주지 않는다', async () => {
+    창(390, 844)
+    expect(await 옆_여백()).toEqual([undefined, undefined])
+  })
+})

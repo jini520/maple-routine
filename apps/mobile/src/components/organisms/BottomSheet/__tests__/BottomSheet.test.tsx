@@ -194,6 +194,19 @@ describe('BottomSheet: 가 정한 값을 넘긴다', () => {
     expect(몸통.marginRight).toBe(10 + 84)
   })
 
+  // 448 에서 멈추면 세로 태블릿에서 화면 폭의 55% 라 폰 시트가 작게 떠 보인다.
+  it('태블릿에서는 몸통이 폭 640 에서 멈추고 가운데에 선다', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 820, height: 1180, scale: 2, fontScale: 1 })
+    const { getByTestId } = await open({
+      frame: { x: 0, y: 0, width: 820, height: 1180 },
+      insets: { top: 24, left: 0, right: 0, bottom: 20 },
+    })
+    const 몸통 = flattenStyle(getByTestId('bottom-sheet-body').props.style)
+
+    expect(몸통.marginLeft).toBe((820 - 640) / 2)
+    expect(몸통.marginRight).toBe((820 - 640) / 2)
+  })
+
   // 위쪽 안전영역이 0 이라 인셋만 빼면 시트 핸들이 화면 위 끝에 붙는다. 헤더와 같은 위 여백 24 를 남긴다.
   it('오른쪽 레일 화면에서는 시트 높이 상한이 위 여백 24 를 남긴다', async () => {
     jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 466, height: 678, scale: 3, fontScale: 1 })

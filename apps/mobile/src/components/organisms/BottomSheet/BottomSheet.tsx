@@ -52,7 +52,7 @@ import { floatingLayerHeight, SHEET_SIDE_GAP_PX, SHEET_RADIUS, sheetShape } from
 import { sheetDragHandlers, type FixedRows } from './sheet-drag-handlers'
 import { screenCornerRadius } from '@maple-routine/core/native/screen-corners'
 import { SheetFooterInset } from './sheet-footer-inset'
-import { HANDLE_HEIGHT, SHEET_MAX_WIDTH } from './sheet-metrics'
+import { HANDLE_HEIGHT, sheetMaxWidthPx } from './sheet-metrics'
 
 /**
  * 시트가 위로 갈 수 있는 끝. **상단 안전영역 바로 아래까지**다(사용자 지정 2026-09-24).
@@ -410,13 +410,14 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element {
     [screenRadius, insets.bottom],
   )
   /**
-   * 시트와 화면 옆 사이. 넓은 화면은 폭이 448 을 넘지 않게 더 띄운다.
+   * 시트와 화면 옆 사이. 넓은 화면은 폭이 `sheetMaxWidthPx` 를 넘지 않게 더 띄운다.
    *
    * 라이브러리 몸통에는 못 준다. 몸통의 `Animated.View` 에서 NativeWind 가 넘겨준 정적 스타일을 버려 실기기에서 안 먹었다.
    * 그래서 바탕과 내용 두 층에 같은 값을 준다.
    */
-  const { railWidthPx, edgeGapPx } = useScreenLayout()
-  const sideGap = Math.max(SHEET_SIDE_GAP_PX, (frame.width - railWidthPx - SHEET_MAX_WIDTH) / 2)
+  const layout = useScreenLayout()
+  const { railWidthPx, edgeGapPx } = layout
+  const sideGap = Math.max(SHEET_SIDE_GAP_PX, (frame.width - railWidthPx - sheetMaxWidthPx(layout)) / 2)
 
   /** 끄는 동안 시트가 좌우 · 위로 따라간 거리. 바탕과 내용이 같은 값으로 움직인다. */
   const dragX = useSharedValue(0)

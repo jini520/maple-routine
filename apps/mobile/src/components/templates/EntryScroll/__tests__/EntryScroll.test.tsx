@@ -3,7 +3,7 @@
 //
 // 안드로이드 3버튼 내비게이션 바는 투명하다. 스크롤 상자가 그 뒤까지 내려가 있으면 로그인 화면을 굴릴 때 글자가
 // 버튼 사이로 비친다(#983). 버튼 줄이 있는 화면은 불투명한 버튼 줄이 그 자리를 덮으므로 상자를 올리지 않는다.
-import { Platform, Text } from 'react-native'
+import { Dimensions, Platform, Text } from 'react-native'
 import type { Metrics } from 'react-native-safe-area-context'
 
 import { flattenStyle, renderOverlay, 테스트_안전영역 } from '../../../__tests__/render-atom'
@@ -76,5 +76,27 @@ describe('버튼 줄이 있는 진입 화면(캐릭터 설정 · MVP 등급)', (
 
     expect(flattenStyle(getByTestId('entry-scroll').props.style).marginBottom).toBe(0)
     expect(flattenStyle(getByTestId('entry-action-bar').props.style).paddingBottom).toBe(48 + 12)
+  })
+})
+
+describe('태블릿의 본문 폭', () => {
+  beforeEach(() => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 1180, height: 820, scale: 2, fontScale: 1 })
+  })
+  afterEach(() => jest.restoreAllMocks())
+
+  // 탭 화면과 진입 화면을 오갈 때 본문 폭이 바뀌지 않아야 한다. 바닥 버튼도 본문과 같은 폭에 선다.
+  it('본문과 바닥 버튼이 1040 에서 멈춘다', async () => {
+    const { getByTestId } = await renderOverlay(<EntryScroll footer={<Text>계속하기</Text>}>{본문}</EntryScroll>)
+
+    expect(flattenStyle(getByTestId('entry-scroll').props.contentContainerStyle)).toMatchObject({ paddingLeft: 70, paddingRight: 70 })
+    expect(flattenStyle(getByTestId('entry-action-bar').props.style)).toMatchObject({ paddingLeft: 70, paddingRight: 70 })
+  })
+
+  // 로그인은 가운데에 모인 내용이라 본문 폭이 없다.
+  it('가운데 정렬 화면(로그인)은 그대로다', async () => {
+    const { getByTestId } = await renderOverlay(<EntryScroll center>{본문}</EntryScroll>)
+
+    expect(flattenStyle(getByTestId('entry-scroll').props.contentContainerStyle).paddingLeft).not.toBe(70)
   })
 })

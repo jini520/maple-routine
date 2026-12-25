@@ -22,6 +22,9 @@ import { PageHeader } from '../PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../PageHeader/PageHeaderTitleRow'
 import { resolveScreenBottomInset } from '../ScreenScroll/bottom-inset'
 
+/** 본문의 좌우 여백(`px-4`) */
+const SIDE_PADDING_PX = 16
+
 // `props` 를 통째로 받지 않고 **구조 분해**하는 것이 계약이다. `react-hooks/refs` 는 ref 를 품은
 // 객체를 렌더 중에 읽는 것을 통째로 막으므로, `props.center` 처럼 다른 필드를 읽는 자리까지 전부
 // 걸린다(`ScreenScroll`·`CharacterManageBody` 도 같은 이유로 구조 분해한다).
@@ -59,6 +62,11 @@ export function EntryScroll({
   const layout = useScreenLayout()
   const railStyle = layout.railWidthPx === 0 ? undefined : { marginRight: layout.railWidthPx }
   const bare = footer === undefined && onBack === undefined
+  // 태블릿은 본문 · 머리 줄 · 버튼 줄이 한 폭에 선다. 가운데에 모인 화면(로그인)은 본문 폭이 없다.
+  const bodyPadding =
+    layout.bodyInsetPx === 0 || center === true
+      ? null
+      : { paddingLeft: SIDE_PADDING_PX + layout.bodyInsetPx, paddingRight: SIDE_PADDING_PX + layout.bodyInsetPx }
   // 버튼 줄이 없는 화면(로그인)은 하위 페이지와 같다. 안드로이드는 스크롤 상자를 내비게이션 바 위에서 끝낸다.
   // 투명한 3버튼 바 뒤까지 상자가 내려가 있으면 굴릴 때 글자가 버튼 사이로 비친다.
   const bottom = resolveScreenBottomInset({
@@ -94,6 +102,7 @@ export function EntryScroll({
         flexGrow: 1,
         // 바가 있으면 그 바가 안전영역을 먹는다. 비울 것은 잰 바 높이 하나다.
         paddingBottom: footer === undefined ? bottom.contentBottomPx : actionBarHeightPx,
+        ...bodyPadding,
       }}
       // 키보드가 떠 있는 동안에도 첫 탭이 버튼에 닿는다. 없으면 그 탭이 키보드를 내리는 데만 쓰인다
       // (`ApiKeyForm` 의 확인 버튼이 그 자리다).
@@ -114,20 +123,22 @@ export function EntryScroll({
   return (
     <View className="flex-1" style={railStyle}>
       {onBack !== undefined && (
-        <PageHeader>
-          <PageHeaderTitleRow className="justify-between gap-2">
-            <BackButton onPress={onBack} />
-            {/* 글자 버튼(40)이 줄(뒤로 원의 36)을 키우면 그 아래 제목이 버튼 몫만큼 내려간다. 위아래로 4 씩 걸친다. */}
-            {headerTrailing !== undefined && <View className="-my-1">{headerTrailing}</View>}
-          </PageHeaderTitleRow>
-        </PageHeader>
+        <View style={{ paddingHorizontal: layout.bodyInsetPx }}>
+          <PageHeader>
+            <PageHeaderTitleRow className="justify-between gap-2">
+              <BackButton onPress={onBack} />
+              {/* 글자 버튼(40)이 줄(뒤로 원의 36)을 키우면 그 아래 제목이 버튼 몫만큼 내려간다. 위아래로 4 씩 걸친다. */}
+              {headerTrailing !== undefined && <View className="-my-1">{headerTrailing}</View>}
+            </PageHeaderTitleRow>
+          </PageHeader>
+        </View>
       )}
       {scroller}
       {footer !== undefined && (
         <View
           testID="entry-action-bar"
           className="absolute inset-x-0 bottom-0 bg-bg px-4 pt-3"
-          style={{ paddingBottom: bottomSafeAreaPx + 12 + layout.edgeGapPx }}
+          style={{ paddingBottom: bottomSafeAreaPx + 12 + layout.edgeGapPx, ...bodyPadding }}
           onLayout={(event) => setActionBarHeightPx(event.nativeEvent.layout.height)}
         >
           {footer}
