@@ -1,4 +1,3 @@
-import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motion/config'
 import { tutorialStepsOf, tutorialTopicsOf } from '@maple-routine/core/features/tutorial/steps'
 
 import { Button } from '../../../src/components/atoms/Button'
@@ -9,7 +8,7 @@ import { ADELE } from '../../demo'
 const noop = () => undefined
 
 const STEPS = tutorialStepsOf('boss-manage', tutorialTopicsOf('boss-manage'), [])
-const FIGURE = { name: ADELE.name, imageUrl: ADELE.imageUrl, motion: DEFAULT_FIGURE_MOTION }
+const FIGURE = { name: ADELE.name, imageUrl: ADELE.imageUrl }
 /** 페이지 대신 서는 상자와 그 안의 버튼 */
 const SCREEN = { width: 460, height: 260, safeTop: 0 }
 const MARK = { left: 130, top: 200, width: 200, height: 40, radius: 20 }

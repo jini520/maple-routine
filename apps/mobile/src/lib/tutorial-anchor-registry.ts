@@ -59,6 +59,6 @@ export function scrollToTutorialAnchor(name: AnchorName, gap: number): boolean {
   const scroller = entry?.scroller?.current ?? null
   const content = scroller?.getInnerViewRef?.() ?? null
   if (entry === undefined || scroller === null || content === null) return false
-  entry.node.measureLayout(content, (_left, top) => scroller.scrollTo({ y: Math.max(0, top - gap), animated: true }))
+  entry.node.measureLayout(content, (_left, top) => scroller.scrollTo({ y: Math.max(0, top - gap), animated: false }))
   return true
 }

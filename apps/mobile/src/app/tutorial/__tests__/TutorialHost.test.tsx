@@ -1,4 +1,4 @@
-// 튜토리얼 층이 화면의 누름을 언제 막고 언제 비우는지와, 다른 창이 섰을 때 비키는지를 본다.
+// 튜토리얼 층이 화면의 누름을 언제 막고 언제 비우는지, 다른 창이 섰을 때 비키는지, 캐릭터와 말풍선이 가만히 서는지를 본다.
 import { act, fireEvent } from '@testing-library/react-native'
 import { BackHandler } from 'react-native'
 
@@ -19,7 +19,14 @@ import { TutorialHost } from '../TutorialHost'
 
 jest.mock('@maple-routine/core/features/tutorial/eligibility', () => ({ neededTutorialTopics: jest.fn() }))
 jest.mock('@maple-routine/core/features/usage-log/record', () => ({ recordUsageAction: jest.fn() }))
-jest.mock('@maple-routine/core/features/tutorial/use-tutorial-figure', () => ({ useTutorialFigure: () => null }))
+jest.mock('@maple-routine/core/features/tutorial/use-tutorial-figure', () => ({
+  useTutorialFigure: () => ({ name: '아델', imageUrl: 'https://open.api.nexon.com/adele' }),
+}))
+// Reanimated 는 움직임을 스타일에서 걷어 내고 그린다. 그대로 넘겨야 무엇에 걸렸는지 보인다.
+jest.mock('../../../lib/nativewind-interop', () => ({
+  ...jest.requireActual('../../../lib/nativewind-interop'),
+  AnimatedView: jest.requireActual('react-native').View,
+}))
 jest.mock('../../../lib/tutorial-anchor-registry', () => ({
   measureTutorialAnchor: jest.fn(),
   scrollToTutorialAnchor: jest.fn(() => false),
@@ -71,6 +78,17 @@ function isBlocked(view: View, { x, y }: { x: number; y: number }): boolean {
   })
 }
 
+/** 그 요소와 그것을 담은 상자에 걸린 움직임의 이름 */
+function motionsAround(view: View, testID: string): string[] {
+  const names: string[] = []
+  for (let node: ReturnType<View['getByTestId']> | null = view.getByTestId(testID, { includeHiddenElements: true }); node !== null; node = node.parent) {
+    const { animationName, transitionProperty } = flattenStyle(node.props.style ?? {}) as Record<string, unknown>
+    if (animationName !== undefined) names.push('animation')
+    if (transitionProperty !== undefined) names.push('transition')
+  }
+  return names
+}
+
 describe('TutorialHost', () => {
   it('직접 누르는 단계는 밝힌 버튼만 눌리고, 설명 단계는 밝힌 버튼도 눌리지 않는다', async () => {
     const view = await open()
@@ -112,6 +130,13 @@ describe('TutorialHost', () => {
     await settle()
     expect(view.getByTestId('tutorial-layer')).toBeTruthy()
     expect(useTutorialStore.getState().run?.index).toBe(1)
+  })
+
+  it('캐릭터와 말풍선은 움직이지 않고 다음 위치에 바로 선다', async () => {
+    const view = await open()
+    expect(motionsAround(view, 'tutorial-figure-frame')).toEqual([])
+    expect(motionsAround(view, 'tutorial-bubble')).toEqual([])
+    expect(motionsAround(view, 'tutorial-finger')).not.toEqual([])
   })
 
   it('안드로이드의 뒤로 가기는 건너뛰기다', async () => {

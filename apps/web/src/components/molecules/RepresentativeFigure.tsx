@@ -1,5 +1,6 @@
 'use client'
 
+import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motion/config'
 import { unknownCharacterAsset } from '@maple-routine/core/lib/assets/asset-lookup'
 import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
 import { FIGURE_BOX, figureCropStyle } from '@maple-routine/core/lib/figure-crop'
@@ -71,14 +72,15 @@ export function RepresentativeFigure({
   readonly name: string
   readonly imageUrl: string
   readonly unavailable: boolean
-  readonly motion: FigureMotion
+  /** 고른 동작. 없으면 기본 그림 한 장으로 가만히 선다 */
+  readonly motion?: FigureMotion
   /** 고른 조합을 다 받은 다음에 받아 둘 그림. 인사 줄이 동작 창의 칸 그림을 미리 받는다 */
   readonly prefetchAfterReady?: readonly LookFrame[]
 }) {
-  const good = useFigureFrames(imageUrl, motion, unavailable)
+  const good = useFigureFrames(imageUrl, motion ?? DEFAULT_FIGURE_MOTION, unavailable || motion === undefined)
   const visible = usePageVisible()
   useGoodLookFrames(good !== null && prefetchAfterReady !== undefined ? imageUrl : null, prefetchAfterReady ?? NO_FRAMES)
-  const steps = useFigureSteps(good !== null && good.size > 0 && visible && !unavailable, motion, good ?? NO_GOOD)
+  const steps = useFigureSteps(good !== null && good.size > 0 && visible && !unavailable, motion ?? DEFAULT_FIGURE_MOTION, good ?? NO_GOOD)
   // 정상 그림 차례가 아직 오지 않았으면 기본 그림 한 장으로 선다.
   const moving = steps.step !== null
 

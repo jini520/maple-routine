@@ -3,7 +3,6 @@
  * 배선(`tutorial-layer.tsx`)처럼 가리킬 요소를 재어 튜토리얼 한 단계를 얹는다. 문구와 순서는 앱과 웹이 함께 쓰는 core 의 표에서 읽는다. 캔버스 파일
  * 수를 줄이려고 두 튜토리얼씩 캔버스 화면 하나에 묶는다
  */
-import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motion/config'
 import { tutorialStepsOf, tutorialTopicsOf, type TutorialAnchor, type TutorialPage, type TutorialStep } from '@maple-routine/core/features/tutorial/steps'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -18,7 +17,7 @@ import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, 
 import { TUTORIAL_SCENES as PARTY } from './party-appointments'
 import { TUTORIAL_SCENES as UTILITY } from './utility'
 
-const FIGURE = { name: ADELE.name, imageUrl: ADELE.imageUrl, motion: DEFAULT_FIGURE_MOTION }
+const FIGURE = { name: ADELE.name, imageUrl: ADELE.imageUrl }
 /** 배선이 화면 위에서 가려진 것으로 보는 높이 */
 const COVERED_TOP = 8
 /** 다시 재는 사이와 횟수. 단추를 눌러 여는 창과 늦게 온 그림이 가리킬 곳의 위치를 바꾼다. 뒤에 있는 탭은 그려지지 않아 프레임으로 센다 */

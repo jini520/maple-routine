@@ -25,7 +25,7 @@ export interface TutorialSurface<R extends TutorialRect> {
   /** 층에서 잰 위치. 아직 그려지지 않았으면 `null` 이다 */
   measure: (anchor: TutorialAnchor) => R | null | Promise<R | null>
   /**
-   * 보이는 범위의 가운데로 굴린다.
+   * 보이는 범위의 가운데로 바로 굴린다.
    *
    * @returns 굴릴 것이 없으면 거짓
    */
@@ -51,7 +51,7 @@ function isSame(a: AnchorRect, b: AnchorRect): boolean {
  * 지금 단계가 가리키는 곳의 위치. 창이 열리거나 카드가 펼쳐지는 동안은 기다렸다가 두 번 이어 같은 위치일 때 낸다.
  *
  * @param surface 렌더마다 새로 만들면 처음부터 다시 잰다
- * @param band 가리키는 곳이 보여야 하는 범위. 벗어나 있으면 한 번 굴린다
+ * @param band 가리키는 곳이 보여야 하는 범위. 벗어나 있으면 한 번 굴린다. 층의 크기를 몰라 비어 있는 동안은 재지 않는다
  */
 export function useTutorialTarget<R extends TutorialRect>(
   run: TutorialRun,
@@ -63,6 +63,7 @@ export function useTutorialTarget<R extends TutorialRect>(
   const { anchor } = run.steps[index]!
 
   useEffect(() => {
+    if (band.bottom <= band.top) return
     let alive = true
     let last: R | null = null
     let missingMs = 0
@@ -94,6 +95,7 @@ export function useTutorialTarget<R extends TutorialRect>(
       setTarget((before) => (before?.index === index && isSame(before.rect, rect) ? before : { index, rect }))
     }
 
+    void tick()
     const timer = setInterval(() => void tick(), TICK_MS)
     return () => {
       alive = false

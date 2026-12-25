@@ -18,7 +18,8 @@ const FIGURE_SCALE = 0.95
 const FINGER_SIZE = 46
 const FINGER_TIP = { x: POINTING_HAND.tip.x * FINGER_SIZE, y: POINTING_HAND.tip.y * FINGER_SIZE }
 
-const GLIDE = 'transition-[left,top,width,height] duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]'
+/** 다음 단계의 위치로 옮겨 가는 밝힌 곳과 손가락 */
+const GLIDE = 'transition-[left,top,width,height] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)]'
 
 /** 가리키는 요소의 위치와 모서리 */
 export interface TutorialMark extends AnchorRect {
@@ -89,25 +90,21 @@ function Finger({ rect, glide, moves }: { readonly rect: AnchorRect; readonly gl
   )
 }
 
-/** 발끝을 `feet` 에 두고 선 대표 캐릭터 */
+/** 발끝을 `feet` 에 두고 가만히 선 대표 캐릭터 */
 function Standing({
   figure,
   feet,
   flip,
-  glide,
-  moves,
 }: {
   readonly figure: TutorialFigure
   readonly feet: TutorialPlacement['figure']
   readonly flip: boolean
-  readonly glide: string
-  readonly moves: boolean
 }) {
   return (
-    <div className={`absolute size-0 drop-shadow-[0_4px_6px_rgba(0,0,0,0.28)] ${glide}`} style={feet}>
-      <div className={`absolute bottom-0 ${moves ? 'animate-tutorial-bob' : ''}`} style={{ left: -FIGURE_WIDTH / 2 }}>
+    <div className="absolute size-0 drop-shadow-[0_4px_6px_rgba(0,0,0,0.28)]" style={feet}>
+      <div className="absolute bottom-0" style={{ left: -FIGURE_WIDTH / 2 }}>
         <div className="origin-bottom" style={{ transform: `scale(${flip ? -FIGURE_SCALE : FIGURE_SCALE}, ${FIGURE_SCALE})` }}>
-          <RepresentativeFigure name={figure.name} imageUrl={figure.imageUrl} unavailable={false} motion={figure.motion} />
+          <RepresentativeFigure name={figure.name} imageUrl={figure.imageUrl} unavailable={false} />
         </div>
       </div>
     </div>
@@ -189,38 +186,33 @@ export interface TutorialSceneProps {
 }
 
 /**
- * 튜토리얼 한 단계. 단계가 바뀌면 밝힌 곳 · 말풍선 · 캐릭터가 다음 위치로 미끄러진다. 층의 크기를 채운 상자 안에 놓는다.
+ * 튜토리얼 한 단계. 단계가 바뀌면 말풍선과 캐릭터는 다음 위치에 바로 서고 밝힌 곳과 손가락은 옮겨 간다. 층의 크기를 채운 상자 안에 놓는다.
  *
  * @example <TutorialScene step={step} index={0} count={4} rect={rect} screen={screen} open figure={figure} moves onSkip={skipTutorial} onNext={advanceTutorial} />
  */
 export function TutorialScene({ step, index, count, rect, screen, open, figure, moves, onSkip, onNext }: TutorialSceneProps) {
   const bubble = useRef<HTMLDivElement>(null)
   const [bubbleHeight, setBubbleHeight] = useState<number | null>(null)
-  /** 처음 자리를 잡은 뒤에만 미끄러진다. 먼저 걸면 말풍선이 엉뚱한 곳에서 미끄러져 들어온다 */
-  const [placed, setPlaced] = useState(false)
   useLayoutEffect(() => {
-    if (bubble.current === null) return
-    setBubbleHeight(bubble.current.offsetHeight)
-    const frame = requestAnimationFrame(() => setPlaced(true))
-    return () => cancelAnimationFrame(frame)
+    if (bubble.current !== null) setBubbleHeight(bubble.current.offsetHeight)
   }, [index])
 
   const pressing = step.advance === 'press'
   const hole = holeOf(rect)
   const fingerBelow = pressing ? Math.max(0, FINGER_SIZE - FINGER_TIP.y - rect.height / 2) : 0
   const place = placeTutorial(screen, hole, bubbleHeight ?? 0, FIGURE_HEIGHT * FIGURE_SCALE, fingerBelow)
-  const glide = moves && placed ? GLIDE : ''
+  const glide = moves ? GLIDE : ''
   return (
     <>
       <Light hole={hole} glide={glide} moves={moves} />
       <Blockers hole={open ? hole : null} />
-      {figure === null ? null : <Standing figure={figure} feet={place.figure} flip={place.flip} glide={glide} moves={moves} />}
+      {figure === null ? null : <Standing figure={figure} feet={place.figure} flip={place.flip} />}
       <div
         ref={bubble}
         role="dialog"
         aria-label="튜토리얼"
         tabIndex={-1}
-        className={`pointer-events-auto absolute flex flex-col gap-1.5 rounded-[20px] bg-popover px-4 py-3.5 drop-shadow-[0_8px_12px_rgba(0,0,0,0.18)] outline-none ${glide}`}
+        className="pointer-events-auto absolute flex flex-col gap-1.5 rounded-[20px] bg-popover px-4 py-3.5 drop-shadow-[0_8px_12px_rgba(0,0,0,0.18)] outline-none"
         style={{ ...place.bubble, opacity: bubbleHeight === null ? 0 : undefined }}
       >
         <SideCaret flip={place.flip} />

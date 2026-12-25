@@ -1,5 +1,5 @@
 /**
- * 가리킬 곳이 보이지 않을 때만 굴리는지 본다. 창 안의 스크롤 영역에 가려진 칸을 그대로 가리키면 빈 곳만 밝아진다.
+ * 가리킬 곳의 위치를 얼마나 빨리 내는지와, 보이지 않을 때만 굴리는지 본다. 창 안의 스크롤 영역에 가려진 칸을 그대로 가리키면 빈 곳만 밝아진다.
  */
 import { act, renderHook } from '@testing-library/react-native'
 
@@ -36,6 +36,21 @@ async function targetOf(first: TutorialRect, scrolled = first) {
 const at = (top: number, clip?: TutorialRect['clip']): TutorialRect => ({ left: 20, top, width: 300, height: 44, clip })
 
 describe('useTutorialTarget', () => {
+  // 이 시간만큼 말풍선이 앞 단계에 남는다.
+  it('가만히 있는 곳은 60ms 안에 위치를 낸다', async () => {
+    const surface = { measure: () => at(300), scroll: jest.fn(() => true) }
+    const hook = await renderHook(() => useTutorialTarget(RUN, surface, SCREEN))
+    await act(async () => void (await jest.advanceTimersByTimeAsync(60)))
+    expect(hook.result.current?.rect.top).toBe(300)
+  })
+
+  it('층의 높이를 모르는 동안은 보이는 곳을 굴리지 않는다', async () => {
+    const surface = { measure: () => at(300), scroll: jest.fn(() => true) }
+    await renderHook(() => useTutorialTarget(RUN, surface, { top: 8, bottom: -96 }))
+    await settle()
+    expect(surface.scroll).not.toHaveBeenCalled()
+  })
+
   it('다 보이면 굴리지 않는다', async () => {
     const { rect, scroll } = await targetOf(at(300, { top: 100, bottom: 620 }))
     expect(scroll).not.toHaveBeenCalled()

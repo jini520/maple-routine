@@ -3,12 +3,13 @@
  *
  * 직접 누르는 단계는 밝힌 곳만 비우고 둘레를 막아서 화면의 버튼이 그대로 눌린다. 설명 단계와 다음 위치를 재는 동안은 전부 막는다.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BackHandler, Pressable, StyleSheet, View, type ViewStyle } from 'react-native'
 import { vars } from 'nativewind'
 import { useReducedMotion } from 'react-native-reanimated'
 import Svg, { Path } from 'react-native-svg'
 
+import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motion/config'
 import { advanceTutorial, skipTutorial, type TutorialRun } from '@maple-routine/core/features/tutorial/store'
 import type { TutorialAnchor, TutorialStep } from '@maple-routine/core/features/tutorial/steps'
 import { placeTutorial, type AnchorRect } from '@maple-routine/core/features/tutorial/placement'
@@ -21,7 +22,6 @@ import { POINTING_HAND } from '@maple-routine/tokens/icon-paths'
 
 import { Text } from '../../components/atoms'
 import { PopoverCaret } from '../../components/molecules/Popover/Popover'
-import { useAppFocused } from '../../hooks/useAppFocused'
 import { AnimatedView } from '../../lib/nativewind-interop'
 import { useBottomSafeAreaPx, useTopSafeAreaPx } from '../../lib/safe-area'
 import { FLOATING_PLATE_SHADOW } from '../../lib/theme/floating-plate'
@@ -29,8 +29,7 @@ import { measureTutorialAnchor, scrollToTutorialAnchor } from '../../lib/tutoria
 import { useThemeAppearance } from '../../theme/context'
 import { buildPopoverScopeVariables } from '../../theme/theme-vars'
 import { FIGURE_HEIGHT, FIGURE_WIDTH, RepresentativeFigure } from '../today/widgets/RepresentativeFigure'
-import { useFigureReady } from '../today/widgets/useFigureStep'
-import { APPEAR, BOB, FINGER_PRESS, GLIDE, GLOW, RIPPLE } from './tutorial-motion'
+import { APPEAR, FINGER_PRESS, GLIDE, GLOW, RIPPLE } from './tutorial-motion'
 
 /** 밝힌 곳이 버튼보다 큰 몫 */
 const HOLE_PAD = 5
@@ -69,7 +68,7 @@ function radiusOf(anchor: TutorialAnchor, hole: AnchorRect): number {
 }
 
 /** 밝힌 곳만 비우고 화면을 덮는 어두운 바탕과 둘레의 빛. 바탕은 안쪽 모서리가 밝힌 곳인 두꺼운 테두리 하나다. */
-function Light(props: { hole: AnchorRect; radius: number; reach: number; index: number; glides: boolean; moves: boolean }): React.JSX.Element {
+function Light(props: { hole: AnchorRect; radius: number; reach: number; index: number; moves: boolean }): React.JSX.Element {
   const { definition } = useThemeAppearance()
   const { hole, radius, reach } = props
   const box: ViewStyle = { position: 'absolute', ...hole, borderRadius: radius }
@@ -91,11 +90,11 @@ function Light(props: { hole: AnchorRect; radius: number; reach: number; index: 
             // iOS 는 자르는 상자의 테두리만 GPU 로 그린다. 없으면 테두리 전체를 비트맵으로 만든다.
             overflow: 'hidden',
           },
-          props.glides && GLIDE,
+          props.moves && GLIDE,
         ]}
       />
-      {/* 빛은 미끄러지지 않고 다음 위치에서 새로 밝아진다. 그림자는 크기가 바뀔 때마다 다시 그려야 한다. */}
-      <AnimatedView key={props.index} pointerEvents="none" style={[box, props.moves && { ...APPEAR, animationDelay: '380ms' }]}>
+      {/* 빛은 옮겨 가지 않고 다음 위치에서 새로 밝아진다. 그림자는 크기가 바뀔 때마다 다시 그려야 한다. */}
+      <AnimatedView key={props.index} pointerEvents="none" style={[box, props.moves && APPEAR]}>
         <AnimatedView
           style={[
             StyleSheet.absoluteFill,
@@ -177,45 +176,29 @@ function Finger({ rect, moves }: { rect: AnchorRect; moves: boolean }): React.JS
   )
 }
 
-/** 발끝을 `left` · `top` 에 두고 선 대표 캐릭터 */
-function Standing(props: {
-  figure: TutorialFigure
-  left: number
-  top: number
-  flip: boolean
-  moves: boolean
-}): React.JSX.Element {
-  const appFocused = useAppFocused()
-  const ready = useFigureReady(props.figure.imageUrl, props.figure.motion, false)
+/** 발끝을 `left` · `top` 에 두고 가만히 선 대표 캐릭터 */
+function Standing(props: { figure: TutorialFigure; left: number; top: number; flip: boolean }): React.JSX.Element {
   return (
-    <AnimatedView
+    <View
       pointerEvents="none"
-      style={[{ position: 'absolute', left: props.left, top: props.top, width: 0, height: 0 }, props.moves && GLIDE]}
+      style={{
+        position: 'absolute',
+        left: props.left - FIGURE_WIDTH / 2,
+        top: props.top - FIGURE_HEIGHT,
+        transformOrigin: 'bottom',
+        transform: [{ scaleX: props.flip ? -FIGURE_SCALE : FIGURE_SCALE }, { scaleY: FIGURE_SCALE }],
+      }}
     >
-      <AnimatedView
-        style={[
-          { position: 'absolute', left: -FIGURE_WIDTH / 2, bottom: 0, width: FIGURE_WIDTH, height: FIGURE_HEIGHT },
-          props.moves && BOB,
-        ]}
-      >
-        <View
-          style={{
-            transformOrigin: 'bottom',
-            transform: [{ scaleX: props.flip ? -FIGURE_SCALE : FIGURE_SCALE }, { scaleY: FIGURE_SCALE }],
-          }}
-        >
-          <RepresentativeFigure
-            name={props.figure.name}
-            imageUrl={props.figure.imageUrl}
-            motion={props.figure.motion}
-            unavailable={false}
-            active={appFocused}
-            ready={ready}
-            testIdPrefix="tutorial-figure"
-          />
-        </View>
-      </AnimatedView>
-    </AnimatedView>
+      <RepresentativeFigure
+        name={props.figure.name}
+        imageUrl={props.figure.imageUrl}
+        motion={DEFAULT_FIGURE_MOTION}
+        unavailable={false}
+        active={false}
+        ready={false}
+        testIdPrefix="tutorial-figure"
+      />
+    </View>
   )
 }
 
@@ -270,19 +253,24 @@ function Bubble(props: { step: TutorialStep; index: number; count: number; flip:
 
 export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element {
   const root = useRef<View>(null)
+  const bubble = useRef<View>(null)
   const moves = !useReducedMotion()
   const safeTop = useTopSafeAreaPx()
   const safeBottom = useBottomSafeAreaPx()
   const figure = useTutorialFigure()
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [bubbleHeight, setBubbleHeight] = useState<number | null>(null)
-  /** 처음 자리를 잡은 뒤에만 미끄러진다. 먼저 걸면 말풍선이 엉뚱한 곳에서 미끄러져 들어온다 */
-  const [placed, setPlaced] = useState(false)
   const [surface] = useState<TutorialSurface<AnchorRect>>(() => ({
     measure: (anchor) => (root.current === null ? null : measureTutorialAnchor(anchor, root.current)),
     scroll: (anchor, visibleHeight) => scrollToTutorialAnchor(anchor, visibleHeight / 2),
   }))
   const target = useTutorialTarget(run, surface, { top: safeTop + 8, bottom: size.height - safeBottom - COVERED_BOTTOM })
+
+  const shownIndex = target?.index
+  // `onLayout` 으로 재면 앞 단계의 높이로 놓인 말풍선이 한 번 보였다가 옮겨 간다.
+  useLayoutEffect(() => {
+    bubble.current?.measure((_x, _y, _width, height) => setBubbleHeight(height))
+  }, [shownIndex, size.width])
 
   // 단계가 넘어가며 열린 시트가 뒤로 가기를 나중에 등록해 먼저 받는다. 위치를 잴 때마다 다시 등록해 여기서 끊는다.
   useEffect(() => {
@@ -296,7 +284,6 @@ export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element 
   const step = target === null ? null : run.steps[target.index]!
   const hole = target === null ? null : holeOf(target.rect)
   const pressing = step?.advance === 'press' && target?.index === run.index
-  const glides = moves && placed
 
   const scene = () => {
     if (target === null || step === null || hole === null) return null
@@ -315,22 +302,13 @@ export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element 
           radius={radiusOf(step.anchor, hole)}
           reach={Math.max(size.width, size.height)}
           index={target.index}
-          glides={glides}
           moves={moves}
         />
-        {figure !== null && <Standing figure={figure} {...place.figure} flip={place.flip} moves={glides} />}
-        <AnimatedView style={[{ position: 'absolute', ...place.bubble, opacity: bubbleHeight === null ? 0 : 1 }, glides && GLIDE]}>
-          {/* 미끄러지는 상자에서 재면 다 멈춘 뒤에야 높이를 받아 두 번 움직인다. */}
-          <View
-            onLayout={(event) => {
-              setBubbleHeight(event.nativeEvent.layout.height)
-              requestAnimationFrame(() => setPlaced(true))
-            }}
-          >
-            <Bubble step={step} index={target.index} count={run.steps.length} flip={place.flip} types={moves} />
-          </View>
-        </AnimatedView>
-        {step.advance === 'press' && <Finger rect={target.rect} moves={glides} />}
+        {figure !== null && <Standing figure={figure} {...place.figure} flip={place.flip} />}
+        <View ref={bubble} style={{ position: 'absolute', ...place.bubble, opacity: bubbleHeight === null ? 0 : 1 }}>
+          <Bubble step={step} index={target.index} count={run.steps.length} flip={place.flip} types={moves} />
+        </View>
+        {step.advance === 'press' && <Finger rect={target.rect} moves={moves} />}
       </>
     )
   }

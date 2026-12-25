@@ -2,8 +2,8 @@
  * @jest-environment jsdom
  */
 /**
- * 튜토리얼 층이 페이지의 누름을 언제 막고 언제 비우는지, 버튼을 직접 누르면 넘어가는지, 다른 창이 섰을 때 비키는지를 본다. 치수는
- * 브라우저에서 잰다.
+ * 튜토리얼 층이 페이지의 누름을 언제 막고 언제 비우는지, 버튼을 직접 누르면 넘어가는지, 다른 창이 섰을 때 비키는지, 캐릭터와 말풍선이 가만히
+ * 서는지를 본다. 치수는 브라우저에서 잰다.
  */
 import { neededTutorialTopics } from '@maple-routine/core/features/tutorial/eligibility'
 import { __resetTutorialForTest, enterTutorial, useTutorialStore } from '@maple-routine/core/features/tutorial/store'
@@ -19,7 +19,9 @@ import { TutorialHost } from '../tutorial-host'
 
 jest.mock('@maple-routine/core/features/tutorial/eligibility', () => ({ neededTutorialTopics: jest.fn() }))
 jest.mock('@maple-routine/core/features/usage-log/record', () => ({ recordUsageAction: jest.fn() }))
-jest.mock('@maple-routine/core/features/tutorial/use-tutorial-figure', () => ({ useTutorialFigure: () => null }))
+jest.mock('@maple-routine/core/features/tutorial/use-tutorial-figure', () => ({
+  useTutorialFigure: () => ({ name: '아델', imageUrl: 'https://open.api.nexon.com/adele' }),
+}))
 
 const BUTTON = { left: 300, top: 400, width: 60, height: 40 }
 const CENTER = { x: 330, y: 420 }
@@ -60,6 +62,19 @@ function isBlocked({ x, y }: { readonly x: number; readonly y: number }): boolea
   })
 }
 
+function reduceMotion(matches: boolean): void {
+  window.matchMedia = (() => ({ matches, addEventListener() {}, removeEventListener() {} })) as never
+}
+
+/** 그 요소와 그것을 담은 상자에 걸린 움직임의 클래스 */
+function motionsAround(selector: string): string[] {
+  const names: string[] = []
+  for (let node = element(selector); node !== null; node = node.parentElement) {
+    names.push(...[...node.classList].filter((name) => /^(animate|transition)-/.test(name)))
+  }
+  return names
+}
+
 /** 한 번에 넘기면 되풀이 타이머를 콜백 안에서 지울 때 가짜 타이머가 던진다. 나누어 넘긴다 */
 async function settle(ms = 300): Promise<void> {
   for (let passed = 0; passed < ms; passed += 60) await act(async () => void (await jest.advanceTimersByTimeAsync(60)))
@@ -89,7 +104,7 @@ beforeAll(() => {
     observe() {}
     disconnect() {}
   }
-  window.matchMedia = (() => ({ matches: true, addEventListener() {}, removeEventListener() {} })) as never
+  reduceMotion(true)
 })
 
 beforeEach(() => {
@@ -156,6 +171,15 @@ describe('TutorialHost', () => {
     await act(async () => enterTutorial('boss-manage'))
     await settle()
     expect(isBlocked(CENTER)).toBe(true)
+  })
+
+  it('캐릭터와 말풍선은 움직이지 않고 다음 위치에 바로 선다', async () => {
+    reduceMotion(false)
+    await open()
+    expect(motionsAround('img[alt="아델"]')).toEqual([])
+    expect(motionsAround('[role="dialog"]')).toEqual([])
+    expect(document.querySelector('[class*="animate-tutorial-press"]')).not.toBeNull()
+    reduceMotion(true)
   })
 
   it('튜토리얼이 가리키지 않는 창이 서면 감추고, 닫히면 보던 단계에서 이어 간다', async () => {

@@ -6,10 +6,10 @@ import { cubicBezier, type CSSTransitionProperties } from 'react-native-reanimat
 const PULSE_MS = '1700ms'
 const EASE = cubicBezier(0.4, 0, 0.2, 1)
 
-/** 다음 단계의 위치로 미끄러지는 상자 */
+/** 다음 단계의 위치로 옮겨 가는 밝힌 곳과 손가락 */
 export const GLIDE: CSSTransitionProperties = {
   transitionProperty: ['left', 'top', 'width', 'height'],
-  transitionDuration: '500ms',
+  transitionDuration: '200ms',
   transitionTimingFunction: EASE,
 }
 
@@ -17,7 +17,8 @@ export const GLIDE: CSSTransitionProperties = {
 export const APPEAR = {
   opacity: 0,
   animationName: { from: { opacity: 0 }, to: { opacity: 1 } },
-  animationDuration: '320ms',
+  animationDuration: '200ms',
+  animationDelay: '140ms',
   animationTimingFunction: 'ease-out',
   animationFillMode: 'both',
 } as const
@@ -54,17 +55,5 @@ export const RIPPLE = {
   },
   animationDuration: PULSE_MS,
   animationTimingFunction: 'ease-out',
-  animationIterationCount: 'infinite',
-} as const
-
-/** 말하는 캐릭터의 위아래 움직임 */
-export const BOB = {
-  animationName: {
-    '0%': { transform: [{ translateY: 0 }] },
-    '50%': { transform: [{ translateY: -4 }] },
-    '100%': { transform: [{ translateY: 0 }] },
-  },
-  animationDuration: '1900ms',
-  animationTimingFunction: 'ease-in-out',
   animationIterationCount: 'infinite',
 } as const

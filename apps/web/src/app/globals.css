@@ -216,14 +216,13 @@
 }
 
 /*
- * 튜토리얼 층(`TutorialLayer`)의 되풀이 움직임. 톡톡 누르는 손가락 · 손끝에서 번지는 물결 · 밝힌 곳 둘레의 빛 · 말하는 캐릭터다. 앱
- * `tutorial-motion.ts` 와 같은 값이다. 모션 줄이기를 켜면 돌지 않는다.
+ * 튜토리얼 층(`TutorialLayer`)의 되풀이 움직임. 톡톡 누르는 손가락 · 손끝에서 번지는 물결 · 밝힌 곳 둘레의 빛이다. 앱 `tutorial-motion.ts`
+ * 와 같은 값이다. 모션 줄이기를 켜면 돌지 않는다.
  */
 @theme {
   --animate-tutorial-press: tutorial-press 1.7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   --animate-tutorial-ripple: tutorial-ripple 1.7s ease-out infinite;
   --animate-tutorial-glow: tutorial-glow 1.7s ease-in-out infinite;
-  --animate-tutorial-bob: tutorial-bob 1.9s ease-in-out infinite;
 
   @keyframes tutorial-press {
     0%,
@@ -262,16 +261,6 @@
     }
     50% {
       opacity: 1;
-    }
-  }
-
-  @keyframes tutorial-bob {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-4px);
     }
   }
 }
