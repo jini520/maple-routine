@@ -3,7 +3,7 @@
  *
  * RN 을 가져오지 않는 파일인 것은 브라우저 판이 이 계산을 베끼지 않고 가져다 쓰기 때문이다.
  */
-import { CHART_COLUMN_MIN_WIDTH_PX, isTabletLayout, type ScreenLayout } from '../../lib/resolve-screen-layout'
+import { CARD_COLUMN_MIN_WIDTH_PX, isTabletLayout, type ScreenLayout } from '../../lib/resolve-screen-layout'
 
 export type StatsCardId = 'summary' | 'trend' | 'characters' | 'income' | 'expense' | 'hunt' | 'bosses' | 'cumulative'
 
@@ -48,7 +48,7 @@ const WIDE_CARDS: readonly Placement[] = [
  */
 export function statsCards(layout: Pick<ScreenLayout, 'kind' | 'bodyWidthPx'>): { id: StatsCardId; widthPx: number | undefined }[] {
   if (!isTabletLayout(layout)) return PHONE_CARDS.map((id) => ({ id, widthPx: undefined }))
-  const pairs = (layout.bodyWidthPx - CARD_GAP_PX) / 2 >= CHART_COLUMN_MIN_WIDTH_PX
+  const pairs = (layout.bodyWidthPx - CARD_GAP_PX) / 2 >= CARD_COLUMN_MIN_WIDTH_PX
   return (layout.kind === 'wide' ? WIDE_CARDS : MID_CARDS).map(([id, placedColumns, span = 1]) => {
     const columns = pairs ? placedColumns : 1
     const column = (layout.bodyWidthPx - CARD_GAP_PX * (columns - 1)) / columns

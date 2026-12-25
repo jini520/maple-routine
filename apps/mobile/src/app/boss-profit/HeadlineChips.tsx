@@ -16,7 +16,8 @@ import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { summarizeWorldCrystals } from '@maple-routine/core/features/boss-profit/character-groups'
 import type { CharacterGroup, CrystalLimitLine } from '@maple-routine/core/features/boss-profit/character-groups'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
-import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
+import { useScreenLayout } from '../../lib/screen-layout'
+import { characterListWidth } from './character-list-width'
 
 // 총 수익 카드 셋째 줄의 결정석 칸. 주간 몫과 그 주에 잡은 월간 보스의 월간 몫을 칸 둘로 나눠 적는다.
 // 둘 다 분모 없이 개수만 적고, 안 잡은 주에도 `0개` 로 선다. 주간 한도는 한도 줄마다 따로라 칸에 분모를 두면
@@ -37,8 +38,8 @@ export function CrystalSummaryChip(props: {
   mapleIds?: MapleIdOwners | null
 }): React.JSX.Element | null {
   const nameOf = useMapleIdNameOf()
-  // 폰은 카드 폭을 채우고, 태블릿은 금액 오른쪽에 글자만큼 선다.
-  const fill = isTabletLayout(useScreenLayout()) ? '' : 'flex-1 '
+  // 한 칸 배치는 카드 폭을 채우고, 두 칸 배치는 금액 오른쪽에 글자만큼 선다.
+  const fill = characterListWidth(useScreenLayout()) === undefined ? 'flex-1 ' : ''
   const monthlyOnly = props.variant === 'monthly'
   // 구조 분해가 필수다. `popover.toggle` 처럼 프로퍼티로 읽으면 `react-hooks/refs` 가 그 접근을
   // 렌더 중 ref 접근으로 본다. 훅이 안에서 `useRef` 를 쓴다.

@@ -1389,6 +1389,19 @@ describe('태블릿의 두 칸', () => {
     })
   })
 
+  // 폭 600 의 태블릿은 오른쪽 칸이 288 이라 보스 줄의 금액이 카드 밖으로 넘친다.
+  it('오른쪽 칸이 315 보다 좁아지는 태블릿은 폰처럼 누르면 펼쳐지는 카드다', async () => {
+    창(626, 1000)
+    mockStore(두캐릭터)
+    const view = await renderScreen()
+
+    expect(view.queryByTestId('profit-character-list')).toBeNull()
+    expect(view.getAllByTestId('accordion-chevron')).toHaveLength(2)
+
+    await act(async () => 창(627, 1000))
+    expect(view.getByTestId('profit-character-list')).toBeTruthy()
+  })
+
   it('접는 폰을 폈다 접으면 폰의 접힌 카드로 돌아온다', async () => {
     창(820, 1180)
     mockStore(두캐릭터)

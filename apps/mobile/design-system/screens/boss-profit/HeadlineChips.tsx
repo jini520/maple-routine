@@ -12,10 +12,10 @@ import { appImage, worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-l
 import { WEEKLY_CRYSTAL_SALE_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 
+import { characterListWidth } from '../../../src/app/boss-profit/character-list-width'
 import type { CrystalSummaryChip as AppCrystalSummaryChip } from '../../../src/app/boss-profit/HeadlineChips'
 import type { PopoverAnchorRect } from '../../../src/hooks/useAnchoredPopover'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
-import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
 import { useDesignLayout } from '../../device'
 import { imageUri } from '../../image'
 import { View } from '../../native'
@@ -34,8 +34,8 @@ function Icon(props: { readonly source: ImageAssetRef | null; readonly className
 export function CrystalSummaryChip(props: ChipProps & { readonly open?: boolean }): React.JSX.Element | null {
   const monthlyOnly = props.variant === 'monthly'
   const isOpen = props.open === true
-  // 폰은 카드 폭을 채우고, 태블릿은 금액 오른쪽에 글자만큼 선다
-  const fill = isTabletLayout(useDesignLayout()) ? '' : 'flex-1 '
+  // 한 칸 배치는 카드 폭을 채우고, 두 칸 배치는 금액 오른쪽에 글자만큼 선다
+  const fill = characterListWidth(useDesignLayout()) === undefined ? 'flex-1 ' : ''
   const worlds = summarizeWorldCrystals(props.groups, props.monthlyByWorld, props.mapleIds?.ofOcid ?? null)
   if (worlds.length === 0) return null
 

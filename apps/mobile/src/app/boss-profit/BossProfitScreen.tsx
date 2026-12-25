@@ -68,7 +68,7 @@ import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { useTopSafeAreaPx } from '../../lib/safe-area'
-import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
+import { useScreenLayout } from '../../lib/screen-layout'
 import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { useOpenTab } from '../../hooks/useOpenTab'
@@ -77,7 +77,7 @@ import { useLedgerData } from '@maple-routine/core/features/ledger/useLedgerData
 import type { BossProfitContextValue } from './boss-profit-context'
 import { BossProfitContextProvider } from './boss-profit-context'
 import { CharacterAccordion, CharacterDetailCard } from './CharacterAccordion'
-import { CHARACTER_LIST_WIDTH_PX } from './character-list-width'
+import { characterListWidth } from './character-list-width'
 import { DropPriceFab } from './DropPriceFab'
 import { buildCharacterGroups, type CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
 import { characterCardFacts, periodSummaryFacts } from '@maple-routine/core/features/boss-profit/profit-view'
@@ -164,8 +164,8 @@ export function BossProfitScreen(): React.JSX.Element {
    */
   const fetchedAt = useRealtimeFetchedAt()
   const topSafeAreaPx = useTopSafeAreaPx()
-  const layout = useScreenLayout()
-  const tablet = isTabletLayout(layout)
+  const listWidth = characterListWidth(useScreenLayout())
+  const beside = listWidth !== undefined
   // 태블릿 왼쪽 목록에서 누른 캐릭터. 아직 안 눌렀으면 `null` 이다. 카드의 key 에 기간이 들어 있어 카드가 들면 기간을 옮길 때 잊는다.
   const [pickedOcid, setPickedOcid] = useState<string | null>(null)
 
@@ -354,7 +354,7 @@ export function BossProfitScreen(): React.JSX.Element {
   )
 
   // 태블릿 오른쪽에 펼쳐 둘 캐릭터. 누른 캐릭터가 이 기간에 없으면 첫 카드다. 금액을 말할 수 없는 카드는 본문에 그릴 것이 없어 뺀다.
-  const pickableGroups = tablet
+  const pickableGroups = beside
     ? characterGroups.filter((group) => !characterCardFacts(group, dropsByRowKey, { tab, issue: issueOf(group) }).cannotStateAmount)
     : []
   const pickedGroup = pickableGroups.find((group) => group.ocid === pickedOcid) ?? pickableGroups[0]
@@ -461,8 +461,9 @@ export function BossProfitScreen(): React.JSX.Element {
       {/* 아직 집계 안 된 날이 있으면 기록이 없어도 그린다(사용자 지정). 그때의 0 메소는 확정이 아니라 아직 덜 온
           것이라, 빈 상태로 갈아치우면 `없다` 로 읽힌다. */}
       {!isPeriodLoading && (characterGroups.length > 0 || periodPendingAggregation) && (
-        tablet ? (
-          <View testID="boss-profit-summary" className="flex-row items-center justify-between rounded-[14px] bg-surface px-4 py-3">
+        beside ? (
+          // 금액이 길면 칩이 아래 줄로 내려간다.
+          <View testID="boss-profit-summary" className="flex-row flex-wrap items-center justify-between gap-y-2 rounded-[14px] bg-surface px-4 py-3">
             <View className="gap-1">
               <View className="h-6 flex-row items-center gap-1.5">
                 {totalLabel}
@@ -540,12 +541,12 @@ export function BossProfitScreen(): React.JSX.Element {
 
             {!isPeriodLoading &&
               characterGroups.length > 0 &&
-              (tablet ? (
+              (beside ? (
                 <View className="flex-row items-start gap-3">
                   <View
                     testID="profit-character-list"
                     className="gap-2"
-                    style={{ width: CHARACTER_LIST_WIDTH_PX[layout.kind === 'wide' ? 'wide' : 'mid'] }}
+                    style={{ width: listWidth }}
                   >
                     {characterGroups.map((group) =>
                       characterCard(group, { selected: group === pickedGroup, onSelect: () => setPickedOcid(group.ocid) }),

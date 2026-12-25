@@ -127,6 +127,14 @@ describe('UtilityScreen 태블릿', () => {
     }
   })
 
+  // 폭 600 은 두 장이면 한 장이 271 이라 이름과 설명이 카드 위아래로 잘린다.
+  it('한 장이 315 보다 좁아지는 세로는 폰처럼 한 줄에 한 장이다', async () => {
+    창(600, 960)
+    const view = await renderOverlay(<UtilityScreen />)
+
+    expect(view.queryAllByTestId(/^utility-tools-.*-row$/)).toHaveLength(0)
+  })
+
   // 데이터 한 장과 계산기 두 장이 한 줄에 서고, 세 장의 폭이 같다.
   it('본문이 1040 이면 두 분류가 나란히 서고 카드 셋의 폭이 같다', async () => {
     창(1180, 820)

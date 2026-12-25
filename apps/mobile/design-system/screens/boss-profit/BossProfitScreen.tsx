@@ -31,9 +31,8 @@ import type { RecordedDrop } from '@maple-routine/core/types/drops'
 import { BossProfitContextProvider, type BossProfitContextValue } from '../../../src/app/boss-profit/boss-profit-context'
 import type { PopoverAnchorRect } from '../../../src/hooks/useAnchoredPopover'
 import { FAB_CONTENT_GAP_PX, FAB_SPACE_PX } from '../../../src/lib/fab-metrics'
-import { CHARACTER_LIST_WIDTH_PX } from '../../../src/app/boss-profit/character-list-width'
+import { characterListWidth } from '../../../src/app/boss-profit/character-list-width'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
-import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
 import { useSceneNow } from '../../clock'
 import { DESIGN_TOP_SAFE_AREA_PX, useDesignLayout } from '../../device'
 import { imageUri } from '../../image'
@@ -147,7 +146,7 @@ export function ProfitSummaryCard(props: {
   const label = formatBossProfitPeriodLabel(scene.tab, scene.periodKey, now)
   const facts = periodSummaryFacts(groups, { ...scene.dropsByRowKey })
   const mesoPouchIcon = appImage('meso_pouch')
-  const tablet = isTabletLayout(useDesignLayout())
+  const beside = characterListWidth(useDesignLayout()) !== undefined
   const totalLabel = <Text className="text-11 font-bold text-text-muted">{label.primary} 총 수입</Text>
   const totalMark = facts.valuableDrops.length > 0 ? <ValuableDropMark drops={facts.valuableDrops} label="이 기간 고가 드롭" /> : null
   const totalAmount = (
@@ -186,8 +185,8 @@ export function ProfitSummaryCard(props: {
       </div>
     </View>
   )
-  return tablet ? (
-    <View testID="boss-profit-summary" className="flex-row items-center justify-between rounded-[14px] bg-surface px-4 py-3">
+  return beside ? (
+    <View testID="boss-profit-summary" className="flex-row flex-wrap items-center justify-between gap-y-2 rounded-[14px] bg-surface px-4 py-3">
       <View className="gap-1">
         <View className="h-6 flex-row items-center gap-1.5">
           {totalLabel}
@@ -235,7 +234,7 @@ function useOpenedAnchor(opened: boolean): { root: React.RefObject<HTMLDivElemen
 
 export function BossProfitScreen(props: { readonly scene: BossProfitScene; readonly fetchedAt: string | null }): React.JSX.Element {
   const { scene } = props
-  const layout = useDesignLayout()
+  const listWidth = characterListWidth(useDesignLayout())
   const faq = useFaqSheet('profit')
   const nowMs = useSceneNow()
   const now = new Date(nowMs)
@@ -348,9 +347,9 @@ export function BossProfitScreen(props: { readonly scene: BossProfitScene; reado
 
             {!scene.loading &&
               groups.length > 0 &&
-              (isTabletLayout(layout) ? (
+              (listWidth !== undefined ? (
                 <View className="flex-row items-start gap-3">
-                  <View className="gap-2" style={{ width: CHARACTER_LIST_WIDTH_PX[layout.kind === 'wide' ? 'wide' : 'mid'] }}>
+                  <View className="gap-2" style={{ width: listWidth }}>
                     {groups.map((group) => characterCard(group, { selected: group === pickedGroup, onSelect: noop }))}
                   </View>
                   <View className="min-w-0 flex-1">

@@ -3,17 +3,19 @@
  *
  * RN 을 가져오지 않는 파일인 것은 브라우저 판이 이 값을 베끼지 않고 가져다 쓰기 때문이다.
  */
-import { BODY_MAX_WIDTH_PX, CHART_COLUMN_MIN_WIDTH_PX, isTabletLayout, type ScreenLayout } from '../../lib/resolve-screen-layout'
+import { BODY_MAX_WIDTH_PX, CARD_COLUMN_MIN_WIDTH_PX, isTabletLayout, type ScreenLayout } from '../../lib/resolve-screen-layout'
 
 /** 도구 카드 사이. 가로와 세로가 같다 */
 export const TOOL_CARD_GAP_PX = 10
 
 /**
- * 도구 카드를 한 줄에 놓는 수. 폰은 하나, 태블릿은 둘이고 본문이 가장 넓은 폭일 때만 셋이다. 그보다 좁은 본문에 셋을 놓으면 설명이 그림에 닿는다.
+ * 도구 카드를 한 줄에 놓는 수. 폰은 하나, 태블릿은 둘이고 본문이 가장 넓은 폭일 때만 셋이다. 그보다 좁은 본문에 셋을 놓으면 설명이 그림에
+ * 닿는다. 둘을 놓은 칸도 너무 좁으면 하나다.
  */
 export function toolCardColumns(layout: Pick<ScreenLayout, 'kind' | 'bodyWidthPx'>): 1 | 2 | 3 {
   if (!isTabletLayout(layout)) return 1
-  return layout.bodyWidthPx >= BODY_MAX_WIDTH_PX ? 3 : 2
+  if (layout.bodyWidthPx >= BODY_MAX_WIDTH_PX) return 3
+  return (layout.bodyWidthPx - TOOL_CARD_GAP_PX) / 2 >= CARD_COLUMN_MIN_WIDTH_PX ? 2 : 1
 }
 
 /** 카드 셋이 한 줄에 설 때 카드 `count` 장짜리 분류의 폭. 두 분류의 카드 폭을 같게 맞춘다 */
@@ -32,7 +34,7 @@ const MASPI_COLUMN_GAP_PX = 16
 export function maspiListWidth(layout: Pick<ScreenLayout, 'kind' | 'bodyWidthPx'>): number | undefined {
   if (!isTabletLayout(layout)) return undefined
   const width = layout.kind === 'wide' ? 400 : 320
-  return layout.bodyWidthPx - width - MASPI_COLUMN_GAP_PX >= CHART_COLUMN_MIN_WIDTH_PX ? width : undefined
+  return layout.bodyWidthPx - width - MASPI_COLUMN_GAP_PX >= CARD_COLUMN_MIN_WIDTH_PX ? width : undefined
 }
 
 /** 넓은 폭의 계산기에서 합계 카드와 캐릭터 목록이 서는 열의 폭 */
