@@ -9,6 +9,7 @@ import { FRAME_BOOT_SCRIPT } from '../frame/frame-boot'
 import { NoticeFeedProvider } from '../features/notices/NoticeFeedProvider'
 import { SEARCH_VERIFICATION, SHARED_OPEN_GRAPH, SITE_NAME, SITE_ORIGIN } from '../navigation/seo'
 import { THEME_BOOT_SCRIPT } from '../theme/theme-boot'
+import { InventoryPageSlot } from './inventory/inventory-page-slot'
 import { SiteAdBanner, SiteAdEnd, SiteAdRails, SiteAdScript } from './site-ads'
 import { SiteFooter } from './site-footer'
 import { SiteNoticeBar } from './site-notice-bar'
@@ -63,7 +64,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 rails={<SiteAdRails />}
                 endBanner={AD_CONFIG.slots.end === null ? undefined : <SiteAdEnd />}
               >
-                {children}
+                <InventoryPageSlot>{children}</InventoryPageSlot>
               </PageFrame>
             </NoticeModalProvider>
           </NoticeFeedProvider>

@@ -4,8 +4,8 @@ import { tradeDetailOf } from '@maple-routine/core/features/trade-history/detail
 import { tradeDateLabel, type TradeRow } from '@maple-routine/core/features/trade-history/rows'
 import { useId } from 'react'
 
-import { IconButton } from '../atoms/IconButton'
 import { AmountFigure } from '../molecules/AmountFigure'
+import { DatedModalHead } from '../molecules/DatedModalHead'
 import { DateSelect } from '../molecules/DateSelect'
 import { ItemBlock } from '../molecules/ItemBlock'
 import { FieldCard, FieldRow, MemoField } from './CashbookFields'
@@ -35,14 +35,13 @@ export function TradeDetailModal({
   const detail = tradeDetailOf(row)
   return (
     <ModalFrame width={480} labelledBy={titleId} onClose={onClose} className="gap-[19px] rounded-[28px] p-[22px]">
-      <div className="flex shrink-0 items-center gap-2.5">
-        <h2 id={titleId} className="truncate text-lg font-bold text-text">
-          {detail.title}
-        </h2>
-        <DateSelect readOnly dateKey={row.dateKey} label="거래한 날" text={tradeDateLabel(row.dateKey, todayDateKey, true)} />
-        <span className="flex-1" />
-        <IconButton label="닫기" icon="x" onClick={onClose} />
-      </div>
+      <DatedModalHead
+        titleId={titleId}
+        title={detail.title}
+        date={<DateSelect readOnly dateKey={row.dateKey} label="거래한 날" text={tradeDateLabel(row.dateKey, todayDateKey, true)} />}
+        onClose={onClose}
+        className=""
+      />
       <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
         <FieldCard>
           <ItemBlock icon={row.icon} name={row.name} right={row.quantity ?? undefined} ownerLabel="캐릭터" owner={row.ownerName} />

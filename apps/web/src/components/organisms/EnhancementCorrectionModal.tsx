@@ -11,8 +11,8 @@ import type { EnhancedItem } from '@maple-routine/core/features/cashbook/records
 import { enhancedItemIconOf } from '@maple-routine/core/features/cashbook/row-icon'
 import { useId, useState } from 'react'
 
-import { IconButton } from '../atoms/IconButton'
 import { AmountFigure } from '../molecules/AmountFigure'
+import { DatedModalHead } from '../molecules/DatedModalHead'
 import { DateSelect } from '../molecules/DateSelect'
 import { imageSrc } from '../../lib/image-ref'
 import { AmountRow, FieldCard, FieldRow, ROW_CLASS, SaveFooter } from './CashbookFields'
@@ -52,14 +52,7 @@ export function EnhancementCorrectionModal({
 
   return (
     <ModalFrame width={480} labelledBy={titleId} onClose={onClose} className="overflow-hidden rounded-[28px]">
-      <div className="flex shrink-0 items-center gap-2.5 px-[22px] pt-[22px] pb-[19px]">
-        <h2 id={titleId} className="truncate text-lg font-bold text-text">
-          강화 비용 보정
-        </h2>
-        <DateSelect readOnly dateKey={dateKey} label="강화한 날" />
-        <span className="flex-1" />
-        <IconButton label="닫기" icon="x" onClick={onClose} />
-      </div>
+      <DatedModalHead titleId={titleId} title="강화 비용 보정" date={<DateSelect readOnly dateKey={dateKey} label="강화한 날" />} onClose={onClose} />
       <div className="min-h-0 flex-1 overflow-y-auto px-[22px]">
         <FieldCard>
           <div className={`${ROW_CLASS} min-h-[49px] py-2`}>

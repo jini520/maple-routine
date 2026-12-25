@@ -24,7 +24,7 @@
     "Web/가계부": { "file": "cashbook", "owns": ["cashbook/page.tsx", "cashbook/cashbook-host.tsx", "ledger-loading.tsx"] },
     "Web/거래 내역": { "file": "trade-history", "owns": ["cashbook/trades/"] },
     "Web/통계": { "file": "stats", "owns": ["stats/"] },
-    "Web/인벤토리": { "file": "inventory", "owns": ["inventory/inventory-host.tsx"] },
+    "Web/인벤토리": { "file": "inventory", "owns": ["inventory/inventory-host.tsx", "inventory/inventory-page-slot.tsx"] },
     "Web/더보기": { "file": "settings", "owns": ["settings/", "resumable-task/", "data-start-date/"] },
     "Web/유틸리티": { "file": "utility", "owns": ["utility/"] },
     "Web/없는 주소": { "file": "not-found", "owns": ["not-found.tsx"] },

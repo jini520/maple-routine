@@ -30,6 +30,7 @@ import { useId, useRef, useState, type ReactNode } from 'react'
 
 import { IconButton } from '../atoms/IconButton'
 import { ModalBackButton } from '../atoms/ModalBackButton'
+import { DatedModalHead } from '../molecules/DatedModalHead'
 import { DateSelect } from '../molecules/DateSelect'
 import { BossIncomeTransferForm } from './BossIncomeTransferForm'
 import { CalendarPopover } from './CalendarPopover'
@@ -159,25 +160,25 @@ export function CashbookModal(props: HeldLootLoaders & HuntFloorLoaders & {
    */
   function formHead(title: string, back: (() => void) | null): ReactNode {
     return (
-      <div className="flex shrink-0 items-center gap-2.5 px-[22px] pt-[22px] pb-[19px]">
-        <span className="flex min-w-0 items-center gap-1.5">
-          {editing === undefined ? (
+      <DatedModalHead
+        titleId={titleId}
+        title={title}
+        back={
+          editing === undefined ? (
             <ModalBackButton label={back === null ? '분류 다시 고르기' : '항목 다시 고르기'} onClick={back ?? (() => setCategory(null))} />
-          ) : null}
-          <h2 id={titleId} className="truncate text-lg font-bold text-text">
-            {title}
-          </h2>
-        </span>
-        <DateSelect
-          ref={dateAnchor}
-          dateKey={dateKey}
-          label="적는 날"
-          expanded={dateRect !== null}
-          onClick={() => setDateRect(dateRect === null ? (dateAnchor.current?.getBoundingClientRect() ?? null) : null)}
-        />
-        <span className="flex-1" />
-        <IconButton label="닫기" icon="x" onClick={onClose} />
-      </div>
+          ) : null
+        }
+        date={
+          <DateSelect
+            ref={dateAnchor}
+            dateKey={dateKey}
+            label="적는 날"
+            expanded={dateRect !== null}
+            onClick={() => setDateRect(dateRect === null ? (dateAnchor.current?.getBoundingClientRect() ?? null) : null)}
+          />
+        }
+        onClose={onClose}
+      />
     )
   }
 

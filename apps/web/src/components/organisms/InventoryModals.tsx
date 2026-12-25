@@ -18,9 +18,9 @@ import type { NewInventoryItem } from '@maple-routine/core/storage/inventory'
 import { useId, useRef, useState, type ReactNode } from 'react'
 
 import { useNowMs } from '../../lib/use-now'
-import { IconButton } from '../atoms/IconButton'
 import { WorldEmblem } from '../atoms/WorldEmblem'
 import { AmountFigure } from '../molecules/AmountFigure'
+import { DatedModalHead } from '../molecules/DatedModalHead'
 import { DateSelect } from '../molecules/DateSelect'
 import { ItemBlock } from '../molecules/ItemBlock'
 import { CalendarPopover } from './CalendarPopover'
@@ -108,14 +108,7 @@ function InventoryFormFrame({
   const titleId = useId()
   return (
     <ModalFrame width={480} labelledBy={titleId} onClose={onClose} className="overflow-hidden rounded-[28px]">
-      <div className="flex shrink-0 items-center gap-2.5 px-[22px] pt-[22px] pb-[19px]">
-        <h2 id={titleId} className="truncate text-lg font-bold text-text">
-          {title}
-        </h2>
-        {date}
-        <span className="flex-1" />
-        <IconButton label="닫기" icon="x" onClick={onClose} />
-      </div>
+      <DatedModalHead titleId={titleId} title={title} date={date} onClose={onClose} />
       {children}
     </ModalFrame>
   )
@@ -348,14 +341,7 @@ export function HuntSaleModal(props: HeldLootLoaders & {
   const date = useDatePick('적는 날', dateKey, setDateKey, { min: dataStartFloorDateKey(todayDateKey, props.dataStartDate), max: todayDateKey })
   return (
     <ModalFrame width={480} labelledBy={titleId} onClose={props.onClose} className="h-[716px] overflow-hidden rounded-[28px]">
-      <div className="flex shrink-0 items-center gap-2.5 px-[22px] pt-[22px] pb-[19px]">
-        <h2 id={titleId} className="truncate text-lg font-bold text-text">
-          사냥 전리품 판매
-        </h2>
-        {date.select}
-        <span className="flex-1" />
-        <IconButton label="닫기" icon="x" onClick={props.onClose} />
-      </div>
+      <DatedModalHead titleId={titleId} title="사냥 전리품 판매" date={date.select} onClose={props.onClose} />
       <HuntLootSaleForm
         category="hunt_loot_sale"
         startLootKind={findHuntLoot(props.itemKey)?.type}

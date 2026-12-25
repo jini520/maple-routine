@@ -13,7 +13,8 @@ const BACK_CLASS = 'mr-[3px] shrink-0 text-text hover:opacity-70'
  * 페이지 본문 맨 위의 제목 줄. 앱의 `PageHeaderTitleRow` 자리다. 왼쪽에 굵은 24 제목과 그 페이지의 자주 묻는 질문을 여는 물음표, 오른쪽에
  * 세그먼트 · ＋ 같은 할 일을 둔다.
  *
- * 물음표는 문항 묶음이 없으면 그리지 않는다. 문항이 아직 없는 페이지에도 미리 달아 두는 입구라서다.
+ * 물음표는 문항 묶음이 없으면 그리지 않는다. 문항이 아직 없는 페이지에도 미리 달아 두는 입구라서다. `onFaq` 를 주면 창을 여기서 열지 않고
+ * 그 함수를 부른다. 좁은 폭의 인벤토리처럼 연 창을 세어 휴대폰의 뒤로 가기로 닫는 페이지가 쓴다.
  *
  * `badge` 는 제목과 물음표 사이의 배지(MASPI 의 `beta`)다.
  *
@@ -35,6 +36,7 @@ const BACK_CLASS = 'mr-[3px] shrink-0 text-text hover:opacity-70'
 export function PageTitleRow({
   title,
   faq,
+  onFaq,
   badge,
   backHref,
   onBack,
@@ -44,6 +46,8 @@ export function PageTitleRow({
 }: {
   readonly title: string
   readonly faq: FaqSheetContent | null
+  /** 물음표를 눌렀을 때. `faq` 대신 쓴다 */
+  readonly onFaq?: () => void
   /** 제목 앞 ← 가 가는 주소 */
   readonly backHref?: string
   /** 제목 앞 ← 를 눌렀을 때. `backHref` 대신 쓴다 */
@@ -57,6 +61,7 @@ export function PageTitleRow({
   readonly children?: ReactNode
 }) {
   const [faqOpen, setFaqOpen] = useState(false)
+  const openFaq = onFaq ?? (faq === null ? undefined : () => setFaqOpen(true))
   const heading = (
     <div className="flex min-w-0 items-center gap-[5px]">
       {backHref === undefined ? null : (
@@ -71,11 +76,11 @@ export function PageTitleRow({
       )}
       <h1 className="truncate text-2xl font-bold text-text">{title}</h1>
       {badge}
-      {faq === null ? null : (
+      {openFaq === undefined ? null : (
         <button
           type="button"
           aria-label="자주 묻는 질문"
-          onClick={() => setFaqOpen(true)}
+          onClick={openFaq}
           className="shrink-0 text-text-muted opacity-70 hover:opacity-100"
         >
           <CircleQuestionMark size={18} strokeWidth={2} aria-hidden="true" />
