@@ -9,7 +9,7 @@
  * 4  4칸  다음 파티 스케줄(보여 줄 회차가 없으면 숨는다)
  * 5  4칸  계정 및 메이플 ID 공유 컨텐츠
  * 6  4칸  캐릭터별 남은 스케줄
- * 7  4칸  이번 주 수익
+ * 7  4칸  이번 주 수입
  * 8  2칸  이번 주 최고가 아이템    2칸  가격 미입력
  * ```
  *
@@ -119,10 +119,10 @@ export function tabletCellWidths(cells: readonly TabletCell[], bodyWidthPx: numb
   return cells.map((cell) => (free * cell.share) / total)
 }
 
-/** 이번 주 수익의 순위를 도넛 옆에 두는 가장 좁은 세로 본문. 이보다 좁으면 순위의 캐릭터 이름이 한 글자로 잘린다 */
+/** 이번 주 수입의 순위를 도넛 옆에 두는 가장 좁은 세로 본문. 이보다 좁으면 순위의 캐릭터 이름이 한 글자로 잘린다 */
 const RANKS_BESIDE_MIN_BODY_PX = 640
 
-/** 이번 주 수익의 순위가 도넛 오른쪽에 서는가. 아니면 폰처럼 도넛 아래다 */
+/** 이번 주 수입의 순위가 도넛 오른쪽에 서는가. 아니면 폰처럼 도넛 아래다 */
 export function ranksBesideDonut(layout: Pick<ScreenLayout, 'kind' | 'bodyWidthPx'>): boolean {
   return layout.kind === 'wide' || (layout.kind === 'mid' && layout.bodyWidthPx >= RANKS_BESIDE_MIN_BODY_PX)
 }

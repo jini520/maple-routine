@@ -13,7 +13,7 @@ core 소스(`packages/core/`)
 | `features/stats/aggregate.ts` | 합계 · 추이 · 누적 · 캐릭터별 · 항목별 · 사냥 · 보스별 집계. 사냥 기록을 사냥 메소와 조각 · 코어 판매 대금으로 나누는 `huntSplitOf` |
 | `features/stats/periods.ts` | 고른 기간에서 추이 범위(8주 · 6개월)와 누적 범위를 만든다 |
 | `features/stats/character-bars.ts` | 카드의 보기(`순수익` · `수입` · `지출`)와 그 값(`statsValueOf`), 캐릭터별 카드의 막대 차례 · 0 축 · 길이 · 몫과 단상 셋(`characterBarsOf`) |
-| `features/stats/slices.ts` | 도넛 조각 고르기(`categorySlices`). 넷을 넘는 분류가 둘 이상이면 작은 것을 `그 외 n` 한 조각으로 묶고 묶인 분류를 상세로 든다. today 이번 주 수익 도넛(앱 · 웹)도 쓴다 |
+| `features/stats/slices.ts` | 도넛 조각 고르기(`categorySlices`). 넷을 넘는 분류가 둘 이상이면 작은 것을 `그 외 n` 한 조각으로 묶고 묶인 분류를 상세로 든다. today 이번 주 수입 도넛(앱 · 웹)도 쓴다 |
 | `features/stats/load.ts` | 캐릭터 그림 주소 · 누적 시작 날짜 · 조각 장부 |
 | `features/stats/fragment-query.ts` | 사냥 수입 카드의 보유 조각을 세는 조각 장부 쿼리 `useFragmentMoves`. 수입 · 지출 표의 판이 오르면 다시 읽는다 |
 | `features/cashbook/ledger-query.ts` | 날짜별 줄 쿼리 `ledgerDays(from, to)`. 기록 표의 판이 오르면 다시 읽는다([[ADR-142]] 결정 6) |
@@ -22,7 +22,7 @@ core 소스(`packages/core/`)
 | `lib/stats/category-donut.ts` | 수입 내역 · 지출 내역 도넛의 크기(설계 좌표 × 배율)와 조각 각도 · 안 글자 · 바깥 글자 · 이음선 자리 |
 | `lib/stats/chart-bubble.ts` | 추이 · 누적 말풍선이 막대 위 · 막대와 점 옆에 서는 자리와 꼬리 변. `lib/popover-anchor.ts` 의 `centerBubble` · `sideBubble` 위에 있다 |
 | `lib/stats/period-labels.ts` | 기간 이름(`10월 1주차` · `10월`)과 추이 축 글자 줄 |
-| `lib/stats/slice-steps.ts` | 도넛 조각의 명도 단계 · `그 외` 색 · 조각 안 글자색과 조각 수 상한. today 이번 주 수익 도넛도 쓴다 |
+| `lib/stats/slice-steps.ts` | 도넛 조각의 명도 단계 · `그 외` 색 · 조각 안 글자색과 조각 수 상한. today 이번 주 수입 도넛도 쓴다 |
 | `lib/today/semi-donut.ts` | 반원 조각의 각도 나누기(`semiDonutSpans`)와 조각 경로(`arcPath`) |
 | `lib/figure-crop.ts` | 단상 전신 그림의 크기 · 자리 |
 | `lib/cashbook/meso-compact.ts` | 금액 줄임(`formatMesoCompact`)과 부호 붙이기(`formatMesoSigned` · 값에서 부호를 정하는 `formatMesoNet`) |

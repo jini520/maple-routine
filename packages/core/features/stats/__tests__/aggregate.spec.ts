@@ -190,7 +190,7 @@ describe('characterTotalsBetween', () => {
   })
 })
 
-// today 의 이번 주 수익 위젯이 캐릭터 줄을 누르면 띄우는 항목별 금액이다. 캐릭터를 가르는 기준은
+// today 의 이번 주 수입 위젯이 캐릭터 줄을 누르면 띄우는 항목별 금액이다. 캐릭터를 가르는 기준은
 // characterTotalsBetween 과 같아야 한다. 다르면 줄의 금액과 팝오버의 합이 어긋난다.
 describe('characterCategoriesBetween', () => {
   it('캐릭터마다 수입 · 지출 분류별 합계를 큰 순서로 내고, 합은 그 캐릭터의 수입 · 지출과 같다', () => {
