@@ -33,7 +33,7 @@ export interface CategoryDonutBox {
 }
 
 /**
- * 배율 하나로 정한 그림 자리. 앱은 카드 폭에서, 웹은 정한 그림 높이에서 배율을 낸다.
+ * 배율 하나로 정한 그림 자리. 앱과 웹 모두 카드 폭에서 배율을 내고, 웹은 정한 그림 높이의 배율에서 멈춘다.
  *
  * @param scale 설계 좌표(`CATEGORY_DONUT_BASE`)에 곱할 배율
  */
@@ -51,7 +51,7 @@ export function categoryDonutBox(scale: number): CategoryDonutBox {
   }
 }
 
-/** 그 높이의 그림이 되는 배율. 웹 카드는 줄 높이를 지키려고 그림 높이를 정해 둔다 */
+/** 그 높이의 그림이 되는 배율. 웹 카드는 줄 높이를 지키려고 그림의 가장 큰 높이를 정해 둔다 */
 export function categoryDonutScaleForHeight(height: number): number {
   return (height - CATEGORY_DONUT_CORNER - 2) / CATEGORY_DONUT_BASE.cy
 }

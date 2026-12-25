@@ -24,9 +24,9 @@ const TOP_PAD = 8
 const BOTTOM_PAD = 8
 
 /**
- * 통계 4줄의 누적 순수익 카드. 앱 카드와 같이 시작 날짜부터 고른 기간까지 순수익을 더해 큰 숫자와 선으로 그린다. 시작 날짜는 큰 숫자 줄
- * 오른쪽의 알약을 눌러 달력에서 고르고, 고르지 않으면 기록이 처음 있는 날부터다. 기간을 누르면 그 기간까지의 누적이 점 옆 말풍선으로 뜨고,
- * 다시 누르면 닫힌다.
+ * 통계의 누적 순수익 카드. 앱 카드와 같이 시작 날짜부터 고른 기간까지 순수익을 더해 큰 숫자와 선으로 그린다. 시작 날짜는 큰 숫자 줄
+ * 오른쪽의 알약을 눌러 달력에서 고르고, 고르지 않으면 기록이 처음 있는 날부터다. 알약은 큰 숫자와 한 줄에 들지 않으면 아래 줄로
+ * 내려간다. 기간을 누르면 그 기간까지의 누적이 점 옆 말풍선으로 뜨고, 다시 누르면 닫힌다.
  *
  * @example <StatsCumulativeCard days={days} cycle={cycle} periodKey={periodKey} startDateKey={start} earliest={floor} latest={today} onChangeStart={save} />
  */
@@ -88,8 +88,8 @@ export function StatsCumulativeCard({
 
   return (
     <StatsSection title="누적 순수익">
-      <div className="flex items-center justify-between gap-2">
-        <p className="flex min-w-0 items-baseline gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex min-w-0 items-baseline gap-1 whitespace-nowrap">
           <span className={`text-2xl font-bold ${total >= 0 ? 'text-rise' : 'text-fall'} tabular-nums`}>{formatMesoNet(total)}</span>
           <span className="text-xs text-text-muted">메소</span>
         </p>
