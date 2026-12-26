@@ -304,7 +304,6 @@ export function BossManageScreen(): React.JSX.Element {
           excluded: columns.crystalExcluded === true,
         }}
         side="end"
-        editMark="pencil"
         onPress={() => setPartyModal({ entry, difficulty })}
       />
     )

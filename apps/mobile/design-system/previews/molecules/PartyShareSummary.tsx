@@ -9,27 +9,22 @@ import { PartyShareSummary } from '../../parts/molecules/PartyShareSummary'
 const BOSS_KEY = 'chosen_seren'
 /** 비율을 정하지 않은 균등 분배 */
 const EVEN: PartyShares = { myShare: null, sharesTotal: null, splitFeePercent: null }
-const ROWS = [
-  { size: 'md', editMark: 'text' },
-  { size: 'sm', editMark: 'text' },
-  { size: 'md', editMark: 'pencil' },
-] as const
+const SIZES = ['md', 'sm'] as const
 
 export const cards: Cards = {
   PartyShareSummary: {
-    height: 160,
+    height: 112,
     render: () => (
       <div className="flex flex-col gap-6">
-        {ROWS.map((row) => (
-          <div key={`${row.size}-${row.editMark}`} className="flex flex-row items-center gap-6">
+        {SIZES.map((size) => (
+          <div key={size} className="flex flex-row items-center gap-6">
             {(['start', 'end'] as const).map((side) => (
               <PartyShareSummary
                 key={side}
                 label={findBoss(BOSS_KEY)?.name ?? BOSS_KEY}
                 partySize={demoPartySize(ADELE.ocid, BOSS_KEY)}
                 crystal={EVEN}
-                size={row.size}
-                editMark={row.editMark}
+                size={size}
                 side={side}
                 onPress={() => undefined}
               />

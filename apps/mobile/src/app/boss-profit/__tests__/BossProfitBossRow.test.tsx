@@ -66,9 +66,9 @@ describe('BossProfitBossRow: 금액을 모르는 행', () => {
     expect(queryByText(/메소/)).toBeNull()
   })
 
-  // 가격을 모르는 완료 행에서만 변경을 걷는다. 그 자리는 기록을 다시 세는 곳이라 가격이 없으면
+  // 가격을 모르는 완료 행에서만 파티 버튼을 걷는다. 그 버튼은 기록을 다시 세는 곳이라 가격이 없으면
   // 셀 수가 없다.
-  it('가격 미확정 완료 행은 파티 줄에서 변경을 걷는다', async () => {
+  it('가격 미확정 완료 행은 파티 요약을 누를 수 없다', async () => {
     const { queryByLabelText } = await renderProfit(
       <BossProfitBossRow row={보스행({ priceMeso: null, payoutMeso: null })} drops={[]} />,
     )
@@ -126,10 +126,14 @@ describe('BossProfitBossRow: 미완료 행의 파티', () => {
     expect(getByText('66.667%')).toBeTruthy()
   })
 
-  it('변경이 열려 있다', async () => {
-    const { getByLabelText } = await renderProfit(<BossProfitBossRow row={미완료행} drops={[]} />)
+  // 보스 관리와 같은 모양이다. `변경` 글자 대신 연필이 배지와 한 버튼으로 선다.
+  it('파티 요약이 `변경` 글자 없이 연필과 배지 한 버튼으로 열려 있다', async () => {
+    const { getByLabelText, queryByText } = await renderProfit(<BossProfitBossRow row={미완료행} drops={[]} />)
 
-    expect(getByLabelText(`지내우시 ${주간보스이름} 하드 파티 인원과 비율 변경`)).toBeTruthy()
+    const button = getByLabelText(`지내우시 ${주간보스이름} 하드 파티 인원과 비율 변경`)
+    expect(within(button).getByTestId('party-share-pencil', { includeHiddenElements: true })).toBeTruthy()
+    expect(within(button).getByTestId('party-share-badge')).toBeTruthy()
+    expect(queryByText('변경')).toBeNull()
   })
 })
 
@@ -339,7 +343,7 @@ describe('BossProfitBossRow: 파티원 수', () => {
   })
 
   // 행에는 스테퍼가 없다. 수 하나만 올리고 내릴 수 있어 비율이 들어갈 자리가 없다.
-  it('변경을 누르면 모달이 열리고 그 안의 + 가 이 기록만 다시 센다', async () => {
+  it('파티 요약을 누르면 모달이 열리고 그 안의 + 가 이 기록만 다시 센다', async () => {
     const setRowParty = jest.fn().mockResolvedValue(undefined)
     const row = 보스행()
     const { getByLabelText, getByText } = await renderProfit(
@@ -385,7 +389,7 @@ describe('BossProfitBossRow: 파티원 수', () => {
 
 describe('BossProfitBossRow: 미완료 행도 기존 동작 그대로', () => {
   // 생김새만 바뀌고 동작은 그대로다(사용자 지정). 미완료 행도 드롭을 적고 인원을 고칠 수 있다.
-  it('`＋ 드롭 추가` 와 인원 `변경` 이 함께 선다', async () => {
+  it('`＋ 드롭 추가` 와 누를 수 있는 파티 요약이 함께 선다', async () => {
     const row = 보스행({ isComplete: false, payoutMeso: null })
     const { getByText, getByLabelText } = await renderProfit(<BossProfitBossRow row={row} drops={[]} />)
 
