@@ -2,6 +2,7 @@
  * 쌓인 사용 로그를 묶어 서버로 보낸다. **던지지 않고, 실패한 묶음은 버린다.** 대강의 양을 보는 값이라 몇 묶음을 놓쳐도 된다.
  */
 import { appPlatform, appVersion } from '../../native/app-info'
+import { whenAdmitted } from '../../server/admission'
 import type { SendResult } from '../../server/write'
 import { sendUsageEvents } from '../../server/usage-events'
 import { takeUsageEvents } from '../../storage/usage-events'
@@ -43,6 +44,8 @@ async function run(deps: FlushDeps): Promise<void> {
     // 신원이 없으면 꺼내지 않는다. 키를 넣은 뒤 첫 전송에서 함께 나간다.
     const headers = await deps.identity()
     if (headers === null) return
+    // 꺼내면 기기 표에서 지운다. 서버 호출이 멈춘 동안 꺼내면 앱이 그대로 닫힐 때 사건이 사라진다.
+    await whenAdmitted()
     const events = await deps.take()
     if (events.length === 0) return
     const platform = deps.platform()

@@ -4,6 +4,8 @@
  *
  * 묻는 때는 사용 로그가 방문을 세는 때와 같다. 켤 때와 30분 넘게 나갔다 돌아올 때다. 답을 모르면 연다. 건너뛸 수 없는 화면이라
  * 서버가 내려간 동안 갇히면 안 되고, 오프라인에서도 앱을 쓸 수 있어야 하기 때문이다.
+ *
+ * 공지 알림을 눌러 열었으면 묻지 않는다. 서버 호출을 멈춘 채 공지를 보이고, 공지를 떠날 때 묻는다.
  */
 import { focusManager } from '@tanstack/react-query'
 import { create } from 'zustand'
@@ -28,6 +30,9 @@ const OPEN: WaitingRoomState = { waiting: false }
 
 export const useWaitingRoomStore = create<WaitingRoomState>()(() => OPEN)
 
+/** 공지 알림으로 연 공지를 보는 중인지. 그동안 우리 서버로 가는 요청을 멈추고 대기실은 띄우지 않는다 */
+export const useNoticeViewStore = create<{ viewing: boolean }>()(() => ({ viewing: false }))
+
 let ticket: string | null = null
 let pollSeconds = 0
 let misses = 0
@@ -35,6 +40,14 @@ let timer: ReturnType<typeof setTimeout> | null = null
 let asking = false
 /** OS 가 백그라운드에서 띄운 실행이 아직 앞으로 나온 적 없다. 30분이 안 지나도 처음 나올 때 묻는다 */
 let askOnFirstReturn = false
+/** 앱이 공지 알림으로 열렸는지 읽는 함수. 푸시가 없는 웹은 주지 않는다 */
+let openedByNotice: (() => Promise<boolean>) | null = null
+/** 보던 공지를 떠날 때 차례를 묻는다. 거짓이면 멈춘 호출만 보낸다 */
+let askAfterNotice = false
+
+function viewingNotice(): boolean {
+  return useNoticeViewStore.getState().viewing
+}
 
 function clearTimer(): void {
   if (timer !== null) clearTimeout(timer)
@@ -68,6 +81,12 @@ async function ask(): Promise<void> {
   } finally {
     asking = false
   }
+  if (viewingNotice()) {
+    // 공지를 보는 동안 온 답. 띄우지도 들이지도 않고, 받은 번호를 떠날 때 쓴다.
+    askAfterNotice = answer.state !== 'open'
+    ticket = answer.state === 'wait' ? answer.ticket : null
+    return
+  }
   if (answer.state === 'open') return admit()
   if (answer.state === 'wait') {
     ticket = answer.ticket
@@ -83,18 +102,63 @@ async function ask(): Promise<void> {
   schedule()
 }
 
+/** 앱을 연 때의 묻기. 공지 알림으로 열렸으면 묻기를 공지를 떠날 때로 미룬다. */
+async function askOnOpen(): Promise<void> {
+  if (openedByNotice === null) return ask()
+  // 읽는 동안 나간 요청은 대기실이 멈추지 못한다.
+  holdServerCalls()
+  if (await openedByNotice()) startNoticeView()
+  if (viewingNotice()) {
+    askAfterNotice = true
+    return
+  }
+  return ask()
+}
+
 /**
  * 앱 · 페이지를 연 때 부른다.
  *
  * @param visible 화면에 보이게 열었는가. OS 가 백그라운드에서 띄운 실행이면 거짓이고, 그때는 처음 앞으로 나올 때 묻는다
+ * @param readOpenedByNotice 앱이 공지 알림으로 열렸는지 읽는 함수
  * @example startWaitingRoom(currentAppState() !== 'background')
  */
-export function startWaitingRoom(visible: boolean): void {
+export function startWaitingRoom(visible: boolean, readOpenedByNotice?: () => Promise<boolean>): void {
+  openedByNotice = readOpenedByNotice ?? null
   if (visible) {
-    void ask()
+    void askOnOpen()
     return
   }
   askOnFirstReturn = true
+}
+
+/**
+ * 공지 알림으로 연 공지를 보이기 직전에 부른다. 대기실을 걷고 우리 서버로 가는 요청을 멈춘다.
+ *
+ * @example startNoticeView()
+ */
+export function startNoticeView(): void {
+  if (useWaitingRoomStore.getState().waiting || asking) askAfterNotice = true
+  clearTimer()
+  holdServerCalls()
+  useWaitingRoomStore.setState(OPEN, true)
+  useNoticeViewStore.setState({ viewing: true })
+}
+
+/**
+ * 보던 공지를 떠났거나 공지가 설 수 없을 때 부른다. 물을 때였으면 차례를 묻고, 아니면 멈춘 요청을 보낸다. 보는 중이 아니면 아무 일도
+ * 하지 않는다.
+ *
+ * @example endNoticeView()
+ */
+export function endNoticeView(): void {
+  if (!viewingNotice()) return
+  useNoticeViewStore.setState({ viewing: false })
+  const shouldAsk = askAfterNotice
+  askAfterNotice = false
+  // 물은 답이 아직 오지 않았으면 그 답이 들일지를 정한다.
+  if (asking) return
+  if (shouldAsk) void ask()
+  else admitServerCalls()
 }
 
 /**
@@ -104,14 +168,22 @@ export function startWaitingRoom(visible: boolean): void {
  * @example useReturnToForeground(returnToWaitingRoom)
  */
 export function returnToWaitingRoom(awayMs: number): void {
+  if (viewingNotice()) {
+    if (askOnFirstReturn || awayMs >= VISIT_GAP_MS) askAfterNotice = true
+    askOnFirstReturn = false
+    return
+  }
   if (useWaitingRoomStore.getState().waiting) {
     clearTimer()
     void ask()
     return
   }
-  if (!askOnFirstReturn && awayMs < VISIT_GAP_MS) return
-  askOnFirstReturn = false
-  void ask()
+  if (askOnFirstReturn) {
+    askOnFirstReturn = false
+    void askOnOpen()
+    return
+  }
+  if (awayMs >= VISIT_GAP_MS) void ask()
 }
 
 /** 테스트 전용. 상태를 첫 값으로 되돌린다. */
@@ -122,6 +194,9 @@ export function resetWaitingRoomForTest(): void {
   misses = 0
   asking = false
   askOnFirstReturn = false
+  openedByNotice = null
+  askAfterNotice = false
   useWaitingRoomStore.setState(OPEN, true)
+  useNoticeViewStore.setState({ viewing: false })
   admitServerCalls()
 }
