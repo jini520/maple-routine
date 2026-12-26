@@ -519,7 +519,7 @@ describe('BossManageScreen: 수동 모드', () => {
     // 소수 셋째 자리까지다. 보스 수익 카드와 같은 수를 적는다.
     expect(screen.getByText('66.667%')).toBeTruthy()
     expect(screen.queryByText('결정석')).toBeNull()
-    // 보스 관리는 `변경` 글자 대신 연필이다. 보스 수익 행은 `변경` 그대로다.
+    // `변경` 글자 대신 연필이다.
     expect(screen.queryByText('변경')).toBeNull()
     expect(within(screen.getByLabelText('스우 파티 인원과 비율 변경')).getByTestId('party-share-pencil', HIDDEN)).toBeTruthy()
 
