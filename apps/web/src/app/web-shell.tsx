@@ -3,7 +3,7 @@
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { useDeviceConversionStatus } from '@maple-routine/core/features/device-conversion/run'
-import { refreshGameData, retryGameData, useGameDataStatus } from '@maple-routine/core/features/game-data/sync'
+import { refreshGameData, useGameDataStatus } from '@maple-routine/core/features/game-data/sync'
 import { queryClient } from '@maple-routine/core/features/query/client'
 import { createQueryPersistOptions, markQueryCacheRestored } from '@maple-routine/core/features/query/persist'
 import {
@@ -26,12 +26,12 @@ import { SignInHost } from './auth/sign-in-host'
 import { SignInPullHost } from './auth/sign-in-pull-host'
 import { InventoryHost } from './inventory/inventory-host'
 import { DataStartDateHost } from './data-start-date/data-start-date-host'
+import { GameDataFailedHost } from './game-data-failed-host'
 import { MvpGradeHost } from './mvp-grade/mvp-grade-host'
 import { OnboardingHost } from './onboarding/onboarding-host'
 import { CharacterManageWindowHost } from './settings/app/character-manage-window-host'
 import { TaskHost } from './resumable-task/task-host'
 import { AccountManageRequestRoute } from './settings/app/account-request-route'
-import { GameDataFailedLock } from '../components/organisms/GameDataFailedLock'
 import { ServerMaintenanceLock } from '../components/organisms/ServerMaintenanceLock'
 import { ToastStack } from '../components/organisms/ToastStack'
 import { WaitingRoomLock } from '../components/organisms/WaitingRoomLock'
@@ -173,7 +173,7 @@ function ShellLayers(props: ShellLayersProps) {
       {maintenanceLocked ? (
         <ServerMaintenanceLock until={maintenanceUntil} />
       ) : gameData.phase === 'failed' ? (
-        <GameDataFailedLock onRetry={() => void retryGameData()} />
+        <GameDataFailedHost />
       ) : null}
       {/* 창은 그리는 차례대로 위에 선다. 로그인 층과 잠금 창 위에 덮는다. */}
       {maintenanceLocked ? null : <WaitingRoomLayer />}
