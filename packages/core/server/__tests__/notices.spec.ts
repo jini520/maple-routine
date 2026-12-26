@@ -3,6 +3,7 @@
 // 여기가 지키는 것은 **화면이 네트워크를 안 보는 것**이다. 실패가 어떤 모양이든 화면은 실패 하나를
 // 받고 사본을 그린다. 그리고 **실패와 빈 응답을 가른다.** 빈 응답은 사본을 비우고 실패는 사본을
 // 안 건드리므로, 둘이 같은 값으로 오면 서버가 죽은 날 사본이 지워진다.
+import { admitServerCalls, holdServerCalls } from '../admission'
 import { fetchNotice, fetchNotices } from '../notices'
 
 const 응답 = {
@@ -165,5 +166,23 @@ describe('상세', () => {
     jest.spyOn(global, 'fetch').mockResolvedValue(ok({ id: 'a' }))
 
     await expect(fetchNotice('a')).resolves.toEqual({ status: 'failed' })
+  })
+})
+
+// 공지 알림으로 열면 다른 요청을 멈춘 채 공지부터 보인다. 앱 공지의 본문은 우리 서버가 준다.
+describe('서버가 들이기 전', () => {
+  afterEach(() => admitServerCalls())
+
+  it('공지 한 건은 기다리지 않고 받고, 목록은 들일 때까지 기다린다', async () => {
+    const calls = jest.spyOn(global, 'fetch').mockResolvedValue(ok(응답.items[0]))
+    holdServerCalls()
+
+    void fetchNotices()
+    await expect(fetchNotice('a')).resolves.toMatchObject({ status: 'found' })
+    const beforeAdmit = calls.mock.calls.length
+    admitServerCalls()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect([beforeAdmit, calls.mock.calls.length]).toEqual([1, 2])
   })
 })
