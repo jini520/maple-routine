@@ -4,7 +4,7 @@
  * ```
  * 앞에 있을 때 도착      onMessage                FCM 이 OS 에 안 넘긴다. 여기서만 받는다
  * 배경에서 탭            onNotificationOpenedApp
- * 죽어 있다 탭으로 열림   getInitialNotification   한 번만 답한다
+ * 죽어 있다 탭으로 열림   getInitialNotification   한 번만 답한다. 진입점도 읽어 `opening-notice.ts` 를 거친다
  * ```
  *
  * **하나라도 빠지면 어떤 경로에서만 안 먹는다.** 코드를 읽어서는 안 보이고 기기에서 그 경로를
@@ -18,13 +18,9 @@
  */
 import { useEffect } from 'react'
 
-import {
-  addPushMessageListener,
-  addPushOpenedListener,
-  getInitialPushNotification,
-  type PushData,
-} from '../../native/push'
+import { addPushMessageListener, addPushOpenedListener, type PushData } from '../../native/push'
 import { invalidateAppNotices } from './notice-query'
+import { takeOpeningNotice } from './opening-notice'
 import { parseNotice } from './receive'
 
 export function useNoticeDelivery(
@@ -47,13 +43,10 @@ export function useNoticeDelivery(
     })
     const offOpened = addPushOpenedListener(opened)
 
-    // 죽어 있던 앱을 연 경우. **마운트당 한 번**이 계약이다. 한 번만 답하는 API라
-    // 두 곳에서 읽으면 뒤가 빈손이 된다.
-    void getInitialPushNotification()
-      .then((data) => {
-        if (data !== null) opened(data)
-      })
-      .catch(() => undefined)
+    // 죽어 있던 앱을 연 경우. 마운트당 한 번 꺼낸다.
+    void takeOpeningNotice().then((id) => {
+      if (id !== null) openDetail(id)
+    })
 
     return () => {
       offMessage()
