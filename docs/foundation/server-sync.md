@@ -55,7 +55,7 @@
 | `storage/server-sync-skipped.ts` | 받기가 건너뛰는 메이플 ID 해시와 까닭(Preferences `serverSyncSkippedMapleIds`), 메이플 ID 를 모르는 기록을 한 번 비웠다는 표시(`serverSyncUnmatchedCleared`) |
 | `features/server-sync/refresh.ts` | 기기 줄을 고친 표의 화면을 다시 읽게 한다. 동기화가 올린 판은 동기화를 다시 깨우지 않는다 |
 | `features/server-sync/rejection-notice.ts` | 두 거절의 알림 문구와 기록 이름 |
-| `features/server-sync/after-write.ts` | 기록을 쓰거나 스케줄 회차가 넥슨에서 받으면 동기화를 깨운다(`startServerSyncAfterWrites`) |
+| `features/server-sync/after-write.ts` | 기록을 쓰거나 스케줄 회차가 넥슨에서 받으면 동기화를 깨운다(`startServerSyncAfterWrites`). 잇달아 깨우면 모아서 한 번 깨운다 |
 | `features/server-sync/clear.ts` | 데이터 삭제. 서버에 올리는 묶음을 서버에서 먼저 지우고, 지운 뒤에만 기기에서 지운다(`clearRecordGroupsAndReload`) |
 | `features/server-sync/forget.ts` | 계정 삭제를 서버에 보내고, 로그아웃하기 전에 동기화를 한 번 돌리며, 로그아웃 · 계정 삭제 때 사용 로그 표를 비운다 |
 | `features/server-sync/owner-switch.ts` | 다른 사람으로 로그인. 앞 사람의 대기 줄을 가려 묻고, 앞 사람의 기록을 비운 뒤 로그인을 저장한다(`switchServerSyncOwner`) |
@@ -92,6 +92,7 @@
 | 앱을 켬 | 공지 알림으로 열었으면 공지를 떠날 때 한다([[ADR-548]] 결정 12). 메인 계정의 메이플 ID 를 알리고 지금 로그인의 부계정 키를 등록한 뒤, 대기 표를 올리고 받는다. 1.1.0 으로 올린 뒤 처음이면 처음 동기화를 하고, 마칠 때까지 앱을 잠근다(`처음 동기화`) |
 | 스케줄 회차가 넥슨에서 받음 | 동기화를 깨운다. 회차는 동기화를 기다리지 않고 받은 스케줄로 화면을 먼저 그린다. 배경 실행(`schedule-alert/background-refresh.ts`)의 회차와 하나도 받지 못한 회차는 깨우지 않는다 |
 | 기록을 씀 | 동기화를 깨워 대기 표를 올리고 받는다. 기록 판을 올리는 저장 함수는 판 알림으로, 그 밖의 저장 함수와 Preferences 기록은 `noteRecordsWritten` 으로 알린다. 반복 쓰기 안의 여러 쓰기는 한 번으로 모은다. 동기화가 화면을 다시 읽으려고 올린 판은 깨우지 않는다 |
+| 잇달아 깨움 | 앞 동기화가 도는 중이거나 시작한 지 10초가 안 됐으면, 깨움이 3초 동안 없을 때 한 번 돈다. 이어져도 15초면 돈다. 앱이 백그라운드로 가면 바로 돈다. 앱을 켤 때 · 로그아웃 · `다시 시도` 는 모으지 않는다([[ADR-099]] 결정 67) |
 | 부계정 키 추가 · 변경 | 저장하기 전에 그 키의 메이플 ID 해시로 부계정을 등록한다 |
 | `API 키 삭제` | 기기에서 지우기 전에 그 계정의 메이플 ID 해시로 부계정 등록을 해제한다. 해제한 뒤 그 메이플 ID 의 기록을 비운다(`부계정 해제`) |
 | 로그인 화면의 로그인 · 메인 키 바꾸기 | 앞 사람의 올리지 못한 기록이 있으면 버릴지 묻고, 앞 사람의 기록을 비운 뒤 저장한다. 첫 받기가 서버의 목록으로 한 번 더 비운다. 로그인 화면의 로그인은 저장한 뒤 받기를 끝까지 기다린다(`로그인과 로그아웃`) |
