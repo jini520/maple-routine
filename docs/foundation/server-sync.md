@@ -55,7 +55,7 @@
 | `storage/server-sync-skipped.ts` | 받기가 건너뛰는 메이플 ID 해시와 까닭(Preferences `serverSyncSkippedMapleIds`), 메이플 ID 를 모르는 기록을 한 번 비웠다는 표시(`serverSyncUnmatchedCleared`) |
 | `features/server-sync/refresh.ts` | 기기 줄을 고친 표의 화면을 다시 읽게 한다. 동기화가 올린 판은 동기화를 다시 깨우지 않는다 |
 | `features/server-sync/rejection-notice.ts` | 두 거절의 알림 문구와 기록 이름 |
-| `features/server-sync/after-write.ts` | 기록을 쓰거나 스케줄 회차가 넥슨에서 받으면 동기화를 깨운다(`startServerSyncAfterWrites`). 잇달아 깨우면 모아서 한 번 깨운다 |
+| `features/server-sync/after-write.ts` | 기록을 쓰거나 스케줄 회차가 넥슨에서 받으면 동기화를 깨운다(`startServerSyncAfterWrites`). 잇달아 깨우면 모아서 한 번 깨운다. 웹은 기록을 쓴 알림을 모으지 않고 회차의 알림만 모은다 |
 | `features/server-sync/clear.ts` | 데이터 삭제. 서버에 올리는 묶음을 서버에서 먼저 지우고, 지운 뒤에만 기기에서 지운다(`clearRecordGroupsAndReload`) |
 | `features/server-sync/forget.ts` | 계정 삭제를 서버에 보내고, 로그아웃하기 전에 동기화를 한 번 돌리며, 로그아웃 · 계정 삭제 때 사용 로그 표를 비운다 |
 | `features/server-sync/owner-switch.ts` | 다른 사람으로 로그인. 앞 사람의 대기 줄을 가려 묻고, 앞 사람의 기록을 비운 뒤 로그인을 저장한다(`switchServerSyncOwner`) |
