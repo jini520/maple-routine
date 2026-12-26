@@ -1,7 +1,7 @@
 # ADR-427+453+522 PC 웹 로그인 · 온보딩 창
 
 > 🟢 유효
-> 관련 소스: `apps/web/src/app/auth/` · `apps/web/src/app/onboarding/` · `apps/web/src/app/mvp-grade/` · `apps/web/src/components/organisms/ModalFrame.tsx` · `apps/web/src/frame/use-frame.ts` · `apps/web/src/navigation/back-closes-page.ts`. 지금 그림은 화면 캔버스의 `Web/진입` 페이지에 있다
+> 관련 소스: `apps/web/src/app/auth/` · `apps/web/src/app/onboarding/` · `apps/web/src/app/mvp-grade/` · `apps/web/src/app/game-data-failed-host.tsx` · `apps/web/src/components/organisms/ModalFrame.tsx` · `apps/web/src/frame/use-frame.ts` · `apps/web/src/navigation/back-closes-page.ts`. 지금 그림은 화면 캔버스의 `Web/진입` 페이지에 있다
 
 ## 배경
 

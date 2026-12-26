@@ -46,6 +46,7 @@
 | `navigation/access.ts` | 저장된 로그인과 진입 단계로 정하는 접근(`webAccessOf`), 주소마다 보낼 곳(`guardRoute`) |
 | `features/session/signed-in-boot.ts` · `storage/signed-in-mark.ts` | 로그인 표시를 남기고 지우는 `rememberWebAccess`, 표시가 있으면 `/` 를 그리기 전에 `/today` 로 보내는 머리 스크립트 `SIGNED_IN_BOOT_SCRIPT` |
 | `components/organisms/ServerMaintenanceLock.tsx` · `GameDataFailedLock.tsx` | 서버 점검 · 게임 데이터를 받지 못했을 때의 400 잠금 창 |
+| `app/game-data-failed-host.tsx` · `features/session/storage-access.ts` · `storage/storage-access.ts` | 게임 데이터 잠금 창의 문구와 `다시 시도` 를 고른다. 브라우저가 저장소를 막았는지(`isStorageBlocked`)로 갈린다 |
 | `components/organisms/WaitingRoomLock.tsx` | 서버가 바빠 차례를 기다리는 동안의 400 대기실 창 |
 | `components/organisms/ToastStack.tsx` | 토스트. 화면 위 가운데에 쌓이고 창보다 위에 선다 |
 | `app/onboarding/onboarding-host.tsx` | 온보딩 창 넷을 진입 단계와 core 에 잇는다. 캐릭터 설정을 세우기 전에 휴대폰 기록 먼저 올리기를 묻는다 |
