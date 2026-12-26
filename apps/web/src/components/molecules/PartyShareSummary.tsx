@@ -51,12 +51,19 @@ export function PartyShareSummary({
       {overCrystalLimit && !excluded ? <span className={`${badge} ${style.excluded}`}>제외</span> : null}
     </>
   )
-  if (disabled) return <span className="flex shrink-0 items-center gap-1 opacity-40">{badges}</span>
+  if (disabled) {
+    return (
+      <span data-party-summary="" className="flex shrink-0 items-center gap-1 opacity-40">
+        {badges}
+      </span>
+    )
+  }
 
   const pencil = <Pencil aria-hidden="true" size={12} strokeWidth={2} />
   return (
     <button
       type="button"
+      data-party-summary=""
       aria-label={`${label} 파티 인원과 비율 변경`}
       onClick={(event) => {
         event.stopPropagation()
