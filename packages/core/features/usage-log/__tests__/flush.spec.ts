@@ -1,6 +1,7 @@
 /**
  * 쌓인 사건을 묶어 보내는 일. 실패한 묶음을 되살리면 기기 표가 커지고, 신원 없이 꺼내면 사건이 사라진다.
  */
+import { admitServerCalls, holdServerCalls } from '../../../server/admission'
 import { flushUsageEvents, type FlushDeps } from '../flush'
 import type { UsageEvent, UsageEventBatch } from '../../../types/usage-event'
 
@@ -72,4 +73,18 @@ it('웹도 플랫폼 web 과 웹의 버전으로 보낸다', async () => {
   await flushUsageEvents(deps)
 
   expect(sent).toEqual([{ platform: 'web', appVersion: '0.0.0', events: [EVENT] }])
+})
+
+// 꺼내면 기기 표에서 지운다. 서버 호출이 멈춘 동안 꺼내면, 공지만 보고 닫은 사람의 방문이 보내지도 남지도 않는다.
+it('서버 호출을 멈춘 동안에는 꺼내지 않고, 들인 뒤에 꺼내 보낸다', async () => {
+  const { deps, take, sent } = setup()
+  holdServerCalls()
+
+  const flushing = flushUsageEvents(deps)
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  const whileHeld = take.mock.calls.length
+  admitServerCalls()
+  await flushing
+
+  expect([whileHeld, sent.length]).toEqual([0, 1])
 })

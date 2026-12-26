@@ -242,7 +242,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-095](./adr/ADR-095_cashbook_redesign.md) | 🟢 | cashbook | 가계부 고른 날 목록과 기간 이동 줄 리디자인 |
 | [ADR-096+290](./adr/ADR-096+290_persistence_cashbook-tables.md) | 🟢 | persistence | 가계부 기록 테이블 재설계 |
 | [ADR-098+173](./adr/ADR-098+173_persistence_record-keys.md) | 🟢 | persistence | 남은 표의 기본키 · 파티 약속 id · 넥슨 계정 id |
-| [ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452+456+484+504+505+506+552](./adr/ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452+456+484+504+505+506+552_server-sync_records.md) | 🟢 | server-sync | 사용자가 만든 기록을 서버에 두고 기기끼리 맞추기 · 과거 드롭 올리기 · 키 없는 부계정의 기록과 파티 스케줄 · 처음 동기화 잠금과 처음 올리기 경로 · 로그인 뒤 받기 진행 모달 · 지난 기록은 그 페이지를 열 때 받기 · 이전 기기가 안 올린 기존 사용자의 웹 · 새로 깐 앱 안내 |
+| [ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452+456+484+504+505+506+552+568](./adr/ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452+456+484+504+505+506+552+568_server-sync_records.md) | 🟢 | server-sync | 사용자가 만든 기록을 서버에 두고 기기끼리 맞추기 · 과거 드롭 올리기 · 키 없는 부계정의 기록과 파티 스케줄 · 처음 동기화 잠금과 처음 올리기 경로 · 로그인 뒤 받기 진행 모달 · 지난 기록은 그 페이지를 열 때 받기 · 이전 기기가 안 올린 기존 사용자의 웹 · 새로 깐 앱 안내 |
 | [ADR-100+174+189+234+295+327](./adr/ADR-100+174+189+234+295+327_cashbook_enhancement-totals.md) | 🟢 | cashbook | 강화 합계 저장과 재계산 요청 · 스타포스 첫 성과 끝 성 · 이벤트 월드 판정과 월드 기간 · 슈페리얼 장비 스타포스 비용 |
 | [ADR-101+186+193+201+259+277+285+294+297+375+543](./adr/ADR-101+186+193+201+259+277+285+294+297+375+543_auth_multi-account.md) | 🟢 | auth | 다계정 |
 | [ADR-102](./adr/ADR-102_server-sync_anomaly-reports.md) | 🟢 | server-sync | 예상하지 못한 상황의 서버 로그 |
@@ -282,4 +282,4 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-493+535](./adr/ADR-493+535_content-scheduler_web-page.md) | 🟢 | content-scheduler | PC 웹 컨텐츠 스케줄러 화면 |
 | [ADR-513](./adr/ADR-513_error-resilience_web-not-found.md) | 🟢 | error-resilience | PC 웹 없는 주소(404) 페이지 |
 | [ADR-523](./adr/ADR-523_settings_data-start-date.md) | 🟢 | settings | 기록 시작일 |
-| [ADR-548](./adr/ADR-548_error-resilience_server-waiting-room.md) | 🟢 | error-resilience | 서버가 바쁠 때 앱과 웹을 막는 대기실 |
+| [ADR-548+567](./adr/ADR-548+567_error-resilience_server-waiting-room.md) | 🟢 | error-resilience | 서버가 바쁠 때 앱과 웹을 막는 대기실 · 공지 알림으로 열면 공지부터 |

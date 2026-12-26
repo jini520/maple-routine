@@ -7,6 +7,7 @@ import { installPorts, loadGameData } from './src/boot'
 import { startQueryRuntime } from '@maple-routine/core/features/query/client'
 import { startSettlementRecheck } from '@maple-routine/core/features/settlement/query'
 import { startWaitingRoom } from '@maple-routine/core/features/server-waiting-room/store'
+import { readOpeningNotice } from '@maple-routine/core/features/notice/opening-notice'
 import { currentAppState } from '@maple-routine/core/native/app-state'
 import { holdSplashUntilAppReady } from './src/boot-splash'
 import { handleBackgroundNotificationEvent } from './src/native/adapters/rn-notifications'
@@ -26,7 +27,8 @@ startQueryRuntime()
 
 // 서버가 바쁜지 묻는다. 답이 올 때까지 우리 서버로 가는 요청이 기다린다. 켜자마자 나가는 결산 · 게임 데이터 요청보다 앞이어야
 // 그 요청도 차례를 기다린다. 서버에 묻는 것이라 포트 주입 뒤다. OS 가 백그라운드에서 띄운 실행은 묻지 않고 처음 앞으로 나올 때 묻는다.
-startWaitingRoom(currentAppState() !== 'background')
+// 공지 알림으로 열렸으면 공지부터 보이고 공지를 떠날 때 묻는다.
+startWaitingRoom(currentAppState() !== 'background', async () => (await readOpeningNotice()) !== null)
 
 // 0시 ~ 2시에 결산 중이라는 답이 없으면 포그라운드 동안 1분마다 다시 묻는다. 0시 직후 받은 결산 아님을 다음 복귀까지
 // 들고 있으면 결산 안내 줄이 안 서고, 회차가 결산 중인 어제를 모든 캐릭터에 묻는다.
