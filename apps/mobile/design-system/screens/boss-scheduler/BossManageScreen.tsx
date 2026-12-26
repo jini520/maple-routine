@@ -95,7 +95,6 @@ export function BossManageRow(props: {
                     excluded: party.shares.crystalExcluded === true,
                   }}
                   side="end"
-                  editMark="pencil"
                   onPress={noop}
                 />
               </TutorialAnchor>

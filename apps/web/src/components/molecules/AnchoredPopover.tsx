@@ -6,6 +6,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { useInDemo } from '../../lib/demo-stage'
 import { fixedFrameOf } from '../../lib/fixed-frame'
 
+/** 꼬리가 판 밖으로 내미는 높이. 밑변은 판의 변에 0.5 겹친다 */
+export const CARET_REACH = CARET_HEIGHT - 0.5
 /** 앵커와 팝오버 판 사이. 꼬리(높이 7)가 이 사이에 든다 */
 const GAP = 12
 /** 꼬리 없는 드롭다운 목록과 칸 사이 */
@@ -71,7 +73,7 @@ export function PopoverCaret({
       height={CARET_HEIGHT}
       viewBox={`0 0 ${CARET_WIDTH} ${CARET_HEIGHT}`}
       className={`absolute ${fill} ${above ? 'rotate-180' : ''}`}
-      style={{ left: x - CARET_WIDTH / 2, ...(above ? { bottom: -CARET_HEIGHT + 0.5 } : { top: -CARET_HEIGHT + 0.5 }) }}
+      style={{ left: x - CARET_WIDTH / 2, ...(above ? { bottom: -CARET_REACH } : { top: -CARET_REACH }) }}
     >
       <path d="M0 7 L4.7 1.3 Q6 -0.3 7.3 1.3 L12 7 Z" />
     </svg>
@@ -93,6 +95,7 @@ export function AnchoredPopover({
   align = 'center',
   bounds,
   caret = true,
+  gap = caret ? GAP : LIST_GAP,
   label,
   onClose,
   className = '',
@@ -107,6 +110,8 @@ export function AnchoredPopover({
   readonly bounds?: PopoverBounds
   /** 꼬리를 다는가. 드롭다운 목록은 칸과 같은 폭으로 칸에 붙어 서서 어느 칸의 목록인지 이미 보이므로 안 단다 */
   readonly caret?: boolean
+  /** 앵커와 판 사이. 기본은 꼬리가 있으면 12, 없으면 6 */
+  readonly gap?: number
   readonly label: string
   readonly onClose: () => void
   /** 판의 모서리 · 여백 · 배치 */
@@ -128,10 +133,10 @@ export function AnchoredPopover({
         align,
         { width: frame.width, height: frame.height },
         bounds === undefined ? undefined : { left: bounds.left - frame.left, right: bounds.right - frame.left },
-        caret ? GAP : LIST_GAP,
+        gap,
       ),
     )
-  }, [anchorRect, align, bounds, caret])
+  }, [anchorRect, align, bounds, gap])
 
   useEffect(() => {
     if (inDemo) return

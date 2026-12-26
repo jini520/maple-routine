@@ -37,6 +37,7 @@ import { useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { SINGLE_DROP_LABELS, dropPriceCardRequest } from '@maple-routine/core/features/boss-profit/drop-price-card'
+import { CELL_MENU_GAP, cellMenuAnchorOf } from './cell-menu-anchor'
 import { HuntSaleSheet } from './HuntSaleSheet'
 import { InventoryAddFab } from './InventoryAddFab'
 import { InventoryAddSheet } from './InventoryAddSheet'
@@ -217,7 +218,7 @@ export function InventoryView(props: {
   )
 }
 
-/** 누른 칸을 가리키는 메뉴 */
+/** 누른 칸을 가리키는 메뉴. `anchor` 는 칸의 자리이고 꼬리 끝이 그 칸의 아이템 그림에 닿는다 */
 export function InventoryCellMenu(props: {
   cell: InventoryCell
   anchor: CellRect | null
@@ -229,7 +230,8 @@ export function InventoryCellMenu(props: {
       testID="inventory-cell-menu"
       ariaLabel={`${inventoryItemNameOf(props.cell.itemKey)} 메뉴`}
       closeLabel="메뉴 닫기"
-      anchor={props.anchor}
+      anchor={props.anchor === null ? null : cellMenuAnchorOf(props.anchor)}
+      gap={CELL_MENU_GAP}
       onClose={props.onClose}
       width={120}
       className="p-1.5"

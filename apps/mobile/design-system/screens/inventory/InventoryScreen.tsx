@@ -20,6 +20,7 @@ import { inventoryItemIconOf, inventoryItemNameOf } from '@maple-routine/core/fe
 import type { InventoryView } from '@maple-routine/core/features/inventory/load'
 import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
 
+import { CELL_MENU_GAP, cellMenuAnchorOf } from '../../../src/app/inventory/cell-menu-anchor'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import type { PopoverAnchorRect } from '../../../src/hooks/useAnchoredPopover'
 import { imageUri } from '../../image'
@@ -91,7 +92,7 @@ function useCellAnchor(index: number | undefined): { root: React.RefObject<HTMLD
 
 /**
  * 칸을 가리키는 메뉴. 칸에 따라 `판매` · `수정` · `삭제` 나 `기록 안함` 글자가 선다
- * @example <InventoryCellMenu cell={cell} anchor={anchor} />
+ * @example <InventoryCellMenu cell={cell} anchor={cellMenuAnchorOf(anchor)} />
  */
 export function InventoryCellMenu(props: { cell: InventoryCell; anchor: PopoverAnchorRect | null; edgeGap?: number }): React.JSX.Element {
   return (
@@ -103,6 +104,7 @@ export function InventoryCellMenu(props: { cell: InventoryCell; anchor: PopoverA
       onClose={noop}
       width={120}
       edgeGap={props.edgeGap}
+      gap={CELL_MENU_GAP}
       className="p-1.5"
     >
       {inventoryMenuOf(props.cell).map((label) => (
@@ -194,7 +196,7 @@ export function InventoryScreen(props: { readonly scene: InventoryScene }): Reac
         </View>
       </ScreenScroll>
 
-      {menuCell !== null && <InventoryCellMenu cell={menuCell} anchor={anchor} />}
+      {menuCell !== null && <InventoryCellMenu cell={menuCell} anchor={anchor === null ? null : cellMenuAnchorOf(anchor)} />}
 
       {scene.records === undefined && <InventoryAddFab onPress={noop} />}
     </div>

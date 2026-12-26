@@ -407,7 +407,6 @@ export function BossManageView(props: BossManageViewProps): React.JSX.Element {
             excluded: columns.crystalExcluded === true,
           }}
           side="end"
-          editMark="pencil"
           onPress={() => props.onOpenParty(entry, difficulty)}
         />
       </TutorialAnchor>

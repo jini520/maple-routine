@@ -163,7 +163,7 @@ export function BossProfitRow({
         )}
         <AmountLine row={row} drops={sorted}>
           <PartyShareSummary
-            editMark="text"
+            surface="card"
             label={`${row.characterName} ${name}`}
             partySize={party.partySize}
             // 완료 줄의 결정석은 이 기록이 굳힌 값이다. 금액을 그 비율로 셌으므로 지금 설정을 그리면 옆의 금액과 다른 말을 한다.

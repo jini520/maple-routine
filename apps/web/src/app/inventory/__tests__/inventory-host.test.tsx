@@ -172,6 +172,54 @@ describe('웹 인벤토리 창의 배선', () => {
     expect(query('[aria-modal="true"]')).toBeNull()
   })
 
+  describe('칸 메뉴의 자리', () => {
+    const MENU_HEIGHT = 106
+
+    afterEach(() => jest.restoreAllMocks())
+
+    /** jsdom 에는 `DOMRect` 생성자가 없다 */
+    const rectOf = (left: number, top: number, width: number, height: number) =>
+      ({ left, top, width, height, right: left + width, bottom: top + height }) as DOMRect
+
+    /**
+     * 화면에서 `top` 에 선 한 변 `size` 의 칸을 눌러 연 메뉴의 꼬리 끝 높이. jsdom 은 배치를 하지 않아 칸 · 그림 · 화면의 자리를 준다.
+     *
+     * @param icon 칸 가운데에 서는 그림의 한 변
+     */
+    function caretTip(top: number, size: number, icon: number): number {
+      click(bag())
+      const cell = button('1단계 소울 에테르 5개')
+      const place = new Map<Element | null, DOMRect>([
+        [cell, rectOf(700, top, size, size)],
+        [cell.querySelector('img'), rectOf(700 + (size - icon) / 2, top + (size - icon) / 2, icon, icon)],
+      ])
+      jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        return place.get(this) ?? rectOf(0, 0, 1440, 900)
+      })
+      jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(MENU_HEIGHT)
+      click(cell)
+
+      const menu = query('[role="dialog"][aria-label="1단계 소울 에테르 메뉴"]') as HTMLElement
+      const caret = (menu.querySelector(':scope > svg') as SVGElement).style
+      const boxTop = parseFloat(menu.style.top)
+      return caret.top === '' ? boxTop + MENU_HEIGHT - parseFloat(caret.bottom) : boxTop + parseFloat(caret.top)
+    }
+
+    // 칸 안의 그림 아래에 여백이 있어서, 칸에서 띄우면 누른 아이템에서 멀어 보인다. 페이지의 칸은 화면 폭을 따라 커진다.
+    it.each([
+      ['창', 52, 36],
+      ['폭 390 의 페이지', 64.4, 40],
+      ['폭 430 의 페이지', 72.4, 40],
+    ])('%s 의 칸에서 아래로 열면 꼬리 끝이 아이템 그림의 아랫변에 닿는다', (_place, size, icon) => {
+      expect(caretTip(300, size, icon)).toBeCloseTo(300 + (size + icon) / 2)
+    })
+
+    // 그림의 윗변에 맞추면 칸 위쪽의 얼굴과 경로 글자를 덮는다.
+    it('화면 아래로 넘쳐 위로 열면 꼬리 끝이 칸 윗변에 닿는다', () => {
+      expect(caretTip(830, 52, 36)).toBeCloseTo(830)
+    })
+  })
+
   it('넣은 아이템의 삭제는 확인 창에서 삭제를 눌러야 지운다', () => {
     click(bag())
     click(button('1단계 소울 에테르 5개'))

@@ -23,9 +23,21 @@ export function cellLabelOf(cell: InventoryCell): string {
 }
 
 /**
+ * 칸 메뉴가 붙을 자리. 아랫변은 아이템 그림의 아랫변이다. 칸 안의 그림 아래에 여백이 있어서 칸에 붙이면 메뉴가 누른 아이템에서 멀어 보인다.
+ * 윗변은 칸 그대로다. 그림에 맞추면 위로 열린 메뉴가 칸 위쪽의 얼굴과 경로 글자를 덮는다.
+ *
+ * @param cell `InventoryCellButton` 이 `onPress` 로 준 칸 요소. 첫 자식이 그림이다
+ * @example setMenu({ cell, rect: cellMenuAnchorOf(element) })
+ */
+export function cellMenuAnchorOf(cell: HTMLElement): Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'> {
+  const { left, right, top, bottom } = cell.getBoundingClientRect()
+  return { left, right, top, bottom: cell.firstElementChild?.getBoundingClientRect().bottom ?? bottom }
+}
+
+/**
  * 인벤토리 판의 칸 하나. 판의 열 폭을 채우는 네모라 창에서 52, 좁은 폭의 페이지에서 화면 폭을 나눈 값(폭 390 에서 64)이다. 가운데 아이템
- * 그림은 창에서 36, 페이지에서 앱과 같은 40 이고, 왼쪽 위 얼굴 · 오른쪽 위 경로 글자(`사냥` · `기타`) · 오른쪽 아래 반지 레벨
- * 배지 · 왼쪽 아래 개수가 붙는다. 장비는 늘 하나라 개수가 없다. 누르면 칸 아래에 메뉴가 붙는다.
+ * 그림은 창에서 36, 페이지에서 40 이고, 왼쪽 위 얼굴 · 오른쪽 위 경로 글자(`사냥` · `기타`) · 오른쪽 아래 반지 레벨
+ * 배지 · 왼쪽 아래 개수가 붙는다. 장비는 늘 하나라 개수가 없다. 누르면 메뉴가 붙는다.
  *
  * 얼굴은 원 안에만 그린다. 판이 굴러서, 원 밖으로 그린 머리는 위 줄에서 잘린다.
  *

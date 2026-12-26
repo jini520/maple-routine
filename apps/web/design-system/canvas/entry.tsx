@@ -271,6 +271,7 @@ const CHECKLIST_WAIT = (): ReactNode => <OnboardingWaitWindow label="체크리�
 const MAINTENANCE = (): ReactNode => <ServerMaintenanceLock until={MAINTENANCE_UNTIL} />
 const WAITING_ROOM = (): ReactNode => <WaitingRoomLock ahead={12} etaSeconds={20} />
 const GAME_DATA_FAILED = (): ReactNode => <GameDataFailedLock onRetry={noop} />
+const STORAGE_BLOCKED = (): ReactNode => <GameDataFailedLock storageBlocked onRetry={noop} />
 const PHONE_FIRST = (notYet: boolean) => (): ReactNode => <PhoneFirstSyncWindow notYet={notYet} checking={false} onRecheck={noop} onStartWithoutPhone={noop} />
 
 /** API 키를 확인하면 뜨는 토스트 */
@@ -314,6 +315,7 @@ const MODALS: readonly Scene[] = [
   windowScene('EntryModal · 웹 · 서버 점검', 400, 219, MAINTENANCE),
   windowScene('EntryModal · 웹 · 서버 대기실', 400, 271, WAITING_ROOM),
   windowScene('EntryModal · 웹 · 게임 데이터 받지 못함', 400, 250, GAME_DATA_FAILED),
+  windowScene('EntryModal · 웹 · 저장소 막힘', 400, 267, STORAGE_BLOCKED),
   windowScene('EntryModal · 웹 · 넥슨 로그인 마무리', 480, 504, () => <NexonFinishingWindow />),
   ...AUTH_NOTICES.map(([, name, height, render]) => windowScene(name, 400, height, render)),
   toastScene('Toast · 웹 · 성공', KEY_CHECKED),
@@ -367,6 +369,7 @@ export const page: CanvasPage = {
     [
       board('web-entry-game-data-failed', '진입 · 게임 데이터 받지 못함', [
         overHome('게임 데이터 받지 못함 · 게임 데이터를 받지 못하면 어느 페이지든', GAME_DATA_FAILED),
+        overHome('저장소 막힘 · 브라우저가 저장소를 막아 게임 데이터를 두지 못하면 어느 페이지든', STORAGE_BLOCKED),
       ]),
     ],
     [

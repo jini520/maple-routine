@@ -15,6 +15,7 @@ import type { CashbookScene, InventoryScene } from '@maple-routine/core/features
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 
+import { cellMenuAnchorOf } from '../../../components/molecules/InventoryCell'
 import { CashbookModal } from '../../../components/organisms/CashbookModal'
 import type { InventoryBoardProps } from '../../../components/organisms/InventoryBoard'
 import { InventoryCellMenu } from '../../../components/organisms/InventoryCellMenu'
@@ -166,10 +167,10 @@ export function InventoryPageDemo({ scene }: { readonly scene: InventoryScene })
 export function CellMenuDemo() {
   const place = useRef<HTMLSpanElement>(null)
   const anchor = useRef<HTMLElement | null>(null)
-  const [rect, setRect] = useState<DOMRect | null>(null)
+  const [rect, setRect] = useState<ReturnType<typeof cellMenuAnchorOf> | null>(null)
   useLayoutEffect(() => {
     anchor.current = place.current?.parentElement?.querySelector<HTMLElement>('ul[aria-label="칸"] button') ?? null
-    setRect(anchor.current?.getBoundingClientRect() ?? null)
+    setRect(anchor.current === null ? null : cellMenuAnchorOf(anchor.current))
   }, [])
   return (
     <>
