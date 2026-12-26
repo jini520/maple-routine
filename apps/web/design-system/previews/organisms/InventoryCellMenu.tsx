@@ -1,7 +1,7 @@
 import { buildInventoryCells, type InventoryCell } from '@maple-routine/core/features/inventory/cells'
 import { useLayoutEffect, useRef, useState } from 'react'
 
-import { InventoryCellButton } from '../../../src/components/molecules/InventoryCell'
+import { InventoryCellButton, cellMenuAnchorOf } from '../../../src/components/molecules/InventoryCell'
 import { InventoryCellMenu } from '../../../src/components/organisms/InventoryCellMenu'
 import type { Cards } from '../../card'
 import { ADELE, DEMO_INVENTORY } from '../../demo'
@@ -13,9 +13,10 @@ const CELL: InventoryCell = buildInventoryCells({ pendingDrops: [], hunts: [], i
 /** 넣은 아이템 칸을 그린 뒤 그 자리를 재어 열어 둔 메뉴 */
 function OpenMenu() {
   const anchor = useRef<HTMLDivElement>(null)
-  const [rect, setRect] = useState<DOMRect | null>(null)
+  const [rect, setRect] = useState<ReturnType<typeof cellMenuAnchorOf> | null>(null)
   useLayoutEffect(() => {
-    setRect(anchor.current?.getBoundingClientRect() ?? null)
+    const cell = anchor.current?.querySelector('button')
+    setRect(cell === null || cell === undefined ? null : cellMenuAnchorOf(cell))
   }, [])
   return (
     <div className="flex w-[200px] justify-center rounded-[24px] bg-panel p-3">
