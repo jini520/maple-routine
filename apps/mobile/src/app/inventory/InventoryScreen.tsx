@@ -36,6 +36,7 @@ import { useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { SINGLE_DROP_LABELS, dropPriceCardRequest } from '@maple-routine/core/features/boss-profit/drop-price-card'
+import { CELL_MENU_GAP, cellMenuAnchorOf } from './cell-menu-anchor'
 import { HuntSaleSheet } from './HuntSaleSheet'
 import { InventoryAddFab } from './InventoryAddFab'
 import { InventoryAddSheet } from './InventoryAddSheet'
@@ -150,7 +151,8 @@ export function InventoryScreen(): React.JSX.Element {
           testID="inventory-cell-menu"
           ariaLabel={`${inventoryItemNameOf(menu.cell.itemKey)} 메뉴`}
           closeLabel="메뉴 닫기"
-          anchor={menu.rect}
+          anchor={menu.rect === null ? null : cellMenuAnchorOf(menu.rect)}
+          gap={CELL_MENU_GAP}
           onClose={() => setMenu(null)}
           width={120}
           className="p-1.5"

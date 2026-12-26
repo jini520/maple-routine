@@ -118,6 +118,8 @@ export function AnchoredPopover(props: {
   width?: number
   /** 상자가 화면 끝에서 띄울 거리. 기본 12. 화면 여백보다 안쪽 타일에 붙은 팝오버가 그 타일 변을 준다 */
   edgeGap?: number
+  /** 앵커와 상자 사이. 기본 8 */
+  gap?: number
   /** 상자의 안쪽 여백 등 */
   className?: string
   children: ReactNode
@@ -126,7 +128,7 @@ export function AnchoredPopover(props: {
   const { definition } = useThemeAppearance()
   const { anchor } = props
   const edgeGap = props.edgeGap ?? POPOVER_EDGE_GAP
-  const placement = usePopoverPlacement(anchor, POPOVER_GAP)
+  const placement = usePopoverPlacement(anchor, props.gap ?? POPOVER_GAP)
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null)
   const boxWidth = props.width ?? measuredWidth ?? 0
 

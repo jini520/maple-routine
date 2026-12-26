@@ -97,6 +97,7 @@ export function AnchoredPopover(props: Parameters<typeof AppAnchoredPopover>[0])
 
   const { anchor } = props
   const edgeGap = props.edgeGap ?? POPOVER_EDGE_GAP
+  const gap = props.gap ?? POPOVER_GAP
   const containerWidth = layer?.width ?? 0
   const boxWidth = props.width ?? content?.width ?? 0
   const geometry = anchorPopover({
@@ -116,9 +117,9 @@ export function AnchoredPopover(props: Parameters<typeof AppAnchoredPopover>[0])
         safeTop: 0,
         safeBottom: 0,
         edgeGap: WINDOW_EDGE_GAP_PX,
-        gap: POPOVER_GAP,
+        gap,
       })
-    : { side: 'below' as const, top: anchor === null ? 0 : anchor.top + anchor.height + POPOVER_GAP }
+    : { side: 'below' as const, top: anchor === null ? 0 : anchor.top + anchor.height + gap }
   const center = placement.side === 'center'
   const hasWidth = props.width !== undefined || content !== null
 
