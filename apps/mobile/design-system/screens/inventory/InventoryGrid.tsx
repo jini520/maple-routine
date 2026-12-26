@@ -11,6 +11,7 @@ import { inventoryCellKeyOf, type InventoryCell } from '@maple-routine/core/feat
 import { inventoryItemIconOf, inventoryItemNameOf } from '@maple-routine/core/features/inventory/item-look'
 import type { InventoryFace } from '@maple-routine/core/features/inventory/load'
 
+import { CELL_ICON_SIZE } from '../../../src/app/inventory/cell-menu-anchor'
 import type { InventoryGrid as AppInventoryGrid } from '../../../src/app/inventory/InventoryGrid'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import { resolveBottomBarSpace } from '../../../src/lib/bottom-bar-metrics'
@@ -24,7 +25,6 @@ import { useThemeAppearance } from '../../theme'
 const COLUMNS = 5
 const GAP = 6
 const PANEL_PADDING = 10
-const ICON_SIZE = 36
 const FACE_SIZE = 18
 /** 화면 좌우 여백(`px-4`) */
 const SCREEN_PADDING = 16
@@ -83,9 +83,9 @@ export function CellView(props: {
       className="items-center justify-center rounded-[10px] bg-card-inset"
     >
       {icon === null ? (
-        <View style={{ width: ICON_SIZE, height: ICON_SIZE }} />
+        <View style={{ width: CELL_ICON_SIZE, height: CELL_ICON_SIZE }} />
       ) : (
-        <img src={imageUri(icon)} alt="" aria-hidden style={{ width: ICON_SIZE, height: ICON_SIZE, objectFit: 'contain' }} />
+        <img src={imageUri(icon)} alt="" aria-hidden style={{ width: CELL_ICON_SIZE, height: CELL_ICON_SIZE, objectFit: 'contain' }} />
       )}
       {cell.tag !== null && (
         <Text className="absolute right-[5px] top-[3px] text-9 text-text-muted" aria-hidden>

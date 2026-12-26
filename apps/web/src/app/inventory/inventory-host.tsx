@@ -18,6 +18,7 @@ import { createPortal } from 'react-dom'
 
 import { InventoryButton } from '../../components/atoms/InventoryButton'
 import { ErrorState } from '../../components/molecules/ErrorState'
+import { cellMenuAnchorOf } from '../../components/molecules/InventoryCell'
 import { LoadingState } from '../../components/molecules/LoadingState'
 import type { CashbookCharacter } from '../../components/organisms/CashbookFields'
 import { DropPriceEntryModal } from '../../components/organisms/DropPriceEntryModal'
@@ -180,7 +181,7 @@ function OpenInventory({
   const [now] = useState(() => new Date())
   const { data, records } = useInventory(now)
   const [tab, setTab] = useState<InventoryTab>('all')
-  const [menu, setMenu] = useState<{ readonly cell: InventoryCell; readonly rect: DOMRect } | null>(null)
+  const [menu, setMenu] = useState<{ readonly cell: InventoryCell; readonly rect: ReturnType<typeof cellMenuAnchorOf> } | null>(null)
   /** 메뉴를 붙인 칸. 바깥 누르기를 가를 때 칸 자신은 바깥이 아니다 */
   const menuAnchor = useRef<HTMLElement | null>(null)
 
@@ -196,7 +197,7 @@ function OpenInventory({
       return
     }
     menuAnchor.current = element
-    setMenu({ cell, rect: element.getBoundingClientRect() })
+    setMenu({ cell, rect: cellMenuAnchorOf(element) })
   }
 
   function choose(cell: InventoryCell, label: string): void {

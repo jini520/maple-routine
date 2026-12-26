@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions, View } from 'react-native'
 
 // 시트 껍데기는 가계부 시트 테스트와 같은 방식으로 세운다. 라이브러리를 목으로 갈아 끼우고 내용만 본다.
 jest.mock('@gorhom/bottom-sheet', () => {
@@ -106,6 +107,30 @@ async function 누르기(view: 화면, 대상: string): Promise<void> {
   })
 }
 
+/**
+ * 창에서 `top` 에 선 한 변 `size` 의 칸을 눌러 연 메뉴의 꼬리 끝 높이. jest 의 `measureInWindow` 와 `onLayout` 은 스스로 오지 않아 값을 준다.
+ *
+ * @returns 창 위 끝에서 꼬리 끝까지
+ */
+async function 꼬리끝(top: number, size: number): Promise<number> {
+  const view = await 열기()
+  const measure = View.prototype.measureInWindow as jest.Mock
+  measure.mockImplementation((done: (...rect: number[]) => void) => done(100, top, size, size))
+  await 누르기(view, 'inventory-cell-2')
+  measure.mockReset()
+  await act(async () => {
+    fireEvent(view.getByTestId('inventory-cell-menu'), 'layout', { nativeEvent: { layout: { width: 120, height: MENU_HEIGHT } } })
+  })
+  const box = flattenStyle(view.getByTestId('inventory-cell-menu').props.style)
+  const caret = flattenStyle(view.getByTestId('inventory-cell-menu-caret', { includeHiddenElements: true }).props.style)
+  return caret.top === undefined ? Number(box.top) + MENU_HEIGHT - Number(caret.bottom) : Number(box.top) + Number(caret.top)
+}
+
+/** `판매` · `수정` · `삭제` 세 줄 메뉴의 높이 */
+const MENU_HEIGHT = 132
+/** 칸 가운데에 서는 그림의 한 변 */
+const ICON_SIZE = 36
+
 const 받음 = { state: 'ready', retry: jest.fn() }
 
 beforeEach(() => {
@@ -145,6 +170,20 @@ describe('InventoryScreen', () => {
     expect(view.getByLabelText('판매')).toBeTruthy()
     expect(view.getByLabelText('기록 안함')).toBeTruthy()
     expect(view.queryByLabelText('삭제')).toBeNull()
+  })
+
+  // 칸 안의 그림 아래에 여백이 있어서, 칸에서 띄우면 누른 아이템에서 멀어 보인다. 칸은 화면 폭을 따라 커진다.
+  it.each([
+    ['폭 390', 62.8],
+    ['폭 440', 72.8],
+  ])('%s 의 칸에서 아래로 연 메뉴의 꼬리 끝은 아이템 그림의 아랫변에 닿는다', async (_폭, size) => {
+    expect(await 꼬리끝(200, size)).toBeCloseTo(200 + (size + ICON_SIZE) / 2)
+  })
+
+  // 그림의 윗변에 맞추면 칸 위쪽의 얼굴과 경로 글자를 덮는다.
+  it('화면 아래쪽 칸이라 위로 연 메뉴의 꼬리 끝은 칸 윗변에 닿는다', async () => {
+    const top = Dimensions.get('window').height - 150
+    expect(await 꼬리끝(top, 62.8)).toBeCloseTo(top)
   })
 
   it('보스 드롭의 기록 안함은 확인을 묻지 않고 바로 저장한다', async () => {

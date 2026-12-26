@@ -18,7 +18,7 @@ import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
 import { SOL_ERDA_FRAGMENT_ITEM_KEY, type InventoryItem } from '@maple-routine/core/storage/inventory'
 
 import { ErrorState } from '../../src/components/molecules/ErrorState'
-import { cellLabelOf } from '../../src/components/molecules/InventoryCell'
+import { cellLabelOf, cellMenuAnchorOf } from '../../src/components/molecules/InventoryCell'
 import { LoadingState } from '../../src/components/molecules/LoadingState'
 import { InventoryCellMenu } from '../../src/components/organisms/InventoryCellMenu'
 import {
@@ -151,15 +151,15 @@ const OWNER_LABEL = DATA.owners[LIFE.item.id] ?? ''
 const MOVED: WindowPoint = { x: 640, y: 296 }
 const VIEWPORT = { width: PAGE_WIDTH, height: VIEWPORT_HEIGHT }
 
-/** 누른 칸과 칸 메뉴. 배선처럼 칸을 누르면 그 칸 아래에 메뉴를 붙인다 */
+/** 누른 칸과 칸 메뉴. 배선처럼 칸을 누르면 그 칸의 그림에 메뉴를 붙인다 */
 function useCellMenu() {
-  const [menu, setMenu] = useState<{ readonly cell: InventoryCell; readonly rect: DOMRect } | null>(null)
+  const [menu, setMenu] = useState<{ readonly cell: InventoryCell; readonly rect: ReturnType<typeof cellMenuAnchorOf> } | null>(null)
   const anchor = useRef<HTMLElement | null>(null)
   return {
     menuCellKey: menu === null ? null : inventoryCellKeyOf(menu.cell),
     onPressCell: (cell: InventoryCell, element: HTMLElement) => {
       anchor.current = element
-      setMenu({ cell, rect: element.getBoundingClientRect() })
+      setMenu({ cell, rect: cellMenuAnchorOf(element) })
     },
     menu: menu === null ? null : <InventoryCellMenu cell={menu.cell} anchor={anchor} anchorRect={menu.rect} onChoose={noop} onClose={noop} />,
   }
@@ -318,7 +318,7 @@ export const page: CanvasPage = {
   rows: [
     [board('web-inventory-cashbook', '인벤토리 · 가계부에서 열기', [bagScene('가방을 누르면 오른쪽 아래에 열린다', 'cashbook', ORIGIN)])],
     [board('web-inventory-profit', '인벤토리 · 페이지를 옮겨도 그대로', [bagScene('옮긴 창은 보스 수입으로 가도 그 자리다', 'profit', { moved: MOVED, collapsed: false })])],
-    [board('web-inventory-menu', '인벤토리 · 칸 메뉴', [bagScene('칸을 누르면 칸 아래에 메뉴가 붙는다', 'cashbook', ORIGIN, [cellLabelOf(SOUL_ETHER)])])],
+    [board('web-inventory-menu', '인벤토리 · 칸 메뉴', [bagScene('칸을 누르면 아이템 그림에 메뉴가 붙는다', 'cashbook', ORIGIN, [cellLabelOf(SOUL_ETHER)])])],
     [board('web-inventory-moved', '인벤토리 · 끌어서 옮기기', [bagScene('머리를 끌어 옮긴 창', 'cashbook', { moved: MOVED, collapsed: false })])],
     [board('web-inventory-collapsed', '인벤토리 · 접힘', [bagScene('접으면 머리 한 줄만 남는다', 'cashbook', { moved: null, collapsed: true })])],
     [
