@@ -26,9 +26,9 @@ export const cards = {
             <PartyShareSummary label={name} partySize={1} crystal={EXCLUDED} onPress={noop} />
           </div>
           <div className="flex items-center gap-5">
-            <PartyShareSummary editMark="text" label={row} partySize={2} crystal={EVEN} onPress={noop} />
-            <PartyShareSummary editMark="text" label={row} partySize={1} crystal={EVEN} overCrystalLimit onPress={noop} />
-            <PartyShareSummary editMark="text" label={row} partySize={1} crystal={EVEN} disabled onPress={noop} />
+            <PartyShareSummary surface="card" label={row} partySize={2} crystal={EVEN} onPress={noop} />
+            <PartyShareSummary surface="card" label={row} partySize={1} crystal={EVEN} overCrystalLimit onPress={noop} />
+            <PartyShareSummary surface="card" label={row} partySize={1} crystal={EVEN} disabled onPress={noop} />
           </div>
         </div>
       )
