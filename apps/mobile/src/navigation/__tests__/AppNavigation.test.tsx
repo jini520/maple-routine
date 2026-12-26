@@ -34,6 +34,7 @@ import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context'
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
 import { usePartyAppointmentOpenStore } from '@maple-routine/core/features/party-appointments/open-request'
 import { queryClient } from '@maple-routine/core/features/query/client'
+import { resetWaitingRoomForTest, useNoticeViewStore } from '@maple-routine/core/features/server-waiting-room/store'
 import { usageTracker } from '@maple-routine/core/features/usage-log/record'
 import { setPartyAppointments } from '@maple-routine/core/storage/party-appointments'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
@@ -87,6 +88,7 @@ function 알림으로_열렸다(data: Record<string, string> | null): void {
 }
 
 afterEach(() => {
+  resetWaitingRoomForTest()
   queryClient.clear()
   jest.useRealTimers()
 })
@@ -161,6 +163,35 @@ describe('알림 탭이 여는 공지 상세', () => {
 
     expect(screen.queryByTestId('screen-SettingsNoticeDetail')).toBeNull()
     expect(screen.getByTestId('screen-Today')).toBeTruthy()
+  })
+
+  // 공지를 보는 동안 서버 호출이 멈춰 있다. 떠난 뒤에도 끝내지 않으면 앱 전체가 서버의 답을 받지 못한다.
+  it('상세에 있는 동안은 공지 보기를 끝내지 않고, 떠나면 끝낸다', async () => {
+    알림으로_열렸다(공지푸시)
+    useAppEntryStore.setState({ stage: 'ready' })
+    await render(<Harness />)
+    await act(async () => {})
+    const whileReading = useNoticeViewStore.getState().viewing
+
+    await act(async () => {
+      usePartyAppointmentOpenStore.getState().openCreate('weekly')
+    })
+    await act(async () => {})
+
+    expect(screen.getByTestId('screen-Appointments')).toBeTruthy()
+    expect([whileReading, useNoticeViewStore.getState().viewing]).toEqual([true, false])
+  })
+
+  // 진입점이 먼저 보기를 시작한다. 상세가 서기 전의 첫 화면을 떠난 것으로 세면 공지 위로 대기실이 선다.
+  it('상세가 서기 전에는 진입점이 시작한 공지 보기를 끝내지 않는다', async () => {
+    알림으로_열렸다(null)
+    useNoticeViewStore.setState({ viewing: true })
+    useAppEntryStore.setState({ stage: 'ready' })
+
+    await render(<Harness />)
+    await act(async () => {})
+
+    expect(useNoticeViewStore.getState().viewing).toBe(true)
   })
 })
 
