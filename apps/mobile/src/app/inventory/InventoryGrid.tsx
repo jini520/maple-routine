@@ -16,11 +16,11 @@ import { useBarBottomEdge } from '../../hooks/useBarBottomEdge'
 import { resolveBottomBarSpace } from '../../lib/bottom-bar-metrics'
 import { useScreenLayout } from '../../lib/screen-layout'
 import { getThemeDefinition } from '../../lib/theme/theme-registry'
+import { CELL_ICON_SIZE } from './cell-menu-anchor'
 
 const COLUMNS = 5
 const GAP = 6
 const PANEL_PADDING = 10
-const ICON_SIZE = 36
 const FACE_SIZE = 18
 
 /** 칸에 서는 사각형의 자리. 팝오버의 꼬리가 이 칸을 가리킨다. */
@@ -68,10 +68,10 @@ function CellView(props: {
       className="items-center justify-center rounded-[10px] bg-card-inset"
     >
       {icon === null ? (
-        <View style={{ width: ICON_SIZE, height: ICON_SIZE }} />
+        <View style={{ width: CELL_ICON_SIZE, height: CELL_ICON_SIZE }} />
       ) : (
         // 도트 그림이라 늘리면 뭉갠다. 원본 비율 그대로 둔다.
-        <Image source={icon} style={{ width: ICON_SIZE, height: ICON_SIZE }} resizeMode="contain" aria-hidden />
+        <Image source={icon} style={{ width: CELL_ICON_SIZE, height: CELL_ICON_SIZE }} resizeMode="contain" aria-hidden />
       )}
       {cell.tag !== null && (
         <Text className="absolute right-[5px] top-[3px] text-9 text-text-muted" aria-hidden>
