@@ -8,6 +8,8 @@ import { resumeFirstSyncLock } from './first-sync-lock'
 import { runServerSync } from './run'
 
 let running: Promise<void> | null = null
+/** 마지막 회차가 시작한 시각 */
+let startedAt = -Infinity
 let again = false
 /** 멈춰 둔 수. 0 보다 크면 깨워도 돌지 않고, 모두 풀릴 때 한 번 돈다 */
 let holds = 0
@@ -20,6 +22,7 @@ function start(): void {
       again = false
       const served = waiting
       waiting = []
+      startedAt = Date.now()
       await runServerSync()
       for (const resolve of served) resolve()
     }
@@ -39,6 +42,11 @@ export function kickServerSync(): Promise<void> {
   again = true
   if (running === null && holds === 0) start()
   return done
+}
+
+/** 동기화가 도는 중이거나 시작한 지 `ms` 가 안 됐는지. 잇달아 깨우는 쪽이 모을지 정할 때 본다. */
+export function isServerSyncRecent(ms: number): boolean {
+  return running !== null || Date.now() - startedAt < ms
 }
 
 /**

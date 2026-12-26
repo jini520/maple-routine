@@ -20,6 +20,7 @@
 | `features/notice/format.ts` | 발행일 표기(`2026. 9. 10.`) |
 | `features/notice/receive.ts` | 푸시 `data` 를 공지로 읽는다 |
 | `features/notice/use-notice-delivery.ts` | 공지 푸시가 앱에 닿는 세 경우 |
+| `features/notice/opening-notice.ts` | 꺼져 있던 앱을 연 공지 알림 읽기. 진입점과 `useNoticeDelivery` 가 함께 쓴다 |
 | `features/notice/pick-banner-notice.ts` · `banner-dismissal.ts` | today 배너 · 웹 공지 줄에 띄울 공지 고르기 · 배너에서 닫은 공지 id 스토어(`useNoticeDismissal`) |
 
 앱 소스(`apps/mobile/src/`)
@@ -163,7 +164,7 @@ today 의 다른 위젯은 [[ADR-058]] 에 있다.
 | 앱 상태 | 공지 푸시가 오면 |
 |---|---|
 | 포그라운드 | 알림이 뜨지 않는다. 앱 공지 쿼리를 무효화해 보고 있는 화면(today 배너 · 더보기)이 다시 받는다 |
-| 백그라운드 · 꺼짐에서 탭 | 상세 화면을 연다 |
+| 백그라운드 · 꺼짐에서 탭 | 상세 화면을 연다. 대기실을 띄우지 않고 기록 동기화도 시작하지 않는다. 공지를 떠날 때 차례를 묻고 동기화한다([[ADR-548]] 결정 12) |
 | 백그라운드 · 꺼짐에서 도착만 | 앱은 모른다. 다음 조회에서 들어온다 |
 
 서버는 1분마다 넥슨 목록을 받아 새 글만 알린다. 이벤트는 썬데이 메이플만 알린다. 올라온 지 6시간이 넘은 글은 알리지 않는데,

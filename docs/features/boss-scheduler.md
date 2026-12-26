@@ -44,7 +44,7 @@ core 소스(`packages/core/`)
 | `app/boss-scheduler/BossScreen.tsx` | 보스 스케줄러 화면과 보스 카드(`BossCard`) |
 | `app/boss-scheduler/BossManageScreen.tsx` | 보스 관리 화면 |
 | `components/organisms/PartySizeModal/` | 파티 인원 · 난이도 · 분배 모달 |
-| `components/molecules/PartyShareSummary/` | 파티 요약 배지와 고치는 표시(보스 관리는 연필, 보스 수익은 `변경`) |
+| `components/molecules/PartyShareSummary/` | 파티 요약. 배지와 연필이 한 버튼(보스 관리는 연필이 왼쪽, 보스 수익은 오른쪽) |
 | `components/molecules/DifficultyExpander/` | 난이도 고르개. 파티 모달 · 보스 관리 · 직접 완료 시트가 쓴다 |
 | `components/molecules/GroupHeader/` | `월간` · `주간` 섹션 제목. 컨텐츠 스케줄러와 같은 부품 |
 | `navigation/routes.ts` | `BossManage` 화면과 옛 경로 `/boss/manage` |
@@ -148,7 +148,7 @@ core 소스(`packages/core/`)
 
 ## 파티 모달
 
-보스 카드, 보스 관리의 연필 · 배지, 보스 수익 행의 `변경` 이 같은 모달을 연다. 값은 `적용` 을 눌러야
+보스 카드, 보스 관리의 연필 · 배지, 보스 수익 행의 배지 · 연필이 같은 모달을 연다. 값은 `적용` 을 눌러야
 내보내고, 닫으면 버린다. 보스 카드와 보스 수익 행은 `적용` 하면 바로 저장한다. 보스 관리는 `적용` 한 값을 초안에
 넣고, 아래 `저장` 으로 저장한다([[ADR-038]] 결정 4).
 
