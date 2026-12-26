@@ -155,10 +155,18 @@ describe('보스 줄', () => {
     expect(without).not.toContain('드롭 아이템 관리')
   })
 
-  it('고칠 수 없는 파티 요약은 흐리고 변경이 없다. 한도를 넘긴 처치는 제외 배지가 더 선다', () => {
+  it('파티 요약은 `변경` 글자 없이 배지 · 연필 차례의 한 버튼이다', () => {
+    const markup = html(<BossProfitRow row={row()} drops={[]} party={{ ...SOLO, partySize: 2 }} onEditParty={noop} />)
+    const button = /<button[^>]*aria-label="아델 스우 하드 파티 인원과 비율 변경"[^>]*>(.*?)<\/button>/.exec(markup)?.[1]
+    expect(button).toMatch(/파티 2인.*lucide-pencil/)
+    expect(markup).not.toContain('>변경<')
+  })
+
+  it('고칠 수 없는 파티 요약은 흐리고 연필도 버튼도 없다. 한도를 넘긴 처치는 제외 배지가 더 선다', () => {
     const locked = html(<BossProfitRow row={row({ priceMeso: null, payoutMeso: null })} drops={[]} party={{ ...SOLO, editable: false }} onEditParty={noop} />)
     expect(locked).toMatch(/[" ]opacity-40/)
     expect(locked).not.toContain('파티 인원과 비율 변경')
+    expect(locked).not.toContain('lucide-pencil')
     const over = html(<BossProfitRow row={row({ overCrystalLimit: true, payoutMeso: 0 })} drops={[]} party={SOLO} onEditParty={noop} />)
     expect(over).toContain('제외')
     expect(over).toContain('아델 스우 하드 파티 인원과 비율 변경')

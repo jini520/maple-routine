@@ -227,7 +227,9 @@ describe('보스 관리 창', () => {
     expect(markup).toContain('role="switch" aria-checked="false"')
     expect(markup).toContain('모든 보스 보기')
     expect(markup).not.toContain('role="checkbox"')
-    expect(markup).toContain('스우 파티 인원과 비율 변경')
+    // 파티 요약이 줄의 오른쪽에 붙어서 연필이 배지의 왼쪽(안쪽)이다
+    const party = /<button[^>]*aria-label="스우 파티 인원과 비율 변경"[^>]*>(.*?)<\/button>/.exec(markup)?.[1]
+    expect(party).toMatch(/lucide-pencil.*(솔로|파티)/)
   })
 
   it('수동 모드에는 `모든 보스 보기` 가 없다', () => {

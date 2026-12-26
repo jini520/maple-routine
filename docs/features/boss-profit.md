@@ -80,7 +80,7 @@ core 소스(`packages/core/`)
 | `components/organisms/ItemRevenuePopover.tsx` · `WorldCrystalPopover.tsx` · `CharacterIssuePopover.tsx` | 수익 내역 상자, 월드별 결정석 현황, 실패 배지 설명 |
 | `components/molecules/CharacterPortrait.tsx` · `atoms/SegmentedRing.tsx` | 레일 · 상세의 초상과 처치 진행 링 |
 | `components/atoms/HologramSheen.tsx` · `AuroraText.tsx` · `molecules/ValuableDropMark.tsx` | 고가 드롭의 홀로그램 빛 · 오로라 금액 글자 · 고가 드롭 그림 묶음. 색은 `packages/tokens/aurora.ts` 를 앱과 함께 쓴다 |
-| `components/molecules/DropIndicator.tsx` · `PartyShareSummary.tsx` | 줄의 드롭 아이콘과 파티 요약(`변경` 글자) |
+| `components/molecules/DropIndicator.tsx` · `PartyShareSummary.tsx` | 줄의 드롭 아이콘과 파티 요약(배지 · 연필이 한 버튼) |
 | `components/organisms/PartySizeModal.tsx` · `BossManageModal.tsx` | 파티 인원 400 창과 보스 관리 720 창. 보스 스케줄러와 같은 창이고, 보스 관리 창은 보스 스케줄러의 배선(`app/boss/boss-manage-host.tsx`)으로 연다. 좁은 폭에서는 같은 파일의 보스 관리 페이지(`BossManagePage`)를 연다 |
 
 ## 금액
@@ -261,12 +261,12 @@ core 함수(`profit-view.ts`)로 센다. 앱은 캐릭터 카드를 펼쳐 보�
 
 | 줄 | 내용 | 누르면 |
 |---|---|---|
-| 보스 줄(주간) | 원형 보스 그림 36 · 난이도 배지 · 이름 · 드롭 아이콘(기록이 없으면 `＋ 드롭 추가` 칩), 아래에 파티 요약(`솔로` · `파티 n인` 과 `변경`)과 금액. 잡기 전이면 회색 `미완료`, 가격을 모르면 주황 `가격 미확정` | 이름 · 드롭 아이콘 · 칩은 드롭 기록 창. `변경` 은 파티 인원 창. 아이템이 섞인 금액은 왼쪽 작은 아래 화살표와 함께 줄 내역 팝오버를 연다 |
+| 보스 줄(주간) | 원형 보스 그림 36 · 난이도 배지 · 이름 · 드롭 아이콘(기록이 없으면 `＋ 드롭 추가` 칩), 아래에 파티 요약(`솔로` · `파티 n인` 배지와 그 오른쪽 연필)과 금액. 잡기 전이면 회색 `미완료`, 가격을 모르면 주황 `가격 미확정` | 이름 · 드롭 아이콘 · 칩은 드롭 기록 창. 파티 배지 · 연필은 한 버튼이고 파티 인원 창을 연다. 아이템이 섞인 금액은 왼쪽 작은 아래 화살표와 함께 줄 내역 팝오버를 연다 |
 | 월간 보스 열람 줄(월간) | `n인 · n월 n일 완료` · 금액 | 아이템이 섞인 금액만 내역 팝오버 |
 | 주차 줄(월간) | 주차 이름 · 날짜 · 금액 또는 상태(`진행 중` 배지 · `예정` · `집계 전` · `조회 불가` · `기간 외` · `다시 시도`) | `다시 시도` 는 그 달을 다시 읽는다 |
 
 - 고가 드롭 줄은 카드보다 약한 홀로그램 빛이 깔린다.
-- 완료인데 가격을 모르는 줄의 파티 요약은 흐리고 `변경` 이 없다. 기록을 다시 셀 가격이 없다. 한도를 넘긴 처치는 파티 요약 옆에 `제외` 배지가 붙는다.
+- 완료인데 가격을 모르는 줄의 파티 요약은 흐리고 연필도 버튼도 없다. 기록을 다시 셀 가격이 없다. 한도를 넘긴 처치는 파티 요약 옆에 `제외` 배지가 붙는다.
 - 직접 적은 완료는 보통 완료 줄로 보인다. 웹은 직접 완료를 적지 않아 단추 · 표시 · 수정이 없다.
 - 드롭 기록 창 · 아이템 가격 입력 창 · 버튼은 [아이템 드롭](./item-drop.md) 의 `## 웹` 에 있다.
 
