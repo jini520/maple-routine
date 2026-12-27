@@ -184,6 +184,72 @@ it('떼면 더 깨우지 않고, 모으던 것도 돌지 않는다', async () =>
   expect(syncs()).toBe(1)
 })
 
+// 웹은 탭을 닫으면 페이지가 곧바로 사라진다. 모으던 기록은 그 브라우저에 남아 다음에 웹을 열 때까지 다른 기기에 보이지 않는다.
+describe('쓰기를 모으지 않을 때(웹)', () => {
+  const roundReceived = (): void => {
+    for (const listener of mockRoundListeners) listener()
+  }
+
+  it('앞 동기화가 시작한 직후에 쓴 기록도 곧바로 돈다', async () => {
+    stop = startServerSyncAfterWrites({ gatherWrites: false })
+    noteRecordsWritten()
+    await pass()
+
+    for (let i = 0; i < 3; i += 1) {
+      await pass(1_000)
+      noteRecordsWritten()
+      await pass()
+    }
+
+    expect(syncs()).toBe(4)
+  })
+
+  // 회차의 알림은 저장이 아니라서 탭을 닫아도 잃는 것이 없다. 바로 돌리면 웹을 열 때 바뀐 것이 없는 받기가 다시 늘어난다.
+  it('회차가 넥슨에서 받았다는 알림은 그대로 모은다', async () => {
+    stop = startServerSyncAfterWrites({ gatherWrites: false })
+    roundReceived()
+    await pass()
+
+    await pass(1_000)
+    roundReceived()
+    await pass(2_900)
+    expect(syncs()).toBe(1)
+
+    await pass(200)
+    expect(syncs()).toBe(2)
+  })
+
+  it('회차의 알림을 모으는 중에 기록을 쓰면 곧바로 돌고, 모으던 것은 다시 돌지 않는다', async () => {
+    stop = startServerSyncAfterWrites({ gatherWrites: false })
+    roundReceived()
+    await pass()
+    await pass(1_000)
+    roundReceived()
+    await pass(1_000)
+
+    noteRecordsWritten()
+    await pass()
+    expect(syncs()).toBe(2)
+
+    await longQuiet()
+    expect(syncs()).toBe(2)
+  })
+
+  it('같은 작업 안에서 회차의 알림과 쓰기가 함께 오면 곧바로 한 번 돈다', async () => {
+    stop = startServerSyncAfterWrites({ gatherWrites: false })
+    noteRecordsWritten()
+    await pass()
+
+    roundReceived()
+    noteRecordsWritten()
+    await pass()
+    expect(syncs()).toBe(2)
+
+    await longQuiet()
+    expect(syncs()).toBe(2)
+  })
+})
+
 // 받은 줄을 넣은 뒤 화면을 다시 읽으려고 판을 올린다. 그 판에 깨우면 바뀐 것이 없는 받기가 한 번 더 나간다.
 it('동기화가 화면을 다시 읽으려고 올린 판은 깨우지 않는다', async () => {
   stop = startServerSyncAfterWrites()
