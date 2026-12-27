@@ -231,10 +231,10 @@ function SessionLayer(props: ShellLayersProps) {
     void kickServerSync()
   }, [isReady])
 
-  // 기록을 쓰면 회차를 깨워 쓴 직후에 올린다.
+  // 기록을 쓰면 동기화를 깨워 쓴 직후에 올린다. 탭을 닫으면 페이지가 곧바로 사라지므로 쓰기는 모으지 않는다.
   useEffect(() => {
     if (!isReady) return
-    return startServerSyncAfterWrites()
+    return startServerSyncAfterWrites({ gatherWrites: false })
   }, [isReady])
 
   return (
