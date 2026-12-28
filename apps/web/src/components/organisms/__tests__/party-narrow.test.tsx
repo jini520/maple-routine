@@ -32,9 +32,16 @@ jest.mock('@maple-routine/core/features/party-appointments/query', () => ({
     const parties = mockPartyStore((state) => state.parties)
     return { parties, storedParties: parties }
   },
-  savePartySchedule: async (book: { parties: Party[] }) => mockPartyStore.setState({ parties: [...book.parties] }),
+  savePartySchedule: (book: { parties: Party[] }) => mockWriteParties(book),
+  removePartySchedule: (book: { parties: Party[] }) => mockWriteParties(book),
 }))
 jest.mock('../../../app/web-shell', () => ({ useWebSession: () => ({ access: 'ready' }) }))
+
+/** 서버가 곧바로 받는 가짜 저장 */
+async function mockWriteParties(book: { parties: Party[] }): Promise<'saved'> {
+  mockPartyStore.setState({ parties: [...book.parties] })
+  return 'saved'
+}
 
 const mockCharacters = [
   { ocid: 'a', characterName: '아델', imageUrl: null, worldKey: null },
