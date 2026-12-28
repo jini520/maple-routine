@@ -7,6 +7,7 @@ import { useDataStartDateStore } from '@maple-routine/core/features/data-start-d
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 import { useOverFrameStore } from '@maple-routine/core/features/over-frame/store'
 import { startQueryRuntime } from '@maple-routine/core/features/query/client'
+import { startScreenKindRules } from '@maple-routine/core/features/screen-kind/rules'
 import { currentAppState } from '@maple-routine/core/native/app-state'
 import { startWaitingRoom } from '@maple-routine/core/features/server-waiting-room/store'
 import { nexonMaintenanceReporter } from '@maple-routine/core/features/nexon-maintenance/store'
@@ -150,5 +151,8 @@ export function bootWebOnce(): void {
   startQueryRuntime()
   // 게임 데이터 받기보다 앞이어야 그 요청도 서버가 들일 때까지 기다린다. 가려진 채 열린 탭은 처음 보일 때 묻는다.
   startWaitingRoom(currentAppState() !== 'background')
+  // 기록과 상관없는 페이지에서 미룬 대기실 묻기와 스케줄 회차를 다른 종류의 페이지로 옮겨 갈 때 하게 한다. 걸지 않으면 그 페이지로
+  // 바로 연 사용자는 대기실을 거치지 않는다.
+  startScreenKindRules()
   startWebData()
 }

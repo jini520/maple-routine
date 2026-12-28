@@ -35,6 +35,14 @@ for (const queryKey of [queryKeys.allMesoRates(), queryKeys.eventWorldNames()]) 
 }
 
 /**
+ * 저장된 캐시를 올린 뒤 부른다. 기기에 남겨 둔 서버 데이터(공지 목록 · MASPI · 아이템 시세)를 만료로 표시해 처음 보일 때 한 번
+ * 받게 한다. 앱을 켜거나 브라우저를 새로 고치는 것은 지금 상태를 보겠다는 뜻이라 받은 지 5분 안이어도 받는다.
+ */
+export async function expireRestoredServerData(): Promise<void> {
+  await queryClient.invalidateQueries({ predicate: (query) => query.meta?.source === 'server', refetchType: 'none' })
+}
+
+/**
  * 앱 복귀 · KST 자정 · 표의 판을 캐시에 잇는다. 포트 주입 뒤, 첫 렌더 전에 한 번 부른다.
  *
  * @returns 셋을 떼는 함수. 테스트가 쓴다

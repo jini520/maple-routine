@@ -6,6 +6,7 @@ import App from './App'
 import { installPorts, loadGameData } from './src/boot'
 import { startQueryRuntime } from '@maple-routine/core/features/query/client'
 import { startSettlementRecheck } from '@maple-routine/core/features/settlement/query'
+import { startScreenKindRules } from '@maple-routine/core/features/screen-kind/rules'
 import { startWaitingRoom } from '@maple-routine/core/features/server-waiting-room/store'
 import { readOpeningNotice } from '@maple-routine/core/features/notice/opening-notice'
 import { currentAppState } from '@maple-routine/core/native/app-state'
@@ -29,6 +30,10 @@ startQueryRuntime()
 // 그 요청도 차례를 기다린다. 서버에 묻는 것이라 포트 주입 뒤다. OS 가 백그라운드에서 띄운 실행은 묻지 않고 처음 앞으로 나올 때 묻는다.
 // 공지 알림으로 열렸으면 공지부터 보이고 공지를 떠날 때 묻는다.
 startWaitingRoom(currentAppState() !== 'background', async () => (await readOpeningNotice()) !== null)
+
+// 기록과 상관없는 화면(공지 · 시세 · 계산기 · 기기 설정)에서 돌아와 미룬 대기실 묻기와 스케줄 회차를, 다른 종류의 화면으로 옮겨 갈 때
+// 하게 한다. 걸지 않으면 그 화면에서 돌아온 사용자는 대기실을 거치지 않고, 건너뛴 회차도 받지 않는다.
+startScreenKindRules()
 
 // 0시 ~ 2시에 결산 중이라는 답이 없으면 포그라운드 동안 1분마다 다시 묻는다. 0시 직후 받은 결산 아님을 다음 복귀까지
 // 들고 있으면 결산 안내 줄이 안 서고, 회차가 결산 중인 어제를 모든 캐릭터에 묻는다.

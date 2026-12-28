@@ -5,8 +5,9 @@
  * `scheduleRound()` 쿼리 하나가 `syncSchedules` 를 부르고, 화면은 `schedule(ocid)` · `characterBasic(ocid)` 를 본다.
  *
  * 신선함은 `scheduleStaleTime` 이 정한다(5분 + KST 자정). 자동 진입은 신선하면 캐시로 끝나고, 당김 · 다시 시도는
- * `refreshSchedules` 로 신선해도 받는다. 앱 복귀는 `refetchOnWindowFocus: 'always'` 로 신선해도 한 번 받는다. 배경에 가서
- * 끊긴 회차는 실패로 남기지 않는다(`isCutByBackground`).
+ * `refreshSchedules` 로 신선해도 받는다. 앱 복귀는 신선해도 한 번 받는다. 기록과 상관없는 화면(공지 · 시세 · 계산기 · 기기 설정)에서
+ * 돌아왔으면 받지 않고, 다른 종류의 화면으로 옮겨 갈 때 받는다(`refetchRoundSkippedOnReturn`). 배경에 가서 끊긴 회차는 실패로
+ * 남기지 않는다(`isCutByBackground`).
  */
 import { focusManager, queryOptions, skipToken } from '@tanstack/react-query'
 
@@ -19,10 +20,12 @@ import { readLegacyEventWorldNames, readLegacyMesoRates, runLegacyCleanupOnce } 
 import { resolveDefeatDates } from '../boss-profit/defeat-dates'
 import { recordBossProfitFromRound } from '../boss-profit/round-record'
 import { backgroundedAt } from '../query/app-focus'
+import { refreshManualCompletion } from '../manual-completion/query'
 import { queryClient } from '../query/client'
 import { queryKeys } from '../query/keys'
 import { scheduleStaleTime } from '../query/freshness'
 import { NEXON_QUERY_SOURCE } from '../query/reset-timer'
+import { currentScreenKind } from '../screen-kind/kind'
 import { readSettlementBeforeRound } from '../settlement/store'
 import { syncSchedules, type CharacterScheduleSync, type ScheduleSyncError } from './schedule-sync'
 import { resolveStrandedCharacters, type StrandedCharacter } from './stranded-characters'
@@ -203,19 +206,33 @@ export const scheduleRoundOptions = queryOptions({
       query.state.data?.ocids ?? [],
       queryClient.getQueryData(queryKeys.trackedOcids()) ?? null,
     ),
-  // 돌아오는 것은 지금 상태를 보겠다는 뜻이다(사용자 지정). 신선해도 한 번 받는다.
-  refetchOnWindowFocus: 'always',
+  // 돌아오는 것은 지금 상태를 보겠다는 뜻이다(사용자 지정). 신선해도 한 번 받는다. 탭 화면은 가려져도 이 쿼리를 보고 있어서, 기록과
+  // 상관없는 화면을 보는 중이면 받지 않는다. 그 화면은 회차를 보이지 않는다.
+  refetchOnWindowFocus: () => (currentScreenKind() === 'other' ? false : 'always'),
   meta: { persist: true, source: NEXON_QUERY_SOURCE },
 })
 
 /**
+ * 기록과 상관없는 화면에서 돌아와 건너뛴 복귀의 회차를 받는다. 다른 종류의 화면으로 옮겨 갈 때 부른다. 복귀 때처럼 이 쿼리를 보는
+ * 화면이 있을 때만 받고 신선해도 받는다.
+ */
+export async function refetchRoundSkippedOnReturn(): Promise<void> {
+  await queryClient.refetchQueries({ queryKey: queryKeys.scheduleRound(), type: 'active' }).catch(() => undefined)
+}
+
+/**
  * 신선해도 받는다. 당김 · 다시 시도 · 헤더 버튼이 부른다. 실패는 쿼리 상태에 남고 여기서는 안 던진다.
  * 도는 회차가 있으면 그것을 기다린다.
+ *
+ * 직접 완료를 연 보스도 함께 다시 받는다. 받은 지 5분 안이면 화면에 들어서도 다시 받지 않는 값이라, 당김이 받지 않으면 사용자가
+ * 새로 고칠 방법이 없다. OS 가 깨운 배경 실행은 화면이 없어 받지 않는다.
  */
 export async function refreshSchedules(): Promise<void> {
+  const openedBosses = inBackground ? null : refreshManualCompletion()
   // 0시 ~ 2시에는 결산 답을 먼저 받는다. 회차가 처음부터 결산 중인 어제를 빼고, 단계마다 같은 조회를 기다리지 않는다.
   await readSettlementBeforeRound(new Date())
   await queryClient.fetchQuery({ ...scheduleRoundOptions, staleTime: 0 }).catch(() => undefined)
+  await openedBosses
 }
 
 /** OS 가 깨운 배경 실행의 회차. 신선해도 받고, 서버 동기화는 깨우지 않는다. */

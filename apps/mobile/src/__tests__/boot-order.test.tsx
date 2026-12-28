@@ -641,6 +641,13 @@ describe('② 진입점이 무엇을 먼저 하는가', () => {
     expect(order.every((index) => index > 0)).toBe(true)
     expect(order).toEqual([...order].sort((a, b) => a - b))
   })
+
+  // 기록과 상관없는 화면에서 돌아오면 대기실 묻기와 스케줄 회차를 미룬다. 미룬 일을 하는 규칙을 걸지 않으면 끝내 하지 않는다.
+  it('화면 종류에 따라 미룬 일을 하는 규칙을 건다', () => {
+    const entry = readFileSync(path.join(RN_ROOT, 'index.ts'), 'utf8')
+
+    expect(entry).toContain('\nstartScreenKindRules()\n')
+  })
 })
 
 describe('③ OTA 배선. live-update 스토어를 import 할 수 있고 업데이트 모달이 마운트돼 있다', () => {

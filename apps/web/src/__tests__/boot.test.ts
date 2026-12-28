@@ -19,6 +19,9 @@ jest.mock('@maple-routine/core/features/game-data/sync', () => ({
 jest.mock('@maple-routine/core/features/server-waiting-room/store', () => ({
   startWaitingRoom: (visible: boolean) => mockBootCalls.push(`waitingRoom:${visible}`),
 }))
+jest.mock('@maple-routine/core/features/screen-kind/rules', () => ({
+  startScreenKindRules: () => mockBootCalls.push('screenKindRules'),
+}))
 
 async function until(done: () => boolean): Promise<void> {
   for (let tries = 0; tries < 50 && !done(); tries += 1) await new Promise((resolve) => setTimeout(resolve, 0))
@@ -96,6 +99,8 @@ describe('bootWebOnce', () => {
       delete (globalThis as { document?: unknown }).document
     }
 
-    expect(mockBootCalls.slice(0, 2)).toEqual(['waitingRoom:false', 'gameData'])
+    expect(mockBootCalls.filter((call) => call !== 'screenKindRules').slice(0, 2)).toEqual(['waitingRoom:false', 'gameData'])
+    // 기록과 상관없는 페이지로 바로 열면 대기실 묻기를 미룬다. 미룬 묻기를 하는 규칙을 걸지 않으면 그 사용자는 끝내 묻지 않는다.
+    expect(mockBootCalls).toContain('screenKindRules')
   })
 })

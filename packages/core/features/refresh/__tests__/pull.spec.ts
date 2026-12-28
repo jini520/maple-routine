@@ -2,6 +2,7 @@ jest.mock('../../schedule-sync/schedule-query', () => ({ refreshSchedules: jest.
 jest.mock('../../schedule-sync/read-schedule', () => ({ readTrackedOcidsSync: jest.fn(() => ['a', 'b']) }))
 jest.mock('../../schedule-window/sync', () => ({ syncScheduleWindow: jest.fn(async () => undefined) }))
 jest.mock('../../enhancement-history/collect', () => ({ collectEnhancementHistory: jest.fn(async () => undefined) }))
+jest.mock('../../market/query', () => ({ refreshMaspi: jest.fn(async () => undefined) }))
 
 import { pullRefresh } from '../pull'
 
@@ -9,6 +10,7 @@ const { refreshSchedules: roundMock } = jest.requireMock('../../schedule-sync/sc
 const { readTrackedOcidsSync: trackedMock } = jest.requireMock('../../schedule-sync/read-schedule') as Record<string, jest.Mock>
 const { syncScheduleWindow: windowMock } = jest.requireMock('../../schedule-window/sync') as Record<string, jest.Mock>
 const { collectEnhancementHistory: enhancementMock } = jest.requireMock('../../enhancement-history/collect') as Record<string, jest.Mock>
+const { refreshMaspi: maspiMock } = jest.requireMock('../../market/query') as Record<string, jest.Mock>
 
 const NOW = new Date('2026-10-30T05:00:00.000Z')
 
@@ -53,4 +55,13 @@ it('창이나 강화가 던져도 당김은 끝난다', async () => {
   enhancementMock.mockRejectedValue(new Error('network'))
 
   await expect(pullRefresh()).resolves.toBeUndefined()
+})
+
+// MASPI 는 받은 지 5분 안이면 홈에 들어서도 다시 받지 않는다. 회차나 창이 실패해도 MASPI 는 받는다.
+it('홈의 MASPI 도 다시 받는다. 회차가 던져도 받는다', async () => {
+  roundMock.mockRejectedValue(new Error('offline'))
+
+  await pullRefresh().catch(() => undefined)
+
+  expect(maspiMock).toHaveBeenCalledTimes(1)
 })
