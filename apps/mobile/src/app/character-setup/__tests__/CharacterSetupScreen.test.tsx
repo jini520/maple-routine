@@ -198,10 +198,7 @@ beforeEach(() => {
     if (rosterFailure !== undefined) throw rosterFailure
     onUpdate([후보(낟낟), 후보(달의아이)])
   })
-  mockedContentStore.mockReturnValue({
-    trackedOcids: [],
-    saveTrackedOcids: jest.fn(async () => {}),
-  } as unknown as ContentSchedulerStore)
+  mockedContentStore.mockReturnValue({ trackedOcids: [] } as unknown as ContentSchedulerStore)
   useCharacterSelectionStore.setState({
     selectedOcidByPage: { content: null, boss: null },
     representativeOcid: null,
