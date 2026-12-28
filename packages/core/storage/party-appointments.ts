@@ -13,6 +13,7 @@ import { randomUuid } from '../native/uuid'
 import { STORAGE_KEYS } from './keys'
 import { preferences } from './ports'
 import { whenRecordsReleased } from './record-hold'
+import { prefsOf, type SaveSession } from './save-session'
 import { enqueueChangedPreferenceRecords } from './server-sync-queue'
 import type {
   PartyAppointment,
@@ -223,10 +224,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * 약속 목록. 옛 설치본의 `시각 + 난수` id 는 uuid 로 바꿔 한 번 다시 저장한다.
  *
  * 예약해 둔 알림은 약속 id 로 만든 id 라, 다음 재조정이 옛 알림을 취소하고 새 id 로 다시 예약한다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장이 모아 둔 값을 먼저 읽음
  */
-export async function getPartyAppointments(): Promise<PartyAppointment[]> {
+export async function getPartyAppointments(session?: SaveSession): Promise<PartyAppointment[]> {
   await whenRecordsReleased()
-  const raw = await preferences.get(STORAGE_KEYS.partyAppointments)
+  const raw = await prefsOf(session).get(STORAGE_KEYS.partyAppointments)
   if (raw === null) return []
   let appointments: PartyAppointment[]
   try {
@@ -239,7 +242,7 @@ export async function getPartyAppointments(): Promise<PartyAppointment[]> {
   }
   if (appointments.every((one) => UUID.test(one.id))) return appointments
   const upgraded = appointments.map((one) => (UUID.test(one.id) ? one : { ...one, id: randomUuid() }))
-  await setPartyAppointments(upgraded)
+  await setPartyAppointments(upgraded, session)
   return upgraded
 }
 
@@ -254,8 +257,8 @@ export function recordsById(stored: readonly unknown[]): Map<string, unknown> {
 }
 
 /** 저장된 그대로의 목록. 없거나 깨졌으면 빈 목록이다. */
-async function readStored(): Promise<unknown[]> {
-  const raw = await preferences.get(STORAGE_KEYS.partyAppointments)
+async function readStored(session?: SaveSession): Promise<unknown[]> {
+  const raw = await prefsOf(session).get(STORAGE_KEYS.partyAppointments)
   if (raw === null) return []
   try {
     const parsed: unknown = JSON.parse(raw)
@@ -270,13 +273,17 @@ export async function partyAppointmentSyncRecordIds(): Promise<string[]> {
   return [...recordsById(await readStored()).keys()]
 }
 
-/** 더하거나 고치거나 지운 약속을 대기 표에 넣는다. */
-export async function setPartyAppointments(appointments: readonly PartyAppointment[]): Promise<void> {
+/**
+ * 더하거나 고치거나 지운 약속을 대기 표에 넣는다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 서버가 받은 뒤에 Preferences 에 적힘
+ */
+export async function setPartyAppointments(appointments: readonly PartyAppointment[], session?: SaveSession): Promise<void> {
   await whenRecordsReleased()
-  const before = await readStored()
+  const before = await readStored(session)
   const stored = appointments.map(storedPartyAppointmentOf)
-  await preferences.set(STORAGE_KEYS.partyAppointments, JSON.stringify(stored))
-  await enqueueChangedPreferenceRecords('partyAppointments', recordsById(before), recordsById(stored))
+  await prefsOf(session).set(STORAGE_KEYS.partyAppointments, JSON.stringify(stored))
+  await enqueueChangedPreferenceRecords('partyAppointments', recordsById(before), recordsById(stored), session)
 }
 
 /**

@@ -20,13 +20,13 @@ import type { PartyBook } from './parties'
 
 export const partyAppointmentsOptions = queryOptions<PartyAppointment[]>({
   queryKey: queryKeys.partyAppointments(),
-  queryFn: getPartyAppointments,
+  queryFn: () => getPartyAppointments(),
   staleTime: Number.POSITIVE_INFINITY,
 })
 
 export const partiesOptions = queryOptions<Party[]>({
   queryKey: queryKeys.parties(),
-  queryFn: getParties,
+  queryFn: () => getParties(),
   staleTime: Number.POSITIVE_INFINITY,
 })
 

@@ -67,6 +67,15 @@ export class ManualSaveError extends Error {
   }
 }
 
+/**
+ * 다른 기기 때문에 거절되어 되돌린 저장인가. 문구는 실행기가 이미 알렸다. 화면은 자기 실패 문구를 띄우지 않고 시트 · 창을 닫는다.
+ *
+ * @example catch (error) { if (isSaveRejected(error)) close(); else showError('저장하지 못했습니다') }
+ */
+export function isSaveRejected(error: unknown): boolean {
+  return error instanceof ManualSaveError && error.kind === 'rejected'
+}
+
 /** 저장이 밖에 맡기는 일 전부. 테스트가 갈아 끼운다. */
 export interface ManualSaveDeps {
   identity(): Promise<Record<string, string> | null>
@@ -92,6 +101,17 @@ const DEFAULT_DEPS: ManualSaveDeps = {
   afterRecordsChanged: (tables) => refreshAfterServerSync(tables),
   syncActivity: () => serverSyncActivity(),
   kickSync: () => void kickServerSync(),
+}
+
+let depsForTest: Partial<ManualSaveDeps> | null = null
+
+/**
+ * 기능의 저장 함수를 서버 없이 돌리는 테스트가 저장의 바깥을 갈아 끼우는 함수. `null` 을 주면 되돌린다.
+ *
+ * @example __setManualSaveDepsForTest({ identity: async () => ({ 'x-maple-id-hash': 'h' }), send: async () => answer })
+ */
+export function __setManualSaveDepsForTest(deps: Partial<ManualSaveDeps> | null): void {
+  depsForTest = deps
 }
 
 /** 서버에 보낼 기록 하나와 그 원본 */
@@ -122,7 +142,7 @@ function textsIn(value: unknown): string[] {
 export async function runManualSave<T>(
   route: SaveRoute,
   work: (session: SaveSession | undefined) => Promise<T>,
-  deps: ManualSaveDeps = DEFAULT_DEPS,
+  deps: ManualSaveDeps = depsForTest === null ? DEFAULT_DEPS : { ...DEFAULT_DEPS, ...depsForTest },
 ): Promise<T> {
   const headers = await deps.identity()
   if (headers === null) return work(undefined)

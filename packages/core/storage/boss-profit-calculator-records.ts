@@ -12,6 +12,7 @@ import { shareOfColumns, splitColumnsOf } from './boss-periods'
 import { STORAGE_KEYS } from './keys'
 import { preferences } from './ports'
 import { whenRecordsReleased } from './record-hold'
+import { prefsOf, type SaveSession } from './save-session'
 import { enqueueChangedPreferenceRecords } from './server-sync-queue'
 import type { CalculatorBoss } from '../lib/boss/boss-profit-calculator'
 
@@ -129,9 +130,12 @@ export function storedCalculatorBossOf(boss: CalculatorBoss): StoredCalculatorBo
   }
 }
 
-export async function getBossProfitCalculatorRecords(): Promise<BossProfitCalculatorRecord[]> {
+/**
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장이 모아 둔 값을 먼저 읽음
+ */
+export async function getBossProfitCalculatorRecords(session?: SaveSession): Promise<BossProfitCalculatorRecord[]> {
   await whenRecordsReleased()
-  const raw = await preferences.get(STORAGE_KEYS.bossProfitCalculatorRecords)
+  const raw = await prefsOf(session).get(STORAGE_KEYS.bossProfitCalculatorRecords)
   if (raw === null) return []
   try {
     const parsed: unknown = JSON.parse(raw)
@@ -156,8 +160,8 @@ function recordsOf(stored: readonly unknown[]): Map<string, unknown> {
 }
 
 /** 저장된 그대로의 목록. 없거나 깨졌으면 빈 목록이다. */
-async function readStored(): Promise<unknown[]> {
-  const raw = await preferences.get(STORAGE_KEYS.bossProfitCalculatorRecords)
+async function readStored(session?: SaveSession): Promise<unknown[]> {
+  const raw = await prefsOf(session).get(STORAGE_KEYS.bossProfitCalculatorRecords)
   if (raw === null) return []
   try {
     const parsed: unknown = JSON.parse(raw)
@@ -172,10 +176,14 @@ export async function bossProfitCalculatorSyncRecordIds(): Promise<string[]> {
   return [...recordsOf(await readStored()).keys()]
 }
 
-/** 더하거나 고치거나 지운 기록을 대기 표에 넣는다. */
-export async function setBossProfitCalculatorRecords(records: readonly BossProfitCalculatorRecord[]): Promise<void> {
+/**
+ * 더하거나 고치거나 지운 기록을 대기 표에 넣는다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 서버가 받은 뒤에 Preferences 에 적힘
+ */
+export async function setBossProfitCalculatorRecords(records: readonly BossProfitCalculatorRecord[], session?: SaveSession): Promise<void> {
   await whenRecordsReleased()
-  const before = await readStored()
+  const before = await readStored(session)
   const stored: StoredCalculatorRecord[] = records.map((record) => ({
     id: record.id,
     savedAt: record.savedAt,
@@ -184,8 +192,8 @@ export async function setBossProfitCalculatorRecords(records: readonly BossProfi
       bosses: character.bosses.map(storedCalculatorBossOf),
     })),
   }))
-  await preferences.set(STORAGE_KEYS.bossProfitCalculatorRecords, JSON.stringify(stored))
-  await enqueueChangedPreferenceRecords('bossProfitCalculatorRecords', recordsOf(before), recordsOf(stored))
+  await prefsOf(session).set(STORAGE_KEYS.bossProfitCalculatorRecords, JSON.stringify(stored))
+  await enqueueChangedPreferenceRecords('bossProfitCalculatorRecords', recordsOf(before), recordsOf(stored), session)
 }
 
 /**

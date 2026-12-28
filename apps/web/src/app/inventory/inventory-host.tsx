@@ -5,6 +5,7 @@ import { loadFragmentStorage, loadHuntCoreStorage, loadTrackedCharacters } from 
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { addToInventory, editInventoryRemaining, removeInventoryRemaining, skipDrop } from '@maple-routine/core/features/inventory/actions'
+import { SAVE_ROUTES } from '@maple-routine/core/features/manual-save/routes'
 import { useInventoryOwners } from '@maple-routine/core/features/inventory/add-form'
 import { cellsOfInventoryTab, inventoryCellKeyOf, type InventoryCell, type InventoryTab } from '@maple-routine/core/features/inventory/cells'
 import { INVENTORY_FAILURES } from '@maple-routine/core/features/inventory/copy'
@@ -268,7 +269,7 @@ function OpenInventory({
         <DropPriceEntryModal drop={opened.cell.drop} characterName={data?.faces[opened.cell.faceOcid]?.name ?? ''} onClose={close} />
       ) : null}
       {opened?.kind === 'huntSale' ? <HuntSaleHost itemKey={opened.itemKey} owner={opened.owner} onClose={close} /> : null}
-      {opened?.kind === 'itemSale' ? <InventorySaleModal cell={opened.cell} owner={ownerOf(opened.cell)} onSave={saveIncomeRecord} onClose={close} /> : null}
+      {opened?.kind === 'itemSale' ? <InventorySaleModal cell={opened.cell} owner={ownerOf(opened.cell)} onSave={(draft) => saveIncomeRecord(draft, {}, SAVE_ROUTES.inventorySale)} onClose={close} /> : null}
       {opened?.kind === 'edit' ? (
         <InventoryEditModal
           cell={opened.cell}
@@ -320,8 +321,8 @@ function HuntSaleHost({ itemKey, owner, onClose }: { readonly itemKey: string; r
       dataStartDate={dataStartDate}
       loadFragmentStorage={loadFragmentStorage}
       loadHuntCoreStorage={loadHuntCoreStorage}
-      onSave={saveIncomeRecord}
-      onSaveMany={saveIncomeRecords}
+      onSave={(draft) => saveIncomeRecord(draft, {}, SAVE_ROUTES.inventoryHuntSale)}
+      onSaveMany={(drafts) => saveIncomeRecords(drafts, SAVE_ROUTES.inventoryHuntSale)}
       onClose={onClose}
     />
   )

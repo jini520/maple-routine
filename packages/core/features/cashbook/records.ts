@@ -106,6 +106,8 @@ import {
 import { loadAccountLabels } from './account-names'
 import { hexaMergePlan, isMergeableHexaSkill, isSameHexaCoreDay, type HexaMergePlan } from './hexa-merge'
 import { latestLevelRecordId, rememberAfterEdit, rememberAfterRemove, rememberAfterSave } from './remembered-levels'
+import { SAVE_ROUTES } from '../manual-save/routes'
+import { runManualSave, type SaveRoute } from '../manual-save/run'
 
 export type IncomeDraft = Omit<IncomeRecord, 'id' | 'recordedAt'>
 /** 시트가 만드는 지출. 메소마켓 수수료율은 시트가 정하지 않고 저장할 때 붙인다(`withMesoMarketFee`). */
@@ -175,9 +177,19 @@ function withMesoMarketFee(record: SpendRecord): SpendRecord {
 }
 
 
-export async function recordIncome(draft: IncomeDraft, now: Date, sheet: IncomeSheetState = {}): Promise<void> {
+/**
+ * 수입 한 건 넣기.
+ *
+ * @param route 이 저장의 서버 경로. 인벤토리의 판매 시트는 자기 경로를 줌
+ */
+export async function recordIncome(
+  draft: IncomeDraft,
+  now: Date,
+  sheet: IncomeSheetState = {},
+  route: SaveRoute = SAVE_ROUTES.cashbookIncome,
+): Promise<void> {
   const id = randomUuid()
-  await insertIncomeRecord({ ...draft, id, recordedAt: now.toISOString() })
+  await runManualSave(route, (session) => insertIncomeRecord({ ...draft, id, recordedAt: now.toISOString() }, session))
   countCoreSave()
   recordUsageAction('cashbook-add')
   // 저장이 성공한 뒤에만 기억한다.
@@ -190,10 +202,18 @@ export async function recordIncome(draft: IncomeDraft, now: Date, sheet: IncomeS
   }
 }
 
-/** 여러 건을 한 번에 적는다. 하나라도 못 적으면 아무것도 안 남는다. 사냥 전리품 판매가 아이템마다 한 줄씩 적는다. */
-export async function recordIncomes(drafts: readonly IncomeDraft[], now: Date): Promise<void> {
+/**
+ * 여러 건을 한 번에 적는다. 하나라도 못 적으면 아무것도 안 남는다. 사냥 전리품 판매가 아이템마다 한 줄씩 적는다.
+ *
+ * @param route 이 저장의 서버 경로. 인벤토리의 판매 시트는 자기 경로를 줌
+ */
+export async function recordIncomes(
+  drafts: readonly IncomeDraft[],
+  now: Date,
+  route: SaveRoute = SAVE_ROUTES.cashbookHuntSale,
+): Promise<void> {
   const records = drafts.map((draft) => ({ ...draft, id: randomUuid(), recordedAt: now.toISOString() }))
-  await insertIncomeRecords(records)
+  await runManualSave(route, (session) => insertIncomeRecords(records, session))
   countCoreSave()
   recordUsageAction('cashbook-add')
 }
@@ -281,8 +301,9 @@ function exchangeSaveOf(draft: SpendDraft, exchange: EntryExchange, id: string, 
 export async function editMesoMarketExchange(entry: ManualDayRecord, draft: SpendDraft): Promise<void> {
   if (draft.exchange === undefined) throw new Error('editMesoMarketExchange: 시트 입력이 없는 초안입니다')
   const saved = exchangeSaveOf(draft, draft.exchange, entry.record.id, entry.record.recordedAt)
-  if (saved.kind === 'spend') await updateSpendRecord(saved.record)
-  else await updateIncomeRecord(saved.record)
+  await runManualSave(SAVE_ROUTES.cashbookEdit, (session) =>
+    saved.kind === 'spend' ? updateSpendRecord(saved.record, session) : updateIncomeRecord(saved.record, undefined, session),
+  )
   if (saved.kind === entry.kind) return
   if (saved.kind === 'spend') bumpIncomeRecordsRevision()
   else bumpSpendRecordsRevision()
@@ -320,17 +341,21 @@ export async function recordSpend(draft: SpendDraft, now: Date, sheet: SpendShee
   const id = randomUuid()
   if (draft.exchange !== undefined) {
     const saved = exchangeSaveOf(draft, draft.exchange, id, now.toISOString())
-    if (saved.kind === 'spend') await insertSpendRecord(saved.record)
-    else await insertIncomeRecord(saved.record)
+    await runManualSave(SAVE_ROUTES.cashbookSpend, (session) =>
+      saved.kind === 'spend' ? insertSpendRecord(saved.record, session) : insertIncomeRecord(saved.record, session),
+    )
     countCoreSave()
     recordUsageAction('cashbook-add')
     return
   }
   const record = withMesoMarketFee({ ...draft, id, recordedAt: now.toISOString(), mesoMarketFeePercent: null })
   const merge = await hexaMergeOf(record, false)
-  if (merge === null) await insertSpendRecord(record)
-  else await mergeSpendRecords(merge.keep, merge.removeIds)
-  await quietly(() => rememberAfterSave(merge?.keep ?? record))
+  await runManualSave(SAVE_ROUTES.cashbookSpend, async (session) => {
+    if (merge === null) await insertSpendRecord(record, session)
+    else await mergeSpendRecords(merge.keep, merge.removeIds, session)
+    // 강화 레벨의 기억은 이 기록과 같은 요청으로 서버에 간다.
+    await quietly(() => rememberAfterSave(merge?.keep ?? record, session))
+  })
   // 다음 새 헥사 폼이 이 상태로 열린다. 수정 저장은 그 기록만 고치는 일이라 적지 않는다.
   const hexa = record.hexa
   if (hexa !== null) {
@@ -1595,9 +1620,11 @@ async function hexaMergeOf(record: SpendRecord, saved: boolean): Promise<HexaMer
 export async function editSpend(edited: SpendRecord): Promise<void> {
   const record = withMesoMarketFee(edited)
   const merge = await hexaMergeOf(record, true)
-  if (merge === null) await updateSpendRecord(record)
-  else await mergeSpendRecords(merge.keep, merge.removeIds)
-  await quietly(() => rememberAfterEdit(merge?.keep ?? record))
+  await runManualSave(SAVE_ROUTES.cashbookEdit, async (session) => {
+    if (merge === null) await updateSpendRecord(record, session)
+    else await mergeSpendRecords(merge.keep, merge.removeIds, session)
+    await quietly(() => rememberAfterEdit(merge?.keep ?? record, session))
+  })
   if (record.pointPer100mMeso !== null) {
     await setLastPointRate(record.pointPer100mMeso)
   }
@@ -1615,7 +1642,8 @@ async function sourcesFor(record: IncomeRecord): Promise<HexaSources | undefined
 }
 
 export async function editIncome(record: IncomeRecord): Promise<void> {
-  await updateIncomeRecord(record, await sourcesFor(record))
+  const sources = await sourcesFor(record)
+  await runManualSave(SAVE_ROUTES.cashbookEdit, (session) => updateIncomeRecord(record, sources, session))
 }
 
 /**
@@ -1652,7 +1680,12 @@ export async function removeRecord(entry: ManualDayRecord): Promise<void> {
     await quietly(async () => {
       latestId = await latestLevelRecordId(record)
     })
-    await deleteSpendRecord(record.id)
-    await quietly(() => rememberAfterRemove(record, latestId))
-  } else await deleteIncomeRecord(entry.record.id, await sourcesFor(entry.record))
+    await runManualSave(SAVE_ROUTES.cashbookRemove, async (session) => {
+      await deleteSpendRecord(record.id, session)
+      await quietly(() => rememberAfterRemove(record, latestId, session))
+    })
+  } else {
+    const sources = await sourcesFor(entry.record)
+    await runManualSave(SAVE_ROUTES.cashbookRemove, (session) => deleteIncomeRecord(entry.record.id, sources, session))
+  }
 }

@@ -14,6 +14,8 @@ import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { recordIncome } from '@maple-routine/core/features/cashbook/records'
+import { SAVE_ROUTES } from '@maple-routine/core/features/manual-save/routes'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { openInputCard } from '@maple-routine/core/features/input-card/store'
 import { INVENTORY_FAILURES } from '@maple-routine/core/features/inventory/copy'
 import { inventoryItemIconOf, inventoryItemNameOf } from '@maple-routine/core/features/inventory/item-look'
@@ -89,9 +91,14 @@ export function InventorySaleSheet(props: { cell: InventoryItemCell; owner: stri
   async function save(): Promise<void> {
     setSaving(true)
     try {
-      await recordIncome(form.draft, new Date())
+      await recordIncome(form.draft, new Date(), {}, SAVE_ROUTES.inventorySale)
       props.onClose()
-    } catch {
+    } catch (error) {
+      // 다른 기기 때문에 거절된 저장은 저장 실행기가 이미 알렸고, 다시 눌러도 같은 답이라 닫는다.
+      if (isSaveRejected(error)) {
+        props.onClose()
+        return
+      }
       useToastStore.getState().showError(INVENTORY_FAILURES.sale)
       setSaving(false)
     }

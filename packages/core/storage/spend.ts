@@ -26,6 +26,7 @@ import { writeCheckingFragments } from './fragment-ledger'
 import { deleteEmptyInventoryRows, inventoryRowForPurchase, linkedInventoryItemOf } from './inventory'
 import type { SqliteDbConnection } from './ports'
 import { notifyAfterBatch } from './record-revision-batch'
+import { inRecordTransaction, type SaveSession } from './save-session'
 import { getBossProfitDb } from './sqlite/db'
 import { inTransaction } from './sqlite/transaction'
 
@@ -218,12 +219,13 @@ async function withInventoryLink(db: SqliteDbConnection, record: SpendRecord, pr
 /**
  * 조각 장부나 인벤토리를 모자라게 하면 던진다(`FragmentShortageError` · `InventoryShortageError`). 넣기 · 고치기 · 지우기가 모두
  * 같다. 보관한 구매를 고치거나 지워 이미 판 것보다 적어지는 저장도 여기서 되돌아간다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
-export async function insertSpendRecord(record: SpendRecord): Promise<void> {
+export async function insertSpendRecord(record: SpendRecord, session?: SaveSession): Promise<void> {
   assertPointRate(record)
 
-  const db = await getBossProfitDb()
-  await inTransaction(db, () =>
+  await inRecordTransaction(session, (db) =>
     writeCheckingFragments(db, async () => {
       await insertEntry(db, spendEntryOf(await withInventoryLink(db, record, null)))
       await deleteEmptyInventoryRows(db)
@@ -235,12 +237,13 @@ export async function insertSpendRecord(record: SpendRecord): Promise<void> {
 /**
  * 갈아 끼우기. **지우고 다시 넣지 않는다**. 지우고 넣으면 `id` 와 저장 시각이 새것이 되어 같은 날 안의 차례가
  * 바뀐다. 넣을 때와 같은 검증을 탄다. 아니면 그 방어가 수정 쪽에서 반쪽이 된다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
-export async function updateSpendRecord(record: SpendRecord): Promise<void> {
+export async function updateSpendRecord(record: SpendRecord, session?: SaveSession): Promise<void> {
   assertPointRate(record)
 
-  const db = await getBossProfitDb()
-  await inTransaction(db, () =>
+  await inRecordTransaction(session, (db) =>
     writeCheckingFragments(db, async () => {
       const linked = await withInventoryLink(db, record, await linkedInventoryItemOf(db, record.id))
       await replaceEntry(db, spendEntryOf(linked), new Date())
@@ -256,12 +259,12 @@ export async function updateSpendRecord(record: SpendRecord): Promise<void> {
  *
  * @param keep 남길 기록. 표에 이미 있는 기록이다
  * @param removeIds 함께 지울 기록
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
-export async function mergeSpendRecords(keep: SpendRecord, removeIds: readonly string[]): Promise<void> {
+export async function mergeSpendRecords(keep: SpendRecord, removeIds: readonly string[], session?: SaveSession): Promise<void> {
   assertPointRate(keep)
 
-  const db = await getBossProfitDb()
-  await inTransaction(db, () =>
+  await inRecordTransaction(session, (db) =>
     writeCheckingFragments(db, async () => {
       for (const id of removeIds) await deleteEntry(db, id)
       const linked = await withInventoryLink(db, keep, await linkedInventoryItemOf(db, keep.id))
@@ -283,10 +286,13 @@ export async function moveSpendRecordsToOcid(fromOcid: string, toOcid: string): 
   if (moved) bumpSpendRecordsRevision()
 }
 
-/** 한 건만 지우는 삭제. 대리키라 같은 날 같은 것 두 건 중 하나만 골라 지울 수 있다. */
-export async function deleteSpendRecord(id: string): Promise<void> {
-  const db = await getBossProfitDb()
-  await inTransaction(db, () =>
+/**
+ * 한 건만 지우는 삭제. 대리키라 같은 날 같은 것 두 건 중 하나만 골라 지울 수 있다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
+ */
+export async function deleteSpendRecord(id: string, session?: SaveSession): Promise<void> {
+  await inRecordTransaction(session, (db) =>
     writeCheckingFragments(db, async () => {
       await deleteEntry(db, id)
       await deleteEmptyInventoryRows(db)
