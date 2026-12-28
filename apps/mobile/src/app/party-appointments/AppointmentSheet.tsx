@@ -241,10 +241,10 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
 
   /** 서버가 받은 뒤에 시트를 닫는다. 받지 않았으면 고친 값을 둔 채 열어 둔다. 다른 기기 때문에 거절된 저장은 다시 눌러도 같은 답이라 닫는다 */
   async function persist(values: AppointmentDraft): Promise<void> {
+    // 고친 값을 먼저 만든다. 만들다 던지면 버튼이 스피너인 채로 남는다.
+    const next = applyScheduleForm(book, openedForm(), values, { hidden, now: new Date(), newId: newAppointmentId })
     setSaving(true)
-    const outcome = await savePartySchedule(
-      applyScheduleForm(book, openedForm(), values, { hidden, now: new Date(), newId: newAppointmentId }),
-    )
+    const outcome = await savePartySchedule(next)
     setSaving(false)
     if (outcome !== 'failed') props.onClose()
   }
@@ -603,6 +603,7 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
         // 보스 추가는 선택 줄이 펼쳐지며 바닥이 자란다. 처음부터 넉넉히 열어 시트가 덜 출렁이게 한다.
         minHeightRatio={inBosses ? BOSS_STEP_MIN_HEIGHT_RATIO : undefined}
         onClose={props.onClose}
+        closeDisabled={saving || removing}
         header={shown.header}
         footer={shown.footer}
       >

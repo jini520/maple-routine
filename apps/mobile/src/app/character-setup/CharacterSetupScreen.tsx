@@ -65,7 +65,8 @@ export function CharacterSetupScreen(): React.JSX.Element {
       if (next === 'mvpGrade') navigation.navigate('MvpGradePick')
       if (next === 'dataStartDate') navigation.navigate('DataStartDate')
     } catch {
-      // 서버가 받지 않았다. 문구는 저장 쪽이 띄웠고, 고른 것을 둔 채 이 화면에 남는다.
+      // 서버가 받지 않았거나 받은 뒤의 읽기가 던졌다. 저장의 실패 문구는 저장 쪽이 띄웠고, 고른 것을 둔 채 이 화면에 남는다. 다시 누르면
+      // 같은 목록을 다시 저장한다.
     } finally {
       setPhase('idle')
     }

@@ -95,6 +95,7 @@ export function InventoryAddSheet(props: { onClose: () => void; catalog?: readon
       testId="inventory-add-sheet"
       label="아이템 넣기"
       onClose={props.onClose}
+      closeDisabled={saving}
       header={<Text className="text-base font-bold text-text">아이템 넣기</Text>}
       footer={<SaveRow editing={false} canSave={draft !== null && !saving} saving={saving} onSave={() => void save()} />}
     >

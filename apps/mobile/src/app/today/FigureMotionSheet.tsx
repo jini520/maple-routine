@@ -269,6 +269,7 @@ export function FigureMotionSheet(props: FigureMotionSheetProps): React.JSX.Elem
       testId="figure-motion-sheet"
       label="대표 캐릭터 동작"
       onClose={props.onClose}
+      closeDisabled={saving}
       resetScrollKey={tab}
       header={
         <View className="gap-3">

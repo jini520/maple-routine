@@ -58,6 +58,7 @@ export function EnhancementCorrectionSheet(props: {
       testId="enhancement-correction-sheet"
       label="강화 비용 보정"
       onClose={props.onClose}
+      closeDisabled={waiting !== null}
       header={
         <View className="flex-row items-center justify-between gap-2">
           <Text numberOfLines={1} className="shrink text-base font-bold text-text">

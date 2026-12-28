@@ -1315,6 +1315,8 @@ describe('BossDropSheet: 서버 답을 기다리는 저장', () => {
 
     expect(getByLabelText('추가 완료').props.accessibilityState).toMatchObject({ busy: true, disabled: true })
     expect(onClose).not.toHaveBeenCalled()
+    // 기다리는 동안에는 끌어 내려도 닫히지 않는다. 닫히면 늦게 끝난 저장의 닫기가 그사이 새로 연 시트를 닫는다.
+    expect(getByLabelText('드롭 아이템 기록').props.enablePanDownToClose).toBe(false)
 
     await save.release()
 
@@ -1333,5 +1335,6 @@ describe('BossDropSheet: 서버 답을 기다리는 저장', () => {
 
     expect(onClose).not.toHaveBeenCalled()
     expect(getByLabelText('추가 완료').props.accessibilityState).toMatchObject({ busy: false, disabled: false })
+    expect(getByLabelText('드롭 아이템 기록').props.enablePanDownToClose).toBe(true)
   })
 })

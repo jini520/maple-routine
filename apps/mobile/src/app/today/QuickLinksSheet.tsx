@@ -151,6 +151,7 @@ export function QuickLinksSheet(props: QuickLinksSheetProps): React.JSX.Element 
       testId="quick-links-sheet"
       label="빠른 이동 편집"
       onClose={props.onClose}
+      closeDisabled={saving}
       header={<Text className="text-base font-bold text-text">빠른 이동</Text>}
       footer={
         <View className="-mx-4 -mt-3 bg-bg pt-3" style={{ boxShadow: boxShadowOf(definition.shadowColor, TRAY_SHADOW) }}>

@@ -146,6 +146,7 @@ export function InventorySaleSheet(props: { cell: InventoryItemCell; owner: stri
       testId="inventory-sale-sheet"
       label={form.title}
       onClose={props.onClose}
+      closeDisabled={saving}
       header={
         <View className="flex-row items-center justify-between gap-2">
           <Text className="shrink text-base font-bold text-text">{form.title}</Text>

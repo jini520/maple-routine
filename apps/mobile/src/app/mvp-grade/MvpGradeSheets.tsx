@@ -66,6 +66,7 @@ function GradeSheet(props: {
       testId="mvp-grade-sheet"
       label={props.title}
       onClose={props.onClose}
+      closeDisabled={saving}
       header={
         <View className="min-h-[26px] flex-row items-center justify-between gap-2">
           <Text className="shrink text-base font-bold text-text">{props.title}</Text>

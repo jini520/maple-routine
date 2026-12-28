@@ -134,7 +134,8 @@ export function SettingsBarOrderScreen(): React.JSX.Element {
     } finally {
       setApplying(false)
     }
-    navigation.goBack()
+    // 기다리는 사이에 사용자가 이미 나갔으면 돌아가지 않는다. 한 번 더 돌아가면 그사이 옮겨 간 화면이 닫힌다.
+    if (navigation.isFocused()) navigation.goBack()
   }
 
   const isUnchanged = isSameBarOrder(draft, order)

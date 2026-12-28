@@ -39,6 +39,7 @@ export function InventoryEditSheet(props: { cell: InventoryItemCell; owner: stri
       testId="inventory-edit-sheet"
       label="아이템 수정"
       onClose={props.onClose}
+      closeDisabled={saving}
       header={<Text className="text-base font-bold text-text">아이템 수정</Text>}
       footer={<SaveRow editing canSave={form.canSave && !saving} saving={saving} onSave={() => void save()} />}
     >

@@ -110,6 +110,7 @@ export function ManualCompletionSheet(props: ManualCompletionSheetProps): React.
         testId="manual-completion-sheet"
         label={props.mode === 'edit' ? '완료 기록 수정' : '완료 기록'}
         onClose={props.onClose}
+        closeDisabled={waiting !== null}
         header={
           <View className="flex-row items-center justify-between gap-2">
             <Text className="shrink text-base font-bold text-text">

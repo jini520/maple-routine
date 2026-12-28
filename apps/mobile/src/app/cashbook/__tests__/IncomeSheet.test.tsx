@@ -961,6 +961,18 @@ describe('수정 모드', () => {
       expect(view.getByTestId('income-sheet-delete-busy')).toBeTruthy()
       expect(view.getByLabelText('수정').props.accessibilityState).toMatchObject({ busy: false, disabled: true })
     })
+
+    // 폼이 올린 저장 줄의 기다림이 시트까지 닿아야 한다. 그사이 닫히면 실패했을 때 친 값이 사라진다.
+    it('시트는 끌어 내려도 닫히지 않는다', async () => {
+      const view = await 그리기({ editing: 판매기록, onDelete: 끝나지않는 })
+      expect(view.getByLabelText('수입 기록').props.enablePanDownToClose).toBe(true)
+
+      await act(async () => {
+        fireEvent.press(view.getByTestId('income-sheet-delete'))
+      })
+
+      expect(view.getByLabelText('수입 기록').props.enablePanDownToClose).toBe(false)
+    })
   })
 })
 

@@ -444,6 +444,7 @@ export function BossDropSheet(props: BossDropSheetProps): React.JSX.Element {
     <>
       <BottomSheet
         onClose={props.onClose}
+        closeDisabled={waiting !== null}
         testId="boss-drop-sheet"
         label="드롭 아이템 기록"
         /*
