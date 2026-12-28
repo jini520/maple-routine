@@ -195,13 +195,18 @@ export async function withServerSyncPaused<T>(work: (db: SqliteDbConnection) => 
  * 트리거가 대기 표에 넣지 않는 동안 도는 일. 이미 트랜잭션을 연 쪽이 쓴다. 손으로 적는 저장이 자기 트랜잭션 안에서 기기 줄의 id 를
  * 서버 id 로 바꿀 때다.
  *
+ * 일이 던져도 멈춤 줄을 뺀다. 부르는 쪽이 그 오류를 삼키고 트랜잭션을 확정하면 멈춤 줄도 확정되어, 그 뒤의 기록이 대기 표에 들지
+ * 않는다.
+ *
  * @param db 부르는 쪽의 트랜잭션 안의 연결
  */
 export async function pausingServerSync<T>(db: SqliteDbConnection, work: () => Promise<T>): Promise<T> {
   await db.run(`INSERT INTO server_sync_pause (started_at) VALUES (?)`, [new Date().toISOString()])
-  const result = await work()
-  await db.run(`DELETE FROM server_sync_pause`)
-  return result
+  try {
+    return await work()
+  } finally {
+    await db.run(`DELETE FROM server_sync_pause`)
+  }
 }
 
 /**

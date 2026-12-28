@@ -1,5 +1,6 @@
 // 손으로 적는 저장의 서버 경로. 저장은 이 답으로 기기 DB 를 확정하거나 되돌린다. 답을 못 받은 것을 거절과 섞으면 서버가 받은 기록을
 // 기기가 되돌리고, 거절을 다시 보내면 같은 거절을 두 번 기다린다.
+import { admitServerCalls, holdServerCalls } from '../admission'
 import { sendManualSave } from '../manual-save'
 
 const fetchMock = jest.fn()
@@ -31,6 +32,33 @@ function hangs(waits: number[]) {
 
 afterEach(() => {
   jest.restoreAllMocks()
+  admitServerCalls()
+})
+
+// 저장은 기기의 트랜잭션을 연 채로 보낸다. 여기서 대기실을 기다리면 들일 때까지 스피너가 돌고 다른 기록 쓰기가 모두 멈춘다.
+it('대기실이 서버 호출을 멈춘 동안에도 기다리지 않고 보낸다', async () => {
+  holdServerCalls()
+  fetchMock.mockResolvedValueOnce(answer(200, { results: [{ id: 'item-1' }, { id: 'entry-1' }] }))
+
+  await expect(sendManualSave('/inventory/sale', {}, RECORDS)).resolves.toEqual({ outcome: 'saved', ids: ['item-1', 'entry-1'] })
+})
+
+// 웹의 fetch 는 머리만 받고 끝난다. 본문이 끊긴 채 멈추면 시간 제한 없이 스피너가 돈다.
+it('본문을 읽다 시간 제한에 걸린 답은 못 받은 답으로 보고 한 번 더 보낸다', async () => {
+  const setTimeoutSpy = jest.spyOn(global, 'setTimeout')
+  fetchMock.mockImplementationOnce(async (_url: string, init: RequestInit) => ({
+    ok: true,
+    status: 200,
+    json: () =>
+      new Promise((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+        ;(setTimeoutSpy.mock.calls.at(-1)?.[0] as () => void)()
+      }),
+  }))
+  fetchMock.mockResolvedValueOnce(answer(200, { results: [{ id: 'item-1' }, { id: 'entry-1' }] }))
+
+  await expect(sendManualSave('/inventory/sale', {}, RECORDS)).resolves.toEqual({ outcome: 'saved', ids: ['item-1', 'entry-1'] })
+  expect(fetchMock).toHaveBeenCalledTimes(2)
 })
 
 it('신원 헤더와 기록 배열을 그 저장의 경로로 보내고, 기록마다 서버에 남은 id 를 보낸 차례대로 돌려준다', async () => {

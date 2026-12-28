@@ -37,7 +37,9 @@ export async function migrateDropsToConfirmedDifficulty(
       record.difficulty !== row.difficulty,
   )
   if (!stale) return
-  await withSqliteFallback(settleClearedBossDrops(row, 'group', now.toISOString(), session), false)
+  const settling = settleClearedBossDrops(row, 'group', now.toISOString(), session)
+  // 손으로 적는 저장 안에서는 실패를 삼키지 않는다. 삼키면 옮기다 만 드롭이 그 저장의 다른 쓰기와 함께 확정된다.
+  await (session === undefined ? withSqliteFallback(settling, false) : settling)
 }
 
 /** 드롭 기록을 dropRowKey → RecordedDrop[] 로 묶는다. getBossDropRecords 는 수익 건 안에서 드롭 표의 차례로 늘어놓는다. */

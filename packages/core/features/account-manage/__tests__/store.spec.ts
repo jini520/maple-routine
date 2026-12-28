@@ -322,16 +322,45 @@ describe('삭제', () => {
     expect(server.unregisterSubAccountOnServer).toHaveBeenCalledTimes(1)
   })
 
-  it('추적 캐릭터가 하나도 남지 않으면 진입 단계를 다시 판정해 캐릭터 설정으로 보낸다', async () => {
+  /** 추적 캐릭터가 지울 부계정의 부캐 하나뿐이다. 추적 목록을 쓰면 그 뒤의 읽기가 쓴 값을 낸다. */
+  function givenOnlySubTracked(): void {
     selection.getTrackedCharacterOcids.mockResolvedValue(['o-sub'])
+    selection.setTrackedCharacterOcids.mockImplementation(async (next: string[]) => {
+      selection.getTrackedCharacterOcids.mockResolvedValue(next)
+    })
     owners.getCharacterAccountSightings.mockResolvedValue([
       { ocid: 'o-sub', name: '부캐', accountId: 'm-sub', firstSeenOn: '2026-11-01', lastSeenOn: '2026-11-11' },
     ])
+  }
+
+  it('추적 캐릭터가 하나도 남지 않으면 키까지 지운 뒤에 진입 단계를 다시 판정해 캐릭터 설정으로 보낸다', async () => {
+    givenOnlySubTracked()
 
     await useAccountManageStore.getState().removeAccount('k-sub')
 
     expect(selection.setTrackedCharacterOcids).toHaveBeenCalledWith([], mockSession)
-    expect(mockResolveFromStorage).toHaveBeenCalled()
+    expect(mockResolveFromStorage).toHaveBeenCalledTimes(1)
+    expect(apiKeyStore.removeApiKey.mock.invocationCallOrder[0]).toBeLessThan(mockResolveFromStorage.mock.invocationCallOrder[0]!)
+  })
+
+  // 단계를 먼저 바꾸면 묻는 창이 선 화면이 사라져, 다시 눌러 등록 해제부터 이을 수 없다.
+  it('추적 캐릭터가 하나도 남지 않아도 등록 해제가 실패하면 진입 단계를 바꾸지 않는다', async () => {
+    givenOnlySubTracked()
+    server.unregisterSubAccountOnServer.mockResolvedValueOnce({ outcome: 'no-response' })
+
+    await expect(useAccountManageStore.getState().removeAccount('k-sub')).resolves.toBe('failed')
+
+    expect(selection.setTrackedCharacterOcids).toHaveBeenCalledWith([], mockSession)
+    expect(mockResolveFromStorage).not.toHaveBeenCalled()
+  })
+
+  it('앞서 추적 캐릭터만 빼고 등록 해제에서 멈췄던 삭제를 다시 누르면, 해제와 키 삭제를 마친 뒤 진입 단계를 다시 판정한다', async () => {
+    selection.getTrackedCharacterOcids.mockResolvedValue([])
+
+    await expect(useAccountManageStore.getState().removeAccount('k-sub')).resolves.toBe('removed')
+
+    expect(selection.setTrackedCharacterOcids).not.toHaveBeenCalled()
+    expect(mockResolveFromStorage).toHaveBeenCalledTimes(1)
   })
 })
 

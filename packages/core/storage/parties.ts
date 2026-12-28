@@ -95,15 +95,14 @@ export async function partySyncRecordIds(): Promise<string[]> {
 }
 
 /** 월드 리프한 캐릭터가 가는 보스 판을 새 ocid 로 바꾸는 함수. 바꾼 것이 있으면 참이다. */
-export async function movePartiesToOcid(fromOcid: string, toOcid: string, session?: SaveSession): Promise<boolean> {
-  const parties = await getParties(session)
+export async function movePartiesToOcid(fromOcid: string, toOcid: string): Promise<boolean> {
+  const parties = await getParties()
   if (!parties.some((party) => party.bosses.some((boss) => boss.ocid === fromOcid))) return false
   await setParties(
     parties.map((party) => ({
       ...party,
       bosses: party.bosses.map((boss) => (boss.ocid === fromOcid ? { ...boss, ocid: toOcid } : boss)),
     })),
-    session,
   )
   return true
 }

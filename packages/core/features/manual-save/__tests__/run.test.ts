@@ -11,13 +11,17 @@ import { getAllBossDropRecords, replaceBossDropRecords, subscribeBossDropRecords
 import { upsertBossProfitRecord } from '../../../storage/boss-profit'
 import { addInventoryItem, getInventoryItems, InventoryShortageError, setInventoryRemaining } from '../../../storage/inventory'
 import { getMapleIdNames, setMapleIdNames } from '../../../storage/maple-id-names'
+import { getPartyAppointments, setPartyAppointments } from '../../../storage/party-appointments'
 import { __resetStoragePortsForTest, setSqlitePort } from '../../../storage/ports'
+import { batchRecordWrites } from '../../../storage/record-revision-batch'
 import { getQuickLinks, setQuickLinks } from '../../../storage/quick-links'
 import type { SaveSession } from '../../../storage/save-session'
 import { applyPulledPreferenceRecords } from '../../../storage/server-sync-pull-preferences'
+import { deleteServerSyncRecord, readServerSyncSource } from '../../../storage/server-sync-records'
 import { subscribeRecordsWritten, withServerSyncPaused } from '../../../storage/server-sync-queue'
 import { closeBossProfitDb, getBossProfitDb } from '../../../storage/sqlite/db'
 import { createRealSqlite, type RealSqlite } from '../../../storage/sqlite/__tests__/node-sqlite-port'
+import type { PartyAppointment } from '../../../types/party-appointment'
 import { isServerSyncWakeSilenced } from '../../server-sync/wake-guard'
 import { __setManualSaveDepsForTest, ManualSaveError, runManualSave, type ManualSaveDeps, type SaveRoute } from '../run'
 import { setManualSaveSync } from '../sync-slot'
@@ -454,6 +458,83 @@ describe('Preferences 기록의 저장', () => {
 
     expect(await getMapleIdNames()).toEqual({ 'maple-a': '본계정', 'maple-b': '부계정' })
   })
+
+  // 올리기가 저장이 쓰기 전의 값을 읽으면 그 값이 저장보다 나중에 서버에 닿고, 저장이 대기 줄을 지워 서버에 옛 값이 남는다.
+  it('저장이 도는 동안 올리기가 읽는 Preferences 기록은 저장이 쓴 뒤의 값이다', async () => {
+    await setMapleIdNames({ 'maple-a': '본계정' })
+    const answered = gate()
+    const reached = gate()
+    const { deps } = depsOf(async (one) => {
+      reached.release()
+      await answered.open
+      return accepts(one)
+    })
+
+    const saving = runManualSave(NAMES, (session) => setMapleIdNames({ 'maple-a': '부계정' }, session), deps)
+    await reached.open
+    const reading = readServerSyncSource('mapleIdNames', 'mapleIdNames:maple-a')
+    answered.release()
+    await saving
+
+    expect(JSON.stringify(await reading)).toContain('부계정')
+  })
+
+  const appointment = (id: string): PartyAppointment => ({
+    id,
+    bosses: [{ bossKey: 'limbo', difficulty: 'hard', ocid: 'ocid-1' }],
+    timeKst: '21:00',
+    durationMinutes: 30,
+    leadMinutes: 10,
+    schedule: { type: 'once', dateKey: '2026-10-07' },
+    exceptions: {},
+  })
+  const PARTY_SCHEDULE: SaveRoute = { path: '/party-appointments/save', tables: ['parties', 'partyAppointments'] }
+
+  // 저장은 목록을 통째로 모아 두고 답을 기다린다. 그 사이에 뺀 항목이 저장이 기다리기 전의 목록으로 되살아나면 안 된다.
+  it('저장이 답을 기다리는 동안 서버가 거절해 지우는 같은 키의 항목은 저장이 끝난 뒤에 지워져 되살아나지 않는다', async () => {
+    const [kept, refused, added] = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333']
+    await setPartyAppointments([appointment(kept!), appointment(refused!)])
+    const answered = gate()
+    const reached = gate()
+    const { deps } = depsOf(async (one) => {
+      reached.release()
+      await answered.open
+      return accepts(one)
+    })
+
+    const saving = runManualSave(
+      PARTY_SCHEDULE,
+      async (session) => setPartyAppointments([...(await getPartyAppointments(session)), appointment(added!)], session),
+      deps,
+    )
+    await reached.open
+    const deleting = deleteServerSyncRecord('partyAppointments', refused!)
+    answered.release()
+    await Promise.all([saving, deleting])
+
+    expect((await getPartyAppointments()).map((one) => one.id)).toEqual([kept, added])
+  })
+
+  // 값을 쓰기 전에 대기 줄이 확정되면, 그 사이에 앱이 꺼졌을 때 다음 올리기가 저장 전의 값을 서버로 보낸다.
+  it('기록 표와 함께 쓰는 저장의 Preferences 기록은 값을 쓴 뒤에 대기 표에 넣는다', async () => {
+    const fake = installFakePreferences()
+    const both: SaveRoute = { path: '/character/maple-id-name', tables: ['inventoryItems', 'mapleIdNames'] }
+    const { deps } = depsOf(accepts, { syncActivity: () => ({ busy: true, starts: 0 }) })
+    fake.set.mockRejectedValueOnce(new Error('쓰기 실패'))
+
+    await expect(
+      runManualSave(
+        both,
+        async (session) => {
+          await addInventoryItem({ ...ETHER, quantity: 3 }, NOW, session)
+          await setMapleIdNames({ 'maple-a': '본계정' }, session)
+        },
+        deps,
+      ),
+    ).rejects.toThrow('쓰기 실패')
+
+    expect(queued().map((one) => one.table)).toEqual(['inventoryItems'])
+  })
 })
 
 describe('서버를 거치지 않는 저장', () => {
@@ -564,6 +645,30 @@ describe('판 알림', () => {
     await saving
     heard.stop()
     expect(heard.silenced).toEqual([true])
+  })
+
+  // 알림은 겹친 반복이 다 끝날 때 한 번에 나간다. 깨우지 않고 내면 겹친 자동 기록의 대기 줄이 다음 동기화까지 올라가지 않는다.
+  it('자동 기록의 반복과 겹친 저장은 받은 저장이어도 동기화를 깨우며 알린다', async () => {
+    const heard = listen()
+    const reached = gate()
+    const answered = gate()
+    const { deps } = depsOf(async (sent) => {
+      reached.release()
+      await answered.open
+      return accepts(sent)
+    })
+    const recording = gate()
+
+    const automatic = batchRecordWrites(() => recording.open)
+    const saving = runManualSave(DROPS, saveDrops, deps)
+    await reached.open
+    recording.release()
+    await automatic
+    answered.release()
+    await saving
+    heard.stop()
+
+    expect(heard.silenced).toEqual([false])
   })
 
   // 저장이 트랜잭션을 열어 둔 사이에 화면이 확정되지 않은 줄을 읽었을 수 있다.

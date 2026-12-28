@@ -63,17 +63,12 @@ export async function setFigureMotions(motions: Readonly<Record<string, FigureMo
   await enqueueChangedPreferenceRecords('representativeCharacterMotions', recordsOf(before), recordsOf(stored), session)
 }
 
-/**
- * 월드 리프한 캐릭터의 값을 새 ocid 로 옮기는 함수. 새 ocid 몫이 있으면 리프 뒤에 고른 그 값을 둔다.
- *
- * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 서버가 받은 뒤에 Preferences 에 적힘
- */
-export async function moveFigureMotionToOcid(fromOcid: string, toOcid: string, session?: SaveSession): Promise<void> {
-  const prefs = prefsOf(session)
-  const current = await readObject(prefs)
+/** 월드 리프한 캐릭터의 값을 새 ocid 로 옮기는 함수. 새 ocid 몫이 있으면 리프 뒤에 고른 그 값을 둔다. */
+export async function moveFigureMotionToOcid(fromOcid: string, toOcid: string): Promise<void> {
+  const current = await readObject(preferences)
   if (current === null || !(fromOcid in current)) return
   const { [fromOcid]: moved, ...rest } = current
   const next = { [toOcid]: moved, ...rest }
-  await prefs.set(STORAGE_KEYS.figureMotions, JSON.stringify(next))
-  await enqueueChangedPreferenceRecords('representativeCharacterMotions', recordsOf(current), recordsOf(next), session)
+  await preferences.set(STORAGE_KEYS.figureMotions, JSON.stringify(next))
+  await enqueueChangedPreferenceRecords('representativeCharacterMotions', recordsOf(current), recordsOf(next))
 }

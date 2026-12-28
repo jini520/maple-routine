@@ -128,26 +128,20 @@ export async function setManualTrackedContent(
   )
 }
 
-/**
- * 월드 리프한 캐릭터의 목록을 새 ocid 로 옮기는 함수. 새 캐릭터에 목록이 있으면 리프 뒤에 고른 그 목록을 둔다.
- *
- * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 서버가 받은 뒤에 Preferences 에 적힘
- */
-export async function moveManualTrackedContentToOcid(fromOcid: string, toOcid: string, session?: SaveSession): Promise<void> {
+/** 월드 리프한 캐릭터의 목록을 새 ocid 로 옮기는 함수. 새 캐릭터에 목록이 있으면 리프 뒤에 고른 그 목록을 둔다. */
+export async function moveManualTrackedContentToOcid(fromOcid: string, toOcid: string): Promise<void> {
   await whenRecordsReleased()
-  const prefs = prefsOf(session)
-  const value = await prefs.get(manualTrackedContentKey(fromOcid))
+  const value = await preferences.get(manualTrackedContentKey(fromOcid))
   if (value === null) return
-  const target = await prefs.get(manualTrackedContentKey(toOcid))
+  const target = await preferences.get(manualTrackedContentKey(toOcid))
   if (target === null) {
-    await prefs.set(manualTrackedContentKey(toOcid), value)
+    await preferences.set(manualTrackedContentKey(toOcid), value)
   }
-  await prefs.remove(manualTrackedContentKey(fromOcid))
+  await preferences.remove(manualTrackedContentKey(fromOcid))
   const moved = parseStored(value)
   await enqueueChangedPreferenceRecords(
     'manualTrackedItems',
     new Map([...recordsOf(fromOcid, moved), ...recordsOf(toOcid, parseStored(target))]),
     new Map(recordsOf(toOcid, target === null ? moved : parseStored(target))),
-    session,
   )
 }

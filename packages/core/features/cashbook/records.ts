@@ -194,7 +194,7 @@ export async function recordIncome(
   recordUsageAction('cashbook-add')
   // 저장이 성공한 뒤에만 기억한다.
   const remembered = lastHuntOf(draft)
-  if (remembered !== null) await setLastHunt(remembered.ocid, remembered.hunt)
+  if (remembered !== null) await quietly(() => setLastHunt(remembered.ocid, remembered.hunt))
   const { typedMesoRate } = sheet
   const ocid = draft.ocid
   if (typedMesoRate !== undefined && ocid !== null) {
@@ -253,7 +253,8 @@ async function quietly(task: () => Promise<void>): Promise<void> {
   try {
     await task()
   } catch {
-    // 못 적은 기억은 다음 폼에서 사용자가 고친다. 저장을 실패로 돌리면 이미 적은 기록을 다시 저장해 기록이 둘이 된다.
+    // 못 적은 기억은 다음 폼에서 사용자가 고친다. 기억 때문에 저장을 실패로 돌리지 않는다. 서버가 받은 뒤의 기억이 던지면 사용자가 다시
+    // 눌러 기록이 둘이 된다.
   }
 }
 
@@ -369,9 +370,8 @@ export async function recordSpend(draft: SpendDraft, now: Date, sheet: SpendShee
   countCoreSave()
   recordUsageAction('cashbook-add')
   // 저장이 성공한 뒤에만 기억한다. 던진 입력의 시세를 다음 기본값으로 남기면 안 된다.
-  if (draft.pointPer100mMeso !== null) {
-    await setLastPointRate(draft.pointPer100mMeso)
-  }
+  const pointRate = draft.pointPer100mMeso
+  if (pointRate !== null) await quietly(() => setLastPointRate(pointRate))
 }
 
 /**

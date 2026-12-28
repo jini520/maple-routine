@@ -19,6 +19,7 @@ import { getTrackedCharacterOcids } from '../../storage/character-selection'
 import { getServerAccounts, setServerAccounts } from '../../storage/server-accounts'
 import { forgetServerSyncMapleIds } from '../../storage/server-sync-owners'
 import type { NexonApiKeyMethod, NexonAuthConfig, NexonLoginMethod } from '../../types'
+import { useAppEntryStore } from '../app-entry/store'
 import { currentCredentials } from '../auth/current-credential'
 import { formatAuthError } from '../auth/format'
 import { reusableNexonAccountId } from '../auth/reentry-account-id'
@@ -323,6 +324,10 @@ export const useAccountManageStore = create<AccountManageStore>()((set, get) => 
     // 해제한 부계정의 기록은 이 사람의 것이 아니다. 기록은 서버에 남고, 다시 등록하면 받기가 처음부터 받는다. 다음 받기가 그 메이플
     // ID 가 빠진 것을 보고 다시 비우므로 실패해도 키 삭제를 되돌리지 않는다.
     await forgetServerSyncMapleIds(mapleIdHashes).catch(() => undefined)
+
+    // 추적 캐릭터가 하나도 남지 않으면 앱을 쓸 수 없어 진입 단계를 다시 판정한다. 등록 해제와 키 삭제를 마친 뒤다. 앞서 추적
+    // 캐릭터만 빼고 해제에서 멈췄던 삭제를 다시 누른 경우도 여기서 판정한다.
+    if (((await getTrackedCharacterOcids()) ?? []).length === 0) await useAppEntryStore.getState().resolveFromStorage()
 
     void get().load()
     return 'removed'

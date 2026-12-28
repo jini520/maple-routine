@@ -45,7 +45,9 @@ export async function sendManualSave(
   records: readonly SyncPushRecord[],
 ): Promise<ManualSaveOutcome> {
   const init = { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ records }) }
-  const response = answeredOf(await jsonCall(path, init, FIRST_TIMEOUT_MS)) ?? answeredOf(await jsonCall(path, init, RETRY_TIMEOUT_MS))
+  // 대기실은 저장이 기기의 트랜잭션을 열기 전에 기다렸다. 여기서 또 기다리면 그 트랜잭션이 들일 때까지 열려 있다.
+  const response =
+    answeredOf(await jsonCall(path, init, FIRST_TIMEOUT_MS, true)) ?? answeredOf(await jsonCall(path, init, RETRY_TIMEOUT_MS, true))
   if (response === null) return { outcome: 'no-response' }
   if (response.status === 409) {
     const { code, recordId } = (response.body ?? {}) as { code?: unknown; recordId?: unknown }

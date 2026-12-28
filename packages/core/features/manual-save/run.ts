@@ -213,7 +213,8 @@ export async function runManualSave<T>(
 
   const result = await batchRecordWrites(
     () => saveRecords(route.tables.some(isRecordTable), work, settle),
-    (notifyAll) => (settled ? withoutWakingServerSync(notifyAll) : notifyAll()),
+    // 다른 반복이 함께 돌았으면 그 반복의 알림도 섞여 있다. 그 반복의 대기 줄이 올라가게 깨운다.
+    (notifyAll, overlapped) => (settled && !overlapped ? withoutWakingServerSync(notifyAll) : notifyAll()),
   )
   if (changed.size > 0) deps.afterRecordsChanged(changed)
   return result

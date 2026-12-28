@@ -12,6 +12,7 @@ import { accountSharedProgressKey, manualTrackedContentKey, representativeCharac
 import { getMapleIdNames } from './maple-id-names'
 import { preferences, type PreferencesPort, type SqliteDbConnection } from './ports'
 import { getQuickLinks } from './quick-links'
+import { writePreferenceRecords } from './save-session'
 import {
   isServerSyncQueued,
   partsOfPreferenceRecordId,
@@ -228,10 +229,13 @@ async function cashbookSourceOf(db: SqliteDbConnection, id: string): Promise<Ser
  * 기록 표는 같은 연결의 앞 트랜잭션이 끝난 뒤에 읽는다. 저장이 지우고 다시 넣는 도중의 값을 읽으면 살아 있는 기록의 지우기가
  * 서버로 간다. 트랜잭션의 일 안에서 부르면 자기 차례를 기다리며 멈춘다.
  *
+ * Preferences 기록은 Preferences 기록 쓰기의 줄에서 읽는다. 손으로 적는 저장은 서버가 받은 뒤에 값을 쓴다. 그 전의 값을 읽어 올리면
+ * 옛 값이 저장보다 나중에 서버에 닿는다. `writePreferenceRecords` 의 일 안에서 부르면 자기 차례를 기다리며 멈춘다.
+ *
  * @param table 대기 줄의 서버 표 이름
  */
 export async function readServerSyncSource(table: ServerSyncTable, recordId: string): Promise<ServerSyncSource | null> {
-  if (DEVICE_TABLES[table] === undefined) return preferenceSourceOf(table, recordId, preferences)
+  if (DEVICE_TABLES[table] === undefined) return writePreferenceRecords(() => preferenceSourceOf(table, recordId, preferences))
   const db = await getBossProfitDb()
   return outsideTransaction(db, () => recordSourceOf(db, table, recordId))
 }
@@ -339,12 +343,19 @@ async function replaceRecordId(db: SqliteDbConnection, table: ServerSyncTable, f
   await db.run('DELETE FROM server_sync_queue WHERE record_id = ?', [fromId])
 }
 
-/** Preferences 목록에서 그 id 의 항목을 뺀다. 저장 함수를 거치지 않아 대기 표에 넣지 않는다. */
-async function removeListItem(key: string, id: string): Promise<void> {
-  const list = parsed(await preferences.get(key))
-  if (!Array.isArray(list)) return
-  const next = list.filter((one) => !(isRecord(one) && one.id === id))
-  if (next.length !== list.length) await preferences.set(key, JSON.stringify(next))
+/**
+ * Preferences 목록에서 그 id 의 항목을 뺀다. 저장 함수를 거치지 않아 대기 표에 넣지 않는다.
+ *
+ * Preferences 기록 쓰기의 줄에 선다. 손으로 적는 저장이 답을 기다리는 사이에 빼면, 저장이 기다리기 전에 읽은 목록으로 덮어 뺀 항목이
+ * 되살아난다.
+ */
+function removeListItem(key: string, id: string): Promise<void> {
+  return writePreferenceRecords(async () => {
+    const list = parsed(await preferences.get(key))
+    if (!Array.isArray(list)) return
+    const next = list.filter((one) => !(isRecord(one) && one.id === id))
+    if (next.length !== list.length) await preferences.set(key, JSON.stringify(next))
+  })
 }
 
 /**

@@ -11,6 +11,7 @@
  *     부르는 쪽이 그 기록을 서버에 보내고 기다린다. 던지면 되돌린다
  *     서버 id 로 바꾸고 이 저장의 대기 줄을 지운다
  *   모아 둔 Preferences 값을 쓴다
+ *   대기 줄을 남길 Preferences 기록을 대기 표에 넣는다
  * ```
  *
  * @see docs/foundation/server-sync.md `손으로 적는 저장`
@@ -63,16 +64,28 @@ function tableOrder(ref: SavedRecordRef): number {
   return (SERVER_SYNC_TABLES as readonly string[]).indexOf(ref.table)
 }
 
-/** 대기 줄을 지우고, id 를 바꾸고, 남길 Preferences 기록을 대기 표에 넣는 쓰기. 트리거가 없는 Preferences 기록은 대기 줄이 없다 */
-async function settleQueue(db: SqliteDbConnection, settlement: SaveSettlement, noted: ReadonlyMap<string, ServerSyncTable>): Promise<void> {
+/** 대기 줄을 지우고 id 를 바꾸는 쓰기 */
+async function settleQueue(db: SqliteDbConnection, settlement: SaveSettlement): Promise<void> {
   const gone = settlement.keepQueued ? settlement.dropped : [...settlement.sent, ...settlement.dropped]
   await removeServerSyncRecords(
     db,
     gone.map((one) => one.recordId),
   )
   for (const one of settlement.replaced) await replaceSavedRecordId(db, one.table, one.fromId, one.toId)
-  const kept = settlement.keepQueued ? [...settlement.held, ...settlement.sent] : settlement.held
-  for (const one of kept) if (noted.has(one.recordId)) await enqueuePreferenceRecords(db, one.table, [one.recordId])
+}
+
+/**
+ * 남길 Preferences 기록을 대기 표에 넣는 쓰기. 트리거가 없는 Preferences 기록은 대기 줄이 없다.
+ *
+ * 모아 둔 값을 Preferences 에 쓴 뒤에 부른다. 먼저 넣으면 값을 쓰기 전에 앱이 꺼졌을 때 다음 올리기가 저장 전의 값을 서버로 보낸다.
+ */
+async function queueKeptPreferences(settlement: SaveSettlement, noted: ReadonlyMap<string, ServerSyncTable>): Promise<void> {
+  const kept = (settlement.keepQueued ? [...settlement.held, ...settlement.sent] : settlement.held).filter((one) => noted.has(one.recordId))
+  if (kept.length === 0) return
+  const db = await getBossProfitDb()
+  await inTransaction(db, async () => {
+    for (const one of kept) await enqueuePreferenceRecords(db, one.table, [one.recordId])
+  })
 }
 
 /**
@@ -119,17 +132,13 @@ export function saveRecords<T>(
         ),
         read: (table, recordId) => readSavedSource(db, staged.port, table, recordId),
       })
-      if (db !== null) await settleQueue(db, settlement, noted)
+      if (db !== null) await settleQueue(db, settlement)
       return result
     }
-    if (usesRecordTables) {
-      const result = await inTransaction(reader, () => run(reader))
-      await staged.write()
-      return result
-    }
-    const result = await run(null)
+    const result = usesRecordTables ? await inTransaction(reader, () => run(reader)) : await run(null)
     await staged.write()
-    await inTransaction(reader, () => settleQueue(reader, settlement!, noted))
+    if (!usesRecordTables) await inTransaction(reader, () => settleQueue(reader, settlement!))
+    await queueKeptPreferences(settlement!, noted)
     return result
   })
 }
