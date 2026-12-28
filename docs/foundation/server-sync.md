@@ -66,7 +66,7 @@
 | `lib/crypto/nexon-id-hash.ts` | 넥슨 식별자(메이플 ID · ocid)의 SHA-256 |
 | `storage/character-accounts.ts` | 넥슨 계정마다 본 메이플 ID. 신원은 기기 변환을 기다리지 않는 조회로 읽는다 |
 | `storage/server-accounts.ts` | 서버가 메인 계정에 마지막으로 돌려준 메이플 ID 목록과 등록한 부계정 키(Preferences `serverAccounts`) |
-| `storage/server-sync-queue.ts` | 보낼 기록을 담는 대기 표(SQLite `server_sync_queue`). Preferences 기록의 바뀐 항목 넣기(`enqueueChangedPreferenceRecords`) · 넣지 않는 동안(`withServerSyncPaused`) |
+| `storage/server-sync-queue.ts` | 보낼 기록을 담는 대기 표(SQLite `server_sync_queue`). Preferences 기록의 바뀐 항목 넣기(`enqueueChangedPreferenceRecords`) · 넣지 않는 동안(`withServerSyncPaused`) · 목록을 읽은 뒤로 바뀌지 않은 대기 줄 지우기(`removeUntouchedServerSync`) |
 | `storage/sqlite/server-sync-triggers.ts` | SQLite 기록 표의 트리거. 기록이 바뀌면 대기 표에 넣는다. 처음 동기화가 트리거와 같은 표 · 같은 조건의 줄을 모두 넣는다(`enqueueAllRecordRows`) |
 | `storage/server-sync-first.ts` | 처음 동기화가 기기의 기록을 모두 대기 표에 넣고 표시를 적는다. 받기를 끝냈는지 · 처음 동기화를 마쳤는지도 적는다(Preferences `firstServerSync`) |
 | `storage/server-sync-records.ts` | 대기 줄의 원본 읽기 · 서버 id 로 기기 줄 바꾸기 · 거절된 기록 지우기 · ocid 와 수익 건의 메이플 ID · 값이 적힌 설정 칸 |
@@ -281,7 +281,7 @@
 동기화가 계정을 알린 뒤 대기 표를 올린다(`push.ts`, [[ADR-099]] 결정 67). 신원이 없으면 아무것도 하지 않는다.
 
 1. 대기 줄을 [[ADR-099]] 결정 66 의 표 차례(`SERVER_SYNC_TABLES`)로, 같은 표 안에서는 넣은 차례로 늘어놓는다.
-2. 줄마다 원본의 지금 값을 읽어 서버 칸으로 바꾼다(`push-records.ts`). 원본이 없으면 지우기를 싣는다. 대기 표와 원본은 같은 연결의
+2. 줄마다 원본의 지금 값을 읽어 서버 칸으로 바꾼다(`push-records.ts`). 원본이 없으면 지우기를 싣는다. 기록 표의 원본은 같은 연결의
    앞 트랜잭션이 끝난 뒤에 읽는다([[ADR-099]] 결정 76). 저장이 지우고 다시 넣는 도중의 값을 읽으면 살아 있는 기록의 지우기가 나간다. 지우기가 없는 표(굳은 날 ·
    하위 페이지 차례)는 대기 줄만 지운다.
 3. 처음 올리기의 줄(`처음 동기화`) 가운데 굳은 날 · 강화 합계 · 기억한 레벨 · 보스 수익 건 · 가계부 기록을 올리는 줄은 처음 올리기 경로(`POST /v1/sync/import`,
@@ -312,7 +312,7 @@
 
 | 결과 | 대기 줄 · 기기 줄 |
 |---|---|
-| 받았다 | 대기 줄을 지운다. 보낸 뒤에 원본이 또 바뀌었으면 남긴다. 서버가 돌려준 id 가 다르면 기기 줄과 그 줄을 가리키는 줄, 대기 줄을 그 id 로 바꾼다 |
+| 받았다 | 대기 줄을 지운다. 보낸 뒤에 원본이 또 바뀌었으면 남긴다. 원본을 다시 읽은 뒤에 고친 기록도 남도록, 대기 줄의 넣은 시각이 목록을 읽을 때와 같을 때만 지운다(`removeUntouchedServerSync`, [[ADR-099]] 결정 76). 서버가 돌려준 id 가 다르면 기기 줄과 그 줄을 가리키는 줄, 대기 줄을 그 id 로 바꾼다 |
 | `duplicate_record` · `record_deleted` | 대기 줄과 기기 줄을 지우고 알린다 |
 | `maple_id_not_registered` · 코드 없는 거절 | 횟수를 센다. 다섯 번째면 대기 줄을 뺀다. 기기 줄은 둔다. 그 동기화에서는 다시 보내지 않는다 |
 | 응답이 안 왔다 · 요청 전체가 거절됐다(401 · 403 · 400 · 413 · 500 · 503 · 읽을 수 없는 본문) | 아무것도 세지 않고 그 동기화의 올리기를 멈춘다. 받기는 한다. 503 은 받기와 합친 동시 상한이 서버가 5초 기다리는 동안 비지 않았다는 답이고, 다음 회차에 다시 보낸다([[ADR-548]] 결정 9). 처음 올리기 경로의 503 은 거절이 아니라 기다린다 |
