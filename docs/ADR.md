@@ -284,4 +284,4 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-523](./adr/ADR-523_settings_data-start-date.md) | 🟢 | settings | 기록 시작일 |
 | [ADR-548+567+573+577](./adr/ADR-548+567+573+577_error-resilience_server-waiting-room.md) | 🟢 | error-resilience | 서버가 바쁠 때 앱과 웹을 막는 대기실 · 공지 알림으로 열면 공지부터 |
 | [ADR-575](./adr/ADR-575_server-sync_screen-sync.md) | 🟢 | server-sync | 화면 종류(기록을 적는 화면 · 보기만 하는 화면 · 기록과 상관없는 화면)에 따라 서버에서 받는 때 |
-| [ADR-579](./adr/ADR-579_server-sync_manual-save.md) | ⚪ | server-sync | 손으로 적는 저장은 서버가 받은 뒤에 끝난다 · 기능마다의 저장 경로 · 기다리는 동안의 스피너와 실패 토스트 |
+| [ADR-579](./adr/ADR-579_server-sync_manual-save.md) | 🟢 | server-sync | 손으로 적는 저장은 서버가 받은 뒤에 끝난다 · 기능마다의 저장 경로 · 기다리는 동안의 스피너와 실패 토스트 |

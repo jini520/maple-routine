@@ -28,7 +28,7 @@
 | `storage/mvp-grade-prefs.ts` | MVP 화면에서 꺼졌는지 표시하는 `mvpOnboardingPending` |
 | `storage/data-start-date.ts` | 기록 시작일 화면에서 꺼졌는지 표시하는 `dataStartOnboardingPending` |
 | `features/auth/saved-key.ts` | 로그인 화면에 채울 저장된 키(`loadSavedApiKey`) |
-| `features/tracking-mode/seed.ts` | 수동 모드일 때 체크리스트를 채우는 `seedManualTrackedContent` |
+| `features/tracking-mode/seed.ts` | 수동 모드일 때 채울 체크리스트를 넥슨에서 읽는 `readManualSeeds` 와 읽은 것을 저장 안에서 쓰는 `writeManualSeeds` |
 | `app/AppShell.tsx` | 부팅 때 진입 단계를 정하고, 앱이 열리면 탭 스토어를 미리 읽는다. 기록 시작일을 읽고 업데이트 뒤 묻는 모달의 자리를 둔다 |
 | `app/prehydrate.ts` · `features/prehydrate.ts` | 탭 스토어 셋을 차례대로 미리 읽는 `prehydrateTabStores` |
 
@@ -118,8 +118,9 @@ signIn → characterSetup → mvpGrade → dataStartDate → ready
 | 후보 · 계정 조회가 429 | 키 재입력 안내 모달이 뜬다([[ADR-024]]) |
 | 후보 · 계정 조회가 401 | 모달 없이 이 화면의 오류로 남고 `다시 시도` 를 준다([[ADR-024]]) |
 
-`계속하기` 를 누르면 고른 순서대로 추적 캐릭터를 저장하고, 그다음 대표 캐릭터를 쓴다. 이때 알림 권한도
-한 번 묻는다([[ADR-057]]).
+`계속하기` 를 누르면 고른 순서의 추적 캐릭터와 대표 캐릭터를, 수동 모드면 채운 체크리스트까지 한 요청으로 저장한다. 서버가
+받아야 다음 단계로 간다. 받지 않으면 `저장하지 못했습니다` 토스트가 뜨고 고른 것을 둔 채 이 화면에 남는다(`foundation/server-sync.md`
+의 `손으로 적는 저장`). 저장한 뒤 알림 권한도 한 번 묻는다([[ADR-057]]).
 
 ### 이전 기기 기록 먼저 올리기
 

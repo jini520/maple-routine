@@ -18,7 +18,7 @@ core 소스(`packages/core/`)
 | `storage/party-appointments.ts` | Preferences `partyAppointments` 읽기 · 쓰기. 서버 칸 이름 · 주차 값 · 난이도 줄 id 로 적고 아래 형식으로 읽는다. 깨진 항목만 버린다 |
 | `storage/parties.ts` | Preferences `parties` 읽기 · 쓰기 · 월드 리프의 ocid 옮기기 |
 | `storage/party-appointment-settings.ts` · `features/party-appointments/alarm-settings.ts` | `파티 스케줄 알림` 스위치 |
-| `features/party-appointments/query.ts` | 약속 목록 쿼리 `partyAppointments()` 와 숨길 메이플 ID · 캐릭터 쿼리 `hiddenMapleIds()`. 화면은 `usePartyAppointments` 로 숨은 보스를 뺀 목록(`appointments`)과 저장된 그대로의 목록(`stored`)을 읽고, 알림으로 들어온 화면은 `loadPartyAppointments` 로 숨은 보스를 뺀 목록을 먼저 읽는다. 파티 목록 쿼리는 `parties()` 다. 저장(`savePartyAppointments`, 파티까지 바꾸면 `savePartySchedule`)은 저장소에 먼저 쓰고 캐시를 덮은 뒤 알림 재조정을 부른다 |
+| `features/party-appointments/query.ts` | 약속 목록 쿼리 `partyAppointments()` 와 숨길 메이플 ID · 캐릭터 쿼리 `hiddenMapleIds()`. 화면은 `usePartyAppointments` 로 숨은 보스를 뺀 목록(`appointments`)과 저장된 그대로의 목록(`stored`)을 읽고, 알림으로 들어온 화면은 `loadPartyAppointments` 로 숨은 보스를 뺀 목록을 먼저 읽는다. 파티 목록 쿼리는 `parties()` 다. 저장(`savePartySchedule`)과 삭제(`removePartySchedule`)는 파티와 스케줄을 한 요청으로 서버에 보내고, 서버가 받은 뒤에 저장소에 남기고 캐시를 덮은 다음 알림 재조정을 부른다 |
 | `features/party-appointments/parties.ts` | 파티의 목록 차례 · 시간 정하기 · 수정 · 삭제 · 매주 반복과 서로 바꾸기 |
 | `features/party-appointments/save-form.ts` | 시트와 창의 저장(`applyScheduleForm`). 폼의 종류에 따라 파티와 스케줄을 함께 바꾼 목록을 낸다. 앱과 웹이 함께 쓴다 |
 | `features/party-appointments/hidden-bosses.ts` | 이 기기에 키가 없는 부계정 캐릭터의 보스 숨기기 · 고쳐 저장할 때 숨은 보스 되붙이기 |
@@ -166,6 +166,9 @@ core 소스(`packages/core/`)
 | 보스 추가 | `보스 추가` | 캐릭터 드롭다운 · 그 아랫줄 `모든 보스` 토글 · `파티` · `스케줄러` · `모든 보스` 타일, `n개 선택됨` 줄 · `n개 추가` |
 
 - 알림을 켤 때와 알림을 단 채 저장할 때 기기 권한과 `파티 스케줄 알림` 스위치를 확인한다.
+- `저장` 을 누르면 버튼에 스피너가 돌고, 서버가 받은 뒤에 시트가 닫힌다. 받지 않으면 `저장하지 못했습니다` 토스트가 뜨고 친 값을 둔 채
+  시트가 남는다. 삭제는 확인 창의 `삭제` 가 스피너를 그리고 `취소` 와 닫기가 잠긴다. 받지 않으면 `스케줄을 삭제하지 못했습니다` 가
+  뜨고 확인 창이 남는다. 시트가 열려 있어 토스트는 화면 위쪽에 선다(`foundation/server-sync.md` 의 `손으로 적는 저장`).
 - 입력 규칙은 아래 `## 입력 규칙` 이다.
 
 ## 웹
@@ -229,6 +232,8 @@ core 소스(`packages/core/`)
   정한다. 종료 휠은 앱처럼 시작 시부터 한 바퀴 서서 23 다음 00 으로 자정을 넘고, 시작과 같은 시에서는 시작과 같거나 이른 분을
   막는다. 알림 `직접` 은 `n시간 n분 전` 휠이다.
 - 삭제 확인은 400 창이고 문구 · 단추는 앱과 같다.
+- `저장` 과 확인 창의 `삭제` 는 앱처럼 서버가 받을 때까지 스피너를 그리고, 받은 뒤에 창이 닫힌다. 삭제 확인 창은 기다리는 동안
+  닫히지 않는다. 받지 않았을 때의 토스트 문구도 앱과 같다.
 
 ### 좁음 · 중간 폭
 
@@ -322,3 +327,5 @@ today 의 `다음 파티 스케줄` 위젯도 진행 중이거나 오늘 시작�
 | `partyScheduleView` | `list` · `board`(없으면 목록) | 남긴다 |
 
 웹은 같은 키를 이 브라우저의 저장소에 둔다([persistence](../persistence/README.md) 의 `## 웹`).
+
+`partyAppointments` 와 `parties` 는 서버가 저장을 받은 뒤에 쓴다(`foundation/server-sync.md` 의 `손으로 적는 저장`).

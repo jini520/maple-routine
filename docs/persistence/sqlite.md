@@ -208,6 +208,10 @@
 - `server_sync_pause` 에 줄이 있는 동안은 넣지 않는다(`withServerSyncPaused`). 받은 줄을 넣거나 올리기의 결과로 기기 줄을 고칠 때다.
   그 트랜잭션이 열려 있는 동안 들어온 기록 쓰기가 함께 빠지지 않게, 기록 표에 쓰는 저장 함수는 모두 `inTransaction` 으로 써서 그
   트랜잭션이 끝난 뒤에 돈다([[ADR-099]] 결정 76).
+- 사용자가 눌러서 하는 저장은 트랜잭션을 연 채 서버의 답을 기다린다([[ADR-579]] 결정 4). 저장소 함수는 저장이 넘긴 세션을 받으면
+  `inTransaction` 을 다시 열지 않고 그 트랜잭션 안에서 쓴다(`storage/save-session.ts` 의 `inRecordTransaction`). 트리거가 넣은 대기
+  줄은 서버가 받으면 같은 트랜잭션에서 지우고, 받지 않으면 쓴 줄과 함께 되돌린다. 이 저장의 줄은 넣은 시각(`created_at`)이 저장 전과
+  달라진 대기 줄로 가린다. 그동안 같은 연결의 다른 쓰기는 길어도 15초 기다린다.
 - 동기화의 받기가 넣은 줄의 ocid · 메이플 ID 칸(`ocid` · `previous_ocid` · `receiver_ocid` · `account_id`)은 이 기기의
   `character_accounts` 에 짝이 없으면 원문 대신 `#` 를 붙인 해시다(`storage/server-sync-pull.ts`, [[ADR-099]] 결정 12 · 67). 줄의
   주인인 메이플 ID 를 모르는 줄은 받기가 넣지 않아(결정 68), `#` 로 남는 것은 그 메이플 ID 에서 지운 캐릭터와 다른 캐릭터를 가리키는
