@@ -30,7 +30,7 @@
 | `navigation/PageVisitBoundary.tsx` | 탭 페이지를 떠나면 그 화면을 새로 마운트하는 감싸개 |
 | `navigation/layer-swipe.ts` | 가장자리 스와이프로 닫히기 시작한 층. `LayerStack` 이 적고, 바가 그 아래 층의 페이지를 그린다(`barPagesOf`) |
 | `navigation/push-screen-options.ts` | `PUSH_SCREEN_OPTIONS`(하위 페이지) · `LAYER_SCREEN_OPTIONS`(바 행의 층). 두 스택이 같은 전환과 제스처를 쓰게 하는 상수. 안드로이드의 층만 움직임 없이 바뀐다 |
-| `navigation/routes.ts` | `ROUTE_TABLE`, `INITIAL_TAB_ROUTE`, `LAYER_STACK_ID`. 라우트 이름 타입은 `navigation/route-names.ts` 에서 다시 내보낸다 |
+| `navigation/routes.ts` | `ROUTE_TABLE`, `INITIAL_TAB_ROUTE`, `LAYER_STACK_ID`. 줄마다 그 화면의 종류(`screenKind`. 기록을 적는 화면 `record` · 보기만 하는 화면 `view` · 기록과 상관없는 화면 `other` · 앱을 열기 전의 화면 `entry`)가 있고, `screenKindOfRoute` 가 화면 이름으로 찾는다. `AppNavigation` 이 서 있는 화면의 종류를 `features/screen-kind/kind.ts` 에 넣는다([[ADR-575]] 결정 1). 라우트 이름 타입은 `navigation/route-names.ts` 에서 다시 내보낸다 |
 | `navigation/page-from-layer-state.ts` | `LayerStack` 상태에서 지금 페이지를 읽는다 |
 | `navigation/tab-navigate.ts` | 페이지 이름을 두 단계로 중첩된 이동 인자로 바꾼다 |
 | `navigation/scroll-to-top.ts` | 라우트 이름별 맨 위 스크롤 함수 표 |
@@ -139,7 +139,8 @@ RootStack
 | 컨테이너 밖에서 이동(알림 탭) | `AppNavigation` 의 `navigationRef`. 목적지가 화면 목록에 생긴 뒤에 push 한다 |
 
 하위 페이지를 더할 때 고칠 곳은 `routes.ts` 의 `ROUTE_TABLE` 한 줄과 `RootNavigator.tsx` 의 `STACK_SCREENS` 한
-줄이다. `STACK_SCREENS` 가 `Record<StackRouteName, …>` 이어서 하나만 고치면 컴파일이 안 된다.
+줄이다. `STACK_SCREENS` 가 `Record<StackRouteName, …>` 이어서 하나만 고치면 컴파일이 안 된다. `ROUTE_TABLE` 의 줄은 화면의 종류
+(`screenKind`)를 꼭 적어야 한다. 종류에 따라 서버에서 받는 때가 달라서([[ADR-575]]), 빠뜨린 화면이 없게 필수 칸으로 두었다.
 
 ### 페이지를 떠나면
 
@@ -217,7 +218,9 @@ iOS 는 누르면 알약이 누른 칸으로 바로 가고, 하위가 있는 그
 ### 주소
 
 웹 페이지의 주소는 앱 경로 표(`navigation/routes.ts` 의 `ROUTE_TABLE`)의 `path` 와 같다. 같은 화면을 앱과 웹이 같은 이름으로 부르게
-하려는 것이다. 앱 경로 표에 없는 웹 주소는 비로그인 홈 `/` 와 넥슨 로그인에서 돌아오는 `/auth/nexon` 둘이다. 페이지는 정적 HTML 로 구워 내보낸다([[ADR-307]] 결정 2).
+하려는 것이다. 앱 경로 표에 없는 웹 주소는 비로그인 홈 `/` 와 넥슨 로그인에서 돌아오는 `/auth/nexon` 둘이다. 웹 페이지의 종류는
+주소 표 `apps/web/src/navigation/screen-kinds.ts` 의 `SCREEN_KINDS` 에 있고, 웹 셸(`web-shell.tsx`)이 지금 주소의 종류를 넣는다. 루트의
+`__tests__/web-routes.test.ts` 가 페이지마다 종류가 있고 앱 경로 표의 같은 주소와 같은지 본다([[ADR-575]] 결정 1). 페이지는 정적 HTML 로 구워 내보낸다([[ADR-307]] 결정 2).
 
 | 묶음 | 1차 칸이 가는 주소 | 2차 칸 |
 |---|---|---|

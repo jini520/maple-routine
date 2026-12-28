@@ -1,7 +1,7 @@
-# ADR-548+567+573 서버 대기실
+# ADR-548+567+573+577 서버 대기실
 
 > 🟢 유효
-> 관련 소스: `server/waiting-room.ts` · `server/admission.ts` · `server/sync.ts` · `server/write.ts` · `features/server-waiting-room/` · `features/notice/opening-notice.ts` · `features/usage-log/flush.ts` · `app/server-waiting-room/WaitingRoomLock.tsx` · `app/AppShell.tsx` · `navigation/AppNavigation.tsx` · 앱 `index.ts` · 웹 `components/organisms/WaitingRoomLock.tsx` · 웹 `app/web-shell.tsx` · 웹 `boot.ts` · 서버 `modules/waiting-room/` · 서버 `modules/sync/` · 서버 `common/slots.ts` · 서버 `common/loop-delay.ts` · 서버 `deploy/nginx/app-box-api.conf`
+> 관련 소스: `server/waiting-room.ts` · `server/admission.ts` · `server/sync.ts` · `server/write.ts` · `features/server-waiting-room/` · `features/screen-kind/` · `features/notice/opening-notice.ts` · `features/usage-log/flush.ts` · `app/server-waiting-room/WaitingRoomLock.tsx` · `app/AppShell.tsx` · `navigation/AppNavigation.tsx` · 앱 `index.ts` · 웹 `components/organisms/WaitingRoomLock.tsx` · 웹 `app/web-shell.tsx` · 웹 `boot.ts` · 서버 `modules/waiting-room/` · 서버 `modules/sync/` · 서버 `common/slots.ts` · 서버 `common/loop-delay.ts` · 서버 `deploy/nginx/app-box-api.conf`
 
 ## 배경
 
@@ -47,6 +47,14 @@
 - OS 가 백그라운드에서 띄운 실행은 묻지 않는다. 화면이 없어 기다릴 사람이 없고, 그 실행은 OS 가 정한 시간 안에 끝나야 한다.
 - 30분이 안 돼 돌아오면 묻지 않는다. 쓰던 사람을 앱을 바꿀 때마다 막지 않으려는 것이다.
 - 공지 알림을 눌러 열면 그때 묻지 않고 공지를 떠날 때 묻는다(결정 12).
+- 기록과 상관없는 화면(공지 · 시세 · 계산기 · 기기 설정. [[ADR-575]] 결정 1)을 보고 있으면 물을 때여도 묻지 않는다. 그 화면만 보고
+  나가는 방문까지 줄을 세우지 않으려는 것이다. 물을 때였다는 것을 기억해 두고(`returnToWaitingRoom`), 기록을 적는 화면이나 보기만 하는
+  화면으로 옮겨 갈 때 묻는다(`askDeferredWaitingRoom`. `features/screen-kind/rules.ts` 가 화면 종류가 바뀔 때 부른다). 대기열이 있으면
+  옮겨 간 화면 위에 대기실이 선다.
+- 웹은 기록과 상관없는 페이지로 바로 열어도 같다. 열 때 묻지 않고 다른 종류의 페이지에 처음 들어설 때 묻는다. 앱은 홈에서 켜지므로
+  켤 때 묻는다.
+- 그래서 대기실을 묻는 횟수는 사용 로그의 방문 수보다 적다. 들이는 속도(결정 6)를 다시 잴 때는 방문 수가 아니라 대기실을 물은 수로
+  잰다.
 
 ### 결정 3. 대기실은 쓰던 화면 위에 덮는다 (사용자 선택 2026-12-24)
 
@@ -111,6 +119,9 @@
 - 넥슨 Open API 로 바로 가는 요청은 멈추지 않는다. 우리 서버의 몰림과 상관이 없다. 우리 서버를 거치는 넥슨 요청(`/v1/nexon/request`)은
   멈춘다.
 - 차례가 오면 멈췄던 요청이 함께 나간다. 평소 앱을 켤 때 나가는 요청과 같은 양이다.
+- 기록과 상관없는 화면에서 묻기를 미룬 동안(결정 2)에는 요청을 멈추지 않는다. 그 화면의 데이터와 계산기 결과 저장, 복귀할 때의 게임
+  데이터 확인과 사용 로그 전송이 그대로 나간다. 요청 수가 많은 스케줄 회차와 기록 받기는 그 화면에서 돌지 않는다([[ADR-575]] 결정 4).
+  옮겨 가서 물을 때부터 첫 답을 받을 때까지 멈춘다.
 - 새로 더하는 호출이 기다림을 빠뜨리지 않게 `server/` 의 `fetch` 는 모두 `server/admission.ts` 를 거친다. 정책 테스트가 검사한다.
 
 ### 결정 6. 서버가 메모리에 대기열을 세운다
@@ -397,6 +408,9 @@
   대기실이 선다. 나가 있던 시간이 30분이 안 돼 물을 때가 아니면(결정 2) 묻지 않고 멈춰 둔 요청만 보낸다.
 - 공지만 보고 앱을 닫으면 그 실행에서는 동기화하지 않는다. 기기의 기록은 대기 표에 남아 다음에 앱을 열 때 올라간다.
 - 기다리던 중에 나가서 공지 알림을 눌렀으면 대기실을 걷고 공지를 보인다. 번호는 들고 있다가 공지를 떠날 때 그 번호로 묻는다(결정 7).
+- 공지 상세는 기록과 상관없는 화면이기도 하다(결정 2). 알림으로 열지 않은 공지 상세에서는 요청을 멈추지 않고 묻기만 미룬다. 알림으로
+  열었을 때 요청까지 멈추는 것은 앱을 켜는 순간에 화면과 상관없이 나가는 요청이 있기 때문이다. 두 규칙이 함께 걸리면 공지를 떠날 때 한
+  번 묻는다.
 - 공지 상세가 설 수 없으면 켤 때처럼 바로 묻는다(`AppShell` 의 `NoticeViewGuard`). 로그인 전 · 캐릭터 설정 전 · 점검 잠금 · 처음
   동기화 잠금 · 게임 데이터를 받는 잠금 · 기기 변환 실패, 그리고 로그인 뒤 받기 창과 기록을 불러오는 창이 떠 있을 때다. 그 화면과 창은
   우리 서버의 답이 있어야 넘어가서, 멈춰 두면 풀리지 않는다.
@@ -426,7 +440,8 @@
 | `server/__tests__/waiting-room.spec.ts` | 결정 8: 답을 들임 · 기다림 · 모름 셋으로 읽는지, 칸이 하나라도 빠진 기다림과 404 · 503 을 모름으로 읽는지 본다. 결정 6: 머리를 싣지 않고 번호를 주소에 싣는지 본다 |
 | `server/__tests__/admission-policy.test.ts` | 결정 5: `server/` 의 `fetch` 가 모두 `server/admission.ts` 를 거치고, 점검 확인 · 대기실 묻기 · 공지 한 건만 빠지는지 본다 |
 | `server/__tests__/admission.spec.ts` | 결정 5: 들이기 전의 호출이 기다렸다가 들이면 나가는지, 시간 제한이 들인 뒤에 시작하는지 본다 |
-| `features/server-waiting-room/__tests__/store.spec.ts` | 결정 2: 켤 때 · 30분 넘게 나갔다 올 때 · 백그라운드에서 띄운 실행이 처음 앞으로 나올 때 묻고, 30분 안에 돌아오면 묻지 않는지 본다. 결정 7 · 8: 처음 모름이면 열고, 기다리는 중 두 번 잇달아 모름이면 열고 한 번이면 두는지, 화면에 없으면 묻지 않고 돌아오면 가진 번호로 묻는지 본다. 결정 12: 공지로 열면 묻지 않은 채 서버 호출을 멈추고, 떠날 때 물을 때였으면 묻고 아니면 멈춘 호출만 보내는지, 기다리던 중이면 대기실을 걷고 떠날 때 가진 번호로 묻는지 본다 |
+| `features/server-waiting-room/__tests__/store.spec.ts` | 결정 2: 켤 때 · 30분 넘게 나갔다 올 때 · 백그라운드에서 띄운 실행이 처음 앞으로 나올 때 묻고, 30분 안에 돌아오면 묻지 않는지 본다. 기록과 상관없는 화면에서는 물을 때여도 묻지 않고 막지도 않다가 옮겨 갈 때 한 번 묻는지, 그 화면으로 바로 열면 열 때 묻지 않는지, 기다리던 중이면 가진 번호로 바로 묻는지 본다. 결정 7 · 8: 처음 모름이면 열고, 기다리는 중 두 번 잇달아 모름이면 열고 한 번이면 두는지, 화면에 없으면 묻지 않고 돌아오면 가진 번호로 묻는지 본다. 결정 12: 공지로 열면 묻지 않은 채 서버 호출을 멈추고, 떠날 때 물을 때였으면 묻고 아니면 멈춘 호출만 보내는지, 기다리던 중이면 대기실을 걷고 떠날 때 가진 번호로 묻는지 본다 |
+| `features/screen-kind/__tests__/rules.spec.ts` | 결정 2: 화면 종류가 기록과 상관없는 화면에서 다른 종류로 바뀔 때 미룬 묻기를 부르고, 회차보다 먼저 부르는지 본다 |
 | `features/notice/__tests__/opening-notice.spec.ts` | 결정 12: 켤 때의 알림을 두 곳이 읽어도 같은 공지를 받는지, 앞의 읽기가 빈 답이었으면 다시 읽는지 본다 |
 | `server/__tests__/notices.spec.ts` | 결정 12: 멈춘 동안 공지 한 건은 나가고 공지 목록은 기다리는지 본다 |
 | `features/usage-log/__tests__/flush.spec.ts` | 결정 12: 멈춘 동안 사건을 기기 표에서 꺼내지 않고, 들인 뒤에 꺼내 보내는지 본다 |
@@ -454,3 +469,6 @@
 - ADR-573 (2026-12-27): 결정 6 의 바쁜 것에 이벤트 루프 지연을 더하고, 서버가 10초마다 자기 상태를 로그에 적게 했다(#1819, 사용자 선택).
   배경에 2026-12-26 몰림에서 막힌 것이 DB 가 아니라 앱 서버의 CPU 였다는 것과, 결산이 빨랐다는 것이 그 근거가 못 된다는 것을 적었다.
   결정 10 에 그날 몰림을 재생해 정한 기준값 100ms 와, 들이는 속도 · 상한을 다시 재서 3 · 10 으로 둔 것을 더했다
+- ADR-577 (2026-12-28): 결정 2 에 기록과 상관없는 화면에서는 묻지 않고 다른 종류의 화면으로 옮겨 갈 때 묻는다는 것을 더했다([[ADR-575]] 결정 4, #1827).
+  결정 5 에 미룬 동안 요청을 멈추지 않는다는 것을, 결정 12 에 알림으로 열지 않은 공지 상세와의 차이를 더했다. 묻는 횟수가 방문 수보다
+  적어져, 들이는 속도는 대기실을 물은 수로 재게 했다

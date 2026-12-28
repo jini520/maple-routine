@@ -56,6 +56,9 @@
 | `features/server-sync/refresh.ts` | 기기 줄을 고친 표의 화면을 다시 읽게 한다. 동기화가 올린 판은 동기화를 다시 깨우지 않는다 |
 | `features/server-sync/rejection-notice.ts` | 두 거절의 알림 문구와 기록 이름 |
 | `features/server-sync/after-write.ts` | 기록을 쓰거나 스케줄 회차가 넥슨에서 받으면 동기화를 깨운다(`startServerSyncAfterWrites`). 잇달아 깨우면 모아서 한 번 깨운다. 웹은 기록을 쓴 알림을 모으지 않고 회차의 알림만 모은다 |
+| `features/server-sync/changed-poll.ts` | 기록을 적는 화면이 보이는 동안 서버에 바뀐 것이 있는지 묻고, 있다는 답에만 동기화를 깨우는 타이머(`startChangedPoll`). 스위치 `CHANGED_POLL_ENABLED` 가 꺼져 있어 셸이 켜지 않는다([[ADR-575]] 결정 2) |
+| `features/screen-kind/kind.ts` · `rules.ts` | 지금 보는 화면의 종류(`record` · `view` · `other` · `entry`)를 들고 바뀌면 알린다(`setScreenKind` · `currentScreenKind` · `subscribeScreenKind`). `startScreenKindRules` 가 기록과 상관없는 화면에서 미룬 대기실 묻기와 스케줄 회차를 다른 종류의 화면으로 옮겨 갈 때 한다([[ADR-575]] 결정 1 · 4) |
+| 앱 `navigation/routes.ts` · 웹 `navigation/screen-kinds.ts` | 화면마다의 종류. 앱은 경로 표의 `screenKind` 칸, 웹은 주소 표 `SCREEN_KINDS` 다. 앱은 `AppNavigation` 이, 웹은 `web-shell.tsx` 가 서 있는 화면의 종류를 넣는다 |
 | `features/server-sync/clear.ts` | 데이터 삭제. 서버에 올리는 묶음을 서버에서 먼저 지우고, 지운 뒤에만 기기에서 지운다(`clearRecordGroupsAndReload`) |
 | `features/server-sync/forget.ts` | 계정 삭제를 서버에 보내고, 로그아웃하기 전에 동기화를 한 번 돌리며, 로그아웃 · 계정 삭제 때 사용 로그 표를 비운다 |
 | `features/server-sync/owner-switch.ts` | 다른 사람으로 로그인. 앞 사람의 대기 줄을 가려 묻고, 앞 사람의 기록을 비운 뒤 로그인을 저장한다(`switchServerSyncOwner`) |
@@ -76,7 +79,7 @@
 | `storage/shared-progress-cache.ts` | 공유 진행 원장. 회차 · 받기 · `#` 바꾸기 · 주인 비우기가 원장을 읽고 고쳐 쓰는 일을 차례로 돌린다(`writeSharedProgressLedgers`) |
 | `storage/server-sync-cursors.ts` | 받기의 번호와 그 번호를 받을 때의 `purgedChangeSeq`(Preferences `serverSyncCursors`), 로그인 뒤 첫 받기의 표시(`serverSyncSignIn`) |
 | `storage/server-sync-unmatched.ts` | `#` 를 붙여 넣은 값 가운데 짝이 생긴 것을 원문으로 바꾼다(`replaceMatchedNexonIds`) |
-| `server/sync.ts` | 올리기 · 처음 올리기 · 받기 · 데이터 삭제 · 기록 요약의 서버 경로. 응답을 읽을 수 있는 응답 · 요청 전체의 거절 · 응답 없음으로 가르고, 처음 올리기의 503 은 차례 미룸(`busy`)으로 가른다 |
+| `server/sync.ts` | 올리기 · 처음 올리기 · 받기 · 데이터 삭제 · 기록 요약과, 바뀐 것이 있는지 묻는 서버 경로(`askSyncChanged`, `POST /v1/sync/changed`). 응답을 읽을 수 있는 응답 · 요청 전체의 거절 · 응답 없음으로 가르고, 처음 올리기의 503 은 차례 미룸(`busy`)으로 가른다 |
 | `server/write.ts` | 쓰기 호출. 결과를 `sent` · `no-response` · `rejected` 로 나눈다 |
 | `server/accounts.ts` | 메이플 ID 알리기 · 부계정 등록과 해제의 서버 경로 |
 | `server/error-codes.ts` | 서버가 거절할 때 주는 `code` 목록. 서버 `common/error-codes.ts` 와 같다 |
@@ -89,8 +92,9 @@
 
 | 사용자 동작 · 앱 일 | 보내는 것 |
 |---|---|
-| 앱을 켬 | 공지 알림으로 열었으면 공지를 떠날 때 한다([[ADR-548]] 결정 12). 메인 계정의 메이플 ID 를 알리고 지금 로그인의 부계정 키를 등록한 뒤, 대기 표를 올리고 받는다. 1.1.0 으로 올린 뒤 처음이면 처음 동기화를 하고, 마칠 때까지 앱을 잠근다(`처음 동기화`) |
-| 스케줄 회차가 넥슨에서 받음 | 동기화를 깨운다. 회차는 동기화를 기다리지 않고 받은 스케줄로 화면을 먼저 그린다. 배경 실행(`schedule-alert/background-refresh.ts`)의 회차와 하나도 받지 못한 회차는 깨우지 않는다 |
+| 앱을 켬 | 공지 알림으로 열었으면 공지를 떠날 때 한다([[ADR-548]] 결정 12). 웹은 기록과 상관없는 페이지(공지 · 시세 · 계산기 · 기기 설정)로 바로 열었으면 다른 종류의 페이지에 처음 들어설 때 한다([[ADR-575]] 결정 4). 메인 계정의 메이플 ID 를 알리고 지금 로그인의 부계정 키를 등록한 뒤, 대기 표를 올리고 받는다. 1.1.0 으로 올린 뒤 처음이면 처음 동기화를 하고, 마칠 때까지 앱을 잠근다(`처음 동기화`) |
+| 스케줄 회차가 넥슨에서 받음 | 동기화를 깨운다. 회차는 동기화를 기다리지 않고 받은 스케줄로 화면을 먼저 그린다. 배경 실행(`schedule-alert/background-refresh.ts`)의 회차와 하나도 받지 못한 회차는 깨우지 않는다. 기록과 상관없는 화면을 보는 동안에는 앱으로 돌아와도 회차가 돌지 않아 이 깨우기도 없고, 다른 종류의 화면으로 옮겨 갈 때 회차가 돈다([[ADR-575]] 결정 4) |
+| 기록을 적는 화면이 보임 | 10초마다 서버에 바뀐 것이 있는지 묻고(`POST /v1/sync/changed`), 있다는 답에만 동기화를 깨우는 타이머가 있다. 스위치(`CHANGED_POLL_ENABLED`)가 꺼져 있는 동안은 묻지 않는다([[ADR-575]] 결정 2) |
 | 기록을 씀 | 동기화를 깨워 대기 표를 올리고 받는다. 기록 판을 올리는 저장 함수는 판 알림으로, 그 밖의 저장 함수와 Preferences 기록은 `noteRecordsWritten` 으로 알린다. 반복 쓰기 안의 여러 쓰기는 한 번으로 모은다. 동기화가 화면을 다시 읽으려고 올린 판은 깨우지 않는다 |
 | 잇달아 깨움 | 앞 동기화가 도는 중이거나 시작한 지 10초가 안 됐으면, 깨움이 3초 동안 없을 때 한 번 돈다. 이어져도 15초면 돈다. 앱이 백그라운드로 가면 바로 돈다. 앱을 켤 때 · 로그아웃 · `다시 시도` 는 모으지 않는다. 웹은 기록을 쓴 알림도 모으지 않고 바로 돈다. 탭을 닫으면 모으던 기록이 올라가지 못하기 때문이다([[ADR-099]] 결정 67) |
 | 부계정 키 추가 · 변경 | 저장하기 전에 그 키의 메이플 ID 해시로 부계정을 등록한다 |
