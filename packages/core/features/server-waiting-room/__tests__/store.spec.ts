@@ -12,8 +12,10 @@ jest.mock('../../../server/waiting-room', () => ({
 
 import { admitServerCalls, whenAdmitted } from '../../../server/admission'
 import { fetchWaitingRoom, type WaitingRoomAnswer } from '../../../server/waiting-room'
+import { setScreenKind } from '../../screen-kind/kind'
 import { VISIT_GAP_MS } from '../../usage-log/tracker'
 import {
+  askDeferredWaitingRoom,
   endNoticeView,
   resetWaitingRoomForTest,
   returnToWaitingRoom,
@@ -44,6 +46,7 @@ beforeEach(() => {
   resetWaitingRoomForTest()
   admitServerCalls()
   focusManager.setFocused(undefined)
+  setScreenKind(null)
 })
 
 afterEach(() => {
@@ -90,6 +93,69 @@ describe('묻는 때', () => {
     await jest.advanceTimersByTimeAsync(0)
 
     expect([shortAway, 묻기.mock.calls.length]).toEqual([1, 2])
+  })
+
+  // 공지나 시세만 보고 나가는 방문까지 줄을 세우면, 기록을 쓰러 온 사람이 그만큼 더 기다린다.
+  it('기록과 상관없는 화면에서 30분 넘게 나갔다 돌아오면 묻지 않고 막지도 않다가, 다른 종류의 화면으로 옮겨 갈 때 한 번 묻는다', async () => {
+    묻기.mockResolvedValue(들임)
+    startWaitingRoom(true)
+    await jest.advanceTimersByTimeAsync(0)
+    setScreenKind('other')
+
+    returnToWaitingRoom(VISIT_GAP_MS)
+    await jest.advanceTimersByTimeAsync(0)
+    const onOther = [묻기.mock.calls.length, await admitted()]
+    setScreenKind('record')
+    askDeferredWaitingRoom()
+    askDeferredWaitingRoom()
+    await jest.advanceTimersByTimeAsync(0)
+
+    expect(onOther).toEqual([1, true])
+    expect(묻기).toHaveBeenCalledTimes(2)
+  })
+
+  it('기록과 상관없는 화면에서 30분이 안 돼 돌아왔으면, 다른 종류의 화면으로 옮겨 가도 묻지 않는다', async () => {
+    묻기.mockResolvedValue(들임)
+    startWaitingRoom(true)
+    await jest.advanceTimersByTimeAsync(0)
+    setScreenKind('other')
+
+    returnToWaitingRoom(VISIT_GAP_MS - 1)
+    setScreenKind('record')
+    askDeferredWaitingRoom()
+    await jest.advanceTimersByTimeAsync(0)
+
+    expect(묻기).toHaveBeenCalledTimes(1)
+  })
+
+  // 웹은 공지나 계산기 주소로 바로 열 수 있다.
+  it('기록과 상관없는 화면으로 바로 열면 열 때 묻지 않고 막지도 않다가, 다른 종류의 화면으로 옮겨 갈 때 묻는다', async () => {
+    묻기.mockResolvedValue(들임)
+    setScreenKind('other')
+
+    startWaitingRoom(true)
+    await jest.advanceTimersByTimeAsync(0)
+    const onOpen = [묻기.mock.calls.length, await admitted()]
+    setScreenKind('view')
+    askDeferredWaitingRoom()
+    await jest.advanceTimersByTimeAsync(0)
+
+    expect(onOpen).toEqual([0, true])
+    expect(묻기).toHaveBeenCalledTimes(1)
+  })
+
+  // 줄을 선 기기가 묻지 않으면 서버가 그 번호를 대기열에서 뺀다.
+  it('기다리던 중이면 기록과 상관없는 화면에서 돌아와도 가진 번호로 바로 묻는다', async () => {
+    묻기.mockResolvedValueOnce(기다림(5, 'n7')).mockResolvedValueOnce(들임)
+    startWaitingRoom(true)
+    await jest.advanceTimersByTimeAsync(0)
+    setScreenKind('other')
+
+    returnToWaitingRoom(1_000)
+    await jest.advanceTimersByTimeAsync(0)
+
+    expect(묻기).toHaveBeenLastCalledWith('n7')
+    expect(지금().waiting).toBe(false)
   })
 })
 

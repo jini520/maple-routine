@@ -30,10 +30,10 @@ core 소스(`packages/core/`)
 | `features/quick-links/config.ts` · `store.ts` · `storage/quick-links.ts` | 빠른 이동의 화면 목록 · 기본 구성 · 구성을 바꾸는 함수와 스토어, 저장(Preferences `quickLinks`). 앱만 쓴다 |
 | `lib/today/widget-grid-metrics.ts` | 앱 창 폭에서 열 폭 · 간격을 계산한다 |
 | `lib/today/widget-layout.ts` | 앱 배치 검증(`validateWidgetLayout`) · 줄 묶기(`groupWidgetRows`) · 숨김(`omitHiddenTiles`) |
-| `features/settlement/query.ts` | 결산 쿼리 `settlement()`. 줄을 세울지 정하는 `useSettlementBanner`, 회차가 함께 묻는 `refreshSettlement`. 앱 복귀마다 다시 받는다 |
+| `features/settlement/query.ts` | 결산 쿼리 `settlement()`. 줄을 세울지 정하는 `useSettlementBanner`, 회차가 함께 묻는 `refreshSettlement`. KST 0시 ~ 2시에는 앱 복귀마다, 그 밖에는 받은 지 5분이 지났을 때 다시 받는다 |
 | `features/settlement/store.ts` · `banner-text.ts` · `storage/settlement-banner.ts` | 닫은 결산의 시작 시각 스토어(`useSettlementDismissal`) · 안내 문구 · 닫은 결산의 시작 시각(Preferences `dismissedSettlement`) |
 | `server/settlement.ts` | `/v1/settlement` 조회 |
-| `features/manual-completion/query.ts` | 직접 완료를 연 보스 쿼리 `manualCompletion()`. 줄을 세울지 정하는 `useManualCompletionBanner`. 포커스 · 복귀마다 다시 받는다 |
+| `features/manual-completion/query.ts` | 직접 완료를 연 보스 쿼리 `manualCompletion()`. 줄을 세울지 정하는 `useManualCompletionBanner`. 포커스 · 복귀에 받은 지 5분이 지났으면 다시 받고, 당김은 5분 안이어도 받는다(`refreshManualCompletion`) |
 | `lib/character-look.ts` · `features/figure-motion/` · `storage/figure-motions.ts` | 대표 캐릭터 전신 그림의 프레임 주소, 캐릭터마다 고른 행동 · 표정과 그 저장([[ADR-147]] 결정 7 ~ 9). `features/figure-motion/steps.ts` 는 무엇을 언제 하는지와 받을 그림 목록이고, 앱과 웹이 함께 쓴다([[ADR-396]] 결정 2) |
 | `features/faq/` | 제목 옆 물음표와 안내 줄이 여는 FAQ 묶음(`useFaqSheet`). 문구는 서버의 게임 데이터 칸 `faqs` 다([[ADR-150]]) |
 
@@ -240,11 +240,11 @@ WidgetGrid            px-4 pt-2
 | 언제 | 무엇을 |
 |---|---|
 | 마운트 · 포커스 | 스케줄 회차(만료됐을 때만, [[ADR-142]] 결정 5) |
-| 앱 복귀 | 스케줄 회차(신선해도 한 번) · 결산 · 열어 둔 직접 완료 · 앱 공지(서버 쿼리라 신선해도 받는다) |
+| 앱 복귀 | 스케줄 회차(신선해도 한 번) · 결산(KST 0시 ~ 2시에는 복귀마다, 그 밖에는 받은 지 5분이 지났을 때) · 열어 둔 직접 완료 · 앱 공지 · MASPI(받은 지 5분이 지났을 때, [[ADR-575]] 결정 5) |
 | 0시 ~ 2시 1분마다 | 결산 중이라는 답이 없으면 결산(`startSettlementRecheck`) |
-| 포커스 | 열어 둔 직접 완료(`manualCompletion()`) · 앱 공지(`notices('app')`). 둘은 `staleTime` 이 0 이라 포커스마다 받는다 |
+| 포커스 | 열어 둔 직접 완료(`manualCompletion()`) · 앱 공지(`notices('app')`) · MASPI. 모두에게 같은 답이라 받은 지 5분이 지났을 때만 받는다 |
 | 기록이 바뀔 때 | 이번 주 가계부 줄(`ledgerDays`) · 이번 주 보스 수익(`bossProfitPeriod`) · 드롭 기록(`dropHistory`) · 직접 적은 완료(`manualCompleted`)는 표의 판이 오르면 무효화되어 다시 읽는다([[ADR-142]] 결정 6) |
-| 당김 | `pullRefresh`(0시 ~ 2시면 결산 답 → 스케줄 회차 → 13일 창 → 오늘 강화) · 앱 공지(`refreshNoticeKinds(['app'])`). 쓴 기록은 판을 올려 위젯이 스스로 바뀐다. 대표의 EXP · 레벨은 회차가 캐시에 넣는 그 자리에서 바뀐다 |
+| 당김 | `pullRefresh`(0시 ~ 2시면 결산 답 → 스케줄 회차 → 13일 창 → 오늘 강화. 열어 둔 직접 완료와 MASPI 도 5분 안이어도 함께 받고, 그 답은 기다리지 않는다) · 앱 공지(`refreshNoticeKinds(['app'])`). 쓴 기록은 판을 올려 위젯이 스스로 바뀐다. 대표의 EXP · 레벨은 회차가 캐시에 넣는 그 자리에서 바뀐다 |
 | 파티 약속이 바뀔 때 | 이 기기의 저장(`savePartyAppointments`)은 쿼리 캐시를 덮는다. 동기화가 다른 기기에서 고친 약속을 받아 넣으면 `partyAppointments()` 를 무효화해 다시 읽는다(`features/server-sync/refresh.ts` 의 `refreshAfterServerSync`) |
 | 다음 KST 자정 | 공용 타이머(`features/query/reset-timer.ts`)가 넥슨 쿼리를 무효화하고 화면을 다시 렌더한다. 주가 바뀌면 이번 주 가계부 줄을 새 주 열쇠로 읽는다 |
 

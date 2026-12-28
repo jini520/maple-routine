@@ -3,7 +3,10 @@
  * 구독해 대기실을 띄운다.
  *
  * 묻는 때는 사용 로그가 방문을 세는 때와 같다. 켤 때와 30분 넘게 나갔다 돌아올 때다. 답을 모르면 연다. 건너뛸 수 없는 화면이라
- * 서버가 내려간 동안 갇히면 안 되고, 오프라인에서도 앱을 쓸 수 있어야 하기 때문이다.
+ * 서버가 내려간 동안 갇히면 안 되기 때문이다.
+ *
+ * 기록과 상관없는 화면(공지 · 시세 · 계산기 · 기기 설정)에서는 묻지 않는다. 그 화면만 보고 나가는 방문까지 줄을 세우지 않으려는
+ * 것이다. 그 화면에서 열었거나 돌아온 것은 기억해 두고, 다른 종류의 화면으로 옮겨 갈 때 묻는다(`askDeferredWaitingRoom`).
  *
  * 공지 알림을 눌러 열었으면 묻지 않는다. 서버 호출을 멈춘 채 공지를 보이고, 공지를 떠날 때 묻는다.
  */
@@ -12,6 +15,7 @@ import { create } from 'zustand'
 
 import { admitServerCalls, holdServerCalls } from '../../server/admission'
 import { fetchWaitingRoom } from '../../server/waiting-room'
+import { currentScreenKind } from '../screen-kind/kind'
 import { VISIT_GAP_MS } from '../usage-log/tracker'
 
 /** 기다리는 중에 이만큼 잇달아 모르면 연다. 망이 잠깐 끊긴 것만으로는 열지 않는다 */
@@ -44,6 +48,8 @@ let askOnFirstReturn = false
 let openedByNotice: (() => Promise<boolean>) | null = null
 /** 보던 공지를 떠날 때 차례를 묻는다. 거짓이면 멈춘 호출만 보낸다 */
 let askAfterNotice = false
+/** 기록과 상관없는 화면에서 열었거나 돌아와 미룬 묻기가 있다 */
+let askOffOtherScreen = false
 
 function viewingNotice(): boolean {
   return useNoticeViewStore.getState().viewing
@@ -124,11 +130,16 @@ async function askOnOpen(): Promise<void> {
  */
 export function startWaitingRoom(visible: boolean, readOpenedByNotice?: () => Promise<boolean>): void {
   openedByNotice = readOpenedByNotice ?? null
-  if (visible) {
-    void askOnOpen()
+  if (!visible) {
+    askOnFirstReturn = true
     return
   }
-  askOnFirstReturn = true
+  if (currentScreenKind() === 'other') {
+    askOnFirstReturn = true
+    askOffOtherScreen = true
+    return
+  }
+  void askOnOpen()
 }
 
 /**
@@ -178,12 +189,38 @@ export function returnToWaitingRoom(awayMs: number): void {
     void ask()
     return
   }
+  if (currentScreenKind() === 'other') {
+    if (askOnFirstReturn || awayMs >= VISIT_GAP_MS) askOffOtherScreen = true
+    return
+  }
   if (askOnFirstReturn) {
     askOnFirstReturn = false
     void askOnOpen()
     return
   }
   if (awayMs >= VISIT_GAP_MS) void ask()
+}
+
+/**
+ * 기록과 상관없는 화면에서 미룬 묻기가 있으면 묻는다. 다른 종류의 화면으로 옮겨 갈 때 부른다. 이미 묻는 중이거나 기다리는 중이면
+ * 그 묻기가 답을 정한다.
+ *
+ * @example subscribeScreenKind((kind) => kind !== 'other' && kind !== null && askDeferredWaitingRoom())
+ */
+export function askDeferredWaitingRoom(): void {
+  if (!askOffOtherScreen) return
+  askOffOtherScreen = false
+  if (viewingNotice()) {
+    askAfterNotice = true
+    return
+  }
+  if (asking || useWaitingRoomStore.getState().waiting) return
+  if (askOnFirstReturn) {
+    askOnFirstReturn = false
+    void askOnOpen()
+    return
+  }
+  void ask()
 }
 
 /** 테스트 전용. 상태를 첫 값으로 되돌린다. */
@@ -196,6 +233,7 @@ export function resetWaitingRoomForTest(): void {
   askOnFirstReturn = false
   openedByNotice = null
   askAfterNotice = false
+  askOffOtherScreen = false
   useWaitingRoomStore.setState(OPEN, true)
   useNoticeViewStore.setState({ viewing: false })
   admitServerCalls()

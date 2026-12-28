@@ -17,6 +17,7 @@ import { syncBackgroundRefreshRegistration } from '@maple-routine/core/features/
 import { dropEmptyMvpGradeRows } from '@maple-routine/core/features/mvp-grade/empty-rows'
 import { fillLegacyAccountIds } from '@maple-routine/core/features/auth/legacy-account-ids'
 import { startServerSyncAfterWrites } from '@maple-routine/core/features/server-sync/after-write'
+import { CHANGED_POLL_ENABLED, startChangedPoll } from '@maple-routine/core/features/server-sync/changed-poll'
 import { kickServerSync } from '@maple-routine/core/features/server-sync/kick'
 import {
   isFirstSyncLocked,
@@ -263,6 +264,12 @@ function ReadyShell(): React.JSX.Element {
   useEffect(() => {
     if (!isReady) return
     return startServerSyncAfterWrites()
+  }, [isReady])
+
+  // 기록을 적는 화면이 보이는 동안 다른 기기가 적은 기록이 있는지 묻는다. 잠금 화면이 서면 이 셸이 내려가 타이머도 멈춘다.
+  useEffect(() => {
+    if (!isReady || !CHANGED_POLL_ENABLED) return
+    return startChangedPoll()
   }, [isReady])
 
   // 계정 칸이 생기기 전의 행을 메인 넥슨 계정으로 채운다. 계정이 서는 `isReady` 뒤에 돈다. 실패하면 다음 호출이 다시 돈다.

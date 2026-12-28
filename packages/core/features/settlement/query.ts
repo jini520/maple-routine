@@ -1,9 +1,12 @@
 /**
  * 넥슨이 결산 중인가. today 와 수익 · 지출 층의 안내 줄이 이 쿼리를 본다.
  *
- * 복귀마다 받는다(`refetchOnWindowFocus: 'always'`). 새벽 결산 중 배경에 두었다가 돌아오면 다음 동기화 회차를 기다리지
- * 않고 줄이 걷힌다. 스케줄러를 부르는 회차 넷은 `refreshSettlement` 로 함께 묻는다. 겹친 호출은 쿼리가 하나로 접는다.
- * 0시 ~ 2시에는 결산 중이라는 답을 받을 때까지 포그라운드에서 1분마다 다시 묻는다(`startSettlementRecheck`).
+ * 0시 ~ 2시(KST)에는 복귀마다 받는다. 새벽 결산 중 배경에 두었다가 돌아오면 다음 동기화 회차를 기다리지 않고 줄이 걷힌다.
+ * 스케줄러를 부르는 회차 넷은 `refreshSettlement` 로 함께 묻는다. 겹친 호출은 쿼리가 하나로 접는다. 결산 중이라는 답을 받을 때까지
+ * 포그라운드에서 1분마다 다시 묻는다(`startSettlementRecheck`).
+ *
+ * 그 밖의 시간에는 받은 지 5분(`SHARED_DATA_STALE_MS`) 안이면 복귀에도 회차에도 다시 받지 않는다. 지금까지 잰 결산이 0시부터
+ * 2시까지였고, 모두에게 같은 답이라 회차마다 받을 필요가 없다.
  *
  * 닫은 기록은 기기 값이라 쿼리가 아니라 아래 스토어(`useSettlementDismissal`)가 든다. 서버가 말하는 결산과 사용자가 닫은
  * 결산은 다른 사실이다.
@@ -17,6 +20,7 @@ import { fetchSettlement } from '../../server/settlement'
 import { dismissSettlement, getDismissedSettlementAt } from '../../storage/settlement-banner'
 import type { Settlement } from '../../types/settlement'
 import { queryClient } from '../query/client'
+import { SHARED_DATA_STALE_MS } from '../query/freshness'
 import { queryKeys } from '../query/keys'
 
 /** 못 받은 것(`null`)과 결산 아님은 다른 사실이지만 화면이 하는 일은 같다. 둘 다 줄을 안 세운다. */
@@ -24,13 +28,19 @@ export const settlementOptions = queryOptions<Settlement | null>({
   queryKey: queryKeys.settlement(),
   queryFn: fetchSettlement,
   staleTime: Number.POSITIVE_INFINITY,
-  refetchOnWindowFocus: 'always',
+  // 만료가 없는 쿼리라 받을 때는 'always' 여야 받는다.
+  refetchOnWindowFocus: (query) =>
+    isSettlementReadHour(new Date()) || Date.now() - query.state.dataUpdatedAt >= SHARED_DATA_STALE_MS ? 'always' : false,
   meta: { source: 'server' },
 })
 
-/** 신선해도 다시 묻는다. 스케줄러를 부르는 회차가 부른다. 답이 늦어도 회차가 늦으면 안 되므로 기다리지 않는 것이 맞다. */
-export async function refreshSettlement(): Promise<void> {
-  await queryClient.fetchQuery({ ...settlementOptions, staleTime: 0 }).catch(() => undefined)
+/**
+ * 스케줄러를 부르는 회차가 부른다. 0시 ~ 2시에는 신선해도 다시 묻고, 그 밖에는 받은 지 5분 안이면 묻지 않는다. 답이 늦어도 회차가
+ * 늦으면 안 되므로 기다리지 않는 것이 맞다.
+ */
+export async function refreshSettlement(now: Date = new Date()): Promise<void> {
+  const staleTime = isSettlementReadHour(now) ? 0 : SHARED_DATA_STALE_MS
+  await queryClient.fetchQuery({ ...settlementOptions, staleTime }).catch(() => undefined)
 }
 
 /** 결산을 먼저 읽는 시각의 끝(KST). 지금까지 잰 결산이 0시부터 2시 정각까지였다. */
@@ -52,7 +62,7 @@ function isSettlementReadHour(now: Date): boolean {
  */
 export async function readSettlementBeforeRound(now: Date): Promise<void> {
   if (!isSettlementReadHour(now)) return
-  await refreshSettlement()
+  await refreshSettlement(now)
 }
 
 /**
