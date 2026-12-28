@@ -16,6 +16,7 @@ import { useSceneNow } from '../../clock'
 import type { DemoCharacter } from '../../demo'
 import { Pressable, View } from '../../native'
 import { FileTextIcon, Trash2Icon } from '../../parts/atoms/Icon'
+import { Spinner } from '../../parts/atoms/Spinner'
 import { Text } from '../../parts/atoms/Text'
 import { BackButton } from '../../parts/molecules/BackButton'
 import { EmptyState } from '../../parts/molecules/EmptyState'
@@ -29,6 +30,8 @@ export interface CalculatorRecordsScene {
   readonly records: readonly BossProfitCalculatorRecord[]
   /** 계산기에 열려 있는 기록 */
   readonly openedId: string | null
+  /** 삭제가 서버 답을 기다리는 기록. 그 줄의 휴지통 자리에 스피너가 서고 다른 줄의 휴지통도 눌리지 않는다 */
+  readonly removingId?: string | null
   /** 기록 줄의 이름을 찾는 추적 캐릭터 */
   readonly characters: readonly DemoCharacter[]
   /** 캐릭터들의 오늘 MVP 등급. 수수료 자동이 이 등급의 요율이다 */
@@ -44,6 +47,10 @@ function noop(): void {}
 export function CalcRecordRow(props: {
   record: BossProfitCalculatorRecord
   opened: boolean
+  /** 이 기록의 삭제가 서버 답을 기다리는 중 */
+  removing?: boolean
+  /** 어느 기록이든 삭제를 기다리는 중이라 휴지통이 눌리지 않는다 */
+  locked?: boolean
   characters: readonly DemoCharacter[]
   mvpGrade: MvpGradeKey
 }): React.JSX.Element {
@@ -79,8 +86,21 @@ export function CalcRecordRow(props: {
           </Text>
         </View>
       </Pressable>
-      <Pressable role="button" aria-label={`${title.date} ${title.time} 기록 지우기`} onPress={noop} className="h-11 w-11 items-center justify-center rounded-full">
-        <Trash2Icon className="h-[18px] w-[18px] text-text-muted" strokeWidth={2} aria-hidden />
+      <Pressable
+        role="button"
+        aria-label={`${title.date} ${title.time} 기록 지우기`}
+        aria-busy={props.removing === true}
+        disabled={props.locked === true}
+        onPress={noop}
+        className="h-11 w-11 items-center justify-center rounded-full"
+      >
+        {props.removing === true ? (
+          <View testID={`calculator-record-${record.id}-busy`}>
+            <Spinner size={16} />
+          </View>
+        ) : (
+          <Trash2Icon className="h-[18px] w-[18px] text-text-muted" strokeWidth={2} aria-hidden />
+        )}
       </Pressable>
     </View>
   )
@@ -116,7 +136,15 @@ export function BossProfitCalculatorRecordsScreen(props: { readonly scene: Calcu
           <>
             <Text className="px-1 pb-1.5 text-xs text-text-muted">금액은 지금 결정석 가격으로 다시 센 값입니다</Text>
             {scene.records.map((record) => (
-              <CalcRecordRow key={record.id} record={record} opened={record.id === scene.openedId} characters={scene.characters} mvpGrade={scene.mvpGrade} />
+              <CalcRecordRow
+                key={record.id}
+                record={record}
+                opened={record.id === scene.openedId}
+                removing={record.id === scene.removingId}
+                locked={scene.removingId != null}
+                characters={scene.characters}
+                mvpGrade={scene.mvpGrade}
+              />
             ))}
           </>
         )}

@@ -37,9 +37,16 @@ import { Stepper } from '../molecules/Stepper'
 import { FeeRow } from './FeeRow'
 import { Modal } from './Modal'
 
-type PartySizeModalProps = Parameters<typeof AppPartySizeModal>[0]
+/** 앱의 props 에 처음 장면을 고르는 값을 더한 것. 카드가 `적용` 의 저장을 기다리는 장면을 그릴 때 쓴다 */
+type PartySizeModalProps = Parameters<typeof AppPartySizeModal>[0] & {
+  /** `적용` 이 서버 답을 기다리는 채로 그릴지 */
+  readonly initialApplying?: boolean
+}
 
 export function PartySizeModal(props: PartySizeModalProps): React.JSX.Element {
+  /** `onApply` 가 돌려준 약속을 기다리는 중 */
+  const [applying, setApplying] = useState(props.initialApplying === true)
+  const close = applying ? () => undefined : props.onClose
   /** 고치는 중인 값. 적용을 누를 때까지 밖으로 안 나간다 */
   const [draft, setDraft] = useState({ partySize: props.partySize, shares: props.shares })
   /** % 칸의 글자. 비율과 따로 든다 */
@@ -85,8 +92,19 @@ export function PartySizeModal(props: PartySizeModalProps): React.JSX.Element {
     setShares({ ...draft.shares, crystalMyShare: parsed.myShare, crystalSharesTotal: parsed.sharesTotal })
   }
 
+  async function apply(): Promise<void> {
+    if (applying) return
+    setApplying(true)
+    try {
+      await props.onApply(splitFeeAuto ? { ...draft, shares: { ...draft.shares, splitFeePercent: effectiveFeePercent } } : draft)
+    } catch {
+      // 실패 문구는 호출부가 띄운다. 창은 고친 값을 든 채 남는다.
+    }
+    setApplying(false)
+  }
+
   return (
-    <Modal onClose={props.onClose} align="center" testId="party-size-modal">
+    <Modal onClose={close} align="center" testId="party-size-modal">
       <Modal.Panel maxWidth="max-w-xs">
         <View style={panelScope}>
           <View testID="party-size-panel" className="overflow-hidden rounded-[14px] bg-surface">
@@ -110,7 +128,8 @@ export function PartySizeModal(props: PartySizeModalProps): React.JSX.Element {
               <Pressable
                 testID="party-size-modal-close"
                 role="button"
-                onPress={props.onClose}
+                disabled={applying}
+                onPress={close}
                 aria-label="닫기"
                 className="-mt-2.5 h-11 w-11 items-center justify-center"
               >
@@ -209,9 +228,9 @@ export function PartySizeModal(props: PartySizeModalProps): React.JSX.Element {
               <Button
                 variant="primary"
                 testID="party-size-modal-apply"
-                onPress={() =>
-                  props.onApply(splitFeeAuto ? { ...draft, shares: { ...draft.shares, splitFeePercent: effectiveFeePercent } } : draft)
-                }
+                busy={applying}
+                disabled={applying}
+                onPress={() => void apply()}
                 className="mt-1 w-full items-center"
               >
                 적용

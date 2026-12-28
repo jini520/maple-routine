@@ -36,7 +36,7 @@ function answeredOf(response: JsonCallResult): Answered | null {
  * 한 저장의 기록을 보낸다.
  *
  * @param path `/cashbook/income` 처럼 `/v1` 뒤의 경로
- * @param records 서버가 차례대로 적는 기록. 1,000건 · 본문 256KB 까지
+ * @param records 서버가 차례대로 적는 기록. 3,000건 · 본문 1MB 까지
  * @example const outcome = await sendManualSave('/cashbook/income', headers, records)
  */
 export async function sendManualSave(

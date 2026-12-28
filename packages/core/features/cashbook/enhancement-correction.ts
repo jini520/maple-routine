@@ -10,10 +10,8 @@ import { saveEnhancementCorrection } from '../../storage/enhancement-totals'
 import { SAVE_ROUTES } from '../manual-save/routes'
 import { isSaveRejected, runManualSave } from '../manual-save/run'
 import { useToastStore } from '../toast/store'
+import { CASHBOOK_FAILURES } from './copy'
 import type { EnhancedItem } from './records'
-
-/** 저장이 실패했을 때의 토스트. 가계부 기록을 고치다 실패한 것과 같은 문구다 */
-const SAVE_FAILED = '기록을 고치지 못했습니다'
 
 /**
  * 보정 폼의 값. 보정한 칸을 다시 열면 보정한 금액(0 포함)으로 시작한다.
@@ -55,7 +53,7 @@ export async function saveEnhancedItemCorrection(item: EnhancedItem, correctedCo
       saveEnhancementCorrection(item.totalId, correctedCostMeso, new Date(), session),
     )
   } catch (error) {
-    if (!isSaveRejected(error)) useToastStore.getState().showError(SAVE_FAILED)
+    if (!isSaveRejected(error)) useToastStore.getState().showError(CASHBOOK_FAILURES.edit)
     throw error
   }
 }

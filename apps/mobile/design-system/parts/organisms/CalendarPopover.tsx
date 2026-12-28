@@ -108,7 +108,7 @@ export function CalendarPopover(props: CalendarPopoverProps): React.JSX.Element 
         <Text testID="calendar-popover-pending" className="shrink text-xs font-bold text-text" style={TABULAR_NUMS}>
           {formatDayLabel(pending)}
         </Text>
-        <Button variant="soft" size="sm" aria-label="확인" onPress={() => props.onConfirm(pending)}>
+        <Button variant="soft" size="sm" aria-label="확인" busy={props.busy === true} disabled={props.busy === true} onPress={() => props.onConfirm(pending)}>
           확인
         </Button>
       </View>

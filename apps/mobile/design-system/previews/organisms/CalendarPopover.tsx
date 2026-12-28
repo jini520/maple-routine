@@ -18,11 +18,11 @@ const ANCHOR = { left: 12, top: 12, width: 248, height: 24 }
 
 function noop(): void {}
 
-export const cards: Cards = {
-  CalendarPopover: {
-    height: 340,
-    width: cardWidth(SCENE.width),
-    render: () => (
+/** 달력이 뜬 장면 하나. `busy` 면 고른 날의 저장을 기다리는 장면이다 */
+function Scene(props: { label: string; busy?: boolean }): React.JSX.Element {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs text-text-muted">{props.label}</span>
       <div className="relative overflow-hidden rounded-[12px] bg-bg" style={SCENE}>
         <View className="items-center justify-center" style={{ position: 'absolute', ...ANCHOR }}>
           <DateSelect dateKey={SELECTED} label="적는 날" onPress={noop} />
@@ -33,10 +33,24 @@ export const cards: Cards = {
           max={MAX}
           monthKey={monthKeyOf(SELECTED)}
           anchor={ANCHOR}
+          busy={props.busy}
           onChangeMonth={noop}
           onConfirm={noop}
           onClose={noop}
         />
+      </div>
+    </div>
+  )
+}
+
+export const cards: Cards = {
+  CalendarPopover: {
+    height: 370,
+    width: cardWidth(SCENE.width * 2 + 24),
+    render: () => (
+      <div className="flex flex-row gap-6">
+        <Scene label="기본" />
+        <Scene label="busy · 고른 날의 저장을 기다림" busy />
       </div>
     ),
   },

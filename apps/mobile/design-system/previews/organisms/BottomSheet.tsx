@@ -17,7 +17,7 @@ function Label(props: { children: string }): React.JSX.Element {
 
 export const cards: Cards = {
   BottomSheet: {
-    height: 440,
+    height: 504,
     width: cardWidth(SCENE.width),
     render: () => (
       <div className="flex flex-col gap-6">
@@ -37,10 +37,11 @@ export const cards: Cards = {
           </div>
         </div>
         <div className="flex flex-col gap-1">
-          <Label>SheetActionButton · enabled · disabled</Label>
+          <Label>SheetActionButton · enabled · disabled · busy</Label>
           <div className="flex flex-col gap-3" style={{ width: BUTTON_WIDTH }}>
             <SheetActionButton label="저장" onPress={noop} />
             <SheetActionButton label="저장" onPress={noop} disabled />
+            <SheetActionButton label="저장" onPress={noop} busy />
           </div>
         </div>
       </div>

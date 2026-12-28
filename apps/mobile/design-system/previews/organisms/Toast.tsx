@@ -1,5 +1,6 @@
 import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
 import { formatScheduleSyncError } from '@maple-routine/core/features/schedule-sync/format'
+import { SAVE_FAILED } from '@maple-routine/core/features/manual-save/copy'
 import { TOAST_DURATIONS, type ToastItem } from '@maple-routine/core/features/toast/store'
 
 import { cardWidth, type Cards } from '../../card'
@@ -15,6 +16,8 @@ const ERROR: ToastItem = {
   duration: TOAST_DURATIONS.error,
   action: { label: '다시 시도', onClick: noop },
 }
+/** 시트 · 창을 연 채 저장이 실패했을 때의 토스트. 닫을 때까지 남는다 */
+const SAVE_ERROR: ToastItem = { id: 'toast-save-failed', variant: 'error', message: SAVE_FAILED, duration: null }
 const INFO: ToastItem = { id: 'toast-info', variant: 'info', message: `주간 ${WEEKLY_BOSS_CLEAR_LIMIT}개를 모두 선택했어요`, duration: TOAST_DURATIONS.info }
 
 /** 스택이 서는 장면 상자. 휴대폰 폭이고, 스택은 바닥에서 하단 바 몫과 하단 안전영역 위에 선다 */
@@ -32,7 +35,7 @@ function Label(props: { children: string }): React.JSX.Element {
 
 export const cards: Cards = {
   Toast: {
-    height: 560,
+    height: 810,
     width: cardWidth(SCENE.width),
     render: () => (
       <div className="flex flex-col gap-6">
@@ -56,6 +59,12 @@ export const cards: Cards = {
           <Label>ToastStack</Label>
           <div className="relative overflow-hidden rounded-[12px] bg-bg" style={SCENE}>
             <ToastStack toasts={[SUCCESS, INFO]} />
+          </div>
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label>ToastStack · place top(시트 · 가운데 창 · 입력 카드가 열려 있을 때)</Label>
+          <div className="relative overflow-hidden rounded-[12px] bg-bg" style={SCENE}>
+            <ToastStack place="top" toasts={[SAVE_ERROR]} />
           </div>
         </div>
       </div>

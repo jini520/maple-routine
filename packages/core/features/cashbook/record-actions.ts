@@ -10,6 +10,7 @@
 import { SAVE_ROUTES } from '../manual-save/routes'
 import { isSaveRejected, type SaveRoute } from '../manual-save/run'
 import { useToastStore } from '../toast/store'
+import { CASHBOOK_FAILURES } from './copy'
 import {
   editIncome,
   editMesoMarketExchange,
@@ -62,7 +63,7 @@ export function saveIncomeRecord(
   sheet: IncomeSheetState = {},
   route: SaveRoute = SAVE_ROUTES.cashbookIncome,
 ): Promise<void> {
-  return withErrorToast(() => recordIncome(draft, new Date(), sheet, route), () => '수입을 적지 못했습니다')
+  return withErrorToast(() => recordIncome(draft, new Date(), sheet, route), () => CASHBOOK_FAILURES.income)
 }
 
 /**
@@ -71,12 +72,12 @@ export function saveIncomeRecord(
  * @param route 이 저장의 서버 경로. 인벤토리의 판매 창은 자기 경로를 줌
  */
 export function saveIncomeRecords(drafts: readonly IncomeDraft[], route: SaveRoute = SAVE_ROUTES.cashbookHuntSale): Promise<void> {
-  return withErrorToast(() => recordIncomes(drafts, new Date(), route), () => '수입을 적지 못했습니다')
+  return withErrorToast(() => recordIncomes(drafts, new Date(), route), () => CASHBOOK_FAILURES.income)
 }
 
 /** 새 지출 하나 */
 export function saveSpendRecord(draft: SpendDraft, sheet: SpendSheetState = {}): Promise<void> {
-  return withErrorToast(() => recordSpend(draft, new Date(), sheet), () => '지출을 적지 못했습니다')
+  return withErrorToast(() => recordSpend(draft, new Date(), sheet), () => CASHBOOK_FAILURES.spend)
 }
 
 /**
@@ -101,7 +102,7 @@ export function saveRecordEdit(entry: ManualDayRecord, draft: IncomeDraft | Spen
         await editIncome({ ...(draft as IncomeDraft), id: entry.record.id, recordedAt: entry.record.recordedAt })
       }
     },
-    (error) => failureMessageOf(entry, error, '고칠 수 없습니다', '기록을 고치지 못했습니다'),
+    (error) => failureMessageOf(entry, error, '고칠 수 없습니다', CASHBOOK_FAILURES.edit),
   )
 }
 
@@ -109,6 +110,6 @@ export function saveRecordEdit(entry: ManualDayRecord, draft: IncomeDraft | Spen
 export function removeManualRecord(entry: ManualDayRecord): Promise<void> {
   return withErrorToast(
     () => removeRecord(entry),
-    (error) => failureMessageOf(entry, error, '지울 수 없습니다', '기록을 지우지 못했습니다'),
+    (error) => failureMessageOf(entry, error, '지울 수 없습니다', CASHBOOK_FAILURES.remove),
   )
 }
