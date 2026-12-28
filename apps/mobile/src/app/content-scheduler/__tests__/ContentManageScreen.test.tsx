@@ -335,10 +335,12 @@ describe('ContentManageScreen', () => {
     await press(saveButton())
 
     expect(store.saveManualContentDraft).toHaveBeenCalledTimes(1)
-    expect(store.saveManualContentDraft).toHaveBeenCalledWith('ocid-1', {
-      daily: { daily_quest_road_of_vanishing: false },
-      weekly: { mu_lung_dojo: true },
-    })
+    // 공유 탭에서 바꾼 것이 없어 세 번째 인자가 비어 있다.
+    expect(store.saveManualContentDraft).toHaveBeenCalledWith(
+      'ocid-1',
+      { daily: { daily_quest_road_of_vanishing: false }, weekly: { mu_lung_dojo: true } },
+      undefined,
+    )
   })
 
   // 저장 뒤에도 레일로 다른 캐릭터를 이어서 고치는 화면이다. 성공 문구는 없다.
@@ -388,7 +390,7 @@ describe('ContentManageScreen', () => {
 
     expect(isChecked('레헬른의 평온한 밤')).toBe(true)
     await press(saveButton())
-    expect(store.saveManualContentDraft).toHaveBeenCalledWith('ocid-1', { daily: { daily_quest_road_of_vanishing: true }, weekly: {} })
+    expect(store.saveManualContentDraft).toHaveBeenCalledWith('ocid-1', { daily: { daily_quest_road_of_vanishing: true }, weekly: {} }, undefined)
   })
 
   // 받기가 추적 캐릭터를 바꿔 고른 캐릭터가 넘어가도 앞 캐릭터의 초안이 새 캐릭터의 행에 얹히지 않는다.
@@ -597,7 +599,7 @@ describe('저장하지 않고 나갈 때', () => {
     await press(screen.getByLabelText('뒤로'))
     await press(screen.getByTestId('unsaved-changes-primary'))
 
-    expect(store.saveManualContentDraft).toHaveBeenCalledWith('ocid-1', { daily: { daily_quest_road_of_vanishing: true }, weekly: {} })
+    expect(store.saveManualContentDraft).toHaveBeenCalledWith('ocid-1', { daily: { daily_quest_road_of_vanishing: true }, weekly: {} }, undefined)
     expect(isOpen()).toBe(false)
   })
 
@@ -685,7 +687,7 @@ describe('바꾼 것이 있을 때 캐릭터 바꾸기', () => {
     await press(screen.getAllByTestId('character-portrait')[1])
     await press(screen.getByTestId('unsaved-changes-primary'))
 
-    expect(store.saveManualContentDraft).toHaveBeenCalledWith('ocid-1', { daily: { daily_quest_road_of_vanishing: true }, weekly: {} })
+    expect(store.saveManualContentDraft).toHaveBeenCalledWith('ocid-1', { daily: { daily_quest_road_of_vanishing: true }, weekly: {} }, undefined)
     expect(useCharacterSelectionStore.getState().selectedOcidByPage.content).toBe('ocid-2')
   })
 
@@ -769,6 +771,25 @@ describe('공유 탭', () => {
       epic_dungeon_high_mountain: true,
     })
     expect(store.saveManualContentDraft).not.toHaveBeenCalled()
+  })
+
+  // 저장 버튼 한 번이 요청 둘로 나가면 앞의 것만 서버에 남을 수 있다.
+  it('캐릭터 탭에서도 바꿨으면 공유 탭에서 바꾼 것을 같은 저장에 실어 한 번만 저장한다', async () => {
+    const store = mockStore({ activeTab: 'shared' })
+    await renderScreen()
+
+    await press(row('하이마운틴'))
+    await press(row('일일'))
+    await press(row('소멸의 여로 조사'))
+    await press(saveButton())
+
+    expect(store.saveManualContentDraft).toHaveBeenCalledTimes(1)
+    expect(store.saveManualContentDraft).toHaveBeenCalledWith(
+      'a1',
+      { daily: { daily_quest_road_of_vanishing: true }, weekly: {} },
+      { ocids: ['a1', 'a2'], draft: { epic_dungeon_high_mountain: true } },
+    )
+    expect(store.saveManualSharedDraft).not.toHaveBeenCalled()
   })
 
   it('바꾼 것이 있으면 다른 별칭을 고를 때 확인 창이 뜬다', async () => {

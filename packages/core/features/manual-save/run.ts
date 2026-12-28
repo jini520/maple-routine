@@ -145,7 +145,8 @@ export async function runManualSave<T>(
   deps: ManualSaveDeps = depsForTest === null ? DEFAULT_DEPS : { ...DEFAULT_DEPS, ...depsForTest },
 ): Promise<T> {
   const headers = await deps.identity()
-  if (headers === null) return work(undefined)
+  // 신원이 없는 기기는 기기에만 적는다. 쓰기 알림은 서버로 가는 저장과 같이 끝날 때 한 번이다.
+  if (headers === null) return batchRecordWrites(() => work(undefined))
   try {
     await deps.prepareAccounts()
   } catch {

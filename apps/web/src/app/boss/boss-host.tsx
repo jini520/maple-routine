@@ -13,6 +13,7 @@ import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mv
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { useScheduleSyncErrorToast } from '@maple-routine/core/features/schedule-sync/use-sync-error-toast'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
@@ -120,7 +121,7 @@ type ManageTarget = { readonly kind: 'window'; readonly ocid: string } | { reado
 function BossSchedulerContent() {
   const faq = useFaqSheet('boss')
   const { status, characters: storeCharacters, error, trackedOcids, manualCompletedByOcid, refresh } = useBossSchedule()
-  const { partySizes, partyShares, manualTrackedByOcid, setPartySetting, setManualBossDifficulty, partyFilter, setPartyFilter, resetPartyFilter } =
+  const { partySizes, partyShares, manualTrackedByOcid, setPartySetting, partyFilter, setPartyFilter, resetPartyFilter } =
     useBossSchedulerStore()
   const { mode } = useTrackingModeStore()
   const gradeContext = useMvpGradeContext()
@@ -186,29 +187,30 @@ function BossSchedulerContent() {
   }
 
   /**
-   * `적용` 을 누른 자리. 여기서 처음 쓴다. 난이도가 먼저다. 수동 모드에서 그것이 추적 목록을 바꾸는데, 파티 설정은 (보스 · 난이도)에 붙어 있어
-   * 목록에 없는 난이도에 먼저 쓰면 갈 곳 없는 줄이 생긴다.
+   * `적용` 을 누른 자리. 여기서 처음 쓴다. 수동 모드에서 난이도를 바꿨으면 추적 목록의 난이도도 같은 저장에서 옮긴다. 파티 설정은
+   * (보스 · 난이도)에 붙어 있어 목록에 없는 난이도에만 쓰면 갈 곳 없는 줄이 생긴다.
    */
   async function applyParty(next: { partySize: number; shares: BossPartyShareColumns }): Promise<void> {
     const target = party
     setParty(null)
     if (target === null) return
-    if (mode === 'manual' && target.difficulty !== target.opened) {
-      try {
-        await setManualBossDifficulty(target.ocid, target.bossKey, target.difficulty)
-      } catch {
-        useToastStore.getState().showError('추적 목록을 저장하지 못했습니다')
-        return
-      }
-    }
+    const moveTracked = mode === 'manual' && target.difficulty !== target.opened
     try {
-      await setPartySetting(target.ocid, target.bossKey, target.difficulty, {
-        // 비율을 쓰면 두 쪽이라 2 다. 배지 · 필터가 그 수를 본다.
-        partySize: partySizeForShares({ myShare: next.shares.crystalMyShare, sharesTotal: next.shares.crystalSharesTotal, splitFeePercent: null }, next.partySize),
-        shares: next.shares,
-      })
-    } catch {
-      useToastStore.getState().showError('파티원 수를 저장하지 못했습니다')
+      await setPartySetting(
+        target.ocid,
+        target.bossKey,
+        target.difficulty,
+        {
+          // 비율을 쓰면 두 쪽이라 2 다. 배지 · 필터가 그 수를 본다.
+          partySize: partySizeForShares({ myShare: next.shares.crystalMyShare, sharesTotal: next.shares.crystalSharesTotal, splitFeePercent: null }, next.partySize),
+          shares: next.shares,
+        },
+        moveTracked,
+      )
+    } catch (error) {
+      // 다른 기기 때문에 거절된 저장은 저장이 거절 문구를 띄웠다.
+      if (isSaveRejected(error)) return
+      useToastStore.getState().showError(moveTracked ? '추적 목록을 저장하지 못했습니다' : '파티원 수를 저장하지 못했습니다')
     }
   }
 

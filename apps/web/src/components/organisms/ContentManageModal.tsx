@@ -21,6 +21,7 @@ import type { ContentCharacterView } from '@maple-routine/core/features/content-
 import { useGameTable } from '@maple-routine/core/features/game-data/sync'
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 import type { MapleIdOwners } from '@maple-routine/core/features/maple-id/owners'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { isGuildContent } from '@maple-routine/core/lib/scheduler/content-category'
@@ -308,12 +309,19 @@ export function useContentManage(ocid: string, mapleId: string | null, tab: Cont
   async function save(): Promise<boolean> {
     setSaving(true)
     try {
-      if (hasContentManageChanges(characterChanges)) await saveManualContentDraft(ocid, characterChanges)
-      if (Object.keys(sharedChanges).length > 0) await saveManualSharedDraft(sharedOcids, sharedChanges)
+      // 캐릭터 탭과 공유 탭에서 바꾼 것은 한 요청으로 가서 함께 남는다.
+      const shared = Object.keys(sharedChanges).length > 0 ? { ocids: sharedOcids, draft: sharedChanges } : undefined
+      if (hasContentManageChanges(characterChanges)) await saveManualContentDraft(ocid, characterChanges, shared)
+      else if (shared !== undefined) await saveManualSharedDraft(shared.ocids, shared.draft)
       // 저장한 목록이 스토어에 들어와 초안 없이 같은 켜짐이다. 남기면 나중에 받은 값이 바뀌었을 때 옛 초안이 바꾼 것으로 다시 잡힌다.
       setDrafts(emptyDrafts(owner))
       return true
-    } catch {
+    } catch (error) {
+      // 다른 기기 때문에 거절된 저장은 저장이 거절 문구를 띄웠다. 같은 초안을 다시 눌러도 같은 답이라 초안을 버리고 창을 닫는다.
+      if (isSaveRejected(error)) {
+        setDrafts(emptyDrafts(owner))
+        return true
+      }
       useToastStore.getState().showError('추적 목록을 저장하지 못했습니다')
       return false
     } finally {

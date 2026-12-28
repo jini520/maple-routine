@@ -31,6 +31,7 @@ import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use
 import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useRefetchStaleOnFocus } from '../../hooks/useRefetchStaleOnFocus'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
@@ -161,7 +162,6 @@ export function BossScreen(): React.JSX.Element {
     manualTrackedByOcid,
     // 카드 탭 모달이 쓰는 두 액션. 난이도 교체는 수동 모드에서만 멤버십을 바꾼다.
     setPartySetting,
-    setManualBossDifficulty,
     // 필터는 스토어 소유다. 보스 관리에 다녀와도 그대로다.
     partyFilter,
     setPartyFilter,
@@ -301,38 +301,38 @@ export function BossScreen(): React.JSX.Element {
   /**
    * 적용을 누른 자리. 여기서 처음 쓴다. 끌기 한 번이 저장 아홉 번이 되지 않는 까닭이다.
    *
-   * 난이도가 먼저다. 수동 모드에서 그것이 추적 목록을 바꾸는데, 파티 설정은 (보스 · 난이도)에
-   * 붙어 있어 목록에 없는 난이도에 먼저 쓰면 갈 곳 없는 줄이 생긴다.
+   * 수동 모드에서 난이도를 바꿨으면 추적 목록의 난이도도 같은 저장에서 옮긴다. 파티 설정은 (보스 · 난이도)에 붙어 있어 목록에 없는
+   * 난이도에만 쓰면 갈 곳 없는 줄이 생긴다.
    */
   async function applyParty(next: { partySize: number; shares: PartyModalShares }): Promise<void> {
     const target = partyModal
     setPartyModal(null)
     if (target === null || selected === null || modalBossKey === null) return
 
-    if (mode === 'manual' && target.difficulty !== target.opened) {
-      try {
-        await setManualBossDifficulty(selected.ocid, modalBossKey, target.difficulty)
-      } catch {
-        useToastStore.getState().showError('추적 목록을 저장하지 못했습니다')
-        return
-      }
-    }
-
+    const moveTracked = mode === 'manual' && target.difficulty !== target.opened
     try {
-      await setPartySetting(selected.ocid, modalBossKey, target.difficulty, {
-        // 비율을 쓰면 두 쪽이라 2 다. 배지·필터가 그 수를 본다.
-        partySize: partySizeForShares(
-          {
-            myShare: next.shares.crystalMyShare,
-            sharesTotal: next.shares.crystalSharesTotal,
-            splitFeePercent: null,
-          },
-          next.partySize,
-        ),
-        shares: next.shares,
-      })
-    } catch {
-      useToastStore.getState().showError('파티원 수를 저장하지 못했습니다')
+      await setPartySetting(
+        selected.ocid,
+        modalBossKey,
+        target.difficulty,
+        {
+          // 비율을 쓰면 두 쪽이라 2 다. 배지·필터가 그 수를 본다.
+          partySize: partySizeForShares(
+            {
+              myShare: next.shares.crystalMyShare,
+              sharesTotal: next.shares.crystalSharesTotal,
+              splitFeePercent: null,
+            },
+            next.partySize,
+          ),
+          shares: next.shares,
+        },
+        moveTracked,
+      )
+    } catch (error) {
+      // 다른 기기 때문에 거절된 저장은 저장이 거절 문구를 띄웠다.
+      if (isSaveRejected(error)) return
+      useToastStore.getState().showError(moveTracked ? '추적 목록을 저장하지 못했습니다' : '파티원 수를 저장하지 못했습니다')
     }
   }
 

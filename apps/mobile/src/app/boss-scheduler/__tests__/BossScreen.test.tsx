@@ -118,7 +118,6 @@ function mockStore(overrides: Partial<Store> = {}): Store {
     partyShares: {},
     manualTrackedByOcid: {},
     setPartySetting: jest.fn(),
-    setManualBossDifficulty: jest.fn(),
     partyFilter: 'all' as const,
     setPartyFilter: jest.fn(),
     resetPartyFilter: jest.fn(),
@@ -985,7 +984,7 @@ describe('BossScreen: 카드 탭 → 파티 인원 모달', () => {
     await press(screen.getByLabelText('자쿰 파티원 수 증가'))
     await press(screen.getByText('적용'))
 
-    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-1', 'zakum', 'chaos', { partySize: 2, shares: NO_SHARES })
+    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-1', 'zakum', 'chaos', { partySize: 2, shares: NO_SHARES }, false)
   })
 
   // 적용을 눌러야만 쓴다(사용자 결정). 고르개를 만지는 동안은 아무것도 안 나간다.
@@ -1035,15 +1034,15 @@ describe('BossScreen: 카드 탭 → 파티 인원 모달', () => {
     await press(screen.getByLabelText('스우 난이도 하드, 눌러서 바꾸기'))
     await press(screen.getByLabelText('스우 익스트림'))
 
-    expect(store.setManualBossDifficulty).not.toHaveBeenCalled()
+    expect(store.setPartySetting).not.toHaveBeenCalled()
 
-    // 편집 대상이 옮겨졌다는 증거. 이제 적용이 그 난이도로 저장한다.
+    // 편집 대상이 옮겨졌다는 증거. 이제 적용이 그 난이도로 저장한다. 자동 모드라 추적 목록은 옮기지 않는다.
     await press(screen.getByLabelText('스우 파티원 수 증가'))
     await press(screen.getByText('적용'))
-    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-1', 'lotus', 'extreme', { partySize: 2, shares: NO_SHARES })
+    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-1', 'lotus', 'extreme', { partySize: 2, shares: NO_SHARES }, false)
   })
 
-  it('수동 모드에서 난이도를 바꾸면 단일 액션으로 멤버십을 교체한다', async () => {
+  it('수동 모드에서 난이도를 바꾸면 파티 설정과 같은 저장에서 멤버십을 교체한다', async () => {
     useTrackingModeStore.setState({ mode: 'manual' })
     mockSchedule({ status: 'loaded', trackedOcids: ['ocid-1'], characters: [character()] })
     const store = mockStore({
@@ -1058,7 +1057,8 @@ describe('BossScreen: 카드 탭 → 파티 인원 모달', () => {
     await press(screen.getByLabelText('스우 노멀'))
     await press(screen.getByText('적용'))
 
-    expect(store.setManualBossDifficulty).toHaveBeenCalledWith('ocid-1', 'lotus', 'normal')
+    expect(store.setPartySetting).toHaveBeenCalledTimes(1)
+    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-1', 'lotus', 'normal', expect.anything(), true)
   })
 
   // 난이도도 적용에 묶인다(사용자 결정). 고르개를 만지는 것만으로 추적 목록이 바뀌면
@@ -1078,7 +1078,7 @@ describe('BossScreen: 카드 탭 → 파티 인원 모달', () => {
     await press(screen.getByLabelText('스우 노멀'))
     await press(screen.getByLabelText('닫기'))
 
-    expect(store.setManualBossDifficulty).not.toHaveBeenCalled()
+    expect(store.setPartySetting).not.toHaveBeenCalled()
   })
 })
 

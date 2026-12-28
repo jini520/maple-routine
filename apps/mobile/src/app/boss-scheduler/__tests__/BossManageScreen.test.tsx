@@ -583,14 +583,11 @@ describe('BossManageScreen: 수동 모드', () => {
   })
 
   // 자동 모드에는 추적 목록이 없어서, 파티만 실패했는데 `추적 목록` 을 말하면 저장하지 않은 것을 가리키게 된다.
-  it('파티 설정을 쓰지 못하면 `파티원 수를 저장하지 못했습니다` 를 띄우고, 쓴 것은 초안에서 빠진다', async () => {
+  it('파티 설정을 쓰지 못하면 `파티원 수를 저장하지 못했습니다` 를 띄우고 초안이 남는다', async () => {
     mockSchedule({ characters: [character()] })
     const store = mockStore({
       manualTrackedByOcid: { 'ocid-1': [trackedBoss('자쿰', 'chaos'), trackedBoss('스우', 'hard')] },
-      saveBossManageDraft: jest.fn(async () => ({
-        status: 'partyFailed' as const,
-        savedPartyKeys: ['ocid-1:zakum:chaos'],
-      })),
+      saveBossManageDraft: jest.fn(async () => ({ status: 'partyFailed' as const })),
     })
     await renderScreen()
 
@@ -599,13 +596,30 @@ describe('BossManageScreen: 수동 모드', () => {
     await press(saveButton())
 
     expect(mockShowError).toHaveBeenCalledWith('파티원 수를 저장하지 못했습니다')
-    // 다시 누르면 남은 것만 쓴다.
+    // 한 요청이라 하나도 남지 않았다. 다시 누르면 바꾼 것을 모두 다시 보낸다.
     ;(store.saveBossManageDraft as jest.Mock).mockResolvedValue({ status: 'saved' })
     await press(saveButton())
     expect(store.saveBossManageDraft).toHaveBeenLastCalledWith('ocid-1', {
       tracking: {},
-      party: { 'ocid-1:lotus:hard': { bossKey: 'lotus', difficulty: 'hard', partySize: 2, shares: EVEN_SHARES } },
+      party: {
+        'ocid-1:zakum:chaos': { bossKey: 'zakum', difficulty: 'chaos', partySize: 2, shares: EVEN_SHARES },
+        'ocid-1:lotus:hard': { bossKey: 'lotus', difficulty: 'hard', partySize: 2, shares: EVEN_SHARES },
+      },
     })
+  })
+
+  // 저장이 거절 문구를 띄운다. 같은 초안을 다시 눌러도 같은 답이라 초안을 버린다.
+  it('다른 기기 때문에 거절되면 실패 문구를 띄우지 않고 초안을 버린다', async () => {
+    mockSchedule({ characters: [character()] })
+    mockStore({ saveBossManageDraft: jest.fn(async () => ({ status: 'rejected' as const })) })
+    await renderScreen()
+
+    await press(rowToggle('자쿰'))
+    await press(saveButton())
+
+    expect(mockShowError).not.toHaveBeenCalled()
+    expect(stateOf(rowToggle('자쿰')).checked).toBe(false)
+    expect(stateOf(saveButton()).disabled).toBe(true)
   })
 
   // 저장 뒤에도 레일로 다른 캐릭터를 이어서 고치는 화면이다. 성공 문구는 없다.

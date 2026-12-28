@@ -8,6 +8,12 @@ import type { CharacterBasicProfile } from '../../../types'
 import { queryClient } from '../../query/client'
 import { queryKeys } from '../../query/keys'
 
+// 저장 한 번이 저장소 함수에 넘기는 쓰는 곳. 넘기지 않은 저장소 함수는 저장의 트랜잭션이 끝나기를 기다리며 멈춘다.
+const mockSession = { db: null, prefs: {}, notePreferenceRecords: (): void => undefined }
+jest.mock('../../manual-save/run', () => ({
+  ...jest.requireActual('../../manual-save/run'),
+  runManualSave: jest.fn(async (_route: unknown, work: (session: unknown) => Promise<unknown>) => work(mockSession)),
+}))
 jest.mock('../../../storage/manual-tracked-content', () => ({
   getManualTrackedContent: jest.fn(),
   setManualTrackedContent: jest.fn(),
@@ -125,7 +131,7 @@ describe('saveManualContentDraft', () => {
       { contentKey: 'epic_dungeon_angler_company', kind: 'weekly' },
     ]
     expect(setManualTrackedContentMock).toHaveBeenCalledTimes(1)
-    expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', next)
+    expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', next, mockSession)
     expect(useContentSchedulerStore.getState().manualTrackedByOcid).toEqual({ 'ocid-1': next })
   })
 
@@ -135,7 +141,7 @@ describe('saveManualContentDraft', () => {
 
     await save({ daily: { monster_park: true }, weekly: { monster_park: false } })
 
-    expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', [{ contentKey: 'monster_park', kind: 'daily' }])
+    expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', [{ contentKey: 'monster_park', kind: 'daily' }], mockSession)
   })
 
   // 화면을 연 동안 받기가 다른 기기의 항목을 저장소에 썼다. 스토어 사본이 아니라 저장소를 읽어야 그것을 덮지 않는다.
@@ -148,7 +154,7 @@ describe('saveManualContentDraft', () => {
     expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', [
       { contentKey: 'mu_lung_dojo', kind: 'weekly' },
       { contentKey: 'monster_park', kind: 'daily' },
-    ])
+    ], mockSession)
   })
 
   it('저장이 실패하면 던지고 스토어 상태를 바꾸지 않는다', async () => {
@@ -166,7 +172,7 @@ describe('saveManualContentDraft', () => {
 
       await save({ weekly: { guild_underground_waterway: true, mu_lung_dojo: true } })
 
-      expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', [{ contentKey: 'mu_lung_dojo', kind: 'weekly' }])
+      expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', [{ contentKey: 'mu_lung_dojo', kind: 'weekly' }], mockSession)
     })
 
     // 길드를 나가도 끌 수 있어야 한다.
@@ -176,7 +182,7 @@ describe('saveManualContentDraft', () => {
 
       await save({ weekly: { guild_underground_waterway: false } })
 
-      expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', [])
+      expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', [], mockSession)
     })
 
     it('기본 정보가 캐시에 없으면(길드를 모름) 길드 콘텐츠를 켠다', async () => {
@@ -184,7 +190,7 @@ describe('saveManualContentDraft', () => {
 
       expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', [
         { contentKey: 'guild_underground_waterway', kind: 'weekly' },
-      ])
+      ], mockSession)
     })
 
     it('기본 정보에 guildName 이 undefined 여도(길드를 모름) 길드 콘텐츠를 켠다', async () => {
@@ -194,7 +200,7 @@ describe('saveManualContentDraft', () => {
 
       expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', [
         { contentKey: 'guild_underground_waterway', kind: 'weekly' },
-      ])
+      ], mockSession)
     })
   })
 })
@@ -222,11 +228,11 @@ describe('saveManualSharedDraft', () => {
       .getState()
       .saveManualSharedDraft(['a1', 'a2'], { monster_park: false, epic_dungeon_high_mountain: true })
 
-    expect(setManualTrackedContentMock).toHaveBeenCalledWith('a1', [{ contentKey: 'epic_dungeon_high_mountain', kind: 'weekly' }])
+    expect(setManualTrackedContentMock).toHaveBeenCalledWith('a1', [{ contentKey: 'epic_dungeon_high_mountain', kind: 'weekly' }], mockSession)
     expect(setManualTrackedContentMock).toHaveBeenCalledWith('a2', [
       { contentKey: 'mu_lung_dojo', kind: 'weekly' },
       { contentKey: 'epic_dungeon_high_mountain', kind: 'weekly' },
-    ])
+    ], mockSession)
     expect(useContentSchedulerStore.getState().manualTrackedByOcid.a2).toHaveLength(2)
   })
 
