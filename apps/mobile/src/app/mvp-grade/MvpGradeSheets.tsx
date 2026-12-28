@@ -74,9 +74,16 @@ function GradeSheet(props: {
       }
       footer={
         <>
-          <SheetActionButton label="저장" disabled={disabled} onPress={() => void save()} />
+          <SheetActionButton label="저장" disabled={disabled} busy={saving} onPress={() => void save()} />
           {props.onDelete !== undefined && (
-            <Pressable role="button" aria-label={MVP_GRADE_REMOVE_LINE} onPress={props.onDelete} className="items-center py-2">
+            // 저장을 기다리는 동안은 받지 않는다. 기다리는 기록을 지우는 확인 창이 함께 뜬다.
+            <Pressable
+              role="button"
+              aria-label={MVP_GRADE_REMOVE_LINE}
+              disabled={saving}
+              onPress={props.onDelete}
+              className="items-center py-2"
+            >
               <Text className="text-xs font-semibold text-error-ink">{MVP_GRADE_REMOVE_LINE}</Text>
             </Pressable>
           )}

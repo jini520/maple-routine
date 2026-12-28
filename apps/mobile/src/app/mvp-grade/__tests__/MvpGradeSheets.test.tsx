@@ -1,6 +1,6 @@
 /** 설정 이력 상세의 바텀시트 둘. 등급 변경 · 기록 고치기. */
 import type { ReactNode } from 'react'
-import { fireEvent } from '@testing-library/react-native'
+import { act, fireEvent } from '@testing-library/react-native'
 
 jest.mock('@gorhom/bottom-sheet', () => {
   const ReactNative = jest.requireActual<typeof import('react-native')>('react-native')
@@ -23,6 +23,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
+import { MVP_GRADE_REMOVE_LINE } from '@maple-routine/core/features/mvp-grade/settings-copy'
 import type { MvpGradeEntry } from '@maple-routine/core/lib/mvp/history'
 import { GradeChangeSheet, GradeEditSheet } from '../MvpGradeSheets'
 
@@ -140,6 +141,31 @@ describe('GradeEditSheet', () => {
       />,
     )
   }
+
+  // 스피너가 눌렸다는 표시다. `삭제` 를 열어 두면 저장을 기다리는 기록을 지우는 확인 창이 함께 뜬다.
+  it('저장을 기다리는 동안 `저장` 이 스피너를 그리고 삭제 줄을 받지 않는다', async () => {
+    let release: () => void = () => undefined
+    const onDelete = jest.fn()
+    const view = await renderOverlay(
+      <GradeEditSheet
+        history={HISTORY}
+        startDate="2026-07-30"
+        todayDateKey={TODAY}
+        onSave={() => new Promise<void>((resolve) => (release = resolve))}
+        onDelete={onDelete}
+        onClose={jest.fn()}
+      />,
+    )
+
+    await fireEvent.press(view.getByLabelText('다이아'))
+    await fireEvent.press(저장(view))
+    await fireEvent.press(view.getByLabelText(MVP_GRADE_REMOVE_LINE))
+
+    expect(저장(view).props.accessibilityState).toMatchObject({ busy: true, disabled: true })
+    expect(onDelete).not.toHaveBeenCalled()
+
+    await act(async () => release())
+  })
 
   it('그 기록의 날과 등급으로 열리고 고친 값을 적는다', async () => {
     const onSave = jest.fn(async () => {})
