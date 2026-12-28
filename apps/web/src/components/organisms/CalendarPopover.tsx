@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 
 import { fixedFrameOf, type FixedFrame } from '../../lib/fixed-frame'
+import { Spinner } from '../atoms/Spinner'
 
 /** 앱의 팝오버와 같은 폭 */
 const WIDTH = 248
@@ -28,6 +29,7 @@ export function CalendarPopover({
   min,
   max,
   align = 'end',
+  busy = false,
   onConfirm,
   onClose,
 }: {
@@ -40,6 +42,8 @@ export function CalendarPopover({
   readonly max: string
   /** 알약의 어느 끝에 맞추는가. 넓은 타일 아래에서는 왼쪽 끝(`start`)이다 */
   readonly align?: 'start' | 'end'
+  /** 고른 날의 저장을 기다리는 중. `확인` 이 글자 대신 스피너를 그리고 눌리지 않는다 */
+  readonly busy?: boolean
   readonly onConfirm: (dateKey: string) => void
   readonly onClose: () => void
 }) {
@@ -153,10 +157,18 @@ export function CalendarPopover({
         <span className="shrink truncate text-xs font-bold text-text tabular-nums">{formatDayLabel(pending)}</span>
         <button
           type="button"
+          disabled={busy}
+          aria-busy={busy}
           onClick={() => onConfirm(pending)}
-          className="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent-ink"
+          className="relative rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent-ink"
         >
-          확인
+          {/* 글자를 지우면 알약 폭이 바뀐다. 숨기기만 하고 자리를 둔다 */}
+          <span className={busy ? 'invisible' : undefined}>확인</span>
+          {busy ? (
+            <span className="absolute inset-0 flex items-center justify-center">
+              <Spinner size={16} inButton />
+            </span>
+          ) : null}
         </button>
       </div>
     </div>

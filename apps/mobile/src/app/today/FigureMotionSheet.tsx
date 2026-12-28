@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Pressable, View } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 
-import { CheckBox, CheckIcon, Text } from '../../components/atoms'
+import { CheckBox, CheckIcon, Spinner, Text } from '../../components/atoms'
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { BottomSheet } from '../../components/organisms/BottomSheet/BottomSheet'
 import {
@@ -23,6 +23,7 @@ import {
   toggleFigureEmotion,
 } from '@maple-routine/core/features/figure-motion/config'
 import { useFigureMotionStore } from '@maple-routine/core/features/figure-motion/store'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
 import { boxShadowOf, type ShadowLayer } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../theme/context'
@@ -216,8 +217,20 @@ export function FigureMotionSheet(props: FigureMotionSheetProps): React.JSX.Elem
   const actionsFull = draft.actions.length >= MAX_FIGURE_ACTIONS
   const emotionsFull = draft.emotions.length >= MAX_FIGURE_EMOTIONS
 
+  const [saving, setSaving] = useState(false)
+
   async function apply(): Promise<void> {
-    await useFigureMotionStore.getState().save(props.ocid, draft)
+    setSaving(true)
+    try {
+      await useFigureMotionStore.getState().save(props.ocid, draft)
+    } catch (error) {
+      // 서버가 받지 않았다. 문구는 저장 쪽이 띄웠고, 고른 것을 둔 채 시트에 남는다. 다른 기기 때문에 거절된 저장은 다시 눌러도
+      // 같은 답이라 닫는다.
+      if (!isSaveRejected(error)) {
+        setSaving(false)
+        return
+      }
+    }
     props.onClose()
   }
 
@@ -318,11 +331,20 @@ export function FigureMotionSheet(props: FigureMotionSheetProps): React.JSX.Elem
             <Pressable
               role="button"
               aria-label="적용"
-              disabled={!complete}
+              aria-busy={saving}
+              disabled={!complete || saving}
               onPress={() => void apply()}
               className={`h-[52px] items-center justify-center rounded-full ${complete ? 'bg-primary' : 'bg-surface-2'}`}
             >
-              <Text className={`text-base font-bold ${complete ? 'text-on-primary' : 'text-text-disabled'}`}>적용</Text>
+              {/* 글자를 지우지 않고 가린다. 스크린리더는 글자를 그대로 읽는다 */}
+              <Text className={`text-base font-bold ${complete ? 'text-on-primary' : 'text-text-disabled'} ${saving ? 'opacity-0' : ''}`}>
+                적용
+              </Text>
+              {saving && (
+                <View testID="figure-motion-apply-busy" className="absolute inset-0 items-center justify-center">
+                  <Spinner size={16} className="text-on-primary" inButton />
+                </View>
+              )}
             </Pressable>
           </View>
         </View>

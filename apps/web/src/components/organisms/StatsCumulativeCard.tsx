@@ -1,5 +1,6 @@
 'use client'
 
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { cumulativeNet, totalsSeries, type DaysByDate } from '@maple-routine/core/features/stats/aggregate'
 import { cumulativeRanges } from '@maple-routine/core/features/stats/periods'
 import { formatMesoNet } from '@maple-routine/core/lib/cashbook/meso-compact'
@@ -47,13 +48,31 @@ export function StatsCumulativeCard({
   /** 달력에서 고를 수 있는 첫날 · 끝날 */
   readonly earliest: string
   readonly latest: string
-  readonly onChangeStart: (next: string) => void
+  /** 고른 시작 날짜의 저장. 서버가 받지 않으면 던진다 */
+  readonly onChangeStart: (next: string) => void | Promise<void>
 }) {
   const [chartRef, width] = useElementWidth<HTMLDivElement>(CHART_WIDTH)
   const [bubbleSize, setBubbleSize] = useState<{ width: number; height: number } | null>(null)
   /** 고른 점. 어느 기간 · 시작 날짜에서 골랐는지 함께 들어, 그것이 바뀌면 고름이 풀린다 */
   const [picked, setPicked] = useState<{ scope: string; index: number } | null>(null)
   const { ref: startRef, rect: startRect, toggle, close } = usePopoverAnchor<HTMLButtonElement>()
+  const [saving, setSaving] = useState(false)
+
+  async function confirmStart(next: string): Promise<void> {
+    setSaving(true)
+    try {
+      await onChangeStart(next)
+    } catch (error) {
+      // 서버가 받지 않았다. 문구는 저장 쪽이 띄웠고 달력을 연 채로 둔다. 다른 기기 때문에 거절된 저장은 다시 눌러도 같은 답이라
+      // 닫는다.
+      if (!isSaveRejected(error)) {
+        setSaving(false)
+        return
+      }
+    }
+    setSaving(false)
+    close()
+  }
   // 한 페이지에 같은 id 가 여럿이면 다른 그림의 자르기를 집는다.
   const clipId = useId()
 
@@ -105,11 +124,12 @@ export function StatsCumulativeCard({
           selected={start}
           min={earliest}
           max={latest}
-          onConfirm={(next) => {
-            onChangeStart(next)
-            close()
+          busy={saving}
+          onConfirm={(next) => void confirmStart(next)}
+          // 저장을 기다리는 동안은 닫지 않는다. 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다.
+          onClose={() => {
+            if (!saving) close()
           }}
-          onClose={close}
         />
       )}
 

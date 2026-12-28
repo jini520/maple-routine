@@ -15,6 +15,7 @@ import { Text } from '../../components/atoms'
 import { DateSelect } from '../../components/molecules/DateSelect/DateSelect'
 import { CalendarPopover } from '../../components/organisms/CalendarPopover/CalendarPopover'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { monthKeyOf } from '@maple-routine/core/lib/calendar'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { buildPopoverScopeVariables } from '../../theme/theme-vars'
@@ -50,7 +51,8 @@ export const CumulativeSection = memo(function CumulativeSection(props: {
   /** 달력에서 고를 수 있는 첫날 · 끝날 */
   earliest: string
   latest: string
-  onChangeStart: (next: string) => void
+  /** 고른 시작 날짜의 저장. 서버가 받지 않으면 던진다 */
+  onChangeStart: (next: string) => void | Promise<void>
   /** 화면에 들어왔나. 들어오는 순간 선이 왼쪽부터 그려진다 */
   revealed?: boolean
 }): React.JSX.Element {
@@ -71,6 +73,24 @@ export const CumulativeSection = memo(function CumulativeSection(props: {
   const start = ranges[0].from
   const { ref: startRef, isOpen, anchor, toggle, close } = useAnchoredPopover()
   const [calendarMonth, setCalendarMonth] = useState(monthKeyOf(start))
+  const [saving, setSaving] = useState(false)
+  const { onChangeStart } = props
+
+  async function confirmStart(next: string): Promise<void> {
+    setSaving(true)
+    try {
+      await onChangeStart(next)
+    } catch (error) {
+      // 서버가 받지 않았다. 문구는 저장 쪽이 띄웠고 달력을 연 채로 둔다. 다른 기기 때문에 거절된 저장은 다시 눌러도 같은 답이라
+      // 닫는다.
+      if (!isSaveRejected(error)) {
+        setSaving(false)
+        return
+      }
+    }
+    setSaving(false)
+    close()
+  }
 
   const low = Math.min(0, ...points)
   const high = Math.max(0, ...points, 1)
@@ -122,11 +142,12 @@ export const CumulativeSection = memo(function CumulativeSection(props: {
           monthKey={calendarMonth}
           anchor={anchor}
           onChangeMonth={setCalendarMonth}
-          onConfirm={(next) => {
-            props.onChangeStart(next)
-            close()
+          busy={saving}
+          onConfirm={(next) => void confirmStart(next)}
+          // 저장을 기다리는 동안은 닫지 않는다. 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다.
+          onClose={() => {
+            if (!saving) close()
           }}
-          onClose={close}
         />
       )}
 

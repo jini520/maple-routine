@@ -9,7 +9,7 @@ import { Pressable, View } from 'react-native'
 import { runOnJS } from 'react-native-reanimated'
 import Sortable from 'react-native-sortables'
 
-import { Badge, CheckIcon, Text } from '../../components/atoms'
+import { Badge, CheckIcon, Spinner, Text } from '../../components/atoms'
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { BottomSheet } from '../../components/organisms/BottomSheet/BottomSheet'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
@@ -22,6 +22,7 @@ import {
   toggleQuickLink,
   withRows,
 } from '@maple-routine/core/features/quick-links/config'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useQuickLinksStore } from '@maple-routine/core/features/quick-links/store'
 import { boxShadowOf, type ShadowLayer } from '@maple-routine/core/lib/shadow'
 import { selectionFeedback } from '@maple-routine/core/native/haptics'
@@ -128,9 +129,20 @@ export function QuickLinksSheet(props: QuickLinksSheetProps): React.JSX.Element 
   const capacity = capacityOf(draft.rows)
   const full = draft.ids.length >= capacity
   const empty = draft.ids.length === 0
+  const [saving, setSaving] = useState(false)
 
   async function apply(): Promise<void> {
-    await useQuickLinksStore.getState().save(draft)
+    setSaving(true)
+    try {
+      await useQuickLinksStore.getState().save(draft)
+    } catch (error) {
+      // 서버가 받지 않았다. 문구는 저장 쪽이 띄웠고, 고른 것을 둔 채 시트에 남는다. 다른 기기 때문에 거절된 저장은 다시 눌러도
+      // 같은 답이라 닫는다.
+      if (!isSaveRejected(error)) {
+        setSaving(false)
+        return
+      }
+    }
     props.onClose()
   }
 
@@ -189,13 +201,20 @@ export function QuickLinksSheet(props: QuickLinksSheetProps): React.JSX.Element 
             <Pressable
               role="button"
               aria-label={empty ? '화면을 골라 주세요' : '적용'}
-              disabled={empty}
+              aria-busy={saving}
+              disabled={empty || saving}
               onPress={() => void apply()}
               className={`h-[52px] items-center justify-center rounded-full ${empty ? 'bg-surface-2' : 'bg-primary'}`}
             >
-              <Text className={`text-base font-bold ${empty ? 'text-text-disabled' : 'text-on-primary'}`}>
+              {/* 글자를 지우지 않고 가린다. 스크린리더는 글자를 그대로 읽는다 */}
+              <Text className={`text-base font-bold ${empty ? 'text-text-disabled' : 'text-on-primary'} ${saving ? 'opacity-0' : ''}`}>
                 {empty ? '화면을 골라 주세요' : '적용'}
               </Text>
+              {saving && (
+                <View testID="quick-links-apply-busy" className="absolute inset-0 items-center justify-center">
+                  <Spinner size={16} className="text-on-primary" inButton />
+                </View>
+              )}
             </Pressable>
           </View>
         </View>
