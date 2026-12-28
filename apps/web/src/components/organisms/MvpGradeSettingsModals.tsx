@@ -304,14 +304,17 @@ export function MvpGradeEditModal({
  * 등급 기록 지우기 확인(400). 되돌릴 수 없어 주 버튼이 `그대로 두기` 이고 지우기는 아래 빨간 글자다. 안전한 쪽을 채운 버튼이 가리키게
  * 하려는 것이다.
  *
- * @example <MvpGradeDeleteConfirm entry={entry} onConfirm={remove} onClose={backToHistory} />
+ * @example <MvpGradeDeleteConfirm entry={entry} busy={removing} onConfirm={remove} onClose={backToHistory} />
  */
 export function MvpGradeDeleteConfirm({
   entry,
+  busy = false,
   onConfirm,
   onClose,
 }: {
   readonly entry: MvpGradeEntry
+  /** 지우기를 서버가 받기를 기다리는 중. 그동안 창을 닫을 수 없다 */
+  readonly busy?: boolean
   readonly onConfirm: () => void
   readonly onClose: () => void
 }) {
@@ -321,9 +324,9 @@ export function MvpGradeDeleteConfirm({
       tone="rise"
       title={MVP_GRADE_DELETE_COPY.title}
       description={mvpGradeDeleteNoteOf(entry)}
-      action={{ label: MVP_GRADE_DELETE_COPY.keep, onClick: onClose }}
-      secondary={{ label: MVP_GRADE_DELETE_COPY.remove, onClick: onConfirm, danger: true }}
-      onClose={onClose}
+      action={{ label: MVP_GRADE_DELETE_COPY.keep, onClick: onClose, disabled: busy }}
+      secondary={{ label: MVP_GRADE_DELETE_COPY.remove, onClick: onConfirm, danger: true, busy }}
+      onClose={busy ? undefined : onClose}
     />
   )
 }

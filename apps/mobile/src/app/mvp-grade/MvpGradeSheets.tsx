@@ -18,6 +18,7 @@ import { CalendarPopover } from '../../components/organisms/CalendarPopover/Cale
 import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { monthKeyOf } from '@maple-routine/core/lib/calendar'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { MVP_GRADE_EDIT_COPY, MVP_GRADE_REMOVE_LINE } from '@maple-routine/core/features/mvp-grade/settings-copy'
 import { mvpBenefitText, type MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
 import { editDateBounds, moveGradeEntry, setGradeFrom, type MvpGradeEntry } from '@maple-routine/core/lib/mvp/history'
@@ -51,10 +52,13 @@ function GradeSheet(props: {
     setSaving(true)
     try {
       await props.onSave()
-      props.onClose()
+    } catch (error) {
+      // 실패하면 시트를 지킨다. 다른 기기 때문에 거절된 저장만 닫는다. 같은 입력을 다시 눌러도 같은 답이다.
+      if (!isSaveRejected(error)) return
     } finally {
       setSaving(false)
     }
+    props.onClose()
   }
 
   return (

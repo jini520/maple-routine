@@ -22,6 +22,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
 })
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import type { MvpGradeEntry } from '@maple-routine/core/lib/mvp/history'
 import { GradeChangeSheet, GradeEditSheet } from '../MvpGradeSheets'
 
@@ -52,6 +53,38 @@ describe('GradeChangeSheet', () => {
     await fireEvent.press(저장(view))
 
     expect(onSave).toHaveBeenCalledWith([...HISTORY, { startDate: '2026-09-22', grade: 'red' }])
+  })
+
+  it('저장하면 닫고, 저장하지 못하면 고르던 값을 둔 채 열어 둔다', async () => {
+    const onSave = jest.fn<Promise<void>, []>(async () => {})
+    const onClose = jest.fn()
+    const view = await renderOverlay(
+      <GradeChangeSheet history={HISTORY} todayDateKey={TODAY} onSave={onSave} onClose={onClose} />,
+    )
+
+    onSave.mockRejectedValueOnce(new Error('offline'))
+    await fireEvent.press(view.getByLabelText('레드'))
+    await fireEvent.press(저장(view))
+    expect(onClose).not.toHaveBeenCalled()
+    expect(view.getByLabelText('레드').props.accessibilityState?.selected).toBe(true)
+
+    await fireEvent.press(저장(view))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  // 같은 입력을 다시 눌러도 같은 답이라 열어 두어도 저장할 수 없다.
+  it('다른 기기 때문에 거절된 저장은 닫는다', async () => {
+    const onSave = jest.fn(async () => {
+      throw new ManualSaveError('rejected')
+    })
+    const onClose = jest.fn()
+    const view = await renderOverlay(
+      <GradeChangeSheet history={HISTORY} todayDateKey={TODAY} onSave={onSave} onClose={onClose} />,
+    )
+
+    await fireEvent.press(저장(view))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   // 따로 있던 기록 추가 시트를 합쳤다. 지난 날을 고르면 그 날부터 다음 기록 전날까지 그 등급이다.

@@ -24,8 +24,8 @@ export interface SaveHarness {
   /** 저장 실행기가 띄운 알림 */
   readonly notices: string[]
   readonly prefs: FakePreferences
-  /** 다음 요청부터의 서버 답. 주지 않으면 보낸 id 그대로 받는다 */
-  answer(next: (sent: SentSave) => ManualSaveOutcome): void
+  /** 다음 요청부터의 서버 답. 주지 않으면 보낸 id 그대로 받는다. 약속을 주면 테스트가 풀 때까지 저장이 답을 기다린다 */
+  answer(next: (sent: SentSave) => ManualSaveOutcome | Promise<ManualSaveOutcome>): void
   /** 보낸 요청마다의 서버 표 */
   sentTables(): string[][]
   /** 확정된 대기 줄. 저장의 트랜잭션 밖에서 파일을 따로 열어 읽는다 */
@@ -34,7 +34,8 @@ export interface SaveHarness {
   committedCount(table: string): number
 }
 
-const accepts = (sent: SentSave): ManualSaveOutcome => ({
+/** 보낸 id 그대로 받는 답 */
+export const accepts = (sent: SentSave): ManualSaveOutcome => ({
   outcome: 'saved',
   ids: sent.records.map((record) => (typeof record.row.id === 'string' ? record.row.id : null)),
 })
@@ -50,7 +51,7 @@ export const REFUSED: ManualSaveOutcome = { outcome: 'refused', status: 500 }
 export function installSaveHarness(): SaveHarness {
   let real: RealSqlite
   let prefs: FakePreferences
-  let answer = accepts
+  let answer: (sent: SentSave) => ManualSaveOutcome | Promise<ManualSaveOutcome> = accepts
   const sent: SentSave[] = []
   const notices: string[] = []
 
