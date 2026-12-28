@@ -4,7 +4,6 @@ import { useAppEntryStore, type AppEntryStore } from '@maple-routine/core/featur
 import { useApiKeyNotice } from '@maple-routine/core/features/auth/use-api-key-notice'
 import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import { useCharacterManage } from '@maple-routine/core/features/character-manage/use-character-manage'
-import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { useDataStartChoice } from '@maple-routine/core/features/data-start-date/choice'
 import { DATA_START_DESCRIPTION, DATA_START_TITLE } from '@maple-routine/core/features/data-start-date/copy'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
@@ -69,14 +68,14 @@ function CharacterSetupStep({
     const representativeOcid = manage.representativeOcid
     setPhase('saving')
     try {
-      const next = await useAppEntryStore.getState().completeCharacterSetup(manage.selectedOcids, () => setPhase('seeding'))
-      // 대표는 목록을 저장한 뒤에 쓴다. 먼저 쓰면 목록 저장이 아직 목록에 없는 대표를 지운다. 대표는 표식뿐이라 실패는 삼킨다.
-      await useCharacterSelectionStore
+      // 목록과 대표는 한 요청으로 저장된다.
+      const next = await useAppEntryStore
         .getState()
-        .setRepresentative(representativeOcid)
-        .catch(() => {})
+        .completeCharacterSetup(manage.selectedOcids, representativeOcid, () => setPhase('seeding'))
       if (next === 'mvpGrade') onNext()
       if (next === 'dataStartDate') onDataStart()
+    } catch {
+      // 서버가 받지 않았다. 문구는 저장 쪽이 띄웠고, 고른 것을 둔 채 이 창에 남는다.
     } finally {
       setPhase('idle')
     }

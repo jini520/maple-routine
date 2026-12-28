@@ -33,12 +33,11 @@ import {
 } from '../../storage/server-sync-records'
 import { serverIdentityHeaders } from '../auth/server-identity'
 import { prepareServerAccounts } from '../server-sync/accounts'
-import { kickServerSync, serverSyncActivity } from '../server-sync/kick'
 import { pushRecordOf, type RecordOwners } from '../server-sync/push-records'
-import { refreshAfterServerSync } from '../server-sync/refresh'
 import { isRejectionCode, recordNameOf, rejectionMessagesOf } from '../server-sync/rejection-notice'
 import { withoutWakingServerSync } from '../server-sync/wake-guard'
 import { useToastStore } from '../toast/store'
+import { manualSaveSync } from './sync-slot'
 
 /** 저장 동작 하나의 서버 경로 */
 export interface SaveRoute {
@@ -90,7 +89,7 @@ export interface ManualSaveDeps {
   kickSync(): void
 }
 
-// 화면 스토어가 이 파일을 가져오고 `refresh.ts` 가 그 스토어들을 가져와 서로 물린다. 부를 때 찾도록 함수로 감싼다.
+// 동기화의 함수 셋은 가져오지 않고 부팅이 꽂은 것을 부른다. 화면 스토어가 이 파일을 가져오고 동기화가 그 스토어들을 가져온다.
 const DEFAULT_DEPS: ManualSaveDeps = {
   identity: () => serverIdentityHeaders(),
   prepareAccounts: () => prepareServerAccounts(),
@@ -98,9 +97,9 @@ const DEFAULT_DEPS: ManualSaveDeps = {
   send: (path, headers, records) => sendManualSave(path, headers, records),
   nameOf: (table, source) => recordNameOf(table, source, { characterNameOf }),
   notify: (message) => useToastStore.getState().showError(message),
-  afterRecordsChanged: (tables) => refreshAfterServerSync(tables),
-  syncActivity: () => serverSyncActivity(),
-  kickSync: () => void kickServerSync(),
+  afterRecordsChanged: (tables) => manualSaveSync().afterRecordsChanged(tables),
+  syncActivity: () => manualSaveSync().syncActivity(),
+  kickSync: () => manualSaveSync().kickSync(),
 }
 
 let depsForTest: Partial<ManualSaveDeps> | null = null

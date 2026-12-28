@@ -1,6 +1,6 @@
 import { getTrackedCharacterOcids } from '../../../storage/character-selection'
 import { setTrackingMode } from '../../../storage/tracking-mode'
-import { readManualSeedsOnModeSwitch, writeManualSeeds } from '../seed'
+import { readManualSeeds, writeManualSeeds } from '../seed'
 import { useTrackingModeStore } from '../store'
 
 // 저장 한 번이 저장소 함수에 넘기는 쓰는 곳. 넘기지 않은 저장소 함수는 저장의 트랜잭션이 끝나기를 기다리며 멈춘다.
@@ -20,7 +20,7 @@ jest.mock('../../../storage/character-selection', () => ({
 }))
 
 jest.mock('../seed', () => ({
-  readManualSeedsOnModeSwitch: jest.fn(),
+  readManualSeeds: jest.fn(),
   writeManualSeeds: jest.fn(),
 }))
 
@@ -29,8 +29,8 @@ beforeEach(() => {
   jest.mocked(setTrackingMode).mockResolvedValue(undefined)
   jest.mocked(getTrackedCharacterOcids).mockReset()
   jest.mocked(getTrackedCharacterOcids).mockResolvedValue(null)
-  jest.mocked(readManualSeedsOnModeSwitch).mockReset()
-  jest.mocked(readManualSeedsOnModeSwitch).mockResolvedValue({ seeds: [], unseeded: 0 })
+  jest.mocked(readManualSeeds).mockReset()
+  jest.mocked(readManualSeeds).mockResolvedValue({ seeds: [], unseeded: 0 })
   jest.mocked(writeManualSeeds).mockReset()
   jest.mocked(writeManualSeeds).mockResolvedValue(undefined)
   useTrackingModeStore.setState({ mode: 'auto' })
@@ -42,12 +42,12 @@ describe('setMode: 시드 트리거 (a): auto → manual 전환', () => {
   it('auto에서 manual로 전환하면 추적 중인 ocid 목록을 한 번에 넘겨 읽고, 읽은 목록을 모드와 같은 저장에 쓴다', async () => {
     const seeds = [{ ocid: 'ocid-a', items: [] }]
     jest.mocked(getTrackedCharacterOcids).mockResolvedValue(['ocid-a', 'ocid-b', 'ocid-c'])
-    jest.mocked(readManualSeedsOnModeSwitch).mockResolvedValue({ seeds, unseeded: 0 })
+    jest.mocked(readManualSeeds).mockResolvedValue({ seeds, unseeded: 0 })
 
     await useTrackingModeStore.getState().setMode('manual')
 
-    expect(readManualSeedsOnModeSwitch).toHaveBeenCalledTimes(1)
-    expect(readManualSeedsOnModeSwitch).toHaveBeenCalledWith(['ocid-a', 'ocid-b', 'ocid-c'])
+    expect(readManualSeeds).toHaveBeenCalledTimes(1)
+    expect(readManualSeeds).toHaveBeenCalledWith(['ocid-a', 'ocid-b', 'ocid-c'])
     expect(setTrackingMode).toHaveBeenCalledWith('manual', mockSession)
     expect(writeManualSeeds).toHaveBeenCalledWith(seeds, mockSession)
   })
@@ -55,7 +55,7 @@ describe('setMode: 시드 트리거 (a): auto → manual 전환', () => {
   it('추적 목록이 아직 없으면(null) 빈 목록을 넘긴다. 시드가 할 일이 없다', async () => {
     await useTrackingModeStore.getState().setMode('manual')
 
-    expect(readManualSeedsOnModeSwitch).toHaveBeenCalledWith([])
+    expect(readManualSeeds).toHaveBeenCalledWith([])
     expect(useTrackingModeStore.getState().mode).toBe('manual')
   })
 
@@ -64,12 +64,12 @@ describe('setMode: 시드 트리거 (a): auto → manual 전환', () => {
 
     await useTrackingModeStore.getState().setMode('manual')
 
-    expect(readManualSeedsOnModeSwitch).not.toHaveBeenCalled()
+    expect(readManualSeeds).not.toHaveBeenCalled()
   })
 
   // 일부 캐릭터를 못 채워도 채운 캐릭터는 수동으로 쓸 수 있다. 모달은 못 채운 수를 받아 토스트만 띄운다.
   it('못 채운 캐릭터가 있어도 모드는 manual 로 저장하고 못 채운 수를 돌려준다', async () => {
-    jest.mocked(readManualSeedsOnModeSwitch).mockResolvedValue({ seeds: [], unseeded: 2 })
+    jest.mocked(readManualSeeds).mockResolvedValue({ seeds: [], unseeded: 2 })
 
     await expect(useTrackingModeStore.getState().setMode('manual')).resolves.toEqual({ unseeded: 2 })
 
@@ -82,7 +82,7 @@ describe('setMode: 시드 트리거 (a): auto → manual 전환', () => {
 
     await useTrackingModeStore.getState().setMode('auto')
 
-    expect(readManualSeedsOnModeSwitch).not.toHaveBeenCalled()
+    expect(readManualSeeds).not.toHaveBeenCalled()
     expect(getTrackedCharacterOcids).not.toHaveBeenCalled()
   })
 })

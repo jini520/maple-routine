@@ -11,8 +11,8 @@ import type { SaveRoute } from './run'
 const CASHBOOK = ['cashbookEntries', 'inventoryItems', 'rememberedLevels'] as const
 /** 드롭과 그 드롭의 수익 건 */
 const DROPS = ['bossProfitEntries', 'bossDrops'] as const
-/** 추적 목록과, 추적을 시작하는 캐릭터에 채우는 기억한 레벨 · 추적 항목 */
-const TRACKED = ['trackedCharacters', 'rememberedLevels', 'manualTrackedItems'] as const
+/** 추적 목록과, 수동 모드에서 추적을 시작하는 캐릭터에 채우는 추적 항목 */
+const TRACKED = ['trackedCharacters', 'manualTrackedItems'] as const
 
 export const SAVE_ROUTES = {
   cashbookIncome: { path: '/cashbook/income', tables: CASHBOOK },
@@ -52,7 +52,10 @@ export const SAVE_ROUTES = {
   characterTracked: { path: '/character/tracked', tables: TRACKED },
   characterSetup: { path: '/character/setup', tables: TRACKED },
   characterRestoreTracked: { path: '/character/restore-tracked', tables: TRACKED },
-  characterWorldLeap: { path: '/character/world-leap', tables: ['trackedCharacters', 'characterWorldLeaps', 'bossSplitSettings'] },
+  characterWorldLeap: {
+    path: '/character/world-leap',
+    tables: ['trackedCharacters', 'characterWorldLeaps', 'bossSplitSettings', 'manualTrackedItems'],
+  },
   characterMapleIdName: { path: '/character/maple-id-name', tables: ['mapleIdNames'] },
   characterUntrackAccount: { path: '/character/untrack-account', tables: ['trackedCharacters'] },
 

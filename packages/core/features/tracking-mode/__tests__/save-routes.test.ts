@@ -3,10 +3,10 @@
  * 자동 · 수동 바꾸기의 저장이 서버가 받은 뒤에 기기에 남는지 진짜 SQLite 로 본다. 넥슨에서 읽는 자리만 목이다.
  */
 import { installSaveHarness, REFUSED } from '../../manual-save/__tests__/save-harness'
-import { syncSchedules, type CharacterScheduleSync } from '../../schedule-sync/schedule-sync'
+import { MONSTER_PARK, monsterParkResult as result } from '../../manual-save/__tests__/schedule-result'
+import { syncSchedules } from '../../schedule-sync/schedule-sync'
 import { getManualTrackedContent } from '../../../storage/manual-tracked-content'
 import { getTrackingMode } from '../../../storage/tracking-mode'
-import type { SchedulerCharacterState } from '../../../types'
 import { useTrackingModeStore } from '../store'
 
 jest.mock('../../schedule-sync/schedule-sync', () => ({ syncSchedules: jest.fn() }))
@@ -17,35 +17,6 @@ jest.mock('../../../storage/character-selection', () => ({
 }))
 
 const save = installSaveHarness()
-
-const MONSTER_PARK = [{ contentKey: 'monster_park', kind: 'daily' }]
-
-/** 몬스터파크 하나를 등록한 캐릭터의 스케줄 결과. `readable` 이 거짓이면 넥슨에서 못 읽은 결과 */
-function result(ocid: string, readable = true): CharacterScheduleSync {
-  const state: SchedulerCharacterState = {
-    asOf: '2026-07-23T00:00+09:00',
-    characterName: ocid,
-    world: '엘리시움',
-    worldKey: 'elysium',
-    level: 293,
-    jobClass: '렌',
-    dailyContents: [{ contentKey: 'monster_park', apiName: '몬스터파크', kind: 'contents', isRegistered: true, nowCount: 0, maxCount: 7, questState: null }],
-    weeklyContents: [],
-    bossContents: [],
-    isDailyStale: false,
-    isWeeklyStale: false,
-    isWeeklyBossStale: false,
-    isMonthlyBossStale: false,
-  }
-  return {
-    ocid,
-    characterName: ocid,
-    state: readable ? state : null,
-    syncedAt: readable ? '2026-07-23T12:00:00.000Z' : null,
-    isStale: !readable,
-    error: readable ? null : { kind: 'network' },
-  }
-}
 
 const store = () => useTrackingModeStore.getState()
 

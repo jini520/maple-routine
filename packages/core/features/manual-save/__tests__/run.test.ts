@@ -19,7 +19,8 @@ import { subscribeRecordsWritten, withServerSyncPaused } from '../../../storage/
 import { closeBossProfitDb, getBossProfitDb } from '../../../storage/sqlite/db'
 import { createRealSqlite, type RealSqlite } from '../../../storage/sqlite/__tests__/node-sqlite-port'
 import { isServerSyncWakeSilenced } from '../../server-sync/wake-guard'
-import { ManualSaveError, runManualSave, type ManualSaveDeps, type SaveRoute } from '../run'
+import { __setManualSaveDepsForTest, ManualSaveError, runManualSave, type ManualSaveDeps, type SaveRoute } from '../run'
+import { setManualSaveSync } from '../sync-slot'
 
 let real: RealSqlite
 
@@ -577,5 +578,44 @@ describe('판 알림', () => {
     await runManualSave(DROPS, saveDrops, overlapped.deps)
     heard.stop()
     expect(heard.silenced).toEqual([false, false])
+  })
+})
+
+// 실행기는 동기화를 가져오지 않는다. 동기화가 화면 스토어를 가져오고 스토어가 실행기를 가져와 import 가 한 바퀴 돌기 때문이다. 부팅이
+// 꽂은 동기화의 함수를 부른다.
+describe('부팅이 꽂는 동기화', () => {
+  /** 동기화의 함수 셋만 빼고 갈아 끼운 바깥. 셋은 꽂힌 것을 쓴다 */
+  function withoutSync(answer: (sent: Sent) => ManualSaveOutcome): void {
+    const { deps } = depsOf(answer)
+    const { afterRecordsChanged: _changed, syncActivity: _activity, kickSync: _kick, ...rest } = deps
+    __setManualSaveDepsForTest(rest)
+  }
+
+  afterEach(() => {
+    __setManualSaveDepsForTest(null)
+    setManualSaveSync(null)
+  })
+
+  it('다른 기기 때문에 거절된 저장은 꽂힌 동기화를 깨우고, 서버 id 로 바뀐 표는 꽂힌 함수로 화면을 다시 읽힌다', async () => {
+    const kickSync = jest.fn()
+    const afterRecordsChanged = jest.fn()
+    setManualSaveSync({ kickSync, afterRecordsChanged, syncActivity: () => ({ busy: false, starts: 0 }) })
+
+    withoutSync((sent) => ({ outcome: 'rejected', code: 'duplicate_record', recordId: sent.records[0]!.row.id as string }))
+    await expect(runManualSave(INVENTORY, addEther(3))).rejects.toMatchObject({ kind: 'rejected' })
+    expect(kickSync).toHaveBeenCalledTimes(1)
+
+    withoutSync(() => ({ outcome: 'saved', ids: ['11111111-1111-4111-8111-111111111111'] }))
+    await runManualSave(INVENTORY, addEther(3))
+    expect(afterRecordsChanged).toHaveBeenCalledWith(new Set(['inventoryItems']))
+  })
+
+  // 조용히 넘어가면 거절된 저장 뒤에 받기가 돌지 않고, 동기화와 겹친 저장이 대기 줄을 지운다.
+  it('동기화를 꽂지 않았으면 저장이 쓰기 전에 던진다', async () => {
+    withoutSync(accepts)
+
+    await expect(runManualSave(INVENTORY, addEther(3))).rejects.toThrow('setManualSaveSync')
+
+    expect(committedCount('inventory_items')).toBe(0)
   })
 })

@@ -39,8 +39,8 @@ beforeEach(() => {
 it('연결을 남기고 옛 캐릭터 설정을 새 캐릭터로 복사한다', async () => {
   await linkWorldLeap('old', 'new', NOW)
 
-  expect(linkMock).toHaveBeenCalledWith('old', 'new')
-  expect(copyMock).toHaveBeenCalledWith('old', 'new', NOW.toISOString())
+  expect(linkMock).toHaveBeenCalledWith('old', 'new', undefined)
+  expect(copyMock).toHaveBeenCalledWith('old', 'new', NOW.toISOString(), undefined)
 })
 
 // 설정 복사는 이어지는 순간 한 번이다. 그 뒤 옛 캐릭터 기록을 고쳐도 새 캐릭터 설정이 흔들리면 안 된다.
@@ -78,8 +78,8 @@ describe('linkWorldLeapsByNameAndJob', () => {
 
     expect(profilesByNamesMock).toHaveBeenCalledWith(['지내우시', '루디'])
     expect(linkMock).toHaveBeenCalledTimes(1)
-    expect(linkMock).toHaveBeenCalledWith('old', 'new')
-    expect(copyMock).toHaveBeenCalledWith('old', 'new', NOW.toISOString())
+    expect(linkMock).toHaveBeenCalledWith('old', 'new', undefined)
+    expect(copyMock).toHaveBeenCalledWith('old', 'new', NOW.toISOString(), undefined)
   })
 
   it('직업이 다르면 잇지 않는다', async () => {
@@ -148,7 +148,7 @@ describe('linkWorldLeapsByNameAndJob', () => {
 
     await linkWorldLeapsByNameAndJob([새캐릭터], NOW)
 
-    expect(linkMock).toHaveBeenCalledWith('old', 'new')
+    expect(linkMock).toHaveBeenCalledWith('old', 'new', undefined)
   })
 
   // 이 기능 전에 리프한 옛 캐릭터는 다시 부를 수 없어 만든 날을 영영 모른다. 모름을 다름으로 읽으면 그 리프를 못 잇는다.

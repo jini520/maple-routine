@@ -23,14 +23,15 @@ import { currentCredentials } from '../auth/current-credential'
 import { formatAuthError } from '../auth/format'
 import { reusableNexonAccountId } from '../auth/reentry-account-id'
 import { mapleIdToOpenOf } from '../character-manage/deactivation'
-import { untrackCharacters } from '../character-selection/untrack'
+import { saveUntrackedCharacters, untrackCharacters } from '../character-selection/untrack'
 import {
   fetchCharacterListsCached,
   fetchUnsavedCharacterList,
   readCachedCharacterListOfAccount,
   recordCharacterList,
 } from '../mvp-grade/character-list'
-import { saveTrackedCharacters } from '../schedule-sync/save-tracked'
+import { isSaveRejected } from '../manual-save/run'
+import { restoreTrackedCharacters } from '../schedule-sync/save-tracked'
 import { useToastStore } from '../toast/store'
 import { buildAccountManageView, type AccountManageSources, type AccountManageView, type ManagedAccount } from './accounts'
 import { checkApiKey, type KeyCheck, type KeyRejection } from './validate-key'
@@ -71,10 +72,12 @@ export interface AccountManageStore {
    */
   replaceWithKey(accountKey: string, apiKey: string): Promise<KeyActionResult>
   /**
-   * 서버의 부계정 등록을 해제하고 이 기기에서 키와 추적 캐릭터, 그 메이플 ID 의 기록을 지운다. 서버가 받지 못하면 아무것도 지우지 않고
-   * 토스트로 알린다
+   * 그 계정의 추적 캐릭터를 빼는 저장을 서버에 남기고, 서버의 부계정 등록을 해제한 뒤 이 기기에서 키와 그 메이플 ID 의 기록을 지운다.
+   *
+   * @returns 서버가 받지 못하면 토스트로 알리고 `failed`. 추적 캐릭터를 빼는 저장이 다른 기기 때문에 거절되면 `rejected` 이고, 그
+   * 문구는 저장 쪽이 띄운다. 둘 다 키와 기록은 그대로다
    */
-  removeAccount(accountKey: string): Promise<'removed' | 'failed'>
+  removeAccount(accountKey: string): Promise<'removed' | 'failed' | 'rejected'>
 }
 
 const SAVED_MESSAGE = 'API 키를 확인했어요'
@@ -130,14 +133,15 @@ async function mapleIdHashesToUnregister(account: ManagedAccount, apiKey: NexonA
   return accounts.map((one) => nexonIdHashHex(one.accountId))
 }
 
-/** 지운 계정의 메이플 ID 에 속한 추적 캐릭터를 뺀다. */
-async function untrackMapleIds(mapleIdHashes: ReadonlySet<string>): Promise<void> {
+/** 그 메이플 ID 에 속한 추적 캐릭터 */
+async function trackedOfMapleIds(mapleIdHashes: ReadonlySet<string>): Promise<Set<string>> {
   const [tracked, sightings] = await Promise.all([getTrackedCharacterOcids(), getCharacterAccountSightings()])
-  const ocids = (tracked ?? []).filter((ocid) => {
-    const mapleId = accountOfOcid(sightings, ocid)
-    return mapleId !== null && mapleIdHashes.has(nexonIdHashHex(mapleId))
-  })
-  await untrackCharacters(new Set(ocids))
+  return new Set(
+    (tracked ?? []).filter((ocid) => {
+      const mapleId = accountOfOcid(sightings, ocid)
+      return mapleId !== null && mapleIdHashes.has(nexonIdHashHex(mapleId))
+    }),
+  )
 }
 
 /** 키가 무효가 됐을 때 뺀 캐릭터를 추적 목록 끝에 다시 넣는다. 이미 추적 중인 캐릭터는 두 번 넣지 않는다. */
@@ -145,8 +149,8 @@ async function restoreUntracked(ocids: readonly string[]): Promise<void> {
   if (ocids.length === 0) return
   const tracked = (await getTrackedCharacterOcids()) ?? []
   const added = ocids.filter((ocid) => !tracked.includes(ocid))
-  // 되돌린 캐릭터를 불러오는 동안 키 시트를 붙들지 않는다. 다 불러오면 저장 쪽이 알린다.
-  if (added.length > 0) void saveTrackedCharacters([...tracked, ...added])
+  // 되돌린 캐릭터를 저장하고 불러오는 동안 키 시트를 붙들지 않는다. 다 불러오거나 저장하지 못하면 저장 쪽이 알린다.
+  if (added.length > 0) void restoreTrackedCharacters([...tracked, ...added]).catch(() => undefined)
 }
 
 type PassedCheck = Extract<KeyCheck, { outcome: 'ok' }>
@@ -290,21 +294,32 @@ export const useAccountManageStore = create<AccountManageStore>()((set, get) => 
     const account = get().view?.accounts.find((one) => one.key === accountKey)
     if (account === undefined || account.kind !== 'subKey' || account.apiKey === null) return 'failed'
 
-    // 서버의 등록을 먼저 해제한다. 기기에서만 지우면 서버에 등록이 남아 다른 넥슨 ID 가 그 계정을 등록하지 못한다.
     const auth = await loginOf()
     const mapleIdHashes = auth === null ? [] : await mapleIdHashesToUnregister(account, account.apiKey)
-    const unregistered =
-      auth === null || mapleIdHashes.length === 0
-        ? null
-        : await unregisterSubAccountOnServer(sessionOf(auth.login), mapleIdHashes)
-    if (auth === null || unregistered?.outcome !== 'sent') {
+    if (auth === null || mapleIdHashes.length === 0) {
+      useToastStore.getState().showError(REMOVE_FAILED_MESSAGE)
+      return 'failed'
+    }
+
+    // 추적 해제를 서버에 먼저 남긴다. 등록을 해제한 뒤에는 서버가 그 메이플 ID 의 추적 줄을 받지 않는다. 여기서 실패하면 아무것도
+    // 바뀌지 않았고, 해제에서 실패하면 다시 눌렀을 때 뺄 캐릭터가 없어 해제부터 잇는다.
+    try {
+      await saveUntrackedCharacters(await trackedOfMapleIds(new Set(mapleIdHashes)))
+    } catch (error) {
+      if (isSaveRejected(error)) return 'rejected'
+      useToastStore.getState().showError(REMOVE_FAILED_MESSAGE)
+      return 'failed'
+    }
+
+    // 서버의 등록을 기기보다 먼저 해제한다. 기기에서만 지우면 서버에 등록이 남아 다른 넥슨 ID 가 그 계정을 등록하지 못한다.
+    const unregistered = await unregisterSubAccountOnServer(sessionOf(auth.login), mapleIdHashes)
+    if (unregistered.outcome !== 'sent') {
       useToastStore.getState().showError(REMOVE_FAILED_MESSAGE)
       return 'failed'
     }
 
     await removeApiKey(account.apiKey.value)
     await unmarkRegistered(auth.login.id, account.apiKey.value).catch(() => undefined)
-    await untrackMapleIds(new Set(mapleIdHashes))
     // 해제한 부계정의 기록은 이 사람의 것이 아니다. 기록은 서버에 남고, 다시 등록하면 받기가 처음부터 받는다. 다음 받기가 그 메이플
     // ID 가 빠진 것을 보고 다시 비우므로 실패해도 키 삭제를 되돌리지 않는다.
     await forgetServerSyncMapleIds(mapleIdHashes).catch(() => undefined)
@@ -334,6 +349,6 @@ export async function forgetReleasedSubAccounts(mapleIdHashes: ReadonlySet<strin
     await removeApiKey(key.value)
     await unmarkRegistered(auth.login.id, key.value).catch(() => undefined)
   }
-  await untrackMapleIds(mapleIdHashes)
+  await untrackCharacters(await trackedOfMapleIds(mapleIdHashes))
   if (useAccountManageStore.getState().view !== null) void useAccountManageStore.getState().load()
 }

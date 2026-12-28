@@ -10,11 +10,10 @@
  *    저장은 어디까지 굴렸든 지금 할 수 있어야 하는 일이라 여기만 예외다.
  * ② **바 높이를 상수로 적지 않는다.** `onLayout` 으로 잰다. 손으로 적으면 글자 크기·안전영역이
  *    바뀌는 기기에서 마지막 행이 바 뒤로 숨는다.
- * ③ **대표는 목록 저장 뒤에 쓴다.** 순서가 뒤집히면 목록 저장의 참조 무결성이 아직 목록에 없는
- *    대표를 지운다.
+ * ③ **목록과 대표는 한 요청으로 저장한다.** 저장 버튼 하나가 둘을 함께 바꾸므로 한쪽만 받아지는 일이 없어야 한다.
  *
- * 저장 로직을 새로 갖지 않는다. `saveTrackedOcids` 한 벌에 통합 키 쓰기 · 수동 모드 시드 ·
- * 추가분만 동기화 · 진행률 보고가 들어 있다.
+ * 저장 로직을 새로 갖지 않는다. `saveTrackedCharacters` 한 벌에 목록과 대표의 저장 · 수동 모드 목록 채우기 ·
+ * 더한 캐릭터만 넥슨에서 받기 · 진행률 보고가 들어 있다.
  */
 import { useState } from 'react'
 import { View, type ScrollView } from 'react-native'
@@ -22,7 +21,7 @@ import { useAnimatedRef } from 'react-native-reanimated'
 
 import { saveTrackedCharacters } from '@maple-routine/core/features/schedule-sync/save-tracked'
 import { useMvpAskStore } from '@maple-routine/core/features/mvp-grade/flow-store'
-import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useApiKeyNotice } from '@maple-routine/core/features/auth/use-api-key-notice'
 
 import { Button, Text, UsersIcon } from '../../components/atoms'
@@ -43,7 +42,6 @@ import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 
 export function SettingsCharactersScreen(props: { route?: { params?: CharactersParams } }): React.JSX.Element {
   const faq = useFaqSheet('settings-characters')
-  const setRepresentative = useCharacterSelectionStore((state) => state.setRepresentative)
   const navigation = useSettingsNavigation()
   const newMapleId = props.route?.params?.mapleId ?? null
   const manage = useCharacterManage(newMapleId)
@@ -69,15 +67,21 @@ export function SettingsCharactersScreen(props: { route?: { params?: CharactersP
     const ocids = manage.selectedOcids
     const representative = manage.representativeOcid
     setSaveProgress({ completed: 0, total: ocids.length })
-    // 저장이 실패해도 진행률 모달은 항상 닫는다. 안 그러면 모달이 멈춘다(피커가 하던 그대로).
     try {
-      await saveTrackedCharacters(ocids, (completed, total) => setSaveProgress({ completed, total }))
-      // 저장소 함수를 바로 부르지 않는다. today 는 탭이라 다시 마운트되지 않고 이 스토어의 값을 그린다.
-      await setRepresentative(representative)
-    } finally {
+      // 목록과 대표는 한 요청으로 저장된다.
+      await saveTrackedCharacters(ocids, {
+        representative,
+        onProgress: (completed, total) => setSaveProgress({ completed, total }),
+      })
+    } catch (error) {
+      // 서버가 받지 않았다. 문구는 저장 쪽이 띄웠고, 고른 것을 둔 채 화면에 남는다. 다른 기기 때문에 거절된 저장은 다시 눌러도
+      // 같은 답이라 나간다.
       setSaveProgress(null)
-      navigation.goBack()
+      if (isSaveRejected(error)) navigation.goBack()
+      return
     }
+    setSaveProgress(null)
+    navigation.goBack()
     // 다른 메이플 ID 의 캐릭터를 더했으면 그 ID 의 등급을 바로 묻는다.
     void useMvpAskStore.getState().evaluate(new Date())
   }

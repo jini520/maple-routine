@@ -2,7 +2,9 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { manualSaveSync, setManualSaveSync } from '@maple-routine/core/features/manual-save/sync-slot'
 import { useOverFrameStore } from '@maple-routine/core/features/over-frame/store'
+import { serverSyncForManualSave } from '@maple-routine/core/features/server-sync/manual-save-sync'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import * as nativePorts from '@maple-routine/core/native/ports'
 import { STORAGE_KEYS } from '@maple-routine/core/storage/keys'
@@ -51,6 +53,16 @@ describe('installPorts', () => {
     })
     expect(missing.map(([name]) => name)).toEqual([])
     expect(() => [getPreferencesPort(), getSqlitePort(), getAssetFilesPort()]).not.toThrow()
+  })
+
+  // 포트는 아니지만 방향을 뒤집는 것은 같다. 저장 실행기가 동기화를 직접 가져오면 import 가 한 바퀴 돈다.
+  it('손으로 적는 저장에 동기화의 함수 셋을 꽂는다', () => {
+    setManualSaveSync(null)
+    expect(() => manualSaveSync()).toThrow()
+
+    installPorts()
+
+    expect(manualSaveSync()).toBe(serverSyncForManualSave)
   })
 
   it('플랫폼은 web 이고 알림 권한은 없다고 답한다', async () => {

@@ -22,16 +22,13 @@ import { getCharacterPickerRoster } from '@maple-routine/core/features/schedule-
 import { fetchCharacterList } from '@maple-routine/core/nexon/character'
 import { NexonAuthError, NexonRateLimitError } from '@maple-routine/core/nexon/errors'
 import { getAuthConfig } from '@maple-routine/core/storage/api-key'
-import {
-  clearRepresentativeCharacter,
-  getRepresentativeCharacter,
-  setRepresentativeCharacter,
-} from '@maple-routine/core/storage/character-selection'
+import { getRepresentativeCharacter } from '@maple-routine/core/storage/character-selection'
 import { getScheduleProbeLedger } from '@maple-routine/core/storage/schedule-probe-ledger'
 import { queryClient } from '@maple-routine/core/features/query/client'
 import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { CHARACTER_BASIC_TTL_MS } from '@maple-routine/core/features/schedule-sync/character-basic-fetch'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { saveTrackedCharacters } from '@maple-routine/core/features/schedule-sync/save-tracked'
 import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
 import type { CachedCharacterBasicEntry } from '@maple-routine/core/storage/character-basic-cache'
@@ -57,11 +54,7 @@ const mockEvaluateMvpAsk = jest.fn()
 jest.mock('../../../hooks/useSettingsNavigation', () => ({ useSettingsNavigation: jest.fn() }))
 jest.mock('@maple-routine/core/nexon/character', () => ({ fetchCharacterList: jest.fn() }))
 jest.mock('@maple-routine/core/storage/api-key', () => ({ getAuthConfig: jest.fn() }))
-jest.mock('@maple-routine/core/storage/character-selection', () => ({
-  getRepresentativeCharacter: jest.fn(),
-  setRepresentativeCharacter: jest.fn(),
-  clearRepresentativeCharacter: jest.fn(),
-}))
+jest.mock('@maple-routine/core/storage/character-selection', () => ({ getRepresentativeCharacter: jest.fn() }))
 jest.mock('@maple-routine/core/storage/schedule-probe-ledger', () => ({ getScheduleProbeLedger: jest.fn() }))
 
 // `toScheduleSyncError` 는 실물을 쓴다(문구가 원인에서 나온다). `...requireActual` 을
@@ -92,8 +85,6 @@ const mockedUseSettingsNavigation = jest.mocked(useSettingsNavigation)
 const mockedFetchCharacterList = jest.mocked(fetchCharacterList)
 const mockedGetAuthConfig = jest.mocked(getAuthConfig)
 const mockedGetRepresentative = jest.mocked(getRepresentativeCharacter)
-const mockedSetRepresentative = jest.mocked(setRepresentativeCharacter)
-const mockedClearRepresentative = jest.mocked(clearRepresentativeCharacter)
 const mockedGetLedger = jest.mocked(getScheduleProbeLedger)
 const mockedUseTrackedOcids = jest.mocked(useTrackedOcids)
 const mockedSaveTracked = jest.mocked(saveTrackedCharacters)
@@ -237,8 +228,6 @@ beforeEach(() => {
   queryClient.clear()
   for (const [ocid, entry] of 캐시된캐릭터) queryClient.setQueryData(queryKeys.characterBasic(ocid), entry)
   mockedGetRepresentative.mockResolvedValue(null)
-  mockedSetRepresentative.mockResolvedValue(undefined)
-  mockedClearRepresentative.mockResolvedValue(undefined)
   mockedGetLedger.mockResolvedValue({ unavailable: false, dates: {} })
   mockedRoster.mockImplementation(async (onUpdate, options) => {
     const accountId = options?.accountId ?? ''
@@ -598,7 +587,7 @@ describe('순서. 놓은 자리가 배열 순서다', () => {
     await act(async () => {})
 
     // 레벨(294· 260· 250)로 되돌리지 않는다.
-    expect(mockedSaveTracked).toHaveBeenCalledWith(['a2', 'a1', 'a3'], expect.any(Function))
+    expect(mockedSaveTracked).toHaveBeenCalledWith(['a2', 'a1', 'a3'], expect.objectContaining({ onProgress: expect.any(Function) }))
   })
 })
 
@@ -822,15 +811,9 @@ describe('저장', () => {
     expect(isSaveDisabled(view)).toBe(false)
   })
 
-  // 스케줄러 둘과 보스 수익은 캐시의 추적 목록 · 회차를 보므로 저장과 함께 바뀐다. 화면이 따로 읽히는 것은 없다.
-  it('목록을 먼저 쓰고 대표를 그 뒤에 쓴다', async () => {
-    const order: string[] = []
-    mockedSaveTracked.mockImplementation(async () => {
-      order.push('save')
-    })
-    mockedSetRepresentative.mockImplementation(async () => {
-      order.push('representative')
-    })
+  // 목록과 대표는 한 요청으로 저장된다. 따로 쓰면 하나만 서버에 남을 수 있다. today 가 구독하는 선택 스토어의 대표는 저장이 서버가
+  // 받은 뒤에 다시 읽는다.
+  it('목록과 고른 대표를 한 저장으로 넘기고, 끝나면 화면을 닫는다', async () => {
     mockTrackedOcids(['a1'])
     const view = await renderScreen()
     await press(view.getByText('달의아이'))
@@ -839,42 +822,13 @@ describe('저장', () => {
     await press(saveButton(view))
     await act(async () => {})
 
-    expect(mockedSaveTracked).toHaveBeenCalledWith(['a1', 'a2'], expect.any(Function))
-    expect(mockedSetRepresentative).toHaveBeenCalledWith('a2')
-    // 목록 저장이 먼저 돌아야 한다. `setTrackedCharacterOcids` 가 목록에 없는 대표를 지운다.
-    expect(order).toEqual(['save', 'representative'])
+    expect(mockedSaveTracked).toHaveBeenCalledTimes(1)
+    expect(mockedSaveTracked).toHaveBeenCalledWith(['a1', 'a2'], { representative: 'a2', onProgress: expect.any(Function) })
     expect(goBack).toHaveBeenCalled()
     expect(mockEvaluateMvpAsk).toHaveBeenCalled()
   })
 
-  // today 는 탭이라 이 화면을 다녀와도 다시 마운트되지 않는다. 저장소만 고치면 today 가 든 값이
-  // 안 바뀌어 당기기 전까지 옛 대표를 그렸다(#395).
-  it('저장하면 today 가 구독하는 선택 스토어의 대표가 바뀐다', async () => {
-    mockTrackedOcids(['a1'])
-    const view = await renderScreen()
-    await press(view.getByText('달의아이'))
-    await press(star(view, '달의아이'))
-
-    await press(saveButton(view))
-    await act(async () => {})
-
-    expect(useCharacterSelectionStore.getState().representativeOcid).toBe('a2')
-  })
-
-  it('대표를 비우고 저장하면 선택 스토어의 대표도 빈다', async () => {
-    useCharacterSelectionStore.setState({ representativeOcid: 'a1', isRepresentativeHydrated: true })
-    mockedGetRepresentative.mockResolvedValue('a1')
-    mockTrackedOcids(['a1', 'a2'])
-    const view = await renderScreen()
-    await press(view.getByLabelText('낟낟 선택 해제'))
-
-    await press(saveButton(view))
-    await act(async () => {})
-
-    expect(useCharacterSelectionStore.getState().representativeOcid).toBeNull()
-  })
-
-  it('대표를 고르지 않았으면 저장할 때 그 키를 지운다', async () => {
+  it('대표를 고르지 않았으면 저장된 대표를 지우는 값으로 넘긴다', async () => {
     mockTrackedOcids(['a1'])
     const view = await renderScreen()
     await press(view.getByText('달의아이'))
@@ -882,8 +836,38 @@ describe('저장', () => {
     await press(saveButton(view))
     await act(async () => {})
 
-    expect(mockedClearRepresentative).toHaveBeenCalledTimes(1)
-    expect(mockedSetRepresentative).not.toHaveBeenCalled()
+    expect(mockedSaveTracked).toHaveBeenCalledWith(['a1', 'a2'], expect.objectContaining({ representative: null }))
+  })
+
+  // 문구는 저장 쪽이 띄운다. 고른 것을 둔 채 화면에 남아 다시 누를 수 있어야 한다.
+  it('서버가 저장을 받지 못하면 진행률 모달을 닫고 고른 것을 둔 채 화면에 남는다', async () => {
+    mockedSaveTracked.mockRejectedValue(new ManualSaveError('failed'))
+    mockTrackedOcids(['a1'])
+    const view = await renderScreen()
+    await press(view.getByText('달의아이'))
+
+    await press(saveButton(view))
+    await act(async () => {})
+
+    expect(view.queryByText(/캐릭터 정보를 저장하고 있어요/)).toBeNull()
+    expect(goBack).not.toHaveBeenCalled()
+    expect(mockEvaluateMvpAsk).not.toHaveBeenCalled()
+    expect(namesIn(view, 'character-manage-selected')).toEqual(['낟낟', '달의아이'])
+    expect(isSaveDisabled(view)).toBe(false)
+  })
+
+  // 다른 기기가 바꾼 것이라 다시 눌러도 같은 답이다.
+  it('다른 기기 때문에 거절되면 화면을 닫는다', async () => {
+    mockedSaveTracked.mockRejectedValue(new ManualSaveError('rejected', 'record_deleted'))
+    mockTrackedOcids(['a1'])
+    const view = await renderScreen()
+    await press(view.getByText('달의아이'))
+
+    await press(saveButton(view))
+    await act(async () => {})
+
+    expect(goBack).toHaveBeenCalled()
+    expect(mockEvaluateMvpAsk).not.toHaveBeenCalled()
   })
 
   it('저장 중에는 진행률 모달을 띄운다', async () => {
@@ -1016,7 +1000,7 @@ describe('비활성화. 고른 캐릭터가 하나도 없는 메이플 ID', () =
 
     await press(view.getByText('저장'))
     await press(view.getByTestId('deactivate-maple-id-primary'))
-    expect(mockedSaveTracked).toHaveBeenCalledWith(['a1'], expect.any(Function))
+    expect(mockedSaveTracked).toHaveBeenCalledWith(['a1'], expect.objectContaining({ onProgress: expect.any(Function) }))
   })
 
   it('캐릭터가 남는 저장은 묻지 않는다', async () => {
@@ -1026,7 +1010,7 @@ describe('비활성화. 고른 캐릭터가 하나도 없는 메이플 ID', () =
     await press(view.getByLabelText('달의아이 선택 해제'))
     await press(view.getByText('저장'))
 
-    expect(mockedSaveTracked).toHaveBeenCalledWith(['a1'], expect.any(Function))
+    expect(mockedSaveTracked).toHaveBeenCalledWith(['a1'], expect.objectContaining({ onProgress: expect.any(Function) }))
   })
 })
 

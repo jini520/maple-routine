@@ -111,9 +111,9 @@ export function saveRecords<T>(
           ...touched.map((entry) => ({ table: entry.recordType as ServerSyncTable, recordId: entry.recordId })),
           ...[...noted].map(([recordId, table]) => ({ table, recordId })),
         ]
-          .map((ref, index) => ({ ref, index }))
-          .sort((a, b) => tableOrder(a.ref) - tableOrder(b.ref) || a.index - b.index)
-          .map(({ ref }) => ref),
+          .map((record, index) => ({ record, index }))
+          .sort((a, b) => tableOrder(a.record) - tableOrder(b.record) || a.index - b.index)
+          .map(({ record }) => record),
         pending: new Map(
           queue.filter((entry) => !mine.has(entry.recordId)).map((entry) => [entry.recordId, entry.recordType as ServerSyncTable]),
         ),

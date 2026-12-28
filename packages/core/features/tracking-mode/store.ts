@@ -3,7 +3,7 @@ import { getTrackedCharacterOcids } from '../../storage/character-selection'
 import { getTrackingMode, setTrackingMode, type TrackingMode } from '../../storage/tracking-mode'
 import { SAVE_ROUTES } from '../manual-save/routes'
 import { runManualSave } from '../manual-save/run'
-import { readManualSeedsOnModeSwitch, writeManualSeeds } from './seed'
+import { readManualSeeds, writeManualSeeds } from './seed'
 
 export interface TrackingModeStore {
   mode: TrackingMode
@@ -36,7 +36,7 @@ export const useTrackingModeStore = create<TrackingModeStore>()((set, get) => ({
     // 넥슨에서 읽는 일은 저장 앞이다. 저장은 서버 답을 기다리는 동안 기기 DB 의 트랜잭션을 열어 둔다.
     const { seeds, unseeded } =
       mode === 'manual' && get().mode !== 'manual'
-        ? await readManualSeedsOnModeSwitch((await getTrackedCharacterOcids()) ?? [])
+        ? await readManualSeeds((await getTrackedCharacterOcids()) ?? [])
         : { seeds: [], unseeded: 0 }
     await runManualSave(SAVE_ROUTES.settingsTrackingMode, async (session) => {
       await setTrackingMode(mode, session)
