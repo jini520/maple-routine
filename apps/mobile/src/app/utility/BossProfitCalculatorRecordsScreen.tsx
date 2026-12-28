@@ -7,7 +7,7 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
-import { FileTextIcon, Text, Trash2Icon } from '../../components/atoms'
+import { FileTextIcon, Spinner, Text, Trash2Icon } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
@@ -17,10 +17,10 @@ import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { recordCharactersLabel, recordTitle, recordTotalMeso } from '@maple-routine/core/features/boss-profit-calculator/records-view'
+import { removeCalculatorRecord } from '@maple-routine/core/features/boss-profit-calculator/save'
 import { useBossProfitCalculatorStore } from '@maple-routine/core/features/boss-profit-calculator/store'
 import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
 import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
-import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
@@ -29,7 +29,7 @@ import type { BossProfitCalculatorRecord } from '@maple-routine/core/storage/bos
 export function BossProfitCalculatorRecordsScreen(): React.JSX.Element {
   const faq = useFaqSheet('utility-boss-profit-calculator-records')
   const navigation = useScreenNavigation()
-  const { records, openedId, openRecord, deleteRecord } = useBossProfitCalculatorStore()
+  const { records, openedId, openRecord } = useBossProfitCalculatorStore()
   const { characters } = useBossSchedule()
   const [now] = useState(() => new Date())
   const gradeContext = useMvpGradeContext()
@@ -38,12 +38,13 @@ export function BossProfitCalculatorRecordsScreen(): React.JSX.Element {
   const autoFeePercentOf = (ocid: string): number | null =>
     gradeContext === null ? null : autoFeeFrom(gradeContext, ocid, todayKey).percent
 
+  /** 서버 답을 기다리는 삭제의 기록. 그동안 다른 기록의 휴지통도 잠근다 */
+  const [removingId, setRemovingId] = useState<string | null>(null)
+
   async function remove(record: BossProfitCalculatorRecord): Promise<void> {
-    try {
-      await deleteRecord(record.id)
-    } catch {
-      useToastStore.getState().showError('기록을 지우지 못했습니다')
-    }
+    setRemovingId(record.id)
+    await removeCalculatorRecord(record.id)
+    setRemovingId(null)
   }
 
   return (
@@ -109,10 +110,18 @@ export function BossProfitCalculatorRecordsScreen(): React.JSX.Element {
                   <Pressable
                     role="button"
                     aria-label={`${title.date} ${title.time} 기록 지우기`}
+                    aria-busy={removingId === record.id}
+                    disabled={removingId !== null}
                     onPress={() => void remove(record)}
                     className="h-11 w-11 items-center justify-center rounded-full"
                   >
-                    <Trash2Icon className="h-[18px] w-[18px] text-text-muted" strokeWidth={2} aria-hidden />
+                    {removingId === record.id ? (
+                      <View testID={`calculator-record-${record.id}-busy`}>
+                        <Spinner size={16} />
+                      </View>
+                    ) : (
+                      <Trash2Icon className="h-[18px] w-[18px] text-text-muted" strokeWidth={2} aria-hidden />
+                    )}
                   </Pressable>
                 </View>
               )
