@@ -526,4 +526,34 @@ describe('scheduleRoundOptions', () => {
 
     expect([onOther, moved, syncSchedulesMock.mock.calls.length]).toEqual([1, 2, 3])
   })
+
+  // 옮겨 간 화면의 포커스가 만료된 회차를 먼저 받기 시작했을 수 있다. 회차는 끊어도 넥슨 조회가 멈추지 않아, 끊고 다시 받으면 두 번 돈다.
+  it('도는 회차가 있으면 건너뛴 회차를 받을 때 그 회차를 끊지 않고 함께 쓴다', async () => {
+    syncSchedulesMock.mockResolvedValue([synced('a'), synced('b')])
+    const settle = async (): Promise<void> => {
+      for (let i = 0; i < 5; i += 1) await jest.advanceTimersByTimeAsync(0)
+    }
+    queryClient.mount()
+    const stop = new QueryObserver(queryClient, scheduleRoundOptions).subscribe(() => undefined)
+    await settle()
+    let finish: (results: CharacterScheduleSync[]) => void = () => undefined
+    syncSchedulesMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        }),
+    )
+    const running = queryClient.fetchQuery({ ...scheduleRoundOptions, staleTime: 0 }).catch(() => undefined)
+    await settle()
+
+    const skipped = refetchRoundSkippedOnReturn()
+    await settle()
+    finish([synced('a'), synced('b')])
+    await settle()
+    await Promise.all([running, skipped])
+    stop()
+    queryClient.unmount()
+
+    expect(syncSchedulesMock).toHaveBeenCalledTimes(2)
+  })
 })

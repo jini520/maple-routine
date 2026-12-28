@@ -21,16 +21,13 @@ export async function collectTodayEnhancement(now: Date): Promise<void> {
 }
 
 export async function pullRefresh(): Promise<void> {
-  // today 가 그리는 MASPI 는 받은 지 5분 안이면 화면에 들어서도 다시 받지 않는다. 회차와 따로 돌려 회차가 실패해도 받는다.
-  const maspi = refreshMaspi()
-  try {
-    await refreshSchedules()
-    const now = new Date()
-    // 회차가 추적 목록을 읽었으므로 캐시에 있다. 추적이 없으면 채울 창도 없다.
-    const ocids = readTrackedOcidsSync() ?? []
-    if (ocids.length > 0) await syncScheduleWindow(ocids, now).catch(() => undefined)
-    await collectTodayEnhancement(now)
-  } finally {
-    await maspi
-  }
+  // today 가 그리는 MASPI 는 받은 지 5분 안이면 화면에 들어서도 다시 받지 않는다. 답을 기다리지 않는다. 우리 서버가 느려도 당김이
+  // 늦으면 안 된다.
+  void refreshMaspi()
+  await refreshSchedules()
+  const now = new Date()
+  // 회차가 추적 목록을 읽었으므로 캐시에 있다. 추적이 없으면 채울 창도 없다.
+  const ocids = readTrackedOcidsSync() ?? []
+  if (ocids.length > 0) await syncScheduleWindow(ocids, now).catch(() => undefined)
+  await collectTodayEnhancement(now)
 }

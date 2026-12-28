@@ -57,7 +57,7 @@ it('창이나 강화가 던져도 당김은 끝난다', async () => {
   await expect(pullRefresh()).resolves.toBeUndefined()
 })
 
-// MASPI 는 받은 지 5분 안이면 홈에 들어서도 다시 받지 않는다. 회차나 창이 실패해도 MASPI 는 받는다.
+// MASPI 는 받은 지 5분 안이면 홈에 들어서도 다시 받지 않는다. 회차가 던져도 MASPI 는 받는다.
 it('홈의 MASPI 도 다시 받는다. 회차가 던져도 받는다', async () => {
   roundMock.mockRejectedValue(new Error('offline'))
 

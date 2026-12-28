@@ -244,7 +244,7 @@ WidgetGrid            px-4 pt-2
 | 0시 ~ 2시 1분마다 | 결산 중이라는 답이 없으면 결산(`startSettlementRecheck`) |
 | 포커스 | 열어 둔 직접 완료(`manualCompletion()`) · 앱 공지(`notices('app')`) · MASPI. 모두에게 같은 답이라 받은 지 5분이 지났을 때만 받는다 |
 | 기록이 바뀔 때 | 이번 주 가계부 줄(`ledgerDays`) · 이번 주 보스 수익(`bossProfitPeriod`) · 드롭 기록(`dropHistory`) · 직접 적은 완료(`manualCompleted`)는 표의 판이 오르면 무효화되어 다시 읽는다([[ADR-142]] 결정 6) |
-| 당김 | `pullRefresh`(0시 ~ 2시면 결산 답 → 스케줄 회차 → 13일 창 → 오늘 강화. 열어 둔 직접 완료와 MASPI 도 5분 안이어도 함께 받는다) · 앱 공지(`refreshNoticeKinds(['app'])`). 쓴 기록은 판을 올려 위젯이 스스로 바뀐다. 대표의 EXP · 레벨은 회차가 캐시에 넣는 그 자리에서 바뀐다 |
+| 당김 | `pullRefresh`(0시 ~ 2시면 결산 답 → 스케줄 회차 → 13일 창 → 오늘 강화. 열어 둔 직접 완료와 MASPI 도 5분 안이어도 함께 받고, 그 답은 기다리지 않는다) · 앱 공지(`refreshNoticeKinds(['app'])`). 쓴 기록은 판을 올려 위젯이 스스로 바뀐다. 대표의 EXP · 레벨은 회차가 캐시에 넣는 그 자리에서 바뀐다 |
 | 파티 약속이 바뀔 때 | 이 기기의 저장(`savePartyAppointments`)은 쿼리 캐시를 덮는다. 동기화가 다른 기기에서 고친 약속을 받아 넣으면 `partyAppointments()` 를 무효화해 다시 읽는다(`features/server-sync/refresh.ts` 의 `refreshAfterServerSync`) |
 | 다음 KST 자정 | 공용 타이머(`features/query/reset-timer.ts`)가 넥슨 쿼리를 무효화하고 화면을 다시 렌더한다. 주가 바뀌면 이번 주 가계부 줄을 새 주 열쇠로 읽는다 |
 

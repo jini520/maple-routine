@@ -135,7 +135,7 @@ KST 자정에는 공용 타이머 하나(`features/query/reset-timer.ts`)가 `me
 |---|---|---|
 | 앱 시작 | 저장된 캐시를 복원한 뒤 회차와 기기에 남겨 둔 서버 데이터(공지 목록 · MASPI · 아이템 시세)를 만료로 표시한다. 앱을 켜는 것은 지금 상태를 보겠다는 뜻이다. 웹은 브라우저를 새로 고칠 때 서버 데이터만 만료로 표시한다 | `onQueryCacheRestored` · `expireRestoredServerData`(`features/query/client.ts`) |
 | 앱 복귀(배경 → 활성) | 스케줄 회차는 **신선해도 한 번 받는다**(사용자 지정). 기록과 상관없는 화면을 보고 있으면 받지 않고, 다른 종류의 화면으로 옮겨 갈 때 받는다([[ADR-575]] 결정 4). 서버 쿼리는 받은 지 5분이 지났을 때만 받는다([[ADR-575]] 결정 5). `focusManager` 를 앱 상태(`AppStatePort`, RN 의 `AppState`)에 잇고 쿼리마다 `refetchOnWindowFocus` 를 준다 | `features/query/app-focus.ts` |
-| 화면 포커스 | 만료된 쿼리만 받는다. 탭을 오가는 동선은 5분 안이라 캐시로 끝난다. 컨텐츠 · 보스 · 보스 수익 · today 가 건다 | `hooks/useRefetchStaleOnFocus.ts` |
+| 화면 포커스 | 만료된 쿼리만 받는다. 탭을 오가는 동선은 5분 안이라 캐시로 끝난다. 받는 중인 조회는 끊지 않고 그 답을 쓴다. 회차는 끊어도 넥슨 조회가 멈추지 않아 끊고 다시 받으면 두 번 돈다. 컨텐츠 · 보스 · 보스 수익 · today 가 건다 | `hooks/useRefetchStaleOnFocus.ts` |
 | 당겨서 새로고침 · 다시 시도 | 신선해도 받는다. KST 0시 ~ 2시에는 결산 답을 먼저 받고 회차를 시작한다([[ADR-021]] 결정 15). 직접 완료를 연 보스도 함께 다시 받는다 | `refreshSchedules`. 화면이 `ScreenScroll` 의 `onRefresh` 와 토스트의 다시 시도에 넘긴다 |
 | 0시 ~ 2시 1분마다(결산만) | 포그라운드에서 결산 중이라는 답이 없으면 다시 묻는다. 서버가 첫 확인에 성공하기 전의 결산 아님을 다음 복귀까지 들고 있지 않게 한다([[ADR-021]] 결정 15) | `startSettlementRecheck`(`features/settlement/query.ts`) |
 
@@ -364,6 +364,8 @@ Preferences 에 남아 있던 넥슨 응답 캐시 둘(`mesoRateCache:{ocid}` ·
 | `features/cashbook/__tests__/ledger-query.spec.ts` | 결정 6: 범위가 열쇠이고 기록 표의 판이 오르면 다시 읽는지 |
 | `features/settlement/__tests__/query.spec.tsx` · `features/manual-completion/__tests__/query.spec.tsx` | 결정 5: 결산을 0시 ~ 2시에는 복귀마다, 그 밖에는 5분이 지났을 때만 받는지, 닫은 기록이 서버 값과 따로 살아 다음 결산 · 다음 주에 다시 서는지 |
 | `features/query/__tests__/shared-data-freshness.spec.ts` | 결정 5: 서버 쿼리가 5분 안의 화면 포커스와 복귀에는 다시 받지 않는지, 저장된 캐시를 올린 뒤에는 처음 보일 때 받는지 |
+| 앱 `hooks/__tests__/useRefetchStaleOnFocus.spec.tsx` | 결정 5: 받는 중인 조회가 있으면 화면 포커스가 끊고 다시 받지 않는지 |
+| 앱 `app/__tests__/QueryCacheProvider.test.tsx` | 결정 5: 앱이 저장된 캐시를 올린 뒤 서버 데이터만 만료로 표시하는지 |
 | `features/notice/__tests__/notice-query.spec.ts` | 결정 2 · 5 · 7: 분류마다 열쇠이고 저장되는지, 실패하면 든 값을 지키는지, 앱 공지를 받으면 닫은 기록을 정리하는지, 당김이 전부 실패했을 때만 그렇게 말하는지 |
 | `features/mvp-grade/__tests__/character-list.spec.ts` | 결정 2: 5분 안의 두 호출이 `character/list` 를 한 번만 부르고 강제 조회는 다시 받는지, MVP 등급의 ID 표시가 같은 응답을 쓰는지 |
 | `features/boss-scheduler/__tests__/manual-completed-query.spec.ts` | 결정 6: 기간 키가 열쇠이고 보스 기록 판 · 추적 목록에 매여 무효화되는지 |

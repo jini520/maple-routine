@@ -214,10 +214,12 @@ export const scheduleRoundOptions = queryOptions({
 
 /**
  * 기록과 상관없는 화면에서 돌아와 건너뛴 복귀의 회차를 받는다. 다른 종류의 화면으로 옮겨 갈 때 부른다. 복귀 때처럼 이 쿼리를 보는
- * 화면이 있을 때만 받고 신선해도 받는다.
+ * 화면이 있을 때만 받고 신선해도 받는다. 옮겨 간 화면의 포커스가 이미 받기 시작한 회차는 끊지 않고 함께 쓴다.
  */
 export async function refetchRoundSkippedOnReturn(): Promise<void> {
-  await queryClient.refetchQueries({ queryKey: queryKeys.scheduleRound(), type: 'active' }).catch(() => undefined)
+  await queryClient
+    .refetchQueries({ queryKey: queryKeys.scheduleRound(), type: 'active' }, { cancelRefetch: false })
+    .catch(() => undefined)
 }
 
 /**
@@ -225,14 +227,14 @@ export async function refetchRoundSkippedOnReturn(): Promise<void> {
  * 도는 회차가 있으면 그것을 기다린다.
  *
  * 직접 완료를 연 보스도 함께 다시 받는다. 받은 지 5분 안이면 화면에 들어서도 다시 받지 않는 값이라, 당김이 받지 않으면 사용자가
- * 새로 고칠 방법이 없다. OS 가 깨운 배경 실행은 화면이 없어 받지 않는다.
+ * 새로 고칠 방법이 없다. 그 답은 기다리지 않는다. 우리 서버가 느려도 회차가 늦으면 안 된다. OS 가 깨운 배경 실행은 화면이 없어 받지
+ * 않는다.
  */
 export async function refreshSchedules(): Promise<void> {
-  const openedBosses = inBackground ? null : refreshManualCompletion()
+  if (!inBackground) void refreshManualCompletion()
   // 0시 ~ 2시에는 결산 답을 먼저 받는다. 회차가 처음부터 결산 중인 어제를 빼고, 단계마다 같은 조회를 기다리지 않는다.
   await readSettlementBeforeRound(new Date())
   await queryClient.fetchQuery({ ...scheduleRoundOptions, staleTime: 0 }).catch(() => undefined)
-  await openedBosses
 }
 
 /** OS 가 깨운 배경 실행의 회차. 신선해도 받고, 서버 동기화는 깨우지 않는다. */

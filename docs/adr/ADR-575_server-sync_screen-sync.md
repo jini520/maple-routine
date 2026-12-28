@@ -122,6 +122,9 @@
 - 돌아온 뒤 처음으로 기록을 적는 화면이나 보기만 하는 화면으로 옮겨 가면, 5분이 안 지났어도 회차를 한 번 받는다
   (`features/screen-kind/rules.ts` 의 `startScreenKindRules`, `refetchRoundSkippedOnReturn`). 돌아오는 것은 지금 상태를 보겠다는 뜻이라는
   규칙([[ADR-142]] 결정 5)을 옮겨 간 때로 미룬 것이다.
+- 옮겨 간 화면의 포커스가 만료된 회차를 먼저 받기 시작했으면 그 회차를 끊지 않고 함께 쓴다(`refetchQueries` 의
+  `cancelRefetch: false`). 화면 포커스(`hooks/useRefetchStaleOnFocus.ts`)도 받는 중인 조회를 끊지 않는다. 회차는 끊어도 넥슨 조회와 기기에
+  쓰는 일이 멈추지 않아서, 끊고 다시 받으면 같은 회차가 두 번 돈다.
 - 30분 넘게 나갔다 돌아와도 이 화면에서는 대기실을 묻지 않는다([[ADR-548]] 결정 2). 돌아온 것을 기억해 두었다가
   (`returnToWaitingRoom`) 기록을 적는 화면이나 보기만 하는 화면으로 옮겨 갈 때 묻고(`askDeferredWaitingRoom`), 대기열이 있으면 옮겨 간
   화면 위에 대기실이 선다. 옮겨 갈 때는 대기실을 먼저 묻고 회차를 받는다. 기다리라는 답이면 회차가 우리 서버로 보내는 요청이 그
@@ -150,6 +153,8 @@
   MASPI 도 받고, 홈 화면이 앱 공지를 따로 받는다. 더보기와 공지 목록의 당김은 공지를 다시 받는다. OS 가 깨운 배경 실행의 회차는 화면이
   없어 직접 완료를 받지 않는다. 시세 화면(MASPI · 아이템 시세)에는 당김이 없다. 하루에 한 번 바뀌는 값이라 새 값이 늦어야 5분 뒤에
   온다.
+- 당김은 직접 완료를 연 보스와 MASPI 의 답을 기다리지 않는다. 답이 오면 화면이 바뀐다. 우리 서버가 느릴 때 넥슨에서 받는 회차와
+  당김 표시가 그만큼 늦어지면 안 된다.
 - 앱을 다시 켜거나 브라우저를 새로 고치면 5분 안이어도 처음 보일 때 한 번 받는다. 공지 목록 · MASPI · 아이템 시세는 기기(웹은
   브라우저)에 남겨 두는데([[ADR-142]] 결정 7), 받은 시각까지 함께 돌아와서 그대로 두면 다시 켜도 5분 안에는 받지 않는다. 그래서
   저장된 캐시를 올린 뒤 그 쿼리들을 만료로 표시한다(`features/query/client.ts` 의 `expireRestoredServerData`).
@@ -175,11 +180,13 @@
 | 서버 `src/modules/users/owner-locks.spec.ts` · `owner-writes.spec.ts` | 결정 2: 쓰기 잠금과 번호 받기가 문장 하나인지, 잠금을 기다리는 동안 다른 연결이 받은 번호보다 큰 번호가 적히는지. 장부에 없는 주인은 보낸 번호가 띄울 때의 순번보다 작을 때만 바뀐 것으로 답하는지 |
 | 서버 `src/modules/sync-changed/*.spec.ts` | 결정 2: 올리기가 끝난 주인만 바뀐 것으로 답하는지, 바쁠 때 `nextSeconds` 를 늘리는지, 신원 없이 답하는지 |
 | 서버 `src/modules/users/nexon-accounts.repository.spec.ts` | 결정 2: 부계정 등록 줄이 실제로 바뀌었을 때만 로그인 계정의 쓰기로 적는지 |
-| `features/schedule-sync/__tests__/schedule-query.spec.ts` | 결정 4: 기록과 상관없는 화면에서 돌아오면 회차를 받지 않고, 그 회차를 다른 화면으로 옮겨 갈 때 받는지. 결정 5: 당김의 회차가 직접 완료를 연 보스를 함께 받고, 자동 진입과 OS 가 깨운 배경 실행은 받지 않는지 |
+| `features/schedule-sync/__tests__/schedule-query.spec.ts` | 결정 4: 기록과 상관없는 화면에서 돌아오면 회차를 받지 않고, 그 회차를 다른 화면으로 옮겨 갈 때 받는지, 도는 회차가 있으면 끊지 않고 함께 쓰는지. 결정 5: 당김의 회차가 직접 완료를 연 보스를 함께 받고, 자동 진입과 OS 가 깨운 배경 실행은 받지 않는지 |
+| 앱 `hooks/__tests__/useRefetchStaleOnFocus.spec.tsx` | 결정 4: 받는 중인 조회가 있으면 화면 포커스가 끊고 다시 받지 않는지 |
 | `features/refresh/__tests__/pull.spec.ts` | 결정 5: 홈의 당김이 MASPI 를 받고, 회차가 실패해도 받는지 |
 | `features/screen-kind/__tests__/rules.spec.ts` | 결정 4: 기록과 상관없는 화면에서 돌아온 뒤 처음 옮겨 갈 때만 회차를 받는지, 미룬 대기실 묻기를 회차보다 먼저 부르는지 |
 | `features/server-waiting-room/__tests__/store.spec.ts` | 결정 4: 기록과 상관없는 화면에서 30분 넘게 나갔다 돌아오면 묻지 않고 막지도 않다가 옮겨 갈 때 한 번 묻는지, 그 화면으로 바로 열면 열 때 묻지 않는지, 기다리던 중이면 가진 번호로 바로 묻는지 |
-| `apps/web/src/__tests__/boot.test.ts` · 앱 `__tests__/boot-order.test.tsx` | 결정 4: 부팅이 미룬 일을 하는 규칙을 거는지 |
+| `apps/web/src/__tests__/boot.test.ts` · 앱 `__tests__/boot-order.test.tsx` | 결정 4: 부팅이 미룬 일을 하는 규칙을 거는지. 웹 셸이 부팅보다 먼저 연 주소의 종류를 넣고, 켤 때의 동기화를 기록과 상관없는 페이지에서 미루는지. 결정 5: 웹 셸이 저장된 캐시를 올린 뒤 서버 데이터를 만료로 표시하는지 |
+| 앱 `app/__tests__/QueryCacheProvider.test.tsx` | 결정 5: 저장된 캐시에서 올린 서버 데이터는 5분 안이어도 처음 보일 때 받고, 넥슨 데이터는 저장된 값을 그대로 쓰는지 |
 | `features/query/__tests__/shared-data-freshness.spec.ts` | 결정 5: 공지 목록 · 직접 완료를 연 보스 · MASPI · 아이템 시세가 5분 안의 화면 포커스와 복귀에는 다시 받지 않고 5분이 지나면 받는지, 당기면 5분 안이어도 받는지, 저장된 캐시를 올린 뒤에는 처음 보일 때 받는지 |
 | `features/settlement/__tests__/query.spec.tsx` | 결정 5: 결산 여부를 0시 ~ 2시에는 돌아올 때마다 · 회차마다 받고, 그 밖에는 받은 지 5분이 지났을 때만 받는지 |
 
