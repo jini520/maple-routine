@@ -233,10 +233,24 @@ export function AppointmentModal({
   /** 서버가 받은 뒤에 창을 닫는다. 받지 않았으면 고친 값을 둔 채 열어 둔다. 다른 기기 때문에 거절된 저장은 다시 눌러도 같은 답이라 닫는다 */
   async function submit(): Promise<void> {
     if (!savable) return
+    // 고친 값을 먼저 만든다. 만들다 던지면 버튼이 스피너인 채로 남는다.
+    const next = applyScheduleForm(book, openedForm(), draft, { hidden, now: new Date(), newId: newAppointmentId })
     setSaving(true)
-    const outcome = await savePartySchedule(applyScheduleForm(book, openedForm(), draft, { hidden, now: new Date(), newId: newAppointmentId }))
+    const outcome = await savePartySchedule(next)
     setSaving(false)
     if (outcome !== 'failed') onClose()
+  }
+
+  /** 서버 답을 기다리는 동안에는 닫지 않는다. 닫고 다른 스케줄을 열면 늦게 끝난 저장이 그 창을 닫는다 */
+  function close(): void {
+    if (!saving && !removing) onClose()
+  }
+
+  /** 기다리는 동안에는 앞 단계로 돌아가지도 않는다. 돌아가면 고치던 값을 버려, 실패했을 때 친 값이 없다 */
+  function back(to: () => void): () => void {
+    return () => {
+      if (!saving && !removing) to()
+    }
   }
 
   /** 확인 창은 서버가 받은 뒤에 닫는다. 먼저 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다 */
@@ -342,7 +356,7 @@ export function AppointmentModal({
     content = (
       <>
         <div className={page ? bodyClass : 'flex min-h-0 flex-1 flex-col gap-[13px] overflow-y-auto px-[22px] pt-[22px] pb-4'}>
-          <Header title="보스 추가" titleId={titleId} page={page} onBack={() => setStep('form')} onClose={onClose} />
+          <Header title="보스 추가" titleId={titleId} page={page} onBack={back(() => setStep('form'))} onClose={close} />
           <BossPickerBody
             character={<PickerCharacterSelect characters={source.characters} ocid={pickerOcid} onSelect={setPickerOcid} />}
             groups={[
@@ -373,7 +387,7 @@ export function AppointmentModal({
     content = (
       <>
         <div className={page ? bodyClass : 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px] pt-[22px]'}>
-          <Header title="스케줄" titleId={titleId} page={page} onClose={onClose} />
+          <Header title="스케줄" titleId={titleId} page={page} onClose={close} />
           <AppointmentTimeBand
             todayKey={todayKey}
             startDateKey={draft.startDateKey}
@@ -414,7 +428,7 @@ export function AppointmentModal({
     content = (
       <>
         <div className={bodyClass}>
-          <Header title="시간 정하기" titleId={titleId} page={page} onBack={target === undefined ? undefined : backToView} onClose={onClose} />
+          <Header title="시간 정하기" titleId={titleId} page={page} onBack={target === undefined ? undefined : back(backToView)} onClose={close} />
           {/* 매주 반복 추가와 같은 자리 · 같은 체크 상자다. 끄면 체크를 끈 파티 수정으로 넘어가 매주 반복으로 저장한다. */}
           <button
             type="button"
@@ -449,7 +463,13 @@ export function AppointmentModal({
     content = (
       <>
         <div className={bodyClass}>
-          <Header title={editing ? '스케줄 수정' : addTitle} titleId={titleId} page={page} onBack={linked !== null ? openTime : editing ? backToView : undefined} onClose={onClose} />
+          <Header
+            title={editing ? '스케줄 수정' : addTitle}
+            titleId={titleId}
+            page={page}
+            onBack={linked !== null ? back(openTime) : editing ? back(backToView) : undefined}
+            onClose={close}
+          />
           {draft.repeats ? (
             <button
               type="button"
@@ -520,7 +540,7 @@ export function AppointmentModal({
       {page ? (
         <div className="flex flex-col px-4">{content}</div>
       ) : (
-        <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="h-[82dvh] overflow-hidden rounded-[28px]">
+        <ModalFrame width={720} labelledBy={titleId} onClose={close} className="h-[82dvh] overflow-hidden rounded-[28px]">
           {content}
         </ModalFrame>
       )}

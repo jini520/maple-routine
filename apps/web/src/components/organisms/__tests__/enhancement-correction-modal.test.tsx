@@ -129,6 +129,21 @@ describe('강화 비용 보정 창', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  // 닫으면 실패했을 때 친 기댓값이 사라진다.
+  it('서버 답을 기다리는 동안에는 X 와 Esc 로 닫히지 않는다', async () => {
+    saveEnhancedItemCorrection.mockReturnValue(new Promise(() => undefined))
+    await render(CAPE)
+    await typeExpected('510000000')
+    await act(async () => button('저장')!.click())
+
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="닫기"]')!.click())
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   // 스피너는 누른 것에 선다. 주 버튼에 서면 고친 값이 저장되는 것으로 읽힌다.
   it('삭제를 기다리는 동안 스피너가 `삭제` 글자 자리에 서고, 수정은 글자 그대로 잠긴다', async () => {
     saveEnhancedItemCorrection.mockReturnValue(new Promise(() => undefined))

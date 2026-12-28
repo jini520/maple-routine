@@ -77,6 +77,15 @@ it('달력의 `확인` 은 저장을 기다리는 동안 스피너를 그리고 
   expect(calendar()).toBeNull()
 })
 
+// 날짜 단추는 달력을 여닫는다. 기다리는 동안 닫으면 실패했을 때 고른 날이 사라진다.
+it('저장을 기다리는 동안에는 날짜 단추를 눌러도 달력이 닫히지 않는다', async () => {
+  await pick(jest.fn(() => new Promise<void>(() => undefined)))
+
+  await click('누적 시작 날짜 고르기')
+
+  expect(calendar()).not.toBeNull()
+})
+
 // 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다.
 it('서버가 받지 않으면 달력을 연 채로 두고 다시 누를 수 있다', async () => {
   await pick(jest.fn().mockRejectedValue(new ManualSaveError('failed')))

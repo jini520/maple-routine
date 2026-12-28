@@ -230,6 +230,10 @@ export function FigureMotionModal({
     }
     onClose()
   }
+  /** 서버 답을 기다리는 동안에는 닫지 않는다. 닫으면 실패했을 때 고른 동작이 사라진다 */
+  const close = () => {
+    if (!saving) onClose()
+  }
 
   const tile = (code: LookAction | LookEmotion, selected: boolean, full: boolean, onClick: () => void) => (
     <Tile
@@ -247,13 +251,13 @@ export function FigureMotionModal({
 
   return (
     // 칸 · 미리보기가 쉬지 않고 다시 그려지는 동안 Chrome 이 둥근 모서리 자르기를 놓쳐 모서리가 각지게 깜빡인다. 창을 둥근 모양으로 잘라 둔다.
-    <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="h-[82dvh] overflow-hidden rounded-[28px] [clip-path:inset(0_round_28px)]">
+    <ModalFrame width={720} labelledBy={titleId} onClose={close} className="h-[82dvh] overflow-hidden rounded-[28px] [clip-path:inset(0_round_28px)]">
       <div className="flex shrink-0 flex-col gap-[13px] px-[22px] pt-[22px] pb-[13px]">
         <div className="flex items-center gap-[3px]">
           <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text">
             대표 캐릭터 동작
           </h2>
-          <IconButton label="닫기" icon="x" onClick={onClose} />
+          <IconButton label="닫기" icon="x" onClick={close} />
         </div>
         <Segment
           label="행동 · 표정"

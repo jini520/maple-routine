@@ -19,6 +19,7 @@ import { InventoryHost } from '../inventory-host'
 
 const mockSkipDrop = jest.fn<Promise<void>, [BossDropRecord]>(async () => {})
 const mockRemove = jest.fn<Promise<void>, [string]>(async () => {})
+const mockEdit = jest.fn<Promise<void>, [string, number]>(async () => {})
 
 // 사냥 판매 창은 캐릭터 관리의 캐릭터를 읽어 칸의 캐릭터만 넘긴다. 단풍줍기는 다른 메이플 ID · 월드이고, ocid-gone 은 캐릭터 관리에서 뺀
 // 같은 월드의 캐릭터다.
@@ -35,7 +36,7 @@ jest.mock('@maple-routine/core/features/cashbook/records', () => ({
 jest.mock('@maple-routine/core/features/inventory/actions', () => ({
   skipDrop: (drop: BossDropRecord) => mockSkipDrop(drop),
   removeInventoryRemaining: (id: string) => mockRemove(id),
-  editInventoryRemaining: jest.fn(async () => {}),
+  editInventoryRemaining: (id: string, remaining: number) => mockEdit(id, remaining),
   addToInventory: jest.fn(async () => {}),
 }))
 
@@ -104,6 +105,7 @@ describe('웹 인벤토리 창의 배선', () => {
   beforeEach(() => {
     mockSkipDrop.mockClear()
     mockRemove.mockClear()
+    mockEdit.mockClear()
     mockRecordState = 'ready'
     useInventoryWindowStore.getState().reset()
     useInventoryWindowStore.getState().setRaised(false)
@@ -349,6 +351,21 @@ describe('웹 인벤토리 창의 배선', () => {
       expect(menuOpen()).toBe(false)
     })
 
+    // 창을 닫으면 메뉴도 내려가, 실패 문구가 무엇에 대한 것인지 알 수 없다.
+    it('`기록 안함` 을 기다리는 동안에는 창의 닫기와 접기를 눌러도 창과 메뉴가 그대로다', async () => {
+      held(mockSkipDrop)
+      openMenuOf(0)
+      click(button('기록 안함'))
+
+      click(button('닫기'))
+      click(button('접기'))
+
+      expect(windowOpen()).toBe(true)
+      expect(menuOpen()).toBe(true)
+      // 접혔으면 단추가 `펼치기` 로 바뀐다.
+      expect(button('접기')).toBeDefined()
+    })
+
     it('`기록 안함` 을 서버가 받지 않으면 메뉴를 연 채로 두고 알린다', async () => {
       const save = held(mockSkipDrop)
       openMenuOf(0)
@@ -398,6 +415,41 @@ describe('웹 인벤토리 창의 배선', () => {
       await save.fail(new ManualSaveError('rejected', 'record_deleted'))
 
       expect(host.ownerDocument.body.textContent).not.toContain('아이템을 삭제할까요?')
+      expect(toasts()).toEqual([])
+    })
+
+    /** 넣은 아이템의 수정 창을 열어 남은 개수를 3 으로 고치고 `수정` 을 누른다 */
+    async function editToThree(): Promise<void> {
+      openMenuOf(1)
+      click(button('수정'))
+      const input = query('input[aria-label="수량"]') as HTMLInputElement
+      await act(async () => input.focus())
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '3')
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      await act(async () => input.blur())
+      click(button('수정'))
+    }
+
+    it('수정을 서버가 받지 않으면 창을 연 채로 두고 알린다', async () => {
+      const save = held(mockEdit)
+      await editToThree()
+
+      await save.fail(new ManualSaveError('failed'))
+
+      expect(host.ownerDocument.body.textContent).toContain('아이템 수정')
+      expect(toasts()).toEqual(['아이템을 고치지 못했습니다'])
+    })
+
+    // 다시 눌러도 같은 답이다. 문구는 저장이 이미 띄웠고, 실패 문구를 겹치면 두 문구가 함께 선다.
+    it('수정이 다른 기기 때문에 거절되면 문구 없이 창을 닫는다', async () => {
+      const save = held(mockEdit)
+      await editToThree()
+
+      await save.fail(new ManualSaveError('rejected', 'record_deleted'))
+
+      expect(host.ownerDocument.body.textContent).not.toContain('아이템 수정')
       expect(toasts()).toEqual([])
     })
   })

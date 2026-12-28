@@ -54,9 +54,14 @@ export function EnhancementCorrectionModal({
     onClose()
   }
 
+  /** 서버 답을 기다리는 동안에는 닫지 않는다. 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없고, 늦게 끝난 저장이 그사이 연 창을 닫는다 */
+  const close = () => {
+    if (waiting === null) onClose()
+  }
+
   return (
-    <ModalFrame width={480} labelledBy={titleId} onClose={onClose} className="overflow-hidden rounded-[28px]">
-      <DatedModalHead titleId={titleId} title="강화 비용 보정" date={<DateSelect readOnly dateKey={dateKey} label="강화한 날" />} onClose={onClose} />
+    <ModalFrame width={480} labelledBy={titleId} onClose={close} className="overflow-hidden rounded-[28px]">
+      <DatedModalHead titleId={titleId} title="강화 비용 보정" date={<DateSelect readOnly dateKey={dateKey} label="강화한 날" />} onClose={close} />
       <div className="min-h-0 flex-1 overflow-y-auto px-[22px]">
         <FieldCard>
           <div className={`${ROW_CLASS} min-h-[49px] py-2`}>

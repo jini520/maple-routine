@@ -264,7 +264,8 @@ export function BossDropModal({
           pick={boxPick}
           onPick={setBoxPick}
           onBack={() => setActiveBox(null)}
-          onClose={onClose}
+          // 서버 답을 기다리는 동안에는 상자 단계에서도 닫지 않는다. 닫으면 늦게 끝난 저장이 그사이 연 다른 줄의 창을 닫는다.
+          onClose={waiting !== null ? () => undefined : onClose}
           onConfirm={(itemKey, ringLevel) => recordBoxResult(activeBox, activeBox.category, itemKey, ringLevel)}
         />
       </ModalFrame>

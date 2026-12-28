@@ -46,7 +46,10 @@ function RecordsWindow({ board, onClose }: { readonly board: CalculatorBoard; re
         setRemovingId(id)
         void removeCalculatorRecord(id).then(() => setRemovingId(null))
       }}
-      onClose={onClose}
+      // 삭제가 서버 답을 기다리는 동안에는 닫지 않는다. 닫고 다시 열면 지우는 중인 줄의 휴지통이 다시 눌린다.
+      onClose={() => {
+        if (removingId === null) onClose()
+      }}
     />
   )
 }

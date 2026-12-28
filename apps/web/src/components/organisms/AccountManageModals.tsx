@@ -208,19 +208,33 @@ export function AccountSettingsModal({
   readonly onDeleteKey: () => void
   readonly onClose: () => void
 }) {
+  /** 이름 저장이 서버 답을 기다리는 중. 그동안 창을 닫거나 다른 창으로 넘어가지 않는다. 넘어가면 실패했을 때 친 이름이 사라진다 */
+  const [waiting, setWaiting] = useState(false)
+  const saveNames = async (changes: Record<string, string>): Promise<void> => {
+    setWaiting(true)
+    try {
+      await onSaveNames(changes)
+    } finally {
+      setWaiting(false)
+    }
+  }
+  /** 기다리는 동안에는 하지 않는 일 */
+  const unlessWaiting = (act: () => void) => () => {
+    if (!waiting) act()
+  }
   return (
-    <WebModal title={account === undefined ? '계정 설정' : `${account.label} 설정`} width={480} onClose={onClose}>
+    <WebModal title={account === undefined ? '계정 설정' : `${account.label} 설정`} width={480} onClose={unlessWaiting(onClose)}>
       {account === undefined ? (
         <LoadingState message="불러오고 있어요" />
       ) : (
         <div className="flex flex-col gap-5">
-          {account.mapleIds.length === 0 ? null : <NameFields account={account} names={names} onSave={onSaveNames} />}
+          {account.mapleIds.length === 0 ? null : <NameFields account={account} names={names} onSave={saveNames} />}
           {account.kind === 'login' ? null : (
             <section className="flex flex-col gap-2">
               <SectionTitle>API 키</SectionTitle>
               <div className="flex flex-col gap-1">
-                <SettingsRow label="API 키 변경" kind="chevron" onClick={onChangeKey} />
-                {account.kind === 'subKey' ? <SettingsRow label="API 키 삭제" kind="chevron" onClick={onDeleteKey} /> : null}
+                <SettingsRow label="API 키 변경" kind="chevron" onClick={unlessWaiting(onChangeKey)} />
+                {account.kind === 'subKey' ? <SettingsRow label="API 키 삭제" kind="chevron" onClick={unlessWaiting(onDeleteKey)} /> : null}
               </div>
             </section>
           )}

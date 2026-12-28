@@ -13,7 +13,6 @@ import { INVENTORY_FAILURES } from '@maple-routine/core/features/inventory/copy'
 import type { HuntOwner } from '@maple-routine/core/features/inventory/hunt-owners'
 import { useInventory } from '@maple-routine/core/features/inventory/query'
 import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
-import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
@@ -53,20 +52,6 @@ type Opened =
   | { readonly kind: 'delete'; readonly cell: InventoryItemCell }
   | { readonly kind: 'add' }
   | { readonly kind: 'faq' }
-
-function fail(message: string): void {
-  useToastStore.getState().showError(message)
-}
-
-/** 실패하면 토스트를 띄우고 다시 던진다. 던져야 창이 닫히지 않아 친 값이 남는다 */
-async function withFailure(message: string, write: () => Promise<void>): Promise<void> {
-  try {
-    await write()
-  } catch (error) {
-    fail(message)
-    throw error
-  }
-}
 
 /**
  * 인벤토리와 가방 단추의 배선. 로그인한 셸(`SessionLayer`)에 선다. 오른쪽 아래에 떠 있는 가방 단추가 인벤토리를 여닫는다.
@@ -194,6 +179,10 @@ function OpenInventory({
 
   /** 메뉴의 `기록 안함` 이 서버 답을 기다린다. 메뉴는 그동안 열려 있다 */
   const skipWait = useSaveWait(() => setMenu(null))
+  /** 메뉴가 기다리는 동안에는 메뉴를 닫는 창의 조작(접기 · 옮기기 · 닫기)을 하지 않는다. 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다 */
+  const unlessWaiting = (act: () => void) => () => {
+    if (skipWait.waiting === null) act()
+  }
 
   function pressCell(cell: InventoryCell, element: HTMLElement): void {
     // 기다리는 메뉴를 다른 칸의 메뉴로 바꾸면, 끝난 저장이 새 메뉴를 닫는다.
@@ -248,24 +237,26 @@ function OpenInventory({
     <>
       {page ? (
         // 페이지가 설 칸은 본문을 가리며 함께 생긴다.
-        pageSlot === null ? null : createPortal(<InventoryPage {...board} onAdd={onAdd} onFaq={onFaq} onBack={onClose} />, pageSlot)
+        pageSlot === null ? null : createPortal(<InventoryPage {...board} onAdd={onAdd} onFaq={onFaq} onBack={unlessWaiting(onClose)} />, pageSlot)
       ) : (
         <InventoryWindow
           {...board}
           collapsed={collapsed}
           onCollapse={(next) => {
+            if (skipWait.waiting !== null) return
             setMenu(null)
             useInventoryWindowStore.getState().setCollapsed(next)
           }}
           position={placeInventoryWindow(moved, collapsed, viewport)}
           // 끄는 동안 화면 안에 가둔 자리를 둔다. 밖으로 나가면 머리를 잡을 수 없다.
           onMove={(point) => {
+            if (skipWait.waiting !== null) return
             setMenu(null)
             useInventoryWindowStore.getState().moveTo(placeInventoryWindow(point, collapsed, viewport))
           }}
           onAdd={onAdd}
           onFaq={onFaq}
-          onClose={onClose}
+          onClose={unlessWaiting(onClose)}
         />
       )}
 
@@ -292,7 +283,7 @@ function OpenInventory({
         <InventoryEditModal
           cell={opened.cell}
           owner={ownerOf(opened.cell)}
-          onSave={(remaining) => withFailure(INVENTORY_FAILURES.edit, () => editInventoryRemaining(opened.cell.item.id, remaining))}
+          onSave={(remaining) => failWithToast(() => editInventoryRemaining(opened.cell.item.id, remaining), INVENTORY_FAILURES.edit)}
           onClose={close}
         />
       ) : null}
@@ -314,7 +305,7 @@ function OpenInventory({
 /** 아이템 넣기 창. 고를 메이플 ID · 월드 보기를 읽어 창에 준다 */
 function InventoryAddHost({ onClose }: { readonly onClose: () => void }) {
   const owners = useInventoryOwners()
-  return <InventoryAddModal owners={owners} onSave={(item) => withFailure(INVENTORY_FAILURES.add, () => addToInventory(item))} onClose={onClose} />
+  return <InventoryAddModal owners={owners} onSave={(item) => failWithToast(() => addToInventory(item), INVENTORY_FAILURES.add)} onClose={onClose} />
 }
 
 /**

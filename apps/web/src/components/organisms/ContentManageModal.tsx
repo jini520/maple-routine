@@ -343,8 +343,9 @@ export function UnsavedContentManageNotice({ saving, onSave, onDiscard, onCancel
       title="저장하지 않은 변경이 있어요"
       description="바꾼 내용을 저장할까요?"
       action={{ label: '저장', busy: saving, onClick: onSave }}
-      secondary={{ label: '버리기', danger: true, onClick: onDiscard }}
-      onClose={onCancel}
+      // 서버 답을 기다리는 동안에는 버리거나 닫지 않는다. 닫고 다른 것을 열면 늦게 끝난 저장이 그 창을 닫는다.
+      secondary={{ label: '버리기', danger: true, onClick: onDiscard, disabled: saving }}
+      onClose={saving ? () => undefined : onCancel}
     />
   )
 }
@@ -378,6 +379,8 @@ export function ContentManageModal({
   const [confirming, setConfirming] = useState(false)
 
   function requestClose(): void {
+    // 서버 답을 기다리는 동안에는 닫지 않는다.
+    if (manage.saving) return
     if (manage.dirty) setConfirming(true)
     else onClose()
   }

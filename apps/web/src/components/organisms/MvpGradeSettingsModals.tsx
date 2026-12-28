@@ -277,12 +277,16 @@ export function MvpGradeEditModal({
       setSaving(false)
     }
   }
+  /** 서버 답을 기다리는 동안에는 닫지 않는다. 닫으면 늦게 끝난 저장이 그사이 연 창을 바꾼다 */
+  const close = () => {
+    if (!saving) onClose()
+  }
 
   return (
     <WebModal
       title={copy.title}
       width={480}
-      onClose={onClose}
+      onClose={close}
       footer={
         <ModalActions
           action={{ label: '저장', onClick: () => void save(), busy: saving }}

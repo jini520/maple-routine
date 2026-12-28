@@ -175,6 +175,21 @@ describe('대표 캐릭터 동작', () => {
       expect(modal.onClose).toHaveBeenCalledTimes(1)
     })
 
+    // 닫으면 실패했을 때 고른 것이 사라진다.
+    it('서버 답을 기다리는 동안에는 X 와 Esc 로 닫히지 않는다', async () => {
+      const modal = open()
+      modal.onApply.mockImplementationOnce(() => new Promise<void>(() => undefined))
+      await modal.render()
+      await clickAndSettle('적용')
+
+      await click('닫기')
+      await act(async () => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      })
+
+      expect(modal.onClose).not.toHaveBeenCalled()
+    })
+
     // 닫으면 고른 것이 사라지고, 실패 문구가 무엇에 대한 것인지 알 수 없다.
     it('서버가 받지 않으면 창을 연 채로 두고 다시 누를 수 있다', async () => {
       const modal = open()

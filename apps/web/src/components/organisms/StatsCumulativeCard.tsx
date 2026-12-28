@@ -113,7 +113,16 @@ export function StatsCumulativeCard({
           <span className="text-xs text-text-muted">메소</span>
         </p>
         <span className="flex shrink-0 items-center gap-2">
-          <DateSelect ref={startRef} dateKey={start} label="누적 시작 날짜" expanded={startRect !== null} onClick={toggle} />
+          <DateSelect
+            ref={startRef}
+            dateKey={start}
+            label="누적 시작 날짜"
+            expanded={startRect !== null}
+            // 서버 답을 기다리는 동안에는 달력을 닫지 않는다. 닫으면 실패했을 때 고른 날이 사라진다.
+            onClick={() => {
+              if (!saving) toggle()
+            }}
+          />
           <span className="text-11 text-text-muted">부터</span>
         </span>
       </div>
