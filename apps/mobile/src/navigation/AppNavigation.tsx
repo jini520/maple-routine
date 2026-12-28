@@ -7,6 +7,7 @@ import { useNoticeDelivery } from '@maple-routine/core/features/notice/use-notic
 import { useLocalNotificationPress } from '@maple-routine/core/features/local-notifications/use-notification-press'
 import { usePartyAppointmentOpenStore } from '@maple-routine/core/features/party-appointments/open-request'
 import { useScheduleAlertOpenStore } from '@maple-routine/core/features/schedule-alert/open-request'
+import { setScreenKind } from '@maple-routine/core/features/screen-kind/kind'
 import { endNoticeView, startNoticeView } from '@maple-routine/core/features/server-waiting-room/store'
 
 import { useLiveUpdateStore } from '@maple-routine/core/features/live-update/store'
@@ -16,7 +17,7 @@ import { UpdatePromptModal } from '../app/UpdatePromptModal'
 import { WorldLeapNoticeModal } from '../app/WorldLeapNoticeModal'
 import { RootNavigator } from './RootNavigator'
 import { useNavigationTheme } from './navigation-theme'
-import type { RootStackParamList } from './routes'
+import { screenKindOfRoute, type RootStackParamList } from './routes'
 import { tabNavigateArgs, type TabNavigateParams } from './tab-navigate'
 import { usageTracker } from '@maple-routine/core/features/usage-log/record'
 
@@ -59,6 +60,15 @@ export function AppNavigation(): React.JSX.Element {
     const name = navigationRef.getCurrentRoute()?.name
     if (name !== undefined) void usageTracker.screen(name, new Date())
   }, [navigationRef])
+
+  /**
+   * 지금 화면의 종류를 알린다. 서버에서 받는 때가 종류마다 달라, 화면이 바뀔 때마다 적는다. 이 내비게이션이 내려가면(잠금 화면) 종류를
+   * 비운다.
+   */
+  const reportScreenKind = useCallback(() => {
+    setScreenKind(screenKindOfRoute(navigationRef.getCurrentRoute()?.name))
+  }, [navigationRef])
+  useEffect(() => () => setScreenKind(null), [])
 
   // 단계를 읽은 순간. 앱이 열리면 화면 목록이 바뀌어 `onStateChange` 가 적고, 로그인 전이면 화면이 그대로라 여기서 적는다.
   const stageResolved = useAppEntryStore((state) => state.resolved)
@@ -151,10 +161,12 @@ export function AppNavigation(): React.JSX.Element {
       // `onStateChange` 가 한 번도 안 불렸다).
       onReady={() => {
         setRouteNames(navigationRef.getRootState().routeNames)
+        reportScreenKind()
         recordScreen()
       }}
       onStateChange={(state) => {
         setRouteNames(state?.routeNames ?? [])
+        reportScreenKind()
         recordScreen()
         endNoticeViewIfLeft()
       }}

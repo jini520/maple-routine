@@ -14,7 +14,7 @@
 | `features/schedule-sync/use-sync-error-toast.ts` | 동기화 실패 토스트. 일부 캐릭터만 실패하면 캐릭터 수를 알린다 |
 | `features/nexon-maintenance/` · `app/NexonMaintenanceBanner.tsx` | Open API 점검 상태와 머리글 바로 아래의 점검 배너 |
 | `server/maintenance.ts` · `features/server-maintenance/` · `app/server-maintenance/ServerMaintenanceLock.tsx` | 우리 서버의 점검 상태 조회 · 묻는 주기 · 앱 전체를 막는 잠금 화면 |
-| `server/waiting-room.ts` · `server/admission.ts` · `features/server-waiting-room/` · `app/server-waiting-room/WaitingRoomLock.tsx` | 서버에 차례를 묻는 조회 · 들일 때까지 서버 호출을 멈추는 곳 · 묻는 때와 다시 묻기 · 앱을 덮는 대기실 |
+| `server/waiting-room.ts` · `server/admission.ts` · `features/server-waiting-room/` · `features/screen-kind/` · `app/server-waiting-room/WaitingRoomLock.tsx` | 서버에 차례를 묻는 조회 · 들일 때까지 서버 호출을 멈추는 곳 · 묻는 때와 다시 묻기 · 화면 종류에 따라 미룬 묻기를 하는 곳 · 앱을 덮는 대기실 |
 | `components/molecules/ErrorState/` | `ErrorState`(목록이 없을 때) · `StaleBanner`(목록이 남았을 때) |
 | `lib/boss/boss-profit-period.ts` | 기간 데이터 상태 판정(`resolvePeriodDataState` · `resolvePagePeriodState`) |
 | `app/boss-profit/CharacterIssue.tsx` | 동기화에 실패한 캐릭터 카드의 아이콘과 설명 팝오버 |
@@ -93,6 +93,7 @@
 | 화면 | 점검 잠금과 같은 패널. 제목 `차례를 기다리고 있어요` · 설명 `사람이 많아 잠시 기다려주세요. 차례가 오면 자동으로 열려요` · 가운데 칸에 `앞에` · 앞 기기 수와 `명` · 남은 시간(`약 20초` · `약 4분`). 버튼은 없다 |
 | 묻는 곳 | `GET /v1/waiting-room`. 번호는 주소의 `ticket` 값이고 머리를 싣지 않는다. 웹에서 사전 요청이 붙지 않게 하려는 것이다 |
 | 묻는 때 | 앱을 켤 때 · 30분 넘게 백그라운드에 있다 돌아올 때 · OS 가 백그라운드에서 띄운 실행이 처음 앞으로 나올 때. 사용 로그가 방문을 세는 때와 같다. 웹은 페이지를 열 때와 탭이 30분 넘게 가려졌다 보일 때다 |
+| 기록과 상관없는 화면 | 공지 · 시세 · 계산기 · 기기 설정을 보고 있으면 물을 때여도 묻지 않고 요청도 멈추지 않는다. 기록을 적는 화면이나 보기만 하는 화면으로 옮겨 갈 때 묻고, 대기열이 있으면 옮겨 간 화면 위에 대기실이 선다. 웹은 그런 페이지로 바로 열어도 같다. 기다리던 중에 나갔다 돌아왔으면 가진 번호로 바로 묻는다([[ADR-548]] 결정 2 · [[ADR-575]] 결정 4) |
 | 공지 알림으로 열 때 | 묻지 않고 공지 상세를 보인다. 공지를 보는 동안 우리 서버로 가는 요청은 멈춰 두고, 공지를 떠날 때 차례를 묻는다. 30분 안에 돌아온 앱이면 묻지 않고 멈춘 요청만 보낸다. 로그인 전 · 점검 · 처음 동기화 잠금처럼 공지 상세가 설 수 없거나 로그인 뒤 받기 창이 떠 있으면 켤 때처럼 바로 묻는다([[ADR-548]] 결정 12) |
 | 답 | `open: true` 면 연다. `open: false` 에 번호 · 앞 기기 수 · 남은 초 · 묻는 초가 다 있으면 대기실을 띄우고 그 초 뒤에 같은 번호로 다시 묻는다. 그 밖은 모름이다 |
 | 모를 때 | 처음 물을 때 모르면 연다. 오프라인에서도 앱을 쓸 수 있어야 한다. 기다리는 중에는 두 번 잇달아 모르면 연다. 건너뛰기가 없는 화면이라 서버가 내려간 동안 갇히면 안 된다 |

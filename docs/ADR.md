@@ -248,7 +248,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-102](./adr/ADR-102_server-sync_anomaly-reports.md) | 🟢 | server-sync | 예상하지 못한 상황의 서버 로그 |
 | [ADR-117+516](./adr/ADR-117+516_cashbook_hunt-loot-sale.md) | 🟢 | cashbook | 사냥 전리품 판매 |
 | [ADR-137+168+292+437](./adr/ADR-137+168+292+437_cashbook_hexa-spend.md) | 🟢 | cashbook | 헥사 강화 지출과 강화 레벨 기억 · 같은 코어 기록 합치기 |
-| [ADR-142+144+229+275+322](./adr/ADR-142+144+229+275+322_architecture_query-cache.md) | 🟢 | architecture | 받은 값과 읽은 값을 TanStack Query 캐시 하나에 둔다 |
+| [ADR-142+144+229+275+322+576](./adr/ADR-142+144+229+275+322+576_architecture_query-cache.md) | 🟢 | architecture | 받은 값과 읽은 값을 TanStack Query 캐시 하나에 둔다 |
 | [ADR-147+252+464+507](./adr/ADR-147+252+464+507_design-system_round-entry-buttons.md) | 🟢 | design-system | 진입 버튼과 대표 캐릭터의 움직임 · 고른 동작 · 빈 그림 거르기 |
 | [ADR-150](./adr/ADR-150_design-system_page-faq.md) | 🟢 | design-system | 모든 페이지의 FAQ |
 | [ADR-152](./adr/ADR-152_navigation_bar-order.md) | 🟢 | navigation | 하단바 순서 바꾸기 |
@@ -282,4 +282,5 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-493+535](./adr/ADR-493+535_content-scheduler_web-page.md) | 🟢 | content-scheduler | PC 웹 컨텐츠 스케줄러 화면 |
 | [ADR-513](./adr/ADR-513_error-resilience_web-not-found.md) | 🟢 | error-resilience | PC 웹 없는 주소(404) 페이지 |
 | [ADR-523](./adr/ADR-523_settings_data-start-date.md) | 🟢 | settings | 기록 시작일 |
-| [ADR-548+567+573](./adr/ADR-548+567+573_error-resilience_server-waiting-room.md) | 🟢 | error-resilience | 서버가 바쁠 때 앱과 웹을 막는 대기실 · 공지 알림으로 열면 공지부터 |
+| [ADR-548+567+573+577](./adr/ADR-548+567+573+577_error-resilience_server-waiting-room.md) | 🟢 | error-resilience | 서버가 바쁠 때 앱과 웹을 막는 대기실 · 공지 알림으로 열면 공지부터 |
+| [ADR-575](./adr/ADR-575_server-sync_screen-sync.md) | 🟢 | server-sync | 화면 종류(기록을 적는 화면 · 보기만 하는 화면 · 기록과 상관없는 화면)에 따라 서버에서 받는 때 |

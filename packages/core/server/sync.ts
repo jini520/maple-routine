@@ -191,6 +191,37 @@ export async function pullSyncRecords(
   return parsed === null ? { outcome: 'refused', status: response.status } : { outcome: 'answered', response: parsed }
 }
 
+/**
+ * `바뀐 것이 있나` 의 답. `missing` 은 이 경로가 없는 서버(404)이고, `refused` 는 응답이 왔지만 읽을 수 있는 답이 아닌 것이다.
+ */
+export type SyncChangedOutcome =
+  | { outcome: 'answered'; changed: boolean; nextSeconds: number }
+  | { outcome: 'missing' }
+  | { outcome: 'refused'; status: number }
+  | { outcome: 'no-response' }
+
+/** 받기의 20초보다 짧다. 10초마다 묻는 요청이라 답이 늦으면 버리고 다음 차례에 다시 묻는다 */
+const CHANGED_TIMEOUT_MS = 5_000
+
+/**
+ * 받은 번호 뒤에 서버에 바뀐 기록이 있는지 묻는다. 서버가 기록 표를 읽지 않고 답하고, 다시 물을 때까지 쉴 초를 함께 준다. 신원
+ * 헤더를 싣지 않는다. 서버가 신원을 찾지 않고 보낸 주인 id 로 답한다.
+ */
+export async function askSyncChanged(cursors: SyncPullCursors): Promise<SyncChangedOutcome> {
+  const response = await jsonCall('/sync/changed', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ cursors }),
+  }, CHANGED_TIMEOUT_MS)
+  if (response.outcome === 'no-response') return response
+  if (response.status === 404) return { outcome: 'missing' }
+  const body = response.body
+  if (!response.ok || !isRecord(body) || typeof body.changed !== 'boolean' || !isSeq(body.nextSeconds) || body.nextSeconds < 1) {
+    return { outcome: 'refused', status: response.status }
+  }
+  return { outcome: 'answered', changed: body.changed, nextSeconds: body.nextSeconds }
+}
+
 /** 데이터 삭제가 서버에서 지우는 기록 묶음. 서버 `sync.dto.ts` 의 `CLEAR_GROUPS` 와 같다. */
 export type SyncClearGroup = 'manual' | 'boss' | 'cashbook' | 'enhancement'
 

@@ -7,6 +7,12 @@
  */
 import { SYNC_TTL_MS } from '../../lib/scheduler/sync-freshness'
 
+/**
+ * 모두에게 같은 답인 서버 데이터(공지 목록 · 직접 완료를 연 보스 · MASPI · 아이템 시세 · 결산 여부)를 받은 뒤 다시 받지 않는 시간.
+ * 스케줄 회차와 같은 값이라야 화면마다 언제 바뀌는지 헷갈리지 않는다. 당겨서 새로 고치면 이 안이어도 받는다.
+ */
+export const SHARED_DATA_STALE_MS = SYNC_TTL_MS
+
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000
 const DAY_MS = 24 * 60 * 60 * 1000
 

@@ -1,4 +1,4 @@
-import { focusManager, QueryClientProvider } from '@tanstack/react-query'
+import { focusManager, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
@@ -38,6 +38,10 @@ beforeEach(() => {
   fetchMock.mockResolvedValue({ settling: true, startedAt: '2026-10-31T17:00:00.000Z' })
 })
 
+afterEach(() => {
+  jest.useRealTimers()
+})
+
 describe('settlingYesterdayOf', () => {
   const kst = (text: string) => new Date(`${text}+09:00`)
 
@@ -70,8 +74,66 @@ describe('settlingYesterdayOf', () => {
   })
 })
 
-it('서버 쿼리라 복귀마다 받는다', () => {
-  expect(settlementOptions.refetchOnWindowFocus).toBe('always')
+describe('다시 받는 때', () => {
+  const kst = (text: string) => new Date(`${text}+09:00`)
+  const settle = async (): Promise<void> => {
+    for (let i = 0; i < 5; i += 1) await jest.advanceTimersByTimeAsync(0)
+  }
+
+  beforeEach(() => {
+    jest.useFakeTimers()
+    focusManager.setFocused(true)
+    queryClient.mount()
+  })
+  afterEach(() => {
+    queryClient.unmount()
+    focusManager.setFocused(undefined)
+    jest.useRealTimers()
+  })
+
+  // 결산은 0시부터 2시까지 돈다. 그 밖의 시간에 복귀마다 묻는 것은 답이 바뀌지 않는 것을 접속한 기기 수만큼 되묻는 일이다.
+  it('0시 ~ 2시에는 돌아올 때마다 받고, 그 밖에는 받은 지 5분이 지났을 때만 받는다', async () => {
+    const comeBackAt = async (time: Date): Promise<number> => {
+      jest.setSystemTime(time)
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+      await settle()
+      return fetchMock.mock.calls.length
+    }
+    jest.setSystemTime(kst('2026-11-01T01:00:00'))
+    const stop = new QueryObserver(queryClient, settlementOptions).subscribe(() => undefined)
+    await settle()
+
+    const calls = [
+      await comeBackAt(kst('2026-11-01T01:59:59')),
+      await comeBackAt(kst('2026-11-01T02:04:58')),
+      await comeBackAt(kst('2026-11-01T02:04:59')),
+      await comeBackAt(kst('2026-11-01T02:05:30')),
+    ]
+    stop()
+
+    expect(calls).toEqual([2, 2, 3, 3])
+  })
+
+  it('회차가 함께 묻는 것도 0시 ~ 2시에는 매번 묻고, 그 밖에는 받은 지 5분 안이면 묻지 않는다', async () => {
+    const askAt = async (time: Date): Promise<number> => {
+      jest.setSystemTime(time)
+      await refreshSettlement()
+      return fetchMock.mock.calls.length
+    }
+
+    const calls = [
+      await askAt(kst('2026-11-01T01:58:00')),
+      await askAt(kst('2026-11-01T01:59:00')),
+      await askAt(kst('2026-11-01T02:03:59')),
+      await askAt(kst('2026-11-01T02:04:00')),
+    ]
+
+    expect(calls).toEqual([1, 2, 2, 3])
+  })
+})
+
+it('서버 쿼리다', () => {
   expect(settlementOptions.meta).toEqual({ source: 'server' })
 })
 
@@ -84,6 +146,8 @@ it('결산 중이고 이번 결산을 안 닫았을 때만 줄을 세운다. 못
 })
 
 it('닫으면 그 결산의 시작 시각을 기기에 적고, 다음 결산은 시각이 달라 다시 선다', async () => {
+  // 결산이 도는 시간이라야 회차가 결산 답을 매번 다시 받는다.
+  jest.useFakeTimers({ advanceTimers: true, now: new Date('2026-11-02T01:00:00+09:00') })
   const { result } = await renderHook(() => useSettlementBanner(), { wrapper })
   await waitFor(() => expect(result.current.visible).toBe(true))
 

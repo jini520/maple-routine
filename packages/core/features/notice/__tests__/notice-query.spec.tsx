@@ -45,13 +45,11 @@ beforeEach(() => {
   receiveMock.mockImplementation(async (kind: string) => [notice(`${kind}-1`, kind as Notice['kind'])])
 })
 
-it('분류마다 열쇠이고, 기기에 저장되며, 진입과 복귀마다 받는다', () => {
+it('분류마다 열쇠이고, 기기에 저장된다', () => {
   const options = noticesOptions('event')
   expect(options.queryKey).toEqual(queryKeys.notices('event'))
   expect(options.meta).toEqual({ persist: true, source: 'server', retainMs: NEXON_NOTICE_RETAIN_MS })
   expect(noticesOptions('app').meta).toEqual({ persist: true, source: 'server' })
-  expect(options.staleTime).toBe(0)
-  expect(options.refetchOnWindowFocus).toBe('always')
 })
 
 // 실패를 데이터로 넣으면 있던 목록이 사라진다. 던져야 쿼리가 든 값을 지킨다.

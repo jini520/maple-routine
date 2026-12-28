@@ -4,8 +4,9 @@
  * 기기에 저장된다(`persist`). 앱을 켜면 저장된 목록이 먼저 서고 조회가 그것을 바꾼다. 전에는 Preferences 에 사본을 따로
  * 두고 화면마다 사본 읽기 → 조회 → 덮기를 했는데, 저장된 쿼리가 같은 일을 하므로 사본을 걷었다.
  *
- * `staleTime` 이 0 이라 보는 화면이 포커스될 때마다 다시 받고, 복귀에도 받는다(#812 A7 · A8). 실패하면 든 값을 지킨다.
- * 빈 배열은 실패가 아니라 지금 게시 중인 글이 없다는 답이다.
+ * 받은 지 5분(`SHARED_DATA_STALE_MS`)이 지났을 때만 보는 화면의 포커스와 복귀에 다시 받는다. 모두에게 같은 답이라 들어설 때마다
+ * 받지 않는다. 당김과 앞에 있을 때 받은 앱 공지 알림은 5분 안이어도 받는다. 실패하면 든 값을 지킨다. 빈 배열은 실패가 아니라 지금
+ * 게시 중인 글이 없다는 답이다.
  */
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect } from 'react'
@@ -13,6 +14,7 @@ import { useCallback, useEffect } from 'react'
 import { keepDismissedNotices } from '../../storage/notice-banner'
 import { NOTICE_KINDS, type Notice, type NoticeKind } from '../../types/notice'
 import { queryClient } from '../query/client'
+import { SHARED_DATA_STALE_MS } from '../query/freshness'
 import { queryKeys } from '../query/keys'
 import { receiveNoticeKind } from './notice-feed'
 import { pickBannerNotice } from './pick-banner-notice'
@@ -40,8 +42,8 @@ export function noticesOptions(kind: NoticeKind) {
       if (kind === 'app') await keepDismissedNotices(received.map((notice) => notice.id)).catch(() => undefined)
       return received
     },
-    staleTime: 0,
-    refetchOnWindowFocus: 'always',
+    staleTime: SHARED_DATA_STALE_MS,
+    refetchOnWindowFocus: true,
     meta: kind === 'app' ? { persist: true, source: 'server' } : { persist: true, source: 'server', retainMs: NEXON_NOTICE_RETAIN_MS },
   })
 }

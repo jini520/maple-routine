@@ -1,4 +1,7 @@
 // 웹 부팅의 포트 꽂기와 설정 저장소 읽기. core 가 부르는 포트가 하나라도 비면 그 기능만 던지고 나머지는 돌아 늦게 발견된다.
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { useOverFrameStore } from '@maple-routine/core/features/over-frame/store'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import * as nativePorts from '@maple-routine/core/native/ports'
@@ -18,6 +21,9 @@ jest.mock('@maple-routine/core/features/game-data/sync', () => ({
 }))
 jest.mock('@maple-routine/core/features/server-waiting-room/store', () => ({
   startWaitingRoom: (visible: boolean) => mockBootCalls.push(`waitingRoom:${visible}`),
+}))
+jest.mock('@maple-routine/core/features/screen-kind/rules', () => ({
+  startScreenKindRules: () => mockBootCalls.push('screenKindRules'),
 }))
 
 async function until(done: () => boolean): Promise<void> {
@@ -96,6 +102,32 @@ describe('bootWebOnce', () => {
       delete (globalThis as { document?: unknown }).document
     }
 
-    expect(mockBootCalls.slice(0, 2)).toEqual(['waitingRoom:false', 'gameData'])
+    expect(mockBootCalls.filter((call) => call !== 'screenKindRules').slice(0, 2)).toEqual(['waitingRoom:false', 'gameData'])
+    // 기록과 상관없는 페이지로 바로 열면 대기실 묻기를 미룬다. 미룬 묻기를 하는 규칙을 걸지 않으면 그 사용자는 끝내 묻지 않는다.
+    expect(mockBootCalls).toContain('screenKindRules')
+  })
+})
+
+// 셸을 그리려면 브라우저 저장소와 서버가 필요해서 배선은 소스를 읽어 본다.
+describe('web-shell 의 배선', () => {
+  const shell = readFileSync(path.join(__dirname, '..', 'app', 'web-shell.tsx'), 'utf8')
+  const inOrder = (calls: readonly string[]): boolean => {
+    const at = calls.map((call) => shell.indexOf(call))
+    return at.every((index, i) => index > 0 && (i === 0 || index > (at[i - 1] ?? 0)))
+  }
+
+  // 부팅이 대기실을 묻는다. 종류를 그보다 뒤에 넣으면 기록과 상관없는 페이지로 바로 열어도 열 때 묻는다.
+  it('부팅보다 먼저 연 주소의 화면 종류를 넣는다', () => {
+    expect(inOrder(['\n    setScreenKind(screenKindOfPath(window.location.pathname))\n', '\n    bootWebOnce()\n'])).toBe(true)
+  })
+
+  // 브라우저에 남겨 둔 시세는 받은 시각까지 함께 돌아온다. 만료로 표시하지 않으면 새로 고쳐도 받은 지 5분 안에는 받지 않는다.
+  it('저장된 캐시를 올리면 서버 데이터를 만료로 표시한 뒤에 복원이 끝났다고 알린다', () => {
+    expect(inOrder(['await expireRestoredServerData()', 'markQueryCacheRestored()', 'onSuccess={handleRestored}'])).toBe(true)
+  })
+
+  // 기록과 상관없는 페이지는 기록을 보이지 않는다. 그 페이지로 바로 열었으면 켤 때의 동기화를 미룬다.
+  it('켤 때의 동기화를 기록과 상관없는 페이지에서는 미룬다', () => {
+    expect(shell).toContain('whenOffOtherScreen(() => void kickServerSync())')
   })
 })
