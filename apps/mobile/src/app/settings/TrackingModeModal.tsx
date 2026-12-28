@@ -34,7 +34,7 @@ export function TrackingModeModal(props: TrackingModeModalProps): React.JSX.Elem
     setIsApplying(true)
     // setMode는 서버가 저장을 받은 뒤에만 resolve된다. 그 전에 닫으면 사용자가 방금 고른 모드가 아직
     // 준비 안 된 상태를 보게 되므로 await 후 닫는다.
-    let unseeded = 0
+    let unseeded: number
     try {
       ;({ unseeded } = await setMode(selected))
     } catch (error) {

@@ -128,7 +128,7 @@ export function SettingsHost() {
   }
 
   async function applyTrackingMode(next: TrackingMode): Promise<void> {
-    let unseeded = 0
+    let unseeded: number
     try {
       ;({ unseeded } = await setMode(next))
     } catch (error) {
