@@ -51,10 +51,11 @@ const goBack = jest.fn()
 // 머리의 `hh:mm:ss 기준` 은 쿼리 캐시를 읽는다. 이 화면 테스트는 프로바이더 없이 그리므로 값만 돌려준다.
 jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
 
+// 가운데 창이 자기 안에 토스트 스택을 두어 훅으로도 읽힌다. 띄운 토스트는 없다.
 jest.mock('@maple-routine/core/features/toast/store', () => ({
-  useToastStore: {
+  useToastStore: Object.assign(() => ({ toasts: [], dismiss: () => undefined }), {
     getState: () => ({ showError: mockShowError, showSuccess: mockShowSuccess, showInfo: mockShowInfo }),
-  },
+  }),
 }))
 
 // 넥슨에서 받은 스케줄은 스토어가 아니라 `useBossSchedule` 이 낸다. 스토어에는 기기 값(파티 인원 · 수동

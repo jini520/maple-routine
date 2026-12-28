@@ -49,7 +49,7 @@ jest.mock('@maple-routine/core/features/inventory/actions', () => ({
   addToInventory: jest.fn(async () => undefined),
 }))
 
-import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
+import { flattenStyle, flushAnimationFrame, renderOverlay } from '../../../components/__tests__/render-atom'
 import { seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '@maple-routine/core/__fixtures__/game-data/core-regions'
 import type { BossDropRecord } from '@maple-routine/core/storage/boss-drops'
 import type { InventoryCell } from '@maple-routine/core/features/inventory/cells'
@@ -442,6 +442,8 @@ describe('InventoryScreen', () => {
       await 누르기(view, 'inventory-delete-secondary')
 
       await save.fail(new ManualSaveError('failed'))
+      // 창 안에 선 토스트가 다음 프레임에 들어선다. 그 갱신까지 마친다.
+      await flushAnimationFrame()
 
       expect(view.getByTestId('inventory-delete')).toBeTruthy()
       expect(toasts()).toEqual(['아이템을 삭제하지 못했습니다'])

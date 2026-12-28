@@ -45,6 +45,7 @@ import { useBlurTint, useThemeAppearance } from '../../../theme/context'
 import { buildSheetScopeVariables } from '../../../theme/theme-vars'
 
 import { LinearGradient } from '../../../lib/nativewind-interop'
+import { useOpenOverlay } from '../../../lib/open-overlays'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import { nextScrimOpacity } from './scrim-opacity'
 import { useStepDissolve } from './step-dissolve'
@@ -470,6 +471,8 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element {
   useEffect(() => {
     ref.current?.present()
   }, [])
+  // 열려 있는 동안의 토스트는 화면 위쪽에 선다. 하단 바 위의 토스트는 시트보다 뒤에 그려진다.
+  useOpenOverlay('sheet')
 
   /**
    * 안드로이드 뒤로 가기 처리기. 스크림 탭과 같은 닫기.

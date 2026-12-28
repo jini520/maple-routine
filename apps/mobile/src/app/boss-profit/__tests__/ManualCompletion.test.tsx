@@ -47,6 +47,7 @@ import { BossProfitBossRow } from '../BossProfitBossRow'
 import { ManualCompletionSheet } from '../ManualCompletionSheet'
 import { loadConfiguredPartySize } from '@maple-routine/core/features/manual-completion/record'
 import { 보스행, 컨텍스트값, renderProfit, 월간보스, 주간보스, 주간보스이름, 주간보스줄, PERIOD, NOW } from './harness'
+import { flushAnimationFrame } from '../../../components/__tests__/render-atom'
 
 const saveManualCompletion = jest.fn().mockResolvedValue(undefined)
 const cancelManualCompletion = jest.fn().mockResolvedValue(undefined)
@@ -330,6 +331,8 @@ describe('직접 적은 행', () => {
     it('서버가 받지 않으면 확인 창을 연 채로 두고 알린다', async () => {
       cancelManualCompletion.mockRejectedValueOnce(new ManualSaveError('failed'))
       const view = await 취소를누른창()
+      // 창 안에 선 토스트가 다음 프레임에 들어선다. 그 갱신까지 마친다.
+      await flushAnimationFrame()
 
       expect(view.getByTestId('manual-completion-cancel')).toBeTruthy()
       expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain('완료 기록을 취소하지 못했습니다')

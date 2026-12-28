@@ -12,6 +12,7 @@ import type { RecordedDrop } from '@maple-routine/core/types/drops'
 
 import { BossProfitBossRow } from '../BossProfitBossRow'
 import { PERIOD, 보스행, 주간보스, 컨텍스트값, renderProfit, 주간보스이름 } from './harness'
+import { flushAnimationFrame } from '../../../components/__tests__/render-atom'
 import { partyPlanKey } from '@maple-routine/core/features/boss-profit/party-plans'
 import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
@@ -413,6 +414,8 @@ describe('BossProfitBossRow: 파티원 수', () => {
 
     it('서버가 받지 않으면 창을 연 채로 두고 알린다', async () => {
       const view = await 적용을누른모달(jest.fn().mockRejectedValue(new ManualSaveError('failed')))
+      // 창 안에 선 토스트가 다음 프레임에 들어선다. 그 갱신까지 마친다.
+      await flushAnimationFrame()
 
       expect(view.getByTestId('party-size-modal')).toBeTruthy()
       expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain('파티원 수를 저장하지 못했습니다')

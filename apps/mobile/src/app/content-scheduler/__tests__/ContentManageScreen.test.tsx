@@ -35,8 +35,11 @@ import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/name
 const mockShowError = jest.fn()
 const goBack = jest.fn()
 
+// 가운데 창이 자기 안에 토스트 스택을 두어 훅으로도 읽힌다. 띄운 토스트는 없다.
 jest.mock('@maple-routine/core/features/toast/store', () => ({
-  useToastStore: { getState: () => ({ showError: mockShowError, showSuccess: jest.fn(), showInfo: jest.fn() }) },
+  useToastStore: Object.assign(() => ({ toasts: [], dismiss: () => undefined }), {
+    getState: () => ({ showError: mockShowError, showSuccess: jest.fn(), showInfo: jest.fn() }),
+  }),
 }))
 
 // 넥슨에서 받은 스케줄은 스토어가 아니라 `useContentSchedule` 이 낸다. 스토어에는 기기 값(수동 추적)과

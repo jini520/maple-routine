@@ -54,10 +54,11 @@ const dispatch = jest.fn()
 jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
 
 // 동기화 실패·파티원 수 저장 실패는 인라인 문단이 아니라 토스트다.
+// 가운데 창이 자기 안에 토스트 스택을 두어 훅으로도 읽힌다. 띄운 토스트는 없다.
 jest.mock('@maple-routine/core/features/toast/store', () => ({
-  useToastStore: {
+  useToastStore: Object.assign(() => ({ toasts: [], dismiss: () => undefined }), {
     getState: () => ({ showError: mockShowError, showSuccess: jest.fn(), showInfo: mockShowInfo }),
-  },
+  }),
 }))
 
 // 401·429 는 토스트가 아니라 키 재입력 진입점으로 간다.

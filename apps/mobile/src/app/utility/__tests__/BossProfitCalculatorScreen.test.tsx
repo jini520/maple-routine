@@ -23,8 +23,11 @@ import { BossProfitCalculatorScreen } from '../BossProfitCalculatorScreen'
 
 const mockShowSuccess = jest.fn()
 const mockShowError = jest.fn()
+// 가운데 창이 자기 안에 토스트 스택을 두어 훅으로도 읽힌다. 띄운 토스트는 없다.
 jest.mock('@maple-routine/core/features/toast/store', () => ({
-  useToastStore: { getState: () => ({ showSuccess: mockShowSuccess, showError: mockShowError, showInfo: jest.fn() }) },
+  useToastStore: Object.assign(() => ({ toasts: [], dismiss: () => undefined }), {
+    getState: () => ({ showSuccess: mockShowSuccess, showError: mockShowError, showInfo: jest.fn() }),
+  }),
 }))
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 // 자동 수수료가 읽는 등급 기록. ocid-1 은 다이아(3%) 메이플 ID 이고, ocid-2 는 등급을 고르지 않은 메이플 ID 라 일반(5%)이다.

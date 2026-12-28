@@ -57,7 +57,9 @@ jest.mock('@maple-routine/core/features/auth/store', () => {
 })
 jest.mock('@maple-routine/core/features/toast/store', () => {
   const toast = { showSuccess: jest.fn(), showError: jest.fn() }
-  return { useToastStore: { getState: () => toast }, toast }
+  // 가운데 창이 자기 안에 토스트 스택을 두어 훅으로도 읽힌다. 띄운 토스트는 없다.
+  const useToastStore = Object.assign(() => ({ toasts: [], dismiss: () => undefined }), { getState: () => toast })
+  return { useToastStore, toast }
 })
 const { actions: authActions } = jest.requireMock('@maple-routine/core/features/auth/store') as {
   actions: { signOut: jest.Mock; deleteAccount: jest.Mock }

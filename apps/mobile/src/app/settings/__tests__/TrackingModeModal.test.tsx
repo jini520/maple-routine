@@ -13,7 +13,7 @@ import { TRACKING_MODE_OPTIONS } from '@maple-routine/core/features/tracking-mod
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
 
-import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
+import { flushAnimationFrame, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { TrackingModeModal } from '../TrackingModeModal'
 
 jest.mock('@maple-routine/core/features/tracking-mode/store', () => ({
@@ -161,6 +161,8 @@ describe('TrackingModeModal', () => {
 
     await press(optionCard(view, 'manual'))
     await press(climb(view, '적용'))
+    // 창 안에 선 토스트가 다음 프레임에 들어선다. 그 갱신까지 마친다.
+    await flushAnimationFrame()
 
     expect(toastsAtClose).toEqual([0])
     expect(mockReloadTabStores).toHaveBeenCalledWith(['content', 'boss'])
@@ -177,6 +179,8 @@ describe('TrackingModeModal', () => {
 
     await press(optionCard(view, 'manual'))
     await press(climb(view, '적용'))
+    // 창 안에 선 토스트가 다음 프레임에 들어선다. 그 갱신까지 마친다.
+    await flushAnimationFrame()
 
     expect(onClose).not.toHaveBeenCalled()
     expect(mockReloadTabStores).not.toHaveBeenCalled()
