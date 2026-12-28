@@ -502,6 +502,18 @@ function calculatorWindowScene(name: string, layer: ReactNode): Scene {
 /** 계산 기록 창. 열린 기록이 있는 목록과 기록이 없는 목록이다 */
 const RECORDS = (): ReactNode => <CalculatorRecordsModal records={RECORD_VIEWS} loaded openedId={OPENED_RECORD.id} onOpen={noop} onDelete={noop} onClose={noop} />
 const NO_RECORDS = (): ReactNode => <CalculatorRecordsModal records={[]} loaded openedId={null} onOpen={noop} onDelete={noop} onClose={noop} />
+/** 지난주 기록의 삭제가 서버 답을 기다리는 창. 그 줄의 휴지통 자리에 스피너가 서고 다른 줄의 휴지통도 눌리지 않는다 */
+const RECORDS_REMOVING = (): ReactNode => (
+  <CalculatorRecordsModal
+    records={RECORD_VIEWS}
+    loaded
+    openedId={OPENED_RECORD.id}
+    removingId={LAST_WEEK_RECORD.id}
+    onOpen={noop}
+    onDelete={noop}
+    onClose={noop}
+  />
+)
 
 /** `Web/Modal` 의 유틸리티 섹션 칸. 높이는 그린 창을 잰 값이다 */
 const MODALS: readonly Scene[] = [
@@ -552,6 +564,7 @@ export const page: CanvasPage = {
         calculatorWindowScene('주간 보스 수입 계산기 · 파티 인원', <PartyWindow />),
         calculatorWindowScene('주간 보스 수입 계산기 · 계산 기록', RECORDS()),
         calculatorWindowScene('주간 보스 수입 계산기 · 계산 기록 · 기록 없음', NO_RECORDS()),
+        calculatorWindowScene('주간 보스 수입 계산기 · 계산 기록 · 삭제가 서버 답을 기다림', RECORDS_REMOVING()),
         calculatorWindowScene('주간 보스 수입 계산기 · 보스 선택', <PickerWindow />),
       ]),
     ],

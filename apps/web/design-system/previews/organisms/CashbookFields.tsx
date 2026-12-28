@@ -280,7 +280,7 @@ export const cards = {
     ),
   },
   SaveFooter: {
-    height: 540,
+    height: 880,
     render: () => (
       <div className="flex flex-col gap-4">
         <div className="w-[480px] rounded-[28px] bg-panel">
@@ -295,6 +295,16 @@ export const cards = {
         </div>
         <div className="w-[480px] rounded-[28px] bg-panel">
           <SaveFooter editing={false} canSave saving onSave={noop}>
+            <AmountFigure value={TOP_ITEM_PRICE} unit="메소" />
+          </SaveFooter>
+        </div>
+        <div className="w-[480px] rounded-[28px] bg-panel">
+          <SaveFooter editing canSave saving onSave={noop} onDelete={noop}>
+            <AmountFigure value={TOP_ITEM_PRICE} unit="메소" />
+          </SaveFooter>
+        </div>
+        <div className="w-[480px] rounded-[28px] bg-panel">
+          <SaveFooter editing canSave saving removing onSave={noop} onDelete={noop}>
             <AmountFigure value={TOP_ITEM_PRICE} unit="메소" />
           </SaveFooter>
         </div>

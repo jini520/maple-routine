@@ -87,7 +87,7 @@ function Scene(props: { label: string; height: number; children: ReactNode }): R
 
 export const cards: Cards = {
   InputCard: {
-    height: 1750,
+    height: 1770,
     width: 840,
     render: () => (
       <div className="grid grid-cols-2 items-start gap-6">

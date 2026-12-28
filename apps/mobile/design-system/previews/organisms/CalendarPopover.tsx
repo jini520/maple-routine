@@ -45,7 +45,7 @@ function Scene(props: { label: string; busy?: boolean }): React.JSX.Element {
 
 export const cards: Cards = {
   CalendarPopover: {
-    height: 370,
+    height: 380,
     width: cardWidth(SCENE.width * 2 + 24),
     render: () => (
       <div className="flex flex-row gap-6">

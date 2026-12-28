@@ -17,7 +17,7 @@ function Label(props: { children: string }): React.JSX.Element {
 
 export const cards: Cards = {
   BottomSheet: {
-    height: 504,
+    height: 540,
     width: cardWidth(SCENE.width),
     render: () => (
       <div className="flex flex-col gap-6">

@@ -41,9 +41,9 @@ import type { WebTheme } from '../../src/theme/theme-boot'
 import { ADELE, DEMO_CHARACTERS, DEMO_MAPLE_ID, DEMO_MAPLE_ID_NAMES } from '../demo'
 import { WEEKLY as PROFIT_WEEKLY, ProfitPage } from './boss-profit'
 import { CHARACTERS, CashbookPage, loadFragmentStorage, WEEKLY as CASHBOOK_WEEKLY } from './cashbook'
-import { noop, Pressed, WebPage, windowScene } from './frame'
+import { noop, pending, Pressed, WebPage, windowScene } from './frame'
 import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
-import { FRAGMENT_MOVES, TODAY } from './ledger'
+import { FAITH_SOLD, FRAGMENT_MOVES, TODAY } from './ledger'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
 const saved = (): Promise<void> => Promise.resolve()
@@ -87,9 +87,9 @@ const HUNTS = huntHoldingsByOwner(
   (ocid) => OWNER_CHARACTERS.find((each) => each.ocid === ocid)?.name ?? '',
 )
 
-function cellsOf(items: readonly InventoryItem[]): InventoryCell[] {
+function cellsOf(items: readonly InventoryItem[], pendingDrops: Parameters<typeof buildInventoryCells>[0]['pendingDrops'] = []): InventoryCell[] {
   return buildInventoryCells({
-    pendingDrops: [],
+    pendingDrops,
     hunts: HUNTS,
     items: [...items],
     faceOf: (accountId, worldKey) => ownerFaceOcid({ accountId, worldKey }, OWNER_CHARACTERS, ADELE.ocid),
@@ -141,6 +141,23 @@ function catalogItem(itemKey: string): CatalogItem {
   return item
 }
 
+/** 가격을 아직 넣지 않은 드롭 하나를 맨 앞에 둔 칸. 데모 장부의 신념의 연마석 드롭에서 가격만 비운 것이다 */
+const PENDING_CELLS = cellsOf(ITEMS, [{ ...FAITH_SOLD.drop, priceState: null, priceMeso: null, pricedAt: null, priceSplitMode: null, pricePartySize: null }])
+const PENDING_DATA: Pick<InventoryView, 'cells' | 'faces'> = {
+  cells: PENDING_CELLS,
+  faces: Object.fromEntries(
+    DEMO_CHARACTERS.filter((character) => PENDING_CELLS.some((cell) => cell.faceOcid === character.ocid)).map((character) => [
+      character.ocid,
+      { name: character.name, imageUrl: character.imageUrl, unavailable: false },
+    ]),
+  ),
+}
+const PENDING_DROP = (() => {
+  const cell = PENDING_CELLS.find((each) => each.kind === 'drop')
+  if (cell === undefined) throw new Error('드롭 칸이 없다')
+  return cell
+})()
+
 const LIFE = itemCell(CELLS, 'life_whetstone')
 const SOUL_ETHER = itemCell(CELLS, 'soul_ether_1')
 const FRAGMENT = itemCell(CELLS, SOL_ERDA_FRAGMENT_ITEM_KEY)
@@ -151,9 +168,13 @@ const OWNER_LABEL = DATA.owners[LIFE.item.id] ?? ''
 const MOVED: WindowPoint = { x: 640, y: 296 }
 const VIEWPORT = { width: PAGE_WIDTH, height: VIEWPORT_HEIGHT }
 
-/** 누른 칸과 칸 메뉴. 배선처럼 칸을 누르면 그 칸의 그림에 메뉴를 붙인다 */
-function useCellMenu() {
+/**
+ * 누른 칸과 칸 메뉴. 배선처럼 칸을 누르면 그 칸의 그림에 메뉴를 붙인다
+ * @param waiting 메뉴 줄의 저장이 끝나지 않는 장면. 누른 줄이 서버 답을 기다리는 그림으로 남는다
+ */
+function useCellMenu(waiting = false) {
   const [menu, setMenu] = useState<{ readonly cell: InventoryCell; readonly rect: ReturnType<typeof cellMenuAnchorOf> } | null>(null)
+  const [busyLabel, setBusyLabel] = useState<string | null>(null)
   const anchor = useRef<HTMLElement | null>(null)
   return {
     menuCellKey: menu === null ? null : inventoryCellKeyOf(menu.cell),
@@ -161,7 +182,17 @@ function useCellMenu() {
       anchor.current = element
       setMenu({ cell, rect: cellMenuAnchorOf(element) })
     },
-    menu: menu === null ? null : <InventoryCellMenu cell={menu.cell} anchor={anchor} anchorRect={menu.rect} onChoose={noop} onClose={noop} />,
+    menu:
+      menu === null ? null : (
+        <InventoryCellMenu
+          cell={menu.cell}
+          anchor={anchor}
+          anchorRect={menu.rect}
+          busyLabel={busyLabel}
+          onChoose={waiting ? setBusyLabel : noop}
+          onClose={noop}
+        />
+      ),
   }
 }
 
@@ -191,17 +222,21 @@ function WindowScene({
   moved,
   collapsed,
   placeholder,
+  waiting,
 }: {
   readonly moved: WindowPoint | null
   readonly collapsed: boolean
   readonly placeholder?: ReactNode
+  /** 가격을 아직 넣지 않은 드롭 칸을 둔 창에서 메뉴 줄의 저장이 끝나지 않는 장면 */
+  readonly waiting?: boolean
 }): React.JSX.Element {
-  const { menuCellKey, onPressCell, menu } = useCellMenu()
+  const { menuCellKey, onPressCell, menu } = useCellMenu(waiting)
+  const data = waiting === true ? PENDING_DATA : DATA
   return (
     <>
       <InventoryWindow
-        cells={DATA.cells}
-        faces={DATA.faces}
+        cells={data.cells}
+        faces={data.faces}
         tab="all"
         onSelectTab={noop}
         collapsed={collapsed}
@@ -229,6 +264,7 @@ function bagScene(
   where: 'cashbook' | 'profit',
   place: { readonly moved: WindowPoint | null; readonly collapsed: boolean },
   names?: readonly string[],
+  waiting?: boolean,
 ): Scene {
   return {
     name,
@@ -238,7 +274,7 @@ function bagScene(
       <Pressed names={names}>
         {where === 'cashbook' ? (
           <CashbookPage theme={theme} view={CASHBOOK_WEEKLY} bagOpen>
-            <WindowScene moved={place.moved} collapsed={place.collapsed} />
+            <WindowScene moved={place.moved} collapsed={place.collapsed} waiting={waiting} />
           </CashbookPage>
         ) : (
           <ProfitPage theme={theme} view={PROFIT_WEEKLY} bagOpen>
@@ -296,6 +332,12 @@ const HUNT_SALE = (): React.JSX.Element => (
   />
 )
 const DELETE = (): React.JSX.Element => <InventoryDeleteConfirm cell={LIFE} owner={OWNER_LABEL} onDelete={noop} onClose={noop} />
+/** `삭제` 를 눌러 서버 답을 기다리는 확인 창. 창은 서버가 받은 뒤에 닫힌다 */
+const DELETE_WAITING = (): React.JSX.Element => (
+  <Pressed names={['삭제']}>
+    <InventoryDeleteConfirm cell={LIFE} owner={OWNER_LABEL} onDelete={pending} onClose={noop} />
+  </Pressed>
+)
 
 /** `Web/Modal` 의 인벤토리 섹션 칸. 창 높이는 칸 메뉴가 여는 창 장면과 같다 */
 const MODALS: readonly Scene[] = [
@@ -318,7 +360,12 @@ export const page: CanvasPage = {
   rows: [
     [board('web-inventory-cashbook', '인벤토리 · 가계부에서 열기', [bagScene('가방을 누르면 오른쪽 아래에 열린다', 'cashbook', ORIGIN)])],
     [board('web-inventory-profit', '인벤토리 · 페이지를 옮겨도 그대로', [bagScene('옮긴 창은 보스 수입으로 가도 그 자리다', 'profit', { moved: MOVED, collapsed: false })])],
-    [board('web-inventory-menu', '인벤토리 · 칸 메뉴', [bagScene('칸을 누르면 아이템 그림에 메뉴가 붙는다', 'cashbook', ORIGIN, [cellLabelOf(SOUL_ETHER)])])],
+    [
+      board('web-inventory-menu', '인벤토리 · 칸 메뉴', [
+        bagScene('칸을 누르면 아이템 그림에 메뉴가 붙는다', 'cashbook', ORIGIN, [cellLabelOf(SOUL_ETHER)]),
+        bagScene('드롭 칸의 기록 안함을 누르면 서버 답을 기다린다', 'cashbook', ORIGIN, [cellLabelOf(PENDING_DROP), '기록 안함'], true),
+      ]),
+    ],
     [board('web-inventory-moved', '인벤토리 · 끌어서 옮기기', [bagScene('머리를 끌어 옮긴 창', 'cashbook', { moved: MOVED, collapsed: false })])],
     [board('web-inventory-collapsed', '인벤토리 · 접힘', [bagScene('접으면 머리 한 줄만 남는다', 'cashbook', { moved: null, collapsed: true })])],
     [
@@ -331,6 +378,7 @@ export const page: CanvasPage = {
         windowScene('아이템 넣기 · 다 고름', 480, 373, ADD_PICKED),
         windowScene('사냥 전리품 판매', 480, 760, HUNT_SALE),
         windowScene('아이템 삭제 확인', 400, 328, DELETE),
+        windowScene('아이템 삭제 · 삭제를 누르면 서버 답을 기다린다', 400, 328, DELETE_WAITING),
       ]),
     ],
     [
