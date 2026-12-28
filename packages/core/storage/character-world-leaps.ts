@@ -7,6 +7,7 @@
  * @see docs/persistence/sqlite.md `character_world_leaps`
  */
 import { getBossProfitDb } from './sqlite/db'
+import { inTransaction } from './sqlite/transaction'
 import { noteRecordsWritten } from './server-sync-queue'
 
 export interface CharacterWorldLeap {
@@ -23,13 +24,16 @@ export interface CharacterWorldLeap {
  */
 export async function linkCharacterWorldLeap(fromOcid: string, toOcid: string): Promise<boolean> {
   const db = await getBossProfitDb()
-  const { values } = await db.query(`SELECT previous_ocid FROM character_world_leaps WHERE previous_ocid = ?`, [fromOcid])
-  if ((values ?? []).length > 0) {
-    return false
-  }
-  await db.run(`INSERT INTO character_world_leaps (previous_ocid, ocid) VALUES (?, ?)`, [fromOcid, toOcid])
-  noteRecordsWritten()
-  return true
+  const linked = await inTransaction(db, async () => {
+    const { values } = await db.query(`SELECT previous_ocid FROM character_world_leaps WHERE previous_ocid = ?`, [fromOcid])
+    if ((values ?? []).length > 0) {
+      return false
+    }
+    await db.run(`INSERT INTO character_world_leaps (previous_ocid, ocid) VALUES (?, ?)`, [fromOcid, toOcid])
+    return true
+  })
+  if (linked) noteRecordsWritten()
+  return linked
 }
 
 export async function getCharacterWorldLeaps(): Promise<CharacterWorldLeap[]> {
@@ -45,6 +49,8 @@ export async function getCharacterWorldLeaps(): Promise<CharacterWorldLeap[]> {
  */
 export async function moveWorldLeapsToOcid(fromOcid: string, toOcid: string): Promise<void> {
   const db = await getBossProfitDb()
-  await db.run(`UPDATE character_world_leaps SET ocid = ? WHERE ocid = ? AND previous_ocid <> ?`, [toOcid, fromOcid, toOcid])
+  await inTransaction(db, () =>
+    db.run(`UPDATE character_world_leaps SET ocid = ? WHERE ocid = ? AND previous_ocid <> ?`, [toOcid, fromOcid, toOcid]),
+  )
   noteRecordsWritten()
 }

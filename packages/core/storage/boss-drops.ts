@@ -238,7 +238,26 @@ export async function replaceBossDropRecords(
   world: DropWorld,
 ): Promise<string[]> {
   const db = await getBossProfitDb()
-  const entryId = await ensureEntryId(db, { ocid, bossKey, difficulty, periodKey }, recordedAt)
+  const ids = await inTransaction(db, () => replaceDropsIn(db, { ocid, bossKey, difficulty, periodKey }, drops, recordedAt, world))
+
+  // **삭제/삽입이 다 끝난 뒤**에 올린다. 중간에 던지면 테이블이 바뀌지 않은 채로 끝나므로
+  // 그때 올리면 읽는 쪽이 헛되이 전 기간을 다시 읽는다.
+  bumpRecordsRevision()
+  return ids
+}
+
+/**
+ * 수익 건 하나의 드롭을 받은 목록으로 바꾸는 쓰기. 지우고 다시 넣는 도중을 올리기가 읽으면 살아 있는 드롭의 지우기가 서버로 가므로
+ * 부르는 쪽의 트랜잭션 안에서 돎
+ */
+async function replaceDropsIn(
+  db: SqliteDbConnection,
+  key: BossPeriodKey,
+  drops: RecordedDrop[],
+  recordedAt: string,
+  world: DropWorld,
+): Promise<string[]> {
+  const entryId = await ensureEntryId(db, key, recordedAt)
   const worldId = findWorld(world.key)?.id
   if (worldId !== undefined) {
     await db.run('UPDATE boss_profit_entries SET world_id = ? WHERE id = ? AND world_id IS NULL', [worldId, entryId])
@@ -318,10 +337,6 @@ export async function replaceBossDropRecords(
     ids.push((inserted ?? [])[0]!.id as string)
   }
   if (drops.length === 0) await deleteEntryIfEmpty(db, entryId)
-
-  // **삭제/삽입이 다 끝난 뒤**에 올린다. 중간에 던지면 테이블이 바뀌지 않은 채로 끝나므로
-  // 그때 올리면 읽는 쪽이 헛되이 전 기간을 다시 읽는다.
-  bumpRecordsRevision()
 
   // 드롭을 넘긴 차례 그대로의 식별자. 메모리의 드롭은 식별자가 없을 수 있고(시트에서 방금 적은 것), 그 값은 위 INSERT 에서
   // 처음 생긴다.

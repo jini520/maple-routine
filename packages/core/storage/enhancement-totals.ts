@@ -274,11 +274,9 @@ export async function saveEnhancementCorrection(id: string, correctedCostMeso: n
     throw new RangeError(`보정 금액은 0 이상의 정수다: ${correctedCostMeso}`)
   }
   const db = await getBossProfitDb()
-  await db.run('UPDATE enhancement_totals SET corrected_cost_meso = ?, updated_at = ? WHERE id = ?', [
-    correctedCostMeso,
-    now.toISOString(),
-    id,
-  ])
+  await inTransaction(db, () =>
+    db.run('UPDATE enhancement_totals SET corrected_cost_meso = ?, updated_at = ? WHERE id = ?', [correctedCostMeso, now.toISOString(), id]),
+  )
   bumpRevision()
 }
 

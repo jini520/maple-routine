@@ -175,7 +175,7 @@ function upsertValues(record: BossProfitRecord): unknown[] {
 
 export async function upsertBossProfitRecord(record: BossProfitRecord): Promise<void> {
   const db = await getBossProfitDb()
-  await db.run(UPSERT_SQL, upsertValues(record))
+  await inTransaction(db, () => db.run(UPSERT_SQL, upsertValues(record)))
   // **쓰기가 끝난 뒤**에 올린다. 중간에 던지면 표가 안 바뀐 것이라, 그때 올리면 읽는 쪽이 헛일한다.
   bumpRecordsRevision()
 }
@@ -233,11 +233,13 @@ export async function fillMissingRecordWorlds(
   }
   const db = await getBossProfitDb()
   // 월드 표에 없는 월드는 key 가 없어 적을 값이 없다. 모름으로 남긴다.
-  for (const [ocid, { worldKey }] of worldByOcid) {
-    const worldId = findWorld(worldKey)?.id
-    if (worldId === undefined) continue
-    await db.run(FILL_MISSING_WORLD_SQL, [worldId, ocid])
-  }
+  await inTransaction(db, async () => {
+    for (const [ocid, { worldKey }] of worldByOcid) {
+      const worldId = findWorld(worldKey)?.id
+      if (worldId === undefined) continue
+      await db.run(FILL_MISSING_WORLD_SQL, [worldId, ocid])
+    }
+  })
   bumpRecordsRevision()
 }
 
@@ -787,15 +789,17 @@ export async function moveBossRecordsToOcid(fromOcid: string, toOcid: string): P
  */
 export async function deleteBossProfitRecord(key: BossProfitRecordKey): Promise<void> {
   const db = await getBossProfitDb()
-  const { values } = await db.query(
-    `SELECT id FROM boss_profit_entries WHERE ${CLEARED} AND ${ENTRY_KEY_WHERE}`,
-    entryKeyValues(key),
-  )
-  const entryId = (values ?? [])[0]?.id as string | undefined
-  if (entryId !== undefined) {
-    await db.run(UNCLEAR_SQL, [...NO_SPLIT_VALUES, entryId])
-    await deleteEntryIfEmpty(db, entryId)
-  }
+  await inTransaction(db, async () => {
+    const { values } = await db.query(
+      `SELECT id FROM boss_profit_entries WHERE ${CLEARED} AND ${ENTRY_KEY_WHERE}`,
+      entryKeyValues(key),
+    )
+    const entryId = (values ?? [])[0]?.id as string | undefined
+    if (entryId !== undefined) {
+      await db.run(UNCLEAR_SQL, [...NO_SPLIT_VALUES, entryId])
+      await deleteEntryIfEmpty(db, entryId)
+    }
+  })
   bumpRecordsRevision()
 }
 
@@ -811,9 +815,11 @@ export async function setBossProfitDefeatedOn(
   defeatedOn: string,
 ): Promise<void> {
   const db = await getBossProfitDb()
-  await db.run(
-    `UPDATE boss_profit_entries SET cleared_date = ? WHERE ${CLEARED} AND id = ${ENTRY_ID_OF_KEY}`,
-    [defeatedOn, ...entryKeyValues(key)],
+  await inTransaction(db, () =>
+    db.run(`UPDATE boss_profit_entries SET cleared_date = ? WHERE ${CLEARED} AND id = ${ENTRY_ID_OF_KEY}`, [
+      defeatedOn,
+      ...entryKeyValues(key),
+    ]),
   )
   bumpRecordsRevision()
 }
@@ -825,7 +831,9 @@ export async function setBossProfitDefeatedOn(
  */
 export async function clearAutoBossProfitDefeatDatesOn(dateKey: string): Promise<void> {
   const db = await getBossProfitDb()
-  await db.run(`UPDATE boss_profit_entries SET cleared_date = NULL WHERE clear_recorded_by = 'auto' AND cleared_date = ?`, [dateKey])
+  await inTransaction(db, () =>
+    db.run(`UPDATE boss_profit_entries SET cleared_date = NULL WHERE clear_recorded_by = 'auto' AND cleared_date = ?`, [dateKey]),
+  )
   bumpRecordsRevision()
 }
 
@@ -839,9 +847,11 @@ export async function clearAutoBossProfitDefeatDatesOn(dateKey: string): Promise
  */
 export async function markBossProfitRecordAuto(key: BossProfitRecordKey): Promise<void> {
   const db = await getBossProfitDb()
-  await db.run(
-    `UPDATE boss_profit_entries SET clear_recorded_by = 'auto' WHERE clear_recorded_by = 'manual' AND id = ${ENTRY_ID_OF_KEY}`,
-    entryKeyValues(key),
+  await inTransaction(db, () =>
+    db.run(
+      `UPDATE boss_profit_entries SET clear_recorded_by = 'auto' WHERE clear_recorded_by = 'manual' AND id = ${ENTRY_ID_OF_KEY}`,
+      entryKeyValues(key),
+    ),
   )
   // 바꾼 행이 없어도 판을 올린다. 포트의 `run` 이 바뀐 행 수를 안 돌려줘 물어볼 길이 없고, 판의
   // 뜻은 **이 표가 바뀌었을 수 있다** 라 한 번 더 읽는 쪽이 안전하다.
