@@ -31,8 +31,7 @@ import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use
 import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useRefetchStaleOnFocus } from '../../hooks/useRefetchStaleOnFocus'
-import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
-import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { saveSettled } from '@maple-routine/core/features/manual-save/use-save-wait'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { bossPortraitArt } from '@maple-routine/core/lib/assets/asset-lookup'
@@ -306,34 +305,37 @@ export function BossScreen(): React.JSX.Element {
    */
   async function applyParty(next: { partySize: number; shares: PartyModalShares }): Promise<void> {
     const target = partyModal
-    setPartyModal(null)
-    if (target === null || selected === null || modalBossKey === null) return
+    if (target === null || selected === null || modalBossKey === null) {
+      setPartyModal(null)
+      return
+    }
+    const ocid = selected.ocid
 
     const moveTracked = mode === 'manual' && target.difficulty !== target.opened
-    try {
-      await setPartySetting(
-        selected.ocid,
-        modalBossKey,
-        target.difficulty,
-        {
-          // 비율을 쓰면 두 쪽이라 2 다. 배지·필터가 그 수를 본다.
-          partySize: partySizeForShares(
-            {
-              myShare: next.shares.crystalMyShare,
-              sharesTotal: next.shares.crystalSharesTotal,
-              splitFeePercent: null,
-            },
-            next.partySize,
-          ),
-          shares: next.shares,
-        },
-        moveTracked,
-      )
-    } catch (error) {
-      // 다른 기기 때문에 거절된 저장은 저장이 거절 문구를 띄웠다.
-      if (isSaveRejected(error)) return
-      useToastStore.getState().showError(moveTracked ? '추적 목록을 저장하지 못했습니다' : '파티원 수를 저장하지 못했습니다')
-    }
+    // 창은 서버가 받은 뒤에 닫는다. 먼저 닫으면 실패했을 때 고친 값이 사라진다. 다른 기기 때문에 거절되면 저장이 거절 문구를 띄웠으니 닫는다.
+    const closes = await saveSettled(
+      () =>
+        setPartySetting(
+          ocid,
+          modalBossKey,
+          target.difficulty,
+          {
+            // 비율을 쓰면 두 쪽이라 2 다. 배지·필터가 그 수를 본다.
+            partySize: partySizeForShares(
+              {
+                myShare: next.shares.crystalMyShare,
+                sharesTotal: next.shares.crystalSharesTotal,
+                splitFeePercent: null,
+              },
+              next.partySize,
+            ),
+            shares: next.shares,
+          },
+          moveTracked,
+        ),
+      moveTracked ? '추적 목록을 저장하지 못했습니다' : '파티원 수를 저장하지 못했습니다',
+    )
+    if (closes) setPartyModal(null)
   }
 
   /**
@@ -543,7 +545,7 @@ export function BossScreen(): React.JSX.Element {
           // 설정은 앞으로 적힐 기록의 약속이라 이번 주 등급을 보인다.
           autoFee={gradeContext === null ? null : autoFeeFrom(gradeContext, selected.ocid, getCurrentKstDateKey(new Date()))}
           onSelectDifficulty={handleModalDifficulty}
-          onApply={(next) => void applyParty(next)}
+          onApply={applyParty}
           // 적용을 안 눌렀으면 고친 값은 버린다.
           onClose={() => setPartyModal(null)}
         />

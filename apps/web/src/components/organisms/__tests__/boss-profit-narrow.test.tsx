@@ -377,8 +377,9 @@ describe('좁은 폭의 아이템 가격 입력', () => {
     expect(pageEntries()).toBe(1)
   })
 
-  // 저장이 끝난 뒤 다음 기록으로 넘어가면 닫은 창이 다시 뜨고, 목록까지 닫았으면 다음에 열 때 가격 단계부터 뜬다.
-  it('저장하는 동안 창을 닫으면 저장이 끝나도 닫힌 채로 있다', async () => {
+  // 닫기 단추는 서버 답이 올 때까지 잠긴다. 브라우저의 뒤로 가기는 막을 수 없다. 그렇게 닫은 뒤에 저장이 끝나 다음 기록으로 넘어가면
+  // 닫은 창이 다시 뜨고, 목록까지 닫았으면 다음에 열 때 가격 단계부터 뜬다.
+  it('저장하는 동안 닫기 단추는 잠기고, 뒤로 가기로 닫으면 저장이 끝나도 닫힌 채로 있다', async () => {
     let finish = () => {}
     mockPriceStore.setState({ savePrice: () => new Promise<void>((resolve) => (finish = resolve)) })
     await show('phone')
@@ -386,7 +387,9 @@ describe('좁은 폭의 아이템 가격 입력', () => {
     await press('미입력 2건 이어서 입력')
     await typeAmount('300')
     await act(async () => amountInput().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
-    await pressAndRelease('닫기')
+    expect(button('닫기').disabled).toBe(true)
+
+    await goBack()
     await act(async () => finish())
 
     expect(dialog()).toBeNull()

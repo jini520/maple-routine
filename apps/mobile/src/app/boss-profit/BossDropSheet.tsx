@@ -15,6 +15,7 @@ import {
   replaceAt,
   type PriceEdit,
 } from '@maple-routine/core/features/boss-profit/drop-price-card'
+import { useSaveWait } from '@maple-routine/core/features/manual-save/use-save-wait'
 import { useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
 import { useEffect, useState } from 'react'
 import { Image, Pressable, View } from 'react-native'
@@ -87,7 +88,8 @@ interface BossDropSheetProps {
   // 완료 여부(수익 리스트 행 기준). true면 난이도 토글 없이 완료 난이도만 표시, false면 토글 노출.
   isComplete: boolean
   initialDrops: RecordedDrop[]
-  onSave: (drops: RecordedDrop[]) => void
+  /** 던지면 시트를 닫지 않는다. 고른 드롭을 잃지 않는다. 실패 문구는 부른 쪽이 띄운다 */
+  onSave: (drops: RecordedDrop[]) => void | Promise<void>
   onClose: () => void
   /**
    * 이 시트 안에서 가격까지 매길 수 있게 할지. 넘기지 않으면 기록 직후의 확인 줄도 타일의
@@ -199,6 +201,7 @@ function EffectToggle(props: { on: boolean; onToggle: () => void }): React.JSX.E
 
 export function BossDropSheet(props: BossDropSheetProps): React.JSX.Element {
   const [selected, setSelected] = useState<RecordedDrop[]>(props.initialDrops)
+  const { waiting, run } = useSaveWait(props.onClose)
   const gradeContext = useMvpGradeContext()
   // 표시할 난이도. 기본값은 행 난이도(props.difficulty). 완료면 고정, 미완료면 토글로 변경한다.
   // 저장 키는 항상 행 난이도(display-only 필터)라 이 값은 표시·필터에만 쓴다.
@@ -430,10 +433,9 @@ export function BossDropSheet(props: BossDropSheetProps): React.JSX.Element {
               )}
               <SheetActionButton
                 label={`추가 완료${selected.length > 0 ? ` · ${selected.length}개` : ''}`}
-                onPress={() => {
-                  props.onSave(selected)
-                  props.onClose()
-                }}
+                busy={waiting !== null}
+                // 시트는 서버가 받은 뒤에 닫는다.
+                onPress={() => void run(() => props.onSave(selected))}
               />
     </View>
   )

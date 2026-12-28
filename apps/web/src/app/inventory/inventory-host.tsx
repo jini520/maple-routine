@@ -6,6 +6,7 @@ import { useDataStartDateStore } from '@maple-routine/core/features/data-start-d
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { addToInventory, editInventoryRemaining, removeInventoryRemaining, skipDrop } from '@maple-routine/core/features/inventory/actions'
 import { SAVE_ROUTES } from '@maple-routine/core/features/manual-save/routes'
+import { failWithToast, useSaveWait } from '@maple-routine/core/features/manual-save/use-save-wait'
 import { useInventoryOwners } from '@maple-routine/core/features/inventory/add-form'
 import { cellsOfInventoryTab, inventoryCellKeyOf, type InventoryCell, type InventoryTab } from '@maple-routine/core/features/inventory/cells'
 import { INVENTORY_FAILURES } from '@maple-routine/core/features/inventory/copy'
@@ -191,7 +192,12 @@ function OpenInventory({
   // 저장하는 동안 닫고 다른 창을 열었으면, 끝난 저장이 새 창을 닫지 않는다.
   const close = () => setOpened((current) => (current === opened ? null : current))
 
+  /** 메뉴의 `기록 안함` 이 서버 답을 기다린다. 메뉴는 그동안 열려 있다 */
+  const skipWait = useSaveWait(() => setMenu(null))
+
   function pressCell(cell: InventoryCell, element: HTMLElement): void {
+    // 기다리는 메뉴를 다른 칸의 메뉴로 바꾸면, 끝난 저장이 새 메뉴를 닫는다.
+    if (skipWait.waiting !== null) return
     // 열린 메뉴의 칸을 다시 누르면 닫는다.
     if (inventoryCellKeyOf(cell) === menuKey) {
       setMenu(null)
@@ -202,11 +208,14 @@ function OpenInventory({
   }
 
   function choose(cell: InventoryCell, label: string): void {
+    if (cell.kind === 'drop' && label !== '판매') {
+      // 확인을 묻지 않는다. 드롭 기록 시트의 `가격 수정` 에서 되돌릴 수 있다. 메뉴는 서버가 받은 뒤에 닫는다.
+      void skipWait.run(() => failWithToast(() => skipDrop(cell.drop), INVENTORY_FAILURES.dropPrice))
+      return
+    }
     setMenu(null)
     if (cell.kind === 'drop') {
-      if (label === '판매') setOpened({ kind: 'dropSale', cell })
-      // 확인을 묻지 않는다. 드롭 기록 시트의 `가격 수정` 에서 되돌릴 수 있다.
-      else void skipDrop(cell.drop).catch(() => fail(INVENTORY_FAILURES.dropPrice))
+      setOpened({ kind: 'dropSale', cell })
       return
     }
     if (cell.kind === 'hunt') {
@@ -261,7 +270,16 @@ function OpenInventory({
       )}
 
       {menu === null ? null : (
-        <InventoryCellMenu cell={menu.cell} anchor={menuAnchor} anchorRect={menu.rect} onChoose={(label) => choose(menu.cell, label)} onClose={() => setMenu(null)} />
+        <InventoryCellMenu
+          cell={menu.cell}
+          anchor={menuAnchor}
+          anchorRect={menu.rect}
+          busyLabel={skipWait.waiting === null ? null : '기록 안함'}
+          onChoose={(label) => choose(menu.cell, label)}
+          onClose={() => {
+            if (skipWait.waiting === null) setMenu(null)
+          }}
+        />
       )}
 
       {opened?.kind === 'dropSale' ? (
@@ -282,11 +300,8 @@ function OpenInventory({
         <InventoryDeleteConfirm
           cell={opened.cell}
           owner={ownerOf(opened.cell)}
-          onDelete={() => {
-            const id = opened.cell.item.id
-            close()
-            void removeInventoryRemaining(id).catch(() => fail(INVENTORY_FAILURES.remove))
-          }}
+          // 창은 서버가 받은 뒤에 닫는다. 받지 않으면 알리고 던져서 창을 연 채로 둔다.
+          onDelete={() => failWithToast(() => removeInventoryRemaining(opened.cell.item.id), INVENTORY_FAILURES.remove)}
           onClose={close}
         />
       ) : null}

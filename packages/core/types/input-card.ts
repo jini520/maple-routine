@@ -99,6 +99,9 @@ export interface InputCardChip {
   set?: boolean
 }
 
+/** 카드 바닥의 버튼 셋. 확인 · 이전 · 곁들이(`기록 안함`) */
+export type InputCardPress = 'confirm' | 'prev' | 'exclude'
+
 export interface InputCardFields {
   /** 칸 이름. 머리의 큰 글자. */
   label: string
@@ -170,9 +173,9 @@ export interface InputCardFields {
   confirmEmptyLabel?: string
   /**
    * 확인 왼쪽 끝에 서는 작은 곁들이. 값을 안 쓰고 **다른 상태로 끝내는** 길이다. 드롭 판매가의
-   * `기록 안함` 이 쓴다.
+   * `기록 안함` 이 쓴다. 서버 답을 기다리는 저장이면 약속을 돌려준다.
    */
-  exclude?: { label: string; onPress: () => void }
+  exclude?: { label: string; onPress: () => void | Promise<void> }
   /**
    * 머리 오른쪽, ✕ 앞에 서는 곁들이 버튼. 친 값을 쓰지 않고 다른 값으로 칸을 채우는 길이다. 사냥 폼의 메소 획득량이
    * `인게임 데이터와 동기화` 로 쓴다. 카드를 안 닫으므로 부르는 쪽이 닫는다.
@@ -186,16 +189,22 @@ export interface InputCardFields {
   /**
    * 확인 바로 왼쪽에 서는 **뒤로**. 확인과 같은 것을 넘기고, 쓸지 말지는 받는 쪽이 정한다.
    *
-   * 앞뒤로 오가는 동안 친 값이 안 날아가야 해서 값을 함께 준다(사용자 지정).
+   * 앞뒤로 오가는 동안 친 값이 안 날아가야 해서 값을 함께 준다(사용자 지정). 서버 답을 기다리는 저장이면 약속을 돌려준다.
    */
-  prev?: { label: string; onPress: (next: string, share?: ShareValue, fees?: FeesValue) => void }
+  prev?: { label: string; onPress: (next: string, share?: ShareValue, fees?: FeesValue) => void | Promise<void> }
   /**
    * 확인. 친 글자를 그대로 준다. 정리는 받는 쪽이 한다.
    *
    * 둘째 인자는 **스테퍼를 넘겼을 때만** 온다. 안 넘긴 카드는 인자 하나로 부른다. 없는 수를
    * `0` 으로 채워 보내면 받는 쪽이 그것을 값으로 읽을 수 있다.
+   *
+   * 서버 답을 기다리는 저장이면 약속을 돌려준다.
    */
-  onConfirm: (next: string, share?: ShareValue, fees?: FeesValue) => void
+  onConfirm: (next: string, share?: ShareValue, fees?: FeesValue) => void | Promise<void>
+  /**
+   * 약속을 기다리는 버튼. 그 버튼의 글자를 가리고 스피너를 그리며, 버튼 셋과 닫기를 받지 않는다. 카드를 세우는 자리가 준다.
+   */
+  waiting?: InputCardPress | null
   /**
    * 버리고 닫기. **닫기 버튼(✕)과 안드로이드 뒤로가기**가 부른다.
    *

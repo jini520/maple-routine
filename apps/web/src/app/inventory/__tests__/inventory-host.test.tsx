@@ -7,6 +7,8 @@
  */
 import type { InventoryCell } from '@maple-routine/core/features/inventory/cells'
 import type { InventoryView } from '@maple-routine/core/features/inventory/load'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
 import type { BossDropRecord } from '@maple-routine/core/storage/boss-drops'
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -163,13 +165,15 @@ describe('웹 인벤토리 창의 배선', () => {
   })
 
   // 드롭 기록 시트의 `가격 수정` 에서 되돌릴 수 있어 확인을 묻지 않는다.
-  it('보스 드롭의 기록 안함은 확인 없이 바로 적는다', () => {
+  it('보스 드롭의 기록 안함은 확인 없이 바로 적는다', async () => {
     click(bag())
     click(button('리스크테이커 링 4레벨'))
-    click(button('기록 안함'))
+    // 메뉴는 서버가 받은 뒤에 닫힌다.
+    await act(async () => button('기록 안함').click())
 
     expect(mockSkipDrop).toHaveBeenCalledWith(drop)
     expect(query('[aria-modal="true"]')).toBeNull()
+    expect(query('[role="menu"]')).toBeNull()
   })
 
   describe('칸 메뉴의 자리', () => {
@@ -220,7 +224,7 @@ describe('웹 인벤토리 창의 배선', () => {
     })
   })
 
-  it('넣은 아이템의 삭제는 확인 창에서 삭제를 눌러야 지운다', () => {
+  it('넣은 아이템의 삭제는 확인 창에서 삭제를 눌러야 지운다', async () => {
     click(bag())
     click(button('1단계 소울 에테르 5개'))
     click(button('삭제'))
@@ -228,7 +232,8 @@ describe('웹 인벤토리 창의 배선', () => {
     expect(query('[aria-modal="true"]')?.textContent).toContain('아이템을 삭제할까요?')
     expect(mockRemove).not.toHaveBeenCalled()
 
-    click(button('삭제'))
+    // 창은 서버가 받은 뒤에 닫힌다.
+    await act(async () => button('삭제').click())
     expect(mockRemove).toHaveBeenCalledWith('item-1')
     expect(query('[aria-modal="true"]')).toBeNull()
   })
@@ -296,5 +301,104 @@ describe('웹 인벤토리 창의 배선', () => {
     act(() => root.render(createElement('div', null, createElement(AccountActions))))
 
     expect(useInventoryWindowStore.getState()).toMatchObject({ open: false, moved: null })
+  })
+
+  // 저장은 서버 답을 기다린다. 먼저 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다.
+  describe('서버 답을 기다리는 저장', () => {
+    /** 풀 때까지 끝나지 않는 저장 */
+    function held(action: jest.Mock): { release: () => Promise<void>; fail: (error: Error) => Promise<void> } {
+      let release: () => void = () => undefined
+      let fail: (error: Error) => void = () => undefined
+      action.mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve, reject) => {
+            release = resolve
+            fail = reject
+          }),
+      )
+      return { release: () => act(async () => release()), fail: (error) => act(async () => fail(error)) }
+    }
+    const toasts = (): string[] => useToastStore.getState().toasts.map((toast) => toast.message)
+    const menuOpen = () => query('[role="menu"]') !== null
+
+    beforeEach(() => {
+      useToastStore.setState({ toasts: [], queue: [] })
+    })
+
+    /** 창을 열고 그 칸의 메뉴를 연다. 0 은 보스 드롭 칸, 1 은 넣은 아이템 칸이다 */
+    function openMenuOf(index: 0 | 1): void {
+      click(bag())
+      click(button(index === 0 ? '리스크테이커 링 4레벨' : '1단계 소울 에테르 5개'))
+    }
+
+    it('메뉴의 `기록 안함` 은 답이 올 때까지 그 줄에 스피너를 그리고 다른 줄을 잠그며, 받은 뒤에 메뉴를 닫는다', async () => {
+      const save = held(mockSkipDrop)
+      openMenuOf(0)
+
+      click(button('기록 안함'))
+
+      expect(button('기록 안함').getAttribute('aria-busy')).toBe('true')
+      expect(button('판매').disabled).toBe(true)
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      })
+      expect(menuOpen()).toBe(true)
+
+      await save.release()
+
+      expect(menuOpen()).toBe(false)
+    })
+
+    it('`기록 안함` 을 서버가 받지 않으면 메뉴를 연 채로 두고 알린다', async () => {
+      const save = held(mockSkipDrop)
+      openMenuOf(0)
+      click(button('기록 안함'))
+
+      await save.fail(new ManualSaveError('failed'))
+
+      expect(menuOpen()).toBe(true)
+      expect(button('기록 안함').getAttribute('aria-busy')).toBe('false')
+      expect(toasts()).toEqual(['가격을 저장하지 못했습니다'])
+    })
+
+    it('삭제 확인 창은 답이 올 때까지 열려 있고 누른 `삭제` 가 스피너를 그리며, 받은 뒤에 닫힌다', async () => {
+      const save = held(mockRemove)
+      openMenuOf(1)
+      click(button('삭제'))
+
+      click(button('삭제'))
+
+      expect(button('삭제').getAttribute('aria-busy')).toBe('true')
+      expect(button('취소').disabled).toBe(true)
+
+      await save.release()
+
+      expect(host.ownerDocument.body.textContent).not.toContain('아이템을 삭제할까요?')
+    })
+
+    it('삭제를 서버가 받지 않으면 확인 창을 연 채로 두고 알린다', async () => {
+      const save = held(mockRemove)
+      openMenuOf(1)
+      click(button('삭제'))
+      click(button('삭제'))
+
+      await save.fail(new ManualSaveError('failed'))
+
+      expect(host.ownerDocument.body.textContent).toContain('아이템을 삭제할까요?')
+      expect(toasts()).toEqual(['아이템을 삭제하지 못했습니다'])
+    })
+
+    // 다시 눌러도 같은 답이다. 문구는 저장이 이미 띄웠다.
+    it('삭제가 다른 기기 때문에 거절되면 문구 없이 확인 창을 닫는다', async () => {
+      const save = held(mockRemove)
+      openMenuOf(1)
+      click(button('삭제'))
+      click(button('삭제'))
+
+      await save.fail(new ManualSaveError('rejected', 'record_deleted'))
+
+      expect(host.ownerDocument.body.textContent).not.toContain('아이템을 삭제할까요?')
+      expect(toasts()).toEqual([])
+    })
   })
 })

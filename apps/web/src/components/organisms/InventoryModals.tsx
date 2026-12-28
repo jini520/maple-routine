@@ -12,6 +12,7 @@ import { useInventoryEditForm } from '@maple-routine/core/features/inventory/edi
 import { inventoryItemIconOf, inventoryItemNameOf } from '@maple-routine/core/features/inventory/item-look'
 import type { InventoryOwner } from '@maple-routine/core/features/inventory/load'
 import { useInventorySaleForm, type InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
+import { useSaveWait } from '@maple-routine/core/features/manual-save/use-save-wait'
 import { findHuntLoot } from '@maple-routine/core/lib/cashbook/hunt-loot'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { NewInventoryItem } from '@maple-routine/core/storage/inventory'
@@ -302,16 +303,20 @@ export function InventoryDeleteConfirm({
 }: {
   readonly cell: InventoryItemCell
   readonly owner: string
-  readonly onDelete: () => void
+  /** 던지면 창을 닫지 않는다. 실패 문구는 부른 쪽이 띄운다 */
+  readonly onDelete: () => void | Promise<void>
   readonly onClose: () => void
 }) {
+  // 창은 서버가 받은 뒤에 닫는다. 먼저 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다.
+  const { waiting, run } = useSaveWait(onClose)
+  const busy = waiting !== null
   return (
     <NoticeModal
       title={INVENTORY_DELETE_TITLE}
       content={<InventoryItemBlock cell={cell} owner={owner} right={remainingTextOf(cell)} />}
-      action={{ label: '취소', onClick: onClose }}
-      secondary={{ label: '삭제', onClick: onDelete, danger: true }}
-      onClose={onClose}
+      action={{ label: '취소', onClick: onClose, disabled: busy }}
+      secondary={{ label: '삭제', onClick: () => void run(onDelete), danger: true, busy, disabled: busy }}
+      onClose={busy ? () => undefined : onClose}
     />
   )
 }

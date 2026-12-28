@@ -10,6 +10,7 @@ import {
   type BossSchedulerStore,
 } from '@maple-routine/core/features/boss-scheduler/store'
 import { useBossSchedule, type BossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { bossesInSection, bossKeyOfApiName } from '@maple-routine/core/lib/boss/bosses'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
@@ -1003,6 +1004,43 @@ describe('BossScreen: 카드 탭 → 파티 인원 모달', () => {
     await press(screen.getByText('적용'))
 
     expect(mockShowError).toHaveBeenCalledWith('파티원 수를 저장하지 못했습니다')
+  })
+
+  // 먼저 닫으면 실패했을 때 고친 인원이 사라지고, 실패 문구가 무엇에 대한 것인지 알 수 없다.
+  describe('서버 답을 기다리는 적용', () => {
+    it('창은 서버가 받은 뒤에 닫힌다', async () => {
+      let release: () => void = () => undefined
+      await opened({ setPartySetting: jest.fn(() => new Promise<void>((resolve) => (release = resolve))) as Store['setPartySetting'] })
+
+      await press(screen.getByText('적용'))
+
+      expect(screen.getByTestId('party-size-modal-apply').props.accessibilityState).toMatchObject({ busy: true })
+
+      await act(async () => release())
+
+      expect(screen.queryByTestId('party-size-modal')).toBeNull()
+    })
+
+    it('서버가 받지 않으면 창을 연 채로 둔다', async () => {
+      await opened({ setPartySetting: jest.fn(async () => Promise.reject(new ManualSaveError('failed'))) as Store['setPartySetting'] })
+
+      await press(screen.getByText('적용'))
+
+      expect(screen.getByTestId('party-size-modal')).toBeTruthy()
+      expect(mockShowError).toHaveBeenCalledWith('파티원 수를 저장하지 못했습니다')
+    })
+
+    // 다시 눌러도 같은 답이다. 문구는 저장이 이미 띄웠다.
+    it('다른 기기 때문에 거절되면 문구 없이 닫는다', async () => {
+      await opened({
+        setPartySetting: jest.fn(async () => Promise.reject(new ManualSaveError('rejected', 'record_deleted'))) as Store['setPartySetting'],
+      })
+
+      await press(screen.getByText('적용'))
+
+      expect(screen.queryByTestId('party-size-modal')).toBeNull()
+      expect(mockShowError).not.toHaveBeenCalled()
+    })
   })
 
   it('닫기를 누르면 모달이 사라진다', async () => {
