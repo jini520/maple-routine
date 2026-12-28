@@ -17,7 +17,7 @@ import {
 } from './boss-periods'
 import { notifyAfterBatch } from './record-revision-batch'
 import { inRecordTransaction, type SaveSession } from './save-session'
-import { withServerSyncPaused } from './server-sync-queue'
+import { pausingServerSync } from './server-sync-queue'
 import type { SqliteDbConnection } from './ports'
 import { getBossProfitDb } from './sqlite/db'
 import { NEW_UUID_SQL } from './sqlite/uuid'
@@ -551,9 +551,15 @@ interface EntryRow {
  * 대기 줄이 남았거나 대기 표로 올리는 쓰기에서 드롭을 옮겨 비운 것이면 지우지 않음
  *
  * @param key 정해진 처치 난이도. 그 난이도의 수익 건이 처치한 것이 아니면 묶음에서 처치한 수익 건으로 모음
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  * @returns 바꾼 것이 있으면 참
  */
-export async function settleClearedBossDrops(key: BossPeriodKey, scope: ClearedDropScope, at: string): Promise<boolean> {
+export async function settleClearedBossDrops(
+  key: BossPeriodKey,
+  scope: ClearedDropScope,
+  at: string,
+  session?: SaveSession,
+): Promise<boolean> {
   const db = await getBossProfitDb()
   const { values } = await db.query('SELECT id, boss_difficulty_id, clear_recorded_by FROM boss_profit_entries WHERE ocid = ? AND period_code = ?', [
     key.ocid,
@@ -566,7 +572,9 @@ export async function settleClearedBossDrops(key: BossPeriodKey, scope: ClearedD
   const own = entries.find((entry) => entry.bossDifficultyId === ownDifficultyId)
   const target = own?.cleared === true ? own : (entries.find((entry) => entry.cleared) ?? own)
   const write = (conn: SqliteDbConnection) => writeClearedDrops(conn, key, scope, entries, target, ownDifficultyId, at)
-  const changed = target?.cleared === true ? await withServerSyncPaused(write) : await inTransaction(db, () => write(db))
+  const changed = await inRecordTransaction(session, (conn) =>
+    target?.cleared === true ? pausingServerSync(conn, () => write(conn)) : write(conn),
+  )
   if (changed) bumpRecordsRevision()
   return changed
 }

@@ -2,6 +2,12 @@
  * 보스 수익 스토어의 화면 상태(탭 · 기간 · 파티 계획)와 쓰기 액션. 기간의 행은 쿼리 캐시에 스냅샷을 직접 넣어 준비한다.
  * 스냅샷을 만드는 규칙은 `period-snapshot.spec.ts` 가, 쿼리의 표식과 미리 읽기는 `period-query.spec.ts` 가 본다.
  */
+// 저장 한 번이 저장소 함수에 넘기는 쓰는 곳. 넘기지 않은 저장소 함수는 저장의 트랜잭션이 끝나기를 기다리며 멈춘다.
+const mockSession = { db: null, prefs: {}, notePreferenceRecords: (): void => undefined }
+jest.mock('../../manual-save/run', () => ({
+  ...jest.requireActual('../../manual-save/run'),
+  runManualSave: jest.fn(async (_route: unknown, work: (session: unknown) => Promise<unknown>) => work(mockSession)),
+}))
 jest.mock('../../../storage/boss-profit', () => ({
   upsertBossProfitRecord: jest.fn(),
   changeBossProfitRecordDifficulty: jest.fn(),
@@ -452,6 +458,7 @@ describe('setRowParty', () => {
         splitFeePercent: null,
         source: 'manual',
       }),
+      mockSession,
     )
   })
 
@@ -464,6 +471,7 @@ describe('setRowParty', () => {
     expect(upsertBossProfitRecordMock).toHaveBeenCalledWith(
       // 균등이면 4,040,000 인데 2:1 이라 그보다 많고 수수료만큼 깎인다.
       expect.objectContaining({ partySize: 2, payoutMeso: 5_359_461, crystalMyShare: 2, crystalSharesTotal: 3, splitFeePercent: 3 }),
+      mockSession,
     )
   })
 
@@ -487,6 +495,7 @@ describe('setRowParty', () => {
         splitFeePercent: 5,
         splitFeeAuto: true,
       }),
+      mockSession,
     )
     expect(store().partyPlans[partyPlanKey('ocid-1', 'zakum', 'chaos', WEEK)]).toMatchObject({ partySize: 2, splitFeeAuto: true })
   })
@@ -507,7 +516,7 @@ describe('setRowParty', () => {
 
     await store().setRowParty(target, { partySize: 3, shares: EVEN_SHARES })
 
-    expect(upsertBossProfitRecordMock).toHaveBeenCalledWith(expect.objectContaining({ periodKey: PREVIOUS_WEEK, partySize: 3, payoutMeso: 2_693_333 }))
+    expect(upsertBossProfitRecordMock).toHaveBeenCalledWith(expect.objectContaining({ periodKey: PREVIOUS_WEEK, partySize: 3, payoutMeso: 2_693_333 }), mockSession)
   })
 
   it('보는 기간에 없는 행이면 던지고 아무것도 안 쓴다', async () => {
@@ -534,10 +543,12 @@ describe('saveManualCompletion', () => {
     expect(store().periodKey).toBe('2026-08-27')
     expect(upsertBossProfitRecordMock).toHaveBeenCalledWith(
       expect.objectContaining({ bossKey: 'black_mage', difficulty: 'extreme', periodKey: MONTH, partySize: 1, source: 'manual' }),
+      mockSession,
     )
     expect(setBossProfitDefeatedOnMock).toHaveBeenCalledWith(
       { ocid: 'ocid-1', bossKey: 'black_mage', difficulty: 'extreme', periodKey: MONTH },
       '2026-09-02',
+      mockSession,
     )
   })
 
@@ -562,6 +573,7 @@ describe('saveManualCompletion', () => {
     expect(changeDifficultyMock).toHaveBeenCalledWith(
       { ocid: 'ocid-1', bossKey: 'black_mage', difficulty: 'hard', periodKey: MONTH },
       expect.objectContaining({ difficulty: 'extreme', source: 'manual' }),
+      mockSession,
     )
     expect(upsertBossProfitRecordMock).not.toHaveBeenCalled()
     expect(deleteBossProfitRecordMock).not.toHaveBeenCalled()
@@ -571,7 +583,7 @@ describe('saveManualCompletion', () => {
     seedPeriod('weekly', WEEK, { rows: [auto] })
     await save(auto, '2026-09-11', 'extreme')
     expect(changeDifficultyMock).not.toHaveBeenCalled()
-    expect(upsertBossProfitRecordMock).toHaveBeenCalledWith(expect.objectContaining({ difficulty: 'extreme' }))
+    expect(upsertBossProfitRecordMock).toHaveBeenCalledWith(expect.objectContaining({ difficulty: 'extreme' }), mockSession)
   })
 
   // 화면은 여기서 안 건드린다. 쓴 기록이 표의 판을 올리면 그 표를 읽는 기간 쿼리가 전부 무효화되어 월간 탭에도 선다.
@@ -601,8 +613,8 @@ describe('cancelManualCompletion', () => {
 
     await store().cancelManualCompletion(target)
 
-    expect(replaceBossDropRecordsMock).toHaveBeenCalledWith('ocid-1', 'black_mage', 'extreme', MONTH, [], expect.any(String), { name: null, key: null })
-    expect(deleteBossProfitRecordMock).toHaveBeenCalledWith({ ocid: 'ocid-1', bossKey: 'black_mage', difficulty: 'extreme', periodKey: MONTH })
+    expect(replaceBossDropRecordsMock).toHaveBeenCalledWith('ocid-1', 'black_mage', 'extreme', MONTH, [], expect.any(String), { name: null, key: null }, mockSession)
+    expect(deleteBossProfitRecordMock).toHaveBeenCalledWith({ ocid: 'ocid-1', bossKey: 'black_mage', difficulty: 'extreme', periodKey: MONTH }, mockSession)
     expect(replaceBossDropRecordsMock.mock.invocationCallOrder[0]).toBeLessThan(deleteBossProfitRecordMock.mock.invocationCallOrder[0])
   })
 })
@@ -616,7 +628,7 @@ describe('setBossDrops', () => {
 
     await store().setBossDrops(target, drops)
 
-    expect(replaceBossDropRecordsMock).toHaveBeenCalledWith('ocid-1', 'lotus', 'hard', WEEK, drops, expect.any(String), { name: null, key: null })
+    expect(replaceBossDropRecordsMock).toHaveBeenCalledWith('ocid-1', 'lotus', 'hard', WEEK, drops, expect.any(String), { name: null, key: null }, mockSession)
   })
 
   // 리뷰 요청은 기록한 저장만 센다. 드롭을 전부 뺀 저장은 지우기다.

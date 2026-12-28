@@ -32,7 +32,7 @@ export function sellDrop(drop: BossDropRecord, priceMeso: number, share: DropSha
 
 /** 보스 드롭을 `기록 안함` 으로 둔다. 확인을 묻지 않는다. 드롭 기록 시트의 `가격 수정` 에서 되돌릴 수 있다. */
 export function skipDrop(drop: BossDropRecord): Promise<void> {
-  return excludeDropPriceOf(drop)
+  return excludeDropPriceOf(drop, SAVE_ROUTES.itemDropSkip)
 }
 
 export function addToInventory(item: NewInventoryItem): Promise<void> {

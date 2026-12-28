@@ -1,6 +1,7 @@
 import { bossDifficultyOfId } from '../lib/boss/bosses'
 import { SPLIT_COLUMN_NAMES, bossDifficultyIdFor, shareOf, splitValues } from './boss-periods'
 import { getBossProfitDb } from './sqlite/db'
+import { inRecordTransaction, type SaveSession } from './save-session'
 import { inTransaction } from './sqlite/transaction'
 import { noteRecordsWritten } from './server-sync-queue'
 import { NEW_UUID_SQL } from './sqlite/uuid'
@@ -42,10 +43,11 @@ const UPSERT_SQL = `
  *
  * **비율 칸을 안 넘기고 인원만 고치는 길을 두지 않는다.** 둘이 따로 가면 화면이 보고 있는 약속과
  * 저장된 약속이 갈린다. 균등으로 되돌리는 것도 비율 칸을 `null` 로 덮는 이 길 하나다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
-export async function setBossPartySetting(setting: BossPartySetting): Promise<void> {
-  const db = await getBossProfitDb()
-  await inTransaction(db, () =>
+export async function setBossPartySetting(setting: BossPartySetting, session?: SaveSession): Promise<void> {
+  await inRecordTransaction(session, (db) =>
     db.run(UPSERT_SQL, [
       setting.ocid,
       bossDifficultyIdFor(setting.bossKey, setting.difficulty),

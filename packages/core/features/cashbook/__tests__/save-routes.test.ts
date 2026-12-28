@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * 가계부의 저장 다섯 가지가 서버가 받은 뒤에 기기에 남는지 진짜 SQLite 로 본다.
+ * 가계부의 저장 여섯 가지가 서버가 받은 뒤에 기기에 남는지 진짜 SQLite 로 본다.
  */
 import { installSaveHarness, REFUSED } from '../../manual-save/__tests__/save-harness'
 import { getInventoryItems } from '../../../storage/inventory'
@@ -9,7 +9,9 @@ import { getRememberedLevels } from '../../../storage/remembered-levels'
 import { getSpendRecordsBetween } from '../../../storage/spend'
 import { useToastStore } from '../../toast/store'
 import { removeManualRecord, saveIncomeRecord, saveIncomeRecords, saveRecordEdit, saveSpendRecord } from '../record-actions'
-import type { IncomeDraft, SpendDraft } from '../records'
+import type { EnhancedItem, IncomeDraft, SpendDraft } from '../records'
+import { saveEnhancedItemCorrection } from '../enhancement-correction'
+import { loadEnhancementTotals, replaceEnhancementTotals } from '../../../storage/enhancement-totals'
 
 jest.mock('../../app-review/request', () => ({ countCoreSave: jest.fn() }))
 jest.mock('../../usage-log/record', () => ({ recordUsageAction: jest.fn() }))
@@ -153,5 +155,42 @@ describe('서버가 받지 않은 가계부 저장', () => {
 
     expect(toasts()).toEqual([])
     expect(save.notices).toHaveLength(1)
+  })
+})
+
+describe('강화 장비 보정', () => {
+  /** 받아 둔 스타포스 합계 한 줄을 펼친 칸. 보정은 이 줄에 적는다 */
+  async function seededItem(): Promise<EnhancedItem> {
+    await replaceEnhancementTotals('nexon-a', 'starforce', DAY, [{
+      historyDate: DAY, ocid: 'ocid-a', worldKey: 'scania', enhancementCategory: 'starforce', itemName: '아케인셰이드 나이트해머',
+      attempts: 3, attemptCostMeso: 900_000_000, destroyDefenceCostMeso: 0, superiorCostMeso: 0, fromStar: 17, toStar: 18, eventWorld: false,
+    }], new Date(`${DAY}T03:00:00.000Z`), ['ocid-a'])
+    const [total] = await loadEnhancementTotals(DAY, DAY)
+    save.sent.length = 0
+    return {
+      totalId: total!.id, itemKey: null, targetItem: total!.itemName, count: 3, costMeso: 900_000_000, apiCostMeso: 900_000_000,
+      corrected: false, fromStar: 17, toStar: 18,
+    }
+  }
+
+  it('보정한 금액을 자기 경로로 보내고 받은 뒤에 남긴다', async () => {
+    const item = await seededItem()
+
+    await saveEnhancedItemCorrection(item, 300_000_000)
+
+    expect(save.sent.map((one) => one.path)).toEqual(['/cashbook/enhancement-correction'])
+    expect(save.sentTables()).toEqual([['enhancementTotals']])
+    expect((await loadEnhancementTotals(DAY, DAY)).map((one) => one.correctedCostMeso)).toEqual([300_000_000])
+    expect(save.queued()).toEqual([])
+  })
+
+  it('서버가 받지 않으면 보정이 남지 않고 실패 문구를 띄운다', async () => {
+    const item = await seededItem()
+    save.answer(() => REFUSED)
+
+    await expect(saveEnhancedItemCorrection(item, 300_000_000)).rejects.toMatchObject({ kind: 'failed' })
+
+    expect((await loadEnhancementTotals(DAY, DAY)).map((one) => one.correctedCostMeso)).toEqual([null])
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual(['기록을 고치지 못했습니다'])
   })
 })
