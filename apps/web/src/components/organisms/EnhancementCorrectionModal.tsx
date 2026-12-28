@@ -7,6 +7,7 @@
 import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { enhancedItemFactsOf } from '@maple-routine/core/features/cashbook/day-rows'
 import { saveEnhancedItemCorrection, useEnhancementCorrectionForm } from '@maple-routine/core/features/cashbook/enhancement-correction'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import type { EnhancedItem } from '@maple-routine/core/features/cashbook/records'
 import { enhancedItemIconOf } from '@maple-routine/core/features/cashbook/row-icon'
 import { useId, useState } from 'react'
@@ -33,19 +34,22 @@ export function EnhancementCorrectionModal({
 }) {
   const titleId = useId()
   const form = useEnhancementCorrectionForm(item)
-  const [saving, setSaving] = useState(false)
+  /** 서버 답을 기다리는 조작. `remove` 는 보정을 지우는 `삭제` */
+  const [waiting, setWaiting] = useState<'save' | 'remove' | null>(null)
   const facts = enhancedItemFactsOf(item)
   const icon = enhancedItemIconOf(item)
 
-  // 실패하면 토스트는 저장 함수가 띄우고, 창은 친 값을 든 채 남는다.
+  // 실패하면 토스트는 저장 함수가 띄우고, 창은 친 값을 든 채 남는다. 다른 기기 때문에 거절된 저장은 다시 눌러도 같은 답이라 닫는다.
   async function save(correctedCostMeso: number | null): Promise<void> {
-    if (saving) return
-    setSaving(true)
+    if (waiting !== null) return
+    setWaiting(correctedCostMeso === null ? 'remove' : 'save')
     try {
       await saveEnhancedItemCorrection(item, correctedCostMeso)
-    } catch {
-      setSaving(false)
-      return
+    } catch (error) {
+      if (!isSaveRejected(error)) {
+        setWaiting(null)
+        return
+      }
     }
     onClose()
   }
@@ -75,7 +79,8 @@ export function EnhancementCorrectionModal({
       <SaveFooter
         editing={form.editing}
         canSave={form.canSave}
-        saving={saving}
+        saving={waiting !== null}
+        removing={waiting === 'remove'}
         onSave={() => void save(form.correctedCostMeso)}
         onDelete={form.editing ? () => void save(null) : undefined}
       >

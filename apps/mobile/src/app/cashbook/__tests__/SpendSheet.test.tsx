@@ -754,6 +754,35 @@ describe('저장 줄은 시트 바닥이다', () => {
     expect(within(바닥).getByLabelText('수정')).toBeTruthy()
     expect(within(바닥).getByTestId('spend-sheet-delete')).toBeTruthy()
   })
+
+  describe('서버 답을 기다리는 동안', () => {
+    const 끝나지않는 = () => new Promise<void>(() => undefined)
+
+    it('수정을 누르면 주 버튼이 스피너를 그리고, 삭제는 눌리지 않는다', async () => {
+      // 주인이 빈 기록은 `수정` 이 잠겨 있어 누를 수 없다.
+      const view = await 그리기({ editing: { ...악몽선경2, ocid: 'ocid-1' }, onDelete: jest.fn(), onSave: 끝나지않는 })
+
+      await act(async () => {
+        fireEvent.press(view.getByLabelText('수정'))
+      })
+
+      expect(view.getByLabelText('수정').props.accessibilityState).toMatchObject({ busy: true, disabled: true })
+      expect(view.getByTestId('spend-sheet-delete').props.accessibilityState).toMatchObject({ disabled: true, busy: false })
+    })
+
+    // 스피너는 누른 것에 선다. 주 버튼에 서면 고친 값이 저장되는 것으로 읽힌다.
+    it('삭제를 누르면 스피너가 `삭제` 글자 자리에 서고, 주 버튼은 스피너 없이 잠긴다', async () => {
+      const view = await 그리기({ editing: 악몽선경2, onDelete: 끝나지않는 })
+
+      await act(async () => {
+        fireEvent.press(view.getByTestId('spend-sheet-delete'))
+      })
+
+      expect(view.getByTestId('spend-sheet-delete').props.accessibilityState).toMatchObject({ busy: true, disabled: true })
+      expect(view.getByTestId('spend-sheet-delete-busy')).toBeTruthy()
+      expect(view.getByLabelText('수정').props.accessibilityState).toMatchObject({ busy: false, disabled: true })
+    })
+  })
 })
 
 /** 위 케이스가 쓰는 수정 기록. 같은 값이 아래 describe 안에도 있어 이름만 갈라 둔다. */

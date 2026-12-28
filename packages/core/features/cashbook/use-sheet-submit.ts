@@ -17,12 +17,16 @@ export function useSheetSubmit(props: {
   onDelete?: () => void | Promise<void>
   onClose: () => void
 }): {
+  /** 저장이든 삭제든 서버 답을 기다리는 중 */
   saving: boolean
+  /** 그 가운데 삭제를 기다리는 중. 스피너를 주 버튼이 아니라 `삭제` 에 그린다 */
+  removing: boolean
   submit: (...args: [draft: IncomeDraft, sheet?: IncomeSheetState]) => Promise<void>
   submitMany: (drafts: readonly IncomeDraft[]) => Promise<void>
   remove: () => Promise<void>
 } {
   const [saving, setSaving] = useState(false)
+  const [removing, setRemoving] = useState(false)
 
   async function run(save: () => void | Promise<void>): Promise<void> {
     if (saving) return
@@ -49,16 +53,18 @@ export function useSheetSubmit(props: {
   async function remove(): Promise<void> {
     if (saving || props.onDelete === undefined) return
     setSaving(true)
+    setRemoving(true)
     try {
       await props.onDelete()
     } catch (error) {
       if (!isSaveRejected(error)) {
         setSaving(false)
+        setRemoving(false)
         return
       }
     }
     props.onClose()
   }
 
-  return { saving, submit, submitMany, remove }
+  return { saving, removing, submit, submitMany, remove }
 }

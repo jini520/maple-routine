@@ -119,7 +119,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
     loadHuntCoreFloors: props.loadHuntCoreFloors,
   })
   const { ocid, region, ground, efficiencyMobs, missedMobs, mesoRate, fragment } = form
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
   const mesoLine = useRef<HTMLDivElement>(null)
 
   return (
@@ -250,6 +250,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => void submit(form.draft, form.sheet)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >
@@ -271,7 +272,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
 function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
   const form = useHuntHandsForm(props.editing, props)
   const { ocid, mesoRate, fragment } = form
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
   const mesoLine = useRef<HTMLDivElement>(null)
 
   return (
@@ -322,6 +323,7 @@ function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => void submit(form.draft, form.sheet)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >
@@ -340,7 +342,7 @@ function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
  */
 function HuntManualForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
   const form = useHuntManualForm(props.editing, props)
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
   const sojaeLine = useRef<HTMLDivElement>(null)
   const potion = mesoBoostIconOf('potion')
 
@@ -370,6 +372,7 @@ function HuntManualForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => void submit(form.draft)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >

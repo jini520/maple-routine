@@ -115,7 +115,7 @@ function SettleForm(
 ) {
   const form = useSettleForm(props.editing, props)
   const { all, drafts } = form
-  const { saving, submit, submitMany, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, submitMany, remove } = useSheetSubmit(props)
 
   function save(): void {
     if (all || drafts.length > 1) {
@@ -175,6 +175,7 @@ function SettleForm(
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={save}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >
@@ -193,7 +194,7 @@ function LootForm(
 ) {
   const editing = props.editing !== undefined
   const form = useLootForm(props.editing, { ocid: props.ocid, dateKey: props.dateKey, items: props.items, auction: props.auction })
-  const { saving, submit, submitMany, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, submitMany, remove } = useSheetSubmit(props)
 
   function save(): void {
     // 고치기는 그 줄 하나다.
@@ -239,6 +240,7 @@ function LootForm(
         editing={editing}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={save}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >

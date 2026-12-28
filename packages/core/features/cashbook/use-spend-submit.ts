@@ -15,11 +15,15 @@ export function useSpendSubmit(props: {
   onDelete?: () => void | Promise<void>
   onClose: () => void
 }): {
+  /** 저장이든 삭제든 서버 답을 기다리는 중 */
   saving: boolean
+  /** 그 가운데 삭제를 기다리는 중. 스피너를 주 버튼이 아니라 `삭제` 에 그린다 */
+  removing: boolean
   submit: (...args: [draft: SpendDraft, sheet?: SpendSheetState]) => Promise<void>
   remove: () => Promise<void>
 } {
   const [saving, setSaving] = useState(false)
+  const [removing, setRemoving] = useState(false)
 
   async function submit(...args: [draft: SpendDraft, sheet?: SpendSheetState]): Promise<void> {
     if (saving) return
@@ -38,16 +42,18 @@ export function useSpendSubmit(props: {
   async function remove(): Promise<void> {
     if (saving || props.onDelete === undefined) return
     setSaving(true)
+    setRemoving(true)
     try {
       await props.onDelete()
     } catch (error) {
       if (!isSaveRejected(error)) {
         setSaving(false)
+        setRemoving(false)
         return
       }
     }
     props.onClose()
   }
 
-  return { saving, submit, remove }
+  return { saving, removing, submit, remove }
 }

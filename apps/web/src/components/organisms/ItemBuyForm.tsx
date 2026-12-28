@@ -41,7 +41,7 @@ export function ItemBuyForm(props: {
   readonly onClose: () => void
 }) {
   const form = useItemBuyForm(props.editing, { dateKey: props.dateKey, loadStoreOwnerOf: props.loadStoreOwnerOf })
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
   const { item } = form
   const [noTariff, withTariff] = tariffOptions()
 
@@ -94,6 +94,7 @@ export function ItemBuyForm(props: {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => void submit(form.draft)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >
