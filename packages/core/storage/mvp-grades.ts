@@ -66,8 +66,10 @@ export async function replaceMvpGradeHistory(
 /** 등급이 빈 줄을 지운다. 지운 수를 돌려준다. 앱은 빈 줄을 적지 않지만 칸은 서버처럼 비울 수 있다. */
 export async function deleteEmptyMvpGradeRows(): Promise<number> {
   const db = await getBossProfitDb()
-  const { values } = await db.query(`SELECT count(*) AS n FROM mvp_grade_history WHERE grade_id IS NULL`)
-  const count = Number(values?.[0]?.n ?? 0)
-  if (count > 0) await db.run(`DELETE FROM mvp_grade_history WHERE grade_id IS NULL`)
-  return count
+  return inTransaction(db, async () => {
+    const { values } = await db.query(`SELECT count(*) AS n FROM mvp_grade_history WHERE grade_id IS NULL`)
+    const count = Number(values?.[0]?.n ?? 0)
+    if (count > 0) await db.run(`DELETE FROM mvp_grade_history WHERE grade_id IS NULL`)
+    return count
+  })
 }
