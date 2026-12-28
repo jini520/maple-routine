@@ -1625,9 +1625,8 @@ export async function editSpend(edited: SpendRecord): Promise<void> {
     else await mergeSpendRecords(merge.keep, merge.removeIds, session)
     await quietly(() => rememberAfterEdit(merge?.keep ?? record, session))
   })
-  if (record.pointPer100mMeso !== null) {
-    await setLastPointRate(record.pointPer100mMeso)
-  }
+  const pointRate = record.pointPer100mMeso
+  if (pointRate !== null) await quietly(() => setLastPointRate(pointRate))
 }
 
 /** 사냥 기록을 고쳐 조각이 모자라면 헥사 강화를 옮길 곳. 강화할 때 가져오는 차례와 같다. */

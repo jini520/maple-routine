@@ -1236,6 +1236,15 @@ describe('고치기와 지우기', () => {
     expect(rate.setLastPointRate).not.toHaveBeenCalled()
   })
 
+  // 서버가 이미 받은 수정이다. 실패로 돌리면 화면이 받은 수정을 저장하지 못했다고 알린다.
+  it('고친 뒤 시세를 기억하다가 실패해도 수정은 성공이다', async () => {
+    spend.updateSpendRecord.mockResolvedValue(undefined)
+    rate.setLastPointRate.mockRejectedValueOnce(new Error('기억'))
+    const { editSpend } = require('../records') as typeof import('../records')
+
+    await expect(editSpend(지출행)).resolves.toBeUndefined()
+  })
+
   it('종류대로 지운다', async () => {
     const { removeRecord } = require('../records') as typeof import('../records')
 

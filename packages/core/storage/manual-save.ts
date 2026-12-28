@@ -89,7 +89,7 @@ async function queueKeptPreferences(settlement: SaveSettlement, noted: ReadonlyM
 }
 
 /**
- * 저장 한 번을 돌린다. `settle` 이 던지면 저장소 함수가 쓴 것을 모두 되돌리고 그 오류를 던진다.
+ * 저장 한 번의 기기 쪽 쓰기. `settle` 이 던지면 저장소 함수가 쓴 것을 모두 되돌리고 그 오류를 던짐
  *
  * @param usesRecordTables 기록 표에 쓰는 저장인지. 아니면 트랜잭션을 열지 않아 답을 기다리는 동안 다른 쓰기를 막지 않음
  * @param write 저장소 함수를 부르는 일. 받은 `session` 을 저장소 함수마다 넘김. 넘기지 않은 저장소 함수가 기록 표에 쓰면 이 저장의

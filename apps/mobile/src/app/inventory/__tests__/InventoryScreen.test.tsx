@@ -463,6 +463,47 @@ describe('InventoryScreen', () => {
       expect(toasts()).toEqual([])
     })
 
+    it('넣기가 다른 기기 때문에 거절되면 문구 없이 시트를 닫는다', async () => {
+      const save = held(actions.addToInventory!)
+      const view = await 열기()
+      await 누르기(view, 'inventory-add-fab')
+      await 누르기(view, 'inventory-add-owner-open')
+      await 누르기(view, 'inventory-add-owner-option-maple-a|scania')
+      await 누르기(view, 'inventory-add-item')
+      await act(async () => {
+        fireEvent.changeText(view.getByTestId('input-card-value'), '리스크테이커')
+      })
+      await 누르기(view, 'input-card-suggestion-risk_taker_ring@4')
+      await act(async () => {
+        fireEvent.press(view.getByRole('button', { name: '저장' }))
+      })
+
+      await save.fail(new ManualSaveError('rejected', 'duplicate_record'))
+
+      expect(view.queryByTestId('inventory-add-sheet')).toBeNull()
+      expect(toasts()).toEqual([])
+    })
+
+    it('수정이 다른 기기 때문에 거절되면 문구 없이 시트를 닫는다', async () => {
+      const save = held(actions.editInventoryRemaining!)
+      const view = await 열기()
+      await 누르기(view, 'inventory-cell-2')
+      await 누르기(view, '수정')
+      await 누르기(view, 'inventory-edit-quantity')
+      await act(async () => {
+        fireEvent.changeText(view.getByTestId('input-card-value'), '2')
+      })
+      await 누르기(view, 'input-card-confirm')
+      await act(async () => {
+        fireEvent.press(view.getByRole('button', { name: '수정' }))
+      })
+
+      await save.fail(new ManualSaveError('rejected', 'record_deleted'))
+
+      expect(view.queryByTestId('inventory-edit-sheet')).toBeNull()
+      expect(toasts()).toEqual([])
+    })
+
     describe('보스 드롭의 판매 카드', () => {
       async function 값을친카드(): Promise<화면> {
         actions.loadDropForSale!.mockResolvedValueOnce({

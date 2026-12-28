@@ -19,7 +19,7 @@ export interface ManualSaveSync {
 
 let sync: ManualSaveSync | null = null
 
-/** 부팅이 한 번 부른다. 테스트는 `null` 로 걷는다. */
+/** 부팅이 한 번 부르는 꽂기. 테스트는 `null` 로 걷음 */
 export function setManualSaveSync(next: ManualSaveSync | null): void {
   sync = next
 }

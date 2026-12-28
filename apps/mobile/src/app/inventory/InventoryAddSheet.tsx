@@ -15,6 +15,7 @@ import { inventoryOwnerKeyOf, useInventoryAddForm, useInventoryOwners } from '@m
 import { catalogMatches, inventoryCatalog, type CatalogItem } from '@maple-routine/core/features/inventory/catalog'
 import { INVENTORY_FAILURES } from '@maple-routine/core/features/inventory/copy'
 import type { InventoryOwner } from '@maple-routine/core/features/inventory/load'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
 import { naturalAspectStyle } from '../../lib/image-aspect'
@@ -84,7 +85,12 @@ export function InventoryAddSheet(props: { onClose: () => void; catalog?: readon
     try {
       await addToInventory(draft)
       props.onClose()
-    } catch {
+    } catch (error) {
+      // 다른 기기 때문에 거절된 저장은 저장 실행기가 이미 알렸고, 다시 눌러도 같은 답이라 닫는다.
+      if (isSaveRejected(error)) {
+        props.onClose()
+        return
+      }
       useToastStore.getState().showError(INVENTORY_FAILURES.add)
       setSaving(false)
     }
