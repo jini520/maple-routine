@@ -7,6 +7,7 @@
  * @see docs/foundation/server-sync.md `대기 표에 넣기`
  */
 import { notifyAfterBatch } from './record-revision-batch'
+import type { SaveSession } from './save-session'
 import { getBossProfitDb } from './sqlite/db'
 import { inTransaction } from './sqlite/transaction'
 import { NEW_UUID_SQL } from './sqlite/uuid'
@@ -77,10 +78,13 @@ export function subscribeRecordsWritten(listener: () => void): () => void {
   }
 }
 
-/** 표에 든 것 전부. 넣은 차례(rowid)다. 한 밀리초 안에 여러 줄이 들어가 시각으로는 차례를 가를 수 없다. */
-export async function listServerSyncQueue(): Promise<SyncQueueEntry[]> {
-  const db = await getBossProfitDb()
-  const { values } = await db.query(
+/**
+ * 표에 든 것 전부. 넣은 차례(rowid)다. 한 밀리초 안에 여러 줄이 들어가 시각으로는 차례를 가를 수 없다.
+ *
+ * @param db 부르는 쪽의 트랜잭션 안의 연결. 없으면 기기 DB 의 연결
+ */
+export async function listServerSyncQueue(db?: SqliteDbConnection): Promise<SyncQueueEntry[]> {
+  const { values } = await (db ?? (await getBossProfitDb())).query(
     `SELECT id, record_type, record_id, attempts, last_error, created_at FROM server_sync_queue ORDER BY rowid`,
   )
 
@@ -124,6 +128,39 @@ export async function removeServerSync(recordId: string): Promise<void> {
   await db.run(`DELETE FROM server_sync_queue WHERE record_id = ?`, [recordId])
 }
 
+/** 트리거가 넣은 시각으로 적는 값. 1/1000초까지다 */
+const TRIGGER_NOW_SQL = `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+/** 넣은 시각이 지나기를 기다려 보는 횟수. 기기 시계를 뒤로 돌린 기기는 지나지 않는다 */
+const QUEUE_TIME_TRIES = 5
+
+/**
+ * 대기 줄마다 넣은 시각. 손으로 적는 저장이 쓰기 전에 읽어 두고, 쓴 뒤의 목록과 견주어 자기가 넣거나 고친 줄을 가린다. 트리거는 있는
+ * 줄의 넣은 시각을 지금으로 고친다.
+ *
+ * 가장 늦은 넣은 시각이 지난 뒤에 돌려준다. 같은 1/1000초에 고친 줄은 넣은 시각이 그대로라 가릴 수 없다.
+ *
+ * @param db 부르는 쪽의 트랜잭션 안의 연결
+ */
+export async function serverSyncQueueTimes(db: SqliteDbConnection): Promise<Map<string, string>> {
+  for (let tries = 1; ; tries += 1) {
+    const { values } = await db.query(`SELECT record_id, created_at, ${TRIGGER_NOW_SQL} AS now FROM server_sync_queue`)
+    const rows = values ?? []
+    if (tries >= QUEUE_TIME_TRIES || rows.every((row) => (row.created_at as string) < (row.now as string))) {
+      return new Map(rows.map((row) => [row.record_id as string, row.created_at as string]))
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1))
+  }
+}
+
+/**
+ * 서버가 받은 기록들의 대기 줄을 지우는 쓰기.
+ *
+ * @param db 부르는 쪽의 트랜잭션 안의 연결
+ */
+export async function removeServerSyncRecords(db: SqliteDbConnection, recordIds: readonly string[]): Promise<void> {
+  for (const recordId of recordIds) await db.run('DELETE FROM server_sync_queue WHERE record_id = ?', [recordId])
+}
+
 /**
  * 올리기가 목록을 읽은 뒤로 바뀌지 않은 대기 줄을 지우는 쓰기. 기록이 바뀌면 넣은 시각이 지금으로 고쳐져서, 시각이 달라진 줄은 남아 다음
  * 회차에 다시 올라감. 견주기와 지우기를 나누면 그 사이에 고친 값이 올라가지 않음
@@ -151,12 +188,20 @@ export async function removeServerSyncTable(table: ServerSyncTable): Promise<voi
  */
 export async function withServerSyncPaused<T>(work: (db: SqliteDbConnection) => Promise<T>): Promise<T> {
   const db = await getBossProfitDb()
-  return inTransaction(db, async () => {
-    await db.run(`INSERT INTO server_sync_pause (started_at) VALUES (?)`, [new Date().toISOString()])
-    const result = await work(db)
-    await db.run(`DELETE FROM server_sync_pause`)
-    return result
-  })
+  return inTransaction(db, () => pausingServerSync(db, () => work(db)))
+}
+
+/**
+ * 트리거가 대기 표에 넣지 않는 동안 도는 일. 이미 트랜잭션을 연 쪽이 쓴다. 손으로 적는 저장이 자기 트랜잭션 안에서 기기 줄의 id 를
+ * 서버 id 로 바꿀 때다.
+ *
+ * @param db 부르는 쪽의 트랜잭션 안의 연결
+ */
+export async function pausingServerSync<T>(db: SqliteDbConnection, work: () => Promise<T>): Promise<T> {
+  await db.run(`INSERT INTO server_sync_pause (started_at) VALUES (?)`, [new Date().toISOString()])
+  const result = await work()
+  await db.run(`DELETE FROM server_sync_pause`)
+  return result
 }
 
 /**
@@ -207,8 +252,22 @@ const ENQUEUE_SQL = `
 const TOUCH_SQL = `UPDATE server_sync_queue SET created_at = ? WHERE record_id = ?`
 
 /**
+ * Preferences 기록의 대기 줄을 넣는 쓰기. 대기 줄이 이미 있으면 넣은 시각만 지금으로 고치고 횟수는 둔다.
+ *
+ * @param db 부르는 쪽의 트랜잭션 안의 연결
+ */
+export async function enqueuePreferenceRecords(db: SqliteDbConnection, table: ServerSyncTable, recordIds: readonly string[]): Promise<void> {
+  const now = new Date().toISOString()
+  for (const recordId of recordIds) {
+    await db.run(ENQUEUE_SQL, [table, recordId, now, recordId])
+    await db.run(TOUCH_SQL, [now, recordId])
+  }
+}
+
+/**
  * Preferences 에 든 기록을 바꾼 저장이 부른다. 앞 값과 새 값에서 달라진 항목을 넣는다. 열쇠는 대기 줄 id 이고 값은 견주기만 한다.
- * 대기 줄이 이미 있으면 넣은 시각만 지금으로 고치고 횟수는 둔다.
+ *
+ * 손으로 적는 저장 안이면 대기 표에 넣지 않고 그 저장에 바뀐 항목을 알린다. 그 저장이 서버에 보낸다.
  *
  * 대기 표에 넣지 못해도 던지지 않는다. 기록은 이미 Preferences 에 적혀서, 던지면 화면이 저장하지 못했다고 알린다.
  *
@@ -222,20 +281,19 @@ export async function enqueueChangedPreferenceRecords(
   table: ServerSyncTable,
   before: ReadonlyMap<string, unknown>,
   after: ReadonlyMap<string, unknown>,
+  session?: SaveSession,
 ): Promise<void> {
   const changed = [...new Set([...before.keys(), ...after.keys()])].filter(
     (recordId) => JSON.stringify(before.get(recordId)) !== JSON.stringify(after.get(recordId)),
   )
   if (changed.length === 0) return
+  if (session !== undefined) {
+    session.notePreferenceRecords(table, changed)
+    return
+  }
   try {
     const db = await getBossProfitDb()
-    await inTransaction(db, async () => {
-      const now = new Date().toISOString()
-      for (const recordId of changed) {
-        await db.run(ENQUEUE_SQL, [table, recordId, now, recordId])
-        await db.run(TOUCH_SQL, [now, recordId])
-      }
-    })
+    await inTransaction(db, () => enqueuePreferenceRecords(db, table, changed))
     noteRecordsWritten()
   } catch {
     // 기록은 이미 저장됐다.
@@ -261,7 +319,7 @@ export async function enqueueServerSyncRecords(
  *
  * @param column 서버 `account_settings` 의 칸 이름(낙타 표기)
  */
-export function enqueueChangedSetting(column: string, before: unknown, after: unknown): Promise<void> {
+export function enqueueChangedSetting(column: string, before: unknown, after: unknown, session?: SaveSession): Promise<void> {
   const recordId = preferenceRecordIdOf('accountSettings', [column])
-  return enqueueChangedPreferenceRecords('accountSettings', new Map([[recordId, before]]), new Map([[recordId, after]]))
+  return enqueueChangedPreferenceRecords('accountSettings', new Map([[recordId, before]]), new Map([[recordId, after]]), session)
 }

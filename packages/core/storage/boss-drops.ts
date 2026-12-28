@@ -16,6 +16,7 @@ import {
   type BossPeriodKey,
 } from './boss-periods'
 import { notifyAfterBatch } from './record-revision-batch'
+import { inRecordTransaction, type SaveSession } from './save-session'
 import { withServerSyncPaused } from './server-sync-queue'
 import type { SqliteDbConnection } from './ports'
 import { getBossProfitDb } from './sqlite/db'
@@ -228,6 +229,12 @@ function itemIdFor(drop: Pick<RecordedDrop, 'itemKey' | 'ringLevel' | 'boxOrigin
   return id
 }
 
+/**
+ * 수익 건 하나의 드롭을 받은 목록으로 바꾼다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
+ * @returns 받은 목록과 같은 차례의 드롭 줄 id
+ */
 export async function replaceBossDropRecords(
   ocid: string,
   bossKey: string,
@@ -236,9 +243,9 @@ export async function replaceBossDropRecords(
   drops: RecordedDrop[],
   recordedAt: string,
   world: DropWorld,
+  session?: SaveSession,
 ): Promise<string[]> {
-  const db = await getBossProfitDb()
-  const ids = await inTransaction(db, () => replaceDropsIn(db, { ocid, bossKey, difficulty, periodKey }, drops, recordedAt, world))
+  const ids = await inRecordTransaction(session, (db) => replaceDropsIn(db, { ocid, bossKey, difficulty, periodKey }, drops, recordedAt, world))
 
   // **삭제/삽입이 다 끝난 뒤**에 올린다. 중간에 던지면 테이블이 바뀌지 않은 채로 끝나므로
   // 그때 올리면 읽는 쪽이 헛되이 전 기간을 다시 읽는다.

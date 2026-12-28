@@ -5,14 +5,19 @@
  */
 import type { QuickLinksConfig } from '../types/quick-links'
 import { STORAGE_KEYS } from './keys'
-import { preferences } from './ports'
+import { preferences, type PreferencesPort } from './ports'
 import { whenRecordsReleased } from './record-hold'
+import { prefsOf, type SaveSession } from './save-session'
 import { enqueueChangedSetting } from './server-sync-queue'
 
-/** 저장된 값을 화면이 드는 칸 이름으로. 없거나 JSON 이 깨졌으면 `null`. 모양 검사는 스토어가 한다 */
-export async function getQuickLinks(): Promise<unknown> {
+/**
+ * 저장된 값을 화면이 드는 칸 이름으로. 없거나 JSON 이 깨졌으면 `null`. 모양 검사는 스토어가 한다
+ *
+ * @param prefs 읽을 Preferences. 손으로 적는 저장은 모아 둔 값을 읽게 자기 것을 줌
+ */
+export async function getQuickLinks(prefs: PreferencesPort = preferences): Promise<unknown> {
   await whenRecordsReleased()
-  const raw = await preferences.get(STORAGE_KEYS.quickLinks)
+  const raw = await prefs.get(STORAGE_KEYS.quickLinks)
   if (raw === null) return null
   try {
     const value: unknown = JSON.parse(raw)
@@ -25,10 +30,11 @@ export async function getQuickLinks(): Promise<unknown> {
 }
 
 /** 서버 칸 둘(줄 수 · 화면 목록)마다 견주어 바뀐 칸을 대기 표에 넣는다. */
-export async function setQuickLinks(config: QuickLinksConfig): Promise<void> {
+export async function setQuickLinks(config: QuickLinksConfig, session?: SaveSession): Promise<void> {
   await whenRecordsReleased()
-  const before = (await getQuickLinks()) as { rows?: unknown; ids?: unknown } | null
-  await preferences.set(STORAGE_KEYS.quickLinks, JSON.stringify({ rowCount: config.rows, keys: config.ids }))
-  await enqueueChangedSetting('quickLinkRowCount', before?.rows, config.rows)
-  await enqueueChangedSetting('quickLinkKeys', before?.ids, config.ids)
+  const prefs = prefsOf(session)
+  const before = (await getQuickLinks(prefs)) as { rows?: unknown; ids?: unknown } | null
+  await prefs.set(STORAGE_KEYS.quickLinks, JSON.stringify({ rowCount: config.rows, keys: config.ids }))
+  await enqueueChangedSetting('quickLinkRowCount', before?.rows, config.rows, session)
+  await enqueueChangedSetting('quickLinkKeys', before?.ids, config.ids, session)
 }
