@@ -93,7 +93,7 @@ export interface PushDeps {
   owners: RecordOwners
   send(headers: Record<string, string>, records: SyncPushRecord[]): Promise<SyncPushOutcome>
   sendImport(headers: Record<string, string>, table: SyncImportTable, rows: Record<string, unknown>[]): Promise<SyncImportOutcome>
-  /** 넣은 시각이 `createdAt` 그대로인 대기 줄만 지운다. 목록을 읽은 뒤에 바뀐 기록의 줄은 남는다 */
+  /** 넣은 시각이 `createdAt` 그대로인 대기 줄만 지우는 쓰기. 목록을 읽은 뒤에 바뀐 기록의 줄은 남음 */
   remove(recordId: string, createdAt: string): Promise<void>
   countAttempt(recordId: string, error: string): Promise<void>
   replaceId(table: ServerSyncTable, fromId: string, toId: string): Promise<void>
