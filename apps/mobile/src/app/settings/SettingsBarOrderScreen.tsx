@@ -11,6 +11,9 @@ import Sortable from 'react-native-sortables'
 
 import { isSameBarOrder } from '@maple-routine/core/features/bar-order/config'
 import { useBarOrderStore } from '@maple-routine/core/features/bar-order/store'
+import { SAVE_FAILED } from '@maple-routine/core/features/manual-save/copy'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
 import { BAR_MAX_WIDTH } from '../../lib/bottom-bar-metrics'
 import { useScreenLayout } from '../../lib/screen-layout'
@@ -116,8 +119,21 @@ export function SettingsBarOrderScreen(): React.JSX.Element {
   // 바와 같은 상한이다. 넓은 화면에서 미리보기만 길어지면 칸이 바보다 벌어진다.
   const previewWidthPx = Math.min(contentWidthPx - PREVIEW_GUTTER_PX, BAR_MAX_WIDTH)
 
+  const [applying, setApplying] = useState(false)
+
+  /** 순서를 저장하고 서버가 받은 뒤에 돌아가는 함수. 실패하면 고르던 순서를 둔 채 알린다. */
   async function handleApply(): Promise<void> {
-    await save(draft)
+    if (applying) return
+    setApplying(true)
+    try {
+      await save(draft)
+    } catch (error) {
+      // 다른 기기 때문에 거절된 저장은 저장이 이미 알렸다.
+      if (!isSaveRejected(error)) useToastStore.getState().showError(SAVE_FAILED)
+      return
+    } finally {
+      setApplying(false)
+    }
     navigation.goBack()
   }
 
@@ -169,7 +185,8 @@ export function SettingsBarOrderScreen(): React.JSX.Element {
       <SettingsActionBar testID="bar-order-action-bar" onHeight={setActionBarHeightPx}>
         <Button
           variant="primary"
-          disabled={isUnchanged}
+          disabled={isUnchanged || applying}
+          busy={applying}
           onPress={() => {
             void handleApply()
           }}

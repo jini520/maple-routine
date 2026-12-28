@@ -10,6 +10,8 @@ import { bumpBossProfitRecordsRevision } from '../../storage/boss-profit'
 import { getDataStartDate, setDataStartDate } from '../../storage/data-start-date'
 import { bumpEnhancementTotalsRevision } from '../../storage/enhancement-totals'
 import { redigDefeatDatesAfterEarlierStart } from '../boss-profit/defeat-dates'
+import { SAVE_ROUTES } from '../manual-save/routes'
+import { isSaveRejected, runManualSave } from '../manual-save/run'
 import { useServerPullStore } from '../server-sync/pulled'
 
 export interface DataStartDateStore {
@@ -24,7 +26,10 @@ export interface DataStartDateStore {
    * 기기에서 이미 고른 사람에게도 창이 뜨고 그 답이 서버 값을 덮는다.
    */
   evaluateAsk(): Promise<void>
-  /** 고른 날을 적고 창을 닫는다. 앞당기면 옛 시작 주 목요일로 적힌 처치일을 다시 캐게 한다. */
+  /**
+   * 고른 날을 적고 창을 닫는다. 앞당기면 옛 시작 주 목요일로 적힌 처치일을 다시 캐게 한다. 서버가 받지 않으면 던지고 창은 그대로다.
+   * 다른 기기 때문에 거절된 저장만 묻는 창을 닫고 던진다.
+   */
   apply(startDateKey: string, now: Date): Promise<void>
 }
 
@@ -55,11 +60,20 @@ export const useDataStartDateStore = create<DataStartDateStore>()((set, get) => 
 
     async apply(startDateKey, now) {
       const previous = await getDataStartDate().catch(() => null)
-      await setDataStartDate(startDateKey)
-      setStartDateKey(startDateKey, false)
-      if (previous !== null && startDateKey < previous) {
-        await redigDefeatDatesAfterEarlierStart(previous, startDateKey, now).catch(() => undefined)
+      try {
+        // 시작일과 처치일 비우기는 한 요청으로 가서 함께 남는다. 시작일만 남으면 옛 목요일로 적힌 처치일이 다시 캐이지 않는다.
+        await runManualSave(SAVE_ROUTES.settingsDataStartDate, async (session) => {
+          await setDataStartDate(startDateKey, session)
+          if (previous !== null && startDateKey < previous) {
+            await redigDefeatDatesAfterEarlierStart(previous, startDateKey, now, session)
+          }
+        })
+      } catch (error) {
+        // 다시 눌러도 같은 답이라 묻는 창을 열어 두어도 저장할 수 없다. 받은 뒤의 값으로 다시 잰다.
+        if (isSaveRejected(error)) set({ asking: false })
+        throw error
       }
+      setStartDateKey(startDateKey, false)
     },
   }
 })

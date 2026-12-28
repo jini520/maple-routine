@@ -7,6 +7,7 @@
 // ③ 누른 뒤 화면을 보려면 `act` 로 흘려보낸다(`CacheClearConfirm` 테스트).
 import { act, fireEvent } from '@testing-library/react-native'
 
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { __resetToastsForTest, useToastStore } from '@maple-routine/core/features/toast/store'
 import { TRACKING_MODE_OPTIONS } from '@maple-routine/core/features/tracking-mode/copy'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
@@ -56,7 +57,7 @@ function mockTrackingModeStore(
   mockedStore.mockReturnValue({
     mode: 'auto',
     restoreFromStorage: jest.fn(),
-    setMode: jest.fn(async () => {}),
+    setMode: jest.fn(async () => ({ unseeded: 0 })),
     ...overrides,
   })
 }
@@ -73,7 +74,7 @@ afterEach(() => {
 describe('TrackingModeModal', () => {
   // 2단계의 핵심. 탭은 **고르는 것일 뿐**이다.
   it('옵션을 탭해도 setMode를 부르지 않고 모달도 닫히지 않는다', async () => {
-    const setMode = jest.fn(async () => {})
+    const setMode = jest.fn(async () => ({ unseeded: 0 }))
     const onClose = jest.fn()
     mockTrackingModeStore({ setMode })
     const view = await renderOverlay(<TrackingModeModal onClose={onClose} />)
@@ -100,7 +101,7 @@ describe('TrackingModeModal', () => {
   })
 
   it('다른 모드를 고르고 적용을 누르면 그 모드로 setMode를 호출하고 닫힌다', async () => {
-    const setMode = jest.fn(async () => {})
+    const setMode = jest.fn(async () => ({ unseeded: 0 }))
     const onClose = jest.fn()
     mockTrackingModeStore({ setMode })
     const view = await renderOverlay(<TrackingModeModal onClose={onClose} />)
@@ -130,8 +131,8 @@ describe('TrackingModeModal', () => {
     mockTrackingModeStore({
       setMode: jest.fn(
         () =>
-          new Promise<void>((resolve) => {
-            finish = resolve
+          new Promise<{ unseeded: number }>((resolve) => {
+            finish = () => resolve({ unseeded: 0 })
           }),
       ),
     })
@@ -149,14 +150,13 @@ describe('TrackingModeModal', () => {
     expect(mockReloadTabStores).toHaveBeenCalledTimes(1)
   })
 
-  // 실패를 안 받으면 스피너가 멈추지 않고, 적용 중이라 닫을 수도 없다. 모드는 이미 수동이라 채운 캐릭터를 보이게
-  // 다시 읽힌다. 토스트는 모달이 열려 있으면 그 뒤에 가리므로 닫은 뒤에 띄운다.
-  it('setMode가 실패하면 모달을 닫고 다시 읽힌 뒤 실패 토스트를 띄운다', async () => {
+  // 모드는 이미 수동이라 채운 캐릭터를 보이게 다시 읽히고 닫는다. 토스트는 닫은 뒤에 띄운다.
+  it('못 채운 캐릭터가 있으면 모달을 닫고 다시 읽힌 뒤 못 채웠다고 알린다', async () => {
     const toastsAtClose: number[] = []
     const onClose = jest.fn(() => {
       toastsAtClose.push(useToastStore.getState().toasts.length)
     })
-    mockTrackingModeStore({ setMode: jest.fn(async () => Promise.reject(new Error('못 채운 캐릭터'))) })
+    mockTrackingModeStore({ setMode: jest.fn(async () => ({ unseeded: 1 })) })
     const view = await renderOverlay(<TrackingModeModal onClose={onClose} />)
 
     await press(optionCard(view, 'manual'))
@@ -169,8 +169,36 @@ describe('TrackingModeModal', () => {
     ])
   })
 
+  // 모드가 그대로라 닫으면 바뀐 것으로 읽힌다. 열어 둔 채 알리고 다시 누를 수 있게 푼다.
+  it('서버가 받지 않으면 모달을 열어 둔 채 저장하지 못했다고 알리고 적용을 다시 켠다', async () => {
+    const onClose = jest.fn()
+    mockTrackingModeStore({ setMode: jest.fn(async () => Promise.reject(new ManualSaveError('failed'))) })
+    const view = await renderOverlay(<TrackingModeModal onClose={onClose} />)
+
+    await press(optionCard(view, 'manual'))
+    await press(climb(view, '적용'))
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(mockReloadTabStores).not.toHaveBeenCalled()
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual(['저장하지 못했습니다'])
+    expect(climb(view, '적용').props.accessibilityState).toMatchObject({ disabled: false, busy: false })
+  })
+
+  // 같은 입력을 다시 눌러도 같은 답이라 열어 두어도 저장할 수 없다. 거절 문구는 저장이 이미 띄웠다.
+  it('다른 기기 때문에 거절되면 알림 없이 닫는다', async () => {
+    const onClose = jest.fn()
+    mockTrackingModeStore({ setMode: jest.fn(async () => Promise.reject(new ManualSaveError('rejected'))) })
+    const view = await renderOverlay(<TrackingModeModal onClose={onClose} />)
+
+    await press(optionCard(view, 'manual'))
+    await press(climb(view, '적용'))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(useToastStore.getState().toasts).toEqual([])
+  })
+
   it('닫기 X 를 누르면 setMode 없이 닫힌다', async () => {
-    const setMode = jest.fn(async () => {})
+    const setMode = jest.fn(async () => ({ unseeded: 0 }))
     const onClose = jest.fn()
     mockTrackingModeStore({ setMode })
     const view = await renderOverlay(<TrackingModeModal onClose={onClose} />)
@@ -191,8 +219,8 @@ describe('TrackingModeModal', () => {
     let finish: () => void = () => {}
     const setMode = jest.fn(
       () =>
-        new Promise<void>((resolve) => {
-          finish = resolve
+        new Promise<{ unseeded: number }>((resolve) => {
+          finish = () => resolve({ unseeded: 0 })
         }),
     )
     const onClose = jest.fn()
@@ -218,7 +246,7 @@ describe('TrackingModeModal', () => {
 
   // "저장 도중엔 닫을 수 없다"캐릭터 관리 저장 진행률 모달과 같은 원칙.
   it('적용 중에는 오버레이를 눌러도 닫히지 않는다', async () => {
-    const setMode = jest.fn(() => new Promise<void>(() => {}))
+    const setMode = jest.fn(() => new Promise<{ unseeded: number }>(() => {}))
     const onClose = jest.fn()
     mockTrackingModeStore({ setMode })
     const view = await renderOverlay(<TrackingModeModal onClose={onClose} />)

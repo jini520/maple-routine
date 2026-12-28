@@ -4,6 +4,8 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 
+import { SAVE_FAILED } from '@maple-routine/core/features/manual-save/copy'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { TRACKING_MODE_SEED_FAILED_TOAST } from '@maple-routine/core/features/tracking-mode/copy'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
@@ -30,14 +32,20 @@ export function TrackingModeModal(props: TrackingModeModalProps): React.JSX.Elem
   async function handleApply(): Promise<void> {
     if (isUnchanged) return
     setIsApplying(true)
-    // setMode는 수동 전환 시 시드가 전부 끝난 뒤에만 resolve된다. 시드가
-    // 끝나기 전에 닫으면 사용자가 방금 고른 모드가 아직 준비 안 된 상태를 보게 되므로 await 후 닫는다.
-    // 거절돼도 모드는 이미 수동이라 성공처럼 다시 읽히고 닫는다. 안 받으면 스피너가 멈추지 않는다.
-    let failed = false
+    // setMode는 서버가 저장을 받은 뒤에만 resolve된다. 그 전에 닫으면 사용자가 방금 고른 모드가 아직
+    // 준비 안 된 상태를 보게 되므로 await 후 닫는다.
+    let unseeded = 0
     try {
-      await setMode(selected)
-    } catch {
-      failed = true
+      ;({ unseeded } = await setMode(selected))
+    } catch (error) {
+      // 서버가 받지 않으면 모드가 그대로다. 창을 지키고 알린다. 다른 기기 때문에 거절된 저장만 닫는다.
+      if (isSaveRejected(error)) {
+        props.onClose()
+        return
+      }
+      useToastStore.getState().showError(SAVE_FAILED)
+      setIsApplying(false)
+      return
     }
     // 시드는 저장소를 채우지만 수동 모드의 표시 목록을 정하는 것은 스토어
     // 메모리의 사본(`manualTrackedByOcid`)이고, RN 탭 화면은 마운트된 채 남아 스스로 다시 읽지
@@ -46,8 +54,8 @@ export function TrackingModeModal(props: TrackingModeModalProps): React.JSX.Elem
     // 읽히면 그 회차가 옛 멤버십을 담는다.
     reloadTabStores(['content', 'boss'])
     props.onClose()
-    // 모달이 열려 있으면 토스트가 그 뒤에 가린다. 닫은 뒤에 띄운다.
-    if (failed) useToastStore.getState().showError(TRACKING_MODE_SEED_FAILED_TOAST)
+    // 못 채운 캐릭터가 있어도 모드는 이미 수동이라 닫는다.
+    if (unseeded > 0) useToastStore.getState().showError(TRACKING_MODE_SEED_FAILED_TOAST)
   }
 
   return (

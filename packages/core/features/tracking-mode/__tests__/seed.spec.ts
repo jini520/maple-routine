@@ -8,7 +8,7 @@ import type {
   SchedulerCharacterState,
   WeeklyContent,
 } from '../../../types'
-import { seedManualTrackedContent, seedManualTrackedContentOnModeSwitch } from '../seed'
+import { readManualSeedsOnModeSwitch, seedManualTrackedContent } from '../seed'
 
 jest.mock('../../schedule-sync/schedule-sync', () => ({
   syncSchedules: jest.fn(),
@@ -261,7 +261,7 @@ describe('seedManualTrackedContent: 여러 ocid', () => {
 })
 
 // 자동 → 수동 전환은 추적 캐릭터 전원을 채우므로 추적 목록에 남은 조회 불가 캐릭터도 들어온다.
-describe('seedManualTrackedContentOnModeSwitch', () => {
+describe('readManualSeedsOnModeSwitch', () => {
   const MONSTER_PARK = [{ contentKey: 'monster_park', kind: 'daily' }]
 
   // 결과가 없는 것은 넥슨 캐릭터 목록에서 빠졌다는 뜻이다. 채울 게임 등록이 없다.
@@ -270,10 +270,10 @@ describe('seedManualTrackedContentOnModeSwitch', () => {
       buildSyncResult(buildState({ dailyContents: [buildDaily('monster_park', true)] }), 'ocid-1'),
     ])
 
-    await seedManualTrackedContentOnModeSwitch(['ocid-1', 'ocid-2'])
-
-    expect(setManualTrackedContent).toHaveBeenCalledTimes(1)
-    expect(setManualTrackedContent).toHaveBeenCalledWith('ocid-1', MONSTER_PARK)
+    await expect(readManualSeedsOnModeSwitch(['ocid-1', 'ocid-2'])).resolves.toEqual({
+      seeds: [{ ocid: 'ocid-1', items: MONSTER_PARK }],
+      unseeded: 0,
+    })
   })
 
   // 캐시에 옛 등록이 남아 있어도 채우지 않는다. 조회 불가 캐릭터의 목록은 건드리지 않는다.
@@ -287,25 +287,39 @@ describe('seedManualTrackedContentOnModeSwitch', () => {
       },
     ])
 
-    await seedManualTrackedContentOnModeSwitch(['ocid-1', 'ocid-2'])
-
-    expect(setManualTrackedContent).toHaveBeenCalledTimes(1)
-    expect(setManualTrackedContent).toHaveBeenCalledWith('ocid-1', MONSTER_PARK)
+    await expect(readManualSeedsOnModeSwitch(['ocid-1', 'ocid-2'])).resolves.toEqual({
+      seeds: [{ ocid: 'ocid-1', items: MONSTER_PARK }],
+      unseeded: 0,
+    })
   })
 
-  // 첫 실패에서 바로 던지면 나머지 저장이 끝나기 전에 모달이 탭을 다시 읽어 빈 목록을 그린다.
-  it('다른 이유로 못 채운 캐릭터가 있으면 나머지 저장이 끝난 뒤에 실패한다', async () => {
+  // 읽은 캐릭터는 수동으로 쓸 수 있어서 던지지 않고 못 읽은 수만 센다.
+  it('다른 이유로 스케줄을 못 읽은 캐릭터는 세고, 읽은 캐릭터의 목록은 그대로 준다', async () => {
     jest.mocked(syncSchedules).mockResolvedValue([
       buildSyncResult(null, 'ocid-1'),
       buildSyncResult(buildState({ dailyContents: [buildDaily('monster_park', true)] }), 'ocid-2'),
     ])
-    const written: string[] = []
-    jest.mocked(setManualTrackedContent).mockImplementation(async (ocid) => {
-      await new Promise((resolve) => setTimeout(resolve, 0))
-      written.push(ocid)
-    })
 
-    await expect(seedManualTrackedContentOnModeSwitch(['ocid-1', 'ocid-2'])).rejects.toThrow()
-    expect(written).toEqual(['ocid-2'])
+    await expect(readManualSeedsOnModeSwitch(['ocid-1', 'ocid-2'])).resolves.toEqual({
+      seeds: [{ ocid: 'ocid-2', items: MONSTER_PARK }],
+      unseeded: 1,
+    })
+  })
+
+  // 모드는 저장한다. 회차가 통째로 실패해도 수동으로 바꾸는 것은 막지 않는다.
+  it('스케줄 회차가 통째로 실패하면 모두 못 읽은 것으로 센다', async () => {
+    jest.mocked(syncSchedules).mockRejectedValue(new Error('network'))
+
+    await expect(readManualSeedsOnModeSwitch(['ocid-1', 'ocid-2'])).resolves.toEqual({ seeds: [], unseeded: 2 })
+  })
+
+  it('아무것도 쓰지 않는다', async () => {
+    jest.mocked(syncSchedules).mockResolvedValue([
+      buildSyncResult(buildState({ dailyContents: [buildDaily('monster_park', true)] }), 'ocid-1'),
+    ])
+
+    await readManualSeedsOnModeSwitch(['ocid-1'])
+
+    expect(setManualTrackedContent).not.toHaveBeenCalled()
   })
 })

@@ -152,7 +152,7 @@ function mockTrackingModeStore(
   mockedUseTrackingModeStore.mockReturnValue({
     mode: 'auto',
     restoreFromStorage: jest.fn(),
-    setMode: jest.fn(),
+    setMode: jest.fn(async () => ({ unseeded: 0 })),
     ...overrides,
   })
 }

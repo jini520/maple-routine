@@ -8,6 +8,8 @@ import { useDataStartChoice } from '@maple-routine/core/features/data-start-date
 import { dataStartDateText } from '@maple-routine/core/features/data-start-date/copy'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { SAVE_FAILED } from '@maple-routine/core/features/manual-save/copy'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useOverFrameStore } from '@maple-routine/core/features/over-frame/store'
 import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
 import { clearRecordGroupsAndReload } from '@maple-routine/core/features/server-sync/clear'
@@ -126,23 +128,28 @@ export function SettingsHost() {
   }
 
   async function applyTrackingMode(next: TrackingMode): Promise<void> {
-    // 수동으로 바꾸면 추적 캐릭터의 컨텐츠를 다 채운 뒤에 끝난다. 못 채운 캐릭터가 있어도 모드는 이미 수동이라 닫는다.
-    let failed = false
+    let unseeded = 0
     try {
-      await setMode(next)
-    } catch {
-      failed = true
+      ;({ unseeded } = await setMode(next))
+    } catch (error) {
+      // 서버가 받지 않으면 모드가 그대로다. 창을 지키고 알린다. 다른 기기 때문에 거절된 저장만 닫는다.
+      if (isSaveRejected(error)) close()
+      else useToastStore.getState().showError(SAVE_FAILED)
+      return
     }
+    // 수동으로 바꾸면 추적 캐릭터의 컨텐츠를 채워 함께 저장한 뒤에 끝난다. 못 채운 캐릭터가 있어도 모드는 이미 수동이라 닫는다.
     close()
-    if (failed) useToastStore.getState().showError(TRACKING_MODE_SEED_FAILED_TOAST)
+    if (unseeded > 0) useToastStore.getState().showError(TRACKING_MODE_SEED_FAILED_TOAST)
   }
 
   async function applyDataStart(next: string): Promise<void> {
     try {
       await useDataStartDateStore.getState().apply(next, new Date())
       close()
-    } catch {
-      useToastStore.getState().showError('저장하지 못했습니다')
+    } catch (error) {
+      // 다른 기기 때문에 거절된 저장은 다시 눌러도 같은 답이라 닫는다.
+      if (isSaveRejected(error)) close()
+      else useToastStore.getState().showError('저장하지 못했습니다')
     }
   }
 

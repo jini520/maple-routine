@@ -7,6 +7,12 @@
 import { installFakePreferences } from '../../../storage/__tests__/fake-preferences'
 import type { MapleAccount, MapleCharacter, SchedulerCharacterState } from '../../../types'
 
+// 저장 한 번이 저장소 함수에 넘기는 쓰는 곳. 넘기지 않은 저장소 함수는 저장의 트랜잭션이 끝나기를 기다리며 멈춘다.
+const mockSession = { db: null, prefs: {}, notePreferenceRecords: (): void => undefined }
+jest.mock('../../manual-save/run', () => ({
+  ...jest.requireActual('../../manual-save/run'),
+  runManualSave: jest.fn(async (_route: unknown, work: (session: unknown) => Promise<unknown>) => work(mockSession)),
+}))
 jest.mock('../../../nexon/character', () => ({
   fetchCharacterList: jest.fn(),
   fetchCharacterBasic: jest.fn(),
@@ -137,7 +143,7 @@ describe('auto → manual 전환 시드', () => {
     for (const ocid of TRACKED) {
       expect(setManualTrackedContentMock).toHaveBeenCalledWith(ocid, [
         { contentKey: REGISTERED_DAILY[ocid], kind: 'daily' },
-      ])
+      ], mockSession)
     }
   })
 
@@ -161,10 +167,10 @@ describe('auto → manual 전환 시드', () => {
     expect(useTrackingModeStore.getState().mode).toBe('manual')
     expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-a', [
       { contentKey: REGISTERED_DAILY['ocid-a'], kind: 'daily' },
-    ])
+    ], mockSession)
     expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-b', [
       { contentKey: REGISTERED_DAILY['ocid-b'], kind: 'daily' },
-    ])
-    expect(setManualTrackedContentMock).not.toHaveBeenCalledWith('ocid-c', expect.anything())
+    ], mockSession)
+    expect(setManualTrackedContentMock).not.toHaveBeenCalledWith('ocid-c', expect.anything(), mockSession)
   })
 })
