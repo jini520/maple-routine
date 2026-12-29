@@ -24,7 +24,7 @@ import { FaqSheet } from '../parts/organisms/FaqSheet'
 import { BossProfitCalculatorRecordsScreen, CalcRecordRow, type CalculatorRecordsScene } from '../screens/utility/BossProfitCalculatorRecordsScreen'
 import { BossProfitCalculatorScreen, CalculatorPartyModal, CalculatorSaveNotice, type CalculatorScene } from '../screens/utility/BossProfitCalculatorScreen'
 import { ItemSplitScreen, type ItemSplitScene } from '../screens/utility/ItemSplitScreen'
-import { MaspiItemScreen, type MaspiItemScene } from '../screens/utility/MaspiItemScreen'
+import { MaspiItemScreen } from '../screens/utility/MaspiItemScreen'
 import { MaspiScreen, type MaspiScene } from '../screens/utility/MaspiScreen'
 import { ToolCard, TOOLS, UtilityScreen } from '../screens/utility/UtilityScreen'
 import { BossRow } from '../screens/utility/boss-profit-calculator/BossRow'
@@ -33,9 +33,10 @@ import { TotalCard, TotalLegendRow } from '../screens/utility/boss-profit-calcul
 import { MarketChart } from '../screens/utility/maspi/MarketChart'
 import { MarketRow, MarketSpark } from '../screens/utility/maspi/MarketRow'
 import { MaspiCard } from '../screens/utility/maspi/MaspiCard'
+import type { MaspiItemScene } from '../screens/utility/maspi/MaspiItemDetail'
 import { useThemeAppearance } from '../theme'
 import { ScrollAt, StackScreen, TabScreen } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 import { LEDGER_NOW } from './ledger'
 
 function noop(): void {}
@@ -190,6 +191,9 @@ const FAITH_MARKET: MarketItemResponse = {
 const EQUIPMENT_SCENE: MaspiScene = { maspi: MASPI, kind: '장비', entries: EQUIPMENT, date: BASIS_DATE }
 const CONSUMABLE_SCENE: MaspiScene = { ...EQUIPMENT_SCENE, kind: '소비', entries: CONSUMABLE }
 const FAITH_SCENE: MaspiItemScene = { itemKey: 'faith_whetstone', market: FAITH_MARKET, period: '30일' }
+
+/** 태블릿은 고른 아이템의 상세가 목록 옆에 선다 */
+const TABLET_MASPI_SCENE: MaspiScene = { ...CONSUMABLE_SCENE, detail: FAITH_SCENE }
 
 /** 판매 분배금 계산기. 33억에 판 것을 둘이 나누고 수수료는 둘 다 3% 다 */
 const ITEM_SPLIT: ItemSplitScene = {
@@ -398,6 +402,17 @@ export const MODAL_ITEMS: readonly PartItem[] = [
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
 const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
+
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...UTILITY_SCENE, name: '세로 유틸리티', device: 'tablet-port' },
+  { ...maspiScene('세로 MASPI', TABLET_MASPI_SCENE), device: 'tablet-port' },
+  { ...stackScene('세로 판매 분배금 계산기', () => <ItemSplitScreen scene={ITEM_SPLIT} />), device: 'tablet-port' },
+  { ...calculatorScene('세로 주간 보스 수입 계산기', CALCULATOR), device: 'tablet-port' },
+  { ...UTILITY_SCENE, name: '가로 유틸리티', device: 'tablet-land' },
+  { ...calculatorScene('가로 주간 보스 수입 계산기', CALCULATOR), device: 'tablet-land' },
+  { ...stackScene('가로 계산 기록', () => <BossProfitCalculatorRecordsScreen scene={RECORDS} />), device: 'tablet-land' },
+]
 
 export const page: CanvasPage = {
   name: 'App/유틸리티',

@@ -10,6 +10,9 @@
  * ③ 임박을 색으로 말하지 않는다. 이 앱에 경고 축이 없어 `error` 를 빌리면 실패의 뜻이 흐려진다.
  *
  * 월간은 그리지 않는다. 대개 멀어 지금 급한 것이 아니다. 두 줄은 `card-inset` 칸 하나에 묶는다.
+ *
+ * 태블릿은 글자 두 줄 대신 숫자 타일이다. 세로는 카드 안에 `일일` · `주간` 을 나란히 두고, 가로는 대표 캐릭터 줄 오른쪽에 카드 없이
+ * 선다. 배경 그림 위에 바로 놓여서 가로의 타일은 카드 색이다.
  * 목적지가 없어 `WidgetGrid` 가 `Pressable` 로 안 감싼다.
  */
 
@@ -18,7 +21,9 @@ import { View } from 'react-native'
 
 import { Text } from '../../../components/atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
+import { useScreenLayout } from '../../../lib/screen-layout'
 import type { ResetCountdown } from '@maple-routine/core/features/today/view-model'
+import { countdownTilesOf } from './countdown-tiles'
 import type { WidgetProps } from './types'
 
 const TITLE = '초기화까지'
@@ -129,9 +134,62 @@ function Row(props: { cycle: CycleKey; countdown: ResetCountdown; nowMs: number 
   )
 }
 
+/** 숫자 타일 셋과 그 위의 이름. `fill` 이면 타일이 묶음의 폭을 나눠 갖고, 아니면 52 다 */
+function CountdownTiles(props: {
+  cycle: CycleKey
+  label: string
+  countdown: ResetCountdown
+  nowMs: number
+  fill: boolean
+}): React.JSX.Element {
+  const { fill } = props
+  return (
+    <View testID={`reset-tiles-${props.cycle}`} className={fill ? 'min-w-0 flex-1 gap-1.5' : 'gap-1.5'}>
+      <Text className="text-xs font-bold text-text-muted">{props.label}</Text>
+      <View className="flex-row gap-[3px]">
+        {countdownTilesOf(props.cycle, remainingOf(props.countdown, props.nowMs)).map(({ value, unit }) => (
+          <View key={unit} className={`items-center gap-[3px] ${fill ? 'min-w-0 flex-1' : 'w-[52px]'}`}>
+            <View
+              testID="reset-tile-box"
+              className={`h-[43px] items-center justify-center self-stretch rounded-xl ${fill ? 'bg-card-inset' : 'bg-surface'}`}
+            >
+              <Text testID="reset-tile-value" style={TABULAR_NUMS} className="text-2xl font-bold text-text">
+                {value}
+              </Text>
+            </View>
+            <Text className="text-11 text-text-muted">{unit}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  )
+}
+
 export function ResetCountdownWidget({ data }: WidgetProps): React.JSX.Element {
   const { resets } = data
   const nowMs = useNowMs()
+  const { kind } = useScreenLayout()
+
+  if (kind === 'wide') {
+    return (
+      <View testID="widget-reset-countdown" className="grow flex-row items-center gap-[38px] pr-5">
+        <CountdownTiles cycle="daily" label="일일 초기화까지" countdown={resets.daily} nowMs={nowMs} fill={false} />
+        <CountdownTiles cycle="weekly" label="주간 초기화까지" countdown={resets.weekly} nowMs={nowMs} fill={false} />
+      </View>
+    )
+  }
+
+  if (kind === 'mid') {
+    return (
+      <View testID="widget-reset-countdown" className="gap-2 p-3">
+        <Text className="text-11 font-bold text-text-muted">{TITLE}</Text>
+        <View className="flex-row gap-4">
+          <CountdownTiles cycle="daily" label={CYCLE_LABEL.daily} countdown={resets.daily} nowMs={nowMs} fill />
+          <CountdownTiles cycle="weekly" label={CYCLE_LABEL.weekly} countdown={resets.weekly} nowMs={nowMs} fill />
+        </View>
+      </View>
+    )
+  }
 
   return (
     <View testID="widget-reset-countdown" className="grow justify-center gap-1 px-3 py-2.5">

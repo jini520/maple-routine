@@ -22,7 +22,7 @@ import {
 } from '../../../src/components/organisms/SpeedDial/speed-dial-motion'
 import { resolveBottomBarSpace } from '../../../src/lib/bottom-bar-metrics'
 import { resolveFabPlacement } from '../../../src/lib/fab-metrics'
-import { DESIGN_BAR_EDGE, DESIGN_SCREEN_LAYOUT } from '../../device'
+import { DESIGN_BAR_EDGE, useDesignLayout } from '../../device'
 import { Pressable, View } from '../../native'
 import { useThemeAppearance } from '../../theme'
 import { PlusIcon } from '../atoms/Icon'
@@ -30,13 +30,6 @@ import { IconBadge } from '../atoms/IconBadge'
 import { Text } from '../atoms/Text'
 import { Fab } from '../molecules/Fab'
 import { BottomBarOverlay } from './BottomBar'
-
-/** 하단 바 위에 앉는 자리. 기기 창의 아래 · 오른쪽 끝에서 잰다 */
-const DIAL = resolveFabPlacement({
-  layout: DESIGN_SCREEN_LAYOUT,
-  bottomSafeAreaPx: DESIGN_BAR_EDGE.bottomSafeAreaPx,
-  barSpacePx: resolveBottomBarSpace(DESIGN_SCREEN_LAYOUT, DESIGN_BAR_EDGE).spacePx,
-})
 
 function DialPill(props: {
   action: SpeedDialAction
@@ -124,6 +117,13 @@ export function SpeedDial(props: SpeedDialProps & { initialOpen?: boolean }): Re
   const [isOpen, setIsOpen] = useState(props.initialOpen === true)
   const [labelWidths, setLabelWidths] = useState<Readonly<Record<string, number>>>({})
   const { definition } = useThemeAppearance()
+  const layout = useDesignLayout()
+  // 하단 바 위에 앉는 자리. 기기 창의 아래 · 오른쪽 끝에서 잰다
+  const placement = resolveFabPlacement({
+    layout,
+    bottomSafeAreaPx: DESIGN_BAR_EDGE.bottomSafeAreaPx,
+    barSpacePx: resolveBottomBarSpace(layout, DESIGN_BAR_EDGE).spacePx,
+  })
   const width = pillWidth(Math.max(0, ...props.actions.map((action) => labelWidths[action.key] ?? 0)))
 
   const measure = useCallback((key: string, measured: number): void => {
@@ -142,7 +142,7 @@ export function SpeedDial(props: SpeedDialProps & { initialOpen?: boolean }): Re
         <Pressable testID="speed-dial-scrim-button" onPress={() => setIsOpen(false)} className="absolute inset-0" />
       </View>
 
-      <View testID="speed-dial-actions" className="absolute items-end" style={{ bottom: DIAL.bottomPx, right: DIAL.rightPx, gap: DIAL_GAP_PX }}>
+      <View testID="speed-dial-actions" className="absolute items-end" style={{ bottom: placement.bottomPx, right: placement.rightPx, gap: DIAL_GAP_PX }}>
         {props.actions.map((action, index) => (
           <DialPill
             key={action.key}

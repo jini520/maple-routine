@@ -1,5 +1,5 @@
 /**
- * 더보기의 이벤트 · 캐시샵 배너 줄. 화면 양끝까지 닿는 칸을 한 칸씩 넘긴다.
+ * 더보기의 이벤트 · 캐시샵 배너 줄. 폰은 화면 양끝까지, 태블릿은 자기 열의 폭까지 닿는 칸을 한 칸씩 넘긴다.
  *
  * 새 배너가 위로 올라와 이전 배너를 덮으며 들어오고, 이전 배너는 같은 쪽으로 느리게 밀리며 옅어진다. 마지막과 처음이 이어진다.
  * 모습의 값은 `notice-banner-motion` 이 스크롤 위치 하나에서 낸다.
@@ -151,10 +151,12 @@ const DOT_ON_IMAGE = {
 
 export function NoticeBannerRail(props: {
   notices: readonly Notice[]
+  /** 배너 줄이 놓일 폭(px). 태블릿은 두 줄이 나란히 서서 화면 폭보다 좁다. 없으면 화면 양끝까지다 */
+  widthPx?: number
   onOpen: (notice: Notice) => void
 }): React.JSX.Element {
   const { contentWidthPx } = useScreenLayout()
-  const [width, setWidth] = useState(contentWidthPx)
+  const [width, setWidth] = useState(props.widthPx ?? contentWidthPx)
   const count = props.notices.length
   const pages = loopPages(props.notices)
   const pageCount = loopPageCount(count)

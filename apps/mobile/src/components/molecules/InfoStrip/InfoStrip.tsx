@@ -2,7 +2,7 @@
  * 화면 머리글 바로 아래의 안내 띠 한 줄. 아이콘 · 두 줄 문구 · 닫기를 그리는 부품.
  *
  * 카드가 아니라 모서리도 그림자도 없다. 문장 둘은 각자 한 줄이다. 한 문단으로 흘리면 폭에 따라 접히는 자리가 달라져
- * 문장 가운데가 끊기기 때문. 본문을 누르면 안내를 열고 `X` 는 닫기만 한다.
+ * 문장 가운데가 끊기기 때문. 본문을 누르면 안내를 열고 `X` 는 닫기만 한다. 바탕은 태블릿에서도 화면 끝까지 닿는다.
  *
  * @example
  * <InfoStrip testID="today-settlement-banner" tone="settlement" icon={ClockIcon} title={title} detail={detail}
@@ -12,6 +12,7 @@
 import type { ComponentType } from 'react'
 import { Pressable, View } from 'react-native'
 
+import { fullWidthStripStyle, useScreenLayout } from '../../../lib/screen-layout'
 import { Text, XIcon } from '../../atoms'
 
 /** 닫기 아이콘 16 을 권장 타깃 44 로 넓히는 값. 나란히 선 것이 없어 네 면 다 준다. */
@@ -53,7 +54,11 @@ export function InfoStrip(props: InfoStripProps): React.JSX.Element {
   const tone = TONE[props.tone]
   const Icon = props.icon
   return (
-    <View testID={props.testID} className={`flex-row items-center gap-2.5 px-4 py-2.5 ${tone.box}`}>
+    <View
+      testID={props.testID}
+      className={`flex-row items-center gap-2.5 px-4 py-2.5 ${tone.box}`}
+      style={fullWidthStripStyle(useScreenLayout())}
+    >
       <Icon className={`h-3.5 w-3.5 shrink-0 ${tone.mark}`} strokeWidth={2} aria-hidden />
 
       <Pressable

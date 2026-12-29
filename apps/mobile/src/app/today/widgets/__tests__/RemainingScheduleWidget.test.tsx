@@ -16,6 +16,7 @@ import { act, fireEvent, within } from '@testing-library/react-native'
 import { renderAtom, flattenStyle, 기본테마 } from '../../../../components/__tests__/render-atom'
 import { useScheduleAlertOpenStore } from '@maple-routine/core/features/schedule-alert/open-request'
 import { RemainingScheduleWidget } from '../RemainingScheduleWidget'
+import { 태블릿_창, 폰_창으로 } from './tablet-window'
 import { 뷰모델, 보스, 스케줄목록, 스케줄행, 빈_뷰모델, 퀘스트, 퀘스트들 } from './widget-fixture'
 import type { ScheduleRowView } from '@maple-routine/core/features/today/view-model'
 
@@ -630,5 +631,65 @@ describe('그림이 없는 얼굴', () => {
 
     expect(view.getByTestId('schedule-face-fallback')).toBeTruthy()
     expect(view.queryByText('?')).toBeNull()
+  })
+})
+
+// 세로는 폰과 같은 행이고, 가로는 캐릭터마다 펼친 채 서는 세로 열이다.
+describe('태블릿', () => {
+  afterEach(() => 폰_창으로())
+
+  it('세로는 캐릭터마다 한 줄이고 눌러 펼친다', async () => {
+    await 태블릿_창('세로')
+    const view = await 위젯(스케줄목록(6))
+
+    expect(view.getAllByTestId('schedule-row')).toHaveLength(6)
+    expect(view.queryByTestId('schedule-column')).toBeNull()
+    await 펼치기(view)
+    expect(view.getAllByTestId('schedule-detail')).toHaveLength(1)
+  })
+
+  // 위젯 안쪽 폭 1040 − 28 에 열 여섯과 사이 8 다섯이 든다.
+  it('가로는 여섯 열이고, 누르지 않아도 퀘스트 아래에 보스가 선다', async () => {
+    await 태블릿_창('가로')
+    const view = await 위젯(스케줄목록(6))
+    await 탭(view, '주간')
+    const 열들 = view.getAllByTestId('schedule-column')
+
+    expect(열들.map((column) => flattenStyle(column.props.style).width)).toEqual([162, 162, 162, 162, 162, 162])
+    expect(view.queryByTestId('schedule-toggle')).toBeNull()
+    expect(view.queryByTestId('schedule-columns-scroll')).toBeNull()
+    expect(within(열들[0]).getAllByText(/^(퀘스트|보스)$/).map((node) => node.props.children)).toEqual(['퀘스트', '보스'])
+  })
+
+  it('일곱 명부터 열 폭을 그대로 두고 옆으로 넘긴다', async () => {
+    await 태블릿_창('가로')
+    const view = await 위젯(스케줄목록(7))
+
+    expect(within(view.getByTestId('schedule-columns-scroll')).getAllByTestId('schedule-column')).toHaveLength(7)
+    expect(flattenStyle(view.getAllByTestId('schedule-column')[6].props.style).width).toBe(162)
+  })
+
+  // 하나 · 둘이 여섯 명 폭의 열로 서면 위젯의 대부분이 빈다. 웹도 셋부터 열이다.
+  it('가로여도 둘까지는 줄이다', async () => {
+    await 태블릿_창('가로')
+    const view = await 위젯(스케줄목록(2))
+
+    expect(view.queryByTestId('schedule-column')).toBeNull()
+    expect(view.getAllByTestId('schedule-row')).toHaveLength(2)
+  })
+
+  it('열도 다 끝냈으면 `CLEAR`, 못 읽었으면 그 사실만 말한다', async () => {
+    await 태블릿_창('가로')
+    const view = await 위젯([
+      스케줄행({ ocid: 'a' }),
+      스케줄행({ ocid: 'b', checklist: { daily: [퀘스트('레헬른', 'daily_quest_lacheln', true)] } }),
+      스케줄행({ ocid: 'c', syncIssue: 'failed' }),
+    ])
+    const [남음, 끝냄, 실패] = view.getAllByTestId('schedule-column')
+
+    expect(within(남음).queryByTestId('schedule-clear')).toBeNull()
+    expect(within(끝냄).getByTestId('schedule-clear')).toBeTruthy()
+    expect(within(실패).getByTestId('schedule-issue')).toBeTruthy()
+    expect(within(실패).queryByTestId('schedule-detail')).toBeNull()
   })
 })

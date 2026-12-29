@@ -1,4 +1,5 @@
 import { fireEvent } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 import { flattenStyle, renderAtom, 기본테마 } from '../../../components/__tests__/render-atom'
 import { AppointmentTimeBand, type AppointmentTimeBandProps } from '../AppointmentTimeBand'
@@ -167,5 +168,40 @@ describe('AppointmentTimeBand: 한 주의 시간 정하기', () => {
 
     expect(queryByTestId('weekday-thumb')).toBeNull()
     expect(getByLabelText('일요일').props.accessibilityState).toMatchObject({ selected: false })
+  })
+})
+
+/** 창 크기. 그리기 전에 부른다 */
+function 창(width: number, height: number): void {
+  jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+}
+
+describe('AppointmentTimeBand: 태블릿', () => {
+  beforeEach(() => {
+    창(820, 1180)
+  })
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('요일 타일이면 시작 · 종료가 그 오른쪽 200 에 위아래로 선다', async () => {
+    const view = await renderAtom(
+      <AppointmentTimeBand {...props({ startDateKey: '2026-10-08', onChangeWeekday: jest.fn() })} />,
+    )
+
+    expect(flattenStyle(view.getByTestId('time-band').props.style).flexDirection).toBe('row')
+    const times = flattenStyle(view.getByTestId('time-band-times').props.style)
+    expect(times.width).toBe(200)
+    expect(times.flexDirection).toBeUndefined()
+    // 세로로 쌓은 타일이 `flex-1` 이면 높이가 0 으로 접힌다.
+    expect(flattenStyle(view.getByLabelText('시작 시각 고르기').props.style).flexBasis).not.toBe('0%')
+  })
+
+  it('날짜 타일이면 시작 · 종료가 그 오른쪽 300 에 나란히 선다', async () => {
+    const view = await renderAtom(<AppointmentTimeBand {...props({})} />)
+
+    const times = flattenStyle(view.getByTestId('time-band-times').props.style)
+    expect(times.width).toBe(300)
+    expect(times.flexDirection).toBe('row')
   })
 })

@@ -6,6 +6,8 @@
  *
  * 추가 · 수정에서는 바꿀 수 있는 값을 주황과 `⌄` 로 쓰고, 고르개가 열린 타일은 주황 바탕이다.
  * 읽기 모드는 검은 값에 `⌄` 가 없다. 그래야 두 화면이 갈린다.
+ *
+ * 태블릿은 시작 · 종료가 날짜 타일 오른쪽에 나란히, 요일 타일 오른쪽에는 위아래로 선다.
  */
 import { forwardRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
@@ -17,8 +19,10 @@ import { TimePopover } from '../../components/organisms/TimePopover/TimePopover'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { MINUTE_STEP, formatClock, weekdayOf } from '@maple-routine/core/features/party-appointments/draft'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { WEEKDAY_LABELS, monthKeyOf, shiftDateKey, shortDateLabel } from '@maple-routine/core/lib/calendar'
 import { AppointmentWeekdayTile } from './AppointmentWeekdayTile'
+import { timeColumnWidthPx } from './time-band-layout'
 
 /** 날짜 달력이 열어 두는 가장 먼 날. 약속은 길어야 몇 주 앞이다 */
 const MAX_DAYS_AHEAD = 365
@@ -95,6 +99,8 @@ interface TileProps extends ValueTone {
   disabled: boolean
   /** 아이콘 원의 색. 고르지 않은 값은 흐려도 아이콘은 그대로다 */
   iconMuted: boolean
+  /** 세로로 쌓는 타일. `flex-1` 이면 높이가 0 으로 접혀 남는 높이만 나눠 갖는다 */
+  stacked?: boolean
   onPress: () => void
   children: React.ReactNode
 }
@@ -109,7 +115,7 @@ const Tile = forwardRef<View, TileProps>(function Tile(props, ref) {
       aria-expanded={props.readOnly ? undefined : props.isOpen}
       disabled={props.readOnly || props.disabled}
       onPress={props.onPress}
-      className={`flex-1 flex-row items-center gap-2.5 rounded-xl px-3 py-2.5 ${props.isOpen ? 'bg-primary-tint' : 'bg-surface'}`}
+      className={`${props.stacked === true ? 'grow' : 'flex-1'} flex-row items-center gap-2.5 rounded-xl px-3 py-2.5 ${props.isOpen ? 'bg-primary-tint' : 'bg-surface'}`}
     >
       <IconBadge icon={props.icon} size={32} tone={props.iconMuted ? 'muted' : 'primary'} />
       <View className="shrink">
@@ -153,11 +159,17 @@ export function AppointmentTimeBand(props: AppointmentTimeBandProps): React.JSX.
   const dateTone: ValueTone = { invalid: false, muted, readOnly }
   const startTone: ValueTone = { ...dateTone, muted: muted || startUndecided }
   const endTone: ValueTone = { ...startTone, invalid: props.endInvalid && !startUndecided }
+  const isTablet = isTabletLayout(useScreenLayout())
+  const stacked = isTablet && byWeekday
 
   return (
-    <View pointerEvents={disabled ? 'none' : undefined} className={`gap-2 px-4 ${disabled ? 'opacity-40' : ''}`}>
+    <View
+      testID="time-band"
+      pointerEvents={disabled ? 'none' : undefined}
+      className={`${isTablet ? 'flex-row ' : ''}gap-2 px-4 ${disabled ? 'opacity-40' : ''}`}
+    >
       {/* 타일이 가로로 늘어나는 \`flex-1\` 이라 세로 줄에 바로 두면 높이가 0 으로 접힌다. */}
-      <View className="flex-row">
+      <View className={isTablet ? 'min-w-0 flex-1 flex-row' : 'flex-row'}>
         {props.onChangeWeekday !== undefined ? (
           <AppointmentWeekdayTile
             weekday={weekday}
@@ -187,9 +199,14 @@ export function AppointmentTimeBand(props: AppointmentTimeBandProps): React.JSX.
           </Tile>
         )}
       </View>
-      <View className="flex-row gap-2">
+      <View
+        testID="time-band-times"
+        className={stacked ? 'gap-2' : 'flex-row gap-2'}
+        style={isTablet ? { width: timeColumnWidthPx(byWeekday) } : undefined}
+      >
         <Tile
           ref={stRef}
+          stacked={stacked}
           {...startTone}
           iconMuted={muted}
           disabled={disabled}
@@ -205,6 +222,7 @@ export function AppointmentTimeBand(props: AppointmentTimeBandProps): React.JSX.
         </Tile>
         <Tile
           ref={etRef}
+          stacked={stacked}
           {...endTone}
           iconMuted={muted}
           // 종료 휠은 시작 시부터 서므로 시작을 먼저 골라야 한다.

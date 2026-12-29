@@ -1,5 +1,6 @@
 /**
  * 주간 보스 수입 계산기의 브라우저 판. 합계 카드 · 캐릭터 레일 · 고른 캐릭터의 보스 카드, 바닥에 고른 캐릭터의 주간 수입과 `결과 저장` 이다.
+ * 태블릿은 바닥 고정 영역 없이 `결과 저장` 이 제목 줄에 서고, 가로는 합계 카드와 캐릭터 목록이 왼쪽 열에 선다.
  *
  * 앱은 캐릭터 · 고른 보스 · 등급 요율을 core `useCalculatorBoard` 와 계산기 스토어가 든다. 브라우저 판은 그 값을 장면 값으로 받고, 금액은
  * 앱과 같은 core `totalPayoutMeso` · `bossPayoutMeso` 로 장면의 시각에 센다. 보스 선택 시트 · 메뉴 · 저장 물음 · 파티 인원 창은 장면이
@@ -28,18 +29,22 @@ import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { auctionFeePercentOf, type MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
 import { boxShadowOf, type ShadowLayer } from '@maple-routine/core/lib/shadow'
 
+import { CALCULATOR_SIDE_WIDTH_PX } from '../../../src/app/utility/tablet-columns'
 import type { PopoverAnchorRect } from '../../../src/hooks/useAnchoredPopover'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
 import { useSceneNow } from '../../clock'
 import type { DemoCharacter } from '../../demo'
-import { DESIGN_BOTTOM_SAFE_AREA_PX } from '../../device'
+import { DESIGN_BOTTOM_SAFE_AREA_PX, useDesignLayout } from '../../device'
 import { Pressable, View } from '../../native'
 import { Badge } from '../../parts/atoms/Badge'
+import { Button } from '../../parts/atoms/Button'
 import { Card } from '../../parts/atoms/Card'
 import { EllipsisIcon, FileTextIcon, HistoryIcon } from '../../parts/atoms/Icon'
 import { Text } from '../../parts/atoms/Text'
 import { BackButton } from '../../parts/molecules/BackButton'
 import { CharacterAvatar } from '../../parts/molecules/CharacterAvatar'
+import { ColumnGrid } from '../../parts/molecules/ColumnGrid'
 import { LoadingState } from '../../parts/molecules/LoadingState'
 import { AnchoredPopover } from '../../parts/molecules/Popover'
 import { CharacterRail } from '../../parts/organisms/CharacterRail'
@@ -51,7 +56,9 @@ import { ScreenScroll } from '../../parts/templates/ScreenScroll'
 import { useThemeAppearance } from '../../theme'
 import { BossRow } from './boss-profit-calculator/BossRow'
 import { CalculatorBossPickerSheet } from './boss-profit-calculator/CalculatorBossPickerSheet'
+import { CalculatorCharacterList } from './boss-profit-calculator/CalculatorCharacterList'
 import { TotalCard } from './boss-profit-calculator/TotalCard'
+import { TabletColumn } from './TabletColumn'
 
 /** 장면이 여는 창 하나 */
 export type CalculatorOverlay = 'picker' | 'menu' | 'save' | { readonly partyBossKey: string }
@@ -72,6 +79,8 @@ export interface CalculatorScene {
   readonly overlay?: CalculatorOverlay
 }
 
+/** 카드의 좌우 여백(`mx-4`) */
+const CARD_MARGIN_PX = 16
 /** 바닥 고정 영역이 내용 위로 드리우는 그림자. 구분선 대신 이것이 둘을 가른다 */
 const BAR_SHADOW: ShadowLayer = { opacity: 0.23, radius: 12, y: -10 }
 
@@ -116,6 +125,9 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
   const { scene } = props
   const faq = useFaqSheet('utility-boss-profit-calculator')
   const { definition } = useThemeAppearance()
+  const layout = useDesignLayout()
+  const tablet = isTabletLayout(layout)
+  const wide = layout.kind === 'wide'
   const now = new Date(useSceneNow())
   const feePercent = auctionFeePercentOf(scene.mvpGrade)
   const bar = useRef<HTMLDivElement | null>(null)
@@ -138,6 +150,25 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
   const countedBosses = selectedBosses.filter((boss) => !isSeasonBoss(boss.bossKey)).length
   const partyBossKey = typeof scene.overlay === 'object' ? scene.overlay.partyBossKey : null
   const selectedName = selected === null ? '' : selected.name
+  /** 고른 캐릭터의 주간 수입 줄. 폰은 바닥 고정 영역, 태블릿은 보스 카드의 첫 줄이다 */
+  const characterTotal = (className: string): React.JSX.Element => (
+    <View className={`flex-row items-center gap-2 ${className}`}>
+      <CharacterAvatar overFrame imageUrl={selected?.imageUrl ?? null} name={selectedName} size={28} className="bg-surface-2" mirrored />
+      <Text className="text-sm font-semibold text-text">{selectedName} 주간 수입</Text>
+      <Text
+        testID="calculator-character-total"
+        className={`ml-auto text-lg font-bold ${selectedTotal === 0 ? 'text-text-disabled' : 'text-text'}`}
+        style={TABULAR_NUMS}
+      >
+        {formatMesoUnits(selectedTotal)}
+      </Text>
+    </View>
+  )
+  const recordsButton = (
+    <Pressable role="button" aria-label="계산 기록" onPress={noop} className="h-10 w-10 items-center justify-center">
+      <HistoryIcon className="h-[19px] w-[19px] text-text" strokeWidth={2} aria-hidden />
+    </Pressable>
+  )
 
   return (
     <div ref={root} className="rn-view flex-1">
@@ -148,9 +179,18 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
             <PageHeaderTitleRow
               className="gap-2"
               trailing={
-                <Pressable role="button" aria-label="계산 기록" onPress={noop} className="h-10 w-10 items-center justify-center">
-                  <HistoryIcon className="h-[19px] w-[19px] text-text" strokeWidth={2} aria-hidden />
-                </Pressable>
+                tablet ? (
+                  <View className="flex-row items-center gap-1">
+                    {recordsButton}
+                    {scene.loaded && selected !== null && (
+                      <Button variant="primary" size="sm" onPress={noop}>
+                        결과 저장
+                      </Button>
+                    )}
+                  </View>
+                ) : (
+                  recordsButton
+                )
               }
             >
               <BackButton onPress={noop} />
@@ -162,7 +202,7 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
           </PageHeader>
         }
       >
-        <View testID="screen-UtilityBossProfitCalculator" style={{ paddingBottom: barHeight }}>
+        <View testID="screen-UtilityBossProfitCalculator" style={{ paddingBottom: tablet ? 16 : barHeight }}>
           {!scene.loaded ? (
             <View className="px-4 pb-4">
               <LoadingState size="page" message="불러오고 있어요" />
@@ -172,75 +212,78 @@ export function BossProfitCalculatorScreen(props: { readonly scene: CalculatorSc
               <Text className="text-sm text-text-muted">캐릭터를 먼저 선택해주세요. 설정의 ‘캐릭터 관리’에서 추가할 수 있어요.</Text>
             </View>
           ) : (
-            <>
-              <TotalCard characters={characterTotals} bossCount={bossCount} selectedOcid={selected.ocid} />
-              <View className="pb-4 pt-3.5">
-                <CharacterRail
-                  entries={scene.characters.map((character) => ({
-                    ocid: character.ocid,
-                    characterName: character.name,
-                    level: character.level,
-                    imageUrl: character.imageUrl,
-                    rings: [],
-                  }))}
-                  selectedOcid={selected.ocid}
-                  onSelect={noop}
-                />
-              </View>
-
-              <Card testID="calculator-boss-card" className="mx-4 pb-1.5">
-                <View className="flex-row items-center gap-2 pb-2.5 pl-4 pr-3 pt-3.5">
-                  <View className="flex-1 flex-row">
-                    {selectedBosses.length === 0 ? (
-                      <Text className="text-xs text-text-muted">이 캐릭터가 잡을 보스를 선택하세요</Text>
-                    ) : (
-                      <Badge testID="calculator-boss-count" variant="primary" style={TABULAR_NUMS}>
-                        {`${countedBosses} / ${WEEKLY_BOSS_CLEAR_LIMIT}`}
-                      </Badge>
-                    )}
+            <TabletColumn testID="calculator-columns" className={wide ? 'flex-row items-start' : undefined}>
+              <TabletColumn testID="calculator-side" width={wide ? CALCULATOR_SIDE_WIDTH_PX + CARD_MARGIN_PX * 2 : undefined}>
+                <TotalCard characters={characterTotals} bossCount={bossCount} selectedOcid={selected.ocid} />
+                {wide ? (
+                  <View className="px-4 pt-4">
+                    <CalculatorCharacterList characters={scene.characters} totals={characterTotals} selectedOcid={selected.ocid} />
                   </View>
-                  <Pressable role="button" aria-label="보스 선택" onPress={noop} className="h-7 justify-center rounded-full bg-primary-tint px-[11px]">
-                    <Text className="text-xs font-semibold text-primary-ink">보스 선택</Text>
-                  </Pressable>
-                  <Pressable role="button" aria-label="더 보기" onPress={noop} className="h-7 w-7 items-center justify-center rounded-full bg-bg">
-                    <EllipsisIcon className="h-3.5 w-3.5 text-text-muted" strokeWidth={2.5} aria-hidden />
-                  </Pressable>
-                </View>
-                {selectedBosses.map((boss) => (
-                  <BossRow
-                    key={boss.bossKey}
-                    boss={boss}
-                    payoutMeso={bossPayoutMeso(boss, now, feePercent)}
-                    onChangeDifficulty={noop}
-                    onChangePartySize={noop}
-                    onOpenParty={noop}
-                  />
-                ))}
-              </Card>
-            </>
+                ) : (
+                  <View className="pb-4 pt-3.5">
+                    <CharacterRail
+                      entries={scene.characters.map((character) => ({
+                        ocid: character.ocid,
+                        characterName: character.name,
+                        level: character.level,
+                        imageUrl: character.imageUrl,
+                        rings: [],
+                      }))}
+                      selectedOcid={selected.ocid}
+                      onSelect={noop}
+                    />
+                  </View>
+                )}
+              </TabletColumn>
+
+              <TabletColumn testID="calculator-main" className={wide ? '-ml-4 min-w-0 flex-1' : undefined}>
+                <Card testID="calculator-boss-card" className="mx-4 pb-1.5">
+                  {tablet && characterTotal('px-4 pt-3.5')}
+                  <View className="flex-row items-center gap-2 pb-2.5 pl-4 pr-3 pt-3.5">
+                    <View className="flex-1 flex-row">
+                      {selectedBosses.length === 0 ? (
+                        <Text className="text-xs text-text-muted">이 캐릭터가 잡을 보스를 선택하세요</Text>
+                      ) : (
+                        <Badge testID="calculator-boss-count" variant="primary" style={TABULAR_NUMS}>
+                          {`${countedBosses} / ${WEEKLY_BOSS_CLEAR_LIMIT}`}
+                        </Badge>
+                      )}
+                    </View>
+                    <Pressable role="button" aria-label="보스 선택" onPress={noop} className="h-7 justify-center rounded-full bg-primary-tint px-[11px]">
+                      <Text className="text-xs font-semibold text-primary-ink">보스 선택</Text>
+                    </Pressable>
+                    <Pressable role="button" aria-label="더 보기" onPress={noop} className="h-7 w-7 items-center justify-center rounded-full bg-bg">
+                      <EllipsisIcon className="h-3.5 w-3.5 text-text-muted" strokeWidth={2.5} aria-hidden />
+                    </Pressable>
+                  </View>
+                  <ColumnGrid testID="calculator-boss-grid" columns={tablet ? 2 : 1} gapPx={0}>
+                    {selectedBosses.map((boss) => (
+                      <BossRow
+                        key={boss.bossKey}
+                        boss={boss}
+                        payoutMeso={bossPayoutMeso(boss, now, feePercent)}
+                        onChangeDifficulty={noop}
+                        onChangePartySize={noop}
+                        onOpenParty={noop}
+                      />
+                    ))}
+                  </ColumnGrid>
+                </Card>
+              </TabletColumn>
+            </TabletColumn>
           )}
         </View>
       </ScreenScroll>
 
       {/* 스크롤 셸의 형제이자 절대 배치라 굴러가지 않는다. 잰 높이만큼 내용 아래를 비운다 */}
-      {scene.loaded && selected !== null && (
+      {!tablet && scene.loaded && selected !== null && (
         <div
           ref={bar}
           data-testid="calculator-save-bar"
           className="rn-view absolute inset-x-0 bottom-0 gap-2.5 bg-bg px-4 pt-3"
           style={{ paddingBottom: DESIGN_BOTTOM_SAFE_AREA_PX + 12, boxShadow: boxShadowOf(definition.shadowColor, BAR_SHADOW) }}
         >
-          <View className="flex-row items-center gap-2 px-1 py-2">
-            <CharacterAvatar overFrame imageUrl={selected.imageUrl} name={selectedName} size={28} className="bg-surface-2" mirrored />
-            <Text className="text-sm font-semibold text-text">{selectedName} 주간 수입</Text>
-            <Text
-              testID="calculator-character-total"
-              className={`ml-auto text-lg font-bold ${selectedTotal === 0 ? 'text-text-disabled' : 'text-text'}`}
-              style={TABULAR_NUMS}
-            >
-              {formatMesoUnits(selectedTotal)}
-            </Text>
-          </View>
+          {characterTotal('px-1 py-2')}
           <Pressable role="button" aria-label="결과 저장" onPress={noop} className="h-[52px] items-center justify-center rounded-full bg-primary">
             <Text className="text-base font-bold text-on-primary">결과 저장</Text>
           </Pressable>

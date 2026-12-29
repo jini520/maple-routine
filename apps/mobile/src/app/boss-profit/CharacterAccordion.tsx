@@ -11,7 +11,7 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
-import { AnimatedNumber, ChevronDownIcon, ChevronUpIcon, Text } from '../../components/atoms'
+import { AnimatedNumber, ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, Text } from '../../components/atoms'
 import { AuroraText } from '../../components/molecules/AuroraText/AuroraText'
 import { ValuableDropMark } from '../../components/organisms/ValuableDropMark/ValuableDropMark'
 import { HologramSheen } from '../../components/organisms/HologramSheen/HologramSheen'
@@ -19,7 +19,9 @@ import { useHoloMotion } from '../../components/organisms/HologramSheen/holo-mot
 import { AURORA_TEXT } from '@maple-routine/tokens/aurora'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { useThemeMode } from '../../theme/context'
-import { MonthlyAccordionBody, WeeklyAccordionBody } from './AccordionBody'
+import { selectionFeedback } from '@maple-routine/core/native/haptics'
+import { useScreenLayout } from '../../lib/screen-layout'
+import { AccordionBody } from './AccordionBody'
 import { ItemRevenueTrigger } from './ItemRevenueTrigger'
 import { useBossProfitContext } from './boss-profit-context'
 import { CharacterPortrait } from '../../components/organisms/CharacterPortrait/CharacterPortrait'
@@ -68,23 +70,27 @@ function MoneyBox({
 }
 
 /**
- * 카드 머리를 감싸는 상자. 펼칠 수 있으면 버튼이고 아니면 보통 상자다.
+ * 카드 머리를 감싸는 상자. 펼치거나 고를 수 있으면 버튼이고 아니면 보통 상자다.
  *
- * 펼칠 수 없는 카드에서 버튼 역할까지 빼는 것은 스크린리더 때문이다. `onPress` 만 떼면 그
+ * 누를 수 없는 카드에서 버튼 역할까지 빼는 것은 스크린리더 때문이다. `onPress` 만 떼면 그
  * 자리가 여전히 `펼치기` 로 읽혀 누를 것이 있다고 말한다.
  */
 function CardHeader(props: {
-  expandable: boolean
-  isExpanded: boolean
+  pressable: boolean
+  /** 펼치는 카드의 상태. 고르는 카드는 없다 */
+  isExpanded?: boolean
+  /** 고르는 카드의 상태. 펼치는 카드는 없다 */
+  isSelected?: boolean
   onPress: () => void
   className: string
   children: React.ReactNode
 }): React.JSX.Element {
-  if (!props.expandable) return <View className={props.className}>{props.children}</View>
+  if (!props.pressable) return <View className={props.className}>{props.children}</View>
   return (
     <Pressable
       role="button"
       aria-expanded={props.isExpanded}
+      aria-selected={props.isSelected}
       onPress={props.onPress}
       className={props.className}
     >
@@ -104,8 +110,11 @@ export function CharacterAccordion(props: {
    * 안 주면 그 버튼이 안 선다. 화면이 주는지는 `BossProfitScreen` 테스트가 지킨다.
    */
   onOpenCharacterManage?: () => void
+  /** 태블릿의 왼쪽 목록에 설 때. 누르면 펼치지 않고 고른다. 고른 캐릭터의 본문은 `CharacterDetailCard` 가 그린다 */
+  pick?: { selected: boolean; onSelect: () => void }
 }): React.JSX.Element {
   const { tab, loadedTab, loadedPeriodKey, dropsByRowKey } = useBossProfitContext()
+  const layout = useScreenLayout()
   const [isOpenedByUser, setIsOpenedByUser] = useState(false)
   // 배지 글자는 원인만 말해서, 누르면 처방을 적은 설명 팝오버를 연다. 누른 배지를 재서 꼬리를 댄다.
   const {
@@ -123,7 +132,7 @@ export function CharacterAccordion(props: {
     close: closeItemPopover,
   } = useAnchoredPopover()
 
-  const { group } = props
+  const { group, pick } = props
   // 금액 · 금액을 말할 수 없는 카드 · 금액 위 배지 · 고가 드롭 강조 · 내역 상자의 값은 웹 보스 수입 카드와 같은 core 함수가 센다.
   // 고가 드롭 강조는 머리가 실패를 말하는 카드에서 꺼진다(사용자 지정). 배지와 아이템 그림이 같은 칸에 서기 때문이다.
   const facts = characterCardFacts(group, dropsByRowKey, { tab, issue: props.issue })
@@ -137,7 +146,7 @@ export function CharacterAccordion(props: {
    * 펼침 state 를 지우지 않고 곱하는 것은 되돌아올 자리를 남기기 위해서다. 드롭 값이 지워져
    * 금액이 0 으로 떨어지면 본문이 닫히고, 값이 다시 생기면 열어 둔 그대로 돌아온다.
    */
-  const isExpanded = isOpenedByUser && !cannotStateAmount
+  const isExpanded = pick === undefined && isOpenedByUser && !cannotStateAmount
   const holoMotion = useHoloMotion(hasValuable)
   const themeMode = useThemeMode()
 
@@ -147,6 +156,54 @@ export function CharacterAccordion(props: {
       {' 메소'}
     </>
   )
+
+  // 셋(이름 · 표시 · 금액)은 폰과 태블릿이 같고 놓는 자리만 다르다.
+  const name = (
+    <Text numberOfLines={1} className="flex-1 text-sm font-semibold text-text">
+      {group.characterName}
+    </Text>
+  )
+  const mark = (
+    <>
+      {badgeIssue !== undefined && (
+        <CharacterIssueBadge ref={issueAnchorRef} issue={badgeIssue} onToggle={toggleIssue} />
+      )}
+      {hasValuable && <ValuableDropMark drops={valuableDrops} label="고가 드롭" />}
+    </>
+  )
+  const amount = (
+    <MoneyBox
+      wrap={hasItemRevenue}
+      label={`${group.characterName} 아이템 수입 확인`}
+      isOpen={isItemPopoverOpen}
+      onPress={toggleItemPopover}
+      triggerRef={itemChipRef}
+      // 화살표는 금액 바로 왼쪽이라 그라디언트가 시작하는 색이어야 금액과 한 덩어리로 보인다.
+      markColor={hasValuable ? AURORA_TEXT[themeMode][0] : undefined}
+    >
+      {/* 금액 칸에 `조회 불가` 알약이 서면 설명 팝오버가 꼬리를 대는 상자다. 아이템이 섞이면
+          금액 색이 달라진다. 새 색을 만들지 않고 보스 행과 같은 `primary-ink` 를 쓴다. */}
+      <View ref={cannotStateAmount ? issueAnchorRef : undefined} className="flex-row items-center">
+        {cannotStateAmount ? (
+          <CharacterIssueAmount onToggle={toggleIssue} />
+        ) : hasValuable ? (
+          <AuroraText testID="character-amount-aurora" className="text-sm font-bold" style={TABULAR_NUMS}>
+            {amountText}
+          </AuroraText>
+        ) : (
+          <Text
+            className={`text-sm font-bold ${hasItemRevenue ? 'text-primary-ink' : 'text-text'}`}
+            style={TABULAR_NUMS}
+          >
+            {amountText}
+          </Text>
+        )}
+      </View>
+    </MoneyBox>
+  )
+  const Chevron = pick !== undefined ? ChevronRightIcon : isExpanded ? ChevronUpIcon : ChevronDownIcon
+  // 폭 252 인 목록에는 이름과 금액이 한 줄에 못 선다. 금액이 이름 아래로 내려가고 화살표가 빠진다.
+  const stacked = pick !== undefined && layout.kind === 'mid'
 
   return (
     // 형제 순서가 곧 그리는 순서이고 `zIndex` 도 부모 안에서만 겨루므로 그 격리가 기본값이다.
@@ -184,18 +241,27 @@ export function CharacterAccordion(props: {
 
       {/* 머리와 본문을 한 셸이 감싸 펼쳐도 한 카드로 읽힌다. 빛은 셸의 첫 자식이라 바탕과 내용 사이에 깔리고,
           펼치면 본문 바탕까지 덮는다. */}
-      <View testID="character-card-shell" className="rounded-[14px] bg-surface">
+      <View
+        testID="character-card-shell"
+        className={`rounded-[14px] ${pick?.selected === true ? 'bg-primary-tint' : 'bg-surface'}`}
+      >
         {hasValuable && <HologramSheen variant="card" motion={holoMotion} testID="character-card-sheen" />}
         <CardHeader
-          expandable={!cannotStateAmount}
-          isExpanded={isExpanded}
+          pressable={!cannotStateAmount}
+          isExpanded={pick === undefined ? isExpanded : undefined}
+          isSelected={pick?.selected}
           // 접기는 **상태만 바꾼다.** 여기에 스크롤 조작을 다시 넣지 말 것.
           onPress={() => {
             // 카드를 여닫으면 설명 팝오버를 닫는다. 펼침이 레이아웃을 바꿔 열기 직전에 잰 위치가 낡은 값이 된다.
             closeIssue()
-            setIsOpenedByUser((expanded) => !expanded)
+            if (pick === undefined) {
+              setIsOpenedByUser((expanded) => !expanded)
+              return
+            }
+            if (!pick.selected) selectionFeedback()
+            pick.onSelect()
           }}
-          className="w-full flex-row items-center gap-3 px-4 py-3"
+          className={stacked ? 'w-full flex-row items-center gap-2.5 px-3 py-2.5' : 'w-full flex-row items-center gap-3 px-4 py-3'}
         >
           <CharacterPortrait
             variant="compact"
@@ -209,77 +275,71 @@ export function CharacterAccordion(props: {
               label: facts.clears.label,
             }}
           />
-          <Text numberOfLines={1} className="flex-1 text-sm font-semibold text-text">
-            {group.characterName}
-          </Text>
-          {/* 숫자 표기(n/12)는 두지 않는다. 헤더 가로폭을 캐릭터명과 다투는 문제가 안 풀렸다.
-              진행률은 아바타 링이 표현한다. */}
-
-          {/* 오른쪽 열은 위가 실패 배지나 고가 드롭 표시, 아래가 금액이다. 윗칸이 빈 카드도 금액이 같은
-              줄에 서서 카드끼리 금액이 맞는다. */}
-          <View className="shrink-0 items-end gap-0.5">
-            <View testID="character-header-mark-slot" className="h-[22px] justify-center">
-              {badgeIssue !== undefined && (
-                <CharacterIssueBadge ref={issueAnchorRef} issue={badgeIssue} onToggle={toggleIssue} />
-              )}
-              {hasValuable && <ValuableDropMark drops={valuableDrops} label="고가 드롭" />}
+          {stacked ? (
+            <View className="min-w-0 flex-1 gap-0.5">
+              <View testID="character-header-mark-slot" className="h-[22px] flex-row items-center gap-1.5">
+                {name}
+                {mark}
+              </View>
+              <View className="h-[22px] flex-row items-center">{amount}</View>
             </View>
-            <View className="h-[22px] justify-center">
-              <MoneyBox
-                wrap={hasItemRevenue}
-                label={`${group.characterName} 아이템 수입 확인`}
-                isOpen={isItemPopoverOpen}
-                onPress={toggleItemPopover}
-                triggerRef={itemChipRef}
-                // 화살표는 금액 바로 왼쪽이라 그라디언트가 시작하는 색이어야 금액과 한 덩어리로 보인다.
-                markColor={hasValuable ? AURORA_TEXT[themeMode][0] : undefined}
-              >
-                {/* 금액 칸에 `조회 불가` 알약이 서면 설명 팝오버가 꼬리를 대는 상자다. 아이템이 섞이면
-                    금액 색이 달라진다. 새 색을 만들지 않고 보스 행과 같은 `primary-ink` 를 쓴다. */}
-                <View ref={cannotStateAmount ? issueAnchorRef : undefined} className="flex-row items-center">
-                  {cannotStateAmount ? (
-                    <CharacterIssueAmount onToggle={toggleIssue} />
-                  ) : hasValuable ? (
-                    <AuroraText testID="character-amount-aurora" className="text-sm font-bold" style={TABULAR_NUMS}>
-                      {amountText}
-                    </AuroraText>
-                  ) : (
-                    <Text
-                      className={`text-sm font-bold ${hasItemRevenue ? 'text-primary-ink' : 'text-text'}`}
-                      style={TABULAR_NUMS}
-                    >
-                      {amountText}
-                    </Text>
-                  )}
+          ) : (
+            <>
+              {name}
+              {/* 숫자 표기(n/12)는 두지 않는다. 헤더 가로폭을 캐릭터명과 다투는 문제가 안 풀렸다.
+                  진행률은 아바타 링이 표현한다. */}
+
+              {/* 오른쪽 열은 위가 실패 배지나 고가 드롭 표시, 아래가 금액이다. 윗칸이 빈 카드도 금액이 같은
+                  줄에 서서 카드끼리 금액이 맞는다. */}
+              <View className="shrink-0 items-end gap-0.5">
+                <View testID="character-header-mark-slot" className="h-[22px] justify-center">
+                  {mark}
                 </View>
-              </MoneyBox>
-            </View>
-          </View>
+                <View className="h-[22px] justify-center">{amount}</View>
+              </View>
 
-          {/* 펼칠 수 없는 카드에는 안 세운다. 눌러도 아무 일이 없는 셰브런은 거짓 어포던스다. */}
-          {!cannotStateAmount && (
-            // lucide 그림은 `testID` 를 넘기지 않아 감싼 상자가 받는다.
-            <View testID="accordion-chevron">
-              {isExpanded ? (
-                <ChevronUpIcon className="h-4 w-4 text-text-muted" strokeWidth={2} aria-hidden />
-              ) : (
-                <ChevronDownIcon className="h-4 w-4 text-text-muted" strokeWidth={2} aria-hidden />
+              {/* 누를 수 없는 카드에는 안 세운다. 눌러도 아무 일이 없는 셰브런은 거짓 어포던스다. */}
+              {!cannotStateAmount && (
+                // lucide 그림은 `testID` 를 넘기지 않아 감싼 상자가 받는다.
+                <View testID="accordion-chevron">
+                  <Chevron className="h-4 w-4 text-text-muted" strokeWidth={2} aria-hidden />
+                </View>
               )}
-            </View>
+            </>
           )}
         </CardHeader>
 
-        {isExpanded &&
-          (tab === 'weekly' ? (
-            <WeeklyAccordionBody rows={group.bossRows} />
-          ) : (
-            <MonthlyAccordionBody
-              bossRows={group.bossRows}
-              weeklySubtotals={group.weeklySubtotals}
-              unavailable={props.issue === 'unavailable'}
-            />
-          ))}
+        {isExpanded && <AccordionBody group={group} issue={props.issue} />}
       </View>
+    </View>
+  )
+}
+
+/**
+ * 태블릿 오른쪽 칸의 카드. 왼쪽 목록에서 고른 캐릭터의 초상화와 이름 아래에 본문을 늘 펼쳐 둔 것.
+ *
+ * 금액과 표시는 왼쪽 카드에 이미 있어 다시 적지 않는다.
+ */
+export function CharacterDetailCard(props: { group: CharacterGroup; issue?: CharacterIssue }): React.JSX.Element {
+  const { tab, dropsByRowKey } = useBossProfitContext()
+  const { group } = props
+  const { clears } = characterCardFacts(group, dropsByRowKey, { tab, issue: props.issue })
+  return (
+    <View testID="character-detail-card" className="rounded-[14px] bg-surface">
+      <View className="w-full flex-row items-center gap-3 px-4 py-3">
+        <CharacterPortrait
+          variant="compact"
+          mirrored
+          characterName={group.characterName}
+          imageUrl={group.imageUrl}
+          unavailable={props.issue === 'unavailable'}
+          clears={{ cleared: clears.cleared, total: clears.total, label: clears.label }}
+        />
+        <Text numberOfLines={1} className="flex-1 text-sm font-semibold text-text">
+          {group.characterName}
+        </Text>
+      </View>
+      <AccordionBody group={group} issue={props.issue} />
     </View>
   )
 }

@@ -65,3 +65,32 @@ export function characterCellMinWidth(bossCount: number, nameCellWidth: number, 
 export function characterSlotBasis(bossCount: number, nameCellWidth: number, size: CellSize = 'regular'): number {
   return characterCellMinWidth(bossCount, nameCellWidth, size) + PAIR_GAP
 }
+
+/** 칸 묶음을 담는 카드의 좌우 안쪽 여백. 회차 카드와 today 위젯이 같다 */
+const CARD_PADDING = 12
+/** 태블릿에서 한 열의 가장 좁은 폭 */
+const COLUMN_MIN_WIDTH = 240
+
+export interface CharacterColumns {
+  /** 한 줄의 열 수 */
+  count: number
+  /** 한 열의 칸 자리가 쓰는 폭. 칸 폭에 간격을 더한 값이다 */
+  slotWidth: number
+}
+
+/** 태블릿의 칸 열. 한 열이 240 이상으로 남는 가장 많은 수를 놓는다 */
+export function characterColumns(bodyWidthPx: number): CharacterColumns {
+  const box = bodyWidthPx - CARD_PADDING * 2 + PAIR_GAP
+  const count = Math.max(1, Math.floor(box / (COLUMN_MIN_WIDTH + PAIR_GAP)))
+  return { count, slotWidth: box / count }
+}
+
+/** 칸이 차지하는 열 수. 고리가 한 줄에 드는 가장 적은 열이고, 한 줄을 다 써도 넘치면 한 줄이다 */
+export function characterColumnSpan(bossCount: number, nameCellWidth: number, columns: CharacterColumns): number {
+  return Math.min(columns.count, Math.ceil(characterSlotBasis(bossCount, nameCellWidth) / columns.slotWidth))
+}
+
+/** 칸 자리의 폭. 반올림하면 한 줄의 합이 100% 를 넘어 마지막 칸이 다음 줄로 내려가므로 버린다 */
+export function characterColumnWidth(bossCount: number, nameCellWidth: number, columns: CharacterColumns): `${number}%` {
+  return `${Math.floor((10000 * characterColumnSpan(bossCount, nameCellWidth, columns)) / columns.count) / 100}%`
+}

@@ -1,15 +1,20 @@
 // MASPI 목록 화면. 값은 서버가 계산해 준 것이고, 화면은 장비 · 소비를 바꿔 기준가 차례로 적는다.
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
-import { renderOverlay } from '../../../components/__tests__/render-atom'
-import { useMarketItems, useMaspi } from '@maple-routine/core/features/market/query'
+import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
+import { useMarketItem, useMarketItems, useMaspi } from '@maple-routine/core/features/market/query'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
-import type { MarketEntry, MarketItemsResponse } from '@maple-routine/core/server/market'
+import type { MarketEntry, MarketItemResponse, MarketItemsResponse } from '@maple-routine/core/server/market'
 import { MARKET_EMPTY_TITLE } from '@maple-routine/core/features/market/format'
 import { MaspiScreen } from '../MaspiScreen'
 
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
-jest.mock('@maple-routine/core/features/market/query', () => ({ useMaspi: jest.fn(), useMarketItems: jest.fn() }))
+jest.mock('@maple-routine/core/features/market/query', () => ({
+  useMaspi: jest.fn(),
+  useMarketItems: jest.fn(),
+  useMarketItem: jest.fn(),
+}))
 
 const navigate = jest.fn()
 
@@ -98,5 +103,122 @@ describe('MaspiScreen', () => {
     await press(view.getByLabelText('소비'))
     await press(view.getByTestId('market-row-life_whetstone'))
     expect(navigate).toHaveBeenLastCalledWith('UtilityMaspiItem', { itemKey: 'life_whetstone' })
+  })
+})
+
+describe('MaspiScreen 태블릿', () => {
+  function 상세(itemKey: string, price: number): MarketItemResponse {
+    return {
+      date: '2026-11-15',
+      itemKey,
+      price,
+      changePct: 0.3,
+      low: price - 100_000_000,
+      high: price + 100_000_000,
+      grade: 'normal',
+      series: [
+        { date: '2026-11-14', price, low: null, high: null },
+        { date: '2026-11-15', price, low: null, high: null },
+      ],
+    }
+  }
+
+  beforeEach(() => {
+    jest.mocked(useMarketItem).mockImplementation((itemKey) =>
+      itemKey === null ? undefined : 상세(itemKey, itemKey === 'brand_new_item' ? 100_000_000 : 3_300_000_000),
+    )
+    창(820, 1180)
+  })
+
+  const 폰 = Dimensions.get('window')
+
+  // `Dimensions.set` 은 다음 테스트까지 남아 폰 크기로 되돌린다.
+  afterEach(async () => {
+    jest.restoreAllMocks()
+    await act(async () => {
+      Dimensions.set({ window: 폰 })
+    })
+  })
+
+  function 창(width: number, height: number): void {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+  }
+
+  /** 그려진 채로 창을 바꾼다. 훅은 알림을 받은 뒤 `Dimensions.get` 도 다시 읽는다 */
+  async function 창_바꾸기(width: number, height: number): Promise<void> {
+    창(width, height)
+    await act(async () => {
+      Dimensions.set({ window: { ...폰, width, height } })
+    })
+  }
+
+  it('목록 옆에 상세가 서고, 처음에는 목록의 첫 줄이다', async () => {
+    const view = await renderOverlay(<MaspiScreen />)
+    const detail = within(view.getByTestId('maspi-detail'))
+
+    expect(detail.getByText('리스트레인트 링 4레벨')).toBeTruthy()
+    expect(detail.getByTestId('maspi-item-price')).toHaveTextContent('33억')
+    expect(view.getByTestId('market-row-restraint_ring_lv4').props.accessibilityState?.selected).toBe(true)
+    expect(view.getByTestId('market-row-brand_new_item').props.accessibilityState?.selected).toBe(false)
+  })
+
+  it('줄을 누르면 화면을 밀지 않고 상세가 그 아이템으로 바뀐다. 고른 기간은 남는다', async () => {
+    const view = await renderOverlay(<MaspiScreen />)
+
+    await press(view.getByLabelText('1년'))
+    await press(view.getByTestId('market-row-brand_new_item'))
+
+    expect(navigate).not.toHaveBeenCalled()
+    expect(within(view.getByTestId('maspi-detail')).getByTestId('maspi-item-price')).toHaveTextContent('1억')
+    expect(view.getByLabelText('1년').props.accessibilityState?.selected).toBe(true)
+    expect(view.getByTestId('market-row-brand_new_item').props.accessibilityState?.selected).toBe(true)
+  })
+
+  it('소비로 바꾸면 소비 목록의 첫 줄이고, 소비가 비었으면 상세를 비운다', async () => {
+    const view = await renderOverlay(<MaspiScreen />)
+
+    await press(view.getByLabelText('소비'))
+    expect(jest.mocked(useMarketItem)).toHaveBeenLastCalledWith('life_whetstone')
+
+    jest.mocked(useMarketItems).mockReturnValue(목록([]))
+    await press(view.getByLabelText('장비'))
+    await press(view.getByLabelText('소비'))
+    expect(view.getByTestId('maspi-detail').children).toHaveLength(0)
+  })
+
+  it('목록 열은 세로가 320, 가로가 400 이다', async () => {
+    const 세로 = await renderOverlay(<MaspiScreen />)
+    expect(flattenStyle(세로.getByTestId('maspi-list').props.style).width).toBe(320)
+
+    창(1180, 820)
+    const 가로 = await renderOverlay(<MaspiScreen />)
+    expect(flattenStyle(가로.getByTestId('maspi-list').props.style).width).toBe(400)
+  })
+
+  // 폭 600 의 태블릿은 상세에 남는 폭이 216 이라 기간 글자가 세로로 접힌다.
+  it('상세에 315 가 남지 않는 폭이면 폰처럼 목록만 서고 줄이 상세 화면을 민다', async () => {
+    창(698, 1100)
+    const 좁은_세로 = await renderOverlay(<MaspiScreen />)
+    expect(좁은_세로.queryByTestId('maspi-detail')).toBeNull()
+    await press(좁은_세로.getByTestId('market-row-brand_new_item'))
+    expect(navigate).toHaveBeenLastCalledWith('UtilityMaspiItem', { itemKey: 'brand_new_item' })
+
+    창(699, 1100)
+    const 세로 = await renderOverlay(<MaspiScreen />)
+    expect(세로.getByTestId('maspi-detail')).toBeTruthy()
+  })
+
+  // 접는 폰을 접으면 목록만 남는다. 펴면 고른 줄의 상세가 다시 선다.
+  it('폰 폭이 되면 상세가 사라지고 줄이 상세 화면을 민다. 다시 펴면 고른 줄이 남아 있다', async () => {
+    const view = await renderOverlay(<MaspiScreen />)
+    await press(view.getByTestId('market-row-brand_new_item'))
+
+    await 창_바꾸기(폰.width, 폰.height)
+    expect(view.queryByTestId('maspi-detail')).toBeNull()
+    await press(view.getByTestId('market-row-restraint_ring_lv4'))
+    expect(navigate).toHaveBeenLastCalledWith('UtilityMaspiItem', { itemKey: 'restraint_ring_lv4' })
+
+    await 창_바꾸기(820, 1180)
+    expect(within(view.getByTestId('maspi-detail')).getByTestId('maspi-item-price')).toHaveTextContent('1억')
   })
 })

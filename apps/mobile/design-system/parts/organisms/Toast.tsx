@@ -14,14 +14,11 @@ import type { ToastStackProps } from '../../../src/components/organisms/Toast/To
 import { RING_CIRCUMFERENCE, RING_RADIUS, RING_SIZE, RING_STROKE, STACK_GAP, TOP_GAP } from '../../../src/components/organisms/Toast/toast-metrics'
 import { TOAST_ICON_CLASSES, TOAST_ICONS, TOAST_TONE_CLASSES } from '../../../src/components/organisms/Toast/toast-tone'
 import { resolveBottomBarSpace } from '../../../src/lib/bottom-bar-metrics'
-import { DESIGN_BAR_EDGE, DESIGN_BOTTOM_SAFE_AREA_PX, DESIGN_SCREEN_LAYOUT, DESIGN_TOP_SAFE_AREA_PX } from '../../device'
+import { DESIGN_BAR_EDGE, DESIGN_BOTTOM_SAFE_AREA_PX, DESIGN_TOP_SAFE_AREA_PX, useDesignLayout } from '../../device'
 import { Pressable, View } from '../../native'
 import { useThemeAppearance } from '../../theme'
 import { RefreshCwIcon, XIcon } from '../atoms/Icon'
 import { Text } from '../atoms/Text'
-
-/** 하단 바 몫 */
-const BAR_SPACE_PX = resolveBottomBarSpace(DESIGN_SCREEN_LAYOUT, DESIGN_BAR_EDGE).spacePx
 
 /**
  * 앱의 props 에 남은 몫(0~1)을 더한 것. 카드가 줄어드는 도중의 링을 그릴 때 쓰고, 안 주면 막 뜬 토스트의 꽉 찬 링이다
@@ -118,6 +115,8 @@ type BrowserToastStackProps = ToastStackProps & { readonly toasts?: readonly Toa
 export function ToastStack(props: BrowserToastStackProps): React.JSX.Element | null {
   const hasTabBar = props.hasTabBar ?? true
   const store = useToastStore()
+  // 하단 바 몫
+  const barSpacePx = resolveBottomBarSpace(useDesignLayout(), DESIGN_BAR_EDGE).spacePx
   const toasts = props.toasts ?? store.toasts
   if (toasts.length === 0) return null
   return (
@@ -127,7 +126,7 @@ export function ToastStack(props: BrowserToastStackProps): React.JSX.Element | n
       style={
         props.place === 'top'
           ? { top: DESIGN_TOP_SAFE_AREA_PX + TOP_GAP }
-          : { bottom: (hasTabBar ? BAR_SPACE_PX : 0) + DESIGN_BOTTOM_SAFE_AREA_PX + STACK_GAP }
+          : { bottom: (hasTabBar ? barSpacePx : 0) + DESIGN_BOTTOM_SAFE_AREA_PX + STACK_GAP }
       }
     >
       {toasts.map((toast) => (

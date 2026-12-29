@@ -72,7 +72,7 @@ import { DataStartDateModal } from '../screens/data-start-date/DataStartDateModa
 import { ValueBadge } from '../screens/settings/ValueBadge'
 import { useThemeAppearance } from '../theme'
 import { ScrollAt, StackScreen, TabScreen } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 import { LEDGER_NOW, TODAY } from './ledger'
 import { DEMO_NOTICES, DEMO_UPDATE_BLOCKS } from './notices'
 
@@ -382,6 +382,21 @@ export const MODAL_ITEMS: readonly PartItem[] = LAYER_ITEMS
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
 const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
+
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...tabScene('세로 더보기', 'top'), device: 'tablet-port' },
+  { ...stackScene('세로 설정', () => <AppSettingsAtTheme />), device: 'tablet-port' },
+  { ...stackScene('세로 캐릭터 관리', () => <SettingsCharactersScreen scene={CHARACTERS} />), device: 'tablet-port' },
+  { ...stackScene('세로 테마', () => <ThemeAtTheme />), device: 'tablet-port' },
+  {
+    ...stackScene('세로 소식 전체 · 진행 중인 이벤트', () => <SettingsNoticesScreen scene={noticesOf('event', DEMO_NOTICES.event)} />),
+    device: 'tablet-port',
+  },
+  { ...tabScene('가로 더보기', 'top'), device: 'tablet-land' },
+  { ...stackScene('가로 캐릭터 관리', () => <SettingsCharactersScreen scene={CHARACTERS} />), device: 'tablet-land' },
+  { ...stackScene('가로 테마', () => <ThemeAtTheme />), device: 'tablet-land' },
+]
 
 export const page: CanvasPage = {
   name: 'App/더보기',

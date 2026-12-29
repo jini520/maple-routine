@@ -57,6 +57,13 @@ require('@maple-routine/core/native/__tests__/fake-native-ports').installNoopNat
 // 안 걸면 입력 카드를 그리는 스위트가 import 단계에서 통째로 죽는다.
 jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'))
 
+// 테스트의 기본 창은 바형 폰(390 × 844)이다. RN 목의 창은 750 × 1334 라 화면 구간이 태블릿(`mid`)으로 정해져, 폰 화면을 보는
+// 테스트가 태블릿 배치를 그린다. 태블릿을 보는 테스트는 `Dimensions.get` 을 바꿔 쓴다.
+jest.mock('react-native/Libraries/Utilities/NativeDeviceInfo', () => {
+  const size = { width: 390, height: 844, scale: 2, fontScale: 2 }
+  return { __esModule: true, default: { getConstants: () => ({ Dimensions: { window: size, screen: size } }) } }
+})
+
 // 화면 모서리 반경도 네이티브 모듈이다. jest 에는 없어 앱 부팅을 그리는 스위트가 import 단계에서 죽는다. 반경을 모르는 기기로 둔다.
 jest.mock('expo-screen-corner-radius', () => ({ getCornerRadiusSync: () => null, getCornerRadius: async () => null }))
 

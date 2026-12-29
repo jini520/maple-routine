@@ -200,18 +200,19 @@ function BossSection(props: { section: ChecklistSection<ChecklistBoss> }): React
 }
 
 /**
- * 펼친 본문. 얼굴 열(40)을 비우고 이름 아래에 선다.
+ * 펼친 본문. 얼굴 열(40)을 비우고 이름 아래에 선다. `flush` 면 왼쪽을 비우지 않는다. 태블릿 가로의 세로 열은 폭이 좁아 얼굴 열을
+ * 비우면 이름이 잘린다.
  *
  * 자르지 않는다. 일퀘가 여덟이면 여덟을 다 그린다. `외 3개` 로 접으면 펼친 이유가 사라진다. 늘어난 높이는 `resolveWidgetPositions` 가
  * 아래 타일을 밀어 흡수한다.
  *
  * @example <ScheduleChecklist checklist={cycleChecklistOf(row.checklist, 'daily')} />
  */
-export function ScheduleChecklist(props: { checklist: CycleChecklist }): React.JSX.Element {
+export function ScheduleChecklist(props: { checklist: CycleChecklist; flush?: boolean }): React.JSX.Element {
   const { checklist } = props
 
   return (
-    <View testID="schedule-detail" className="gap-2.5 pb-2.5 pl-10 pt-0.5">
+    <View testID="schedule-detail" className={props.flush === true ? 'gap-2.5 pt-1' : 'gap-2.5 pb-2.5 pl-10 pt-0.5'}>
       {checklist.quests !== null && <QuestSection section={checklist.quests} />}
       {checklist.bosses !== null && <BossSection section={checklist.bosses} />}
     </View>
