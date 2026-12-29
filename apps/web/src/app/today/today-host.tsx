@@ -153,8 +153,7 @@ function TodayContent() {
           name={representative.name}
           imageUrl={representative.imageUrl}
           motion={representative.motion}
-          // 저장이 끝난 뒤에 닫는다. 저장이 실패하면 창을 남겨 고른 것을 잃지 않게 한다.
-          onApply={(motion) => void useFigureMotionStore.getState().save(representative.ocid, motion).then(() => setMotionOpen(false))}
+          onApply={(motion) => useFigureMotionStore.getState().save(representative.ocid, motion)}
           onClose={() => setMotionOpen(false)}
         />
       ) : null}

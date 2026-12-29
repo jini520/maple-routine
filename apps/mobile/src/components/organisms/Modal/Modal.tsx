@@ -30,10 +30,12 @@ import { useInDemo } from '../../../lib/demo-stage'
 import { MODAL_TOP_GAP_PX, resolveModalMaxHeight } from '../../../lib/modal-max-height'
 import { overlayWindowHeightPx } from '../../../lib/modal-metrics'
 import { useNativeModalGate } from '../../../lib/native-modal-gate'
+import { useOpenOverlay } from '../../../lib/open-overlays'
 import { LinearGradient } from '../../../lib/nativewind-interop'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import { useThemeAppearance } from '../../../theme/context'
 import { buildSheetScopeVariables } from '../../../theme/theme-vars'
+import { ToastStack } from '../Toast/ToastStack'
 
 export interface ModalProps {
   onClose: () => void
@@ -274,6 +276,9 @@ export function Modal(props: ModalProps): React.JSX.Element | null {
   const splashDone = useBootSplashDone()
   // 앱을 다시 띄우기 직전에 내린다. 떠 있는 채 다시 띄우면 iOS 에서 이 모달의 빈 화면이 남아 터치를 모두 막는다.
   const gate = useNativeModalGate(splashDone)
+  const inDemo = useInDemo()
+  // 데모의 창은 따로 띄우는 창이 아니라 토스트를 가리지 않는다.
+  const token = useOpenOverlay('modal', splashDone && gate.visible && !inDemo)
   const align = props.align ?? 'top'
   const maxHeight = resolveModalMaxHeight({
     windowHeightPx: overlayWindowHeightPx(layout.windowHeightPx),
@@ -282,7 +287,6 @@ export function Modal(props: ModalProps): React.JSX.Element | null {
     align,
   })
 
-  const inDemo = useInDemo()
   useEffect(() => (inDemo ? undefined : holdTutorial()), [inDemo])
 
   // RN 의 기본 방향이 column 이라 두 축의 클래스가 서로 바뀐다. 그려지는 결과는 같다.
@@ -328,6 +332,8 @@ export function Modal(props: ModalProps): React.JSX.Element | null {
       */}
       <GestureHandlerRootView testID="modal-gesture-root" style={{ flex: 1 }}>
         {overlay}
+        {/* 이 창은 다른 네이티브 창이라 밖에서 그린 토스트가 덮지 못한다. 열려 있는 동안의 토스트는 여기서 그린다. */}
+        <ToastStack place="top" modal={token} />
       </GestureHandlerRootView>
     </RNModal>
   )

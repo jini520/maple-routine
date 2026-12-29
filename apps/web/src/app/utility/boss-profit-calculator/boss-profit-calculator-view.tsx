@@ -15,6 +15,8 @@ export interface BossProfitCalculatorViewProps {
   readonly menuOpened?: boolean
   readonly onOpenRecords: () => void
   readonly onSave: () => void
+  /** `결과 저장` 이 서버 답을 기다리는 중인가 */
+  readonly saving?: boolean
   readonly onOpenPicker: () => void
   readonly onImport: () => void
   readonly onReset: () => void
@@ -29,7 +31,7 @@ export interface BossProfitCalculatorViewProps {
  *
  * @example <BossProfitCalculatorView faq={faq} board={board} selected={selected} … onSave={startSave} />
  */
-export function BossProfitCalculatorView({ faq, board, selected, menuOpened, onOpenRecords, onSave, ...edit }: BossProfitCalculatorViewProps) {
+export function BossProfitCalculatorView({ faq, board, selected, menuOpened, onOpenRecords, onSave, saving, ...edit }: BossProfitCalculatorViewProps) {
   const autoFeePercent = board.autoFeePercentOf(selected.ocid)
   const face = { name: selected.characterName, imageUrl: selected.imageUrl ?? null }
   return (
@@ -38,7 +40,8 @@ export function BossProfitCalculatorView({ faq, board, selected, menuOpened, onO
       state="ready"
       onOpenRecords={onOpenRecords}
       onSave={onSave}
-      saveBar={<CalculatorSaveBar character={face} total={board.selectedTotal} onSave={onSave} />}
+      saving={saving}
+      saveBar={<CalculatorSaveBar character={face} total={board.selectedTotal} saving={saving} onSave={onSave} />}
       totalCard={<CalculatorTotalCard characters={board.characterTotals} bossCount={board.bossCount} selectedOcid={selected.ocid} />}
       characterCards={board.characters.map((character) => (
         <CalculatorCharacterCard

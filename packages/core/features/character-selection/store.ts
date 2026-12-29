@@ -17,7 +17,6 @@ import {
   clearRepresentativeCharacter,
   getRepresentativeCharacter,
   removeLegacyLastSelectedCharacter,
-  setRepresentativeCharacter,
 } from '../../storage/character-selection'
 
 /** 고른 캐릭터를 따로 드는 페이지. 컨텐츠 스케줄러와 보스 스케줄러다. */
@@ -34,7 +33,7 @@ export interface CharacterSelectionStore {
    * `null` 만으로는 미지정과 아직 안 읽음이 안 갈린다. 그것은 `isRepresentativeHydrated` 가 가른다.
    */
   representativeOcid: string | null
-  /** 대표 표식을 저장소에서 읽었거나 사용자가 썼는가. 참이면 `hydrate()` 가 대표를 다시 읽지 않는다. */
+  /** 대표 표식을 저장소에서 읽었는가. 참이면 `hydrate()` 가 대표를 다시 읽지 않는다. */
   isRepresentativeHydrated: boolean
   /**
    * 저장된 대표를 메모리로 올리는 적재. 부팅 예열과 스케줄러 훅이 부른다.
@@ -50,14 +49,8 @@ export interface CharacterSelectionStore {
   /** 그 페이지의 칸을 비우는 자리. 스케줄러 화면이 언마운트될 때 부른다. */
   clearSelection(page: SelectionPage): void
   /**
-   * 대표를 쓰는 자리. 메모리를 먼저 바꾸고 저장소 쓰기를 기다린다. `null` 이면 저장된 대표를 지운다.
-   *
-   * 추적 목록 저장 **뒤에** 불러야 한다. 목록 저장이 새 목록에 없는 대표를 지운다.
-   */
-  setRepresentative(ocid: string | null): Promise<void>
-  /**
-   * 대표를 저장소에서 다시 읽어 메모리를 덮는 자리. 저장소 함수가 대표를 옮긴 뒤(월드 이전 확인)에
-   * 부른다. 못 읽으면 든 값을 그대로 둔다.
+   * 대표를 저장소에서 다시 읽어 메모리를 덮는 자리. 대표를 쓰는 저장(캐릭터 관리 · 처음 캐릭터 설정 · 월드 이전 확인 · 추적 해제)이
+   * 서버가 받은 뒤에 부른다. 대표는 추적 목록과 한 요청으로 저장해서 이 스토어에 쓰는 자리가 없다. 못 읽으면 든 값을 그대로 둔다.
    */
   reloadRepresentative(): Promise<void>
   /** 고른 캐릭터와 대표를 비우고 저장된 대표를 지우는 자리. 새로 로그인할 때 쓴다. */
@@ -81,7 +74,7 @@ export const useCharacterSelectionStore = create<CharacterSelectionStore>()((set
   async hydrate() {
     if (get().isRepresentativeHydrated) return
     const representative = await readRepresentative()
-    // 기다리는 동안 사용자가 대표를 썼으면 그 값이 이긴다(저장소는 과거, 쓴 값은 현재다).
+    // 기다리는 동안 저장이 대표를 다시 읽었으면 그 값이 이긴다(먼저 시작한 읽기는 저장 전의 값이다).
     if (representative !== undefined && !get().isRepresentativeHydrated) {
       set({ representativeOcid: representative, isRepresentativeHydrated: true })
     }
@@ -93,11 +86,6 @@ export const useCharacterSelectionStore = create<CharacterSelectionStore>()((set
 
   clearSelection(page) {
     set((state) => ({ selectedOcidByPage: { ...state.selectedOcidByPage, [page]: null } }))
-  },
-
-  async setRepresentative(ocid) {
-    set({ representativeOcid: ocid, isRepresentativeHydrated: true })
-    await (ocid === null ? clearRepresentativeCharacter() : setRepresentativeCharacter(ocid))
   },
 
   async reloadRepresentative() {

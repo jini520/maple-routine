@@ -4,6 +4,8 @@ import { act, fireEvent } from '@testing-library/react-native'
 import { Card } from '../../../components/atoms'
 import { flattenStyle, renderAtom, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { useBossProfitCalculatorStore } from '@maple-routine/core/features/boss-profit-calculator/store'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { bossPayoutMeso } from '@maple-routine/core/lib/boss/boss-profit-calculator'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
@@ -124,6 +126,77 @@ describe('BossProfitCalculatorRecordsScreen', () => {
 
     expect(view.queryByText('10월 19일 (월)')).toBeNull()
     expect((await getBossProfitCalculatorRecords()).map((one) => one.id)).toEqual(['new'])
+  })
+
+  describe('서버 답을 기다리는 삭제', () => {
+    const toasts = (): string[] => useToastStore.getState().toasts.map((toast) => toast.message)
+    const 휴지통 = '10월 19일 (월) 23:10 기록 지우기'
+    const 다른휴지통 = '10월 20일 (화) 14:32 기록 지우기'
+
+    function holdDelete(): { settle: (error?: Error) => Promise<void>; deleteRecord: jest.Mock } {
+      let resolve: () => void = () => undefined
+      let reject: (error: Error) => void = () => undefined
+      const deleteRecord = jest.fn(
+        () =>
+          new Promise<void>((done, fail) => {
+            resolve = done
+            reject = fail
+          }),
+      )
+      useBossProfitCalculatorStore.setState({ deleteRecord })
+      return {
+        deleteRecord,
+        settle: (error) =>
+          act(async () => {
+            if (error === undefined) resolve()
+            else reject(error)
+          }),
+      }
+    }
+
+    beforeEach(() => useToastStore.setState({ toasts: [], queue: [] }))
+
+    it('누른 휴지통은 아이콘 자리에 스피너를 그리고, 그동안 다른 기록의 휴지통도 눌리지 않는다', async () => {
+      const held = holdDelete()
+      const view = await renderOverlay(<BossProfitCalculatorRecordsScreen />)
+
+      await press(view.getByLabelText(휴지통))
+      await press(view.getByLabelText(휴지통))
+      await press(view.getByLabelText(다른휴지통))
+
+      expect(held.deleteRecord).toHaveBeenCalledTimes(1)
+      expect(view.getByLabelText(휴지통).props.accessibilityState).toMatchObject({ disabled: true, busy: true })
+      expect(view.getByLabelText(다른휴지통).props.accessibilityState).toMatchObject({ disabled: true, busy: false })
+      expect(view.getByTestId('calculator-record-old-busy')).toBeTruthy()
+      expect(view.queryByTestId('calculator-record-new-busy')).toBeNull()
+
+      await held.settle()
+
+      expect(view.getByLabelText(다른휴지통).props.accessibilityState).toMatchObject({ disabled: false, busy: false })
+    })
+
+    it('서버가 받지 않으면 기록을 그대로 두고 알린다', async () => {
+      const held = holdDelete()
+      const view = await renderOverlay(<BossProfitCalculatorRecordsScreen />)
+      await press(view.getByLabelText(휴지통))
+
+      await held.settle(new ManualSaveError('failed'))
+
+      expect(toasts()).toEqual(['기록을 지우지 못했습니다'])
+      expect(view.getByText('10월 19일 (월)')).toBeTruthy()
+      expect(view.getByLabelText(휴지통).props.accessibilityState).toMatchObject({ disabled: false, busy: false })
+    })
+
+    // 거절의 문구는 저장 실행기가 띄운다.
+    it('다른 기기 때문에 거절되면 실패 문구를 겹쳐 띄우지 않는다', async () => {
+      const held = holdDelete()
+      const view = await renderOverlay(<BossProfitCalculatorRecordsScreen />)
+      await press(view.getByLabelText(휴지통))
+
+      await held.settle(new ManualSaveError('rejected', 'record_deleted'))
+
+      expect(toasts()).toEqual([])
+    })
   })
 
   // 연 기록과 나머지 기록은 바탕색으로만 갈린다. 그림자로 띄우면 다른 화면의 카드와 생김새가 갈린다.

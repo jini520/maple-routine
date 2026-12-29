@@ -8,7 +8,7 @@
 import { useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 
-import { Badge, Card, EllipsisIcon, FileTextIcon, HistoryIcon, Text } from '../../components/atoms'
+import { Badge, Card, EllipsisIcon, FileTextIcon, HistoryIcon, Spinner, Text } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
 import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
 import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
@@ -22,9 +22,9 @@ import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
+import { saveCalculatorResult } from '@maple-routine/core/features/boss-profit-calculator/save'
 import { useBossProfitCalculatorStore, type CalculatorSaveMode } from '@maple-routine/core/features/boss-profit-calculator/store'
 import { useCalculatorBoard, type CalculatorBoard } from '@maple-routine/core/features/boss-profit-calculator/use-calculator-board'
-import { useToastStore } from '@maple-routine/core/features/toast/store'
 import type { PopoverAnchorRect } from '../../hooks/useAnchoredPopover'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { bossPayoutMeso } from '@maple-routine/core/lib/boss/boss-profit-calculator'
@@ -59,19 +59,19 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [partyBossKey, setPartyBossKey] = useState<string | null>(null)
   const [askingSave, setAskingSave] = useState(false)
+  /** 서버 답을 기다리는 저장을 누른 버튼. `direct` 는 묻지 않고 바로 남기는 바닥의 `결과 저장` */
+  const [saving, setSaving] = useState<CalculatorSaveMode | 'direct' | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuAnchor, setMenuAnchor] = useState<PopoverAnchorRect | null>(null)
 
   const partyBoss = selectedBosses.find((boss) => boss.bossKey === partyBossKey) ?? null
 
-  async function save(how: CalculatorSaveMode): Promise<void> {
-    setAskingSave(false)
-    try {
-      await calculator.save(how, new Date())
-      useToastStore.getState().showSuccess('결과를 저장했어요')
-    } catch {
-      useToastStore.getState().showError('결과를 저장하지 못했습니다')
-    }
+  async function save(how: CalculatorSaveMode, pressed: CalculatorSaveMode | 'direct' = how): Promise<void> {
+    setSaving(pressed)
+    const outcome = await saveCalculatorResult(how, new Date())
+    setSaving(null)
+    // 서버가 받지 않았으면 묻는 창을 연 채로 둔다. 다른 기기 때문에 거절된 저장은 다시 눌러도 같은 답이라 닫는다.
+    if (outcome !== 'failed') setAskingSave(false)
   }
 
   useScreenTutorial('calculator', { ready: board.loaded && selected !== null })
@@ -91,9 +91,10 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
         }}
         onChangeBoss={calculator.updateBoss}
         onOpenParty={setPartyBossKey}
+        saving={saving}
         onSave={() => {
           // 연 기록이 없으면 묻지 않는다. 덮을 것이 없다.
-          if (calculator.openedId === null) void save('new')
+          if (calculator.openedId === null) void save('new', 'direct')
           else setAskingSave(true)
         }}
       />
@@ -174,8 +175,9 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
           tone="primary"
           title="기존 저장된 기록에 덮어쓸까요?"
           description="새 기록으로 따로 남길 수도 있어요."
-          action={{ label: '덮기', onPress: () => void save('overwrite') }}
-          secondaryAction={{ label: '새 기록으로', onPress: () => void save('new') }}
+          action={{ label: '덮기', onPress: () => void save('overwrite'), busy: saving === 'overwrite', disabled: saving !== null }}
+          secondaryAction={{ label: '새 기록으로', onPress: () => void save('new'), busy: saving === 'new', disabled: saving !== null }}
+          closeDisabled={saving !== null}
           onClose={() => setAskingSave(false)}
         />
       )}
@@ -192,6 +194,8 @@ export interface BossProfitCalculatorViewProps {
   onOpenMenu: (anchor: PopoverAnchorRect | null) => void
   onChangeBoss: ReturnType<typeof useBossProfitCalculatorStore.getState>['updateBoss']
   onOpenParty: (bossKey: string) => void
+  /** 서버 답을 기다리는 저장을 누른 버튼. `direct` 는 묻지 않고 바로 남기는 바닥의 `결과 저장` */
+  saving?: CalculatorSaveMode | 'direct' | null
   onSave: () => void
 }
 
@@ -200,7 +204,7 @@ export function BossProfitCalculatorView(props: BossProfitCalculatorViewProps): 
   const faq = useFaqSheet('utility-boss-profit-calculator')
   const { definition } = useThemeAppearance()
   const bottomSafeAreaPx = useBottomSafeAreaPx()
-  const { board } = props
+  const { board, saving = null } = props
   const { now, characters, selected, select, autoFeePercentOf, selectedBosses, selectedTotal, countedBosses } = board
   const [barHeight, setBarHeight] = useState(0)
   const menuRef = useRef<View>(null)
@@ -352,10 +356,18 @@ export function BossProfitCalculatorView(props: BossProfitCalculatorViewProps): 
           <Pressable
             role="button"
             aria-label="결과 저장"
+            aria-busy={saving === 'direct'}
+            disabled={saving !== null}
             onPress={props.onSave}
             className="h-[52px] items-center justify-center rounded-full bg-primary"
           >
-            <Text className="text-base font-bold text-on-primary">결과 저장</Text>
+            {/* 글자를 지우지 않고 가린다. 스크린리더는 글자를 그대로 읽는다 */}
+            <Text className={`text-base font-bold text-on-primary ${saving === 'direct' ? 'opacity-0' : ''}`}>결과 저장</Text>
+            {saving === 'direct' && (
+              <View testID="calculator-save-busy" className="absolute inset-0 items-center justify-center">
+                <Spinner size={16} className="text-on-primary" inButton />
+              </View>
+            )}
           </Pressable>
         </View>
       )}

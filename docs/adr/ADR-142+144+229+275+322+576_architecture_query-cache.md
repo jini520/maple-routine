@@ -1,4 +1,4 @@
-# ADR-142+144+229+275+322 받은 값과 읽은 값을 TanStack Query 캐시 하나에 둔다
+# ADR-142+144+229+275+322+576 받은 값과 읽은 값을 TanStack Query 캐시 하나에 둔다
 
 > 🟢 유효(세 단계와 #819 후속 모두 구현)
 > 관련 소스: `features/query/`(`client.ts` · `keys.ts` · `meta.ts` · `freshness.ts` · `app-focus.ts` · `reset-timer.ts` · `persist.ts` · `invalidation.ts`) · `features/schedule-sync/schedule-query.ts` · `use-schedule-queries.ts` · `schedule-views.ts` · `read-schedule.ts` · `save-tracked.ts` · `features/refresh/pull.ts` · `features/refresh/freshness.ts` · `features/boss-profit/period-query.ts` · `round-record.ts` · `round-view.ts` · `store.ts` · `drop-history-query.ts` · `features/cashbook/ledger-query.ts` · `features/cashbook/meso-rate.ts` · `features/ledger/LedgerDataProvider.tsx` · `useLedgerData.ts` · `features/content-scheduler/views.ts` · `use-content-schedule.ts` · `features/boss-scheduler/views.ts` · `use-boss-schedule.ts` · `manual-completed-query.ts` · `features/settlement/query.ts` · `features/manual-completion/query.ts` · `features/notice/notice-query.ts` · `features/party-appointments/query.ts` · `features/mvp-grade/character-list.ts` · `features/character-profile/resolve.ts` · `features/enhancement-history/event-world-names.ts` · `features/prehydrate.ts` · `storage/query-cache.ts` · `storage/legacy-cleanup.ts` · `storage/sqlite/query-cache-tables.ts` · `app/QueryCacheProvider.tsx` · `hooks/useRefetchStaleOnFocus.ts` · `hooks/useReturnToForeground.ts` · `apps/mobile/index.ts`
@@ -133,10 +133,10 @@ KST 자정에는 공용 타이머 하나(`features/query/reset-timer.ts`)가 `me
 
 | 계기 | 규칙 | 묶는 곳 |
 |---|---|---|
-| 앱 시작 | 저장된 캐시를 복원한 뒤 회차를 만료로 표시한다. 앱을 켜는 것은 지금 상태를 보겠다는 뜻이다 | `onQueryCacheRestored` |
-| 앱 복귀(배경 → 활성) | **신선해도 한 번 받는다**(사용자 지정). `focusManager` 를 앱 상태(`AppStatePort`, RN 의 `AppState`)에 잇고 넥슨 · 서버 쿼리에 `refetchOnWindowFocus: 'always'` 를 준다 | `features/query/app-focus.ts` |
-| 화면 포커스 | 만료된 쿼리만 받는다. 탭을 오가는 동선은 5분 안이라 캐시로 끝난다. 컨텐츠 · 보스 · 보스 수익 · today 가 건다 | `hooks/useRefetchStaleOnFocus.ts` |
-| 당겨서 새로고침 · 다시 시도 | 신선해도 받는다. KST 0시 ~ 2시에는 결산 답을 먼저 받고 회차를 시작한다([[ADR-021]] 결정 15) | `refreshSchedules`. 화면이 `ScreenScroll` 의 `onRefresh` 와 토스트의 다시 시도에 넘긴다 |
+| 앱 시작 | 저장된 캐시를 복원한 뒤 회차와 기기에 남겨 둔 서버 데이터(공지 목록 · MASPI · 아이템 시세)를 만료로 표시한다. 앱을 켜는 것은 지금 상태를 보겠다는 뜻이다. 웹은 브라우저를 새로 고칠 때 서버 데이터만 만료로 표시한다 | `onQueryCacheRestored` · `expireRestoredServerData`(`features/query/client.ts`) |
+| 앱 복귀(배경 → 활성) | 스케줄 회차는 **신선해도 한 번 받는다**(사용자 지정). 기록과 상관없는 화면을 보고 있으면 받지 않고, 다른 종류의 화면으로 옮겨 갈 때 받는다([[ADR-575]] 결정 4). 서버 쿼리는 받은 지 5분이 지났을 때만 받는다([[ADR-575]] 결정 5). `focusManager` 를 앱 상태(`AppStatePort`, RN 의 `AppState`)에 잇고 쿼리마다 `refetchOnWindowFocus` 를 준다 | `features/query/app-focus.ts` |
+| 화면 포커스 | 만료된 쿼리만 받는다. 탭을 오가는 동선은 5분 안이라 캐시로 끝난다. 받는 중인 조회는 끊지 않고 그 답을 쓴다. 회차는 끊어도 넥슨 조회가 멈추지 않아 끊고 다시 받으면 두 번 돈다. 컨텐츠 · 보스 · 보스 수익 · today 가 건다 | `hooks/useRefetchStaleOnFocus.ts` |
+| 당겨서 새로고침 · 다시 시도 | 신선해도 받는다. KST 0시 ~ 2시에는 결산 답을 먼저 받고 회차를 시작한다([[ADR-021]] 결정 15). 직접 완료를 연 보스도 함께 다시 받는다 | `refreshSchedules`. 화면이 `ScreenScroll` 의 `onRefresh` 와 토스트의 다시 시도에 넘긴다 |
 | 0시 ~ 2시 1분마다(결산만) | 포그라운드에서 결산 중이라는 답이 없으면 다시 묻는다. 서버가 첫 확인에 성공하기 전의 결산 아님을 다음 복귀까지 들고 있지 않게 한다([[ADR-021]] 결정 15) | `startSettlementRecheck`(`features/settlement/query.ts`) |
 
 - 복귀의 `inactive → active` 는 세지 않는다. iOS 알림 센터를 내렸다 올린 것은 배경에 간 적이 없기 때문이다.
@@ -151,13 +151,19 @@ KST 자정에는 공용 타이머 하나(`features/query/reset-timer.ts`)가 `me
   전송 41건이 거절됐는데(400), 하루를 넘는 체류가 든 묶음으로 본다(#1134). 그래서 JS 가 10초(`ALIVE_TICK_MS`)마다 살아 있던 시각을 적어 두고, 신호를 받았을 때
   마지막 기록이 30초(`STALL_MS`) 넘게 지났으면 JS 가 멈춰 있었던 것으로 보고 그 기록 시각을 배경에 간 시각으로 쓴다. 오차는
   10초 안팎이다. 30초는 바쁜 JS 가 타이머를 조금 늦게 부르는 것까지 멈춤으로 보지 않으려는 여유다.
-- 우리 서버 쿼리(결산 · 직접 완료 · 공지)도 `refetchOnWindowFocus: 'always'` 다. 새벽 결산 중 배경에 두었다가 돌아오면 결산
-  줄이 걷히고(#812 A5), 더보기 · 공지 목록을 연 채 돌아오면 새 글이 서고(A7), 배경에서 온 운영자 공지는 today 배너가
-  서버를 다시 물어 세운다(A8). `meta.source` 는 `server` 다. 자정 무효화는 `nexon` 만 본다.
+- 우리 서버 쿼리(공지 목록 · 직접 완료를 연 보스 · MASPI · 아이템 시세)는 `staleTime` 이 5분(`features/query/freshness.ts` 의
+  `SHARED_DATA_STALE_MS`)이고 `refetchOnWindowFocus` 가 `true` 다. 받은 지 5분이 지났을 때만 화면 포커스와 복귀에 받는다
+  ([[ADR-575]] 결정 5). 모두에게 같은 답이라 들어설 때마다 받지 않는다. 더보기 · 공지 목록을 연 채 5분 넘게 나갔다 돌아오면 새 글이
+  서고(#812 A7), 배경에서 온 운영자 공지는 5분이 지났으면 today 배너가 서버를 다시 물어 세운다(A8). 그 안에는 당기면 선다.
+- 결산 쿼리는 KST 0시 ~ 2시에 복귀마다 받는다. 새벽 결산 중 배경에 두었다가 돌아오면 결산 줄이 걷힌다(#812 A5). 그 밖의 시간에는
+  받은 지 5분이 지났을 때만 받는다. `staleTime` 이 `Infinity` 인 쿼리라 `refetchOnWindowFocus` 가 시각과 받은 지 지난 시간을 보고
+  `'always'` 나 `false` 를 낸다(`features/settlement/query.ts`).
+- 서버 쿼리의 `meta.source` 는 `server` 다. 자정 무효화는 `nexon` 만 본다.
 - 넥슨 점검 배너(A6)는 따로 묻지 않는다. 복귀 회차가 스케줄러 · `character/basic` 경로를 다시 부르고 그 성공이 배너를
   내린다(`nexonMaintenanceReporter`). 강화 내역 경로만 막혔던 점검은 수익 · 지출 층에 들어갈 때 내려간다.
-- 복귀마다 받으면 호출이 복귀 횟수만큼 는다. 늘어나는 것은 회차 하나(추적 캐릭터 수만큼의 스케줄러 호출)와 공지 · 결산
-  조회다. 겹친 복귀는 진행 중인 쿼리를 함께 쓰고, 13일 창은 원장을 보고 부르므로 늘지 않는다.
+- 복귀마다 받으면 호출이 복귀 횟수만큼 는다. 늘어나는 것은 회차 하나(추적 캐릭터 수만큼의 스케줄러 호출)다. 겹친 복귀는 진행
+  중인 쿼리를 함께 쓰고, 13일 창은 원장을 보고 부르므로 늘지 않는다. 서버 쿼리까지 복귀마다 받던 때에는 공지 목록 · 직접 완료 ·
+  MASPI · 결산 조회가 운영 서버 요청의 3분의 1 이었다([[ADR-575]] 배경).
 - [[ADR-021]] 결정 6 은 이 결정을 가리키고 5분 값과 보스 수익의 옛 게이트만 남겼다.
 
 ### 결정 6. DB 읽기 쿼리는 그 표의 판이 오를 때 무효화된다
@@ -356,7 +362,10 @@ Preferences 에 남아 있던 넥슨 응답 캐시 둘(`mesoRateCache:{ocid}` ·
 | `features/boss-profit/__tests__/store.spec.ts` | 결정 9: 기간 이동이 기록이 있는 가장 가까운 기간으로 가는지, 쓰기가 기록만 쓰고 화면 사본을 안 드는지 |
 | `features/boss-profit/__tests__/round-view.spec.ts` | 결정 9: 회차 결과에서 조회 불가 · 실패 배지를 가르고, 점검은 토스트 이름에서 빼며, 답하지 않은 캐릭터는 조회 불가로 두는지 |
 | `features/cashbook/__tests__/ledger-query.spec.ts` | 결정 6: 범위가 열쇠이고 기록 표의 판이 오르면 다시 읽는지 |
-| `features/settlement/__tests__/query.spec.ts` · `features/manual-completion/__tests__/query.spec.ts` | 결정 5: 복귀마다 받는 서버 쿼리인지, 닫은 기록이 서버 값과 따로 살아 다음 결산 · 다음 주에 다시 서는지 |
+| `features/settlement/__tests__/query.spec.tsx` · `features/manual-completion/__tests__/query.spec.tsx` | 결정 5: 결산을 0시 ~ 2시에는 복귀마다, 그 밖에는 5분이 지났을 때만 받는지, 닫은 기록이 서버 값과 따로 살아 다음 결산 · 다음 주에 다시 서는지 |
+| `features/query/__tests__/shared-data-freshness.spec.ts` | 결정 5: 서버 쿼리가 5분 안의 화면 포커스와 복귀에는 다시 받지 않는지, 저장된 캐시를 올린 뒤에는 처음 보일 때 받는지 |
+| 앱 `hooks/__tests__/useRefetchStaleOnFocus.spec.tsx` | 결정 5: 받는 중인 조회가 있으면 화면 포커스가 끊고 다시 받지 않는지 |
+| 앱 `app/__tests__/QueryCacheProvider.test.tsx` | 결정 5: 앱이 저장된 캐시를 올린 뒤 서버 데이터만 만료로 표시하는지 |
 | `features/notice/__tests__/notice-query.spec.ts` | 결정 2 · 5 · 7: 분류마다 열쇠이고 저장되는지, 실패하면 든 값을 지키는지, 앱 공지를 받으면 닫은 기록을 정리하는지, 당김이 전부 실패했을 때만 그렇게 말하는지 |
 | `features/mvp-grade/__tests__/character-list.spec.ts` | 결정 2: 5분 안의 두 호출이 `character/list` 를 한 번만 부르고 강제 조회는 다시 받는지, MVP 등급의 ID 표시가 같은 응답을 쓰는지 |
 | `features/boss-scheduler/__tests__/manual-completed-query.spec.ts` | 결정 6: 기간 키가 열쇠이고 보스 기록 판 · 추적 목록에 매여 무효화되는지 |
@@ -379,3 +388,6 @@ Preferences 에 남아 있던 넥슨 응답 캐시 둘(`mesoRateCache:{ocid}` ·
 - (2026-11-23) 결정 4 의 신선한 시간을 10분에서 5분으로 줄였다. 스케줄 회차에 서버 기록 받기를 붙여, 켜 놓고 쓰는 두 기기가 어긋나 있는 시간이 그만큼 줄어든다([[ADR-099]] 결정 9)
 - ADR-322 (2026-11-24): 결정 13 을 더했다. 배경에 가서 끊긴 회차를 동기화 실패로 남기지 않는다(#1225)
 - (2026-11-25) 결정 5 에 결산의 0시 ~ 2시 다시 묻기와 당김의 결산 답 먼저 받기를 더했다([[ADR-021]] 결정 15, #1256)
+- ADR-576 (2026-12-28): 결정 5 를 화면 종류의 규칙에 맞췄다([[ADR-575]] 결정 4 · 5, #1827). 서버 쿼리(공지 목록 · 직접 완료 · MASPI · 아이템 시세)는
+  복귀마다 받지 않고 받은 지 5분이 지났을 때만 받는다. 결산은 0시 ~ 2시에만 복귀마다 받는다. 기록과 상관없는 화면에서 돌아오면 회차를 받지
+  않고 다른 종류의 화면으로 옮겨 갈 때 받는다. 저장된 캐시를 올린 뒤 서버 데이터도 만료로 표시한다. 당김이 직접 완료와 MASPI 를 함께 받는다

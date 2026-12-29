@@ -12,6 +12,8 @@ import { useInventoryEditForm } from '@maple-routine/core/features/inventory/edi
 import { inventoryItemIconOf, inventoryItemNameOf } from '@maple-routine/core/features/inventory/item-look'
 import type { InventoryOwner } from '@maple-routine/core/features/inventory/load'
 import { useInventorySaleForm, type InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
+import { useSaveWait } from '@maple-routine/core/features/manual-save/use-save-wait'
 import { findHuntLoot } from '@maple-routine/core/lib/cashbook/hunt-loot'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { NewInventoryItem } from '@maple-routine/core/storage/inventory'
@@ -33,7 +35,10 @@ import { NoticeModal } from './NoticeModal'
 /** 지금을 다시 읽는 간격. 판매 창은 연 때의 오늘을 날짜의 처음 값과 끝으로 쓴다 */
 const NOW_TICK_MS = 60_000
 
-/** 저장 한 번. 실패하면 창을 지키고 저장 중만 푼다. 무엇이 잘못됐는지는 저장을 준 쪽의 토스트가 말한다 */
+/**
+ * 저장 한 번. 실패하면 창을 지키고 저장 중만 푼다. 무엇이 잘못됐는지는 저장을 준 쪽의 토스트가 말한다. 다른 기기 때문에 거절된 저장은 다시
+ * 눌러도 같은 답이라 닫는다.
+ */
 function useSubmit<T>(save: (value: T) => Promise<void>, onClose: () => void): { readonly saving: boolean; readonly submit: (value: T) => Promise<void> } {
   const [saving, setSaving] = useState(false)
   async function submit(value: T): Promise<void> {
@@ -41,9 +46,11 @@ function useSubmit<T>(save: (value: T) => Promise<void>, onClose: () => void): {
     setSaving(true)
     try {
       await save(value)
-    } catch {
-      setSaving(false)
-      return
+    } catch (error) {
+      if (!isSaveRejected(error)) {
+        setSaving(false)
+        return
+      }
     }
     onClose()
   }
@@ -97,18 +104,24 @@ function useDatePick(
 function InventoryFormFrame({
   title,
   date,
+  saving,
   onClose,
   children,
 }: {
   readonly title: string
   readonly date?: ReactNode
+  /** 서버 답을 기다리는 중. 그동안 닫지 않는다. 닫으면 실패했을 때 친 값이 사라진다 */
+  readonly saving: boolean
   readonly onClose: () => void
   readonly children: ReactNode
 }) {
   const titleId = useId()
+  const close = () => {
+    if (!saving) onClose()
+  }
   return (
-    <ModalFrame width={480} labelledBy={titleId} onClose={onClose} className="overflow-hidden rounded-[28px]">
-      <DatedModalHead titleId={titleId} title={title} date={date} onClose={onClose} />
+    <ModalFrame width={480} labelledBy={titleId} onClose={close} className="overflow-hidden rounded-[28px]">
+      <DatedModalHead titleId={titleId} title={title} date={date} onClose={close} />
       {children}
     </ModalFrame>
   )
@@ -157,7 +170,7 @@ export function InventorySaleModal({
   const count = { value: form.quantityText, onChange: form.setQuantityText, chips: COUNT_QUICK_ADDS, count: true } as const
 
   return (
-    <InventoryFormFrame title={form.title} date={date.select} onClose={onClose}>
+    <InventoryFormFrame title={form.title} date={date.select} saving={saving} onClose={onClose}>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[22px] pb-0.5">
         <FieldCard>
           <InventoryItemBlock cell={cell} owner={owner} right={remainingTextOf(cell)}>
@@ -202,7 +215,7 @@ export function InventoryEditModal({
   const form = useInventoryEditForm(cell)
   const { saving, submit } = useSubmit(onSave, onClose)
   return (
-    <InventoryFormFrame title="아이템 수정" onClose={onClose}>
+    <InventoryFormFrame title="아이템 수정" saving={saving} onClose={onClose}>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[22px] pb-0.5">
         <FieldCard>
           <InventoryItemBlock cell={cell} owner={owner} />
@@ -256,7 +269,7 @@ export function InventoryAddModal({
   const { owners, item, draft } = form
   const { saving, submit } = useSubmit(onSave, onClose)
   return (
-    <InventoryFormFrame title="아이템 넣기" onClose={onClose}>
+    <InventoryFormFrame title="아이템 넣기" saving={saving} onClose={onClose}>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[22px] pb-0.5">
         <FieldCard>
           <SelectRow
@@ -302,16 +315,20 @@ export function InventoryDeleteConfirm({
 }: {
   readonly cell: InventoryItemCell
   readonly owner: string
-  readonly onDelete: () => void
+  /** 던지면 창을 닫지 않는다. 실패 문구는 부른 쪽이 띄운다 */
+  readonly onDelete: () => void | Promise<void>
   readonly onClose: () => void
 }) {
+  // 창은 서버가 받은 뒤에 닫는다. 먼저 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다.
+  const { waiting, run } = useSaveWait(onClose)
+  const busy = waiting !== null
   return (
     <NoticeModal
       title={INVENTORY_DELETE_TITLE}
       content={<InventoryItemBlock cell={cell} owner={owner} right={remainingTextOf(cell)} />}
-      action={{ label: '취소', onClick: onClose }}
-      secondary={{ label: '삭제', onClick: onDelete, danger: true }}
-      onClose={onClose}
+      action={{ label: '취소', onClick: onClose, disabled: busy }}
+      secondary={{ label: '삭제', onClick: () => void run(onDelete), danger: true, busy, disabled: busy }}
+      onClose={busy ? () => undefined : onClose}
     />
   )
 }
@@ -339,9 +356,24 @@ export function HuntSaleModal(props: HeldLootLoaders & {
   const [todayDateKey] = useState(() => getCurrentKstDateKey(new Date(nowMs)))
   const [dateKey, setDateKey] = useState(todayDateKey)
   const date = useDatePick('적는 날', dateKey, setDateKey, { min: dataStartFloorDateKey(todayDateKey, props.dataStartDate), max: todayDateKey })
+  /** 폼의 저장이 서버 답을 기다리는 중. 그동안 닫거나 분류를 바꾸지 않는다. 그러면 실패했을 때 친 값이 사라진다 */
+  const [waiting, setWaiting] = useState(false)
+  function awaited<Args extends unknown[]>(run: (...args: Args) => Promise<void>): (...args: Args) => Promise<void> {
+    return async (...args) => {
+      setWaiting(true)
+      try {
+        await run(...args)
+      } finally {
+        setWaiting(false)
+      }
+    }
+  }
+  const close = () => {
+    if (!waiting) props.onClose()
+  }
   return (
-    <ModalFrame width={480} labelledBy={titleId} onClose={props.onClose} className="h-[716px] overflow-hidden rounded-[28px]">
-      <DatedModalHead titleId={titleId} title="사냥 전리품 판매" date={date.select} onClose={props.onClose} />
+    <ModalFrame width={480} labelledBy={titleId} onClose={close} className="h-[716px] overflow-hidden rounded-[28px]">
+      <DatedModalHead titleId={titleId} title="사냥 전리품 판매" date={date.select} onClose={close} />
       <HuntLootSaleForm
         category="hunt_loot_sale"
         startLootKind={findHuntLoot(props.itemKey)?.type}
@@ -350,8 +382,9 @@ export function HuntSaleModal(props: HeldLootLoaders & {
         characters={props.characters}
         loadFragmentStorage={props.loadFragmentStorage}
         loadHuntCoreStorage={props.loadHuntCoreStorage}
-        onSave={props.onSave}
-        onSaveMany={props.onSaveMany}
+        onSave={awaited(props.onSave)}
+        onSaveMany={awaited(props.onSaveMany)}
+        locked={waiting}
         onClose={props.onClose}
       />
       {date.calendar}

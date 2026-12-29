@@ -1,6 +1,7 @@
 import { preferences } from './ports'
 import { STORAGE_KEYS } from './keys'
 import { whenRecordsReleased } from './record-hold'
+import { prefsOf, type SaveSession } from './save-session'
 import { enqueueChangedSetting } from './server-sync-queue'
 
 export type TrackingMode = 'auto' | 'manual'
@@ -15,9 +16,13 @@ export async function getTrackingMode(): Promise<TrackingMode | null> {
   return null
 }
 
-export async function setTrackingMode(mode: TrackingMode): Promise<void> {
+/**
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 서버가 받은 뒤에 Preferences 에 적힘
+ */
+export async function setTrackingMode(mode: TrackingMode, session?: SaveSession): Promise<void> {
   await whenRecordsReleased()
-  const before = await preferences.get(STORAGE_KEYS.trackingType)
-  await preferences.set(STORAGE_KEYS.trackingType, mode)
-  await enqueueChangedSetting('trackingType', before, mode)
+  const prefs = prefsOf(session)
+  const before = await prefs.get(STORAGE_KEYS.trackingType)
+  await prefs.set(STORAGE_KEYS.trackingType, mode)
+  await enqueueChangedSetting('trackingType', before, mode, session)
 }

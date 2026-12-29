@@ -12,6 +12,7 @@ import { AppShell } from './src/app/AppShell'
 import { ErrorBoundary } from './src/components/organisms/ErrorBoundary/ErrorBoundary'
 import { ThemeProvider } from './src/theme/ThemeProvider'
 import { InputCardHost } from './src/components/organisms/InputCard/InputCardHost'
+import { ToastStack } from './src/components/organisms/Toast/ToastStack'
 import { QueryCacheProvider } from './src/app/QueryCacheProvider'
 import { TutorialHost } from './src/app/tutorial/TutorialHost'
 
@@ -65,6 +66,8 @@ export default function App(): React.JSX.Element {
               덮으면서 평범한 터치 트리 안에 있어 카드의 누르개가 산다.
             */}
             <InputCardHost />
+            {/* 시트나 입력 카드가 열려 있는 동안의 토스트. 둘보다 뒤에 서야 덮는다. 열려 있지 않으면 그리지 않는다. */}
+            <ToastStack place="top" />
           </ThemeProvider>
         </KeyboardProvider>
       </SafeAreaProvider>

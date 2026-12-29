@@ -659,3 +659,42 @@ describe('값 칸 상자 전체가 누르는 자리다', () => {
     expect(lastFocusedInput()).toBeUndefined()
   })
 })
+
+// 서버 답을 기다리는 저장이면 카드는 열려 있고, 누른 버튼이 스피너를 그린다. 카드를 세우는 자리가 `waiting` 을 준다.
+describe('InputCard: 저장을 기다리는 동안', () => {
+  const 버튼들 = { exclude: { label: '기록 안함', onPress: jest.fn() }, prev: { label: '이전(1/3)', onPress: jest.fn() } }
+
+  it('누른 버튼의 글자를 가리고 그 자리에 스피너를 그린다', async () => {
+    const { view } = await 그리기({ ...버튼들, waiting: 'confirm' })
+
+    expect(view.getByTestId('input-card-confirm').props.accessibilityState).toMatchObject({ busy: true })
+    expect(view.getByTestId('input-card-confirm-busy')).toBeTruthy()
+    expect(view.queryByTestId('input-card-exclude-busy')).toBeNull()
+    expect(view.queryByTestId('input-card-prev-busy')).toBeNull()
+  })
+
+  it('`기록 안함` 을 기다리면 스피너는 그 버튼에 선다', async () => {
+    const { view } = await 그리기({ ...버튼들, waiting: 'exclude' })
+
+    expect(view.getByTestId('input-card-exclude-busy')).toBeTruthy()
+    expect(view.queryByTestId('input-card-confirm-busy')).toBeNull()
+  })
+
+  // 같은 저장이 두 번 가거나, 답이 오기 전에 카드가 닫혀 실패 문구가 무엇에 대한 것인지 모르게 되는 것을 막는다.
+  it('버튼 셋과 닫기를 모두 받지 않는다', async () => {
+    const exclude = { label: '기록 안함', onPress: jest.fn() }
+    const prev = { label: '이전(1/3)', onPress: jest.fn() }
+    const { view, onConfirm, onCancel } = await 그리기({ exclude, prev, value: '100', waiting: 'prev' })
+
+    await 누르기(view, 'input-card-confirm')
+    await 누르기(view, 'input-card-prev')
+    await 누르기(view, 'input-card-exclude')
+    await 누르기(view, 'input-card-close')
+
+    expect(onConfirm).not.toHaveBeenCalled()
+    expect(prev.onPress).not.toHaveBeenCalled()
+    expect(exclude.onPress).not.toHaveBeenCalled()
+    expect(onCancel).not.toHaveBeenCalled()
+  })
+})
+

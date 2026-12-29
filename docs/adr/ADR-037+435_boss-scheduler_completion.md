@@ -156,9 +156,10 @@ GET /v1/manual-completion
 - 응답을 못 받으면 닫힌 것으로 본다. 기기에 목록 사본을 두지 않는다. 쓰는 기능이라 서버가 닫은 뒤에도 열려
   있으면 안 되기 때문이다. 여는 날의 형식이 이상해도 닫힌 것으로 본다.
 - 목록에서 빠져도 이미 적은 기록은 지우거나 바꾸지 않는다. 그 기록의 수정과 취소도 계속 할 수 있다.
-- 목록은 쿼리 `manualCompletion()`(`features/manual-completion/query.ts`)이다. today 와 보스 수익이 포커스될 때마다
-  묻고(`staleTime` 0), 앱 복귀에도 신선해도 받는다([[ADR-142]] 결정 5). 스케줄러 회차에는 싣지 않는다. 이 값은 배너와
-  버튼에만 쓰이므로 늦게 와도 잘못되는 것이 없다. 겹쳐 불러도 쿼리가 하나로 접어 서버는 한 번만 부른다. 기기에 저장하지
+- 목록은 쿼리 `manualCompletion()`(`features/manual-completion/query.ts`)이다. today 와 보스 수익이 포커스될 때와 앱 복귀에,
+  받은 지 5분이 지났을 때만 묻는다(`staleTime` 5분, [[ADR-575]] 결정 5). 당김과 다시 시도는 5분 안이어도 묻는다(`refreshSchedules` 가
+  `refreshManualCompletion` 을 함께 부른다). 스케줄러 회차의 넥슨 호출에는 싣지 않는다. 이 값은 배너와 버튼에만 쓰이므로 늦게 와도
+  잘못되는 것이 없다. 겹쳐 불러도 쿼리가 하나로 접어 서버는 한 번만 부른다. 기기에 저장하지
   않는다. 쓰는 기능이라 서버가 닫은 뒤에도 열려 있으면 안 되기 때문이다. 안내 줄을 닫은 주는 기기 값이라 스토어
   `useManualCompletionDismissal`(`features/manual-completion/store.ts`)이 따로 든다.
 
@@ -293,7 +294,7 @@ SQLite 를 읽을 뿐 넥슨은 부르지 않는다. 화면이 포커스마다 �
 | `lib/boss/__tests__/manual-completion.spec.ts` | 결정 8: 같은 보스 · 같은 난이도에만 완료와 `ownComplete` 를 반영하는지 본다. 결정 9: 보스 key 의 줄 id 로 열린 기간을 찾는지, 여는 날이 속한 기간부터 열리는지, 목록에 없거나 목록을 모르거나 날짜 형식이 이상하면 닫히는지 본다 |
 | `server/__tests__/manual-completion.spec.ts` | 결정 9: 응답의 `bossManualCompletionPeriods` 를 보스 줄 id 와 여는 날로 읽고, 칸이 빠진 줄만 버리며, 배열이 없거나 받지 못하면 모름(`null`)인지 본다 |
 | `features/manual-completion/__tests__/record.spec.ts` | 결정 11: 송금 수수료가 자동이면 잡은 날 등급 요율로 적는지 본다 |
-| `features/manual-completion/__tests__/query.spec.tsx` | 결정 9: 진입 · 복귀마다 묻는 서버 쿼리인지, 못 받은 것(`null`)은 줄을 안 세우는지, 단추가 보는 목록이 같은 쿼리인지 본다. 결정 15: 닫으면 이번 주 키를 적고 줄이 내려가는지, 줄이 안 서 있으면 닫지 않는지 본다 |
+| `features/manual-completion/__tests__/query.spec.tsx` | 결정 9: 못 받은 것(`null`)은 줄을 안 세우는지, 단추가 보는 목록이 같은 쿼리인지 본다. 결정 15: 닫으면 이번 주 키를 적고 줄이 내려가는지, 줄이 안 서 있으면 닫지 않는지 본다 |
 
 보스 수익 쪽의 직접 완료 화면과 기록 규칙(결정 10 · 12 · 13)은 `app/boss-profit/__tests__/ManualCompletion.test.tsx`
 와 `features/boss-profit/__tests__/auto-record.spec.ts` 가 확인한다. 결정 13 의 난이도 수정과 취소가 실제 SQLite 에서
@@ -310,3 +311,4 @@ SQLite 를 읽을 뿐 넥슨은 부르지 않는다. 화면이 포커스마다 �
 - ADR-435 (2026-12-07): 결정 16 을 더하고 결정 5 · 6 을 그에 맞게 다시 썼다. 등록 밖 보스를 잡으면 today 남은 스케줄의 주간 보스
   묶음이 `12/13` 처럼 한도를 넘던 것을 고친다(#1429). 같은 작업에서 보스 스케줄러 `주간` 제목의 `n/12` 가 결정 8 과 달리 직접
   적은 완료를 세지 않던 것도 고쳤다
+- (2026-12-28) 결정 9 의 목록을 묻는 때를 고쳤다. 포커스 · 복귀마다 묻지 않고 받은 지 5분이 지났을 때만 묻고, 당김은 5분 안이어도 묻는다([[ADR-575]] 결정 5, #1827)

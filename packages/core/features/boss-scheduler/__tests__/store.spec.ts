@@ -9,6 +9,12 @@ import type { BossManageDraft, BossPartyDraft } from '../manage-draft'
 import { queryClient } from '../../query/client'
 import { queryKeys } from '../../query/keys'
 
+// 저장 한 번이 저장소 함수에 넘기는 쓰는 곳. 넘기지 않은 저장소 함수는 저장의 트랜잭션이 끝나기를 기다리며 멈춘다.
+const mockSession = { db: null, prefs: {}, notePreferenceRecords: (): void => undefined }
+jest.mock('../../manual-save/run', () => ({
+  ...jest.requireActual('../../manual-save/run'),
+  runManualSave: jest.fn(async (_route: unknown, work: (session: unknown) => Promise<unknown>) => work(mockSession)),
+}))
 jest.mock('../../../storage/boss-party-settings', () => ({
   getBossPartySettings: jest.fn(),
   setBossPartySetting: jest.fn(),
@@ -201,6 +207,7 @@ describe('setPartySetting', () => {
         crystalMyShare: null,
         updatedAt: expect.any(String),
       }),
+      mockSession,
     )
     expect(useBossSchedulerStore.getState().partySizes).toEqual({ 'ocid-1:zakum:chaos': 4 })
     expect(useBossSchedulerStore.getState().partyShares).toEqual({ 'ocid-1:zakum:chaos': EVEN_SHARE_COLUMNS })
@@ -266,7 +273,7 @@ describe('saveBossManageDraft', () => {
       ]
       expect(result).toEqual({ status: 'saved' })
       expect(setManualTrackedContentMock).toHaveBeenCalledTimes(1)
-      expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', next)
+      expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', next, mockSession)
       expect(useBossSchedulerStore.getState().manualTrackedByOcid).toEqual({ 'ocid-1': next })
     })
 
@@ -280,7 +287,7 @@ describe('saveBossManageDraft', () => {
 
       expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', [
         { kind: 'boss', bossKey: 'lucid', difficulty: 'normal' },
-      ])
+      ], mockSession)
     })
 
     // 화면을 연 동안 받기가 다른 기기의 항목을 저장소에 썼다. 스토어 사본이 아니라 저장소를 읽어야 그것을 덮지 않는다.
@@ -293,7 +300,7 @@ describe('saveBossManageDraft', () => {
       expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', [
         { kind: 'boss', bossKey: 'zakum', difficulty: 'chaos' },
         { kind: 'boss', bossKey: 'lotus', difficulty: 'hard' },
-      ])
+      ], mockSession)
     })
 
     // 자동 모드의 초안에는 파티 설정만 든다. 추적은 게임 등록을 따른다.
@@ -386,8 +393,8 @@ describe('saveBossManageDraft', () => {
       expect(useBossSchedulerStore.getState().manualTrackedByOcid).toEqual({})
     })
 
-    // 쓴 몫은 화면이 초안에서 뺀다. 다시 누르면 남은 것만 쓴다.
-    it('파티 설정을 쓰지 못하면 그 앞까지 쓴 키를 돌려주고, 쓴 것만 스토어에 든다', async () => {
+    // 추적 목록과 파티 설정은 한 요청이라 함께 남거나 함께 남지 않는다. 화면의 값도 서버가 받은 뒤에만 바꾼다.
+    it('파티 설정을 쓰지 못하면 추적 목록도 앞의 파티 설정도 스토어에 들지 않는다', async () => {
       setBossPartySettingMock.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('sqlite fail'))
 
       const result = await save({
@@ -398,18 +405,16 @@ describe('saveBossManageDraft', () => {
         },
       })
 
-      expect(result).toEqual({ status: 'partyFailed', savedPartyKeys: ['ocid-1:zakum:chaos'] })
-      expect(useBossSchedulerStore.getState().manualTrackedByOcid['ocid-1']).toEqual([
-        { kind: 'boss', bossKey: 'lotus', difficulty: 'hard' },
-      ])
-      expect(useBossSchedulerStore.getState().partySizes).toEqual({ 'ocid-1:zakum:chaos': 3 })
+      expect(result).toEqual({ status: 'trackingFailed' })
+      expect(useBossSchedulerStore.getState().manualTrackedByOcid).toEqual({})
+      expect(useBossSchedulerStore.getState().partySizes).toEqual({})
     })
 
     // 상한은 보스 표에 있다. 스우 익스트림은 2인이다.
     it('인원이 그 난이도의 상한을 넘으면 쓰지 않고 partyFailed 를 돌려준다', async () => {
       const result = await save({ party: { 'ocid-1:lotus:extreme': party('lotus', 'extreme', 3) } })
 
-      expect(result).toEqual({ status: 'partyFailed', savedPartyKeys: [] })
+      expect(result).toEqual({ status: 'partyFailed' })
       expect(setBossPartySettingMock).not.toHaveBeenCalled()
     })
 
@@ -422,22 +427,26 @@ describe('saveBossManageDraft', () => {
   })
 })
 
-// 난이도 교체는 remove 뒤 add 의 2단계가 아니라 단일 액션이다. 2단계는 커밋이 2회라 첫 커밋 직후 그 보스가 목록에
+// 난이도 교체는 remove 뒤 add 의 2단계가 아니라 쓰기 한 번이다. 2단계는 커밋이 2회라 첫 커밋 직후 그 보스가 목록에
 // 없는 상태가 저장소에 실재했고, 두 번째가 실패하면 보스가 통째로 사라졌다.
-describe('setManualBossDifficulty', () => {
+describe('setPartySetting 이 추적 중인 보스의 난이도를 옮길 때', () => {
+  /** 파티 창에서 난이도를 바꿔 적용한 수동 모드의 저장 */
+  const move = (bossKey: string, to: BossDifficulty): Promise<void> =>
+    useBossSchedulerStore.getState().setPartySetting('ocid-1', bossKey, to, { partySize: 1, shares: EVEN_SHARE_COLUMNS }, true)
+
   it('쓰기 1회로 난이도를 교체한다. 보스가 빠진 중간 상태를 저장하지 않는다', async () => {
     getManualTrackedContentMock.mockResolvedValue([
       { kind: 'boss', bossKey: 'lotus', difficulty: 'hard' },
       { contentKey: 'mu_lung_dojo', kind: 'weekly' },
     ])
 
-    await useBossSchedulerStore.getState().setManualBossDifficulty('ocid-1', 'lotus', 'extreme')
+    await move('lotus', 'extreme')
 
     expect(setManualTrackedContentMock).toHaveBeenCalledTimes(1)
     expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', [
       { kind: 'boss', bossKey: 'lotus', difficulty: 'extreme' },
       { contentKey: 'mu_lung_dojo', kind: 'weekly' },
-    ])
+    ], mockSession)
   })
 
   it('제자리에서 교체해 배열 순서를 유지한다 (끝으로 밀지 않는다)', async () => {
@@ -446,7 +455,7 @@ describe('setManualBossDifficulty', () => {
       { kind: 'boss', bossKey: 'lucid', difficulty: 'normal' },
     ])
 
-    await useBossSchedulerStore.getState().setManualBossDifficulty('ocid-1', 'lotus', 'extreme')
+    await move('lotus', 'extreme')
 
     const saved = setManualTrackedContentMock.mock.calls[0][1] as ManualTrackedItem[]
     expect(saved.map((item) => (item.kind === 'boss' ? item.bossKey : item.contentKey))).toEqual(['lotus', 'lucid'])
@@ -456,11 +465,10 @@ describe('setManualBossDifficulty', () => {
     getManualTrackedContentMock.mockResolvedValue([{ kind: 'boss', bossKey: 'lotus', difficulty: 'hard' }])
     setManualTrackedContentMock.mockRejectedValueOnce(new Error('write failed'))
 
-    await expect(
-      useBossSchedulerStore.getState().setManualBossDifficulty('ocid-1', 'lotus', 'extreme'),
-    ).rejects.toThrow()
+    await expect(move('lotus', 'extreme')).rejects.toThrow()
 
     expect(useBossSchedulerStore.getState().manualTrackedByOcid['ocid-1']).toBeUndefined()
+    expect(useBossSchedulerStore.getState().partySizes).toEqual({})
   })
 
   it('같은 보스가 두 난이도로 저장돼 있으면 하나로 수렴시킨다', async () => {
@@ -469,17 +477,17 @@ describe('setManualBossDifficulty', () => {
       { kind: 'boss', bossKey: 'lotus', difficulty: 'normal' },
     ])
 
-    await useBossSchedulerStore.getState().setManualBossDifficulty('ocid-1', 'lotus', 'extreme')
+    await move('lotus', 'extreme')
 
     expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', [
       { kind: 'boss', bossKey: 'lotus', difficulty: 'extreme' },
-    ])
+    ], mockSession)
   })
 
-  it('추적 중이 아닌 보스면 아무것도 쓰지 않는다', async () => {
+  it('추적 중이 아닌 보스면 추적 목록을 쓰지 않는다', async () => {
     getManualTrackedContentMock.mockResolvedValue([{ kind: 'boss', bossKey: 'lucid', difficulty: 'normal' }])
 
-    await useBossSchedulerStore.getState().setManualBossDifficulty('ocid-1', 'lotus', 'extreme')
+    await move('lotus', 'extreme')
 
     expect(setManualTrackedContentMock).not.toHaveBeenCalled()
   })
@@ -490,19 +498,19 @@ describe('setManualBossDifficulty', () => {
       { kind: 'boss', bossKey: 'lotus', difficulty: 'hard' },
     ])
 
-    await useBossSchedulerStore.getState().setManualBossDifficulty('ocid-1', 'lotus', 'extreme')
+    await move('lotus', 'extreme')
 
     expect(setManualTrackedContentMock).toHaveBeenCalledWith('ocid-1', [
       { contentKey: 'lotus', kind: 'weekly' },
       { kind: 'boss', bossKey: 'lotus', difficulty: 'extreme' },
-    ])
+    ], mockSession)
   })
 
   // 개수가 안 변하므로 주간 12개 한도에 원리적으로 걸리지 않는다.
   it('주간 12개가 찬 상태에서도 난이도를 바꿀 수 있다', async () => {
     getManualTrackedContentMock.mockResolvedValue(trackedBosses(TWELVE_WEEKLY_BOSSES))
 
-    await useBossSchedulerStore.getState().setManualBossDifficulty('ocid-1', TWELVE_WEEKLY_BOSSES[0], 'hard')
+    await move(TWELVE_WEEKLY_BOSSES[0], 'hard')
 
     expect(setManualTrackedContentMock).toHaveBeenCalledTimes(1)
     const saved = setManualTrackedContentMock.mock.calls[0][1] as ManualTrackedItem[]

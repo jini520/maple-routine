@@ -41,12 +41,13 @@ export function SettleForm(
   // 보유 개수 · 금액 · 저장할 기록은 웹의 창과 같은 core 훅이 낸다.
   const form = useSettleForm(props.editing ?? props.seed, props)
   const { all, drafts, fee } = form
-  const { saving, submit, submitMany, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, submitMany, remove } = useSheetSubmit(props)
 
   useSaveSlot(props.setSave, {
     editing: props.editing !== undefined,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => {
       if (all || drafts.length > 1) {
         void submitMany(drafts)

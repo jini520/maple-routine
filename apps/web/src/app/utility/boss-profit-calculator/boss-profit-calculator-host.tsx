@@ -2,10 +2,10 @@
 
 import { recordCharactersLabel, recordTitle, recordTotalMeso } from '@maple-routine/core/features/boss-profit-calculator/records-view'
 import { calculatorPickerSections } from '@maple-routine/core/features/boss-profit-calculator/picker'
+import { removeCalculatorRecord, saveCalculatorResult } from '@maple-routine/core/features/boss-profit-calculator/save'
 import { bossWithPartySetting, useBossProfitCalculatorStore, type CalculatorSaveMode } from '@maple-routine/core/features/boss-profit-calculator/store'
 import { useCalculatorBoard, type CalculatorBoard } from '@maple-routine/core/features/boss-profit-calculator/use-calculator-board'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
-import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
 import { activeDifficultiesNow, bossNameOf, bossShortNameOf, getMaxPartySize } from '@maple-routine/core/lib/boss/bosses'
@@ -25,7 +25,8 @@ type OpenWindow = { readonly kind: 'picker' } | { readonly kind: 'records' } | {
 
 /** 계산 기록 창. 기록 줄의 글자와 합계는 앱 계산 기록 화면과 같은 core `records-view` 가 센다 */
 function RecordsWindow({ board, onClose }: { readonly board: CalculatorBoard; readonly onClose: () => void }) {
-  const { loaded, records, openedId, openRecord, deleteRecord } = useBossProfitCalculatorStore()
+  const { loaded, records, openedId, openRecord } = useBossProfitCalculatorStore()
+  const [removingId, setRemovingId] = useState<string | null>(null)
   const views = records.map((record) => ({
     id: record.id,
     ...recordTitle(record.savedAt),
@@ -37,14 +38,19 @@ function RecordsWindow({ board, onClose }: { readonly board: CalculatorBoard; re
       records={views}
       loaded={loaded}
       openedId={openedId}
+      removingId={removingId}
       onOpen={(id) => {
         openRecord(id)
         onClose()
       }}
       onDelete={(id) => {
-        deleteRecord(id).catch(() => useToastStore.getState().showError('기록을 지우지 못했습니다'))
+        setRemovingId(id)
+        void removeCalculatorRecord(id).then(() => setRemovingId(null))
       }}
-      onClose={onClose}
+      // 삭제가 서버 답을 기다리는 동안에는 닫지 않는다. 닫고 다시 열면 지우는 중인 줄의 휴지통이 다시 눌린다.
+      onClose={() => {
+        if (removingId === null) onClose()
+      }}
     />
   )
 }
@@ -60,15 +66,15 @@ function CalculatorContent({ faq }: { readonly faq: ReturnType<typeof useFaqShee
   const close = () => setOpen(null)
   const { selected } = board
   useTutorialPage('calculator', { visible: true, ready: board.loaded && selected !== null, layout: useFrame() === 'phone' ? 'narrow' : 'wide' })
+  /** 서버 답을 기다리는 저장을 누른 버튼. `direct` 는 묻지 않고 바로 남기는 `결과 저장` */
+  const [saving, setSaving] = useState<CalculatorSaveMode | 'direct' | null>(null)
 
-  async function save(how: CalculatorSaveMode): Promise<void> {
-    setOpen(null)
-    try {
-      await calculator.save(how, new Date())
-      useToastStore.getState().showSuccess('결과를 저장했어요')
-    } catch {
-      useToastStore.getState().showError('결과를 저장하지 못했습니다')
-    }
+  async function save(how: CalculatorSaveMode, pressed: CalculatorSaveMode | 'direct' = how): Promise<void> {
+    setSaving(pressed)
+    const outcome = await saveCalculatorResult(how, new Date())
+    setSaving(null)
+    // 서버가 받지 않았으면 묻는 창을 연 채로 둔다. 다른 기기 때문에 거절된 저장은 다시 눌러도 같은 답이라 닫는다.
+    if (outcome !== 'failed') setOpen((current) => (current?.kind === 'save' ? null : current))
   }
 
   const records = open?.kind === 'records' ? <RecordsWindow board={board} onClose={close} /> : null
@@ -98,7 +104,7 @@ function CalculatorContent({ faq }: { readonly faq: ReturnType<typeof useFaqShee
   }
 
   // 연 기록이 없으면 묻지 않는다. 덮을 것이 없다.
-  const startSave = () => (calculator.openedId === null ? void save('new') : setOpen({ kind: 'save' }))
+  const startSave = () => (calculator.openedId === null ? void save('new', 'direct') : setOpen({ kind: 'save' }))
 
   return (
     <>
@@ -108,6 +114,7 @@ function CalculatorContent({ faq }: { readonly faq: ReturnType<typeof useFaqShee
         selected={selected}
         onOpenRecords={() => setOpen({ kind: 'records' })}
         onSave={startSave}
+        saving={saving === 'direct'}
         onOpenPicker={() => setOpen({ kind: 'picker' })}
         onImport={() => calculator.importFromBossManage(selected.ocid, new Date(), autoFeePercent)}
         onReset={() => calculator.clearCharacter(selected.ocid)}
@@ -173,9 +180,12 @@ function CalculatorContent({ faq }: { readonly faq: ReturnType<typeof useFaqShee
           tone="accent"
           title="기존 저장된 기록에 덮어쓸까요?"
           description="새 기록으로 따로 남길 수도 있어요."
-          action={{ label: '덮기', onClick: () => void save('overwrite') }}
-          secondary={{ label: '새 기록으로', onClick: () => void save('new') }}
-          onClose={close}
+          action={{ label: '덮기', onClick: () => void save('overwrite'), busy: saving === 'overwrite', disabled: saving !== null }}
+          secondary={{ label: '새 기록으로', onClick: () => void save('new'), busy: saving === 'new', disabled: saving !== null }}
+          // 답을 기다리는 동안은 닫지 않는다. 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다.
+          onClose={() => {
+            if (saving === null) close()
+          }}
         />
       ) : null}
     </>

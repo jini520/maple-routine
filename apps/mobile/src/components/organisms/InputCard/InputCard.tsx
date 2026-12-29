@@ -47,7 +47,7 @@ import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../../theme/context'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
-import { Button, PressableCell, Text, TextInput, XIcon, type TextInputHandle } from '../../atoms'
+import { Button, PressableCell, Spinner, Text, TextInput, XIcon, type TextInputHandle } from '../../atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { MAX_MESO, mesoTextOf, mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { caretAfterDigits, digitsBefore } from '@maple-routine/core/lib/meso-input/meso-caret'
@@ -134,6 +134,8 @@ export interface InputCardProps extends InputCardFields {
 export function InputCard(props: InputCardProps): React.JSX.Element {
   /** 데모 화면에서는 칠 수 없어 키보드를 올리지 않고 화면 가운데에 둔다 */
   const inDemo = useInDemo()
+  /** 저장의 답을 기다리는 중. 버튼 셋과 닫기를 받지 않는다 */
+  const locked = props.waiting !== undefined && props.waiting !== null
   /** 칸이 치는 단위. 세그먼트가 없는 카드는 늘 기본이라 글자 규칙이 예전과 같다. */
   const [unit, setUnit] = useState<MesoUnit>(() => (props.unitKey === undefined ? 'base' : mesoUnitOf(props.unitKey)))
   /** 든 글자는 **고른 단위의 글자**다(`99.9`). 메소 글자로는 내보낼 때 옮긴다. */
@@ -484,7 +486,7 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
     props.payout === undefined || draftMeso === '' ? null : props.payout.of(mesoValueOf(draftMeso), share, feesValue)
 
   function give(to: ((next: string, share?: ShareValue, fees?: FeesValue) => void) | undefined): void {
-    if (to === undefined) return
+    if (to === undefined || locked) return
     if (feesValue !== undefined) to(draftMeso, share, feesValue)
     else if (props.share === undefined) to(draftMeso)
     else to(draftMeso, share)
@@ -583,7 +585,7 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
             </View>
             {props.headAction !== undefined && (
               // 옅은 테마 바탕에 테마 색 글자다. 앱에서 옅은 테마 바탕 위의 글자는 거의 모두 테마 색이다.
-              <Button testID="input-card-head-action" variant="soft" size="sm" onPress={props.headAction.onPress}>
+              <Button testID="input-card-head-action" variant="soft" size="sm" disabled={locked} onPress={props.headAction.onPress}>
                 {props.headAction.label}
               </Button>
             )}
@@ -591,6 +593,7 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
               testID="input-card-close"
               role="button"
               aria-label="닫기"
+              disabled={locked}
               onPress={props.onCancel}
               className="-mr-2.5 h-11 w-11 items-center justify-center"
             >
@@ -780,6 +783,7 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
                   role="button"
                   aria-label={item.name}
                   onPress={() => {
+                    if (locked) return
                     props.suggestions?.onPick(item.key)
                     props.onConfirm(item.name)
                   }}
@@ -998,31 +1002,52 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
               <Pressable
                 testID="input-card-exclude"
                 role="button"
+                aria-busy={props.waiting === 'exclude'}
+                disabled={locked}
                 onPress={props.exclude.onPress}
                 className="h-11 shrink-0 justify-center rounded-xl bg-card-inset px-3 active:bg-surface-2"
               >
-                <Text className="text-xs font-semibold text-text-muted">{props.exclude.label}</Text>
+                {/* 글자를 지우면 버튼 폭이 바뀐다. 숨기기만 하고 자리를 둔다 */}
+                <Text className={`text-xs font-semibold text-text-muted ${props.waiting === 'exclude' ? 'opacity-0' : ''}`}>
+                  {props.exclude.label}
+                </Text>
+                {props.waiting === 'exclude' && (
+                  <View testID="input-card-exclude-busy" className="absolute inset-0 items-center justify-center">
+                    <Spinner size={16} className="text-text-muted" inButton />
+                  </View>
+                )}
               </Pressable>
             )}
             {props.prev !== undefined && (
               <Pressable
                 testID="input-card-prev"
                 role="button"
+                aria-busy={props.waiting === 'prev'}
+                disabled={locked}
                 onPress={() => give(props.prev?.onPress)}
                 className="h-11 flex-1 items-center justify-center rounded-xl bg-card-inset active:bg-surface-2"
               >
-                <Text className="text-xs font-semibold text-text-muted" style={TABULAR_NUMS}>
+                <Text
+                  className={`text-xs font-semibold text-text-muted ${props.waiting === 'prev' ? 'opacity-0' : ''}`}
+                  style={TABULAR_NUMS}
+                >
                   {props.prev.label}
                 </Text>
+                {props.waiting === 'prev' && (
+                  <View testID="input-card-prev-busy" className="absolute inset-0 items-center justify-center">
+                    <Spinner size={16} className="text-text-muted" inButton />
+                  </View>
+                )}
               </Pressable>
             )}
             <TutorialAnchor name="input-card-confirm" className="flex-[2]">
               <Pressable
                 testID="input-card-confirm"
                 role="button"
-                aria-disabled={!confirmable}
+                aria-disabled={!confirmable || locked}
+                aria-busy={props.waiting === 'confirm'}
                 onPress={() => {
-                  if (!confirmable) return
+                  if (!confirmable || locked) return
                   if (exactPick !== undefined) props.suggestions?.onPick(exactPick.key)
                   give(props.onConfirm)
                 }}
@@ -1030,11 +1055,16 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
               >
                 <Text
                   numberOfLines={1}
-                  className={`text-sm font-bold ${confirmable ? 'text-on-primary' : 'text-text-disabled'}`}
+                  className={`text-sm font-bold ${confirmable ? 'text-on-primary' : 'text-text-disabled'} ${props.waiting === 'confirm' ? 'opacity-0' : ''}`}
                   style={TABULAR_NUMS}
                 >
                   {draft === '' ? (props.confirmEmptyLabel ?? props.confirmLabel ?? '입력') : (props.confirmLabel ?? '입력')}
                 </Text>
+                {props.waiting === 'confirm' && (
+                  <View testID="input-card-confirm-busy" className="absolute inset-0 items-center justify-center">
+                    <Spinner size={16} className="text-on-primary" inButton />
+                  </View>
+                )}
               </Pressable>
             </TutorialAnchor>
           </View>

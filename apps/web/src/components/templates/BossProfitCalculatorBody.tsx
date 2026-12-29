@@ -4,6 +4,7 @@ import { History, LogIn } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { useFrame } from '../../frame/use-frame'
+import { Spinner } from '../atoms/Spinner'
 import { EmptyState } from '../molecules/EmptyState'
 import { LoadingState } from '../molecules/LoadingState'
 import { CharacterRailList } from '../organisms/CharacterRail'
@@ -34,6 +35,7 @@ export function BossProfitCalculatorBody({
   state,
   onOpenRecords,
   onSave,
+  saving = false,
   totalCard,
   characterCards,
   bossCard,
@@ -43,6 +45,8 @@ export function BossProfitCalculatorBody({
   readonly state: CalculatorBodyState
   readonly onOpenRecords: () => void
   readonly onSave: () => void
+  /** 결과 저장의 답을 기다리는 중. 제목 줄의 `결과 저장` 이 글자 대신 스피너를 그리고 눌리지 않는다 */
+  readonly saving?: boolean
   /** `ready` 의 세 자리 */
   readonly totalCard?: ReactNode
   /** `CalculatorCharacterCard` 들. 목록(`ul`)은 여기서 감싼다 */
@@ -101,10 +105,18 @@ export function BossProfitCalculatorBody({
         {state === 'ready' && frame !== 'phone' ? (
           <button
             type="button"
+            disabled={saving}
+            aria-busy={saving}
             onClick={onSave}
-            className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent hover:brightness-105"
+            className="relative flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent hover:brightness-105"
           >
-            결과 저장
+            {/* 글자를 지우면 버튼 폭이 바뀐다. 숨기기만 하고 자리를 둔다 */}
+            <span className={saving ? 'invisible' : undefined}>결과 저장</span>
+            {saving ? (
+              <span className="absolute inset-0 flex items-center justify-center">
+                <Spinner size={16} inButton />
+              </span>
+            ) : null}
           </button>
         ) : null}
       </PageTitleRow>

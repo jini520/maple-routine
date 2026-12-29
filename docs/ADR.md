@@ -184,8 +184,8 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-013+151+232](./adr/ADR-013+151+232_splash_boot.md) | 🟢 | splash | 스플래시와 앱 아이콘 |
 | [ADR-014](./adr/ADR-014_ads_inline.md) | 🟢 | ads | 광고 배선 |
 | [ADR-015+156+265+509](./adr/ADR-015+156+265+509_site_guide.md) | 🟢 | site | 안내 사이트 |
-| [ADR-016+167+181+197+264+266+280+304+343+395+485+565](./adr/ADR-016+167+181+197+264+266+280+304+343+395+485+565_server_platform.md) | ⚪ | server | 서버 구성 · DB 박스 설정 · 관리 화면 짜임 |
-| [ADR-017+159+172+185+194](./adr/ADR-017+159+172+185+194_server_users.md) | 🟢 | server | 서버의 사용자와 신원 · 로그아웃과 계정 삭제 · 키 사용자 합치기 · 추천인 코드 |
+| [ADR-016+167+181+197+264+266+280+304+343+395+485+565+570+574](./adr/ADR-016+167+181+197+264+266+280+304+343+395+485+565+570+574_server_platform.md) | ⚪ | server | 서버 구성 · DB 박스 설정 · 관리 화면 짜임 |
+| [ADR-017+159+172+185+194+571](./adr/ADR-017+159+172+185+194+571_server_users.md) | 🟢 | server | 서버의 사용자와 신원 · 로그아웃과 계정 삭제 · 키 사용자 합치기 · 추천인 코드 |
 | [ADR-018](./adr/ADR-018_server-sync_drop-price.md) | 🟢 | server-sync | 드롭 기록의 id 와 월드 |
 | [ADR-019](./adr/ADR-019_game-data_reference.md) | 🟢 | game-data | 게임 데이터의 규칙 |
 | [ADR-020+097+103+140+244+263+430+443+446+482+487](./adr/ADR-020+097+103+140+244+263+430+443+446+482+487_game-data_server-catalog.md) | 🟢 | game-data | 게임 데이터 서버 표와 기기 사본 |
@@ -243,13 +243,13 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-095](./adr/ADR-095_cashbook_redesign.md) | 🟢 | cashbook | 가계부 고른 날 목록과 기간 이동 줄 리디자인 |
 | [ADR-096+290](./adr/ADR-096+290_persistence_cashbook-tables.md) | 🟢 | persistence | 가계부 기록 테이블 재설계 |
 | [ADR-098+173](./adr/ADR-098+173_persistence_record-keys.md) | 🟢 | persistence | 남은 표의 기본키 · 파티 약속 id · 넥슨 계정 id |
-| [ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452+456+484+504+505+506+552+568](./adr/ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452+456+484+504+505+506+552+568_server-sync_records.md) | 🟢 | server-sync | 사용자가 만든 기록을 서버에 두고 기기끼리 맞추기 · 과거 드롭 올리기 · 키 없는 부계정의 기록과 파티 스케줄 · 처음 동기화 잠금과 처음 올리기 경로 · 로그인 뒤 받기 진행 모달 · 지난 기록은 그 페이지를 열 때 받기 · 이전 기기가 안 올린 기존 사용자의 웹 · 새로 깐 앱 안내 |
+| [ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452+456+484+504+505+506+552+568+569+572+578](./adr/ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452+456+484+504+505+506+552+568+569+572+578_server-sync_records.md) | 🟢 | server-sync | 사용자가 만든 기록을 서버에 두고 기기끼리 맞추기 · 과거 드롭 올리기 · 키 없는 부계정의 기록과 파티 스케줄 · 처음 동기화 잠금과 처음 올리기 경로 · 로그인 뒤 받기 진행 모달 · 지난 기록은 그 페이지를 열 때 받기 · 이전 기기가 안 올린 기존 사용자의 웹 · 새로 깐 앱 안내 |
 | [ADR-100+174+189+234+295+327](./adr/ADR-100+174+189+234+295+327_cashbook_enhancement-totals.md) | 🟢 | cashbook | 강화 합계 저장과 재계산 요청 · 스타포스 첫 성과 끝 성 · 이벤트 월드 판정과 월드 기간 · 슈페리얼 장비 스타포스 비용 |
 | [ADR-101+186+193+201+259+277+285+294+297+375+543](./adr/ADR-101+186+193+201+259+277+285+294+297+375+543_auth_multi-account.md) | 🟢 | auth | 다계정 |
 | [ADR-102](./adr/ADR-102_server-sync_anomaly-reports.md) | 🟢 | server-sync | 예상하지 못한 상황의 서버 로그 |
 | [ADR-117+516](./adr/ADR-117+516_cashbook_hunt-loot-sale.md) | 🟢 | cashbook | 사냥 전리품 판매 |
 | [ADR-137+168+292+437](./adr/ADR-137+168+292+437_cashbook_hexa-spend.md) | 🟢 | cashbook | 헥사 강화 지출과 강화 레벨 기억 · 같은 코어 기록 합치기 |
-| [ADR-142+144+229+275+322](./adr/ADR-142+144+229+275+322_architecture_query-cache.md) | 🟢 | architecture | 받은 값과 읽은 값을 TanStack Query 캐시 하나에 둔다 |
+| [ADR-142+144+229+275+322+576](./adr/ADR-142+144+229+275+322+576_architecture_query-cache.md) | 🟢 | architecture | 받은 값과 읽은 값을 TanStack Query 캐시 하나에 둔다 |
 | [ADR-147+252+464+507](./adr/ADR-147+252+464+507_design-system_round-entry-buttons.md) | 🟢 | design-system | 진입 버튼과 대표 캐릭터의 움직임 · 고른 동작 · 빈 그림 거르기 |
 | [ADR-150](./adr/ADR-150_design-system_page-faq.md) | 🟢 | design-system | 모든 페이지의 FAQ |
 | [ADR-152](./adr/ADR-152_navigation_bar-order.md) | 🟢 | navigation | 하단바 순서 바꾸기 |
@@ -283,5 +283,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-493+535](./adr/ADR-493+535_content-scheduler_web-page.md) | 🟢 | content-scheduler | PC 웹 컨텐츠 스케줄러 화면 |
 | [ADR-513](./adr/ADR-513_error-resilience_web-not-found.md) | 🟢 | error-resilience | PC 웹 없는 주소(404) 페이지 |
 | [ADR-523](./adr/ADR-523_settings_data-start-date.md) | 🟢 | settings | 기록 시작일 |
-| [ADR-548+567](./adr/ADR-548+567_error-resilience_server-waiting-room.md) | 🟢 | error-resilience | 서버가 바쁠 때 앱과 웹을 막는 대기실 · 공지 알림으로 열면 공지부터 |
+| [ADR-548+567+573+577](./adr/ADR-548+567+573+577_error-resilience_server-waiting-room.md) | 🟢 | error-resilience | 서버가 바쁠 때 앱과 웹을 막는 대기실 · 공지 알림으로 열면 공지부터 |
 | [ADR-564](./adr/ADR-564_tutorial_guide.md) | 🟢 | tutorial | 페이지에 처음 들어왔을 때 보여 주는 튜토리얼 |
+| [ADR-575](./adr/ADR-575_server-sync_screen-sync.md) | 🟢 | server-sync | 화면 종류(기록을 적는 화면 · 보기만 하는 화면 · 기록과 상관없는 화면)에 따라 서버에서 받는 때 |
+| [ADR-579](./adr/ADR-579_server-sync_manual-save.md) | 🟢 | server-sync | 손으로 적는 저장은 서버가 받은 뒤에 끝난다 · 기능마다의 저장 경로 · 기다리는 동안의 스피너와 실패 토스트 |

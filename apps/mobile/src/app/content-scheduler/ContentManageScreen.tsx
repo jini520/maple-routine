@@ -39,6 +39,7 @@ import type { SelectionPage } from '@maple-routine/core/features/character-selec
 import { useCharacterSelection } from '@maple-routine/core/features/character-selection/use-selection'
 import { getCurrentPage } from '../../navigation/current-page'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 
 import { Badge, Button, CheckBox, Text } from '../../components/atoms'
@@ -195,29 +196,26 @@ export function ContentManageScreen(): React.JSX.Element {
     }))
   }
 
+  /** 캐릭터 탭과 공유 탭에서 바꾼 것을 한 번에 저장하는 함수. 실패하면 초안이 그대로 남는다. */
   async function saveDraft(): Promise<DraftSaveOutcome> {
-    const failed: DraftSaveOutcome = {
-      saved: false,
-      report: () => useToastStore.getState().showError('추적 목록을 저장하지 못했습니다'),
-    }
-    if (selected !== null && isCharacterDirty) {
-      const ocid = selected.ocid
-      try {
-        await saveManualContentDraft(ocid, changes)
-      } catch {
-        return failed
+    const ocid = selected !== null && isCharacterDirty ? selected.ocid : null
+    const mapleId = shownMapleId !== null && isSharedDirty ? shownMapleId : null
+    const shared = mapleId === null ? undefined : { ocids: sharedOcids, draft: sharedChanges }
+    try {
+      if (ocid !== null) await saveManualContentDraft(ocid, changes, shared)
+      else if (shared !== undefined) await saveManualSharedDraft(shared.ocids, shared.draft)
+    } catch (error) {
+      // 다른 기기 때문에 거절된 저장은 저장이 거절 문구를 띄웠다. 같은 초안을 다시 눌러도 같은 답이라 아래에서 초안을 버린다.
+      if (!isSaveRejected(error)) {
+        return { saved: false, report: () => useToastStore.getState().showError('추적 목록을 저장하지 못했습니다') }
       }
+    }
+    if (ocid !== null) {
       setDraft((current) =>
         current.ocid === ocid ? { ocid, tracked: withoutSavedContentManageDraft(current.tracked, changes) } : current,
       )
     }
-    if (shownMapleId !== null && isSharedDirty) {
-      const mapleId = shownMapleId
-      try {
-        await saveManualSharedDraft(sharedOcids, sharedChanges)
-      } catch {
-        return failed
-      }
+    if (mapleId !== null) {
       setSharedDraft((current) => {
         if (current.mapleId !== mapleId) return current
         const rest = Object.fromEntries(

@@ -44,7 +44,7 @@ export function HuntHandsForm(
   const { ocid, selectCharacter, mesoRate, appliedRate, fragment, huntMeso, total } = form
   const { text: hoursText, pristine: hoursPristine, set: setHoursText } = form.hours
   const { fee } = fragment
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
 
   /** 캐릭터 메획을 카드로 받는다. 계산기 폼과 같은 카드다. 치는 값은 캐릭터 메획이고 줄에는 혜택을 더한 값이 선다 */
   function editMesoRate(): void {
@@ -69,6 +69,7 @@ export function HuntHandsForm(
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => void submit(form.draft, form.sheet),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })

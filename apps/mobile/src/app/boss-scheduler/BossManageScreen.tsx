@@ -233,7 +233,7 @@ export function BossManageScreen(): React.JSX.Element {
     setDraft((current) => withBossPartyDraft(current.ocid === ocid ? current : { ...NO_DRAFT, ocid }, stored, key, setting))
   }
 
-  /** 바꾼 것을 한 번에 저장하는 함수. 실패하면 쓰지 못한 것만 초안에 남는다. */
+  /** 바꾼 것을 한 번에 저장하는 함수. 실패하면 초안이 그대로 남는다. */
   async function saveDraft(): Promise<DraftSaveOutcome> {
     if (selected === null || !isDirty) return { saved: true }
     const ocid = selected.ocid
@@ -254,12 +254,11 @@ export function BossManageScreen(): React.JSX.Element {
       case 'trackingFailed':
         return { saved: false, report: () => useToastStore.getState().showError('추적 목록을 저장하지 못했습니다') }
       case 'partyFailed':
-        // 추적 목록과 앞의 파티 설정은 썼다. 다시 누르면 남은 것만 쓴다.
-        dropSaved({
-          tracking: saving.tracking,
-          party: Object.fromEntries(result.savedPartyKeys.map((key) => [key, saving.party[key]])),
-        })
         return { saved: false, report: () => useToastStore.getState().showError('파티원 수를 저장하지 못했습니다') }
+      case 'rejected':
+        // 다른 기기 때문에 거절됐고 저장이 거절 문구를 띄웠다. 같은 초안을 다시 눌러도 같은 답이라 초안을 버린다.
+        dropSaved(saving)
+        return { saved: true }
     }
   }
 

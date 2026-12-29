@@ -5,13 +5,14 @@ import { loadFragmentStorage, loadHuntCoreStorage, loadTrackedCharacters } from 
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { addToInventory, editInventoryRemaining, removeInventoryRemaining, skipDrop } from '@maple-routine/core/features/inventory/actions'
+import { SAVE_ROUTES } from '@maple-routine/core/features/manual-save/routes'
+import { failWithToast, useSaveWait } from '@maple-routine/core/features/manual-save/use-save-wait'
 import { useInventoryOwners } from '@maple-routine/core/features/inventory/add-form'
 import { cellsOfInventoryTab, inventoryCellKeyOf, type InventoryCell, type InventoryTab } from '@maple-routine/core/features/inventory/cells'
 import { INVENTORY_FAILURES } from '@maple-routine/core/features/inventory/copy'
 import type { HuntOwner } from '@maple-routine/core/features/inventory/hunt-owners'
 import { useInventory } from '@maple-routine/core/features/inventory/query'
 import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
-import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
@@ -51,20 +52,6 @@ type Opened =
   | { readonly kind: 'delete'; readonly cell: InventoryItemCell }
   | { readonly kind: 'add' }
   | { readonly kind: 'faq' }
-
-function fail(message: string): void {
-  useToastStore.getState().showError(message)
-}
-
-/** 실패하면 토스트를 띄우고 다시 던진다. 던져야 창이 닫히지 않아 친 값이 남는다 */
-async function withFailure(message: string, write: () => Promise<void>): Promise<void> {
-  try {
-    await write()
-  } catch (error) {
-    fail(message)
-    throw error
-  }
-}
 
 /**
  * 인벤토리와 가방 단추의 배선. 로그인한 셸(`SessionLayer`)에 선다. 오른쪽 아래에 떠 있는 가방 단추가 인벤토리를 여닫는다.
@@ -175,7 +162,16 @@ function OpenInventory({
   // 저장하는 동안 닫고 다른 창을 열었으면, 끝난 저장이 새 창을 닫지 않는다.
   const close = () => setOpened((current) => (current === opened ? null : current))
 
+  /** 메뉴의 `기록 안함` 이 서버 답을 기다린다. 메뉴는 그동안 열려 있다 */
+  const skipWait = useSaveWait(() => setMenu(null))
+  /** 메뉴가 기다리는 동안에는 메뉴를 닫는 창의 조작(접기 · 옮기기 · 닫기)을 하지 않는다. 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다 */
+  const unlessWaiting = (act: () => void) => () => {
+    if (skipWait.waiting === null) act()
+  }
+
   function pressCell(cell: InventoryCell, element: HTMLElement): void {
+    // 기다리는 메뉴를 다른 칸의 메뉴로 바꾸면, 끝난 저장이 새 메뉴를 닫는다.
+    if (skipWait.waiting !== null) return
     // 열린 메뉴의 칸을 다시 누르면 닫는다.
     if (inventoryCellKeyOf(cell) === menuKey) {
       setMenu(null)
@@ -186,11 +182,14 @@ function OpenInventory({
   }
 
   function choose(cell: InventoryCell, label: string): void {
+    if (cell.kind === 'drop' && label !== '판매') {
+      // 확인을 묻지 않는다. 드롭 기록 시트의 `가격 수정` 에서 되돌릴 수 있다. 메뉴는 서버가 받은 뒤에 닫는다.
+      void skipWait.run(() => failWithToast(() => skipDrop(cell.drop), INVENTORY_FAILURES.dropPrice))
+      return
+    }
     setMenu(null)
     if (cell.kind === 'drop') {
-      if (label === '판매') setOpened({ kind: 'dropSale', cell })
-      // 확인을 묻지 않는다. 드롭 기록 시트의 `가격 수정` 에서 되돌릴 수 있다.
-      else void skipDrop(cell.drop).catch(() => fail(INVENTORY_FAILURES.dropPrice))
+      setOpened({ kind: 'dropSale', cell })
       return
     }
     if (cell.kind === 'hunt') {
@@ -223,29 +222,40 @@ function OpenInventory({
     <>
       {page ? (
         // 페이지가 설 칸은 본문을 가리며 함께 생긴다.
-        pageSlot === null ? null : createPortal(<InventoryPage {...board} onAdd={onAdd} onFaq={onFaq} onBack={onClose} />, pageSlot)
+        pageSlot === null ? null : createPortal(<InventoryPage {...board} onAdd={onAdd} onFaq={onFaq} onBack={unlessWaiting(onClose)} />, pageSlot)
       ) : (
         <InventoryWindow
           {...board}
           collapsed={collapsed}
           onCollapse={(next) => {
+            if (skipWait.waiting !== null) return
             setMenu(null)
             useInventoryWindowStore.getState().setCollapsed(next)
           }}
           position={placeInventoryWindow(moved, collapsed, viewport)}
           // 끄는 동안 화면 안에 가둔 자리를 둔다. 밖으로 나가면 머리를 잡을 수 없다.
           onMove={(point) => {
+            if (skipWait.waiting !== null) return
             setMenu(null)
             useInventoryWindowStore.getState().moveTo(placeInventoryWindow(point, collapsed, viewport))
           }}
           onAdd={onAdd}
           onFaq={onFaq}
-          onClose={onClose}
+          onClose={unlessWaiting(onClose)}
         />
       )}
 
       {menu === null ? null : (
-        <InventoryCellMenu cell={menu.cell} anchor={menuAnchor} anchorRect={menu.rect} onChoose={(label) => choose(menu.cell, label)} onClose={() => setMenu(null)} />
+        <InventoryCellMenu
+          cell={menu.cell}
+          anchor={menuAnchor}
+          anchorRect={menu.rect}
+          busyLabel={skipWait.waiting === null ? null : '기록 안함'}
+          onChoose={(label) => choose(menu.cell, label)}
+          onClose={() => {
+            if (skipWait.waiting === null) setMenu(null)
+          }}
+        />
       )}
 
       {opened?.kind === 'dropSale' ? (
@@ -253,12 +263,12 @@ function OpenInventory({
         <DropPriceEntryModal drop={opened.cell.drop} characterName={data?.faces[opened.cell.faceOcid]?.name ?? ''} onClose={close} />
       ) : null}
       {opened?.kind === 'huntSale' ? <HuntSaleHost itemKey={opened.itemKey} owner={opened.owner} onClose={close} /> : null}
-      {opened?.kind === 'itemSale' ? <InventorySaleModal cell={opened.cell} owner={ownerOf(opened.cell)} onSave={saveIncomeRecord} onClose={close} /> : null}
+      {opened?.kind === 'itemSale' ? <InventorySaleModal cell={opened.cell} owner={ownerOf(opened.cell)} onSave={(draft) => saveIncomeRecord(draft, {}, SAVE_ROUTES.inventorySale)} onClose={close} /> : null}
       {opened?.kind === 'edit' ? (
         <InventoryEditModal
           cell={opened.cell}
           owner={ownerOf(opened.cell)}
-          onSave={(remaining) => withFailure(INVENTORY_FAILURES.edit, () => editInventoryRemaining(opened.cell.item.id, remaining))}
+          onSave={(remaining) => failWithToast(() => editInventoryRemaining(opened.cell.item.id, remaining), INVENTORY_FAILURES.edit)}
           onClose={close}
         />
       ) : null}
@@ -266,11 +276,8 @@ function OpenInventory({
         <InventoryDeleteConfirm
           cell={opened.cell}
           owner={ownerOf(opened.cell)}
-          onDelete={() => {
-            const id = opened.cell.item.id
-            close()
-            void removeInventoryRemaining(id).catch(() => fail(INVENTORY_FAILURES.remove))
-          }}
+          // 창은 서버가 받은 뒤에 닫는다. 받지 않으면 알리고 던져서 창을 연 채로 둔다.
+          onDelete={() => failWithToast(() => removeInventoryRemaining(opened.cell.item.id), INVENTORY_FAILURES.remove)}
           onClose={close}
         />
       ) : null}
@@ -283,7 +290,7 @@ function OpenInventory({
 /** 아이템 넣기 창. 고를 메이플 ID · 월드 보기를 읽어 창에 준다 */
 function InventoryAddHost({ onClose }: { readonly onClose: () => void }) {
   const owners = useInventoryOwners()
-  return <InventoryAddModal owners={owners} onSave={(item) => withFailure(INVENTORY_FAILURES.add, () => addToInventory(item))} onClose={onClose} />
+  return <InventoryAddModal owners={owners} onSave={(item) => failWithToast(() => addToInventory(item), INVENTORY_FAILURES.add)} onClose={onClose} />
 }
 
 /**
@@ -305,8 +312,8 @@ function HuntSaleHost({ itemKey, owner, onClose }: { readonly itemKey: string; r
       dataStartDate={dataStartDate}
       loadFragmentStorage={loadFragmentStorage}
       loadHuntCoreStorage={loadHuntCoreStorage}
-      onSave={saveIncomeRecord}
-      onSaveMany={saveIncomeRecords}
+      onSave={(draft) => saveIncomeRecord(draft, {}, SAVE_ROUTES.inventoryHuntSale)}
+      onSaveMany={(drafts) => saveIncomeRecords(drafts, SAVE_ROUTES.inventoryHuntSale)}
       onClose={onClose}
     />
   )

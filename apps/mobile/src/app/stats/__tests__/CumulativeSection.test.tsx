@@ -1,7 +1,8 @@
-import { act, fireEvent, within } from '@testing-library/react-native'
+import { act, fireEvent, waitFor, within } from '@testing-library/react-native'
 import { processColor } from 'react-native'
 
 import { flattenStyle, renderOverlay, 기본테마 } from '../../../components/__tests__/render-atom'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { CumulativeSection } from '../CumulativeSection'
 
@@ -123,6 +124,53 @@ describe('CumulativeSection 선 색', () => {
 })
 
 describe('CumulativeSection 시작 날짜', () => {
+  async function 달력에서고르기(onChangeStart: jest.Mock) {
+    const view = await renderOverlay(
+      <CumulativeSection days={days} cycle="weekly" periodKey="2026-09-24" startDateKey="2026-09-18" earliest="2025-03-27" latest="2026-09-29" onChangeStart={onChangeStart} />,
+    )
+    await fireEvent.press(view.getByTestId('stats-cumulative-start'))
+    const calendar = within(view.getByTestId('calendar-popover'))
+    await fireEvent.press(calendar.getByLabelText('2026-09-10'))
+    await fireEvent.press(calendar.getByRole('button', { name: '확인' }))
+    return view
+  }
+
+  it('달력의 `확인` 은 저장을 기다리는 동안 스피너를 그리고, 받은 뒤에 달력을 닫는다', async () => {
+    let 받음: () => void = () => undefined
+    const onChangeStart = jest.fn(() => new Promise<void>((resolve) => (받음 = resolve)))
+
+    const view = await 달력에서고르기(onChangeStart)
+
+    expect(onChangeStart).toHaveBeenCalledWith('2026-09-10')
+    expect(within(view.getByTestId('calendar-popover')).getByRole('button', { name: '확인' }).props.accessibilityState).toMatchObject({
+      disabled: true,
+      busy: true,
+    })
+
+    await act(async () => 받음())
+
+    expect(view.queryByTestId('calendar-popover')).toBeNull()
+  })
+
+  // 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다.
+  it('서버가 받지 않으면 달력을 연 채로 두고 다시 누를 수 있다', async () => {
+    const view = await 달력에서고르기(jest.fn().mockRejectedValue(new ManualSaveError('failed')))
+
+    await waitFor(() =>
+      expect(within(view.getByTestId('calendar-popover')).getByRole('button', { name: '확인' }).props.accessibilityState).toMatchObject({
+        disabled: false,
+        busy: false,
+      }),
+    )
+  })
+
+  // 다시 눌러도 같은 답이다.
+  it('다른 기기 때문에 거절되면 달력을 닫는다', async () => {
+    const view = await 달력에서고르기(jest.fn().mockRejectedValue(new ManualSaveError('rejected', 'duplicate_record')))
+
+    await waitFor(() => expect(view.queryByTestId('calendar-popover')).toBeNull())
+  })
+
   it('고른 날부터 더하고 그 날짜를 알약에 적는다', async () => {
     const view = await renderOverlay(
       <CumulativeSection days={days} cycle="weekly" periodKey="2026-09-24" startDateKey="2026-09-18" earliest="2025-03-27" latest="2026-09-29" onChangeStart={jest.fn()} />,

@@ -35,6 +35,13 @@
 통째로 저장하는 함수가 많아, 견주지 않으면 지운 항목을 알 수 없다. 넣는 함수는 `storage/server-sync-queue.ts` 의
 `enqueueChangedPreferenceRecords` 이고, 항목을 가리키는 값은 `foundation/server-sync.md` 의 `대기 표에 넣기` 에 있다.
 
+사용자가 눌러서 하는 저장은 이 키들을 서버가 받은 뒤에 쓴다([[ADR-579]] 결정 4). Preferences 는 SQLite 트랜잭션 밖이라 먼저 쓰면
+되돌릴 수 없기 때문이다. 저장 함수는 저장이 넘긴 세션의 Preferences(`storage/save-session.ts` 의 `prefsOf`)에 쓴다. 그 쓰기는 모아
+두었다가 서버가 받으면 기기의 Preferences 에 쓰고, 받지 않으면 버린다. 그동안의 읽기는 모아 둔 값을 먼저 읽는다. 바뀐 항목은 대기
+표에 넣지 않고 세션에 적어 두어(`notePreferenceRecords`) 저장이 서버로 보낸다. 이 키들을 읽고 고쳐 쓰는 저장과 받기는 한 줄로 선다
+(`writePreferenceRecords`). 목록이 키 하나에 통째로 들어서, 저장이 답을 기다리는 사이에 받기가 같은 키를 고치면 저장이 기다리기 전에
+읽은 목록으로 덮기 때문이다.
+
 | 키 | 서버 표 | 항목 |
 |---|---|---|
 | `parties` | `parties` | 매주 시간을 정하는 파티 하나 |

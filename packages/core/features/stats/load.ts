@@ -5,7 +5,11 @@
  * 무효화되므로 여기서 판을 견주지 않는다.
  */
 import { withSqliteFallback } from '../boss-profit/sqlite-guards'
+import { SAVE_FAILED } from '../manual-save/copy'
+import { SAVE_ROUTES } from '../manual-save/routes'
+import { isSaveRejected, runManualSave } from '../manual-save/run'
 import { loadHiddenMapleIds } from '../maple-id/inactive'
+import { useToastStore } from '../toast/store'
 import { getFragmentMoves } from '../../storage/income'
 import type { StoredFragmentMove } from '../../storage/fragment-ledger'
 import { getStatsCumulativeStart, setStatsCumulativeStart } from '../../storage/stats-cumulative-start'
@@ -48,8 +52,19 @@ export async function loadCumulativeStart(): Promise<string | null> {
   return getStatsCumulativeStart().catch(() => null)
 }
 
+/**
+ * 누적 순수익의 시작 날짜를 저장한다. 서버가 받은 뒤에 기기에 남는다. 받지 않으면 실패 문구를 띄우고 던진다. 다른 기기 때문에 거절된
+ * 저장은 문구 없이 던진다.
+ *
+ * @see docs/foundation/server-sync.md `손으로 적는 저장`
+ */
 export async function saveCumulativeStart(dateKey: string): Promise<void> {
-  await setStatsCumulativeStart(dateKey).catch(() => undefined)
+  try {
+    await runManualSave(SAVE_ROUTES.statsCumulativeStart, (session) => setStatsCumulativeStart(dateKey, session))
+  } catch (error) {
+    if (!isSaveRejected(error)) useToastStore.getState().showError(SAVE_FAILED)
+    throw error
+  }
 }
 
 /** 숨은 메이플 ID 를 뺀 모든 캐릭터의 조각 장부. 날짜별 줄과 같이 읽지 못하면 빈 장부다. */

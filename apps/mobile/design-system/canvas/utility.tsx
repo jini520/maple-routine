@@ -442,6 +442,9 @@ export const page: CanvasPage = {
           calculatorScene('주간 보스 수입 계산기 · 저장 물음', { ...CALCULATOR, overlay: 'save' }),
           calculatorScene('주간 보스 수입 계산기 · 파티 인원', { ...CALCULATOR, overlay: { partyBossKey: PARTY_BOSS } }),
           stackScene('계산 기록 · 기록 없음', () => <BossProfitCalculatorRecordsScreen scene={{ ...RECORDS, records: [], openedId: null }} />),
+          stackScene('계산 기록 · 삭제가 서버 답을 기다림', () => (
+            <BossProfitCalculatorRecordsScreen scene={{ ...RECORDS, removingId: LAST_WEEK_RECORD.id }} />
+          )),
         ],
       },
     ],

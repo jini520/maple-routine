@@ -37,11 +37,14 @@ import { act, fireEvent } from '@testing-library/react-native'
 import type { render } from '@testing-library/react-native'
 
 import { useBossProfitStore } from '@maple-routine/core/features/boss-profit/store'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { BossProfitBossRow } from '../BossProfitBossRow'
 import { ManualCompletionSheet } from '../ManualCompletionSheet'
 import { loadConfiguredPartySize } from '@maple-routine/core/features/manual-completion/record'
 import { 보스행, 컨텍스트값, renderProfit, 월간보스, 주간보스, 주간보스이름, 주간보스줄, PERIOD, NOW } from './harness'
+import { flushAnimationFrame } from '../../../components/__tests__/render-atom'
 
 const saveManualCompletion = jest.fn().mockResolvedValue(undefined)
 const cancelManualCompletion = jest.fn().mockResolvedValue(undefined)
@@ -136,6 +139,44 @@ describe('시트', () => {
       expect.objectContaining({ bossKey: 주간보스 }),
       expect.objectContaining({ partySize: 2, difficulty: 'chaos' }),
     )
+  })
+
+  describe('서버 답을 기다리는 저장', () => {
+    async function 저장을누른시트() {
+      const view = await renderProfit(<BossProfitBossRow row={미완료행()} drops={[]} />, 컨텍스트값({ openedBosses: 서버가_연_보스, now: NOW }))
+      await press(view, `${주간보스이름} 완료 상태로 변경`)
+      await press(view, '완료 상태로 변경')
+      return view
+    }
+
+    // 먼저 닫으면 실패했을 때 고른 날과 인원이 사라진다.
+    it('답이 올 때까지 스피너를 그리고, 서버가 받은 뒤에 시트를 닫는다', async () => {
+      let release: () => void = () => undefined
+      saveManualCompletion.mockReturnValueOnce(new Promise<void>((resolve) => (release = resolve)))
+      const view = await 저장을누른시트()
+
+      expect(view.getByLabelText('완료 상태로 변경').props.accessibilityState).toMatchObject({ busy: true, disabled: true })
+
+      await act(async () => release())
+
+      expect(view.queryByTestId('manual-completion-sheet')).toBeNull()
+    })
+
+    it('서버가 받지 않으면 시트를 연 채로 두고 알린다', async () => {
+      saveManualCompletion.mockRejectedValueOnce(new ManualSaveError('failed'))
+      const view = await 저장을누른시트()
+
+      expect(view.getByTestId('manual-completion-sheet')).toBeTruthy()
+      expect(view.getByLabelText('완료 상태로 변경').props.accessibilityState).toMatchObject({ busy: false, disabled: false })
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain('완료 기록을 저장하지 못했습니다')
+    })
+
+    it('다른 기기 때문에 거절되면 시트를 닫는다', async () => {
+      saveManualCompletion.mockRejectedValueOnce(new ManualSaveError('rejected', 'duplicate_record'))
+      const view = await 저장을누른시트()
+
+      expect(view.queryByTestId('manual-completion-sheet')).toBeNull()
+    })
   })
 })
 
@@ -241,6 +282,42 @@ describe('직접 적은 행', () => {
     })
 
     expect(cancelManualCompletion).toHaveBeenCalled()
+  })
+
+  describe('서버 답을 기다리는 취소', () => {
+    async function 취소를누른창() {
+      const view = await renderProfit(<BossProfitBossRow row={직접기록행()} drops={[]} />, 컨텍스트값({ now: NOW }))
+      await press(view, `${주간보스이름} 기록 수정`)
+      await press(view, '완료 취소')
+      await act(async () => {
+        fireEvent.press(view.getByTestId('manual-completion-cancel-secondary'))
+      })
+      return view
+    }
+
+    // 먼저 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다.
+    it('답이 올 때까지 확인 창을 연 채 누른 글자에 스피너를 그리고, 서버가 받은 뒤에 닫는다', async () => {
+      let release: () => void = () => undefined
+      cancelManualCompletion.mockReturnValueOnce(new Promise<void>((resolve) => (release = resolve)))
+      const view = await 취소를누른창()
+
+      expect(view.getByTestId('manual-completion-cancel-secondary').props.accessibilityState).toMatchObject({ busy: true })
+      expect(view.getByTestId('manual-completion-cancel-primary').props.accessibilityState).toMatchObject({ disabled: true })
+
+      await act(async () => release())
+
+      expect(view.queryByTestId('manual-completion-cancel')).toBeNull()
+    })
+
+    it('서버가 받지 않으면 확인 창을 연 채로 두고 알린다', async () => {
+      cancelManualCompletion.mockRejectedValueOnce(new ManualSaveError('failed'))
+      const view = await 취소를누른창()
+      // 창 안에 선 토스트가 다음 프레임에 들어선다. 그 갱신까지 마친다.
+      await flushAnimationFrame()
+
+      expect(view.getByTestId('manual-completion-cancel')).toBeTruthy()
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain('완료 기록을 취소하지 못했습니다')
+    })
   })
 
   it('자동 기록 행에는 표식도 수정도 없다', async () => {

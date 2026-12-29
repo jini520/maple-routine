@@ -170,6 +170,7 @@ export function IncomeSheet(props: IncomeSheetProps): React.JSX.Element {
     <BottomSheet
       testId="income-sheet"
       onClose={props.onClose}
+      closeDisabled={save.saving}
       label="수입 기록"
       // 단계가 갈리면 시트 전체가 흐려졌다 돌아온다.
       stepKey={category ?? '분류'}

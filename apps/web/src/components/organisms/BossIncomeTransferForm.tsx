@@ -49,7 +49,7 @@ export function BossIncomeTransferForm(props: {
     lastBossIncomeTransfers: props.lastBossIncomeTransfers,
     loadWeekCrystalMeso: props.loadWeekCrystalMeso,
   })
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
   const amountRow = useRef<HTMLDivElement>(null)
 
   return (
@@ -93,6 +93,7 @@ export function BossIncomeTransferForm(props: {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => {
           // 체크는 기록에 저장하지 않는 창의 상태라 기억에 적도록 따로 넘긴다.
           if (form.draft !== null) void submit(form.draft, form.sheet)

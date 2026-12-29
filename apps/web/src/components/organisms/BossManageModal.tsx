@@ -207,8 +207,9 @@ export function UnsavedBossManageNotice({
       title="저장하지 않은 변경이 있어요"
       description="바꾼 내용을 저장할까요?"
       action={{ label: '저장', busy: saving, onClick: onSave }}
-      secondary={{ label: '버리기', danger: true, onClick: onDiscard }}
-      onClose={onCancel}
+      // 서버 답을 기다리는 동안에는 버리거나 닫지 않는다. 닫고 다른 것을 열면 늦게 끝난 저장이 그 창을 닫는다.
+      secondary={{ label: '버리기', danger: true, onClick: onDiscard, disabled: saving }}
+      onClose={saving ? () => undefined : onCancel}
     />
   )
 }
@@ -371,7 +372,7 @@ export function useBossManage(ocid: string, source: BossManageSource): BossManag
     setDraft((current) => withBossPartyDraft(current.ocid === ocid ? current : { ocid, ...EMPTY_BOSS_MANAGE_DRAFT }, stored, key, setting))
   }
 
-  /** 바꾼 것을 한 번에 저장한다. 실패하면 쓰지 못한 것만 초안에 남는다 */
+  /** 바꾼 것을 한 번에 저장한다. 실패하면 초안이 그대로 남는다 */
   async function save(): Promise<boolean> {
     if (!dirty) return true
     const saving = changes
@@ -391,10 +392,12 @@ export function useBossManage(ocid: string, source: BossManageSource): BossManag
           useToastStore.getState().showError('추적 목록을 저장하지 못했습니다')
           return false
         case 'partyFailed':
-          // 추적 목록과 앞의 파티 설정은 썼다. 다시 누르면 남은 것만 쓴다.
-          dropSaved({ tracking: saving.tracking, party: Object.fromEntries(result.savedPartyKeys.map((key) => [key, saving.party[key]])) })
           useToastStore.getState().showError('파티원 수를 저장하지 못했습니다')
           return false
+        case 'rejected':
+          // 다른 기기 때문에 거절됐고 저장이 거절 문구를 띄웠다. 같은 초안을 다시 눌러도 같은 답이라 초안을 버리고 창을 닫는다.
+          dropSaved(saving)
+          return true
       }
     } finally {
       setSaving(false)
@@ -470,6 +473,8 @@ export function BossManageModal({
   const [confirming, setConfirming] = useState(false)
 
   function requestClose(): void {
+    // 서버 답을 기다리는 동안에는 닫지 않는다.
+    if (manage.saving) return
     if (manage.dirty) setConfirming(true)
     else onClose()
   }

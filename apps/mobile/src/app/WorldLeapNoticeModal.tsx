@@ -25,17 +25,18 @@
  * 어느 캐릭터인지 **월드로 말한다**. 두 캐릭터의 이름·레벨·직업이 같아서 이름만으로는 무엇이
  * 무엇으로 바뀌는지 문장이 성립하지 않는다. 모르는 목적지는 `?` 로 비운다.
  *
- * 누른 뒤 앱 상태로 흘리는 것이 둘이다. 저장소(스토어의 `confirm` 안) · 스케줄러
- * 스토어(`saveTrackedOcids` 가 새로 든 캐릭터를 시드하고 동기화한다). 화면의 초안은 여기서 안
- * 부르고 `useSelectionDraft` 가 스토어를 구독한다.
+ * 누른 뒤의 일은 `confirmWorldLeap` 이 한다. 추적 목록과 두 ocid 의 연결을 한 요청으로 저장하고, 서버가
+ * 받은 뒤에 새로 든 캐릭터를 불러온다. 서버가 받지 않으면 그쪽이 토스트로 알리고 이 모달은 남는다. 화면의
+ * 초안은 여기서 안 부르고 `useSelectionDraft` 가 스토어를 구독한다.
  *
  * 배치는 `organisms/NoticeModal` 이 갖는다. 이 파일이 정하는 것은 아이콘 · 톤 · 문구뿐이다.
  */
+import { useState } from 'react'
 import { View } from 'react-native'
 
 import type { WorldLeapNotice } from '@maple-routine/core/features/character-manage/world-leap'
 import { useWorldLeapStore } from '@maple-routine/core/features/character-manage/world-leap-store'
-import { saveTrackedCharacters } from '@maple-routine/core/features/schedule-sync/save-tracked'
+import { confirmWorldLeap } from '@maple-routine/core/features/schedule-sync/save-tracked'
 import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
 
 import { ArrowRightIcon, Text } from '../components/atoms'
@@ -58,15 +59,17 @@ export interface WorldLeapNoticeModalProps {
 
 export function WorldLeapNoticeModal(props: WorldLeapNoticeModalProps): React.JSX.Element | null {
   const notice = useWorldLeapStore((state) => state.notice)
-  const confirm = useWorldLeapStore((state) => state.confirm)
   const dismiss = useWorldLeapStore((state) => state.dismiss)
+  /** 서버의 답을 기다리는 중. 그동안 주 버튼의 글자 자리에 스피너가 돌고 닫히지 않는다 */
+  const [saving, setSaving] = useState(false)
 
   async function handleConfirm(): Promise<void> {
-    const saved = await confirm()
-    if (saved === null) {
-      return
+    setSaving(true)
+    try {
+      await confirmWorldLeap()
+    } finally {
+      setSaving(false)
     }
-    await saveTrackedCharacters(saved)
   }
 
   // 닫고 보낸다. 안 닫으면 방금 보낸 그 화면을 이 모달이 그대로 덮는다.
@@ -86,6 +89,8 @@ export function WorldLeapNoticeModal(props: WorldLeapNoticeModalProps): React.JS
       : {
           label: notice.kind === 'confirmed' ? '변경' : '목록에서 빼기',
           onPress: () => void handleConfirm(),
+          busy: saving,
+          disabled: saving,
         }
 
   return (
@@ -107,6 +112,7 @@ export function WorldLeapNoticeModal(props: WorldLeapNoticeModalProps): React.JS
       description={DESCRIPTION[notice.kind]}
       action={action}
       onClose={dismiss}
+      closeDisabled={saving}
       testId="world-leap-notice-overlay"
     />
   )

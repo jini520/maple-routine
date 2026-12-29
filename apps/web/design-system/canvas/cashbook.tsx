@@ -4,6 +4,7 @@
  * 줄이 접히는 창만 둔다. 그날 기록과 칸 금액은 데모 장부(`ledger.ts`)에서 낸다. 창의 분류 · 항목 · 캐릭터는 단추를 눌러 고르고(`Pressed`),
  * 금액 판 · 아이템 이름 목록은 칸에 초점 신호를 보내 연다. `가계부 · 부품` 섹션의 부품은 모두 페이지 섹션에 있어 옮기지 않는다
  */
+import { CASHBOOK_FAILURES } from '@maple-routine/core/features/cashbook/copy'
 import { historyFloorDateKey, startWeekFloorDateKey, startWeekFloorMonthKey, startWeekFloorWeekKey } from '@maple-routine/core/features/cashbook/range'
 import { dayColumnsOf, dayRowFacts } from '@maple-routine/core/features/cashbook/day-rows'
 import { mergeDayRows } from '@maple-routine/core/features/cashbook/merged-rows'
@@ -24,6 +25,7 @@ import { huntCores } from '@maple-routine/core/lib/cashbook/hunting-grounds'
 import { MESO_BOOSTS } from '@maple-routine/core/lib/cashbook/hunting-meso'
 import { spendGroupsOf } from '@maple-routine/core/lib/cashbook/spend-catalog'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import type { ToastItem } from '@maple-routine/core/features/toast/store'
 import { formatBossProfitPeriodLabel, isLatestPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
 import {
   WEEKDAY_LABELS_RESET,
@@ -51,11 +53,12 @@ import { EnhancementCorrectionModal } from '../../src/components/organisms/Enhan
 import { LedgerDayColumns } from '../../src/components/organisms/LedgerDayColumns'
 import { PeriodSummary } from '../../src/components/organisms/PeriodSummary'
 import { SpeedDial } from '../../src/components/organisms/SpeedDial'
+import { ToastList } from '../../src/components/organisms/ToastStack'
 import { CashbookBody } from '../../src/components/templates/CashbookBody'
 import { imageSrc } from '../../src/lib/image-ref'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { DEMO_CHARACTERS, JINGYEOK_CANNON, KANG_EUNHO } from '../demo'
-import { noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
+import { noop, pending, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
 import { FRAME_SCREENS, narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { CORE_HUNT, FRAGMENT_MOVES, HANDS_HUNT, HUNT, ITEM_SALE, LEDGER_DAYS, TODAY, TODAY_RECORDS } from './ledger'
 
@@ -240,7 +243,17 @@ export async function loadHuntCoreStorage(ocid: string): Promise<Record<string, 
  * 기록 추가 · 고치기 창. 배선이 저장소에서 읽어 넘기는 값은 처음 쓰는 사람의 빈 값이다. 메포 시세 · 마지막 사냥 · 수입 이전 · 에픽던전
  * 리워드 · 기억한 레벨이 없다
  */
-function RecordModal({ kind, editing }: { readonly kind: 'income' | 'spend'; readonly editing?: CashbookEditing }): React.JSX.Element {
+function RecordModal({
+  kind,
+  editing,
+  waiting = false,
+}: {
+  readonly kind: 'income' | 'spend'
+  readonly editing?: CashbookEditing
+  /** 저장 · 삭제가 끝나지 않는 창. 누른 단추가 서버 답을 기다리는 그림으로 남는다 */
+  readonly waiting?: boolean
+}): React.JSX.Element {
+  const save = waiting ? pending : noop
   return (
     <CashbookModal
       kind={editing?.kind ?? kind}
@@ -265,10 +278,10 @@ function RecordModal({ kind, editing }: { readonly kind: 'income' | 'spend'; rea
       loadRememberedLevels={async () => ({})}
       loadHexaStorages={async () => null}
       hexaStorageChecks={{ useStorage: false, storageAsSpend: false }}
-      onSave={noop}
-      onSaveMany={noop}
-      onSaveSpend={noop}
-      onDelete={editing === undefined ? undefined : noop}
+      onSave={save}
+      onSaveMany={save}
+      onSaveSpend={save}
+      onDelete={editing === undefined ? undefined : save}
       onClose={noop}
     />
   )
@@ -355,6 +368,9 @@ function spend(names?: readonly string[], images?: readonly string[]): ModalStep
 /** 고치는 창. 그날 목록의 손입력 줄을 누르면 뜬다 */
 const EDIT_ITEM_SALE = <RecordModal kind="income" editing={{ kind: 'income', record: ITEM_SALE.record }} />
 
+/** 서버가 고친 기록을 받지 않았을 때의 토스트. 닫을 때까지 남는다 */
+const EDIT_FAILED: ToastItem = { id: 'cashbook-edit-failed', variant: 'error', message: CASHBOOK_FAILURES.edit, duration: null }
+
 /** 창 장면과 `Web/Modal` 의 가계부 섹션이 함께 쓰는 창 단계 */
 const STEP = {
   incomeCategory: income(),
@@ -371,6 +387,8 @@ const STEP = {
   otherIncome: income(['기타']),
   mepo: income(['기타', '메포']),
   editHunt: { modal: <RecordModal kind="income" editing={{ kind: 'income', record: HUNT.record }} /> },
+  editHuntSaving: { modal: <RecordModal kind="income" editing={{ kind: 'income', record: HUNT.record }} waiting />, names: ['수정'] },
+  editHuntRemoving: { modal: <RecordModal kind="income" editing={{ kind: 'income', record: HUNT.record }} waiting />, names: ['삭제'] },
   editCoreHunt: { modal: <RecordModal kind="income" editing={{ kind: 'income', record: CORE_HUNT.record }} /> },
   editHandsHunt: { modal: <RecordModal kind="income" editing={{ kind: 'income', record: HANDS_HUNT.record }} /> },
   editItemSale: { modal: EDIT_ITEM_SALE },
@@ -598,6 +616,16 @@ export const page: CanvasPage = {
         modalScene('사냥 · 직접 입력 · 코어가 나오는 지역', STEP.editCoreHunt),
         modalScene('사냥 · 핸즈', STEP.editHandsHunt),
         modalScene('아이템 판매', STEP.editItemSale),
+        modalCell('수정을 누르면 서버 답을 기다린다', STEP.editHuntSaving),
+        modalCell('삭제를 누르면 서버 답을 기다린다', STEP.editHuntRemoving),
+        modalScene('서버가 받지 않으면 창을 연 채 알린다', {
+          modal: (
+            <>
+              {STEP.editHunt.modal}
+              <ToastList toasts={[EDIT_FAILED]} onDismiss={noop} />
+            </>
+          ),
+        }),
       ]),
     ],
     [board('web-cashbook-amount', '가계부 · 입력 방식 · 금액 입력', [modalScene('판매 대금 칸에 들어가면', STEP.amount)])],

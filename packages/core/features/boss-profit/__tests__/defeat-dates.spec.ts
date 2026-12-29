@@ -969,7 +969,7 @@ describe('기록 시작일', () => {
   it('시작일을 앞당겨 하한이 옛 시작 주 목요일보다 이르면 그 날로 적힌 자동 기록의 날짜를 비운다', async () => {
     await redigDefeatDatesAfterEarlierStart('2026-08-21', '2026-08-12', NOW)
 
-    expect(clearDatesMock).toHaveBeenCalledWith('2026-08-20')
+    expect(clearDatesMock).toHaveBeenCalledWith('2026-08-20', undefined)
   })
 
   it('늦추거나 하한이 그대로면 아무 날짜도 비우지 않는다', async () => {

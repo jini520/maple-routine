@@ -9,7 +9,7 @@ import { useAccountManageOpenStore } from '@maple-routine/core/features/account-
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
-import { firstAccountManageStep, previousAccountManageStep, type AccountManageStep } from '../account-manage-host'
+import { firstAccountManageStep, previousAccountManageStep, stepAfterRemove, type AccountManageStep } from '../account-manage-host'
 import { AccountManageRequestRoute } from '../account-request-route'
 
 const push = jest.fn()
@@ -37,6 +37,15 @@ describe('계정 관리 창의 차례', () => {
     expect(back({ kind: 'delete', accountKey: 'n2' })).toEqual({ kind: 'detail', accountKey: 'n2' })
     expect(back({ kind: 'detail', accountKey: 'n2' })).toEqual({ kind: 'list' })
     expect(back({ kind: 'list' })).toBeNull()
+  })
+
+  // 실패는 토스트로 알리고 묻는 창을 연 채로 둔다. 다른 기기 때문에 거절된 것은 다시 눌러도 같은 답이라 닫는다.
+  it('키를 지우면 목록으로 가고, 실패하면 묻는 창에 남고, 다른 기기 때문에 거절되면 그 계정의 설정으로 돌아간다', () => {
+    const asking: AccountManageStep = { kind: 'delete', accountKey: 'n2' }
+
+    expect(stepAfterRemove('removed', asking)).toEqual({ kind: 'list' })
+    expect(stepAfterRemove('failed', asking)).toBe(asking)
+    expect(stepAfterRemove('rejected', asking)).toEqual({ kind: 'detail', accountKey: 'n2' })
   })
 })
 

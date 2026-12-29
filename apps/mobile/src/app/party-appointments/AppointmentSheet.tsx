@@ -51,7 +51,7 @@ import {
   type PartyBook,
   type PartyRow,
 } from '@maple-routine/core/features/party-appointments/parties'
-import { savePartySchedule, useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
+import { removePartySchedule, savePartySchedule, useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { applyScheduleForm, storedOf, type ScheduleForm } from '@maple-routine/core/features/party-appointments/save-form'
 import { bossShortNameOf } from '@maple-routine/core/lib/boss/bosses'
 import { WEEKDAY_LABELS, resetWeekStartOf } from '@maple-routine/core/lib/calendar'
@@ -123,10 +123,10 @@ function BackHeader(props: { label: string; title: string; onPress: () => void }
   )
 }
 
-/** 바닥 주 버튼 아래의 작은 글자 버튼 */
-function FooterTextButton(props: { label: string; danger?: boolean; onPress: () => void }): React.JSX.Element {
+/** 바닥 주 버튼 아래의 작은 글자 버튼. `disabled` 는 같은 시트의 저장을 기다리는 동안 */
+function FooterTextButton(props: { label: string; danger?: boolean; disabled?: boolean; onPress: () => void }): React.JSX.Element {
   return (
-    <Pressable role="button" aria-label={props.label} onPress={props.onPress} className="items-center py-2">
+    <Pressable role="button" aria-label={props.label} disabled={props.disabled} onPress={props.onPress} className="items-center py-2">
       <Text className={`text-xs font-semibold ${props.danger === true ? 'text-error-ink' : 'text-text-muted'}`}>
         {props.label}
       </Text>
@@ -152,6 +152,8 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
   )
   const [thisWeekOnly, setThisWeekOnly] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  /** 삭제의 서버 답을 기다리는 중. 확인 창이 그동안 열려 있다 */
+  const [removing, setRemoving] = useState(false)
   /** 알림 체크 상자를 켤 때나 저장할 때 걸린 확인. 걸린 것이 없으면 `null` */
   const [alarmBlock, setAlarmBlock] = useState<AlarmBlock | null>(null)
   const alarmSwitch = usePartyAlarmSettingsStore()
@@ -241,26 +243,31 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
     }
   }
 
+  /** 서버가 받은 뒤에 시트를 닫는다. 받지 않았으면 고친 값을 둔 채 열어 둔다. 다른 기기 때문에 거절된 저장은 다시 눌러도 같은 답이라 닫는다 */
   async function persist(values: AppointmentDraft): Promise<void> {
+    // 고친 값을 먼저 만든다. 만들다 던지면 버튼이 스피너인 채로 남는다.
+    const next = applyScheduleForm(book, openedForm(), values, { hidden, now: new Date(), newId: newAppointmentId })
     setSaving(true)
-    try {
-      await savePartySchedule(
-        applyScheduleForm(book, openedForm(), values, { hidden, now: new Date(), newId: newAppointmentId }),
-      )
-      props.onClose()
-    } finally {
-      setSaving(false)
-    }
+    const outcome = await savePartySchedule(next)
+    setSaving(false)
+    if (outcome !== 'failed') props.onClose()
   }
 
+  /** 확인 창은 서버가 받은 뒤에 닫는다. 먼저 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다 */
   async function remove(): Promise<void> {
-    setConfirmingDelete(false)
-    if (linked !== null) {
-      await savePartySchedule(applyPartyDelete(book, linked.party, resetWeekStartOf(getCurrentKstDateKey(new Date()))))
-    } else if (target !== undefined) {
-      const original = storedOf(stored, target.occurrence.appointment)
-      await savePartySchedule({ ...book, appointments: applyDelete(stored, original, target.weekStart) })
+    const next =
+      linked !== null
+        ? applyPartyDelete(book, linked.party, resetWeekStartOf(getCurrentKstDateKey(new Date())))
+        : target !== undefined
+          ? { ...book, appointments: applyDelete(stored, storedOf(stored, target.occurrence.appointment), target.weekStart) }
+          : null
+    if (next !== null) {
+      setRemoving(true)
+      const outcome = await removePartySchedule(next)
+      setRemoving(false)
+      if (outcome === 'failed') return
     }
+    setConfirmingDelete(false)
     props.onClose()
   }
 
@@ -344,8 +351,8 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
 
   const timeFooter = (
     <View className="gap-1">
-      <SheetActionButton label="저장" disabled={!savable} onPress={() => void submit()} />
-      <FooterTextButton label="파티 수정" onPress={openPartyForm} />
+      <SheetActionButton label="저장" disabled={!savable} busy={saving} onPress={() => void submit()} />
+      <FooterTextButton label="파티 수정" disabled={saving} onPress={openPartyForm} />
     </View>
   )
 
@@ -379,8 +386,8 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
         </Pressable>
       )}
       <View className="gap-1">
-        <SheetActionButton label="저장" disabled={!savable} onPress={() => void submit()} />
-        {linked !== null && <FooterTextButton label="삭제" danger onPress={() => setConfirmingDelete(true)} />}
+        <SheetActionButton label="저장" disabled={!savable} busy={saving} onPress={() => void submit()} />
+        {linked !== null && <FooterTextButton label="삭제" danger disabled={saving} onPress={() => setConfirmingDelete(true)} />}
       </View>
     </View>
   )
@@ -602,6 +609,7 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
         // 보스 추가는 선택 줄이 펼쳐지며 바닥이 자란다. 처음부터 넉넉히 열어 시트가 덜 출렁이게 한다.
         minHeightRatio={inBosses ? BOSS_STEP_MIN_HEIGHT_RATIO : undefined}
         onClose={props.onClose}
+        closeDisabled={saving || removing}
         header={shown.header}
         footer={shown.footer}
       >
@@ -658,13 +666,16 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
                 : '삭제한 스케줄은 되돌릴 수 없어요.'
           }
           // 되돌릴 수 없는 동작이라 주 버튼이 취소다. 삭제는 아래 빨간 글자.
-          action={{ label: '취소', onPress: () => setConfirmingDelete(false) }}
+          action={{ label: '취소', onPress: () => setConfirmingDelete(false), disabled: removing }}
           secondaryAction={{
             label: repeating || linked !== null ? '이번 주부터 삭제' : '삭제',
             danger: true,
+            busy: removing,
+            disabled: removing,
             onPress: () => void remove(),
           }}
           onClose={() => setConfirmingDelete(false)}
+          closeDisabled={removing}
           testId="appointment-delete-modal"
         />
       )}

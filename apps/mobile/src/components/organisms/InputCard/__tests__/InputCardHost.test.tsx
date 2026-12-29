@@ -9,6 +9,7 @@ import { BackHandler } from 'react-native'
 
 import { renderOverlay } from '../../../__tests__/render-atom'
 import { openInputCard, useInputCardStore } from '@maple-routine/core/features/input-card/store'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 
 // 카드가 서는 자리는 **하네스가 앱 셸처럼 세워 둔다**. 여기서 또 세우면 카드가 둘이 된다.
 async function 열기() {
@@ -164,6 +165,114 @@ describe('InputCardHost', () => {
       await fireEvent.press(view.getByTestId('input-card-confirm'))
 
       expect(view.getByTestId('input-card-share-percent').props.value).toBe('66.667')
+    })
+  })
+
+  // 가격 카드의 저장은 서버 답을 기다린다. 먼저 닫으면 실패했을 때 친 값이 사라지고, 이어 넣기는 답이 올 때마다 카드와 키보드가 사라졌다 다시 뜬다.
+  describe('처리기가 약속을 돌려주면', () => {
+    /** 풀 때까지 끝나지 않는 저장 */
+    function held(): { run: jest.Mock; release: () => Promise<void>; fail: (error: Error) => Promise<void> } {
+      let release: () => void = () => undefined
+      let fail: (error: Error) => void = () => undefined
+      const run = jest.fn(
+        () =>
+          new Promise<void>((resolve, reject) => {
+            release = resolve
+            fail = reject
+          }),
+      )
+      return { run, release: () => act(async () => release()), fail: (error) => act(async () => fail(error)) }
+    }
+
+    async function 약속카드(request: Partial<Parameters<typeof openInputCard>[0]>) {
+      const view = await renderOverlay(<></>)
+      await act(async () => {
+        openInputCard({ label: '창세의 뱃지', value: '100', onConfirm: jest.fn(), ...request })
+      })
+      return view
+    }
+
+    it('확인은 끝날 때까지 카드를 연 채 스피너를 그리고, 끝나면 닫는다', async () => {
+      const save = held()
+      const view = await 약속카드({ onConfirm: save.run })
+
+      await fireEvent.press(view.getByTestId('input-card-confirm'))
+
+      expect(view.getByTestId('input-card-confirm-busy')).toBeTruthy()
+
+      await save.release()
+
+      expect(view.queryByTestId('input-card')).toBeNull()
+    })
+
+    it('약속이 던지면 카드가 친 값을 든 채 남고 다시 누를 수 있다', async () => {
+      const save = held()
+      const view = await 약속카드({ onConfirm: save.run })
+      await fireEvent.press(view.getByTestId('input-card-confirm'))
+
+      await save.fail(new ManualSaveError('failed'))
+      await fireEvent.press(view.getByTestId('input-card-confirm'))
+
+      expect(view.getByTestId('input-card-value').props.value).toBe('100')
+      expect(save.run).toHaveBeenCalledTimes(2)
+    })
+
+    // 다시 눌러도 같은 답이다. 열어 두어도 저장할 수 없다.
+    it('다른 기기 때문에 거절되면 카드를 닫는다', async () => {
+      const save = held()
+      const view = await 약속카드({ onConfirm: save.run })
+      await fireEvent.press(view.getByTestId('input-card-confirm'))
+
+      await save.fail(new ManualSaveError('rejected', 'record_deleted'))
+
+      expect(view.queryByTestId('input-card')).toBeNull()
+    })
+
+    it('기다리는 동안 안드로이드 뒤로가기는 카드를 닫지 않고 거기서 끊는다', async () => {
+      const 등록 = jest.spyOn(BackHandler, 'addEventListener')
+      const save = held()
+      const view = await 약속카드({ onConfirm: save.run })
+      await fireEvent.press(view.getByTestId('input-card-confirm'))
+
+      const 뒤로 = 등록.mock.calls.at(-1)?.[1] as () => boolean
+      let 끊었나 = false
+      await act(async () => {
+        끊었나 = 뒤로()
+      })
+
+      expect(view.getByTestId('input-card')).toBeTruthy()
+      expect(끊었나).toBe(true)
+      등록.mockRestore()
+    })
+
+    // 이어 넣기는 저장이 끝난 자리에서 다음 건의 카드를 연다. 끝났다고 닫으면 방금 연 카드를 닫는다.
+    it('약속 안에서 다음 카드를 열면 그 카드가 그대로 선다', async () => {
+      const view = await 약속카드({
+        onConfirm: async () => {
+          await Promise.resolve()
+          openInputCard({ label: '루즈 컨트롤 머신 마크', value: '', onConfirm: jest.fn() })
+        },
+      })
+
+      await fireEvent.press(view.getByTestId('input-card-confirm'))
+
+      expect(view.getByText('루즈 컨트롤 머신 마크')).toBeTruthy()
+      expect(view.queryByTestId('input-card-confirm-busy')).toBeNull()
+    })
+
+    // 곁들이 버튼은 카드를 닫지 않는다. 남은 것이 없으면 부르는 쪽이 닫는다.
+    it('`기록 안함` 은 끝날 때까지 스피너를 그리고, 끝나도 카드를 닫지 않는다', async () => {
+      const save = held()
+      const view = await 약속카드({ exclude: { label: '기록 안함', onPress: save.run } })
+
+      await fireEvent.press(view.getByTestId('input-card-exclude'))
+
+      expect(view.getByTestId('input-card-exclude-busy')).toBeTruthy()
+
+      await save.release()
+
+      expect(view.getByTestId('input-card')).toBeTruthy()
+      expect(view.queryByTestId('input-card-exclude-busy')).toBeNull()
     })
   })
 })

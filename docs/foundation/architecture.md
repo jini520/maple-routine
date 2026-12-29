@@ -14,6 +14,9 @@
   `lib/` 에 둔다.
 - 앱과 웹이 함께 쓰는 로직(`features/` · `lib/` · `storage/` · `nexon/` · `server/` · `native/` 의 포트)은 `packages/core` 에 둔다.
   core 는 플랫폼 패키지(`react-native` · `expo-*` 등)를 가져오지 않고, 플랫폼 기능은 포트로 받는다([[ADR-005]] 결정 8).
+- 사용자가 눌러서 하는 저장은 저장소 함수를 `runManualSave` 로 감싸고, 그 안에서 부르는 저장소 함수마다 받은 세션을 넘긴다
+  ([[ADR-579]] 결정 4). 서버가 받은 뒤에 기기에 남기려는 것이다. 세션을 넘기지 않은 저장소 함수가 기록 표에 쓰면 저장의 트랜잭션이
+  끝나기를 기다리며 멈춘다. 절차는 `foundation/server-sync.md` 의 `손으로 적는 저장` 에 있다.
 - 한 파일이 관심사를 둘 이상 다루면 나눈다. 줄 수는 기준이 아니다([[ADR-004]] 결정 7).
 - 런타임 import 사이클을 만들지 않는다. 값은 정의한 파일에서 바로 가져온다([[ADR-005]] 결정 7).
 
@@ -84,7 +87,7 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
     ├── navigation/   상단 바의 메뉴 표와 주소로 지금 칸을 찾는 함수(menu.ts) · 로그인 상태로 주소를 막는 함수(access.ts) ·
     │                 넥슨 연동에서 돌아와 계정 관리 창을 여는 주소(settings-links.ts) · 그 주소의 꼬리를 읽고 지우는 훅(location-hash.ts) ·
     │                 좁은 폭에서 연 페이지와 창을 뒤로 가기로 닫는 훅(back-closes-page.ts · phone-pages.ts) ·
-    │                 사용 로그에 적을 앱 화면 이름(usage-screens.ts)
+    │                 사용 로그에 적을 앱 화면 이름(usage-screens.ts) · 주소마다의 화면 종류(screen-kinds.ts)
     ├── theme/        첫 그림 전에 라이트 · 다크를 거는 스크립트
     ├── frame/        페이지 틀의 폭 구간(좁음 · 중간 · 넓음)과, 첫 그림 전에 그 구간을 `<html data-frame>` 에 거는 스크립트(frame-boot.ts) ·
     │                 지금 구간을 읽는 훅(use-frame.ts)
@@ -141,7 +144,8 @@ packages/tokens/  앱과 웹이 함께 쓰는 디자인 값. @maple-routine/toke
 `apps/mobile/index.ts` 가 모듈 최상위에서 이 순서로 부른다.
 
 1. `installPorts()` 가 포트 스물다섯(저장소 셋 · 네이티브 스물둘)을 주입한다. 주입 전에 포트를 쓰면 던지므로 가장
-   먼저 부른다([[ADR-004]] 결정 2).
+   먼저 부른다([[ADR-004]] 결정 2). 손으로 적는 저장이 부를 동기화의 함수 셋도 여기서 꽂는다(`setManualSaveSync`). 꽂기 전의 저장은
+   던진다.
 2. `loadGameData()` 가 기기 사본과 서버 응답으로 게임 데이터 표를 덮어쓴다. Preferences 를 읽으므로 포트 주입 뒤다.
    결과는 기다리지 않는다([[ADR-020]]). 1.1.0 기기 변환도 여기서 건다. 저장소를 건드리기 전에 기록 접근을 막고, 게임 데이터가
    준비되고 점검 잠금이 풀려 있으면 변환한 뒤 푼다([[ADR-286]] 결정 1).
@@ -184,6 +188,10 @@ packages/tokens/  앱과 웹이 함께 쓰는 디자인 값. @maple-routine/toke
 값은 그 값을 정의한 파일에서 바로 가져온다. 재수출(`index.ts`)을 거쳐 가져오면 자기 자신으로 돌아오는 고리가
 생기기 쉽다. 타입만 필요할 때는 `import type` 이 빌드에서 지워지므로 재수출을 거쳐도 된다. 이유는 [[ADR-005]] 결정 7 에
 있고, `apps/mobile/src/__tests__/require-cycle-policy.test.ts` 가 `apps/mobile/src/` 와 `packages/core` 전체를 한 그래프로 검사한다.
+
+저장 실행기(`features/manual-save/run.ts`)는 동기화(`features/server-sync`)를 가져오지 않는다. 동기화는 받은 뒤 화면을 다시 읽히려고
+화면 스토어들을 가져오고, 스토어들은 저장하려고 실행기를 가져온다. 그래서 실행기는 `features/manual-save/sync-slot.ts` 에 꽂힌 함수를
+부르고, 앱과 웹의 `boot.ts` 가 동기화의 함수(`features/server-sync/manual-save-sync.ts`)를 꽂는다.
 
 ## 테스트
 

@@ -32,7 +32,8 @@ export function SettingsMvpGradeScreen(): React.JSX.Element {
   const navigation = useSettingsNavigation()
   const status = useMvpGradeSettingsStore((state) => state.status)
   const accounts = useMvpGradeSettingsStore((state) => state.accounts)
-  const weeklyOff = useMvpGradeSettingsStore((state) => state.weeklyOff)
+  // 누른 값을 저장된 값 위에 덮는다. 스위치가 서버 답을 기다리지 않고 넘어간다.
+  const weeklyOff = useMvpGradeSettingsStore((state) => state.weeklyOffPending ?? state.weeklyOff)
   const [changing, setChanging] = useState<MvpGradeAccountView | null>(null)
 
   useEffect(() => {

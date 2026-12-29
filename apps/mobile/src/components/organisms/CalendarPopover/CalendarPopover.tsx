@@ -38,6 +38,8 @@ export interface CalendarPopoverProps {
   onChangeMonth: (monthKey: string) => void
   /** `확인` 을 누르면 고른 날 */
   onConfirm: (dateKey: string) => void
+  /** 고른 날의 저장을 기다리는 중. `확인` 이 글자 대신 스피너를 그리고 눌리지 않는다 */
+  busy?: boolean
   /** `null` 이면 아직 못 쟀다. 그리되 보이지 않는다(아이템 수익 팝오버와 같은 규약). */
   anchor: PopoverAnchorRect | null
   onClose: () => void
@@ -151,7 +153,15 @@ export function CalendarPopover(props: CalendarPopoverProps): React.JSX.Element 
         <Text testID="calendar-popover-pending" className="shrink text-xs font-bold text-text" style={TABULAR_NUMS}>
           {formatDayLabel(pending)}
         </Text>
-        <Button variant="soft" size="sm" aria-label="확인" hitSlop={8} onPress={() => props.onConfirm(pending)}>
+        <Button
+          variant="soft"
+          size="sm"
+          aria-label="확인"
+          hitSlop={8}
+          busy={props.busy === true}
+          disabled={props.busy === true}
+          onPress={() => props.onConfirm(pending)}
+        >
           확인
         </Button>
       </View>

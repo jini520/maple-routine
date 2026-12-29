@@ -21,6 +21,7 @@ import type { StoredCalculatorRecord } from './boss-profit-calculator-records'
 import type { StoredParty } from './parties'
 import type { StoredPartyAppointment } from './party-appointments'
 import { preferences } from './ports'
+import { writePreferenceRecords } from './save-session'
 import { isServerSyncQueued, preferenceRecordIdOf, removeServerSync, serverSyncQueuedAt } from './server-sync-queue'
 import { readStoredSharedProgress, writeSharedProgressLedgers, type StoredSharedProgressEntry } from './shared-progress-cache'
 
@@ -272,11 +273,17 @@ async function deviceOnlyTrackedOf(received: readonly Pulled<'trackedCharacters'
  * 줄이 있어도 서버 값을 적고 그 대기 줄을 뺀다. 그 뒤에 들어간 대기 줄은 사용자가 친 값이라 둔다. 수동 추적 보스는 캐릭터 · 보스를
  * 같은 항목으로 보아, 서버의 난이도와 다른 처음 올리기의 기기 난이도를 버린다. 파티 · 약속 · 계산기 기록은 기기의 uuid 가 줄 id 라 모두
  * 남아 평소 규칙 그대로다.
+ *
+ * 손으로 적는 저장이 서버 답을 기다리는 동안에는 그 저장이 끝난 뒤에 넣는다(`writePreferenceRecords`).
  */
-export async function applyPulledPreferenceRecords(
+export function applyPulledPreferenceRecords(
   records: readonly PulledPreferenceRecord[],
   options: PulledPreferenceOptions = {},
 ): Promise<void> {
+  return writePreferenceRecords(() => applyRecords(records, options))
+}
+
+async function applyRecords(records: readonly PulledPreferenceRecord[], options: PulledPreferenceOptions): Promise<void> {
   const kept: PulledPreferenceRecord[] = []
   const settings: Row = {}
   const replaced: string[] = []

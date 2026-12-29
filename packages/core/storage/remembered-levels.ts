@@ -9,6 +9,7 @@
  */
 import { itemTargetIdOf, itemTargetKeyOf, type CashbookItemTargetType } from '../lib/cashbook/entry-ids'
 import { getBossProfitDb } from './sqlite/db'
+import { inRecordTransaction, type SaveSession } from './save-session'
 import { noteRecordsWritten } from './server-sync-queue'
 import { inTransaction } from './sqlite/transaction'
 import { NEW_UUID_SQL } from './sqlite/uuid'
@@ -35,21 +36,23 @@ export async function getRememberedLevels(ocid: string, kind: RememberedLevelKin
  *
  * 표에 없는 심볼 · 코어는 적지 않는다. 대상 칸을 비울 수 없고, 폼은 표에 있는 대상만 보인다. 넥슨이 표보다 먼저 새 코어를 주면
  * 그 레벨만 빠진다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
 export async function rememberLevels(
   ocid: string,
   kind: RememberedLevelKind,
   levels: Readonly<Record<string, number>>,
   mode: 'fill' | 'overwrite',
+  session?: SaveSession,
 ): Promise<void> {
   const entries = Object.entries(levels)
   if (entries.length === 0) return
-  const db = await getBossProfitDb()
   const now = new Date().toISOString()
   const conflict = mode === 'fill' ? 'DO NOTHING' : 'DO UPDATE SET level = excluded.level, updated_at = excluded.updated_at'
-  const { values } = await db.query('SELECT job_class FROM character_profiles WHERE ocid = ?', [ocid])
+  const { values } = await (await getBossProfitDb()).query('SELECT job_class FROM character_profiles WHERE ocid = ?', [ocid])
   const job = (values?.[0]?.job_class as string | null | undefined) ?? null
-  await inTransaction(db, async () => {
+  await inRecordTransaction(session, async (db) => {
     for (const [key, level] of entries) {
       const targetId = itemTargetIdOf(TARGET_TYPE[kind], key, { job })
       if (targetId === null) continue

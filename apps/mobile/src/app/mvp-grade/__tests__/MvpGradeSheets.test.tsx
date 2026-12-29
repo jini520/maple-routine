@@ -1,6 +1,6 @@
 /** 설정 이력 상세의 바텀시트 둘. 등급 변경 · 기록 고치기. */
 import type { ReactNode } from 'react'
-import { fireEvent } from '@testing-library/react-native'
+import { act, fireEvent } from '@testing-library/react-native'
 
 jest.mock('@gorhom/bottom-sheet', () => {
   const ReactNative = jest.requireActual<typeof import('react-native')>('react-native')
@@ -22,6 +22,8 @@ jest.mock('@gorhom/bottom-sheet', () => {
 })
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
+import { MVP_GRADE_REMOVE_LINE } from '@maple-routine/core/features/mvp-grade/settings-copy'
 import type { MvpGradeEntry } from '@maple-routine/core/lib/mvp/history'
 import { GradeChangeSheet, GradeEditSheet } from '../MvpGradeSheets'
 
@@ -52,6 +54,38 @@ describe('GradeChangeSheet', () => {
     await fireEvent.press(저장(view))
 
     expect(onSave).toHaveBeenCalledWith([...HISTORY, { startDate: '2026-09-22', grade: 'red' }])
+  })
+
+  it('저장하면 닫고, 저장하지 못하면 고르던 값을 둔 채 열어 둔다', async () => {
+    const onSave = jest.fn<Promise<void>, []>(async () => {})
+    const onClose = jest.fn()
+    const view = await renderOverlay(
+      <GradeChangeSheet history={HISTORY} todayDateKey={TODAY} onSave={onSave} onClose={onClose} />,
+    )
+
+    onSave.mockRejectedValueOnce(new Error('offline'))
+    await fireEvent.press(view.getByLabelText('레드'))
+    await fireEvent.press(저장(view))
+    expect(onClose).not.toHaveBeenCalled()
+    expect(view.getByLabelText('레드').props.accessibilityState?.selected).toBe(true)
+
+    await fireEvent.press(저장(view))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  // 같은 입력을 다시 눌러도 같은 답이라 열어 두어도 저장할 수 없다.
+  it('다른 기기 때문에 거절된 저장은 닫는다', async () => {
+    const onSave = jest.fn(async () => {
+      throw new ManualSaveError('rejected')
+    })
+    const onClose = jest.fn()
+    const view = await renderOverlay(
+      <GradeChangeSheet history={HISTORY} todayDateKey={TODAY} onSave={onSave} onClose={onClose} />,
+    )
+
+    await fireEvent.press(저장(view))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   // 따로 있던 기록 추가 시트를 합쳤다. 지난 날을 고르면 그 날부터 다음 기록 전날까지 그 등급이다.
@@ -107,6 +141,31 @@ describe('GradeEditSheet', () => {
       />,
     )
   }
+
+  // 스피너가 눌렸다는 표시다. `삭제` 를 열어 두면 저장을 기다리는 기록을 지우는 확인 창이 함께 뜬다.
+  it('저장을 기다리는 동안 `저장` 이 스피너를 그리고 삭제 줄을 받지 않는다', async () => {
+    let release: () => void = () => undefined
+    const onDelete = jest.fn()
+    const view = await renderOverlay(
+      <GradeEditSheet
+        history={HISTORY}
+        startDate="2026-07-30"
+        todayDateKey={TODAY}
+        onSave={() => new Promise<void>((resolve) => (release = resolve))}
+        onDelete={onDelete}
+        onClose={jest.fn()}
+      />,
+    )
+
+    await fireEvent.press(view.getByLabelText('다이아'))
+    await fireEvent.press(저장(view))
+    await fireEvent.press(view.getByLabelText(MVP_GRADE_REMOVE_LINE))
+
+    expect(저장(view).props.accessibilityState).toMatchObject({ busy: true, disabled: true })
+    expect(onDelete).not.toHaveBeenCalled()
+
+    await act(async () => release())
+  })
 
   it('그 기록의 날과 등급으로 열리고 고친 값을 적는다', async () => {
     const onSave = jest.fn(async () => {})

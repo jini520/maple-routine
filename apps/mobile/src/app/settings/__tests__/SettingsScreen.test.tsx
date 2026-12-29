@@ -207,11 +207,11 @@ function mockTrackingModeStore(
 }
 
 /**
- * 화면이 컨텐츠 스케줄러 스토어에서 읽는 것은 둘뿐이다. 배지에 쓰는 `trackedOcids` 와 저장
- * 액션. 나머지 필드는 이 화면이 만지지 않으므로 세우지 않는다.
+ * 화면이 컨텐츠 스케줄러 스토어에서 읽는 것은 배지에 쓰는 `trackedOcids` 하나다. 나머지 필드는 이 화면이 만지지 않으므로
+ * 세우지 않는다.
  */
 function mockContentStore(overrides: Partial<ContentSchedulerStore> = {}): ContentSchedulerStore {
-  const base = { trackedOcids: ['ocid-1'], saveTrackedOcids: jest.fn(), ...overrides } as ContentSchedulerStore
+  const base = { trackedOcids: ['ocid-1'], ...overrides } as ContentSchedulerStore
   mockedContentStore.mockReturnValue(base)
   return base
 }

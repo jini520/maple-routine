@@ -26,7 +26,7 @@ core 소스(`packages/core/`)
 | `features/boss-profit/character-issue-text.ts` | 조회 불가 · 동기화 실패 배지의 글자와 설명 팝오버의 문구 |
 | `features/boss-profit/party-plans.ts` | 미완료 행이 그릴 파티 인원과 비율. 파티 설정 위에 그 기간에 갈라진 값을 얹는다 |
 | `features/boss-profit/store.ts` | 보던 탭 · 기간 · 이번 기간을 따라가는지 · 파티 계획과 기록을 쓰는 액션(파티 · 직접 완료 · 드롭) |
-| `features/manual-completion/query.ts` | 직접 완료를 연 보스 쿼리 `manualCompletion()`. `BossProfitBossRow` 가 `useManualCompletionBosses` 로 단추를 세울지 가른다. 화면 포커스 · 앱 복귀마다 다시 받는다 |
+| `features/manual-completion/query.ts` | 직접 완료를 연 보스 쿼리 `manualCompletion()`. `BossProfitBossRow` 가 `useManualCompletionBosses` 로 단추를 세울지 가른다. 화면 포커스 · 앱 복귀에 받은 지 5분이 지났으면 다시 받고, 당김은 5분 안이어도 받는다 |
 | `features/boss-profit/period-query.ts` | 기간 쿼리 `bossProfitPeriod(tab, periodKey)` · 앞뒤 기간 미리 읽기 · 이번 주 예열 |
 | `features/boss-profit/period-snapshot.ts` | 한 기간의 스냅샷. 지금 기간은 스케줄 쿼리 캐시에서, 지난 기간은 기록에서 만든다 |
 | `features/boss-profit/round-record.ts` | 스케줄 회차 안의 자동 기록 · 월드 리프 중복 정리 · 고아 드롭 정리. 숨은 메이플 ID 의 캐릭터는 줄이 서지 않으므로 그 드롭을 고아로 보지 않는다 |
@@ -112,6 +112,11 @@ core 소스(`packages/core/`)
 | 리프 중복 정리 바로 뒤 | 옛 캐릭터에 남은 보스 기록과 가계부 · 강화 합계 · 파티 약속 등 캐릭터 기록을 새 캐릭터로 옮긴다. 같은 기간의 줄이 두 캐릭터에 있고 한쪽이 처치 전이면 새 캐릭터의 줄 하나로 합친다. 기간의 월드는 그대로 둔다([[ADR-101]] 결정 22) |
 | 넥슨이 이번 기간의 보스를 미완료로 줄 때 | 그 보스의 이번 기간 자동 기록을 알리지 않고 지운다. 직접 적은 완료는 지우지 않는다([[ADR-040]] 결정 19) |
 | 처치 기록을 쓰거나 고친 뒤 | 그 주의 결정석 판매 한도를 다시 판정한다. 앱을 켠 뒤 처음에는 기록이 있는 모든 주를 판정한다([[ADR-042]] 결정 15) |
+
+사용자가 눌러서 적는 것(파티 인원 · 분배, 드롭, 앱의 직접 완료와 그 취소)은 서버가 받은 뒤에 기기에 남는다
+(`foundation/server-sync.md` 의 `손으로 적는 저장`). 파티 모달의 `적용`, 직접 완료 시트의 `저장`, 완료 취소 확인 창의 버튼은 서버가 받을
+때까지 스피너를 그리고, 시트 · 창은 받은 뒤에 닫힌다. 받지 않으면 열어 둔 채 토스트를 띄운다. 문구는 `파티원 수를 저장하지 못했습니다` ·
+`완료 기록을 저장하지 못했습니다` · `완료 기록을 취소하지 못했습니다` 다. 드롭은 `features/item-drop.md` 에 있다.
 
 기록하지 않는 경우와 그 이유는 [[ADR-040]] 결정 2 에 있다. 넥슨에 묻기 시작한 시각과 기록하는 시각의 주 · 달이 다른
 회차도 기록하지 않는다. 자정 전에 받은 지난주 완료가 이번 주 처치로 적히기 때문이다.
