@@ -3,21 +3,30 @@
  * 요소를 재어 튜토리얼 한 장면을 얹는다. 문구와 순서와 데모는 앱과 웹이 함께 쓰는 core 의 것이다. 캔버스 파일 수를 줄이려고 줄 하나에 동작
  * 여럿을 나란히 놓고, 튜토리얼 여럿을 캔버스 화면 하나에 묶는다
  */
+import { maspiOptions } from '@maple-routine/core/features/market/query'
 import { demoNowOf } from '@maple-routine/core/features/tutorial/demo/characters'
+import { TUTORIAL_EXIT_ROW } from '@maple-routine/core/features/tutorial/placement'
 import { tutorialMovesOf, tutorialTopicsOf, type TutorialMove, type TutorialPage } from '@maple-routine/core/features/tutorial/steps'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { demoAnchorElements, scrollerOf, seenSpanOf } from '../../src/app/tutorial/demo/demo-anchors'
 import { DemoScreen } from '../../src/app/tutorial/demo/demo-screen'
-import { TutorialScene, type TutorialMark } from '../../src/components/organisms/TutorialScene'
+import { TutorialExit, TutorialScene, type TutorialMark } from '../../src/components/organisms/TutorialScene'
+import { NoticeFeedContext } from '../../src/features/notices/NoticeFeedProvider'
 import { ADELE } from '../demo'
-import { noop, SCENE_NOW } from './frame'
+import { DEMO_NOTICE_FEED } from '../notices'
+import { MASPI, noop, SCENE_NOW } from './frame'
 import { BOARD_GAP, FRAME_SCREENS, narrowScene, type Board, type CanvasPage, type Scene } from './layout'
+
+/** 서버에서 받은 것으로 치는 시세 지수 */
+const MARKET = new QueryClient({ defaultOptions: { queries: { enabled: false } } })
+MARKET.setQueryData(maspiOptions().queryKey, { etag: null, body: MASPI })
 
 const FIGURE = { name: ADELE.name, imageUrl: ADELE.imageUrl }
 const NOW = demoNowOf(new Date(SCENE_NOW))
 /** 배선이 화면 위아래에서 가려진 것으로 보는 높이 */
-const COVERED = { top: 8, bottom: 96 } as const
+const COVERED = { top: TUTORIAL_EXIT_ROW + 8, bottom: 96 } as const
 /** 다시 재는 사이와 횟수. 늦게 온 그림이 가리킬 곳의 위치를 바꾼다. 뒤에 있는 탭은 그려지지 않아 프레임으로 센다 */
 const REMEASURE = { everyMs: 300, times: 20 } as const
 
@@ -61,7 +70,9 @@ function measureIn(layer: HTMLElement, { anchor }: TutorialMove): TutorialMark |
     span = { top: Math.max(span.top, clip.top), bottom: Math.min(span.bottom, clip.bottom) }
   }
   const { left, width } = element.getBoundingClientRect()
+  const dialog = element.closest('[role=dialog]')?.getBoundingClientRect()
   return {
+    ...(dialog === undefined ? {} : { frame: { left: (dialog.left - outer.left) / scale, top: (dialog.top - outer.top) / scale, width: dialog.width / scale, height: dialog.height / scale } }),
     left: (left - outer.left) / scale,
     top: span.top,
     width: width / scale,
@@ -112,7 +123,11 @@ function Shown({ move, moves, size }: Shot & { readonly size: Size }): React.JSX
       // 화면에 붙는 창이 이 상자를 기준으로 서고, 창의 높이도 이 상자에서 센다.
       style={{ ...size, transform: 'translateZ(0)', '--canvas-vh': `${size.height / 100}px` } as CSSProperties}
     >
-      <DemoScreen scene={move.scene} now={NOW} size={size} moves={false} />
+      <QueryClientProvider client={MARKET}>
+        <NoticeFeedContext.Provider value={DEMO_NOTICE_FEED}>
+          <DemoScreen scene={move.scene} now={NOW} size={size} moves={false} />
+        </NoticeFeedContext.Provider>
+      </QueryClientProvider>
       {rect === null ? null : (
         <TutorialScene
           move={move}
@@ -130,6 +145,7 @@ function Shown({ move, moves, size }: Shot & { readonly size: Size }): React.JSX
           onPress={noop}
         />
       )}
+      <TutorialExit onExit={noop} />
     </div>
   )
 }
@@ -188,12 +204,15 @@ export const page: CanvasPage = {
       board('boss', '보스 수입', wideScenes('보스 수입', 'boss-profit')),
       board('manage-party', '보스 관리 · 파티 스케줄', [...wideScenes('보스 관리', 'boss-manage'), ...wideScenes('파티 스케줄', 'party-schedule')]),
       board('calculator-hunt', '계산기 · 사냥 수입', [...wideScenes('계산기', 'calculator'), ...wideScenes('사냥 수입', 'hunt-income')]),
+      board('today-accounts', 'today · 계정 관리', [...wideScenes('today', 'today'), ...wideScenes('계정 관리', 'accounts')]),
       board('phone', '좁은 폭 390', [
+        ...phoneScenes('today', 'today'),
         ...phoneScenes('보스 수입', 'boss-profit'),
         ...phoneScenes('보스 관리', 'boss-manage'),
         ...phoneScenes('계산기', 'calculator'),
         ...phoneScenes('파티 스케줄', 'party-schedule'),
         ...phoneScenes('사냥 수입', 'hunt-income'),
+        ...phoneScenes('계정 관리', 'accounts'),
       ]),
     ],
   ],

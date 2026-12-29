@@ -42,6 +42,11 @@ export function PopoverCaret(
         /** 상자 위 변에서 꼬리 위 끝까지 */
         top: number
       }
+    | {
+        edge: 'left' | 'right'
+        /** 상자 아래 변에서 꼬리 아래 끝까지 */
+        bottom: number
+      }
   ) & { testID?: string },
 ): React.JSX.Element {
   const { definition } = useThemeAppearance()
@@ -59,7 +64,7 @@ export function PopoverCaret(
         position: 'absolute',
         width,
         height,
-        ...('left' in props ? { left: props.left } : { top: props.top }),
+        ...('left' in props ? { left: props.left } : 'top' in props ? { top: props.top } : { bottom: props.bottom }),
         [props.edge]: outside,
       }}
     >

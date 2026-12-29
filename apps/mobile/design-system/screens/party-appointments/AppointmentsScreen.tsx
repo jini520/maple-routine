@@ -132,7 +132,7 @@ export function AppointmentsScreen(props: {
         beneath={props.undecidedParties === undefined ? null : <PartyTimeFab undecided={props.undecidedParties} />}
         actions={[
           { key: 'weekly', label: '매주 반복', description: '고정 파티 등록', Icon: RepeatIcon, onSelect: noop, tutorialAnchor: 'party-repeat' },
-          { key: 'once', label: '한 번만', description: '일회성 파티 등록', Icon: CalendarPlusIcon, onSelect: noop },
+          { key: 'once', label: '한 번만', description: '일회성 파티 등록', Icon: CalendarPlusIcon, onSelect: noop, tutorialAnchor: 'party-once' },
         ]}
       />
     </View>

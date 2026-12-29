@@ -158,11 +158,27 @@ function labelOf(run: TutorialRun): `${number}-${number}` {
   return `${move.step}-${move.action}`
 }
 
-export function skipTutorial(): void {
+/** 다음 단계의 시작. 마지막 단계면 `null` 이다 */
+function nextStepIndexOf({ moves, index }: TutorialRun): number | null {
+  const next = moves.findIndex(({ step }, each) => each > index && step !== moves[index]!.step)
+  return next < 0 ? null : next
+}
+
+/** 말풍선의 `건너뛰기`. 이 단계의 남은 동작을 넘기고 다음 단계의 시작으로 간다. */
+export function skipTutorialStep(): void {
+  const { run } = useTutorialStore.getState()
+  const index = run === null ? null : nextStepIndexOf(run)
+  if (run === null || index === null) return
+  useTutorialStore.setState({ run: { ...run, index } })
+  recordUsageAction(`guide-skip:${run.page}:${labelOf(run)}`)
+}
+
+/** `튜토리얼 종료하기`. 남은 단계를 두고 바로 닫는다. */
+export function exitTutorial(): void {
   const { run } = useTutorialStore.getState()
   if (run === null) return
   endEarly(run)
-  recordUsageAction(`guide-skip:${run.page}:${labelOf(run)}`)
+  recordUsageAction(`guide-exit:${run.page}:${labelOf(run)}`)
 }
 
 /** 가리킬 곳을 찾지 못함. 첫 동작이면 본 것으로 적지 않고 다음에 들어왔을 때 다시 띄운다. */

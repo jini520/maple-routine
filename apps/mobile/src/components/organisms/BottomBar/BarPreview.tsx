@@ -35,8 +35,15 @@ export interface BarPreviewProps {
 
 /** 튜토리얼이 가리키는 칸 */
 const TUTORIAL_ANCHORS: Readonly<Partial<Record<GroupId | TabRouteName, TutorialAnchorName>>> = {
+  schedule: 'menu-schedule',
   utility: 'menu-utility',
   Inventory: 'menu-inventory',
+}
+
+/** 튜토리얼이 가리키는 하위 행. 그 행에 있는 페이지로 가른다 */
+const ROW_ANCHORS: Readonly<Partial<Record<GroupId | TabRouteName, TutorialAnchorName>>> = {
+  Appointments: 'schedule-pages',
+  Profit: 'ledger-pages',
 }
 
 export function BarPreview(props: BarPreviewProps): React.JSX.Element {
@@ -60,6 +67,7 @@ export function BarPreview(props: BarPreviewProps): React.JSX.Element {
     box(row.firstCenterPx + index * row.spacingPx - row.pillLengthPx / 2, row.pillLengthPx, BAR_PADDING, thickness - BAR_PADDING * 2)
   const barShadow = boxShadowOf(definition.shadowColor, FLOATING_PLATE_SHADOW)
   const plate = { borderRadius: 999, backgroundColor: colors.bar, boxShadow: barShadow }
+  const rowAnchor = props.items.flatMap(({ id }) => ROW_ANCHORS[id] ?? [])[0] ?? null
 
   return (
     <View
@@ -75,7 +83,7 @@ export function BarPreview(props: BarPreviewProps): React.JSX.Element {
           <BarBackGlyph color={colors.muted} />
         </TutorialAnchor>
       ) : null}
-      <View style={[plate, box(row.offsetPx, row.lengthPx, 0, thickness)]}>
+      <TutorialAnchor name={rowAnchor} style={[plate, box(row.offsetPx, row.lengthPx, 0, thickness)]}>
         <View
           style={[
             slot(activeIndex),
@@ -92,7 +100,7 @@ export function BarPreview(props: BarPreviewProps): React.JSX.Element {
             <BarGlyph id={item.id} label={item.label} active={index === activeIndex} accent={colors.accent} muted={colors.muted} />
           </TutorialAnchor>
         ))}
-      </View>
+      </TutorialAnchor>
     </View>
   )
 }

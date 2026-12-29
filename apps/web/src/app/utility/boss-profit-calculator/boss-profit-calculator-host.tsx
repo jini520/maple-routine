@@ -1,6 +1,6 @@
 'use client'
 
-import { recordCharactersLabel, recordTitle, recordTotalMeso } from '@maple-routine/core/features/boss-profit-calculator/records-view'
+import { recordRowOf } from '@maple-routine/core/features/boss-profit-calculator/records-view'
 import { calculatorPickerSections } from '@maple-routine/core/features/boss-profit-calculator/picker'
 import { removeCalculatorRecord, saveCalculatorResult } from '@maple-routine/core/features/boss-profit-calculator/save'
 import { bossWithPartySetting, useBossProfitCalculatorStore, type CalculatorSaveMode } from '@maple-routine/core/features/boss-profit-calculator/store'
@@ -27,12 +27,7 @@ type OpenWindow = { readonly kind: 'picker' } | { readonly kind: 'records' } | {
 function RecordsWindow({ board, onClose }: { readonly board: CalculatorBoard; readonly onClose: () => void }) {
   const { loaded, records, openedId, openRecord } = useBossProfitCalculatorStore()
   const [removingId, setRemovingId] = useState<string | null>(null)
-  const views = records.map((record) => ({
-    id: record.id,
-    ...recordTitle(record.savedAt),
-    characters: recordCharactersLabel(record, board.characters),
-    totalMeso: recordTotalMeso(record, board.now, board.autoFeePercentOf),
-  }))
+  const views = records.map((record) => recordRowOf(record, board.characters, board.now, board.autoFeePercentOf))
   return (
     <CalculatorRecordsModal
       records={views}

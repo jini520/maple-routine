@@ -1,3 +1,4 @@
+import { useInDemo } from '../../../lib/demo-stage'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import {
   FADE_MASK_LOCATIONS,
@@ -139,6 +140,9 @@ export interface ScreenScrollProps {
 const FADE_IN_COLORS = fadeMaskColors('in')
 const FADE_OUT_COLORS = fadeMaskColors('out')
 
+/** 데모 화면에서 위쪽이 드러나는 구간. 그 위에는 `튜토리얼 종료하기` 가 서 있어 굴러 올라온 내용이 비치면 안 된다 */
+const DEMO_FADE_PX = 8
+
 export function ScreenScroll({
   children,
   header,
@@ -196,6 +200,7 @@ export function ScreenScroll({
     portBottomPx: bottom.portBottomPx,
     edgeGapPx: layout.edgeGapPx,
   })
+  const topFadePx = useInDemo() ? Math.min(DEMO_FADE_PX, fade.topPx) : fade.topPx
   const indicatorOffsetPx = resolvePullIndicatorOffset({
     fadeTopPx: fade.topPx,
     platform: Platform.OS,
@@ -287,7 +292,7 @@ export function ScreenScroll({
               // 사라진다(그림이 조용히 정반대가 된다).
               start={{ x: 0.5, y: 0 }}
               end={{ x: 0.5, y: 1 }}
-              style={{ height: fade.topPx }}
+              style={{ height: topFadePx, marginTop: fade.topPx - topFadePx }}
             />
           )}
           <View className="flex-1" style={{ backgroundColor: FADE_MASK_OPAQUE }} />

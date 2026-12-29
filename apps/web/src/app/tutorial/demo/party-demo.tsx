@@ -15,18 +15,18 @@ const CHARACTERS: ReadonlyMap<string, AppointmentCharacter> = new Map(
   DEMO_CHARACTERS.map(({ ocid, name, imageUrl, worldKey }) => [ocid, { name, imageUrl, worldKey }]),
 )
 
-export function AppointmentsDemo({ scene, now }: { readonly scene: Pick<AppointmentsScene, 'dial' | 'saved'>; readonly now: Date }) {
-  const { appointments, weekStart } = demoParties(now)
+export function AppointmentsDemo({ scene, now }: { readonly scene: Pick<AppointmentsScene, 'dial' | 'repeated' | 'saved' | 'decided' | 'once'>; readonly now: Date }) {
+  const { appointments, repeated, decided, once, weekStart } = demoParties(now)
   return (
     <DemoPage pathname="/appointments">
       <AppointmentsView
         faq={null}
-        appointments={appointments}
+        appointments={[...appointments, ...(scene.repeated ? [repeated] : []), ...(scene.decided ? [decided] : []), ...(scene.once ? [once] : [])]}
         characters={CHARACTERS}
         view="list"
         nowMs={now.getTime()}
         weekStart={weekStart}
-        partyTime={scene.saved ? <PartyTimeButton undecided={1} onClick={noop} /> : null}
+        partyTime={scene.saved ? <PartyTimeButton undecided={scene.decided ? 0 : 1} onClick={noop} /> : null}
         menuOpened={scene.dial}
         onSelectView={noop}
         onSelectWeek={noop}
@@ -50,9 +50,10 @@ export function AppointmentSheetDemo({ sheet, now }: { readonly sheet: NonNullab
     <AppointmentModal
       // 창은 적어 둔 값을 처음에만 읽는다.
       key={JSON.stringify(sheet)}
-      repeats
+      repeats={sheet.kind !== 'once'}
       initialDraft={seed.draft}
       initialStep={seed.step}
+      pickedOpened={seed.editing}
       party={bookOf(now)}
       pickerSource={seed.source}
       characters={CHARACTERS}

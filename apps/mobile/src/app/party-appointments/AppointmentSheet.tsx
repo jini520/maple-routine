@@ -404,6 +404,7 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
       onFlightDone={picker.endFlight}
       onReorder={picker.setPicked}
       onPressItem={picker.openEditing}
+      opened={seed?.editing}
       onConfirm={() => {
         // 저장되는 한 줄은 캐릭터 묶음 순서다. 화면과 알림 문구가 같은 순서를 본다.
         update({ bosses: orderByCharacter(picker.picked) })

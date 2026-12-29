@@ -15,6 +15,9 @@ const WIDTH_CLASS: Record<WebModalWidth, string> = {
   720: 'w-[720px]',
 }
 
+/** 튜토리얼의 데모 화면은 종료 줄(36) 아래에서 시작한다. 창의 막은 그 줄까지 덮어야 줄만 밝게 남지 않는다 */
+export const DEMO_SCRIM_TOP = '-top-9'
+
 /** 열린 창의 차례. Esc 는 맨 위 창 하나만 닫는다. 창 위에 창(FAQ 등)을 열었을 때 둘이 함께 닫히지 않게 하려는 것이다 */
 const openFrames: string[] = []
 
@@ -114,6 +117,7 @@ export function ModalFrame({
   readonly children: ReactNode
 }) {
   const dialog = useRef<HTMLDivElement>(null)
+  const inDemo = useInDemo()
   useModalLayer(onClose, dialog, holdsTutorial)
   const page = useFrame() === 'phone' && phonePage
 
@@ -137,7 +141,7 @@ export function ModalFrame({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50"
+      className={`fixed inset-x-0 bottom-0 z-50 flex items-center justify-center bg-scrim/50 ${inDemo ? DEMO_SCRIM_TOP : 'top-0'}`}
       onMouseDown={(event) => {
         // 창 안에서 누르고 밖에서 뗀 끌기로 닫히지 않게 누른 자리로 가른다.
         if (event.target === event.currentTarget) onClose?.()

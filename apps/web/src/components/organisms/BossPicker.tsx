@@ -7,7 +7,7 @@ import { bossPortraitIconArt } from '@maple-routine/core/lib/assets/asset-lookup
 import { BOSS_DIFFICULTIES, type BossDifficulty } from '@maple-routine/core/types'
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
 import { Check } from 'lucide-react'
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { BottomDock } from '../atoms/BottomDock'
 import { Button } from '../atoms/Button'
@@ -155,8 +155,21 @@ export function BossPickerBody({
 }
 
 /** 선택 줄의 보스 하나. 누르면 난이도 캡슐이 뜬다 */
-function PickedBoss({ boss, onClick }: { readonly boss: PartyAppointmentBoss; readonly onClick: (anchor: HTMLButtonElement) => void }) {
+function PickedBoss({
+  boss,
+  opened = false,
+  onClick,
+}: {
+  readonly boss: PartyAppointmentBoss
+  readonly opened?: boolean
+  readonly onClick: (anchor: HTMLButtonElement) => void
+}) {
   const ref = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    if (opened && ref.current !== null) onClick(ref.current)
+    // 열 때 한 번만 잰다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opened])
   const difficulty = difficultyOf(boss.difficulty)
   const name = bossShortNameOf(boss.bossKey, boss.bossKey)
   return (
@@ -195,6 +208,7 @@ export function BossPickerTray({
   countLabel = `${picked.length}개 선택됨`,
   confirmLabel = `${picked.length}개 추가`,
   page = false,
+  opened = false,
   onChange,
   onConfirm,
 }: {
@@ -206,6 +220,8 @@ export function BossPickerTray({
   readonly confirmLabel?: string
   /** 창이 아니라 좁은 폭의 페이지에 선다 */
   readonly page?: boolean
+  /** 첫 보스의 난이도 캡슐을 연 채로 그리는가. 튜토리얼의 데모 화면이 준다 */
+  readonly opened?: boolean
   readonly onChange: (picked: PartyAppointmentBoss[]) => void
   readonly onConfirm: () => void
 }) {
@@ -240,7 +256,7 @@ export function BossPickerTray({
                   <span className="text-11 whitespace-nowrap text-text-subtle">{character?.name ?? ''}</span>
                 </span>
                 {group.bosses.map((boss) => (
-                  <PickedBoss key={boss.bossKey} boss={boss} onClick={(anchor) => edit(boss, anchor)} />
+                  <PickedBoss key={boss.bossKey} boss={boss} opened={opened && boss === picked[0]} onClick={(anchor) => edit(boss, anchor)} />
                 ))}
               </div>
             )

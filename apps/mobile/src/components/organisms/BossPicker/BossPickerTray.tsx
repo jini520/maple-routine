@@ -26,6 +26,7 @@ import { Badge, Text } from '../../atoms'
 import { BossPortrait } from '../../molecules/BossPortrait/BossPortrait'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
+import { useInDemo } from '../../../lib/demo-stage'
 import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { groupBossesByCharacter, moveWithinGroup } from '@maple-routine/core/features/party-appointments/boss-groups'
 import { bossShortNameOf, bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
@@ -103,6 +104,8 @@ export interface BossPickerTrayProps {
   onReorder?: (next: PartyAppointmentBoss[]) => void
   /** `index` 는 `picked` 안의 차례 */
   onPressItem: (index: number, anchor: PopoverAnchorRect) => void
+  /** 첫 보스의 난이도 팝오버를 연 채로 서나. 튜토리얼의 데모 화면이 준다 */
+  opened?: boolean
   onConfirm: () => void
 }
 
@@ -182,6 +185,7 @@ function TrayItem(props: {
   hidden: boolean
   /** 초상 그림자. 테마 그림자 색으로 만든 `boxShadow` 다 */
   shadow: string
+  opened: boolean
   onPress: BossPickerTrayProps['onPressItem']
 }): React.JSX.Element {
   const { boss, index, hidden } = props
@@ -213,17 +217,27 @@ function TrayItem(props: {
 
   const popStyle = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ scale: scale.value }] }))
 
+  function press(): void {
+    itemRef.current?.measureInWindow((left, top, width, height) => props.onPress(index, { left, top, width, height }))
+  }
+
+  // 정렬 줄이 칸을 놓은 뒤에 잰다.
+  useEffect(() => {
+    if (!props.opened) return
+    const timer = setTimeout(press, 120)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.opened])
+
   return (
     <Pressable
       role="button"
       aria-label={`${name}, 난이도 바꾸기 또는 제거`}
-      onPress={() => {
-        itemRef.current?.measureInWindow((left, top, width, height) => props.onPress(index, { left, top, width, height }))
-      }}
+      onPress={press}
       style={{ width: ITEM_WIDTH }}
     >
       <Animated.View style={popStyle}>
-        <View style={{ alignItems: 'center', gap: 4 }}>
+        <TutorialAnchor name="party-boss-picked" style={{ alignItems: 'center', gap: 4 }}>
         {/* 난이도는 아래 배지가 말한다. 테두리를 두르지 않고 옅은 그림자로 바탕에서 띄운다. */}
         <View
           ref={itemRef}
@@ -235,7 +249,7 @@ function TrayItem(props: {
         <Badge variant={boss.difficulty as BossDifficulty} size="xs">
           {DIFFICULTY_NAME[boss.difficulty as BossDifficulty] ?? boss.difficulty}
         </Badge>
-        </View>
+        </TutorialAnchor>
       </Animated.View>
     </Pressable>
   )
@@ -264,6 +278,8 @@ export function BossPickerTray(props: BossPickerTrayProps): React.JSX.Element {
 
   const rowRef = useRef<View>(null)
   const { definition } = useThemeAppearance()
+  // 데모 화면은 동작마다 새로 그린다.
+  const inDemo = useInDemo()
   const groups = props.grouped ? groupBossesByCharacter(picked) : [{ ocid: 'all', bosses: picked }]
   /** 묶음 머리 열이 차지하는 폭. 묶지 않으면 머리가 없다 */
   const labelSpace = props.grouped ? CHARACTER_LABEL_WIDTH + LABEL_GAP : 0
@@ -351,7 +367,7 @@ export function BossPickerTray(props: BossPickerTrayProps): React.JSX.Element {
         // 처음 고를 때 줄이 아래에서 펼쳐진다. 스타일 없는 겉 층에만 애니메이션을 단다(className 함정).
         // 사라질 때는 애니메이션이 없다. 이탈하는 뷰는 배치에서 빠져 제자리에 그려지는데, 바닥 줄이
         // 그 즉시 줄어 그 제자리가 저장 버튼 자리라 초상이 버튼 위로 흘러내렸다.
-        <Animated.View testID="tray-row" entering={FadeInDown.duration(260)}>
+        <Animated.View testID="tray-row" entering={inDemo ? undefined : FadeInDown.duration(260)}>
           <View>
             <View className="flex-row items-center justify-between px-5">
               <Badge variant="primary" style={TABULAR_NUMS}>
@@ -416,6 +432,7 @@ export function BossPickerTray(props: BossPickerTrayProps): React.JSX.Element {
                               index={picked.findIndex((one) => keyOf(one) === keyOf(boss))}
                               hidden={keyOf(boss) === flyingKey}
                               shadow={itemShadow}
+                              opened={props.opened === true && boss === picked[0]}
                               onPress={props.onPressItem}
                             />
                           ))}

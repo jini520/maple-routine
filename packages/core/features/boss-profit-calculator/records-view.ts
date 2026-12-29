@@ -45,3 +45,28 @@ export function recordCharactersLabel(
 export function recordTotalMeso(record: BossProfitCalculatorRecord, now: Date, autoFeePercentOf: (ocid: string) => number | null): number {
   return record.characters.reduce((sum, character) => sum + totalPayoutMeso(character.bosses, now, autoFeePercentOf(character.ocid)), 0)
 }
+
+/** 기록 줄 하나의 글자와 합계 */
+export interface CalculatorRecordRow {
+  readonly id: string
+  readonly date: string
+  readonly time: string
+  /** `첫이름 외 n`. 아는 이름이 없으면 빈 글자다 */
+  readonly characters: string
+  readonly totalMeso: number
+}
+
+/** 기록 하나를 줄로 바꾸는 함수. 인자는 `recordCharactersLabel` · `recordTotalMeso` 와 같다 */
+export function recordRowOf(
+  record: BossProfitCalculatorRecord,
+  characters: readonly { readonly ocid: string; readonly characterName: string }[],
+  now: Date,
+  autoFeePercentOf: (ocid: string) => number | null,
+): CalculatorRecordRow {
+  return {
+    id: record.id,
+    ...recordTitle(record.savedAt),
+    characters: recordCharactersLabel(record, characters),
+    totalMeso: recordTotalMeso(record, now, autoFeePercentOf),
+  }
+}

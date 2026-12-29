@@ -15,13 +15,21 @@ import { ThemeBackdrop } from '../../../components/templates/ThemeBackdrop/Theme
 import { DemoStage } from '../../../lib/demo-stage'
 import { AnimatedView } from '../../../lib/nativewind-interop'
 import { APPEAR_PAGE } from '../tutorial-motion'
-import { BossManageDemo, BossProfitDemo, CalculatorDemo, UtilityDemo } from './BossDemo'
+import { AccountsDemo } from './AccountsDemo'
+import { BossManageDemo, BossProfitDemo, CalculatorDemo, CalculatorRecordsDemo, UtilityDemo } from './BossDemo'
 import { CashbookDemo, InventoryDemo } from './CashbookDemo'
 import { demoTargetsOf } from './demo-targets'
 import { AppointmentsDemo, PartyTimeDemo } from './PartyDemo'
+import { MoreDemo, TodayDemo } from './TodayDemo'
 
 function pageOf(scene: DemoScene, now: Date): ReactNode {
   switch (scene.screen) {
+    case 'today':
+      return <TodayDemo now={now} />
+    case 'more':
+      return <MoreDemo />
+    case 'accounts':
+      return <AccountsDemo scene={scene} />
     case 'boss-profit':
       return <BossProfitDemo scene={scene} now={now} />
     case 'boss-manage':
@@ -30,6 +38,8 @@ function pageOf(scene: DemoScene, now: Date): ReactNode {
       return <UtilityDemo />
     case 'calculator':
       return <CalculatorDemo scene={scene} now={now} />
+    case 'calculator-records':
+      return <CalculatorRecordsDemo now={now} />
     case 'appointments':
       return <AppointmentsDemo scene={scene} now={now} />
     case 'party-time':
@@ -47,7 +57,7 @@ function pageOf(scene: DemoScene, now: Date): ReactNode {
  */
 export function TutorialDemo({ scene, rises, moves }: { scene: DemoScene; rises: boolean; moves: boolean }): React.JSX.Element {
   const [now] = useState(() => demoNowOf(new Date()))
-  const stage = useMemo(() => ({ targets: demoTargetsOf(scene, now), rises }), [scene, now, rises])
+  const stage = useMemo(() => ({ nowMs: now.getTime(), targets: demoTargetsOf(scene, now), rises }), [scene, now, rises])
 
   return (
     <View testID="tutorial-demo" aria-hidden pointerEvents="none" className="bg-bg" style={StyleSheet.absoluteFill}>

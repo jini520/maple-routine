@@ -26,6 +26,7 @@ import Animated, {
 import { vars } from 'nativewind'
 import { useSafeAreaFrame } from 'react-native-safe-area-context'
 
+import { useInDemo } from '../../../lib/demo-stage'
 import { useBottomSafeAreaPx, useTopSafeAreaPx } from '../../../lib/safe-area'
 import { useThemeAppearance } from '../../../theme/context'
 import { buildSheetScopeVariables } from '../../../theme/theme-vars'
@@ -50,13 +51,48 @@ const SNAP_BACK = { damping: 16, stiffness: 220, mass: 0.8 }
  */
 const SCRIM_BACK = { duration: 200, easing: Easing.out(Easing.cubic) }
 
-export function TopSheet(props: {
+export interface TopSheetProps {
   /** 스크린리더가 읽는 시트 이름. 기본값을 두면 다음 시트가 그 이름을 물려받는다 */
   label: string
   onClose: () => void
   testId?: string
   children: ReactNode
-}): React.JSX.Element {
+}
+
+export function TopSheet(props: TopSheetProps): React.JSX.Element {
+  return useInDemo() ? <StillTopSheet {...props} /> : <FloatingTopSheet {...props} />
+}
+
+/** 시트의 판. 내용과 그 아래의 손잡이 */
+function SheetPlate(props: { children: ReactNode; onHeight?: (height: number) => void }): React.JSX.Element {
+  const { definition } = useThemeAppearance()
+  return (
+    <View
+      style={vars(buildSheetScopeVariables(definition))}
+      className="overflow-hidden rounded-[28px] bg-surface"
+      onLayout={(event) => props.onHeight?.(event.nativeEvent.layout.height)}
+    >
+      <ScrollView bounces={false} keyboardShouldPersistTaps="handled" contentContainerClassName="px-5 pt-5 pb-2">
+        {props.children}
+        <View className="mt-4 h-[5px] w-9 self-center rounded-full bg-text-disabled" />
+      </ScrollView>
+    </View>
+  )
+}
+
+/** 끌거나 닫을 수 없는 시트. 튜토리얼의 데모 화면이 그린다 */
+function StillTopSheet(props: TopSheetProps): React.JSX.Element {
+  const top = useTopSafeAreaPx()
+  return (
+    <View testID={`${props.testId ?? 'top-sheet'}-layer`} className="absolute inset-0 bg-scrim">
+      <View accessibilityLabel={props.label} style={{ position: 'absolute', top, left: TOP_SHEET_SIDE_GAP_PX, right: TOP_SHEET_SIDE_GAP_PX }}>
+        <SheetPlate>{props.children}</SheetPlate>
+      </View>
+    </View>
+  )
+}
+
+function FloatingTopSheet(props: TopSheetProps): React.JSX.Element {
   const { onClose } = props
   const testId = props.testId ?? 'top-sheet'
   // 창 높이는 안전영역 프로바이더의 틀에서 읽는다. 바텀시트의 상한과 같은 값이다.
@@ -65,7 +101,6 @@ export function TopSheet(props: {
   const bottomInset = useBottomSafeAreaPx()
   const keyboard = useReanimatedKeyboardAnimation()
   const reduceMotion = useReducedMotion()
-  const { definition } = useThemeAppearance()
 
   /** 0 은 화면 위로 숨은 자리, 1 은 선 자리. */
   const shown = useSharedValue(reduceMotion ? 1 : 0)
@@ -158,20 +193,7 @@ export function TopSheet(props: {
       </AnimatedBox>
       <GestureDetector gesture={pan}>
         <AnimatedBox testID={testId} accessibilityLabel={props.label} accessibilityViewIsModal style={sheetStyle}>
-          <View
-            style={vars(buildSheetScopeVariables(definition))}
-            className="overflow-hidden rounded-[28px] bg-surface"
-            onLayout={(event) => sheetHeight.set(event.nativeEvent.layout.height)}
-          >
-            <ScrollView
-              bounces={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerClassName="px-5 pt-5 pb-2"
-            >
-              {props.children}
-              <View className="mt-4 h-[5px] w-9 self-center rounded-full bg-text-disabled" />
-            </ScrollView>
-          </View>
+          <SheetPlate onHeight={(height) => sheetHeight.set(height)}>{props.children}</SheetPlate>
         </AnimatedBox>
       </GestureDetector>
     </View>

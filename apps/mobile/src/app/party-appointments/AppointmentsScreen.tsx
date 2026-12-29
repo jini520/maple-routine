@@ -328,6 +328,7 @@ export function AppointmentsView(props: AppointmentsViewProps): React.JSX.Elemen
             label: '한 번만',
             description: '일회성 파티 등록',
             Icon: CalendarPlusIcon,
+            tutorialAnchor: 'party-once',
             onSelect: () => props.onAdd('once'),
           },
         ]}

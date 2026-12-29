@@ -23,6 +23,9 @@ export interface TutorialPlacement {
   flip: boolean
 }
 
+/** 화면 맨 위에 `튜토리얼 종료하기` 만 놓는 줄의 높이. 데모 화면은 이 줄 아래에서 시작한다 */
+export const TUTORIAL_EXIT_ROW = 36
+
 /** 말풍선 폭. 좁은 화면은 캐릭터가 설 만큼 줄인다 */
 const BUBBLE_WIDTH = 264
 /** 캐릭터 가운데에서 묶음 바깥 끝까지 */
@@ -44,6 +47,7 @@ function clamp(value: number, min: number, max: number): number {
  * @param bubbleHeight 다 찍힌 글로 잰 말풍선 높이
  * @param figureHeight 화면에 그려지는 캐릭터의 높이
  * @param clearBelow 아래에 놓을 때 밝힌 곳 밑에 더 비우는 높이. 손가락이 밝힌 곳 아래로 나온다
+ * @param besideFirst 위에 못 놓을 때 아래보다 옆에 먼저 놓나
  */
 export function placeTutorial(
   screen: TutorialScreen,
@@ -51,6 +55,7 @@ export function placeTutorial(
   bubbleHeight: number,
   figureHeight: number,
   clearBelow = 0,
+  besideFirst = false,
 ): TutorialPlacement {
   const groupWidth = Math.min(FIGURE_LANE + BUBBLE_WIDTH, screen.width - EDGE_GAP * 2)
   const standing = Math.max(bubbleHeight, figureHeight)
@@ -61,7 +66,7 @@ export function placeTutorial(
   const right = hole.left + hole.width + HOLE_GAP * 2
 
   const isAbove = above - standing >= screen.safeTop
-  const isBeside = !isAbove && below > lowest && right + groupWidth + EDGE_GAP <= screen.width
+  const isBeside = !isAbove && (besideFirst || below > lowest) && right + groupWidth + EDGE_GAP <= screen.width
   const middle = Math.max(hole.top, 0) / 2 + Math.min(hole.top + hole.height, screen.height) / 2
   const floor = isAbove ? above : isBeside ? clamp(middle + standing / 2, screen.safeTop + standing, lowest) : Math.min(below, lowest)
 
@@ -73,5 +78,21 @@ export function placeTutorial(
     bubble: { left: flip ? groupLeft : groupLeft + FIGURE_LANE, top: floor - bubbleHeight, width: groupWidth - FIGURE_LANE },
     figure: { left: flip ? groupLeft + groupWidth - FIGURE_CENTER : groupLeft + FIGURE_CENTER, top: floor + 4 },
     flip,
+  }
+}
+
+/**
+ * 밝힌 곳이 없는 단계 시작의 말풍선과 캐릭터를 화면 가운데에 놓는다.
+ *
+ * @param bubbleHeight 다 찍힌 글로 잰 말풍선 높이
+ */
+export function placeTutorialCenter(screen: TutorialScreen, bubbleHeight: number): TutorialPlacement {
+  const groupWidth = Math.min(FIGURE_LANE + BUBBLE_WIDTH, screen.width - EDGE_GAP * 2)
+  const groupLeft = (screen.width - groupWidth) / 2
+  const top = Math.max(screen.safeTop, (screen.height - bubbleHeight) / 2)
+  return {
+    bubble: { left: groupLeft + FIGURE_LANE, top, width: groupWidth - FIGURE_LANE },
+    figure: { left: groupLeft + FIGURE_CENTER, top: top + bubbleHeight + 4 },
+    flip: false,
   }
 }

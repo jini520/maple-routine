@@ -18,6 +18,7 @@ import { View } from 'react-native'
 
 import { Text } from '../../../components/atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
+import { useDemoNowMs } from '../../../lib/demo-stage'
 import type { ResetCountdown } from '@maple-routine/core/features/today/view-model'
 import type { WidgetProps } from './types'
 
@@ -88,6 +89,7 @@ function formatResetRemaining(remainingMs: number, granularity: Granularity): st
  * 것이 목적이지 초의 경계가 정확한 것이 목적은 아니다.
  */
 function useNowMs(): number {
+  const demoNowMs = useDemoNowMs()
   const [nowMs, setNowMs] = useState(() => Date.now())
 
   useEffect(() => {
@@ -95,7 +97,7 @@ function useNowMs(): number {
     return () => clearInterval(id)
   }, [])
 
-  return nowMs
+  return demoNowMs ?? nowMs
 }
 
 /** 남은 시간. 뷰모델이 준 절대 시각과 지금 의 차. */

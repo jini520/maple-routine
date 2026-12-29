@@ -236,7 +236,9 @@ export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Elem
             {row.bossName}
           </Text>
           {row.source === 'manual' && <ManualCompletionMark row={row} />}
-          <DropIndicator drops={drops} />
+          <TutorialAnchor name="boss-profit-drop-add" of={rowKey(row)} className="ml-auto shrink-0">
+            <DropIndicator drops={drops} />
+          </TutorialAnchor>
         </Pressable>
 
         {canRecordManual ? (

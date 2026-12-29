@@ -256,28 +256,30 @@ export function UtilityView(props: { onOpen: Record<ToolCardId, () => void> }): 
           </PageHeader>
         }
       >
-        <View className="gap-4 px-4 pb-4">
-          <ToolGroup title="데이터">
-            <ToolCard
-              tool={TOOLS.maspi}
-              mode={mode}
-              onPress={props.onOpen.maspi}
-            />
-          </ToolGroup>
-          <ToolGroup title="계산기">
-            <ToolCard
-              tool={TOOLS.itemSplit}
-              mode={mode}
-              onPress={props.onOpen.itemSplit}
-            />
-            <TutorialAnchor name="menu-calculator">
+        <View className="px-4 pb-4">
+          <TutorialAnchor name="utility-pages" className="gap-4">
+            <ToolGroup title="데이터">
               <ToolCard
-                tool={TOOLS.bossProfit}
+                tool={TOOLS.maspi}
                 mode={mode}
-                onPress={props.onOpen.bossProfit}
+                onPress={props.onOpen.maspi}
               />
-            </TutorialAnchor>
-          </ToolGroup>
+            </ToolGroup>
+            <ToolGroup title="계산기">
+              <ToolCard
+                tool={TOOLS.itemSplit}
+                mode={mode}
+                onPress={props.onOpen.itemSplit}
+              />
+              <TutorialAnchor name="menu-calculator">
+                <ToolCard
+                  tool={TOOLS.bossProfit}
+                  mode={mode}
+                  onPress={props.onOpen.bossProfit}
+                />
+              </TutorialAnchor>
+            </ToolGroup>
+          </TutorialAnchor>
         </View>
       </ScreenScroll>
     </View>

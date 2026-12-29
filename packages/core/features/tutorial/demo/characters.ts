@@ -8,6 +8,7 @@ export interface DemoCharacter {
   readonly ocid: string
   readonly name: string
   readonly worldKey: string
+  readonly jobClass: string
   readonly level: number
   readonly imageUrl: string
 }
@@ -16,6 +17,7 @@ export const KANG_EUNHO: DemoCharacter = {
   ocid: 'tutorial-demo-kang-eunho',
   name: '강은호',
   worldKey: 'scania',
+  jobClass: '칼리',
   level: 299,
   imageUrl: KANG_EUNHO_IMAGE,
 }
@@ -24,6 +26,7 @@ export const ADELE: DemoCharacter = {
   ocid: 'tutorial-demo-adele',
   name: '아델',
   worldKey: 'scania',
+  jobClass: '아델',
   level: 298,
   imageUrl: ADELE_IMAGE,
 }
@@ -32,6 +35,7 @@ export const CHEONGMYO: DemoCharacter = {
   ocid: 'tutorial-demo-cheongmyo',
   name: '청묘',
   worldKey: 'elysium',
+  jobClass: '칼리',
   level: 299,
   imageUrl: CHEONGMYO_IMAGE,
 }

@@ -1,11 +1,16 @@
 /** 데모 화면 가운데 보스 수입 · 보스 관리 · 유틸리티 · 계산기 */
+import { View } from 'react-native'
+
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import {
   DEMO_BOSS_KEY,
+  DEMO_SAVED_TOAST,
   demoAutoFee,
   demoBossManage,
   demoBossProfit,
   demoCalculatorBoard,
+  demoCalculatorRecord,
+  demoDropsOf,
 } from '@maple-routine/core/features/tutorial/demo/bosses'
 import { KANG_EUNHO } from '@maple-routine/core/features/tutorial/demo/characters'
 import {
@@ -16,12 +21,16 @@ import {
   type DemoPartySize,
 } from '@maple-routine/core/features/tutorial/demo/scenes'
 import { partySizeKey } from '@maple-routine/core/features/boss-scheduler/store'
+import { dropShareSeedOf, type BossProfitRow } from '@maple-routine/core/features/boss-profit/rows'
 import { bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
 
 import { PartySizeModal } from '../../../components/organisms/PartySizeModal/PartySizeModal'
+import { ToastList } from '../../../components/organisms/Toast/ToastStack'
 import type { BossProfitContextValue } from '../../boss-profit/boss-profit-context'
+import { BossDropSheet } from '../../boss-profit/BossDropSheet'
 import { BossProfitView } from '../../boss-profit/BossProfitScreen'
 import { BossManageView } from '../../boss-scheduler/BossManageScreen'
+import { BossProfitCalculatorRecordsView } from '../../utility/BossProfitCalculatorRecordsScreen'
 import { BossProfitCalculatorView, CalculatorMenu } from '../../utility/BossProfitCalculatorScreen'
 import { UtilityView } from '../../utility/UtilityScreen'
 import { DemoPage } from './DemoPage'
@@ -51,8 +60,25 @@ function DemoPartyModal({ partySize, now }: { partySize: DemoPartySize; now: Dat
   )
 }
 
+function DemoDropSheet({ row, picked, now }: { row: BossProfitRow; picked: boolean; now: Date }): React.JSX.Element {
+  return (
+    <BossDropSheet
+      // 시트는 고른 아이템을 처음에만 읽는다.
+      key={String(picked)}
+      bossKey={row.bossKey}
+      difficulty={row.difficulty}
+      periodKey={row.periodKey}
+      isComplete={row.isComplete}
+      initialDrops={picked ? demoDropsOf(row, now) : []}
+      onSave={noop}
+      onClose={noop}
+      pricing={{ defaultShare: dropShareSeedOf(row.partySize ?? 1, {}), characterName: row.characterName, ocid: row.ocid }}
+    />
+  )
+}
+
 export function BossProfitDemo({ scene, now }: { scene: BossProfitScene; now: Date }): React.JSX.Element {
-  const { periodKey, groups, partyPlans } = demoBossProfit(scene, now)
+  const { periodKey, groups, partyPlans, dropRow, dropsByRowKey } = demoBossProfit(scene, now)
   const context: BossProfitContextValue = {
     tab: 'weekly',
     periodKey,
@@ -60,7 +86,7 @@ export function BossProfitDemo({ scene, now }: { scene: BossProfitScene; now: Da
     // 굴러가는 숫자가 이 값으로 앞 금액을 기억한다. 실제 화면과 같으면 데모의 금액에서 내 금액으로 굴러간다.
     loadedPeriodKey: 'tutorial',
     now,
-    dropsByRowKey: {},
+    dropsByRowKey,
     partyPlans,
     characterIssues: {},
     openedBosses: null,
@@ -93,6 +119,7 @@ export function BossProfitDemo({ scene, now }: { scene: BossProfitScene; now: Da
         />
       </DemoPage>
       {scene.modal !== null && <DemoPartyModal partySize={scene.modal} now={now} />}
+      {scene.sheet !== null && <DemoDropSheet row={dropRow} picked={scene.sheet === 'picked'} now={now} />}
     </>
   )
 }
@@ -148,17 +175,26 @@ export function CalculatorDemo({ scene, now }: { scene: CalculatorScene; now: Da
   const board = demoCalculatorBoard(scene, now)
   return (
     <>
-      <BossProfitCalculatorView
-        board={board}
-        onBack={noop}
-        onOpenRecords={noop}
-        onOpenPicker={noop}
-        onOpenMenu={noop}
-        onChangeBoss={noop}
-        onOpenParty={noop}
-        onSave={noop}
-      />
+      {/* 이 상자가 없으면 `zIndex` 를 든 캐릭터 얼굴이 알림 위에 그려진다. */}
+      <View collapsable={false} className="flex-1">
+        <BossProfitCalculatorView
+          board={board}
+          onBack={noop}
+          onOpenRecords={noop}
+          onOpenPicker={noop}
+          onOpenMenu={noop}
+          onChangeBoss={noop}
+          onOpenParty={noop}
+          onSave={noop}
+        />
+      </View>
       {scene.menu && <DemoCalculatorMenu clearable={board.selectedBosses.length > 0} />}
+      {scene.saved && <ToastList toasts={[DEMO_SAVED_TOAST]} onDismiss={noop} />}
     </>
   )
+}
+
+export function CalculatorRecordsDemo({ now }: { now: Date }): React.JSX.Element {
+  const record = demoCalculatorRecord(now)
+  return <BossProfitCalculatorRecordsView records={[record]} openedId={record.id} removingId={null} onBack={noop} onOpen={noop} onRemove={noop} />
 }

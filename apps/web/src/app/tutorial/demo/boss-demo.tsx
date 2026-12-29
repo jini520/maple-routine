@@ -6,6 +6,8 @@ import {
   demoBossManage,
   demoBossProfit,
   demoCalculatorBoard,
+  demoCalculatorRecord,
+  demoDropsOf,
 } from '@maple-routine/core/features/tutorial/demo/bosses'
 import { KANG_EUNHO } from '@maple-routine/core/features/tutorial/demo/characters'
 import {
@@ -16,8 +18,13 @@ import {
   type DemoPartySize,
 } from '@maple-routine/core/features/tutorial/demo/scenes'
 
+import { dropShareSeedOf } from '@maple-routine/core/features/boss-profit/rows'
+import { useDropEffectStore } from '@maple-routine/core/features/drop-effect/store'
+
 import { DropPriceButton } from '../../../components/molecules/DropPriceButton'
 import { BossManageContent, BossManageWindow, useBossManage, type BossManageSource } from '../../../components/organisms/BossManageModal'
+import { BossDropModal } from '../../../components/organisms/BossDropModal'
+import { CalculatorRecordsModal } from '../../../components/organisms/CalculatorModals'
 import { PartySizeModal } from '../../../components/organisms/PartySizeModal'
 import { WebMenuDrawer } from '../../../components/organisms/WebMenuDrawer'
 import { BossManageBody } from '../../../components/templates/BossManageBody'
@@ -51,8 +58,29 @@ export function PartySizeDemo({ partySize, now }: { readonly partySize: DemoPart
   )
 }
 
+/** 드롭을 더하는 보스의 드롭 기록 창 */
+export function DropRecordDemo({ picked, now }: { readonly picked: boolean; readonly now: Date }) {
+  const enabled = useDropEffectStore((state) => state.enabled)
+  const { dropRow: row } = demoBossProfit(bossProfit(), now)
+  return (
+    <BossDropModal
+      // 창은 고른 아이템을 처음에만 읽는다.
+      key={String(picked)}
+      bossKey={row.bossKey}
+      difficulty={row.difficulty}
+      periodKey={row.periodKey}
+      isComplete={row.isComplete}
+      initialDrops={picked ? demoDropsOf(row, now) : []}
+      onSave={noop}
+      onClose={noop}
+      dropEffect={{ enabled, setEnabled: async () => undefined }}
+      pricing={{ defaultShare: dropShareSeedOf(row.partySize ?? 1, {}), characterName: row.characterName, ocid: row.ocid, gradeContext: null }}
+    />
+  )
+}
+
 export function BossProfitDemo({ scene, now }: { readonly scene: BossProfitScene; readonly now: Date }) {
-  const { periodKey, groups, partyPlans } = demoBossProfit(scene, now)
+  const { periodKey, groups, partyPlans, dropsByRowKey } = demoBossProfit(scene, now)
   return (
     <DemoPage pathname="/profit">
       <ProfitView
@@ -63,7 +91,7 @@ export function BossProfitDemo({ scene, now }: { readonly scene: BossProfitScene
         periodKey={periodKey}
         status="cards"
         groups={groups}
-        dropsByRowKey={{}}
+        dropsByRowKey={dropsByRowKey}
         partyPlans={partyPlans}
         issues={{}}
         monthlyCrystals={null}
@@ -71,7 +99,7 @@ export function BossProfitDemo({ scene, now }: { readonly scene: BossProfitScene
         canGoPrevious
         selectedOcid={KANG_EUNHO.ocid}
         isOpen={(ocid) => scene.open && ocid === KANG_EUNHO.ocid}
-        dropPrice={<DropPriceButton unpriced={0} onClick={noop} />}
+        dropPrice={<DropPriceButton unpriced={scene.dropped ? 1 : 0} onClick={noop} />}
         onSelectTab={noop}
         onPrevious={noop}
         onNext={noop}
@@ -155,8 +183,9 @@ export function UtilityDemo() {
 }
 
 /** 좁은 폭에서 보스 수입 위에 여는 메뉴 서랍 */
-export function MenuDrawerDemo() {
-  return <WebMenuDrawer pathname="/profit" signedIn onClose={noop} onSignInPress={noop} />
+/** @param props.pathname 서랍을 연 페이지의 주소 */
+export function MenuDrawerDemo({ pathname }: { readonly pathname: string }) {
+  return <WebMenuDrawer pathname={pathname} signedIn onClose={noop} onSignInPress={noop} />
 }
 
 export function CalculatorDemo({ scene, now }: { readonly scene: CalculatorScene; readonly now: Date }) {
@@ -179,4 +208,10 @@ export function CalculatorDemo({ scene, now }: { readonly scene: CalculatorScene
       />
     </DemoPage>
   )
+}
+
+/** 계산 기록 창 */
+export function CalculatorRecordsDemo({ now }: { readonly now: Date }) {
+  const record = demoCalculatorRecord(now)
+  return <CalculatorRecordsModal records={[record]} loaded openedId={record.id} onOpen={noop} onDelete={noop} onClose={noop} />
 }

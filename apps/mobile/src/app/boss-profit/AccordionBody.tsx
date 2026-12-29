@@ -75,7 +75,7 @@ export function WeeklyAccordionBody(props: { rows: BossProfitRow[] }): React.JSX
 
   function bossRow(row: BossProfitRow): React.JSX.Element {
     return (
-      <TutorialAnchor key={rowKey(row)} name={['boss-profit-row', 'boss-profit-uncleared']} of={rowKey(row)}>
+      <TutorialAnchor key={rowKey(row)} name={['boss-profit-row', 'boss-profit-uncleared', 'boss-profit-drop-row']} of={rowKey(row)}>
         <BossProfitBossRow
           row={row}
           drops={dropsByRowKey[dropRowKey(row.ocid, row.bossKey, row.difficulty, row.periodKey)] ?? []}

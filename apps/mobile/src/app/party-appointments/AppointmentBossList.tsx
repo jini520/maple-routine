@@ -99,7 +99,7 @@ export function AppointmentBossList(props: AppointmentBossListProps): React.JSX.
                 const name = bossShortNameOf(item.bossKey, item.bossKey)
                 const characterName = props.names.get(item.ocid) ?? ''
                 return (
-                  <View className={ROW_CLASS}>
+                  <TutorialAnchor name="party-boss-row" className={ROW_CLASS}>
                     <Sortable.Handle>
                       <DragHandle />
                     </Sortable.Handle>
@@ -113,7 +113,7 @@ export function AppointmentBossList(props: AppointmentBossListProps): React.JSX.
                     >
                       <XIcon className="h-3.5 w-3.5 text-text-disabled" strokeWidth={2} aria-hidden />
                     </Pressable>
-                  </View>
+                  </TutorialAnchor>
                 )
               }}
             />

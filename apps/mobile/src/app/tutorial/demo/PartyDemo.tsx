@@ -16,17 +16,17 @@ const FACES: ReadonlyMap<string, string> = new Map(DEMO_CHARACTERS.map(({ ocid, 
 const SHEET = { names: NAMES, faces: FACES, onClose: noop } as const
 
 export function AppointmentsDemo({ scene, now }: { scene: AppointmentsScene; now: Date }): React.JSX.Element {
-  const { appointments, weekStart } = demoParties(now)
+  const { appointments, repeated, decided, once, weekStart } = demoParties(now)
   return (
     <>
-      <DemoPage page="Appointments">
+      <DemoPage page="Appointments" root={scene.barRoot}>
         <AppointmentsView
-          appointments={appointments}
+          appointments={[...appointments, ...(scene.repeated ? [repeated] : []), ...(scene.decided ? [decided] : []), ...(scene.once ? [once] : [])]}
           characters={demoBossCharacters(now)}
           view="list"
           nowMs={now.getTime()}
           weekStart={weekStart}
-          partyFab={scene.saved && <PartyTimeFabView undecided={1} onPress={noop} />}
+          partyFab={scene.saved && <PartyTimeFabView undecided={scene.decided ? 0 : 1} onPress={noop} />}
           dialOpen={scene.dial}
           onSelectView={noop}
           onMoveWeek={noop}
@@ -35,7 +35,7 @@ export function AppointmentsDemo({ scene, now }: { scene: AppointmentsScene; now
         />
       </DemoPage>
       {/* 시트는 적어 둔 값을 처음에만 읽는다. */}
-      {scene.sheet !== null && <AppointmentSheet key={JSON.stringify(scene.sheet)} {...SHEET} repeats seed={demoSheetSeed(scene.sheet, now)} />}
+      {scene.sheet !== null && <AppointmentSheet key={JSON.stringify(scene.sheet)} {...SHEET} repeats={scene.sheet.kind !== 'once'} seed={demoSheetSeed(scene.sheet, now)} />}
     </>
   )
 }

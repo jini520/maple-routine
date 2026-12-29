@@ -10,6 +10,7 @@ import { vars } from 'nativewind'
 import Animated, { Easing, Keyframe } from 'react-native-reanimated'
 
 import { useScreenLayout } from '../../../lib/screen-layout'
+import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { Badge, Text } from '../../atoms'
 import { PopoverCaret, PopoverLayer } from '../../molecules/Popover/Popover'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
@@ -104,7 +105,8 @@ function Capsule(
 ): React.JSX.Element {
   const { definition } = useThemeAppearance()
   return (
-    <View
+    <TutorialAnchor
+      name="party-boss-capsule"
       role="dialog"
       aria-label="난이도 고르기"
       // 다른 팝오버처럼 다크에서는 시트보다 한 단 더 올린다. 꼬리도 이 색이다.
@@ -130,6 +132,6 @@ function Capsule(
       <Pressable role="button" aria-label="제거" onPress={props.onRemove} hitSlop={6} className="px-1.5">
         <Text className="text-11 font-semibold text-error-ink">제거</Text>
       </Pressable>
-    </View>
+    </TutorialAnchor>
   )
 }

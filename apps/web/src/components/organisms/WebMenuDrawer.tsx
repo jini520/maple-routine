@@ -7,7 +7,8 @@ import { useRef } from 'react'
 
 import { locateMenu, WEB_MENU } from '../../navigation/menu'
 import { BrandLogo } from '../molecules/BrandLogo'
-import { useModalLayer } from './ModalFrame'
+import { useInDemo } from '../../lib/demo-stage'
+import { DEMO_SCRIM_TOP, useModalLayer } from './ModalFrame'
 
 /** 1차 묶음의 아이콘. 앱 하단 바의 묶음 아이콘과 같은 그림이다 */
 export const GROUP_ICONS: Record<GroupId, LucideIcon> = {
@@ -37,12 +38,13 @@ export interface WebMenuDrawerProps {
  */
 export function WebMenuDrawer({ pathname, signedIn, onClose, onSignInPress }: WebMenuDrawerProps) {
   const panel = useRef<HTMLDivElement>(null)
+  const inDemo = useInDemo()
   useModalLayer(onClose, panel)
   const location = locateMenu(pathname)
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-scrim/50"
+      className={`fixed inset-x-0 bottom-0 z-50 bg-scrim/50 ${inDemo ? DEMO_SCRIM_TOP : 'top-0'}`}
       onMouseDown={(event) => {
         // 서랍 안에서 누르고 밖에서 뗀 끌기로 닫히지 않게 누른 자리로 가른다.
         if (event.target === event.currentTarget) onClose()
@@ -54,7 +56,7 @@ export function WebMenuDrawer({ pathname, signedIn, onClose, onSignInPress }: We
         aria-modal="true"
         aria-label="메뉴"
         tabIndex={-1}
-        className="absolute inset-y-0 right-0 flex w-[300px] max-w-full flex-col bg-panel shadow-[0_8px_24px_rgba(11,11,14,0.18)] outline-none"
+        className={`absolute right-0 bottom-0 ${inDemo ? 'top-9' : 'top-0'} flex w-[300px] max-w-full flex-col bg-panel shadow-[0_8px_24px_rgba(11,11,14,0.18)] outline-none`}
       >
         <div className="flex h-14 shrink-0 items-center justify-between px-4">
           <BrandLogo />

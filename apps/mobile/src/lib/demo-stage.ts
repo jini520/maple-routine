@@ -8,6 +8,8 @@ import { createContext, useContext } from 'react'
 import type { TutorialAnchor } from '@maple-routine/core/features/tutorial/steps'
 
 export interface DemoStageValue {
+  /** 데모 화면의 지금(epoch ms). 흐르지 않는다 */
+  nowMs: number
   /** 목록에서 가리킬 줄의 열쇠. 같은 모양의 줄이 여럿이라 이름만으로는 고를 수 없다 */
   targets: Readonly<Partial<Record<TutorialAnchor, string>>>
   /** 시트가 이번 동작에서 처음 열리나. 참이면 아래에서 올라온다 */
@@ -19,4 +21,9 @@ export const DemoStage = createContext<DemoStageValue | null>(null)
 /** 데모 화면 안인가 */
 export function useInDemo(): boolean {
   return useContext(DemoStage) !== null
+}
+
+/** 데모 화면의 지금. 데모 밖이면 `null` */
+export function useDemoNowMs(): number | null {
+  return useContext(DemoStage)?.nowMs ?? null
 }

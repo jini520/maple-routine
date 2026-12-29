@@ -2,6 +2,22 @@
  * 데모 화면의 상태. 튜토리얼의 동작마다 하나씩 들고, 앱과 웹이 이것만 보고 그 순간의 화면을 그린다.
  */
 
+/** 메뉴를 둘러보는 today. `drawer` 는 웹의 좁은 폭에서 메뉴 서랍을 열었나다 */
+export interface TodayScene {
+  screen: 'today'
+  drawer: boolean
+}
+
+export interface AccountsScene {
+  screen: 'accounts'
+  /** 넥슨 ID 로 로그인했나. 아니면 API 키로 로그인한 사람의 화면이다 */
+  login: boolean
+  /** API 키를 넣는 시트. `filled` 는 키를 넣은 뒤다 */
+  sheet: 'empty' | 'filled' | null
+  /** 부계정을 등록했나 */
+  added: boolean
+}
+
 /** 인원을 고르기 전과 고른 뒤 */
 export type DemoPartySize = 1 | 2
 
@@ -26,8 +42,12 @@ export interface BossProfitScene {
   open: boolean
   partySize: DemoPartySize
   modal: DemoPartySize | null
-  /** 아직 잡지 않은 보스를 다른 난이도로 잡았나 */
+  /** 아직 클리어하지 않은 보스를 다른 난이도로 클리어했나 */
   otherCleared: boolean
+  /** 드롭 기록 시트. `picked` 는 아이템을 고른 뒤다 */
+  sheet: 'empty' | 'picked' | null
+  /** 고른 아이템을 기록했나 */
+  dropped: boolean
   /** 하단바가 페이지 묶음 줄로 돌아갔나 */
   barRoot: boolean
 }
@@ -39,23 +59,42 @@ export interface CalculatorScene {
   menu: boolean
   /** 보스를 가져온 캐릭터의 수 */
   filled: 0 | 1 | 2
+  /** 저장했다는 알림이 떠 있나 */
+  saved: boolean
+}
+
+/** 결과를 저장한 뒤의 계산 기록 */
+export interface CalculatorRecordsScene {
+  screen: 'calculator-records'
 }
 
 /** 파티 등록 시트. `bosses` 는 보스를 고르는 단계다 */
 export interface PartySheetScene {
+  /** 무엇을 등록하나. 앞의 둘은 `매주 반복` 의 시트다 */
+  kind: 'repeat' | 'each-week' | 'once'
   step: 'form' | 'bosses'
   /** `매주 시간 정하기` 를 켰나 */
   eachWeek: boolean
-  /** 보스를 골랐나 */
+  /** 보스를 골랐나. `한 번만` 은 날짜와 시간도 고른 뒤다 */
   picked: boolean
+  /** 고른 보스의 난이도 캡슐을 열었나 */
+  editing: boolean
 }
 
 export interface AppointmentsScene {
   screen: 'appointments'
   dial: boolean
   sheet: PartySheetScene | null
-  /** 시간을 정하지 않은 파티를 저장했나 */
+  /** `매주 반복` 스케줄을 저장했나 */
+  repeated: boolean
+  /** 매주 시간을 정하는 파티를 저장했나 */
   saved: boolean
+  /** 그 파티의 이번 주 시간을 정했나 */
+  decided: boolean
+  /** `한 번만` 스케줄을 저장했나 */
+  once: boolean
+  /** 하단바가 페이지 묶음 줄로 돌아갔나 */
+  barRoot: boolean
 }
 
 export interface PartyTimeScene {
@@ -88,14 +127,23 @@ export interface InventoryScene {
 }
 
 export type DemoScene =
+  | TodayScene
+  | { screen: 'more' }
+  | AccountsScene
   | BossManageScene
   | BossProfitScene
   | { screen: 'utility' }
   | CalculatorScene
+  | CalculatorRecordsScene
   | AppointmentsScene
   | PartyTimeScene
   | CashbookScene
   | InventoryScene
+
+export const today = (over: Partial<TodayScene> = {}): TodayScene => ({ screen: 'today', drawer: false, ...over })
+
+export const accounts = (over: Partial<AccountsScene> = {}): AccountsScene => ({ screen: 'accounts', login: true, sheet: null, added: false, ...over })
+
 
 export const bossManage = (over: Partial<BossManageScene> = {}): BossManageScene => ({
   screen: 'boss-manage',
@@ -113,6 +161,8 @@ export const bossProfit = (over: Partial<BossProfitScene> = {}): BossProfitScene
   partySize: 1,
   modal: null,
   otherCleared: false,
+  sheet: null,
+  dropped: false,
   barRoot: false,
   ...over,
 })
@@ -122,15 +172,20 @@ export const calculator = (over: Partial<CalculatorScene> = {}): CalculatorScene
   second: false,
   menu: false,
   filled: 0,
+  saved: false,
   ...over,
 })
 
 export const appointments = (over: Partial<Omit<AppointmentsScene, 'sheet'>> & { sheet?: Partial<PartySheetScene> } = {}): AppointmentsScene => ({
   screen: 'appointments',
   dial: false,
+  repeated: false,
   saved: false,
+  decided: false,
+  once: false,
+  barRoot: false,
   ...over,
-  sheet: over.sheet === undefined ? null : { step: 'form', eachWeek: false, picked: false, ...over.sheet },
+  sheet: over.sheet === undefined ? null : { kind: 'repeat', step: 'form', eachWeek: false, picked: false, editing: false, ...over.sheet },
 })
 
 export const partyTime = (over: Partial<PartyTimeScene> = {}): PartyTimeScene => ({ screen: 'party-time', sheet: null, decided: false, ...over })

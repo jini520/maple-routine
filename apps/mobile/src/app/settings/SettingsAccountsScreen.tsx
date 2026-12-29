@@ -21,7 +21,7 @@ import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
-import type { ManagedAccount } from '@maple-routine/core/features/account-manage/accounts'
+import type { AccountManageView, ManagedAccount } from '@maple-routine/core/features/account-manage/accounts'
 import {
   ACCOUNT_LIMIT_COPY,
   ACCOUNT_LOGIN_BLOCK_NOTE,
@@ -37,7 +37,9 @@ import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { linkedMapleIdToOpen } from '@maple-routine/core/features/character-manage/open-after-link'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useMapleIdNameOf } from '@maple-routine/core/features/maple-id/names'
+import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { ApiKeySheet } from '../auth/ApiKeySheet'
 import { UnregistrableKeyModal } from '../auth/UnregistrableKeyModal'
 import { SETTINGS_CARD_CLASS } from './row-class'
@@ -109,85 +111,16 @@ export function SettingsAccountsScreen(): React.JSX.Element {
     if (mapleId !== null) openCharacters(mapleId)
   }
 
-  const [main, ...subs] = view?.accounts ?? []
-
   return (
     <>
-      <ScreenScroll
-        hasTabBar={false}
-        header={
-          <PageHeader>
-            <PageHeaderTitleRow className="gap-2">
-              <BackButton onPress={() => navigation.goBack()} />
-              <View className="flex-row items-center">
-                <Text className="text-lg font-bold text-text">계정 관리</Text>
-                <FaqButton sheet={faq} />
-              </View>
-            </PageHeaderTitleRow>
-          </PageHeader>
-        }
-      >
-        <View className="gap-4 px-4 pb-4" testID="screen-SettingsAccounts">
-          {view === null && <LoadingState size="page" message="불러오고 있어요" />}
-
-          {view !== null && !view.hasLogin && (
-            <>
-              {NEXON_LOGIN_ENABLED && (
-                <Card className={SETTINGS_CARD_CLASS} testID="account-login-block">
-                  <Text className="px-2 pb-1.5 pt-2 text-xs text-text-muted">{ACCOUNT_LOGIN_BLOCK_NOTE}</Text>
-                  {/* 카드 모서리(14)와 버튼 그림의 모서리(6)가 붙으면 어긋나 보여 좌우를 줄이고 아래를 띄운다. */}
-                  <View className="mx-1 mb-2">
-                    <NexonLoginButton onPress={() => void linkNexon()} />
-                  </View>
-                </Card>
-              )}
-              {main !== undefined && (
-                <Card className={SETTINGS_CARD_CLASS}>
-                  <AccountRows account={main} last onOpen={openAccount} />
-                </Card>
-              )}
-            </>
-          )}
-
-          {view !== null && view.hasLogin && main !== undefined && (
-            <>
-              <Card className={SETTINGS_CARD_CLASS}>
-                <AccountRows account={main} last onOpen={openAccount} />
-              </Card>
-
-              <View className="gap-2">
-                <Pressable
-                  role="button"
-                  onPress={startAdding}
-                  hitSlop={8}
-                  className="flex-row items-center gap-0.5 self-end px-1"
-                >
-                  <PlusIcon className="h-3.5 w-3.5 text-primary-ink" strokeWidth={2} aria-hidden />
-                  <Text className="text-xs font-semibold text-primary-ink">API 키 추가</Text>
-                </Pressable>
-                {subs.length === 0 ? (
-                  <EmptyState
-                    icon={KeyRoundIcon}
-                    title={NO_SUB_KEYS_COPY.title}
-                    description={NO_SUB_KEYS_COPY.description}
-                  />
-                ) : (
-                  <Card className={SETTINGS_CARD_CLASS}>
-                    {subs.map((account, index) => (
-                      <AccountRows key={account.key} account={account} last={index === subs.length - 1} onOpen={openAccount} />
-                    ))}
-                  </Card>
-                )}
-                {view.hasKeylessSubAccount && (
-                  <Card className={SETTINGS_CARD_CLASS} testID="account-keyless-sub">
-                    <SettingsRow label={KEYLESS_SUB_ACCOUNT_LINE} onPress={startAdding} />
-                  </Card>
-                )}
-              </View>
-            </>
-          )}
-        </View>
-      </ScreenScroll>
+      <AccountManageScreenView
+        faq={faq}
+        view={view}
+        onBack={() => navigation.goBack()}
+        onAdd={startAdding}
+        onOpenAccount={openAccount}
+        onLinkNexon={() => void linkNexon()}
+      />
 
       {adding && (
         <ApiKeySheet
@@ -222,6 +155,105 @@ export function SettingsAccountsScreen(): React.JSX.Element {
         />
       )}
     </>
+  )
+}
+
+export interface AccountManageScreenViewProps {
+  faq: FaqSheetContent | null
+  /** 읽기 전이면 `null` */
+  view: AccountManageView | null
+  onBack: () => void
+  /** `API 키 추가` 와 이 기기에 키가 없는 부계정 줄 */
+  onAdd: () => void
+  onOpenAccount: (account: ManagedAccount) => void
+  onLinkNexon: () => void
+}
+
+/** 받은 값만 그리는 계정 관리 목록. 튜토리얼의 데모 화면도 이것을 쓴다 */
+export function AccountManageScreenView({ faq, view, onBack, onAdd, onOpenAccount, onLinkNexon }: AccountManageScreenViewProps): React.JSX.Element {
+  const [main, ...subs] = view?.accounts ?? []
+  return (
+    <ScreenScroll
+      hasTabBar={false}
+      header={
+        <PageHeader>
+          <PageHeaderTitleRow className="gap-2">
+            <BackButton onPress={onBack} />
+            <View className="flex-row items-center">
+              <Text className="text-lg font-bold text-text">계정 관리</Text>
+              <FaqButton sheet={faq} />
+            </View>
+          </PageHeaderTitleRow>
+        </PageHeader>
+      }
+    >
+      <View className="gap-4 px-4 pb-4" testID="screen-SettingsAccounts">
+        {view === null && <LoadingState size="page" message="불러오고 있어요" />}
+
+        {view !== null && !view.hasLogin && (
+          <>
+            {NEXON_LOGIN_ENABLED && (
+              <TutorialAnchor name="account-login">
+                <Card className={SETTINGS_CARD_CLASS} testID="account-login-block">
+                  <Text className="px-2 pb-1.5 pt-2 text-xs text-text-muted">{ACCOUNT_LOGIN_BLOCK_NOTE}</Text>
+                  {/* 카드 모서리(14)와 버튼 그림의 모서리(6)가 붙으면 어긋나 보여 좌우를 줄이고 아래를 띄운다. */}
+                  <View className="mx-1 mb-2">
+                    <NexonLoginButton onPress={onLinkNexon} />
+                  </View>
+                </Card>
+              </TutorialAnchor>
+            )}
+            {main !== undefined && (
+              <Card className={SETTINGS_CARD_CLASS}>
+                <AccountRows account={main} last onOpen={onOpenAccount} />
+              </Card>
+            )}
+          </>
+        )}
+
+        {view !== null && view.hasLogin && main !== undefined && (
+          <>
+            <Card className={SETTINGS_CARD_CLASS}>
+              <AccountRows account={main} last onOpen={onOpenAccount} />
+            </Card>
+
+            <View className="gap-2">
+              <TutorialAnchor name="account-add" className="self-end">
+                <Pressable
+                  role="button"
+                  onPress={onAdd}
+                  hitSlop={8}
+                  className="flex-row items-center gap-0.5 px-1"
+                >
+                  <PlusIcon className="h-3.5 w-3.5 text-primary-ink" strokeWidth={2} aria-hidden />
+                  <Text className="text-xs font-semibold text-primary-ink">API 키 추가</Text>
+                </Pressable>
+              </TutorialAnchor>
+              {subs.length === 0 ? (
+                <EmptyState
+                  icon={KeyRoundIcon}
+                  title={NO_SUB_KEYS_COPY.title}
+                  description={NO_SUB_KEYS_COPY.description}
+                />
+              ) : (
+                <TutorialAnchor name="account-added">
+                  <Card className={SETTINGS_CARD_CLASS}>
+                    {subs.map((account, index) => (
+                      <AccountRows key={account.key} account={account} last={index === subs.length - 1} onOpen={onOpenAccount} />
+                    ))}
+                  </Card>
+                </TutorialAnchor>
+              )}
+              {view.hasKeylessSubAccount && (
+                <Card className={SETTINGS_CARD_CLASS} testID="account-keyless-sub">
+                  <SettingsRow label={KEYLESS_SUB_ACCOUNT_LINE} onPress={onAdd} />
+                </Card>
+              )}
+            </View>
+          </>
+        )}
+      </View>
+    </ScreenScroll>
   )
 }
 

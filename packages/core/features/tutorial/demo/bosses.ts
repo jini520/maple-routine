@@ -12,21 +12,31 @@ import { auctionFeePercentOf } from '../../../lib/mvp/grades'
 import { worldNameOf } from '../../../lib/world/worlds'
 import type { ManualTrackedItem } from '../../../types/scheduler'
 import type { BossDifficulty } from '../../../types'
+import type { RecordedDrop } from '../../../types/drops'
 import { buildCharacterGroups, type CharacterGroup } from '../../boss-profit/character-groups'
+import { dropTilesOf, toggleNormalDrop } from '../../boss-profit/drop-picks'
 import { partyPlanKey, SOLO_PARTY_PLAN, type BossPartyPlan } from '../../boss-profit/party-plans'
-import { buildBossProfitRow, type BossProfitRow } from '../../boss-profit/rows'
+import { buildBossProfitRow, dropRowKey, type BossProfitRow } from '../../boss-profit/rows'
+import { recordRowOf, type CalculatorRecordRow } from '../../boss-profit-calculator/records-view'
+import { CALCULATOR_SAVED_MESSAGE } from '../../boss-profit-calculator/save'
 import type { CalculatorBoard } from '../../boss-profit-calculator/use-calculator-board'
 import { partySizeKey } from '../../boss-scheduler/store'
 import type { BossCharacterView } from '../../boss-scheduler/views'
 import type { LoadedFeeContext } from '../../mvp-grade/fee-context'
 import type { AutoFee } from '../../mvp-grade/store'
+import type { ToastItem } from '../../toast/store'
 import { ADELE, CHEONGMYO, DEMO_CHARACTERS, KANG_EUNHO, type DemoCharacter } from './characters'
-import type { BossManageScene, BossProfitScene, CalculatorScene } from './scenes'
+import { calculator, type BossManageScene, type BossProfitScene, type CalculatorScene } from './scenes'
 
 /** 인원을 고쳐 보는 보스 */
 export const DEMO_BOSS_KEY = 'lotus'
-/** 다른 난이도로 잡아 보는 보스 */
+/** 등록한 난이도와 다르게 클리어해 보는 보스와 그 난이도 · 인원 */
 export const DEMO_UNCLEARED_KEY = 'kaling'
+const DEMO_CLEARED_DIFFICULTY: BossDifficulty = 'hard'
+const DEMO_CLEARED_PARTY_SIZE = 3
+/** 드롭을 더해 보는 보스와 그 아이템. 고가 드롭은 고르는 순간 전체 화면 연출이 떠서 쓰지 않는다 */
+export const DEMO_DROP_BOSS_KEY = 'chosen_seren'
+export const DEMO_DROP_ITEM_KEY = 'daybreak_pendant'
 
 /** 게임 스케줄러에 등록한 보스와 정해 둔 인원 */
 const REGISTERED: readonly (readonly [bossKey: string, difficulty: BossDifficulty, partySize: number])[] = [
@@ -36,7 +46,7 @@ const REGISTERED: readonly (readonly [bossKey: string, difficulty: BossDifficult
   ['chosen_seren', 'extreme', 2],
   ['guardian_kalos', 'extreme', 3],
   ['first_adversary', 'extreme', 2],
-  [DEMO_UNCLEARED_KEY, 'extreme', 3],
+  [DEMO_UNCLEARED_KEY, 'easy', 1],
   ['radiant_malefic_star', 'hard', 2],
   ['bellona', 'hard', 1],
   ['limbo', 'extreme', 2],
@@ -81,7 +91,7 @@ export function hasDemoBosses(now: Date): boolean {
     uncleared !== undefined &&
     getMaxPartySize(own.bossKey, own.difficulty) > 1 &&
     otherDifficultyOf(own.bossKey, now) !== null &&
-    otherDifficultyOf(uncleared.bossKey, now) !== null &&
+    activeDifficultiesNow(uncleared.bossKey, now).includes(DEMO_CLEARED_DIFFICULTY) &&
     priceOf(own, now) !== null
   )
 }
@@ -121,6 +131,17 @@ export interface DemoBossProfit {
   readonly partyPlans: Readonly<Record<string, BossPartyPlan>>
   /** 인원을 고치는 줄 */
   readonly row: BossProfitRow
+  /** 드롭을 더하는 줄 */
+  readonly dropRow: BossProfitRow
+  readonly dropsByRowKey: Record<string, RecordedDrop[]>
+}
+
+/** 드롭을 더해 보는 아이템의 기록. 표에 없으면 비어 있다 */
+export function demoDropsOf({ bossKey, difficulty, periodKey }: BossProfitRow, now: Date): RecordedDrop[] {
+  const candidate = dropTilesOf(bossKey, difficulty, periodKey, now)
+    .categories.flatMap(({ candidates }) => candidates)
+    .find(({ key }) => key === DEMO_DROP_ITEM_KEY)
+  return candidate === undefined ? [] : toggleNormalDrop([], candidate)
 }
 
 export function demoBossProfit(scene: BossProfitScene, now: Date): DemoBossProfit {
@@ -131,13 +152,16 @@ export function demoBossProfit(scene: BossProfitScene, now: Date): DemoBossProfi
       const isMain = character === KANG_EUNHO
       if (isMain && boss.bossKey === DEMO_BOSS_KEY) return rowOf(character, { ...boss, partySize: scene.partySize }, true, now)
       if (isMain && boss.bossKey === DEMO_UNCLEARED_KEY && scene.otherCleared) {
-        return rowOf(character, { bossKey: boss.bossKey, difficulty: otherDifficultyOf(boss.bossKey, now) ?? boss.difficulty, partySize: 1 }, true, now)
+        return rowOf(character, { bossKey: boss.bossKey, difficulty: DEMO_CLEARED_DIFFICULTY, partySize: DEMO_CLEARED_PARTY_SIZE }, true, now)
       }
       return rowOf(character, boss, CLEARED[character.ocid]!.includes(boss.bossKey), now)
     }),
   )
+  const dropRow = rows.find((row) => row.ocid === KANG_EUNHO.ocid && row.bossKey === DEMO_DROP_BOSS_KEY)!
   return {
     periodKey,
+    dropRow,
+    dropsByRowKey: scene.dropped ? { [dropRowKey(dropRow.ocid, dropRow.bossKey, dropRow.difficulty, dropRow.periodKey)]: demoDropsOf(dropRow, now) } : {},
     groups: buildCharacterGroups(rows, [], []),
     partyPlans: Object.fromEntries(
       DEMO_CHARACTERS.flatMap(({ ocid }) =>
@@ -226,4 +250,14 @@ export function demoCalculatorBoard(scene: CalculatorScene, now: Date): Calculat
     countedBosses: bossesOf(selected.ocid).length,
     countedBossesOf: (ocid) => bossesOf(ocid).length,
   }
+}
+
+/** 결과를 저장하면 뜨는 알림. 다음 곳을 누를 때까지 떠 있어 남은 시간이 없다 */
+export const DEMO_SAVED_TOAST: ToastItem = { id: 'demo-saved', variant: 'success', message: CALCULATOR_SAVED_MESSAGE, duration: null }
+
+/** 두 캐릭터의 보스를 가져와 방금 저장한 계산 기록 */
+export function demoCalculatorRecord(now: Date): CalculatorRecordRow {
+  const { characters, bossesOf, autoFeePercentOf } = demoCalculatorBoard(calculator({ filled: 2 }), now)
+  const saved = characters.map(({ ocid }) => ({ ocid, bosses: [...bossesOf(ocid)] })).filter(({ bosses }) => bosses.length > 0)
+  return recordRowOf({ id: 'demo-calculator-record', savedAt: now.toISOString(), characters: saved }, characters, now, autoFeePercentOf)
 }

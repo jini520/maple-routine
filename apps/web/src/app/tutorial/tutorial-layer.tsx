@@ -1,21 +1,22 @@
 'use client'
 
 import { demoNowOf } from '@maple-routine/core/features/tutorial/demo/characters'
+import { TUTORIAL_EXIT_ROW } from '@maple-routine/core/features/tutorial/placement'
 import type { TutorialAnchor } from '@maple-routine/core/features/tutorial/steps'
-import { advanceTutorial, pressTutorial, skipTutorial, type TutorialRun } from '@maple-routine/core/features/tutorial/store'
+import { advanceTutorial, exitTutorial, pressTutorial, skipTutorialStep, type TutorialRun } from '@maple-routine/core/features/tutorial/store'
 import { useTutorialFigure } from '@maple-routine/core/features/tutorial/use-tutorial-figure'
 import { useTutorialTarget, type TutorialRect, type TutorialSurface } from '@maple-routine/core/features/tutorial/use-tutorial-target'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 
 import { useModalLayer } from '../../components/organisms/ModalFrame'
-import { TutorialScene } from '../../components/organisms/TutorialScene'
+import { TutorialExit, TutorialScene } from '../../components/organisms/TutorialScene'
 import { useReducedMotion } from '../../lib/use-figure-steps'
 import type { ViewportSize } from '../../lib/use-viewport-size'
 import { demoAnchorElements, scrollerOf, seenSpanOf } from './demo/demo-anchors'
 import { DemoScreen } from './demo/demo-screen'
 
 /** 화면 위아래에서 이만큼은 가려진 것으로 보고 굴린다. 아래는 창 바닥의 버튼 줄과 좁은 폭의 바닥 고정 영역이다 */
-const COVERED_TOP = 8
+const COVERED_TOP = TUTORIAL_EXIT_ROW + 8
 const COVERED_BOTTOM = 96
 
 /** 가리키는 요소의 위치와 모서리 */
@@ -94,7 +95,7 @@ export function TutorialLayer({ run }: { readonly run: TutorialRun }) {
     }
   })
   const target = useTutorialTarget(run, surface, { top: COVERED_TOP, bottom: (size?.height ?? 0) - COVERED_BOTTOM })
-  useModalLayer(skipTutorial, root, false)
+  useModalLayer(exitTutorial, root, false)
   useStillWheel(root)
 
   const shownIndex = target?.index ?? null
@@ -123,11 +124,12 @@ export function TutorialLayer({ run }: { readonly run: TutorialRun }) {
           open={target.index === run.index}
           figure={figure}
           moves={moves}
-          onSkip={skipTutorial}
+          onSkip={skipTutorialStep}
           onNext={advanceTutorial}
           onPress={pressTutorial}
         />
       )}
+      <TutorialExit onExit={exitTutorial} />
     </div>
   )
 }

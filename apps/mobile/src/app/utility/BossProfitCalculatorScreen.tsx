@@ -227,14 +227,16 @@ export function BossProfitCalculatorView(props: BossProfitCalculatorViewProps): 
             <PageHeaderTitleRow
               className="gap-2"
               trailing={
-                <Pressable
-                  role="button"
-                  aria-label="계산 기록"
-                  onPress={props.onOpenRecords}
-                  className="h-10 w-10 items-center justify-center"
-                >
-                  <HistoryIcon className="h-[19px] w-[19px] text-text" strokeWidth={2} aria-hidden />
-                </Pressable>
+                <TutorialAnchor name="calculator-records">
+                  <Pressable
+                    role="button"
+                    aria-label="계산 기록"
+                    onPress={props.onOpenRecords}
+                    className="h-10 w-10 items-center justify-center"
+                  >
+                    <HistoryIcon className="h-[19px] w-[19px] text-text" strokeWidth={2} aria-hidden />
+                  </Pressable>
+                </TutorialAnchor>
               }
             >
               <BackButton onPress={props.onBack} />
@@ -353,22 +355,24 @@ export function BossProfitCalculatorView(props: BossProfitCalculatorViewProps): 
               {formatMesoUnits(selectedTotal)}
             </Text>
           </View>
-          <Pressable
-            role="button"
-            aria-label="결과 저장"
-            aria-busy={saving === 'direct'}
-            disabled={saving !== null}
-            onPress={props.onSave}
-            className="h-[52px] items-center justify-center rounded-full bg-primary"
-          >
-            {/* 글자를 지우지 않고 가린다. 스크린리더는 글자를 그대로 읽는다 */}
-            <Text className={`text-base font-bold text-on-primary ${saving === 'direct' ? 'opacity-0' : ''}`}>결과 저장</Text>
-            {saving === 'direct' && (
-              <View testID="calculator-save-busy" className="absolute inset-0 items-center justify-center">
-                <Spinner size={16} className="text-on-primary" inButton />
-              </View>
-            )}
-          </Pressable>
+          <TutorialAnchor name="calculator-save">
+            <Pressable
+              role="button"
+              aria-label="결과 저장"
+              aria-busy={saving === 'direct'}
+              disabled={saving !== null}
+              onPress={props.onSave}
+              className="h-[52px] items-center justify-center rounded-full bg-primary"
+            >
+              {/* 글자를 지우지 않고 가린다. 스크린리더는 글자를 그대로 읽는다 */}
+              <Text className={`text-base font-bold text-on-primary ${saving === 'direct' ? 'opacity-0' : ''}`}>결과 저장</Text>
+              {saving === 'direct' && (
+                <View testID="calculator-save-busy" className="absolute inset-0 items-center justify-center">
+                  <Spinner size={16} className="text-on-primary" inButton />
+                </View>
+              )}
+            </Pressable>
+          </TutorialAnchor>
         </View>
       )}
     </View>
