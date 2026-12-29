@@ -89,6 +89,20 @@ describe('TutorialDemo', () => {
     })
   })
 
+  // 버튼 이름만 바꾸면 튜토리얼이 화면에 없는 버튼을 누르라고 말한다.
+  it.each(TUTORIAL_LIST)('$label 의 문구가 따옴표로 부르는 이름이 그 튜토리얼의 화면에 있다', async ({ page }) => {
+    const moves = tutorialMovesOf(page, 'app')
+    // `⋯` 는 그림으로 그린 버튼이다.
+    const names = new Set(moves.flatMap(({ title, text }) => [...`${title} ${text}`.matchAll(/‘([^’⋯]+)’/g)].map(([, name]) => name!)))
+    for (const [, scene] of scenesOf('app').filter(([name]) => name.startsWith(`${page} `))) {
+      const view = await renderDemo(scene)
+      const seen = (name: string) => [view.queryAllByText, view.queryAllByLabelText].some((find) => find(name, { includeHiddenElements: true, exact: false }).length > 0)
+      for (const name of names) if (seen(name)) names.delete(name)
+      await view.unmount()
+    }
+    expect([...names]).toEqual([])
+  })
+
   it.each(['auto', 'manual'] as const)('보스 관리는 추적 방식이 %s 여도 같은 보스를 밝힌다', async (mode) => {
     useTrackingModeStore.setState({ mode })
     const { scene } = tutorialMovesOf('boss-manage', 'app')[0]!

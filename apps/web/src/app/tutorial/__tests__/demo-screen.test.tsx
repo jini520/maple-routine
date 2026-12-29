@@ -80,14 +80,20 @@ describe.each(FRAMES)('데모 화면 · %s', (frame, layout) => {
     document.documentElement.dataset.frame = frame
   })
 
-  it.each(PAGES)('%s 의 모든 동작에서 가리킬 곳이 하나씩 있다', async (page) => {
+  // 버튼 이름만 바꾸면 튜토리얼이 화면에 없는 버튼을 누르라고 말한다.
+  it.each(PAGES)('%s 의 모든 동작에서 가리킬 곳이 하나씩 있고, 문구가 따옴표로 부르는 이름이 그 튜토리얼의 화면에 있다', async (page) => {
     const found: string[] = []
+    let shown = ''
     const moves = movesOf(page, layout)
     for (const [index, move] of moves.entries()) {
       await show(move)
       found.push(`${index} ${move.anchor} ${demoAnchorElements(box(), move.anchor).length}`)
+      shown += [box().textContent, ...[...box().querySelectorAll('[aria-label]')].map((each) => each.getAttribute('aria-label'))].join(' ')
     }
     expect(found).toEqual(moves.map((move, index) => `${index} ${move.anchor} 1`))
+    // `⋯` 와 `≡` 는 그림으로 그린 버튼이다.
+    const names = moves.flatMap(({ title, text }) => [...`${title} ${text}`.matchAll(/‘([^’⋯≡]+)’/g)].map(([, name]) => name!))
+    expect(names.filter((name) => !shown.includes(name))).toEqual([])
   })
 
   it.each(['auto', 'manual'] as const)('스케줄 관리 방법이 %s 이어도 보스 관리에서 가리킬 곳이 하나씩 있다', async (mode) => {
