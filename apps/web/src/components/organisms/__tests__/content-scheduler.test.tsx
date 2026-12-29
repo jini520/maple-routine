@@ -120,8 +120,7 @@ describe('타일 상태', () => {
   it.each([
     ['완료한 퀘스트', daily({ contentKey: GEARDRAK, kind: 'quest', questState: 2 })],
     ['다 찬 횟수', daily({ contentKey: MONSTER_PARK, nowCount: 14, maxCount: 14 })],
-    ['점수', weekly({ contentKey: GUILD_FLAG_RACE_KEY, nowCount: 1000 })],
-    ['층', weekly({ contentKey: MU_LUNG_DOJO_KEY, kind: 'quest', nowCount: 61, questState: 1 })],
+    ['플래그 레이스', weekly({ contentKey: GUILD_FLAG_RACE_KEY, nowCount: 1000 })],
   ])('%s: core 완료 판정대로 왼쪽 위에 Kalam `CLEAR` 를 두고 그림과 글자를 흐린다. `CLEAR` 는 `완료` 로 읽힌다', (_, item) => {
     const markup = tiles([item])
     expect(markup).toMatch(/<span role="img" aria-label="완료" class="[^"]*font-clear[^"]*text-media-clear[^"]*">CLEAR<\/span>/)

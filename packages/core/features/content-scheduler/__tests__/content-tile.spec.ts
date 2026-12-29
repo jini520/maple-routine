@@ -13,15 +13,16 @@ describe('contentTileOf', () => {
   it.each([
     ['횟수', daily({ contentKey: 'monster_park', nowCount: 7, maxCount: 14 }), { value: '7', unit: '/14' }, false],
     ['다 찬 횟수', daily({ contentKey: 'monster_park', nowCount: 14, maxCount: 14 }), { value: '14', unit: '/14' }, true],
-    ['점수', weekly({ contentKey: 'guild_underground_waterway', nowCount: 2400 }), { value: '2400', unit: '점' }, true],
-    ['층', weekly({ contentKey: 'mu_lung_dojo', nowCount: 61 }), { value: '61', unit: '층' }, true],
+    // 상한이 없는 값이라 완료로 세어도 끝난 타일로 그리지 않는다.
+    ['점수', weekly({ contentKey: 'guild_underground_waterway', nowCount: 2400 }), { value: '2400', unit: '점' }, false],
+    ['층', weekly({ contentKey: 'mu_lung_dojo', nowCount: 61 }), { value: '61', unit: '층' }, false],
     [
       '조사 횟수',
       weekly({ contentKey: 'weekly_quest_faithful_investigation_reward', kind: 'quest', nowCount: 2, maxCount: 2, questState: 1 }),
       { value: '2', unit: '회 완료' },
       false,
     ],
-  ])('%s: 숫자와 단위를 나누고, 완료는 완료 판정을 따른다', (_, item, number, complete) => {
+  ])('%s: 숫자와 단위를 나누고, 완료는 완료 판정을 따르되 점수 · 층수는 뺀다', (_, item, number, complete) => {
     expect(contentTileOf(item, LIST)).toMatchObject({ number, word: null, complete })
   })
 
@@ -49,10 +50,9 @@ describe('contentTileOf', () => {
     expect(closed).toMatchObject({ number: null, word: '마감', complete: false })
   })
 
-  // 점수에 상한이 없어 다 했다는 뜻의 표시를 달지 않는다.
-  it('지하 수로만 완료 표시(`CLEAR`)가 없다', () => {
-    expect(contentTileOf(weekly({ contentKey: 'guild_underground_waterway', nowCount: 1 }), LIST).marked).toBe(false)
-    expect(contentTileOf(weekly({ contentKey: 'guild_flag_race', nowCount: 1 }), LIST).marked).toBe(true)
+  // 점수가 0 아니면 1000 이라 타일에 적지 않는다. 끝난 타일로 그리지 않으면 했는지 알 수 없다.
+  it('플래그 레이스는 점수로 세지만 적을 숫자가 없어 끝난 타일로 그린다', () => {
+    expect(contentTileOf(weekly({ contentKey: 'guild_flag_race', nowCount: 1000 }), LIST)).toMatchObject({ number: null, word: null, complete: true })
   })
 
   it('표에 없는 컨텐츠는 API 이름이고 그림이 없다', () => {
