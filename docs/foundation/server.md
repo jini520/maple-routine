@@ -31,6 +31,7 @@
 | `server/accounts.ts` | 메이플 ID 알리기 · 부계정 등록과 해제 |
 | `server/usage-events.ts` · `server/enhancement-anomalies.ts` | 사용 로그 · 강화 합계에서 빠진 줄 보내기 |
 | `server/write.ts` | 쓰기 호출의 공용 부분. 결과를 `sent` · `no-response` · `rejected` 로 나눈다 |
+| `server/manual-save.ts` | 손으로 적는 저장의 경로 부르기. 답을 못 받으면 같은 본문을 한 번 더 보낸다 |
 | `server/error-codes.ts` | 서버가 거절할 때 주는 `code` 목록. 서버 `common/error-codes.ts` 와 같다 |
 | `features/auth/server-identity.ts` | 쓰기 요청에 싣는 신원 헤더 |
 | `lib/crypto/nexon-id-hash.ts` | 넥슨 식별자(메이플 ID · ocid)의 SHA-256. 서버에는 원문 대신 이 값을 보낸다 |
@@ -63,6 +64,7 @@
 | `POST /v1/sync/pull` | 세션 또는 메이플 ID 해시 | `{ cursors, count?, scope? }`. `scope` 는 `{ base, from, weeks, whole }` 이고 없으면 전부다 | 번호 뒤에 바뀐 줄과 새 번호 · `hasMore`. 500줄까지 | 20초 |
 | `GET /v1/sync/summary` | 세션 또는 메이플 ID 해시 | | `{ periods, counts, earliestHandEntries }`. 메이플 ID 해시마다 기록이 있는 기간과 월간 보스를 잡은 날, 데이터 삭제 묶음마다의 건수, 가장 이른 손입력의 날. 일부만 받은 기기만 묻는다 | 20초 |
 | `POST /v1/sync/changed` | 없음 | `{ cursors }`. 받기와 같은 번호(넥슨 계정 줄 id 와 메이플 ID 해시마다의 변경 번호) | `{ changed, nextSeconds }`. 보낸 번호 뒤에 쓴 주인이 있는지와 다시 물을 때까지 쉴 초. `Cache-Control: no-store`. 신원을 찾지 않고 DB 를 읽지 않으며, 서버 메모리의 장부로 답한다([[ADR-575]] 결정 2) | 5초 |
+| `POST /v1/<기능>/<동작>` (손으로 적는 저장 마흔 가지) | 세션 또는 메이플 ID 해시 | `{ records: [{ table, action, row }] }`. 한 저장이 바꾼 기록 전부. 3,000건 · 1MB 까지 | 받으면 `{ results }` 에 기록마다 서버에 남은 줄의 id. 한 트랜잭션에 적어 하나라도 거절되면 아무것도 적지 않고 409 와 `{ code, recordId, reason }`. 그 경로가 받지 않는 표나 틀린 모양은 400. 저장만의 동시 상한(`MANUAL_SAVE_MAX_RUNS`)을 넘으면 자리를 5초까지 기다리고, 그래도 없으면 503 과 `Retry-After` | 10초, 답을 못 받으면 같은 본문으로 한 번 더 5초 |
 | `POST /v1/auth/nexon/login` | 없음 | `{ platform }` | `{ authorizeUrl, redeemKey }` | 15초 |
 | `POST /v1/auth/nexon/session` | 없음 | `{ redeemKey, receipt }` | `{ status: 'ok', session }` · `{ status: 'pending' }` · 404 | 15초 |
 | `DELETE /v1/auth/nexon/session` | 세션 | | | 15초 |
@@ -94,10 +96,22 @@
 상한은 몫을 먼저 잡고 신원을 찾는다. 넘친 요청이 세션 조회로라도 DB 연결을 잡지 않게 하려는 것이다. 받기 · 올리기는 몫이 없으면
 5초까지 기다렸다가 먼저 온 요청부터 몫을 넘겨받는다. 한 요청이 1초 안팎이라 대부분 그 안에 몫이 나고, 대기실로 들인 새 앱의 받기가
 겹쳐도 거절하지 않게 하려는 것이다. 처음 올리기는 한 요청이 몇 초씩 걸려 기다리지 않고 바로 503 이다. 두 상한의 몫은 나눠 두고 서로
-빌리지 않는다. 함께 쓰면 줄을 서는 받기 · 올리기가 난 몫을 먼저 가져가 처음 올리기가 밀렸다([[ADR-548]] 결정 9). 두 상한의 합은 DB 연결
-풀(`DATABASE_POOL_MAX`)보다 작아야 하고, 아니면 서버가 뜨지 않는다. 넥슨 로그인의 세션 조회와 다른 경로에 연결이 남아야 하기 때문이다.
+빌리지 않는다. 함께 쓰면 줄을 서는 받기 · 올리기가 난 몫을 먼저 가져가 처음 올리기가 밀렸다([[ADR-548]] 결정 9). 두 상한에 아래 저장의 상한을 더한 수는 DB 연결
+풀(`DATABASE_POOL_MAX`, 기본 12)보다 작아야 하고, 아니면 서버가 뜨지 않는다. 넥슨 로그인의 세션 조회와 다른 경로에 연결이 남아야 하기 때문이다.
 
-올리기 · 처음 올리기 · 받기 · 요약은 앱이 20초까지 기다린다(`server/sync.ts`). 다른 쓰기 호출은 10초다(`server/write.ts`). 앱이
+사용자가 눌러서 하는 저장은 `sync` 모듈이 아니라 기능마다의 모듈이 받는다([[ADR-579]] 결정 2 · 3). 모듈은 열셋이고(`cashbook` ·
+`item-drop` · `boss-profit` · `boss-scheduler` · `content-scheduler` · `inventory` · `mvp-grade` · `settings` · `character` · `today` ·
+`stats` · `utility` · `party-appointments`), 컨트롤러는 경로(`@SaveRoute('<동작>')`)와 그 경로가 받는 표만 갖는다. 적는 일은
+`manual-save` 모듈의 함수 하나(`ManualSaveRepository.save`)가 올리기와 같은 쓰기 규칙으로 한 트랜잭션에 한다. 새 저장 동작은 그 기능의
+컨트롤러에 경로를 더하고, 새 기능은 모듈을 더한다. 받는 표는 기기의 경로 표(`features/manual-save/routes.ts`)와 같아야 한다. 저장도
+자기만의 동시 상한(`MANUAL_SAVE_MAX_RUNS`, 기본 2)이 있어 올리기 · 받기와 몫을 나누지 않는다. 함께 쓰면 누른 저장이 묶음 올리기 뒤에
+줄을 선다. 본문 상한은 저장 경로만 1MB 이고 나머지는 256KB 다. 저장 한 번은 도착해서 답할 때까지 8초(`MANUAL_SAVE_TIME_LIMIT_MS`)를
+쓰고, 넘기면 적던 것을 되돌린 뒤 503 으로 답한다. 앱이 기다리는 10초와 nginx 의 10초보다 짧아야 앱이 실패로 알린 저장이 서버에
+남지 않는다.
+경로의 표와 기기가 답을 다루는 법은 `foundation/server-sync.md` 의 `손으로 적는 저장` 에 있다.
+
+올리기 · 처음 올리기 · 받기 · 요약은 앱이 20초까지 기다린다(`server/sync.ts`). 다른 쓰기 호출은 10초다(`server/write.ts`). 손으로
+적는 저장은 첫 요청을 10초, 다시 보낸 요청을 5초 기다린다(`server/manual-save.ts`). 앱이
 끊어도 서버는 그 요청을 끝까지 처리하고 몫도 쥐어서, 짧게 끊으면 서버가 느린 때 같은 일을 두 번 하기 때문이다. 앱 박스 nginx 도
 `/v1/sync/` 만 25초까지 기다리고 다른 `/v1/` 은 10초에 끊는다. 앱의 제한이 먼저 걸리게 5초 길게 둔다([[ADR-548]] 결정 11).
 
@@ -135,6 +149,7 @@ ID 해시로 온 신원은 담지 않는다([[ADR-017]] 결정 5).
 | 대기실 묻기 | 들임 · 기다림 · 모름 셋으로 나눈다. 칸이 하나라도 빠진 기다림과 200 이 아닌 답은 모름이다. 처음 물을 때 모르면 열고, 기다리는 중에는 두 번 잇달아 모르면 연다([[ADR-548]] 결정 8) |
 | 공지 · 결산 · 직접 완료 · 게임 데이터 조회 | 실패가 어떤 형태든 `null` 하나를 돌려준다. 화면은 기기 사본이나 번들을 그대로 쓴다. 결산 여부를 모르면 결산 중이라고 표시하지 않고, 직접 완료 대상을 모르면 버튼을 보여 주지 않는다 |
 | 계정 삭제 · 사용 로그 · 강화 합계에서 빠진 줄 · 부계정 해제 · 데이터 삭제 | `sent` · `no-response`(응답이 안 왔다) · `rejected`(응답이 왔고 거절) 셋으로 나눈다. 대기 표는 응답이 온 시도만 센다([[ADR-099]] 결정 10) |
+| 손으로 적는 저장 | `saved` · `rejected`(409 와 코드) · `refused`(그 밖의 상태) · `no-response` 넷으로 나눈다. 응답이 없거나 502 · 504 면 같은 본문을 한 번 더 보내고, 또 못 받으면 `no-response` 다. 기기는 `saved` 가 아니면 쓴 것을 되돌린다([[ADR-579]] 결정 5) |
 | 메이플 ID 알리기 · 부계정 등록 | 본문까지 읽는다. 알리기는 서버가 돌려준 목록을, 등록은 409 의 `code` 를 `server/error-codes.ts` 의 목록으로 가려 돌려준다. 응답이 없거나 그 밖의 거절은 실패다 |
 | 넥슨 로그인 시작 · 세션 받기 | 예외를 던진다. 로그인 화면에 실패를 보여 준다 |
 | 세션 거두기 | 예외를 던지지 않는다. 로그아웃은 기기에서 지우는 일이 먼저이기 때문이다 |

@@ -6,11 +6,17 @@ jest.mock('../../../storage/api-key', () => ({
 }))
 const { getAuthConfig: getAuthConfigMock } = jest.requireMock('../../../storage/api-key') as Record<string, jest.Mock>
 
+// 저장 한 번이 저장소 함수에 넘기는 쓰는 곳. 넘기지 않은 저장소 함수는 저장의 트랜잭션이 끝나기를 기다리며 멈춘다.
+const mockSession = { db: null, prefs: {}, notePreferenceRecords: (): void => undefined }
+jest.mock('../../manual-save/run', () => ({ ...jest.requireActual('../../manual-save/run'), runManualSave: jest.fn() }))
+const { runManualSave: runManualSaveMock } = jest.requireMock('../../manual-save/run') as Record<string, jest.Mock>
+
 jest.mock('../../../storage/character-selection', () => ({
   getTrackedCharacterOcids: jest.fn(),
-  setTrackedCharacterOcids: jest.fn(),
+  getRepresentativeCharacter: jest.fn(),
+  setCharacterSelection: jest.fn(),
 }))
-const { getTrackedCharacterOcids: getTrackedCharacterOcidsMock, setTrackedCharacterOcids: setTrackedCharacterOcidsMock } = jest.requireMock('../../../storage/character-selection') as Record<string, jest.Mock>
+const { getTrackedCharacterOcids: getTrackedCharacterOcidsMock, setCharacterSelection: setCharacterSelectionMock } = jest.requireMock('../../../storage/character-selection') as Record<string, jest.Mock>
 
 jest.mock('../../tracking-mode/store', () => ({
   useTrackingModeStore: {
@@ -22,9 +28,10 @@ jest.mock('../../tracking-mode/store', () => ({
 }))
 
 jest.mock('../../tracking-mode/seed', () => ({
-  seedManualTrackedContent: jest.fn(),
+  readManualSeeds: jest.fn(),
+  writeManualSeeds: jest.fn(),
 }))
-const { seedManualTrackedContent: seedManualTrackedContentMock } = jest.requireMock('../../tracking-mode/seed') as Record<string, jest.Mock>
+const { readManualSeeds: readManualSeedsMock, writeManualSeeds: writeManualSeedsMock } = jest.requireMock('../../tracking-mode/seed') as Record<string, jest.Mock>
 
 jest.mock('../../../storage/mvp-grade-prefs', () => ({
   getMvpOnboardingPending: jest.fn(),
@@ -78,8 +85,11 @@ function account(accountId: string): MapleAccount {
 
 beforeEach(() => {
   useAppEntryStore.setState(initialAppEntryState)
-  setTrackedCharacterOcidsMock.mockResolvedValue(undefined)
-  seedManualTrackedContentMock.mockResolvedValue(undefined)
+  // `afterEach` 의 `resetAllMocks` 가 구현을 지운다.
+  runManualSaveMock.mockImplementation(async (_route: unknown, work: (session: unknown) => Promise<unknown>) => work(mockSession))
+  setCharacterSelectionMock.mockResolvedValue(undefined)
+  readManualSeedsMock.mockResolvedValue({ seeds: [], unseeded: 0 })
+  writeManualSeedsMock.mockResolvedValue(undefined)
   mockTrackingModeRef.current = 'auto'
   // 기본값 = 앱이 열리는 상태
   getAuthConfigMock.mockResolvedValue({ login: null, mainKeyId: 'account-key', apiKeys: [{ type: 'key', id: 'account-key', label: '', value: 'key-1', loginId: null }] })
@@ -191,64 +201,73 @@ describe('useAppEntryStore.resolveAfterSignIn', () => {
 // trackingMode 는 남아, 다음 부팅에 manual 인 채로 여기 도착한다. 분기를 지우면 그 사용자의
 // 체크리스트가 빈 채로 완료된다.
 describe('useAppEntryStore.completeCharacterSetup', () => {
-  it('추적 캐릭터를 저장하고, auto 모드면 시드 없이 바로 ready 로 전이한다', async () => {
+  it('추적 캐릭터와 대표를 저장하고, auto 모드면 넥슨에서 읽지 않고 바로 ready 로 전이한다', async () => {
     mockTrackingModeRef.current = 'auto'
 
-    await useAppEntryStore.getState().completeCharacterSetup(['ocid-a', 'ocid-b'])
+    await useAppEntryStore.getState().completeCharacterSetup(['ocid-a', 'ocid-b'], 'ocid-b')
 
-    expect(setTrackedCharacterOcidsMock).toHaveBeenCalledWith(['ocid-a', 'ocid-b'])
-    expect(seedManualTrackedContentMock).not.toHaveBeenCalled()
+    expect(setCharacterSelectionMock).toHaveBeenCalledWith(['ocid-a', 'ocid-b'], 'ocid-b', mockSession)
+    expect(readManualSeedsMock).not.toHaveBeenCalled()
     expect(useAppEntryStore.getState().stage).toBe('ready')
   })
 
-  it('manual 모드면 고른 ocid 목록을 한 번에 넘겨 시드한 뒤 ready 로 전이한다', async () => {
+  it('manual 모드면 고른 ocid 목록을 한 번에 넘겨 읽고, 읽은 목록을 추적 목록과 같은 저장에 쓴 뒤 ready 로 전이한다', async () => {
     mockTrackingModeRef.current = 'manual'
+    const seeds = [{ ocid: 'ocid-a', items: [] }]
+    readManualSeedsMock.mockResolvedValue({ seeds, unseeded: 1 })
 
-    await useAppEntryStore.getState().completeCharacterSetup(['ocid-a', 'ocid-b'])
+    await useAppEntryStore.getState().completeCharacterSetup(['ocid-a', 'ocid-b'], null)
 
-    expect(setTrackedCharacterOcidsMock).toHaveBeenCalledWith(['ocid-a', 'ocid-b'])
-    expect(seedManualTrackedContentMock).toHaveBeenCalledWith(['ocid-a', 'ocid-b'])
+    expect(readManualSeedsMock).toHaveBeenCalledWith(['ocid-a', 'ocid-b'])
+    expect(setCharacterSelectionMock).toHaveBeenCalledWith(['ocid-a', 'ocid-b'], null, mockSession)
+    expect(writeManualSeedsMock).toHaveBeenCalledWith(seeds, mockSession)
     expect(useAppEntryStore.getState().stage).toBe('ready')
   })
 
-  it('manual 모드에서도 시드는 추적 저장 이후에 실행된다', async () => {
+  // 저장이 서버의 답을 기다리는 동안 기기의 다른 쓰기가 기다린다. 넥슨에서 읽는 일을 그 안에 두지 않는다.
+  it('manual 모드에서 넥슨에서 읽는 일은 저장보다 앞이다', async () => {
     mockTrackingModeRef.current = 'manual'
     const callOrder: string[] = []
-    setTrackedCharacterOcidsMock.mockImplementation(async () => {
-      callOrder.push('setTracked')
+    readManualSeedsMock.mockImplementation(async () => {
+      callOrder.push('read')
+      return { seeds: [], unseeded: 0 }
     })
-    seedManualTrackedContentMock.mockImplementation(async () => {
-      callOrder.push('seed')
+    setCharacterSelectionMock.mockImplementation(async () => {
+      callOrder.push('setSelection')
+    })
+    writeManualSeedsMock.mockImplementation(async () => {
+      callOrder.push('write')
     })
 
-    await useAppEntryStore.getState().completeCharacterSetup(['ocid-a'])
+    await useAppEntryStore.getState().completeCharacterSetup(['ocid-a'], null)
 
-    expect(callOrder).toEqual(['setTracked', 'seed'])
+    expect(callOrder).toEqual(['read', 'setSelection', 'write'])
   })
 
-  // 화면이 대기 표시를 CTA 스피너에서 전체 화면으로 바꾸는 신호다. 시드가 **시작될 때** 와야
+  // 화면이 대기 표시를 CTA 스피너에서 전체 화면으로 바꾸는 신호다. 읽기가 **시작될 때** 와야
   // 하고, 끝난 뒤에 오면 전체 화면 스피너가 한 프레임도 안 보인다.
-  it('manual 모드면 시드가 끝나기 전에 onSeedStart 를 부른다', async () => {
+  it('manual 모드면 넥슨에서 읽기 전에 onSeedStart 를 부른다', async () => {
     mockTrackingModeRef.current = 'manual'
     const callOrder: string[] = []
-    seedManualTrackedContentMock.mockImplementation(async () => {
-      callOrder.push('seed')
+    readManualSeedsMock.mockImplementation(async () => {
+      callOrder.push('read')
+      return { seeds: [], unseeded: 0 }
     })
 
     await useAppEntryStore
       .getState()
-      .completeCharacterSetup(['ocid-a'], () => callOrder.push('onSeedStart'))
+      .completeCharacterSetup(['ocid-a'], null, () => callOrder.push('onSeedStart'))
 
-    expect(callOrder).toEqual(['onSeedStart', 'seed'])
+    expect(callOrder).toEqual(['onSeedStart', 'read'])
   })
 
-  // auto 모드는 시드가 없어 대기가 CTA 스피너 한 단으로 끝난다. 부르면 전체 화면 스피너가
+  // auto 모드는 읽을 것이 없어 대기가 CTA 스피너 한 단으로 끝난다. 부르면 전체 화면 스피너가
   // 할 일도 없이 한 번 번쩍인다.
   it('auto 모드면 onSeedStart 를 안 부른다', async () => {
     mockTrackingModeRef.current = 'auto'
     const onSeedStart = jest.fn()
 
-    await useAppEntryStore.getState().completeCharacterSetup(['ocid-a'], onSeedStart)
+    await useAppEntryStore.getState().completeCharacterSetup(['ocid-a'], null, onSeedStart)
 
     expect(onSeedStart).not.toHaveBeenCalled()
   })
@@ -262,7 +281,7 @@ describe('useAppEntryStore.completeCharacterSetup', () => {
       if (state.stage === 'ready') cachedWhenOpened = queryClient.getQueryData(queryKeys.trackedOcids())
     })
 
-    await useAppEntryStore.getState().completeCharacterSetup(['ocid-a', 'ocid-b'])
+    await useAppEntryStore.getState().completeCharacterSetup(['ocid-a', 'ocid-b'], null)
     unsubscribe()
 
     expect(cachedWhenOpened).toEqual(['ocid-a', 'ocid-b'])
@@ -273,7 +292,7 @@ describe('MVP 등급 온보딩', () => {
   it('등급을 물을 메이플 ID 가 있으면 캐릭터 설정 뒤 mvpGrade 로 가고 표시를 적는다', async () => {
     needsMvpOnboardingMock.mockResolvedValue(true)
 
-    await expect(useAppEntryStore.getState().completeCharacterSetup(['ocid-a'])).resolves.toBe('mvpGrade')
+    await expect(useAppEntryStore.getState().completeCharacterSetup(['ocid-a'], null)).resolves.toBe('mvpGrade')
 
     expect(setMvpOnboardingPendingMock).toHaveBeenCalledWith(true)
     expect(useAppEntryStore.getState().stage).toBe('mvpGrade')
@@ -282,7 +301,7 @@ describe('MVP 등급 온보딩', () => {
   // MVP 화면에서 로그인까지 뒤로 가 다른 키로 캐릭터를 다시 고르면 물을 ID 가 없을 수 있다. 앞서 적은 표시가 남으면
   // 다음 부팅이 열린 앱 대신 MVP 화면을 세운다.
   it('물을 ID 가 없으면 곧장 ready 이고, 앞서 적은 표시가 있으면 지운다', async () => {
-    await expect(useAppEntryStore.getState().completeCharacterSetup(['ocid-a'])).resolves.toBe('ready')
+    await expect(useAppEntryStore.getState().completeCharacterSetup(['ocid-a'], null)).resolves.toBe('ready')
 
     expect(setMvpOnboardingPendingMock).not.toHaveBeenCalledWith(true)
     expect(setMvpOnboardingPendingMock).toHaveBeenCalledWith(false)
@@ -307,17 +326,17 @@ describe('기록 시작일 온보딩', () => {
   it('MVP 를 건너뛰고 값이 없으면 캐릭터 설정 뒤 dataStartDate 로 가고 표시를 적는다', async () => {
     getDataStartDateMock.mockResolvedValue(null)
 
-    await expect(useAppEntryStore.getState().completeCharacterSetup(['ocid-a'])).resolves.toBe('dataStartDate')
+    await expect(useAppEntryStore.getState().completeCharacterSetup(['ocid-a'], null)).resolves.toBe('dataStartDate')
 
     expect(setDataStartPendingMock).toHaveBeenCalledWith(true)
     expect(useAppEntryStore.getState().stage).toBe('dataStartDate')
   })
 
   it('서버 값이 온 사람은 묻지 않고 앞 단계가 앱을 연다', async () => {
-    await expect(useAppEntryStore.getState().completeCharacterSetup(['ocid-a'])).resolves.toBe('ready')
+    await expect(useAppEntryStore.getState().completeCharacterSetup(['ocid-a'], null)).resolves.toBe('ready')
 
     needsMvpOnboardingMock.mockResolvedValue(true)
-    await useAppEntryStore.getState().completeCharacterSetup(['ocid-a'])
+    await useAppEntryStore.getState().completeCharacterSetup(['ocid-a'], null)
     // MVP 확인 버튼은 마지막 단계일 때만 `시작하기` 다.
     expect(useAppEntryStore.getState().asksDataStartDate).toBe(false)
     await expect(useAppEntryStore.getState().finishMvpOnboarding()).resolves.toBe('ready')
@@ -328,7 +347,7 @@ describe('기록 시작일 온보딩', () => {
   it('값이 없으면 MVP 확인 뒤 표시를 바꿔 적고 dataStartDate 로 간다', async () => {
     getDataStartDateMock.mockResolvedValue(null)
     needsMvpOnboardingMock.mockResolvedValue(true)
-    await useAppEntryStore.getState().completeCharacterSetup(['ocid-a'])
+    await useAppEntryStore.getState().completeCharacterSetup(['ocid-a'], null)
     expect(useAppEntryStore.getState().asksDataStartDate).toBe(true)
 
     await expect(useAppEntryStore.getState().finishMvpOnboarding()).resolves.toBe('dataStartDate')

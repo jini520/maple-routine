@@ -6,13 +6,11 @@
 jest.mock('../../../storage/character-selection', () => ({
   removeLegacyLastSelectedCharacter: jest.fn(),
   getRepresentativeCharacter: jest.fn(),
-  setRepresentativeCharacter: jest.fn(),
   clearRepresentativeCharacter: jest.fn(),
 }))
 const {
   removeLegacyLastSelectedCharacter: removeLegacyLastSelectedCharacterMock,
   getRepresentativeCharacter: getRepresentativeCharacterMock,
-  setRepresentativeCharacter: setRepresentativeCharacterMock,
   clearRepresentativeCharacter: clearRepresentativeCharacterMock,
 } = jest.requireMock('../../../storage/character-selection') as Record<string, jest.Mock>
 
@@ -22,7 +20,6 @@ beforeEach(() => {
   jest.clearAllMocks()
   removeLegacyLastSelectedCharacterMock.mockResolvedValue(undefined)
   getRepresentativeCharacterMock.mockResolvedValue(null)
-  setRepresentativeCharacterMock.mockResolvedValue(undefined)
   clearRepresentativeCharacterMock.mockResolvedValue(undefined)
   useCharacterSelectionStore.setState({
     selectedOcidByPage: { content: null, boss: null },
@@ -45,7 +42,7 @@ describe('select', () => {
     useCharacterSelectionStore.getState().select('content', 'ocid-2')
 
     expect(useCharacterSelectionStore.getState().selectedOcidByPage).toEqual({ content: 'ocid-2', boss: null })
-    expect(setRepresentativeCharacterMock).not.toHaveBeenCalled()
+    expect(clearRepresentativeCharacterMock).not.toHaveBeenCalled()
   })
 
   // 컨텐츠에서 고른 캐릭터로 보스를 열면 보스도 그 캐릭터였다. 옆 하위로 옮기는 것은 페이지를 떠나는 것이라 넘기지 않는다.
@@ -156,57 +153,25 @@ describe('대표 표식', () => {
     expect(useCharacterSelectionStore.getState().representativeOcid).toBe('ocid-3')
   })
 
-  it('setRepresentative 는 메모리를 먼저 바꾸고 저장소에 쓴다', async () => {
-    const write = deferred<void>()
-    setRepresentativeCharacterMock.mockReturnValue(write.promise)
-
-    const pending = useCharacterSelectionStore.getState().setRepresentative('ocid-2')
-
-    // 저장이 끝나기 전에 구독자가 새 대표를 본다.
-    expect(useCharacterSelectionStore.getState().representativeOcid).toBe('ocid-2')
-    expect(useCharacterSelectionStore.getState().isRepresentativeHydrated).toBe(true)
-    expect(setRepresentativeCharacterMock).toHaveBeenCalledWith('ocid-2')
-
-    write.resolve()
-    await pending
-  })
-
-  it('null 이면 저장된 대표를 지운다', async () => {
-    useCharacterSelectionStore.setState({ representativeOcid: 'ocid-2', isRepresentativeHydrated: true })
-
-    await useCharacterSelectionStore.getState().setRepresentative(null)
-
-    expect(useCharacterSelectionStore.getState().representativeOcid).toBeNull()
-    expect(clearRepresentativeCharacterMock).toHaveBeenCalledTimes(1)
-    expect(setRepresentativeCharacterMock).not.toHaveBeenCalled()
-  })
-
-  // 쓰기 실패를 삼키면 호출부가 실패를 모른다. 메모리는 새 값 그대로다(사용자가 받아들인 대가).
-  it('쓰기가 실패하면 호출부로 올리고 메모리는 새 값을 든다', async () => {
-    setRepresentativeCharacterMock.mockRejectedValue(new Error('disk full'))
-
-    await expect(useCharacterSelectionStore.getState().setRepresentative('ocid-2')).rejects.toThrow('disk full')
-
-    expect(useCharacterSelectionStore.getState().representativeOcid).toBe('ocid-2')
-  })
-
-  it('대표를 쓴 뒤의 hydrate 는 대표를 읽지 않는다', async () => {
-    await useCharacterSelectionStore.getState().setRepresentative('ocid-2')
+  // 대표는 추적 목록과 한 요청으로 저장하고, 서버가 받은 뒤에 이 스토어가 저장소에서 다시 읽는다.
+  it('저장이 대표를 다시 읽은 뒤의 hydrate 는 대표를 읽지 않는다', async () => {
+    getRepresentativeCharacterMock.mockResolvedValue('ocid-2')
+    await useCharacterSelectionStore.getState().reloadRepresentative()
 
     await useCharacterSelectionStore.getState().hydrate()
 
-    expect(getRepresentativeCharacterMock).not.toHaveBeenCalled()
+    expect(getRepresentativeCharacterMock).toHaveBeenCalledTimes(1)
     expect(useCharacterSelectionStore.getState().representativeOcid).toBe('ocid-2')
   })
 
-  // 온보딩의 순서. 목록을 저장하면 today 가 서서 hydrate 를 부르고, 대표는 그 뒤에 쓴다. 저장소
-  // 읽기가 쓰기보다 늦게 도착해도 사용자가 고른 대표가 남아야 한다.
-  it('기다리는 동안 대표를 썼으면 늦게 온 읽기가 덮지 않는다', async () => {
+  // 온보딩의 순서. 화면이 서서 hydrate 를 부른 사이에 저장이 끝난다. 먼저 시작한 읽기가 저장 전의 값으로 늦게 도착해도 저장한
+  // 대표가 남아야 한다.
+  it('기다리는 동안 저장이 대표를 다시 읽었으면 늦게 온 읽기가 덮지 않는다', async () => {
     const read = deferred<string | null>()
-    getRepresentativeCharacterMock.mockReturnValue(read.promise)
+    getRepresentativeCharacterMock.mockReturnValueOnce(read.promise).mockResolvedValueOnce('ocid-2')
 
     const hydrating = useCharacterSelectionStore.getState().hydrate()
-    await useCharacterSelectionStore.getState().setRepresentative('ocid-2')
+    await useCharacterSelectionStore.getState().reloadRepresentative()
     read.resolve(null)
     await hydrating
 

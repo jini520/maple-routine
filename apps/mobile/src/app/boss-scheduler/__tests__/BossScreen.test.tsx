@@ -10,6 +10,7 @@ import {
   type BossSchedulerStore,
 } from '@maple-routine/core/features/boss-scheduler/store'
 import { useBossSchedule, type BossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { bossesInSection, bossKeyOfApiName } from '@maple-routine/core/lib/boss/bosses'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
@@ -53,10 +54,11 @@ const dispatch = jest.fn()
 jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
 
 // 동기화 실패·파티원 수 저장 실패는 인라인 문단이 아니라 토스트다.
+// 가운데 창이 자기 안에 토스트 스택을 두어 훅으로도 읽힌다. 띄운 토스트는 없다.
 jest.mock('@maple-routine/core/features/toast/store', () => ({
-  useToastStore: {
+  useToastStore: Object.assign(() => ({ toasts: [], dismiss: () => undefined }), {
     getState: () => ({ showError: mockShowError, showSuccess: jest.fn(), showInfo: mockShowInfo }),
-  },
+  }),
 }))
 
 // 401·429 는 토스트가 아니라 키 재입력 진입점으로 간다.
@@ -118,7 +120,6 @@ function mockStore(overrides: Partial<Store> = {}): Store {
     partyShares: {},
     manualTrackedByOcid: {},
     setPartySetting: jest.fn(),
-    setManualBossDifficulty: jest.fn(),
     partyFilter: 'all' as const,
     setPartyFilter: jest.fn(),
     resetPartyFilter: jest.fn(),
@@ -985,7 +986,7 @@ describe('BossScreen: 카드 탭 → 파티 인원 모달', () => {
     await press(screen.getByLabelText('자쿰 파티원 수 증가'))
     await press(screen.getByText('적용'))
 
-    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-1', 'zakum', 'chaos', { partySize: 2, shares: NO_SHARES })
+    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-1', 'zakum', 'chaos', { partySize: 2, shares: NO_SHARES }, false)
   })
 
   // 적용을 눌러야만 쓴다(사용자 결정). 고르개를 만지는 동안은 아무것도 안 나간다.
@@ -1004,6 +1005,43 @@ describe('BossScreen: 카드 탭 → 파티 인원 모달', () => {
     await press(screen.getByText('적용'))
 
     expect(mockShowError).toHaveBeenCalledWith('파티원 수를 저장하지 못했습니다')
+  })
+
+  // 먼저 닫으면 실패했을 때 고친 인원이 사라지고, 실패 문구가 무엇에 대한 것인지 알 수 없다.
+  describe('서버 답을 기다리는 적용', () => {
+    it('창은 서버가 받은 뒤에 닫힌다', async () => {
+      let release: () => void = () => undefined
+      await opened({ setPartySetting: jest.fn(() => new Promise<void>((resolve) => (release = resolve))) as Store['setPartySetting'] })
+
+      await press(screen.getByText('적용'))
+
+      expect(screen.getByTestId('party-size-modal-apply').props.accessibilityState).toMatchObject({ busy: true })
+
+      await act(async () => release())
+
+      expect(screen.queryByTestId('party-size-modal')).toBeNull()
+    })
+
+    it('서버가 받지 않으면 창을 연 채로 둔다', async () => {
+      await opened({ setPartySetting: jest.fn(async () => Promise.reject(new ManualSaveError('failed'))) as Store['setPartySetting'] })
+
+      await press(screen.getByText('적용'))
+
+      expect(screen.getByTestId('party-size-modal')).toBeTruthy()
+      expect(mockShowError).toHaveBeenCalledWith('파티원 수를 저장하지 못했습니다')
+    })
+
+    // 다시 눌러도 같은 답이다. 문구는 저장이 이미 띄웠다.
+    it('다른 기기 때문에 거절되면 문구 없이 닫는다', async () => {
+      await opened({
+        setPartySetting: jest.fn(async () => Promise.reject(new ManualSaveError('rejected', 'record_deleted'))) as Store['setPartySetting'],
+      })
+
+      await press(screen.getByText('적용'))
+
+      expect(screen.queryByTestId('party-size-modal')).toBeNull()
+      expect(mockShowError).not.toHaveBeenCalled()
+    })
   })
 
   it('닫기를 누르면 모달이 사라진다', async () => {
@@ -1035,15 +1073,15 @@ describe('BossScreen: 카드 탭 → 파티 인원 모달', () => {
     await press(screen.getByLabelText('스우 난이도 하드, 눌러서 바꾸기'))
     await press(screen.getByLabelText('스우 익스트림'))
 
-    expect(store.setManualBossDifficulty).not.toHaveBeenCalled()
+    expect(store.setPartySetting).not.toHaveBeenCalled()
 
-    // 편집 대상이 옮겨졌다는 증거. 이제 적용이 그 난이도로 저장한다.
+    // 편집 대상이 옮겨졌다는 증거. 이제 적용이 그 난이도로 저장한다. 자동 모드라 추적 목록은 옮기지 않는다.
     await press(screen.getByLabelText('스우 파티원 수 증가'))
     await press(screen.getByText('적용'))
-    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-1', 'lotus', 'extreme', { partySize: 2, shares: NO_SHARES })
+    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-1', 'lotus', 'extreme', { partySize: 2, shares: NO_SHARES }, false)
   })
 
-  it('수동 모드에서 난이도를 바꾸면 단일 액션으로 멤버십을 교체한다', async () => {
+  it('수동 모드에서 난이도를 바꾸면 파티 설정과 같은 저장에서 멤버십을 교체한다', async () => {
     useTrackingModeStore.setState({ mode: 'manual' })
     mockSchedule({ status: 'loaded', trackedOcids: ['ocid-1'], characters: [character()] })
     const store = mockStore({
@@ -1058,7 +1096,8 @@ describe('BossScreen: 카드 탭 → 파티 인원 모달', () => {
     await press(screen.getByLabelText('스우 노멀'))
     await press(screen.getByText('적용'))
 
-    expect(store.setManualBossDifficulty).toHaveBeenCalledWith('ocid-1', 'lotus', 'normal')
+    expect(store.setPartySetting).toHaveBeenCalledTimes(1)
+    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-1', 'lotus', 'normal', expect.anything(), true)
   })
 
   // 난이도도 적용에 묶인다(사용자 결정). 고르개를 만지는 것만으로 추적 목록이 바뀌면
@@ -1078,7 +1117,7 @@ describe('BossScreen: 카드 탭 → 파티 인원 모달', () => {
     await press(screen.getByLabelText('스우 노멀'))
     await press(screen.getByLabelText('닫기'))
 
-    expect(store.setManualBossDifficulty).not.toHaveBeenCalled()
+    expect(store.setPartySetting).not.toHaveBeenCalled()
   })
 })
 

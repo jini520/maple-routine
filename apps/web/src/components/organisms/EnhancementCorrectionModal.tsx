@@ -7,6 +7,7 @@
 import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { enhancedItemFactsOf } from '@maple-routine/core/features/cashbook/day-rows'
 import { saveEnhancedItemCorrection, useEnhancementCorrectionForm } from '@maple-routine/core/features/cashbook/enhancement-correction'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import type { EnhancedItem } from '@maple-routine/core/features/cashbook/records'
 import { enhancedItemIconOf } from '@maple-routine/core/features/cashbook/row-icon'
 import { useId, useState } from 'react'
@@ -33,26 +34,34 @@ export function EnhancementCorrectionModal({
 }) {
   const titleId = useId()
   const form = useEnhancementCorrectionForm(item)
-  const [saving, setSaving] = useState(false)
+  /** 서버 답을 기다리는 조작. `remove` 는 보정을 지우는 `삭제` */
+  const [waiting, setWaiting] = useState<'save' | 'remove' | null>(null)
   const facts = enhancedItemFactsOf(item)
   const icon = enhancedItemIconOf(item)
 
-  // 실패하면 토스트는 저장 함수가 띄우고, 창은 친 값을 든 채 남는다.
+  // 실패하면 토스트는 저장 함수가 띄우고, 창은 친 값을 든 채 남는다. 다른 기기 때문에 거절된 저장은 다시 눌러도 같은 답이라 닫는다.
   async function save(correctedCostMeso: number | null): Promise<void> {
-    if (saving) return
-    setSaving(true)
+    if (waiting !== null) return
+    setWaiting(correctedCostMeso === null ? 'remove' : 'save')
     try {
       await saveEnhancedItemCorrection(item, correctedCostMeso)
-    } catch {
-      setSaving(false)
-      return
+    } catch (error) {
+      if (!isSaveRejected(error)) {
+        setWaiting(null)
+        return
+      }
     }
     onClose()
   }
 
+  /** 서버 답을 기다리는 동안에는 닫지 않는다. 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없고, 늦게 끝난 저장이 그사이 연 창을 닫는다 */
+  const close = () => {
+    if (waiting === null) onClose()
+  }
+
   return (
-    <ModalFrame width={480} labelledBy={titleId} onClose={onClose} className="overflow-hidden rounded-[28px]">
-      <DatedModalHead titleId={titleId} title="강화 비용 보정" date={<DateSelect readOnly dateKey={dateKey} label="강화한 날" />} onClose={onClose} />
+    <ModalFrame width={480} labelledBy={titleId} onClose={close} className="overflow-hidden rounded-[28px]">
+      <DatedModalHead titleId={titleId} title="강화 비용 보정" date={<DateSelect readOnly dateKey={dateKey} label="강화한 날" />} onClose={close} />
       <div className="min-h-0 flex-1 overflow-y-auto px-[22px]">
         <FieldCard>
           <div className={`${ROW_CLASS} min-h-[49px] py-2`}>
@@ -75,7 +84,8 @@ export function EnhancementCorrectionModal({
       <SaveFooter
         editing={form.editing}
         canSave={form.canSave}
-        saving={saving}
+        saving={waiting !== null}
+        removing={waiting === 'remove'}
         onSave={() => void save(form.correctedCostMeso)}
         onDelete={form.editing ? () => void save(null) : undefined}
       >

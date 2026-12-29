@@ -15,8 +15,11 @@ let again = false
 let holds = 0
 /** 깨운 뒤 아직 시작하지 않은 회차를 기다리는 깨우기. 다음 회차가 끝나면 풀린다 */
 let waiting: (() => void)[] = []
+/** 회차가 시작하거나 동기화를 멈춘 횟수 */
+let starts = 0
 
 function start(): void {
+  starts += 1
   running = (async () => {
     while (again && holds === 0) {
       again = false
@@ -44,6 +47,17 @@ export function kickServerSync(): Promise<void> {
   return done
 }
 
+/**
+ * 동기화의 움직임. 회차가 돌거나 멈춰 둔 동안은 `busy` 이고, 회차가 시작하거나 동기화를 멈출 때마다 `starts` 가 오른다.
+ *
+ * 손으로 적는 저장이 서버 답을 기다리는 사이에 동기화가 돌았는지 본다. 그 사이의 받기는 저장 전의 서버 값을 들고 온다.
+ *
+ * @example const before = serverSyncActivity()
+ */
+export function serverSyncActivity(): { busy: boolean; starts: number } {
+  return { busy: running !== null || holds > 0, starts }
+}
+
 /** 동기화가 도는 중이거나 시작한 지 `ms` 가 안 됐는지. 잇달아 깨우는 쪽이 모을지 정할 때 본다. */
 export function isServerSyncRecent(ms: number): boolean {
   return running !== null || Date.now() - startedAt < ms
@@ -68,6 +82,7 @@ export function retryFirstServerSync(): Promise<void> {
 export async function holdServerSync(): Promise<() => void> {
   while (running !== null) await running
   holds += 1
+  starts += 1
   let released = false
   return () => {
     if (released) return

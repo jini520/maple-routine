@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { Image, Pressable, View } from 'react-native'
 
 import type { BossProfitRow } from '@maple-routine/core/features/boss-profit/store'
-import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { failWithToast, saveSettled, useSaveWait } from '@maple-routine/core/features/manual-save/use-save-wait'
 import { sumDropPayout } from '@maple-routine/core/lib/drop/drop-price'
 import { sortDropsForDisplay } from '@maple-routine/core/lib/drop/drop-order'
 import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
@@ -108,6 +108,8 @@ export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Elem
   // 직접 완료 시트. `null` 이면 안 열려 있고, 그 밖의 값이 여는 까닭이다.
   const [manualSheet, setManualSheet] = useState<'create' | 'edit' | null>(null)
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false)
+  /** 완료 취소의 서버 답을 기다린다. 확인 창은 그동안 열려 있다 */
+  const cancelWait = useSaveWait(() => setIsCancelConfirmOpen(false))
   const openedBosses = useManualCompletionBosses()
   const saveManualCompletion = useBossProfitStore((state) => state.saveManualCompletion)
   const cancelManualCompletion = useBossProfitStore((state) => state.cancelManualCompletion)
@@ -170,29 +172,32 @@ export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Elem
     crystalExcluded: rowShares.excluded,
   }
 
-  async function saveParty(input: { partySize: number; shares: PartyModalShares }): Promise<void> {
-    try {
-      // **이 자리는 설정이 아니라 그 행의 기록을 다시 센다.** 아이템 비율도 그 기록에 남는다.
-      await setRowParty(row, {
-        partySize: input.partySize,
-        shares: {
-          myShare: input.shares.crystalMyShare,
-          sharesTotal: input.shares.crystalSharesTotal,
-          splitFeePercent: input.shares.splitFeePercent,
-          splitFeeAuto: input.shares.splitFeeAuto,
-          excluded: input.shares.crystalExcluded === true,
-        },
-      })
-    } catch {
-      useToastStore.getState().showError('파티원 수를 저장하지 못했습니다')
-    }
+  /** 서버가 받았거나 다른 기기 때문에 거절해서 창을 닫아도 되면 `true`. 받지 않으면 알리고 `false` */
+  function saveParty(input: { partySize: number; shares: PartyModalShares }): Promise<boolean> {
+    return saveSettled(
+      () =>
+        // **이 자리는 설정이 아니라 그 행의 기록을 다시 센다.** 아이템 비율도 그 기록에 남는다.
+        setRowParty(row, {
+          partySize: input.partySize,
+          shares: {
+            myShare: input.shares.crystalMyShare,
+            sharesTotal: input.shares.crystalSharesTotal,
+            splitFeePercent: input.shares.splitFeePercent,
+            splitFeeAuto: input.shares.splitFeeAuto,
+            excluded: input.shares.crystalExcluded === true,
+          },
+        }),
+      '파티원 수를 저장하지 못했습니다',
+    )
   }
 
-  /** 적용을 누른 자리. 여기서 처음 쓴다. 끌기 한 번이 저장 아홉 번이 되지 않는 까닭이다. */
+  /**
+   * 적용을 누른 자리. 여기서 처음 쓴다. 끌기 한 번이 저장 아홉 번이 되지 않는 까닭이다. 창은 서버가 받은 뒤에 닫는다. 먼저 닫으면
+   * 실패했을 때 고친 값이 사라진다.
+   */
   async function applyParty(next: { partySize: number; shares: PartyModalShares }): Promise<void> {
-    setIsPartyModalOpen(false)
     // 비율을 쓰면 두 쪽이라 2 다. 기록의 인원 칸도 화면과 같은 말을 해야 한다.
-    await saveParty({
+    const closes = await saveParty({
       partySize: partySizeForShares(
         {
           myShare: next.shares.crystalMyShare,
@@ -203,6 +208,7 @@ export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Elem
       ),
       shares: next.shares,
     })
+    if (closes) setIsPartyModalOpen(false)
   }
 
   return (
@@ -320,7 +326,7 @@ export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Elem
               : autoFeeFrom(gradeContext, row.ocid, row.defeatedOn ?? periodStartDateKey(row.periodKey))
           }
           // 이 기록의 난이도는 처치가 정한 사실이라 모달에서 못 바꾼다.
-          onApply={(next) => void applyParty(next)}
+          onApply={applyParty}
           // 적용을 안 눌렀으면 고친 값은 버린다.
           onClose={() => setIsPartyModalOpen(false)}
         />
@@ -331,14 +337,10 @@ export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Elem
           row={row}
           mode={manualSheet}
           now={now}
-          onSave={async (input) => {
-            try {
-              // 직접 적는 완료는 그 줄이 말하던 비율을 이어받는다. 시트는 인원만 묻는다.
-              await saveManualCompletion(row, { ...input, shares: rowShares })
-            } catch {
-              useToastStore.getState().showError('완료 기록을 저장하지 못했습니다')
-            }
-          }}
+          // 직접 적는 완료는 그 줄이 말하던 비율을 이어받는다. 시트는 인원만 묻는다. 서버가 받지 않으면 알리고 던져서 시트를 열어 둔다.
+          onSave={(input) =>
+            failWithToast(() => saveManualCompletion(row, { ...input, shares: rowShares }), '완료 기록을 저장하지 못했습니다')
+          }
           onCancelCompletion={() => {
             // 시트를 먼저 닫는다. 확인 창이 시트 위에 서면 두 겹이 되고, 되돌릴 수 없는 일을
             // 묻는 자리가 다른 창에 가린다.
@@ -360,18 +362,18 @@ export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Elem
               ? `${row.bossName} 완료와 이 보스에 적은 드롭 ${props.drops.length}개가 함께 지워집니다. 되돌릴 수 없습니다.`
               : `${row.bossName} 완료 기록이 지워집니다. 되돌릴 수 없습니다.`
           }
-          action={{ label: '그대로 두기', onPress: () => setIsCancelConfirmOpen(false) }}
+          action={{ label: '그대로 두기', onPress: () => setIsCancelConfirmOpen(false), disabled: cancelWait.waiting !== null }}
           secondaryAction={{
             label: '완료 취소',
             danger: true,
-            onPress: () => {
-              setIsCancelConfirmOpen(false)
-              void cancelManualCompletion(row).catch(() => {
-                useToastStore.getState().showError('완료 기록을 취소하지 못했습니다')
-              })
-            },
+            busy: cancelWait.waiting !== null,
+            disabled: cancelWait.waiting !== null,
+            // 창은 서버가 받은 뒤에 닫는다. 받지 않으면 알리고 연 채로 둔다.
+            onPress: () =>
+              void cancelWait.run(() => failWithToast(() => cancelManualCompletion(row), '완료 기록을 취소하지 못했습니다')),
           }}
           onClose={() => setIsCancelConfirmOpen(false)}
+          closeDisabled={cancelWait.waiting !== null}
         />
       )}
 
@@ -383,10 +385,8 @@ export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Elem
           isComplete={row.isComplete}
           // 시트에는 **기록된 순서**를 넘긴다. 저장 계층이 드롭 표의 차례로 늘어놓은 순서다.
           initialDrops={props.drops}
-          // 시트는 곧바로 닫히므로 실패는 토스트가 알린다. 조용히 삼키면 저장된 줄 안다.
-          onSave={(drops) => {
-            setBossDrops(row, drops).catch(() => useToastStore.getState().showError('드롭 기록을 저장하지 못했습니다'))
-          }}
+          // 시트는 서버가 받은 뒤에 닫힌다. 받지 않으면 알리고 던져서 고른 드롭을 든 채 열어 둔다.
+          onSave={(drops) => failWithToast(() => setBossDrops(row, drops), '드롭 기록을 저장하지 못했습니다')}
           onClose={() => setIsDropSheetOpen(false)}
           // 기록한 자리에서 바로 값을 매긴다. 분배 기본값은 이 행의 파티 인원과 결정석 비율이고,
           // 저장하면 그 값과 독립한다. 나중에 파티 설정을 고쳐도 이미 매긴 금액이 흔들리지 않는다.

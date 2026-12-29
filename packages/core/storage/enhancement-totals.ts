@@ -12,6 +12,7 @@ import { findWorld, findWorldById } from '../lib/world/worlds'
 import type { EnhancementKind } from '../nexon/history/client'
 import type { SqliteDbConnection } from './ports'
 import { notifyAfterBatch } from './record-revision-batch'
+import { inRecordTransaction, type SaveSession } from './save-session'
 import { getBossProfitDb } from './sqlite/db'
 import { inTransaction } from './sqlite/transaction'
 
@@ -268,13 +269,18 @@ export async function loadEnhancementTotals(fromDate: string, toDate: string): P
  * 합계 한 줄의 보정 금액을 적는다. 다시 받기(`replaceEnhancementTotals`)는 이 칸을 건드리지 않아 보정이 남는다.
  *
  * @param correctedCostMeso 0 이상의 정수. `null` 이면 보정을 지워 앱이 매긴 금액으로 되돌린다
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
-export async function saveEnhancementCorrection(id: string, correctedCostMeso: number | null, now: Date): Promise<void> {
+export async function saveEnhancementCorrection(
+  id: string,
+  correctedCostMeso: number | null,
+  now: Date,
+  session?: SaveSession,
+): Promise<void> {
   if (correctedCostMeso !== null && !(Number.isSafeInteger(correctedCostMeso) && correctedCostMeso >= 0)) {
     throw new RangeError(`보정 금액은 0 이상의 정수다: ${correctedCostMeso}`)
   }
-  const db = await getBossProfitDb()
-  await inTransaction(db, () =>
+  await inRecordTransaction(session, (db) =>
     db.run('UPDATE enhancement_totals SET corrected_cost_meso = ?, updated_at = ? WHERE id = ?', [correctedCostMeso, now.toISOString(), id]),
   )
   bumpRevision()

@@ -1,17 +1,17 @@
 // 월드 리프 안내 모달. 갈린 것 셋이고 그 셋이 이 파일의 실질이다.
 //
 // 스토어를 모킹하지 않고 `setState` 로 몬다(이 패키지의 관례). 실물 리듀서를 쓰므로 `notice` 가
-// 실제로 그 값을 가질 수 있는지까지 함께 검사된다. 저장소를 만지는 `confirm` 과 추적 목록
-// 저장 `saveTrackedCharacters` 만 갈아 끼운다.
-import { fireEvent } from '@testing-library/react-native'
+// 실제로 그 값을 가질 수 있는지까지 함께 검사된다. 서버에 저장하는 `confirmWorldLeap` 만 갈아 끼운다.
+// 그 저장이 무엇을 남기는지는 core 의 `schedule-sync/__tests__/save-routes.test.ts` 가 본다.
+import { act, fireEvent } from '@testing-library/react-native'
 
 import { useWorldLeapStore } from '@maple-routine/core/features/character-manage/world-leap-store'
 import type { WorldLeapNotice } from '@maple-routine/core/features/character-manage/world-leap'
 
 import { renderOverlay } from '../../components/__tests__/render-atom'
 
-jest.mock('@maple-routine/core/features/schedule-sync/save-tracked', () => ({ saveTrackedCharacters: jest.fn() }))
-const { saveTrackedCharacters } = jest.requireMock('@maple-routine/core/features/schedule-sync/save-tracked') as { saveTrackedCharacters: jest.Mock }
+jest.mock('@maple-routine/core/features/schedule-sync/save-tracked', () => ({ confirmWorldLeap: jest.fn() }))
+const { confirmWorldLeap } = jest.requireMock('@maple-routine/core/features/schedule-sync/save-tracked') as { confirmWorldLeap: jest.Mock }
 import { WorldLeapNoticeModal } from '../WorldLeapNoticeModal'
 
 const 옛것 = { ocid: 'old', name: '지내우시', world: '챌린저스2', worldKey: 'challengers_2', jobClass: '레테', level: 285 }
@@ -27,16 +27,14 @@ const 모름: WorldLeapNotice = { kind: 'unknown', from: 옛것 }
 /** 옮겨간 캐릭터를 이미 관리 중이다. 목적지는 아는데 바꿀 일이 없다. */
 const 이미관리중: WorldLeapNotice = { ...짚음, kind: 'alreadyTracked' }
 
-let confirm: jest.Mock
 let dismiss: jest.Mock
 let onOpenCharacterManage: jest.Mock
 
 beforeEach(() => {
-  confirm = jest.fn(async () => ['new'])
   dismiss = jest.fn()
-  saveTrackedCharacters.mockReset().mockResolvedValue(undefined)
+  confirmWorldLeap.mockReset().mockResolvedValue(undefined)
   onOpenCharacterManage = jest.fn()
-  useWorldLeapStore.setState({ notice: null, confirm, dismiss })
+  useWorldLeapStore.setState({ notice: null, dismiss })
 })
 
 const 그리기 = () =>
@@ -61,14 +59,30 @@ describe('목적지를 짚었을 때', () => {
     expect(getByText('챌린저스2')).toBeTruthy()
   })
 
-  it('변경을 누르면 갈아끼우고 그 목록을 스케줄러에 흘린다', async () => {
+  it('변경을 누르면 저장한다', async () => {
     const { getByText } = await 그리기()
 
-    fireEvent.press(getByText('변경'))
-    await Promise.resolve()
+    await fireEvent.press(getByText('변경'))
 
-    expect(confirm).toHaveBeenCalled()
-    expect(saveTrackedCharacters).toHaveBeenCalledWith(['new'])
+    expect(confirmWorldLeap).toHaveBeenCalledTimes(1)
+  })
+
+  // 서버가 받기 전에는 바뀐 것이 없다. 그동안 닫히면 사용자는 바뀐 줄 안다.
+  it('서버의 답을 기다리는 동안 변경의 글자 자리에 스피너가 돌고, 다시 누르거나 닫을 수 없다', async () => {
+    let finish!: () => void
+    confirmWorldLeap.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)))
+    const { getByTestId } = await 그리기()
+
+    await fireEvent.press(getByTestId('world-leap-notice-overlay-primary'))
+
+    expect(getByTestId('world-leap-notice-overlay-primary').props.accessibilityState).toMatchObject({ disabled: true, busy: true })
+    await fireEvent.press(getByTestId('world-leap-notice-overlay-close'))
+    expect(dismiss).not.toHaveBeenCalled()
+
+    await act(async () => {
+      finish()
+    })
+    expect(getByTestId('world-leap-notice-overlay-primary').props.accessibilityState).toMatchObject({ disabled: false, busy: false })
   })
 })
 
@@ -87,15 +101,13 @@ describe('옮겨간 캐릭터를 이미 관리 중일 때', () => {
     expect(queryByText('?')).toBeNull()
   })
 
-  it('목록에서 빼기 를 누르면 빼고 그 목록을 스케줄러에 흘린다', async () => {
+  it('목록에서 빼기 를 누르면 저장한다', async () => {
     const { getByText, queryByText } = await 그리기()
 
     expect(queryByText('변경')).toBeNull()
-    fireEvent.press(getByText('목록에서 빼기'))
-    await Promise.resolve()
+    await fireEvent.press(getByText('목록에서 빼기'))
 
-    expect(confirm).toHaveBeenCalled()
-    expect(saveTrackedCharacters).toHaveBeenCalledWith(['new'])
+    expect(confirmWorldLeap).toHaveBeenCalledTimes(1)
     expect(onOpenCharacterManage).not.toHaveBeenCalled()
   })
 })
@@ -123,7 +135,7 @@ describe('목적지를 모를 때', () => {
     fireEvent.press(getByText('캐릭터 관리로 이동'))
 
     expect(onOpenCharacterManage).toHaveBeenCalled()
-    expect(confirm).not.toHaveBeenCalled()
+    expect(confirmWorldLeap).not.toHaveBeenCalled()
   })
 
   // 안 닫으면 방금 보낸 그 화면을 이 모달이 그대로 덮는다. 거절 목록에 넣는 것도 같은 이유다.

@@ -13,8 +13,13 @@ import type { PartyAppointment } from '@maple-routine/core/types/party-appointme
 import { act, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
-const mockSave = jest.fn<Promise<void>, [unknown]>(async () => undefined)
-jest.mock('@maple-routine/core/features/party-appointments/query', () => ({ savePartySchedule: (book: unknown) => mockSave(book) }))
+type Outcome = 'saved' | 'failed' | 'rejected'
+const mockSave = jest.fn<Promise<Outcome>, [unknown]>(async () => 'saved')
+const mockRemove = jest.fn<Promise<Outcome>, [unknown]>(async () => 'saved')
+jest.mock('@maple-routine/core/features/party-appointments/query', () => ({
+  savePartySchedule: (book: unknown) => mockSave(book),
+  removePartySchedule: (book: unknown) => mockRemove(book),
+}))
 
 import { PartyTimeButton } from '../../molecules/PartyTimeButton'
 import { AppointmentModal } from '../AppointmentModal'
@@ -60,6 +65,8 @@ beforeAll(() => {
 })
 beforeEach(() => {
   jest.clearAllMocks()
+  mockSave.mockImplementation(async () => 'saved')
+  mockRemove.mockImplementation(async () => 'saved')
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
@@ -217,7 +224,89 @@ describe('시간 정하기 창', () => {
     await press('삭제')
     expect(text()).toContain('이번 주부터 이 파티의 스케줄이 사라져요. 지난 주 스케줄은 그대로 남아요.')
     await press('이번 주부터 삭제')
-    expect(mockSave).toHaveBeenCalledWith({ parties: [], appointments: [] })
+    expect(mockRemove).toHaveBeenCalledWith({ parties: [], appointments: [] })
+    expect(mockSave).not.toHaveBeenCalled()
+  })
+})
+
+describe('서버 답을 기다리는 저장과 삭제', () => {
+  /** 풀 때까지 답하지 않는 서버 */
+  function hold(mock: typeof mockSave): (outcome: Outcome) => Promise<void> {
+    let release: (outcome: Outcome) => void = () => undefined
+    mock.mockImplementation(() => new Promise((resolve) => (release = resolve)))
+    return (outcome) => act(async () => release(outcome))
+  }
+  const decided = () => modal({ timeTarget: { party: LIMBO, occurrence: OCCURRENCE!, weekStart: NEXT_WEEK } }, [DECIDED])
+
+  // 먼저 닫으면 실패했을 때 고친 값이 사라지고, 실패 문구가 무엇에 대한 것인지 알 수 없다.
+  it('저장은 답이 올 때까지 스피너를 그리고, 서버가 받은 뒤에 창을 닫는다', async () => {
+    const answer = hold(mockSave)
+    decided()
+
+    await press('저장')
+
+    expect(button('저장').getAttribute('aria-busy')).toBe('true')
+    expect(button('파티 수정').disabled).toBe(true)
+    expect(onClose).not.toHaveBeenCalled()
+
+    await answer('saved')
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('서버가 받지 않으면 창을 연 채로 두고, 저장을 다시 누를 수 있다', async () => {
+    const answer = hold(mockSave)
+    decided()
+    await press('저장')
+
+    await answer('failed')
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(button('저장').getAttribute('aria-busy')).toBe('false')
+    expect(button('저장').disabled).toBe(false)
+  })
+
+  // 다시 눌러도 같은 답이다. 열어 두어도 저장할 수 없다.
+  it('다른 기기 때문에 거절되면 창을 닫는다', async () => {
+    mockSave.mockImplementation(async () => 'rejected')
+    decided()
+
+    await press('저장')
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('삭제는 답이 올 때까지 확인 창을 연 채 누른 글자에 스피너를 그리고, 서버가 받은 뒤에 두 창을 닫는다', async () => {
+    const answer = hold(mockRemove)
+    decided()
+    await press('파티 수정')
+    await press('삭제')
+
+    await press('이번 주부터 삭제')
+
+    expect(button('이번 주부터 삭제').getAttribute('aria-busy')).toBe('true')
+    expect(button('취소').disabled).toBe(true)
+    expect(text()).toContain('반복 스케줄을 삭제할까요?')
+    expect(onClose).not.toHaveBeenCalled()
+
+    await answer('saved')
+
+    expect(text()).not.toContain('반복 스케줄을 삭제할까요?')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('삭제를 서버가 받지 않으면 확인 창을 연 채로 둔다', async () => {
+    const answer = hold(mockRemove)
+    decided()
+    await press('파티 수정')
+    await press('삭제')
+    await press('이번 주부터 삭제')
+
+    await answer('failed')
+
+    expect(text()).toContain('반복 스케줄을 삭제할까요?')
+    expect(button('이번 주부터 삭제').disabled).toBe(false)
+    expect(onClose).not.toHaveBeenCalled()
   })
 })
 

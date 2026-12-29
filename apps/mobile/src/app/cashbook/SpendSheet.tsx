@@ -169,6 +169,7 @@ export function SpendSheet(props: SpendSheetProps): React.JSX.Element {
       testId="spend-sheet"
       label="지출 기록"
       onClose={props.onClose}
+      closeDisabled={save.saving}
       resetScrollKey={`${category ?? ''}|${scrollKey}`}
       // 단계가 갈리면 시트 전체가 흐려졌다 돌아온다. 항목을 고르는 것도 단계다.
       stepKey={`${category ?? '분류'}|${scrollKey}`}

@@ -19,6 +19,7 @@ import { Stepper } from '../../components/molecules/Stepper/Stepper'
 import { DifficultyExpander } from '../../components/molecules/DifficultyExpander/DifficultyExpander'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
+import { useSaveWait } from '@maple-routine/core/features/manual-save/use-save-wait'
 import { findPriceEntry } from '@maple-routine/core/lib/boss/boss-crystal-prices'
 import { getPeriodDateKeys } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { activeDifficultiesOf, getMaxPartySize, withOwnDifficulty } from '@maple-routine/core/lib/boss/bosses'
@@ -35,6 +36,7 @@ export interface ManualCompletionSheetProps {
   mode: 'create' | 'edit'
   /** 화면이 한 번만 만든 지금. 기간 판정과 라벨이 같은 시각을 봐야 한다. */
   now: Date
+  /** 던지면 시트를 닫지 않는다. 고른 날과 인원을 잃지 않는다. 실패 문구는 부른 쪽이 띄운다 */
   onSave: (input: { difficulty: BossDifficulty; dateKey: string; partySize: number }) => Promise<void>
   onCancelCompletion?: () => void
   onClose: () => void
@@ -58,7 +60,7 @@ export function ManualCompletionSheet(props: ManualCompletionSheetProps): React.
   // 사용자가 스테퍼를 만졌나. 파티 관리 값은 비동기로 오므로, 그 사이 손댄 값을 덮으면 안 된다.
   const partyTouched = useRef(false)
   const [monthKey, setMonthKey] = useState(monthKeyOf(row.defeatedOn ?? maxDateKey))
-  const [saving, setSaving] = useState(false)
+  const { waiting, run } = useSaveWait(props.onClose)
 
   const {
     ref: dateRef,
@@ -102,22 +104,13 @@ export function ManualCompletionSheet(props: ManualCompletionSheetProps): React.
     if (partySize > nextMax) setPartySize(nextMax)
   }
 
-  async function save(): Promise<void> {
-    setSaving(true)
-    try {
-      await props.onSave({ difficulty, dateKey, partySize })
-      props.onClose()
-    } finally {
-      setSaving(false)
-    }
-  }
-
   return (
     <>
       <BottomSheet
         testId="manual-completion-sheet"
         label={props.mode === 'edit' ? '완료 기록 수정' : '완료 기록'}
         onClose={props.onClose}
+        closeDisabled={waiting !== null}
         header={
           <View className="flex-row items-center justify-between gap-2">
             <Text className="shrink text-base font-bold text-text">
@@ -130,8 +123,10 @@ export function ManualCompletionSheet(props: ManualCompletionSheetProps): React.
           <>
             <SheetActionButton
               label={props.mode === 'edit' ? '수정' : '완료 상태로 변경'}
-              disabled={priceMeso === null || saving}
-              onPress={() => void save()}
+              disabled={priceMeso === null || waiting !== null}
+              busy={waiting !== null}
+              // 시트는 서버가 받은 뒤에 닫는다.
+              onPress={() => void run(() => props.onSave({ difficulty, dateKey, partySize }))}
             />
 
             {/* 취소는 **버튼처럼 안 생겼다.** 되돌릴 수 없는 일이라 두 번 눌러야 닿는다(가계부
@@ -140,6 +135,7 @@ export function ManualCompletionSheet(props: ManualCompletionSheetProps): React.
               <Pressable
                 role="button"
                 aria-label="완료 취소"
+                disabled={waiting !== null}
                 onPress={props.onCancelCompletion}
                 className="items-center py-2"
               >

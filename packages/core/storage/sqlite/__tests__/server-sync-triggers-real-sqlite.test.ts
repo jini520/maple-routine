@@ -7,10 +7,11 @@
  */
 import { __resetStoragePortsForTest, setSqlitePort, type SqliteDbConnection } from '../../ports'
 import { holdRecordsUntil } from '../../record-hold'
-import { withServerSyncPaused } from '../../server-sync-queue'
+import { pausingServerSync, withServerSyncPaused } from '../../server-sync-queue'
 import { closeBossProfitDb, getBossProfitDb, getBossProfitDbUngated } from '../db'
 import { runDeviceConversion } from '../device-conversion'
 import { __setMigrationCeilingForTest, DB_VERSION } from '../migrations'
+import { inTransaction } from '../transaction'
 import { createRealSqlite, type RealSqlite } from './node-sqlite-port'
 
 let real: RealSqlite
@@ -322,6 +323,19 @@ describe('넣지 않는 동안', () => {
     expect(real.inspect((file) => file.prepare('SELECT id FROM boss_profit_entries').all())).toEqual([])
     await insertEntry('entry-2')
     expect(queue()).toEqual([['bossProfitEntries', 'entry-2']])
+  })
+
+  // 손으로 적는 저장은 자기 트랜잭션 안에서 멈춘다. 멈춤 줄이 그 트랜잭션과 함께 확정되면 그 뒤의 기록이 모두 대기 표에 들지 않는다.
+  it('부르는 쪽의 트랜잭션 안에서 멈춘 일이 던지고 부른 쪽이 그 오류를 삼켜도 멈춤 줄은 남지 않는다', async () => {
+    await inTransaction(db, async () => {
+      await pausingServerSync(db, async () => {
+        throw new Error('실패')
+      }).catch(() => undefined)
+    })
+
+    expect(real.inspect((file) => file.prepare('SELECT * FROM server_sync_pause').all())).toEqual([])
+    await insertEntry('entry-1')
+    expect(queue()).toEqual([['bossProfitEntries', 'entry-1']])
   })
 })
 

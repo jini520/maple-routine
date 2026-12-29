@@ -41,7 +41,7 @@ export function dropPriceCardRequest(input: {
   edit: PriceEdit | undefined
   gradeContext: LoadedFeeContext | null
   labels: PriceCardLabels
-  onExclude: () => void
+  onExclude: () => void | Promise<void>
   prev?: InputCardRequest['prev']
   onConfirm: InputCardRequest['onConfirm']
 }): InputCardRequest {

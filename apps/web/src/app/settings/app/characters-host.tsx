@@ -2,8 +2,8 @@
 
 import { useApiKeyNotice } from '@maple-routine/core/features/auth/use-api-key-notice'
 import { useCharacterManage } from '@maple-routine/core/features/character-manage/use-character-manage'
-import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useMvpAskStore } from '@maple-routine/core/features/mvp-grade/flow-store'
 import { saveTrackedCharacters } from '@maple-routine/core/features/schedule-sync/save-tracked'
 import { Users } from 'lucide-react'
@@ -16,8 +16,8 @@ import { TaskProgressWindow } from '../../../components/organisms/TaskWindows'
 /**
  * 캐릭터 관리 창과 저장. 앱의 캐릭터 관리 화면과 같은 core 훅 · 저장 순서다. 창이 열린 동안만 붙어 메이플 ID 목록을 그때 받는다.
  *
- * 저장하는 동안은 창 대신 진행 창이 선다. 새 캐릭터마다 넥슨을 불러 길어지기 때문이다. 대표는 목록을 저장한 뒤에 적는다. 먼저 적으면 목록
- * 저장이 아직 목록에 없는 대표를 지운다. 저장을 마치면 다른 메이플 ID 를 더했는지 재서 MVP 등급을 묻는다.
+ * 저장하는 동안은 창 대신 진행 창이 선다. 새 캐릭터마다 넥슨을 불러 길어지기 때문이다. 목록과 대표는 한 요청으로 저장하고, 서버가 받지
+ * 않으면 고른 것을 둔 채 창으로 돌아온다. 저장을 마치면 다른 메이플 ID 를 더했는지 재서 MVP 등급을 묻는다.
  *
  * 이번 저장으로 비활성화되는 메이플 ID 가 있으면 저장하기 전에 묻는다.
  *
@@ -46,16 +46,17 @@ export function CharactersHost({
     const representative = manage.representativeOcid
     setProgress({ done: 0, total: ocids.length })
     try {
-      await saveTrackedCharacters(ocids, (done, total) => setProgress({ done, total }))
-      // 대표는 표식뿐이라 적지 못해도 저장을 실패로 두지 않는다.
-      await useCharacterSelectionStore
-        .getState()
-        .setRepresentative(representative)
-        .catch(() => {})
-    } finally {
+      // 목록과 대표는 한 요청으로 저장된다.
+      await saveTrackedCharacters(ocids, { representative, onProgress: (done, total) => setProgress({ done, total }) })
+    } catch (error) {
+      // 서버가 받지 않았다. 문구는 저장 쪽이 띄웠고, 고른 것을 둔 채 창에 남는다. 다른 기기 때문에 거절된 저장은 다시 눌러도 같은
+      // 답이라 닫는다.
       setProgress(null)
-      onClose()
+      if (isSaveRejected(error)) onClose()
+      return
     }
+    setProgress(null)
+    onClose()
     void useMvpAskStore.getState().evaluate(new Date())
   }
 

@@ -32,12 +32,13 @@ export function EtcForm(
   const editing = props.editing !== undefined
   const form = useEtcIncomeForm(props.editing, { lastPointRate: props.lastPointRate, dateKey: props.dateKey })
   const { name, currency, typedText, rateText, rate, usesPoint } = form
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
 
   useSaveSlot(props.setSave, {
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => void submit(form.draft),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })

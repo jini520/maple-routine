@@ -6,6 +6,7 @@
  *
  * @see docs/persistence/sqlite.md `character_world_leaps`
  */
+import { inRecordTransaction, type SaveSession } from './save-session'
 import { getBossProfitDb } from './sqlite/db'
 import { inTransaction } from './sqlite/transaction'
 import { noteRecordsWritten } from './server-sync-queue'
@@ -21,10 +22,11 @@ export interface CharacterWorldLeap {
  * 옛 ocid 를 새 ocid 에 잇는다. **처음 이을 때만 참**이다.
  *
  * 이미 이어진 옛 ocid 는 행을 안 바꾼다. 부르는 쪽이 이 참을 보고 설정 복사를 한 번만 한다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
-export async function linkCharacterWorldLeap(fromOcid: string, toOcid: string): Promise<boolean> {
-  const db = await getBossProfitDb()
-  const linked = await inTransaction(db, async () => {
+export async function linkCharacterWorldLeap(fromOcid: string, toOcid: string, session?: SaveSession): Promise<boolean> {
+  const linked = await inRecordTransaction(session, async (db) => {
     const { values } = await db.query(`SELECT previous_ocid FROM character_world_leaps WHERE previous_ocid = ?`, [fromOcid])
     if ((values ?? []).length > 0) {
       return false

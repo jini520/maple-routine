@@ -10,7 +10,7 @@
 import { ENTRY_KEY_WHERE, SPLIT_COLUMN_NAMES, entryKeyOf, entryKeyValues, periodCodesOf, shareOf, splitValues } from './boss-periods'
 import type { BossPartyShareColumns } from './boss-party-settings'
 import { getBossProfitDb } from './sqlite/db'
-import { inTransaction } from './sqlite/transaction'
+import { inRecordTransaction, type SaveSession } from './save-session'
 import { noteRecordsWritten } from './server-sync-queue'
 import { NEW_UUID_SQL } from './sqlite/uuid'
 
@@ -44,10 +44,11 @@ const HAS_OVERRIDE = 'clear_recorded_by IS NULL AND split_type IS NOT NULL'
  *
  * 비율 칸을 안 넘기고 인원만 고치는 길을 두지 않는 것은 `setBossPartySetting` 과 같다. 둘이 따로
  * 가면 화면이 보고 있는 약속과 저장된 약속이 갈린다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
-export async function setBossPartyPeriodOverride(override: BossPartyPeriodOverride): Promise<void> {
-  const db = await getBossProfitDb()
-  await inTransaction(db, () =>
+export async function setBossPartyPeriodOverride(override: BossPartyPeriodOverride, session?: SaveSession): Promise<void> {
+  await inRecordTransaction(session, (db) =>
     db.run(UPSERT_SQL, [...entryKeyValues(override), ...splitValues(override, false), override.updatedAt, override.updatedAt]),
   )
   noteRecordsWritten()

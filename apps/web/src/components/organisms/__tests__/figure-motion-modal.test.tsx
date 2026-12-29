@@ -6,6 +6,7 @@
  * 닫기)을 웹 창에서 본다. 후보와 이름은 core `config.test` 가 본다.
  */
 import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motion/config'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import type { RepresentativeView } from '@maple-routine/core/features/today/view-model'
 import type { FigureMotion } from '@maple-routine/core/types/figure-motion'
 import { act, createElement } from 'react'
@@ -47,6 +48,8 @@ describe('대표 캐릭터 동작', () => {
     return found
   }
   const click = (label: string) => act(() => button(label).click())
+  /** 저장의 답은 누른 뒤에 온다. 그 뒤의 갱신까지 `act` 안에서 끝낸다 */
+  const clickAndSettle = (label: string) => act(async () => button(label).click())
   const radios = () => [...document.querySelectorAll('[role="radio"]')].map((each) => each.textContent)
 
   beforeAll(() => {
@@ -87,7 +90,7 @@ describe('대표 캐릭터 동작', () => {
 
   describe('창', () => {
     const open = (motion: FigureMotion = DEFAULT_FIGURE_MOTION) => {
-      const onApply = jest.fn<void, [FigureMotion]>()
+      const onApply = jest.fn<void | Promise<void>, [FigureMotion]>()
       const onClose = jest.fn()
       return {
         onApply,
@@ -153,6 +156,62 @@ describe('대표 캐릭터 동작', () => {
       await click('서기 1')
 
       expect(button('적용').disabled).toBe(true)
+    })
+
+    it('서버 답을 기다리는 동안 `적용` 은 스피너를 그리고 눌리지 않으며, 받은 뒤에 닫는다', async () => {
+      const modal = open()
+      let received: () => void = () => undefined
+      modal.onApply.mockImplementationOnce(() => new Promise<void>((resolve) => (received = resolve)))
+      await modal.render()
+
+      await clickAndSettle('적용')
+
+      expect(button('적용').getAttribute('aria-busy')).toBe('true')
+      expect(button('적용').disabled).toBe(true)
+      expect(modal.onClose).not.toHaveBeenCalled()
+
+      await act(async () => received())
+
+      expect(modal.onClose).toHaveBeenCalledTimes(1)
+    })
+
+    // 닫으면 실패했을 때 고른 것이 사라진다.
+    it('서버 답을 기다리는 동안에는 X 와 Esc 로 닫히지 않는다', async () => {
+      const modal = open()
+      modal.onApply.mockImplementationOnce(() => new Promise<void>(() => undefined))
+      await modal.render()
+      await clickAndSettle('적용')
+
+      await click('닫기')
+      await act(async () => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      })
+
+      expect(modal.onClose).not.toHaveBeenCalled()
+    })
+
+    // 닫으면 고른 것이 사라지고, 실패 문구가 무엇에 대한 것인지 알 수 없다.
+    it('서버가 받지 않으면 창을 연 채로 두고 다시 누를 수 있다', async () => {
+      const modal = open()
+      modal.onApply.mockRejectedValueOnce(new ManualSaveError('failed'))
+      await modal.render()
+
+      await clickAndSettle('적용')
+
+      expect(modal.onClose).not.toHaveBeenCalled()
+      expect(button('적용').disabled).toBe(false)
+      expect(button('적용').getAttribute('aria-busy')).toBe('false')
+    })
+
+    // 다시 눌러도 같은 답이다.
+    it('다른 기기 때문에 거절되면 창을 닫는다', async () => {
+      const modal = open()
+      modal.onApply.mockRejectedValueOnce(new ManualSaveError('rejected', 'duplicate_record'))
+      await modal.render()
+
+      await clickAndSettle('적용')
+
+      expect(modal.onClose).toHaveBeenCalledTimes(1)
     })
 
     // 넥슨은 프레임을 주지 못하면 회색 그림 표시가 든 빈 그림으로 넘긴다. 칸이 그 차례에 빈 그림을 그리면 안 된다.

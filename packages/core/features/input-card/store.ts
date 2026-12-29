@@ -21,15 +21,18 @@ import { create } from 'zustand'
  * 취소는 안 받는다. **확인을 안 누르고 닫으면 버리는 것**이 카드의 규칙이라 부르는 쪽이 따로
  * 할 일이 없다. 자리(`panelStyle`)는 카드를 세우는 껍데기가 준다.
  */
-export type InputCardRequest = Omit<InputCardFields, 'onConfirm' | 'onCancel'> & {
+export type InputCardRequest = Omit<InputCardFields, 'onConfirm' | 'onCancel' | 'waiting'> & {
   /**
-   * 확인을 누른 값. 카드는 이 **앞에** 닫힌다. 정리(앞자리 0 걷기 등)는 받는 쪽이 한다.
+   * 확인을 누른 값. 정리(앞자리 0 걷기 등)는 받는 쪽이 한다. 카드는 이것이 끝난 뒤에 닫힌다. 다만 이 안에서 **다음 카드를 열었으면**
+   * 닫지 않는다. 드롭 판매가가 그렇게 잇는다.
    *
-   * 먼저 닫는 것은 여기서 **다음 카드를 열 수 있게** 하기 위해서다. 드롭 판매가가 그렇게 잇는다.
+   * 서버 답을 기다리는 저장이면 약속을 돌려준다. 카드는 그동안 열려 있고 확인이 스피너를 그린다. 약속이 던지면 카드가 친 값을 든 채
+   * 남는다. 실패 문구는 받는 쪽이 띄운다. 다른 기기 때문에 거절된 저장(`isSaveRejected`)이면 닫는다. `prev` 와 `exclude` 의
+   * 약속도 같이 기다리지만, 그 둘은 끝나도 카드를 닫지 않는다.
    *
    * 둘째 인자는 비율 고르개를, 셋째 인자는 수수료 줄을 넘긴 부탁에만 온다.
    */
-  onConfirm: (next: string, share?: ShareValue, fees?: FeesValue) => void
+  onConfirm: (next: string, share?: ShareValue, fees?: FeesValue) => void | Promise<void>
 }
 
 interface InputCardStore {

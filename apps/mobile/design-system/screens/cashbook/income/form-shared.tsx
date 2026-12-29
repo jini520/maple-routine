@@ -12,7 +12,8 @@ import { auctionFeePercentOf, type MvpGradeKey } from '@maple-routine/core/lib/m
 import type { IncomeRecord } from '@maple-routine/core/storage/income'
 
 import type { SaveRow as AppSaveRow, SheetCharacter } from '../../../../src/app/cashbook/income/form-shared'
-import { Pressable } from '../../../native'
+import { Pressable, View } from '../../../native'
+import { Spinner } from '../../../parts/atoms/Spinner'
 import { Text } from '../../../parts/atoms/Text'
 import { SheetActionButton } from '../../../parts/organisms/BottomSheet'
 
@@ -68,24 +69,37 @@ export function useSaleFee(record: Pick<IncomeRecord, 'saleFeeAuto' | 'saleFeePe
 }
 
 /**
- * 저장 · 삭제 줄. 고치는 기록이면 주 버튼이 `수정` 이고 그 아래 버튼처럼 안 생긴 `삭제` 가 선다
+ * 저장 · 삭제 줄. 고치는 기록이면 주 버튼이 `수정` 이고 그 아래 버튼처럼 안 생긴 `삭제` 가 선다. 서버 답을 기다리는 동안 스피너는 누른
+ * 것에 선다. 저장이면 주 버튼, 삭제면 `삭제` 글자 자리다
  * @example <SaveRow editing canSave saving={false} onSave={save} onDelete={remove} />
  */
 export function SaveRow(props: Parameters<typeof AppSaveRow>[0]): React.JSX.Element {
+  const removing = props.removing === true
   return (
     <>
-      <SheetActionButton label={props.editing ? '수정' : '저장'} disabled={!props.canSave || props.saving} onPress={props.onSave} />
+      <SheetActionButton
+        label={props.editing ? '수정' : '저장'}
+        disabled={!props.canSave || props.saving}
+        busy={props.saving && !removing}
+        onPress={props.onSave}
+      />
 
       {props.editing && props.onDelete !== undefined && (
         <Pressable
           role="button"
           aria-label="삭제"
           testID="income-sheet-delete"
+          aria-busy={removing}
           disabled={props.saving}
           onPress={props.onDelete}
           className="items-center py-2"
         >
-          <Text className="text-xs font-semibold text-error-ink">삭제</Text>
+          <Text className={`text-xs font-semibold text-error-ink ${removing ? 'opacity-0' : ''}`}>삭제</Text>
+          {removing && (
+            <View testID="income-sheet-delete-busy" className="absolute inset-0 items-center justify-center">
+              <Spinner size={16} className="text-error-ink" inButton />
+            </View>
+          )}
         </Pressable>
       )}
     </>

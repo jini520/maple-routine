@@ -45,7 +45,7 @@ const CYCLE = bossCycleOf(BOSS_KEY)
 const CRYSTAL_PRICE = CYCLE === null ? null : currentCrystalPriceMeso(BOSS_KEY, DIFFICULTY, CYCLE, NOW)
 
 /** 검은 마법사 하드의 모달. 장면마다 분배 방식과 인원만 다르다 */
-function BlackMageModal(props: { shares: PartyModalShares; partySize: number }): React.JSX.Element {
+function BlackMageModal(props: { shares: PartyModalShares; partySize: number; applying?: boolean }): React.JSX.Element {
   return (
     <PartySizeModal
       bossName={bossNameOf(BOSS_KEY, BOSS_KEY)}
@@ -60,6 +60,7 @@ function BlackMageModal(props: { shares: PartyModalShares; partySize: number }):
       onSelectDifficulty={noop}
       onApply={noop}
       onClose={noop}
+      initialApplying={props.applying}
     />
   )
 }
@@ -67,7 +68,7 @@ function BlackMageModal(props: { shares: PartyModalShares; partySize: number }):
 /** 분배 방식 세 조각의 장면 */
 export const cards: Cards = {
   PartySizeModal: {
-    height: 700,
+    height: 760,
     width: 776,
     render: () => (
       <div className="grid grid-cols-2 items-start gap-6">
@@ -79,6 +80,9 @@ export const cards: Cards = {
         </Scene>
         <Scene label="제외" height={260}>
           <BlackMageModal shares={EXCLUDED} partySize={1} />
+        </Scene>
+        <Scene label="적용의 저장을 기다림" height={320}>
+          <BlackMageModal shares={EVEN} partySize={PARTY_SIZE} applying />
         </Scene>
       </div>
     ),

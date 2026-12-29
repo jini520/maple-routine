@@ -38,6 +38,8 @@ import { BoostToggle, GroundOption, GroundSummary, HuntLootCells, HuntMesoLine }
 
 /** 사냥 폼 셋이 받는 것. 앱 시트의 `IncomeSheet` 가 사냥 폼에 넘기는 값이다 */
 export interface HuntFormProps extends HuntFloorLoaders {
+  /** 저장을 기다리는 동안. `입력 방식` 을 막는다. 바꾸면 폼이 새로 서서 실패했을 때 친 값이 사라진다 */
+  readonly locked?: boolean
   readonly editing?: IncomeRecord
   readonly dateKey: string
   readonly characters: readonly CashbookCharacter[]
@@ -96,7 +98,16 @@ export function HuntIncomeForm(props: HuntFormProps) {
   const toggle =
     props.editing === undefined ? (
       <FieldRow label="입력 방식">
-        <Segment label="입력 방식" size="xs" options={HUNT_INPUT_MODES} selected={mode} labelOf={(each) => HUNT_INPUT_MODE_LABELS[each]} onSelect={setMode} />
+        <Segment
+          label="입력 방식"
+          size="xs"
+          options={HUNT_INPUT_MODES}
+          selected={mode}
+          labelOf={(each) => HUNT_INPUT_MODE_LABELS[each]}
+          onSelect={(next) => {
+            if (props.locked !== true) setMode(next)
+          }}
+        />
       </FieldRow>
     ) : null
   if (mode === 'manual') return <HuntManualForm key={mode} {...props} toggle={toggle} />
@@ -119,7 +130,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
     loadHuntCoreFloors: props.loadHuntCoreFloors,
   })
   const { ocid, region, ground, efficiencyMobs, missedMobs, mesoRate, fragment } = form
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
   const mesoLine = useRef<HTMLDivElement>(null)
 
   return (
@@ -250,6 +261,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => void submit(form.draft, form.sheet)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >
@@ -271,7 +283,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
 function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
   const form = useHuntHandsForm(props.editing, props)
   const { ocid, mesoRate, fragment } = form
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
   const mesoLine = useRef<HTMLDivElement>(null)
 
   return (
@@ -322,6 +334,7 @@ function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => void submit(form.draft, form.sheet)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >
@@ -340,7 +353,7 @@ function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
  */
 function HuntManualForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
   const form = useHuntManualForm(props.editing, props)
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
   const sojaeLine = useRef<HTMLDivElement>(null)
   const potion = mesoBoostIconOf('potion')
 
@@ -370,6 +383,7 @@ function HuntManualForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => void submit(form.draft)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >

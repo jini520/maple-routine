@@ -6,8 +6,8 @@
  * 표에 넣기를 꺼 두어서, 그 안에 끼어든 저장은 서버에 올라가지 않고 그 트랜잭션이 되돌려지면 함께 사라진다. 저장 함수마다 지켜야
  * 하는 규칙이라, 새 저장 함수가 빠뜨리면 여기서 걸리게 한다.
  *
- * 보는 것은 둘이다. 대기 표의 트리거가 걸린 표에 쓰는 문장(`run` · `execute`)이 `inTransaction` · `withServerSyncPaused` 의 일
- * 안에 있는가. 그 밖에서 연 연결을, 받은 연결로 기록 표에 쓰는 함수에 넘기지 않는가.
+ * 보는 것은 둘이다. 대기 표의 트리거가 걸린 표에 쓰는 문장(`run` · `execute`)이 `inTransaction` · `withServerSyncPaused` ·
+ * `inRecordTransaction` 의 일 안에 있는가. 그 밖에서 연 연결을, 받은 연결로 기록 표에 쓰는 함수에 넘기지 않는가.
  *
  * `storage/sqlite/` 는 보지 않는다. 연결을 열 때 도는 스키마 · 마이그레이션과 기기 변환이고, 그동안은 기록 저장소가 연결을 받지
  * 못한다(`storage/record-hold.ts`).
@@ -24,8 +24,11 @@ import { createRealSqlite } from '../storage/sqlite/__tests__/node-sqlite-port'
 const CORE = path.resolve(__dirname, '..')
 const SKIPPED_DIRS = new Set(['__tests__', '__fixtures__', '__mocks__', 'node_modules'])
 const SCHEMA_DIR = path.join(CORE, 'storage', 'sqlite')
-/** 이 함수에 넘긴 일은 같은 연결의 앞 트랜잭션이 끝난 뒤에 트랜잭션 하나로 돈다 */
-const ORDERED_CALLS = new Set(['inTransaction', 'withServerSyncPaused'])
+/**
+ * 이 함수에 넘긴 일은 같은 연결의 앞 트랜잭션이 끝난 뒤에 트랜잭션 하나로 돈다. `inRecordTransaction` 은 손으로 적는 저장이 연
+ * 트랜잭션 안에서 돌거나 스스로 하나를 연다
+ */
+const ORDERED_CALLS = new Set(['inTransaction', 'withServerSyncPaused', 'inRecordTransaction'])
 /** 연결을 여는 함수. 이 함수로 받은 연결은 차례를 세우지 않는다 */
 const CONNECTION_OPENERS = new Set(['getBossProfitDb', 'getBossProfitDbUngated'])
 

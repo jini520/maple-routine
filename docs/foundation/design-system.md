@@ -202,18 +202,18 @@
 
 | 부품 | 하는 일 |
 |---|---|
-| `BottomSheet` · `SheetActionButton` | 바텀시트 껍데기. 상단 시트를 뒤집은 떠 있는 모양이고, 다크에서 안쪽 표면을 한 칸 올린다. `SheetActionButton` 은 바닥 줄의 주 버튼이고, 시트 아래 곡률에 맞춘 알약이다 |
+| `BottomSheet` · `SheetActionButton` | 바텀시트 껍데기. 상단 시트를 뒤집은 떠 있는 모양이고, 다크에서 안쪽 표면을 한 칸 올린다. `SheetActionButton` 은 바닥 줄의 주 버튼이고, 시트 아래 곡률에 맞춘 알약이다. `busy` 면 글자를 가리고 스피너를 겹친다 |
 | `TopSheet` | 위에서 내려오는 떠 있는 시트. 끌면 늘어났다 돌아오고, 치는 칸을 직접 품는다([[ADR-062]] 결정 15) |
 | `InputCard` | 키보드 위에 뜨는 입력 카드. `InputCardHost` 는 앱 셸에 한 번만 둔다. 패널은 `ModalSurface` 이고, 값 칸은 `card-inset` 바탕에 커서가 보일 때만 테마색 그림자가 번진다([[ADR-062]] 결정 17). `unitKey` 를 넘기면 금액 단위 세그먼트(`기본` · `만` · `억`)가 선다([[ADR-082]] 결정 13). `multiline` 이면 세 줄로 열려 네 줄까지 자라는 글자 칸이다([[ADR-091]] 결정 14). `suggestions` 를 넘기면 값 칸과 버튼 줄 사이에 높이가 정해진 아이템 목록(세 줄 반)이 서고, `pickOnly` 면 목록의 이름만 받는다([[ADR-209]] 결정 9). `pickOnly` 가 아니고 맞는 아이템이 없으면 `‘친 글자’ 직접 입력` 한 줄이 서고 누르면 `입력` 과 같다([[ADR-048]] 결정 18). 숫자 칸에 `min` 을 넘기면 그보다 적은 값에서 `입력` 이 안 눌린다([[ADR-049]] 결정 17) |
 | `BossPicker` | 보스 고르기의 본문 · 선택 줄 · 난이도 팝오버. 파티 스케줄과 주간 보스 수입 계산기가 쓴다([[ADR-051]] 결정 13) |
 | `Modal` · `NoticeModal` | 가운데 모달(테두리 없는 패널 `Modal.Card` · 껍데기 `ModalSurface`) · 알림 모달 틀([[ADR-062]] 결정 8). `NoticeModal` 은 `icon` 을 비우면 배지 없이 제목만 선다. 아래 칸이 무엇을 다루는지 보여 주는 확인(인벤토리 삭제)이 쓴다([[ADR-209]] 결정 11). 닫을 수 있는 모달은 모두 오른쪽 위 닫기 X 를 둔다. `NoticeModal` 은 `onClose` 를 받으면 X 를 세우고, 잠금은 `onClose` 를 넘기지 않는다. 물러나기만 하는 길(`나중에` · `취소`)은 글자 버튼이 아니라 이 X 다 |
 | `LoadingModal` · `TaskProgressModal` · `TaskResumeModal` | 불러오는 중 모달 · 오래 걸리는 작업 진행률 · 이어서 하기([[ADR-023]]) |
-| `CalendarPopover` · `TimePopover` | 날짜 · 시각 팝오버 |
+| `CalendarPopover` · `TimePopover` | 날짜 · 시각 팝오버. 달력의 `확인` 이 저장이면 `busy` 로 스피너를 그리고 받은 뒤에 닫는다 |
 | `SelectField` · `AccountSelect` · `WidgetSelect` | 드롭다운 · 메이플 ID 드롭다운 · 위젯 제목 줄 드롭다운. 자리 재기와 목록 오버레이는 `SelectField` 하나가 쥐고, 나머지 둘은 그 위에 칸과 줄 모양만 얹는다([[ADR-062]] 결정 19). 보기가 많으면 `SelectField` 의 `listMaxHeight` 로 목록 높이에 상한을 두고 나머지는 스크롤시킨다(가계부 HEXA 지출의 코어 목록). 드롭다운은 위로 열리면 펼치는 움직임과 그림자도 뒤집어, 칸에 닿는 쪽에서부터 펼쳐지고 그림자는 칸에서 먼 쪽으로 진다([[ADR-062]] 결정 9) |
 | `SelectChevron` | 드롭다운 칸 끝의 화살표. 열리면 뒤집힌다. 칸 내용을 직접 그리는 드롭다운도 끝에 이것을 둔다 |
 | `FaqSheet` · `FaqButton` | 설명용 바텀시트 · 화면 머리 제목 옆에서 그 화면의 FAQ 시트를 여는 물음표. 진입 전 화면(로그인 · 캐릭터 설정 · MVP 등급 둘)은 같은 부품의 글자 모양 `자주 묻는 질문` 을 쓴다. 글자 모양은 진입 전 화면에서만 쓴다. 묶음에 문항이 없으면 아무것도 그리지 않는다([[ADR-150]]) |
 | `SpeedDial` | 펼치는 ＋. ＋ 는 `Fab` 이다. `beneath` 로 준 원은 펼친 메뉴의 스크림 아래에 깔린다 |
-| `Toast` | 토스트와 쌓기(`ToastStack`). 테두리 없이 그림자로 뜨고, 남은 시간은 닫기 버튼 둘레의 `TimerRing` 이 보인다. 같은 토스트는 한 장만 뜬다([[ADR-061]] 결정 11 · 12) |
+| `Toast` | 토스트와 쌓기(`ToastStack`). 테두리 없이 그림자로 뜨고, 남은 시간은 닫기 버튼 둘레의 `TimerRing` 이 보인다. 같은 토스트는 한 장만 뜬다([[ADR-061]] 결정 11 · 12). 하단 바 위에 쌓이고, 시트 · 가운데 창 · 입력 카드가 열려 있는 동안은 위 안전영역 아래 8 에 쌓인다(`place` · `modal`, [[ADR-579]] 결정 9) |
 | `ErrorBoundary` | 렌더 예외 폴백([[ADR-022]]) |
 | `BottomBar` | 하단바와 바 위 슬롯(`BottomBarOverlay`)([[ADR-059]]) |
 | `CharacterPortrait` · `CharacterRail` · `CharacterRow` · `CharacterManage` · `CharacterUnavailableNotice` | 캐릭터 초상화 · 레일 · 행 · 관리 격자 · 조회 불가 안내([[ADR-029]] · [[ADR-031]]) |
@@ -249,6 +249,9 @@
 | `features/refresh/freshness.ts` | 갱신 시각(`useRealtimeFetchedAt`). 스케줄 회차 쿼리의 `dataUpdatedAt` 과 오늘 강화 쿼리의 시각 중 늦은 쪽 |
 | `features/refresh/progress.ts` | 갱신 진행률(`useRefreshProgress`) |
 | `features/input-card/store.ts` · `keyboard-height.ts` · `storage/keyboard-height.ts` | 입력 카드 열기 · 기기 키보드 높이 저장 |
+| `features/input-card/use-card-press.ts` | 입력 카드의 버튼이 저장의 서버 답을 기다리는 동안 누른 버튼과 결과(`done` · `rejected` · `failed`)를 드는 훅. 앱 카드와 웹 가격 단계가 같이 쓴다 |
+| `lib/open-overlays.ts` | 열려 있는 시트 · 가운데 창의 장부(`useOpenOverlay` · `useOpenOverlays`). 토스트가 설 자리를 고르는 데 쓴다 |
+| `features/manual-save/use-save-wait.ts` · `copy.ts` | 저장을 기다리는 조작이 쓰는 훅(`useSaveWait`)과 실패하면 알리는 함수(`saveSettled` · `failWithToast`), 문구가 따로 없는 저장의 실패 문구 `저장하지 못했습니다` |
 | `features/input-card/meso-unit.ts` · `storage/meso-unit.ts` | 금액 칸마다 고른 단위 기억 |
 | `theme/ThemeProvider.tsx` | 앱 루트 바탕색 |
 | `apps/mobile/android/.../AppFeatureFlags.kt` | 안드로이드 RN 플래그(`enablePreparedTextLayout` 켜기 · `enableFontScaleChangesUpdatingLayout` 끄기) |
@@ -298,6 +301,9 @@
 | 목록이 비었다 | `EmptyState` `inline` | 카드 안 48px 배지에 내용 아이콘. 갈 곳이 앱 안에 있을 때만 CTA |
 | 목록 · 카드를 기다린다 | `LoadingState` | 결과와 같은 카드 안에 스피너와 `~하고 있어요` |
 | 버튼 동작을 기다린다 | `Button` `busy` | 라벨을 가리고 16px 스피너를 겹친다 |
+| 저장의 서버 답을 기다린다 | 누른 조작의 `busy` | 버튼이 아닌 조작(시트 아래 버튼 · `삭제` 같은 글자 줄 · 메뉴 줄 · 아이콘 버튼 · 달력의 `확인` · 입력 카드의 버튼)도 글자나 아이콘을 가리고 그 자리에 16px 스피너를 둔다. 같은 시트 · 창의 다른 저장 조작은 잠그고, 시트 · 창은 서버가 받은 뒤에 닫는다([[ADR-579]] 결정 6) |
+| 스위치로 하는 저장 | `Switch` | 스피너 없이 바로 넘어가고, 서버가 받지 못하면 되돌아가며 토스트가 뜬다([[ADR-579]] 결정 7) |
+| 저장하지 못했다 | 토스트 | 그 조작의 실패 문구 한 줄. 시트 · 창은 친 값을 든 채 남는다([[ADR-579]] 결정 8) |
 | 몇 개 중 몇 개를 끝냈다 | `ProgressBar` | 얇은 바 하나 |
 | 받아 오지 못했다(대신 보여 줄 내용 없음) | `ErrorState` | 경고 아이콘 · 제목 · 설명 · 원인을 푸는 버튼 |
 | 받아 오지 못했다(낡은 목록 있음) | `StaleBanner` | 목록 위 한 줄 |
@@ -323,15 +329,18 @@
 
 | 부품 | 열기 | 닫기 | 높이 |
 |---|---|---|---|
-| `BottomSheet` | 부모가 마운트 | 스크림 탭 · 끌어 내리기 · 뒤로가기 | 내용, 상한은 상단 안전영역 아래 |
+| `BottomSheet` | 부모가 마운트 | 스크림 탭 · 끌어 내리기 · 뒤로가기. `closeDisabled` 를 주면 셋 다 받지 않는다. 저장 시트가 서버 답을 기다리는 동안 준다 | 내용, 상한은 상단 안전영역 아래 |
 | `TopSheet` | 부모가 마운트 | 스크림 탭 · 위로 밀기 · 뒤로가기 | 내용, 상한은 키보드 위에 남은 높이 |
-| `InputCard` | 시트 칸을 누르면 `openInputCard` | `✕` · 뒤로 가기(값 버림), 확인(값 넘김). 스크림 탭은 키보드만 내림 | 키보드 위 |
+| `InputCard` | 시트 칸을 누르면 `openInputCard` | `✕` · 뒤로 가기(값 버림), 확인(값 넘김). 스크림 탭은 키보드만 내림. 확인이 서버 답을 기다리는 저장이면 누른 버튼이 스피너를 그리고 받은 뒤에 닫는다. 그동안은 버튼 · `✕` · 뒤로 가기를 받지 않고, 받지 못하면 친 값을 든 채 남는다 | 키보드 위 |
 | `NumberPad` | 판 경로에서 값 칸을 누름 | 판 `확인` · 판 바깥 탭(판만 내림) | 104 |
 | `Modal` · `NoticeModal` | 부모가 `visible` | `onClose` 가 정한다. `onClose` 가 있으면 오른쪽 위 닫기 X 가 서고 X 도 `onClose` 다 | 안전영역 안 상한, 버튼 줄 고정 |
 | `Popover` | 앵커를 누름 | 화면 어디든 탭 | 앵커 위아래 중 넓은 쪽, 안 되면 가운데 |
 | `SpeedDial` | ＋ | 스크림 탭 · `×` · 항목 고르기 | ＋ 위로 항목 수만큼 알약 |
 
-그리는 순서는 아래에서 위로 `화면 < 하단바 < 바 위 슬롯 < 안내 · 토스트 < 시트 < 입력 카드` 다.
+그리는 순서는 아래에서 위로 `화면 < 하단바 < 바 위 슬롯 < 안내 · 토스트 < 시트 < 입력 카드 < 시트 · 입력 카드 · 가운데 창이 열려 있을 때의 토스트` 다.
+하단 바 위의 토스트는 시트와 키보드에 가려지고 가운데 창(RN 의 `Modal`)을 덮지 못한다. 그래서 그것들이 열려 있는 동안의 토스트는
+화면 위쪽(위 안전영역 아래 8)에 그리고, 가운데 창이 열려 있으면 가장 나중에 연 창 안에 그린다. 무엇이 열려 있는지는 `BottomSheet` 와
+`Modal` 이 `lib/open-overlays.ts` 의 장부에 올려 알린다([[ADR-579]] 결정 9).
 
 ### 누름 표시
 
@@ -388,7 +397,7 @@
 | `apps/web/src/components/organisms/WebNoticeBar.tsx` | 상단 바 아래의 공지 줄(MASPI 칩 · 최근 앱 공지). 동작은 [공지](../features/notice.md) 의 `## 웹` 에 있다 |
 | `apps/web/src/components/organisms/ModalFrame.tsx` | 가운데 창의 바탕. 어두운 막 · 폭 · 둥근 판과 창 밖 누르기 · Esc 닫기다. `phonePage` 를 주면 좁은 폭에서 화면 전체를 덮는 페이지로 선다([[ADR-427]] 결정 2). 열려 있는 동안 `<html data-modal-open>` 을 걸어 뒤 페이지의 스크롤을 잠그고, 사라질 스크롤 막대의 폭을 `--scrollbar-gap` 에 넣는다. `WebModal` · 알림 창 · 진입 창 · 잠금 창이 이 위에 선다 |
 | `apps/web/src/components/organisms/WebModal.tsx` | 가운데 모달의 틀. 폭 400 · 480 · 720, 오른쪽 위 X · 창 밖 누르기 · Esc 로 닫는다([[ADR-335]] 결정 4). 버튼 줄(`footer`)은 스크롤 밖 맨 아래에 남는다. `onOpenFaq` 를 주면 제목 옆에 그 자리의 FAQ 를 여는 물음표가 선다 |
-| `apps/web/src/components/molecules/ModalActions.tsx` | 창 아래 버튼 줄. 창 폭의 주 버튼과 그 아래 글자 한 줄(빨간 `danger` · 흐린 글자 · 바깥 링크)이다. 알림 창도 같은 글자 줄을 쓴다 |
+| `apps/web/src/components/molecules/ModalActions.tsx` | 창 아래 버튼 줄. 창 폭의 주 버튼과 그 아래 글자 한 줄(빨간 `danger` · 흐린 글자 · 바깥 링크)이다. 알림 창도 같은 글자 줄을 쓴다. 저장을 기다리는 동안 누른 쪽(주 버튼이나 글자 줄)이 `busy` 로 글자를 가리고 스피너를 그리며, 다른 쪽은 `disabled` 로 잠긴다 |
 | `apps/web/src/components/molecules/WidgetPanel.tsx` | 위젯 판. `panel` 색 · 모서리 24 에 왼쪽 위 제목(굵은 12, `text-muted`)과 오른쪽 끝 자리를 둔다([[ADR-335]] 결정 26) |
 | `apps/web/src/components/molecules/Segment.tsx` · `PageDots.tsx` | 앱 세그먼트와 같은 모양의 고르개(글자 11 의 `xs` · 글자 12 의 `sm` · 글자 12 에 큰 칸인 `md` · `lg` · 앱 `md` 와 같은 칸에 글자 12 인 `card`. `xs` 는 가계부 금액 팝오버의 단위와 통계 카드 제목 줄, `card` 는 판매 분배금 계산기 카드 안의 줄과 MASPI 의 장비 · 소비 · 기간이다. `fill` 이면 칸이 판 폭을 똑같이 나눈다) · 쪽 점(한 쪽이면 그리지 않는다) |
 | `apps/web/src/components/atoms/DifficultyBadge.tsx` | 보스 난이도 배지. 색은 앱 `Badge` 와 같은 `packages/tokens/difficulty-badge.ts` 다. 그림 카드 줄에는 `card` 크기를 쓰고, 난이도 고르개의 접힌 배지는 끝에 `>` 를 단다 |

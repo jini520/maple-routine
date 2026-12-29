@@ -11,6 +11,7 @@ import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range
 import { useDataStartChoice } from '@maple-routine/core/features/data-start-date/choice'
 import { DATA_START_LABEL, DATA_START_SETTINGS_DESCRIPTION } from '@maple-routine/core/features/data-start-date/copy'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { Button, CalendarIcon } from '../../components/atoms'
@@ -31,8 +32,10 @@ export function DataStartDateModal(props: { onClose: () => void }): React.JSX.El
     try {
       await useDataStartDateStore.getState().apply(choice.selected, new Date())
       props.onClose()
-    } catch {
-      useToastStore.getState().showError('저장하지 못했습니다')
+    } catch (error) {
+      // 다른 기기 때문에 거절된 저장은 다시 눌러도 같은 답이라 닫는다.
+      if (isSaveRejected(error)) props.onClose()
+      else useToastStore.getState().showError('저장하지 못했습니다')
     } finally {
       setApplying(false)
     }

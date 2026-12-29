@@ -143,7 +143,7 @@ export function CatalogSpendForm(props: {
     characters: props.characters,
     accounts: props.accounts,
   })
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
   const { choice, scope } = form
   const editing = props.editing !== undefined
 
@@ -221,6 +221,7 @@ export function CatalogSpendForm(props: {
             editing={editing}
             canSave={form.canSave}
             saving={saving}
+            removing={removing}
             onSave={() => void submit(form.draft)}
             onDelete={props.onDelete === undefined ? undefined : () => void remove()}
           >

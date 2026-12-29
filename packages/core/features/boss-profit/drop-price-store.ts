@@ -42,6 +42,8 @@ import { create } from 'zustand'
 import { dropShareSeedOf, toRecordedDrop } from './rows'
 import { NO_WORLD, getBossDropRecords, replaceBossDropRecords } from '../../storage/boss-drops'
 import { recordUsageAction } from '../usage-log/record'
+import { SAVE_ROUTES } from '../manual-save/routes'
+import { runManualSave, type SaveRoute } from '../manual-save/run'
 import type { BossDropRecord } from '../../storage/boss-drops'
 import {
   getBossProfitRecords,
@@ -436,13 +438,17 @@ export async function saveDropPriceOf(
   fees: FeesValue | undefined,
 ): Promise<void> {
   const { entries, target } = await storedSiblingsOf(record)
-  await writeGroup(target, entries, enteredPatch(priceMeso, share, fees))
+  await writeGroup(target, entries, enteredPatch(priceMeso, share, fees), SAVE_ROUTES.itemDropPrice)
 }
 
-/** 기간을 가리지 않고 드롭 하나를 `기록 안함` 으로 둔다. 같은 저장 그룹의 드롭을 저장소에서 다시 읽어 함께 쓴다. */
-export async function excludeDropPriceOf(record: BossDropRecord): Promise<void> {
+/**
+ * 기간을 가리지 않고 드롭 하나를 `기록 안함` 으로 둔다. 같은 저장 그룹의 드롭을 저장소에서 다시 읽어 함께 쓴다.
+ *
+ * @param route 이 저장의 서버 경로. 가격 카드의 `기록 안함` 이 아닌 화면이 자기 경로를 줌
+ */
+export async function excludeDropPriceOf(record: BossDropRecord, route: SaveRoute = SAVE_ROUTES.itemDropPrice): Promise<void> {
   const { entries, target } = await storedSiblingsOf(record)
-  await writeGroup(target, entries, EXCLUDED_PATCH)
+  await writeGroup(target, entries, EXCLUDED_PATCH, route)
 }
 
 /** `YYYY-MM` 인가. 주간 키는 `YYYY-MM-DD` 라 길이로 갈린다(스토어가 쓰는 것과 같은 판정). */
@@ -516,20 +522,23 @@ const EXCLUDED_PATCH: PricePatch = {
 /**
  * 저장 그룹 하나를 다시 쓴다. `siblings` 는 그 그룹의 드롭 전부(드롭 차례)다. 하나라도 빠지면 그 드롭이 지워진다.
  */
-async function writeGroup(entry: DropPriceEntry, siblings: readonly DropPriceEntry[], patch: PricePatch): Promise<void> {
+async function writeGroup(entry: DropPriceEntry, siblings: readonly DropPriceEntry[], patch: PricePatch, route: SaveRoute): Promise<void> {
   const nextDrops = siblings.map((candidate) =>
     candidate.id === entry.id ? { ...candidate.drop, ...patch } : candidate.drop,
   )
 
-  await replaceBossDropRecords(
-    entry.ocid,
-    entry.bossKey,
-    entry.difficulty,
-    entry.periodKey,
-    nextDrops,
-    new Date().toISOString(),
-    // 가격만 고치는 경로다. 월드는 기존 행이 물려주므로 여기서 모를 수 있다.
-    NO_WORLD,
+  await runManualSave(route, (session) =>
+    replaceBossDropRecords(
+      entry.ocid,
+      entry.bossKey,
+      entry.difficulty,
+      entry.periodKey,
+      nextDrops,
+      new Date().toISOString(),
+      // 가격만 고치는 경로다. 월드는 기존 행이 물려주므로 여기서 모를 수 있다.
+      NO_WORLD,
+      session,
+    ),
   )
   recordUsageAction('drop-save')
 }
@@ -546,7 +555,7 @@ async function writePrice(
     .filter((candidate) => saveGroupKey(candidate) === groupKey)
     .sort((a, b) => a.dropIndex - b.dropIndex)
 
-  await writeGroup(entry, siblings, patch)
+  await writeGroup(entry, siblings, patch, SAVE_ROUTES.itemDropPriceRun)
 
   set({
     groups: get().groups.map((group) => ({

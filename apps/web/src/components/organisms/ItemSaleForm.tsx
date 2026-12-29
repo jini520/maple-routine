@@ -39,7 +39,7 @@ export function ItemSaleForm(props: {
   readonly onClose: () => void
 }) {
   const form = useItemSaleForm(props.editing, props.dateKey)
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
   const { item } = form
 
   return (
@@ -80,6 +80,7 @@ export function ItemSaleForm(props: {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => void submit(form.draft)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >
