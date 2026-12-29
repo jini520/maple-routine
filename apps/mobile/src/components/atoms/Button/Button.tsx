@@ -70,8 +70,8 @@ function join(base: string, extra: string | undefined): string {
  *
  * @example
  * // 겉모습만 빌리는 자리. 시맨틱은 링크다.
- * <Button variant="tint" role="link" onPress={() => openInAppBrowser(GUIDE_URL)}>
- *   API 키 발급 방법 보기
+ * <Button variant="soft" size="sm" role="link" onPress={() => openInAppBrowser(notice.link)}>
+ *   자세히 보기
  * </Button>
  *
  * @example

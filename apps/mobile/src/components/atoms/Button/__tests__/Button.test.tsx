@@ -90,7 +90,6 @@ describe('Button: busy', () => {
     const cases = [
       ['primary', 기본테마.onPrimary],
       ['soft', 기본테마.primaryInk],
-      ['tint', 기본테마.text],
       ['text', 기본테마.textMuted],
     ] as const
 
@@ -116,6 +115,14 @@ describe('Button: busy', () => {
         BUTTON_VARIANT_SPINNER_CLASS[variant],
       )
     }
+  })
+
+  it('옅은 테마 바탕을 쓰는 변형의 라벨은 모두 테마색이다. 본문색 글자를 얹은 버튼은 두지 않는다', () => {
+    const labels = (Object.keys(BUTTON_VARIANT_CLASS) as (keyof typeof BUTTON_VARIANT_CLASS)[])
+      .filter((variant) => BUTTON_VARIANT_CLASS[variant].includes('bg-primary-tint'))
+      .map((variant) => BUTTON_VARIANT_TEXT_CLASS[variant])
+
+    expect(new Set(labels)).toEqual(new Set(['text-primary-ink']))
   })
 
   it('sm: 상자가 14/6 으로 줄고 라벨이 12px 이 된다', async () => {
