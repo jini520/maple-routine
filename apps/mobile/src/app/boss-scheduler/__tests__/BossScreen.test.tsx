@@ -353,13 +353,13 @@ describe('BossScreen: 목록', () => {
     expect(headerTexts('monthly')).toEqual(['월간'])
   })
 
-  it('완료된 보스에만 완료 배지가 붙는다', async () => {
+  it('완료된 보스에만 완료 표시가 붙는다', async () => {
     withBosses()
 
     await renderScreen()
 
-    // 검마만 완료다(위 fixture). 자쿰은 미완료라 배지가 하나뿐이다.
-    expect(screen.getAllByText('완료')).toHaveLength(1)
+    // 검마만 완료다(위 fixture). 자쿰은 미완료라 표시가 하나뿐이다.
+    expect(screen.getAllByLabelText('완료')).toHaveLength(1)
   })
 
   // 미등록이어도 완료된 보스는 목록에 남는다(게임에서 지웠어도 잡은 것은 사실).
@@ -671,13 +671,13 @@ describe('BossScreen: 솔로/파티 필터', () => {
     mockStore({ partySizes: { 'ocid-1:zakum:chaos': 4 } })
   }
 
-  it('파티원 2인 이상 설정된 카드에만 "n인" 배지가 붙는다', async () => {
+  it('파티원 2인 이상 설정된 타일에만 인원이 붙는다', async () => {
     withFilterFixture()
 
     await renderScreen()
 
-    expect(screen.getByText('4인')).toBeTruthy()
-    expect(screen.queryByText('1인')).toBeNull()
+    expect(within(screen.getByLabelText('자쿰 파티 설정')).getByText('4')).toBeTruthy()
+    expect(screen.getAllByText('인')).toHaveLength(1)
   })
 
   it('필터를 "파티"로 고르면 2인 이상만 남는다', async () => {
@@ -1153,9 +1153,9 @@ describe('BossScreen: 수동 모드', () => {
   })
 })
 
-// 주간 12마리를 채우면 남은 미처치 주간 보스는 `완료` 자리에 `마감`을 단다.
+// 주간 12마리를 채우면 남은 미처치 주간 보스에 `마감` 을 단다.
 // 완료로 칠하지 않는 것이 핵심이다: 안 잡은 보스를 완료로 두면 그 거짓이 보스 수익의 금액이 된다.
-describe('BossScreen: 주간 한도 마감 배지', () => {
+describe('BossScreen: 주간 한도 마감', () => {
   const WEEKLY_NAMES = bossesInSection('weekly').map((entry) => entry.name)
   const PENDING = WEEKLY_NAMES[0]
 
@@ -1190,44 +1190,22 @@ describe('BossScreen: 주간 한도 마감 배지', () => {
     })
   }
 
-  it('한도를 채우면 미처치 카드가 `마감` 배지를 단다', async () => {
+  it('한도를 채우면 미처치 타일에 `마감` 이 붙는다', async () => {
     withClearCount(WEEKLY_BOSS_CLEAR_LIMIT)
 
     await renderScreen()
 
     expect(screen.getByText('마감')).toBeTruthy()
-    // 처치한 열두 장은 그대로 `완료`다. 마감이 완료를 대체하지 않는다.
-    expect(screen.getAllByText('완료')).toHaveLength(WEEKLY_BOSS_CLEAR_LIMIT)
+    // 처치한 열둘은 그대로 `완료` 다. 마감이 완료를 대체하지 않는다.
+    expect(screen.getAllByLabelText('완료')).toHaveLength(WEEKLY_BOSS_CLEAR_LIMIT)
   })
 
-  it('한 마리 모자라면 마감 배지가 없다', async () => {
+  it('한 마리 모자라면 마감이 없다', async () => {
     withClearCount(WEEKLY_BOSS_CLEAR_LIMIT - 1)
 
     await renderScreen()
 
     expect(screen.queryByText('마감')).toBeNull()
-  })
-
-  // `완료` 자리를 대신하는 배지라 **상자가 같아야** 한다. 크기가 다르면 같은 자리에서
-  // 배지가 커졌다 작아졌다 하며 카드 오른쪽 끝이 흔들린다. 색만 갈린다.
-  it('마감 배지는 완료 배지와 같은 크기다', async () => {
-    withClearCount(WEEKLY_BOSS_CLEAR_LIMIT)
-
-    await renderScreen()
-
-    // NativeWind 가 `className` 을 스타일로 컴파일하므로 **결과 스타일**을 본다. 클래스 문자열을
-    // 비교하면 같은 값을 다른 표기로 쓴 것도 **다르다** 가 된다.
-    const boxOf = (label: string): Record<string, unknown> => {
-      const { color, backgroundColor, ...box } = screen.getAllByText(label)[0].props.style as Record<
-        string,
-        unknown
-      >
-      void color
-      void backgroundColor
-      return box
-    }
-
-    expect(boxOf('마감')).toEqual(boxOf('완료'))
   })
 })
 
@@ -1396,7 +1374,7 @@ describe('BossScreen: 태블릿', () => {
 
   const boards = (): AtomElement[] => screen.getAllByTestId('scheduler-board')
 
-  it('레일 대신 캐릭터마다 판이 서고, 카드는 세로에서 두 열 · 돌리면 세 열이다', async () => {
+  it('레일 대신 캐릭터마다 판이 서고, 타일은 아이패드 세로에서 한 줄에 넷 · 돌리면 여섯이다', async () => {
     await 창(820, 1180)
     withTwo()
     await renderScreen()
@@ -1406,11 +1384,11 @@ describe('BossScreen: 태블릿', () => {
     expect(boards()).toHaveLength(2)
     expect(within(boards()[1]).getByText('캐릭터2')).toBeTruthy()
     expect(within(boards()[1]).queryByLabelText('스우 파티 설정')).toBeNull()
-    expect(firstRow().children).toHaveLength(2)
+    expect(firstRow().children).toHaveLength(4)
 
     await 창(1180, 820)
 
-    expect(firstRow().children).toHaveLength(3)
+    expect(firstRow().children).toHaveLength(6)
   })
 
   // 판마다 캐릭터가 달라 모달이 누른 판의 캐릭터를 들어야 한다. 고른 캐릭터로 저장하면 첫 캐릭터의 파티가 바뀐다.

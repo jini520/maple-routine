@@ -4,12 +4,13 @@
  * - 켤 때 기기 사본이 있으면 그것으로 표를 세우고 바로 연다. 그 뒤 ETag 로 서버에 묻고, 바뀌었으면 조용히 받는다.
  * - 사본이 없거나 계약 판이 다르면 잠근다(`phase` 가 `ready` 가 아니다). 게임 데이터를 받아 받을 크기를 보이고, `확인` 뒤에
  *   그림을 받는다. 다 받으면 풀린다.
+ * - 스케줄러 타일의 그림(`webFiles`)은 화면을 연 뒤에 받는다. 잠근 채 받으면 처음 여는 시간이 늘어난다.
  * - 데이터와 그림을 다 받은 뒤 사본을 한 트랜잭션으로 쓰고, 그다음 표를 한 번에 바꾼다. 데이터만 새것이고 그림은 옛것인
  *   상태를 화면에 내지 않는다.
  */
 import { useSyncExternalStore } from 'react'
 
-import { setAssetBaseUri } from '../../lib/assets/asset-files'
+import { assetFilesTable, setAssetBaseUri, tileImagesReady } from '../../lib/assets/asset-files'
 import { readAssetPack } from '../../lib/assets/asset-pack'
 import { GAME_DATA_CONTRACT, INITIAL_GAME_DATA, SECTIONS } from '../../lib/game-data/sections'
 import { assetFileUrl, fetchGameData } from '../../server/game-data'
@@ -115,6 +116,11 @@ export function useGameTable<K extends GameDataSection>(section: K): GameData[K]
   return useSyncExternalStore(table.subscribe, table.get, () => INITIAL_GAME_DATA[section])
 }
 
+/** 타일이 타일 그림을 그려도 되는가를 구독하는 훅. 바뀌면 타일이 `bossPortraitTileArt` · `contentTileArtOf` 를 다시 부른다. */
+export function useTileImagesReady(): boolean {
+  return useSyncExternalStore(tileImagesReady.subscribe, tileImagesReady.get, () => true)
+}
+
 /** 칸 열아홉이 전부 계약을 지키면 그 값, 하나라도 어기거나 빠지면 `null`. 표 하나가 빈 채로 화면을 열 수 없다. */
 function parseAll(sections: Partial<Record<GameDataSection, unknown>>): GameData | null {
   const data: Partial<Record<GameDataSection, unknown>> = {}
@@ -132,9 +138,14 @@ function apply(data: GameData): void {
 }
 
 /** 기기에 없는 그림. 같은 파일을 가리키는 경로가 여럿이면 한 번만 센다. */
-async function missingImages(assets: AssetFilesTable): Promise<AssetFilesTable['files']> {
+async function missingImages(files: AssetFilesTable['files']): Promise<AssetFilesTable['files']> {
   const present = new Set(await getAssetFilesPort().list())
-  return [...new Map(assets.files.filter((f) => !present.has(f.file)).map((f) => [f.file, f])).values()]
+  return [...new Map(files.filter((f) => !present.has(f.file)).map((f) => [f.file, f])).values()]
+}
+
+/** 기기에 없는 타일 그림. 그림을 서버 주소로 그리는 웹은 받을 것이 없다. */
+async function missingTileImages(assets: AssetFilesTable): Promise<AssetFilesTable['files']> {
+  return getAssetFilesPort().remote === true ? [] : missingImages(assets.webFiles ?? [])
 }
 
 function bytesOf(files: AssetFilesTable['files']): number {
@@ -241,47 +252,80 @@ async function downloadImages(
 /** 목록에 없는 파일을 지운다. 실패해도 다음 정리 때 다시 지운다. */
 async function pruneImages(assets: AssetFilesTable): Promise<void> {
   const port = getAssetFilesPort()
-  const keep = new Set(assets.files.map((f) => f.file))
+  const keep = new Set([...assets.files, ...(assets.webFiles ?? [])].map((f) => f.file))
   for (const name of await port.list()) if (!keep.has(name)) await port.remove(name).catch(() => undefined)
+}
+
+/** 타일 그림이 기기에 모두 있으면 타일이 쓰게 한다. */
+async function checkTileImages(): Promise<void> {
+  if (tileImagesReady.get()) return
+  const missing = await missingTileImages(assetFilesTable.get()).catch(() => null)
+  if (missing?.length === 0) tileImagesReady.set(true)
+}
+
+/**
+ * 기기에 없는 타일 그림을 받아, 모두 받으면 타일이 쓰게 한다. 실패해도 알리지 않는다. 타일은 카드 그림을 깐 채로 있고, 다음에 서버에
+ * 물을 때 다시 받는다.
+ */
+async function downloadTileImages(): Promise<void> {
+  if (tileImagesReady.get()) return
+  try {
+    await downloadImages(await missingTileImages(assetFilesTable.get()), undefined, () => undefined)
+    tileImagesReady.set(true)
+  } catch {
+    // 위 설명대로 조용히 끝낸다.
+  }
+}
+
+/** 서버에 묻고 바뀌었으면 받아서 표를 바꾼다. */
+async function fetchAndApply(locked: boolean): Promise<void> {
+  if (locked) setStatus({ phase: confirmed ? 'downloading' : 'confirm', progress: NO_PROGRESS })
+  try {
+    const result = await fetchGameData(locked ? null : etag)
+    if (result === null) throw new Error('게임 데이터를 받지 못했습니다')
+    if (result.kind === 'not-modified') return
+    const data = parseAll(result.sections)
+    if (data === null) throw new Error('게임 데이터가 계약을 어겼습니다')
+    const needed = await missingImages(data.assets.files)
+    const tiles = await missingTileImages(data.assets)
+    // 화면을 연 뒤에 받는 타일 그림도 크기에 넣는다. 확인을 누른 뒤 말없이 더 받지 않는다.
+    const imageTotal = bytesOf(needed) + bytesOf(tiles)
+    if (locked && !confirmed && (firstRun || result.bytes + imageTotal > CONFIRM_ABOVE_BYTES)) {
+      setStatus({ phase: 'confirm', progress: { dataBytes: result.bytes, imageBytes: 0, imageTotal } })
+      await new Promise<void>((resolve) => {
+        resolveConfirm = resolve
+      })
+      confirmed = true
+    }
+    if (locked) setStatus({ phase: 'downloading', progress: { ...NO_PROGRESS, dataBytes: result.bytes } })
+    await downloadImages(needed, data.assets.pack, (imageBytes, total) => {
+      if (locked) setStatus({ phase: 'downloading', progress: { dataBytes: result.bytes, imageBytes, imageTotal: total } })
+    })
+    const raw = Object.fromEntries(GAME_DATA_SECTIONS.map((key) => [key, result.raw[key]]))
+    await saveGameDataCopy({ contract: GAME_DATA_CONTRACT, etag: result.etag, sections: raw })
+    // 표보다 먼저 바꾼다. 나중이면 새 표의 아직 받지 않은 타일 그림을 그린다.
+    tileImagesReady.set(tiles.length === 0)
+    apply(data)
+    etag = result.etag
+    void pruneImages(data.assets).catch(() => undefined)
+    if (locked) setStatus({ phase: 'ready', progress: status.progress })
+  } catch {
+    if (locked) setStatus({ phase: 'failed', progress: status.progress })
+  }
 }
 
 /**
  * 받아서 바꾼다. 잠근 채(`locked`)면 진행을 알리고 실패를 `failed` 로 남긴다. 아니면 조용히 돌고 실패해도 가진 사본을 쓴다.
- * 겹쳐 부르면 돌고 있는 것을 기다린다.
+ * 화면이 열려 있으면 이어서 타일 그림을 받는다. 겹쳐 부르면 돌고 있는 것을 기다린다.
  */
 function download(locked: boolean): Promise<void> {
   if (running !== null) return running
   running = (async () => {
-    if (locked) setStatus({ phase: confirmed ? 'downloading' : 'confirm', progress: NO_PROGRESS })
-    try {
-      const result = await fetchGameData(locked ? null : etag)
-      if (result === null) throw new Error('게임 데이터를 받지 못했습니다')
-      if (result.kind === 'not-modified') return
-      const data = parseAll(result.sections)
-      if (data === null) throw new Error('게임 데이터가 계약을 어겼습니다')
-      const needed = await missingImages(data.assets)
-      if (locked && !confirmed && (firstRun || result.bytes + bytesOf(needed) > CONFIRM_ABOVE_BYTES)) {
-        setStatus({ phase: 'confirm', progress: { dataBytes: result.bytes, imageBytes: 0, imageTotal: bytesOf(needed) } })
-        await new Promise<void>((resolve) => {
-          resolveConfirm = resolve
-        })
-        confirmed = true
-      }
-      if (locked) setStatus({ phase: 'downloading', progress: { ...NO_PROGRESS, dataBytes: result.bytes } })
-      await downloadImages(needed, data.assets.pack, (imageBytes, imageTotal) => {
-        if (locked) setStatus({ phase: 'downloading', progress: { dataBytes: result.bytes, imageBytes, imageTotal } })
-      })
-      const raw = Object.fromEntries(GAME_DATA_SECTIONS.map((key) => [key, result.raw[key]]))
-      await saveGameDataCopy({ contract: GAME_DATA_CONTRACT, etag: result.etag, sections: raw })
-      apply(data)
-      etag = result.etag
-      void pruneImages(data.assets).catch(() => undefined)
-      if (locked) setStatus({ phase: 'ready', progress: status.progress })
-    } catch {
-      if (locked) setStatus({ phase: 'failed', progress: status.progress })
-    } finally {
-      running = null
-    }
+    // 서버에 묻기 전에 본다. 망이 없어도 받아 둔 타일 그림을 그린다.
+    if (!locked) await checkTileImages()
+    await fetchAndApply(locked)
+    if (status.phase === 'ready') await downloadTileImages()
+    running = null
   })()
   return running
 }
@@ -306,6 +350,7 @@ export async function startGameData(
 ): Promise<void> {
   if (options?.askBeforeDownload === false) confirmed = true
   setAssetBaseUri(getAssetFilesPort().directoryUri())
+  tileImagesReady.set(getAssetFilesPort().remote === true)
   const copy = await loadGameDataCopy().catch(() => null)
   const data = copy?.contract === GAME_DATA_CONTRACT ? parseAll(copy.sections) : null
   if (copy !== null && data !== null) {
@@ -355,5 +400,6 @@ export function __resetGameDataSyncForTest(): void {
   confirmed = false
   firstRun = false
   resolveConfirm = null
+  tileImagesReady.set(true)
   apply(INITIAL_GAME_DATA)
 }

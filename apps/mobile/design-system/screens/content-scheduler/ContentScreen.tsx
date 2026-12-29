@@ -21,7 +21,6 @@ import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import type { ManualTrackedItem } from '@maple-routine/core/storage/manual-tracked-content'
 import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
 
-import { schedulerCardColumns } from '../../../src/app/content-scheduler/scheduler-board-layout'
 import type { CharacterRailEntry } from '../../../src/components/organisms/CharacterRail/CharacterRail'
 import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
 import { useSceneNow } from '../../clock'
@@ -30,7 +29,6 @@ import { View } from '../../native'
 import { ListChecksIcon } from '../../parts/atoms/Icon'
 import { Text } from '../../parts/atoms/Text'
 import { CharacterAvatar } from '../../parts/molecules/CharacterAvatar'
-import { ColumnGrid } from '../../parts/molecules/ColumnGrid'
 import { EmptyState } from '../../parts/molecules/EmptyState'
 import { GroupHeader } from '../../parts/molecules/GroupHeader'
 import { LoadingState } from '../../parts/molecules/LoadingState'
@@ -42,8 +40,9 @@ import { FaqButton } from '../../parts/organisms/FaqSheet'
 import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader'
 import { ScreenScroll } from '../../parts/templates/ScreenScroll'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
-import { DailyContentCard, WeeklyContentCard } from './ContentCards'
+import { ContentTile } from './ContentTile'
 import { SchedulerBoard } from './SchedulerBoard'
+import { TileGroups } from './TileGroups'
 
 /** 주기 탭. 값은 스케줄러가 쓰는 주기이고 화면에는 라벨이 선다 */
 const CONTENT_TABS = ['daily', 'weekly', 'shared'] as const
@@ -165,28 +164,19 @@ export function ContentScreen(props: {
   const shownMapleId = resolveSelectedMapleId(scene.selectedMapleId ?? null, sharedMapleIds, selected?.ocid ?? null, mapleIds)
   const isSharedTab = activeTab === 'shared'
 
-  /** 묶음 제목과 그 아래 카드. 묶음 사이 16 은 감싸는 목록(`gap-4`)이 든다 */
-  function renderGroups(list: ContentList): React.JSX.Element[] {
-    return list.groups.map((group) => (
-      <View key={group.category ?? 'uncategorized'} className="gap-2">
-        <GroupHeader label={group.label} count={group.count === null ? null : `${group.count.completed}/${group.count.total}`} />
-        <ColumnGrid testID="scheduler-board-cards" columns={schedulerCardColumns(layout)}>
-          {group.items.map((item) => (
-            <View key={`${item.section}:${item.content.contentKey ?? item.content.apiName}`}>
-              {item.section === 'daily' ? (
-                <DailyContentCard content={item.content} characterLevel={list.characterLevel} />
-              ) : (
-                <WeeklyContentCard
-                  content={item.content}
-                  characterLevel={list.characterLevel}
-                  isWeeklyLimitClosed={item.content.contentKey !== null && list.closedKeys.has(item.content.contentKey)}
-                />
-              )}
-            </View>
-          ))}
-        </ColumnGrid>
-      </View>
-    ))
+  /** 묶음 제목과 그 아래 타일 */
+  function renderGroups(list: ContentList): React.JSX.Element {
+    return (
+      <TileGroups
+        groups={list.groups.map((group) => ({
+          key: group.category ?? 'uncategorized',
+          header: <GroupHeader label={group.label} count={group.count === null ? null : `${group.count.completed}/${group.count.total}`} />,
+          tiles: group.items.map((item) => (
+            <ContentTile key={`${item.section}:${item.content.contentKey ?? item.content.apiName}`} item={item} list={list} />
+          )),
+        }))}
+      />
+    )
   }
 
   // 수동 모드의 추적 항목 편집은 컨텐츠 관리에서 한다. 누르면 아무 일도 없는 멈춘 장면이다

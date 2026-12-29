@@ -12,7 +12,7 @@ jest.mock('../../../storage/game-data-copy', () => ({
 
 import { act, renderHook } from '@testing-library/react-native'
 
-import { assetFilesTable } from '../../../lib/assets/asset-files'
+import { assetFilesTable, tileImagesReady } from '../../../lib/assets/asset-files'
 import { GAME_DATA_CONTRACT, INITIAL_GAME_DATA, currentGameData } from '../../../lib/game-data/sections'
 import { worldsTable } from '../../../lib/world/worlds'
 import { fetchGameData, type GameDataFetch } from '../../../server/game-data'
@@ -49,11 +49,12 @@ function 응답(
   worldsUpdatedAt = 't1',
   etag = '"e1"',
   pack?: AssetPackRow,
+  webFiles?: ReturnType<typeof file>[],
 ): GameDataFetch {
   const sections: GameData = {
     ...INITIAL_GAME_DATA,
     worlds: { ...INITIAL_GAME_DATA.worlds, updatedAt: worldsUpdatedAt },
-    assets: pack === undefined ? { updatedAt: 't', files } : { updatedAt: 't', files, pack },
+    assets: { updatedAt: 't', files, ...(pack === undefined ? {} : { pack }), ...(webFiles === undefined ? {} : { webFiles }) },
   }
   return { kind: 'ok', etag, bytes: 1000, sections, raw: sections as unknown as Record<string, unknown> }
 }
@@ -157,18 +158,6 @@ describe('처음 켤 때 (사본 없음)', () => {
     confirmGameData()
     await started
     expect(getGameDataStatus().phase).toBe('ready')
-  })
-
-  // 웹 타일 그림은 웹만 쓴다. 앱은 목록의 그림을 모두 받으므로, 웹 목록까지 받으면 쓰지 않는 그림을 받는다.
-  it('웹만 쓰는 그림 목록은 받지 않는다', async () => {
-    const response = 응답([file('bosses/a.webp', SHA_A)])
-    if (response.kind !== 'ok') throw new Error('응답이 아니다')
-    const assets = { updatedAt: 't', files: [file('bosses/a.webp', SHA_A)], webFiles: [file('cut:boss_portrait_tile:a', SHA_B)] }
-    fetchRemote.mockResolvedValue({ ...response, sections: { ...response.sections, assets }, raw: { ...response.raw, assets } })
-
-    await 확인하며(startGameData)
-
-    expect(files.downloads).toEqual([`https://test/assets/${SHA_A}.webp`])
   })
 
   it('잠그고 받는다. 그림을 다 받은 뒤 사본을 쓰고 표를 바꾸고 풀린다', async () => {
@@ -520,6 +509,129 @@ describe('사본이 있을 때', () => {
     await Promise.all([refreshGameData(), refreshGameData()])
 
     expect(fetchRemote).toHaveBeenCalledTimes(1)
+  })
+})
+
+// 타일 모양으로 자른 그림(`webFiles`)은 스케줄러 두 화면만 쓴다. 잠근 채 함께 받으면 처음 여는 시간이 늘어서 화면을 연 뒤에 받는다.
+describe('타일 그림', () => {
+  const card = file('bosses/a.webp', SHA_A)
+  const tile = (sha: string, sizeBytes = 100) => file(`cut:boss_portrait_tile:${sha[0]}`, sha, sizeBytes)
+  const TILE_B = tile(SHA_B)
+  const TILE_C = tile('c'.repeat(64))
+  /** 카드 그림과 타일 그림 목록이 든 기기 사본 */
+  const copyWithTiles = () => {
+    const sections = { ...INITIAL_GAME_DATA, assets: { updatedAt: 't', files: [card], webFiles: [TILE_B, TILE_C] } }
+    return { contract: GAME_DATA_CONTRACT, etag: '"e0"', sections: sections as unknown as Record<string, unknown> }
+  }
+  const settle = async (): Promise<void> => {
+    for (let i = 0; i < 20; i += 1) await new Promise((resolve) => setImmediate(resolve))
+  }
+
+  it('처음 켜면 카드 그림만 받고 화면을 연 뒤에 타일 그림을 받는다. 모두 받아야 타일 그림을 쓴다', async () => {
+    fetchRemote.mockResolvedValue(응답([card], 't1', '"e1"', undefined, [TILE_B, TILE_C]))
+    let release: () => void = () => {}
+    const base = jest.mocked(files.download).getMockImplementation()!
+    jest.mocked(files.download).mockImplementation(async (url, fileName, sha256) => {
+      if (fileName === TILE_C.file) await new Promise<void>((resolve) => (release = resolve))
+      return base(url, fileName, sha256)
+    })
+
+    const started = startGameData()
+    await settle()
+    confirmGameData()
+    await settle()
+
+    expect(getGameDataStatus().phase).toBe('ready')
+    expect(files.downloads).toEqual([`https://test/assets/${SHA_A}.webp`, `https://test/assets/${SHA_B}.webp`])
+    expect(tileImagesReady.get()).toBe(false)
+
+    release()
+    await started
+    expect(tileImagesReady.get()).toBe(true)
+  })
+
+  it('받기 전 확인의 크기에 타일 그림을 더하고, 잠긴 동안의 진행은 카드 그림만 센다', async () => {
+    fetchRemote.mockResolvedValue(응답([file('bosses/a.webp', SHA_A, 300)], 't1', '"e1"', undefined, [tile(SHA_B, 700)]))
+
+    const started = startGameData()
+    await settle()
+    expect(getGameDataStatus().progress.imageTotal).toBe(1000)
+
+    confirmGameData()
+    await started
+    expect(getGameDataStatus().progress).toEqual({ dataBytes: 1000, imageBytes: 300, imageTotal: 300 })
+  })
+
+  // OTA 로 올라온 사용자는 사본이 이미 최신이라 서버가 바뀌지 않았다고 답한다.
+  it('게임 데이터가 바뀌지 않았어도 기기에 없는 타일 그림을 받는다', async () => {
+    loadCopy.mockResolvedValue(copyWithTiles())
+    fetchRemote.mockResolvedValue({ kind: 'not-modified' })
+    files = fakeFiles([card.file, TILE_B.file])
+    setAssetFilesPort(files)
+
+    await startGameData()
+    await refreshGameData()
+
+    expect(files.downloads).toEqual([`https://test/assets/${TILE_C.file}`])
+    expect(tileImagesReady.get()).toBe(true)
+  })
+
+  it('타일 그림이 기기에 모두 있으면 서버가 답하지 않아도 쓴다', async () => {
+    loadCopy.mockResolvedValue(copyWithTiles())
+    fetchRemote.mockImplementation(() => new Promise(() => {}))
+    files = fakeFiles([card.file, TILE_B.file, TILE_C.file])
+    setAssetFilesPort(files)
+
+    await startGameData()
+    await settle()
+
+    expect(tileImagesReady.get()).toBe(true)
+  })
+
+  it('타일 그림을 받지 못하면 알리지 않고 두었다가 다음에 물을 때 다시 받는다', async () => {
+    loadCopy.mockResolvedValue(copyWithTiles())
+    fetchRemote.mockResolvedValue({ kind: 'not-modified' })
+    files = fakeFiles([card.file, TILE_B.file])
+    setAssetFilesPort(files)
+    jest.mocked(files.download).mockRejectedValueOnce(new Error('offline'))
+
+    await startGameData()
+    await refreshGameData()
+    expect(getGameDataStatus().phase).toBe('ready')
+    expect(tileImagesReady.get()).toBe(false)
+
+    await refreshGameData()
+    expect(tileImagesReady.get()).toBe(true)
+  })
+
+  it('목록에서 빠진 그림을 지울 때 타일 그림은 남긴다. 새 타일 그림을 받는 동안에는 타일 그림을 쓰지 않는다', async () => {
+    loadCopy.mockResolvedValue(copyWithTiles())
+    files = fakeFiles([card.file, TILE_B.file, TILE_C.file])
+    setAssetFilesPort(files)
+    const added = tile('d'.repeat(64))
+    fetchRemote.mockResolvedValue(응답([card], 't2', '"e2"', undefined, [TILE_B, added]))
+    const ready: boolean[] = []
+    tileImagesReady.subscribe(() => ready.push(tileImagesReady.get()))
+
+    await startGameData()
+    await refreshGameData()
+    await settle()
+
+    expect([...files.names].sort()).toEqual([card.file, TILE_B.file, added.file].sort())
+    expect(ready).toEqual([false, true, false, true])
+  })
+
+  it('그림을 서버 주소로 그리는 포트(웹)는 타일 그림을 받지 않고 처음부터 쓴다', async () => {
+    fetchRemote.mockResolvedValue(응답([card], 't1', '"e1"', undefined, [TILE_B, TILE_C]))
+    setAssetFilesPort({ ...files, remote: true })
+    const ready: boolean[] = []
+    tileImagesReady.subscribe(() => ready.push(tileImagesReady.get()))
+
+    await startGameData(undefined, { askBeforeDownload: false })
+
+    expect(files.downloads).toEqual([`https://test/assets/${SHA_A}.webp`])
+    expect(tileImagesReady.get()).toBe(true)
+    expect(ready).toEqual([])
   })
 })
 

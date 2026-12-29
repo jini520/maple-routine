@@ -34,7 +34,7 @@ export function contentArtOf(contentKey: string | null): ContentArt {
 }
 
 /**
- * 웹 스케줄러 컨텐츠 타일의 그림. 카드 줄과 모양이 달라 서버가 타일 모양으로 자른 그림을 쓰고, 없으면 카드 그림이다. 이름 앞 지역 아이콘은
+ * 스케줄러 컨텐츠 타일의 그림. 카드 줄과 모양이 달라 서버가 타일 모양으로 자른 그림을 쓰고, 없으면 카드 그림이다. 이름 앞 지역 아이콘은
  * 카드와 같다.
  *
  * @param contentKey 컨텐츠 key. 표에 없는 컨텐츠는 `null` 이다
