@@ -144,7 +144,7 @@ export function BossLoading() {
 }
 
 /**
- * 보스 타일. 왼쪽 아래에 난이도 배지와 이름, 오른쪽 위에 `마감` · `진행 불가` 와 2인 이상의 인원이다. 앱의 `BossCard` 자리다. 타일 전체가
+ * 보스 타일. 왼쪽 아래에 난이도 배지와 이름, 오른쪽 위에 `마감` · `진행 불가` 와 2인 이상의 인원이다. 앱의 `BossTile` 과 같다. 타일 전체가
  * 파티 인원 창을 여는 버튼이고, 보스 표에 없는 보스는 파티 설정을 저장할 key 가 없어 누를 수 없다.
  */
 function BossTile({ row, onEdit }: { readonly row: BossRowView; readonly onEdit: () => void }) {
