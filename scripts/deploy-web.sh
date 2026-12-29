@@ -11,8 +11,16 @@ SITE="${DEPLOY_SITE:-https://mapleroutine.store}"
 
 cd "$(dirname "$0")/.."
 
-echo "빌드"
+# 설정 화면과 사용 로그에 이 버전이 남는다. 올리지 않고 배포하면 어느 배포를 쓴 것인지 알 수 없다.
+version="$(node -p "require('./apps/web/package.json').version")"
+if [ "$(curl -sf --max-time 15 "$SITE/version.txt")" = "$version" ]; then
+  echo "올리지 않는다: 웹 $version 은 이미 올라가 있다. apps/web/package.json 의 version 끝자리를 하나 올린다" >&2
+  exit 1
+fi
+
+echo "빌드 ($version)"
 pnpm build:web
+echo "$version" > apps/web/out/version.txt
 
 # 게시자 ID 는 커밋하지 않는 파일에 있어, 그 파일이 없는 워크트리에서도 빌드는 성공한다. 그대로 올리면 운영의 광고 판매 권한이 사라진다.
 if ! grep -q '^google\.com, pub-' apps/web/out/ads.txt; then
