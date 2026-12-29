@@ -29,13 +29,13 @@ export function MoreHost() {
 
   const [tutorialsOpen, setTutorialsOpen] = useState(false)
   const layout = useFrame() === 'phone' ? 'narrow' : 'wide'
-  // 뒤로 가기로 다른 페이지에 가면 튜토리얼이 그 페이지를 덮는다.
-  useEffect(() => stopTutorial, [])
+  // 뒤로 가기로 다른 페이지에 가면 튜토리얼이 그 페이지를 덮는다. 로그인이 풀린 채 두면 다시 로그인했을 때 보던 동작이 뜬다.
+  useEffect(() => stopTutorial, [access])
 
-  async function play(page: TutorialPage): Promise<void> {
+  function play(page: TutorialPage): void {
     // 창이 떠 있는 동안에는 튜토리얼이 보이지 않는다.
     setTutorialsOpen(false)
-    if (!(await playTutorial(page, layout))) useToastStore.getState().showError('튜토리얼을 불러오지 못했습니다')
+    if (!playTutorial(page, layout)) useToastStore.getState().showError('튜토리얼을 불러오지 못했습니다')
   }
 
   return (
@@ -50,7 +50,7 @@ export function MoreHost() {
         onOpenContact={() => setContactOpen(true)}
         onSignInForSettings={access === 'signedOut' ? openSignIn : undefined}
       />
-      {tutorialsOpen ? <TutorialListModal onSelect={(page) => void play(page)} onClose={() => setTutorialsOpen(false)} /> : null}
+      {tutorialsOpen ? <TutorialListModal onSelect={play} onClose={() => setTutorialsOpen(false)} /> : null}
       {contactOpen ? <ContactModal deviceLine={`웹 / ${navigator.userAgent}`} onClose={() => setContactOpen(false)} /> : null}
     </>
   )

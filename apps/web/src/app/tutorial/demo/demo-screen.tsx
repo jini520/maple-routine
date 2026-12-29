@@ -146,7 +146,7 @@ export function DemoScreen({
   readonly moves: boolean
 }) {
   const frame = useFrame()
-  const stage = useMemo(() => ({ nowMs: now.getTime() }), [now])
+  const stage = useMemo(() => ({ nowMs: now.getTime(), size }), [now, size])
   const box = size === null ? null : { ...size, height: size.height - TUTORIAL_EXIT_ROW }
   const { page, under, over } = viewOf(scene, frame === 'phone', now, box)
   return (

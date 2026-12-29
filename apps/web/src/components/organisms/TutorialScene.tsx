@@ -164,14 +164,14 @@ function SideCaret({ flip }: { readonly flip: boolean }) {
   )
 }
 
-function BubbleContent({ move, step, count, hasNext, isLast, moves, onSkip, onNext }: Omit<TutorialSceneProps, 'rect' | 'screen' | 'open' | 'figure' | 'onPress'>) {
+function BubbleContent({ move, step, count, hasNext, isLast, open, moves, onSkip, onNext }: Omit<TutorialSceneProps, 'rect' | 'screen' | 'figure' | 'onPress'>) {
   return (
     <>
       <div className="flex items-center justify-between gap-2">
         <span className="rounded-full bg-hover px-2 py-0.5 text-xs font-bold text-text-muted">{move.label}</span>
         {/* 마지막 단계에는 넘어갈 단계가 없다. */}
         {step < count - 1 ? (
-          <button type="button" onClick={onSkip} className="-m-2 shrink-0 p-2 text-xs font-bold text-text-muted hover:text-text">
+          <button type="button" onClick={open ? onSkip : undefined} className="-m-2 shrink-0 p-2 text-xs font-bold text-text-muted hover:text-text">
             건너뛰기
           </button>
         ) : null}
@@ -189,7 +189,7 @@ function BubbleContent({ move, step, count, hasNext, isLast, moves, onSkip, onNe
             ))}
           </div>
           {move.advance === 'look' ? (
-            <button type="button" onClick={onNext} className="-m-2 p-2 text-xs/4 font-bold text-accent-ink">
+            <button type="button" onClick={open ? onNext : undefined} className="-m-2 p-2 text-xs/4 font-bold text-accent-ink">
               {isLast ? '확인' : '다음'}
             </button>
           ) : null}
@@ -298,7 +298,7 @@ export interface TutorialSceneProps {
   readonly rect: TutorialMark
   /** 층의 크기와 위에서 가려진 높이 */
   readonly screen: ScreenSize
-  /** 밝힌 곳을 누를 수 있나. 다음에 밝힐 곳을 재는 동안은 거짓이다 */
+  /** 밝힌 곳과 말풍선의 버튼을 누를 수 있나. 다음에 밝힐 곳을 재는 동안은 거짓이다 */
   readonly open: boolean
   readonly figure: TutorialFigure | null
   /** 거짓이면(움직임 줄이기) 멈춘 그림이고 글도 다 찍혀 있다 */
@@ -370,7 +370,7 @@ export function TutorialScene({ rect, screen, open, figure, onPress, ...content 
         style={{ ...place.bubble, opacity: placed === null ? 0 : undefined }}
       >
         <SideCaret flip={place.flip} />
-        <BubbleContent {...content} />
+        <BubbleContent open={open} {...content} />
       </div>
       {pressing && open ? (
         <button

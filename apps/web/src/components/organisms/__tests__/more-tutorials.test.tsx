@@ -88,6 +88,15 @@ it('재생하는 동안 더보기를 떠나면 닫는다', async () => {
   expect(run()).toBeNull()
 })
 
+it('재생하는 동안 로그인이 풀리면 닫는다. 다시 로그인했을 때 보던 동작이 뜨지 않는다', async () => {
+  await show()
+  await openList()
+  await press(button('사냥 수입', dialog()!))
+  mockAccess = 'signedOut'
+  await show()
+  expect(run()).toBeNull()
+})
+
 it('데모를 그릴 표를 받은 적이 없으면 토스트로 알린다', async () => {
   SECTIONS.bosses.table.set({ ...INITIAL_GAME_DATA.bosses, bosses: [], bossDifficulties: [] })
   await show()

@@ -9,6 +9,7 @@ import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appoi
 import { Check } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
+import { useDemoSize } from '../../lib/demo-stage'
 import { BottomDock } from '../atoms/BottomDock'
 import { Button } from '../atoms/Button'
 import { CropImage } from '../atoms/CropImage'
@@ -165,11 +166,12 @@ function PickedBoss({
   readonly onClick: (anchor: HTMLButtonElement) => void
 }) {
   const ref = useRef<HTMLButtonElement>(null)
+  const demoSize = useDemoSize()
   useLayoutEffect(() => {
     if (opened && ref.current !== null) onClick(ref.current)
-    // 열 때 한 번만 잰다.
+    // `onClick` 은 렌더마다 새로 와서 넣지 않는다. 열 때와 데모 화면의 크기가 바뀔 때만 잰다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opened])
+  }, [opened, demoSize])
   const difficulty = difficultyOf(boss.difficulty)
   const name = bossShortNameOf(boss.bossKey, boss.bossKey)
   return (

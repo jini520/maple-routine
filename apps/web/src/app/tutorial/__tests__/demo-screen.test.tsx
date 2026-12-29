@@ -36,11 +36,11 @@ function box(): HTMLElement {
   return host.querySelector<HTMLElement>('[data-tutorial-demo]')!
 }
 
-async function show(move: TutorialMove): Promise<void> {
+async function show(move: TutorialMove, size = SIZE): Promise<void> {
   await act(async () =>
     root.render(
       <QueryClientProvider client={queryClient}>
-        <DemoScreen scene={move.scene} now={NOW} size={SIZE} moves={false} />
+        <DemoScreen scene={move.scene} now={NOW} size={size} moves={false} />
       </QueryClientProvider>,
     ),
   )
@@ -106,6 +106,36 @@ describe.each(FRAMES)('데모 화면 · %s', (frame, layout) => {
     }
     expect(counts).toEqual(moves.map(() => 1))
   })
+})
+
+// 메뉴는 화면 기준으로 떠 있다. 연 순간의 위치에 남으면 폰을 돌리거나 창을 줄였을 때 누를 버튼이 화면 밖에 놓인다.
+it.each(FRAMES)('메뉴를 연 장면에서 화면 크기가 바뀌면 메뉴가 버튼을 따라간다 · %s', async (frame, layout) => {
+  document.documentElement.dataset.frame = frame
+  let anchorLeft = 0
+  jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    // 기준 상자를 재려고 잠깐 붙이는 `fixed` 상자는 화면과 같다.
+    const left = this === box() || this.style.position === 'fixed' ? 0 : anchorLeft
+    return { left, top: 100, right: left + 40, bottom: 140, width: 1280, height: 800 } as DOMRect
+  })
+  const menuLeft = () => box().querySelector<HTMLElement>('[role="dialog"][class*="z-[55]"]')?.style.left
+  const opened: string[] = []
+  const followed: string[] = []
+  for (const page of PAGES) {
+    for (const move of movesOf(page, layout)) {
+      anchorLeft = 600
+      await show(move)
+      const before = menuLeft()
+      if (before === undefined) continue
+      opened.push(move.anchor)
+      anchorLeft = 200
+      await show(move, { width: 390, height: 844 })
+      if (menuLeft() !== before) followed.push(move.anchor)
+      await act(async () => root.render(null))
+    }
+  }
+  jest.restoreAllMocks()
+  expect(opened).toEqual(expect.arrayContaining(['party-boss-capsule', 'inventory-sell']))
+  expect(followed).toEqual(opened)
 })
 
 it('데모 화면은 눌리지 않고 창이 초점을 가져가지 않는다', async () => {

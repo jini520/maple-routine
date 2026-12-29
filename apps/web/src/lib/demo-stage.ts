@@ -2,10 +2,14 @@
 
 import { createContext, useContext } from 'react'
 
+import type { ViewportSize } from './use-viewport-size'
+
 /** 튜토리얼의 데모 화면이 안의 부품에 알리는 값 */
 export interface DemoStageValue {
   /** 데모 화면의 지금(epoch ms). 흐르지 않는다 */
   readonly nowMs: number
+  /** 데모 화면의 크기. 재기 전에는 `null` 이다 */
+  readonly size: ViewportSize | null
 }
 
 /**
@@ -19,6 +23,11 @@ export const DemoStage = createContext<DemoStageValue | null>(null)
 /** 데모 화면 안인가 */
 export function useInDemo(): boolean {
   return useContext(DemoStage) !== null
+}
+
+/** 데모 화면의 크기. 바뀔 때마다 새 값이라, 연 채로 그린 메뉴의 위치를 다시 잴 때를 안다. 데모 밖이면 `null` */
+export function useDemoSize(): ViewportSize | null {
+  return useContext(DemoStage)?.size ?? null
 }
 
 /** 데모 화면의 지금. 데모 밖이면 `null` */

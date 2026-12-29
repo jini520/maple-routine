@@ -204,6 +204,23 @@ describe('단계', () => {
     expect(pressButton()).not.toBeNull()
   })
 
+  it('`다음` 과 `건너뛰기` 를 빠르게 두 번 눌러도 한 번만 넘어간다', async () => {
+    await open('boss-manage')
+    const pressTwice = async (text: string) => {
+      await press(inBubble(text))
+      await press(inBubble(text))
+      await settle()
+    }
+    await pressTwice('건너뛰기')
+    expect(moves()[index()!]!.step).toBe(2)
+
+    // 단계의 끝과 다음 단계의 시작은 둘 다 `다음` 으로 넘긴다.
+    const last = moves().findIndex(({ step, advance }, at) => step >= 2 && advance === 'look' && moves()[at + 1]?.advance === 'look')
+    await goTo(last)
+    await pressTwice('다음')
+    expect(index()).toBe(last + 1)
+  })
+
   it('마지막 동작은 `확인` 으로 닫힌다', async () => {
     await open('boss-manage')
     await goUntil((move) => move === moves().at(-1))
@@ -216,6 +233,12 @@ describe('단계', () => {
     const all = tutorialMovesOf('party-schedule', 'wide')
     await open('party-schedule')
     expect(bubble().querySelectorAll('[aria-hidden="true"] > span')).toHaveLength(new Set(all.map(({ step }) => step)).size)
+  })
+
+  it('보이지 않는 뒤 페이지의 버튼으로 초점이 가지 않는다', async () => {
+    await open('boss-manage', <button type="button">뒤의 버튼</button>)
+    await act(async () => buttonIn(host, '뒤의 버튼')!.focus())
+    expect(layer()!.contains(document.activeElement)).toBe(true)
   })
 
   it('Esc 는 튜토리얼만 종료하고 뒤에 열린 창은 둔다', async () => {

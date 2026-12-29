@@ -21,6 +21,7 @@ import { InventoryCellMenu } from '../../../components/organisms/InventoryCellMe
 import { InventoryPage } from '../../../components/organisms/InventoryPage'
 import { InventoryWindow } from '../../../components/organisms/InventoryWindow'
 import { placeInventoryWindow } from '../../../features/inventory/window-place'
+import { useDemoSize } from '../../../lib/demo-stage'
 import type { ViewportSize } from '../../../lib/use-viewport-size'
 import { CashbookView } from '../../cashbook/cashbook-view'
 import { DemoPage } from './demo-page'
@@ -150,15 +151,16 @@ export function InventoryPageDemo({ scene }: { readonly scene: InventoryScene })
   )
 }
 
-/** 조각 칸에 붙는 메뉴. 창이나 페이지가 놓인 뒤 칸의 위치를 재서 연다 */
+/** 조각 칸에 붙는 메뉴. 창이나 페이지가 놓인 뒤와 화면 크기가 바뀐 뒤 칸의 위치를 재서 연다 */
 export function CellMenuDemo() {
   const place = useRef<HTMLSpanElement>(null)
   const anchor = useRef<HTMLElement | null>(null)
   const [rect, setRect] = useState<ReturnType<typeof cellMenuAnchorOf> | null>(null)
+  const size = useDemoSize()
   useLayoutEffect(() => {
     anchor.current = place.current?.parentElement?.querySelector<HTMLElement>('ul[aria-label="칸"] button') ?? null
     setRect(anchor.current === null ? null : cellMenuAnchorOf(anchor.current))
-  }, [])
+  }, [size])
   return (
     <>
       <span ref={place} hidden />

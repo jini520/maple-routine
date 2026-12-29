@@ -61,6 +61,8 @@ function AppointmentsContent() {
   const [timeTarget, setTimeTarget] = useState<AppointmentModalParty | null>(null)
   /** today 위젯이 넘긴, 시간 정하기를 열 파티의 id. 파티를 읽으면 연다 */
   const [pendingPartyId, setPendingPartyId] = useState<string | null>(null)
+  /** 들어올 때 열 창이 있는지 확인했나. 확인하기 전에 튜토리얼을 시작하면 뒤이어 열린 페이지를 덮는다 */
+  const [arrived, setArrived] = useState(false)
 
   const phone = useFrame() === 'phone'
   /** 겹쳐 연 창의 수. 파티 시간 정하기 위에 시간 정하기가 선다 */
@@ -89,6 +91,7 @@ function AppointmentsContent() {
 
   /** 읽은 목록에서 열기 요청 스토어에 든 것을 연다. 회차가 없어졌으면 그 주만 연다 */
   const openRequested = useCallback((list: readonly PartyAppointment[]) => {
+    setArrived(true)
     const { request, create, partyTime } = usePartyAppointmentOpenStore.getState()
     if (partyTime !== null) {
       usePartyAppointmentOpenStore.getState().clear()
@@ -118,7 +121,11 @@ function AppointmentsContent() {
 
   const view = usePartyScheduleViewStore((state) => state.view)
   const viewLoaded = usePartyScheduleViewStore((state) => state.loaded)
-  useTutorialPage('party-schedule', { visible: true, ready: viewLoaded && loaded && opened === 0, layout: phone ? 'narrow' : 'wide' })
+  useTutorialPage('party-schedule', {
+    visible: true,
+    ready: viewLoaded && loaded && arrived && pendingPartyId === null && opened === 0,
+    layout: phone ? 'narrow' : 'wide',
+  })
   useEffect(() => {
     if (!viewLoaded) void usePartyScheduleViewStore.getState().load()
   }, [viewLoaded])
