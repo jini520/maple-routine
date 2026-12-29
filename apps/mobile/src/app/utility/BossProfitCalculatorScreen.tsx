@@ -102,7 +102,7 @@ export function BossProfitCalculatorScreen(): React.JSX.Element {
     if (outcome !== 'failed') setAskingSave(false)
   }
 
-  useScreenTutorial('calculator', { ready: board.loaded && selected !== null })
+  useScreenTutorial('calculator', { ready: board.loaded })
 
   const selectedName = selected === null ? '' : selected.characterName
 

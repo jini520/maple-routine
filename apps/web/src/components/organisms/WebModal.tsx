@@ -36,6 +36,7 @@ export function WebModal({
   onOpenFaq,
   footer,
   height,
+  holdsTutorial,
   children,
 }: {
   readonly title: string
@@ -47,6 +48,8 @@ export function WebModal({
   readonly footer?: ReactNode
   /** 창 높이. 주면 본문을 굴리지 않는다 */
   readonly height?: 640
+  /** `ModalFrame` 의 것 */
+  readonly holdsTutorial?: boolean
   readonly children: ReactNode
 }) {
   const titleId = useId()
@@ -57,6 +60,7 @@ export function WebModal({
       labelledBy={titleId}
       onClose={onClose}
       className={`gap-[19px] rounded-[28px] p-[22px] ${height === undefined ? '' : HEIGHT_CLASS[height]}`}
+      holdsTutorial={holdsTutorial}
     >
       <div className="flex items-center gap-2.5">
         <div className="flex min-w-0 flex-1 items-center gap-[5px]">

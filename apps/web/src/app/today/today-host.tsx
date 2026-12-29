@@ -24,12 +24,14 @@ import { shownOccurrences } from '@maple-routine/core/features/today/next-party'
 import { useTodaySharedMapleIdStore } from '@maple-routine/core/features/today/shared-maple-id'
 import { buildTodayViewModel } from '@maple-routine/core/features/today/view-model'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { hasLoadedCharacters, useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { useEffect, useState } from 'react'
 
 import { FigureMotionModal } from '../../components/organisms/FigureMotionModal'
 import { LoadingWindow } from '../../components/organisms/LoadingWindow'
 import { TodayBody } from '../../components/templates/TodayBody'
+import { useFrame } from '../../frame/use-frame'
 import { useNowMs } from '../../lib/use-now'
 import { useWebSession } from '../web-shell'
 
@@ -136,6 +138,11 @@ function TodayContent() {
 
   // KST 자정을 넘기면 다시 그린다. 초기화 시각과 기간 값은 이 렌더의 `now` 로 정해져서, 다시 그리지 않으면 지난 기간에 머문다.
   useResetBoundaryTick()
+  useTutorialPage('today', {
+    visible: true,
+    ready: hasLoadedCharacters(content.trackedOcids, content.characters),
+    layout: useFrame() === 'phone' ? 'narrow' : 'wide',
+  })
 
   return (
     <>

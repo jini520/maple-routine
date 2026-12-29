@@ -11,10 +11,15 @@ export interface TutorialPageState {
   layout: TutorialLayout
 }
 
+/** 추적하는 캐릭터를 그리는 페이지가 내용을 다 불러왔나. 추적하는 캐릭터가 없으면 더 불러올 것이 없다 */
+export function hasLoadedCharacters(trackedOcids: readonly string[] | null, characters: readonly unknown[]): boolean {
+  return trackedOcids !== null && (trackedOcids.length === 0 || characters.length > 0)
+}
+
 /**
  * 페이지에 처음 들어왔을 때 그 페이지의 튜토리얼을 띄우는 훅.
  *
- * @example useTutorialPage('calculator', { visible: screenFocused, ready: characters.length > 0, layout: 'app' })
+ * @example useTutorialPage('calculator', { visible: screenFocused, ready: board.loaded, layout: 'app' })
  */
 export function useTutorialPage(page: TutorialPage, { visible, ready, layout }: TutorialPageState): void {
   const idle = useTutorialStore((state) => state.run === null && state.holds === 0)

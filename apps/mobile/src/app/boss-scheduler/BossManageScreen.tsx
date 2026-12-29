@@ -36,6 +36,7 @@ import { getCurrentPage } from '../../navigation/current-page'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useGameTable } from '@maple-routine/core/features/game-data/sync'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { hasLoadedCharacters } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import { partySizeForShares } from '@maple-routine/core/lib/boss/party-shares'
 import type { BossPartyShareColumns } from '@maple-routine/core/storage/boss-party-settings'
 import { PartySizeModal } from '../../components/organisms/PartySizeModal/PartySizeModal'
@@ -267,7 +268,7 @@ export function BossManageScreen(): React.JSX.Element {
 
   const guard = useUnsavedChangesGuard({ dirty: isDirty, save: saveDraft, discard: () => setDraft(NO_DRAFT) })
 
-  useScreenTutorial('boss-manage', { ready: selected !== null && selected.error?.kind !== 'characterUnavailable' && partyModal === null })
+  useScreenTutorial('boss-manage', { ready: hasLoadedCharacters(trackedOcids, storeCharacters) && partyModal === null })
 
   return (
     <>

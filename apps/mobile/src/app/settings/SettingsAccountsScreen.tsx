@@ -42,6 +42,7 @@ import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
 import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { ApiKeySheet } from '../auth/ApiKeySheet'
 import { UnregistrableKeyModal } from '../auth/UnregistrableKeyModal'
+import { useScreenTutorial } from '../tutorial/use-screen-tutorial'
 import { SETTINGS_CARD_CLASS } from './row-class'
 import { SettingsRow } from './SettingsRow'
 
@@ -63,6 +64,8 @@ export function SettingsAccountsScreen(): React.JSX.Element {
       void useAccountManageStore.getState().load()
     }, []),
   )
+
+  useScreenTutorial('accounts', { ready: view !== null && !adding })
 
   const openAccount = (account: ManagedAccount): void => {
     navigation.navigate('SettingsAccountDetail', { accountKey: account.key })

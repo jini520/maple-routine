@@ -39,6 +39,17 @@ const FIGURE_CENTER = 38
 /** 캐릭터 칸. 말풍선은 이만큼 비켜 선다 */
 const FIGURE_LANE = 94
 const EDGE_GAP = 16
+/** 말풍선 바닥에서 캐릭터 발끝까지 */
+const FEET_BELOW = 4
+
+/** 위치를 재지 않고 화면 가운데에 놓는 첫 화면의 치수. `edge` 는 화면 가장자리와의 사이다 */
+export const TUTORIAL_GROUP = {
+  width: FIGURE_LANE + BUBBLE_WIDTH,
+  lane: FIGURE_LANE,
+  figureCenter: FIGURE_CENTER,
+  feetBelow: FEET_BELOW,
+  edge: EDGE_GAP,
+} as const
 /** 밝힌 곳과 말풍선 사이 */
 const HOLE_GAP = 10
 
@@ -84,7 +95,7 @@ export function placeTutorial(
 
   return {
     bubble: { left: flip ? groupLeft : groupLeft + FIGURE_LANE, top: floor - bubbleHeight, width: groupWidth - FIGURE_LANE },
-    figure: { left: flip ? groupLeft + groupWidth - FIGURE_CENTER : groupLeft + FIGURE_CENTER, top: floor + 4 },
+    figure: { left: flip ? groupLeft + groupWidth - FIGURE_CENTER : groupLeft + FIGURE_CENTER, top: floor + FEET_BELOW },
     flip,
   }
 }
@@ -100,7 +111,7 @@ export function placeTutorialCenter(screen: TutorialScreen, bubbleHeight: number
   const top = Math.max(screen.safeTop, (screen.height - bubbleHeight) / 2)
   return {
     bubble: { left: groupLeft + FIGURE_LANE, top, width: groupWidth - FIGURE_LANE },
-    figure: { left: groupLeft + FIGURE_CENTER, top: top + bubbleHeight + 4 },
+    figure: { left: groupLeft + FIGURE_CENTER, top: top + bubbleHeight + FEET_BELOW },
     flip: false,
   }
 }

@@ -1,4 +1,4 @@
-import { tutorialMovesOf, tutorialTopicsOf } from '@maple-routine/core/features/tutorial/steps'
+import { tutorialIntroOf, tutorialMovesOf } from '@maple-routine/core/features/tutorial/steps'
 
 import { Button } from '../../../src/components/atoms/Button'
 import { TutorialScene } from '../../../src/components/organisms/TutorialScene'
@@ -7,7 +7,7 @@ import { ADELE } from '../../demo'
 
 const noop = () => undefined
 
-const MOVES = tutorialMovesOf('boss-manage', tutorialTopicsOf('boss-manage'), 'wide')
+const MOVES = tutorialMovesOf('boss-manage', 'wide')
 /** `저장` 을 누르는 동작 */
 const SAVE = MOVES.find(({ anchor }) => anchor === 'boss-manage-save')!
 const STEPS = [...new Set(MOVES.map(({ step }) => step))]

@@ -5,7 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '@maple-routine/core/features/query/client'
 import { useMvpGradeStore } from '@maple-routine/core/features/mvp-grade/store'
 import { cashbook, type DemoScene } from '@maple-routine/core/features/tutorial/demo/scenes'
-import { TUTORIAL_LIST, tutorialMovesOf, tutorialTopicsOf, type TutorialAnchor, type TutorialLayout } from '@maple-routine/core/features/tutorial/steps'
+import { TUTORIAL_LIST, tutorialMovesOf, type TutorialAnchor, type TutorialLayout } from '@maple-routine/core/features/tutorial/steps'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
@@ -28,7 +28,7 @@ jest.mock('../../../lib/tutorial-anchor-registry', () => ({
 function scenesOf(layout: TutorialLayout): (readonly [string, DemoScene, TutorialAnchor[]])[] {
   return TUTORIAL_LIST.flatMap(({ page }) => {
     const scenes = new Map<string, readonly [string, DemoScene, TutorialAnchor[]]>()
-    for (const { step, action, scene, anchor } of tutorialMovesOf(page, tutorialTopicsOf(page), layout)) {
+    for (const { step, action, scene, anchor } of tutorialMovesOf(page, layout)) {
       const key = JSON.stringify(scene)
       const anchors = scenes.get(key)?.[2] ?? []
       scenes.set(key, [scenes.get(key)?.[0] ?? `${page} ${step}-${action}`, scene, anchors.includes(anchor) ? anchors : [...anchors, anchor]])
@@ -91,7 +91,7 @@ describe('TutorialDemo', () => {
 
   it.each(['auto', 'manual'] as const)('보스 관리는 추적 방식이 %s 여도 같은 보스를 밝힌다', async (mode) => {
     useTrackingModeStore.setState({ mode })
-    const { scene } = tutorialMovesOf('boss-manage', ['party-setting'], 'app')[0]!
+    const { scene } = tutorialMovesOf('boss-manage', 'app')[0]!
     await renderDemo(scene)
     expect(mockRegistered).toEqual(expect.arrayContaining(['boss-manage-party', 'boss-manage-difficulty']))
   })

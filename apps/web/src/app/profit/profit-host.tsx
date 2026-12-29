@@ -193,12 +193,6 @@ function BossProfitContent() {
     weeklyTab ? periodKey : null,
     mapleIds?.ofOcid ?? null,
   )
-  useTutorialPage('boss-profit', {
-    visible: managing === null && !pricePage,
-    ready: !isPeriodLoading && characterGroups.length > 0,
-    layout: phone ? 'narrow' : 'wide',
-  })
-
   const status: BossProfitBodyState['kind'] =
     trackedOcids !== null && trackedOcids.length === 0
       ? 'no-characters'
@@ -209,6 +203,11 @@ function BossProfitContent() {
             ? 'failed'
             : 'no-kills'
           : 'cards'
+  useTutorialPage('boss-profit', {
+    visible: managing === null && !pricePage,
+    ready: status !== 'loading' && status !== 'failed',
+    layout: phone ? 'narrow' : 'wide',
+  })
 
   /** 파티 창의 `적용`. 이 자리는 설정이 아니라 그 줄의 기록을 다시 센다. 비율을 쓰면 두 쪽이라 인원 칸도 2 다 */
   /** 파티 창의 `적용`. 창은 서버가 받은 뒤에 닫는다. 먼저 닫으면 실패했을 때 고친 값이 사라진다 */

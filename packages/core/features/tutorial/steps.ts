@@ -1,7 +1,7 @@
 /**
- * 튜토리얼의 단계 · 문구 · 동작. 앱과 웹이 같은 표를 쓴다.
+ * 튜토리얼의 첫 화면과 단계 · 문구 · 동작. 앱과 웹이 같은 표를 쓴다.
  *
- * 한 단계가 제목과 설명 하나이고, 그 안의 동작마다 밝힐 곳과 그때의 데모 화면이 있다.
+ * 한 단계는 말풍선만 읽는 시작 하나와 동작 여럿이다. 동작마다 제목과 설명, 밝힐 곳과 그때의 데모 화면이 있다.
  */
 import {
   accounts,
@@ -31,19 +31,12 @@ export const TUTORIAL_LIST: readonly { readonly page: TutorialPage; readonly lab
   { page: 'accounts', label: '계정 관리' },
 ]
 
-/** 볼 사람을 따로 판정하는 단위. `party-setting` 은 보스 관리에서 인원을 정해 저장하는 것이고 두 페이지에 있다 */
-export type TutorialTopic =
-  | 'menus'
-  | 'drop-record'
-  | 'party-size'
-  | 'party-setting'
-  | 'difficulty'
-  | 'forecast'
-  | 'repeat'
-  | 'weekly-time'
-  | 'one-time'
-  | 'loot'
-  | 'sub-account'
+/** 가이드를 볼지 묻는 첫 화면의 글 */
+export interface TutorialIntro {
+  /** 튜토리얼의 이름 */
+  label: string
+  text: string
+}
 
 /**
  * 버튼이 놓인 모양. 앱은 보스 수입과 계산기가 캐릭터 목록을 왼쪽에 따로 두는 태블릿이면 `tablet` 이고, 웹은 폭에 따라 `wide`(중간 폭도 든다)와
@@ -150,8 +143,6 @@ interface ActionRow {
   scene: DemoScene
   /** 이 버튼이 있는 모양. 비우면 모두에 있다 */
   on?: readonly TutorialLayout[]
-  /** 단계와 다른 주제 */
-  topic?: TutorialTopic
   /** 이 동작의 제목과 설명. 비우면 단계의 것이다. `webText` 는 버튼의 위치가 앱과 다른 웹의 설명이다 */
   says?: readonly [title: string, text: string, webText?: string]
   /** 단계의 시작. `anchor` 옆에 서지만 밝히지 않는다 */
@@ -159,7 +150,6 @@ interface ActionRow {
 }
 
 interface StepRow {
-  topic: TutorialTopic
   title: string
   text: string
   /** 버튼의 위치가 앱과 다른 웹의 설명 */
@@ -167,7 +157,7 @@ interface StepRow {
   actions: readonly ActionRow[]
 }
 
-type ActionOptions = Pick<ActionRow, 'on' | 'topic' | 'says' | 'isStart'>
+type ActionOptions = Pick<ActionRow, 'on' | 'says' | 'isStart'>
 
 const press = (anchor: TutorialAnchor, scene: DemoScene, options: ActionOptions = {}): ActionRow => ({ anchor, advance: 'press', scene, ...options })
 const look = (anchor: TutorialAnchor, scene: DemoScene, options: ActionOptions = {}): ActionRow => ({ anchor, advance: 'look', scene, ...options })
@@ -205,10 +195,23 @@ const LEDGER_PAGES = [
   '‘보스 수입’에서 결정석과 드롭 수입을, ‘가계부’에서 날짜별 수입과 지출을 확인해요. ‘거래 내역’에서는 사고판 아이템을, ‘통계’에서는 기간별 합계를 볼 수 있어요.',
 ] as const
 
+/** 첫 화면의 설명. 둘째 글은 웹의 것이고 비우면 앱과 같다 */
+const INTROS: Readonly<Record<TutorialPage, readonly [text: string, webText?: string]>> = {
+  today: [
+    '남은 스케줄과 이번 주 수입을 한눈에 보는 첫 화면이에요. 다른 페이지는 아래 메뉴에서 열 수 있어요.',
+    '남은 스케줄과 이번 주 수입을 한눈에 보는 첫 화면이에요. 다른 페이지는 위 메뉴에서 열 수 있어요.',
+  ],
+  'boss-manage': ['보스마다 파티 인원과 분배 방식을 미리 정할 수 있어요.'],
+  'boss-profit': ['클리어한 보스의 결정석 금액을 자동으로 기록해요.'],
+  calculator: ['캐릭터마다 보스를 선택해 한 주 수입을 미리 확인할 수 있어요.'],
+  'party-schedule': ['파티로 클리어할 보스 일정을 적어 두고 시작 전에 알림을 받을 수 있어요.', '파티로 클리어할 보스 일정을 적어 둘 수 있어요.'],
+  'hunt-income': ['캐릭터와 사냥터를 고르면 사냥으로 획득한 메소를 계산해요.'],
+  accounts: ['로그인한 넥슨 계정과 부계정을 한곳에서 관리할 수 있어요.'],
+}
+
 const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
   today: [
     {
-      topic: 'menus',
       title: '스케줄러를 둘러볼게요',
       text: '보스와 컨텐츠, 파티 시간처럼 이번 주에 할 일을 확인하는 메뉴예요.',
       actions: [
@@ -238,7 +241,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       ],
     },
     {
-      topic: 'menus',
       title: '수입·지출을 둘러볼게요',
       text: '보스와 사냥으로 번 메소와 사용한 메소를 모아 보는 메뉴예요.',
       actions: [
@@ -261,7 +263,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       ],
     },
     {
-      topic: 'menus',
       title: '유틸리티를 둘러볼게요',
       text: '메이플을 하면서 필요한 시세와 계산기를 모아 둔 메뉴예요.',
       actions: [
@@ -278,7 +279,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       ],
     },
     {
-      topic: 'menus',
       title: '더보기를 둘러볼게요',
       text: '새 소식을 보고 설정을 바꾸는 메뉴예요.',
       actions: [
@@ -301,7 +301,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
   ],
   'boss-manage': [
     {
-      topic: 'party-setting',
       title: '파티 인원을 설정해 볼게요',
       text: '설정한 파티 인원으로 보스 수입을 자동으로 계산해요.',
       actions: [
@@ -318,7 +317,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       ],
     },
     {
-      topic: 'difficulty',
       title: '난이도마다 인원을 따로 정해요',
       text: '난이도는 기본적으로 인게임 스케줄러와 동기화돼요. 만약 실제로는 다른 난이도를 클리어한다면 난이도를 변경해 인원을 정해 보세요.',
       actions: [
@@ -335,7 +333,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       ],
     },
     {
-      topic: 'party-setting',
       title: '저장 후 다음 클리어부터 적용돼요',
       text: '이미 기록된 보스 수입은 자동으로 계산되지 않아요.',
       actions: [
@@ -351,7 +348,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
   ],
   'boss-profit': [
     {
-      topic: 'drop-record',
       title: '이번 주 기록을 확인해 볼게요',
       text: '보스마다 받은 금액을 확인하고 드롭 아이템도 추가해 볼게요.',
       actions: [
@@ -378,7 +374,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       ],
     },
     {
-      topic: 'party-size',
       title: '이번 주 파티 인원을 바꿀 수 있어요',
       text: '평소와 다른 인원으로 클리어한 주에 사용해요.',
       actions: [
@@ -401,7 +396,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       ],
     },
     {
-      topic: 'difficulty',
       title: '클리어한 난이도로 기록해요',
       text: '등록한 난이도와 다르게 클리어해도 따로 고치지 않아도 돼요.',
       actions: [
@@ -415,7 +409,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       ],
     },
     {
-      topic: 'forecast',
       title: '예상 수입은 계산기에서 봐요',
       text: '아직 클리어하지 않은 보스까지 더한 한 주 수입은 ‘주간 보스 수입 계산기’에서 미리 볼 수 있어요.',
       actions: [
@@ -441,7 +434,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
   ],
   calculator: [
     {
-      topic: 'forecast',
       title: '보스를 한 번에 가져와 볼게요',
       text: '보스를 하나씩 고르지 않아도 보스 관리의 보스와 난이도, 파티 인원을 그대로 가져올 수 있어요.',
       actions: [
@@ -459,7 +451,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       ],
     },
     {
-      topic: 'forecast',
       title: '다른 캐릭터의 수입도 더해 볼게요',
       text: '캐릭터마다 보스를 채우면 모든 캐릭터의 한 주 예상 수입을 함께 볼 수 있어요.',
       actions: [
@@ -480,7 +471,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       ],
     },
     {
-      topic: 'forecast',
       title: '계산한 결과를 저장해 볼게요',
       text: '계산기는 들어올 때마다 비어 있어요. 저장해 두면 언제든 다시 볼 수 있어요.',
       actions: [
@@ -499,7 +489,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
   ],
   'party-schedule': [
     {
-      topic: 'repeat',
       title: '반복 파티를 등록해 볼게요',
       text: '매주 같이 클리어하는 고정 파티는 한 번 등록해 두면 매주 스케줄에 나와요.',
       actions: [
@@ -540,7 +529,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       ],
     },
     {
-      topic: 'weekly-time',
       title: '시간이 매주 다른 파티를 등록해 볼게요',
       text: '‘매주 시간 정하기’를 켜면 보스만 등록해 두고 요일과 시간은 매주 따로 정해요.',
       actions: [
@@ -563,7 +551,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       ],
     },
     {
-      topic: 'one-time',
       title: '한 번만 구성된 파티를 등록해 볼게요',
       text: '‘한 번만’으로 등록하면 고른 날짜에만 스케줄이 생겨요.',
       actions: [
@@ -582,27 +569,25 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
   ],
   'hunt-income': [
     {
-      topic: 'loot',
-      title: '사냥으로 번 메소를 계산해 볼게요',
-      text: '캐릭터와 사냥터, 사냥한 시간을 고르면 번 메소를 자동으로 계산해요.',
+      title: '사냥으로 획득한 재화를 계산해 볼게요',
+      text: '캐릭터와 사냥터, 사냥한 시간을 선택하면 획득한 메소를 자동으로 계산해요.',
       actions: [
         start('hunt-character', huntSheet('empty')),
         press('hunt-character', huntSheet('empty'), {
-          says: ['캐릭터를 골라 보세요', '캐릭터를 고르면 그 캐릭터의 메소 획득량을 자동으로 불러와요. 지금은 칸을 누르면 ‘강은호’가 골라져요.'],
+          says: ['캐릭터를 골라 보세요', '캐릭터를 고르면 그 캐릭터의 메소 획득량을 자동으로 불러와요.'],
         }),
         press('hunt-ground', huntSheet('character'), {
-          says: ['사냥터를 골라 보세요', '캐릭터 레벨에 맞는 지역이 나오고, 지역을 고르면 사냥터를 고를 수 있어요. 지금은 칸을 누르면 둘 다 골라져요.'],
+          says: ['사냥터를 골라 보세요', '캐릭터 레벨에 맞는 사냥터를 고를 수 있어요.'],
         }),
         press('hunt-sojae', huntSheet('ground'), {
           says: ['사냥한 시간을 적어 보세요', '1소재는 30분이에요. 2시간을 사냥했다면 4소재로 적어요. 지금은 칸을 누르면 채워져요.'],
         }),
         look('hunt-total', huntSheet('sojae'), {
-          says: ['번 메소가 계산됐어요', '사냥터와 캐릭터 레벨, 메소 획득량으로 계산한 값이라 실제로 번 메소와 조금 다를 수 있어요.'],
+          says: ['획득한 메소가 계산됐어요', '사냥터와 캐릭터 레벨, 메소 획득량으로 계산한 값이라 실제로 번 메소와 조금 다를 수 있어요.'],
         }),
       ],
     },
     {
-      topic: 'loot',
       title: '아직 팔지 않은 조각을 보관해 볼게요',
       text: '사냥에서 얻은 솔 에르다 조각과 코어는 팔기 전에도 기록할 수 있어요.',
       actions: [
@@ -616,7 +601,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       ],
     },
     {
-      topic: 'loot',
       title: '보관한 조각을 판매해 볼게요',
       text: '게임에서 조각을 팔았을 때 개수와 가격을 적으면 그날의 수입이 돼요.',
       actions: [
@@ -639,7 +623,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       ],
     },
     {
-      topic: 'loot',
       title: '인벤토리에서도 판매해 볼게요',
       text: '보관한 조각과 코어는 인벤토리에서 바로 판매할 수도 있어요.',
       actions: [
@@ -658,7 +641,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
   ],
   accounts: [
     {
-      topic: 'sub-account',
       title: '넥슨 ID 로그인이 필요해요',
       text: '부계정은 넥슨 ID로 로그인한 상태에서만 등록할 수 있어요. API 키로 로그인했다면 등록할 수 없어요.',
       actions: [
@@ -669,7 +651,6 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       ],
     },
     {
-      topic: 'sub-account',
       title: '부계정을 등록해 볼게요',
       text: '다른 넥슨 계정의 API 키를 등록하면 그 계정의 캐릭터도 함께 관리할 수 있어요.',
       actions: [
@@ -694,28 +675,35 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
   ],
 }
 
-/** 그 페이지의 튜토리얼이 다루는 주제. */
-export function tutorialTopicsOf(page: TutorialPage): TutorialTopic[] {
-  return [...new Set(STEPS[page].flatMap((step) => step.actions.map((action) => action.topic ?? step.topic)))]
+const isAppLayout = (layout: TutorialLayout): boolean => layout === 'app' || layout === 'tablet'
+
+function labelOf(page: TutorialPage): string {
+  return TUTORIAL_LIST.find((item) => item.page === page)!.label
+}
+
+/** 가이드를 볼지 묻는 첫 화면의 제목과 설명. */
+export function tutorialIntroOf(page: TutorialPage, layout: TutorialLayout): TutorialIntro {
+  const [text, webText] = INTROS[page]
+  return { label: labelOf(page), text: isAppLayout(layout) ? text : (webText ?? text) }
 }
 
 /**
- * 보여 줄 동작. 단계를 펼쳐 한 줄로 이은 것이다.
+ * 보여 줄 동작. 단계를 펼쳐 한 줄로 잇고 그 배치에 없는 동작을 뺀 것이다.
  *
- * @param topics 볼 사람으로 판정한 주제
+ * @example tutorialMovesOf('boss-manage', 'app')
  */
-export function tutorialMovesOf(page: TutorialPage, topics: readonly TutorialTopic[], layout: TutorialLayout): TutorialMove[] {
-  const label = TUTORIAL_LIST.find((item) => item.page === page)!.label
-  return STEPS[page].flatMap(({ topic, title, text, webText, actions }, step) =>
+export function tutorialMovesOf(page: TutorialPage, layout: TutorialLayout): TutorialMove[] {
+  const label = labelOf(page)
+  return STEPS[page].flatMap(({ title, text, webText, actions }, step) =>
     actions.flatMap((action, index): Omit<TutorialMove, 'turn' | 'turns'>[] => {
-      if (!topics.includes(action.topic ?? topic) || action.on?.includes(layout) === false) return []
+      if (action.on?.includes(layout) === false) return []
       const [heading, body, webBody] = action.says ?? [title, text, webText]
       return [
         {
           step: step + 1,
           action: index + 1,
           title: heading,
-          text: layout === 'app' || layout === 'tablet' ? body : (webBody ?? body),
+          text: isAppLayout(layout) ? body : (webBody ?? body),
           anchor: action.anchor,
           advance: action.advance,
           scene: action.scene,

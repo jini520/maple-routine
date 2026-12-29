@@ -3,7 +3,7 @@
  * 장면이고, 그 위에 튜토리얼 층을 얹는다. 문구와 순서는 앱과 웹이 함께 쓰는 core 의 표에서 읽는다. 보스 수입 밖의 튜토리얼은 캔버스 파일 수를
  * 줄이려고 캔버스 화면 하나에 묶는다
  */
-import { tutorialMovesOf, tutorialTopicsOf, type TutorialPage } from '@maple-routine/core/features/tutorial/steps'
+import { tutorialMovesOf, type TutorialPage } from '@maple-routine/core/features/tutorial/steps'
 
 import type { ThemeName } from '../../src/types/theme'
 import { ADELE } from '../demo'
@@ -20,7 +20,7 @@ import { TUTORIAL_SCENES as UTILITY } from './utility'
  * @param scenes 단계마다의 화면
  */
 function steps(page: TutorialPage, scenes: readonly Scene[]): Scene[] {
-  const moves = tutorialMovesOf(page, tutorialTopicsOf(page), 'app')
+  const moves = tutorialMovesOf(page, 'app')
   const firsts = moves.filter((move, index) => move.step !== moves[index - 1]?.step)
   if (firsts.length !== scenes.length) throw new Error(`${page} 튜토리얼은 ${firsts.length}단계인데 화면이 ${scenes.length}개다`)
   return firsts.map((move, index) => ({

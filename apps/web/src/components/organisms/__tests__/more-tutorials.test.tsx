@@ -55,10 +55,10 @@ const press = (target: HTMLButtonElement | undefined) => act(async () => target!
 const openList = () => press(button('튜토리얼 다시 보기'))
 const run = () => useTutorialStore.getState().run
 
-it('튜토리얼 다섯을 창으로 띄우고, 고르면 창을 닫고 더보기에서 재생한다', async () => {
+it('튜토리얼 일곱을 창으로 띄우고, 고르면 창을 닫고 더보기에서 재생한다', async () => {
   await show()
   await openList()
-  for (const label of ['보스 관리', '보스 수입', '주간 보스 수입 계산기', '파티 스케줄', '사냥 수입']) expect(button(label, dialog()!)).toBeDefined()
+  for (const label of ['today', '보스 관리', '보스 수입', '주간 보스 수입 계산기', '파티 스케줄', '사냥 수입', '계정 관리']) expect(button(label, dialog()!)).toBeDefined()
 
   await press(button('파티 스케줄', dialog()!))
   expect(dialog()).toBeNull()

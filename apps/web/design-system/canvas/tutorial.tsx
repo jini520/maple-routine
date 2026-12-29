@@ -6,7 +6,7 @@
 import { maspiOptions } from '@maple-routine/core/features/market/query'
 import { demoNowOf } from '@maple-routine/core/features/tutorial/demo/characters'
 import { TUTORIAL_EXIT_ROW } from '@maple-routine/core/features/tutorial/placement'
-import { tutorialMovesOf, tutorialTopicsOf, type TutorialMove, type TutorialPage } from '@maple-routine/core/features/tutorial/steps'
+import { tutorialMovesOf, type TutorialMove, type TutorialPage } from '@maple-routine/core/features/tutorial/steps'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
@@ -173,7 +173,7 @@ function chunksOf<T>(items: readonly T[], size: number): T[][] {
 
 /** 넓음의 튜토리얼 하나. 줄마다 한 단계이고, 한 줄에 다 놓지 못하는 단계는 다음 줄로 넘긴다 */
 function wideScenes(title: string, page: TutorialPage): Scene[] {
-  const moves = tutorialMovesOf(page, tutorialTopicsOf(page), 'wide')
+  const moves = tutorialMovesOf(page, 'wide')
   const steps = [...new Set(moves.map(({ step }) => step))]
   return steps.flatMap((step, order) => {
     const inStep = moves.filter((move) => move.step === step)
@@ -186,7 +186,7 @@ function wideScenes(title: string, page: TutorialPage): Scene[] {
 
 /** 좁은 폭의 튜토리얼 하나. 단계를 가르지 않고 이어 놓는다 */
 function phoneScenes(title: string, page: TutorialPage): Scene[] {
-  const moves = tutorialMovesOf(page, tutorialTopicsOf(page), 'narrow')
+  const moves = tutorialMovesOf(page, 'narrow')
   return chunksOf(moves, PHONE_COLUMNS).map((row, line) => {
     const first = line * PHONE_COLUMNS + 1
     return strip(`${title} · ${first}–${first + row.length - 1}`, row.map((move) => ({ move, moves })), true)

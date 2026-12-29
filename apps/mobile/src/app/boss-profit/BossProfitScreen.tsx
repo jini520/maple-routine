@@ -257,7 +257,7 @@ export function BossProfitScreen(): React.JSX.Element {
   )
 
   const openedBosses = useManualCompletionBosses()
-  useScreenTutorial('boss-profit', { ready: !isPeriodLoading && characterGroups.length > 0 })
+  useScreenTutorial('boss-profit', { ready: isEmpty || (!isPeriodLoading && (periodState !== 'failed' || characterGroups.length > 0)) })
 
   if (isEmpty) {
     // 헤더 셸을 쓰지 않는 가지라(제목 줄이 목록 없이 혼자 선다) 상단 안전영역을 여기서 먹는다.

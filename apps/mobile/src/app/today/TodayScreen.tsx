@@ -63,9 +63,11 @@ import { useTodaySharedMapleIdStore } from '@maple-routine/core/features/today/s
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
 import { buildTodayViewModel, type TodayViewModel } from '@maple-routine/core/features/today/view-model'
+import { hasLoadedCharacters } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import { WidgetGrid } from './WidgetGrid'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
+import { useScreenTutorial } from '../tutorial/use-screen-tutorial'
 
 const EMPTY_DROPS = {}
 
@@ -157,6 +159,7 @@ export function TodayScreen(): React.JSX.Element {
   // KST 자정을 넘기면 다시 그린다. 초기화 시각과 기간 값은 이 렌더의 `now` 로 정해져서, 다시 렌더되지 않으면
   // 카운트다운이 `0초` 에 멈추고 기간이 지난 기간에 머문다. 타이머는 공용이다(`reset-timer.ts`).
   useResetBoundaryTick()
+  useScreenTutorial('today', { ready: hasLoadedCharacters(content.trackedOcids, content.characters) })
 
   /**
    * 헤더 버튼과 당김이 같은 함수를 부른다.

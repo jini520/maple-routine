@@ -6,7 +6,6 @@ import { demoNowOf } from '@maple-routine/core/features/tutorial/demo/characters
 import {
   TUTORIAL_LIST,
   tutorialMovesOf,
-  tutorialTopicsOf,
   type TutorialLayout,
   type TutorialMove,
   type TutorialPage,
@@ -48,7 +47,7 @@ async function show(move: TutorialMove): Promise<void> {
 }
 
 function movesOf(page: TutorialPage, layout: TutorialLayout): TutorialMove[] {
-  return tutorialMovesOf(page, tutorialTopicsOf(page), layout)
+  return tutorialMovesOf(page, layout)
 }
 
 beforeAll(() => {

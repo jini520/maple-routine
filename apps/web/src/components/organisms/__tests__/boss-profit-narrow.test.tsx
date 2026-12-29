@@ -44,6 +44,7 @@ jest.mock('@maple-routine/core/features/boss-profit/period-query', () => ({
       periodState: 'ready',
       periodPendingAggregation: false,
       canGoPreviousPeriod: true,
+      ...mockSnapshot,
     },
     loadedTab: tab,
     loadedPeriodKey: periodKey,
@@ -78,7 +79,10 @@ jest.mock('@maple-routine/core/features/tutorial/use-tutorial-page', () => ({ us
 
 const mockTutorialPage = jest.fn()
 
-const mockTracked = ['a', 'b', 'c']
+const TRACKED = ['a', 'b', 'c']
+let mockTracked = TRACKED
+/** 기간 스냅샷에서 바꿀 값 */
+let mockSnapshot = {}
 const WEEK = getCurrentBossProfitPeriod('weekly', new Date()).periodKey
 const MONTH = getCurrentBossProfitPeriod('monthly', new Date()).periodKey
 
@@ -247,15 +251,37 @@ describe('제목 줄', () => {
 })
 
 describe('튜토리얼', () => {
+  const ready = () => (mockTutorialPage.mock.lastCall as [string, { ready: boolean }])[1].ready
+
+  afterEach(() => {
+    mockTracked = TRACKED
+    mockSnapshot = {}
+  })
+
   // 데모 화면을 그리므로 내가 무엇을 보고 있었는지는 상관없다.
   it('지난 주나 월간 탭을 보고 있어도 뜬다', async () => {
-    const ready = () => (mockTutorialPage.mock.lastCall as [string, { ready: boolean }])[1].ready
     await show('phone')
     expect(ready()).toBe(true)
     await press('이전 기간')
     expect(ready()).toBe(true)
     await press('월간')
     expect(ready()).toBe(true)
+  })
+
+  it('캐릭터나 클리어한 보스가 없어도 뜨고, 불러오지 못했으면 뜨지 않는다', async () => {
+    const noRows = { rows: [], unqueryableCards: [] }
+    mockTracked = []
+    mockSnapshot = noRows
+    await show('phone')
+    expect(ready()).toBe(true)
+
+    mockTracked = TRACKED
+    await show('phone')
+    expect(ready()).toBe(true)
+
+    mockSnapshot = { ...noRows, periodState: 'failed' }
+    await show('phone')
+    expect(ready()).toBe(false)
   })
 })
 

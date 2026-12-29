@@ -11,7 +11,6 @@ import { useReducedMotion } from 'react-native-reanimated'
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 
-import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motion/config'
 import type { DemoScene } from '@maple-routine/core/features/tutorial/demo/scenes'
 import { advanceTutorial, exitTutorial, pressTutorial, skipTutorialStep, type TutorialRun } from '@maple-routine/core/features/tutorial/store'
 import type { TutorialAnchor, TutorialMove } from '@maple-routine/core/features/tutorial/steps'
@@ -25,7 +24,7 @@ import {
   type TutorialPlacement,
   type TutorialScreen,
 } from '@maple-routine/core/features/tutorial/placement'
-import { useTutorialFigure, type TutorialFigure } from '@maple-routine/core/features/tutorial/use-tutorial-figure'
+import { useTutorialFigure } from '@maple-routine/core/features/tutorial/use-tutorial-figure'
 import { useTutorialTarget, type TutorialSurface } from '@maple-routine/core/features/tutorial/use-tutorial-target'
 import { keepParticles, useTypedText } from '@maple-routine/core/features/tutorial/use-typed-text'
 import { withHexAlpha } from '@maple-routine/core/lib/color'
@@ -42,8 +41,9 @@ import { FLOATING_PLATE_SHADOW } from '../../lib/theme/floating-plate'
 import { measureTutorialAnchor, scrollToTutorialAnchor, type AppTutorialRect } from '../../lib/tutorial-anchor-registry'
 import { useThemeAppearance } from '../../theme/context'
 import { buildPopoverScopeVariables } from '../../theme/theme-vars'
-import { FIGURE_HEIGHT, FIGURE_WIDTH, RepresentativeFigure } from '../today/widgets/RepresentativeFigure'
+import { FIGURE_HEIGHT, FIGURE_WIDTH } from '../today/widgets/RepresentativeFigure'
 import { TutorialDemo } from './demo/TutorialDemo'
+import { FIGURE_SCALE, StandingFigure } from './StandingFigure'
 import { APPEAR, FINGER_PRESS, GLIDE, GLOW, RIPPLE } from './tutorial-motion'
 
 /** 밝힌 곳이 버튼보다 큰 몫 */
@@ -84,8 +84,7 @@ const WIDE_TARGET = 180
 /** 밝힌 곳이 좁고 이보다 높으면 아래쪽에 적힌 이름을 가리지 않게 손가락을 아래 끝에 둔다 */
 const TALL_TARGET = 64
 
-/** 화면에 그리는 캐릭터의 배율 */
-const FIGURE_SCALE = 1.7
+/** 화면에 그려지는 캐릭터의 크기 */
 const FIGURE = { width: FIGURE_WIDTH * FIGURE_SCALE, height: FIGURE_HEIGHT * FIGURE_SCALE }
 /** 태블릿에서 말풍선이 밝힌 곳과 이보다 떨어지면 같은 단계라도 밝힌 곳 옆으로 옮긴다 */
 const FAR_PX = 160
@@ -209,32 +208,6 @@ function Finger({ rect, moves }: { rect: AnchorRect; moves: boolean }): React.JS
         </Svg>
       </AnimatedView>
     </AnimatedView>
-  )
-}
-
-/** 발끝을 `left` · `top` 에 두고 가만히 선 대표 캐릭터 */
-function Standing(props: { figure: TutorialFigure; left: number; top: number; flip: boolean }): React.JSX.Element {
-  return (
-    <View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        left: props.left - FIGURE_WIDTH / 2,
-        top: props.top - FIGURE_HEIGHT,
-        transformOrigin: 'bottom',
-        transform: [{ scaleX: props.flip ? -FIGURE_SCALE : FIGURE_SCALE }, { scaleY: FIGURE_SCALE }],
-      }}
-    >
-      <RepresentativeFigure
-        name={props.figure.name}
-        imageUrl={props.figure.imageUrl}
-        motion={DEFAULT_FIGURE_MOTION}
-        unavailable={false}
-        active={false}
-        ready={false}
-        testIdPrefix="tutorial-figure"
-      />
-    </View>
   )
 }
 
@@ -462,7 +435,7 @@ export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element 
             style={{ position: 'absolute', ...hole }}
           />
         )}
-        {figure !== null && placed !== null && <Standing figure={figure} {...place.figure} flip={place.flip} />}
+        {figure !== null && placed !== null && <StandingFigure figure={figure} {...place.figure} flip={place.flip} />}
         <View ref={bubble} style={{ position: 'absolute', ...place.bubble, opacity: placed === null ? 0 : 1 }}>
           <Bubble
             move={move}

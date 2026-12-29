@@ -23,7 +23,10 @@ core 소스(`packages/core/`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/tutorial/TutorialHost.tsx` · `TutorialLayer.tsx` · `tutorial-motion.ts` | 셸이 시트 위에 세우는 층과 그 그림 · 움직임 |
+| `app/tutorial/TutorialHost.tsx` | 셸이 시트 위에 세우는 층. 첫 화면과 단계 가운데 하나를 그린다 |
+| `app/tutorial/TutorialAsk.tsx` | 가이드를 볼지 묻는 첫 화면 |
+| `app/tutorial/TutorialLayer.tsx` · `tutorial-motion.ts` | 데모 화면 위에 그리는 단계의 그림과 움직임 |
+| `app/tutorial/StandingFigure.tsx` | 첫 화면과 단계가 함께 쓰는 대표 캐릭터 |
 | `app/tutorial/demo/` | 데모 화면. `TutorialDemo.tsx` 가 상태를 받아 실제 화면의 그리는 부분(`BossProfitView` 처럼 `View` 로 끝나는 컴포넌트)에 데모 값을 준다 |
 | `app/tutorial/use-screen-tutorial.ts` | 화면 전환이 끝난 뒤에 시작하는 화면용 훅 |
 | `app/tutorial/use-tutorial-layout.ts` | 지금 폭에서 쓸 배치. 보스 수입 · 계산기가 캐릭터 목록을 왼쪽에 따로 두는 폭이면 `tablet` 이다 |
@@ -35,8 +38,10 @@ core 소스(`packages/core/`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/tutorial/tutorial-host.tsx` · `tutorial-layer.tsx` | 셸이 세우는 층. 데모 화면을 깔고 가리킬 요소를 재고 Esc 를 가로챈다 |
-| `components/organisms/TutorialScene.tsx` | 튜토리얼 동작 하나의 그림 |
+| `app/tutorial/tutorial-host.tsx` | 셸이 세우는 층. 첫 화면과 단계 가운데 하나를 그린다 |
+| `app/tutorial/tutorial-ask.tsx` | 첫 화면의 배선. 뒤의 페이지를 어둡게 하고 Esc 를 가로챈다 |
+| `app/tutorial/tutorial-layer.tsx` | 단계의 배선. 데모 화면을 깔고 가리킬 요소를 재고 Esc 를 가로챈다 |
+| `components/organisms/TutorialScene.tsx` | 첫 화면의 말풍선(`TutorialIntroBubble`)과 튜토리얼 동작 하나의 그림(`TutorialScene`) · `튜토리얼 종료하기`(`TutorialExit`) |
 | `app/tutorial/demo/` | 데모 화면. `demo-screen.tsx` 가 상태를 받아 실제 페이지의 그리는 부분(`ProfitView` 처럼 `View` 로 끝나는 컴포넌트)에 데모 값을 준다. `demo-anchors.ts` 는 밝힐 곳을 데모 화면에서 찾는 표다 |
 | `lib/demo-stage.ts` | 데모 안에 있는지와 데모의 지금을 부품에 알리는 값. 창과 메뉴가 이 값이 있으면 스크롤을 잠그거나 초점을 옮기지 않는다 |
 
@@ -69,7 +74,7 @@ core 소스(`packages/core/`)
 | 보스 수입 | `클리어한 보스의 결정석 금액을 자동으로 기록해요.` |
 | 주간 보스 수입 계산기 | `캐릭터마다 보스를 선택해 한 주 수입을 미리 확인할 수 있어요.` |
 | 파티 스케줄 | 앱 `파티로 클리어할 보스 일정을 적어 두고 시작 전에 알림을 받을 수 있어요.` · 웹 `파티로 클리어할 보스 일정을 적어 둘 수 있어요.` |
-| 사냥 수입 | `캐릭터와 사냥터를 고르면 사냥으로 번 메소를 계산해요.` |
+| 사냥 수입 | `캐릭터와 사냥터를 고르면 사냥으로 획득한 메소를 계산해요.` |
 | 계정 관리 | `로그인한 넥슨 계정과 부계정을 한곳에서 관리할 수 있어요.` |
 
 ## 단계와 동작
@@ -208,11 +213,11 @@ core 소스(`packages/core/`)
 
 | 번호 | 종류 | 밝히는 곳 | 제목 | 있는 배치 |
 |---|---|---|---|---|
-| 1-1 | 시작 | | `사냥으로 번 메소를 계산해 볼게요` / `캐릭터와 사냥터, 사냥한 시간을 고르면 번 메소를 자동으로 계산해요.` | |
+| 1-1 | 시작 | | `사냥으로 획득한 재화를 계산해 볼게요` / `캐릭터와 사냥터, 사냥한 시간을 선택하면 획득한 메소를 자동으로 계산해요.` | |
 | 1-2 | 누름 | 캐릭터 칸 | `캐릭터를 골라 보세요` | |
 | 1-3 | 누름 | 지역과 사냥터 칸 | `사냥터를 골라 보세요` | |
 | 1-4 | 누름 | 소재 칸 | `사냥한 시간을 적어 보세요` | |
-| 1-5 | 결과 | 획득 메소 | `번 메소가 계산됐어요` | |
+| 1-5 | 결과 | 획득 메소 | `획득한 메소가 계산됐어요` | |
 | 2-1 | 시작 | | `아직 팔지 않은 조각을 보관해 볼게요` / `사냥에서 얻은 솔 에르다 조각과 코어는 팔기 전에도 기록할 수 있어요.` | |
 | 2-2 | 결과 | 개수만 적은 조각 칸 | `개수만 적고 가격은 비워 보세요` | |
 | 2-3 | 누름 | `저장` | `사냥 기록을 저장해 보세요` | |

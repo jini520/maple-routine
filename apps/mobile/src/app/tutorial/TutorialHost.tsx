@@ -2,6 +2,7 @@
 import { useTutorialStore } from '@maple-routine/core/features/tutorial/store'
 
 import { useBootSplashDone } from '../../hooks/useBootSplashDone'
+import { TutorialAsk } from './TutorialAsk'
 import { TutorialLayer } from './TutorialLayer'
 
 export function TutorialHost(): React.JSX.Element | null {
@@ -10,5 +11,6 @@ export function TutorialHost(): React.JSX.Element | null {
   // 스플래시보다 위에 그려져서 걷힌 뒤에 선다.
   const splashDone = useBootSplashDone()
 
-  return run === null || isHeld || !splashDone ? null : <TutorialLayer key={run.page} run={run} />
+  if (run === null || isHeld || !splashDone) return null
+  return run.intro === null ? <TutorialLayer key={run.page} run={run} /> : <TutorialAsk intro={run.intro} />
 }

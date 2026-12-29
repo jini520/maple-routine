@@ -1,15 +1,14 @@
-import { TUTORIAL_LIST, tutorialMovesOf, tutorialTopicsOf, type TutorialLayout, type TutorialMove, type TutorialPage } from '../steps'
+import { TUTORIAL_LIST, tutorialIntroOf, tutorialMovesOf, type TutorialLayout, type TutorialPage } from '../steps'
 
 const PAGES = TUTORIAL_LIST.map(({ page }) => page)
 const LAYOUTS: readonly TutorialLayout[] = ['app', 'tablet', 'wide', 'narrow']
 
-const movesOf = (page: TutorialPage, layout: TutorialLayout): TutorialMove[] => tutorialMovesOf(page, tutorialTopicsOf(page), layout)
-const anchorsOf = (page: TutorialPage, layout: TutorialLayout): string[] => movesOf(page, layout).map(({ anchor }) => anchor)
+const anchorsOf = (page: TutorialPage, layout: TutorialLayout): string[] => tutorialMovesOf(page, layout).map(({ anchor }) => anchor)
 
 describe('tutorialMovesOf', () => {
   it('이미 보이는 것을 여는 동작을 뺀다', () => {
     // 캐릭터 목록과 보스 카드가 나란하면 고른 캐릭터의 보스가 처음부터 보인다.
-    const opens = (layout: TutorialLayout) => movesOf('boss-profit', layout).some(({ anchor, advance }) => anchor === 'boss-profit-card' && advance === 'press')
+    const opens = (layout: TutorialLayout) => tutorialMovesOf('boss-profit', layout).some(({ anchor, advance }) => anchor === 'boss-profit-card' && advance === 'press')
     expect(LAYOUTS.filter(opens)).toEqual(['app', 'narrow'])
     // 웹의 중간 · 넓은 폭에는 가져오기 버튼이 바로 보인다.
     expect(LAYOUTS.filter((layout) => anchorsOf('calculator', layout).includes('calculator-menu'))).toEqual(['app', 'tablet', 'narrow'])
@@ -21,7 +20,7 @@ describe('tutorialMovesOf', () => {
   })
 
   it('버튼이 있는 곳을 앱과 웹에서 다르게 말하고, 태블릿은 앱의 말을 따른다', () => {
-    const textOf = (layout: TutorialLayout) => movesOf('today', layout).find(({ anchor, isStart }) => anchor === 'menu-schedule' && !isStart)?.text
+    const textOf = (layout: TutorialLayout) => tutorialMovesOf('today', layout).find(({ anchor, isStart }) => anchor === 'menu-schedule' && !isStart)?.text
     expect(textOf('app')).toContain('화면 아래')
     expect(textOf('tablet')).toBe(textOf('app'))
     expect(textOf('wide')).toContain('화면 위')
@@ -30,7 +29,7 @@ describe('tutorialMovesOf', () => {
   it.each(PAGES.flatMap((page) => LAYOUTS.map((layout) => [page, layout] as const)))(
     '%s · %s: 단계마다 말풍선만 읽는 시작이 하나 있고, 결과를 보여 주며 끝난다',
     (page, layout) => {
-      const moves = movesOf(page, layout)
+      const moves = tutorialMovesOf(page, layout)
       const steps = moves.map(({ step }) => step)
       expect(steps).toEqual([...steps].sort((a, b) => a - b))
       for (const step of new Set(steps)) {
@@ -45,11 +44,22 @@ describe('tutorialMovesOf', () => {
   )
 
   // 사용자가 정한 말투다. 제목에는 마침표가 없고 설명은 마침표로 끝난다.
-  it.each(PAGES)('%s: 문구가 정한 말투를 지킨다', (page) => {
-    for (const { title, text } of LAYOUTS.flatMap((layout) => movesOf(page, layout))) {
-      expect(title).not.toMatch(/\.$/)
-      expect(text).toMatch(/\.$/)
-      expect(`${title} ${text}`).not.toMatch(/주세요|잡[다는은아았]|처치|써요|쓰는/)
+  it.each(PAGES)('%s: 첫 화면과 단계의 문구가 정한 말투를 지킨다', (page) => {
+    for (const layout of LAYOUTS) {
+      const { label, text: intro } = tutorialIntroOf(page, layout)
+      for (const { title, text } of [{ title: label, text: intro }, ...tutorialMovesOf(page, layout)]) {
+        expect(title).not.toMatch(/\.$/)
+        expect(text).toMatch(/\.$/)
+        expect(`${title} ${text}`).not.toMatch(/주세요|잡[다는은아았]|처치|써요|쓰는/)
+      }
     }
+  })
+
+  it('첫 화면은 앱과 웹에서 다른 것을 다르게 말한다', () => {
+    const introOf = (page: TutorialPage) => LAYOUTS.map((layout) => tutorialIntroOf(page, layout).text)
+    // 메뉴가 있는 곳
+    expect(introOf('today').map((text) => text.includes('아래 메뉴'))).toEqual([true, true, false, false])
+    // 시작 전 알림은 앱에만 있다.
+    expect(introOf('party-schedule').map((text) => text.includes('알림'))).toEqual([true, true, false, false])
   })
 })

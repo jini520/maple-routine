@@ -5,14 +5,15 @@ import {
   placeTutorial,
   placeTutorialCenter,
   TUTORIAL_EXIT_ROW,
+  TUTORIAL_GROUP,
   type AnchorRect,
   type TutorialPlacement,
 } from '@maple-routine/core/features/tutorial/placement'
-import type { TutorialMove } from '@maple-routine/core/features/tutorial/steps'
+import type { TutorialIntro, TutorialMove } from '@maple-routine/core/features/tutorial/steps'
 import type { TutorialFigure } from '@maple-routine/core/features/tutorial/use-tutorial-figure'
 import { keepParticles, useTypedText } from '@maple-routine/core/features/tutorial/use-typed-text'
 import { POINTING_HAND } from '@maple-routine/tokens/icon-paths'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { FIGURE_HEIGHT, FIGURE_WIDTH, RepresentativeFigure } from '../molecules/RepresentativeFigure'
 
@@ -123,7 +124,7 @@ function Standing({
   flip,
 }: {
   readonly figure: TutorialFigure
-  readonly feet: TutorialPlacement['figure']
+  readonly feet: CSSProperties
   readonly flip: boolean
 }) {
   return (
@@ -213,6 +214,46 @@ export function TutorialExit({ onExit }: { readonly onExit: () => void }) {
     >
       튜토리얼 종료하기
     </button>
+  )
+}
+
+/**
+ * 가운데에서 그 페이지를 소개하며 가이드를 볼지 묻는 첫 화면의 말풍선과 캐릭터. 어두운 바탕은 부르는 쪽이 깐다
+ *
+ * @example <TutorialIntroBubble intro={run.intro} figure={figure} onDecline={declineTutorial} onAccept={acceptTutorial} />
+ */
+export function TutorialIntroBubble({
+  intro,
+  figure,
+  onDecline,
+  onAccept,
+}: {
+  readonly intro: TutorialIntro
+  readonly figure: TutorialFigure | null
+  readonly onDecline: () => void
+  readonly onAccept: () => void
+}) {
+  const button = 'h-9 flex-1 rounded-full text-xs font-bold'
+  return (
+    <div className="relative w-full" style={{ maxWidth: TUTORIAL_GROUP.width, paddingLeft: TUTORIAL_GROUP.lane }}>
+      {figure === null ? null : (
+        <Standing figure={figure} feet={{ left: TUTORIAL_GROUP.figureCenter, bottom: -TUTORIAL_GROUP.feetBelow }} flip={false} />
+      )}
+      <div className="relative flex flex-col gap-1.5 rounded-[20px] bg-popover px-4 py-3.5 break-keep drop-shadow-[0_8px_12px_rgba(0,0,0,0.18)]">
+        <SideCaret flip={false} />
+        <h2 className="text-sm font-bold text-text">{intro.label}</h2>
+        <p className="text-sm text-text">{intro.text}</p>
+        <p className="text-sm text-text">가이드를 볼까요?</p>
+        <div className="mt-1.5 flex gap-2">
+          <button type="button" onClick={onDecline} className={`${button} bg-accent-soft text-accent-ink`}>
+            건너뛰기
+          </button>
+          <button type="button" onClick={onAccept} className={`${button} bg-accent text-on-accent`}>
+            보기
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
 
