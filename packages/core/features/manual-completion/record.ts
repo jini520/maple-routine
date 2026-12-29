@@ -26,6 +26,8 @@ import { withSqliteFallback } from '../boss-profit/sqlite-guards'
 import { crystalPayoutMeso, type PartyShares } from '../../lib/boss/party-shares'
 import { lazyAutoFeePercent } from '../mvp-grade/auto-fee'
 import { countCoreSave } from '../app-review/request'
+import { SAVE_ROUTES } from '../manual-save/routes'
+import { runManualSave } from '../manual-save/run'
 
 export interface ManualCompletionInput {
   ocid: string
@@ -122,36 +124,22 @@ export async function saveManualCompletion(input: ManualCompletionInput, now: Da
     difficulty: input.previousDifficulty as BossDifficulty,
     periodKey: input.periodKey,
   }
-  // 옛 처치를 걷는 쓰기가 서버에 먼저 닿아야 새 처치가 같은 기간 · 보스의 처치로 거절되지 않는다. 옛 줄을 지우면 그 지우기가
-  // 서버가 아직 옮기지 않은 드롭을 함께 지운다. 두 쓰기는 한 트랜잭션이라 사이에 앱이 꺼져도 기록이 사라지지 않는다.
-  if (changedDifficulty) await changeBossProfitRecordDifficulty(previous, record)
-  else await upsertBossProfitRecord(record)
-  await setBossProfitDefeatedOn(
-    {
-      ocid: input.ocid,
-      bossKey: input.bossKey,
-      difficulty: input.difficulty,
-      periodKey: input.periodKey,
-    },
-    input.defeatedOn,
-  )
-  countCoreSave()
+  const key = { ocid: input.ocid, bossKey: input.bossKey, difficulty: input.difficulty, periodKey: input.periodKey }
+  await runManualSave(SAVE_ROUTES.bossProfitManualCompletion, async (session) => {
+    // 옛 처치를 걷는 쓰기가 서버에 먼저 닿아야 새 처치가 같은 기간 · 보스의 처치로 거절되지 않는다. 옛 줄을 지우면 그 지우기가
+    // 서버가 아직 옮기지 않은 드롭을 함께 지운다. 두 쓰기는 한 요청으로 가서 서버가 함께 받거나 함께 받지 않는다.
+    if (changedDifficulty) await changeBossProfitRecordDifficulty(previous, record, session)
+    else await upsertBossProfitRecord(record, session)
+    await setBossProfitDefeatedOn(key, input.defeatedOn, session)
 
-  if (changedDifficulty) {
-    // 옛 줄은 처치를 걷어 처치 전 수익 건으로 남는다. 드롭을 옮겨 비어도 대기 줄이 있는 동안 남고, 서버가 지운 결과를 받기로 받는다.
-    const drops = await getBossDropRecords([input.ocid], [input.periodKey])
-    await migrateDropsToConfirmedDifficulty(
-      {
-        ocid: input.ocid,
-        bossKey: input.bossKey,
-        difficulty: input.difficulty,
-        periodKey: input.periodKey,
-      },
-      drops,
-      now,
-    )
-  }
-  await judgeCrystalLimit([input.periodKey])
+    if (changedDifficulty) {
+      // 옛 줄은 처치를 걷어 처치 전 수익 건으로 남는다. 드롭을 옮겨 비어도 남고, 서버가 지운 결과를 받기로 받는다.
+      const drops = await getBossDropRecords([input.ocid], [input.periodKey])
+      await migrateDropsToConfirmedDifficulty(key, drops, now, session)
+    }
+    await judgeCrystalLimit([input.periodKey], session)
+  })
+  countCoreSave()
 }
 
 /**
@@ -160,15 +148,9 @@ export async function saveManualCompletion(input: ManualCompletionInput, now: Da
  * 남기면 고아 드롭이 된다. 정리 회차가 언젠가 지우지만 그때까지 드롭만 있는 행이 화면에 선다.
  */
 export async function cancelManualCompletion(key: BossProfitRecordKey, now: Date): Promise<void> {
-  await replaceBossDropRecords(
-    key.ocid,
-    key.bossKey,
-    key.difficulty,
-    key.periodKey,
-    [],
-    now.toISOString(),
-    NO_WORLD,
-  )
-  await deleteBossProfitRecord(key)
-  await judgeCrystalLimit([key.periodKey])
+  await runManualSave(SAVE_ROUTES.bossProfitManualCompletionCancel, async (session) => {
+    await replaceBossDropRecords(key.ocid, key.bossKey, key.difficulty, key.periodKey, [], now.toISOString(), NO_WORLD, session)
+    await deleteBossProfitRecord(key, session)
+    await judgeCrystalLimit([key.periodKey], session)
+  })
 }

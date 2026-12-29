@@ -41,6 +41,8 @@ export interface IncomeSheetProps {
   readonly mvpGrade: MvpGradeKey | null
   /** 새 사냥 기록. `입력 방식` 줄이 고른 칸과 폼의 처음 값을 줄 기록, 계산기가 읽은 캐릭터 메획이다 */
   readonly newHunt?: { readonly mode: HuntMode; readonly record: IncomeRecord; readonly mesoRate: number }
+  /** 서버 답을 기다리는 채로 그릴 조작. `save` 면 `수정` 에, `remove` 면 `삭제` 글자 자리에 스피너가 선다 */
+  readonly waiting?: 'save' | 'remove'
   readonly onClose: () => void
 }
 
@@ -74,7 +76,11 @@ export function IncomeSheet(props: IncomeSheetProps): React.JSX.Element {
           </View>
         )
       }
-      footer={editing === undefined ? undefined : <SaveRow editing canSave saving={false} onSave={noop} onDelete={noop} />}
+      footer={
+        editing === undefined ? undefined : (
+          <SaveRow editing canSave saving={props.waiting !== undefined} removing={props.waiting === 'remove'} onSave={noop} onDelete={noop} />
+        )
+      }
     >
       {editing === undefined ? (
         <CategoryPicker categories={incomePickerCategories()} knownKeys={INCOME_CATEGORY_KEYS} testIdPrefix="income-sheet" onSelect={noop} />

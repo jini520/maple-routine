@@ -12,8 +12,8 @@ import { findWorld, findWorldById } from '../lib/world/worlds'
 import { categorySql, entryAccountSql, excludedRecordIds, sqlText } from './cashbook-entries'
 import type { SqliteDbConnection } from './ports'
 import { notifyAfterBatch } from './record-revision-batch'
+import { inRecordTransaction, type SaveSession } from './save-session'
 import { getBossProfitDb } from './sqlite/db'
-import { inTransaction } from './sqlite/transaction'
 import { NEW_UUID_SQL } from './sqlite/uuid'
 
 /** 솔 에르다 조각의 아이템 key. 인벤토리에 넣은 솔 에르다 조각이 그 메이플 ID · 월드의 기타 조각이다. */
@@ -225,12 +225,13 @@ export async function getInventoryItems(): Promise<InventoryItem[]> {
 /**
  * 장비가 아니면 같은 메이플 ID · 월드의 같은 아이템 줄에 개수를 더한다. 장비는 하나가 한 줄이다. 한 줄 기준은 인덱스가 아니라
  * 여기서 지킨다. 인덱스 조건에 장비 종류의 줄 id 를 적어야 하는데, 새로 설치한 DB 를 처음 열 때는 게임 데이터가 없어 그 id 를 모른다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
-export async function addInventoryItem(item: NewInventoryItem, now: Date): Promise<void> {
-  const db = await getBossProfitDb()
+export async function addInventoryItem(item: NewInventoryItem, now: Date, session?: SaveSession): Promise<void> {
   const at = now.toISOString()
   const ids = idsOf(item)
-  await inTransaction(db, async () => {
+  await inRecordTransaction(session, async (db) => {
     const same = await sameItemRowOf(db, item.accountId, ids)
     if (same !== null) {
       await db.run(`UPDATE inventory_items SET added_quantity = added_quantity + ?, updated_at = ? WHERE id = ?`, [
@@ -258,10 +259,11 @@ async function itemById(db: SqliteDbConnection, id: string): Promise<InventoryIt
 /**
  * 남은 개수를 고친다. 넣은 개수를 판 · 쓴 수 + 남길 개수 − 보관한 구매로 바꾸므로 판 · 구매 기록은 그대로다. 구매로 들어온
  * 몫은 구매 기록이 정하므로, 넣은 개수가 0 아래로 가는 개수는 `InventoryShortageError` 로 막는다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
-export async function setInventoryRemaining(id: string, remaining: number, now: Date): Promise<void> {
-  const db = await getBossProfitDb()
-  await inTransaction(db, async () => {
+export async function setInventoryRemaining(id: string, remaining: number, now: Date, session?: SaveSession): Promise<void> {
+  await inRecordTransaction(session, async (db) => {
     const item = await itemById(db, id)
     const quantity = item.used + remaining - item.purchased
     if (quantity < 0) throw new InventoryShortageError([`item:${id}`])
@@ -273,10 +275,11 @@ export async function setInventoryRemaining(id: string, remaining: number, now: 
 /**
  * 남은 것을 지운다. 이 줄에 보관한 구매는 보관을 풀고(구매 기록은 남는다), 판 · 쓴 것이 없으면 줄을 지우고 있으면 그 수만 남긴다.
  * 판 수만큼 넣은 것으로 남겨야 판 기록이 가진 적 없는 아이템을 판 것이 되지 않는다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
-export async function deleteInventoryRemaining(id: string, now: Date): Promise<void> {
-  const db = await getBossProfitDb()
-  await inTransaction(db, async () => {
+export async function deleteInventoryRemaining(id: string, now: Date, session?: SaveSession): Promise<void> {
+  await inRecordTransaction(session, async (db) => {
     await db.run(
       `UPDATE cashbook_entry_items SET inventory_item_id = NULL
         WHERE inventory_item_id = ? AND entry_id IN (SELECT e.id FROM cashbook_entries e WHERE ${categorySql('spend', 'item_purchase')})`,

@@ -17,10 +17,6 @@ npm-debug.log*
 .idea
 .DS_Store
 
-# phase execution outputs
-phases/**/phase*-output.json
-phases/**/step*-output.json
-
 memo
 
 # ── Expo / React Native

@@ -23,7 +23,12 @@ export function Board({ board }: { readonly board: BoardDefinition }): React.JSX
           <p className="canvas-label" style={{ height: LABEL_HEIGHT }}>
             {cell.label}
           </p>
-          <ThemeScope theme={cell.theme} className="relative overflow-hidden" style={{ width: cell.width, height: cell.height, transform: 'translateZ(0)' }}>
+          <ThemeScope
+            theme={cell.theme}
+            frame={cell.frame === undefined ? undefined : { kind: cell.frame, width: cell.width }}
+            className="relative overflow-hidden"
+            style={{ width: cell.width, height: cell.height, transform: 'translateZ(0)' }}
+          >
             {cell.render()}
           </ThemeScope>
         </div>

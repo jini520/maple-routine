@@ -23,6 +23,8 @@ function Frame({ children }: { readonly children: ReactNode }) {
 export const cards = {
   CalendarPopover: {
     height: 300,
+    // 달력 셋(264)과 사이 24 둘, 카드 둘레 16 둘
+    width: 880,
     render: () => (
       <div className="flex flex-wrap gap-6">
         <Frame>
@@ -36,6 +38,18 @@ export const cards = {
             selected={shiftDateKey(TODAY, 3)}
             min={TODAY}
             max={shiftDateKey(TODAY, 365)}
+            onConfirm={noop}
+            onClose={noop}
+          />
+        </Frame>
+        <Frame>
+          <CalendarPopover
+            anchor={NO_ANCHOR}
+            anchorRect={ANCHOR_RECT}
+            selected={TODAY}
+            min={historyFloorDateKey(TODAY)}
+            max={TODAY}
+            busy
             onConfirm={noop}
             onClose={noop}
           />

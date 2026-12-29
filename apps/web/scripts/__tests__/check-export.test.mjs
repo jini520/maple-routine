@@ -1,10 +1,11 @@
-// 내보낸 정적 파일 검사. 외부 스크립트가 없는지(브라우저 저장소의 로그인 정보를 다른 스크립트가 읽지 못하게), 테마 스크립트와
+// 내보낸 정적 파일 검사. 외부 스크립트가 없는지(브라우저 저장소의 로그인 정보를 다른 스크립트가 읽지 못하게), 테마 · 폭 구간 스크립트와
 // 로그인 표시 스크립트가 본문보다 먼저 도는지, 앱의 개발자 키가 웹 번들에 들지 않았는지 본다.
 import { AD_PATHS } from '../../src/features/ads/ad-placement'
-import { AD_PAGES, checkCss, checkHtml, checkSecrets, developerKeys } from '../check-export.mjs'
+import { AD_PAGES, checkCss, checkHtml, checkNotFound, checkSearch, checkSecrets, developerKeys } from '../check-export.mjs'
 
 const SIGNED_IN = "<script>(function () { window.location.replace('/today'); })();</script>"
-const THEME = `${SIGNED_IN}<script>(function () { var root = document.documentElement; root.dataset.theme = "dark"; })();</script>`
+const FRAME = "<script>(function () { var root = document.documentElement; root.dataset.frame = 'wide'; })();</script>"
+const THEME = `${SIGNED_IN}<script>(function () { var root = document.documentElement; root.dataset.theme = "dark"; })();</script>${FRAME}`
 const page = (head, body = '<div>본문</div>') => `<!DOCTYPE html><html lang="ko"><head>${head}</head><body>${body}</body></html>`
 
 describe('내보낸 HTML', () => {
@@ -31,7 +32,13 @@ describe('내보낸 HTML', () => {
   })
 
   it('테마 스크립트가 head 에 없으면 잡는다', () => {
-    expect(checkHtml(page(`${SIGNED_IN}<script src="/_next/a.js"></script>`, THEME))).toEqual(['head 에 테마를 거는 스크립트가 없다'])
+    expect(checkHtml(page(`${SIGNED_IN}${FRAME}<script src="/_next/a.js"></script>`, THEME))).toEqual(['head 에 테마를 거는 스크립트가 없다'])
+  })
+
+  // 번들이 돈 뒤에 폭 구간을 걸면 첫 그림이 넓은 틀로 나왔다가 바뀐다
+  it('폭 구간을 거는 스크립트가 head 에 없으면 잡는다', () => {
+    const withoutFrame = THEME.slice(0, -FRAME.length)
+    expect(checkHtml(page(withoutFrame, FRAME))).toEqual(['head 에 폭 구간을 거는 스크립트가 없다'])
   })
 
   it('로그인한 브라우저를 today 로 보내는 스크립트가 head 에 없으면 잡는다', () => {
@@ -41,6 +48,37 @@ describe('내보낸 HTML', () => {
 
   it('바깥으로 나가는 링크(a)는 부르는 파일이 아니라 통과한다', () => {
     expect(checkHtml(page(THEME, '<a href="https://github.com/jini520/maple-routine/issues">GitHub Issues</a>'))).toEqual([])
+  })
+})
+
+describe('검색', () => {
+  it('head 에 대표 주소가 있으면 통과한다', () => {
+    expect(checkSearch(page('<link rel="canonical" href="https://mapleroutine.store/utility"/>'))).toEqual([])
+  })
+
+  it('검색에서 뺀 페이지는 대표 주소가 없어도 통과한다', () => {
+    expect(checkSearch(page('<meta name="robots" content="noindex, nofollow"/>'))).toEqual([])
+  })
+
+  it('대표 주소도 noindex 도 없으면 잡는다', () => {
+    expect(checkSearch(page(THEME))).toEqual(['head 에 대표 주소(canonical)도 noindex 도 없다'])
+  })
+
+  it('본문에 든 대표 주소는 검색엔진이 읽지 않아 잡는다', () => {
+    expect(checkSearch(page(THEME, '<link rel="canonical" href="https://mapleroutine.store/"/>'))).toEqual([
+      'head 에 대표 주소(canonical)도 noindex 도 없다',
+    ])
+  })
+})
+
+describe('없는 주소', () => {
+  it('404 에 사이트의 없는 주소 페이지가 서면 통과한다', () => {
+    expect(checkNotFound(page(THEME, '<main><div class="bg-panel"><p>페이지를 찾을 수 없습니다</p><a href="/">홈으로</a></div></main>'))).toEqual([])
+  })
+
+  it('Next 기본 404 가 서면 잡는다. 그 화면은 문서 바탕을 흰색으로 덮어 다크에서도 흰 바탕이 된다', () => {
+    const fallback = '<style>body{color:#000;background:#fff;margin:0}</style><h1 class="next-error-h1">404</h1><h2>This page could not be found.</h2>'
+    expect(checkNotFound(page(THEME, fallback))).toEqual(['없는 주소에 Next 기본 404 가 선다'])
   })
 })
 

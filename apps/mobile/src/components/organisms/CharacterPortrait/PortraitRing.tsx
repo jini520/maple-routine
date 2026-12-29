@@ -14,8 +14,8 @@ import { Circle, Path } from 'react-native-svg'
 import { useThemeAppearance } from '../../../theme/context'
 import { ProgressRing } from '../../atoms'
 
-import { isFullTurn, portraitRingArcPath, portraitRingSpan, ringRatio } from './portrait-arc'
-import { PORTRAIT_COMPACT, PORTRAIT_RAIL, RING_STROKE_PROPS } from './portrait-metrics'
+import { isFullTurn, portraitRingArcPath, portraitRingSpan, ringRatio } from '@maple-routine/tokens/portrait-arc'
+import { PORTRAIT_COMPACT, PORTRAIT_RAIL, RING_STROKE_PROPS } from '@maple-routine/tokens/portrait-metrics'
 
 /** 링 한 칸이 받는 값. `label` 은 `일일`·`주간`·`월간` 으로 접근성 이름에 들어간다. */
 export interface PortraitRingProgress {

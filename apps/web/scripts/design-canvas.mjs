@@ -59,6 +59,8 @@ const DESIGN_SYSTEM_BASE = '../../ds/mapleweb/'
 
 /** 창 · 팝오버 장면을 자르는 화면 한 장의 높이. 캔버스 페이지 정의의 `VIEWPORT_HEIGHT`(`canvas/layout.ts`)와 같다 */
 const VIEWPORT_HEIGHT = 1006
+/** 좁음 · 중간 폭 장면을 자르는 화면 한 장의 높이. 캔버스 페이지 정의의 `FRAME_SCREENS`(`canvas/layout.ts`)와 같다 */
+const FRAME_HEIGHTS = { phone: 844, mid: 1180 }
 
 /** 캔버스 화면이 놓이는 줄 사이와 같은 줄의 캔버스 화면 사이(px) */
 const BOARD_SPACING = 200
@@ -274,8 +276,8 @@ export async function buildScreensBundle(webRoot) {
 }
 
 /**
- * 웹 화면 CSS(`web/js/screens.css`). 웹 빌드와 같은 CSS 에서 `:root` 블록과 다크 블록을 칸 상자(`.canvas-theme`)에도 걸고, Pretendard 가변
- * 글꼴과 캔버스 화면의 바탕 · 이름 줄을 더한다. 캔버스는 `:root` 의 `data-theme` 을 읽지 않고 설치한 디자인 시스템의 글꼴을 화면에 싣지 않는다
+ * 웹 화면 CSS(`web/js/screens.css`). 웹 빌드와 같은 CSS 에서 `:root` 블록과 다크 블록을 칸 상자(`.canvas-theme`)에도 걸고, 웹 글꼴
+ * (Pretendard 가변 · Kalam)과 캔버스 화면의 바탕 · 이름 줄을 더한다. 캔버스는 `:root` 의 `data-theme` 을 읽지 않고 설치한 디자인 시스템의 글꼴을 화면에 싣지 않는다
  */
 export async function buildScreensStyles(webRoot) {
   const css = (await buildStyles(webRoot))
@@ -293,9 +295,10 @@ export async function buildScreensStyles(webRoot) {
     '.canvas-board{font-family:"Pretendard Variable",sans-serif;background:#f4f4f5}',
     '.canvas-label{margin:0;font-size:13px;line-height:20px;color:#52525b;white-space:nowrap}',
     // 캔버스에는 창이 없다. 창 높이에서 센 본문 최소 높이를 걷고 Figma 의 페이지 프레임처럼 내용 높이로 그린다
-    '.canvas-page main{min-height:0}',
-    // 화면 한 장(1440×1006)의 1%. 창 · 팝오버 장면을 자르는 높이다
+    '.canvas-page [data-frame-column]{min-height:0}',
+    // 화면 한 장(1440×1006. 좁음 390×844 · 중간 820×1180)의 1%. 창 · 팝오버 장면을 자르는 높이다
     `.canvas-theme{--canvas-vh:${VIEWPORT_HEIGHT / 100}px}`,
+    ...Object.entries(FRAME_HEIGHTS).map(([frame, height]) => `.canvas-theme[data-frame=${frame}]{--canvas-vh:${height / 100}px}`),
   ]
   return [...faces, ...board, css].join('\n')
 }

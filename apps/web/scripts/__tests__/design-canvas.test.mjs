@@ -15,7 +15,7 @@ import ts from 'typescript'
 
 import { NOTICE_KIND_LABELS } from '@maple-routine/core/features/notice/notice-display'
 
-import { VIEWPORT_HEIGHT } from '../../design-system/canvas/layout'
+import { FRAME_SCREENS, VIEWPORT_HEIGHT } from '../../design-system/canvas/layout'
 import { ThemeScope } from '../../design-system/canvas/ThemeScope'
 import {
   CANVAS,
@@ -271,6 +271,10 @@ describe('테마 상자', () => {
     expect(faces.filter((face) => /font-family:"?Pretendard Variable"?/.test(face)).map((face) => face.match(/url\("?([^")]+)"?\)/)?.[1])).toEqual([
       '../../ds/mapleweb/fonts/PretendardVariable.woff2',
     ])
+    expect(faces.filter((face) => /font-family:"?Kalam"?/.test(face)).map((face) => face.match(/url\("?([^")]+)"?\)/)?.[1])).toEqual([
+      '../../ds/mapleweb/fonts/Kalam-700.woff2',
+    ])
+    expect(css).not.toContain('kalam-latin-700-normal')
     expect(css).not.toMatch(/<\/style/i)
   })
 
@@ -283,15 +287,16 @@ describe('테마 상자', () => {
 
     expect(scenes.length).toBeGreaterThan(0)
     expect(scenes.filter((html) => !/class="canvas-page"[^>]*>[\s\S]*<main/.test(html))).toEqual([])
-    expect(css).toContain('.canvas-page main{min-height:0}')
+    expect(css).toContain('.canvas-page [data-frame-column]{min-height:0}')
   })
 
   // 칸 문서는 캔버스 화면만큼 높아서, `dvh` 로 센 창 높이(`82dvh`)가 화면 한 장이 아니라 캔버스 화면 높이에서 선다
-  it('웹 화면 CSS 는 `dvh` 를 칸의 화면 높이(`VIEWPORT_HEIGHT`)로 센다', () => {
+  it('웹 화면 CSS 는 `dvh` 를 칸의 화면 높이(넓음 `VIEWPORT_HEIGHT`, 좁음 · 중간 `FRAME_SCREENS`)로 센다', () => {
     const declarations = [...css.matchAll(/\{([^{}]*)\}/g)].map((match) => match[1])
 
     expect(declarations.filter((block) => /[\d.]dvh/.test(block))).toEqual([])
     expect(css).toContain(`.canvas-theme{--canvas-vh:${VIEWPORT_HEIGHT / 100}px}`)
+    for (const [frame, { height }] of Object.entries(FRAME_SCREENS)) expect(css).toContain(`.canvas-theme[data-frame=${frame}]{--canvas-vh:${height / 100}px}`)
     expect(css).toContain('.h-\\[82dvh\\]{height:calc(var(--canvas-vh)*82)}')
   })
 })
@@ -327,7 +332,14 @@ describe('화면 묶음', () => {
       const html = boards.map((board) => renderToStaticMarkup(createElement(context[SCREENS_NAMESPACE].CanvasBoard, { board }))).join('')
       const images = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((match) => match[1]).filter((src) => !src.startsWith('data:') && !src.startsWith('#'))
       expect(images.length).toBeGreaterThan(0)
-      expect(images.filter((src) => /\.(png|webp|jpg|svg)$/.test(src) && !/^https:\/\/canvas\.test\/_f\/1796800753-1000\/project\/(app\/game-images|web\/demo-images)\//.test(src))).toEqual([])
+      // 동작 창의 칸 그림은 앱 캔버스가 올린 아델의 칸 그림(`app/demo-images/adele-look-`)을 함께 쓴다. 웹에 따로 두면 캔버스 파일 한도를 넘는다
+      expect(
+        images.filter(
+          (src) =>
+            /\.(png|webp|jpg|svg)$/.test(src) &&
+            !/^https:\/\/canvas\.test\/_f\/1796800753-1000\/project\/(app\/game-images\/|web\/demo-images\/|app\/demo-images\/adele-look-)/.test(src),
+        ),
+      ).toEqual([])
       expect(warnings.mock.calls.map((call) => String(call[0]).split('\n')[0])).toEqual([])
     } finally {
       warnings.mockRestore()
@@ -507,7 +519,8 @@ describe('Web/가계부', () => {
     expect(files.length).toBeGreaterThanOrEqual(5)
     expect(files.filter((file) => file === undefined)).toEqual([])
     expect(files.filter((file) => !shown.includes(file)).length).toBeGreaterThan(0)
-    expect(files.filter((file) => !canvasGameImages(loaded).includes(file))).toEqual([])
+    const gathered = canvasGameImages(loaded)
+    expect(files.filter((file) => !gathered.includes(file))).toEqual([])
   })
 })
 
@@ -669,7 +682,7 @@ describe('Web/Modal', () => {
     const drawing = loaded.pages.filter((page) => (page.modals ?? []).length > 0)
     const exported = drawing.flatMap((page) => page.modals)
 
-    expect(drawing.length).toBe(11)
+    expect(drawing.length).toBe(12)
     expect(placed.map((item) => item.name)).toEqual(exported.map((item) => item.name))
     expect(placed.filter((item, index) => item !== exported[index]).map((item) => item.name)).toEqual([])
     expect([...pages.pages['Web/Modal'].draws].sort()).toEqual(drawing.map((page) => page.name).sort())

@@ -4,7 +4,7 @@
 // 않는다). jest 에 레이아웃이 없어 **실제 글꼴 폭은 못 본다**. 볼 수 있는 것은 반지름들의 관계뿐이고
 // 그것이 이 테스트의 상한이다.
 import { PAGE_HEADER_TITLE_ROW_MIN_H } from '../../../templates/PageHeader/PageHeaderTitleRow'
-import { PORTRAIT_COMPACT, PORTRAIT_HEADER, PORTRAIT_RAIL } from '../portrait-metrics'
+import { PORTRAIT_COMPACT, PORTRAIT_HEADER, PORTRAIT_RAIL } from '@maple-routine/tokens/portrait-metrics'
 
 const ringOuterEdge = PORTRAIT_RAIL.ringR + PORTRAIT_RAIL.ringStroke / 2
 const ringInnerEdge = PORTRAIT_RAIL.ringR - PORTRAIT_RAIL.ringStroke / 2

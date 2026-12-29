@@ -69,8 +69,9 @@ function TradeHistoryContent() {
         caption={formatFetchedAt(fetchedAt)}
         side={filter.side}
         onSelectSide={(side) => update({ side })}
-        filters={
+        filters={(place) => (
           <TradeFilterCard
+            place={place}
             from={filter.from}
             to={filter.to}
             todayDateKey={todayDateKey}
@@ -83,7 +84,7 @@ function TradeHistoryContent() {
             query={filter.query}
             onChangeQuery={(query) => update({ query })}
           />
-        }
+        )}
         failed={failed ? <FailedNotice title="거래 내역을 불러오지 못했습니다" onRetry={retry} /> : undefined}
         sections={data === null ? null : tradeSectionsOf(filterTradeRows(data.rows, filter), todayDateKey)}
         onOpenRow={setOpened}

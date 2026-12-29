@@ -13,11 +13,15 @@ import { formatMesoCompact, formatMesoNet, formatMesoSigned } from '@maple-routi
 import { semiDonutGeometry } from '@maple-routine/core/lib/today/semi-donut'
 import { useState } from 'react'
 
+import { useFrame } from '../../frame/use-frame'
 import { CharacterFace } from '../molecules/CharacterFace'
 import { Segment } from '../molecules/Segment'
 import { WidgetPanel } from '../molecules/WidgetPanel'
 
 const DONUT = { width: 240, thickness: 42, corner: 5, gap: 3 } as const
+/** 좁은 폭의 도넛. 옆에 범례를 둘 수 있게 줄였다 */
+const PHONE_DONUT = { width: 168, thickness: 30, corner: 4, gap: 3 } as const
+type Donut = typeof DONUT | typeof PHONE_DONUT
 const RISE = 'var(--color-rise)'
 const FALL = 'var(--color-fall)'
 
@@ -65,20 +69,30 @@ function centerOf(view: WeeklyIncomeView, mode: WeeklyIncomeMode): { text: strin
 }
 
 /** 모서리가 둥근 반원 도넛. 같은 색의 `corner × 2` 굵기 선을 둘러 모서리를 둥글게 한다. 조각이 없으면 빈 트랙이다 */
-function SemiDonut({ slices, label, center }: { readonly slices: readonly Slice[]; readonly label: string; readonly center: { text: string; color: string } | null }) {
+function SemiDonut({
+  slices,
+  label,
+  center,
+  donut,
+}: {
+  readonly slices: readonly Slice[]
+  readonly label: string
+  readonly center: { text: string; color: string } | null
+  readonly donut: Donut
+}) {
   const shape = semiDonutGeometry(
     slices.map((slice) => slice.meso),
-    DONUT,
+    donut,
   )
   const drawn = slices.flatMap((slice, index) => {
     const d = shape.paths[index]
     return d === undefined || d === '' ? [] : [{ slice, d, strokeWidth: shape.strokeWidths[index] }]
   })
   return (
-    <div className="relative" style={{ width: DONUT.width, height: shape.height }}>
-      <svg aria-hidden="true" width={DONUT.width} height={shape.height} viewBox={`0 0 ${DONUT.width} ${shape.height}`}>
+    <div className="relative shrink-0" style={{ width: donut.width, height: shape.height }}>
+      <svg aria-hidden="true" width={donut.width} height={shape.height} viewBox={`0 0 ${donut.width} ${shape.height}`}>
         {drawn.length === 0 ? (
-          <path d={shape.track} strokeWidth={DONUT.corner * 2} strokeLinejoin="round" className="fill-hover stroke-hover" />
+          <path d={shape.track} strokeWidth={donut.corner * 2} strokeLinejoin="round" className="fill-hover stroke-hover" />
         ) : (
           drawn.map(({ slice, d, strokeWidth }) => (
             <path key={slice.key} d={d} fill={slice.color} stroke={slice.color} strokeWidth={strokeWidth} strokeLinejoin="round" />
@@ -99,7 +113,8 @@ function SemiDonut({ slices, label, center }: { readonly slices: readonly Slice[
 
 /**
  * 이번 주 수입. `순수익` · `수입` · `지출` 세그먼트가 반원 도넛 · 범례 · 캐릭터 상위 셋을 함께 바꾼다. 값과 순위는 앱 위젯과 같은 core
- * 함수가 낸다. 기록을 읽는 동안은 숫자 없이 빈 반원이다.
+ * 함수가 낸다. 기록을 읽는 동안은 숫자 없이 빈 반원이다. 좁은 폭은 작은 도넛(168) 옆에 범례를, 그 아래에 순위를 둔다. 판 폭에 도넛과
+ * 순위가 나란히 들지 않는다.
  *
  * @example <WeeklyIncomeWidget view={view.weeklyIncome} />
  */
@@ -108,19 +123,20 @@ export function WeeklyIncomeWidget({ view, className }: { readonly view: WeeklyI
   const slices = slicesOf(view, mode)
   const empty = view.income.length === 0 && view.expense.length === 0
   const ranks = view.loading ? [] : weeklyIncomeRanks(view.characters, mode)
+  const stack = useFrame() === 'phone'
   return (
     <WidgetPanel
       title="이번 주 수입"
       className={className}
       trailing={<Segment label="이번 주 수입 보기" options={WEEKLY_INCOME_MODES} selected={mode} onSelect={setMode} />}
     >
-      <div className="flex gap-[22px]">
-        <div className="flex w-[260px] shrink-0 flex-col items-center gap-3.5">
-          <SemiDonut slices={view.loading ? [] : slices} label={mode} center={view.loading ? null : centerOf(view, mode)} />
+      <div className={stack ? 'flex flex-col gap-3.5' : 'flex gap-[22px]'}>
+        <div className={stack ? 'flex items-center gap-4' : 'flex w-[260px] shrink-0 flex-col items-center gap-3.5'}>
+          <SemiDonut slices={view.loading ? [] : slices} label={mode} center={view.loading ? null : centerOf(view, mode)} donut={stack ? PHONE_DONUT : DONUT} />
           {view.loading ? null : empty ? (
             <p className="text-xs text-text-muted">아직 이번 주 기록이 없습니다</p>
           ) : (
-            <ul className="flex w-full flex-col gap-[5px]">
+            <ul className={`flex flex-col gap-[5px] ${stack ? 'min-w-0 flex-1' : 'w-full'}`}>
               {slices
                 .filter((slice) => slice.meso > 0)
                 .map((slice) => (

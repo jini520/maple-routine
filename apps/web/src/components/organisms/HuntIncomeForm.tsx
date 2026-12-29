@@ -38,6 +38,8 @@ import { BoostToggle, GroundOption, GroundSummary, HuntLootCells, HuntMesoLine }
 
 /** 사냥 폼 셋이 받는 것. 앱 시트의 `IncomeSheet` 가 사냥 폼에 넘기는 값이다 */
 export interface HuntFormProps extends HuntFloorLoaders {
+  /** 저장을 기다리는 동안. `입력 방식` 을 막는다. 바꾸면 폼이 새로 서서 실패했을 때 친 값이 사라진다 */
+  readonly locked?: boolean
   readonly editing?: IncomeRecord
   readonly dateKey: string
   readonly characters: readonly CashbookCharacter[]
@@ -74,6 +76,9 @@ function FormBody({ toggle, children }: { readonly toggle: ReactNode; readonly c
   )
 }
 
+/** 메소 획득량 줄. 값과 스테퍼가 각각 `ml-auto` 라, 폭 320 의 창처럼 스테퍼가 아랫줄로 내려가도 오른쪽에 선다 */
+const RATE_ROW_CLASS = 'min-h-9 py-2 phone:flex-wrap phone:gap-y-1.5'
+
 /** `입력 방식` 줄의 칸. 새로 적을 때는 앞의 간편 입력으로 시작한다 */
 const HUNT_INPUT_MODES: readonly HuntInputMode[] = ['calculator', 'hands', 'manual']
 
@@ -93,7 +98,16 @@ export function HuntIncomeForm(props: HuntFormProps) {
   const toggle =
     props.editing === undefined ? (
       <FieldRow label="입력 방식">
-        <Segment label="입력 방식" size="xs" options={HUNT_INPUT_MODES} selected={mode} labelOf={(each) => HUNT_INPUT_MODE_LABELS[each]} onSelect={setMode} />
+        <Segment
+          label="입력 방식"
+          size="xs"
+          options={HUNT_INPUT_MODES}
+          selected={mode}
+          labelOf={(each) => HUNT_INPUT_MODE_LABELS[each]}
+          onSelect={(next) => {
+            if (props.locked !== true) setMode(next)
+          }}
+        />
       </FieldRow>
     ) : null
   if (mode === 'manual') return <HuntManualForm key={mode} {...props} toggle={toggle} />
@@ -116,7 +130,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
     loadHuntCoreFloors: props.loadHuntCoreFloors,
   })
   const { ocid, region, ground, efficiencyMobs, missedMobs, mesoRate, fragment } = form
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
   const mesoLine = useRef<HTMLDivElement>(null)
 
   return (
@@ -183,7 +197,8 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
         </FieldRow>
         <div className="flex min-h-9 items-center gap-3 rounded-[10px] bg-field px-3 py-2">
           <RowLabel label="소비" />
-          <span className="flex min-w-0 flex-1 items-center justify-end gap-3.5">
+          {/* 좁은 폭의 창에는 한 줄에 다 들지 않아 단계가 두 켜기 버튼 아래로 내려간다 */}
+          <span className="flex min-w-0 flex-1 items-center justify-end gap-3.5 phone:flex-wrap phone:gap-x-2 phone:gap-y-1.5">
             {MESO_BOOSTS.map((boost) => (
               <BoostToggle
                 key={boost.id}
@@ -211,10 +226,10 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
         <div
           ref={mesoLine}
           onClick={focusRowInput}
-          className={`${INPUT_ROW_CLASS} min-h-9 justify-between py-2 ${ocid !== null && !mesoRate.loading ? 'cursor-maple-text' : ''}`}
+          className={`${INPUT_ROW_CLASS} ${RATE_ROW_CLASS} ${ocid !== null && !mesoRate.loading ? 'cursor-maple-text' : ''}`}
         >
           <RowLabel label="메소 획득량" />
-          <span className="flex h-5 w-14 shrink-0 items-center justify-end">
+          <span className="ml-auto flex h-5 w-14 shrink-0 items-center justify-end">
             {ocid !== null && !mesoRate.loading ? (
               // 치는 것은 캐릭터 메획이고 떠나 있으면 아이템까지 더한 결과를 보인다. 결과를 고치게 두면 친 수에 아이템이 한 번 더 붙는다.
               <span className="flex min-w-0 items-baseline gap-1">
@@ -234,7 +249,9 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
               <span className="text-sm font-bold text-text tabular-nums">{mesoRate.loading ? '…' : `${form.appliedRate}%`}</span>
             )}
           </span>
-          <CountStepper anchor={mesoLine} label="소재" unitWord="소재" field={form.sojae} chips={SOJAE_QUICK_ADDS} />
+          <span className="ml-auto">
+            <CountStepper anchor={mesoLine} label="소재" unitWord="소재" field={form.sojae} chips={SOJAE_QUICK_ADDS} />
+          </span>
         </div>
         <HuntLootCells cells={fragment.cells} />
         {/* 조각 · 코어 가격을 안 적어도 선다. 비면 판 것이 없어 떼는 돈이 0 이다 */}
@@ -244,6 +261,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => void submit(form.draft, form.sheet)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >
@@ -265,7 +283,7 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
 function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
   const form = useHuntHandsForm(props.editing, props)
   const { ocid, mesoRate, fragment } = form
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
   const mesoLine = useRef<HTMLDivElement>(null)
 
   return (
@@ -282,10 +300,10 @@ function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
         <div
           ref={mesoLine}
           onClick={focusRowInput}
-          className={`${INPUT_ROW_CLASS} min-h-9 justify-between py-2 ${ocid !== null && !mesoRate.loading ? 'cursor-maple-text' : ''}`}
+          className={`${INPUT_ROW_CLASS} ${RATE_ROW_CLASS} ${ocid !== null && !mesoRate.loading ? 'cursor-maple-text' : ''}`}
         >
           <RowLabel label="메소 획득량" />
-          <span className="flex h-5 w-14 shrink-0 items-center justify-end">
+          <span className="ml-auto flex h-5 w-14 shrink-0 items-center justify-end">
             {ocid !== null && !mesoRate.loading ? (
               <span className="flex min-w-0 items-baseline gap-1">
                 <AmountInput
@@ -304,7 +322,9 @@ function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
               <span className="text-sm font-bold text-text tabular-nums">{mesoRate.loading ? '…' : `${form.appliedRate}%`}</span>
             )}
           </span>
-          <CountStepper anchor={mesoLine} label="시간" unitWord="시간" field={form.hours} />
+          <span className="ml-auto">
+            <CountStepper anchor={mesoLine} label="시간" unitWord="시간" field={form.hours} />
+          </span>
         </div>
         {/* 지역을 고르지 않으므로 캐릭터가 들어갈 수 있는 지역의 코어가 모두 선다 */}
         <HuntLootCells cells={fragment.cells} />
@@ -314,6 +334,7 @@ function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => void submit(form.draft, form.sheet)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >
@@ -332,7 +353,7 @@ function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
  */
 function HuntManualForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
   const form = useHuntManualForm(props.editing, props)
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
   const sojaeLine = useRef<HTMLDivElement>(null)
   const potion = mesoBoostIconOf('potion')
 
@@ -362,6 +383,7 @@ function HuntManualForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => void submit(form.draft)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >

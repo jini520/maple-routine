@@ -17,12 +17,10 @@ beforeEach(() => {
   jest.clearAllMocks()
 })
 
-it('기기에 저장되고, 보는 화면이 포커스될 때마다 다시 묻는다', () => {
+it('기기에 저장되는 서버 쿼리다', () => {
   const options = maspiOptions()
   expect(options.queryKey).toEqual(queryKeys.marketMaspi())
   expect(options.meta).toEqual({ persist: true, source: 'server' })
-  expect(options.staleTime).toBe(0)
-  expect(options.refetchOnWindowFocus).toBe('always')
 })
 
 it('가진 응답의 ETag 를 보내고, 304 면 가진 응답을 그대로 쓴다', async () => {

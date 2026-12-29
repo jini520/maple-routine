@@ -9,6 +9,7 @@ import { contentIdOf, contentKeyOfId } from '../lib/scheduler/contents'
 import { preferences } from './ports'
 import { manualTrackedContentKey } from './keys'
 import { whenRecordsReleased } from './record-hold'
+import { prefsOf, type SaveSession } from './save-session'
 import { enqueueChangedPreferenceRecords, preferenceRecordIdOf } from './server-sync-queue'
 import type { ManualTrackedItem } from '../types/scheduler'
 
@@ -83,10 +84,14 @@ export async function manualTrackedSyncRecordIds(): Promise<string[]> {
   return ids
 }
 
-// 저장된 값이 없거나 손상된 JSON이면 빈 배열을 반환한다.
-export async function getManualTrackedContent(ocid: string): Promise<ManualTrackedItem[]> {
+/**
+ * 저장된 값이 없거나 손상된 JSON이면 빈 배열을 반환한다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장이 모아 둔 값을 먼저 읽음
+ */
+export async function getManualTrackedContent(ocid: string, session?: SaveSession): Promise<ManualTrackedItem[]> {
   await whenRecordsReleased()
-  const value = await preferences.get(manualTrackedContentKey(ocid))
+  const value = await prefsOf(session).get(manualTrackedContentKey(ocid))
   if (value === null) {
     return []
   }
@@ -99,17 +104,28 @@ export async function getManualTrackedContent(ocid: string): Promise<ManualTrack
   }
 }
 
-// 배열 전체를 덮어쓴다. 부분 추가/삭제는 호출부가 배열을 계산해서 넘긴다(setTrackedCharacterOcids와 동일한 패턴). 더하거나 뺀 항목을
-// 대기 표에 넣는다.
+/**
+ * 배열 전체를 덮어쓴다. 부분 추가/삭제는 호출부가 배열을 계산해서 넘긴다(setTrackedCharacterOcids와 동일한 패턴). 더하거나 뺀 항목을
+ * 대기 표에 넣는다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 서버가 받은 뒤에 Preferences 에 적힘
+ */
 export async function setManualTrackedContent(
   ocid: string,
   items: ManualTrackedItem[],
+  session?: SaveSession,
 ): Promise<void> {
   await whenRecordsReleased()
-  const before = parseStored(await preferences.get(manualTrackedContentKey(ocid)))
+  const prefs = prefsOf(session)
+  const before = parseStored(await prefs.get(manualTrackedContentKey(ocid)))
   const stored = items.map(storedManualTrackedItemOf)
-  await preferences.set(manualTrackedContentKey(ocid), JSON.stringify(stored))
-  await enqueueChangedPreferenceRecords('manualTrackedItems', new Map(recordsOf(ocid, before)), new Map(recordsOf(ocid, stored)))
+  await prefs.set(manualTrackedContentKey(ocid), JSON.stringify(stored))
+  await enqueueChangedPreferenceRecords(
+    'manualTrackedItems',
+    new Map(recordsOf(ocid, before)),
+    new Map(recordsOf(ocid, stored)),
+    session,
+  )
 }
 
 /** 월드 리프한 캐릭터의 목록을 새 ocid 로 옮기는 함수. 새 캐릭터에 목록이 있으면 리프 뒤에 고른 그 목록을 둔다. */

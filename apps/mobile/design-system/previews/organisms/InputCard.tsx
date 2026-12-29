@@ -87,7 +87,7 @@ function Scene(props: { label: string; height: number; children: ReactNode }): R
 
 export const cards: Cards = {
   InputCard: {
-    height: 1180,
+    height: 1770,
     width: 840,
     render: () => (
       <div className="grid grid-cols-2 items-start gap-6">
@@ -102,6 +102,12 @@ export const cards: Cards = {
         </Scene>
         <Scene label="머리 버튼 · 메소 획득량" height={540}>
           <InputCardLayer {...MESO_RATE} seed={0} onConfirm={noop} onCancel={noop} />
+        </Scene>
+        <Scene label="확인의 저장을 기다림" height={540}>
+          <InputCardLayer {...DROP_PRICE} seed={0} onConfirm={noop} onCancel={noop} waiting="confirm" />
+        </Scene>
+        <Scene label="기록 안함의 저장을 기다림" height={540}>
+          <InputCardLayer {...DROP_PRICE} seed={0} onConfirm={noop} onCancel={noop} waiting="exclude" />
         </Scene>
       </div>
     ),

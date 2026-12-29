@@ -27,7 +27,7 @@ export interface CalculatorBoard {
   readonly loaded: boolean
   /** 화면을 연 시각. 가격 · 시즌 보스 · 등급 요율이 이 시각을 센다 */
   readonly now: Date
-  /** 추적 차례의 캐릭터. 레일 차례다 */
+  /** 추적 차례의 캐릭터. 앱 레일 · 웹 캐릭터 카드의 차례다 */
   readonly characters: readonly BossCharacterView[]
   /** 고른 캐릭터. 고르기 전에는 첫 캐릭터이고 캐릭터가 없으면 `null` */
   readonly selected: BossCharacterView | null
@@ -38,7 +38,7 @@ export interface CalculatorBoard {
   readonly autoFeePercentOf: (ocid: string) => number | null
   /** 보스 관리에 등록한 고른 캐릭터의 주간 보스. 보스 선택의 `스케줄러` 묶음이다 */
   readonly registered: readonly PickerTile[]
-  /** 레일 차례의 캐릭터마다 주간 수입. 합계 카드의 재료다 */
+  /** 캐릭터 차례의 캐릭터마다 주간 수입. 합계 카드의 재료다 */
   readonly characterTotals: readonly TotalCharacter[]
   /** 모든 캐릭터가 고른 보스 수 */
   readonly bossCount: number
@@ -48,6 +48,8 @@ export interface CalculatorBoard {
   readonly selectedTotal: number
   /** 고른 캐릭터가 12개 한도에 세는 보스 수. 시즌 보스는 세지 않는다 */
   readonly countedBosses: number
+  /** 그 캐릭터가 12개 한도에 세는 보스 수. 웹 캐릭터 카드의 링이다 */
+  readonly countedBossesOf: (ocid: string) => number
 }
 
 /**
@@ -84,6 +86,7 @@ export function useCalculatorBoard(): CalculatorBoard {
   const autoFeePercentOf = (ocid: string): number | null => autoFeeOf(ocid)?.percent ?? null
   const bossesOf = (ocid: string): CalculatorBoss[] => calculator.bossesByOcid[ocid] ?? []
   const selectedBosses = selected === null ? [] : bossesOf(selected.ocid)
+  const countedBossesOf = (ocid: string): number => bossesOf(ocid).filter((boss) => !isSeasonBoss(boss.bossKey)).length
 
   const seen = new Set<string>()
   const registered: PickerTile[] =
@@ -113,6 +116,7 @@ export function useCalculatorBoard(): CalculatorBoard {
     bossCount: characters.reduce((sum, character) => sum + bossesOf(character.ocid).length, 0),
     selectedBosses,
     selectedTotal: selected === null ? 0 : totalPayoutMeso(selectedBosses, now, autoFeePercentOf(selected.ocid)),
-    countedBosses: selectedBosses.filter((boss) => !isSeasonBoss(boss.bossKey)).length,
+    countedBosses: selected === null ? 0 : countedBossesOf(selected.ocid),
+    countedBossesOf,
   }
 }

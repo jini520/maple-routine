@@ -121,6 +121,7 @@ export function NoticeModal(props: NoticeModalProps): React.JSX.Element {
             {/* 파괴 동작의 색은 **변형**으로 준다. 변형이면 대기 스피너 색도 함께 온다. */}
             {props.secondaryAction !== undefined && (
               <Button
+                testID={`${testId}-secondary`}
                 variant={props.secondaryAction.danger === true ? 'dangerText' : 'text'}
                 size="sm"
                 onPress={props.secondaryAction.onPress}

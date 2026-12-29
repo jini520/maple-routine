@@ -1,5 +1,5 @@
 // 올리기 · 받기의 서버 경로. 응답을 못 받은 것 · 요청 전체의 거절 · 읽을 수 있는 응답을 갈라야 동기화가 대기 줄과 번호를 맞게 다룬다.
-import { clearSyncRecords, fetchSyncSummary, importSyncRows, pullSyncRecords, pushSyncRecords } from '../sync'
+import { askSyncChanged, clearSyncRecords, fetchSyncSummary, importSyncRows, pullSyncRecords, pushSyncRecords } from '../sync'
 
 const fetchMock = jest.fn()
 
@@ -258,5 +258,45 @@ describe('시간 제한', () => {
 
   it('데이터 삭제 요청은 10초에 끊는다', async () => {
     await expect(cutAt(() => clearSyncRecords({}, ['boss']), 10_000)).resolves.toEqual([false, true])
+  })
+})
+
+describe('바뀐 것이 있나', () => {
+  const CURSORS = { nexonAccount: { id: 'account-1', changeSeq: 7 }, mapleIds: { m1: 3 } }
+
+  // 서버가 신원을 찾지 않고 답한다. 신원 헤더를 실으면 웹이 사전 요청을 보낼 머리가 하나 더 는다.
+  it('받은 번호를 신원 헤더 없이 `POST /sync/changed` 로 보내고, 바뀌었는지와 다시 물을 초를 돌려준다', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, { changed: true, nextSeconds: 30 }))
+
+    const outcome = await askSyncChanged(CURSORS)
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toMatch(/\/sync\/changed$/)
+    expect(init.headers).toEqual({ 'content-type': 'application/json' })
+    expect(JSON.parse(String(init.body))).toEqual({ cursors: CURSORS })
+    expect(outcome).toEqual({ outcome: 'answered', changed: true, nextSeconds: 30 })
+  })
+
+  // 경로가 없는 서버와 잠깐 틀린 답을 가르지 않으면, 앱이 서버보다 먼저 나갔을 때 없는 경로에 계속 묻는다.
+  it('경로가 없는 서버(404)와 읽을 수 없는 답과 응답 없음을 가른다', async () => {
+    fetchMock
+      .mockResolvedValueOnce(answer(404, { message: 'Not Found' }))
+      .mockResolvedValueOnce(answer(200, { changed: true, nextSeconds: 0 }))
+      .mockResolvedValueOnce(answer(503, null))
+      .mockRejectedValueOnce(new Error('offline'))
+
+    const outcomes = [
+      await askSyncChanged(CURSORS),
+      await askSyncChanged(CURSORS),
+      await askSyncChanged(CURSORS),
+      await askSyncChanged(CURSORS),
+    ]
+
+    expect(outcomes).toEqual([
+      { outcome: 'missing' },
+      { outcome: 'refused', status: 200 },
+      { outcome: 'refused', status: 503 },
+      { outcome: 'no-response' },
+    ])
   })
 })

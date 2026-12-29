@@ -8,7 +8,7 @@ import { OPEN_CHAT_WEB_URL } from '@maple-routine/core/constants/links'
 import { act, fireEvent } from '@testing-library/react-native'
 import { Linking } from 'react-native'
 
-import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
+import { flushAnimationFrame, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { __resetToastsForTest, useToastStore } from '@maple-routine/core/features/toast/store'
 import { openInAppBrowser } from '../../../native/in-app-browser'
 import { ContactModal } from '../ContactModal'
@@ -67,6 +67,8 @@ describe('ContactModal', () => {
     const view = await renderOverlay(<ContactModal mailUrl={MAIL_URL} onClose={jest.fn()} />)
 
     await press(cellOf(view, '메일'))
+    // 창 안에 선 토스트가 다음 프레임에 들어선다. 그 갱신까지 마친다.
+    await flushAnimationFrame()
 
     expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual(['메일 앱을 열지 못했습니다'])
   })

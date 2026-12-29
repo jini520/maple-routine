@@ -10,6 +10,7 @@ import { planClearedDrops } from '../../lib/boss/drop-item-ids'
 import { getBossDropRecords, settleClearedBossDrops } from '../../storage/boss-drops'
 import { batchRecordWrites } from '../../storage/record-revision-batch'
 import type { BossDropRecord } from '../../storage/boss-drops'
+import type { SaveSession } from '../../storage/save-session'
 import type { RecordedDrop } from '../../types/drops'
 import { dropRowKey, toRecordedDrop } from './rows'
 import { withSqliteFallback } from './sqlite-guards'
@@ -20,11 +21,13 @@ import type { BossProfitRow } from './rows'
  * 처치 기록을 적은 뒤에 불러야 그 쓰기가 대기 표에 들어가지 않음(서버가 같은 규칙으로 옮김)
  *
  * @param dropRecords 호출 측이 이미 읽어 둔 드롭. 다른 난이도의 드롭이 없으면 쓰지 않음
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 옮김
  */
 export async function migrateDropsToConfirmedDifficulty(
   row: Pick<BossProfitRow, 'ocid' | 'bossKey' | 'difficulty' | 'periodKey'>,
   dropRecords: BossDropRecord[],
   now: Date,
+  session?: SaveSession,
 ): Promise<void> {
   const stale = dropRecords.some(
     (record) =>
@@ -34,7 +37,9 @@ export async function migrateDropsToConfirmedDifficulty(
       record.difficulty !== row.difficulty,
   )
   if (!stale) return
-  await withSqliteFallback(settleClearedBossDrops(row, 'group', now.toISOString()), false)
+  const settling = settleClearedBossDrops(row, 'group', now.toISOString(), session)
+  // 손으로 적는 저장 안에서는 실패를 삼키지 않는다. 삼키면 옮기다 만 드롭이 그 저장의 다른 쓰기와 함께 확정된다.
+  await (session === undefined ? withSqliteFallback(settling, false) : settling)
 }
 
 /** 드롭 기록을 dropRowKey → RecordedDrop[] 로 묶는다. getBossDropRecords 는 수익 건 안에서 드롭 표의 차례로 늘어놓는다. */

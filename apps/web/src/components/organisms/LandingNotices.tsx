@@ -25,7 +25,7 @@ export interface LandingNoticesProps {
  */
 export function LandingNotices({ feed, onOpenDetail, onOpenList }: LandingNoticesProps) {
   return (
-    <div className="grid grid-cols-3 gap-[38px]">
+    <div className="grid grid-cols-3 gap-[38px] mid:grid-cols-1 mid:gap-8 phone:grid-cols-1 phone:gap-8">
       {COLUMNS.map((kind) => (
         <NoticeColumn key={kind} kind={kind} feed={feed[kind]} onOpenDetail={onOpenDetail} onOpenList={onOpenList} />
       ))}

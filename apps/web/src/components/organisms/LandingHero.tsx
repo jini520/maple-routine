@@ -15,23 +15,27 @@ const SIGN_IN_STEPS = ['넥슨 계정으로 로그인', 'OPEN API 로 기록 연
  */
 export function LandingHero({ onSignInPress }: { readonly onSignInPress: () => void }) {
   return (
-    <section aria-label="소개" className="relative h-[580px]">
+    <section
+      aria-label="소개"
+      className="relative h-[580px] mid:flex mid:h-auto mid:items-center mid:gap-6 mid:pt-4 phone:flex phone:h-auto phone:flex-col phone:gap-7 phone:pt-6"
+    >
       <ThemedImage
         light="/landing/hero-light.webp"
         dark="/landing/hero-dark.webp"
         alt="메이플 루틴 웹의 today · 보스 수입 · 통계 화면"
-        className="absolute top-10 left-[466px] h-[470px] w-[734px]"
+        className="absolute top-10 left-[466px] h-[470px] w-[734px] mid:static mid:order-last mid:h-auto mid:w-[48%] mid:min-w-0 phone:static phone:order-last phone:h-auto phone:w-full"
       />
-      <div className="absolute top-16 left-2 flex w-[514px] flex-col items-start">
+      <div className="absolute top-16 left-2 flex w-[514px] flex-col items-start mid:static mid:w-auto mid:min-w-0 mid:flex-1 phone:static phone:w-full">
         <p className="text-base font-bold text-accent-ink">메이플스토리 OPEN API 연동</p>
         <h1 className="mt-3.5 text-3xl font-bold text-text">
           기록은 자동으로,
           <br />
           입력은 간단하게
         </h1>
-        <p className="mt-4 text-base text-text-muted">
-          메이플스토리 OPEN API 로 보스 처치와 강화 기록을 불러와
-          <br />
+        {/* 줄은 넓은 폭의 글 판 514 에 맞춰 나눴다. 좁음 · 중간은 폭대로 흘러야 낱말 하나만 다음 줄로 떨어지지 않는다. */}
+        <p className="mt-4 text-base break-keep text-text-muted">
+          메이플스토리 OPEN API 로 보스 처치와 강화 기록을 불러와{' '}
+          <br className="mid:hidden phone:hidden" />
           결정석 수입과 강화 지출을 자동으로 기록해요.
         </p>
         <button
@@ -42,7 +46,7 @@ export function LandingHero({ onSignInPress }: { readonly onSignInPress: () => v
           로그인하고 시작하기
           <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
         </button>
-        <ol className="mt-[22px] flex items-center gap-[18px]">
+        <ol className="mt-[22px] flex items-center gap-[18px] mid:flex-col mid:items-start mid:gap-2.5 phone:flex-col phone:items-start phone:gap-2.5">
           {SIGN_IN_STEPS.map((step, index) => (
             <li key={step} className="flex items-center gap-2.5 text-sm font-bold text-text">
               <span className="flex size-5 items-center justify-center rounded-full bg-accent text-11 font-bold text-on-accent">
@@ -87,7 +91,8 @@ function StoreDownload({
 }) {
   return (
     <div className="flex flex-col items-center gap-2">
-      <span className="rounded-[12px] bg-white p-2">
+      {/* 좁은 폭은 휴대폰이라 자기 화면의 QR 을 찍을 수 없다. */}
+      <span className="rounded-[12px] bg-white p-2 phone:hidden">
         <QRCodeSVG
           value={qrValue}
           size={88}

@@ -1,9 +1,19 @@
 @import 'tailwindcss';
 @import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+@import '@fontsource/kalam/latin-700.css';
 @config '../../tailwind.config.cjs';
 
 /* `dark:` 는 브라우저 설정이 아니라 문서의 테마를 따른다. 사용자가 고른 테마가 브라우저 설정과 다를 수 있기 때문이다. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/*
+ * 폭 구간. `frame/frame-boot.ts` 가 첫 그림 전에 `<html data-frame>` 을 건다. 아무 변형이 없는 클래스가 넓음이고, `phone:` · `mid:` 가
+ * 좁음 · 중간에서 덮는다. `ad-468:` 은 중간 틀의 맨 위 광고 자리가 468×60 인 폭이다(본문 폭에 728 이 들어가지 않는다).
+ * CSS 컨테이너 쿼리를 쓰지 않는 것은 Safari 18.2 전 버전에서 쿼리 컨테이너 안의 고정 판이 화면이 아니라 컨테이너를 기준으로 서기 때문이다.
+ */
+@custom-variant phone (&:where([data-frame='phone'], [data-frame='phone'] *));
+@custom-variant mid (&:where([data-frame='mid'], [data-frame='mid'] *));
+@custom-variant ad-468 (&:where([data-frame-ad='468x60'], [data-frame-ad='468x60'] *));
 
 /*
  * 웹의 색 · 글꼴. 글자 크기와 굵기는 앱과 같은 표를 `tailwind.config.cjs` 로 읽는다.
@@ -46,10 +56,9 @@
   --color-media-surface-2: #2b2b30;
   --color-media-ink: #e4e4e8;
   --color-media-ink-muted: #a4a4ab;
-  --color-media-done: #e7f6ec;
-  --color-media-done-ink: #2e9e5b;
-  /* 컨텐츠 카드의 횟수 · 점수 배지와 진행률 바. 어두운 그림 카드 위에만 서서 라이트 · 다크가 같다 */
-  --color-third: #ca763a;
+  /* 스케줄러 타일의 완료 `CLEAR` */
+  --color-media-clear: #9ad6b4;
+  /* 개발 노트 창의 `스토어 업데이트 필요` 배지. 앱 `third` 그대로이고 라이트 · 다크가 같다 */
   --color-third-tint: #f7e8da;
   --color-third-ink: #ca763a;
 
@@ -57,6 +66,8 @@
   --font-sans:
     'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic',
     sans-serif;
+  /* 스케줄러 타일의 완료 `CLEAR` 에만 쓰는 글씨체 */
+  --font-clear: 'Kalam', cursive;
 }
 
 /*
@@ -236,8 +247,7 @@
   --color-media-surface-2: #2b2b30;
   --color-media-ink: #e4e4e8;
   --color-media-ink-muted: #a4a4ab;
-  --color-media-done: #163222;
-  --color-media-done-ink: #4cc27a;
+  --color-media-clear: #9ad6b4;
   --color-stats-slice-rise-0: #c1443f;
   --color-stats-slice-rise-1: #b13532;
   --color-stats-slice-rise-2: #a22625;
@@ -278,6 +288,20 @@ body {
 
 :root[data-modal-open] body {
   padding-right: var(--scrollbar-gap);
+}
+
+/*
+ * 좁은 폭 페이지의 바닥 고정 영역(`BottomDock`)이 서 있는 동안. 문서 끝에 그 높이만큼 여백을 두어 footer 끝이 영역에 가리지 않게 하고, 떠
+ * 있는 가방 단추를 영역 위 16 으로 올린다. 높이는 영역이 재서 폭 구간 상자(`<html data-frame>`)에 적는다. 화면 캔버스는 장면마다 그
+ * 상자가 있어 다른 장면의 가방이 따라 오르지 않는다. 인벤토리 페이지가 본문을 가린 동안(`InventoryPageSlot`)은 영역도 보이지 않아 올리지
+ * 않는다.
+ */
+body:has([data-bottom-dock]) {
+  padding-bottom: var(--bottom-dock-height, 0px);
+}
+
+[data-frame]:has([data-bottom-dock]:not([data-page-covered] *)) [data-inventory-toggle] {
+  bottom: calc(var(--bottom-dock-height, 0px) + 16px);
 }
 
 /*

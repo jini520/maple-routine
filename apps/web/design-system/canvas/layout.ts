@@ -1,10 +1,15 @@
 /**
- * 화면 캔버스의 웹 캔버스 화면(아트보드) 정의와 그 크기 계산. 캔버스 화면 하나는 Figma 웹 페이지의 섹션 하나이고, 빌드 스크립트와 브라우저가
- * 같은 계산으로 자리를 잡는다. 둘이 다르게 재면 캔버스 색인에 적은 크기와 그린 크기가 어긋나 아래가 잘린다
+ * 화면 캔버스의 웹 캔버스 화면(아트보드) 정의와 그 크기 계산. 캔버스 화면 하나는 Figma 웹 페이지의 섹션 하나이거나 같은 종류의 섹션을 묶은
+ * 것이고, 빌드 스크립트와 브라우저가 같은 계산으로 자리를 잡는다. 둘이 다르게 재면 캔버스 색인에 적은 크기와 그린 크기가 어긋나 아래가
+ * 잘린다
  */
 import type { ReactNode } from 'react'
 
+import type { FrameKind } from '../../src/frame/frame-boot'
 import type { WebTheme } from '../../src/theme/theme-boot'
+
+/** 넓음을 뺀 틀의 폭 구간 */
+type NarrowFrame = Exclude<FrameKind, 'wide'>
 
 /** 줄 하나에 그리는 장면. 크기는 칸 안에 그릴 그림의 크기다 */
 export interface Scene {
@@ -16,6 +21,8 @@ export interface Scene {
   readonly render: (theme: WebTheme) => ReactNode
   /** 누르거나 초점을 준 뒤에야 서는 게임 그림의 주소. 정적 HTML 에 없어 빌드가 이 목록에서 함께 모은다 */
   readonly images?: readonly string[]
+  /** 틀의 폭 구간. 없으면 넓음이다 */
+  readonly frame?: FrameKind
 }
 
 /**
@@ -56,6 +63,20 @@ export const PAGE_WIDTH = 1440
 /** 창 · 팝오버 장면을 자르는 화면 한 장의 높이. 1440 폭 노트북 창 하나이고, 웹 화면 CSS 가 `dvh` 를 이 높이로 센다 */
 export const VIEWPORT_HEIGHT = 1006
 
+/** 좁음 · 중간 폭 장면의 화면 한 장. 아이폰 14 와 아이패드 에어 세로의 CSS 크기다 */
+export const FRAME_SCREENS: Readonly<Record<NarrowFrame, { readonly width: number; readonly height: number }>> = {
+  phone: { width: 390, height: 844 },
+  mid: { width: 820, height: 1180 },
+}
+
+/**
+ * 좁음 · 중간 폭의 장면. 높이를 안 주면 화면 한 장으로 자른다
+ * @example narrowScene('phone', '이번 주', (theme) => <StatsPage theme={theme} view={WEEKLY} />, { height: 2587 })
+ */
+export function narrowScene(frame: NarrowFrame, name: string, render: Scene['render'], size: Partial<Pick<Scene, 'width' | 'height' | 'images'>> = {}): Scene {
+  return { name, ...FRAME_SCREENS[frame], frame, render, ...size }
+}
+
 /** 열 머리의 테마 이름. Figma 프레임 이름의 것이다 */
 export const THEME_LABELS: Readonly<Record<WebTheme, string>> = { light: 'Light', dark: 'Dark' }
 
@@ -68,6 +89,7 @@ export interface Cell {
   readonly width: number
   readonly height: number
   readonly theme: WebTheme
+  readonly frame?: FrameKind
   readonly render: () => ReactNode
 }
 
@@ -113,6 +135,7 @@ export function boardLayout(board: Board): BoardLayout {
         width: item.width,
         height: item.height,
         theme,
+        frame: item.frame,
         render: () => item.render(theme),
       })
     })

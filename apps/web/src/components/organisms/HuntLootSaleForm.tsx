@@ -36,6 +36,8 @@ export interface HuntLootSaleFormProps extends HeldLootLoaders {
   readonly startLootKind?: HuntLootKind
   /** 대표 캐릭터 줄이 함께 세는 뺀 캐릭터. 인벤토리의 사냥 칸에서 열면 있다 */
   readonly standIn?: HeldStandIn
+  /** 저장을 기다리는 동안. `분류` 를 막는다. 바꾸면 폼이 새로 서서 실패했을 때 친 값이 사라진다 */
+  readonly locked?: boolean
   readonly editing?: IncomeRecord
   readonly dateKey: string
   readonly characters: readonly CashbookCharacter[]
@@ -78,7 +80,10 @@ export function HuntLootSaleForm(props: HuntLootSaleFormProps) {
       />
       {kinds.length > 1 ? (
         <FieldRow label="분류">
-          <Segment label="분류" size="xs" options={kinds} selected={kind} labelOf={(each) => HUNT_LOOT_KIND_NAMES[each]} onSelect={setKind} />
+          <Segment label="분류" size="xs" options={kinds} selected={kind} labelOf={(each) => HUNT_LOOT_KIND_NAMES[each]} onSelect={(next) => {
+              if (props.locked !== true) setKind(next)
+            }}
+          />
         </FieldRow>
       ) : null}
     </>
@@ -115,7 +120,7 @@ function SettleForm(
 ) {
   const form = useSettleForm(props.editing, props)
   const { all, drafts } = form
-  const { saving, submit, submitMany, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, submitMany, remove } = useSheetSubmit(props)
 
   function save(): void {
     if (all || drafts.length > 1) {
@@ -175,6 +180,7 @@ function SettleForm(
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={save}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >
@@ -193,7 +199,7 @@ function LootForm(
 ) {
   const editing = props.editing !== undefined
   const form = useLootForm(props.editing, { ocid: props.ocid, dateKey: props.dateKey, items: props.items, auction: props.auction })
-  const { saving, submit, submitMany, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, submitMany, remove } = useSheetSubmit(props)
 
   function save(): void {
     // 고치기는 그 줄 하나다.
@@ -239,6 +245,7 @@ function LootForm(
         editing={editing}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={save}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >

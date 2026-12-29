@@ -34,6 +34,7 @@ import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context'
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
 import { usePartyAppointmentOpenStore } from '@maple-routine/core/features/party-appointments/open-request'
 import { queryClient } from '@maple-routine/core/features/query/client'
+import { currentScreenKind } from '@maple-routine/core/features/screen-kind/kind'
 import { resetWaitingRoomForTest, useNoticeViewStore } from '@maple-routine/core/features/server-waiting-room/store'
 import { usageTracker } from '@maple-routine/core/features/usage-log/record'
 import { setPartyAppointments } from '@maple-routine/core/storage/party-appointments'
@@ -278,5 +279,26 @@ describe('사용 로그의 화면 사건', () => {
     })
 
     expect(적은_화면()).toEqual(['SignIn'])
+  })
+})
+
+// 서버에서 받는 때가 화면 종류마다 다르다. 종류를 알리지 않으면 어느 화면에서든 종류 없는 화면의 규칙으로 받는다.
+describe('화면 종류', () => {
+  it('서 있는 화면의 종류를 알리고, 화면이 바뀌면 다시 알리고, 내비게이션이 내려가면 비운다', async () => {
+    알림으로_열렸다(공지푸시)
+    const view = await render(<Harness />)
+    await act(async () => {})
+    const beforeOpen = currentScreenKind()
+
+    await 단계를_옮긴다('ready')
+    const onNotice = currentScreenKind()
+    await act(async () => {
+      usePartyAppointmentOpenStore.getState().openCreate('weekly')
+    })
+    await act(async () => {})
+    const onAppointments = currentScreenKind()
+    await view.unmount()
+
+    expect([beforeOpen, onNotice, onAppointments, currentScreenKind()]).toEqual(['entry', 'other', 'record', null])
   })
 })

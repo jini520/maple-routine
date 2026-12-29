@@ -136,12 +136,13 @@ function LootForm(
   const editing = props.editing !== undefined
   const form = useLootForm(props.editing, { ocid: props.ocid, dateKey: props.dateKey, items: props.items, auction: props.auction })
   const { fee } = form
-  const { saving, submit, submitMany, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, submitMany, remove } = useSheetSubmit(props)
 
   useSaveSlot(props.setSave, {
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => {
       // 수정은 그 줄 하나다.
       if (editing) {

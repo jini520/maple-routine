@@ -3,7 +3,6 @@
  *
  * @see docs/features/boss-scheduler.md 완료 승격 · 시즌 판정 · 빈 상태 정책
  */
-import { isBossBlocked } from '@maple-routine/core/lib/scheduler/required-level'
 import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { useEffect, useState } from 'react'
@@ -16,12 +15,7 @@ import {
   type BossCharacterView,
   type PartyFilter,
 } from '@maple-routine/core/features/boss-scheduler/store'
-import {
-  displayedBosses,
-  weeklyBossTally,
-  weeklyClearedCount,
-  type DisplayedBoss,
-} from '@maple-routine/core/features/boss-scheduler/displayed-bosses'
+import { weeklyBossRingProgress, type DisplayedBoss } from '@maple-routine/core/features/boss-scheduler/displayed-bosses'
 import {
   BOSS_CARD_STATUS_LABEL,
   bossCardList,
@@ -37,7 +31,7 @@ import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use
 import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useRefetchStaleOnFocus } from '../../hooks/useRefetchStaleOnFocus'
-import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { saveSettled } from '@maple-routine/core/features/manual-save/use-save-wait'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { bossPortraitArt } from '@maple-routine/core/lib/assets/asset-lookup'
@@ -167,7 +161,6 @@ export function BossScreen(): React.JSX.Element {
     manualTrackedByOcid,
     // 카드 탭 모달이 쓰는 두 액션. 난이도 교체는 수동 모드에서만 멤버십을 바꾼다.
     setPartySetting,
-    setManualBossDifficulty,
     // 필터는 스토어 소유다. 보스 관리에 다녀와도 그대로다.
     partyFilter,
     setPartyFilter,
@@ -248,15 +241,10 @@ export function BossScreen(): React.JSX.Element {
   //
   // 수는 today 남은 스케줄과 같은 `weeklyBossTally` 다. 등록 밖 처치로 목록이 열둘을 넘어도 12 안에서 센다.
   // **요구 레벨 미달은 세기 전에 빠지고 마감은 끝난 쪽에 든다.** 미달은 이 캐릭터의 일이 아니고, 마감은 이번 주 일이
-  // 끝난 것이라 12마리를 추적했으면 링이 `12/12` 로 읽혀야 한다.
+  // 끝난 것이라 12마리를 추적했으면 링이 `12/12` 로 읽혀야 한다. 웹 레일이 같은 수를 쓰게 core 가 센다.
   // 링은 **주간 하나**다. 월간은 종류가 하나뿐이라 몇 개 중 몇 개가 뜻을 못 갖는다.
-  const bossRingProgress = (character: BossCharacterView): { completed: number; total: number } => {
-    const progressible = displayedBosses(character, 'weekly', mode, manualTrackedByOcid, manualCompletedByOcid).filter(
-      (boss) => !isBossBlocked(character.level ?? null, boss.bossKey, boss.difficulty),
-    )
-    const tally = weeklyBossTally(progressible, weeklyClearedCount(character, manualCompletedByOcid))
-    return { completed: tally.total - tally.remaining, total: tally.total }
-  }
+  const bossRingProgress = (character: BossCharacterView): { completed: number; total: number } =>
+    weeklyBossRingProgress(character, mode, manualTrackedByOcid, manualCompletedByOcid)
 
   const railEntries: CharacterRailEntry[] = characters.map((character) => ({
     ocid: character.ocid,
@@ -312,39 +300,42 @@ export function BossScreen(): React.JSX.Element {
   /**
    * 적용을 누른 자리. 여기서 처음 쓴다. 끌기 한 번이 저장 아홉 번이 되지 않는 까닭이다.
    *
-   * 난이도가 먼저다. 수동 모드에서 그것이 추적 목록을 바꾸는데, 파티 설정은 (보스 · 난이도)에
-   * 붙어 있어 목록에 없는 난이도에 먼저 쓰면 갈 곳 없는 줄이 생긴다.
+   * 수동 모드에서 난이도를 바꿨으면 추적 목록의 난이도도 같은 저장에서 옮긴다. 파티 설정은 (보스 · 난이도)에 붙어 있어 목록에 없는
+   * 난이도에만 쓰면 갈 곳 없는 줄이 생긴다.
    */
   async function applyParty(next: { partySize: number; shares: PartyModalShares }): Promise<void> {
     const target = partyModal
-    setPartyModal(null)
-    if (target === null || selected === null || modalBossKey === null) return
-
-    if (mode === 'manual' && target.difficulty !== target.opened) {
-      try {
-        await setManualBossDifficulty(selected.ocid, modalBossKey, target.difficulty)
-      } catch {
-        useToastStore.getState().showError('추적 목록을 저장하지 못했습니다')
-        return
-      }
+    if (target === null || selected === null || modalBossKey === null) {
+      setPartyModal(null)
+      return
     }
+    const ocid = selected.ocid
 
-    try {
-      await setPartySetting(selected.ocid, modalBossKey, target.difficulty, {
-        // 비율을 쓰면 두 쪽이라 2 다. 배지·필터가 그 수를 본다.
-        partySize: partySizeForShares(
+    const moveTracked = mode === 'manual' && target.difficulty !== target.opened
+    // 창은 서버가 받은 뒤에 닫는다. 먼저 닫으면 실패했을 때 고친 값이 사라진다. 다른 기기 때문에 거절되면 저장이 거절 문구를 띄웠으니 닫는다.
+    const closes = await saveSettled(
+      () =>
+        setPartySetting(
+          ocid,
+          modalBossKey,
+          target.difficulty,
           {
-            myShare: next.shares.crystalMyShare,
-            sharesTotal: next.shares.crystalSharesTotal,
-            splitFeePercent: null,
+            // 비율을 쓰면 두 쪽이라 2 다. 배지·필터가 그 수를 본다.
+            partySize: partySizeForShares(
+              {
+                myShare: next.shares.crystalMyShare,
+                sharesTotal: next.shares.crystalSharesTotal,
+                splitFeePercent: null,
+              },
+              next.partySize,
+            ),
+            shares: next.shares,
           },
-          next.partySize,
+          moveTracked,
         ),
-        shares: next.shares,
-      })
-    } catch {
-      useToastStore.getState().showError('파티원 수를 저장하지 못했습니다')
-    }
+      moveTracked ? '추적 목록을 저장하지 못했습니다' : '파티원 수를 저장하지 못했습니다',
+    )
+    if (closes) setPartyModal(null)
   }
 
   /**
@@ -554,7 +545,7 @@ export function BossScreen(): React.JSX.Element {
           // 설정은 앞으로 적힐 기록의 약속이라 이번 주 등급을 보인다.
           autoFee={gradeContext === null ? null : autoFeeFrom(gradeContext, selected.ocid, getCurrentKstDateKey(new Date()))}
           onSelectDifficulty={handleModalDifficulty}
-          onApply={(next) => void applyParty(next)}
+          onApply={applyParty}
           // 적용을 안 눌렀으면 고친 값은 버린다.
           onClose={() => setPartyModal(null)}
         />

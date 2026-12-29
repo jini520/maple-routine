@@ -14,6 +14,7 @@ import {
   rememberLevels,
   type RememberedLevelKind,
 } from '../../storage/remembered-levels'
+import type { SaveSession } from '../../storage/save-session'
 import { getLatestSpendFor, type SpendRecord } from '../../storage/spend'
 import { credentialOfOcid } from '../auth/current-credential'
 
@@ -78,16 +79,20 @@ function targetOf(record: SpendRecord): { ocid: string; kind: RememberedLevelKin
   return null
 }
 
-async function overwrite(record: SpendRecord, level: 'levelFrom' | 'levelTo'): Promise<void> {
+async function overwrite(record: SpendRecord, level: 'levelFrom' | 'levelTo', session: SaveSession | undefined): Promise<void> {
   const target = targetOf(record)
   const value = record[level]
   if (target === null || value === null) return
-  await rememberLevels(target.ocid, target.kind, { [target.itemKey]: value }, 'overwrite')
+  await rememberLevels(target.ocid, target.kind, { [target.itemKey]: value }, 'overwrite', session)
 }
 
-/** 저장한 기록의 강화 후 레벨이 기억이 된다. */
-export async function rememberAfterSave(record: SpendRecord): Promise<void> {
-  await overwrite(record, 'levelTo')
+/**
+ * 저장한 기록의 강화 후 레벨이 기억이 된다.
+ *
+ * @param session 그 기록을 적는 저장의 쓰는 곳. 기억도 그 저장과 함께 서버에 감
+ */
+export async function rememberAfterSave(record: SpendRecord, session?: SaveSession): Promise<void> {
+  await overwrite(record, 'levelTo', session)
 }
 
 /** 그 대상의 가장 최근 기록 id. 지우기 전에 읽어 두고 `rememberAfterRemove` 에 넘긴다. */
@@ -97,9 +102,13 @@ export async function latestLevelRecordId(record: SpendRecord): Promise<string |
   return (await getLatestSpendFor(target.ocid, record.category, record.itemKey!))?.id ?? null
 }
 
-/** 고친 기록이 그 대상의 가장 최근 기록이면 기억이 고친 강화 후 레벨로 바뀐다. 더 옛 기록이면 그대로다. */
-export async function rememberAfterEdit(record: SpendRecord): Promise<void> {
-  if ((await latestLevelRecordId(record)) === record.id) await overwrite(record, 'levelTo')
+/**
+ * 고친 기록이 그 대상의 가장 최근 기록이면 기억이 고친 강화 후 레벨로 바뀐다. 더 옛 기록이면 그대로다.
+ *
+ * @param session 그 기록을 고치는 저장의 쓰는 곳
+ */
+export async function rememberAfterEdit(record: SpendRecord, session?: SaveSession): Promise<void> {
+  if ((await latestLevelRecordId(record)) === record.id) await overwrite(record, 'levelTo', session)
 }
 
 /**
@@ -107,7 +116,8 @@ export async function rememberAfterEdit(record: SpendRecord): Promise<void> {
  * 레벨을 옮겨서 그대로 둔다.
  *
  * @param latestIdBeforeRemove 지우기 전에 `latestLevelRecordId` 로 읽은 값
+ * @param session 그 기록을 지우는 저장의 쓰는 곳
  */
-export async function rememberAfterRemove(record: SpendRecord, latestIdBeforeRemove: string | null): Promise<void> {
-  if (latestIdBeforeRemove === record.id) await overwrite(record, 'levelFrom')
+export async function rememberAfterRemove(record: SpendRecord, latestIdBeforeRemove: string | null, session?: SaveSession): Promise<void> {
+  if (latestIdBeforeRemove === record.id) await overwrite(record, 'levelFrom', session)
 }

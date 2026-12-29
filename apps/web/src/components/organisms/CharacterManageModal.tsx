@@ -10,8 +10,9 @@ import { FaqModal } from './FaqModal'
 import { WebModal } from './WebModal'
 
 /**
- * 설정의 캐릭터 관리 720 창. 두 열은 온보딩 캐릭터 설정 창과 같은 `CharacterSetupColumns` 다. 앱도 온보딩과 캐릭터 관리가 같은 본문을
- * 쓴다. 바닥 `저장` 은 바꾼 것이 없거나 고른 캐릭터가 없으면 꺼진다. 한 캐릭터도 없으면 스케줄러가 빈다.
+ * 캐릭터 관리 720 × 640 창. 두 열은 온보딩 캐릭터 설정 창과 같은 `CharacterSetupColumns` 이고 높이도 같다. 앱도 온보딩과 캐릭터 관리가 같은
+ * 본문을 쓴다. 높이를 정해 두어 메이플 ID 를 바꿔도 창이 늘고 줄지 않고, 두 칸이 따로 구른다. 바닥 `저장` 은 바꾼 것이 없거나 고른
+ * 캐릭터가 없으면 꺼진다. 한 캐릭터도 없으면 스케줄러가 빈다.
  *
  * 메이플 ID 가 하나도 없는 넥슨 로그인을 떼고 남은 수단이 없으면 로그아웃이라 셸이 로그인 창을 세운다. 이 창은 닫기만 한다.
  *
@@ -34,6 +35,7 @@ export function CharacterManageModal({
       <WebModal
         title="캐릭터 관리"
         width={720}
+        height={640}
         onClose={onClose}
         onOpenFaq={faq === null ? undefined : () => setFaqOpen(true)}
         footer={

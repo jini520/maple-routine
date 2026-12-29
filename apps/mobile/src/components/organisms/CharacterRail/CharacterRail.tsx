@@ -14,7 +14,7 @@ import { ScrollView, View } from 'react-native'
 
 import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import { CharacterPortrait } from '../CharacterPortrait/CharacterPortrait'
-import { PORTRAIT_RAIL } from '../CharacterPortrait/portrait-metrics'
+import { PORTRAIT_RAIL } from '@maple-routine/tokens/portrait-metrics'
 import type { PortraitRingProgress } from '../CharacterPortrait/PortraitRing'
 import { RAIL_EDGE_PADDING } from './rail-edge'
 

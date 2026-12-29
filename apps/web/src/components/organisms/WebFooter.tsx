@@ -60,7 +60,8 @@ function LinkColumn({ title, children }: { readonly title: string; readonly chil
 }
 
 /**
- * 모든 페이지 끝에 붙는 footer. 로고 · 안내와 문의 링크 · 저작 고지와 흩뿌린 단풍잎이다.
+ * 모든 페이지 끝에 붙는 footer. 로고 · 안내와 문의 링크 · 저작 고지와 흩뿌린 단풍잎이다. 좁은 폭은 세 열을 두 열로 접고 로고 아래에 두며,
+ * 저작 고지를 두 줄로 쌓는다. 중간 폭은 넓은 폭과 같고, 한 줄에 들어가지 않으면 링크 열을 로고 아래로 내린다.
  *
  * 개발 노트는 페이지가 아니라 창이라 링크가 아닌 단추다. 더보기의 행과 같은 창을 연다.
  *
@@ -69,14 +70,14 @@ function LinkColumn({ title, children }: { readonly title: string; readonly chil
  */
 export function WebFooter({ onOpenReleaseNotes }: { readonly onOpenReleaseNotes: () => void }) {
   return (
-    <footer className="flex w-[1200px] flex-col gap-6">
+    <footer className="flex w-full flex-col gap-6 phone:px-4">
       <div className="h-px bg-line" />
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-y-6 phone:flex-col">
         <div className="flex flex-col items-start gap-2">
           <BrandLogo />
           <p className="text-sm whitespace-nowrap text-text-muted">메이플 수입 · 지출, 자동으로 기록하세요</p>
         </div>
-        <div className="flex items-start gap-16">
+        <div className="flex items-start gap-16 phone:grid phone:grid-cols-2 phone:gap-x-4 phone:gap-y-6">
           <LinkColumn title="안내">
             <button type="button" onClick={onOpenReleaseNotes} className="text-sm whitespace-nowrap text-text-muted hover:text-text">
               개발 노트
@@ -99,7 +100,7 @@ export function WebFooter({ onOpenReleaseNotes }: { readonly onOpenReleaseNotes:
         </div>
       </div>
       <div className="h-px bg-line" />
-      <div className="flex items-start justify-between text-xs whitespace-nowrap text-text-subtle">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1 text-xs whitespace-nowrap text-text-subtle phone:flex-col phone:whitespace-normal">
         <p>© 2026 메이플 루틴</p>
         <p>Data based on NEXON Open API · Maple Routine is not associated with NEXON Korea</p>
       </div>

@@ -10,6 +10,8 @@ export interface AdSlots {
   readonly top: string | null
   readonly left: string | null
   readonly right: string | null
+  /** 폭이 1024 보다 좁은 틀의 본문 끝 */
+  readonly end: string | null
 }
 
 export interface AdConfig {
@@ -26,6 +28,7 @@ export interface AdEnv {
   readonly top: string | undefined
   readonly left: string | undefined
   readonly right: string | undefined
+  readonly end: string | undefined
 }
 
 const CLIENT_FORMAT = /^ca-pub-\d{16}$/
@@ -52,6 +55,7 @@ export function adConfigFrom(env: AdEnv, nodeEnv: string | undefined): AdConfig 
       top: slot(env.top, 'NEXT_PUBLIC_ADSENSE_SLOT_TOP'),
       left: slot(env.left, 'NEXT_PUBLIC_ADSENSE_SLOT_LEFT'),
       right: slot(env.right, 'NEXT_PUBLIC_ADSENSE_SLOT_RIGHT'),
+      end: slot(env.end, 'NEXT_PUBLIC_ADSENSE_SLOT_END'),
     },
     test: nodeEnv !== 'production',
   }
@@ -64,6 +68,7 @@ export const AD_CONFIG: AdConfig = adConfigFrom(
     top: process.env.NEXT_PUBLIC_ADSENSE_SLOT_TOP,
     left: process.env.NEXT_PUBLIC_ADSENSE_SLOT_LEFT,
     right: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RIGHT,
+    end: process.env.NEXT_PUBLIC_ADSENSE_SLOT_END,
   },
   process.env.NODE_ENV,
 )

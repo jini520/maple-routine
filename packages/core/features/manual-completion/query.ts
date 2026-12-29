@@ -1,8 +1,8 @@
 /**
  * 직접 완료를 열어 둔 보스. today 의 안내 줄과 보스 수익의 단추가 이 쿼리를 본다.
  *
- * `staleTime` 이 0 이라 보는 화면이 포커스될 때마다 다시 묻고(`useRefetchStaleOnFocus`), 복귀에도 받는다. 스케줄러 회차에
- * 안 싣는 것은 이 값이 늦게 와서 늘어나는 것이 없어서다. 배너가 늦게 설 뿐이다. 겹친 호출은 쿼리가 하나로 접는다.
+ * 받은 지 5분(`SHARED_DATA_STALE_MS`)이 지났을 때만 보는 화면의 포커스(`useRefetchStaleOnFocus`)와 복귀에 다시 묻는다. 스케줄러
+ * 회차에 안 싣는 것은 이 값이 늦게 와서 늘어나는 것이 없어서다. 배너가 늦게 설 뿐이다. 겹친 호출은 쿼리가 하나로 접는다.
  */
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
@@ -10,6 +10,8 @@ import { useEffect } from 'react'
 import { getCurrentBossProfitPeriod } from '../../lib/boss/boss-profit-period'
 import { fetchManualCompletionBosses } from '../../server/manual-completion'
 import type { ManualCompletionPeriod } from '../../types/manual-completion'
+import { queryClient } from '../query/client'
+import { SHARED_DATA_STALE_MS } from '../query/freshness'
 import { queryKeys } from '../query/keys'
 import { useManualCompletionDismissal } from './store'
 
@@ -17,8 +19,8 @@ import { useManualCompletionDismissal } from './store'
 export const manualCompletionOptions = queryOptions<ManualCompletionPeriod[] | null>({
   queryKey: queryKeys.manualCompletion(),
   queryFn: fetchManualCompletionBosses,
-  staleTime: 0,
-  refetchOnWindowFocus: 'always',
+  staleTime: SHARED_DATA_STALE_MS,
+  refetchOnWindowFocus: true,
   meta: { source: 'server' },
 })
 
@@ -30,6 +32,11 @@ export function isManualCompletionVisible(
 ): boolean {
   if (bosses == null || bosses.length === 0) return false
   return getCurrentBossProfitPeriod('weekly', now).periodKey !== dismissedWeek
+}
+
+/** 당김의 회차(`refreshSchedules`)가 부른다. 받은 지 5분 안이어도 다시 묻는다. 던지지 않는다. */
+export async function refreshManualCompletion(): Promise<void> {
+  await queryClient.fetchQuery({ ...manualCompletionOptions, staleTime: 0 }).catch(() => undefined)
 }
 
 /** 서버가 연 보스. 보스 수익의 행이 단추를 세울지 이것으로 가른다. 못 받았으면 `null`. */

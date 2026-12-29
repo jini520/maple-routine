@@ -30,6 +30,7 @@ import { useId, useRef, useState, type ReactNode } from 'react'
 
 import { IconButton } from '../atoms/IconButton'
 import { ModalBackButton } from '../atoms/ModalBackButton'
+import { DatedModalHead } from '../molecules/DatedModalHead'
 import { DateSelect } from '../molecules/DateSelect'
 import { BossIncomeTransferForm } from './BossIncomeTransferForm'
 import { CalendarPopover } from './CalendarPopover'
@@ -151,6 +152,22 @@ export function CashbookModal(props: HeldLootLoaders & HuntFloorLoaders & {
   const [dateKey, setDateKey] = useState(props.dateKey)
   const dateAnchor = useRef<HTMLButtonElement>(null)
   const [dateRect, setDateRect] = useState<DOMRect | null>(null)
+  /** 폼의 저장 · 삭제가 서버 답을 기다리는 중인가. 그동안 창을 닫거나 다른 폼으로 옮기지 않는다. 옮기면 실패했을 때 친 값이 사라진다 */
+  const [waiting, setWaiting] = useState(false)
+  /** 폼에 넘기는 저장 · 삭제를 감싸, 기다리는 동안을 창이 알게 하는 함수 */
+  function awaited<Args extends unknown[]>(run: (...args: Args) => void | Promise<void>): (...args: Args) => Promise<void> {
+    return async (...args) => {
+      setWaiting(true)
+      try {
+        await run(...args)
+      } finally {
+        setWaiting(false)
+      }
+    }
+  }
+  const close = () => {
+    if (!waiting) onClose()
+  }
 
   const income = props.kind === 'income'
   /**
@@ -159,41 +176,50 @@ export function CashbookModal(props: HeldLootLoaders & HuntFloorLoaders & {
    */
   function formHead(title: string, back: (() => void) | null): ReactNode {
     return (
-      <div className="flex shrink-0 items-center gap-2.5 px-[22px] pt-[22px] pb-[19px]">
-        <span className="flex min-w-0 items-center gap-1.5">
-          {editing === undefined ? (
-            <ModalBackButton label={back === null ? '분류 다시 고르기' : '항목 다시 고르기'} onClick={back ?? (() => setCategory(null))} />
-          ) : null}
-          <h2 id={titleId} className="truncate text-lg font-bold text-text">
-            {title}
-          </h2>
-        </span>
-        <DateSelect
-          ref={dateAnchor}
-          dateKey={dateKey}
-          label="적는 날"
-          expanded={dateRect !== null}
-          onClick={() => setDateRect(dateRect === null ? (dateAnchor.current?.getBoundingClientRect() ?? null) : null)}
-        />
-        <span className="flex-1" />
-        <IconButton label="닫기" icon="x" onClick={onClose} />
-      </div>
+      <DatedModalHead
+        titleId={titleId}
+        title={title}
+        back={
+          editing === undefined ? (
+            <ModalBackButton
+              label={back === null ? '분류 다시 고르기' : '항목 다시 고르기'}
+              onClick={() => {
+                if (waiting) return
+                if (back === null) setCategory(null)
+                else back()
+              }}
+            />
+          ) : null
+        }
+        date={
+          <DateSelect
+            ref={dateAnchor}
+            dateKey={dateKey}
+            label="적는 날"
+            expanded={dateRect !== null}
+            onClick={() => setDateRect(dateRect === null ? (dateAnchor.current?.getBoundingClientRect() ?? null) : null)}
+          />
+        }
+        onClose={close}
+      />
     )
   }
 
-  const shared = { dateKey, characters: props.characters, onDelete: props.onDelete, onClose }
-  const incomeProps = { ...shared, editing: editing?.kind === 'income' ? editing.record : undefined, onSave: props.onSave }
-  const spendProps = { ...shared, editing: editing?.kind === 'spend' ? editing.record : undefined, onSave: props.onSaveSpend }
+  // 폼은 저장이 끝나면 `onClose` 를 스스로 부른다. 그 닫기는 막지 않는다.
+  const shared = { dateKey, characters: props.characters, onDelete: props.onDelete === undefined ? undefined : awaited(props.onDelete), onClose }
+  const incomeProps = { ...shared, editing: editing?.kind === 'income' ? editing.record : undefined, onSave: awaited(props.onSave) }
+  const spendProps = { ...shared, editing: editing?.kind === 'spend' ? editing.record : undefined, onSave: awaited(props.onSaveSpend) }
+  const modal = { ...props, onSave: incomeProps.onSave, onSaveMany: awaited(props.onSaveMany) }
 
   return (
-    <ModalFrame width={480} labelledBy={titleId} onClose={onClose} className="h-[716px] overflow-hidden rounded-[28px]">
+    <ModalFrame width={480} labelledBy={titleId} onClose={close} className="h-[716px] overflow-hidden rounded-[28px]">
       {category === null ? (
         <>
           <div className="flex shrink-0 items-center gap-2.5 px-[22px] pt-[22px] pb-[19px]">
             <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text">
               {income ? '수입 추가' : '지출 추가'}
             </h2>
-            <IconButton label="닫기" icon="x" onClick={onClose} />
+            <IconButton label="닫기" icon="x" onClick={close} />
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-[22px] pb-[22px]">
             {income ? (
@@ -206,7 +232,7 @@ export function CashbookModal(props: HeldLootLoaders & HuntFloorLoaders & {
       ) : income && isWebIncomeKey(category) ? (
         <>
           {formHead(incomeCategoryNameOf(category), null)}
-          <IncomeForm key={category} category={category} formProps={incomeProps} modal={props} />
+          <IncomeForm key={category} category={category} formProps={incomeProps} modal={modal} locked={waiting} />
         </>
       ) : isCatalogSpendKey(category) ? (
         // 머리의 이름과 `‹` 가 고른 항목을 따라 바뀌어 머리를 폼이 세운다.
@@ -222,7 +248,7 @@ export function CashbookModal(props: HeldLootLoaders & HuntFloorLoaders & {
       ) : isWebSpendKey(category) ? (
         <>
           {formHead(spendCategoryNameOf(category), null)}
-          <SpendForm key={category} category={category} formProps={spendProps} modal={props} />
+          <SpendForm key={category} category={category} formProps={spendProps} modal={modal} />
         </>
       ) : null}
       {dateRect === null ? null : (
@@ -251,10 +277,13 @@ function IncomeForm({
   category,
   formProps,
   modal,
+  locked,
 }: {
   readonly category: WebIncomeKey
   readonly formProps: Parameters<typeof ItemSaleForm>[0]
   readonly modal: ModalProps
+  /** 저장을 기다리는 동안. 폼을 갈아 끼우는 `입력 방식` · `분류` 를 막는다 */
+  readonly locked: boolean
 }) {
   if (category === 'hunting') {
     return (
@@ -266,6 +295,7 @@ function IncomeForm({
         onSave={modal.onSave}
         loadHuntFragmentFloor={modal.loadHuntFragmentFloor}
         loadHuntCoreFloors={modal.loadHuntCoreFloors}
+        locked={locked}
       />
     )
   }
@@ -277,6 +307,7 @@ function IncomeForm({
         loadFragmentStorage={modal.loadFragmentStorage}
         loadHuntCoreStorage={modal.loadHuntCoreStorage}
         onSaveMany={modal.onSaveMany}
+        locked={locked}
       />
     )
   }

@@ -34,6 +34,7 @@ export function NoticeModal(props: NoticeModalProps): React.JSX.Element {
             </Button>
             {props.secondaryAction !== undefined && (
               <Button
+                testID={`${testId}-secondary`}
                 variant={props.secondaryAction.danger === true ? 'dangerText' : 'text'}
                 size="sm"
                 onPress={props.secondaryAction.onPress}

@@ -1,5 +1,6 @@
 const SIZE_CLASS = {
-  xs: 'px-2.5 py-0.5 text-11',
+  // 폭 320 의 기록 창에서 칸이 다섯인 사냥 효율이 줄 밖으로 나가지 않게 여백을 줄인다.
+  xs: 'px-2.5 py-0.5 text-11 phone:max-[340px]:px-2',
   sm: 'px-2.5 py-[3px] text-xs',
   md: 'px-[13px] py-[5px] text-xs',
   lg: 'px-[13px] py-[5px] text-sm',

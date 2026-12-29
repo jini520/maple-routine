@@ -1,10 +1,11 @@
 /**
  * 화면 캔버스의 `Web/유틸리티` 페이지. 유틸리티 홈 · MASPI · 판매 분배금 계산기 · 주간 보스 수입 계산기 페이지와 계산기 위에 뜨는 창이다.
- * 같은 종류의 Figma 섹션을 캔버스 화면 하나에 묶고, 페이지 섹션은 높이 한도를 넘어 도구 차례로 둘로 나눈다.
+ * 같은 종류의 Figma 섹션을 캔버스 화면 하나에 묶고, 페이지 섹션은 높이 한도를 넘어 도구 차례로 둘로 나눈다. 좁음 · 중간 폭의 페이지는 끝에
+ * 둔다.
  *
  * 시세는 Figma 유틸리티 페이지의 값이고 앱 캔버스와 같다. 기준일은 11월 25일이고 전일 대비는 모두 0.0% 다. 꺾은선은 Figma 가 그린 선의
- * 좌표에서 되돌린 값이다. 장비 상세 그래프는 Figma 가 신념의 연마석 그래프를 눈금만 바꿔 그려 범위와 맞지 않아, 그 아이템 목록 줄의
- * 작은 꺾은선 값으로 그린다. 계산기는 데모의 주간 보스 12개를 아델을 뺀 다섯 캐릭터가 고른 상태다
+ * 좌표에서 되돌린 값이다. 장비 상세 그래프는 Figma 가 신념의 연마석 그래프를 눈금만 바꿔 그려 범위와 맞지 않아, 그 아이템 목록 줄의 작은
+ * 꺾은선 값으로 그린다. 계산기는 데모의 주간 보스 12개를 아델을 뺀 다섯 캐릭터가 고른 상태다
  */
 import type { ReactNode } from 'react'
 
@@ -29,8 +30,7 @@ import type { BossProfitCalculatorRecord } from '@maple-routine/core/storage/bos
 import type { BossDifficulty } from '@maple-routine/core/types'
 import { FileText } from 'lucide-react'
 
-import { CharacterRail } from '../../src/components/molecules/CharacterRail'
-import { CalculatorBossCard, CalculatorTotalCard } from '../../src/components/organisms/CalculatorCards'
+import { CalculatorBossCard, CalculatorCharacterCard, CalculatorSaveBar, CalculatorTotalCard } from '../../src/components/organisms/CalculatorCards'
 import { CalculatorBossPickerModal, CalculatorRecordsModal } from '../../src/components/organisms/CalculatorModals'
 import { NoticeModal } from '../../src/components/organisms/NoticeModal'
 import { PartySizeModal } from '../../src/components/organisms/PartySizeModal'
@@ -41,7 +41,7 @@ import { UtilityHomeBody } from '../../src/components/templates/UtilityHomeBody'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { ADELE, DEMO_CHARACTERS, DEMO_FEE_CONTEXT, DEMO_WEEKLY_BOSSES, KANG_EUNHO, demoPartySize, type DemoCharacter } from '../demo'
 import { noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
-import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
 
@@ -213,6 +213,8 @@ function marketBoard(kind: MarketBoard['kind'], entries: readonly MarketEntry[] 
   }
 }
 
+const EQUIPMENT_BOARD = marketBoard('장비', EQUIPMENT)
+
 /** 판매 분배금 계산기 상태. 배선의 `useItemSplit` 처럼 정산 금액은 core 가 센다. 둘이 나누고 수수료는 둘 다 3% 다 */
 function itemSplit(salePriceMeso: number, mode: ItemSplit['mode']): ItemSplit {
   const shares = mode === '비율' ? sharesFromPercentText('50') : null
@@ -317,17 +319,22 @@ function UtilityHomePage({ theme }: { readonly theme: WebTheme }): React.JSX.Ele
   )
 }
 
-/** MASPI 페이지. 배선(`maspi-host.tsx`)처럼 오른쪽 상세는 `shownItemKey` 가 고른 목록 맨 위 줄이고 기간은 30일이다 */
+/**
+ * MASPI 페이지. 배선(`maspi-host.tsx`)처럼 오른쪽 상세는 `shownItemKey` 가 고른 목록 맨 위 줄이고 기간은 30일이다. 좁은 폭에서 목록 줄을 누르면
+ * 상세가 목록 대신 선다(`detailOnly`)
+ */
 function MaspiPage({
   theme,
   maspi,
   board,
   detail,
+  detailOnly = false,
 }: {
   readonly theme: WebTheme
   readonly maspi: MaspiResponse | undefined
   readonly board: MarketBoard
   readonly detail: MarketItemResponse | null | undefined
+  readonly detailOnly?: boolean
 }): React.JSX.Element {
   const faq = useFaqSheet('utility-maspi')
   return (
@@ -341,6 +348,7 @@ function MaspiPage({
         detail={detail}
         period="30일"
         onPeriod={noop}
+        onBackToList={detailOnly ? noop : undefined}
       />
     </WebPage>
   )
@@ -376,6 +384,7 @@ function CalculatorPage({
   }
   const bosses = bossesOf(selected.ocid)
   const feePercent = autoFeePercentOf(selected.ocid)
+  const total = totalPayoutMeso(bosses, NOW, feePercent)
   return (
     <WebPage pathname="/utility/boss-profit-calculator" theme={theme}>
       <BossProfitCalculatorBody
@@ -384,22 +393,20 @@ function CalculatorPage({
         onOpenRecords={noop}
         onSave={noop}
         totalCard={<CalculatorTotalCard characters={CHARACTER_TOTALS} bossCount={BOSS_COUNT} selectedOcid={selected.ocid} />}
-        rail={
-          <CharacterRail
-            entries={DEMO_CHARACTERS.map((character) => ({
-              ocid: character.ocid,
-              characterName: character.name,
-              level: character.level,
-              imageUrl: character.imageUrl,
-            }))}
-            selectedOcid={selected.ocid}
+        characterCards={DEMO_CHARACTERS.map((character) => (
+          <CalculatorCharacterCard
+            key={character.ocid}
+            character={{ name: character.name, level: character.level, imageUrl: character.imageUrl }}
+            meso={CHARACTER_TOTALS.find((total) => total.ocid === character.ocid)?.meso ?? 0}
+            chosenBosses={bossesOf(character.ocid).filter((boss) => !isSeasonBoss(boss.bossKey)).length}
+            selected={character.ocid === selected.ocid}
             onSelect={noop}
           />
-        }
+        ))}
         bossCard={
           <CalculatorBossCard
             character={{ name: selected.name, imageUrl: selected.imageUrl }}
-            total={totalPayoutMeso(bosses, NOW, feePercent)}
+            total={total}
             bosses={bosses}
             countedBosses={bosses.filter((boss) => !isSeasonBoss(boss.bossKey)).length}
             payoutOf={(boss) => bossPayoutMeso(boss, NOW, feePercent)}
@@ -411,6 +418,7 @@ function CalculatorPage({
             onOpenParty={noop}
           />
         }
+        saveBar={<CalculatorSaveBar character={{ name: selected.name, imageUrl: selected.imageUrl }} total={total} onSave={noop} />}
       />
       {children}
     </WebPage>
@@ -477,21 +485,16 @@ function pageScene(name: string, height: number, render: (theme: WebTheme) => Re
   return { name, width: PAGE_WIDTH, height, render }
 }
 
-/**
- * 강은호를 고른 계산기를 화면 한 장으로 자르고 그 위에 창을 띄운 장면
- * @param names 그린 뒤 차례로 누를 단추 이름
- */
-function calculatorWindowScene(name: string, layer: ReactNode, names?: readonly string[]): Scene {
+/** 강은호를 고른 계산기를 화면 한 장으로 자르고 그 위에 창을 띄운 장면 */
+function calculatorWindowScene(name: string, layer: ReactNode): Scene {
   return {
     name,
     width: PAGE_WIDTH,
     height: VIEWPORT_HEIGHT,
     render: (theme) => (
-      <Pressed names={names}>
-        <CalculatorPage theme={theme} selected={KANG_EUNHO}>
-          {layer}
-        </CalculatorPage>
-      </Pressed>
+      <CalculatorPage theme={theme} selected={KANG_EUNHO}>
+        {layer}
+      </CalculatorPage>
     ),
   }
 }
@@ -499,6 +502,18 @@ function calculatorWindowScene(name: string, layer: ReactNode, names?: readonly 
 /** 계산 기록 창. 열린 기록이 있는 목록과 기록이 없는 목록이다 */
 const RECORDS = (): ReactNode => <CalculatorRecordsModal records={RECORD_VIEWS} loaded openedId={OPENED_RECORD.id} onOpen={noop} onDelete={noop} onClose={noop} />
 const NO_RECORDS = (): ReactNode => <CalculatorRecordsModal records={[]} loaded openedId={null} onOpen={noop} onDelete={noop} onClose={noop} />
+/** 지난주 기록의 삭제가 서버 답을 기다리는 창. 그 줄의 휴지통 자리에 스피너가 서고 다른 줄의 휴지통도 눌리지 않는다 */
+const RECORDS_REMOVING = (): ReactNode => (
+  <CalculatorRecordsModal
+    records={RECORD_VIEWS}
+    loaded
+    openedId={OPENED_RECORD.id}
+    removingId={LAST_WEEK_RECORD.id}
+    onOpen={noop}
+    onDelete={noop}
+    onClose={noop}
+  />
+)
 
 /** `Web/Modal` 의 유틸리티 섹션 칸. 높이는 그린 창을 잰 값이다 */
 const MODALS: readonly Scene[] = [
@@ -520,7 +535,7 @@ export const page: CanvasPage = {
       board('web-utility-maspi', '유틸리티 홈 · MASPI', [
         pageScene('유틸리티 · 홈', 843, (theme) => <UtilityHomePage theme={theme} />),
         pageScene('MASPI · 장비', 1615, (theme) => (
-          <MaspiPage theme={theme} maspi={MASPI} board={marketBoard('장비', EQUIPMENT)} detail={COMPLETE_MARKET} />
+          <MaspiPage theme={theme} maspi={MASPI} board={EQUIPMENT_BOARD} detail={COMPLETE_MARKET} />
         )),
         pageScene('MASPI · 소비', 1238, (theme) => (
           <MaspiPage theme={theme} maspi={MASPI} board={marketBoard('소비', CONSUMABLE)} detail={FAITH_MARKET} />
@@ -538,19 +553,41 @@ export const page: CanvasPage = {
         pageScene('판매 분배금 계산기 · 기본', 1059, (theme) => <ItemSplitPage theme={theme} split={itemSplit(SALE_PRICE, '기본')} />),
         pageScene('판매 분배금 계산기 · 판매가 없음', 1059, (theme) => <ItemSplitPage theme={theme} split={itemSplit(0, '기본')} />),
         pageScene('판매 분배금 계산기 · 비율', 1059, (theme) => <ItemSplitPage theme={theme} split={itemSplit(SALE_PRICE, '비율')} />),
-        pageScene('주간 보스 수입 계산기 · 기본', 1220, (theme) => <CalculatorPage theme={theme} selected={KANG_EUNHO} />),
-        pageScene('주간 보스 수입 계산기 · 보스 없음', 1036, (theme) => <CalculatorPage theme={theme} selected={ADELE} />),
+        pageScene('주간 보스 수입 계산기 · 기본', 1358, (theme) => <CalculatorPage theme={theme} selected={KANG_EUNHO} />),
+        pageScene('주간 보스 수입 계산기 · 보스 없음', 1358, (theme) => <CalculatorPage theme={theme} selected={ADELE} />),
         pageScene('주간 보스 수입 계산기 · 불러오는 중', 776, (theme) => <CalculatorPage theme={theme} selected={null} />),
       ]),
     ],
     [
-      board('web-utility-calculator-windows', '주간 보스 수입 계산기 · 메뉴 · 창', [
-        calculatorWindowScene('주간 보스 수입 계산기 · 메뉴', null, ['더 보기']),
+      board('web-utility-calculator-windows', '주간 보스 수입 계산기 · 창', [
         calculatorWindowScene('주간 보스 수입 계산기 · 저장 물음', <SaveWindow />),
         calculatorWindowScene('주간 보스 수입 계산기 · 파티 인원', <PartyWindow />),
         calculatorWindowScene('주간 보스 수입 계산기 · 계산 기록', RECORDS()),
         calculatorWindowScene('주간 보스 수입 계산기 · 계산 기록 · 기록 없음', NO_RECORDS()),
+        calculatorWindowScene('주간 보스 수입 계산기 · 계산 기록 · 삭제가 서버 답을 기다림', RECORDS_REMOVING()),
         calculatorWindowScene('주간 보스 수입 계산기 · 보스 선택', <PickerWindow />),
+      ]),
+    ],
+    [
+      board('web-utility-phone', '유틸리티 · 좁은 폭', [
+        narrowScene('phone', '유틸리티 · 홈', (theme) => <UtilityHomePage theme={theme} />, { height: 1327 }),
+        narrowScene('phone', 'MASPI · 장비', (theme) => <MaspiPage theme={theme} maspi={MASPI} board={EQUIPMENT_BOARD} detail={COMPLETE_MARKET} />, { height: 1747 }),
+        narrowScene('phone', 'MASPI · 목록 줄을 누르면 서는 상세 페이지', (theme) => <MaspiPage theme={theme} maspi={MASPI} board={EQUIPMENT_BOARD} detail={COMPLETE_MARKET} detailOnly />, { height: 1370 }),
+      ]),
+      board('web-utility-phone-calculators', '유틸리티 · 좁은 폭 · 계산기', [
+        narrowScene('phone', '판매 분배금 계산기', (theme) => <ItemSplitPage theme={theme} split={itemSplit(SALE_PRICE, '기본')} />, { height: 1320 }),
+        narrowScene('phone', '제목 위의 2차 메뉴를 펼친 뒤', (theme) => (
+          <Pressed names={['유틸리티판매 분배금 계산기']}>
+            <ItemSplitPage theme={theme} split={itemSplit(SALE_PRICE, '기본')} />
+          </Pressed>
+        )),
+        narrowScene('phone', '주간 보스 수입 계산기', (theme) => <CalculatorPage theme={theme} selected={KANG_EUNHO} />, { height: 2100 }),
+      ]),
+      board('web-utility-mid', '유틸리티 · 중간 폭', [
+        narrowScene('mid', '유틸리티 · 홈', (theme) => <UtilityHomePage theme={theme} />, { height: 1117 }),
+        narrowScene('mid', 'MASPI · 장비', (theme) => <MaspiPage theme={theme} maspi={MASPI} board={EQUIPMENT_BOARD} detail={COMPLETE_MARKET} />, { height: 1669 }),
+        narrowScene('mid', '판매 분배금 계산기', (theme) => <ItemSplitPage theme={theme} split={itemSplit(SALE_PRICE, '기본')} />, { height: 1113 }),
+        narrowScene('mid', '주간 보스 수입 계산기', (theme) => <CalculatorPage theme={theme} selected={KANG_EUNHO} />, { height: 1604 }),
       ]),
     ],
   ],

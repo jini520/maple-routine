@@ -25,7 +25,9 @@ import { setAssetFilesPort, setPreferencesPort, setSqlitePort } from '@maple-rou
 import { startGameData } from '@maple-routine/core/features/game-data/sync'
 import { startDeviceConversion } from '@maple-routine/core/features/device-conversion/run'
 import { useLiveUpdateStore } from '@maple-routine/core/features/live-update/store'
+import { setManualSaveSync } from '@maple-routine/core/features/manual-save/sync-slot'
 import { nexonMaintenanceReporter } from '@maple-routine/core/features/nexon-maintenance/store'
+import { serverSyncForManualSave } from '@maple-routine/core/features/server-sync/manual-save-sync'
 import { setFriendsStream, setMaintenanceReporter } from '@maple-routine/core/nexon/http'
 import { streamFriends } from '@maple-routine/core/server/friends-stream'
 
@@ -106,6 +108,8 @@ export function installPorts(): void {
   setFriendsStream(streamFriends)
   // 같은 이유다. 점검 응답을 받으면 머리글 바로 아래의 점검 배너를 세운다.
   setMaintenanceReporter(nexonMaintenanceReporter)
+  // 저장 실행기가 동기화를 직접 가져오면 import 가 한 바퀴 돈다. 거절된 저장 뒤의 받기와 화면 다시 읽기를 이 함수들로 부른다.
+  setManualSaveSync(serverSyncForManualSave)
 }
 
 /**

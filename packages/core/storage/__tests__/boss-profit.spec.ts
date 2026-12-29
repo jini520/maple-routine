@@ -24,7 +24,7 @@ import {
   markBossProfitRecordAuto,
   resetBossProfitRecordsRevisionForTests,
   setBossProfitDefeatedOn,
-  setOverCrystalLimit,
+  rejudgeCrystalLimit,
   subscribeBossProfitRecordsRevision,
   updateProfitSplitFees,
   upsertBossProfitRecord,
@@ -300,7 +300,7 @@ describe('분배 방식 `제외`', () => {
       { dropRecordId: null, category: 'fixed', itemKey: 'black_boss_ring_box', itemName: '', quantity: 1 },
     ], AT, NO_WORLD)
     const [limited] = await getCrystalLimitRecords('all')
-    await setOverCrystalLimit([{ id: limited.id, over: true }])
+    await rejudgeCrystalLimit('all', () => new Set([limited.id]))
 
     await deleteBossProfitRecord(key)
 
@@ -315,7 +315,7 @@ describe('주간 결정석 판매 한도를 넘긴 처치', () => {
     await setBossProfitDefeatedOn(key, '2026-10-04')
     const [limited] = await getCrystalLimitRecords('all')
 
-    await setOverCrystalLimit([{ id: limited.id, over: true }])
+    await rejudgeCrystalLimit('all', () => new Set([limited.id]))
 
     expect((await getBossProfitRecords(['ocid-1'], ['2026-10-01']))[0]).toMatchObject({ payoutMeso: 0, overCrystalLimit: true })
     expect((await getDatedBossProfitRecords(['ocid-1'], '2026-10-01', '2026-10-31'))[0]).toMatchObject({ payoutMeso: 0, overCrystalLimit: true })
@@ -339,19 +339,19 @@ describe('주간 결정석 판매 한도를 넘긴 처치', () => {
     const [limited] = await getCrystalLimitRecords('all')
     const before = getBossProfitRecordsRevision()
 
-    await setOverCrystalLimit([])
+    await rejudgeCrystalLimit('all', () => new Set())
     expect(getBossProfitRecordsRevision()).toBe(before)
 
-    await setOverCrystalLimit([{ id: limited.id, over: true }])
+    await rejudgeCrystalLimit('all', () => new Set([limited.id]))
     expect(getBossProfitRecordsRevision()).toBe(before + 1)
   })
 
   it('한도 안으로 돌아오면 원래 내 몫을 다시 읽는다', async () => {
     await upsertBossProfitRecord(record())
     const [limited] = await getCrystalLimitRecords('all')
-    await setOverCrystalLimit([{ id: limited.id, over: true }])
+    await rejudgeCrystalLimit('all', () => new Set([limited.id]))
 
-    await setOverCrystalLimit([{ id: limited.id, over: false }])
+    await rejudgeCrystalLimit('all', () => new Set())
 
     expect((await getBossProfitRecords(['ocid-1'], ['2026-10-01']))[0]).toMatchObject({ payoutMeso: 500_000, overCrystalLimit: false })
   })

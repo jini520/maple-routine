@@ -7,7 +7,7 @@ import { queryKeys } from '../../query/keys'
 /** 넥슨에 넘기는 자격. 지금은 API 키 한 종류뿐이다. */
 const 자격 = (value: string): NexonCredential => ({ type: 'key', value, accountId: 'account-key' })
 //
-// 화면은 `nexon/` 도 `storage/` 도 직접 안 부른다(CLAUDE.md CRITICAL). 그 셋을 잇는 이 자리만
+// 화면은 `nexon/` 도 `storage/` 도 직접 안 부른다(CLAUDE.md 규칙). 그 셋을 잇는 이 자리만
 // 검증하면 된다. 직업은 쿼리 캐시 `characterBasic(ocid)` 에서 읽으므로 `setQueryData` 로 심는다.
 jest.mock('../../../storage/api-key', () => ({ getAuthConfig: jest.fn() }))
 jest.mock('../../../nexon/meso-rate', () => ({ fetchMesoRate: jest.fn() }))

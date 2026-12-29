@@ -10,9 +10,17 @@ import { getBarOrder, subPageOrderSyncRecordIds } from './bar-order'
 import { getCharacterProfiles } from './character-profiles'
 import { accountSharedProgressKey, manualTrackedContentKey, representativeCharacterKey, STORAGE_KEYS, trackedCharactersKey, worldSharedProgressKey } from './keys'
 import { getMapleIdNames } from './maple-id-names'
-import { preferences } from './ports'
+import { preferences, type PreferencesPort, type SqliteDbConnection } from './ports'
 import { getQuickLinks } from './quick-links'
-import { isServerSyncQueued, partsOfPreferenceRecordId, preferenceRecordIdOf, withServerSyncPaused, type ServerSyncTable } from './server-sync-queue'
+import { writePreferenceRecords } from './save-session'
+import {
+  isServerSyncQueued,
+  partsOfPreferenceRecordId,
+  pausingServerSync,
+  preferenceRecordIdOf,
+  withServerSyncPaused,
+  type ServerSyncTable,
+} from './server-sync-queue'
 import { readStoredSharedProgress } from './shared-progress-cache'
 import { getBossProfitDb } from './sqlite/db'
 import { outsideTransaction } from './sqlite/transaction'
@@ -48,40 +56,49 @@ export const REFERENCES: Partial<Record<ServerSyncTable, readonly { table: strin
   ],
 }
 
-/** 서버 `account_settings` 의 칸 이름 → 그 값이 든 Preferences 키와 값을 읽는 함수. 기기에서는 설정 키와 하단바 순서에 있다. */
-const SETTINGS: Record<string, { key: string; read: () => Promise<unknown> }> = {
+/**
+ * 서버 `account_settings` 의 칸 이름 → 그 값이 든 Preferences 키와 값을 읽는 함수. 기기에서는 설정 키와 하단바 순서에 있다. 읽는
+ * 함수는 읽을 Preferences 를 받는다. 손으로 적는 저장은 모아 둔 값을 읽는다.
+ */
+const SETTINGS: Record<string, { key: string; read: (prefs: PreferencesPort) => Promise<unknown> }> = {
   trackingType: {
     key: STORAGE_KEYS.trackingType,
-    read: async () => {
-      const value = await preferences.get(STORAGE_KEYS.trackingType)
+    read: async (prefs) => {
+      const value = await prefs.get(STORAGE_KEYS.trackingType)
       return value === 'auto' || value === 'manual' ? value : null
     },
   },
   quickLinkRowCount: {
     key: STORAGE_KEYS.quickLinks,
-    read: async () => ((await getQuickLinks()) as { rows?: unknown } | null)?.rows ?? null,
+    read: async (prefs) => ((await getQuickLinks(prefs)) as { rows?: unknown } | null)?.rows ?? null,
   },
-  quickLinkKeys: { key: STORAGE_KEYS.quickLinks, read: async () => ((await getQuickLinks()) as { ids?: unknown } | null)?.ids ?? null },
-  barGroupKeys: { key: STORAGE_KEYS.barOrder, read: async () => ((await getBarOrder()) as { groups?: unknown } | null)?.groups ?? null },
+  quickLinkKeys: {
+    key: STORAGE_KEYS.quickLinks,
+    read: async (prefs) => ((await getQuickLinks(prefs)) as { ids?: unknown } | null)?.ids ?? null,
+  },
+  barGroupKeys: {
+    key: STORAGE_KEYS.barOrder,
+    read: async (prefs) => ((await getBarOrder(prefs)) as { groups?: unknown } | null)?.groups ?? null,
+  },
   statsCumulativeStartDate: {
     key: STORAGE_KEYS.statsCumulativeStartDate,
-    read: async () => preferences.get(STORAGE_KEYS.statsCumulativeStartDate),
+    read: async (prefs) => prefs.get(STORAGE_KEYS.statsCumulativeStartDate),
   },
   dataStartDate: {
     key: STORAGE_KEYS.dataStartDate,
-    read: async () => preferences.get(STORAGE_KEYS.dataStartDate),
+    read: async (prefs) => prefs.get(STORAGE_KEYS.dataStartDate),
   },
   isMvpWeeklyCheckOff: {
     key: STORAGE_KEYS.isMvpWeeklyCheckOff,
-    read: async () => (await preferences.get(STORAGE_KEYS.isMvpWeeklyCheckOff)) === 'true',
+    read: async (prefs) => (await prefs.get(STORAGE_KEYS.isMvpWeeklyCheckOff)) === 'true',
   },
   mvpLastCheckedWeekCode: {
     key: STORAGE_KEYS.mvpLastCheckedWeekCode,
-    read: async () => preferences.get(STORAGE_KEYS.mvpLastCheckedWeekCode),
+    read: async (prefs) => prefs.get(STORAGE_KEYS.mvpLastCheckedWeekCode),
   },
   isMvpBulkApplyAsked: {
     key: STORAGE_KEYS.isMvpBulkApplyAsked,
-    read: async () => (await preferences.get(STORAGE_KEYS.isMvpBulkApplyAsked)) === 'true',
+    read: async (prefs) => (await prefs.get(STORAGE_KEYS.isMvpBulkApplyAsked)) === 'true',
   },
 }
 
@@ -92,7 +109,7 @@ const SETTINGS: Record<string, { key: string; read: () => Promise<unknown> }> = 
 export async function storedSettingColumns(): Promise<string[]> {
   const columns: string[] = []
   for (const [column, setting] of Object.entries(SETTINGS)) {
-    if ((await preferences.get(setting.key)) !== null && (await setting.read()) !== null) columns.push(column)
+    if ((await preferences.get(setting.key)) !== null && (await setting.read(preferences)) !== null) columns.push(column)
   }
   return columns
 }
@@ -128,21 +145,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** id 가 있는 Preferences 목록에서 그 id 의 항목. */
-async function listItemOf(key: string, id: string): Promise<ServerSyncSource | null> {
-  const list = parsed(await preferences.get(key))
+async function listItemOf(prefs: PreferencesPort, key: string, id: string): Promise<ServerSyncSource | null> {
+  const list = parsed(await prefs.get(key))
   return Array.isArray(list) ? (list.find((one): one is Record<string, unknown> => isRecord(one) && one.id === id) ?? null) : null
 }
 
-async function preferenceSourceOf(table: ServerSyncTable, recordId: string): Promise<ServerSyncSource | null> {
-  if (table === 'parties') return listItemOf(STORAGE_KEYS.parties, recordId)
-  if (table === 'partyAppointments') return listItemOf(STORAGE_KEYS.partyAppointments, recordId)
-  if (table === 'bossProfitCalculatorRecords') return listItemOf(STORAGE_KEYS.bossProfitCalculatorRecords, recordId)
+/**
+ * @param prefs 읽을 Preferences. 공유 진행은 손으로 적는 저장이 쓰지 않아 늘 기기의 Preferences 에서 읽음
+ */
+async function preferenceSourceOf(table: ServerSyncTable, recordId: string, prefs: PreferencesPort): Promise<ServerSyncSource | null> {
+  if (table === 'parties') return listItemOf(prefs, STORAGE_KEYS.parties, recordId)
+  if (table === 'partyAppointments') return listItemOf(prefs, STORAGE_KEYS.partyAppointments, recordId)
+  if (table === 'bossProfitCalculatorRecords') return listItemOf(prefs, STORAGE_KEYS.bossProfitCalculatorRecords, recordId)
   const parts = partsOfPreferenceRecordId(table, recordId)
   if (parts === null) return null
   switch (table) {
     case 'manualTrackedItems': {
       const [ocid = '', type, targetId] = parts
-      const items = parsed(await preferences.get(manualTrackedContentKey(ocid)))
+      const items = parsed(await prefs.get(manualTrackedContentKey(ocid)))
       const found = Array.isArray(items) && items.some((one) => isRecord(one) && one.type === type && one.targetId === targetId)
       return found ? { ocid, type, targetId } : null
     }
@@ -154,30 +174,30 @@ async function preferenceSourceOf(table: ServerSyncTable, recordId: string): Pro
     }
     case 'mapleIdNames': {
       const [mapleId = ''] = parts
-      const name = (await getMapleIdNames())[mapleId]
+      const name = (await getMapleIdNames(prefs))[mapleId]
       return name === undefined ? null : { mapleId, name }
     }
     case 'trackedCharacters': {
       const [ocid = ''] = parts
-      const list = parsed(await preferences.get(trackedCharactersKey()))
+      const list = parsed(await prefs.get(trackedCharactersKey()))
       const sortOrder = Array.isArray(list) ? list.indexOf(ocid) : -1
       if (sortOrder < 0) return null
-      return { ocid, sortOrder, isRepresentative: (await preferences.get(representativeCharacterKey())) === ocid }
+      return { ocid, sortOrder, isRepresentative: (await prefs.get(representativeCharacterKey())) === ocid }
     }
     case 'representativeCharacterMotions': {
       const [ocid = ''] = parts
-      const motions = parsed(await preferences.get(STORAGE_KEYS.figureMotions))
+      const motions = parsed(await prefs.get(STORAGE_KEYS.figureMotions))
       const motion = isRecord(motions) ? motions[ocid] : undefined
       return isRecord(motion) ? { ocid, ...motion } : null
     }
     case 'accountSettings': {
       const [column = ''] = parts
       const setting = SETTINGS[column]
-      return setting === undefined ? null : { column, value: await setting.read() }
+      return setting === undefined ? null : { column, value: await setting.read(prefs) }
     }
     case 'bottomBarSubPageOrders': {
       const [groupKey = ''] = parts
-      const subs = ((await getBarOrder()) as { subs?: unknown } | null)?.subs
+      const subs = ((await getBarOrder(prefs)) as { subs?: unknown } | null)?.subs
       const pages = isRecord(subs) ? subs[groupKey] : undefined
       return Array.isArray(pages) ? { groupKey, subPageKeys: pages } : null
     }
@@ -187,8 +207,7 @@ async function preferenceSourceOf(table: ServerSyncTable, recordId: string): Pro
 }
 
 /** 가계부 기록과 딸린 줄 여섯. 품목 · 조각 사용 · 코어는 넣은 차례(rowid)다. */
-async function cashbookSourceOf(id: string): Promise<ServerSyncSource | null> {
-  const db = await getBossProfitDb()
+async function cashbookSourceOf(db: SqliteDbConnection, id: string): Promise<ServerSyncSource | null> {
   const head = (await db.query('SELECT * FROM cashbook_entries WHERE id = ?', [id])).values?.[0]
   if (head === undefined) return null
   const children = async (table: string): Promise<Record<string, unknown>[]> =>
@@ -210,17 +229,41 @@ async function cashbookSourceOf(id: string): Promise<ServerSyncSource | null> {
  * 기록 표는 같은 연결의 앞 트랜잭션이 끝난 뒤에 읽는다. 저장이 지우고 다시 넣는 도중의 값을 읽으면 살아 있는 기록의 지우기가
  * 서버로 간다. 트랜잭션의 일 안에서 부르면 자기 차례를 기다리며 멈춘다.
  *
+ * Preferences 기록은 Preferences 기록 쓰기의 줄에서 읽는다. 손으로 적는 저장은 서버가 받은 뒤에 값을 쓴다. 그 전의 값을 읽어 올리면
+ * 옛 값이 저장보다 나중에 서버에 닿는다. `writePreferenceRecords` 의 일 안에서 부르면 자기 차례를 기다리며 멈춘다.
+ *
  * @param table 대기 줄의 서버 표 이름
  */
 export async function readServerSyncSource(table: ServerSyncTable, recordId: string): Promise<ServerSyncSource | null> {
-  const deviceTable = DEVICE_TABLES[table]
-  if (table !== 'cashbookEntries' && deviceTable === undefined) return preferenceSourceOf(table, recordId)
+  if (DEVICE_TABLES[table] === undefined) return writePreferenceRecords(() => preferenceSourceOf(table, recordId, preferences))
   const db = await getBossProfitDb()
-  return outsideTransaction(db, async () => {
-    if (table === 'cashbookEntries') return cashbookSourceOf(recordId)
-    const settled = table === 'enhancementSettledDays' ? ' AND settled = 1' : ''
-    return (await db.query(`SELECT * FROM ${deviceTable} WHERE id = ?${settled}`, [recordId])).values?.[0] ?? null
-  })
+  return outsideTransaction(db, () => recordSourceOf(db, table, recordId))
+}
+
+/** 기록 표의 줄. 가계부 기록은 딸린 줄을 함께 읽는다. */
+async function recordSourceOf(db: SqliteDbConnection, table: ServerSyncTable, recordId: string): Promise<ServerSyncSource | null> {
+  if (table === 'cashbookEntries') return cashbookSourceOf(db, recordId)
+  const settled = table === 'enhancementSettledDays' ? ' AND settled = 1' : ''
+  return (await db.query(`SELECT * FROM ${DEVICE_TABLES[table]} WHERE id = ?${settled}`, [recordId])).values?.[0] ?? null
+}
+
+/**
+ * 손으로 적는 저장이 쓴 기록의 지금 값. 지운 기록은 `null` 이다.
+ *
+ * 저장이 연 트랜잭션 안에서 읽어 앞 트랜잭션을 기다리지 않는다. 기다리면 자기 트랜잭션이 끝나기를 기다리며 멈춘다. Preferences
+ * 기록은 저장이 모아 둔 값을 읽는다.
+ *
+ * @param db 저장이 연 트랜잭션 안의 연결. 기록 표에 쓰지 않는 저장이면 `null` 이고 기기 DB 의 연결로 읽음
+ * @param prefs 저장이 쓰기를 모아 둔 Preferences
+ */
+export async function readSavedSource(
+  db: SqliteDbConnection | null,
+  prefs: PreferencesPort,
+  table: ServerSyncTable,
+  recordId: string,
+): Promise<ServerSyncSource | null> {
+  if (DEVICE_TABLES[table] === undefined) return preferenceSourceOf(table, recordId, prefs)
+  return recordSourceOf(db ?? (await getBossProfitDb()), table, recordId)
 }
 
 /** 그 캐릭터를 가장 늦게 본 소속의 메이플 ID. 본 적이 없으면 `null` 이다. */
@@ -272,29 +315,47 @@ export async function characterNameOf(ocid: string): Promise<string | null> {
  * 외래키가 켜져 있어 부모의 id 를 먼저 바꾸면 자식이 걸린다. 그래서 트랜잭션이 끝날 때까지 외래키 검사를 미룬다.
  */
 export async function replaceServerSyncRecordId(table: ServerSyncTable, fromId: string, toId: string): Promise<void> {
-  const deviceTable = DEVICE_TABLES[table]
-  if (deviceTable === undefined) return
-  await withServerSyncPaused(async (db) => {
-    await db.execute('PRAGMA defer_foreign_keys = ON')
-    await db.run(`UPDATE ${deviceTable} SET id = ? WHERE id = ?`, [toId, fromId])
-    for (const reference of REFERENCES[table] ?? []) {
-      await db.run(`UPDATE ${reference.table} SET ${reference.column} = ? WHERE ${reference.column} = ?`, [toId, fromId])
-    }
-    await db.run(
-      `UPDATE server_sync_queue SET record_id = ?
-        WHERE record_id = ? AND NOT EXISTS (SELECT 1 FROM server_sync_queue WHERE record_id = ?)`,
-      [toId, fromId, toId],
-    )
-    await db.run('DELETE FROM server_sync_queue WHERE record_id = ?', [fromId])
-  })
+  if (DEVICE_TABLES[table] === undefined) return
+  await withServerSyncPaused((db) => replaceRecordId(db, table, fromId, toId))
 }
 
-/** Preferences 목록에서 그 id 의 항목을 뺀다. 저장 함수를 거치지 않아 대기 표에 넣지 않는다. */
-async function removeListItem(key: string, id: string): Promise<void> {
-  const list = parsed(await preferences.get(key))
-  if (!Array.isArray(list)) return
-  const next = list.filter((one) => !(isRecord(one) && one.id === id))
-  if (next.length !== list.length) await preferences.set(key, JSON.stringify(next))
+/**
+ * 손으로 적는 저장이 자기 트랜잭션 안에서 기기 줄의 id 를 서버가 돌려준 id 로 바꾸는 쓰기. 바꾸는 것은 `replaceServerSyncRecordId` 와 같음
+ *
+ * @param db 저장이 연 트랜잭션 안의 연결
+ */
+export async function replaceSavedRecordId(db: SqliteDbConnection, table: ServerSyncTable, fromId: string, toId: string): Promise<void> {
+  if (DEVICE_TABLES[table] === undefined) return
+  await pausingServerSync(db, () => replaceRecordId(db, table, fromId, toId))
+}
+
+async function replaceRecordId(db: SqliteDbConnection, table: ServerSyncTable, fromId: string, toId: string): Promise<void> {
+  await db.execute('PRAGMA defer_foreign_keys = ON')
+  await db.run(`UPDATE ${DEVICE_TABLES[table]} SET id = ? WHERE id = ?`, [toId, fromId])
+  for (const reference of REFERENCES[table] ?? []) {
+    await db.run(`UPDATE ${reference.table} SET ${reference.column} = ? WHERE ${reference.column} = ?`, [toId, fromId])
+  }
+  await db.run(
+    `UPDATE server_sync_queue SET record_id = ?
+      WHERE record_id = ? AND NOT EXISTS (SELECT 1 FROM server_sync_queue WHERE record_id = ?)`,
+    [toId, fromId, toId],
+  )
+  await db.run('DELETE FROM server_sync_queue WHERE record_id = ?', [fromId])
+}
+
+/**
+ * Preferences 목록에서 그 id 의 항목을 뺀다. 저장 함수를 거치지 않아 대기 표에 넣지 않는다.
+ *
+ * Preferences 기록 쓰기의 줄에 선다. 손으로 적는 저장이 답을 기다리는 사이에 빼면, 저장이 기다리기 전에 읽은 목록으로 덮어 뺀 항목이
+ * 되살아난다.
+ */
+function removeListItem(key: string, id: string): Promise<void> {
+  return writePreferenceRecords(async () => {
+    const list = parsed(await preferences.get(key))
+    if (!Array.isArray(list)) return
+    const next = list.filter((one) => !(isRecord(one) && one.id === id))
+    if (next.length !== list.length) await preferences.set(key, JSON.stringify(next))
+  })
 }
 
 /**
