@@ -14,6 +14,7 @@ import {
   type CrystalMapleIdView,
   type NextPartyView,
   type ScheduleRowView,
+  type SharedContentGroupView,
   type TodayViewModel,
   type UndecidedPartyView,
 } from '@maple-routine/core/features/today/view-model'
@@ -55,7 +56,7 @@ import { WeeklyIncomeWidget } from '../screens/today/widgets/WeeklyIncomeWidget'
 import { UpdatePromptModal } from '../screens/UpdatePromptModal'
 import { WorldLeapNoticeModal } from '../screens/WorldLeapNoticeModal'
 import { ScrollAt, TabScreen, type ScrollPosition } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 
 /** 화면의 지금. 목요일 18:30 이라 일일 초기화까지 5시간 30분, 주간 초기화까지 6일 5시간이 남는다 */
 export const TODAY_NOW = Date.parse('2026-11-26T18:30:00+09:00')
@@ -232,6 +233,36 @@ function summed(key: 'income' | 'expense') {
 const INCOME_MESO = WEEKLY_CHARACTERS.reduce((sum, character) => sum + character.incomeMeso, 0)
 const EXPENSE_MESO = WEEKLY_CHARACTERS.reduce((sum, character) => sum + character.expenseMeso, 0)
 
+/** 주계정의 공유 컨텐츠. 몬스터파크 일일만 마쳤다 */
+const MAIN_SHARED: SharedContentGroupView[] = [
+  {
+    category: 'monster_park',
+    label: contentCategoryNameOf('monster_park'),
+    items: [
+      { contentKey: 'monster_park', shortName: contentShortNameOf('monster_park', 'monster_park'), count: null, isComplete: true, isWeeklyLimitClosed: false },
+      { contentKey: 'monster_park_extreme', shortName: contentShortNameOf('monster_park_extreme', 'monster_park_extreme'), count: null, isComplete: false, isWeeklyLimitClosed: false },
+    ],
+    weeklyLimit: null,
+  },
+  {
+    category: 'epic_dungeon',
+    label: contentCategoryNameOf('epic_dungeon'),
+    items: ['epic_dungeon_high_mountain', 'epic_dungeon_angler_company', 'epic_dungeon_nightmare_paradise', 'epic_dungeon_aurum_regis'].map((contentKey) => ({
+      contentKey,
+      shortName: contentShortNameOf(contentKey, contentKey),
+      count: { now: 0, max: 5 },
+      isComplete: false,
+      isWeeklyLimitClosed: false,
+    })),
+    weeklyLimit: { now: 0, max: 3 },
+  },
+]
+
+/** 부계정의 공유 컨텐츠. 몬스터파크 둘 다 마쳤다 */
+const SECOND_SHARED: SharedContentGroupView[] = MAIN_SHARED.map((group) =>
+  group.category === 'monster_park' ? { ...group, items: group.items.map((item) => ({ ...item, isComplete: true })) } : group,
+)
+
 /** Figma today 화면의 뷰 모델 */
 export const TODAY: TodayViewModel = {
   ...EMPTY_TODAY,
@@ -246,28 +277,10 @@ export const TODAY: TodayViewModel = {
     unavailable: false,
     motion: DEFAULT_FIGURE_MOTION,
   },
-  sharedContents: [
-    {
-      category: 'monster_park',
-      label: contentCategoryNameOf('monster_park'),
-      items: [
-        { contentKey: 'monster_park', shortName: contentShortNameOf('monster_park', 'monster_park'), count: null, isComplete: true, isWeeklyLimitClosed: false },
-        { contentKey: 'monster_park_extreme', shortName: contentShortNameOf('monster_park_extreme', 'monster_park_extreme'), count: null, isComplete: false, isWeeklyLimitClosed: false },
-      ],
-      weeklyLimit: null,
-    },
-    {
-      category: 'epic_dungeon',
-      label: contentCategoryNameOf('epic_dungeon'),
-      items: ['epic_dungeon_high_mountain', 'epic_dungeon_angler_company', 'epic_dungeon_nightmare_paradise', 'epic_dungeon_aurum_regis'].map((contentKey) => ({
-        contentKey,
-        shortName: contentShortNameOf(contentKey, contentKey),
-        count: { now: 0, max: 5 },
-        isComplete: false,
-        isWeeklyLimitClosed: false,
-      })),
-      weeklyLimit: { now: 0, max: 3 },
-    },
+  sharedContents: MAIN_SHARED,
+  sharedContentsByMapleId: [
+    { accountId: DEMO_MAPLE_ID, name: '주계정', groups: MAIN_SHARED },
+    { accountId: DEMO_SECOND_MAPLE_ID, name: '부계정', groups: SECOND_SHARED },
   ],
   sharedMapleIds: [
     { accountId: DEMO_MAPLE_ID, name: '주계정' },
@@ -552,6 +565,14 @@ const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
 const MIDDLE_SCROLL = 474
 /** 남은 스케줄의 실패한 줄이 보이는 자리 */
 const ISSUE_SCROLL = 1026
+
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...todayScene('세로 맨 위', TODAY, 'top'), device: 'tablet-port' },
+  { ...todayScene('세로 맨 아래', TODAY, 'bottom'), device: 'tablet-port' },
+  { ...todayScene('가로 맨 위', TODAY, 'top'), device: 'tablet-land' },
+  { ...todayScene('가로 맨 아래', TODAY, 'bottom'), device: 'tablet-land' },
+]
 
 export const page: CanvasPage = {
   name: 'App/today',

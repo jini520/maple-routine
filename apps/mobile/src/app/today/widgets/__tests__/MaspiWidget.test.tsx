@@ -1,8 +1,9 @@
 // today 의 MASPI 한 줄 위젯. 종가와 전일 대비 화살표를 적고, 값이 없어도 위젯이 사라지지 않는다.
 import { within } from '@testing-library/react-native'
 
-import { renderOverlay } from '../../../../components/__tests__/render-atom'
+import { flattenStyle, renderOverlay } from '../../../../components/__tests__/render-atom'
 import { MaspiWidget } from '../MaspiWidget'
+import { 태블릿_창, 폰_창으로 } from './tablet-window'
 import { 뷰모델 } from './widget-fixture'
 
 const 날마다 = (values: number[]) => values.map((value, index) => ({ date: `2026-11-${String(index + 1).padStart(2, '0')}`, value }))
@@ -36,5 +37,30 @@ describe('MaspiWidget', () => {
     const 없음 = await renderOverlay(<MaspiWidget data={뷰모델({ maspi: null })} />)
     expect(없음.getByTestId('widget-maspi-close')).toHaveTextContent('0.00')
     expect(없음.getByTestId('widget-maspi-change')).toHaveTextContent(/^0\.00$/)
+  })
+})
+
+// 태블릿은 빠른 이동과 한 줄에 서는 카드다. 폰의 높이 44 를 그대로 두면 옆 카드보다 낮은 띠가 된다.
+describe('태블릿의 카드', () => {
+  afterEach(() => 폰_창으로())
+
+  it.each(['세로', '가로'] as const)('%s. 높이를 못 박지 않고 종가 24 와 전일 대비를 꺾은선 왼쪽에 둔다', async (방향) => {
+    await 태블릿_창(방향)
+    const view = await renderOverlay(
+      <MaspiWidget data={뷰모델({ maspi: { date: '2026-11-15', close: 9119, change: 36.7, series: 날마다([9082.3, 9119]) } })} />,
+    )
+
+    expect(flattenStyle(view.getByTestId('widget-maspi').props.style).height).toBeUndefined()
+    expect(flattenStyle(view.getByTestId('widget-maspi-close').props.style).fontSize).toBe(24)
+    expect(view.getByTestId('widget-maspi-close')).toHaveTextContent('9,119.00')
+    expect(view.getByTestId('widget-maspi-change')).toHaveTextContent('▲ 36.70')
+  })
+
+  it('값이 없으면 폰과 같이 0.00 을 적는다', async () => {
+    await 태블릿_창('세로')
+    const view = await renderOverlay(<MaspiWidget data={뷰모델({ maspi: null })} />)
+
+    expect(view.getByTestId('widget-maspi-close')).toHaveTextContent('0.00')
+    expect(view.getByTestId('widget-maspi-change')).toHaveTextContent(/^0\.00$/)
   })
 })

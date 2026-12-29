@@ -10,6 +10,7 @@ import type { ReactNode } from 'react'
 import { View } from 'react-native'
 
 import { useBottomSafeAreaPx } from '../../lib/safe-area'
+import { useScreenLayout } from '../../lib/screen-layout'
 
 export function SettingsActionBar(props: {
   testID: string
@@ -18,12 +19,17 @@ export function SettingsActionBar(props: {
   children: ReactNode
 }): React.JSX.Element {
   const bottomSafeAreaPx = useBottomSafeAreaPx()
+  // 태블릿은 버튼도 본문과 같은 폭에 선다.
+  const { bodyInsetPx } = useScreenLayout()
 
   return (
     <View
       testID={props.testID}
       className="absolute inset-x-0 bottom-0 bg-bg px-4 pt-3"
-      style={{ paddingBottom: bottomSafeAreaPx + 12 }}
+      style={{
+        paddingBottom: bottomSafeAreaPx + 12,
+        ...(bodyInsetPx === 0 ? null : { paddingLeft: 16 + bodyInsetPx, paddingRight: 16 + bodyInsetPx }),
+      }}
       onLayout={(event) => props.onHeight(event.nativeEvent.layout.height)}
     >
       {props.children}

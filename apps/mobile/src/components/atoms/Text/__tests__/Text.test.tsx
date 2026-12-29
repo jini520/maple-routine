@@ -17,6 +17,11 @@ function 시스템_글자배수(fontScale: number): void {
   jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 390, height: 844, scale: 3, fontScale })
 }
 
+/** 가장 큰 단계(1.2)도 줄이지 않는 폭의 기기. 배수의 상한은 화면 폭 ÷ 360 이다 */
+function 넓은_폰(): void {
+  jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 440, height: 956, scale: 3, fontScale: 1 })
+}
+
 afterEach(() => {
   jest.restoreAllMocks()
   __resetTextScaleForTest()
@@ -73,6 +78,7 @@ describe('Text: 앱 글자 배수를 크기와 줄 높이에 곱한다', () => {
   })
 
   it('className 으로 준 크기와 줄 높이에 곱한다', async () => {
+    넓은_폰()
     setTextScale(1.2)
     const { getByText } = await renderAtom(<Text className="text-sm font-semibold">보스</Text>)
 
@@ -102,6 +108,7 @@ describe('Text: 앱 글자 배수를 크기와 줄 높이에 곱한다', () => {
   })
 
   it('단계를 바꾸면 그려진 글자가 새 크기로 다시 그려진다', async () => {
+    넓은_폰()
     const { getByText } = await renderAtom(<Text className="text-10">보스</Text>)
     expect(flattenStyle(getByText('보스').props.style).fontSize).toBe(10)
 

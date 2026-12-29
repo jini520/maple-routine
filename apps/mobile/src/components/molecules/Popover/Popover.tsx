@@ -5,8 +5,8 @@
  * 안 닫힌다. 내용도 같은 `Modal` 안에 그린다. 다른 창에 두면 닫기 층이 상자 위에 깔려 상자 안을
  * 누르는 것이 전부 닫기로 먹힌다.
  */
-import { useState, type ReactNode } from 'react'
-import { Modal, Pressable, View, type LayoutChangeEvent } from 'react-native'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Dimensions, Modal, Pressable, View, type LayoutChangeEvent } from 'react-native'
 import { vars } from 'nativewind'
 import Svg, { Path } from 'react-native-svg'
 
@@ -69,7 +69,7 @@ export function PopoverCaret(
   )
 }
 
-/** 투명 `Modal` 과 화면 전체를 덮는 닫기 층. 내용은 `children` 으로 그 위에 그린다 */
+/** 투명 `Modal` 과 화면 전체를 덮는 닫기 층. 내용은 `children` 으로 그 위에 그린다. 화면을 돌리면 닫힌다 */
 export function PopoverLayer(props: {
   /** 닫기 층의 접근성 이름 */
   closeLabel: string
@@ -79,6 +79,13 @@ export function PopoverLayer(props: {
   closeTestID?: string
   children: ReactNode
 }): React.JSX.Element {
+  const { onClose } = props
+  // 돌리면 앵커가 다른 자리로 간다. 전에 잰 자리에 두면 상자가 엉뚱한 것을 가리킨다.
+  useEffect(() => {
+    const subscription = Dimensions.addEventListener('change', onClose)
+    return () => subscription.remove()
+  }, [onClose])
+
   return (
     <Modal
       visible

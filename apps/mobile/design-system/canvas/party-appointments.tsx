@@ -37,7 +37,7 @@ import { PartyTimeScreen } from '../screens/party-appointments/PartyTimeScreen'
 import { PickerCharacterSelect } from '../screens/party-appointments/PickerCharacterSelect'
 import { ScheduleTimeline } from '../screens/party-appointments/ScheduleTimeline'
 import { ScrollAt, StackScreen, TabScreen, type ScrollPosition } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 
 /** 화면의 지금. today 와 같은 목요일 18:30 이라 목요일 10:00 회차는 끝났고 금요일 14:00 회차가 다음이다 */
 const PARTY_NOW = Date.parse('2026-11-26T18:30:00+09:00')
@@ -370,6 +370,20 @@ const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
 const SATURDAY_SCROLL = 572
 /** Figma 프레임에서 잰 보드의 가로 굴린 거리. 토요일 열이 왼쪽 여백에 붙는 자리다 */
 const SATURDAY_BOARD_SCROLL = 600
+
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...partyScene('세로 목록', 'top', { undecidedParties: 2 }), device: 'tablet-port' },
+  { ...partyScene('세로 보드 보기', 'top', { undecidedParties: 2, view: 'board' }), device: 'tablet-port' },
+  { ...partyTimeScene('세로 파티 시간 정하기'), device: 'tablet-port' },
+  {
+    ...partyScene('세로 반복 스케줄 추가', 'top', {}, sheet({ repeats: true, initialDraft: { ...ADD_DRAFT, bosses: FOUR_BLACK_MAGE } })),
+    device: 'tablet-port',
+  },
+  { ...partyScene('가로 목록', 'top', { undecidedParties: 2 }), device: 'tablet-land' },
+  { ...partyScene('가로 보드 보기', 'top', { undecidedParties: 2, view: 'board' }), device: 'tablet-land' },
+  { ...partyScene('가로 스케줄 상세', 'top', {}, sheet({ target: SATURDAY_TARGET })), device: 'tablet-land' },
+]
 
 export const page: CanvasPage = {
   name: 'App/파티 스케줄',

@@ -14,11 +14,13 @@ import type { BossProfitCalculatorRecord } from '@maple-routine/core/storage/bos
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import { useSceneNow } from '../../clock'
 import type { DemoCharacter } from '../../demo'
+import { useDesignLayout } from '../../device'
 import { Pressable, View } from '../../native'
 import { FileTextIcon, Trash2Icon } from '../../parts/atoms/Icon'
 import { Spinner } from '../../parts/atoms/Spinner'
 import { Text } from '../../parts/atoms/Text'
 import { BackButton } from '../../parts/molecules/BackButton'
+import { ColumnGrid } from '../../parts/molecules/ColumnGrid'
 import { EmptyState } from '../../parts/molecules/EmptyState'
 import { FaqButton } from '../../parts/organisms/FaqSheet'
 import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader'
@@ -113,6 +115,7 @@ export function CalcRecordRow(props: {
 export function BossProfitCalculatorRecordsScreen(props: { readonly scene: CalculatorRecordsScene }): React.JSX.Element {
   const { scene } = props
   const faq = useFaqSheet('utility-boss-profit-calculator-records')
+  const wide = useDesignLayout().kind === 'wide'
 
   return (
     <ScreenScroll
@@ -135,17 +138,19 @@ export function BossProfitCalculatorRecordsScreen(props: { readonly scene: Calcu
         ) : (
           <>
             <Text className="px-1 pb-1.5 text-xs text-text-muted">금액은 지금 결정석 가격으로 다시 센 값입니다</Text>
-            {scene.records.map((record) => (
-              <CalcRecordRow
-                key={record.id}
-                record={record}
-                opened={record.id === scene.openedId}
-                removing={record.id === scene.removingId}
-                locked={scene.removingId != null}
-                characters={scene.characters}
-                mvpGrade={scene.mvpGrade}
-              />
-            ))}
+            <ColumnGrid testID="calculator-record-grid" columns={wide ? 2 : 1} gapPx={10}>
+              {scene.records.map((record) => (
+                <CalcRecordRow
+                  key={record.id}
+                  record={record}
+                  opened={record.id === scene.openedId}
+                  removing={record.id === scene.removingId}
+                  locked={scene.removingId != null}
+                  characters={scene.characters}
+                  mvpGrade={scene.mvpGrade}
+                />
+              ))}
+            </ColumnGrid>
           </>
         )}
       </View>

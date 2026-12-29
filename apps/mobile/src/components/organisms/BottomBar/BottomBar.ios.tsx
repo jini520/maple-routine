@@ -263,9 +263,9 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
     const ease = { duration: BACK_MS, easing: EASE_OUT }
     backStartSV.set(withTiming(hasBack ? groupStart : groupStart + BACK_DROP * 2, ease))
     backScaleSV.set(withTiming(hasBack ? 1 : 0.4, ease))
-    // 진입 · 퇴장 때만 돈다.
+    // 공유값은 바뀌지 않는 참조다. `groupStart` 를 빼면 화면을 돌린 뒤 원이 바와 떨어진 옛 자리에 남는다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasBack])
+  }, [hasBack, groupStart])
 
   const barRef = useRef(bar)
   const pageBelowRef = useRef(pageBelow)

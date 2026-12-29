@@ -1,6 +1,7 @@
 /**
  * 캔버스 화면 하나를 그리는 부품. 열 머리와, 칸마다 이름 줄과 그 테마로 그린 그림을 `boardLayout` 이 정한 자리에 놓는다
  */
+import { DesignDeviceContext } from '../device'
 import { boardLayout, LABEL_HEIGHT, type Board as BoardDefinition } from './layout'
 import { ThemeScope } from './ThemeScope'
 
@@ -27,7 +28,7 @@ export function Board({ board }: { readonly board: BoardDefinition }): React.JSX
             className="relative flex flex-col overflow-hidden bg-bg"
             style={{ width: cell.width, height: cell.height, color: 'var(--color-text)' }}
           >
-            {cell.render()}
+            <DesignDeviceContext.Provider value={cell.device ?? 'phone'}>{cell.render()}</DesignDeviceContext.Provider>
           </ThemeScope>
         </div>
       ))}

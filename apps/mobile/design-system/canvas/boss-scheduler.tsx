@@ -20,7 +20,7 @@ import { FaqSheet } from '../parts/organisms/FaqSheet'
 import { BossManageRow, BossManageScreen, ShowAllBossesSwitch, UnsavedChangesNotice } from '../screens/boss-scheduler/BossManageScreen'
 import { BossCard, BossPartyModal, BossScreen, bossRailEntries, type BossSchedulerScene } from '../screens/boss-scheduler/BossScreen'
 import { ScrollAt, StackScreen, TabScreen, type ScrollPosition } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 
 /** 화면의 지금. today 와 같은 목요일 18:30 이다 */
 const BOSS_NOW = Date.parse('2026-11-26T18:30:00+09:00')
@@ -290,6 +290,16 @@ export const MODAL_ITEMS: readonly PartItem[] = [
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
 const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
+
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...bossScene('세로 전체', SCHEDULE), device: 'tablet-port' },
+  { ...manageScene('세로 보스 관리 · 자동', SCHEDULE), device: 'tablet-port' },
+  { ...manageScene('세로 보스 관리 · 수동', MANUAL), device: 'tablet-port' },
+  { ...bossScene('가로 전체', SCHEDULE), device: 'tablet-land' },
+  { ...manageScene('가로 보스 관리 · 자동', SCHEDULE), device: 'tablet-land' },
+  { ...manageScene('가로 보스 관리 · 수동', MANUAL), device: 'tablet-land' },
+]
 
 export const page: CanvasPage = {
   name: 'App/보스 스케줄러',

@@ -12,15 +12,19 @@
  *    톱니가 된다.
  * ④ 링은 12시에서 **반시계**로 찬다. 앱의 다른 진행률 링과 같은 방향이다.
  * ⑤ 링 안의 분자와 분모는 줄 높이를 0.92 로 낮춰 **바싹 붙인다**. 벌어지면 두 값으로 읽힌다.
+ *
+ * 태블릿 세로는 메이플 ID 칸을 한 줄에 나란히 두고, 가로는 1/3 칸이라 폰의 넓힌 배치를 쓴다. 메이플 ID 가 하나여도 접지 않고 칸
+ * 하나에 한도 줄을 모두 그린다.
  */
 
 import { View } from 'react-native'
 
 import { ProgressRing, Text } from '../../../components/atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
+import { isTabletLayout, useScreenLayout } from '../../../lib/screen-layout'
 import { useThemeAppearance } from '../../../theme/context'
 import type { CrystalLimitView, CrystalMapleIdView } from '@maple-routine/core/features/today/view-model'
-import { crystalCellRows } from './crystal-cells'
+import { crystalCellRows, crystalMidRows } from './crystal-cells'
 import type { WidgetProps } from './types'
 
 const TITLE = '결정석 판매'
@@ -125,9 +129,12 @@ function MapleIdCell(props: { group: CrystalMapleIdView; kind: 'half' | 'wide' }
       testID={`crystal-cell-${kind}-${group.accountId ?? ''}`}
       className="min-w-0 flex-1 gap-1.5 rounded-[10px] bg-card-inset px-2.5 pb-2.5 pt-2"
     >
-      <Text numberOfLines={1} className="text-xs font-bold text-text">
-        {group.name}
-      </Text>
+      {/* 소속을 읽기 전의 한 묶음은 이름이 없다. */}
+      {group.name !== '' && (
+        <Text numberOfLines={1} className="text-xs font-bold text-text">
+          {group.name}
+        </Text>
+      )}
       <View testID="crystal-cell-rings" className="grow flex-row items-center gap-3">
         {group.lines.map((view) => (
           <RingLine key={view.key} view={view} showsName={group.lines.length >= 2} />
@@ -143,7 +150,7 @@ function WideCrystalLimits(props: { groups: readonly CrystalMapleIdView[] }): Re
     <View testID="widget-crystal-limit" className="gap-2 p-3">
       <Text className="text-11 font-bold text-text-muted">{TITLE}</Text>
       {crystalCellRows(props.groups).map((row) => (
-        <View key={row.cells[0]?.group.accountId ?? ''} className="flex-row gap-2">
+        <View key={row.cells[0]?.group.accountId ?? ''} testID="crystal-cell-row" className="flex-row gap-2">
           {row.cells.map((cell) => (
             <MapleIdCell key={cell.group.accountId ?? ''} group={cell.group} kind={cell.kind} />
           ))}
@@ -155,7 +162,32 @@ function WideCrystalLimits(props: { groups: readonly CrystalMapleIdView[] }): Re
   )
 }
 
+/** 태블릿 세로의 한 줄 위젯. 메이플 ID 가 하나면 가로에서도 이 모양이고 칸이 위젯 폭을 다 쓴다 */
+function MidCrystalLimits(props: { groups: readonly CrystalMapleIdView[] }): React.JSX.Element {
+  const { columns, rows } = crystalMidRows(props.groups)
+  return (
+    <View testID="widget-crystal-limit" className="gap-2 p-3">
+      <Text className="text-11 font-bold text-text-muted">{TITLE}</Text>
+      {rows.map((cells) => (
+        <View key={cells[0].group.accountId ?? ''} testID="crystal-cell-row" className="flex-row gap-2">
+          {cells.map(({ group, kind }) => (
+            <MapleIdCell key={group.accountId ?? ''} group={group} kind={kind} />
+          ))}
+          {Array.from({ length: columns - cells.length }, (_, index) => (
+            <View key={`empty-${index}`} className="flex-1" />
+          ))}
+        </View>
+      ))}
+    </View>
+  )
+}
+
 export function CrystalLimitWidget({ data }: WidgetProps): React.JSX.Element {
+  const layout = useScreenLayout()
+  const drawsCells = isTabletLayout(layout) && data.crystalLimits.some((group) => group.lines.length > 0)
+  if (drawsCells && (layout.kind === 'mid' || data.crystalLimits.length === 1)) {
+    return <MidCrystalLimits groups={data.crystalLimits} />
+  }
   if (data.crystalLimits.length >= 2) return <WideCrystalLimits groups={data.crystalLimits} />
   const lines = data.crystalLimits[0]?.lines ?? []
 

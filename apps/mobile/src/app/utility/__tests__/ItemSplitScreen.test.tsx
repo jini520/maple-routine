@@ -5,6 +5,7 @@
 // 숫자 대신 무엇을 말하는가.
 
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 import { clearFocusedInput, flattenStyle, lastFocusedInput, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
@@ -382,5 +383,28 @@ describe('ItemSplitScreen: 누르는 자리', () => {
     await press(within(view.getByTestId('item-split-split-body')).getByText('분배 비율'))
 
     expect(lastFocusedInput()?.['aria-label']).toBe('분배 비율 내 몫')
+  })
+})
+
+describe('ItemSplitScreen 태블릿', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it.each([
+    ['세로', 820, 1180],
+    ['가로', 1180, 820],
+  ])('%s는 입력 카드 셋이 왼쪽, 정산 금액이 오른쪽이다', async (_, width, height) => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+    const view = await renderOverlay(<ItemSplitScreen />)
+    const inputs = within(view.getByTestId('item-split-inputs'))
+    const result = within(view.getByTestId('item-split-result'))
+
+    expect(inputs.getByLabelText('판매가')).toBeTruthy()
+    expect(inputs.getByTestId('item-split-split')).toBeTruthy()
+    expect(inputs.getByTestId('item-split-fee-분배')).toBeTruthy()
+    expect(inputs.queryByText('정산 금액')).toBeNull()
+    expect(result.getByText('판매가를 입력하세요')).toBeTruthy()
+
+    await typeSalePrice(view, '1000000000')
+    expect(result.getByTestId('item-split-transfer')).toBeTruthy()
   })
 })

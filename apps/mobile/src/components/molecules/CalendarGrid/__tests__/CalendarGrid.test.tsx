@@ -3,6 +3,7 @@
 //
 // **칸이 표식 둘에서 금액 두 줄로 바뀌었다**(사용자 레퍼런스).
 import { fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 import { flattenStyle, renderAtom, 기본테마 } from '../../../__tests__/render-atom'
 import {
@@ -348,5 +349,36 @@ describe('날을 고를 때의 촉각', () => {
     fireEvent.press(view.getByTestId('calendar-day-2026-08-23'))
 
     expect(select).not.toHaveBeenCalled()
+  })
+})
+
+describe('태블릿의 칸', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  const 금액 = { '2026-08-11': { incomeMeso: 12_940_000_000, expenseMeso: 500_000_000 } }
+
+  async function 칸모양(width: number, height: number) {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+    const view = await 그리기({ amounts: 금액 })
+    return {
+      cell: flattenStyle(view.getByTestId('calendar-day-2026-08-11').props.style),
+      amounts: ['calendar-income-2026-08-11', 'calendar-expense-2026-08-11'].map((testID) =>
+        flattenStyle(view.getByTestId(testID).props.style),
+      ),
+    }
+  }
+
+  it('중간 폭은 금액이 날짜 아래 가운데에 선다', async () => {
+    const { cell, amounts } = await 칸모양(820, 1180)
+
+    expect(cell.flexDirection).not.toBe('row')
+    for (const amount of amounts) expect(amount.textAlign).toBe('center')
+  })
+
+  it('넓은 폭은 금액이 날짜 오른쪽에 끝을 맞춰 선다', async () => {
+    const { cell, amounts } = await 칸모양(1180, 820)
+
+    expect(cell.flexDirection).toBe('row')
+    for (const amount of amounts) expect(amount.textAlign).toBe('right')
   })
 })
