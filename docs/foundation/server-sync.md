@@ -63,7 +63,7 @@
 | `storage/manual-save.ts` · `storage/save-session.ts` | 저장 한 번의 기기 쪽(`saveRecords`). 기록 표에 쓰는 저장이면 트랜잭션을 열어 답을 받을 때까지 쥐고, Preferences 기록은 모아 두었다가 받은 뒤에 쓴다(`stagePreferences`). 저장소 함수가 받는 세션(`SaveSession` · `inRecordTransaction` · `prefsOf`)과 Preferences 기록 쓰기의 줄(`writePreferenceRecords`) |
 | `server/manual-save.ts` | 저장 경로 부르기(`sendManualSave`). 첫 요청을 10초, 다시 보낸 요청을 5초 기다리고 결과를 `saved` · `rejected` · `refused` · `no-response` 로 가른다 |
 | `features/server-sync/after-write.ts` | 기록을 쓰거나 스케줄 회차가 넥슨에서 받으면 동기화를 깨운다(`startServerSyncAfterWrites`). 잇달아 깨우면 모아서 한 번 깨운다. 웹은 기록을 쓴 알림을 모으지 않고 회차의 알림만 모은다. 서버가 받은 손으로 적는 저장의 알림은 깨우지 않는다(`wake-guard.ts` 의 `withoutWakingServerSync`) |
-| `features/server-sync/changed-poll.ts` | 기록을 적는 화면이 보이는 동안 서버에 바뀐 것이 있는지 묻고, 있다는 답에만 동기화를 깨우는 타이머(`startChangedPoll`). 스위치 `CHANGED_POLL_ENABLED` 가 꺼져 있어 셸이 켜지 않는다([[ADR-575]] 결정 2) |
+| `features/server-sync/changed-poll.ts` | 기록을 적는 화면이 보이는 동안 서버에 바뀐 것이 있는지 묻고, 있다는 답에만 동기화를 깨우는 타이머(`startChangedPoll`). 셸이 앱이 준비된 뒤에 건다([[ADR-575]] 결정 2) |
 | `features/screen-kind/kind.ts` · `rules.ts` | 지금 보는 화면의 종류(`record` · `view` · `other` · `entry`)를 들고 바뀌면 알린다(`setScreenKind` · `currentScreenKind` · `subscribeScreenKind`). `startScreenKindRules` 가 기록과 상관없는 화면에서 미룬 대기실 묻기와 스케줄 회차를 다른 종류의 화면으로 옮겨 갈 때 한다([[ADR-575]] 결정 1 · 4) |
 | 앱 `navigation/routes.ts` · 웹 `navigation/screen-kinds.ts` | 화면마다의 종류. 앱은 경로 표의 `screenKind` 칸, 웹은 주소 표 `SCREEN_KINDS` 다. 앱은 `AppNavigation` 이, 웹은 `web-shell.tsx` 가 서 있는 화면의 종류를 넣는다 |
 | `features/server-sync/clear.ts` | 데이터 삭제. 서버에 올리는 묶음을 서버에서 먼저 지우고, 지운 뒤에만 기기에서 지운다(`clearRecordGroupsAndReload`) |
@@ -101,7 +101,7 @@
 |---|---|
 | 앱을 켬 | 공지 알림으로 열었으면 공지를 떠날 때 한다([[ADR-548]] 결정 12). 웹은 기록과 상관없는 페이지(공지 · 시세 · 계산기 · 기기 설정)로 바로 열었으면 다른 종류의 페이지에 처음 들어설 때 한다([[ADR-575]] 결정 4). 메인 계정의 메이플 ID 를 알리고 지금 로그인의 부계정 키를 등록한 뒤, 대기 표를 올리고 받는다. 1.1.0 으로 올린 뒤 처음이면 처음 동기화를 하고, 마칠 때까지 앱을 잠근다(`처음 동기화`) |
 | 스케줄 회차가 넥슨에서 받음 | 동기화를 깨운다. 회차는 동기화를 기다리지 않고 받은 스케줄로 화면을 먼저 그린다. 배경 실행(`schedule-alert/background-refresh.ts`)의 회차와 하나도 받지 못한 회차는 깨우지 않는다. 기록과 상관없는 화면을 보는 동안에는 앱으로 돌아와도 회차가 돌지 않아 이 깨우기도 없고, 다른 종류의 화면으로 옮겨 갈 때 회차가 돈다([[ADR-575]] 결정 4) |
-| 기록을 적는 화면이 보임 | 10초마다 서버에 바뀐 것이 있는지 묻고(`POST /v1/sync/changed`), 있다는 답에만 동기화를 깨우는 타이머가 있다. 스위치(`CHANGED_POLL_ENABLED`)가 꺼져 있는 동안은 묻지 않는다([[ADR-575]] 결정 2) |
+| 기록을 적는 화면이 보임 | 10초마다 서버에 바뀐 것이 있는지 묻고(`POST /v1/sync/changed`), 있다는 답에만 동기화를 깨운다([[ADR-575]] 결정 2) |
 | 사용자가 눌러서 저장함 | 그 저장이 바꾼 기록을 그 기능의 저장 경로로 보내고 답을 기다린다(`손으로 적는 저장`). 서버가 받은 저장은 올릴 대기 줄이 남지 않아 동기화를 깨우지 않는다. 다른 기기 때문에 거절된 저장은 동기화를 깨워 그 기기가 적은 것을 받는다 |
 | 기기가 기록을 씀 | 스케줄 회차 · 결산처럼 기기가 스스로 적은 기록과, 신원이 없는 기기 · 메이플 ID 를 모르는 캐릭터의 저장은 동기화를 깨워 대기 표를 올리고 받는다. 기록 판을 올리는 저장 함수는 판 알림으로, 그 밖의 저장 함수와 Preferences 기록은 `noteRecordsWritten` 으로 알린다. 반복 쓰기 안의 여러 쓰기는 한 번으로 모은다. 동기화가 화면을 다시 읽으려고 올린 판은 깨우지 않는다 |
 | 잇달아 깨움 | 앞 동기화가 도는 중이거나 시작한 지 10초가 안 됐으면, 깨움이 3초 동안 없을 때 한 번 돈다. 이어져도 15초면 돈다. 앱이 백그라운드로 가면 바로 돈다. 앱을 켤 때 · 로그아웃 · `다시 시도` 는 모으지 않는다. 웹은 기록을 쓴 알림도 모으지 않고 바로 돈다. 탭을 닫으면 모으던 기록이 올라가지 못하기 때문이다([[ADR-099]] 결정 67) |
