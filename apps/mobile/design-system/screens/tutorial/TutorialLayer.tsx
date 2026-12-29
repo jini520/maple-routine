@@ -55,9 +55,9 @@ interface Measured {
 }
 
 /** 층의 왼쪽 위에서 잰 가리킬 곳과, 층 · 말풍선의 크기. 말풍선의 폭은 화면 폭으로 정해져서 위치를 정하기 전에도 높이가 같다 */
-function measureIn(layer: HTMLElement, bubble: HTMLElement, { anchor, isStart }: TutorialMove): Measured | null {
+function measureIn(layer: HTMLElement, bubble: HTMLElement, { anchor, isStart }: TutorialMove, nth: number): Measured | null {
   // 단계의 시작은 아무 곳도 밝히지 않는다
-  const node = isStart ? layer : (layer.parentElement?.querySelector<HTMLElement>(`[data-tutorial="${anchor}"]`) ?? null)
+  const node = isStart ? layer : (layer.parentElement?.querySelectorAll<HTMLElement>(`[data-tutorial="${anchor}"]`)[nth] ?? null)
   if (node === null) return null
   const outer = layer.getBoundingClientRect()
   const inner = node.getBoundingClientRect()
@@ -159,6 +159,8 @@ export interface TutorialLayerScene {
   readonly move: TutorialMove
   /** 이 튜토리얼의 동작 전부 */
   readonly moves: readonly TutorialMove[]
+  /** 같은 이름의 곳이 줄마다 있을 때 밝힐 줄. 0 부터 센다 */
+  readonly nth?: number
   readonly figure: FigureScene
 }
 
@@ -166,7 +168,7 @@ export interface TutorialLayerScene {
  * 튜토리얼의 동작 하나. 화면을 채운 상자 안에서 화면 뒤에 놓는다
  * @example <TutorialLayer move={moves[0]} moves={moves} figure={ADELE} />
  */
-export function TutorialLayer({ move, moves, figure }: TutorialLayerScene): React.JSX.Element {
+export function TutorialLayer({ move, moves, nth = 0, figure }: TutorialLayerScene): React.JSX.Element {
   const { definition } = useThemeAppearance()
   const layer = useRef<HTMLDivElement>(null)
   const bubble = useRef<HTMLDivElement>(null)
@@ -174,7 +176,7 @@ export function TutorialLayer({ move, moves, figure }: TutorialLayerScene): Reac
 
   useLayoutEffect(() => {
     const measure = (): void => {
-      if (layer.current !== null && bubble.current !== null) setMeasured(measureIn(layer.current, bubble.current, move))
+      if (layer.current !== null && bubble.current !== null) setMeasured(measureIn(layer.current, bubble.current, move, nth))
     }
     measure()
     let frame = 0
@@ -190,7 +192,7 @@ export function TutorialLayer({ move, moves, figure }: TutorialLayerScene): Reac
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [move])
+  }, [move, nth])
 
   const steps = [...new Set(moves.map((each) => each.step))]
   const step = steps.indexOf(move.step)

@@ -18,18 +18,21 @@ import { TUTORIAL_SCENES as SETTINGS } from './settings'
 import { TUTORIAL_SCENES as TODAY } from './today'
 import { TUTORIAL_SCENES as UTILITY } from './utility'
 
+/** 시트가 열린 장면 */
+const SHEETS: ReadonlySet<Scene> = new Set([PARTY.add, CASHBOOK.hunt])
+
 /**
  * 튜토리얼 하나의 첫 화면 · 1단계의 시작 · 고른 동작
  * @param behind 첫 화면과 1단계의 시작 뒤에 있는 화면
- * @param shown 밝힐 곳과, 그곳이 있는 화면
+ * @param shown 밝힐 곳과, 그곳이 있는 화면과, 밝힐 줄
  */
-function tutorial(page: TutorialPage, behind: Scene, shown: readonly (readonly [anchor: TutorialAnchor, scene: Scene])[] = []): Scene[] {
+function tutorial(page: TutorialPage, behind: Scene, shown: readonly (readonly [anchor: TutorialAnchor, scene: Scene, nth?: number])[] = []): Scene[] {
   const { label } = TUTORIAL_LIST.find((each) => each.page === page)!
   const moves = tutorialMovesOf(page, 'app')
-  const picked = shown.map(([anchor, scene]) => {
+  const picked = shown.map(([anchor, scene, nth]) => {
     const move = moves.find((each) => each.anchor === anchor && !each.isStart)
     if (move === undefined) throw new Error(`${page} 튜토리얼에 ${anchor} 를 밝히는 동작이 없다`)
-    return { move, scene }
+    return { move, scene, nth }
   })
   return [
     {
@@ -41,18 +44,22 @@ function tutorial(page: TutorialPage, behind: Scene, shown: readonly (readonly [
         </div>
       ),
     },
-    ...[{ move: moves[0]!, scene: behind }, ...picked].map(({ move, scene }) => ({
+    ...[{ move: moves[0]!, scene: behind, nth: 0 }, ...picked].map(({ move, scene, nth }) => ({
       name: `${label} · ${move.step}-${move.action} ${move.title}`,
       render: () => (
         // 앱의 데모 화면은 `튜토리얼 종료하기` 줄 아래에서 시작한다.
         <div className="relative flex flex-1 flex-col bg-bg" style={{ minHeight: 0, paddingTop: TUTORIAL_EXIT_ROW }}>
+          {SHEETS.has(scene) && <div className="absolute inset-x-0 top-0 bg-scrim" style={{ height: TUTORIAL_EXIT_ROW }} />}
           {scene.render()}
-          <TutorialLayer move={move} moves={moves} figure={ADELE} />
+          <TutorialLayer move={move} moves={moves} nth={nth} figure={ADELE} />
         </div>
       ),
     })),
   ]
 }
+
+/** 문구가 말하는 스우의 줄. 월간 보스 하나 다음이다 */
+const SUU_ROW = 1
 
 /** 첫 화면 · 시작 · 누르는 동작이 모두 나오는 튜토리얼을 그리는 테마. 앱의 테마 전부다 */
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
@@ -72,8 +79,8 @@ export const page: CanvasPage = {
         '보스 관리',
         ALL_THEMES,
         tutorial('boss-manage', BOSS.manage, [
-          ['boss-manage-party', BOSS.manage],
-          ['boss-manage-difficulty', BOSS.manage],
+          ['boss-manage-party', BOSS.manage, SUU_ROW],
+          ['boss-manage-difficulty', BOSS.manage, SUU_ROW],
           ['boss-manage-save', BOSS.dirty],
         ]),
       ),
