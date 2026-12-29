@@ -63,7 +63,7 @@ import { useUnsavedChangesGuard, type DraftSaveOutcome } from '../../hooks/useUn
 import { SettingsActionBar } from '../settings/SettingsActionBar'
 import { contentArtOf } from '@maple-routine/core/features/content-scheduler/content-art'
 import { ContentCardFrame } from './ContentCardFrame'
-import { schedulerCardColumns } from './scheduler-board-layout'
+import { manageCardColumns } from './scheduler-board-layout'
 
 // 컨텐츠 관리 페이지(수동 추적 항목 편집). 템플릿 전체를 일일 · 주간 · 공유 탭 체크리스트로 항상
 // 보여주고 추적 중인 항목만 체크박스를 켠다. 추가·삭제가 행 탭(토글) 하나로 통일되고,
@@ -122,7 +122,7 @@ export function ContentManageScreen(): React.JSX.Element {
   const mapleIdNames = useMapleIdNamesStore((state) => state.names)
   // 고정 바가 덮는 높이. 그만큼 목록 아래를 비워야 마지막 행이 바 뒤에 숨지 않는다.
   const [actionBarHeightPx, setActionBarHeightPx] = useState(0)
-  const cardColumns = schedulerCardColumns(useScreenLayout())
+  const cardColumns = manageCardColumns(useScreenLayout())
   // 컨텐츠 표는 켜는 동안 서버 응답으로 덮일 수 있다. 칸을 구독해 덮이면 목록을 다시 그린다.
   useGameTable('contents')
 

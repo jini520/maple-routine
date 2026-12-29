@@ -179,7 +179,7 @@ node apps/mobile/scripts/design-canvas.mjs build /Volumes/MapleDev/tmp/<세션 i
 |---|---|
 | `<캔버스 화면 id>.dc.html` | 캔버스 화면 하나. 화면 묶음의 `CanvasBoard` 에 캔버스 화면 id 를 넘겨 끼운다 |
 | `app/js/screens.js` · `screens.css` | 화면 판 전부와 그것이 쓰는 공용 부품의 묶음(전역 이름 `MapleAppScreens`)과, 앱 Tailwind 설정으로 컴파일한 CSS. CSS 가 Pretendard 를 싣는다 |
-| `app/game-images/` | 화면이 그리는 보스 · 아이템 · 지역 그림 |
+| `app/game-images/` | 화면이 그리는 보스 · 아이템 · 지역 그림. 스케줄러의 타일 그림(`webFiles`)은 여기에 두지 않고 `screens.js` 에 data URI 로 넣는다(`scripts/design-tile-images.mjs`). 파일로 올리면 앱과 웹을 더한 캔버스 파일이 한도 512 를 넘는다 |
 | `app/app-images/` | 화면이 그리는 앱 그림 가운데 묶음에 넣지 않는 것(스플래시 그림). `apps/mobile/assets/` 의 같은 경로에서 옮긴다 |
 
 `<폴더>/canvas-index.json` 에는 캔버스 색인(`canvas.json`)에 넣을 페이지 · 캔버스 화면 · 차례가 있다.

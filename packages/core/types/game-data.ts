@@ -494,7 +494,7 @@ export interface AssetPackRow {
 }
 export interface AssetFilesTable extends TableHead {
   files: AssetFileRow[]
-  /** 웹만 쓰는 그림(웹 타일 모양으로 자른 그림). 앱은 받지 않는다. 서버가 내지 않았거나 형식을 어기면 없다 */
+  /** 스케줄러 타일 모양으로 자른 그림. 앱은 화면을 연 뒤에 받는다. 서버가 내지 않았거나 형식을 어기면 없다 */
   webFiles?: AssetFileRow[]
   /** 서버가 묶음을 내지 않았거나 묶음이 형식을 어기면 없고, 그림을 한 장씩 받는다 */
   pack?: AssetPackRow

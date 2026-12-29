@@ -13,6 +13,7 @@ import ts from 'typescript'
 import { ThemeScope, themeVariables } from '../../design-system/canvas/ThemeScope'
 import { useThemeAppearance } from '../../design-system/theme'
 import themes from '../../src/data/job-themes.json'
+import { tileImageFiles } from '../../../../scripts/design-tile-images.mjs'
 import { buildAppTokens } from '../app-tokens'
 import { CANVAS_DIR, SCREENS_DIR, appScreenFiles, readPages, screenFiles } from '../design-record.mjs'
 import { CANVAS_LIMITS, SCREENS_NAMESPACE, buildCanvasFiles, buildScreensBundle, buildScreensStyles, canvasAppImages, loadCanvas, mergeIndex } from '../design-canvas.mjs'
@@ -768,6 +769,31 @@ describe('화면 묶음', () => {
     } finally {
       warnings.mockRestore()
     }
+  }, 60_000)
+
+  // 타일 그림을 파일로 올리면 캔버스의 파일 한도(512개)를 넘는다. 묶음에 넣은 그림은 파일로 올리지 않으므로, 타일이 그 그림을 쓰지 않으면
+  // 캔버스에서만 그림이 깨진다
+  it('묶음에 넣은 타일 그림은 타일이 파일 대신 그 그림을 그리고, 넣지 않은 그림은 파일을 가리킨다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const board = loaded.pages.flatMap((page) => page.rows.flat()).find((entry) => entry.id === 'content-scheduler-parts')
+    const drawn = loaded.layout(board).cells.map((cell) => loaded.renderCell(cell)).join('')
+    const [inlined, ...others] = [...tileImageFiles(join(ROOT, '..', '..'))].filter((file) => drawn.includes(file))
+    expect(others.length).toBeGreaterThan(0)
+
+    const { text } = await buildScreensBundle(ROOT, { [inlined]: 'data:image/webp;base64,VElMRQ==' })
+    const document = {
+      currentScript: { src: 'blob:https://canvas.test/0f8c2d6e' },
+      baseURI: 'https://canvas.test/appifact/content-scheduler-parts.dc.html',
+      scripts: [{ src: 'https://canvas.test/_f/1796800753-1000/artifact-type/dc-runtime.js' }],
+    }
+    const context = vm.createContext({ React, ReactDOM, document, URL, console, setTimeout, clearTimeout })
+    context.window = context
+    vm.runInContext(text, context)
+    const html = renderToStaticMarkup(createElement(context[SCREENS_NAMESPACE].CanvasBoard, { board: 'content-scheduler-parts' }))
+
+    expect(html).toContain('data:image/webp;base64,VElMRQ==')
+    expect(html).not.toContain(inlined)
+    expect(others.filter((file) => !html.includes(`/app/game-images/${file}`))).toEqual([])
   }, 60_000)
 
   // 캔버스는 화면 묶음을 제가 싣는 React 18 로 그린다. React 18 은 함수 부품에 단 ref 를 props 로 넘기지 않아서, props 로 받은 ref 는

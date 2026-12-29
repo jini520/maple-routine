@@ -43,7 +43,6 @@ import { CharacterPortrait } from '../../components/organisms/CharacterPortrait/
 import { CharacterRail, type CharacterRailEntry } from '../../components/organisms/CharacterRail/CharacterRail'
 import { CharacterUnavailableNotice } from '../../components/organisms/CharacterUnavailable/CharacterUnavailableNotice'
 import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
-import { ColumnGrid } from '../../components/molecules/ColumnGrid/ColumnGrid'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { GroupHeader } from '../../components/molecules/GroupHeader/GroupHeader'
 import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
@@ -57,10 +56,10 @@ import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-pr
 import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import { useOpenTab } from '../../hooks/useOpenTab'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
-import { DailyContentCard, WeeklyContentCard } from './ContentCards'
+import { ContentTile } from './ContentTile'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 import { SchedulerBoard } from './SchedulerBoard'
-import { schedulerCardColumns } from './scheduler-board-layout'
+import { TileGroups } from './TileGroups'
 
 /** 주기 탭. 값은 스케줄러가 쓰는 주기이고 화면에는 라벨이 선다. */
 const CONTENT_TABS = ['daily', 'weekly', 'shared'] as const
@@ -125,35 +124,18 @@ function contentEmptyProps(tab: ContentTab, mode: TrackingMode, onManage: () => 
   }
 }
 
-/** 묶음 제목과 그 아래 카드. 묶음 사이 16 은 감싸는 목록(`gap-4`)이 든다. */
+/** 묶음 제목과 그 아래 타일 */
 function ContentGroups({ list }: { list: ContentList }): React.JSX.Element {
-  const columns = schedulerCardColumns(useScreenLayout())
   return (
-    <>
-      {list.groups.map((group) => (
-        <View key={group.category ?? 'uncategorized'} className="gap-2">
-          <GroupHeader
-            label={group.label}
-            count={group.count === null ? null : `${group.count.completed}/${group.count.total}`}
-          />
-          <ColumnGrid testID="scheduler-board-cards" columns={columns}>
-            {group.items.map((item) => (
-              <View key={`${item.section}:${item.content.contentKey ?? item.content.apiName}`}>
-                {item.section === 'daily' ? (
-                  <DailyContentCard content={item.content} characterLevel={list.characterLevel} />
-                ) : (
-                  <WeeklyContentCard
-                    content={item.content}
-                    characterLevel={list.characterLevel}
-                    isWeeklyLimitClosed={item.content.contentKey !== null && list.closedKeys.has(item.content.contentKey)}
-                  />
-                )}
-              </View>
-            ))}
-          </ColumnGrid>
-        </View>
-      ))}
-    </>
+    <TileGroups
+      groups={list.groups.map((group) => ({
+        key: group.category ?? 'uncategorized',
+        header: <GroupHeader label={group.label} count={group.count === null ? null : `${group.count.completed}/${group.count.total}`} />,
+        tiles: group.items.map((item) => (
+          <ContentTile key={`${item.section}:${item.content.contentKey ?? item.content.apiName}`} item={item} list={list} />
+        )),
+      }))}
+    />
   )
 }
 
