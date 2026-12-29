@@ -13,7 +13,11 @@ import { batchRecordWrites } from '../../../storage/record-revision-batch'
 import { bossRecordsStamp, subscribeBossRecordsStamp } from '../period-cache'
 
 jest.mock('../../../storage/sqlite/db', () => ({
-  getBossProfitDb: async () => ({ run: async () => ({ changes: { changes: 1 } }), query: async () => ({ values: [] }) }),
+  getBossProfitDb: async () => ({
+    run: async () => ({ changes: { changes: 1 } }),
+    query: async () => ({ values: [] }),
+    execute: async () => ({}),
+  }),
 }))
 
 /** 버튼이 다시 그려져 커밋된 횟수 */

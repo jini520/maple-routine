@@ -8,6 +8,7 @@
  */
 import type { EnhancementKind } from '../nexon/history/client'
 import { getBossProfitDb } from './sqlite/db'
+import { inTransaction } from './sqlite/transaction'
 
 export interface EnhancementHistoryEntry {
   id: string
@@ -139,13 +140,15 @@ export async function markEnhancementChecked(
   checkedAt: string,
 ): Promise<void> {
   const db = await getBossProfitDb()
-  await db.run(
-    `INSERT INTO enhancement_history_checks (nexon_account_id, enhancement_type, history_date, next_cursor, settled, checked_at)
-     VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT(nexon_account_id, enhancement_type, history_date) DO UPDATE SET
-       next_cursor = excluded.next_cursor,
-       settled = excluded.settled,
-       checked_at = excluded.checked_at`,
-    [nexonAccountId, kind, dateKey, nextCursor, settled ? 1 : 0, checkedAt],
+  await inTransaction(db, () =>
+    db.run(
+      `INSERT INTO enhancement_history_checks (nexon_account_id, enhancement_type, history_date, next_cursor, settled, checked_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(nexon_account_id, enhancement_type, history_date) DO UPDATE SET
+         next_cursor = excluded.next_cursor,
+         settled = excluded.settled,
+         checked_at = excluded.checked_at`,
+      [nexonAccountId, kind, dateKey, nextCursor, settled ? 1 : 0, checkedAt],
+    ),
   )
 }

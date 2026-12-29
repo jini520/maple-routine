@@ -162,7 +162,9 @@ function harness(options: {
       h.events.push(`import ${table} ${rows.length}`)
       return options.importAnswer?.(rows) ?? { outcome: 'answered', results: rows.map(() => ({ ok: true, id: null })) }
     },
-    remove: async (recordId) => {
+    remove: async (recordId, createdAt) => {
+      // 저장소와 같다. 넣은 시각이 목록을 읽을 때와 다르면 그 뒤에 바뀐 기록이라 지우지 않는다.
+      if (!h.queue.some((one) => one.recordId === recordId && one.createdAt === createdAt)) return
       h.removed.push(recordId)
       h.queue = h.queue.filter((one) => one.recordId !== recordId)
     },
@@ -303,6 +305,25 @@ describe('결과', () => {
     expect(h.removed).toEqual([])
     expect(h.counted).toEqual([])
     expect(h.sent).toHaveLength(1)
+  })
+
+  // 원본을 다시 읽은 뒤 대기 줄을 지우기 전에 올리기는 그 기록의 메이플 ID 를 찾는다. 그 사이의 수정은 원본을 견주어서는 보이지 않는다.
+  it('받은 뒤 원본을 다시 읽고 나서 또 고친 기록은 대기 줄을 남긴다', async () => {
+    const h = harness({ entries: [entry('bossProfitEntries', 'entry-1'), entry('bossProfitEntries', 'entry-2')] })
+    const read = h.deps.read
+    h.deps.read = async (table, recordId) => {
+      const source = await read(table, recordId)
+      // 트리거는 대기 줄이 있는 기록이 바뀌면 넣은 시각만 지금으로 고친다.
+      if (h.sent.length > 0 && recordId === 'entry-1') {
+        h.queue = h.queue.map((one) => (one.recordId === 'entry-1' ? { ...one, createdAt: '2026-11-23T00:00:01.000Z' } : one))
+      }
+      return source
+    }
+
+    await pushServerSync({}, h.deps)
+
+    expect(h.removed).toEqual(['entry-2'])
+    expect(h.queue.map((one) => one.recordId)).toEqual(['entry-1'])
   })
 
   it('두 거절은 대기 줄과 기기 줄을 지우고 끝날 때 거절마다 알린다', async () => {
