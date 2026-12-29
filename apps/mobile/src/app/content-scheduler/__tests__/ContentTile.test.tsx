@@ -64,13 +64,17 @@ describe('ContentTile', () => {
     expect(opacityOf(view, 'schedule-tile-text')).toBe(0.45)
   })
 
-  // 점수에 상한이 없어 다 했다는 뜻의 표시를 달지 않는다.
-  it('지하 수로는 참여했으면 표시 없이 흐리기만 한다', async () => {
-    const view = await renderTile(weekly({ contentKey: 'guild_underground_waterway', apiName: '[길드] 지하 수로', nowCount: 1200 }))
+  // 점수와 층수는 상한이 없어 다 했다는 뜻의 표시가 맞지 않고, 끝난 뒤에도 읽을 값이다.
+  it.each([
+    ['지하 수로', { contentKey: 'guild_underground_waterway', apiName: '[길드] 지하 수로', nowCount: 1200 }, '1200'],
+    ['무릉도장', { contentKey: 'mu_lung_dojo', apiName: '무릉도장', nowCount: 61 }, '61'],
+  ])('%s은(는) 끝나도 흐리지 않고 완료 표시도 없다', async (_, content, value) => {
+    const view = await renderTile(weekly(content))
 
-    expect(view.getByText('1200')).toBeTruthy()
+    expect(view.getByText(value)).toBeTruthy()
     expect(view.queryByLabelText('완료')).toBeNull()
-    expect(opacityOf(view, 'schedule-tile-text')).toBe(0.45)
+    expect(opacityOf(view, 'schedule-tile-art')).toBe(1)
+    expect(opacityOf(view, 'schedule-tile-text')).toBe(1)
   })
 
   it('요구 레벨에 못 미치면 `진행 불가`, 주간 한도가 찼으면 `마감` 이다. 숫자와 완료 표시는 없다', async () => {

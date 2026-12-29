@@ -67,7 +67,6 @@ export function TileWord({ label }: { readonly label: string }) {
 export function ScheduleTile({
   art,
   complete,
-  mark = true,
   meta,
   children,
   action,
@@ -75,14 +74,11 @@ export function ScheduleTile({
   /** 바탕 그림. 서버가 타일 모양으로 자른 그림이고, 없으면 관리 창 줄과 같은 카드 그림과 자리다. `null` 이면 그림 없는 타일이다 */
   readonly art: { readonly image: ImageAssetRef | null; readonly crop: ImageCrop } | null
   readonly complete: boolean
-  /** 완료에 `CLEAR` 를 다는가. 점수에 상한이 없는 지하 수로는 흐리기만 한다 */
-  readonly mark?: boolean
   readonly meta: ReactNode
   readonly children: ReactNode
   readonly action?: { readonly label: string; readonly onPress?: () => void }
 }) {
   const rows = useScheduleRows()
-  const clear = complete && mark
   if (rows) {
     const row = (
       <>
@@ -90,7 +86,7 @@ export function ScheduleTile({
         <span className="relative flex h-full items-center gap-2 px-[11px]">
           <span className={`flex min-w-0 flex-1 flex-col ${complete ? 'opacity-45' : ''}`}>{children}</span>
           <span className={`flex shrink-0 items-center gap-2 ${complete ? 'opacity-45' : ''}`}>{meta}</span>
-          {clear ? (
+          {complete ? (
             <span role="img" aria-label="완료" className={`shrink-0 font-clear text-base font-bold text-media-clear ${TEXT_SHADOW}`}>
               CLEAR
             </span>
@@ -128,7 +124,7 @@ export function ScheduleTile({
         <span className="flex min-h-[23px] items-center justify-end gap-2">{meta}</span>
         <span className="flex min-w-0 flex-col">{children}</span>
       </span>
-      {clear ? (
+      {complete ? (
         <span role="img" aria-label="완료" className={`absolute top-2.5 left-[13px] font-clear text-base font-bold text-media-clear ${TEXT_SHADOW}`}>
           CLEAR
         </span>
