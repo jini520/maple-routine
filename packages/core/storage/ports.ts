@@ -58,6 +58,8 @@ export interface SqlitePort {
  * 받은 파일은 해시를 확인한 뒤에만 그 이름으로 둔다. 이름이 곧 내용이라, 이름이 있으면 내용도 맞다고 믿는다.
  */
 export interface AssetFilesPort {
+  /** 참이면 그림을 기기에 받지 않고 서버 주소로 바로 그린다(웹) */
+  readonly remote?: boolean
   /** 디렉터리 주소. 끝에 `/` 가 붙는다. 화면은 이 주소에 파일 이름을 이어 그림을 연다 */
   directoryUri(): string
   /** 디렉터리에 있는 파일 이름 전부. 디렉터리가 없으면 빈 배열이다 */

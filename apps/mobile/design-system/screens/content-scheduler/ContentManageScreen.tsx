@@ -22,7 +22,7 @@ import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-pr
 import { contentCountTag, isGuildContent } from '@maple-routine/core/lib/scheduler/content-category'
 import type { ContentEntry } from '@maple-routine/core/lib/scheduler/contents'
 
-import { schedulerCardColumns } from '../../../src/app/content-scheduler/scheduler-board-layout'
+import { manageCardColumns } from '../../../src/app/content-scheduler/scheduler-board-layout'
 import type { CharacterRailEntry } from '../../../src/components/organisms/CharacterRail/CharacterRail'
 import { useSceneNow } from '../../clock'
 import { useDesignLayout } from '../../device'
@@ -121,7 +121,7 @@ export function ContentManageScreen(props: { scene: ContentSchedulerScene }): Re
   const { activeTab, mapleIds } = scene
   // 고정 바가 덮는 높이. 그만큼 목록 아래를 비워야 마지막 행이 바 뒤에 숨지 않는다
   const [actionBarHeightPx, setActionBarHeightPx] = useState(0)
-  const cardColumns = schedulerCardColumns(useDesignLayout())
+  const cardColumns = manageCardColumns(useDesignLayout())
 
   const characters = orderedCharacters(scene)
   const selected = resolveSelectedCharacter(scene.selectedOcid ?? null, characters)

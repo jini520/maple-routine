@@ -1,13 +1,11 @@
 /**
- * 컨텐츠 카드 틀의 브라우저 판. 그림 카드 위 한 줄에 아이콘 · 이름, 진행률 바, 오른쪽 끝 배지를 두는 것은 앱과 같고, 아이콘은 RN `Image` 대신
- * `<img>` 로 그린다
+ * 컨텐츠 관리 줄의 카드 틀의 브라우저 판. 아이콘은 RN `Image` 대신 `<img>` 로 그린다
  */
 import type { ContentCardFrameProps } from '../../../src/app/content-scheduler/ContentCardFrame'
 import { ILLUSTRATION_TEXT_SHADOW_STYLE } from '../../../src/constants/style/text-styles'
 import { imageUri } from '../../image'
 import { View } from '../../native'
 import { Card } from '../../parts/atoms/Card'
-import { ProgressBar } from '../../parts/atoms/ProgressBar'
 import { Text } from '../../parts/atoms/Text'
 import { FadedIllustration, IllustratedCard } from '../../parts/molecules/FadedIllustration'
 
@@ -17,7 +15,7 @@ export type { ContentCardFrameProps } from '../../../src/app/content-scheduler/C
 const FRAME_CLASS = 'h-14 overflow-hidden'
 
 export function ContentCardFrame(props: ContentCardFrameProps): React.JSX.Element {
-  const { art, progress } = props
+  const { art } = props
   const row = (
     <View testID="content-card-row" className="h-full flex-row items-center gap-3 px-[14px]">
       <View className="shrink flex-row items-center gap-2">
@@ -29,11 +27,7 @@ export function ContentCardFrame(props: ContentCardFrameProps): React.JSX.Elemen
         </Text>
       </View>
 
-      <View className="min-w-0 flex-1">
-        {progress != null && progress.max > 0 && (
-          <ProgressBar percent={Math.min((progress.now / progress.max) * 100, 100)} tone="third" aria={{ now: progress.now, max: progress.max }} />
-        )}
-      </View>
+      <View className="min-w-0 flex-1" />
 
       {props.trailing != null && <View className="shrink-0 flex-row items-center gap-2">{props.trailing}</View>}
     </View>

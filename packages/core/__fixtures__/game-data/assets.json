@@ -12281,5 +12281,455 @@
       "width": 33,
       "height": 30
     }
+  ],
+  "webFiles": [
+    {
+      "id": "cut:boss_portrait_tile:8a4ed1b9-a83c-4474-b2f8-eff42bd4fa37",
+      "file": "ee442ecc914972cef6a92cabc256a205e2841cc77a3b43d7bcaa72ee876f80d5.webp",
+      "sha256": "ee442ecc914972cef6a92cabc256a205e2841cc77a3b43d7bcaa72ee876f80d5",
+      "sizeBytes": 22050,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:afac0e49-28af-43ba-a777-3b0b57ae1d1a",
+      "file": "74d27191eaee52823268d56800060af743dbefc4452a2a926270676c2394264b.webp",
+      "sha256": "74d27191eaee52823268d56800060af743dbefc4452a2a926270676c2394264b",
+      "sizeBytes": 52512,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:ab91261e-bbcf-4ce0-8412-870205da1fc4",
+      "file": "45e773ed7307f148240f877b40c628b3c48526e1d52b46092918cabffc3ce764.webp",
+      "sha256": "45e773ed7307f148240f877b40c628b3c48526e1d52b46092918cabffc3ce764",
+      "sizeBytes": 26654,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:9ecfdbf6-a15c-4265-8188-26754164f9f1",
+      "file": "5618cd375614f99f5ffa1923f69d220fe2480ac08ef982a714856d06d8fbdacb.webp",
+      "sha256": "5618cd375614f99f5ffa1923f69d220fe2480ac08ef982a714856d06d8fbdacb",
+      "sizeBytes": 33860,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:6f6c831b-b928-4242-b472-efd01df60686",
+      "file": "54ed9bdb1c558ae105bd72ec92261e66c6bff2a9cc8b774c56a6de8aa4fe27c9.webp",
+      "sha256": "54ed9bdb1c558ae105bd72ec92261e66c6bff2a9cc8b774c56a6de8aa4fe27c9",
+      "sizeBytes": 24090,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:3ecc62cc-9468-4065-b738-4f7d9de7d8d4",
+      "file": "1b3366d201438e2ff59f0504881db136c2c5f00ded8afc6c19944f5f9810f386.webp",
+      "sha256": "1b3366d201438e2ff59f0504881db136c2c5f00ded8afc6c19944f5f9810f386",
+      "sizeBytes": 41954,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:9826b964-a4fc-437e-ba64-370959bd8dac",
+      "file": "5887517439085157ac2b52db3450f879afd23d351ecabfa3c33a9bca25aeb0f8.webp",
+      "sha256": "5887517439085157ac2b52db3450f879afd23d351ecabfa3c33a9bca25aeb0f8",
+      "sizeBytes": 33726,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:b32e077a-c476-4795-9622-64804ce59cfb",
+      "file": "b106f2fa88534862fda8a25733fdeab6ed701673c1bb39ea0a7550b0998d239f.webp",
+      "sha256": "b106f2fa88534862fda8a25733fdeab6ed701673c1bb39ea0a7550b0998d239f",
+      "sizeBytes": 20196,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:77e49946-6a40-4084-acd3-e2edee53d946",
+      "file": "77c2a5dc41d0d5088dc3fa80505d182fa44fefe93b1b25b71511675f98583563.webp",
+      "sha256": "77c2a5dc41d0d5088dc3fa80505d182fa44fefe93b1b25b71511675f98583563",
+      "sizeBytes": 23748,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:1edbfb3f-733f-4a01-aab5-7aa4f7f38306",
+      "file": "215a76f28a99c1c4812f7db3b000896344f089f53266479c0af79e365cc807ab.webp",
+      "sha256": "215a76f28a99c1c4812f7db3b000896344f089f53266479c0af79e365cc807ab",
+      "sizeBytes": 31728,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:4fd3ae23-376f-4ef9-a2fd-6310cc24eeba",
+      "file": "1eeea4c6d5a54d7e020170e5e4b0058ad5d9b451e20d7e2dbb60a323c1a71867.webp",
+      "sha256": "1eeea4c6d5a54d7e020170e5e4b0058ad5d9b451e20d7e2dbb60a323c1a71867",
+      "sizeBytes": 20346,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:ff43b179-4499-4de8-8ecb-c22c77298bb7",
+      "file": "ed69f29ae3442a461cb385eb54edbf69516edbca9fe1c0f2bb834f57e21bd7e5.webp",
+      "sha256": "ed69f29ae3442a461cb385eb54edbf69516edbca9fe1c0f2bb834f57e21bd7e5",
+      "sizeBytes": 21870,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:a33b871a-0c1d-4028-959d-bd03cc63b7e0",
+      "file": "56499756baff9b2a442def9fc8e95dac7344022a3daad3d6676c0178d4bd6bd1.webp",
+      "sha256": "56499756baff9b2a442def9fc8e95dac7344022a3daad3d6676c0178d4bd6bd1",
+      "sizeBytes": 37660,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:3e189e06-11f9-41c8-a02f-c06d683320de",
+      "file": "75aff85c60aa912b6cee01a5d9cc272e926918c9b46122002fbe5619abe78c50.webp",
+      "sha256": "75aff85c60aa912b6cee01a5d9cc272e926918c9b46122002fbe5619abe78c50",
+      "sizeBytes": 33002,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:eafa411b-740b-4b03-8a61-d4e55c2ff24b",
+      "file": "a564546e6ca4d4ace9925b9b0f4bfddef749e467fe89269722138274bb6a7bdc.webp",
+      "sha256": "a564546e6ca4d4ace9925b9b0f4bfddef749e467fe89269722138274bb6a7bdc",
+      "sizeBytes": 21580,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:c7e52529-0c92-4cbe-b12d-1a91405bffb3",
+      "file": "6e4103a65a393d1708f55ecdaad413c380f3268453ceefade77ed43c926b3dc3.webp",
+      "sha256": "6e4103a65a393d1708f55ecdaad413c380f3268453ceefade77ed43c926b3dc3",
+      "sizeBytes": 37378,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:6a64c46b-92be-49d4-880f-b4698514404e",
+      "file": "85a74d137715379e7a09238504857019803a063c38c4af80e8559d6e4e042c07.webp",
+      "sha256": "85a74d137715379e7a09238504857019803a063c38c4af80e8559d6e4e042c07",
+      "sizeBytes": 29334,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:9bddfe69-679e-4cd1-bfe6-ced7ab0bfe7a",
+      "file": "47cc20a7f277179980fcaa6562d3c3b4ef6399d2c9ff03840e91c6f17cbc14ac.webp",
+      "sha256": "47cc20a7f277179980fcaa6562d3c3b4ef6399d2c9ff03840e91c6f17cbc14ac",
+      "sizeBytes": 32656,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:2d450c29-8d0b-450c-84e1-990b63305c48",
+      "file": "d80887b705ce919eefe4a9b227789ae41283f6f43dccdf73202d4b335b842280.webp",
+      "sha256": "d80887b705ce919eefe4a9b227789ae41283f6f43dccdf73202d4b335b842280",
+      "sizeBytes": 36434,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:7f30e1aa-4be5-4e83-9cb2-02e27753c5f1",
+      "file": "92526862c861a6c5527daf4a01762c1833ba2c9308a2e5e54413adb74cc73fbe.webp",
+      "sha256": "92526862c861a6c5527daf4a01762c1833ba2c9308a2e5e54413adb74cc73fbe",
+      "sizeBytes": 35892,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:6f401e48-bb27-4fcf-bbe2-0751bfa49899",
+      "file": "8404d6b6615ef861e7fc6043e25775846c4e0157250195f4b3c710d316341b77.webp",
+      "sha256": "8404d6b6615ef861e7fc6043e25775846c4e0157250195f4b3c710d316341b77",
+      "sizeBytes": 29788,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:d3f9bd41-c5fc-4820-b454-f536100bc2c2",
+      "file": "c325bc50d25d7a03675e05b03ef9346c40c15d95ec515f29711e17058bce08b8.webp",
+      "sha256": "c325bc50d25d7a03675e05b03ef9346c40c15d95ec515f29711e17058bce08b8",
+      "sizeBytes": 30966,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:c5a9135e-595e-463b-9494-ee217ec3ee78",
+      "file": "8301827e483561c77c675a1cfdae242cc724eebfc60b7f68b7e3ea0a672777bc.webp",
+      "sha256": "8301827e483561c77c675a1cfdae242cc724eebfc60b7f68b7e3ea0a672777bc",
+      "sizeBytes": 24832,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:8efc3289-813a-412a-a8b1-d8ab1d63a5d9",
+      "file": "32e53fba6b926c1e4e475fd0b5bd6e2664c232a91e32ad6f45c6539b1a3a237c.webp",
+      "sha256": "32e53fba6b926c1e4e475fd0b5bd6e2664c232a91e32ad6f45c6539b1a3a237c",
+      "sizeBytes": 28742,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:4251b38c-4998-4584-aef8-6edd99e42164",
+      "file": "d98dd26ee5c3f2c25c4df1488bd472ad61e481fe6be6b6211cda8e25930e7412.webp",
+      "sha256": "d98dd26ee5c3f2c25c4df1488bd472ad61e481fe6be6b6211cda8e25930e7412",
+      "sizeBytes": 29932,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:392a43bf-8e49-4095-82dd-2d4fe350a25a",
+      "file": "41e1e316dc84d1b9f00b684f0516898b4ec48a9b34f90553d02fb3ce07c2d049.webp",
+      "sha256": "41e1e316dc84d1b9f00b684f0516898b4ec48a9b34f90553d02fb3ce07c2d049",
+      "sizeBytes": 28600,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:253e5c1b-2acc-4695-ad2b-387f1c165e92",
+      "file": "0d33ad856941c0953faa7fb83007e2936688035cf965828469749fc550c5ffec.webp",
+      "sha256": "0d33ad856941c0953faa7fb83007e2936688035cf965828469749fc550c5ffec",
+      "sizeBytes": 20078,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:1e0afb70-384d-4498-aa7f-f099c763df8f",
+      "file": "93d2f82305a22b49f57c92af7e076bfeeaa9edcade99235f55c0d29f8e37f0a5.webp",
+      "sha256": "93d2f82305a22b49f57c92af7e076bfeeaa9edcade99235f55c0d29f8e37f0a5",
+      "sizeBytes": 21314,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:072b2c33-8d66-4dc9-90ce-15e11ab374b7",
+      "file": "5f91aabe03792bdb22170d5badb30cc96a1822c1eed2ca22a45259f6d2ced0a9.webp",
+      "sha256": "5f91aabe03792bdb22170d5badb30cc96a1822c1eed2ca22a45259f6d2ced0a9",
+      "sizeBytes": 27896,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:31c0f940-2a00-44b4-a241-af86e43620c6",
+      "file": "b887493209cadcd905efea84d5ad6dbf4b33f703b4e394c61dcf761a0d88c59f.webp",
+      "sha256": "b887493209cadcd905efea84d5ad6dbf4b33f703b4e394c61dcf761a0d88c59f",
+      "sizeBytes": 19888,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:e97ab26e-7e53-4666-bed4-2d66c094acbb",
+      "file": "2e2d6e7d680727d5c77dd33dae31fdd38fa875c578a004dcd956f76ba5fcd9d1.webp",
+      "sha256": "2e2d6e7d680727d5c77dd33dae31fdd38fa875c578a004dcd956f76ba5fcd9d1",
+      "sizeBytes": 33346,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:boss_portrait_tile:f7aee7b7-473e-44d8-bc03-ce024e688a27",
+      "file": "1d3a49f33be64c737a0eb3430543420e8988c236adcf1a24ceb38c0c01c69e06.webp",
+      "sha256": "1d3a49f33be64c737a0eb3430543420e8988c236adcf1a24ceb38c0c01c69e06",
+      "sizeBytes": 32174,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:a111a96d-1f3a-4355-95fb-60da2bfb1972",
+      "file": "fada43da9ca964455630a09ec1ac69d5e60d9c312feb7dbda536cc4377f97e3b.webp",
+      "sha256": "fada43da9ca964455630a09ec1ac69d5e60d9c312feb7dbda536cc4377f97e3b",
+      "sizeBytes": 29242,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:925d3243-aa3b-495b-8cd3-dc25166865fd",
+      "file": "35e9829d7357d72203213a112d94107898435d56fb89721d29c68ec212355f96.webp",
+      "sha256": "35e9829d7357d72203213a112d94107898435d56fb89721d29c68ec212355f96",
+      "sizeBytes": 16826,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:3a6f584b-2d87-46fe-bb55-077adc5cb675",
+      "file": "05e8ffea9c21260fb8d1d5e0651f7e74d5b3d8f26bef9cb2aa4d798de59cb6b9.webp",
+      "sha256": "05e8ffea9c21260fb8d1d5e0651f7e74d5b3d8f26bef9cb2aa4d798de59cb6b9",
+      "sizeBytes": 32398,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:1cc4410e-69ff-4943-8455-955b3272fa3d",
+      "file": "c98a08fddc8858f94fb9f47ebbd8f684bd4d0e82ce4856e08f89a58c62e80d4f.webp",
+      "sha256": "c98a08fddc8858f94fb9f47ebbd8f684bd4d0e82ce4856e08f89a58c62e80d4f",
+      "sizeBytes": 24574,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:7add2fd4-f64f-40bc-8808-feac7cde9fec",
+      "file": "8249f6cb5c6f5fd39de47e6bd7833d4d41c17947e4df9a749363e3a8124962c7.webp",
+      "sha256": "8249f6cb5c6f5fd39de47e6bd7833d4d41c17947e4df9a749363e3a8124962c7",
+      "sizeBytes": 35714,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:77a49dfa-cc6c-40e4-88c1-474457ea386e",
+      "file": "b7a7959144a4098e32c62eca7f6aef02599ac7f5f0c4dfb0f497c1bef289ae0e.webp",
+      "sha256": "b7a7959144a4098e32c62eca7f6aef02599ac7f5f0c4dfb0f497c1bef289ae0e",
+      "sizeBytes": 45652,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:0f2595c8-d6f2-47ee-80da-af8c0b5ad234",
+      "file": "9c9bfdf17cfe8e46208544b478277abbbcd143257bacfad0fb692b5d7dc3337b.webp",
+      "sha256": "9c9bfdf17cfe8e46208544b478277abbbcd143257bacfad0fb692b5d7dc3337b",
+      "sizeBytes": 38526,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:f890b104-89c5-4994-8a68-eaa109a53245",
+      "file": "33a4556f7e1dafdcd4596992faf859db986b021b67d42e648d61a321372e0ebd.webp",
+      "sha256": "33a4556f7e1dafdcd4596992faf859db986b021b67d42e648d61a321372e0ebd",
+      "sizeBytes": 35158,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:5472bc19-552f-4eb1-9d0a-69c8879713a6",
+      "file": "8a4e2811886db582e3259b9be63025adb47b08334a6de44988c164cbe161fbbd.webp",
+      "sha256": "8a4e2811886db582e3259b9be63025adb47b08334a6de44988c164cbe161fbbd",
+      "sizeBytes": 26130,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:236b1e7e-cee4-4cf4-a083-a6e4e2c1e654",
+      "file": "d6285f91996f982146043a79570dbec1e7755e2e43f5b24c1b8d24bebe42d2b3.webp",
+      "sha256": "d6285f91996f982146043a79570dbec1e7755e2e43f5b24c1b8d24bebe42d2b3",
+      "sizeBytes": 34194,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:cf6191e9-2dc9-49dd-9be6-22f84b8056b1",
+      "file": "2bbbade628c560c9a970a761a4713f97fbd5eccf807f8cfaf80119d74202bb7f.webp",
+      "sha256": "2bbbade628c560c9a970a761a4713f97fbd5eccf807f8cfaf80119d74202bb7f",
+      "sizeBytes": 41748,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:163688af-badf-4780-95a1-d7b06da04341",
+      "file": "ec141dff414afd9c604755c7a8367a7648f8d0dab8babf4e026fd4731cff85a3.webp",
+      "sha256": "ec141dff414afd9c604755c7a8367a7648f8d0dab8babf4e026fd4731cff85a3",
+      "sizeBytes": 31872,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:61656c07-2619-488e-a098-5e41ebd2e05a",
+      "file": "8aa6f8e2574536eb19d627ecbf7da87e523017f1cbfff9f903fca7f9243e7627.webp",
+      "sha256": "8aa6f8e2574536eb19d627ecbf7da87e523017f1cbfff9f903fca7f9243e7627",
+      "sizeBytes": 34654,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:d174aeba-7198-4db1-9742-d5e7749f28b0",
+      "file": "1290f163a7f1a08f16ff7216a1147ce31ca668bf13b2da5cd950f0905c7bb44d.webp",
+      "sha256": "1290f163a7f1a08f16ff7216a1147ce31ca668bf13b2da5cd950f0905c7bb44d",
+      "sizeBytes": 37856,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:b5f820f0-c56c-4489-ad10-cb076ade5631",
+      "file": "2e05f9495fe1b005d7de4ece7c2fee7ecbd39d934f0c21a4fe8da96aa59e5b5d.webp",
+      "sha256": "2e05f9495fe1b005d7de4ece7c2fee7ecbd39d934f0c21a4fe8da96aa59e5b5d",
+      "sizeBytes": 19372,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:120adac5-2ca7-4d7c-b7a3-ebe3bd82022d",
+      "file": "e65e681c621cae80e7917a29b32e7df0157bae97d0c6fce509c1e756760cb309.webp",
+      "sha256": "e65e681c621cae80e7917a29b32e7df0157bae97d0c6fce509c1e756760cb309",
+      "sizeBytes": 23802,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:d76f5ba3-1f2d-48da-81cf-f382488a0f1a",
+      "file": "e7f4d4dfc02564ce470a805ac5c016db7766e361cc00f29fb3dceebad890826b.webp",
+      "sha256": "e7f4d4dfc02564ce470a805ac5c016db7766e361cc00f29fb3dceebad890826b",
+      "sizeBytes": 30240,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:aa1f436e-285c-47a4-b4a1-06d1a96d71c0",
+      "file": "46072dbca6ef5c8c37f9f1a34c867b29a8f15552daff2672b35d0296b6605e66.webp",
+      "sha256": "46072dbca6ef5c8c37f9f1a34c867b29a8f15552daff2672b35d0296b6605e66",
+      "sizeBytes": 23750,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:2794ea45-c227-4475-82fe-5536ed58b8b2",
+      "file": "a42f29fbe457b627c80a9018e9ff4712be35d96c1e4f528b375ecbe507c97691.webp",
+      "sha256": "a42f29fbe457b627c80a9018e9ff4712be35d96c1e4f528b375ecbe507c97691",
+      "sizeBytes": 33762,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:41eda90a-46aa-4244-b577-581c590e290b",
+      "file": "51952cba29202e0f52dc1c6f800187a20aefc84e2bc2097670b30ff9b0e66aa0.webp",
+      "sha256": "51952cba29202e0f52dc1c6f800187a20aefc84e2bc2097670b30ff9b0e66aa0",
+      "sizeBytes": 31990,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:01b8281d-56af-4e44-8adf-9b8b5970186a",
+      "file": "38de995c1735366fd89917eea4d6b164e2badbf375a912f19e288b991ef714e3.webp",
+      "sha256": "38de995c1735366fd89917eea4d6b164e2badbf375a912f19e288b991ef714e3",
+      "sizeBytes": 16546,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:294681f1-9e9b-4f7e-8506-8030bee2c154",
+      "file": "93b0f90aaccbf225a76d0375dd241190b88bbabf774202aa444e42def26e1730.webp",
+      "sha256": "93b0f90aaccbf225a76d0375dd241190b88bbabf774202aa444e42def26e1730",
+      "sizeBytes": 39004,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:b195ce0a-7fa2-41bc-9af6-40f274b46b8e",
+      "file": "2ac5bb8a5bedc46fa6a4eeccc5a316d7e0f05e9a49e58104c234f0d08d585575.webp",
+      "sha256": "2ac5bb8a5bedc46fa6a4eeccc5a316d7e0f05e9a49e58104c234f0d08d585575",
+      "sizeBytes": 18808,
+      "width": 408,
+      "height": 222
+    },
+    {
+      "id": "cut:daily_quest_region_tile:f8281a22-041a-411a-914a-ced3264feccb",
+      "file": "8c1ffec2b7c5c8c00042dd005c373b7bfdf43c348608ec3ee0a6df2bfe507685.webp",
+      "sha256": "8c1ffec2b7c5c8c00042dd005c373b7bfdf43c348608ec3ee0a6df2bfe507685",
+      "sizeBytes": 11052,
+      "width": 408,
+      "height": 222
+    }
   ]
 }
