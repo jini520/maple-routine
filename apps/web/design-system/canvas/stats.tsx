@@ -1,7 +1,8 @@
 /**
  * 화면 캔버스의 `Web/통계` 페이지. 카드 값은 배선처럼 core `features/stats` 가 데모 장부의 기록에서 센다. 앱 캔버스의 통계와 같은 기록이다.
- * 추이 막대 · 누적 점의 말풍선은 카드에 붙어 페이지 장면에 그리고, 수입 내역 조각의 팝오버와 FAQ 는 화면 한 장으로 자른다. 누적 시작
- * 날짜 달력은 페이지를 끝까지 민 화면 한 장에 그린다. 모두 단추를 눌러 연다(`Pressed`). `통계 · 부품` 섹션은 옮기지 않는다
+ * 추이 막대 · 누적 점의 말풍선은 카드에 붙어 페이지 장면에 그리고, 수입 내역 조각의 팝오버와 FAQ 는 화면 한 장으로 자른다. 누적 시작 날짜
+ * 달력은 페이지를 끝까지 민 화면 한 장에 그린다. 모두 단추를 눌러 연다(`Pressed`). 좁음 · 중간 폭의 페이지는 끝에 둔다. `통계 · 부품` 섹션은
+ * 옮기지 않는다
  */
 import { floorMonthKey, floorWeekStartKey, historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
@@ -26,7 +27,7 @@ import { StatsBody } from '../../src/components/templates/StatsBody'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { DEMO_CHARACTERS } from '../demo'
 import { FaqWindow, noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
-import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { FRAGMENT_MOVES, HANDS_LEDGER_DAYS, LEDGER_DAYS, TODAY } from './ledger'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
@@ -182,6 +183,16 @@ export const page: CanvasPage = {
     [board('web-stats-cumulative-pick', '통계 · 누적 고름', [pageScene('마지막 점을 누르면', 1511, WEEKLY, [PICKED_POINT])])],
     [board('web-stats-cumulative-start', '통계 · 누적 시작 날짜 고르기', [screenScene('끝까지 내려 시작 날짜를 누르면', ['누적 시작 날짜 고르기'], true)])],
     [board('web-stats-faq', '통계 · FAQ', [screenScene('FAQ · 제목 옆 물음표를 누르면', ['자주 묻는 질문'])])],
+    [
+      board('web-stats-phone', '통계 · 좁은 폭', [
+        narrowScene('phone', '이번 주', (theme) => <StatsPage theme={theme} view={WEEKLY} />, { height: 2587 }),
+        narrowScene('phone', '이번 달', (theme) => <StatsPage theme={theme} view={MONTHLY} />, { height: 2621 }),
+      ]),
+      board('web-stats-mid', '통계 · 중간 폭', [
+        narrowScene('mid', '이번 주', (theme) => <StatsPage theme={theme} view={WEEKLY} />, { height: 2120 }),
+        narrowScene('mid', '이번 달', (theme) => <StatsPage theme={theme} view={MONTHLY} />, { height: 2154 }),
+      ]),
+    ],
   ],
   modals: [windowScene('StatsFaqModal · 웹', 480, 480, () => <FaqWindow sheet="stats" />)],
 }

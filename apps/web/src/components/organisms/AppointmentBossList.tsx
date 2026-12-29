@@ -59,7 +59,7 @@ function GroupHead({ character, count }: { readonly character: AppointmentCharac
 
 /**
  * 파티 스케줄 창의 보스 목록. 앱의 `AppointmentBossList` 와 같은 규칙이다. 보스를 캐릭터별로 묶어 묶음마다 머리 아래에 줄을 쌓고, 묶음은
- * 두 열(324)로 놓는다.
+ * 두 열(324)로 놓는다. 중간 폭은 줄어든 창에서도 두 열이고, 좁은 폭은 한 열이다.
  *
  * 줄은 손잡이 · 초상 · 보스 · 난이도 · `✕` 다. 손잡이를 끌어 같은 묶음 안에서 차례를 바꾸고 `✕` 로 뺀다. 캐릭터와 난이도는 보스 추가
  * 단계에서 바꾼다. 상세(읽기)에서는 손잡이 · `✕` · 보스 추가 칸 없이 줄만 선다.
@@ -89,7 +89,7 @@ export function AppointmentBossList({
       <span className="text-xs font-bold text-text-muted tabular-nums">보스 {bosses.length}</span>
       <div className="flex flex-wrap gap-x-[13px] gap-y-2.5">
         {groupBossesByCharacter(bosses).map((group) => (
-          <div key={group.ocid} className="flex w-[324px] flex-col gap-[5px]">
+          <div key={group.ocid} className="flex w-[324px] flex-col gap-[5px] phone:w-full mid:w-[calc(50%-7px)]">
             <GroupHead character={characters.get(group.ocid)} count={group.bosses.length} />
             {group.bosses.map((boss, index) => {
               const key = rowKey(boss)

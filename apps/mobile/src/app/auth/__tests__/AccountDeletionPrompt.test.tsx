@@ -3,7 +3,7 @@ import { act, fireEvent, waitFor } from '@testing-library/react-native'
 
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { initialAuthState } from '@maple-routine/core/features/auth/state'
-import { renderOverlay } from '../../../components/__tests__/render-atom'
+import { flushAnimationFrame, renderOverlay } from '../../../components/__tests__/render-atom'
 import { AccountDeletionPrompt } from '../AccountDeletionPrompt'
 
 jest.mock('@maple-routine/core/features/auth/account-deletion', () => ({
@@ -73,6 +73,8 @@ describe('AccountDeletionPrompt', () => {
     await fireEvent.press(view.getByText('삭제 취소'))
 
     await waitFor(() => expect(cancelPendingAccountDeletion).toHaveBeenCalled())
+    // 창 안에 선 토스트가 다음 프레임에 들어선다. 그 갱신까지 마친다.
+    await flushAnimationFrame()
     expect(view.getByTestId('account-deletion-prompt-overlay')).toBeTruthy()
   })
 

@@ -23,7 +23,7 @@ import { AppState, type AppStateStatus } from 'react-native'
 const mockCalls: string[] = []
 
 /** 진입 단계만 케이스마다 갈아 끼운다(선하이드레이션 게이트가 이 값 하나로 갈린다). */
-const mockEntry = { stage: 'ready' }
+const mockEntry = { stage: 'ready', resolved: true }
 
 /** 참조가 렌더마다 같아야 한다. 셸이 이 함수를 포그라운드 복귀 리스너의 의존으로 쓴다. */
 const mockResubscribe = jest.fn(async () => {
@@ -35,6 +35,7 @@ jest.mock('@maple-routine/core/features/app-entry/store', () => ({
   useAppEntryStore: (selector: (state: unknown) => unknown) =>
     selector({
       stage: mockEntry.stage,
+      resolved: mockEntry.resolved,
       resolveFromStorage: async () => {
         mockCalls.push('resolve:entry')
       },
@@ -214,12 +215,15 @@ jest.mock('@maple-routine/core/features/server-maintenance/store', () => ({
 
 // 서버 대기실은 자기 테스트가 따로 있다. 여기서는 묻지 않는 진짜 스토어에 상태만 넣고, 돌아올 때 부르는지 본다.
 const mockReturnToWaitingRoom = jest.fn()
+const mockEndNoticeView = jest.fn()
 jest.mock('@maple-routine/core/features/server-waiting-room/store', () => {
   const { create } = jest.requireActual('zustand') as typeof import('zustand')
   return {
     __esModule: true,
     useWaitingRoomStore: create(() => ({ waiting: false })),
+    useNoticeViewStore: create(() => ({ viewing: false })),
     returnToWaitingRoom: (awayMs: number) => mockReturnToWaitingRoom(awayMs),
+    endNoticeView: () => mockEndNoticeView(),
   }
 })
 
@@ -229,11 +233,21 @@ const mockRestoreFirstSync = jest.fn(async () => {})
 jest.mock('@maple-routine/core/features/server-sync/first-sync-lock', () => ({
   __esModule: true,
   ...jest.requireActual('@maple-routine/core/features/server-sync/first-sync-lock'),
-  useFirstSyncLockStore: () => mockFirstSync,
+  useFirstSyncLockStore: (selector?: (state: typeof mockFirstSync) => unknown) => selector?.(mockFirstSync) ?? mockFirstSync,
   restoreFirstSyncLock: () => mockRestoreFirstSync(),
 }))
 
-import { useWaitingRoomStore } from '@maple-routine/core/features/server-waiting-room/store'
+// 묻는 타이머의 동작은 자기 테스트가 따로 있다. 여기서는 셸이 언제 걸고 멈추는지만 본다.
+const mockStopChangedPoll = jest.fn()
+const mockStartChangedPoll = jest.fn(() => mockStopChangedPoll)
+jest.mock('@maple-routine/core/features/server-sync/changed-poll', () => ({
+  __esModule: true,
+  startChangedPoll: () => mockStartChangedPoll(),
+}))
+
+import { useFillBeforeWriteStore } from '@maple-routine/core/features/server-sync/fill-before-write'
+import { useSignInPullStore } from '@maple-routine/core/features/server-sync/sign-in-pull-progress'
+import { useNoticeViewStore, useWaitingRoomStore } from '@maple-routine/core/features/server-waiting-room/store'
 import { AppShell } from '../app/AppShell'
 import { BOOT_SPLASH_HOLD_MS } from '../app/BootSplash'
 import { renderOverlay } from '../components/__tests__/render-atom'
@@ -245,14 +259,19 @@ describe('① 셸이 무엇을 언제 하는가', () => {
   beforeEach(() => {
     mockCalls.length = 0
     mockEntry.stage = 'ready'
+    mockEntry.resolved = true
     mockGameData.phase = 'ready'
     mockGameData.progress = NO_PROGRESS
     mockConversion.phase = 'done'
     mockMaintenance.locked = false
     useWaitingRoomStore.setState({ waiting: false }, true)
     mockReturnToWaitingRoom.mockClear()
+    useNoticeViewStore.setState({ viewing: false })
+    mockEndNoticeView.mockClear()
     mockFirstSync.phase = 'idle'
     mockRestoreFirstSync.mockClear()
+    mockStartChangedPoll.mockClear()
+    mockStopChangedPoll.mockClear()
     jest.useFakeTimers()
   })
 
@@ -304,6 +323,22 @@ describe('① 셸이 무엇을 언제 하는가', () => {
     await mountShell()
 
     expect(mockCalls).not.toContain('prehydrate')
+  })
+
+  // 로그인 전에는 받은 번호가 없어 물을 것이 없다. 셸이 내려갈 때 멈추지 않으면 잠금 화면이 선 동안에도 묻는 요청이 나간다.
+  it('다른 기기의 기록을 묻는 타이머는 앱이 열렸을 때만 걸고, 셸이 내려가면 멈춘다', async () => {
+    const view = await renderOverlay(<AppShell />)
+    await act(async () => {})
+    expect(mockStartChangedPoll).toHaveBeenCalledTimes(1)
+    expect(mockStopChangedPoll).not.toHaveBeenCalled()
+
+    await view.unmount()
+    expect(mockStopChangedPoll).toHaveBeenCalledTimes(1)
+
+    mockStartChangedPoll.mockClear()
+    mockEntry.stage = 'signIn'
+    await mountShell()
+    expect(mockStartChangedPoll).not.toHaveBeenCalled()
   })
 
   // **셸은 이제 스플래시를 안 내린다.** 시계로 내리면 화면에 무엇이 그려졌는지 모르는 채로 걷게
@@ -515,6 +550,41 @@ describe('① 셸이 무엇을 언제 하는가', () => {
     mockLiveUpdate.status = 'idle'
   })
 
+  // 공지를 보는 동안 서버 호출이 멈춰 있다. 아래 화면들은 서버의 답이 있어야 넘어가서, 멈춰 두면 풀리지 않는다.
+  it.each<[string, () => void]>([
+    ['로그인 전', () => (mockEntry.stage = 'signIn')],
+    ['캐릭터 설정 전', () => (mockEntry.stage = 'characterSetup')],
+    ['처음 동기화 잠금', () => (mockFirstSync.phase = 'running')],
+    ['게임 데이터 잠금', () => (mockGameData.phase = 'downloading')],
+    ['기기 변환 실패', () => (mockConversion.phase = 'failed')],
+    ['점검 잠금', () => (mockMaintenance.locked = true)],
+    ['로그인 뒤 받기 창', () => useSignInPullStore.setState({ phase: 'pulling' })],
+    ['기록을 불러오는 창', () => useFillBeforeWriteStore.setState({ progress: { done: 0, total: 3 } })],
+  ])('공지로 열었는데 %s이면 공지 보기를 끝낸다', async (_name, arrange) => {
+    arrange()
+    useNoticeViewStore.setState({ viewing: true })
+    await mountShell()
+
+    expect(mockEndNoticeView).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      useSignInPullStore.setState({ phase: 'idle' })
+      useFillBeforeWriteStore.setState({ progress: null })
+    })
+  })
+
+  it.each<[string, () => void]>([
+    ['앱이 열렸으면', () => undefined],
+    ['진입 단계를 읽기 전이면', () => Object.assign(mockEntry, { stage: 'signIn', resolved: false })],
+    ['게임 데이터 사본을 읽는 중이면', () => (mockGameData.phase = 'checking')],
+    ['기기 변환 중이면', () => (mockConversion.phase = 'running')],
+  ])('공지로 열고 %s 공지 보기를 끝내지 않는다', async (_name, arrange) => {
+    arrange()
+    useNoticeViewStore.setState({ viewing: true })
+    await mountShell()
+
+    expect(mockEndNoticeView).not.toHaveBeenCalled()
+  })
+
   // 2겹이 트리에 없으면 내릴 주체가 사라져 실패 안전 타이머(8초)까지 스플래시가 남는다.
   it('2겹이 셸의 트리에 있다', async () => {
     const view = await renderOverlay(<AppShell />)
@@ -589,13 +659,20 @@ describe('② 진입점이 무엇을 먼저 하는가', () => {
     const entry = readFileSync(path.join(RN_ROOT, 'index.ts'), 'utf8')
     const order = [
       'installPorts()',
-      "startWaitingRoom(currentAppState() !== 'background')",
+      "startWaitingRoom(currentAppState() !== 'background', async () => (await readOpeningNotice()) !== null)",
       'startSettlementRecheck()',
       'loadGameData()',
     ].map((call) => entry.indexOf(`\n${call}`))
 
     expect(order.every((index) => index > 0)).toBe(true)
     expect(order).toEqual([...order].sort((a, b) => a - b))
+  })
+
+  // 기록과 상관없는 화면에서 돌아오면 대기실 묻기와 스케줄 회차를 미룬다. 미룬 일을 하는 규칙을 걸지 않으면 끝내 하지 않는다.
+  it('화면 종류에 따라 미룬 일을 하는 규칙을 건다', () => {
+    const entry = readFileSync(path.join(RN_ROOT, 'index.ts'), 'utf8')
+
+    expect(entry).toContain('\nstartScreenKindRules()\n')
   })
 })
 

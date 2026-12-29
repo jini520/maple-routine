@@ -523,9 +523,10 @@ describe('TodayScreen: 대표 표식', () => {
     expect(screen.getByTestId('representative-name')).toHaveTextContent('캐릭터1')
     expect(screen.getByTestId('character-manage-face').props.source).toEqual([{ uri: 'https://example.com/1.png' }])
 
-    // 캐릭터 관리의 저장이 부르는 것과 같은 문이다.
+    // 캐릭터 관리의 저장이 서버가 받은 뒤에 부르는 것과 같은 문이다.
+    mockedGetRepresentative.mockResolvedValue(OCIDS[2])
     await act(async () => {
-      await useCharacterSelectionStore.getState().setRepresentative(OCIDS[2])
+      await useCharacterSelectionStore.getState().reloadRepresentative()
     })
 
     expect(screen.getByTestId('representative-name')).toHaveTextContent('캐릭터3')

@@ -3,7 +3,7 @@ import { act, fireEvent } from '@testing-library/react-native'
 import { Dimensions, StyleSheet } from 'react-native'
 
 import { renderAtom } from '../../../__tests__/render-atom'
-import { PORTRAIT_RAIL } from '../../CharacterPortrait/portrait-metrics'
+import { PORTRAIT_RAIL } from '@maple-routine/tokens/portrait-metrics'
 import { __resetNativePortsForTest, setHapticsPort } from '@maple-routine/core/native/ports'
 import { resolveScreenLayout } from '../../../../lib/resolve-screen-layout'
 import { CharacterRail, type CharacterRailEntry } from '../CharacterRail'

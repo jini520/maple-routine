@@ -24,6 +24,8 @@ import {
 } from '../../storage/mvp-grade-prefs'
 import { getMvpGradeHistories, replaceMvpGradeHistory } from '../../storage/mvp-grades'
 import { getServerSyncScope } from '../../storage/server-sync-scope'
+import { SAVE_ROUTES } from '../manual-save/routes'
+import { isSaveRejected, runManualSave } from '../manual-save/run'
 import { loadAccountIdentities, trackedAccountIdsOf } from './accounts'
 import { afterGradeChange } from './after-change'
 import { decideMvpAsk, type MvpAsk } from './ask'
@@ -69,7 +71,10 @@ interface MvpAskState {
    * 모달이 떠 있으면 안 잰다. 고르던 값이 새 물음으로 덮인다.
    */
   evaluate: (now: Date) => Promise<void>
-  /** 모달의 답을 적고 모달을 닫는다. 수수료를 고칠 기록을 받지 못하면 적지 않고 거짓을 돌려준다. */
+  /**
+   * 모달의 답을 적고 모달을 닫는다. 수수료를 고칠 기록을 받지 못하면 적지 않고 거짓을 돌려준다. 서버가 받지 않으면 던지고 모달은
+   * 그대로다. 다른 기기 때문에 거절된 답만 모달을 닫고 참을 돌려준다.
+   */
   complete: (result: MvpAskResult, now: Date) => Promise<boolean>
 }
 
@@ -195,11 +200,21 @@ export const useMvpAskStore = create<MvpAskState>()((set, get) => ({
     const changedDates = changes.flatMap(({ before, after }) => firstChangedDate(before, after) ?? []).sort()
     const received = bulkApply ? await fillBeforeWrite('all') : await receiveRecordsFrom(changedDates[0] ?? null, now)
     if (!received) return false
-    for (const { accountId, after } of changes) {
-      await replaceMvpGradeHistory(accountId, after, now.toISOString())
+    try {
+      // 고른 등급 · 확인한 주 · 매주 확인 끄기는 한 요청으로 가서 함께 남는다.
+      await runManualSave(SAVE_ROUTES.mvpGradeAsk, async (session) => {
+        for (const { accountId, after } of changes) {
+          await replaceMvpGradeHistory(accountId, after, now.toISOString(), session)
+        }
+        await setMvpLastCheckedWeek(resetWeekStartOf(getCurrentKstDateKey(now)), session)
+        await setMvpWeeklyCheckOff(result.weeklyOff, session)
+      })
+    } catch (error) {
+      if (!isSaveRejected(error)) throw error
+      // 다른 기기 때문에 거절된 답은 다시 눌러도 같은 답이다. 창을 닫고, 받은 뒤의 이력으로 다음에 다시 잰다.
+      set({ ask: null, accounts: [] })
+      return true
     }
-    await setMvpLastCheckedWeek(resetWeekStartOf(getCurrentKstDateKey(now)))
-    await setMvpWeeklyCheckOff(result.weeklyOff)
     // 모달을 먼저 닫는다. 작업의 진행률은 그 뒤에 선다.
     set({ ask: null, accounts: [] })
     await afterGradeChange({

@@ -25,7 +25,7 @@ function percent(fraction: number): string {
 function DayLabel({ dateKey, today }: { readonly dateKey: string; readonly today: boolean }) {
   const date = new Date(`${dateKey}T00:00:00Z`)
   return (
-    <span className={`flex w-16 shrink-0 items-center gap-[3px] pt-[5px] ${today ? 'text-accent-ink' : 'text-text'}`}>
+    <span className={`flex w-16 shrink-0 items-center phone:w-10 gap-[3px] pt-[5px] ${today ? 'text-accent-ink' : 'text-text'}`}>
       <span className="text-sm font-bold">{WEEKDAY_LABELS[date.getUTCDay()]}</span>
       <span className={`text-xs tabular-nums ${today ? '' : 'text-text-muted'}`}>{date.getUTCDate()}</span>
     </span>
@@ -84,7 +84,7 @@ export function ScheduleTimeline({
   const shown = collapsible && !expanded ? [todayDay] : days
 
   return (
-    <section aria-label="시간표" className="flex flex-col gap-2 rounded-[24px] bg-panel px-[19px] pt-[18px] pb-[19px]">
+    <section aria-label="시간표" className="flex flex-col gap-2 rounded-[24px] bg-panel px-[19px] pt-[18px] pb-[19px] phone:rounded-[20px] phone:p-3">
       <div className="flex items-center">
         <h2 className="flex-1 text-base font-bold text-text">{shown.length > 1 ? '주간 시간표' : '오늘 시간표'}</h2>
         {collapsible ? (
@@ -100,7 +100,7 @@ export function ScheduleTimeline({
           </button>
         ) : null}
       </div>
-      <div aria-hidden="true" className="relative mr-2.5 ml-16 h-[18px] text-xs text-text-subtle tabular-nums">
+      <div aria-hidden="true" className="relative mr-2.5 ml-16 h-[18px] phone:ml-10 text-xs text-text-subtle tabular-nums">
         {HOUR_LABELS.map((hour) => (
           <span key={hour} className="absolute top-0 -translate-x-1/2" style={{ left: percent(hour / 24) }}>
             {hour}

@@ -11,6 +11,7 @@ import { inventoryCellKeyOf, type InventoryCell } from '@maple-routine/core/feat
 import { inventoryItemIconOf, inventoryItemNameOf } from '@maple-routine/core/features/inventory/item-look'
 import type { InventoryFace } from '@maple-routine/core/features/inventory/load'
 
+import { CELL_ICON_SIZE } from '../../../src/app/inventory/cell-menu-anchor'
 import type { InventoryGrid as AppInventoryGrid } from '../../../src/app/inventory/InventoryGrid'
 import { GRID_GAP_PX, GRID_PADDING_PX, inventoryCellSizeOf, inventoryColumnsOf } from '../../../src/app/inventory/inventory-columns'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
@@ -22,7 +23,6 @@ import { Text } from '../../parts/atoms/Text'
 import { CharacterAvatar } from '../../parts/molecules/CharacterAvatar'
 import { useThemeAppearance } from '../../theme'
 
-const ICON_SIZE = 36
 const FACE_SIZE = 18
 
 /** 디자인 기기에서 칸의 한 변(px). 부품 칸이 화면의 칸과 같은 크기로 그린다 */
@@ -65,9 +65,9 @@ export function CellView(props: {
       className="items-center justify-center rounded-[10px] bg-card-inset"
     >
       {icon === null ? (
-        <View style={{ width: ICON_SIZE, height: ICON_SIZE }} />
+        <View style={{ width: CELL_ICON_SIZE, height: CELL_ICON_SIZE }} />
       ) : (
-        <img src={imageUri(icon)} alt="" aria-hidden style={{ width: ICON_SIZE, height: ICON_SIZE, objectFit: 'contain' }} />
+        <img src={imageUri(icon)} alt="" aria-hidden style={{ width: CELL_ICON_SIZE, height: CELL_ICON_SIZE, objectFit: 'contain' }} />
       )}
       {cell.tag !== null && (
         <Text className="absolute right-[5px] top-[3px] text-9 text-text-muted" aria-hidden>

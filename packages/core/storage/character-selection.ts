@@ -1,5 +1,6 @@
-import { preferences } from './ports'
+import { preferences, type PreferencesPort } from './ports'
 import { lastSelectedCharacterKey, representativeCharacterKey, trackedCharactersKey } from './keys'
+import { prefsOf, type SaveSession } from './save-session'
 import { enqueueChangedPreferenceRecords, preferenceRecordIdOf, removeServerSyncTable } from './server-sync-queue'
 
 const LEGACY_TRACKED_KEYS = [
@@ -73,27 +74,30 @@ function migrateLegacyCharacterSelection(): Promise<void> {
   return result
 }
 
-export async function getTrackedCharacterOcids(): Promise<string[] | null> {
+/**
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장이 모아 둔 값을 먼저 읽음
+ */
+export async function getTrackedCharacterOcids(session?: SaveSession): Promise<string[] | null> {
   await migrateLegacyCharacterSelection()
 
-  const value = await preferences.get(trackedCharactersKey())
+  const value = await prefsOf(session).get(trackedCharactersKey())
   return parseOcids(value)
 }
 
 // 참조 무결성은 **쓰는 쪽**이 지킨다. 저장된 대표가 새 목록에 없으면 그 키를
 // 지운다. 판정을 목록 저장 안에 두는 이유는 대표가 목록을 벗어날 수 있는 순간이 "저장 시점"
 // 하나뿐이라서다. 지우고 나면 규칙대로 첫 번째가 (읽는 쪽에서) 임시 대표가 된다.
-async function pruneDanglingRepresentative(ocids: string[]): Promise<void> {
-  const representative = await preferences.get(representativeCharacterKey())
+async function pruneDanglingRepresentative(prefs: PreferencesPort, ocids: string[]): Promise<void> {
+  const representative = await prefs.get(representativeCharacterKey())
   if (representative !== null && !ocids.includes(representative)) {
-    await preferences.remove(representativeCharacterKey())
+    await prefs.remove(representativeCharacterKey())
   }
 }
 
 /** 추적 캐릭터마다 대기 줄 하나. 서버 줄은 차례와 대표 표시를 든다. 대표를 고르지 않았으면 모두 대표가 아니다. */
-async function trackedRecords(): Promise<Map<string, unknown>> {
-  const ocids = parseOcids(await preferences.get(trackedCharactersKey())) ?? []
-  const representative = await preferences.get(representativeCharacterKey())
+async function trackedRecords(prefs: PreferencesPort = preferences): Promise<Map<string, unknown>> {
+  const ocids = parseOcids(await prefs.get(trackedCharactersKey())) ?? []
+  const representative = await prefs.get(representativeCharacterKey())
   return new Map(
     ocids.map((ocid, index) => [
       preferenceRecordIdOf('trackedCharacters', [ocid]),
@@ -108,16 +112,20 @@ export async function trackedCharacterSyncRecordIds(): Promise<string[]> {
 }
 
 /** 추적 목록이나 대표를 바꾸는 쓰기. 차례나 대표 표시가 바뀐 캐릭터를 대기 표에 넣는다. */
-async function withTrackedRecords(write: () => Promise<void>): Promise<void> {
-  const before = await trackedRecords()
-  await write()
-  await enqueueChangedPreferenceRecords('trackedCharacters', before, await trackedRecords())
+async function withTrackedRecords(session: SaveSession | undefined, write: (prefs: PreferencesPort) => Promise<void>): Promise<void> {
+  const prefs = prefsOf(session)
+  const before = await trackedRecords(prefs)
+  await write(prefs)
+  await enqueueChangedPreferenceRecords('trackedCharacters', before, await trackedRecords(prefs), session)
 }
 
-export async function setTrackedCharacterOcids(ocids: string[]): Promise<void> {
-  await withTrackedRecords(async () => {
-    await preferences.set(trackedCharactersKey(), JSON.stringify(ocids))
-    await pruneDanglingRepresentative(ocids)
+/**
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 서버가 받은 뒤에 Preferences 에 적힘
+ */
+export async function setTrackedCharacterOcids(ocids: string[], session?: SaveSession): Promise<void> {
+  await withTrackedRecords(session, async (prefs) => {
+    await prefs.set(trackedCharactersKey(), JSON.stringify(ocids))
+    await pruneDanglingRepresentative(prefs, ocids)
   })
 }
 
@@ -137,19 +145,22 @@ export async function clearTrackedCharacterOcids(): Promise<void> {
  * 호출부가 목록과 대표를 따로 저장하면 그 사이에 둘이 어긋난 상태가 실재한다(대표가 목록에 없는
  * 순간). 목록을 먼저 쓰고. 그래서 목록 저장이 실패하면 대표도 손대지 않은 채 끝난다. 대표는
  * 그 목록 기준으로만 확정한다. 대표가 `null`이거나 목록에 없으면 키를 지운다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 서버가 받은 뒤에 Preferences 에 적힘
  */
 export async function setCharacterSelection(
   ocids: string[],
   representativeOcid: string | null,
+  session?: SaveSession,
 ): Promise<void> {
-  await setTrackedCharacterOcids(ocids)
+  await setTrackedCharacterOcids(ocids, session)
 
   if (representativeOcid !== null && ocids.includes(representativeOcid)) {
-    await setRepresentativeCharacter(representativeOcid)
+    await setRepresentativeCharacter(representativeOcid, session)
     return
   }
 
-  await clearRepresentativeCharacter()
+  await clearRepresentativeCharacter(session)
 }
 
 /**
@@ -171,12 +182,15 @@ export async function setCharacterSelection(
  * **바뀐 목록을 돌려준다.** 저장소만 고치면 화면은 스토어가 든 옛 목록을 그대로 보여 주고,
  * 그 상태에서 저장을 누르면 방금 뺀 ocid 가 다시 쓰인다. 호출부가 이 값을 앱 상태에 전파해야
  * 한다. 할 일이 없었으면 `null`.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 서버가 받은 뒤에 Preferences 에 적힘
  */
 export async function replaceTrackedCharacter(
   oldOcid: string,
   newOcid: string,
+  session?: SaveSession,
 ): Promise<string[] | null> {
-  const tracked = await getTrackedCharacterOcids()
+  const tracked = await getTrackedCharacterOcids(session)
   if (tracked === null || !tracked.includes(oldOcid)) {
     return null
   }
@@ -184,15 +198,15 @@ export async function replaceTrackedCharacter(
   // **대표를 목록보다 먼저 읽는다.** `setTrackedCharacterOcids` 안의
   // `pruneDanglingRepresentative` 가 새 목록에 없는 대표를 지우므로, 쓰고 나서 읽으면 옛 대표가
   // 이미 `null` 이라 옮길 대상을 잃는다.
-  const wasRepresentative = (await getRepresentativeCharacter()) === oldOcid
+  const wasRepresentative = (await getRepresentativeCharacter(session)) === oldOcid
 
   const replaced = [...new Set(tracked.map((ocid) => (ocid === oldOcid ? newOcid : ocid)))]
   // 쓰기는 목록이 먼저다. 대표를 앞세우면 목록 저장이 실패했을 때 목록에 없는 대표가 남는다
   // (`setCharacterSelection` 과 같은 순서).
-  await setTrackedCharacterOcids(replaced)
+  await setTrackedCharacterOcids(replaced, session)
 
   if (wasRepresentative) {
-    await setRepresentativeCharacter(newOcid)
+    await setRepresentativeCharacter(newOcid, session)
   }
   return replaced
 }
@@ -212,29 +226,41 @@ export async function replaceTrackedCharacter(
  *
  * **남은 목록을 돌려준다**(교체와 같은 이유). 저장소만 고치면 화면이 스토어가 든 옛 목록을 그대로
  * 보여 주고, 그 상태에서 저장하면 방금 뺀 ocid 가 다시 쓰인다. 할 일이 없었으면 `null`.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 서버가 받은 뒤에 Preferences 에 적힘
  */
-export async function removeTrackedCharacter(ocid: string): Promise<string[] | null> {
-  const tracked = await getTrackedCharacterOcids()
+export async function removeTrackedCharacter(ocid: string, session?: SaveSession): Promise<string[] | null> {
+  const tracked = await getTrackedCharacterOcids(session)
   if (tracked === null || !tracked.includes(ocid)) {
     return null
   }
 
   const remaining = tracked.filter((candidate) => candidate !== ocid)
-  await setTrackedCharacterOcids(remaining)
+  await setTrackedCharacterOcids(remaining, session)
   return remaining
 }
 
-export async function getRepresentativeCharacter(): Promise<string | null> {
-  return preferences.get(representativeCharacterKey())
+/**
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장이 모아 둔 값을 먼저 읽음
+ */
+export async function getRepresentativeCharacter(session?: SaveSession): Promise<string | null> {
+  return prefsOf(session).get(representativeCharacterKey())
 }
 
-export async function setRepresentativeCharacter(ocid: string): Promise<void> {
-  await withTrackedRecords(() => preferences.set(representativeCharacterKey(), ocid))
+/**
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 서버가 받은 뒤에 Preferences 에 적힘
+ */
+export async function setRepresentativeCharacter(ocid: string, session?: SaveSession): Promise<void> {
+  await withTrackedRecords(session, (prefs) => prefs.set(representativeCharacterKey(), ocid))
 }
 
-/** 목록을 먼저 비운 로그인에서는 바뀐 캐릭터가 없어 대기 표에 넣지 않는다. */
-export async function clearRepresentativeCharacter(): Promise<void> {
-  await withTrackedRecords(() => preferences.remove(representativeCharacterKey()))
+/**
+ * 목록을 먼저 비운 로그인에서는 바뀐 캐릭터가 없어 대기 표에 넣지 않는다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 서버가 받은 뒤에 Preferences 에 적힘
+ */
+export async function clearRepresentativeCharacter(session?: SaveSession): Promise<void> {
+  await withTrackedRecords(session, (prefs) => prefs.remove(representativeCharacterKey()))
 }
 
 /** 옛 설치본이 남긴 고른 캐릭터를 지우는 함수. 고른 캐릭터는 메모리에만 두므로 아무도 읽지 않는다. */

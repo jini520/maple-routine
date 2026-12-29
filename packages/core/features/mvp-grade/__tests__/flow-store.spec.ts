@@ -1,3 +1,9 @@
+// 저장 한 번이 저장소 함수에 넘기는 쓰는 곳. 넘기지 않은 저장소 함수는 저장의 트랜잭션이 끝나기를 기다리며 멈춘다.
+const mockSession = { db: null, prefs: {}, notePreferenceRecords: (): void => undefined }
+jest.mock('../../manual-save/run', () => ({
+  ...jest.requireActual('../../manual-save/run'),
+  runManualSave: jest.fn(async (_route: unknown, work: (session: unknown) => Promise<unknown>) => work(mockSession)),
+}))
 jest.mock('../../../storage/character-selection', () => ({ getTrackedCharacterOcids: jest.fn() }))
 jest.mock('../../../storage/character-accounts', () => ({ getCharacterAccountSightings: jest.fn() }))
 jest.mock('../../../storage/mvp-grades', () => ({ getMvpGradeHistories: jest.fn(), replaceMvpGradeHistory: jest.fn() }))
@@ -257,8 +263,8 @@ describe('complete', () => {
       NOW,
     )
 
-    expect(replaceMvpGradeHistory).toHaveBeenCalledWith('A', [{ startDate: '2026-09-10', grade: 'diamond' }], NOW.toISOString())
-    expect(prefs.setMvpLastCheckedWeek).toHaveBeenCalledWith('2026-09-17')
+    expect(replaceMvpGradeHistory).toHaveBeenCalledWith('A', [{ startDate: '2026-09-10', grade: 'diamond' }], NOW.toISOString(), mockSession)
+    expect(prefs.setMvpLastCheckedWeek).toHaveBeenCalledWith('2026-09-17', mockSession)
     // 첫 흐름이라 끝나지 않은 작업 표시를 적은 뒤 일괄 적용을 물었다고 적는다
     expect(afterGradeChange).toHaveBeenCalledWith({ bulkApply: false, onRecorded: prefs.setMvpBulkApplyAsked })
     expect(useMvpAskStore.getState().ask).toBeNull()
@@ -303,7 +309,7 @@ describe('complete', () => {
     )
 
     expect(afterGradeChange).toHaveBeenCalledWith({ bulkApply: true, onRecorded: prefs.setMvpBulkApplyAsked })
-    expect(prefs.setMvpWeeklyCheckOff).toHaveBeenCalledWith(true)
+    expect(prefs.setMvpWeeklyCheckOff).toHaveBeenCalledWith(true, mockSession)
   })
 
   it('주간 확인에서 안 바꾼 ID 는 이력을 안 건드린다', async () => {
@@ -318,7 +324,7 @@ describe('complete', () => {
     )
 
     expect(replaceMvpGradeHistory).not.toHaveBeenCalled()
-    expect(prefs.setMvpLastCheckedWeek).toHaveBeenCalledWith('2026-09-17')
+    expect(prefs.setMvpLastCheckedWeek).toHaveBeenCalledWith('2026-09-17', mockSession)
     // 주간 확인은 일괄 적용을 묻는 흐름이 아니다
     expect(afterGradeChange).toHaveBeenCalledWith({ bulkApply: false, onRecorded: undefined })
   })

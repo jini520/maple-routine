@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { act, fireEvent, within } from '@testing-library/react-native'
-import { Dimensions } from 'react-native'
+import { Dimensions, View } from 'react-native'
 
 // 시트 껍데기는 가계부 시트 테스트와 같은 방식으로 세운다. 라이브러리를 목으로 갈아 끼우고 내용만 본다.
 jest.mock('@gorhom/bottom-sheet', () => {
@@ -49,11 +49,13 @@ jest.mock('@maple-routine/core/features/inventory/actions', () => ({
   addToInventory: jest.fn(async () => undefined),
 }))
 
-import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
+import { flattenStyle, flushAnimationFrame, renderOverlay } from '../../../components/__tests__/render-atom'
 import { seedCoreRegions, ULTIMA_CORE, ULTIMA_POLIS } from '@maple-routine/core/__fixtures__/game-data/core-regions'
 import type { BossDropRecord } from '@maple-routine/core/storage/boss-drops'
 import type { InventoryCell } from '@maple-routine/core/features/inventory/cells'
 import { useInputCardStore } from '@maple-routine/core/features/input-card/store'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
 import type { InventoryView } from '@maple-routine/core/features/inventory/load'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { InventoryScreen } from '../InventoryScreen'
@@ -103,9 +105,33 @@ async function 열기(): Promise<화면> {
 
 async function 누르기(view: 화면, 대상: string): Promise<void> {
   await act(async () => {
-    fireEvent.press(대상.startsWith('inventory-') ? view.getByTestId(대상) : view.getByLabelText(대상))
+    fireEvent.press(/^(inventory|input-card)-/.test(대상) ? view.getByTestId(대상) : view.getByLabelText(대상))
   })
 }
+
+/**
+ * 창에서 `top` 에 선 한 변 `size` 의 칸을 눌러 연 메뉴의 꼬리 끝 높이. jest 의 `measureInWindow` 와 `onLayout` 은 스스로 오지 않아 값을 준다.
+ *
+ * @returns 창 위 끝에서 꼬리 끝까지
+ */
+async function 꼬리끝(top: number, size: number): Promise<number> {
+  const view = await 열기()
+  const measure = View.prototype.measureInWindow as jest.Mock
+  measure.mockImplementation((done: (...rect: number[]) => void) => done(100, top, size, size))
+  await 누르기(view, 'inventory-cell-2')
+  measure.mockReset()
+  await act(async () => {
+    fireEvent(view.getByTestId('inventory-cell-menu'), 'layout', { nativeEvent: { layout: { width: 120, height: MENU_HEIGHT } } })
+  })
+  const box = flattenStyle(view.getByTestId('inventory-cell-menu').props.style)
+  const caret = flattenStyle(view.getByTestId('inventory-cell-menu-caret', { includeHiddenElements: true }).props.style)
+  return caret.top === undefined ? Number(box.top) + MENU_HEIGHT - Number(caret.bottom) : Number(box.top) + Number(caret.top)
+}
+
+/** `판매` · `수정` · `삭제` 세 줄 메뉴의 높이 */
+const MENU_HEIGHT = 132
+/** 칸 가운데에 서는 그림의 한 변 */
+const ICON_SIZE = 36
 
 const 받음 = { state: 'ready', retry: jest.fn() }
 
@@ -146,6 +172,20 @@ describe('InventoryScreen', () => {
     expect(view.getByLabelText('판매')).toBeTruthy()
     expect(view.getByLabelText('기록 안함')).toBeTruthy()
     expect(view.queryByLabelText('삭제')).toBeNull()
+  })
+
+  // 칸 안의 그림 아래에 여백이 있어서, 칸에서 띄우면 누른 아이템에서 멀어 보인다. 칸은 화면 폭을 따라 커진다.
+  it.each([
+    ['폭 390', 62.8],
+    ['폭 440', 72.8],
+  ])('%s 의 칸에서 아래로 연 메뉴의 꼬리 끝은 아이템 그림의 아랫변에 닿는다', async (_폭, size) => {
+    expect(await 꼬리끝(200, size)).toBeCloseTo(200 + (size + ICON_SIZE) / 2)
+  })
+
+  // 그림의 윗변에 맞추면 칸 위쪽의 얼굴과 경로 글자를 덮는다.
+  it('화면 아래쪽 칸이라 위로 연 메뉴의 꼬리 끝은 칸 윗변에 닿는다', async () => {
+    const top = Dimensions.get('window').height - 150
+    expect(await 꼬리끝(top, 62.8)).toBeCloseTo(top)
   })
 
   it('보스 드롭의 기록 안함은 확인을 묻지 않고 바로 저장한다', async () => {
@@ -325,6 +365,202 @@ describe('InventoryScreen', () => {
 
     expect(view.getByTestId('inventory-cell-0')).toBeTruthy()
     expect(view.queryByTestId('inventory-cell-1')).toBeNull()
+  })
+
+  // 저장은 서버 답을 기다린다. 먼저 닫으면 실패했을 때 실패 문구가 무엇에 대한 것인지 알 수 없다.
+  describe('서버 답을 기다리는 저장', () => {
+    /** 풀 때까지 끝나지 않는 저장 */
+    function held(action: jest.Mock): { release: () => Promise<void>; fail: (error: Error) => Promise<void> } {
+      let release: () => void = () => undefined
+      let fail: (error: Error) => void = () => undefined
+      action.mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve, reject) => {
+            release = resolve
+            fail = reject
+          }),
+      )
+      return { release: () => act(async () => release()), fail: (error) => act(async () => fail(error)) }
+    }
+    const toasts = (): string[] => useToastStore.getState().toasts.map((toast) => toast.message)
+
+    beforeEach(() => {
+      useToastStore.setState({ toasts: [], queue: [] })
+    })
+
+    it('메뉴의 `기록 안함` 은 답이 올 때까지 그 줄에 스피너를 그리고 다른 줄을 잠그며, 받은 뒤에 메뉴를 닫는다', async () => {
+      const save = held(actions.skipDrop!)
+      const view = await 열기()
+      await 누르기(view, 'inventory-cell-1')
+
+      await 누르기(view, '기록 안함')
+
+      expect(view.getByLabelText('기록 안함').props.accessibilityState).toMatchObject({ busy: true })
+      expect(view.getByLabelText('판매').props.accessibilityState).toMatchObject({ disabled: true })
+      await 누르기(view, '메뉴 닫기')
+      expect(view.getByTestId('inventory-cell-menu')).toBeTruthy()
+
+      await save.release()
+
+      expect(view.queryByTestId('inventory-cell-menu')).toBeNull()
+    })
+
+    it('`기록 안함` 을 서버가 받지 않으면 메뉴를 연 채로 두고 알린다', async () => {
+      const save = held(actions.skipDrop!)
+      const view = await 열기()
+      await 누르기(view, 'inventory-cell-1')
+      await 누르기(view, '기록 안함')
+
+      await save.fail(new ManualSaveError('failed'))
+
+      expect(view.getByTestId('inventory-cell-menu')).toBeTruthy()
+      expect(view.getByLabelText('기록 안함').props.accessibilityState).toMatchObject({ busy: false })
+      expect(toasts()).toEqual(['가격을 저장하지 못했습니다'])
+    })
+
+    it('삭제 확인 창은 답이 올 때까지 열려 있고 누른 `삭제` 가 스피너를 그리며, 받은 뒤에 닫힌다', async () => {
+      const save = held(actions.removeInventoryRemaining!)
+      const view = await 열기()
+      await 누르기(view, 'inventory-cell-2')
+      await 누르기(view, '삭제')
+
+      await 누르기(view, 'inventory-delete-secondary')
+
+      expect(view.getByTestId('inventory-delete-secondary').props.accessibilityState).toMatchObject({ busy: true })
+      expect(view.getByTestId('inventory-delete-primary').props.accessibilityState).toMatchObject({ disabled: true })
+
+      await save.release()
+
+      expect(view.queryByTestId('inventory-delete')).toBeNull()
+    })
+
+    it('삭제를 서버가 받지 않으면 확인 창을 연 채로 두고 알린다', async () => {
+      const save = held(actions.removeInventoryRemaining!)
+      const view = await 열기()
+      await 누르기(view, 'inventory-cell-2')
+      await 누르기(view, '삭제')
+      await 누르기(view, 'inventory-delete-secondary')
+
+      await save.fail(new ManualSaveError('failed'))
+      // 창 안에 선 토스트가 다음 프레임에 들어선다. 그 갱신까지 마친다.
+      await flushAnimationFrame()
+
+      expect(view.getByTestId('inventory-delete')).toBeTruthy()
+      expect(toasts()).toEqual(['아이템을 삭제하지 못했습니다'])
+    })
+
+    // 다시 눌러도 같은 답이다. 문구는 저장이 이미 띄웠다.
+    it('삭제가 다른 기기 때문에 거절되면 문구 없이 확인 창을 닫는다', async () => {
+      const save = held(actions.removeInventoryRemaining!)
+      const view = await 열기()
+      await 누르기(view, 'inventory-cell-2')
+      await 누르기(view, '삭제')
+      await 누르기(view, 'inventory-delete-secondary')
+
+      await save.fail(new ManualSaveError('rejected', 'record_deleted'))
+
+      expect(view.queryByTestId('inventory-delete')).toBeNull()
+      expect(toasts()).toEqual([])
+    })
+
+    it('넣기가 다른 기기 때문에 거절되면 문구 없이 시트를 닫는다', async () => {
+      const save = held(actions.addToInventory!)
+      const view = await 열기()
+      await 누르기(view, 'inventory-add-fab')
+      await 누르기(view, 'inventory-add-owner-open')
+      await 누르기(view, 'inventory-add-owner-option-maple-a|scania')
+      await 누르기(view, 'inventory-add-item')
+      await act(async () => {
+        fireEvent.changeText(view.getByTestId('input-card-value'), '리스크테이커')
+      })
+      await 누르기(view, 'input-card-suggestion-risk_taker_ring@4')
+      await act(async () => {
+        fireEvent.press(view.getByRole('button', { name: '저장' }))
+      })
+
+      await save.fail(new ManualSaveError('rejected', 'duplicate_record'))
+
+      expect(view.queryByTestId('inventory-add-sheet')).toBeNull()
+      expect(toasts()).toEqual([])
+    })
+
+    it('수정이 다른 기기 때문에 거절되면 문구 없이 시트를 닫는다', async () => {
+      const save = held(actions.editInventoryRemaining!)
+      const view = await 열기()
+      await 누르기(view, 'inventory-cell-2')
+      await 누르기(view, '수정')
+      await 누르기(view, 'inventory-edit-quantity')
+      await act(async () => {
+        fireEvent.changeText(view.getByTestId('input-card-value'), '2')
+      })
+      await 누르기(view, 'input-card-confirm')
+      await act(async () => {
+        fireEvent.press(view.getByRole('button', { name: '수정' }))
+      })
+
+      await save.fail(new ManualSaveError('rejected', 'record_deleted'))
+
+      expect(view.queryByTestId('inventory-edit-sheet')).toBeNull()
+      expect(toasts()).toEqual([])
+    })
+
+    describe('보스 드롭의 판매 카드', () => {
+      async function 값을친카드(): Promise<화면> {
+        actions.loadDropForSale!.mockResolvedValueOnce({
+          ocid: 'ocid-a',
+          bossKey: 'lucid',
+          bossName: '루시드',
+          difficulty: 'hard',
+          periodKey: '2026-12-17',
+          drop: { itemKey: 'stone', itemName: null, priceMeso: null },
+          defaultShare: { mode: 'even', partySize: 1, myShare: 1, sharesTotal: 1 },
+        })
+        const view = await 열기()
+        await 누르기(view, 'inventory-cell-1')
+        await 누르기(view, '판매')
+        await act(async () => {
+          fireEvent.changeText(view.getByTestId('input-card-value'), '100000000')
+        })
+        return view
+      }
+
+      it('확인은 답이 올 때까지 카드를 연 채 스피너를 그리고, 받은 뒤에 닫는다', async () => {
+        const save = held(actions.sellDrop!)
+        const view = await 값을친카드()
+
+        await 누르기(view, 'input-card-confirm')
+
+        expect(view.getByTestId('input-card-confirm-busy')).toBeTruthy()
+
+        await save.release()
+
+        expect(view.queryByTestId('input-card')).toBeNull()
+      })
+
+      it('서버가 받지 않으면 카드가 친 값을 든 채 남고 알린다', async () => {
+        const save = held(actions.sellDrop!)
+        const view = await 값을친카드()
+        await 누르기(view, 'input-card-confirm')
+
+        await save.fail(new ManualSaveError('failed'))
+
+        expect(view.getByTestId('input-card-value').props.value).toBe('100,000,000')
+        expect(toasts()).toEqual(['가격을 저장하지 못했습니다'])
+      })
+
+      it('카드의 `기록 안함` 은 답이 올 때까지 그 버튼에 스피너를 그리고, 받은 뒤에 카드를 닫는다', async () => {
+        const save = held(actions.skipDrop!)
+        const view = await 값을친카드()
+
+        await 누르기(view, 'input-card-exclude')
+
+        expect(view.getByTestId('input-card-exclude-busy')).toBeTruthy()
+
+        await save.release()
+
+        expect(view.queryByTestId('input-card')).toBeNull()
+      })
+    })
   })
 })
 

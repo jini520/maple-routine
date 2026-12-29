@@ -1,3 +1,10 @@
+// 저장 한 번이 저장소 함수에 넘기는 쓰는 곳. 넘기지 않은 저장소 함수는 저장의 트랜잭션이 끝나기를 기다리며 멈춘다.
+const mockSession = { db: null, prefs: {}, notePreferenceRecords: (): void => undefined }
+jest.mock('../../manual-save/run', () => ({
+  ...jest.requireActual('../../manual-save/run'),
+  runManualSave: jest.fn(async (_route: unknown, work: (session: unknown) => Promise<unknown>) => work(mockSession)),
+}))
+
 jest.mock('../../../storage/character-selection', () => ({
   replaceTrackedCharacter: jest.fn(),
   removeTrackedCharacter: jest.fn(),
@@ -8,6 +15,12 @@ const {
   removeTrackedCharacter: removeTrackedCharacterMock,
   getRepresentativeCharacter: getRepresentativeCharacterMock,
 } = jest.requireMock('../../../storage/character-selection') as Record<string, jest.Mock>
+
+jest.mock('../../../storage/manual-tracked-content', () => ({ setManualTrackedContent: jest.fn() }))
+const { setManualTrackedContent: setManualTrackedContentMock } = jest.requireMock('../../../storage/manual-tracked-content') as Record<
+  string,
+  jest.Mock
+>
 
 jest.mock('../../boss-profit/world-leap-link', () => ({ linkWorldLeap: jest.fn() }))
 const { linkWorldLeap: linkWorldLeapMock } = jest.requireMock('../../boss-profit/world-leap-link') as Record<
@@ -36,6 +49,7 @@ beforeEach(() => {
   replaceTrackedCharacterMock.mockReset().mockResolvedValue(undefined)
   removeTrackedCharacterMock.mockReset().mockResolvedValue(undefined)
   linkWorldLeapMock.mockReset().mockResolvedValue(undefined)
+  setManualTrackedContentMock.mockReset().mockResolvedValue(undefined)
   getRepresentativeCharacterMock.mockReset().mockResolvedValue(null)
   resetWorldLeapStoreForTests()
   useCharacterSelectionStore.setState({
@@ -66,7 +80,7 @@ it('변경을 누르면 추적 목록의 ocid 를 갈아끼우고 모달을 닫�
   useWorldLeapStore.getState().noticeWorldLeap(짚음)
   await useWorldLeapStore.getState().confirm()
 
-  expect(replaceTrackedCharacterMock).toHaveBeenCalledWith('old', 'new')
+  expect(replaceTrackedCharacterMock).toHaveBeenCalledWith('old', 'new', mockSession)
   expect(useWorldLeapStore.getState().notice).toBeNull()
 })
 
@@ -107,7 +121,7 @@ describe('옮겨간 캐릭터를 이미 관리 중일 때', () => {
     useWorldLeapStore.getState().noticeWorldLeap(이미관리중)
 
     await expect(useWorldLeapStore.getState().confirm()).resolves.toEqual(['new'])
-    expect(removeTrackedCharacterMock).toHaveBeenCalledWith('old')
+    expect(removeTrackedCharacterMock).toHaveBeenCalledWith('old', mockSession)
     expect(replaceTrackedCharacterMock).not.toHaveBeenCalled()
     expect(useWorldLeapStore.getState().notice).toBeNull()
   })
@@ -174,7 +188,7 @@ describe('두 ocid 의 연결', () => {
     useWorldLeapStore.getState().noticeWorldLeap(짚음)
     await useWorldLeapStore.getState().confirm()
 
-    expect(linkWorldLeapMock).toHaveBeenCalledWith('old', 'new', expect.any(Date))
+    expect(linkWorldLeapMock).toHaveBeenCalledWith('old', 'new', expect.any(Date), mockSession)
   })
 
   it('목록에서 빼기 도 옛 ocid 를 새 ocid 에 잇는다', async () => {
@@ -182,7 +196,7 @@ describe('두 ocid 의 연결', () => {
     useWorldLeapStore.getState().noticeWorldLeap(이미관리중)
     await useWorldLeapStore.getState().confirm()
 
-    expect(linkWorldLeapMock).toHaveBeenCalledWith('old', 'new', expect.any(Date))
+    expect(linkWorldLeapMock).toHaveBeenCalledWith('old', 'new', expect.any(Date), mockSession)
   })
 
   it('목적지를 모르면 잇지 않는다', async () => {
@@ -200,13 +214,24 @@ describe('두 ocid 의 연결', () => {
     expect(linkWorldLeapMock).not.toHaveBeenCalled()
   })
 
-  // 연결은 뒷정리다. 못 남겨도 추적 목록은 바뀌어야 하고, 이름·직업 대조가 나중에 다시 잇는다.
-  it('연결을 못 남겨도 추적 목록 변경은 끝난다', async () => {
+  // 목록과 연결은 한 요청으로 가서 함께 남는다. 연결을 못 쓰면 저장이 되돌려지고 질문이 남는다.
+  it('연결을 못 남기면 던지고 모달을 안 닫는다', async () => {
     replaceTrackedCharacterMock.mockResolvedValue(['new'])
     linkWorldLeapMock.mockRejectedValue(new Error('sqlite'))
     useWorldLeapStore.getState().noticeWorldLeap(짚음)
 
-    await expect(useWorldLeapStore.getState().confirm()).resolves.toEqual(['new'])
-    expect(useWorldLeapStore.getState().notice).toBeNull()
+    await expect(useWorldLeapStore.getState().confirm()).rejects.toThrow('sqlite')
+    expect(useWorldLeapStore.getState().notice).toEqual(짚음)
   })
+})
+
+// 수동 모드에서 옮겨간 캐릭터의 목록은 부르는 쪽이 넥슨에서 읽어 준다. 목록 · 연결과 같은 저장에 쓴다.
+it('받은 수동 목록을 같은 저장에 쓴다', async () => {
+  replaceTrackedCharacterMock.mockResolvedValue(['new'])
+  const items = [{ contentKey: 'monster_park', kind: 'daily' as const }]
+  useWorldLeapStore.getState().noticeWorldLeap(짚음)
+
+  await useWorldLeapStore.getState().confirm([{ ocid: 'new', items }])
+
+  expect(setManualTrackedContentMock).toHaveBeenCalledWith('new', items, mockSession)
 })

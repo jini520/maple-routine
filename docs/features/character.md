@@ -43,13 +43,13 @@
 | `features/character-manage/copy.ts` | 비활성화 확인 창의 글. 앱과 웹이 함께 쓴다 |
 | `app/settings/DeactivateMapleIdModal.tsx` · 웹 `components/organisms/DeactivateMapleIdModal.tsx` | 비활성화 확인 창 |
 | `components/organisms/CharacterManage/use-reveal-account-select.ts` | 새 계정을 등록하고 왔을 때 화면 밖에 있는 드롭다운이 보이게 굴린다 |
-| 웹 `features/character-manage/open-request.ts` | 새 계정을 등록한 뒤 열 캐릭터 관리 창과 고를 메이플 ID(`useCharacterManageOpenStore`). 설정 페이지가 창을 연다 |
 | `features/character-selection/untrack.ts` | 추적 캐릭터 일부를 뺀다. 하나도 남지 않으면 진입 단계를 다시 판정한다. 부계정 삭제와 무효가 된 부계정 키가 부른다 |
 | `features/character-selection/selected-character.ts` | 고른 캐릭터가 목록에 없을 때 대신 보여 줄 캐릭터 |
 | `lib/scheduler/tracked-order.ts` | 추적 목록 저장 순서로 정렬(`orderByTracked`) |
 | `features/content-scheduler/content-completion.ts` | 진행 링이 세는 완료 판정 |
 | `components/organisms/CharacterRail/` | 초상화 레일 |
-| `components/organisms/CharacterPortrait/` | 초상화 · 링 · 곡선 글자 · 치수 표(`portrait-metrics.ts`) |
+| `components/organisms/CharacterPortrait/` | 초상화 · 링 · 곡선 글자 |
+| `packages/tokens/portrait-metrics.ts` · `portrait-arc.ts` | 초상화 치수 표와 링 · 글자 호 계산. 웹 레일도 읽는다 |
 | `components/molecules/CharacterAvatar/` | 얼굴 원과 그림이 없을 때의 실루엣, 오버 프레임 마스크 |
 | `components/atoms/DiskCachedImage/` · `hooks/useRetryAfterFailure.ts` | 넥슨 캐릭터 그림을 기기 디스크에 남겨 그리는 그림과, 못 받았을 때 다시 받는 때 |
 | `lib/face-crop.ts` | 얼굴을 자르는 좌표와 오버 프레임 마스크 치수(`OVER_FRAME`) |
@@ -67,7 +67,7 @@
 | 기록 | 추적에서 빼도 보스 수익 · 가계부 기록은 남는다. 이름과 얼굴은 `character_profiles` 에서 읽는다 |
 | 비활성화 | 추적 캐릭터가 하나도 없는 메이플 ID 다. 저장하지 않고 추적 목록과 캐릭터의 메이플 ID 로 계산한다. 그 메이플 ID 의 기록은 캐릭터 관리의 드롭다운과 계정 관리 밖의 모든 곳에서 숨고, 캐릭터를 고르고 저장하면 다시 보인다([[ADR-028]] 결정 11 · 12) |
 | 조회 불가 | 지우지 않는다. `조회 불가` 배지를 달고 얼굴 원을 흐린 뒤 경고 아이콘으로 덮으며, 스케줄러에서 고르면 `캐릭터 관리로 이동하기` 안내를 보여 준다 |
-| 월드 이전 | 챌린저스 월드 캐릭터가 조회 불가가 되면 옮겨 간 캐릭터를 찾아 모달로 묻는다. 주 버튼은 `변경` · `목록에서 빼기` · `캐릭터 관리로 이동` 가운데 하나이고, 미루려면 오른쪽 위 닫기 X 로 닫는다. 두 캐릭터가 이어지면 다음 회차가 옛 캐릭터의 기록을 새 캐릭터로 옮긴다([[ADR-101]] 결정 22) |
+| 월드 이전 | 챌린저스 월드 캐릭터가 조회 불가가 되면 옮겨 간 캐릭터를 찾아 모달로 묻는다. 주 버튼은 `변경` · `목록에서 빼기` · `캐릭터 관리로 이동` 가운데 하나이고, 미루려면 오른쪽 위 닫기 X 로 닫는다. `변경` · `목록에서 빼기` 는 추적 목록(옛 캐릭터가 대표였으면 대표까지) · 두 캐릭터의 연결 · 수동 모드면 새 캐릭터의 추적 목록을 한 요청으로 저장하고, 서버가 받지 않으면 `저장하지 못했습니다` 토스트를 띄운 채 모달이 남는다. 다른 기기 때문에 거절되면 모달을 닫는다. 두 캐릭터가 이어지면 다음 회차가 옛 캐릭터의 기록을 새 캐릭터로 옮긴다([[ADR-101]] 결정 22) |
 
 ## 캐릭터 관리
 
@@ -84,8 +84,13 @@
 확인 창의 제목은 `메이플 ID를 비활성화할까요?`, 설명은 `관리하는 캐릭터가 없어서 기록이 모든 화면에서 숨겨져요. 캐릭터를 다시 추가하면 보여요.`
 이고, 그 아래에 비활성화될 메이플 ID 의 줄이 선다. `저장` 은 저장하고, 오른쪽 위 X 는 저장하지 않고 고르던 목록으로 돌아간다([[ADR-028]] 결정 13).
 
+저장은 목록 · 순서 · 대표를, 수동 모드면 새로 더한 캐릭터의 추적 목록까지 한 요청으로 서버에 보내고, 서버가 받은 뒤에 기기에 남긴다
+(`foundation/server-sync.md` 의 `손으로 적는 저장`). 저장하는 동안 진행 창이 선다. 서버가 받지 않으면 `저장하지 못했습니다` 토스트가
+뜨고 고른 것을 둔 채 화면에 남는다. 다른 기기 때문에 거절된 저장은 거절 문구가 뜨고 화면을 나간다. 서버가 받으면 새로 더한 캐릭터를
+넥슨에서 받는다.
+
 계정 관리에서 API 키를 추가하거나 넥슨 ID 를 연동하면 그 계정의 메이플 ID 를 고른 채 이 화면이 열린다. 메이플 ID 가 여럿이면 대표 캐릭터의
-레벨이 가장 높은 것이다. 웹은 메이플 ID 를 주소에 싣지 않고 스토어에 맡긴다. 주소는 방문 기록과 서버 로그에 남기 때문이다.
+레벨이 가장 높은 것이다. 웹은 메이플 ID 를 주소에 싣지 않고 창의 스토어(`useCharacterManageWindow`)에 맡긴다. 주소는 방문 기록과 서버 로그에 남기 때문이다.
 
 두 층은 각각 테두리 없는 카드 하나에 담고, 행과 메이플 ID 드롭다운은 그 안의 `card-inset` 칸이다. 대표 별과
 `✕` 는 각자 40×44 누름 상자로 붙어 서서, 별을 누르려다 `✕` 가 눌리지 않는다. 이유는 [[ADR-029]] 결정 4 · 13 에 있다.
@@ -126,7 +131,7 @@ today 헤더의 버튼은 지름 48 원 안에 대표 캐릭터 얼굴 한 장�
 | `rail` (68×70) | 스케줄러 레일 | 진행 링(12시에서 시작) · 얼굴 아래 호에 레벨과 이름. 누르면 캐릭터를 고른다. 얼굴 뒤 바탕색 없음 |
 | `compact` (40×40) | 보스 수익 캐릭터 아코디언 | 글자가 없고, 처치 한도만큼 나뉜 칸 링을 `ProgressRing` 으로 그린다. 얼굴 뒤 바탕색 없음 |
 
-치수는 `portrait-metrics.ts` 표 한 곳에 있다. 링이 없는 칸에는 두께 2 의 빈 링을 둔다. 그림이 없을 때 무엇을
+치수는 `packages/tokens/portrait-metrics.ts` 표 한 곳에 있다. 웹 초상화 레일도 이 표를 읽는다. 링이 없는 칸에는 두께 2 의 빈 링을 둔다. 그림이 없을 때 무엇을
 그릴지는 초상화를 쓰는 쪽이 정해 넘긴다.
 
 줄의 왼쪽 끝에 서는 얼굴은 좌우를 뒤집어 오른쪽의 이름과 금액을 보게 한다. 넥슨 그림의 캐릭터가 왼쪽을 보기
@@ -148,11 +153,16 @@ today 헤더의 버튼은 지름 48 원 안에 대표 캐릭터 얼굴 한 장�
 | 파일 | 하는 일 |
 |---|---|
 | `apps/web/src/components/organisms/CharacterSetupColumns.tsx` | 고른 캐릭터와 추가할 캐릭터를 두 칸으로 나란히 둔 본문 |
-| `apps/web/src/components/organisms/CharacterManageModal.tsx` | 설정의 캐릭터 관리 720 창 |
+| `apps/web/src/components/organisms/CharacterManageModal.tsx` | 캐릭터 관리 720 × 640 창 |
+| `apps/web/src/features/session/character-manage-window.ts` · `apps/web/src/app/settings/app/character-manage-window-host.tsx` · `characters-host.tsx` | 캐릭터 관리 창이 열려 있는가, 셸이 세우는 창의 자리(로그아웃하면 닫는다), 창과 저장의 배선 |
 | `apps/web/src/components/organisms/AccountSelect.tsx` | 메이플 ID 고르기. 넥슨 계정마다 묶은 목록을 펼친다 |
-| `apps/web/src/components/molecules/CharacterRow.tsx` · `CharacterFace.tsx` | 캐릭터 한 줄과 오버 프레임 얼굴 |
-| `apps/web/src/components/molecules/CharacterRail.tsx` | 레일 칸. 웹은 보스 수입 계산기만 쓴다 |
-| `apps/web/src/navigation/settings-links.ts` | 다른 페이지에서 캐릭터 관리 창을 여는 주소(`/settings/app#characters`) |
+| `apps/web/src/components/organisms/CharacterRail.tsx` | 웹 초상화 레일. 앱 `rail` 규격의 칸을 웹 색으로 그린다. 좁음 · 중간 폭의 스케줄러 · 보스 관리 페이지 · 주간 보스 수입 계산기가 쓴다 |
+| `apps/web/src/components/molecules/CharacterRow.tsx` · `CharacterFace.tsx` | 캐릭터 한 줄과 오버 프레임 얼굴. 마스크 상자 밖의 그림은 잘라서 스크롤 영역을 늘리지 않는다 |
 
-스케줄러 · 보스 수입의 `캐릭터 선택하기` 와 `캐릭터 관리로 이동` 은 설정 페이지로 가서 캐릭터 관리 창을 연다. 캐릭터 관리가 페이지가
-아니라 설정의 창이라 주소 꼬리로 연다. today 머리의 캐릭터 관리 버튼은 웹에 없다.
+상단 바의 얼굴, 설정의 `캐릭터 관리` 행, 스케줄러 · 보스 수입의 `캐릭터 선택하기` 와 `캐릭터 관리로 이동` 은 모두 보던 페이지 위에
+캐릭터 관리 창을 연다. 설정 페이지로 옮겨 가지 않는다. 창은 셸이 세운다. today 머리의 캐릭터 관리 버튼은 웹에 없고, 상단 바의 얼굴이
+그 자리를 한다.
+
+웹의 오버 프레임 얼굴은 그림을 CSS 마스크로 자르고, 마스크 상자(원 위로 지름만큼, 양옆으로 지름만큼) 밖의 그림은 상자에서 자른다.
+마스크는 보이는 모양만 자르고 레이아웃 영역은 그대로 두어서, 자르지 않으면 원 아래로 내려간 그림이 스크롤 상자의 스크롤 높이를 늘려
+스크롤 끝에 빈 자리가 생긴다. 상자 밖은 마스크가 이미 가리던 곳이라 보이는 모양은 같다.

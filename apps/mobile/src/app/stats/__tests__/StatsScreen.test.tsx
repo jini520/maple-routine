@@ -1,6 +1,6 @@
 import { Profiler, useState } from 'react'
 import { Dimensions, Pressable } from 'react-native'
-import { act, fireEvent, within } from '@testing-library/react-native'
+import { act, fireEvent, waitFor, within } from '@testing-library/react-native'
 
 jest.mock('@maple-routine/core/features/stats/load', () => ({
   loadStatsImages: jest.fn().mockResolvedValue(new Map()),
@@ -248,6 +248,29 @@ describe('StatsScreen', () => {
 
       expect(view.getByTestId('stats-period-label').props.children).toBe('지난 주')
       expect(view.getByLabelText('이전 주').props.accessibilityState?.disabled).toBe(true)
+    })
+
+    // 먼저 바꾸면 서버가 받지 않았을 때 카드는 새 날짜부터 더하는데 다음에 열면 옛 날짜로 돌아간다.
+    it('누적 시작 날짜는 서버가 받은 뒤에 바뀌고, 받지 않으면 그대로다', async () => {
+      const { saveCumulativeStart } = jest.requireMock('@maple-routine/core/features/stats/load') as { saveCumulativeStart: jest.Mock }
+      const view = await 그리기()
+      const 고르기 = async (dateKey: string): Promise<void> => {
+        await fireEvent.press(view.getByTestId('stats-cumulative-start'))
+        const calendar = within(view.getByTestId('calendar-popover'))
+        await fireEvent.press(calendar.getByLabelText(dateKey))
+        await fireEvent.press(calendar.getByRole('button', { name: '확인' }))
+      }
+      const 처음 = view.getByTestId('stats-cumulative-start').props.children as string
+
+      saveCumulativeStart.mockRejectedValueOnce(new Error('서버가 받지 않음'))
+      await 고르기('2026-09-22')
+
+      await waitFor(() => expect(saveCumulativeStart).toHaveBeenCalledWith('2026-09-22'))
+      expect(view.getByTestId('stats-cumulative-start').props.children).toBe(처음)
+
+      await fireEvent.press(within(view.getByTestId('calendar-popover')).getByRole('button', { name: '확인' }))
+
+      await waitFor(() => expect(view.getByTestId('stats-cumulative-start')).toHaveTextContent('9월 22일 (화)'))
     })
 
     it('기억한 누적 시작 날짜가 시작 주 목요일보다 이르면 그 목요일부터 보인다', async () => {

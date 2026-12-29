@@ -12,7 +12,7 @@ import { linkedMapleIdToOpen } from '@maple-routine/core/features/character-mana
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 
 import { SETTINGS_HREF } from '../../navigation/settings-links'
-import { useCharacterManageOpenStore } from '../character-manage/open-request'
+import { useCharacterManageWindow } from '../session/character-manage-window'
 import { nexonPendingStore, type NexonPendingStore } from '../../storage/nexon-sign-in'
 
 /** 앱이 넥슨 로그인을 시작하지 못하거나 마치지 못했을 때와 같은 말 */
@@ -121,7 +121,7 @@ export async function finishNexonReturn(env: RedirectEnv = browserEnv()): Promis
   if (signedIn) {
     const mapleId = await linkedMapleIdToOpen()
     if (mapleId !== null) {
-      useCharacterManageOpenStore.getState().open(mapleId)
+      useCharacterManageWindow.getState().show(mapleId)
       return SETTINGS_HREF
     }
   }

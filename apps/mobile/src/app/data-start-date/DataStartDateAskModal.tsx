@@ -9,6 +9,7 @@ import { View } from 'react-native'
 import { useDataStartChoice } from '@maple-routine/core/features/data-start-date/choice'
 import { DATA_START_DESCRIPTION, DATA_START_TITLE } from '@maple-routine/core/features/data-start-date/copy'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { Button, CalendarIcon } from '../../components/atoms'
 import { ModalHeader } from '../../components/molecules/ModalHeader/ModalHeader'
@@ -23,8 +24,9 @@ export function DataStartDateAskModal(): React.JSX.Element {
     setBusy(true)
     try {
       await useDataStartDateStore.getState().apply(choice.selected, new Date())
-    } catch {
-      useToastStore.getState().showError('저장하지 못했습니다')
+    } catch (error) {
+      // 다른 기기 때문에 거절된 저장은 스토어가 창을 닫았고 저장이 이미 알렸다.
+      if (!isSaveRejected(error)) useToastStore.getState().showError('저장하지 못했습니다')
     } finally {
       setBusy(false)
     }

@@ -29,7 +29,7 @@ import {
   countServerSyncAttempt,
   listServerSyncQueue,
   MAX_SYNC_ATTEMPTS,
-  removeServerSync,
+  removeUntouchedServerSync,
   SERVER_SYNC_TABLES,
   type ServerSyncTable,
   type SyncQueueEntry,
@@ -93,7 +93,8 @@ export interface PushDeps {
   owners: RecordOwners
   send(headers: Record<string, string>, records: SyncPushRecord[]): Promise<SyncPushOutcome>
   sendImport(headers: Record<string, string>, table: SyncImportTable, rows: Record<string, unknown>[]): Promise<SyncImportOutcome>
-  remove(recordId: string): Promise<void>
+  /** 넣은 시각이 `createdAt` 그대로인 대기 줄만 지우는 쓰기. 목록을 읽은 뒤에 바뀐 기록의 줄은 남음 */
+  remove(recordId: string, createdAt: string): Promise<void>
   countAttempt(recordId: string, error: string): Promise<void>
   replaceId(table: ServerSyncTable, fromId: string, toId: string): Promise<void>
   deleteRecord(table: ServerSyncTable, recordId: string): Promise<void>
@@ -112,7 +113,7 @@ const DEFAULT_DEPS: PushDeps = {
   owners: { mapleIdOfOcid, mapleIdOfNexonAccount, mapleIdOfProfitEntry },
   send: pushSyncRecords,
   sendImport: importSyncRows,
-  remove: removeServerSync,
+  remove: removeUntouchedServerSync,
   countAttempt: countServerSyncAttempt,
   replaceId: replaceServerSyncRecordId,
   deleteRecord: deleteServerSyncRecord,
@@ -227,7 +228,7 @@ async function nextBatch(deps: PushDeps, options: PushOptions, done: Set<string>
     }
     if (plan.kind === 'drop') {
       done.add(entry.recordId)
-      await deps.remove(entry.recordId)
+      await deps.remove(entry.recordId, entry.createdAt)
       continue
     }
     const importing = isImport(options, entry, plan.record)
@@ -278,10 +279,15 @@ async function sendImport(
   }
 }
 
-/** 받았다는 결과. 보낸 뒤 원본이 바뀌었으면 대기 줄을 남긴다. 트리거는 대기 줄이 있으면 넣지 않아 지우면 그 사이의 수정을 잃는다. */
+/**
+ * 받았다는 결과. 보낸 뒤 원본이 바뀌었으면 대기 줄을 남긴다. 트리거는 대기 줄이 있으면 넣지 않아 지우면 그 사이의 수정을 잃는다.
+ * 원본을 다시 읽은 뒤에 바뀐 기록은 넣은 시각이 달라져 `remove` 가 남긴다.
+ */
 async function accept(deps: PushDeps, one: Batched, serverId: string | null, changed: Set<ServerSyncTable>): Promise<void> {
   const now = await pushRecordOf(one.table, one.entry.recordId, await deps.read(one.table, one.entry.recordId), deps.owners)
-  if (now.kind === 'send' && JSON.stringify(now.record) === JSON.stringify(one.record)) await deps.remove(one.entry.recordId)
+  if (now.kind === 'send' && JSON.stringify(now.record) === JSON.stringify(one.record)) {
+    await deps.remove(one.entry.recordId, one.entry.createdAt)
+  }
   // 기기에 id 가 없는 표(설정 · 목록에서 풀어 낸 줄 · 굳은 날)는 서버가 id 를 만들어 돌려준다. 기기 줄에 바꿀 id 가 없다.
   if (serverId === null || one.record.action !== 'upsert' || typeof one.record.row.id !== 'string') return
   if (serverId === one.record.row.id) return
@@ -368,7 +374,7 @@ export async function pushServerSync(options: PushOptions = {}, deps: PushDeps =
       }
       // 마지막 기회를 썼다. 안 버리면 못 보내는 건이 영원히 다시 나간다. 기기의 기록은 그대로 남는다.
       if (one.entry.attempts + 1 >= MAX_SYNC_ATTEMPTS) {
-        await deps.remove(one.entry.recordId)
+        await deps.remove(one.entry.recordId, one.entry.createdAt)
         summary.dropped += 1
         continue
       }

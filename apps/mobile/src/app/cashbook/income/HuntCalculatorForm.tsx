@@ -285,7 +285,7 @@ export function HuntCalculatorForm(
   } = form
   const { text: sojaeText, pristine: sojaePristine, set: setSojaeText } = form.sojae
   const { fee } = fragment
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
 
   /**
    * 캐릭터 메소 획득량을 카드로 받는다. 머리의 동기화가 넥슨 값을 다시 읽는다. 표식이 없다. 메소를 받는 칸이 아니라 배수라 주머니를 달면 틀린 말이 되고, 읽기(`1200만`)도 세
@@ -313,6 +313,7 @@ export function HuntCalculatorForm(
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => void submit(form.draft, form.sheet),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })

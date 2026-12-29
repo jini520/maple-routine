@@ -26,7 +26,7 @@ import type { Scene } from './layout'
 export const SCENE_NOW = Date.parse('2026-11-26T18:30:00+09:00')
 
 /** 공지 줄의 MASPI. Figma 곡선의 여덟 점을 종가 9,119.00 · 전일 대비 +36.70 에 맞춘 값이다 */
-const MASPI: MaspiResponse = {
+export const MASPI: MaspiResponse = {
   date: '2026-11-26',
   close: 9119,
   change: 36.7,
@@ -43,6 +43,9 @@ const NOTICE = pickBannerNotice(DEMO_NOTICES.app, [])
 const FACE_PX = 36
 
 export const noop = (): void => undefined
+
+/** 끝나지 않는 저장. 누른 단추가 서버 답을 기다리는 그림으로 남는다 */
+export const pending = (): Promise<void> => new Promise(() => undefined)
 
 /**
  * 장면의 시각 상자. 안의 남은 시간 · D-day 가 장면의 지금으로 선다
@@ -99,7 +102,7 @@ export function WebPage({
         </PageFrame>
       </div>
       {signedIn ? (
-        <div className={`fixed right-7 z-30 ${bagRaised ? 'bottom-[92px]' : 'bottom-7'}`}>
+        <div data-inventory-toggle className={`fixed right-7 z-30 ${bagRaised ? 'bottom-[92px]' : 'bottom-7'}`}>
           <InventoryButton open={bagOpen} onPress={noop} />
         </div>
       ) : null}
@@ -121,6 +124,34 @@ function shownIn(root: HTMLElement, buttons: readonly HTMLButtonElement[]): HTML
 /** 두 상자가 겹치는가 */
 function overlaps(inner: DOMRect, outer: DOMRect): boolean {
   return inner.bottom > outer.top && inner.top < outer.bottom && inner.right > outer.left && inner.left < outer.right
+}
+
+/**
+ * 단추의 React 누르기 처리를 부르는 함수. 캔버스 편집기가 문서에서 `click` 을 가로채 단추를 고르기만 하고 부품에 넘기지 않아서
+ * `button.click()` 으로는 창 단계가 열리지 않는다. 처리가 읽는 `currentTarget` · `stopPropagation` 을 든 사건을 넘긴다. React 처리를
+ * 찾지 못하면(테스트의 정적 HTML) `click()` 이다
+ * @example pressButton(button)
+ */
+export function pressButton(button: HTMLButtonElement): void {
+  const key = Object.keys(button).find((name) => name.startsWith('__reactProps$'))
+  const props = key === undefined ? undefined : (button as unknown as Record<string, { onClick?: (event: unknown) => void } | undefined>)[key]
+  if (props?.onClick === undefined) {
+    button.click()
+    return
+  }
+  const ignore = () => {}
+  props.onClick({
+    type: 'click',
+    currentTarget: button,
+    target: button,
+    nativeEvent: new MouseEvent('click', { bubbles: true }),
+    button: 0,
+    preventDefault: ignore,
+    stopPropagation: ignore,
+    isDefaultPrevented: () => false,
+    isPropagationStopped: () => false,
+    persist: ignore,
+  })
 }
 
 /** 다음 그림 한 장. 누른 단추가 연 창 · 팝오버가 자리를 잡은 뒤 다음 단추를 누른다 */
@@ -199,7 +230,7 @@ export function Pressed({
           setMissing(name)
           return
         }
-        button.click()
+        pressButton(button)
       }
       await nextFrame()
       if (stopped || root.current === null) return

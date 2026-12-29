@@ -34,7 +34,7 @@ export function EtcIncomeForm(props: {
   readonly onClose: () => void
 }) {
   const form = useEtcIncomeForm(props.editing, { lastPointRate: props.lastPointRate, dateKey: props.dateKey })
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
 
   return (
     <EtcFields form={form} characters={props.characters} accounts={props.accounts}>
@@ -42,6 +42,7 @@ export function EtcIncomeForm(props: {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => void submit(form.draft)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >
@@ -70,7 +71,7 @@ export function EtcSpendForm(props: {
   readonly onClose: () => void
 }) {
   const form = useEtcSpendForm(props.editing, { lastPointRate: props.lastPointRate, dateKey: props.dateKey })
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
 
   return (
     <EtcFields form={form} characters={props.characters} accounts={props.accounts}>
@@ -78,6 +79,7 @@ export function EtcSpendForm(props: {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => void submit(form.draft)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >

@@ -1,6 +1,6 @@
 // 내보낸 정적 파일(`out/`) 검사. `next build` 뒤에 `pnpm build` 가 이어서 돌리고, 어기는 것이 있으면 실패로 끝낸다.
 //
-// 넷을 본다.
+// 여섯을 본다.
 //   1. 다른 출처의 스크립트 · 스타일시트 · CSS 의 url 이 없다. 로그인 정보가 브라우저 저장소에 있어 그 페이지에서 도는 스크립트는 모두
 //      그것을 읽을 수 있고, 정적 파일만 내는 웹이 다른 서버에 기대지 않게 하려는 것이다. Google 광고 스크립트 하나만 허락하고, 광고를
 //      띄우지 않는 페이지에는 그것도 없다
@@ -8,6 +8,8 @@
 //   3. 로그인한 채로 둔 브라우저의 `/` 를 today 로 보내는 스크립트가 `<head>` 에 있다. 본문을 그리기 전에 돌아야 비로그인 홈이 보였다가
 //      넘어가지 않는다
 //   4. 앱의 개발자 키 값이 어느 파일에도 없다. 웹 번들은 누구나 열어 볼 수 있어, 웹의 넥슨 로그인 사용자는 서버가 대신 부른다
+//   5. 페이지마다 `<head>` 에 대표 주소나 `noindex` 가 있다. 대표 주소가 빠진 페이지는 여러 주소로 검색에 잡힌다
+//   6. 없는 주소(`404.html`)에 Next 기본 404 가 서지 않는다. 그 화면은 문서 바탕을 흰색으로 덮어 다크에서도 흰 바탕이 된다
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
@@ -19,7 +21,7 @@ const AD_SCRIPT = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.j
 
 /**
  * 광고를 띄우는 페이지의 HTML 파일 이름(`.html` 뺌). `src/features/ads/ad-placement.ts` 의 `AD_PATHS` 와 같아야 한다. 다른 HTML(넥슨 로그인에서
- * 돌아오는 페이지 · 설정 · 404)에 광고 스크립트가 있으면 잡는다
+ * 돌아오는 페이지 · 설정 · 보스 관리 · 404)에 광고 스크립트가 있으면 잡는다
  */
 export const AD_PAGES = [
   'index',
@@ -40,6 +42,9 @@ export const AD_PAGES = [
 
 /** 테마 스크립트임을 알아보는 글자. `src/theme/theme-boot.ts` 의 스크립트가 문서에 테마를 거는 자리다 */
 const THEME_MARK = 'root.dataset.theme'
+
+/** 폭 구간 스크립트임을 알아보는 글자. `src/frame/frame-boot.ts` 의 스크립트가 문서에 구간을 거는 자리다 */
+const FRAME_MARK = 'root.dataset.frame ='
 
 /** 로그인 표시 스크립트임을 알아보는 글자. `src/storage/signed-in-mark.ts` 의 스크립트가 today 로 보내는 자리다 */
 const SIGNED_IN_MARK = "location.replace('/today')"
@@ -63,8 +68,22 @@ export function checkHtml(html, page) {
   const head = /<head\b[^>]*>([\s\S]*?)<\/head>/i.exec(html)?.[1] ?? ''
   const inline = [...head.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((match) => match[1])
   if (!inline.some((script) => script.includes(THEME_MARK))) problems.push('head 에 테마를 거는 스크립트가 없다')
+  if (!inline.some((script) => script.includes(FRAME_MARK))) problems.push('head 에 폭 구간을 거는 스크립트가 없다')
   if (!inline.some((script) => script.includes(SIGNED_IN_MARK))) problems.push('head 에 로그인한 브라우저를 today 로 보내는 스크립트가 없다')
   return problems
+}
+
+/** HTML 한 장의 `<head>` 에 대표 주소나 `noindex` 가 있는지. 검색엔진은 본문의 대표 주소를 읽지 않는다 */
+export function checkSearch(html) {
+  const head = /<head\b[^>]*>([\s\S]*?)<\/head>/i.exec(html)?.[1] ?? ''
+  const canonical = /<link\b[^>]*\brel="canonical"[^>]*>/i.test(head)
+  const noindex = /<meta\b[^>]*\bname="robots"[^>]*\bcontent="[^"]*noindex/i.test(head)
+  return canonical || noindex ? [] : ['head 에 대표 주소(canonical)도 noindex 도 없다']
+}
+
+/** 없는 주소의 HTML 에 Next 기본 404 가 섰는지. 사이트의 `not-found.tsx` 가 빠지면 Next 가 그 화면을 낸다 */
+export function checkNotFound(html) {
+  return html.includes('next-error-h1') ? ['없는 주소에 Next 기본 404 가 선다'] : []
 }
 
 /** CSS 한 장의 어긋난 것. 글꼴 · 그림 · `@import` 가 모두 `url()` 이다 */
@@ -116,6 +135,8 @@ function main() {
     const text = /\.(html|css|js|txt|json)$/.test(file) ? readFileSync(file, 'utf8') : ''
     const found = [
       ...(file.endsWith('.html') ? checkHtml(text, file.slice(out.length + 1, -'.html'.length)) : file.endsWith('.css') ? checkCss(text) : []),
+      ...(file.endsWith('.html') ? checkSearch(text) : []),
+      ...(file === join(out, '404.html') ? checkNotFound(text) : []),
       ...checkSecrets(text, keys),
     ]
     return found.map((problem) => `${file.slice(out.length + 1)}: ${problem}`)

@@ -1,3 +1,9 @@
+// 저장 한 번이 저장소 함수에 넘기는 쓰는 곳. 넘기지 않은 저장소 함수는 저장의 트랜잭션이 끝나기를 기다리며 멈춘다.
+const mockSession = { db: null, prefs: {}, notePreferenceRecords: (): void => undefined }
+jest.mock('../../manual-save/run', () => ({
+  ...jest.requireActual('../../manual-save/run'),
+  runManualSave: jest.fn(async (_route: unknown, work: (session: unknown) => Promise<unknown>) => work(mockSession)),
+}))
 jest.mock('../../../storage/character-selection', () => ({ getTrackedCharacterOcids: jest.fn() }))
 jest.mock('../../../storage/character-accounts', () => ({ getCharacterAccountSightings: jest.fn() }))
 jest.mock('../../../storage/mvp-grades', () => ({ getMvpGradeHistories: jest.fn() }))
@@ -79,7 +85,7 @@ describe('useMvpGradeSettingsStore', () => {
   it('매주 등급 확인 스위치는 저장값의 반대다', async () => {
     await useMvpGradeSettingsStore.getState().setWeeklyCheck(false)
 
-    expect(setMvpWeeklyCheckOff).toHaveBeenCalledWith(true)
+    expect(setMvpWeeklyCheckOff).toHaveBeenCalledWith(true, mockSession)
     expect(useMvpGradeSettingsStore.getState().weeklyOff).toBe(true)
   })
 })

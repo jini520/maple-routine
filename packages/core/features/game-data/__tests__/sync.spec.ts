@@ -159,6 +159,18 @@ describe('처음 켤 때 (사본 없음)', () => {
     expect(getGameDataStatus().phase).toBe('ready')
   })
 
+  // 웹 타일 그림은 웹만 쓴다. 앱은 목록의 그림을 모두 받으므로, 웹 목록까지 받으면 쓰지 않는 그림을 받는다.
+  it('웹만 쓰는 그림 목록은 받지 않는다', async () => {
+    const response = 응답([file('bosses/a.webp', SHA_A)])
+    if (response.kind !== 'ok') throw new Error('응답이 아니다')
+    const assets = { updatedAt: 't', files: [file('bosses/a.webp', SHA_A)], webFiles: [file('cut:boss_portrait_tile:a', SHA_B)] }
+    fetchRemote.mockResolvedValue({ ...response, sections: { ...response.sections, assets }, raw: { ...response.raw, assets } })
+
+    await 확인하며(startGameData)
+
+    expect(files.downloads).toEqual([`https://test/assets/${SHA_A}.webp`])
+  })
+
   it('잠그고 받는다. 그림을 다 받은 뒤 사본을 쓰고 표를 바꾸고 풀린다', async () => {
     fetchRemote.mockResolvedValue(응답([file('bosses/a.webp', SHA_A), file('items/b.webp', SHA_B)]))
 

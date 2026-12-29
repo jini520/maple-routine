@@ -17,6 +17,7 @@ import { syncBackgroundRefreshRegistration } from '@maple-routine/core/features/
 import { dropEmptyMvpGradeRows } from '@maple-routine/core/features/mvp-grade/empty-rows'
 import { fillLegacyAccountIds } from '@maple-routine/core/features/auth/legacy-account-ids'
 import { startServerSyncAfterWrites } from '@maple-routine/core/features/server-sync/after-write'
+import { startChangedPoll } from '@maple-routine/core/features/server-sync/changed-poll'
 import { kickServerSync } from '@maple-routine/core/features/server-sync/kick'
 import {
   isFirstSyncLocked,
@@ -45,7 +46,14 @@ import {
   useServerMaintenanceStore,
   watchServerMaintenance,
 } from '@maple-routine/core/features/server-maintenance/store'
-import { returnToWaitingRoom, useWaitingRoomStore } from '@maple-routine/core/features/server-waiting-room/store'
+import {
+  endNoticeView,
+  returnToWaitingRoom,
+  useNoticeViewStore,
+  useWaitingRoomStore,
+} from '@maple-routine/core/features/server-waiting-room/store'
+import { useFillBeforeWriteStore } from '@maple-routine/core/features/server-sync/fill-before-write'
+import { useSignInPullStore } from '@maple-routine/core/features/server-sync/sign-in-pull-progress'
 import { ServerMaintenanceLock } from './server-maintenance/ServerMaintenanceLock'
 import { WaitingRoomLock } from './server-waiting-room/WaitingRoomLock'
 import { FirstSyncLock } from './server-sync/FirstSyncLock'
@@ -84,6 +92,7 @@ import { useUsageLog } from '@maple-routine/core/features/usage-log/useUsageLog'
  * 3-0'''. **서버 대기실**. 켤 때(`index.ts`)와 30분 넘게 나갔다 돌아올 때(이 파일) 서버에 차례를 묻고, 기다리게 하면 그동안
  *    우리 서버로 가는 요청을 멈춘다. 대기실(`WaitingRoomLock`)은 아무것도 내리지 않고 셸의 다른 잠금 화면 위에 덮는다. 아래 화면의
  *    요청은 멈춰 있어 덮기만 해도 된다. RN `Modal` 로 띄운 창은 따로 그린 창이라 대기실 위에 남는다. 점검 중이면 그리지 않는다.
+ *    공지 알림으로 열었으면 공지를 떠날 때 묻고, 공지가 설 수 없으면 `NoticeViewGuard` 가 바로 묻게 한다.
  * 3-0''. **처음 동기화 잠금**. 앱이 열린 뒤(`stage === 'ready'`)에도 처음 동기화를 마치기 전에는 화면과 모달 대신
  *    `FirstSyncLock` 을 세운다. 잠근 동안에는 사용자가 기록을 고치지 못해 처음 올리기가 새 입력과 섞이지 않는다. 화면을 덮기만
  *    하면 아래에서 쓰기가 나간다. `ReadyShell` 은 내리지 않는다. 동기화를 깨우는 이펙트가 그 안에 있다. 잠글지는 셸이 켜자마자
@@ -257,6 +266,12 @@ function ReadyShell(): React.JSX.Element {
     return startServerSyncAfterWrites()
   }, [isReady])
 
+  // 기록을 적는 화면이 보이는 동안 다른 기기가 적은 기록이 있는지 묻는다. 잠금 화면이 서면 이 셸이 내려가 타이머도 멈춘다.
+  useEffect(() => {
+    if (!isReady) return
+    return startChangedPoll()
+  }, [isReady])
+
   // 계정 칸이 생기기 전의 행을 메인 넥슨 계정으로 채운다. 계정이 서는 `isReady` 뒤에 돈다. 실패하면 다음 호출이 다시 돈다.
   useEffect(() => {
     if (!isReady) return
@@ -328,6 +343,26 @@ function WaitingRoomLayer(): React.JSX.Element | null {
   const room = useWaitingRoomStore()
   if (!room.waiting) return null
   return <WaitingRoomLock ahead={room.ahead} etaSeconds={room.etaSeconds} />
+}
+
+/**
+ * 공지 알림으로 열었는데 공지가 설 수 없으면 공지 보기를 끝내는 층. 공지를 보는 동안 서버 호출이 멈춰 있어, 서버의 답을 기다리는 화면이
+ * 서면 풀리지 않는다. 진입 단계와 처음 동기화의 진행을 구독해 셸과 나눴다.
+ *
+ * @param locked 셸이 `ReadyShell` 대신 잠금 화면을 세웠는가
+ */
+function NoticeViewGuard({ locked }: { locked: boolean }): null {
+  const viewing = useNoticeViewStore((state) => state.viewing)
+  const entering = useAppEntryStore((state) => state.resolved && state.stage !== 'ready')
+  const firstSyncLocked = useFirstSyncLockStore(isFirstSyncLocked)
+  const receiving = useSignInPullStore((state) => state.phase !== 'idle')
+  const filling = useFillBeforeWriteStore((state) => state.progress !== null)
+  const blocked = locked || entering || firstSyncLocked || receiving || filling
+
+  useEffect(() => {
+    if (viewing && blocked) endNoticeView()
+  }, [viewing, blocked])
+  return null
 }
 
 /** 백그라운드에서 돌아올 때 서버 값이 바뀌었는지 묻는다. 잠겨 있으면 아무것도 안 한다. */
@@ -439,6 +474,10 @@ export function AppShell(): React.JSX.Element {
       )}
       {/* 셸의 잠금 화면들 위에 덮는다. 업데이트 모달은 RN `Modal` 이라 이것보다 위에 그려진다. */}
       {!maintenanceLocked && <WaitingRoomLayer />}
+      {/* 게임 데이터 사본을 읽는 중과 기기 변환 중은 잠금이 아니다. 끝나면 공지가 선다. */}
+      <NoticeViewGuard
+        locked={maintenanceLocked || !['ready', 'checking'].includes(gameData.phase) || conversion === 'failed'}
+      />
       {/* 스플래시의 두 번째 겹. **형제 중 마지막이라 맨 위에 그려진다.** 이 층이 그려졌다는
           사실이 네이티브 스플래시를 내리는 신호라, 순서가 뒤집히면 그 사이가 빈다. */}
       <BootSplash holding={holdingSplash || convertingWithoutLock(gameData, conversion, maintenanceLocked)} />

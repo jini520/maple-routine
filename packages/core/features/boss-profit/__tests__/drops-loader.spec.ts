@@ -211,4 +211,16 @@ describe('migrateDropsToConfirmedDifficulty', () => {
     await migrateDropsToConfirmedDifficulty(confirmed, [record(), record({ difficulty: 'extreme' })], NOW)
     expect(settleMock.mock.calls).toEqual([[confirmed, 'group', NOW.toISOString()]])
   })
+
+  // 삼키면 옮기다 만 드롭이 그 저장의 다른 쓰기와 함께 서버로 가고 기기에 남는다.
+  it('손으로 적는 저장 안에서 옮기다 실패하면 삼키지 않고 던져 그 저장을 되돌리게 한다', async () => {
+    const confirmed = { ocid: 'ocid-1', bossKey: 'lotus', difficulty: 'hard' as const, periodKey: PERIOD }
+    const drops = [record(), record({ difficulty: 'extreme' })]
+    const session = { db: null, prefs: {}, notePreferenceRecords: (): void => undefined } as never
+    settleMock.mockRejectedValue(new Error('실패'))
+
+    await expect(migrateDropsToConfirmedDifficulty(confirmed, drops, NOW, session)).rejects.toThrow('실패')
+    // 저장 밖의 옮기기는 기간을 다시 읽을 때 다시 한다.
+    await expect(migrateDropsToConfirmedDifficulty(confirmed, drops, NOW)).resolves.toBeUndefined()
+  })
 })

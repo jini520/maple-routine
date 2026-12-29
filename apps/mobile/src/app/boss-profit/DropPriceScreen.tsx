@@ -26,7 +26,7 @@ import {
   type DropPriceEntry,
   type DropPriceGroup,
 } from '@maple-routine/core/features/boss-profit/drop-price-store'
-import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { failWithToast } from '@maple-routine/core/features/manual-save/use-save-wait'
 import { formatMesoShort } from '@maple-routine/core/lib/boss/boss-profit-delta'
 import {
   formatBossProfitPeriodLabel,
@@ -65,7 +65,7 @@ import { SUMMARY_CLASS, SUMMARY_COUNTS_STYLE } from './drop-price-summary'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
-import { PORTRAIT_COMPACT } from '../../components/organisms/CharacterPortrait/portrait-metrics'
+import { PORTRAIT_COMPACT } from '@maple-routine/tokens/portrait-metrics'
 import { closeInputCard, openInputCard } from '@maple-routine/core/features/input-card/store'
 import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { chainConfirmLabels, dropPriceCardRequest, type PriceEdit } from '@maple-routine/core/features/boss-profit/drop-price-card'
@@ -251,8 +251,11 @@ export function DropPriceScreen(): React.JSX.Element {
     const characterName = groups.find((group) => group.ocid === target.ocid)?.characterName ?? ''
     const edit = edits.get(index)
 
-    /** 값을 쓰고 자리를 옮긴다. 빈 칸이나 0 이면 쓰지 않고 옮기기만 한다. 0메소는 매긴 것이 아니다. */
-    function move(to: number, next: string, share?: ShareValue, fees?: FeesValue): void {
+    /**
+     * 값을 쓰고 자리를 옮긴다. 빈 칸이나 0 이면 쓰지 않고 옮기기만 한다. 0메소는 매긴 것이 아니다. 쓸 때는 약속을 돌려줘서, 서버가
+     * 받을 때까지 카드가 그 건을 든 채 열려 있다.
+     */
+    function move(to: number, next: string, share?: ShareValue, fees?: FeesValue): void | Promise<void> {
       if (next === '' || mesoValueOf(next) === 0) {
         openPriceCard(items, to, edits)
         return
@@ -260,7 +263,7 @@ export function DropPriceScreen(): React.JSX.Element {
       const meso = mesoValueOf(next)
       const 몫 = share ?? target.defaultShare
       const 다음편집 = new Map(edits).set(index, { meso, share: 몫, fees })
-      void runWrite(() => savePrice(target, meso, 몫, fees), items, to, 다음편집)
+      return runWrite(() => savePrice(target, meso, 몫, fees), items, to, 다음편집)
     }
 
     openInputCard(
@@ -273,7 +276,7 @@ export function DropPriceScreen(): React.JSX.Element {
         onExclude: () => {
           const 다음편집 = new Map(edits)
           다음편집.delete(index)
-          void runWrite(() => excludePrice(target), items, index + 1, 다음편집)
+          return runWrite(() => excludePrice(target), items, index + 1, 다음편집)
         },
         prev:
           index > 0
@@ -284,20 +287,18 @@ export function DropPriceScreen(): React.JSX.Element {
     )
   }
 
-  /** 쓰고 나서 그 자리로. 실패하면 **안 넘어간다**. 넘어가면 못 쓴 건을 지나친다. */
+  /**
+   * 쓰고 나서 그 자리로. 서버가 받지 않으면 알리고 던져서 **안 넘어간다**. 넘어가면 못 쓴 건을 지나친다. 카드는 던진 것을 받아 그 건을
+   * 든 채 남는다.
+   */
   async function runWrite(
     write: () => Promise<void>,
     items: DropPriceEntry[],
     to: number,
     edits: Map<number, PriceEdit>,
   ): Promise<void> {
-    try {
-      await write()
-      openPriceCard(items, to, edits)
-    } catch {
-      // 조용히 삼키면 저장된 줄 알고 화면을 떠난다(예외 원문 대신 토스트).
-      useToastStore.getState().showError('가격을 저장하지 못했습니다')
-    }
+    await failWithToast(write, '가격을 저장하지 못했습니다')
+    openPriceCard(items, to, edits)
   }
 
   return (

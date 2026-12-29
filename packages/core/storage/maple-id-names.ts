@@ -4,11 +4,15 @@
  * 바꾼 이름만 든다. 기본 이름은 그릴 때 짓는다. 깨진 값은 빈 값으로 읽는다.
  */
 import { STORAGE_KEYS } from './keys'
-import { preferences } from './ports'
+import { preferences, type PreferencesPort } from './ports'
+import { prefsOf, type SaveSession } from './save-session'
 import { enqueueChangedPreferenceRecords, preferenceRecordIdOf } from './server-sync-queue'
 
-export async function getMapleIdNames(): Promise<Record<string, string>> {
-  const raw = await preferences.get(STORAGE_KEYS.mapleIdNames)
+/**
+ * @param prefs 읽을 Preferences. 손으로 적는 저장은 모아 둔 값을 읽게 자기 것을 줌
+ */
+export async function getMapleIdNames(prefs: PreferencesPort = preferences): Promise<Record<string, string>> {
+  const raw = await prefs.get(STORAGE_KEYS.mapleIdNames)
   if (raw === null) return {}
   try {
     const parsed = JSON.parse(raw) as unknown
@@ -32,8 +36,9 @@ export async function mapleIdNameSyncRecordIds(): Promise<string[]> {
 }
 
 /** 바꾸거나 지운 메이플 ID 의 이름을 대기 표에 넣는다. */
-export async function setMapleIdNames(names: Readonly<Record<string, string>>): Promise<void> {
-  const before = await getMapleIdNames()
-  await preferences.set(STORAGE_KEYS.mapleIdNames, JSON.stringify(names))
-  await enqueueChangedPreferenceRecords('mapleIdNames', recordsOf(before), recordsOf(names))
+export async function setMapleIdNames(names: Readonly<Record<string, string>>, session?: SaveSession): Promise<void> {
+  const prefs = prefsOf(session)
+  const before = await getMapleIdNames(prefs)
+  await prefs.set(STORAGE_KEYS.mapleIdNames, JSON.stringify(names))
+  await enqueueChangedPreferenceRecords('mapleIdNames', recordsOf(before), recordsOf(names), session)
 }

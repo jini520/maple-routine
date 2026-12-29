@@ -2,29 +2,30 @@
 import { adConfigFrom, adsTxt } from '../ad-config'
 
 const CLIENT = 'ca-pub-1234567890123456'
-const FILLED = { client: CLIENT, top: '1111111111', left: '2222222222', right: '3333333333' }
+const FILLED = { client: CLIENT, top: '1111111111', left: '2222222222', right: '3333333333', end: '4444444444' }
 
 describe('AdSense 값', () => {
   it('게시자 ID 와 자리마다의 광고 단위 ID 를 읽는다. 앞뒤 공백은 지운다', () => {
     expect(adConfigFrom({ ...FILLED, top: ' 1111111111 ' }, 'production')).toEqual({
       client: CLIENT,
-      slots: { top: '1111111111', left: '2222222222', right: '3333333333' },
+      slots: { top: '1111111111', left: '2222222222', right: '3333333333', end: '4444444444' },
       test: false,
     })
   })
 
   it('비었거나 넣지 않은 광고 단위 ID 의 자리는 광고가 없다', () => {
-    expect(adConfigFrom({ client: CLIENT, top: '', left: undefined, right: '  ' }, 'production').slots).toEqual({
+    expect(adConfigFrom({ client: CLIENT, top: '', left: undefined, right: '  ', end: undefined }, 'production').slots).toEqual({
       top: null,
       left: null,
       right: null,
+      end: null,
     })
   })
 
   it('게시자 ID 가 비면 광고 단위 ID 가 있어도 어느 자리에도 광고가 없다', () => {
     expect(adConfigFrom({ ...FILLED, client: '' }, 'production')).toEqual({
       client: null,
-      slots: { top: null, left: null, right: null },
+      slots: { top: null, left: null, right: null, end: null },
       test: false,
     })
   })
@@ -37,6 +38,7 @@ describe('AdSense 값', () => {
   it('틀린 꼴의 ID 는 어느 환경 변수인지 적고 빌드를 멈춘다', () => {
     expect(() => adConfigFrom({ ...FILLED, client: 'pub-1234567890123456' }, 'production')).toThrow('NEXT_PUBLIC_ADSENSE_CLIENT')
     expect(() => adConfigFrom({ ...FILLED, left: 'ca-pub-1/2' }, 'production')).toThrow('NEXT_PUBLIC_ADSENSE_SLOT_LEFT')
+    expect(() => adConfigFrom({ ...FILLED, end: 'end' }, 'production')).toThrow('NEXT_PUBLIC_ADSENSE_SLOT_END')
   })
 })
 

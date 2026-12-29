@@ -4,12 +4,15 @@
 // 한도는 2 로 줄여 둔다. 90 건을 쌓지 않아도 같은 규칙이 돈다.
 
 import {
+  deleteBossProfitRecord,
   getBossProfitRecords,
   upsertBossProfitRecord,
   type BossProfitRecord,
 } from '../../../storage/boss-profit'
 import { __resetStoragePortsForTest, setSqlitePort } from '../../../storage/ports'
-import { closeBossProfitDb } from '../../../storage/sqlite/db'
+import type { SaveSession } from '../../../storage/save-session'
+import { closeBossProfitDb, getBossProfitDb } from '../../../storage/sqlite/db'
+import { inTransaction } from '../../../storage/sqlite/transaction'
 import { createRealSqlite, type RealSqlite } from '../../../storage/sqlite/__tests__/node-sqlite-port'
 
 jest.mock('../../../lib/boss/bosses', () => ({
@@ -119,5 +122,26 @@ describe('judgeCrystalLimit', () => {
     await expect(judgeCrystalLimit([WEEK_A])).resolves.toBeUndefined()
 
     expect(await payouts(WEEK_A)).toEqual({ lucid: 0, will: 200, verus_hilla: 300, darknell: 400 })
+  })
+
+  // 손으로 적는 저장은 트랜잭션을 열어 둔 채로 판정한다. 그때 줄 선 판정은 그 트랜잭션이 끝나야 쓸 수 있다.
+  it('저장 안의 판정은 줄 선 앞 판정을 기다리지 않고, 기다린 앞 판정은 저장이 끝난 뒤의 처치로 판정한다', async () => {
+    await clear('lucid', WEEK_A, 100)
+    await clear('will', WEEK_A, 200)
+    await clear('verus_hilla', WEEK_A, 300)
+    const db = await getBossProfitDb()
+    const session: SaveSession = { db, prefs: {} as SaveSession['prefs'], notePreferenceRecords: () => undefined }
+    let waiting: Promise<void> = Promise.resolve()
+
+    await inTransaction(db, async () => {
+      // 처치 셋을 읽고 `lucid` 를 넘긴 것으로 적으려 한다.
+      waiting = judgeCrystalLimit([WEEK_A])
+      for (let turn = 0; turn < 8; turn += 1) await new Promise((resolve) => setImmediate(resolve))
+      await deleteBossProfitRecord({ ocid: 'ocid-1', bossKey: 'verus_hilla', difficulty: 'hard', periodKey: WEEK_A }, session)
+      await judgeCrystalLimit([WEEK_A], session)
+    })
+    await waiting
+
+    expect(await payouts(WEEK_A)).toEqual({ lucid: 100, will: 200 })
   })
 })

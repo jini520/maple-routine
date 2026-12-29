@@ -4,6 +4,7 @@
 import { STORAGE_KEYS } from './keys'
 import { preferences } from './ports'
 import { whenRecordsReleased } from './record-hold'
+import { prefsOf, type SaveSession } from './save-session'
 import { enqueueChangedSetting } from './server-sync-queue'
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/
@@ -14,9 +15,13 @@ export async function getStatsCumulativeStart(): Promise<string | null> {
   return value !== null && DATE_KEY.test(value) ? value : null
 }
 
-export async function setStatsCumulativeStart(dateKey: string): Promise<void> {
+/**
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 서버가 받은 뒤에 Preferences 에 적힘
+ */
+export async function setStatsCumulativeStart(dateKey: string, session?: SaveSession): Promise<void> {
   await whenRecordsReleased()
-  const before = await preferences.get(STORAGE_KEYS.statsCumulativeStartDate)
-  await preferences.set(STORAGE_KEYS.statsCumulativeStartDate, dateKey)
-  await enqueueChangedSetting('statsCumulativeStartDate', before, dateKey)
+  const prefs = prefsOf(session)
+  const before = await prefs.get(STORAGE_KEYS.statsCumulativeStartDate)
+  await prefs.set(STORAGE_KEYS.statsCumulativeStartDate, dateKey)
+  await enqueueChangedSetting('statsCumulativeStartDate', before, dateKey, session)
 }

@@ -43,15 +43,20 @@ interface PartyAppointmentOpenState {
   request: PartyAppointmentOpenRequest | null
   /** 열 새 스케줄 시트의 종류. today 위젯이 회차가 없을 때 남긴다 */
   create: PartyAppointmentCreateKind | null
+  /** 이번 주 시간 정하기를 열 파티의 id. 웹 today 위젯의 시간 미정인 파티 줄이 남긴다 */
+  partyTime: string | null
   open: (request: PartyAppointmentOpenRequest) => void
   openCreate: (kind: PartyAppointmentCreateKind) => void
+  openPartyTime: (partyId: string) => void
   clear: () => void
 }
 
 export const usePartyAppointmentOpenStore = create<PartyAppointmentOpenState>((set) => ({
   request: null,
   create: null,
+  partyTime: null,
   open: (request) => set({ request }),
   openCreate: (kind) => set({ create: kind }),
-  clear: () => set({ request: null, create: null }),
+  openPartyTime: (partyId) => set({ partyTime: partyId }),
+  clear: () => set({ request: null, create: null, partyTime: null }),
 }))

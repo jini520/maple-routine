@@ -5,7 +5,9 @@ import type { ImageAssetRef } from '../../types/image-asset'
 import {
   bossPortraitArt,
   bossPortraitIconArt,
+  bossPortraitTileArt,
   dailyQuestRegionArt,
+  dailyQuestRegionTileArt,
   getDailyQuestRegionIconUrl,
 } from '../../lib/assets/asset-lookup'
 import { COVER_CROP, type CroppedArt, type ImageCrop } from '../../lib/image-crop'
@@ -28,6 +30,19 @@ export function contentArtOf(contentKey: string | null): ContentArt {
   const background = findContent(contentKey)?.background
   const iconUrl = getDailyQuestRegionIconUrl(background?.regionIcon ?? null)
   const art = background?.portrait !== undefined ? bossPortraitArt(background.portrait) : dailyQuestRegionArt(background?.map)
+  return { source: art.image, crop: art.crop, iconUrl }
+}
+
+/**
+ * 웹 스케줄러 컨텐츠 타일의 그림. 카드 줄과 모양이 달라 서버가 타일 모양으로 자른 그림을 쓰고, 없으면 카드 그림이다. 이름 앞 지역 아이콘은
+ * 카드와 같다.
+ *
+ * @param contentKey 컨텐츠 key. 표에 없는 컨텐츠는 `null` 이다
+ */
+export function contentTileArtOf(contentKey: string | null): ContentArt {
+  const background = findContent(contentKey)?.background
+  const iconUrl = getDailyQuestRegionIconUrl(background?.regionIcon ?? null)
+  const art = background?.portrait !== undefined ? bossPortraitTileArt(background.portrait) : dailyQuestRegionTileArt(background?.map)
   return { source: art.image, crop: art.crop, iconUrl }
 }
 

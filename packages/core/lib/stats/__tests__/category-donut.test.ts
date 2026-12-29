@@ -25,7 +25,7 @@ describe('categoryDonutLayout', () => {
 })
 
 describe('categoryDonutScaleForHeight', () => {
-  // 웹 카드는 줄 높이를 지키려고 그림 높이를 정해 둔다. 그 높이에서 낸 배율의 그림이 정한 높이를 넘으면 카드가 늘어난다.
+  // 웹 카드는 줄 높이를 지키려고 그림의 가장 큰 높이를 정해 둔다. 그 높이에서 낸 배율의 그림이 정한 높이를 넘으면 카드가 늘어난다.
   it('정한 높이에서 낸 배율의 그림은 그 높이다', () => {
     expect(categoryDonutBox(categoryDonutScaleForHeight(143)).height).toBeCloseTo(143)
   })

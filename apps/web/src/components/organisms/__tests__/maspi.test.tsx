@@ -1,6 +1,6 @@
 // 웹 MASPI 페이지. 목록의 상태(장비 · 소비 · 줄 차례)는 앱과 같은 core `useMarketBoard` 가 내고(그쪽 시험은 core
 // `features/market`), 여기서는 웹이 정한 것을 본다. 오른쪽 상세가 어느 줄의 것인지, 고른 줄의 판, 받는 동안과
-// 빈 목록에서 두 열이 무엇을 그리는지다.
+// 빈 목록에서 두 열이 무엇을 그리는지다. 좁은 폭의 상세 페이지는 `maspi-narrow.test.tsx` 가 본다.
 import type { MarketBoard } from '@maple-routine/core/features/market/use-market-board'
 import type { MarketEntry, MarketItemResponse } from '@maple-routine/core/server/market'
 import type { ReactElement } from 'react'

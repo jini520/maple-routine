@@ -14,8 +14,8 @@ import {
   toBosses,
   type StoredPartyAppointmentBoss,
 } from './party-appointments'
-import { preferences } from './ports'
 import { whenRecordsReleased } from './record-hold'
+import { prefsOf, type SaveSession } from './save-session'
 import { enqueueChangedPreferenceRecords } from './server-sync-queue'
 
 /** 저장된 파티 하나. */
@@ -57,8 +57,8 @@ function storedPartyOf(party: Party): StoredParty {
 }
 
 /** 저장된 그대로의 목록. 없거나 깨졌으면 빈 목록이다. */
-async function readStored(): Promise<unknown[]> {
-  const raw = await preferences.get(STORAGE_KEYS.parties)
+async function readStored(session?: SaveSession): Promise<unknown[]> {
+  const raw = await prefsOf(session).get(STORAGE_KEYS.parties)
   if (raw === null) return []
   try {
     const parsed: unknown = JSON.parse(raw)
@@ -68,18 +68,25 @@ async function readStored(): Promise<unknown[]> {
   }
 }
 
-export async function getParties(): Promise<Party[]> {
+/**
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장이 모아 둔 값을 먼저 읽음
+ */
+export async function getParties(session?: SaveSession): Promise<Party[]> {
   await whenRecordsReleased()
-  return (await readStored()).flatMap((stored) => (isStoredParty(stored) ? (toParty(stored) ?? []) : []))
+  return (await readStored(session)).flatMap((stored) => (isStoredParty(stored) ? (toParty(stored) ?? []) : []))
 }
 
-/** 더하거나 고치거나 지운 파티를 대기 표에 넣는다. */
-export async function setParties(parties: readonly Party[]): Promise<void> {
+/**
+ * 더하거나 고치거나 지운 파티를 대기 표에 넣는다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 서버가 받은 뒤에 Preferences 에 적힘
+ */
+export async function setParties(parties: readonly Party[], session?: SaveSession): Promise<void> {
   await whenRecordsReleased()
-  const before = await readStored()
+  const before = await readStored(session)
   const stored = parties.map(storedPartyOf)
-  await preferences.set(STORAGE_KEYS.parties, JSON.stringify(stored))
-  await enqueueChangedPreferenceRecords('parties', recordsById(before), recordsById(stored))
+  await prefsOf(session).set(STORAGE_KEYS.parties, JSON.stringify(stored))
+  await enqueueChangedPreferenceRecords('parties', recordsById(before), recordsById(stored), session)
 }
 
 /** 처음 동기화가 넣는 대기 줄 id. 저장 함수가 넣는 것과 같다. */

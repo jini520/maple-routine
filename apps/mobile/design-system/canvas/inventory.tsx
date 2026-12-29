@@ -6,10 +6,12 @@ import type { ReactNode } from 'react'
 
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { INVENTORY_TABS, buildInventoryCells, inventoryTabLabelOf, type InventoryCell } from '@maple-routine/core/features/inventory/cells'
+import { INVENTORY_FAILURES } from '@maple-routine/core/features/inventory/copy'
 import { huntHoldingsByOwner } from '@maple-routine/core/features/inventory/hunt-owners'
 import type { InventoryOwner, InventoryView } from '@maple-routine/core/features/inventory/load'
 import { ownerFaceOcid, type OwnerCharacter } from '@maple-routine/core/features/inventory/owner-face'
 import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
+import type { ToastItem } from '@maple-routine/core/features/toast/store'
 import { availableFragmentsOn } from '@maple-routine/core/lib/cashbook/fragment-ledger'
 import { mapleIdNameOf } from '@maple-routine/core/lib/maple-id-name'
 import { WINDOW_EDGE_GAP_PX } from '@maple-routine/core/lib/place-dropdown'
@@ -17,7 +19,6 @@ import { CARET_HEIGHT, CARET_OVERLAP } from '@maple-routine/core/lib/popover-anc
 import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
 import { SOL_ERDA_FRAGMENT_ITEM_KEY, type InventoryItem } from '@maple-routine/core/storage/inventory'
 
-import { POPOVER_GAP } from '../../src/components/molecules/Popover/popover-shape'
 import { TABULAR_NUMS } from '../../src/constants/style/text-styles'
 import type { ThemeName } from '../../src/types/theme'
 import { SceneClockContext } from '../clock'
@@ -25,6 +26,7 @@ import { ADELE, DEMO_CHARACTERS, DEMO_MAPLE_ID, DEMO_MAPLE_ID_NAMES, DEMO_MVP_GR
 import { View } from '../native'
 import { Text } from '../parts/atoms/Text'
 import { FaqSheet } from '../parts/organisms/FaqSheet'
+import { ToastStack } from '../parts/organisms/Toast'
 import { InventoryAddSheet } from '../screens/inventory/InventoryAddSheet'
 import { InventoryEditSheet } from '../screens/inventory/InventoryEditSheet'
 import { CellView, DEVICE_CELL_SIZE, EmptyCell } from '../screens/inventory/InventoryGrid'
@@ -33,7 +35,7 @@ import { CellMenu, InventoryDeleteModal, InventoryScreen, type InventoryScene } 
 import { InventoryTabs } from '../screens/inventory/InventoryTabs'
 import { TabScreen } from './frame'
 import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
-import { FRAGMENT_MOVES, LEDGER_NOW, TODAY } from './ledger'
+import { FAITH_SOLD, FRAGMENT_MOVES, LEDGER_NOW, TODAY } from './ledger'
 
 function noop(): void {}
 
@@ -182,7 +184,7 @@ const PARTS_ITEMS: readonly PartItem[] = [
   // 메뉴는 칸을 가리키는 팝오버라 위에 꼬리가 달린다. 칸 위 끝에서 꼬리를 내리고, 팝오버가 화면 아래 끝에 두는 여백을 아래에 더한다
   part('CellMenu', 120, CARET_SHOWN + MENU_HEIGHT + WINDOW_EDGE_GAP_PX, () => (
     <View className="flex-1">
-      <CellMenu cell={LIFE} anchor={{ left: 0, top: CARET_SHOWN - POPOVER_GAP, width: 120, height: 0 }} edgeGap={0} />
+      <CellMenu cell={LIFE} anchor={{ left: 0, top: 0, width: 120, height: 0 }} edgeGap={0} />
     </View>
   )),
 ]
@@ -205,6 +207,36 @@ function saleSheet(cell: InventoryItemCell): ReactNode {
 const EDIT_SHEET = <InventoryEditSheet cell={LIFE} owner={DATA.owners[LIFE.item.id] ?? ''} onClose={noop} />
 const ADD_SHEET = <InventoryAddSheet owners={OWNERS} onClose={noop} />
 const DELETE_MODAL = <InventoryDeleteModal cell={LIFE} owner={DATA.owners[LIFE.item.id] ?? ''} />
+/** `삭제` 가 서버 답을 기다리는 확인 창. 창은 서버가 받은 뒤에 닫힌다 */
+const DELETE_WAITING = <InventoryDeleteModal cell={LIFE} owner={DATA.owners[LIFE.item.id] ?? ''} removing />
+/** 서버가 삭제를 받지 않았을 때의 토스트. 닫을 때까지 남는다 */
+const DELETE_FAILED: ToastItem = { id: 'inventory-delete-failed', variant: 'error', message: INVENTORY_FAILURES.remove, duration: null }
+
+/** 가격을 아직 넣지 않은 드롭 하나를 맨 앞에 둔 칸. 데모 장부의 신념의 연마석 드롭에서 가격만 비운 것이다 */
+const PENDING_CELLS = buildInventoryCells({
+  pendingDrops: [{ ...FAITH_SOLD.drop, priceState: null, priceMeso: null, pricedAt: null, priceSplitMode: null, pricePartySize: null }],
+  hunts: HUNTS,
+  items: ITEMS,
+  faceOf: (accountId, worldKey) => ownerFaceOcid({ accountId, worldKey }, OWNER_CHARACTERS, REPRESENTATIVE_OCID),
+  dropFaceOf: (ocid) => ocid,
+})
+
+/** 드롭 칸의 메뉴에서 `기록 안함` 이 서버 답을 기다리는 장면. 메뉴는 서버가 받은 뒤에 닫힌다 */
+const DROP_MENU_WAITING: InventoryScene = {
+  data: {
+    ...DATA,
+    cells: PENDING_CELLS,
+    faces: Object.fromEntries(
+      DEMO_CHARACTERS.filter((character) => PENDING_CELLS.some((cell) => cell.faceOcid === character.ocid)).map((character) => [
+        character.ocid,
+        { name: character.name, imageUrl: character.imageUrl, unavailable: false },
+      ]),
+    ),
+  },
+  tab: 'all',
+  menuIndex: PENDING_CELLS.findIndex((cell) => cell.kind === 'drop'),
+  menuWaiting: true,
+}
 
 /** 시트 칸의 높이는 브라우저에 그린 시트 높이에 아래 여백 10 을 더한 값이다 */
 const LAYER_ITEMS: readonly PartItem[] = [
@@ -258,6 +290,10 @@ export const page: CanvasPage = {
           inventoryScene('아이템 수정', ALL, EDIT_SHEET),
           inventoryScene('아이템 넣기', ALL, ADD_SHEET),
           inventoryScene('아이템 삭제 확인', ALL, DELETE_MODAL),
+          inventoryScene('아이템 삭제 · 서버 답을 기다림', ALL, DELETE_WAITING),
+          // 가운데 창이 열려 있는 동안의 토스트는 화면 위쪽에 선다. 하단 바 위의 자리는 창의 스크림에 가려진다
+          inventoryScene('아이템 삭제 · 서버가 받지 않음', ALL, <>{DELETE_MODAL}<ToastStack place="top" toasts={[DELETE_FAILED]} /></>),
+          inventoryScene('드롭 칸 메뉴 · 기록 안함이 서버 답을 기다림', DROP_MENU_WAITING),
           inventoryScene('아이템 없음', { ...ALL, data: { cells: [], faces: {}, owners: {} } }),
         ],
       },

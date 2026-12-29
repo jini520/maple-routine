@@ -3,7 +3,7 @@
  */
 import type { RepresentativeView } from '@maple-routine/core/features/today/view-model'
 
-import { PORTRAIT_HEADER } from '../../../src/components/organisms/CharacterPortrait/portrait-metrics'
+import { PORTRAIT_HEADER } from '@maple-routine/tokens/portrait-metrics'
 import { Pressable, View } from '../../native'
 import { CircleUserRoundIcon } from '../../parts/atoms/Icon'
 import { CharacterAvatar } from '../../parts/molecules/CharacterAvatar'

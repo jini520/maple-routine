@@ -105,6 +105,12 @@ describe('금액 팝오버', () => {
     expect(count).toContain('+10')
     expect(count).not.toContain('금액 단위')
   })
+
+  // 아이폰의 숫자 키보드에는 Enter 도 Esc 도 없다
+  it('키 안내는 손가락으로 누르는 기기에서 숨긴다', () => {
+    const markup = html(<AmountPopover reading={null} chips={[]} onChip={noop} />)
+    expect(markup).toMatch(/<p class="[^"]*pointer-coarse:hidden[^"]*">Enter 로 넣기 · Esc 로 되돌리기<\/p>/)
+  })
 })
 
 describe('아이템 이름 목록', () => {
@@ -114,7 +120,8 @@ describe('아이템 이름 목록', () => {
     const markup = html(<ItemSuggest typed="익셉셔널" rows={rows} more={2} active={0} onPick={noop} onTypeOwn={noop} />)
     expect(markup.match(/aria-selected="true"/g)).toHaveLength(1)
     expect(markup.indexOf('aria-selected="true"')).toBeLessThan(markup.indexOf('익셉셔널 해머(귀고리)'))
-    expect(markup).toContain('2개 더 있어요 · 위아래 키로 고르고 Enter')
+    // 키 안내만 손가락으로 누르는 기기에서 숨기고, 더 있는 수는 남긴다.
+    expect(markup).toMatch(/2개 더 있어요<span class="pointer-coarse:hidden"> · 위아래 키로 고르고 Enter<\/span>/)
   })
 
   it('맞는 아이템이 없으면 친 이름을 그대로 쓰는 줄 하나다', () => {

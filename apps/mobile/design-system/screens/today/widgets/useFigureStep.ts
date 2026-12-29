@@ -4,7 +4,7 @@
  */
 import type { LookFrame } from '@maple-routine/core/types/figure-motion'
 
-import type { FigureStep } from '../../../../src/app/today/widgets/figure-motion'
+import type { FigureStep } from '@maple-routine/core/features/figure-motion/steps'
 import type * as App from '../../../../src/app/today/widgets/useFigureStep'
 
 /** 앱 판과 같은 이름의 그림 캐시 정책. 브라우저는 그림을 받지 않아 읽는 곳이 없다 */

@@ -83,7 +83,7 @@ export function HexaMatrixForm(props: {
     loadRememberedLevels: props.loadRememberedLevels,
     loadHexaStorages: props.loadHexaStorages,
   })
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
   const { core, activationFragments, allocation, useStorage, priceNeeded, left, fragments } = form
   const fragmentIcon = solErdaFragmentIcon()
   const priceRow = useRef<HTMLDivElement>(null)
@@ -237,6 +237,7 @@ export function HexaMatrixForm(props: {
         editing={editing}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => {
           if (form.draft !== null) void submit(form.draft)
         }}

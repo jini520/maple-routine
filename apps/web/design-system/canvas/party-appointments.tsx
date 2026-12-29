@@ -1,8 +1,8 @@
 /**
- * Figma `Web/파티 스케줄` 페이지의 캔버스 화면과 그 화면이 쓰는 데모 값. 섹션마다 캔버스 화면 하나다. 페이지 섹션은 목록 · 보드 · 끝까지
- * 넘긴 보드이고, 나머지 섹션은 화면 한 장(1440×1006)으로 자른 목록 위에 파티 스케줄 창이나 팝오버를 띄운다. 창의 단계와 팝오버는 장면을 그린
- * 뒤 단추를 눌러 연다(`Pressed`). `파티 스케줄 · 부품` 섹션은 옮기지 않는다. 창 · 팝오버와 본문은 페이지 섹션에, 작은 부품은 웹 디자인
- * 시스템에 있다. 값은 Figma 화면에 그려 둔 그대로다
+ * Figma `Web/파티 스케줄` 페이지의 캔버스 화면과 그 화면이 쓰는 데모 값. 페이지 섹션은 목록 · 보드 · 끝까지 넘긴 보드이고, 나머지 섹션은
+ * 화면 한 장(1440×1006)으로 자른 목록 위에 파티 스케줄 창이나 팝오버를 띄운다. 창 섹션은 캔버스 파일 수를 줄이려고 몇 개씩 캔버스 화면
+ * 하나에 묶는다. 좁음 · 중간 폭의 페이지는 끝에 둔다. 창의 단계와 팝오버는 장면을 그린 뒤 단추를 눌러 연다(`Pressed`). `파티 스케줄 · 부품`
+ * 섹션은 옮기지 않는다. 창 · 팝오버와 본문은 페이지 섹션에, 작은 부품은 웹 디자인 시스템에 있다. 값은 Figma 화면에 그려 둔 그대로다
  */
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { agendaDays, thisWeekJumpOf } from '@maple-routine/core/features/party-appointments/agenda'
@@ -27,7 +27,7 @@ import { PartyScheduleBody, type PartyWeekStepper } from '../../src/components/t
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { ADELE, CHEONGMYO, DEMO_CHARACTERS, JINGYEOK_CANNON, KANG_EUNHO, SENA, TAYO, type DemoCharacter } from '../demo'
 import { noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
-import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
 /** 보는 리셋 주의 목요일. 장면의 지금(`SCENE_NOW`, 목요일 18:30)이 든 주다 */
 const THIS_WEEK = '2026-11-26'
@@ -191,35 +191,42 @@ const PICKER: BossPickerSource = {
   sectionsOf,
 }
 
-/** 파티 스케줄 페이지 한 장. `children` 은 배선처럼 본문 뒤에 띄우는 창이다 */
+/**
+ * 파티 스케줄 페이지 한 장. `children` 은 배선처럼 본문 뒤에 띄우는 창이다. 좁은 폭의 스케줄 · 파티 시간 정하기는 본문 자리에 서는 페이지라,
+ * 배선처럼 `covered` 로 본문을 숨긴다
+ */
 function PartyPage({
   theme,
   view,
   partyTime,
+  covered = false,
   children,
 }: {
   readonly theme: WebTheme
   readonly view: PartyScheduleView
+  readonly covered?: boolean
   readonly partyTime?: ReactNode
   readonly children?: ReactNode
 }): React.JSX.Element {
   const faq = useFaqSheet('appointments')
   return (
     <WebPage pathname="/appointments" theme={theme}>
-      <PartyScheduleBody
-        faq={faq}
-        view={view}
-        onSelectView={noop}
-        stepper={STEPPER}
-        timeline={TIMELINE}
-        agenda={AGENDA}
-        todayKey={TODAY}
-        nowMs={SCENE_NOW}
-        characters={CHARACTERS}
-        onPressOccurrence={noop}
-        onCreate={noop}
-        partyTime={partyTime}
-      />
+      {covered ? null : (
+        <PartyScheduleBody
+          faq={faq}
+          view={view}
+          onSelectView={noop}
+          stepper={STEPPER}
+          timeline={TIMELINE}
+          agenda={AGENDA}
+          todayKey={TODAY}
+          nowMs={SCENE_NOW}
+          characters={CHARACTERS}
+          onPressOccurrence={noop}
+          onCreate={noop}
+          partyTime={partyTime}
+        />
+      )}
       {children}
     </WebPage>
   )
@@ -263,6 +270,25 @@ function overList(name: string, layer: ReactNode, names?: readonly string[], par
       </Pressed>
     ),
   }
+}
+
+/**
+ * 좁은 폭에서 창 대신 여는 ‹ 페이지
+ * @param names 그린 뒤 차례로 누를 단추
+ */
+function phonePage(name: string, height: number, layer: ReactNode, names?: readonly string[]): Scene {
+  return narrowScene(
+    'phone',
+    name,
+    (theme) => (
+      <Pressed names={names}>
+        <PartyPage theme={theme} view="list" covered>
+          {layer}
+        </PartyPage>
+      </Pressed>
+    ),
+    { height },
+  )
 }
 
 /** 가로로 넘치는 보드를 끝까지 넘긴다 */
@@ -339,50 +365,58 @@ export const page: CanvasPage = {
         },
       ]),
     ],
-    [board('web-party-detail', '파티 스케줄 · 상세', [overList('상세 · 일정을 누르면', <Modal target={FRIDAY_TARGET} />)])],
-    [board('web-party-add-menu', '파티 스케줄 · 추가 메뉴', [overList('추가 메뉴 · ＋ 를 누르면', null, ['스케줄 추가'])])],
-    [board('web-party-form', '파티 스케줄 · 추가 폼', [overList('추가 폼 · 매주 반복', <Modal repeats draft={ADD_DRAFT} />), overList('매주 시간 정하기를 켜면', <Modal repeats draft={WEEKLY_TIME_DRAFT} />)])],
     [
-      board('web-party-weekly-time', '파티 스케줄 · 파티 시간 정하기', [
+      board('web-party-windows', '파티 스케줄 · 상세 · 추가 창', [
+        overList('상세 · 일정을 누르면', <Modal target={FRIDAY_TARGET} />),
+        overList('추가 메뉴 · ＋ 를 누르면', null, ['스케줄 추가']),
+        overList('추가 폼 · 매주 반복', <Modal repeats draft={ADD_DRAFT} />),
+        overList('매주 시간 정하기를 켜면', <Modal repeats draft={WEEKLY_TIME_DRAFT} />),
+        overList('시간 고르기 · 시작 · 종료 타일을 누르면', <Modal repeats draft={ADD_DRAFT} />, ['시작 시각 고르기']),
+        overList('직접 알림 · 알림의 직접을 누르면', <Modal repeats draft={{ ...ADD_DRAFT, leadMinutes: 90 }} />, ['직접 · 1시간 30분 전']),
+        overList('메모 입력 · 메모 칸을 눌러 바로 쓴다', <Modal repeats draft={MEMO_DRAFT} />),
+      ]),
+    ],
+    [
+      board('web-party-windows-more', '파티 스케줄 · 한 번만 · 보스 추가 · 수정 · 삭제 창', [
+        overList('한 번만 추가 · 날짜 타일을 누르면', <Modal draft={ADD_DRAFT} />, ['날짜 고르기']),
+        overList('보스 추가 · 보스 추가 칸을 누르면', <Modal repeats draft={ADD_DRAFT} />, BOSS_STEPS),
+        overList('수정 · 상세에서 수정을 누르면', <Modal target={FRIDAY_TARGET} />, ['수정']),
+        overList('삭제 확인 · 상세에서 삭제를 누르면', <Modal target={FRIDAY_TARGET} />, ['삭제']),
+      ]),
+    ],
+    [
+      board('web-party-time-windows', '파티 스케줄 · 파티 시간 정하기 · 파티 수정 창', [
         overList('시간 미정 버튼 · 등록한 파티가 있으면', null, undefined, PARTY_BUTTON),
         overList('파티 시간 정하기 · 시간 미정을 누르면', <PartyList />, undefined, PARTY_BUTTON),
         overList('시간 정하기 · 시간 미정인 파티를 누르면', <Modal timeTarget={UNDECIDED_PARTY} />, undefined, PARTY_BUTTON),
         overList('시간 정하기 · 시간을 정한 파티를 누르면', <Modal timeTarget={DECIDED_PARTY} />, undefined, PARTY_BUTTON),
-      ]),
-    ],
-    [
-      board('web-party-weekly-edit', '파티 스케줄 · 파티 수정', [
         overList('파티 수정 · 시간 정하기에서 파티 수정을 누르면', <Modal timeTarget={DECIDED_PARTY} />, ['파티 수정'], PARTY_BUTTON),
         overList('파티 삭제 확인 · 파티 수정에서 삭제를 누르면', <Modal timeTarget={DECIDED_PARTY} />, ['파티 수정', '삭제'], PARTY_BUTTON),
       ]),
     ],
     [
-      board('web-party-time', '파티 스케줄 · 시간 고르기', [
-        overList('시간 고르기 · 시작 · 종료 타일을 누르면', <Modal repeats draft={ADD_DRAFT} />, ['시작 시각 고르기']),
+      board('web-party-phone', '파티 스케줄 · 좁은 폭', [
+        narrowScene('phone', '목록', (theme) => <PartyPage theme={theme} view="list" partyTime={PARTY_BUTTON} />, { height: 2781 }),
+        narrowScene('phone', '보드 · 손으로 넘긴다', (theme) => <PartyPage theme={theme} view="board" partyTime={PARTY_BUTTON} />, { height: 1472 }),
+        phonePage('상세 페이지', 1395, <Modal target={FRIDAY_TARGET} />),
+      ]),
+      board('web-party-phone-forms', '파티 스케줄 · 좁은 폭 · 추가 · 시간 정하기 페이지', [
+        phonePage('추가 · 매주 반복', 1682, <Modal repeats draft={ADD_DRAFT} />),
+        phonePage('추가 · 한 번만', 1590, <Modal draft={ADD_DRAFT} />),
+        phonePage('보스 추가 · 타일은 한 줄에 다섯', 1322, <Modal repeats draft={ADD_DRAFT} />, BOSS_STEPS.slice(0, 1)),
+        phonePage('파티 시간 정하기', 1131, <PartyList />),
+        phonePage('시간 정하기 · 시간을 정한 파티', 1081, <Modal timeTarget={DECIDED_PARTY} />),
+      ]),
+      board('web-party-mid', '파티 스케줄 · 중간 폭', [
+        narrowScene('mid', '목록', (theme) => <PartyPage theme={theme} view="list" partyTime={PARTY_BUTTON} />, { height: 2713 }),
+        narrowScene('mid', '보드', (theme) => <PartyPage theme={theme} view="board" partyTime={PARTY_BUTTON} />, { height: 1199 }),
+        narrowScene('mid', '추가 창 · 날짜와 시각이 두 줄로 접히고 보스 묶음은 두 열', (theme) => (
+          <PartyPage theme={theme} view="list" partyTime={PARTY_BUTTON}>
+            <Modal draft={ADD_DRAFT} />
+          </PartyPage>
+        )),
       ]),
     ],
-    [
-      board('web-party-alarm', '파티 스케줄 · 직접 알림', [
-        overList('직접 알림 · 알림의 직접을 누르면', <Modal repeats draft={{ ...ADD_DRAFT, leadMinutes: 90 }} />, ['직접 · 1시간 30분 전']),
-      ]),
-    ],
-    [
-      board('web-party-memo', '파티 스케줄 · 메모 입력', [
-        overList('메모 입력 · 메모 칸을 눌러 바로 쓴다', <Modal repeats draft={MEMO_DRAFT} />),
-      ]),
-    ],
-    [
-      board('web-party-once', '파티 스케줄 · 한 번만 · 날짜 고르기', [
-        overList('한 번만 추가 · 날짜 타일을 누르면', <Modal draft={ADD_DRAFT} />, ['날짜 고르기']),
-      ]),
-    ],
-    [
-      board('web-party-bosses', '파티 스케줄 · 보스 추가', [
-        overList('보스 추가 · 보스 추가 칸을 누르면', <Modal repeats draft={ADD_DRAFT} />, BOSS_STEPS),
-      ]),
-    ],
-    [board('web-party-edit', '파티 스케줄 · 수정', [overList('수정 · 상세에서 수정을 누르면', <Modal target={FRIDAY_TARGET} />, ['수정'])])],
-    [board('web-party-delete', '파티 스케줄 · 삭제 확인', [overList('삭제 확인 · 상세에서 삭제를 누르면', <Modal target={FRIDAY_TARGET} />, ['삭제'])])],
   ],
   modals: MODALS,
 }

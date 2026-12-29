@@ -15,6 +15,7 @@ import { BOARD_LIMIT, boardLayout, type Board, type CanvasPage, type Scene } fro
 import { page as party } from './party-appointments'
 import { page as settings } from './settings'
 import { page as stats } from './stats'
+import { page as today } from './today'
 import { page as trades } from './trade-history'
 import { page as utility } from './utility'
 
@@ -32,6 +33,7 @@ interface Section {
 /** Figma 섹션의 차례다 */
 const SECTIONS: readonly Section[] = [
   { id: 'entry', title: '진입', page: entry },
+  { id: 'today', title: 'today', page: today },
   { id: 'party', title: '파티 스케줄', page: party },
   { id: 'content', title: '컨텐츠 스케줄러', page: content },
   { id: 'boss', title: '보스 스케줄러', page: boss },

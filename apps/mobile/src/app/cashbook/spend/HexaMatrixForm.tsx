@@ -42,7 +42,7 @@ export function HexaMatrixForm(props: SpendFormProps): React.JSX.Element {
     loadRememberedLevels: props.loadRememberedLevels,
     loadHexaStorages: props.loadHexaStorages,
   })
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
   const { mode, cores, core, range, activationFragments, allocation, useStorage, priceNeeded } = form
 
   useSaveSlot(props.setSave, {
@@ -50,6 +50,7 @@ export function HexaMatrixForm(props: SpendFormProps): React.JSX.Element {
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => {
       if (form.draft !== null) void submit(form.draft)
     },

@@ -7,6 +7,8 @@ import { useNoticeDelivery } from '@maple-routine/core/features/notice/use-notic
 import { useLocalNotificationPress } from '@maple-routine/core/features/local-notifications/use-notification-press'
 import { usePartyAppointmentOpenStore } from '@maple-routine/core/features/party-appointments/open-request'
 import { useScheduleAlertOpenStore } from '@maple-routine/core/features/schedule-alert/open-request'
+import { setScreenKind } from '@maple-routine/core/features/screen-kind/kind'
+import { endNoticeView, startNoticeView } from '@maple-routine/core/features/server-waiting-room/store'
 
 import { useLiveUpdateStore } from '@maple-routine/core/features/live-update/store'
 
@@ -15,7 +17,7 @@ import { UpdatePromptModal } from '../app/UpdatePromptModal'
 import { WorldLeapNoticeModal } from '../app/WorldLeapNoticeModal'
 import { RootNavigator } from './RootNavigator'
 import { useNavigationTheme } from './navigation-theme'
-import type { RootStackParamList } from './routes'
+import { screenKindOfRoute, type RootStackParamList } from './routes'
 import { tabNavigateArgs, type TabNavigateParams } from './tab-navigate'
 import { usageTracker } from '@maple-routine/core/features/usage-log/record'
 
@@ -59,6 +61,15 @@ export function AppNavigation(): React.JSX.Element {
     if (name !== undefined) void usageTracker.screen(name, new Date())
   }, [navigationRef])
 
+  /**
+   * 지금 화면의 종류를 알린다. 서버에서 받는 때가 종류마다 달라, 화면이 바뀔 때마다 적는다. 이 내비게이션이 내려가면(잠금 화면) 종류를
+   * 비운다.
+   */
+  const reportScreenKind = useCallback(() => {
+    setScreenKind(screenKindOfRoute(navigationRef.getCurrentRoute()?.name))
+  }, [navigationRef])
+  useEffect(() => () => setScreenKind(null), [])
+
   // 단계를 읽은 순간. 앱이 열리면 화면 목록이 바뀌어 `onStateChange` 가 적고, 로그인 전이면 화면이 그대로라 여기서 적는다.
   const stageResolved = useAppEntryStore((state) => state.resolved)
   useEffect(() => {
@@ -85,6 +96,14 @@ export function AppNavigation(): React.JSX.Element {
    */
   const openedNoticeIdRef = useRef<string | null>(null)
 
+  /** 알림이 연 공지 상세를 떠났는지 볼 차례다. 상세를 밀기 전의 첫 화면을 떠난 것으로 세지 않는다. */
+  const viewingNoticeRef = useRef(false)
+  const endNoticeViewIfLeft = useCallback(() => {
+    if (!viewingNoticeRef.current || navigationRef.getCurrentRoute()?.name === NOTICE_DETAIL) return
+    viewingNoticeRef.current = false
+    endNoticeView()
+  }, [navigationRef])
+
   useRootBackToBackground(navigationRef)
   // 알림 탭이 상세를 민다. 이 자리인 이유는 `UpdatePromptModal` 과 같다 - 어느 화면에 있든
   // 열려야 하니 화면 안은 안 되고, 컨테이너 밖이면 내비게이션을 못 잡는다.
@@ -99,6 +118,9 @@ export function AppNavigation(): React.JSX.Element {
     if (!routeNames.includes(NOTICE_DETAIL)) return
 
     openedNoticeIdRef.current = pendingNoticeId
+    // 미는 때에만 시작한다. 밀지 않을 탭에서 시작하면 끝낼 화면이 없어 서버 호출이 멈춘 채 남는다.
+    startNoticeView()
+    viewingNoticeRef.current = true
     navigationRef.navigate(NOTICE_DETAIL, { noticeId: pendingNoticeId })
   }, [pendingNoticeId, routeNames, navigationRef])
 
@@ -139,11 +161,14 @@ export function AppNavigation(): React.JSX.Element {
       // `onStateChange` 가 한 번도 안 불렸다).
       onReady={() => {
         setRouteNames(navigationRef.getRootState().routeNames)
+        reportScreenKind()
         recordScreen()
       }}
       onStateChange={(state) => {
         setRouteNames(state?.routeNames ?? [])
+        reportScreenKind()
         recordScreen()
+        endNoticeViewIfLeft()
       }}
     >
       <RootNavigator />

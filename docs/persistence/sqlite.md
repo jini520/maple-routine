@@ -112,7 +112,7 @@
 | `mvp_grade_history` | `id`(uuid, `(account_id, from_date)` 는 UNIQUE) | 메이플 ID 마다 MVP 등급(등급 표의 줄 id)과 시작 날짜 | `storage/mvp-grades.ts` | 남긴다 | `features/mvp-grade.md` |
 | `character_accounts` | `id`(uuid, `(ocid, name, account_id)` 는 UNIQUE) | 캐릭터가 어느 메이플 ID 에 속했는지, 그것을 어느 넥슨 계정의 목록에서 봤는지와 처음 · 마지막으로 본 날 | `storage/character-accounts.ts` | 남긴다 | `features/mvp-grade.md` |
 | `server_sync_queue` | `id`(`record_id` 는 UNIQUE) | 서버로 올릴 기록. 서버 표 이름(`record_type`)과 기록 id 만 들고 값은 담지 않는다. 기록 표의 트리거와 Preferences 기록의 저장 함수가 넣고, 처음 동기화가 기기의 기록을 모두 넣는다. 넣은 차례는 rowid 다. `created_at` 은 그 기록이 마지막으로 바뀌어 넣은 시각이고, 처음 동기화의 넣기를 마친 시각 이하인 줄이 처음 올리기다. 옛 앱이 넣은 처치 · 가계부 · 강화 합계 · 드롭 판매가 줄은 1.1.0 기기 변환이 비운다 | `storage/server-sync-queue.ts` · `storage/sqlite/server-sync-triggers.ts` | 비운다 (어느 그룹을 골라도) | [[ADR-099]] 결정 10 · 67 · [[ADR-286]] 결정 8 |
-| `server_sync_pause` | 없음(한 줄) | 줄이 있으면 트리거와 Preferences 넣기가 대기 표에 넣지 않는다. `withServerSyncPaused` 가 트랜잭션 안에서 넣고 빼서 평소에는 비어 있다 | `storage/server-sync-queue.ts` | 남긴다 | [[ADR-099]] 결정 67 |
+| `server_sync_pause` | 없음(한 줄) | 줄이 있으면 트리거가 대기 표에 넣지 않는다. `withServerSyncPaused` 가 트랜잭션 안에서 넣고 빼서 평소에는 비어 있다 | `storage/server-sync-queue.ts` | 남긴다 | [[ADR-099]] 결정 67 |
 | `game_data_sections` | `id`(uuid, `section` 은 UNIQUE) | 게임 데이터 사본의 칸 하나. 서버 응답의 그 칸 JSON 을 그대로 든다 | `storage/game-data-copy.ts` | 남긴다 | [[ADR-020]] |
 | `game_data_meta` | `id`(uuid, `key` 는 UNIQUE) | 사본의 표식(계약 판 · ETag). 칸과 한 트랜잭션으로 쓰고, 있으면 다 받은 사본이다 | `storage/game-data-copy.ts` | 남긴다 | [[ADR-020]] |
 | `usage_events` | `id`(uuid) | 서버로 보낼 사용 로그. 백그라운드로 갈 때와 다음 실행 때 통째로 꺼내 보내고, 꺼낸 줄은 지운다. 신원이 없는 기기에서 끝없이 자라지 않게 500줄까지만 둔다 | `storage/usage-events.ts` | 남긴다 | [[ADR-158]] |
@@ -206,6 +206,12 @@
 - 외래키 동작(`ON DELETE CASCADE` · `ON DELETE SET NULL`)으로 지워지거나 고쳐진 줄도 트리거를 부른다. 수익 건을 지우면 그 드롭의
   지우기가, 인벤토리 줄을 지우면 그 줄을 가리키던 가계부 기록이 함께 들어간다.
 - `server_sync_pause` 에 줄이 있는 동안은 넣지 않는다(`withServerSyncPaused`). 받은 줄을 넣거나 올리기의 결과로 기기 줄을 고칠 때다.
+  그 트랜잭션이 열려 있는 동안 들어온 기록 쓰기가 함께 빠지지 않게, 기록 표에 쓰는 저장 함수는 모두 `inTransaction` 으로 써서 그
+  트랜잭션이 끝난 뒤에 돈다([[ADR-099]] 결정 76).
+- 사용자가 눌러서 하는 저장은 트랜잭션을 연 채 서버의 답을 기다린다([[ADR-579]] 결정 4). 저장소 함수는 저장이 넘긴 세션을 받으면
+  `inTransaction` 을 다시 열지 않고 그 트랜잭션 안에서 쓴다(`storage/save-session.ts` 의 `inRecordTransaction`). 트리거가 넣은 대기
+  줄은 서버가 받으면 같은 트랜잭션에서 지우고, 받지 않으면 쓴 줄과 함께 되돌린다. 이 저장의 줄은 넣은 시각(`created_at`)이 저장 전과
+  달라진 대기 줄로 가린다. 그동안 같은 연결의 다른 쓰기는 길어도 15초 기다린다.
 - 동기화의 받기가 넣은 줄의 ocid · 메이플 ID 칸(`ocid` · `previous_ocid` · `receiver_ocid` · `account_id`)은 이 기기의
   `character_accounts` 에 짝이 없으면 원문 대신 `#` 를 붙인 해시다(`storage/server-sync-pull.ts`, [[ADR-099]] 결정 12 · 67). 줄의
   주인인 메이플 ID 를 모르는 줄은 받기가 넣지 않아(결정 68), `#` 로 남는 것은 그 메이플 ID 에서 지운 캐릭터와 다른 캐릭터를 가리키는

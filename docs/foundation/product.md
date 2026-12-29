@@ -56,5 +56,10 @@
 
 ## 안내 사이트
 
-스토어가 개인정보 처리방침 URL 과 지원 URL 을 요구해서 `mapleroutine.store` 와 `info.mapleroutine.store` 에 같은 안내 사이트를
-둔다. API 키 발급 안내 · 문의 · 처리방침 페이지가 있다([[ADR-015]]). 앱 기능을 웹으로 옮긴 것은 아니다.
+스토어가 개인정보 처리방침 URL 과 지원 URL 을 요구해서 `info.mapleroutine.store` 에 안내 사이트를 둔다. API 키 발급 안내 · 문의 ·
+처리방침 페이지가 있다([[ADR-015]]). 스토어 등록정보가 루트 주소라서 루트 `mapleroutine.store` 에서도 이 페이지들을 낸다.
+
+## PC 웹
+
+루트 `mapleroutine.store` 는 앱 기능을 PC 화면으로 옮긴 웹이다([[ADR-307]]). 2026-12-17 에 냈다. 같은 넥슨 로그인으로 앱과
+기록을 맞춘다.

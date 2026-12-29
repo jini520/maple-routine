@@ -12,7 +12,8 @@ import { PageTitleRow } from '../organisms/PageTitleRow'
 
 /**
  * 더보기 페이지의 본문. 제목 줄 오른쪽 톱니가 설정 페이지로 가고, 그 아래에 비로그인 홈과 같은 소식 세 칸 · 이벤트와 캐시샵 배너,
- * `가이드 및 문의` 카드를 56 간격으로 쌓는다. 값을 바꾸는 행은 두지 않는다. 그것은 설정 페이지의 몫이다.
+ * `가이드 및 문의` 카드를 56 간격(중간 48 · 좁음 40)으로 쌓는다. 값을 바꾸는 행은 두지 않는다. 그것은 설정 페이지의 몫이다. 소식과
+ * 배너는 비로그인 홈과 같은 부품이라 구간마다 놓는 법도 같다. 좁은 폭의 `가이드 및 문의` 는 두 행을 위아래로 놓는다.
  *
  * 설정은 로그인해야 여는 주소다. `onSignInForSettings` 를 주면(로그인 전) 톱니가 링크 대신 로그인 창을 여는 단추가 된다. 링크로
  * 두면 비로그인 홈으로 쫓겨난 뒤에야 로그인 창이 뜬다.
@@ -41,7 +42,7 @@ export function MoreBody({
   const gearClass = 'flex size-8 shrink-0 items-center justify-center rounded-full text-text hover:bg-hover'
   const gearIcon = <Settings size={24} strokeWidth={2} aria-hidden="true" />
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 phone:px-4">
       <PageTitleRow title="더보기" faq={faq}>
         {onSignInForSettings === undefined ? (
           <Link href="/settings/app" aria-label="설정" className={gearClass}>
@@ -53,12 +54,12 @@ export function MoreBody({
           </button>
         )}
       </PageTitleRow>
-      <div className="flex flex-col gap-14">
+      <div className="flex flex-col gap-14 mid:gap-12 phone:gap-10">
         <LandingNotices feed={feed} onOpenDetail={onOpenDetail} onOpenList={onOpenList} />
         <LandingBanners feed={feed} onOpenDetail={onOpenDetail} onOpenList={onOpenList} />
         <section className="flex flex-col gap-2">
           <SectionTitle size="md">가이드 및 문의</SectionTitle>
-          <div className="flex gap-1 rounded-[14px] bg-panel p-1.5">
+          <div className="flex gap-1 rounded-[14px] bg-panel p-1.5 phone:flex-col">
             <SettingsRow label="개발 노트" kind="chevron" onClick={onOpenReleaseNotes} />
             <SettingsRow label="문의 · 버그 제보" kind="link" onClick={onOpenContact} />
           </div>

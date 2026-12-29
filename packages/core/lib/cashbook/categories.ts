@@ -216,7 +216,7 @@ export function countsQuantity(kind: ItemKindKey): boolean {
   return itemKinds().find((each) => each.key === kind)?.unit !== undefined
 }
 
-/** 구매 관세가 붙는 종류인가. 월드 간 거래가 되는 종류만 붙는다. */
+/** 구매 관세가 붙는 종류인가. 다른 월드의 물건을 살 수 있는 종류에 붙는다. */
 export function hasTariff(kind: ItemKindKey): boolean {
   return itemKinds().find((each) => each.key === kind)?.hasTariff ?? false
 }
