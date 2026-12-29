@@ -29,7 +29,8 @@ export const SCROLLBAR_GAP_PROPERTY = '--scrollbar-gap'
 
 /**
  * 화면을 덮는 판 하나가 열려 있는 동안의 일. 뒤 페이지의 스크롤을 잠그고, `onClose` 가 있으면 맨 위 판일 때 Esc 로 닫고, 판에 초점을
- * 옮겼다가 닫으면 연 자리로 돌린다. 가운데 창 · 메뉴 서랍 · 튜토리얼 층이 함께 쓴다. 판 위에 판을 열었을 때 Esc 가 둘을 함께 닫지 않게 차례를 하나로 둔다.
+ * 옮겼다가 닫으면 연 자리로 돌린다. 열려 있는 동안 맨 위 판 밖으로 나간 초점은 데려온다. 가운데 창 · 메뉴 서랍 · 드롭 연출 · 튜토리얼 층이 함께
+ * 쓴다. 판 위에 판을 열었을 때 Esc 가 둘을 함께 닫지 않게 차례를 하나로 둔다.
  *
  * 튜토리얼의 데모 화면 안에 그린 판은 아무 일도 하지 않는다.
  *
@@ -74,8 +75,18 @@ export function useModalLayer(onClose: (() => void) | undefined, panel: RefObjec
     // 연 자리로 초점을 돌려 둔다. 닫은 뒤 키보드 사용자가 페이지 처음으로 튀지 않게 한다.
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     panel.current?.focus()
-    return () => opener?.focus()
-  }, [inDemo, panel])
+    // 나간 채로 두면 Tab 과 Enter 로 판에 가려진 버튼이 눌린다.
+    const keepInside = (event: FocusEvent) => {
+      const frame = panel.current
+      if (openFrames.at(-1) === frameId && frame !== null && !frame.contains(event.target as Node)) frame.focus()
+    }
+    document.addEventListener('focusin', keepInside)
+    return () => {
+      document.removeEventListener('focusin', keepInside)
+      // 다른 판이 이미 초점을 받았으면 그대로 둔다.
+      if (document.activeElement === document.body) opener?.focus()
+    }
+  }, [inDemo, panel, frameId])
 }
 
 /**
