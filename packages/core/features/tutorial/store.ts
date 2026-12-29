@@ -27,23 +27,24 @@ export interface TutorialState {
 
 export const useTutorialStore = create<TutorialState>()(() => ({ run: null, holds: 0 }))
 
-/** 다시 저절로 띄우지 않을 페이지. 저장소에서 읽기 전에는 `null` 이다 */
-let seen: readonly string[] | null = null
+/** 이번 실행에서 본 페이지. 저장하지 못했어도 다시 띄우지 않는다 */
+const seen = new Set<TutorialPage>()
 /** 페이지마다 떠난 횟수. 본 표시를 읽는 사이에 떠났는지 안다 */
 const departures = new Map<TutorialPage, number>()
 /** 첫 동작의 가리킬 곳을 찾지 못해 이번에 들어온 동안은 띄우지 않는 페이지 */
 const lost = new Set<TutorialPage>()
+/** 더보기의 목록에서 골라 재생하는 튜토리얼인가 */
+let chosen = false
 let releaseReview: (() => void) | null = null
 
-/** 저장하지 못해도 이번 실행에서는 본 것이다. */
-function markSeen(page: TutorialPage): void {
-  if (seen === null || seen.includes(page)) return
-  seen = [...seen, page]
-  void setSeenGuides(seen).catch(() => undefined)
+/** 저장된 이름에 더한다. 웹은 다른 탭도 같은 칸에 적으므로 적기 직전에 다시 읽는다. */
+async function saveSeen(): Promise<void> {
+  await setSeenGuides([...new Set([...(await getSeenGuides()), ...seen])])
 }
 
 function open(page: TutorialPage, layout: TutorialLayout, intro: TutorialIntro | null): void {
   releaseReview ??= holdReviewRequest()
+  chosen = intro === null
   useTutorialStore.setState({ run: { page, intro, moves: tutorialMovesOf(page, layout), index: 0 } })
   recordUsageAction(`guide-${intro === null ? 'start' : 'shown'}:${page}`)
 }
@@ -61,10 +62,10 @@ function close(): void {
  * @example void enterTutorial('boss-profit', 'app')
  */
 export async function enterTutorial(page: TutorialPage, layout: TutorialLayout): Promise<void> {
-  if (useTutorialStore.getState().run !== null || lost.has(page) || !hasDemoData()) return
+  if (useTutorialStore.getState().run !== null || seen.has(page) || lost.has(page) || !hasDemoData()) return
   const departed = departures.get(page) ?? 0
-  seen ??= await getSeenGuides().catch(() => null)
-  if (seen === null || seen.includes(page)) return
+  const saved = await getSeenGuides().catch(() => null)
+  if (saved === null || saved.includes(page)) return
   if (useTutorialStore.getState().run !== null || departed !== (departures.get(page) ?? 0)) return
   open(page, layout, tutorialIntroOf(page, layout))
 }
@@ -88,12 +89,11 @@ export function declineTutorial(): void {
 /**
  * 더보기의 목록에서 고른 튜토리얼을 재생한다. 본 적이 있는지 보지 않고, 볼지 묻지 않고 1단계부터 보여 준다.
  *
- * @example const started = await playTutorial('boss-profit', 'app')
+ * @example const started = playTutorial('boss-profit', 'app')
  * @returns 데모를 그릴 표를 받은 적이 없어 시작하지 못했으면 거짓
  */
-export async function playTutorial(page: TutorialPage, layout: TutorialLayout): Promise<boolean> {
+export function playTutorial(page: TutorialPage, layout: TutorialLayout): boolean {
   if (!hasDemoData()) return false
-  seen ??= await getSeenGuides().catch(() => null)
   open(page, layout, null)
   return true
 }
@@ -113,7 +113,8 @@ export function leaveTutorial(page: TutorialPage): void {
 /** 닫고 본 것으로 적는다. */
 function finish(run: TutorialRun): void {
   close()
-  markSeen(run.page)
+  seen.add(run.page)
+  void saveSeen().catch(() => undefined)
 }
 
 function goNext(run: TutorialRun): void {
@@ -174,7 +175,7 @@ export function loseTutorialAnchor(): void {
   const { run } = useTutorialStore.getState()
   if (run === null) return
   if (run.index === 0) {
-    lost.add(run.page)
+    if (!chosen) lost.add(run.page)
     close()
   } else {
     finish(run)
@@ -201,7 +202,7 @@ export function holdTutorial(): () => void {
 export function __resetTutorialForTest(): void {
   releaseReview?.()
   releaseReview = null
-  seen = null
+  seen.clear()
   departures.clear()
   lost.clear()
   useTutorialStore.setState({ run: null, holds: 0 })

@@ -65,6 +65,8 @@ export function AppointmentsScreen(): React.JSX.Element {
   /** 열린 시트. `add` 는 추가, 회차면 그 상세 */
   // 추가는 ＋ 에서 고른 항목(`once` · `weekly`), 상세는 누른 회차다.
   const [sheet, setSheet] = useState<'once' | 'weekly' | AppointmentSheetTarget | null>(null)
+  /** 들어올 때 열 시트가 있는지 확인했나. 확인하기 전에 튜토리얼을 시작하면 뒤이어 열린 시트를 덮는다 */
+  const [arrived, setArrived] = useState(false)
 
   // 분마다 다시 그려 방금 끝난 약속도 흐려지게 한다.
   const [nowMs, setNowMs] = useState(() => Date.now())
@@ -93,6 +95,7 @@ export function AppointmentsScreen(): React.JSX.Element {
    */
   const loadAndOpenNotified = useCallback(async () => {
     const loaded = await loadPartyAppointments()
+    setArrived(true)
     const { request, create } = usePartyAppointmentOpenStore.getState()
     // today 위젯이 고른 종류의 새 스케줄 시트. ＋ 메뉴에서 고른 것과 같다.
     if (create !== null) {
@@ -137,7 +140,7 @@ export function AppointmentsScreen(): React.JSX.Element {
     setWeekStart(next)
   }
 
-  useScreenTutorial('party-schedule', { ready: viewLoaded && loaded && sheet === null })
+  useScreenTutorial('party-schedule', { ready: viewLoaded && loaded && arrived && sheet === null })
 
   return (
     <>

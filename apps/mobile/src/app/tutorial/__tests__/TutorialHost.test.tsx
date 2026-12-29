@@ -200,6 +200,25 @@ describe('단계', () => {
   })
 
   // 아이폰 듀오의 바깥 화면은 상태 표시줄이 오른쪽에 선다. 그 밑에 든 `건너뛰기` 는 눌리지 않는다.
+  it('`다음` 과 `건너뛰기` 를 빠르게 두 번 눌러도 한 번만 넘어간다', async () => {
+    const view = await open()
+    const { moves } = useTutorialStore.getState().run!
+    const pressTwice = async (testID: string): Promise<void> => {
+      const button = view.getByTestId(testID)
+      await act(async () => fireEvent.press(button))
+      await act(async () => fireEvent.press(button))
+      await settle()
+    }
+    await pressTwice('tutorial-skip')
+    expect(moves[indexNow()!]!.step).toBe(2)
+
+    // 단계의 끝과 다음 단계의 시작은 둘 다 `다음` 으로 넘긴다.
+    const last = moves.findIndex(({ step, advance }, at) => step >= 2 && advance === 'look' && moves[at + 1]?.advance === 'look')
+    await goTo(view, last)
+    await pressTwice('tutorial-next')
+    expect(indexNow()).toBe(last + 1)
+  })
+
   it('말풍선은 오른쪽 안전 영역을 비운다', async () => {
     const view = await open({ ...테스트_안전영역, insets: { ...테스트_안전영역.insets, right: 84 } })
     await goTo(view, 1)

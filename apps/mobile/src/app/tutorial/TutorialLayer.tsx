@@ -230,6 +230,8 @@ interface BubbleProps {
   /** 이 단계에 `다음` 을 누르는 동작이 있나. 같은 단계에서 말풍선의 높이가 바뀌지 않게 자리를 비워 둔다 */
   hasNext: boolean
   isLast: boolean
+  /** 거짓이면 다음 동작이 가리킬 곳을 재는 중이라 버튼이 눌리지 않는다. 눌리면 아직 보지 못한 동작까지 넘어간다 */
+  open: boolean
   flip: boolean
   types: boolean
 }
@@ -248,7 +250,7 @@ function Bubble(props: BubbleProps): React.JSX.Element {
         <Badge variant="muted">{move.label}</Badge>
         {/* 마지막 단계에는 넘어갈 단계가 없다. */}
         {step < count - 1 && (
-          <Pressable testID="tutorial-skip" role="button" onPress={skipTutorialStep} hitSlop={12} className="shrink-0">
+          <Pressable testID="tutorial-skip" role="button" onPress={props.open ? skipTutorialStep : undefined} hitSlop={12} className="shrink-0">
             <Text className="text-xs font-semibold text-text-muted">건너뛰기</Text>
           </Pressable>
         )}
@@ -272,7 +274,7 @@ function Bubble(props: BubbleProps): React.JSX.Element {
             ))}
           </View>
           {move.advance === 'look' && (
-            <Pressable testID="tutorial-next" role="button" onPress={advanceTutorial} hitSlop={12}>
+            <Pressable testID="tutorial-next" role="button" onPress={props.open ? advanceTutorial : undefined} hitSlop={12}>
               <Text className="text-xs font-semibold text-primary-ink">{props.isLast ? '확인' : '다음'}</Text>
             </Pressable>
           )}
@@ -443,6 +445,7 @@ export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element 
             count={steps.length}
             hasNext={run.moves.some(({ step, advance }) => step === move.step && advance === 'look')}
             isLast={target.index === run.moves.length - 1}
+            open={target.index === run.index}
             flip={place.flip}
             types={moves}
           />

@@ -81,7 +81,7 @@ function otherDifficultyOf(bossKey: string, now: Date): BossDifficulty | null {
   return activeDifficultiesNow(bossKey, now).filter((difficulty) => difficulty !== own).at(-1) ?? null
 }
 
-/** 인원을 고쳐 보고 난이도를 바꿔 볼 수 있는 표를 받았나 */
+/** 인원을 고쳐 보고 난이도를 바꿔 보고 드롭을 추가할 수 있는 표를 받았나 */
 export function hasDemoBosses(now: Date): boolean {
   const bosses = registeredBosses(now)
   const own = bosses.find((boss) => boss.bossKey === DEMO_BOSS_KEY)
@@ -89,6 +89,7 @@ export function hasDemoBosses(now: Date): boolean {
   return (
     own !== undefined &&
     uncleared !== undefined &&
+    bosses.some((boss) => boss.bossKey === DEMO_DROP_BOSS_KEY) &&
     getMaxPartySize(own.bossKey, own.difficulty) > 1 &&
     otherDifficultyOf(own.bossKey, now) !== null &&
     activeDifficultiesNow(uncleared.bossKey, now).includes(DEMO_CLEARED_DIFFICULTY) &&

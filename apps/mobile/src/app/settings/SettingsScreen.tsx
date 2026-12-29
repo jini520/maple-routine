@@ -192,10 +192,10 @@ export function SettingsScreen(): React.JSX.Element {
   const focused = useScreenFocused()
   useEffect(() => (focused ? stopTutorial : undefined), [focused])
 
-  async function play(page: TutorialPage): Promise<void> {
+  function play(page: TutorialPage): void {
     // 모달이 떠 있는 동안에는 튜토리얼이 보이지 않는다.
     setShowTutorials(false)
-    if (!(await playTutorial(page, tutorialLayout))) useToastStore.getState().showError('튜토리얼을 불러오지 못했습니다')
+    if (!playTutorial(page, tutorialLayout)) useToastStore.getState().showError('튜토리얼을 불러오지 못했습니다')
   }
 
   const openNotice = (notice: Notice): void => navigation.navigate('SettingsNoticeDetail', { noticeId: notice.id })
@@ -216,7 +216,7 @@ export function SettingsScreen(): React.JSX.Element {
       />
 
       {/* 모달은 화면 위에 뜨므로 카드 안도 스크롤 안도 아니다. */}
-      {showTutorials && <TutorialListModal onSelect={(page) => void play(page)} onClose={() => setShowTutorials(false)} />}
+      {showTutorials && <TutorialListModal onSelect={play} onClose={() => setShowTutorials(false)} />}
       {showContact && (
         <ContactModal
           mailUrl={contactMailUrl(contactDeviceLine(contactDeviceOf(Platform, displayedVersion)))}

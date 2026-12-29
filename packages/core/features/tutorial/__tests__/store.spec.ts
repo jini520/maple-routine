@@ -1,5 +1,6 @@
 import { INITIAL_GAME_DATA, SECTIONS } from '../../../lib/game-data/sections'
 import { installFakePreferences, type FakePreferences } from '../../../storage/__tests__/fake-preferences'
+import { getSeenGuides, setSeenGuides } from '../../../storage/seen-guides'
 import { recordUsageAction } from '../../usage-log/record'
 import type { TutorialPage } from '../steps'
 import {
@@ -31,8 +32,12 @@ beforeEach(() => {
   log.mockReset()
 })
 
+/** 본 표시가 저장소에 적힐 때까지 기다린다. */
+const saved = () => new Promise((done) => setImmediate(done))
+
 /** 저장소만 남기고 앱을 다시 켠 것처럼 만든다. */
-function restart(): void {
+async function restart(): Promise<void> {
+  await saved()
   __resetTutorialForTest()
 }
 
@@ -74,7 +79,7 @@ describe('첫 화면', () => {
 
     await enter('today')
     expect(run()).toBeNull()
-    restart()
+    await restart()
     await enter('today')
     expect(run()).toBeNull()
     expect(names()).toEqual(['guide-shown:today', 'guide-decline:today'])
@@ -98,7 +103,7 @@ describe('시작과 끝', () => {
 
     await enter('party-schedule')
     expect(run()).toBeNull()
-    restart()
+    await restart()
     await enter('party-schedule')
     expect(run()).toBeNull()
     expect(names()).toEqual(['guide-shown:party-schedule', 'guide-start:party-schedule', 'guide-done:party-schedule'])
@@ -190,6 +195,28 @@ describe('표와 저장소', () => {
     expect(run()?.page).toBe('boss-profit')
   })
 
+  it('데모의 드롭을 추가할 보스가 표에 없으면 띄우지 않는다. 그 줄을 그리다 앱이 꺼진다', async () => {
+    const { id } = INITIAL_GAME_DATA.bosses.bosses.find(({ key }) => key === 'chosen_seren')!
+    SECTIONS.bosses.table.set({
+      ...INITIAL_GAME_DATA.bosses,
+      bossDifficulties: INITIAL_GAME_DATA.bosses.bossDifficulties.filter(({ bossId }) => bossId !== id),
+    })
+    await enter('boss-profit')
+    expect(run()).toBeNull()
+    SECTIONS.bosses.table.set(INITIAL_GAME_DATA.bosses)
+  })
+
+  it('다른 탭에서 본 것은 여기서도 띄우지 않고, 여기서 본 것을 적을 때 지우지 않는다', async () => {
+    await enter('today')
+    await setSeenGuides(['boss-manage'])
+    declineTutorial()
+    await saved()
+    expect(await getSeenGuides()).toEqual(['boss-manage', 'today'])
+
+    await enter('boss-manage')
+    expect(run()).toBeNull()
+  })
+
   it('저장소를 읽지 못하면 띄우지 않는다', async () => {
     preferences.get.mockRejectedValue(new Error('읽기 실패'))
     await enter('calculator')
@@ -238,23 +265,30 @@ describe('목록에서 고른 튜토리얼', () => {
     declineTutorial()
     log.mockReset()
 
-    expect(await choose('boss-manage')).toBe(true)
+    expect(choose('boss-manage')).toBe(true)
     expect(run()?.intro).toBeNull()
     expect(at()).toBe('1-1')
     expect(names()).toEqual(['guide-start:boss-manage'])
   })
 
   it('여기서 본 것은 그 페이지에 들어갔을 때 다시 뜨지 않는다', async () => {
-    await choose('calculator')
+    choose('calculator')
     play()
 
-    restart()
+    await restart()
     await enter('calculator')
     expect(run()).toBeNull()
   })
 
+  it('첫 동작의 가리킬 곳을 찾지 못해 닫혀도 그 페이지에 들어가면 뜬다', async () => {
+    choose('calculator')
+    loseTutorialAnchor()
+    await enter('calculator')
+    expect(run()?.page).toBe('calculator')
+  })
+
   it('더보기를 떠나면 본 것으로 적지 않고 닫는다', async () => {
-    await choose('calculator')
+    choose('calculator')
     stopTutorial()
     expect(run()).toBeNull()
 
@@ -264,14 +298,14 @@ describe('목록에서 고른 튜토리얼', () => {
 
   it('저장소를 읽지 못해도 재생한다', async () => {
     preferences.get.mockRejectedValue(new Error('읽기 실패'))
-    expect(await choose('calculator')).toBe(true)
+    expect(choose('calculator')).toBe(true)
     play()
     expect(run()).toBeNull()
   })
 
   it('데모에 쓸 보스 표를 받은 적이 없으면 시작하지 못했다고 알린다', async () => {
     SECTIONS.bosses.table.set({ ...INITIAL_GAME_DATA.bosses, bosses: [], bossDifficulties: [] })
-    expect(await choose('boss-profit')).toBe(false)
+    expect(choose('boss-profit')).toBe(false)
     expect(run()).toBeNull()
     SECTIONS.bosses.table.set(INITIAL_GAME_DATA.bosses)
   })
