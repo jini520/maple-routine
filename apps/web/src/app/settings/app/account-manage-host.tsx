@@ -51,6 +51,18 @@ export function previousAccountManageStep(step: AccountManageStep): AccountManag
 }
 
 /**
+ * 키 삭제의 결과로 설 창. 지웠으면 목록이다. 실패하면 묻는 창에 남아 바로 다시 누를 수 있고, 다른 기기 때문에 거절되면 다시 눌러도
+ * 같은 답이라 그 계정의 설정으로 돌아간다.
+ *
+ * @example setStep((current) => stepAfterRemove(result, current))
+ */
+export function stepAfterRemove(result: 'removed' | 'failed' | 'rejected', step: AccountManageStep): AccountManageStep {
+  if (result === 'removed') return { kind: 'list' }
+  if (result === 'failed') return step
+  return previousAccountManageStep(step) ?? { kind: 'list' }
+}
+
+/**
  * 설정의 계정 관리 창들과 그 배선. 검증 · 서버 등록 · 지우기는 앱의 계정 관리 화면과 같은 core `useAccountManageStore` 다.
  *
  * 창은 한 번에 하나다. 등록할 수 없는 키 · 이미 등록된 계정의 키 알림은 키 입력 창 위에 서서, 닫으면 친 키가 남은 키 입력 창이 다시
@@ -146,7 +158,7 @@ export function AccountManageHost({
     setDeleting(true)
     const result = await useAccountManageStore.getState().removeAccount(accountKey)
     setDeleting(false)
-    setStep(result === 'removed' ? { kind: 'list' } : { kind: 'detail', accountKey })
+    setStep((current) => stepAfterRemove(result, current))
   }
 
   return (

@@ -13,6 +13,7 @@ import { INVENTORY_FAILURES } from '@maple-routine/core/features/inventory/copy'
 import { useInventoryEditForm } from '@maple-routine/core/features/inventory/edit-form'
 import { inventoryItemNameOf } from '@maple-routine/core/features/inventory/item-look'
 import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { SaveRow } from '../cashbook/income/form-shared'
 import { AmountInput, FieldCard, FieldRow } from '../cashbook/sheet-fields'
@@ -28,7 +29,12 @@ export function InventoryEditSheet(props: { cell: InventoryItemCell; owner: stri
     try {
       await editInventoryRemaining(cell.item.id, form.remaining)
       props.onClose()
-    } catch {
+    } catch (error) {
+      // 다른 기기 때문에 거절된 저장은 저장 실행기가 이미 알렸고, 다시 눌러도 같은 답이라 닫는다.
+      if (isSaveRejected(error)) {
+        props.onClose()
+        return
+      }
       useToastStore.getState().showError(INVENTORY_FAILURES.edit)
       setSaving(false)
     }
@@ -39,6 +45,7 @@ export function InventoryEditSheet(props: { cell: InventoryItemCell; owner: stri
       testId="inventory-edit-sheet"
       label="아이템 수정"
       onClose={props.onClose}
+      closeDisabled={saving}
       header={<Text className="text-base font-bold text-text">아이템 수정</Text>}
       footer={<SaveRow editing canSave={form.canSave && !saving} saving={saving} onSave={() => void save()} />}
     >

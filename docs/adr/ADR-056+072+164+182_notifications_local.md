@@ -62,7 +62,7 @@ iOS 는 로컬 알림이 울려도 앱을 깨우지 않는다. 그래서 아래 
 |---|---|
 | 앱을 켤 때 | `AppShell` |
 | 백그라운드에서 포그라운드로 돌아올 때 | `AppShell` 의 `useReturnToForeground` |
-| 파티 약속을 저장하거나 지울 때 | `features/party-appointments/query.ts` 의 `savePartyAppointments` |
+| 파티 약속을 저장하거나 지울 때 | `features/party-appointments/query.ts` 의 `savePartySchedule` · `removePartySchedule`. 서버가 저장을 받은 뒤에 부른다 |
 | 파티 스케줄 알림 스위치를 바꿀 때 | `features/party-appointments/alarm-settings.ts` |
 | 미완료 스케줄 알림 스위치를 바꿀 때 | `features/schedule-alert/alert-settings.ts` |
 | 앱이 배경으로 갈 때 | `AppShell`. 앱 안에서 바꾼 추적 목록 · 모드 · 직접 적은 완료가 그날 밤 알림에 들어가게 한다 |
@@ -178,7 +178,7 @@ iOS 는 한 번 거부하면 다시 물을 수 없다. 두 번째부터는 시�
 없다. 그래서 언제 묻는지가 중요하다. 앱을 켜자마자 묻지 않는다.
 
 **캐릭터를 고른 직후 한 번 묻는다**(`askNotificationPermissionOnce`). 온보딩의 `completeCharacterSetup` 과 캐릭터
-관리의 `saveTrackedOcids` 둘 다 부른다. 이미 물었으면 다시 묻지 않으므로 팝업은 한 번만 뜬다. 캐릭터를 고르는
+관리의 `saveTrackedCharacters` 둘 다 부른다. 이미 물었으면 다시 묻지 않으므로 팝업은 한 번만 뜬다. 캐릭터를 고르는
 시점은 사용자가 이 앱을 실제로 쓰기 시작하는 때라, 처음 켰을 때 맥락 없이 묻는 것보다 낫다. 허용하면 결정 8 의
 기본 셋까지 켠다. 이 함수는 예외를 던지지 않는다. 캐릭터 저장 흐름 안에서 불리므로, 던지면 캐릭터가 저장되지
 않은 것처럼 보인다.

@@ -918,41 +918,60 @@ export function CheckLine({
  * 창 바닥의 저장 줄. 앱의 `SaveRow` 다. 주 버튼 하나가 새 기록이면 `저장`, 고치기면 `수정` 이고, 고치기에만 그 아래 빨간 `삭제` 가 선다.
  * 다 채우기 전에는 주 버튼이 회색으로 잠긴다. 버튼 위에는 큰 숫자(`children`)가 선다. 칸을 굴려도 합계가 저장 바로 위에 남는다.
  *
- * @example <SaveFooter editing={editing} canSave={form.canSave} saving={saving} onSave={save} onDelete={remove}><AmountFigure … /></SaveFooter>
+ * 서버 답을 기다리는 동안 스피너는 누른 것에 선다. 저장이면 주 버튼, 삭제면 `삭제` 글자 자리다.
+ *
+ * @example <SaveFooter editing={editing} canSave={form.canSave} saving={saving} removing={removing} onSave={save} onDelete={remove}><AmountFigure … /></SaveFooter>
  */
 export function SaveFooter({
   editing,
   canSave,
   saving,
+  removing = false,
   onSave,
   onDelete,
   children,
 }: {
   readonly editing: boolean
   readonly canSave: boolean
+  /** 저장이든 삭제든 서버 답을 기다리는 중 */
   readonly saving: boolean
+  /** 그 가운데 삭제를 기다리는 중 */
+  readonly removing?: boolean
   readonly onSave: () => void
   readonly onDelete?: () => void
   readonly children?: ReactNode
 }) {
   const enabled = canSave && !saving
+  const savingMain = saving && !removing
   return (
     <div className="flex shrink-0 flex-col px-[22px] pt-3 pb-[22px]">
       {children === undefined ? null : <div className="pb-[19px]">{children}</div>}
       <button
         type="button"
         disabled={!enabled}
-        aria-busy={saving}
+        aria-busy={savingMain}
         onClick={onSave}
         className={`flex h-[52px] w-full items-center justify-center rounded-[26px] text-base font-bold ${
-          canSave ? 'bg-accent text-on-accent hover:brightness-105' : 'bg-field text-text-subtle'
+          canSave && !removing ? 'bg-accent text-on-accent hover:brightness-105' : 'bg-field text-text-subtle'
         }`}
       >
-        {saving ? <Spinner size={16} inButton /> : editing ? '수정' : '저장'}
+        {savingMain ? <Spinner size={16} inButton /> : editing ? '수정' : '저장'}
       </button>
       {onDelete === undefined ? null : (
-        <button type="button" disabled={saving} onClick={onDelete} className="py-2 text-xs font-bold text-rise">
-          삭제
+        <button
+          type="button"
+          disabled={saving}
+          aria-busy={removing}
+          onClick={onDelete}
+          className="relative flex items-center justify-center py-2 text-xs font-bold text-rise"
+        >
+          {/* 글자를 지우면 줄의 높이가 바뀐다. 숨기기만 하고 자리를 둔다 */}
+          <span className={removing ? 'invisible' : undefined}>삭제</span>
+          {removing ? (
+            <span className="absolute inset-0 flex items-center justify-center">
+              <Spinner size={16} inButton />
+            </span>
+          ) : null}
         </button>
       )}
     </div>

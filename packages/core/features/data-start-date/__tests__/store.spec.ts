@@ -2,6 +2,12 @@
  * 기록 시작일 스토어. 업데이트한 기기에 한 번 묻는 창을 띄울지 정하고, 고른 날을 적는다. 서버 값을 받기 전에 물으면 다른 기기에서 이미
  * 고른 사람에게도 창이 뜨고, 그 답이 서버 값을 덮는다.
  */
+// 저장 한 번이 저장소 함수에 넘기는 쓰는 곳. 넘기지 않은 저장소 함수는 저장의 트랜잭션이 끝나기를 기다리며 멈춘다.
+const mockSession = { db: null, prefs: {}, notePreferenceRecords: (): void => undefined }
+jest.mock('../../manual-save/run', () => ({
+  ...jest.requireActual('../../manual-save/run'),
+  runManualSave: jest.fn(async (_route: unknown, work: (session: unknown) => Promise<unknown>) => work(mockSession)),
+}))
 jest.mock('../../../storage/data-start-date', () => ({
   getDataStartDate: jest.fn(),
   setDataStartDate: jest.fn(),
@@ -55,7 +61,7 @@ describe('적용', () => {
 
     await useDataStartDateStore.getState().apply('2026-11-24', NOW)
 
-    expect(setMock).toHaveBeenCalledWith('2026-11-24')
+    expect(setMock).toHaveBeenCalledWith('2026-11-24', mockSession)
     expect(useDataStartDateStore.getState()).toMatchObject({ asking: false, startDateKey: '2026-11-24' })
   })
 
@@ -67,7 +73,7 @@ describe('적용', () => {
 
     getMock.mockResolvedValue('2026-12-17')
     await useDataStartDateStore.getState().apply('2026-12-10', NOW)
-    expect(redigMock).toHaveBeenCalledWith('2026-12-17', '2026-12-10', NOW)
+    expect(redigMock).toHaveBeenCalledWith('2026-12-17', '2026-12-10', NOW, mockSession)
   })
 })
 

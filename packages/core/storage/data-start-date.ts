@@ -9,6 +9,7 @@ import { periodKeyOfCode } from '../lib/boss/period-code'
 import { STORAGE_KEYS } from './keys'
 import { preferences } from './ports'
 import { whenRecordsReleased } from './record-hold'
+import { prefsOf, type SaveSession } from './save-session'
 import { enqueueChangedSetting } from './server-sync-queue'
 import { getBossProfitDb } from './sqlite/db'
 
@@ -20,11 +21,15 @@ export async function getDataStartDate(): Promise<string | null> {
   return value !== null && DATE_KEY.test(value) ? value : null
 }
 
-export async function setDataStartDate(dateKey: string): Promise<void> {
+/**
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 서버가 받은 뒤에 Preferences 에 적힘
+ */
+export async function setDataStartDate(dateKey: string, session?: SaveSession): Promise<void> {
   await whenRecordsReleased()
-  const before = await preferences.get(STORAGE_KEYS.dataStartDate)
-  await preferences.set(STORAGE_KEYS.dataStartDate, dateKey)
-  await enqueueChangedSetting('dataStartDate', before, dateKey)
+  const prefs = prefsOf(session)
+  const before = await prefs.get(STORAGE_KEYS.dataStartDate)
+  await prefs.set(STORAGE_KEYS.dataStartDate, dateKey)
+  await enqueueChangedSetting('dataStartDate', before, dateKey, session)
 }
 
 /** 시작 주 목요일. 보스 기록이 이 날 앞의 기간이면 화면에서 숨는다. 시작일이 없으면 `null` */

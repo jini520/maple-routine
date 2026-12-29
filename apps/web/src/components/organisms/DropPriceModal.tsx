@@ -4,6 +4,7 @@ import { chainConfirmLabels, dropPriceCardRequest, type PriceEdit } from '@maple
 import type { DropPriceEntry, DropPriceGroup, DropPriceState } from '@maple-routine/core/features/boss-profit/drop-price-store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import type { LoadedFeeContext } from '@maple-routine/core/features/mvp-grade/fee-context'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { appImage, dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 import { formatMesoShort } from '@maple-routine/core/lib/boss/boss-profit-delta'
@@ -178,6 +179,8 @@ export function DropPriceModal({
   const { status, periodKey: readPeriodKey, groups, load, savePrice, excludePrice, gradeContext } = source
   const now = new Date(useNowMs(NOW_TICK_MS))
   const [week, setWeek] = useState(periodKey)
+  /** 가격 단계의 저장이 서버 답을 기다리는 중 */
+  const [saving, setSaving] = useState(false)
   const currentWeek = getCurrentBossProfitPeriod('weekly', now).periodKey
 
   useEffect(() => {
@@ -204,13 +207,20 @@ export function DropPriceModal({
     onChangeChain((shown) => (shown === current ? next : shown))
   }
 
-  /** 쓰고 나서 그 자리로. 실패하면 넘어가지 않는다. 넘어가면 못 쓴 건을 지나친다 */
+  /**
+   * 쓰고 나서 그 자리로. 서버가 받지 않으면 알리고 넘어가지 않는다. 넘어가면 못 쓴 건을 지나친다. 다른 기기 때문에 거절되면 저장이 문구를
+   * 띄웠으니 목록으로 돌아간다. 다시 눌러도 같은 답이기 때문이다. 기다리는 동안은 창을 닫지 못한다.
+   */
   async function runWrite(write: () => Promise<void>, current: PriceChain, to: number, edits: Map<number, PriceEdit>): Promise<void> {
+    setSaving(true)
     try {
       await write()
       goTo(current, to, edits)
-    } catch {
-      useToastStore.getState().showError('가격을 저장하지 못했습니다')
+    } catch (error) {
+      if (isSaveRejected(error)) onChangeChain((shown) => (shown === current ? null : shown))
+      else useToastStore.getState().showError('가격을 저장하지 못했습니다')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -220,8 +230,8 @@ export function DropPriceModal({
     if (target === undefined) return null
     const edit = edits.get(index)
 
-    /** 값을 쓰고 자리를 옮긴다. 빈 칸이나 0 이면 쓰지 않고 옮기기만 한다. 0메소는 매긴 것이 아니다 */
-    function move(to: number, next: string, share?: ShareValue, fees?: FeesValue): void {
+    /** 값을 쓰고 자리를 옮긴다. 빈 칸이나 0 이면 쓰지 않고 옮기기만 한다. 0메소는 매긴 것이 아니다. 쓸 때는 약속을 돌려줘서 가격 단계가 기다린다 */
+    function move(to: number, next: string, share?: ShareValue, fees?: FeesValue): void | Promise<void> {
       if (next === '' || mesoValueOf(next) === 0) {
         goTo(current, to, edits)
         return
@@ -229,7 +239,7 @@ export function DropPriceModal({
       const meso = mesoValueOf(next)
       const split = share ?? target.defaultShare
       const nextEdits = new Map(edits).set(index, { meso, share: split, fees })
-      void runWrite(() => savePrice(target, meso, split, fees), current, to, nextEdits)
+      return runWrite(() => savePrice(target, meso, split, fees), current, to, nextEdits)
     }
 
     const request = dropPriceCardRequest({
@@ -241,7 +251,7 @@ export function DropPriceModal({
       onExclude: () => {
         const nextEdits = new Map(edits)
         nextEdits.delete(index)
-        void runWrite(() => excludePrice(target), current, index + 1, nextEdits)
+        return runWrite(() => excludePrice(target), current, index + 1, nextEdits)
       },
       prev: index > 0 ? { label: `이전(${index}/${items.length})`, onPress: (next, share, fees) => move(index - 1, next, share, fees) } : undefined,
       onConfirm: (next, share, fees) => move(index + 1, next, share, fees),
@@ -250,7 +260,9 @@ export function DropPriceModal({
   }
 
   const surface = page ? PAGE_SURFACE : WINDOW_SURFACE
-  const closeStep = () => onChangeChain(null)
+  const closeStep = () => {
+    if (!saving) onChangeChain(null)
+  }
 
   function body() {
     if (status === 'failed') {
@@ -355,7 +367,7 @@ export function DropPriceModal({
               <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text">
                 {TITLE}
               </h2>
-              <IconButton label="닫기" icon="x" onClick={closeStep} />
+              <IconButton label="닫기" icon="x" disabled={saving} onClick={closeStep} />
             </div>
             {priceStep(chain)}
           </ModalFrame>
@@ -378,7 +390,7 @@ export function DropPriceModal({
             </button>
           )}
           <span className="flex-1" />
-          <IconButton label="닫기" icon="x" onClick={back} />
+          <IconButton label="닫기" icon="x" disabled={saving} onClick={back} />
         </div>
         {chain === null ? (
           <>

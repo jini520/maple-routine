@@ -7,7 +7,7 @@
 import { SheetActionButton } from '../../../components/organisms/BottomSheet/SheetActionButton'
 import { Pressable, View } from 'react-native'
 
-import { CellButton, ChevronLeftIcon, PressableCell, Text } from '../../../components/atoms'
+import { CellButton, ChevronLeftIcon, PressableCell, Spinner, Text } from '../../../components/atoms'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { FIELD_CELL_CLASS, SheetDateField } from '../sheet-fields'
 import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
@@ -31,7 +31,10 @@ export interface SpendSaveSlot {
   showSave: boolean
   editing: boolean
   canSave: boolean
+  /** 저장이든 삭제든 서버 답을 기다리는 중 */
   saving: boolean
+  /** 그 가운데 삭제를 기다리는 중. 스피너가 `삭제` 글자 자리에 선다 */
+  removing?: boolean
   onSave: () => void
   onDelete?: () => void
 }
@@ -228,19 +231,17 @@ export function RateRow(props: {
  * 자리를 그대로 두면 바닥의 기하가 안 바뀌므로 옮겨도 아래가 안 흔들린다.
  *
  * 삭제는 버튼처럼 안 생겼다. 이미 두 번 눌러야 여기까지 온다.
+ *
+ * 서버 답을 기다리는 동안 스피너는 누른 것에 선다. 저장이면 주 버튼, 삭제면 `삭제` 글자 자리다.
  */
-export function SaveRow(props: {
-  editing: boolean
-  canSave: boolean
-  saving: boolean
-  onSave: () => void
-  onDelete?: () => void
-}): React.JSX.Element {
+export function SaveRow(props: Omit<SpendSaveSlot, 'showSave'>): React.JSX.Element {
+  const removing = props.removing === true
   return (
     <>
       <SheetActionButton
         label={props.editing ? '수정' : '저장'}
         disabled={!props.canSave || props.saving}
+        busy={props.saving && !removing}
         onPress={props.onSave}
       />
 
@@ -249,11 +250,18 @@ export function SaveRow(props: {
           role="button"
           aria-label="삭제"
           testID="spend-sheet-delete"
+          aria-busy={removing}
           disabled={props.saving}
           onPress={props.onDelete}
           className="items-center py-2"
         >
-          <Text className="text-xs font-semibold text-error-ink">삭제</Text>
+          {/* 글자를 지우면 줄의 높이가 바뀐다. 숨기기만 하고 자리를 둔다 */}
+          <Text className={`text-xs font-semibold text-error-ink ${removing ? 'opacity-0' : ''}`}>삭제</Text>
+          {removing && (
+            <View testID="spend-sheet-delete-busy" className="absolute inset-0 items-center justify-center">
+              <Spinner size={16} className="text-error-ink" inButton />
+            </View>
+          )}
         </Pressable>
       )}
     </>

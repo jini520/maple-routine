@@ -15,6 +15,7 @@ import { usePopoverAnchor } from '../../lib/use-popover-anchor'
 import { BottomDock } from '../atoms/BottomDock'
 import { CropImage } from '../atoms/CropImage'
 import { DonutRing } from '../atoms/DonutRing'
+import { Spinner } from '../atoms/Spinner'
 import { AnchoredPopover } from '../molecules/AnchoredPopover'
 import { CharacterFace } from '../molecules/CharacterFace'
 import { CharacterPortrait } from '../molecules/CharacterPortrait'
@@ -340,11 +341,14 @@ function BossCardMenu({ canReset, onImport, onReset }: { readonly canReset: bool
 export function CalculatorSaveBar({
   character,
   total,
+  saving = false,
   onSave,
 }: {
   readonly character: { readonly name: string; readonly imageUrl: string | null }
   /** 고른 캐릭터의 주간 수입 */
   readonly total: number
+  /** 결과 저장의 답을 기다리는 중. 버튼이 글자 대신 스피너를 그리고 눌리지 않는다 */
+  readonly saving?: boolean
   readonly onSave: () => void
 }) {
   return (
@@ -352,10 +356,17 @@ export function CalculatorSaveBar({
       <CharacterTotalLine character={character} total={total} className="px-1 py-2" />
       <button
         type="button"
+        disabled={saving}
+        aria-busy={saving}
         onClick={onSave}
-        className="flex h-[52px] shrink-0 items-center justify-center rounded-full bg-accent text-base font-bold text-on-accent hover:brightness-105"
+        className="relative flex h-[52px] shrink-0 items-center justify-center rounded-full bg-accent text-base font-bold text-on-accent hover:brightness-105"
       >
-        결과 저장
+        <span className={saving ? 'invisible' : undefined}>결과 저장</span>
+        {saving ? (
+          <span className="absolute inset-0 flex items-center justify-center">
+            <Spinner size={16} inButton />
+          </span>
+        ) : null}
       </button>
     </BottomDock>
   )

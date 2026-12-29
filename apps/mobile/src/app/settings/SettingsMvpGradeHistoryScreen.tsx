@@ -17,6 +17,7 @@ import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { MVP_GRADE_DELETE_COPY, mvpGradeDeleteNoteOf } from '@maple-routine/core/features/mvp-grade/settings-copy'
 import { saveMvpGradeHistory } from '@maple-routine/core/features/mvp-grade/save-history'
@@ -41,6 +42,7 @@ export function SettingsMvpGradeHistoryScreen(props: {
   const account = useMvpGradeSettingsStore((state) => state.accounts.find((entry) => entry.accountId === accountId))
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [deleting, setDeleting] = useState<MvpGradeEntry | null>(null)
+  const [removing, setRemoving] = useState(false)
 
   const history = account?.history ?? []
   const current = history[history.length - 1]
@@ -49,6 +51,20 @@ export function SettingsMvpGradeHistoryScreen(props: {
 
   function save(next: MvpGradeEntry[]): Promise<void> {
     return saveMvpGradeHistory(accountId as string, next, new Date())
+  }
+
+  /** 기록을 지우고 서버가 받은 뒤에 확인 창을 닫는 함수. 실패하면 창을 지키고, 다른 기기 때문에 거절된 저장만 닫는다. */
+  async function remove(entry: MvpGradeEntry): Promise<void> {
+    if (removing) return
+    setRemoving(true)
+    try {
+      await save(removeGradeEntry(history, entry.startDate))
+    } catch (error) {
+      if (!isSaveRejected(error)) return
+    } finally {
+      setRemoving(false)
+    }
+    setDeleting(null)
   }
 
   return (
@@ -159,15 +175,14 @@ export function SettingsMvpGradeHistoryScreen(props: {
           tone="error"
           title={MVP_GRADE_DELETE_COPY.title}
           description={mvpGradeDeleteNoteOf(deleting)}
-          action={{ label: MVP_GRADE_DELETE_COPY.keep, onPress: () => setDeleting(null) }}
+          action={{ label: MVP_GRADE_DELETE_COPY.keep, onPress: () => setDeleting(null), disabled: removing }}
           secondaryAction={{
             label: MVP_GRADE_DELETE_COPY.remove,
             danger: true,
-            onPress: () => {
-              setDeleting(null)
-              void save(removeGradeEntry(history, deleting.startDate))
-            },
+            busy: removing,
+            onPress: () => void remove(deleting),
           }}
+          closeDisabled={removing}
           onClose={() => setDeleting(null)}
         />
       )}

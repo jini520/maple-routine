@@ -11,12 +11,17 @@ import { getCachedCharacterBasic } from '../../storage/character-basic-cache'
 import { copyMissingBossPartySettings } from '../../storage/boss-party-settings'
 import { getCharacterProfilesByNames } from '../../storage/character-profiles'
 import { linkCharacterWorldLeap } from '../../storage/character-world-leaps'
+import type { SaveSession } from '../../storage/save-session'
 import type { MapleCharacter } from '../../types'
 
-/** 옛 ocid 를 새 ocid 에 잇고, 처음 이을 때만 옛 캐릭터 설정을 새 캐릭터로 복사한다. */
-export async function linkWorldLeap(fromOcid: string, toOcid: string, now: Date): Promise<void> {
-  if (await linkCharacterWorldLeap(fromOcid, toOcid)) {
-    await copyMissingBossPartySettings(fromOcid, toOcid, now.toISOString())
+/**
+ * 옛 ocid 를 새 ocid 에 잇고, 처음 이을 때만 옛 캐릭터 설정을 새 캐릭터로 복사한다.
+ *
+ * @param session 월드 리프 확인의 저장이 주는 쓰는 곳. 주면 추적 목록과 함께 서버에 감
+ */
+export async function linkWorldLeap(fromOcid: string, toOcid: string, now: Date, session?: SaveSession): Promise<void> {
+  if (await linkCharacterWorldLeap(fromOcid, toOcid, session)) {
+    await copyMissingBossPartySettings(fromOcid, toOcid, now.toISOString(), session)
   }
 }
 

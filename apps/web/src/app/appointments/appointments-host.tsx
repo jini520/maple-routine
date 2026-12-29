@@ -214,7 +214,13 @@ function AppointmentsContent() {
         />
       )}
       {timeTarget === null ? null : (
-        <AppointmentModalWiring timeTarget={timeTarget} characters={cardCharacters} onChangeStep={scrollToTop} onClose={() => setTimeTarget(null)} />
+        <AppointmentModalWiring
+          timeTarget={timeTarget}
+          characters={cardCharacters}
+          onChangeStep={scrollToTop}
+          // 저장하는 동안 브라우저의 뒤로 가기로 닫고 다른 창을 열었으면, 끝난 저장이 새 창을 닫지 않는다.
+          onClose={() => setTimeTarget((current) => (current === timeTarget ? null : current))}
+        />
       )}
       {modal === null ? null : (
         <AppointmentModalWiring
@@ -222,7 +228,7 @@ function AppointmentsContent() {
           repeats={modal === 'weekly'}
           characters={cardCharacters}
           onChangeStep={scrollToTop}
-          onClose={() => setModal(null)}
+          onClose={() => setModal((current) => (current === modal ? null : current))}
         />
       )}
     </>

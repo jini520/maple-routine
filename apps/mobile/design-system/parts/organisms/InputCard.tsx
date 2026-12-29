@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { useInputCardStore } from '@maple-routine/core/features/input-card/store'
+import { useInputCardPress } from '@maple-routine/core/features/input-card/use-card-press'
 import { mesoUnitOf } from '@maple-routine/core/features/input-card/meso-unit'
 import { defaultMaxPartySize } from '@maple-routine/core/lib/boss/bosses'
 import { acceptSharePercentText, sharesFromPercentText } from '@maple-routine/core/lib/boss/party-shares'
@@ -47,6 +48,7 @@ import { useThemeAppearance } from '../../theme'
 import { Badge } from '../atoms/Badge'
 import { Button } from '../atoms/Button'
 import { XIcon } from '../atoms/Icon'
+import { Spinner } from '../atoms/Spinner'
 import { Text } from '../atoms/Text'
 import { TextInput } from '../atoms/TextInput'
 import { NumberPad } from '../molecules/NumberPad'
@@ -105,6 +107,8 @@ function useLayerAnchor(open: boolean): {
 }
 
 export function InputCard(props: InputCardProps): React.JSX.Element {
+  /** 저장의 답을 기다리는 중. 버튼 셋과 닫기를 받지 않는다 */
+  const locked = props.waiting !== undefined && props.waiting !== null
   /** 칸이 치는 단위. 세그먼트가 없는 카드는 늘 기본이다 */
   const [unit, setUnit] = useState<MesoUnit>(() => (props.unitKey === undefined ? 'base' : mesoUnitOf(props.unitKey)))
   /** 든 글자는 고른 단위의 글자다 */
@@ -209,7 +213,7 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
   const payoutMeso = props.payout === undefined || draftMeso === '' ? null : props.payout.of(mesoValueOf(draftMeso), share, feesValue)
 
   function give(to: ((next: string, share?: ShareValue, fees?: FeesValue) => void) | undefined): void {
-    if (to === undefined) return
+    if (to === undefined || locked) return
     if (feesValue !== undefined) to(draftMeso, share, feesValue)
     else if (props.share === undefined) to(draftMeso)
     else to(draftMeso, share)
@@ -256,7 +260,7 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
               )}
             </View>
             {props.headAction !== undefined && (
-              <Button testID="input-card-head-action" variant="soft" size="sm" onPress={props.headAction.onPress}>
+              <Button testID="input-card-head-action" variant="soft" size="sm" disabled={locked} onPress={props.headAction.onPress}>
                 {props.headAction.label}
               </Button>
             )}
@@ -264,6 +268,7 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
               testID="input-card-close"
               role="button"
               aria-label="닫기"
+              disabled={locked}
               onPress={props.onCancel}
               className="-mr-2.5 h-11 w-11 items-center justify-center"
             >
@@ -335,6 +340,7 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
                   role="button"
                   aria-label={item.name}
                   onPress={() => {
+                    if (locked) return
                     props.suggestions?.onPick(item.key)
                     props.onConfirm(item.name)
                   }}
@@ -482,38 +488,62 @@ export function InputCard(props: InputCardProps): React.JSX.Element {
                 <Pressable
                   testID="input-card-exclude"
                   role="button"
+                  aria-busy={props.waiting === 'exclude'}
+                  disabled={locked}
                   onPress={props.exclude.onPress}
                   className="h-11 shrink-0 justify-center rounded-xl bg-card-inset px-3 active:bg-surface-2"
                 >
-                  <Text className="text-xs font-semibold text-text-muted">{props.exclude.label}</Text>
+                  <Text className={`text-xs font-semibold text-text-muted ${props.waiting === 'exclude' ? 'opacity-0' : ''}`}>{props.exclude.label}</Text>
+                  {props.waiting === 'exclude' && (
+                    <View testID="input-card-exclude-busy" className="absolute inset-0 items-center justify-center">
+                      <Spinner size={16} className="text-text-muted" inButton />
+                    </View>
+                  )}
                 </Pressable>
               )}
               {props.prev !== undefined && (
                 <Pressable
                   testID="input-card-prev"
                   role="button"
+                  aria-busy={props.waiting === 'prev'}
+                  disabled={locked}
                   onPress={() => give(props.prev?.onPress)}
                   className="h-11 flex-1 items-center justify-center rounded-xl bg-card-inset active:bg-surface-2"
                 >
-                  <Text className="text-xs font-semibold text-text-muted" style={TABULAR_NUMS}>
+                  <Text className={`text-xs font-semibold text-text-muted ${props.waiting === 'prev' ? 'opacity-0' : ''}`} style={TABULAR_NUMS}>
                     {props.prev.label}
                   </Text>
+                  {props.waiting === 'prev' && (
+                    <View testID="input-card-prev-busy" className="absolute inset-0 items-center justify-center">
+                      <Spinner size={16} className="text-text-muted" inButton />
+                    </View>
+                  )}
                 </Pressable>
               )}
               <Pressable
                 testID="input-card-confirm"
                 role="button"
-                aria-disabled={!confirmable}
+                aria-disabled={!confirmable || locked}
+                aria-busy={props.waiting === 'confirm'}
                 onPress={() => {
-                  if (!confirmable) return
+                  if (!confirmable || locked) return
                   if (exactPick !== undefined) props.suggestions?.onPick(exactPick.key)
                   give(props.onConfirm)
                 }}
                 className={`h-11 flex-[2] items-center justify-center rounded-xl ${confirmable ? 'bg-primary' : 'bg-card-inset'}`}
               >
-                <Text numberOfLines={1} className={`text-sm font-bold ${confirmable ? 'text-on-primary' : 'text-text-disabled'}`} style={TABULAR_NUMS}>
+                <Text
+                  numberOfLines={1}
+                  className={`text-sm font-bold ${confirmable ? 'text-on-primary' : 'text-text-disabled'} ${props.waiting === 'confirm' ? 'opacity-0' : ''}`}
+                  style={TABULAR_NUMS}
+                >
                   {draft === '' ? (props.confirmEmptyLabel ?? props.confirmLabel ?? '입력') : (props.confirmLabel ?? '입력')}
                 </Text>
+                {props.waiting === 'confirm' && (
+                  <View testID="input-card-confirm-busy" className="absolute inset-0 items-center justify-center">
+                    <Spinner size={16} className="text-on-primary" inButton />
+                  </View>
+                )}
               </Pressable>
             </View>
 
@@ -563,21 +593,42 @@ export function InputCardLayer(card: InputCardProps): React.JSX.Element {
   )
 }
 
-/** 입력 카드가 서는 자리. core 스토어가 연 카드를 하나 그린다. 브라우저에는 뒤로 가기가 없다 */
+/**
+ * 입력 카드가 서는 자리. core 스토어가 연 카드를 하나 그린다. 브라우저에는 뒤로 가기가 없다.
+ *
+ * 버튼의 처리기가 약속을 돌려주면 끝날 때까지 카드를 연 채 누른 버튼에 스피너를 그린다. 닫는 때는 앱과 같다
+ */
 export function InputCardHost(): React.JSX.Element | null {
   const request = useInputCardStore((state) => state.request)
   const seq = useInputCardStore((state) => state.seq)
   const close = useInputCardStore((state) => state.close)
+  const { waiting, press } = useInputCardPress()
   if (request === null) return null
-  const { onConfirm, ...card } = request
+
+  /** 누른 때의 카드가 아직 서 있으면 닫는다 */
+  function closeIfStill(): void {
+    if (useInputCardStore.getState().seq === seq) close()
+  }
+
+  const { onConfirm, exclude, prev, ...card } = request
   return (
     <InputCardLayer
       seed={seq}
       {...card}
-      onConfirm={(...given) => {
-        close()
-        onConfirm(...given)
-      }}
+      waiting={waiting}
+      exclude={
+        exclude && {
+          label: exclude.label,
+          onPress: () => press('exclude', exclude.onPress, (outcome) => outcome === 'rejected' && closeIfStill()),
+        }
+      }
+      prev={
+        prev && {
+          label: prev.label,
+          onPress: (...given) => press('prev', () => prev.onPress(...given), (outcome) => outcome === 'rejected' && closeIfStill()),
+        }
+      }
+      onConfirm={(...given) => press('confirm', () => onConfirm(...given), (outcome) => outcome !== 'failed' && closeIfStill())}
       onCancel={close}
     />
   )

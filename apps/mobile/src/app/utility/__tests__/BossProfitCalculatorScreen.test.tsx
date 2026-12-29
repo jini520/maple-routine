@@ -4,6 +4,7 @@ import { act, fireEvent, within } from '@testing-library/react-native'
 import { Card } from '../../../components/atoms'
 import { flattenStyle, renderAtom, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { useBossProfitCalculatorStore } from '@maple-routine/core/features/boss-profit-calculator/store'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { partySizeKey, useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
 import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
 import { readBossCharacters, type BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
@@ -21,8 +22,12 @@ import type { BossDifficulty } from '@maple-routine/core/types'
 import { BossProfitCalculatorScreen } from '../BossProfitCalculatorScreen'
 
 const mockShowSuccess = jest.fn()
+const mockShowError = jest.fn()
+// 가운데 창이 자기 안에 토스트 스택을 두어 훅으로도 읽힌다. 띄운 토스트는 없다.
 jest.mock('@maple-routine/core/features/toast/store', () => ({
-  useToastStore: { getState: () => ({ showSuccess: mockShowSuccess, showError: jest.fn(), showInfo: jest.fn() }) },
+  useToastStore: Object.assign(() => ({ toasts: [], dismiss: () => undefined }), {
+    getState: () => ({ showSuccess: mockShowSuccess, showError: mockShowError, showInfo: jest.fn() }),
+  }),
 }))
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 // 자동 수수료가 읽는 등급 기록. ocid-1 은 다이아(3%) 메이플 ID 이고, ocid-2 는 등급을 고르지 않은 메이플 ID 라 일반(5%)이다.
@@ -108,6 +113,7 @@ beforeEach(() => {
   })
   useBossProfitCalculatorStore.setState({ loaded: false, records: [], openedId: null, bossesByOcid: {} })
   mockShowSuccess.mockClear()
+  mockShowError.mockClear()
 })
 
 /** 고른 캐릭터(ocid-1)를 더 보기 메뉴의 스케줄러 데이터 가져오기로 채운다 */
@@ -247,5 +253,98 @@ describe('BossProfitCalculatorScreen', () => {
     await press(view.getByText('새 기록으로'))
 
     expect(await getBossProfitCalculatorRecords()).toHaveLength(2)
+  })
+
+  describe('서버 답을 기다리는 저장', () => {
+    /** 스토어의 저장을 테스트가 풀 때까지 기다리게 한다 */
+    function holdSave(): { settle: (error?: Error) => Promise<void>; save: jest.Mock } {
+      let resolve: () => void = () => undefined
+      let reject: (error: Error) => void = () => undefined
+      const save = jest.fn(
+        () =>
+          new Promise<void>((done, fail) => {
+            resolve = done
+            reject = fail
+          }),
+      )
+      useBossProfitCalculatorStore.setState({ save })
+      return {
+        save,
+        settle: (error) =>
+          act(async () => {
+            if (error === undefined) resolve()
+            else reject(error)
+          }),
+      }
+    }
+
+    /** 기록을 연 계산기에서 `결과 저장` 을 눌러 묻는 창을 띄운다. 화면이 열릴 때 연 기록을 비워서 그린 뒤에 세운다 */
+    async function askingView(): Promise<Awaited<ReturnType<typeof renderOverlay>>> {
+      const view = await renderOverlay(<BossProfitCalculatorScreen />)
+      await act(async () => useBossProfitCalculatorStore.setState({ openedId: 'opened' }))
+      await press(view.getByLabelText('결과 저장'))
+      return view
+    }
+
+    it('연 기록이 없으면 `결과 저장` 이 스피너를 그리고 다시 눌리지 않으며, 받은 뒤에 저장했다고 알린다', async () => {
+      const held = holdSave()
+      const view = await renderOverlay(<BossProfitCalculatorScreen />)
+
+      await press(view.getByLabelText('결과 저장'))
+      await press(view.getByLabelText('결과 저장'))
+
+      expect(view.getByLabelText('결과 저장').props.accessibilityState).toMatchObject({ disabled: true, busy: true })
+      expect(view.getByTestId('calculator-save-busy')).toBeTruthy()
+      expect(held.save).toHaveBeenCalledTimes(1)
+      expect(mockShowSuccess).not.toHaveBeenCalled()
+
+      await held.settle()
+
+      expect(mockShowSuccess).toHaveBeenCalledWith('결과를 저장했어요')
+      expect(view.getByLabelText('결과 저장').props.accessibilityState).toMatchObject({ disabled: false, busy: false })
+    })
+
+    it('묻는 창은 누른 버튼이 스피너를 그리고 다른 버튼과 닫기를 잠그며, 받은 뒤에 닫힌다', async () => {
+      const held = holdSave()
+      const view = await askingView()
+
+      await press(view.getByTestId('calculator-save-choice-primary'))
+
+      expect(held.save).toHaveBeenCalledWith('overwrite', expect.any(Date))
+      expect(view.getByTestId('calculator-save-choice-primary').props.accessibilityState).toMatchObject({ disabled: true, busy: true })
+      expect(view.getByTestId('calculator-save-choice-secondary').props.accessibilityState).toMatchObject({ disabled: true, busy: false })
+      expect(view.getByTestId('calculator-save-choice-close').props.accessibilityState).toMatchObject({ disabled: true })
+
+      await held.settle()
+
+      expect(view.queryByText('기존 저장된 기록에 덮어쓸까요?')).toBeNull()
+      expect(mockShowSuccess).toHaveBeenCalledWith('결과를 저장했어요')
+    })
+
+    // 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다.
+    it('서버가 받지 않으면 묻는 창을 연 채로 두고 알린다', async () => {
+      const held = holdSave()
+      const view = await askingView()
+      await press(view.getByText('새 기록으로'))
+
+      await held.settle(new ManualSaveError('failed'))
+
+      expect(mockShowError).toHaveBeenCalledWith('결과를 저장하지 못했습니다')
+      expect(view.getByText('기존 저장된 기록에 덮어쓸까요?')).toBeTruthy()
+      expect(view.getByTestId('calculator-save-choice-secondary').props.accessibilityState).toMatchObject({ disabled: false, busy: false })
+    })
+
+    // 거절의 문구는 저장 실행기가 띄운다. 다시 눌러도 같은 답이라 닫는다.
+    it('다른 기기 때문에 거절되면 실패 문구 없이 묻는 창을 닫는다', async () => {
+      const held = holdSave()
+      const view = await askingView()
+      await press(view.getByTestId('calculator-save-choice-primary'))
+
+      await held.settle(new ManualSaveError('rejected', 'record_deleted'))
+
+      expect(mockShowError).not.toHaveBeenCalled()
+      expect(mockShowSuccess).not.toHaveBeenCalled()
+      expect(view.queryByText('기존 저장된 기록에 덮어쓸까요?')).toBeNull()
+    })
   })
 })

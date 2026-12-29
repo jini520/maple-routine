@@ -38,12 +38,13 @@ export function ItemSaleForm(props: IncomeFormProps): React.JSX.Element {
   const form = useItemSaleForm(props.editing, props.dateKey)
   const { item, typedText, amountLabel } = form
   const name = item.name
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
 
   useSaveSlot(props.setSave, {
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => void submit(form.draft),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })

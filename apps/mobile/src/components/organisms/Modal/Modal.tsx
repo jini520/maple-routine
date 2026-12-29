@@ -26,10 +26,12 @@ import { useBootSplashDone } from '../../../hooks/useBootSplashDone'
 import { MODAL_TOP_GAP_PX, resolveModalMaxHeight } from '../../../lib/modal-max-height'
 import { overlayWindowHeightPx } from '../../../lib/modal-metrics'
 import { useNativeModalGate } from '../../../lib/native-modal-gate'
+import { useOpenOverlay } from '../../../lib/open-overlays'
 import { LinearGradient } from '../../../lib/nativewind-interop'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import { useThemeAppearance } from '../../../theme/context'
 import { buildSheetScopeVariables } from '../../../theme/theme-vars'
+import { ToastStack } from '../Toast/ToastStack'
 
 export interface ModalProps {
   onClose: () => void
@@ -270,6 +272,7 @@ export function Modal(props: ModalProps): React.JSX.Element | null {
   const splashDone = useBootSplashDone()
   // 앱을 다시 띄우기 직전에 내린다. 떠 있는 채 다시 띄우면 iOS 에서 이 모달의 빈 화면이 남아 터치를 모두 막는다.
   const gate = useNativeModalGate(splashDone)
+  const token = useOpenOverlay('modal', splashDone && gate.visible)
   const align = props.align ?? 'top'
   const maxHeight = resolveModalMaxHeight({
     windowHeightPx: overlayWindowHeightPx(layout.windowHeightPx),
@@ -314,6 +317,8 @@ export function Modal(props: ModalProps): React.JSX.Element | null {
       >
           <MaxHeightContext.Provider value={maxHeight}>{props.children}</MaxHeightContext.Provider>
         </Pressable>
+        {/* 이 창은 다른 네이티브 창이라 밖에서 그린 토스트가 덮지 못한다. 열려 있는 동안의 토스트는 여기서 그린다. */}
+        <ToastStack place="top" modal={token} />
       </GestureHandlerRootView>
     </RNModal>
   )

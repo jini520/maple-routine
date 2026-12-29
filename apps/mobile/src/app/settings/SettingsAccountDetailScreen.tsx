@@ -76,6 +76,8 @@ export function SettingsAccountDetailScreen(props: { route?: { params?: Partial<
     setDeleting(true)
     const result = await useAccountManageStore.getState().removeAccount(account.key)
     setDeleting(false)
+    // 실패하면 묻는 창을 연 채로 둔다. 다른 기기 때문에 거절되면 다시 눌러도 같은 답이라 닫는다.
+    if (result === 'failed') return
     setConfirmingDelete(false)
     if (result === 'removed') navigation.goBack()
   }
@@ -172,9 +174,15 @@ function NameFields(props: { account: ManagedAccount }): React.JSX.Element {
 
   const save = async (): Promise<void> => {
     setSaving(true)
-    await useMapleIdNamesStore.getState().save(changes).catch(() => undefined)
-    setSaving(false)
-    setDrafts({})
+    try {
+      await useMapleIdNamesStore.getState().save(changes)
+      setDrafts({})
+    } catch {
+      // 서버가 받지 않았다. 문구는 저장 쪽이 띄웠고 고친 값을 칸에 둔다. 다른 기기 때문에 거절된 저장도 받기가 끝난 뒤 다시 누르면
+      // 저장되므로 그대로 둔다.
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (

@@ -10,7 +10,9 @@ import { startQueryRuntime } from '@maple-routine/core/features/query/client'
 import { startScreenKindRules } from '@maple-routine/core/features/screen-kind/rules'
 import { currentAppState } from '@maple-routine/core/native/app-state'
 import { startWaitingRoom } from '@maple-routine/core/features/server-waiting-room/store'
+import { setManualSaveSync } from '@maple-routine/core/features/manual-save/sync-slot'
 import { nexonMaintenanceReporter } from '@maple-routine/core/features/nexon-maintenance/store'
+import { serverSyncForManualSave } from '@maple-routine/core/features/server-sync/manual-save-sync'
 import { showPendingCacheClearNotice } from '@maple-routine/core/features/settings/cache-data'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import {
@@ -109,6 +111,8 @@ export function installPorts(): void {
   setFriendsStream(streamFriends)
   setNexonProxy(requestNexonViaServer)
   setMaintenanceReporter(nexonMaintenanceReporter)
+  // 저장 실행기가 동기화를 직접 가져오면 import 가 한 바퀴 돈다. 거절된 저장 뒤의 받기와 화면 다시 읽기를 이 함수들로 부른다.
+  setManualSaveSync(serverSyncForManualSave)
 }
 
 /**

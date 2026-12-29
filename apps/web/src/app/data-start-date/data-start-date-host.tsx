@@ -5,6 +5,7 @@ import { useDataStartChoice } from '@maple-routine/core/features/data-start-date
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { useMvpAskStore } from '@maple-routine/core/features/mvp-grade/flow-store'
 import { useServerPullStore } from '@maple-routine/core/features/server-sync/pulled'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useEffect, useState } from 'react'
 
@@ -41,8 +42,9 @@ function AskWindow() {
     setBusy(true)
     try {
       await useDataStartDateStore.getState().apply(choice.selected, new Date())
-    } catch {
-      useToastStore.getState().showError('저장하지 못했습니다')
+    } catch (error) {
+      // 다른 기기 때문에 거절된 저장은 스토어가 창을 닫았고 저장이 이미 알렸다.
+      if (!isSaveRejected(error)) useToastStore.getState().showError('저장하지 못했습니다')
     } finally {
       setBusy(false)
     }

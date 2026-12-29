@@ -5,6 +5,7 @@
  */
 import { findMvpGrade, findMvpGradeById } from '../lib/mvp/grades'
 import type { MvpGradeEntry } from '../lib/mvp/history'
+import { inRecordTransaction, type SaveSession } from './save-session'
 import { getBossProfitDb } from './sqlite/db'
 import { noteRecordsWritten } from './server-sync-queue'
 import { inTransaction } from './sqlite/transaction'
@@ -33,19 +34,21 @@ export async function getMvpGradeHistories(): Promise<Map<string, MvpGradeEntry[
  *
  * 시작 날짜가 같은 줄은 id 를 남기고 등급이 바뀔 때만 고친다. 지우고 다시 넣으면 저장할 때마다 그 ID 의 모든 줄이 서버에 지우기와 새
  * 줄로 올라간다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
 export async function replaceMvpGradeHistory(
   accountId: string,
   entries: readonly MvpGradeEntry[],
   updatedAt: string,
+  session?: SaveSession,
 ): Promise<void> {
   const rows = entries.map((entry) => {
     const grade = findMvpGrade(entry.grade)
     if (grade === null) throw new Error(`MVP 등급 표에 없는 등급이다: ${entry.grade}`)
     return { fromDate: entry.startDate, gradeId: grade.id }
   })
-  const db = await getBossProfitDb()
-  await inTransaction(db, async () => {
+  await inRecordTransaction(session, async (db) => {
     const kept = rows.map((row) => row.fromDate)
     await db.run(
       `DELETE FROM mvp_grade_history WHERE account_id = ? AND from_date NOT IN (${kept.map(() => '?').join(', ')})`,
@@ -66,8 +69,10 @@ export async function replaceMvpGradeHistory(
 /** 등급이 빈 줄을 지운다. 지운 수를 돌려준다. 앱은 빈 줄을 적지 않지만 칸은 서버처럼 비울 수 있다. */
 export async function deleteEmptyMvpGradeRows(): Promise<number> {
   const db = await getBossProfitDb()
-  const { values } = await db.query(`SELECT count(*) AS n FROM mvp_grade_history WHERE grade_id IS NULL`)
-  const count = Number(values?.[0]?.n ?? 0)
-  if (count > 0) await db.run(`DELETE FROM mvp_grade_history WHERE grade_id IS NULL`)
-  return count
+  return inTransaction(db, async () => {
+    const { values } = await db.query(`SELECT count(*) AS n FROM mvp_grade_history WHERE grade_id IS NULL`)
+    const count = Number(values?.[0]?.n ?? 0)
+    if (count > 0) await db.run(`DELETE FROM mvp_grade_history WHERE grade_id IS NULL`)
+    return count
+  })
 }

@@ -105,9 +105,10 @@ export function StatsScreen(): React.JSX.Element {
   useEffect(() => {
     void loadCumulativeStart().then(setCumulativeStart)
   }, [])
-  const changeCumulativeStart = useCallback((next: string) => {
+  // 서버가 받은 뒤에 바꾼다. 먼저 바꾸면 받지 않았을 때 카드는 새 날짜부터 더하는데 다음에 열면 옛 날짜로 돌아간다.
+  const changeCumulativeStart = useCallback(async (next: string) => {
+    await saveCumulativeStart(next)
     setCumulativeStart(next)
-    void saveCumulativeStart(next)
   }, [])
 
   const ranges = useMemo(() => statsRanges(cycle, periodKey), [cycle, periodKey])

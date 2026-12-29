@@ -10,6 +10,7 @@ import { FileText, Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { IconButton } from '../atoms/IconButton'
+import { Spinner } from '../atoms/Spinner'
 import { CharacterFace } from '../molecules/CharacterFace'
 import { EmptyState } from '../molecules/EmptyState'
 import { LoadingState } from '../molecules/LoadingState'
@@ -114,15 +115,23 @@ export interface CalculatorRecordView {
   readonly totalMeso: number
 }
 
-/** 기록 줄. 연 기록은 `accent-soft` 판에 `열려 있음` 배지, 나머지는 `panel` 판이다 */
+/**
+ * 기록 줄. 연 기록은 `accent-soft` 판에 `열려 있음` 배지, 나머지는 `panel` 판이다. 삭제를 기다리는 줄은 휴지통 자리에 스피너를 그린다
+ */
 function RecordRow({
   record,
   opened,
+  removing,
+  locked,
   onOpen,
   onDelete,
 }: {
   readonly record: CalculatorRecordView
   readonly opened: boolean
+  /** 이 기록의 삭제를 기다리는 중 */
+  readonly removing: boolean
+  /** 어느 기록이든 삭제를 기다리는 중. 휴지통이 눌리지 않는다 */
+  readonly locked: boolean
   readonly onOpen: () => void
   readonly onDelete: () => void
 }) {
@@ -144,10 +153,12 @@ function RecordRow({
       <button
         type="button"
         aria-label={`${when} 기록 지우기`}
+        disabled={locked}
+        aria-busy={removing}
         onClick={onDelete}
         className="flex size-11 shrink-0 items-center justify-center rounded-full text-text-muted hover:bg-hover hover:text-text"
       >
-        <Trash2 size={18} strokeWidth={2} aria-hidden="true" />
+        {removing ? <Spinner size={16} /> : <Trash2 size={18} strokeWidth={2} aria-hidden="true" />}
       </button>
     </div>
   )
@@ -155,7 +166,7 @@ function RecordRow({
 
 /**
  * 계산 기록 창(480). 앱의 계산 기록 화면과 같이 저장 시각이 늦은 기록부터 늘어놓고, 금액은 지금 결정석 가격으로 다시 센 값이다. 기록을 누르면
- * 그 값으로 계산기가 열리고 창이 닫힌다. 지운 기록은 되살리지 못한다.
+ * 그 값으로 계산기가 열리고 창이 닫힌다. 지운 기록은 되살리지 못한다. 기록은 서버가 삭제를 받은 뒤에 줄에서 빠진다.
  *
  * @example <CalculatorRecordsModal records={views} loaded={calculator.loaded} openedId={calculator.openedId} onOpen={open} onDelete={remove} onClose={close} />
  */
@@ -163,6 +174,7 @@ export function CalculatorRecordsModal({
   records,
   loaded,
   openedId,
+  removingId = null,
   onOpen,
   onDelete,
   onClose,
@@ -171,6 +183,8 @@ export function CalculatorRecordsModal({
   /** 기록 목록을 읽었나. 그 전에는 불러오는 카드가 선다 */
   readonly loaded: boolean
   readonly openedId: string | null
+  /** 삭제의 답을 기다리는 기록. 그 줄의 휴지통이 스피너를 그리고, 그동안 모든 휴지통이 눌리지 않는다 */
+  readonly removingId?: string | null
   readonly onOpen: (id: string) => void
   readonly onDelete: (id: string) => void
   readonly onClose: () => void
@@ -190,6 +204,8 @@ export function CalculatorRecordsModal({
               key={record.id}
               record={record}
               opened={record.id === openedId}
+              removing={record.id === removingId}
+              locked={removingId !== null}
               onOpen={() => onOpen(record.id)}
               onDelete={() => onDelete(record.id)}
             />

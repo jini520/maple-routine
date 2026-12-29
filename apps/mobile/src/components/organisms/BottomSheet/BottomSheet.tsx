@@ -45,6 +45,7 @@ import { useBlurTint, useThemeAppearance } from '../../../theme/context'
 import { buildSheetScopeVariables } from '../../../theme/theme-vars'
 
 import { LinearGradient } from '../../../lib/nativewind-interop'
+import { useOpenOverlay } from '../../../lib/open-overlays'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import { nextScrimOpacity } from './scrim-opacity'
 import { useStepDissolve } from './step-dissolve'
@@ -190,6 +191,12 @@ function SheetScrim(props: {
 
 interface BottomSheetProps {
   onClose: () => void
+  /**
+   * 스크림 탭 · 끌어 내리기 · 안드로이드 뒤로 가기로 닫히지 않게 한다. 저장이 서버 답을 기다리는 동안 켠다.
+   *
+   * 그사이 닫히면 실패했을 때 입력이 사라지고, 늦게 끝난 저장의 닫기가 그사이 새로 연 시트를 닫는다.
+   */
+  closeDisabled?: boolean
   children: ReactNode
   /**
    * 스크린리더가 읽는 시트 이름. 화면에는 안 나온다.
@@ -470,19 +477,22 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element {
   useEffect(() => {
     ref.current?.present()
   }, [])
+  // 열려 있는 동안의 토스트는 화면 위쪽에 선다. 하단 바 위의 토스트는 시트보다 뒤에 그려진다.
+  useOpenOverlay('sheet')
 
   /**
    * 안드로이드 뒤로 가기 처리기. 스크림 탭과 같은 닫기.
    *
    * `true` 를 돌려 뒤로 가기를 여기서 끊는다. 안 끊으면 시트 아래 페이지가 닫히고 시트는 페이지와 함께 사라진다.
    */
+  const closeDisabled = props.closeDisabled === true
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      ref.current?.dismiss()
+      if (!closeDisabled) ref.current?.dismiss()
       return true
     })
     return () => subscription.remove()
-  }, [])
+  }, [closeDisabled])
 
   /**
    * 시트 바탕. 기본 바탕을 그대로 쓰되 끄는 동안 내용과 함께 움직인다.
@@ -508,10 +518,12 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element {
         animatedPosition={backdropProps.animatedPosition}
         style={backdropProps.style}
         color={definition.scrim}
-        onPress={() => ref.current?.dismiss()}
+        onPress={() => {
+          if (!closeDisabled) ref.current?.dismiss()
+        }}
       />
     ),
-    [definition.scrim],
+    [definition.scrim, closeDisabled],
   )
 
   return (
@@ -519,7 +531,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element {
       ref={ref}
       handleComponent={null}
       onDismiss={props.onClose}
-      enablePanDownToClose
+      enablePanDownToClose={!closeDisabled}
       enableDynamicSizing
       // `adjustResize` 로 바꾸지 말 것. 이 앱은 edge-to-edge 라 키보드가 떠도 창이 안 줄어드는데,
       // 그 값을 받으면 라이브러리가 OS 가 이미 올린 줄 알고 보정을 0 으로 두고 빠져나간다.

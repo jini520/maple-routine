@@ -39,7 +39,7 @@ export function HuntManualForm(
   const { ocid, selectCharacter, typedMesoText, setTypedMesoText, fragment, total } = form
   const { text: sojaeText, pristine: sojaePristine, set: setSojaeText } = form.sojae
   const { fee } = fragment
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
 
   /** 소재 줄의 그림. 1소재가 이 비약 하나를 쓴다. */
   const potionIcon = mesoBoostIconOf('potion')
@@ -48,6 +48,7 @@ export function HuntManualForm(
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => void submit(form.draft),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })

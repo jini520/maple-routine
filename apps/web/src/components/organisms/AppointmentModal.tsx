@@ -24,7 +24,7 @@ import {
   type PartyRow,
 } from '@maple-routine/core/features/party-appointments/parties'
 import type { BossPickerSource } from '@maple-routine/core/features/party-appointments/picker-source'
-import { savePartySchedule, type Parties, type PartyAppointments } from '@maple-routine/core/features/party-appointments/query'
+import { removePartySchedule, savePartySchedule, type Parties, type PartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { applyScheduleForm, storedOf, type ScheduleForm } from '@maple-routine/core/features/party-appointments/save-form'
 import { WEEKDAY_LABELS, resetWeekStartOf } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
@@ -181,6 +181,8 @@ export function AppointmentModal({
   const [step, showStep] = useState<Step>(timeTarget !== undefined ? 'time' : target === undefined ? 'form' : 'view')
   const [thisWeekOnly, setThisWeekOnly] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  /** 삭제의 서버 답을 기다리는 중. 확인 창이 그동안 열려 있다 */
+  const [removing, setRemoving] = useState(false)
   const [pickerOcid, setPickerOcid] = useState(() => source.initialOcid)
   const [picked, setPicked] = useState<PartyAppointmentBoss[]>([])
   const sections = useMemo(() => source.sectionsOf(pickerOcid), [source, pickerOcid])
@@ -228,25 +230,44 @@ export function AppointmentModal({
     return { kind: 'edit', appointment: target.occurrence.appointment, weekStart: target.weekStart, thisWeekOnly: repeating && thisWeekOnly }
   }
 
+  /** 서버가 받은 뒤에 창을 닫는다. 받지 않았으면 고친 값을 둔 채 열어 둔다. 다른 기기 때문에 거절된 저장은 다시 눌러도 같은 답이라 닫는다 */
   async function submit(): Promise<void> {
     if (!savable) return
+    // 고친 값을 먼저 만든다. 만들다 던지면 버튼이 스피너인 채로 남는다.
+    const next = applyScheduleForm(book, openedForm(), draft, { hidden, now: new Date(), newId: newAppointmentId })
     setSaving(true)
-    try {
-      await savePartySchedule(applyScheduleForm(book, openedForm(), draft, { hidden, now: new Date(), newId: newAppointmentId }))
-      onClose()
-    } finally {
-      setSaving(false)
+    const outcome = await savePartySchedule(next)
+    setSaving(false)
+    if (outcome !== 'failed') onClose()
+  }
+
+  /** 서버 답을 기다리는 동안에는 닫지 않는다. 닫고 다른 스케줄을 열면 늦게 끝난 저장이 그 창을 닫는다 */
+  function close(): void {
+    if (!saving && !removing) onClose()
+  }
+
+  /** 기다리는 동안에는 앞 단계로 돌아가지도 않는다. 돌아가면 고치던 값을 버려, 실패했을 때 친 값이 없다 */
+  function back(to: () => void): () => void {
+    return () => {
+      if (!saving && !removing) to()
     }
   }
 
+  /** 확인 창은 서버가 받은 뒤에 닫는다. 먼저 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다 */
   async function remove(): Promise<void> {
-    setConfirmingDelete(false)
-    if (linked !== null) {
-      await savePartySchedule(applyPartyDelete(book, linked.party, resetWeekStartOf(getCurrentKstDateKey(new Date()))))
-    } else if (target !== undefined) {
-      const original = storedOf(stored, target.occurrence.appointment)
-      await savePartySchedule({ ...book, appointments: applyDelete(stored, original, target.weekStart) })
+    const next =
+      linked !== null
+        ? applyPartyDelete(book, linked.party, resetWeekStartOf(getCurrentKstDateKey(new Date())))
+        : target !== undefined
+          ? { ...book, appointments: applyDelete(stored, storedOf(stored, target.occurrence.appointment), target.weekStart) }
+          : null
+    if (next !== null) {
+      setRemoving(true)
+      const outcome = await removePartySchedule(next)
+      setRemoving(false)
+      if (outcome === 'failed') return
     }
+    setConfirmingDelete(false)
     onClose()
   }
 
@@ -335,7 +356,7 @@ export function AppointmentModal({
     content = (
       <>
         <div className={page ? bodyClass : 'flex min-h-0 flex-1 flex-col gap-[13px] overflow-y-auto px-[22px] pt-[22px] pb-4'}>
-          <Header title="보스 추가" titleId={titleId} page={page} onBack={() => setStep('form')} onClose={onClose} />
+          <Header title="보스 추가" titleId={titleId} page={page} onBack={back(() => setStep('form'))} onClose={close} />
           <BossPickerBody
             character={<PickerCharacterSelect characters={source.characters} ocid={pickerOcid} onSelect={setPickerOcid} />}
             groups={[
@@ -366,7 +387,7 @@ export function AppointmentModal({
     content = (
       <>
         <div className={page ? bodyClass : 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px] pt-[22px]'}>
-          <Header title="스케줄" titleId={titleId} page={page} onClose={onClose} />
+          <Header title="스케줄" titleId={titleId} page={page} onClose={close} />
           <AppointmentTimeBand
             todayKey={todayKey}
             startDateKey={draft.startDateKey}
@@ -407,7 +428,7 @@ export function AppointmentModal({
     content = (
       <>
         <div className={bodyClass}>
-          <Header title="시간 정하기" titleId={titleId} page={page} onBack={target === undefined ? undefined : backToView} onClose={onClose} />
+          <Header title="시간 정하기" titleId={titleId} page={page} onBack={target === undefined ? undefined : back(backToView)} onClose={close} />
           {/* 매주 반복 추가와 같은 자리 · 같은 체크 상자다. 끄면 체크를 끈 파티 수정으로 넘어가 매주 반복으로 저장한다. */}
           <button
             type="button"
@@ -431,7 +452,7 @@ export function AppointmentModal({
             저장
           </Button>
           <div className="flex justify-center">
-            <button type="button" onClick={openPartyForm} className="px-[19px] py-2.5 text-base font-bold text-text-muted">
+            <button type="button" disabled={saving} onClick={openPartyForm} className="px-[19px] py-2.5 text-base font-bold text-text-muted">
               파티 수정
             </button>
           </div>
@@ -442,7 +463,13 @@ export function AppointmentModal({
     content = (
       <>
         <div className={bodyClass}>
-          <Header title={editing ? '스케줄 수정' : addTitle} titleId={titleId} page={page} onBack={linked !== null ? openTime : editing ? backToView : undefined} onClose={onClose} />
+          <Header
+            title={editing ? '스케줄 수정' : addTitle}
+            titleId={titleId}
+            page={page}
+            onBack={linked !== null ? back(openTime) : editing ? back(backToView) : undefined}
+            onClose={close}
+          />
           {draft.repeats ? (
             <button
               type="button"
@@ -498,7 +525,7 @@ export function AppointmentModal({
               저장
             </Button>
             {linked === null ? null : (
-              <Button variant="danger" onClick={() => setConfirmingDelete(true)} className="w-full">
+              <Button variant="danger" disabled={saving} onClick={() => setConfirmingDelete(true)} className="w-full">
                 삭제
               </Button>
             )}
@@ -513,7 +540,7 @@ export function AppointmentModal({
       {page ? (
         <div className="flex flex-col px-4">{content}</div>
       ) : (
-        <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="h-[82dvh] overflow-hidden rounded-[28px]">
+        <ModalFrame width={720} labelledBy={titleId} onClose={close} className="h-[82dvh] overflow-hidden rounded-[28px]">
           {content}
         </ModalFrame>
       )}
@@ -530,9 +557,11 @@ export function AppointmentModal({
                 : '삭제한 스케줄은 되돌릴 수 없어요.'
           }
           // 되돌릴 수 없는 동작이라 주 버튼이 취소다. 삭제는 아래 빨간 글자.
-          action={{ label: '취소', onClick: () => setConfirmingDelete(false) }}
-          secondary={{ label: repeating || linked !== null ? '이번 주부터 삭제' : '삭제', danger: true, onClick: () => void remove() }}
-          onClose={() => setConfirmingDelete(false)}
+          action={{ label: '취소', onClick: () => setConfirmingDelete(false), disabled: removing }}
+          secondary={{ label: repeating || linked !== null ? '이번 주부터 삭제' : '삭제', danger: true, busy: removing, onClick: () => void remove() }}
+          onClose={() => {
+            if (!removing) setConfirmingDelete(false)
+          }}
         />
       ) : null}
     </>

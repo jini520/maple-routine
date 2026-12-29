@@ -32,13 +32,14 @@ export function ItemBuyForm(props: SpendFormProps): React.JSX.Element {
   const form = useItemBuyForm(props.editing, { dateKey: props.dateKey, loadStoreOwnerOf: props.loadStoreOwnerOf })
   const { owner, setOwner, item, itemKind, counts, typedText, setTypedText, hasTariff, setHasTariff, memo, setMemo } = form
   const name = item.name
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
 
   useSaveSlot(props.setSave, {
     showSave: true,
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => void submit(form.draft),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })

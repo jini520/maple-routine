@@ -12,7 +12,7 @@ const queryMock = jest.fn()
 beforeEach(() => {
   runMock.mockReset().mockResolvedValue({})
   queryMock.mockReset().mockResolvedValue({ values: [] })
-  getBossProfitDbMock.mockReset().mockResolvedValue({ run: runMock, query: queryMock })
+  getBossProfitDbMock.mockReset().mockResolvedValue({ run: runMock, query: queryMock, execute: async () => ({}) })
 })
 
 describe('내역 읽기', () => {

@@ -44,6 +44,9 @@ const FACE_PX = 36
 
 export const noop = (): void => undefined
 
+/** 끝나지 않는 저장. 누른 단추가 서버 답을 기다리는 그림으로 남는다 */
+export const pending = (): Promise<void> => new Promise(() => undefined)
+
 /**
  * 장면의 시각 상자. 안의 남은 시간 · D-day 가 장면의 지금으로 선다
  * @example <AtNow><TodayGreeting … /></AtNow>

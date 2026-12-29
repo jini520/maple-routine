@@ -57,7 +57,7 @@ export function MesoMarketExchangeForm(props: {
   readonly onClose: () => void
 }) {
   const form = useMesoMarketExchangeForm(props.editing, { dateKey: props.dateKey, lastPointRate: props.lastPointRate })
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
 
   return (
     <>
@@ -83,6 +83,7 @@ export function MesoMarketExchangeForm(props: {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => {
           if (form.draft !== null) void submit(form.draft)
         }}

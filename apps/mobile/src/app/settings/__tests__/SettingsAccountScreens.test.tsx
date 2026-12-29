@@ -31,6 +31,7 @@ mockGoBack = jest.fn()
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import type { AccountManageView, ManagedAccount } from '@maple-routine/core/features/account-manage/accounts'
 import { useAccountManageStore } from '@maple-routine/core/features/account-manage/store'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 import { SettingsAccountDetailScreen } from '../SettingsAccountDetailScreen'
 import { SettingsAccountsScreen } from '../SettingsAccountsScreen'
@@ -307,6 +308,25 @@ describe('SettingsAccountDetailScreen', () => {
     expect(save).toHaveBeenCalledWith({ '4f1c08abbb': '' })
   })
 
+  // 문구는 저장 쪽이 띄운다. 친 이름이 남아 있어야 다시 치지 않고 저장을 다시 누른다. 다른 기기 때문에 거절된 저장도 받기가
+  // 끝난 뒤 다시 누르면 저장된다.
+  it.each([
+    ['서버가 이름을 받지 못하면', new ManualSaveError('failed')],
+    ['다른 기기 때문에 거절되면', new ManualSaveError('rejected', 'record_deleted')],
+  ])('%s 고친 값을 칸에 두고 저장을 다시 누를 수 있다', async (_label, error) => {
+    const save = jest.fn(async () => Promise.reject(error))
+    useMapleIdNamesStore.setState({ names: { '4f1c08abbb': '부캐' }, save })
+    const view = await 상세(부계정)
+
+    await fireEvent.changeText(view.getByDisplayValue('부캐'), '창고')
+    await fireEvent.press(view.getByText('저장'))
+    expect(view.getByDisplayValue('창고')).toBeTruthy()
+
+    await fireEvent.press(view.getByText('저장'))
+    expect(save).toHaveBeenCalledTimes(2)
+    expect(save).toHaveBeenLastCalledWith({ '4f1c08abbb': '창고' })
+  })
+
   it('저장하지 않고 나간 뒤 다시 열면 저장된 이름에서 시작한다', async () => {
     보기({ accounts: [넥슨ID, 부계정] })
     // 상세를 닫았다가 다시 연다. `unmount` 는 뒤 테스트의 오버레이 뿌리까지 걷어서 안에서 화면을 내렸다 올린다.
@@ -340,6 +360,31 @@ describe('SettingsAccountDetailScreen', () => {
     await fireEvent.press(view.getAllByText('API 키 삭제').at(-1)!)
     await waitFor(() => expect(removeAccount).toHaveBeenCalledWith('k-sub'))
     await waitFor(() => expect(mockGoBack).toHaveBeenCalled())
+  })
+
+  // 실패는 토스트로 알리고 묻는 창을 연 채로 둔다. 바로 다시 누를 수 있어야 한다.
+  it('API 키 삭제가 실패하면 확인 모달이 남는다', async () => {
+    removeAccount.mockResolvedValue('failed')
+    const view = await 상세(부계정)
+    await fireEvent.press(view.getByText('API 키 삭제'))
+
+    await fireEvent.press(view.getAllByText('API 키 삭제').at(-1)!)
+    await waitFor(() => expect(removeAccount).toHaveBeenCalledWith('k-sub'))
+
+    expect(view.getByText('API 키를 삭제할까요?')).toBeTruthy()
+    expect(mockGoBack).not.toHaveBeenCalled()
+  })
+
+  // 다른 기기가 추적 목록을 바꾼 것이라 다시 눌러도 같은 답이다. 받은 뒤에 다시 누른다.
+  it('API 키 삭제가 다른 기기 때문에 거절되면 확인 모달을 닫고 화면에 남는다', async () => {
+    removeAccount.mockResolvedValue('rejected')
+    const view = await 상세(부계정)
+    await fireEvent.press(view.getByText('API 키 삭제'))
+
+    await fireEvent.press(view.getAllByText('API 키 삭제').at(-1)!)
+
+    await waitFor(() => expect(view.queryByText('API 키를 삭제할까요?')).toBeNull())
+    expect(mockGoBack).not.toHaveBeenCalled()
   })
 
   it('429 모달에서 들어오면 API 키 변경 시트가 열린 채 서고, 새 키를 그 계정으로 바꾼다', async () => {

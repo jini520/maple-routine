@@ -22,7 +22,7 @@ import { refreshSchedules } from '@maple-routine/core/features/schedule-sync/sch
 import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
 import { useScheduleSyncErrorToast, useStaleCharactersToast } from '@maple-routine/core/features/schedule-sync/use-sync-error-toast'
 import { useRecordSummaryPrefetch } from '@maple-routine/core/features/server-sync/record-summary'
-import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { failWithToast, saveSettled } from '@maple-routine/core/features/manual-save/use-save-wait'
 import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
 import {
   formatBossProfitPeriodLabel,
@@ -352,31 +352,28 @@ function BossProfitContent() {
             }
 
   /** 파티 창의 `적용`. 이 자리는 설정이 아니라 그 줄의 기록을 다시 센다. 비율을 쓰면 두 쪽이라 인원 칸도 2 다 */
+  /** 파티 창의 `적용`. 창은 서버가 받은 뒤에 닫는다. 먼저 닫으면 실패했을 때 고친 값이 사라진다 */
   async function applyParty(row: BossProfitRow, next: { partySize: number; shares: BossPartyShareColumns }): Promise<void> {
-    setPartyRow(null)
-    try {
-      await setRowParty(row, {
-        partySize: partySizeForShares({ myShare: next.shares.crystalMyShare, sharesTotal: next.shares.crystalSharesTotal, splitFeePercent: null }, next.partySize),
-        shares: {
-          myShare: next.shares.crystalMyShare,
-          sharesTotal: next.shares.crystalSharesTotal,
-          splitFeePercent: next.shares.splitFeePercent,
-          splitFeeAuto: next.shares.splitFeeAuto,
-          excluded: next.shares.crystalExcluded === true,
-        },
-      })
-    } catch {
-      useToastStore.getState().showError('파티원 수를 저장하지 못했습니다')
-    }
+    const closes = await saveSettled(
+      () =>
+        setRowParty(row, {
+          partySize: partySizeForShares({ myShare: next.shares.crystalMyShare, sharesTotal: next.shares.crystalSharesTotal, splitFeePercent: null }, next.partySize),
+          shares: {
+            myShare: next.shares.crystalMyShare,
+            sharesTotal: next.shares.crystalSharesTotal,
+            splitFeePercent: next.shares.splitFeePercent,
+            splitFeeAuto: next.shares.splitFeeAuto,
+            excluded: next.shares.crystalExcluded === true,
+          },
+        }),
+      '파티원 수를 저장하지 못했습니다',
+    )
+    if (closes) setPartyRow(null)
   }
 
-  /** 드롭 기록 창의 `추가 완료`. 창은 곧바로 닫히므로 실패는 토스트가 알린다. 조용히 삼키면 저장된 줄 안다 */
-  async function saveDrops(row: BossProfitRow, drops: RecordedDrop[]): Promise<void> {
-    try {
-      await setBossDrops(row, drops)
-    } catch {
-      useToastStore.getState().showError('드롭 기록을 저장하지 못했습니다')
-    }
+  /** 드롭 기록 창의 `추가 완료`. 서버가 받지 않으면 알리고 던져서, 창이 고른 드롭을 든 채 열려 있게 한다 */
+  function saveDrops(row: BossProfitRow, drops: RecordedDrop[]): Promise<void> {
+    return failWithToast(() => setBossDrops(row, drops), '드롭 기록을 저장하지 못했습니다')
   }
 
   const party = partyRow === null ? null : bossRowParty(partyRow, partyPlans)
@@ -427,7 +424,7 @@ function BossProfitContent() {
           isComplete={dropRow.isComplete}
           // 기록된 순서 그대로다. 저장 계층이 드롭 표의 차례로 늘어놓은 순서다.
           initialDrops={rowDrops(dropsByRowKey, dropRow)}
-          onSave={(drops) => void saveDrops(dropRow, drops)}
+          onSave={(drops) => saveDrops(dropRow, drops)}
           onClose={() => setDropRow(null)}
           dropEffect={{ enabled: effectEnabled, setEnabled: setEffectEnabled }}
           // 분배의 처음 값은 이 줄의 파티 인원과 결정석 비율이다. 매긴 값은 그 뒤 파티 설정을 고쳐도 흔들리지 않는다.
@@ -454,7 +451,7 @@ function BossProfitContent() {
           // 완료 줄은 그 기록의 가격, 미완료 줄은 그 기간의 가격 표 값이다. 자동 요율도 그 기록 날짜의 등급이다.
           crystalPriceMeso={partyRow.priceMeso}
           autoFee={gradeContext === null ? null : autoFeeFrom(gradeContext, partyRow.ocid, partyRow.defeatedOn ?? periodStartDateKey(partyRow.periodKey))}
-          onApply={(next) => void applyParty(partyRow, next)}
+          onApply={(next) => applyParty(partyRow, next)}
           onClose={() => setPartyRow(null)}
         />
       )}
