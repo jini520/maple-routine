@@ -35,7 +35,8 @@ import { useRefetchStaleOnFocus } from '../../hooks/useRefetchStaleOnFocus'
 import { saveSettled } from '@maple-routine/core/features/manual-save/use-save-wait'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
-import { bossPortraitArt } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitTileArt } from '@maple-routine/core/lib/assets/asset-lookup'
+import { useTileImagesReady } from '@maple-routine/core/features/game-data/sync'
 import type { MatchedBoss } from '@maple-routine/core/lib/boss/boss-matching'
 import { activeDifficultiesNow, bossNameOf, getMaxPartySize } from '@maple-routine/core/lib/boss/bosses'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
@@ -53,12 +54,10 @@ import { CharacterRail, type CharacterRailEntry } from '../../components/organis
 import { CharacterUnavailableNotice } from '../../components/organisms/CharacterUnavailable/CharacterUnavailableNotice'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
-import { ColumnGrid } from '../../components/molecules/ColumnGrid/ColumnGrid'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { GroupHeader } from '../../components/molecules/GroupHeader/GroupHeader'
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
-import { IllustratedCard, FadedIllustration } from '../../components/molecules/FadedIllustration/FadedIllustration'
 import {
   PartySizeModal,
   type PartyModalShares,
@@ -66,7 +65,6 @@ import {
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
-import { ILLUSTRATION_TEXT_SHADOW_STYLE } from '../../constants/style/text-styles'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { useTopSafeAreaPx } from '../../lib/safe-area'
 import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
@@ -74,7 +72,9 @@ import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import { useOpenTab } from '../../hooks/useOpenTab'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { SchedulerBoard } from '../content-scheduler/SchedulerBoard'
-import { schedulerCardColumns } from '../content-scheduler/scheduler-board-layout'
+import { ScheduleTile, TileNameLine, TileNumber, TileWord } from '../content-scheduler/ScheduleTile'
+import { TILE_TEXT_MAX_SCALE } from '../content-scheduler/scheduler-board-layout'
+import { TileGroups } from '../content-scheduler/TileGroups'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 
 const PARTY_FILTERS = ['all', 'solo', 'party'] as const satisfies readonly PartyFilter[]
@@ -85,25 +85,21 @@ const PARTY_FILTER_LABELS: Record<PartyFilter, string> = {
   party: '파티',
 }
 
-function BossCard(props: {
+function BossTile(props: {
   boss: DisplayedBoss
   partySize?: number
-  /** 완료 자리의 배지. 차례(진행 불가 → 마감 → 완료)는 `bossCardStatus` 가 정한다. */
+  /** 차례(진행 불가 → 마감 → 완료)는 `bossCardStatus` 가 정한다. */
   status: BossCardStatus | null
-  /** 없으면 누를 수 없는 카드다. 보스 표에 없는 보스는 파티 설정을 저장할 key 가 없다. */
+  /** 없으면 누를 수 없는 타일이다. 보스 표에 없는 보스는 파티 설정을 저장할 key 가 없다. */
   onEdit?: () => void
 }): React.JSX.Element {
-  const { boss, partySize } = props
-  const art = bossPortraitArt(boss.portraitAssetId)
+  useTileImagesReady()
+  const { boss, status, partySize = 1 } = props
   // 보스 표에 없는 보스는 API 원문으로 선다.
   const bossName = bossNameOf(boss.bossKey, boss.apiName)
   const editable = props.onEdit !== undefined
 
-  // 카드 배경·테두리·보스명은 페이지 표면이 아니라 일러스트 위 배색을 따른다.
-  // bleed·페이드·text-shadow 가 어두운 배경을 전제로 맞춰져 있어서다.
-  // 페이지 토큰(`bg-surface`)을 쓰면 대비가 깨진다. `IllustratedCard` 가 기준 표면을 바꾸므로 그
-  // 안에서는 앱 전역 레시피(`bg-surface-2`·`text-text`)를 그대로 쓴다.
-  // 카드 전면(56px)이 버튼이다. 어포던스 표식을 두지 않고 눌림 피드백만 준다.
+  // 타일 전체가 버튼이다. 어포던스 표식을 두지 않고 눌림 피드백만 준다.
   return (
     <Pressable
       role={editable ? 'button' : undefined}
@@ -111,41 +107,34 @@ function BossCard(props: {
       disabled={!editable}
       onPress={props.onEdit}
       // NativeWind 가 `brightness-*` 를 안 내보내 축소만 남는다.
-      className="rounded-[14px] active:scale-[.985]"
+      className="rounded-xl active:scale-[.985]"
     >
-      <IllustratedCard className="relative h-14 overflow-hidden">
-        <FadedIllustration source={art.image} crop={art.crop} />
-
-        <View className="h-full flex-row items-center justify-between px-[14px]">
-          <View className="flex-row items-center gap-2">
-            <Badge variant={boss.difficulty}>
-              {DIFFICULTY_NAME[boss.difficulty]}
-            </Badge>
-            <Text className="text-sm font-semibold text-text" style={ILLUSTRATION_TEXT_SHADOW_STYLE}>
-              {bossName}
-            </Text>
-            {partySize !== undefined && partySize > 1 && (
-              <View className="flex-row items-center gap-1 rounded-full bg-surface-2 px-2 py-1">
-                <UsersIcon className="h-3 w-3 text-text" strokeWidth={2} aria-hidden />
-                <Text className="text-xs font-semibold text-text">{partySize}인</Text>
+      <ScheduleTile
+        art={bossPortraitTileArt(boss.portraitAssetId)}
+        complete={status === 'complete'}
+        meta={
+          <>
+            {/* 마감을 완료로 칠하면 안 잡은 보스가 보스 수익의 결정석 금액이 된다. */}
+            {(status === 'blocked' || status === 'closed') && <TileWord label={BOSS_CARD_STATUS_LABEL[status]} />}
+            {partySize > 1 && (
+              <View className="flex-row items-center gap-[3px]">
+                <UsersIcon className="h-3.5 w-3.5 text-text" strokeWidth={2} aria-hidden />
+                <TileNumber value={String(partySize)} unit="인" />
               </View>
             )}
-          </View>
-          <View className="flex-row items-center gap-1.5">
-            {/* 진행 불가 · 마감 · 완료는 **같은 상자다.** 자리를 대신하는 배지라 크기가 다르면 카드 오른쪽 끝이
-                흔들린다. 갈리는 것은 색뿐이다. 마감을 완료로 칠하면 안 잡은 보스가 보스 수익의 결정석 금액이 된다. */}
-            {props.status === 'blocked' ? (
-              <Badge variant="muted" className="shrink-0">{BOSS_CARD_STATUS_LABEL.blocked}</Badge>
-            ) : props.status === 'closed' ? (
-              <Badge variant="muted" weight="bold">
-                {BOSS_CARD_STATUS_LABEL.closed}
-              </Badge>
-            ) : (
-              props.status === 'complete' && <Badge variant="secondary">{BOSS_CARD_STATUS_LABEL.complete}</Badge>
-            )}
-          </View>
-        </View>
-      </IllustratedCard>
+          </>
+        }
+      >
+        <TileNameLine
+          lead={
+            <Badge variant={boss.difficulty} size="xs" className="shrink-0" maxScale={TILE_TEXT_MAX_SCALE}>
+              {DIFFICULTY_NAME[boss.difficulty]}
+            </Badge>
+          }
+        >
+          {bossName}
+        </TileNameLine>
+      </ScheduleTile>
     </Pressable>
   )
 }
@@ -228,7 +217,6 @@ interface CharacterBossesProps extends CharacterBossInput {
 /** 캐릭터 하나의 보스 목록. 폰은 고른 하나를, 태블릿은 판마다 하나를 그린다. 묶음 사이 16 은 감싸는 목록(`gap-4`)이 든다. */
 function CharacterBosses(props: CharacterBossesProps & { onManage: () => void }): React.JSX.Element {
   const { character, mode, partySizes } = props
-  const columns = schedulerCardColumns(useScreenLayout())
   // 카드 목록. 묶음 · 솔로 · 파티 필터 · 빈 묶음 걷기 · 시즌 배지는 웹 보스 스케줄러와 같은 `bossCardList` 가 정한다.
   // 필터를 건 뒤에야 비었다 가 성립하므로 빈 무리도 거기서 걷는다. 헤더가 걷히면 거기 얹힌 `n/12`·시즌 배지도 함께 사라진다.
   const { sections, displayedCount, filteredCount } = bossCardList(character, props)
@@ -246,39 +234,36 @@ function CharacterBosses(props: CharacterBossesProps & { onManage: () => void })
 
       {/* 순서는 `displayedBossSections` 것이고 **비어 있는 무리는 이미 걷혔다**
           (`bossCardList`). 헤더만 남아 여기 뭔가 있었다로 읽히지 않게 한다. */}
-      {sections.map((section) => (
-        <View key={section.cycle} className="gap-2">
-          {/* 컨텐츠 스케줄러와 같은 묶음 제목이다. 넥슨이 주는 처치 수는 주간 한도뿐이라 `월간` 에는 수가 없다.
-              시즌 배지는 진행 수가 아니라 시즌 보스를 잡았는지라 흐린 수로 바꾸지 않고 줄 끝에 배지로 둔다. */}
-          <GroupHeader
-            testID={`boss-section-header-${section.cycle}`}
-            label={section.label}
-            count={section.count}
-            trailing={
-              section.season !== null ? (
-                <Badge variant={section.season === 'complete' ? 'secondary' : 'primary'}>
-                  {`season ${section.season === 'complete' ? '완료' : '미완료'}`}
-                </Badge>
-              ) : null
-            }
-          />
-          {section.bosses.length > 0 && (
-            <View className="gap-2">
-              <ColumnGrid testID="scheduler-board-cards" columns={columns}>
-                {section.bosses.map((boss) => (
-                  <BossCard
-                    key={`${boss.bossKey ?? boss.apiName}-${boss.difficulty}`}
-                    boss={boss}
-                    partySize={bossPartySize(partySizes, character.ocid, boss)}
-                    status={bossCardStatus(boss, character.level ?? null)}
-                    onEdit={boss.bossKey === null ? undefined : () => props.onEdit(character.ocid, boss)}
-                  />
-                ))}
-              </ColumnGrid>
-            </View>
-          )}
-        </View>
-      ))}
+      <TileGroups
+        groups={sections.map((section) => ({
+          key: section.cycle,
+          // 컨텐츠 스케줄러와 같은 묶음 제목이다. 넥슨이 주는 처치 수는 주간 한도뿐이라 `월간` 에는 수가 없다.
+          // 시즌 배지는 진행 수가 아니라 시즌 보스를 잡았는지라 흐린 수로 바꾸지 않고 줄 끝에 배지로 둔다.
+          header: (
+            <GroupHeader
+              testID={`boss-section-header-${section.cycle}`}
+              label={section.label}
+              count={section.count}
+              trailing={
+                section.season !== null ? (
+                  <Badge variant={section.season === 'complete' ? 'secondary' : 'primary'}>
+                    {`season ${section.season === 'complete' ? '완료' : '미완료'}`}
+                  </Badge>
+                ) : null
+              }
+            />
+          ),
+          tiles: section.bosses.map((boss) => (
+            <BossTile
+              key={`${boss.bossKey ?? boss.apiName}-${boss.difficulty}`}
+              boss={boss}
+              partySize={bossPartySize(partySizes, character.ocid, boss)}
+              status={bossCardStatus(boss, character.level ?? null)}
+              onEdit={boss.bossKey === null ? undefined : () => props.onEdit(character.ocid, boss)}
+            />
+          )),
+        }))}
+      />
     </>
   )
 }

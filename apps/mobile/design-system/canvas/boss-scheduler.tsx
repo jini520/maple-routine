@@ -18,7 +18,7 @@ import { ADELE, CHEONGMYO, DEMO_CHARACTERS, demoPartySize, JINGYEOK_CANNON, KANG
 import { CharacterRail } from '../parts/organisms/CharacterRail'
 import { FaqSheet } from '../parts/organisms/FaqSheet'
 import { BossManageRow, BossManageScreen, ShowAllBossesSwitch, UnsavedChangesNotice } from '../screens/boss-scheduler/BossManageScreen'
-import { BossCard, BossPartyModal, BossScreen, bossRailEntries, type BossSchedulerScene } from '../screens/boss-scheduler/BossScreen'
+import { BossPartyModal, BossScreen, BossTile, bossRailEntries, type BossSchedulerScene } from '../screens/boss-scheduler/BossScreen'
 import { ScrollAt, StackScreen, TabScreen, type ScrollPosition } from './frame'
 import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 
@@ -225,9 +225,9 @@ function part(name: string, width: number, height: number, render: () => ReactNo
   return { name, width, height, render: () => <AtNow>{render()}</AtNow> }
 }
 
-/** Figma `BossCard` 가 그린 카드. 스우 익스트림 2인이다 */
-function lotusCard(status: 'complete' | 'closed' | 'blocked' | null): ReactNode {
-  return <BossCard boss={{ ...boss('lotus', 'extreme', status === 'complete'), isWeeklyLimitClosed: status === 'closed' }} partySize={2} status={status} onEdit={noop} />
+/** 스우 익스트림 2인 타일. 폭은 화면 폭 390 의 두 열이다 */
+function lotusTile(status: 'complete' | 'closed' | 'blocked' | null): ReactNode {
+  return <BossTile boss={{ ...boss('lotus', 'extreme', status === 'complete'), isWeeklyLimitClosed: status === 'closed' }} partySize={2} status={status} onEdit={noop} />
 }
 
 /** Figma `BossManageRow` 가 그린 줄. 스우이고 파티 6인이다 */
@@ -249,10 +249,10 @@ function lotusRow(mode: 'auto' | 'manual', difficulty: BossDifficulty | null, li
 }
 
 const PARTS_ITEMS: readonly PartItem[] = [
-  part('BossCard · 상태 없음', 358, 56, () => lotusCard(null)),
-  part('BossCard · 완료', 358, 56, () => lotusCard('complete')),
-  part('BossCard · 마감', 358, 56, () => lotusCard('closed')),
-  part('BossCard · 진행 불가', 358, 56, () => lotusCard('blocked')),
+  part('BossTile · 상태 없음', 175, 74, () => lotusTile(null)),
+  part('BossTile · 완료', 175, 74, () => lotusTile('complete')),
+  part('BossTile · 마감', 175, 74, () => lotusTile('closed')),
+  part('BossTile · 진행 불가', 175, 74, () => lotusTile('blocked')),
   part('CharacterRail · 보스', 390, 70, () => <CharacterRail entries={bossRailEntries(SCHEDULE, BOSS_NOW)} selectedOcid={KANG_EUNHO.ocid} onSelect={noop} />),
   part('ShowAllBossesSwitch', 358, 63, () => <ShowAllBossesSwitch on={false} />),
   part('BossManageRow · 추적', 358, 56, () => lotusRow('manual', 'extreme', false)),
