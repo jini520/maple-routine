@@ -288,6 +288,18 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         category: 'improvement',
         text: '기록을 적는 화면을 열어 둔 동안 웹이나 다른 기기에서 바꾼 기록이 10초쯤 뒤에 반영됩니다. (1.1.0(10) 추가)',
       },
+      {
+        category: 'feature',
+        text: '페이지에 처음 들어가면 사용법을 알려 주는 튜토리얼이 추가됩니다. 더보기의 ‘튜토리얼 다시 보기’에서 골라 다시 볼 수 있습니다. (1.1.0(11) 추가)',
+      },
+      {
+        category: 'improvement',
+        text: '컨텐츠 · 보스 스케줄러의 카드가 그림 타일로 바뀝니다. (1.1.0(11) 추가)',
+      },
+      {
+        category: 'improvement',
+        text: '태블릿에서 페이지 배치가 넓은 화면에 맞게 바뀝니다. (1.1.0(11) 추가)',
+      },
     ],
   },
   {
