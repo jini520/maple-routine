@@ -362,7 +362,7 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "99dc0c33dfbc4378"
+      "hash": "f71f3623c87326b0"
     },
     "App/today": {
       "hash": "7001be488c4c9f43"
@@ -371,10 +371,10 @@
       "hash": "fda0ba848c64d81e"
     },
     "App/컨텐츠 스케줄러": {
-      "hash": "85ca9a6065f390a4"
+      "hash": "58fc91bc416bc160"
     },
     "App/보스 스케줄러": {
-      "hash": "238e556d3aacc46b"
+      "hash": "4c65ef5bee2f5a10"
     },
     "App/보스 수입": {
       "hash": "af03bc5ea1c40119"
@@ -398,10 +398,10 @@
       "hash": "15800ee6c66a8c17"
     },
     "App/Modal": {
-      "hash": "c48d9c516d008e59"
+      "hash": "9dd066dc17ce23e9"
     },
     "App/태블릿": {
-      "hash": "a8c97b643534f0cd"
+      "hash": "022e4f9bbecb5c03"
     }
   }
 }
