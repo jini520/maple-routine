@@ -18,7 +18,6 @@ function ContentTile({ item, list }: { readonly item: ScheduledContent; readonly
     <ScheduleTile
       art={art === null ? null : { image: art.source, crop: art.crop }}
       complete={tile.complete}
-      mark={tile.marked}
       meta={tile.word !== null ? <TileWord label={tile.word} /> : tile.number === null ? null : <TileNumber {...tile.number} />}
     >
       {tile.region === null ? (

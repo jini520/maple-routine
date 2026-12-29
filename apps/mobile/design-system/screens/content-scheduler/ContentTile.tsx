@@ -23,7 +23,6 @@ export function ContentTile({ item, list }: ContentTileProps): React.JSX.Element
     <ScheduleTile
       art={art === null ? null : { image: art.source, crop: art.crop }}
       complete={tile.complete}
-      marked={tile.marked}
       meta={tile.word !== null ? <TileWord label={tile.word} /> : tile.number !== null && <TileNumber {...tile.number} />}
     >
       {tile.region === null ? (

@@ -60,7 +60,7 @@ function ClearMark(): React.JSX.Element {
  * 높이 74 의 그림 타일. 폭은 놓는 쪽이 정한다
  * @example <ScheduleTile art={art} complete={false} meta={<TileNumber value="7" unit="/14" />}><TileNameLine>몬스터파크</TileNameLine></ScheduleTile>
  */
-export function ScheduleTile({ art, complete, marked = true, meta, children }: ScheduleTileProps): React.JSX.Element {
+export function ScheduleTile({ art, complete, meta, children }: ScheduleTileProps): React.JSX.Element {
   const { definition } = useThemeAppearance()
   return (
     <View testID="schedule-tile" className="h-[74px] overflow-hidden rounded-xl bg-surface" style={buildMediaScopeVariables(definition) as CSSProperties}>
@@ -72,7 +72,7 @@ export function ScheduleTile({ art, complete, marked = true, meta, children }: S
         <View className="flex-row items-center justify-end gap-2">{meta}</View>
         <View>{children}</View>
       </View>
-      {complete && marked && <ClearMark />}
+      {complete && <ClearMark />}
     </View>
   )
 }

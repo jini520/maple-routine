@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 // 좁음 · 중간 폭의 웹 컨텐츠 스케줄러. 좁은 폭에서 판 대신 앱 화면의 짜임(제목 줄 아래 줄 · 초상화 레일 · 고른 캐릭터의 그림 줄)이 서는지,
-// `관리` 가 창 대신 연 관리 페이지와 그 뒤로 가기 · 확인 창, 중간 폭 판 머리의 자리, 지하 수로의 완료 표시를 본다. 넓은 폭은
+// `관리` 가 창 대신 연 관리 페이지와 그 뒤로 가기 · 확인 창, 중간 폭 판 머리의 자리, 지하 수로 · 무릉도장이 끝난 모양을 본다. 넓은 폭은
 // `content-scheduler.test.tsx` 가 본다.
 import { characterContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
 import { useContentSchedulerStore } from '@maple-routine/core/features/content-scheduler/store'
@@ -10,7 +10,7 @@ import type { ContentCharacterView } from '@maple-routine/core/features/content-
 import type { MapleIdOwners } from '@maple-routine/core/features/maple-id/owners'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
-import { GUILD_UNDERGROUND_WATERWAY_KEY } from '@maple-routine/core/lib/scheduler/content-kinds'
+import { GUILD_UNDERGROUND_WATERWAY_KEY, MU_LUNG_DOJO_KEY } from '@maple-routine/core/lib/scheduler/content-kinds'
 import type { DailyContent, WeeklyContent } from '@maple-routine/core/types'
 import { act, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -42,8 +42,8 @@ function quest(contentKey: string, questState: 0 | 1 | 2): DailyContent {
   return { contentKey, apiName: contentKey, kind: 'quest', isRegistered: true, nowCount: 0, maxCount: 0, questState }
 }
 
-function waterway(nowCount: number): WeeklyContent {
-  return { contentKey: GUILD_UNDERGROUND_WATERWAY_KEY, apiName: '지하 수로', kind: 'contents', isRegistered: true, nowCount, maxCount: 0, questState: null }
+function scored(contentKey: string, nowCount: number): WeeklyContent {
+  return { contentKey, apiName: '점수 컨텐츠', kind: 'contents', isRegistered: true, nowCount, maxCount: 0, questState: null }
 }
 
 function character(ocid: string, characterName: string, level: number, dailyContents: DailyContent[], weeklyContents: WeeklyContent[] = []): ContentCharacterView {
@@ -220,10 +220,13 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
     expect(boardAt(751)).toContain('flex-col')
   })
 
-  // 지하 수로는 점수에 상한이 없어 다 했다는 뜻의 `CLEAR` 가 맞지 않는다. 그 주에 참여했으면 완료로 센다.
-  it('지하 수로는 끝나면 타일과 줄 모두 흐리되 `CLEAR` 가 없고, 묶음 완료 수에는 든다', () => {
-    const list = characterContentList(character('a', '아델', 298, [], [waterway(2400)]), 'weekly', { manualItems: [], mode: 'auto', weeklyPeriodKey: '2026-12-17' })
-    const group = list.groups.find((candidate) => candidate.items.some((item) => item.content.contentKey === GUILD_UNDERGROUND_WATERWAY_KEY))
+  // 점수와 층수는 상한이 없어 다 했다는 뜻의 흐림과 `CLEAR` 가 맞지 않는다. 그 주에 참여했으면 완료로 센다.
+  it.each([
+    ['지하 수로', GUILD_UNDERGROUND_WATERWAY_KEY, 2400],
+    ['무릉도장', MU_LUNG_DOJO_KEY, 61],
+  ])('%s은(는) 끝나도 타일과 줄 모두 흐리지 않고 `CLEAR` 가 없으며, 묶음 완료 수에는 든다', (_, contentKey, value) => {
+    const list = characterContentList(character('a', '아델', 298, [], [scored(contentKey, value)]), 'weekly', { manualItems: [], mode: 'auto', weeklyPeriodKey: '2026-12-17' })
+    const group = list.groups.find((candidate) => candidate.items.some((item) => item.content.contentKey === contentKey))
     expect(group?.count?.completed).toBe(1)
 
     for (const element of [
@@ -234,9 +237,9 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
     ]) {
       act(() => root.render(null))
       show('wide', element)
-      expect(container.innerHTML).toContain('opacity-45')
+      expect(container.innerHTML).not.toMatch(/opacity-(45|20|\[)/)
       expect(container.querySelector('[aria-label="완료"]')).toBeNull()
-      expect(container.textContent).toContain('2400')
+      expect(container.textContent).toContain(String(value))
     }
   })
 

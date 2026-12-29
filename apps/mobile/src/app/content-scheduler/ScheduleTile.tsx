@@ -35,9 +35,8 @@ import { CLEAR_MARK_FONT_SIZE, TILE_ART_OPACITY, TILE_FADE, TILE_SHADE, TILE_TEX
 export interface ScheduleTileProps {
   /** 바탕 그림. 없으면 그림 없는 타일이다 */
   art: CroppedArt | null
+  /** 끝난 타일인가. 그림과 글자를 흐리고 `CLEAR` 를 단다 */
   complete: boolean
-  /** 끝난 타일에 `CLEAR` 를 다는가. 점수에 상한이 없는 지하 수로는 흐리기만 한다 */
-  marked?: boolean
   meta?: ReactNode
   children: ReactNode
 }
@@ -108,7 +107,7 @@ function ClearMark(): React.JSX.Element {
   )
 }
 
-export function ScheduleTile({ art, complete, marked = true, meta, children }: ScheduleTileProps): React.JSX.Element {
+export function ScheduleTile({ art, complete, meta, children }: ScheduleTileProps): React.JSX.Element {
   const { definition } = useThemeAppearance()
   return (
     <View testID="schedule-tile" className="h-[74px] overflow-hidden rounded-xl bg-surface" style={vars(buildMediaScopeVariables(definition))}>
@@ -121,7 +120,7 @@ export function ScheduleTile({ art, complete, marked = true, meta, children }: S
         <View className="flex-row items-center justify-end gap-2">{meta}</View>
         <View>{children}</View>
       </View>
-      {complete && marked && <ClearMark />}
+      {complete && <ClearMark />}
     </View>
   )
 }
