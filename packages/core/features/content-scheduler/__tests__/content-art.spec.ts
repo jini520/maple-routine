@@ -57,7 +57,7 @@ describe('contentArtOf', () => {
 })
 
 describe('contentTileArtOf', () => {
-  // 웹 타일은 카드 줄과 모양이 달라 서버가 타일 모양으로 따로 자른 그림을 깐다. 이름 앞 지역 아이콘은 카드와 같다.
+  // 타일은 카드 줄과 모양이 달라 서버가 타일 모양으로 따로 자른 그림을 깐다. 이름 앞 지역 아이콘은 카드와 같다.
   it.each(EPIC_DUNGEONS)('%s 타일은 초상의 타일 그림에 카드와 같은 지역 아이콘이다', (key) => {
     const { portrait } = backgroundOf(key)
     const tile = contentTileArtOf(key)

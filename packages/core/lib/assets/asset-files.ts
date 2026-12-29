@@ -2,7 +2,7 @@
 import type { AssetFileRow, AssetFilesTable, AssetPackRow } from '../../types/game-data'
 import type { DownloadedImage } from '../../types/image-asset'
 import { isNonEmptyString, isPositiveInteger, isRow, rowsOf, uniqueBy, updatedAtOf, type Row } from '../game-data/contract'
-import { derive, gameTable } from '../game-data/table'
+import { createTable, derive, gameTable } from '../game-data/table'
 
 export type AssetFile = AssetFileRow
 
@@ -37,14 +37,14 @@ function toPack(value: unknown): AssetPackRow | null {
   return { file: value.file, sha256: file[1], sizeBytes, count, maxFileBytes }
 }
 
-/** 웹만 쓰는 그림 목록. 형식을 어기거나 앱 목록과 id 가 겹치면 `null` 이고 뺀다. 웹 목록 때문에 앱 목록까지 버리면 앱이 잠긴다 */
+/** 타일 그림 목록. 형식을 어기거나 나머지 목록과 id 가 겹치면 `null` 이고 뺀다. 타일 그림 때문에 나머지까지 버리면 앱이 잠긴다 */
 function toWebFiles(value: unknown, files: readonly AssetFileRow[]): AssetFileRow[] | null {
   const webFiles = rowsOf(value, toFile, { allowEmpty: true })
   if (webFiles === null || !uniqueBy([...files, ...webFiles], (file) => file.id)) return null
   return webFiles
 }
 
-/** 계약을 지킨 값만 통과시킨다. 어긴 값은 표 전체가 `null` 이다. 묶음이나 웹 목록만 어기면 그것을 뺀다. */
+/** 계약을 지킨 값만 통과시킨다. 어긴 값은 표 전체가 `null` 이다. 묶음이나 타일 그림 목록만 어기면 그것을 뺀다. */
 export function parseAssetFiles(value: unknown): AssetFilesTable | null {
   if (!isRow(value)) return null
   const updatedAt = updatedAtOf(value)
@@ -59,7 +59,12 @@ export function parseAssetFiles(value: unknown): AssetFilesTable | null {
 /** 받기 전에는 비어 있다. 잠금 화면이 다 받기 전에는 화면을 열지 않는다. */
 export const assetFilesTable = gameTable<AssetFilesTable>('assets', { updatedAt: null, files: [] }, parseAssetFiles)
 
-// 웹 목록도 같은 조회로 찾는다. 앱이 내려받는 것은 `files` 뿐이라 웹 목록의 그림은 웹 화면만 찾아야 한다.
+/**
+ * 타일 그림(`webFiles`)을 그려도 되는가. 거짓이면 타일은 카드 그림을 깐다. 웹은 서버 주소로 바로 그려 늘 참이고, 앱은 받는 흐름이
+ * 켤 때 거짓으로 두었다가 모두 받으면 참으로 바꾼다.
+ */
+export const tileImagesReady = createTable(true)
+
 const byId = derive(assetFilesTable, (table) => new Map([...table.files, ...(table.webFiles ?? [])].map((file) => [file.id, file])))
 
 let baseUri = ''

@@ -20,10 +20,14 @@ export function assetUri(ref: unknown): string {
   if (typeof ref === 'string') return ref
   const testUri = (ref as { testUri?: unknown }).testUri
   if (typeof testUri === 'string') return testUri
+  // `expo-image` 는 소스를 배열로 바꿔 넘긴다.
+  if (Array.isArray(ref)) return assetUri(ref[0])
   const uri = (ref as { uri?: unknown }).uri
   if (typeof uri === 'string') {
-    const id = assetFilesTable.get().files.find((file) => uri.endsWith(file.file))?.id
-    return (id === undefined ? undefined : PATH_BY_ID[id]) ?? uri
+    const { files, webFiles = [] } = assetFilesTable.get()
+    const id = [...files, ...webFiles].find((file) => uri.endsWith(file.file))?.id
+    // 타일 그림의 id 는 `cut:<크롭 종류>:<원본 id>` 다. 원본의 경로로 돌려준다.
+    return (id === undefined ? undefined : PATH_BY_ID[id.split(':').at(-1) ?? id]) ?? uri
   }
   return String(ref)
 }

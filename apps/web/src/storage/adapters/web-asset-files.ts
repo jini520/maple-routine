@@ -8,6 +8,7 @@ import { SERVER_ORIGIN } from '@maple-routine/core/server/base-url'
  * 가진 파일 목록이 늘 비어 있어 core 는 그림마다 받기를 부르지만, 부를 때 네트워크를 타지 않는다.
  */
 export const webAssetFilesPort: AssetFilesPort = {
+  remote: true,
   directoryUri() {
     return `${SERVER_ORIGIN}/assets/`
   },

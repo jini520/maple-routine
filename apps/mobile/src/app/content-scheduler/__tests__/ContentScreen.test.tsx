@@ -585,8 +585,8 @@ describe('ContentScreen: 공유 탭', () => {
 
     await press(button('공유'))
 
-    expect(screen.getByText('5/7')).toBeTruthy()
-    expect(screen.queryByText('6/7')).toBeNull()
+    expect(screen.getByText('5')).toBeTruthy()
+    expect(screen.queryByText('6')).toBeNull()
   })
 
   it('에픽 던전 3종을 같은 메이플 ID 의 캐릭터들이 끝내면 남은 1종의 카드가 마감이다', async () => {
@@ -836,7 +836,7 @@ describe('ContentScreen: 수동 트래킹 모드', () => {
 
     await renderScreen()
 
-    expect(screen.getByText('소멸의 여로 조사')).toBeTruthy()
+    expect(screen.getByText('소멸의 여로')).toBeTruthy()
   })
 
   // 멤버십의 `kind` 가 저장 시점에 확정돼 각 탭은 자기 것만 그린다.
@@ -946,29 +946,30 @@ describe('ContentScreen: 태블릿', () => {
     expect(within(boards()[1]).getByText('둘째 일일')).toBeTruthy()
   })
 
-  it('카드는 세로에서 두 열, 돌리면 세 열이다', async () => {
+  it('타일은 아이패드 세로에서 한 줄에 넷, 돌리면 여섯이다', async () => {
     await 창(820, 1180)
     withTwo()
     await renderScreen()
     const firstRow = (): AtomElement => within(boards()[0]).getAllByTestId('scheduler-board-cards-row')[0]
-    expect(firstRow().children).toHaveLength(2)
+    expect(firstRow().children).toHaveLength(4)
 
     await 창(1180, 820)
 
-    expect(firstRow().children).toHaveLength(3)
+    expect(firstRow().children).toHaveLength(6)
   })
 
-  // 폭이 좁으면 왼쪽 머리가 카드의 폭을 빼앗아 이름이 잘린다.
+  // 태블릿은 폭이 달라도 배치가 같다. 머리가 왼쪽에 서면 넓은 폭에서만 타일이 좁아진다.
   it.each([
-    [820, 1180, 136],
-    [744, 1133, undefined],
-  ])('창 %i × %i 에서 판 머리의 폭은 %s 이다. 없으면 판 위 한 줄이다', async (width, height, headWidth) => {
+    [744, 1133],
+    [1180, 820],
+  ])('창 %i × %i 에서 판 머리는 판 위 한 줄이다', async (width, height) => {
     await 창(width, height)
     withTwo()
 
     await renderScreen()
 
-    expect(flattenStyle(screen.getAllByTestId('scheduler-board-head')[0].props.style).width).toBe(headWidth)
+    expect(flattenStyle(boards()[0].props.style).flexDirection).toBeUndefined()
+    expect(flattenStyle(screen.getAllByTestId('scheduler-board-head')[0].props.style)).toMatchObject({ flexDirection: 'row' })
   })
 
   it('판의 관리는 그 캐릭터의 컨텐츠 관리를 연다', async () => {

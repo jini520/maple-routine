@@ -80,8 +80,7 @@ describe('EXP 표기', () => {
     const view = await 위젯()
 
     // 바는 `ProgressBar` atom 이 그리므로 여기서 묻는 것은 **넘긴 값이 그 비율인가** 다. 트리를 직접
-    // 훑는 이유는 `ContentCards` 테스트가 적어 둔 것과 같다. 트랙이 `accessible` 없이
-    // `accessibilityRole` 만 달고 있어 RNTL 14 의 역할 질의로는 안 잡힌다.
+    // 훑는 것은 트랙이 `accessible` 없이 `accessibilityRole` 만 달고 있어서다. RNTL 14 의 역할 질의로는 안 잡힌다.
     const track = findAllOfType(view.toJSON(), 'View').find(
       (node) => node.props.accessibilityRole === 'progressbar',
     )
