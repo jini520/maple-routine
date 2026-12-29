@@ -39,17 +39,19 @@ const FEATURES: readonly Feature[] = [
  */
 export function LandingFeatures() {
   return (
-    <section aria-label="기능" className="grid grid-cols-3 gap-[26px]">
+    <section aria-label="기능" className="grid grid-cols-3 gap-[26px] mid:grid-cols-1 mid:gap-6 phone:grid-cols-1 phone:gap-8">
       {FEATURES.map((feature) => (
-        <div key={feature.label} className="flex min-w-0 flex-col">
-          <img src={feature.image} alt="" className="h-[164px] w-full rounded-[20px] object-cover" />
-          <p className={`mt-5 text-xs font-bold ${feature.labelClass}`}>{feature.label}</p>
-          <h2 className="mt-1.5 text-lg font-bold text-text">{feature.headline}</h2>
-          <p className="mt-2 text-sm text-text-muted">
-            {feature.description[0]}
-            <br />
-            {feature.description[1]}
-          </p>
+        <div key={feature.label} className="flex min-w-0 flex-col mid:flex-row mid:items-center mid:gap-6">
+          <img src={feature.image} alt="" className="h-[164px] w-full rounded-[20px] object-cover mid:w-[240px] mid:shrink-0" />
+          <div className="flex min-w-0 flex-col">
+            <p className={`mt-5 text-xs font-bold mid:mt-0 ${feature.labelClass}`}>{feature.label}</p>
+            <h2 className="mt-1.5 text-lg font-bold text-text">{feature.headline}</h2>
+            <p className="mt-2 text-sm text-text-muted">
+              {feature.description[0]}
+              <br />
+              {feature.description[1]}
+            </p>
+          </div>
         </div>
       ))}
     </section>

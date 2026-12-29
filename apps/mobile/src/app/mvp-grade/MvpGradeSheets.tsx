@@ -18,6 +18,7 @@ import { CalendarPopover } from '../../components/organisms/CalendarPopover/Cale
 import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { monthKeyOf } from '@maple-routine/core/lib/calendar'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { MVP_GRADE_EDIT_COPY, MVP_GRADE_REMOVE_LINE } from '@maple-routine/core/features/mvp-grade/settings-copy'
 import { mvpBenefitText, type MvpGradeKey } from '@maple-routine/core/lib/mvp/grades'
 import { editDateBounds, moveGradeEntry, setGradeFrom, type MvpGradeEntry } from '@maple-routine/core/lib/mvp/history'
@@ -51,10 +52,13 @@ function GradeSheet(props: {
     setSaving(true)
     try {
       await props.onSave()
-      props.onClose()
+    } catch (error) {
+      // 실패하면 시트를 지킨다. 다른 기기 때문에 거절된 저장만 닫는다. 같은 입력을 다시 눌러도 같은 답이다.
+      if (!isSaveRejected(error)) return
     } finally {
       setSaving(false)
     }
+    props.onClose()
   }
 
   return (
@@ -62,6 +66,7 @@ function GradeSheet(props: {
       testId="mvp-grade-sheet"
       label={props.title}
       onClose={props.onClose}
+      closeDisabled={saving}
       header={
         <View className="min-h-[26px] flex-row items-center justify-between gap-2">
           <Text className="shrink text-base font-bold text-text">{props.title}</Text>
@@ -70,9 +75,16 @@ function GradeSheet(props: {
       }
       footer={
         <>
-          <SheetActionButton label="저장" disabled={disabled} onPress={() => void save()} />
+          <SheetActionButton label="저장" disabled={disabled} busy={saving} onPress={() => void save()} />
           {props.onDelete !== undefined && (
-            <Pressable role="button" aria-label={MVP_GRADE_REMOVE_LINE} onPress={props.onDelete} className="items-center py-2">
+            // 저장을 기다리는 동안은 받지 않는다. 기다리는 기록을 지우는 확인 창이 함께 뜬다.
+            <Pressable
+              role="button"
+              aria-label={MVP_GRADE_REMOVE_LINE}
+              disabled={saving}
+              onPress={props.onDelete}
+              className="items-center py-2"
+            >
               <Text className="text-xs font-semibold text-error-ink">{MVP_GRADE_REMOVE_LINE}</Text>
             </Pressable>
           )}

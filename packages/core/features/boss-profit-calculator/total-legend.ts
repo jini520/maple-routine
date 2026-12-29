@@ -32,7 +32,7 @@ export interface TotalLegendRow {
 /**
  * 범례 줄. 모두 0 이면 빈 목록이다.
  *
- * @param characters 레일 차례의 캐릭터와 그 금액
+ * @param characters 캐릭터 차례(앱 레일 · 웹 캐릭터 카드)의 캐릭터와 그 금액
  */
 export function totalLegendRows(characters: readonly TotalCharacter[]): TotalLegendRow[] {
   const earning = characters.filter((character) => character.meso > 0).sort((a, b) => b.meso - a.meso)

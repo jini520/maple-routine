@@ -21,6 +21,7 @@ import {
 import { bumpBossDropRecordsRevision } from './boss-drops'
 import type { SqliteDbConnection } from './ports'
 import { notifyAfterBatch } from './record-revision-batch'
+import { inRecordTransaction, type SaveSession } from './save-session'
 import { moveServerSyncAfter } from './server-sync-queue'
 import { getServerSyncScope } from './server-sync-scope'
 import { getBossProfitDb } from './sqlite/db'
@@ -173,9 +174,11 @@ function upsertValues(record: BossProfitRecord): unknown[] {
   ]
 }
 
-export async function upsertBossProfitRecord(record: BossProfitRecord): Promise<void> {
-  const db = await getBossProfitDb()
-  await inTransaction(db, () => db.run(UPSERT_SQL, upsertValues(record)))
+/**
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
+ */
+export async function upsertBossProfitRecord(record: BossProfitRecord, session?: SaveSession): Promise<void> {
+  await inRecordTransaction(session, (db) => db.run(UPSERT_SQL, upsertValues(record)))
   // **쓰기가 끝난 뒤**에 올린다. 중간에 던지면 표가 안 바뀐 것이라, 그때 올리면 읽는 쪽이 헛일한다.
   bumpRecordsRevision()
 }
@@ -193,10 +196,14 @@ const UNCLEAR_SQL = `
  * 서버가 아직 옮기지 않은 드롭을 함께 지움
  *
  * @param previous 옛 난이도의 처치 기록 key
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
-export async function changeBossProfitRecordDifficulty(previous: BossProfitRecordKey, record: BossProfitRecord): Promise<void> {
-  const db = await getBossProfitDb()
-  await inTransaction(db, async () => {
+export async function changeBossProfitRecordDifficulty(
+  previous: BossProfitRecordKey,
+  record: BossProfitRecord,
+  session?: SaveSession,
+): Promise<void> {
+  await inRecordTransaction(session, async (db) => {
     const clearedIdOf = async (key: BossProfitRecordKey): Promise<string | undefined> => {
       const { values } = await db.query(`SELECT id FROM boss_profit_entries WHERE ${CLEARED} AND ${ENTRY_KEY_WHERE}`, entryKeyValues(key))
       return (values ?? [])[0]?.id as string | undefined
@@ -413,16 +420,28 @@ export async function getCrystalLimitRecords(
   })
 }
 
-/** 한도를 넘긴 처치 표시를 고쳐 쓴다. 바뀐 행만 넘기고, 없으면 판을 올리지 않는다 */
-export async function setOverCrystalLimit(changes: readonly { id: string; over: boolean }[]): Promise<void> {
-  if (changes.length === 0) return
-  const db = await getBossProfitDb()
-  await inTransaction(db, async () => {
+/**
+ * 그 주들의 한도를 넘긴 처치 표시를 다시 매기는 쓰기. 읽기와 쓰기가 한 트랜잭션이라, 앞 트랜잭션을 기다린 판정도 그 트랜잭션이 끝난
+ * 뒤의 처치를 읽음. 바뀐 표시가 없으면 판을 올리지 않음
+ *
+ * @param overOf 읽은 처치에서 한도를 넘긴 처치의 id 를 고르는 함수
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
+ */
+export async function rejudgeCrystalLimit(
+  weekKeys: readonly string[] | 'all',
+  overOf: (records: readonly CrystalLimitRecord[]) => ReadonlySet<string>,
+  session?: SaveSession,
+): Promise<void> {
+  const changed = await inRecordTransaction(session, async (db) => {
+    const records = await getCrystalLimitRecords(weekKeys)
+    const over = overOf(records)
+    const changes = records.filter((record) => record.overCrystalLimit !== over.has(record.id))
     for (const change of changes) {
-      await db.run('UPDATE boss_profit_entries SET over_crystal_sale_limit = ? WHERE id = ?', [change.over ? 1 : null, change.id])
+      await db.run('UPDATE boss_profit_entries SET over_crystal_sale_limit = ? WHERE id = ?', [over.has(change.id) ? 1 : null, change.id])
     }
+    return changes.length > 0
   })
-  bumpRecordsRevision()
+  if (changed) bumpRecordsRevision()
 }
 
 /**
@@ -786,10 +805,11 @@ export async function moveBossRecordsToOcid(fromOcid: string, toOcid: string): P
  * 설정을 따른다. 처치 전에 그 기간만 고쳐 둔 값은 처치할 때 덮여 돌아오지 않는다.
  *
  * 짝인 드롭은 안 건드리므로 부르는 쪽이 먼저 옮기거나 지운다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
-export async function deleteBossProfitRecord(key: BossProfitRecordKey): Promise<void> {
-  const db = await getBossProfitDb()
-  await inTransaction(db, async () => {
+export async function deleteBossProfitRecord(key: BossProfitRecordKey, session?: SaveSession): Promise<void> {
+  await inRecordTransaction(session, async (db) => {
     const { values } = await db.query(
       `SELECT id FROM boss_profit_entries WHERE ${CLEARED} AND ${ENTRY_KEY_WHERE}`,
       entryKeyValues(key),
@@ -809,13 +829,15 @@ export async function deleteBossProfitRecord(key: BossProfitRecordKey): Promise<
  * `upsertBossProfitRecord` 는 이 칸을 아예 안 적는다(INSERT 목록에도 `DO UPDATE SET` 에도 없다).
  * 그래서 자동 기록이 몇 번을 다시 돌아도 캐 놓은 날짜를 지우지 못한다. `world` 가 `COALESCE` 로
  * 지키는 것과 같은 보호를, 여기서는 **적지 않는 것**으로 얻는다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
 export async function setBossProfitDefeatedOn(
   key: BossProfitRecordKey,
   defeatedOn: string,
+  session?: SaveSession,
 ): Promise<void> {
-  const db = await getBossProfitDb()
-  await inTransaction(db, () =>
+  await inRecordTransaction(session, (db) =>
     db.run(`UPDATE boss_profit_entries SET cleared_date = ? WHERE ${CLEARED} AND id = ${ENTRY_ID_OF_KEY}`, [
       defeatedOn,
       ...entryKeyValues(key),
@@ -828,10 +850,11 @@ export async function setBossProfitDefeatedOn(
 /**
  * 이 날로 적힌 자동 처치의 잡은 날을 비운다. 기록 시작일을 앞당긴 뒤 옛 시작 주 목요일로 적힌 기록을 다시 캐게 하는 쓰기. 사용자가 적은
  * 직접 완료의 날짜는 두고, 비운 기록은 다음 처치 날짜 찾기가 캔다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
-export async function clearAutoBossProfitDefeatDatesOn(dateKey: string): Promise<void> {
-  const db = await getBossProfitDb()
-  await inTransaction(db, () =>
+export async function clearAutoBossProfitDefeatDatesOn(dateKey: string, session?: SaveSession): Promise<void> {
+  await inRecordTransaction(session, (db) =>
     db.run(`UPDATE boss_profit_entries SET cleared_date = NULL WHERE clear_recorded_by = 'auto' AND cleared_date = ?`, [dateKey]),
   )
   bumpRecordsRevision()

@@ -1,6 +1,5 @@
 import { BOSS_CARD_STATUS_LABEL } from '@maple-routine/core/features/boss-scheduler/boss-cards'
 import { contentArtOf } from '@maple-routine/core/features/content-scheduler/content-art'
-import { QUEST_STATE_BADGES } from '@maple-routine/core/features/content-scheduler/content-status'
 import { contentTileNameOf } from '@maple-routine/core/features/content-scheduler/content-tile-name'
 import { bossPortraitArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import { bossNameOf, bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
@@ -9,7 +8,7 @@ import { Users } from 'lucide-react'
 
 import { imageSrc } from '../../../src/lib/image-ref'
 import { DifficultyBadge } from '../../../src/components/atoms/DifficultyBadge'
-import { ScheduleTile, TileNameLine, TileNumber, TileWord } from '../../../src/components/molecules/ScheduleTile'
+import { ScheduleRows, ScheduleTile, TileNameLine, TileNumber, TileWord } from '../../../src/components/molecules/ScheduleTile'
 import type { Cards } from '../../card'
 
 const QUEST_KEY = 'daily_quest_geardrak'
@@ -17,8 +16,6 @@ const COUNT_KEY = 'monster_park'
 const BOSS_KEY = 'black_mage'
 
 const MAX_COUNT = findContent(COUNT_KEY)?.max_count ?? 0
-const COMPLETE = { tone: 'complete', label: QUEST_STATE_BADGES[2].label } as const
-const ACTIVE = { tone: 'active', label: QUEST_STATE_BADGES[1].label } as const
 
 function regionIcon(key: string) {
   const url = contentArtOf(key).iconUrl
@@ -39,10 +36,10 @@ function questName() {
   )
 }
 
-function contentTile(mark: typeof COMPLETE | typeof ACTIVE | null) {
+function contentTile(complete: boolean) {
   const art = contentArtOf(QUEST_KEY)
   return (
-    <ScheduleTile art={{ image: art.source, crop: art.crop }} mark={mark} meta={null}>
+    <ScheduleTile art={{ image: art.source, crop: art.crop }} complete={complete} meta={null}>
       {questName()}
     </ScheduleTile>
   )
@@ -51,7 +48,7 @@ function contentTile(mark: typeof COMPLETE | typeof ACTIVE | null) {
 function countTile(now: number) {
   const art = contentArtOf(COUNT_KEY)
   return (
-    <ScheduleTile art={{ image: art.source, crop: art.crop }} mark={now >= MAX_COUNT ? COMPLETE : null} meta={<TileNumber value={String(now)} unit={`/${MAX_COUNT}`} />}>
+    <ScheduleTile art={{ image: art.source, crop: art.crop }} complete={now >= MAX_COUNT} meta={<TileNumber value={String(now)} unit={`/${MAX_COUNT}`} />}>
       <TileNameLine>{contentDisplayNameOf(COUNT_KEY, COUNT_KEY)}</TileNameLine>
     </ScheduleTile>
   )
@@ -61,7 +58,7 @@ function bossTile(closed: boolean) {
   return (
     <ScheduleTile
       art={bossPortraitArt(bossPortraitAssetIdOf(BOSS_KEY))}
-      mark={closed ? null : COMPLETE}
+      complete={!closed}
       meta={
         <>
           {closed ? <TileWord label={BOSS_CARD_STATUS_LABEL.closed} /> : null}
@@ -79,6 +76,22 @@ function bossTile(closed: boolean) {
 }
 
 export const cards = {
+  // 좁은 폭의 스케줄러는 같은 타일을 높이 56 그림 줄로 쌓는다. 끝난 줄은 흐리고 오른쪽 끝에 `CLEAR` 다.
+  ScheduleRows: {
+    height: 300,
+    render: () => (
+      <div className="w-[358px] rounded-[24px] bg-panel p-4">
+        <ScheduleRows>
+          <div className="flex flex-col gap-1.5">
+            {contentTile(false)}
+            {contentTile(true)}
+            {countTile(7)}
+            {bossTile(false)}
+          </div>
+        </ScheduleRows>
+      </div>
+    ),
+  },
   TileNumber: {
     height: 80,
     render: () => (
@@ -101,9 +114,8 @@ export const cards = {
     height: 200,
     render: () => (
       <div className="grid grid-cols-[repeat(4,136px)] gap-2 rounded-[24px] bg-panel p-4">
-        {contentTile(null)}
-        {contentTile(ACTIVE)}
-        {contentTile(COMPLETE)}
+        {contentTile(false)}
+        {contentTile(true)}
         {countTile(7)}
         {countTile(MAX_COUNT)}
         {bossTile(false)}

@@ -51,13 +51,14 @@ function HundredMillionField(props: { testID: string; label: string; value: stri
 export function MesoMarketExchangeForm(props: SpendFormProps): React.JSX.Element {
   const editing = props.editing !== undefined
   const form = useMesoMarketExchangeForm(props.editing, { dateKey: props.dateKey, lastPointRate: props.lastPointRate })
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
 
   useSaveSlot(props.setSave, {
     showSave: true,
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => {
       if (form.draft !== null) void submit(form.draft)
     },

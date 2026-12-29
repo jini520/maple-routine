@@ -5,8 +5,8 @@ import {
   portraitRingSpan,
   portraitTextArcPath,
   ringRatio,
-} from '../portrait-arc'
-import { PORTRAIT_RAIL } from '../portrait-metrics'
+} from '@maple-routine/tokens/portrait-arc'
+import { PORTRAIT_RAIL } from '@maple-routine/tokens/portrait-metrics'
 
 describe('글자 호', () => {
   // 반지름은 인자가 아니다. 값이 하나뿐이라 경로도 하나뿐이다.

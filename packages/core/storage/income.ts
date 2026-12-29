@@ -31,6 +31,7 @@ import { readCoreMoves, readFragmentMoves, writeCheckingFragments, type StoredCo
 import { moveHexaAfterWrite, type HexaSources } from './fragment-moves'
 import type { SqliteDbConnection } from './ports'
 import { notifyAfterBatch } from './record-revision-batch'
+import { inRecordTransaction, type SaveSession } from './save-session'
 import { bumpSpendRecordsRevision } from './spend'
 import { getBossProfitDb } from './sqlite/db'
 import { inTransaction } from './sqlite/transaction'
@@ -242,17 +243,23 @@ export function bumpIncomeRecordsRevision(): void {
   notifyAfterBatch(notifyRevisionListeners)
 }
 
-/** 조각이나 코어 장부를 모자라게 하면 던진다(`FragmentShortageError` · `CoreShortageError`). 넣기 · 고치기 · 지우기가 모두 같다. */
-export async function insertIncomeRecord(record: IncomeRecord): Promise<void> {
-  const db = await getBossProfitDb()
-  await inTransaction(db, () => writeCheckingFragments(db, () => insertEntry(db, incomeEntryOf(record))))
+/**
+ * 조각이나 코어 장부를 모자라게 하면 던진다(`FragmentShortageError` · `CoreShortageError`). 넣기 · 고치기 · 지우기가 모두 같다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
+ */
+export async function insertIncomeRecord(record: IncomeRecord, session?: SaveSession): Promise<void> {
+  await inRecordTransaction(session, (db) => writeCheckingFragments(db, () => insertEntry(db, incomeEntryOf(record))))
   bumpIncomeRecordsRevision()
 }
 
-/** 여러 건을 한 트랜잭션으로 넣는다. 하나라도 못 넣으면 아무것도 안 남는다. */
-export async function insertIncomeRecords(records: readonly IncomeRecord[]): Promise<void> {
-  const db = await getBossProfitDb()
-  await inTransaction(db, () =>
+/**
+ * 여러 건을 한 트랜잭션으로 넣는다. 하나라도 못 넣으면 아무것도 안 남는다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
+ */
+export async function insertIncomeRecords(records: readonly IncomeRecord[], session?: SaveSession): Promise<void> {
+  await inRecordTransaction(session, (db) =>
     writeCheckingFragments(db, async () => {
       for (const record of records) await insertEntry(db, incomeEntryOf(record))
     }),
@@ -277,11 +284,10 @@ function writeChange(db: SqliteDbConnection, change: IncomeChange, now: Date): P
  *
  * @param sources 사냥 기록만 넘긴다. 정산은 폼이 쓸 수 있는 개수까지만 받으므로, 모자라면 그 저장만 실패한다
  */
-async function writeIncomeChange(change: IncomeChange, sources: HexaSources | undefined): Promise<void> {
-  const db = await getBossProfitDb()
+async function writeIncomeChange(change: IncomeChange, sources: HexaSources | undefined, session: SaveSession | undefined): Promise<void> {
   const now = new Date()
   const id = changedIdOf(change)
-  const moved = await inTransaction(db, () =>
+  const moved = await inRecordTransaction(session, (db) =>
     writeCheckingFragments(
       db,
       () => writeChange(db, change, now),
@@ -292,9 +298,13 @@ async function writeIncomeChange(change: IncomeChange, sources: HexaSources | un
   if (moved === true) bumpSpendRecordsRevision()
 }
 
-/** 갈아 끼우기. 지출과 같은 계약이다. 저장 시각은 그대로다. */
-export function updateIncomeRecord(record: IncomeRecord, sources?: HexaSources): Promise<void> {
-  return writeIncomeChange({ kind: 'edit', record }, sources)
+/**
+ * 갈아 끼우기. 지출과 같은 계약이다. 저장 시각은 그대로다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
+ */
+export function updateIncomeRecord(record: IncomeRecord, sources?: HexaSources, session?: SaveSession): Promise<void> {
+  return writeIncomeChange({ kind: 'edit', record }, sources, session)
 }
 
 /** 월드 리프한 캐릭터의 수입을 새 ocid 로 옮긴다. 옮긴 것이 있을 때만 판이 오른다. */
@@ -303,9 +313,13 @@ export async function moveIncomeRecordsToOcid(fromOcid: string, toOcid: string):
   if (await inTransaction(db, () => moveEntriesToOcid(db, 'income', fromOcid, toOcid))) bumpIncomeRecordsRevision()
 }
 
-/** 한 건만 지우는 삭제. 대리키라 같은 날 같은 것 두 건 중 하나만 골라 지울 수 있다. */
-export function deleteIncomeRecord(id: string, sources?: HexaSources): Promise<void> {
-  return writeIncomeChange({ kind: 'remove', id }, sources)
+/**
+ * 한 건만 지우는 삭제. 대리키라 같은 날 같은 것 두 건 중 하나만 골라 지울 수 있다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
+ */
+export function deleteIncomeRecord(id: string, sources?: HexaSources, session?: SaveSession): Promise<void> {
+  return writeIncomeChange({ kind: 'remove', id }, sources, session)
 }
 
 

@@ -1,6 +1,6 @@
 /**
  * 화면 캔버스의 `Web/더보기` 페이지. 더보기 · 설정 페이지와 그 위에 뜨는 소식 · 계정 · 캐릭터 · MVP 등급 창, 따로 그린 MVP 등급 묻는 창 ·
- * 작업 창 · 계정 관리 알림 창이다. 같은 종류의 Figma 섹션을 캔버스 화면 하나에 묶는다.
+ * 작업 창 · 계정 관리 알림 창이다. 같은 종류의 Figma 섹션을 캔버스 화면 하나에 묶고, 좁음 · 중간 폭의 페이지는 끝에 둔다.
  *
  * 공지는 웹 디자인 시스템의 운영 공지이고 계정 · 캐릭터 · MVP 등급은 데모 값이다. 두 메이플 ID 는 데모 데이터처럼 6월 4일부터 블랙이다.
  * 데이터 삭제 물음의 건수와 작업 창에 보이는 건수는 Figma 의 같은 창에 적힌 값이다
@@ -71,8 +71,8 @@ import {
 } from '../demo'
 import { DEMO_NOTICE_FEED, DEMO_UPDATE_BLOCKS, demoNotice } from '../notices'
 import { MANAGE } from './entry'
-import { noop, Pressed, WebPage, windowScene } from './frame'
-import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { noop, pressButton, Pressed, WebPage, windowScene } from './frame'
+import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { TODAY } from './ledger'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
@@ -181,7 +181,8 @@ const RECALC_STEPS: TaskStepView[] = mvpRecalcFeeTask.steps.map((step, index) =>
 
 /** 창 제목 옆 FAQ 물음표를 누르는 `Pressed` 의 `after`. 뒤 페이지 제목에도 같은 이름의 물음표가 있어, 창 안의 마지막 것을 누른다 */
 function openModalFaq(root: HTMLElement): void {
-  ;[...root.querySelectorAll<HTMLButtonElement>('[role="dialog"] button[aria-label="자주 묻는 질문"]')].at(-1)?.click()
+  const button = [...root.querySelectorAll<HTMLButtonElement>('[role="dialog"] button[aria-label="자주 묻는 질문"]')].at(-1)
+  if (button !== undefined) pressButton(button)
 }
 
 /** 더보기 페이지. 배선(`more-host.tsx`)처럼 소식은 레이아웃이 받은 공지 묶음이다 */
@@ -409,7 +410,7 @@ const MODALS: readonly Scene[] = [
   windowScene('MoreModal · 웹 · 로그아웃 확인', 400, 233, SIGN_OUT),
   windowScene('MoreModal · 웹 · 계정 관리', 480, 434, ACCOUNT_MANAGE),
   windowScene('MoreModal · 웹 · 계정 설정', 480, 469, ACCOUNT_SETTINGS),
-  windowScene('MoreModal · 웹 · 캐릭터 관리', 720, 626, CHARACTERS),
+  windowScene('MoreModal · 웹 · 캐릭터 관리', 720, 720, CHARACTERS),
   windowScene('MoreModal · 웹 · 메이플 ID 비활성화 확인', 400, 360, () => <DeactivateWindow />),
   windowScene('MoreModal · 웹 · MVP 등급', 480, 507, MVP_GRADE),
   windowScene('MoreModal · 웹 · MVP 등급 이력', 480, 458, MVP_HISTORY),
@@ -418,8 +419,8 @@ const MODALS: readonly Scene[] = [
   windowScene('MoreModal · 웹 · 소식 전체 · 캐시샵 업데이트', 720, 676, noticeList('cashshop')),
   windowScene('MoreModal · 웹 · 소식 전체 · 불러오는 중', 720, 545, noticeList('app', { status: 'loading' })),
   windowScene('MoreModal · 웹 · 소식 전체 · 이벤트 없음', 720, 303, noticeList('event', { status: 'ready', notices: [] })),
-  windowScene('MoreModal · 웹 · 캐릭터 관리 · FAQ · 1', 720, 626, CHARACTERS),
-  withFaq('MoreModal · 웹 · 캐릭터 관리 · FAQ · 2', 720, 690, CHARACTERS),
+  windowScene('MoreModal · 웹 · 캐릭터 관리 · FAQ · 1', 720, 720, CHARACTERS),
+  withFaq('MoreModal · 웹 · 캐릭터 관리 · FAQ · 2', 720, 720, CHARACTERS),
   windowScene('MoreModal · 웹 · MVP 등급 · FAQ · 1', 480, 507, MVP_GRADE),
   withFaq('MoreModal · 웹 · MVP 등급 · FAQ · 2', 480, 670, MVP_GRADE),
   windowScene('MvpAskModal · 웹 · 새 메이플 ID', 480, 464, MVP_ASK_NEW),
@@ -585,6 +586,15 @@ export const page: CanvasPage = {
           <ReplaceExistingKeyNotice label={SUB_KEY_ACCOUNT.label} busy={false} onReplace={noop} onClose={noop} />
         )),
         windowScene('더 추가할 수 없어요', 400, 287, () => <AccountLimitNotice onClose={noop} />),
+      ]),
+    ],
+    [
+      board('web-settings-narrow', '더보기 · 설정 · 좁음 · 중간 폭', [
+        narrowScene('phone', '더보기 · 좁은 폭 390', (theme) => <MorePage theme={theme} />, { height: 1873 }),
+        narrowScene('phone', '설정 · 좁은 폭 390', (theme) => <SettingsPage theme={theme} />, { height: 1423 }),
+        narrowScene('phone', '캐릭터 관리 창 · 두 칸을 위아래 한 열로', (theme) => <SettingsPage theme={theme}>{CHARACTERS()}</SettingsPage>),
+        narrowScene('mid', '더보기 · 중간 폭 820', (theme) => <MorePage theme={theme} />, { height: 1562 }),
+        narrowScene('mid', '설정 · 중간 폭 820', (theme) => <SettingsPage theme={theme} />, { height: 1063 }),
       ]),
     ],
   ],

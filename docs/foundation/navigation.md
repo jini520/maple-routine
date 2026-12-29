@@ -4,7 +4,7 @@
 상단 바로 오간다. 앱의 것은 `## 앱`, 웹의 것은 `## 웹` 에 있다([[ADR-003]] 결정 11).
 
 앱을 이렇게 만든 이유는 [[ADR-059]] 에 있다. 화면 안의 스크롤과 하단 여백은 [[ADR-063]], 화면마다 배경을 그리는 방법은 [[ADR-055]] 에
-있다. 웹의 주소는 [[ADR-307]] 결정 9, 상단 바는 [[ADR-335]] 결정 27 · 36 에 있다.
+있다. 웹의 주소는 [[ADR-307]] 결정 9, 상단 바는 [[ADR-335]] 결정 27 · 36 · 37 에 있다.
 
 ## 관련 소스
 
@@ -30,7 +30,7 @@
 | `navigation/PageVisitBoundary.tsx` | 탭 페이지를 떠나면 그 화면을 새로 마운트하는 감싸개 |
 | `navigation/layer-swipe.ts` | 가장자리 스와이프로 닫히기 시작한 층. `LayerStack` 이 적고, 바가 그 아래 층의 페이지를 그린다(`barPagesOf`) |
 | `navigation/push-screen-options.ts` | `PUSH_SCREEN_OPTIONS`(하위 페이지) · `LAYER_SCREEN_OPTIONS`(바 행의 층). 두 스택이 같은 전환과 제스처를 쓰게 하는 상수. 안드로이드의 층만 움직임 없이 바뀐다 |
-| `navigation/routes.ts` | `ROUTE_TABLE`, `INITIAL_TAB_ROUTE`, `LAYER_STACK_ID`. 라우트 이름 타입은 `navigation/route-names.ts` 에서 다시 내보낸다 |
+| `navigation/routes.ts` | `ROUTE_TABLE`, `INITIAL_TAB_ROUTE`, `LAYER_STACK_ID`. 줄마다 그 화면의 종류(`screenKind`. 기록을 적는 화면 `record` · 보기만 하는 화면 `view` · 기록과 상관없는 화면 `other` · 앱을 열기 전의 화면 `entry`)가 있고, `screenKindOfRoute` 가 화면 이름으로 찾는다. `AppNavigation` 이 서 있는 화면의 종류를 `features/screen-kind/kind.ts` 에 넣는다([[ADR-575]] 결정 1). 라우트 이름 타입은 `navigation/route-names.ts` 에서 다시 내보낸다 |
 | `navigation/page-from-layer-state.ts` | `LayerStack` 상태에서 지금 페이지를 읽는다 |
 | `navigation/tab-navigate.ts` | 페이지 이름을 두 단계로 중첩된 이동 인자로 바꾼다 |
 | `navigation/scroll-to-top.ts` | 라우트 이름별 맨 위 스크롤 함수 표 |
@@ -139,7 +139,8 @@ RootStack
 | 컨테이너 밖에서 이동(알림 탭) | `AppNavigation` 의 `navigationRef`. 목적지가 화면 목록에 생긴 뒤에 push 한다 |
 
 하위 페이지를 더할 때 고칠 곳은 `routes.ts` 의 `ROUTE_TABLE` 한 줄과 `RootNavigator.tsx` 의 `STACK_SCREENS` 한
-줄이다. `STACK_SCREENS` 가 `Record<StackRouteName, …>` 이어서 하나만 고치면 컴파일이 안 된다.
+줄이다. `STACK_SCREENS` 가 `Record<StackRouteName, …>` 이어서 하나만 고치면 컴파일이 안 된다. `ROUTE_TABLE` 의 줄은 화면의 종류
+(`screenKind`)를 꼭 적어야 한다. 종류에 따라 서버에서 받는 때가 달라서([[ADR-575]]), 빠뜨린 화면이 없게 필수 칸으로 두었다.
 
 ### 페이지를 떠나면
 
@@ -206,29 +207,33 @@ iOS 는 누르면 알약이 누른 칸으로 바로 가고, 하위가 있는 그
 | 파일 | 하는 일 |
 |---|---|
 | `apps/web/src/navigation/menu.ts` | 상단 바의 묶음 · 2차 칸 표(`WEB_MENU`), 주소로 지금 묶음과 칸을 찾는 `locateMenu`, 둘째 줄에 펼칠 2차 메뉴를 고르는 `subMenuRow`, 페이지 제목(`menuTitle`) |
-| `apps/web/src/components/organisms/WebTopBar.tsx` | 상단 바. 커서를 올린 묶음을 기억한다 |
-| `apps/web/src/components/molecules/SubTabs.tsx` | 둘째 줄의 2차 메뉴. 커서를 올린 칸의 글자를 `accent-ink` 로 바꾼다 |
+| `apps/web/src/components/organisms/WebTopBar.tsx` | 상단 바. 커서를 올린 묶음과 메뉴 서랍을 연 페이지를 기억한다 |
+| `apps/web/src/components/organisms/WebMenuDrawer.tsx` | 좁은 폭의 메뉴 서랍. 묶음과 하위 페이지를 모두 편다 |
+| `apps/web/src/components/molecules/SubTabs.tsx` | 둘째 줄의 2차 메뉴(`SubTabs`). 커서를 올린 칸의 글자를 `accent-ink` 로 바꾼다. 좁은 폭에서는 그 대신 지금 페이지 한 줄로 접고 눌러 펴는 `SubTabsFold` 가 선다 |
 | `apps/web/src/app/site-top-bar.tsx` | 지금 주소 · 접근 · 테마로 상단 바를 그리는 자리. 다크 모드 단추가 테마를 바꾸고, 얼굴을 꽂는다. 모든 페이지의 틀(`app/layout.tsx`)이 쓴다 |
 | `apps/web/src/navigation/access.ts` | 접근(`webAccessOf`)과 주소마다 보낼 곳(`guardRoute`). 셸(`app/web-shell.tsx`)이 주소를 막는다 |
+| `apps/web/src/navigation/seo.ts` | 페이지마다의 검색 정보(`pageMetadata`)와 검색에 내보내는 주소(`INDEXED_PATHS`). 로그인해야 쓰는 페이지는 `noindex` 다([[ADR-307]] 결정 15) |
 | `apps/web/src/app/**/page.tsx` | 페이지. 폴더 경로가 주소다 |
 
 ### 주소
 
 웹 페이지의 주소는 앱 경로 표(`navigation/routes.ts` 의 `ROUTE_TABLE`)의 `path` 와 같다. 같은 화면을 앱과 웹이 같은 이름으로 부르게
-하려는 것이다. 앱 경로 표에 없는 웹 주소는 비로그인 홈 `/` 와 넥슨 로그인에서 돌아오는 `/auth/nexon` 둘이다. 페이지는 정적 HTML 로 구워 내보낸다([[ADR-307]] 결정 2).
+하려는 것이다. 앱 경로 표에 없는 웹 주소는 비로그인 홈 `/` 와 넥슨 로그인에서 돌아오는 `/auth/nexon` 둘이다. 웹 페이지의 종류는
+주소 표 `apps/web/src/navigation/screen-kinds.ts` 의 `SCREEN_KINDS` 에 있고, 웹 셸(`web-shell.tsx`)이 지금 주소의 종류를 넣는다. 루트의
+`__tests__/web-routes.test.ts` 가 페이지마다 종류가 있고 앱 경로 표의 같은 주소와 같은지 본다([[ADR-575]] 결정 1). 페이지는 정적 HTML 로 구워 내보낸다([[ADR-307]] 결정 2).
 
 | 묶음 | 1차 칸이 가는 주소 | 2차 칸 |
 |---|---|---|
 | today | `/today` | 없음 |
-| 스케줄러 | `/appointments` | 파티 스케줄 `/appointments` · 컨텐츠 `/content` · 보스 `/boss` |
+| 스케줄러 | `/appointments` | 파티 스케줄 `/appointments` · 컨텐츠 `/content` · 보스 `/boss` · 보스 관리 `/boss/manage` |
 | 수입·지출 | `/profit` | 보스 수입 `/profit` · 가계부 `/cashbook` · 거래 내역 `/cashbook/trades` · 통계 `/stats` |
 | 유틸리티 | `/utility` | MASPI `/utility/maspi` · 판매 분배금 계산기 `/utility/item-split` · 주간 보스 수입 계산기 `/utility/boss-profit-calculator` |
 | 더보기 | `/settings` | 없음 |
 
 묶음 이름은 앱 하단바(`BAR_GROUPS`)와 같고, 2차 칸 이름은 today 의 빠른 이동(`QUICK_LINK_NAMES`)과 같다. 2차 칸이 앱 하단바의 하위 행과
-다른 곳은 셋이다. 인벤토리는 페이지가 아니라 떠 있는 창이라 칸이 없고 오른쪽 아래에 떠 있는 가방 단추가 창을 열며
-([[ADR-335]] 결정 19 · 36), 거래 내역은 가계부 아래가 아니라 따로 페이지라 칸이 있다([[ADR-335]] 결정 17). 유틸리티 도구는 앱에서 도구 목록
-안의 하위 화면이지만 웹은 2차 칸으로 오간다.
+다른 곳은 넷이다. 인벤토리는 주소가 없는 창(좁은 폭은 보던 페이지 대신 여는 페이지)이라 칸이 없고 오른쪽 아래에 떠 있는 가방 단추가 창을 열며
+([[ADR-422]] 결정 1 · [[ADR-335]] 결정 36), 거래 내역은 가계부 아래가 아니라 따로 페이지라 칸이 있다([[ADR-411]] 결정 1). 유틸리티 도구는 앱에서 도구 목록
+안의 하위 화면이지만 웹은 2차 칸으로 오간다. 보스 관리도 앱에서 보스 탭의 하위 화면이지만 웹은 2차 칸의 페이지다([[ADR-364]] 결정 1).
 
 페이지 제목은 `<2차 칸 이름> · 메이플 루틴` 이고, 2차 칸이 없으면 묶음 이름을 쓴다. `/` 는 비로그인 홈이다(`features/app-entry.md` 의
 `## 웹`). 페이지마다 무엇을 그리는지는 그 기능 문서의 `## 웹` 에 있다. today 는 `features/today.md`, 파티 스케줄은
@@ -264,7 +269,36 @@ iOS 는 누르면 알약이 누른 칸으로 바로 가고, 하위가 있는 그
   같은 메이플스토리 서체를 그린 그림이다(`design-system.md` 의 `BrandLogo`). 다크 모드 단추는 라이트에서 달, 다크에서 해를 그려
   누르면 갈 테마를 보인다. 누르면 지금 테마의 반대를 걸고, 설정의 테마 창처럼 이 브라우저에 남긴다(`design-system.md` 의 웹 테마).
 - 설정 단추는 더보기 제목 줄과 같은 톱니이고 설정 페이지(`/settings/app`)로 간다. 비로그인에게는 없다. 설정은 로그인해야 여는
-  페이지이기 때문이다. 얼굴은 캐릭터 관리 창으로 간다(`features/inventory.md` 의 `## 웹`).
-- 인벤토리 창은 상단 바가 아니라 오른쪽 아래에 떠 있는 가방 단추가 연다(`features/inventory.md` 의 `## 웹`).
+  페이지이기 때문이다. 얼굴은 보던 페이지 위에 캐릭터 관리 창을 연다(`features/inventory.md` 의 `## 웹`).
+- 인벤토리는 상단 바가 아니라 오른쪽 아래에 떠 있는 가방 단추가 연다. 떠 있는 창이고, 좁은 폭에서는 본문 대신 여는 페이지다
+  (`features/inventory.md` 의 `## 웹`).
 - 저장된 로그인을 읽기 전에는 오른쪽 단추 자리를 모두 비운다. 로그인한 사람에게 `로그인` 단추가 잠깐 보이지 않게 하려는 것이다.
   다크 모드 단추만 먼저 세우면 읽은 뒤 단추가 붙으며 옆으로 밀린다.
+
+### 폭 구간마다의 상단 바
+
+위 표는 넓은 폭(1024 이상)이다. 틀의 폭 구간은 `design-system.md` 의 페이지 틀에 있다([[ADR-335]] 결정 37).
+
+| 구간 | 줄 | 1차 메뉴 | 2차 메뉴 |
+|---|---|---|---|
+| 넓음 | 첫 줄 46 · 둘째 줄 32, 높이 86 | 첫 줄 가운데 캡슐 | 둘째 줄. 비울 때도 자리를 남긴다 |
+| 중간(600 ~ 1023) | 로고 줄 46 · 캡슐 줄 46 · 2차 메뉴 32, 높이 140 | 로고 줄 아래에 넓은 폭과 같은 캡슐 | 캡슐 줄 아래. 비울 때도 자리를 남긴다 |
+| 좁음(600 미만) | 머리 56. 하위 페이지를 보고 있으면 그 아래 2차 메뉴 줄 | 캡슐 대신 오른쪽 끝 ≡ 가 메뉴 서랍을 연다 | 머리 아래. `{묶음} › {지금 페이지}` 한 줄로 접혀 있고, 누르면 하위 페이지를 세로로 편다. 2차 메뉴가 없는 페이지와 고른 하위 페이지가 없는 유틸리티 홈은 줄이 없다 |
+
+- 좁은 폭의 머리는 왼쪽에 로고(잎 24 · 글자 16), 오른쪽에 넓은 폭과 같은 단추와 맨 끝 ≡ 다. ≡ 는 다른 단추와 같은 지름 36 `panel`
+  원에 20 아이콘이다. 저장된 로그인을 읽기 전에도 ≡ 는 선다. 맨 끝이라 앞에 단추가 붙어도 움직이지 않는다.
+- 공지 줄은 좁은 폭에 두지 않는다. 공지는 더보기의 소식에서도 읽는다.
+- 좁은 폭의 2차 메뉴 줄은 높이 40 이다. 오른쪽 끝의 아래 화살표가 펼칠 수 있음을 보인다. 펴면 하위 페이지가 한 줄 40 씩 서서 본문을
+  아래로 밀고(유틸리티 164 · 스케줄러와 수입·지출 204), 다시 누르거나 하위 페이지를 누르면 접힌다. 지금 페이지는 서랍처럼 `accent-ink`
+  굵은 글자에 밑줄이다. 옆으로 미는 줄은 폭 390 에서 `유틸리티` 줄의 끝이 잘렸다([[ADR-335]] 결정 37).
+
+### 메뉴 서랍
+
+좁은 폭의 ≡ 를 누르면 폭 300 서랍이 오른쪽에서 나오고, 서랍 밖은 어두운 막이 덮는다(`WebMenuDrawer`).
+
+- 머리는 로고와 닫기 X 다. X 는 ≡ 가 있던 자리에 서서 연 자리를 그대로 눌러 닫는다.
+- 목록은 1차 묶음 다섯과 그 아래 하위 페이지를 모두 편다. 지금 묶음은 `accent` 알약에 `on-accent` 글자, 지금 페이지는 굵은
+  `accent-ink` 글자에 밑줄이다. 묶음 줄은 높이 44, 하위 페이지 줄은 40 이다.
+- 비로그인에게 잠긴 묶음(스케줄러 · 수입·지출)은 자물쇠 아이콘이고 하위 페이지를 펴지 않는다. 누르면 서랍을 닫고 로그인 창을 연다.
+- 막 · X · Esc 로 닫히고, 목록의 링크를 누르거나 다른 페이지로 옮기면 닫힌다. 열려 있는 동안 뒤 페이지는 스크롤하지 않는다. 서랍 안을
+  굴리다 끝에 닿으면 뒤 페이지가 따라 움직이기 때문이다. Esc 는 창과 같은 차례를 따라 맨 위 판 하나만 닫는다.

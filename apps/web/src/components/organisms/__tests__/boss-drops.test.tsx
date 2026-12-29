@@ -164,7 +164,7 @@ describe('아이템 가격 입력 창', () => {
   }
 
   it('미입력은 0 메소가 아니라 입력 글자이고, 요약이 세 상태를 세며 이어서 입력이 미입력 수를 말한다', () => {
-    const markup = html(<DropPriceModal periodKey="2026-09-10" source={source({ status: 'ready', periodKey: '2026-09-10', groups })} onClose={noop} />)
+    const markup = html(<DropPriceModal periodKey="2026-09-10" source={source({ status: 'ready', periodKey: '2026-09-10', groups })} chain={null} onChangeChain={noop} onClose={noop} />)
 
     expect(markup).toContain('미입력 1건 이어서 입력')
     expect(markup).toContain('aria-label="에스텔라 이어링 가격 입력"')
@@ -175,7 +175,7 @@ describe('아이템 가격 입력 창', () => {
   })
 
   it('다른 기간을 읽어 둔 ready 는 이 기간의 사실로 읽지 않고 불러오는 중이다', () => {
-    const markup = html(<DropPriceModal periodKey="2026-09-10" source={source({ status: 'ready', periodKey: '2026-09-03', groups })} onClose={noop} />)
+    const markup = html(<DropPriceModal periodKey="2026-09-10" source={source({ status: 'ready', periodKey: '2026-09-03', groups })} chain={null} onChangeChain={noop} onClose={noop} />)
 
     expect(markup).toContain('불러오고 있어요')
     expect(markup).not.toContain('이어서 입력')

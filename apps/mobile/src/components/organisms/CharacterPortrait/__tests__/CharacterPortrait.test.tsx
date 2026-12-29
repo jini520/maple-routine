@@ -14,8 +14,8 @@ import {
   type AtomElement,
 } from '../../../__tests__/render-atom'
 import { CharacterPortrait, type RailPortraitProps } from '../CharacterPortrait'
-import { portraitRingSpan } from '../portrait-arc'
-import { PORTRAIT_RAIL } from '../portrait-metrics'
+import { portraitRingSpan } from '@maple-routine/tokens/portrait-arc'
+import { PORTRAIT_RAIL } from '@maple-routine/tokens/portrait-metrics'
 
 const onPress = jest.fn()
 

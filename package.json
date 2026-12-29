@@ -13,7 +13,8 @@
     "typecheck": "tsgo --noEmit && tsgo --noEmit -p packages/core && tsgo --noEmit -p apps/mobile && tsgo --noEmit -p apps/web",
     "assets:gen": "pnpm --filter @maple-routine/mobile assets:gen",
     "build:site": "node scripts/build-site.mjs",
-    "deploy:site": "bash scripts/deploy-site.sh"
+    "deploy:site": "bash scripts/deploy-site.sh",
+    "deploy:web": "bash scripts/deploy-web.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

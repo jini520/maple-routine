@@ -1,3 +1,5 @@
+import type { Platform } from './auth'
+
 /** 사용 로그 사건 하나. 서버 `usage_events` 의 줄 하나가 된다. */
 export interface UsageEvent {
   type: 'visit' | 'screen' | 'action'
@@ -11,7 +13,7 @@ export interface UsageEvent {
 
 /** 한 번에 보내는 묶음. 플랫폼과 앱 버전은 묶음마다 한 번 싣는다. */
 export interface UsageEventBatch {
-  platform: 'ios' | 'android'
+  platform: Platform
   appVersion: string
   events: UsageEvent[]
 }

@@ -16,8 +16,10 @@ import {
   setManualTrackedContent,
   type ManualTrackedItem,
 } from '../../storage/manual-tracked-content'
-import { batchRecordWrites } from '../../storage/record-revision-batch'
+import type { SaveSession } from '../../storage/save-session'
 import type { BossDifficulty } from '../../types'
+import { SAVE_ROUTES } from '../manual-save/routes'
+import { isSaveRejected, runManualSave } from '../manual-save/run'
 import { readTrackedOcidsSync } from '../schedule-sync/read-schedule'
 import { useToastStore } from '../toast/store'
 import { useTrackingModeStore } from '../tracking-mode/store'
@@ -28,13 +30,15 @@ export type { BossCharacterView } from './views'
 /**
  * 보스 관리 저장의 결과. 실패마다 화면이 띄우는 문구가 다르다.
  *
- * `partyFailed` 는 추적 목록과 그 앞의 파티 설정을 이미 쓴 뒤다. 쓴 파티 설정의 키가 `savedPartyKeys` 다.
+ * 추적 목록과 파티 설정은 함께 남거나 함께 남지 않는다. 추적 목록을 바꾼 저장이 실패하면 `trackingFailed`, 파티 설정만 바꾼 저장이
+ * 실패하면 `partyFailed` 다. `rejected` 는 다른 기기 때문에 서버가 거절한 것이고 저장이 거절 문구를 이미 띄웠다.
  */
 export type BossManageSaveResult =
   | { status: 'saved' }
   | { status: 'limitReached' }
   | { status: 'trackingFailed' }
-  | { status: 'partyFailed'; savedPartyKeys: string[] }
+  | { status: 'partyFailed' }
+  | { status: 'rejected' }
 
 // 솔로/파티 서브 필터. 목록이 하나라 필터도 하나다.
 export type PartyFilter = 'all' | 'solo' | 'party'
@@ -63,29 +67,25 @@ export interface BossSchedulerStore extends BossSchedulerState {
   /** 캐시의 추적 목록으로 `loadLocal`. 설정이 모드를 바꾼 뒤 부른다. */
   reloadLocal(): Promise<void>
   loadPartySizes(ocids: readonly string[]): Promise<void>
-  /** 파티 인원과 분배 비율을 한 번에 저장한다. 균등으로 되돌리는 것도 `shares` 를 비우는 이 길이다. */
+  /**
+   * 파티 인원과 분배 비율을 한 번에 저장한다. 균등으로 되돌리는 것도 `shares` 를 비우는 이 길이다.
+   *
+   * @param moveTracked 수동 추적 목록의 그 보스를 `difficulty` 로 옮길지. 파티 창에서 난이도를 바꿔 적용한 수동 모드가 참을 줌.
+   *   파티 설정은 (보스 · 난이도)에 붙어 있어, 목록에 없는 난이도에만 쓰면 갈 곳 없는 줄이 생김. 둘은 한 요청으로 가서 함께 남음
+   */
   setPartySetting(
     ocid: string,
     bossKey: string,
     difficulty: BossDifficulty,
     input: { partySize: number; shares: BossPartyShareColumns },
+    moveTracked?: boolean,
   ): Promise<void>
   /**
-   * 보스 관리의 초안을 한 번에 저장하는 함수. 추적 목록을 먼저 쓰고 파티 설정을 나중에 쓴다. 쓰기 알림은 끝날 때 한 번이다.
+   * 보스 관리의 초안을 한 번에 저장하는 함수. 추적 목록과 파티 설정이 한 요청으로 간다. 쓰기 알림은 끝날 때 한 번이다.
    *
-   * 초안을 얹은 주간 보스가 12개를 넘으면 아무것도 쓰지 않는다. 추적 목록을 쓰지 못하면 파티 설정을 쓰지 않는다.
+   * 초안을 얹은 주간 보스가 12개를 넘으면 아무것도 쓰지 않는다.
    */
   saveBossManageDraft(ocid: string, draft: BossManageDraft): Promise<BossManageSaveResult>
-  /**
-   * 추적 중인 보스의 난이도를 `to` 로 바꾸는 명령.
-   *
-   * `from` 을 받지 않는 것이 의도다. 호출부는 렌더 시점의 난이도를 넘기게 되는데, 칩을 연달아
-   * 누르면 낡은 값이 넘어와 매칭 실패로 변경이 **무음 유실**된다. "이 보스의 난이도를 to 로
-   * 만든다"는 명령형이면 그 실패 모드가 없다.
-   *
-   * 개수가 변하지 않으므로 주간 12개 한도에 걸리지 않는다. 반환값이 없는 이유다.
-   */
-  setManualBossDifficulty(ocid: string, bossKey: string, to: BossDifficulty): Promise<void>
   // 필터 전환에 네트워크가 없어 동기 세터다(보스 수익 setTab과 다른 점).
   setPartyFilter(filter: PartyFilter): void
   /** 필터를 `전체` 로 돌리는 자리. 보스 스케줄러 화면이 언마운트될 때 부른다. */
@@ -161,74 +161,80 @@ export const useBossSchedulerStore = create<BossSchedulerStore>()((set, get) => 
     set({ partySizes, partyShares })
   },
 
-  async setPartySetting(ocid, bossKey, difficulty, input) {
-    await writePartySetting(ocid, bossKey, difficulty, input)
-    set(withPartySetting(get(), partySizeKey(ocid, bossKey, difficulty), input))
+  async setPartySetting(ocid, bossKey, difficulty, input, moveTracked = false) {
+    const tracked = await runManualSave(SAVE_ROUTES.bossSchedulerBoss, async (session) => {
+      const next = moveTracked ? await moveTrackedBoss(ocid, bossKey, difficulty, session) : null
+      await writePartySetting(ocid, bossKey, difficulty, input, session)
+      return next
+    })
+    // 화면의 값은 서버가 받은 뒤에 바꾼다. 던지면 저장소도 스토어도 원래대로다.
+    set((state) => ({
+      ...withPartySetting(state, partySizeKey(ocid, bossKey, difficulty), input),
+      ...(tracked === null ? {} : { manualTrackedByOcid: { ...state.manualTrackedByOcid, [ocid]: tracked } }),
+    }))
     useToastStore.getState().showSuccess('파티원 수를 저장했어요')
   },
 
   // 읽기 → 초안 얹기 → 쓰기 1회. 받기가 넣은 항목을 덮지 않고, 쓰는 사이에 보스가 빠진 상태가 저장되지 않는다. 한도는 화면이 아니라
   // 여기서 막는다. 화면을 연 동안 받은 항목으로 목록이 늘어날 수 있다.
-  saveBossManageDraft(ocid, draft) {
-    return batchRecordWrites(async (): Promise<BossManageSaveResult> => {
-      if (Object.keys(draft.tracking).length > 0) {
-        let next: ManualTrackedItem[]
-        try {
-          const current = await getManualTrackedContent(ocid)
+  async saveBossManageDraft(ocid, draft) {
+    const changesTracking = Object.keys(draft.tracking).length > 0
+    const party = Object.entries(draft.party).flatMap(([key, setting]) => (setting === undefined ? [] : [{ key, setting }]))
+    let tracked: ManualTrackedItem[] | null
+    try {
+      const saved = await runManualSave(SAVE_ROUTES.bossSchedulerManage, async (session) => {
+        let next: ManualTrackedItem[] | null = null
+        if (changesTracking) {
+          const current = await getManualTrackedContent(ocid, session)
           next = applyBossTrackingDraft(current, draft.tracking)
           // 한도 안에서 바꾸거나 빼는 것은 막지 않는다. 늘어서 한도를 넘을 때만 막는다.
           const weeklyCount = countManualWeeklyBosses(next)
-          if (weeklyCount > WEEKLY_BOSS_CLEAR_LIMIT && weeklyCount > countManualWeeklyBosses(current)) {
-            return { status: 'limitReached' }
-          }
-          await setManualTrackedContent(ocid, next)
-        } catch {
-          return { status: 'trackingFailed' }
+          if (weeklyCount > WEEKLY_BOSS_CLEAR_LIMIT && weeklyCount > countManualWeeklyBosses(current)) return 'limitReached' as const
+          await setManualTrackedContent(ocid, next, session)
         }
-        set((state) => ({ manualTrackedByOcid: { ...state.manualTrackedByOcid, [ocid]: next } }))
-      }
-
-      const savedPartyKeys: string[] = []
-      for (const [key, setting] of Object.entries(draft.party)) {
-        if (setting === undefined) continue
-        try {
-          await writePartySetting(ocid, setting.bossKey, setting.difficulty, setting)
-        } catch {
-          return { status: 'partyFailed', savedPartyKeys }
-        }
-        savedPartyKeys.push(key)
-        set(withPartySetting(get(), key, setting))
-      }
-      return { status: 'saved' }
-    })
-  },
-
-  // 읽기 → 배열 계산 → 쓰기 1회. 지우기와 추가를 따로 저장하면 두 쓰기가 각자 커밋해 첫 커밋 직후 그 보스가 목록에 없는
-  // 상태가 저장소에 실재한다. 거기서
-  // 두 번째가 실패하거나 앱이 죽으면 보스가 통째로 사라진다. Preferences 는 키 하나에 배열
-  // 전체를 덮어쓰므로 set 한 번이 이미 원자적이다. 필요한 것은 트랜잭션이 아니라 커밋을 1회로
-  // 줄이는 것이다.
-  //
-  // 쓰기 앞은 순수 계산뿐이고 메모리 갱신은 쓰기 뒤라, 던지면 저장소도 스토어도 원래대로다.
-  async setManualBossDifficulty(ocid, bossKey, to) {
-    const current = await getManualTrackedContent(ocid)
-
-    // 같은 보스가 두 난이도로 저장돼 있었다면(스토어가 금지하지는 않는다) 하나로 수렴시킨다.
-    let replaced = false
-    const next = current.flatMap((item): ManualTrackedItem[] => {
-      if (item.kind !== 'boss' || item.bossKey !== bossKey) return [item]
-      if (replaced) return []
-      replaced = true
-      return [{ ...item, difficulty: to }]
-    })
-
-    // 추적 중이 아니면 쓸 것이 없다. 빈 쓰기로 저장소를 건드리지 않는다.
-    if (!replaced) return
-
-    await setManualTrackedContent(ocid, next)
-    set((state) => ({ manualTrackedByOcid: { ...state.manualTrackedByOcid, [ocid]: next } }))
+        for (const { setting } of party) await writePartySetting(ocid, setting.bossKey, setting.difficulty, setting, session)
+        return { tracked: next }
+      })
+      if (saved === 'limitReached') return { status: 'limitReached' }
+      tracked = saved.tracked
+    } catch (error) {
+      if (isSaveRejected(error)) return { status: 'rejected' }
+      return { status: changesTracking ? 'trackingFailed' : 'partyFailed' }
+    }
+    set((state) => ({
+      ...party.reduce<Pick<BossSchedulerState, 'partySizes' | 'partyShares'>>((merged, { key, setting }) => withPartySetting(merged, key, setting), state),
+      ...(tracked === null ? {} : { manualTrackedByOcid: { ...state.manualTrackedByOcid, [ocid]: tracked } }),
+    }))
+    return { status: 'saved' }
   },
 }))
+
+/**
+ * 추적 중인 보스의 난이도를 `to` 로 바꿔 쓰는 함수. 추적 중이 아니면 쓰지 않는다.
+ *
+ * 지우기와 추가를 따로 쓰지 않고 배열을 한 번 쓴다. 따로 쓰면 그 보스가 목록에 없는 상태가 저장소에 남을 수 있다. 같은 보스가 두
+ * 난이도로 저장돼 있었으면 하나로 합친다. 개수가 늘지 않아 주간 12개 한도에 걸리지 않는다.
+ *
+ * @returns 쓴 목록. 추적 중이 아니어서 쓰지 않았으면 `null`
+ */
+async function moveTrackedBoss(
+  ocid: string,
+  bossKey: string,
+  to: BossDifficulty,
+  session: SaveSession | undefined,
+): Promise<ManualTrackedItem[] | null> {
+  const current = await getManualTrackedContent(ocid, session)
+  let replaced = false
+  const next = current.flatMap((item): ManualTrackedItem[] => {
+    if (item.kind !== 'boss' || item.bossKey !== bossKey) return [item]
+    if (replaced) return []
+    replaced = true
+    return [{ ...item, difficulty: to }]
+  })
+  if (!replaced) return null
+  await setManualTrackedContent(ocid, next, session)
+  return next
+}
 
 /** 파티 설정 한 줄을 쓰는 함수. 인원이 1 미만이거나 그 난이도의 상한을 넘으면 쓰지 않고 던진다. */
 async function writePartySetting(
@@ -236,25 +242,19 @@ async function writePartySetting(
   bossKey: string,
   difficulty: BossDifficulty,
   { partySize, shares }: { partySize: number; shares: BossPartyShareColumns },
+  session: SaveSession | undefined,
 ): Promise<void> {
   const maxPartySize = getMaxPartySize(bossKey, difficulty)
   if (!Number.isInteger(partySize) || partySize < 1 || partySize > maxPartySize) {
     throw new Error(`파티원 수는 1 이상 ${maxPartySize} 이하의 정수여야 합니다`)
   }
 
-  await setBossPartySetting({
-    ocid,
-    bossKey,
-    difficulty,
-    partySize,
-    ...shares,
-    updatedAt: new Date().toISOString(),
-  })
+  await setBossPartySetting({ ocid, bossKey, difficulty, partySize, ...shares, updatedAt: new Date().toISOString() }, session)
 }
 
 /** 쓴 파티 설정을 얹은 인원 · 비율 맵. */
 function withPartySetting(
-  state: BossSchedulerState,
+  state: Pick<BossSchedulerState, 'partySizes' | 'partyShares'>,
   key: string,
   { partySize, shares }: { partySize: number; shares: BossPartyShareColumns },
 ): Pick<BossSchedulerState, 'partySizes' | 'partyShares'> {

@@ -18,6 +18,8 @@ import {
   recordIncome,
   recordIncomes,
 } from '@maple-routine/core/features/cashbook/records'
+import { SAVE_ROUTES } from '@maple-routine/core/features/manual-save/routes'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import type { HuntOwner } from '@maple-routine/core/features/inventory/hunt-owners'
 import { findHuntLoot } from '@maple-routine/core/lib/cashbook/hunt-loot'
@@ -52,7 +54,8 @@ export function HuntSaleSheet(props: { itemKey: string; owner: HuntOwner; onClos
     try {
       await write()
     } catch (error) {
-      useToastStore.getState().showError('수입을 적지 못했습니다')
+      // 다른 기기 때문에 거절된 저장은 저장 실행기가 이미 알렸다.
+      if (!isSaveRejected(error)) useToastStore.getState().showError('수입을 적지 못했습니다')
       throw error
     }
   }
@@ -76,8 +79,8 @@ export function HuntSaleSheet(props: { itemKey: string; owner: HuntOwner; onClos
       dateKey={todayDateKey}
       todayDateKey={todayDateKey}
       earliestDateKey={dataStartFloorDateKey(todayDateKey, dataStartDate)}
-      onSave={(draft: IncomeDraft) => save(() => recordIncome(draft, new Date()))}
-      onSaveMany={(drafts) => save(() => recordIncomes(drafts, new Date()))}
+      onSave={(draft: IncomeDraft) => save(() => recordIncome(draft, new Date(), {}, SAVE_ROUTES.inventoryHuntSale))}
+      onSaveMany={(drafts) => save(() => recordIncomes(drafts, new Date(), SAVE_ROUTES.inventoryHuntSale))}
       onClose={props.onClose}
     />
   )

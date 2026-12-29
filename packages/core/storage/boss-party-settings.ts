@@ -1,7 +1,7 @@
 import { bossDifficultyOfId } from '../lib/boss/bosses'
 import { SPLIT_COLUMN_NAMES, bossDifficultyIdFor, shareOf, splitValues } from './boss-periods'
 import { getBossProfitDb } from './sqlite/db'
-import { inTransaction } from './sqlite/transaction'
+import { inRecordTransaction, type SaveSession } from './save-session'
 import { noteRecordsWritten } from './server-sync-queue'
 import { NEW_UUID_SQL } from './sqlite/uuid'
 
@@ -42,10 +42,11 @@ const UPSERT_SQL = `
  *
  * **비율 칸을 안 넘기고 인원만 고치는 길을 두지 않는다.** 둘이 따로 가면 화면이 보고 있는 약속과
  * 저장된 약속이 갈린다. 균등으로 되돌리는 것도 비율 칸을 `null` 로 덮는 이 길 하나다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
-export async function setBossPartySetting(setting: BossPartySetting): Promise<void> {
-  const db = await getBossProfitDb()
-  await inTransaction(db, () =>
+export async function setBossPartySetting(setting: BossPartySetting, session?: SaveSession): Promise<void> {
+  await inRecordTransaction(session, (db) =>
     db.run(UPSERT_SQL, [
       setting.ocid,
       bossDifficultyIdFor(setting.bossKey, setting.difficulty),
@@ -92,15 +93,17 @@ export async function getBossPartySetting(
  * 옛 캐릭터의 설정을 새 캐릭터로 옮겨 적는다. **새 캐릭터에 이미 있는 설정은 안 덮는다.**
  *
  * 월드 리프로 두 ocid 가 이어지는 순간 한 번 부른다. 새 캐릭터에서 사용자가 이미 정한 값이 이긴다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 쓰고 서버가 받은 뒤에 확정됨
  */
 export async function copyMissingBossPartySettings(
   fromOcid: string,
   toOcid: string,
   updatedAt: string,
+  session?: SaveSession,
 ): Promise<void> {
-  const db = await getBossProfitDb()
   const columns = SPLIT_COLUMN_NAMES.join(', ')
-  await inTransaction(db, () =>
+  await inRecordTransaction(session, (db) =>
     db.run(
       `INSERT INTO boss_split_settings (id, ocid, boss_difficulty_id, ${columns}, created_at, updated_at)
        SELECT ${NEW_UUID_SQL}, ?, boss_difficulty_id, ${columns}, ?, ? FROM boss_split_settings WHERE ocid = ?

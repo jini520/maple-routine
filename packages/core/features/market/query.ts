@@ -4,8 +4,8 @@
  * 기기에 저장된다(`persist`). 앱을 켜면 남긴 응답으로 먼저 그리고 새 응답이 오면 바꾼다. 남기지 않으면 켤 때마다 받을
  * 때까지 today 위젯이 빈다. 응답과 함께 ETag 를 두고 다음에 보내, 바뀐 것이 없으면 서버가 몸 없이 304 로 끝낸다.
  *
- * `staleTime` 이 0 이라 보는 화면이 포커스될 때마다 다시 묻는다. 서버가 KST 0시 뒤에 전날 값을 내므로 날이 바뀐 뒤 처음
- * 보는 순간 새 값이 온다. 실패하면 던져서 든 값을 지킨다.
+ * 받은 지 5분(`SHARED_DATA_STALE_MS`)이 지났을 때만 보는 화면의 포커스와 복귀에 다시 묻는다. 서버가 KST 0시 뒤에 전날 값을 내므로
+ * 날이 바뀐 뒤의 새 값은 늦어야 5분 뒤에 온다. 당기면 5분 안이어도 묻는다. 실패하면 던져서 든 값을 지킨다.
  */
 import { queryOptions, useQuery } from '@tanstack/react-query'
 
@@ -19,6 +19,7 @@ import {
   type MaspiResponse,
 } from '../../server/market'
 import { queryClient } from '../query/client'
+import { SHARED_DATA_STALE_MS } from '../query/freshness'
 import { queryKeys } from '../query/keys'
 
 /** 쿼리에 두는 값. `body` 가 `null` 이면 서버에 그 시세가 없다(404) */
@@ -47,8 +48,8 @@ export function maspiOptions() {
   return queryOptions<StoredMarket<MaspiResponse>>({
     queryKey,
     queryFn: () => receive(queryKey, fetchMaspi),
-    staleTime: 0,
-    refetchOnWindowFocus: 'always',
+    staleTime: SHARED_DATA_STALE_MS,
+    refetchOnWindowFocus: true,
     meta: META,
   })
 }
@@ -58,8 +59,8 @@ export function marketItemsOptions() {
   return queryOptions<StoredMarket<MarketItemsResponse>>({
     queryKey,
     queryFn: () => receive(queryKey, fetchMarketItems),
-    staleTime: 0,
-    refetchOnWindowFocus: 'always',
+    staleTime: SHARED_DATA_STALE_MS,
+    refetchOnWindowFocus: true,
     meta: META,
   })
 }
@@ -69,10 +70,15 @@ export function marketItemOptions(itemKey: string) {
   return queryOptions<StoredMarket<MarketItemResponse>>({
     queryKey,
     queryFn: () => receive(queryKey, (etag) => fetchMarketItem(itemKey, etag)),
-    staleTime: 0,
-    refetchOnWindowFocus: 'always',
+    staleTime: SHARED_DATA_STALE_MS,
+    refetchOnWindowFocus: true,
     meta: META,
   })
+}
+
+/** today 의 당김(`pullRefresh`)이 부른다. 받은 지 5분 안이어도 다시 묻는다. 던지지 않는다. */
+export async function refreshMaspi(): Promise<void> {
+  await queryClient.fetchQuery({ ...maspiOptions(), staleTime: 0 }).catch(() => undefined)
 }
 
 /**

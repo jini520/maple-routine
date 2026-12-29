@@ -14,6 +14,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native'
 import type { LayerRouteName, TabRouteName } from '@maple-routine/core/navigation/route-names'
 
+import type { ScreenKind } from '@maple-routine/core/features/screen-kind/kind'
 import type { CashbookTradeTarget } from '@maple-routine/core/features/trade-history/target'
 import type { IncomeCategoryKey } from '@maple-routine/core/lib/cashbook/categories'
 import type { NoticeKind } from '@maple-routine/core/types/notice'
@@ -242,6 +243,15 @@ export interface RouteRow {
   readonly screen: string
   readonly target: RouteTarget
   /**
+   * 서버에서 받는 때를 가르는 화면 종류. 화면을 더할 때 여기서 정한다. 같은 화면을 가리키는 행은 같은 값을 적는다.
+   *
+   * - `record`. 기기 사이에 맞춰지는 기록이나 설정을 적고 고치는 화면.
+   * - `view`. 내 기록을 모아 보기만 하는 화면.
+   * - `other`. 모두에게 같은 데이터를 보이거나 기기에만 두는 값을 다루는 화면.
+   * - `entry`. 앱을 열기 전의 화면. 이 구분 밖이다.
+   */
+  readonly screenKind: ScreenKind
+  /**
    * 이 행이 어디서 왔는가.
    *
    * - `web`. 앞선 앱에 실제로 있던 경로.
@@ -254,15 +264,22 @@ export interface RouteRow {
  * 경로 이름표 → RN 의 자리. 화면이 늘면 여기도 함께 움직인다. 경로가 겹치지 않는 것을 테스트가 본다.
  */
 export const ROUTE_TABLE: readonly RouteRow[] = [
-  { path: '/', screen: 'ContentScreen', target: { kind: 'initial', route: 'Content' }, origin: 'web' },
+  { path: '/', screen: 'ContentScreen', target: { kind: 'initial', route: 'Content' }, screenKind: 'record', origin: 'web' },
   // `path` 는 웹 시절의 기록이라 안 바꾼다. 그 경로가 실제로
   // 하던 일이 키 입력이라 지금 가리키는 화면이 로그인이다.
-  { path: '/onboarding', screen: 'SignInScreen', target: { kind: 'root', route: 'SignIn' }, origin: 'web' },
+  {
+    path: '/onboarding',
+    screen: 'SignInScreen',
+    target: { kind: 'root', route: 'SignIn' },
+    screenKind: 'entry',
+    origin: 'web',
+  },
   // 짝인 루트 화면. 웹에는 없던 자리라 `origin: 'rn'` 이고 `path` 는 이름표다.
   {
     path: '/character-setup',
     screen: 'CharacterSetupScreen',
     target: { kind: 'root', route: 'CharacterSetup' },
+    screenKind: 'entry',
     origin: 'rn',
   },
   // 캐릭터 설정 다음의 온보딩 화면 둘. 웹에는 없던 자리라 `path` 는 이름표다.
@@ -270,12 +287,14 @@ export const ROUTE_TABLE: readonly RouteRow[] = [
     path: '/onboarding/mvp-grade',
     screen: 'MvpGradePickScreen',
     target: { kind: 'root', route: 'MvpGradePick' },
+    screenKind: 'entry',
     origin: 'rn',
   },
   {
     path: '/onboarding/mvp-grade/confirm',
     screen: 'MvpGradeConfirmScreen',
     target: { kind: 'root', route: 'MvpGradeConfirm' },
+    screenKind: 'entry',
     origin: 'rn',
   },
   // 온보딩 마지막 단계. 웹에는 없던 자리라 `path` 는 이름표다.
@@ -283,136 +302,255 @@ export const ROUTE_TABLE: readonly RouteRow[] = [
     path: '/onboarding/data-start-date',
     screen: 'DataStartDateScreen',
     target: { kind: 'root', route: 'DataStartDate' },
+    screenKind: 'entry',
     origin: 'rn',
   },
 
-  { path: '/content', screen: 'ContentScreen', target: { kind: 'tab', route: 'Content' }, origin: 'web' },
+  {
+    path: '/content',
+    screen: 'ContentScreen',
+    target: { kind: 'tab', route: 'Content' },
+    screenKind: 'record',
+    origin: 'web',
+  },
   {
     path: '/content/manage',
     screen: 'ContentManageScreen',
     target: { kind: 'push', route: 'ContentManage' },
+    screenKind: 'record',
     origin: 'web',
   },
 
-  { path: '/boss', screen: 'BossScreen', target: { kind: 'tab', route: 'Boss' }, origin: 'web' },
-  { path: '/boss/manage', screen: 'BossManageScreen', target: { kind: 'push', route: 'BossManage' }, origin: 'web' },
+  { path: '/boss', screen: 'BossScreen', target: { kind: 'tab', route: 'Boss' }, screenKind: 'record', origin: 'web' },
+  {
+    path: '/boss/manage',
+    screen: 'BossManageScreen',
+    target: { kind: 'push', route: 'BossManage' },
+    screenKind: 'record',
+    origin: 'web',
+  },
 
-  { path: '/profit', screen: 'BossProfitScreen', target: { kind: 'tab', route: 'Profit' }, origin: 'web' },
-  { path: '/profit/drops', screen: 'DropHistoryScreen', target: { kind: 'push', route: 'DropHistory' }, origin: 'web' },
-  { path: '/profit/prices', screen: 'DropPriceScreen', target: { kind: 'push', route: 'DropPrice' }, origin: 'web' },
+  {
+    path: '/profit',
+    screen: 'BossProfitScreen',
+    target: { kind: 'tab', route: 'Profit' },
+    screenKind: 'record',
+    origin: 'web',
+  },
+  {
+    path: '/profit/drops',
+    screen: 'DropHistoryScreen',
+    target: { kind: 'push', route: 'DropHistory' },
+    screenKind: 'record',
+    origin: 'web',
+  },
+  {
+    path: '/profit/prices',
+    screen: 'DropPriceScreen',
+    target: { kind: 'push', route: 'DropPrice' },
+    screenKind: 'record',
+    origin: 'web',
+  },
 
-  { path: '/settings', screen: 'SettingsScreen', target: { kind: 'tab', route: 'Settings' }, origin: 'web' },
+  {
+    path: '/settings',
+    screen: 'SettingsScreen',
+    target: { kind: 'tab', route: 'Settings' },
+    screenKind: 'other',
+    origin: 'web',
+  },
   {
     path: '/settings/release-notes',
     screen: 'SettingsReleaseNotesScreen',
     target: { kind: 'push', route: 'SettingsReleaseNotes' },
+    screenKind: 'other',
     origin: 'web',
   },
-  { path: '/settings/about', screen: 'SettingsAboutScreen', target: { kind: 'push', route: 'SettingsAbout' }, origin: 'web' },
+  {
+    path: '/settings/about',
+    screen: 'SettingsAboutScreen',
+    target: { kind: 'push', route: 'SettingsAbout' },
+    screenKind: 'other',
+    origin: 'web',
+  },
   // 여기부터 RN 에서 새로 생긴 화면. `path` 는 대조용이 아니라 이름표다. 탭 셋은 전부 진짜
   // 화면이다. today 는 위젯 격자 · 유틸리티는 도구 목록 · 가계부는 캘린더. 하위 페이지 둘도
   // 진짜 화면이다.
-  { path: '/today', screen: 'TodayScreen', target: { kind: 'tab', route: 'Today' }, origin: 'rn' },
-  { path: '/appointments', screen: 'AppointmentsScreen', target: { kind: 'tab', route: 'Appointments' }, origin: 'rn' },
-  { path: '/appointments/parties', screen: 'PartyTimeScreen', target: { kind: 'push', route: 'PartyTime' }, origin: 'rn' },
-  { path: '/cashbook', screen: 'CashbookScreen', target: { kind: 'tab', route: 'Cashbook' }, origin: 'rn' },
-  { path: '/cashbook/trades', screen: 'TradeHistoryScreen', target: { kind: 'push', route: 'TradeHistory' }, origin: 'rn' },
-  { path: '/stats', screen: 'StatsScreen', target: { kind: 'tab', route: 'Stats' }, origin: 'rn' },
-  { path: '/inventory', screen: 'InventoryScreen', target: { kind: 'tab', route: 'Inventory' }, origin: 'rn' },
-  { path: '/utility', screen: 'UtilityScreen', target: { kind: 'tab', route: 'Utility' }, origin: 'rn' },
-  { path: '/utility/maspi', screen: 'MaspiScreen', target: { kind: 'push', route: 'UtilityMaspi' }, origin: 'rn' },
-  { path: '/utility/maspi/item', screen: 'MaspiItemScreen', target: { kind: 'push', route: 'UtilityMaspiItem' }, origin: 'rn' },
+  { path: '/today', screen: 'TodayScreen', target: { kind: 'tab', route: 'Today' }, screenKind: 'view', origin: 'rn' },
+  {
+    path: '/appointments',
+    screen: 'AppointmentsScreen',
+    target: { kind: 'tab', route: 'Appointments' },
+    screenKind: 'record',
+    origin: 'rn',
+  },
+  {
+    path: '/appointments/parties',
+    screen: 'PartyTimeScreen',
+    target: { kind: 'push', route: 'PartyTime' },
+    screenKind: 'record',
+    origin: 'rn',
+  },
+  {
+    path: '/cashbook',
+    screen: 'CashbookScreen',
+    target: { kind: 'tab', route: 'Cashbook' },
+    screenKind: 'record',
+    origin: 'rn',
+  },
+  {
+    path: '/cashbook/trades',
+    screen: 'TradeHistoryScreen',
+    target: { kind: 'push', route: 'TradeHistory' },
+    screenKind: 'record',
+    origin: 'rn',
+  },
+  { path: '/stats', screen: 'StatsScreen', target: { kind: 'tab', route: 'Stats' }, screenKind: 'view', origin: 'rn' },
+  {
+    path: '/inventory',
+    screen: 'InventoryScreen',
+    target: { kind: 'tab', route: 'Inventory' },
+    screenKind: 'record',
+    origin: 'rn',
+  },
+  {
+    path: '/utility',
+    screen: 'UtilityScreen',
+    target: { kind: 'tab', route: 'Utility' },
+    screenKind: 'other',
+    origin: 'rn',
+  },
+  {
+    path: '/utility/maspi',
+    screen: 'MaspiScreen',
+    target: { kind: 'push', route: 'UtilityMaspi' },
+    screenKind: 'other',
+    origin: 'rn',
+  },
+  {
+    path: '/utility/maspi/item',
+    screen: 'MaspiItemScreen',
+    target: { kind: 'push', route: 'UtilityMaspiItem' },
+    screenKind: 'other',
+    origin: 'rn',
+  },
   {
     path: '/utility/item-split',
     screen: 'ItemSplitScreen',
     target: { kind: 'push', route: 'UtilityItemSplit' },
+    screenKind: 'other',
     origin: 'rn',
   },
   {
     path: '/utility/boss-profit-calculator',
     screen: 'BossProfitCalculatorScreen',
     target: { kind: 'push', route: 'UtilityBossProfitCalculator' },
+    screenKind: 'other',
     origin: 'rn',
   },
   {
     path: '/utility/boss-profit-calculator/records',
     screen: 'BossProfitCalculatorRecordsScreen',
     target: { kind: 'push', route: 'UtilityBossProfitCalculatorRecords' },
+    screenKind: 'other',
     origin: 'rn',
   },
   {
     path: '/settings/characters',
     screen: 'SettingsCharactersScreen',
     target: { kind: 'push', route: 'SettingsCharacters' },
+    screenKind: 'record',
     origin: 'rn',
   },
   {
     path: '/settings/theme',
     screen: 'SettingsThemeScreen',
     target: { kind: 'push', route: 'SettingsTheme' },
+    screenKind: 'other',
     origin: 'rn',
   },
   {
     path: '/settings/text-size',
     screen: 'SettingsTextSizeScreen',
     target: { kind: 'push', route: 'SettingsTextSize' },
+    screenKind: 'other',
     origin: 'rn',
   },
   {
     path: '/settings/bar-order',
     screen: 'SettingsBarOrderScreen',
     target: { kind: 'push', route: 'SettingsBarOrder' },
+    screenKind: 'record',
     origin: 'rn',
   },
   {
     path: '/settings/notices',
     screen: 'SettingsNoticesScreen',
     target: { kind: 'push', route: 'SettingsNotices' },
+    screenKind: 'other',
     origin: 'rn',
   },
   {
     path: '/settings/notices/alerts',
     screen: 'SettingsNoticeAlertsScreen',
     target: { kind: 'push', route: 'SettingsNoticeAlerts' },
+    screenKind: 'other',
     origin: 'rn',
   },
   {
     path: '/settings/accounts',
     screen: 'SettingsAccountsScreen',
     target: { kind: 'push', route: 'SettingsAccounts' },
+    screenKind: 'record',
     origin: 'rn',
   },
   {
     path: '/settings/accounts/detail',
     screen: 'SettingsAccountDetailScreen',
     target: { kind: 'push', route: 'SettingsAccountDetail' },
+    screenKind: 'record',
     origin: 'rn',
   },
   {
     path: '/settings/mvp-grade',
     screen: 'SettingsMvpGradeScreen',
     target: { kind: 'push', route: 'SettingsMvpGrade' },
+    screenKind: 'record',
     origin: 'rn',
   },
   {
     path: '/settings/mvp-grade/history',
     screen: 'SettingsMvpGradeHistoryScreen',
     target: { kind: 'push', route: 'SettingsMvpGradeHistory' },
+    screenKind: 'record',
     origin: 'rn',
   },
   {
     path: '/settings/app',
     screen: 'AppSettingsScreen',
     target: { kind: 'push', route: 'AppSettings' },
+    screenKind: 'record',
     origin: 'rn',
   },
   {
     path: '/settings/notices/detail',
     screen: 'SettingsNoticeDetailScreen',
     target: { kind: 'push', route: 'SettingsNoticeDetail' },
+    screenKind: 'other',
     origin: 'rn',
   },
 ]
+
+const SCREEN_KIND_BY_ROUTE: ReadonlyMap<string, ScreenKind> = new Map(ROUTE_TABLE.map((row) => [row.target.route, row.screenKind]))
+
+/**
+ * 화면 이름의 종류. 표에 없는 이름과 화면이 없을 때는 `null` 이다.
+ *
+ * @example setScreenKind(screenKindOfRoute(navigationRef.getCurrentRoute()?.name))
+ */
+export function screenKindOfRoute(name: string | undefined): ScreenKind | null {
+  return (name === undefined ? undefined : SCREEN_KIND_BY_ROUTE.get(name)) ?? null
+}
 
 /** 하위 페이지 이름. `RootNavigator` 가 이 목록으로 `<Stack.Screen>` 을 그린다. */
 export const STACK_ROUTE_NAMES: readonly StackRouteName[] = ROUTE_TABLE.flatMap((row) =>

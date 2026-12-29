@@ -24,7 +24,7 @@ import {
   type PartyRow,
 } from '@maple-routine/core/features/party-appointments/parties'
 import type { BossPickerSource } from '@maple-routine/core/features/party-appointments/picker-source'
-import { savePartySchedule, type Parties, type PartyAppointments } from '@maple-routine/core/features/party-appointments/query'
+import { removePartySchedule, savePartySchedule, type Parties, type PartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { applyScheduleForm, storedOf, type ScheduleForm } from '@maple-routine/core/features/party-appointments/save-form'
 import { WEEKDAY_LABELS, resetWeekStartOf } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
@@ -32,7 +32,9 @@ import type { PartyAppointmentBoss, PartyAppointmentOccurrence } from '@maple-ro
 import { AlertTriangle, Bell, Repeat, type LucideIcon } from 'lucide-react'
 import { useId, useMemo, useState, type ReactNode } from 'react'
 
+import { useFrame } from '../../frame/use-frame'
 import { useNowMs } from '../../lib/use-now'
+import { BottomDock } from '../atoms/BottomDock'
 import { Button } from '../atoms/Button'
 import { CheckBox } from '../atoms/CheckBox'
 import { IconBadge } from '../atoms/IconBadge'
@@ -46,6 +48,7 @@ import { AppointmentTimeBand } from './AppointmentTimeBand'
 import { BossPickerBody, BossPickerTray } from './BossPicker'
 import { ModalFrame } from './ModalFrame'
 import { NoticeModal } from './NoticeModal'
+import { PageTitleRow } from './PageTitleRow'
 
 /** 상세로 열 때 누른 회차와 그 회차가 든 리셋 주 */
 export interface AppointmentModalTarget {
@@ -66,8 +69,21 @@ const MEMO_PLACEHOLDER = '파티 방 번호나 준비할 것'
 /** 창이 쓰는 지금이 도는 간격. 창은 연 순간의 지금 하나만 쓴다 */
 const NOW_TICK_MS = 60_000
 
-/** 창 머리. 폼 · 보스 단계는 제목 바로 앞에 `‹` 가 선다 */
-function Header({ title, titleId, onBack, onClose }: { readonly title: string; readonly titleId: string; readonly onBack?: () => void; readonly onClose: () => void }) {
+/** 단계마다의 머리. 창은 오른쪽 끝에 닫기가 있고 폼 · 보스 단계의 제목 앞에 `‹` 가 선다. 페이지는 닫기 없이 늘 뒤로 단추가 있고, 첫 단계의 뒤로가 닫기다 */
+function Header({
+  title,
+  titleId,
+  page,
+  onBack,
+  onClose,
+}: {
+  readonly title: string
+  readonly titleId: string
+  readonly page: boolean
+  readonly onBack?: () => void
+  readonly onClose: () => void
+}) {
+  if (page) return <PageTitleRow title={title} faq={null} onBack={onBack ?? onClose} />
   return (
     <div className="flex items-center gap-1.5">
       {onBack === undefined ? null : <ModalBackButton onClick={onBack} />}
@@ -77,6 +93,12 @@ function Header({ title, titleId, onBack, onClose }: { readonly title: string; r
       <IconButton label="닫기" icon="x" onClick={onClose} />
     </div>
   )
+}
+
+/** 단계마다의 바닥 버튼 자리. 페이지에서는 화면 아래에 붙는다 */
+function Footer({ page, className, children }: { readonly page: boolean; readonly className: string; readonly children: ReactNode }) {
+  if (page) return <BottomDock className={`bg-bg ${className}`}>{children}</BottomDock>
+  return <div className={`flex shrink-0 flex-col px-[22px] pt-4 pb-[22px] ${className}`}>{children}</div>
 }
 
 /** 상세의 알림 · 반복 타일. 켜져 있으면 주황 원과 굵은 값, 꺼져 있으면 회색 원과 흐린 값 */
@@ -107,6 +129,9 @@ function SummaryTile({ icon, label, value, on }: { readonly icon: LucideIcon; re
  * 웹은 알림을 울리지 않는다(알림은 같은 계정으로 동기화된 휴대폰이 울린다). 그래서 알림 체크 상자를 켤 때나 저장할 때 기기 권한 · 알림
  * 스위치를 묻지 않는다.
  *
+ * 좁은 폭에서는 창이 아니라 본문 자리에 서는 페이지다. 적던 값과 단계는 이 부품이 들고 있어 폭이 바뀌어 창과 페이지가 바뀌어도 남는다. 본문을
+ * 숨기고 방문 기록을 더하는 것은 배선이 한다.
+ *
  * 약속 · 파티 목록과 보스 고르기 원천은 배선이 읽어 넘긴다. 지금은 `useNowMs` 로 읽는다.
  *
  * @example <AppointmentModal target={{ occurrence, weekStart }} party={party} pickerSource={source} characters={characters} onClose={close} />
@@ -119,6 +144,7 @@ export function AppointmentModal({
   party,
   pickerSource: source,
   characters,
+  onChangeStep,
   onClose,
 }: {
   /** 없으면 추가, 있으면 그 회차의 상세로 연다 */
@@ -135,9 +161,12 @@ export function AppointmentModal({
   readonly pickerSource: BossPickerSource
   /** 캐릭터 `ocid → 이름 · 얼굴 · 월드` */
   readonly characters: ReadonlyMap<string, AppointmentCharacter>
+  /** 단계를 바꿀 때 */
+  readonly onChangeStep?: () => void
   readonly onClose: () => void
 }) {
   const titleId = useId()
+  const page = useFrame() === 'phone'
   const { appointments, stored, hidden, parties, storedParties } = party
   const nowMs = useNowMs(NOW_TICK_MS)
   const [now] = useState(() => new Date(nowMs))
@@ -149,9 +178,11 @@ export function AppointmentModal({
         : draftFromOccurrence(target.occurrence),
   )
   const [saving, setSaving] = useState(false)
-  const [step, setStep] = useState<Step>(timeTarget !== undefined ? 'time' : target === undefined ? 'form' : 'view')
+  const [step, showStep] = useState<Step>(timeTarget !== undefined ? 'time' : target === undefined ? 'form' : 'view')
   const [thisWeekOnly, setThisWeekOnly] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  /** 삭제의 서버 답을 기다리는 중. 확인 창이 그동안 열려 있다 */
+  const [removing, setRemoving] = useState(false)
   const [pickerOcid, setPickerOcid] = useState(() => source.initialOcid)
   const [picked, setPicked] = useState<PartyAppointmentBoss[]>([])
   const sections = useMemo(() => source.sectionsOf(pickerOcid), [source, pickerOcid])
@@ -171,6 +202,11 @@ export function AppointmentModal({
   const startDate = new Date(`${draft.startDateKey}T00:00:00Z`)
   // 상세와 `이 주만 적용하기` 는 반복 요일을 안 바꾼다. 옮긴 회차의 날짜가 아니라 스케줄의 요일을 적는다.
   const repeatWeekday = WEEKDAY_LABELS[repeatWeekdayOf(draft, schedule, step === 'view' || thisWeekOnly)]
+
+  function setStep(next: Step): void {
+    showStep(next)
+    onChangeStep?.()
+  }
 
   function update(patch: Partial<AppointmentDraft>): void {
     setDraft((current) => ({ ...current, ...patch }))
@@ -194,25 +230,44 @@ export function AppointmentModal({
     return { kind: 'edit', appointment: target.occurrence.appointment, weekStart: target.weekStart, thisWeekOnly: repeating && thisWeekOnly }
   }
 
+  /** 서버가 받은 뒤에 창을 닫는다. 받지 않았으면 고친 값을 둔 채 열어 둔다. 다른 기기 때문에 거절된 저장은 다시 눌러도 같은 답이라 닫는다 */
   async function submit(): Promise<void> {
     if (!savable) return
+    // 고친 값을 먼저 만든다. 만들다 던지면 버튼이 스피너인 채로 남는다.
+    const next = applyScheduleForm(book, openedForm(), draft, { hidden, now: new Date(), newId: newAppointmentId })
     setSaving(true)
-    try {
-      await savePartySchedule(applyScheduleForm(book, openedForm(), draft, { hidden, now: new Date(), newId: newAppointmentId }))
-      onClose()
-    } finally {
-      setSaving(false)
+    const outcome = await savePartySchedule(next)
+    setSaving(false)
+    if (outcome !== 'failed') onClose()
+  }
+
+  /** 서버 답을 기다리는 동안에는 닫지 않는다. 닫고 다른 스케줄을 열면 늦게 끝난 저장이 그 창을 닫는다 */
+  function close(): void {
+    if (!saving && !removing) onClose()
+  }
+
+  /** 기다리는 동안에는 앞 단계로 돌아가지도 않는다. 돌아가면 고치던 값을 버려, 실패했을 때 친 값이 없다 */
+  function back(to: () => void): () => void {
+    return () => {
+      if (!saving && !removing) to()
     }
   }
 
+  /** 확인 창은 서버가 받은 뒤에 닫는다. 먼저 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다 */
   async function remove(): Promise<void> {
-    setConfirmingDelete(false)
-    if (linked !== null) {
-      await savePartySchedule(applyPartyDelete(book, linked.party, resetWeekStartOf(getCurrentKstDateKey(new Date()))))
-    } else if (target !== undefined) {
-      const original = storedOf(stored, target.occurrence.appointment)
-      await savePartySchedule({ ...book, appointments: applyDelete(stored, original, target.weekStart) })
+    const next =
+      linked !== null
+        ? applyPartyDelete(book, linked.party, resetWeekStartOf(getCurrentKstDateKey(new Date())))
+        : target !== undefined
+          ? { ...book, appointments: applyDelete(stored, storedOf(stored, target.occurrence.appointment), target.weekStart) }
+          : null
+    if (next !== null) {
+      setRemoving(true)
+      const outcome = await removePartySchedule(next)
+      setRemoving(false)
+      if (outcome === 'failed') return
     }
+    setConfirmingDelete(false)
     onClose()
   }
 
@@ -285,6 +340,9 @@ export function AppointmentModal({
     )
   }
 
+  // 창은 머리와 바닥 사이가 구르고, 페이지는 문서가 구른다.
+  const bodyClass = page ? 'flex flex-col gap-4' : 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px] pt-[22px] pb-1'
+  const primaryClass = page ? 'h-[52px] w-full' : 'w-full'
   const addTitle = draft.repeats ? '반복 스케줄 추가' : '스케줄 추가'
   let content: ReactNode
   if (step === 'bosses') {
@@ -297,8 +355,8 @@ export function AppointmentModal({
     })
     content = (
       <>
-        <div className="flex min-h-0 flex-1 flex-col gap-[13px] overflow-y-auto px-[22px] pt-[22px] pb-4">
-          <Header title="보스 추가" titleId={titleId} onBack={() => setStep('form')} onClose={onClose} />
+        <div className={page ? bodyClass : 'flex min-h-0 flex-1 flex-col gap-[13px] overflow-y-auto px-[22px] pt-[22px] pb-4'}>
+          <Header title="보스 추가" titleId={titleId} page={page} onBack={back(() => setStep('form'))} onClose={close} />
           <BossPickerBody
             character={<PickerCharacterSelect characters={source.characters} ocid={pickerOcid} onSelect={setPickerOcid} />}
             groups={[
@@ -308,12 +366,14 @@ export function AppointmentModal({
             ]}
             isSelected={(tile) => isPicked(picked, pickerOcid, tile.bossKey)}
             isRegistered={(tile) => registered.has(tile.bossKey)}
+            page={page}
             onPressTile={(tile) => setPicked((current) => togglePick(current, pickerOcid, tile))}
           />
         </div>
         <BossPickerTray
           picked={picked}
           characters={characters}
+          page={page}
           onChange={setPicked}
           onConfirm={() => {
             // 저장되는 한 줄은 캐릭터 묶음 차례다. 화면과 알림 문구가 같은 차례를 본다.
@@ -326,8 +386,8 @@ export function AppointmentModal({
   } else if (step === 'view') {
     content = (
       <>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px] pt-[22px]">
-          <Header title="스케줄" titleId={titleId} onClose={onClose} />
+        <div className={page ? bodyClass : 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px] pt-[22px]'}>
+          <Header title="스케줄" titleId={titleId} page={page} onClose={close} />
           <AppointmentTimeBand
             todayKey={todayKey}
             startDateKey={draft.startDateKey}
@@ -346,12 +406,12 @@ export function AppointmentModal({
           </div>
           <MemoInput readOnly value={draft.memo} placeholder={MEMO_PLACEHOLDER} />
         </div>
-        <div className="flex shrink-0 flex-col gap-[3px] px-[22px] pt-4 pb-[22px]">
+        <Footer page={page} className="gap-[3px]">
           {past ? (
             <p className="py-2 text-center text-xs text-text-muted">지난 주 스케줄은 볼 수만 있어요</p>
           ) : (
             <>
-              <Button variant="primary" onClick={openEdit} className="w-full">
+              <Button variant="primary" onClick={openEdit} className={primaryClass}>
                 수정
               </Button>
               {linked === null ? (
@@ -361,14 +421,14 @@ export function AppointmentModal({
               ) : null}
             </>
           )}
-        </div>
+        </Footer>
       </>
     )
   } else if (step === 'time' && linked !== null) {
     content = (
       <>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px] pt-[22px] pb-1">
-          <Header title="시간 정하기" titleId={titleId} onBack={target === undefined ? undefined : backToView} onClose={onClose} />
+        <div className={bodyClass}>
+          <Header title="시간 정하기" titleId={titleId} page={page} onBack={target === undefined ? undefined : back(backToView)} onClose={close} />
           {/* 매주 반복 추가와 같은 자리 · 같은 체크 상자다. 끄면 체크를 끈 파티 수정으로 넘어가 매주 반복으로 저장한다. */}
           <button
             type="button"
@@ -387,23 +447,29 @@ export function AppointmentModal({
           <AppointmentBossList readOnly bosses={draft.bosses} characters={characters} onChange={() => undefined} onAdd={() => undefined} />
           <MemoInput readOnly value={draft.memo} placeholder={MEMO_PLACEHOLDER} />
         </div>
-        <div className="flex shrink-0 flex-col gap-[3px] px-[22px] pt-4 pb-[22px]">
-          <Button variant="primary" disabled={!canSave(draft)} busy={saving} onClick={() => void submit()} className="w-full">
+        <Footer page={page} className="gap-[3px]">
+          <Button variant="primary" disabled={!canSave(draft)} busy={saving} onClick={() => void submit()} className={primaryClass}>
             저장
           </Button>
           <div className="flex justify-center">
-            <button type="button" onClick={openPartyForm} className="px-[19px] py-2.5 text-base font-bold text-text-muted">
+            <button type="button" disabled={saving} onClick={openPartyForm} className="px-[19px] py-2.5 text-base font-bold text-text-muted">
               파티 수정
             </button>
           </div>
-        </div>
+        </Footer>
       </>
     )
   } else {
     content = (
       <>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px] pt-[22px] pb-1">
-          <Header title={editing ? '스케줄 수정' : addTitle} titleId={titleId} onBack={linked !== null ? openTime : editing ? backToView : undefined} onClose={onClose} />
+        <div className={bodyClass}>
+          <Header
+            title={editing ? '스케줄 수정' : addTitle}
+            titleId={titleId}
+            page={page}
+            onBack={linked !== null ? back(openTime) : editing ? back(backToView) : undefined}
+            onClose={close}
+          />
           {draft.repeats ? (
             <button
               type="button"
@@ -436,7 +502,7 @@ export function AppointmentModal({
           />
           <MemoInput value={draft.memo} placeholder={MEMO_PLACEHOLDER} onChange={(memo) => update({ memo })} />
         </div>
-        <div className="flex shrink-0 flex-col gap-3 px-[22px] pt-4 pb-[22px]">
+        <Footer page={page} className="gap-3">
           {editing && repeating ? (
             // 끄면 이 주부터 앞으로 모두, 켜면 이 주 회차만 바뀐다.
             <button
@@ -455,25 +521,29 @@ export function AppointmentModal({
             </button>
           ) : null}
           <div className="flex flex-col gap-[3px]">
-            <Button variant="primary" disabled={!canSave(draft)} busy={saving} onClick={() => void submit()} className="w-full">
+            <Button variant="primary" disabled={!canSave(draft)} busy={saving} onClick={() => void submit()} className={primaryClass}>
               저장
             </Button>
             {linked === null ? null : (
-              <Button variant="danger" onClick={() => setConfirmingDelete(true)} className="w-full">
+              <Button variant="danger" disabled={saving} onClick={() => setConfirmingDelete(true)} className="w-full">
                 삭제
               </Button>
             )}
           </div>
-        </div>
+        </Footer>
       </>
     )
   }
 
   return (
     <>
-      <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="h-[82dvh] overflow-hidden rounded-[28px]">
-        {content}
-      </ModalFrame>
+      {page ? (
+        <div className="flex flex-col px-4">{content}</div>
+      ) : (
+        <ModalFrame width={720} labelledBy={titleId} onClose={close} className="h-[82dvh] overflow-hidden rounded-[28px]">
+          {content}
+        </ModalFrame>
+      )}
       {confirmingDelete ? (
         <NoticeModal
           icon={AlertTriangle}
@@ -487,9 +557,11 @@ export function AppointmentModal({
                 : '삭제한 스케줄은 되돌릴 수 없어요.'
           }
           // 되돌릴 수 없는 동작이라 주 버튼이 취소다. 삭제는 아래 빨간 글자.
-          action={{ label: '취소', onClick: () => setConfirmingDelete(false) }}
-          secondary={{ label: repeating || linked !== null ? '이번 주부터 삭제' : '삭제', danger: true, onClick: () => void remove() }}
-          onClose={() => setConfirmingDelete(false)}
+          action={{ label: '취소', onClick: () => setConfirmingDelete(false), disabled: removing }}
+          secondary={{ label: repeating || linked !== null ? '이번 주부터 삭제' : '삭제', danger: true, busy: removing, onClick: () => void remove() }}
+          onClose={() => {
+            if (!removing) setConfirmingDelete(false)
+          }}
         />
       ) : null}
     </>

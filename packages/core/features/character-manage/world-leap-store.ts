@@ -17,8 +17,12 @@
 import { create } from 'zustand'
 
 import { removeTrackedCharacter, replaceTrackedCharacter } from '../../storage/character-selection'
+import { setManualTrackedContent } from '../../storage/manual-tracked-content'
 import { linkWorldLeap } from '../boss-profit/world-leap-link'
 import { useCharacterSelectionStore } from '../character-selection/store'
+import { SAVE_ROUTES } from '../manual-save/routes'
+import { runManualSave } from '../manual-save/run'
+import type { ManualSeed } from '../tracking-mode/seed'
 import type { WorldLeapNotice } from './world-leap'
 
 interface WorldLeapStore {
@@ -43,7 +47,8 @@ interface WorldLeapStore {
   /** 모달 닫기 · `캐릭터 관리로 이동`. 표식은 그대로 남는다. */
   dismiss: () => void
   /**
-   * 주 버튼. **바뀐 목록을 돌려준다**. 두 ocid 의 연결을 남기고, 기록은 여기서 안 옮긴다.
+   * 주 버튼의 저장. **바뀐 목록을 돌려준다**. 추적 목록 · 두 ocid 의 연결 · 받은 수동 목록을 한 요청으로 보내고, 서버가 받은 뒤에
+   * 남긴다. 기록은 여기서 안 옮긴다. 서버가 받지 않으면 던지고 알림은 그대로 선다.
    *
    * 하는 일이 알림에 따라 갈린다. `confirmed` 는 추적 목록의 ocid 를 갈아끼우고,
    * `alreadyTracked` 는 옛 ocid 를 뺀다(옮겨간 캐릭터가 이미 목록에 있어 더할 것이 없다).
@@ -51,11 +56,12 @@ interface WorldLeapStore {
    * 목적지를 모르는 알림(`unknown`)에는 할 일이 없어 `null` 이다. 그 모달의 주 버튼은 캐릭터
    * 관리로 이동이라 여기 오지 않는다.
    *
-   * 앱 상태 전파는 호출부의 일이다. 여기서 컨텐츠 스케줄러 스토어를 부르면 모듈 순환이 된다
-   * (그 스토어 → `schedule-sync` → `character-roster` → 이 파일). 모달이 그 값을 받아
-   * `saveTrackedOcids` 로 흘린다.
+   * 넥슨에서 읽는 일과 앱 상태 전파는 호출부의 일이다. 여기서 부르면 모듈 순환이 된다
+   * (`schedule-sync.ts` → `character-roster.ts` → 이 파일). 모달은 `confirmWorldLeap` 을 부른다.
+   *
+   * @param seeds 수동 모드에서 옮겨간 캐릭터에 채울 목록. 넥슨에서 미리 읽은 값
    */
-  confirm: () => Promise<string[] | null>
+  confirm: (seeds?: readonly ManualSeed[]) => Promise<string[] | null>
 }
 
 export const useWorldLeapStore = create<WorldLeapStore>((set, get) => ({
@@ -79,7 +85,7 @@ export const useWorldLeapStore = create<WorldLeapStore>((set, get) => ({
     set({ notice: null, dismissedOcids: new Set(dismissedOcids).add(notice.from.ocid) })
   },
 
-  confirm: async () => {
+  confirm: async (seeds = []) => {
     const { notice } = get()
     if (notice === null || notice.kind === 'unknown') {
       return null
@@ -87,13 +93,16 @@ export const useWorldLeapStore = create<WorldLeapStore>((set, get) => ({
     // 옮겨간 캐릭터를 이미 관리 중이면 갈아끼울 것이 없다. 남은 일은 옛 것을 빼는 하나다.
     const to = notice.kind === 'confirmed' ? notice.to.ocid : null
     // 모달을 먼저 닫지 않는다. 저장이 실패하면 목록이 안 바뀐 채 질문만 사라진다.
-    const saved =
-      to === null
-        ? await removeTrackedCharacter(notice.from.ocid)
-        : await replaceTrackedCharacter(notice.from.ocid, to)
-    // 리프한 기간의 중복 기록을 짝지을 연결이다. 뒷정리라 못 남겨도 목록 변경은 끝내고, 이름·직업
-    // 대조가 나중에 다시 잇는다.
-    await linkWorldLeap(notice.from.ocid, notice.to.ocid, new Date()).catch(() => undefined)
+    const saved = await runManualSave(SAVE_ROUTES.characterWorldLeap, async (session) => {
+      const tracked =
+        to === null
+          ? await removeTrackedCharacter(notice.from.ocid, session)
+          : await replaceTrackedCharacter(notice.from.ocid, to, session)
+      // 리프한 기간의 중복 기록을 짝지을 연결이다. 목록과 한 요청으로 가서 함께 남는다.
+      await linkWorldLeap(notice.from.ocid, notice.to.ocid, new Date(), session)
+      for (const seed of seeds) await setManualTrackedContent(seed.ocid, seed.items, session)
+      return tracked
+    })
     // 대표를 옮길지는 저장소 함수가 정했다. 선택 스토어가 따라오지 않으면 today 가 목록에 없는 옛
     // ocid 를 들어 대표 자리가 첫 번째로 떨어진다.
     if (saved !== null) {

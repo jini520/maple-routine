@@ -27,13 +27,14 @@ export function BossIncomeTransferForm(props: SpendFormProps): React.JSX.Element
     loadWeekCrystalMeso: props.loadWeekCrystalMeso,
   })
   const { sender, fillsWeek, fee } = form
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
 
   useSaveSlot(props.setSave, {
     showSave: true,
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => {
       // 체크는 기록에 저장하지 않는 시트의 상태라 기억에 적도록 따로 넘긴다.
       if (form.draft !== null) void submit(form.draft, form.sheet)

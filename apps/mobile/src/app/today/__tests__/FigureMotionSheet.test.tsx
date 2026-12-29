@@ -20,10 +20,11 @@ import { Image } from 'expo-image'
 
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
 import { useFigureMotionStore } from '@maple-routine/core/features/figure-motion/store'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { lookFrameUrl } from '@maple-routine/core/lib/character-look'
 import type { FigureMotion } from '@maple-routine/core/types/figure-motion'
 import { FigureMotionSheet } from '../FigureMotionSheet'
-import { figureFrames } from '../widgets/figure-motion'
+import { figureFrames } from '@maple-routine/core/features/figure-motion/steps'
 
 // 시트 라이브러리를 맨 뷰로 바꾼다. 여기서 보는 것은 시트 안에 무엇이 서는가다.
 jest.mock('@gorhom/bottom-sheet', () => {
@@ -229,6 +230,47 @@ describe('적용', () => {
     await fireEvent.press(view.getByRole('button', { name: '적용' }))
 
     expect(save).not.toHaveBeenCalled()
+  })
+
+  it('서버 답을 기다리는 동안 스피너를 그리고 다시 눌리지 않으며, 받은 뒤에 닫는다', async () => {
+    let 받음: () => void = () => undefined
+    save.mockImplementationOnce(() => new Promise<void>((resolve) => (받음 = resolve)))
+    const { view, onClose } = await 시트()
+
+    await fireEvent.press(view.getByRole('button', { name: '적용' }))
+    await fireEvent.press(view.getByRole('button', { name: '적용' }))
+
+    expect(view.getByRole('button', { name: '적용' }).props.accessibilityState).toMatchObject({ disabled: true, busy: true })
+    expect(view.getByTestId('figure-motion-apply-busy')).toBeTruthy()
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(onClose).not.toHaveBeenCalled()
+
+    await act(async () => 받음())
+
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  // 닫으면 고른 것이 사라지고, 실패 문구가 무엇에 대한 것인지 알 수 없다.
+  it('서버가 받지 않으면 시트를 연 채로 두고 다시 누를 수 있다', async () => {
+    save.mockRejectedValueOnce(new ManualSaveError('failed'))
+    const { view, onClose } = await 시트()
+
+    await fireEvent.press(view.getByRole('button', { name: '적용' }))
+
+    await waitFor(() =>
+      expect(view.getByRole('button', { name: '적용' }).props.accessibilityState).toMatchObject({ disabled: false, busy: false }),
+    )
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  // 다시 눌러도 같은 답이다.
+  it('다른 기기 때문에 거절되면 시트를 닫는다', async () => {
+    save.mockRejectedValueOnce(new ManualSaveError('rejected', 'duplicate_record'))
+    const { view, onClose } = await 시트()
+
+    await fireEvent.press(view.getByRole('button', { name: '적용' }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
   })
 })
 

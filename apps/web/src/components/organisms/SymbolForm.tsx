@@ -34,7 +34,7 @@ export function SymbolForm(props: {
     characters: props.characters,
     loadRememberedLevels: props.loadRememberedLevels,
   })
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
   const { found } = form
 
   return (
@@ -77,6 +77,7 @@ export function SymbolForm(props: {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => {
           if (form.draft !== null) void submit(form.draft)
         }}

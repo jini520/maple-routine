@@ -1,8 +1,8 @@
 // 컨텐츠 줄 앞의 작은 그림. 웹 공유 컨텐츠 위젯 · 남은 스케줄과 카드 이름 앞 아이콘이 같은 표 칸을 읽는다.
-import { bossPortraitArt, bossPortraitIconArt, getDailyQuestRegionIconUrl } from '../../../lib/assets/asset-lookup'
+import { bossPortraitArt, bossPortraitIconArt, bossPortraitTileArt, getDailyQuestRegionIconUrl } from '../../../lib/assets/asset-lookup'
 import { COVER_CROP } from '../../../lib/image-crop'
 import { findContent } from '../../../lib/scheduler/contents'
-import { contentArtOf, contentIconOf } from '../content-art'
+import { contentArtOf, contentIconOf, contentTileArtOf } from '../content-art'
 
 const EPIC_DUNGEONS = [
   'epic_dungeon_high_mountain',
@@ -53,5 +53,18 @@ describe('contentArtOf', () => {
     expect(art.crop).toEqual(background.crop)
     expect(art.iconUrl).toEqual(getDailyQuestRegionIconUrl(regionIcon ?? null))
     expect(art.iconUrl).not.toBeNull()
+  })
+})
+
+describe('contentTileArtOf', () => {
+  // 웹 타일은 카드 줄과 모양이 달라 서버가 타일 모양으로 따로 자른 그림을 깐다. 이름 앞 지역 아이콘은 카드와 같다.
+  it.each(EPIC_DUNGEONS)('%s 타일은 초상의 타일 그림에 카드와 같은 지역 아이콘이다', (key) => {
+    const { portrait } = backgroundOf(key)
+    const tile = contentTileArtOf(key)
+    const art = bossPortraitTileArt(portrait)
+
+    expect(tile.source).toEqual(art.image)
+    expect(tile.crop).toEqual(art.crop)
+    expect(tile.iconUrl).toEqual(contentArtOf(key).iconUrl)
   })
 })

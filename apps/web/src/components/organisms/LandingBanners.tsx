@@ -11,12 +11,12 @@ import { NoticeLink } from '../molecules/NoticeLink'
 
 /**
  * 블록마다의 폭. 그림 높이 203 에서 분류의 넥슨 썸네일 비율(이벤트 285:120 · 캐시샵 443:130)을 지킨 폭이다. 두 블록이 한 줄에서
- * 같은 높이로 서게 하려는 것이다.
+ * 같은 높이로 서게 하려는 것이다. 중간 폭은 그 폭의 비로 줄을 나눠 그림 높이가 함께 줄고, 좁은 폭은 위아래로 쌓아 비율만 지킨다.
  */
 const BLOCKS = [
-  { kind: 'event', width: 482 },
-  { kind: 'cashshop', width: 692 },
-] as const satisfies readonly { kind: NoticeKind; width: number }[]
+  { kind: 'event', widthClass: 'w-[482px] mid:flex-[482]', imageClass: 'mid:aspect-[482/203] phone:aspect-[482/203]' },
+  { kind: 'cashshop', widthClass: 'w-[692px] mid:flex-[692]', imageClass: 'mid:aspect-[692/203] phone:aspect-[692/203]' },
+] as const satisfies readonly { kind: NoticeKind; widthClass: string; imageClass: string }[]
 
 export interface LandingBannersProps {
   readonly feed: NoticeFeed
@@ -32,12 +32,13 @@ export interface LandingBannersProps {
  */
 export function LandingBanners({ feed, onOpenDetail, onOpenList }: LandingBannersProps) {
   return (
-    <div className="flex gap-[26px]">
+    <div className="flex gap-[26px] mid:gap-4 phone:flex-col phone:gap-8">
       {BLOCKS.map((block) => (
         <BannerBlock
           key={block.kind}
           kind={block.kind}
-          width={block.width}
+          widthClass={`${block.widthClass} mid:min-w-0 phone:w-full`}
+          imageClass={`${block.imageClass} mid:h-auto phone:h-auto`}
           feed={feed[block.kind]}
           onOpenDetail={onOpenDetail}
           onOpenList={onOpenList}
@@ -51,17 +52,21 @@ export function LandingBanners({ feed, onOpenDetail, onOpenList }: LandingBanner
  * 배너 블록 하나. 첫 장에서는 이전, 끝 장에서는 다음을 누를 수 없고 바탕을 칠하지 않는다.
  *
  * @example
- * <BannerBlock kind="event" width={482} feed={feed.event} onOpenDetail={openDetail} onOpenList={openList} />
+ * <BannerBlock kind="event" widthClass="w-[482px]" feed={feed.event} onOpenDetail={openDetail} onOpenList={openList} />
  */
 export function BannerBlock({
   kind,
-  width,
+  widthClass,
+  imageClass = '',
   feed,
   onOpenDetail,
   onOpenList,
 }: {
   readonly kind: NoticeKind
-  readonly width: number
+  /** 폭 구간마다의 블록 폭 */
+  readonly widthClass: string
+  /** 폭 구간마다의 그림 높이. 기본은 203 */
+  readonly imageClass?: string
   readonly feed: KindFeed
   readonly onOpenDetail: (notice: Notice) => void
   readonly onOpenList: (kind: NoticeKind) => void
@@ -73,7 +78,7 @@ export function BannerBlock({
   const current = notices[shown]
 
   return (
-    <section aria-label={label} aria-busy={feed.status === 'loading'} className="flex flex-col gap-[11px]" style={{ width }}>
+    <section aria-label={label} aria-busy={feed.status === 'loading'} className={`flex flex-col gap-[11px] ${widthClass}`}>
       <div className="flex h-7 items-center gap-1.5">
         <h2 className="text-base font-bold text-text">{label}</h2>
         <span className="flex-1" />
@@ -88,10 +93,10 @@ export function BannerBlock({
         </PagerButton>
       </div>
       {current === undefined ? (
-        <BannerPlaceholder text={placeholderText(feed, label)} />
+        <BannerPlaceholder text={placeholderText(feed, label)} imageClass={imageClass} />
       ) : (
         <>
-          <NoticeLink notice={current} onOpenDetail={onOpenDetail} className="block h-[203px] overflow-hidden rounded-[20px] bg-field">
+          <NoticeLink notice={current} onOpenDetail={onOpenDetail} className={`block h-[203px] overflow-hidden rounded-[20px] bg-field ${imageClass}`}>
             <NoticeBannerArt notice={current} />
           </NoticeLink>
           <div className="flex h-[43px] flex-col gap-[3px]">
@@ -111,10 +116,10 @@ function placeholderText(feed: KindFeed, label: string): string | null {
 }
 
 /** 배너가 없을 때의 그림 자리와 설명 자리. 블록 높이가 배너가 있을 때와 같다 */
-function BannerPlaceholder({ text }: { readonly text: string | null }) {
+function BannerPlaceholder({ text, imageClass }: { readonly text: string | null; readonly imageClass: string }) {
   return (
     <>
-      <div className="flex h-[203px] items-center justify-center rounded-[20px] bg-field">
+      <div className={`flex h-[203px] items-center justify-center rounded-[20px] bg-field ${imageClass}`}>
         {text === null ? null : <p className="text-sm text-text-muted">{text}</p>}
       </div>
       <div className="h-[43px]" />

@@ -1,5 +1,6 @@
 'use client'
 
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { cumulativeNet, totalsSeries, type DaysByDate } from '@maple-routine/core/features/stats/aggregate'
 import { cumulativeRanges } from '@maple-routine/core/features/stats/periods'
 import { formatMesoNet } from '@maple-routine/core/lib/cashbook/meso-compact'
@@ -24,9 +25,9 @@ const TOP_PAD = 8
 const BOTTOM_PAD = 8
 
 /**
- * 통계 4줄의 누적 순수익 카드. 앱 카드와 같이 시작 날짜부터 고른 기간까지 순수익을 더해 큰 숫자와 선으로 그린다. 시작 날짜는 큰 숫자 줄
- * 오른쪽의 알약을 눌러 달력에서 고르고, 고르지 않으면 기록이 처음 있는 날부터다. 기간을 누르면 그 기간까지의 누적이 점 옆 말풍선으로 뜨고,
- * 다시 누르면 닫힌다.
+ * 통계의 누적 순수익 카드. 앱 카드와 같이 시작 날짜부터 고른 기간까지 순수익을 더해 큰 숫자와 선으로 그린다. 시작 날짜는 큰 숫자 줄
+ * 오른쪽의 알약을 눌러 달력에서 고르고, 고르지 않으면 기록이 처음 있는 날부터다. 알약은 큰 숫자와 한 줄에 들지 않으면 아래 줄로
+ * 내려간다. 기간을 누르면 그 기간까지의 누적이 점 옆 말풍선으로 뜨고, 다시 누르면 닫힌다.
  *
  * @example <StatsCumulativeCard days={days} cycle={cycle} periodKey={periodKey} startDateKey={start} earliest={floor} latest={today} onChangeStart={save} />
  */
@@ -47,13 +48,31 @@ export function StatsCumulativeCard({
   /** 달력에서 고를 수 있는 첫날 · 끝날 */
   readonly earliest: string
   readonly latest: string
-  readonly onChangeStart: (next: string) => void
+  /** 고른 시작 날짜의 저장. 서버가 받지 않으면 던진다 */
+  readonly onChangeStart: (next: string) => void | Promise<void>
 }) {
   const [chartRef, width] = useElementWidth<HTMLDivElement>(CHART_WIDTH)
   const [bubbleSize, setBubbleSize] = useState<{ width: number; height: number } | null>(null)
   /** 고른 점. 어느 기간 · 시작 날짜에서 골랐는지 함께 들어, 그것이 바뀌면 고름이 풀린다 */
   const [picked, setPicked] = useState<{ scope: string; index: number } | null>(null)
   const { ref: startRef, rect: startRect, toggle, close } = usePopoverAnchor<HTMLButtonElement>()
+  const [saving, setSaving] = useState(false)
+
+  async function confirmStart(next: string): Promise<void> {
+    setSaving(true)
+    try {
+      await onChangeStart(next)
+    } catch (error) {
+      // 서버가 받지 않았다. 문구는 저장 쪽이 띄웠고 달력을 연 채로 둔다. 다른 기기 때문에 거절된 저장은 다시 눌러도 같은 답이라
+      // 닫는다.
+      if (!isSaveRejected(error)) {
+        setSaving(false)
+        return
+      }
+    }
+    setSaving(false)
+    close()
+  }
   // 한 페이지에 같은 id 가 여럿이면 다른 그림의 자르기를 집는다.
   const clipId = useId()
 
@@ -88,13 +107,22 @@ export function StatsCumulativeCard({
 
   return (
     <StatsSection title="누적 순수익">
-      <div className="flex items-center justify-between gap-2">
-        <p className="flex min-w-0 items-baseline gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex min-w-0 items-baseline gap-1 whitespace-nowrap">
           <span className={`text-2xl font-bold ${total >= 0 ? 'text-rise' : 'text-fall'} tabular-nums`}>{formatMesoNet(total)}</span>
           <span className="text-xs text-text-muted">메소</span>
         </p>
         <span className="flex shrink-0 items-center gap-2">
-          <DateSelect ref={startRef} dateKey={start} label="누적 시작 날짜" expanded={startRect !== null} onClick={toggle} />
+          <DateSelect
+            ref={startRef}
+            dateKey={start}
+            label="누적 시작 날짜"
+            expanded={startRect !== null}
+            // 서버 답을 기다리는 동안에는 달력을 닫지 않는다. 닫으면 실패했을 때 고른 날이 사라진다.
+            onClick={() => {
+              if (!saving) toggle()
+            }}
+          />
           <span className="text-11 text-text-muted">부터</span>
         </span>
       </div>
@@ -105,11 +133,12 @@ export function StatsCumulativeCard({
           selected={start}
           min={earliest}
           max={latest}
-          onConfirm={(next) => {
-            onChangeStart(next)
-            close()
+          busy={saving}
+          onConfirm={(next) => void confirmStart(next)}
+          // 저장을 기다리는 동안은 닫지 않는다. 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다.
+          onClose={() => {
+            if (!saving) close()
           }}
-          onClose={close}
         />
       )}
 

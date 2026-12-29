@@ -16,7 +16,7 @@ export function LandingTools() {
       <h2 id="landing-tools-title" className="text-base font-bold text-text">
         유틸리티
       </h2>
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-4 mid:grid-cols-2 phone:grid-cols-1">
         {ORDER.map((id) => (
           <ToolCard key={id} id={id} />
         ))}

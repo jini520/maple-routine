@@ -3,7 +3,7 @@
 import { readdirSync } from 'node:fs'
 import path from 'node:path'
 
-import { AD_FREE_PATHS, AD_PATHS, marginAdWidth, railWidthAfter, showsAds, showsMarginAds } from '../ad-placement'
+import { AD_FREE_PATHS, AD_PATHS, adSizeAfter, endAdSlot, marginAdWidth, railWidthAfter, showsAds, showsMarginAds, topAdSlot } from '../ad-placement'
 
 /** Windows 의 스크롤 막대 폭. 창 폭에서 이만큼 빠진 폭에 본문이 놓인다 */
 const SCROLLBAR = 17
@@ -67,5 +67,54 @@ describe('여백 광고 크기를 정하는 때', () => {
   it('창을 늘려도 크기를 키우거나 지운 광고를 다시 만들지 않는다', () => {
     expect(railWidthAfter(160, 1903)).toBe(160)
     expect(railWidthAfter(null, 1903)).toBeNull()
+  })
+})
+
+describe('폭이 1024 보다 좁은 틀의 광고 자리', () => {
+  it('좁음의 맨 위는 320×100, 본문 끝은 300×250 이다', () => {
+    expect([topAdSlot('phone', 360), endAdSlot('phone', 599)]).toEqual([
+      { width: 320, height: 100 },
+      { width: 300, height: 250 },
+    ])
+  })
+
+  // 본문 폭은 창 폭에서 양옆 24 를 뺀 폭이라 728 은 창 776 부터 들어간다
+  it('중간은 728×90 이 본문 폭에 들어가면 그 크기, 아니면 468×60 이고 맨 위와 본문 끝이 같은 크기다', () => {
+    const sizes = (width: number) => [topAdSlot('mid', width), endAdSlot('mid', width)].map((size) => size && `${size.width}×${size.height}`)
+
+    expect([600, 775, 776, 1023].map(sizes)).toEqual([
+      ['468×60', '468×60'],
+      ['468×60', '468×60'],
+      ['728×90', '728×90'],
+      ['728×90', '728×90'],
+    ])
+  })
+
+  it('넓음의 맨 위는 공지 줄 아래 970×90 이고 본문 끝 자리는 없다', () => {
+    expect([topAdSlot('wide', 1024), endAdSlot('wide', 1024)]).toEqual([{ width: 970, height: 90 }, null])
+  })
+})
+
+describe('맨 위 · 본문 끝 광고 크기를 정하는 때', () => {
+  const LEADERBOARD = { width: 728, height: 90 }
+  const BANNER = { width: 468, height: 60 }
+  const PHONE = { width: 320, height: 100 }
+
+  it('자리 크기를 모르면 정하지 않고, 처음 알면 그 자리 크기로 정한다', () => {
+    expect(adSizeAfter(undefined, undefined)).toBeUndefined()
+    expect(adSizeAfter(undefined, LEADERBOARD)).toEqual(LEADERBOARD)
+    expect(adSizeAfter(undefined, null)).toBeNull()
+  })
+
+  it('창을 줄여 자리가 광고보다 작아지면 폭이든 높이든 지운다', () => {
+    expect(adSizeAfter(LEADERBOARD, BANNER)).toBeNull()
+    expect(adSizeAfter(PHONE, LEADERBOARD)).toBeNull()
+    expect(adSizeAfter(BANNER, null)).toBeNull()
+  })
+
+  // 창 크기를 바꿀 때마다 광고를 새로 받으면 사용자가 요청하지 않은 새로 고침이 된다
+  it('창을 늘려도 크기를 키우거나 지운 광고를 다시 만들지 않는다', () => {
+    expect(adSizeAfter(BANNER, LEADERBOARD)).toEqual(BANNER)
+    expect(adSizeAfter(null, LEADERBOARD)).toBeNull()
   })
 })

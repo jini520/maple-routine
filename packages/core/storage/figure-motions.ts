@@ -5,13 +5,14 @@
  */
 import type { FigureMotion } from '../types/figure-motion'
 import { STORAGE_KEYS } from './keys'
-import { preferences } from './ports'
+import { preferences, type PreferencesPort } from './ports'
 import { whenRecordsReleased } from './record-hold'
+import { prefsOf, type SaveSession } from './save-session'
 import { enqueueChangedPreferenceRecords, preferenceRecordIdOf } from './server-sync-queue'
 
-async function readObject(): Promise<Record<string, unknown> | null> {
+async function readObject(prefs: PreferencesPort = preferences): Promise<Record<string, unknown> | null> {
   await whenRecordsReleased()
-  const raw = await preferences.get(STORAGE_KEYS.figureMotions)
+  const raw = await prefs.get(STORAGE_KEYS.figureMotions)
   if (raw === null) return null
   try {
     const value: unknown = JSON.parse(raw)
@@ -46,20 +47,25 @@ export async function figureMotionSyncRecordIds(): Promise<string[]> {
   return [...recordsOf(await readObject()).keys()]
 }
 
-/** 바꾸거나 지운 캐릭터의 동작을 대기 표에 넣는다. */
-export async function setFigureMotions(motions: Readonly<Record<string, FigureMotion>>): Promise<void> {
+/**
+ * 바꾸거나 지운 캐릭터의 동작을 대기 표에 넣는다.
+ *
+ * @param session 손으로 적는 저장이 주는 쓰는 곳. 주면 서버가 받은 뒤에 Preferences 에 적힘
+ */
+export async function setFigureMotions(motions: Readonly<Record<string, FigureMotion>>, session?: SaveSession): Promise<void> {
   await whenRecordsReleased()
-  const before = await readObject()
+  const prefs = prefsOf(session)
+  const before = await readObject(prefs)
   const stored = Object.fromEntries(
     Object.entries(motions).map(([ocid, { rest, ...motion }]) => [ocid, { ...motion, restsBetweenActions: rest }]),
   )
-  await preferences.set(STORAGE_KEYS.figureMotions, JSON.stringify(stored))
-  await enqueueChangedPreferenceRecords('representativeCharacterMotions', recordsOf(before), recordsOf(stored))
+  await prefs.set(STORAGE_KEYS.figureMotions, JSON.stringify(stored))
+  await enqueueChangedPreferenceRecords('representativeCharacterMotions', recordsOf(before), recordsOf(stored), session)
 }
 
 /** 월드 리프한 캐릭터의 값을 새 ocid 로 옮기는 함수. 새 ocid 몫이 있으면 리프 뒤에 고른 그 값을 둔다. */
 export async function moveFigureMotionToOcid(fromOcid: string, toOcid: string): Promise<void> {
-  const current = await readObject()
+  const current = await readObject(preferences)
   if (current === null || !(fromOcid in current)) return
   const { [fromOcid]: moved, ...rest } = current
   const next = { [toOcid]: moved, ...rest }

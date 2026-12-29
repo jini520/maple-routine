@@ -122,8 +122,8 @@ OTA 부팅 확인은 `boot.ts` 의 `loadGameData()` 가 게임 데이터 사본�
 메모나 이전 대화에 적힌 버전을 믿지 않는다. 발행할 때마다 아래 세 가지를 직접 확인한다.
 
 1. 지금 서버에 발행돼 있는 것. 캐시를 피하려고 `t=` 를 붙인다. 두 값이 `null` 이면 아직 서버로 발행된 적이 없다.
-   주소는 발행할 트리의 `apps/mobile/app.json` 에 있는 매니페스트 주소의 서버다(아래 `서버와 Worker` 의 주소 표). develop 은 api 이고,
-   1.0.14 까지의 바이너리에 내는 patch · hotfix 트리는 루트다.
+   주소는 발행할 트리의 `apps/mobile/app.json` 에 있는 매니페스트 주소의 서버다(아래 `서버와 Worker` 의 주소 표). main 과 develop 은
+   모두 api 다.
 
    ```bash
    curl -s "https://api.mapleroutine.store/v1/ota/latest?platform=ios&t=$(date +%s)"
@@ -296,13 +296,15 @@ v1.0.13 은 이 절차를 건너뛰었다. 서버의 `latest-<platform>.json` �
 
 | 바이너리 | 매니페스트 주소 | 번들 · 에셋 주소(`FILES_BASE`) | 올리는 박스(`OTA_HOST`) | 발행하는 트리 |
 |---|---|---|---|---|
-| 1.0.13 · 1.0.14 | `https://mapleroutine.store/v1/ota/manifest` | `https://mapleroutine.store/ota/files` | 앱 박스 | main 에서 딴 hotfix · 릴리즈 대기 단계의 patch |
+| 1.0.13 · 1.0.14 | `https://mapleroutine.store/v1/ota/manifest` | `https://mapleroutine.store/ota/files` | 없다 | 없다. 잠근 바이너리라 더 내지 않는다(아래) |
 | 1.1.0 부터 | `https://api.mapleroutine.store/v1/ota/manifest` | `https://api.mapleroutine.store/ota/files` | 앱 박스 | main 에서 딴 hotfix · 릴리즈 대기 단계의 patch |
 
-- 1.1.0 의 주소는 도메인을 나누며 api 로 바꿨다([[ADR-016]] 결정 14). 매니페스트 주소는 지문 재료라서 develop 의 지문이 1.0.14
-  와 달라졌다. 1.1.0 은 새 스토어 바이너리이므로 그래야 맞다. 그래서 develop 에서 발행한 번들은 1.0.14 바이너리가 받지 못하고,
-  1.0.14 의 OTA 는 지금처럼 patch · hotfix 트리의 스크립트로 낸다. 그 트리의 `apps/mobile/app.json` 과 `FILES_BASE` 는 루트 그대로다.
-- 발행 스크립트의 왕복 확인(`[6/6]`)은 그 트리의 `apps/mobile/app.json` 에 있는 매니페스트 주소로 묻는다. develop 에서 내면 api 로 묻는다.
+- 1.1.0 의 주소는 도메인을 나누며 api 로 바꿨다([[ADR-016]] 결정 14). 매니페스트 주소는 지문 재료라서 1.1.0 의 지문은 1.0.14
+  와 다르다. 1.1.0 은 새 스토어 바이너리이므로 그래야 맞다. 그래서 1.1.0 부터의 트리에서 발행한 번들은 1.0.14 바이너리가 받지 못한다.
+- 1.0.14 까지의 바이너리는 1.1.0 전환 때 잠가서(아래) 발행하는 트리가 없다. 발행 스크립트는 받는 지문 목록을 그 트리의 지문과
+  `IN_REVIEW_RUNTIME_VERSIONS` 로 다시 쓴다. 두 주소가 같은 목록을 읽으므로, 옛 트리에서 발행하면 1.0.14 의 잠금이 풀리고 1.1.0 의
+  지문이 목록에서 빠질 수 있다.
+- 발행 스크립트의 왕복 확인(`[6/6]`)은 그 트리의 `apps/mobile/app.json` 에 있는 매니페스트 주소로 묻는다. 1.1.0 부터의 트리에서 내면 api 로 묻는다.
 - 두 주소의 OTA 는 앱 박스 한 곳에 있다. 루트와 api 의 `/v1/ota/` 가 같은 서버로 가고, `latest-<platform>.json` 과 번들 · 에셋도
   같은 `/srv/maple-routine-ota` 를 읽는다. 1.1.0 전환(2026-12-17) 때 1.1.0 의 목록을 DB 박스에서 앱 박스로 옮기고 1.0.14 의
   지문을 뺐다([[ADR-099]] 결정 43 · 64). 그래서 1.0.14 바이너리는 루트로 물어도 1.1.0 지문만 든 목록을 받아 스토어 업데이트

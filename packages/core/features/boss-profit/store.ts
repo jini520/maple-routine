@@ -20,7 +20,6 @@ import {
 } from '../../storage/boss-party-period-overrides'
 import { replaceBossDropRecords } from '../../storage/boss-drops'
 import { upsertBossProfitRecord } from '../../storage/boss-profit'
-import { batchRecordWrites } from '../../storage/record-revision-batch'
 import type { RecordedDrop } from '../../types/drops'
 import type { BossCycle, BossDifficulty } from '../../types'
 import { countCoreSave } from '../app-review/request'
@@ -29,6 +28,8 @@ import {
   cancelManualCompletion,
   saveManualCompletion,
 } from '../manual-completion/record'
+import { SAVE_ROUTES } from '../manual-save/routes'
+import { runManualSave } from '../manual-save/run'
 import { readTrackedOcidsSync } from '../schedule-sync/read-schedule'
 import { judgeCrystalLimit } from './crystal-limit-judge'
 import { buildPartyPlans, partyPlanKey, type BossPartyPlan } from './party-plans'
@@ -216,14 +217,19 @@ export const useBossProfitStore = create<BossProfitStore>()((set, get) => ({
         splitFeeAuto: shares.splitFeeAuto === true,
         crystalExcluded: shares.excluded === true,
       }
-      await setBossPartyPeriodOverride({
-        ocid: row.ocid,
-        bossKey: row.bossKey,
-        difficulty: row.difficulty,
-        periodKey: row.periodKey,
-        ...plan,
-        updatedAt: new Date().toISOString(),
-      })
+      await runManualSave(SAVE_ROUTES.bossProfitParty, (session) =>
+        setBossPartyPeriodOverride(
+          {
+            ocid: row.ocid,
+            bossKey: row.bossKey,
+            difficulty: row.difficulty,
+            periodKey: row.periodKey,
+            ...plan,
+            updatedAt: new Date().toISOString(),
+          },
+          session,
+        ),
+      )
       set({
         partyPlans: {
           ...get().partyPlans,
@@ -235,56 +241,57 @@ export const useBossProfitStore = create<BossProfitStore>()((set, get) => ({
 
     if (row.priceMeso === null) return
     const priceMeso = row.priceMeso
-    // 기록이 바뀌면 판이 올라 기간 쿼리가 다시 읽는다. 화면은 여기서 안 건드린다. 판정까지 한 묶음이라 화면이 판정 전 금액을 안 그린다.
-    await batchRecordWrites(async () => {
-      await upsertBossProfitRecord({
-        ocid: row.ocid,
-        bossKey: row.bossKey,
-        boss: row.bossName,
-        difficulty: row.difficulty,
-        cycle: row.cycle,
-        periodKey: row.periodKey,
-        partySize,
-        priceMeso,
-        payoutMeso: crystalPayoutMeso(priceMeso, partySize, shares),
-        crystalMyShare: shares.myShare,
-        crystalSharesTotal: shares.sharesTotal,
-        splitFeePercent: shares.splitFeePercent,
-        splitFeeAuto: shares.splitFeeAuto === true,
-        crystalExcluded: shares.excluded === true,
-        recordedAt: new Date().toISOString(),
-        world: row.world,
-        worldKey: row.worldKey,
-        // 파티원 수만 고치는 upsert 가 **출처를 지우면 안 된다.** 안 넘기면 기본값이 `auto` 라 직접 적은 완료의 표식이
-        // 편집 한 번에 사라진다.
-        source: row.source,
-      })
-      await judgeCrystalLimit([row.periodKey])
+    // 기록이 바뀌면 판이 올라 기간 쿼리가 다시 읽는다. 화면은 여기서 안 건드린다. 판정까지 한 저장이라 화면이 판정 전 금액을 안 그린다.
+    await runManualSave(SAVE_ROUTES.bossProfitParty, async (session) => {
+      await upsertBossProfitRecord(
+        {
+          ocid: row.ocid,
+          bossKey: row.bossKey,
+          boss: row.bossName,
+          difficulty: row.difficulty,
+          cycle: row.cycle,
+          periodKey: row.periodKey,
+          partySize,
+          priceMeso,
+          payoutMeso: crystalPayoutMeso(priceMeso, partySize, shares),
+          crystalMyShare: shares.myShare,
+          crystalSharesTotal: shares.sharesTotal,
+          splitFeePercent: shares.splitFeePercent,
+          splitFeeAuto: shares.splitFeeAuto === true,
+          crystalExcluded: shares.excluded === true,
+          recordedAt: new Date().toISOString(),
+          world: row.world,
+          worldKey: row.worldKey,
+          // 파티원 수만 고치는 upsert 가 **출처를 지우면 안 된다.** 안 넘기면 기본값이 `auto` 라 직접 적은 완료의 표식이
+          // 편집 한 번에 사라진다.
+          source: row.source,
+        },
+        session,
+      )
+      await judgeCrystalLimit([row.periodKey], session)
     })
   },
 
   async saveManualCompletion(rowKey, input) {
     const row = findRow(get().tab, get().periodKey, rowKey, 'saveManualCompletion')
 
-    await batchRecordWrites(() =>
-      saveManualCompletion(
-        {
-          ocid: row.ocid,
-          bossKey: row.bossKey,
-          bossName: row.bossName,
-          cycle: row.cycle,
-          periodKey: row.periodKey,
-          difficulty: input.difficulty,
-          partySize: input.partySize,
-          shares: input.shares,
-          defeatedOn: input.dateKey,
-          world: row.world,
-          worldKey: row.worldKey,
-          // 난이도를 바꿨으면 옛 줄을 지워야 한다. 안 지우면 같은 처치가 두 줄이 된다.
-          previousDifficulty: row.source === 'manual' ? row.difficulty : undefined,
-        },
-        new Date(),
-      ),
+    await saveManualCompletion(
+      {
+        ocid: row.ocid,
+        bossKey: row.bossKey,
+        bossName: row.bossName,
+        cycle: row.cycle,
+        periodKey: row.periodKey,
+        difficulty: input.difficulty,
+        partySize: input.partySize,
+        shares: input.shares,
+        defeatedOn: input.dateKey,
+        world: row.world,
+        worldKey: row.worldKey,
+        // 난이도를 바꿨으면 옛 줄을 지워야 한다. 안 지우면 같은 처치가 두 줄이 된다.
+        previousDifficulty: row.source === 'manual' ? row.difficulty : undefined,
+      },
+      new Date(),
     )
 
     // **적은 날짜의 주로 데려간다**(사용자 지정). 월간 보스는 잡은 주에 서므로 날짜를 옮기면 그 행이 다른 주로 가고,
@@ -297,11 +304,9 @@ export const useBossProfitStore = create<BossProfitStore>()((set, get) => ({
 
   async cancelManualCompletion(rowKey) {
     const row = findRow(get().tab, get().periodKey, rowKey, 'cancelManualCompletion')
-    await batchRecordWrites(() =>
-      cancelManualCompletion(
-        { ocid: row.ocid, bossKey: row.bossKey, difficulty: row.difficulty, periodKey: row.periodKey },
-        new Date(),
-      ),
+    await cancelManualCompletion(
+      { ocid: row.ocid, bossKey: row.bossKey, difficulty: row.difficulty, periodKey: row.periodKey },
+      new Date(),
     )
   },
 
@@ -310,14 +315,17 @@ export const useBossProfitStore = create<BossProfitStore>()((set, get) => ({
     const row = findRow(tab, periodKey, rowKey, 'setBossDrops')
 
     // 한 보스/기간의 드롭 집합을 통째로 교체한다(replace-all).
-    await replaceBossDropRecords(
-      row.ocid,
-      row.bossKey,
-      row.difficulty,
-      row.periodKey,
-      drops,
-      new Date().toISOString(),
-      { name: row.world, key: row.worldKey },
+    await runManualSave(SAVE_ROUTES.itemDropDrops, (session) =>
+      replaceBossDropRecords(
+        row.ocid,
+        row.bossKey,
+        row.difficulty,
+        row.periodKey,
+        drops,
+        new Date().toISOString(),
+        { name: row.world, key: row.worldKey },
+        session,
+      ),
     )
 
     // 드롭을 전부 뺀 저장은 지우기라 리뷰 요청의 셈에 넣지 않는다.

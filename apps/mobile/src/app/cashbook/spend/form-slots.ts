@@ -26,10 +26,11 @@ export function useSaveSlot(setSave: (slot: SpendSaveSlot) => void, slot: SpendS
       editing: slot.editing,
       canSave: slot.canSave,
       saving: slot.saving,
+      removing: slot.removing,
       onSave: () => latest.current.onSave(),
       onDelete: hasDelete ? () => latest.current.onDelete?.() : undefined,
     })
-  }, [setSave, slot.showSave, slot.editing, slot.canSave, slot.saving, hasDelete])
+  }, [setSave, slot.showSave, slot.editing, slot.canSave, slot.saving, slot.removing, hasDelete])
 }
 
 /**

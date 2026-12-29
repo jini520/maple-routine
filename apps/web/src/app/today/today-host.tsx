@@ -12,6 +12,7 @@ import { useContentSchedule } from '@maple-routine/core/features/content-schedul
 import { useFigureMotionStore } from '@maple-routine/core/features/figure-motion/store'
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
+import { useMaspi } from '@maple-routine/core/features/market/query'
 import { useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useQuickLinksStore } from '@maple-routine/core/features/quick-links/store'
@@ -26,6 +27,7 @@ import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode
 import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { useEffect, useState } from 'react'
 
+import { FigureMotionModal } from '../../components/organisms/FigureMotionModal'
 import { LoadingWindow } from '../../components/organisms/LoadingWindow'
 import { TodayBody } from '../../components/templates/TodayBody'
 import { useNowMs } from '../../lib/use-now'
@@ -90,8 +92,14 @@ function TodayContent() {
   const { days: statsDays } = useLedgerDays(statsRanges('weekly', weekKey).current)
 
   const orderedOcids = content.trackedOcids ?? []
+  const [motionOpen, setMotionOpen] = useState(false)
   const mapleIds = useMapleIdOwners(orderedOcids)
   const selectedSharedMapleId = useTodaySharedMapleIdStore((state) => state.mapleId)
+  const selectSharedMapleId = useTodaySharedMapleIdStore((state) => state.select)
+  const resetSharedMapleId = useTodaySharedMapleIdStore((state) => state.reset)
+  // 페이지를 떠나면 이 배선이 언마운트된다. 고른 메이플 ID 는 페이지 밖 스토어에 있어, 비우지 않으면 다시 들어와도 첫 메이플 ID 로 돌아가지 않는다.
+  useEffect(() => resetSharedMapleId, [resetSharedMapleId])
+  const maspi = useMaspi()
   const mapleIdNames = useMapleIdNamesStore((state) => state.names)
   const fetchedAt = useRealtimeFetchedAt()
   // 다음 파티 스케줄의 D-day 와 남은 시간은 1분마다 다시 잰다. 앱 위젯과 같은 간격이다.
@@ -117,12 +125,14 @@ function TodayContent() {
     parties,
     quickLinks,
     figureMotions,
-    // MASPI 는 상단 공지 줄의 칩이 보여 today 본문에는 없다.
-    maspi: null,
+    // 좁은 폭의 MASPI 카드가 읽는다. 넓음 · 중간 폭은 상단 공지 줄의 칩이 보인다.
+    maspi: maspi ?? null,
     mapleIds,
     selectedSharedMapleId,
     mapleIdNames,
   })
+
+  const representative = view.representative
 
   // KST 자정을 넘기면 다시 그린다. 초기화 시각과 기간 값은 이 렌더의 `now` 로 정해져서, 다시 그리지 않으면 지난 기간에 머문다.
   useResetBoundaryTick()
@@ -130,13 +140,29 @@ function TodayContent() {
   return (
     <>
       <TodayLoading />
-      <TodayBody view={view} fetchedAt={fetchedAt} party={shownOccurrences(view.nextParty, partyNowMs)} partyNowMs={partyNowMs} />
+      <TodayBody
+        view={view}
+        fetchedAt={fetchedAt}
+        party={shownOccurrences(view.nextParty, partyNowMs)}
+        partyNowMs={partyNowMs}
+        onOpenMotion={() => setMotionOpen(true)}
+        onSelectSharedMapleId={selectSharedMapleId}
+      />
+      {motionOpen && representative !== null ? (
+        <FigureMotionModal
+          name={representative.name}
+          imageUrl={representative.imageUrl}
+          motion={representative.motion}
+          onApply={(motion) => useFigureMotionStore.getState().save(representative.ocid, motion)}
+          onClose={() => setMotionOpen(false)}
+        />
+      ) : null}
     </>
   )
 }
 
 /**
- * today 페이지의 본문 자리. 로그인을 복원하고 온보딩을 마친 뒤에만 배선을 붙인다. 그 전에 붙이면 빈 저장소를 읽은 조회가 돈다. 다른 접근은
+ * today 페이지의 본문. 로그인을 복원하고 온보딩을 마친 뒤에만 배선을 붙인다. 그 전에 붙이면 빈 저장소를 읽은 조회가 돈다. 다른 접근은
  * 셸이 다른 주소로 보낸다.
  */
 export function TodayHost() {

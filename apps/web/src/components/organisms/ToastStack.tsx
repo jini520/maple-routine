@@ -46,7 +46,7 @@ function Toast({ toast, onDismiss }: { readonly toast: ToastItem; readonly onDis
   return (
     <div
       role={toast.variant === 'error' ? 'alert' : 'status'}
-      className="pointer-events-auto flex max-w-[480px] min-w-[320px] items-center gap-2.5 rounded-[14px] bg-popover py-2 pr-1.5 pl-2 shadow-[0_8px_24px_rgba(0,0,0,0.16)]"
+      className="pointer-events-auto flex max-w-[480px] min-w-[min(320px,100%)] items-center gap-2.5 rounded-[14px] bg-popover py-2 pr-1.5 pl-2 shadow-[0_8px_24px_rgba(0,0,0,0.16)]"
     >
       <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-full ${variant.badge}`}>
         <Icon size={16} strokeWidth={2} />

@@ -10,7 +10,7 @@ import {
 } from '@maple-routine/core/features/party-appointments/open-request'
 import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
 import { useBossPickerSource } from '@maple-routine/core/features/party-appointments/picker-source'
-import { partyWeekStartOf, undecidedPartyCount } from '@maple-routine/core/features/party-appointments/parties'
+import { partyRowsInWeek, partyWeekStartOf, undecidedPartyCount } from '@maple-routine/core/features/party-appointments/parties'
 import { loadPartyAppointments, useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { occurrenceKeyOf, weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
 import { accentOccurrences } from '@maple-routine/core/features/party-appointments/upcoming'
@@ -26,7 +26,9 @@ import { PartyTimeButton } from '../../components/molecules/PartyTimeButton'
 import { AppointmentModal, type AppointmentModalParty, type AppointmentModalTarget } from '../../components/organisms/AppointmentModal'
 import { PartyTimeModal } from '../../components/organisms/PartyTimeModal'
 import { PartyScheduleBody } from '../../components/templates/PartyScheduleBody'
+import { useFrame } from '../../frame/use-frame'
 import { useNowMs } from '../../lib/use-now'
+import { usePhonePages } from '../../navigation/phone-pages'
 import { useWebSession } from '../web-shell'
 
 /** 지난 회차를 가르는 시계가 한 번씩 도는 간격. 앱과 같다 */
@@ -46,7 +48,10 @@ function AppointmentModalWiring(props: Omit<ComponentProps<typeof AppointmentMod
  * 파티 스케줄의 배선. 앱의 `AppointmentsScreen` 과 같은 쿼리와 계산으로 본 주의 회차 · 시간표 · 목록을 만들어 본문에 넘긴다.
  *
  * today 위젯에서 회차나 등록 칸을 눌러 오면 열기 요청 스토어에 든 것을 읽어 그 회차가 든 주로 가서 상세를 열거나 그 종류의 추가 창을 연다.
- * 이 페이지에 있는 채로 요청이 들어와도 같다.
+ * 시간 미정인 파티 줄을 눌러 오면 파티 시간 정하기 창을 이번 주로 열고 그 위에 그 파티의 시간 정하기 창을 띄운다. 이 페이지에 있는 채로
+ * 요청이 들어와도 같다.
+ *
+ * 좁은 폭에서는 창이 본문 자리에 서는 페이지다. 주소는 그대로이고 연 페이지마다 방문 기록을 더해, 휴대폰의 뒤로 가기가 하나씩 닫는다.
  */
 function AppointmentsContent() {
   const faq = useFaqSheet('appointments')
@@ -58,6 +63,18 @@ function AppointmentsContent() {
   const [partyWeek, setPartyWeek] = useState<string | null>(null)
   /** 파티 시간 정하기에서 누른 파티. 그 창이 열린 동안 목록 창은 내려가고, 닫으면 보던 주로 돌아온다 */
   const [timeTarget, setTimeTarget] = useState<AppointmentModalParty | null>(null)
+  /** today 위젯이 넘긴, 시간 정하기를 열 파티의 id. 파티를 읽으면 연다 */
+  const [pendingPartyId, setPendingPartyId] = useState<string | null>(null)
+
+  const phone = useFrame() === 'phone'
+  /** 겹쳐 연 창의 수. 파티 시간 정하기 위에 시간 정하기가 선다 */
+  const opened = (partyWeek === null ? 0 : 1) + (timeTarget === null && modal === null ? 0 : 1)
+  const closeDownTo = useCallback((left: number) => {
+    setModal(null)
+    setTimeTarget(null)
+    if (left === 0) setPartyWeek(null)
+  }, [])
+  const { rememberScroll, scrollToTop } = usePhonePages(opened, phone, closeDownTo)
 
   const nowMs = useNowMs(NOW_TICK_MS)
   const todayKey = getCurrentKstDateKey(new Date(nowMs))
@@ -76,7 +93,12 @@ function AppointmentsContent() {
 
   /** 읽은 목록에서 열기 요청 스토어에 든 것을 연다. 회차가 없어졌으면 그 주만 연다 */
   const openRequested = useCallback((list: readonly PartyAppointment[]) => {
-    const { request, create } = usePartyAppointmentOpenStore.getState()
+    const { request, create, partyTime } = usePartyAppointmentOpenStore.getState()
+    if (partyTime !== null) {
+      usePartyAppointmentOpenStore.getState().clear()
+      setPendingPartyId(partyTime)
+      return
+    }
     if (create !== null) {
       usePartyAppointmentOpenStore.getState().clear()
       setModal(create)
@@ -94,7 +116,7 @@ function AppointmentsContent() {
     const loadAndOpen = () => void loadPartyAppointments().then(openRequested)
     loadAndOpen()
     return usePartyAppointmentOpenStore.subscribe((state) => {
-      if (state.request !== null || state.create !== null) loadAndOpen()
+      if (state.request !== null || state.create !== null || state.partyTime !== null) loadAndOpen()
     })
   }, [openRequested])
 
@@ -122,38 +144,61 @@ function AppointmentsContent() {
   const periodLabel = formatBossProfitPeriodLabel('weekly', weekStart, new Date(nowMs))
   const jump = thisWeekJumpOf(weekStart, thisWeek)
   const buttonWeek = partyWeekStartOf(weekStart, todayKey)
+  // 닫으면 파티 시간 정하기 창으로 돌아와 남은 파티를 이어서 정한다. 그 사이 다른 기기가 시간을 정했으면 정한 값으로 연다.
+  const pendingParty = parties.find((one) => one.id === pendingPartyId)
+  if (pendingParty !== undefined) {
+    setPendingPartyId(null)
+    const [row] = partyRowsInWeek([pendingParty], stored, thisWeek, () => '')
+    setPartyWeek(thisWeek)
+    setTimeTarget({ party: pendingParty, occurrence: row?.occurrence ?? null, weekStart: thisWeek })
+  }
   // 마지막 파티가 사라지면 창을 여는 버튼도 없으므로 창을 닫는다. 숨기기만 하면 다음에 파티를 등록할 때 창이 저절로 열린다.
   if (partyWeek !== null && parties.length === 0) setPartyWeek(null)
 
   return (
     <>
-      <PartyScheduleBody
-        faq={faq}
-        // 목록을 읽기 전의 빈 목록을 `스케줄이 없어요` 로 그리지 않는다.
-        view={viewLoaded && loaded ? view : null}
-        onSelectView={(next) => usePartyScheduleViewStore.getState().setView(next)}
-        stepper={{
-          primary: periodLabel.primary,
-          secondary: periodLabel.secondary,
-          // 미래 주로도 갈 수 있어서 이번 주로 돌아오는 겹화살표가 양쪽에 있다.
-          jumpBack: { label: '이번 주로 이동', disabled: jump !== 'back', onClick: () => setWeekStart(thisWeek) },
-          prev: { label: '이전 주', onClick: () => setWeekStart(shiftDateKey(weekStart, -7)) },
-          next: { label: '다음 주', onClick: () => setWeekStart(shiftDateKey(weekStart, 7)) },
-          jumpForward: { label: '이번 주로 이동', disabled: jump !== 'forward', onClick: () => setWeekStart(thisWeek) },
-        }}
-        timeline={timeline}
-        agenda={agenda}
-        todayKey={todayKey}
-        nowMs={nowMs}
-        characters={cardCharacters}
-        onPressOccurrence={(occurrence) => setModal({ occurrence, weekStart })}
-        onCreate={setModal}
-        partyTime={
-          parties.length === 0 ? null : (
-            <PartyTimeButton undecided={undecidedPartyCount(parties, stored, buttonWeek)} onClick={() => setPartyWeek(buttonWeek)} />
-          )
-        }
-      />
+      {/* 페이지가 서 있는 동안 본문을 숨긴다. 지우면 닫았을 때 보드를 넘긴 위치와 펼친 시간표가 처음으로 돌아간다. */}
+      <div className={phone && opened > 0 ? 'hidden' : 'contents'}>
+        <PartyScheduleBody
+          faq={faq}
+          // 목록을 읽기 전의 빈 목록을 `스케줄이 없어요` 로 그리지 않는다.
+          view={viewLoaded && loaded ? view : null}
+          onSelectView={(next) => usePartyScheduleViewStore.getState().setView(next)}
+          stepper={{
+            primary: periodLabel.primary,
+            secondary: periodLabel.secondary,
+            // 미래 주로도 갈 수 있어서 이번 주로 돌아오는 겹화살표가 양쪽에 있다.
+            jumpBack: { label: '이번 주로 이동', disabled: jump !== 'back', onClick: () => setWeekStart(thisWeek) },
+            prev: { label: '이전 주', onClick: () => setWeekStart(shiftDateKey(weekStart, -7)) },
+            next: { label: '다음 주', onClick: () => setWeekStart(shiftDateKey(weekStart, 7)) },
+            jumpForward: { label: '이번 주로 이동', disabled: jump !== 'forward', onClick: () => setWeekStart(thisWeek) },
+          }}
+          timeline={timeline}
+          agenda={agenda}
+          todayKey={todayKey}
+          nowMs={nowMs}
+          characters={cardCharacters}
+          onPressOccurrence={(occurrence) => {
+            rememberScroll()
+            setModal({ occurrence, weekStart })
+          }}
+          onCreate={(kind) => {
+            rememberScroll()
+            setModal(kind)
+          }}
+          partyTime={
+            parties.length === 0 ? null : (
+              <PartyTimeButton
+                undecided={undecidedPartyCount(parties, stored, buttonWeek)}
+                onClick={() => {
+                  rememberScroll()
+                  setPartyWeek(buttonWeek)
+                }}
+              />
+            )
+          }
+        />
+      </div>
       {partyWeek === null || timeTarget !== null ? null : (
         <PartyTimeModal
           parties={parties}
@@ -161,19 +206,29 @@ function AppointmentsContent() {
           characters={cardCharacters}
           weekStart={partyWeek}
           onChangeWeek={setPartyWeek}
-          onSelect={setTimeTarget}
+          onSelect={(target) => {
+            rememberScroll()
+            setTimeTarget(target)
+          }}
           onClose={() => setPartyWeek(null)}
         />
       )}
       {timeTarget === null ? null : (
-        <AppointmentModalWiring timeTarget={timeTarget} characters={cardCharacters} onClose={() => setTimeTarget(null)} />
+        <AppointmentModalWiring
+          timeTarget={timeTarget}
+          characters={cardCharacters}
+          onChangeStep={scrollToTop}
+          // 저장하는 동안 브라우저의 뒤로 가기로 닫고 다른 창을 열었으면, 끝난 저장이 새 창을 닫지 않는다.
+          onClose={() => setTimeTarget((current) => (current === timeTarget ? null : current))}
+        />
       )}
       {modal === null ? null : (
         <AppointmentModalWiring
           target={typeof modal === 'string' ? undefined : modal}
           repeats={modal === 'weekly'}
           characters={cardCharacters}
-          onClose={() => setModal(null)}
+          onChangeStep={scrollToTop}
+          onClose={() => setModal((current) => (current === modal ? null : current))}
         />
       )}
     </>

@@ -39,7 +39,7 @@ export function HuntManualForm(
   const { ocid, selectCharacter, typedMesoText, setTypedMesoText, fragment, total } = form
   const { text: sojaeText, pristine: sojaePristine, set: setSojaeText } = form.sojae
   const { fee } = fragment
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
 
   /** 소재 줄의 그림. 1소재가 이 비약 하나를 쓴다. */
   const potionIcon = mesoBoostIconOf('potion')
@@ -48,6 +48,7 @@ export function HuntManualForm(
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => void submit(form.draft),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })
@@ -122,7 +123,7 @@ export function HuntManualForm(
         value={total}
         unit="메소"
         testID="income-sheet-amount"
-        // `≈` 를 안 붙인다. 그 표식은 미리 세어 둔 값이라는 뜻인데 이 메소는 사용자가 실제로
+        // `약` 을 안 붙인다. 그 표식은 미리 세어 둔 값이라는 뜻인데 이 메소는 사용자가 실제로
         // 본 값이다. 양쪽에 다 붙이면 표식이 아무것도 안 가른다.
       />
 

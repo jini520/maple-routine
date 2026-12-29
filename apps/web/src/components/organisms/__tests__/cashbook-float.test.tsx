@@ -84,3 +84,73 @@ describe('가계부 칸 아래 판', () => {
     expect(list?.querySelector('[aria-label="솔 에르다 조각 42개"]')).not.toBeNull()
   })
 })
+
+// 폰에서 칸에 들어가면 화면 키보드가 화면의 반을 덮는다. 보이는 곳은 `visualViewport` 만 안다.
+describe('화면 키보드', () => {
+  /** 화면(390 × 700) 전체를 기준 상자로 삼고, 키보드가 뜬 뒤 보이는 곳과 칸 줄 · 판의 자리를 준다 */
+  function phone({ visible, row, panel, list }: { visible: { top: number; height: number }; row: DOMRect; panel: number; list?: { full: number; shown: number } }) {
+    jest.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(390)
+    const viewport = Object.assign(new EventTarget(), { offsetTop: visible.top, height: visible.height })
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport })
+    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.style.position === 'fixed' && this.style.visibility === 'hidden') return box(0, 0, 390, 700)
+      // 브라우저는 잴 때마다 새 상자를 준다.
+      return this.dataset.row !== undefined || this.tagName === 'LABEL' ? box(row.left, row.top, row.width, row.height) : box(0, 0, 0, 0)
+    })
+    jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(panel)
+    jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(list?.full ?? 0)
+    jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(list?.shown ?? 0)
+    return {
+      /** 키보드가 뜨거나 내려가 보이는 곳이 바뀐다 */
+      show: (next: { top: number; height: number }) =>
+        act(() => {
+          viewport.offsetTop = next.top
+          viewport.height = next.height
+          viewport.dispatchEvent(new Event('resize'))
+        }),
+    }
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'visualViewport')
+  })
+
+  /** 판이 칸의 위 · 아래 가운데 어디에 어떻게 섰는가 */
+  function side(): { top: string; bottom: string } {
+    const panel = [...container.querySelectorAll<HTMLElement>('div')].find((element) => element.className.split(' ').includes('fixed'))
+    return { top: panel?.style.top ?? '', bottom: panel?.style.bottom ?? '' }
+  }
+
+  it('키보드가 칸 아래를 덮으면 금액 판이 칸 위에 서고, 꼬리가 아래를 가리킨다', () => {
+    const screen = phone({ visible: { top: 0, height: 700 }, row: box(20, 250, 350, 36), panel: 101 })
+    act(() => root.render(<AmountRowHarness />))
+    act(() => container.querySelector('input')?.focus())
+    expect(side()).toEqual({ top: '294px', bottom: '' })
+
+    screen.show({ top: 0, height: 297 })
+
+    // 판의 아래끝이 줄 위끝 250 에서 8 떨어진다. 화면 아래끝 700 에서 센다.
+    expect(side()).toEqual({ top: '', bottom: '458px' })
+    expect(container.querySelector('[aria-label="빠른 입력"] > svg')?.classList.contains('rotate-180')).toBe(true)
+  })
+
+  it('아래에 다 들어가면 키보드가 떠 있어도 칸 아래에 선다', () => {
+    phone({ visible: { top: 0, height: 420 }, row: box(20, 200, 350, 36), panel: 101 })
+    act(() => root.render(<AmountRowHarness />))
+    act(() => container.querySelector('input')?.focus())
+
+    expect(side()).toEqual({ top: '244px', bottom: '' })
+  })
+
+  it('아이템 목록이 어느 쪽에도 다 들어가지 않으면 넓은 쪽에서 그 자리만큼만 보이고 안에서 스크롤한다', () => {
+    phone({ visible: { top: 40, height: 300 }, row: box(20, 200, 350, 36), panel: 250, list: { full: 242, shown: 242 } })
+    act(() => root.render(<ItemNameRow label="판매 아이템" placeholder="아이템 명" picked={null} name="익셉셔널" onPick={() => {}} onType={() => {}} />))
+    act(() => container.querySelector('input')?.focus())
+
+    // 위는 40 부터 200 까지, 아래는 236 부터 340 까지다. 위에서 칸과의 사이 8 과 화면 끝 여백 8 을 뺀 144 가 남는다.
+    expect(side()).toEqual({ top: '', bottom: '508px' })
+    const list = container.querySelector<HTMLElement>('[role="listbox"]')
+    expect(list?.style.maxHeight).toBe('144px')
+    expect(list?.querySelector('.overflow-y-auto')?.querySelectorAll('[role="option"]').length).toBeGreaterThan(0)
+  })
+})

@@ -18,11 +18,7 @@ import { getCharacterPickerRoster } from '@maple-routine/core/features/schedule-
 import { fetchCharacterList } from '@maple-routine/core/nexon/character'
 import { NexonAuthError, NexonRateLimitError } from '@maple-routine/core/nexon/errors'
 import { getAuthConfig } from '@maple-routine/core/storage/api-key'
-import {
-  clearRepresentativeCharacter,
-  getRepresentativeCharacter,
-  setRepresentativeCharacter,
-} from '@maple-routine/core/storage/character-selection'
+import { getRepresentativeCharacter } from '@maple-routine/core/storage/character-selection'
 import { getScheduleProbeLedger } from '@maple-routine/core/storage/schedule-probe-ledger'
 import { queryClient } from '@maple-routine/core/features/query/client'
 import { queryKeys } from '@maple-routine/core/features/query/keys'
@@ -69,11 +65,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
     BottomSheetModalProvider: (props: { children: React.ReactNode }) => props.children,
   }
 })
-jest.mock('@maple-routine/core/storage/character-selection', () => ({
-  getRepresentativeCharacter: jest.fn(),
-  setRepresentativeCharacter: jest.fn(),
-  clearRepresentativeCharacter: jest.fn(),
-}))
+jest.mock('@maple-routine/core/storage/character-selection', () => ({ getRepresentativeCharacter: jest.fn() }))
 jest.mock('@maple-routine/core/storage/schedule-probe-ledger', () => ({ getScheduleProbeLedger: jest.fn() }))
 // 추적 목록은 쿼리 캐시에서 온다. 이 하네스에는 쿼리 클라이언트가 없어 훅을 세운다. 이름 · 레벨 · 얼굴은 같은 캐시를
 // `queryClient` 로 직접 읽으므로 `setQueryData` 로 심는다.
@@ -113,8 +105,6 @@ const mockedFetchCharacterList = jest.mocked(fetchCharacterList)
 const mockedGetAuthConfig = jest.mocked(getAuthConfig)
 const mockedUseTrackedOcids = jest.mocked(useTrackedOcids)
 const mockedGetRepresentative = jest.mocked(getRepresentativeCharacter)
-const mockedSetRepresentative = jest.mocked(setRepresentativeCharacter)
-const mockedClearRepresentative = jest.mocked(clearRepresentativeCharacter)
 const mockedGetLedger = jest.mocked(getScheduleProbeLedger)
 const mockedContentStore = jest.mocked(useContentSchedulerStore)
 const mockedRoster = mockGetRoster as unknown as jest.MockedFunction<typeof getCharacterPickerRoster>
@@ -202,18 +192,13 @@ beforeEach(() => {
   for (const [ocid, entry] of 캐시된캐릭터) queryClient.setQueryData(queryKeys.characterBasic(ocid), entry)
   mockedUseTrackedOcids.mockReturnValue([])
   mockedGetRepresentative.mockResolvedValue(null)
-  mockedSetRepresentative.mockResolvedValue(undefined)
-  mockedClearRepresentative.mockResolvedValue(undefined)
   mockCompleteCharacterSetup.mockResolvedValue(undefined)
   mockedGetLedger.mockResolvedValue({ unavailable: false, dates: {} })
   mockedRoster.mockImplementation(async (onUpdate) => {
     if (rosterFailure !== undefined) throw rosterFailure
     onUpdate([후보(낟낟), 후보(달의아이)])
   })
-  mockedContentStore.mockReturnValue({
-    trackedOcids: [],
-    saveTrackedOcids: jest.fn(async () => {}),
-  } as unknown as ContentSchedulerStore)
+  mockedContentStore.mockReturnValue({ trackedOcids: [] } as unknown as ContentSchedulerStore)
   useCharacterSelectionStore.setState({
     selectedOcidByPage: { content: null, boss: null },
     representativeOcid: null,
@@ -341,7 +326,7 @@ describe('CharacterSetupScreen: 머리와 CTA', () => {
     let startSeed: () => void = () => {}
     let release: () => void = () => {}
     mockCompleteCharacterSetup.mockImplementation(
-      async (_ocids: string[], onSeedStart: () => void) => {
+      async (_ocids: string[], _representative: string | null, onSeedStart: () => void) => {
         startSeed = onSeedStart
         await new Promise<void>((resolve) => {
           release = resolve
@@ -395,14 +380,12 @@ describe('CharacterSetupScreen: 저장 배선', () => {
     await press(pressableOf(view.getByText('낟낟')))
     await press(button(view, '계속하기'))
 
-    expect(mockCompleteCharacterSetup).toHaveBeenCalledWith(['a2', 'a1'], expect.any(Function))
+    expect(mockCompleteCharacterSetup).toHaveBeenCalledWith(['a2', 'a1'], null, expect.any(Function))
   })
 
-  // 본문이 별을 그리므로 이 화면에서도 대표를 고를 수 있다. 안 쓰면 그 선택이 조용히 사라진다.
-  //
-  // **목록 저장 뒤여야 한다.** 순서가 뒤집히면 목록 저장의 참조 무결성이 아직 목록에 없는
-  // 대표를 지운다.
-  it('고른 대표 캐릭터를 목록 저장 뒤에 쓴다', async () => {
+  // 본문이 별을 그리므로 이 화면에서도 대표를 고를 수 있다. 안 넘기면 그 선택이 조용히 사라진다. 목록과 대표는 한 요청으로
+  // 저장되고, today 가 구독하는 선택 스토어의 대표는 저장이 서버가 받은 뒤에 다시 읽는다.
+  it('고른 대표 캐릭터를 목록과 한 저장으로 넘긴다', async () => {
     const { view } = await renderStep()
 
     await press(pressableOf(view.getByText('낟낟')))
@@ -410,44 +393,22 @@ describe('CharacterSetupScreen: 저장 배선', () => {
     await press(view.getByLabelText('달의아이 대표 캐릭터'))
     await press(button(view, '계속하기'))
 
-    expect(mockedSetRepresentative).toHaveBeenCalledWith('a2')
-    expect(mockCompleteCharacterSetup.mock.invocationCallOrder[0]).toBeLessThan(
-      mockedSetRepresentative.mock.invocationCallOrder[0],
-    )
+    expect(mockCompleteCharacterSetup).toHaveBeenCalledTimes(1)
+    expect(mockCompleteCharacterSetup).toHaveBeenCalledWith(['a1', 'a2'], 'a2', expect.any(Function))
   })
 
-  // 설정을 마치면 today 가 선다. 그 화면은 선택 스토어의 대표를 그린다.
-  it('고른 대표를 today 가 구독하는 선택 스토어에도 쓴다', async () => {
+  // 문구는 저장 쪽이 띄운다. 고른 것을 둔 채 이 화면에 남아 다시 누를 수 있어야 한다. 호출부가 void 라 되던지면 미처리
+  // rejection 이 된다.
+  it('서버가 저장을 받지 못하면 던지지 않고 고른 것을 둔 채 화면에 남는다', async () => {
+    mockCompleteCharacterSetup.mockRejectedValue(new Error('서버가 저장을 받지 않았다'))
     const { view } = await renderStep()
-
     await press(pressableOf(view.getByText('낟낟')))
-    await press(pressableOf(view.getByText('달의아이')))
-    await press(view.getByLabelText('달의아이 대표 캐릭터'))
-    await press(button(view, '계속하기'))
-
-    expect(useCharacterSelectionStore.getState().representativeOcid).toBe('a2')
-  })
-
-  it('대표를 안 고르면 저장된 대표를 지운다', async () => {
-    const { view } = await renderStep()
-
-    await press(pressableOf(view.getByText('낟낟')))
-    await press(button(view, '계속하기'))
-
-    expect(mockedClearRepresentative).toHaveBeenCalled()
-    expect(mockedSetRepresentative).not.toHaveBeenCalled()
-  })
-
-  // 여기 도달했다는 것은 목록이 이미 저장돼 설정이 끝났다는 뜻이다. 대표는 표식뿐이라 없어도
-  // 화면이 성립하고, 되던지면 호출부가 void 라 미처리 rejection 이 된다.
-  it('대표 쓰기가 실패해도 던지지 않는다', async () => {
-    mockedSetRepresentative.mockRejectedValue(new Error('disk full'))
-    const { view } = await renderStep()
-
-    await press(pressableOf(view.getByText('낟낟')))
-    await press(view.getByLabelText('낟낟 대표 캐릭터'))
 
     await expect(press(button(view, '계속하기'))).resolves.toBeUndefined()
+
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(button(view, '계속하기').props.accessibilityState).toMatchObject({ disabled: false, busy: false })
+    expect(view.getByLabelText('낟낟 대표 캐릭터')).toBeTruthy()
   })
 })
 

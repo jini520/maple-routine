@@ -1,54 +1,39 @@
 'use client'
 
+import { SHEET_FRAMES } from '@maple-routine/core/features/figure-motion/steps'
 import type { RepresentativeView } from '@maple-routine/core/features/today/view-model'
-import { unknownCharacterAsset } from '@maple-routine/core/lib/assets/asset-lookup'
 import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
-import { FIGURE_BOX, figureCropStyle } from '@maple-routine/core/lib/figure-crop'
 
-import { dailyCountdownTiles, weeklyCountdownTiles, type CountdownTile } from '../../lib/countdown'
-import { imageSrc } from '../../lib/image-ref'
+import { useFrame } from '../../frame/use-frame'
+import { dailyCountdownTiles, weeklyCountdownTiles } from '../../lib/countdown'
 import { useNowMs } from '../../lib/use-now'
 import { WorldEmblem } from '../atoms/WorldEmblem'
+import { CountdownTiles } from '../molecules/CountdownTiles'
+import { RepresentativeFigure } from '../molecules/RepresentativeFigure'
 
-/** 전신 그림 자리. 시안의 128 × 116 이다 */
-const FIGURE_WIDTH = 128
-const FIGURE_HEIGHT = 116
-const FIGURE_SCALE = FIGURE_HEIGHT / FIGURE_BOX.height
-/** 칸을 아래로 내리는 거리(그림 px). 넥슨 그림의 캐릭터는 칸 바닥에 붙어 서서, 칸 그대로면 머리 위만 빈다. 앱 대표 카드와 같은 값이다 */
-const FIGURE_DROP = 10
-/** 칸 폭(116 × 배율)을 그림 자리 폭(128)에 맞추느라 양옆으로 비켜 놓는 거리 */
-const SIDE_SHIFT = (FIGURE_BOX.width * FIGURE_SCALE - FIGURE_WIDTH) / 2
 const EXP_BAR_WIDTH = 220
 
-/** 넥슨 전신 그림이나 흰 실루엣을 칸 크기로 줄여 세운 그림. 자리째 좌우를 뒤집어 캐릭터가 오른쪽 글자를 바라본다 */
-function Figure({ view }: { readonly view: RepresentativeView }) {
-  const silhouette = unknownCharacterAsset()
-  const known = !view.unavailable
-  const crop = figureCropStyle(FIGURE_SCALE, known)
-  const src = known ? view.imageUrl : silhouette === null ? null : imageSrc(silhouette)
+/**
+ * 전신 그림 칸. 누르면 `대표 캐릭터 동작` 창이 열리고, 마우스를 올리면 칸 뒤에 옅은 바탕이 깔린다. 그림은 누름을 받지 않는다. 휘두르는
+ * 무기가 글자 위로 나가서, 그림이 누름을 받으면 글자 쪽을 눌러도 창이 열린다. 조회 불가로 실루엣이 서 있으면 누를 수 없다
+ */
+function FigureSpot({ view, onOpenMotion }: { readonly view: RepresentativeView; readonly onOpenMotion: () => void }) {
+  const figure = (
+    <RepresentativeFigure name={view.name} imageUrl={view.imageUrl} unavailable={view.unavailable} motion={view.motion} prefetchAfterReady={SHEET_FRAMES} />
+  )
+  if (view.unavailable) return figure
   return (
-    <div className="relative shrink-0 -scale-x-100" style={{ width: FIGURE_WIDTH, height: FIGURE_HEIGHT }}>
-      {src === null ? null : (
-        <img
-          src={src}
-          alt={view.name}
-          className="absolute max-w-none"
-          style={{
-            width: crop.width,
-            height: crop.height,
-            left: crop.left - SIDE_SHIFT,
-            top: crop.top - FIGURE_DROP * FIGURE_SCALE,
-          }}
-        />
-      )}
-    </div>
+    <button type="button" aria-label="대표 캐릭터 동작" onClick={onOpenMotion} className="group relative shrink-0">
+      <span aria-hidden="true" className="absolute -inset-x-1 -inset-y-1.5 rounded-[20px] group-hover:bg-hover" />
+      {figure}
+    </button>
   )
 }
 
-/** EXP 알약. 바는 경험치 비율만큼 채우고 숫자는 소수 셋째 자리까지다 */
+/** EXP 알약. 바는 경험치 비율만큼 채우고 숫자는 소수 셋째 자리까지다. 중간 폭에서는 줄이 좁으면 바가 60 까지 줄어든다 */
 function ExpPill({ rate }: { readonly rate: number }) {
   return (
-    <span className="flex items-center gap-2.5 rounded-full bg-panel px-3.5 py-2">
+    <span className="flex min-w-0 shrink items-center gap-2.5 rounded-full bg-panel px-3.5 py-2">
       <span className="text-xs text-text-muted">EXP</span>
       <span
         role="progressbar"
@@ -56,7 +41,7 @@ function ExpPill({ rate }: { readonly rate: number }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={rate}
-        className="h-2 overflow-hidden rounded-full bg-hover"
+        className="h-2 min-w-[60px] shrink overflow-hidden rounded-full bg-hover"
         style={{ width: EXP_BAR_WIDTH }}
       >
         <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.min(100, Math.max(0, rate))}%` }} />
@@ -66,50 +51,45 @@ function ExpPill({ rate }: { readonly rate: number }) {
   )
 }
 
-function Countdown({ label, tiles }: { readonly label: string; readonly tiles: readonly CountdownTile[] }) {
+/** 넓은 폭 인사 줄 오른쪽의 일일 · 주간 숫자 타일. 1초마다 바뀌어, 시계를 이 칸에만 두고 인사 줄 전체를 다시 그리지 않는다 */
+function ResetTiles({ dailyResetAtMs, weeklyResetAtMs }: { readonly dailyResetAtMs: number; readonly weeklyResetAtMs: number }) {
+  const nowMs = useNowMs(1000)
   return (
-    <div role="timer" aria-label={`${label} ${tiles.map((tile) => `${tile.value}${tile.unit}`).join(' ')}`} className="flex flex-col gap-1.5">
-      <span aria-hidden="true" className="text-xs font-bold text-text-muted">
-        {label}
-      </span>
-      <span aria-hidden="true" className="flex gap-[3px]">
-        {tiles.map((tile) => (
-          <span key={tile.unit} className="flex flex-col items-center gap-[3px]">
-            <span className="flex h-[43px] w-[52px] items-center justify-center rounded-xl bg-panel text-2xl font-bold text-text tabular-nums drop-shadow-[0_2px_4px_rgba(0,0,0,0.05)]">
-              {tile.value}
-            </span>
-            <span className="text-xs text-text-subtle">{tile.unit}</span>
-          </span>
-        ))}
-      </span>
+    <div className="flex shrink-0 items-end gap-[38px]">
+      <CountdownTiles label="일일 초기화까지" tiles={dailyCountdownTiles(dailyResetAtMs - nowMs)} />
+      <CountdownTiles label="주간 초기화까지" tiles={weeklyCountdownTiles(weeklyResetAtMs - nowMs)} />
     </div>
   )
 }
 
 /**
  * today 의 인사 줄. 왼쪽에 대표 캐릭터의 전신 그림과 이름 · 길드 · 레벨 · EXP, 오른쪽에 일일 · 주간 초기화까지 남은 시간의 숫자 타일이다.
- * 타일은 1초마다 바뀐다. 조회할 수 없는 캐릭터는 흰 실루엣이 서고 EXP 알약 대신 `조회 불가` 알약이다. 추적 캐릭터가 없으면 그 사실을 한 줄로
- * 알린다.
+ * 타일은 1초마다 바뀐다. 중간 폭은 타일을 `초기화까지` 카드로 떼어 내고 높이를 내용에 맞추며, 줄이 좁으면 EXP 알약이 레벨 아래로
+ * 내려간다. 전신 그림은 고른 동작으로 움직이고, 누르면 `대표 캐릭터 동작` 창을 연다. 조회할 수 없는 캐릭터는 흰 실루엣이 서고
+ * EXP 알약 대신 `조회 불가` 알약이다. 추적 캐릭터가 없으면 그 사실을 한 줄로 알린다.
  *
- * @example <TodayGreeting representative={view.representative} fetchedAt={fetchedAt} dailyResetAtMs={view.resets.daily.atMs} weeklyResetAtMs={view.resets.weekly.atMs} />
+ * @example <TodayGreeting representative={view.representative} fetchedAt={fetchedAt} dailyResetAtMs={view.resets.daily.atMs} weeklyResetAtMs={view.resets.weekly.atMs} onOpenMotion={openMotion} />
  */
 export function TodayGreeting({
   representative,
   fetchedAt,
   dailyResetAtMs,
   weeklyResetAtMs,
+  onOpenMotion,
 }: {
   readonly representative: RepresentativeView | null
   readonly fetchedAt: string | null
   readonly dailyResetAtMs: number
   readonly weeklyResetAtMs: number
+  /** 전신 그림 칸을 눌렀을 때 */
+  readonly onOpenMotion: () => void
 }) {
-  const nowMs = useNowMs(1000)
+  const tiles = useFrame() === 'wide'
   const stamp = formatFetchedAt(fetchedAt)
   return (
-    <div className="flex h-[210px] items-center gap-[22px] pt-11 pb-[50px] pl-1.5">
-      {representative === null ? null : <Figure view={representative} />}
-      <div className="flex min-w-0 flex-col gap-1.5">
+    <div className={`flex items-center gap-[22px] pl-1.5 ${tiles ? 'h-[210px] pt-11 pb-[50px]' : 'py-6'}`}>
+      {representative === null ? null : <FigureSpot view={representative} onOpenMotion={onOpenMotion} />}
+      <div className={`flex min-w-0 flex-col gap-1.5 ${tiles ? '' : 'flex-1'}`}>
         <p className="text-xs text-text-subtle">{stamp === '' ? 'today' : `today · ${stamp}`}</p>
         {representative === null ? (
           <p className="text-sm text-text-muted">추적 중인 캐릭터가 없습니다</p>
@@ -122,8 +102,8 @@ export function TodayGreeting({
                 <span className="shrink-0 text-sm text-text-muted">{representative.guildName}</span>
               ) : null}
             </div>
-            <div className="flex items-center gap-[13px]">
-              <span className="text-sm whitespace-pre text-text-muted">
+            <div className="flex flex-wrap items-center gap-x-[13px] gap-y-1.5">
+              <span className="shrink-0 text-sm whitespace-pre text-text-muted">
                 {representative.jobClass === undefined ? `Lv. ${representative.level}` : `Lv. ${representative.level}  ${representative.jobClass}`}
               </span>
               {representative.unavailable ? (
@@ -135,11 +115,12 @@ export function TodayGreeting({
           </>
         )}
       </div>
-      <div className="flex-1" />
-      <div className="flex shrink-0 items-end gap-[38px]">
-        <Countdown label="일일 초기화까지" tiles={dailyCountdownTiles(dailyResetAtMs - nowMs)} />
-        <Countdown label="주간 초기화까지" tiles={weeklyCountdownTiles(weeklyResetAtMs - nowMs)} />
-      </div>
+      {tiles ? (
+        <>
+          <div className="flex-1" />
+          <ResetTiles dailyResetAtMs={dailyResetAtMs} weeklyResetAtMs={weeklyResetAtMs} />
+        </>
+      ) : null}
     </div>
   )
 }

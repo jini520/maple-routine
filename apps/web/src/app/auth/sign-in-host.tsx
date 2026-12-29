@@ -12,6 +12,8 @@ import { ApiKeyForm } from '../../components/organisms/ApiKeyForm'
 import { FaqModal } from '../../components/organisms/FaqModal'
 import { SignInWindow, type SignInStep } from '../../components/organisms/SignInWindow'
 import { startNexonRedirect } from '../../features/auth/nexon-redirect'
+import { useFrame } from '../../frame/use-frame'
+import { releasePageEntry, useBackClosesPage } from '../../navigation/back-closes-page'
 
 /**
  * 로그인 창을 스토어에 잇는 자리. 단계는 창이 열려 있는 동안만 든다. 닫았다 다시 열면 로그인부터 보인다.
@@ -33,6 +35,11 @@ export function SignInHost({ onClose }: { readonly onClose: () => void }) {
   const verifying = useAuthStore((state) => state.status === 'verifying')
   const pulling = useSignInPullStore((state) => state.phase !== 'idle')
   const pathname = usePathname()
+  // 좁은 폭에서는 화면 전체를 덮는 페이지라 휴대폰의 뒤로 가기로 닫는다. 기록 받기 창이 서면 페이지가 내려가 더한 기록을 걷는다.
+  useBackClosesPage(useFrame() === 'phone' && !pulling, onClose)
+  useEffect(() => {
+    if (pulling) releasePageEntry()
+  }, [pulling])
 
   // 온보딩을 마치지 않고 로그아웃한 사람이 다시 열면 앞서 넣은 키가 칸에 있다.
   useEffect(() => {

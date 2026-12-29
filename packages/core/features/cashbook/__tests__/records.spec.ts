@@ -6,6 +6,12 @@ import { queryClient } from '../../query/client'
 import { queryKeys } from '../../query/keys'
 
 
+// 저장 한 번이 저장소 함수에 넘기는 쓰는 곳. 넘기지 않은 저장소 함수는 저장의 트랜잭션이 끝나기를 기다리며 멈춘다.
+const mockSession = { db: null, prefs: {}, notePreferenceRecords: (): void => undefined }
+jest.mock('../../manual-save/run', () => ({
+  ...jest.requireActual('../../manual-save/run'),
+  runManualSave: jest.fn(async (_route: unknown, work: (session: unknown) => Promise<unknown>) => work(mockSession)),
+}))
 jest.mock('../../../storage/income', () => ({
   insertIncomeRecord: jest.fn(),
   insertIncomeRecords: jest.fn(),
@@ -1217,7 +1223,7 @@ describe('고치기와 지우기', () => {
     await editSpend({ ...지출행, quantity: 3 })
 
     // 메포 기록이라 요율이 없으면 그때의 규칙(1)이 붙는다.
-    expect(spend.updateSpendRecord).toHaveBeenCalledWith({ ...지출행, quantity: 3, mesoMarketFeePercent: 1 })
+    expect(spend.updateSpendRecord).toHaveBeenCalledWith({ ...지출행, quantity: 3, mesoMarketFeePercent: 1 }, mockSession)
     expect(rate.setLastPointRate).toHaveBeenCalledWith(1_180)
   })
 
@@ -1230,13 +1236,22 @@ describe('고치기와 지우기', () => {
     expect(rate.setLastPointRate).not.toHaveBeenCalled()
   })
 
+  // 서버가 이미 받은 수정이다. 실패로 돌리면 화면이 받은 수정을 저장하지 못했다고 알린다.
+  it('고친 뒤 시세를 기억하다가 실패해도 수정은 성공이다', async () => {
+    spend.updateSpendRecord.mockResolvedValue(undefined)
+    rate.setLastPointRate.mockRejectedValueOnce(new Error('기억'))
+    const { editSpend } = require('../records') as typeof import('../records')
+
+    await expect(editSpend(지출행)).resolves.toBeUndefined()
+  })
+
   it('종류대로 지운다', async () => {
     const { removeRecord } = require('../records') as typeof import('../records')
 
     await removeRecord({ kind: 'spend', record: 지출행, characterName: '' })
     await removeRecord({ kind: 'income', record: 수입행, characterName: '' })
 
-    expect(spend.deleteSpendRecord).toHaveBeenCalledWith('spd-1')
+    expect(spend.deleteSpendRecord).toHaveBeenCalledWith('spd-1', mockSession)
     expect(income.deleteIncomeRecord.mock.calls[0]?.[0]).toBe('inc-1')
   })
 
@@ -1251,10 +1266,10 @@ describe('고치기와 지우기', () => {
     await removeRecord({ kind: 'income', record: 수입행, characterName: '' })
     await removeRecord({ kind: 'income', record: 기타행, characterName: '' })
 
-    expect(income.updateIncomeRecord).toHaveBeenCalledWith(수입행, 옮길곳)
-    expect(income.updateIncomeRecord).toHaveBeenCalledWith(기타행, undefined)
-    expect(income.deleteIncomeRecord).toHaveBeenCalledWith('inc-1', 옮길곳)
-    expect(income.deleteIncomeRecord).toHaveBeenCalledWith('inc-2', undefined)
+    expect(income.updateIncomeRecord).toHaveBeenCalledWith(수입행, 옮길곳, mockSession)
+    expect(income.updateIncomeRecord).toHaveBeenCalledWith(기타행, undefined, mockSession)
+    expect(income.deleteIncomeRecord).toHaveBeenCalledWith('inc-1', 옮길곳, mockSession)
+    expect(income.deleteIncomeRecord).toHaveBeenCalledWith('inc-2', undefined, mockSession)
   })
 })
 
@@ -1944,9 +1959,9 @@ describe('같은 코어 합치기', () => {
       levelTo: 18,
       mesoAmount: 145 * 가격,
     })
-    expect(spend.mergeSpendRecords).toHaveBeenCalledWith(합친, [])
+    expect(spend.mergeSpendRecords).toHaveBeenCalledWith(합친, [], mockSession)
     // 기억은 합친 강화 후로 간다.
-    expect(remembered.rememberAfterSave).toHaveBeenCalledWith(합친)
+    expect(remembered.rememberAfterSave).toHaveBeenCalledWith(합친, mockSession)
   })
 
   it('다른 날 · 다른 캐릭터 · 다른 코어 · 헥사 스탯 기록과는 합치지 않고 새 기록을 넣는다', async () => {
@@ -1961,7 +1976,7 @@ describe('같은 코어 합치기', () => {
     await recordSpend(선참17, 지금)
 
     expect(spend.mergeSpendRecords).not.toHaveBeenCalled()
-    expect(spend.insertSpendRecord).toHaveBeenCalledWith(expect.objectContaining({ levelFrom: 17, levelTo: 18 }))
+    expect(spend.insertSpendRecord).toHaveBeenCalledWith(expect.objectContaining({ levelFrom: 17, levelTo: 18 }), mockSession)
   })
 
   // 늦게 적은 기록을 고쳐 먼저 적은 기록과 겹치게 하면, 먼저 적은 기록이 13 → 18 로 남고 고친 기록은 지워진다.
@@ -1974,8 +1989,8 @@ describe('같은 코어 합치기', () => {
 
     expect(spend.updateSpendRecord).not.toHaveBeenCalled()
     const 합친 = expect.objectContaining({ id: 'a', levelFrom: 13, levelTo: 18, mesoAmount: 325 * 가격 })
-    expect(spend.mergeSpendRecords).toHaveBeenCalledWith(합친, ['b'])
-    expect(remembered.rememberAfterEdit).toHaveBeenCalledWith(합친)
+    expect(spend.mergeSpendRecords).toHaveBeenCalledWith(합친, ['b'], mockSession)
+    expect(remembered.rememberAfterEdit).toHaveBeenCalledWith(합친, mockSession)
   })
 
   it('보관을 쓰면 묶인 기록이 가져간 몫을 되돌린 보관에서 다시 가져온다', async () => {
@@ -1997,6 +2012,7 @@ describe('같은 코어 합치기', () => {
         hexa: expect.objectContaining({ fragmentCount: 145, storageUses: [{ ocid: 'main', fragments: 145 }] }),
       }),
       [],
+      mockSession,
     )
   })
 })
@@ -2472,6 +2488,7 @@ describe('메소마켓 환전 수수료', () => {
 
     expect(spend.insertSpendRecord).toHaveBeenCalledWith(
       expect.objectContaining({ accountId: 'maple-1', category: 'etc', mesoAmount: 4_962_193, exchange: 판매만.exchange }),
+      mockSession,
     )
     expect(income.insertIncomeRecord).not.toHaveBeenCalled()
   })
@@ -2489,6 +2506,7 @@ describe('메소마켓 환전 수수료', () => {
         mesoAmount: 22_448_015,
         exchange: 수익.exchange,
       }),
+      mockSession,
     )
     expect(spend.insertSpendRecord).not.toHaveBeenCalled()
   })
@@ -2500,6 +2518,8 @@ describe('메소마켓 환전 수수료', () => {
 
     expect(income.updateIncomeRecord).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'e1', recordedAt: '2026-11-20T00:00:00.000Z', mesoAmount: 22_448_015 }),
+      undefined,
+      mockSession,
     )
     expect(spend.updateSpendRecord).not.toHaveBeenCalled()
     expect(spend.bumpSpendRecordsRevision).toHaveBeenCalled()
@@ -2515,7 +2535,7 @@ describe('메소마켓 환전 수수료', () => {
 
     await editMesoMarketExchange({ kind: 'income', record: 원본, characterName: '' }, 수익)
 
-    expect(income.updateIncomeRecord).toHaveBeenCalledWith(expect.objectContaining({ id: 'e2' }))
+    expect(income.updateIncomeRecord).toHaveBeenCalledWith(expect.objectContaining({ id: 'e2' }), undefined, mockSession)
     expect(spend.bumpSpendRecordsRevision).not.toHaveBeenCalled()
     expect(income.bumpIncomeRecordsRevision).not.toHaveBeenCalled()
   })

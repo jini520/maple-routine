@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Pressable, View } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 
-import { CheckBox, CheckIcon, Text } from '../../components/atoms'
+import { CheckBox, CheckIcon, Spinner, Text } from '../../components/atoms'
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { BottomSheet } from '../../components/organisms/BottomSheet/BottomSheet'
 import {
@@ -23,11 +23,12 @@ import {
   toggleFigureEmotion,
 } from '@maple-routine/core/features/figure-motion/config'
 import { useFigureMotionStore } from '@maple-routine/core/features/figure-motion/store'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
 import { boxShadowOf, type ShadowLayer } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../theme/context'
 import type { FigureDurationMs, FigureMotion, LookAction, LookEmotion } from '@maple-routine/core/types/figure-motion'
-import { tileSteps, type FigureStep } from './widgets/figure-motion'
+import { tileStepIndexAt, tileSteps, type FigureStep } from '@maple-routine/core/features/figure-motion/steps'
 import { RepresentativeFigure } from './widgets/RepresentativeFigure'
 import { FIGURE_CACHE_POLICY, useFigureReady } from './widgets/useFigureStep'
 
@@ -99,14 +100,6 @@ function useSheetClock(): SheetClock {
   return clock
 }
 
-/** 시계가 가리키는 칸 차례 */
-function stepIndexAt(clock: number, starts: readonly number[], total: number): number {
-  const at = clock % total
-  let index = 0
-  while (index < starts.length - 1 && at >= starts[index + 1]) index += 1
-  return index
-}
-
 /**
  * 칸 그림. 위젯처럼 그 동작의 그림을 겹쳐 깔고 지금 차례의 한 장만 보이며, 좌우를 뒤집어 그린다.
  *
@@ -114,12 +107,7 @@ function stepIndexAt(clock: number, starts: readonly number[], total: number): n
  */
 function TileFigure(props: { clock: SheetClock; imageUrl: string; code: LookAction | LookEmotion }): React.JSX.Element {
   const steps: FigureStep[] = useMemo(() => tileSteps(props.code), [props.code])
-  const starts = useMemo(
-    () => steps.reduce<number[]>((list, step, index) => [...list, index === 0 ? 0 : list[index - 1] + steps[index - 1].ms], []),
-    [steps],
-  )
-  const total = steps.reduce((sum, step) => sum + step.ms, 0)
-  const index = useSyncExternalStore(props.clock.subscribe, () => stepIndexAt(props.clock.now(), starts, total))
+  const index = useSyncExternalStore(props.clock.subscribe, () => tileStepIndexAt(steps, props.clock.now()))
   const step = steps[index]
   const shownKey = lookFrameKey(step.frame)
   const layers = [...new Map(steps.map((each) => [lookFrameKey(each.frame), each.frame])).entries()]
@@ -229,8 +217,20 @@ export function FigureMotionSheet(props: FigureMotionSheetProps): React.JSX.Elem
   const actionsFull = draft.actions.length >= MAX_FIGURE_ACTIONS
   const emotionsFull = draft.emotions.length >= MAX_FIGURE_EMOTIONS
 
+  const [saving, setSaving] = useState(false)
+
   async function apply(): Promise<void> {
-    await useFigureMotionStore.getState().save(props.ocid, draft)
+    setSaving(true)
+    try {
+      await useFigureMotionStore.getState().save(props.ocid, draft)
+    } catch (error) {
+      // 서버가 받지 않았다. 문구는 저장 쪽이 띄웠고, 고른 것을 둔 채 시트에 남는다. 다른 기기 때문에 거절된 저장은 다시 눌러도
+      // 같은 답이라 닫는다.
+      if (!isSaveRejected(error)) {
+        setSaving(false)
+        return
+      }
+    }
     props.onClose()
   }
 
@@ -269,6 +269,7 @@ export function FigureMotionSheet(props: FigureMotionSheetProps): React.JSX.Elem
       testId="figure-motion-sheet"
       label="대표 캐릭터 동작"
       onClose={props.onClose}
+      closeDisabled={saving}
       resetScrollKey={tab}
       header={
         <View className="gap-3">
@@ -331,11 +332,20 @@ export function FigureMotionSheet(props: FigureMotionSheetProps): React.JSX.Elem
             <Pressable
               role="button"
               aria-label="적용"
-              disabled={!complete}
+              aria-busy={saving}
+              disabled={!complete || saving}
               onPress={() => void apply()}
               className={`h-[52px] items-center justify-center rounded-full ${complete ? 'bg-primary' : 'bg-surface-2'}`}
             >
-              <Text className={`text-base font-bold ${complete ? 'text-on-primary' : 'text-text-disabled'}`}>적용</Text>
+              {/* 글자를 지우지 않고 가린다. 스크린리더는 글자를 그대로 읽는다 */}
+              <Text className={`text-base font-bold ${complete ? 'text-on-primary' : 'text-text-disabled'} ${saving ? 'opacity-0' : ''}`}>
+                적용
+              </Text>
+              {saving && (
+                <View testID="figure-motion-apply-busy" className="absolute inset-0 items-center justify-center">
+                  <Spinner size={16} className="text-on-primary" inButton />
+                </View>
+              )}
             </Pressable>
           </View>
         </View>

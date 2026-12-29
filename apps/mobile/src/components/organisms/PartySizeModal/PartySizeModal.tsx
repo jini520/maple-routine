@@ -82,13 +82,19 @@ export function PartySizeModal(props: {
    * 안 주면 고르개 대신 난이도 배지만 선다. 행이 난이도를 정하는 곳에서 연 모달이다.
    */
   onSelectDifficulty?: (difficulty: BossDifficulty) => void
-  /** 적용을 눌렀다. 이때 처음 값이 밖으로 나간다. 모달은 자기가 닫히는지 모른다. */
-  onApply: (next: { partySize: number; shares: PartyModalShares }) => void
+  /**
+   * 적용을 눌렀다. 이때 처음 값이 밖으로 나간다. 모달은 자기가 닫히는지 모른다. 서버 답을 기다리는 저장이면 약속을 돌려준다.
+   * 그동안 `적용` 이 스피너를 그리고 닫기를 받지 않는다. 실패 문구는 호출부가 띄운다.
+   */
+  onApply: (next: { partySize: number; shares: PartyModalShares }) => void | Promise<void>
   /** 닫았다(X · 바깥 탭 · 뒤로가기). **고친 값은 버린다.** */
   onClose: () => void
 }): React.JSX.Element {
   /** 고치는 중인 값. 적용을 누를 때까지 밖으로 안 나간다. */
   const [draft, setDraft] = useState({ partySize: props.partySize, shares: props.shares })
+  /** `onApply` 가 돌려준 약속을 기다리는 중 */
+  const [applying, setApplying] = useState(false)
+  const close = applying ? () => undefined : props.onClose
   /**
    * % 칸의 글자. 비율과 따로 든다. `33.` 처럼 치는 중인 글자는 비율로 못 옮기지만 칸에는 남아야 한다.
    * 비율은 글자가 받을 수 있는 값이 될 때마다 따라간다.
@@ -145,9 +151,21 @@ export function PartySizeModal(props: {
     setShares({ ...draft.shares, crystalMyShare: parsed.myShare, crystalSharesTotal: parsed.sharesTotal })
   }
 
+  async function apply(): Promise<void> {
+    if (applying) return
+    setApplying(true)
+    try {
+      // 자동이면 요율은 그 등급 요율로 내보낸다. 보스 수익 행이 이 값으로 그 기록을 다시 센다.
+      await props.onApply(splitFeeAuto ? { ...draft, shares: { ...draft.shares, splitFeePercent: effectiveFeePercent } } : draft)
+    } catch {
+      // 실패 문구는 호출부가 띄운다. 창은 고친 값을 든 채 남는다.
+    }
+    setApplying(false)
+  }
+
   return (
     // 가운데에 둔다. % 를 치는 동안만 위로 올린다. 가운데에 두면 키보드가 받는 금액과 적용을 덮는다.
-    <Modal onClose={props.onClose} align={typing ? 'top' : 'center'} testId="party-size-modal">
+    <Modal onClose={close} align={typing ? 'top' : 'center'} testId="party-size-modal">
       {/* 폭 320. `max-w-xs` 는 못박은 값이라 360 기기에서도 폭이 같다. */}
       <Modal.Panel maxWidth="max-w-xs">
         {/* 변수는 바깥 층에서 다시 선언하고 색은 안쪽 층이 칠한다. 같은 층이면 옛 값으로 풀린다. */}
@@ -178,7 +196,8 @@ export function PartySizeModal(props: {
               <Pressable
                 testID="party-size-modal-close"
                 role="button"
-                onPress={props.onClose}
+                disabled={applying}
+                onPress={close}
                 aria-label="닫기"
                 className="-mt-2.5 h-11 w-11 items-center justify-center"
               >
@@ -302,12 +321,9 @@ export function PartySizeModal(props: {
               <Button
                 variant="primary"
                 testID="party-size-modal-apply"
-                onPress={() =>
-                  props.onApply(
-                    // 자동이면 요율은 그 등급 요율로 내보낸다. 보스 수익 행이 이 값으로 그 기록을 다시 센다.
-                    splitFeeAuto ? { ...draft, shares: { ...draft.shares, splitFeePercent: effectiveFeePercent } } : draft,
-                  )
-                }
+                busy={applying}
+                disabled={applying}
+                onPress={() => void apply()}
                 className="mt-1 w-full items-center"
               >
                 적용

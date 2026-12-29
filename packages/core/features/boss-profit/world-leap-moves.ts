@@ -23,6 +23,7 @@ import { moveManualTrackedContentToOcid } from '../../storage/manual-tracked-con
 import { movePartiesToOcid } from '../../storage/parties'
 import { movePartyAppointmentsToOcid } from '../../storage/party-appointments'
 import { moveRememberedLevelsToOcid } from '../../storage/remembered-levels'
+import { writePreferenceRecords } from '../../storage/save-session'
 import { moveSpendRecordsToOcid } from '../../storage/spend'
 import { queryClient } from '../query/client'
 import { queryKeys } from '../query/keys'
@@ -70,13 +71,16 @@ async function moveLink(fromOcid: string, toOcid: string): Promise<number> {
 /**
  * 이어진 연결마다 옛 ocid 의 기록을 새 ocid 로 옮기는 회차.
  *
+ * 연결 하나는 Preferences 기록 쓰기의 줄에서 옮긴다. 손으로 적는 저장이 답을 기다리는 사이에 옮기면, 그 저장이 기다리기 전에 읽은
+ * 목록으로 덮어 옮긴 ocid 가 옛 ocid 로 돌아간다.
+ *
  * @returns 옮긴 보스 기간 수. 회차가 기록을 다시 읽을지 이것으로 가른다
  */
 export async function moveWorldLeapRecords(): Promise<number> {
   const links = await getCharacterWorldLeaps().catch(() => [])
   let moved = 0
   for (const link of links) {
-    moved += await moveLink(link.fromOcid, link.toOcid)
+    moved += await writePreferenceRecords(() => moveLink(link.fromOcid, link.toOcid))
   }
   return moved
 }

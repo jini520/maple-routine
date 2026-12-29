@@ -6,6 +6,7 @@ import type { BossCharacterView } from '../store'
 import {
   displayedBosses,
   displayedBossSections,
+  weeklyBossRingProgress,
   weeklyBossTally,
   weeklyClearedCount,
   type DisplayedBoss,
@@ -576,6 +577,23 @@ describe('weeklyBossTally: 주간 한도로 자른 남은 수와 전체', () => 
     const view = character({ worldKey: 'challengers', weeklyBosses: [season, ...registered(12), ...offList(1)] })
 
     expect(tallyOf(view)).toEqual({ remaining: 12, total: 13 })
+  })
+})
+
+// 레일 링은 앱과 웹이 함께 쓴다. 요구 레벨이 모자란 보스를 세면 링이 끝까지 차지 않는다.
+describe('weeklyBossRingProgress: 레일 링의 주간 보스 진행', () => {
+  const WEEKLY_NAMES = bossesInSection('weekly').map((entry) => entry.name)
+
+  it('요구 레벨이 모자란 보스는 세지 않고, 잡은 수와 센 수를 12 안에서 준다', () => {
+    const cleared = WEEKLY_NAMES.slice(0, 13).map((name, index) =>
+      boss({ name, difficulty: 'hard', cycle: 'weekly', isRegistered: true, isComplete: index < 3, ownComplete: index < 3 }),
+    )
+    const blocked = boss({ name: '유피테르', difficulty: 'normal', cycle: 'weekly', isRegistered: true })
+    const low = character({ level: 260, weeklyBosses: [blocked] })
+
+    expect(weeklyBossRingProgress(character({ weeklyBosses: cleared }), 'auto', null)).toEqual({ completed: 3, total: 12 })
+    expect(displayedBosses(low, 'weekly', 'auto', null)).toHaveLength(1)
+    expect(weeklyBossRingProgress(low, 'auto', null)).toEqual({ completed: 0, total: 0 })
   })
 })
 

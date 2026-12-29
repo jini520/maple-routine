@@ -49,7 +49,7 @@ function bossTile(boss: { bossKey: string; difficulty: BossDifficulty }) {
     <ScheduleTile
       key={boss.bossKey}
       art={bossPortraitArt(bossPortraitAssetIdOf(boss.bossKey))}
-      mark={null}
+      complete={false}
       meta={null}
       action={{ label: name, onPress: noop }}
     >

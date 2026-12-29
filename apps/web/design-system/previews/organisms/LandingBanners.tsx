@@ -27,8 +27,8 @@ export const cards = {
     height: 640,
     render: () => (
       <div className="flex flex-col gap-4">
-        <BannerBlock kind="event" width={482} feed={DEMO_NOTICE_FEED.event} onOpenDetail={noop} onOpenList={noop} />
-        <BannerBlock kind="event" width={482} feed={{ status: 'failed' }} onOpenDetail={noop} onOpenList={noop} />
+        <BannerBlock kind="event" widthClass="w-[482px]" feed={DEMO_NOTICE_FEED.event} onOpenDetail={noop} onOpenList={noop} />
+        <BannerBlock kind="event" widthClass="w-[482px]" feed={{ status: 'failed' }} onOpenDetail={noop} onOpenList={noop} />
       </div>
     ),
   },

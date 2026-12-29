@@ -104,11 +104,14 @@ export function PartySizeModal({
   readonly autoFee?: { readonly grade: MvpGradeKey; readonly percent: number } | null
   /** 난이도를 골랐다. 저장하지 않는다. 주지 않으면 고르개 대신 난이도 배지만 선다. 줄이 난이도를 정하는 보스 관리에서 연 창이다 */
   readonly onSelectDifficulty?: (difficulty: BossDifficulty) => void
-  readonly onApply: (next: { partySize: number; shares: BossPartyShareColumns }) => void
+  /** 서버 답을 기다리는 저장이면 약속을 돌려준다. 그동안 `적용` 이 스피너를 그리고 닫기를 받지 않는다. 실패 문구는 호출부가 띄운다 */
+  readonly onApply: (next: { partySize: number; shares: BossPartyShareColumns }) => void | Promise<void>
   readonly onClose: () => void
 }) {
   const titleId = useId()
   const [draft, setDraft] = useState({ partySize, shares })
+  /** `onApply` 가 돌려준 약속을 기다리는 중 */
+  const [applying, setApplying] = useState(false)
   /** % 칸의 글자. `33.` 처럼 치는 중인 글자는 비율로 못 옮기지만 칸에는 남아야 해서 비율과 따로 든다 */
   const [percentText, setPercentText] = useState(() => percentTextOf(shares))
   const [seededAt, setSeededAt] = useState(difficulty)
@@ -151,8 +154,21 @@ export function PartySizeModal({
     if (parsed !== null) setShares({ ...draft.shares, crystalMyShare: parsed.myShare, crystalSharesTotal: parsed.sharesTotal })
   }
 
+  async function apply(): Promise<void> {
+    if (applying) return
+    setApplying(true)
+    try {
+      // 자동이면 요율은 그 등급 요율로 내보낸다. 보스 수익 행이 이 값으로 그 기록을 다시 센다.
+      await onApply(splitFeeAuto ? { ...draft, shares: { ...draft.shares, splitFeePercent: effectiveFeePercent } } : draft)
+    } catch {
+      // 실패 문구는 호출부가 띄운다. 창은 고친 값을 든 채 남는다.
+    }
+    setApplying(false)
+  }
+  const close = applying ? () => undefined : onClose
+
   return (
-    <ModalFrame width={400} labelledBy={titleId} onClose={onClose} className="flex flex-col gap-3.5 rounded-[20px] p-[26px]">
+    <ModalFrame width={400} labelledBy={titleId} onClose={close} className="flex flex-col gap-3.5 rounded-[20px] p-[26px]">
       <div className="flex items-start gap-2.5">
         <span className="overflow-hidden rounded-full">
           <BossIcon bossKey={bossKey} size={36} />
@@ -170,7 +186,8 @@ export function PartySizeModal({
         <button
           type="button"
           aria-label="닫기"
-          onClick={onClose}
+          disabled={applying}
+          onClick={close}
           className="flex h-[30px] w-9 shrink-0 items-center justify-center rounded-full bg-field text-text-muted hover:bg-hover hover:text-text"
         >
           <X aria-hidden="true" size={18} strokeWidth={2} />
@@ -264,14 +281,7 @@ export function PartySizeModal({
         )}
       </div>
 
-      <Button
-        variant="primary"
-        onClick={() =>
-          // 자동이면 요율은 그 등급 요율로 내보낸다. 보스 수익 행이 이 값으로 그 기록을 다시 센다.
-          onApply(splitFeeAuto ? { ...draft, shares: { ...draft.shares, splitFeePercent: effectiveFeePercent } } : draft)
-        }
-        className="w-full"
-      >
+      <Button variant="primary" busy={applying} onClick={() => void apply()} className="w-full">
         적용
       </Button>
     </ModalFrame>

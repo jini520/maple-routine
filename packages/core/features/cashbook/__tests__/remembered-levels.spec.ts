@@ -1,4 +1,5 @@
 // 심볼 · 헥사 코어의 강화 레벨 기억. 추적을 시작할 때 넥슨 값으로 채우고, 그 뒤로는 사용자가 저장한 기록을 따른다.
+import type { SaveSession } from '../../../storage/save-session'
 import type { SpendRecord } from '../../../storage/spend'
 
 jest.mock('../../auth/current-credential', () => ({ credentialOfOcid: jest.fn() }))
@@ -116,13 +117,16 @@ const 헥사: SpendRecord = {
   recordedAt: '2026-10-30T00:00:00.000Z',
 }
 
+const SESSION: SaveSession = { db: null, prefs: {} as SaveSession['prefs'], notePreferenceRecords: () => undefined }
+
 describe('기록이 기억을 옮긴다', () => {
   it('저장하면 강화 후 레벨이 기억이 된다. 심볼은 심볼 key, 헥사 스킬은 코어 이름이다', async () => {
-    await rememberAfterSave(헥사)
-    await rememberAfterSave({ ...헥사, category: 'symbol', itemKey: 'cernium', levelFrom: 3, levelTo: 5, hexa: null })
+    await rememberAfterSave(헥사, SESSION)
+    await rememberAfterSave({ ...헥사, category: 'symbol', itemKey: 'cernium', levelFrom: 3, levelTo: 5, hexa: null }, SESSION)
 
-    expect(storage.rememberLevels).toHaveBeenCalledWith('ocid-1', 'hexa', { '매화검 본초 : 선참 VI': 28 }, 'overwrite')
-    expect(storage.rememberLevels).toHaveBeenCalledWith('ocid-1', 'symbol', { cernium: 5 }, 'overwrite')
+    // 기록을 적는 저장의 쓰는 곳으로 적어야 기억이 그 기록과 같은 요청으로 서버에 간다.
+    expect(storage.rememberLevels).toHaveBeenCalledWith('ocid-1', 'hexa', { '매화검 본초 : 선참 VI': 28 }, 'overwrite', SESSION)
+    expect(storage.rememberLevels).toHaveBeenCalledWith('ocid-1', 'symbol', { cernium: 5 }, 'overwrite', SESSION)
   })
 
   it('헥사 스탯 · 캐릭터 없는 기록 · 다른 분류는 기억을 안 건드린다', async () => {
@@ -137,8 +141,8 @@ describe('기록이 기억을 옮긴다', () => {
   it('지운 기록이 가장 최근이었을 때만 기억이 그 기록의 강화 전으로 돌아간다', async () => {
     getLatestSpendFor.mockResolvedValue({ ...헥사 })
     const latestId = await latestLevelRecordId(헥사)
-    await rememberAfterRemove(헥사, latestId)
-    expect(storage.rememberLevels).toHaveBeenCalledWith('ocid-1', 'hexa', { '매화검 본초 : 선참 VI': 25 }, 'overwrite')
+    await rememberAfterRemove(헥사, latestId, SESSION)
+    expect(storage.rememberLevels).toHaveBeenCalledWith('ocid-1', 'hexa', { '매화검 본초 : 선참 VI': 25 }, 'overwrite', SESSION)
 
     storage.rememberLevels.mockClear()
     getLatestSpendFor.mockResolvedValue({ ...헥사, id: 'spd-later' })

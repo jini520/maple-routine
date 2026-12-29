@@ -36,7 +36,12 @@ export function TrackingModeModal({
 
   async function apply(): Promise<void> {
     setBusy(true)
-    await onApply(selected)
+    try {
+      await onApply(selected)
+    } finally {
+      // 서버가 받지 않으면 창이 남는다. 다시 누를 수 있게 푼다.
+      setBusy(false)
+    }
   }
 
   return (

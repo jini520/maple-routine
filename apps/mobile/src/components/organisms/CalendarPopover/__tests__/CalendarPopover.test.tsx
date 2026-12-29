@@ -29,6 +29,17 @@ async function 그리기(props: Partial<CalendarPopoverProps> = {}) {
 }
 
 describe('CalendarPopover', () => {
+  // 저장이 끝난 뒤에 닫는 자리에서 쓴다. 글자를 가리고 스피너를 그리며, 한 번 더 눌러도 내보내지 않는다.
+  it('`busy` 면 `확인` 이 스피너를 그리고 눌리지 않는다', async () => {
+    const { view, onConfirm } = await 그리기({ busy: true })
+
+    await fireEvent.press(view.getByRole('button', { name: '확인' }))
+
+    expect(view.getByRole('button', { name: '확인' }).props.accessibilityState).toMatchObject({ disabled: true, busy: true })
+    expect(view.getByTestId('button-busy')).toBeTruthy()
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
   it('날을 누르면 안에서만 고르고 내보내지 않는다', async () => {
     const { view, onConfirm } = await 그리기()
 

@@ -51,6 +51,23 @@ export function bossPortraitArt(portraitAssetId: string | null | undefined): Cro
   return croppedArtOf('boss_portrait', portraitAssetId)
 }
 
+/** 웹 타일(136 × 74)의 크롭 종류. 서버가 자른 그림은 웹만 읽는 목록(`webFiles`)에 있고, 크롭 줄은 앱 · 웹에 오지 않는다 */
+type TileCropType = 'boss_portrait_tile' | 'daily_quest_region_tile'
+
+/**
+ * 웹 타일의 그림. 서버가 타일 모양으로 자른 그림은 타일과 비율이 같아 덮어 가운데에 놓는다. 그 그림이 없으면 `card`(카드 그림)를
+ * 그린다. 서버가 타일을 자르지 못한 짝과 타일 그림이 없는 옛 사본이 그렇다.
+ */
+function tileArtOf(type: TileCropType, assetId: string | null | undefined, card: () => CroppedArt): CroppedArt {
+  const tile = assetId == null ? null : assetImage(`cut:${type}:${assetId}`)
+  return tile === null ? card() : { image: tile, crop: COVER_CROP }
+}
+
+/** 웹 스케줄러 보스 타일의 초상. 웹 화면만 부른다. 앱은 타일 그림을 내려받지 않는다 */
+export function bossPortraitTileArt(portraitAssetId: string | null | undefined): CroppedArt {
+  return tileArtOf('boss_portrait_tile', portraitAssetId, () => bossPortraitArt(portraitAssetId))
+}
+
 /** 보스 초상의 원형 아이콘. 자른 그림은 정사각이라 어느 크기의 상자에도 그대로 맞는다. */
 export function bossPortraitIconArt(portraitAssetId: string | null | undefined): CroppedArt {
   return croppedArtOf('boss_portrait_icon', portraitAssetId)
@@ -61,6 +78,11 @@ export function bossPortraitIconArt(portraitAssetId: string | null | undefined):
 /** 컨텐츠 카드에 까는 지역 지도. */
 export function dailyQuestRegionArt(backgroundAssetId: string | null | undefined): CroppedArt {
   return croppedArtOf('daily_quest_region', backgroundAssetId)
+}
+
+/** 웹 스케줄러 컨텐츠 타일의 지역 지도. 웹 화면만 부른다 */
+export function dailyQuestRegionTileArt(backgroundAssetId: string | null | undefined): CroppedArt {
+  return tileArtOf('daily_quest_region_tile', backgroundAssetId, () => dailyQuestRegionArt(backgroundAssetId))
 }
 
 /** 컨텐츠 카드의 지역 아이콘. 컨텐츠 표의 `regionIcon` 그림이다. */

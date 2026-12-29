@@ -9,3 +9,5 @@ export const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 
 /** 탭바(또는 안전영역) 위로 띄우는 간격. 웹 `0.75rem`. */
 export const STACK_GAP = 12
+/** 화면 위쪽에 설 때 위 안전영역 아래로 띄우는 간격 */
+export const TOP_GAP = 8

@@ -19,7 +19,7 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
-  window.history.replaceState(null, '', '/settings/app#characters')
+  window.history.replaceState(null, '', '/settings/app#accounts')
   host = document.createElement('div')
   root = createRoot(host)
 })
@@ -32,7 +32,7 @@ describe('useLocationHash', () => {
   it('들어온 주소의 꼬리를 읽는다', () => {
     act(() => root.render(<Probe />))
 
-    expect(host.textContent).toBe('hash:#characters')
+    expect(host.textContent).toBe('hash:#accounts')
   })
 
   it('꼬리를 지우면 읽는 화면이 다시 그려지고 방문 기록은 늘지 않는다', () => {

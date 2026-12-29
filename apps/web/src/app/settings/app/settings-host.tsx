@@ -8,6 +8,8 @@ import { useDataStartChoice } from '@maple-routine/core/features/data-start-date
 import { dataStartDateText } from '@maple-routine/core/features/data-start-date/copy'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { SAVE_FAILED } from '@maple-routine/core/features/manual-save/copy'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useOverFrameStore } from '@maple-routine/core/features/over-frame/store'
 import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
 import { clearRecordGroupsAndReload } from '@maple-routine/core/features/server-sync/clear'
@@ -34,17 +36,15 @@ import { ThemeModal, WEB_THEME_LABELS, type ThemeChoice } from '../../../compone
 import { TrackingModeModal } from '../../../components/organisms/TrackingModeModal'
 import { AppSettingsBody } from '../../../components/templates/AppSettingsBody'
 import { webAppInfoPort } from '../../../native/adapters/web-native'
-import { useCharacterManageOpenStore } from '../../../features/character-manage/open-request'
 import { clearLocationHash, useLocationHash } from '../../../navigation/location-hash'
-import { ACCOUNT_MANAGE_HASH, CHARACTER_MANAGE_HASH } from '../../../navigation/settings-links'
+import { openCharacterManage, useCharacterManageWindow } from '../../../features/session/character-manage-window'
+import { ACCOUNT_MANAGE_HASH } from '../../../navigation/settings-links'
 import { applyWebTheme, useDocumentTheme } from '../../../theme/web-theme'
 import { AccountManageHost } from './account-manage-host'
-import { CharactersHost } from './characters-host'
 import { MvpGradeSettingsHost } from './mvp-grade-settings-host'
 
 /** 지금 열린 창. 로그아웃 · 데이터 삭제 · 계정 삭제는 앱 정보 및 계정 창에서 열고, 닫으면 그 창으로 돌아간다 */
 type SettingsWindow =
-  | 'characters'
   | 'accounts'
   | 'theme'
   | 'trackingMode'
@@ -55,11 +55,9 @@ type SettingsWindow =
   | 'clearData'
   | 'deleteAccount'
 
-/** 주소의 꼬리로 여는 창. 캐릭터 관리는 다른 페이지의 링크가, 계정 관리는 넥슨 연동에서 돌아오는 주소가 연다 */
+/** 주소의 꼬리로 여는 창. 넥슨 연동에서 돌아오는 주소가 계정 관리를 연다 */
 function windowOfHash(hash: string): SettingsWindow | null {
-  if (hash === CHARACTER_MANAGE_HASH) return 'characters'
-  if (hash === ACCOUNT_MANAGE_HASH) return 'accounts'
-  return null
+  return hash === ACCOUNT_MANAGE_HASH ? 'accounts' : null
 }
 
 /**
@@ -68,7 +66,8 @@ function windowOfHash(hash: string): SettingsWindow | null {
  * 로그아웃 · 계정 삭제 · 데이터 삭제는 앱과 같은 core 함수를 부른다. 로그아웃하면 로그인해야 여는 이 주소에서 셸이 비로그인 홈으로
  * 보내고 로그인 창을 연다.
  *
- * `보스 관리` 는 창이 아니라 보스 스케줄러 페이지로 간다. 웹의 보스 관리 창은 그 페이지의 캐릭터 카드마다 있다.
+ * `보스 관리` 는 창이 아니라 보스 관리 페이지로 간다. 창은 판 · 상세 카드의 캐릭터만 다뤄 여기서 열 캐릭터가 없고, 페이지는 캐릭터를 고를 수 있다.
+ * `캐릭터 관리` 는 셸의 창을 연다. 다른 페이지의 입구도 같은 창을 보던 페이지 위에 연다.
  */
 export function SettingsHost() {
   const faq = useFaqSheet('app-settings')
@@ -91,10 +90,7 @@ export function SettingsHost() {
   const hash = useLocationHash()
   // 다른 페이지의 창이 계정 관리를 맡기면 그것이 남아 있는 동안 계정 관리 창이 선다. 닫을 때 비운다.
   const accountRequest = useAccountManageOpenStore((state) => state.request)
-  // 새 계정을 등록하면 그 메이플 ID 를 고른 캐릭터 관리 창이 선다. 닫을 때 비운다.
-  const newMapleId = useCharacterManageOpenStore((state) => state.mapleId)
-  const shown: SettingsWindow | null =
-    accountRequest !== null ? 'accounts' : newMapleId !== null ? 'characters' : (open ?? windowOfHash(hash))
+  const shown: SettingsWindow | null = accountRequest !== null ? 'accounts' : (open ?? windowOfHash(hash))
 
   // 데이터 삭제 창을 열 때마다 건수를 다시 센다. 세는 동안은 숫자 자리에 `-` 가 선다.
   useEffect(() => {
@@ -119,14 +115,9 @@ export function SettingsHost() {
     useAccountManageOpenStore.getState().clear()
     close()
   }
-
-  const closeCharacters = () => {
-    useCharacterManageOpenStore.getState().clear()
-    close()
-  }
   const openCharactersOf = (mapleId: string) => {
     closeAccounts()
-    useCharacterManageOpenStore.getState().open(mapleId)
+    useCharacterManageWindow.getState().show(mapleId)
   }
 
   function applyTheme(choice: ThemeChoice): void {
@@ -137,23 +128,28 @@ export function SettingsHost() {
   }
 
   async function applyTrackingMode(next: TrackingMode): Promise<void> {
-    // 수동으로 바꾸면 추적 캐릭터의 컨텐츠를 다 채운 뒤에 끝난다. 못 채운 캐릭터가 있어도 모드는 이미 수동이라 닫는다.
-    let failed = false
+    let unseeded: number
     try {
-      await setMode(next)
-    } catch {
-      failed = true
+      ;({ unseeded } = await setMode(next))
+    } catch (error) {
+      // 서버가 받지 않으면 모드가 그대로다. 창을 지키고 알린다. 다른 기기 때문에 거절된 저장만 닫는다.
+      if (isSaveRejected(error)) close()
+      else useToastStore.getState().showError(SAVE_FAILED)
+      return
     }
+    // 수동으로 바꾸면 추적 캐릭터의 컨텐츠를 채워 함께 저장한 뒤에 끝난다. 못 채운 캐릭터가 있어도 모드는 이미 수동이라 닫는다.
     close()
-    if (failed) useToastStore.getState().showError(TRACKING_MODE_SEED_FAILED_TOAST)
+    if (unseeded > 0) useToastStore.getState().showError(TRACKING_MODE_SEED_FAILED_TOAST)
   }
 
   async function applyDataStart(next: string): Promise<void> {
     try {
       await useDataStartDateStore.getState().apply(next, new Date())
       close()
-    } catch {
-      useToastStore.getState().showError('저장하지 못했습니다')
+    } catch (error) {
+      // 다른 기기 때문에 거절된 저장은 다시 눌러도 같은 답이라 닫는다.
+      if (isSaveRejected(error)) close()
+      else useToastStore.getState().showError('저장하지 못했습니다')
     }
   }
 
@@ -192,15 +188,14 @@ export function SettingsHost() {
         version={version}
         dataStartLabel={dataStartDateText(dataStartDate)}
         onOpenDataStart={() => setOpen('dataStart')}
-        onOpenCharacters={() => setOpen('characters')}
+        onOpenCharacters={openCharacterManage}
         onOpenAccounts={() => setOpen('accounts')}
-        onOpenBosses={() => router.push('/boss')}
+        onOpenBosses={() => router.push('/boss/manage')}
         onOpenTrackingMode={() => setOpen('trackingMode')}
         onOpenTheme={() => setOpen('theme')}
         onOpenMvpGrade={() => setOpen('mvpGrade')}
         onOpenAbout={() => setOpen('about')}
       />
-      {shown === 'characters' ? <CharactersHost mapleId={newMapleId} onClose={closeCharacters} /> : null}
       {/* 맡긴 것이 바뀌면 처음 설 창이 달라서 새로 세운다. */}
       {shown === 'accounts' ? (
         <AccountManageHost
