@@ -15,7 +15,7 @@ import {
 } from '@maple-routine/core/features/server-maintenance/store'
 import { returnToWaitingRoom, useWaitingRoomStore } from '@maple-routine/core/features/server-waiting-room/store'
 import { startServerSyncAfterWrites } from '@maple-routine/core/features/server-sync/after-write'
-import { CHANGED_POLL_ENABLED, startChangedPoll } from '@maple-routine/core/features/server-sync/changed-poll'
+import { startChangedPoll } from '@maple-routine/core/features/server-sync/changed-poll'
 import { kickServerSync } from '@maple-routine/core/features/server-sync/kick'
 import { focusManager } from '@tanstack/react-query'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
@@ -270,7 +270,7 @@ function SessionLayer(props: ShellLayersProps) {
 
   // 기록을 적는 페이지가 보이는 동안 다른 기기가 적은 기록이 있는지 묻는다. 잠금 창이 서면 이 층이 내려가 타이머도 멈춘다.
   useEffect(() => {
-    if (!isReady || !CHANGED_POLL_ENABLED) return
+    if (!isReady) return
     return startChangedPoll()
   }, [isReady])
 

@@ -142,4 +142,9 @@ describe('web-shell 의 배선', () => {
   it('켤 때의 동기화를 기록과 상관없는 페이지에서는 미룬다', () => {
     expect(shell).toContain('whenOffOtherScreen(() => void kickServerSync())')
   })
+
+  // 로그인 전에는 받은 번호가 없어 물을 것이 없다. 이펙트가 멈추는 함수를 돌려줘야 잠금 창이 선 동안 묻는 요청이 나가지 않는다.
+  it('다른 기기의 기록을 묻는 타이머는 준비된 뒤에 걸고, 층이 내려가면 멈춘다', () => {
+    expect(shell).toContain('    if (!isReady) return\n    return startChangedPoll()\n  }, [isReady])')
+  })
 })
