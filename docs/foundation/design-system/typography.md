@@ -74,7 +74,7 @@
 | 제목 아래 설명 | `text-xs` | `획득한 아이템을 선택하세요` |
 | 대기 인원 | `text-2xl font-bold` | 서버 대기실의 앞 기기 수(`WaitingRoomLock`). 이 창에서 읽을 것이 이 수 하나라 `화면 대표 금액` 과 같게 둔다([[ADR-548]] 결정 4) |
 | 주 버튼 | `text-base font-bold` | 폭을 다 쓰는 버튼. `Button` `primary` · `SheetActionButton` · 선택 줄의 `적용` |
-| 보조 버튼 | `text-sm font-semibold` | `Button` `text` · `tint` · `soft` · `dangerText` |
+| 보조 버튼 | `text-sm font-semibold` | `Button` `text` · `soft` · `dangerText` |
 | 작은 버튼 | `text-xs font-semibold` | `Button` `sm` · 카드 안 알약 버튼 |
 
 ### 섹션과 묶음

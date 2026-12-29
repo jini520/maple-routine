@@ -85,7 +85,7 @@ export function ApiKeyForm(props: ApiKeyFormProps): React.JSX.Element {
       {/* 채운 알약이 아니다. 키 경로를 넥슨 버튼과 같은 무게로 보이지 않게 한다. */}
       <TutorialAnchor name="api-key-confirm">
         <Button
-          variant="tint"
+          variant="soft"
           onPress={handleSubmit}
           disabled={isSubmitDisabled}
           busy={props.isSubmitting}

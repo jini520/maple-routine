@@ -59,7 +59,7 @@ export function TutorialAsk({ intro }: { intro: TutorialIntro }): React.JSX.Elem
           </Text>
           <Text className="text-sm text-text">가이드를 볼까요?</Text>
           <View className="mt-1.5 flex-row gap-2">
-            <Button variant="tint" size="sm" onPress={declineTutorial} hitSlop={HIT_SLOP} className={BUTTON_CLASS}>
+            <Button variant="soft" size="sm" onPress={declineTutorial} hitSlop={HIT_SLOP} className={BUTTON_CLASS}>
               건너뛰기
             </Button>
             <Button variant="primary" size="sm" onPress={acceptTutorial} hitSlop={HIT_SLOP} className={BUTTON_CLASS}>
