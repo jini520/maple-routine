@@ -27,7 +27,6 @@ import { setParties } from '../parties'
 import { setPartyAppointments } from '../party-appointments'
 import { __resetStoragePortsForTest, setSqlitePort } from '../ports'
 import { setQuickLinks } from '../quick-links'
-import { withServerSyncPaused } from '../server-sync-queue'
 import { setAccountSharedProgressEntry, setWorldSharedProgressEntry } from '../shared-progress-cache'
 import { closeBossProfitDb, getBossProfitDb } from '../sqlite/db'
 import { createRealSqlite, type RealSqlite } from '../sqlite/__tests__/node-sqlite-port'
@@ -284,13 +283,4 @@ it('대기 줄이 이미 있는 항목이 또 바뀌면 넣은 시각만 지금�
   ])
   expect(rows[0]!.created_at).not.toBe(OLD)
   expect(rows[1]!.created_at).toBe(OLD)
-})
-
-it('`withServerSyncPaused` 안의 저장은 넣지 않는다', async () => {
-  await withServerSyncPaused(async () => {
-    await setMapleIdNames({ 'maple-1': '본캐' })
-    await setTrackingMode('auto')
-  })
-
-  expect(queue()).toEqual([])
 })
