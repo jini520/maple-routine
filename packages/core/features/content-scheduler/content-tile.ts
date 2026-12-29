@@ -2,8 +2,9 @@
  * 스케줄러 컨텐츠 타일에 쓰는 이름 · 글자 · 완료. 앱과 웹의 타일이 같은 값을 그리게 하는 계산.
  *
  * 타일은 퀘스트 상태(`완료` · `진행 중` · `시작 안함`)를 글자로 쓰지 않는다. 끝난 것만 흐리게 그리고, 남은 일은 흐리지 않은 타일로 읽는다.
+ * 점수나 층수를 적는 타일은 상한이 없는 값이라 끝나도 흐리지 않는다.
  */
-import { GUILD_UNDERGROUND_WATERWAY_KEY } from '../../lib/scheduler/content-kinds'
+import { contentCheckTypeOf } from '../../lib/scheduler/contents'
 import { dailyContentCompletion, weeklyContentCompletion } from './content-completion'
 import type { ScheduledContent } from './content-groups'
 import type { ContentList } from './content-lists'
@@ -13,10 +14,8 @@ import { contentTileNameOf, type ContentTileName } from './content-tile-name'
 export interface ContentTile extends ContentTileName {
   /** 그림을 까는 타일인가. 표에 없는 횟수 컨텐츠는 그림이 없다 */
   readonly illustrated: boolean
-  /** 흐리게 그리는가. 완료 판정과 같아서 묶음 제목의 완료 수와 흐린 타일 수가 같다 */
+  /** 흐리게 그리고 `CLEAR` 를 다는가. 완료 판정을 따르되, 점수나 층수를 적는 타일은 완료여도 `false` 다 */
   readonly complete: boolean
-  /** 끝난 타일에 `CLEAR` 를 다는가. 지하 수로는 점수에 상한이 없어 달지 않는다 */
-  readonly marked: boolean
   /** 오른쪽 위의 숫자와 단위(`7` `/14` · `2400` `점`) */
   readonly number: { readonly value: string; readonly unit: string } | null
   /** 오른쪽 위의 흐린 글자(`진행 불가` · `마감`) */
@@ -43,11 +42,12 @@ export function contentTileOf(item: ScheduledContent, list: Pick<ContentList, 'c
   const { label } = status
   const number = label === null ? null : NUMBER_LABEL.exec(label)
   const word = label !== null && number === null && !HIDDEN_LABELS.has(label) ? label : null
+  // 플래그 레이스도 점수로 세지만 숫자를 적지 않는다. 흐리지 않으면 했는지 알 수 없다.
+  const showsScore = number !== null && contentCheckTypeOf(contentKey) === 'score'
   return {
     ...contentTileNameOf(contentKey, status.name),
     illustrated: status.illustrated,
-    complete: word === null && completed,
-    marked: contentKey !== GUILD_UNDERGROUND_WATERWAY_KEY,
+    complete: word === null && completed && !showsScore,
     number: number === null ? null : { value: number[1], unit: number[2] },
     word,
   }
