@@ -10,7 +10,9 @@ import { useTutorialTarget, type TutorialRect } from '../use-tutorial-target'
 const RUN: TutorialRun = {
   page: 'hunt-income',
   topics: ['loot'],
-  moves: [{ step: 1, action: 1, title: '', text: '', anchor: 'hunt-fragment', advance: 'look', scene: cashbook() }],
+  moves: [
+    { step: 1, action: 1, title: '', text: '', anchor: 'hunt-fragment', advance: 'look', scene: cashbook(), isStart: false, label: '', turn: 1, turns: 1 },
+  ],
   index: 0,
 }
 const SCREEN = { top: 8, bottom: 700 }

@@ -5,7 +5,6 @@ import { inventoryCellKeyOf } from '@maple-routine/core/features/inventory/cells
 import { DEMO_CHARACTERS, KANG_EUNHO } from '@maple-routine/core/features/tutorial/demo/characters'
 import {
   DEMO_FRAGMENTS,
-  DEMO_SOLD_FRAGMENTS,
   demoHuntRecord,
   demoIncomeRecords,
   demoInventory,
@@ -19,7 +18,6 @@ import { cellMenuAnchorOf } from '../../../components/molecules/InventoryCell'
 import { CashbookModal } from '../../../components/organisms/CashbookModal'
 import type { InventoryBoardProps } from '../../../components/organisms/InventoryBoard'
 import { InventoryCellMenu } from '../../../components/organisms/InventoryCellMenu'
-import { HuntSaleModal } from '../../../components/organisms/InventoryModals'
 import { InventoryPage } from '../../../components/organisms/InventoryPage'
 import { InventoryWindow } from '../../../components/organisms/InventoryWindow'
 import { placeInventoryWindow } from '../../../features/inventory/window-place'
@@ -53,23 +51,12 @@ const WINDOW = {
   onClose: noop,
 } as const satisfies Partial<ModalProps>
 
-const SALE_WINDOW = {
-  characters: [KANG_EUNHO],
-  standIn: { ocid: KANG_EUNHO.ocid, untracked: [] },
-  dataStartDate: null,
-  loadHuntCoreStorage: WINDOW.loadHuntCoreStorage,
-  onSave: async () => undefined,
-  onSaveMany: async () => undefined,
-  onClose: noop,
-} as const satisfies Partial<ComponentProps<typeof HuntSaleModal>>
-
-/** 강은호가 팔기 전과 판 뒤에 보관한 조각 */
-const loadAllFragments = async (ocid: string): Promise<number> => (ocid === KANG_EUNHO.ocid ? DEMO_FRAGMENTS : 0)
-const loadLeftFragments = async (): Promise<number> => DEMO_FRAGMENTS - DEMO_SOLD_FRAGMENTS
+/** 강은호가 팔기 전에 보관한 조각 */
+const loadFragmentStorage = async (ocid: string): Promise<number> => (ocid === KANG_EUNHO.ocid ? DEMO_FRAGMENTS : 0)
 
 function seedOf(scene: CashbookScene, now: Date): ModalProps['seed'] {
-  if (scene.sheet === 'hunt') return { category: 'hunting', record: demoHuntRecord(now) }
-  if (scene.sheet === 'sale') return { category: 'hunt_loot_sale', record: demoSaleRecord(now, scene.priced) }
+  if (scene.sheet === 'hunt') return { category: 'hunting', record: demoHuntRecord(now, scene.hunt) }
+  if (scene.sheet === 'sale') return { category: 'hunt_loot_sale', record: demoSaleRecord(now, false) }
   return undefined
 }
 
@@ -114,12 +101,12 @@ export function IncomeSheetDemo({ scene, now }: { readonly scene: CashbookScene;
   return (
     <CashbookModal
       // 창은 적어 둔 값을 처음에만 읽는다.
-      key={`${scene.sheet}-${scene.priced}`}
+      key={`${scene.sheet}-${scene.hunt}`}
       {...WINDOW}
       dateKey={today}
       todayDateKey={today}
       floorDateKey={today}
-      loadFragmentStorage={loadAllFragments}
+      loadFragmentStorage={loadFragmentStorage}
       seed={seedOf(scene, now)}
     />
   )
@@ -178,9 +165,4 @@ export function CellMenuDemo() {
       {rect === null ? null : <InventoryCellMenu cell={FRAGMENT_CELL} anchor={anchor} anchorRect={rect} onChoose={noop} onClose={noop} />}
     </>
   )
-}
-
-/** 조각 판매 창 */
-export function SaleSheetDemo() {
-  return <HuntSaleModal {...SALE_WINDOW} itemKey={FRAGMENT_CELL.itemKey} loadFragmentStorage={loadLeftFragments} />
 }

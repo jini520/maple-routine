@@ -104,15 +104,16 @@ export interface PartyTimeScene {
   decided: boolean
 }
 
+/** 사냥 폼에 채운 값의 차례 */
+export type HuntFill = 'empty' | 'character' | 'ground' | 'sojae' | 'fragments'
+
 export interface CashbookScene {
   screen: 'cashbook'
   dial: boolean
   /** 수입 시트. `hunt` 는 사냥 폼, `category` 는 분류 고르개, `sale` 은 사냥 전리품 판매 폼이다 */
   sheet: 'hunt' | 'category' | 'sale' | null
-  /** 가격을 넣는 입력 카드를 열었나 */
-  priceCard: boolean
-  /** 판매 폼에 가격이 적혔나 */
-  priced: boolean
+  /** 사냥 폼을 어디까지 채웠나. 앞의 것은 모두 채워져 있다 */
+  hunt: HuntFill
   /** 조각을 보관한 사냥 기록이 있나 */
   hunted: boolean
   /** 조각을 판 기록이 있나 */
@@ -123,7 +124,6 @@ export interface InventoryScene {
   screen: 'inventory'
   /** 조각 칸의 메뉴 */
   menu: boolean
-  sheet: boolean
 }
 
 export type DemoScene =
@@ -194,11 +194,10 @@ export const cashbook = (over: Partial<CashbookScene> = {}): CashbookScene => ({
   screen: 'cashbook',
   dial: false,
   sheet: null,
-  priceCard: false,
-  priced: false,
+  hunt: 'fragments',
   hunted: true,
   sold: false,
   ...over,
 })
 
-export const inventory = (over: Partial<InventoryScene> = {}): InventoryScene => ({ screen: 'inventory', menu: false, sheet: false, ...over })
+export const inventory = (over: Partial<InventoryScene> = {}): InventoryScene => ({ screen: 'inventory', menu: false, ...over })

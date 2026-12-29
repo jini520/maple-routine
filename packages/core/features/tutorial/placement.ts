@@ -15,6 +15,12 @@ export interface TutorialScreen {
   safeTop: number
 }
 
+/** 화면에 그려지는 캐릭터의 크기 */
+export interface FigureSize {
+  width: number
+  height: number
+}
+
 export interface TutorialPlacement {
   bubble: { left: number; top: number; width: number }
   /** 캐릭터 발끝의 가운데 */
@@ -41,7 +47,7 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 /**
- * 밝힌 곳의 위, 아래, 옆 차례로 높이나 폭이 되는 곳에 놓는다. 어디에도 못 놓으면 화면 바닥에 붙여 밝힌 곳과 겹친다.
+ * 밝힌 곳의 위, 아래, 오른쪽, 왼쪽 차례로 높이나 폭이 되는 곳에 놓는다. 어디에도 못 놓으면 화면 바닥에 붙여 밝힌 곳과 겹친다.
  *
  * @param hole 밝힌 곳
  * @param bubbleHeight 다 찍힌 글로 잰 말풍선 높이
@@ -64,13 +70,15 @@ export function placeTutorial(
   const above = hole.top - HOLE_GAP
   const below = hole.top + hole.height + HOLE_GAP + clearBelow + standing
   const right = hole.left + hole.width + HOLE_GAP * 2
+  const left = hole.left - HOLE_GAP * 2 - groupWidth
 
   const isAbove = above - standing >= screen.safeTop
-  const isBeside = !isAbove && (besideFirst || below > lowest) && right + groupWidth + EDGE_GAP <= screen.width
+  const isRight = !isAbove && (besideFirst || below > lowest) && right + groupWidth + EDGE_GAP <= screen.width
+  const isBeside = isRight || (!isAbove && below > lowest && left >= EDGE_GAP)
   const middle = Math.max(hole.top, 0) / 2 + Math.min(hole.top + hole.height, screen.height) / 2
   const floor = isAbove ? above : isBeside ? clamp(middle + standing / 2, screen.safeTop + standing, lowest) : Math.min(below, lowest)
 
-  const groupLeft = isBeside ? right : clamp(center - groupWidth / 2, EDGE_GAP, screen.width - EDGE_GAP - groupWidth)
+  const groupLeft = isRight ? right : isBeside ? left : clamp(center - groupWidth / 2, EDGE_GAP, screen.width - EDGE_GAP - groupWidth)
   // 캐릭터가 밝힌 곳의 반대쪽에 서야 밝힌 곳을 가리지 않는다.
   const flip = center < groupLeft + FIGURE_LANE + 20
 
@@ -95,4 +103,20 @@ export function placeTutorialCenter(screen: TutorialScreen, bubbleHeight: number
     figure: { left: groupLeft + FIGURE_CENTER, top: top + bubbleHeight + 4 },
     flip: false,
   }
+}
+
+/** 말풍선과 캐릭터를 함께 두른 네모 */
+export function tutorialGroupOf({ bubble, figure }: TutorialPlacement, bubbleHeight: number, size: FigureSize): AnchorRect {
+  const left = Math.min(bubble.left, figure.left - size.width / 2)
+  const top = Math.min(bubble.top, figure.top - size.height)
+  const right = Math.max(bubble.left + bubble.width, figure.left + size.width / 2)
+  const bottom = Math.max(bubble.top + bubbleHeight, figure.top)
+  return { left, top, width: right - left, height: bottom - top }
+}
+
+/** 두 네모 사이의 거리. 겹치면 0 이다 */
+export function distanceBetween(a: AnchorRect, b: AnchorRect): number {
+  const across = Math.max(0, b.left - (a.left + a.width), a.left - (b.left + b.width))
+  const down = Math.max(0, b.top - (a.top + a.height), a.top - (b.top + b.height))
+  return Math.hypot(across, down)
 }

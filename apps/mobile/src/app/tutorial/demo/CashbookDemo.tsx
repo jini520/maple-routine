@@ -1,14 +1,9 @@
 /** 데모 화면 가운데 가계부 · 수입 시트 · 인벤토리 */
-import { FRAGMENT_PRICE_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { amountsOfDays, type DayRecord } from '@maple-routine/core/features/cashbook/records'
 import { useCashbookPeriod } from '@maple-routine/core/features/cashbook/use-cashbook-period'
-import { inventoryItemNameOf } from '@maple-routine/core/features/inventory/item-look'
 import { DEMO_CHARACTERS, KANG_EUNHO } from '@maple-routine/core/features/tutorial/demo/characters'
 import {
   DEMO_FRAGMENTS,
-  DEMO_FRAGMENT_ITEM_KEY,
-  DEMO_FRAGMENT_PRICE,
-  DEMO_SOLD_FRAGMENTS,
   demoHuntRecord,
   demoIncomeRecords,
   demoInventory,
@@ -17,7 +12,6 @@ import {
 import type { CashbookScene, InventoryScene } from '@maple-routine/core/features/tutorial/demo/scenes'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 
-import { InputCardLayer } from '../../../components/organisms/InputCard/InputCardLayer'
 import { CashbookView } from '../../cashbook/CashbookScreen'
 import { IncomeSheet, type IncomeSheetProps } from '../../cashbook/IncomeSheet'
 import { InventoryCellMenu, InventoryView } from '../../inventory/InventoryScreen'
@@ -40,9 +34,8 @@ const SHEET = {
   onClose: noop,
 } as const satisfies Partial<IncomeSheetProps>
 
-/** 강은호가 팔기 전과 판 뒤에 보관한 조각 */
-const loadAllFragments = async (ocid: string): Promise<number> => (ocid === KANG_EUNHO.ocid ? DEMO_FRAGMENTS : 0)
-const loadLeftFragments = async (): Promise<number> => DEMO_FRAGMENTS - DEMO_SOLD_FRAGMENTS
+/** 강은호가 팔기 전에 보관한 조각 */
+const loadFragmentStorage = async (ocid: string): Promise<number> => (ocid === KANG_EUNHO.ocid ? DEMO_FRAGMENTS : 0)
 
 function datesOf(now: Date): Pick<IncomeSheetProps, 'dateKey' | 'todayDateKey' | 'earliestDateKey'> {
   const today = getCurrentKstDateKey(now)
@@ -50,26 +43,9 @@ function datesOf(now: Date): Pick<IncomeSheetProps, 'dateKey' | 'todayDateKey' |
 }
 
 function seedOf(scene: CashbookScene, now: Date): IncomeSheetProps['seed'] {
-  if (scene.sheet === 'hunt') return { category: 'hunting', record: demoHuntRecord(now) }
-  if (scene.sheet === 'sale') return { category: 'hunt_loot_sale', record: demoSaleRecord(now, scene.priced) }
+  if (scene.sheet === 'hunt') return { category: 'hunting', record: demoHuntRecord(now, scene.hunt) }
+  if (scene.sheet === 'sale') return { category: 'hunt_loot_sale', record: demoSaleRecord(now, false) }
   return undefined
-}
-
-/** 조각 가격을 친 입력 카드 */
-function DemoPriceCard(): React.JSX.Element {
-  return (
-    <InputCardLayer
-      label="개당 가격"
-      context={inventoryItemNameOf(DEMO_FRAGMENT_ITEM_KEY)}
-      icon="meso"
-      unit="메소"
-      reading
-      chips={FRAGMENT_PRICE_QUICK_ADDS}
-      value={String(DEMO_FRAGMENT_PRICE)}
-      onConfirm={noop}
-      onCancel={noop}
-    />
-  )
 }
 
 export function CashbookDemo({ scene, now }: { scene: CashbookScene; now: Date }): React.JSX.Element {
@@ -94,19 +70,18 @@ export function CashbookDemo({ scene, now }: { scene: CashbookScene; now: Date }
       {scene.sheet !== null && (
         <IncomeSheet
           // 시트는 적어 둔 값을 처음에만 읽는다.
-          key={`${scene.sheet}-${scene.priced}`}
+          key={`${scene.sheet}-${scene.hunt}`}
           {...SHEET}
           {...datesOf(now)}
-          loadFragmentStorage={loadAllFragments}
+          loadFragmentStorage={loadFragmentStorage}
           seed={seedOf(scene, now)}
         />
       )}
-      {scene.priceCard && <DemoPriceCard />}
     </>
   )
 }
 
-export function InventoryDemo({ scene, now }: { scene: InventoryScene; now: Date }): React.JSX.Element {
+export function InventoryDemo({ scene }: { scene: InventoryScene }): React.JSX.Element {
   const { cells, faces } = demoInventory()
   return (
     <>
@@ -114,17 +89,6 @@ export function InventoryDemo({ scene, now }: { scene: InventoryScene; now: Date
         <InventoryView cells={cells} faces={faces} tab="all" state="ready" onSelectTab={noop} onPressCell={noop} onAdd={noop} />
       </DemoPage>
       {scene.menu && <DemoCellMenu cell={cells[0]!} />}
-      {scene.sheet && (
-        <IncomeSheet
-          {...SHEET}
-          {...datesOf(now)}
-          characters={[KANG_EUNHO]}
-          loadFragmentStorage={loadLeftFragments}
-          startCategory="hunt_loot_sale"
-          startLootKind="fragment"
-          standIn={{ ocid: KANG_EUNHO.ocid, untracked: [] }}
-        />
-      )}
     </>
   )
 }

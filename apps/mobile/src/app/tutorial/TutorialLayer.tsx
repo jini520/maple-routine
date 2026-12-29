@@ -16,11 +16,14 @@ import type { DemoScene } from '@maple-routine/core/features/tutorial/demo/scene
 import { advanceTutorial, exitTutorial, pressTutorial, skipTutorialStep, type TutorialRun } from '@maple-routine/core/features/tutorial/store'
 import type { TutorialAnchor, TutorialMove } from '@maple-routine/core/features/tutorial/steps'
 import {
+  distanceBetween,
   placeTutorial,
   placeTutorialCenter,
   TUTORIAL_EXIT_ROW,
+  tutorialGroupOf,
   type AnchorRect,
   type TutorialPlacement,
+  type TutorialScreen,
 } from '@maple-routine/core/features/tutorial/placement'
 import { useTutorialFigure, type TutorialFigure } from '@maple-routine/core/features/tutorial/use-tutorial-figure'
 import { useTutorialTarget, type TutorialSurface } from '@maple-routine/core/features/tutorial/use-tutorial-target'
@@ -34,9 +37,9 @@ import { Badge } from '../../components/atoms/Badge/Badge'
 import { PopoverCaret } from '../../components/molecules/Popover/Popover'
 import { AnimatedView } from '../../lib/nativewind-interop'
 import { useBottomSafeAreaPx, useTopSafeAreaPx } from '../../lib/safe-area'
-import { useScreenLayout } from '../../lib/screen-layout'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { FLOATING_PLATE_SHADOW } from '../../lib/theme/floating-plate'
-import { measureTutorialAnchor, scrollToTutorialAnchor } from '../../lib/tutorial-anchor-registry'
+import { measureTutorialAnchor, scrollToTutorialAnchor, type AppTutorialRect } from '../../lib/tutorial-anchor-registry'
 import { useThemeAppearance } from '../../theme/context'
 import { buildPopoverScopeVariables } from '../../theme/theme-vars'
 import { FIGURE_HEIGHT, FIGURE_WIDTH, RepresentativeFigure } from '../today/widgets/RepresentativeFigure'
@@ -83,6 +86,11 @@ const TALL_TARGET = 64
 
 /** 화면에 그리는 캐릭터의 배율 */
 const FIGURE_SCALE = 1.7
+const FIGURE = { width: FIGURE_WIDTH * FIGURE_SCALE, height: FIGURE_HEIGHT * FIGURE_SCALE }
+/** 태블릿에서 말풍선이 밝힌 곳과 이보다 떨어지면 같은 단계라도 밝힌 곳 옆으로 옮긴다 */
+const FAR_PX = 160
+/** `한 번만` 위에 있는 `매주 반복` 의 높이와 사이. 말풍선이 그 위로 올라가 두 항목을 모두 보인다 */
+const ONCE_MENU_ABOVE = 68
 
 function holeOf(rect: AnchorRect): AnchorRect {
   return {
@@ -317,7 +325,7 @@ function Exit({ top, right }: { top: number; right: number }): React.JSX.Element
 }
 
 function hasSheet(scene: DemoScene): boolean {
-  return 'sheet' in scene && scene.sheet !== null && scene.sheet !== false
+  return 'sheet' in scene && scene.sheet !== null
 }
 
 /** 시트가 이번 동작에서 처음 열리나. 튜토리얼이 시작할 때 이미 열려 있는 시트는 올라오지 않는다 */
@@ -345,10 +353,20 @@ function resized(before: Placed, bubbleHeight: number): Placed {
 
 /** 말풍선과 캐릭터가 그 자리에 있으면 밝힌 곳과 손가락을 가리나 */
 function covers({ place, bubbleHeight }: Placed, hole: AnchorRect): boolean {
-  const { bubble, figure } = place
-  const top = Math.min(bubble.top, figure.top - FIGURE_HEIGHT * FIGURE_SCALE)
-  const bottom = Math.max(bubble.top + bubbleHeight, figure.top)
-  return hole.top < bottom && top < hole.top + hole.height + FINGER_SIZE
+  const { top, height } = tutorialGroupOf(place, bubbleHeight, FIGURE)
+  return hole.top < top + height && top < hole.top + hole.height + FINGER_SIZE
+}
+
+/** 태블릿에서 말풍선과 캐릭터가 밝힌 곳과 손가락을 가리거나 밝힌 곳에서 멀리 떨어져 있나 */
+function isAstray({ place, bubbleHeight }: Placed, hole: AnchorRect): boolean {
+  const group = tutorialGroupOf(place, bubbleHeight, FIGURE)
+  return distanceBetween(group, { ...hole, height: hole.height + FINGER_SIZE }) === 0 || distanceBetween(group, hole) > FAR_PX
+}
+
+/** 창 전체를 비켜 설 위치. 화면에 그럴 폭과 높이가 없으면 `null` 이다 */
+function besideFrame(screen: TutorialScreen, frame: AnchorRect, bubbleHeight: number): TutorialPlacement | null {
+  const place = placeTutorial(screen, frame, bubbleHeight, FIGURE.height)
+  return distanceBetween(tutorialGroupOf(place, bubbleHeight, FIGURE), frame) === 0 ? null : place
 }
 
 export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element {
@@ -356,7 +374,9 @@ export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element 
   const bubble = useRef<View>(null)
   const moves = !useReducedMotion()
   const insets = useSafeAreaInsets()
-  const { edgeGapPx } = useScreenLayout()
+  const layout = useScreenLayout()
+  const { edgeGapPx } = layout
+  const isTablet = isTabletLayout(layout)
   const exitTop = useTopSafeAreaPx()
   const safeTop = exitTop + TUTORIAL_EXIT_ROW
   // 데모 화면의 머리 · 시트 · 창이 모두 이 값을 읽어 종료 줄 아래로 함께 내려간다.
@@ -369,7 +389,7 @@ export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element 
   // 상태 표시줄이 오른쪽에 서는 화면이 있다. 그 밑에 든 `건너뛰기` 는 보이지도 눌리지도 않는다.
   const width = size.width - insets.right
   const [placed, setPlaced] = useState<Placed | null>(null)
-  const [surface] = useState<TutorialSurface<AnchorRect>>(() => ({
+  const [surface] = useState<TutorialSurface<AppTutorialRect>>(() => ({
     measure: (anchor) => (root.current === null ? null : measureTutorialAnchor(anchor, root.current)),
     scroll: (anchor, visibleHeight) => scrollToTutorialAnchor(anchor, visibleHeight / 2),
   }))
@@ -381,26 +401,28 @@ export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element 
   // `onLayout` 으로 재면 앞 단계의 높이로 놓인 말풍선이 한 번 보였다가 옮겨 간다.
   useLayoutEffect(() => {
     if (target === null) return
-    const { step, advance, isStart } = run.moves[target.index]!
+    const { step, advance, isStart, anchor } = run.moves[target.index]!
     const plain = litOf(target.rect, run.moves.some((each) => each.step === step && each.advance === 'look'))
-    // 시안: 입력 카드의 값과 ＋ 메뉴의 위 항목, 한 번만 시트에서 고른 날짜를 가리지 않게 그 위로 올린다.
-    const { anchor, scene } = run.moves[target.index]!
-    const isOnceSheet = scene.screen === 'appointments' && scene.sheet?.kind === 'once'
-    const above = anchor === 'input-card-confirm' ? 156 : anchor === 'party-once' ? 68 : anchor === 'sheet-save' && isOnceSheet ? 461 : 0
+    const above = anchor === 'party-once' ? ONCE_MENU_ABOVE : 0
     const lit = { ...plain, top: plain.top - above, height: plain.height + above }
+    const screen = { width, height, safeTop }
+    const frame = isTablet ? target.rect.frame : undefined
     const fingerBelow = advance === 'press' ? tipOf(target.rect).top + FINGER_SIZE - FINGER_TIP.y - (target.rect.top + target.rect.height) : 0
     bubble.current?.measure((_x, _y, _width, bubbleHeight) =>
       setPlaced((before) => {
         // 같은 단계에서는 밝힌 곳을 가릴 때만 옮긴다. 글의 길이가 바뀌면 바닥을 그대로 두고 위로 늘인다.
         const kept = before !== null && before.step === step ? resized({ ...before, place: before.near ?? before.place, near: undefined }, bubbleHeight) : null
-        if (kept !== null && !isStart && kept.place.bubble.top >= safeTop && !covers(kept, lit)) return kept
-        const near = placeTutorial({ width, height, safeTop }, lit, bubbleHeight, FIGURE_HEIGHT * FIGURE_SCALE, Math.max(0, fingerBelow))
+        const outside = frame === undefined ? null : besideFrame(screen, frame, bubbleHeight)
+        const avoided = outside === null ? lit : frame!
+        const moved = kept !== null && (isTablet ? isAstray(kept, avoided) : covers(kept, avoided))
+        if (kept !== null && !isStart && kept.place.bubble.top >= safeTop && !moved) return kept
+        const near = outside ?? placeTutorial(screen, lit, bubbleHeight, FIGURE.height, Math.max(0, fingerBelow))
         return isStart
-          ? { step, bubbleHeight, place: placeTutorialCenter({ width, height, safeTop }, bubbleHeight), near }
+          ? { step, bubbleHeight, place: placeTutorialCenter(screen, bubbleHeight), near }
           : { step, bubbleHeight, place: near }
       }),
     )
-  }, [target, run.moves, width, height, safeTop])
+  }, [target, run.moves, width, height, safeTop, isTablet])
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -415,7 +437,7 @@ export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element 
     if (target === null || move === null || hole === null) return <View className="bg-scrim" style={StyleSheet.absoluteFill} />
     const steps = [...new Set(run.moves.map(({ step }) => step))]
     // 말풍선을 놓기 전에 높이를 재려면 폭은 맞아야 한다.
-    const place = placed?.place ?? placeTutorial({ width, height, safeTop }, hole, 0, FIGURE_HEIGHT * FIGURE_SCALE)
+    const place = placed?.place ?? placeTutorial({ width, height, safeTop }, hole, 0, FIGURE.height)
     return (
       <>
         {move.isStart ? (
@@ -424,7 +446,8 @@ export function TutorialLayer({ run }: { run: TutorialRun }): React.JSX.Element 
           <Light
             hole={hole}
             radius={radiusOf(move.anchor, hole)}
-            reach={Math.max(size.width, size.height)}
+            // 바탕의 바깥 모서리는 둥글다. 대각선보다 짧으면 화면의 모서리가 덮이지 않는다.
+            reach={Math.hypot(size.width, size.height)}
             index={target.index}
             moves={moves}
           />

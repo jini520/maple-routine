@@ -4,7 +4,7 @@ import { groupTotalMeso } from '../../boss-profit/character-groups'
 import { undecidedPartyCount } from '../../party-appointments/parties'
 import { DEMO_BOSS_KEY, DEMO_UNCLEARED_KEY, demoBossManage, demoBossProfit, demoCalculatorBoard } from '../demo/bosses'
 import { demoNowOf, KANG_EUNHO } from '../demo/characters'
-import { DEMO_FRAGMENTS, DEMO_SOLD_FRAGMENTS, demoIncomeRecords, demoInventory, demoSaleRecord } from '../demo/loot'
+import { DEMO_FRAGMENTS, DEMO_SOLD_FRAGMENTS, demoHuntRecord, demoIncomeRecords, demoInventory, demoSaleRecord } from '../demo/loot'
 import { DEMO_PARTY, demoParties } from '../demo/party'
 import { bossManage, bossProfit, calculator } from '../demo/scenes'
 
@@ -24,7 +24,7 @@ describe('demoBossProfit', () => {
     expect(duo.payoutMeso).toBe(Math.floor(solo.priceMeso! / 2))
   })
 
-  it('다른 난이도로 잡으면 등록한 난이도의 줄이 그 난이도의 줄로 바뀌고 금액이 더해진다', () => {
+  it('다른 난이도로 클리어하면 등록한 난이도의 줄이 그 난이도의 줄로 바뀌고 받는 금액이 더해진다', () => {
     const mainOf = (otherCleared: boolean) => demoBossProfit(bossProfit({ otherCleared }), NOW).groups[0]!
     const rowOf = (otherCleared: boolean) => mainOf(otherCleared).bossRows.filter((row) => row.bossKey === DEMO_UNCLEARED_KEY)
     expect(rowOf(false)).toHaveLength(1)
@@ -32,7 +32,7 @@ describe('demoBossProfit', () => {
     expect(rowOf(false)[0]).toMatchObject({ isComplete: false, payoutMeso: 0 })
     expect(rowOf(true)[0]!.isComplete).toBe(true)
     expect(rowOf(true)[0]!.difficulty).not.toBe(rowOf(false)[0]!.difficulty)
-    expect(groupTotalMeso(mainOf(true), {})).toBe(groupTotalMeso(mainOf(false), {}) + rowOf(true)[0]!.priceMeso!)
+    expect(groupTotalMeso(mainOf(true), {})).toBe(groupTotalMeso(mainOf(false), {}) + rowOf(true)[0]!.payoutMeso!)
   })
 })
 
@@ -74,5 +74,18 @@ describe('사냥 조각', () => {
     expect(hunt!.saleFeeMeso).toBeNull()
     expect(sale!.mesoAmount).toBeGreaterThan(0)
     expect(demoSaleRecord(NOW, false)).toMatchObject({ mesoAmount: 0, quantity: DEMO_SOLD_FRAGMENTS })
+  })
+
+  it('사냥 폼은 캐릭터 · 사냥터 · 소재 · 조각 차례로 채워진다', () => {
+    const fills = (['empty', 'character', 'ground', 'sojae', 'fragments'] as const).map((fill) => demoHuntRecord(NOW, fill))
+    expect(fills.map(({ ocid }) => ocid !== null)).toEqual([false, true, true, true, true])
+    expect(fills.map(({ itemKey }) => itemKey !== null)).toEqual([false, false, true, true, true])
+    expect(fills.map(({ hunt }) => hunt)).toMatchObject([
+      { sojae: 1, fragments: 0 },
+      { sojae: 1, fragments: 0 },
+      { sojae: 1, fragments: 0 },
+      { sojae: 4, fragments: 0 },
+      { sojae: 4, fragments: DEMO_FRAGMENTS },
+    ])
   })
 })

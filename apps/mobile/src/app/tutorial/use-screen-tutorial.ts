@@ -3,6 +3,7 @@ import { useTutorialPage, type TutorialPageState } from '@maple-routine/core/fea
 
 import { useScreenFocused } from '../../hooks/useScreenFocused'
 import { useScreenSettled } from '../../hooks/useScreenSettled'
+import { useTutorialLayout } from './use-tutorial-layout'
 
 /**
  * 화면의 튜토리얼을 띄우는 훅. 화면 전환이 끝난 뒤에 시작하고, 다른 화면으로 가면 닫는다.
@@ -12,5 +13,6 @@ import { useScreenSettled } from '../../hooks/useScreenSettled'
 export function useScreenTutorial(page: TutorialPage, { ready }: Pick<TutorialPageState, 'ready'>): void {
   const visible = useScreenFocused()
   const settled = useScreenSettled()
-  useTutorialPage(page, { visible, ready: ready && settled, layout: 'app' })
+  const layout = useTutorialLayout()
+  useTutorialPage(page, { visible, ready: ready && settled, layout })
 }

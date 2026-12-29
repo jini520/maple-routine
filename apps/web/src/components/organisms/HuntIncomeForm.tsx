@@ -145,44 +145,46 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
           selected={ocid}
           onSelect={(next) => void form.selectCharacter(next)}
         />
-        <SelectRow<string | null>
-          label="지역"
-          placeholder="지역 선택"
-          // 캐릭터가 없으면 고를 지역을 안 준다. 캐릭터 없이 적힌 옛 기록의 지역만 값으로 남긴다.
-          options={
-            ocid === null
-              ? [
-                  { value: null, label: '캐릭터를 먼저 고르세요' },
-                  ...(region === null ? [] : [{ value: region.key, label: region.name, icon: getHuntingRegionIconUrl(region.iconAssetId) }]),
-                ]
-              : [
-                  { value: null, label: '선택 안함' },
-                  ...form.regions.map((each) => ({ value: each.key, label: each.name, icon: getHuntingRegionIconUrl(each.iconAssetId) })),
-                ]
-          }
-          selected={form.regionKey}
-          onSelect={form.selectRegion}
-        />
-        <SelectRow<string | null>
-          label="사냥터"
-          placeholder="사냥터 선택"
-          options={
-            region === null
-              ? [{ value: null, label: '지역을 먼저 고르세요' }]
-              : [{ value: null, label: '선택 안함' }, ...form.grounds.map((each) => ({ value: each.key, label: each.name }))]
-          }
-          selected={form.groundKey}
-          onSelect={form.setGroundKey}
-          renderOption={(option, on) => (
-            <GroundOption
-              region={region}
-              ground={option.value === null ? null : (region?.grounds.find((each) => each.key === option.value) ?? null)}
-              label={option.label}
-              selected={on}
-            />
-          )}
-          below={<GroundSummary chosen={region === null || ground === null || form.killedMobs === null ? null : { region, ground, killedMobs: form.killedMobs }} />}
-        />
+        <div role="group" aria-label="지역과 사냥터" className="flex flex-col gap-1">
+          <SelectRow<string | null>
+            label="지역"
+            placeholder="지역 선택"
+            // 캐릭터가 없으면 고를 지역을 안 준다. 캐릭터 없이 적힌 옛 기록의 지역만 값으로 남긴다.
+            options={
+              ocid === null
+                ? [
+                    { value: null, label: '캐릭터를 먼저 고르세요' },
+                    ...(region === null ? [] : [{ value: region.key, label: region.name, icon: getHuntingRegionIconUrl(region.iconAssetId) }]),
+                  ]
+                : [
+                    { value: null, label: '선택 안함' },
+                    ...form.regions.map((each) => ({ value: each.key, label: each.name, icon: getHuntingRegionIconUrl(each.iconAssetId) })),
+                  ]
+            }
+            selected={form.regionKey}
+            onSelect={form.selectRegion}
+          />
+          <SelectRow<string | null>
+            label="사냥터"
+            placeholder="사냥터 선택"
+            options={
+              region === null
+                ? [{ value: null, label: '지역을 먼저 고르세요' }]
+                : [{ value: null, label: '선택 안함' }, ...form.grounds.map((each) => ({ value: each.key, label: each.name }))]
+            }
+            selected={form.groundKey}
+            onSelect={form.setGroundKey}
+            renderOption={(option, on) => (
+              <GroundOption
+                region={region}
+                ground={option.value === null ? null : (region?.grounds.find((each) => each.key === option.value) ?? null)}
+                label={option.label}
+                selected={on}
+              />
+            )}
+            below={<GroundSummary chosen={region === null || ground === null || form.killedMobs === null ? null : { region, ground, killedMobs: form.killedMobs }} />}
+          />
+        </div>
         {/* 효율 조각은 맵이 정한다. 줄은 늘 서고, 사냥터 전에는 40마리 기준 글자를 흐리게 적고 못 누른다 */}
         <FieldRow label="사냥 효율">
           <Segment

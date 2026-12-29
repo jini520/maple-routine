@@ -37,6 +37,9 @@ const profitRow = (bossKey: string): Find => (demo) =>
 const drawerGroup = (path: string): Find => (demo) =>
   all(demo, 'nav[aria-label="전체 메뉴"] > ul > li').filter((group) => group.querySelector(`a[href="${path}"]`) !== null)
 
+/** 위 메뉴 아래의 페이지 줄. 좁은 폭의 것이 같은 이름으로 뒤에 숨어 있다 */
+const pageRow = (group: string): Find => (demo) => all(demo, `nav[aria-label="${group} 메뉴"]`).slice(0, 1)
+
 const openMenu = at('button[aria-label="메뉴 열기"]')
 
 const calculatorLink = 'a[href="/utility/boss-profit-calculator"]'
@@ -61,12 +64,12 @@ const FIND: Readonly<Partial<Record<TutorialAnchor, Find>>> = {
   'boss-profit-total': at('section[aria-label="총 수입"] > div:first-child'),
   'menu-open': openMenu,
   'menu-schedule': at('nav[aria-label="메뉴"] a[href="/appointments"]'),
-  'schedule-pages': narrow(drawerGroup('/appointments'), at('nav[aria-label="스케줄러 메뉴"]')),
-  'ledger-pages': narrow(drawerGroup('/profit'), at('nav[aria-label="수입·지출 메뉴"]')),
-  'utility-pages': narrow(drawerGroup('/utility'), at('nav[aria-label="유틸리티 메뉴"]')),
+  'schedule-pages': narrow(drawerGroup('/appointments'), pageRow('스케줄러')),
+  'ledger-pages': narrow(drawerGroup('/profit'), pageRow('수입·지출')),
+  'utility-pages': narrow(drawerGroup('/utility'), pageRow('유틸리티')),
   'more-notices': (demo) => all(demo, `section[aria-label="${NOTICE_KIND_LABELS.app}"]`).map((column) => column.parentElement),
   'more-guides': around(button(/^튜토리얼 다시 보기/), 'section'),
-  'more-settings': at('a[aria-label="설정"]'),
+  'more-settings': at('header a[aria-label="설정"]'),
   'menu-utility': narrow(openMenu, at('nav[aria-label="메뉴"] a[href="/utility"]')),
   'menu-calculator': narrow(at(`nav[aria-label="전체 메뉴"] ${calculatorLink}`), at(`nav[aria-label="유틸리티 메뉴"] ${calculatorLink}`)),
   'menu-inventory': at('[data-inventory-toggle] button'),
@@ -97,6 +100,10 @@ const FIND: Readonly<Partial<Record<TutorialAnchor, Find>>> = {
     return cardOf(once).length > 0 ? cardOf(once) : cardOf(repeated)
   },
   'sheet-save': button(/^(저장|추가 완료 · \d+개)$/),
+  'hunt-character': (demo) => all(demo, '[role="dialog"] button[aria-label="캐릭터 고르기"]').map((open) => open.parentElement),
+  'hunt-ground': at('[role="dialog"] [role="group"][aria-label="지역과 사냥터"]'),
+  'hunt-sojae': (demo) => all(demo, '[role="dialog"] [role="group"][aria-label="소재"]').map((stepper) => stepper.parentElement),
+  'hunt-total': (demo) => all(demo, '[role="dialog"] p').filter(({ textContent }) => textContent?.startsWith('획득 메소')).map((line) => line.parentElement),
   'hunt-fragment': (demo) => all(demo, 'input[aria-label="솔 에르다 조각"]').map((input) => input.closest('label')?.parentElement),
   'cashbook-add': button('기록 추가'),
   'cashbook-income': button(/^수입/, '[role="menuitem"]'),
@@ -105,7 +112,6 @@ const FIND: Readonly<Partial<Record<TutorialAnchor, Find>>> = {
   'cashbook-sale-row': (demo) => all(demo, `[data-ledger-row="${demoSaleRecord(new Date(), true).id}"]`),
   'inventory-fragment': at('ul[aria-label="칸"] button[aria-label^="솔 에르다 조각"]'),
   'inventory-sell': button('판매', '[role="menuitem"]'),
-  'inventory-sale-form': at('[role="dialog"][aria-modal="true"]'),
   'account-login': (demo) => all(demo, '[role="dialog"] button[aria-label="넥슨ID 로그인"]').map((login) => login.parentElement),
   'account-add': button('API 키 추가'),
   'account-added': around(button(/^API 키 1 계정 설정/), 'section'),

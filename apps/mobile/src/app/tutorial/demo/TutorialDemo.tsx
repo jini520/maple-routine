@@ -47,7 +47,7 @@ function pageOf(scene: DemoScene, now: Date): ReactNode {
     case 'cashbook':
       return <CashbookDemo scene={scene} now={now} />
     case 'inventory':
-      return <InventoryDemo scene={scene} now={now} />
+      return <InventoryDemo scene={scene} />
   }
 }
 

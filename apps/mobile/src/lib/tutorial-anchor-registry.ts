@@ -13,9 +13,13 @@ export type ScrollerRef = RefObject<Scroller | null>
 /** 안에 든 가리키는 곳을 굴릴 스크롤 뷰. 페이지 스크롤과 시트가 자기 참조를 준다. */
 export const TutorialScroller = createContext<ScrollerRef | null>(null)
 
+/** 안에 든 가리키는 곳을 담은 창. 태블릿에서는 말풍선이 창 전체를 비켜 놓인다. */
+export const TutorialFrame = createContext<RefObject<View | null> | null>(null)
+
 interface Registered {
   node: View
   scroller: ScrollerRef | null
+  frame: RefObject<View | null> | null
   /** 스크롤 뷰의 아래쪽을 덮은 줄의 높이. 그 뒤에 든 부분은 밝히지 않는다 */
   coveredBottom: number
 }
@@ -42,19 +46,31 @@ export async function windowRectOfTutorialAnchor(name: AnchorName): Promise<Anch
   return entry === undefined ? null : measure(entry.node)
 }
 
+export interface AppTutorialRect extends TutorialRect {
+  /** 가리키는 곳을 담은 창의 위치 */
+  frame?: AnchorRect
+}
+
 /**
  * 가리키는 곳의 `root` 기준 위치. 등록되지 않았거나 크기가 없으면 `null` 이다.
  *
  * @param root 튜토리얼 층. 창 좌표의 시작점이 창마다 달라서 같은 창의 이 상자를 빼서 맞춘다
  */
-export async function measureTutorialAnchor(name: AnchorName, root: View): Promise<TutorialRect | null> {
+export async function measureTutorialAnchor(name: AnchorName, root: View): Promise<AppTutorialRect | null> {
   const entry = registered.get(name)
   if (entry === undefined) return null
   const scroller = entry.scroller?.current?.getNativeScrollRef?.() ?? null
-  const [origin, rect, view] = await Promise.all([measure(root), measure(entry.node), scroller === null ? null : measure(scroller)])
+  const frameNode = entry.frame?.current ?? null
+  const [origin, rect, view, frame] = await Promise.all([
+    measure(root),
+    measure(entry.node),
+    scroller === null ? null : measure(scroller),
+    frameNode === null ? null : measure(frameNode),
+  ])
   if (!(rect.width > 0 && rect.height > 0)) return null
   const clip = view !== null && view.height > 0 ? { top: view.top - origin.top, bottom: view.top + view.height - entry.coveredBottom - origin.top } : undefined
-  return { ...rect, left: rect.left - origin.left, top: rect.top - origin.top, clip }
+  const fromRoot = (each: AnchorRect): AnchorRect => ({ ...each, left: each.left - origin.left, top: each.top - origin.top })
+  return { ...fromRoot(rect), clip, frame: frame === null ? undefined : fromRoot(frame) }
 }
 
 /**

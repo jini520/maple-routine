@@ -56,6 +56,7 @@ import { TutorialListModal } from './TutorialListModal'
 import { storeReviewUrl } from './store-review-link'
 import { NOTICE_BANNER_GAP_PX, noticeBannerColumnWidths } from './notice-banner-columns'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
+import { useTutorialLayout } from '../tutorial/use-tutorial-layout'
 
 /**
  * 소식 분류 다섯. 순서는 사용자가 정했다.
@@ -185,6 +186,7 @@ export function SettingsScreen(): React.JSX.Element {
   const [showContact, setShowContact] = useState(false)
 
   const [showTutorials, setShowTutorials] = useState(false)
+  const tutorialLayout = useTutorialLayout()
 
   // 튜토리얼은 화면 위에 뜬다. 재생하는 동안 알림을 눌러 다른 화면으로 가면 그 화면을 덮는다.
   const focused = useScreenFocused()
@@ -193,7 +195,7 @@ export function SettingsScreen(): React.JSX.Element {
   async function play(page: TutorialPage): Promise<void> {
     // 모달이 떠 있는 동안에는 튜토리얼이 보이지 않는다.
     setShowTutorials(false)
-    if (!(await playTutorial(page, 'app'))) useToastStore.getState().showError('튜토리얼을 불러오지 못했습니다')
+    if (!(await playTutorial(page, tutorialLayout))) useToastStore.getState().showError('튜토리얼을 불러오지 못했습니다')
   }
 
   const openNotice = (notice: Notice): void => navigation.navigate('SettingsNoticeDetail', { noticeId: notice.id })
@@ -262,7 +264,8 @@ export function MoreView({
   const renderSection = (section: NoticeSection, widthPx?: number): React.JSX.Element => (
     <TutorialAnchor
       key={section.kind}
-      name={section.kind === 'app' ? 'more-notices' : null}
+      // 태블릿은 글 소식 셋이 한 화면에 들어와 함께 가리킨다.
+      name={section.kind === 'app' && !isTablet ? 'more-notices' : null}
       className="gap-2"
       style={widthPx === undefined ? undefined : { width: widthPx }}
     >
@@ -307,13 +310,14 @@ export function MoreView({
             한 번` 이다. 자주 바뀌는 것을 아래 두면 사용자가 스크롤을 배워야 한다. */}
         {isTablet ? (
           <>
-            <View
+            <TutorialAnchor
+              name="more-notices"
               testID="settings-notice-lines"
               className={layout.kind === 'wide' ? 'flex-row items-start' : 'gap-7'}
               style={layout.kind === 'wide' ? { gap: LINE_COLUMN_GAP_PX } : undefined}
             >
               {LINE_SECTIONS.map((section) => renderSection(section, lineColumnWidth))}
-            </View>
+            </TutorialAnchor>
             <View
               testID="settings-notice-banners"
               className="flex-row items-start"

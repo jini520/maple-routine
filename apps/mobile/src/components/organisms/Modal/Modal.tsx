@@ -30,6 +30,7 @@ import { useInDemo } from '../../../lib/demo-stage'
 import { MODAL_TOP_GAP_PX, resolveModalMaxHeight } from '../../../lib/modal-max-height'
 import { overlayWindowHeightPx } from '../../../lib/modal-metrics'
 import { useNativeModalGate } from '../../../lib/native-modal-gate'
+import { TutorialFrame } from '../../../lib/tutorial-anchor-registry'
 import { useOpenOverlay } from '../../../lib/open-overlays'
 import { LinearGradient } from '../../../lib/nativewind-interop'
 import { useScreenLayout } from '../../../lib/screen-layout'
@@ -240,14 +241,18 @@ function ModalCard(props: ModalCardProps): React.JSX.Element {
  */
 function ModalPanel(props: ModalPanelProps): React.JSX.Element {
   const maxHeight = useContext(MaxHeightContext)
+  const frame = useRef<View>(null)
   return (
     <View
+      ref={frame}
       testID="modal-panel"
       onStartShouldSetResponder={claimTouch}
       className={`w-full ${props.maxWidth ?? 'max-w-sm'}`}
       style={{ maxHeight }}
     >
-      <CapScroll testId="modal-panel-scroll">{props.children}</CapScroll>
+      <CapScroll testId="modal-panel-scroll">
+        <TutorialFrame value={frame}>{props.children}</TutorialFrame>
+      </CapScroll>
     </View>
   )
 }

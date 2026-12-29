@@ -14,6 +14,7 @@ import {
   partyTime,
   today,
   type DemoScene,
+  type HuntFill,
 } from './demo/scenes'
 
 /** 튜토리얼 하나가 서는 페이지 */
@@ -44,8 +45,11 @@ export type TutorialTopic =
   | 'loot'
   | 'sub-account'
 
-/** 버튼이 놓인 모양. 웹은 폭에 따라 `wide`(중간 폭도 든다)와 `narrow` 로 갈린다 */
-export type TutorialLayout = 'app' | 'wide' | 'narrow'
+/**
+ * 버튼이 놓인 모양. 앱은 보스 수입과 계산기가 캐릭터 목록을 왼쪽에 따로 두는 태블릿이면 `tablet` 이고, 웹은 폭에 따라 `wide`(중간 폭도 든다)와
+ * `narrow` 로 갈린다
+ */
+export type TutorialLayout = 'app' | 'tablet' | 'wide' | 'narrow'
 
 /** 가리키는 곳의 이름. 화면이 이 이름으로 버튼이나 줄을 등록한다 */
 export type TutorialAnchor =
@@ -100,16 +104,18 @@ export type TutorialAnchor =
   | 'party-time-row'
   | 'party-occurrence'
   | 'sheet-save'
+  | 'hunt-character'
+  | 'hunt-ground'
+  | 'hunt-sojae'
+  | 'hunt-total'
   | 'hunt-fragment'
   | 'cashbook-add'
   | 'cashbook-income'
   | 'cashbook-loot-sale'
   | 'cashbook-sale-row'
   | 'loot-price'
-  | 'input-card-confirm'
   | 'inventory-fragment'
   | 'inventory-sell'
-  | 'inventory-sale-form'
   | 'account-login'
   | 'account-add'
   | 'account-added'
@@ -167,18 +173,23 @@ const press = (anchor: TutorialAnchor, scene: DemoScene, options: ActionOptions 
 const look = (anchor: TutorialAnchor, scene: DemoScene, options: ActionOptions = {}): ActionRow => ({ anchor, advance: 'look', scene, ...options })
 const start = (anchor: TutorialAnchor, scene: DemoScene, options: ActionOptions = {}): ActionRow => look(anchor, scene, { ...options, isStart: true })
 
-const APP_ONLY: ActionOptions = { on: ['app'] }
+const APP_ONLY: ActionOptions = { on: ['app', 'tablet'] }
 const WEB_ONLY: ActionOptions = { on: ['wide', 'narrow'] }
 const WIDE_ONLY: ActionOptions = { on: ['wide'] }
 const NARROW_ONLY: ActionOptions = { on: ['narrow'] }
 /** 웹의 중간 · 넓은 폭에서는 처음부터 보이는 것 */
-const NOT_WIDE: ActionOptions = { on: ['app', 'narrow'] }
+const NOT_WIDE: ActionOptions = { on: ['app', 'tablet', 'narrow'] }
+/** 캐릭터 목록과 보스 카드를 나란히 두는 폭에서는 처음부터 보이는 것 */
+const PHONE_ONLY: ActionOptions = { on: ['app', 'narrow'] }
 
 /** 앞 단계에서 기록하고 고친 것이 모두 든, 카드를 접은 보스 수입 */
 const ALL_RECORDED = bossProfit({ open: false, dropped: true, partySize: 2, otherCleared: true })
 
 /** 매주 반복 스케줄과 이번 주 시간을 정한 파티가 든 파티 스케줄 */
 const decidedAppointments: typeof appointments = (over) => appointments({ repeated: true, saved: true, decided: true, ...over })
+
+/** 사냥 폼을 그만큼 채운 가계부 */
+const huntSheet = (hunt: HuntFill): DemoScene => cashbook({ hunted: false, sheet: 'hunt', hunt })
 
 /** 메뉴를 하나씩 둘러볼 때의, 카드를 접은 보스 수입 */
 const LEDGER = bossProfit({ open: false })
@@ -203,7 +214,7 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       actions: [
         start('menu-schedule', today()),
         press('menu-schedule', today(), {
-          on: ['app', 'wide'],
+          on: ['app', 'tablet', 'wide'],
           says: [
             '‘스케줄러’를 눌러 보세요',
             '화면 아래의 메뉴예요. 메뉴를 누르면 그 안에 있는 페이지가 나와요.',
@@ -254,10 +265,10 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       title: '유틸리티를 둘러볼게요',
       text: '메이플을 하면서 필요한 시세와 계산기를 모아 둔 메뉴예요.',
       actions: [
-        start('utility-pages', { screen: 'utility' }, { on: ['app', 'wide'] }),
+        start('utility-pages', { screen: 'utility' }, { on: ['app', 'tablet', 'wide'] }),
         start('utility-pages', DRAWER, NARROW_ONLY),
         look('utility-pages', { screen: 'utility' }, {
-          on: ['app', 'wide'],
+          on: ['app', 'tablet', 'wide'],
           says: ['유틸리티에는 도구 세 개가 있어요', '‘MASPI’에서 아이템 시세를, ‘판매 분배금 계산기’에서 파티원과 나눌 금액을, ‘주간 보스 수입 계산기’에서 한 주 예상 수입을 확인해요.'],
         }),
         look('utility-pages', DRAWER, {
@@ -346,7 +357,7 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       actions: [
         start('boss-profit-card', bossProfit({ open: false })),
         press('boss-profit-card', bossProfit({ open: false }), {
-          ...NOT_WIDE,
+          ...PHONE_ONLY,
           says: ['캐릭터를 눌러 보세요', '캐릭터를 누르면 보스마다 받은 금액을 볼 수 있어요.'],
         }),
         look('boss-profit-drop-row', bossProfit(), {
@@ -572,6 +583,26 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
   'hunt-income': [
     {
       topic: 'loot',
+      title: '사냥으로 번 메소를 계산해 볼게요',
+      text: '캐릭터와 사냥터, 사냥한 시간을 고르면 번 메소를 자동으로 계산해요.',
+      actions: [
+        start('hunt-character', huntSheet('empty')),
+        press('hunt-character', huntSheet('empty'), {
+          says: ['캐릭터를 골라 보세요', '캐릭터를 고르면 그 캐릭터의 메소 획득량을 자동으로 불러와요. 지금은 칸을 누르면 ‘강은호’가 골라져요.'],
+        }),
+        press('hunt-ground', huntSheet('character'), {
+          says: ['사냥터를 골라 보세요', '캐릭터 레벨에 맞는 지역이 나오고, 지역을 고르면 사냥터를 고를 수 있어요. 지금은 칸을 누르면 둘 다 골라져요.'],
+        }),
+        press('hunt-sojae', huntSheet('ground'), {
+          says: ['사냥한 시간을 적어 보세요', '1소재는 30분이에요. 2시간을 사냥했다면 4소재로 적어요. 지금은 칸을 누르면 채워져요.'],
+        }),
+        look('hunt-total', huntSheet('sojae'), {
+          says: ['번 메소가 계산됐어요', '사냥터와 캐릭터 레벨, 메소 획득량으로 계산한 값이라 실제로 번 메소와 조금 다를 수 있어요.'],
+        }),
+      ],
+    },
+    {
+      topic: 'loot',
       title: '아직 팔지 않은 조각을 보관해 볼게요',
       text: '사냥에서 얻은 솔 에르다 조각과 코어는 팔기 전에도 기록할 수 있어요.',
       actions: [
@@ -684,7 +715,7 @@ export function tutorialMovesOf(page: TutorialPage, topics: readonly TutorialTop
           step: step + 1,
           action: index + 1,
           title: heading,
-          text: layout === 'app' ? body : (webBody ?? body),
+          text: layout === 'app' || layout === 'tablet' ? body : (webBody ?? body),
           anchor: action.anchor,
           advance: action.advance,
           scene: action.scene,

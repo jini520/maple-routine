@@ -31,7 +31,7 @@ import {
 import type { HuntInputMode, IncomeRecord } from '@maple-routine/core/storage/income'
 import { useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import { useInDemo } from '../../lib/demo-stage'
-import { TutorialAnchor } from '../../lib/tutorial-anchor'
+import { useTutorialLayout } from '../tutorial/use-tutorial-layout'
 import { CategoryPicker } from './CategoryPicker'
 import { FieldRow, SheetDateField } from './sheet-fields'
 import { EtcForm } from './income/EtcForm'
@@ -100,6 +100,7 @@ export interface IncomeSheetProps extends HeldLootLoaders, HuntFloorLoaders {
 
 export function IncomeSheet(props: IncomeSheetProps): React.JSX.Element {
   const inDemo = useInDemo()
+  const tutorialLayout = useTutorialLayout()
   const editing = props.editing !== undefined
   /**
    * 무엇을 적나. `null` 이면 **아직 안 골랐다**이고 그때 이 시트는 분류 고르개다.
@@ -152,7 +153,7 @@ export function IncomeSheet(props: IncomeSheetProps): React.JSX.Element {
     onDelete: props.onDelete === undefined ? undefined : () => {},
   })
 
-  useTutorialPage('hunt-income', { visible: !inDemo && category === 'hunting' && !editing, ready: huntMode === 'calculator', layout: 'app' })
+  useTutorialPage('hunt-income', { visible: !inDemo && category === 'hunting' && !editing, ready: huntMode === 'calculator', layout: tutorialLayout })
 
   const formProps: IncomeFormProps = {
     setSave,
@@ -225,7 +226,7 @@ export function IncomeSheet(props: IncomeSheetProps): React.JSX.Element {
         />
         ) : (
       // 아래 여백을 안 붙인다. 바닥의 숨돌림은 껍데기가 한 값으로 낸다.
-      <TutorialAnchor name="inventory-sale-form" className="mx-4 gap-3">
+      <View className="mx-4 gap-3">
         <IncomeForm
           key={`${category}:${huntMode}`}
           category={category}
@@ -234,7 +235,7 @@ export function IncomeSheet(props: IncomeSheetProps): React.JSX.Element {
           {...props}
           formProps={formProps}
         />
-      </TutorialAnchor>
+      </View>
       )}
     </BottomSheet>
   )

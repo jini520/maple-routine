@@ -1,8 +1,10 @@
 /** @jest-environment jsdom */
 import { useMvpGradeStore } from '@maple-routine/core/features/mvp-grade/store'
+import { queryClient } from '@maple-routine/core/features/query/client'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { demoNowOf } from '@maple-routine/core/features/tutorial/demo/characters'
 import {
+  TUTORIAL_LIST,
   tutorialMovesOf,
   tutorialTopicsOf,
   type TutorialLayout,
@@ -11,13 +13,14 @@ import {
 } from '@maple-routine/core/features/tutorial/steps'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
 import { demoAnchorElements } from '../demo/demo-anchors'
 import { DemoScreen } from '../demo/demo-screen'
 
-const PAGES: readonly TutorialPage[] = ['boss-manage', 'boss-profit', 'calculator', 'party-schedule', 'hunt-income']
+const PAGES = TUTORIAL_LIST.map(({ page }) => page)
 const FRAMES = [
   ['wide', 'wide'],
   ['mid', 'wide'],
@@ -35,7 +38,13 @@ function box(): HTMLElement {
 }
 
 async function show(move: TutorialMove): Promise<void> {
-  await act(async () => root.render(<DemoScreen scene={move.scene} now={NOW} size={SIZE} moves={false} />))
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={queryClient}>
+        <DemoScreen scene={move.scene} now={NOW} size={SIZE} moves={false} />
+      </QueryClientProvider>,
+    ),
+  )
 }
 
 function movesOf(page: TutorialPage, layout: TutorialLayout): TutorialMove[] {
@@ -44,6 +53,7 @@ function movesOf(page: TutorialPage, layout: TutorialLayout): TutorialMove[] {
 
 beforeAll(() => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as never
   globalThis.ResizeObserver = class {
     observe() {}
     unobserve() {}
@@ -116,7 +126,7 @@ it('판매 창의 수수료에 내 MVP 등급이 섞이지 않는다', async () 
 it('다른 난이도를 고르면 인원이 따로 선다', async () => {
   document.documentElement.dataset.frame = 'wide'
   const [own, other] = [
-    movesOf('boss-manage', 'wide').find(({ anchor }) => anchor === 'boss-manage-row')!,
+    movesOf('boss-manage', 'wide').at(-1)!,
     movesOf('boss-manage', 'wide').find(({ advance, scene }) => advance === 'look' && scene.screen === 'boss-manage' && scene.difficulty === 'other')!,
   ]
   await show(own)

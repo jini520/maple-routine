@@ -1,16 +1,17 @@
-// 튜토리얼의 모든 동작에서 밝힐 곳이 그 데모 화면에 하나 있는지 본다. 없으면 3초 뒤에 튜토리얼이 닫히고, 둘이면 엉뚱한 줄을 밝힌다.
-import { act, fireEvent, within } from '@testing-library/react-native'
+// 튜토리얼의 모든 데모 화면에 그때 밝힐 곳이 하나씩 있는지 본다. 없으면 3초 뒤에 튜토리얼이 닫히고, 둘이면 엉뚱한 줄을 밝힌다.
+import { act, fireEvent } from '@testing-library/react-native'
 import { QueryClientProvider } from '@tanstack/react-query'
 
 import { queryClient } from '@maple-routine/core/features/query/client'
 import { useMvpGradeStore } from '@maple-routine/core/features/mvp-grade/store'
 import { cashbook, type DemoScene } from '@maple-routine/core/features/tutorial/demo/scenes'
-import { tutorialMovesOf, tutorialTopicsOf, type TutorialAnchor, type TutorialPage } from '@maple-routine/core/features/tutorial/steps'
+import { TUTORIAL_LIST, tutorialMovesOf, tutorialTopicsOf, type TutorialAnchor, type TutorialLayout } from '@maple-routine/core/features/tutorial/steps'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
+import { 태블릿_창, 폰_창으로 } from '../../today/widgets/__tests__/tablet-window'
 import { TutorialDemo } from '../demo/TutorialDemo'
 
 const mockRegistered: TutorialAnchor[] = []
@@ -23,12 +24,23 @@ jest.mock('../../../lib/tutorial-anchor-registry', () => ({
   windowRectOfTutorialAnchor: async () => ({ left: 300, top: 300, width: 40, height: 40 }),
 }))
 
-const PAGES: readonly TutorialPage[] = ['boss-manage', 'boss-profit', 'calculator', 'party-schedule', 'hunt-income']
-const MOVES = PAGES.flatMap((page) =>
-  tutorialMovesOf(page, tutorialTopicsOf(page), 'app').map((move) => [`${page} ${move.step}-${move.action}`, move] as const),
-)
+/** 데모 화면마다 그 화면에서 밝히는 곳들. 여러 동작이 같은 화면을 쓴다 */
+function scenesOf(layout: TutorialLayout): (readonly [string, DemoScene, TutorialAnchor[]])[] {
+  return TUTORIAL_LIST.flatMap(({ page }) => {
+    const scenes = new Map<string, readonly [string, DemoScene, TutorialAnchor[]]>()
+    for (const { step, action, scene, anchor } of tutorialMovesOf(page, tutorialTopicsOf(page), layout)) {
+      const key = JSON.stringify(scene)
+      const anchors = scenes.get(key)?.[2] ?? []
+      scenes.set(key, [scenes.get(key)?.[0] ?? `${page} ${step}-${action}`, scene, anchors.includes(anchor) ? anchors : [...anchors, anchor]])
+    }
+    return [...scenes.values()]
+  })
+}
+
+const { default: nativeMethods } = jest.requireActual<{ default: { measureInWindow: jest.Mock } }>('@react-native/jest-preset/jest/MockNativeMethods')
 
 beforeEach(() => {
+  nativeMethods.measureInWindow.mockImplementation((done: (...box: number[]) => void) => done(300, 300, 40, 40))
   // 금액이 굴러가는 동안의 갱신이 테스트 밖에서 일어나지 않게 한다.
   jest.useFakeTimers()
   mockRegistered.length = 0
@@ -36,7 +48,10 @@ beforeEach(() => {
   installNoopNativePorts()
 })
 
-afterEach(() => jest.useRealTimers())
+afterEach(() => {
+  nativeMethods.measureInWindow.mockReset()
+  jest.useRealTimers()
+})
 
 async function renderDemo(scene: DemoScene): ReturnType<typeof renderOverlay> {
   const view = await renderOverlay(
@@ -44,18 +59,34 @@ async function renderDemo(scene: DemoScene): ReturnType<typeof renderOverlay> {
       <TutorialDemo scene={scene} rises={false} moves={false} />
     </QueryClientProvider>,
   )
-  // 인벤토리는 격자의 폭을 잰 뒤에 칸을 그린다.
-  const grid = view.queryByTestId('inventory-grid', { includeHiddenElements: true })
-  await act(async () => {
-    if (grid !== null) fireEvent(grid, 'layout', { nativeEvent: { layout: { width: 360, height: 400 } } })
-  })
+  // 난이도 줄은 고른 보스의 위치를 잰 뒤에 열린다.
+  await act(async () => jest.advanceTimersByTime(200))
+  // 인벤토리는 격자의 폭을, 난이도 줄은 자기 크기를 잰 뒤에 그린다.
+  for (const id of ['inventory-grid', 'boss-difficulty-popover']) {
+    const measured = view.queryByTestId(id, { includeHiddenElements: true })
+    await act(async () => {
+      if (measured !== null) fireEvent(measured, 'layout', { nativeEvent: { layout: { width: 360, height: 400 } } })
+    })
+  }
   return view
 }
 
 describe('TutorialDemo', () => {
-  it.each(MOVES)('%s 동작의 밝힐 곳이 하나 있다', async (_name, { scene, anchor }) => {
+  const registered = (anchors: readonly TutorialAnchor[]) => mockRegistered.filter((name) => anchors.includes(name)).sort()
+
+  it.each(scenesOf('app'))('폰 · %s 화면에 밝힐 곳이 하나씩 있다', async (_name, scene, anchors) => {
     await renderDemo(scene)
-    expect(mockRegistered.filter((name) => name === anchor)).toEqual([anchor])
+    expect(registered(anchors)).toEqual([...anchors].sort())
+  })
+
+  describe.each(['세로', '가로'] as const)('태블릿 %s', (side) => {
+    beforeEach(() => 태블릿_창(side))
+    afterEach(폰_창으로)
+
+    it.each(scenesOf('tablet'))('%s 화면에 밝힐 곳이 하나씩 있다', async (_name, scene, anchors) => {
+      await renderDemo(scene)
+      expect(registered(anchors)).toEqual([...anchors].sort())
+    })
   })
 
   it.each(['auto', 'manual'] as const)('보스 관리는 추적 방식이 %s 여도 같은 보스를 밝힌다', async (mode) => {
@@ -65,19 +96,12 @@ describe('TutorialDemo', () => {
     expect(mockRegistered).toEqual(expect.arrayContaining(['boss-manage-party', 'boss-manage-difficulty']))
   })
 
-  // 화면 전체를 덮는 층 밖에 서면 가계부와 높이를 나눠 가져, 어두운 배경이 화면 가운데에서 끊긴다.
-  it('조각 가격의 입력 카드가 화면 전체를 덮는 층 안에 선다', async () => {
-    const view = await renderDemo(cashbook({ sheet: 'sale', priceCard: true }))
-    const layer = view.getByTestId('input-card-layer', { includeHiddenElements: true })
-    expect(within(layer).getByTestId('input-card-scrim', { includeHiddenElements: true })).toBeTruthy()
-  })
-
   // 섞이면 폼의 금액과 저장한 뒤 목록의 금액이 달라진다.
   it('판매 폼의 수수료에 내 MVP 등급이 섞이지 않는다', async () => {
     useMvpGradeStore.setState({
       context: { histories: new Map([['me', [{ startDate: '2020-01-01', grade: 'black' }]]]), sightings: [], fallbackOcid: null },
     })
-    const view = await renderDemo(cashbook({ sheet: 'sale', priced: true }))
+    const view = await renderDemo(cashbook({ sheet: 'sale' }))
     expect(view.getByText('5%', { includeHiddenElements: true })).toBeTruthy()
   })
 })

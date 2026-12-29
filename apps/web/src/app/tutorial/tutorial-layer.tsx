@@ -1,7 +1,7 @@
 'use client'
 
 import { demoNowOf } from '@maple-routine/core/features/tutorial/demo/characters'
-import { TUTORIAL_EXIT_ROW } from '@maple-routine/core/features/tutorial/placement'
+import { TUTORIAL_EXIT_ROW, type AnchorRect } from '@maple-routine/core/features/tutorial/placement'
 import type { TutorialAnchor } from '@maple-routine/core/features/tutorial/steps'
 import { advanceTutorial, exitTutorial, pressTutorial, skipTutorialStep, type TutorialRun } from '@maple-routine/core/features/tutorial/store'
 import { useTutorialFigure } from '@maple-routine/core/features/tutorial/use-tutorial-figure'
@@ -22,6 +22,8 @@ const COVERED_BOTTOM = 96
 /** 가리키는 요소의 위치와 모서리 */
 interface ElementRect extends TutorialRect {
   readonly radius: number
+  /** 가리키는 요소가 든 창 */
+  readonly frame?: AnchorRect
 }
 
 function rectIn(root: HTMLElement | null, element: HTMLElement | null): ElementRect | null {
@@ -31,12 +33,14 @@ function rectIn(root: HTMLElement | null, element: HTMLElement | null): ElementR
   const radius = Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0
   const scroller = scrollerOf(element)
   const seen = scroller === null ? undefined : seenSpanOf(scroller)
+  const dialog = element.closest('[role=dialog]')?.getBoundingClientRect()
   return {
     left: left - origin.left,
     top: top - origin.top,
     width,
     height,
     radius,
+    frame: dialog && { left: dialog.left - origin.left, top: dialog.top - origin.top, width: dialog.width, height: dialog.height },
     clip: seen && { top: seen.top - origin.top, bottom: seen.bottom - origin.top },
   }
 }

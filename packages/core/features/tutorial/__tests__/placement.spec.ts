@@ -1,4 +1,4 @@
-import { placeTutorial } from '../placement'
+import { distanceBetween, placeTutorial, placeTutorialCenter, tutorialGroupOf } from '../placement'
 
 const PHONE = { width: 390, height: 844, safeTop: 59 }
 const FIGURE = 110
@@ -36,9 +36,36 @@ describe('placeTutorial', () => {
     expect(bubble.top + 120).toBeLessThan(hole.top + hole.height)
   })
 
+  it('오른쪽에도 설 폭이 없으면 왼쪽 옆에 서고, 캐릭터가 밝힌 곳의 반대쪽에 선다', () => {
+    const hole = { left: 420, top: 60, width: 720, height: 700 }
+    const place = placeTutorial({ width: 1180, height: 820, safeTop: 40 }, hole, 120, FIGURE)
+    expect(place.bubble.left + place.bubble.width).toBeLessThan(hole.left)
+    expect(place.figure.left).toBeLessThan(place.bubble.left)
+  })
+
   it('좁은 화면에서는 말풍선이 줄어 캐릭터까지 화면 안에 선다', () => {
     const { bubble, figure } = placeTutorial({ width: 320, height: 568, safeTop: 20 }, { left: 250, top: 400, width: 50, height: 30 }, 160, FIGURE)
     expect(figure.left).toBeGreaterThan(0)
     expect(bubble.left + bubble.width).toBeLessThanOrEqual(320)
+  })
+})
+
+describe('distanceBetween', () => {
+  const box = { left: 100, top: 100, width: 100, height: 100 }
+
+  it('겹치면 0 이고, 비켜 서면 가장 가까운 두 변 사이다', () => {
+    expect(distanceBetween(box, { left: 150, top: 150, width: 10, height: 10 })).toBe(0)
+    expect(distanceBetween(box, { left: 230, top: 120, width: 10, height: 10 })).toBe(30)
+    expect(distanceBetween(box, { left: 230, top: 240, width: 10, height: 10 })).toBe(50)
+  })
+})
+
+describe('tutorialGroupOf', () => {
+  it('말풍선보다 큰 캐릭터까지 담는다', () => {
+    const place = placeTutorialCenter(PHONE, 80)
+    const group = tutorialGroupOf(place, 80, { width: 60, height: FIGURE })
+    expect(group.left).toBe(place.figure.left - 30)
+    expect(group.top).toBe(place.figure.top - FIGURE)
+    expect(group.left + group.width).toBe(place.bubble.left + place.bubble.width)
   })
 })

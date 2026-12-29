@@ -11,7 +11,7 @@ import { buildInventoryCells } from '../../inventory/cells'
 import type { InventoryView } from '../../inventory/load'
 import { demoAutoFee } from './bosses'
 import { KANG_EUNHO } from './characters'
-import type { CashbookScene } from './scenes'
+import type { CashbookScene, HuntFill } from './scenes'
 
 /** 데모가 다루는 전리품 */
 export const DEMO_FRAGMENT_ITEM_KEY = SOL_ERDA_FRAGMENT_ITEM_KEY
@@ -49,21 +49,29 @@ const RECORD = {
   saleFeeAuto: true,
 } as const
 
-/** 조각 가격을 비운 사냥 기록. 저장하기 전의 폼도 이 값으로 채운다 */
-export function demoHuntRecord(now: Date): IncomeRecord {
+const HUNT_FILLS: readonly HuntFill[] = ['empty', 'character', 'ground', 'sojae', 'fragments']
+
+/**
+ * 조각 가격을 비운 사냥 기록. 저장하기 전의 폼도 이 값으로 채운다.
+ *
+ * @param fill 어디까지 채웠나. 폼은 비운 칸을 고르기 전의 모양으로 그린다
+ */
+export function demoHuntRecord(now: Date, fill: HuntFill = 'fragments'): IncomeRecord {
+  const has = (each: HuntFill): boolean => HUNT_FILLS.indexOf(each) <= HUNT_FILLS.indexOf(fill)
   const earnedOn = getCurrentKstDateKey(now)
   const region = regionOf(earnedOn)!
   const ground = huntingGroundsFor(region, KANG_EUNHO.level)[0]!
-  const base = { characterLevel: KANG_EUNHO.level, missedMobs: 0, sojae: SOJAE } as const
+  const base = { characterLevel: KANG_EUNHO.level, missedMobs: 0, sojae: has('sojae') ? SOJAE : 1 } as const
   return {
     ...RECORD,
     id: '5d2f8e14-90b7-4c3a-a6d5-38c1f0e7b942',
+    ocid: has('character') ? KANG_EUNHO.ocid : null,
     earnedOn,
     category: 'hunting',
-    item: ground.name,
-    itemKey: ground.key,
+    item: has('ground') ? ground.name : null,
+    itemKey: has('ground') ? ground.key : null,
     mesoAmount: huntingMesoOf({ ...base, ground, boostPercent: MESO_RATE, boostMultiplier: 1, earnedOn }),
-    hunt: { ...base, mode: 'calculator', boosts: [], unionTier: 3, mesoRate: MESO_RATE, fragments: DEMO_FRAGMENTS, fragmentPrice: null },
+    hunt: { ...base, mode: 'calculator', boosts: [], unionTier: 3, mesoRate: has('character') ? MESO_RATE : 0, fragments: has('fragments') ? DEMO_FRAGMENTS : 0, fragmentPrice: null },
     recordedAt: now.toISOString(),
   }
 }

@@ -21,7 +21,7 @@ import {
   PartySizeDemo,
   UtilityDemo,
 } from './boss-demo'
-import { CashbookDemo, CellMenuDemo, IncomeSheetDemo, InventoryPageDemo, InventoryWindowDemo, SaleSheetDemo } from './cashbook-demo'
+import { CashbookDemo, CellMenuDemo, IncomeSheetDemo, InventoryPageDemo, InventoryWindowDemo } from './cashbook-demo'
 import { DemoPage } from './demo-page'
 import { noop } from './demo-props'
 import { AppointmentsDemo, AppointmentSheetDemo, PartyTimeDemo } from './party-demo'
@@ -101,12 +101,7 @@ function viewOf(scene: DemoScene, phone: boolean, now: Date, size: ViewportSize 
         over: scene.sheet === null ? null : <IncomeSheetDemo scene={scene} now={now} />,
       }
     case 'inventory': {
-      const opened = (
-        <>
-          {scene.menu ? <CellMenuDemo /> : null}
-          {scene.sheet ? <SaleSheetDemo /> : null}
-        </>
-      )
+      const opened = scene.menu ? <CellMenuDemo /> : null
       if (phone) return { page: 'inventory', under: <InventoryPageDemo scene={scene} />, over: opened }
       return {
         page: 'cashbook',
