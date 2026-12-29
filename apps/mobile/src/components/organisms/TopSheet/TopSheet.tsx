@@ -28,6 +28,7 @@ import { useSafeAreaFrame } from 'react-native-safe-area-context'
 
 import { useInDemo } from '../../../lib/demo-stage'
 import { useBottomSafeAreaPx, useTopSafeAreaPx } from '../../../lib/safe-area'
+import { useScreenLayout } from '../../../lib/screen-layout'
 import { useThemeAppearance } from '../../../theme/context'
 import { buildSheetScopeVariables } from '../../../theme/theme-vars'
 import {
@@ -83,9 +84,10 @@ function SheetPlate(props: { children: ReactNode; onHeight?: (height: number) =>
 /** 끌거나 닫을 수 없는 시트. 튜토리얼의 데모 화면이 그린다 */
 function StillTopSheet(props: TopSheetProps): React.JSX.Element {
   const top = useTopSafeAreaPx()
+  const { railWidthPx } = useScreenLayout()
   return (
     <View testID={`${props.testId ?? 'top-sheet'}-layer`} className="absolute inset-0 bg-scrim">
-      <View accessibilityLabel={props.label} style={{ position: 'absolute', top, left: TOP_SHEET_SIDE_GAP_PX, right: TOP_SHEET_SIDE_GAP_PX }}>
+      <View accessibilityLabel={props.label} style={{ position: 'absolute', top, left: TOP_SHEET_SIDE_GAP_PX, right: TOP_SHEET_SIDE_GAP_PX + railWidthPx }}>
         <SheetPlate>{props.children}</SheetPlate>
       </View>
     </View>
@@ -99,6 +101,7 @@ function FloatingTopSheet(props: TopSheetProps): React.JSX.Element {
   const { height: windowHeight } = useSafeAreaFrame()
   const topInset = useTopSafeAreaPx()
   const bottomInset = useBottomSafeAreaPx()
+  const { railWidthPx } = useScreenLayout()
   const keyboard = useReanimatedKeyboardAnimation()
   const reduceMotion = useReducedMotion()
 
@@ -158,7 +161,7 @@ function FloatingTopSheet(props: TopSheetProps): React.JSX.Element {
     position: 'absolute',
     top: topInset,
     left: TOP_SHEET_SIDE_GAP_PX,
-    right: TOP_SHEET_SIDE_GAP_PX,
+    right: TOP_SHEET_SIDE_GAP_PX + railWidthPx,
     maxHeight: topSheetMaxHeight({
       windowHeight,
       keyboardHeight: -keyboard.height.get(),

@@ -1,11 +1,12 @@
 // 위에서 내려오는 시트.
 //
 // 끄는 몸짓 자체는 제스처 라이브러리가 jest 에서 돌지 않아 여기서 보지 않는다. 끄는 셈은 `top-sheet-drag.test.ts` 가 본다.
-import { BackHandler, Text } from 'react-native'
+import { BackHandler, Dimensions, Text } from 'react-native'
 import { act, fireEvent } from '@testing-library/react-native'
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
 
 import { flattenStyle, renderOverlay, 테스트_안전영역 } from '../../../__tests__/render-atom'
+import { DemoStage } from '../../../../lib/demo-stage'
 import { TopSheet } from '../TopSheet'
 
 // jest 의 reanimated 는 움직임이 끝난 값을 `style` 에 다시 적지 않아 첫 렌더의 불투명도 0 이 남는다.
@@ -79,9 +80,10 @@ describe('TopSheet: 닫기', () => {
 describe('TopSheet: 높이 상한', () => {
   const 화면높이 = 테스트_안전영역.frame.height
   const 위 = 테스트_안전영역.insets.top
+  const 키보드없음 = jest.mocked(useReanimatedKeyboardAnimation).getMockImplementation()
 
   afterEach(() => {
-    jest.mocked(useReanimatedKeyboardAnimation).mockRestore?.()
+    jest.mocked(useReanimatedKeyboardAnimation).mockReset().mockImplementation(키보드없음!)
   })
 
   it('키보드가 올라오면 키보드 위에 남은 높이로 줄어든다', async () => {
@@ -94,5 +96,28 @@ describe('TopSheet: 높이 상한', () => {
     const { getByTestId } = await open(jest.fn())
 
     expect(flattenStyle(getByTestId('key-sheet', 숨김포함).props.style).maxHeight).toBe(화면높이 - 위 - 키보드 - 8)
+  })
+})
+
+describe('TopSheet: 오른쪽 레일 화면', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  // 시트가 레일로 넘어가면 OS 가 그리는 시계와 와이파이에 오른쪽 위의 글자가 가린다.
+  it.each([
+    ['띄운 시트', null],
+    ['데모 화면의 시트', { nowMs: 0, targets: {}, rises: false }],
+  ])('%s 가 레일을 비우고 콘텐츠 폭 안에 선다', async (_name, stage) => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 466, height: 678, scale: 3, fontScale: 1 })
+    const { getByLabelText } = await renderOverlay(
+      <DemoStage.Provider value={stage}>
+        <TopSheet label="API 키 입력" onClose={jest.fn()}>
+          <Text>시트 내용</Text>
+        </TopSheet>
+      </DemoStage.Provider>,
+      { frame: { x: 0, y: 0, width: 466, height: 678 }, insets: { top: 0, left: 0, right: 84, bottom: 34 } },
+    )
+    await settle()
+
+    expect(flattenStyle(getByLabelText('API 키 입력', 숨김포함).props.style)).toMatchObject({ left: 10, right: 10 + 84 })
   })
 })
