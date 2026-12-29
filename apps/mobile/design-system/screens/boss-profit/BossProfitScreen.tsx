@@ -50,6 +50,7 @@ import { FaqButton } from '../../parts/organisms/FaqSheet'
 import { ValuableDropMark } from '../../parts/organisms/ValuableDropMark'
 import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader'
 import { ScreenScroll } from '../../parts/templates/ScreenScroll'
+import { TutorialAnchor } from '../../tutorial-anchor'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 import { CharacterAccordion, CharacterDetailCard } from './CharacterAccordion'
 import { DropPriceFab } from './DropPriceFab'
@@ -125,6 +126,7 @@ export function bossProfitContextOf(scene: BossProfitScene, now: Date): BossProf
     dropsByRowKey: { ...scene.dropsByRowKey },
     partyPlans: { ...scene.partyPlans },
     characterIssues: scene.characterIssues,
+    openedBosses: null,
     setRowParty: async () => undefined,
     setBossDrops: async () => undefined,
     onRetryPeriod: noop,
@@ -186,7 +188,7 @@ export function ProfitSummaryCard(props: {
     </View>
   )
   return beside ? (
-    <View testID="boss-profit-summary" className="flex-row flex-wrap items-center justify-between gap-y-2 rounded-[14px] bg-surface px-4 py-3">
+    <TutorialAnchor name="boss-profit-total" testID="boss-profit-summary" className="flex-row flex-wrap items-center justify-between gap-y-2 rounded-[14px] bg-surface px-4 py-3">
       <View className="gap-1">
         <View className="h-6 flex-row items-center gap-1.5">
           {totalLabel}
@@ -195,16 +197,16 @@ export function ProfitSummaryCard(props: {
         {totalAmount}
       </View>
       {totalChips}
-    </View>
+    </TutorialAnchor>
   ) : (
-    <View testID="boss-profit-summary" className="gap-2 rounded-[14px] bg-surface p-3">
+    <TutorialAnchor name="boss-profit-total" testID="boss-profit-summary" className="gap-2 rounded-[14px] bg-surface p-3">
       <View className="h-6 flex-row items-center">
         {totalLabel}
         {totalMark !== null && <View className="ml-auto">{totalMark}</View>}
       </View>
       {totalAmount}
       {totalChips}
-    </View>
+    </TutorialAnchor>
   )
 }
 
@@ -296,9 +298,11 @@ export function BossProfitScreen(props: { readonly scene: BossProfitScene; reado
                 fetchedAt={props.fetchedAt}
                 trailing={
                   <View className="flex-row items-center gap-1">
-                    <Button variant="text" size="sm" onPress={noop}>
-                      보스 관리
-                    </Button>
+                    <TutorialAnchor name="boss-profit-manage">
+                      <Button variant="text" size="sm" onPress={noop}>
+                        보스 관리
+                      </Button>
+                    </TutorialAnchor>
                     <Segment
                       size="lg"
                       className="self-start"

@@ -64,6 +64,7 @@ import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { closeInputCard, openInputCard } from '@maple-routine/core/features/input-card/store'
 import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { useThemeAppearance } from '../../theme/context'
 import { DropTileRow } from './DropTileRow'
 import { pickedTileColor } from './drop-tile-row'
@@ -504,43 +505,44 @@ export function BossDropSheet(props: BossDropSheetProps): React.JSX.Element {
                             boxDrop === undefined ? candidate.name : dropItemNameOf(boxDrop.itemKey, boxDrop.itemName)
                           const thumbKey = boxDrop === undefined ? candidate.key : boxDrop.itemKey
                           return (
-                            <Pressable
-                              key={candidate.key}
-                              role="button"
-                              aria-label={displayName}
-                              aria-selected={on}
-                              onPress={() => handleTileTap(candidate)}
-                              className={`w-[72px] items-center gap-1 rounded-[10px] p-2 pt-4${on ? '' : ' bg-card-inset'}`}
-                              style={on ? { backgroundColor: pickedColor } : undefined}
-                            >
-                              {/*
-                                값을 매긴 타일은 그림 아래를 덮는 알약에 내 몫을 적는다. 게임 인벤토리가 수량을 얹는
-                                자리와 같아서 낯익다. 금액은 축약 표기라 72 폭에 들어가고, 바깥 상자가 `-mx-1.5` 로 타일
-                                여백을 되먹어 68 을 쓴다. 고르기만 한 것과 스킵은 기록된 가격이 아니라 알약이 없다.
-                              */}
-                              <View className="-mx-1.5 items-center">
-                                <ItemThumb itemKey={thumbKey} level={boxDrop?.ringLevel} />
-                                {/* 열어 봐야 무엇이 나오는지 아는 상자다. 결과를 고르면 그 아이템 그림이 서므로 사라진다. */}
-                                {box && boxDrop === undefined && (
-                                  <View
-                                    testID={`drop-tile-box-mark-${candidate.key}`}
-                                    aria-hidden
-                                    className="absolute -bottom-[5px] -right-[5px] h-4 w-4 items-center justify-center rounded-full bg-primary-tint"
+                            <TutorialAnchor key={candidate.key} name="drop-tile" of={candidate.key}>
+                              <Pressable
+                                role="button"
+                                aria-label={displayName}
+                                aria-selected={on}
+                                onPress={() => handleTileTap(candidate)}
+                                className={`w-[72px] items-center gap-1 rounded-[10px] p-2 pt-4${on ? '' : ' bg-card-inset'}`}
+                                style={on ? { backgroundColor: pickedColor } : undefined}
+                              >
+                                {/*
+                                  값을 매긴 타일은 그림 아래를 덮는 알약에 내 몫을 적는다. 게임 인벤토리가 수량을 얹는
+                                  자리와 같아서 낯익다. 금액은 축약 표기라 72 폭에 들어가고, 바깥 상자가 `-mx-1.5` 로 타일
+                                  여백을 되먹어 68 을 쓴다. 고르기만 한 것과 스킵은 기록된 가격이 아니라 알약이 없다.
+                                */}
+                                <View className="-mx-1.5 items-center">
+                                  <ItemThumb itemKey={thumbKey} level={boxDrop?.ringLevel} />
+                                  {/* 열어 봐야 무엇이 나오는지 아는 상자다. 결과를 고르면 그 아이템 그림이 서므로 사라진다. */}
+                                  {box && boxDrop === undefined && (
+                                    <View
+                                      testID={`drop-tile-box-mark-${candidate.key}`}
+                                      aria-hidden
+                                      className="absolute -bottom-[5px] -right-[5px] h-4 w-4 items-center justify-center rounded-full bg-primary-tint"
+                                    >
+                                      <QuestionMarkIcon className="h-2 w-2 text-primary-ink" aria-hidden />
+                                    </View>
+                                  )}
+                                  <TileLabel drop={boxDrop ?? normalDrop} />
+                                </View>
+                                <View className="h-8 w-full items-center justify-center">
+                                  <Text
+                                    numberOfLines={2}
+                                    className={`text-center text-10 leading-tight text-text${on ? ' font-bold' : ''}`}
                                   >
-                                    <QuestionMarkIcon className="h-2 w-2 text-primary-ink" aria-hidden />
-                                  </View>
-                                )}
-                                <TileLabel drop={boxDrop ?? normalDrop} />
-                              </View>
-                              <View className="h-8 w-full items-center justify-center">
-                                <Text
-                                  numberOfLines={2}
-                                  className={`text-center text-10 leading-tight text-text${on ? ' font-bold' : ''}`}
-                                >
-                                  {displayName}
-                                </Text>
-                              </View>
-                            </Pressable>
+                                    {displayName}
+                                  </Text>
+                                </View>
+                              </Pressable>
+                            </TutorialAnchor>
                           )
                         })}
                       </DropTileRow>

@@ -5,6 +5,9 @@ import { isSaveRejected } from '../manual-save/run'
 import { useToastStore } from '../toast/store'
 import { useBossProfitCalculatorStore, type CalculatorSaveMode } from './store'
 
+/** 저장한 뒤에 띄우는 알림의 글 */
+export const CALCULATOR_SAVED_MESSAGE = '결과를 저장했어요'
+
 /** `failed` 면 묻는 창을 연 채로 둔다. `rejected` 는 다시 눌러도 같은 답이라 `saved` 와 같이 닫는다 */
 export type CalculatorSaveOutcome = 'saved' | 'failed' | 'rejected'
 
@@ -22,7 +25,7 @@ export async function saveCalculatorResult(how: CalculatorSaveMode, now: Date): 
     useToastStore.getState().showError('결과를 저장하지 못했습니다')
     return 'failed'
   }
-  useToastStore.getState().showSuccess('결과를 저장했어요')
+  useToastStore.getState().showSuccess(CALCULATOR_SAVED_MESSAGE)
   return 'saved'
 }
 

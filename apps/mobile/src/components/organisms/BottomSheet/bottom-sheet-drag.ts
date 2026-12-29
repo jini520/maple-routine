@@ -3,10 +3,10 @@
  *
  * UI 스레드의 제스처 콜백에서 부르므로 끌기 셈은 worklet 이다.
  */
-import { dragOffset } from '../TopSheet/top-sheet-drag'
+import { dragOffset, TOP_SHEET_SIDE_GAP_PX } from '../TopSheet/top-sheet-drag'
 
 /** 시트와 화면 옆 사이. 아래 간격의 하한도 이 값이다. 상단 시트와 같다. */
-export const SHEET_SIDE_GAP_PX = 10
+export const SHEET_SIDE_GAP_PX = TOP_SHEET_SIDE_GAP_PX
 
 /** 놓았을 때 제자리로 돌아오는 스프링. 상단 시트와 같다. */
 export const SNAP_BACK = { damping: 16, stiffness: 220, mass: 0.8 }

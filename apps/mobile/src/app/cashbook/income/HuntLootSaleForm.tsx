@@ -53,7 +53,7 @@ export function HuntLootSaleForm(
     onSaveMany: (drafts: readonly IncomeDraft[]) => void | Promise<void>
   },
 ): React.JSX.Element {
-  const [ocid, setOcid] = useState<string | null>(props.editing?.ocid ?? null)
+  const [ocid, setOcid] = useState<string | null>((props.editing ?? props.seed)?.ocid ?? null)
   // 아이템 · 분류 칸 · 보유 개수 · 저장할 기록은 웹의 창과 같은 core 훅이 낸다.
   const held = useHeldLoot(props)
   const { items, kinds, kind, setKind } = useHuntLootKinds(props.editing, props.category, props.dateKey, props.startLootKind)

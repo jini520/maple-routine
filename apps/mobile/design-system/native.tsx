@@ -11,7 +11,7 @@ import type { PressableProps as RNPressableProps, StyleProp, ViewProps as RNView
 type BoxStyle = StyleProp<ViewStyle> | CSSProperties
 
 /** RN `View` 의 props 에서 스타일만 CSS 도 받게 넓힌 것 */
-export type ViewProps = Omit<RNViewProps, 'style'> & { readonly style?: BoxStyle }
+export type ViewProps = Omit<RNViewProps, 'style'> & { readonly style?: BoxStyle; readonly 'data-tutorial'?: string }
 
 /** RN `Pressable` 의 props 에서 스타일만 CSS 도 받게 넓힌 것 */
 export type PressableProps = Omit<RNPressableProps, 'style'> & { readonly style?: RNPressableProps['style'] | CSSProperties }
@@ -81,6 +81,7 @@ export function View({ className, style, testID, role, pointerEvents, children, 
       className={joinClass('rn-view', className)}
       style={{ ...cssOf(style), ...pointerStyle(pointerEvents) }}
       data-testid={testID}
+      data-tutorial={aria['data-tutorial']}
       role={role}
       aria-hidden={aria['aria-hidden']}
       aria-label={aria['aria-label']}

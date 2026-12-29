@@ -66,7 +66,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `packages/tokens/typography.cjs` | 글자 크기 · 줄 높이 · 굵기 표. 앱은 `apps/mobile/tailwind.config.js`, 웹은 `apps/web/tailwind.config.cjs` 가 Tailwind 의 글자 계단으로 읽는다. 어떤 역할에 어떤 값을 쓰는지는 [글자 체계](./design-system/typography.md) 에 있다 |
-| `packages/tokens/icon-paths.ts` | lucide 에 없는 그림 아이콘 다섯(단풍잎 · 배낭 · 카카오톡 · 수익 · 원 없는 물음표)의 좌표. 앱의 `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkIcon` 과 웹의 `components/atoms/icons.tsx` 가 같은 좌표로 그린다 |
+| `packages/tokens/icon-paths.ts` | lucide 에 없는 그림 아이콘 여섯(단풍잎 · 배낭 · 카카오톡 · 수익 · 원 없는 물음표 · 튜토리얼의 손가락)의 좌표. 앱의 `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkIcon` 과 웹의 `components/atoms/icons.tsx` 가 같은 좌표로 그린다. 손가락은 앱 `TutorialLayer` 와 웹 `TutorialScene` 이 그린다 |
 | `packages/tokens/clear-mark.ts` | 앱 스케줄러 타일의 `CLEAR` 글자 패스와 색. Kalam 700 에서 `apps/mobile/scripts/make-clear-mark.py` 로 만든다([[ADR-580]] 결정 7) |
 | `packages/tokens/splash-leaf.ts` · `splash-wordmark.ts` | 스플래시의 잎 경로와 `메이플 루틴` 글자 패스. 앱의 스플래시 · 로그인 화면과 웹 로그인 창의 이름 묶음(`NameLockup`)이 같은 그림을 그리고, 웹 로고(`BrandLogo`)도 같은 글자를 그린다 |
 | `packages/tokens/difficulty-badge.ts` | 보스 난이도 배지(이지 · 노말 · 하드 · 카오스 · 익스트림)의 칠 · 테두리 · 글자 · 글자 그림자 색. 앱의 `Badge` 와 웹의 `DifficultyBadge` 가 같은 값으로 그린다. 테마와 상관없이 같은 색이다 |
@@ -288,8 +288,8 @@
 
 `mid` · `wide`(함께 물을 때는 `isTabletLayout`)는 웹의 중간 · 넓은 폭 배치를 앱 부품으로 놓는다. 화면마다의 배치는 [[ADR-191]] 결정 1 의
 표에 있다. 본문은 양옆 24 를 띄우고 폭 1040 에서 멈춘다. 화면은 지금처럼 `px-4` 만 주고, 모자란 몫(`bodyInsetPx`)은 `ScreenScroll` ·
-`EntryScroll` · `SettingsActionBar` 가 준다. 모서리가 없는 안내 띠와 공지 배너는 바탕을 화면 끝까지 깐다(`fullWidthStripStyle`). 줄과 카드를 여러 열로 놓을 때는 `ColumnGrid` 를 쓴다. 시트는 아래 시트 그대로이고 폭 640 에서
-멈춘다(바형 폰은 448). 하단바와 넥슨 로그인 버튼은 폭 420 에서 멈춰 가운데에 선다([[ADR-025]] 결정 5).
+`EntryScroll` · `SettingsActionBar` 가 준다. 모서리가 없는 안내 띠와 공지 배너는 바탕을 화면 끝까지 깐다(`fullWidthStripStyle`). 줄과 카드를 여러 열로 놓을 때는 `ColumnGrid` 를 쓴다. 시트는 아래 시트 그대로이고, 위에서 내려오는
+시트와 함께 폭 640 에서 멈춘다(바형 폰은 448). 하단바와 넥슨 로그인 버튼은 폭 420 에서 멈춰 가운데에 선다([[ADR-025]] 결정 5).
 
 창 폭이 필요하면 `useWindowDimensions` 대신 `useScreenLayout()` 의 콘텐츠 폭을 쓴다. 창 폭으로 계산하면 `side-rail` 에서
 콘텐츠가 오른쪽 안전영역으로 넘친다. 창 전체를 덮는 테마 배경 그림 · 부트 스플래시 · 드롭 연출과 하단바만 창 폭을 쓴다.
@@ -401,7 +401,8 @@
 | `apps/web/src/frame/use-frame.ts` | 지금 폭 구간을 읽는 훅(`useFrame`). 구간에 따라 그리는 것 자체가 바뀔 때 쓴다. 화면 캔버스는 장면마다 `FrameScope` 로 구간을 준다 |
 | `apps/web/src/components/atoms/AdUnit.tsx` | 크기를 못박은 AdSense 광고 단위 하나. 놓는 자리와 크기는 [광고](../features/ads.md) 의 `## 웹` 에 있다 |
 | `apps/web/src/components/organisms/WebNoticeBar.tsx` | 상단 바 아래의 공지 줄(MASPI 칩 · 최근 앱 공지). 동작은 [공지](../features/notice.md) 의 `## 웹` 에 있다 |
-| `apps/web/src/components/organisms/ModalFrame.tsx` | 가운데 창의 바탕. 어두운 막 · 폭 · 둥근 판과 창 밖 누르기 · Esc 닫기다. `phonePage` 를 주면 좁은 폭에서 화면 전체를 덮는 페이지로 선다([[ADR-427]] 결정 2). 열려 있는 동안 `<html data-modal-open>` 을 걸어 뒤 페이지의 스크롤을 잠그고, 사라질 스크롤 막대의 폭을 `--scrollbar-gap` 에 넣는다. `WebModal` · 알림 창 · 진입 창 · 잠금 창이 이 위에 선다 |
+| `apps/web/src/components/organisms/ModalFrame.tsx` | 가운데 창의 바탕. 어두운 막 · 폭 · 둥근 판과 창 밖 누르기 · Esc 닫기다. `phonePage` 를 주면 좁은 폭에서 화면 전체를 덮는 페이지로 선다([[ADR-427]] 결정 2). 열려 있는 동안 `<html data-modal-open>` 을 걸어 뒤 페이지의 스크롤을 잠그고, 사라질 스크롤 막대의 폭을 `--scrollbar-gap` 에 넣는다. `WebModal` · 알림 창 · 진입 창 · 잠금 창이 이 위에 선다. 열려 있는 동안 튜토리얼을 감추고, 열리면서 튜토리얼이 뜨는 창만 `holdsTutorial={false}` 를 준다([[ADR-564]] 결정 6) |
+| `apps/web/src/components/organisms/TutorialScene.tsx` | 튜토리얼의 그림. 가이드를 볼지 묻는 첫 화면의 말풍선(`TutorialIntroBubble`), 동작 하나의 어두운 바탕 · 밝힌 곳 · 대표 캐릭터 · 말풍선 · 손가락(`TutorialScene`), 화면 오른쪽 위의 `튜토리얼 종료하기`(`TutorialExit`)다. 가리킬 곳을 재고 키를 가로채는 일은 배선 `app/tutorial/tutorial-ask.tsx` 와 `tutorial-layer.tsx` 가 한다([[ADR-564]] 결정 5 · 11) |
 | `apps/web/src/components/organisms/WebModal.tsx` | 가운데 모달의 틀. 폭 400 · 480 · 720, 오른쪽 위 X · 창 밖 누르기 · Esc 로 닫는다([[ADR-335]] 결정 4). 버튼 줄(`footer`)은 스크롤 밖 맨 아래에 남는다. `onOpenFaq` 를 주면 제목 옆에 그 자리의 FAQ 를 여는 물음표가 선다 |
 | `apps/web/src/components/molecules/ModalActions.tsx` | 창 아래 버튼 줄. 창 폭의 주 버튼과 그 아래 글자 한 줄(빨간 `danger` · 흐린 글자 · 바깥 링크)이다. 알림 창도 같은 글자 줄을 쓴다. 저장을 기다리는 동안 누른 쪽(주 버튼이나 글자 줄)이 `busy` 로 글자를 가리고 스피너를 그리며, 다른 쪽은 `disabled` 로 잠긴다 |
 | `apps/web/src/components/molecules/WidgetPanel.tsx` | 위젯 판. `panel` 색 · 모서리 24 에 왼쪽 위 제목(굵은 12, `text-muted`)과 오른쪽 끝 자리를 둔다([[ADR-335]] 결정 26) |

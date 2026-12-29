@@ -6,13 +6,14 @@
  * 누르는 것이 전부 닫기로 먹힌다.
  */
 import { useEffect, useState, type ReactNode } from 'react'
-import { Dimensions, Modal, Pressable, View, type LayoutChangeEvent } from 'react-native'
+import { Dimensions, Modal, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import { vars } from 'nativewind'
 import Svg, { Path } from 'react-native-svg'
 
 import type { PopoverAnchorRect } from '../../../hooks/useAnchoredPopover'
 import { usePopoverPlacement } from '../../../hooks/usePopoverPlacement'
 import { CARET_HEIGHT, CARET_OVERLAP, CARET_WIDTH, anchorPopover } from '@maple-routine/core/lib/popover-anchor'
+import { useInDemo } from '../../../lib/demo-stage'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import { useThemeAppearance } from '../../../theme/context'
 import { buildPopoverScopeVariables, toColorVariableName } from '../../../theme/theme-vars'
@@ -41,6 +42,11 @@ export function PopoverCaret(
         /** 상자 위 변에서 꼬리 위 끝까지 */
         top: number
       }
+    | {
+        edge: 'left' | 'right'
+        /** 상자 아래 변에서 꼬리 아래 끝까지 */
+        bottom: number
+      }
   ) & { testID?: string },
 ): React.JSX.Element {
   const { definition } = useThemeAppearance()
@@ -58,7 +64,7 @@ export function PopoverCaret(
         position: 'absolute',
         width,
         height,
-        ...('left' in props ? { left: props.left } : { top: props.top }),
+        ...('left' in props ? { left: props.left } : 'top' in props ? { top: props.top } : { bottom: props.bottom }),
         [props.edge]: outside,
       }}
     >
@@ -69,7 +75,7 @@ export function PopoverCaret(
   )
 }
 
-/** 투명 `Modal` 과 화면 전체를 덮는 닫기 층. 내용은 `children` 으로 그 위에 그린다. 화면을 돌리면 닫힌다 */
+/** 투명 `Modal` 과 화면 전체를 덮는 닫기 층. 내용은 `children` 으로 그 위에 그린다. 화면을 돌리면 닫힌다. 데모 화면에서는 창 없이 그 자리에 그린다 */
 export function PopoverLayer(props: {
   /** 닫기 층의 접근성 이름 */
   closeLabel: string
@@ -79,6 +85,7 @@ export function PopoverLayer(props: {
   closeTestID?: string
   children: ReactNode
 }): React.JSX.Element {
+  const inDemo = useInDemo()
   const { onClose } = props
   // 돌리면 앵커가 다른 자리로 간다. 전에 잰 자리에 두면 상자가 엉뚱한 것을 가리킨다.
   useEffect(() => {
@@ -86,6 +93,7 @@ export function PopoverLayer(props: {
     return () => subscription.remove()
   }, [onClose])
 
+  if (inDemo) return <View style={StyleSheet.absoluteFill}>{props.children}</View>
   return (
     <Modal
       visible

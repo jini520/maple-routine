@@ -13,7 +13,7 @@ import ts from 'typescript'
 import { ThemeScope, themeVariables } from '../../design-system/canvas/ThemeScope'
 import { useThemeAppearance } from '../../design-system/theme'
 import themes from '../../src/data/job-themes.json'
-import { tileImageFiles } from '../../../../scripts/design-tile-images.mjs'
+import { inlineImageFiles } from '../../../../scripts/design-inline-images.mjs'
 import { buildAppTokens } from '../app-tokens'
 import { CANVAS_DIR, SCREENS_DIR, appScreenFiles, readPages, screenFiles } from '../design-record.mjs'
 import { CANVAS_LIMITS, SCREENS_NAMESPACE, buildCanvasFiles, buildScreensBundle, buildScreensStyles, canvasAppImages, loadCanvas, mergeIndex } from '../design-canvas.mjs'
@@ -188,8 +188,10 @@ describe('화면 판', () => {
       const app = join(ROOT, 'src', 'app', file)
       if (!existsSync(app)) return [`${file}: 앱 화면 파일이 없다`]
       const exported = loaded.screenExports[file] ?? []
+      // 앱 화면에서 떼어 낸 그리는 부분(`XxxView`)은 화면 판 그 자체다. 화면 판은 저장소를 읽지 않고 받은 값을 그리기만 한다
+      const isDrawn = (name) => exported.includes(name) || (/View$/.test(name) && ['Screen', ''].some((end) => exported.includes(name.replace(/View$/, end))))
       return exportedComponents(app)
-        .filter((name) => !exported.includes(name))
+        .filter((name) => !isDrawn(name))
         .map((name) => `${file}: ${name}`)
     })
 
@@ -769,13 +771,13 @@ describe('화면 묶음', () => {
     }
   }, 60_000)
 
-  // 타일 그림을 파일로 올리면 캔버스의 파일 한도(512개)를 넘는다. 묶음에 넣은 그림은 파일로 올리지 않으므로, 타일이 그 그림을 쓰지 않으면
+  // 그림을 모두 파일로 올리면 캔버스의 파일 한도(512개)를 넘는다. 묶음에 넣은 그림은 파일로 올리지 않으므로, 화면이 그 그림을 쓰지 않으면
   // 캔버스에서만 그림이 깨진다
-  it('묶음에 넣은 타일 그림은 타일이 파일 대신 그 그림을 그리고, 넣지 않은 그림은 파일을 가리킨다', async () => {
+  it('묶음에 넣은 그림은 화면이 파일 대신 그 그림을 그리고, 넣지 않은 그림은 파일을 가리킨다', async () => {
     const loaded = await loadCanvas(ROOT)
     const board = loaded.pages.flatMap((page) => page.rows.flat()).find((entry) => entry.id === 'content-scheduler-parts')
     const drawn = loaded.layout(board).cells.map((cell) => loaded.renderCell(cell)).join('')
-    const [inlined, ...others] = [...tileImageFiles(join(ROOT, '..', '..'))].filter((file) => drawn.includes(file))
+    const [inlined, ...others] = [...inlineImageFiles(join(ROOT, '..', '..'))].filter((file) => drawn.includes(file))
     expect(others.length).toBeGreaterThan(0)
 
     const { text } = await buildScreensBundle(ROOT, { [inlined]: 'data:image/webp;base64,VElMRQ==' })

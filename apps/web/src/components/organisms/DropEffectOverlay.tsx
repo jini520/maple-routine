@@ -16,6 +16,7 @@ import { DROP_EFFECT_BACKDROP, DROP_EFFECT_ITEM } from '@maple-routine/tokens/dr
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
 
 import { imageSrc } from '../../lib/image-ref'
+import { useModalLayer } from './ModalFrame'
 
 /** 배경. CSS 는 앞에 적은 겹이 위라서, 앱 SVG 가 그리는 차례(아래 청록 → 위 보라)를 뒤집어 적고 바탕색을 맨 뒤에 깐다 */
 const BACKDROP = [
@@ -160,23 +161,8 @@ export function DropEffectOverlay({ itemKey, onClose }: { readonly itemKey: stri
     if (next.finished) onCloseRef.current()
   }, [counts, warm])
 
-  // Esc 는 앱의 안드로이드 뒤로가기처럼 바로 닫는다. 뒤의 드롭 기록 창도 Esc 로 닫히므로, 먼저 받아 그 창까지 가지 않게 한다.
-  useEffect(() => {
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      event.stopImmediatePropagation()
-      onCloseRef.current()
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [])
-
-  // 연 자리(누른 타일)에 남은 초점으로 Enter 가 뒤의 타일을 다시 누르지 않게 연출로 옮기고, 닫으면 돌려준다.
-  useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    root.current?.focus()
-    return () => opener?.focus()
-  }, [])
+  // Esc 는 앱의 안드로이드 뒤로가기처럼 바로 닫는다.
+  useModalLayer(onClose, root)
 
   const activeScreen = !warm || state.screenDone ? null : `screen-${state.screenIndex}`
   const activePillar = !warm || state.pillarPhase === null ? null : `${state.pillarPhase}-${state.pillarIndex}`

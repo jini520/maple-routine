@@ -2,21 +2,17 @@
 
 import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
-import { agendaDays, thisWeekJumpOf } from '@maple-routine/core/features/party-appointments/agenda'
 import {
   findNotifiedOccurrence,
   usePartyAppointmentOpenStore,
   type PartyAppointmentCreateKind,
 } from '@maple-routine/core/features/party-appointments/open-request'
-import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
 import { useBossPickerSource } from '@maple-routine/core/features/party-appointments/picker-source'
 import { partyRowsInWeek, partyWeekStartOf, undecidedPartyCount } from '@maple-routine/core/features/party-appointments/parties'
 import { loadPartyAppointments, useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
-import { occurrenceKeyOf, weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
-import { accentOccurrences } from '@maple-routine/core/features/party-appointments/upcoming'
 import { usePartyScheduleViewStore } from '@maple-routine/core/features/party-appointments/view-preference'
-import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
-import { resetWeekStartOf, shiftDateKey } from '@maple-routine/core/lib/calendar'
+import { useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
+import { resetWeekStartOf } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
@@ -25,11 +21,11 @@ import type { AppointmentCharacter } from '../../components/organisms/Appointmen
 import { PartyTimeButton } from '../../components/molecules/PartyTimeButton'
 import { AppointmentModal, type AppointmentModalParty, type AppointmentModalTarget } from '../../components/organisms/AppointmentModal'
 import { PartyTimeModal } from '../../components/organisms/PartyTimeModal'
-import { PartyScheduleBody } from '../../components/templates/PartyScheduleBody'
 import { useFrame } from '../../frame/use-frame'
 import { useNowMs } from '../../lib/use-now'
 import { usePhonePages } from '../../navigation/phone-pages'
 import { useWebSession } from '../web-shell'
+import { AppointmentsView } from './appointments-view'
 
 /** 지난 회차를 가르는 시계가 한 번씩 도는 간격. 앱과 같다 */
 const NOW_TICK_MS = 60_000
@@ -65,6 +61,8 @@ function AppointmentsContent() {
   const [timeTarget, setTimeTarget] = useState<AppointmentModalParty | null>(null)
   /** today 위젯이 넘긴, 시간 정하기를 열 파티의 id. 파티를 읽으면 연다 */
   const [pendingPartyId, setPendingPartyId] = useState<string | null>(null)
+  /** 들어올 때 열 창이 있는지 확인했나. 확인하기 전에 튜토리얼을 시작하면 뒤이어 열린 페이지를 덮는다 */
+  const [arrived, setArrived] = useState(false)
 
   const phone = useFrame() === 'phone'
   /** 겹쳐 연 창의 수. 파티 시간 정하기 위에 시간 정하기가 선다 */
@@ -93,6 +91,7 @@ function AppointmentsContent() {
 
   /** 읽은 목록에서 열기 요청 스토어에 든 것을 연다. 회차가 없어졌으면 그 주만 연다 */
   const openRequested = useCallback((list: readonly PartyAppointment[]) => {
+    setArrived(true)
     const { request, create, partyTime } = usePartyAppointmentOpenStore.getState()
     if (partyTime !== null) {
       usePartyAppointmentOpenStore.getState().clear()
@@ -122,6 +121,11 @@ function AppointmentsContent() {
 
   const view = usePartyScheduleViewStore((state) => state.view)
   const viewLoaded = usePartyScheduleViewStore((state) => state.loaded)
+  useTutorialPage('party-schedule', {
+    visible: true,
+    ready: viewLoaded && loaded && arrived && pendingPartyId === null && opened === 0,
+    layout: phone ? 'narrow' : 'wide',
+  })
   useEffect(() => {
     if (!viewLoaded) void usePartyScheduleViewStore.getState().load()
   }, [viewLoaded])
@@ -136,13 +140,6 @@ function AppointmentsContent() {
       ),
     [characters],
   )
-  const occurrences = useMemo(() => occurrencesInWeek(appointments, weekStart), [appointments, weekStart])
-  const agenda = useMemo(() => agendaDays(occurrences), [occurrences])
-  const accentKeys = useMemo(() => new Set(accentOccurrences(appointments, new Date(nowMs)).map(occurrenceKeyOf)), [appointments, nowMs])
-  const timeline = useMemo(() => weekTimeline(occurrences, weekStart, nowMs, accentKeys), [occurrences, weekStart, nowMs, accentKeys])
-
-  const periodLabel = formatBossProfitPeriodLabel('weekly', weekStart, new Date(nowMs))
-  const jump = thisWeekJumpOf(weekStart, thisWeek)
   const buttonWeek = partyWeekStartOf(weekStart, todayKey)
   // 닫으면 파티 시간 정하기 창으로 돌아와 남은 파티를 이어서 정한다. 그 사이 다른 기기가 시간을 정했으면 정한 값으로 연다.
   const pendingParty = parties.find((one) => one.id === pendingPartyId)
@@ -159,25 +156,16 @@ function AppointmentsContent() {
     <>
       {/* 페이지가 서 있는 동안 본문을 숨긴다. 지우면 닫았을 때 보드를 넘긴 위치와 펼친 시간표가 처음으로 돌아간다. */}
       <div className={phone && opened > 0 ? 'hidden' : 'contents'}>
-        <PartyScheduleBody
+        <AppointmentsView
           faq={faq}
+          appointments={appointments}
+          characters={cardCharacters}
           // 목록을 읽기 전의 빈 목록을 `스케줄이 없어요` 로 그리지 않는다.
           view={viewLoaded && loaded ? view : null}
-          onSelectView={(next) => usePartyScheduleViewStore.getState().setView(next)}
-          stepper={{
-            primary: periodLabel.primary,
-            secondary: periodLabel.secondary,
-            // 미래 주로도 갈 수 있어서 이번 주로 돌아오는 겹화살표가 양쪽에 있다.
-            jumpBack: { label: '이번 주로 이동', disabled: jump !== 'back', onClick: () => setWeekStart(thisWeek) },
-            prev: { label: '이전 주', onClick: () => setWeekStart(shiftDateKey(weekStart, -7)) },
-            next: { label: '다음 주', onClick: () => setWeekStart(shiftDateKey(weekStart, 7)) },
-            jumpForward: { label: '이번 주로 이동', disabled: jump !== 'forward', onClick: () => setWeekStart(thisWeek) },
-          }}
-          timeline={timeline}
-          agenda={agenda}
-          todayKey={todayKey}
           nowMs={nowMs}
-          characters={cardCharacters}
+          weekStart={weekStart}
+          onSelectView={(next) => usePartyScheduleViewStore.getState().setView(next)}
+          onSelectWeek={(next) => setWeekStart(next)}
           onPressOccurrence={(occurrence) => {
             rememberScroll()
             setModal({ occurrence, weekStart })

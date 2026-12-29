@@ -17,9 +17,6 @@ import { partyPlanKey } from '@maple-routine/core/features/boss-profit/party-pla
 import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 
-// 직접 완료를 연 보스는 쿼리 캐시에서 온다. 이 테스트는 프로바이더 없이 그리므로 값만 돌려준다.
-jest.mock('@maple-routine/core/features/manual-completion/query', () => ({ useManualCompletionBosses: jest.fn(() => null) }))
-
 // 드롭 시트는 바텀시트 라이브러리를 세워야 그려진다. 이 파일은 줄이 시트에 넘기는 저장만 보므로 `추가 완료` 하나만 든 가짜로 둔다.
 // 진짜 시트처럼 저장이 던진 것은 받는다. 던지면 시트를 열어 둘 뿐이다.
 jest.mock('../BossDropSheet', () => {
