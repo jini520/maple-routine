@@ -22,6 +22,7 @@ import Calendar from 'lucide-react-native/icons/calendar'
 import CalendarCheck from 'lucide-react-native/icons/calendar-check'
 import CalendarClock from 'lucide-react-native/icons/calendar-clock'
 import CalendarPlus from 'lucide-react-native/icons/calendar-plus'
+import GraduationCap from 'lucide-react-native/icons/graduation-cap'
 import Repeat from 'lucide-react-native/icons/repeat'
 import Castle from 'lucide-react-native/icons/castle'
 import ChartLine from 'lucide-react-native/icons/chart-line'
@@ -73,7 +74,6 @@ import PackageOpen from 'lucide-react-native/icons/package-open'
 import Pencil from 'lucide-react-native/icons/pencil'
 import Pin from 'lucide-react-native/icons/pin'
 import Plus from 'lucide-react-native/icons/plus'
-import Pointer from 'lucide-react-native/icons/pointer'
 import Tag from 'lucide-react-native/icons/tag'
 import Trash from 'lucide-react-native/icons/trash'
 import Trash2 from 'lucide-react-native/icons/trash-2'
@@ -240,8 +240,8 @@ export const TagIcon = withIconInterop(Tag)
 export const PinIcon = withIconInterop(Pin)
 /** 하나 늘리기. `Stepper`. */
 export const PlusIcon = withIconInterop(Plus)
-/** 튜토리얼. `TutorialListModal` 의 머리 줄 배지. 튜토리얼에서 누를 곳을 가리키는 손과 같은 그림이다. */
-export const PointerIcon = withIconInterop(Pointer)
+/** 튜토리얼. `TutorialListModal` 의 머리 줄 배지. */
+export const GraduationCapIcon = withIconInterop(GraduationCap)
 /** 토스트 액션의 기본 아이콘('다시 시도' 전제). `Toast`. */
 export const RefreshCwIcon = withIconInterop(RefreshCw)
 /** '다시 시작'. `ErrorBoundary` 폴백. */

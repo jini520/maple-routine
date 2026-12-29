@@ -365,7 +365,6 @@ export const MODAL_ITEMS: readonly PartItem[] = LAYER_ITEMS
 export const TUTORIAL_SCENES = {
   list: partyScene('목록', 'top'),
   add: partyScene('반복 추가', 'top', {}, sheet({ repeats: true })),
-  undecided: partyScene('반복 추가 · 매주 시간 정하기', 'top', {}, sheet({ repeats: true, initialDraft: { timeEachWeek: true } })),
   saved: partyScene('시간 미정 파티 있음', 'top', { undecidedParties: 1 }),
 } as const
 

@@ -116,7 +116,7 @@ export function SettingsAccountsScreen(): React.JSX.Element {
 
   return (
     <>
-      <AccountManageScreenView
+      <SettingsAccountsView
         faq={faq}
         view={view}
         onBack={() => navigation.goBack()}
@@ -161,7 +161,7 @@ export function SettingsAccountsScreen(): React.JSX.Element {
   )
 }
 
-export interface AccountManageScreenViewProps {
+export interface SettingsAccountsViewProps {
   faq: FaqSheetContent | null
   /** 읽기 전이면 `null` */
   view: AccountManageView | null
@@ -173,7 +173,7 @@ export interface AccountManageScreenViewProps {
 }
 
 /** 받은 값만 그리는 계정 관리 목록. 튜토리얼의 데모 화면도 이것을 쓴다 */
-export function AccountManageScreenView({ faq, view, onBack, onAdd, onOpenAccount, onLinkNexon }: AccountManageScreenViewProps): React.JSX.Element {
+export function SettingsAccountsView({ faq, view, onBack, onAdd, onOpenAccount, onLinkNexon }: SettingsAccountsViewProps): React.JSX.Element {
   const [main, ...subs] = view?.accounts ?? []
   return (
     <ScreenScroll

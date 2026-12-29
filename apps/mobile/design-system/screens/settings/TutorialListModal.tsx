@@ -2,7 +2,7 @@
 import { TUTORIAL_LIST } from '@maple-routine/core/features/tutorial/steps'
 
 import { View } from '../../native'
-import { PointerIcon } from '../../parts/atoms/Icon'
+import { GraduationCapIcon } from '../../parts/atoms/Icon'
 import { ModalHeader } from '../../parts/molecules/ModalHeader'
 import { Modal } from '../../parts/organisms/Modal'
 import { SettingsRow } from './SettingsRow'
@@ -24,7 +24,7 @@ export function TutorialListModal(props: TutorialListModalProps): React.JSX.Elem
       <Modal.Card close={{ onPress: props.onClose, testID: 'tutorial-list-close' }}>
         <View className="gap-4">
           <View className="pr-6">
-            <ModalHeader icon={PointerIcon} tone="primary" title="튜토리얼 다시 보기" />
+            <ModalHeader icon={GraduationCapIcon} tone="primary" title="튜토리얼 다시 보기" />
           </View>
           <View testID="tutorial-list" className="gap-1.5">
             {TUTORIAL_LIST.map(({ page, label }) => (

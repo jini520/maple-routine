@@ -202,7 +202,7 @@ export function SettingsScreen(): React.JSX.Element {
 
   return (
     <>
-      <MoreView
+      <SettingsView
         faq={faq}
         notices={notices}
         banner={<NexonMaintenanceBanner testID="settings-maintenance-banner" />}
@@ -227,7 +227,7 @@ export function SettingsScreen(): React.JSX.Element {
   )
 }
 
-export interface MoreViewProps {
+export interface SettingsViewProps {
   faq: FaqSheetContent | null
   /** 분류마다의 소식. `null` 이면 아직 모르는 분류다 */
   notices: ReturnType<typeof useNotices>
@@ -242,7 +242,7 @@ export interface MoreViewProps {
 }
 
 /** 받은 값만 그리는 더보기. 튜토리얼의 데모 화면도 이것을 쓴다 */
-export function MoreView({
+export function SettingsView({
   faq,
   notices,
   banner,
@@ -253,7 +253,7 @@ export function MoreView({
   onOpenTutorials,
   onOpenReleaseNotes,
   onOpenContact,
-}: MoreViewProps): React.JSX.Element {
+}: SettingsViewProps): React.JSX.Element {
   const layout = useScreenLayout()
   const isTablet = isTabletLayout(layout)
   const bannerWidths: Partial<Record<NoticeKind, number>> = isTablet ? noticeBannerColumnWidths(layout.bodyWidthPx) : {}

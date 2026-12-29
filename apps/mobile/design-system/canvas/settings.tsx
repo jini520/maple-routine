@@ -300,6 +300,9 @@ function ThemeAtTheme(): React.JSX.Element {
   return <SettingsThemeScreen scene={{ theme, overFrame: false }} />
 }
 
+/** `App/튜토리얼` 이 단계를 얹는 장면 */
+export const TUTORIAL_SCENES = { accounts: stackScene('계정 관리', () => <SettingsAccountsScreen scene={ACCOUNTS} />) } as const
+
 function aboutScene(name: string, scene: SettingsAboutScene): Scene {
   return stackScene(name, () => <SettingsAboutScreen scene={scene} />)
 }

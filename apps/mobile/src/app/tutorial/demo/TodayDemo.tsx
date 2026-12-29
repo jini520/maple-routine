@@ -7,7 +7,7 @@ import { useNotices } from '@maple-routine/core/features/notice/notice-query'
 import { demoToday } from '@maple-routine/core/features/tutorial/demo/today'
 import { NOTICE_KINDS } from '@maple-routine/core/types/notice'
 
-import { MoreView } from '../../settings/SettingsScreen'
+import { SettingsView } from '../../settings/SettingsScreen'
 import { TodayView } from '../../today/TodayScreen'
 import { DemoPage } from './DemoPage'
 import { noop } from './demo-props'
@@ -40,7 +40,7 @@ export function MoreDemo(): React.JSX.Element {
   const notices = useNotices(NOTICE_KINDS)
   return (
     <DemoPage page="Settings">
-      <MoreView
+      <SettingsView
         faq={null}
         notices={notices}
         onOpenSettings={noop}

@@ -1,18 +1,25 @@
 /**
- * 튜토리얼 페이지의 캔버스 화면. 페이지마다 처음 들어왔을 때 서는 동작을 순서대로 그린다. 배선(`tutorial-layer.tsx`)처럼 데모 화면에서 가리킬
- * 요소를 재어 튜토리얼 한 장면을 얹는다. 문구와 순서와 데모는 앱과 웹이 함께 쓰는 core 의 것이다. 캔버스 파일 수를 줄이려고 줄 하나에 동작
- * 여럿을 나란히 놓고, 튜토리얼 여럿을 캔버스 화면 하나에 묶는다
+ * 튜토리얼 페이지의 캔버스 화면. 페이지마다 가이드를 볼지 묻는 첫 화면과, 그 뒤의 동작을 순서대로 그린다. 배선(`tutorial-layer.tsx`)처럼 데모
+ * 화면에서 가리킬 요소를 재어 튜토리얼 한 장면을 얹는다. 첫 화면의 뒤에는 내 페이지 대신 데모 화면을 둔다. 문구와 순서와 데모는 앱과 웹이
+ * 함께 쓰는 core 의 것이다. 캔버스 파일 수를 줄이려고 줄 하나에 동작 여럿을 나란히 놓고, 튜토리얼 여럿을 캔버스 화면 하나에 묶는다
  */
 import { maspiOptions } from '@maple-routine/core/features/market/query'
 import { demoNowOf } from '@maple-routine/core/features/tutorial/demo/characters'
-import { TUTORIAL_EXIT_ROW } from '@maple-routine/core/features/tutorial/placement'
-import { tutorialMovesOf, type TutorialMove, type TutorialPage } from '@maple-routine/core/features/tutorial/steps'
+import { TUTORIAL_EXIT_ROW, TUTORIAL_GROUP } from '@maple-routine/core/features/tutorial/placement'
+import {
+  TUTORIAL_LIST,
+  tutorialIntroOf,
+  tutorialMovesOf,
+  type TutorialIntro,
+  type TutorialMove,
+  type TutorialPage,
+} from '@maple-routine/core/features/tutorial/steps'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { demoAnchorElements, scrollerOf, seenSpanOf } from '../../src/app/tutorial/demo/demo-anchors'
 import { DemoScreen } from '../../src/app/tutorial/demo/demo-screen'
-import { TutorialExit, TutorialScene, type TutorialMark } from '../../src/components/organisms/TutorialScene'
+import { TutorialExit, TutorialIntroBubble, TutorialScene, type TutorialMark } from '../../src/components/organisms/TutorialScene'
 import { NoticeFeedContext } from '../../src/features/notices/NoticeFeedProvider'
 import { ADELE } from '../demo'
 import { DEMO_NOTICE_FEED } from '../notices'
@@ -42,10 +49,17 @@ const WIDE_SCREEN: Size = { width: 1024, height: 768 }
 const WIDE_COLUMNS = 3
 const PHONE_COLUMNS = 9
 
-/** 한 단계의 동작 하나와 그 튜토리얼의 동작 전부 */
+/** 튜토리얼의 첫 화면, 또는 동작 하나와 그 튜토리얼의 동작 전부 */
 interface Shot {
+  readonly intro?: TutorialIntro
   readonly move: TutorialMove
   readonly moves: readonly TutorialMove[]
+}
+
+/** 첫 화면. 뒤에 1단계의 데모 화면을 둔다 */
+function introShot(page: TutorialPage, layout: 'wide' | 'narrow'): Shot {
+  const moves = tutorialMovesOf(page, layout)
+  return { intro: tutorialIntroOf(page, layout), move: moves[0]!, moves }
 }
 
 /** 층의 왼쪽 위에서 잰 가리킬 요소. 스크롤 영역 밖이면 가운데로 굴린다. 캔버스가 판을 키우고 줄여 그려서 화면에서 잰 값을 판의 배수로 나눈다 */
@@ -85,7 +99,7 @@ const isSame = (a: TutorialMark, b: TutorialMark): boolean =>
   a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height && a.radius === b.radius
 
 /** 데모 화면 위에 튜토리얼 동작 하나를 얹은 상자. 글꼴을 다 실은 뒤 재서, 말풍선의 높이가 나중에 바뀌지 않는다 */
-function Shown({ move, moves, size }: Shot & { readonly size: Size }): React.JSX.Element {
+function Shown({ intro, move, moves, size }: Shot & { readonly size: Size }): React.JSX.Element {
   const layer = useRef<HTMLDivElement>(null)
   const [rect, setRect] = useState<TutorialMark | null>(null)
   useEffect(() => {
@@ -128,7 +142,12 @@ function Shown({ move, moves, size }: Shot & { readonly size: Size }): React.JSX
           <DemoScreen scene={move.scene} now={NOW} size={size} moves={false} />
         </NoticeFeedContext.Provider>
       </QueryClientProvider>
-      {rect === null ? null : (
+      {intro === undefined ? null : (
+        <div className="absolute inset-0 flex items-center justify-center bg-scrim/55" style={{ paddingInline: TUTORIAL_GROUP.edge }}>
+          <TutorialIntroBubble intro={intro} figure={FIGURE} onDecline={noop} onAccept={noop} />
+        </div>
+      )}
+      {intro !== undefined || rect === null ? null : (
         <TutorialScene
           move={move}
           step={steps.indexOf(move.step)}
@@ -145,7 +164,7 @@ function Shown({ move, moves, size }: Shot & { readonly size: Size }): React.JSX
           onPress={noop}
         />
       )}
-      <TutorialExit onExit={noop} />
+      {intro === undefined ? <TutorialExit onExit={noop} /> : null}
     </div>
   )
 }
@@ -159,7 +178,7 @@ function strip(name: string, shots: readonly Shot[], phone: boolean): Scene {
     <div className="canvas-page">
       <div className="flex bg-[#f4f4f5]" style={{ gap: BOARD_GAP, height: size.height }}>
         {shots.map((shot) => (
-          <Shown key={`${shot.move.step}-${shot.move.action}`} {...shot} size={size} />
+          <Shown key={shot.intro?.label ?? `${shot.move.step}-${shot.move.action}`} {...shot} size={size} />
         ))}
       </div>
     </div>
@@ -169,6 +188,13 @@ function strip(name: string, shots: readonly Shot[], phone: boolean): Scene {
 
 function chunksOf<T>(items: readonly T[], size: number): T[][] {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size))
+}
+
+/** 튜토리얼 일곱의 첫 화면. 한 줄에 놓는 수만큼씩 끊는다 */
+function introScenes(phone: boolean): Scene[] {
+  return chunksOf(TUTORIAL_LIST, phone ? PHONE_COLUMNS : WIDE_COLUMNS).map((row) =>
+    strip(`첫 화면 · ${row.map(({ label }) => label).join(' · ')}`, row.map(({ page }) => introShot(page, phone ? 'narrow' : 'wide')), phone),
+  )
 }
 
 /** 넓음의 튜토리얼 하나. 줄마다 한 단계이고, 한 줄에 다 놓지 못하는 단계는 다음 줄로 넘긴다 */
@@ -201,14 +227,19 @@ export const page: CanvasPage = {
   name: 'Web/튜토리얼',
   rows: [
     [
+      board('intro-calculator', '첫 화면 · 계산기', [...introScenes(false), ...wideScenes('계산기', 'calculator')]),
+      board('today', 'today', wideScenes('today', 'today')),
+      board('manage-accounts', '보스 관리 · 계정 관리', [...wideScenes('보스 관리', 'boss-manage'), ...wideScenes('계정 관리', 'accounts')]),
       board('boss', '보스 수입', wideScenes('보스 수입', 'boss-profit')),
-      board('manage-party', '보스 관리 · 파티 스케줄', [...wideScenes('보스 관리', 'boss-manage'), ...wideScenes('파티 스케줄', 'party-schedule')]),
-      board('calculator-hunt', '계산기 · 사냥 수입', [...wideScenes('계산기', 'calculator'), ...wideScenes('사냥 수입', 'hunt-income')]),
-      board('today-accounts', 'today · 계정 관리', [...wideScenes('today', 'today'), ...wideScenes('계정 관리', 'accounts')]),
-      board('phone', '좁은 폭 390', [
+      board('party', '파티 스케줄', wideScenes('파티 스케줄', 'party-schedule')),
+      board('hunt', '사냥 수입', wideScenes('사냥 수입', 'hunt-income')),
+      board('phone', '좁은 폭 390 · 첫 화면 · today · 보스 관리 · 보스 수입', [
+        ...introScenes(true),
         ...phoneScenes('today', 'today'),
-        ...phoneScenes('보스 수입', 'boss-profit'),
         ...phoneScenes('보스 관리', 'boss-manage'),
+        ...phoneScenes('보스 수입', 'boss-profit'),
+      ]),
+      board('phone-more', '좁은 폭 390 · 계산기 · 파티 스케줄 · 사냥 수입 · 계정 관리', [
         ...phoneScenes('계산기', 'calculator'),
         ...phoneScenes('파티 스케줄', 'party-schedule'),
         ...phoneScenes('사냥 수입', 'hunt-income'),

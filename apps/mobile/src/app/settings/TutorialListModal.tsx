@@ -2,7 +2,7 @@
 import { TUTORIAL_LIST, type TutorialPage } from '@maple-routine/core/features/tutorial/steps'
 import { View } from 'react-native'
 
-import { PointerIcon } from '../../components/atoms'
+import { GraduationCapIcon } from '../../components/atoms'
 import { ModalHeader } from '../../components/molecules/ModalHeader/ModalHeader'
 import { Modal } from '../../components/organisms/Modal/Modal'
 import { SettingsRow } from './SettingsRow'
@@ -20,7 +20,7 @@ export function TutorialListModal(props: TutorialListModalProps): React.JSX.Elem
         <View className="gap-4">
           {/* 제목이 닫기 X 밑으로 들어가지 않게 X 자리만큼 비운다. */}
           <View className="pr-6">
-            <ModalHeader icon={PointerIcon} tone="primary" title="튜토리얼 다시 보기" />
+            <ModalHeader icon={GraduationCapIcon} tone="primary" title="튜토리얼 다시 보기" />
           </View>
           <View testID="tutorial-list" className="gap-1.5">
             {TUTORIAL_LIST.map(({ page, label }) => (
