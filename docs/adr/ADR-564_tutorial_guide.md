@@ -216,13 +216,13 @@
 |---|---|
 | `packages/core/features/tutorial/__tests__/demo.spec.ts` | 결정 3 · 10: 데모 값이 앞뒤가 맞는지. 인원이나 난이도를 바꾸면 금액이 따라 바뀌고, 캐릭터마다 가져와야 합계가 늘고, 사냥 폼이 채운 만큼만 계산되고, 일부만 판 조각이 인벤토리에 남는지 |
 | `packages/core/features/tutorial/__tests__/steps.spec.ts` | 결정 3 · 4 · 8: 일곱 튜토리얼과 네 배치에서 단계마다 시작 화면이 하나 있고 마지막이 결과인지, 동작 번호가 겹치지 않는지, 문구가 말투 규칙을 지키는지 |
-| `apps/web/src/components/organisms/__tests__/boss-profit-narrow.test.tsx` · `apps/mobile/src/app/party-appointments/__tests__/AppointmentsScreen.test.tsx` | 결정 1: 보스 수입에서 지난 주나 월간 탭을 보고 있어도 뜨는지, 파티 스케줄은 내용을 다 읽은 뒤에 뜨는지 |
+| `apps/web/src/components/organisms/__tests__/boss-profit-narrow.test.tsx` · `apps/mobile/src/app/party-appointments/__tests__/AppointmentsScreen.test.tsx` · `apps/mobile/src/app/today/__tests__/TodayScreen.test.tsx` · `apps/mobile/src/app/settings/__tests__/SettingsAccountScreens.test.tsx` · `apps/web/src/app/settings/app/__tests__/account-manage.test.tsx` | 결정 1: 보스 수입에서 지난 주나 월간 탭을 보고 있거나 캐릭터 · 클리어한 보스가 없어도 뜨는지, today · 파티 스케줄 · 계정 관리는 내용을 다 읽은 뒤에 뜨는지, 불러오지 못했거나 다른 창이 열려 있으면 뜨지 않는지 |
 | `packages/core/features/tutorial/__tests__/store.spec.ts` | 결정 1 · 2 · 4 · 7 ~ 9 · 11: 첫 화면에서 `보기` 를 눌러야 시작하는지, 끝내거나 거절하거나 종료하면 다시 뜨지 않고 떠나면 처음부터인지, `건너뛰기` 가 다음 단계의 시작으로 가는지, 보스 표를 받은 적이 없을 때, 가리킬 곳을 잃었을 때, 목록에서 고르면 첫 화면 없이 시작하는지, 저장소를 읽거나 적지 못할 때, 동작 이름 |
 | `apps/mobile/src/app/settings/__tests__/SettingsScreen.test.tsx` · `apps/web/src/components/organisms/__tests__/more-tutorials.test.tsx` | 결정 7: 행이 목록 창을 열고, 이름을 누르면 창이 닫히며 그 튜토리얼이 시작되는지, 더보기를 떠나면 닫히는지, 시작하지 못하면 토스트가 뜨는지 |
 | `packages/core/features/tutorial/__tests__/use-tutorial-target.spec.ts` | 결정 4 · 5: 스크롤 영역에 가려진 곳을 한 번만 굴리는지, 스크롤 영역보다 긴 곳은 보이는 부분만 내는지, 가만히 있는 곳의 위치를 60ms 안에 내는지 |
 | `packages/core/features/tutorial/__tests__/placement.spec.ts` | 결정 5 · 12: 말풍선이 위 · 아래 · 오른쪽 · 왼쪽 차례로 서고 화면 밖으로 나가지 않는지, 밝힌 곳까지의 거리를 맞게 재는지 |
 | `apps/mobile/src/app/tutorial/__tests__/TutorialHost.test.tsx` · `apps/web/src/app/tutorial/__tests__/tutorial-host.test.tsx` | 결정 4 ~ 6 · 11: 첫 화면의 두 버튼, 누르는 동작은 밝힌 곳을, 결과를 보여 주는 동작은 `다음` 을 눌러야 넘어가는지, 캐릭터와 말풍선에 움직임이 걸리지 않는지, 뒤로 가기 · Esc 가 종료인지, 다른 창이 서면 감추고 닫히면 이어 가는지 |
-| `apps/mobile/src/app/tutorial/__tests__/TutorialDemo.test.tsx` · `apps/web/src/app/tutorial/__tests__/demo-screen.test.tsx` | 결정 6 · 10 · 12: 폰 · 태블릿 세로 · 가로와 웹 세 폭의 모든 데모 화면에 밝힐 곳이 하나씩 있는지, 데모의 부품이 눌리지 않는지, 내 등급이 섞이지 않는지 |
+| `apps/mobile/src/app/tutorial/__tests__/TutorialDemo.test.tsx` · `apps/web/src/app/tutorial/__tests__/demo-screen.test.tsx` | 결정 6 · 10 · 12: 폰 · 태블릿 세로 · 가로와 웹 세 폭의 모든 데모 화면에 밝힐 곳이 하나씩 있는지, 문구가 따옴표로 부르는 버튼 이름이 그 튜토리얼의 화면에 있는지, 데모의 부품이 눌리지 않는지, 내 등급이 섞이지 않는지 |
 
 ## 번호 기록
 
