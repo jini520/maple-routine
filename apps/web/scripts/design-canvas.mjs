@@ -15,7 +15,7 @@ import { basename, dirname, join, relative } from 'node:path'
 import { build } from 'esbuild'
 
 import { codeTokens, cssTokens, digest } from '../../../scripts/design-hash.mjs'
-import { readTileImages, tileImageFiles, tileImagesPlugin } from '../../../scripts/design-tile-images.mjs'
+import { inlineImageFiles, inlineImagesPlugin, readInlineImages } from '../../../scripts/design-inline-images.mjs'
 import {
   GAME_IMAGE,
   LIMITS,
@@ -261,10 +261,10 @@ export async function loadCanvas(webRoot) {
 
 /**
  * 웹 캔버스 화면 부품을 묶은 `web/js/screens.js`. 웹 부품을 함께 묶어 웹 디자인 시스템 묶음 없이 혼자 돈다. React 는 캔버스가 실은 것을 쓴다
- * @param tileImages 묶음에 넣을 타일 그림(파일 이름 → data URI)
+ * @param inlineImages 묶음에 넣을 그림(파일 이름 → data URI)
  * @returns `text` 묶음의 글 · `inputs` 묶음에 든 파일(웹 폴더 기준)
  */
-export async function buildScreensBundle(webRoot, tileImages = {}) {
+export async function buildScreensBundle(webRoot, inlineImages = {}) {
   const entry = [`import ${JSON.stringify(canvasSetup(webRoot))}`, `export { CanvasBoard } from ${JSON.stringify(canvasEntry(webRoot))}`].join('\n')
   const result = await build({
     ...baseOptions(webRoot),
@@ -272,7 +272,7 @@ export async function buildScreensBundle(webRoot, tileImages = {}) {
     globalName: SCREENS_NAMESPACE,
     minify: true,
     metafile: true,
-    plugins: [reactGlobals, sceneClockPlugin(webRoot), nextLinkPlugin(webRoot), gameDataFixturePlugin(webRoot), publicImagePlugin(webRoot), tileImagesPlugin(tileImages)],
+    plugins: [reactGlobals, sceneClockPlugin(webRoot), nextLinkPlugin(webRoot), gameDataFixturePlugin(webRoot), publicImagePlugin(webRoot), inlineImagesPlugin(inlineImages)],
   })
   const text = result.outputFiles[0].text
   checkInlineSafe(text, 'screens.js')
@@ -430,7 +430,7 @@ function write(path, text) {
 
 /**
  * `<out>/project/` 에 캔버스에 올릴 웹 파일을 쓰고, 색인에 넣을 웹 페이지 · 캔버스 화면을 `<out>/canvas-index.json` 에 쓴다. 게임 그림은
- * `<out>/game-images-cache/` 에 받아 두고 다시 받지 않는다. 타일 그림은 파일로 쓰지 않고 묶음에 넣는다
+ * `<out>/game-images-cache/` 에 받아 두고 다시 받지 않는다. 타일 그림과 작은 그림은 파일로 쓰지 않고 묶음에 넣는다
  */
 async function buildAll(webRoot, out) {
   const project = join(out, 'project')
@@ -440,20 +440,20 @@ async function buildAll(webRoot, out) {
   const images = canvasGameImages(loaded)
   const cache = join(out, 'game-images-cache')
   await downloadGameImages(images, cache)
-  const tiles = tileImageFiles(join(webRoot, '..', '..'))
-  const bundle = await buildScreensBundle(webRoot, readTileImages(images.filter((file) => tiles.has(file)), cache))
+  const inline = inlineImageFiles(join(webRoot, '..', '..'))
+  const bundle = await buildScreensBundle(webRoot, readInlineImages(images.filter((file) => inline.has(file)), cache))
   if (bundle.text.length > CANVAS_LIMITS.bundle) throw new Error(`screens.js 가 ${bundle.text.length} 바이트로 캔버스 한도를 넘는다`)
   write(join(project, SCREENS_JS), bundle.text)
   write(join(project, SCREENS_CSS), await buildScreensStyles(webRoot))
   const { index, artboards } = buildCanvasFiles(loaded)
   for (const [path, html] of Object.entries(artboards)) write(join(project, path), html)
   write(join(out, 'canvas-index.json'), `${JSON.stringify(index, null, 2)}\n`)
-  const files = images.filter((file) => !tiles.has(file))
+  const files = images.filter((file) => !inline.has(file))
   for (const file of files) {
     mkdirSync(join(project, GAME_IMAGES_DIR), { recursive: true })
     copyFileSync(join(cache, file), join(project, GAME_IMAGES_DIR, file))
   }
-  return { boards: Object.keys(artboards).length, images: files.length, tiles: images.length - files.length }
+  return { boards: Object.keys(artboards).length, images: files.length, inline: images.length - files.length }
 }
 
 /** 이 스크립트가 적는 항목. Canvas 와 정의가 있는 페이지 */
@@ -474,7 +474,7 @@ async function main() {
   if (command === 'build') {
     if (!arg) throw new Error('쓰는 법: node apps/web/scripts/design-canvas.mjs build <폴더>')
     const result = await buildAll(webRoot, arg)
-    console.log(`웹 캔버스 화면 ${result.boards} · 게임 그림 ${result.images} · 묶음에 넣은 타일 그림 ${result.tiles} → ${join(arg, 'project')}`)
+    console.log(`웹 캔버스 화면 ${result.boards} · 게임 그림 ${result.images} · 묶음에 넣은 그림 ${result.inline} → ${join(arg, 'project')}`)
   } else if (command === 'merge') {
     const [indexPath, outPath, filesPath] = rest
     if (!arg || !indexPath || !outPath || !filesPath) throw new Error(`쓰는 법: node apps/web/scripts/design-canvas.mjs ${MERGE_USAGE}`)

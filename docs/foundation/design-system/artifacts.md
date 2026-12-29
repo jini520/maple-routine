@@ -179,7 +179,7 @@ node apps/mobile/scripts/design-canvas.mjs build /Volumes/MapleDev/tmp/<세션 i
 |---|---|
 | `<캔버스 화면 id>.dc.html` | 캔버스 화면 하나. 화면 묶음의 `CanvasBoard` 에 캔버스 화면 id 를 넘겨 끼운다 |
 | `app/js/screens.js` · `screens.css` | 화면 판 전부와 그것이 쓰는 공용 부품의 묶음(전역 이름 `MapleAppScreens`)과, 앱 Tailwind 설정으로 컴파일한 CSS. CSS 가 Pretendard 를 싣는다 |
-| `app/game-images/` | 화면이 그리는 보스 · 아이템 · 지역 그림. 스케줄러의 타일 그림(`webFiles`)은 여기에 두지 않고 `screens.js` 에 data URI 로 넣는다(`scripts/design-tile-images.mjs`). 파일로 올리면 앱과 웹을 더한 캔버스 파일이 한도 512 를 넘는다 |
+| `app/game-images/` | 화면이 그리는 보스 · 아이템 · 지역 그림. 스케줄러의 타일 그림(`webFiles`)과 1,000 바이트 이하의 작은 그림은 여기에 두지 않고 `screens.js` 에 data URI 로 넣는다(`scripts/design-inline-images.mjs`). 모두 파일로 올리면 앱과 웹을 더한 캔버스 파일이 한도 512 를 넘는다 |
 | `app/app-images/` | 화면이 그리는 앱 그림 가운데 묶음에 넣지 않는 것(스플래시 그림). `apps/mobile/assets/` 의 같은 경로에서 옮긴다 |
 
 `<폴더>/canvas-index.json` 에는 캔버스 색인(`canvas.json`)에 넣을 페이지 · 캔버스 화면 · 차례가 있다.
@@ -239,7 +239,7 @@ node apps/web/scripts/design-canvas.mjs build /Volumes/MapleDev/tmp/<세션 id>/
 |---|---|
 | `web-<캔버스 화면 id>.dc.html` | 웹 캔버스 화면 하나. 웹 화면 묶음의 `CanvasBoard` 에 캔버스 화면 id 를 넘겨 끼운다 |
 | `web/js/screens.js` · `screens.css` | 페이지 정의 전부와 그것이 그리는 웹 부품의 묶음(전역 이름 `MapleWebScreens`)과, 웹 빌드와 같은 Tailwind 설정으로 컴파일한 CSS. CSS 가 칸 상자의 라이트 · 다크와 웹 디자인 시스템 사본의 글꼴 둘(Pretendard 가변 · Kalam 700)을 싣는다 |
-| `app/game-images/` | 웹 칸이 그리는 보스 · 아이템 그림. 앱과 함께 쓰는 폴더라 앱에 없는 그림만 새로 올라간다 |
+| `app/game-images/` | 웹 칸이 그리는 보스 · 아이템 그림. 앱과 함께 쓰는 폴더라 앱에 없는 그림만 새로 올라간다. 타일 그림과 작은 그림은 앱처럼 `screens.js` 에 넣는다 |
 
 1. `web/demo-images/` 의 데모 캐릭터 그림은 `build` 가 만들지 않는다. 웹 디자인 시스템의 `project/demo-images/` 에서 아티팩트 MCP 의
    `copy_file` 로 옮겨 온다.
