@@ -12,6 +12,7 @@ import { basename, dirname, join } from 'node:path'
 
 import { build } from 'esbuild'
 
+import { readTileImages, tileImageFiles, tileImagesPlugin } from '../../../scripts/design-tile-images.mjs'
 import { CANVAS, CANVAS_DIR, SCREENS_DIR, checkScreens, hashScreens, readPages, screenFiles } from './design-record.mjs'
 import {
   GAME_IMAGE,
@@ -101,9 +102,10 @@ export async function loadCanvas(root) {
 
 /**
  * 캔버스 화면 부품을 묶은 `app/js/screens.js`. 공용 부품의 브라우저 판을 함께 묶어 디자인 시스템 묶음 없이 혼자 돈다
+ * @param tileImages 묶음에 넣을 타일 그림(파일 이름 → data URI)
  * @returns `text` 묶음의 글 · `inputs` 묶음에 든 파일(앱 폴더 기준)
  */
-export async function buildScreensBundle(root) {
+export async function buildScreensBundle(root, tileImages = {}) {
   const entry = [`import ${JSON.stringify(setupPath(root))}`, `export { CanvasBoard } from ${JSON.stringify(canvasEntry(root))}`].join('\n')
   const result = await build({
     ...baseOptions(root),
@@ -111,7 +113,7 @@ export async function buildScreensBundle(root) {
     globalName: SCREENS_NAMESPACE,
     minify: true,
     metafile: true,
-    plugins: [reactGlobals, shimPlugin(root), gameDataFixturePlugin(root)],
+    plugins: [reactGlobals, shimPlugin(root), gameDataFixturePlugin(root), tileImagesPlugin(tileImages)],
   })
   const text = result.outputFiles[0].text
   checkInlineSafe(text, 'screens.js')
@@ -231,25 +233,27 @@ function write(path, text) {
 
 /**
  * `<out>/project/` 에 캔버스에 올릴 파일을 쓰고, 색인에 넣을 페이지 · 캔버스 화면을 `<out>/canvas-index.json` 에 쓴다. 게임 그림은
- * `<out>/game-images-cache/` 에 받아 두고 다시 받지 않는다
+ * `<out>/game-images-cache/` 에 받아 두고 다시 받지 않는다. 타일 그림은 파일로 쓰지 않고 묶음에 넣는다
  */
 async function buildAll(root, out) {
   const project = join(out, 'project')
   rmSync(join(project, 'app', 'js'), { recursive: true, force: true })
   rmSync(join(project, 'app', 'game-images'), { recursive: true, force: true })
   rmSync(join(project, 'app', 'app-images'), { recursive: true, force: true })
-  const bundle = await buildScreensBundle(root)
-  if (bundle.text.length > CANVAS_LIMITS.bundle) throw new Error(`screens.js 가 ${bundle.text.length} 바이트로 캔버스 한도를 넘는다`)
-  write(join(project, SCREENS_JS), bundle.text)
-  write(join(project, SCREENS_CSS), await buildScreensStyles(root))
   const loaded = await loadCanvas(root)
-  const { index, artboards } = buildCanvasFiles(loaded)
-  for (const [path, html] of Object.entries(artboards)) write(join(project, path), html)
-  write(join(out, 'canvas-index.json'), `${JSON.stringify(index, null, 2)}\n`)
   const images = canvasGameImages(loaded)
   const cache = join(out, 'game-images-cache')
   await downloadGameImages(images, cache)
-  for (const file of images) {
+  const tiles = tileImageFiles(join(root, '..', '..'))
+  const bundle = await buildScreensBundle(root, readTileImages(images.filter((file) => tiles.has(file)), cache))
+  if (bundle.text.length > CANVAS_LIMITS.bundle) throw new Error(`screens.js 가 ${bundle.text.length} 바이트로 캔버스 한도를 넘는다`)
+  write(join(project, SCREENS_JS), bundle.text)
+  write(join(project, SCREENS_CSS), await buildScreensStyles(root))
+  const { index, artboards } = buildCanvasFiles(loaded)
+  for (const [path, html] of Object.entries(artboards)) write(join(project, path), html)
+  write(join(out, 'canvas-index.json'), `${JSON.stringify(index, null, 2)}\n`)
+  const files = images.filter((file) => !tiles.has(file))
+  for (const file of files) {
     mkdirSync(join(project, 'app', 'game-images'), { recursive: true })
     copyFileSync(join(cache, file), join(project, 'app', 'game-images', file))
   }
@@ -258,7 +262,7 @@ async function buildAll(root, out) {
     mkdirSync(dirname(join(project, 'app', 'app-images', file)), { recursive: true })
     copyFileSync(join(root, 'assets', file), join(project, 'app', 'app-images', file))
   }
-  return { boards: Object.keys(artboards).length, images: images.length, appImages: appImages.length }
+  return { boards: Object.keys(artboards).length, images: files.length, tiles: images.length - files.length, appImages: appImages.length }
 }
 
 /** 웹 스크립트(`apps/web/scripts/design-canvas.mjs`)가 그리는 페이지 id 와 캔버스 화면 파일의 앞글자 */
@@ -303,7 +307,7 @@ async function main() {
   } else if (command === 'build') {
     if (!arg) throw new Error('쓰는 법: node apps/mobile/scripts/design-canvas.mjs build <폴더>')
     const result = await buildAll(root, arg)
-    console.log(`캔버스 화면 ${result.boards} · 게임 그림 ${result.images} · 앱 그림 ${result.appImages} → ${join(arg, 'project')}`)
+    console.log(`캔버스 화면 ${result.boards} · 게임 그림 ${result.images} · 묶음에 넣은 타일 그림 ${result.tiles} · 앱 그림 ${result.appImages} → ${join(arg, 'project')}`)
   } else if (command === 'record') {
     const record = JSON.parse(readFileSync(recordPath, 'utf8'))
     const pages = Object.keys(readPages(root).pages)

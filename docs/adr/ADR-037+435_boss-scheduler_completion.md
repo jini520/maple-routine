@@ -123,7 +123,7 @@
 그러면 카드가 미완료로 남고, 보스 수익에 결정석 금액이 들어가지 않으며, 가계부 결정석 줄에도 안 나온다.
 
 직접 완료는 처치 기록과 같은 곳(처치한 `boss_profit_entries` 줄, [[ADR-078]])에 적고, `clear_recorded_by` 칸을 `manual`
-로 둔다. 자동 기록은 `auto` 다. 출처만 다르고 세는 방법은 같다. 스케줄러 카드의 완료 배지, 주간 `n/12` 와 마감, 레일의 링, today
+로 둔다. 자동 기록은 `auto` 다. 출처만 다르고 세는 방법은 같다. 스케줄러 타일의 완료, 주간 `n/12` 와 마감, 레일의 링, today
 남은 스케줄, 보스 수익 금액, 결정석 판매 한도 `n/90`, 가계부 결정석 줄, 드롭 입력이 모두 자동 기록과 똑같이 다룬다.
 결정 4 의 안 잡은 보스를 완료로 표시하지 않는다는 규칙에서, 사용자가 직접 적은 완료만 예외다.
 
@@ -287,7 +287,7 @@ SQLite 를 읽을 뿐 넥슨은 부르지 않는다. 화면이 포커스마다 �
 | `features/boss-scheduler/__tests__/views.spec.ts` | 결정 1: 처치 수를 직접 세고 분모가 늘 12인지, 캐시로 채운 캐릭터도 처치 수를 그대로 두는지 본다 |
 | `features/boss-scheduler/__tests__/store.spec.ts` | 결정 7: 보스 관리의 저장이 초안을 얹어 한도를 넘으면 아무것도 쓰지 않고 `limitReached` 를 돌려주는지, 시즌 · 월간 보스는 한도가 차도 켜는지 본다 |
 | `features/boss-scheduler/__tests__/manual-completed-query.spec.ts` | 결정 8 · 14: 기간 키가 열쇠이고 보스 기록 판 · 추적 목록에 매여 무효화되는지, 두 기간의 기록을 캐릭터별 `bossKey\|difficulty` 로 묶는지, 읽기가 실패하거나 추적이 없으면 빈 표인지 본다 |
-| `features/boss-scheduler/__tests__/boss-cards.spec.ts` | 결정 4: 앱 카드와 웹 줄이 함께 쓰는 `bossCardStatus` 가 한도를 채운 뒤 남은 보스를 `마감` 으로, 요구 레벨 미달을 잡았어도 `진행 불가` 로 내는지 본다. 결정 8: `주간` 제목의 `n/12` 가 직접 적은 완료를 세는지 본다 |
+| `features/boss-scheduler/__tests__/boss-cards.spec.ts` | 결정 4: 앱과 웹의 타일이 함께 쓰는 `bossCardStatus` 가 한도를 채운 뒤 남은 보스를 `마감` 으로, 요구 레벨 미달을 잡았어도 `진행 불가` 로 내는지 본다. 결정 8: `주간` 제목의 `n/12` 가 직접 적은 완료를 세는지 본다 |
 | `features/boss-scheduler/__tests__/manage-list.spec.ts` | 결정 7: 주간 12개를 고른 뒤 주간 보스는 켜지 않고 안내하고, 월간 보스는 한도 밖인지 본다 |
 | `app/boss-scheduler/__tests__/BossScreen.test.tsx` | 결정 6: 한도를 채우면 링이 `12/12` 가 되는지, 한도 전에는 미처치가 링에서 빠지는지, 등록 밖 처치로 목록이 열셋이어도 링이 `1/12` 인지 본다 |
 | `app/boss-scheduler/__tests__/BossManageScreen.test.tsx` | 결정 7: `n/12` 가 수동 모드 `주간` 제목에만 붙는지, 한도에서도 행을 막지 않고 토스트로 알리는지, 고른 행은 뺄 수 있는지 본다 |
