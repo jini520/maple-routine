@@ -141,7 +141,7 @@ export function TutorialAsk({ intro, figure }: { readonly intro: TutorialIntro; 
           <Text className="text-sm text-text">{intro.text}</Text>
           <Text className="text-sm text-text">가이드를 볼까요?</Text>
           <View className="mt-1.5 flex-row gap-2">
-            <Button variant="tint" size="sm" className={BUTTON_CLASS}>
+            <Button variant="soft" size="sm" className={BUTTON_CLASS}>
               건너뛰기
             </Button>
             <Button variant="primary" size="sm" className={BUTTON_CLASS}>
