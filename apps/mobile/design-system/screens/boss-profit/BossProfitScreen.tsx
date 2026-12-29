@@ -31,9 +31,10 @@ import type { RecordedDrop } from '@maple-routine/core/types/drops'
 import { BossProfitContextProvider, type BossProfitContextValue } from '../../../src/app/boss-profit/boss-profit-context'
 import type { PopoverAnchorRect } from '../../../src/hooks/useAnchoredPopover'
 import { FAB_CONTENT_GAP_PX, FAB_SPACE_PX } from '../../../src/lib/fab-metrics'
+import { characterListWidth } from '../../../src/app/boss-profit/character-list-width'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import { useSceneNow } from '../../clock'
-import { DESIGN_TOP_SAFE_AREA_PX } from '../../device'
+import { DESIGN_TOP_SAFE_AREA_PX, useDesignLayout } from '../../device'
 import { imageUri } from '../../image'
 import { View } from '../../native'
 import { AnimatedNumber } from '../../parts/atoms/AnimatedNumber'
@@ -50,7 +51,7 @@ import { ValuableDropMark } from '../../parts/organisms/ValuableDropMark'
 import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader'
 import { ScreenScroll } from '../../parts/templates/ScreenScroll'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
-import { CharacterAccordion } from './CharacterAccordion'
+import { CharacterAccordion, CharacterDetailCard } from './CharacterAccordion'
 import { DropPriceFab } from './DropPriceFab'
 import { CrystalSummaryChip, WorldCrystalPopover } from './HeadlineChips'
 import { ItemRevenuePopover } from './ItemRevenuePopover'
@@ -97,7 +98,7 @@ export interface BossProfitScene {
   readonly canGoPreviousPeriod: boolean
   /** 값을 안 매긴 이 주의 드롭 수. 떠 있는 버튼의 배지다 */
   readonly unpricedDrops: number
-  /** 편 카드의 캐릭터 */
+  /** 편 카드의 캐릭터. 태블릿은 첫 캐릭터가 왼쪽 목록에서 고른 캐릭터다 */
   readonly expandedOcids: readonly string[]
   readonly popover?: BossProfitPopover
 }
@@ -145,50 +146,64 @@ export function ProfitSummaryCard(props: {
   const label = formatBossProfitPeriodLabel(scene.tab, scene.periodKey, now)
   const facts = periodSummaryFacts(groups, { ...scene.dropsByRowKey })
   const mesoPouchIcon = appImage('meso_pouch')
-  return (
+  const beside = characterListWidth(useDesignLayout()) !== undefined
+  const totalLabel = <Text className="text-11 font-bold text-text-muted">{label.primary} 총 수입</Text>
+  const totalMark = facts.valuableDrops.length > 0 ? <ValuableDropMark drops={facts.valuableDrops} label="이 기간 고가 드롭" /> : null
+  const totalAmount = (
+    <View className="flex-row items-center gap-2.5">
+      {mesoPouchIcon !== null && (
+        <img data-testid="boss-profit-total-icon" src={imageUri(mesoPouchIcon)} alt="" className="h-7 w-7 shrink-0" style={{ objectFit: 'contain' }} />
+      )}
+      <Text className="text-2xl font-bold text-primary-ink" style={TABULAR_NUMS}>
+        <AnimatedNumber identity={`total|${scene.tab}`} value={facts.totalMeso} />{' '}
+        <Text className="text-xs font-normal text-text-muted">메소</Text>
+      </Text>
+    </View>
+  )
+  const totalChips = (
+    <View className="flex-row items-center gap-1.5">
+      {scene.tab === 'weekly' ? (
+        <CrystalSummaryChip
+          weekKey={scene.periodKey}
+          groups={groups}
+          monthlyByWorld={scene.monthlyByWorld ?? undefined}
+          mapleIds={scene.mapleIds}
+          open={props.worldOpen}
+        />
+      ) : (
+        <CrystalSummaryChip variant="monthly" weekKey={null} groups={groups} mapleIds={scene.mapleIds} open={props.worldOpen} />
+      )}
+      <div
+        className="rn-view ml-auto h-[30px] shrink-0 flex-row items-center gap-0.5 rounded-[10px] bg-card-inset px-2.5"
+        role="button"
+        aria-label="총 수입 자세히 보기"
+        aria-expanded={props.detailOpen === true}
+        {...anchorMark(props.detailOpen === true)}
+      >
+        <Text className="text-xs font-semibold text-text-muted">자세히</Text>
+        <ChevronDownIcon className="h-3 w-3 shrink-0 text-text-muted" strokeWidth={2.5} aria-hidden />
+      </div>
+    </View>
+  )
+  return beside ? (
+    <View testID="boss-profit-summary" className="flex-row flex-wrap items-center justify-between gap-y-2 rounded-[14px] bg-surface px-4 py-3">
+      <View className="gap-1">
+        <View className="h-6 flex-row items-center gap-1.5">
+          {totalLabel}
+          {totalMark}
+        </View>
+        {totalAmount}
+      </View>
+      {totalChips}
+    </View>
+  ) : (
     <View testID="boss-profit-summary" className="gap-2 rounded-[14px] bg-surface p-3">
       <View className="h-6 flex-row items-center">
-        <Text className="text-11 font-bold text-text-muted">{label.primary} 총 수입</Text>
-        {facts.valuableDrops.length > 0 && (
-          <View className="ml-auto">
-            <ValuableDropMark drops={facts.valuableDrops} label="이 기간 고가 드롭" />
-          </View>
-        )}
+        {totalLabel}
+        {totalMark !== null && <View className="ml-auto">{totalMark}</View>}
       </View>
-
-      <View className="flex-row items-center gap-2.5">
-        {mesoPouchIcon !== null && (
-          <img data-testid="boss-profit-total-icon" src={imageUri(mesoPouchIcon)} alt="" className="h-7 w-7 shrink-0" style={{ objectFit: 'contain' }} />
-        )}
-        <Text className="text-2xl font-bold text-primary-ink" style={TABULAR_NUMS}>
-          <AnimatedNumber identity={`total|${scene.tab}`} value={facts.totalMeso} />{' '}
-          <Text className="text-xs font-normal text-text-muted">메소</Text>
-        </Text>
-      </View>
-
-      <View className="flex-row items-center gap-1.5">
-        {scene.tab === 'weekly' ? (
-          <CrystalSummaryChip
-            weekKey={scene.periodKey}
-            groups={groups}
-            monthlyByWorld={scene.monthlyByWorld ?? undefined}
-            mapleIds={scene.mapleIds}
-            open={props.worldOpen}
-          />
-        ) : (
-          <CrystalSummaryChip variant="monthly" weekKey={null} groups={groups} mapleIds={scene.mapleIds} open={props.worldOpen} />
-        )}
-        <div
-          className="rn-view ml-auto h-[30px] shrink-0 flex-row items-center gap-0.5 rounded-[10px] bg-card-inset px-2.5"
-          role="button"
-          aria-label="총 수입 자세히 보기"
-          aria-expanded={props.detailOpen === true}
-          {...anchorMark(props.detailOpen === true)}
-        >
-          <Text className="text-xs font-semibold text-text-muted">자세히</Text>
-          <ChevronDownIcon className="h-3 w-3 shrink-0 text-text-muted" strokeWidth={2.5} aria-hidden />
-        </div>
-      </View>
+      {totalAmount}
+      {totalChips}
     </View>
   )
 }
@@ -219,6 +234,7 @@ function useOpenedAnchor(opened: boolean): { root: React.RefObject<HTMLDivElemen
 
 export function BossProfitScreen(props: { readonly scene: BossProfitScene; readonly fetchedAt: string | null }): React.JSX.Element {
   const { scene } = props
+  const listWidth = characterListWidth(useDesignLayout())
   const faq = useFaqSheet('profit')
   const nowMs = useSceneNow()
   const now = new Date(nowMs)
@@ -254,6 +270,20 @@ export function BossProfitScreen(props: { readonly scene: BossProfitScene; reado
   const summary = periodSummaryFacts(groups, context.dropsByRowKey)
   const opened = scene.popover
   const openedGroup = opened?.kind === 'character' ? groups.find((group) => group.ocid === opened.ocid) : undefined
+  const issueOf = (group: CharacterGroup) => (isOnCurrentPeriod ? scene.characterIssues[group.ocid] : undefined)
+  const characterCard = (group: CharacterGroup, pick?: { selected: boolean; onSelect: () => void }) => (
+    <CharacterAccordion
+      key={`${scene.tab}-${scene.periodKey}-${group.ocid}`}
+      group={group}
+      issue={issueOf(group)}
+      onOpenCharacterManage={noop}
+      pick={pick}
+      expanded={scene.expandedOcids.includes(group.ocid)}
+      itemOpen={opened?.kind === 'character' && opened.ocid === group.ocid}
+    />
+  )
+  const pickableGroups = groups.filter((group) => !characterCardFacts(group, context.dropsByRowKey, { tab: scene.tab, issue: issueOf(group) }).cannotStateAmount)
+  const pickedGroup = pickableGroups.find((group) => group.ocid === scene.expandedOcids[0]) ?? pickableGroups[0]
   const openedFacts = openedGroup === undefined ? null : characterCardFacts(openedGroup, context.dropsByRowKey, { tab: scene.tab, issue: scene.characterIssues[openedGroup.ocid] })
 
   return (
@@ -316,15 +346,18 @@ export function BossProfitScreen(props: { readonly scene: BossProfitScene; reado
               ))}
 
             {!scene.loading &&
-              groups.map((group) => (
-                <CharacterAccordion
-                  key={`${scene.tab}-${scene.periodKey}-${group.ocid}`}
-                  group={group}
-                  issue={isOnCurrentPeriod ? scene.characterIssues[group.ocid] : undefined}
-                  onOpenCharacterManage={noop}
-                  expanded={scene.expandedOcids.includes(group.ocid)}
-                  itemOpen={opened?.kind === 'character' && opened.ocid === group.ocid}
-                />
+              groups.length > 0 &&
+              (listWidth !== undefined ? (
+                <View className="flex-row items-start gap-3">
+                  <View className="gap-2" style={{ width: listWidth }}>
+                    {groups.map((group) => characterCard(group, { selected: group === pickedGroup, onSelect: noop }))}
+                  </View>
+                  <View className="min-w-0 flex-1">
+                    {pickedGroup !== undefined && <CharacterDetailCard group={pickedGroup} issue={issueOf(pickedGroup)} />}
+                  </View>
+                </View>
+              ) : (
+                groups.map((group) => characterCard(group))
               ))}
           </View>
         </ScreenScroll>

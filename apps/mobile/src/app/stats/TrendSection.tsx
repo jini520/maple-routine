@@ -24,8 +24,10 @@ import { statsAxisLines, statsPeriodTitle } from '@maple-routine/core/lib/stats/
 import { trendScale } from '@maple-routine/core/lib/stats/trend-scale'
 import { useThemeAppearance } from '../../theme/context'
 import { useTextScale } from '../../theme/text-scale'
+import { useScreenLayout } from '../../lib/screen-layout'
 import type { BossCycle } from '@maple-routine/core/types'
 import { useRevealProgress } from './reveal'
+import { trendChartHeight } from './stats-layout'
 import { StatsSection } from './StatsSection'
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect)
@@ -57,7 +59,6 @@ function GrowBar(props: {
   )
 }
 
-const CHART_HEIGHT = 162
 const AXIS_LEFT = 46
 /** 축 글자 두 줄(`10월` · `1주차`) 자리 */
 const AXIS_BOTTOM = 32
@@ -79,6 +80,7 @@ export const TrendSection = memo(function TrendSection(props: {
   const [width, setWidth] = useState(312)
   const [bubbleSize, setBubbleSize] = useState<{ width: number; height: number } | null>(null)
   const textScale = useTextScale()
+  const chartHeight = trendChartHeight(useScreenLayout())
 
   const series = totalsSeries(props.days, props.trend)
   const lastPeriodKey = props.trend[props.trend.length - 1].periodKey
@@ -90,7 +92,7 @@ export const TrendSection = memo(function TrendSection(props: {
   const net = mode === '순수익'
 
   const plotWidth = Math.max(width - AXIS_LEFT, 1)
-  const plotHeight = CHART_HEIGHT - TOP_PAD - AXIS_BOTTOM
+  const plotHeight = chartHeight - TOP_PAD - AXIS_BOTTOM
   const slot = plotWidth / series.length
   const { low, high, ticks } = trendScale(values)
   const y = (value: number): number => TOP_PAD + ((high - value) / (high - low)) * plotHeight
@@ -101,7 +103,7 @@ export const TrendSection = memo(function TrendSection(props: {
   const span = props.cycle === 'weekly' ? `${series.length}주` : `${series.length}개월`
   const bubble = trendBubbleAt({
     chartWidth: width,
-    chartHeight: CHART_HEIGHT,
+    chartHeight: chartHeight,
     barCenterX: AXIS_LEFT + slot * (selected ?? 0) + slot / 2,
     barWidth,
     // 음수 막대의 위끝은 0 선이다.
@@ -121,7 +123,7 @@ export const TrendSection = memo(function TrendSection(props: {
       trailing={<Segment size="sm" options={STATS_VALUE_MODES} selected={mode} onSelect={setMode} />}
     >
       <View onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}>
-        <Svg width={width} height={CHART_HEIGHT}>
+        <Svg width={width} height={chartHeight}>
           {ticks.map((tick) => (
             <Line
               key={`grid-${tick}`}
@@ -163,7 +165,7 @@ export const TrendSection = memo(function TrendSection(props: {
               <SvgText
                 key={`x-${range.periodKey}-${row}`}
                 x={AXIS_LEFT + slot * index + slot / 2}
-                y={CHART_HEIGHT - 5 - (lines.length - 1 - row) * AXIS_LINE}
+                y={chartHeight - 5 - (lines.length - 1 - row) * AXIS_LINE}
                 fontSize={9 * textScale}
                 fontWeight={index === selected ? '700' : '400'}
                 fill={index === selected ? definition.text : definition.textMuted}

@@ -4,7 +4,7 @@
  * 도구를 이 화면 안의 카드로 그리지 않고 하위 페이지로 미는 것이 결정이고, 그 값은 공짜로
  * 따라오는 전환 애니메이션과 iOS 가장자리 스와이프다.
  *
- * 목록은 한 줄에 카드 하나다. 카드는 PC 웹의 유틸리티 카드와 같은 모양이다. 왼쪽에 이름과 설명 두 줄,
+ * 폰은 한 줄에 카드 하나고, 태블릿은 한 줄에 둘이나 셋이다. 카드는 PC 웹의 유틸리티 카드와 같은 모양이다. 왼쪽에 이름과 설명 두 줄,
  * 오른쪽에 흐리지 않은 그림이 놓인다. 같은 도구가 웹과 앱에서 다른 카드로 보이지 않게 하려는 것이다.
  *
  * 도구는 분류로 묶는다. 위가 `데이터`(MASPI), 아래가 `계산기` 다. MASPI 는 금액을 따지는 도구가 아니라 시세를 보는
@@ -22,6 +22,7 @@ import bossProfitIllustration from '../../assets/utility/boss-profit-calculator.
 import itemSplitIllustration from '../../assets/utility/item-split.webp'
 import maspiIllustration from '../../assets/utility/maspi.webp'
 import { Badge, Text } from '../../components/atoms'
+import { ColumnGrid } from '../../components/molecules/ColumnGrid/ColumnGrid'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
@@ -29,6 +30,7 @@ import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { LinearGradient, Svg } from '../../lib/nativewind-interop'
+import { useScreenLayout } from '../../lib/screen-layout'
 import { useThemeMode } from '../../theme/context'
 import type { ThemeMode } from '../../types/theme'
 import {
@@ -39,6 +41,7 @@ import {
   type ToolCardDarkPalette,
   type ToolCardId,
 } from '@maple-routine/core/constants/tool-cards'
+import { TOOL_CARD_GAP_PX, toolCardColumns, toolGroupWidth } from './tablet-columns'
 
 interface ToolArt {
   source: ImageSourcePropType
@@ -215,12 +218,16 @@ function ToolCard(props: {
   )
 }
 
-/** 분류 하나. 섹션 제목 아래에 카드를 10 씩 띄워 쌓는다. */
-function ToolGroup(props: { title: string; children: React.ReactNode }): React.JSX.Element {
+/** 분류 하나. 섹션 제목 아래에 카드를 10 씩 띄워 `columns` 열로 놓는다. */
+function ToolGroup(props: { title: string; columns: number; width?: number; children: React.ReactNode }): React.JSX.Element {
   return (
-    <View className="gap-2">
+    <View testID={`utility-group-${props.title}`} className="gap-2" style={{ width: props.width }}>
       <Text className="px-1 text-sm font-bold text-text">{props.title}</Text>
-      <View className="gap-2.5">{props.children}</View>
+      <View className="gap-2.5">
+        <ColumnGrid testID={`utility-tools-${props.title}`} columns={props.columns} gapPx={TOOL_CARD_GAP_PX}>
+          {props.children}
+        </ColumnGrid>
+      </View>
     </View>
   )
 }
@@ -229,6 +236,11 @@ export function UtilityScreen(): React.JSX.Element {
   const faq = useFaqSheet('utility')
   const navigation = useScreenNavigation()
   const mode = useThemeMode()
+  const layout = useScreenLayout()
+  const columns = toolCardColumns(layout)
+  // 세 장이 한 줄이면 두 분류가 나란히 서서, 분류마다 자기 카드 수만큼의 폭과 열을 갖는다.
+  const sideBySide = columns === 3
+  const groupOf = (count: number) => (sideBySide ? { columns: count, width: toolGroupWidth(layout.bodyWidthPx, count) } : { columns })
 
   return (
     <View testID="screen-Utility" className="flex-1">
@@ -242,15 +254,15 @@ export function UtilityScreen(): React.JSX.Element {
           </PageHeader>
         }
       >
-        <View className="gap-4 px-4 pb-4">
-          <ToolGroup title="데이터">
+        <View className={sideBySide ? 'flex-row gap-2.5 px-4 pb-4' : 'gap-4 px-4 pb-4'}>
+          <ToolGroup title="데이터" {...groupOf(1)}>
             <ToolCard
               tool={TOOLS.maspi}
               mode={mode}
               onPress={() => navigation.navigate('UtilityMaspi')}
             />
           </ToolGroup>
-          <ToolGroup title="계산기">
+          <ToolGroup title="계산기" {...groupOf(2)}>
             <ToolCard
               tool={TOOLS.itemSplit}
               mode={mode}

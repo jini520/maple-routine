@@ -11,10 +11,13 @@ import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-cl
 import type { Party } from '@maple-routine/core/types/party'
 import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
 
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
 import { useSceneNow } from '../../clock'
+import { useDesignLayout } from '../../device'
 import { View } from '../../native'
 import { Text } from '../../parts/atoms/Text'
 import { BackButton } from '../../parts/molecules/BackButton'
+import { ColumnGrid } from '../../parts/molecules/ColumnGrid'
 import { PeriodStepper } from '../../parts/molecules/PeriodStepper'
 import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader'
 import { ScreenScroll } from '../../parts/templates/ScreenScroll'
@@ -40,6 +43,7 @@ export function PartyTimeScreen(props: {
   const weekStart = partyWeekStartOf(props.weekStart ?? '', todayKey)
   const periodLabel = formatBossProfitPeriodLabel('weekly', weekStart, now)
   const nameOf = (ocid: string): string => props.names.get(ocid) ?? ''
+  const isTablet = isTabletLayout(useDesignLayout())
 
   return (
     <ScreenScroll
@@ -61,9 +65,11 @@ export function PartyTimeScreen(props: {
           next={{ label: '다음 주', onPress: noop }}
         />
         <View className="gap-1.5">
-          {partyRowsInWeek(props.parties, props.stored, weekStart, nameOf).map(({ party, occurrence }) => (
-            <PartyTimeRow key={party.id} party={party} characterNames={partyCharacterNames(party, nameOf)} occurrence={occurrence} onPress={noop} />
-          ))}
+          <ColumnGrid testID="party-time-columns" columns={isTablet ? 2 : 1}>
+            {partyRowsInWeek(props.parties, props.stored, weekStart, nameOf).map(({ party, occurrence }) => (
+              <PartyTimeRow key={party.id} party={party} characterNames={partyCharacterNames(party, nameOf)} occurrence={occurrence} onPress={noop} />
+            ))}
+          </ColumnGrid>
         </View>
       </View>
     </ScreenScroll>

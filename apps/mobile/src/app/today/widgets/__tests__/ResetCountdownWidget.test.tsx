@@ -3,10 +3,12 @@
 // ② **일일 · 주간 두 줄이고 월간은 없다**(월간은 대개 멀어 지금 급한 것이 아니다)
 // ③ **임박을 색으로 말하지 않는다**(값이 무엇이든 글자 스타일이 같다. 색이 확정되지 않았다)
 
-import { act } from '@testing-library/react-native'
+import { act, within } from '@testing-library/react-native'
 
-import { flattenStyle, renderAtom } from '../../../../components/__tests__/render-atom'
+import { flattenStyle, renderAtom, 기본테마 } from '../../../../components/__tests__/render-atom'
+import { resolveCardInset } from '../../../../theme/theme-vars'
 import { ResetCountdownWidget } from '../ResetCountdownWidget'
+import { 태블릿_창, 폰_창으로 } from './tablet-window'
 import { 뷰모델, 초기화 } from './widget-fixture'
 import type { TodayViewModel } from '@maple-routine/core/features/today/view-model'
 
@@ -182,5 +184,51 @@ describe('KST 기준이다', () => {
 
     process.env.TZ = 원래
     expect(new Set(결과).size).toBe(1)
+  })
+})
+
+// 폰의 글자 두 줄 대신 숫자 타일이다. 자리마다 단위가 정해져 있어 앞의 0 을 떼지 않는다.
+describe('태블릿의 숫자 타일', () => {
+  afterEach(() => 폰_창으로())
+
+  const 타일 = (view: Awaited<ReturnType<typeof 위젯>>, cycle: string): string[] =>
+    within(view.getByTestId(`reset-tiles-${cycle}`))
+      .getAllByTestId('reset-tile-value')
+      .map((node) => String(node.props.children))
+
+  it.each([
+    ['세로', '일일', '주간'],
+    ['가로', '일일 초기화까지', '주간 초기화까지'],
+  ] as const)('%s. 일일은 시간 · 분 · 초, 주간은 일 · 시간 · 분이고 두 자리로 적는다', async (방향, 일일, 주간) => {
+    await 태블릿_창(방향)
+    const view = await 위젯(뷰모델({ resets: 초기화(5 * HOUR_MS + 3 * MINUTE_MS + 9000, 2 * DAY_MS + 12 * HOUR_MS, 0) }))
+
+    expect(타일(view, 'daily')).toEqual(['05', '03', '09'])
+    expect(타일(view, 'weekly')).toEqual(['02', '12', '00'])
+    expect(view.getByText(일일)).toBeTruthy()
+    expect(view.getByText(주간)).toBeTruthy()
+  })
+
+  it('1초마다 줄어들고 0 밑으로 내려가지 않는다', async () => {
+    await 태블릿_창('세로')
+    const view = await 위젯(뷰모델({ resets: 초기화(1000, 1000, 0) }))
+    expect(타일(view, 'daily')).toEqual(['00', '00', '01'])
+
+    await act(async () => {
+      jest.advanceTimersByTime(3000)
+    })
+    expect(타일(view, 'daily')).toEqual(['00', '00', '00'])
+  })
+
+  // 카드 안에서는 카드와 갈리는 색, 배경 그림 위에서는 카드 색이라야 여섯 테마에서 숫자가 읽힌다.
+  it('카드 안의 타일은 `card-inset`, 배경 위의 타일은 `surface` 다', async () => {
+    const 바탕 = async (방향: '세로' | '가로'): Promise<unknown> => {
+      await 태블릿_창(방향)
+      const view = await 위젯()
+      return flattenStyle(view.getAllByTestId('reset-tile-box')[0].props.style).backgroundColor
+    }
+
+    expect(await 바탕('세로')).toBe(resolveCardInset(기본테마))
+    expect(await 바탕('가로')).toBe(기본테마.surface)
   })
 })

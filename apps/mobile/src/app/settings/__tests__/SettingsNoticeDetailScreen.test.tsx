@@ -5,8 +5,9 @@
 // ② 못 찾는 경우가 정상 경로다. 20건 밖이거나 서버에서 지운 공지일 수 있다.
 // ③ 찾는 중과 없음을 가른다. 합치면 여는 순간 못 찾았다는 문구가 한 프레임 스친다.
 import { fireEvent, waitFor } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
-import { renderOverlay } from '../../../components/__tests__/render-atom'
+import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
 import { fetchNoticeDetail } from '@maple-routine/core/features/notice/notice-feed'
 import { findCachedNotice, forgetNotice } from '@maple-routine/core/features/notice/notice-query'
 import { useSettingsNavigation } from '../../../hooks/useSettingsNavigation'
@@ -254,5 +255,44 @@ describe('날짜', () => {
     const view = await renderOverlay(<SettingsNoticeDetailScreen route={{ params: { noticeId: 'event-1' } }} />)
 
     expect(view.getByTestId('notice-date')).toHaveTextContent('2026. 10. 23.')
+  })
+})
+
+// 폰은 그림이 화면 양끝에 닿는다. 태블릿은 본문 폭 밖이 비어 있어 그대로 두면 그림만 본문보다 넓다.
+describe('태블릿의 그림 본문', () => {
+  const 창 = (width: number, height: number): void => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+  }
+  afterEach(() => jest.restoreAllMocks())
+
+  const 그림_이벤트: Notice = {
+    id: 'event-2',
+    kind: 'event',
+    title: '그림 이벤트',
+    body: '',
+    publishedAt: '2026-10-23T03:00:00Z',
+    blocks: [
+      { type: 'text', text: '안내' },
+      { type: 'image', src: 'https://lwi.nexon.com/a.png' },
+    ],
+  }
+
+  /** [화면 상자의 왼쪽 여백, 글자 블록의 왼쪽 여백] */
+  async function 왼쪽_여백(): Promise<unknown[]> {
+    cacheNotices([그림_이벤트])
+    const view = await renderOverlay(<SettingsNoticeDetailScreen route={{ params: { noticeId: 'event-2' } }} />)
+    expect(view.getByTestId('notice-image')).toBeTruthy()
+    return [view.getByTestId('screen-SettingsNoticeDetail'), view.getByText('안내')].map(
+      (node) => flattenStyle(node.props.style).paddingLeft ?? 0,
+    )
+  }
+
+  it('폰은 화면에 여백이 없어 그림이 양끝에 닿고 글자만 여백을 갖는다', async () => {
+    expect(await 왼쪽_여백()).toEqual([0, 16])
+  })
+
+  it('태블릿은 화면이 여백을 가져 그림도 본문 폭 안에 선다', async () => {
+    창(820, 1180)
+    expect(await 왼쪽_여백()).toEqual([16, 0])
   })
 })

@@ -15,6 +15,8 @@ import { podiumAmountScale, podiumBlockPadding, podiumNameLines } from '@maple-r
 
 import type { CharacterSection as AppCharacterSection } from '../../../src/app/stats/CharacterSection'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
+import { useDesignLayout } from '../../device'
 import { imageUri } from '../../image'
 import { View } from '../../native'
 import { Text } from '../../parts/atoms/Text'
@@ -173,6 +175,7 @@ function usePodiumMeasure(key: string): [React.RefObject<HTMLDivElement | null>,
 
 export function CharacterSection(props: ComponentProps<typeof AppCharacterSection>): React.JSX.Element {
   const [tab, setTab] = useState<StatsValueMode>('순수익')
+  const tablet = isTabletLayout(useDesignLayout())
   const net = tab === '순수익'
 
   const { bars, total, zero, podium } = characterBarsOf(props.rows, tab)
@@ -187,7 +190,7 @@ export function CharacterSection(props: ComponentProps<typeof AppCharacterSectio
       testID="stats-characters"
       trailing={<Segment size="sm" options={STATS_VALUE_MODES} selected={tab} onSelect={setTab} />}
     >
-      <View className="flex-row items-end gap-2">
+      <View className={`flex-row items-end ${tablet ? 'gap-8' : 'gap-2'}`}>
         <View className="flex-1 gap-2">
           <View className="flex-row items-baseline gap-1.5">
             <Text className="text-11 text-text-muted">{tab}</Text>

@@ -64,7 +64,7 @@ import { CrystalSummaryChip, WorldCrystalPopover } from '../screens/boss-profit/
 import { ItemRevenuePopover } from '../screens/boss-profit/ItemRevenuePopover'
 import { MonthlyBossViewRow } from '../screens/boss-profit/MonthlyBossViewRow'
 import { ScrollAt, StackScreen, TabScreen, type ScrollPosition } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 
 /** 화면의 지금. today 와 같은 목요일 18:30 이다 */
 const PROFIT_NOW = Date.parse('2026-11-26T18:30:00+09:00')
@@ -492,6 +492,17 @@ export const MODAL_ITEMS: readonly PartItem[] = [
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
 const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
+
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...profitScene('세로 주간', WEEKLY), device: 'tablet-port' },
+  { ...profitScene('세로 월간', MONTHLY), device: 'tablet-port' },
+  { ...profitScene('세로 드롭 아이템 기록', WEEKLY, 'top', dropSheet('record')), device: 'tablet-port' },
+  { ...dropPriceScene('세로 아이템 가격 입력', DROP_PRICE), device: 'tablet-port' },
+  { ...profitScene('가로 주간', WEEKLY), device: 'tablet-land' },
+  { ...profitScene('가로 월간', MONTHLY), device: 'tablet-land' },
+  { ...dropPriceScene('가로 아이템 가격 입력', DROP_PRICE), device: 'tablet-land' },
+]
 
 export const page: CanvasPage = {
   name: 'App/보스 수입',

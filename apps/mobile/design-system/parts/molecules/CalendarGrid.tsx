@@ -6,6 +6,8 @@ import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact
 
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import type { CalendarGridProps } from '../../../src/components/molecules/CalendarGrid/CalendarGrid'
+import { CALENDAR_CELL } from '../../../src/components/molecules/CalendarGrid/calendar-cell'
+import { useDesignLayout } from '../../device'
 import { Pressable, View } from '../../native'
 import { Text } from '../atoms/Text'
 
@@ -30,6 +32,7 @@ function dayTextClass(isSelected: boolean, inPeriod: boolean): string {
 
 export function CalendarGrid(props: CalendarGridProps): React.JSX.Element {
   const weekdayLabels = props.weekdayLabels ?? WEEKDAY_LABELS
+  const cell = CALENDAR_CELL[useDesignLayout().kind]
   return (
     <View>
       <View className="flex-row">
@@ -48,6 +51,17 @@ export function CalendarGrid(props: CalendarGridProps): React.JSX.Element {
               // 앞뒤 달 칸은 0 으로 본다. 그 돈은 기간 합계에도 열지도 기준선에도 안 들어간다
               const amounts = day.inPeriod ? (props.amounts[day.dateKey] ?? NO_AMOUNTS) : NO_AMOUNTS
               const heat = HEAT_OPACITY[heatLevel(amounts.incomeMeso, props.incomeMax)] ?? 0
+              // 빈 값이 공백 한 칸인 것은 빈 글이 줄 높이를 0 으로 만들어서다
+              const amountLines = (
+                <>
+                  <Text testID={`calendar-income-${day.dateKey}`} numberOfLines={1} className={cell.income} style={TABULAR_NUMS}>
+                    {amounts.incomeMeso > 0 ? `+${formatMesoCompact(amounts.incomeMeso)}` : ' '}
+                  </Text>
+                  <Text testID={`calendar-expense-${day.dateKey}`} numberOfLines={1} className={cell.expense} style={TABULAR_NUMS}>
+                    {amounts.expenseMeso > 0 ? `−${formatMesoCompact(amounts.expenseMeso)}` : ' '}
+                  </Text>
+                </>
+              )
               return (
                 <Pressable
                   key={day.dateKey}
@@ -56,7 +70,7 @@ export function CalendarGrid(props: CalendarGridProps): React.JSX.Element {
                   aria-label={isToday ? `${formatDayLabel(day.dateKey)} 오늘` : formatDayLabel(day.dateKey)}
                   disabled={props.earliestDateKey != null && day.dateKey < props.earliestDateKey}
                   onPress={() => props.onSelectDate(day.dateKey)}
-                  className="flex-1 items-center pb-1.5 pt-1"
+                  className={cell.cell}
                 >
                   <View
                     testID={`calendar-heat-${day.dateKey}`}
@@ -68,23 +82,7 @@ export function CalendarGrid(props: CalendarGridProps): React.JSX.Element {
                       {day.day}
                     </Text>
                   </View>
-                  {/* 빈 값이 공백 한 칸인 것은 빈 글이 줄 높이를 0 으로 만들어서다 */}
-                  <Text
-                    testID={`calendar-income-${day.dateKey}`}
-                    numberOfLines={1}
-                    className="-mt-0.5 w-full px-1 text-center text-9 leading-3 text-rise-ink"
-                    style={TABULAR_NUMS}
-                  >
-                    {amounts.incomeMeso > 0 ? `+${formatMesoCompact(amounts.incomeMeso)}` : ' '}
-                  </Text>
-                  <Text
-                    testID={`calendar-expense-${day.dateKey}`}
-                    numberOfLines={1}
-                    className="w-full px-1 text-center text-9 leading-3 text-fall-ink"
-                    style={TABULAR_NUMS}
-                  >
-                    {amounts.expenseMeso > 0 ? `−${formatMesoCompact(amounts.expenseMeso)}` : ' '}
-                  </Text>
+                  {cell.amounts === null ? amountLines : <View className={cell.amounts}>{amountLines}</View>}
                 </Pressable>
               )
             })}

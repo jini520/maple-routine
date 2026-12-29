@@ -2,6 +2,7 @@
 import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { useState } from 'react'
+import { Dimensions } from 'react-native'
 
 import {
   useContentSchedulerStore,
@@ -892,5 +893,175 @@ describe('ContentScreen: 수동 트래킹 모드', () => {
     expect(screen.queryByText('관리')).toBeNull()
     expect(screen.queryByText('컨텐츠 관리')).toBeNull()
     expect(screen.getByText('등록된 일일 컨텐츠가 없습니다')).toBeTruthy()
+  })
+})
+
+const 원래_창 = { window: Dimensions.get('window'), screen: Dimensions.get('screen') }
+
+/** 창 크기를 바꾼다. 그린 뒤에 부르면 화면을 돌린 것이다. */
+async function 창(width: number, height: number): Promise<void> {
+  const size = { width, height, scale: 2, fontScale: 1 }
+  await act(async () => Dimensions.set({ window: size, screen: size }))
+}
+
+describe('ContentScreen: 태블릿', () => {
+  afterEach(async () => {
+    await act(async () => Dimensions.set(원래_창))
+  })
+
+  const daily = (name: string) => ({
+    contentKey: null,
+    apiName: name,
+    kind: 'contents' as const,
+    isRegistered: true,
+    nowCount: 0,
+    maxCount: 3,
+    questState: null,
+  })
+
+  /** 일일 넷인 첫째와 하나인 둘째 */
+  function withTwo(second: Partial<ContentCharacterView> = {}): void {
+    mockSchedule({
+      status: 'loaded',
+      trackedOcids: ['ocid-1', 'ocid-2'],
+      characters: [
+        character({ dailyContents: ['가', '나', '다', '라'].map(daily) }),
+        character({ ocid: 'ocid-2', characterName: '캐릭터2', dailyContents: [daily('둘째 일일')], ...second }),
+      ],
+    })
+  }
+
+  const boards = (): AtomElement[] => screen.getAllByTestId('scheduler-board')
+
+  it('레일 대신 추적하는 캐릭터마다 판이 서고, 판마다 그 캐릭터의 목록이다', async () => {
+    await 창(820, 1180)
+    withTwo()
+
+    await renderScreen()
+
+    expect(screen.queryByTestId('character-rail')).toBeNull()
+    expect(boards()).toHaveLength(2)
+    expect(within(boards()[0]).getByText('캐릭터1')).toBeTruthy()
+    expect(within(boards()[0]).queryByText('둘째 일일')).toBeNull()
+    expect(within(boards()[1]).getByText('둘째 일일')).toBeTruthy()
+  })
+
+  it('카드는 세로에서 두 열, 돌리면 세 열이다', async () => {
+    await 창(820, 1180)
+    withTwo()
+    await renderScreen()
+    const firstRow = (): AtomElement => within(boards()[0]).getAllByTestId('scheduler-board-cards-row')[0]
+    expect(firstRow().children).toHaveLength(2)
+
+    await 창(1180, 820)
+
+    expect(firstRow().children).toHaveLength(3)
+  })
+
+  // 폭이 좁으면 왼쪽 머리가 카드의 폭을 빼앗아 이름이 잘린다.
+  it.each([
+    [820, 1180, 136],
+    [744, 1133, undefined],
+  ])('창 %i × %i 에서 판 머리의 폭은 %s 이다. 없으면 판 위 한 줄이다', async (width, height, headWidth) => {
+    await 창(width, height)
+    withTwo()
+
+    await renderScreen()
+
+    expect(flattenStyle(screen.getAllByTestId('scheduler-board-head')[0].props.style).width).toBe(headWidth)
+  })
+
+  it('판의 관리는 그 캐릭터의 컨텐츠 관리를 연다', async () => {
+    await 창(820, 1180)
+    useTrackingModeStore.setState({ mode: 'manual' })
+    withTwo()
+    await renderScreen()
+
+    await press(within(boards()[1]).getAllByLabelText('컨텐츠 관리')[0])
+
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.content).toBe('ocid-2')
+    expect(navigate).toHaveBeenCalledWith('ContentManage')
+  })
+
+  it('자동 모드의 판에는 관리가 없다', async () => {
+    await 창(820, 1180)
+    withTwo()
+
+    await renderScreen()
+
+    expect(screen.queryByLabelText('컨텐츠 관리')).toBeNull()
+  })
+
+  it('조회할 수 없는 캐릭터의 판에만 안내가 서고, 나머지 판은 목록 그대로다', async () => {
+    await 창(820, 1180)
+    withTwo({ error: { kind: 'characterUnavailable' } })
+
+    await renderScreen()
+
+    expect(within(boards()[1]).getByText('이 캐릭터는 조회할 수 없습니다')).toBeTruthy()
+    expect(within(boards()[0]).queryByText('이 캐릭터는 조회할 수 없습니다')).toBeNull()
+    expect(mockShowError).not.toHaveBeenCalled()
+  })
+
+  // 폰은 고른 캐릭터의 실패만 알리지만 태블릿은 모든 캐릭터가 보인다.
+  it('고르지 않은 캐릭터의 실패도 토스트로 한 번 알린다', async () => {
+    await 창(820, 1180)
+    withTwo({ error: { kind: 'network' } })
+
+    await renderScreen()
+
+    expect(mockShowError).toHaveBeenCalledTimes(1)
+  })
+
+  it('빈 판은 그 판에 빈 상태가 선다', async () => {
+    await 창(820, 1180)
+    withTwo({ dailyContents: [] })
+
+    await renderScreen()
+
+    expect(within(boards()[1]).getByText('등록된 일일 컨텐츠가 없습니다')).toBeTruthy()
+    expect(within(boards()[0]).queryByTestId('empty-state')).toBeNull()
+  })
+
+  describe('공유 탭', () => {
+    beforeEach(async () => {
+      await 창(820, 1180)
+      mockSchedule({
+        status: 'loaded',
+        trackedOcids: ['a1', 'b1', 'a2'],
+        characters: [
+          character({ ocid: 'a1', characterName: '가' }),
+          character({ ocid: 'b1', characterName: '나' }),
+          character({ ocid: 'a2', characterName: '다' }),
+        ],
+      })
+      mockedMapleIdOwners.mockReturnValue({ ofOcid: { a1: 'A', a2: 'A', b1: 'B' }, order: ['A', 'B'] })
+      useMapleIdNamesStore.setState({ names: { A: '본계정', B: '부계정' } })
+    })
+
+    it('메이플 ID 마다 판이 서고, 머리에 이름과 속한 캐릭터가 적힌다', async () => {
+      mockStore({ activeTab: 'shared' })
+
+      await renderScreen()
+
+      expect(boards()).toHaveLength(2)
+      expect(within(boards()[0]).getByText('본계정')).toBeTruthy()
+      expect(within(boards()[0]).getByText('가 · 다')).toBeTruthy()
+      expect(within(boards()[1]).getByText('부계정')).toBeTruthy()
+    })
+
+    it('판의 관리는 그 메이플 ID 를 고르고 컨텐츠 관리를 연다', async () => {
+      useTrackingModeStore.setState({ mode: 'manual' })
+      const setSelectedMapleId = jest.fn()
+      mockStore({ activeTab: 'shared' })
+      const useStore = mockedStore.getMockImplementation()!
+      mockedStore.mockImplementation(() => ({ ...(useStore as () => Store)(), setSelectedMapleId }))
+      await renderScreen()
+
+      await press(within(boards()[1]).getAllByLabelText('컨텐츠 관리')[0])
+
+      expect(setSelectedMapleId).toHaveBeenCalledWith('B')
+      expect(navigate).toHaveBeenCalledWith('ContentManage')
+    })
   })
 })

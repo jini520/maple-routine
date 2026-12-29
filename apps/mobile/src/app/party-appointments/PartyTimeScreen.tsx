@@ -19,11 +19,13 @@ import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-cl
 
 import { Text } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
+import { ColumnGrid } from '../../components/molecules/ColumnGrid/ColumnGrid'
 import { PeriodStepper } from '../../components/molecules/PeriodStepper/PeriodStepper'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import type { RootStackParamList } from '../../navigation/routes'
 import { AppointmentSheet, type AppointmentSheetParty } from './AppointmentSheet'
 import { PartyTimeRow } from './PartyTimeRow'
@@ -37,6 +39,7 @@ export function PartyTimeScreen(): React.JSX.Element {
   const { parties } = useParties()
   const { stored } = usePartyAppointments()
   const { characters } = useBossSchedule()
+  const isTablet = isTabletLayout(useScreenLayout())
   const [now, setNow] = useState(() => new Date())
   const [viewed, setViewed] = useState(params?.weekStart ?? '')
   const [sheet, setSheet] = useState<AppointmentSheetParty | null>(null)
@@ -105,15 +108,17 @@ export function PartyTimeScreen(): React.JSX.Element {
             next={{ label: '다음 주', onPress: () => setViewed(shiftDateKey(weekStart, 7)) }}
           />
           <View className="gap-1.5">
-            {rows.map((row) => (
-              <PartyTimeRow
-                key={row.party.id}
-                party={row.party}
-                characterNames={partyCharacterNames(row.party, nameOf)}
-                occurrence={row.occurrence}
-                onPress={() => setSheet({ ...row, weekStart })}
-              />
-            ))}
+            <ColumnGrid testID="party-time-columns" columns={isTablet ? 2 : 1}>
+              {rows.map((row) => (
+                <PartyTimeRow
+                  key={row.party.id}
+                  party={row.party}
+                  characterNames={partyCharacterNames(row.party, nameOf)}
+                  occurrence={row.occurrence}
+                  onPress={() => setSheet({ ...row, weekStart })}
+                />
+              ))}
+            </ColumnGrid>
           </View>
         </View>
       </ScreenScroll>

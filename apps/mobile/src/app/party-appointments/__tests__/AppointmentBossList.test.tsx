@@ -1,4 +1,7 @@
 // 시트의 보스 목록. 보스는 캐릭터별로 묶이고, 차례는 그 묶음 안에서만 바꾼다.
+import { within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
+
 import { renderAtom } from '../../../components/__tests__/render-atom'
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
 import { AppointmentBossList, type AppointmentBossListProps } from '../AppointmentBossList'
@@ -66,5 +69,22 @@ describe('AppointmentBossList', () => {
 
     const order = view.getAllByText(/^(낟낟|낟넘|림보|유피테르|카링)$/).map((node) => node.props.children)
     expect(order).toEqual(['낟낟', '림보', '카링', '낟넘', '유피테르'])
+  })
+})
+
+describe('AppointmentBossList: 태블릿', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('캐릭터 묶음은 두 열이고 보스 추가는 그 아래 한 줄이다', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 820, height: 1180, scale: 2, fontScale: 1 })
+    const view = await renderAtom(<AppointmentBossList {...props()} />)
+
+    const row = view.getByTestId('appointment-boss-columns-row')
+    expect(within(row).getByText('낟낟')).toBeTruthy()
+    expect(within(row).getByText('낟넘')).toBeTruthy()
+    expect(within(view.getByTestId('appointment-boss-columns')).queryByLabelText('보스 추가')).toBeNull()
+    expect(view.getByLabelText('보스 추가')).toBeTruthy()
   })
 })

@@ -8,14 +8,17 @@ import { TOOL_CARD_DARK_STOPS, TOOL_CARD_LIGHT_DESCRIPTION_OPACITY, TOOL_CARDS, 
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 
+import { TOOL_CARD_GAP_PX, toolCardColumns, toolGroupWidth } from '../../../src/app/utility/tablet-columns'
 import bossProfitIllustration from '../../../src/assets/utility/boss-profit-calculator.webp'
 import itemSplitIllustration from '../../../src/assets/utility/item-split.webp'
 import maspiIllustration from '../../../src/assets/utility/maspi.webp'
 import type { ThemeMode } from '../../../src/types/theme'
+import { useDesignLayout } from '../../device'
 import { imageUri } from '../../image'
 import { Pressable, View } from '../../native'
 import { Badge } from '../../parts/atoms/Badge'
 import { Text } from '../../parts/atoms/Text'
+import { ColumnGrid } from '../../parts/molecules/ColumnGrid'
 import { FaqButton } from '../../parts/organisms/FaqSheet'
 import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader'
 import { ScreenScroll } from '../../parts/templates/ScreenScroll'
@@ -129,12 +132,16 @@ export function ToolCard(props: { tool: Tool; mode: ThemeMode }): React.JSX.Elem
   )
 }
 
-/** 분류 하나. 섹션 제목 아래에 카드를 10 씩 띄워 쌓는다 */
-function ToolGroup(props: { title: string; children: React.ReactNode }): React.JSX.Element {
+/** 분류 하나. 섹션 제목 아래에 카드를 10 씩 띄워 `columns` 열로 놓는다 */
+function ToolGroup(props: { title: string; columns: number; width?: number; children: React.ReactNode }): React.JSX.Element {
   return (
-    <View className="gap-2">
+    <View className="gap-2" style={{ width: props.width }}>
       <Text className="px-1 text-sm font-bold text-text">{props.title}</Text>
-      <View className="gap-2.5">{props.children}</View>
+      <View className="gap-2.5">
+        <ColumnGrid columns={props.columns} gapPx={TOOL_CARD_GAP_PX}>
+          {props.children}
+        </ColumnGrid>
+      </View>
     </View>
   )
 }
@@ -146,6 +153,11 @@ function ToolGroup(props: { title: string; children: React.ReactNode }): React.J
 export function UtilityScreen(): React.JSX.Element {
   const faq = useFaqSheet('utility')
   const { mode } = useThemeAppearance().definition
+  const layout = useDesignLayout()
+  const columns = toolCardColumns(layout)
+  // 세 장이 한 줄이면 두 분류가 나란히 서서, 분류마다 자기 카드 수만큼의 폭과 열을 갖는다
+  const sideBySide = columns === 3
+  const groupOf = (count: number) => (sideBySide ? { columns: count, width: toolGroupWidth(layout.bodyWidthPx, count) } : { columns })
 
   return (
     <View testID="screen-Utility" className="flex-1">
@@ -159,11 +171,11 @@ export function UtilityScreen(): React.JSX.Element {
           </PageHeader>
         }
       >
-        <View className="gap-4 px-4 pb-4">
-          <ToolGroup title="데이터">
+        <View className={sideBySide ? 'flex-row gap-2.5 px-4 pb-4' : 'gap-4 px-4 pb-4'}>
+          <ToolGroup title="데이터" {...groupOf(1)}>
             <ToolCard tool={TOOLS.maspi} mode={mode} />
           </ToolGroup>
-          <ToolGroup title="계산기">
+          <ToolGroup title="계산기" {...groupOf(2)}>
             <ToolCard tool={TOOLS.itemSplit} mode={mode} />
             <ToolCard tool={TOOLS.bossProfit} mode={mode} />
           </ToolGroup>
