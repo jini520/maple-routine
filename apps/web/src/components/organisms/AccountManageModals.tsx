@@ -95,7 +95,7 @@ export function AccountManageModal({
 }) {
   const [main, ...subs] = view?.accounts ?? []
   return (
-    <WebModal title="계정 관리" width={480} onClose={onClose}>
+    <WebModal title="계정 관리" width={480} onClose={onClose} holdsTutorial={false}>
       {view === null ? (
         <LoadingState message="불러오고 있어요" />
       ) : (

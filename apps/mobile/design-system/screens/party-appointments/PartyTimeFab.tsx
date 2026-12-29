@@ -4,6 +4,7 @@
  */
 import { UsersIcon } from '../../parts/atoms/Icon'
 import { Fab, FabAnchor, FabCountBadge } from '../../parts/molecules/Fab'
+import { TutorialAnchor } from '../../tutorial-anchor'
 
 function noop(): void {}
 
@@ -11,9 +12,11 @@ function noop(): void {}
 export function PartyTimeFab({ undecided }: { readonly undecided: number }): React.JSX.Element {
   return (
     <FabAnchor testID="party-time-fab" stacked>
-      <Fab label={undecided > 0 ? `파티 시간 정하기, 시간 미정 ${undecided}개` : '파티 시간 정하기'} onPress={noop}>
-        <UsersIcon className="h-6 w-6 text-on-primary" strokeWidth={2.2} aria-hidden />
-      </Fab>
+      <TutorialAnchor name="party-time-button">
+        <Fab label={undecided > 0 ? `파티 시간 정하기, 시간 미정 ${undecided}개` : '파티 시간 정하기'} onPress={noop}>
+          <UsersIcon className="h-6 w-6 text-on-primary" strokeWidth={2.2} aria-hidden />
+        </Fab>
+      </TutorialAnchor>
       <FabCountBadge testID="party-time-fab-badge" count={undecided} />
     </FabAnchor>
   )

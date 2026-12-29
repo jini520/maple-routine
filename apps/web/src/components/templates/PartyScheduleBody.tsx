@@ -82,6 +82,7 @@ export function PartyScheduleBody({
   onPressOccurrence,
   onCreate,
   partyTime,
+  menuOpened,
 }: {
   readonly faq: FaqSheetContent | null
   /** 저장해 둔 보기. 아직 못 읽었으면 `null` 이고 보기 자리를 비운다 */
@@ -100,6 +101,8 @@ export function PartyScheduleBody({
   readonly onCreate: (kind: PartyAppointmentCreateKind) => void
   /** ＋ 왼쪽의 파티 시간 정하기 버튼(`PartyTimeButton`) 자리. 등록한 파티가 없으면 비운다 */
   readonly partyTime?: ReactNode
+  /** ＋ 메뉴를 연 채로 그리는가. 튜토리얼의 데모 화면이 준다 */
+  readonly menuOpened?: boolean
 }) {
   const phone = useFrame() === 'phone'
   const agendaRef = useRef<HTMLDivElement>(null)
@@ -123,7 +126,7 @@ export function PartyScheduleBody({
     <>
       {view === null ? null : <Segment label="보기" size="lg" options={VIEWS} selected={view} onSelect={onSelectView} labelOf={(value) => VIEW_LABELS[value]} />}
       {partyTime}
-      <AddMenu label="스케줄 추가" items={CREATE_ITEMS} onSelect={onCreate} />
+      <AddMenu label="스케줄 추가" items={CREATE_ITEMS} onSelect={onCreate} opened={menuOpened} />
     </>
   )
 

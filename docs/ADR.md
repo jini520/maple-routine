@@ -109,6 +109,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | `theme` | 테마 · 색 토큰 · 배경 | `features/theme.md` |
 | `notifications` | 로컬 알림 · 공지 푸시 | `features/notifications.md` |
 | `live-update` | OTA 업데이트 | `features/live-update.md` |
+| `tutorial` | 튜토리얼 | `features/tutorial.md` |
 | `splash` | 스플래시 | `features/splash.md` |
 | `ads` | 광고 | `features/ads.md` |
 | `site` | 안내 사이트 | `features/site.md` |
@@ -283,6 +284,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-513](./adr/ADR-513_error-resilience_web-not-found.md) | 🟢 | error-resilience | PC 웹 없는 주소(404) 페이지 |
 | [ADR-523](./adr/ADR-523_settings_data-start-date.md) | 🟢 | settings | 기록 시작일 |
 | [ADR-548+567+573+577](./adr/ADR-548+567+573+577_error-resilience_server-waiting-room.md) | 🟢 | error-resilience | 서버가 바쁠 때 앱과 웹을 막는 대기실 · 공지 알림으로 열면 공지부터 |
+| [ADR-564](./adr/ADR-564_tutorial_guide.md) | 🟢 | tutorial | 페이지에 처음 들어왔을 때 보여 주는 튜토리얼 |
 | [ADR-575](./adr/ADR-575_server-sync_screen-sync.md) | 🟢 | server-sync | 화면 종류(기록을 적는 화면 · 보기만 하는 화면 · 기록과 상관없는 화면)에 따라 서버에서 받는 때 |
 | [ADR-579](./adr/ADR-579_server-sync_manual-save.md) | 🟢 | server-sync | 손으로 적는 저장은 서버가 받은 뒤에 끝난다 · 기능마다의 저장 경로 · 기다리는 동안의 스피너와 실패 토스트 |
 | [ADR-580](./adr/ADR-580_design-system_app-schedule-tile.md) | 🟢 | design-system | 앱 컨텐츠 · 보스 스케줄러의 타일 |

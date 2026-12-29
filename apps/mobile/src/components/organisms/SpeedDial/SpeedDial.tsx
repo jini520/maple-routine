@@ -25,8 +25,11 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated'
 
+import type { TutorialAnchor as TutorialAnchorName } from '@maple-routine/core/features/tutorial/steps'
+
 import { BottomBarOverlay } from '../BottomBar/BottomBarOverlay'
 import { useFabPlacement } from '../../../hooks/useFabPlacement'
+import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { useThemeAppearance } from '../../../theme/context'
 import type { ThemeDefinition } from '../../../types/theme'
 import { IconBadge, PlusIcon, Text } from '../../atoms'
@@ -94,6 +97,8 @@ export interface SpeedDialAction {
   /** 스크린리더 이름. 없으면 `label` */
   accessibilityLabel?: string
   Icon: IconComponent
+  /** 튜토리얼이 이 줄을 가리키는 이름 */
+  tutorialAnchor?: TutorialAnchorName
   onSelect: () => void
 }
 
@@ -201,10 +206,14 @@ export interface SpeedDialProps {
   actions: readonly SpeedDialAction[]
   /** ＋ 와 함께 떠 있는 다른 원. 펼친 동안 스크림 아래로 간다 */
   beneath?: ReactNode
+  /** 튜토리얼이 ＋ 를 가리키는 이름 */
+  tutorialAnchor?: TutorialAnchorName
+  /** 펼친 채로 시작한다. 펴지는 움직임은 그대로 나온다 */
+  defaultOpen?: boolean
 }
 
 export function SpeedDial(props: SpeedDialProps): React.JSX.Element {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(props.defaultOpen ?? false)
   const [labelWidths, setLabelWidths] = useState<Readonly<Record<string, number>>>({})
   const reduceMotion = useReducedMotion()
   const { definition } = useThemeAppearance()
@@ -259,29 +268,32 @@ export function SpeedDial(props: SpeedDialProps): React.JSX.Element {
         className="absolute items-end"
       >
         {props.actions.map((action, index) => (
-          <DialPill
-            key={action.key}
-            action={action}
-            index={index}
-            count={props.actions.length}
-            width={width}
-            isOpen={isOpen}
-            reduceMotion={reduceMotion}
-            definition={definition}
-            onMeasure={measure}
-            onPress={() => select(action.onSelect)}
-          />
+          <TutorialAnchor key={action.key} name={action.tutorialAnchor ?? null} pointerEvents="box-none">
+            <DialPill
+              action={action}
+              index={index}
+              count={props.actions.length}
+              width={width}
+              isOpen={isOpen}
+              reduceMotion={reduceMotion}
+              definition={definition}
+              onMeasure={measure}
+              onPress={() => select(action.onSelect)}
+            />
+          </TutorialAnchor>
         ))}
-        <Fab
-          elevationTestID="speed-dial-fab-elevation"
-          // 이름이 상태를 든다. 그림은 하나이고 각도만 다르므로 스크린리더에는 안 들린다.
-          label={isOpen ? OPEN_FAB_LABEL : props.label}
-          onPress={() => setIsOpen((open) => !open)}
-        >
-          <AnimatedBox style={fabStyle}>
-            <PlusIcon className="h-6 w-6 text-on-primary" strokeWidth={2.2} aria-hidden />
-          </AnimatedBox>
-        </Fab>
+        <TutorialAnchor name={props.tutorialAnchor ?? null}>
+          <Fab
+            elevationTestID="speed-dial-fab-elevation"
+            // 이름이 상태를 든다. 그림은 하나이고 각도만 다르므로 스크린리더에는 안 들린다.
+            label={isOpen ? OPEN_FAB_LABEL : props.label}
+            onPress={() => setIsOpen((open) => !open)}
+          >
+            <AnimatedBox style={fabStyle}>
+              <PlusIcon className="h-6 w-6 text-on-primary" strokeWidth={2.2} aria-hidden />
+            </AnimatedBox>
+          </Fab>
+        </TutorialAnchor>
       </View>
     </BottomBarOverlay>
   )

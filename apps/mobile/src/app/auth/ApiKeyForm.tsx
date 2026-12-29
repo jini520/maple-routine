@@ -12,6 +12,7 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { Button, ExternalLinkIcon, EyeIcon, EyeOffIcon, Text, TextInput } from '../../components/atoms'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { openInAppBrowser } from '../../native/in-app-browser'
 
 import { GUIDE_URL, NEXON_OPEN_API_URL } from '@maple-routine/core/constants/links'
@@ -42,16 +43,18 @@ export function ApiKeyForm(props: ApiKeyFormProps): React.JSX.Element {
         <View className="flex-row items-center justify-between px-0.5">
           <Text className="text-xs text-text-muted">Nexon Open API 키</Text>
           {/* 이미 키를 발급받은 사용자의 동선. 라벨 줄에 붙여 입력칸과 한 덩어리로 읽히게 한다. */}
-          <Pressable
-            role="link"
-            onPress={() => openInAppBrowser(NEXON_OPEN_API_URL)}
-            className="flex-row items-center gap-1 py-0.5"
-          >
-            <Text className="text-xs font-semibold text-primary-ink">openapi.nexon.com에서 확인</Text>
-            <ExternalLinkIcon className="h-3 w-3 text-primary-ink" aria-hidden />
-          </Pressable>
+          <TutorialAnchor name="api-key-issue">
+            <Pressable
+              role="link"
+              onPress={() => openInAppBrowser(NEXON_OPEN_API_URL)}
+              className="flex-row items-center gap-1 py-0.5"
+            >
+              <Text className="text-xs font-semibold text-primary-ink">openapi.nexon.com에서 확인</Text>
+              <ExternalLinkIcon className="h-3 w-3 text-primary-ink" aria-hidden />
+            </Pressable>
+          </TutorialAnchor>
         </View>
-        <View className="relative flex-row items-center">
+        <TutorialAnchor name="api-key-input" className="relative flex-row items-center">
           <TextInput
             aria-label="Nexon Open API 키"
             value={apiKey}
@@ -76,19 +79,21 @@ export function ApiKeyForm(props: ApiKeyFormProps): React.JSX.Element {
               <EyeIcon className="h-[18px] w-[18px] text-text-muted" aria-hidden />
             )}
           </Pressable>
-        </View>
+        </TutorialAnchor>
       </View>
 
       {/* 채운 알약이 아니다. 키 경로를 넥슨 버튼과 같은 무게로 보이지 않게 한다. */}
-      <Button
-        variant="tint"
-        onPress={handleSubmit}
-        disabled={isSubmitDisabled}
-        busy={props.isSubmitting}
-        className={`w-full flex-row items-center justify-center${isSubmitDisabled ? ' opacity-50' : ''}`}
-      >
-        확인
-      </Button>
+      <TutorialAnchor name="api-key-confirm">
+        <Button
+          variant="tint"
+          onPress={handleSubmit}
+          disabled={isSubmitDisabled}
+          busy={props.isSubmitting}
+          className={`w-full flex-row items-center justify-center${isSubmitDisabled ? ' opacity-50' : ''}`}
+        >
+          확인
+        </Button>
+      </TutorialAnchor>
 
       <Pressable
         role="link"

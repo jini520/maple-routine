@@ -1,8 +1,10 @@
 'use client'
 
+import { holdTutorial } from '@maple-routine/core/features/tutorial/store'
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 
 import { useFrame } from '../../frame/use-frame'
+import { useInDemo } from '../../lib/demo-stage'
 
 /** 창 폭. 내용이 몇 열인지로 셋 가운데 하나를 고른다 */
 export type WebModalWidth = 400 | 480 | 720
@@ -12,6 +14,9 @@ const WIDTH_CLASS: Record<WebModalWidth, string> = {
   480: 'w-[480px]',
   720: 'w-[720px]',
 }
+
+/** 튜토리얼의 데모 화면은 종료 줄(36) 아래에서 시작한다. 창의 막은 그 줄까지 덮어야 줄만 밝게 남지 않는다 */
+export const DEMO_SCRIM_TOP = '-top-9'
 
 /** 열린 창의 차례. Esc 는 맨 위 창 하나만 닫는다. 창 위에 창(FAQ 등)을 열었을 때 둘이 함께 닫히지 않게 하려는 것이다 */
 const openFrames: string[] = []
@@ -24,15 +29,23 @@ export const SCROLLBAR_GAP_PROPERTY = '--scrollbar-gap'
 
 /**
  * 화면을 덮는 판 하나가 열려 있는 동안의 일. 뒤 페이지의 스크롤을 잠그고, `onClose` 가 있으면 맨 위 판일 때 Esc 로 닫고, 판에 초점을
- * 옮겼다가 닫으면 연 자리로 돌린다. 가운데 창과 메뉴 서랍이 함께 쓴다. 판 위에 판을 열었을 때 Esc 가 둘을 함께 닫지 않게 차례를 하나로 둔다.
+ * 옮겼다가 닫으면 연 자리로 돌린다. 열려 있는 동안 맨 위 판 밖으로 나간 초점은 데려온다. 가운데 창 · 메뉴 서랍 · 드롭 연출 · 튜토리얼 층이 함께
+ * 쓴다. 판 위에 판을 열었을 때 Esc 가 둘을 함께 닫지 않게 차례를 하나로 둔다.
+ *
+ * 튜토리얼의 데모 화면 안에 그린 판은 아무 일도 하지 않는다.
  *
  * @param panel 열릴 때 초점을 받을 판
+ * @param holdsTutorial 판이 열려 있는 동안 튜토리얼을 감추는가
  */
-export function useModalLayer(onClose: (() => void) | undefined, panel: RefObject<HTMLElement | null>): void {
+export function useModalLayer(onClose: (() => void) | undefined, panel: RefObject<HTMLElement | null>, holdsTutorial = true): void {
   const frameId = useId()
+  const inDemo = useInDemo()
+
+  useEffect(() => (inDemo || !holdsTutorial ? undefined : holdTutorial()), [inDemo, holdsTutorial])
 
   // 그리기 전에 잠근다. 그린 뒤에 잠그면 막대가 사라져 넓어진 화면의 가운데로 이 창이 한 번 옮겨 간다.
   useLayoutEffect(() => {
+    if (inDemo) return
     const root = document.documentElement
     if (openFrames.length === 0) {
       // 막대는 첫 창이 잠글 때 사라지므로 그 전에만 잰다.
@@ -46,23 +59,34 @@ export function useModalLayer(onClose: (() => void) | undefined, panel: RefObjec
       root.removeAttribute(MODAL_OPEN_ATTRIBUTE)
       root.style.removeProperty(SCROLLBAR_GAP_PROPERTY)
     }
-  }, [frameId])
+  }, [inDemo, frameId])
 
   useEffect(() => {
-    if (onClose === undefined) return
+    if (inDemo || onClose === undefined) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && openFrames.at(-1) === frameId) onClose()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose, frameId])
+  }, [inDemo, onClose, frameId])
 
   useEffect(() => {
+    if (inDemo) return
     // 연 자리로 초점을 돌려 둔다. 닫은 뒤 키보드 사용자가 페이지 처음으로 튀지 않게 한다.
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     panel.current?.focus()
-    return () => opener?.focus()
-  }, [panel])
+    // 나간 채로 두면 Tab 과 Enter 로 판에 가려진 버튼이 눌린다.
+    const keepInside = (event: FocusEvent) => {
+      const frame = panel.current
+      if (openFrames.at(-1) === frameId && frame !== null && !frame.contains(event.target as Node)) frame.focus()
+    }
+    document.addEventListener('focusin', keepInside)
+    return () => {
+      document.removeEventListener('focusin', keepInside)
+      // 다른 판이 이미 초점을 받았으면 그대로 둔다.
+      if (document.activeElement === document.body) opener?.focus()
+    }
+  }, [inDemo, panel, frameId])
 }
 
 /**
@@ -85,6 +109,7 @@ export function ModalFrame({
   className = 'rounded-[28px] p-[22px]',
   phonePage = false,
   pageClassName = '',
+  holdsTutorial,
   children,
 }: {
   readonly width: WebModalWidth
@@ -98,10 +123,13 @@ export function ModalFrame({
   readonly phonePage?: boolean
   /** 페이지일 때 판의 배치. 여백과 바탕은 페이지가 정한다 */
   readonly pageClassName?: string
+  /** 창이 서 있는 동안 튜토리얼을 감추는가. 열리면서 튜토리얼이 뜨는 창만 `false` 를 준다. 기본 `true` */
+  readonly holdsTutorial?: boolean
   readonly children: ReactNode
 }) {
   const dialog = useRef<HTMLDivElement>(null)
-  useModalLayer(onClose, dialog)
+  const inDemo = useInDemo()
+  useModalLayer(onClose, dialog, holdsTutorial)
   const page = useFrame() === 'phone' && phonePage
 
   if (page) {
@@ -124,7 +152,7 @@ export function ModalFrame({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50"
+      className={`fixed inset-x-0 bottom-0 z-50 flex items-center justify-center bg-scrim/50 ${inDemo ? DEMO_SCRIM_TOP : 'top-0'}`}
       onMouseDown={(event) => {
         // 창 안에서 누르고 밖에서 뗀 끌기로 닫히지 않게 누른 자리로 가른다.
         if (event.target === event.currentTarget) onClose?.()

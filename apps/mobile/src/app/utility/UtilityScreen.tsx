@@ -31,6 +31,7 @@ import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScro
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { LinearGradient, Svg } from '../../lib/nativewind-interop'
 import { useScreenLayout } from '../../lib/screen-layout'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { useThemeMode } from '../../theme/context'
 import type { ThemeMode } from '../../types/theme'
 import {
@@ -233,8 +234,21 @@ function ToolGroup(props: { title: string; columns: number; width?: number; chil
 }
 
 export function UtilityScreen(): React.JSX.Element {
-  const faq = useFaqSheet('utility')
   const navigation = useScreenNavigation()
+  return (
+    <UtilityView
+      onOpen={{
+        maspi: () => navigation.navigate('UtilityMaspi'),
+        itemSplit: () => navigation.navigate('UtilityItemSplit'),
+        bossProfit: () => navigation.navigate('UtilityBossProfitCalculator'),
+      }}
+    />
+  )
+}
+
+/** 값을 받아 그리기만 하는 유틸리티 화면. 실제 화면과 튜토리얼의 데모 화면이 함께 쓴다 */
+export function UtilityView(props: { onOpen: Record<ToolCardId, () => void> }): React.JSX.Element {
+  const faq = useFaqSheet('utility')
   const mode = useThemeMode()
   const layout = useScreenLayout()
   const columns = toolCardColumns(layout)
@@ -254,26 +268,30 @@ export function UtilityScreen(): React.JSX.Element {
           </PageHeader>
         }
       >
-        <View className={sideBySide ? 'flex-row gap-2.5 px-4 pb-4' : 'gap-4 px-4 pb-4'}>
-          <ToolGroup title="데이터" {...groupOf(1)}>
-            <ToolCard
-              tool={TOOLS.maspi}
-              mode={mode}
-              onPress={() => navigation.navigate('UtilityMaspi')}
-            />
-          </ToolGroup>
-          <ToolGroup title="계산기" {...groupOf(2)}>
-            <ToolCard
-              tool={TOOLS.itemSplit}
-              mode={mode}
-              onPress={() => navigation.navigate('UtilityItemSplit')}
-            />
-            <ToolCard
-              tool={TOOLS.bossProfit}
-              mode={mode}
-              onPress={() => navigation.navigate('UtilityBossProfitCalculator')}
-            />
-          </ToolGroup>
+        <View className="px-4 pb-4">
+          <TutorialAnchor name="utility-pages" className={sideBySide ? 'flex-row gap-2.5' : 'gap-4'}>
+            <ToolGroup title="데이터" {...groupOf(1)}>
+              <ToolCard
+                tool={TOOLS.maspi}
+                mode={mode}
+                onPress={props.onOpen.maspi}
+              />
+            </ToolGroup>
+            <ToolGroup title="계산기" {...groupOf(2)}>
+              <ToolCard
+                tool={TOOLS.itemSplit}
+                mode={mode}
+                onPress={props.onOpen.itemSplit}
+              />
+              <TutorialAnchor name="menu-calculator">
+                <ToolCard
+                  tool={TOOLS.bossProfit}
+                  mode={mode}
+                  onPress={props.onOpen.bossProfit}
+                />
+              </TutorialAnchor>
+            </ToolGroup>
+          </TutorialAnchor>
         </View>
       </ScreenScroll>
     </View>

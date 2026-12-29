@@ -24,6 +24,7 @@ import { AnimatedNumber } from '../../parts/atoms/AnimatedNumber'
 import { Badge } from '../../parts/atoms/Badge'
 import { BanIcon, RefreshCwIcon } from '../../parts/atoms/Icon'
 import { Text } from '../../parts/atoms/Text'
+import { TutorialAnchor } from '../../tutorial-anchor'
 import { AccordionRows } from './AccordionRows'
 import { BossProfitBossRow } from './BossProfitBossRow'
 import { InsetCell } from './InsetCell'
@@ -61,7 +62,12 @@ export function WeeklyAccordionBody(props: Parameters<typeof AppWeeklyAccordionB
   const cleared = weeklyRows.filter((row) => row.isComplete).length
 
   function bossRow(row: BossProfitRow): React.JSX.Element {
-    return <BossProfitBossRow key={rowKey(row)} row={row} drops={dropsByRowKey[dropRowKey(row.ocid, row.bossKey, row.difficulty, row.periodKey)] ?? []} />
+    const anchor = row.isComplete ? 'boss-profit-row' : 'boss-profit-uncleared'
+    return (
+      <TutorialAnchor key={rowKey(row)} name={anchor} testID={anchor}>
+        <BossProfitBossRow row={row} drops={dropsByRowKey[dropRowKey(row.ocid, row.bossKey, row.difficulty, row.periodKey)] ?? []} />
+      </TutorialAnchor>
+    )
   }
 
   return (

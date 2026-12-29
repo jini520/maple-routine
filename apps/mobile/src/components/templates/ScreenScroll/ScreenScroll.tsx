@@ -1,3 +1,4 @@
+import { useInDemo } from '../../../lib/demo-stage'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import {
   FADE_MASK_LOCATIONS,
@@ -25,6 +26,7 @@ import { resolveScreenBottomInset } from './bottom-inset'
 import { useCallback, useRef } from 'react'
 import { useBarBottomEdge } from '../../../hooks/useBarBottomEdge'
 import { usePullRefresh } from '../../../hooks/usePullRefresh'
+import { TutorialScroller } from '../../../lib/tutorial-anchor-registry'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useScrollToTopTarget } from '../../../hooks/useScrollToTop'
 import { useScrollIndicatorStyle } from '../../../theme/context'
@@ -138,6 +140,9 @@ export interface ScreenScrollProps {
 const FADE_IN_COLORS = fadeMaskColors('in')
 const FADE_OUT_COLORS = fadeMaskColors('out')
 
+/** 데모 화면에서 위쪽이 드러나는 구간. 그 위에는 `튜토리얼 종료하기` 가 서 있어 굴러 올라온 내용이 비치면 안 된다 */
+const DEMO_FADE_PX = 8
+
 export function ScreenScroll({
   children,
   header,
@@ -195,6 +200,7 @@ export function ScreenScroll({
     portBottomPx: bottom.portBottomPx,
     edgeGapPx: layout.edgeGapPx,
   })
+  const topFadePx = useInDemo() ? Math.min(DEMO_FADE_PX, fade.topPx) : fade.topPx
   const indicatorOffsetPx = resolvePullIndicatorOffset({
     fadeTopPx: fade.topPx,
     platform: Platform.OS,
@@ -260,8 +266,10 @@ export function ScreenScroll({
 
           안전영역은 여전히 헤더가 먹는다(자기 `paddingTop`). 스크롤 0 에서 노치를 비우고
           굴리면 그 패딩째 올라간다. */}
-      {header}
-      {children}
+      <TutorialScroller value={scrollerRef}>
+        {header}
+        {children}
+      </TutorialScroller>
     </ScrollView>
   )
 
@@ -287,7 +295,7 @@ export function ScreenScroll({
               // 사라진다(그림이 조용히 정반대가 된다).
               start={{ x: 0.5, y: 0 }}
               end={{ x: 0.5, y: 1 }}
-              style={{ height: fade.topPx }}
+              style={{ height: topFadePx, marginTop: fade.topPx - topFadePx }}
             />
           )}
           <View className="flex-1" style={{ backgroundColor: FADE_MASK_OPAQUE }} />

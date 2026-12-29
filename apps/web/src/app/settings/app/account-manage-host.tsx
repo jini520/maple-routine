@@ -6,6 +6,7 @@ import { API_KEY_FORM_TITLES } from '@maple-routine/core/features/auth/api-key-t
 import { NEXON_LOGIN_ENABLED } from '@maple-routine/core/features/auth/nexon-login-enabled'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { useMapleIdNameOf, useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
+import { useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import { useEffect, useState } from 'react'
 
 import {
@@ -19,6 +20,7 @@ import {
 import { ApiKeyForm } from '../../../components/organisms/ApiKeyForm'
 import { ApiKeyWindow } from '../../../components/organisms/ApiKeyWindow'
 import { startNexonRedirect } from '../../../features/auth/nexon-redirect'
+import { useFrame } from '../../../frame/use-frame'
 import { ACCOUNT_MANAGE_HREF } from '../../../navigation/settings-links'
 
 /** 지금 선 창. 계정 설정 · 키 변경 · 키 삭제 확인은 그 계정을 든다 */
@@ -97,6 +99,8 @@ export function AccountManageHost({
   useEffect(() => {
     void useAccountManageStore.getState().load()
   }, [])
+
+  useTutorialPage('accounts', { visible: step.kind === 'list', ready: view !== null, layout: useFrame() === 'phone' ? 'narrow' : 'wide' })
 
   const accountOf = (accountKey: string) => view?.accounts.find((one) => one.key === accountKey)
 

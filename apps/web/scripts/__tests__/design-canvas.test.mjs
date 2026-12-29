@@ -15,7 +15,7 @@ import ts from 'typescript'
 
 import { NOTICE_KIND_LABELS } from '@maple-routine/core/features/notice/notice-display'
 
-import { tileImageFiles } from '../../../../scripts/design-tile-images.mjs'
+import { inlineImageFiles } from '../../../../scripts/design-inline-images.mjs'
 import { FRAME_SCREENS, VIEWPORT_HEIGHT } from '../../design-system/canvas/layout'
 import { ThemeScope } from '../../design-system/canvas/ThemeScope'
 import {
@@ -347,13 +347,16 @@ describe('화면 묶음', () => {
     }
   })
 
-  // 캔버스는 React 18 로 그린다. React 18 은 함수 부품에 단 ref 를 props 로 넘기지 않아서, props 로 받은 ref 는 캔버스에서만 늘 비어 있다
-  // 타일 그림을 파일로 올리면 캔버스의 파일 한도를 넘는다. 묶음에 넣은 그림은 파일로 올리지 않으므로, 타일이 그 그림을 쓰지 않으면 캔버스에서만 깨진다
-  it('묶음에 넣은 타일 그림은 타일이 파일 대신 그 그림을 그린다', async () => {
-    const tiles = canvasGameImages(loaded).filter((file) => tileImageFiles(path.join(WEB_ROOT, '..', '..')).has(file))
-    expect(tiles.length).toBeGreaterThan(0)
+  // 그림을 모두 파일로 올리면 캔버스의 파일 한도를 넘는다. 묶음에 넣은 그림은 파일로 올리지 않으므로, 화면이 그 그림을 쓰지 않으면 캔버스에서만 깨진다
+  it('묶음에 넣은 그림은 화면이 파일 대신 그 그림을 그린다', async () => {
+    const inline = inlineImageFiles(path.join(WEB_ROOT, '..', '..'))
+    const images = canvasGameImages(loaded).filter((file) => inline.has(file))
+    // 단추를 누른 뒤에야 서는 그림은 정적 HTML 에 없다
+    const cells = loaded.pages.flatMap((page) => page.rows.flat()).flatMap((board) => loaded.layout(board).cells.map((cell) => loaded.renderCell(cell))).join('')
+    const drawn = images.filter((file) => cells.includes(file))
+    expect(drawn.length).toBeGreaterThan(0)
 
-    const { text } = await buildScreensBundle(WEB_ROOT, Object.fromEntries(tiles.map((file) => [file, `data:image/webp;base64,${file}`])))
+    const { text } = await buildScreensBundle(WEB_ROOT, Object.fromEntries(images.map((file) => [file, `data:image/webp;base64,${file}`])))
     const document = { currentScript: null, scripts: [{ src: 'https://canvas.test/_f/1796800753-1000/artifact-type/dc-runtime.js' }] }
     const context = vm.createContext({ React, ReactDOM, document, URL, console, setTimeout, clearTimeout })
     context.window = context
@@ -361,10 +364,11 @@ describe('화면 묶음', () => {
     const boards = loaded.pages.flatMap((page) => page.rows.flat()).map((board) => board.id)
     const html = boards.map((board) => renderToStaticMarkup(createElement(context[SCREENS_NAMESPACE].CanvasBoard, { board }))).join('')
 
-    expect(tiles.filter((file) => html.includes(`game-images/${file}`))).toEqual([])
-    expect(tiles.filter((file) => !html.includes(`data:image/webp;base64,${file}`))).toEqual([])
+    expect(images.filter((file) => html.includes(`game-images/${file}`))).toEqual([])
+    expect(drawn.filter((file) => !html.includes(`data:image/webp;base64,${file}`))).toEqual([])
   }, 120_000)
 
+  // 캔버스는 React 18 로 그린다. React 18 은 함수 부품에 단 ref 를 props 로 넘기지 않아서, props 로 받은 ref 는 캔버스에서만 늘 비어 있다
   it('캔버스가 그리는 React 18 에 맞게, 묶음의 함수 부품은 ref 를 props 로 받지 않는다', () => {
     const sources = bundle.inputs.filter((input) => /\.tsx?$/.test(input) && !input.includes('node_modules/')).map((input) => path.join(WEB_ROOT, input))
     const takesRef = (parameter) =>

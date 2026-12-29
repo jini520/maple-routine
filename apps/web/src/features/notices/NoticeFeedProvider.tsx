@@ -6,7 +6,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 import { BANNER_NOTICE_KINDS, FEED_LIMIT, kindFeedOf, LOADING_FEED, ongoingBanners, type KindFeed, type NoticeFeed } from './notice-feed'
 
-const NoticeFeedContext = createContext<NoticeFeed>(LOADING_FEED)
+/** 디자인 캔버스가 받은 공지 대신 예시를 줄 때만 직접 쓴다 */
+export const NoticeFeedContext = createContext<NoticeFeed>(LOADING_FEED)
 
 /** 분류 하나를 받은 결과. 배너 분류는 끝난 글을 뺀다 */
 async function receiveKind(kind: NoticeKind): Promise<KindFeed> {
