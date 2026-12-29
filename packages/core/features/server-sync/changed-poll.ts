@@ -15,12 +15,6 @@ import { useWaitingRoomStore } from '../server-waiting-room/store'
 import { isFirstSyncLocked, useFirstSyncLockStore } from './first-sync-lock'
 import { isServerSyncRecent, kickServerSync } from './kick'
 
-/**
- * 받는 중에 저장한 기록이 대기 표에 들어가지 않는 틈을 고치기 전에는 끈다. 10초마다 물으면 화면을 쓰는 도중에 받기가 도는 일이 늘어
- * 그 틈이 지금보다 자주 열린다. 셸이 이 값이 참일 때만 타이머를 건다.
- */
-export const CHANGED_POLL_ENABLED = false
-
 /** 서버의 답을 못 받았을 때 다시 묻기까지 쉬는 초. 서버의 평소 답과 같다 */
 const DEFAULT_SECONDS = 10
 
@@ -37,7 +31,7 @@ function blocked(): boolean {
  * 묻는 타이머를 건다. 셸이 앱이 준비된 뒤 한 번 부른다.
  *
  * @returns 타이머를 멈추는 함수
- * @example useEffect(() => (isReady && CHANGED_POLL_ENABLED ? startChangedPoll() : undefined), [isReady])
+ * @example useEffect(() => (isReady ? startChangedPoll() : undefined), [isReady])
  */
 export function startChangedPoll(): () => void {
   let timer: ReturnType<typeof setTimeout> | null = null

@@ -237,6 +237,14 @@ jest.mock('@maple-routine/core/features/server-sync/first-sync-lock', () => ({
   restoreFirstSyncLock: () => mockRestoreFirstSync(),
 }))
 
+// 묻는 타이머의 동작은 자기 테스트가 따로 있다. 여기서는 셸이 언제 걸고 멈추는지만 본다.
+const mockStopChangedPoll = jest.fn()
+const mockStartChangedPoll = jest.fn(() => mockStopChangedPoll)
+jest.mock('@maple-routine/core/features/server-sync/changed-poll', () => ({
+  __esModule: true,
+  startChangedPoll: () => mockStartChangedPoll(),
+}))
+
 import { useFillBeforeWriteStore } from '@maple-routine/core/features/server-sync/fill-before-write'
 import { useSignInPullStore } from '@maple-routine/core/features/server-sync/sign-in-pull-progress'
 import { useNoticeViewStore, useWaitingRoomStore } from '@maple-routine/core/features/server-waiting-room/store'
@@ -262,6 +270,8 @@ describe('① 셸이 무엇을 언제 하는가', () => {
     mockEndNoticeView.mockClear()
     mockFirstSync.phase = 'idle'
     mockRestoreFirstSync.mockClear()
+    mockStartChangedPoll.mockClear()
+    mockStopChangedPoll.mockClear()
     jest.useFakeTimers()
   })
 
@@ -313,6 +323,22 @@ describe('① 셸이 무엇을 언제 하는가', () => {
     await mountShell()
 
     expect(mockCalls).not.toContain('prehydrate')
+  })
+
+  // 로그인 전에는 받은 번호가 없어 물을 것이 없다. 셸이 내려갈 때 멈추지 않으면 잠금 화면이 선 동안에도 묻는 요청이 나간다.
+  it('다른 기기의 기록을 묻는 타이머는 앱이 열렸을 때만 걸고, 셸이 내려가면 멈춘다', async () => {
+    const view = await renderOverlay(<AppShell />)
+    await act(async () => {})
+    expect(mockStartChangedPoll).toHaveBeenCalledTimes(1)
+    expect(mockStopChangedPoll).not.toHaveBeenCalled()
+
+    await view.unmount()
+    expect(mockStopChangedPoll).toHaveBeenCalledTimes(1)
+
+    mockStartChangedPoll.mockClear()
+    mockEntry.stage = 'signIn'
+    await mountShell()
+    expect(mockStartChangedPoll).not.toHaveBeenCalled()
   })
 
   // **셸은 이제 스플래시를 안 내린다.** 시계로 내리면 화면에 무엇이 그려졌는지 모르는 채로 걷게
