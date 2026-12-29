@@ -15,6 +15,7 @@ import { getQuickLinks } from './quick-links'
 import { isServerSyncQueued, partsOfPreferenceRecordId, preferenceRecordIdOf, withServerSyncPaused, type ServerSyncTable } from './server-sync-queue'
 import { readStoredSharedProgress } from './shared-progress-cache'
 import { getBossProfitDb } from './sqlite/db'
+import { outsideTransaction } from './sqlite/transaction'
 
 /** 대기 줄의 원본. 없으면 `null` 이고 올리기가 지우기를 보낸다. */
 export type ServerSyncSource = Record<string, unknown>
@@ -206,15 +207,20 @@ async function cashbookSourceOf(id: string): Promise<ServerSyncSource | null> {
 /**
  * 대기 줄이 가리키는 원본의 지금 값. 지운 기록과 굳지 않은 날은 `null` 이다.
  *
+ * 기록 표는 같은 연결의 앞 트랜잭션이 끝난 뒤에 읽는다. 저장이 지우고 다시 넣는 도중의 값을 읽으면 살아 있는 기록의 지우기가
+ * 서버로 간다. 트랜잭션의 일 안에서 부르면 자기 차례를 기다리며 멈춘다.
+ *
  * @param table 대기 줄의 서버 표 이름
  */
 export async function readServerSyncSource(table: ServerSyncTable, recordId: string): Promise<ServerSyncSource | null> {
-  if (table === 'cashbookEntries') return cashbookSourceOf(recordId)
   const deviceTable = DEVICE_TABLES[table]
-  if (deviceTable === undefined) return preferenceSourceOf(table, recordId)
+  if (table !== 'cashbookEntries' && deviceTable === undefined) return preferenceSourceOf(table, recordId)
   const db = await getBossProfitDb()
-  const settled = table === 'enhancementSettledDays' ? ' AND settled = 1' : ''
-  return (await db.query(`SELECT * FROM ${deviceTable} WHERE id = ?${settled}`, [recordId])).values?.[0] ?? null
+  return outsideTransaction(db, async () => {
+    if (table === 'cashbookEntries') return cashbookSourceOf(recordId)
+    const settled = table === 'enhancementSettledDays' ? ' AND settled = 1' : ''
+    return (await db.query(`SELECT * FROM ${deviceTable} WHERE id = ?${settled}`, [recordId])).values?.[0] ?? null
+  })
 }
 
 /** 그 캐릭터를 가장 늦게 본 소속의 메이플 ID. 본 적이 없으면 `null` 이다. */

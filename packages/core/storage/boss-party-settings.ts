@@ -1,6 +1,7 @@
 import { bossDifficultyOfId } from '../lib/boss/bosses'
 import { SPLIT_COLUMN_NAMES, bossDifficultyIdFor, shareOf, splitValues } from './boss-periods'
 import { getBossProfitDb } from './sqlite/db'
+import { inTransaction } from './sqlite/transaction'
 import { noteRecordsWritten } from './server-sync-queue'
 import { NEW_UUID_SQL } from './sqlite/uuid'
 
@@ -44,13 +45,15 @@ const UPSERT_SQL = `
  */
 export async function setBossPartySetting(setting: BossPartySetting): Promise<void> {
   const db = await getBossProfitDb()
-  await db.run(UPSERT_SQL, [
-    setting.ocid,
-    bossDifficultyIdFor(setting.bossKey, setting.difficulty),
-    ...splitValues(setting, false),
-    setting.updatedAt,
-    setting.updatedAt,
-  ])
+  await inTransaction(db, () =>
+    db.run(UPSERT_SQL, [
+      setting.ocid,
+      bossDifficultyIdFor(setting.bossKey, setting.difficulty),
+      ...splitValues(setting, false),
+      setting.updatedAt,
+      setting.updatedAt,
+    ]),
+  )
   noteRecordsWritten()
 }
 
@@ -97,11 +100,13 @@ export async function copyMissingBossPartySettings(
 ): Promise<void> {
   const db = await getBossProfitDb()
   const columns = SPLIT_COLUMN_NAMES.join(', ')
-  await db.run(
-    `INSERT INTO boss_split_settings (id, ocid, boss_difficulty_id, ${columns}, created_at, updated_at)
-     SELECT ${NEW_UUID_SQL}, ?, boss_difficulty_id, ${columns}, ?, ? FROM boss_split_settings WHERE ocid = ?
-     ON CONFLICT (ocid, boss_difficulty_id) DO NOTHING`,
-    [toOcid, updatedAt, updatedAt, fromOcid],
+  await inTransaction(db, () =>
+    db.run(
+      `INSERT INTO boss_split_settings (id, ocid, boss_difficulty_id, ${columns}, created_at, updated_at)
+       SELECT ${NEW_UUID_SQL}, ?, boss_difficulty_id, ${columns}, ?, ? FROM boss_split_settings WHERE ocid = ?
+       ON CONFLICT (ocid, boss_difficulty_id) DO NOTHING`,
+      [toOcid, updatedAt, updatedAt, fromOcid],
+    ),
   )
   noteRecordsWritten()
 }
