@@ -14,6 +14,7 @@
  */
 import { Image, Pressable, View } from 'react-native'
 
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { Text } from '../../components/atoms'
 import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { CashbookCategory } from '@maple-routine/core/lib/cashbook/categories'
@@ -60,7 +61,8 @@ export function CategoryPicker<T extends string>(props: {
               }}
               className={`w-1/2 p-0.5${category.known ? '' : ' opacity-40'}`}
             >
-              <View
+              <TutorialAnchor
+                name={category.key === 'hunt_loot_sale' ? 'cashbook-loot-sale' : null}
                 testID={`${props.testIdPrefix}-category-box-${category.key}`}
                 className="h-[52px] flex-row items-center gap-2 rounded-[10px] bg-card-inset px-2.5"
               >
@@ -90,7 +92,7 @@ export function CategoryPicker<T extends string>(props: {
                     {category.description}
                   </Text>
                 </View>
-              </View>
+              </TutorialAnchor>
             </Pressable>
           )
         })}

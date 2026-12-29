@@ -205,6 +205,7 @@ function manageScene(
   position: ScrollPosition = 'top',
   showAllBosses = false,
   fetchedAt: string | null = FETCHED_AT,
+  dirty = false,
 ): Scene {
   return {
     name,
@@ -212,7 +213,7 @@ function manageScene(
       <AtNow>
         <StackScreen>
           <ScrollAt position={position}>
-            <BossManageScreen scene={scene} fetchedAt={fetchedAt} showAllBosses={showAllBosses} />
+            <BossManageScreen scene={scene} fetchedAt={fetchedAt} showAllBosses={showAllBosses} dirty={dirty} />
           </ScrollAt>
         </StackScreen>
       </AtNow>
@@ -285,6 +286,12 @@ export const MODAL_ITEMS: readonly PartItem[] = [
   ...LAYER_ITEMS,
   layer('BossScreen · BossManageScreen · PartySizeModal', 340, () => <BossPartyModal scene={SCHEDULE} bossKey={PARTY_BOSS} />),
 ]
+
+/** `App/튜토리얼` 이 단계를 얹는 장면 */
+export const TUTORIAL_SCENES = {
+  manage: manageScene('보스 관리', SCHEDULE),
+  dirty: manageScene('보스 관리 · 저장 전', SCHEDULE, 'top', false, FETCHED_AT, true),
+} as const
 
 /** 탭 화면의 기본 장면을 그리는 테마. 앱의 테마 전부다 */
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']

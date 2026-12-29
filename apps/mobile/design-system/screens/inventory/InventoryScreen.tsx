@@ -95,9 +95,9 @@ function useCellAnchor(index: number | undefined): { root: React.RefObject<HTMLD
 
 /**
  * 칸을 가리키는 메뉴. 칸에 따라 `판매` · `수정` · `삭제` 나 `기록 안함` 글자가 선다
- * @example <CellMenu cell={cell} anchor={cellMenuAnchorOf(anchor)} />
+ * @example <InventoryCellMenu cell={cell} anchor={cellMenuAnchorOf(anchor)} />
  */
-export function CellMenu(props: {
+export function InventoryCellMenu(props: {
   cell: InventoryCell
   anchor: PopoverAnchorRect | null
   edgeGap?: number
@@ -223,7 +223,7 @@ export function InventoryScreen(props: { readonly scene: InventoryScene }): Reac
         </View>
       </ScreenScroll>
 
-      {menuCell !== null && <CellMenu cell={menuCell} anchor={anchor === null ? null : cellMenuAnchorOf(anchor)} waiting={scene.menuWaiting} />}
+      {menuCell !== null && <InventoryCellMenu cell={menuCell} anchor={anchor === null ? null : cellMenuAnchorOf(anchor)} waiting={scene.menuWaiting} />}
 
       {scene.records === undefined && <InventoryAddFab onPress={noop} />}
     </div>

@@ -104,6 +104,10 @@ jest.mock('@maple-routine/core/features/party-appointments/query', () => ({
   useParties: jest.fn(() => ({ parties: [], storedParties: [] })),
 }))
 jest.mock('@maple-routine/core/features/market/query', () => ({ useMaspi: jest.fn(() => undefined) }))
+const mockTutorial = jest.fn<void, [string, { ready: boolean }]>()
+jest.mock('../../tutorial/use-screen-tutorial', () => ({
+  useScreenTutorial: (page: string, state: { ready: boolean }) => mockTutorial(page, state),
+}))
 
 const mockedContent = jest.mocked(useContentSchedule)
 const mockedBoss = jest.mocked(useBossSchedule)
@@ -431,6 +435,23 @@ describe('TodayScreen: 진입 조회', () => {
     expect(mockedRefetchStaleOnFocus).toHaveBeenCalledWith(queryKeys.notices('app'))
     // 신선해도 받는 동기화가 아니다.
     expect(mockedPullRefresh).not.toHaveBeenCalled()
+  })
+})
+
+describe('TodayScreen: 튜토리얼', () => {
+  it('캐릭터를 다 불러온 뒤에 뜨고, 추적하는 캐릭터가 없어도 뜬다', async () => {
+    const ready = (): boolean => mockTutorial.mock.lastCall![1].ready
+    setStores({ content: { status: 'loading', trackedOcids: ['ocid-1'] } })
+    await renderScreen()
+    expect(ready()).toBe(false)
+
+    setStores({ content: { trackedOcids: ['ocid-1'], characters: [contentView('ocid-1', 1)] } })
+    await renderScreen()
+    expect(ready()).toBe(true)
+
+    setStores({ content: { trackedOcids: [] } })
+    await renderScreen()
+    expect(ready()).toBe(true)
   })
 })
 

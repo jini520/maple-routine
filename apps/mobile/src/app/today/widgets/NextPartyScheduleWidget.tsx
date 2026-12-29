@@ -21,6 +21,7 @@ import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { usePartyAppointmentOpenStore, type PartyAppointmentCreateKind } from '@maple-routine/core/features/party-appointments/open-request'
 import { useOpenTab } from '../../../hooks/useOpenTab'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
+import { useDemoNowMs } from '../../../lib/demo-stage'
 import { OccurrenceMemo, OccurrenceTimeRow } from '../../party-appointments/OccurrenceCard'
 import { OccurrenceCharacterCells } from '../../party-appointments/OccurrenceCharacterCells'
 import { PartyTimeRow } from '../../party-appointments/PartyTimeRow'
@@ -132,10 +133,12 @@ function OccurrenceBlock(props: { occurrence: NextPartyView; nowMs: number }): R
 }
 
 export function NextPartyScheduleWidget({ data }: WidgetProps): React.JSX.Element {
-  const [nowMs, setNowMs] = useState(() => Date.now())
+  const demoNowMs = useDemoNowMs()
+  const [clockMs, setClockMs] = useState(() => Date.now())
+  const nowMs = demoNowMs ?? clockMs
   const openTab = useOpenTab()
   useEffect(() => {
-    const timer = setInterval(() => setNowMs(Date.now()), MINUTE_MS)
+    const timer = setInterval(() => setClockMs(Date.now()), MINUTE_MS)
     return () => clearInterval(timer)
   }, [])
 

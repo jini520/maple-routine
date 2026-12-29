@@ -9,7 +9,7 @@ import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useInputCardStore } from '@maple-routine/core/features/input-card/store'
-import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { useToastStore, type ToastItem } from '@maple-routine/core/features/toast/store'
 
 import { useBarBottomEdge } from '../../../hooks/useBarBottomEdge'
 import { resolveBottomBarSpace } from '../../../lib/bottom-bar-metrics'
@@ -29,10 +29,23 @@ export interface ToastStackProps {
 }
 
 export function ToastStack(props: ToastStackProps): React.JSX.Element | null {
-  const hasTabBar = props.hasTabBar ?? true
   const place = props.place ?? 'bar'
   const open = useOpenOverlays()
   const cardOpen = useInputCardStore((state) => state.request !== null)
+  const { toasts, dismiss } = useToastStore()
+
+  /** 지금 그릴 자리. 가운데 창이 열려 있으면 그 창의 표다 */
+  const drawing = open.topModal ?? (open.sheet || cardOpen ? 'top' : 'bar')
+  if (drawing !== (props.modal ?? place) || toasts.length === 0) return null
+
+  return <ToastList toasts={toasts} place={place} hasTabBar={props.hasTabBar} onDismiss={dismiss} />
+}
+
+/** 토스트 목록을 그리는 부분. 튜토리얼의 데모 화면이 스토어 없이 그린다 */
+export function ToastList(
+  props: Pick<ToastStackProps, 'hasTabBar' | 'place'> & { toasts: readonly ToastItem[]; onDismiss: (id: string) => void },
+): React.JSX.Element {
+  const hasTabBar = props.hasTabBar ?? true
   // 상태바를 안 가리는 값이라 인셋 그대로다. 화면 상단의 리듬에 쓰는 하한 깔린 값이 아니다.
   const insets = useSafeAreaInsets()
   // **인셋이 아니라 하한이 깔린 값이다**. 토스트는 바 **위에** 쌓이므로 바와
@@ -43,11 +56,6 @@ export function ToastStack(props: ToastStackProps): React.JSX.Element | null {
   // 오른쪽 레일 화면은 바가 옆에 서서 몫이 0 이고, 토스트는 콘텐츠 폭 안에 선다.
   const layout = useScreenLayout()
   const barSpacePx = resolveBottomBarSpace(layout, useBarBottomEdge()).spacePx
-  const { toasts, dismiss } = useToastStore()
-
-  /** 지금 그릴 자리. 가운데 창이 열려 있으면 그 창의 표다 */
-  const drawing = open.topModal ?? (open.sheet || cardOpen ? 'top' : 'bar')
-  if (drawing !== (props.modal ?? place) || toasts.length === 0) return null
 
   return (
     <View
@@ -55,13 +63,13 @@ export function ToastStack(props: ToastStackProps): React.JSX.Element | null {
       pointerEvents="box-none"
       className="absolute left-0 gap-2 px-4"
       style={
-        place === 'top'
+        props.place === 'top'
           ? { right: layout.railWidthPx, top: insets.top + TOP_GAP }
           : { right: layout.railWidthPx, bottom: (hasTabBar ? barSpacePx : 0) + bottomSafeAreaPx + STACK_GAP }
       }
     >
-      {toasts.map((toast) => (
-        <Toast key={toast.id} toast={toast} onDismiss={() => dismiss(toast.id)} />
+      {props.toasts.map((toast) => (
+        <Toast key={toast.id} toast={toast} onDismiss={() => props.onDismiss(toast.id)} />
       ))}
     </View>
   )

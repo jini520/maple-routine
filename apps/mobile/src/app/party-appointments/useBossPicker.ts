@@ -11,7 +11,7 @@ import {
   type BossPickerSections,
   type PickerTile,
 } from '@maple-routine/core/features/party-appointments/boss-picker'
-import { useBossPickerSource, type PickerCharacter } from '@maple-routine/core/features/party-appointments/picker-source'
+import { useBossPickerSource, type BossPickerSource, type PickerCharacter } from '@maple-routine/core/features/party-appointments/picker-source'
 import type { PopoverAnchorRect } from '../../hooks/useAnchoredPopover'
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
 import type { Flight } from '../../components/organisms/BossPicker/BossPickerTray'
@@ -32,10 +32,12 @@ export interface BossPicker {
   closeEditing: () => void
 }
 
-export function useBossPicker(): BossPicker {
-  const source = useBossPickerSource()
+/** @param seed 데모 화면이 주는 캐릭터와 고른 보스 */
+export function useBossPicker(seed?: { source: BossPickerSource; picked: readonly PartyAppointmentBoss[] }): BossPicker {
+  const own = useBossPickerSource()
+  const source = seed?.source ?? own
   const [ocid, setOcid] = useState(() => source.initialOcid)
-  const [picked, setPicked] = useState<PartyAppointmentBoss[]>([])
+  const [picked, setPicked] = useState<PartyAppointmentBoss[]>(() => [...(seed?.picked ?? [])])
   const [flight, setFlight] = useState<Flight | null>(null)
   const [flightSeq, setFlightSeq] = useState(0)
   const [editing, setEditing] = useState<BossPicker['editing']>(null)

@@ -387,6 +387,9 @@ function modalScene(name: string, overlay: ReactNode): Scene {
   return todayScene(name, TODAY, 'top', overlay)
 }
 
+/** `App/튜토리얼` 이 단계를 얹는 장면 */
+export const TUTORIAL_SCENES = { today: todayScene('today', TODAY, 'top') } as const
+
 /** 위젯 하나를 격자의 칸처럼 카드에 담은 부품 칸 */
 function widget(name: string, width: number, height: number, render: () => ReactNode): PartItem {
   return {

@@ -30,6 +30,7 @@ import type { CharacterIssue } from '@maple-routine/core/features/boss-profit/ch
 import { monthlyCrystalMesoOf, type CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
 import { characterCardFacts } from '@maple-routine/core/features/boss-profit/profit-view'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { ItemRevenuePopover } from './ItemRevenuePopover'
 
 /** 카드 수익 내역 상자에 싣는 아이템 건수. 나머지는 한 줄로 접는다. */
@@ -112,10 +113,12 @@ export function CharacterAccordion(props: {
   onOpenCharacterManage?: () => void
   /** 태블릿의 왼쪽 목록에 설 때. 누르면 펼치지 않고 고른다. 고른 캐릭터의 본문은 `CharacterDetailCard` 가 그린다 */
   pick?: { selected: boolean; onSelect: () => void }
+  /** 펼친 채로 시작한다 */
+  defaultExpanded?: boolean
 }): React.JSX.Element {
   const { tab, loadedTab, loadedPeriodKey, dropsByRowKey } = useBossProfitContext()
   const layout = useScreenLayout()
-  const [isOpenedByUser, setIsOpenedByUser] = useState(false)
+  const [isOpenedByUser, setIsOpenedByUser] = useState(props.defaultExpanded ?? false)
   // 배지 글자는 원인만 말해서, 누르면 처방을 적은 설명 팝오버를 연다. 누른 배지를 재서 꼬리를 댄다.
   const {
     ref: issueAnchorRef,
@@ -246,68 +249,70 @@ export function CharacterAccordion(props: {
         className={`rounded-[14px] ${pick?.selected === true ? 'bg-primary-tint' : 'bg-surface'}`}
       >
         {hasValuable && <HologramSheen variant="card" motion={holoMotion} testID="character-card-sheen" />}
-        <CardHeader
-          pressable={!cannotStateAmount}
-          isExpanded={pick === undefined ? isExpanded : undefined}
-          isSelected={pick?.selected}
-          // 접기는 **상태만 바꾼다.** 여기에 스크롤 조작을 다시 넣지 말 것.
-          onPress={() => {
-            // 카드를 여닫으면 설명 팝오버를 닫는다. 펼침이 레이아웃을 바꿔 열기 직전에 잰 위치가 낡은 값이 된다.
-            closeIssue()
-            if (pick === undefined) {
-              setIsOpenedByUser((expanded) => !expanded)
-              return
-            }
-            if (!pick.selected) selectionFeedback()
-            pick.onSelect()
-          }}
-          className={stacked ? 'w-full flex-row items-center gap-2.5 px-3 py-2.5' : 'w-full flex-row items-center gap-3 px-4 py-3'}
-        >
-          <CharacterPortrait
-            variant="compact"
-            mirrored
-            characterName={group.characterName}
-            imageUrl={group.imageUrl}
-            unavailable={props.issue === 'unavailable'}
-            clears={{
-              cleared: facts.clears.cleared,
-              total: facts.clears.total,
-              label: facts.clears.label,
+        <TutorialAnchor name="boss-profit-card" of={group.ocid}>
+          <CardHeader
+            pressable={!cannotStateAmount}
+            isExpanded={pick === undefined ? isExpanded : undefined}
+            isSelected={pick?.selected}
+            // 접기는 **상태만 바꾼다.** 여기에 스크롤 조작을 다시 넣지 말 것.
+            onPress={() => {
+              // 카드를 여닫으면 설명 팝오버를 닫는다. 펼침이 레이아웃을 바꿔 열기 직전에 잰 위치가 낡은 값이 된다.
+              closeIssue()
+              if (pick === undefined) {
+                setIsOpenedByUser((expanded) => !expanded)
+                return
+              }
+              if (!pick.selected) selectionFeedback()
+              pick.onSelect()
             }}
-          />
-          {stacked ? (
-            <View className="min-w-0 flex-1 gap-0.5">
-              <View testID="character-header-mark-slot" className="h-[22px] flex-row items-center gap-1.5">
-                {name}
-                {mark}
-              </View>
-              <View className="h-[22px] flex-row items-center">{amount}</View>
-            </View>
-          ) : (
-            <>
-              {name}
-              {/* 숫자 표기(n/12)는 두지 않는다. 헤더 가로폭을 캐릭터명과 다투는 문제가 안 풀렸다.
-                  진행률은 아바타 링이 표현한다. */}
-
-              {/* 오른쪽 열은 위가 실패 배지나 고가 드롭 표시, 아래가 금액이다. 윗칸이 빈 카드도 금액이 같은
-                  줄에 서서 카드끼리 금액이 맞는다. */}
-              <View className="shrink-0 items-end gap-0.5">
-                <View testID="character-header-mark-slot" className="h-[22px] justify-center">
+            className={stacked ? 'w-full flex-row items-center gap-2.5 px-3 py-2.5' : 'w-full flex-row items-center gap-3 px-4 py-3'}
+          >
+            <CharacterPortrait
+              variant="compact"
+              mirrored
+              characterName={group.characterName}
+              imageUrl={group.imageUrl}
+              unavailable={props.issue === 'unavailable'}
+              clears={{
+                cleared: facts.clears.cleared,
+                total: facts.clears.total,
+                label: facts.clears.label,
+              }}
+            />
+            {stacked ? (
+              <View className="min-w-0 flex-1 gap-0.5">
+                <View testID="character-header-mark-slot" className="h-[22px] flex-row items-center gap-1.5">
+                  {name}
                   {mark}
                 </View>
-                <View className="h-[22px] justify-center">{amount}</View>
+                <View className="h-[22px] flex-row items-center">{amount}</View>
               </View>
+            ) : (
+              <>
+                {name}
+                {/* 숫자 표기(n/12)는 두지 않는다. 헤더 가로폭을 캐릭터명과 다투는 문제가 안 풀렸다.
+                    진행률은 아바타 링이 표현한다. */}
 
-              {/* 누를 수 없는 카드에는 안 세운다. 눌러도 아무 일이 없는 셰브런은 거짓 어포던스다. */}
-              {!cannotStateAmount && (
-                // lucide 그림은 `testID` 를 넘기지 않아 감싼 상자가 받는다.
-                <View testID="accordion-chevron">
-                  <Chevron className="h-4 w-4 text-text-muted" strokeWidth={2} aria-hidden />
+                {/* 오른쪽 열은 위가 실패 배지나 고가 드롭 표시, 아래가 금액이다. 윗칸이 빈 카드도 금액이 같은
+                    줄에 서서 카드끼리 금액이 맞는다. */}
+                <View className="shrink-0 items-end gap-0.5">
+                  <View testID="character-header-mark-slot" className="h-[22px] justify-center">
+                    {mark}
+                  </View>
+                  <View className="h-[22px] justify-center">{amount}</View>
                 </View>
-              )}
-            </>
-          )}
-        </CardHeader>
+
+                {/* 누를 수 없는 카드에는 안 세운다. 눌러도 아무 일이 없는 셰브런은 거짓 어포던스다. */}
+                {!cannotStateAmount && (
+                  // lucide 그림은 `testID` 를 넘기지 않아 감싼 상자가 받는다.
+                  <View testID="accordion-chevron">
+                    <Chevron className="h-4 w-4 text-text-muted" strokeWidth={2} aria-hidden />
+                  </View>
+                )}
+              </>
+            )}
+          </CardHeader>
+        </TutorialAnchor>
 
         {isExpanded && <AccordionBody group={group} issue={props.issue} />}
       </View>

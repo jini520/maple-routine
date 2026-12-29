@@ -1,7 +1,7 @@
 /** 계정 관리 목록과 계정 상세. 스토어는 `setState` 로 몰고, 추가 · 변경 · 삭제 · 이름 저장은 불렸는가와 무엇을 그리는가만 본다. */
 import { useState } from 'react'
 import { Pressable } from 'react-native'
-import { fireEvent, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, waitFor, within } from '@testing-library/react-native'
 
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
@@ -16,6 +16,10 @@ jest.mock('../../../hooks/useSettingsNavigation', () => ({
   useSettingsNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack }),
 }))
 jest.mock('../../../native/in-app-browser', () => ({ openInAppBrowser: jest.fn() }))
+const mockTutorial = jest.fn<void, [string, { ready: boolean }]>()
+jest.mock('../../tutorial/use-screen-tutorial', () => ({
+  useScreenTutorial: (page: string, state: { ready: boolean }) => mockTutorial(page, state),
+}))
 // jest 의 RN `TextInput` 은 목 컴포넌트라 넘는 입력을 되돌리는 네이티브 명령을 받을 칸이 없다.
 jest.mock('../../../components/atoms/TextInput/set-native-text', () => ({ setNativeText: jest.fn() }))
 jest.mock('@maple-routine/core/storage/maple-id-names', () => ({
@@ -90,6 +94,17 @@ beforeEach(() => {
 })
 
 describe('SettingsAccountsScreen', () => {
+  it('튜토리얼은 계정을 읽은 뒤에 뜨고, 키 입력 시트가 열려 있으면 뜨지 않는다', async () => {
+    const view = await renderOverlay(<SettingsAccountsScreen />)
+    expect(mockTutorial).toHaveBeenLastCalledWith('accounts', { ready: false })
+
+    await act(async () => 보기({}))
+    expect(mockTutorial).toHaveBeenLastCalledWith('accounts', { ready: true })
+
+    await fireEvent.press(view.getByText('API 키 추가'))
+    expect(mockTutorial).toHaveBeenLastCalledWith('accounts', { ready: false })
+  })
+
   it('넥슨 ID 계정 · API 키 추가 · API 키 계정 차례로 서고, 계정 행 아래에 메이플 ID 이름과 대표 캐릭터를 적는다', async () => {
     보기({ accounts: [넥슨ID, 부계정, 둘째부계정] })
     const view = await renderOverlay(<SettingsAccountsScreen />)

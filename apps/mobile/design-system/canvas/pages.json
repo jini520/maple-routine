@@ -141,6 +141,22 @@
         "settings/SettingsCharactersScreen.tsx"
       ]
     },
+    "App/튜토리얼": {
+      "file": "tutorial",
+      "owns": [
+        "tutorial/"
+      ],
+      "uses": [
+        "today/widgets/RepresentativeFigure.tsx"
+      ],
+      "draws": [
+        "App/파티 스케줄",
+        "App/보스 스케줄러",
+        "App/보스 수입",
+        "App/가계부",
+        "App/유틸리티"
+      ]
+    },
     "App/Modal": {
       "file": "modal",
       "owns": [],

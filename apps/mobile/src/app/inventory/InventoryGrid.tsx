@@ -15,6 +15,7 @@ import { useThemeStore } from '../../features/theme/store'
 import { useBarBottomEdge } from '../../hooks/useBarBottomEdge'
 import { resolveBottomBarSpace } from '../../lib/bottom-bar-metrics'
 import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { getThemeDefinition } from '../../lib/theme/theme-registry'
 import { CELL_ICON_SIZE } from './cell-menu-anchor'
 import { GRID_GAP_PX, GRID_PADDING_PX, inventoryCellSizeOf, inventoryColumnsOf } from './inventory-columns'
@@ -161,15 +162,16 @@ export function InventoryGrid(props: {
     >
       {size > 0 &&
         props.cells.map((cell, index) => (
-          <CellView
-            key={inventoryCellKeyOf(cell)}
-            cell={cell}
-            size={size}
-            face={props.faces[cell.faceOcid] ?? null}
-            halo={halo}
-            index={index}
-            onPress={props.onPressCell}
-          />
+          <TutorialAnchor key={inventoryCellKeyOf(cell)} name="inventory-fragment">
+            <CellView
+              cell={cell}
+              size={size}
+              face={props.faces[cell.faceOcid] ?? null}
+              halo={halo}
+              index={index}
+              onPress={props.onPressCell}
+            />
+          </TutorialAnchor>
         ))}
       {size > 0 &&
         Array.from({ length: empties }, (_unused, index) => (

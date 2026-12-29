@@ -6,10 +6,11 @@
  */
 import type { CSSProperties } from 'react'
 
+import { sheetMaxWidthPx } from '../../../src/components/organisms/BottomSheet/sheet-metrics'
 import type { TopSheet as AppTopSheet } from '../../../src/components/organisms/TopSheet/TopSheet'
 import { TOP_SHEET_SIDE_GAP_PX, topSheetMaxHeight } from '../../../src/components/organisms/TopSheet/top-sheet-drag'
 import { buildSheetScopeVariables } from '../../../src/theme/theme-vars'
-import { DESIGN_BOTTOM_SAFE_AREA_PX, DESIGN_TOP_SAFE_AREA_PX } from '../../device'
+import { DESIGN_BOTTOM_SAFE_AREA_PX, DESIGN_TOP_SAFE_AREA_PX, useDesignLayout } from '../../device'
 import { Pressable, View } from '../../native'
 import { useThemeAppearance } from '../../theme'
 
@@ -22,12 +23,17 @@ const HEIGHT_CUT_PX = -topSheetMaxHeight({ windowHeight: 0, keyboardHeight: 0, t
  */
 export function TopSheet(props: Parameters<typeof AppTopSheet>[0]): React.JSX.Element {
   const { definition } = useThemeAppearance()
+  const layout = useDesignLayout()
   const testId = props.testId ?? 'top-sheet'
   const sheet: CSSProperties = {
     position: 'absolute',
     top: DESIGN_TOP_SAFE_AREA_PX,
     left: TOP_SHEET_SIDE_GAP_PX,
     right: TOP_SHEET_SIDE_GAP_PX,
+    // 왼쪽 · 오른쪽을 둘 다 준 절대 배치에 최대 폭과 양쪽 자동 여백을 주면 넓은 상자에서 가운데에 선다
+    maxWidth: sheetMaxWidthPx(layout),
+    marginLeft: 'auto',
+    marginRight: 'auto',
     maxHeight: `calc(100% - ${HEIGHT_CUT_PX}px)`,
   }
   return (

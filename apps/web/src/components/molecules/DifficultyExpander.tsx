@@ -4,6 +4,7 @@ import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-diffi
 import type { BossDifficulty } from '@maple-routine/core/types'
 import { useEffect, useRef, useState } from 'react'
 
+import { useInDemo } from '../../lib/demo-stage'
 import { DifficultyBadge } from '../atoms/DifficultyBadge'
 
 /**
@@ -21,6 +22,7 @@ export function DifficultyExpander({
   value,
   onChange,
   onOpenChange,
+  initialOpen = false,
 }: {
   /** 읽어 줄 보스 이름 */
   readonly label: string
@@ -28,8 +30,11 @@ export function DifficultyExpander({
   readonly value: BossDifficulty
   readonly onChange: (difficulty: BossDifficulty) => void
   readonly onOpenChange?: (open: boolean) => void
+  /** 처음부터 펼쳐 두는가. 튜토리얼의 데모 화면이 준다 */
+  readonly initialOpen?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(initialOpen)
+  const inDemo = useInDemo()
   const box = useRef<HTMLDivElement | null>(null)
 
   function toggle(next: boolean): void {
@@ -38,7 +43,7 @@ export function DifficultyExpander({
   }
 
   useEffect(() => {
-    if (!open) return
+    if (!open || inDemo) return
     const onPointerDown = (event: PointerEvent) => {
       if (box.current?.contains(event.target as Node) !== true) toggle(false)
     }
@@ -55,7 +60,7 @@ export function DifficultyExpander({
       window.removeEventListener('keydown', onKeyDown, true)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 펼친 동안 한 번 건다. `toggle` 은 그릴 때마다 새로 만들어진다.
-  }, [open])
+  }, [open, inDemo])
 
   // 고를 것이 하나뿐이면 펼칠 것이 없다.
   if (difficulties.length <= 1) return <DifficultyBadge difficulty={value} size="card" />

@@ -24,6 +24,7 @@ import { useBossProfitContext } from './boss-profit-context'
 import { rowKey, type CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
 import type { CharacterIssue } from '@maple-routine/core/features/boss-profit/character-issue-text'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { InsetCell } from './InsetCell'
 import { ItemRevenuePopover } from './ItemRevenuePopover'
 
@@ -77,11 +78,12 @@ export function WeeklyAccordionBody(props: { rows: BossProfitRow[] }): React.JSX
 
   function bossRow(row: BossProfitRow): React.JSX.Element {
     return (
-      <BossProfitBossRow
-        key={rowKey(row)}
-        row={row}
-        drops={dropsByRowKey[dropRowKey(row.ocid, row.bossKey, row.difficulty, row.periodKey)] ?? []}
-      />
+      <TutorialAnchor key={rowKey(row)} name={['boss-profit-row', 'boss-profit-uncleared', 'boss-profit-drop-row']} of={rowKey(row)}>
+        <BossProfitBossRow
+          row={row}
+          drops={dropsByRowKey[dropRowKey(row.ocid, row.bossKey, row.difficulty, row.periodKey)] ?? []}
+        />
+      </TutorialAnchor>
     )
   }
 

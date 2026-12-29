@@ -1,17 +1,19 @@
 'use client'
 
 import { useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
-import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
+import { useBossSchedule, type BossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
 import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { hasLoadedCharacters, useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import { orderByTracked } from '@maple-routine/core/lib/scheduler/tracked-order'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { BossManageContent, BossManageModal, UnsavedBossManageNotice, useBossManage, type BossManageSource } from '../../components/organisms/BossManageModal'
 import { BossManageBody, type BossManagePageState } from '../../components/templates/BossManageBody'
+import { useFrame } from '../../frame/use-frame'
 import { useLeaveGuard } from '../../lib/leave-guard'
 import { afterPageEntryReleased, releasePageEntry, restorePageEntry, useBackClosesPage } from '../../navigation/back-closes-page'
 
@@ -28,6 +30,12 @@ export function useBossManageSource(characters: readonly BossCharacterView[]): B
   return { characters, mode, gradeContext, partySizes, partyShares, manualTrackedByOcid, saveBossManageDraft }
 }
 
+/** 보스 관리에 처음 들어온 사람에게 튜토리얼을 띄운다 */
+function useBossManageTutorial({ trackedOcids, characters }: Pick<BossSchedule, 'trackedOcids' | 'characters'>): void {
+  const layout = useFrame() === 'phone' ? 'narrow' : 'wide'
+  useTutorialPage('boss-manage', { visible: true, ready: hasLoadedCharacters(trackedOcids, characters), layout })
+}
+
 /**
  * 보스 관리 창의 배선. 보스 스케줄러와 보스 수입이 같은 창을 열어서 읽는 자리를 하나로 둔다. 창을 열 때만 붙인다. 보스 수입 페이지는 보스
  * 스케줄을 읽지 않기 때문이다
@@ -35,8 +43,9 @@ export function useBossManageSource(characters: readonly BossCharacterView[]): B
  * @example {managing === null ? null : <BossManageHost ocid={managing} onClose={() => setManaging(null)} />}
  */
 export function BossManageHost({ ocid, onClose }: { readonly ocid: string; readonly onClose: () => void }) {
-  const { characters } = useBossSchedule()
-  return <BossManageModal ocid={ocid} source={useBossManageSource(characters)} onClose={onClose} />
+  const schedule = useBossSchedule()
+  useBossManageTutorial(schedule)
+  return <BossManageModal ocid={ocid} source={useBossManageSource(schedule.characters)} onClose={onClose} />
 }
 
 /** 저장하지 않은 채 하려던 일. 확인 창에서 저장이나 버리기를 고르면 잇는다 */
@@ -65,12 +74,14 @@ export function BossManagePage({
 }) {
   const faq = useFaqSheet('boss-manage')
   const router = useRouter()
-  const { status, characters: storeCharacters, trackedOcids } = useBossSchedule()
+  const schedule = useBossSchedule()
+  const { status, characters: storeCharacters, trackedOcids } = schedule
   const characters = orderByTracked(storeCharacters, trackedOcids ?? [])
   const source = useBossManageSource(characters)
   const [leaving, setLeaving] = useState<Leaving | null>(null)
   const selectedOcid = characters.some((character) => character.ocid === chosen) ? chosen : (characters[0]?.ocid ?? null)
   const manage = useBossManage(selectedOcid ?? '', source)
+  useBossManageTutorial(schedule)
   const dirty = useRef(manage.dirty)
   useEffect(() => {
     dirty.current = manage.dirty
