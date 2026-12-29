@@ -2,8 +2,9 @@
  * 기간 이동 줄. 다섯 화면이 같은 부품을 쓰므로, 화면마다 달랐던 점(연도 · 왼쪽 겹화살표)이 받은 값으로만 갈리는지 본다.
  */
 import { fireEvent } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
-import { renderAtom } from '../../../__tests__/render-atom'
+import { flattenStyle, renderAtom } from '../../../__tests__/render-atom'
 import { __resetNativePortsForTest, setHapticsPort } from '@maple-routine/core/native/ports'
 import { PeriodStepper } from '../PeriodStepper'
 
@@ -22,7 +23,10 @@ describe('PeriodStepper', () => {
     setHapticsPort({ tap, select: async () => {} })
   })
 
-  afterEach(__resetNativePortsForTest)
+  afterEach(() => {
+    jest.restoreAllMocks()
+    __resetNativePortsForTest()
+  })
 
   it('쓸 수 없는 화살표는 숨지 않고 막힌다', async () => {
     const onNext = jest.fn()
@@ -79,5 +83,14 @@ describe('PeriodStepper', () => {
     )
 
     expect(getAllByText('2026년 3월')).toHaveLength(1)
+  })
+
+  it('태블릿은 본문 폭을 채우지 않고 폭 400 에서 멈춘다. 폰은 폭을 정하지 않는다', async () => {
+    const phone = await renderAtom(<PeriodStepper {...BASE} testID="phone" />)
+    expect(flattenStyle(phone.getByTestId('phone').props.style).width).toBeUndefined()
+
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 820, height: 1180, scale: 2, fontScale: 1 })
+    const tablet = await renderAtom(<PeriodStepper {...BASE} testID="tablet" />)
+    expect(flattenStyle(tablet.getByTestId('tablet').props.style).width).toBe(400)
   })
 })

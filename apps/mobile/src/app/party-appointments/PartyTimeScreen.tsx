@@ -19,11 +19,13 @@ import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-cl
 
 import { Text } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
+import { ColumnGrid } from '../../components/molecules/ColumnGrid/ColumnGrid'
 import { PeriodStepper } from '../../components/molecules/PeriodStepper/PeriodStepper'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import type { RootStackParamList } from '../../navigation/routes'
 import { AppointmentSheet, type AppointmentSheetParty } from './AppointmentSheet'
@@ -109,6 +111,7 @@ export function PartyTimeView(props: {
   onPressRow: (row: PartyRow) => void
 }): React.JSX.Element {
   const { weekStart, now, nameOf } = props
+  const isTablet = isTabletLayout(useScreenLayout())
   const periodLabel = formatBossProfitPeriodLabel('weekly', weekStart, now)
   return (
     <ScreenScroll
@@ -134,16 +137,18 @@ export function PartyTimeView(props: {
           next={{ label: '다음 주', onPress: () => props.onMoveWeek(shiftDateKey(weekStart, 7)) }}
         />
         <View className="gap-1.5">
-          {props.rows.map((row) => (
-            <TutorialAnchor key={row.party.id} name="party-time-row">
-              <PartyTimeRow
-                party={row.party}
-                characterNames={partyCharacterNames(row.party, nameOf)}
-                occurrence={row.occurrence}
-                onPress={() => props.onPressRow(row)}
-              />
-            </TutorialAnchor>
-          ))}
+          <ColumnGrid testID="party-time-columns" columns={isTablet ? 2 : 1}>
+            {props.rows.map((row) => (
+              <TutorialAnchor key={row.party.id} name="party-time-row">
+                <PartyTimeRow
+                  party={row.party}
+                  characterNames={partyCharacterNames(row.party, nameOf)}
+                  occurrence={row.occurrence}
+                  onPress={() => props.onPressRow(row)}
+                />
+              </TutorialAnchor>
+            ))}
+          </ColumnGrid>
         </View>
       </View>
     </ScreenScroll>

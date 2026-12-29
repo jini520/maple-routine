@@ -22,14 +22,17 @@ import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-pr
 import { contentCountTag, isGuildContent } from '@maple-routine/core/lib/scheduler/content-category'
 import type { ContentEntry } from '@maple-routine/core/lib/scheduler/contents'
 
+import { schedulerCardColumns } from '../../../src/app/content-scheduler/scheduler-board-layout'
 import type { CharacterRailEntry } from '../../../src/components/organisms/CharacterRail/CharacterRail'
 import { useSceneNow } from '../../clock'
+import { useDesignLayout } from '../../device'
 import { Pressable, View } from '../../native'
 import { Badge } from '../../parts/atoms/Badge'
 import { Button } from '../../parts/atoms/Button'
 import { CheckBox } from '../../parts/atoms/CheckBox'
 import { Text } from '../../parts/atoms/Text'
 import { BackButton } from '../../parts/molecules/BackButton'
+import { ColumnGrid } from '../../parts/molecules/ColumnGrid'
 import { GroupHeader } from '../../parts/molecules/GroupHeader'
 import { LoadingState } from '../../parts/molecules/LoadingState'
 import { Segment } from '../../parts/molecules/Segment'
@@ -118,6 +121,7 @@ export function ContentManageScreen(props: { scene: ContentSchedulerScene }): Re
   const { activeTab, mapleIds } = scene
   // 고정 바가 덮는 높이. 그만큼 목록 아래를 비워야 마지막 행이 바 뒤에 숨지 않는다
   const [actionBarHeightPx, setActionBarHeightPx] = useState(0)
+  const cardColumns = schedulerCardColumns(useDesignLayout())
 
   const characters = orderedCharacters(scene)
   const selected = resolveSelectedCharacter(scene.selectedOcid ?? null, characters)
@@ -208,15 +212,17 @@ export function ContentManageScreen(props: { scene: ContentSchedulerScene }): Re
                 return (
                   <View key={group.category} className="gap-2">
                     <GroupHeader label={group.label} count={`추적 ${trackedCount}/${group.items.length}`} />
-                    {group.items.map(({ entry, displayName }) => (
-                      <ContentManageTile
-                        key={entry.key}
-                        entry={entry}
-                        displayName={displayName}
-                        tracked={trackedKeys.has(entry.key)}
-                        locked={isGuildBlocked(entry)}
-                      />
-                    ))}
+                    <ColumnGrid testID="content-manage-columns" columns={cardColumns}>
+                      {group.items.map(({ entry, displayName }) => (
+                        <ContentManageTile
+                          key={entry.key}
+                          entry={entry}
+                          displayName={displayName}
+                          tracked={trackedKeys.has(entry.key)}
+                          locked={isGuildBlocked(entry)}
+                        />
+                      ))}
+                    </ColumnGrid>
                   </View>
                 )
               })}

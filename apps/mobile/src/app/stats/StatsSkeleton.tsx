@@ -4,20 +4,22 @@
  * 카드 제목은 그대로 세우고 본문만 막대로 채운다. 본문 높이는 각 카드의 상수(그래프 높이 · 단상 블록 · 도넛 비율 ·
  * 사냥 줄 · 보스 타일)와 글자 줄 높이에서 온다. 카드 모양을 고치면 여기 높이도 함께 고칠 것.
  */
-import { memo, useState } from 'react'
+import { Fragment, memo, useState } from 'react'
 import { View, type LayoutChangeEvent } from 'react-native'
 import { Path } from 'react-native-svg'
 
 import { Skeleton } from '../../components/atoms'
-import { CATEGORY_DONUT_BASE as DONUT } from '@maple-routine/core/lib/stats/category-donut'
+import { CATEGORY_DONUT_BASE as DONUT, categoryDonutScaleForHeight } from '@maple-routine/core/lib/stats/category-donut'
 import { Svg } from '../../lib/nativewind-interop'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
+import { donutMaxHeight, statsCards, trendChartHeight, type StatsCardId } from './stats-layout'
 import { StatsSection } from './StatsSection'
 
 /** `typography.cjs` 의 줄 높이(px). 막대가 아니라 그 글자가 설 상자의 높이다 */
 const LINE = { 10: 15, 11: 16, xs: 17, base: 23, lg: 25, '2xl': 31 } as const
 
-/** `TrendSection` 의 그래프 높이 · 왼쪽 눈금 폭 · 아래 축 높이 · 위 여백 */
-const TREND = { chart: 162, axisLeft: 46, axisBottom: 32, topPad: 8 } as const
+/** `TrendSection` 의 왼쪽 눈금 폭 · 아래 축 높이 · 위 여백 */
+const TREND = { axisLeft: 46, axisBottom: 32, topPad: 8 } as const
 /** 추이 막대 여덟의 높이. 0 선에서 위(+) · 아래(−)로 뻗는 비율이라 순수익 그래프로 읽힌다 */
 const TREND_BARS = [0.35, 0.6, -0.25, 0.5, 0.8, -0.4, 0.55, 0.7] as const
 /** `CumulativeSection` 의 그래프 높이 · 위아래 여백 */
@@ -40,10 +42,11 @@ function LineBar(props: { height: number; className: string }): React.JSX.Elemen
 
 /** 0 선 위아래로 뻗은 막대 여덟과 아래 축 글자 자리 */
 function TrendChart(): React.JSX.Element {
-  const plotHeight = TREND.chart - TREND.topPad - TREND.axisBottom
+  const chartHeight = trendChartHeight(useScreenLayout())
+  const plotHeight = chartHeight - TREND.topPad - TREND.axisBottom
   const zeroY = TREND.topPad + plotHeight / 2
   return (
-    <View style={{ height: TREND.chart }}>
+    <View style={{ height: chartHeight }}>
       {/* 눈금 글자 다섯. 순수익 그래프는 위 끝부터 아래 끝까지 4등분한 자리에 선다. */}
       {[0, 1, 2, 3, 4].map((index) => (
         <View key={index} className="absolute left-0 h-2 w-7" style={{ top: TREND.topPad + (plotHeight / 4) * index - 4 }}>
@@ -77,7 +80,8 @@ function TrendChart(): React.JSX.Element {
  */
 function DonutChart(): React.JSX.Element {
   const [width, setWidth] = useState(0)
-  const scale = width / DONUT.width
+  const maxHeight = donutMaxHeight(useScreenLayout())
+  const scale = Math.min(width / DONUT.width, maxHeight === undefined ? Infinity : categoryDonutScaleForHeight(maxHeight))
   const cx = DONUT.cx * scale
   const cy = DONUT.cy * scale
   const outer = DONUT.outer * scale
@@ -145,9 +149,10 @@ function SegmentPill(): React.JSX.Element {
 
 /** 통계 카드 자리의 스켈레톤. 내용 카드 렌더를 미루는 동안 화면이 다시 그려져도 상자들을 다시 그리지 않게 `memo` 로 감싼 것 */
 export const StatsSkeleton = memo(function StatsSkeleton(): React.JSX.Element {
-  return (
-    // 조회 중임을 말하는 것은 이 상자다. 안쪽 막대는 장식이라 스스로 숨는다.
-    <View testID="stats-skeleton" role="status" aria-busy className="gap-2">
+  const layout = useScreenLayout()
+  const tablet = isTabletLayout(layout)
+  const cards: Record<StatsCardId, React.JSX.Element> = {
+    summary: (
       <StatsSection title="순수익">
         <View className="flex-row items-end justify-between gap-3">
           <LineBar height={LINE['2xl']} className="h-6 w-32" />
@@ -157,13 +162,15 @@ export const StatsSkeleton = memo(function StatsSkeleton(): React.JSX.Element {
           </View>
         </View>
       </StatsSection>
-
+    ),
+    trend: (
       <StatsSection title="추이" aside={<LineBar height={LINE[11]} className="h-2.5 w-28" />} trailing={<SegmentPill />}>
         <TrendChart />
       </StatsSection>
-
+    ),
+    characters: (
       <StatsSection title="캐릭터별" trailing={<SegmentPill />}>
-        <View className="flex-row items-end gap-2">
+        <View className={`flex-row items-end ${tablet ? 'gap-8' : 'gap-2'}`}>
           <View className="flex-1 gap-3">
             <LineBar height={20} className="h-3 w-24" />
             {[0, 1, 2].map((index) => (
@@ -180,14 +187,18 @@ export const StatsSkeleton = memo(function StatsSkeleton(): React.JSX.Element {
           </View>
         </View>
       </StatsSection>
-
+    ),
+    income: (
       <StatsSection title="수입 내역">
         <DonutChart />
       </StatsSection>
+    ),
+    expense: (
       <StatsSection title="지출 내역">
         <DonutChart />
       </StatsSection>
-
+    ),
+    hunt: (
       <StatsSection title="사냥 수입">
         <View className="gap-0.5">
           <LineBar height={LINE.lg} className="h-5 w-28" />
@@ -199,9 +210,22 @@ export const StatsSkeleton = memo(function StatsSkeleton(): React.JSX.Element {
           ))}
         </View>
       </StatsSection>
-
-      <StatsSection title="보스별 수입" trailing={<SegmentPill />}>
-        <LineBar height={LINE.lg} className="h-5 w-28" />
+    ),
+    bosses: (
+      <StatsSection
+        title="보스별 수입"
+        trailing={
+          tablet ? (
+            <View className="flex-row items-center gap-4">
+              <LineBar height={LINE.lg} className="h-5 w-28" />
+              <SegmentPill />
+            </View>
+          ) : (
+            <SegmentPill />
+          )
+        }
+      >
+        {!tablet && <LineBar height={LINE.lg} className="h-5 w-28" />}
         <View className="flex-row gap-2 overflow-hidden">
           {[0, 1, 2, 3].map((index) => (
             // 폭은 `BossSection` 의 `TILE_WIDTH` 와 같다.
@@ -209,7 +233,8 @@ export const StatsSkeleton = memo(function StatsSkeleton(): React.JSX.Element {
           ))}
         </View>
       </StatsSection>
-
+    ),
+    cumulative: (
       <StatsSection title="누적 순수익">
         <View className="flex-row items-center justify-between">
           <LineBar height={LINE['2xl']} className="h-6 w-36" />
@@ -217,6 +242,27 @@ export const StatsSkeleton = memo(function StatsSkeleton(): React.JSX.Element {
         </View>
         <CumulativeChart />
       </StatsSection>
+    ),
+  }
+
+  return (
+    // 조회 중임을 말하는 것은 이 상자다. 안쪽 막대는 장식이라 스스로 숨는다.
+    <View
+      testID="stats-skeleton"
+      role="status"
+      aria-busy
+      className={tablet ? 'flex-row flex-wrap gap-2' : 'gap-2'}
+      style={tablet ? { width: layout.bodyWidthPx } : undefined}
+    >
+      {statsCards(layout).map(({ id, widthPx }) =>
+        tablet ? (
+          <View key={id} testID={`stats-skeleton-${id}`} style={{ width: widthPx }}>
+            {cards[id]}
+          </View>
+        ) : (
+          <Fragment key={id}>{cards[id]}</Fragment>
+        ),
+      )}
     </View>
   )
 })

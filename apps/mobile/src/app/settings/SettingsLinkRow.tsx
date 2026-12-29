@@ -9,6 +9,7 @@
 import { Linking, Pressable, View } from 'react-native'
 
 import { ExternalLinkIcon, Text } from '../../components/atoms'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { SETTINGS_ROW_CLASS } from './row-class'
 
 /**
@@ -20,6 +21,8 @@ export type SettingsLinkRowProps = { label: string } & ({ href: string } | { onP
 
 export function SettingsLinkRow(props: SettingsLinkRowProps): React.JSX.Element {
   const opensModal = 'onPress' in props
+  // 태블릿은 세 칸이 한 줄이라, 줄이 바뀌지 않으면 폭 600 에서 큰 글자의 이름이 칸 밖으로 나간다.
+  const isTablet = isTabletLayout(useScreenLayout())
   return (
     <Pressable
       role={opensModal ? 'button' : 'link'}
@@ -30,7 +33,7 @@ export function SettingsLinkRow(props: SettingsLinkRowProps): React.JSX.Element 
       }}
       className={SETTINGS_ROW_CLASS}
     >
-      <Text className="text-sm font-semibold text-text">{props.label}</Text>
+      <Text className={`text-sm font-semibold text-text${isTablet ? ' shrink' : ''}`}>{props.label}</Text>
       {/* `testID` 가 감싸는 `View` 에 있는 이유는 `SettingsRow` 의 chevron 과 같다. lucide 가
           그 프롭을 `data-testid` 로 바꿔 넘겨 RNTL 이 못 찾는다. */}
       <View testID="settings-row-external">

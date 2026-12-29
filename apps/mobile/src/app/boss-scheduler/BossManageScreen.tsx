@@ -53,10 +53,12 @@ import { Button, CheckBox, Switch, Text } from '../../components/atoms'
 import { FadedIllustration, IllustratedCard } from '../../components/molecules/FadedIllustration/FadedIllustration'
 import { CharacterRail, type CharacterRailEntry } from '../../components/organisms/CharacterRail/CharacterRail'
 import { CharacterUnavailableNotice } from '../../components/organisms/CharacterUnavailable/CharacterUnavailableNotice'
+import { ColumnGrid } from '../../components/molecules/ColumnGrid/ColumnGrid'
 import { DifficultyExpander } from '../../components/molecules/DifficultyExpander/DifficultyExpander'
 import { GroupHeader } from '../../components/molecules/GroupHeader/GroupHeader'
 import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { useOpenTab } from '../../hooks/useOpenTab'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { useUnsavedChangesGuard, type DraftSaveOutcome } from '../../hooks/useUnsavedChangesGuard'
@@ -70,6 +72,7 @@ import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScro
 import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { SettingsActionBar } from '../settings/SettingsActionBar'
 import { useScreenTutorial } from '../tutorial/use-screen-tutorial'
+import { ManageCharacterList } from './ManageCharacterList'
 
 /** 주인이 다른 편집 표를 읽을 때 대신 주는 빈 표. 렌더마다 새 객체를 만들지 않는다. */
 const NO_DIFFICULTY_EDITS: Record<string, BossDifficulty> = {}
@@ -367,6 +370,10 @@ export function BossManageView(props: BossManageViewProps): React.JSX.Element {
   const [expandedBossKey, setExpandedBossKey] = useState<string | null>(null)
   // 고정 바가 덮는 높이. 그만큼 목록 아래를 비워야 마지막 행이 바 뒤에 숨지 않는다.
   const [actionBarHeightPx, setActionBarHeightPx] = useState(0)
+  // 태블릿은 보스 줄이 두 열이다. 가로는 레일 대신 캐릭터 목록이 왼쪽에 서고 보스 목록은 오른쪽 판에 담긴다.
+  const layout = useScreenLayout()
+  const isTablet = isTabletLayout(layout)
+  const isWide = layout.kind === 'wide'
 
   // 링 없는 초상화 레일. 이름과 레벨만 싣는다(`rings: []`).
   const railEntries: CharacterRailEntry[] = characters.map((character) => ({
@@ -412,6 +419,23 @@ export function BossManageView(props: BossManageViewProps): React.JSX.Element {
     )
   }
 
+  // 목록에서 무엇을 보는가를 고르는 장치라 콘텐츠다. 끄면 무엇이 걸러지는지 설명을 함께 적는다.
+  // 글자가 스위치 안이라 줄의 글자를 눌러도 토글된다. 스위치만 표적이면 44x24 하나뿐이다.
+  // `n/12` 카운터는 `주간` 섹션 헤더가 싣는다.
+  const showAllBossesSwitch = selected !== null && mode === 'auto' && (
+    <Switch
+      on={showAllBosses}
+      label="모든 보스 보기"
+      onToggle={props.onToggleShowAllBosses}
+      className="justify-between gap-3 rounded-[14px] bg-surface px-3.5 py-3"
+    >
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text className="text-sm font-semibold text-text">모든 보스 보기</Text>
+        <Text className="text-xs text-text-muted">끄면 스케줄러에 등록한 보스만 보여요</Text>
+      </View>
+    </Switch>
+  )
+
   return (
     <View className="flex-1">
       <ScreenScroll
@@ -435,36 +459,23 @@ export function BossManageView(props: BossManageViewProps): React.JSX.Element {
             일은 캐릭터를 고르는 것이지 진행을 보는 것이 아니다.
 
             좌우 여백을 주지 않는다. 레일이 자기 안쪽 스크롤로 그 16 을 든다. */}
-        {selected !== null && (
-          <CharacterRail
-            entries={railEntries}
-            selectedOcid={selected.ocid}
-            onSelect={props.onSelectCharacter}
-          />
+        {selected !== null && !isWide && (
+          <CharacterRail entries={railEntries} selectedOcid={selected.ocid} onSelect={props.onSelectCharacter} />
         )}
 
-        {/* 목록에서 무엇을 보는가를 고르는 장치라 콘텐츠다. 끄면 무엇이 걸러지는지 설명을 함께 적는다.
+        {showAllBossesSwitch !== false && !isWide && <View className="px-4">{showAllBossesSwitch}</View>}
 
-            글자가 스위치 안이라 줄의 글자를 눌러도 토글된다. 스위치만 표적이면 44x24 하나뿐이다.
-            `n/12` 카운터는 `주간` 섹션 헤더가 싣는다. */}
-        {selected !== null && mode === 'auto' && (
-          <View className="px-4">
-            <Switch
-              on={showAllBosses}
-              label="모든 보스 보기"
-              onToggle={props.onToggleShowAllBosses}
-              className="justify-between gap-3 rounded-[14px] bg-surface px-3.5 py-3"
-            >
-              <View className="min-w-0 flex-1 gap-0.5">
-                <Text className="text-sm font-semibold text-text">모든 보스 보기</Text>
-                <Text className="text-xs text-text-muted">끄면 스케줄러에 등록한 보스만 보여요</Text>
-              </View>
-            </Switch>
-          </View>
-        )}
+        {/* 잰 바 높이만큼 목록 아래를 비운다. 가로 태블릿은 이 상자가 두 열의 줄이 된다. 상자를 따로 두면 화면을 돌릴 때 보스 줄이
+            다시 마운트되어 펼친 고르개가 어긋난다. */}
+        <View
+          testID="screen-BossManage"
+          className={isWide && selected !== null ? 'flex-row items-start gap-4 px-4' : undefined}
+          style={{ paddingBottom: isWide ? actionBarHeightPx + 16 : actionBarHeightPx }}
+        >
+          {isWide && selected !== null && (
+            <ManageCharacterList characters={characters} selectedOcid={selected.ocid} onSelect={props.onSelectCharacter} />
+          )}
 
-        {/* 잰 바 높이만큼 목록 아래를 비운다. */}
-        <View testID="screen-BossManage" style={{ paddingBottom: actionBarHeightPx }}>
           {/* 조회가 끝나기 전(idle·loading)에는 빈 상태 문구로 위장하지 않는다. */}
           {selected === null && props.loading ? (
             <View className="px-4 pb-4">
@@ -479,14 +490,15 @@ export function BossManageView(props: BossManageViewProps): React.JSX.Element {
           ) : selected.error?.kind === 'characterUnavailable' ? (
             // 편집할 목록이 **빈 것이 아니라 모르는 것**이다. 체크박스를 세우면 사용자가 지금
             // 추적을 고르고 있다고 믿는데, 그 선택은 조회가 돌아와야 뜻을 갖는다.
-            <View className="px-4 pb-4 pt-8">
+            <View className={isWide ? 'min-w-0 flex-1' : 'px-4 pb-4 pt-8'}>
               <CharacterUnavailableNotice
                 onOpenCharacterManage={props.onOpenCharacterManage}
               />
             </View>
           ) : (
             // 묶음 사이 16 은 네 목록 화면이 같다. 카드 사이와 같으면 제목이 위 묶음의 끝에 붙어 보인다.
-            <View className="gap-4 px-4 pb-4">
+            <View className={isWide ? 'min-w-0 flex-1 gap-4 rounded-[14px] bg-surface p-4' : 'gap-4 px-4 pb-4'}>
+              {isWide && showAllBossesSwitch}
               {visibleSections.map((section) => (
                 <View key={section.cycle} className="gap-2">
                   {/* 스케줄러와 같은 묶음 제목이다. 두 화면의 섹션 머리가 갈리면 같은 목록으로 안 읽힌다.
@@ -500,6 +512,7 @@ export function BossManageView(props: BossManageViewProps): React.JSX.Element {
                         : null
                     }
                   />
+                  <ColumnGrid testID="boss-manage-columns" columns={isTablet ? 2 : 1}>
                   {section.entries.map((entry) => {
                 // 지금 기간에 유효한 난이도만. 시작 전인 난이도와 끝난 난이도는 안 선다.
                 const difficulties = activeDifficultiesNow(entry.key)
@@ -592,6 +605,7 @@ export function BossManageView(props: BossManageViewProps): React.JSX.Element {
                   </TutorialAnchor>
                 )
                   })}
+                  </ColumnGrid>
                 </View>
               ))}
             </View>

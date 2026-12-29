@@ -38,6 +38,8 @@ describe('TextInput: Text 와 같은 배수를 받는다', () => {
   })
 
   it('className 으로 준 크기에 앱 배수를 곱한다', async () => {
+    // 배수의 상한은 화면 폭 ÷ 360 이라, 가장 큰 단계(1.2)를 줄이지 않는 폭의 기기로 본다
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 440, height: 956, scale: 3, fontScale: 1 })
     setTextScale(1.2)
     const { getByTestId } = await renderAtom(<TextInput testID="키" value="" className="text-base" />)
 

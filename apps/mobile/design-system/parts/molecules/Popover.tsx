@@ -40,7 +40,7 @@ export function PopoverCaret(props: Parameters<typeof AppPopoverCaret>[0]): Reac
         position: 'absolute',
         width,
         height,
-        ...('left' in props ? { left: props.left } : { top: props.top }),
+        ...('left' in props ? { left: props.left } : 'top' in props ? { top: props.top } : { bottom: props.bottom }),
         [props.edge]: outside,
       }}
     >

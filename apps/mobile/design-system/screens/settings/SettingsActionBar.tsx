@@ -4,7 +4,7 @@
  */
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 
-import { DESIGN_BOTTOM_SAFE_AREA_PX } from '../../device'
+import { DESIGN_BOTTOM_SAFE_AREA_PX, useDesignLayout } from '../../device'
 
 export function SettingsActionBar(props: {
   testID: string
@@ -14,6 +14,7 @@ export function SettingsActionBar(props: {
 }): React.JSX.Element {
   const box = useRef<HTMLDivElement>(null)
   const { onHeight } = props
+  const { bodyInsetPx } = useDesignLayout()
   useLayoutEffect(() => {
     if (box.current !== null) onHeight(box.current.offsetHeight)
   }, [onHeight])
@@ -23,7 +24,7 @@ export function SettingsActionBar(props: {
       ref={box}
       data-testid={props.testID}
       className="rn-view absolute inset-x-0 bottom-0 bg-bg px-4 pt-3"
-      style={{ paddingBottom: DESIGN_BOTTOM_SAFE_AREA_PX + 12 }}
+      style={{ paddingBottom: DESIGN_BOTTOM_SAFE_AREA_PX + 12, paddingLeft: 16 + bodyInsetPx, paddingRight: 16 + bodyInsetPx }}
     >
       {props.children}
     </div>

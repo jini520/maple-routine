@@ -9,6 +9,8 @@ import { noticeDisplayTitle, noticePeriodLabel } from '@maple-routine/core/featu
 import type { Notice } from '@maple-routine/core/types/notice'
 
 import { HEADER_BUTTON_SIZE } from '../../../src/components/atoms/HeaderButton/header-button-size'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
+import { useDesignLayout } from '../../device'
 import { View } from '../../native'
 import { Button } from '../../parts/atoms/Button'
 import { Card } from '../../parts/atoms/Card'
@@ -39,13 +41,17 @@ function isArtKind(notice: Notice): boolean {
 }
 
 /** 본문 위 한 줄. 왼쪽에 날짜, 오른쪽에 `자세히 보기` */
-function NoticeMetaRow(props: { notice: Notice }): React.JSX.Element {
+function NoticeMetaRow(props: {
+  notice: Notice
+  /** 부르는 쪽이 화면 좌우 여백을 주지 않아 이 줄이 스스로 주는가 */
+  bleed?: boolean
+}): React.JSX.Element {
   const { notice } = props
   const art = isArtKind(notice)
   const date = (art ? noticePeriodLabel(notice) : null) ?? formatNoticeDate(notice.publishedAt)
 
   return (
-    <View className={`flex-row items-center justify-between ${art ? 'pl-5 pr-4' : 'pl-1'}`}>
+    <View className={`flex-row items-center justify-between ${props.bleed === true ? 'pl-5 pr-4' : 'pl-1'}`}>
       <View className="flex-row items-center gap-1">
         {art && <CalendarCheckIcon className="h-3 w-3 text-text-muted" strokeWidth={2} aria-hidden />}
         <Text testID="notice-date" className="text-xs text-text-muted">
@@ -97,6 +103,7 @@ export function SettingsNoticeDetailScreen(props: { readonly scene: SettingsNoti
   const settled = props.scene.settled ?? true
   const faq = useFaqSheet('settings-notice-detail')
   const found = notice === undefined || notice === null ? null : notice
+  const bleed = !isTabletLayout(useDesignLayout())
 
   return (
     <ScreenScroll
@@ -124,12 +131,12 @@ export function SettingsNoticeDetailScreen(props: { readonly scene: SettingsNoti
           <EmptyState icon={ScrollTextIcon} title="공지를 찾을 수 없습니다" />
         </View>
       ) : isArtKind(found) ? (
-        <View className="gap-3 pb-4" testID="screen-SettingsNoticeDetail">
-          <NoticeMetaRow notice={found} />
+        <View className={bleed ? 'gap-3 pb-4' : 'gap-3 px-4 pb-4'} testID="screen-SettingsNoticeDetail">
+          <NoticeMetaRow notice={found} bleed={bleed} />
           {found.blocks !== undefined ? (
-            <NoticeBlocks blocks={found.blocks} bleed />
+            <NoticeBlocks blocks={found.blocks} bleed={bleed} />
           ) : (
-            <View className="px-4">
+            <View className={bleed ? 'px-4' : undefined}>
               <NoticeBody notice={found} settled={settled} />
             </View>
           )}

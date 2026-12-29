@@ -1,5 +1,5 @@
 /**
- * 주간 보스 수입 계산기의 계산 기록. 저장 시각이 늦은 기록부터 늘어놓는다.
+ * 주간 보스 수입 계산기의 계산 기록. 저장 시각이 늦은 기록부터 늘어놓는다. 넓은 폭은 한 줄에 둘이다.
  *
  * 금액은 저장할 때의 값이 아니라 지금 결정석 가격으로 다시 센 값이다. 기록이 금액 없이 보스 · 난이도 · 파티 값만 들기
  * 때문이다. 기록을 누르면 그 값으로 계산기가 열리고, 지운 기록은 되살리지 못한다.
@@ -9,6 +9,7 @@ import { Pressable, View } from 'react-native'
 
 import { FileTextIcon, Spinner, Text, Trash2Icon } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
+import { ColumnGrid } from '../../components/molecules/ColumnGrid/ColumnGrid'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
@@ -22,6 +23,7 @@ import { useBossProfitCalculatorStore } from '@maple-routine/core/features/boss-
 import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
 import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
+import { useScreenLayout } from '../../lib/screen-layout'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { TutorialAnchor } from '../../lib/tutorial-anchor'
@@ -75,6 +77,7 @@ export interface BossProfitCalculatorRecordsViewProps {
 export function BossProfitCalculatorRecordsView(props: BossProfitCalculatorRecordsViewProps): React.JSX.Element {
   const faq = useFaqSheet('utility-boss-profit-calculator-records')
   const { records, openedId, removingId } = props
+  const layout = useScreenLayout()
 
   return (
     <ScreenScroll
@@ -97,61 +100,63 @@ export function BossProfitCalculatorRecordsView(props: BossProfitCalculatorRecor
         ) : (
           <>
             <Text className="px-1 pb-1.5 text-xs text-text-muted">금액은 지금 결정석 가격으로 다시 센 값입니다</Text>
-            {records.map((record) => {
-              const opened = record.id === openedId
-              return (
-                <TutorialAnchor
-                  key={record.id}
-                  name="calculator-record"
-                  testID={`calculator-record-${record.id}`}
-                  className={`flex-row items-center gap-1 rounded-[14px] py-1.5 pr-1.5 ${opened ? 'bg-primary-tint' : 'bg-surface'}`}
-                >
-                  <Pressable
-                    role="button"
-                    aria-label={`${record.date} ${record.time} 기록 열기`}
-                    onPress={() => props.onOpen(record.id)}
-                    className="flex-1 gap-2 py-2.5 pl-[18px] pr-2"
+            <ColumnGrid testID="calculator-record-grid" columns={layout.kind === 'wide' ? 2 : 1} gapPx={10}>
+              {records.map((record) => {
+                const opened = record.id === openedId
+                return (
+                  <TutorialAnchor
+                    key={record.id}
+                    name="calculator-record"
+                    testID={`calculator-record-${record.id}`}
+                    className={`flex-row items-center gap-1 rounded-[14px] py-1.5 pr-1.5 ${opened ? 'bg-primary-tint' : 'bg-surface'}`}
                   >
-                    <View className="flex-row items-baseline gap-2">
-                      <Text className="text-sm font-bold text-text">{record.date}</Text>
-                      <Text className="text-xs text-text-muted" style={TABULAR_NUMS}>
-                        {record.time}
-                      </Text>
-                      {opened && (
-                        <View className="h-5 justify-center self-center rounded-full bg-primary px-2">
-                          <Text className="text-chip-sm font-bold text-on-primary">열려 있음</Text>
-                        </View>
-                      )}
-                    </View>
-                    <View className="flex-row items-center justify-between gap-2">
-                      {/* 얼굴을 늘어놓지 않는다. 캐릭터가 여럿이면 날짜와 금액 사이에 얼굴이 설 폭이 모자란다. */}
-                      <Text numberOfLines={1} className="min-w-0 shrink text-xs text-text-muted">
-                        {record.characters}
-                      </Text>
-                      <Text className="text-lg font-bold text-text" style={TABULAR_NUMS}>
-                        {formatMesoUnits(record.totalMeso)}
-                      </Text>
-                    </View>
-                  </Pressable>
-                  <Pressable
-                    role="button"
-                    aria-label={`${record.date} ${record.time} 기록 지우기`}
-                    aria-busy={removingId === record.id}
-                    disabled={removingId !== null}
-                    onPress={() => props.onRemove(record.id)}
-                    className="h-11 w-11 items-center justify-center rounded-full"
-                  >
-                    {removingId === record.id ? (
-                      <View testID={`calculator-record-${record.id}-busy`}>
-                        <Spinner size={16} />
+                    <Pressable
+                      role="button"
+                      aria-label={`${record.date} ${record.time} 기록 열기`}
+                      onPress={() => props.onOpen(record.id)}
+                      className="flex-1 gap-2 py-2.5 pl-[18px] pr-2"
+                    >
+                      <View className="flex-row items-baseline gap-2">
+                        <Text className="text-sm font-bold text-text">{record.date}</Text>
+                        <Text className="text-xs text-text-muted" style={TABULAR_NUMS}>
+                          {record.time}
+                        </Text>
+                        {opened && (
+                          <View className="h-5 justify-center self-center rounded-full bg-primary px-2">
+                            <Text className="text-chip-sm font-bold text-on-primary">열려 있음</Text>
+                          </View>
+                        )}
                       </View>
-                    ) : (
-                      <Trash2Icon className="h-[18px] w-[18px] text-text-muted" strokeWidth={2} aria-hidden />
-                    )}
-                  </Pressable>
-                </TutorialAnchor>
-              )
-            })}
+                      <View className="flex-row items-center justify-between gap-2">
+                        {/* 얼굴을 늘어놓지 않는다. 캐릭터가 여럿이면 날짜와 금액 사이에 얼굴이 설 폭이 모자란다. */}
+                        <Text numberOfLines={1} className="min-w-0 shrink text-xs text-text-muted">
+                          {record.characters}
+                        </Text>
+                        <Text className="text-lg font-bold text-text" style={TABULAR_NUMS}>
+                          {formatMesoUnits(record.totalMeso)}
+                        </Text>
+                      </View>
+                    </Pressable>
+                    <Pressable
+                      role="button"
+                      aria-label={`${record.date} ${record.time} 기록 지우기`}
+                      aria-busy={removingId === record.id}
+                      disabled={removingId !== null}
+                      onPress={() => props.onRemove(record.id)}
+                      className="h-11 w-11 items-center justify-center rounded-full"
+                    >
+                      {removingId === record.id ? (
+                        <View testID={`calculator-record-${record.id}-busy`}>
+                          <Spinner size={16} />
+                        </View>
+                      ) : (
+                        <Trash2Icon className="h-[18px] w-[18px] text-text-muted" strokeWidth={2} aria-hidden />
+                      )}
+                    </Pressable>
+                  </TutorialAnchor>
+                )
+              })}
+            </ColumnGrid>
           </>
         )}
       </View>

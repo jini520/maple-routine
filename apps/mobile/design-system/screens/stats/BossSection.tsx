@@ -13,6 +13,8 @@ import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact
 
 import type { BossSection as AppBossSection } from '../../../src/app/stats/BossSection'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
+import { useDesignLayout } from '../../device'
 import { View } from '../../native'
 import { Text } from '../../parts/atoms/Text'
 import { Segment } from '../../parts/molecules/Segment'
@@ -57,24 +59,43 @@ export function StatsBossTile(props: { readonly row: BossTotal }): React.JSX.Ele
 
 export function BossSection(props: Parameters<typeof AppBossSection>[0]): React.JSX.Element {
   const [mode, setMode] = useState<Mode>('난이도별')
+  const tablet = isTabletLayout(useDesignLayout())
   const rows = bossTotalsBetween(props.days, props.range, mode === '보스별' ? 'boss' : 'difficulty')
   const total = rows.reduce((sum, row) => sum + row.meso, 0)
   const count = rows.reduce((sum, row) => sum + row.count, 0)
 
+  const headline = (
+    <View className="flex-row items-baseline gap-1.5">
+      <Text className="text-lg font-bold text-rise-ink" style={TABULAR_NUMS}>
+        {formatMesoCompact(total)}
+      </Text>
+      <Text testID="stats-boss-headline" className="text-11 text-text-muted">
+        {`처치 ${count}회`}
+      </Text>
+    </View>
+  )
+  const segment = <Segment size="sm" options={MODES} selected={mode} onSelect={setMode} />
+
   return (
-    <StatsSection title="보스별 수입" testID="stats-bosses" trailing={<Segment size="sm" options={MODES} selected={mode} onSelect={setMode} />}>
+    <StatsSection
+      title="보스별 수입"
+      testID="stats-bosses"
+      trailing={
+        tablet ? (
+          <View className="flex-row items-center gap-4">
+            {rows.length > 0 && headline}
+            {segment}
+          </View>
+        ) : (
+          segment
+        )
+      }
+    >
       {rows.length === 0 ? (
         <Text className="py-6 text-center text-xs text-text-muted">이 기간에 결정석을 판 보스가 없어요</Text>
       ) : (
         <>
-          <View className="flex-row items-baseline gap-1.5">
-            <Text className="text-lg font-bold text-rise-ink" style={TABULAR_NUMS}>
-              {formatMesoCompact(total)}
-            </Text>
-            <Text testID="stats-boss-headline" className="text-11 text-text-muted">
-              {`처치 ${count}회`}
-            </Text>
-          </View>
+          {!tablet && headline}
           <div className="rn-view" style={{ overflowX: 'auto' }}>
             <View className="flex-row gap-2 self-start">
               {rows.map((row) => (

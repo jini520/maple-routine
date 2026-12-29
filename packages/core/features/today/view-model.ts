@@ -188,7 +188,7 @@ export interface SharedMapleIdContentsView {
   groups: SharedContentGroupView[]
 }
 
-/** 이번 주 수익 위젯의 캐릭터 한 줄. 합계와 분류는 통계 화면과 같은 집계 함수가 낸다. */
+/** 이번 주 수입 위젯의 캐릭터 한 줄. 합계와 분류는 통계 화면과 같은 집계 함수가 낸다. */
 export interface WeeklyIncomeCharacterView extends StatsTotals {
   /** 통계의 캐릭터 key(`ocid:…` · `name:…`) */
   key: string
@@ -736,7 +736,7 @@ function buildCrystalLimits(input: TodayViewModelInput, weeklyPeriodKey: string)
 }
 
 /**
- * 이번 주 수익. 통계 화면과 같은 집계 함수로 같은 주를 센다. 같은 주를 두 화면이 다르게 세면 안 된다.
+ * 이번 주 수입. 통계 화면과 같은 집계 함수로 같은 주를 센다. 같은 주를 두 화면이 다르게 세면 안 된다.
  *
  * 그림은 프로필 캐시에서 찾는다. 이름으로만 남은 강화 기록(개명 전 이름)은 그림이 없다.
  */

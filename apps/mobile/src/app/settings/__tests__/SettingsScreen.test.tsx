@@ -9,7 +9,7 @@
 // ⑤ 캐릭터 관리 행의 계약은 셋뿐이다. 배지(단위 개), 누르면 그 화면을 민다, `openPicker` 로
 //    들어와도 같은 곳으로 민다. 조회·저장·401/429 배선은 `SettingsCharactersScreen` 이 갖는다.
 import { act, fireEvent, within } from '@testing-library/react-native'
-import { Linking, Platform } from 'react-native'
+import { Dimensions, Linking, Platform } from 'react-native'
 
 import { INITIAL_GAME_DATA, SECTIONS as GAME_DATA_SECTIONS } from '@maple-routine/core/lib/game-data/sections'
 import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
@@ -26,7 +26,7 @@ import packageJson from '../../../../package.json'
 import { formatAppVersion } from '@maple-routine/core/lib/app-version'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { setHapticsPort } from '@maple-routine/core/native/ports'
-import { flattenStyle, renderOverlay, 기본테마, type AtomElement } from '../../../components/__tests__/render-atom'
+import { findAllOfType, flattenStyle, renderOverlay, 기본테마, type AtomElement } from '../../../components/__tests__/render-atom'
 import { resolveCardInset } from '../../../theme/theme-vars'
 import { topLinesIn } from './row-lines'
 import { SettingsScreen } from '../SettingsScreen'
@@ -308,10 +308,10 @@ describe('SettingsScreen', () => {
       __resetTutorialForTest()
     })
 
-    it('볼 수 있는 튜토리얼 다섯을 모달로 띄우고, 고르면 모달을 닫고 그 자리에서 재생한다', async () => {
+    it('볼 수 있는 튜토리얼 일곱을 모달로 띄우고, 고르면 모달을 닫고 그 자리에서 재생한다', async () => {
       const view = await openList()
       const names = textsIn(view.getByTestId('tutorial-list'))
-      expect(names).toEqual(['보스 관리', '보스 수입', '주간 보스 수입 계산기', '파티 스케줄', '사냥 수입'])
+      expect(names).toEqual(['today', '보스 관리', '보스 수입', '주간 보스 수입 계산기', '파티 스케줄', '사냥 수입', '계정 관리'])
       expect(run()).toBeNull()
 
       await press(rowOf(view, '파티 스케줄'))
@@ -618,12 +618,6 @@ describe('SettingsScreen: 당겨서 새로고침', () => {
 // 보스 수익의 `캐릭터 선택하러 가기` 와 두 스케줄러의 빈 상태 CTA 가 캐릭터 관리를 열어 둔 채로
 // 이 탭에 보낸다. 설정이 머리로 옮겨 가도 그 계약은 더보기가 그대로 진다.
 describe('SettingsScreen: openPicker 로 들어올 때', () => {
-
-})
-
-// 보스 수익의 `캐릭터 선택하러 가기` 와 두 스케줄러의 빈 상태 CTA 가 캐릭터 관리를 열어 둔 채로
-// 이 탭에 보낸다. 설정이 머리로 옮겨 가도 그 계약은 더보기가 그대로 진다.
-describe('SettingsScreen: openPicker 로 들어올 때', () => {
   it('openPicker 파라미터로 진입하면 캐릭터 관리 화면을 밀고 파라미터를 지운다', async () => {
     mockRouteParams = { openPicker: true }
 
@@ -658,5 +652,86 @@ describe('설정 버튼의 촉각', () => {
     await press(view.getByLabelText('설정'))
 
     expect(tap).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('SettingsScreen: 태블릿', () => {
+  const 창 = (width: number, height: number): void => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+  }
+  afterEach(() => jest.restoreAllMocks())
+
+  const 배너_소식 = {
+    event: [notice('event-1', 'event', { thumbnailUrl: 'https://file.nexon.com/1' })],
+    cashshop: [notice('cashshop-1', 'cashshop', { thumbnailUrl: 'https://file.nexon.com/2' })],
+  }
+
+  it.each([
+    ['세로', 820, 1180, 'column'],
+    ['가로', 1180, 820, 'row'],
+  ])('%s: 글 소식 셋 → 배너 둘 → 읽는 행 순서이고, 글 소식은 가로에서만 나란히 선다', async (_name, width, height, direction) => {
+    창(width, height)
+    const view = await renderOverlay(<SettingsScreen />)
+
+    expect(view.getAllByTestId('notice-section').map((section) => textsIn(section)[0])).toEqual([
+      'NOTICE',
+      '공지 사항',
+      '업데이트',
+      '진행 중인 이벤트',
+      '캐시샵 업데이트',
+    ])
+    const texts = textsIn(view.getByTestId('screen-Settings'))
+    expect(texts.indexOf('캐시샵 업데이트')).toBeLessThan(texts.indexOf('가이드 및 문의'))
+    expect(flattenStyle(view.getByTestId('settings-notice-lines').props.style).flexDirection ?? 'column').toBe(direction)
+    expect(flattenStyle(view.getByTestId('settings-notice-banners').props.style).flexDirection).toBe('row')
+    const guideRows = view.getAllByTestId('settings-guide-row')
+    expect(guideRows.map((row) => ROW_LABELS.filter((label) => within(row).queryByText(label) !== null))).toEqual([ROW_LABELS.slice(0, 2), ROW_LABELS.slice(2)])
+  })
+
+  // 두 그림의 가로세로 비율이 달라 반씩 나누면 높이가 어긋난다.
+  it.each([
+    ['세로', 820, 1180, 772],
+    ['가로', 1180, 820, 1040],
+  ])('%s: 두 배너가 본문 폭을 채우고 그림의 높이가 같다', async (_name, width, height, bodyWidth) => {
+    창(width, height)
+    cacheNotices(배너_소식)
+    const view = await renderOverlay(<SettingsScreen />)
+
+    const slides = view.getAllByTestId('notice-banner-slide').map((slide) => Number(flattenStyle(slide.props.style).width))
+    expect(slides[0]! + slides[1]! + 16).toBe(bodyWidth)
+    const heights = findAllOfType(view.toJSON(), 'RCTScrollView')
+      .filter((node) => node.props.horizontal === true)
+      .map((node) => Number(flattenStyle(node.props.style).height))
+    expect(heights).toHaveLength(2)
+    expect(Math.abs(heights[0]! - heights[1]!)).toBeLessThan(1)
+  })
+
+  // 다시 마운트되면 넘겨 둔 배너가 첫 장으로 돌아간다.
+  it('돌려도 배너 줄이 다시 마운트되지 않는다', async () => {
+    const 원래_창 = { window: Dimensions.get('window'), screen: Dimensions.get('screen') }
+    const 돌리기 = (width: number, height: number): Promise<void> => {
+      const size = { width, height, scale: 2, fontScale: 1 }
+      return act(async () => Dimensions.set({ window: size, screen: size }))
+    }
+    await 돌리기(820, 1180)
+    cacheNotices(배너_소식)
+    const view = await renderOverlay(<SettingsScreen />)
+    const [before] = view.getAllByTestId('notice-banner-slide')
+
+    await 돌리기(1180, 820)
+
+    expect(flattenStyle(view.getByTestId('settings-notice-lines').props.style).flexDirection).toBe('row')
+    expect(view.getAllByTestId('notice-banner-slide')[0]).toBe(before)
+    await act(async () => Dimensions.set(원래_창))
+  })
+
+  it('배너를 누르면 상세를 연다', async () => {
+    창(820, 1180)
+    cacheNotices(배너_소식)
+    const view = await renderOverlay(<SettingsScreen />)
+
+    await press(view.getByLabelText('제목 cashshop-1'))
+
+    expect(navigate).toHaveBeenCalledWith('SettingsNoticeDetail', { noticeId: 'cashshop-1' })
   })
 })
