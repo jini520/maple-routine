@@ -288,8 +288,8 @@
 
 `mid` · `wide`(함께 물을 때는 `isTabletLayout`)는 웹의 중간 · 넓은 폭 배치를 앱 부품으로 놓는다. 화면마다의 배치는 [[ADR-191]] 결정 1 의
 표에 있다. 본문은 양옆 24 를 띄우고 폭 1040 에서 멈춘다. 화면은 지금처럼 `px-4` 만 주고, 모자란 몫(`bodyInsetPx`)은 `ScreenScroll` ·
-`EntryScroll` · `SettingsActionBar` 가 준다. 모서리가 없는 안내 띠와 공지 배너는 바탕을 화면 끝까지 깐다(`fullWidthStripStyle`). 줄과 카드를 여러 열로 놓을 때는 `ColumnGrid` 를 쓴다. 시트는 아래 시트 그대로이고 폭 640 에서
-멈춘다(바형 폰은 448). 하단바와 넥슨 로그인 버튼은 폭 420 에서 멈춰 가운데에 선다([[ADR-025]] 결정 5).
+`EntryScroll` · `SettingsActionBar` 가 준다. 모서리가 없는 안내 띠와 공지 배너는 바탕을 화면 끝까지 깐다(`fullWidthStripStyle`). 줄과 카드를 여러 열로 놓을 때는 `ColumnGrid` 를 쓴다. 시트는 아래 시트 그대로이고, 위에서 내려오는
+시트와 함께 폭 640 에서 멈춘다(바형 폰은 448). 하단바와 넥슨 로그인 버튼은 폭 420 에서 멈춰 가운데에 선다([[ADR-025]] 결정 5).
 
 창 폭이 필요하면 `useWindowDimensions` 대신 `useScreenLayout()` 의 콘텐츠 폭을 쓴다. 창 폭으로 계산하면 `side-rail` 에서
 콘텐츠가 오른쪽 안전영역으로 넘친다. 창 전체를 덮는 테마 배경 그림 · 부트 스플래시 · 드롭 연출과 하단바만 창 폭을 쓴다.

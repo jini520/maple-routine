@@ -121,3 +121,27 @@ describe('TopSheet: 오른쪽 레일 화면', () => {
     expect(flattenStyle(getByLabelText('API 키 입력', 숨김포함).props.style)).toMatchObject({ left: 10, right: 10 + 84 })
   })
 })
+
+describe('TopSheet: 태블릿', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  // 상한이 없으면 가로 태블릿에서 키 한 줄을 치는 칸이 1160 까지 늘어난다.
+  it.each([
+    ['띄운 시트', null],
+    ['데모 화면의 시트', { nowMs: 0, targets: {}, rises: false }],
+  ])('%s 가 폭 640 에서 멈추고 가운데에 선다', async (_name, stage) => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 1180, height: 820, scale: 2, fontScale: 1 })
+    const { getByLabelText } = await renderOverlay(
+      <DemoStage.Provider value={stage}>
+        <TopSheet label="API 키 입력" onClose={jest.fn()}>
+          <Text>시트 내용</Text>
+        </TopSheet>
+      </DemoStage.Provider>,
+      { frame: { x: 0, y: 0, width: 1180, height: 820 }, insets: { top: 24, left: 0, right: 0, bottom: 20 } },
+    )
+    await settle()
+
+    const gap = (1180 - 640) / 2
+    expect(flattenStyle(getByLabelText('API 키 입력', 숨김포함).props.style)).toMatchObject({ left: gap, right: gap })
+  })
+})

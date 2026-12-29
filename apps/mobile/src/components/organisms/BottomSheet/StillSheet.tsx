@@ -18,9 +18,9 @@ import { TutorialScroller, type ScrollerRef } from '../../../lib/tutorial-anchor
 import { useThemeAppearance } from '../../../theme/context'
 import { buildSheetScopeVariables } from '../../../theme/theme-vars'
 import type { BottomSheetProps } from './BottomSheet'
-import { SHEET_RADIUS, SHEET_SIDE_GAP_PX, sheetShape } from './bottom-sheet-drag'
+import { SHEET_RADIUS, sheetShape } from './bottom-sheet-drag'
 import { SheetFooterInset } from './sheet-footer-inset'
-import { HANDLE_HEIGHT, sheetMaxWidthPx } from './sheet-metrics'
+import { HANDLE_HEIGHT, sheetSideGapPx } from './sheet-metrics'
 
 const RISE_MS = '260ms'
 
@@ -45,7 +45,7 @@ export function StillSheet(props: Omit<BottomSheetProps, 'onClose'>): React.JSX.
 
   const scope = buildSheetScopeVariables(definition)
   const { bottomGap, bottomRadius, bottomPadding, contentPadding, buttonGap } = sheetShape(screenRadius, insets.bottom)
-  const sideGap = Math.max(SHEET_SIDE_GAP_PX, (frame.width - railWidthPx - sheetMaxWidthPx(layout)) / 2)
+  const sideGap = sheetSideGapPx(layout)
 
   return (
     <View testID={props.testId} accessibilityLabel={props.label} style={StyleSheet.absoluteFill}>
