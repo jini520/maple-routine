@@ -12,7 +12,8 @@
 | `features/schedule-sync/errors.ts` | `toScheduleSyncError` 가 에러를 아홉 종류(`ScheduleSyncError`)로 바꾼다 |
 | `features/schedule-sync/format.ts` | 종류마다 토스트 문구 · `ErrorState` 문구 · 스탈 배너 문구를 고른다 |
 | `features/schedule-sync/use-sync-error-toast.ts` | 동기화 실패 토스트. 일부 캐릭터만 실패하면 캐릭터 수를 알린다 |
-| `features/nexon-maintenance/` · `app/NexonMaintenanceBanner.tsx` | Open API 점검 상태와 머리글 바로 아래의 점검 배너 |
+| `features/nexon-maintenance/` · `app/NexonMaintenanceBanner.tsx` | Open API 점검 상태(배너가 말할 점검과 지금 점검 중인지) · 점검 중에 빈 자리의 문구(`copy.ts`)와 머리글 바로 아래의 점검 배너 |
+| `features/schedule-sync/seed-basic.ts` | 빈 `characterBasic` 캐시를 기기 표와 `character/list` 로 채운다([[ADR-022]] 결정 9) |
 | `server/maintenance.ts` · `features/server-maintenance/` · `app/server-maintenance/ServerMaintenanceLock.tsx` | 우리 서버의 점검 상태 조회 · 묻는 주기 · 앱 전체를 막는 잠금 화면 |
 | `server/waiting-room.ts` · `server/admission.ts` · `features/server-waiting-room/` · `features/screen-kind/` · `app/server-waiting-room/WaitingRoomLock.tsx` | 서버에 차례를 묻는 조회 · 들일 때까지 서버 호출을 멈추는 곳 · 묻는 때와 다시 묻기 · 화면 종류에 따라 미룬 묻기를 하는 곳 · 앱을 덮는 대기실 |
 | `components/molecules/ErrorState/` | `ErrorState`(목록이 없을 때) · `StaleBanner`(목록이 남았을 때) |
@@ -39,7 +40,7 @@
 | 400 `OPENAPI00003` · 200 인데 캐릭터가 없음 | `characterUnavailable` | 영구 실패. 버튼 없이 알리고, 추적 해제 방법을 남긴다 |
 | 400 `OPENAPI00004` | `periodOutOfRange` | 그 기간을 `조회 불가` 로 표시한다 |
 | 400 `OPENAPI00009` | `notCollected` | 그 기간을 `집계 전` 으로 표시하고 다음 방문에 다시 받는다 |
-| 400 `OPENAPI00010` · 503 `OPENAPI00011` | `gameMaintenance` · `apiMaintenance` | 마지막 캐시를 그대로 그린다. 넥슨 데이터를 읽는 화면의 머리글 바로 아래에 점검 배너 하나만 세우고 토스트는 없다. 로그인 · 키 입력 · 캐릭터 설정만 토스트와 문구로 알린다([[ADR-081]] 결정 8) |
+| 400 `OPENAPI00010` · 503 `OPENAPI00011` | `gameMaintenance` · `apiMaintenance` | 마지막 캐시를 그대로 그린다. 넥슨 데이터를 읽는 화면의 머리글 바로 아래에 점검 배너를 세우고 토스트는 없다. 캐시가 빈 자리는 아래 `점검 중에 비는 정보` 를 따른다. 로그인 · 키 입력 · 캐릭터 설정은 배너가 없어 토스트와 문구로 알린다([[ADR-022]] 결정 8) |
 | 우리 서버가 점검 중(`GET /v1/maintenance` 가 200) | | 앱 전체를 잠금 화면으로 막는다. 버튼은 없고 30초마다 다시 물어 스스로 풀린다([[ADR-261]]) |
 | 우리 서버가 바빠 차례를 세움(`GET /v1/waiting-room` 이 `open: false`) | | 쓰던 화면 위에 대기실을 덮고 우리 서버로 가는 요청을 멈춘다. 버튼은 없고 서버가 정한 초마다 다시 물어 차례가 오면 스스로 닫힌다([[ADR-548]]) |
 | 1.1.0 으로 올린 기기의 처음 동기화가 멈춤(응답 없음 · 요청 전체의 거절) | | 처음 동기화 잠금 화면이 `기록을 동기화하지 못했습니다` 로 바뀐다. `다시 시도` 와 오른쪽 위 X 가 있고, X 는 그 실행에서만 앱을 연다([[ADR-099]] 결정 70). 처음 올리기 경로의 503 은 실패가 아니라 차례를 기다린다(결정 71) |
@@ -57,7 +58,7 @@
 - 토스트 문구는 한 줄에 들어가야 하므로 원인만 쓴다. 처방은 `ErrorState` 와 스탈 배너에 쓴다([[ADR-061]] 결정 11).
 - 같은 토스트는 한 장만 뜬다. 스케줄 회차 실패를 여러 탭이 알려도 하나만 남는다([[ADR-061]] 결정 12).
 - 버튼은 눌러서 풀리는 실패에만 둔다. 429 · `characterUnavailable` · 점검에는 어디에도 버튼이 없다.
-- 목록이 남아 있으면 목록을 지우지 않고 그 위에 스탈 배너를 얹는다.
+- 목록이 남아 있으면 목록을 지우지 않고 그 위에 스탈 배너를 얹는다. 캐릭터 관리는 아래 칸에 보일 후보가 있을 때가 목록이 남은 때다.
 - 실패 문구는 `~습니다` · `~주세요` 로 끝낸다([[ADR-061]]).
 
 | 원인 | `ErrorState` | 스탈 배너 |
@@ -66,9 +67,30 @@
 | `characterUnavailable` | `캐릭터를 조회할 수 없습니다` / 계정을 바꾸라는 안내 | `이 계정의 캐릭터를 조회할 수 없습니다` |
 | `network` 계열 | `캐릭터 목록을 불러오지 못했습니다` + `다시 시도` | `목록이 최신이 아닙니다` + `다시 시도` |
 
+## 점검 중에 비는 정보
+
+메이플스토리 API 점검 중에는 `character/basic` 과 공지를 받지 못한다. 쿼리 캐시가 비어 있으면(새 기기 · 캐시를 지운 뒤 · 캐시의 판이
+오른 업데이트 뒤) 추적 캐릭터의 기본 정보를 아는 값으로 채우고, 채우지 못한 자리에 문구를 둔다([[ADR-022]] 결정 9).
+
+| 정보 | 쓰던 기기 | 새 기기 |
+|---|---|---|
+| 이름 · 레벨 · 월드 · 직업 | 기기 표 `character_profiles` | 회차가 받은 `character/list` |
+| 얼굴 | 기기 표 `character_profiles` | 모름. 실루엣(초상화 레일은 이름 첫 글자) |
+| EXP · 길드 | 모름 | 모름 |
+
+| 자리 | 보이는 때(점검 중에만) | 문구 |
+|---|---|---|
+| today 대표 캐릭터 | EXP 를 모르면 EXP 칸 자리에, 이름을 모르면 카드에 | `API 점검이 끝나면 캐릭터 정보가 갱신됩니다` |
+| 캐릭터 관리 · 캐릭터 설정의 `선택된 캐릭터` 머리 아래 | 얼굴을 모르는 캐릭터가 있을 때 | 위와 같다 |
+| 보스 수입 | 카드가 없고 추적 캐릭터의 이름을 하나도 모를 때 | 위와 같다 |
+| 가계부 기록 시트의 캐릭터 칸 | 고를 캐릭터가 하나도 없을 때 | `API 점검이 끝나면 고를 수 있습니다` |
+| 더보기의 소식 · 공지 목록 | 넥슨 공지 분류에 보일 글이 없을 때 | `API 점검이 끝나면 공지 사항이 갱신됩니다`(분류 이름) |
+
+배너를 닫아도 이 문구는 남는다. 점검이 끝나면 다음 회차가 넥슨에서 받은 값으로 바꾼다.
+
 ## 서버 점검 잠금
 
-우리 서버를 점검하는 동안 앱 전체를 막는다([[ADR-261]]). 넥슨의 점검은 화면을 막지 않고 띠로만 알린다. 둘은 다른 것이다.
+우리 서버를 점검하는 동안 앱 전체를 막는다([[ADR-261]]). 넥슨의 점검은 화면을 막지 않고 띠와 빈 자리의 문구로 알린다. 둘은 다른 것이다.
 
 | 항목 | 내용 |
 |---|---|

@@ -57,7 +57,7 @@ zustand 스토어에는 **화면 상태만** 남긴다. 고른 탭 · 보던 기
 |---|---|---|---|---|
 | `trackedOcids()` | 추적 캐릭터 목록. 목록을 저장하는 두 곳(캐릭터 관리의 저장 · 온보딩의 캐릭터 설정 완료)이 `setQueryData` 로 덮는다 | Preferences | 안 한다 | 1 |
 | `schedule(ocid)` | 캐릭터 하나의 스케줄러 응답(정규화 뒤). 회차가 넣고 스스로 받지 않는다(`skipToken`) | 넥슨 `scheduler/character-state` | 한다 | 1 |
-| `characterBasic(ocid)` | 캐릭터 하나의 기본 정보. `fetchCharacterBasicCached` 가 넣는다 | 넥슨 `character/basic` | 한다 | 1 |
+| `characterBasic(ocid)` | 캐릭터 하나의 기본 정보. `fetchCharacterBasicCached` 가 넣고, 비어 있으면 [[ADR-022]] 결정 9 의 값으로 채운다 | 넥슨 `character/basic` | 한다 | 1 |
 | `scheduleRound()` | 마지막 회차의 받은 시각 · 덮은 캐릭터 · 캐릭터별 결과 종류 · 답하지 않은 캐릭터 | 결정 3 의 회차 | 한다 | 1 |
 | `characterList(credentialKey)` | 자격 하나로 조회되는 전 계정의 캐릭터 목록. 5분 안에는 캐릭터 관리 · MVP 등급 · 회차 · 강화 수집이 같은 응답을 쓴다. 가계부 · 통계 · today 가 메이플 ID 의 대표 캐릭터를 넥슨을 부르지 않고 고르려고 저장한다([[ADR-161]] 결정 3) | 넥슨 `character/list` | 한다 | 3 |
 | `notices(kind)` | 분류 하나의 공지 목록. 기기 사본(`notices`)을 대신한다 | 우리 서버 `/notices` · 넥슨 `notice*` | 한다 | 3 |
@@ -228,6 +228,8 @@ KST 자정에는 공용 타이머 하나(`features/query/reset-timer.ts`)가 `me
   후보)은 쿼리 캐시에 든 `characterBasic` 을 계정 소속 기록으로 걸러 만든다. 소속 기록의 마지막 본 날이 그 계정의 가장 최근
   날과 같은 캐릭터만이다. 월드 리프로 목록에서 빠진 캐릭터를 세우면 열 때마다 떴다가 사라진다. 옛 인덱스 키는 결정 12 가
   지운다.
+- 그다음 추적 캐릭터 중 `characterBasic` 이 빈 것을 `character_profiles` 의 값으로 채운다([[ADR-022]] 결정 9). 옮길 옛 키가 없어도
+  켤 때마다 한다. 캐시를 지웠거나 판이 올라 캐시를 버린 뒤에 넥슨이 점검 중이면 채울 곳이 이 표뿐이다.
 - 공지의 기기 사본(Preferences `notices`)도 걷었다. `notices(kind)` 쿼리가 저장되므로 같은 것이 두 벌이 된다. 상세 화면이
   목록에서 먼저 그리던 것은 쿼리 캐시에서 찾는다. 옛 키는 결정 12 가 지운다.
 - 복원은 `app/QueryCacheProvider.tsx` 가 한다. 올리는 동안 화면의 쿼리는 기다리고(`useIsRestoring`), 부팅 예열
@@ -279,6 +281,7 @@ KST 자정에는 공용 타이머 하나(`features/query/reset-timer.ts`)가 `me
 
 - 옛 키에서 찾으면 `saveCharacterProfile` 로 표에 심고 그 키를 지운다. 값이 지워지지 않는 표로 옮겨졌으니 키는 더 필요 없다.
   표에 심지 못하면 키를 남겨 다음 조회가 다시 옮긴다.
+- 쿼리 캐시의 값이 얼굴 없이 채운 값([[ADR-022]] 결정 9)이면 이름은 쓰고 표에는 심지 않는다. 표의 얼굴 칸은 비울 수 없다.
 - 남은 옛 키를 한꺼번에 지우지 않는다(사용자 결정 2026-10-31). 화면에 뜰 때 하나씩 옮겨지고, 사용자가 데이터 삭제의 `캐시` 를
   고르면 [[ADR-053]] 결정 1 이 프로필을 표에 옮긴 뒤 지운다.
 
@@ -370,7 +373,7 @@ Preferences 에 남아 있던 넥슨 응답 캐시 둘(`mesoRateCache:{ocid}` ·
 | `features/mvp-grade/__tests__/character-list.spec.ts` | 결정 2: 5분 안의 두 호출이 `character/list` 를 한 번만 부르고 강제 조회는 다시 받는지, MVP 등급의 ID 표시가 같은 응답을 쓰는지 |
 | `features/boss-scheduler/__tests__/manual-completed-query.spec.ts` | 결정 6: 기간 키가 열쇠이고 보스 기록 판 · 추적 목록에 매여 무효화되는지 |
 | `features/party-appointments/__tests__/query.spec.ts` | 결정 2: 저장이 캐시를 덮고 알림 재조정을 부르는지 |
-| `features/schedule-sync/__tests__/schedule-query.spec.ts` | 결정 7 · 12: 옛 캐시를 옮긴 뒤 그 키를 지우는지, 메소 획득량 · 이벤트 월드 이름을 쿼리에 심되 든 값은 안 덮는지, 표식이 있으면 옛 값을 다시 옮기지 않는지 |
+| `features/schedule-sync/__tests__/schedule-query.spec.ts` | 결정 7 · 12: 캐시를 올린 뒤 빈 `characterBasic` 을 프로필 표로 채우는지, 옛 캐시를 옮긴 뒤 그 키를 지우는지, 메소 획득량 · 이벤트 월드 이름을 쿼리에 심되 든 값은 안 덮는지, 표식이 있으면 옛 값을 다시 옮기지 않는지 |
 | `hooks/__tests__/useReturnToForeground.spec.tsx` | 결정 5: `app-focus.ts` 의 신호로 배경에서 돌아올 때만 부르고, 언마운트하면 안 부르는지 |
 | `features/character-profile/__tests__/resolve.spec.ts` | 결정 10: 표와 쿼리 캐시에 없고 옛 키에만 있는 캐릭터를 찾아 표에 심고 그 키를 지우는지, 표에 못 심으면 키를 남기는지 |
 | `features/cashbook/__tests__/meso-rate.spec.ts` | 결정 11: 읽은 값을 쿼리에 남기고, 실패하면 마지막 성공값을 내며, 0 을 `null` 로 접지 않는지 |
@@ -391,3 +394,5 @@ Preferences 에 남아 있던 넥슨 응답 캐시 둘(`mesoRateCache:{ocid}` ·
 - ADR-576 (2026-12-28): 결정 5 를 화면 종류의 규칙에 맞췄다([[ADR-575]] 결정 4 · 5, #1827). 서버 쿼리(공지 목록 · 직접 완료 · MASPI · 아이템 시세)는
   복귀마다 받지 않고 받은 지 5분이 지났을 때만 받는다. 결산은 0시 ~ 2시에만 복귀마다 받는다. 기록과 상관없는 화면에서 돌아오면 회차를 받지
   않고 다른 종류의 화면으로 옮겨 갈 때 받는다. 저장된 캐시를 올린 뒤 서버 데이터도 만료로 표시한다. 당김이 직접 완료와 MASPI 를 함께 받는다
+- (2026-12-30) 결정 7 에 캐시를 올린 뒤 빈 `characterBasic` 을 프로필 표로 채우는 것을, 결정 10 에 얼굴 없이 채운 값은 표에 심지 않는 것을 더했다
+  ([[ADR-022]] 결정 9, #1626)

@@ -24,7 +24,8 @@
 | `features/mvp-grade/character-list.ts` | `character/list` 를 5분 안에 한 번만 받는다(`fetchCharacterListCached`, 쿼리 `characterList(credentialKey)`). 넥슨 계정마다 받고, 한 계정이 실패해도 다른 계정의 목록은 낸다(`fetchCharacterListsCached`). 캐릭터 관리의 계정 목록과 후보 목록이 나눠 쓴다 |
 | `features/schedule-sync/character-eligibility.ts` | 후보 자격 판정(`resolveCharacterEligibility`) |
 | `features/schedule-sync/stranded-characters.ts` | `character/list` 에 없는 추적 ocid 를 따로 조회한다 |
-| `features/character-profile/resolve.ts` | 표시할 이름 · 얼굴을 찾는다(`resolveDisplayProfiles`). 표 → 쿼리 캐시 → 옛 Preferences 키 순이고, 찾은 것은 표에 심는다([[ADR-142]] 결정 10) |
+| `features/character-profile/resolve.ts` | 표시할 이름 · 얼굴을 찾는다(`resolveDisplayProfiles`). 표 → 쿼리 캐시 → 옛 Preferences 키 순이고, 찾은 것은 표에 심는다. 얼굴 없이 채운 값은 심지 않는다([[ADR-142]] 결정 10) |
+| `features/schedule-sync/seed-basic.ts` | 추적 캐릭터의 빈 `characterBasic` 을 `character_profiles` 와 `character/list` 의 값으로 채운다([[ADR-022]] 결정 9) |
 | `features/character-manage/world-leap.ts` · `world-leap-store.ts` · `app/WorldLeapNoticeModal.tsx` | 월드 이전 판정과 확인 모달 |
 | `app/settings/SettingsCharactersScreen.tsx` | 캐릭터 관리 화면 |
 | `components/organisms/CharacterManage/` | 캐릭터 관리 본문. 고른 목록과 후보를 한 격자에 그린다. 태블릿은 두 열이고 열마다 격자가 하나씩이다 |
@@ -64,6 +65,7 @@
 | 후보 자격 | `access_flag` 가 `true` 이거나 최근 14일 안에 캐릭터 단위 항목을 하나라도 완료한 캐릭터. 추적 중이면 자격이 없어도 남긴다 |
 | 후보 표시 | 쿼리 캐시에 든 `characterBasic`(그 계정 소속으로 기록된 것만) → `character/list` → 캐릭터마다 자격 확인 순서로, 확인된 캐릭터만 차례로 보여 준다 |
 | 이름 | `character/list` 의 이름을 쓴다. `character/basic` 은 닉네임을 바꾼 뒤에도 옛 이름을 준다([[ADR-028]] 결정 7) |
+| 후보 조회 실패 | 새로 부른 `character/basic` 이 하나도 성공하지 못하면 실패로 알린다. 보일 후보가 없으면 `캐릭터 목록을 불러오지 못했습니다` 와 `다시 시도`, 있으면 그 위에 `목록이 최신이 아닙니다` 와 `다시 시도` 다. 점검 중이면 버튼 없이 `점검이 끝난 뒤 다시 불러와주세요` 다. 일부만 실패하면 알리지 않는다([[ADR-028]] 결정 5) |
 | 기록 | 추적에서 빼도 보스 수익 · 가계부 기록은 남는다. 이름과 얼굴은 `character_profiles` 에서 읽는다 |
 | 비활성화 | 추적 캐릭터가 하나도 없는 메이플 ID 다. 저장하지 않고 추적 목록과 캐릭터의 메이플 ID 로 계산한다. 그 메이플 ID 의 기록은 캐릭터 관리의 드롭다운과 계정 관리 밖의 모든 곳에서 숨고, 캐릭터를 고르고 저장하면 다시 보인다([[ADR-028]] 결정 11 · 12) |
 | 조회 불가 | 지우지 않는다. `조회 불가` 배지를 달고 얼굴 원을 흐린 뒤 경고 아이콘으로 덮으며, 스케줄러에서 고르면 `캐릭터 관리로 이동하기` 안내를 보여 준다 |
@@ -101,6 +103,10 @@
 
 들어올 때 `character/list` 는 한 번만 받는다. 계정 목록과 고른 계정의 후보 목록이 같은 `characterList` 쿼리를 5분 안에
 나눠 쓴다([[ADR-142]] 결정 8). 위 목록의 이름 · 레벨 · 직업은 쿼리 캐시의 `characterBasic(ocid)` 에서 읽는다.
+
+넥슨이 점검 중이고 얼굴을 모르는 캐릭터가 있으면 `선택된 캐릭터` 머리 아래에 `API 점검이 끝나면 캐릭터 정보가 갱신됩니다` 가 선다
+([[ADR-022]] 결정 9). 아래 칸은 후보를 조회하는 동안 `캐릭터 목록을 불러오고 있어요` 를 보이고, 후보가 모두 이미 선택돼 있을 때만
+`표시할 캐릭터가 없어요` 를 보인다.
 
 today 헤더의 버튼은 지름 48 원 안에 대표 캐릭터 얼굴 한 장을 그린다. 추적 캐릭터가 없으면 사람 아이콘을 그린다([[ADR-147]] 결정 2).
 얼굴의 머리는 원 밖으로 나온다([[ADR-219]] 결정 12).
