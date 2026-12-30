@@ -263,7 +263,7 @@ export function BossManageButton({ onClick, className = '' }: { readonly onClick
     <button
       type="button"
       onClick={onClick}
-      className={`${className} flex h-[30px] shrink-0 items-center gap-[5px] rounded-full bg-accent-soft pr-[13px] pl-[11px] text-sm font-bold whitespace-nowrap text-accent-ink hover:brightness-95`}
+      className={`${className} flex h-[30px] shrink-0 items-center gap-[5px] rounded-full bg-accent-soft pr-[13px] pl-[11px] text-sm font-semibold whitespace-nowrap text-accent-ink hover:brightness-95`}
     >
       <SlidersHorizontal size={16} strokeWidth={2} aria-hidden="true" />
       보스 관리

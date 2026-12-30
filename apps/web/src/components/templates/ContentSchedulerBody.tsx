@@ -69,7 +69,7 @@ function NoCharacters() {
       <button
         type="button"
         onClick={openCharacterManage}
-        className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent"
+        className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-semibold text-on-accent"
       >
         캐릭터 선택하기
       </button>
@@ -132,7 +132,7 @@ function PhoneBody({
                 type="button"
                 aria-label="컨텐츠 관리"
                 onClick={() => onManage(shown.key)}
-                className="shrink-0 rounded-full px-2.5 py-1.5 text-xs font-bold text-text-muted hover:bg-hover hover:text-text"
+                className="shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold text-text-muted hover:bg-hover hover:text-text"
               >
                 관리
               </button>

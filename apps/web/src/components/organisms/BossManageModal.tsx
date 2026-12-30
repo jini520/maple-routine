@@ -116,7 +116,7 @@ export function BossManageContent({ head, showAll, sections, openKey = null, not
               <h3 className="flex min-h-5 items-center justify-between">
                 <span className="text-xs text-text">{section.label}</span>
                 {section.count === null ? null : (
-                  <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-chip font-bold text-accent-ink tabular-nums">{section.count}</span>
+                  <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-chip font-semibold text-accent-ink tabular-nums">{section.count}</span>
                 )}
               </h3>
               <div className={`grid gap-x-4 gap-y-2 ${oneColumn ? 'grid-cols-1' : 'grid-cols-2'}`}>

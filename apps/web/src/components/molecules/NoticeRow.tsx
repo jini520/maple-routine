@@ -49,7 +49,7 @@ export function FailedNotice({ title, onRetry }: { readonly title: string; reado
       title={title}
       description="네트워크 상태를 확인해주세요"
       action={
-        <button type="button" onClick={onRetry} className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent">
+        <button type="button" onClick={onRetry} className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-semibold text-on-accent">
           다시 시도
         </button>
       }

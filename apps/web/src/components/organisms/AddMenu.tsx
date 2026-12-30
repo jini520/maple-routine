@@ -50,7 +50,7 @@ export function AddMenu<K extends string>({
         aria-expanded={rect !== null}
         onClick={toggle}
         className={`flex shrink-0 items-center justify-center rounded-full bg-accent text-on-accent hover:brightness-105 ${
-          triggerLabel === undefined ? 'h-[33px] w-10' : 'h-[30px] gap-[5px] pr-[13px] pl-[11px] text-sm font-bold whitespace-nowrap'
+          triggerLabel === undefined ? 'h-[33px] w-10' : 'h-[30px] gap-[5px] pr-[13px] pl-[11px] text-sm font-semibold whitespace-nowrap'
         }`}
       >
         <Plus size={triggerLabel === undefined ? 20 : 16} strokeWidth={2} aria-hidden="true" />

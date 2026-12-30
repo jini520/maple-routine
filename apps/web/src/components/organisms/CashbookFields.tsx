@@ -986,7 +986,7 @@ export function SaveFooter({
           disabled={saving}
           aria-busy={removing}
           onClick={onDelete}
-          className="relative flex items-center justify-center py-2 text-xs font-bold text-rise"
+          className="relative flex items-center justify-center py-2 text-xs font-semibold text-rise"
         >
           {/* 글자를 지우면 줄의 높이가 바뀐다. 숨기기만 하고 자리를 둔다 */}
           <span className={removing ? 'invisible' : undefined}>삭제</span>

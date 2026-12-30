@@ -17,7 +17,7 @@ export function PartyTimeButton({ undecided, onClick }: { readonly undecided: nu
         type="button"
         aria-label={undecided > 0 ? `파티 시간 정하기, 시간 미정 ${undecided}개` : '파티 시간 정하기'}
         onClick={onClick}
-        className="flex h-[30px] items-center gap-[5px] rounded-full bg-accent pr-[13px] pl-[11px] text-sm font-bold whitespace-nowrap text-on-accent hover:brightness-95"
+        className="flex h-[30px] items-center gap-[5px] rounded-full bg-accent pr-[13px] pl-[11px] text-sm font-semibold whitespace-nowrap text-on-accent hover:brightness-95"
       >
         <Users size={16} strokeWidth={2} aria-hidden="true" />
         시간 미정

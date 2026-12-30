@@ -115,7 +115,7 @@ export function ProfitSummaryBar({
           type="button"
           aria-expanded={detailsRect !== null}
           onClick={toggleDetails}
-          className="flex h-[30px] items-center gap-0.5 rounded-[12px] bg-field px-2.5 text-xs font-bold text-text-muted hover:bg-hover phone:ml-auto"
+          className="flex h-[30px] items-center gap-0.5 rounded-[12px] bg-field px-2.5 text-xs font-semibold text-text-muted hover:bg-hover phone:ml-auto"
         >
           자세히
           <ChevronDown size={14} strokeWidth={2} aria-hidden="true" className={detailsRect === null ? '' : 'rotate-180'} />

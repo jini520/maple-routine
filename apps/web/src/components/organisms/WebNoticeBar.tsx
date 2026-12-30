@@ -46,7 +46,7 @@ function MaspiChip({ maspi }: { readonly maspi: MaspiResponse | null }) {
       className="flex shrink-0 items-center gap-2.5 rounded-full bg-panel px-[18px] hover:bg-field"
     >
       <span className="text-xs font-bold text-text-muted">MASPI</span>
-      <span className="rounded-full bg-accent-soft px-[5px] text-xs font-bold text-accent-ink">beta</span>
+      <span className="rounded-full bg-accent-soft px-[5px] text-xs font-semibold text-accent-ink">beta</span>
       <SparkLine values={values} width={56} height={20} className={TONE_TEXT[trendOf(values)]} />
       <span className="flex items-baseline gap-[5px] text-xs font-bold tabular-nums">
         <span className="text-text">{formatIndex(maspi?.close ?? null)}</span>
@@ -73,7 +73,7 @@ function NoticePill({ notice, onPress }: { readonly notice: Notice; readonly onP
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="shrink-0 rounded-full bg-accent-soft px-1.5 py-px text-xs font-bold text-accent-ink">새 공지</span>
+          <span className="shrink-0 rounded-full bg-accent-soft px-1.5 py-px text-xs font-semibold text-accent-ink">새 공지</span>
           <span className="truncate text-xs font-bold text-text">{notice.title}</span>
         </span>
         <span className="truncate text-xs text-text-muted">{firstLine(notice.body)}</span>

@@ -42,7 +42,7 @@ export function InventoryCellMenu({
             disabled={busyLabel !== null}
             aria-busy={busyLabel === label}
             onClick={() => onChoose(label)}
-            className={`relative flex h-8 items-center rounded-lg pr-3 pl-2.5 text-xs font-bold hover:bg-field ${label === '삭제' ? 'text-rise' : 'text-text'}`}
+            className={`relative flex h-8 items-center rounded-lg pr-3 pl-2.5 text-xs font-semibold hover:bg-field ${label === '삭제' ? 'text-rise' : 'text-text'}`}
           >
             {/* 글자를 지우면 줄 폭이 바뀐다. 숨기기만 하고 자리를 둔다 */}
             <span className={busyLabel === label ? 'invisible' : undefined}>{label}</span>

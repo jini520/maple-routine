@@ -98,7 +98,7 @@ export function ToolCard({ id }: { readonly id: ToolCardId }) {
       <span className="absolute top-6 left-6 flex items-center gap-1.5">
         <span className="text-base font-bold text-(--tool-light-ink) dark:text-(--tool-dark-ink)">{card.name}</span>
         {card.beta ? (
-          <span className="rounded-full bg-accent-soft px-2 py-[3px] text-chip-sm font-bold text-accent-ink">beta</span>
+          <span className="rounded-full bg-accent-soft px-2 py-[3px] text-chip-sm font-semibold text-accent-ink">beta</span>
         ) : null}
       </span>
       <span className="absolute top-[54px] left-6 text-sm text-(--tool-light-description) dark:text-(--tool-dark-description)">

@@ -95,7 +95,7 @@ function LoginStep(
     <>
       <div className="flex h-7 shrink-0 items-center">
         {props.onOpenFaq === null ? null : (
-          <button type="button" onClick={props.onOpenFaq} className="py-1 text-sm font-bold text-text-muted">
+          <button type="button" onClick={props.onOpenFaq} className="py-1 text-sm font-semibold text-text-muted">
             자주 묻는 질문
           </button>
         )}
@@ -182,7 +182,7 @@ function KeyStep(
           API 키로 시작하기
         </h2>
         {props.nexonLoginEnabled ? (
-          <span className="flex items-center gap-1 rounded-full bg-rise-soft px-2 py-[3px] text-chip font-bold whitespace-nowrap text-rise">
+          <span className="flex items-center gap-1 rounded-full bg-rise-soft px-2 py-[3px] text-chip font-semibold whitespace-nowrap text-rise">
             <AlertTriangle size={12} strokeWidth={2} aria-hidden="true" />
             일부 기능 제한
           </span>

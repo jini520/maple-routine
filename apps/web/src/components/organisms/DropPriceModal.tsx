@@ -89,7 +89,7 @@ function PriceStatePill({ drop, grayPill }: { readonly drop: RecordedDrop; reado
     return <span className={`flex h-[26px] shrink-0 items-center rounded-full px-2.5 text-xs text-text-subtle ${grayPill}`}>기록 안함</span>
   }
   return (
-    <span className="flex h-[26px] shrink-0 items-center gap-0.5 pr-[3px] pl-1.5 text-xs font-bold text-accent-ink">
+    <span className="flex h-[26px] shrink-0 items-center gap-0.5 pr-[3px] pl-1.5 text-xs font-semibold text-accent-ink">
       <Plus size={13} strokeWidth={2.5} aria-hidden="true" />
       입력
     </span>

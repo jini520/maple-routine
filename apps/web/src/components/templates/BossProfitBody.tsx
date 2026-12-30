@@ -66,7 +66,7 @@ function StateBody({ state }: { readonly state: Exclude<BossProfitBodyState, { k
             <button
               type="button"
               onClick={openCharacterManage}
-              className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent"
+              className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-semibold text-on-accent"
             >
               캐릭터 선택하러 가기
             </button>

@@ -50,6 +50,6 @@ export function DropIndicator({ drops }: { readonly drops: readonly RecordedDrop
  */
 export function DropAddChip() {
   return (
-    <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold whitespace-nowrap text-accent-ink">＋ 드롭 추가</span>
+    <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-accent-ink">＋ 드롭 추가</span>
   )
 }
