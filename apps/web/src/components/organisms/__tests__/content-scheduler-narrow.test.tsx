@@ -8,6 +8,7 @@ import { characterContentList } from '@maple-routine/core/features/content-sched
 import { useContentSchedulerStore } from '@maple-routine/core/features/content-scheduler/store'
 import type { ContentCharacterView } from '@maple-routine/core/features/content-scheduler/views'
 import type { MapleIdOwners } from '@maple-routine/core/features/maple-id/owners'
+import { nexonMaintenanceReporter, resetNexonMaintenanceForTest } from '@maple-routine/core/features/nexon-maintenance/store'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { GUILD_UNDERGROUND_WATERWAY_KEY, MU_LUNG_DOJO_KEY } from '@maple-routine/core/lib/scheduler/content-kinds'
@@ -69,6 +70,7 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
   })
 
   beforeEach(() => {
+    resetNexonMaintenanceForTest()
     window.history.replaceState({ at: 'content' }, '', '/content')
     window.scrollTo = jest.fn()
     saved.length = 0
@@ -143,6 +145,19 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
     expect(done.innerHTML).toContain('opacity-45')
     expect(open.querySelector('[aria-label="완료"]')).toBeNull()
     expect(open.innerHTML).not.toContain('opacity-45')
+  })
+
+  // 앱에서도 컨텐츠 관리에는 띠가 없고, 관리를 누르기 전 페이지에 이미 서 있다.
+  it('점검 띠는 스케줄러의 제목 위에 서고, 관리 페이지에는 없다', () => {
+    nexonMaintenanceReporter.maintenance('game', '/character/basic')
+    show('phone', <ContentHost />)
+    const strip = button('점검 안내 닫기')
+    expect(strip).not.toBeNull()
+    expect(strip!.compareDocumentPosition(container.querySelector('h1')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+    act(() => button('컨텐츠 관리')?.click())
+    expect(container.querySelector('h1')?.textContent).toBe('컨텐츠 관리')
+    expect(button('점검 안내 닫기')).toBeNull()
   })
 
   // 앱처럼 화면 하나다. 휴대폰의 뒤로 가기가 스케줄러를 떠나지 않게 방문 기록을 하나 더한다.

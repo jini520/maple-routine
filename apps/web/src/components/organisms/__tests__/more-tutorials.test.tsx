@@ -1,7 +1,9 @@
 /**
  * @jest-environment jsdom
  */
-// 웹 더보기의 `튜토리얼 다시 보기`. 고르는 창을 열고, 고르면 창을 닫고 더보기에서 재생하는지 본다.
+// 웹 더보기의 배선. `튜토리얼 다시 보기` 가 고르는 창을 열고, 고르면 창을 닫고 더보기에서 재생하는지와, 점검 띠가 로그인했을 때만 서는지
+// 본다.
+import { nexonMaintenanceReporter, resetNexonMaintenanceForTest } from '@maple-routine/core/features/nexon-maintenance/store'
 import { __resetTutorialForTest, useTutorialStore } from '@maple-routine/core/features/tutorial/store'
 import { __resetToastsForTest, useToastStore } from '@maple-routine/core/features/toast/store'
 import { INITIAL_GAME_DATA, SECTIONS } from '@maple-routine/core/lib/game-data/sections'
@@ -30,6 +32,7 @@ beforeEach(() => {
   installFakePreferences()
   __resetTutorialForTest()
   __resetToastsForTest()
+  resetNexonMaintenanceForTest()
   mockAccess = 'ready'
   host = document.createElement('div')
   document.body.append(host)
@@ -111,4 +114,16 @@ it('로그인하기 전에는 행이 없다', async () => {
   mockAccess = 'signedOut'
   await show()
   expect(button('튜토리얼 다시 보기')).toBeUndefined()
+})
+
+// 로그인 전에는 넥슨 데이터를 부르지 않는다.
+it('점검 띠는 로그인했을 때만 제목 위에 선다', async () => {
+  nexonMaintenanceReporter.maintenance('game', '/character/basic')
+  const strip = () => host.querySelector('button[aria-label="점검 안내 닫기"]')
+  await show()
+  expect(strip()!.compareDocumentPosition(host.querySelector('h1')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+  mockAccess = 'signedOut'
+  await show()
+  expect(strip()).toBeNull()
 })

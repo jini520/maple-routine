@@ -25,6 +25,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { CharacterRailEntry } from '../../components/organisms/CharacterRail'
 import { ContentManageModal } from '../../components/organisms/ContentManageModal'
+import { StatusStrips } from '../../components/organisms/StatusStrips'
 import {
   ContentSchedulerBody,
   type ContentCardBodyView,
@@ -221,6 +222,7 @@ function ContentSchedulerContent() {
 
   return (
     <>
+      <StatusStrips page="content" />
       <ContentSchedulerBody
         faq={faq}
         caption={formatFetchedAt(fetchedAt)}

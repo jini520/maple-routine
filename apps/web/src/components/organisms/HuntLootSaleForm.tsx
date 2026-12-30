@@ -25,7 +25,7 @@ import { useState, type ReactNode } from 'react'
 
 import { AmountFigure } from '../molecules/AmountFigure'
 import { Segment } from '../molecules/Segment'
-import { FeeFieldRow, FieldCard, FieldRow, SaveFooter, SelectRow, characterSelectOptions, type CashbookCharacter } from './CashbookFields'
+import { CharacterSelectRow, FeeFieldRow, FieldCard, FieldRow, SaveFooter, characterSelectOptions, type CashbookCharacter } from './CashbookFields'
 import { LootBlock, LootLine, NpcLootRow } from './HuntFields'
 
 /** 사냥 전리품 판매 폼이 받는 것. 앱 시트가 이 폼에 넘기는 값이다 */
@@ -68,9 +68,8 @@ export function HuntLootSaleForm(props: HuntLootSaleFormProps) {
 
   const head = (
     <>
-      <SelectRow
-        label="캐릭터"
-        placeholder="캐릭터 선택"
+      <CharacterSelectRow
+        optionCount={props.characters.length}
         // 모든 캐릭터는 보유를 세어 파는 새 기록에만 있다. 고치기는 기록 한 줄을 고치는 일이다.
         options={
           isHeldLootKind(kind) && props.editing === undefined

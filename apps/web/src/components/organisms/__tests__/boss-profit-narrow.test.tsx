@@ -6,6 +6,8 @@
 // `boss-drops.test.tsx` 가 본다.
 import type { DropPriceGroup } from '@maple-routine/core/features/boss-profit/drop-price-store'
 import type { BossProfitRow } from '@maple-routine/core/features/boss-profit/rows'
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
+import { nexonMaintenanceReporter, resetNexonMaintenanceForTest } from '@maple-routine/core/features/nexon-maintenance/store'
 import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
 import type { BossCycle } from '@maple-routine/core/types'
 import { act } from 'react'
@@ -69,7 +71,10 @@ jest.mock('@maple-routine/core/features/mvp-grade/store', () => ({ useMvpGradeCo
 jest.mock('@maple-routine/core/features/query/reset-timer', () => ({ useResetBoundaryTick: () => {} }))
 jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: () => null }))
 jest.mock('@maple-routine/core/features/schedule-sync/schedule-query', () => ({ refreshSchedules: async () => {} }))
-jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () => ({ useTrackedOcids: () => mockTracked }))
+jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () => ({
+  useTrackedOcids: () => mockTracked,
+  useCharacterProfiles: () => mockProfiles,
+}))
 jest.mock('@maple-routine/core/features/schedule-sync/use-sync-error-toast', () => ({
   useScheduleSyncErrorToast: () => {},
   useStaleCharactersToast: () => {},
@@ -81,6 +86,8 @@ const mockTutorialPage = jest.fn()
 
 const TRACKED = ['a', 'b', 'c']
 let mockTracked = TRACKED
+/** 이름을 아는 캐릭터 */
+let mockProfiles: object = { a: {} }
 /** 기간 스냅샷에서 바꿀 값 */
 let mockSnapshot = {}
 const WEEK = getCurrentBossProfitPeriod('weekly', new Date()).periodKey
@@ -172,6 +179,9 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
+  resetNexonMaintenanceForTest()
+  mockProfiles = { a: {} }
+  mockSnapshot = {}
   window.history.replaceState({ at: 'profit' }, '', '/profit')
   window.scrollTo = jest.fn()
   mockProfitStore.setState(resetPeriod('weekly'))
@@ -282,6 +292,43 @@ describe('튜토리얼', () => {
     mockSnapshot = { ...noRows, periodState: 'failed' }
     await show('phone')
     expect(ready()).toBe(false)
+  })
+})
+
+describe('넥슨 점검', () => {
+  // 앱에서도 보스 관리와 아이템 가격 입력에는 띠가 없고, 누르기 전 페이지에 이미 서 있다.
+  it('점검 띠는 제목 위에 서고, 본문 대신 연 관리 · 가격 입력 페이지에는 없다', async () => {
+    nexonMaintenanceReporter.maintenance('game', '/character/basic')
+    await show('phone')
+    const [strip] = buttons('점검 안내 닫기')
+    expect(strip!.compareDocumentPosition(container.querySelector('h1')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+    await press(PRICE)
+    expect(title()).toBe(PRICE)
+    expect(buttons('점검 안내 닫기')).toHaveLength(0)
+    await goBack()
+
+    await press(card('아델'))
+    await press('보스 관리')
+    expect(title()).toBe('관리 페이지 a')
+    expect(buttons('점검 안내 닫기')).toHaveLength(0)
+  })
+
+  it('카드가 없을 때 이름을 하나도 모르면 언제 채워지는지, 하나라도 알거나 점검이 아니면 처치한 보스가 없다고 적는다', async () => {
+    mockSnapshot = { rows: [], unqueryableCards: [], periodState: 'confirmedEmpty' }
+    const NO_KILLS = '아직 처치한 보스가 없습니다'
+
+    mockProfiles = {}
+    await show('phone')
+    expect(container.textContent).toContain(NO_KILLS)
+
+    await act(async () => nexonMaintenanceReporter.maintenance('game', '/character/basic'))
+    expect(container.textContent).toContain(MAINTENANCE_CHARACTER_TEXT)
+    expect(container.textContent).not.toContain(NO_KILLS)
+
+    mockProfiles = { a: {} }
+    await show('mid')
+    expect(container.textContent).toContain(NO_KILLS)
   })
 })
 

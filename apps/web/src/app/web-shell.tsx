@@ -6,6 +6,7 @@ import { useDeviceConversionStatus } from '@maple-routine/core/features/device-c
 import { refreshGameData, useGameDataStatus } from '@maple-routine/core/features/game-data/sync'
 import { expireRestoredServerData, queryClient } from '@maple-routine/core/features/query/client'
 import { createQueryPersistOptions, markQueryCacheRestored } from '@maple-routine/core/features/query/persist'
+import { seedTrackedBasics } from '@maple-routine/core/features/schedule-sync/schedule-query'
 import { setScreenKind, whenOffOtherScreen } from '@maple-routine/core/features/screen-kind/kind'
 import {
   checkServerMaintenance,
@@ -60,9 +61,13 @@ export function useWebSession(): WebSession {
 
 const persistOptions = createQueryPersistOptions()
 
-/** 브라우저에 남겨 둔 서버 데이터를 만료로 표시한 뒤 복원이 끝났다고 알린다. 새로 고친 페이지가 받은 지 5분 안인 답을 그대로 쓰지 않는다 */
+/**
+ * 비어 있는 추적 캐릭터의 정보를 기기 표로 채우고, 브라우저에 남겨 둔 서버 데이터를 만료로 표시한 뒤 복원이 끝났다고 알린다. 새로 고친 페이지가
+ * 받은 지 5분 안인 답을 그대로 쓰지 않는다.
+ */
 async function handleRestored(): Promise<void> {
   try {
+    await seedTrackedBasics()
     await expireRestoredServerData()
   } finally {
     markQueryCacheRestored()

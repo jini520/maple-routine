@@ -1,6 +1,7 @@
 // 웹 today 위젯. 앱과 같은 값을 넓은 폭에 펼칠 때 갈리는 자리를 본다. 남은 스케줄의 열 · 줄과 열 폭 · 넘기는 화살표 · 보스 한 줄, 끝낸 것,
 // 실패한 캐릭터, 공유 컨텐츠의 CLEAR,
 // 결정석 링의 크기, 다음 파티 스케줄의 빈 상태와 자리, 이번 주 수입의 읽는 중, 가격 미입력 0건, 불러오는 창의 모르는 분모다.
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
 import { remainingOfChecklist, type ScheduleChecklist } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
 import type {
   CrystalMapleIdView,
@@ -344,12 +345,37 @@ describe('인사 줄', () => {
 
   it('EXP 를 소수 셋째 자리까지 적고, 조회할 수 없으면 EXP 대신 조회 불가다', () => {
     const resets = { dailyResetAtMs: 0, weeklyResetAtMs: 0 }
-    const known = renderToStaticMarkup(<TodayGreeting representative={representative as never} fetchedAt={null} {...resets} onOpenMotion={noop} />)
+    const known = renderToStaticMarkup(<TodayGreeting representative={representative as never} awaitsInfo={false} fetchedAt={null} {...resets} onOpenMotion={noop} />)
     expect(known).toContain('37.265%')
 
-    const unknown = renderToStaticMarkup(<TodayGreeting representative={{ ...representative, unavailable: true } as never} fetchedAt={null} {...resets} onOpenMotion={noop} />)
+    const unknown = renderToStaticMarkup(<TodayGreeting representative={{ ...representative, unavailable: true } as never} awaitsInfo={false} fetchedAt={null} {...resets} onOpenMotion={noop} />)
     expect(unknown).toContain('조회 불가')
     expect(unknown).not.toContain('EXP')
+  })
+
+  describe('넥슨이 점검 중이라 받지 못한 캐릭터', () => {
+    const greeting = (view: object | null, awaitsInfo = true) =>
+      renderToStaticMarkup(
+        <TodayGreeting representative={view as never} awaitsInfo={awaitsInfo} fetchedAt={null} dailyResetAtMs={0} weeklyResetAtMs={0} onOpenMotion={noop} />,
+      )
+
+    it('EXP 를 모르면 EXP 알약 자리에 언제 채워지는지 적는다', () => {
+      const html = greeting({ ...representative, expRate: undefined })
+      expect(html).toContain('>아델</p>')
+      expect(html).toContain(MAINTENANCE_CHARACTER_TEXT)
+      expect(html).not.toContain('role="progressbar"')
+    })
+
+    it('이름을 모르면 추적 캐릭터가 없다고 하지 않고 그 문구만 적는다', () => {
+      const html = greeting(null)
+      expect(html).toContain(MAINTENANCE_CHARACTER_TEXT)
+      expect(html).not.toContain('추적 중인 캐릭터가 없습니다')
+    })
+
+    it('기다리는 것이 아니면 EXP 를 몰라도 문구가 없다', () => {
+      expect(greeting({ ...representative, expRate: undefined }, false)).not.toContain(MAINTENANCE_CHARACTER_TEXT)
+      expect(greeting(null, false)).toContain('추적 중인 캐릭터가 없습니다')
+    })
   })
 })
 

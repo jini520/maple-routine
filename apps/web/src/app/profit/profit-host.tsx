@@ -16,10 +16,11 @@ import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
 import type { LoadedFeeContext } from '@maple-routine/core/features/mvp-grade/fee-context'
 import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
+import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { refreshSchedules } from '@maple-routine/core/features/schedule-sync/schedule-query'
-import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
+import { useCharacterProfiles, useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
 import { useScheduleSyncErrorToast, useStaleCharactersToast } from '@maple-routine/core/features/schedule-sync/use-sync-error-toast'
 import { useRecordSummaryPrefetch } from '@maple-routine/core/features/server-sync/record-summary'
 import { failWithToast, saveSettled } from '@maple-routine/core/features/manual-save/use-save-wait'
@@ -36,6 +37,7 @@ import { DropPriceButton } from '../../components/molecules/DropPriceButton'
 import { BossDropModal } from '../../components/organisms/BossDropModal'
 import { DropPriceModal, type PriceChain } from '../../components/organisms/DropPriceModal'
 import { PartySizeModal } from '../../components/organisms/PartySizeModal'
+import { StatusStrips } from '../../components/organisms/StatusStrips'
 import type { BossProfitBodyState } from '../../components/templates/BossProfitBody'
 import { useFrame } from '../../frame/use-frame'
 import { scrollBackTo } from '../../navigation/back-closes-page'
@@ -104,6 +106,8 @@ function BossProfitContent() {
     loadPartyPlans,
   } = useBossProfitStore()
   const trackedOcids = useTrackedOcids()
+  const profiles = useCharacterProfiles()
+  const maintenance = useNexonMaintenanceStore((state) => state.active)
   const round = useBossProfitRound()
   const period = useBossProfitPeriod(tab, periodKey)
   useRecordSummaryPrefetch()
@@ -201,7 +205,9 @@ function BossProfitContent() {
         : characterGroups.length === 0 && !periodPendingAggregation
           ? periodState === 'failed'
             ? 'failed'
-            : 'no-kills'
+            : maintenance && Object.keys(profiles).length === 0
+              ? 'awaits-names'
+              : 'no-kills'
           : 'cards'
   useTutorialPage('boss-profit', {
     visible: managing === null && !pricePage,
@@ -209,8 +215,10 @@ function BossProfitContent() {
     layout: phone ? 'narrow' : 'wide',
   })
 
-  /** 파티 창의 `적용`. 이 자리는 설정이 아니라 그 줄의 기록을 다시 센다. 비율을 쓰면 두 쪽이라 인원 칸도 2 다 */
-  /** 파티 창의 `적용`. 창은 서버가 받은 뒤에 닫는다. 먼저 닫으면 실패했을 때 고친 값이 사라진다 */
+  /**
+   * 파티 창의 `적용`. 이 자리는 설정이 아니라 그 줄의 기록을 다시 센다. 비율을 쓰면 두 쪽이라 인원 칸도 2 다. 창은 서버가 받은 뒤에 닫는다.
+   * 먼저 닫으면 실패했을 때 고친 값이 사라진다.
+   */
   async function applyParty(row: BossProfitRow, next: { partySize: number; shares: BossPartyShareColumns }): Promise<void> {
     const closes = await saveSettled(
       () =>
@@ -256,6 +264,7 @@ function BossProfitContent() {
 
   return (
     <>
+      <StatusStrips page="profit" />
       <ProfitView
         faq={faq}
         fetchedAt={fetchedAt}

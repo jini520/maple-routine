@@ -8,6 +8,7 @@ import { useBossProfitStore } from '@maple-routine/core/features/boss-profit/sto
 import { useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
 import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
 import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
+import { nexonMaintenanceReporter, resetNexonMaintenanceForTest } from '@maple-routine/core/features/nexon-maintenance/store'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { matchBossContent } from '@maple-routine/core/lib/boss/boss-matching'
 import type { ManualTrackedItem } from '@maple-routine/core/types/scheduler'
@@ -67,6 +68,7 @@ jest.mock('@maple-routine/core/features/boss-profit/round-view', () => ({
 jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () => ({
   ...jest.requireActual('@maple-routine/core/features/schedule-sync/use-schedule-queries'),
   useTrackedOcids: () => ['a', 'b'],
+  useCharacterProfiles: () => ({}),
 }))
 jest.mock('@maple-routine/core/features/boss-profit/monthly-crystals', () => ({ useMonthlyCrystalsUpToWeek: () => null }))
 jest.mock('@maple-routine/core/features/maple-id/use-maple-id-owners', () => ({ useMapleIdOwners: () => null }))
@@ -117,6 +119,7 @@ describe('좁음 · 중간 폭의 보스 스케줄러', () => {
   })
 
   beforeEach(() => {
+    resetNexonMaintenanceForTest()
     window.history.replaceState({ at: 'boss' }, '', '/boss')
     window.scrollTo = jest.fn()
     saved.length = 0
@@ -206,6 +209,19 @@ describe('좁음 · 중간 폭의 보스 스케줄러', () => {
       await popped
     })
     expect(container.querySelector('h1')?.textContent).toBe('보스 스케줄러')
+  })
+
+  // 앱에서도 보스 관리에는 띠가 없고, 관리를 누르기 전 페이지에 이미 서 있다.
+  it('점검 띠는 스케줄러의 제목 위에 서고, 관리 페이지에는 없다', () => {
+    nexonMaintenanceReporter.maintenance('game', '/character/basic')
+    show('phone', <BossHost />)
+    const strip = button('점검 안내 닫기')
+    expect(strip).not.toBeNull()
+    expect(strip!.compareDocumentPosition(container.querySelector('h1')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+    act(() => button('보스 관리')?.click())
+    expect(container.querySelector('h1')?.textContent).toBe('보스 관리')
+    expect(button('점검 안내 닫기')).toBeNull()
   })
 
   it('보스 수입의 보스 관리도 좁은 폭에서는 창 대신 그 캐릭터로 연 보스 관리 페이지이고, 뒤로 단추가 보스 수입으로 닫는다', async () => {

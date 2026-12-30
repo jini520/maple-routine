@@ -7,6 +7,7 @@ import { playTutorial, stopTutorial } from '@maple-routine/core/features/tutoria
 import { useEffect, useState } from 'react'
 
 import { ContactModal } from '../../components/organisms/ContactModal'
+import { StatusStrips } from '../../components/organisms/StatusStrips'
 import { TutorialListModal } from '../../components/organisms/TutorialListModal'
 import { MoreBody } from '../../components/templates/MoreBody'
 import { useNoticeFeed } from '../../features/notices/NoticeFeedProvider'
@@ -40,6 +41,8 @@ export function MoreHost() {
 
   return (
     <>
+      {/* 로그인 전에는 넥슨 데이터를 부르지 않아 점검과 상관없다. */}
+      {access === 'ready' ? <StatusStrips page="more" /> : null}
       <MoreBody
         faq={faq}
         feed={feed}

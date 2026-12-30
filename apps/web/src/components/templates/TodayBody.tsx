@@ -56,7 +56,7 @@ function PhoneTodayBody({ view, fetchedAt, party, partyNowMs, onOpenMotion, onSe
   return (
     <div className="flex flex-col gap-3 px-4">
       <PageTitleRow title="today" faq={null} caption={formatFetchedAt(fetchedAt)} />
-      <RepresentativeWidget representative={view.representative} onOpenMotion={onOpenMotion} />
+      <RepresentativeWidget representative={view.representative} awaitsInfo={view.awaitsRepresentativeInfo} onOpenMotion={onOpenMotion} />
       <MaspiWidget maspi={view.maspi} />
       <ResetCountdownWidget dailyResetAtMs={view.resets.daily.atMs} weeklyResetAtMs={view.resets.weekly.atMs} />
       <CrystalSalesWidget mapleIds={view.crystalLimits} page={0} pageCount={1} onPage={NO_PAGING} />
@@ -106,6 +106,7 @@ export function TodayBody(props: TodayBodyProps) {
     <div className="flex flex-col gap-4">
       <TodayGreeting
         representative={view.representative}
+        awaitsInfo={view.awaitsRepresentativeInfo}
         fetchedAt={fetchedAt}
         dailyResetAtMs={view.resets.daily.atMs}
         weeklyResetAtMs={view.resets.weekly.atMs}

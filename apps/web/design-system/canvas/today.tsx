@@ -594,6 +594,7 @@ export const page: CanvasPage = {
       widgetBoard('web-today-greeting', 'today · 위젯 · 인사', [
         widget('데모 값', 1200, 210, () => (
           <TodayGreeting
+            awaitsInfo={false}
             representative={TODAY.representative}
             fetchedAt={FETCHED_AT}
             dailyResetAtMs={TODAY.resets.daily.atMs}

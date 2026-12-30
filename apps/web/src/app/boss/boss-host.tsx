@@ -28,6 +28,7 @@ import type { BossDifficulty } from '@maple-routine/core/types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { PartySizeModal } from '../../components/organisms/PartySizeModal'
+import { StatusStrips } from '../../components/organisms/StatusStrips'
 import {
   BossSchedulerBody,
   type BossCardBodyView,
@@ -248,6 +249,7 @@ function BossSchedulerContent() {
 
   return (
     <>
+      <StatusStrips page="boss" />
       <BossSchedulerBody
         faq={faq}
         caption={formatFetchedAt(fetchedAt)}
