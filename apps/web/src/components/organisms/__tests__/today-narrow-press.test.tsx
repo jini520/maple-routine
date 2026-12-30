@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-// 웹 today 의 좁음 · 중간 폭에서 누르는 것. 남은 스케줄의 캐릭터 줄을 펼치고 접는 것과 좁은 폭 공유 컨텐츠의 메이플 ID 드롭다운을 본다.
+// 웹 today 의 좁음 · 중간 폭에서 누르는 것. 중간 폭의 남은 스케줄은 누를 것이 없는 칸이라는 것과 좁은 폭의 캐릭터 줄을 펼치고 접는 것, 좁은 폭 공유 컨텐츠의 메이플 ID 드롭다운을 본다.
 // 그리는 모양은 `today-narrow.test.tsx` 가 본다.
 import { remainingOfChecklist, type ScheduleChecklist } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
 import type { ScheduleRowView, SharedContentGroupView } from '@maple-routine/core/features/today/view-model'
@@ -47,12 +47,32 @@ describe('좁음 · 중간 폭에서 누르기', () => {
   const toggles = () => [...host.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')]
   const opened = () => toggles().filter((button) => button.getAttribute('aria-expanded') === 'true').map((button) => button.closest('article')?.getAttribute('aria-label'))
 
-  // 여섯 명을 다 펼치면 위젯이 화면 몇 개 길이가 된다. 앱 위젯처럼 한 줄만 펼친다.
-  it('좁음 · 중간 폭의 남은 스케줄은 캐릭터마다 한 줄이고, 누르면 그 줄만 펼쳐 퀘스트 다음에 보스를 놓고, 다시 누르면 접는다', () => {
-    const rows = [row('하나', { weekly: [quest('주간퀘')], weeklyBosses: [boss('주간보스')] }), row('둘', { weekly: [quest('둘퀘')] })]
+  it.each([
+    [3, 'grid-cols-2'],
+    [1, null],
+  ])('중간 폭의 남은 스케줄은 펼침 단추 없이 모두 보이고, 캐릭터가 %i 명이면 한 줄의 칸은 %s 다', (count, columns) => {
+    const rows = ['하나', '둘', '셋'].slice(0, count).map((name) => row(name, { weekly: [quest(`${name}퀘`)], weeklyBosses: [boss(`${name}보스`)] }))
     act(() =>
       root.render(
         <FrameScope value="mid">
+          <RemainingScheduleWidget rows={rows} initialCycle="weekly" />
+        </FrameScope>,
+      ),
+    )
+    expect(toggles()).toEqual([])
+    expect(host.querySelector('[class*="grid-cols"]')?.classList.contains('grid-cols-2') ?? null).toBe(columns === null ? null : true)
+    for (const { characterName } of rows) {
+      expect(host.textContent).toContain(`${characterName}퀘`)
+      expect(host.querySelector(`[aria-label="하드 ${characterName}보스"]`)).not.toBeNull()
+    }
+  })
+
+  // 여섯 명을 다 펼치면 위젯이 화면 몇 개 길이가 된다. 앱 위젯처럼 한 줄만 펼친다.
+  it('좁은 폭의 남은 스케줄은 캐릭터마다 한 줄이고, 누르면 그 줄만 펼쳐 퀘스트 다음에 보스를 놓고, 다시 누르면 접는다', () => {
+    const rows = [row('하나', { weekly: [quest('주간퀘')], weeklyBosses: [boss('주간보스')] }), row('둘', { weekly: [quest('둘퀘')] })]
+    act(() =>
+      root.render(
+        <FrameScope value="phone">
           <RemainingScheduleWidget rows={rows} initialCycle="weekly" />
         </FrameScope>,
       ),
@@ -62,9 +82,9 @@ describe('좁음 · 중간 폭에서 누르기', () => {
 
     act(() => toggles()[0]?.click())
     expect(opened()).toEqual(['하나'])
-    const text = host.textContent ?? ''
-    expect(text.indexOf('주간퀘')).toBeGreaterThan(-1)
-    expect(text.indexOf('주간퀘')).toBeLessThan(text.indexOf('주간보스'))
+    const html = host.innerHTML
+    expect(html.indexOf('주간퀘')).toBeGreaterThan(-1)
+    expect(html.indexOf('주간퀘')).toBeLessThan(html.indexOf('하드 주간보스'))
 
     act(() => toggles()[1]?.click())
     expect(opened()).toEqual(['둘'])
