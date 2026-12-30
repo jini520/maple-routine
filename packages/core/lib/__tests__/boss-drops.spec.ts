@@ -186,7 +186,7 @@ describe('다른 칸을 가리키는 줄', () => {
   afterEach(() => bossDropsTable.set(원래))
 
   it('보스 표에 없는 난이도 줄 · 아이템 표에 없는 아이템 줄을 가리키는 보상은 후보에 세우지 않는다', () => {
-    const 스우노말 = getBossDropCandidates('lotus', 패치전, null).map((candidate) => candidate.key)
+    const 스우노멀 = getBossDropCandidates('lotus', 패치전, null).map((candidate) => candidate.key)
     bossDropsTable.set({
       ...원래,
       bossDifficultyRewards: [
@@ -196,7 +196,7 @@ describe('다른 칸을 가리키는 줄', () => {
       ],
     })
 
-    expect(getBossDropCandidates('lotus', 패치전, null).map((candidate) => candidate.key)).toEqual(스우노말)
+    expect(getBossDropCandidates('lotus', 패치전, null).map((candidate) => candidate.key)).toEqual(스우노멀)
   })
 
   // 상자 내용물은 상자 연마석 줄을 가리킨다. 기록은 아직 원래 연마석의 key 를 적어 같은 key 로 세워야 한다.
