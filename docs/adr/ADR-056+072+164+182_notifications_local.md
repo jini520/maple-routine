@@ -380,7 +380,7 @@ iOS 는 알림에 소리가 없으면 무음 알림으로 띄운다. 애플워�
   `native/adapters/rn-background-task.ts` 다. 태스크 정의 `defineBackgroundRefreshTask` 는 `apps/mobile/index.ts` 최상위에서
   부른다(결정 1).
 - 몸통은 `features/schedule-alert/background-refresh.ts` 의 `runBackgroundRefresh` 다. 쿼리 캐시 복원을
-  기다리고(`whenQueryCacheRestored`), `refreshSchedules` 로 회차를 받고, `reconcileLocalNotifications` 를 돈다.
+  기다리고(`whenQueryCacheRestored`), `refreshSchedulesInBackground` 로 회차를 받고, `requestNotificationReconcile` 을 돈다.
   회차가 실패해도 재조정은 한다. 캐시의 마지막 상태로 다시 쓰는 것이고 이미 서 있는 예약과 같으면 아무것도 안
   한다.
 - 등록은 앱을 켤 때 스위치가 켜져 있으면 `register(120)`(최소 간격 120분)이고 스위치를 끄면 `unregister` 다.

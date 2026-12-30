@@ -131,7 +131,7 @@ function previousReceivedAt(): string | null {
 
 const roundReceivedListeners = new Set<() => void>()
 
-/** OS 가 깨운 배경 실행의 회차인가. 그 회차는 서버 동기화를 깨우지 않는다. */
+/** OS 가 깨운 배경 실행의 회차인가. 그 회차는 받음 알림을 내지 않는다. */
 let inBackground = false
 
 /**
@@ -238,7 +238,7 @@ export async function refreshSchedules(): Promise<void> {
   await queryClient.fetchQuery({ ...scheduleRoundOptions, staleTime: 0 }).catch(() => undefined)
 }
 
-/** OS 가 깨운 배경 실행의 회차. 신선해도 받고, 서버 동기화는 깨우지 않는다. */
+/** OS 가 깨운 배경 실행의 회차. 신선해도 받고, 받음 알림은 내지 않는다. */
 export async function refreshSchedulesInBackground(): Promise<void> {
   inBackground = true
   try {
