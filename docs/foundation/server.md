@@ -36,6 +36,7 @@
 | `features/auth/server-identity.ts` | 쓰기 요청에 싣는 신원 헤더 |
 | `lib/crypto/nexon-id-hash.ts` | 넥슨 식별자(메이플 ID · ocid)의 SHA-256. 서버에는 원문 대신 이 값을 보낸다 |
 | `lib/crypto/api-key-hash.ts` | API 키의 SHA-256. 서버에는 보내지 않고, 기기가 서버에 등록한 부계정 키를 적을 때 쓴다 |
+| `lib/crypto/session-hash.ts` | 세션의 SHA-256. 서버에는 보내지 않고, 기기가 메이플 ID 를 어느 로그인으로 알렸는지 적을 때 쓴다 |
 
 `features/*` 는 서버를 직접 부르지 않고 이 어댑터를 거친다.
 
