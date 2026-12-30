@@ -11,11 +11,11 @@ const CARD_FIGURE_HEIGHT = 76
 const CARD_FIGURE_SCALE = CARD_FIGURE_HEIGHT / FIGURE_HEIGHT
 
 /** 인사 줄의 전신 그림(128 × 116)을 앱 카드 크기로 줄인 것. 그림의 자르기와 움직임은 인사 줄과 같다 */
-function CardFigure({ view }: { readonly view: RepresentativeView }) {
+function CardFigure({ view, imageUrl }: { readonly view: RepresentativeView; readonly imageUrl: string | null }) {
   return (
     <span className="relative block shrink-0" style={{ width: FIGURE_WIDTH * CARD_FIGURE_SCALE, height: CARD_FIGURE_HEIGHT }}>
       <span className="absolute top-0 left-0 origin-top-left" style={{ transform: `scale(${CARD_FIGURE_SCALE})` }}>
-        <RepresentativeFigure name={view.name} imageUrl={view.imageUrl} unavailable={view.unavailable} motion={view.motion} prefetchAfterReady={SHEET_FRAMES} />
+        <RepresentativeFigure name={view.name} imageUrl={imageUrl} motion={view.motion} prefetchAfterReady={SHEET_FRAMES} />
       </span>
     </span>
   )
@@ -56,15 +56,16 @@ export function RepresentativeWidget({ representative, onOpenMotion }: { readonl
       </section>
     )
   }
+  const imageUrl = representative.unavailable ? null : representative.imageUrl
   return (
     <section aria-label="대표 캐릭터" className="flex items-center gap-4 rounded-[24px] bg-panel px-4 py-3.5">
       {/* 실루엣은 멈춰 서 있어 고른 동작을 보여 줄 수 없다. 그래서 누를 곳이 없다. */}
-      {representative.unavailable ? (
-        <CardFigure view={representative} />
+      {imageUrl === null ? (
+        <CardFigure view={representative} imageUrl={imageUrl} />
       ) : (
         <button type="button" aria-label="대표 캐릭터 동작" onClick={onOpenMotion} className="group relative shrink-0">
           <span aria-hidden="true" className="absolute -inset-1 rounded-[16px] group-hover:bg-hover" />
-          <CardFigure view={representative} />
+          <CardFigure view={representative} imageUrl={imageUrl} />
         </button>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">

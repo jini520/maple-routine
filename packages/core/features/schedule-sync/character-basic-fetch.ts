@@ -49,6 +49,12 @@ function isFresh(cachedAt: string, now: Date): boolean {
   return elapsed >= 0 && elapsed < CHARACTER_BASIC_TTL_MS
 }
 
+/** 받은 지 5분 안이라 넥슨을 부르지 않고 캐시를 쓸 캐릭터인가 */
+export function isCharacterBasicFresh(ocid: string, now: Date): boolean {
+  const cached = readCharacterBasic(ocid)
+  return cached !== null && isFresh(cached.cachedAt, now)
+}
+
 /**
  * 호출 하나의 예외.
  *
@@ -71,6 +77,8 @@ function putInQueryCache(ocid: string, entry: CachedCharacterBasicEntry): void {
  * 실패는 삼킨다. 이 저장은 호출부가 기다리는 값이 아니라 뒷정리라, 못 썼다고 조회가 실패하면 안 된다.
  */
 async function saveSnapshot(ocid: string, { profile, cachedAt }: CachedCharacterBasicEntry): Promise<void> {
+  // 표의 얼굴 칸은 비울 수 없다. 넥슨에서 받은 값에는 얼굴이 늘 있다.
+  if (profile.imageUrl === null) return
   await saveCharacterProfile({
     ocid,
     name: profile.name,

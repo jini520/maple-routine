@@ -33,13 +33,16 @@ jest.mock('@maple-routine/core/features/inventory/load', () => ({
 }))
 jest.mock('@maple-routine/core/features/cashbook/records', () => ({
   ...jest.requireActual<typeof import('@maple-routine/core/features/cashbook/records')>('@maple-routine/core/features/cashbook/records'),
-  loadTrackedCharacters: jest.fn(async () => [
-    { ocid: 'ocid-a', name: '낮잠곰', level: 304, worldKey: 'scania' },
-    { ocid: 'ocid-b', name: '단풍줍기', level: 281, worldKey: 'luna' },
-  ]),
   loadFragmentStorage: jest.fn(async () => 120),
   loadHuntCoreStorage: jest.fn(async () => ({ 'i-core-ultima': 42 })),
 }))
+jest.mock('@maple-routine/core/features/cashbook/use-tracked-characters', () => {
+  const characters = [
+    { ocid: 'ocid-a', name: '낮잠곰', level: 304, worldKey: 'scania' },
+    { ocid: 'ocid-b', name: '단풍줍기', level: 281, worldKey: 'luna' },
+  ]
+  return { useTrackedCharacters: () => characters }
+})
 jest.mock('@maple-routine/core/features/inventory/actions', () => ({
   loadDropForSale: jest.fn(),
   sellDrop: jest.fn(async () => undefined),

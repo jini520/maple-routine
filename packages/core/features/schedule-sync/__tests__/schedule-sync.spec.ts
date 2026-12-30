@@ -1355,7 +1355,35 @@ describe('syncSchedules', () => {
 
       expect(results[0].isStale).toBe(false)
       expect(results[0].error).toBeNull()
-      // 실패는 기존 캐시를 그대로 두는 것으로 끝난다. 받은 적이 없으니 캐시도 비어 있다.
+    })
+
+    // 점검 중에는 `character/list` 만 답한다. 받은 적이 없는 새 기기도 이름과 레벨은 보인다.
+    it('mockCharacter/basic 이 실패했고 받아 둔 값이 없으면 character/list 의 값으로 채운다', async () => {
+      fetchCharacterListMock.mockResolvedValue([account('acc-1', [mockCharacter('ocid-1', '목록이름')])])
+      fetchSchedulerCharacterStateMock.mockResolvedValue(schedulerState('캐릭터1'))
+      fetchCharacterBasicMock.mockRejectedValue(new NexonMaintenanceError('점검', 'game'))
+
+      await syncSchedules(['ocid-1'])
+
+      expect(readBasic('ocid-1')?.profile).toEqual({
+        name: '목록이름',
+        level: 200,
+        imageUrl: null,
+        accessFlag: false,
+        world: '베라',
+        worldKey: 'bera',
+        jobClass: '렌',
+      })
+      expect(saveCharacterProfileMock).not.toHaveBeenCalled()
+    })
+
+    it('조회 불가로 실패한 캐릭터는 채우지 않는다', async () => {
+      fetchCharacterListMock.mockResolvedValue([account('acc-1', [mockCharacter('ocid-1')])])
+      fetchSchedulerCharacterStateMock.mockResolvedValue(schedulerState('캐릭터1'))
+      fetchCharacterBasicMock.mockRejectedValue(new NexonBadRequestError('x', 'OPENAPI00003'))
+
+      await syncSchedules(['ocid-1'])
+
       expect(readBasic('ocid-1')).toBeUndefined()
     })
 
@@ -1372,7 +1400,7 @@ describe('syncSchedules', () => {
 
       await syncSchedules(['ocid-1', 'ocid-2'])
 
-      expect(readBasic('ocid-1')).toBeUndefined()
+      expect(readBasic('ocid-1')?.cachedAt).toBe('1970-01-01T00:00:00.000Z')
       expect(readBasic('ocid-2')).toEqual({
         profile: basicProfile({ name: '갱신-ocid-2', level: 293, jobClass: '렌' }),
         cachedAt: NOW,
@@ -2325,7 +2353,7 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
     await promise
   })
 
-  it('개별 실패는 기존 캐시 값을 유지한 채 조용히 넘어간다', async () => {
+  it('개별 실패는 기존 캐시 값을 유지한다', async () => {
     const characters = [mockCharacter('ocid-1', '캐시캐릭')]
     fetchCharacterListMock.mockResolvedValue([account('acc-1', characters)])
     seedBasic('ocid-1', {
@@ -2335,12 +2363,107 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
     fetchCharacterBasicMock.mockRejectedValue(new NexonNetworkError('timeout'))
 
     const onUpdate = jest.fn()
-    await getCharacterPickerRoster(onUpdate, { accountId: 'acc-1' })
+    await getCharacterPickerRoster(onUpdate, { accountId: 'acc-1' }).catch(() => undefined)
 
     const last = onUpdate.mock.calls.at(-1)?.[0]
     expect(last).toEqual([
       { ocid: 'ocid-1', name: '캐시캐릭', level: 150, imageUrl: basicProfile({ name: '캐시캐릭', level: 150 }).imageUrl, world: '베라', worldKey: 'bera', jobClass: '렌' },
     ])
+  })
+
+  describe('새로 부른 mockCharacter/basic 이 하나도 성공하지 못했을 때', () => {
+    const 점검 = () => new NexonMaintenanceError('점검', 'game')
+
+    async function setTrackedOcids(ocids: string[]): Promise<void> {
+      await prefs.set('trackedCharacters', JSON.stringify(ocids))
+    }
+
+    const 부르기 = async () => {
+      const onUpdate = jest.fn()
+      const error = await getCharacterPickerRoster(onUpdate, { accountId: 'acc-1' }).then(
+        () => null,
+        (failure: unknown) => failure,
+      )
+      return { error, last: (onUpdate.mock.calls.at(-1)?.[0] ?? null) as CharacterPickerEntry[] | null }
+    }
+
+    beforeEach(() => {
+      fetchCharacterListMock.mockResolvedValue([account('acc-1', [mockCharacter('ocid-1'), mockCharacter('ocid-2')])])
+    })
+
+    // 삼키면 화면이 아무도 확인하지 못한 것을 `모두 조회할 수 없어요` 로 말한다.
+    it('그 실패로 끝나고 빈 목록을 내보내지 않는다', async () => {
+      fetchCharacterBasicMock.mockRejectedValue(점검())
+
+      const { error, last } = await 부르기()
+
+      expect(error).toBeInstanceOf(NexonMaintenanceError)
+      expect(last).toBeNull()
+    })
+
+    it('받아 둔 후보는 내보낸 채로 둔다', async () => {
+      seedBasic('ocid-1', { profile: basicProfile({ name: '캐시캐릭', level: 150 }), cachedAt: STALE_CACHED_AT })
+      fetchCharacterBasicMock.mockRejectedValue(점검())
+
+      const { error, last } = await 부르기()
+
+      expect(error).toBeInstanceOf(NexonMaintenanceError)
+      expect(last?.map((entry) => entry.ocid)).toEqual(['ocid-1'])
+    })
+
+    it('하나라도 성공했으면 실패로 끝내지 않는다', async () => {
+      fetchCharacterBasicMock.mockImplementation(async (_apiKey: string, ocid: string) => {
+        if (ocid === 'ocid-1') throw 점검()
+        return basicProfile({ name: '정상', level: 250 })
+      })
+
+      const { error, last } = await 부르기()
+
+      expect(error).toBeNull()
+      expect(last?.map((entry) => entry.ocid)).toEqual(['ocid-2'])
+    })
+
+    it('5분 안에 받아 둔 값은 성공으로 세지 않는다', async () => {
+      seedBasic('ocid-1', { profile: basicProfile({ name: '캐릭터-ocid-1', level: 150 }), cachedAt: NOW })
+      fetchCharacterBasicMock.mockRejectedValue(점검())
+
+      const { error, last } = await 부르기()
+
+      expect(error).toBeInstanceOf(NexonMaintenanceError)
+      expect(last?.map((entry) => entry.ocid)).toEqual(['ocid-1'])
+    })
+
+    it('모두 조회 불가면 실패가 아니다', async () => {
+      fetchCharacterBasicMock.mockRejectedValue(new NexonBadRequestError('x', 'OPENAPI00003'))
+
+      const { error, last } = await 부르기()
+
+      expect(error).toBeNull()
+      expect(last).toEqual([])
+    })
+
+    it('추적 중인 캐릭터는 character/list 의 값으로 남긴다. 조회 불가가 아니다', async () => {
+      await setTrackedOcids(['ocid-1'])
+      fetchCharacterBasicMock.mockRejectedValue(점검())
+
+      const { last } = await 부르기()
+
+      expect(last).toEqual([
+        { ocid: 'ocid-1', name: '캐릭터-ocid-1', level: 200, imageUrl: null, world: '베라', worldKey: 'bera', jobClass: '렌' },
+      ])
+    })
+
+    // 표시가 없으면 선택에서 뺀 캐릭터가 아래 후보 칸에 고를 수 있는 것처럼 선다.
+    it('이미 조회 불가로 적힌 추적 캐릭터는 조회 불가로 남긴다', async () => {
+      await setTrackedOcids(['ocid-1'])
+      const { markScheduleProbeUnavailable } = require('../../../storage/schedule-probe-ledger') as typeof import('../../../storage/schedule-probe-ledger')
+      await markScheduleProbeUnavailable('ocid-1')
+      fetchCharacterBasicMock.mockRejectedValue(점검())
+
+      const { last } = await 부르기()
+
+      expect(last).toMatchObject([{ ocid: 'ocid-1', name: '캐릭터-ocid-1', unavailable: true }])
+    })
   })
 
   it('한 캐릭터에서 401(NexonAuthError)이 발생하면 전체를 에러로 던진다', async () => {

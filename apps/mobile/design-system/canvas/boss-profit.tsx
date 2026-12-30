@@ -539,6 +539,7 @@ export const page: CanvasPage = {
         scenes: [
           profitScene('불러오는 중', LOADING, 'top', undefined, null),
           profitScene('처치한 보스 없음', { ...WEEKLY, rows: [], periodState: 'confirmedEmpty' }),
+          profitScene('넥슨 점검 중이라 캐릭터 이름을 모름', { ...WEEKLY, rows: [], periodState: 'confirmedEmpty', awaitsCharacterNames: true }),
           profitScene('불러오지 못함', { ...WEEKLY, rows: [], periodState: 'failed' }),
           profitScene('추적 캐릭터 없음', { ...WEEKLY, rows: [], trackedOcids: [] }, 'top', undefined, null),
           profitScene('조회할 수 없는 캐릭터', { ...WEEKLY, characterIssues: { [TAYO.ocid]: 'unavailable' }, expandedOcids: [] }),

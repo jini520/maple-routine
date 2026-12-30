@@ -43,7 +43,8 @@ export interface CharacterPickerEntry {
 export interface CharacterBasicProfile {
   name: string
   level: number
-  imageUrl: string
+  /** 얼굴을 모르면 `null`. 넥슨 점검 중에 `character/list` 의 값으로 채운 캐릭터가 그렇다(`features/schedule-sync/seed-basic.ts`) */
+  imageUrl: string | null
   accessFlag: boolean
   // character/basic 응답의 world_name. 이전 캐시엔 없을 수 있어 옵셔널.
   world?: string

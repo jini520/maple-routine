@@ -12,6 +12,7 @@ import { useContentSchedule } from '@maple-routine/core/features/content-schedul
 import { useFigureMotionStore } from '@maple-routine/core/features/figure-motion/store'
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
+import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 import { useMaspi } from '@maple-routine/core/features/market/query'
 import { useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
@@ -103,6 +104,7 @@ function TodayContent() {
   useEffect(() => resetSharedMapleId, [resetSharedMapleId])
   const maspi = useMaspi()
   const mapleIdNames = useMapleIdNamesStore((state) => state.names)
+  const nexonMaintenance = useNexonMaintenanceStore((state) => state.active)
   const fetchedAt = useRealtimeFetchedAt()
   // 다음 파티 스케줄의 D-day 와 남은 시간은 1분마다 다시 잰다. 앱 위젯과 같은 간격이다.
   const partyNowMs = useNowMs(MINUTE_MS)
@@ -132,6 +134,7 @@ function TodayContent() {
     mapleIds,
     selectedSharedMapleId,
     mapleIdNames,
+    nexonMaintenance,
   })
 
   const representative = view.representative
@@ -155,7 +158,7 @@ function TodayContent() {
         onOpenMotion={() => setMotionOpen(true)}
         onSelectSharedMapleId={selectSharedMapleId}
       />
-      {motionOpen && representative !== null ? (
+      {motionOpen && representative !== null && representative.imageUrl !== null ? (
         <FigureMotionModal
           name={representative.name}
           imageUrl={representative.imageUrl}

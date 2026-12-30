@@ -19,6 +19,7 @@ import { useHuntHandsForm } from '@maple-routine/core/features/cashbook/hunt-han
 import type { MesoRateLoad } from '@maple-routine/core/features/cashbook/meso-rate'
 import type { TypedMesoRates } from '@maple-routine/core/storage/typed-meso-rates'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
+import { useCharacterPlaceholder } from '@maple-routine/core/features/cashbook/use-character-placeholder'
 import { closeInputCard, openInputCard } from '@maple-routine/core/features/input-card/store'
 import { characterDecorOf, requiredCharacterOptions } from '../character-options'
 import { FIELD_CELL_CLASS, FieldCard, QuantityStepper, SelectRow } from '../sheet-fields'
@@ -45,6 +46,7 @@ export function HuntHandsForm(
   const { text: hoursText, pristine: hoursPristine, set: setHoursText } = form.hours
   const { fee } = fragment
   const { saving, removing, submit, remove } = useSheetSubmit(props)
+  const characterPlaceholder = useCharacterPlaceholder(props.characters.length)
 
   /** 캐릭터 메획을 카드로 받는다. 계산기 폼과 같은 카드다. 치는 값은 캐릭터 메획이고 줄에는 혜택을 더한 값이 선다 */
   function editMesoRate(): void {
@@ -81,7 +83,7 @@ export function HuntHandsForm(
         <SelectRow
           testID="income-sheet-chain"
           label="캐릭터"
-          placeholder="캐릭터 선택"
+          placeholder={characterPlaceholder}
           options={requiredCharacterOptions(props.characters)}
           selected={ocid}
           onSelect={selectCharacter}

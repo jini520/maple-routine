@@ -1,8 +1,8 @@
 /**
  * 대표 캐릭터 전신 그림의 브라우저 판. 위젯과 동작 고르기 시트의 미리보기가 같은 크기로 쓰는 부품.
  *
- * 넥슨의 동작 그림은 밖의 주소라 캔버스가 받지 않아서, 고른 동작과 관계없이 `imageUrl` 한 장으로 멈춰 선다. 조회 불가면 흰
- * 실루엣이 같은 칸에 선다
+ * 넥슨의 동작 그림은 밖의 주소라 캔버스가 받지 않아서, 고른 동작과 관계없이 `imageUrl` 한 장으로 멈춰 선다. 그릴 얼굴이
+ * 없으면(`null`) 흰 실루엣이 같은 칸에 선다
  */
 import { unknownCharacterAsset } from '@maple-routine/core/lib/assets/asset-lookup'
 import { FIGURE_BOX, figureCropStyle } from '@maple-routine/core/lib/figure-crop'
@@ -47,14 +47,15 @@ function figurePlacement(scale: number, known: boolean): { box: { width: number;
  * 서고 칸 밖도 자르지 않는다
  */
 export function RepresentativeFigure(props: RepresentativeFigureProps): React.JSX.Element {
-  const silhouette = props.unavailable ? unknownCharacterAsset() : null
-  const { box, image } = figurePlacement(props.scale ?? 1, !props.unavailable)
-  const source = props.unavailable ? (silhouette === null ? null : imageUri(silhouette)) : props.imageUrl
+  const known = props.imageUrl !== null
+  const silhouette = unknownCharacterAsset()
+  const { box, image } = figurePlacement(props.scale ?? 1, known)
+  const source = props.imageUrl ?? (silhouette === null ? null : imageUri(silhouette))
   return (
     <View testID={`${props.testIdPrefix}-frame`} style={{ ...box, transform: [{ scaleX: -1 }] }}>
       {source !== null && (
         <img
-          data-testid={props.unavailable ? `${props.testIdPrefix}-unknown` : props.testIdPrefix}
+          data-testid={known ? props.testIdPrefix : `${props.testIdPrefix}-unknown`}
           alt={props.name}
           src={source}
           style={{ ...image, maxWidth: 'none' }}

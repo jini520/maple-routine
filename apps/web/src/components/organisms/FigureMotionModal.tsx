@@ -314,7 +314,7 @@ export function FigureMotionModal({
         </button>
         <div className="flex items-center justify-center rounded-[14px] bg-field p-3">
           {/* 고르는 그때 고른 조합의 그림을 받는다. 하나도 고르지 않은 쪽이 있으면 지금 값으로 선다. */}
-          <RepresentativeFigure name={name} imageUrl={imageUrl} unavailable={false} motion={complete ? draft : motion} />
+          <RepresentativeFigure name={name} imageUrl={imageUrl} motion={complete ? draft : motion} />
         </div>
         <Button variant="primary" busy={saving} disabled={!complete} onClick={() => void apply()} className="w-full">
           적용

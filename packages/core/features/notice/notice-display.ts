@@ -74,3 +74,8 @@ function subjectParticle(word: string): '이' | '가' {
 export function emptyNoticeText(label: string): string {
   return `아직 받은 ${label}${subjectParticle(label)} 없습니다`
 }
+
+/** 넥슨이 점검 중이라 받지 못한 분류의 문구. 받은 글이 없을 때 `emptyNoticeText` 를 대신한다. */
+export function maintenanceNoticeText(label: string): string {
+  return `API 점검이 끝나면 ${label}${subjectParticle(label)} 갱신됩니다`
+}

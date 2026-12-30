@@ -47,6 +47,7 @@ import { HuntLootCells } from './hunt-loot-cells'
 import type { HuntFloorLoaders } from '@maple-routine/core/features/cashbook/hunt-fragments'
 import { useHuntCalculatorForm } from '@maple-routine/core/features/cashbook/hunt-calculator-form'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
+import { useCharacterPlaceholder } from '@maple-routine/core/features/cashbook/use-character-placeholder'
 import { closeInputCard, openInputCard } from '@maple-routine/core/features/input-card/store'
 import { COUNT_QUICK_ADDS, SOJAE_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 
@@ -287,6 +288,7 @@ export function HuntCalculatorForm(
   const { text: sojaeText, pristine: sojaePristine, set: setSojaeText } = form.sojae
   const { fee } = fragment
   const { saving, removing, submit, remove } = useSheetSubmit(props)
+  const characterPlaceholder = useCharacterPlaceholder(props.characters.length)
 
   /**
    * 캐릭터 메소 획득량을 카드로 받는다. 머리의 동기화가 넥슨 값을 다시 읽는다. 표식이 없다. 메소를 받는 칸이 아니라 배수라 주머니를 달면 틀린 말이 되고, 읽기(`1200만`)도 세
@@ -328,7 +330,7 @@ export function HuntCalculatorForm(
           <SelectRow
             testID="income-sheet-chain"
             label="캐릭터"
-            placeholder="캐릭터 선택"
+            placeholder={characterPlaceholder}
             options={requiredCharacterOptions(props.characters)}
             selected={ocid}
             onSelect={selectCharacter}

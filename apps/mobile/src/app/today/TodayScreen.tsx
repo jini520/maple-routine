@@ -62,6 +62,7 @@ import { useFigureMotionStore } from '@maple-routine/core/features/figure-motion
 import { useTodaySharedMapleIdStore } from '@maple-routine/core/features/today/shared-maple-id'
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
+import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 import { buildTodayViewModel, type TodayViewModel } from '@maple-routine/core/features/today/view-model'
 import { hasLoadedCharacters } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import type { FaqSheetContent } from '@maple-routine/core/types/faq'
@@ -124,6 +125,7 @@ export function TodayScreen(): React.JSX.Element {
   // 마운트하는 것만으로는 첫 메이플 ID 로 돌아가지 않는다.
   useEffect(() => resetSharedMapleId, [resetSharedMapleId])
   const mapleIdNames = useMapleIdNamesStore((state) => state.names)
+  const nexonMaintenance = useNexonMaintenanceStore((state) => state.active)
 
   const fetchedAt = useRealtimeFetchedAt()
 
@@ -154,6 +156,7 @@ export function TodayScreen(): React.JSX.Element {
     mapleIds,
     selectedSharedMapleId,
     mapleIdNames,
+    nexonMaintenance,
   })
 
   // KST 자정을 넘기면 다시 그린다. 초기화 시각과 기간 값은 이 렌더의 `now` 로 정해져서, 다시 렌더되지 않으면

@@ -17,6 +17,7 @@
 | `features/notice/notice-feed.ts` | 분류 하나를 받는다(`receiveNoticeKind`) · 상세를 서버와 넥슨으로 나눠 부른다(`fetchNoticeDetail`) · 분류별로 묶는다(`groupNoticesByKind`) |
 | `features/notice/notice-query.ts` | 분류마다의 공지 쿼리 `notices(kind)`. 화면이 읽는 `useNotices`, 당김의 `refreshNoticeKinds`, 상세가 먼저 그릴 공지를 찾는 `findCachedNotice`, 없다는 답에 빼는 `forgetNotice`, today 배너의 `useNoticeBanner`. 기기에 저장된다([[ADR-142]] 결정 7) |
 | `features/notice/notice-display.ts` | 화면에 적는 제목 · 기간 · 빈 문구 · 배너 비율 |
+| `features/notice/use-empty-notice-text.ts` | 보일 글이 없는 분류의 문구. 넥슨이 점검 중인 때를 가른다 |
 | `features/notice/format.ts` | 발행일 표기(`2026. 9. 10.`) |
 | `features/notice/receive.ts` | 푸시 `data` 를 공지로 읽는다 |
 | `features/notice/use-notice-delivery.ts` | 공지 푸시가 앱에 닿는 세 경우 |
@@ -145,6 +146,9 @@
 | 이벤트 · 캐시샵 | 그림 위. 왼쪽에 기간(없는 이벤트는 발행일), 오른쪽에 `자세히 보기` | 카드 없이 화면 폭 전체. 태블릿은 본문 폭까지([[ADR-191]] 결정 1) |
 
 목록 화면의 이벤트 · 캐시샵 카드는 그림 · 제목 · 기간이다. 테두리와 구분선은 없다.
+
+보일 글이 없는 분류는 `아직 받은 {분류 이름}이/가 없습니다` 다. 넥슨이 점검 중이면 넥슨 분류 넷은 `API 점검이 끝나면 {분류 이름}이/가
+갱신됩니다` 로 바뀐다([[ADR-022]] 결정 9). 더보기의 소식과 목록 화면이 같다.
 
 그림은 `expo-image` 로 그려 기기에 남긴다. 본문 그림을 받는 동안에는 그 자리에 스켈레톤을 깐다.
 본문 HTML 에서 화면에 안 보이는 글자(그림 위의 투명 글자)와 업데이트 맨 위의 목차는 버린다.

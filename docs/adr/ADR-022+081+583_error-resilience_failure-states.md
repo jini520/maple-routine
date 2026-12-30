@@ -1,8 +1,8 @@
-# ADR-022+081 실패를 알리는 방법과 기간 데이터 상태
+# ADR-022+081+583 실패를 알리는 방법과 기간 데이터 상태
 
 > 🟢 유효
 > 옛 번호: ADR-008 · ADR-065 결정 4 · 5 · ADR-068 · ADR-114 결정 2 · 3 · 4 · ADR-117 결정 6
-> 관련 소스: `nexon/http.ts` · `features/schedule-sync/errors.ts` · `features/schedule-sync/format.ts` · `features/schedule-sync/use-sync-error-toast.ts` · `components/molecules/ErrorState/StaleBanner.tsx` · `lib/boss/boss-profit-period.ts` · `app/boss-profit/CharacterIssue.tsx` · `features/nexon-maintenance/` · `app/NexonMaintenanceBanner.tsx` · `features/auth/store.ts` · `features/boss-profit/sqlite-guards.ts` · `components/organisms/ErrorBoundary/`
+> 관련 소스: `nexon/http.ts` · `features/schedule-sync/errors.ts` · `features/schedule-sync/format.ts` · `features/schedule-sync/use-sync-error-toast.ts` · `components/molecules/ErrorState/StaleBanner.tsx` · `lib/boss/boss-profit-period.ts` · `app/boss-profit/CharacterIssue.tsx` · `features/nexon-maintenance/` · `features/schedule-sync/seed-basic.ts` · `app/NexonMaintenanceBanner.tsx` · `features/auth/store.ts` · `features/boss-profit/sqlite-guards.ts` · `components/organisms/ErrorBoundary/`
 
 ## 배경
 
@@ -56,6 +56,8 @@
   배너 한 줄에도 들어가야 하기 때문이다. 429 응답은 일 한도와 초당 한도를 구분해 주지 않으므로 앱도 둘을
   구분해 말하지 않는다.
 - `characterUnavailable`(400 `OPENAPI00003`)은 영구 실패라 몇 번을 눌러도 같은 400 이 돌아온다.
+- 캐릭터 관리 · 캐릭터 설정에서 표의 두 열은 **아래 칸에 보일 후보가 있는지**로 가른다. 받아 둔 후보가 모두 이미 선택돼 위 칸에
+  있으면 목록이 없을 때다. 받아 둔 캐릭터 수로 가르면 아래 칸이 빈 채로 `목록이 최신이 아닙니다` 만 선다(#1596).
 - 스탈 배너는 아래에 목록이 남아 있어서 버튼이 없어도 사용자가 갇히지 않는다. `StaleBanner` 는 문구와
   버튼(선택)만 받고 `ScheduleSyncError` 는 모른다. 문구는 부르는 쪽이 `formatStaleRosterError` 로 만든다.
   molecule 이 feature 의 타입을 알면 컴포넌트 계층의 의존 방향이 거꾸로 되기 때문이다.
@@ -120,7 +122,7 @@
   폴백을 덮고 터치까지 막아서, `다시 시작` 버튼이 보이지도 눌리지도 않기 때문이다. 폴백을 위로 올리는 방법으로는
   터치가 막힌 것이 풀리지 않아서, 스플래시를 내리는 방법을 골랐다. 오류 보고 서비스는 없다.
 
-### 결정 8. Open API 점검은 머리글 바로 아래의 배너 하나로 알린다
+### 결정 8. Open API 점검은 머리글 바로 아래의 배너로 알린다
 
 넥슨은 점검 중인 요청에 두 코드를 준다. 400 `OPENAPI00010` 은 메이플스토리 API 점검이고, 503 `OPENAPI00011` 은
 넥슨 Open API 자체의 점검이다. 넥슨 문서는 `00010` 을 `게임 점검 중` 이라고 적지만, 앱 문구는 게임이 점검 중이라고
@@ -132,8 +134,9 @@
 - 판정은 `nexon/http.ts` 한 곳에서 한다. 400 · 503 응답 본문의 코드를 읽어 `NexonMaintenanceError` 를 던지고,
   `scope` 에 `game` 또는 `api` 를 담는다. 프렌즈 스트림의 `fail` 줄도 같은 판정을 거친다. 서버가 넥슨 본문의
   코드를 그대로 넘겨 주기 때문이다. 코드가 없는 503 은 지금처럼 `network` 다.
-- **알리는 방법은 배너 하나다.** 실패가 난 자리마다 문구를 따로 두면 자리마다 모양이 달라 화면이 깨진다. 그래서
-  점검은 결산 배너([[ADR-058]])와 같은 자리, 같은 모양의 띠(`NexonMaintenanceBanner`)로만 알린다. 첫 줄은
+- **무엇이 점검 중인지는 배너로만 알린다.** 실패가 난 자리마다 같은 말을 되풀이하면 화면이 실패 문구로 채워진다. 그래서
+  점검은 결산 배너([[ADR-058]])와 같은 자리, 같은 모양의 띠(`NexonMaintenanceBanner`)로 알린다. 점검 때문에 정보가 비는
+  자리에는 그 자리가 언제 채워지는지만 적는다(결정 9). 첫 줄은
   `메이플스토리 API 점검 중입니다.` 또는 `넥슨 Open API 점검 중입니다.` 이고, 둘째 줄은
   `점검이 끝날 때까지 마지막으로 불러온 정보를 보여 줍니다.` 다. 아이콘은 렌치다. 다시 시도 버튼은 없다.
   기다리는 것 말고는 할 일이 없기 때문이다.
@@ -149,18 +152,20 @@
   점검마다 다를 수 있기 때문이다. 좁게 적으면 적지 않은 것이 막혔을 때 사용자는 앱이 틀렸다고 읽는다. 넓게 적는 것은
   사용자가 정했다.
 - 배너는 넥슨 데이터를 읽는 화면 모두에 선다. today · 컨텐츠 · 보스 · 보스 수익 · 가계부 · 더보기 · 공지 목록 ·
-  캐릭터 관리다. 지금은 실패를 알리지 않는 곳(today 의 위젯, 공지 목록)도 포함한다. 사냥 계산기의 메소 획득량은
+  캐릭터 관리다. 실패를 토스트로 알리지 않는 곳(today 의 위젯, 공지 목록)도 포함한다. 사냥 계산기의 메소 획득량은
   시트 안에서 실패하지만 배너는 가계부 화면의 머리글 아래에 선다. 셋 다 사용자가 정했다.
 - 점검 상태는 앱 전체에 하나다(`features/nexon-maintenance/store.ts`). `nexon/http.ts` 가 점검 응답과 성공 응답을
   알리고(`setMaintenanceReporter`), 스토어가 그것으로 배너를 세우고 내린다. `nexon/` 이 `features/` 를 직접 부르면
   계층이 거꾸로 서서, 부팅이 이 함수를 꽂는다.
 - 배너를 내리는 기준은 점검마다 다르다. Open API 점검은 모든 경로가 막히므로 어느 요청이든 성공하면 내린다. 메이플스토리 API 점검은
   `character/list` 처럼 점검 중에도 200 인 경로가 있어서, 점검 응답을 받았던 경로가 다시 성공해야 내린다.
+  같은 경로라도 날짜(`date`)를 넣은 `character/basic` 은 점검 중에 200 이라, 날짜를 넣은 요청은 다른 경로로 센다(`nexon/http.ts`).
+  한 경로로 세면 강화 기록을 받을 때의 날짜 조회가 점검 중에 배너를 내린다.
 - `X` 를 누르면 이번 점검 동안 모든 화면에서 배너를 닫는다. 같은 점검을 화면마다 다시 닫게 하지 않기 위해서다.
   점검이 끝나 배너가 내려간 뒤 다음 점검이 오면 다시 선다.
-- 배너가 서는 화면에서는 점검을 다른 방법으로 다시 알리지 않는다. 동기화 실패 토스트, 보스 수익의
+- 배너가 서는 화면에서는 점검을 실패로 다시 알리지 않는다. 동기화 실패 토스트, 보스 수익의
   `N캐릭터를 불러오지 못했습니다` 토스트, 캐릭터 관리의 스탈 배너가 점검일 때 뜨지 않는다. 캐릭터 관리에
-  목록이 하나도 없을 때의 `ErrorState` 는 `캐릭터 목록을 불러오지 못했습니다` / `점검이 끝난 뒤 다시 불러와주세요` 를
+  보일 후보가 하나도 없을 때의 `ErrorState` 는 `캐릭터 목록을 불러오지 못했습니다` / `점검이 끝난 뒤 다시 불러와주세요` 를
   버튼 없이 보인다. 그 자리를 비워 둘 수 없기 때문이다.
 - 로그인 · 키 입력 · 캐릭터 설정(온보딩)에는 배너를 세울 자리가 없다. 그래서 그곳만 토스트와 문구로 무엇이 점검
   중인지 말한다. 로그인 · 키 입력의 토스트는 `메이플스토리 API 점검 중입니다` · `넥슨 Open API 점검 중입니다` 다. 캐릭터
@@ -171,11 +176,61 @@
 - 동기화 회차에서 첫 캐릭터가 점검이면 나머지 캐릭터는 부르지 않고 캐시로 채운다. 점검은 캐릭터 하나가 아니라
   넥슨 전체가 막힌 것이라 나머지도 같은 실패를 받기 때문이다([[ADR-021]] 결정 5).
 
+### 결정 9. 점검 중에 비는 정보는 아는 값으로 먼저 채우고, 채우지 못한 자리에 문구를 둔다 (사용자 선택 2026-12-17 · 2026-12-30)
+
+메이플스토리 API 점검 중에는 날짜를 넣지 않은 `character/basic` 과 공지 네 경로가 막힌다(`foundation/nexon-api.md`). 쿼리 캐시가
+빈 기기는 점검이 끝날 때까지 캐릭터 정보와 공지를 받지 못한다. 새 기기, 캐시를 지운 기기, 캐시의 판이 오른 업데이트를 받은 기기가
+그렇다. 2026-12-17 점검 중에 1.1.0 으로 올린 기기의 today 에는 추적 캐릭터가 있는데도 `추적 중인 캐릭터가 없습니다` 가 떴다(#1626).
+
+**채우는 값**
+
+이름 · 레벨 · 월드 · 직업 · 얼굴은 쿼리 캐시 `characterBasic(ocid)` 가 비었을 때 그 캐시를 채운다(`features/schedule-sync/seed-basic.ts`).
+이 캐시를 읽는 곳이 열다섯 곳쯤이라, 화면마다 대신할 값을 찾게 하면 빠뜨린 화면만 빈다(Claude 가 정함 2026-12-30).
+
+| 언제 | 채우는 값 |
+|---|---|
+| 저장된 쿼리 캐시를 올린 뒤(앱을 켤 때) | 기기 표 `character_profiles` 의 이름 · 레벨 · 월드 · 직업 · 얼굴. 레벨을 모르는 줄은 채우지 않는다 |
+| 회차에서 `character/basic` 이 실패했을 때 | 그 회차가 받은 `character/list` 의 이름 · 레벨 · 월드 · 직업과, 표에 있으면 그 얼굴. 조회 불가(`OPENAPI00003`)는 채우지 않는다 |
+
+- 추적 캐릭터만 채우고, 캐시에 값이 있으면 덮지 않는다. 점검인지 가리지 않는다. 앱을 켤 때는 아직 점검인지 모른다.
+- 저장된 쿼리 캐시의 복원은 이 채우기를 기다리지 않는다. 기기 표는 기기 변환이 끝나야 읽히고, 복원이 끝나야 화면의 쿼리가 시작한다. 기다리면
+  게임 데이터를 받지 못한 동안 웹의 MASPI 처럼 기록과 상관없는 페이지까지 값을 받지 못한다.
+- 가계부 시트의 캐릭터 목록은 화면을 연 뒤에 채워진 캐릭터도 넣는다(`features/cashbook/use-tracked-characters.ts`). 들어올 때 한 번만
+  읽으면, 고를 수 있게 된 뒤에도 빈 목록이 남아 칸이 점검 문구로 잠긴다.
+- EXP 와 길드는 두 곳에 없어서 모르는 값으로 남는다. 새 기기는 얼굴도 모른다. `character_profiles` 는 서버에 올리지 않는 표라 새
+  기기에서 비어 있다. 얼굴을 모르면 `null` 이고 지금처럼 실루엣(초상화 레일은 이름 첫 글자)을 그린다. today 대표 캐릭터는 흰 실루엣
+  전신을 세우고, 그림 칸을 눌러도 동작 시트를 열지 않는다([[ADR-147]] 결정 7).
+- 채운 값의 받은 시각은 1970-01-01 로 적는다. 표에 적힌 시각을 쓰면 5분 가드([[ADR-021]] 결정 7)가 방금 받은 값으로 보고 EXP 를
+  다시 받지 않는 때가 생긴다.
+- 채운 값은 `character_profiles` 에 쓰지 않는다. 표의 `image_url` 은 비울 수 없는 칸이고, 넥슨에서 받은 값만 드는 표다.
+- 레벨과 월드를 알면 레벨이 모자란 컨텐츠가 남은 수에서 빠지고, 보스의 `진행 불가` 배지가 서고, today 의 결정석 판매가 한도 줄을
+  그린다. 이 화면들은 따로 고치지 않는다. 길드는 모르므로 길드 컨텐츠의 잠금은 점검이 끝날 때까지 풀려 있다.
+- 날짜를 넣은 `character/basic` 은 점검 중에도 200 이라 어제의 EXP 를 받을 수 있지만 쓰지 않는다(사용자 선택 2026-12-17).
+
+**문구**
+
+| 자리 | 보이는 때 | 문구 |
+|---|---|---|
+| today 대표 캐릭터의 EXP 칸 | EXP 를 모를 때 | `API 점검이 끝나면 캐릭터 정보가 갱신됩니다` |
+| today 대표 캐릭터 카드 | 추적 캐릭터는 있는데 이름을 모를 때 | 위와 같다. `추적 중인 캐릭터가 없습니다` 를 대신한다 |
+| 캐릭터 관리 · 캐릭터 설정의 `선택된 캐릭터` 머리 아래 | 얼굴을 모르는 캐릭터가 있을 때. 조회 불가 캐릭터는 세지 않는다 | 위와 같다 |
+| 보스 수입 | 카드가 없고 추적 캐릭터의 이름을 하나도 모를 때 | 위와 같다. 그림은 그대로 두고 설명 줄은 뺀다 |
+| 가계부 기록 시트의 캐릭터 칸 | 고를 캐릭터가 하나도 없을 때. 메이플 ID 도 고르는 칸은 메이플 ID 도 없을 때 | `API 점검이 끝나면 고를 수 있습니다` |
+| 더보기의 소식 · 공지 목록 | 넥슨 공지 분류에 보일 글이 없을 때. 다섯 분류를 함께 보이는 목록(today 의 빠른 이동 `공지 목록`)도 넥슨 분류가 들어 있어 같다 | `API 점검이 끝나면 공지 사항이 갱신됩니다`. 분류 이름을 넣는다 |
+
+- 문구는 점검 중에만 선다. 점검이 아닌데 모르는 값은 지금처럼 비우거나 원래 문구를 그린다.
+- **배너를 닫아도 문구는 남는다**(사용자 선택 2026-12-30). 배너를 닫아도 빈 정보가 채워지지는 않는다. 그래서 점검 스토어는
+  배너가 말할 점검(`scope`)과 지금 점검 중인지(`active`)를 따로 든다.
+- 이름을 하나도 모르는 것은 새 기기에서 첫 회차가 목록을 받기 전이나, 모든 경로가 막히는 Open API 점검 때다. 메이플스토리 API 점검
+  때는 `character/list` 가 이름을 준다.
+- today 의 결정석 판매에는 문구를 두지 않는다(사용자 선택 2026-12-17). 월드를 채우면 한도 줄이 그대로 서기 때문이다.
+- 사냥 계산기의 메소 획득량은 점검이어도 `캐릭터에서 못 읽어 직접 입력` 그대로다(사용자 선택 2026-12-17).
+
 ## 테스트
 
 | 파일 | 확인하는 것 |
 |---|---|
-| `features/schedule-sync/__tests__/to-schedule-sync-error.spec.ts` | 결정 2: 넥슨 에러가 일곱 종류로 맞게 바뀌는지, 모르는 400 이 `network` 로 가는지 본다 |
+| `features/schedule-sync/__tests__/to-schedule-sync-error.spec.ts` | 결정 2: 넥슨 에러가 아홉 종류로 맞게 바뀌는지, 모르는 400 이 `network` 로 가는지 본다 |
 | `features/schedule-sync/__tests__/format.spec.ts` | 결정 3: 원인마다 문구가 다른지, 문구가 `~습니다` · `~주세요` 로 끝나는지, 429 와 `characterUnavailable` 에 버튼이 없는지, `network` 계열만 `다시 시도` 를 갖는지 본다 |
 | `features/schedule-sync/__tests__/use-sync-error-toast.spec.tsx` | 결정 3: 401 · 429 · 로그인 만료에 토스트를 띄우지 않는지, `characterUnavailable` 토스트에 버튼이 없는지 본다. 결정 8: 점검이면 토스트를 띄우지 않는지 본다 |
 | `nexon/__tests__/http.spec.ts` | 결정 8: 400 `OPENAPI00010` · 503 `OPENAPI00011` 이 `NexonMaintenanceError` 가 되는지, 코드 없는 503 은 그대로 네트워크 실패인지, 개발자 키를 빼지 않는지 본다 |
@@ -186,7 +241,14 @@
 | `features/boss-profit/__tests__/store.spec.ts` | 결정 8: 점검으로 못 받은 캐릭터가 인원 수 토스트에 안 들어가고 카드의 실패 표시는 남는지 본다 |
 | `app/__tests__/NexonMaintenanceBanner.test.tsx` | 결정 8: 점검이 아니면 안 서는지, 두 점검의 첫 줄이 다른지, `X` 가 닫기만 하고 시트를 안 여는지, 줄을 누르면 FAQ 시트가 열리는지 본다 |
 | `app/settings/__tests__/SettingsScreen.test.tsx`(점검 배너) | 결정 8: 더보기에서 점검 배너가 머리글 다음, 소식 영역 앞에 서는지 본다 |
-| `features/nexon-maintenance/__tests__/store.spec.ts` | 결정 8: 메이플스토리 API 점검은 막혔던 경로가 성공해야 내리고 Open API 점검은 어느 성공이든 내리는지, 닫은 배너가 다음 점검에 다시 서는지 본다 |
+| `features/nexon-maintenance/__tests__/store.spec.ts` | 결정 8: 메이플스토리 API 점검은 막혔던 경로가 성공해야 내리고 Open API 점검은 어느 성공이든 내리는지, 닫은 배너가 다음 점검에 다시 서는지 본다. 결정 9: 배너를 닫아도 점검 중으로 남는지 본다 |
+| `features/schedule-sync/__tests__/seed-basic.spec.ts` | 결정 9: 캐시가 빈 추적 캐릭터만 표의 값으로 채우는지, 있는 값을 덮지 않는지, 레벨을 모르는 줄을 건너뛰는지, 목록의 값과 표의 얼굴을 합치는지, 채운 값이 5분 가드에 걸리지 않는지 본다 |
+| `features/schedule-sync/__tests__/schedule-query.spec.ts` | 결정 9: 기기 표를 아직 읽지 못해도 복원이 끝나는지 본다 |
+| `features/cashbook/__tests__/use-tracked-characters.spec.tsx` | 결정 9: 화면을 연 뒤 채워진 캐릭터가 가계부 시트의 목록에 서는지, 목록에 없는 값만 바뀌면 같은 배열인지 본다 |
+| `features/schedule-sync/__tests__/schedule-sync.spec.ts`(점검 중 채우기) | 결정 9: 회차의 `character/basic` 이 점검이면 목록의 값으로 채우고 조회 불가면 채우지 않는지 본다 |
+| `features/today/__tests__/view-model.test.ts` · `app/today/widgets/__tests__/RepresentativeCharacterWidget.test.tsx` | 결정 9: 점검 중에 EXP 를 모르면 EXP 칸 자리에, 이름을 모르면 카드에 문구가 서는지, 점검이 아니면 서지 않는지, 얼굴을 모르면 실루엣이고 눌리지 않는지 본다 |
+| `app/settings/__tests__/SettingsCharactersScreen.test.tsx`(점검) | 결정 3 · 9: 받아 둔 후보가 모두 선택돼 있으면 실패 문구가 아래 칸에 서는지, 얼굴을 모르는 캐릭터가 있을 때만 머리 아래 문구가 서는지 본다 |
+| `app/settings/__tests__/SettingsNoticesScreen.test.tsx`(점검) · `app/cashbook/__tests__/sheet-fields.test.tsx`(점검) · `app/boss-profit/__tests__/BossProfitScreen.test.tsx`(점검) | 결정 9: 보일 글이 없는 넥슨 공지 분류, 고를 캐릭터가 없는 칸, 이름을 하나도 모르는 보스 수입에만 문구가 서는지 본다 |
 | `lib/__tests__/boss-profit-period.spec.ts` | 결정 4: 한 캐릭터의 상태 판정 차례와, 여러 캐릭터를 합칠 때 기록 · 실패가 앞서고 모두 확인했을 때만 `confirmedEmpty` 인지 본다 |
 | `features/schedule-window/__tests__/records.spec.ts` | 결정 6: 쓰기가 던져도 뒤 기간과 다음 캐릭터를 계속 쓰는지 본다 |
 | `components/organisms/ErrorBoundary/__tests__/ErrorBoundary.test.tsx` | 결정 7: 예외가 나면 폴백이 보이는지, 버튼이 `다시 시작` 하나인지, 넘겨받은 재시작을 부르는지, 스플래시를 내리는지 본다 |
@@ -195,3 +257,6 @@
 
 - ADR-022 (2026-10-19): 옛 ADR-008 · 065 · 068 · 114 · 117(결정 6) 을 합쳐 처음 작성
 - ADR-081 (2026-10-22): 결정 8 을 더했다. Open API 점검(400 `OPENAPI00010` · 503 `OPENAPI00011`)을 `network` 에서 가르고 화면 맨 위 배너로 알린다(#482)
+- ADR-583 (2026-12-30): 결정 9 를 더했다. 점검 중에 비는 캐릭터 정보를 기기 표와 `character/list` 로 채우고, 채우지 못한 자리에
+  문구를 둔다. 결정 8 의 `배너 하나로만 알린다` 를 `무엇이 점검 중인지는 배너로만 알린다` 로 고치고, 결정 3 의 두 열을 보일 후보가
+  있는지로 갈랐다(#1626 · #1596). 문구 · 자리는 사용자가 골랐다. 결정 8 에 날짜를 넣은 요청을 다른 경로로 세는 것을 더했다

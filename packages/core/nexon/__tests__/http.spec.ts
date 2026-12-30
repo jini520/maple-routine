@@ -618,6 +618,17 @@ describe('requestJson: Open API 점검', () => {
     expect(보고.succeeded).toHaveBeenCalledWith('/maplestory/v1/character/basic')
   })
 
+  // 날짜를 넣은 `character/basic` 은 점검 중에도 200 이다. 같은 경로로 알리면 강화 기록을 받는 동안 점검 배너가 내려간다.
+  it('날짜를 넣은 요청은 다른 경로로 알린다', async () => {
+    stubGlobal('fetch', jest.fn(async () => response(200, { ok: true })))
+    await requestJson('/maplestory/v1/character/basic?ocid=x&date=2026-12-16', 자격('key'))
+    expect(보고.succeeded).toHaveBeenCalledWith('/maplestory/v1/character/basic?date')
+
+    stubGlobal('fetch', jest.fn(async () => response(400, { error: { name: 'OPENAPI00010' } })))
+    await requestJson('/maplestory/v1/character/basic?ocid=x&date=2026-12-16', 자격('key')).catch(() => undefined)
+    expect(보고.maintenance).toHaveBeenCalledWith('game', '/maplestory/v1/character/basic?date')
+  })
+
   it('점검은 개발자 키 탓이 아니다. 키를 빼고 다시 부르지 않는다', async () => {
     __setDeveloperKeysForTest(['개발키1', '개발키2'])
     const fetcher = jest.fn(async () => response(400, { error: { name: 'OPENAPI00010' } }))

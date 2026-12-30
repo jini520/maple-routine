@@ -24,7 +24,7 @@ import { detectWorldLeap } from '../character-manage/world-leap'
 import type { StrandedCharacter } from '../character-manage/world-leap'
 import { useWorldLeapStore } from '../character-manage/world-leap-store'
 import { linkWorldLeapsByNameAndJob } from '../boss-profit/world-leap-link'
-import { fetchCharacterBasicCached } from './character-basic-fetch'
+import { fetchCharacterBasicCached, isCharacterBasicFresh } from './character-basic-fetch'
 import { readCachedBasicOcids, readCharacterBasic } from './read-schedule'
 import { readKnownEligibility, resolveCharacterEligibility } from './character-eligibility'
 import type { CharacterEligibility } from './character-eligibility'
@@ -213,7 +213,7 @@ function sortPickerEntries(entries: CharacterPickerEntry[]): CharacterPickerEntr
 // 캐시 우선 표시(Stale-While-Revalidate). 캐시가 있으면 즉시 그 값으로 첫 onUpdate 를 호출해
 // 화면을 비우지 않고, 그 뒤 character/basic 을 캐릭터별로 병렬 호출해 하나씩 끝나는 대로 값을
 // patch 하며 onUpdate 를 다시 호출한다. 401/429 는 전역 실패로 보고 던지고, 그 외 개별 실패는
-// 이미 있던 캐시 값을 그대로 둔다.
+// 이미 있던 캐시 값을 그대로 둔다. 새로 부른 것이 하나도 성공하지 못했으면 그 실패를 던진다.
 //
 // 목록에 넣을지는 자격이 정한다. 자격이 없어도 추적 중이면 남긴다. 빼면 trackedOcids 에 남은
 // 그 ocid 를 해제할 방법이 없다. 뒤집으면 추적 중이 아닌 자격 X 캐릭터는 넣지 않는다. 남기는
@@ -379,6 +379,11 @@ export async function getCharacterPickerRoster(
   let hasVisibleView = false
   // 401/403·429 는 모든 캐릭터에 같이 적용되는 실패다. 아래 `emit` 이 방출 직전에 이 값을 본다.
   let globalError: unknown = null
+  // 넥슨을 새로 부른 `character/basic` 이 하나라도 성공했는가. 받아 둔 값을 쓴 것은 세지 않는다. 세면 방금 받은 한 명 때문에
+  // 나머지 전원의 실패가 가려진다.
+  let hasFetched = false
+  // 조회 불가 · 401 · 429 가 아닌 첫 실패. 넥슨이 점검 중이거나 답하지 않을 때다.
+  let fetchError: unknown = null
 
   const liveEntries = new Map<string, CharacterPickerEntry>()
 
@@ -492,10 +497,12 @@ export async function getCharacterPickerRoster(
       // 여기서 globalError 를 봐도 조기 중단은 안 된다. 이 본문은 첫 await 전까지 전부 동기로
       // 돌아 첫 401 이 도착할 때 이미 전원이 지나간 뒤다. 그래서 판정은 `emit()` 안에 있다.
       // 발사는 못 막아도 실패 확정 후 방출은 막는다.
+      const isKept = isCharacterBasicFresh(character.ocid, now)
       try {
         // 캐시 쓰기까지 공유 경로 안이다. 온보딩 한 바퀴(프로브 → 예열 → 피커)가 5분 안에 끝나면
         // 여기서는 네트워크가 나가지 않고 방금 채워진 캐시를 그대로 쓴다.
         const profile = await fetchCharacterBasicCached(credential, character.ocid, now, character)
+        if (!isKept) hasFetched = true
         // 여기서 스윕이 일어난다. 예열이 이미 훑었으면 원장이 채워져 있어
         // 추가 호출이 없고, 예열이 중간에 끊겼으면 이 경로가 이어서 완성한다.
         const eligibility = await resolveCharacterEligibility(
@@ -545,7 +552,23 @@ export async function getCharacterPickerRoster(
           emit()
           return
         }
-        // 그 외 개별 실패. 이미 있던 캐시 값을 그대로 유지
+        // 그 외 개별 실패. 이미 있던 캐시 값을 그대로 유지한다.
+        fetchError ??= error
+        // 추적 중인데 받아 둔 값도 없으면 목록의 값으로 세운다. 없으면 위 목록에 이름 없는 카드가 선다.
+        if (trackedOcids.has(character.ocid) && !liveEntries.has(character.ocid)) {
+          const known = await readKnownEligibility(character.ocid, false, now)
+          liveEntries.set(character.ocid, {
+            ocid: character.ocid,
+            name: character.name,
+            level: character.level,
+            imageUrl: null,
+            world: character.world,
+            worldKey: character.worldKey,
+            jobClass: character.jobClass,
+            ...(known === 'unavailable' ? { unavailable: true } : {}),
+          })
+          emit()
+        }
       }
     }),
   )
@@ -554,6 +577,9 @@ export async function getCharacterPickerRoster(
     // 어느 키의 실패인지 싣는다. 안 실으면 알림이 키를 전부 지워 다른 넥슨 계정의 키까지 잃는다.
     throw new CredentialFailure(globalError, apiKeyValueOf(credential))
   }
+
+  // 아무도 새로 확인하지 못했다. 받아 둔 후보는 이미 내보냈고, 빈 목록을 완성된 결과처럼 내보내면 화면이 후보가 없다고 말한다.
+  if (!hasFetched && fetchError !== null) throw fetchError
 
   // 조회가 모두 끝난 뒤의 최종 방출. 콜드 스타트에선 방출이 이것뿐이고 웜 경로에선 마지막 patch
   // 와 같은 값이라 무해하다. 전역 실패일 때는 불완전한 목록을 완성된 결과처럼 내보내지 않는다.
