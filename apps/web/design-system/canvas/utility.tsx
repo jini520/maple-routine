@@ -321,20 +321,20 @@ function UtilityHomePage({ theme }: { readonly theme: WebTheme }): React.JSX.Ele
 
 /**
  * MASPI 페이지. 배선(`maspi-host.tsx`)처럼 오른쪽 상세는 `shownItemKey` 가 고른 목록 맨 위 줄이고 기간은 30일이다. 좁은 폭에서 목록 줄을 누르면
- * 상세가 목록 대신 선다(`detailOnly`)
+ * 상세가 목록 대신 선다(`detailOpen`)
  */
 function MaspiPage({
   theme,
   maspi,
   board,
   detail,
-  detailOnly = false,
+  detailOpen = false,
 }: {
   readonly theme: WebTheme
   readonly maspi: MaspiResponse | undefined
   readonly board: MarketBoard
   readonly detail: MarketItemResponse | null | undefined
-  readonly detailOnly?: boolean
+  readonly detailOpen?: boolean
 }): React.JSX.Element {
   const faq = useFaqSheet('utility-maspi')
   return (
@@ -345,10 +345,12 @@ function MaspiPage({
         board={board}
         selectedKey={shownItemKey(board.entries, null)}
         onSelect={noop}
+        onOpenDetail={noop}
+        detailOpen={detailOpen}
+        onBackToList={noop}
         detail={detail}
         period="30일"
         onPeriod={noop}
-        onBackToList={detailOnly ? noop : undefined}
       />
     </WebPage>
   )
@@ -572,7 +574,7 @@ export const page: CanvasPage = {
       board('web-utility-phone', '유틸리티 · 좁은 폭', [
         narrowScene('phone', '유틸리티 · 홈', (theme) => <UtilityHomePage theme={theme} />, { height: 1327 }),
         narrowScene('phone', 'MASPI · 장비', (theme) => <MaspiPage theme={theme} maspi={MASPI} board={EQUIPMENT_BOARD} detail={COMPLETE_MARKET} />, { height: 1747 }),
-        narrowScene('phone', 'MASPI · 목록 줄을 누르면 서는 상세 페이지', (theme) => <MaspiPage theme={theme} maspi={MASPI} board={EQUIPMENT_BOARD} detail={COMPLETE_MARKET} detailOnly />, { height: 1370 }),
+        narrowScene('phone', 'MASPI · 목록 줄을 누르면 서는 상세 페이지', (theme) => <MaspiPage theme={theme} maspi={MASPI} board={EQUIPMENT_BOARD} detail={COMPLETE_MARKET} detailOpen />, { height: 1370 }),
       ]),
       board('web-utility-phone-calculators', '유틸리티 · 좁은 폭 · 계산기', [
         narrowScene('phone', '판매 분배금 계산기', (theme) => <ItemSplitPage theme={theme} split={itemSplit(SALE_PRICE, '기본')} />, { height: 1320 }),
