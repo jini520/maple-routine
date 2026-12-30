@@ -44,16 +44,19 @@ import { BlurView } from 'expo-blur'
 import { useBlurTint, useThemeAppearance } from '../../../theme/context'
 import { buildSheetScopeVariables } from '../../../theme/theme-vars'
 
+import { useInDemo } from '../../../lib/demo-stage'
 import { LinearGradient } from '../../../lib/nativewind-interop'
 import { useOpenOverlay } from '../../../lib/open-overlays'
 import { useScreenLayout } from '../../../lib/screen-layout'
+import { TutorialScroller } from '../../../lib/tutorial-anchor-registry'
 import { nextScrimOpacity } from './scrim-opacity'
 import { useStepDissolve } from './step-dissolve'
-import { floatingLayerHeight, SHEET_SIDE_GAP_PX, SHEET_RADIUS, sheetShape } from './bottom-sheet-drag'
+import { floatingLayerHeight, SHEET_RADIUS, sheetShape } from './bottom-sheet-drag'
 import { sheetDragHandlers, type FixedRows } from './sheet-drag-handlers'
 import { screenCornerRadius } from '@maple-routine/core/native/screen-corners'
 import { SheetFooterInset } from './sheet-footer-inset'
-import { HANDLE_HEIGHT, SHEET_MAX_WIDTH } from './sheet-metrics'
+import { HANDLE_HEIGHT, sheetSideGapPx } from './sheet-metrics'
+import { StillSheet } from './StillSheet'
 
 /**
  * 시트가 위로 갈 수 있는 끝. **상단 안전영역 바로 아래까지**다(사용자 지정 2026-09-24).
@@ -189,7 +192,7 @@ function SheetScrim(props: {
   )
 }
 
-interface BottomSheetProps {
+export interface BottomSheetProps {
   onClose: () => void
   /**
    * 스크림 탭 · 끌어 내리기 · 안드로이드 뒤로 가기로 닫히지 않게 한다. 저장이 서버 답을 기다리는 동안 켠다.
@@ -399,7 +402,12 @@ function SheetLayer(props: { layer: FloatingLayer; children: ReactNode }): React
   )
 }
 
+/** 데모 화면에서는 앱 셸이 아니라 그 자리에 그린다 */
 export function BottomSheet(props: BottomSheetProps): React.JSX.Element {
+  return useInDemo() ? <StillSheet {...props} /> : <FloatingSheet {...props} />
+}
+
+function FloatingSheet(props: BottomSheetProps): React.JSX.Element {
   const ref = useRef<BottomSheetModal>(null)
   const step = useStepDissolve(props.stepKey)
   const move = useBottomSheetTimingConfigs({ duration: MOVE_MS, easing: Easing.out(Easing.cubic) })
@@ -417,13 +425,14 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element {
     [screenRadius, insets.bottom],
   )
   /**
-   * 시트와 화면 옆 사이. 넓은 화면은 폭이 448 을 넘지 않게 더 띄운다.
+   * 시트와 화면 옆 사이.
    *
    * 라이브러리 몸통에는 못 준다. 몸통의 `Animated.View` 에서 NativeWind 가 넘겨준 정적 스타일을 버려 실기기에서 안 먹었다.
    * 그래서 바탕과 내용 두 층에 같은 값을 준다.
    */
-  const { railWidthPx, edgeGapPx } = useScreenLayout()
-  const sideGap = Math.max(SHEET_SIDE_GAP_PX, (frame.width - railWidthPx - SHEET_MAX_WIDTH) / 2)
+  const layout = useScreenLayout()
+  const { railWidthPx, edgeGapPx } = layout
+  const sideGap = sheetSideGapPx(layout)
 
   /** 끄는 동안 시트가 좌우 · 위로 따라간 거리. 바탕과 내용이 같은 값으로 움직인다. */
   const dragX = useSharedValue(0)
@@ -670,7 +679,9 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element {
           시트 스코프. `vars()` 를 얹은 `View` 서브트리만 새 표면 기준을 쓴다. 스크롤 뷰가 아니라
           그 안인 것은 `vars()` 가 css-interop 이 아는 요소여야 닿기 때문이다.
         */}
-        <View style={vars(sheetScope)}>{props.children}</View>
+        <View style={vars(sheetScope)}>
+          <TutorialScroller value={scrollRef as never}>{props.children}</TutorialScroller>
+        </View>
 
       </BottomSheetScrollView>
 

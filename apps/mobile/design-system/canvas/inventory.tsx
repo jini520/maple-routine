@@ -31,10 +31,10 @@ import { InventoryAddSheet } from '../screens/inventory/InventoryAddSheet'
 import { InventoryEditSheet } from '../screens/inventory/InventoryEditSheet'
 import { CellView, DEVICE_CELL_SIZE, EmptyCell } from '../screens/inventory/InventoryGrid'
 import { InventoryItemBlock, InventorySaleSheet } from '../screens/inventory/InventorySaleSheet'
-import { CellMenu, InventoryDeleteModal, InventoryScreen, type InventoryScene } from '../screens/inventory/InventoryScreen'
+import { InventoryCellMenu, InventoryDeleteModal, InventoryScreen, type InventoryScene } from '../screens/inventory/InventoryScreen'
 import { InventoryTabs } from '../screens/inventory/InventoryTabs'
 import { TabScreen } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 import { FAITH_SOLD, FRAGMENT_MOVES, LEDGER_NOW, TODAY } from './ledger'
 
 function noop(): void {}
@@ -182,9 +182,9 @@ const PARTS_ITEMS: readonly PartItem[] = [
     />
   )),
   // 메뉴는 칸을 가리키는 팝오버라 위에 꼬리가 달린다. 칸 위 끝에서 꼬리를 내리고, 팝오버가 화면 아래 끝에 두는 여백을 아래에 더한다
-  part('CellMenu', 120, CARET_SHOWN + MENU_HEIGHT + WINDOW_EDGE_GAP_PX, () => (
+  part('InventoryCellMenu', 120, CARET_SHOWN + MENU_HEIGHT + WINDOW_EDGE_GAP_PX, () => (
     <View className="flex-1">
-      <CellMenu cell={LIFE} anchor={{ left: 0, top: 0, width: 120, height: 0 }} edgeGap={0} />
+      <InventoryCellMenu cell={LIFE} anchor={{ left: 0, top: 0, width: 120, height: 0 }} edgeGap={0} />
     </View>
   )),
 ]
@@ -255,6 +255,15 @@ export const MODAL_ITEMS: readonly PartItem[] = LAYER_ITEMS
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
 const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
+
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...inventoryScene('세로 전체', ALL), device: 'tablet-port' },
+  { ...inventoryScene('세로 칸 메뉴', { ...ALL, menuIndex: indexOf(LIFE) }), device: 'tablet-port' },
+  { ...inventoryScene('세로 아이템 판매', ALL, saleSheet(LIFE)), device: 'tablet-port' },
+  { ...inventoryScene('가로 전체', ALL), device: 'tablet-land' },
+  { ...inventoryScene('가로 칸 메뉴', { ...ALL, menuIndex: indexOf(LIFE) }), device: 'tablet-land' },
+]
 
 export const page: CanvasPage = {
   name: 'App/인벤토리',

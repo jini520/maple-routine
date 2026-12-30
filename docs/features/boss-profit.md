@@ -57,8 +57,9 @@ core 소스(`packages/core/`)
 |---|---|
 | `app/boss-profit/BossProfitScreen.tsx` | 헤더 · 기간 줄 · 총 수익 요약 · 캐릭터 카드 목록 |
 | `app/boss-profit/boss-profit-context.ts` | 탭 · 기간 · 스토어 함수를 카드와 행에 넘기는 컨텍스트 |
-| `app/boss-profit/CharacterAccordion.tsx` | 캐릭터 카드. 펼침 · 진행 링 · 고가 드롭 강조 · 조회 불가 배지 |
+| `app/boss-profit/CharacterAccordion.tsx` | 캐릭터 카드. 펼침 · 진행 링 · 고가 드롭 강조 · 조회 불가 배지. 태블릿은 왼쪽 목록에서 고르는 카드이고, 고른 캐릭터의 카드(`CharacterDetailCard`)가 오른쪽에 선다 |
 | `app/boss-profit/AccordionBody.tsx` | 카드 본문. 주간은 월간 · 주간 라벨 줄과 보스 행, 월간은 열람 행과 주차 줄 |
+| `app/boss-profit/AccordionRows.tsx` · `character-list-width.ts` | 카드 본문의 줄 묶음(태블릿 가로는 두 열) · 태블릿 왼쪽 캐릭터 목록의 폭 |
 | `app/boss-profit/InsetCell.tsx` | 본문 행의 불투명 card-inset 칸. 고가 드롭 행은 칸 안에 카드보다 약한 오로라 금속빛을 깐다 |
 | `app/boss-profit/BossProfitBossRow.tsx` | 주간 탭의 보스 행. 파티 · 드롭 · 직접 완료 |
 | `app/boss-profit/MonthlyBossViewRow.tsx` | 월간 탭의 월간 보스 열람 행 |
@@ -73,6 +74,7 @@ core 소스(`packages/core/`)
 | 파일 | 하는 일 |
 |---|---|
 | `app/profit/page.tsx` · `profit-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 그린다. 앱 `BossProfitScreen` 과 같은 스토어 · 쿼리 · core 계산으로 레일 · 상세 · 요약을 채우고, 고른 캐릭터를 든다 |
+| `app/profit/profit-view.tsx` | 페이지의 그리는 부분. 값을 모두 받아 그려서 튜토리얼의 데모 화면도 쓴다([[ADR-564]] 결정 10) |
 | `components/templates/BossProfitBody.tsx` | 제목 줄(기간 스테퍼 · `아이템 가격 입력` · 주간/월간) · 상태별 안내 · 요약 띠 · 레일 · 상세 자리. 폭 구간마다 줄을 나누는 것도 여기다 |
 | `components/organisms/ProfitSummaryBar.tsx` | 총 수입 띠. 기간 이름 · 고가 드롭 표시 · 금액 · 결정석 칩 · `자세히` |
 | `components/organisms/ProfitCards.tsx` | 레일 카드 · 상세 카드(머리 줄 끝의 `보스 관리` 자리) · 좁은 폭의 펼치는 카드(`ProfitAccordionCard`) · 실패 배지 · 묶음 머리 · 두 열(좁음 · 중간 폭은 한 열) 줄 격자 |
@@ -122,7 +124,7 @@ core 소스(`packages/core/`)
 
 ## 화면
 
-앱과 웹이 같은 규칙이다. 생김새와 누르는 곳은 `## 앱` 과 `## 웹` 에 있다.
+앱과 웹이 같은 규칙이다. 생김새와 누르는 곳은 `## 앱` 과 `## 웹` 에 있다. 처음 들어왔을 때 뜨는 튜토리얼은 `features/tutorial.md` 에 있다.
 
 - 기간의 데이터는 쿼리 `bossProfitPeriod(tab, periodKey)` 가 든다. 보스 기록 · 드롭 기록 · 조회 원장의 판이 오르거나
   스케줄 회차가 새 데이터를 들면 다시 읽는다([[ADR-142]] 결정 6 · 9).
@@ -213,6 +215,18 @@ hh:mm:ss 기준
 - `캐릭터 선택하러 가기` 는 설정 탭으로 가며 선택 창을 연다.
 - 드롭 히스토리 · 아이템 가격 입력처럼 위에 쌓이는 하위 페이지에서 돌아올 때는 보던 기간 그대로다. 가계부 · 통계 · 인벤토리로
   옮기면 떠난 것이라 주간 · 이번 주로 돌아온다([[ADR-041]] 결정 11).
+
+### 태블릿
+
+펼치는 카드 대신 왼쪽에 캐릭터 카드 목록, 오른쪽에 고른 캐릭터의 카드 하나를 놓는다. 폭과 보스 줄의 열 수는 [[ADR-191]] 결정 1 의 표에 있다.
+줄의 내용 · 문구 · 누르면 하는 일은 폰과 같다.
+
+- 처음에는 첫 카드의 캐릭터를 보인다. 탭이나 기간을 옮겨도 고른 캐릭터를 지키고, 그 캐릭터가 목록에 없으면 첫 카드로 돌아간다.
+- 금액을 말할 수 없는 카드는 고를 수 없다. 그런 카드뿐이면 오른쪽이 빈다.
+- 고른 카드는 `primary-tint` 바탕이다.
+- 총 수입 카드는 금액 오른쪽에 결정석 칸과 `자세히` 를 두어 한 줄이다. 금액이 길어 들지 않으면 아래 줄로 내려간다.
+- 화면 폭이 627 보다 좁으면 오른쪽 카드에 금액이 들지 않아 폰처럼 펼치는 카드를 쓴다.
+- 기기를 돌려도 고른 캐릭터와 열린 드롭 기록 시트가 남는다.
 
 ## 웹
 

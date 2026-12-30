@@ -3,6 +3,7 @@
 import { CARET_HEIGHT, CARET_WIDTH } from '@maple-routine/core/lib/popover-anchor'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
+import { useInDemo } from '../../lib/demo-stage'
 import { fixedFrameOf } from '../../lib/fixed-frame'
 
 /** 꼬리가 판 밖으로 내미는 높이. 밑변은 판의 변에 0.5 겹친다 */
@@ -118,6 +119,7 @@ export function AnchoredPopover({
   readonly children: ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
+  const inDemo = useInDemo()
   const [placement, setPlacement] = useState<Placement | null>(null)
 
   useLayoutEffect(() => {
@@ -137,6 +139,7 @@ export function AnchoredPopover({
   }, [anchorRect, align, bounds, gap])
 
   useEffect(() => {
+    if (inDemo) return
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node
       if (box.current?.contains(target) === true || anchor.current?.contains(target) === true) return
@@ -160,7 +163,7 @@ export function AnchoredPopover({
       window.removeEventListener('keydown', onKeyDown, true)
       window.removeEventListener('scroll', onScroll, true)
     }
-  }, [anchor, onClose])
+  }, [inDemo, anchor, onClose])
 
   return (
     <div

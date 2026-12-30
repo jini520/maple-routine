@@ -141,6 +141,8 @@ export function AppointmentModal({
   timeTarget,
   repeats = false,
   initialDraft: draftPatch,
+  initialStep = 'form',
+  pickedOpened,
   party,
   pickerSource: source,
   characters,
@@ -155,6 +157,10 @@ export function AppointmentModal({
   readonly repeats?: boolean
   /** 추가 폼의 기본 값 위에 덧씌울 처음 값 */
   readonly initialDraft?: Partial<AppointmentDraft>
+  /** 추가 창이 처음 서는 단계. 보스 고르기로 열면 처음 값의 보스가 골라져 있다. 튜토리얼의 데모 화면이 준다 */
+  readonly initialStep?: 'form' | 'bosses'
+  /** 보스 추가 단계에서 고른 첫 보스의 난이도 캡슐을 연 채로 그리는가. 튜토리얼의 데모 화면이 준다 */
+  readonly pickedOpened?: boolean
   /** 약속과 파티. 화면에 보이는 것 · 저장된 그대로 · 숨길 캐릭터 */
   readonly party: Pick<PartyAppointments, 'appointments' | 'stored' | 'hidden'> & Parties
   /** 보스 추가 단계의 캐릭터 · 보스 묶음 */
@@ -178,13 +184,13 @@ export function AppointmentModal({
         : draftFromOccurrence(target.occurrence),
   )
   const [saving, setSaving] = useState(false)
-  const [step, showStep] = useState<Step>(timeTarget !== undefined ? 'time' : target === undefined ? 'form' : 'view')
+  const [step, showStep] = useState<Step>(timeTarget !== undefined ? 'time' : target === undefined ? initialStep : 'view')
   const [thisWeekOnly, setThisWeekOnly] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   /** 삭제의 서버 답을 기다리는 중. 확인 창이 그동안 열려 있다 */
   const [removing, setRemoving] = useState(false)
   const [pickerOcid, setPickerOcid] = useState(() => source.initialOcid)
-  const [picked, setPicked] = useState<PartyAppointmentBoss[]>([])
+  const [picked, setPicked] = useState<PartyAppointmentBoss[]>(() => [...(draftPatch?.bosses ?? [])])
   const sections = useMemo(() => source.sectionsOf(pickerOcid), [source, pickerOcid])
 
   const todayKey = getCurrentKstDateKey(now)
@@ -374,6 +380,7 @@ export function AppointmentModal({
           picked={picked}
           characters={characters}
           page={page}
+          opened={pickedOpened}
           onChange={setPicked}
           onConfirm={() => {
             // 저장되는 한 줄은 캐릭터 묶음 차례다. 화면과 알림 문구가 같은 차례를 본다.

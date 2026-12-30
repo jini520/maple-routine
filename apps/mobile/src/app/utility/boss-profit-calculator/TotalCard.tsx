@@ -38,7 +38,7 @@ export function TotalCard(props: {
   const earningCount = props.characters.filter((character) => character.meso > 0).length
 
   return (
-    <Card testID="calculator-total-card" className="mx-4 gap-3.5 px-[18px] pb-3.5 pt-4">
+    <Card testID="calculator-total-card" className="gap-3.5 px-[18px] pb-3.5 pt-4">
       <View className="flex-row items-center gap-[18px]">
         <DonutRing
           size={112}

@@ -3,8 +3,7 @@
  * 테마 여섯으로 그린 장면과 라이트 · 다크로 그린 상태로 나눈다. 캔버스 화면은 줄이 테마이고 열이 장면이라 그린 테마가 다른 장면을 한 판에
  * 두지 못하기 때문이다. 값은 Figma 화면에 그려 둔 그대로이고, 컨텐츠 이름과 최대 횟수는 게임 데이터 fixture 에서 읽는다
  */
-import { contentArtOf } from '@maple-routine/core/features/content-scheduler/content-art'
-import { dailyContentStatus } from '@maple-routine/core/features/content-scheduler/content-status'
+import type { ScheduledContent } from '@maple-routine/core/features/content-scheduler/content-groups'
 import type { ContentTab } from '@maple-routine/core/features/content-scheduler/store'
 import type { ContentCharacterView } from '@maple-routine/core/features/content-scheduler/views'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
@@ -30,14 +29,13 @@ import {
   TAYO,
   type DemoCharacter,
 } from '../demo'
-import { Badge } from '../parts/atoms/Badge'
 import { CharacterRail } from '../parts/organisms/CharacterRail'
 import { FaqSheet } from '../parts/organisms/FaqSheet'
-import { ContentCardFrame } from '../screens/content-scheduler/ContentCardFrame'
 import { ContentManageScreen, ContentManageTile, manageRailEntries } from '../screens/content-scheduler/ContentManageScreen'
 import { ContentScreen, contentRailEntries, mapleIdRailEntries, type ContentSchedulerScene } from '../screens/content-scheduler/ContentScreen'
+import { ContentTile } from '../screens/content-scheduler/ContentTile'
 import { ScrollAt, StackScreen, TabScreen } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 
 /** 화면의 지금. today 와 같은 목요일 18:30 이다 */
 const CONTENT_NOW = Date.parse('2026-11-26T18:30:00+09:00')
@@ -220,18 +218,11 @@ function part(name: string, width: number, height: number, render: () => ReactNo
   return { name, width, height, render: () => <AtNow>{render()}</AtNow> }
 }
 
-/** 몬스터파크를 다 돈 값. Figma `ContentCard` 의 두 변형이 그린 값이다 */
-const MONSTER_PARK = dailyContentStatus(content('monster_park', { nowCount: findContent('monster_park')?.max_count ?? 0 }), ADELE.level)
-
-function monsterParkCard(withBar: boolean): ReactNode {
-  return (
-    <ContentCardFrame
-      name={MONSTER_PARK.name}
-      art={contentArtOf('monster_park')}
-      progress={withBar ? MONSTER_PARK.progress : null}
-      trailing={<Badge variant="third">{MONSTER_PARK.badge?.label}</Badge>}
-    />
-  )
+/** 컨텐츠 하나의 타일. 폭은 화면 폭 390 의 두 열이다 */
+function tilePart(name: string, item: ScheduledContent, closed = false): PartItem {
+  const { contentKey } = item.content
+  const closedKeys = new Set(closed && contentKey !== null ? [contentKey] : [])
+  return part(`ContentTile · ${name}`, 175, 74, () => <ContentTile item={item} list={{ characterLevel: ADELE.level, closedKeys }} />)
 }
 
 /** Figma `ContentManageTile` 이 그린 줄. 길드 주간 미션 포인트다 */
@@ -247,8 +238,11 @@ const PARTS_ITEMS: readonly PartItem[] = [
   part('CharacterRail · 메이플 ID', 390, 70, () => (
     <CharacterRail entries={mapleIdRailEntries(SCHEDULE, DEMO_MAPLE_ID_NAMES)} selectedOcid={DEMO_MAPLE_ID} onSelect={noop} />
   )),
-  part('ContentCardFrame · 진행 막대 없음', 358, 56, () => monsterParkCard(false)),
-  part('ContentCardFrame · 진행 막대', 358, 56, () => monsterParkCard(true)),
+  tilePart('횟수', { section: 'daily', content: content('monster_park', { nowCount: 5 }) }),
+  tilePart('지역과 내용', { section: 'daily', content: content('daily_quest_geardrak', { questState: 1 }) }),
+  tilePart('완료', { section: 'daily', content: content('daily_quest_geardrak', { questState: 2 }) }),
+  tilePart('참여한 지하 수로', { section: 'weekly', content: content('guild_underground_waterway', { nowCount: 2400 }) }),
+  tilePart('마감', { section: 'weekly', content: content('epic_dungeon_aurum_regis') }, true),
   part('ContentManageTile · 고름', 358, 56, () => missionPointsTile(true)),
   part('ContentManageTile · 안 고름', 358, 56, () => missionPointsTile(false)),
 ]
@@ -275,6 +269,16 @@ export const MODAL_ITEMS: readonly PartItem[] = LAYER_ITEMS
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
 const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
+
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...contentScene('세로 일일', SCHEDULE), device: 'tablet-port' },
+  { ...contentScene('세로 공유', { ...SCHEDULE, activeTab: 'shared' }), device: 'tablet-port' },
+  { ...manageScene('세로 컨텐츠 관리 · 일일', 'daily'), device: 'tablet-port' },
+  { ...contentScene('가로 일일', SCHEDULE), device: 'tablet-land' },
+  { ...contentScene('가로 주간', { ...SCHEDULE, activeTab: 'weekly' }), device: 'tablet-land' },
+  { ...manageScene('가로 컨텐츠 관리 · 일일', 'daily'), device: 'tablet-land' },
+]
 
 export const page: CanvasPage = {
   name: 'App/컨텐츠 스케줄러',

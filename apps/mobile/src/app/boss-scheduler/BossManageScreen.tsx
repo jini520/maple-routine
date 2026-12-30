@@ -3,7 +3,7 @@
  *
  * 행은 보스 스케줄러 카드와 같은 그림 카드다. 그림과 크롭은 스케줄러 카드와 같은 조회에서 받고 계산을 갖지 않는다.
  */
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { Pressable, View } from 'react-native'
@@ -28,6 +28,7 @@ import {
 } from '@maple-routine/core/features/boss-scheduler/manage-list'
 import { partySizeKey, useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
 import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
+import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
 import { resolveSelectedCharacter } from '@maple-routine/core/features/character-selection/selected-character'
 import type { SelectionPage } from '@maple-routine/core/features/character-selection/store'
 import { useCharacterSelection } from '@maple-routine/core/features/character-selection/use-selection'
@@ -35,6 +36,7 @@ import { getCurrentPage } from '../../navigation/current-page'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useGameTable } from '@maple-routine/core/features/game-data/sync'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { hasLoadedCharacters } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import { partySizeForShares } from '@maple-routine/core/lib/boss/party-shares'
 import type { BossPartyShareColumns } from '@maple-routine/core/storage/boss-party-settings'
 import { PartySizeModal } from '../../components/organisms/PartySizeModal/PartySizeModal'
@@ -52,10 +54,12 @@ import { Button, CheckBox, Switch, Text } from '../../components/atoms'
 import { FadedIllustration, IllustratedCard } from '../../components/molecules/FadedIllustration/FadedIllustration'
 import { CharacterRail, type CharacterRailEntry } from '../../components/organisms/CharacterRail/CharacterRail'
 import { CharacterUnavailableNotice } from '../../components/organisms/CharacterUnavailable/CharacterUnavailableNotice'
+import { ColumnGrid } from '../../components/molecules/ColumnGrid/ColumnGrid'
 import { DifficultyExpander } from '../../components/molecules/DifficultyExpander/DifficultyExpander'
 import { GroupHeader } from '../../components/molecules/GroupHeader/GroupHeader'
 import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { useOpenTab } from '../../hooks/useOpenTab'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { useUnsavedChangesGuard, type DraftSaveOutcome } from '../../hooks/useUnsavedChangesGuard'
@@ -66,7 +70,10 @@ import { PartyShareSummary } from '../../components/molecules/PartyShareSummary/
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { SettingsActionBar } from '../settings/SettingsActionBar'
+import { useScreenTutorial } from '../tutorial/use-screen-tutorial'
+import { ManageCharacterList } from './ManageCharacterList'
 
 /** 주인이 다른 편집 표를 읽을 때 대신 주는 빈 표. 렌더마다 새 객체를 만들지 않는다. */
 const NO_DIFFICULTY_EDITS: Record<string, BossDifficulty> = {}
@@ -82,7 +89,6 @@ const NO_DRAFT: OwnedBossManageDraft = { ocid: null, ...EMPTY_BOSS_MANAGE_DRAFT 
 // 카드 한 줄에 왼쪽부터 고르개 · 보스명, 오른쪽 끝에 파티 요약 · 체크박스를 둔다.
 
 export function BossManageScreen(): React.JSX.Element {
-  const faq = useFaqSheet('boss-manage')
   // 스케줄은 캐시에서, 기기 값(파티 인원 · 수동 추적)은 스토어에서 온다. 스케줄러를 거치지 않고 직접 진입해도 훅이 받는다.
   const { status, characters: storeCharacters, trackedOcids } = useBossSchedule()
   const {
@@ -102,8 +108,6 @@ export function BossManageScreen(): React.JSX.Element {
   const [showAllBosses, setShowAllBosses] = useState(false)
   // 행의 파티 요약(연필 · 배지)으로 여는 파티 모달. 인원과 비율을 함께 고친다.
   const [partyModal, setPartyModal] = useState<{ entry: BossEntry; difficulty: BossDifficulty } | null>(null)
-  // 고르개를 펼친 행. 펼친 배지가 바로 오른쪽 이름 위에 겹치므로 그동안 그 행의 이름과 파티 요약을 감춘다.
-  const [expandedBossKey, setExpandedBossKey] = useState<string | null>(null)
   /**
    * 자동 모드에서 행마다 어느 난이도의 파티 인원을 편집 중인지. 멤버십이 아니라 저장하지 않는다.
    *
@@ -119,9 +123,6 @@ export function BossManageScreen(): React.JSX.Element {
    * 캐릭터의 행에 얹히지 않는다.
    */
   const [draft, setDraft] = useState<OwnedBossManageDraft>(NO_DRAFT)
-  // 고정 바가 덮는 높이. 그만큼 목록 아래를 비워야 마지막 행이 바 뒤에 숨지 않는다.
-  const [actionBarHeightPx, setActionBarHeightPx] = useState(0)
-
   // 스토어가 내는 것은 기준 순서(레벨 내림차순)이고 화면 순서는 캐릭터 관리에서 정한 배열이다.
   // 스케줄러 화면과 같은 함수를 통과시켜야 두 화면의 레일이 같은 차례로 선다.
   const characters = orderByTracked(storeCharacters, trackedOcids ?? [])
@@ -144,18 +145,6 @@ export function BossManageScreen(): React.JSX.Element {
    */
   const autoDifficultyByBoss =
     difficultyEdit.ocid === (selected?.ocid ?? null) ? difficultyEdit.byBoss : NO_DIFFICULTY_EDITS
-
-  // 링 없는 초상화 레일. 이름과 레벨만 싣는다(`rings: []`).
-  const railEntries: CharacterRailEntry[] = characters.map((character) => ({
-    ocid: character.ocid,
-    characterName: character.characterName,
-    level: character.level ?? null,
-    imageUrl: character.imageUrl ?? null,
-    // 동기화가 이 캐릭터를 조회하지 못했다. 링의 진행도는 마지막으로 본 값이라 지우지 않고
-    // 표식만 얹는다.
-    unavailable: character.error?.kind === 'characterUnavailable',
-    rings: [],
-  }))
 
   // 등록 난이도(보스 key → 난이도). 난이도 기본 선택(등록 난이도 우선)에 쓴다.
   const registeredDifficultyByBoss =
@@ -185,13 +174,6 @@ export function BossManageScreen(): React.JSX.Element {
   // 12는 주간 한도이고 시즌 보스는 예외다. 카운트 규칙은 `lib/boss/boss-matching` 한 곳에만 있다. 아직 저장하지 않은 초안까지 센다.
   // 저장된 목록으로 세면 화면에서는 13개를 고를 수 있고 `저장` 을 누른 뒤에야 막힌다.
   const weeklyTrackedCount = countManualWeeklyBosses(trackedBossItems)
-  const isWeeklyLimitReached = mode === 'manual' && weeklyTrackedCount >= WEEKLY_BOSS_CLEAR_LIMIT
-
-  // 목록은 보스 표에서 지금 기간에 유효한 것이다. 월간 위 주간 · 시즌 보스는 챌린저스 월드만 · 자동 모드의 등록한 보스만 보기는
-  // 웹 보스 관리 창과 같은 `bossManageSections` 가 정한다. 표는 켜는 동안 서버 응답으로 덮일 수 있어 칸을 구독해 다시 그린다.
-  useGameTable('bosses')
-  const visibleSections =
-    selected === null ? [] : bossManageSections(selected, { mode, showAllBosses })
 
   /**
    * 초안의 추적 난이도를 바꾸는 함수. `null` 은 추적 안 함이다.
@@ -285,28 +267,175 @@ export function BossManageScreen(): React.JSX.Element {
   }
 
   const guard = useUnsavedChangesGuard({ dirty: isDirty, save: saveDraft, discard: () => setDraft(NO_DRAFT) })
-  const isSaveDisabled = !isDirty || guard.saving
+
+  useScreenTutorial('boss-manage', { ready: hasLoadedCharacters(trackedOcids, storeCharacters) && partyModal === null })
+
+  return (
+    <>
+      <BossManageView
+        fetchedAt={fetchedAt}
+        loading={status === 'idle' || status === 'loading'}
+        characters={characters}
+        selected={selected}
+        mode={mode}
+        showAllBosses={showAllBosses}
+        weeklyTrackedCount={weeklyTrackedCount}
+        difficultyOf={(bossKey, difficulties) =>
+          mode === 'manual' ? trackedDifficultyOf(bossKey) : (autoDifficultyByBoss[bossKey] ?? defaultDifficultyFor(bossKey, difficulties))
+        }
+        partySettingOf={(bossKey, difficulty) => partySettingOf(partySizeKey(selected?.ocid ?? '', bossKey, difficulty))}
+        canSave={isDirty}
+        saving={guard.saving}
+        onBack={() => navigation.goBack()}
+        onSelectCharacter={(ocid) => {
+          // 고른 캐릭터는 스케줄러와 함께 쓴다. 답을 받기 전에 바꾸면 스케줄러까지 다른 캐릭터로 넘어간다.
+          if (ocid === selected?.ocid) return
+          guard.confirm(() => {
+            void select(ocid)
+          })
+        }}
+        onToggleShowAllBosses={() => setShowAllBosses((prev) => !prev)}
+        onToggleTracked={handleToggleTracked}
+        onSelectDifficulty={(bossKey, difficulty) =>
+          mode === 'manual'
+            ? setTrackingDraft(bossKey, difficulty)
+            : setDifficultyEdit({ ocid: selected?.ocid ?? null, byBoss: { ...autoDifficultyByBoss, [bossKey]: difficulty } })
+        }
+        onOpenParty={(entry, difficulty) => setPartyModal({ entry, difficulty })}
+        onSave={guard.save}
+        onOpenCharacterManage={() => openTab('Settings', { openPicker: true })}
+      />
+
+      {partyModal !== null && modalSetting !== null && selected !== null && (
+        <PartySizeModal
+          bossName={partyModal.entry.name}
+          portraitAssetId={bossPortraitAssetIdOf(partyModal.entry.key)}
+          difficulties={activeDifficultiesNow(partyModal.entry.key)}
+          difficulty={partyModal.difficulty}
+          partySize={modalSetting.partySize}
+          maxPartySize={getMaxPartySize(partyModal.entry.key, partyModal.difficulty)}
+          shares={modalSetting.shares}
+          crystalPriceMeso={currentCrystalPriceMeso(
+            partyModal.entry.key,
+            partyModal.difficulty,
+            // 보스 표에 없는 key 는 주기를 모른다. 관리 화면 목록은 보스 표에서 오므로 주간으로 둔다.
+            bossCycleOf(partyModal.entry.key) ?? 'weekly',
+            new Date(),
+          )}
+          // 설정은 앞으로 적힐 기록의 약속이라 이번 주 등급을 보인다.
+          autoFee={gradeContext === null ? null : autoFeeFrom(gradeContext, selected.ocid, getCurrentKstDateKey(new Date()))}
+          // 난이도는 행의 고르개가 정한다. 그래서 모달은 난이도를 배지로만 보인다.
+          onApply={applyParty}
+          // 적용을 안 눌렀으면 고친 값은 버린다.
+          onClose={() => setPartyModal(null)}
+        />
+      )}
+
+      {guard.dialog !== null && <NoticeModal {...guard.dialog} />}
+    </>
+  )
+}
+
+export interface BossManageViewProps {
+  fetchedAt: ComponentProps<typeof PageHeaderTitleRow>['fetchedAt']
+  /** 첫 조회가 끝나기 전 */
+  loading: boolean
+  characters: readonly BossCharacterView[]
+  selected: BossCharacterView | null
+  mode: ReturnType<typeof useTrackingModeStore.getState>['mode']
+  showAllBosses: boolean
+  /** 추적하는 주간 보스의 수. 아직 저장하지 않은 것까지 센다 */
+  weeklyTrackedCount: number
+  /** 행의 난이도. 수동은 추적하는 난이도이고 추적하지 않으면 `null`, 자동은 화면에서 고른 난이도다 */
+  difficultyOf: (bossKey: string, difficulties: BossDifficulty[]) => BossDifficulty | null
+  partySettingOf: (bossKey: string, difficulty: BossDifficulty) => { partySize: number; shares: BossPartyShareColumns }
+  canSave: boolean
+  saving: boolean
+  /** 난이도 고르개를 펼친 채로 시작하는 보스 */
+  openedBossKey?: string
+  onBack: () => void
+  onSelectCharacter: (ocid: string) => void
+  onToggleShowAllBosses: () => void
+  onToggleTracked: (bossKey: string, difficulties: BossDifficulty[]) => void
+  onSelectDifficulty: (bossKey: string, difficulty: BossDifficulty) => void
+  onOpenParty: (entry: BossEntry, difficulty: BossDifficulty) => void
+  onSave: () => void
+  onOpenCharacterManage: () => void
+}
+
+/** 값을 받아 그리기만 하는 보스 관리 화면. 실제 화면과 튜토리얼의 데모 화면이 함께 쓴다 */
+export function BossManageView(props: BossManageViewProps): React.JSX.Element {
+  const faq = useFaqSheet('boss-manage')
+  const { characters, selected, mode, showAllBosses, weeklyTrackedCount } = props
+  // 고르개를 펼친 행. 펼친 배지가 바로 오른쪽 이름 위에 겹치므로 그동안 그 행의 이름과 파티 요약을 감춘다.
+  const [expandedBossKey, setExpandedBossKey] = useState<string | null>(null)
+  // 고정 바가 덮는 높이. 그만큼 목록 아래를 비워야 마지막 행이 바 뒤에 숨지 않는다.
+  const [actionBarHeightPx, setActionBarHeightPx] = useState(0)
+  // 태블릿은 보스 줄이 두 열이다. 가로는 레일 대신 캐릭터 목록이 왼쪽에 서고 보스 목록은 오른쪽 판에 담긴다.
+  const layout = useScreenLayout()
+  const isTablet = isTabletLayout(layout)
+  const isWide = layout.kind === 'wide'
+
+  // 링 없는 초상화 레일. 이름과 레벨만 싣는다(`rings: []`).
+  const railEntries: CharacterRailEntry[] = characters.map((character) => ({
+    ocid: character.ocid,
+    characterName: character.characterName,
+    level: character.level ?? null,
+    imageUrl: character.imageUrl ?? null,
+    // 동기화가 이 캐릭터를 조회하지 못했다. 링의 진행도는 마지막으로 본 값이라 지우지 않고
+    // 표식만 얹는다.
+    unavailable: character.error?.kind === 'characterUnavailable',
+    rings: [],
+  }))
+
+  const isWeeklyLimitReached = mode === 'manual' && weeklyTrackedCount >= WEEKLY_BOSS_CLEAR_LIMIT
+
+  // 목록은 보스 표에서 지금 기간에 유효한 것이다. 월간 위 주간 · 시즌 보스는 챌린저스 월드만 · 자동 모드의 등록한 보스만 보기는
+  // 웹 보스 관리 창과 같은 `bossManageSections` 가 정한다. 표는 켜는 동안 서버 응답으로 덮일 수 있어 칸을 구독해 다시 그린다.
+  useGameTable('bosses')
+  const visibleSections =
+    selected === null ? [] : bossManageSections(selected, { mode, showAllBosses })
+
+  const isSaveDisabled = !props.canSave || props.saving
 
   // 인원과 비율을 적고 모달로 보내는 줄. 스테퍼는 수 하나만 올리고 내릴 수 있어 비율이 들어갈
   // 자리가 없다.
   function renderPartySummary(entry: BossEntry, difficulty: BossDifficulty): React.JSX.Element {
-    const ocid = selected?.ocid ?? ''
-    const { partySize, shares: columns } = partySettingOf(partySizeKey(ocid, entry.key, difficulty))
+    const { partySize, shares: columns } = props.partySettingOf(entry.key, difficulty)
     return (
-      <PartyShareSummary
-        label={entry.name}
-        partySize={partySize}
-        crystal={{
-          myShare: columns.crystalMyShare,
-          sharesTotal: columns.crystalSharesTotal,
-          splitFeePercent: columns.splitFeePercent,
-          excluded: columns.crystalExcluded === true,
-        }}
-        side="end"
-        onPress={() => setPartyModal({ entry, difficulty })}
-      />
+      <TutorialAnchor name="boss-manage-party" of={entry.key}>
+        <PartyShareSummary
+          label={entry.name}
+          partySize={partySize}
+          crystal={{
+            myShare: columns.crystalMyShare,
+            sharesTotal: columns.crystalSharesTotal,
+            splitFeePercent: columns.splitFeePercent,
+            excluded: columns.crystalExcluded === true,
+          }}
+          side="end"
+          onPress={() => props.onOpenParty(entry, difficulty)}
+        />
+      </TutorialAnchor>
     )
   }
+
+  // 목록에서 무엇을 보는가를 고르는 장치라 콘텐츠다. 끄면 무엇이 걸러지는지 설명을 함께 적는다.
+  // 글자가 스위치 안이라 줄의 글자를 눌러도 토글된다. 스위치만 표적이면 44x24 하나뿐이다.
+  // `n/12` 카운터는 `주간` 섹션 헤더가 싣는다.
+  const showAllBossesSwitch = selected !== null && mode === 'auto' && (
+    <Switch
+      on={showAllBosses}
+      label="모든 보스 보기"
+      onToggle={props.onToggleShowAllBosses}
+      className="justify-between gap-3 rounded-[14px] bg-surface px-3.5 py-3"
+    >
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text className="text-sm font-semibold text-text">모든 보스 보기</Text>
+        <Text className="text-xs text-text-muted">끄면 스케줄러에 등록한 보스만 보여요</Text>
+      </View>
+    </Switch>
+  )
 
   return (
     <View className="flex-1">
@@ -316,8 +445,8 @@ export function BossManageScreen(): React.JSX.Element {
         header={
           // 헤더는 제목 줄 하나다. 레일도 토글도 콘텐츠로 내려갔다. 헤더에 담는 것은 ← · 제목 · 기준 시각이다.
           <PageHeader>
-            <PageHeaderTitleRow fetchedAt={fetchedAt} className="gap-2">
-              <BackButton onPress={() => navigation.goBack()} />
+            <PageHeaderTitleRow fetchedAt={props.fetchedAt} className="gap-2">
+              <BackButton onPress={props.onBack} />
               {/* 물음표는 제목과 한 덩어리다. 뒤로 버튼과의 간격(gap-2)을 따르지 않게 묶는다. */}
               <View className="flex-row items-center">
                 <Text className="text-lg font-bold text-text">보스 관리</Text>
@@ -331,46 +460,25 @@ export function BossManageScreen(): React.JSX.Element {
             일은 캐릭터를 고르는 것이지 진행을 보는 것이 아니다.
 
             좌우 여백을 주지 않는다. 레일이 자기 안쪽 스크롤로 그 16 을 든다. */}
-        {selected !== null && (
-          <CharacterRail
-            entries={railEntries}
-            selectedOcid={selected.ocid}
-            onSelect={(ocid) => {
-              // 고른 캐릭터는 스케줄러와 함께 쓴다. 답을 받기 전에 바꾸면 스케줄러까지 다른 캐릭터로 넘어간다.
-              if (ocid === selected.ocid) return
-              guard.confirm(() => {
-                void select(ocid)
-              })
-            }}
-          />
+        {selected !== null && !isWide && (
+          <CharacterRail entries={railEntries} selectedOcid={selected.ocid} onSelect={props.onSelectCharacter} />
         )}
 
-        {/* 목록에서 무엇을 보는가를 고르는 장치라 콘텐츠다. 끄면 무엇이 걸러지는지 설명을 함께 적는다.
+        {showAllBossesSwitch !== false && !isWide && <View className="px-4">{showAllBossesSwitch}</View>}
 
-            글자가 스위치 안이라 줄의 글자를 눌러도 토글된다. 스위치만 표적이면 44x24 하나뿐이다.
-            `n/12` 카운터는 `주간` 섹션 헤더가 싣는다. */}
-        {selected !== null && mode === 'auto' && (
-          <View className="px-4">
-            <Switch
-              on={showAllBosses}
-              label="모든 보스 보기"
-              onToggle={() => {
-                setShowAllBosses((prev) => !prev)
-              }}
-              className="justify-between gap-3 rounded-[14px] bg-surface px-3.5 py-3"
-            >
-              <View className="min-w-0 flex-1 gap-0.5">
-                <Text className="text-sm font-semibold text-text">모든 보스 보기</Text>
-                <Text className="text-xs text-text-muted">끄면 스케줄러에 등록한 보스만 보여요</Text>
-              </View>
-            </Switch>
-          </View>
-        )}
+        {/* 잰 바 높이만큼 목록 아래를 비운다. 가로 태블릿은 이 상자가 두 열의 줄이 된다. 상자를 따로 두면 화면을 돌릴 때 보스 줄이
+            다시 마운트되어 펼친 고르개가 어긋난다. */}
+        <View
+          testID="screen-BossManage"
+          className={isWide && selected !== null ? 'flex-row items-start gap-4 px-4' : undefined}
+          style={{ paddingBottom: isWide ? actionBarHeightPx + 16 : actionBarHeightPx }}
+        >
+          {isWide && selected !== null && (
+            <ManageCharacterList characters={characters} selectedOcid={selected.ocid} onSelect={props.onSelectCharacter} />
+          )}
 
-        {/* 잰 바 높이만큼 목록 아래를 비운다. */}
-        <View testID="screen-BossManage" style={{ paddingBottom: actionBarHeightPx }}>
           {/* 조회가 끝나기 전(idle·loading)에는 빈 상태 문구로 위장하지 않는다. */}
-          {selected === null && (status === 'idle' || status === 'loading') ? (
+          {selected === null && props.loading ? (
             <View className="px-4 pb-4">
               <LoadingState size="page" message="불러오고 있어요" />
             </View>
@@ -383,14 +491,15 @@ export function BossManageScreen(): React.JSX.Element {
           ) : selected.error?.kind === 'characterUnavailable' ? (
             // 편집할 목록이 **빈 것이 아니라 모르는 것**이다. 체크박스를 세우면 사용자가 지금
             // 추적을 고르고 있다고 믿는데, 그 선택은 조회가 돌아와야 뜻을 갖는다.
-            <View className="px-4 pb-4 pt-8">
+            <View className={isWide ? 'min-w-0 flex-1' : 'px-4 pb-4 pt-8'}>
               <CharacterUnavailableNotice
-                onOpenCharacterManage={() => openTab('Settings', { openPicker: true })}
+                onOpenCharacterManage={props.onOpenCharacterManage}
               />
             </View>
           ) : (
             // 묶음 사이 16 은 네 목록 화면이 같다. 카드 사이와 같으면 제목이 위 묶음의 끝에 붙어 보인다.
-            <View className="gap-4 px-4 pb-4">
+            <View className={isWide ? 'min-w-0 flex-1 gap-4 rounded-[14px] bg-surface p-4' : 'gap-4 px-4 pb-4'}>
+              {isWide && showAllBossesSwitch}
               {visibleSections.map((section) => (
                 <View key={section.cycle} className="gap-2">
                   {/* 스케줄러와 같은 묶음 제목이다. 두 화면의 섹션 머리가 갈리면 같은 목록으로 안 읽힌다.
@@ -404,9 +513,13 @@ export function BossManageScreen(): React.JSX.Element {
                         : null
                     }
                   />
+                  <ColumnGrid testID="boss-manage-columns" columns={isTablet ? 2 : 1}>
                   {section.entries.map((entry) => {
-                const trackedDifficulty = mode === 'manual' ? trackedDifficultyOf(entry.key) : null
-                const isTracked = trackedDifficulty !== null
+                // 지금 기간에 유효한 난이도만. 시작 전인 난이도와 끝난 난이도는 안 선다.
+                const difficulties = activeDifficultiesNow(entry.key)
+                // 고르개 · 파티 요약이 서는 난이도: 수동은 추적 난이도, 자동은 행 난이도.
+                const activeDifficulty = props.difficultyOf(entry.key, difficulties)
+                const isTracked = mode === 'manual' && activeDifficulty !== null
 
                 // 한도가 찼을 때 미선택 행은 흐리게만 둔다. 비활성화하면 이유를 알릴 수 없다.
                 const isLimitBlocked =
@@ -415,20 +528,12 @@ export function BossManageScreen(): React.JSX.Element {
                   isWeeklyLimitReached &&
                   countsTowardWeeklyLimit(entry.key)
 
-                // 자동 모드의 행 난이도: 화면 전용 선택 → 등록 난이도 → 첫 난이도 순.
-                // 지금 기간에 유효한 난이도만. 시작 전인 난이도와 끝난 난이도는 안 선다.
-                const difficulties = activeDifficultiesNow(entry.key)
-                const autoDifficulty =
-                  autoDifficultyByBoss[entry.key] ?? defaultDifficultyFor(entry.key, difficulties)
-
-                // 고르개 · 파티 요약이 서는 난이도: 수동은 추적 난이도, 자동은 행 난이도.
-                const activeDifficulty = mode === 'manual' ? trackedDifficulty : autoDifficulty
-
-                const expanded = expandedBossKey === entry.key
+                const opened = props.openedBossKey === entry.key
+                const expanded = opened || expandedBossKey === entry.key
                 const art = bossPortraitArt(entry.portraitAssetId)
 
                 return (
-                  <View key={entry.key} testID={`boss-manage-row-${entry.key}`}>
+                  <TutorialAnchor key={entry.key} name="boss-manage-row" of={entry.key} testID={`boss-manage-row-${entry.key}`}>
                     <IllustratedCard className="h-14 overflow-hidden">
                       <FadedIllustration source={art.image} crop={art.crop} />
 
@@ -439,7 +544,7 @@ export function BossManageScreen(): React.JSX.Element {
                           role="checkbox"
                           aria-checked={isTracked}
                           aria-label={entry.name}
-                          onPress={() => handleToggleTracked(entry.key, difficulties)}
+                          onPress={() => props.onToggleTracked(entry.key, difficulties)}
                           className="absolute inset-0"
                         />
                       )}
@@ -447,24 +552,21 @@ export function BossManageScreen(): React.JSX.Element {
                       <View pointerEvents="box-none" className="h-full flex-row items-center justify-between gap-2 px-[14px]">
                         <View pointerEvents="box-none" className="min-w-0 flex-1 flex-row items-center gap-2">
                           {activeDifficulty !== null && (
-                            <DifficultyExpander
-                              label={entry.name}
-                              difficulties={difficulties}
-                              value={activeDifficulty}
-                              onChange={(difficulty) =>
-                                mode === 'manual'
-                                  ? setTrackingDraft(entry.key, difficulty)
-                                  : setDifficultyEdit({
-                                      ocid: selected?.ocid ?? null,
-                                      byBoss: { ...autoDifficultyByBoss, [entry.key]: difficulty },
-                                    })
-                              }
-                              onOpenChange={(open) =>
-                                setExpandedBossKey((current) =>
-                                  open ? entry.key : current === entry.key ? null : current,
-                                )
-                              }
-                            />
+                            <TutorialAnchor name="boss-manage-difficulty" of={entry.key}>
+                              <DifficultyExpander
+                                label={entry.name}
+                                difficulties={difficulties}
+                                value={activeDifficulty}
+                                onChange={(difficulty) => props.onSelectDifficulty(entry.key, difficulty)}
+                                key={String(opened)}
+                                defaultOpen={opened}
+                                onOpenChange={(open) =>
+                                  setExpandedBossKey((current) =>
+                                    open ? entry.key : current === entry.key ? null : current,
+                                  )
+                                }
+                              />
+                            </TutorialAnchor>
                           )}
                           {!expanded && (
                             <View pointerEvents="none" className="min-w-0 shrink">
@@ -501,56 +603,32 @@ export function BossManageScreen(): React.JSX.Element {
                         className="absolute inset-0 rounded-[14px] bg-scrim"
                       />
                     )}
-                  </View>
+                  </TutorialAnchor>
                 )
                   })}
+                  </ColumnGrid>
                 </View>
               ))}
             </View>
           )}
         </View>
-
-        {partyModal !== null && modalSetting !== null && selected !== null && (
-          <PartySizeModal
-            bossName={partyModal.entry.name}
-            portraitAssetId={bossPortraitAssetIdOf(partyModal.entry.key)}
-            difficulties={activeDifficultiesNow(partyModal.entry.key)}
-            difficulty={partyModal.difficulty}
-            partySize={modalSetting.partySize}
-            maxPartySize={getMaxPartySize(partyModal.entry.key, partyModal.difficulty)}
-            shares={modalSetting.shares}
-            crystalPriceMeso={currentCrystalPriceMeso(
-              partyModal.entry.key,
-              partyModal.difficulty,
-              // 보스 표에 없는 key 는 주기를 모른다. 관리 화면 목록은 보스 표에서 오므로 주간으로 둔다.
-              bossCycleOf(partyModal.entry.key) ?? 'weekly',
-              new Date(),
-            )}
-            // 설정은 앞으로 적힐 기록의 약속이라 이번 주 등급을 보인다.
-            autoFee={gradeContext === null ? null : autoFeeFrom(gradeContext, selected.ocid, getCurrentKstDateKey(new Date()))}
-            // 난이도는 행의 고르개가 정한다. 그래서 모달은 난이도를 배지로만 보인다.
-            onApply={applyParty}
-            // 적용을 안 눌렀으면 고친 값은 버린다.
-            onClose={() => setPartyModal(null)}
-          />
-        )}
       </ScreenScroll>
 
       <SettingsActionBar testID="boss-manage-action-bar" onHeight={setActionBarHeightPx}>
-        <Button
-          testID="boss-manage-save"
-          variant="primary"
-          onPress={guard.save}
-          disabled={isSaveDisabled}
-          busy={guard.saving}
-          // `disabled` 프롭은 색을 바꾸지 않는다. 그대로 두면 꺼진 버튼이 멀쩡한 색으로 보인다.
-          className={`w-full items-center${isSaveDisabled ? ' opacity-50' : ''}`}
-        >
-          저장
-        </Button>
+        <TutorialAnchor name="boss-manage-save">
+          <Button
+            testID="boss-manage-save"
+            variant="primary"
+            onPress={props.onSave}
+            disabled={isSaveDisabled}
+            busy={props.saving}
+            // `disabled` 프롭은 색을 바꾸지 않는다. 그대로 두면 꺼진 버튼이 멀쩡한 색으로 보인다.
+            className={`w-full items-center${isSaveDisabled ? ' opacity-50' : ''}`}
+          >
+            저장
+          </Button>
+        </TutorialAnchor>
       </SettingsActionBar>
-
-      {guard.dialog !== null && <NoticeModal {...guard.dialog} />}
     </View>
   )
 }

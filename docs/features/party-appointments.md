@@ -49,7 +49,7 @@ core 소스(`packages/core/`)
 | `components/organisms/BossRingPortrait/` | 보스 고리(난이도 고리 · 배지를 두른 초상). 통계 보스별 수입 타일도 쓴다 |
 | `app/party-appointments/AppointmentMemoField.tsx` | 시트의 메모 칸(`components/molecules/MemoField/`, 누르면 여러 줄 입력 카드) · 상세의 메모 타일 |
 | `app/party-appointments/AppointmentSheet.tsx` | 추가 · 상세 · 수정 · 시간 정하기 시트와 보스 추가 단계 |
-| `app/party-appointments/AppointmentTimeBand.tsx` · `AppointmentWeekdayTile.tsx` | 날짜 · 요일 · 시작 · 종료 타일 |
+| `app/party-appointments/AppointmentTimeBand.tsx` · `AppointmentWeekdayTile.tsx` · `time-band-layout.ts` | 날짜 · 요일 · 시작 · 종료 타일 · 태블릿에서 시작 · 종료 타일이 쓰는 폭 |
 | `app/party-appointments/AppointmentBossList.tsx` · `AppointmentAlarmField.tsx` · `AppointmentSummaryTiles.tsx` | 보스 목록 · 알림 칸 · 상세의 알림 · 반복 타일 |
 | `components/organisms/BossPicker/` | 보스 추가 단계의 본문 · 선택 줄 · 난이도 팝오버. 주간 보스 수입 계산기와 함께 쓴다 |
 | `app/party-appointments/useBossPicker.ts` · `PickerCharacterSelect.tsx` | 보스 추가 단계의 상태 · 캐릭터 드롭다운. 캐릭터와 타일 묶음은 core `useBossPickerSource` 가 낸다 |
@@ -60,6 +60,7 @@ core 소스(`packages/core/`)
 | 파일 | 하는 일 |
 |---|---|
 | `app/appointments/page.tsx` · `appointments-host.tsx` | 페이지와 배선. 로그인을 마친 뒤에만 그린다. 앱 `AppointmentsScreen` 과 같은 쿼리 · 계산으로 본 주의 회차 · 시간표 · 목록을 만들고, today 위젯이 넣은 열기 요청을 읽어 창을 연다. 시간 미정인 파티 줄의 요청이면 `파티 시간 정하기` 창을 이번 주로 열고 그 위에 그 파티의 `시간 정하기` 창을 띄운다. 창이 쓰는 약속 목록 · 보스 고르기 원천을 읽어 창에 넘긴다. 좁은 폭에서 창이 페이지로 서는 동안 본문을 숨기고, 닫으면 보던 스크롤 위치로 되돌린다 |
+| `app/appointments/appointments-view.tsx` | 페이지의 그리는 부분. 값을 모두 받아 그려서 튜토리얼의 데모 화면도 쓴다([[ADR-564]] 결정 10) |
 | `components/templates/PartyScheduleBody.tsx` | 제목 줄 · 주 이동 줄 · 두 보기. 시간표 막대에서 카드로 내려가 잠깐 강조한다 |
 | `components/organisms/PageTitleRow.tsx` · `AddMenu.tsx` | 제목과 FAQ 물음표 · ＋ 와 그 아래 메뉴 |
 | `components/molecules/PartyTimeButton.tsx` · `components/organisms/PartyTimeModal.tsx` · `components/molecules/PartyTimeRow.tsx` | 제목 줄의 `시간 미정` 버튼 · `파티 시간 정하기` 480 창(좁은 폭은 페이지) · 그 창과 today 위젯이 함께 쓰는 파티 줄 |
@@ -97,7 +98,8 @@ core 소스(`packages/core/`)
 ## 매주 시간을 정하는 파티
 
 매주 가지만 요일과 시각을 주마다 정하는 파티다([[ADR-051]] 결정 17). 파티는 보스 · 알림 · 메모만 들고 `parties` 에 따로 저장한다. 한 주의
-시간을 정하면 `partyId` 로 파티를 가리키는 한 번만 스케줄이 하나 생긴다. 앱과 웹이 같은 규칙이다.
+시간을 정하면 `partyId` 로 파티를 가리키는 한 번만 스케줄이 하나 생긴다. 앱과 웹이 같은 규칙이다. 등록하는 순서를 알려 주는
+튜토리얼은 `features/tutorial.md` 에 있다.
 
 | 하는 일 | 결과 |
 |---|---|
@@ -170,6 +172,15 @@ core 소스(`packages/core/`)
   시트가 남는다. 삭제는 확인 창의 `삭제` 가 스피너를 그리고 `취소` 와 닫기가 잠긴다. 받지 않으면 `스케줄을 삭제하지 못했습니다` 가
   뜨고 확인 창이 남는다. 시트가 열려 있어 토스트는 화면 위쪽에 선다(`foundation/server-sync.md` 의 `손으로 적는 저장`).
 - 입력 규칙은 아래 `## 입력 규칙` 이다.
+
+### 태블릿
+
+흐름 · 문구 · 누르면 하는 일은 폰과 같고 배치만 다르다. 열 수와 폭은 [[ADR-191]] 결정 1 의 표에 있다.
+
+- 목록 보기의 캐릭터 칸은 폭 240 이상인 열에 맞춰 선다. 보스가 많아 한 열에 안 드는 칸은 두 열을 쓴다.
+- 보드 보기의 열은 폰과 같은 폭이고, 본문 좌우 여백 밖 화면 끝까지 넘어간다. 화살표 없이 손으로 넘긴다.
+- `파티 시간 정하기` 화면은 파티를 두 열로 놓는다.
+- 시트는 시작 · 종료 타일이 날짜 타일 오른쪽에 나란히, 요일 타일 오른쪽에는 위아래로 선다. 보스 목록은 캐릭터 묶음을 두 열로 놓는다.
 
 ## 웹
 

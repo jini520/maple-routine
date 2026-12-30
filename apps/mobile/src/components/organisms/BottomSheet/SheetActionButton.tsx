@@ -13,6 +13,7 @@
 import { useContext } from 'react'
 import { Pressable, View } from 'react-native'
 
+import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { Spinner, Text } from '../../atoms'
 import { FOOTER_INSET, SheetFooterInset } from './sheet-footer-inset'
 
@@ -29,27 +30,29 @@ export function SheetActionButton(props: {
   const enabled = busy || props.disabled !== true
   const pressable = enabled && !busy
   return (
-    <Pressable
-      role="button"
-      aria-label={props.label}
-      aria-disabled={!pressable}
-      aria-busy={busy}
-      disabled={!pressable}
-      testID={props.testID}
-      onPress={props.onPress}
-      // 반경 26 은 높이의 절반이다. 연속 곡률은 아이폰 화면 모서리와 같은 곡선이다.
-      style={{ height: 52, borderRadius: 26, borderCurve: 'continuous', marginHorizontal: gap - FOOTER_INSET }}
-      className={`items-center justify-center ${enabled ? 'bg-primary' : 'bg-surface-2'}`}
-    >
-      {/* 글자를 지우면 버튼 폭이 바뀐다. 숨기기만 하고 자리를 둔다 */}
-      <Text className={`text-base font-bold ${enabled ? 'text-on-primary' : 'text-text-disabled'} ${busy ? 'opacity-0' : ''}`}>
-        {props.label}
-      </Text>
-      {busy && (
-        <View testID="sheet-action-busy" className="absolute inset-0 items-center justify-center">
-          <Spinner size={16} className="text-on-primary" inButton />
-        </View>
-      )}
-    </Pressable>
+    <TutorialAnchor name="sheet-save" style={{ marginHorizontal: gap - FOOTER_INSET }}>
+      <Pressable
+        role="button"
+        aria-label={props.label}
+        aria-disabled={!pressable}
+        aria-busy={busy}
+        disabled={!pressable}
+        testID={props.testID}
+        onPress={props.onPress}
+        // 반경 26 은 높이의 절반이다. 연속 곡률은 아이폰 화면 모서리와 같은 곡선이다.
+        style={{ height: 52, borderRadius: 26, borderCurve: 'continuous' }}
+        className={`items-center justify-center ${enabled ? 'bg-primary' : 'bg-surface-2'}`}
+      >
+        {/* 글자를 지우면 버튼 폭이 바뀐다. 숨기기만 하고 자리를 둔다 */}
+        <Text className={`text-base font-bold ${enabled ? 'text-on-primary' : 'text-text-disabled'} ${busy ? 'opacity-0' : ''}`}>
+          {props.label}
+        </Text>
+        {busy && (
+          <View testID="sheet-action-busy" className="absolute inset-0 items-center justify-center">
+            <Spinner size={16} className="text-on-primary" inButton />
+          </View>
+        )}
+      </Pressable>
+    </TutorialAnchor>
   )
 }

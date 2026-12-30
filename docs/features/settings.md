@@ -25,14 +25,16 @@ core 소스(`packages/core/`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/settings/SettingsScreen.tsx` | 더보기. 소식 분류 다섯과 `가이드 및 문의` 카드 |
+| `app/settings/SettingsScreen.tsx` | 더보기. 소식 분류 다섯과 `가이드 및 문의` 카드. `튜토리얼 다시 보기` 에서 고른 것을 core `features/tutorial/store.ts` 로 재생한다 |
 | `app/settings/AppSettingsScreen.tsx` | 설정. 제목 붙은 카드 여섯과 고지 네 줄 |
 | `app/settings/SectionTitle.tsx` | 카드 제목 줄. 두 화면이 함께 쓴다 |
 | `app/settings/NoticeSkeleton.tsx` | 소식을 받기 전의 스켈레톤 |
+| `app/settings/notice-banner-columns.ts` | 태블릿에서 나란히 선 두 배너의 폭 |
 | `app/settings/SettingsRow.tsx` · `SettingsLinkRow.tsx` · `row-class.ts` · `ValueBadge.tsx` | 누르는 행 둘과 공통 골격 · 현재값 배지 |
 | `app/settings/CacheClearConfirm.tsx` · `DisconnectConfirm.tsx` · `SignOutConfirm.tsx` | 위험 동작 확인 창 |
 | `app/settings/SettingsAboutScreen.tsx` · `AppUpdateSection.tsx` | 앱 정보 및 계정. 버전 · 상태 · 업데이트 확인 · 개인정보 처리방침(`constants/links.ts` 의 `PRIVACY_URL`) · 로그아웃 · 데이터 삭제 · 계정 삭제 |
 | `app/settings/SettingsReleaseNotesScreen.tsx` | 개발 노트 |
+| `app/settings/TutorialListModal.tsx` | `튜토리얼 다시 보기` 모달. 튜토리얼 일곱의 이름([[ADR-564]] 결정 7) |
 | `app/settings/ContactModal.tsx` | `문의 · 버그 제보` 모달. 메일 · 카카오톡 오픈채팅 두 칸([[ADR-052]] 결정 9) |
 | `app/settings/contact-open-chat.ts` · `store-review-link.ts` | 오픈채팅을 여는 순서 · 스토어 리뷰 주소. 메일 주소와 오픈채팅 웹 주소는 웹과 함께 쓰려고 core `constants/links.ts` 에 있다 |
 | `components/atoms/Icon/KakaoTalkIcon.tsx` | 카카오 공식 원형 아이콘. 색을 받지 않는다 |
@@ -53,7 +55,7 @@ core 소스(`packages/core/`)
 
 | 파일 | 하는 일 |
 |---|---|
-| `app/settings/page.tsx` · `more-host.tsx` | 더보기 페이지. 레이아웃이 받아 둔 소식과 소식 창을 쓰고, 개발 노트 · 문의 창을 연다 |
+| `app/settings/page.tsx` · `more-host.tsx` | 더보기 페이지. 레이아웃이 받아 둔 소식과 소식 창을 쓰고, 튜토리얼 · 개발 노트 · 문의 창을 연다 |
 | `app/settings/app/page.tsx` · `settings-host.tsx` | 설정 페이지. 행마다의 지금 값을 읽고 설정의 창을 연다 |
 | `components/templates/AppSettingsBody.tsx` | 설정 본문. 제목 줄의 ← 와 두 열의 카드 다섯 |
 | `components/organisms/ThemeModal.tsx` · `components/molecules/ThemeTile.tsx` | 테마 창. 오버 프레임 스위치와 라이트 · 다크 칸 |
@@ -69,6 +71,7 @@ core 소스(`packages/core/`)
 | `components/templates/MoreBody.tsx` | 더보기 본문. 제목 줄과 톱니, 소식 세 칸 · 배너 둘 · `가이드 및 문의` |
 | `components/molecules/SettingsRow.tsx` · `components/atoms/SectionTitle.tsx` | 설정 행(셰브런 · 바깥 링크, 현재값 배지 · 대표값 · 빨간 경고 글자)과 카드 제목 |
 | `components/organisms/ReleaseNotesModal.tsx` | 개발 노트 창 |
+| `components/organisms/TutorialListModal.tsx` | 튜토리얼을 고르는 창 |
 | `components/organisms/ContactModal.tsx` | 문의 · 버그 제보 창 |
 | `app/site-notice-modals.tsx` | 소식 목록 · 상세 창과 개발 노트 창을 여는 자리. 더보기 · 비로그인 홈 · footer 가 같은 창을 연다 |
 | `app/site-release-notes.tsx` | 노트 원본을 실은 개발 노트 창. 모든 버전의 글이라 커서 창을 열 때만 받는다 |
@@ -125,16 +128,19 @@ core 소스(`packages/core/`)
 | 순서 | 내용 | 누르면 |
 |---|---|---|
 | 1 | 소식 분류 다섯: `NOTICE` · `진행 중인 이벤트` · `캐시샵 업데이트` · `공지 사항` · `업데이트` | 분류 제목의 `전체`: 그 분류 목록 · 글: 상세 |
-| 2 | `가이드 및 문의` 카드: 개발 노트 · 문의 · 버그 제보 · 개발자 응원하기(앱 리뷰) | 하위 화면 · 문의 모달(메일 앱 · 카카오톡 오픈채팅) · 스토어 |
+| 2 | `가이드 및 문의` 카드: 튜토리얼 다시 보기 · 개발 노트 · 문의 · 버그 제보 · 개발자 응원하기(앱 리뷰) | 튜토리얼을 고르는 모달(`features/tutorial.md`) · 하위 화면 · 문의 모달(메일 앱 · 카카오톡 오픈채팅) · 스토어 |
 
 - 제목 줄은 다른 탭과 같이 머리글(`PageHeader`)에 있다. 넥슨이 점검 중이면 그 아래, 소식 위에 점검 배너가 선다
   ([[ADR-052]] 결정 1, [[ADR-081]] 결정 8).
 - 머리 오른쪽 톱니바퀴가 설정을 연다. 톱니는 뒤로 버튼과 같은 36 원 안에 그린 앱 톱니(`GearIcon`)다([[ADR-060]] 결정 21).
-- 기능 사용법을 모은 화면은 없다. 사용법은 페이지마다 머리 줄 물음표가 여는 FAQ 가 맡는다([[ADR-052]] 결정 2).
+- 기능 사용법을 모은 화면은 없다. 사용법은 페이지마다 머리 줄 물음표가 여는 FAQ 와, 처음 들어왔을 때 뜨는 튜토리얼이 맡는다([[ADR-052]] 결정 2).
 - 들어오면(포커스 · 복귀) 저장된 공지 쿼리의 목록을 먼저 그리고, 받은 지 5분이 지난 분류를 다시 받는다(`features/notice/notice-query.ts` 의
   `useNotices`, [[ADR-575]] 결정 5). 실패해도 알리지 않는다.
 - 당겨서 새로고침하면 다섯 분류를 다시 받는다(`refreshNoticeKinds`). 모두 실패했을 때만 `소식을 불러오지 못했습니다` 가 뜬다.
 - 받기 전의 분류는 스켈레톤으로, 받아 봤는데 없는 분류는 빈 문구 카드로 보인다.
+- 태블릿은 글로 보이는 분류 셋(`NOTICE` · `공지 사항` · `업데이트`)이 먼저이고, 그 아래에 배너 둘이 나란히, `가이드 및 문의` 네 행이 두 열로
+  선다. 글 분류 셋은 세로에서 위아래로, 가로에서 세 열로 놓는다. 배너는 화면 양끝까지 펴지 않고 둥근 칸에 담으며, 두 칸의 폭은 그림의
+  높이가 같아지게 나눈다([[ADR-191]] 결정 1).
 
 ### 앱 리뷰 요청
 
@@ -170,6 +176,9 @@ core 소스(`packages/core/`)
 맨 아래에 버전 · `© {연도} 메이플 루틴` · `Data based on NEXON Open API` · `Maple Routine is not associated with NEXON Korea`
 네 줄이 있다.
 
+태블릿은 카드를 두 열로 놓는다. 왼쪽은 `알림` · `계정 · 캐릭터 · 보스` · `스케줄`, 오른쪽은 나머지 셋이고, 맨 아래 네 줄은 두 열 아래 가운데에
+있다([[ADR-191]] 결정 1).
+
 ### 하위 화면
 
 | 라우트 | 화면 | 내용 |
@@ -177,6 +186,9 @@ core 소스(`packages/core/`)
 | `SettingsReleaseNotes` | 개발 노트 | 버전마다 변경 → 기능 → 개선 → 버그 묶음. `사용 중` · `스토어 업데이트 필요` 배지 |
 | `SettingsBarOrder` | 하단 탭 순서 | `하단 탭` · `스케줄러` · `수입·지출` 카드 셋. 카드마다 맨 위에 그 행의 바 미리보기, 아래에 왼쪽 손잡이로 끄는 목록이 있다. today 와 더보기는 목록에 없고 미리보기에만 보인다. `적용` 을 눌러야 저장되고, 누르지 않고 나가면 버린다 |
 | `SettingsAbout` | 앱 정보 및 계정 | `앱 정보` 묶음에 현재 버전 · 상태 · `업데이트 확인` · 개인정보 처리방침(`info.mapleroutine.store/privacy` 를 인앱 브라우저로 연다). `계정` 묶음에 로그아웃 · 데이터 삭제 · 계정 삭제. 계정 행은 확인 창을 거친다([[ADR-017]] 결정 8) |
+
+태블릿에서도 이 화면들의 배치는 폰과 같고 본문 폭까지만 넓어진다. 배치가 바뀌는 하위 화면은 캐릭터 관리(`features/character.md`)와
+테마(`features/theme.md`)다([[ADR-191]] 결정 1).
 
 개발 노트에는 업데이트를 적용하고 다시 시작했을 때 뜨는 `업데이트를 마쳤어요` 안내의 `자세히 보기` 로도 들어갈 수 있다.
 
@@ -224,7 +236,7 @@ core 소스(`packages/core/`)
 | 제목 줄 | `더보기` · FAQ 물음표, 오른쪽 톱니 | 톱니: 설정 페이지. 로그인 전에는 로그인 창 |
 | 1 | 소식 세 칸: `NOTICE` · `공지 사항` · `업데이트`. 칸마다 최근 세 줄 | `전체`: 그 분류 목록 창 · 글: 앱 공지는 상세 창, 넥슨 공지는 새 탭 |
 | 2 | `진행 중인 이벤트` · `캐시샵 업데이트` 배너. 화살표로 넘긴다 | `전체`: 그 분류 목록 창 · 배너: 넥슨 페이지 새 탭 |
-| 3 | `가이드 및 문의` 카드: 개발 노트 · 문의 · 버그 제보 | 개발 노트 창 · 문의 창 |
+| 3 | `가이드 및 문의` 카드: 튜토리얼 다시 보기(로그인한 뒤에만) · 개발 노트 · 문의 · 버그 제보 | 튜토리얼을 고르는 창(`features/tutorial.md`) · 개발 노트 창 · 문의 창 |
 
 - 소식 블록과 그 창은 비로그인 홈과 같은 부품이다. 소식은 레이아웃이 한 번 받아 둔 것을 쓴다(`features/notice.md` 의 `## 웹`).
 - 행의 오른쪽은 앱의 `행의 오른쪽 표시` 와 같다. 창을 여는 행은 셰브런, 사이트를 떠나는 행은 바깥 링크 아이콘이다. 문의 · 버그 제보는
@@ -296,7 +308,7 @@ core 소스(`packages/core/`)
 - 테마 칸의 그림은 지금 테마와 상관없이 그 테마의 바탕 · 판 · 글자 · 강조 색으로 그린다. 고른 테마는 이 브라우저에만 남는다
   (`docs/foundation/design-system.md` 의 웹 테마). 상단 바의 다크 모드 단추도 같은 값을 바꾼다. 오버 프레임도 이 브라우저의 설정 저장소에 남고 사이트를 열 때 읽는다.
 - 스케줄 관리 방법은 앱 모달과 같은 core 스토어와 문구다. 스케줄러 페이지는 열 때 모드에 맞는 목록을 다시 읽는다.
-- 현재 버전은 웹의 버전(`apps/web/package.json` 의 `version`)이다. 서버에 사용 기록을 보낼 때 싣는 값과 같다. 웹은 늘 서버의 최신 파일을
+- 현재 버전은 앱과 다른 웹만의 버전(`apps/web/package.json` 의 `version`)이다. `1.1.0` 이고 배포할 때 올리지 않는다. 서버에 사용 기록을 보낼 때 싣는 값과 같다. 웹은 늘 서버의 최신 파일을
   받아 업데이트 확인이 없다. 개인정보 처리방침은 새 탭에서 연다.
 - 확인 창의 설명과 토스트 문구는 앱과 같은 core 문구(`features/settings/account-copy.ts` · `cache-data-groups.ts`)다. 로그아웃 · 계정
   삭제 · 데이터 삭제는 앱과 같은 core 함수를 부른다. 설명은 앱처럼 안쪽 칸에 담지 않고 제목 아래 가운데 글로 둔다.
@@ -310,7 +322,7 @@ core 소스(`packages/core/`)
 |---|---|---|
 | 더보기의 소식 세 칸 | 한 열로 쌓는다 | 중간과 같다 |
 | 더보기의 배너 | 진행 중인 이벤트 · 캐시샵 업데이트를 나란히 두고 폭을 482 : 692 로 나눈다. 두 그림의 높이가 같다 | 위아래로 쌓는다 |
-| `가이드 및 문의` | 넓은 폭과 같이 한 판에 두 행을 나란히 | 두 행을 위아래로 |
+| `가이드 및 문의` | 넓은 폭과 같이 한 판에 세 행을 나란히 | 세 행을 위아래로 |
 | 설정 | 넓은 폭과 같은 카드 두 열 | 한 열. `계정 · 캐릭터 · 보스` · `테마` · `MVP 등급` · `스케줄` · `앱 데이터` 차례 |
 
 - 더보기의 소식과 배너는 비로그인 홈과 같은 부품이라 놓는 법도 같다(`features/app-entry.md` 의 `## 웹`). 블록 사이는 넓음 56 · 중간 48 · 좁음 40 이다.

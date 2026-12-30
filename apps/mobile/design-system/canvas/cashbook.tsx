@@ -37,7 +37,7 @@ import { TradeDetailSheet } from '../screens/trade-history/TradeDetailSheet'
 import { TradeDayHeader, TradeFilterCard, TradeHistoryScreen, TradeRowCard, type TradeHistoryScene } from '../screens/trade-history/TradeHistoryScreen'
 import { ScrollAt, StackScreen, TabScreen, type ScrollPosition } from './frame'
 import { BUFF_SPEND, CORE_HUNT, crystalOf, FAITH_SOLD, HANDS_HUNT, HUNT, incomeOf, ITEM_SALE, KANG_EUNHO_DROP_SALE, LEDGER_DAYS, LEDGER_NOW, LIFE_SOLD, MANUAL_RECORDS, soldDropOf, spendOf, TODAY, TODAY_RECORDS } from './ledger'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 
 /** 머리 아래 `기준` 줄의 시각 */
 const FETCHED_AT = '2026-11-26T12:34:56'
@@ -214,6 +214,11 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('CashbookScreen · FaqSheet', 749, () => <FaqOf />),
 ]
 
+/** `App/튜토리얼` 이 단계를 얹는 장면 */
+export const TUTORIAL_SCENES = {
+  hunt: cashbookScene('사냥 기록', WEEKLY, 'top', newHuntSheet('간편 입력')),
+} as const
+
 /** 탭 화면의 기본 장면을 그리는 테마. 앱의 테마 전부다 */
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
@@ -337,6 +342,17 @@ const TRADE_LAYERS: readonly PartItem[] = [
 
 /** App/Modal 에 놓는 창 칸. 가계부와 거래 내역의 창 · 시트 칸이다 */
 export const MODAL_ITEMS: readonly PartItem[] = [...LAYER_ITEMS, ...TRADE_LAYERS]
+
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...cashbookScene('세로 월간', MONTHLY), device: 'tablet-port' },
+  { ...cashbookScene('세로 주간', WEEKLY), device: 'tablet-port' },
+  { ...cashbookScene('세로 수입 추가 · 분류', WEEKLY, 'top', incomeSheet('category')), device: 'tablet-port' },
+  { ...tradeScene('세로 거래 내역', TRADE_SCENE), device: 'tablet-port' },
+  { ...cashbookScene('가로 월간', MONTHLY), device: 'tablet-land' },
+  { ...cashbookScene('가로 주간', WEEKLY), device: 'tablet-land' },
+  { ...tradeScene('가로 거래 내역', TRADE_SCENE), device: 'tablet-land' },
+]
 
 export const page: CanvasPage = {
   name: 'App/가계부',

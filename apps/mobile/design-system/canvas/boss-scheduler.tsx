@@ -18,9 +18,9 @@ import { ADELE, CHEONGMYO, DEMO_CHARACTERS, demoPartySize, JINGYEOK_CANNON, KANG
 import { CharacterRail } from '../parts/organisms/CharacterRail'
 import { FaqSheet } from '../parts/organisms/FaqSheet'
 import { BossManageRow, BossManageScreen, ShowAllBossesSwitch, UnsavedChangesNotice } from '../screens/boss-scheduler/BossManageScreen'
-import { BossCard, BossPartyModal, BossScreen, bossRailEntries, type BossSchedulerScene } from '../screens/boss-scheduler/BossScreen'
+import { BossPartyModal, BossScreen, BossTile, bossRailEntries, type BossSchedulerScene } from '../screens/boss-scheduler/BossScreen'
 import { ScrollAt, StackScreen, TabScreen, type ScrollPosition } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 
 /** 화면의 지금. today 와 같은 목요일 18:30 이다 */
 const BOSS_NOW = Date.parse('2026-11-26T18:30:00+09:00')
@@ -205,6 +205,7 @@ function manageScene(
   position: ScrollPosition = 'top',
   showAllBosses = false,
   fetchedAt: string | null = FETCHED_AT,
+  dirty = false,
 ): Scene {
   return {
     name,
@@ -212,7 +213,7 @@ function manageScene(
       <AtNow>
         <StackScreen>
           <ScrollAt position={position}>
-            <BossManageScreen scene={scene} fetchedAt={fetchedAt} showAllBosses={showAllBosses} />
+            <BossManageScreen scene={scene} fetchedAt={fetchedAt} showAllBosses={showAllBosses} dirty={dirty} />
           </ScrollAt>
         </StackScreen>
       </AtNow>
@@ -225,9 +226,9 @@ function part(name: string, width: number, height: number, render: () => ReactNo
   return { name, width, height, render: () => <AtNow>{render()}</AtNow> }
 }
 
-/** Figma `BossCard` 가 그린 카드. 스우 익스트림 2인이다 */
-function lotusCard(status: 'complete' | 'closed' | 'blocked' | null): ReactNode {
-  return <BossCard boss={{ ...boss('lotus', 'extreme', status === 'complete'), isWeeklyLimitClosed: status === 'closed' }} partySize={2} status={status} onEdit={noop} />
+/** 스우 익스트림 2인 타일. 폭은 화면 폭 390 의 두 열이다 */
+function lotusTile(status: 'complete' | 'closed' | 'blocked' | null): ReactNode {
+  return <BossTile boss={{ ...boss('lotus', 'extreme', status === 'complete'), isWeeklyLimitClosed: status === 'closed' }} partySize={2} status={status} onEdit={noop} />
 }
 
 /** Figma `BossManageRow` 가 그린 줄. 스우이고 파티 6인이다 */
@@ -249,10 +250,10 @@ function lotusRow(mode: 'auto' | 'manual', difficulty: BossDifficulty | null, li
 }
 
 const PARTS_ITEMS: readonly PartItem[] = [
-  part('BossCard · 상태 없음', 358, 56, () => lotusCard(null)),
-  part('BossCard · 완료', 358, 56, () => lotusCard('complete')),
-  part('BossCard · 마감', 358, 56, () => lotusCard('closed')),
-  part('BossCard · 진행 불가', 358, 56, () => lotusCard('blocked')),
+  part('BossTile · 상태 없음', 175, 74, () => lotusTile(null)),
+  part('BossTile · 완료', 175, 74, () => lotusTile('complete')),
+  part('BossTile · 마감', 175, 74, () => lotusTile('closed')),
+  part('BossTile · 진행 불가', 175, 74, () => lotusTile('blocked')),
   part('CharacterRail · 보스', 390, 70, () => <CharacterRail entries={bossRailEntries(SCHEDULE, BOSS_NOW)} selectedOcid={KANG_EUNHO.ocid} onSelect={noop} />),
   part('ShowAllBossesSwitch', 358, 63, () => <ShowAllBossesSwitch on={false} />),
   part('BossManageRow · 추적', 358, 56, () => lotusRow('manual', 'extreme', false)),
@@ -286,10 +287,26 @@ export const MODAL_ITEMS: readonly PartItem[] = [
   layer('BossScreen · BossManageScreen · PartySizeModal', 340, () => <BossPartyModal scene={SCHEDULE} bossKey={PARTY_BOSS} />),
 ]
 
+/** `App/튜토리얼` 이 단계를 얹는 장면 */
+export const TUTORIAL_SCENES = {
+  manage: manageScene('보스 관리', SCHEDULE),
+  dirty: manageScene('보스 관리 · 저장 전', SCHEDULE, 'top', false, FETCHED_AT, true),
+} as const
+
 /** 탭 화면의 기본 장면을 그리는 테마. 앱의 테마 전부다 */
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
 const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
+
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...bossScene('세로 전체', SCHEDULE), device: 'tablet-port' },
+  { ...manageScene('세로 보스 관리 · 자동', SCHEDULE), device: 'tablet-port' },
+  { ...manageScene('세로 보스 관리 · 수동', MANUAL), device: 'tablet-port' },
+  { ...bossScene('가로 전체', SCHEDULE), device: 'tablet-land' },
+  { ...manageScene('가로 보스 관리 · 자동', SCHEDULE), device: 'tablet-land' },
+  { ...manageScene('가로 보스 관리 · 수동', MANUAL), device: 'tablet-land' },
+]
 
 export const page: CanvasPage = {
   name: 'App/보스 스케줄러',

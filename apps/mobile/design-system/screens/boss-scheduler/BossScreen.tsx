@@ -1,5 +1,6 @@
 /**
- * 보스 스케줄러의 브라우저 판. 헤더 오른쪽 세그먼트로 고른 전체 · 솔로 · 파티의 월간 · 주간 보스 카드와 그 위의 캐릭터 레일을 그린 멈춘 장면이다.
+ * 보스 스케줄러의 브라우저 판. 헤더 오른쪽 세그먼트로 고른 전체 · 솔로 · 파티의 월간 · 주간 보스 타일과 그 위의 캐릭터 레일을 그린 멈춘 장면이다.
+ * 태블릿은 레일 없이 캐릭터마다 판을 쌓는다.
  *
  * 앱은 스케줄 · 수동 추적 · 수동 완료 · 파티 설정 · 고른 캐릭터와 필터를 저장소에서 읽는다. 브라우저 판은 그 값을 장면 값(`BossSchedulerScene`)으로
  * 받는다. 카드 목록 · 고리 · 빈 상태를 가르는 것은 앱과 같은 core 함수다. 탭 셸(배경 그림 · 하단 바)과 스크롤 자리는 부르는 쪽이 감싼다
@@ -17,7 +18,7 @@ import { partySizeKey, type BossCharacterView, type PartyFilter } from '@maple-r
 import { resolveSelectedCharacter } from '@maple-routine/core/features/character-selection/selected-character'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import type { ScheduleStatus } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
-import { bossPortraitArt } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitTileArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
 import { activeDifficultiesNow, bossNameOf, getMaxPartySize } from '@maple-routine/core/lib/boss/bosses'
 import { isBossBlocked } from '@maple-routine/core/lib/scheduler/required-level'
@@ -28,24 +29,27 @@ import type { TrackingMode } from '@maple-routine/core/storage/tracking-mode'
 
 import type { CharacterRailEntry } from '../../../src/components/organisms/CharacterRail/CharacterRail'
 import type { PartyModalShares } from '../../../src/components/organisms/PartySizeModal/PartySizeModal'
-import { ILLUSTRATION_TEXT_SHADOW_STYLE } from '../../../src/constants/style/text-styles'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
 import { useSceneNow } from '../../clock'
-import { DESIGN_TOP_SAFE_AREA_PX } from '../../device'
+import { DESIGN_TOP_SAFE_AREA_PX, useDesignLayout } from '../../device'
 import { Pressable, View } from '../../native'
 import { Badge } from '../../parts/atoms/Badge'
 import { SlidersHorizontalIcon, SwordsIcon, UsersIcon } from '../../parts/atoms/Icon'
 import { Text } from '../../parts/atoms/Text'
 import { EmptyState } from '../../parts/molecules/EmptyState'
-import { FadedIllustration, IllustratedCard } from '../../parts/molecules/FadedIllustration'
 import { GroupHeader } from '../../parts/molecules/GroupHeader'
 import { LoadingState } from '../../parts/molecules/LoadingState'
 import { Segment } from '../../parts/molecules/Segment'
+import { CharacterPortrait } from '../../parts/organisms/CharacterPortrait'
 import { CharacterRail } from '../../parts/organisms/CharacterRail'
 import { CharacterUnavailableNotice } from '../../parts/organisms/CharacterUnavailable'
 import { FaqButton } from '../../parts/organisms/FaqSheet'
 import { PartySizeModal } from '../../parts/organisms/PartySizeModal'
 import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader'
 import { ScreenScroll } from '../../parts/templates/ScreenScroll'
+import { ScheduleTile, TileNameLine, TileNumber, TileWord } from '../content-scheduler/ScheduleTile'
+import { SchedulerBoard } from '../content-scheduler/SchedulerBoard'
+import { TileGroups } from '../content-scheduler/TileGroups'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 
 const PARTY_FILTERS = ['all', 'solo', 'party'] as const satisfies readonly PartyFilter[]
@@ -120,20 +124,19 @@ export function bossRailEntries(scene: BossSchedulerScene, nowMs: number): Chara
 }
 
 /**
- * 보스 카드 하나. 그림 카드 위에 난이도 배지 · 보스 이름 · 파티 인원을 얹고, 오른쪽 끝에 진행 불가 · 마감 · 완료 배지를 둔다. 앱은 이 카드를
- * 화면 안에 그려서, 부품 섹션이 그리게 따로 내보낸다
- * @example <BossCard boss={boss} partySize={2} status="complete" />
+ * 보스 타일 하나. 왼쪽 아래에 난이도 배지와 보스 이름, 오른쪽 위에 진행 불가 · 마감과 파티 인원을 둔다. 앱은 이 타일을 화면 안에 그려서, 부품
+ * 섹션이 그리게 따로 내보낸다
+ * @example <BossTile boss={boss} partySize={2} status="complete" />
  */
-export function BossCard(props: {
+export function BossTile(props: {
   boss: DisplayedBoss
   partySize?: number
-  /** 완료 자리의 배지. 차례(진행 불가 → 마감 → 완료)는 `bossCardStatus` 가 정한다 */
+  /** 차례(진행 불가 → 마감 → 완료)는 `bossCardStatus` 가 정한다 */
   status: BossCardStatus | null
-  /** 없으면 누를 수 없는 카드다. 보스 표에 없는 보스는 파티 설정을 저장할 key 가 없다 */
+  /** 없으면 누를 수 없는 타일이다. 보스 표에 없는 보스는 파티 설정을 저장할 key 가 없다 */
   onEdit?: () => void
 }): React.JSX.Element {
-  const { boss, partySize } = props
-  const art = bossPortraitArt(boss.portraitAssetId)
+  const { boss, status, partySize = 1 } = props
   const bossName = bossNameOf(boss.bossKey, boss.apiName)
   const editable = props.onEdit !== undefined
 
@@ -143,46 +146,39 @@ export function BossCard(props: {
       aria-label={editable ? `${bossName} 파티 설정` : bossName}
       disabled={!editable}
       onPress={props.onEdit}
-      className="rounded-[14px] active:scale-[.985]"
+      className="rounded-xl active:scale-[.985]"
     >
-      <IllustratedCard className="relative h-14 overflow-hidden">
-        <FadedIllustration source={art.image} crop={art.crop} />
-
-        <View className="h-full flex-row items-center justify-between px-[14px]">
-          <View className="flex-row items-center gap-2">
-            <Badge variant={boss.difficulty}>{DIFFICULTY_NAME[boss.difficulty]}</Badge>
-            <Text className="text-sm font-semibold text-text" style={ILLUSTRATION_TEXT_SHADOW_STYLE}>
-              {bossName}
-            </Text>
-            {partySize !== undefined && partySize > 1 && (
-              <View className="flex-row items-center gap-1 rounded-full bg-surface-2 px-2 py-1">
-                <UsersIcon className="h-3 w-3 text-text" strokeWidth={2} aria-hidden />
-                <Text className="text-xs font-semibold text-text">{partySize}인</Text>
+      <ScheduleTile
+        art={bossPortraitTileArt(boss.portraitAssetId)}
+        complete={status === 'complete'}
+        meta={
+          <>
+            {(status === 'blocked' || status === 'closed') && <TileWord label={BOSS_CARD_STATUS_LABEL[status]} />}
+            {partySize > 1 && (
+              <View className="flex-row items-center gap-[3px]">
+                <UsersIcon className="h-3.5 w-3.5 text-text" strokeWidth={2} aria-hidden />
+                <TileNumber value={String(partySize)} unit="인" />
               </View>
             )}
-          </View>
-          <View className="flex-row items-center gap-1.5">
-            {/* 진행 불가 · 마감 · 완료는 같은 상자다. 크기가 다르면 카드 오른쪽 끝이 흔들린다 */}
-            {props.status === 'blocked' ? (
-              <Badge variant="muted" className="shrink-0">
-                {BOSS_CARD_STATUS_LABEL.blocked}
-              </Badge>
-            ) : props.status === 'closed' ? (
-              <Badge variant="muted" weight="bold">
-                {BOSS_CARD_STATUS_LABEL.closed}
-              </Badge>
-            ) : (
-              props.status === 'complete' && <Badge variant="secondary">{BOSS_CARD_STATUS_LABEL.complete}</Badge>
-            )}
-          </View>
-        </View>
-      </IllustratedCard>
+          </>
+        }
+      >
+        <TileNameLine
+          lead={
+            <Badge variant={boss.difficulty} size="xs" className="shrink-0">
+              {DIFFICULTY_NAME[boss.difficulty]}
+            </Badge>
+          }
+        >
+          {bossName}
+        </TileNameLine>
+      </ScheduleTile>
     </Pressable>
   )
 }
 
 /**
- * 보스 카드를 누르면 뜨는 파티 인원 모달. 고른 캐릭터가 잡는 그 보스의 난이도 · 파티 설정 · 결정석 가격으로 그린다. 앱은 화면 안에서 띄우고,
+ * 보스 타일을 누르면 뜨는 파티 인원 모달. 고른 캐릭터가 잡는 그 보스의 난이도 · 파티 설정 · 결정석 가격으로 그린다. 앱은 화면 안에서 띄우고,
  * 캔버스는 하단 바까지 덮게 탭 셸의 창 자리에 끼운다
  * @example <TabScreen page="Boss" overlay={<BossPartyModal scene={scene} bossKey="verus_hilla" />}>…</TabScreen>
  */
@@ -233,35 +229,8 @@ export function BossScreen(props: {
   const selected = selectedBossCharacter(scene)
   const isSelectedUnavailable = selected?.error?.kind === 'characterUnavailable'
 
-  const cardList =
-    selected === null
-      ? { sections: [], displayedCount: 0, filteredCount: 0 }
-      : bossCardList(selected, {
-          mode,
-          manualTrackedByOcid: scene.manualTrackedByOcid,
-          manualCompletedByOcid: scene.manualCompletedByOcid,
-          partySizes: scene.partySizes,
-          filter: partyFilter,
-          now: new Date(nowMs),
-        })
-  const { displayedCount, filteredCount } = cardList
-
-  function renderBossCards(bosses: readonly DisplayedBoss[], ocid: string): React.JSX.Element {
-    const characterLevel = selected?.level ?? null
-    return (
-      <View className="gap-2">
-        {bosses.map((boss) => (
-          <BossCard
-            key={`${boss.bossKey ?? boss.apiName}-${boss.difficulty}`}
-            boss={boss}
-            partySize={bossPartySize(scene.partySizes, ocid, boss)}
-            status={bossCardStatus(boss, characterLevel)}
-            onEdit={boss.bossKey === null ? undefined : noop}
-          />
-        ))}
-      </View>
-    )
-  }
+  const layout = useDesignLayout()
+  const isTablet = isTabletLayout(layout)
 
   // 빈 상태 문구는 모드별로 나눈다. 수동 모드만 CTA 를 준다
   function bossEmptyProps(): React.ComponentProps<typeof EmptyState> {
@@ -288,6 +257,54 @@ export function BossScreen(props: {
       description: '솔로·파티 필터를 해제하면 전체 보스를 볼 수 있습니다',
       action: { label: '필터 초기화', onClick: noop },
     }
+  }
+
+  /** 캐릭터 하나의 보스 목록. 폰은 고른 하나를, 태블릿은 판마다 하나를 그린다 */
+  function renderBosses(character: BossCharacterView): React.JSX.Element {
+    const { sections, displayedCount, filteredCount } = bossCardList(character, {
+      mode,
+      manualTrackedByOcid: scene.manualTrackedByOcid,
+      manualCompletedByOcid: scene.manualCompletedByOcid,
+      partySizes: scene.partySizes,
+      filter: partyFilter,
+      now: new Date(nowMs),
+    })
+    return (
+      <>
+        {displayedCount === 0 && (mode === 'manual' || !character.isStale) && <EmptyState {...bossEmptyProps()} />}
+
+        {displayedCount > 0 && filteredCount === 0 && <EmptyState {...filterEmptyProps()} />}
+
+        <TileGroups
+          groups={sections.map((section) => ({
+            key: section.cycle,
+            header: (
+              <GroupHeader
+                testID={`boss-section-header-${section.cycle}`}
+                label={section.label}
+                count={section.count}
+                trailing={
+                  section.season !== null ? (
+                    <Badge variant={section.season === 'complete' ? 'secondary' : 'primary'}>
+                      {`season ${section.season === 'complete' ? '완료' : '미완료'}`}
+                    </Badge>
+                  ) : null
+                }
+              />
+            ),
+            tiles: section.bosses.map((boss) => (
+              <BossTile
+                key={`${boss.bossKey ?? boss.apiName}-${boss.difficulty}`}
+                boss={boss}
+                partySize={bossPartySize(scene.partySizes, character.ocid, boss)}
+                status={bossCardStatus(boss, character.level ?? null)}
+                onEdit={boss.bossKey === null ? undefined : noop}
+              />
+            )),
+          }))}
+        />
+      </>
+    )
   }
 
   if (isEmpty) {
@@ -345,7 +362,7 @@ export function BossScreen(props: {
         }
       >
         <NexonMaintenanceBanner testID="boss-maintenance-banner" />
-        {characters.length > 0 && selected !== null && (
+        {!isTablet && characters.length > 0 && selected !== null && (
           <View className="pb-1">
             <CharacterRail entries={bossRailEntries(scene, nowMs)} selectedOcid={selected.ocid} onSelect={noop} />
           </View>
@@ -357,35 +374,44 @@ export function BossScreen(props: {
           </View>
         )}
 
-        {characters.length > 0 && isSelectedUnavailable && (
+        {!isTablet && characters.length > 0 && isSelectedUnavailable && (
           <View className="px-4">
             <CharacterUnavailableNotice onOpenCharacterManage={noop} />
           </View>
         )}
 
-        {characters.length > 0 && selected !== null && !isSelectedUnavailable && (
-          <View testID="pull-content" className="gap-4 px-4 pb-4">
-            {displayedCount === 0 && (mode === 'manual' || !selected.isStale) && <EmptyState {...bossEmptyProps()} />}
-
-            {displayedCount > 0 && filteredCount === 0 && <EmptyState {...filterEmptyProps()} />}
-
-            {cardList.sections.map((section) => (
-              <View key={section.cycle} className="gap-2">
-                <GroupHeader
-                  testID={`boss-section-header-${section.cycle}`}
-                  label={section.label}
-                  count={section.count}
-                  trailing={
-                    section.season !== null ? (
-                      <Badge variant={section.season === 'complete' ? 'secondary' : 'primary'}>
-                        {`season ${section.season === 'complete' ? '완료' : '미완료'}`}
-                      </Badge>
-                    ) : null
+        {isTablet && characters.length > 0 && (
+          <View testID="pull-content" className="gap-3 px-4 pb-4">
+            {bossRailEntries(scene, nowMs).map((entry, index) => {
+              const ring = entry.rings[0]!
+              return (
+                <SchedulerBoard
+                  key={entry.ocid}
+                  face={
+                    <CharacterPortrait
+                      variant="compact"
+                      characterName={entry.characterName}
+                      imageUrl={entry.imageUrl}
+                      clears={{ cleared: ring.completed, total: ring.total, label: ring.label }}
+                      unavailable={entry.unavailable}
+                      mirrored
+                    />
                   }
-                />
-                {section.bosses.length > 0 && renderBossCards(section.bosses, selected.ocid)}
-              </View>
-            ))}
+                  name={entry.characterName}
+                  caption={entry.level === null ? null : `Lv.${entry.level}`}
+                  manageLabel="보스 관리"
+                  onManage={noop}
+                >
+                  {entry.unavailable === true ? <CharacterUnavailableNotice onOpenCharacterManage={noop} /> : renderBosses(characters[index]!)}
+                </SchedulerBoard>
+              )
+            })}
+          </View>
+        )}
+
+        {!isTablet && characters.length > 0 && selected !== null && !isSelectedUnavailable && (
+          <View testID="pull-content" className="gap-4 px-4 pb-4">
+            {renderBosses(selected)}
           </View>
         )}
       </ScreenScroll>

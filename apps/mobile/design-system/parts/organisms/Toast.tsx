@@ -10,18 +10,15 @@ import { boxShadowOf, DROPDOWN_SHADOW } from '@maple-routine/core/lib/shadow'
 
 import type { TimerRingProps } from '../../../src/components/organisms/Toast/TimerRing'
 import type { ToastProps } from '../../../src/components/organisms/Toast/Toast'
-import type { ToastStackProps } from '../../../src/components/organisms/Toast/ToastStack'
+import type { ToastList as AppToastList, ToastStackProps } from '../../../src/components/organisms/Toast/ToastStack'
 import { RING_CIRCUMFERENCE, RING_RADIUS, RING_SIZE, RING_STROKE, STACK_GAP, TOP_GAP } from '../../../src/components/organisms/Toast/toast-metrics'
 import { TOAST_ICON_CLASSES, TOAST_ICONS, TOAST_TONE_CLASSES } from '../../../src/components/organisms/Toast/toast-tone'
 import { resolveBottomBarSpace } from '../../../src/lib/bottom-bar-metrics'
-import { DESIGN_BAR_EDGE, DESIGN_BOTTOM_SAFE_AREA_PX, DESIGN_SCREEN_LAYOUT, DESIGN_TOP_SAFE_AREA_PX } from '../../device'
+import { DESIGN_BAR_EDGE, DESIGN_BOTTOM_SAFE_AREA_PX, DESIGN_TOP_SAFE_AREA_PX, useDesignLayout } from '../../device'
 import { Pressable, View } from '../../native'
 import { useThemeAppearance } from '../../theme'
 import { RefreshCwIcon, XIcon } from '../atoms/Icon'
 import { Text } from '../atoms/Text'
-
-/** 하단 바 몫 */
-const BAR_SPACE_PX = resolveBottomBarSpace(DESIGN_SCREEN_LAYOUT, DESIGN_BAR_EDGE).spacePx
 
 /**
  * 앱의 props 에 남은 몫(0~1)을 더한 것. 카드가 줄어드는 도중의 링을 그릴 때 쓰고, 안 주면 막 뜬 토스트의 꽉 찬 링이다
@@ -116,10 +113,20 @@ type BrowserToastStackProps = ToastStackProps & { readonly toasts?: readonly Toa
  * @example <ToastStack place="top" toasts={[failed]} />
  */
 export function ToastStack(props: BrowserToastStackProps): React.JSX.Element | null {
-  const hasTabBar = props.hasTabBar ?? true
   const store = useToastStore()
   const toasts = props.toasts ?? store.toasts
   if (toasts.length === 0) return null
+  return <ToastList toasts={toasts} place={props.place} hasTabBar={props.hasTabBar} onDismiss={store.dismiss} />
+}
+
+/**
+ * 받은 토스트 목록을 그 위치에 쌓는 부분
+ * @example <ToastList toasts={toasts} onDismiss={dismiss} />
+ */
+export function ToastList(props: Parameters<typeof AppToastList>[0]): React.JSX.Element {
+  const hasTabBar = props.hasTabBar ?? true
+  // 하단 바 몫
+  const barSpacePx = resolveBottomBarSpace(useDesignLayout(), DESIGN_BAR_EDGE).spacePx
   return (
     <View
       testID="toast-stack"
@@ -127,11 +134,11 @@ export function ToastStack(props: BrowserToastStackProps): React.JSX.Element | n
       style={
         props.place === 'top'
           ? { top: DESIGN_TOP_SAFE_AREA_PX + TOP_GAP }
-          : { bottom: (hasTabBar ? BAR_SPACE_PX : 0) + DESIGN_BOTTOM_SAFE_AREA_PX + STACK_GAP }
+          : { bottom: (hasTabBar ? barSpacePx : 0) + DESIGN_BOTTOM_SAFE_AREA_PX + STACK_GAP }
       }
     >
-      {toasts.map((toast) => (
-        <Toast key={toast.id} toast={toast} onDismiss={() => store.dismiss(toast.id)} />
+      {props.toasts.map((toast) => (
+        <Toast key={toast.id} toast={toast} onDismiss={() => props.onDismiss(toast.id)} />
       ))}
     </View>
   )

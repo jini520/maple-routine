@@ -35,7 +35,7 @@ import {
   resolveBottomBarMetrics,
 } from '../../../src/lib/bottom-bar-metrics'
 import { FLOATING_PLATE_SHADOW } from '../../../src/lib/theme/floating-plate'
-import { DESIGN_BAR_EDGE, DESIGN_SCREEN_LAYOUT } from '../../device'
+import { DESIGN_BAR_EDGE, useDesignLayout } from '../../device'
 import { View } from '../../native'
 import { useThemeAppearance } from '../../theme'
 import { ArrowLeftIcon } from '../atoms/Icon'
@@ -78,10 +78,10 @@ export function BarIcon(props: Parameters<typeof AppBarIcon>[0]): React.JSX.Elem
 export function BarPreview(props: BarPreviewProps): React.JSX.Element {
   const { definition } = useThemeAppearance()
   const { colors, plate } = usePlate()
-  const row = resolveBarRowLayout({ fullLengthPx: props.widthPx, groupSlots: BAR_GROUPS.length, sub: props.hasBack, paddingPx: BAR_PADDING })
+  const row = resolveBarRowLayout({ fullLengthPx: props.lengthPx, groupSlots: BAR_GROUPS.length, sub: props.hasBack, paddingPx: BAR_PADDING })
 
   return (
-    <View testID={props.testID} style={{ width: props.widthPx, height: BAR_HEIGHT }}>
+    <View testID={props.testID} style={{ width: props.lengthPx, height: BAR_HEIGHT }}>
       {props.hasBack ? (
         <View
           className="items-center justify-center"
@@ -133,7 +133,7 @@ export function BottomBar(props: BottomBarProps): React.JSX.Element {
   const shown = shownOf(props.page, rows, DEFAULT_BAR_ORDER)
   const row = rows.find((candidate) => candidate.key === shown.row) ?? rows[0]
   const sub = row.key !== 'group'
-  const metrics = resolveBottomBarMetrics(DESIGN_SCREEN_LAYOUT.contentWidthPx, DESIGN_BAR_EDGE)
+  const metrics = resolveBottomBarMetrics(useDesignLayout().contentWidthPx, DESIGN_BAR_EDGE)
   const layout = resolveBarRowLayout({ fullLengthPx: metrics.widthPx, groupSlots: BAR_GROUPS.length, sub, paddingPx: BAR_PADDING })
 
   return (
@@ -160,6 +160,7 @@ export function BottomBar(props: BottomBarProps): React.JSX.Element {
             <View
               key={item.key}
               testID={`bar-${sub ? 'sub' : 'group'}-${item.key}`}
+              data-tutorial={item.key === 'Inventory' ? 'menu-inventory' : undefined}
               className="items-center justify-center"
               style={{
                 position: 'absolute',

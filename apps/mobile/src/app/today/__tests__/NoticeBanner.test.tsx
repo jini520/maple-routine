@@ -9,6 +9,7 @@ jest.mock('@maple-routine/core/features/notice/notice-query', () => ({ useNotice
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 
 import { act, fireEvent, screen } from '@testing-library/react-native'
+import { Dimensions, StyleSheet } from 'react-native'
 
 import { renderAtom } from '../../../components/__tests__/render-atom'
 import { useNoticeBanner } from '@maple-routine/core/features/notice/notice-query'
@@ -149,5 +150,21 @@ describe('버튼 둘', () => {
     await 누른다(screen.getByText('다시 보지 않기'))
 
     expect(dismiss).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('태블릿', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('바탕은 화면 끝까지 깔고 글자는 본문의 왼쪽 선에 선다', async () => {
+    공지를_세운다()
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 820, height: 1180, scale: 2, fontScale: 1 })
+    await renderAtom(<NoticeBanner />)
+
+    expect(StyleSheet.flatten(screen.getByTestId('today-notice-banner').props.style)).toMatchObject({
+      marginHorizontal: -8,
+      paddingLeft: 24,
+      paddingRight: 24,
+    })
   })
 })

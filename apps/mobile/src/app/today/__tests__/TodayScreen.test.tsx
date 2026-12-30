@@ -104,6 +104,10 @@ jest.mock('@maple-routine/core/features/party-appointments/query', () => ({
   useParties: jest.fn(() => ({ parties: [], storedParties: [] })),
 }))
 jest.mock('@maple-routine/core/features/market/query', () => ({ useMaspi: jest.fn(() => undefined) }))
+const mockTutorial = jest.fn<void, [string, { ready: boolean }]>()
+jest.mock('../../tutorial/use-screen-tutorial', () => ({
+  useScreenTutorial: (page: string, state: { ready: boolean }) => mockTutorial(page, state),
+}))
 
 const mockedContent = jest.mocked(useContentSchedule)
 const mockedBoss = jest.mocked(useBossSchedule)
@@ -434,8 +438,25 @@ describe('TodayScreen: 진입 조회', () => {
   })
 })
 
-// 이번 주 수익은 통계와 같은 가계부 쿼리를 읽는다. 전 기간이 아니라 이번 주 범위의 열쇠다.
-describe('TodayScreen: 이번 주 수익이 읽는 기록', () => {
+describe('TodayScreen: 튜토리얼', () => {
+  it('캐릭터를 다 불러온 뒤에 뜨고, 추적하는 캐릭터가 없어도 뜬다', async () => {
+    const ready = (): boolean => mockTutorial.mock.lastCall![1].ready
+    setStores({ content: { status: 'loading', trackedOcids: ['ocid-1'] } })
+    await renderScreen()
+    expect(ready()).toBe(false)
+
+    setStores({ content: { trackedOcids: ['ocid-1'], characters: [contentView('ocid-1', 1)] } })
+    await renderScreen()
+    expect(ready()).toBe(true)
+
+    setStores({ content: { trackedOcids: [] } })
+    await renderScreen()
+    expect(ready()).toBe(true)
+  })
+})
+
+// 이번 주 수입은 통계와 같은 가계부 쿼리를 읽는다. 전 기간이 아니라 이번 주 범위의 열쇠다.
+describe('TodayScreen: 이번 주 수입이 읽는 기록', () => {
   it('이번 주 범위만 읽는다', async () => {
     await renderScreen()
 
@@ -697,7 +718,7 @@ describe('TodayScreen: 초기화 경계', () => {
   })
 
   // 범위가 열쇠라 주가 바뀌면 다른 쿼리를 읽는다. 다시 그리지 않으면 지난 주 열쇠에 머문다.
-  it('주간 초기화가 지나면 이번 주 수익이 새 주의 범위를 읽는다', async () => {
+  it('주간 초기화가 지나면 이번 주 수입이 새 주의 범위를 읽는다', async () => {
     // 2026-08-19(수) 23:59:58 KST. 이번 주 키는 2026-08-13, 다음 주 키는 2026-08-20
     jest.setSystemTime(new Date('2026-08-19T14:59:58.000Z'))
     await renderScreen()

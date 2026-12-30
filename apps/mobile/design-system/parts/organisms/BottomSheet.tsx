@@ -11,8 +11,9 @@ import type { BottomSheet as AppBottomSheet } from '../../../src/components/orga
 import type { SheetActionButton as AppSheetActionButton } from '../../../src/components/organisms/BottomSheet/SheetActionButton'
 import { SHEET_RADIUS, SHEET_SIDE_GAP_PX, sheetShape } from '../../../src/components/organisms/BottomSheet/bottom-sheet-drag'
 import { FOOTER_INSET, SheetFooterInset } from '../../../src/components/organisms/BottomSheet/sheet-footer-inset'
-import { HANDLE_HEIGHT, SHEET_MAX_WIDTH } from '../../../src/components/organisms/BottomSheet/sheet-metrics'
+import { HANDLE_HEIGHT, sheetMaxWidthPx } from '../../../src/components/organisms/BottomSheet/sheet-metrics'
 import { buildSheetScopeVariables } from '../../../src/theme/theme-vars'
+import { useDesignLayout } from '../../device'
 import { Pressable, View } from '../../native'
 import { useThemeAppearance } from '../../theme'
 import { Spinner } from '../atoms/Spinner'
@@ -29,6 +30,7 @@ const SHAPE = sheetShape(null, 0)
  */
 export function BottomSheet(props: Parameters<typeof AppBottomSheet>[0]): React.JSX.Element {
   const { definition } = useThemeAppearance()
+  const layout = useDesignLayout()
   const sheetScope = buildSheetScopeVariables(definition)
   const sheetSurface = sheetScope['--color-bg']
   const { bottomGap, bottomRadius, bottomPadding, contentPadding, buttonGap } = SHAPE
@@ -42,7 +44,7 @@ export function BottomSheet(props: Parameters<typeof AppBottomSheet>[0]): React.
     right: SHEET_SIDE_GAP_PX,
     bottom: bottomGap,
     // 왼쪽 · 오른쪽을 둘 다 준 절대 배치에 최대 폭과 양쪽 자동 여백을 주면 넓은 상자에서 가운데에 선다
-    maxWidth: SHEET_MAX_WIDTH,
+    maxWidth: sheetMaxWidthPx(layout),
     marginLeft: 'auto',
     marginRight: 'auto',
     // 상단 안전영역이 없어 장면 상자 위 끝이 상한이다
@@ -99,6 +101,9 @@ export function BottomSheet(props: Parameters<typeof AppBottomSheet>[0]): React.
     </View>
   )
 }
+
+/** 앱의 끌리지 않는 시트. 이 판의 시트가 이미 끌리지 않고 그 자리에 서서 같은 그림이다 */
+export const StillSheet = BottomSheet
 
 /**
  * 바텀시트 바닥 줄의 주 버튼. 시트 아래 곡률에 맞춘 알약이다. `busy` 면 글자를 가리고 그 자리에 스피너를 그린다

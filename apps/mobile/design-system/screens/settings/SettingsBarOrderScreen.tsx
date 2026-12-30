@@ -75,7 +75,7 @@ function OrderCard(props: OrderCardProps): React.JSX.Element {
             testID={props.previewTestID}
             items={props.previewKeys.map((key) => ({ id: key, label: LABELS.get(key) ?? key }))}
             hasBack={props.hasBack}
-            widthPx={PREVIEW_WIDTH_PX}
+            lengthPx={PREVIEW_WIDTH_PX}
           />
         </View>
         {/* 칸 사이 간격은 카드의 칸 사이 간격(`SETTINGS_CARD_CLASS` 의 `gap-1`)과 같다 */}

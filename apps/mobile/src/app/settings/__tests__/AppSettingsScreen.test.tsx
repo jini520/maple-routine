@@ -9,6 +9,7 @@
 // ⑤ 캐릭터 관리 행의 계약은 셋뿐이다. 배지(단위 개), 누르면 그 화면을 민다, `openPicker` 로
 //    들어와도 같은 곳으로 민다. 조회·저장·401/429 배선은 `SettingsCharactersScreen` 이 갖는다.
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 import { useThemeStore } from '../../../features/theme/store'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
@@ -19,7 +20,7 @@ import { THEME_NAMES } from '../../../lib/theme/theme-registry'
 import { useLiveUpdateStore } from '@maple-routine/core/features/live-update/store'
 import packageJson from '../../../../package.json'
 import { formatAppVersion } from '@maple-routine/core/lib/app-version'
-import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
+import { flattenStyle, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { AppSettingsScreen } from '../AppSettingsScreen'
 import { topLinesIn } from './row-lines'
 import { useSettingsNavigation } from '../../../hooks/useSettingsNavigation'
@@ -426,4 +427,38 @@ describe('AppSettingsScreen: 캐릭터 관리', () => {
   })
 })
 
+})
+
+describe('AppSettingsScreen: 태블릿', () => {
+  const 창 = (width: number, height: number): void => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+  }
+  afterEach(() => jest.restoreAllMocks())
+
+  it.each([
+    ['세로', 820, 1180],
+    ['가로', 1180, 820],
+  ])('%s: 카드가 두 열로 서고 고지는 두 열 아래에 선다', async (_name, width, height) => {
+    창(width, height)
+    const view = await renderOverlay(<AppSettingsScreen />)
+
+    const titlesIn = (testID: string): string[] => [
+      ...new Set(textsIn(view.getByTestId(testID)).filter((text) => SECTION_TITLES.includes(text))),
+    ]
+    expect(titlesIn('app-settings-left')).toEqual(['알림', '계정 · 캐릭터 · 보스', '스케줄'])
+    expect(titlesIn('app-settings-right')).toEqual(['테마 · 글자 크기 · 하단 탭', 'MVP 등급', '앱 데이터'])
+    expect(flattenStyle(view.getByTestId('app-settings-left').parent?.props.style).flexDirection).toBe('row')
+    expect(within(view.getByTestId('app-settings-right')).queryByTestId('settings-footer')).toBeNull()
+    expect(view.getByTestId('settings-footer')).toBeTruthy()
+  })
+
+  it('두 열의 행이 폰과 같은 화면과 창을 연다', async () => {
+    창(820, 1180)
+    const view = await renderOverlay(<AppSettingsScreen />)
+
+    await press(rowOf(view, '캐릭터 관리'))
+    expect(navigate).toHaveBeenCalledWith('SettingsCharacters')
+    await press(rowOf(view, '스케줄 관리 방법'))
+    expect(view.getByTestId('tracking-mode-modal-overlay')).toBeTruthy()
+  })
 })

@@ -52,7 +52,7 @@
 | [[ADR-086]] | 앱 · 웹 디자인 시스템과 화면 캔버스 아티팩트. 코드가 원본이고 아티팩트는 사본이다. 웹까지 넓히고 글자 · 크기는 플랫폼마다 따로 둔다 |
 | [[ADR-150]] | 모든 페이지의 FAQ |
 | [[ADR-250]] | 누름 표시. 누르는 동안 흐려지지 않는다 |
-| [[ADR-191]] | 화면 크기 구간 · 오른쪽 레일 화면 · 태블릿은 바형 폰 배치 그대로 |
+| [[ADR-191]] | 화면 크기 구간 · 오른쪽 레일 화면 · 태블릿은 웹의 중간 · 넓은 폭 배치 |
 | [[ADR-307]] | 웹의 기술(Next.js · Tailwind CSS v4 · Pretendard) · 주소 · 테마 |
 | [[ADR-335]] | 웹 화면 디자인의 공통 규칙. 페이지 틀 · 상단 바 · footer · 모달 · 팝오버 · 커서. 페이지마다 정한 것은 페이지마다의 웹 ADR 이고, 목록은 이 ADR 의 배경에 있다 |
 
@@ -66,7 +66,8 @@
 | 파일 | 하는 일 |
 |---|---|
 | `packages/tokens/typography.cjs` | 글자 크기 · 줄 높이 · 굵기 표. 앱은 `apps/mobile/tailwind.config.js`, 웹은 `apps/web/tailwind.config.cjs` 가 Tailwind 의 글자 계단으로 읽는다. 어떤 역할에 어떤 값을 쓰는지는 [글자 체계](./design-system/typography.md) 에 있다 |
-| `packages/tokens/icon-paths.ts` | lucide 에 없는 그림 아이콘 다섯(단풍잎 · 배낭 · 카카오톡 · 수익 · 원 없는 물음표)의 좌표. 앱의 `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkIcon` 과 웹의 `components/atoms/icons.tsx` 가 같은 좌표로 그린다 |
+| `packages/tokens/icon-paths.ts` | lucide 에 없는 그림 아이콘 여섯(단풍잎 · 배낭 · 카카오톡 · 수익 · 원 없는 물음표 · 튜토리얼의 손가락)의 좌표. 앱의 `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkIcon` 과 웹의 `components/atoms/icons.tsx` 가 같은 좌표로 그린다. 손가락은 앱 `TutorialLayer` 와 웹 `TutorialScene` 이 그린다 |
+| `packages/tokens/clear-mark.ts` | 앱 스케줄러 타일의 `CLEAR` 글자 패스와 색. Kalam 700 에서 `apps/mobile/scripts/make-clear-mark.py` 로 만든다([[ADR-580]] 결정 7) |
 | `packages/tokens/splash-leaf.ts` · `splash-wordmark.ts` | 스플래시의 잎 경로와 `메이플 루틴` 글자 패스. 앱의 스플래시 · 로그인 화면과 웹 로그인 창의 이름 묶음(`NameLockup`)이 같은 그림을 그리고, 웹 로고(`BrandLogo`)도 같은 글자를 그린다 |
 | `packages/tokens/difficulty-badge.ts` | 보스 난이도 배지(이지 · 노말 · 하드 · 카오스 · 익스트림)의 칠 · 테두리 · 글자 · 글자 그림자 색. 앱의 `Badge` 와 웹의 `DifficultyBadge` 가 같은 값으로 그린다. 테마와 상관없이 같은 색이다 |
 | `packages/tokens/aurora.ts` | 고가 드롭의 오로라 색(`AURORA`) · 오로라 글자 그라디언트(`AURORA_TEXT`) · 홀로그램 금속 띠 색(`HOLO_METAL`). 앱과 웹의 `HologramSheen` · `ValuableDropMark` · `AuroraText` 가 같은 값으로 그린다. 고가라는 뜻이 테마마다 다른 색이 되면 안 되어 테마와 상관없다 |
@@ -147,7 +148,7 @@
 |---|---|
 | `Text` · `TextInput` | 글자와 입력 칸. 글꼴, 앱 글자 크기 배수, 입력 칸의 기본 상자를 채운다. 고정 칸의 글자는 `maxScale` 로 배수를 제한한다. 입력 칸에 `maxBytes` 를 주면 그 바이트를 넘는 입력을 칸에서 되돌린다. `react-native` 의 `Text` · `TextInput` 은 이 둘만 가져온다 |
 | `PressableCell` · `CellButton` | 칸 상자 전체를 누르는 자리로 만드는 누르개와 그 안의 값 누르개. 상자를 누르면 안의 `CellButton` 을 누른 것과 같고, `onPress` 를 준 상자는 그것을 부른다(입력 칸에 초점 주기). 상자는 스크린 리더에 안 읽힌다([[ADR-060]] 결정 22) |
-| `Button` | 외형만 갖는 버튼. 변형은 `primary` · `text` · `tint` · `soft` · `dangerText`, 크기는 `sm` · `md`(기본). `busy` 면 라벨을 가리고 스피너를 겹친다 |
+| `Button` | 외형만 갖는 버튼. 변형은 `primary` · `text` · `soft` · `dangerText`, 크기는 `sm` · `md`(기본). `busy` 면 라벨을 가리고 스피너를 겹친다. 옅은 테마 바탕의 버튼은 `soft` 하나이고 글자는 테마색이다. 본문색 글자를 얹지 않는다([[ADR-060]] 결정 4) |
 | `Badge` | 상태 · 난이도 배지. 크기는 `xs` · `sm` · `md`, 아이콘을 받는다. 시세 등락은 `rise`(빨강) · `fall`(파랑) · `muted`(같음) |
 | `Card` | 카드 껍데기(반경 14 · 표면색). 테두리는 없다([[ADR-060]] 결정 16) |
 | `IconBadge` | 옅은 원 안에 아이콘 하나를 둔 배지. 지름 32 · 40 · 48 · 64, 아이콘은 지름의 절반 · 선 1.75. 대기 중이면 스피너, 빈 상태는 단풍잎([[ADR-060]] 결정 20) |
@@ -196,7 +197,7 @@
 | `NexonLoginButton` | 넥슨 로그인 버튼([[ADR-025]]) |
 | `ApiKeyLoginButton` | 넥슨 로그인 입구가 꺼졌을 때 넥슨 버튼 자리에 서는 `API 키로 로그인`. 넥슨 버튼과 같은 비율 · 모서리 6 · 열쇠 아이콘에 테마 `primary` 바탕이다([[ADR-025]] 결정 9) |
 | `AuroraText` | 오로라 그라디언트 글자([[ADR-092]]) |
-| `PeriodStepper` | 기간 이동 줄. 다섯 화면이 함께 쓴다([[ADR-092]] 결정 10) |
+| `PeriodStepper` | 기간 이동 줄. 다섯 화면이 함께 쓴다([[ADR-092]] 결정 10). 태블릿에서는 폭 400 에서 멈춘다([[ADR-191]] 결정 1) |
 
 #### organisms
 
@@ -278,12 +279,17 @@
 
 | 구간 | 조건 | 기기 | 콘텐츠 폭 | 하단바 |
 |---|---|---|---|---|
-| `phone` | 아래에 들지 않는다 | 바형 폰 · 태블릿 · 안드로이드 전부(갤럭시 Z 폴드8 외부 · 안쪽 화면 포함) | 창 폭 | 아래에 가로로 뜬다 |
 | `side-rail` | iOS 이고 오른쪽 안전영역이 0 보다 크다. 화면 크기는 보지 않는다. 안드로이드의 옆 안전영역은 화면 구멍 자리라 판정에 안 쓴다 | 아이폰 듀오 외부 화면(창 466) · 안쪽 화면(가로 951). 둘 다 오른쪽 안전영역 84 | 창 폭 − 오른쪽 안전영역 | 오른쪽 안전영역에 세로 막대로 선다 |
+| `wide` | 콘텐츠 폭 1024 이상 | 태블릿 가로, 13인치 태블릿 세로 | 창 폭 | 아래에 가로로 뜬다 |
+| `mid` | 콘텐츠 폭 600 ~ 1023 | 태블릿 세로, 갤럭시 Z 폴드8 안쪽 화면 | 창 폭 | 아래에 가로로 뜬다 |
+| `phone` | 나머지 | 바형 폰, 갤럭시 Z 폴드8 외부 화면, 600 보다 좁은 아이패드 분할 화면 | 창 폭 | 아래에 가로로 뜬다 |
 
-태블릿과 접는 폰의 안쪽 화면(짧은 변 600 이상)은 전용 배치를 두지 않고 바형 폰 배치를 그대로 쓴다(사용자 지정 2026-11-15).
-오른쪽 안전영역이 있는 듀오 안쪽 화면만 `side-rail` 이다.
-가로로 돌려도 같은 배치다. 하단바와 넥슨 로그인 버튼은 폭 420 에서 멈춰 가운데에 서고([[ADR-025]] 결정 5), 콘텐츠는 창 폭만큼 늘어난다.
+위에서부터 먼저 맞는 구간이다. 화면을 돌리면 구간이 바뀔 수 있다.
+
+`mid` · `wide`(함께 물을 때는 `isTabletLayout`)는 웹의 중간 · 넓은 폭 배치를 앱 부품으로 놓는다. 화면마다의 배치는 [[ADR-191]] 결정 1 의
+표에 있다. 본문은 양옆 24 를 띄우고 폭 1040 에서 멈춘다. 화면은 지금처럼 `px-4` 만 주고, 모자란 몫(`bodyInsetPx`)은 `ScreenScroll` ·
+`EntryScroll` · `SettingsActionBar` 가 준다. 모서리가 없는 안내 띠와 공지 배너는 바탕을 화면 끝까지 깐다(`fullWidthStripStyle`). 줄과 카드를 여러 열로 놓을 때는 `ColumnGrid` 를 쓴다. 시트는 아래 시트 그대로이고, 위에서 내려오는
+시트와 함께 폭 640 에서 멈춘다(바형 폰은 448). 하단바와 넥슨 로그인 버튼은 폭 420 에서 멈춰 가운데에 선다([[ADR-025]] 결정 5).
 
 창 폭이 필요하면 `useWindowDimensions` 대신 `useScreenLayout()` 의 콘텐츠 폭을 쓴다. 창 폭으로 계산하면 `side-rail` 에서
 콘텐츠가 오른쪽 안전영역으로 넘친다. 창 전체를 덮는 테마 배경 그림 · 부트 스플래시 · 드롭 연출과 하단바만 창 폭을 쓴다.
@@ -349,7 +355,7 @@
 투명도를 바꾸지도 않는다. 카드 하나가 통째로 흐려지면 그 카드만 다른 카드와 따로 놀아서 카드에서 먼저 걷었고, 그 규칙을
 앱 전체로 넓혔다. 흐려짐을 걷은 자리에 다른 누름 표시를 대신 넣지 않는다.
 
-누르는 동안 바탕색이 바뀌는 것(`active:bg-*`), 보스 스케줄러 카드가 살짝 작아지는 것(`active:scale-[.985]`), 머리 원 버튼과
+누르는 동안 바탕색이 바뀌는 것(`active:bg-*`), 보스 스케줄러 타일이 살짝 작아지는 것(`active:scale-[.985]`), 머리 원 버튼과
 하단바 ← 원이 커지고 누름 바탕이 깔리는 것은 흐려짐이 아니라 그대로 둔다. 막힌 버튼을 흐리게 그리는 것도 누름 표시가 아니라 그대로 둔다([[ADR-250]] 결정 2).
 
 ### 누르는 자리
@@ -395,7 +401,8 @@
 | `apps/web/src/frame/use-frame.ts` | 지금 폭 구간을 읽는 훅(`useFrame`). 구간에 따라 그리는 것 자체가 바뀔 때 쓴다. 화면 캔버스는 장면마다 `FrameScope` 로 구간을 준다 |
 | `apps/web/src/components/atoms/AdUnit.tsx` | 크기를 못박은 AdSense 광고 단위 하나. 놓는 자리와 크기는 [광고](../features/ads.md) 의 `## 웹` 에 있다 |
 | `apps/web/src/components/organisms/WebNoticeBar.tsx` | 상단 바 아래의 공지 줄(MASPI 칩 · 최근 앱 공지). 동작은 [공지](../features/notice.md) 의 `## 웹` 에 있다 |
-| `apps/web/src/components/organisms/ModalFrame.tsx` | 가운데 창의 바탕. 어두운 막 · 폭 · 둥근 판과 창 밖 누르기 · Esc 닫기다. `phonePage` 를 주면 좁은 폭에서 화면 전체를 덮는 페이지로 선다([[ADR-427]] 결정 2). 열려 있는 동안 `<html data-modal-open>` 을 걸어 뒤 페이지의 스크롤을 잠그고, 사라질 스크롤 막대의 폭을 `--scrollbar-gap` 에 넣는다. `WebModal` · 알림 창 · 진입 창 · 잠금 창이 이 위에 선다 |
+| `apps/web/src/components/organisms/ModalFrame.tsx` | 가운데 창의 바탕. 어두운 막 · 폭 · 둥근 판과 창 밖 누르기 · Esc 닫기다. `phonePage` 를 주면 좁은 폭에서 화면 전체를 덮는 페이지로 선다([[ADR-427]] 결정 2). 열려 있는 동안 `<html data-modal-open>` 을 걸어 뒤 페이지의 스크롤을 잠그고, 사라질 스크롤 막대의 폭을 `--scrollbar-gap` 에 넣는다. `WebModal` · 알림 창 · 진입 창 · 잠금 창이 이 위에 선다. 열려 있는 동안 튜토리얼을 감추고, 열리면서 튜토리얼이 뜨는 창만 `holdsTutorial={false}` 를 준다([[ADR-564]] 결정 6) |
+| `apps/web/src/components/organisms/TutorialScene.tsx` | 튜토리얼의 그림. 가이드를 볼지 묻는 첫 화면의 말풍선(`TutorialIntroBubble`), 동작 하나의 어두운 바탕 · 밝힌 곳 · 대표 캐릭터 · 말풍선 · 손가락(`TutorialScene`), 화면 오른쪽 위의 `튜토리얼 종료하기`(`TutorialExit`)다. 가리킬 곳을 재고 키를 가로채는 일은 배선 `app/tutorial/tutorial-ask.tsx` 와 `tutorial-layer.tsx` 가 한다([[ADR-564]] 결정 5 · 11) |
 | `apps/web/src/components/organisms/WebModal.tsx` | 가운데 모달의 틀. 폭 400 · 480 · 720, 오른쪽 위 X · 창 밖 누르기 · Esc 로 닫는다([[ADR-335]] 결정 4). 버튼 줄(`footer`)은 스크롤 밖 맨 아래에 남는다. `onOpenFaq` 를 주면 제목 옆에 그 자리의 FAQ 를 여는 물음표가 선다 |
 | `apps/web/src/components/molecules/ModalActions.tsx` | 창 아래 버튼 줄. 창 폭의 주 버튼과 그 아래 글자 한 줄(빨간 `danger` · 흐린 글자 · 바깥 링크)이다. 알림 창도 같은 글자 줄을 쓴다. 저장을 기다리는 동안 누른 쪽(주 버튼이나 글자 줄)이 `busy` 로 글자를 가리고 스피너를 그리며, 다른 쪽은 `disabled` 로 잠긴다 |
 | `apps/web/src/components/molecules/WidgetPanel.tsx` | 위젯 판. `panel` 색 · 모서리 24 에 왼쪽 위 제목(굵은 12, `text-muted`)과 오른쪽 끝 자리를 둔다([[ADR-335]] 결정 26) |

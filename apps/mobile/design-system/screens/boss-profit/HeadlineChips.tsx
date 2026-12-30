@@ -12,9 +12,11 @@ import { appImage, worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-l
 import { WEEKLY_CRYSTAL_SALE_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 
+import { characterListWidth } from '../../../src/app/boss-profit/character-list-width'
 import type { CrystalSummaryChip as AppCrystalSummaryChip } from '../../../src/app/boss-profit/HeadlineChips'
 import type { PopoverAnchorRect } from '../../../src/hooks/useAnchoredPopover'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
+import { useDesignLayout } from '../../device'
 import { imageUri } from '../../image'
 import { View } from '../../native'
 import { ChevronDownIcon, ChevronUpIcon } from '../../parts/atoms/Icon'
@@ -32,6 +34,8 @@ function Icon(props: { readonly source: ImageAssetRef | null; readonly className
 export function CrystalSummaryChip(props: ChipProps & { readonly open?: boolean }): React.JSX.Element | null {
   const monthlyOnly = props.variant === 'monthly'
   const isOpen = props.open === true
+  // 한 칸 배치는 카드 폭을 채우고, 두 칸 배치는 금액 오른쪽에 글자만큼 선다
+  const fill = characterListWidth(useDesignLayout()) === undefined ? 'flex-1 ' : ''
   const worlds = summarizeWorldCrystals(props.groups, props.monthlyByWorld, props.mapleIds?.ofOcid ?? null)
   if (worlds.length === 0) return null
 
@@ -50,7 +54,7 @@ export function CrystalSummaryChip(props: ChipProps & { readonly open?: boolean 
   const content = (
     <>
       {!monthlyOnly && (
-        <View className={`flex-1 ${cellClassName}`}>
+        <View className={`${fill}${cellClassName}`}>
           <Icon source={appImage('boss_crystal_weekly')} className="h-4 w-4 shrink-0" />
           <Text className="text-11 text-text-muted">주간 결정석</Text>
           <Text className="ml-auto text-xs font-bold text-text" style={TABULAR_NUMS}>
@@ -58,7 +62,7 @@ export function CrystalSummaryChip(props: ChipProps & { readonly open?: boolean 
           </Text>
         </View>
       )}
-      <View className={`${monthlyOnly ? 'flex-1 ' : ''}${cellClassName}`}>
+      <View className={`${monthlyOnly ? fill : ''}${cellClassName}`}>
         <Icon source={appImage('boss_crystal_monthly')} className="h-4 w-4 shrink-0" />
         <Text className="text-11 text-text-muted">{monthlyOnly ? '월간 결정석' : '월간'}</Text>
         <Text className={`${monthlyOnly ? 'ml-auto ' : ''}text-xs font-bold text-text`} style={TABULAR_NUMS}>
@@ -68,7 +72,7 @@ export function CrystalSummaryChip(props: ChipProps & { readonly open?: boolean 
       </View>
     </>
   )
-  const chipClassName = 'flex-1 flex-row items-center gap-1.5'
+  const chipClassName = `${fill}flex-row items-center gap-1.5`
 
   if (!isExpandable) {
     return (

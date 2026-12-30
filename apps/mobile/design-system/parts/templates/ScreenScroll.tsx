@@ -17,8 +17,8 @@ import {
   DESIGN_BOTTOM_SAFE_AREA_PX,
   DESIGN_INSETS,
   DESIGN_PLATFORM,
-  DESIGN_SCREEN_LAYOUT,
   DESIGN_TOP_SAFE_AREA_PX,
+  useDesignLayout,
 } from '../../device'
 import { View } from '../../native'
 
@@ -37,7 +37,7 @@ function fadeMask(fade: SafeAreaFade): string {
 }
 
 export function ScreenScroll({ children, header, hasTabBar = true }: ScreenScrollProps): React.JSX.Element {
-  const layout = DESIGN_SCREEN_LAYOUT
+  const layout = useDesignLayout()
   const bar = resolveBottomBarSpace(layout, DESIGN_BAR_EDGE)
   const bottom = resolveScreenBottomInset({
     hasTabBar,
@@ -64,7 +64,7 @@ export function ScreenScroll({ children, header, hasTabBar = true }: ScreenScrol
   const scroller = (
     // 앱의 세로 ScrollView 처럼 세로로만 굴린다. 가로로 넘친 그림 · 측정 글자가 있어도 화면이 옆으로 밀리지 않는다.
     <View testID="screen-scroll" className="flex-1" style={{ ...port, overflowX: 'hidden', overflowY: 'auto' }}>
-      <View className="gap-2" style={{ paddingBottom: bottom.contentBottomPx }}>
+      <View className="gap-2" style={{ paddingBottom: bottom.contentBottomPx, paddingLeft: layout.bodyInsetPx, paddingRight: layout.bodyInsetPx }}>
         {header}
         {children}
       </View>

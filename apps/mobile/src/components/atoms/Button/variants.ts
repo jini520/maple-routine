@@ -1,5 +1,5 @@
 /**
- * 버튼 변형 다섯의 **외형 표**. `design-system.md` 의 `기본 컴포넌트` 절이 규정한 것을 코드로 옮긴
+ * 버튼 변형 넷의 **외형 표**. `design-system.md` 의 `기본 컴포넌트` 절이 규정한 것을 코드로 옮긴
  * 것이다.
  *
  * `Button.tsx` 와 파일이 나뉘어 있다. 스타일 표와 컴포넌트 코드를 섞지 않는다.
@@ -18,14 +18,9 @@ export const BUTTON_VARIANT_CLASS = {
   primary: 'rounded-full bg-primary',
   text: 'rounded-full',
   /**
-   * 주 동작이되 채운 알약보다 한 단 약한 자리. 테두리 대신 옅은 면이다.
+   * 채운 알약보다 한 단 약한 자리. 옅은 테마 면에 테마색 글자이고 `새 공지` 배지와 같은 짝이다.
    *
-   * 글자색이 `primary-ink` 가 아닌 것이 이 변형의 핵심이다. 옅은 틴트 위에 같은 계열 잉크를 얹으면
-   * 테마에 따라 명도 대비가 1.6 까지 떨어져 글자가 안 읽힌다(머쉬맘 실측).
-   */
-  tint: 'rounded-full bg-primary-tint',
-  /**
-   * `tint` 와 같은 면에 테마색 글자. `새 공지` 배지와 같은 짝이라 그 곁에 서는 버튼이 쓴다.
+   * ⚠️ **이 면에 본문색 글자를 얹은 변형을 만들지 말 것**(사용자 지정).
    *
    * ⚠️ **밝은 테마에서 대비가 낮다**(사용자 결정). 머쉬맘 · 엔젤릭버스터에서 글자가 옅게 보이는 것은 알고 둔 것이다.
    */
@@ -54,7 +49,7 @@ export const BUTTON_SIZE_CLASS = {
   sm: 'px-3.5 py-1.5',
 } as const
 
-/** 버튼 변형 다섯. 상자 표의 키가 곧 이 타입이다. 테두리만 있는 변형은 두지 않는다. */
+/** 버튼 변형 넷. 상자 표의 키가 곧 이 타입이다. 테두리만 있는 변형은 두지 않는다. */
 export type ButtonVariant = keyof typeof BUTTON_VARIANT_CLASS
 
 /** 버튼 크기 둘. 여백 표의 키가 곧 이 타입이다. */
@@ -87,7 +82,6 @@ export function buttonTextSizeClass(variant: ButtonVariant, size: ButtonSize): s
 export const BUTTON_VARIANT_TEXT_CLASS = {
   primary: 'text-on-primary',
   text: 'text-text-muted',
-  tint: 'text-text',
   soft: 'text-primary-ink',
   dangerText: 'text-error-ink',
 } as const
@@ -101,7 +95,6 @@ export const BUTTON_VARIANT_TEXT_CLASS = {
 export const BUTTON_VARIANT_SPINNER_CLASS = {
   primary: 'text-on-primary',
   text: 'text-text-muted',
-  tint: 'text-text',
   soft: 'text-primary-ink',
   dangerText: 'text-error-ink',
 } as const
