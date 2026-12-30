@@ -74,8 +74,9 @@
 | `features/auth/server-identity.ts` | 메인 신원의 헤더(`serverIdentityHeaders` · `mainServerIdentityOf`) |
 | `features/auth/current-credential.ts` | 캐릭터마다 넥슨을 부를 자격. `#` 로 시작하는 ocid 에는 자격을 주지 않는다 |
 | `lib/crypto/nexon-id-hash.ts` | 넥슨 식별자(메이플 ID · ocid)의 SHA-256 |
+| `lib/crypto/session-hash.ts` | 세션의 SHA-256. 메이플 ID 를 어느 로그인으로 알렸는지 기기에 적는 값이다 |
 | `storage/character-accounts.ts` | 넥슨 계정마다 본 메이플 ID. 신원은 기기 변환을 기다리지 않는 조회로 읽는다 |
-| `storage/server-accounts.ts` | 서버가 메인 계정에 마지막으로 돌려준 메이플 ID 목록과 등록한 부계정 키(Preferences `serverAccounts`) |
+| `storage/server-accounts.ts` | 메이플 ID 를 알린 신원과 그때 서버가 돌려준 목록, 등록한 부계정 키(Preferences `serverAccounts`) |
 | `storage/server-sync-queue.ts` | 보낼 기록을 담는 대기 표(SQLite `server_sync_queue`). Preferences 기록의 바뀐 항목 넣기(`enqueueChangedPreferenceRecords`) · 넣지 않는 동안(`withServerSyncPaused`) · 목록을 읽은 뒤로 바뀌지 않은 대기 줄 지우기(`removeUntouchedServerSync`) · 손으로 적는 저장이 자기 기록을 가리는 대기 줄의 넣은 시각(`serverSyncQueueTimes`)과 받은 기록의 대기 줄 지우기(`removeServerSyncRecords`) |
 | `storage/sqlite/server-sync-triggers.ts` | SQLite 기록 표의 트리거. 기록이 바뀌면 대기 표에 넣는다. 처음 동기화가 트리거와 같은 표 · 같은 조건의 줄을 모두 넣는다(`enqueueAllRecordRows`) |
 | `storage/server-sync-first.ts` | 처음 동기화가 기기의 기록을 모두 대기 표에 넣고 표시를 적는다. 받기를 끝냈는지 · 처음 동기화를 마쳤는지도 적는다(Preferences `firstServerSync`) |
@@ -123,8 +124,11 @@
 서버는 기록의 메이플 ID 가 보낸 신원이 쓸 수 있는 것일 때만 적는다. 그래서 동기화마다 기록보다 먼저 계정을 알린다([[ADR-101]] 결정 14 ·
 25).
 
-- 메이플 ID 알리기(`PUT /v1/me/maple-ids`)는 메인 신원으로 메인 계정의 메이플 ID 해시만 보낸다. 서버가 마지막으로 돌려준 목록에 다
-  있으면 보내지 않는다. 부계정의 메이플 ID 는 등록이 알린다.
+- 메이플 ID 알리기(`PUT /v1/me/maple-ids`)는 메인 신원으로 메인 계정의 메이플 ID 해시만 보낸다. 지금 신원으로 알려 서버가 마지막으로
+  돌려준 목록에 다 있으면 보내지 않는다. 부계정의 메이플 ID 는 등록이 알린다.
+- 그 목록은 알릴 때의 신원(로그인이면 세션의 SHA-256, 키면 메이플 ID 해시)과 함께 Preferences `serverAccounts` 에 둔다. 키에 넥슨
+  로그인을 붙이거나 다시 로그인하면 신원이 바뀌어 한 번 더 알린다. 넥슨 계정 id 로 가리면 로그인이 키의 id 를 이어받아, 서버가 모르는
+  로그인인데도 이미 알린 것으로 읽는다([[ADR-101]] 결정 25).
 - 부계정 등록(`POST /v1/me/sub-accounts`)과 해제(`DELETE /v1/me/sub-accounts`)는 세션으로 그 키의 메이플 ID 해시만 보낸다. 키 해시는
   보내지 않는다([[ADR-101]] 결정 6).
 - 동기화는 지금 로그인의 부계정 키 가운데 등록한 적이 없는 키를 등록한다. 등록했거나 같은 넥슨 ID 라고 거절된(`same_account`) 키는
