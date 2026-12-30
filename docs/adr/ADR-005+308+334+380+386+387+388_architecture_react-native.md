@@ -58,8 +58,8 @@ PlatformView 를 거쳐 성능이 떨어지며, 화면에 나오기 전에 노�
 앱(`app.json` · `index.ts` · `App.tsx` · `android/` · `ios/` · `modules/` · `patches/` · `src/` · 앱 설정)은 `apps/mobile` 에 있다.
 앱과 웹이 함께 쓰는 로직은 `packages/core` 에, 글자 계단(`typography.cjs`) · 아이콘 좌표(`icon-paths.ts`) · 스플래시의 잎과 이름 글자(`splash-leaf.ts` ·
 `splash-wordmark.ts`) · 보스 난이도 배지 색(`difficulty-badge.ts`) · 고가 드롭의 오로라 색(`aurora.ts`) · 고가 드롭 연출의 배경색과 아이템
-자리(`drop-effect.ts`) · 캐릭터 초상화의 치수와 호(`portrait-metrics.ts` · `portrait-arc.ts`)는 `packages/tokens` 에, 웹(Next.js)은 `apps/web` 에
-있다(결정 8).
+자리(`drop-effect.ts`) · 남은 스케줄 퀘스트 이름표의 색(`quest-color.ts`) · 캐릭터 초상화의 치수와 호(`portrait-metrics.ts` ·
+`portrait-arc.ts`)는 `packages/tokens` 에, 웹(Next.js)은 `apps/web` 에 있다(결정 8).
 저장소 루트에는 그 밖의 것이 남는다. `docs/` · `site/` · `ota/` · `workers/` · `__tests__/`(저장소 규칙 테스트)와, 저장소 전체를 보는
 스크립트(`scripts/adr-number.mjs` · `build-site.mjs` · `deploy-site.sh` · `deploy-web.sh` · `design-hash.mjs` · `probe-nexon-api.mjs`)다. 앱을 발행하고 그림을
 만드는 스크립트는 `apps/mobile/scripts/` 에 있다. 결정 8 의 1번 PR 로 옮겼다.
@@ -310,3 +310,4 @@ SSD 에 있어서([[ADR-188]] 결정 18) SSD 의 한 벌을 함께 쓴다. npm �
   절차와, 1.1.0 게시 전의 핫픽스 머지 안내를 걷었다. 둘 다 한 번 하고 끝난 일이고, 1.1.0 이 게시되어 main 도 옮긴 구조다(#1644)
 - (2026-12-23) 결정 4 · 8 의 `packages/tokens` 목록에 캐릭터 초상화의 치수와 호(`portrait-metrics.ts` · `portrait-arc.ts`)를
   더했다. 웹 초상화 레일이 앱 레일과 같은 칸을 그리게 앱 부품 폴더에서 옮겼다(#1733)
+- (2026-12-30) 결정 4 의 `packages/tokens` 목록에 남은 스케줄 퀘스트 이름표의 색(`quest-color.ts`)을 더했다(#1893)
