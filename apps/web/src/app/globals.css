@@ -61,7 +61,7 @@
   /* 개발 노트 창의 `스토어 업데이트 필요` 배지. 앱 `third` 그대로이고 라이트 · 다크가 같다 */
   --color-third-tint: #f7e8da;
   --color-third-ink: #ca763a;
-  /* 본문 맨 위의 결산 · 점검 띠. 앱 띠와 같은 값이다 */
+  /* 본문 맨 위 결산 · 점검 띠의 바탕. 띠의 색 넷은 앱 띠와 같은 값이다 */
   --color-settlement-tint: #fcf1d8;
   --color-settlement-ink: #5b410b;
   --color-settlement-ink-muted: #8a6b22;
