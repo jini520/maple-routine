@@ -1,7 +1,7 @@
 'use client'
 
 import { BOSS_CARD_STATUS_LABEL, type BossCardStatus, type WeeklySeasonState } from '@maple-routine/core/features/boss-scheduler/boss-cards'
-import { bossPortraitArt, bossPortraitTileArt } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitTileArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import type { PartyFilter } from '@maple-routine/core/features/boss-scheduler/store'
 import type { BossCycle, BossDifficulty } from '@maple-routine/core/types'
 import type { FaqSheetContent } from '@maple-routine/core/types/faq'
@@ -12,7 +12,7 @@ import { useFrame } from '../../frame/use-frame'
 import { DifficultyBadge } from '../atoms/DifficultyBadge'
 import { IconBadge } from '../atoms/IconBadge'
 import { Spinner } from '../atoms/Spinner'
-import { ScheduleRows, ScheduleTile, TileNameLine, TileNumber, TileWord, useScheduleRows } from '../molecules/ScheduleTile'
+import { ScheduleTile, TileNameLine, TileNumber, TileWord } from '../molecules/ScheduleTile'
 import { Segment } from '../molecules/Segment'
 import { CharacterRail, type CharacterRailEntry } from '../organisms/CharacterRail'
 import { PageTitleRow } from '../organisms/PageTitleRow'
@@ -148,13 +148,11 @@ export function BossLoading() {
  * 파티 인원 창을 여는 버튼이고, 보스 표에 없는 보스는 파티 설정을 저장할 key 가 없어 누를 수 없다.
  */
 function BossTile({ row, onEdit }: { readonly row: BossRowView; readonly onEdit: () => void }) {
-  // 줄은 관리 창 줄과 같은 보스 그림이다. 타일 그림은 타일 모양으로 자른 것이라 넓은 줄에 맞지 않는다.
-  const rows = useScheduleRows()
   const word = row.status === 'closed' || row.status === 'blocked' ? BOSS_CARD_STATUS_LABEL[row.status] : null
   const party = row.partySize !== undefined && row.partySize > 1 ? row.partySize : null
   return (
     <ScheduleTile
-      art={rows ? bossPortraitArt(row.portraitAssetId) : bossPortraitTileArt(row.portraitAssetId)}
+      art={bossPortraitTileArt(row.portraitAssetId)}
       complete={row.status === 'complete'}
       meta={
         <>
@@ -203,7 +201,7 @@ function CardBody({ body, onEditBoss }: { readonly body: BossCardBodyView; reado
 
 /**
  * 좁은 폭의 본문. 앱 `BossScreen` 의 짜임이다. 제목 줄 아래 줄 오른쪽에 `관리` 와 필터를 두고, 그 아래 초상화 레일에서 고른 캐릭터 하나의
- * 묶음을 그림 줄로 쌓는다. 앱은 셋을 제목 줄 한 줄에 두지만 폭 390 에서는 제목이 잘린다.
+ * 묶음을 쌓는다. 앱은 셋을 제목 줄 한 줄에 두지만 폭 390 에서는 제목이 잘린다.
  */
 function PhoneBody({
   faq,
@@ -250,11 +248,7 @@ function PhoneBody({
       {state.kind === 'cards' ? (
         <>
           <CharacterRail label="캐릭터" entries={rail.entries} selectedKey={shown?.key ?? null} onSelect={rail.onSelect} />
-          {shown === undefined ? null : (
-            <ScheduleRows>
-              <CardBody body={shown.body} onEditBoss={(rowKey) => onEditBoss(shown.key, rowKey)} />
-            </ScheduleRows>
-          )}
+          {shown === undefined ? null : <CardBody body={shown.body} onEditBoss={(rowKey) => onEditBoss(shown.key, rowKey)} />}
         </>
       ) : null}
     </div>
@@ -264,7 +258,7 @@ function PhoneBody({
 /**
  * 보스 스케줄러 본문. 앱의 `BossScreen` 과 같은 필터(`전체 · 솔로 · 파티`)와 같은 목록이고, 묶음만 `주간` 을 앞에 둔다. 앱은 레일에서 고른 캐릭터 하나를 보이지만, 웹은
  * 넓은 화면을 살려 모든 캐릭터를 가로 한 줄 판으로 한 번에 위에서 아래로 쌓는다. 좁은 폭은 앱 화면의 짜임이라 `rail` 의 레일에서 고른 하나를
- * 그림 줄로 보인다.
+ * 보인다.
  *
  * @example <BossSchedulerBody faq={faq} caption={caption} filter={filter} onSelectFilter={setFilter} state={state} rail={rail} onManage={open} onEditBoss={edit} />
  */

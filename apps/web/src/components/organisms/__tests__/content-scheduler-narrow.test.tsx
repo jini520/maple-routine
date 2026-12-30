@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-// 좁음 · 중간 폭의 웹 컨텐츠 스케줄러. 좁은 폭에서 판 대신 앱 화면의 짜임(제목 줄 아래 줄 · 초상화 레일 · 고른 캐릭터의 그림 줄)이 서는지,
+// 좁음 · 중간 폭의 웹 컨텐츠 스케줄러. 좁은 폭에서 판 대신 앱 화면의 짜임(제목 줄 아래 줄 · 초상화 레일 · 고른 캐릭터의 두 열 타일)이 서는지,
 // `관리` 가 창 대신 연 관리 페이지와 그 뒤로 가기 · 확인 창, 중간 폭 판 머리의 자리, 지하 수로 · 무릉도장이 끝난 모양을 본다. 넓은 폭은
 // `content-scheduler.test.tsx` 가 본다.
 import { characterContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
@@ -18,7 +18,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { ContentHost } from '../../../app/content/content-host'
 import type { FrameKind } from '../../../frame/frame-boot'
 import { FrameScope } from '../../../frame/use-frame'
-import { ScheduleRows } from '../../molecules/ScheduleTile'
 import { ContentSchedulerBody, type ContentCardView } from '../../templates/ContentSchedulerBody'
 import { ContentGroups } from '../ContentScheduleCard'
 
@@ -100,14 +99,15 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
   const show = (frame: FrameKind, element: ReactElement) => act(() => root.render(<FrameScope value={frame}>{element}</FrameScope>))
   const rail = (label = '캐릭터') => container.querySelector(`ul[aria-label="${label}"]`)
   const slots = (label = '캐릭터') => [...(rail(label)?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]') ?? [])]
-  const rowNames = () => [...container.querySelectorAll('.h-14')].map((row) => row.textContent)
+  /** 한 줄에 둘씩 놓인 타일 */
+  const tiles = () => [...container.querySelectorAll('section > .grid-cols-2 > *')]
   const button = (label: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
   const buttonByText = (text: string) => [...container.querySelectorAll<HTMLButtonElement>('button')].find((candidate) => candidate.textContent === text)
   const dialogButton = (text: string) =>
     [...(container.querySelector('[role="dialog"]')?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find((candidate) => candidate.textContent === text)
   const nextPop = () => new Promise<void>((resolve) => window.addEventListener('popstate', () => resolve(), { once: true }))
 
-  it('좁은 폭은 판 대신 제목 줄 아래 줄의 관리 · 세그먼트, 초상화 레일, 고른 캐릭터 하나의 그림 줄이다', () => {
+  it('좁은 폭은 판 대신 제목 줄 아래 줄의 관리 · 세그먼트, 초상화 레일, 고른 캐릭터 하나의 두 열 타일이다', () => {
     show('phone', <ContentHost />)
 
     expect(container.querySelector('article')).toBeNull()
@@ -116,11 +116,11 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
     expect(below?.querySelector('[role="radiogroup"]')).not.toBeNull()
     expect(below?.contains(container.querySelector('h1'))).toBe(false)
     expect(slots().map((slot) => slot.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
-    expect(rowNames()).toHaveLength(2)
+    expect(tiles()).toHaveLength(2)
 
     act(() => slots()[1].click())
     expect(slots().map((slot) => slot.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
-    expect(rowNames()).toHaveLength(1)
+    expect(tiles()).toHaveLength(1)
   })
 
   it('레일 칸의 링은 왼쪽 일일 · 오른쪽 주간이고, 공유 탭 레일은 링과 레벨이 없는 메이플 ID 칸이다', () => {
@@ -135,9 +135,9 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
     expect(rail('메이플 ID')?.querySelectorAll('[data-ring="empty"]')).toHaveLength(1)
   })
 
-  it('끝난 줄은 그림과 글자를 흐리고 오른쪽 끝에 `CLEAR` 를 단다', () => {
+  it('끝난 타일은 글자를 흐리고 `CLEAR` 를 단다', () => {
     show('phone', <ContentHost />)
-    const [done, open] = [...container.querySelectorAll('.h-14')]
+    const [done, open] = tiles()
 
     expect(done.querySelector('[aria-label="완료"]')?.textContent).toBe('CLEAR')
     expect(done.innerHTML).toContain('opacity-45')
@@ -224,19 +224,14 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
   it.each([
     ['지하 수로', GUILD_UNDERGROUND_WATERWAY_KEY, 2400],
     ['무릉도장', MU_LUNG_DOJO_KEY, 61],
-  ])('%s은(는) 끝나도 타일과 줄 모두 흐리지 않고 `CLEAR` 가 없으며, 묶음 완료 수에는 든다', (_, contentKey, value) => {
+  ])('%s은(는) 끝나도 어느 폭에서나 흐리지 않고 `CLEAR` 가 없으며, 묶음 완료 수에는 든다', (_, contentKey, value) => {
     const list = characterContentList(character('a', '아델', 298, [], [scored(contentKey, value)]), 'weekly', { manualItems: [], mode: 'auto', weeklyPeriodKey: '2026-12-17' })
     const group = list.groups.find((candidate) => candidate.items.some((item) => item.content.contentKey === contentKey))
     expect(group?.count?.completed).toBe(1)
 
-    for (const element of [
-      <ContentGroups key="tiles" list={list} />,
-      <ScheduleRows key="rows">
-        <ContentGroups list={list} />
-      </ScheduleRows>,
-    ]) {
+    for (const frame of ['wide', 'phone'] as const) {
       act(() => root.render(null))
-      show('wide', element)
+      show(frame, <ContentGroups list={list} />)
       expect(container.innerHTML).not.toMatch(/opacity-(45|20|\[)/)
       expect(container.querySelector('[aria-label="완료"]')).toBeNull()
       expect(container.textContent).toContain(String(value))
