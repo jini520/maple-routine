@@ -8,7 +8,6 @@ import { useMarketBoard } from '@maple-routine/core/features/market/use-market-b
 import { useCallback, useRef, useState } from 'react'
 
 import { MaspiBody, shownItemKey } from '../../../components/templates/MaspiBody'
-import { useFrame } from '../../../frame/use-frame'
 import { releasePageEntry, scrollBackTo, useBackClosesPage } from '../../../navigation/back-closes-page'
 
 /**
@@ -16,7 +15,7 @@ import { releasePageEntry, scrollBackTo, useBackClosesPage } from '../../../navi
  *
  * 그림 주소는 게임 데이터의 그림 표에서 찾는다. 웹은 그 표를 페이지보다 늦게 받아서, 받으면 다시 그려 그림을 세운다.
  *
- * 좁은 폭에서 줄을 누르면 그 아이템의 상세 페이지를 연다. 주소는 그대로이고 방문 기록을 하나 더해, 휴대폰의 뒤로 가기와 제목 줄의 ← 가
+ * 목록만 서는 폭에서 줄을 누르면 그 아이템의 상세 페이지를 연다. 주소는 그대로이고 방문 기록을 하나 더해, 휴대폰의 뒤로 가기와 제목 줄의 ← 가
  * 모두 목록으로 돌아온다. 더하지 않으면 뒤로 가기가 MASPI 를 떠난다. 새로 고치면 목록이다.
  */
 export function MaspiHost() {
@@ -29,8 +28,7 @@ export function MaspiHost() {
   const [period, setPeriod] = useState<MarketPeriod>('30일')
   const selectedKey = shownItemKey(board.entries, picked)
   const detail = useMarketItem(selectedKey)
-  const phone = useFrame() === 'phone'
-  // 좁은 폭에서 연 상세 페이지. 폰을 가로로 돌려 중간 폭이 되어도 켜 두어, 더한 방문 기록 칸을 뒤로 가기가 걷으면 상세가 닫힌다.
+  // 목록만 서는 폭에서 연 상세 페이지. 폰을 가로로 돌려 두 열이 서도 켜 두어, 더한 방문 기록 칸을 뒤로 가기가 걷으면 상세가 닫힌다.
   const [detailOpen, setDetailOpen] = useState(false)
   // 상세 페이지를 연 때의 목록 스크롤 위치. 목록으로 돌아오면 그 위치에서 보인다.
   const listScroll = useRef(0)
@@ -40,9 +38,8 @@ export function MaspiHost() {
   }, [])
   useBackClosesPage(detailOpen, backToList)
 
-  const select = (itemKey: string) => {
+  const openDetail = (itemKey: string) => {
     setPicked(itemKey)
-    if (!phone) return
     listScroll.current = window.scrollY
     window.scrollTo(0, 0)
     setDetailOpen(true)
@@ -54,18 +51,16 @@ export function MaspiHost() {
       maspi={maspi}
       board={board}
       selectedKey={selectedKey}
-      onSelect={select}
+      onSelect={setPicked}
+      onOpenDetail={openDetail}
+      detailOpen={detailOpen}
+      onBackToList={() => {
+        releasePageEntry()
+        backToList()
+      }}
       detail={detail}
       period={period}
       onPeriod={setPeriod}
-      onBackToList={
-        phone && detailOpen
-          ? () => {
-              releasePageEntry()
-              backToList()
-            }
-          : undefined
-      }
     />
   )
 }
