@@ -28,6 +28,7 @@ import { NEXON_QUERY_SOURCE } from '../query/reset-timer'
 import { currentScreenKind } from '../screen-kind/kind'
 import { readSettlementBeforeRound } from '../settlement/store'
 import { syncSchedules, type CharacterScheduleSync, type ScheduleSyncError } from './schedule-sync'
+import { seedBasicsFromProfiles } from './seed-basic'
 import { resolveStrandedCharacters, type StrandedCharacter } from './stranded-characters'
 
 /** 한 캐릭터의 회차 결과 종류. 화면이 `isStale` 과 `error` 로 토스트 · 배지를 정한다. */
@@ -324,11 +325,18 @@ async function seedQueriesFromLegacyKeys(): Promise<void> {
   await seedMesoRatesAndEventNames()
 }
 
+/** 추적 캐릭터 중 기본 정보가 빈 것을 기기 표로 채운다. 넥슨이 점검 중이면 회차가 채워 주지 못한다. 던지지 않는다. */
+export async function seedTrackedBasics(): Promise<void> {
+  const ocids = await readTrackedOcids().catch(() => null)
+  await seedBasicsFromProfiles(ocids ?? [])
+}
+
 /**
- * 저장된 캐시를 올린 뒤 한 번 부른다. 옛 캐시를 옮기고, 회차를 만료로 표시한다. 앱을 켜는 것은 지금 상태를 보겠다는
- * 뜻이라 신선해도 첫 진입은 한 번 받는다.
+ * 저장된 캐시를 올린 뒤 한 번 부른다. 옛 캐시를 옮기고, 빈 기본 정보를 채우고, 회차를 만료로 표시한다. 앱을 켜는 것은 지금 상태를
+ * 보겠다는 뜻이라 신선해도 첫 진입은 한 번 받는다.
  */
 export async function onQueryCacheRestored(): Promise<void> {
   await runLegacyCleanupOnce(seedQueriesFromLegacyKeys).catch(() => undefined)
+  await seedTrackedBasics()
   await queryClient.invalidateQueries({ queryKey: queryKeys.scheduleRound(), refetchType: 'none' })
 }

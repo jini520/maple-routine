@@ -17,6 +17,7 @@
 | `features/notice/notice-feed.ts` | 분류 하나를 받는다(`receiveNoticeKind`) · 상세를 서버와 넥슨으로 나눠 부른다(`fetchNoticeDetail`) · 분류별로 묶는다(`groupNoticesByKind`) |
 | `features/notice/notice-query.ts` | 분류마다의 공지 쿼리 `notices(kind)`. 화면이 읽는 `useNotices`, 당김의 `refreshNoticeKinds`, 상세가 먼저 그릴 공지를 찾는 `findCachedNotice`, 없다는 답에 빼는 `forgetNotice`, today 배너의 `useNoticeBanner`. 기기에 저장된다([[ADR-142]] 결정 7) |
 | `features/notice/notice-display.ts` | 화면에 적는 제목 · 기간 · 빈 문구 · 배너 비율 |
+| `features/notice/use-empty-notice-text.ts` | 보일 글이 없는 분류의 문구. 넥슨이 점검 중인 때를 가른다 |
 | `features/notice/format.ts` | 발행일 표기(`2026. 9. 10.`) |
 | `features/notice/receive.ts` | 푸시 `data` 를 공지로 읽는다 |
 | `features/notice/use-notice-delivery.ts` | 공지 푸시가 앱에 닿는 세 경우 |
