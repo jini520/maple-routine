@@ -18,6 +18,7 @@ import type { BossProfitRow } from '@maple-routine/core/features/boss-profit/row
 import { monthlyCrystalMesoOf, type CharacterGroup } from '@maple-routine/core/features/boss-profit/character-groups'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import type { MapleIdOwners } from '@maple-routine/core/features/maple-id/owners'
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
 import { appImage } from '@maple-routine/core/lib/assets/asset-lookup'
 import {
   formatBossProfitPeriodLabel,
@@ -82,6 +83,8 @@ export interface BossProfitScene {
   readonly loading: boolean
   /** 기간의 상태. 카드가 없을 때 빈 상태와 불러오지 못함을 가른다 */
   readonly periodState: PeriodDataState
+  /** 넥슨이 점검 중이라 추적 캐릭터의 이름을 하나도 모르는가. 카드가 없을 때 처치한 보스가 없다는 말을 대신한다 */
+  readonly awaitsCharacterNames?: boolean
   readonly rows: readonly BossProfitRow[]
   /** 월간 탭의 주차 소계. 주간 탭은 비어 있다 */
   readonly weeklySubtotals: readonly BossProfitWeeklySubtotal[]
@@ -345,6 +348,8 @@ export function BossProfitScreen(props: { readonly scene: BossProfitScene; reado
                   description="네트워크 상태를 확인해주세요"
                   action={{ label: '다시 시도', onClick: noop }}
                 />
+              ) : scene.awaitsCharacterNames === true ? (
+                <EmptyState icon={ProfitIcon} title={MAINTENANCE_CHARACTER_TEXT} />
               ) : (
                 <EmptyState icon={ProfitIcon} title="아직 처치한 보스가 없습니다" description="보스를 처치하면 수입이 자동으로 집계됩니다" />
               ))}
