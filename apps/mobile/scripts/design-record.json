@@ -362,10 +362,10 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "4b8efe6374a7abcc"
+      "hash": "d431aefe54de0207"
     },
     "App/today": {
-      "hash": "d77d60b27fe4ccbe"
+      "hash": "3c7fcc113e9c60e7"
     },
     "App/파티 스케줄": {
       "hash": "b16f0b2b5a3d093d"
@@ -401,10 +401,10 @@
       "hash": "1c43f3ff17887a6d"
     },
     "App/Modal": {
-      "hash": "4b7996505672c1e0"
+      "hash": "6fa2a1c330c2f330"
     },
     "App/태블릿": {
-      "hash": "cb4bf5f39cf65105"
+      "hash": "c3e3700c1f6bcb64"
     }
   }
 }
