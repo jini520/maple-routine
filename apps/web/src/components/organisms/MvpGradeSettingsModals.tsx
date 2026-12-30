@@ -146,7 +146,7 @@ export function MvpGradeListModal({
               onClick={() => onWeeklyCheck(weeklyOff)}
               className="flex items-center gap-2 rounded-[10px] bg-field px-3.5 py-3 text-left hover:bg-hover"
             >
-              <span className="min-w-0 flex-1 text-sm font-bold text-text">매주 등급 확인</span>
+              <span className="min-w-0 flex-1 text-sm font-semibold text-text">매주 등급 확인</span>
               <Switch on={!weeklyOff} size="md" />
             </button>
           </div>
