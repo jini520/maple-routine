@@ -101,7 +101,7 @@ export function AccountManageModal({
       ) : (
         <div className="flex flex-col gap-3">
           {view.hasLogin ? (
-            <button type="button" onClick={onAdd} className="self-end px-1 py-0.5 text-xs font-bold text-accent-ink hover:underline">
+            <button type="button" onClick={onAdd} className="self-end px-1 py-0.5 text-xs font-semibold text-accent-ink hover:underline">
               API 키 추가
             </button>
           ) : nexonLoginEnabled ? (

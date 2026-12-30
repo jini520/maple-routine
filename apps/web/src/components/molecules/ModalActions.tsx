@@ -24,7 +24,7 @@ export type ModalSecondary =
  * @example <ModalSecondaryLine secondary={{ label: '삭제', onClick: remove, danger: true }} />
  */
 export function ModalSecondaryLine({ secondary }: { readonly secondary: ModalSecondary }) {
-  const lineClass = 'flex items-center gap-1 pt-2 pb-[5px] text-sm font-bold'
+  const lineClass = 'flex items-center gap-1 pt-2 pb-[5px] text-sm font-semibold'
   if (secondary.href !== undefined) {
     return (
       <a href={secondary.href} target="_blank" rel="noopener noreferrer" className={`${lineClass} text-accent-ink hover:underline`}>

@@ -257,7 +257,7 @@ export function WeeklySubtotalRow({
           type="button"
           aria-label={`${label.primary} 다시 시도`}
           onClick={onRetry}
-          className="flex items-center gap-1 text-xs font-bold text-accent-ink hover:underline"
+          className="flex items-center gap-1 text-xs font-semibold text-accent-ink hover:underline"
         >
           <RefreshCw size={12} strokeWidth={2} aria-hidden="true" />
           다시 시도

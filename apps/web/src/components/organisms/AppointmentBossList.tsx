@@ -154,7 +154,7 @@ export function AppointmentBossList({
         <button
           type="button"
           onClick={onAdd}
-          className="flex h-[38px] items-center justify-center gap-[5px] rounded-[10px] bg-bg text-xs font-bold text-accent-ink hover:bg-hover"
+          className="flex h-[38px] items-center justify-center gap-[5px] rounded-[10px] bg-bg text-xs font-semibold text-accent-ink hover:bg-hover"
         >
           <Plus size={14} strokeWidth={2.6} aria-hidden="true" />
           보스 추가

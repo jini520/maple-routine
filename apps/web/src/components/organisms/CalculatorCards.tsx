@@ -330,7 +330,7 @@ function BossCardMenu({
                   close()
                   item.run()
                 }}
-                className={`flex h-8 items-center rounded-lg px-3 text-xs font-bold whitespace-nowrap hover:bg-field ${item.className}`}
+                className={`flex h-8 items-center rounded-lg px-3 text-xs font-semibold whitespace-nowrap hover:bg-field ${item.className}`}
               >
                 {item.label}
               </button>

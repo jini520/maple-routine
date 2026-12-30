@@ -61,7 +61,7 @@ function AccountCard({
         <MvpAccountIdentity
           account={account}
           trailing={
-            <button type="button" onClick={onChange} className="shrink-0 py-1 text-xs font-bold text-accent-ink hover:underline">
+            <button type="button" onClick={onChange} className="shrink-0 py-1 text-xs font-semibold text-accent-ink hover:underline">
               변경
             </button>
           }

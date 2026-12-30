@@ -95,7 +95,7 @@ function LoginStep(
     <>
       <div className="flex h-7 shrink-0 items-center">
         {props.onOpenFaq === null ? null : (
-          <button type="button" onClick={props.onOpenFaq} className="py-1 text-sm font-bold text-text-muted">
+          <button type="button" onClick={props.onOpenFaq} className="py-1 text-sm font-semibold text-text-muted">
             자주 묻는 질문
           </button>
         )}

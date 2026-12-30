@@ -47,7 +47,7 @@ export function ItemSplitSaleCard({ split }: { readonly split: ItemSplit }) {
         {/* 단위는 값 상자 바로 위 오른쪽이다. `초기화` 는 그 왼쪽에 붙어 서서 세그먼트가 움직이지 않는다. */}
         <div className="flex items-center gap-3">
           {split.salePriceMeso > 0 ? (
-            <button type="button" onClick={split.clearSale} className="text-xs font-bold text-text-muted hover:text-text">
+            <button type="button" onClick={split.clearSale} className="text-xs font-semibold text-text-muted hover:text-text">
               초기화
             </button>
           ) : null}

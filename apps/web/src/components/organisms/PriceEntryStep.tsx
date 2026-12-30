@@ -273,7 +273,7 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
                   {`판매 ${feeSummaryOf(saleFee, autoFee)} · 분배 ${feeSummaryOf(splitFee, autoFee)}`}
                 </span>
                 {/* 두 줄을 늘 펼쳐 두면 단계가 길어지고, 수수료는 한 번 정하면 잘 바꾸지 않는다. 한 줄로 접고 `변경` 이 편다 */}
-                <button ref={feeRef} type="button" aria-label="수수료 변경" onClick={toggleFees} className="font-bold text-accent-ink hover:brightness-90">
+                <button ref={feeRef} type="button" aria-label="수수료 변경" onClick={toggleFees} className="font-semibold text-accent-ink hover:brightness-90">
                   변경
                 </button>
               </div>
