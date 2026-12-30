@@ -15,6 +15,7 @@ import { Segment } from '../../../src/components/molecules/Segment'
 import {
   AmountInput,
   AmountRow,
+  CharacterSelectRow,
   CheckLine,
   CountStepper,
   FeeFieldRow,
@@ -147,6 +148,17 @@ export const cards = {
           <FeeFieldRow auto onAutoChange={noop} autoFee={AUTO_FEE} options={FEE_OPTIONS} selected={MANUAL_FEE} onSelect={noop} />
           <FeeFieldRow auto onAutoChange={noop} autoFee={null} autoPlaceholder="캐릭터를 선택해 주세요" options={FEE_OPTIONS} selected={FEE_OPTIONS[0]} onSelect={noop} />
           <FeeFieldRow auto={false} onAutoChange={noop} autoFee={AUTO_FEE} options={FEE_OPTIONS} selected={MANUAL_FEE} onSelect={noop} />
+        </FieldCard>
+      </Form>
+    ),
+  },
+  CharacterSelectRow: {
+    height: 140,
+    render: () => (
+      <Form>
+        <FieldCard>
+          <CharacterSelectRow optionCount={CHARACTER_OPTIONS.length} options={CHARACTER_OPTIONS} selected={ADELE.ocid} onSelect={noop} />
+          <CharacterSelectRow optionCount={CHARACTER_OPTIONS.length} options={CHARACTER_OPTIONS} selected={null} onSelect={noop} />
         </FieldCard>
       </Form>
     ),

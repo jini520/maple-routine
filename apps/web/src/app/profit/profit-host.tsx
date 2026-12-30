@@ -37,12 +37,12 @@ import { DropPriceButton } from '../../components/molecules/DropPriceButton'
 import { BossDropModal } from '../../components/organisms/BossDropModal'
 import { DropPriceModal, type PriceChain } from '../../components/organisms/DropPriceModal'
 import { PartySizeModal } from '../../components/organisms/PartySizeModal'
-import { StatusStrips } from '../../components/organisms/StatusStrips'
 import type { BossProfitBodyState } from '../../components/templates/BossProfitBody'
 import { useFrame } from '../../frame/use-frame'
 import { scrollBackTo } from '../../navigation/back-closes-page'
 import { usePhonePages } from '../../navigation/phone-pages'
 import { BossManageHost, BossManagePage } from '../boss/boss-manage-host'
+import { StatusStripsHost } from '../status-strips-host'
 import { useWebSession } from '../web-shell'
 import { ProfitView, rowDrops } from './profit-view'
 
@@ -264,7 +264,7 @@ function BossProfitContent() {
 
   return (
     <>
-      <StatusStrips page="profit" />
+      <StatusStripsHost page="profit" />
       <ProfitView
         faq={faq}
         fetchedAt={fetchedAt}

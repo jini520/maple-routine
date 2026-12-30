@@ -407,7 +407,7 @@ export const page: CanvasPage = {
     ],
     [
       board('web-boss-phone', '보스 스케줄러 · 좁은 폭', [
-        narrowScene('phone', '보스 스케줄러', (theme) => <BossPage theme={theme} state={cards(MANUAL)} />, { height: 1771 }),
+        narrowScene('phone', '보스 스케줄러', (theme) => <BossPage theme={theme} state={cards(MANUAL)} />, { height: 1743 }),
         narrowScene('phone', '보스 관리 페이지 · 카드의 보스 관리를 누르면', (theme) => <ManagePage theme={theme} schedule={MANUAL} />, { height: 2605 }),
       ]),
       board('web-boss-mid', '보스 스케줄러 · 중간 폭', [

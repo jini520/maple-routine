@@ -15,7 +15,7 @@ import path from 'node:path'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
-import { StatusStrips, type StripPage } from '../StatusStrips'
+import { StatusStripsHost, type StripPage } from '../../../app/status-strips-host'
 
 let mockFaqs: Record<string, unknown> = {}
 jest.mock('@maple-routine/core/features/faq/use-faq-sheet', () => ({ useFaqSheet: (key: string) => mockFaqs[key] ?? null }))
@@ -51,7 +51,7 @@ afterEach(() => {
   host.remove()
 })
 
-const show = (page: StripPage) => act(() => root.render(<StatusStrips page={page} />))
+const show = (page: StripPage) => act(() => root.render(<StatusStripsHost page={page} />))
 const maintain = (scope: 'game' | 'api' = 'game') => act(() => nexonMaintenanceReporter.maintenance(scope, '/character/basic'))
 const button = (label: string) => host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
 const press = (label: string) => act(async () => button(label)!.click())
@@ -85,11 +85,9 @@ describe('페이지마다 서는 띠', () => {
   })
 
   // 상자가 남으면 아래 여백이 본문을 밀어, 점검이 아닌 때에도 페이지 위가 비어 보인다.
-  it('점검도 결산도 아니면 빈 상자를 숨긴다', () => {
+  it('점검도 결산도 아니면 아무것도 그리지 않는다', () => {
     show('today')
-    const box = host.firstElementChild!
-    expect(box.childNodes).toHaveLength(0)
-    expect(box.className).toContain('empty:hidden')
+    expect(host.childNodes).toHaveLength(0)
   })
 
   it('넥슨 Open API 점검은 첫 줄이 다르다', () => {

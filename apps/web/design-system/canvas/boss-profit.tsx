@@ -251,7 +251,7 @@ interface ProfitView {
   readonly selected: string
   readonly issues: Readonly<Record<string, CharacterIssue>>
   /** 카드 대신 서는 상태. 없으면 카드다 */
-  readonly status: 'no-characters' | 'loading' | 'failed' | 'no-kills' | null
+  readonly status: 'no-characters' | 'loading' | 'failed' | 'awaits-names' | 'no-kills' | null
   /** 이전 화살표가 잠기나. 기록 시작일이 든 기간에서 잠긴다 */
   readonly prevDisabled?: boolean
 }
@@ -376,6 +376,7 @@ function stateOf(view: ProfitView, phone: boolean): BossProfitBodyState {
   if (view.status === 'no-characters') return { kind: 'no-characters' }
   if (view.status === 'loading') return { kind: 'loading', message: `${periodName} 기록을 불러오고 있어요` }
   if (view.status === 'failed') return { kind: 'failed', onRetry: noop }
+  if (view.status === 'awaits-names') return { kind: 'awaits-names' }
   if (view.status === 'no-kills') return { kind: 'no-kills' }
   const { summary, crystals, cards, shown } = factsOf(view)
   return {
@@ -687,6 +688,7 @@ export const page: CanvasPage = {
       board('web-profit-states', '보스 수입 · 빈 상태 · 불러오는 중 · 동기화 실패', [
         pageScene('추적 중인 캐릭터가 없을 때', 731, { ...WEEKLY, status: 'no-characters' }),
         pageScene('이 기간에 처치한 보스가 없을 때', 750, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'no-kills' }),
+        pageScene('넥슨 점검 중이라 캐릭터 이름을 하나도 모를 때', 750, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'awaits-names' }),
         pageScene('이 기간을 불러오지 못했을 때', 750, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'failed' }),
         pageScene('이 기간을 처음 읽는 동안', 775, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'loading' }),
         pageScene('세나 동기화 실패', 1312, CARD_STATES),

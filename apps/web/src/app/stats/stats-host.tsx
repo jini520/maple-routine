@@ -46,9 +46,9 @@ import { StatsCumulativeCard } from '../../components/organisms/StatsCumulativeC
 import { StatsHuntCard } from '../../components/organisms/StatsHuntCard'
 import { StatsNetCard } from '../../components/organisms/StatsNetCard'
 import { StatsTrendCard } from '../../components/organisms/StatsTrendCard'
-import { StatusStrips } from '../../components/organisms/StatusStrips'
 import { StatsBody } from '../../components/templates/StatsBody'
 import { LedgerLoading } from '../ledger-loading'
+import { StatusStripsHost } from '../status-strips-host'
 import { useWebSession } from '../web-shell'
 
 const NO_DAYS: DaysByDate = {}
@@ -198,7 +198,7 @@ export function StatsHost() {
   if (access !== 'ready') return null
   return (
     <LedgerDataProvider>
-      <StatusStrips page="stats" />
+      <StatusStripsHost page="stats" />
       <StatsContent />
       <LedgerLoading />
     </LedgerDataProvider>

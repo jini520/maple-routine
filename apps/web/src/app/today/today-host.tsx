@@ -31,10 +31,10 @@ import { useEffect, useState } from 'react'
 
 import { FigureMotionModal } from '../../components/organisms/FigureMotionModal'
 import { LoadingWindow } from '../../components/organisms/LoadingWindow'
-import { StatusStrips } from '../../components/organisms/StatusStrips'
 import { TodayBody } from '../../components/templates/TodayBody'
 import { useFrame } from '../../frame/use-frame'
 import { useNowMs } from '../../lib/use-now'
+import { StatusStripsHost } from '../status-strips-host'
 import { useWebSession } from '../web-shell'
 
 const EMPTY_DROPS = {}
@@ -151,7 +151,7 @@ function TodayContent() {
   return (
     <>
       <TodayLoading />
-      <StatusStrips page="today" />
+      <StatusStripsHost page="today" />
       <TodayBody
         view={view}
         fetchedAt={fetchedAt}

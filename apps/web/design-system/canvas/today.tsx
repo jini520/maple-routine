@@ -5,16 +5,18 @@
  */
 import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motion/config'
 import type { ChecklistBoss, ChecklistQuest } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
+import { SETTLEMENT_BANNER_DETAIL_TODAY } from '@maple-routine/core/features/settlement/banner-text'
 import { shownOccurrences } from '@maple-routine/core/features/today/next-party'
 import {
-  buildTodayViewModel,
   type CrystalMapleIdView,
   type NextPartyView,
-  type UndecidedPartyView,
+  type RepresentativeView,
   type ScheduleRowView,
   type SharedContentGroupView,
   type SharedMapleIdContentsView,
   type TodayViewModel,
+  type UndecidedPartyView,
+  buildTodayViewModel,
 } from '@maple-routine/core/features/today/view-model'
 import { bossNameOf } from '@maple-routine/core/lib/boss/bosses'
 import { dropItemNameOf } from '@maple-routine/core/lib/drop/drop-items'
@@ -29,7 +31,9 @@ import { CrystalSalesWidget } from '../../src/components/organisms/CrystalSalesW
 import { FigureMotionModal } from '../../src/components/organisms/FigureMotionModal'
 import { NextPartyWidget } from '../../src/components/organisms/NextPartyWidget'
 import { RemainingScheduleWidget } from '../../src/components/organisms/RemainingScheduleWidget'
+import { RepresentativeWidget } from '../../src/components/organisms/RepresentativeWidget'
 import { SharedContentWidget } from '../../src/components/organisms/SharedContentWidget'
+import { StatusStrips } from '../../src/components/organisms/StatusStrips'
 import { TodayGreeting } from '../../src/components/organisms/TodayGreeting'
 import { TopPriceWidget } from '../../src/components/organisms/TopPriceWidget'
 import { UnpricedWidget } from '../../src/components/organisms/UnpricedWidget'
@@ -529,12 +533,45 @@ function MotionModal() {
 }
 
 /** today 한 장. `children` 은 배선처럼 본문 뒤에 띄우는 창이다 */
-function TodayPage({ theme, children }: { readonly theme: WebTheme; readonly children?: React.ReactNode }): React.JSX.Element {
+function TodayPage({
+  theme,
+  strips,
+  children,
+}: {
+  readonly theme: WebTheme
+  /** 본문 위에 선 띠 */
+  readonly strips?: React.ReactNode
+  readonly children?: React.ReactNode
+}): React.JSX.Element {
   return (
     <WebPage pathname="/today" theme={theme}>
+      {strips}
       <TodayBody view={TODAY} fetchedAt={FETCHED_AT} party={shownOccurrences(TODAY.nextParty, SCENE_NOW)} partyNowMs={SCENE_NOW} onOpenMotion={noop} onSelectSharedMapleId={noop} />
       {children}
     </WebPage>
+  )
+}
+
+/** 넥슨 점검 띠. 결산이 겹치면 결산 띠가 그 위에 선다 */
+const MAINTENANCE_STRIP = <StatusStrips settlement={null} maintenance={{ scope: 'game', onClose: noop }} />
+const BOTH_STRIPS = (
+  <StatusStrips settlement={{ detail: SETTLEMENT_BANNER_DETAIL_TODAY, onClose: noop }} maintenance={{ scope: 'game', onClose: noop }} />
+)
+
+/** 넥슨이 점검 중이라 EXP 와 길드를 받지 못한 대표 캐릭터. 새 기기는 얼굴도 모른다 */
+const WITHOUT_EXP: RepresentativeView | null = TODAY.representative && { ...TODAY.representative, expRate: undefined, guildName: undefined }
+const WITHOUT_FACE: RepresentativeView | null = WITHOUT_EXP && { ...WITHOUT_EXP, imageUrl: null }
+
+function greeting(representative: RepresentativeView | null): React.ReactNode {
+  return (
+    <TodayGreeting
+      representative={representative}
+      awaitsInfo
+      fetchedAt={FETCHED_AT}
+      dailyResetAtMs={TODAY.resets.daily.atMs}
+      weeklyResetAtMs={TODAY.resets.weekly.atMs}
+      onOpenMotion={noop}
+    />
   )
 }
 
@@ -581,6 +618,18 @@ export const page: CanvasPage = {
             height: 2054,
             render: (theme) => <TodayPage theme={theme} />,
           },
+          {
+            name: '넥슨 점검 띠',
+            width: PAGE_WIDTH,
+            height: VIEWPORT_HEIGHT,
+            render: (theme) => <TodayPage theme={theme} strips={MAINTENANCE_STRIP} />,
+          },
+          {
+            name: '결산과 넥슨 점검이 겹칠 때의 띠 둘',
+            width: PAGE_WIDTH,
+            height: VIEWPORT_HEIGHT,
+            render: (theme) => <TodayPage theme={theme} strips={BOTH_STRIPS} />,
+          },
         ],
       },
       {
@@ -602,6 +651,9 @@ export const page: CanvasPage = {
             onOpenMotion={noop}
           />
         )),
+        widget('넥슨 점검 중 · EXP 를 모름', 1200, 210, () => greeting(WITHOUT_EXP)),
+        widget('넥슨 점검 중 · 새 기기라 얼굴도 모름', 1200, 210, () => greeting(WITHOUT_FACE)),
+        { ...widget('좁은 폭 카드 · 넥슨 점검 중 · EXP 를 모름', 358, 104, () => <RepresentativeWidget representative={WITHOUT_EXP} awaitsInfo onOpenMotion={noop} />), frame: 'phone' },
       ]),
       widgetBoard('web-today-shared', 'today · 위젯 · 공유 컨텐츠', [
         widget('메이플 ID 1개 · 판이 내용 높이를 따른다(데모 값의 주계정)', 793, 183, () => shared([MAIN_SHARED])),
@@ -652,6 +704,7 @@ export const page: CanvasPage = {
         themes: ['light', 'dark'],
         items: [
           narrowScene('phone', 'today · 폭 390', (theme) => <TodayPage theme={theme} />, { height: 2972 }),
+          narrowScene('phone', '결산과 넥슨 점검이 겹칠 때의 띠 둘', (theme) => <TodayPage theme={theme} strips={BOTH_STRIPS} />),
           narrowScene('phone', '상단 바의 메뉴 단추를 누르면 오른쪽에서 나오는 메뉴', (theme) => (
             <Pressed names={['메뉴 열기']}>
               <TodayPage theme={theme} />
@@ -663,7 +716,10 @@ export const page: CanvasPage = {
         id: 'web-today-mid',
         title: 'today · 중간 폭',
         themes: ['light', 'dark'],
-        items: [narrowScene('mid', 'today · 폭 820', (theme) => <TodayPage theme={theme} />, { height: 2606 })],
+        items: [
+          narrowScene('mid', 'today · 폭 820', (theme) => <TodayPage theme={theme} />, { height: 2606 }),
+          narrowScene('mid', '결산과 넥슨 점검이 겹칠 때의 띠 둘', (theme) => <TodayPage theme={theme} strips={BOTH_STRIPS} />),
+        ],
       },
     ],
   ],

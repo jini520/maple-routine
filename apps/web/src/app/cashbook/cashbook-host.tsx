@@ -57,12 +57,12 @@ import { CashbookModal, isWebIncomeKey, isWebSpendRecord, type CashbookEditing }
 import { DropPriceEntryModal } from '../../components/organisms/DropPriceEntryModal'
 import { EnhancementCorrectionModal } from '../../components/organisms/EnhancementCorrectionModal'
 import { SpeedDial } from '../../components/organisms/SpeedDial'
-import { StatusStrips } from '../../components/organisms/StatusStrips'
 import { clearTradeHandoff, peekTradeHandoff } from '../../features/cashbook/trade-handoff'
 import { useInventoryWindowStore } from '../../features/inventory/window-store'
 import { useFrame } from '../../frame/use-frame'
 import { useBackClosesWindow } from '../../navigation/phone-pages'
 import { LedgerLoading } from '../ledger-loading'
+import { StatusStripsHost } from '../status-strips-host'
 import { useWebSession } from '../web-shell'
 import { CashbookView, RECORD_ITEMS } from './cashbook-view'
 
@@ -218,7 +218,7 @@ function CashbookContent() {
 
   return (
     <>
-      <StatusStrips page="cashbook" />
+      <StatusStripsHost page="cashbook" />
       <CashbookView
         faq={faq}
         fetchedAt={fetchedAt}

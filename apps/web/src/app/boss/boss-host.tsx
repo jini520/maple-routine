@@ -28,7 +28,6 @@ import type { BossDifficulty } from '@maple-routine/core/types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { PartySizeModal } from '../../components/organisms/PartySizeModal'
-import { StatusStrips } from '../../components/organisms/StatusStrips'
 import {
   BossSchedulerBody,
   type BossCardBodyView,
@@ -38,6 +37,7 @@ import {
 } from '../../components/templates/BossSchedulerBody'
 import { useFrame } from '../../frame/use-frame'
 import { scrollBackTo } from '../../navigation/back-closes-page'
+import { StatusStripsHost } from '../status-strips-host'
 import { useWebSession } from '../web-shell'
 import { BossManageHost, BossManagePage } from './boss-manage-host'
 
@@ -249,7 +249,7 @@ function BossSchedulerContent() {
 
   return (
     <>
-      <StatusStrips page="boss" />
+      <StatusStripsHost page="boss" />
       <BossSchedulerBody
         faq={faq}
         caption={formatFetchedAt(fetchedAt)}
