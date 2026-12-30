@@ -127,7 +127,9 @@ packages/tokens/  앱과 웹이 함께 쓰는 디자인 값. @maple-routine/toke
 ├── splash-wordmark.ts  `메이플 루틴` 글자의 SVG 패스. apps/mobile/scripts/make-splash-wordmark.py 가 만든다. 웹 로고 · 로그인 창도 쓴다
 ├── difficulty-badge.ts  보스 난이도 배지의 칠 · 테두리 · 글자 색. 앱의 `Badge` 와 웹의 `DifficultyBadge` 가 같은 값을 읽는다
 ├── aurora.ts  고가 드롭의 오로라 · 금속 띠 색. 앱과 웹의 `HologramSheen` · `ValuableDropMark` · `AuroraText` 가 같은 값을 읽는다
-└── drop-effect.ts  고가 드롭 연출의 배경색과 가운데 아이템 자리. 앱과 웹의 `DropEffectOverlay` 가 같은 값을 읽는다
+├── drop-effect.ts  고가 드롭 연출의 배경색과 가운데 아이템 자리. 앱과 웹의 `DropEffectOverlay` 가 같은 값을 읽는다
+├── quest-color.ts  남은 스케줄 퀘스트 이름표의 바탕색과 글자색. 컨텐츠 키마다 라이트 · 다크. 앱의 `ScheduleChecklist` 와 웹의 `RemainingScheduleWidget` 이 같은 값을 읽는다
+└── portrait-metrics.ts · portrait-arc.ts  캐릭터 초상화의 치수와 링 · 글자 호 계산. 앱의 `CharacterPortrait` 와 웹의 `CharacterRail` 이 같은 값을 읽는다
 ```
 
 ## 레이어

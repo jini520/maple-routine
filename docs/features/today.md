@@ -53,6 +53,7 @@ core 소스(`packages/core/`)
 | `components/organisms/WidgetSelect/` | 위젯 제목 줄의 메이플 ID 드롭다운 버튼 |
 | `app/today/widgets/types.ts` | 위젯 id 와 프롭 형식 |
 | `app/today/widgets/*Widget.tsx` | 위젯 열 개. 다음 파티 스케줄의 회차 카드 부품은 `app/party-appointments/` 것을 쓴다 |
+| `app/today/widgets/schedule-checklist-metrics.ts` | 펼친 본문의 이름표 · 초상 · 고리의 크기와 끝낸 그림을 덮는 색. 디자인 시스템의 브라우저 판도 읽는다 |
 | `app/today/widgets/ScheduleChecklist.tsx` | 남은 스케줄 행을 펼친 본문. 묶음마다 `남은 수/전체` · 퀘스트 이름표 · 난이도 고리 보스 초상 · 체크를 놓은 끝낸 그림. 그림이 없는 퀘스트와 지하 수로는 글자 |
 | `app/today/quick-links.ts` | 빠른 이동 칸마다 가는 화면 · 아이콘과, 칸을 칠하는 색. 서버 분류 표에 없는 가계부 분류의 칸을 가린다 |
 | `app/today/QuickLinksSheet.tsx` | 빠른 이동 편집 시트 |
@@ -88,7 +89,7 @@ core 소스(`packages/core/`)
 | `components/molecules/OccurrenceGroup.tsx` | 파티 회차의 캐릭터 칸. 넓은 폭은 열 폭 227 · 사이 6 으로 보스 수만큼 열을 차지하고, 중간 폭은 240 을 기준으로 열 수를 정하고, 좁은 폭은 칸 둘을 한 줄에 놓는다 |
 | `components/molecules/BossRingPortrait.tsx` · `CrystalRing.tsx` | 난이도 색 고리를 두른 보스 초상 · 결정석 판 수 고리 |
 | `components/molecules/MapleIdBlock.tsx` · `PageButtons.tsx` | 메이플 ID 이름과 그 칸 · 메이플 ID 쪽을 넘기는 이전 · 다음 단추 |
-| `components/molecules/QuestIcon.tsx` | 남은 스케줄 퀘스트의 지역 아이콘 |
+| `components/molecules/QuestIcon.tsx` · `components/atoms/DoneShade.tsx` | 남은 스케줄 퀘스트의 지역 아이콘 · 끝낸 보스와 퀘스트의 그림을 덮는 검정과 흰 체크 |
 | `lib/countdown.ts` · `lib/use-now.ts` | 초기화까지의 숫자 타일 글자 · 정한 간격마다 바뀌는 지금 시각 |
 | `lib/paging.ts` · `lib/name-lines.ts` | 메이플 ID 쪽 나누기 · 칸 머리 이름을 두 줄로 나누기 |
 
@@ -233,6 +234,8 @@ WidgetGrid            px-4 pt-2
 | 길드 지하 수로 | `지하수로 0점` 처럼 이름과 점수만 있는 이름표 | 앞에 체크를 놓은 흐린 `지하수로 52480점` |
 | 보스 | 난이도 고리와 배지를 두른 원형 초상. 이름은 적지 않는다 | 배지 없이 난이도 고리만 두른 초상. 어둡게 덮고 흰 체크를 놓는다. 고리는 등록한 난이도가 아니라 잡은 난이도다 |
 
+접근성 이름은 보스에 난이도를 넣고(`하드 스우`), 끝낸 것의 끝에 `완료` 를 붙인다(`하드 스우 완료` · `지하수로 52480점 완료`).
+
 다 끝낸 행도 끝낸 것을 보려고 펼칠 수 있다([[ADR-058]] 결정 19). 행 머리는 얼굴 · 월드 엠블럼 · 이름 · 수치나 배지 · 셰브런이다.
 
 주간 보스 묶음의 남은 수는 그 주에 더 잡을 수 있는 수이고, 전체는 12 를 넘지 않는다([[ADR-037]] 결정 16). 등록 밖 보스를 잡아도
@@ -266,8 +269,9 @@ WidgetGrid            px-4 pt-2
 | 남은 스케줄 | 캐릭터마다 체크리스트가 펼쳐진 칸. 한 줄에 둘 | 같은 칸을 한 줄에 셋 |
 | 이번 주 수입 | 왼쪽에 도넛과 범례, 오른쪽에 캐릭터 순위. 본문이 640 보다 좁으면 순위의 이름이 잘려서 폰처럼 도넛 아래다 | 왼쪽에 도넛과 범례, 오른쪽에 캐릭터 순위 |
 
-태블릿의 남은 스케줄은 누르지 않아도 모든 캐릭터의 체크리스트가 보인다. 캐릭터가 한 줄에 놓을 수보다 적으면 있는 칸끼리 폭을 나눠 다 쓴다. 같은 줄의 칸은 높이가 같다. 칸은
-머리에 캐릭터를, 아래에 폰의 펼친 행과 같은 `ScheduleChecklist` 를 둔다. 캐릭터가 많으면 옆으로 넘기지 않고 줄이 늘어난다.
+태블릿의 남은 스케줄은 누르지 않아도 모든 캐릭터의 체크리스트가 보인다. 칸은 머리에 캐릭터를, 아래에 폰의 펼친 행과 같은
+`ScheduleChecklist` 를 둔다. 캐릭터가 한 줄에 놓을 수보다 적으면 있는 칸끼리 폭을 나눠 다 쓰고, 많으면 옆으로 넘기지 않고 줄이
+늘어난다. 같은 줄의 칸은 높이가 같다.
 
 기기를 돌리면 줄만 다시 놓인다. 남은 스케줄의 탭처럼 위젯 안에서 고른 것은 그대로 남는다.
 
