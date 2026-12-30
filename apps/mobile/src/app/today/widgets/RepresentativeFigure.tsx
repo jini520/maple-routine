@@ -43,8 +43,8 @@ function figurePlacement(scale: number, known: boolean): { box: ViewStyle; image
 
 export interface RepresentativeFigureProps {
   name: string
-  imageUrl: string
-  unavailable: boolean
+  /** `null` 이면 흰 실루엣이 선다. 조회 불가거나 얼굴을 모를 때다 */
+  imageUrl: string | null
   motion: FigureMotion
   /** 화면이나 앱이 안 보이면 거짓. 멈춘다 */
   active: boolean
@@ -62,7 +62,7 @@ function stillFrameOf(motion: FigureMotion): LookFrame {
 }
 
 /** 그림 전부를 겹쳐 깔고 지금 칸만 보이는 층. 주소를 그때 바꾸면 그림을 다시 그리는 동안 깜빡인다 */
-function FigureFrames(props: RepresentativeFigureProps): React.JSX.Element {
+function FigureFrames(props: RepresentativeFigureProps & { imageUrl: string }): React.JSX.Element {
   const { step, layers } = useFigureSteps(props.active, props.motion)
   const still = stillFrameOf(props.motion)
   const shownKey = lookFrameKey(step?.frame ?? still)
@@ -98,12 +98,12 @@ function FigureFrames(props: RepresentativeFigureProps): React.JSX.Element {
   )
 }
 
-/** 멈춘 전신 그림. 통계 단상과 같은 칸에 서고 칸 밖도 자르지 않는다. 조회 불가면 흰 실루엣이 같은 칸에 선다 */
+/** 멈춘 전신 그림. 통계 단상과 같은 칸에 서고 칸 밖도 자르지 않는다. 그릴 얼굴이 없으면 흰 실루엣이 같은 칸에 선다 */
 function StillFigure(props: RepresentativeFigureProps): React.JSX.Element {
-  const { box, image } = figurePlacement(props.scale ?? 1, !props.unavailable)
+  const { box, image } = figurePlacement(props.scale ?? 1, props.imageUrl !== null)
   return (
     <View testID={`${props.testIdPrefix}-frame`} style={{ ...box, transform: [{ scaleX: -1 }] }}>
-      {props.unavailable ? (
+      {props.imageUrl === null ? (
         <Image
           testID={`${props.testIdPrefix}-unknown`}
           accessibilityLabel={props.name}
@@ -124,6 +124,7 @@ function StillFigure(props: RepresentativeFigureProps): React.JSX.Element {
 
 /** 좌우를 뒤집어 캐릭터가 오른쪽(닉네임 · 레벨)을 바라보게 한다. 빼는 몫이 좌우 같아 칸은 그대로다 */
 export function RepresentativeFigure(props: RepresentativeFigureProps): React.JSX.Element {
-  return props.ready && !props.unavailable ? <FigureFrames {...props} /> : <StillFigure {...props} />
+  const { imageUrl } = props
+  return props.ready && imageUrl !== null ? <FigureFrames {...props} imageUrl={imageUrl} /> : <StillFigure {...props} />
 }
 

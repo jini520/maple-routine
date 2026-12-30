@@ -36,5 +36,6 @@ export function demoToday(now: Date, maspi: MaspiResponse | undefined): TodayVie
     maspi: maspi ?? null,
     mapleIds: null,
     selectedSharedMapleId: null,
+    nexonMaintenance: false,
   })
 }

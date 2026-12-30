@@ -4,7 +4,8 @@ import { useCharacterProfiles, useTrackedOcids } from '../schedule-sync/use-sche
 
 export interface TutorialFigure {
   name: string
-  imageUrl: string
+  /** 모르면 `null`. 흰 실루엣으로 선다 */
+  imageUrl: string | null
 }
 
 /** 말풍선 옆에 서는 대표 캐릭터. today 의 대표 캐릭터와 같다. 프로필을 받은 적이 없으면 `null` 이다. */

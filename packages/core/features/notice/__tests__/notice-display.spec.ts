@@ -1,6 +1,6 @@
 // 소식 화면이 공지를 적는 말.
 import type { Notice } from '../../../types/notice'
-import { emptyNoticeText, noticeDisplayTitle, noticePeriodLabel } from '../notice-display'
+import { emptyNoticeText, maintenanceNoticeText, noticeDisplayTitle, noticePeriodLabel } from '../notice-display'
 
 function notice(patch: Partial<Notice>): Notice {
   return { id: 'x', kind: 'event', title: '제목', body: '', publishedAt: '2026-09-10T02:08:00.000Z', ...patch }
@@ -65,5 +65,12 @@ describe('emptyNoticeText', () => {
   // 영문 이름은 받침으로 못 고른다. 끝 글자가 모음 글자면 모음으로 끝나게 읽힌다(`NOTICE` 노티스).
   it('영문 이름은 끝 글자가 모음 글자면 가 다', () => {
     expect(emptyNoticeText('NOTICE')).toBe('아직 받은 NOTICE가 없습니다')
+  })
+})
+
+describe('maintenanceNoticeText', () => {
+  it('점검이 끝나면 그 분류가 갱신된다고 말한다. 조사는 받침으로 고른다', () => {
+    expect(maintenanceNoticeText('공지 사항')).toBe('API 점검이 끝나면 공지 사항이 갱신됩니다')
+    expect(maintenanceNoticeText('업데이트')).toBe('API 점검이 끝나면 업데이트가 갱신됩니다')
   })
 })

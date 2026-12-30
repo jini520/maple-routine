@@ -8,7 +8,8 @@
  * 길드는 잘리면 다른 길드로 읽히고, 닉네임은 그림이 이미 누구인지 말한다.
  *
  * 없는 것은 안 그린다. `expRate` 가 없으면 EXP 칸 자체를 빼고(0% 바는 경험치가 0 으로 읽힌다),
- * 엠블럼 · 직업 · 길드도 모르면 그 자리를 비운다. `대표 없음` 상태는 없다. 미지정이면
+ * 엠블럼 · 직업 · 길드도 모르면 그 자리를 비운다. 넥슨이 점검 중이라 EXP 나 이름을 받지 못했으면 그 자리에 점검이 끝나면
+ * 갱신된다고 적는다. `대표 없음` 상태는 없다. 미지정이면
  * `resolveDisplayRepresentative` 가 목록의 첫 번째를 세우고, `null` 은 추적 캐릭터가 하나도 없을
  * 때뿐이다.
  *
@@ -34,6 +35,7 @@ import { isTabletLayout, useScreenLayout } from '../../../lib/screen-layout'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { FigureMotionSheet } from '../FigureMotionSheet'
 import type { LookFrame } from '@maple-routine/core/types/figure-motion'
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
 import type { RepresentativeView } from '@maple-routine/core/features/today/view-model'
 import { SHEET_FRAMES } from '@maple-routine/core/features/figure-motion/steps'
 import { FIGURE_HEIGHT, FIGURE_WIDTH, RepresentativeFigure } from './RepresentativeFigure'
@@ -54,9 +56,10 @@ function Figure(props: { view: RepresentativeView; tablet: boolean; onOpen: () =
   const reduceMotion = useReducedMotion()
   const view = props.view
   const { width, height, scale } = props.tablet ? TABLET_FIGURE : PHONE_FIGURE
-  const ready = useFigureReady(view.imageUrl, view.motion, view.unavailable)
+  const imageUrl = view.unavailable ? null : view.imageUrl
+  const ready = useFigureReady(imageUrl, view.motion)
   // 시트의 칸 그림은 조합이 없어 캐릭터마다 일정하다. 시트를 열기 전에, 위젯 그림 다음으로 받아 둔다.
-  useLookFramesReady(view.unavailable ? null : view.imageUrl, ready || reduceMotion ? SHEET_FRAMES : NO_FRAMES)
+  useLookFramesReady(imageUrl, ready || reduceMotion ? SHEET_FRAMES : NO_FRAMES)
 
   return (
     // 왼쪽을 4 더 띄워 카드 끝에서 16 이다. 오른쪽 열과의 간격(16)과 같게 맞춘다(사용자 지정).
@@ -67,7 +70,7 @@ function Figure(props: { view: RepresentativeView; tablet: boolean; onOpen: () =
       className={props.tablet ? 'shrink-0' : 'ml-1 shrink-0'}
     >
       {/* 누르는 곳은 그림 칸뿐이다. 실루엣은 멈춰 서 있어 고른 동작을 보여 줄 수 없다. */}
-      {!view.unavailable && (
+      {imageUrl !== null && (
         <Pressable
           testID="representative-figure-press"
           role="button"
@@ -80,8 +83,7 @@ function Figure(props: { view: RepresentativeView; tablet: boolean; onOpen: () =
       <View testID="representative-figure-layer" pointerEvents="none" style={StyleSheet.absoluteFill}>
         <RepresentativeFigure
           name={view.name}
-          imageUrl={view.imageUrl}
-          unavailable={view.unavailable}
+          imageUrl={imageUrl}
           motion={view.motion}
           active={screenFocused && appFocused}
           ready={ready}
@@ -146,8 +148,17 @@ function CaptionLine(props: { view: RepresentativeView }): React.JSX.Element {
   )
 }
 
-function ExpBlock(props: { view: RepresentativeView }): React.JSX.Element | null {
+function ExpBlock(props: { view: RepresentativeView; awaitsInfo: boolean }): React.JSX.Element | null {
   const rate = props.view.expRate
+  if (props.awaitsInfo) {
+    return (
+      <View className="rounded-[10px] bg-card-inset px-2.5 py-1.5">
+        <Text numberOfLines={1} className="text-11 text-text-muted">
+          {MAINTENANCE_CHARACTER_TEXT}
+        </Text>
+      </View>
+    )
+  }
   // 조회를 못 하면 보여 줄 EXP 가 없다. 굳은 바가 서 있으면 지금의 진행도로 읽힌다.
   if (props.view.unavailable || rate === undefined) return null
   return (
@@ -174,7 +185,9 @@ export function RepresentativeCharacterWidget({ data }: WidgetProps): React.JSX.
         testID="widget-representative-character"
         className={`grow justify-center ${tablet ? 'px-5 py-[18px]' : 'p-3'}`}
       >
-        <Text className="text-11 text-text-muted">추적 중인 캐릭터가 없습니다</Text>
+        <Text className="text-11 text-text-muted">
+          {data.awaitsRepresentativeInfo ? MAINTENANCE_CHARACTER_TEXT : '추적 중인 캐릭터가 없습니다'}
+        </Text>
       </View>
     )
   }
@@ -194,7 +207,7 @@ export function RepresentativeCharacterWidget({ data }: WidgetProps): React.JSX.
         <View testID="representative-lines" className="min-w-0 max-w-[320px] flex-1 gap-2">
           <NameLine view={view} />
           <CaptionLine view={view} />
-          <ExpBlock view={view} />
+          <ExpBlock view={view} awaitsInfo={data.awaitsRepresentativeInfo} />
           {issue}
         </View>
       ) : (
@@ -203,13 +216,13 @@ export function RepresentativeCharacterWidget({ data }: WidgetProps): React.JSX.
             <NameLine view={view} />
             <CaptionLine view={view} />
           </View>
-          <ExpBlock view={view} />
+          <ExpBlock view={view} awaitsInfo={data.awaitsRepresentativeInfo} />
         </View>
       )}
       {/* 폰은 글자 열 밖에 서야 닉네임 · 레벨 줄이 알약 폭만큼 비켜 선다. 누를 것은 없다. 이 카드에는
           열 팝오버가 없다. */}
       {!tablet && issue}
-      {picking && (
+      {picking && view.imageUrl !== null && (
         <FigureMotionSheet
           ocid={view.ocid}
           name={view.name}

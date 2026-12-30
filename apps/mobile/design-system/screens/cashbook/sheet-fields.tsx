@@ -4,6 +4,7 @@
  * 앱은 금액 · 글자 · 메모 칸을 누르면 입력 카드를, 날짜를 누르면 달력을 연다. 브라우저 판은 둘 다 열지 않는다. 드롭다운은 브라우저
  * `SelectField` 로 펼치고, 스테퍼의 `+` · `−` 는 값을 바꾼다
  */
+import { useCharacterPlaceholder } from '@maple-routine/core/features/cashbook/use-character-placeholder'
 import { mesoTextOf, mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 
 import { characterDecorOf, characterOptions, ownerOptions } from '../../../src/app/cashbook/character-options'
@@ -131,11 +132,12 @@ export function SelectRow(props: Parameters<typeof AppSelectRow>[0]): React.JSX.
  * @example <CharacterField testID="spend-sheet-character" characters={characters} selected={ocid} onSelect={setOcid} />
  */
 export function CharacterField(props: Parameters<typeof AppCharacterField>[0]): React.JSX.Element {
+  const placeholder = useCharacterPlaceholder(props.characters.length)
   return (
     <SelectRow
       testID={props.testID}
       label="캐릭터"
-      placeholder="캐릭터 선택"
+      placeholder={placeholder}
       options={characterOptions(props.characters)}
       selected={props.selected}
       onSelect={props.onSelect}
@@ -149,11 +151,12 @@ export function CharacterField(props: Parameters<typeof AppCharacterField>[0]): 
  * @example <OwnerField testID="income-sheet-owner" characters={characters} accounts={accounts} selected={owner} onSelect={setOwner} />
  */
 export function OwnerField(props: Parameters<typeof AppOwnerField>[0]): React.JSX.Element {
+  const placeholder = useCharacterPlaceholder(props.characters.length + props.accounts.length)
   return (
     <SelectRow
       testID={props.testID}
       label="캐릭터"
-      placeholder="캐릭터 선택"
+      placeholder={placeholder}
       options={ownerOptions(props.characters, props.accounts)}
       selected={props.selected}
       onSelect={props.onSelect}

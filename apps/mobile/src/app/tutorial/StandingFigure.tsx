@@ -25,7 +25,6 @@ export function StandingFigure(props: { figure: TutorialFigure; left: number; to
         name={props.figure.name}
         imageUrl={props.figure.imageUrl}
         motion={DEFAULT_FIGURE_MOTION}
-        unavailable={false}
         active={false}
         ready={false}
         testIdPrefix="tutorial-figure"

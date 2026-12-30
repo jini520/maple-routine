@@ -90,7 +90,8 @@ export interface RepresentativeView {
   ocid: string
   name: string
   level: number
-  imageUrl: string
+  /** 모르면 `null`. 위젯이 흰 실루엣을 세운다 */
+  imageUrl: string | null
   /** 월드 key. 엠블럼과 그 읽기 글자는 위젯이 `worldEmblemUrl` · `worldNameOf` 로 푼다. */
   worldKey?: string | null
   jobClass?: string
@@ -362,6 +363,8 @@ export interface TodayViewModelInput {
   selectedSharedMapleId: string | null
   /** 사용자가 바꾼 메이플 ID 이름. 없으면 기본 이름이다 */
   mapleIdNames?: Readonly<Record<string, string>>
+  /** 지금 넥슨이 점검 중인가(점검 스토어의 `active`) */
+  nexonMaintenance: boolean
 }
 
 /** 다음 파티 스케줄의 캐릭터 묶음 하나 */
@@ -402,6 +405,8 @@ export interface UndecidedPartyView {
 
 export interface TodayViewModel {
   representative: RepresentativeView | null
+  /** 넥슨이 점검 중이라 대표 캐릭터의 이름이나 EXP 를 받지 못했는가. 참이면 위젯이 그 자리에 점검이 끝나면 갱신된다고 적는다 */
+  awaitsRepresentativeInfo: boolean
   /** 계열별로 묶인 공유 컨텐츠. 고른 메이플 ID 의 추적 캐릭터만 모은다. 위젯 9. */
   sharedContents: SharedContentGroupView[]
   /** 공유 컨텐츠를 고를 수 있는 메이플 ID. 추적 캐릭터가 있는 메이플 ID 만 메이플 ID 차례로 선다 */
@@ -452,8 +457,14 @@ export function buildTodayViewModel(input: TodayViewModelInput): TodayViewModel 
       ? sharedMapleIds.map((one) => ({ ...one, groups: buildSharedContents(input, weeklyPeriodKey, one.accountId) }))
       : [{ accountId: sharedMapleIds[0]?.accountId ?? null, name: sharedMapleIds[0]?.name ?? '', groups: sharedContents }]
 
+  const representative = buildRepresentative(input)
+
   return {
-    representative: buildRepresentative(input),
+    representative,
+    awaitsRepresentativeInfo:
+      input.nexonMaintenance &&
+      input.orderedOcids.length > 0 &&
+      (representative === null || (representative.expRate === undefined && !representative.unavailable)),
     sharedContents,
     sharedMapleIds,
     selectedSharedMapleId,

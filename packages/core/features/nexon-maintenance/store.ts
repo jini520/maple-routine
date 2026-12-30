@@ -1,5 +1,5 @@
 /**
- * 넥슨이 점검 중인가. 머리글 바로 아래의 점검 배너(`app/NexonMaintenanceBanner`)가 이것을 구독한다.
+ * 넥슨이 점검 중인가. 머리글 바로 아래의 점검 배너(`app/NexonMaintenanceBanner`)와 점검 때문에 빈 자리의 문구가 이것을 구독한다.
  *
  * **앱 전체에 하나다.** 점검은 화면이 아니라 넥슨의 사실이라, 한 화면이 받은 점검을 다른 화면도 말한다.
  * `nexon/http.ts` 가 점검 응답과 성공 응답을 알린다(`nexonMaintenanceReporter` 를 부팅이 꽂는다).
@@ -12,6 +12,8 @@ import type { NexonMaintenanceScope } from '../../nexon/errors'
 interface NexonMaintenanceState {
   /** 배너가 말할 점검. 점검이 아니거나 닫았으면 `null`. */
   scope: NexonMaintenanceScope | null
+  /** 지금 점검 중인가. 배너를 닫아도 점검이 끝날 때까지 참이다. 점검 때문에 빈 자리의 문구가 읽는다. */
+  active: boolean
   /** 이번 점검 동안 배너를 닫는다. 점검이 끝난 뒤 다음 점검에는 다시 선다. */
   dismiss: () => void
 }
@@ -34,15 +36,18 @@ function activeScope(): NexonMaintenanceScope | null {
 }
 
 function publish(): void {
-  const active = activeScope()
-  if (active === null) dismissedScope = null
-  const scope = active === dismissedScope ? null : active
+  const current = activeScope()
+  if (current === null) dismissedScope = null
+  const scope = current === dismissedScope ? null : current
+  const active = current !== null
+  const shown = useNexonMaintenanceStore.getState()
   // 성공 응답마다 불린다. 값이 같으면 안 써야 구독한 화면이 요청마다 다시 그려지지 않는다.
-  if (useNexonMaintenanceStore.getState().scope !== scope) useNexonMaintenanceStore.setState({ scope })
+  if (shown.scope !== scope || shown.active !== active) useNexonMaintenanceStore.setState({ scope, active })
 }
 
 export const useNexonMaintenanceStore = create<NexonMaintenanceState>()(() => ({
   scope: null,
+  active: false,
   dismiss() {
     dismissedScope = activeScope()
     publish()
@@ -67,5 +72,5 @@ export function resetNexonMaintenanceForTest(): void {
   gameBlockedPaths.clear()
   apiBlocked = false
   dismissedScope = null
-  useNexonMaintenanceStore.setState({ scope: null })
+  useNexonMaintenanceStore.setState({ scope: null, active: false })
 }

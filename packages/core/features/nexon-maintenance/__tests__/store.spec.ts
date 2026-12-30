@@ -52,6 +52,32 @@ describe('Open API 점검', () => {
   })
 })
 
+describe('점검 중인가(active)', () => {
+  // 배너를 닫아도 빈 정보가 채워지지는 않는다. 빈 자리의 문구는 이 값을 읽는다.
+  it('배너를 닫아도 점검이 끝날 때까지 참이다', () => {
+    expect(지금().active).toBe(false)
+
+    nexonMaintenanceReporter.maintenance('game', 기본)
+    지금().dismiss()
+    expect(지금()).toMatchObject({ scope: null, active: true })
+
+    nexonMaintenanceReporter.succeeded(기본)
+    expect(지금().active).toBe(false)
+  })
+
+  it('값이 같으면 다시 쓰지 않는다. 성공 응답마다 불린다', () => {
+    nexonMaintenanceReporter.maintenance('game', 기본)
+    const 들은 = jest.fn()
+    const 떼기 = useNexonMaintenanceStore.subscribe(들은)
+
+    nexonMaintenanceReporter.maintenance('game', 공지)
+    nexonMaintenanceReporter.succeeded(목록)
+    떼기()
+
+    expect(들은).not.toHaveBeenCalled()
+  })
+})
+
 describe('닫기', () => {
   it('닫으면 이번 점검 동안 다시 서지 않는다', () => {
     nexonMaintenanceReporter.maintenance('game', 기본)

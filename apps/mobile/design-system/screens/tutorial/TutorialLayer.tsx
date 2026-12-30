@@ -106,7 +106,6 @@ function StandingFigure(props: { readonly figure: FigureScene; readonly left: nu
         <RepresentativeFigure
           name={props.figure.name}
           imageUrl={props.figure.imageUrl}
-          unavailable={false}
           motion={DEFAULT_FIGURE_MOTION}
           active={false}
           ready={false}

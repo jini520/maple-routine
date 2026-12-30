@@ -180,6 +180,35 @@ describe('조회 불가 대표 캐릭터', () => {
   })
 })
 
+// 메이플스토리 API 점검 중에는 EXP 를 받지 못한다. 빈 칸이 왜 비었는지 그 자리에서 말한다.
+describe('넥슨 점검 중에 모르는 정보', () => {
+  const 문구 = 'API 점검이 끝나면 캐릭터 정보가 갱신됩니다'
+
+  it('EXP 칸 자리에 문구를 적는다', async () => {
+    const { getByTestId, queryByTestId } = await 위젯(
+      뷰모델({ representative: { ...대표_캐릭터, expRate: undefined }, awaitsRepresentativeInfo: true }),
+    )
+
+    expect(within(getByTestId('representative-lines')).getByText(문구)).toBeTruthy()
+    expect(queryByTestId('representative-exp')).toBeNull()
+  })
+
+  it('이름을 모르면 추적 캐릭터가 없다고 하지 않고 같은 문구를 적는다', async () => {
+    const { getByText, queryByText } = await 위젯(뷰모델({ representative: null, awaitsRepresentativeInfo: true }))
+
+    expect(getByText(문구)).toBeTruthy()
+    expect(queryByText('추적 중인 캐릭터가 없습니다')).toBeNull()
+  })
+
+  it('얼굴을 모르면 흰 실루엣이 서고, 그림 칸을 누를 수 없고, 조회 불가 알약은 없다', async () => {
+    const view = await 위젯(뷰모델({ representative: { ...대표_캐릭터, imageUrl: null } }))
+
+    expect(view.getByTestId('representative-figure-unknown')).toBeTruthy()
+    expect(view.queryByTestId('representative-figure-press')).toBeNull()
+    expect(view.queryByTestId('representative-issue')).toBeNull()
+  })
+})
+
 describe('전신 그림', () => {
   it('좌우를 뒤집어 그린다', async () => {
     const view = await 위젯()

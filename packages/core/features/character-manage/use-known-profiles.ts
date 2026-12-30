@@ -3,7 +3,7 @@
  *
  * 두 곳에서 모은다. 로컬 캐시(`character/basic`)와, 이미 받아 둔 후보 목록. **캐시가 이긴다.**
  * 로스터의 `character/basic` 이 그 캐시를 쓰는 쪽이라 정상 경로에서 둘은 같은 값이고, 로스터가
- * stub 을 먼저 흘리는 구간에서는 캐시 쪽이 덜 비어 있다. 즉 로스터는 캐시가 모르는 자리만 채운다.
+ * stub 을 먼저 흘리는 구간에서는 캐시 쪽이 덜 비어 있다. 즉 로스터는 캐시가 모르는 자리와 얼굴 없는 자리만 채운다.
  *
  * 후보 목록을 자료구조가 아니라 **행 배열로 받는다**. 로스터의 모양을 받으면 그쪽을 고칠 때 여기가
  * 함께 깨진다.
@@ -87,7 +87,8 @@ export function useKnownProfiles(input: {
     const merged = new Map<string, KnownCharacterProfile | null>()
     for (const [ocid, entry] of profiles) merged.set(ocid, entry?.profile ?? null)
     for (const entry of input.fallbackEntries) {
-      if (merged.get(entry.ocid) == null) {
+      // 점검 중에 채운 캐시에는 얼굴이 없다. 그때는 얼굴을 받아 왔을 수 있는 후보가 이긴다.
+      if (merged.get(entry.ocid)?.imageUrl == null) {
         merged.set(entry.ocid, {
           name: entry.name,
           level: entry.level,

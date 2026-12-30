@@ -29,6 +29,8 @@ import {
   type RosterErrorPlace,
 } from '@maple-routine/core/features/schedule-sync/format'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
+import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 
 import { isTabletLayout, useScreenLayout } from '../../../lib/screen-layout'
 import { Spinner, Text } from '../../atoms'
@@ -109,24 +111,21 @@ function CandidateNotice({
   manage: CharacterManageController
   place: RosterErrorPlace
 }): React.JSX.Element | null {
-  // 보여줄 후보 풀이 있으면 실패해도 지우지 않는다. 캐시 stub 이 네트워크보다
+  // 보이는 후보가 있으면 실패해도 지우지 않는다. 캐시 stub 이 네트워크보다
   // 먼저 오므로 예열이 끝난 정상 경로에서는 이쪽이 기본 분기다.
-  if (manage.selectableCount > 0) {
-    if (manage.rosterError !== null) {
-      const stale = formatStaleRosterError(manage.rosterError, place)
-      if (stale === null) return null
-      return (
-        <StaleBanner
-          message={stale.message}
-          action={
-            stale.action === undefined
-              ? undefined
-              : { label: stale.action.label, onClick: manage.retryRoster }
-          }
-        />
-      )
-    }
-    return manage.candidates.length > 0 ? null : <Notice>표시할 캐릭터가 없어요</Notice>
+  if (manage.candidates.length > 0) {
+    const stale = manage.rosterError === null ? null : formatStaleRosterError(manage.rosterError, place)
+    if (stale === null) return null
+    return (
+      <StaleBanner
+        message={stale.message}
+        action={
+          stale.action === undefined
+            ? undefined
+            : { label: stale.action.label, onClick: manage.retryRoster }
+        }
+      />
+    )
   }
 
   if (manage.isRosterLoading) {
@@ -148,6 +147,9 @@ function CandidateNotice({
     )
   }
 
+  // 받아 둔 후보를 모두 골랐다. 조회가 끝나기 전이나 실패한 때 이 말을 하면 새로 만든 캐릭터가 없는 것으로 읽힌다.
+  if (manage.selectableCount > 0) return <Notice>표시할 캐릭터가 없어요</Notice>
+
   //  둘째 줄. 출구는 **드롭다운이 그대로 위에 있는 것**이라 액션을 두지 않는다.
   return <Notice>이 메이플 ID 의 캐릭터는 모두 조회할 수 없어요</Notice>
 }
@@ -160,6 +162,7 @@ export function CharacterManageBody({
   onBackToSignIn,
 }: CharacterManageBodyProps): React.JSX.Element {
   const isTablet = isTabletLayout(useScreenLayout())
+  const maintenance = useNexonMaintenanceStore((state) => state.active)
   const headerHeight = useSharedValue(0)
   const separatorTop = useSharedValue<number | null>(null)
   const bodyRef = useRevealAccountSelect({
@@ -211,13 +214,20 @@ export function CharacterManageBody({
   const selectedHeader = (
     <View
       testID="character-manage-selected"
-      className="flex-row items-center justify-between px-4 pb-[5px] pt-3"
       onLayout={(event) => {
         headerHeight.set(event.nativeEvent.layout.height)
       }}
     >
-      <SectionLabel>선택된 캐릭터</SectionLabel>
-      <Text className="text-xs font-bold text-primary-ink">{manage.selectedOcids.length}개</Text>
+      <View className="flex-row items-center justify-between px-4 pb-[5px] pt-3">
+        <SectionLabel>선택된 캐릭터</SectionLabel>
+        <Text className="text-xs font-bold text-primary-ink">{manage.selectedOcids.length}개</Text>
+      </View>
+      {/* 조회 불가 캐릭터는 점검이 끝나도 얼굴이 채워지지 않아 세지 않는다. 카드 바탕이 이 상자의 높이로 서므로 상자 안에 둔다. */}
+      {maintenance && manage.selectedViews.some((view) => view.imageUrl === null && !view.unavailable) && (
+        <View className="px-4 pb-1">
+          <Text className="text-xs text-text-muted">{MAINTENANCE_CHARACTER_TEXT}</Text>
+        </View>
+      )}
     </View>
   )
 

@@ -39,6 +39,7 @@ const DAY_MS = 24 * HOUR_MS
 
 export const 빈_뷰모델: TodayViewModel = {
   representative: null,
+  awaitsRepresentativeInfo: false,
   sharedContents: [],
   sharedMapleIds: [],
   selectedSharedMapleId: null,
@@ -69,12 +70,15 @@ export function 뷰모델(부분: Partial<TodayViewModel>): TodayViewModel {
   return { ...빈_뷰모델, ...부분 }
 }
 
+/** 대표 캐릭터의 그림 주소. 동작 그림의 주소를 이것으로 짓는다 */
+export const 대표_얼굴 = 'https://open.api.nexon.com/static/maplestory/character/look/abc'
+
 /** 모든 줄이 채워진 대표 캐릭터. 없는 것을 지우는 테스트가 여기서 하나씩 뺀다. */
 export const 대표_캐릭터: RepresentativeView = {
   ocid: 'ocid-대표',
   name: '단풍루틴',
   level: 291,
-  imageUrl: 'https://open.api.nexon.com/static/maplestory/character/look/abc',
+  imageUrl: 대표_얼굴,
   worldKey: 'scania',
   jobClass: '아크메이지(불,독)',
   guildName: '백호단',

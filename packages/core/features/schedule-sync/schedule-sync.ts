@@ -35,6 +35,7 @@ import {
   resolveTrackedCharacterContext,
 } from './character-roster'
 import type { TrackedCharacterContext, UnlistedTrackedCharacter } from './character-roster'
+import { seedBasicFromList } from './seed-basic'
 import { persistUnavailable } from './stranded-characters'
 import { resolveDisplayRepresentative } from '../character-manage/derivations'
 import { getRepresentativeCharacter } from '../../storage/character-selection'
@@ -252,8 +253,8 @@ async function fillMissingSections(
 // 그리는데 가드에 걸리면 새로고침을 눌러도 숫자가 안 움직인다. 전원에 켜지 않는 것은 추적 45명
 // 계정에서 새로고침 한 번이 45건이 되기 때문이다.
 //
-// 절대 throw 하지 않는다. 실패는 그 캐릭터의 기존 캐시를 그대로 두는 것으로 끝나고 사용자에게
-// 알리지도 않는다. `syncOneCharacter` 의 try 안이 아니라 별도 경로인 이유도 같다. 거기 넣으면
+// 절대 throw 하지 않는다. 실패는 그 캐릭터의 기존 캐시를 그대로 두거나 빈 캐시를 목록의 값으로 채우는 것으로 끝나고
+// 사용자에게 알리지도 않는다. `syncOneCharacter` 의 try 안이 아니라 별도 경로인 이유도 같다. 거기 넣으면
 // basic 실패가 catch 로 떨어져 스케줄 조회는 성공했는데도 그 캐릭터가 isStale: true 가 된다.
 //
 // 자격(eligibility) 스윕은 하지 않는다. 추가 호출을 낳고, 추적 캐릭터는 사용자가 이미 고른
@@ -274,8 +275,9 @@ async function refreshCharacterBasics(
         await fetchCharacterBasicCached(credential, character.ocid, now, character, {
           force: character.ocid === forcedOcid,
         })
-      } catch {
-        // best-effort. 기존 캐시를 그대로 둔다.
+      } catch (error) {
+        // best-effort. 기존 캐시를 그대로 두고, 비어 있으면 목록의 값으로 채운다. 조회 불가는 넥슨에 없는 캐릭터라 채우지 않는다.
+        if (toScheduleSyncError(error).kind !== 'characterUnavailable') await seedBasicFromList(character)
       }
     }),
   )

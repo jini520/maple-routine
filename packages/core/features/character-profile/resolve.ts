@@ -19,7 +19,8 @@ import { getCharacterProfiles, saveCharacterProfile } from '../../storage/charac
 
 export interface DisplayProfile {
   name: string
-  imageUrl: string
+  /** 모르면 `null`. 넥슨 점검 중에 `character/list` 로 채운 캐릭터가 그렇다. */
+  imageUrl: string | null
   /** 모르면 `null`. 월드별 결정석 집계가 이 부재를 구분한다. */
   world: string | null
   /** 월드 key. 모르면 `null` 이다. */
@@ -70,6 +71,9 @@ export async function resolveDisplayProfiles(
         level: cached.profile.level,
       }
       profiles.set(ocid, profile)
+      // 얼굴 없이 채운 값은 심지 않는다. 표의 얼굴 칸은 비울 수 없다.
+      const { imageUrl } = profile
+      if (imageUrl === null) return
       // `updatedAt` 은 캐시가 적어 둔 시각이다. 지금 시각으로 쓰면 방금 받은 값처럼 보인다.
       // `jobClass` 는 `DisplayProfile` 에 없다. 이 화면이 안 그리는 값이지만 스냅샷은 들어야
       // 해서(월드 이전 판정이 읽는다) 캐시에서 따로 꺼낸다.
@@ -77,6 +81,7 @@ export async function resolveDisplayProfiles(
         await saveCharacterProfile({
           ocid,
           ...profile,
+          imageUrl,
           jobClass: cached.profile.jobClass ?? null,
           createdDate: cached.profile.createdDate ?? null,
           updatedAt: cached.cachedAt,

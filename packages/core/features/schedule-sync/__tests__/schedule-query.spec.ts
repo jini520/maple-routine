@@ -44,6 +44,9 @@ const { clearCachedCharacterBasic: clearBasicMock } = jest.requireMock('../../..
   jest.Mock
 >
 
+jest.mock('../../../storage/character-profiles', () => ({ getCharacterProfiles: jest.fn(async () => new Map()) }))
+const { getCharacterProfiles: profilesMock } = jest.requireMock('../../../storage/character-profiles') as Record<string, jest.Mock>
+
 jest.mock('../../../storage/legacy-cleanup', () => ({
   runLegacyCleanupOnce: jest.fn(),
   readLegacyMesoRates: jest.fn(),
@@ -479,6 +482,20 @@ describe('onQueryCacheRestored', () => {
     await expect(onQueryCacheRestored()).resolves.toBeUndefined()
 
     expect(queryClient.getQueryState(queryKeys.scheduleRound())?.isInvalidated).toBe(true)
+  })
+
+  // 캐시를 버린 업데이트 뒤에 넥슨이 점검 중이면 이름과 얼굴을 다시 받을 곳이 없다.
+  it('비어 있는 추적 캐릭터의 기본 정보를 기기 표로 채운다. 옛 캐시를 옮길 것이 없어도 채운다', async () => {
+    cleanupMock.mockImplementation(async () => undefined)
+    profilesMock.mockResolvedValueOnce(
+      new Map([['a', { ocid: 'a', name: '강은호', imageUrl: 'https://look/a', world: null, worldKey: null, level: 285, jobClass: null, updatedAt: '' }]]),
+    )
+
+    await onQueryCacheRestored()
+
+    expect(profilesMock).toHaveBeenCalledWith(['a', 'b'])
+    expect(queryClient.getQueryData(queryKeys.characterBasic('a'))).toMatchObject({ profile: { name: '강은호', level: 285 } })
+    expect(queryClient.getQueryData(queryKeys.characterBasic('b'))).toBeUndefined()
   })
 
   it('앱을 켜면 신선해도 한 번 받는다', async () => {

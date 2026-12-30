@@ -213,7 +213,7 @@ export function FigureMotionSheet(props: FigureMotionSheetProps): React.JSX.Elem
   const [tab, setTab] = useState<Tab>('action')
   const complete = draft.actions.length > 0 && draft.emotions.length > 0
   // 고르는 그때 고른 조합의 그림을 받는다. 위젯은 움직이는 동안 새로 받지 않는다.
-  const ready = useFigureReady(props.imageUrl, complete ? draft : props.motion, !complete)
+  const ready = useFigureReady(complete ? props.imageUrl : null, complete ? draft : props.motion)
   const actionsFull = draft.actions.length >= MAX_FIGURE_ACTIONS
   const emotionsFull = draft.emotions.length >= MAX_FIGURE_EMOTIONS
 
@@ -321,7 +321,6 @@ export function FigureMotionSheet(props: FigureMotionSheetProps): React.JSX.Elem
             <RepresentativeFigure
               name={props.name}
               imageUrl={props.imageUrl}
-              unavailable={false}
               motion={complete ? draft : props.motion}
               active
               ready={complete && ready}
