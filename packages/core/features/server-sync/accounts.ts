@@ -6,11 +6,12 @@
  *
  * 1. 지금 로그인의 부계정 키를 세션으로 등록한다(`POST /v1/me/sub-accounts`). 그 키의 메이플 ID 해시만 싣는다. 등록한 키는
  *    로그인마다 적어 다시 보내지 않는다.
- * 2. 메인 신원으로 메인 계정의 메이플 ID 를 알린다(`PUT /v1/me/maple-ids`). 서버가 돌려준 목록에 다 있으면 보내지 않는다. 부계정의
- *    메이플 ID 는 등록이 알린다. 세션이 그 메이플 ID 까지 쓸 수 있어 부계정 키의 신원으로는 보내지 않는다.
+ * 2. 메인 신원으로 메인 계정의 메이플 ID 를 알린다(`PUT /v1/me/maple-ids`). 같은 신원으로 알려 서버가 돌려준 목록에 다 있으면
+ *    보내지 않는다. 부계정의 메이플 ID 는 등록이 알린다. 세션이 그 메이플 ID 까지 쓸 수 있어 부계정 키의 신원으로는 보내지 않는다.
  */
 import { apiKeyHashHex } from '../../lib/crypto/api-key-hash'
 import { nexonIdHashHex } from '../../lib/crypto/nexon-id-hash'
+import { sessionHashHex } from '../../lib/crypto/session-hash'
 import { mainApiKeyOf } from '../../lib/nexon-credential'
 import {
   registerSubAccountOnServer,
@@ -83,7 +84,12 @@ export async function prepareServerAccounts(deps: PrepareAccountsDeps = DEFAULT_
   await deps.setState(state)
 }
 
-/** 메인 계정의 메이플 ID 해시를 메인 신원으로 알린다. 서버가 마지막으로 돌려준 목록에 다 있으면 보내지 않는다. */
+/**
+ * 메인 계정의 메이플 ID 해시를 메인 신원으로 알린다. 같은 신원으로 알려 서버가 돌려준 목록에 다 있으면 보내지 않는다.
+ *
+ * 신원이 바뀌면 이미 알린 메이플 ID 도 다시 알린다. 키에 넥슨 로그인을 붙인 사용자는 세션으로 알려야 서버가 키의 계정을 로그인에
+ * 합치고, 합치기 전에는 그 로그인의 기록을 모두 거절한다.
+ */
 async function reportMainMapleIds(
   config: NexonAuthConfig,
   accountId: string,
@@ -92,10 +98,11 @@ async function reportMainMapleIds(
   report: PrepareAccountsDeps['report'],
 ): Promise<void> {
   const mapleIds = (byAccount.get(accountId) ?? []).map(nexonIdHashHex)
-  const known = new Set(state.reported[accountId] ?? [])
-  if (mapleIds.length === 0 || mapleIds.every((one) => known.has(one))) return
   const headers = await mainServerIdentityOf(config, async (id) => byAccount.get(id) ?? [])
-  if (headers === null) return
+  if (mapleIds.length === 0 || headers === null) return
+  const identity = headers['x-maple-id-hash'] ?? sessionHashHex(config.login?.session ?? '')
+  const known = new Set(state.reported?.identity === identity ? state.reported.mapleIds : [])
+  if (mapleIds.every((one) => known.has(one))) return
   const result = await report(headers, mapleIds)
-  if (result.outcome === 'sent') state.reported[accountId] = result.mapleIds
+  if (result.outcome === 'sent') state.reported = { identity, mapleIds: result.mapleIds }
 }

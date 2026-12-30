@@ -160,7 +160,7 @@ export const STORAGE_KEYS = {
   partyAppointments: 'partyAppointments',
   // 매주 시간을 정하는 파티 목록(JSON). 사용자가 적은 것이다. 데이터 삭제 그룹에 넣지 말 것.
   parties: 'parties',
-  // 서버가 계정마다 마지막으로 돌려준 메이플 ID 해시와 등록한 부계정 키(로그인마다 키 해시).
+  // 메이플 ID 를 알린 신원과 그때 서버가 돌려준 메이플 ID 해시, 등록한 부계정 키(로그인마다 키 해시).
   serverAccounts: 'serverAccounts',
   // 동기화의 받기가 주인마다 마지막으로 받은 변경 번호. 지워지면 처음부터 다시 받는다.
   serverSyncCursors: 'serverSyncCursors',
