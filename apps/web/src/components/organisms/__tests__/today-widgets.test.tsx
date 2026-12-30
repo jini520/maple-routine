@@ -140,6 +140,13 @@ describe('남은 스케줄', () => {
     expect(cell).toContain('lucide-check')
   })
 
+  // 웹 테마는 Tailwind 기본 색을 비워 `bg-black` 같은 클래스가 CSS 로 만들어지지 않는다. 덮지 않으면 밝은 그림 위의 흰 체크가 보이지 않는다.
+  it('끝낸 보스와 퀘스트의 그림을 검정 42% 로 덮는다', () => {
+    const checklist = { weekly: [quest('에르다 스펙트럼', true, 'erda_spectrum')], weeklyBosses: [boss('스우', true)] }
+    const cell = article(renderToStaticMarkup(<RemainingScheduleWidget rows={[row('하나', checklist)]} initialCycle="weekly" />), '하나')
+    expect(cell.split('background-color:rgb(0 0 0 / 0.42)').length - 1).toBe(2)
+  })
+
   // 담긴 것이 없는 캐릭터는 묶음이 없어 `CLEAR` 를 달 곳이 없다.
   it('다 끝낸 캐릭터의 칸은 옅은 초록이고, 그 탭에 담긴 것이 없는 캐릭터는 머리에 체크를 단다', () => {
     const html = renderToStaticMarkup(<RemainingScheduleWidget rows={[...rows, row('다섯', {})]} />)
