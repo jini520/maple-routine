@@ -248,7 +248,7 @@ export function ScheduleCard({
             <button
               type="button"
               onClick={onManage}
-              className="shrink-0 rounded-full px-[11px] py-1.5 text-xs font-bold text-text-muted hover:bg-hover hover:text-text"
+              className="shrink-0 rounded-full px-[11px] py-1.5 text-xs font-semibold text-text-muted hover:bg-hover hover:text-text"
             >
               {manageLabel}
             </button>
@@ -268,7 +268,7 @@ export function ScheduleCard({
           <button
             type="button"
             onClick={onManage}
-            className="-ml-[11px] rounded-full px-[11px] py-1.5 text-xs font-bold text-text-muted hover:bg-hover hover:text-text"
+            className="-ml-[11px] rounded-full px-[11px] py-1.5 text-xs font-semibold text-text-muted hover:bg-hover hover:text-text"
           >
             {manageLabel}
           </button>

@@ -243,7 +243,7 @@ export function CalcBossRow({
                 type="button"
                 aria-label={`${name} 파티 인원과 비율 변경`}
                 onClick={onOpenParty}
-                className="flex h-8 items-center rounded-full px-1.5 text-xs font-bold text-text-muted hover:bg-hover hover:text-text"
+                className="flex h-8 items-center rounded-full px-1.5 text-xs font-semibold text-text-muted hover:bg-hover hover:text-text"
               >
                 변경
               </button>
@@ -256,7 +256,7 @@ export function CalcBossRow({
                   onChange={onChangePartySize}
                 />
               ) : (
-                <span className="rounded-full bg-accent-soft px-2 py-[3px] text-chip font-bold text-accent-ink tabular-nums">{ratio}</span>
+                <span className="rounded-full bg-accent-soft px-2 py-[3px] text-chip font-semibold text-accent-ink tabular-nums">{ratio}</span>
               )}
             </span>
           )}
@@ -267,7 +267,7 @@ export function CalcBossRow({
 }
 
 /** 보스 카드 머리의 `accent-soft` 알약 버튼 */
-const HEAD_BUTTON = 'flex h-7 shrink-0 items-center rounded-full bg-accent-soft px-[11px] text-xs font-bold text-accent-ink hover:brightness-95'
+const HEAD_BUTTON = 'flex h-7 shrink-0 items-center rounded-full bg-accent-soft px-[11px] text-xs font-semibold text-accent-ink hover:brightness-95'
 
 /** 고른 캐릭터의 얼굴 · `{이름} 주간 수입` · 합계 줄. 넓음 · 중간 폭은 보스 카드 맨 위에, 좁은 폭은 바닥 고정 영역에 선다 */
 function CharacterTotalLine({
@@ -431,13 +431,13 @@ export function CalculatorBossCard({
           {bosses.length === 0 ? (
             <span className="text-xs text-text-muted">이 캐릭터가 잡을 보스를 선택하세요</span>
           ) : (
-            <span className="rounded-full bg-accent-soft px-2 py-[3px] text-chip font-bold text-accent-ink tabular-nums">
+            <span className="rounded-full bg-accent-soft px-2 py-[3px] text-chip font-semibold text-accent-ink tabular-nums">
               {`${countedBosses} / ${WEEKLY_BOSS_CLEAR_LIMIT}`}
             </span>
           )}
         </div>
         {phone || bosses.length === 0 ? null : (
-          <button type="button" onClick={onReset} className="flex h-7 shrink-0 items-center rounded-full bg-rise-soft px-[11px] text-xs font-bold text-rise hover:brightness-95">
+          <button type="button" onClick={onReset} className="flex h-7 shrink-0 items-center rounded-full bg-rise-soft px-[11px] text-xs font-semibold text-rise hover:brightness-95">
             초기화
           </button>
         )}

@@ -42,7 +42,7 @@ export function PartyShareSummary({
 }) {
   const style = SURFACES[surface]
   const excluded = crystal.excluded === true
-  const badge = `rounded-full px-1.5 py-0.5 font-bold whitespace-nowrap tabular-nums ${style.badge}`
+  const badge = `rounded-full px-1.5 py-0.5 font-semibold whitespace-nowrap tabular-nums ${style.badge}`
   const badges = (
     <>
       <span className={`${badge} ${excluded ? style.excluded : 'bg-accent-soft text-accent-ink'}`}>

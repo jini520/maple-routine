@@ -96,8 +96,8 @@ export interface BossRailView {
 function SeasonBadge({ state }: { readonly state: WeeklySeasonState }) {
   return (
     <span
-      className={`rounded-full px-2 py-[3px] text-chip-sm font-bold whitespace-nowrap ${
-        state === 'complete' ? 'bg-success-soft text-success' : 'bg-accent-soft text-accent-ink'
+      className={`rounded-full px-2 py-[3px] text-chip-sm whitespace-nowrap ${
+        state === 'complete' ? 'bg-success-soft font-bold text-success' : 'bg-accent-soft font-semibold text-accent-ink'
       }`}
     >
       {`season ${state === 'complete' ? '완료' : '미완료'}`}
@@ -121,7 +121,7 @@ export function BossNoCharacters() {
       <button
         type="button"
         onClick={openCharacterManage}
-        className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent"
+        className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-semibold text-on-accent"
       >
         캐릭터 선택하기
       </button>
@@ -234,7 +234,7 @@ function PhoneBody({
                 type="button"
                 aria-label="보스 관리"
                 onClick={() => onManage(shown.key)}
-                className="shrink-0 rounded-full px-2.5 py-1.5 text-xs font-bold text-text-muted hover:bg-hover hover:text-text"
+                className="shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold text-text-muted hover:bg-hover hover:text-text"
               >
                 관리
               </button>

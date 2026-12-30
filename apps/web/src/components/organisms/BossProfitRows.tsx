@@ -25,7 +25,7 @@ import { ItemRevenuePopover, type ItemRevenueView } from './ItemRevenuePopover'
 function AmountBadge({ tone, children }: { readonly tone: 'muted' | 'accent'; readonly children: string }) {
   return (
     <span
-      className={`shrink-0 rounded-full px-2 py-[3px] text-chip font-bold whitespace-nowrap ${
+      className={`shrink-0 rounded-full px-2 py-[3px] text-chip font-semibold whitespace-nowrap ${
         tone === 'muted' ? 'bg-hover text-text-muted' : 'bg-accent-soft text-accent-ink'
       }`}
     >

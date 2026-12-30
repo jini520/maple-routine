@@ -241,7 +241,7 @@ export function BossPickerTray({
   const content = (
     <>
       <div className="flex items-center">
-        <span className="rounded-full bg-accent-soft px-2 py-[3px] text-chip-sm font-bold text-accent-ink tabular-nums">{countLabel}</span>
+        <span className="rounded-full bg-accent-soft px-2 py-[3px] text-chip-sm font-semibold text-accent-ink tabular-nums">{countLabel}</span>
         <span className="flex-1" />
         <span className="text-xs text-text-muted">초상화를 눌러 난이도 변경 · 제거</span>
       </div>

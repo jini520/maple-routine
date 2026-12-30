@@ -197,7 +197,7 @@ export function MvpGradeHistoryModal({
                   <p className="text-11 text-text-muted">{`${formatDayLabel(current.startDate)}부터`}</p>
                 </div>
               )}
-              <button type="button" onClick={onChange} className="rounded-full bg-field px-4 py-2 text-xs font-bold text-text hover:bg-hover">
+              <button type="button" onClick={onChange} className="rounded-full bg-field px-4 py-2 text-xs font-semibold text-text hover:bg-hover">
                 등급 변경
               </button>
             </section>

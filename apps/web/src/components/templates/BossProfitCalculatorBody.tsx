@@ -96,7 +96,7 @@ export function BossProfitCalculatorBody({
             type="button"
             aria-label="계산 기록"
             onClick={onOpenRecords}
-            className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-field px-3.5 text-sm font-bold text-text hover:bg-hover phone:w-9 phone:px-0"
+            className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-field px-3.5 text-sm font-semibold text-text hover:bg-hover phone:w-9 phone:px-0"
           >
             <History size={16} strokeWidth={2} aria-hidden="true" className="phone:size-[18px]" />
             <span className="phone:hidden">계산 기록</span>
@@ -108,7 +108,7 @@ export function BossProfitCalculatorBody({
             disabled={saving}
             aria-busy={saving}
             onClick={onSave}
-            className="relative flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent hover:brightness-105"
+            className="relative flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-semibold text-on-accent hover:brightness-105"
           >
             {/* 글자를 지우면 버튼 폭이 바뀐다. 숨기기만 하고 자리를 둔다 */}
             <span className={saving ? 'invisible' : undefined}>결과 저장</span>

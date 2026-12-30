@@ -168,7 +168,7 @@ function BubbleContent({ move, step, count, hasNext, isLast, open, moves, onSkip
   return (
     <>
       <div className="flex items-center justify-between gap-2">
-        <span className="rounded-full bg-hover px-2 py-0.5 text-xs font-bold text-text-muted">{move.label}</span>
+        <span className="rounded-full bg-hover px-2 py-0.5 text-xs font-semibold text-text-muted">{move.label}</span>
         {/* 마지막 단계에는 넘어갈 단계가 없다. */}
         {step < count - 1 ? (
           <button type="button" onClick={open ? onSkip : undefined} className="-m-2 shrink-0 p-2 text-xs font-bold text-text-muted hover:text-text">
@@ -233,7 +233,7 @@ export function TutorialIntroBubble({
   readonly onDecline: () => void
   readonly onAccept: () => void
 }) {
-  const button = 'h-9 flex-1 rounded-full text-xs font-bold'
+  const button = 'h-9 flex-1 rounded-full text-xs font-semibold'
   return (
     <div className="relative w-full" style={{ maxWidth: TUTORIAL_GROUP.width, paddingLeft: TUTORIAL_GROUP.lane }}>
       {figure === null ? null : (

@@ -64,7 +64,7 @@ export function MaspiBody({
       title={TOOL_CARDS.maspi.name}
       faq={faq}
       onBack={onBackToList}
-      badge={<span className="shrink-0 rounded-full bg-accent-soft px-2 py-[3px] text-chip-sm font-bold text-accent-ink">beta</span>}
+      badge={<span className="shrink-0 rounded-full bg-accent-soft px-2 py-[3px] text-chip-sm font-semibold text-accent-ink">beta</span>}
       caption={formatBasisDate(board.date ?? maspi?.date ?? null)}
     />
   )

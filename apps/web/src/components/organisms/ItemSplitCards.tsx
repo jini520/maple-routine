@@ -89,7 +89,7 @@ export function ItemSplitSaleCard({ split }: { readonly split: ItemSplit }) {
             type="button"
             // 칩은 메소를 더한다. 억 단위에서 `+1억` 은 칸의 수를 1 올린다.
             onClick={() => split.addSale(chip.value)}
-            className="h-6 rounded-full bg-field px-2 text-11 font-bold text-text-muted tabular-nums hover:text-text"
+            className="h-6 rounded-full bg-field px-2 text-11 font-semibold text-text-muted tabular-nums hover:text-text"
           >
             {chip.label}
           </button>
@@ -115,7 +115,7 @@ export function ItemSplitShareCard({ split }: { readonly split: ItemSplit }) {
       {split.mode === '기본' ? (
         <div className="flex h-9 items-center gap-2">
           <span className="text-xs tracking-[.04em] text-text-muted">파티 인원</span>
-          <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-chip-xs font-bold text-accent-ink tabular-nums">{`최대 ${MAX_PARTY_SIZE}명`}</span>
+          <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-chip-xs font-semibold text-accent-ink tabular-nums">{`최대 ${MAX_PARTY_SIZE}명`}</span>
           <span className="flex-1" />
           <NumberStepper size="md" label="분배 파티원 수" value={split.partySize} max={MAX_PARTY_SIZE} onChange={split.setPartySize} />
         </div>

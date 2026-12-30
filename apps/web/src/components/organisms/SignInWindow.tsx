@@ -182,7 +182,7 @@ function KeyStep(
           API 키로 시작하기
         </h2>
         {props.nexonLoginEnabled ? (
-          <span className="flex items-center gap-1 rounded-full bg-rise-soft px-2 py-[3px] text-chip font-bold whitespace-nowrap text-rise">
+          <span className="flex items-center gap-1 rounded-full bg-rise-soft px-2 py-[3px] text-chip font-semibold whitespace-nowrap text-rise">
             <AlertTriangle size={12} strokeWidth={2} aria-hidden="true" />
             일부 기능 제한
           </span>

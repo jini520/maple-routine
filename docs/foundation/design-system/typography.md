@@ -232,5 +232,5 @@ SVG 글자처럼 클래스를 못 쓰는 곳은 `fontSize` 를 값으로 준다.
 ## 지키는 테스트
 
 `apps/mobile/src/__tests__/typography-policy.test.ts` 가 표에 없는 크기 · 두께, 소수점을 포함한 임의 크기, 표에 없는 `fontSize` 값을 잡는다.
-`apps/web/src/__tests__/pill-weight-policy.test.ts` 는 웹의 알약 버튼과 배지에서 700 을 쓴 곳이 `배지의 두께` 표에 있는 것뿐인지 본다.
+`apps/web/src/__tests__/pill-weight-policy.test.ts` 는 웹의 알약 버튼 · 배지 · 세그먼트에서 700 을 쓴 곳이 `배지의 두께` 표에 있는 것뿐인지 본다.
 그 밖의 역할과 클래스의 짝은 테스트로 볼 수 없다. 그래서 글자를 고칠 때 이 표를 먼저 본다.

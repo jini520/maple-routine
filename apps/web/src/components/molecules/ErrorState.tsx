@@ -26,7 +26,7 @@ export function ErrorState({
         <button
           type="button"
           onClick={action.onClick}
-          className="rounded-full bg-accent px-4 py-2 text-xs font-bold text-on-accent"
+          className="rounded-full bg-accent px-4 py-2 text-xs font-semibold text-on-accent"
         >
           {action.label}
         </button>

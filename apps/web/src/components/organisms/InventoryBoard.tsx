@@ -71,7 +71,7 @@ export function InventoryAddButton({ onPress }: { readonly onPress: () => void }
     <button
       type="button"
       onClick={onPress}
-      className="flex h-[30px] shrink-0 items-center gap-[5px] rounded-full bg-accent pr-[13px] pl-[11px] text-sm font-bold text-on-accent hover:brightness-105"
+      className="flex h-[30px] shrink-0 items-center gap-[5px] rounded-full bg-accent pr-[13px] pl-[11px] text-sm font-semibold text-on-accent hover:brightness-105"
     >
       <Plus size={16} strokeWidth={2} aria-hidden="true" />
       아이템 넣기

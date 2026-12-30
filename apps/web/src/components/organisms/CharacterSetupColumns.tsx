@@ -98,7 +98,7 @@ function NoAccounts({ manage, onBackToSignIn }: { readonly manage: CharacterMana
           {login ? '이 넥슨 ID 에 연결된 메이플 ID 를 찾지 못했어요' : '이 API 키에 연결된 메이플 ID 를 찾지 못했어요'}
         </p>
       </div>
-      <button type="button" onClick={action.onClick} className="rounded-full bg-accent px-4 py-2 text-xs font-bold text-on-accent">
+      <button type="button" onClick={action.onClick} className="rounded-full bg-accent px-4 py-2 text-xs font-semibold text-on-accent">
         {action.label}
       </button>
     </div>

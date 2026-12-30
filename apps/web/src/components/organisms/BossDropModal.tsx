@@ -338,7 +338,7 @@ export function BossDropModal({
               <button
                 type="button"
                 onClick={() => openPriceStep(unpriced.length > 0 ? unpriced : selected, 0)}
-                className="shrink-0 rounded-full bg-accent px-2.5 py-[5px] text-xs font-bold text-on-accent hover:brightness-95"
+                className="shrink-0 rounded-full bg-accent px-2.5 py-[5px] text-xs font-semibold text-on-accent hover:brightness-95"
               >
                 {unpriced.length > 0 ? '가격 입력' : '가격 수정'}
               </button>

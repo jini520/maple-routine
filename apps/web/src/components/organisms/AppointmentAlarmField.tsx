@@ -20,7 +20,7 @@ const Pill = forwardRef<
       aria-pressed={selected}
       disabled={disabled}
       onClick={onClick}
-      className={`rounded-full px-2 py-[3px] text-xs font-bold whitespace-nowrap disabled:opacity-50 ${
+      className={`rounded-full px-2 py-[3px] text-xs font-semibold whitespace-nowrap disabled:opacity-50 ${
         on ? 'bg-accent text-on-accent' : 'bg-hover text-text-muted enabled:hover:text-text'
       }`}
     >
