@@ -448,7 +448,7 @@ export function AppointmentModal({
             className="flex items-center gap-2 self-start"
           >
             <CheckBox checked />
-            <span className="text-sm font-bold text-text">매주 시간 정하기</span>
+            <span className="text-sm font-semibold text-text">매주 시간 정하기</span>
           </button>
           {editableBand({ weekStart: linked.weekStart })}
           <AppointmentBossList readOnly bosses={draft.bosses} characters={characters} onChange={() => undefined} onAdd={() => undefined} />
@@ -488,7 +488,7 @@ export function AppointmentModal({
               className="flex items-center gap-2 self-start disabled:opacity-40"
             >
               <CheckBox checked={timeEachWeek} />
-              <span className="text-sm font-bold text-text">매주 시간 정하기</span>
+              <span className="text-sm font-semibold text-text">매주 시간 정하기</span>
             </button>
           ) : null}
           {editableBand({ disabled: timeEachWeek })}
@@ -521,7 +521,7 @@ export function AppointmentModal({
               className="flex items-center gap-2 self-start disabled:opacity-40"
             >
               <CheckBox checked={thisWeekOnly} />
-              <span className="text-sm font-bold text-text">이 주만 적용하기</span>
+              <span className="text-sm font-semibold text-text">이 주만 적용하기</span>
               <span className="text-xs text-text-muted tabular-nums">
                 {startDate.getUTCMonth() + 1}/{startDate.getUTCDate()} ({WEEKDAY_LABELS[startDate.getUTCDay()]})
               </span>

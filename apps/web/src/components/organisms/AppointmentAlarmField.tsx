@@ -55,7 +55,7 @@ export function AppointmentAlarmField({
         role="checkbox"
         aria-checked={alarmOn}
         onClick={() => onToggle(!alarmOn)}
-        className="flex items-center gap-1.5 self-start text-sm font-bold text-text"
+        className="flex items-center gap-1.5 self-start text-sm font-semibold text-text"
       >
         <CheckBox checked={alarmOn} />
         알림

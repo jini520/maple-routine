@@ -93,7 +93,7 @@ function ManageRow({ row, onToggle }: { readonly row: ContentManageRowView; read
         <ContentRow name={row.name} art={row.art} checked={row.checked} />
       </button>
       {row.locked ? (
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-scrim/60 text-sm font-bold text-media-ink">
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-scrim/60 text-sm font-semibold text-media-ink">
           길드 가입 시 진행 가능
         </span>
       ) : null}

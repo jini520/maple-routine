@@ -183,7 +183,7 @@ function BubbleContent({ move, step, count, hasNext, isLast, open, moves, onSkip
           <div aria-hidden="true" className="flex flex-1 items-end gap-1">
             {Array.from({ length: count }, (_, each) => (
               <span key={each} className="flex flex-1 flex-col gap-1">
-                {each === step ? <span className="self-end text-xs font-bold text-text-muted">{`${move.turn}/${move.turns}`}</span> : null}
+                {each === step ? <span className="self-end text-xs font-semibold text-text-muted">{`${move.turn}/${move.turns}`}</span> : null}
                 <span className={`h-1 rounded-full ${each <= step ? 'bg-accent' : 'bg-control-track'}`} />
               </span>
             ))}

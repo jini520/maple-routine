@@ -610,7 +610,7 @@ footer 는 로고와 소개 한 줄, `안내` · `문의 · 버그 제보` · `�
 | `apps/mobile/src/__tests__/require-cycle-policy.test.ts` | 배럴을 거친 순환 import |
 | `apps/mobile/src/__tests__/font-scaling-policy.test.ts` | `Text` · `TextInput` 직접 import 금지, SVG 글자의 배수 |
 | `apps/mobile/src/__tests__/typography-policy.test.ts` | 글자 크기 · 굵기가 표에 있는가, 임의 크기를 쓰지 않는가 |
-| `apps/web/src/__tests__/pill-weight-policy.test.ts` | 웹: 알약 버튼 · 배지 · 세그먼트에서 700 을 쓴 곳이 [글자 체계](./design-system/typography.md) 의 `배지의 두께` 에 있는 것뿐인가, 14 이하의 버튼 글자가 700 인 곳이 고른 메뉴 · 행 금액뿐인가 |
+| `apps/web/src/__tests__/pill-weight-policy.test.ts` | 웹: 알약 버튼 · 배지 · 세그먼트에서 700 을 쓴 곳이 [글자 체계](./design-system/typography.md) 의 `배지의 두께` 에 있는 것뿐인가, 14 이하의 버튼 글자가 700 인 곳이 고른 메뉴 · 행 금액뿐인가, 체크 상자와 스위치 줄의 이름이 600 인가 |
 | `apps/mobile/src/__tests__/text-input-height-policy.test.ts` | 치는 칸의 높이 |
 | `apps/mobile/src/__tests__/sticky-policy.test.ts` | 고정 영역 금지 |
 | `apps/mobile/src/__tests__/page-header-title-row-policy.test.ts` | 제목 줄과 헤더 경계 |
