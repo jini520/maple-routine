@@ -249,7 +249,7 @@
     },
     "organisms/CharacterManage": {
       "part": "CharacterManage",
-      "hash": "7e4294ead8d20190"
+      "hash": "c333172b30051224"
     },
     "organisms/CharacterPortrait": {
       "part": "CharacterPortrait",
@@ -362,10 +362,10 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "4716107bb00c16d3"
+      "hash": "4b8efe6374a7abcc"
     },
     "App/today": {
-      "hash": "41e9734eb82feac2"
+      "hash": "d77d60b27fe4ccbe"
     },
     "App/파티 스케줄": {
       "hash": "b16f0b2b5a3d093d"
@@ -377,34 +377,34 @@
       "hash": "86003eff639a85f4"
     },
     "App/보스 수입": {
-      "hash": "bb25522c62a593b2"
+      "hash": "e587cd86a3fb5a69"
     },
     "App/가계부": {
-      "hash": "962b577f7770ad76"
+      "hash": "38f3e7d242d44002"
     },
     "App/통계": {
       "hash": "937ec2606eab614c"
     },
     "App/인벤토리": {
-      "hash": "272c92572751440a"
+      "hash": "f79a9bee7b6a6f47"
     },
     "App/유틸리티": {
       "hash": "81b193b2dc0814c6"
     },
     "App/더보기": {
-      "hash": "47b3979e2af8b8f7"
+      "hash": "1bac3afd2c378a34"
     },
     "App/진입": {
       "hash": "da62a4d72b825ac8"
     },
     "App/튜토리얼": {
-      "hash": "9c27e0b09882d648"
+      "hash": "1c43f3ff17887a6d"
     },
     "App/Modal": {
-      "hash": "be5618b31f74174b"
+      "hash": "4b7996505672c1e0"
     },
     "App/태블릿": {
-      "hash": "4f69ff253463c312"
+      "hash": "cb4bf5f39cf65105"
     }
   }
 }
