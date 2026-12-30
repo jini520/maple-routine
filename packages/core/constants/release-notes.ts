@@ -300,6 +300,14 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         category: 'improvement',
         text: '태블릿에서 페이지 배치가 넓은 화면에 맞게 바뀝니다. (1.1.0(11) 추가)',
       },
+      {
+        category: 'fix',
+        text: 'API 키로 쓰다가 넥슨 로그인으로 바꾼 뒤 적은 기록이 서버에 저장되지 않던 현상이 수정됩니다. (1.1.0(12) 추가)',
+      },
+      {
+        category: 'improvement',
+        text: '튜토리얼의 ‘건너뛰기’와 API 키 입력의 ‘확인’ 버튼 글자가 테마색으로 바뀝니다. (1.1.0(12) 추가)',
+      },
     ],
   },
   {
