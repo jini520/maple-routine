@@ -5,6 +5,7 @@
  * 다르면 알림이 말하는 것과 화면이 말하는 것이 갈린다.
  */
 import { bossNameOf } from '../../lib/boss/bosses'
+import { applyManualCompletions } from '../../lib/boss/manual-completion'
 import { GUILD_UNDERGROUND_WATERWAY_KEY } from '../../lib/scheduler/content-kinds'
 import { contentShortNameOf } from '../../lib/scheduler/contents'
 import { isBossBlocked, isContentBlocked } from '../../lib/scheduler/required-level'
@@ -69,7 +70,10 @@ export interface ChecklistQuest {
   score: number | null
 }
 
-/** 체크리스트의 보스 한 줄. 주간 한도로 막힌 마감 보스는 남은 것도 끝낸 것도 아니라 줄이 없다 */
+/**
+ * 체크리스트의 보스 한 줄. 끝낸 보스의 `difficulty` 는 등록한 난이도가 아니라 잡은 난이도다. 주간 한도로 막힌 마감 보스는 남은 것도 끝낸 것도
+ * 아니라 줄이 없다
+ */
 export interface ChecklistBoss extends RemainingBossView {
   done: boolean
 }
@@ -110,12 +114,12 @@ export function scheduleChecklistOf(input: RemainingScheduleInput): ScheduleChec
   return {
     daily,
     weekly,
-    weeklyBosses: checklistBosses(weeklyShown),
+    weeklyBosses: checklistBosses(weeklyShown, killedDifficulties(input, 'weekly')),
     weeklyBossTally:
       input.boss === undefined
         ? { remaining: 0, total: 0 }
         : weeklyBossTally(weeklyShown, weeklyClearedCount(input.boss, input.manualCompletedByOcid)),
-    monthlyBosses: checklistBosses(shownBosses(input, 'monthly', characterLevel)),
+    monthlyBosses: checklistBosses(shownBosses(input, 'monthly', characterLevel), killedDifficulties(input, 'monthly')),
   }
 }
 
@@ -150,15 +154,35 @@ function shownBosses(input: RemainingScheduleInput, cycle: BossCycle, characterL
   )
 }
 
-function checklistBosses(shown: readonly DisplayedBoss[]): ChecklistBoss[] {
+/** 보스를 난이도와 상관없이 가리키는 값. 표에 없는 보스는 key 가 없어 API 원문이다 */
+function bossIdentityOf(boss: { bossKey: string | null; apiName: string }): string {
+  return boss.bossKey ?? boss.apiName
+}
+
+/**
+ * 보스마다 실제로 잡은 난이도. 표시 목록은 다른 난이도로 잡은 것도 등록한 난이도의 완료(`isComplete`)로 싣기 때문에, 옮기지 않은
+ * `ownComplete` 에서 찾는다.
+ */
+function killedDifficulties(input: RemainingScheduleInput, cycle: BossCycle): ReadonlyMap<string, BossDifficulty> {
+  if (input.boss === undefined) return new Map()
+  const synced = cycle === 'weekly' ? input.boss.weeklyBosses : input.boss.monthlyBosses
+  const manualKeys = new Set(input.manualCompletedByOcid[input.boss.ocid] ?? [])
+  return new Map(
+    applyManualCompletions(synced, manualKeys)
+      .filter((boss) => boss.ownComplete)
+      .map((boss) => [bossIdentityOf(boss), boss.difficulty]),
+  )
+}
+
+function checklistBosses(shown: readonly DisplayedBoss[], killed: ReadonlyMap<string, BossDifficulty>): ChecklistBoss[] {
   return (
     shown
-      // 마감은 잡을 수 없어 남은 것이 아니고, 잡지 않아 끝낸 것도 아니다. 끝낸 것에 넣으면 `완료 14` 처럼 한도보다 큰 수가 선다.
+      // 마감은 잡을 수 없어 남은 것이 아니고, 잡지 않아 끝낸 것도 아니다. 끝낸 것에 넣으면 끝낸 보스가 열넷처럼 한도보다 많아진다.
       .filter((matched) => !matched.isWeeklyLimitClosed)
       .map((matched) => ({
         bossKey: matched.bossKey,
         name: bossNameOf(matched.bossKey, matched.apiName),
-        difficulty: matched.difficulty,
+        difficulty: matched.isComplete && !matched.ownComplete ? (killed.get(bossIdentityOf(matched)) ?? matched.difficulty) : matched.difficulty,
         done: matched.isComplete,
       }))
   )

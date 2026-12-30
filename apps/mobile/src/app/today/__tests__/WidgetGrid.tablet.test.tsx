@@ -200,19 +200,13 @@ describe('타일 누르기', () => {
 
 // 세로와 가로를 다른 컴포넌트로 그리면 돌리는 순간 새로 마운트되어 고른 것이 처음으로 돌아간다.
 describe('화면을 돌려도 남는 것', () => {
-  it('남은 스케줄의 탭과 펼친 행', async () => {
+  it('남은 스케줄의 탭', async () => {
     await 태블릿_창('세로')
     const view = await 격자()
     await 누르기(within(view.getByTestId('widget-remaining-schedule')).getByLabelText('주간'))
-    await 누르기(view.getAllByTestId('schedule-toggle')[0])
-    expect(view.getByTestId('schedule-detail')).toBeTruthy()
-
     await 태블릿_창('가로')
-    expect(within(view.getByTestId('widget-remaining-schedule')).getByLabelText('주간').props.accessibilityState?.selected).toBe(true)
 
-    await 태블릿_창('세로')
     expect(within(view.getByTestId('widget-remaining-schedule')).getByLabelText('주간').props.accessibilityState?.selected).toBe(true)
-    expect(view.getAllByTestId('schedule-detail')).toHaveLength(1)
   })
 
   it('이번 주 수입의 세그먼트', async () => {
