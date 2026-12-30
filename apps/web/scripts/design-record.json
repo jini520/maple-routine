@@ -2,7 +2,7 @@
   "artifact": "9bd3c18e-f343-40fd-8a72-51b009f601ae",
   "canvas": "64f4294c-0757-4ebd-860e-402ade3caa62",
   "entries": {
-    "Tokens": "f305b6464ab0e5b5",
+    "Tokens": "456e0bd1e2753704",
     "Bundle": "02a491458c5c0ecb",
     "atoms/AdUnit": "8b18c18222301f5c",
     "atoms/AnimatedCursor": "fb858c9b46ddc790",
@@ -14,6 +14,7 @@
     "atoms/CountBadge": "8e55eba76ac20910",
     "atoms/CropImage": "f5f270fbca84c0a0",
     "atoms/DifficultyBadge": "185cf973dc69801e",
+    "atoms/DoneShade": "9cae1f3b5d6cf277",
     "atoms/DonutRing": "80365d9c67919fb8",
     "atoms/Fraction": "68e7c6c5035ccb35",
     "atoms/HologramSheen": "34ef17283b26c330",
@@ -37,7 +38,7 @@
     "molecules/AnchoredPopover": "1038b3823cbdaba1",
     "molecules/AppointmentTile": "cf3f4273460bdd18",
     "molecules/BossDifficultyPopover": "a5def9603dc1a69c",
-    "molecules/BossIcon": "b826d8b5ff5ffb09",
+    "molecules/BossIcon": "95f3deb108784168",
     "molecules/BossManageRow": "b23bb55ce23b784f",
     "molecules/BossRingPortrait": "7dc71279f61c5da2",
     "molecules/BrandLogo": "d61c68947c4557ee",
@@ -89,13 +90,13 @@
     "molecules/PeriodStepper": "3dc9a634c39346b5",
     "molecules/PickerCharacterSelect": "76232f8a36039e06",
     "molecules/ProgressMeter": "2cb07936c6aba236",
-    "molecules/QuestIcon": "13d83144622dc7a8",
+    "molecules/QuestIcon": "27c3ad2008498550",
     "molecules/RepresentativeFigure": "2d7d21377a940d73",
     "molecules/ScheduleTile": "a87712186d153a3e",
     "molecules/SearchField": "aaa74785b010262d",
     "molecules/Segment": "626dfc7864d6d5ee",
     "molecules/SettingsRow": "5afb8e72e213faae",
-    "molecules/SideScroller": "f02dfe183fd35050",
+    "molecules/SideScroller": "f3464726314994ab",
     "molecules/StatsSection": "90b61086c2e122be",
     "molecules/StepRow": "0dbdbc3f863c7434",
     "molecules/SubTabs": "f35e5cfa248b9eb0",
@@ -104,7 +105,7 @@
     "molecules/ToolCard": "0c55016a36d38077",
     "molecules/ValuableDropMark": "6010e3dd50b7d249",
     "molecules/WeekdayTile": "8f88f4e686c63572",
-    "molecules/WidgetPanel": "dd24efa5120bfa3a",
+    "molecules/WidgetPanel": "79cc1adc2ca4cae7",
     "molecules/WidgetSelect": "08d6934beb7d09e1",
     "organisms/AboutModal": "8c298fa9cbdf16d0",
     "organisms/AccountConfirms": "70dc069a904a47a3",
@@ -193,7 +194,7 @@
     "organisms/ProfitCards": "6f98753bca270f2b",
     "organisms/ProfitSummaryBar": "0a0610101df396a8",
     "organisms/ReleaseNotesModal": "e97190c6fb6b642d",
-    "organisms/RemainingScheduleWidget": "2664229d165377d8",
+    "organisms/RemainingScheduleWidget": "ce0ae5224391f651",
     "organisms/RepresentativeWidget": "dc477ef1a8f8b74e",
     "organisms/ResetCountdownWidget": "447bf18c2508049c",
     "organisms/ScheduleCard": "e7bc6eeb1360bfb7",
@@ -264,22 +265,22 @@
       "hash": "f5cfa7451aa29f46"
     },
     "Web/today": {
-      "hash": "47748ca2c62b52df"
+      "hash": "eb3e9b5b1c24e177"
     },
     "Web/파티 스케줄": {
-      "hash": "de6028aa28b2526c"
+      "hash": "7092796def78fb85"
     },
     "Web/컨텐츠 스케줄러": {
       "hash": "b8a19bbb929584eb"
     },
     "Web/보스 스케줄러": {
-      "hash": "94caf6c4625f7782"
+      "hash": "7a18b37af33a32cd"
     },
     "Web/보스 수입": {
-      "hash": "b83258f76a66120d"
+      "hash": "1e808724f6d6fb4c"
     },
     "Web/가계부": {
-      "hash": "bb236e6eec873be2"
+      "hash": "982e2305e49aadbd"
     },
     "Web/거래 내역": {
       "hash": "bc6df2031f83add7"
@@ -294,16 +295,16 @@
       "hash": "96c353db179a496b"
     },
     "Web/유틸리티": {
-      "hash": "83aeeb2163d7d01d"
+      "hash": "c9dc427f06421dcc"
     },
     "Web/없는 주소": {
       "hash": "606c46f4cf3865f0"
     },
     "Web/튜토리얼": {
-      "hash": "754df6221ab9e1be"
+      "hash": "fa6d0f36a2ad1c36"
     },
     "Web/Modal": {
-      "hash": "5a93eb7abc24f1c0"
+      "hash": "ae761a861b31a242"
     }
   }
 }
